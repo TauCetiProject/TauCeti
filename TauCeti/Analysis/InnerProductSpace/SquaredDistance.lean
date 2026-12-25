@@ -49,9 +49,10 @@ and second derivatives of the base and of the cutoff.
 * `TauCeti.contDiff_exp_mul_norm_sq`, `TauCeti.contDiff_exp_mul_norm_sq_sub_sq`: the functions
   `x ↦ exp (α ‖x‖ ^ 2)` and `x ↦ exp (α (‖x‖ ^ 2 - r) ^ 2)` are analytic; the derivative of the
   second is `TauCeti.hasFDerivAt_exp_mul_norm_sq_sub_sq`.
-* `TauCeti.contDiff_exp_two_mul_comp_norm_sq`: for an analytic `φ : ℝ → ℝ`, the function
-  `x ↦ exp (2 φ (‖x‖ ^ 2))` is analytic; its derivative is
-  `TauCeti.hasFDerivAt_exp_two_mul_comp_norm_sq`.
+* `ContDiff.exp_two_mul_comp_norm_sq`: for a `C^k` function `φ : ℝ → ℝ`, the function
+  `x ↦ exp (2 φ (‖x‖ ^ 2))` is `C^k`.
+* `TauCeti.hasFDerivAt_exp_two_mul_comp_norm_sq`: the derivative of `x ↦ exp (2 φ (‖x‖ ^ 2))`
+  where `φ` is differentiable at `‖x‖ ^ 2`.
 * `TauCeti.hasFDerivAt_exp_neg_mul_norm_sub_sq`,
   `TauCeti.fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply`: the first and second derivatives of
   `x ↦ exp (-α ‖x - a‖ ^ 2)`.
@@ -154,9 +155,9 @@ theorem contDiff_exp_mul_norm_sq_sub_sq (α r : ℝ) :
     ContDiff ℝ ω fun y : E ↦ Real.exp (α * (‖y‖ ^ 2 - r) ^ 2) :=
   (contDiff_const.mul (((contDiff_norm_sq ℝ).sub contDiff_const).pow 2)).exp
 
-/-- For an analytic `φ : ℝ → ℝ`, the conformal factor `x ↦ e^{2φ(|x|²)}` is analytic. -/
-theorem contDiff_exp_two_mul_comp_norm_sq {φ : ℝ → ℝ} (hφ : ContDiff ℝ ω φ) :
-    ContDiff ℝ ω fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)) :=
+/-- For a `C^k` function `φ : ℝ → ℝ`, the conformal factor `x ↦ e^{2φ(|x|²)}` is `C^k`. -/
+theorem _root_.ContDiff.exp_two_mul_comp_norm_sq {k : ℕ∞ω} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ) :
+    ContDiff ℝ k fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)) :=
   (contDiff_const.mul (hφ.comp (contDiff_norm_sq ℝ))).exp
 
 /-- The derivative of `x ↦ e^{α(|x|² - r)²}` is `4 α (|x|² - r) e^{α(|x|² - r)²} ⟪x, ·⟫`. -/
@@ -254,7 +255,7 @@ theorem fderiv_fderiv_rpow_mul_norm_sq_sub_add_apply (hσ : 0 ≤ σ) (hε : 0 <
     Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one, Nat.cast_one, Nat.cast_ofNat,
     Nat.cast_zero, map_sub, ContinuousLinearMap.comp_id,
     smul_apply, sub_apply, innerSL_apply_apply, nsmul_eq_mul, sub_zero, mul_neg, one_mul,
-    neg_mul, ContinuousLinearMap.id_apply, fderiv_fun_const, Pi.zero_apply, zero_apply,
+    neg_mul, ContinuousLinearMap.id_apply, fderiv_fun_const, zero_apply,
     inner_zero_right, add_zero, inner_sub_left]
   ring_nf
 
@@ -312,7 +313,7 @@ theorem fderiv_fderiv_one_sub_norm_sq_sub_div_apply (c x : E) (R : ℝ) (v w : E
     funext fun _ ↦ fderiv_fun_id
   rw [fderiv_one_sub_norm_sq_sub_div_eq, fderiv_fderiv_const_smul, smul_apply, smul_apply,
     fderiv_fderiv_norm_sq_sub_comp_apply (i := fun y ↦ y) contDiffAt_id, hid]
-  simp only [ContinuousLinearMap.id_apply, fderiv_fun_const, Pi.zero_apply, zero_apply,
+  simp only [ContinuousLinearMap.id_apply, fderiv_fun_const, zero_apply,
     inner_zero_right, add_zero, smul_eq_mul]
   ring
 

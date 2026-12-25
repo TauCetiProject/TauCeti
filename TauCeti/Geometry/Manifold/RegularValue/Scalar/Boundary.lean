@@ -8,6 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
 
+import TauCeti.Geometry.Manifold.Boundary.SmoothMap
+import TauCeti.Geometry.Manifold.RegularValue.Level.Components
+import TauCeti.Topology.ConnectedComponents
+
 /-!
 # The boundary of a regular sublevel is the regular level
 
@@ -37,12 +41,21 @@ The same holds for a band `f⁻¹([a, b])` between regular values `a < b`: its m
 for the atlas `TauCeti.scalarRegularBandChartedSpace`, is diffeomorphic to the disjoint union of
 the levels `f⁻¹(a)` and `f⁻¹(b)` (`TauCeti.scalarRegularBandBoundaryDiffeomorph`).
 
-No compactness and no assumption on the critical points of `f` away from the levels are used.
+For the boundary atlas, the inclusion of the boundary of `{f ≤ a}` into `M` is `C^m` when `f` is
+`C^m` (`TauCeti.contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel`).
+
+No compactness and no assumption on the critical points of `f` away from the levels are used,
+except for `TauCeti.finite_connectedComponents_boundary_scalarRegularSublevel`, which assumes the
+level is compact.
 
 ## Main declarations
 
 * `TauCeti.scalarRegularSublevelBoundaryHomeomorph`: the boundary of the sublevel `{f ≤ a}` is
   homeomorphic to the level `f⁻¹(a)`, by the identity of points.
+* `TauCeti.contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel`: the inclusion of the
+  boundary of the sublevel into `M` is smooth.
+* `TauCeti.finite_connectedComponents_boundary_scalarRegularSublevel`: the boundary of the
+  sublevel of a compact regular level has finitely many connected components.
 * `TauCeti.euclideanSpaceEquiv_chartAt_scalarRegularSublevelBoundary_eq_regularLevelChartAt`: the
   boundary charts are the level charts, read through `EuclideanSpace.equiv`.
 * `TauCeti.scalarRegularSublevelBoundaryDiffeomorph`: the boundary of the sublevel is
@@ -83,6 +96,19 @@ section Sublevel
 variable (hf : ContMDiff I 𝓘(ℝ) 1 f) (hreg : IsRegularValue I 𝓘(ℝ) f a)
   (hn : finrank ℝ E = n + 1)
 
+omit [IsManifold I 1 M] in
+/-- For a `C^m` function `f`, `m ≥ 1`, the inclusion into `M` of the boundary of the regular
+sublevel `{f ≤ a}` is `C^m`. -/
+theorem contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel {m : ℕ∞ω}
+    [IsManifold I m M] (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn hm hfm
+    ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m
+      fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : M) := by
+  let := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn hm hfm
+  exact (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm hfm).comp_subtypeVal_boundary
+
 /-- The manifold boundary of the sublevel `{f ≤ a}` at a regular value `a`, for its preferred atlas
 `TauCeti.scalarRegularSublevelChartedSpace`, is homeomorphic to the level `f⁻¹(a)` by the identity
 of points. -/
@@ -91,8 +117,7 @@ noncomputable def scalarRegularSublevelBoundaryHomeomorph :
     ↥((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) ≃ₜ {x : M // f x = a} := by
   letI := scalarRegularSublevelChartedSpace hf hreg hn
   have hB := boundary_scalarRegularSublevel hreg hn le_rfl hf
-  have h₁ (q : ↥((𝓡∂ (n + 1)).boundary {x | f x ≤ a})) : f q.val.val = a := by simpa
-      [hB] using q.property
+  have h₁ := apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn le_rfl hf
   have h₂ (y : {x : M // f x = a}) :
       (⟨y.val, le_of_eq y.property⟩ : {x | f x ≤ a}) ∈ (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := by
     rw [hB]
@@ -217,6 +242,20 @@ theorem coe_scalarRegularSublevelBoundaryDiffeomorph_symm_apply (k : ℕ∞ω)
   let := regularLevelChartedSpace (fun _ _ ↦ hf.contMDiffAt) hreg (finrank_sub_finrank_real_eq hn)
   rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_scalarRegularSublevelBoundaryDiffeomorph,
     coe_scalarRegularSublevelBoundaryHomeomorph_symm_apply]
+
+/-- **Finite boundary components.** If `a` is a regular value of `f` and the level `f⁻¹(a)` is
+compact, then the manifold boundary of the sublevel `{f ≤ a}` has finitely many connected
+components. -/
+theorem finite_connectedComponents_boundary_scalarRegularSublevel
+    (hcompact : IsCompact {x | f x = a}) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    Finite (ConnectedComponents ((𝓡∂ (n + 1)).boundary {x | f x ≤ a})) := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  have hlevel : Finite (ConnectedComponents {x : M // f x = a}) :=
+    finite_connectedComponents_regularLevel (𝕜 := ℝ) (F := ℝ) (I := I) (f := f) (c := a)
+      hreg (fun _ _ ↦ hf.contMDiffAt) hcompact
+  let e := scalarRegularSublevelBoundaryHomeomorph hf hreg hn
+  exact e.symm.continuous.finite_connectedComponents_of_surjective e.symm.surjective
 
 end Sublevel
 

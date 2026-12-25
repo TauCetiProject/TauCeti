@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import Mathlib.RingTheory.Polynomial.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -40,6 +41,9 @@ This file records basic properties of this elementary-symmetric coordinate corre
 4. A symmetric polynomial homogeneous of degree `m` corresponds under `(esymmAlgEquiv σ R hn).symm`
    to a polynomial in `e₁, …, eₙ` that is weighted homogeneous of weight `m` for the weights
    `i ↦ i + 1` (`MvPolynomial.isWeightedHomogeneous_esymmAlgEquiv_symm`).
+5. When `card σ = n + 1`, the last variable corresponds to the top elementary symmetric
+   polynomial, so `esymmAlgEquiv` maps the powers of `X (Fin.last n)` onto those of `e_{n+1}`
+   (`MvPolynomial.map_esymmAlgEquiv_powers_X_last`), as needed to localize both sides.
 
 Over an infinite integral domain a polynomial is moreover determined by its values, so a
 polynomial `P` in variables `X 1, …, X n` vanishes as soon as it vanishes at the elementary
@@ -53,11 +57,15 @@ symmetric functions `e₁(p), …, eₙ(p)` of every family `p : Fin n → K`.
   vanishes at the elementary symmetric functions of every `n`-tuple is zero.
 * `MvPolynomial.algebraicIndependent_esymm`: the elementary symmetric polynomials `e₁, …, eₙ` are
   algebraically independent when `n ≤ card σ`.
+* `MvPolynomial.symmetricSubalgebra_algHom_ext`: algebra homomorphisms out of the symmetric
+  polynomials in `d` variables are determined by their values on `e₁, …, e_d`.
 * `MvPolynomial.map_esymmAlgEquiv_symm`: `(esymmAlgEquiv σ R hn).symm` commutes with
   `MvPolynomial.map`.
 * `MvPolynomial.isWeightedHomogeneous_esymmAlgEquiv_symm`: the expression of a degree-`m`
   homogeneous symmetric polynomial in `e₁, …, eₙ` is weighted homogeneous of weight `m` for weights
   `i ↦ i + 1`.
+* `MvPolynomial.map_esymmAlgEquiv_powers_X_last`: `esymmAlgEquiv` maps the powers of the last
+  variable onto the powers of the top elementary symmetric polynomial.
 * `MvPolynomial.isNoetherianRing_symmetricSubalgebra`: in finitely many variables over a
   Noetherian ring, the symmetric polynomials form a Noetherian ring, being a polynomial ring in
   `e₁, …, eₙ`.
@@ -112,6 +120,28 @@ theorem algebraicIndependent_esymm (R : Type*) [CommRing R] {σ : Type*} [Fintyp
   rw [h]
   exact Subtype.val_injective.comp (esymmAlgHom_injective R hn)
 
+/-- `esymmAlgHom σ R n` sends the variable `i` to `e_{i+1}`. -/
+@[simp]
+theorem esymmAlgHom_X {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ} (i : Fin n) :
+    esymmAlgHom σ R n (X i) = TauCeti.symmetricEsymm σ R (i + 1) :=
+  Subtype.ext (by simp [esymmAlgHom_apply])
+
+/-- `(esymmAlgEquiv σ R hn).symm` sends `e_{i+1}` to the variable `i`. -/
+@[simp]
+theorem esymmAlgEquiv_symm_symmetricEsymm {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
+    (hn : Fintype.card σ = n) (i : Fin n) :
+    (esymmAlgEquiv σ R hn).symm (TauCeti.symmetricEsymm σ R (i + 1)) = X i := by
+  rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
+/-- **Algebra homomorphisms out of the symmetric polynomials in `d` variables are determined by
+their values on the elementary symmetric polynomials** `e₁, …, e_d`. -/
+theorem symmetricSubalgebra_algHom_ext {σ R A : Type*} [Fintype σ] [CommRing R] [Semiring A]
+    [Algebra R A] {f g : symmetricSubalgebra σ R →ₐ[R] A}
+    (h : ∀ r < Fintype.card σ,
+      f (TauCeti.symmetricEsymm σ R (r + 1)) = g (TauCeti.symmetricEsymm σ R (r + 1))) : f = g := by
+  refine (AlgHom.cancel_right (esymmAlgHom_surjective R le_rfl)).mp (algHom_ext fun i => ?_)
+  simpa using h i i.isLt
+
 /-- Expressing a symmetric polynomial in the elementary symmetric polynomials commutes with
 changing coefficients along a ring homomorphism `f : R →+* S`. -/
 theorem map_esymmAlgEquiv_symm {σ R S : Type*} [Fintype σ] [CommRing R] [CommRing S] {n : ℕ}
@@ -149,6 +179,18 @@ theorem isWeightedHomogeneous_esymmAlgEquiv_symm {σ R : Type*} [Fintype σ] [Co
       ((esymmAlgEquiv σ R hn).symm p) = (p : MvPolynomial σ R) := by
     rw [← esymmAlgHom_apply, ← esymmAlgEquiv_apply σ R hn, AlgEquiv.apply_symm_apply]
   rwa [happly]
+
+/-- Under the fundamental theorem of symmetric polynomials, the last variable of
+`R[X_0, …, X_n]` corresponds to the top elementary symmetric polynomial, so the powers of the one
+are mapped onto the powers of the other. -/
+theorem map_esymmAlgEquiv_powers_X_last {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
+    (hn : Fintype.card σ = n + 1) :
+    (Submonoid.powers (X (Fin.last n) : MvPolynomial (Fin (n + 1)) R)).map
+        (esymmAlgEquiv σ R hn) =
+      Submonoid.powers (TauCeti.symmetricEsymm σ R (Fintype.card σ)) := by
+  rw [Submonoid.map_powers]
+  congr 1
+  rw [esymmAlgEquiv_apply, esymmAlgHom_X, Fin.val_last, hn]
 
 /-- Symmetric polynomials in finitely many variables over a Noetherian ring form a Noetherian
 ring: by the fundamental theorem they are a polynomial ring in the elementary symmetric

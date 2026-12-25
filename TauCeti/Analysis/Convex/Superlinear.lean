@@ -24,7 +24,7 @@ unique point at which the conjugate supremum is attained, without assuming that 
 original function is differentiable; when the function is differentiable, the conjugate
 gradient is the two-sided inverse of its gradient.
 
-The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate`
+The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate.Basic`
 and `TauCeti.Analysis.Convex.Subdifferential.Basic`. Tilted minima are attained on compact
 sublevels.
 Continuity of the minimizer uses the local boundedness of
@@ -39,6 +39,8 @@ conjugate subgradients and `IsCompact.tendsto_nhds_of_unique_mapClusterPt`.
   as the attained maximum on a proper real inner product space.
 * `StrictConvexOn.contDiff_legendreTransformToReal_of_superlinear` gives continuous
   differentiability in finite dimension.
+* `StrictConvexOn.invFun_deriv_eq_gradient_legendreTransformToReal` identifies the inverse
+  derivative on the line with the gradient of the transform.
 
 ## References
 
@@ -352,6 +354,18 @@ theorem _root_.StrictConvexOn.rightInverse_gradient_legendreTransformToReal_of_s
       (gradient (legendreTransformToReal h))
       (gradient h) := fun y =>
   ((hs.eq_gradient_iff_eq_gradient_legendreTransformToReal_of_superlinear hh (hd _) y).2 rfl).symm
+
+/-- On the line, the inverse flux derivative is the gradient of the real Legendre
+transform, the velocity-to-state map in the Lax–Oleinik formula. -/
+theorem _root_.StrictConvexOn.invFun_deriv_eq_gradient_legendreTransformToReal {f : ℝ → ℝ}
+    (hf : StrictConvexOn ℝ univ f) (hs : Tendsto (fun p ↦ f p / ‖p‖) (cocompact ℝ) atTop)
+    (hd : Differentiable ℝ f) :
+    Function.invFun (deriv f) = gradient (legendreTransformToReal f) := by
+  have he : gradient f = deriv f := funext fun _ ↦ gradient_eq_deriv'
+  rw [← he]
+  exact Function.invFun_eq_of_injective_of_rightInverse
+    (hf.leftInverse_gradient_legendreTransformToReal_of_superlinear hs hd).injective
+    (hf.rightInverse_gradient_legendreTransformToReal_of_superlinear hs hd)
 
 end FiniteDimensional
 

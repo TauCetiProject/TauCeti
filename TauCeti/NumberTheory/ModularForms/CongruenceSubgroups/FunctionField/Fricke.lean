@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
 import TauCeti.FieldTheory.Galois.FixedField
@@ -12,6 +13,8 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degre
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # The Fricke functions generate the function field of `X(N)`
@@ -59,15 +62,24 @@ residues.
   transformation law `TauCeti.frickeFunction_smul`, holomorphy
   `TauCeti.mdifferentiable_frickeFunction` and growth at `i∞`
   `TauCeti.isBigO_frickeFunction_atImInfty`.
+* `TauCeti.frickeFunction_eq_mul_weierstrassP`: `f_a(τ)` is `-2592 / N²` times the value of the
+  Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` of `ℤ τ + ℤ` at `(a₀ τ + a₁) / N`.
 * `TauCeti.frickeMeromorphicFunction`: `f_a` as a meromorphic function on `X(N)`, with its values
   `TauCeti.frickeMeromorphicFunction_ofQuotient_mk`.
 * `TauCeti.unop_modularFunctionAction_frickeMeromorphicFunction` and
   `TauCeti.unop_modularFunctionActionZMod_frickeMeromorphicFunction`: `γ` sends `f_a` to `f_{aγ}`.
 * `TauCeti.frickeMeromorphicFunction_eq_iff`: `f_a = f_b` exactly when `a = ± b`, for nonzero
   `a`, `b`.
+* `TauCeti.forall_frickeFunction_vecMul_apply_eq_iff`: at a point `τ` with `j(τ) ≠ 0, 1728`,
+  `g ∈ GL(2, ℤ/Nℤ)` fixes every value `f_a(τ)`, `a ≠ 0`, exactly when `g = ± 1`; where
+  `j(τ) ∈ {0, 1728}` every Fricke value vanishes
+  (`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`).
 * `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff`: `g` fixes
   every `f_a`, `a ≠ 0`, exactly when `g = ± 1`, with the level-two form
   `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_level_two`.
+* `TauCeti.modularFunctionActionZMod_eq_one_iff`, `TauCeti.ker_modularFunctionAction`: the kernels
+  of the actions of `SL(2, ℤ/Nℤ)` and `SL(2, ℤ)` are `{±1}` and `±Γ(N)`, so that the image has order
+  the projective index of `Γ(N)` (`TauCeti.natCard_unop_range_modularFunctionActionZMod`).
 * `TauCeti.adjoin_insert_image_frickeMeromorphicFunction_eq_top`: `j` and the `f_a`, `a ≠ 0`,
   generate the function field of `X(N)` over `ℂ`.
 * `TauCeti.subfield_eq_top_of_frickeMeromorphicFunction_mem`: a subfield containing the
@@ -85,7 +97,7 @@ public noncomputable section
 
 open Asymptotics CongruenceSubgroup Filter MulOpposite UpperHalfPlane
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
-open scoped Manifold Matrix MatrixGroups Real
+open scoped Manifold Matrix MatrixGroups PeriodPair Real
 
 namespace TauCeti
 
@@ -104,6 +116,27 @@ theorem frickeFunction_def (a : Fin 2 → ZMod N) (τ : ℍ) :
       ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ *
         EisensteinSeries.weightedG2 (Pi.single a 1) τ / (2 * π * Complex.I) ^ 2 :=
   (rfl)
+
+/-- **The Fricke function is a Weber function.** The Fricke function `f_a` at `τ` is `-2592 / N²`
+times the value of the Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` of the lattice `ℤ τ + ℤ` at
+the division point `(a₀ τ + a₁) / N`. -/
+theorem frickeFunction_eq_mul_weierstrassP (a : Fin 2 → ZMod N) (τ : ℍ) :
+    frickeFunction a τ = -2592 / (N : ℂ) ^ 2 *
+      (τ.periodPair.g₂ * τ.periodPair.g₃ / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) *
+        ℘[τ.periodPair] (((a 0).val * (τ : ℂ) + (a 1).val) / N)) := by
+  have hΔ : τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2 =
+      (2 * π) ^ 12 * _root_.ModularForm.discriminant τ := by
+    rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair]
+  have hI : (2 * π * Complex.I : ℂ) ^ 2 = -(4 * π ^ 2) := by
+    rw [mul_pow, Complex.I_sq]
+    ring
+  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  have hD := _root_.ModularForm.discriminant_ne_zero τ
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  rw [frickeFunction_def, EisensteinSeries.weightedG2_single_apply, hΔ, g₂_periodPair,
+    g₃_periodPair, hI]
+  field_simp
+  ring
 
 /-- **The transformation law of the Fricke functions**: `f_a(γ τ) = f_{a γ}(τ)` for
 `γ ∈ SL(2, ℤ)`, with `γ` acting on the residue row vector `a` through its reduction modulo
@@ -203,6 +236,26 @@ theorem unop_modularFunctionActionZMod_frickeMeromorphicFunction (g : SL(2, ZMod
 
 /-! ### Separation and generation -/
 
+/-- At a point `τ` where neither `E₄` nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, the
+factor `E₄ E₆ / Δ` is nonzero, so the values of the Fricke functions at `τ` are proportional to the
+division values. -/
+theorem frickeFunction_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (a b : Fin 2 → ZMod N) :
+    frickeFunction a τ = frickeFunction b τ ↔
+      EisensteinSeries.weightedG2 (Pi.single a 1) τ =
+        EisensteinSeries.weightedG2 (Pi.single b 1) τ := by
+  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
+    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
+  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+
+/-- At a point `τ` where `E₄` or `E₆` vanishes, that is where `j(τ) = 0` or `j(τ) = 1728`, every
+Fricke function vanishes. -/
+theorem frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero {τ : ℍ}
+    (h : ModularForm.E₄ τ * ModularForm.E₆ τ = 0) (a : Fin 2 → ZMod N) :
+    frickeFunction a τ = 0 := by
+  rw [frickeFunction_def, h, zero_div, zero_mul, zero_div]
+
 /-- At some point of the upper half-plane the factor `E₄ E₆ / Δ` does not vanish, so the values
 of the Fricke functions there are proportional to the division values. -/
 private theorem exists_frickeFunction_eq_iff :
@@ -212,11 +265,7 @@ private theorem exists_frickeFunction_eq_iff :
   obtain ⟨τ, h₄, h₆⟩ := (((EisensteinSeries.tendsto_E_atImInfty (k := 4)).eventually_ne
     one_ne_zero).and ((EisensteinSeries.tendsto_E_atImInfty (k := 6)).eventually_ne
     one_ne_zero)).exists
-  refine ⟨τ, fun a b ↦ ?_⟩
-  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
-    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
-  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+  exact ⟨τ, frickeFunction_apply_eq_iff h₄ h₆⟩
 
 /-- Opposite residues give the same Fricke function. -/
 @[simp]
@@ -240,6 +289,20 @@ theorem frickeMeromorphicFunction_eq_iff {a b : Fin 2 → ZMod N} (ha : a ≠ 0)
     simp only [frickeMeromorphicFunction_ofQuotient_mk, OnePoint.coe_eq_coe] at h'
     exact (EisensteinSeries.weightedG2_single_apply_eq_iff ha hb τ).mp ((hτ a b).mp h')
   · rintro (rfl | rfl) <;> simp
+
+/-- **The common stabilizer of the Fricke values at a point.** At a point `τ` where neither `E₄`
+nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, an element `g ∈ GL(2, ℤ/Nℤ)` satisfies
+`f_{a g}(τ) = f_a(τ)` for every `a ≠ 0` exactly when `g = ± 1`. At a point where `E₄ E₆`
+vanishes all these values are `0`
+(`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`), and every `g` satisfies the
+condition. -/
+theorem forall_frickeFunction_vecMul_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (g : GL (Fin 2) (ZMod N)) :
+    (∀ a : Fin 2 → ZMod N, a ≠ 0 →
+      frickeFunction (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = frickeFunction a τ) ↔
+      g = 1 ∨ g = -1 := by
+  simp only [frickeFunction_apply_eq_iff h₄ h₆]
+  exact Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff g τ
 
 /-- **The common stabilizer of the Fricke functions is `±1`.** An element `g ∈ SL(2, ℤ/Nℤ)` fixes
 every Fricke function `f_a`, `a ≠ 0`, exactly when `g = ± 1`. -/
@@ -269,6 +332,37 @@ theorem forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_l
         frickeMeromorphicFunction a) ↔ g = 1 := by
   rw [forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff,
     Matrix.SpecialLinearGroup.neg_one_eq_one_iff_dvd_two.mpr dvd_rfl, or_self]
+
+/-- **The kernel of the action of `SL(2, ℤ/Nℤ)`** on the function field of `X(N)` consists of the
+two scalar signs, which coincide when `N ∣ 2`. -/
+@[simp]
+theorem modularFunctionActionZMod_eq_one_iff {g : SL(2, ZMod N)} :
+    modularFunctionActionZMod N g = 1 ↔ g = 1 ∨ g = -1 := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · refine (forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff g).mp
+      fun a _ ↦ ?_
+    rw [hg, unop_one, AlgEquiv.one_apply]
+  · rintro (rfl | rfl) <;> simp
+
+variable (N) in
+/-- **The kernel of the action of `SL(2, ℤ)`** on the function field of `X(N)` is `±Γ(N)`. -/
+theorem ker_modularFunctionAction : (modularFunctionAction N).ker = (Gamma N).adjoinNegOne := by
+  ext γ
+  rw [MonoidHom.mem_ker, ← modularFunctionActionZMod_map, modularFunctionActionZMod_eq_one_iff,
+    Subgroup.mem_adjoinNegOne_iff, Gamma_mem', Gamma_mem', Matrix.SpecialLinearGroup.coe_int_neg,
+    neg_eq_iff_eq_neg]
+
+variable (N) in
+/-- **The order of the image of `SL(2, ℤ/Nℤ)`** in the automorphism group of the function field of
+`X(N)` is the projective index `[SL(2, ℤ) : ±Γ(N)]`. -/
+theorem natCard_unop_range_modularFunctionActionZMod :
+    Nat.card (modularFunctionActionZMod N).range.unop = (Gamma N).projectiveIndex := by
+  have h : (modularFunctionActionZMod N).range = (modularFunctionAction N).range := by
+    ext σ
+    simp only [MonoidHom.mem_range, ← modularFunctionActionZMod_map]
+    exact (Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N)).exists
+  rw [Nat.card_congr (Subgroup.equivOp _), Subgroup.op_unop, h, ← Subgroup.index_ker,
+    ker_modularFunctionAction, Subgroup.projectiveIndex_def]
 
 /-- An automorphism of the function field of `X(N)` in the image of `SL(2, ℤ/Nℤ)` fixing every
 Fricke function `f_a`, `a ≠ 0`, is the identity. -/

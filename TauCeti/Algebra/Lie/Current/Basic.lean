@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
+import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.RingTheory.HahnSeries.Addition
 
@@ -137,19 +138,13 @@ theorem ext [Module.Free R L] {u v : currentAlgebra R L}
 coefficient family of a formal current. Freeness is not needed. -/
 theorem exists_forall_coeff_eq [Module.Finite R L] (c : ℤ → L) {a : ℤ}
     (hc : ∀ n < a, c n = 0) : ∃ u : currentAlgebra R L, ∀ n, coeff R L n u = c n := by
-  classical
-  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
-  have hmem (n : ℤ) : ∃ r : Fin k → R, ∑ i, r i • s i = c n :=
-    (Submodule.mem_span_range_iff_exists_fun R).mp (hs ▸ Submodule.mem_top)
-  -- Choose zero coordinates for zero coefficients, so that each coordinate is bounded below.
-  let r (n : ℤ) : Fin k → R := if c n = 0 then 0 else (hmem n).choose
-  have hbdd (i : Fin k) : BddBelow (Function.support fun n ↦ r n i) :=
-    ⟨a, fun n hn ↦ not_lt.mp fun h ↦ hn (by simp [r, hc n h])⟩
-  refine ⟨∑ i, HahnSeries.ofSuppBddBelow _ (hbdd i) ⊗ₜ s i, fun n ↦ ?_⟩
-  simp only [map_sum, coeff_tmul, HahnSeries.coeff_ofSuppBddBelow]
-  by_cases h : c n = 0
-  · simp [r, h]
-  · simpa [r, h] using (hmem n).choose_spec
+  have hb : BddBelow (Function.support c) :=
+    ⟨a, fun n hn ↦ not_lt.1 fun h ↦ Function.mem_support.1 hn (hc n h)⟩
+  obtain ⟨u, hu⟩ := HahnModule.tensorProductToHahnModule_surjective
+    (HahnModule.of R (HahnSeries.ofSuppBddBelow c hb))
+  refine ⟨u, fun n ↦ ?_⟩
+  rw [← HahnModule.coeff_tensorProductToHahnModule, hu, Equiv.symm_apply_apply,
+    HahnSeries.coeff_ofSuppBddBelow]
 
 /-- Currents of order at least `N`, expressed without choosing a basis. -/
 def orderSubmodule (N : ℤ) : Submodule R (currentAlgebra R L) :=
@@ -234,6 +229,41 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | add u v _ _ hu hv => simpa only [smul_add] using Submodule.add_mem _ hu hv
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
 
+variable {R L} in
+/-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
+is finitely generated, an `R⸨X⸩`-linear map between formal currents carries the currents of order at
+least `N` to currents of order at least `M + N`, for one `M` and every `N`. -/
+theorem exists_forall_map_mem_orderSubmodule [Module.Finite R L] {L' : Type*} [AddCommGroup L']
+    [Module R L'] (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') :
+    ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R L N, F u ∈ orderSubmodule R L' (M + N) := by
+  obtain ⟨k, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := L)
+  choose m hm using fun i ↦ exists_mem_orderSubmodule R L' (F (1 ⊗ₜ s i))
+  obtain ⟨M, hM⟩ := (Set.finite_range m).bddBelow
+  -- The constant currents `1 ⊗ x` have images of order at least `M`.
+  have hconst (x : L) : F (1 ⊗ₜ x) ∈ orderSubmodule R L' M := by
+    have hx : x ∈ Submodule.span R (Set.range s) := hs ▸ Submodule.mem_top
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      exact orderSubmodule_antitone R L' (hM ⟨i, rfl⟩) (hm i)
+    | zero => simp
+    | add x y _ _ hx hy => simpa only [TensorProduct.tmul_add, map_add] using add_mem hx hy
+    | smul r x _ hx =>
+      simpa only [TensorProduct.tmul_smul, LinearMap.map_smul_of_tower] using
+        Submodule.smul_mem _ r hx
+  refine ⟨M, fun N u hu ↦ ?_⟩
+  rw [orderSubmodule_def] at hu
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨f, x, hf, rfl⟩ := hu
+    have hfx : f ⊗ₜ[R] x = f • (1 ⊗ₜ[R] x : currentAlgebra R L) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [hfx, map_smul, add_comm]
+    exact smul_mem_orderSubmodule R L' hf (hconst x)
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
+
 /-- Truncate a formal current strictly below an integer cutoff, producing a polynomial current. -/
 def trunc (N : ℤ) : currentAlgebra R L →ₗ[R] R[T;T⁻¹] ⊗[R] L :=
   (_root_.LaurentSeries.trunc N).rTensor L
@@ -278,7 +308,7 @@ theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
   have ht : trunc R L N u = 0 :=
     (TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)).injective <| by
       ext n
-      rw [equivFinsuppOfBasisLeft_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+      rw [equivFinsuppOfBasisLeft_trunc, map_zero, zero_apply, ite_eq_right_iff]
       exact hu n
   simpa [ht] using (orderSubmodule R L N).neg_mem
     (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L N u)
@@ -424,7 +454,7 @@ theorem coeff_ofLoop (n : ℤ) (u : LieAlgebra.loopAlgebra R ℤ L) :
   obtain ⟨v, rfl⟩ := (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).symm.surjective u
   induction v using Finsupp.induction_linear with
   | zero => simp
-  | add v w hv hw => simpa only [map_add, Finsupp.add_apply] using congrArg₂ (· + ·) hv hw
+  | add v w hv hw => simpa only [map_add, add_apply] using congrArg₂ (· + ·) hv hw
   | single k x =>
     rw [LieAlgebra.LoopAlgebra.toFinsupp_symm_single]
     simp only [ofLoop_tmul, coeff_tmul, LaurentPolynomial.coeff_toLaurentSeries,
@@ -490,7 +520,7 @@ theorem trunc_eq_zero_of_mem_orderSubmodule {N : ℤ} {u : currentAlgebra R L}
     (hu : u ∈ orderSubmodule R L N) : trunc R L N u = 0 :=
   (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).injective <| by
     ext n
-    rw [toFinsupp_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+    rw [toFinsupp_trunc, map_zero, zero_apply, ite_eq_right_iff]
     exact coeff_eq_zero_of_mem_orderSubmodule R L hu
 
 /-- Truncation below `N` lands in the polynomial currents of order below `N`. -/
@@ -597,6 +627,16 @@ lemma lie_single_neg_one_eq_lie_single_zero (x y : L) :
       ⁅(HahnSeries.single 0 1 ⊗ₜ x : currentAlgebra R L),
         (HahnSeries.single 0 1 ⊗ₜ y : currentAlgebra R L)⁆ := by
   simp [_root_.LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
+
+variable {R L} in
+/-- For a central element `z` of `L`, every current `f ⊗ z` is central. -/
+theorem tmul_mem_center (f : R⸨X⸩) {z : L} (hz : z ∈ _root_.LieAlgebra.center R L) :
+    (f ⊗ₜ z : currentAlgebra R L) ∈ _root_.LieAlgebra.center R (currentAlgebra R L) := by
+  -- Being central over `R⸨X⸩` and over `R` both say that every bracket with `f ⊗ z` vanishes.
+  have h := _root_.LieModule.baseChange_maxTrivSubmodule_le R R⸨X⸩ L L
+    (Submodule.tmul_mem_baseChange_of_mem f hz)
+  rw [_root_.LieModule.mem_maxTrivSubmodule] at h ⊢
+  exact h
 
 end Lie
 

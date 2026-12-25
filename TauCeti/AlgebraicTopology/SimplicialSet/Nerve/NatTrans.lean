@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Functor.Currying
@@ -23,9 +24,14 @@ the string of `D` obtained by applying `F` at the positions where `s` is `0` and
 `1`, joined by a component of `η`; its `k`-th vertex is `F.obj (x.obj k)` or `G.obj (x.obj k)`
 according to `s k` (`CategoryTheory.NatTrans.nerveHomotopy_h_app_obj`). Over a vertex `c` of
 `N C`, the homotopy moves along the edge `η.app c`
-(`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`).
+(`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`). The construction is compatible with
+whiskering on either side (`CategoryTheory.NatTrans.nerveHomotopy_whiskerRight_h`,
+`CategoryTheory.NatTrans.nerveHomotopy_whiskerLeft_h`), and an identity transformation induces the
+constant homotopy (`CategoryTheory.NatTrans.nerveHomotopy_id_h`).
 
 Realized, this is the homotopy of classifying spaces induced by a natural transformation.
+In particular, the unique arrows out of an initial object contract the nerve to its vertex
+(`CategoryTheory.Limits.IsInitial.nerveContraction`).
 
 ## References
 
@@ -35,7 +41,7 @@ Realized, this is the homotopy of classifying spaces induced by a natural transf
 
 public section
 
-open CategoryTheory MonoidalCategory Simplicial SSet
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial SSet
 
 universe v u
 
@@ -108,4 +114,80 @@ lemma nerveHomotopy_h_app_verticalEdge (η : F ⟶ G) (c : C) :
   rw [nerveHomotopy_h_app, h₁, h₂, nerve.edgeMk_edge]
   exact ComposableArrows.ext₁ rfl rfl (by simp)
 
+/-! ### Whiskering and identities -/
+
+/-- The homotopy induced by `η` whiskered with a functor `H` out of the target is the homotopy
+induced by `η` followed by the nerve of `H`. -/
+lemma nerveHomotopy_whiskerRight_h {E : Type u} [Category.{v} E] (η : F ⟶ G) (H : D ⥤ E) :
+    (Functor.whiskerRight η H).nerveHomotopy.h = η.nerveHomotopy.h ≫ nerveMap H := by
+  have h : Functor.uncurry.obj (ComposableArrows.mk₁ (Functor.whiskerRight η H)) =
+      Functor.uncurry.obj (ComposableArrows.mk₁ η) ⋙ H := by
+    have h₁ : ComposableArrows.mk₁ (Functor.whiskerRight η H) =
+        ComposableArrows.mk₁ η ⋙ (Functor.whiskeringRight C D E).obj H :=
+      ComposableArrows.ext₁ rfl rfl (by simp)
+    rw [h₁]
+    exact Functor.ext (fun _ ↦ rfl) (fun _ _ _ ↦ by simp)
+  refine NatTrans.ext (funext fun m ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, nerveHomotopy_h_app, nerveHomotopy_h_app, h]
+  -- By definition `nerveMap H` composes a string, which is a functor, with `H`.
+  rfl
+
+/-- The homotopy induced by `η` whiskered with a functor `K` into the source is the homotopy
+induced by `η` on the cylinder of the nerve of `K`. -/
+lemma nerveHomotopy_whiskerLeft_h {B : Type u} [Category.{v} B] (K : B ⥤ C) (η : F ⟶ G) :
+    (Functor.whiskerLeft K η).nerveHomotopy.h = nerveMap K ▷ Δ[1] ≫ η.nerveHomotopy.h := by
+  have h : Functor.uncurry.obj (ComposableArrows.mk₁ (Functor.whiskerLeft K η)) =
+      (𝟭 (Fin 2)).prod K ⋙ Functor.uncurry.obj (ComposableArrows.mk₁ η) := by
+    have h₁ : ComposableArrows.mk₁ (Functor.whiskerLeft K η) =
+        ComposableArrows.mk₁ η ⋙ (Functor.whiskeringLeft B C D).obj K :=
+      ComposableArrows.ext₁ rfl rfl (by simp)
+    rw [h₁]
+    exact Functor.ext (fun _ ↦ rfl) (fun _ _ _ ↦ by simp)
+  refine NatTrans.ext (funext fun m ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, nerveHomotopy_h_app, nerveHomotopy_h_app, h]
+  -- By definition `nerveMap K` composes a string, which is a functor, with `K`.
+  rfl
+
+/-- The homotopy induced by an identity transformation is constant: it is the projection of the
+cylinder followed by the nerve of the functor. -/
+lemma nerveHomotopy_id_h (F : C ⥤ D) :
+    (𝟙 F : F ⟶ F).nerveHomotopy.h = fst _ _ ≫ nerveMap F := by
+  have h : Functor.uncurry.obj (ComposableArrows.mk₁ (𝟙 F)) = Prod.snd (Fin 2) C ⋙ F := by
+    have h₁ : ComposableArrows.mk₁ (𝟙 F) = (Functor.const (Fin 2)).obj F :=
+      ComposableArrows.ext₁ rfl rfl (by simp)
+    rw [h₁]
+    exact Functor.ext (fun _ ↦ rfl) (fun _ _ _ ↦ by simp)
+  refine NatTrans.ext (funext fun m ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, nerveHomotopy_h_app, h]
+  -- By definition `nerveMap F` composes a string, which is a functor, with `F`.
+  rfl
+
 end CategoryTheory.NatTrans
+
+namespace CategoryTheory.Limits.IsInitial
+
+variable {C : Type u} [Category.{v} C] {x : C}
+
+/-- The arrows from an initial object give a simplicial contraction of the nerve. -/
+noncomputable def nerveContraction (hx : IsInitial x) :
+    SSet.Homotopy (SSet.const (nerveEquiv.symm x)) (𝟙 (nerve C)) :=
+  let η : (Functor.const C).obj x ⟶ 𝟭 C :=
+    { app := hx.to, naturality _ _ _ := hx.hom_ext _ _ }
+  let H := η.nerveHomotopy
+  SSet.Homotopy.mk' H.h
+    (by simpa only [TauCeti.nerveMap_const, nerve.objEquiv_symm_eq] using H.h₀)
+    -- On `Cat.of C`, the identity has underlying functor `𝟭 C`, so its image under
+    -- `nerveFunctor` is definitionally `nerveMap (𝟭 C)`, the endpoint of `H`.
+    (H.h₁.trans (nerveFunctor.map_id (Cat.of C)))
+
+/-- The contraction replaces precisely the vertices at interval coordinate zero by `x`. -/
+@[simp]
+lemma nerveContraction_h_app_obj (hx : IsInitial x) {n : ℕ}
+    (p : (nerve C ⊗ Δ[1] : SSet.{max u v}) _⦋n⦌) (k : Fin (n + 1)) :
+    dsimp% (hx.nerveContraction.h.app _ p).obj k =
+      if p.2 k = 0 then x else p.1.obj k := by
+  simp only [nerveContraction]
+  rw [SSet.Homotopy.mk'_h, NatTrans.nerveHomotopy_h_app_obj, Functor.const_obj_obj,
+    Functor.id_obj]
+
+end CategoryTheory.Limits.IsInitial

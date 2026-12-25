@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Compactness on the PSS plane pieces at the long-neck end in a closed manifold
@@ -109,18 +112,27 @@ nondegenerate orbits and structures `C³` on `ℝ × M`, the limit for the fixed
 to an orbit of `Hq` as `s → -∞`, uniformly in `t`
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent` in the same
 namespace). Along the subsequence of the comparison family, the limit on the PSS plane piece of
-the end `q` therefore converges to an orbit of `H'_q`
-(`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane` in the same
-namespace): this orbit is the asymptotic orbit of the PSS plane of the broken configuration at the
-end `q`.
+the end `q` therefore converges to an orbit of `H'_q`: this orbit is the asymptotic orbit of the
+PSS plane of the broken configuration at the end `q`.
+
+**The bubble trees at the bubbling points.** The plane datum and the plane structure are of
+period one in `t` and smooth on the whole plane of end coordinates, every frozen plane structure is
+a smooth almost complex structure, and the translated solutions solve the plane equation on the
+half-cylinders `s ≥ -1 - Rₖ`, which exhaust the cylinder. So a further subsequence carries at every
+bubbling point `z ∈ Z` a bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) of the mass `m z` lost
+there, for the plane structure frozen at `z`
+(`exists_strictMono_forall_isBubbleTree_comp_of_tendsto_atBot` in the same namespace, in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree`). The orbit at the end and the
+trees come along one subsequence
+(`exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane` in the same
+namespace).
 
 The pole of each plane is not a point of its end coordinates. The poles of the planes at the input
 ends `0` and `1` lie in the caps treated in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed`. The pole `∞` of the
-output plane, the bubbles at the bubbling points, and the Floer cylinders breaking off along the
-necks between the end orbits of the pair-of-pants limit and those of the plane limits are not
-treated here; the Floer cylinders on the necks are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck`.
+output plane and the Floer cylinders breaking off along the necks between the end orbits of the
+pair-of-pants limit and those of the plane limits are not treated here; the Floer cylinders on the
+necks are in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck`.
 
 ## References
 
@@ -1102,7 +1114,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_en
     hvfl hint
 
 /-- **The limits on the whole PSS plane pieces at the long-neck end of the comparison family
-converge to orbits along their ends, in a closed manifold.** Under the hypotheses of
+converge to orbits along their ends, with a bubble tree at every bubbling point, in a closed
+manifold.** Under the hypotheses of
 `exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane`, let moreover
 `H_q` be `C⁴` and the end structures `J_q(t)` be `C³` on `ℝ × M`, let all `1`-periodic orbits of
 `H'_q = positiveEndHamiltonian H q` be nondegenerate, and let `e` be a `C¹` injective map with
@@ -1111,12 +1124,18 @@ the following property. Let `uₖ` be smooth solutions of the comparison family 
 integrable symplectic area density and area `∫ u^* ω ≤ A`, and read them on the end `q` through the
 positive end chart translated by `Rₖ + 3`, `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))`. Then there are a
 subsequence `φ`, a finite set `Z`, a map `v` and masses `m` with all the conclusions of that
-theorem along `φ`, and a `1`-periodic orbit `x` of `H'_q` such that the loops `t ↦ v(s, t)`
-converge to `x` as `s → -∞`, pointwise in `M` and uniformly after applying `e`.
+theorem along `φ`, and moreover:
+
+* every point `z ∈ Z` carries a bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) of mass `m z`
+  along the `w_{φ n}`, for the negative PSS plane datum of `H'_q` and the negative plane structure
+  of `t ↦ J_q(±t)` frozen at `z`, with a mass gap `η > 0`;
+* there is a `1`-periodic orbit `x` of `H'_q` such that the loops `t ↦ v(s, t)` converge to `x` as
+  `s → -∞`, pointwise in `M` and uniformly after applying `e`.
 
 So the limit on each PSS plane piece is asymptotic, at the end facing the neck, to an orbit of
-the end Hamiltonian `H'_q` of the pair of pants read in its positive end chart. -/
-theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane
+the end Hamiltonian `H'_q` of the pair of pants read in its positive end chart, and each of its
+bubbling points carries a bubble tree of the mass lost there. -/
+theorem exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
     (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture) (hJp : Periodic (J q) 1)
     (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
@@ -1193,6 +1212,13 @@ theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison
           (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
           (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) v y) +
           ∑ z ∈ Z, m z ≤ A + 2 * ∑ q, B q ∧
+        (∀ z ∈ Z, ∃ η > 0, IsBubbleTree ω
+          (fun _ ↦ PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+          (fun _ ↦ PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
+          (h₀.negativePlaneAlmostComplex (fun t ↦ J q (q.endSign * t)) (fun _ ↦ hJ q _)
+            (inf.cylindricalEndLift (equivRealProdCLM.symm z))) e η
+          (fun n z ↦ u (φ n) (positiveEndChart q (z + (R (φ n) + 3, 0)))) (fun _ ↦ 0)
+          (fun _ ↦ 1) z (m z)) ∧
         ∃ x ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
           TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atBot ∧
@@ -1203,13 +1229,49 @@ theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbdd, hv, hvper, hloc, hpt, hder, hvfl, hint, hm,
     hmass, hE⟩ := hconv hR hR2 hu hfl hA harea
+  -- The plane data: the end Hamiltonian `H'_q` and the end family `t ↦ J_q(±t)`.
+  have hHq := periodic_positiveEndHamiltonian (hH q)
+  have hHq' := contMDiff_uncurry_positiveEndHamiltonian (hHs q)
+  obtain ⟨hJz, hJt, hKsper, hKtper, -⟩ := negativePlane_data_of_ends h₀ (fun _ ↦ hJ q _)
+    (periodic_comp_endSign_mul (q := q) hJp)
+    ((hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
+      contMDiff_snd)).of_le (by norm_num)) hHq
+  -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder,
+  -- so a further subsequence `χ` carries a bubble tree at every bubbling point.
+  have hw (k : ℕ) :=
+    isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_cappedComparison
+      hω h₀ hJ q hJp hH (fun r ↦ (hHs r).of_le (by norm_num)) hB (hR2 (φ k))
+      ((hu (φ k)).of_le (by norm_num)) (hfl (φ k)) (hA (φ k)) (harea (φ k))
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_isBubbleTree_comp_of_tendsto_atBot
+    (PSSPlane.negative.contMDiff_uncurry_endComponent hHq hHq' 1)
+    (PSSPlane.negative.contMDiff_uncurry_endComponent hHq hHq' Complex.I) hJz hJt
+    (fun z _ ↦ ⟨_, (h₀.negativePlaneAlmostComplex (fun t ↦ J q (q.endSign * t)) (fun _ ↦ hJ q _)
+      (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt_apply⟩)
+    hKsper hKtper he he_inj hZ hvper hint (fun z hz ↦ hδ.trans_le (hm z hz)) hmass
+    (σ := fun k ↦ -1 - R (φ k))
+    (tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.comp
+      (hR.comp hφ.tendsto_atTop)))
+    (fun k ↦ ((hu (φ k)).comp ((contDiff_positiveEndChart q (⊤ : ℕ∞)).comp
+      (contDiff_id.add contDiff_const)).contMDiff).contMDiffOn)
+    (fun k s t ↦ by simp only [Prod.mk_add_mk, add_zero, positiveEndChart_add_one])
+    (fun k ↦ (hw k).1) (fun k ↦ (hw k).2.1)
+  have hχt := hχ.tendsto_atTop
+  refine ⟨φ ∘ χ, Z, v, m, hφ.comp hχ, hZ, hcard, fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε),
+    fun C hC hCZ ↦ (hbdd C hC hCZ).imp fun _ h n ↦ h (χ n), hv, hvper, hloc.comp_tendsto hχt,
+    fun z hz ↦ (hpt z hz).comp hχt, fun α ↦ (hder α).comp_tendsto hχt, hvfl, hint, hm,
+    fun z hz ↦ (hmass z hz).mono fun _ h ↦ h.comp hχt, hE, fun z hz ↦ ?_, ?_⟩
+  · obtain ⟨J₀', hJ₀', η, hη, hT⟩ := htree z hz
+    -- The structure frozen at `z` is the negative plane structure at `z`.
+    obtain rfl : h₀.negativePlaneAlmostComplex (fun t ↦ J q (q.endSign * t)) (fun _ ↦ hJ q _)
+        (inf.cylindricalEndLift (equivRealProdCLM.symm z)) = J₀' :=
+      SmoothAlmostComplexStructure.ext fun x v ↦
+        (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _ x v).symm.trans (hJ₀' x v)
+    exact ⟨η, hη, hT⟩
   -- The limit solves the plane equation of `H'_q` and `t ↦ J_q(±t)` off the translates of `Z`.
-  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbdd, hv, hvper, hloc, hpt, hder, hvfl, hint, hm,
-    hmass, hE, ?_⟩
   exact exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent hω h₀
     (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
     (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-      contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
-    (contMDiff_uncurry_positiveEndHamiltonian hHqs) he he_inj hde hnd hv hvper hvfl hint
+      contMDiff_snd)) hHq (contMDiff_uncurry_positiveEndHamiltonian hHqs) he he_inj hde hnd hv hvper
+    hvfl hint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

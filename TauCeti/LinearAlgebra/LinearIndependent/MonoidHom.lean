@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.GroupWithZero.Regular
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Tactic.Ring
 
@@ -28,6 +30,9 @@ the `M`-module `G → M` of rank `#G`, so there are only finitely many of them, 
 Applied to both sides of a pairing between two finite groups that is nondegenerate on each side,
 it shows that the two groups have the same order; this is how the degree of a Kummer extension is
 computed.
+More precisely, the left kernel of a pairing `A →* (B →* Mˣ)` whose characters are trivial on a
+normal subgroup `K` of `B` has index at most `[B : K]`, since `A` modulo the kernel embeds in the
+characters of `B ⧸ K`.
 
 The second is the two-term consequence that character computations reach for: if `a + b = c + d`
 pointwise for monoid homomorphisms `a b c d : G →* M`, then `{a, b}` and `{c, d}` are the same
@@ -58,10 +63,16 @@ difference in a domain is replaced by cancellation of a regular difference.
 * `TauCeti.linearIndependent_algebraMap_comp_algHom`: distinct `R₀`-algebra homomorphisms
   `R →ₐ[R₀] K`, composed with a faithful algebra map `K →+* L` into a domain `L`, are `L`-linearly
   independent.
+* `TauCeti.span_range_mul_monoidHom_apply_eq_top`: dually, for finitely many distinct
+  homomorphisms `fᵢ : G →* L` into a field and nonzero `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+  `g ∈ G` span `L^ι`.
 * `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
   `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
+* `MonoidHom.index_ker_le_index`: for a pairing `A →* (B →* Mˣ)` into the units of a domain whose
+  characters are all trivial on a normal subgroup `K` of the finite group `B`, the kernel has index
+  at most `[B : K]`.
 * `MonoidHom.eq_and_eq_or_eq_and_eq_of_add_eq_add`: from `a + b = c + d` pointwise, either
   `a = c` and `b = d`, or `a = d` and `b = c`.
 * `MonoidHom.finset_eq_of_forall_sum_apply_eq`: two finite sets of homomorphisms with the same
@@ -134,6 +145,15 @@ theorem linearIndependent_algebraMap_comp_algHom {R₀ R K L : Type*}
   exact (linearIndependent_monoidHom R L).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
     FaithfulSMul.algebraMap_injective K L (DFunLike.congr_fun h r)
 
+/-- **Dedekind's independence of characters, dual form.** For finitely many distinct monoid
+homomorphisms `fᵢ : G →* L` into a field and nonzero scalars `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+`g ∈ G` span `L^ι`. -/
+theorem span_range_mul_monoidHom_apply_eq_top {ι G L : Type*} [Finite ι] [MulOneClass G]
+    [Field L] {f : ι → G →* L} (hf : Function.Injective f) {c : ι → L} (hc : ∀ i, c i ≠ 0) :
+    Submodule.span L (Set.range fun (g : G) (i : ι) ↦ c i * f i g) = ⊤ :=
+  span_flip_eq_top_iff_linearIndependent.2 <|
+    ((linearIndependent_monoidHom G L).comp f hf).units_smul fun i ↦ Units.mk0 _ (hc i)
+
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 
 /-- A finite monoid has only finitely many homomorphisms into a domain: they are linearly
@@ -199,7 +219,26 @@ theorem finset_eq_of_forall_sum_apply_eq {s t : Finset (G →* M)}
     exact funext fun g ↦ by simpa only [Finset.sum_apply] using h g
   ext a
   have ha := DFunLike.congr_fun key a
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq'] at ha
+  simp only [sum_apply, Finsupp.single_apply, Finset.sum_ite_eq] at ha
   split_ifs at ha with hs ht ht <;> simp_all
+
+/-- **Dedekind's bound for a pairing.** Let `P : A →* (B →* Mˣ)` be a pairing of groups with values
+in the units of a domain `M`, with `B` finite, such that every character `P a` is trivial on a
+normal subgroup `K` of `B`. Then the left kernel of `P` has index at most `[B : K]`. -/
+theorem index_ker_le_index {A B : Type*} [Group A] [Group B] [Finite B] (P : A →* B →* Mˣ)
+    (K : Subgroup B) [K.Normal] (hK : ∀ a, ∀ b ∈ K, P a b = 1) : P.ker.index ≤ K.index := by
+  have hinj : Function.Injective fun χ : B ⧸ K →* Mˣ ↦ (Units.coeHom M).comp χ :=
+    fun χ χ' h ↦ MonoidHom.ext fun b ↦ Units.ext (DFunLike.congr_fun h b)
+  have : Finite (B ⧸ K →* Mˣ) := .of_injective _ hinj
+  -- Each character in the range of `P` descends to `B ⧸ K`, injectively.
+  let F : P.range → (B ⧸ K →* Mˣ) := fun χ ↦ QuotientGroup.lift K χ.val fun b hb ↦ by
+    obtain ⟨a, ha⟩ := MonoidHom.mem_range.1 χ.property
+    rw [MonoidHom.mem_ker, ← ha]
+    exact hK a b hb
+  have hF : Function.Injective F := fun χ χ' h ↦ Subtype.ext <| MonoidHom.ext fun b ↦ by
+    simpa [F] using DFunLike.congr_fun h (b : B ⧸ K)
+  rw [Subgroup.index_ker, K.index_eq_card]
+  exact (Nat.card_le_card_of_injective F hF).trans <|
+    (Nat.card_le_card_of_injective _ hinj).trans (TauCeti.natCard_monoidHom_le _ _)
 
 end MonoidHom

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
-public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Data.Nat.Factorial.BigOperators
@@ -44,10 +43,9 @@ when `t.toLieSubalgebra K = ⊤`, which `TauCeti.toLieSubalgebra_isSl2Triple_sin
 verifies for the standard triple of `sl (Fin 2) K`.
 
 The lowest-weight calculus also allows zero vectors: `IsSl2Triple.lie_f_pow_succ_toEnd_e`
-gives the lowering coefficient on any raising string, and
-`IsSl2Triple.pow_ad_apply_eq_zero_of_weight_neg_nat` gives its endpoint when the raising adjoint
-is nilpotent, without a finite-dimensionality assumption. The coefficient induction follows
-Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
+gives the lowering coefficient on any raising string. The coefficient induction follows
+Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`. The endpoint of the string
+of a lowest-weight vector is in `TauCeti/Algebra/Lie/Sl2/LowestWeightString.lean`.
 
 ## Main definitions
 
@@ -66,12 +64,16 @@ Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 * `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e`: raising a nonzero `h`-eigenvector in a
   torsion-free Noetherian module over a characteristic-zero domain produces a primitive vector
   (adapting Mathlib's `IsSl2Triple.exists_hasPrimitiveVectorWith`).
+* `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero`: raising a
+  nonzero `h`-eigenvector killed by a power of `e` produces a primitive vector, in any module.
 * `TauCeti.pow_toEnd_f_toNat_add_one_eq_zero_of_hasPrimitiveVectorWith`: the endpoint of an
   integral-weight string in a torsion-free Noetherian module, with
   `TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero` as the
   consumer-facing adjoint consequence.
 * `TauCeti.pow_toEnd_f_eq_zero_of_lt`: the string of a primitive vector of weight `n : ℕ` stops
   after `n` steps, not merely at step `n + 1`.
+* `IsSl2Triple.HasPrimitiveVectorWith.exists_nat_of_pow_toEnd_f_eq_zero`: a primitive vector
+  annihilated by some power of `f` has a natural weight, with no Noetherian hypothesis.
 * `TauCeti.linearIndependent_pow_toEnd_f`: the `n + 1` vectors of the string are linearly
   independent, being eigenvectors of `h` for the distinct eigenvalues `n, n - 2, …, -n`.
 * `TauCeti.weightStringSubmodule_eq_top`: a primitive vector of an irreducible module generates it.
@@ -119,37 +121,6 @@ lemma lie_f_pow_succ_toEnd_e (t : IsSl2Triple h e f)
     module
 
 end StringCoefficients
-
-open LieAlgebra
-
-/-- A lowest-weight vector of weight minus `n` is killed by `n + 1` raising operations
-when the raising adjoint is nilpotent. -/
-lemma pow_ad_apply_eq_zero_of_weight_neg_nat
-    {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
-    {h e f : L} (t : IsSl2Triple h e f)
-    (he : IsNilpotent (ad K L e)) {y : L} (n : ℕ)
-    (hyh : ⁅h, y⁆ = -(n : ℚ) • y) (hyf : ⁅f, y⁆ = 0) :
-    (ad K L e ^ (n + 1)) y = 0 := by
-  -- Both powers iterate the same bracket function, independently of the scalar ring.
-  have powers (m : ℕ) : (LieModule.toEnd ℚ L L e ^ m) y = (ad K L e ^ m) y := by
-    rw [← ad_eq_toEnd, TauCeti.ad_pow_apply_eq_ad_pow_apply ℚ K]
-  obtain ⟨N, hN⟩ := he
-  have top : (ad K L e ^ (N + (n + 1))) y = 0 := by
-    simp [pow_add, hN]
-  have step (k : ℕ) (_ : k < N)
-      (hk : (ad K L e ^ (k + 1 + (n + 1))) y = 0) :
-      (ad K L e ^ (k + (n + 1))) y = 0 := by
-    have coeff := t.lie_f_pow_succ_toEnd_e hyh hyf (k + (n + 1))
-    rw [powers, powers, show k + (n + 1) + 1 = k + 1 + (n + 1) by omega,
-      hk, lie_zero] at coeff
-    have hc : (((k + (n + 1) : ℕ) : ℚ) + 1) *
-        (-(-(n : ℚ)) - (k + (n + 1) : ℕ)) ≠ 0 := by
-      push_cast
-      nlinarith [sq_nonneg (k : ℚ)]
-    exact (smul_eq_zero.mp coeff.symm).resolve_left hc
-  simpa using Nat.decreasingInduction
-    (motive := fun k _ => (ad K L e ^ (k + (n + 1))) y = 0)
-    step top (Nat.zero_le N)
 
 end IsSl2Triple
 
@@ -285,6 +256,18 @@ theorem pow_toEnd_e_pow_toEnd_f_eq_zero (P : t.HasPrimitiveVectorWith m μ) {i j
   rw [pow_succ' (toEnd K L M e), mul_apply_eq_comp, pow_toEnd_e_pow_toEnd_f_self P i, map_smul,
     toEnd_apply_apply, P.lie_e, smul_zero]
 
+/-- **Raising an eigenvector killed by a power of `e`.** If some power of `e` kills a nonzero
+`h`-eigenvector `m` of eigenvalue `μ`, then some power `eᵏ • m` is a primitive vector of weight
+`μ + 2k`. No finiteness hypothesis on `M` is needed. -/
+theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero
+    (t : IsSl2Triple h e f)
+    (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0)
+    (he : ∃ k : ℕ, (toEnd K L M e ^ k) m = 0) :
+    ∃ k : ℕ, t.HasPrimitiveVectorWith ((toEnd K L M e ^ k) m) (μ + 2 * k) := by
+  obtain ⟨k, hk_ne, hk_zero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hm0 he
+  exact ⟨k, ⟨hk_ne, t.lie_h_pow_toEnd_e hm k,
+    by rw [IsSl2Triple.lie_e_pow_toEnd_e k]; exact hk_zero⟩⟩
+
 end CommRing
 
 section Domain
@@ -327,8 +310,7 @@ theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e {μ : K}
       ⟨Module.End.mem_eigenspace_iff.2 (by simpa using hlie n), hne n⟩
     have := ((toEnd K L M h).eigenvectors_linearIndependent' _ hinj _ haux).finite
     exact not_finite ℕ
-  obtain ⟨k, hk_ne, hk_zero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hm0 hzero
-  exact ⟨k, ⟨hk_ne, hlie k, by rw [IsSl2Triple.lie_e_pow_toEnd_e k]; exact hk_zero⟩⟩
+  exact t.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero hm hm0 hzero
 
 end FiniteString
 
@@ -386,6 +368,19 @@ theorem linearIndependent_pow_toEnd_f (P : t.HasPrimitiveVectorWith m (n : K)) :
   · rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply]
     exact P.lie_h_pow_toEnd_f i
   · exact P.pow_toEnd_f_ne_zero_of_eq_nat rfl (Nat.lt_succ_iff.1 i.isLt)
+
+/-- A primitive vector annihilated by a power of the lowering operator has a natural-number
+weight, without a Noetherian hypothesis on the ambient module. This is the finite-string
+argument in Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.exists_nat`, separated from its
+finite-dimensionality assumption. -/
+theorem _root_.IsSl2Triple.HasPrimitiveVectorWith.exists_nat_of_pow_toEnd_f_eq_zero
+    {μ : K} (P : t.HasPrimitiveVectorWith m μ) {k : ℕ}
+    (hk : (toEnd K L M f ^ k) m = 0) : ∃ n : ℕ, μ = n := by
+  have hex : ∃ n : ℕ, (toEnd K L M f ^ n) m = 0 := ⟨k, hk⟩
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists P.ne_zero hex
+  have h := P.lie_e_pow_succ_toEnd_f n
+  rw [hn', lie_zero, eq_comm, smul_eq_zero_iff_left hn, mul_eq_zero, sub_eq_zero] at h
+  exact ⟨n, h.resolve_left (Nat.cast_add_one_ne_zero n)⟩
 
 /-! ### The end of the string in an irreducible module -/
 

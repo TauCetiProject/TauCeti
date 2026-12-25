@@ -229,13 +229,7 @@ theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj
     exact hd
   · -- After adding `(S, 1, S)`, the isomorphism `T g` turns `(P, α, Q)` into the triple of an
     -- automorphism, whose class is the boundary of a class coming from `K₁ᴮ(C)`.
-    have he : T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm =
-        (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm ≪≫
-          T.mapIso g) ≪≫ T.mapIso g.symm := by
-      ext
-      simp
-    rw [← of_biprod_refl α S, he, of_trans, of_mapIso, add_zero, ← boundary_of_obj, ← hz,
-      boundary_bassK1Map_eq_zero]
+    rw [← of_biprod_refl_trans_mapIso α S g, ← boundary_of_obj, ← hz, boundary_bassK1Map_eq_zero]
 
 variable (T) in
 /-- **Exactness of `K₁ᴮ(C) → K₁ᴮ(D) → K₀(T)` at `K₁ᴮ(D)`** for a summand-dense functor `T`, which
@@ -248,7 +242,7 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   · -- Without objects the Bass group is zero.
     refine ⟨0, ?_⟩
     have h : AddMonoidHom.id (BassK1 D) = 0 := BassK1.hom_ext fun {X} _ ↦ (IsEmpty.false X).elim
-    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, AddMonoidHom.zero_apply]
+    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, zero_apply]
   obtain ⟨X, α, rfl⟩ := BassK1.exists_eq_of z
   obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso T X
   rw [boundary_of e, of_eq_zero_iff_exists_bassK1_mem_range] at hz

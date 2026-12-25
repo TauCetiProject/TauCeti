@@ -238,13 +238,13 @@ theorem differentiableAt_stripSegmentScaling {p : ℝ × ℝ} (hβ : Differentia
   stripSegmentScaling_eq_stripEdgeShear β P t ▸
     differentiableAt_stripEdgeShear hP (by simpa using hβ.sub_const 1)
 
-/-- For a compactly supported slope function and a positive derivative `1 + t P(x) α'(y)`, the
+/-- For a bounded slope function and a positive derivative `1 + t P(x) α'(y)`, the
 segment shear is a bijection of the plane: along each vertical line it is strictly increasing and
 moves points by a bounded amount. -/
-theorem bijective_stripSegmentShear (hα : Differentiable ℝ α) (hαc : HasCompactSupport α)
+theorem bijective_stripSegmentShear (hα : Differentiable ℝ α) (hαb : ∃ A, ∀ y, ‖α y‖ ≤ A)
     (hpos : ∀ x y, 0 < 1 + t * P x * deriv α y) : Bijective (stripSegmentShear α P t) := by
   rw [stripSegmentShear_eq_stripEdgeScaling]
-  exact bijective_stripEdgeScaling hα hαc one_ne_zero fun x y ↦ by simpa using hpos x y
+  exact bijective_stripEdgeScaling hα hαb fun x y ↦ by simpa using hpos x y
 
 /-- For a weight of period `1` and a positive derivative `1 + t (β(y) - 1) P'(x)`, the segment
 rescaling is a bijection of the plane: along each horizontal line it is a strictly increasing
@@ -265,7 +265,7 @@ theorem preimage_stripSegmentJetCorrection_univ_prod_Icc (hα : Differentiable �
   ext ⟨x, y⟩
   have hmono : StrictMono fun y ↦ (stripSegmentShear α P t (x, y)).2 := by
     rw [stripSegmentShear_eq_stripEdgeScaling]
-    exact strictMono_stripEdgeScaling_snd hα one_ne_zero fun y ↦ by simpa using hpos x y
+    exact strictMono_stripEdgeScaling_snd hα fun y ↦ by simpa using hpos x y
   have e₀ := hmono.le_iff_le (a := 0) (b := y)
   have e₁ := hmono.le_iff_le (a := y) (b := 1)
   simp only [stripSegmentShear_apply, hα0, hα1, mul_zero, zero_mul, add_zero] at e₀ e₁
@@ -273,23 +273,28 @@ theorem preimage_stripSegmentJetCorrection_univ_prod_Icc (hα : Differentiable �
     stripSegmentScaling_snd, mem_Icc]
   exact and_congr e₀ e₁
 
-/-- When the slopes `1 + t P(x) α'(y)` of the segment shear and `1 + t (β(y) - 1) P'(x)` of the
-segment rescaling are nonzero, the segment jet correction has invertible differential
-everywhere. -/
-theorem isInvertible_fderiv_stripSegmentJetCorrection (hα : Differentiable ℝ α)
-    (hβ : Differentiable ℝ β) (hP : Differentiable ℝ P)
-    (hS : ∀ x y, 1 + t * P x * deriv α y ≠ 0) (hV : ∀ x y, 1 + t * (β y - 1) * deriv P x ≠ 0)
-    (p : ℝ × ℝ) : (fderiv ℝ (stripSegmentJetCorrection α β P t) p).IsInvertible := by
-  rw [stripSegmentJetCorrection_def, fderiv_comp p (differentiableAt_stripSegmentScaling (hβ _)
-    (hP _)) (differentiableAt_stripSegmentShear (hα _) (hP _))]
+/-- When the slope `1 + t P(x) α'(y)` of the segment shear at `p = (x, y)` and the slope
+`1 + t (β(y') - 1) P'(x)` of the segment rescaling at the image `(x, y')` of `p` under the shear
+are nonzero, the segment jet correction has invertible differential at `p`. -/
+theorem isInvertible_fderiv_stripSegmentJetCorrection {p : ℝ × ℝ}
+    (hα : DifferentiableAt ℝ α p.2) (hβ : DifferentiableAt ℝ β (stripSegmentShear α P t p).2)
+    (hP : DifferentiableAt ℝ P p.1) (hS : 1 + t * P p.1 * deriv α p.2 ≠ 0)
+    (hV : 1 + t * (β (stripSegmentShear α P t p).2 - 1) * deriv P p.1 ≠ 0) :
+    (fderiv ℝ (stripSegmentJetCorrection α β P t) p).IsInvertible := by
+  -- The shear keeps the abscissa `p.1`.
+  rw [← stripSegmentShear_fst α P t p] at hV
+  have hP' : DifferentiableAt ℝ P (stripSegmentShear α P t p).1 := by
+    rwa [stripSegmentShear_fst]
+  rw [stripSegmentJetCorrection_def, fderiv_comp p (differentiableAt_stripSegmentScaling hβ hP')
+    (differentiableAt_stripSegmentShear hα hP)]
   have hV' : (fderiv ℝ (stripSegmentScaling β P t) (stripSegmentShear α P t p)).IsInvertible := by
     rw [stripSegmentScaling_eq_stripEdgeShear]
-    exact isInvertible_fderiv_stripEdgeShear (hP _) ((hβ _).sub_const 1) (by
-      simpa only [div_one, one_mul, mul_right_comm t] using hV _ _)
+    exact isInvertible_fderiv_stripEdgeShear hP' (by simpa using hβ.sub_const 1) (by
+      simpa only [div_one, one_mul, mul_right_comm t] using hV)
   have hS' : (fderiv ℝ (stripSegmentShear α P t) p).IsInvertible := by
     rw [stripSegmentShear_eq_stripEdgeScaling]
-    exact isInvertible_fderiv_stripEdgeScaling ((hP _).add_const 1) (hα _) one_ne_zero (by
-      simpa using hS _ _)
+    exact isInvertible_fderiv_stripEdgeScaling (hP.add_const 1) (by simpa using hα) (by
+      simpa using hS)
   exact hV'.comp hS'
 
 /-! ### The differential along a vertical line -/
@@ -371,28 +376,6 @@ theorem hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk {h : ℝ × ℝ �
 
 /-! ### The inverse horizontal jet -/
 
-/-- A map fixing the segment `{0} × [0, 1]` pointwise has differential fixing its direction
-`(0, 1)` at the points of the segment where it is differentiable. -/
-private theorem fderiv_zero_mk_apply_zero_one {h : ℝ × ℝ → ℝ × ℝ} {y : ℝ}
-    (hh : DifferentiableAt ℝ h (0, y)) (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
-    (hy : y ∈ Icc (0 : ℝ) 1) : fderiv ℝ h (0, y) (0, 1) = (0, 1) := by
-  have h₁ := (hasDerivAt_slice_right hh).hasDerivWithinAt (s := Icc 0 1)
-  have h₂ : HasDerivWithinAt (fun s ↦ h (0, s)) ((0 : ℝ), (1 : ℝ)) (Icc 0 1) y :=
-    (hasDerivAt_prodMk_right (0 : ℝ) y).hasDerivWithinAt.congr (fun s hs ↦ hseg s hs) (hseg y hy)
-  exact (uniqueDiffOn_Icc zero_lt_one y hy).eq_deriv _ h₁ h₂
-
-/-- A map equal to the identity on the collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the strip has
-differential fixing the horizontal direction `(1, 0)` at the points `(0, y)` of the collars. -/
-private theorem fderiv_zero_mk_apply_one_zero_of_collar {h : ℝ × ℝ → ℝ × ℝ} {y δ : ℝ}
-    (hh : DifferentiableAt ℝ h (0, y))
-    (hcollar : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → h p = p)
-    (hy : y ∈ Icc (0 : ℝ) 1) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : fderiv ℝ h (0, y) (1, 0) = (1, 0) := by
-  rw [fderiv_apply_mk_one_zero hh]
-  have : (fun s ↦ h (s, (0, y).2)) = fun s ↦ (s, y) :=
-    funext fun s ↦ hcollar (s, y) (mk_mem_prod (mem_univ s) hy) hyc
-  rw [this]
-  exact (hasDerivAt_prodMk_left (0 : ℝ) y).deriv
-
 /-- For a `C¹` map fixing the segment `{0} × [0, 1]` pointwise, equal to the identity on the
 collars of the strip and with invertible differential along the segment, the horizontal
 component `b(y)` of `Dh (0, y) (1, 0)` is positive for `y ∈ [0, 1]`: invertibility rules out
@@ -406,7 +389,7 @@ private theorem fst_fderiv_zero_mk_apply_one_zero_pos {h : ℝ × ℝ → ℝ ×
   have hb₀ (z : ℝ) (hz : z ∈ Icc (0 : ℝ) 1) : (fderiv ℝ h (0, z) (1, 0)).1 ≠ 0 := fun h0 ↦ by
     have heq : fderiv ℝ h (0, z) (1, 0) =
         fderiv ℝ h (0, z) ((fderiv ℝ h (0, z) (1, 0)).2 • (0, 1)) := by
-      rw [map_smul, fderiv_zero_mk_apply_zero_one (hd _) hseg hz]
+      rw [map_smul, fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one (hd _) hseg hz]
       ext <;> simp [h0]
     simpa using congrArg Prod.fst ((hinv z hz).injective heq)
   have hc : Continuous fun z : ℝ ↦ (fderiv ℝ h (0, z) (1, 0)).1 :=
@@ -414,8 +397,10 @@ private theorem fst_fderiv_zero_mk_apply_one_zero_pos {h : ℝ × ℝ → ℝ ×
       continuous_const).fst
   by_contra! hneg
   obtain ⟨z, hz, hz0⟩ := intermediate_value_Icc' hy.1 hc.continuousOn
-    ⟨hneg, by rw [fderiv_zero_mk_apply_one_zero_of_collar (hd _) hcollar
-      (left_mem_Icc.2 zero_le_one) (Or.inl hδ.le)]; exact zero_le_one⟩
+    ⟨hneg, by
+      rw [fderiv_apply_one_zero_of_forall_apply_mk_eq (hd _) fun s ↦ hcollar (s, 0)
+        (mk_mem_prod (mem_univ s) (left_mem_Icc.2 zero_le_one)) (Or.inl hδ.le)]
+      exact zero_le_one⟩
   exact hb₀ z ⟨hz.1, hz.2.trans hy.2⟩ hz0
 
 /-- **The inverse horizontal jet of a map of the strip along a segment.** Let `h` be a
@@ -441,10 +426,11 @@ theorem exists_fderiv_zero_mk_apply_eq {n : WithTop ℕ∞} {h : ℝ × ℝ → 
     exact ((hh.fderiv_right le_rfl).comp (contDiff_const.prodMk contDiff_id)).clm_apply
       contDiff_const
   have hcol (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : fderiv ℝ h (0, y) (0, 1) = (0, 1) :=
-    fderiv_zero_mk_apply_zero_one (hd _) hseg hy
+    fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one (hd _) hseg hy
   have hN₁ (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : N y = (1, 0) := by
     rw [hN]
-    exact fderiv_zero_mk_apply_one_zero_of_collar (hd _) hcollar hy hyc
+    exact fderiv_apply_one_zero_of_forall_apply_mk_eq (hd _) fun s ↦
+      hcollar (s, y) (mk_mem_prod (mem_univ s) hy) hyc
   have hb (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : 0 < (N y).1 := by
     rw [hN]
     exact fst_fderiv_zero_mk_apply_one_zero_pos (hh.of_le le_add_self) hseg hδ hcollar hinv hy
@@ -572,10 +558,11 @@ theorem exists_pos_forall_bijective_stripSegmentJetCorrection (hα : ContDiff �
     rcases ht.1.eq_or_lt with rfl | ht0
     · simp
     · nlinarith [ht.2]
-  refine ⟨(bijective_stripSegmentScaling hP hPp hV).comp (bijective_stripSegmentShear hαd hαc hS),
+  refine ⟨(bijective_stripSegmentScaling hP hPp hV).comp (bijective_stripSegmentShear hαd
+      (hαd.continuous.bounded_above_of_compact_support hαc) hS),
     preimage_stripSegmentJetCorrection_univ_prod_Icc hαd hS hα0 hα1, fun p ↦ ?_⟩
-  exact isInvertible_fderiv_stripSegmentJetCorrection hαd hβ hP (fun x y ↦ (hS x y).ne')
-    (fun x y ↦ (hV x y).ne') p
+  exact isInvertible_fderiv_stripSegmentJetCorrection (hαd _) (hβ _) (hP _) (hS _ _).ne'
+    (hV _ _).ne'
 
 /-- **Removing the first-order jet of a map of the strip along a segment.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, fixing the segment `{0} × [0, 1]` pointwise, equal to the
@@ -644,7 +631,8 @@ theorem exists_stripSegmentJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ�
     · exact stripSegmentJetCorrection_of_eq (hcol _ hp).1 (hcol _ hp).2
   · exact hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk
       ((hh.differentiable (by simp)) _)
-      (fderiv_zero_mk_apply_zero_one ((hh.differentiable (by simp)) _) hseg hy) (hjet y hy)
+      (fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one ((hh.differentiable (by simp)) _)
+        hseg hy) (hjet y hy)
       (hα.differentiable hn0 y) (hβ.differentiable hn0 y) hP0 hP1
 
 end TauCeti

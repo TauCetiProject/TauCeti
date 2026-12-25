@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Basic
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.UpdateCol
@@ -86,7 +87,8 @@ given by its `i`-th coordinate: the character through which the diagonal matrix 
 position `i` and `1` elsewhere acts on a weight space. -/
 private noncomputable def coordinateCharacter (i : Fin n) (s : Bˣ) :
     Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Bˣ :=
-  (zpowersHom Bˣ s).comp (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom (ULift.up i)))
+  (zpowersHom Bˣ s).comp
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) (ULift.up i)).toMultiplicative
 
 private theorem coordinateCharacter_apply (i : Fin n) (s : Bˣ)
     (χ : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
@@ -112,7 +114,7 @@ private theorem diagonalPoint_update_one (i : Fin n) (s : Bˣ) :
       Finsupp.single_apply]
     rcases eq_or_ne a i with rfl | hai
     · simp
-    · simp [hai]
+    · simp [hai, Ne.symm hai]
   · rw [map_zero]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHopfAlgebra R n) M]
@@ -212,11 +214,11 @@ private theorem generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem [Finit
       (f * g).ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) =
         ∑ j, f.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r j) *
           g.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b j c) := by
-    have h := (b.coefficientMatrixRepr (C := coordinateHopfAlgebra R n) r c).convMul_apply
-      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)
-    simp only [Module.Basis.coefficientMatrixRepr_index, Module.Basis.coefficientMatrixRepr_left,
-      Module.Basis.coefficientMatrixRepr_right] at h
-    exact h
+    have h := congrFun (congrFun (Comodule.map_convMul_coefficientMatrix b
+      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)) r) c
+    rw [← AlgHom.toLinearMap_convMul] at h
+    simpa only [Matrix.map_apply, Matrix.mul_apply, ofConv_toConv, AlgHom.toLinearMap_apply]
+      using h
   rw [hpoint, hmul]
   refine S.sum_mem fun j _ ↦ S.mul_mem ?_ (generalLinearToPoint_apply_mem n S hg₂ hdet₂ _)
   rw [hmul]

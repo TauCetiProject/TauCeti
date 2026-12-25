@@ -19,9 +19,13 @@ topological properties, and that continuity of a `1`-cocycle is decided at the i
 
 * `groupCohomology.isClosed_zeroLocus`: the zero locus of a continuous `1`-cocycle with values
   in a `T1` space is closed.
+* `groupCohomology.IsCocycle₁.topologicalClosure_le_zeroLocus`: a continuous `1`-cocycle with
+  values in a `T1` space that vanishes on a subgroup vanishes on its closure.
 * `groupCohomology.eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top`: a continuous
   `1`-cocycle with values in a `T1` space that vanishes on a set whose generated subgroup is
   dense vanishes everywhere.
+* `groupCohomology.IsCocycle₁.finite_range_of_continuous`: a continuous `1`-cocycle with values in
+  a discrete space takes finitely many values if every open subgroup of `G` has finite index.
 * `groupCohomology.IsCocycle₁.continuous_of_continuousAt_one`: a `1`-cocycle that is continuous at
   `1` is continuous.
 * `TauCeti.continuous_groupNormHom`: the norm of a finite normal subgroup is continuous when the
@@ -41,6 +45,13 @@ theorem isClosed_zeroLocus {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous 
   rw [coe_zeroLocus]
   exact isClosed_singleton.preimage hc
 
+/-- The zero locus of a continuous `1`-cocycle with values in a `T1` space contains the closure
+of every subgroup that it contains. -/
+theorem IsCocycle₁.topologicalClosure_le_zeroLocus [IsTopologicalGroup G] {f : G → M}
+    (hf : IsCocycle₁ f) (hc : Continuous f) {H : Subgroup G} (hH : H ≤ zeroLocus hf) :
+    H.topologicalClosure ≤ zeroLocus hf :=
+  Subgroup.topologicalClosure_minimal _ hH (isClosed_zeroLocus hf hc)
+
 /-- **A continuous `1`-cocycle vanishing on a topological generating set vanishes.** A continuous
 `1`-cocycle with values in a `T1` space that vanishes on a set `s` whose generated subgroup is
 dense vanishes everywhere. -/
@@ -48,11 +59,24 @@ theorem eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top [IsTopological
     {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous f) {s : Set G}
     (hs : (Subgroup.closure s).topologicalClosure = ⊤) (h : Set.EqOn f 0 s) : f = 0 := by
   have hle : (Subgroup.closure s).topologicalClosure ≤ zeroLocus hf :=
-    Subgroup.topologicalClosure_minimal _
+    hf.topologicalClosure_le_zeroLocus hc
       ((Subgroup.closure_le _).2 fun g hg ↦ (mem_zeroLocus hf).2 (h hg))
-      (isClosed_zeroLocus hf hc)
   funext g
   exact (mem_zeroLocus hf).1 (hle (hs ▸ Subgroup.mem_top g))
+
+omit [T1Space M] in
+/-- If every open subgroup of `G` has finite index, then a continuous `1`-cocycle of `G` with values
+in a discrete space takes finitely many values: it is constant on the left cosets of its zero locus,
+which is an open subgroup. -/
+theorem IsCocycle₁.finite_range_of_continuous [DiscreteTopology M] {f : G → M} (hf : IsCocycle₁ f)
+    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → U.FiniteIndex) (hc : Continuous f) :
+    (Set.range f).Finite := by
+  have := hG (zeroLocus hf) (coe_zeroLocus hf ▸ (isOpen_discrete {0}).preimage hc)
+  refine (Set.finite_range fun q : G ⧸ zeroLocus hf ↦ f q.out).subset ?_
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (zeroLocus hf) g
+  have h₀ : f h = 0 := (mem_zeroLocus hf).1 h.property
+  exact ⟨g, by simp only [hh, hf g h, h₀, smul_zero_of_isCocycle₁ hf, zero_add]⟩
 
 section Continuity
 

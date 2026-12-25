@@ -29,7 +29,7 @@ equivariant for the character-twist endomorphism `AddMonoidAlgebra.charTwistAlgH
 
 * `AddMonoidAlgebra.ringHom_ext_of_comp_nonneg`, `algHom_ext_of_comp_nonneg`: ring and algebra
   homomorphisms out of `R[G]` are determined by their restriction to `R[G₊]`.
-* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`,
+* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`, `evalZeroNonneg_apply`,
   `comp_evalZeroNonneg`,
   `evalZeroNonneg_comp_charTwistAlgHom`: evaluation at `0` as an `R`-algebra homomorphism
   `R[G₊] →ₐ[R] B`, its naturality, and its invariance under `charTwistAlgHom`.
@@ -86,7 +86,7 @@ noncomputable def laurentGluing (R : Type*) [Ring R] :
       AddMonoidAlgebra R (AddSubmonoid.nonneg G)) ≃ₗ[R] R × AddMonoidAlgebra R G :=
   LinearEquiv.ofLinearMap
     (LinearMap.prod
-      (((Finsupp.lapply (0 : AddSubmonoid.nonneg G)).comp
+      (((FunLike.evalLinearMap _ _ (0 : AddSubmonoid.nonneg G)).comp
           (coeffLinearEquiv R).toLinearMap).comp (LinearMap.fst R _ _))
       ((mapDomainLinearMap R R (-(AddSubmonoid.nonneg G).subtype)).comp (LinearMap.fst R _ _) -
         (mapDomainLinearMap R R (AddSubmonoid.nonneg G).subtype).comp (LinearMap.snd R _ _)))
@@ -200,6 +200,20 @@ theorem comp_evalZeroNonneg {R B B' : Type*} [CommSemiring R] [Semiring B] [Alge
   ext a
   simp only [AlgHom.comp_apply, evalZeroNonneg_single]
   split_ifs <;> simp
+
+/-- Evaluation at `0` of an element of `R[M₊]` in an `R`-algebra `B` is the image of its
+coefficient at `0`. -/
+theorem evalZeroNonneg_apply {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    (y : AddMonoidAlgebra R (AddSubmonoid.nonneg M)) :
+    evalZeroNonneg R B y = algebraMap R B (y.coeff 0) := by
+  classical
+  induction y using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single a r =>
+    by_cases ha : a = 0
+    · subst ha; simp
+    · simp [ha]
 
 /-- Evaluation at `0` on `R[M₊]` is invariant under any character twist `charTwistAlgHom χ`. -/
 @[simp]

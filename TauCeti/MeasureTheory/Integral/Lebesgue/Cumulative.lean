@@ -23,11 +23,14 @@ left-continuous extended-valued paths before any moment or local-integrability a
 
 The increments of a cumulative lower integral are the integrals over half-open intervals:
 `∫_{(s, t]} f = ∫_{(-∞, t]} f - ∫_{(-∞, s]} f` whenever the subtracted integral is finite
-(`TauCeti.setLIntegral_Ioc_eq_sub`).
+(`TauCeti.setLIntegral_Ioc_eq_sub`), and the lower integrals over adjacent half-open intervals add
+up to the lower integral over their union (`TauCeti.sum_setLIntegral_Ioc_adjacent_intervals`).
 
 Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
 right-continuous in `s` wherever they are finite somewhere to the right of `s`
-(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
+(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`). The lower integral over the points of a lower set `S`
+after `a`, for instance those strictly before a given time, is the supremum over `t ∈ S` of the
+lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`).
 -/
 
 public section
@@ -91,6 +94,19 @@ theorem setLIntegral_Ioc_eq_sub {ι : Type*} [LinearOrder ι] [TopologicalSpace 
   · rw [Ioc_eq_empty hts.not_gt, setLIntegral_empty,
       tsub_eq_zero_of_le (lintegral_mono_set (Iic_subset_Iic.2 hts))]
 
+/-- The lower integrals over the adjacent intervals `(a j, a (j + 1)]`, `j < n`, of a monotone
+sequence `a` add up to the lower integral over `(a 0, a n]`. -/
+theorem sum_setLIntegral_Ioc_adjacent_intervals {ι : Type*} [LinearOrder ι] [MeasurableSpace ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [OpensMeasurableSpace ι] {μ : Measure ι}
+    {f : ι → ℝ≥0∞} {a : ℕ → ι} (ha : Monotone a) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Ioc (a j) (a (j + 1)), f x ∂μ =
+      ∫⁻ x in Ioc (a 0) (a n), f x ∂μ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, ← lintegral_union measurableSet_Ioc
+      (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc (ha n.zero_le) (ha n.le_succ)]
+
 /-- Lower integrals `s ↦ ∫⁻ r in Ioc a s, f r ∂μ` are monotone in the endpoint `s`. -/
 theorem monotone_setLIntegral_Ioc {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
     (f : α → ℝ≥0∞) (a : α) : Monotone fun s ↦ ∫⁻ r in Ioc a s, f r ∂μ :=
@@ -110,5 +126,31 @@ theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [Topologic
       withDensity_apply _ measurableSet_Ioc]
   simp only [← hν] at hf ⊢
   exact tendsto_measure_Iic_nhdsGT hf
+
+/-- The lower integral over the points after `a` of a lower set `S` is the supremum of the lower
+integrals over the intervals `(a, t]`, `t ∈ S`. Neither measurability of the integrand nor
+finiteness is required. -/
+theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    {S : Set ι} (hS : IsLowerSet S) (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) :
+    ∫⁻ x in S ∩ Ioi a, f x ∂μ = ⨆ t ∈ S, ∫⁻ x in Ioc a t, f x ∂μ := by
+  refine le_antisymm ?_
+    (iSup₂_le fun t ht ↦ lintegral_mono_set fun x hx ↦ ⟨hS hx.2 ht, hx.1⟩)
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have := hne.to_subtype
+  have := hS.ordConnected
+  -- a sequence `v` cofinal in `S`
+  obtain ⟨v, hv_mono, hv⟩ := exists_seq_monotone_tendsto_atTop_atTop S
+  have h_eq : S ∩ Ioi a = ⋃ n, Ioc a (v n : ι) := by
+    ext x
+    simp only [mem_inter_iff, mem_Ioi, mem_iUnion, mem_Ioc]
+    refine ⟨fun ⟨hx, hax⟩ ↦ ?_, fun ⟨n, hax, hx⟩ ↦ ⟨hS hx (v n).property, hax⟩⟩
+    obtain ⟨n, hn⟩ := (hv.eventually_ge_atTop ⟨x, hx⟩).exists
+    exact ⟨n, hax, hn⟩
+  have h_dir : Directed (· ⊆ ·) fun n ↦ Ioc a (v n : ι) :=
+    Monotone.directed_le fun _ _ h ↦ Ioc_subset_Ioc_right (hv_mono h)
+  rw [h_eq, setLIntegral_iUnion_of_directed f h_dir]
+  exact iSup_le fun n ↦ le_iSup₂_of_le (v n : ι) (v n).property le_rfl
 
 end TauCeti

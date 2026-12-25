@@ -39,6 +39,10 @@ random mapping representation of a kernel `κ`, that is, a jointly measurable up
 
 * `TauCeti.Probability.backwardMap_add`, `TauCeti.Probability.forwardMap_add`: the compositions
   of `s + t` maps split into the compositions of the first `s` maps and of the next `t` maps.
+* `TauCeti.Probability.backwardMap_apply_eq_of_le`: a constant backward composition stays
+  constant, with the same value, when more maps act first.
+* `TauCeti.Probability.forwardMap_apply_eq_of_le`: a constant forward composition stays
+  constant when more maps act after it.
 * `TauCeti.Probability.backwardMap_eq_forwardMap`: `F_t` is the forward composition of the
   reversed noise.
 * `TauCeti.Probability.randomizedChain_const_eq_forwardMap`: the chain started at `x` and driven
@@ -134,6 +138,25 @@ theorem forwardMap_add (s t : ℕ) :
     funext x
     rw [← add_assoc, forwardMap_succ, ih]
     simp only [comp_apply, forwardMap_succ]
+
+variable {f u} in
+/-- Once the backward composition `F_t` is constant, every `F_s` with `t ≤ s` is constant with
+the same value: the maps of the times after `t` act first. -/
+theorem backwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, backwardMap f u t x = backwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    backwardMap f u s x = backwardMap f u t y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [backwardMap_add, comp_apply]
+  exact h _ _
+
+variable {f u} in
+/-- Once the forward composition `G_t` is constant, every `G_s` with `t ≤ s` is constant. Its
+value can change, since the maps of the times after `t` act last. -/
+theorem forwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, forwardMap f u t x = forwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    forwardMap f u s x = forwardMap f u s y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [forwardMap_add, comp_apply, comp_apply, h x y]
 
 /-- The backward composition of `t + 1` maps applies `f (·) (u 0)` last, after the backward
 composition of the noise shifted by one place. -/
@@ -312,6 +335,31 @@ theorem map_backwardMap_apply (hf : Measurable (uncurry f))
       map_backwardMap_eq_map_forwardMap hf hindep hlaw t⟩
   exact (hmaps.comp (measurable_pi_apply x)).map_eq.trans
     (map_forwardMap_apply hf hindep hlaw hrep t x)
+
+open Filter Topology
+open scoped ENNReal
+
+/-- For a random mapping representation driven by i.i.d. noise, eventual agreement of the
+backward compositions from a fixed state with `Y` gives convergence of bounded nonnegative
+test integrals. The stabilization time may depend on the starting state. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_lintegral_pow_of_ae_eventually_eq_backwardMap
+    (hindep : iIndepFun U P) (hf : Measurable (uncurry f)) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x) {x : S} {Y : Ω → S}
+    (hY : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, backwardMap f (fun i => U i ω) n x = Y ω)
+    {g : S → ℝ≥0∞} (hg : Measurable g) {C : ℝ≥0∞} (hC : C ≠ ∞) (hbound : ∀ z, g z ≤ C) :
+    Tendsto (fun n : ℕ => ∫⁻ z, g z ∂(κ ^ n) x) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
+  have := hindep.isProbabilityMeasure
+  let F (n : ℕ) (ω : Ω) := backwardMap f (fun i => U i ω) n x
+  have hF (n) : AEMeasurable (F n) P :=
+    ((measurable_pi_apply x).comp (measurable_backwardMap hf n)).comp_aemeasurable
+      (AEMeasurable.of_eval fun i => (hlaw i).aemeasurable)
+  have hconv : Tendsto (fun n => ∫⁻ ω, g (F n ω) ∂P) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
+    refine tendsto_lintegral_of_dominated_convergence' (fun _ => C)
+      (fun n => hg.comp_aemeasurable (hF n)) (fun n => ae_of_all _ fun _ => hbound _)
+      (by simp [hC]) ?_
+    exact hY.mono fun _ h => tendsto_const_nhds.congr' (h.mono fun _ he => congrArg g he.symm)
+  refine hconv.congr fun n => ?_
+  rw [← map_backwardMap_apply hf hindep hlaw hrep n x, lintegral_map' hg.aemeasurable (hF n)]
 
 end Law
 

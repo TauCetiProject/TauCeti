@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import Mathlib.CategoryTheory.Limits.Types.Limits
 
 /-!
 # Basic facts about commutative algebras
@@ -18,22 +21,26 @@ The scalar tower `k → R → S` of a single morphism is Mathlib's `IsScalarTowe
 
 It also records that the forgetful functor from commutative `k`-algebras in any universe to
 commutative rings reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers
-only algebras in the universe of `k`.
+only algebras in the universe of `k`. In the same generality, the forgetful functor to types
+reflects limits. The forgetful functor to algebras is full.
 
 ## Main statements
 
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
+* `CommAlgCat.reflectsLimitsOfSize_forget`: the forgetful functor to types reflects limits.
+* `TauCeti.CommAlgCat.full_forget₂AlgCat`: the forgetful functor to algebras is full.
+* `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
-universe v u
+universe w w' v u
 
 namespace CommAlgCat
 
@@ -62,6 +69,37 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
 
+/-- The forgetful functor from commutative algebras to types reflects limits. -/
+instance reflectsLimitsOfSize_forget : ReflectsLimitsOfSize.{w, w'}
+    (forget (CommAlgCat.{v} k)) where
+  reflectsLimitsOfShape {J _} := ⟨fun {F} ↦ ⟨fun {c} hc ↦ by
+    -- Elements of the limit are equal when all their projections are.
+    have hext {x y : c.pt} (h : ∀ j, (c.π.app j).hom x = (c.π.app j).hom y) : x = y :=
+      Concrete.isLimit_ext _ hc x y h
+    have hfac (s : Cone F) (j : J) (x : s.pt) :
+        (c.π.app j).hom (hc.lift ((forget (CommAlgCat.{v} k)).mapCone s) x) = (s.π.app j).hom x :=
+      ConcreteCategory.congr_hom (hc.fac ((forget (CommAlgCat.{v} k)).mapCone s) j) x
+    exact ⟨.ofFaithful (forget (CommAlgCat.{v} k)) hc
+      (fun s ↦ ofHom {
+        toFun := hc.lift ((forget (CommAlgCat.{v} k)).mapCone s)
+        map_one' := hext fun j ↦ by simp [hfac]
+        map_mul' _ _ := hext fun j ↦ by simp [hfac]
+        map_zero' := hext fun j ↦ by simp [hfac]
+        map_add' _ _ := hext fun j ↦ by simp [hfac]
+        commutes' _ := hext fun j ↦ by simp [hfac] })
+      fun _ ↦ rfl⟩⟩⟩
+
+/-- Bundling the forward map of the algebra equivalence associated to an isomorphism
+recovers its forward morphism. -/
+-- Simplify before the equivalence unfolds to the underlying algebra equivalence.
+@[simp↓]
+theorem ofHom_isoEquivAlgEquiv {X Y : Type v} [CommRing X] [Algebra k X]
+    [CommRing Y] [Algebra k Y] (i : of k X ≅ of k Y) :
+    ofHom (isoEquivAlgEquiv i).toAlgHom = i.hom := by
+  have h := congrArg Iso.hom (isoEquivAlgEquiv.symm_apply_apply i)
+  rw [isoEquivAlgEquiv_symm_apply, isoMk_hom] at h
+  exact h
+
 /-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
     (f ≫ g).hom.toRingHom = g.hom.toRingHom.comp f.hom.toRingHom := by
@@ -79,3 +117,13 @@ theorem forgetSMul_app (l : k) (A : CommAlgCat.{v} k) :
   ext a; simp [forgetSMul]
 
 end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+variable {k : Type u} [CommRing k]
+
+/-- The forgetful functor from commutative algebras to algebras is full. -/
+instance full_forget₂AlgCat : (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).Full where
+  map_surjective f := ⟨CommAlgCat.ofHom f.hom, rfl⟩
+
+end TauCeti.CommAlgCat

@@ -37,7 +37,7 @@ def fullyFaithfulBraidedWhiskeringLeft :
     ⟨natTransLift r (F := F.toFunctor) (G := G.toFunctor) α.hom,
       -- Supply the monoidality on the precomposed functors explicitly: elaboration otherwise
       -- unfolds the bundled functors before selecting their monoidal structures.
-      @instIsMonoidalNatTransLift_tauCeti _ _ _ r _ D _ _
+      @isMonoidal_natTransLift _ _ _ r _ D _ _
         F.toFunctor G.toFunctor _ _ α.hom α.isMonoidal⟩
   map_preimage _ := BraidedFunctor.hom_ext <| NatTrans.ext (funext fun _ ↦ rfl)
   preimage_map _ := BraidedFunctor.hom_ext <| NatTrans.ext (funext fun _ ↦ rfl)

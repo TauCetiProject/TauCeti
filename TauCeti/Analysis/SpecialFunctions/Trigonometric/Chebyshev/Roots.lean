@@ -15,18 +15,25 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 
 The Chebyshev points of the first kind are `chebyshevRoot n i = cos ((2 i + 1) π / (2 n))`. For
 `i < n` they are the `n` zeros of the Chebyshev polynomial `T n`, they are distinct, and they lie
-in `[-1, 1]`.
+in `[-1, 1]`. The corresponding angles lie between `π / (2 n)` and `π - π / (2 n)` and
+reversing the indices replaces each angle by its supplement.
 
 These points are not Mathlib's `Polynomial.Chebyshev.node n i = cos (i π / n)`, which are the
 extreme points of `T n` on `[-1, 1]`.
 
 ## Main declarations
 
+* `TauCeti.chebyshevRootAngle`: the angles `(2 i + 1) π / (2 n)` of the Chebyshev points.
+* `TauCeti.cos_chebyshevRootAngle`: the cosine of each angle is the corresponding point.
+* `TauCeti.chebyshevRootAngle_mem_Icc` and `TauCeti.chebyshevRootAngle_reflect`: the bounds
+  and reflection formula for `i < n`.
 * `TauCeti.chebyshevRoot`: the Chebyshev points of the first kind.
 * `TauCeti.eval_T_real_chebyshevRoot`: for `n ≠ 0`, every `chebyshevRoot n i` is a zero of
   `T n`.
 * `TauCeti.chebyshevRoot_injOn`: the points `chebyshevRoot n i`, `i < n`, are distinct.
 * `TauCeti.chebyshevRoot_mem_Icc`: every `chebyshevRoot n i` lies in `[-1, 1]`.
+* `TauCeti.two_mul_add_one_mul_pi_div_four_mul_mem_Ioo`: for `i < n`, the half angle
+  `(2 i + 1) π / (4 n)` lies in `(0, π / 2)`.
 * `TauCeti.roots_T_real_eq_map_chebyshevRoot`: the roots of `T n` over `ℝ` are the points
   `chebyshevRoot n i`, `i < n`, each with multiplicity one.
 * `TauCeti.sum_range_eval_T_real_chebyshevRoot`: discrete orthogonality, `T k` sums to zero over
@@ -62,6 +69,52 @@ theorem chebyshevRoot_def (n i : ℕ) :
 theorem chebyshevRoot_mem_Icc (n i : ℕ) : chebyshevRoot n i ∈ Set.Icc (-1 : ℝ) 1 := by
   rw [chebyshevRoot_def]
   exact cos_mem_Icc _
+
+/-- The angle of the Chebyshev point of index `i` among `n` points, for `i < n`. -/
+def chebyshevRootAngle (n i : ℕ) : ℝ :=
+  (2 * i + 1) * π / (2 * n)
+
+/-- The defining formula of `chebyshevRootAngle`. -/
+@[simp low]
+theorem chebyshevRootAngle_def (n i : ℕ) :
+    chebyshevRootAngle n i = (2 * i + 1) * π / (2 * n) :=
+  (rfl)
+
+/-- The cosine of the Chebyshev angle of index `i` is the corresponding Chebyshev point. -/
+theorem cos_chebyshevRootAngle (n i : ℕ) :
+    cos (chebyshevRootAngle n i) = chebyshevRoot n i := by
+  rw [chebyshevRootAngle_def, chebyshevRoot_def]
+
+/-- Every node angle is at least half a mesh width from both ends of `[0, π]`. -/
+theorem chebyshevRootAngle_mem_Icc {n i : ℕ} (hi : i < n) :
+    chebyshevRootAngle n i ∈ Set.Icc (π / (2 * n)) (π - π / (2 * n)) := by
+  rw [chebyshevRootAngle_def]
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
+  have hi' : (i : ℝ) + 1 ≤ n := by exact_mod_cast hi
+  constructor
+  · gcongr
+    nlinarith [pi_pos]
+  · field_simp
+    nlinarith [pi_pos]
+
+/-- Reversing the node indices reflects the Chebyshev angles about `π / 2`. -/
+theorem chebyshevRootAngle_reflect {n i : ℕ} (hi : i < n) :
+    chebyshevRootAngle n (n - 1 - i) = π - chebyshevRootAngle n i := by
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  simp only [chebyshevRootAngle_def, Nat.cast_sub (by omega : i ≤ n - 1),
+    Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
+  field_simp
+  ring
+
+/-- For `i < n`, the angle `(2 i + 1) π / (4 n)`, half the angle of the Chebyshev point
+`chebyshevRoot n i`, lies in `(0, π / 2)`. -/
+theorem two_mul_add_one_mul_pi_div_four_mul_mem_Ioo {n i : ℕ} (hi : i < n) :
+    (2 * i + 1) * π / (4 * n) ∈ Set.Ioo 0 (π / 2) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
+  have hin : (2 * i + 1 : ℝ) < 2 * n := by exact_mod_cast (by omega : 2 * i + 1 < 2 * n)
+  refine ⟨div_pos (by positivity) (by linarith), ?_⟩
+  rw [div_lt_div_iff₀ (by linarith) two_pos]
+  nlinarith [pi_pos]
 
 /-- The Chebyshev points `chebyshevRoot n i`, `i < n`, are distinct. -/
 theorem chebyshevRoot_injOn (n : ℕ) : Set.InjOn (chebyshevRoot n) (Finset.range n) := by

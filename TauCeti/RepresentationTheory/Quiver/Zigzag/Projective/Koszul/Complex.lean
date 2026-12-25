@@ -394,7 +394,7 @@ private theorem projBasis_repr_inl_of_mem_ker (hf : zigzagKoszulDifferential k G
     (projBasis k hns j).repr (f j (cornerArrowMul k G v n ((G.mem_neighborSet w j).1 j.property) y))
       (.inl ()) = 0 := by
   have h := congrFun (projBasis_repr_zigzagKoszulDifferential k hns v n f w y) (.inr (.inl j))
-  rwa [hf, Pi.zero_apply, LinearMap.zero_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  rwa [hf, Pi.zero_apply, LinearMap.zero_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
     Sum.elim_inr, Sum.elim_inl, eq_comm] at h
 
 include hns in
@@ -407,7 +407,7 @@ private theorem sum_projBasis_repr_inr_of_mem_ker (hf : zigzagKoszulDifferential
         (.inr (.inl ⟨w, (G.mem_neighborSet j w).2 ((G.mem_neighborSet w j).1 j.property).symm⟩)) = 0
             := by
   have h := congrFun (projBasis_repr_zigzagKoszulDifferential k hns v n f w y) (.inr (.inr ()))
-  rwa [hf, Pi.zero_apply, LinearMap.zero_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  rwa [hf, Pi.zero_apply, LinearMap.zero_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
     Sum.elim_inr, Sum.elim_inr, eq_comm] at h
 
 include hns in
@@ -420,7 +420,7 @@ private theorem projBasis_repr_inl_eq_zero (hf : zigzagKoszulDifferential k G v 
   have ht' : t = ∑ l : G.neighborSet u,
       cornerArrowMul k G v n ((G.mem_neighborSet u l).1 l.property).symm ⟨z l, hz l⟩ :=
     Subtype.ext (by rw [ht, Submodule.coe_sum]; rfl)
-  rw [ht', map_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+  rw [ht', map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun l _ => projBasis_repr_inl_of_mem_ker hns hf
     ⟨u, (G.mem_neighborSet l u).2 ((G.mem_neighborSet u l).1 l.property).symm⟩ ⟨z l, hz l⟩
 

@@ -39,6 +39,9 @@ along a middle boundary and counts the circles closed there, is not defined here
 * `TauCeti.TLDiagram.rotate n m`: rotation, a permutation of `TLDiagram n m`.
 * `TauCeti.TLDiagram.dragRight n m`, `TauCeti.TLDiagram.dragLeft n m`: dragging the bottom-right
   or bottom-left corner point to the top, `TLDiagram (n + 1) m ≃ TLDiagram n (m + 1)`.
+* `TauCeti.TLDiagram.dragRightN k`, `TauCeti.TLDiagram.dragLeftN k`: dragging the last or the
+  first `k` bottom points to the top, one after the other,
+  `TLDiagram (a + k) m → TLDiagram a (m + k)`.
 * `TauCeti.TLDiagram.verticalReflect n m`: vertical reflection, `TLDiagram n m ≃ TLDiagram m n`.
 * `TauCeti.TLDiagram.reflect n m`: horizontal reflection, a permutation of `TLDiagram n m`.
 * `TauCeti.TLDiagram.id n`, `TauCeti.TLDiagram.cup`, `TauCeti.TLDiagram.cap`: the identity
@@ -49,10 +52,15 @@ along a middle boundary and counts the circles closed there, is not defined here
 * `TauCeti.TLDiagram.rotate_pow`: rotating `n + m` times is the identity.
 * `TauCeti.TLDiagram.dragLeft_rotate`: one rotation followed by dragging the bottom-left corner
   up is dragging the bottom-right corner up.
+* `TauCeti.TLDiagram.matching_dragLeftN`: dragging `k` points past the bottom-left corner rotates
+  the labels back by `k` steps.
 * `TauCeti.TLDiagram.reflect_reflect`, `TauCeti.TLDiagram.verticalReflect_verticalReflect`: both
   reflections are involutions, and `TauCeti.TLDiagram.reflect_verticalReflect` says they commute.
 * `TauCeti.TLDiagram.reflect_rotate`, `TauCeti.TLDiagram.verticalReflect_rotate`: each reflection
   conjugates the rotation to its inverse.
+* `TauCeti.TLDiagram.verticalReflect_id`, `TauCeti.TLDiagram.reflect_id`,
+  `TauCeti.TLDiagram.reflect_cup`, `TauCeti.TLDiagram.reflect_cap`: both reflections fix the
+  identity diagrams, and horizontal reflection fixes the cup and the cap.
 * `TauCeti.TLDiagram.reflect_dragRight`: horizontal reflection exchanges the two corner drags;
   `TauCeti.TLDiagram.verticalReflect_dragRight` and `TauCeti.TLDiagram.verticalReflect_dragLeft`:
   vertical reflection turns dragging a bottom corner up into dragging a top corner down, and
@@ -250,6 +258,81 @@ theorem dragLeft_rotate (x : TLDiagram (n + 1) m) :
     dragLeft n m (rotate (n + 1) m x) = dragRight n m x := by
   ext <;> simp
 
+/-! ### Dragging several corner points -/
+
+/-- Dragging the last `k` bottom points of a diagram `a + k → m` up past its bottom-right corner,
+one after the other: no label changes. -/
+def dragRightN {a m : ℕ} (k : ℕ) (x : TLDiagram (a + k) m) : TLDiagram a (m + k) :=
+  ⟨PlanarMatching.cast (by omega) x.matching, x.circles⟩
+
+@[simp]
+theorem matching_dragRightN {a m : ℕ} (k : ℕ) (x : TLDiagram (a + k) m) :
+    (dragRightN k x).matching = PlanarMatching.cast (by omega) x.matching :=
+  (rfl)
+
+@[simp]
+theorem circles_dragRightN {a m : ℕ} (k : ℕ) (x : TLDiagram (a + k) m) :
+    (dragRightN k x).circles = x.circles :=
+  (rfl)
+
+/-- Dragging no point past the bottom-right corner does nothing. -/
+@[simp]
+theorem dragRightN_zero {a m : ℕ} (x : TLDiagram (a + 0) m) : dragRightN 0 x = x := by
+  ext : 1
+  · exact PlanarMatching.ext fun i => by simp
+  · rfl
+
+/-- Dragging `k + 1` points past the bottom-right corner drags the last of them first, then the
+other `k`. -/
+theorem dragRightN_succ {a k m : ℕ} (x : TLDiagram (a + (k + 1)) m) :
+    dragRightN (k + 1) x =
+      dragRight a (m + k) (dragRightN k (cast (by omega : a + (k + 1) = a + 1 + k) rfl x)) := by
+  ext : 1 <;> simp
+
+/-- Dragging the first `k` bottom points of a diagram `a + k → m` up past its bottom-left corner,
+one after the other. -/
+def dragLeftN : (k : ℕ) → {a m : ℕ} → TLDiagram (a + k) m → TLDiagram a (m + k)
+  | 0, _, _, x => x
+  | k + 1, a, m, x => cast rfl (by omega) (dragLeftN k (dragLeft (a + k) m x))
+
+/-- Dragging no point past the bottom-left corner does nothing. -/
+@[simp]
+theorem dragLeftN_zero {a m : ℕ} (x : TLDiagram (a + 0) m) : dragLeftN 0 x = x := by
+  rw [dragLeftN]
+
+/-- Dragging `k + 1` points past the bottom-left corner drags the first of them first, then the
+other `k`. -/
+theorem dragLeftN_succ {a k m : ℕ} (x : TLDiagram (a + (k + 1)) m) :
+    dragLeftN (k + 1) x = cast rfl (by omega) (dragLeftN k (dragLeft (a + k) m x)) := by
+  rw [dragLeftN]
+
+@[simp]
+theorem circles_dragLeftN (k : ℕ) {a m : ℕ} (x : TLDiagram (a + k) m) :
+    (dragLeftN k x).circles = x.circles := by
+  induction k generalizing m with
+  | zero => rfl
+  | succ k ih => simp [dragLeftN_succ, ih]
+
+/-- Dragging `k` points past the bottom-left corner rotates the labels back by `k` steps. -/
+@[simp]
+theorem matching_dragLeftN (k : ℕ) {a m : ℕ} (x : TLDiagram (a + k) m) :
+    (dragLeftN k x).matching = PlanarMatching.cast (by omega)
+      ((PlanarMatching.rotate (a + k + m) ^ k).symm x.matching) := by
+  induction k generalizing m with
+  | zero => exact (PlanarMatching.ext fun i => by simp [Equiv.Perm.one_def]).symm
+  | succ k ih =>
+    simp only [dragLeftN_succ, matching_cast, ih, matching_dragLeft,
+      PlanarMatching.cast_rotate_symm]
+    have h := PlanarMatching.rotate_pow_symm_rotate_pow_symm (k := a + k + (m + 1)) k 1
+    rw [pow_one] at h
+    -- The two rotations act on the same number `a + k + m + 1` of points, written differently.
+    rw [show PlanarMatching.rotate (a + k + m + 1) = PlanarMatching.rotate (a + k + (m + 1)) from
+      rfl, h, ← PlanarMatching.cast_rotate_pow_symm, PlanarMatching.cast_cast,
+      PlanarMatching.cast_cast]
+    -- Both sides transport the same matching, of `a + k + 1 + m` points on the left and of
+    -- `a + (k + 1) + m` points on the right; these numbers agree by definition of addition.
+    rfl
+
 /-! ### Reflections -/
 
 /-- **Vertical reflection** of a diagram `n → m`: the diagram turned upside down, a diagram
@@ -321,6 +404,14 @@ theorem reflect_reflect (x : TLDiagram n m) : reflect n m (reflect n m x) = x :=
 @[simp]
 theorem reflect_symm (n m : ℕ) : (reflect n m).symm = reflect n m :=
   Equiv.ext fun x => (Equiv.symm_apply_eq _).mpr (reflect_reflect x).symm
+
+/-- Horizontal reflection commutes with transporting a diagram along equalities of boundary
+sizes. -/
+@[simp]
+theorem reflect_cast (hn : n = n') (hm : m = m') (x : TLDiagram n m) :
+    reflect n' m' (cast hn hm x) = cast hn hm (reflect n m x) := by
+  subst hn hm
+  simp
 
 /-- The two reflections commute: mirroring a diagram left to right and turning it upside down
 can be done in either order. -/
@@ -430,6 +521,14 @@ theorem verticalReflect_id (n : ℕ) : verticalReflect n n (id n) = id n := by
     simp
   · simp
 
+/-- The identity diagram is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_id (n : ℕ) : reflect n n (id n) = id n := by
+  ext : 1
+  · rw [matching_reflect, matching_id, PlanarMatching.reflect_nested,
+      PlanarMatching.rotate_pow_nested]
+  · simp
+
 /-- The **cup** `0 → 2`, joining the two top points, with no circles. -/
 def cup : TLDiagram 0 2 :=
   ⟨⟨⟨swap 0 1, by decide⟩, by decide⟩, 0⟩
@@ -479,6 +578,16 @@ theorem verticalReflect_cap : verticalReflect 2 0 cap = cup := by
       cup_matching_val, cap_matching_val]
     decide
   · simp
+
+/-- The cup is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cup : reflect 0 2 cup = cup :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
+
+/-- The cap is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cap : reflect 2 0 cap = cap :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
 
 /-- Dragging the bottom-right corner of the identity on one strand up gives the cup. -/
 theorem dragRight_id_one : dragRight 0 1 (id 1) = cup := by

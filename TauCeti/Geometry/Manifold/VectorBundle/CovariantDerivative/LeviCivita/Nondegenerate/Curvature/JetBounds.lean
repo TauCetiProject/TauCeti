@@ -124,7 +124,7 @@ private theorem IsLeviCivitaConnection.mvfderiv_christoffelMap_eq
     mfderiv I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) Γ x (tangentCoordChange I x₀ x x a) at hd
   have heq : Γ ∘ φ.symm =ᶠ[𝓝 z] fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip :=
     eventually_of_mem ((isOpen_extChartAt_target x₀).mem_nhds hz)
-      fun y hy ↦ hcov.christoffelMap_extChartAt_symm_eq x₀ hy b
+      fun y hy ↦ hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hy b
   rw [heq.fderiv_eq] at hd
   have hΓ := contDiffAt_christoffelSecondKind (n := ∞)
     ((g.contDiffOn_chartMetric x₀).contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds hz))
@@ -157,14 +157,14 @@ private theorem IsLeviCivitaConnection.chart_curvatureTensor_eq
     {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     (hcov : g.IsLeviCivitaConnection cov)
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt I x₀).target) (a c w : E) :
-    letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+    letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
     let x := (extChartAt I x₀).symm z
     let e := trivializationAt E (TangentSpace I) x₀
     let Γ := christoffelSecondKind (g.chartMetric x₀)
     e.continuousLinearMapAt ℝ x
       (cov.curvatureTensor x (e.symm x a) (e.symm x c) (e.symm x w)) =
       fderiv ℝ Γ z a c w - fderiv ℝ Γ z c a w + Γ z a (Γ z c w) - Γ z c (Γ z a w) := by
-  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
   let b := finBasis ℝ E
   let x := (extChartAt I x₀).symm z
   let e := trivializationAt E (TangentSpace I) x₀
@@ -175,7 +175,7 @@ private theorem IsLeviCivitaConnection.chart_curvatureTensor_eq
   rw [h, ← e.symmL_apply (R := ℝ) hbase, e.continuousLinearMapAt_symmL hbase,
     hcov.mvfderiv_christoffelMap_eq b x₀ hz a c w,
     hcov.mvfderiv_christoffelMap_eq b x₀ hz c a w,
-    hcov.christoffelMap_extChartAt_symm_eq x₀ hz b]
+    hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hz b]
   rfl
 
 /-- A positive ellipticity constant and bounds on the chart metric jets through order
@@ -191,7 +191,7 @@ theorem exists_norm_iteratedFDeriv_leviCivita_curvatureTensor_le
       (∀ v, a * ‖v‖ ^ 2 ≤ g.chartMetric x₀ z v v) →
       (∀ j ≤ q + 2, ‖iteratedFDeriv ℝ j (g.chartMetric x₀) z‖ ≤ A) →
       ∀ j ≤ q, ∀ u v w : E,
-        letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+        letI := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
         let e := trivializationAt E (TangentSpace I) x₀
         ‖iteratedFDeriv ℝ j (fun y ↦
           let x := (extChartAt I x₀).symm y
@@ -208,7 +208,7 @@ theorem exists_norm_iteratedFDeriv_leviCivita_curvatureTensor_le
   have hG := (g.contDiffOn_chartMetric x₀).contDiffAt (hU.mem_nhds hz)
   have hΓ := contDiffAt_christoffelSecondKind (n := (j : ℕ∞ω) + 1) hG (by simp)
     (g.nondegenerate_chartMetric hz)
-  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl
+  let := hcov.contMDiffCovariantDerivative (n := ∞) le_rfl (by simp)
   let e := trivializationAt E (TangentSpace I) x₀
   let Γ := christoffelSecondKind G
   have heq : (fun y ↦

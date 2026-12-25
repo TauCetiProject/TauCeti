@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.Orbit.Finset
 public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # Executable full cycle types
@@ -22,11 +23,17 @@ with `Equiv.Perm.fullCycleType`, the canonical full cycle partition. Thus comput
 decidable finite predicates, while mathematical statements can continue to use the canonical
 partition API.
 
+The basic lemmas on the least point of a cycle are also stated for the greatest point
+`Equiv.Perm.cycleMax` and the predicate `Equiv.Perm.IsCycleMax`.
+
 ## Main definitions
 
 * `Equiv.Perm.cycleLenOf`: the length of the cycle containing a point, computed as the size of
   its orbit `Finset.orbitFinset {σ} i`.
-* `Equiv.Perm.IsCycleMin`: the predicate that a point is the least point of its cycle.
+* `Equiv.Perm.cycleMin`, `Equiv.Perm.cycleMax`: the least and the greatest point of the cycle
+  containing a point.
+* `Equiv.Perm.IsCycleMin`, `Equiv.Perm.IsCycleMax`: the predicates that a point is the least, or
+  the greatest, point of its cycle.
 * `Equiv.Perm.computedCycleType`: the multiset of cycle lengths at the cycle minima.
 
 ## Main result
@@ -102,21 +109,26 @@ section LinearOrder
 variable [LinearOrder α]
 
 /-- The least point in the cycle of `i`. This is an executable canonical representative. -/
+@[to_dual /-- The greatest point in the cycle of `i`. -/]
 def cycleMin (σ : Perm α) (i : α) : α :=
   (Finset.orbitFinset {σ} i).min' ⟨i, Finset.mem_orbitFinset_self _ i⟩
 
 /-- The least representative of a cycle belongs to that cycle. -/
+@[to_dual /-- The greatest point of a cycle belongs to that cycle. -/]
 theorem sameCycle_cycleMin (σ : Perm α) (i : α) :
     σ.SameCycle i (σ.cycleMin i) := by
   exact mem_orbitFinset_singleton_iff_sameCycle.mp (Finset.min'_mem _ _)
 
 /-- The canonical representative is no larger than any point in its cycle. -/
+@[to_dual le_cycleMax_of_sameCycle /-- Every point is at most the greatest point of its cycle. -/]
 theorem cycleMin_le_of_sameCycle {σ : Perm α} {i j : α}
     (hij : σ.SameCycle i j) : σ.cycleMin i ≤ j :=
   Finset.min'_le _ _ (mem_orbitFinset_singleton_iff_sameCycle.mpr hij)
 
 /-- Two points have the same canonical representative exactly when they lie in the same cycle. -/
-@[simp]
+@[to_dual (attr := simp)
+/-- Two points have the same greatest point in their cycles exactly when they lie in the same
+cycle. -/]
 theorem cycleMin_eq_cycleMin_iff {σ : Perm α} {i j : α} :
     σ.cycleMin i = σ.cycleMin j ↔ σ.SameCycle i j := by
   constructor
@@ -130,16 +142,20 @@ theorem cycleMin_eq_cycleMin_iff {σ : Perm α} {i j : α} :
     exact ⟨fun hik => hij.symm.trans hik, fun hjk => hij.trans hjk⟩
 
 /-- A point is a cycle minimum when it is no larger than every point in its cycle. -/
-@[expose] def IsCycleMin (σ : Perm α) (i : α) : Prop :=
+@[expose, to_dual
+/-- A point is a cycle maximum when it is no smaller than every point in its cycle. -/]
+def IsCycleMin (σ : Perm α) (i : α) : Prop :=
   ∀ j, σ.SameCycle i j → i ≤ j
 
+@[to_dual]
 instance decidableIsCycleMin (σ : Perm α) (i : α) :
     Decidable (σ.IsCycleMin i) := by
   letI : Decidable (∀ j, σ.SameCycle i j → i ≤ j) := inferInstance
   exact decidable_of_iff (∀ j, σ.SameCycle i j → i ≤ j) Iff.rfl
 
 /-- A point is the least point of its cycle exactly when it is its canonical representative. -/
-@[simp]
+@[to_dual (attr := simp)
+/-- A point is the greatest point of its cycle exactly when it is its own cycle maximum. -/]
 theorem cycleMin_eq_self_iff {σ : Perm α} {i : α} :
     σ.cycleMin i = i ↔ σ.IsCycleMin i := by
   constructor
@@ -154,24 +170,27 @@ theorem cycleMin_eq_self_iff {σ : Perm α} {i : α} :
       exact hi j (mem_orbitFinset_singleton_iff_sameCycle.mp hj)
 
 /-- A cycle minimum in the cycle of `i` is the canonical representative of `i`. -/
+@[to_dual
+/-- A cycle maximum in the cycle of `i` is the greatest point of the cycle of `i`. -/]
 theorem cycleMin_eq_of_sameCycle_of_isCycleMin {σ : Perm α} {i j : α} (hij : σ.SameCycle i j)
     (hj : σ.IsCycleMin j) : σ.cycleMin i = j :=
   (cycleMin_eq_cycleMin_iff.mpr hij).trans (cycleMin_eq_self_iff.mpr hj)
 
 /-- Taking the cycle minimum is idempotent. -/
-@[simp]
+@[to_dual (attr := simp) /-- Taking the cycle maximum is idempotent. -/]
 theorem cycleMin_cycleMin (σ : Perm α) (i : α) :
     σ.cycleMin (σ.cycleMin i) = σ.cycleMin i := by
   rw [cycleMin_eq_cycleMin_iff]
   exact (σ.sameCycle_cycleMin i).symm
 
 /-- The canonical representative is a cycle minimum. -/
-@[simp]
+@[to_dual (attr := simp) /-- The greatest point of a cycle is a cycle maximum. -/]
 theorem isCycleMin_cycleMin (σ : Perm α) (i : α) :
     σ.IsCycleMin (σ.cycleMin i) :=
   cycleMin_eq_self_iff.mp (σ.cycleMin_cycleMin i)
 
 /-- The image of the cycle-minimum map is exactly the finset of cycle minima. -/
+@[to_dual /-- The image of the cycle-maximum map is exactly the finset of cycle maxima. -/]
 theorem image_cycleMin (σ : Perm α) :
     Finset.univ.image (cycleMin σ) =
       Finset.univ.filter (IsCycleMin σ) := by
@@ -179,6 +198,25 @@ theorem image_cycleMin (σ : Perm α) :
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
   exact ⟨fun ⟨j, hj⟩ => hj ▸ σ.isCycleMin_cycleMin j,
     fun hi => ⟨i, cycleMin_eq_self_iff.mpr hi⟩⟩
+
+/-- Sum over a finite linear order by visiting each cycle once, starting at its least point. -/
+theorem sum_image_cycleMin {M : Type*} [AddCommMonoid M] (σ : Perm α) (f : α → M) :
+    ∑ x ∈ Finset.univ.image σ.cycleMin, ∑ j : Fin (Function.minimalPeriod σ x),
+      f ((σ ^ (j : ℕ)) x) = ∑ x, f x := by
+  let _ := Fintype.ofFinite (Quotient (SameCycle.setoid σ))
+  rw [← σ.sum_quotient_sameCycle_sum_range f]
+  symm
+  refine Finset.sum_bij (fun q _ => σ.cycleMin q.out)
+    (fun _ _ => Finset.mem_image_of_mem _ (Finset.mem_univ _)) ?_ ?_ ?_
+  · intro q _ r _ h
+    exact q.out_eq.symm.trans ((Quotient.sound (cycleMin_eq_cycleMin_iff.mp h)).trans r.out_eq)
+  · intro x hx
+    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
+    exact ⟨⟦y⟧, Finset.mem_univ _, cycleMin_eq_cycleMin_iff.mpr (σ.sameCycle_out_iff.mpr rfl)⟩
+  · intro q _
+    rw [Fin.sum_univ_eq_sum_range (fun j => f ((σ ^ j) (σ.cycleMin q.out))),
+      sum_range_minimalPeriod, sum_range_minimalPeriod]
+    simp only [← cycleMin_eq_cycleMin_iff, cycleMin_cycleMin]
 
 /-- The full cycle type computed by listing the length at the least point of every cycle. -/
 @[expose] def computedCycleType (σ : Perm α) : Multiset ℕ :=

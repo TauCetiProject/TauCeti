@@ -12,11 +12,15 @@ public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -62,8 +66,16 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   of `Δ` is an integer.
 * `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at period `N`, the expansion of `Δ` is
   its expansion at period `1` in the variable `qᴺ`, so it is `qᴺ + ⋯` with integer coefficients.
+* `TauCeti.ModularForm.qExpansion_natCast_discriminant_order`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at period `N`, `Δ` has
+  order `N` and `Δᵐ` has order `m N`.
+* `TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_range`: at every positive integer
+  period `N`, the Laurent expansion of every integer power of `Δ` has integer coefficients, so it
+  has coefficients in every subring of `ℂ`
+  (`TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_coeffSubring`).
 * `TauCeti.ModularForm.mapRingHom_laurentQExpansion_discriminant_zpow`: every complex ring
-  endomorphism fixes the Laurent expansion of every integer power of `Δ` at period `N`.
+  endomorphism fixes the Laurent expansion of every integer power of `Δ` at every positive integer
+  period `N`.
 * `TauCeti.ModularForm.mem_range_map_of_qExpansion_discriminant_mul_mem`: if `Δ Q` is the image
   of a power series over a ring `R` under `R →+* ℂ`, then so is the power series `Q`.
 * `TauCeti.ModularForm.qExpansion_discriminantEquiv_mem_range`: dividing a level-one cusp form by
@@ -365,10 +377,8 @@ positive integral period is the image of a power series over `K` under every rin
 theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ}
     (hk : 3 ≤ k) : qExpansion N (E hk) ∈ (PowerSeries.map φ).range := by
   have hperiod : qExpansion N (E hk) =
-      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) := by
-    simpa using TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-      (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
+      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) :=
+    ModularFormClass.qExpansion_natCast_eq_expand (E hk) one_mem_strictPeriods_SL
   obtain ⟨P, hP⟩ := qExpansion_E_mem_range_map φ hk
   exact ⟨PowerSeries.expand N (NeZero.ne N) P, by rw [PowerSeries.map_expand, hP, hperiod]⟩
 
@@ -384,11 +394,8 @@ theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ 
 theorem qExpansion_natCast_discriminant :
     qExpansion N discriminant =
       PowerSeries.expand N (NeZero.ne N) (qExpansion 1 discriminant) := by
-  simpa using TauCeti.qExpansion_nat_mul one_ne_zero (Nat.pos_of_ne_zero (NeZero.ne N))
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL)
+  simpa only [CuspForm.coe_discriminant] using ModularFormClass.qExpansion_natCast_eq_expand
+    (m := N) CuspForm.discriminant one_mem_strictPeriods_SL
 
 omit [NeZero N] in
 /-- The coefficients of `Δ` at period `N` vanish below `N`. -/
@@ -409,6 +416,30 @@ theorem qExpansion_natCast_discriminant_coeff_self :
   simpa [qExpansion_natCast_discriminant, discriminant_qExpansion_coeff_one] using
     PowerSeries.coeff_expand_mul N (NeZero.ne N) (qExpansion 1 discriminant) 1
 
+/-- The expansion of `Δ` at period `N` has order `N`. -/
+@[simp]
+theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).order = N :=
+  PowerSeries.order_eq_nat.mpr
+    ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
+
+/-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
+`exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
+(`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
+@[simp]
+theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
+    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hΔ : AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
+        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+  have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
+    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
+      qExpansion_natCast_discriminant_order, ENat.map_natCast]
+  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
+  simp
+
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/
 theorem qExpansion_natCast_discriminant_coeff_mem {R : Subring ℂ} (i : ℕ) :
     (qExpansion N discriminant).coeff i ∈ R := by
@@ -419,34 +450,61 @@ theorem qExpansion_natCast_discriminant_coeff_mem {R : Subring ℂ} (i : ℕ) :
     exact intCast_mem R m
   · exact R.zero_mem
 
-/-- The Laurent expansion of `Δ ^ m` at `∞` is fixed by every ring endomorphism of `ℂ`: the
-`q`-expansion of `Δ` has integer coefficients. -/
+/-- **The Laurent expansion of `Δ ^ m` has integer coefficients** at every positive integer period
+`N` and for every integer `m`, negative ones included: the expansion of `Δ` is `qᴺ + ⋯` with integer
+coefficients, a unit of `ℤ⸨q⸩`. -/
+theorem laurentQExpansion_discriminant_zpow_mem_range (m : ℤ) :
+    UpperHalfPlane.laurentQExpansion N (fun τ ↦ ModularForm.discriminant τ ^ m) ∈
+      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
+        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hΔ : AnalyticAt ℂ (cuspFunction N ModularForm.discriminant) 0 := by
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
+        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+  obtain ⟨p, hp⟩ : qExpansion N ModularForm.discriminant ∈
+      (PowerSeries.map (Int.castRingHom ℂ)).range :=
+    (PowerSeries.mem_map_range _).mpr fun n ↦ by
+      simpa using qExpansion_natCast_discriminant_coeff_mem (R := (Int.castRingHom ℂ).range) n
+  have hcoeff (n : ℕ) :
+      ((p.coeff n : ℤ) : ℂ) = (qExpansion N ModularForm.discriminant).coeff n := by
+    rw [← hp, PowerSeries.coeff_map, eq_intCast]
+  have hself : p.coeff N = 1 := by
+    exact_mod_cast (hcoeff N).trans qExpansion_natCast_discriminant_coeff_self
+  have horder : p.order = N := by
+    rw [← PowerSeries.order_map_of_injective (φ := Int.castRingHom ℂ) Int.cast_injective, hp,
+      qExpansion_natCast_discriminant_order]
+  have hunit : IsUnit (p : LaurentSeries ℤ) := HahnSeries.isUnit_iff.mpr <| by
+    rw [HahnSeries.leadingCoeff_eq, PowerSeries.order_coe, horder]
+    simp [hself]
+  obtain ⟨u, hu⟩ := hunit
+  have hmap : HahnSeries.mapRingHom (Int.castRingHom ℂ) (u : LaurentSeries ℤ) =
+      UpperHalfPlane.laurentQExpansion N ModularForm.discriminant := by
+    rw [hu, UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
+    exact HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.mpr hcoeff
+  refine ⟨↑(u ^ m), ?_⟩
+  have hpow := UpperHalfPlane.laurentQExpansion_zpow hΔ.meromorphicAt m
+  rw [← hmap] at hpow
+  refine Eq.trans ?_ hpow.symm
+  exact ((Units.coe_map _ _).symm.trans (by rw [map_zpow])).trans (Units.val_zpow_eq_zpow_val _ m)
+
+/-- The Laurent expansion of `Δ ^ m` at every positive integer period `N` has coefficients in every
+subring of `ℂ`: they are integers. -/
+theorem laurentQExpansion_discriminant_zpow_mem_coeffSubring (m : ℤ) (R : Subring ℂ) :
+    UpperHalfPlane.laurentQExpansion N (fun τ ↦ ModularForm.discriminant τ ^ m) ∈
+      LaurentSeries.coeffSubring R := by
+  obtain ⟨w, hw⟩ := laurentQExpansion_discriminant_zpow_mem_range (N := N) m
+  simp [← hw]
+
+/-- The Laurent expansion of `Δ ^ m` at `∞`, at every positive integer period `N`, is fixed by every
+ring endomorphism of `ℂ`: its coefficients are integers. -/
 theorem mapRingHom_laurentQExpansion_discriminant_zpow (φ : ℂ →+* ℂ) (m : ℤ) :
     HahnSeries.mapRingHom φ (UpperHalfPlane.laurentQExpansion N
         fun τ ↦ ModularForm.discriminant τ ^ m) =
       UpperHalfPlane.laurentQExpansion N fun τ ↦ ModularForm.discriminant τ ^ m := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have hperiodSL : (N : ℝ) ∈ (𝒮ℒ).strictPeriods := by
-    rw [Subgroup.strictPeriods_SL2Z]
-    exact ⟨N, by simp⟩
-  have hΔ : AnalyticAt ℂ (cuspFunction N ModularForm.discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using
-      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN hperiodSL
-  have hfix : HahnSeries.mapRingHom φ
-      (UpperHalfPlane.laurentQExpansion N ModularForm.discriminant) =
-      UpperHalfPlane.laurentQExpansion N ModularForm.discriminant := by
-    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
-    ext n
-    rw [HahnSeries.coeff_mapRingHom, PowerSeries.coeff_coe]
-    split_ifs
-    · exact map_zero φ
-    · exact ModularForm.qExpansion_natCast_discriminant_coeff_mem (N := N)
-        (R := φ.eqLocus (RingHom.id ℂ)) _
-  have hpow : UpperHalfPlane.laurentQExpansion N
-      (fun τ ↦ ModularForm.discriminant τ ^ m) =
-      UpperHalfPlane.laurentQExpansion N ModularForm.discriminant ^ m :=
-    UpperHalfPlane.laurentQExpansion_zpow hΔ.meromorphicAt m
-  rw [hpow, map_zpow₀, hfix]
+  obtain ⟨w, hw⟩ := laurentQExpansion_discriminant_zpow_mem_range (N := N) m
+  ext n
+  simp [← hw]
 
 end Period
 

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Fintype.Card
+public import TauCeti.Probability.PointProcess.ParticleCount
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Fin
@@ -24,6 +25,8 @@ anchored box `Set.Icc 0 x` with its volume. The supremum of its absolute value o
 in the closed unit cube is `starDiscrepancy`. Since the count fraction and coordinate product
 both lie in the unit interval, `abs_localDiscrepancy_le_one` bounds the absolute local
 discrepancy and yields `starDiscrepancy_le_one`.
+In terms of the number `TauCeti.particleCount P S` of points of `P` in a set `S`, the local
+discrepancy is `localDiscrepancy_eq_particleCount_div_sub_prod`.
 In one dimension, `midpointRule` gives the sample points,
 `localDiscrepancy_midpointRule_eq` counts them using the natural floor,
 and `starDiscrepancy_midpointRule_eq` gives the exact discrepancy for a nonempty midpoint rule.
@@ -52,6 +55,14 @@ theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x :
     localDiscrepancy P x =
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
+
+/-- The local discrepancy of `P` at `x` is the fraction of points of `P` in `Set.Icc 0 x`
+minus the coordinate product of `x`. -/
+theorem localDiscrepancy_eq_particleCount_div_sub_prod (P : Fin n → Fin s → ℝ)
+    (x : Fin s → ℝ) :
+    localDiscrepancy P x = (particleCount P (Set.Icc 0 x) : ℝ) / n - ∏ j, x j := by
+  classical
+  rw [localDiscrepancy_eq_card_div_sub_prod, particleCount_def]
 
 /-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
  the closed unit cube, including for the empty sample. -/
@@ -92,6 +103,18 @@ theorem starDiscrepancy_le (P : Fin n → Fin s → ℝ) {c : ℝ≥0∞}
     starDiscrepancy P ≤ c := by
   rw [starDiscrepancy_eq_iSup]
   exact iSup_le fun x ↦ iSup_le (h x)
+
+open Classical Finset in
+/-- A uniform bound `B` on the count error in closed anchored boxes gives a star discrepancy
+bound of `B / n` for a nonempty sample. -/
+theorem starDiscrepancy_le_of_abs_card_sub_le (P : Fin n → Fin s → ℝ) (hn : 0 < n) {B : ℝ}
+    (h : ∀ x ∈ Set.Icc (0 : Fin s → ℝ) 1,
+      |(#{i | P i ∈ Set.Icc 0 x} : ℝ) - n * ∏ j, x j| ≤ B) :
+    starDiscrepancy P ≤ ENNReal.ofReal (B / n) := by
+  refine starDiscrepancy_le _ fun x hx ↦ ENNReal.ofReal_mono ?_
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  rw [localDiscrepancy_eq_card_div_sub_prod, div_sub' hn'.ne', abs_div, abs_of_pos hn']
+  exact div_le_div_of_nonneg_right (h x hx) hn'.le
 
 /-- The star discrepancy of any indexed family of points is at most `1`. -/
 @[simp]

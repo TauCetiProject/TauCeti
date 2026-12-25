@@ -172,7 +172,7 @@ theorem toEnd_apply (h : permutationHeckeModule G S A) (f : S →₀ A) (t : S) 
   rw [finsum_eq_sum_of_support_subset _ fun s hs ↦ Finsupp.mem_support_iff.mpr
     (right_ne_zero_of_mul (Function.mem_support.mp hs))]
   conv_lhs => rw [← f.sum_single]
-  simp only [Finsupp.sum, map_sum, Finsupp.finsetSum_apply, toEnd_single]
+  simp only [Finsupp.sum, map_sum, sum_apply, toEnd_single]
   exact Finset.sum_congr rfl fun s _ ↦ mul_comm (f s) _
 
 variable (G S A) in
@@ -211,7 +211,7 @@ theorem toIntertwiningMap_single (h : permutationHeckeModule G S A) (s : S) (c :
   apply MonoidAlgebra.coeff_injective
   ext t
   simp +contextual [toEnd_single_eq, Finsupp.sum, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, Finsupp.single_apply]
+    sum_apply, Finsupp.single_apply]
 
 variable (G S A) in
 /-- An element of `Fun_G(S × S, A)` is determined by its action on `A[S]`. -/

@@ -54,19 +54,27 @@ of a principal connection into the curvature of the induced connection.
 
 * `TauCeti.fundamentalLinearMap_apply_eq_fundamentalVectorField`: `fundamentalLinearMap I G V ξ`
   is the fundamental vector field `ξ_V`, read in `V`.
+* `TauCeti.fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints`: `ξ_V` kills the vectors fixed by
+  `G`.
 * `ContinuousLinearMap.apply_fundamentalLinearMap_left`: an action preserving a continuous
   bilinear map acts infinitesimally by skew maps.
 * `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
   skew-adjoint maps.
+* `ContinuousLinearMap.map_fundamentalLinearMap`: an equivariant linear map intertwines the
+  infinitesimal actions.
 * `ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add`: the Leibniz rule of the
   infinitesimal action on the values of an equivariant bilinear map.
 * `TauCeti.fundamentalLinearMap_apply_smul`: the infinitesimal action is linear over every field of
   scalars commuting with the action.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
+* `TauCeti.apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul`: a linear form `L`
+  with `ξ_V = L(ξ) J₀`, for a complex structure `J₀` commuting with the action, is `Ad`-invariant.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
 * `TauCeti.fundamentalLinearMap_mfderiv_apply`: along a map `φ` through the identity, `dφ v` acts
   on `u` by the derivative of `y ↦ φ y • u`.
+* `MonoidHom.map_fundamentalLinearMap_groupLieAlgebraMap`: a linear map equivariant along a
+  homomorphism `φ : K →* G` carries the action of `ξ ∈ Lie(K)` to that of `dφ ξ ∈ Lie(G)`.
 * `MonoidHom.fundamentalLinearMap_groupLieAlgebraMap`: for an action through a homomorphism
   `φ : K →* G`, `ξ ∈ Lie(K)` acts as `dφ ξ ∈ Lie(G)` does.
 * `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
@@ -152,6 +160,14 @@ theorem fundamentalLinearMap_apply_eq_fundamentalVectorField (ξ : GroupLieAlgeb
     fundamentalVectorField_apply]
   exact (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) v _).symm
 
+/-- The infinitesimal action kills the vectors fixed by `G`: `ξ_V u = 0` for `u ∈ V^G`. -/
+theorem fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints {u : V}
+    (hu : u ∈ MulAction.fixedPoints G V) (ξ : GroupLieAlgebra I G) :
+    fundamentalLinearMap I G V ξ u = 0 := by
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField,
+    fundamentalVectorField_eq_zero_of_forall_smul_eq (MulAction.mem_fixedPoints.1 hu)]
+  exact map_zero (NormedSpace.fromTangentSpace (𝕜 := 𝕜) u)
+
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
@@ -201,6 +217,28 @@ theorem fundamentalLinearMap_mfderiv_apply {φ : M → G} {x : M}
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) u).mdifferentiableAt
       one_ne_zero) hφ hx v).symm
 
+/-- **Maps equivariant along a homomorphism intertwine the infinitesimal actions.** Let
+`φ : K →* G` be a homomorphism differentiable at the identity, and `L : W → V` a continuous linear
+map from a linear representation of `K` to one of `G` that is equivariant along `φ`,
+`L (k • w) = φ k • L w`. Then `L (ξ_W w) = (dφ ξ)_V (L w)` for every `ξ ∈ Lie(K)`: the derivative
+at the identity of the equivariance identity. -/
+theorem _root_.MonoidHom.map_fundamentalLinearMap_groupLieAlgebraMap {EK HK : Type*}
+    [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+    {IK : ModelWithCorners 𝕜 EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    [Group K] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [DistribMulAction K W]
+    [SMulCommClass K 𝕜 W] [ContMDiffSMul IK 𝓘(𝕜, W) 1 K W]
+    (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1) (L : W →L[𝕜] V)
+    (hL : ∀ (k : K) (w : W), L (k • w) = φ k • L w) (ξ : GroupLieAlgebra IK K) (w : W) :
+    L (fundamentalLinearMap IK K W ξ w) =
+      fundamentalLinearMap I G V (φ.groupLieAlgebraMap IK I ξ) (L w) := by
+  have hw := (ContMDiffSMul.contMDiff_smul_const (I := IK) (I' := 𝓘(𝕜, W)) (n := 1) w)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : K))
+  -- The orbit map of `L w` under `φ` is `L` composed with the orbit map of `w`.
+  have horbit : (fun k : K ↦ φ k • L w) = L ∘ fun k : K ↦ k • w :=
+    funext fun k ↦ (hL k w).symm
+  rw [φ.groupLieAlgebraMap_apply, fundamentalLinearMap_mfderiv_apply hφ (map_one φ), horbit,
+    L.mvfderiv_comp_apply hw, fundamentalLinearMap_apply]
+
 /-- **The infinitesimal action through a homomorphism.** Let `K` act linearly on `V` through a
 homomorphism `φ : K →* G` differentiable at the identity, `k • v = φ k • v`. Then `ξ ∈ Lie(K)`
 acts on `V` as its image `dφ ξ ∈ Lie(G)` does: `(dφ ξ)_V = ξ_V`. -/
@@ -212,9 +250,8 @@ theorem _root_.MonoidHom.fundamentalLinearMap_groupLieAlgebraMap {EK HK : Type*}
     (ξ : GroupLieAlgebra IK K) :
     fundamentalLinearMap I G V (φ.groupLieAlgebraMap IK I ξ) = fundamentalLinearMap IK K V ξ := by
   ext u
-  rw [φ.groupLieAlgebraMap_apply, fundamentalLinearMap_mfderiv_apply hφ (map_one φ),
-    fundamentalLinearMap_apply]
-  simp only [← hsmul]
+  exact (φ.map_fundamentalLinearMap_groupLieAlgebraMap hφ (ContinuousLinearMap.id 𝕜 V) hsmul ξ
+    u).symm
 
 variable (I G V) in
 /-- The derivatives `d_1(g ↦ g • v)` of the orbit maps, which depend linearly on `v`, hence
@@ -290,6 +327,25 @@ theorem smul_fundamentalLinearMap [LieGroup I 1 G] (g : G) (ξ : GroupLieAlgebra
     NormedSpace.fromTangentSpace_symm_apply, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField]
   rw [h, fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
+
+/-- **A scalar infinitesimal action is invariant under the adjoint action.** Let `G` act linearly
+on `V`, commuting with a complex structure `J₀`, and suppose that the infinitesimal action is
+`ξ_V = L(ξ) J₀` for a linear form `L` on the Lie algebra. Then `L ∘ Ad_g = L` for every `g ∈ G`:
+the action of `g` intertwines `ξ_V` with `(Ad_g ξ)_V` and commutes with `J₀`, which is injective. -/
+theorem apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul [LieGroup I 1 G]
+    [Nontrivial V] {J₀ : V →L[ℝ] V} {L : E →L[ℝ] ℝ}
+    (hJ₀ : ∀ (g : G) v, J₀ (g • v) = g • J₀ v) (hsq : ∀ a : V, J₀ (J₀ a) = -a)
+    (hLJ : ∀ (ξ : E) (v : V), fundamentalLinearMap I G V ξ v = L ξ • J₀ v)
+    (g : G) (ξ : E) : L (Lie.adjointContinuousLinearMap (I := I) g ξ) = L ξ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hJ : J₀ (g • v) ≠ 0 := fun h ↦ by
+    have h' := hsq (g • v)
+    rw [h, map_zero, eq_comm, neg_eq_zero, smul_eq_zero_iff_eq] at h'
+    exact hv h'
+  have h := smul_fundamentalLinearMap (I := I) g ξ v
+  rw [hLJ ξ v, smul_comm, ← hJ₀] at h
+  exact (smul_left_injective ℝ hJ
+    (h.trans (hLJ (Lie.adjointContinuousLinearMap (I := I) g ξ) (g • v)))).symm
 
 end Real
 
@@ -367,6 +423,18 @@ theorem apply_fundamentalLinearMap_left {F : Type*} [NormedAddCommGroup F] [Norm
   rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, hfst, hsnd]
   rw [zero_apply, add_comm] at hzero
   exact eq_neg_of_add_eq_zero_left hzero.symm
+
+/-- **Equivariant linear maps intertwine the infinitesimal actions.** If a continuous linear map
+`L : V → W` between linear representations of `G` is equivariant, `L (g • v) = g • L v`, then
+`L (ξ_V v) = ξ_W (L v)` for every `ξ` in the Lie algebra. This is the derivative at the identity
+of the equivariance identity. -/
+theorem map_fundamentalLinearMap {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    [DistribMulAction G W] [SMulCommClass G 𝕜 W] [ContMDiffSMul I 𝓘(𝕜, W) 1 G W]
+    (L : V →L[𝕜] W) (hL : ∀ (g : G) v, L (g • v) = g • L v) (ξ : GroupLieAlgebra I G) (v : V) :
+    L (fundamentalLinearMap I G V ξ v) = fundamentalLinearMap I G W ξ (L v) := by
+  -- The case `φ = id` of equivariance along a homomorphism.
+  simpa using
+    (MonoidHom.id G).map_fundamentalLinearMap_groupLieAlgebraMap mdifferentiableAt_id L hL ξ v
 
 /-- **The Leibniz rule of the infinitesimal action for an equivariant bilinear map.** If a
 continuous bilinear map `B : V × W → U` between linear representations of `G` is equivariant,

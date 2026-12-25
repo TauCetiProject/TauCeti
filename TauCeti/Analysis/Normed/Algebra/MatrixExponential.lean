@@ -71,6 +71,8 @@ exponential of its eigenvalue.
 ## Main results
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
+* `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
+  exponential.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -91,6 +93,8 @@ exponential of its eigenvalue.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag_pos`: real diagonal entries exponentiate to positive
   real diagonal entries.
+* `Matrix.StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp`: the exponential of a
+  strictly upper-triangular matrix is upper unitriangular.
 * `Matrix.StrictBlockTriangular.normedSpace_exp_apply_of_le` and
   `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
   block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
@@ -106,6 +110,8 @@ exponential of its eigenvalue.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
   `Matrix.exp_neg_mul_exp_mul`: the reciprocal laws for the exponential of an arbitrary matrix,
   in both orientations.
+* `Matrix.exp_mem_unitary_of_mem_skewAdjoint`: the exponential of a skew-adjoint matrix is
+  unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
 * `Matrix.exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply`: conjugating by the exponential
@@ -177,6 +183,21 @@ theorem exp_series_hasSum_exp_apply {l : Type*} [Fintype l] [DecidableEq l]
   have h := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) M).map e.toAddMonoidHom he
   refine h.congr (fun k ↦ ?_)
   simp [e]
+
+/-- Applying a continuous ring homomorphism to the entries of a matrix commutes with the matrix
+exponential. -/
+theorem exp_map {S F l : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalRing S] [T2Space S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype l] [DecidableEq l] (f : F) (hf : Continuous f)
+    (M : Matrix l l R) : exp (M.map f) = (exp M).map f := by
+  -- `S` is a rational algebra because it receives a ring homomorphism from one.
+  let _ : Module ℚ S := .compHom S ((f : R →+* S).comp (algebraMap ℚ R))
+  let _ : Algebra ℚ S := .ofModule smul_mul_assoc mul_smul_comm
+  have h := (exp_series_hasSum_exp' (𝕂 := ℚ) M).map (f : R →+* S).mapMatrix
+    (continuous_id.matrix_map hf)
+  rw [exp_eq_tsum ℚ]
+  refine (h.congr_fun fun k ↦ ?_).tsum_eq
+  rw [Function.comp_apply, map_inv_natCast_smul _ ℚ ℚ, map_pow, RingHom.mapMatrix_apply,
+    RingHom.coe_coe]
 
 /-- Equal entries in every power give equal entries in the matrix exponentials. -/
 theorem exp_apply_eq_of_forall_pow_apply_eq {p q : Type*}
@@ -300,6 +321,17 @@ theorem StrictBlockTriangular.normedSpace_exp_apply_of_le [Ring R] [Algebra ℚ 
   rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp,
     hM.exp_apply_of_le hij]
 
+/-- The exponential of a strictly upper-triangular matrix is upper unitriangular, for any ring
+topology on the matrices. -/
+theorem StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp [Ring R] [Algebra ℚ R]
+    [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] [LinearOrder n]
+    {M : Matrix n n R} (hM : M.StrictBlockTriangular id) :
+    (NormedSpace.exp M).IsUpperUnitriangular := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp]
+  -- the finite statement uses the decidable equality of the linear order
+  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  exact IsUpperTriangular.isUpperUnitriangular_exp hM.blockTriangular fun _ ↦ hM le_rfl
+
 /-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
 determinant one, for any ring topology on the matrices. -/
 theorem StrictBlockTriangular.det_normedSpace_exp_eq_one [CommRing R] [Algebra ℚ R]
@@ -345,7 +377,8 @@ theorem det_exp (A : Matrix n n 𝕂) : det (exp A) = exp (trace A) := by
   have hf0 : HasDerivAt f (trace A) 0 := by
     have hexp := hasDerivAt_exp_smul_const (𝕂 := 𝕂) A 0
     simp only [zero_smul, exp_zero, one_mul] at hexp
-    exact hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕂) hexp (by simp)
+    exact (hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕂) hexp (by simp)).congr_deriv
+      (traceCLM_apply 𝕂 A)
   have hf (t : 𝕂) : HasDerivAt f (f t * trace A) t := by
     have hshift : f = fun s => f t * f (s - t) := by
       funext s
@@ -596,6 +629,14 @@ theorem exp_mul_exp_neg_mul (A x : Matrix m m 𝔸) :
 theorem exp_neg_mul_exp_mul (A x : Matrix m m 𝔸) :
     NormedSpace.exp (-A) * (NormedSpace.exp A * x) = x := by
   rw [← Matrix.mul_assoc, exp_neg_mul_exp, Matrix.one_mul]
+
+/-- The exponential of a skew-adjoint matrix is unitary. This is
+`NormedSpace.exp_mem_unitary_of_mem_skewAdjoint` for matrices, which need no choice of norm. -/
+theorem exp_mem_unitary_of_mem_skewAdjoint [StarRing 𝔸] [ContinuousStar 𝔸] {A : Matrix m m 𝔸}
+    (hA : A ∈ skewAdjoint (Matrix m m 𝔸)) : NormedSpace.exp A ∈ unitary (Matrix m m 𝔸) := by
+  rw [Unitary.mem_iff, star_eq_conjTranspose, ← exp_conjTranspose, ← star_eq_conjTranspose,
+    skewAdjoint.mem_iff.mp hA]
+  exact ⟨exp_neg_mul_exp A, exp_mul_exp_neg A⟩
 
 end Ring
 

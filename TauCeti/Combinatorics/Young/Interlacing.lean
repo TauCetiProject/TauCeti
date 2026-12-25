@@ -67,6 +67,9 @@ way keeps every type non-dependent, so the resulting sum decomposition
   `n` letters.
 * `YoungDiagram.existsUnique_interlacedBy_forall_even_colLen`: every shape contains exactly one
   shape with all columns of even length below a horizontal strip.
+* `YoungDiagram.natCard_interlacedBy_card_eq_add`: the ways to add a horizontal strip of `k` cells
+  to a shape are as many as the ways to remove from it a horizontal strip of at most `k` cells, and
+  `Nat.Partition.card_filter_interlacedBy_ofPartition_eq_sum`, the same count for partitions.
 * `YoungDiagram.rowLenDiff_injective`: a shape interlacing `μ` is determined by the differences
   `μ.rowLen s - ν.rowLen s` of the row lengths.
 * `TauCeti.BoundedSSYT.sum_eq_sum_interlacingShapes`: the resulting decomposition of a sum over
@@ -182,6 +185,110 @@ theorem existsUnique_interlacedBy_forall_even_colLen (μ : _root_.YoungDiagram) 
     · rw [hdiv₁]
       exact (hpin k).2
 
+/-- Reflecting the rows of `μ` below the first in the intervals `[ν_(i+1), ν_i]` that confine them
+gives the rows of a shape interlacing `ν`. -/
+private theorem InterlacedBy.exists_reflect (h : InterlacedBy μ ν) :
+    ∃ ρ, InterlacedBy ν ρ ∧
+      ∀ i, μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν.rowLen (i + 1) := by
+  have hzero : ν.rowLen (ν.colLen 0) = 0 := rowLen_eq_zero_iff.mpr le_rfl
+  obtain ⟨ρ, hρ⟩ := exists_rowLen_eq (n := ν.colLen 0)
+    (g := fun i => ν.rowLen i + ν.rowLen (i + 1) - μ.rowLen (i + 1))
+    (antitone_nat_of_succ_le fun i => by
+      have h₁ := h.rowLen_succ_le i
+      have h₂ := h.rowLen_le (i + 1 + 1)
+      omega)
+    (by have := ν.rowLen_anti _ _ (Nat.le_add_right (ν.colLen 0) 1); omega)
+  refine ⟨ρ, interlacedBy_iff.mpr fun i => ?_, fun i => ?_⟩ <;>
+  · have h₁ := h.rowLen_succ_le i
+    have h₂ := h.rowLen_le (i + 1)
+    rw [hρ]
+    omega
+
+/-- Reflecting the rows of a shape interlacing `ν` in the intervals `[ν_(i+1), ν_i]` gives the rows
+below the first of a shape that `ν` interlaces, whose first row is free. -/
+private theorem InterlacedBy.exists_reflect_symm {ρ : _root_.YoungDiagram} (h : InterlacedBy ν ρ)
+    (a : ℕ) :
+    ∃ μ, InterlacedBy μ ν ∧ μ.rowLen 0 = ν.rowLen 0 + a ∧
+      ∀ i, μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν.rowLen (i + 1) := by
+  have hzero : ν.rowLen (ν.colLen 0) = 0 := rowLen_eq_zero_iff.mpr le_rfl
+  obtain ⟨μ, hμ⟩ := exists_rowLen_eq (n := ν.colLen 0 + 1)
+    (g := fun i => if i = 0 then ν.rowLen 0 + a else
+      ν.rowLen (i - 1) + ν.rowLen i - ρ.rowLen (i - 1))
+    (antitone_nat_of_succ_le fun i => by
+      have h₁ := h.rowLen_succ_le i
+      have h₂ := h.rowLen_le (i - 1)
+      rcases Nat.eq_zero_or_pos i with rfl | hi
+      · simp only [Nat.add_sub_cancel, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+          ite_true]
+        omega
+      · simp only [Nat.add_sub_cancel, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+          hi.ne']
+        omega)
+    (by
+      have := ν.rowLen_anti _ _ (Nat.le_add_right (ν.colLen 0) 1)
+      simp only [Nat.add_sub_cancel, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
+      omega)
+  have hμ₀ : μ.rowLen 0 = ν.rowLen 0 + a := by simpa using hμ 0
+  have hμ₁ (i : ℕ) : μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν.rowLen (i + 1) := by
+    have h₁ : μ.rowLen (i + 1) = ν.rowLen i + ν.rowLen (i + 1) - ρ.rowLen i := by
+      simpa using hμ (i + 1)
+    have h₂ := h.rowLen_le i
+    omega
+  refine ⟨μ, interlacedBy_iff.mpr fun i => ⟨?_, ?_⟩, hμ₀, hμ₁⟩
+  · have h₁ := hμ₁ i
+    have h₂ := h.rowLen_succ_le i
+    omega
+  · cases i with
+    | zero => omega
+    | succ i =>
+      have h₁ := hμ₁ i
+      have h₂ := h.rowLen_le i
+      omega
+
+/-- **Adding a horizontal strip against removing one**: the ways to add a horizontal strip of `k`
+cells to a Young diagram `ν` are as many as the ways to remove from `ν` a horizontal strip of at
+most `k` cells.
+
+The bijection reflects the rows of `μ` below the first in the intervals `[ν_(i+1), ν_i]` that
+confine them: `ν / ρ` has `μ_(i+1) - ν_(i+1)` cells in row `i`, so it has as many cells as `μ / ν`
+has below the first row, and the first row of `μ / ν`, whose length is unconstrained, accounts for
+the rest of the `k` cells. -/
+theorem natCard_interlacedBy_card_eq_add (ν : _root_.YoungDiagram) (k : ℕ) :
+    Nat.card {μ : _root_.YoungDiagram // InterlacedBy μ ν ∧ μ.card = ν.card + k} =
+      Nat.card {ρ : _root_.YoungDiagram // InterlacedBy ν ρ ∧ ν.card ≤ ρ.card + k} := by
+  choose r hr hadd using
+    fun μ : {μ : _root_.YoungDiagram // InterlacedBy μ ν ∧ μ.card = ν.card + k} =>
+      μ.property.1.exists_reflect
+  have hcard (μ) := card_add_card_add_rowLen_zero_eq (hadd μ)
+  refine Nat.card_eq_of_bijective (fun μ => ⟨r μ, hr μ, ?_⟩) ⟨fun μ μ' h => ?_, fun ρ => ?_⟩
+  · have h₁ := hcard μ
+    rw [μ.property.2] at h₁
+    have h₂ := μ.property.1.rowLen_le 0
+    omega
+  · -- The sizes of `μ` and `ρ` determine the first row of `μ`, and `ρ` the others.
+    have hρ : r μ = r μ' := congrArg Subtype.val h
+    refine Subtype.ext (rowLen_injective (funext fun i => ?_))
+    cases i with
+    | zero =>
+      have h₁ := hcard μ
+      have h₂ := hcard μ'
+      rw [hρ, μ.property.2] at h₁
+      rw [μ'.property.2] at h₂
+      omega
+    | succ i =>
+      have h₁ := hadd μ i
+      have h₂ := hadd μ' i
+      rw [hρ] at h₁
+      omega
+  · -- Reflect back, the first row of `μ / ν` taking the cells that `ν / ρ` lacks.
+    obtain ⟨ρ, hρ, hle⟩ := ρ
+    obtain ⟨μ, hμ, h₀, h₁⟩ := hρ.exists_reflect_symm (ρ.card + k - ν.card)
+    have hμk : μ.card = ν.card + k := by
+      have := card_add_card_add_rowLen_zero_eq h₁
+      omega
+    refine ⟨⟨μ, hμ, hμk⟩, Subtype.ext (rowLen_injective (funext fun i => ?_))⟩
+    exact Nat.add_left_cancel ((hadd ⟨μ, hμ, hμk⟩ i).trans (h₁ i).symm)
+
 /-- **The shapes interlacing `μ` with at most `n` rows.**  These index the summands of the
 `GLₙ₊₁ ↓ GLₙ` branching rule; the row bound is genuine, since a shape may interlace `μ` and still
 be too tall to be written in `n` letters. -/
@@ -231,6 +338,42 @@ theorem sum_interlacingShapes_eq_sum_piFinset {M : Type*} [AddCommMonoid M] {n :
     · rw [rowLen_ofRowLensFin_eq_zero_of_le r hanti hi,
         rowLen_eq_zero_iff.mpr (hμ.trans (by omega))]
       exact ⟨le_rfl, Nat.zero_le _⟩
+
+open Finset in
+open scoped Classical in
+/-- **Adding a horizontal strip against removing one, for partitions**: for a partition `ν` of `m`,
+the partitions `μ` of `m + k` with `μ / ν` a horizontal strip are as many as the partitions `ρ` with
+`ν / ρ` a horizontal strip of at most `k` cells, counted by the size `q.1` of the strip. -/
+theorem _root_.Nat.Partition.card_filter_interlacedBy_ofPartition_eq_sum {m : ℕ}
+    (ν : m.Partition) (k : ℕ) :
+    #{μ : (m + k).Partition | InterlacedBy (ofPartition μ) (ofPartition ν)} =
+      ∑ q ∈ antidiagonal m with q.1 ≤ k,
+        #{ρ : q.2.Partition | InterlacedBy (ofPartition ν) (ofPartition ρ)} := by
+  let T : Finset _root_.YoungDiagram :=
+    {ρ ∈ interlacingShapes ((ofPartition ν).colLen 0) (ofPartition ν) | m ≤ ρ.card + k}
+  have hT (ρ : _root_.YoungDiagram) :
+      ρ ∈ T ↔ InterlacedBy (ofPartition ν) ρ ∧ (ofPartition ν).card ≤ ρ.card + k := by
+    rw [mem_filter, mem_interlacingShapes, card_ofPartition]
+    exact and_congr_left fun _ => and_iff_left_of_imp fun h => colLen_le_of_le h.le 0
+  have hle (ρ) (hρ : ρ ∈ T) : ρ.card ≤ m := by
+    rw [← card_ofPartition ν]
+    exact card_le_card (cells_subset_iff.mpr ((hT ρ).mp hρ).1.le)
+  calc
+    _ = Nat.card {μ : _root_.YoungDiagram //
+        InterlacedBy μ (ofPartition ν) ∧ μ.card = (ofPartition ν).card + k} := by
+      rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, card_ofPartition]
+      refine Nat.card_congr <| (equivPartition.symm.subtypeEquiv fun μ => Iff.rfl).trans <|
+        (Equiv.subtypeSubtypeEquivSubtypeInter (·.card = m + k)
+          (InterlacedBy · (ofPartition ν))).trans <| Equiv.subtypeEquivRight fun μ => and_comm
+    _ = #T := (natCard_interlacedBy_card_eq_add _ k).trans (Nat.subtype_card T hT)
+    _ = _ := by
+      rw [card_eq_sum_ones, ← sum_antidiagonal_sum_filter_ofPartition_mem hle, sum_filter]
+      refine sum_congr rfl fun q hq => ?_
+      rw [mem_antidiagonal] at hq
+      simp only [hT, card_ofPartition, ← card_eq_sum_ones]
+      split_ifs with h
+      · exact congrArg card (filter_congr fun ρ _ => and_iff_left (by omega))
+      · exact card_eq_zero.mpr (filter_eq_empty_iff.mpr fun ρ _ hρ => h (by omega))
 
 /-- The differences `μ.rowLen s - ν.rowLen s` of the row lengths of two Young diagrams, for the
 `n` rows `s < n`. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.HighestWeight
+public import TauCeti.Algebra.Lie.OnRange
+public import TauCeti.Algebra.Lie.Prod
 
 /-!
 # `K`-highest vectors of representations of `gl ι`
@@ -42,6 +44,13 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
   `K`-highest vectors of a weight form a subspace.
 * `TauCeti.isGlHighestWeightVector_iff_isKHighest`: highest weight vectors are the nonzero
   `K`-highest vectors for one block.
+* `TauCeti.IsKHighest.map_apply_of_blockTriangular`: a block-diagonal `o`-upper-triangular matrix
+  `Y` acts on a `K`-highest vector (for `OrderDual.toDual ∘ o`) by `∑ a, ν a * Y a a`.
+* `TauCeti.IsKHighest.map`, `TauCeti.IsKHighest.onRange`: a linear map intertwining two
+  representations carries `K`-highest vectors to `K`-highest vectors of the same weight, in
+  particular for the action `LieHom.onRange` on the range of a linear map.
+* `TauCeti.IsKHighest.prodRepresentation`: a pair of `K`-highest vectors of the same weight is
+  `K`-highest for `LieHom.prodRepresentation`.
 
 ## References
 
@@ -51,6 +60,17 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
 * The predicate corresponds to `New.HCParam.IsKHighest` in
   `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.IsKHighest.map_apply_of_blockTriangular` is adapted from the corresponding triangular
+  action lemma in `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized to any commutative ring `R`, Boolean blocks `ε : ι → Bool`, entrywise
+  block-diagonal vanishing, and any injective ranking `o : ι → α` into a linear order `α`.
+* `TauCeti.IsKHighest.map` and `TauCeti.IsKHighest.prodRepresentation` are adapted from
+  `New.isKHighest_generatedModule` and `New.IsUnitaryCasimirGe.exists_prodL2` in
+  `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean` of the community Riemann hypothesis repository
+  (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), stated there for the generated submodule of a range and for
+  orthogonal sums, and here for any intertwiner and any product.
 -/
 
 public section
@@ -115,6 +135,68 @@ theorem add (hx : IsKHighest ρ ε l ν x) (hy : IsKHighest ρ ε l ν y) :
 theorem smul (hx : IsKHighest ρ ε l ν x) (c : R) : IsKHighest ρ ε l ν (c • x) :=
   ⟨fun a ↦ by rw [map_smul, hx.1 a, smul_comm], fun a b hab hl ↦ by
     rw [map_smul, hx.2 a b hab hl, smul_zero]⟩
+
+/-- A block-diagonal, `o`-upper-triangular matrix `Y` acts on a `K`-highest vector `x` of weight
+`ν` (for Boolean blocks `ε` and the reversed order `OrderDual.toDual ∘ o`) by the scalar
+`∑ a, ν a * Y a a`. -/
+theorem map_apply_of_blockTriangular {α : Type*} [LinearOrder α] {o : ι → α}
+    (hx : IsKHighest ρ ε (OrderDual.toDual ∘ o) ν x) (ho : Function.Injective o)
+    {Y : Matrix ι ι R} (hY_block : ∀ i j, ε i ≠ ε j → Y i j = 0)
+    (hY_tri : Y.BlockTriangular o) :
+    ρ Y x = (∑ a : ι, ν a * Y a a) • x := by
+  have hdiag_part : ρ (Matrix.diagonal fun a ↦ Y a a) x = (∑ a : ι, ν a * Y a a) • x := by
+    simpa only [mul_comm] using
+      map_diagonal_apply_of_map_single_self hx.map_single_self_apply (fun a ↦ Y a a)
+  have hoff_zero : ρ (Y - Matrix.diagonal fun a ↦ Y a a) x = 0 := by
+    have hdecomp : Y - Matrix.diagonal (fun a ↦ Y a a) =
+        ∑ a : ι, ∑ b : ι,
+          (Y - Matrix.diagonal fun a ↦ Y a a) a b • Matrix.single a b (1 : R) := by
+      simpa [Matrix.smul_single] using
+        Matrix.matrix_eq_sum_single (Y - Matrix.diagonal fun a ↦ Y a a)
+    rw [hdecomp, map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun a _ ↦ ?_
+    rw [map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun b _ ↦ ?_
+    rw [map_smul, LinearMap.smul_apply]
+    rcases eq_or_ne b a with rfl | hab
+    · simp
+    · rw [Matrix.sub_apply, Matrix.diagonal_apply_ne _ hab.symm, sub_zero]
+      by_cases hsign : ε a = ε b
+      · obtain hlt | hgt := (ho.ne hab).lt_or_gt
+        · rw [hY_tri hlt, zero_smul]
+        · rw [hx.map_single_apply_eq_zero hsign (OrderDual.toDual_lt_toDual.2 hgt), smul_zero]
+      · rw [hY_block a b hsign, zero_smul]
+  have hsplit : Y = (Y - Matrix.diagonal fun a ↦ Y a a) + Matrix.diagonal fun a ↦ Y a a :=
+    (sub_add_cancel Y _).symm
+  conv_lhs => rw [hsplit]
+  rw [map_add, LinearMap.add_apply, hoff_zero, zero_add, hdiag_part]
+
+/-- A linear map `f` with `σ Y (f y) = f (ρ Y y)` carries a `K`-highest vector of weight `ν` for
+`ρ` to a `K`-highest vector of weight `ν` for `σ`. -/
+theorem map {N : Type*} [AddCommGroup N] [Module R N] {σ : Matrix ι ι R →ₗ⁅R⁆ Module.End R N}
+    (hx : IsKHighest ρ ε l ν x) (f : M →ₗ[R] N)
+    (hf : ∀ (Y : Matrix ι ι R) (y : M), σ Y (f y) = f (ρ Y y)) :
+    IsKHighest σ ε l ν (f x) :=
+  isKHighest_iff.2 ⟨fun a ↦ by rw [hf, hx.map_single_self_apply, map_smul],
+    fun a b hab hl ↦ by rw [hf, hx.map_single_apply_eq_zero hab hl, map_zero]⟩
+
+/-- A `K`-highest vector `x` of weight `ν` for `ρ` gives the `K`-highest vector `f x` of weight `ν`
+for the action `LieHom.onRange` induced by `ρ` on the range of a linear map `f` with stable
+kernel. -/
+theorem onRange {N : Type*} [AddCommGroup N] [Module R N] {f : M →ₗ[R] N}
+    (h_ker : ∀ Y : Matrix ι ι R, f.ker ≤ f.ker.comap (ρ Y)) (hx : IsKHighest ρ ε l ν x) :
+    IsKHighest (ρ.onRange f h_ker) ε l ν (f.rangeRestrict x) :=
+  hx.map f.rangeRestrict (LieHom.onRange_apply ρ f h_ker)
+
+/-- If `x` and `z` are `K`-highest of the same weight `ν` for `ρ` and `σ`, then `(x, z)` is
+`K`-highest of weight `ν` for the componentwise action `LieHom.prodRepresentation ρ σ`. -/
+theorem prodRepresentation {N : Type*} [AddCommGroup N] [Module R N]
+    {σ : Matrix ι ι R →ₗ⁅R⁆ Module.End R N} {z : N} (hx : IsKHighest ρ ε l ν x)
+    (hz : IsKHighest σ ε l ν z) : IsKHighest (ρ.prodRepresentation σ) ε l ν (x, z) :=
+  isKHighest_iff.2 ⟨fun a ↦ by
+      simp [hx.map_single_self_apply, hz.map_single_self_apply],
+    fun a b hab hl ↦ by
+      simp [hx.map_single_apply_eq_zero hab hl, hz.map_single_apply_eq_zero hab hl]⟩
 
 end IsKHighest
 

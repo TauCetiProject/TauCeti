@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.Persistence.Interval
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.EReal.Basic
+import TauCeti.Data.Set.Card
 import TauCeti.Order.Directed
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Persistence diagrams
@@ -41,6 +43,7 @@ their barcodes.
 * `TauCeti.Diagram`: a persistence diagram, a function `OffDiag → ℕ∞`.
 * `TauCeti.Diagram.Pt D`: the points of `D` counted with multiplicity, the pairs of a point `x` and
   an index below `D x`.
+* `TauCeti.Diagram.ofMultiset D`: the persistence diagram of the multiset of bars `D`.
 * `TauCeti.rankE V s t`: the rank invariant at extended arguments, zero at `⊥` and `⊤`.
 * `TauCeti.rankDiagram V`: the persistence diagram of a persistence module.
 
@@ -49,12 +52,19 @@ their barcodes.
 * `CategoryTheory.Iso.rankE_congr`, `CategoryTheory.Iso.rankDiagram_congr`: the extended rank
   invariant and the diagram are invariant under isomorphism of persistence modules.
 * `TauCeti.Diagram.encard_setOf_point_eq`: a diagram has `D x` points over `x`.
+* `TauCeti.Diagram.encard_setOf_exists_mem_filter_point_eq`: the points of
+  `Diagram.ofMultiset D` lying over a filtered multiset of proper bars count its elements with
+  multiplicity.
 * `TauCeti.IsQTame.rankE_lt_top`: the extended rank invariant of a `q`-tame module is finite
   across a positive gap.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
   `q`-tame module, the multiplicity of `(p, q)` is the number of intervals of any interval
   decomposition with lower endpoint `p` and upper endpoint `q` (Chazal–de Silva–Glisse–Oudot,
   *The Structure and Stability of Persistence Modules*, Cor 3.27).
+* `TauCeti.IntervalDecomposition.exists_equiv_rankDiagram_pt`: for a `q`-tame module, the points
+  of the diagram are the bars of positive length of an interval decomposition, and
+  `TauCeti.IntervalDecomposition.finite_setOf_lowerEnd_eq_upperEnd_eq` shows that finitely many
+  bars have any given endpoints `p < q`.
 
 The coefficient ring is any ring; the results on decompositions assume the strong rank condition,
 as the rank count of intervals `TauCeti.rankInv_eq_encard_of_decomposition` does. The usual
@@ -98,6 +108,20 @@ theorem lowerEnd_le {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : lowerEnd I ≤ x :=
 /-- The upper endpoint of `I` lies at or above every point of `I`. -/
 theorem le_upperEnd {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : (x : EReal) ≤ upperEnd I :=
   le_sSup (Set.mem_image_of_mem _ hx)
+
+/-- The endpoints of a nonempty set are in order. -/
+theorem _root_.Set.Nonempty.lowerEnd_le_upperEnd {I : Set ℝ} (hI : I.Nonempty) :
+    lowerEnd I ≤ upperEnd I :=
+  let ⟨_, hx⟩ := hI
+  (lowerEnd_le hx).trans (le_upperEnd hx)
+
+/-- An order-connected set contains every real strictly between its endpoints. -/
+theorem _root_.Set.OrdConnected.mem_of_lowerEnd_lt_of_lt_upperEnd {I : Set ℝ} (hI : I.OrdConnected)
+    {r : ℝ}
+    (h₁ : lowerEnd I < r) (h₂ : (r : EReal) < upperEnd I) : r ∈ I := by
+  obtain ⟨_, ⟨a, ha, rfl⟩, har⟩ := sInf_lt_iff.1 (lowerEnd_def I ▸ h₁)
+  obtain ⟨_, ⟨b, hb, rfl⟩, hrb⟩ := lt_sSup_iff.1 (upperEnd_def I ▸ h₂)
+  exact hI.out ha hb ⟨(EReal.coe_lt_coe_iff.1 har).le, (EReal.coe_lt_coe_iff.1 hrb).le⟩
 
 /-- The lower endpoint of the empty set is the junk value `⊤`. -/
 @[simp]
@@ -151,6 +175,97 @@ theorem Diagram.encard_setOf_point_eq (D : Diagram) (p : OffDiag) :
       ext k
       simp
     rw [hrange, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
+
+/-! ### The diagram of a multiset of bars -/
+
+/-- The persistence diagram of a finite multiset of real bars: the multiplicity of a point
+`(b, d)` of the extended plane with `b < d` is the number of bars equal to `(b, d)`. Bars with
+`d ≤ b` are dropped, since no point of the diagram lies over them. -/
+def Diagram.ofMultiset (D : Multiset (ℝ × ℝ)) : Diagram := fun x =>
+  ((D.filter fun q => ((q.1 : EReal), (q.2 : EReal)) = x.val).card : ℕ∞)
+
+/-- Unfolding `TauCeti.Diagram.ofMultiset`. -/
+theorem Diagram.ofMultiset_apply (D : Multiset (ℝ × ℝ)) (x : OffDiag) :
+    Diagram.ofMultiset D x =
+      ((D.filter fun q => ((q.1 : EReal), (q.2 : EReal)) = x.val).card : ℕ∞) :=
+  (rfl)
+
+/-- The multiplicity of a point `(b, d)` with real coordinates in `Diagram.ofMultiset D` is the
+number of bars of `D` equal to `(b, d)`. -/
+@[simp]
+theorem Diagram.ofMultiset_apply_coe (D : Multiset (ℝ × ℝ)) {b d : ℝ} (h : (b : EReal) < d) :
+    Diagram.ofMultiset D ⟨((b : EReal), (d : EReal)), h⟩ = D.count (b, d) := by
+  rw [ofMultiset_apply, Multiset.count_eq_card_filter_eq]
+  congr 2
+  exact Multiset.filter_congr fun q _ ↦ by simp [Prod.ext_iff, eq_comm]
+
+/-- The diagram of the empty multiset of bars is the empty diagram. -/
+@[simp]
+theorem Diagram.ofMultiset_zero : Diagram.ofMultiset 0 = 0 := by
+  funext x
+  simp [ofMultiset_apply]
+
+/-- The diagram of a sum of multisets of bars is the sum of their diagrams. -/
+@[simp]
+theorem Diagram.ofMultiset_add (D D' : Multiset (ℝ × ℝ)) :
+    Diagram.ofMultiset (D + D') = Diagram.ofMultiset D + Diagram.ofMultiset D' := by
+  funext x
+  simp [ofMultiset_apply, Multiset.filter_add]
+
+/-- Reversed or empty bars, with `q.2 ≤ q.1`, do not change the diagram: no point of the diagram
+lies over them. -/
+@[simp]
+theorem Diagram.ofMultiset_filter_lt (D : Multiset (ℝ × ℝ)) :
+    Diagram.ofMultiset (D.filter fun q => q.1 < q.2) = Diagram.ofMultiset D := by
+  funext x
+  rw [ofMultiset_apply, ofMultiset_apply, Multiset.filter_filter]
+  congr 2
+  refine Multiset.filter_congr fun q _ => and_iff_left_of_imp fun hq => ?_
+  have hx := x.prop
+  rw [← hq] at hx
+  exact EReal.coe_lt_coe_iff.1 hx
+
+/-- Every point of `Diagram.ofMultiset D` lies over a bar of `D`. -/
+theorem Diagram.exists_mem_of_ofMultiset_pt {D : Multiset (ℝ × ℝ)} (x : (ofMultiset D).Pt) :
+    ∃ q ∈ D, x.point.val = ((q.1 : EReal), (q.2 : EReal)) := by
+  have h := x.index_lt
+  rw [ofMultiset_apply] at h
+  obtain ⟨q, hq⟩ := Multiset.card_pos_iff_exists_mem.1 (by exact_mod_cast pos_of_gt h)
+  obtain ⟨hqD, hqx⟩ := Multiset.mem_filter.1 hq
+  exact ⟨q, hqD, hqx.symm⟩
+
+/-- If every bar in `D.filter P` is proper, the number of points of `Diagram.ofMultiset D`
+lying over those bars equals their count with multiplicity. -/
+theorem Diagram.encard_setOf_exists_mem_filter_point_eq (D : Multiset (ℝ × ℝ))
+    (P : ℝ × ℝ → Prop) [DecidablePred P] (hP : ∀ q ∈ D.filter P, q.1 < q.2) :
+    {x : (ofMultiset D).Pt |
+        ∃ q ∈ D.filter P, x.point.val = ((q.1 : EReal), (q.2 : EReal))}.encard =
+      (D.filter P).card := by
+  classical
+  set F := (D.filter P).toFinset
+  have hfib : ∀ q ∈ F,
+      {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))}.encard =
+        (D.filter P).count q := by
+    intro q hq
+    have hq' := Multiset.mem_toFinset.1 hq
+    have hlt : (q.1 : EReal) < q.2 := EReal.coe_lt_coe_iff.2 (hP q hq')
+    have hset : {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
+        {x : (ofMultiset D).Pt | x.point = ⟨((q.1 : EReal), (q.2 : EReal)), hlt⟩} := by
+      ext x
+      simp [Subtype.ext_iff]
+    rw [hset, encard_setOf_point_eq, ofMultiset_apply_coe,
+      Multiset.count_filter_of_pos (Multiset.mem_filter.1 hq').2]
+  have hS : {x : (ofMultiset D).Pt | ∃ q ∈ D.filter P,
+      x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
+      ⋃ q ∈ F, {x | x.point.val = ((q.1 : EReal), (q.2 : EReal))} := by
+    ext x
+    simp [F]
+  have hdisj : (F : Set (ℝ × ℝ)).PairwiseDisjoint
+      fun q => {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))} :=
+    ((pairwise_disjoint_fiber fun x : (ofMultiset D).Pt ↦ x.point.val).comp_of_injective
+      (EReal.coe_injective.prodMap EReal.coe_injective)).set_pairwise _
+  rw [hS, Finset.set_encard_biUnion F hdisj, Finset.sum_congr rfl hfib]
+  exact_mod_cast Multiset.toFinset_sum_count_eq (D.filter P)
 
 section RankE
 
@@ -422,6 +537,54 @@ theorem rankDiagram_eq_encard_of_decomposition (hV : IsQTame V) (D : IntervalDec
     rintro a b c d ⟨ha, hb, hbc, hc, hd⟩
     rw [hmeas ⟨a, b, c, d, ha, hb, hbc, hc, hd⟩, ← hinter]
     exact Set.encard_le_encard (Set.iInter_subset _ _)
+
+/-- For a `q`-tame module over a ring with the strong rank condition, finitely many intervals of a
+decomposition have given endpoints `p < q`. -/
+theorem IntervalDecomposition.finite_setOf_lowerEnd_eq_upperEnd_eq (hV : IsQTame V)
+    (D : IntervalDecomposition R V) (x : OffDiag) :
+    {j | lowerEnd (D.I j) = x.val.1 ∧ upperEnd (D.I j) = x.val.2}.Finite := by
+  -- such bars contain two reals `r₁ < r₂` between the endpoints, and the bars containing both are
+  -- at most as many as the rank of `V_{r₁} → V_{r₂}`
+  obtain ⟨r₁, hp, hr₁⟩ := EReal.lt_iff_exists_real_btwn.1 x.property
+  obtain ⟨r₂, hr, hq⟩ := EReal.lt_iff_exists_real_btwn.1 hr₁
+  have hr' := EReal.coe_lt_coe_iff.1 hr
+  refine Set.Finite.subset (s := {j | r₁ ∈ D.I j ∧ r₂ ∈ D.I j}) ?_ fun j hj ↦ ?_
+  · rw [← Set.encard_lt_top_iff, ← rankInv_eq_encard_of_decomposition D hr'.le]
+    exact isQTame_iff.1 hV _ _ hr'
+  · obtain ⟨hl, hu⟩ := hj
+    exact ⟨(D.ordConnected j).mem_of_lowerEnd_lt_of_lt_upperEnd (hl ▸ hp) (hu ▸ hr₁),
+      (D.ordConnected j).mem_of_lowerEnd_lt_of_lt_upperEnd (hl ▸ hp.trans hr) (hu ▸ hq)⟩
+
+/-- **The points of the diagram are the bars.** For a `q`-tame module over a ring with the strong
+rank condition and any interval decomposition of it, the points of the diagram counted with
+multiplicity are in bijection with the intervals of positive length of the decomposition, each
+point being the pair of endpoints of its interval. The remaining intervals are single points,
+which the diagram does not see. -/
+theorem IntervalDecomposition.exists_equiv_rankDiagram_pt (hV : IsQTame V)
+    (D : IntervalDecomposition R V) :
+    ∃ e : {j // lowerEnd (D.I j) < upperEnd (D.I j)} ≃ (rankDiagram V).Pt,
+      ∀ j, (e j).point.val = (lowerEnd (D.I j), upperEnd (D.I j)) := by
+  -- the point of the extended plane of a bar of positive length
+  let f : {j // lowerEnd (D.I j) < upperEnd (D.I j)} → OffDiag := fun j ↦
+    ⟨(lowerEnd (D.I j), upperEnd (D.I j)), j.property⟩
+  -- over each point, the bars and the points of the diagram are equinumerous finite sets
+  have hfiber (x : OffDiag) :
+      Nonempty ({j // f j = x} ≃ {y : (rankDiagram V).Pt // y.point = x}) := by
+    set S := {j | lowerEnd (D.I j) = x.val.1 ∧ upperEnd (D.I j) = x.val.2}
+    have e : {j // f j = x} ≃ S :=
+      { toFun j := ⟨j.val.val, Prod.ext_iff.1 (congrArg Subtype.val j.property)⟩
+        invFun j := ⟨⟨j.val, j.property.1 ▸ j.property.2 ▸ x.property⟩,
+          Subtype.ext (Prod.ext j.property.1 j.property.2)⟩
+        left_inv _ := rfl
+        right_inv _ := rfl }
+    have hS := D.finite_setOf_lowerEnd_eq_upperEnd_eq hV x
+    have hcard : S.encard = {y : (rankDiagram V).Pt | y.point = x}.encard := by
+      rw [Diagram.encard_setOf_point_eq, rankDiagram_eq_encard_of_decomposition hV D]
+    have := hS.to_subtype
+    have := (hS.finite_of_encard_le hcard.ge).to_subtype
+    exact (nonempty_equiv_of_enatCard_eq hcard).map e.trans
+  let σ x := (hfiber x).some
+  exact ⟨Equiv.ofFiberEquiv σ, fun j ↦ congrArg Subtype.val (Equiv.ofFiberEquiv_map σ j)⟩
 
 end Decomposition
 

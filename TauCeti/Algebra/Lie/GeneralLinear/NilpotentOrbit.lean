@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 public import TauCeti.LinearAlgebra.End.Nilpotent.Centralizer
 import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 
 /-!
 # Dimensions of nilpotent orbits in `gl n` and `sl n`
@@ -22,11 +23,10 @@ For `x ∈ sl n K`, when the size of the matrices is nonzero in `K`, the central
 of `x` has dimension `n² - ∑ⱼ (λ'ⱼ)²`. Over every field this is an upper bound, because
 `[sl n K, x]` lies in `[gl n K, x]`.
 
-The two largest values of this dimension are read off from the partition. Over every field, the
-tangent space has dimension at most `n² - n`, and at most `n² - n - 2` away from the regular
-Jordan type `(n)`. When the size of the matrices is nonzero in `K`, the regular Jordan type gives
-exactly `n² - n`, and the subregular Jordan type `(n - 1, 1)` is the only one giving `n² - n - 2`.
-So the subregular tangent spaces have codimension two in the regular ones.
+Over every field, the tangent space has dimension at most `n² - n`, and at most `n² - n - 2`
+away from the regular Jordan type `(n)`. When the size of the matrices is nonzero in `K`, the
+regular Jordan type gives exactly `n² - n`. Under the same assumption, for `n ≥ 2` the next
+largest dimension is `n² - n - 2`, attained exactly at the subregular type `(n - 1, 1)`.
 
 All statements are written additively, so no truncated subtraction occurs. The Jordan partition
 is that of the endomorphism `Matrix.toLinAlgEquiv' x` of `n → K`.
@@ -161,7 +161,7 @@ theorem finrank_range_ad_sl_add_card_eq_iff (hn : (Fintype.card n : K) ≠ 0)
       jordanPartition (toLinAlgEquiv' (x : Matrix n n K)) hx = Nat.Partition.indiscrete _ := by
   have h := finrank_range_ad_sl_add_sum_sq_conjugate_parts hn x hx
   have hcard := Module.finrank_fintype_fun_eq_card (R := K) (η := n)
-  rw [← Nat.Partition.sum_sq_conjugate_parts_eq_self_iff]
+  rw [← Nat.Partition.sum_pow_conjugate_parts_eq_self_iff _ (by decide : 2 ≠ 1)]
   omega
 
 /-- Away from the regular Jordan type, the tangent space `[sl n K, x]` of a nilpotent `x` has
@@ -172,13 +172,14 @@ theorem finrank_range_ad_sl_add_card_add_two_le
     finrank K (LinearMap.range (ad K (SpecialLinear.sl n K) x)) + Fintype.card n + 2 ≤
       Fintype.card n ^ 2 := by
   have h := finrank_range_ad_sl_add_sum_sq_conjugate_parts_le x hx
-  have hle := Nat.Partition.add_two_le_sum_sq_conjugate_parts _ hreg
+  have hle := Nat.Partition.add_two_pow_le_sum_pow_conjugate_parts_add_two _ two_ne_zero hreg
   have hcard := Module.finrank_fintype_fun_eq_card (R := K) (η := n)
   omega
 
 /-- **The subregular nilpotent orbit in `sl n`.** When the size of the matrices is nonzero in
-`K`, the tangent space `[sl n K, x]` of a nilpotent `x` has dimension `n² - n - 2`, two less than
-in the regular case, exactly when the Jordan partition of `x` is `(n - 1, 1)`. -/
+`K`, the tangent space `[sl n K, x]` of a nilpotent `x` has dimension two less than in the regular
+case exactly when the Jordan partition of `x` is `(n - 1, 1)`. Neither condition holds for
+`n < 2`. -/
 theorem finrank_range_ad_sl_add_card_add_two_eq_iff (hn : (Fintype.card n : K) ≠ 0)
     (x : SpecialLinear.sl n K) (hx : IsNilpotent (toLinAlgEquiv' (x : Matrix n n K))) :
     finrank K (LinearMap.range (ad K (SpecialLinear.sl n K) x)) + Fintype.card n + 2 =
@@ -190,7 +191,7 @@ theorem finrank_range_ad_sl_add_card_add_two_eq_iff (hn : (Fintype.card n : K) �
   -- Only the size inside the multiset `{n - 1, 1}` is rewritten, not the partition's type.
   have hparts : ({finrank K (n → K) - 1, 1} : Multiset ℕ) = {Fintype.card n - 1, 1} := by
     rw [hcard]
-  rw [← hparts, ← Nat.Partition.sum_sq_conjugate_parts_eq_add_two_iff]
+  rw [← hparts, ← Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff _ (by decide : 2 ≠ 1)]
   omega
 
 end TauCeti

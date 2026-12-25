@@ -315,10 +315,10 @@ theorem restrictCLM_chartDistributionCLM_smulLeftDualCLM (f : C^∞⟮I, M; ℝ�
     (hgB : EqOn g (f ∘ c.symm) B) :
     (Distribution.restrictCLM (t.chartDistributionCLM c hc hct (smulLeftDualCLM f T)) :
         𝓓'(B, F →L[ℝ] W)) =
-      Distribution.smulLeftCLM hg
+      Distribution.smulLeftCLM _ _ _ g
         (Distribution.restrictCLM (t.chartDistributionCLM c hc hct T)) := by
   ext φ v
-  simp only [Distribution.restrictCLM_apply, Distribution.smulLeftCLM_apply,
+  simp only [Distribution.restrictCLM_apply, Distribution.smulLeftCLM_apply_apply,
     chartDistributionCLM_apply_apply, smulLeftDualCLM_apply]
   congr 1
   rw [smulLeftCLM_chartTestCLM t c hc hct f _ hg]
@@ -337,11 +337,11 @@ representative of `f T` is `g` times the local representative of `T`, for every 
 theorem exists_forall_restrictCLM_chartDistributionCLM_smulLeftDualCLM [FiniteDimensional ℝ E]
     (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) (f : C^∞⟮I, M; ℝ⟯) {y : E}
     (hy : y ∈ c.target) :
-    ∃ (B : Opens E) (g : E → ℝ) (hg : ContDiff ℝ ∞ g), y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧
+    ∃ (B : Opens E) (g : E → ℝ) (_ : ContDiff ℝ ∞ g), y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧
       g y = f (c.symm y) ∧ ∀ T : BundleTest I F V →L_c[ℝ] W,
         (Distribution.restrictCLM (t.chartDistributionCLM c hc hct (smulLeftDualCLM f T)) :
           𝓓'(B, F →L[ℝ] W)) =
-        Distribution.smulLeftCLM hg
+        Distribution.smulLeftCLM _ _ _ g
           (Distribution.restrictCLM (t.chartDistributionCLM c hc hct T)) := by
   -- Extend `f ∘ c⁻¹` from a neighbourhood of `y` with compact closure in the chart target.
   obtain ⟨B, hBo, hyB, hBs, hBc⟩ := exists_open_between_and_isCompact_closure isCompact_singleton

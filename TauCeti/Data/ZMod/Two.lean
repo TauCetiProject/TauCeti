@@ -38,12 +38,17 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
+* `ZMod.isUnit_two_iff`: `2` is a unit modulo `n` exactly when `n` is odd.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
+* `ZMod.cast_units_eq_one_of_two_dvd`: a unit modulo an even `n` reduces to `1` modulo two.
+* `ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit`: multiplying by a unit does not change the
+  parity of a residue modulo an even number.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
 * `ZMod.even_val_add_one_iff`: for even `n`, taking a successor reverses the parity of `val`.
+* `ZMod.two_mul_eq_zero_iff`: in `ℤ/2n` the solutions of `2c = 0` are `0` and `n`.
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
@@ -54,6 +59,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `TauCeti.one_ne_ofAdd_one`, `TauCeti.ofAdd_one_mul_ofAdd_one`: the generator `σ` is not the
   identity and squares to the identity.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
+* `TauCeti.boolEquivZModTwo`: the bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`, with
+  `TauCeti.boolEquivZModTwo_apply` and `TauCeti.boolEquivZModTwo_symm_apply`.
 -/
 
 public section
@@ -92,6 +99,10 @@ theorem sum_univ_two {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) :
 
 variable {n : ℕ}
 
+/-- `2` is a unit modulo `n` exactly when `n` is odd; for `n = 0` neither holds. -/
+theorem isUnit_two_iff : IsUnit (2 : ZMod n) ↔ Odd n := by
+  simpa using isUnit_iff_coprime 2 n
+
 /-- An even element plus a unit is a unit in `ℤ/2^n`. -/
 theorem isUnit_two_mul_add {c u : ZMod (2 ^ n)} (hu : IsUnit u) : IsUnit (2 * c + u) :=
   mod_cast isUnit_natCast_mul_add (p := 2) hu
@@ -101,6 +112,17 @@ theorem not_isUnit_two_mul {k : ℕ} (c : ZMod (2 ^ (k + 1))) : ¬ IsUnit (2 * c
   have : Nontrivial (ZMod (2 ^ (k + 1))) :=
     ZMod.nontrivial_iff.2 (Nat.one_lt_two_pow k.succ_ne_zero).ne'
   mod_cast not_isUnit_natCast_mul (p := 2) c
+
+/-- A unit modulo an even number `n` is odd: its reduction modulo two is `1`. -/
+@[simp]
+theorem cast_units_eq_one_of_two_dvd (h : 2 ∣ n) (u : (ZMod n)ˣ) :
+    ((u : ZMod n).cast : ZMod 2) = 1 :=
+  ne_zero_iff_eq_one.1 ((castHom h (ZMod 2)).isUnit_map u.isUnit).ne_zero
+
+/-- Multiplying a residue modulo an even number `n` by a unit does not change its parity. -/
+theorem cast_mul_eq_cast_right_of_two_dvd_of_isUnit (h : 2 ∣ n) {y : ZMod n} (hy : IsUnit y)
+    (x : ZMod n) : ((y * x).cast : ZMod 2) = x.cast := by
+  rw [cast_mul h, ← hy.unit_spec, cast_units_eq_one_of_two_dvd h, one_mul]
 
 /-- Every element of `ℤ/n` is even or odd, according to the parity of an integer lift. -/
 theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :
@@ -137,6 +159,22 @@ theorem even_val_add_one_iff (k : ZMod n) (hn : Even n) :
     have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
     rw [val_add, val_one, Nat.even_iff, Nat.mod_mod_of_dvd _ (even_iff_two_dvd.mp hn)] at h₁
     exact Nat.not_even_iff_odd.mpr h₀.add_one (Nat.even_iff.mpr h₁)
+
+/-- For `m = 2n` the residues `c` modulo `m` with `2c = 0` are `0` and `n`. -/
+theorem two_mul_eq_zero_iff {m n : ℕ} (hn : m = 2 * n) {c : ZMod m} :
+    2 * c = 0 ↔ c = 0 ∨ c = n := by
+  constructor
+  · intro h
+    rcases (ZMod.neg_eq_self_iff c).1 (neg_eq_iff_add_eq_zero.2 (by rwa [← two_mul])) with h | h
+    · exact .inl h
+    · rcases eq_or_ne m 0 with hm | hm
+      · exact .inl ((ZMod.val_eq_zero c).1 (by omega))
+      · have : NeZero m := ⟨hm⟩
+        exact .inr (by rw [← ZMod.natCast_zmod_val c, show c.val = n by omega])
+  · rintro (rfl | rfl)
+    · exact mul_zero 2
+    · have h : ((2 * n : ℕ) : ZMod m) = 0 := by rw [← hn, ZMod.natCast_self]
+      simpa only [Nat.cast_mul, Nat.cast_ofNat] using h
 
 end ZMod
 
@@ -198,5 +236,21 @@ theorem sum_cyclicTwo {M : Type*} [AddCommMonoid M] (f : Multiplicative (ZMod 2)
     ∑ g, f g = f 1 + f (Multiplicative.ofAdd 1) :=
   Fintype.sum_eq_add _ _ (by decide) fun g hg ↦ by
     rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl <;> simp at hg
+
+/-- The bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`. -/
+def boolEquivZModTwo : Bool ≃ ZMod 2 where
+  toFun b := (b.toNat : ZMod 2)
+  invFun a := decide (a = 1)
+  left_inv := by decide
+  right_inv := by decide
+
+/-- The bijection `boolEquivZModTwo` sends `b : Bool` to `b.toNat`. -/
+@[simp]
+theorem boolEquivZModTwo_apply (b : Bool) : boolEquivZModTwo b = (b.toNat : ZMod 2) := (rfl)
+
+/-- The inverse of `boolEquivZModTwo` sends `a : ZMod 2` to `true` exactly when `a = 1`. -/
+@[simp]
+theorem boolEquivZModTwo_symm_apply (a : ZMod 2) : boolEquivZModTwo.symm a = decide (a = 1) :=
+  (rfl)
 
 end TauCeti

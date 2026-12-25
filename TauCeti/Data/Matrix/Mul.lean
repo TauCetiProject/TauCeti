@@ -39,13 +39,15 @@ and a unit entry is the outer product of a column and a rescaled row through tha
 A scalar acting on the right factor of an outer product `vecMulVec (Pi.single i 1) v` may be pulled
 out to the left without any commutativity, since the left factor has entries `0` and `1` only.
 
-Transposing a product of rectangular matrices and passing to the opposite ring reverses the
+The transpose of a product reverses the factors over any ring once the entries of the two factors
+commute. Transposing a product of rectangular matrices and passing to the opposite ring reverses the
 factors, intertwines `mulVec` with `vecMul`, and commutes with entrywise ring homomorphisms;
 transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inverse.
 
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
-are `R`-linear combinations of the entries of the middle factor; in particular this describes a
-scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
+are `R`-linear combinations of the entries of the middle factor, so an `R`-linear map applied to the
+entries commutes with the sandwich; in particular this describes a scalar change of basis
+`Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
 then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
 and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
@@ -60,6 +62,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 
 ## Main results
 
+* `Matrix.mul_mul_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `A * (B * X * A) * B = X`.
 * `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
   nonnegative.
 
@@ -82,6 +85,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   relevant rows of the left factor vanish off the inner subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
   nonzero entry leaves is the power of the diagonal block.
+* `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
+  columns `f b` are those of the identity keeps the columns `f b` of a matrix supported there on
+  the range of `f`.
 * `Matrix.eq_of_mul_apply_ne_zero`: a product of degree-preserving matrices is degree-preserving.
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
@@ -98,6 +104,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
+  entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
   `Matrix.transpose_map_op_map_ringHom_op`: transposing a product and passing to or from the
   opposite ring reverses the factors, intertwines `mulVec` with `vecMul`, and commutes with
@@ -106,8 +114,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
-* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-algebra morphism applied entrywise
-  to `F * u * G`, for `F` and `G` with entries in `R`, only changes `u`.
+* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
+  (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
+  entries in `R`, only changes `u`.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -123,10 +132,20 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   vector `e_j` exactly when its column `j` is that of `1`.
 * `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
   and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
+* `Matrix.mul_right_injective_of_mul_eq_one`: left multiplication by a matrix `B` with a left
+  inverse `A * B = 1` is injective over any semiring.
 * `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
   across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
 * `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
   `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
+
+## References
+
+`Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one` is adapted from a step of
+`New.Filling.translateByClassReps_mem_besselS` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -134,6 +153,14 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- If `A` is a left inverse of `B`, then multiplying by `A` on the left and `B` on the right
+undoes the map `X ↦ B * X * A`. -/
+theorem mul_mul_mul_mul_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {A : Matrix n m R} {B : Matrix m n R} (h : A * B = 1) (X : Matrix n n R) :
+    A * (B * X * A) * B = X := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.one_mul, Matrix.mul_assoc, h,
+    Matrix.mul_one]
 
 /-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
 theorem mul_apply_nonneg {R m n o : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -390,6 +417,15 @@ section MulOpposite
 
 variable {α m n p : Type*}
 
+/-- The transpose of a product is the product of the transposes in the reverse order whenever each
+entry of the first factor commutes with the entries of the second that it is multiplied with. Over
+a commutative ring this is `Matrix.transpose_mul`. -/
+theorem transpose_mul_of_commute [Mul α] [AddCommMonoid α] [Fintype n] {M : Matrix m n α}
+    {N : Matrix n p α} (h : ∀ i j k, Commute (M i j) (N j k)) : (M * N)ᵀ = Nᵀ * Mᵀ := by
+  ext i k
+  simp only [transpose_apply, Matrix.mul_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ (h k j i).eq
+
 /-- Transposing a matrix and passing to the opposite ring, then transposing back and returning to
 the ring, gives the original matrix. -/
 @[simp]
@@ -466,15 +502,18 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
 
-/-- Applying an `R`-algebra morphism `ψ` entrywise to `F * u * G`, for `F` and `G` with entries
-in `R`, only changes the middle factor `u`. -/
+/-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
+with entries in `R`, only changes the middle factor `u`: the matrix analogue of
+`LinearMap.map_algebraMap_mul` and `LinearMap.map_mul_algebraMap`. This covers in particular
+`R`-algebra morphisms. -/
 theorem map_map_algebraMap_mul_mul_map_algebraMap {R C B F l m n o : Type*} [CommSemiring R]
-    [Semiring C] [Algebra R C] [Semiring B] [Algebra R B] [FunLike F C B] [AlgHomClass F R C B]
-    [Fintype m] [Fintype n] (ψ : F) (P : Matrix l m R) (u : Matrix m n C) (Q : Matrix n o R) :
+    [Semiring C] [Algebra R C] [Semiring B] [Algebra R B] [FunLike F C B]
+    [LinearMapClass F R C B] [Fintype m] [Fintype n] (ψ : F) (P : Matrix l m R)
+    (u : Matrix m n C) (Q : Matrix n o R) :
     (P.map (algebraMap R C) * u * Q.map (algebraMap R C)).map ψ =
       P.map (algebraMap R B) * u.map ψ * Q.map (algebraMap R B) := by
   ext i j
-  simp [Matrix.mul_apply, map_sum, AlgHomClass.commutes]
+  simp only [map_apply, map_algebraMap_mul_mul_map_algebraMap_apply, map_sum, map_smul]
 
 omit [Fintype n] in
 /-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
@@ -544,6 +583,26 @@ theorem mulVec_eq_self_of_forall {w : n → R}
   · rw [hk, mul_zero, mul_zero]
   · rw [h k hk i]
 
+/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
+vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
+theorem submatrix_mul_mul_eq_of_submatrix_eq_one {ι : Type*} {M P : Matrix n n R} {f : ι → n}
+    (hA : A.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hP : P.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
+    (A * M * P).submatrix id f = M.submatrix id f := by
+  -- Right multiplication by `P` keeps the columns `f b`.
+  rw [submatrix_mul _ _ id id f Function.bijective_id, hP,
+    ← submatrix_mul _ _ id id f Function.bijective_id, Matrix.mul_one]
+  -- The column `f b` of `M` is supported on the range of `f`, where `A` agrees with the identity.
+  refine Matrix.ext fun k b ↦ ?_
+  have h_fix : A *ᵥ M.col (f b) = M.col (f b) := mulVec_eq_self_of_forall fun j hj i ↦ by
+    rw [col_apply] at hj
+    obtain ⟨c, rfl⟩ := hM j b hj
+    have h := Matrix.ext_iff.mpr hA i c
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
+  rw [submatrix_apply, submatrix_apply, id_eq, ← col_apply (A * M) (f b) k, col_mul_eq_mulVec_col,
+    h_fix, col_apply]
+
 /-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
 matrix. -/
 theorem mulVec_single_one_eq_single_one_iff {j : n} :
@@ -561,6 +620,14 @@ theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Finty
     (hAF : A * F = c • 1) (w : m → R) :
     A *ᵥ (F *ᵥ w) = c • w := by
   rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
+/-- Left multiplication by a matrix `B` with a left inverse `A * B = 1` is injective over any
+semiring. This generalizes `Matrix.mul_right_injective_of_inv` from commutative rings to
+semirings. -/
+theorem mul_right_injective_of_mul_eq_one {l m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [Semiring R] {A : Matrix m n R} {B : Matrix n m R} (h : A * B = 1) :
+    Function.Injective fun x : Matrix m l R ↦ B * x :=
+  fun _ _ g ↦ by simpa only [← Matrix.mul_assoc, Matrix.one_mul, h] using congr(A * $g)
 
 section CommSemiring
 
@@ -598,5 +665,14 @@ theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k
     (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
     s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
   simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+
+/-- If `B * B' = 1`, then entrywise mapping by `f` gives
+`(X * B.map f - Y) * B'.map f = X - Y * B'.map f`. -/
+theorem _root_.RingHom.mul_map_sub_mul_map_cancel {K L α β γ : Type*}
+    [NonAssocSemiring K] [Ring L] [Fintype β] [Fintype γ] [DecidableEq β]
+    (f : K →+* L) {B : Matrix β γ K} {B' : Matrix γ β K} (hB : B * B' = 1)
+    (X : Matrix α β L) (Y : Matrix α γ L) :
+    (X * B.map f - Y) * B'.map f = X - Y * B'.map f := by
+  rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f hB, Matrix.mul_one]
 
 end Matrix

@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import Mathlib.Topology.Maps.Strict.Group
 
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The topological first isomorphism theorem
@@ -58,6 +59,15 @@ open Topology
 
 variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
   (f : G →* H)
+
+variable {f} in
+/-- The topological first isomorphism to the range sends the class of `x` to `f x`. -/
+@[to_additive (attr := simp) /-- The topological first isomorphism to the range sends the
+class of `x` to `f x`. -/]
+theorem quotientKerEquivRange_apply_mk (hf : IsStrictMap f) (x : G) :
+    quotientKerEquivRange hf (x : G ⧸ f.ker) = ⟨f x, x, rfl⟩ := by
+  -- The strictness proof supplies continuity; the underlying `toMulEquiv` is the algebraic one.
+  exact TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk f x
 
 /-- **The first isomorphism theorem for a surjective strict homomorphism** of topological groups:
 `G ⧸ f.ker ≃ₜ* H`. -/

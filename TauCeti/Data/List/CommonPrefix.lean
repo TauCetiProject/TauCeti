@@ -18,6 +18,10 @@ Common prefix lengths satisfy the ultrametric inequality
 `min (commonPrefixLength l₁ l₂) (commonPrefixLength l₂ l₃) ≤ commonPrefixLength l₁ l₃`.
 For reduced words in a free group, the common prefix length is the Gromov product of word
 length, and this inequality is what makes word length a Lyndon length function.
+
+A list determines the entry following each of its prefixes: two extensions `β ++ [a]` and
+`β ++ [b]` that are both prefixes of the same list have `a = b`
+(`List.IsPrefix.eq_of_append_singleton`).
 -/
 
 public section
@@ -120,5 +124,23 @@ theorem min_commonPrefixLength_le (l₁ l₂ l₃ : List α) :
   obtain ⟨-, h₃, h₂₃⟩ := le_commonPrefixLength_iff.1 (min_le_right (commonPrefixLength l₁ l₂)
     (commonPrefixLength l₂ l₃))
   exact le_commonPrefixLength_iff.2 ⟨h₁, h₃, h₁₂.trans h₂₃⟩
+
+/-- If the second and third words agree beyond the first disagreement with the first
+word, replacing the second by the third preserves the common prefix length. -/
+theorem commonPrefixLength_eq_of_lt {a b c : List α}
+    (h : commonPrefixLength a b < commonPrefixLength b c) :
+    commonPrefixLength a c = commonPrefixLength a b := by
+  have h₁ := min_commonPrefixLength_le a b c
+  rw [min_eq_left h.le] at h₁
+  have h₂ := min_commonPrefixLength_le a c b
+  rw [commonPrefixLength_comm c b] at h₂
+  exact le_antisymm (le_of_not_gt fun h' ↦ (lt_min h' h).not_ge h₂) h₁
+
+omit [DecidableEq α] in
+/-- Two extensions of `β` by one entry that are both prefixes of `l` agree: `l` determines the
+entry following each of its prefixes. -/
+theorem IsPrefix.eq_of_append_singleton {β l : List α} {a b : α} (ha : β ++ [a] <+: l)
+    (hb : β ++ [b] <+: l) : a = b := by
+  simpa using (prefix_of_prefix_length_le ha hb (by simp)).eq_of_length (by simp)
 
 end List

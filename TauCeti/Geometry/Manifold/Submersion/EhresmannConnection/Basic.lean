@@ -52,6 +52,9 @@ manifold has an Ehresmann connection (`Manifold.IsSubmersion.exists_isEhresmannC
 
 * `TauCeti.IsEhresmannConnection.restrictPreimage`: the horizontal distribution restricted to the
   preimage of an open subset is an Ehresmann connection on the restricted map.
+* `TauCeti.IsEhresmannConnection.bijective_mfderiv_comp`: a map whose differential has image
+  exactly the horizontal space, from a manifold modelled on a space of the base's dimension,
+  projects by a bijective differential.
 * `TauCeti.IsEhresmannConnection.projection_apply_eq_horizontalLift`,
   `TauCeti.IsEhresmannConnection.projection_ker_apply`: the horizontal part of a tangent vector `v`
   is the horizontal lift of `df_x v`, and its vertical part is `v` minus that lift.
@@ -113,6 +116,14 @@ namespace IsEhresmannConnection
 
 variable {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
 
+/-- An Ehresmann connection of class `C^n` is of class `C^m` for `m ≤ n`. -/
+theorem of_le (hD : IsEhresmannConnection I J n f D) {m : ℕ∞ω} (hmn : m ≤ n) :
+    IsEhresmannConnection I J m f D where
+  mdifferentiable := hD.mdifferentiable
+  isCompl_ker := hD.isCompl_ker
+  surjective_mfderiv := hD.surjective_mfderiv
+  isContMDiffDistribution := hD.isContMDiffDistribution.of_le hmn
+
 /-- Restricting an Ehresmann connection over an open subset `U` of the base gives an Ehresmann
 connection on `f ⁻¹' U → U`. Under the tangent-space identifications of open submanifolds, the
 horizontal spaces are unchanged and still complement the kernel of the differential. -/
@@ -157,12 +168,9 @@ and vanishes on the vertical complement of `D x`. -/
 theorem surjective_mfderiv_comp_subtype (x : P) :
     Surjective ((mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x)) ∘ₗ
       (D x).subtype) := by
-  intro v
-  obtain ⟨u, rfl⟩ := hD.surjective_mfderiv x v
-  obtain ⟨w, k, hw, hk, rfl⟩ :=
-    Submodule.codisjoint_iff_exists_add_eq.1 (hD.isCompl_ker x).codisjoint u
-  have hk' : mfderiv I J f x k = 0 := LinearMap.mem_ker.1 hk
-  exact ⟨⟨w, hw⟩, by simp [hk']⟩
+  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
+    Submodule.map_eq_range_iff.2 (hD.isCompl_ker x).codisjoint, LinearMap.range_eq_top]
+  exact hD.surjective_mfderiv x
 
 /-- The **horizontal lift** of tangent vectors of the base at a point `x` of `P`: the linear
 isomorphism `T_(f x) B ≃ D x` inverse to the restriction of `df_x` to the horizontal space. -/
@@ -193,6 +201,43 @@ theorem eq_horizontalLift_iff {x : P} {v : TangentSpace J (f x)} {w : D x} :
     w = hD.horizontalLift x v ↔ mfderiv I J f x w = v := by
   refine ⟨fun h ↦ h ▸ hD.mfderiv_horizontalLift x v, fun h ↦ ?_⟩
   rw [← h, hD.horizontalLift_mfderiv]
+
+/-- The model space of the base is finite-dimensional as soon as the source is nonempty, being
+isomorphic to every horizontal space. -/
+theorem finiteDimensional_model (x : P) : FiniteDimensional 𝕜 F :=
+  have := hD.finiteDimensional x
+  (hD.horizontalLift x).symm.finiteDimensional
+
+/-- **A horizontal map of the dimension of the base projects with bijective differential.** Let `φ`
+be a map from a manifold modelled on a finite-dimensional space of the dimension of the base, whose
+differential at `y` has image exactly the horizontal space `D (φ y)`. Then the differential of
+`f ∘ φ` at `y` is bijective. -/
+theorem bijective_mfderiv_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [FiniteDimensional 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {φ : N → P} {y : N}
+    (hφ : MDifferentiableAt I' I φ y)
+    (hrange : LinearMap.range (mfderiv I' I φ y).toLinearMap = D (φ y))
+    (hE' : finrank 𝕜 E' = finrank 𝕜 F) : Bijective (mfderiv I' J (f ∘ φ) y) := by
+  have := hD.finiteDimensional (φ y)
+  have hmem (a : TangentSpace I' y) : mfderiv I' I φ y a ∈ D (φ y) :=
+    hrange ▸ LinearMap.mem_range_self _ a
+  -- `dφ_y` is injective: its image `D (φ y)` has the dimension of its source.
+  have hker : LinearMap.ker (mfderiv I' I φ y).toLinearMap = ⊥ := by
+    rw [← Submodule.finrank_eq_zero]
+    have h := LinearMap.finrank_range_add_finrank_ker (mfderiv I' I φ y).toLinearMap
+    rw [hrange, hD.finrank_eq, ← hE'] at h
+    exact Nat.add_left_cancel (h.trans (Nat.add_zero _).symm)
+  rw [mfderiv_comp y (hD.mdifferentiable (φ y)) hφ]
+  refine ⟨fun a b hab ↦ LinearMap.ker_eq_bot.1 hker ?_, fun v ↦ ?_⟩
+  · exact congrArg Subtype.val (hD.injective_mfderiv_comp_subtype (φ y)
+      (a₁ := ⟨_, hmem a⟩) (a₂ := ⟨_, hmem b⟩) hab)
+  · obtain ⟨a, ha⟩ : (hD.horizontalLift (φ y) v : TangentSpace I (φ y)) ∈
+        LinearMap.range (mfderiv I' I φ y).toLinearMap := by
+      rw [hrange]
+      exact (hD.horizontalLift (φ y) v).property
+    refine ⟨a, ?_⟩
+    rw [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.coe_coe (mfderiv I' I φ y), ha,
+      hD.mfderiv_horizontalLift]
 
 /-- **The horizontal part** of a tangent vector `v`, its projection onto the horizontal space along
 the vertical space, is the horizontal lift of its image `df_x v`. -/

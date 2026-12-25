@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 /-!
@@ -66,25 +67,14 @@ variable {k : Type u} [Field k]
 /-- The geometric character group, bundled as a finitely generated commutative
 group for use with the diagonalizable coordinate-ring functor. -/
 private noncomputable def geometricCharacterFG (T : MultiplicativeTypeCommHopfAlgCat k) :
-    FGCommGrpCat.{u} := by
-  let _ : Group.FG (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) :=
-    CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType T.obj T.property
-  exact FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
+    FGCommGrpCat.{u} :=
+  FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
 
 /-- The bundled geometric character group has the intrinsic geometric characters as its
 underlying group. -/
 private noncomputable def geometricCharacterFGEquiv (T : MultiplicativeTypeCommHopfAlgCat k) :
     CommHopfAlgCat.geometricCharacterGroup T.obj.obj ≃* geometricCharacterFG T :=
   MulEquiv.refl _
-
-private theorem baseChange_groupLike_span_eq_top (T : MultiplicativeTypeCommHopfAlgCat k) :
-    Submodule.span (AlgebraicClosure k)
-        (Set.range (_root_.GroupLike.val (R := AlgebraicClosure k)
-          (A := FiniteTypeCommHopfAlgCat.baseChange
-            (K := AlgebraicClosure k) T.obj))) = ⊤ := by
-  rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
-  exact (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 <|
-    (multiplicativeTypeCommHopfAlgProperty_iff k T.obj).1 T.property
 
 /-- The canonical reconstruction of the geometric coordinate algebra from its
 geometric characters. -/
@@ -94,7 +84,7 @@ private noncomputable def geometricCoordinateIso (T : MultiplicativeTypeCommHopf
   ObjectProperty.isoMk _ <| _root_.CommHopfAlgCat.isoMk <|
     TauCeti.GroupLike.evaluationBialgEquiv (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)
-      (baseChange_groupLike_span_eq_top T)
+      T.property.span_groupLike_algebraicClosure_eq_top
 
 @[simp]
 private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -105,10 +95,10 @@ private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHop
   -- expose that wrapper boundary so the evaluation lemma can rewrite its application.
   change TauCeti.GroupLike.evaluationBialgEquiv (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)
-        (baseChange_groupLike_span_eq_top T)
+        T.property.span_groupLike_algebraicClosure_eq_top
           (_root_.MonoidAlgebra.single x 1) = x.val
   rw [TauCeti.GroupLike.evaluationBialgEquiv_apply,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
 
 @[simp]
 private theorem geometricCoordinateIso_hom_single' (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -159,7 +149,7 @@ private theorem coordinateMap_comp_geometricCoordinateIso
               (_root_.MonoidAlgebra.single z 1)
   rw [DiagonalizableGroup.coordinateMap_single, geometricCoordinateIso_hom_single',
     BialgHom.comp_apply, _root_.MonoidAlgebra.mapDomainBialgHom_single,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
   rw [geometricCharacterFGEquiv]
   rfl
 
@@ -323,17 +313,71 @@ noncomputable def cocharacterLatticeEquivDual (T : MultiplicativeTypeCommHopfAlg
       Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
   (cocharacterLatticeEquivFG T).trans (characterHomDualEquiv T)
 
+private theorem pairing_cocharacterMonoidHom (T : MultiplicativeTypeCommHopfAlgCat k)
+    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) (f : cocharacterLattice T) :
+    DiagonalizableGroup.pairing (geometricCharacterFGEquiv T x.toMul)
+        (cocharacterMonoidHom T f) =
+      cocharacterLatticeEquivDual T f x := by
+  -- Both sides evaluate the same character-group homomorphism, with the left side passing
+  -- through multiplicative notation and the right side through the transported integral dual.
+  rw [DiagonalizableGroup.pairing_def]
+  rfl
+
+private theorem comp_geometricCharacterGroupSchemeMap_eq_powEndGroupSchemeMap
+    (T : MultiplicativeTypeCommHopfAlgCat k)
+    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) (f : cocharacterLattice T) :
+    f ≫ geometricCharacterGroupSchemeMap T x =
+      DiagonalizableGroup.powEndGroupSchemeMap (R := AlgebraicClosure k)
+        (cocharacterLatticeEquivDual T f x) := by
+  rw [geometricCharacterGroupSchemeMap_eq]
+  simp only [← Category.assoc]
+  rw [cocharacter_comp_geometricFiberGroupSchemeIso, ← cocharacterGroupSchemeMap_eq,
+    DiagonalizableGroup.cocharacterGroupSchemeMap_comp_characterGroupSchemeMap,
+    pairing_cocharacterMonoidHom]
+
+/-- The functional of the trivial morphism `G_m → T_bar` is zero. -/
+private theorem cocharacterLatticeEquivDual_zero (T : MultiplicativeTypeCommHopfAlgCat k) :
+    cocharacterLatticeEquivDual T 0 = 0 := by
+  -- The composites of the trivial morphism with all characters agree, so its functional, which is
+  -- additive, is constant.
+  have h (x y : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
+      cocharacterLatticeEquivDual T 0 x = cocharacterLatticeEquivDual T 0 y := by
+    apply DiagonalizableGroup.powEndGroupSchemeMap_injective (R := AlgebraicClosure k)
+    rw [← comp_geometricCharacterGroupSchemeMap_eq_powEndGroupSchemeMap,
+      ← comp_geometricCharacterGroupSchemeMap_eq_powEndGroupSchemeMap, Limits.zero_comp,
+      Limits.zero_comp]
+  exact LinearMap.ext fun x ↦ (h x 0).trans (map_zero _)
+
+/-- The additive group structure transported along `cocharacterLatticeEquivDual`. Its zero is by
+definition the trivial morphism `G_m → T_bar`, which is also the zero that the category of group
+schemes puts on this type of morphisms. -/
 noncomputable instance instCocharacterLatticeAddCommGroup
     (T : MultiplicativeTypeCommHopfAlgCat k) :
     AddCommGroup (cocharacterLattice T) :=
-  (cocharacterLatticeEquivDual T).addCommGroup
+  let e := cocharacterLatticeEquivDual T
+  let _ := e.add
+  let _ := e.Neg
+  let _ := e.sub
+  let _ := e.smul ℕ
+  let _ := e.smul ℤ
+  e.injective.addCommGroup e (by exact cocharacterLatticeEquivDual_zero T)
+    (fun _ _ ↦ e.apply_symm_apply _) (fun _ ↦ e.apply_symm_apply _)
+    (fun _ _ ↦ e.apply_symm_apply _) (fun _ _ ↦ e.apply_symm_apply _)
+    (fun _ _ ↦ e.apply_symm_apply _)
 
 /-- The canonical equivalence from geometric cocharacters to the character dual, as a linear
 equivalence. -/
 noncomputable def cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommHopfAlgCat k) :
     cocharacterLattice T ≃ₗ[ℤ]
       Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
-  (cocharacterLatticeEquivDual T).addEquiv.toIntLinearEquiv
+  AddEquiv.toIntLinearEquiv
+    { cocharacterLatticeEquivDual T with
+      map_add' := fun _ _ ↦ (cocharacterLatticeEquivDual T).apply_symm_apply _ }
+
+/-- The linear comparison has `cocharacterLatticeEquivDual` as its underlying function. -/
+theorem coe_cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommHopfAlgCat k) :
+    ⇑(cocharacterLatticeLinearEquivDual T) = cocharacterLatticeEquivDual T :=
+  (rfl)
 
 /-- The geometric cocharacter lattice is torsion-free, as the integral dual of the characters. -/
 instance instCocharacterLatticeIsTorsionFree (T : MultiplicativeTypeCommHopfAlgCat k) :
@@ -346,16 +390,6 @@ theorem cocharacterLattice_ext {T : MultiplicativeTypeCommHopfAlgCat k}
     (h : ∀ x, cocharacterLatticeLinearEquivDual T f x = cocharacterLatticeLinearEquivDual T g x) :
     f = g :=
   (cocharacterLatticeLinearEquivDual T).injective (LinearMap.ext h)
-
-private theorem pairing_cocharacterMonoidHom (T : MultiplicativeTypeCommHopfAlgCat k)
-    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) (f : cocharacterLattice T) :
-    DiagonalizableGroup.pairing (geometricCharacterFGEquiv T x.toMul)
-        (cocharacterMonoidHom T f) =
-      cocharacterLatticeLinearEquivDual T f x := by
-  -- Both sides evaluate the same character-group homomorphism, with the left side passing
-  -- through multiplicative notation and the right side through the transported integral dual.
-  rw [DiagonalizableGroup.pairing_def]
-  rfl
 
 /-- The contragredient absolute-Galois representation on the cocharacter lattice. Thus a
 Galois element `σ` sends a cocharacter functional `f` to `x ↦ f (σ⁻¹ • x)`. -/
@@ -408,13 +442,8 @@ theorem cocharacter_comp_geometricCharacterGroupSchemeMap
     f ≫ geometricCharacterGroupSchemeMap T x =
       DiagonalizableGroup.powEndGroupSchemeMap (R := AlgebraicClosure k)
         (characterCocharacterPairing T x f) := by
-  rw [geometricCharacterGroupSchemeMap_eq]
-  simp only [← Category.assoc]
-  rw [
-    cocharacter_comp_geometricFiberGroupSchemeIso,
-    ← cocharacterGroupSchemeMap_eq,
-    DiagonalizableGroup.cocharacterGroupSchemeMap_comp_characterGroupSchemeMap,
-    characterCocharacterPairing_apply, pairing_cocharacterMonoidHom]
+  rw [comp_geometricCharacterGroupSchemeMap_eq_powEndGroupSchemeMap,
+    characterCocharacterPairing_apply, coe_cocharacterLatticeLinearEquivDual]
 
 /-- The pairing is the unique exponent whose power map is the composite of the corresponding
 geometric cocharacter and character. -/

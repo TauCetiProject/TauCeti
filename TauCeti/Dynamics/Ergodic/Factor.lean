@@ -37,8 +37,12 @@ measure-preserving map `π : X → Y` intertwining the two systems almost everyw
   product systems.
 * `TauCeti.IsFactorMap.measurePreserving_target` — if `T` preserves `μ` and `S` is measurable,
   then `S` preserves `ν`.
+* `TauCeti.IsFactorMap.quasiMeasurePreserving_iff` — for almost-everywhere inverse factor maps,
+  quasi-measure-preservation of `T` and `S` are equivalent.
 * `TauCeti.IsFactorMap.comp_iterate_ae_eq` — a factor map intertwines all iterates almost
   everywhere when `T` is quasi-measure-preserving.
+* `TauCeti.IsFactorMap.comp_zpow_ae_eq` — a factor map between automorphisms intertwines all integer
+  powers almost everywhere when `T` and its inverse are quasi-measure-preserving.
 * `TauCeti.IsFactorMap.exists_measurableSet_mapsTo`, `TauCeti.IsFactorMap.of_measure_compl_eq_zero`,
   `TauCeti.isFactorMap_iff_exists_measurableSet` — for a quasi-measure-preserving `T`,
   a measure-preserving map is a factor map exactly when it intertwines `T` and `S` exactly on a
@@ -137,11 +141,33 @@ theorem measurePreserving_target (h : IsFactorMap π T S μ ν) (hT : MeasurePre
     _ = μ.map (π ∘ T) := (Measure.map_congr h.comp_ae_eq).symm
     _ = ν := (hπ.comp hT).map_eq
 
+/-- For two factor maps `π` and `g` that are mutually inverse almost everywhere,
+quasi-measure-preservation of `T` is equivalent to quasi-measure-preservation of `S`. -/
+theorem quasiMeasurePreserving_iff (h : IsFactorMap π T S μ ν) {g : Y → X}
+    (hg : IsFactorMap g S T ν μ) (hl : g ∘ π =ᵐ[μ] id) (hr : π ∘ g =ᵐ[ν] id) :
+    QuasiMeasurePreserving T μ μ ↔ QuasiMeasurePreserving S ν ν :=
+  h.measurePreserving.quasiMeasurePreserving.iff_of_comp_ae_eq
+    hg.measurePreserving.quasiMeasurePreserving hl hr h.comp_ae_eq hg.comp_ae_eq
+
 /-- A factor map intertwines all iterates almost everywhere, when `T` is quasi-measure-preserving:
 `π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π`. -/
 theorem comp_iterate_ae_eq (h : IsFactorMap π T S μ ν) (hT : QuasiMeasurePreserving T μ μ)
     (k : ℕ) : π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π :=
   hT.comp_iterate_ae_eq h.comp_ae_eq k
+
+/-- A factor map between automorphisms intertwines all integer powers almost everywhere, when the
+source automorphism and its inverse are quasi-measure-preserving. -/
+theorem comp_zpow_ae_eq {T : X ≃ᵐ X} {S : Y ≃ᵐ Y} (h : IsFactorMap π T S μ ν)
+    (hT : QuasiMeasurePreserving T μ μ) (hT' : QuasiMeasurePreserving T.symm μ μ) (n : ℤ) :
+    π ∘ ⇑(T.toEquiv ^ n) =ᵐ[μ] ⇑(S.toEquiv ^ n) ∘ π := by
+  have hnat (n : ℕ) : π ∘ ⇑(T.toEquiv ^ n) =ᵐ[μ] ⇑(S.toEquiv ^ n) ∘ π := by
+    simpa only [Equiv.Perm.coe_pow, MeasurableEquiv.coe_toEquiv] using h.comp_iterate_ae_eq hT n
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa only [zpow_natCast] using hnat n
+  · filter_upwards [(hT.toEquiv_zpow hT' (-n)).ae (hnat n)] with x hx
+    simp only [comp_apply, zpow_neg, zpow_natCast, Equiv.Perm.inv_def,
+      Equiv.apply_symm_apply] at hx ⊢
+    exact (Equiv.eq_symm_apply _).2 hx.symm
 
 /-- **Invariant conull realization for a single map.** A factor map from a
 quasi-measure-preserving system `T` satisfies `π ∘ T = S ∘ π` on a measurable conull set that is

@@ -384,6 +384,57 @@ variable {R : Type u} [CommRing R]
 variable {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
 variable {V : Type w} [AddCommGroup V] [Module R V] [Comodule R C V]
 
+/-- Every subcomodule of a completely reducible subcomodule has a complement inside it,
+viewed in the ambient comodule. -/
+theorem IsCompletelyReducible.exists_complement_of_le {W S : Subcomodule R C V}
+    (hW : IsCompletelyReducible R C W) (hSW : S ≤ W) :
+    ∃ Q : Subcomodule R C V, Q ≤ W ∧ Disjoint S.toSubmodule Q.toSubmodule ∧ S ⊔ Q = W := by
+  obtain ⟨Q, hQ⟩ := hW.exists_isCompl (S.comap (Subcomodule.subtype W))
+  have hQW : Q.map (Subcomodule.subtype W) ≤ W :=
+    Subcomodule.map_le_iff.mpr fun w _ ↦ by
+      simpa only [Subcomodule.subtype_apply] using w.property
+  refine ⟨Q.map (Subcomodule.subtype W), hQW, ?_, ?_⟩
+  · refine Submodule.disjoint_def.mpr fun x hxS hxQ ↦ ?_
+    obtain ⟨q, hq, rfl⟩ := Subcomodule.mem_map.mp (Subcomodule.mem_toSubmodule.mp hxQ)
+    have hqS : q ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
+      Subcomodule.mem_toSubmodule.mpr (Subcomodule.mem_comap.mpr hxS)
+    rw [Submodule.disjoint_def.mp hQ.disjoint q hqS (Subcomodule.mem_toSubmodule.mpr hq),
+      Subcomodule.subtype_apply, ZeroMemClass.coe_zero]
+  · refine le_antisymm (sup_le hSW hQW) fun w hw ↦ ?_
+    have hmem : (⟨w, hw⟩ : W) ∈
+        (S.comap (Subcomodule.subtype W)).toSubmodule ⊔ Q.toSubmodule :=
+      hQ.sup_eq_top ▸ Submodule.mem_top
+    obtain ⟨s, hs, q, hq, heq⟩ := Submodule.mem_sup.mp hmem
+    refine Subcomodule.mem_sup.mpr ⟨s, ?_, q, ?_, congrArg Subtype.val heq⟩
+    · simpa only [Subcomodule.mem_comap, Subcomodule.subtype_apply] using
+        Subcomodule.mem_toSubmodule.mp hs
+    · simpa only [Subcomodule.subtype_apply] using
+        Subcomodule.mem_map_of_mem (Subcomodule.subtype W) (Subcomodule.mem_toSubmodule.mp hq)
+
+/-- If the source is completely reducible, every vector in the image of a comodule morphism is
+the image of a vector of a subcomodule on which the morphism is injective, namely a subcomodule
+complement of the kernel. Flatness of the coalgebra suffices over a general ring. -/
+theorem Hom.exists_subcomodule_injective_preimage {M N : Type*} [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N] (f : Hom R C M N)
+    (hM : IsCompletelyReducible R C M) {n : N} (hn : n ∈ LinearMap.range f.toLinearMap) :
+    ∃ (P : Subcomodule R C M) (p : P), Function.Injective (f.comp P.subtype) ∧ f p = n := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+  obtain ⟨P, hP⟩ := hM.exists_isCompl (Hom.ker f)
+  obtain ⟨m, hm⟩ := hn
+  obtain ⟨a, ha, b, hb, hab⟩ :=
+    Submodule.mem_sup.mp (hP.sup_eq_top ▸ (Submodule.mem_top : m ∈ (⊤ : Submodule R M)))
+  refine ⟨P, ⟨b, hb⟩, fun z z' h ↦ ?_, ?_⟩
+  · have hdisj : Disjoint P.toSubmodule (LinearMap.ker f.toLinearMap) := by
+      simpa only [← Hom.ker_toSubmodule] using hP.disjoint.symm
+    apply Subtype.ext
+    apply (LinearMap.disjoint_ker_iff_injOn.mp hdisj) z.property z'.property
+    simpa only [Hom.comp_apply, Subcomodule.subtype_apply, Hom.coe_toLinearMap] using h
+  · change f b = n
+    rw [← hm, ← hab, map_add]
+    simp only [Hom.coe_toLinearMap, Hom.mem_ker.mp ha, zero_add]
+
+
 /-- Let `Q` be maximal among the subcomodules meeting `W` trivially. Then `W ⊔ Q` contains every
 completely reducible subcomodule `F`: otherwise a complement in `F` of `F ∩ (W ⊔ Q)` could be
 added to `Q`. -/

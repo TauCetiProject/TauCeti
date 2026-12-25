@@ -9,6 +9,7 @@ import TauCeti.SetTheory.Cardinal.Finite
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
@@ -45,6 +46,14 @@ components of `M_k(Γ₁(N))`.
 
 ## Main results
 
+* `Module.End.mapsTo_iInf_genEigenspace_of_comm`,
+  `Module.End.mapsTo_inf_iInf_maxGenEigenspace_of_comm_restrict`: an operator commuting with a
+  family preserves its common generalized eigenspaces, and their parts in a common invariant
+  submodule if it commutes with the family only there.
+* `Module.End.exists_mem_iInf_maxGenEigenspace_apply_ne_zero`: over an algebraically closed field,
+  a non-zero linear form is non-zero on some common generalized eigenspace of a commuting family.
+* `Module.End.exists_finite_joint_weights` gives a finite set of joint weights with nonzero
+  joint eigenspaces. They cover all eigenvalues of each member of a commuting diagonalizable family.
 * `MonoidHom.unitHomOfJointEigenvector`: the eigenvalue function of a nonzero joint eigenvector of a
   group representation, as a monoid homomorphism `G →* Kˣ`.
 * `AlgHom.eigenvalueHomOfJointEigenvector`: the eigenvalue function of a nonzero joint
@@ -107,6 +116,39 @@ theorem _root_.Submodule.inf_iInf_eigenspace_of_forall_mapsTo {ι : Type*}
   · simp [iInf_of_isEmpty]
   · simp_rw [Module.End.eigenspace, inf_iInf, p.inf_genEigenspace _ (hp _),
       Submodule.map_iInf _ p.injective_subtype]
+
+/-- An operator commuting with a family preserves each common generalized eigenspace, of any
+order `k`; `k = 1` gives the common eigenspaces and `k = ⊤` the common maximal generalized
+eigenspaces. -/
+theorem _root_.Module.End.mapsTo_iInf_genEigenspace_of_comm {τ : Type*}
+    {f : τ → Module.End K V} {g : Module.End K V}
+    (hc : ∀ i, Commute (f i) g) (χ : τ → K) (k : ℕ∞) :
+    Set.MapsTo g (⨅ i, (f i).genEigenspace (χ i) k : Submodule K V)
+      (⨅ i, (f i).genEigenspace (χ i) k : Submodule K V) := fun _ hv ↦
+  (Submodule.mem_iInf _).mpr fun i ↦
+    Module.End.mapsTo_genEigenspace_of_comm (hc i) (χ i) k ((Submodule.mem_iInf _).mp hv i)
+
+/-- An operator commuting with a family preserves each common eigenspace. -/
+theorem _root_.Module.End.mapsTo_iInf_eigenspace_of_comm {τ : Type*}
+    {f : τ → Module.End K V} {g : Module.End K V}
+    (hc : ∀ i, Commute (f i) g) (χ : τ → K) :
+    Set.MapsTo g (⨅ i, (f i).eigenspace (χ i) : Submodule K V)
+      (⨅ i, (f i).eigenspace (χ i) : Submodule K V) :=
+  Module.End.mapsTo_iInf_genEigenspace_of_comm hc χ 1
+
+/-- Let the operators `f i` and `g` preserve a submodule `p`, and let the restriction of `g` to `p`
+commute with those of the `f i`. Then `g` preserves the part in `p` of each common maximal
+generalized eigenspace of the `f i`, although `g` need not commute with the `f i` outside `p`. -/
+theorem _root_.Module.End.mapsTo_inf_iInf_maxGenEigenspace_of_comm_restrict {τ : Type*}
+    {f : τ → Module.End K V} {g : Module.End K V} {p : Submodule K V}
+    (hf : ∀ i, ∀ x ∈ p, f i x ∈ p) (hg : ∀ x ∈ p, g x ∈ p)
+    (hc : ∀ i, Commute ((f i).restrict (hf i)) (g.restrict hg)) (χ : τ → K) :
+    Set.MapsTo g (p ⊓ ⨅ i, (f i).maxGenEigenspace (χ i) : Submodule K V)
+      (p ⊓ ⨅ i, (f i).maxGenEigenspace (χ i) : Submodule K V) := by
+  -- The space is the image in `V` of the common eigenspace of the restrictions to `p`.
+  rw [Submodule.inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf]
+  rintro _ ⟨u, hu, rfl⟩
+  exact ⟨g.restrict hg u, Module.End.mapsTo_iInf_genEigenspace_of_comm hc χ ⊤ hu, rfl⟩
 
 end BridgeScalars
 
@@ -277,6 +319,24 @@ theorem iInf_eigenspace_eq_bot_of_iSup_eq_top {ι κ : Type*} (f : ι → Module
     htop ▸ iSup_le fun j ↦ (hW j).trans (le_iSup₂_of_le (g j) (fun h ↦ hχ ⟨j, h⟩) le_rfl)
   exact disjoint_top.mp ((iSupIndep_iInf_eigenspace f χ).mono_right hle)
 
+/-- For a spanning family of subspaces in eigenspaces, every eigenvalue
+occurs on at least one nonzero member of the family. -/
+theorem _root_.Module.End.exists_ne_bot_and_eq_of_iSup_eq_top {τ : Type*}
+    {W : τ → Submodule K V} {f : Module.End K V} {d : τ → K}
+    (hs : (⨆ i, W i) = ⊤) (hd : ∀ i, W i ≤ f.eigenspace (d i))
+    {v : V} {r : K} (hv : v ≠ 0) (he : f v = r • v) :
+    ∃ i, W i ≠ ⊥ ∧ d i = r := by
+  by_contra! h
+  have hle : ⊤ ≤ ⨆ j, ⨆ _ : j ≠ r, f.eigenspace j := by
+    rw [← hs]
+    refine iSup_le fun i ↦ ?_
+    by_cases hi : W i = ⊥
+    · rw [hi]
+      exact bot_le
+    exact (hd i).trans (le_iSup₂_of_le (d i) (h i hi) le_rfl)
+  exact hv (Submodule.disjoint_def.mp (f.eigenspaces_iSupIndep r) v
+    (Module.End.mem_eigenspace_iff.mpr he) (hle Submodule.mem_top))
+
 variable [MulOne G] {ρ : G →* Module.End K V}
 
 /-- **Character-indexed independence** of the joint eigenspaces, for any representation. -/
@@ -398,6 +458,21 @@ lemma iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top [FiniteDimensional K
     Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute f
       hcomm fun i ↦ by simpa only [heq] using hdiag i
 
+/-- For a commuting family of diagonalizable maps, finitely many joint weights with
+nonzero joint eigenspaces account for all eigenvalues of each member of the family. -/
+theorem _root_.Module.End.exists_finite_joint_weights [FiniteDimensional K V] {τ : Type*}
+    (f : τ → Module.End K V) (hc : Pairwise fun i j ↦ Commute (f i) (f j))
+    (hd : ∀ i, (⨆ r, (f i).eigenspace r) = ⊤) :
+    ∃ S : Set (τ → K), S.Finite ∧ (∀ χ ∈ S, (⨅ i, (f i).eigenspace (χ i)) ≠ ⊥) ∧
+      ∀ i (r : K) (v : V), v ≠ 0 → f i v = r • v → ∃ χ ∈ S, χ i = r := by
+  let W := fun χ : τ → K ↦ ⨅ i, (f i).eigenspace (χ i)
+  have hw : (⨆ χ, W χ) = ⊤ :=
+    iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top f hc hd
+  refine ⟨{χ | W χ ≠ ⊥}, WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_iInf_eigenspace f),
+    fun _ h ↦ h, fun i r v hv h ↦ ?_⟩
+  exact Module.End.exists_ne_bot_and_eq_of_iSup_eq_top (W := W) (f := f i)
+    (d := fun χ ↦ χ i) hw (fun χ ↦ iInf_le (fun j ↦ (f j).eigenspace (χ j)) i) hv h
+
 variable [IsAlgClosed K]
 
 /-- Over an algebraically closed field and in finite dimension, the joint eigenspaces of a
@@ -422,6 +497,20 @@ lemma iSup_inf_iInf_eigenspace_of_invariant {ι : Type*} (f : ι → Module.End 
     ← Submodule.map_iSup,
     iSup_iInf_eigenspace_eq_top_of_isSemisimple (fun i ↦ (f i).restrict (hp i)) hcomm hss,
     Submodule.map_top, Submodule.range_subtype]
+
+/-- **A linear form detects a common generalized eigenvector.** Over an algebraically closed field,
+a non-zero linear form `τ` on a finite-dimensional space is non-zero at some vector of a common
+maximal generalized eigenspace of any pairwise-commuting family of endomorphisms, since these
+spaces span. -/
+theorem _root_.Module.End.exists_mem_iInf_maxGenEigenspace_apply_ne_zero [FiniteDimensional K V]
+    {ι : Type*} (f : ι → Module.End K V) (hcomm : Pairwise fun i j ↦ Commute (f i) (f j))
+    {τ : V →ₗ[K] K} (hτ : τ ≠ 0) :
+    ∃ χ : ι → K, ∃ v ∈ ⨅ i, (f i).maxGenEigenspace (χ i), τ v ≠ 0 := by
+  have h_top :=
+    Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute f hcomm
+      fun i ↦ (f i).iSup_maxGenEigenspace_eq_top
+  by_contra! h
+  exact hτ (LinearMap.ker_eq_top.1 (top_le_iff.1 (h_top ▸ iSup_le fun χ v hv ↦ h χ v hv)))
 
 variable [Group G] {ρ : G →* Module.End K V}
 

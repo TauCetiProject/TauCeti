@@ -9,13 +9,13 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Graph
 
 /-!
 # Examples: symplectic neighbourhood germs along `T² × {0}` depend on the ambient derivative
 
-Let `Q` be a compact embedded submanifold of a symplectic manifold `M`. The theorem on symplectic
+Let `Q` be an embedded submanifold of a symplectic manifold `M`. The theorem on symplectic
 neighbourhood germs with a prescribed ambient derivative
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq`) takes two pieces of data along `Q`:
 the restriction `f` of the germ to `Q`, and its full ambient differential `A_q` at every point of

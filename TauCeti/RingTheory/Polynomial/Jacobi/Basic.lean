@@ -18,6 +18,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Jacobi polynomials
@@ -55,7 +56,8 @@ orthogonality theory consumes.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
   `Polynomial.degree_jacobi_real`: over `ℝ` this holds for all `n` when `-2 < α + β`, which
   covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
-  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
+  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`); then also the leading
+  coefficient is nonzero, `Polynomial.leadingCoeff_jacobi_ne_zero_real`.
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 * `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
@@ -258,6 +260,14 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
 
+/-- If the nondegeneracy hypothesis `(n + α + β + 1)_n ≠ 0` of `degree_jacobi` holds for the index
+`n + 1` and the parameters `(α, β)`, then it holds for `n` and `(α + 1, β + 1)`. -/
+theorem ascPochhammer_smeval_ne_zero_of_succ {S : Type*} [Semiring S] {α β : S} {n : ℕ}
+    (h : (ascPochhammer S (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
+    (ascPochhammer S n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
+  rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
+  convert right_ne_zero_of_mul h using 2; push_cast; ac_rfl
+
 /-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
 `degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
 theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
@@ -272,6 +282,12 @@ theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < �
 theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (jacobi α β n).degree = n :=
   degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
+
+/-- Over `ℝ`, the leading coefficient of `Pₙ^{(α,β)}` is nonzero for every `n` as soon as
+`-2 < α + β`. -/
+theorem leadingCoeff_jacobi_ne_zero_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).leadingCoeff ≠ 0 :=
+  leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree (degree_jacobi_real h n).ge)
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]

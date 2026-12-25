@@ -31,6 +31,9 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
 * `TauCeti.ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation` and
   `TauCeti.ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation`: closing up `f ⊗ₘ g`
   with the tensor product pairings nests the loop of one factor inside the loop of the other;
+* `Quiver.Hom.coevaluation_evaluation_tensorHom` and
+  `Quiver.Hom.evaluation_coevaluation_tensorHom`: the zigzag identities with morphisms inserted on
+  the outer factors;
 * `TauCeti.tensorLeftAdjunction_unit_app` and `TauCeti.tensorLeftAdjunction_counit_app`: the unit
   and counit of the adjunction associated to an exact pairing;
 * `TauCeti.isRightAdjoint_tensorLeft`, `TauCeti.isLeftAdjoint_tensorLeft`,
@@ -41,6 +44,7 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
 * `TauCeti.whiskerLeft_zero_of_hasLeftDual`, `TauCeti.whiskerLeft_zero_of_hasRightDual`,
   `TauCeti.zero_whiskerRight_of_hasRightDual`, and `TauCeti.zero_whiskerRight_of_hasLeftDual`:
   whiskering on either side by an object with a left or right dual preserves zero morphisms;
+* `TauCeti.rightAdjointMate_zero`: taking right adjoint mates preserves zero morphisms;
 * `TauCeti.coevaluation_ne_zero` and `TauCeti.evaluation_ne_zero`: the coevaluation `η_ X Y` and
   the evaluation `ε_ X Y` of an exact pairing are nonzero when `X` is not a zero object;
 * `TauCeti.coevaluation_eq_zero_of_isZero_left` and `TauCeti.evaluation_eq_zero_of_isZero_right`:
@@ -179,6 +183,32 @@ theorem coevaluation_tensorHom_whiskerRight_evaluation {A B X X' Y Y' : C}
 
 end ExactPairing
 
+section Naturality
+
+/-- The first zigzag identity of an exact pairing, with morphisms `c` and `b` inserted on the outer
+factors. -/
+theorem _root_.Quiver.Hom.coevaluation_evaluation_tensorHom {Z X Y W : C} [ExactPairing X Y]
+    (c : Z ⟶ Y) (b : Y ⟶ W) :
+    Z ◁ η_ X Y ≫ (α_ Z X Y).inv ≫ ((c ⊗ₘ 𝟙 X) ⊗ₘ b) ≫ ε_ X Y ▷ W =
+      (ρ_ Z).hom ≫ c ≫ b ≫ (λ_ W).inv := by
+  rw [tensorHom_id, tensorHom_def, Category.assoc, whisker_exchange,
+    ← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
+    ExactPairing.coevaluation_evaluation_assoc, rightUnitor_naturality_assoc,
+    leftUnitor_inv_naturality]
+
+/-- The second zigzag identity of an exact pairing, with morphisms `d` and `a` inserted on the
+outer factors. -/
+theorem _root_.Quiver.Hom.evaluation_coevaluation_tensorHom {Z X Y W : C} [ExactPairing X Y]
+    (a : X ⟶ W) (d : Z ⟶ X) :
+    η_ X Y ▷ Z ≫ (α_ X Y Z).hom ≫ (a ⊗ₘ (𝟙 Y ⊗ₘ d)) ≫ W ◁ ε_ X Y =
+      (λ_ Z).hom ≫ d ≫ a ≫ (ρ_ W).inv := by
+  rw [id_tensorHom, tensorHom_def', Category.assoc, ← whisker_exchange,
+    ← associator_naturality_right_assoc, ← whisker_exchange_assoc,
+    ExactPairing.evaluation_coevaluation_assoc, leftUnitor_naturality_assoc,
+    rightUnitor_inv_naturality]
+
+end Naturality
+
 section Adjunction
 
 variable (D Y : C) [ExactPairing D Y]
@@ -256,6 +286,12 @@ theorem zero_whiskerRight_of_hasRightDual (W : C) [HasRightDual W] {X Y : C} :
 theorem zero_whiskerRight_of_hasLeftDual (W : C) [HasLeftDual W] {X Y : C} :
     (0 : X ⟶ Y) ▷ W = 0 :=
   (tensorRight W).map_zero X Y
+
+/-- The right adjoint mate of the zero morphism is zero. -/
+@[simp]
+theorem rightAdjointMate_zero {X Y : C}
+    [HasRightDual X] [HasRightDual Y] : (0 : X ⟶ Y)ᘁ = 0 := by
+  simp [rightAdjointMate]
 
 /-- The coevaluation of an exact pairing of `X` with `Y` is nonzero when `X` is nonzero. -/
 theorem coevaluation_ne_zero {X Y : C} [ExactPairing X Y] (hX : ¬IsZero X) : η_ X Y ≠ 0 := by

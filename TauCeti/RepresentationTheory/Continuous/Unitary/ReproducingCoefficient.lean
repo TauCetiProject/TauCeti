@@ -144,20 +144,10 @@ theorem lintegral_enorm_sq_inner_of_reproducing_kernel
   rw [integral_congr_ae hsq, integral_ofReal] at hnorm
   have hn : (∫ x, ‖e x‖ ^ 2 ∂μ) = ‖e 1‖ := by
     rw [← hnorm, RCLike.norm_ofReal, abs_of_nonneg (integral_nonneg fun x ↦ sq_nonneg ‖e x‖)]
-  have hpoint : (fun g ↦ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2) =ᵐ[μ]
-      fun g ↦ ‖e g‖ ^ 2 * (‖⟪u, v⟫_𝕜‖ ^ 2 / ‖e 1‖ ^ 2) := hstar.mono fun g hg ↦ by
-    simp only [hcoeff, norm_mul, norm_div, hg, RCLike.norm_conj]
-    ring
-  have hnn : ∀ᵐ g ∂μ, 0 ≤ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2 := .of_forall fun _ ↦ sq_nonneg _
-  have hi : Integrable (fun g ↦ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2) μ := (hint.mul_const _).congr hpoint.symm
-  calc
-    _ = ENNReal.ofReal (∫ g, ‖⟪u, ρ g v⟫_𝕜‖ ^ 2 ∂μ) := by
-      rw [ofReal_integral_eq_lintegral_ofReal hi hnn]
-      simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ = _ := by
-      rw [integral_congr_ae hpoint, integral_mul_const, hn]
-      congr 1
-      field_simp [norm_ne_zero_iff.mpr h₁]
+  refine lintegral_eNorm_sq_of_ae_eq_div_mul (e := fun g ↦ conj (e g)) h₁
+    (hstar.mono fun g hg ↦ by dsimp only; rw [hcoeff, hg]) ?_ ?_
+  · simpa only [RCLike.norm_conj] using hint
+  · simpa only [RCLike.norm_conj] using hn
 
 /-- The Bochner integral of the squared norm of a matrix coefficient between kernel-fixed vectors.
 For `u = v`, the numerator is the fourth power of the vector norm. -/

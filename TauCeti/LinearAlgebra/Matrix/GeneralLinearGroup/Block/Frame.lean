@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Complementary blocks of invertible matrices
@@ -20,7 +21,33 @@ under left multiplication and under independent changes of basis in the two bloc
 The two first-block inverse identities follow `New.invFirstRows_mul_firstCols` in
 [`grh-lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean#L94-L99).
 The comparison of two completions follows `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`
-in `grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`.
+in `grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`. The left
+inverses of the frames read in a second splitting follow
+`New.Exchange.hasLeftInv_toCols_of_hasLeftInv_toRows` in
+`src/New/Determinant/Chain/SquareLaw.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6`, which descends from `grh-lean`.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one`,
+  `Matrix.GeneralLinearGroup.exists_mul_toCols₁_eq_one_of_exists_mul_toRows₂_eq_one`: read in a
+  second splitting `N ⊕ n` of the index set, if one block of rows of the first columns of an
+  invertible matrix has a left inverse, then the other block of columns of the last rows of its
+  inverse has one.
+
+* `Matrix.GeneralLinearGroup.existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq`: two invertible
+  matrices whose inverses have the same last rows have first columns differing by a unique
+  invertible change of basis.
+* `Matrix.GeneralLinearGroup.toBlocks₂₁_inv_eq_zero_iff`: an invertible two-block matrix has zero
+  lower-left block exactly when its inverse does.
+* `Matrix.GeneralLinearGroup.toCols₁_toRows₂_inv_eq_neg_mul_iff`: the first columns `[u; v]` of
+  `g` satisfy `v = X * u` exactly when the last rows `[w | z]` of `g⁻¹` satisfy `w = -(z * X)`,
+  so the column frame lies on the graph of `X` exactly when the row frame lies on the
+  complementary graph.
+
+## Provenance
+
+The two graph lemmas are adapted from Tau Ceti PR #49185 by sqrt-of-2.
 -/
 
 public section
@@ -104,6 +131,93 @@ theorem toRows₂_coe_mul_fromBlocksGL_inv (g : GL (b ⊕ a) R) (h : GL b R) (k 
     ← fromRows_toRows g⁻¹.val, fromBlocks_mul_fromRows]
   simp
 
+variable {N n : Type*}
+
+/-- Let `k` be invertible. If the first columns of `k` have a left inverse `s` whose columns
+indexed by an injection `f` vanish, then the columns indexed by `f` of the last rows of `k⁻¹` have a
+left inverse. -/
+theorem exists_mul_submatrix_toRows₂_inv_eq_one (k : GL (b ⊕ a) R) {s : Matrix b (b ⊕ a) R}
+    (hs : s * k.val.toCols₁ = 1) {ι : Type*} [DecidableEq ι] {f : ι → b ⊕ a}
+    (hf : Function.Injective f) (h_zero : s.submatrix id f = 0) :
+    ∃ L : Matrix ι a R, L * k⁻¹.val.toRows₂.submatrix id f = 1 := by
+  -- The square matrix `M` with the rows of `s` and of the last rows of `k⁻¹` is `U * k⁻¹` with `U`
+  -- the block unipotent `upperBlockGL X`, so `k * U⁻¹` is a left inverse of `M`; in this identity
+  -- read at the columns `f` the rows `s` contribute nothing.
+  let M : Matrix (b ⊕ a) (b ⊕ a) R := fromRows s k⁻¹.val.toRows₂
+  let X : Matrix b a R := s * k.val.toCols₂
+  have h_mul : M * k.val = (upperBlockGL X).val := by
+    rw [coe_upperBlockGL, fromRows_mul, ← fromRows_fromCols_eq_fromBlocks, toRows₂_coe_inv_mul_self,
+      ← fromCols_toCols k.val, mul_fromCols, hs]
+    congr 1
+    ext i (j | j) <;> simp [Matrix.one_apply, toRows₂]
+  have h_inv : (k * upperBlockGL (-X)).val * M = 1 := by
+    have h_M : M = (upperBlockGL X * k⁻¹).val := by
+      rw [Units.val_mul, ← h_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+        Matrix.mul_one]
+    rw [h_M, ← Units.val_mul, mul_assoc, ← mul_assoc (upperBlockGL (-X)), ← upperBlockGL_add,
+      neg_add_cancel, upperBlockGL_zero, one_mul, mul_inv_cancel, Units.val_one]
+  refine ⟨(k * upperBlockGL (-X)).val.submatrix f Sum.inr, Matrix.ext fun i j ↦ ?_⟩
+  have h_entry (t : b) : s t (f j) = 0 := congrFun (congrFun h_zero t) j
+  simpa [M, Matrix.mul_apply, Fintype.sum_sum_type, h_entry, Matrix.one_apply, hf.eq_iff] using
+    congrFun (congrFun h_inv (f i)) (f j)
+
+/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `N` of the first columns of `k`,
+read in the splitting `N ⊕ n`, have a left inverse, so have the columns `n` of the last rows of
+`k⁻¹`. -/
+theorem exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one [Fintype N] [Finite n]
+    [DecidableEq n] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
+    (h : ∃ L : Matrix b N R, L * (k.val.toCols₁.submatrix e.symm id).toRows₁ = 1) :
+    ∃ L : Matrix n a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₂ = 1 := by
+  have := Fintype.ofFinite n
+  obtain ⟨L, hL⟩ := h
+  -- Read in the splitting `b ⊕ a`, the matrix `fromCols L 0` is a left inverse of the first columns
+  -- of `k`.
+  have h_cols : k.val.toCols₁ = (k.val.toCols₁.submatrix e.symm id).submatrix e id := by
+    rw [submatrix_submatrix, e.symm_comp_self, Function.id_comp, submatrix_id_id]
+  have hs : (fromCols L (0 : Matrix b n R)).submatrix id e * k.val.toCols₁ =
+      1 := by
+    rw [h_cols, submatrix_mul_equiv, submatrix_id_id,
+      ← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
+      Matrix.zero_mul, add_zero, hL]
+  -- The columns `Sum.inr` of a matrix are its columns `toCols₂`.
+  have h_zero : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr = 0 := by
+    have h : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr =
+        (fromCols L (0 : Matrix b n R)).toCols₂ :=
+      Matrix.ext fun i j ↦ by rw [toCols₂_apply, submatrix_apply, id]
+    rw [h, toCols₂_fromCols]
+  obtain ⟨L', hL'⟩ := exists_mul_submatrix_toRows₂_inv_eq_one k hs
+    (e.symm.injective.comp Sum.inr_injective) (by
+      rw [submatrix_submatrix, Function.comp_id, ← Function.comp_assoc, e.self_comp_symm,
+        Function.id_comp, h_zero])
+  refine ⟨L', ?_⟩
+  have h_last : (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₂ =
+      k⁻¹.val.toRows₂.submatrix id (e.symm ∘ Sum.inr) :=
+    Matrix.ext fun i j ↦ by
+      rw [toCols₂_apply, submatrix_apply, submatrix_apply, id, Function.comp_apply]
+  rw [h_last]
+  exact hL'
+
+/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `n` of the first columns of `k`,
+read in the splitting `N ⊕ n`, have a left inverse, so have the columns `N` of the last rows of
+`k⁻¹`. -/
+theorem exists_mul_toCols₁_eq_one_of_exists_mul_toRows₂_eq_one [Finite N] [Fintype n]
+    [DecidableEq N] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
+    (h : ∃ L : Matrix b n R, L * (k.val.toCols₁.submatrix e.symm id).toRows₂ = 1) :
+    ∃ L : Matrix N a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ = 1 := by
+  -- This is the previous theorem for the splitting `n ⊕ N`, whose first and second rows and columns
+  -- are the second and first ones of `N ⊕ n`.
+  have h_rows : (k.val.toCols₁.submatrix (e.trans (Equiv.sumComm N n)).symm id).toRows₁ =
+      (k.val.toCols₁.submatrix e.symm id).toRows₂ := by
+    ext
+    simp
+  have h_cols : (k⁻¹.val.toRows₂.submatrix id (e.trans (Equiv.sumComm N n)).symm).toCols₂ =
+      (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ := by
+    ext
+    simp
+  rw [← h_cols]
+  exact exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one k (e.trans (Equiv.sumComm N n))
+    (h_rows ▸ h)
+
 end Ring
 
 section StablyFinite
@@ -171,6 +285,24 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simpa only [det_one, one_mul] using
       k.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul g u.val 1 hcol hrow
   · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_coe_inv_mul_toCols₁ (hv.1.symm.trans hcol)
+
+/-- An invertible block matrix is block upper triangular exactly when its inverse is. -/
+@[simp]
+theorem toBlocks₂₁_inv_eq_zero_iff (g : GL (b ⊕ a) R) :
+    ((g : Matrix (b ⊕ a) (b ⊕ a) R)⁻¹).toBlocks₂₁ = 0 ↔
+      (g : Matrix (b ⊕ a) (b ⊕ a) R).toBlocks₂₁ = 0 :=
+  ⟨fun h ↦ by simpa using toBlocks₂₁_inv_eq_zero h, toBlocks₂₁_inv_eq_zero⟩
+
+/-- The first columns `[u; v]` of `g` satisfy `v = X * u` exactly when the last rows `[w | z]`
+of `g⁻¹` satisfy `w = -(z * X)`. -/
+theorem toCols₁_toRows₂_inv_eq_neg_mul_iff (g : GL (b ⊕ a) R) (X : Matrix a b R) :
+    (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂.toCols₁ =
+        -((↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂.toCols₂ * X) ↔
+      (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁.toRows₂ =
+        X * (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁.toRows₁ := by
+  have h := toBlocks₂₁_inv_eq_zero_iff (lowerBlockGL (-X) * g)
+  rw [← coe_units_inv, _root_.mul_inv_rev, lowerBlockGL_inv, neg_neg] at h
+  simpa [toBlocks₂₁_mul, add_eq_zero_iff_eq_neg, neg_add_eq_sub, sub_eq_zero] using h
 
 end CommRing
 

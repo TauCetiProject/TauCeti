@@ -60,11 +60,16 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
 * `TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`: the same bound in real numbers for
   points at finite Riemannian distance, where `C = 0` is allowed.
+* `TauCeti.Manifold.min_edist_le_riemannianEDist`: a `C¹` map whose differential has norm at most
+  one on an open set `U` bounds the Riemannian distance from `x` below, up to the distance from `x`
+  to the complement of `U`.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
   controls distances from its center.
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
   `TauCeti.Manifold.locallyLipschitzOn_extChartAt`: forward model-coordinate bounds for
   the induced extended Riemannian distance, including boundary and corner points.
+* `TauCeti.Manifold.locallyLipschitzOn_extChartAt_symm`: the inverse of an extended chart is locally
+  Lipschitz on the chart target, including at boundary and corner points.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -262,6 +267,36 @@ theorem norm_sub_le_mul_toReal_riemannianEDist {f : M → F}
     rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
     nlinarith
   linarith
+
+/-- **A lower bound for the distance.** If `‖du‖ ≤ 1` on an open set `U`, then the
+Riemannian distance from `x` to any point `y` is at least the smaller of `dist (u x) (u y)` and the
+distance from `x` to the complement of `U`: a curve from `x` to `y` either stays in `U`, or first
+reaches the complement. No completeness is assumed. -/
+theorem min_edist_le_riemannianEDist {u : M → F} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ, F) 1 u U)
+    (hdu : ∀ x ∈ U, ∀ v : TangentSpace I x, ‖mvfderiv I u x v‖ ≤ ‖v‖) (x y : M) :
+    min (edist (u x) (u y)) (⨅ z ∈ Uᶜ, riemannianEDist I x z) ≤ riemannianEDist I x y := by
+  refine le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
+  by_cases hmaps : MapsTo γ (Icc 0 1) U
+  · refine (min_le_left _ _).trans ?_
+    have h := enorm_sub_le_mul_pathELength zero_le_one (hγ.mdifferentiableOn one_ne_zero)
+      (hu.comp hγ hmaps)
+      (fun t ht ↦ (hu.contMDiffAt (hU.mem_nhds (hmaps ht))).mdifferentiableAt one_ne_zero)
+      (C := 1) (fun t ht ↦ by
+        have hv := hdu _ (hmaps ht) (mfderiv[Icc 0 1] γ t 1)
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hv
+        rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm]
+        -- The norm on `TangentSpace 𝓘(ℝ, F) (u (γ t))` is by definition the norm of `F`, so
+        -- `fromTangentSpace` preserves it definitionally.
+        exact ENNReal.ofReal_le_ofReal hv)
+    rwa [h0, h1, ← eDist_eq_eNorm_sub, edist_comm, ENNReal.coe_one, one_mul] at h
+  · simp only [MapsTo, not_forall] at hmaps
+    obtain ⟨t, ht, hγt⟩ := hmaps
+    calc min (edist (u x) (u y)) (⨅ z ∈ Uᶜ, riemannianEDist I x z)
+        ≤ riemannianEDist I x (γ t) := (min_le_right _ _).trans (iInf₂_le (γ t) hγt)
+      _ ≤ pathELength I γ 0 t :=
+        riemannianEDist_le_pathELength (hγ.mono (Icc_subset_Icc le_rfl ht.2)) h0 rfl ht.1
+      _ ≤ pathELength I γ 0 1 := pathELength_mono le_rfl ht.2
 
 end Path
 
@@ -521,6 +556,32 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
   · rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ]
     simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
     rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
+
+/-- The inverse of an extended chart is locally Lipschitz on the chart target, from the norm
+distance of the model space to the extended Riemannian distance. As for the chart itself
+(`TauCeti.Manifold.locallyLipschitzOn_extChartAt`), this holds for any model with corners, including
+at boundary and corner points of the manifold. -/
+theorem locallyLipschitzOn_extChartAt_symm [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
+    LocallyLipschitzOn (extChartAt I x).target (extChartAt I x).symm := by
+  intro z hz
+  let q := (extChartAt I x).symm z
+  -- Near `q` the distance is controlled by the coordinates at `q`, which are a `C¹` function of
+  -- those at `x`.
+  obtain ⟨U, hU, hqU, h⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) q one_lt_two
+  let T := (trivializationAt E (fun w : M ↦ TangentSpace I w) q).symmL ℝ q
+  have he : ContDiffWithinAt ℝ 1 (extChartAt I q ∘ (extChartAt I x).symm) (range I) z :=
+    contDiffWithinAt_ext_coord_change q x (by
+      rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
+      exact ⟨hz, mem_extChartAt_source q⟩)
+  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
+  refine ⟨2 * (‖T‖₊ * L), (extChartAt I x).symm ⁻¹' U ∩ W,
+    inter_mem ((continuousOn_extChartAt_symm x z hz) (hU.mem_nhds hqU))
+      (nhdsWithin_mono z (extChartAt_target_subset_range x) hW), fun a ha b hb ↦ ?_⟩
+  refine (h _ ha.1 _ hb.1).trans ?_
+  rw [ENNReal.coe_mul, mul_assoc]
+  exact mul_le_mul_right (T.lipschitzWith.comp_lipschitzOnWith hL ha.2 hb.2) _
 
 /-- For every `r > 1`, on an open neighborhood of the chart center inside the chart source, the
 chart taking values in the tangent space at the center is `r`-Lipschitz, and it has a left inverse
