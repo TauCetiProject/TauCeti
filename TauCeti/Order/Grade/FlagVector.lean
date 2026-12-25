@@ -46,6 +46,8 @@ h-vector need not vanish at such `S`: each element of `S` larger than `n` contri
 * `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
   then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
   makes `flagH P S` the count of those whose descent set is exactly `S`.
+* `TauCeti.flagF_insert_grade`: adding the grade of an element comparable to all others, for example
+  `⊥` or `⊤`, does not change the flag f-vector.
 * `TauCeti.sum_powerset_flagH`: `∑_{T ⊆ S} flagH P T = flagF P S`.
 
 ## References
@@ -148,6 +150,42 @@ theorem flagH_eq_neg_one_pow_mul_flagH_filter [OrderTop P] (S : Finset ℕ) :
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
   simp [flagH_def]
+
+variable {P} in
+/-- **Adding the grade of a cone point does not change the flag f-vector.** If `x` is comparable to
+every element of `P`, then `flagF P (S ∪ {grade x}) = flagF P S`: when `grade x ∉ S`, adding `x`
+turns the chains with grade set `S` into the chains with grade set `S ∪ {grade x}`. -/
+theorem flagF_insert_grade {x : P} (hx : ∀ y : P, y ≤ x ∨ x ≤ y) (S : Finset ℕ) :
+    flagF P (insert (grade ℕ x) S) = flagF P S := by
+  classical
+  by_cases hS : grade ℕ x ∈ S
+  · rw [insert_eq_self.2 hS]
+  -- `x` is the only element of its grade.
+  have hu : ∀ y : P, grade ℕ y = grade ℕ x → y = x := fun y hy =>
+    (hx y).elim (fun h => h.eq_of_not_lt fun h' => (grade_strictMono h').ne hy)
+      fun h => (h.eq_of_not_lt fun h' => (grade_strictMono h').ne hy.symm).symm
+  have hmem : ∀ {C : Finset P}, grade ℕ x ∈ C.image (grade ℕ) → x ∈ C := fun h => by
+    obtain ⟨y, hy, hyx⟩ := mem_image.1 h
+    exact hu y hyx ▸ hy
+  rw [flagF_eq_natCard, flagF_eq_natCard]
+  refine Nat.card_congr
+    { toFun := fun ⟨C, hC, hCS⟩ => ⟨C.erase x, hC.mono (by simp), ?_⟩
+      invFun := fun ⟨C, hC, hCS⟩ => ⟨insert x C, ?_, by rw [image_insert, hCS]⟩
+      left_inv := fun ⟨C, _, hCS⟩ =>
+        Subtype.ext (insert_erase (hmem (hCS.symm ▸ mem_insert_self (grade ℕ x) S)))
+      right_inv := fun ⟨C, _, hCS⟩ =>
+        Subtype.ext (erase_insert fun h => hS (hCS ▸ mem_image_of_mem (grade ℕ) h)) }
+  · ext i
+    have hi : i ∈ C.image (grade ℕ) ↔ i = grade ℕ x ∨ i ∈ S := by rw [hCS, mem_insert]
+    simp only [mem_image, mem_erase] at hi ⊢
+    constructor
+    · rintro ⟨y, ⟨hyx, hy⟩, rfl⟩
+      exact (hi.1 ⟨y, hy, rfl⟩).resolve_left fun h => hyx (hu y h)
+    · intro hiS
+      obtain ⟨y, hy, rfl⟩ := hi.2 (Or.inr hiS)
+      exact ⟨y, ⟨fun h => hS (h ▸ hiS), hy⟩, rfl⟩
+  · rw [coe_insert]
+    exact hC.insert fun y _ _ => (hx y).symm
 
 /-- **The flag h-vector inverts the flag f-vector over subsets.** If `γ` is a function of finite
 sets of grades with `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`, then `flagH P S = γ S`. -/
