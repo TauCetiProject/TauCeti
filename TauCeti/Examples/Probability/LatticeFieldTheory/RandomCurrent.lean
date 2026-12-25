@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Connectivity
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Switching
 
+import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
+
 /-!
 # Random currents on two sites
 
@@ -114,8 +116,9 @@ theorem not_summable_prod_pow (J : Sym2 (Fin 2) → ℝ) (hJ : 1 ≤ J s(0, 1)) 
   rw [summable_geometric_iff_norm_lt_one, Real.norm_eq_abs] at h'
   exact h'.not_ge (hJ.trans (le_abs_self _))
 
-/-- The two-point function of two Ising spins, from the random current representation. -/
-theorem integral_mul_eq_tanh (J : Sym2 (Fin 2) → ℝ) :
+/-- The random current representation gives the two-point function `tanh J` of two Ising spins, in
+agreement with the direct computation `IsingBlock.integral_mul_gibbsMeasure_fin_two`. -/
+example (J : Sym2 (Fin 2) → ℝ) :
     ∫ σ, σ 0 * σ 1 ∂gibbsMeasure J rademacherMeasure = Real.tanh (J s(0, 1)) := by
   have h := integral_prod_gibbsMeasure_rademacherMeasure J univ
   rwa [sourcePartitionFunction_empty_fin_two, sourcePartitionFunction_univ_fin_two,
@@ -147,8 +150,8 @@ theorem measureReal_prod_currentLaw_add_ne_zero_eq_tanh_sq (J : Sym2 (Fin 2) →
   have h := integral_prod_mul_integral_prod_eq_mul_currentLaw hJ' univ univ
   have : IsProbabilityMeasure (gibbsMeasure J rademacherMeasure) :=
     isProbabilityMeasure_gibbsMeasure_rademacherMeasure J
-  simp only [hself, Fin.prod_univ_two, integral_mul_eq_tanh, prod_empty, integral_const,
-    probReal_univ, smul_eq_mul, one_mul, mem_subcurrentEvent_univ_fin_two] at h
+  simp only [hself, Fin.prod_univ_two, IsingBlock.integral_mul_gibbsMeasure_fin_two, prod_empty,
+    integral_const, probReal_univ, smul_eq_mul, one_mul, mem_subcurrentEvent_univ_fin_two] at h
   rw [← h, sq]
 
 end TauCeti.Examples.RandomCurrent

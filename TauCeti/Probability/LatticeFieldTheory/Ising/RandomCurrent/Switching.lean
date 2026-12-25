@@ -243,10 +243,8 @@ theorem integral_prod_mul_integral_prod_eq_mul_currentLaw (hJ : ∀ e : Edge V, 
   have hind (n₁ n₂ : Current V) :
       {p : Current V × Current V | p.1 + p.2 ∈ subcurrentEvent B}.indicator
         (1 : Current V × Current V → ℝ≥0∞) (n₁, n₂) =
-          (subcurrentEvent B).indicator 1 (n₁ + n₂) := by
-    by_cases h : n₁ + n₂ ∈ subcurrentEvent B
-    · rw [Set.indicator_of_mem h, Set.indicator_of_mem (by exact h), Pi.one_apply, Pi.one_apply]
-    · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (by exact h)]
+          (subcurrentEvent B).indicator 1 (n₁ + n₂) :=
+    Set.indicator_comp_right (fun p : Current V × Current V ↦ p.1 + p.2) (g := 1)
   have hP : (currentLaw J (A ∆ B)).prod (currentLaw J ∅) {p | p.1 + p.2 ∈ subcurrentEvent B} =
       (ENNReal.ofReal (sourcePartitionFunction J (A ∆ B)))⁻¹ *
         (ENNReal.ofReal (sourcePartitionFunction J ∅))⁻¹ *
