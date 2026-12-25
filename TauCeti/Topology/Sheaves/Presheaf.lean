@@ -25,8 +25,6 @@ any functor out of a thin category.
 
 ## Main results
 
-* `TopCat.Presheaf.app_comp_map_eq_map_comp_app`: a morphism to a direct image commutes
-  with restriction to compatible source and target opens.
 * `TopCat.Presheaf.pullbackPushforwardAdjunction_unit_app_app_comp_map`: the adjunction unit
   followed by restriction is the pointwise pullback colimit map.
 * `TopCat.Presheaf.isCompatible_of_forall_exists_map_eq`: a family of sections, any two of which are
@@ -63,18 +61,6 @@ lemma pullbackPushforwardAdjunction_unit_app_app_comp_map [HasColimits C]
   -- Both constructions use the chosen left Kan extension and its unit.
   simp only [Functor.lanUnit, Functor.LeftExtension.mk, StructuredArrow.mk_hom_eq_self,
     StructuredArrow.mk_right, pullback, Functor.lan]
-
-/-- Pullback of sections along a continuous map commutes with restriction from
-`U'` to `V'` when the source opens `U` and `V` map into `U'` and `V'`, respectively. -/
-theorem app_comp_map_eq_map_comp_app {S : TopCat.{w}} (f : S ⟶ T)
-    {P : Presheaf C T} {Q : Presheaf C S} (φ : P ⟶ (Opens.map f).op ⋙ Q)
-    {U V : Opens S} {U' V' : Opens T} (j : V ⟶ U) (j' : V' ⟶ U')
-    (hU : U ≤ (Opens.map f).obj U') (hV : V ≤ (Opens.map f).obj V') :
-    (φ.app (op U') ≫ Q.map (homOfLE hU).op) ≫ Q.map j.op =
-      P.map j'.op ≫ φ.app (op V') ≫ Q.map (homOfLE hV).op := by
-  rw [← Category.assoc (P.map j'.op), φ.naturality]
-  simp only [Functor.comp_map, Category.assoc, ← Q.map_comp]
-  congr 2
 
 /-- A family of sections is compatible as soon as any two of its sections are restrictions of a
 common section over an open containing both of their domains. -/

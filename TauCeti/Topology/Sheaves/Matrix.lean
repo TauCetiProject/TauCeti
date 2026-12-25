@@ -27,6 +27,12 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TopologicalSpace.Opens
 
+/-- A morphism of rings preserves rectangular matrix multiplication entrywise. -/
+theorem RingCat.map_matrix_mul {R S : RingCat} (f : R ⟶ S) {m n l : Type*} [Fintype n]
+    (A : Matrix m n R) (B : Matrix n l R) :
+    (A * B).map f = A.map f * B.map f :=
+  Matrix.map_mul (f := f.hom)
+
 namespace TopCat.Sheaf
 
 universe u
@@ -64,11 +70,6 @@ end
 
 variable (R : Sheaf RingCat.{u} X) (V : ι → Opens X) (j : ∀ i, V i ⟶ U) (hc : U ≤ iSup V)
 
-private theorem map_mul_restrict {l : Type*} [Fintype n] {W : Opens X} (k : W ⟶ U)
-    (A : Matrix m n (R.obj.obj (op U))) (B : Matrix n l (R.obj.obj (op U))) :
-    (A * B).map (R.obj.map k.op) = A.map (R.obj.map k.op) * B.map (R.obj.map k.op) :=
-  Matrix.map_mul (f := (R.obj.map k.op).hom)
-
 section
 variable [Fintype m] [DecidableEq m]
 
@@ -93,11 +94,11 @@ theorem isUnit_matrix_iff_of_cover (A : Matrix m m (R.obj.obj (op U))) :
   refine ⟨⟨A, B, ?_, ?_⟩, rfl⟩
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    rw [map_mul_restrict, hB, Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [RingCat.map_matrix_mul, hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.mul_val_inv (h i)
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    rw [map_mul_restrict, hB, Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [RingCat.map_matrix_mul, hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.val_inv_mul (h i)
 
 end
@@ -129,11 +130,11 @@ theorem matrix_mul_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op W)))
     Matrix.ext fun i l ↦ ConcreteCategory.congr_hom (hn k) (G i l)
   constructor
   · intro he k
-    rw [← left, ← right, ← map_mul_restrict, ← map_mul_restrict, he]
+    rw [← left, ← right, ← RingCat.map_matrix_mul, ← RingCat.map_matrix_mul, he]
   · intro he
     apply R.matrix_ext_of_cover W' jW hW
     intro k
-    rw [map_mul_restrict, map_mul_restrict, left, right, he]
+    rw [RingCat.map_matrix_mul, RingCat.map_matrix_mul, left, right, he]
 
 include hc hW hn in
 /-- Rectangular solutions of `A * G|W = σ(G) * B` agreeing on overlaps glue uniquely. -/
