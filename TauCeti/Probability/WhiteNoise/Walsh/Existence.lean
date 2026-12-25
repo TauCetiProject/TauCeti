@@ -221,19 +221,6 @@ theorem exists_of_le [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   exists_isWalshIntegral hW hI.isPredictableField
     (hI.ae_fieldEnergy_lt_top.mono fun ω hω ↦ (monotone_fieldEnergy ν g ω hS).trans_lt hω)
 
-/-- Convergence of the mean energies of the differences to zero is convergence in `L²`. -/
-private theorem tendsto_eLpNorm_field_sub [SFinite P] [SFinite ν] {ι : Type*} {l : Filter ι}
-    {G : ι → ℝ≥0 → E → Ω → ℝ} (hg : IsPredictableField ℱ g) (hG : ∀ i, IsPredictableField ℱ (G i))
-    (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (G i - g) T ω ∂P) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ (G i - g) z.1.1 z.2 z.1.2) 2
-      (((Probability.timeMeasure T).prod P).prod ν)) l (𝓝 0) := by
-  have h' := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp h
-  rw [ENNReal.zero_rpow_of_pos (by positivity)] at h'
-  refine h'.congr fun i ↦ ?_
-  rw [Function.comp_apply,
-    ← eLpNorm_two_sq_eq_lintegral_fieldEnergy ((hG i).sub hg).measurable P T,
-    ENNReal.pow_rpow_inv_natCast two_ne_zero]
-
 /-- The elementary case of `tendsto_eLpNorm_sub`, from which the isometry is deduced. -/
 private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
@@ -245,7 +232,8 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
   have hg := hI.isPredictableField
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
-  have hN := tendsto_eLpNorm_field_sub hg hpm h
+  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy
+    (fun n ↦ ((hpm n).sub hg).measurable) h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hN
     (fun _ ↦ zero_le) fun n ↦ ?_
   have hlim : TendstoInMeasure P (fun m ↦ (p n).2 T - (p m).2 T) atTop ((p n).2 T - I) :=
@@ -265,7 +253,8 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
         exact MeasureTheory.eLpNorm_sub_le one_le_two
     _ ≤ N ((p n).1 - g) + δ := by gcongr
 
-/-- **The Walsh isometry**, as an equality of `L²` norms. -/
+/-- **The Walsh isometry**, as an equality of `L²` norms: if the mean energy of `g` is finite, the
+norm of its Walsh integral in `L²(P)` is the norm of `g` in `L²((0, T] × Ω × E)`. -/
 theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
     eLpNorm I 2 P = eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
@@ -276,8 +265,8 @@ theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
   have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
-  have hN := tendsto_eLpNorm_field_sub hI.isPredictableField
-    (fun n ↦ elementaryWalsh.isPredictableField (hp n)) hpg
+  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun n ↦
+    ((elementaryWalsh.isPredictableField (hp n)).sub hI.isPredictableField).measurable) hpg
   have h₁ : Tendsto (fun n ↦ eLpNorm ((p n).2 T) 2 P) atTop (𝓝 (eLpNorm I 2 P)) := by
     simpa using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
       (hd.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
@@ -297,8 +286,8 @@ theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
     (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (G i - g) T ω ∂P) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (K i - I) 2 P) l (𝓝 0) := by
   have := hW.isProbabilityMeasure
-  refine (tendsto_eLpNorm_field_sub hI.isPredictableField (fun i ↦ (hK i).isPredictableField)
-    h).congr' ?_
+  refine (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun i ↦
+    ((hK i).isPredictableField.sub hI.isPredictableField).measurable) h).congr' ?_
   filter_upwards [h.eventually_ne ENNReal.zero_ne_top] with i hi
   exact (((hK i).sub hI).eLpNorm_two hW hi).symm
 

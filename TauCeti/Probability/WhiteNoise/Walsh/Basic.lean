@@ -91,9 +91,9 @@ theorem isWalshIntegral_of_mem {p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 �
   ⟨elementaryWalsh.isPredictableField hp, fun _ ↦ p, fun _ ↦ hp,
     tendstoInFieldEnergy_const _, tendstoInMeasure_const _⟩
 
-/-- For `a` bounded and known at the time `r`, and `A` measurable of finite measure, the Walsh integral
-of `1_{(r, r']}(s) a(ω) 1_A(y)` up to `T` is `a (M_{r' ∧ T}(A) - M_{r ∧ T}(A))`, where `M` is the
-martingale measure of the noise. -/
+/-- For `a` bounded and known at the time `r`, and `A` measurable of finite measure, the Walsh
+integral of `1_{(r, r']}(s) a(ω) 1_A(y)` up to `T` is `a (M_{r' ∧ T}(A) - M_{r ∧ T}(A))`, where `M`
+is the martingale measure of the noise. -/
 theorem isWalshIntegral_step {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, ∀ ω, |a ω| ≤ C)
     (ha : Measurable[ℱ r] a) {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) (T : ℝ≥0) :
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y)
@@ -130,8 +130,8 @@ theorem aestronglyMeasurable (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsI
   exact h.aestronglyMeasurable fun n ↦ (elementaryWalsh.measurable hW (hp n) T).aestronglyMeasurable
 
 /-- The integrand of a Walsh integral may be replaced by a predictable field that agrees with it at
-almost all times and points, for almost every sample point, and the integral may be changed on a null
-event. -/
+almost all times and points, for almost every sample point, and the integral may be changed on a
+null event. -/
 theorem congr (hI : IsWalshIntegral ℱ t₀ W P T g I) (hh : IsPredictableField ℱ h)
     (hgh : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, g z.1 z.2 ω = h z.1 z.2 ω)
     (hIJ : I =ᵐ[P] J) : IsWalshIntegral ℱ t₀ W P T h J := by

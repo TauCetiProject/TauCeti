@@ -102,8 +102,8 @@ theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, �
   Submodule.subset_span ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩
 
 /-- **Induction on elementary integrals.** A property of the elementary integrals holds for all of
-them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)`, with `a` and `A` as in `step_mem`,
-and for zero, and is preserved by sums and constant multiples. -/
+them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)`, with `a` and `A` as in
+`step_mem`, and for zero, and is preserved by sums and constant multiples. -/
 @[elab_as_elim]
 theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
     (hp : p ∈ elementaryWalsh ℱ t₀ W)
@@ -401,7 +401,7 @@ private theorem exists_lintegral_section_le (hp : p ∈ elementaryWalsh ℱ t₀
     rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hmem.eLpNorm_ne_top]
     refine (eLpNorm_const_smul_le (c := (Ioc r r').indicator 1 s * a ω)).trans ?_
     gcongr
-    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal, abs_mul]
+    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofNNReal_toNNReal, abs_mul]
     refine ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_left (abs_nonneg _) ?_).trans (hC ω))
     by_cases hs : s ∈ Ioc r r' <;> simp [hs]
   | zero => exact ⟨0, fun s ω ↦ by simp⟩
@@ -414,38 +414,13 @@ private theorem exists_lintegral_section_le (hp : p ∈ elementaryWalsh ℱ t₀
     exact ⟨‖c‖₊ * K, fun s ω ↦
       (eLpNorm_const_smul_le (c := c)).trans (mul_le_mul_right (hK s ω) _)⟩
 
-/-- The energy of `g` over the times in `(u, v]`. -/
-private noncomputable def slabEnergy (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (u v : ℝ≥0) (ω : Ω) :
-    ℝ≥0∞ :=
-  ∫⁻ z in Ioc u v ×ˢ univ, ‖g z.1 z.2 ω‖ₑ ^ 2 ∂nnvolume.prod ν
-
-private theorem fieldEnergy_eq_slabEnergy [SFinite ν] (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
-    fieldEnergy ν g T ω = slabEnergy ν g 0 T ω := by
-  rw [slabEnergy, fieldEnergy_def, Probability.timeMeasure_eq_nnvolume_restrict,
-    ← Measure.prod_restrict, Measure.restrict_univ]
-
-private theorem slabEnergy_add (g : ℝ≥0 → E → Ω → ℝ) {u v : ℝ≥0} (huv : u ≤ v)
-    (ω : Ω) : slabEnergy ν g 0 u ω + slabEnergy ν g u v ω = slabEnergy ν g 0 v ω := by
-  rw [slabEnergy, slabEnergy, slabEnergy, ← lintegral_union (measurableSet_Ioc.prod .univ)
-    ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), ← union_prod,
-    Ioc_union_Ioc_eq_Ioc zero_le huv]
-
-private theorem slabEnergy_le [SFinite ν] {g : ℝ≥0 → E → Ω → ℝ} {ω : Ω}
-    (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
-    {K : ℝ≥0} (hK : ∀ s ω, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) (u v : ℝ≥0) :
-    slabEnergy ν g u v ω ≤ K * (v - u : ℝ≥0) := by
-  rw [slabEnergy, ← Measure.prod_restrict, Measure.restrict_univ,
-    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
-  refine (lintegral_mono fun s ↦ hK s ω).trans_eq ?_
-  simp
-
 /-- Elementary integrands have finite energy at every sample point. -/
 theorem fieldEnergy_lt_top [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (ω : Ω) :
     fieldEnergy ν p.1 T ω < ∞ := by
   obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
-  rw [fieldEnergy_eq_slabEnergy]
-  exact (slabEnergy_le ((isPredictableField hp).measurable_section ω) hK 0 T).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top)
+  refine (fieldEnergy_le_add_mul ((isPredictableField hp).measurable_section ω) (hK · ω)
+    (zero_le (a := T))).trans_lt ?_
+  simp [fieldEnergy_def, ENNReal.mul_lt_top]
 
 /-- **Cutting off on a grid.** The elementary integrand is switched off at the first grid point
 `j κ` at which its energy exceeds `δ`. Up to the time `k κ` this gives an elementary integral `q`,
@@ -480,24 +455,25 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
     · by_cases hωF : ω ∈ F
       · have hle : ∫⁻ z, ‖q.1 z.1 z.2 ω + (Ioc u v).indicator 1 z.1 * F.indicator 1 ω *
             p.1 z.1 z.2 ω‖ₑ ^ 2 ∂nnvolume.prod ν ≤
-            fieldEnergy ν p.1 u ω + slabEnergy ν p.1 u v ω := by
-          refine le_trans ?_ (add_le_add ((hen ω).trans (min_le_left _ _)) le_rfl)
-          rw [slabEnergy, ← lintegral_indicator (measurableSet_Ioc.prod .univ),
+            fieldEnergy ν p.1 v ω := by
+          rw [← fieldEnergy_add_setLIntegral_prod p.1 huv]
+          refine le_trans ?_ (add_le_add_left ((hen ω).trans (min_le_left _ _)) _)
+          rw [← lintegral_indicator (measurableSet_Ioc.prod .univ),
             ← lintegral_add_left (((isPredictableField hq).measurable_section
               ω).eNorm.pow_const 2)]
           refine lintegral_mono fun z ↦ ?_
           by_cases hz : z.1 ∈ Ioc u v
           · simp [hz, hωF, hzero _ _ _ hz.1]
           · simp [hz]
-        refine hle.trans (le_min ?_ ?_)
-        · rw [fieldEnergy_eq_slabEnergy, fieldEnergy_eq_slabEnergy, slabEnergy_add _ huv]
-        · exact add_le_add hωF
-            ((slabEnergy_le (hpm.measurable_section ω) hK u v).trans_eq (by rw [hsub]))
+        refine hle.trans (le_min le_rfl ?_)
+        rw [← hsub]
+        exact (fieldEnergy_le_add_mul (hpm.measurable_section ω) (hK · ω) huv).trans
+          (add_le_add_left hωF _)
       · simpa [hωF] using ⟨(hen ω).trans ((min_le_left _ _).trans
           (monotone_fieldEnergy ν p.1 ω huv)), (hen ω).trans (min_le_right _ _)⟩
 
-/-- **The energy estimate.** The probability that an elementary integral is at least `ε` is bounded
-by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
+/-- **The energy estimate.** The probability that an elementary integral is at least `ε` in absolute
+value is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
 theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |p.2 T ω|} ≤

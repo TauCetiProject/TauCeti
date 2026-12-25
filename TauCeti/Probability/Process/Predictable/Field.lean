@@ -197,8 +197,20 @@ theorem fieldEnergy_sub_le_two_mul {T : ℝ≥0} {ω : Ω}
     (g := fun z ↦ h z.1 z.2 ω) (h := 0)
     (by simpa only [Pi.zero_apply, sub_zero] using (hg.eNorm.pow_const 2).aemeasurable)
 
-/-- The square root of the energy is subadditive: if the energies of `g` and `h` are at most `a²` and
-`b²`, then the energy of `g + h` is at most `(a + b)²`. -/
+/-- A constant factor `c` multiplies the energy by `c²`. -/
+theorem fieldEnergy_const_smul (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (c : ℝ) (T : ℝ≥0) (ω : Ω) :
+    fieldEnergy ν (c • g) T ω = ‖c‖ₑ ^ 2 * fieldEnergy ν g T ω := by
+  simp only [fieldEnergy_def, Pi.smul_apply, eNorm_smul, mul_pow]
+  exact lintegral_const_mul' _ _ (by finiteness)
+
+/-- A field and its negative have the same energy. -/
+@[simp]
+theorem fieldEnergy_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
+    fieldEnergy ν (-g) T ω = fieldEnergy ν g T ω := by
+  simp [fieldEnergy_def]
+
+/-- The square root of the energy is subadditive: if the energies of `g` and `h` are at most `a²`
+and `b²`, then the energy of `g + h` is at most `(a + b)²`. -/
 theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
     (hh : Measurable fun z : ℝ≥0 × E ↦ h z.1 z.2 ω) {a b : ℝ≥0∞}
     (hga : fieldEnergy ν g T ω ≤ a ^ 2) (hhb : fieldEnergy ν h T ω ≤ b ^ 2) :
@@ -258,6 +270,28 @@ theorem fieldEnergy_eq_setLIntegral {ω : Ω} (hg : Measurable fun z : ℝ≥0 �
   rw [fieldEnergy_def,
     lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable,
     Probability.timeMeasure_eq_nnvolume_restrict]
+
+/-- The energy up to `v` is the energy up to `u ≤ v` plus the energy over the times in `(u, v]`. -/
+theorem fieldEnergy_add_setLIntegral_prod (g : ℝ≥0 → E → Ω → ℝ) {u v : ℝ≥0} (huv : u ≤ v) (ω : Ω) :
+    fieldEnergy ν g u ω + ∫⁻ z in Ioc u v ×ˢ univ, ‖g z.1 z.2 ω‖ₑ ^ 2 ∂nnvolume.prod ν =
+      fieldEnergy ν g v ω := by
+  have h (T : ℝ≥0) : (Probability.timeMeasure T).prod ν =
+      (nnvolume.prod ν).restrict (Ioc 0 T ×ˢ univ) := by
+    rw [Probability.timeMeasure_eq_nnvolume_restrict, ← Measure.prod_restrict,
+      Measure.restrict_univ]
+  rw [fieldEnergy_def, fieldEnergy_def, h, h, ← lintegral_union (measurableSet_Ioc.prod .univ)
+    ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), ← union_prod,
+    Ioc_union_Ioc_eq_Ioc zero_le huv]
+
+/-- If the sections of a field at fixed times have squared `L²(ν)` norm at most `K`, its energy grows
+at most at the rate `K`. -/
+theorem fieldEnergy_le_add_mul {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) {K : ℝ≥0∞}
+    (hK : ∀ s, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) {u v : ℝ≥0} (huv : u ≤ v) :
+    fieldEnergy ν g v ω ≤ fieldEnergy ν g u ω + K * (v - u : ℝ≥0) := by
+  rw [← fieldEnergy_add_setLIntegral_prod g huv, ← Measure.prod_restrict, Measure.restrict_univ,
+    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
+  gcongr
+  exact (lintegral_mono hK).trans_eq (by simp)
 
 /-- The mean energy of a jointly measurable field is its squared `L²` norm in time, sample point and
 space. -/
@@ -379,6 +413,19 @@ theorem tendstoInFieldEnergy_of_tendsto_lintegral
   exact (measure_mono fun ω hω ↦ (min_le_left ε 1).trans hω).trans
     (meas_ge_le_lintegral_div (hfg i) hδ hδ')
 
+/-- Convergence of the mean energies of the differences to zero is convergence in `L²`, in time,
+sample point and space. -/
+theorem tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy [SFinite P] [SFinite ν]
+    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
+    (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (f i - g) T ω ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ (f i - g) z.1.1 z.2 z.1.2) 2
+      (((Probability.timeMeasure T).prod P).prod ν)) l (𝓝 0) := by
+  have h' := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp h
+  rw [ENNReal.zero_rpow_of_pos (by positivity)] at h'
+  refine h'.congr fun i ↦ ?_
+  rw [Function.comp_apply, ← eLpNorm_two_sq_eq_lintegral_fieldEnergy (hfg i) P T,
+    ENNReal.pow_rpow_inv_natCast two_ne_zero]
+
 /-- If the energies of the differences tend to zero almost surely, the fields converge in energy, in
 probability. -/
 theorem tendstoInFieldEnergy_of_ae_tendsto [IsFiniteMeasure P] [l.IsCountablyGenerated]
@@ -389,8 +436,8 @@ theorem tendstoInFieldEnergy_of_ae_tendsto [IsFiniteMeasure P] [l.IsCountablyGen
   exact tendsto_measure_ge_of_ae_eventually_le (F := fun _ _ ↦ δ) hfg (fun _ ↦ measurable_const)
     (by simp [hδε.not_ge, tendsto_const_nhds]) (h.mono fun ω hω ↦ hω.eventually_le_const hδ)
 
-/-- The cutoffs of a predictable field at the levels `n` converge to it in energy, in probability, if
-its energy is almost surely finite: almost surely they are eventually inactive. -/
+/-- The cutoffs of a predictable field at the levels `n` converge to it in energy, in probability,
+if its energy is almost surely finite: almost surely they are eventually inactive. -/
 theorem IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff [SFinite ν] [IsFiniteMeasure P]
     (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞) :
     TendstoInFieldEnergy P ν T (fun n : ℕ ↦ TauCeti.fieldEnergyCutoff ν n g) atTop g := by
