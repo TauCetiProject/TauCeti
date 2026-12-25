@@ -69,11 +69,11 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   space, `innerSL ℝ p ∈ D⁻u(x)` exactly when `p` lies in `TauCeti.subdifferential` for the inner
   product pairing;
 * `ContinuousOn.subset_closure_setOf_nonempty_frechetSuperdifferential` — for `u` continuous on
-  an open subset `Ω` of a finite-dimensional space, the points of `Ω` where `D⁺u` is nonempty are
-  dense in `Ω`, and likewise for `D⁻u`;
+  an open subset `Ω` of a finite-dimensional normed space, the points of `Ω` where `D⁺u` is
+  nonempty are dense in `Ω`, and likewise for `D⁻u`;
 * `TauCeti.frechetSubdifferential_norm_zero` and `TauCeti.frechetSuperdifferential_norm_zero` —
-  for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
-  space, `D⁺` is empty.
+  for the norm at `0` of a normed space, `D⁻` is the closed unit ball of the dual space and, if the
+  space is nontrivial, `D⁺` is empty.
 
 The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
 strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in

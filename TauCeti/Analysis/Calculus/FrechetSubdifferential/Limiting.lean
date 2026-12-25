@@ -481,11 +481,8 @@ private theorem comp_outCLM_mem_clarkeSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outCL
     (hf' : f' ∈ clarkeSubdiff f x) :
     f' ∘L outCLM ℝ E ∈ clarkeSubdiff (f ∘ outCLM ℝ E) (mk x) := by
   refine mem_clarkeSubdiff_iff.2 fun d ↦ (mem_clarkeSubdiff_iff.1 hf' (outCLM ℝ E d)).trans ?_
-  have hadd : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • outCLM ℝ E d) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := by
-    refine Tendsto.mono_left ?_ (prod_mono le_rfl nhdsWithin_le_nhds)
-    rw [← nhds_prod_eq]
-    exact (by fun_prop : Continuous fun p : E × ℝ ↦ p.1 + p.2 • outCLM ℝ E d).tendsto' _ _
-      (by simp)
+  have hadd : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • outCLM ℝ E d) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) :=
+    tendsto_fst.comp (tendsto_add_smul_fst_nhds_prod_nhdsGT x (outCLM ℝ E d))
   have hmk : Tendsto (fun p : E × ℝ ↦ (mk p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (mk x) ×ˢ 𝓝[>] 0) :=
     (continuous_mk.tendsto x).prodMap tendsto_id
   -- The difference quotients of `f` near `x` are those of `f ∘ outCLM ℝ E` near `mk x`.
@@ -552,19 +549,15 @@ theorem clarkeSubdiff_eq_convexHull_limitingSubdiff [FiniteDimensional ℝ E]
   have hζ' := clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed hg
     (comp_outCLM_mem_clarkeSubdiff hfg hζ)
   -- Pull back along the quotient map.
-  let L : StrongDual ℝ (SeparationQuotient E) →ₗ[ℝ] StrongDual ℝ E :=
-    ((ContinuousLinearMap.compL ℝ E (SeparationQuotient E) ℝ).flip (mkCLM ℝ E)).toLinearMap
-  have hL (w) : L w = w ∘L mkCLM ℝ E := by
-    simp [L, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply]
-  have him := mem_image_of_mem L hζ'
-  rw [LinearMap.image_convexHull, hL] at him
+  have him := mem_image_of_mem ((mkCLM ℝ E).lcomp ℝ) hζ'
+  rw [LinearMap.image_convexHull, ContinuousLinearMap.lcomp_apply] at him
   have hζq : ζ = (ζ ∘L outCLM ℝ E) ∘L mkCLM ℝ E := by
     ext y
     simpa only [ContinuousLinearMap.comp_apply, mkCLM_apply] using
       ((hmk y).map ζ.continuous).eq.symm
   rw [hζq]
   refine convexHull_mono (image_subset_iff.2 fun w hw ↦ ?_) him
-  rw [mem_preimage, hL]
+  rw [mem_preimage, ContinuousLinearMap.lcomp_apply]
   exact comp_mkCLM_mem_limitingSubdiff hfg hw
 
 end Real
