@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.Probability.GaltonWatson.GenerationSize
+import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.GaltonWatson.Survival.Basic
+import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.IndependentSeries.LevyOttaviani
 import TauCeti.Probability.ProductMeasure
@@ -132,34 +134,19 @@ private theorem infinitePi_real_lt_abs_sum_le (hcrit : ν.offspringMean = 1)
     (ha : 0 < a) :
     (infinitePi fun _ : ℕ ↦ ν).real {x | a < |∑ i ∈ s, ((x i : ℝ) - 1)|} ≤
       m * Var[fun k : ℕ ↦ (k : ℝ); ν] / a ^ 2 := by
-  set P := infinitePi fun _ : ℕ ↦ ν
-  set X : ℕ → (ℕ → ℕ) → ℝ := fun i x ↦ (x i : ℝ) - 1
-  have hX := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hL2 (i : ℕ) : MemLp (X i) 2 P :=
-    ((memLp_two_of_variance_ne_zero (by fun_prop) hvar.ne').sub (memLp_const 1)
-      ).comp_measurePreserving ⟨hX.measurable i, hX.map_eq i⟩
-  have hvarX (i : ℕ) : Var[X i; P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
-    ((hX.hasLaw i).variance_fun_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) (by fun_prop)).trans
-      (variance_sub_const (by fun_prop) 1)
-  have hmean (i : ℕ) : P[X i] = 0 := by
-    refine ((hX.hasLaw i).integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) (by fun_prop)).trans ?_
-    rw [integral_sub (offspringMean_lt_top_iff.1 (by simp [hcrit])) (integrable_const 1),
-      integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit]
-    simp
-  have h0 : P[∑ i ∈ s, X i] = 0 := by
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum _ fun i _ ↦ (hL2 i).integrable one_le_two]
-    exact Finset.sum_eq_zero fun i _ ↦ hmean i
-  have hV : Var[∑ i ∈ s, X i; P] ≤ m * Var[fun k : ℕ ↦ (k : ℝ); ν] := by
-    rw [IndepFun.variance_sum (fun i _ ↦ hL2 i) fun i _ j _ hij ↦
-      (hX.comp (f := fun k : ℕ ↦ (k : ℝ) - 1) (by fun_prop)).indepFun hij]
-    simp only [hvarX, Finset.sum_const, nsmul_eq_mul]
-    gcongr
+  have hν := memLp_two_of_variance_ne_zero (by fun_prop) hvar.ne'
+  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
+    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  -- The sum of the offspring numbers has the law of the offspring of `#s` individuals.
+  have hlaw := ν.hasLaw_finset_sum_infinitePi_convolutionPower s
+  rw [← gwKernel_apply] at hlaw
   have h := ENNReal.toReal_le_of_le_ofReal (div_nonneg (variance_nonneg _ _) (sq_nonneg a))
-    (meas_ge_le_variance_div_sq (memLp_finsetSum' s fun i _ ↦ hL2 i) ha)
-  rw [h0] at h
-  refine (measureReal_mono (Set.ofPred_subset_ofPred.2 fun x hx ↦ ?_)).trans (h.trans (by gcongr))
-  simpa [X] using hx.le
+    (meas_ge_le_variance_div_sq (memLp_gwKernel_apply hν s.card) ha)
+  rw [integral_gwKernel_apply, hmean, mul_one, variance_gwKernel_apply hν] at h
+  have hevent := hlaw.measureReal_eq (p := fun k : ℕ ↦ a ≤ |(k : ℝ) - s.card|) .of_discrete
+  refine (measureReal_mono (Set.ofPred_subset_ofPred.2 fun x hx ↦ ?_)).trans
+    (hevent.trans_le (h.trans (by gcongr)))
+  simpa using hx.le
 
 /-- For critical offspring numbers of variance `σ² > 0`, the walk reaches `(-∞, -r]` within `m`
 steps with probability at most `18 m σ² / r²`. -/

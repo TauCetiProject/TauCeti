@@ -9,6 +9,7 @@ public import TauCeti.Probability.GaltonWatson.HeightMaximum
 import TauCeti.Examples.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Examples.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Examples: the maximum of the height process of a critical forest
@@ -50,11 +51,12 @@ example {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) : ∃ η > (0 : ℝ), ∀ n 
 
 /-! ### The hypotheses are needed -/
 
-variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
+variable {ν : Measure ℕ}
 
 /-- If almost surely every vertex has a child, the height process reaches `m` within `m` steps with
 probability `1`. -/
-theorem infinitePi_real_exists_le_forestHeight_eq_one (h0 : ν {0} = 0) (m : ℕ) :
+theorem infinitePi_real_exists_le_forestHeight_eq_one [IsProbabilityMeasure ν] (h0 : ν {0} = 0)
+    (m : ℕ) :
     (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k ≤ m, m ≤ forestHeight x k} = 1 := by
   have hpos : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i ≠ 0 := ae_all_iff.2 fun i ↦
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
@@ -64,7 +66,8 @@ theorem infinitePi_real_exists_le_forestHeight_eq_one (h0 : ν {0} = 0) (m : ℕ
   rw [measureReal_congr (Filter.eventuallyEqSet_univ.2 hone), probReal_univ]
 
 /-- If almost surely every vertex has a child, the exponential tail at the scale `√m` fails. -/
-theorem not_exists_infinitePi_real_exists_le_forestHeight_le (h0 : ν {0} = 0) :
+theorem not_exists_infinitePi_real_exists_le_forestHeight_le [IsProbabilityMeasure ν]
+    (h0 : ν {0} = 0) :
     ¬∃ c > (0 : ℝ), ∀ m h : ℕ,
       (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k ≤ m, h ≤ forestHeight x k} ≤
         Real.exp (1 - c * (h / √m)) := by
@@ -94,6 +97,10 @@ example (m a : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k ≤ m, a + 0 ≤ forestHeight x k} =
       infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k ≤ m, a ≤ forestHeight x k} *
         infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k ≤ m, 0 ≤ forestHeight x k} := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   have h : {x : ℕ → ℕ | ∃ k ≤ m, 0 ≤ forestHeight x k} = Set.univ :=
     Set.eq_univ_of_forall fun _ ↦ ⟨0, m.zero_le, Nat.zero_le _⟩
   rw [h, measure_univ, mul_one, add_zero]

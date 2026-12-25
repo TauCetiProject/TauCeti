@@ -94,19 +94,17 @@ example : bgwLaw (dirac 1) {T | ¬T.IsFinite} = 1 := by
   rw [bgwLaw_not_isFinite, infinitePi_dirac fun _ : ℕ ↦ 1]
   exact dirac_apply_of_mem fun n ↦ by simp [forestWalk_eq_sum]
 
-/-! ### The height of the first trees -/
+/-! ### The height of the first tree -/
 
 /-- The height process reaches `1` before the walk first equals `-1` exactly when the first tree has
 an edge, with probability `1 - ν {0}`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k : ℕ,
-      k < Function.hittingAfter (forestWalk x) {-((1 : ℕ) : ℤ)} 0 ∧ 1 ≤ forestHeight x k} =
-        1 - ν {0} := by
-  have h : {F : Fin 1 → LocallyFiniteTree | ∃ i, (F i).generationSize 1 ≠ 0} =
-      {F | F 0 ∈ rootDegree ⁻¹' {0}ᶜ} := by
-    ext F
+      k < Function.hittingAfter (forestWalk x) {-1} 0 ∧ 1 ≤ forestHeight x k} = 1 - ν {0} := by
+  have h : {T : LocallyFiniteTree | T.generationSize 1 ≠ 0} = rootDegree ⁻¹' {0}ᶜ := by
+    ext T
     simp
-  rw [← bgwForestLaw_exists_generationSize_ne_zero, h, bgwForestLaw_one_preimage,
+  rw [← bgwLaw_generationSize_ne_zero, h,
     ← map_apply measurable_rootDegree (measurableSet_singleton 0).compl, map_rootDegree_bgwLaw,
     prob_compl_eq_one_sub (measurableSet_singleton 0)]
 

@@ -45,7 +45,8 @@ vertices of a BGW forest.
 * `MeasureTheory.Measure.bgwForestLaw_exists_not_isFinite` and
   `MeasureTheory.Measure.bgwLaw_not_isFinite`: the probability of an infinite tree is that of a
   walk without first passage.
-* `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero`: one of the trees reaches
+* `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero` and
+  `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero`: one of the trees, or the tree, reaches
   generation `h` with the probability that the height process reaches `h` before the first passage.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
@@ -213,6 +214,17 @@ theorem bgwForestLaw_exists_generationSize_ne_zero (r h : ℕ) :
         List.isForestCode_iff_existsUnique.1 (firstPassageWord_eq_some_iff.1 hw).1
       rw [exists_lt_hittingAfter_le_forestHeight_iff hw]
       simp [PlaneForest.degrees_injective.eq_iff]
+
+omit [IsProbabilityMeasure ν] in
+/-- **The height of a BGW tree.** The BGW tree reaches generation `h` with the probability that the
+height process of an independent sequence of law `ν` reaches `h` before its walk first equals `-1`.
+The tree may be infinite, and the walk may never equal `-1`. -/
+theorem bgwLaw_generationSize_ne_zero (h : ℕ) :
+    bgwLaw ν {T | T.generationSize h ≠ 0} =
+      infinitePi (fun _ : ℕ ↦ ν)
+        {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-1} 0 ∧ h ≤ forestHeight x k} := by
+  rw [← bgwForestLaw_one_preimage]
+  simpa using bgwForestLaw_exists_generationSize_ne_zero ν 1 h
 
 /-! ### The number of vertices -/
 
