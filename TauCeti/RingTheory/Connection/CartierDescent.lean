@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Evaluation
-public import TauCeti.RingTheory.Kaehler.FrobeniusKernel
+public import TauCeti.RingTheory.Kaehler.Frobenius.Kernel
 
 /-!
 # Cartier descent in coordinates: injectivity
@@ -18,7 +18,7 @@ horizontal elements, the natural map `A ⊗[A'] P → M` is injective, with neit
 vanishing of the `p`-curvature assumed.
 
 The connection-free converse (identifying `N` with the kernel of `d ⊗ 1` on `A ⊗[A'] N` and
-showing `ker d = A'`) lives in `TauCeti.RingTheory.Kaehler.FrobeniusKernel`.
+showing `ker d = A'`) lives in `TauCeti.RingTheory.Kaehler.Frobenius.Kernel`.
 
 ## References
 
