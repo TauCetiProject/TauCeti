@@ -28,6 +28,11 @@ For a compactly supported `C¹` function `w` on a finite-dimensional real space 
 against every additive Haar measure (`TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul`).
 It is the vanishing of the integral of the divergence of the compactly supported field `w F`.
 
+More generally, on a finite-dimensional real normed space with an additive Haar measure, the
+integral of the divergence `trace (DF)` of any differentiable vector field `F` vanishes whenever
+`F` is compactly supported (`TauCeti.integral_trace_fderiv_eq_zero_of_hasCompactSupport`) or
+integrable (`TauCeti.integral_trace_fderiv_eq_zero_of_integrable`).
+
 For the radial field `‖x‖ ^ s x` on an inner product space of dimension `n`, whose divergence is
 `(n + s) ‖x‖ ^ s` away from the origin, this gives, for `w` vanishing near the origin,
 
@@ -40,12 +45,12 @@ representation of Hardy's inequality.
 
 * `TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul`: integration by parts against a
   vector field.
+* `TauCeti.integral_norm_rpow_mul_fderiv_apply_self`: its form for the radial fields
+  `‖x‖ ^ s x`.
 * `TauCeti.integral_trace_fderiv_eq_zero_of_hasCompactSupport` and
   `TauCeti.integral_trace_fderiv_eq_zero_of_integrable`: the integral of the divergence
   `trace (DF)` of a differentiable vector field vanishes when `F` is compactly supported or
   integrable.
-* `TauCeti.integral_norm_rpow_mul_fderiv_apply_self`: its form for the radial fields
-  `‖x‖ ^ s x`.
 -/
 
 public section
@@ -220,15 +225,15 @@ a differentiable vector field `F` is integrable against an additive Haar measure
 integral of its divergence `trace (DF)` vanishes (trivially by `MeasureTheory.integral_undef`
 if `trace (DF)` is not integrable).
 
-On an inner product space, the analogous whole-space statement for weak divergences is
-`TauCeti.HasWeakDivergenceOn.integral_eq_zero`; here we keep the normed-space generality and
-pass to the limit directly using the expanding cutoffs of `TauCeti.exists_expanding_cutoff`. -/
+Compare `TauCeti.HasWeakDivergenceOn.integral_eq_zero` for weak divergences on an inner product
+space; this version holds on any finite-dimensional real normed space. -/
 theorem integral_trace_fderiv_eq_zero_of_integrable {F : E → E}
     (hF : Differentiable ℝ F) (hFi : Integrable F μ) :
     ∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ = 0 := by
   by_cases hdiv : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)) μ
   swap
   · exact integral_undef hdiv
+  -- Pass to the limit directly using the expanding cutoffs of `TauCeti.exists_expanding_cutoff`.
   obtain ⟨w, C, hC, hw, hlim⟩ := exists_expanding_cutoff (E := E)
   have hbound_dw (n : ℕ) (x : E) : ‖fderiv ℝ (w n) x (F x)‖ ≤ C n * ‖F x‖ :=
     (ContinuousLinearMap.le_opNorm _ _).trans

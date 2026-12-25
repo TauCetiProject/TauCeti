@@ -13,16 +13,16 @@ public import TauCeti.Probability.Distributions.Gibbs.Potential
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
-import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
 
@@ -83,7 +83,7 @@ concrete examples of classical flows.
 public section
 
 open Filter InformationTheory MeasureTheory Real Set
-open scoped ENNReal Gradient Laplacian Nat RealInnerProductSpace Topology
+open scoped ENNReal Gradient Laplacian RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -149,9 +149,10 @@ theorem contDiff_space (hh : IsClassicalFokkerPlanckFlow V h I) {t : ℝ} (ht : 
   exact contDiffOn_univ.1 hcomp
 
 /-- A classical Fokker–Planck flow on a nonempty time domain forces `exp (-V)` to be integrable
-against `volume`: otherwise `gibbsMeasure V = 0`, contradicting `∫ h t dπ = 1`. -/
+against `volume`. -/
 theorem integrable_exp_neg (hh : IsClassicalFokkerPlanckFlow V h I) (hI : I.Nonempty) :
     Integrable fun x ↦ Real.exp (-V x) := by
+  -- Otherwise `gibbsMeasure V = 0`, contradicting `∫ h t dπ = 1`.
   obtain ⟨t, ht⟩ := hI
   by_contra hnot
   have h1 := hh.integral_eq_one t ht
@@ -159,9 +160,10 @@ theorem integrable_exp_neg (hh : IsClassicalFokkerPlanckFlow V h I) (hI : I.None
   exact zero_ne_one h1
 
 /-- For a classical Fokker–Planck flow on a nonempty time domain, `gibbsMeasure V` is a probability
-measure: it cannot be the zero measure because `∫ h t dπ = 1`. -/
+measure. -/
 theorem isProbabilityMeasure_gibbsMeasure (hh : IsClassicalFokkerPlanckFlow V h I)
     (hI : I.Nonempty) : IsProbabilityMeasure (gibbsMeasure V) := by
+  -- `gibbsMeasure V` cannot be the zero measure because `∫ h t dπ = 1`.
   obtain ⟨t, ht⟩ := hI
   exact (eq_zero_or_isProbabilityMeasure (gibbsMeasure V)).resolve_left fun h0 ↦ by
     simpa [h0] using hh.integral_eq_one t ht
@@ -181,27 +183,9 @@ theorem isProbabilityMeasure_withDensity (hh : IsClassicalFokkerPlanckFlow V h I
 
 /-- At each `t ∈ I`, the relative entropy `KL(h t π ‖ π)` is finite. -/
 theorem klDiv_ne_top (hh : IsClassicalFokkerPlanckFlow V h I) {t : ℝ} (ht : t ∈ I) :
-    klDiv ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (h t x)) (gibbsMeasure V) ≠ ⊤ := by
-  have : IsProbabilityMeasure (gibbsMeasure V) := hh.isProbabilityMeasure_gibbsMeasure ⟨t, ht⟩
-  have : IsProbabilityMeasure ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (h t x)) :=
-    hh.isProbabilityMeasure_withDensity ht
-  have hac := withDensity_absolutelyContinuous (gibbsMeasure V) fun x ↦ ENNReal.ofReal (h t x)
-  rw [klDiv_eq_lintegral_klFun_of_ac hac]
-  have hkl : Integrable (fun x ↦ klFun (h t x)) (gibbsMeasure V) :=
-    (((hh.integrable_mul_log t ht).add (integrable_const (1 : ℝ))).sub (hh.integrable ht)).congr
-      (.of_forall fun _ ↦ (klFun_apply _).symm)
-  have hrn := Measure.rnDeriv_withDensity₀ (gibbsMeasure V)
-    (hh.integrable ht).aemeasurable.ennreal_ofReal
-  have heq :
-      (∫⁻ x, ENNReal.ofReal (klFun ((((gibbsMeasure V).withDensity fun y ↦
-          ENNReal.ofReal (h t y)).rnDeriv (gibbsMeasure V) x).toReal)) ∂gibbsMeasure V) =
-        ∫⁻ x, ENNReal.ofReal (klFun (h t x)) ∂gibbsMeasure V := by
-    refine lintegral_congr_ae ?_
-    filter_upwards [hrn] with x hx
-    rw [hx, ENNReal.toReal_ofReal (hh.pos t ht x).le]
-  rw [heq, ← ofReal_integral_eq_lintegral_ofReal hkl
-    (.of_forall fun x ↦ klFun_nonneg (hh.pos t ht x).le)]
-  exact ENNReal.ofReal_ne_top
+    klDiv ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (h t x)) (gibbsMeasure V) ≠ ⊤ :=
+  Measure.klDiv_withDensity_ofReal_ne_top (hh.integrable ht).aemeasurable
+    (hh.integrable_mul_log t ht)
 
 /-- At each `t ∈ I`, the real-valued relative entropy `KL(h t π ‖ π)` equals
 `∫ h t log (h t) dπ`. -/
@@ -218,22 +202,17 @@ theorem toReal_klDiv (hh : IsClassicalFokkerPlanckFlow V h I) {t : ℝ} (ht : t 
 /-- At each `t ∈ I`, the relative Fisher information `I(h t π ‖ π)` is finite. -/
 theorem relativeFisherInformation_ne_top (hh : IsClassicalFokkerPlanckFlow V h I)
     {t : ℝ} (ht : t ∈ I) :
-    (gibbsMeasure V).relativeFisherInformation (h t) ≠ ⊤ := by
-  rw [Measure.relativeFisherInformation_def,
-    ← ofReal_integral_eq_lintegral_ofReal (hh.integrable_fisher t ht)
-      (.of_forall fun x ↦ div_nonneg (sq_nonneg _) (hh.pos t ht x).le)]
-  exact ENNReal.ofReal_ne_top
+    (gibbsMeasure V).relativeFisherInformation (h t) ≠ ⊤ :=
+  Measure.relativeFisherInformation_ne_top _ (hh.integrable_fisher t ht)
 
 /-- At each `t ∈ I`, the real-valued relative Fisher information `I(h t π ‖ π)` equals
 `∫ ‖∇ (h t)‖² / h t dπ`. -/
 theorem toReal_relativeFisherInformation (hh : IsClassicalFokkerPlanckFlow V h I)
     {t : ℝ} (ht : t ∈ I) :
     ((gibbsMeasure V).relativeFisherInformation (h t)).toReal =
-      ∫ x, ‖∇ (h t) x‖ ^ 2 / h t x ∂gibbsMeasure V := by
-  rw [Measure.relativeFisherInformation_def,
-    ← ofReal_integral_eq_lintegral_ofReal (hh.integrable_fisher t ht)
-      (.of_forall fun x ↦ div_nonneg (sq_nonneg _) (hh.pos t ht x).le),
-    ENNReal.toReal_ofReal (integral_nonneg fun x ↦ div_nonneg (sq_nonneg _) (hh.pos t ht x).le)]
+      ∫ x, ‖∇ (h t) x‖ ^ 2 / h t x ∂gibbsMeasure V :=
+  Measure.toReal_relativeFisherInformation _ (.of_forall fun x ↦ (hh.pos t ht x).le)
+    (hh.integrable_fisher t ht)
 
 end IsClassicalFokkerPlanckFlow
 
@@ -258,12 +237,11 @@ private theorem trace_fderiv_entropyFlux {V h : E → ℝ} {x : E}
   have hflog : fderiv ℝ (fun y ↦ Real.log (h y) + 1) x (∇ h x) = ‖∇ h x‖ ^ 2 / h x := by
     have hd : HasFDerivAt (fun y ↦ Real.log (h y) + 1) ((h x)⁻¹ • fderiv ℝ h x) x := by
       simpa using ((hh.differentiable two_ne_zero x).hasFDerivAt.log hpos.ne').add_const (1 : ℝ)
-    rw [hd.fderiv, smul_apply, smul_eq_mul, inv_mul_eq_div,
-      ← toDual_gradient, InnerProductSpace.toDual_apply_apply (𝕜 := ℝ),
+    rw [hd.fderiv, smul_apply, smul_eq_mul, inv_mul_eq_div, ← inner_gradient_left,
       real_inner_self_eq_norm_sq]
   have hfV : fderiv ℝ V x ((Real.log (h x) + 1) • ∇ h x) =
       (Real.log (h x) + 1) * ⟪∇ V x, ∇ h x⟫ := by
-    rw [map_smul, smul_eq_mul, ← InnerProductSpace.toDual_apply_apply (𝕜 := ℝ), toDual_gradient]
+    rw [map_smul, smul_eq_mul, ← inner_gradient_left]
   rw [trace_fderiv_exp_neg_smul hV hX,
     trace_fderiv_smul hlog (hgh.differentiable one_ne_zero x), hflog, hfV,
     ← laplacian_eq_trace_fderiv_gradient]
@@ -339,23 +317,11 @@ theorem hasDerivAt_klDiv_of_isClassicalFokkerPlanckFlow {V : E → ℝ} (hV : Di
   have hF_meas : ∀ᶠ s in 𝓝 t, AEStronglyMeasurable (F s) (gibbsMeasure V) := by
     filter_upwards [hh.isOpen.mem_nhds ht] with s hs
     exact (Real.continuous_mul_log.comp (hh.contDiff_space hs).continuous).aestronglyMeasurable
-  have hF'_meas : AEStronglyMeasurable (F' t) (gibbsMeasure V) := by
-    have h0 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝[≠] (0 : ℝ)) :=
-      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-        (.of_forall fun n ↦ inv_ne_zero (by positivity))
-    have ht_add : Tendsto (fun n : ℕ ↦ t + ((n : ℝ) + 1)⁻¹) atTop (𝓝 t) := by
-      simpa [one_div] using
-        tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (ht_add.eventually (hh.isOpen.mem_nhds ht))
-    exact aestronglyMeasurable_of_tendsto_ae atTop
-      (fun k ↦ (continuous_const.mul ((Real.continuous_mul_log.comp
-        (hh.contDiff_space (hN (k + N) (Nat.le_add_left N k))).continuous).sub
-        (Real.continuous_mul_log.comp (hh.contDiff_space ht).continuous))).aestronglyMeasurable)
-      (.of_forall fun x ↦ by
-        simpa [Function.comp_def, smul_eq_mul] using
-          ((hasDerivAt_iff_tendsto_slope_zero.1 (hdiff t ht x)).comp h0).comp
-            (tendsto_add_atTop_nat N))
+  have hht : ContDiff ℝ 2 (h t) := hh.contDiff_space ht
+  have hF'_meas : AEStronglyMeasurable (F' t) (gibbsMeasure V) :=
+    ((hht.continuous_laplacian.measurable.sub
+      ((measurable_gradient V).inner (measurable_gradient (h t)))).mul
+      (hht.continuous.measurable.log.add_const 1)).aestronglyMeasurable
   obtain ⟨hF'_int, hderiv⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := gibbsMeasure V)
     (Filter.inter_mem (hh.isOpen.mem_nhds ht) hg_dom) hF_meas (hh.integrable_mul_log t ht) hF'_meas
     (.of_forall fun x s hs ↦ by simpa only [Real.norm_eq_abs] using hs.2 x)
@@ -445,34 +411,46 @@ private theorem laplacian_sub_inner_gaussianTranslate (κ : ℝ) (a : E) (t : �
   ring
 
 omit [FiniteDimensional ℝ E] in
-/-- Pointwise bounds on the Gaussian translate density and its logarithm when `‖e^{-κ s} a‖ ≤ M`. -/
+/-- Uniform bound `|α ⟪u, x⟫ - β ‖u‖²| ≤ (α M + β M²) (1 + ‖x‖)` when `‖u‖ ≤ M` and `0 ≤ α, β`. -/
+private theorem abs_mul_inner_sub_mul_norm_sq_le {α β M : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
+    (hM : 0 ≤ M) {u : E} (hu : ‖u‖ ≤ M) (x : E) :
+    |α * ⟪u, x⟫ - β * ‖u‖ ^ 2| ≤ (α * M + β * M ^ 2) * (1 + ‖x‖) := by
+  have h1 : |α * ⟪u, x⟫| ≤ α * M * ‖x‖ := by
+    rw [abs_mul, abs_of_nonneg hα, mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      ((abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hu (norm_nonneg x))) hα
+  have h2 : |β * ‖u‖ ^ 2| ≤ β * M ^ 2 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left ((sq_le_sq₀ (norm_nonneg _) hM).2 hu) hβ
+  have hαM : 0 ≤ α * M := mul_nonneg hα hM
+  have hβM : 0 ≤ β * M ^ 2 := by positivity
+  refine (abs_sub _ _).trans ?_
+  nlinarith [norm_nonneg x]
+
+omit [FiniteDimensional ℝ E] in
+/-- Pointwise bounds on the Gaussian translate density, its logarithm, and `|log h + 1|` when
+`‖e^{-κ s} a‖ ≤ M`. -/
 private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) (hM : 0 ≤ M) {a : E} {s : ℝ}
     (hs : ‖Real.exp (-κ * s) • a‖ ≤ M) (x : E) :
     let h := Real.exp (κ * ⟪Real.exp (-κ * s) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * s) • a‖ ^ 2)
     h ≤ Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2) ∧
-      |Real.log h| ≤ (κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖ ^ 2) := by
+      |Real.log h| ≤ (κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖) ∧
+      |Real.log h + 1| ≤ (κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖) := by
   intro h
-  constructor
+  have hlog : |Real.log h| ≤ (κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖) := by
+    dsimp only [h]
+    rw [Real.log_exp]
+    exact abs_mul_inner_sub_mul_norm_sq_le hκ.le (by positivity) hM hs x
+  refine ⟨?_, hlog, ?_⟩
   · dsimp only [h]
     rw [← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
     have hcs : ⟪Real.exp (-κ * s) • a, x⟫ ≤ M * ‖x‖ :=
       (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hs (norm_nonneg x))
     nlinarith [sq_nonneg (‖x‖ - 2 * M), sq_nonneg ‖Real.exp (-κ * s) • a‖]
-  · dsimp only [h]
-    rw [Real.log_exp]
-    have h1 : |κ * ⟪Real.exp (-κ * s) • a, x⟫| ≤ κ * M * ‖x‖ := by
-      rw [abs_mul, abs_of_pos hκ, mul_assoc]
-      exact mul_le_mul_of_nonneg_left
-        ((abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hs (norm_nonneg x))) hκ.le
-    have h2 : |(κ / 2) * ‖Real.exp (-κ * s) • a‖ ^ 2| ≤ (κ / 2) * M ^ 2 := by
-      rw [abs_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_left ((sq_le_sq₀ (norm_nonneg _) hM).2 hs) (by positivity)
-    have hx : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
-    have hkm : 0 ≤ κ * M := by positivity
-    have hkm2 : 0 ≤ (κ / 2) * M ^ 2 := by positivity
-    refine (abs_sub _ _).trans ?_
-    nlinarith [sq_nonneg ‖x‖]
+  · refine (abs_add_le _ _).trans ?_
+    rw [abs_one]
+    linarith [hlog, norm_nonneg x]
 
 variable [MeasureSpace E]
 
@@ -488,47 +466,10 @@ theorem isClassicalFokkerPlanckFlow_const_one [NeZero (volume : Measure E)] {V :
 
 variable [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
-/-- Polynomial-times-Gaussian integrability against the Gibbs law of `V x = (κ / 2) ‖x‖²`:
-any continuous function bounded by `C * (1 + ‖x‖ ^ 2) ^ k * exp (c * ‖x‖ ^ 2)` with `c < κ / 2`
-is integrable. -/
-private theorem integrable_of_bound_quad_pow_exp_gibbsMeasure {κ c C : ℝ} (hc : c < κ / 2) (k : ℕ)
-    {f : E → ℝ} (hf : Continuous f)
-    (hbound : ∀ x, ‖f x‖ ≤ C * (1 + ‖x‖ ^ 2) ^ k * Real.exp (c * ‖x‖ ^ 2)) :
-    Integrable f (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
-  have hsc : StrongConvexOn univ κ (fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) :=
-    strongConvexOn_iff_convex.2 (by simpa using convexOn_const (0 : ℝ) convex_univ)
-  let c' : ℝ := (c + κ / 2) / 2
-  have hc' : c' < κ / 2 := by dsimp [c']; linarith
-  have hδ : 0 < c' - c := by dsimp [c']; linarith
-  let M : ℝ := (2 * k)! / ((c' - c) / 2) ^ (2 * k) * Real.exp (c' - c)
-  have hdom : Integrable (fun x : E ↦ Real.exp (c' * ‖x‖ ^ 2))
-      (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) :=
-    hsc.integrable_exp_mul_sq_norm_gibbsMeasure hc'
-  refine (hdom.const_mul (max C 0 * M)).mono' hf.aestronglyMeasurable
-    (.of_forall fun x ↦ (hbound x).trans ?_)
-  have hpow : (1 + ‖x‖ ^ 2) ^ k ≤ (1 + ‖x‖) ^ (2 * k) := by
-    rw [pow_mul]
-    exact pow_le_pow_left₀ (by positivity) (by nlinarith [norm_nonneg x]) k
-  have hgauss := one_add_pow_mul_exp_neg_mul_sq_le hδ (2 * k) (r := ‖x‖)
-  have hexp : Real.exp (c * ‖x‖ ^ 2) =
-      Real.exp (-(c' - c) * ‖x‖ ^ 2) * Real.exp (c' * ‖x‖ ^ 2) := by
-    rw [← Real.exp_add]; congr 1; ring
-  calc C * (1 + ‖x‖ ^ 2) ^ k * Real.exp (c * ‖x‖ ^ 2)
-      = C * ((1 + ‖x‖ ^ 2) ^ k * Real.exp (-(c' - c) * ‖x‖ ^ 2)) * Real.exp (c' * ‖x‖ ^ 2) := by
-        rw [hexp]; ring
-    _ ≤ max C 0 * ((1 + ‖x‖) ^ (2 * k) * Real.exp (-(c' - c) * ‖x‖ ^ 2)) *
-          Real.exp (c' * ‖x‖ ^ 2) :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul (le_max_left C 0)
-            (mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le)
-            (by positivity) (le_max_right C 0))
-          (Real.exp_pos _).le
-    _ ≤ max C 0 * M * Real.exp (c' * ‖x‖ ^ 2) := by
-        gcongr
-
 /-- Local integrable domination of `|(Δ h - ⟪∇ V, ∇ h⟫) (log h + 1)|` for the Gaussian translate
 flow. -/
-private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
+private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ)
+    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
     let V : E → ℝ := fun x ↦ (κ / 2) * ‖x‖ ^ 2
     let h : ℝ → E → ℝ := fun s x ↦
       Real.exp (κ * ⟪Real.exp (-κ * s) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * s) • a‖ ^ 2)
@@ -537,12 +478,11 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t
   intro V h
   let M : ℝ := Real.exp (κ * (|t| + 1)) * ‖a‖
   have hM : 0 ≤ M := by positivity
-  let C : ℝ := Real.exp (κ * M ^ 2) * (κ ^ 2 * M ^ 2 + κ ^ 2 * M) *
+  let C : ℝ := Real.exp (κ * M ^ 2) * (κ ^ 2 * M + κ ^ 2 * M ^ 2) *
     (κ * M + (κ / 2) * M ^ 2 + 1)
-  let g : E → ℝ := fun x ↦ C * (1 + ‖x‖ ^ 2) ^ 2 * Real.exp ((κ / 4) * ‖x‖ ^ 2)
+  let g : E → ℝ := fun x ↦ C * ((1 + ‖x‖) ^ 2 * Real.exp ((κ / 4) * ‖x‖ ^ 2))
   have hg_int : Integrable g (gibbsMeasure V) :=
-    integrable_of_bound_quad_pow_exp_gibbsMeasure (c := κ / 4) (C := C) (by linarith) 2
-      (by fun_prop) fun x ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    (hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (by linarith) 2).const_mul C
   refine ⟨g, hg_int, ?_⟩
   filter_upwards [Metric.ball_mem_nhds t zero_lt_one] with s hs x
   have hMs : ‖Real.exp (-κ * s) • a‖ ≤ M := by
@@ -551,104 +491,92 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t
     have hdist : |s - t| < 1 := by simpa [Real.dist_eq] using Metric.mem_ball.1 hs
     nlinarith [abs_lt.1 hdist, neg_le_abs t]
   rw [laplacian_sub_inner_gaussianTranslate κ a s x, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
-  obtain ⟨hhb, hlog⟩ := gaussianTranslate_bounds hκ hM hMs x
+  obtain ⟨hhb, -, hlogb⟩ := gaussianTranslate_bounds hκ hM hMs x
   have hcoeff :
       |κ ^ 2 * ‖Real.exp (-κ * s) • a‖ ^ 2 - κ ^ 2 * ⟪Real.exp (-κ * s) • a, x⟫| ≤
-        (κ ^ 2 * M ^ 2 + κ ^ 2 * M) * (1 + ‖x‖ ^ 2) := by
-    have ha1 : |κ ^ 2 * ‖Real.exp (-κ * s) • a‖ ^ 2| ≤ κ ^ 2 * M ^ 2 := by
-      rw [abs_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_left ((sq_le_sq₀ (norm_nonneg _) hM).2 hMs) (by positivity)
-    have ha2 : |κ ^ 2 * ⟪Real.exp (-κ * s) • a, x⟫| ≤ κ ^ 2 * M * ‖x‖ := by
-      rw [abs_mul, abs_of_nonneg (sq_nonneg κ), mul_assoc]
-      exact mul_le_mul_of_nonneg_left
-        ((abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hMs (norm_nonneg x)))
-        (sq_nonneg κ)
-    have hx : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
-    have hk2m : 0 ≤ κ ^ 2 * M := by positivity
-    have hk2m2 : 0 ≤ κ ^ 2 * M ^ 2 := by positivity
-    refine (abs_sub _ _).trans ?_
-    nlinarith [sq_nonneg ‖x‖]
-  have hlogb : |Real.log (h s x) + 1| ≤ (κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖ ^ 2) := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_one]
-    linarith [hlog, sq_nonneg ‖x‖]
+        (κ ^ 2 * M + κ ^ 2 * M ^ 2) * (1 + ‖x‖) := by
+    rw [abs_sub_comm]
+    exact abs_mul_inner_sub_mul_norm_sq_le (sq_nonneg κ) (sq_nonneg κ) hM hMs x
   calc |κ ^ 2 * ‖Real.exp (-κ * s) • a‖ ^ 2 - κ ^ 2 * ⟪Real.exp (-κ * s) • a, x⟫| *
         h s x * |Real.log (h s x) + 1|
-      ≤ ((κ ^ 2 * M ^ 2 + κ ^ 2 * M) * (1 + ‖x‖ ^ 2)) *
+      ≤ ((κ ^ 2 * M + κ ^ 2 * M ^ 2) * (1 + ‖x‖)) *
           (Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) *
-          ((κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖ ^ 2)) :=
+          ((κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖)) :=
         mul_le_mul (mul_le_mul hcoeff hhb (Real.exp_pos _).le (by positivity))
           hlogb (abs_nonneg _) (by positivity)
     _ = g x := by dsimp only [g, C]; ring
 
 /-- Integrability of `h log h` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ)
+    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ h x * Real.log (h x)) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine integrable_of_bound_quad_pow_exp_gibbsMeasure (c := κ / 4)
-    (C := Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2)) (by linarith) 1 (by fun_prop)
-    fun x ↦ ?_
+  refine ((hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
+    (by linarith) 1).const_mul
+    (Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2))).mono'
+    (Real.continuous_mul_log.comp (by fun_prop : Continuous h)).aestronglyMeasurable
+    (.of_forall fun x ↦ ?_)
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), pow_one]
-  obtain ⟨h1, h2⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
+  obtain ⟨h1, h2, -⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
   calc h x * |Real.log (h x)|
       ≤ (Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) *
-          ((κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖ ^ 2)) :=
+          ((κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖)) :=
         mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
-    _ = Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖ ^ 2) *
-          Real.exp ((κ / 4) * ‖x‖ ^ 2) := by ring
+    _ = Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2) *
+          ((1 + ‖x‖) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) := by ring
 
 /-- Integrability of `‖∇ h‖ |log h + 1|` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ)
+    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ ‖∇ h x‖ * |Real.log (h x) + 1|)
       (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine integrable_of_bound_quad_pow_exp_gibbsMeasure (c := κ / 4)
-    (C := Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1)) (by linarith) 1 ?_
-    fun x ↦ ?_
+  refine ((hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
+    (by linarith) 1).const_mul
+    (Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1))).mono' ?_
+    (.of_forall fun x ↦ ?_)
   · have hcont : (fun x : E ↦ ‖∇ h x‖ * |Real.log (h x) + 1|) =
         fun x : E ↦ ‖(h x * κ) • (Real.exp (-κ * t) • a)‖ *
           |κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2 + 1| :=
       funext fun x ↦ by rw [gradient_gaussianTranslate, Real.log_exp]
-    rw [hcont]; dsimp only [h]; fun_prop
+    rw [hcont]; dsimp only [h]; exact (by fun_prop : Continuous _).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (norm_nonneg _) (abs_nonneg _)),
       gradient_gaussianTranslate, norm_smul, Real.norm_eq_abs,
       abs_of_pos (mul_pos (Real.exp_pos _) hκ), pow_one]
-    obtain ⟨h1, h2⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
-    have hlog : |Real.log (h x) + 1| ≤ (κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖ ^ 2) := by
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_one]; linarith [h2, sq_nonneg ‖x‖]
+    obtain ⟨h1, -, hlog⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
     calc h x * κ * M * |Real.log (h x) + 1|
         ≤ (Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2) * κ * M) *
-            ((κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖ ^ 2)) :=
+            ((κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖)) :=
           mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h1 hκ.le)
             (norm_nonneg _)) hlog (abs_nonneg _) (by positivity)
-      _ = Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖ ^ 2) *
-            Real.exp ((κ / 4) * ‖x‖ ^ 2) := by ring
+      _ = Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1) *
+            ((1 + ‖x‖) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) := by ring
 
 /-- Integrability of `‖∇ h‖² / h` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ)
+    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine integrable_of_bound_quad_pow_exp_gibbsMeasure (c := κ / 4)
-    (C := Real.exp (κ * M ^ 2) * (κ * M) ^ 2) (by linarith) 0 ?_ fun x ↦ ?_
+  refine ((hsc.integrable_exp_mul_sq_norm_gibbsMeasure (c := κ / 4) (by linarith)).const_mul
+    (Real.exp (κ * M ^ 2) * (κ * M) ^ 2)).mono' ?_ (.of_forall fun x ↦ ?_)
   · have hcont : (fun x : E ↦ ‖∇ h x‖ ^ 2 / h x) =
         fun x : E ↦ ‖(h x * κ) • (Real.exp (-κ * t) • a)‖ ^ 2 / h x :=
       funext fun x ↦ by rw [gradient_gaussianTranslate]
     rw [hcont]
     have hne : ∀ x : E, h x ≠ 0 := fun x ↦ (Real.exp_pos _).ne'
-    dsimp only [h]; fun_prop (disch := assumption)
+    dsimp only [h]; exact (by fun_prop (disch := assumption) : Continuous _).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (sq_nonneg _) (Real.exp_pos _).le),
       gradient_gaussianTranslate, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (mul_pos (Real.exp_pos _) hκ), pow_zero, mul_one]
+      abs_of_pos (mul_pos (Real.exp_pos _) hκ)]
     have hsimp : (h x * κ * M) ^ 2 / h x = h x * (κ * M) ^ 2 := by
       have hpos : h x ≠ 0 := (Real.exp_pos _).ne'
       field_simp
@@ -674,10 +602,10 @@ theorem isClassicalFokkerPlanckFlow_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) 
     strongConvexOn_iff_convex.2 (by simpa [V] using convexOn_const (0 : ℝ) convex_univ)
   have hZpos : 0 < ∫ y, Real.exp (-V y) := integral_exp_pos (hsc.integrable_exp_neg hκ volume)
   refine ⟨isOpen_univ, ?_, fun _ _ _ ↦ Real.exp_pos _, fun t _ ↦ ?_, fun t _ x ↦ ?_,
-    fun t _ ↦ integrable_gaussianTranslate_mul_log hκ a t,
-    fun t _ ↦ integrable_gaussianTranslate_flux hκ a t,
-    fun t _ ↦ integrable_gaussianTranslate_fisher hκ a t,
-    fun t _ ↦ dominated_gaussianTranslate hκ a t⟩
+    fun t _ ↦ integrable_gaussianTranslate_mul_log hκ hsc a t,
+    fun t _ ↦ integrable_gaussianTranslate_flux hκ hsc a t,
+    fun t _ ↦ integrable_gaussianTranslate_fisher hκ hsc a t,
+    fun t _ ↦ dominated_gaussianTranslate hκ hsc a t⟩
   · have h1 : ContDiff ℝ 2 fun p : ℝ × E ↦ Real.exp (-κ * p.1) • a := by fun_prop
     have h2 : ContDiff ℝ 2 fun p : ℝ × E ↦ ⟪Real.exp (-κ * p.1) • a, p.2⟫ :=
       h1.inner ℝ contDiff_snd
