@@ -15,7 +15,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
 import TauCeti.Algebra.Coalgebra.Comodule.Product
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
 # `q`-geometric points and weight patterns of points of affine groups
@@ -166,12 +166,7 @@ theorem weightPattern_endOfPoint_tensor {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠
     End.weightPattern (endOfPoint (M ⊗[k] N) g) q i =
       ∑ᶠ j, End.weightPattern (endOfPoint M g) q j *
         End.weightPattern (endOfPoint N g) q (i - j) := by
-  have h : endOfPoint (M ⊗[k] N) g =
-      (TensorProduct.AlgebraTensorModule.distribBaseChange k K M N).symm.conj
-        (TensorProduct.map (endOfPoint M g) (endOfPoint N g)) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    exact (endOfPoint_tensor g).symm
-  rw [h]
+  rw [endOfPoint_tensor_eq_conj]
   -- `rw [Module.End.weightPattern_conj]` does not see through the module structure on
   -- `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (Module.End.weightPattern_conj _ _ q i).trans
@@ -240,11 +235,12 @@ comodule every eigenvalue of `g` has norm `(√q) ^ i = q ^ (i / 2)` for some in
 depend on the eigenvalue. Only eigenvalues lying in `K` are constrained.
 
 This is the condition of Ciubotaru and Harris on the absolute values of the eigenvalues of a
-Frobenius element, measured at the norm of `K`. It is weaker than the arithmetic condition
-`TauCeti.HopfAlgebra.IsMixedPoint` imposed on the values of a geometric parameter
-(`TauCeti.HopfAlgebra.IsGeometricHom`), which also asks for algebraicity and constrains every
-complex conjugate. The comodules range over the universe of `k`; by
-`IsGeometricPoint.exists_norm_eq` this covers all universes. -/
+Frobenius element, measured at the norm of `K`. For `K = ℂ` with its usual absolute value it is
+weaker than the arithmetic condition `TauCeti.HopfAlgebra.IsMixedPoint` imposed on the values of a
+geometric parameter (`TauCeti.HopfAlgebra.IsGeometricHom`), which also asks for algebraicity and
+constrains every complex conjugate (`TauCeti.HopfAlgebra.IsMixedPoint.isGeometricPoint`). The
+comodules range over the universe of `k`; by `IsGeometricPoint.exists_norm_eq` this covers all
+universes. -/
 def IsGeometricPoint (q : ℝ) (g : WithConv (H →ₐ[k] K)) : Prop :=
   ∀ (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M] (μ : K),
     End.HasEigenvalue (Comodule.endOfPoint M g.ofConv) μ → ∃ i : ℤ, ‖μ‖ = √q ^ i
@@ -263,25 +259,17 @@ theorem IsGeometricPoint.exists_norm_eq (hg : IsGeometricPoint q g) (M : Type*) 
     (hμ : End.HasEigenvalue (Comodule.endOfPoint M g.ofConv) μ) : ∃ i : ℤ, ‖μ‖ = √q ^ i := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
-  let _ : Comodule k H (Shrink.{u} M) := Comodule.Transport (R := k) (C := H) e
-  have : Module.Finite k (Shrink.{u} M) := Module.Finite.equiv e
-  have he : ⇑(Comodule.transportToHom (R := k) (C := H) e) = e :=
-    funext (Comodule.transportToHom_apply e)
-  exact hg _ μ ((Comodule.hasEigenvalue_endOfPoint_iff_of_bijective
-    (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv μ).mpr hμ)
+  obtain ⟨_, f, hf⟩ := Comodule.exists_bijective_hom_shrink (R := k) (C := H) (M := M)
+  exact hg (Shrink.{u} M) μ
+    ((Comodule.hasEigenvalue_endOfPoint_iff_of_bijective f hf g.ofConv μ).mpr hμ)
 
 /-- A point of finite order is `q`-geometric for every `q`: its eigenvalues are roots of unity,
 which have norm `1 = (√q) ^ 0`. -/
 theorem isGeometricPoint_of_pow_eq_one {n : ℕ} (hn : n ≠ 0) (hg : g ^ n = 1) :
     IsGeometricPoint q g := by
   intro M _ _ _ _ μ hμ
-  obtain ⟨x, hx⟩ := hμ.exists_hasEigenvector
-  have h := hx.pow_apply n
-  rw [← Comodule.endOfPoint_pow, hg, Comodule.endOfPoint_convOne, LinearMap.id_apply] at h
-  have hμn : μ ^ n = 1 := by
-    have h1 : μ ^ n • x = (1 : K) • x := by rw [one_smul]; exact h.symm
-    exact smul_left_injective K hx.2 h1
+  have hμn := Module.End.pow_eq_one_of_hasEigenvalue (by
+    rw [← Comodule.endOfPoint_pow, hg, Comodule.endOfPoint_convOne, Module.End.one_eq_id]) hμ
   refine ⟨0, ?_⟩
   rw [zpow_zero]
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg μ) hn).mp (by rw [← norm_pow, hμn, norm_one])

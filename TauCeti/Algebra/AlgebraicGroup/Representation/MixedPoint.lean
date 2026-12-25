@@ -194,12 +194,7 @@ theorem weightMultiset_endOfPoint_tensor {g : H →ₐ[k] K} (hM : IsMixed q (en
     weightMultiset q (endOfPoint (M ⊗[k] N) g) =
       (weightMultiset q (endOfPoint M g) ×ˢ weightMultiset q (endOfPoint N g)).map
         fun x ↦ x.1 + x.2 := by
-  have h : endOfPoint (M ⊗[k] N) g =
-      (TensorProduct.AlgebraTensorModule.distribBaseChange k K M N).symm.conj
-        (TensorProduct.map (endOfPoint M g) (endOfPoint N g)) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    exact (endOfPoint_tensor g).symm
-  rw [h]
+  rw [endOfPoint_tensor_eq_conj]
   -- `rw [weightMultiset_conj]` does not see through the module structure on `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (weightMultiset_conj _).trans (weightMultiset_tensorProduct hM hN)
 
@@ -284,13 +279,8 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     IsMixed q (Comodule.endOfPoint M g.ofConv) := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
-  let _ : Comodule k H (Shrink.{u} M) := Comodule.Transport (R := k) (C := H) e
-  have : Module.Finite k (Shrink.{u} M) := Module.Finite.equiv e
-  have he : ⇑(Comodule.transportToHom (R := k) (C := H) e) = e :=
-    funext (Comodule.transportToHom_apply e)
-  exact (Comodule.isMixed_endOfPoint_iff_of_bijective
-    (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv).mp (hg _)
+  obtain ⟨_, f, hf⟩ := Comodule.exists_bijective_hom_shrink (R := k) (C := H) (M := M)
+  exact (Comodule.isMixed_endOfPoint_iff_of_bijective f hf g.ofConv).mp (hg (Shrink.{u} M))
 
 /-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
 of some integer weight. -/

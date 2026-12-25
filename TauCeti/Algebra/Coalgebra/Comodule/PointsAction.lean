@@ -80,7 +80,9 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_corestrict`: compatibility with corestriction in the coalgebra.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
-* `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
+* `TauCeti.Comodule.endOfPoint_tensor` and `TauCeti.Comodule.endOfPoint_tensor_eq_conj`: point
+  actions preserve the diagonal tensor product, acting there as the conjugate of the tensor product
+  of the actions on the factors.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
   given by its value on the group-like element.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
@@ -663,6 +665,15 @@ theorem endOfPoint_tensor (g : H →ₐ[R] A) :
       endOfPoint (V ⊗[R] W) g ∘ₗ
         (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.toLinearMap :=
   endOfPoint_tensor_of_coact_eq tensor_coact g
+
+/-- A point acts on the diagonal tensor product of two comodules as the conjugate, by the
+scalar-extension tensor comparison, of the tensor product of its actions on the factors. -/
+theorem endOfPoint_tensor_eq_conj (g : H →ₐ[R] A) :
+    endOfPoint (V ⊗[R] W) g =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.conj
+        (TensorProduct.map (endOfPoint V g) (endOfPoint W g)) := by
+  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+  exact (endOfPoint_tensor g).symm
 
 end Tensor
 

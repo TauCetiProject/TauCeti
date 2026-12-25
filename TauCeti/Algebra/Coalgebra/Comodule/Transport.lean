@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Shrink
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
 
@@ -21,6 +22,9 @@ equivalences to move coactions between their underlying modules.
   linear equivalence.
 * `TauCeti.Comodule.transportHom`: transport a comodule morphism across linear equivalences on
   source and target.
+* `TauCeti.Comodule.exists_bijective_hom_shrink`: a small comodule is isomorphic to a comodule
+  structure on its `Shrink`, so statements about comodules in one universe reach small comodules
+  in any universe.
 * `TauCeti.ComoduleCat.transport`: the bundled comodule obtained by transport.
 * `TauCeti.ComoduleCat.transportIso`: the bundled isomorphism from the original comodule to
   its transport.
@@ -32,7 +36,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w x y z
+universe u v w x y z s
 
 namespace Comodule
 
@@ -265,6 +269,16 @@ theorem transportInvHom_injective (e : M ≃ₗ[R] N) :
     letI : Comodule R C N := Transport (R := R) (C := C) (M := M) (N := N) e
     Function.Injective (transportInvHom (R := R) (C := C) (M := M) (N := N) e) :=
   e.symm.injective
+
+/-- **Shrinking a comodule.** A comodule whose underlying type is `s`-small is isomorphic to a
+comodule on `Shrink.{s} M`: transporting the coaction along `Shrink.linearEquiv` gives a comodule
+structure there together with a bijective comodule morphism from `M`. -/
+theorem exists_bijective_hom_shrink [Small.{s} M] :
+    ∃ _ : Comodule R C (Shrink.{s} M), ∃ f : Hom R C M (Shrink.{s} M), Function.Bijective f := by
+  let e : M ≃ₗ[R] Shrink.{s} M := (Shrink.linearEquiv R M).symm
+  let _ : Comodule R C (Shrink.{s} M) := Transport (R := R) (C := C) e
+  have he : ⇑(transportToHom (R := R) (C := C) e) = e := funext (transportToHom_apply e)
+  exact ⟨_, transportToHom e, he ▸ e.bijective⟩
 
 end Comodule
 

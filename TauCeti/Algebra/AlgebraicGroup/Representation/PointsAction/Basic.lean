@@ -43,6 +43,9 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 
 * `TauCeti.Comodule.pointsAction`: the action of the group of points by linear
   automorphisms of `A ⊗[R] V`.
+* `TauCeti.Comodule.endOfPoint_mul_mul_inv` and
+  `TauCeti.Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff`: conjugate points act by conjugate
+  endomorphisms, with the same eigenvalues.
 * `TauCeti.Comodule.pointsAction_corestrict`: compatibility of point actions with
   corestriction and precomposition, also provided for bundled finite comodules by
   `TauCeti.Comodule.pointsAction_corestrict_obj`.
@@ -112,6 +115,27 @@ lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
     ((pointsRepresentation V).asGroupHom g) : A ⊗[R] V →ₗ[A] A ⊗[R] V) = _
   rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
     Representation.asGroupHom_apply, pointsRepresentation_apply]
+
+variable (V) in
+/-- **Conjugate points act by conjugate endomorphisms.** The action of `g x g⁻¹` on the scalar
+extension of a comodule is the conjugate of the action of `x` by the automorphism given by `g`. -/
+theorem endOfPoint_mul_mul_inv (g x : WithConv (H →ₐ[R] A)) :
+    endOfPoint V (g * x * g⁻¹).ofConv = (pointsAction V g).conj (endOfPoint V x.ofConv) := by
+  rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
+    ← pointsAction_toLinearMap V g⁻¹, map_inv]
+  -- The inverse in the automorphism group `(A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)` is `symm` by
+  -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
+  rfl
+
+/-- Conjugate points have the same eigenvalues on the scalar extension of a comodule. -/
+theorem hasEigenvalue_endOfPoint_mul_mul_inv_iff {R H V A : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V] [CommRing A] [Algebra R A]
+    (g x : WithConv (H →ₐ[R] A)) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint V (g * x * g⁻¹).ofConv) μ ↔
+      Module.End.HasEigenvalue (endOfPoint V x.ofConv) μ := by
+  rw [endOfPoint_mul_mul_inv]
+  exact (hasEigenvalue_iff_of_intertwine (e := pointsAction V g)
+    (fun z ↦ by rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]) μ).symm
 
 section BasePointsRepresentation
 
