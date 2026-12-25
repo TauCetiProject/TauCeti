@@ -43,8 +43,9 @@ of `Γ` on `M` need not be assumed continuous.
   `H₁(Γ, H; M)` for which `φ ([g] ⊗ m)` vanishes for `g` near `1` kills the classes `[u] ⊗ m` for
   `u` in some open normal subgroup.
 * `TauCeti.CompletedRelativeBarH1.exists_continuousLinearMap_apply_of_eq_of_continuousAt`:
-  such a map extends to a continuous linear map out of the completed homology if `T` is `I`-adically
-  complete.
+  a linear map `φ` out of `H₁(Γ, H; M)` for which `g ↦ φ ([g] ⊗ m)` is continuous at `1` for every
+  `m` extends to a continuous linear map out of the completed homology, if `T` is `I`-adically
+  complete with its `I`-adic topology.
 
 ## References
 

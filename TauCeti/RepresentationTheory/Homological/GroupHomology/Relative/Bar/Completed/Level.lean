@@ -131,6 +131,7 @@ lemma lift_toLevelCoefficients (f : M.V →ₗ[k] T) (hN : ∀ u ∈ N, f ∘ₗ
 
 /-- Two linear maps out of the coefficients of a level agree as soon as they agree on the classes
 of the elements of `M`. -/
+@[ext]
 lemma hom_ext {T : Type*} [AddCommMonoid T] [Module k T]
     {f f' : (levelCoefficients J N M).V →ₗ[k] T}
     (h : ∀ m : M.V, f ((toLevelCoefficients J N M).hom m) =
@@ -190,17 +191,6 @@ lemma level_hom_ext {T : Type*} [AddCommMonoid T] [Module k T] {f f' : Level J N
 section LiftLevel
 
 variable {T : Type*} [AddCommGroup T] [Module k T] (φ : RelativeBarH1 H M →ₗ[k] T)
-
-/-- A linear map out of `H₁(G, H; M)` kills `J H₁(G, H; M)` as soon as it kills the classes
-`[g] ⊗ m` with `m ∈ J M`. -/
-lemma smul_top_le_ker (h : ∀ g, ∀ m ∈ J • (⊤ : Submodule k M.V), φ (mk H M g m) = 0) :
-    J • ⊤ ≤ φ.ker := by
-  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
-  rw [LinearMap.mem_ker]
-  induction x using RelativeBarH1.induction_on with
-  | zero => simp
-  | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
-  | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
 
 /-- If `φ` kills the classes `[u] ⊗ m` with `u ∈ N`, then `φ ([g] ⊗ m)` depends only on the coset
 `g N`. -/

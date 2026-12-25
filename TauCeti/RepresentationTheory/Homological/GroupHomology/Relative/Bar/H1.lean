@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RepresentationTheory.Rep.Res
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # The left-coefficient bar presentation of relative `H₁(G, H; M)`
@@ -123,6 +124,19 @@ lemma induction_on {p : RelativeBarH1 H M → Prop} (x : RelativeBarH1 H M) (zer
     | zero => exact zero
     | add c c' hc hc' => exact add _ _ hc hc'
     | single g m => exact mk g m
+
+/-- A linear map out of `H₁(G, H; M)` kills `J H₁(G, H; M)` as soon as it kills the classes
+`[g] ⊗ m` with `m ∈ J M`. -/
+lemma smul_top_le_ker {N : Type*} [AddCommMonoid N] [Module k N]
+    (φ : RelativeBarH1 H M →ₗ[k] N) {J : Ideal k}
+    (h : ∀ g, ∀ m ∈ J • (⊤ : Submodule k M.V), φ (mk H M g m) = 0) :
+    J • ⊤ ≤ φ.ker := by
+  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
+  rw [LinearMap.mem_ker]
+  induction x using RelativeBarH1.induction_on with
+  | zero => simp
+  | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
+  | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
 
 variable {T : Type*} [AddCommGroup T] [Module k T]
 

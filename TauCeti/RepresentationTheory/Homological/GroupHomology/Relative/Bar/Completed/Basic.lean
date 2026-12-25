@@ -10,7 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Level
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
-import TauCeti.Topology.Discrete
+import TauCeti.Topology.InverseSystem
 
 /-!
 # The completed relative homology `H₁(Γ, H; M)`
@@ -177,15 +177,44 @@ the levels. -/
 instance : TopologicalSpace (CompletedRelativeBarH1 I H M) :=
   ⨅ p : OpenNormalSubgroup Γ × ℕ, .induced (proj I H M p.1 p.2) ⊥
 
+/-- The discrete topology on a level, used only for the proofs in this file. -/
+@[instance_reducible, local instance]
+private def levelTopology (J : Ideal R) (N : Subgroup Γ) [N.Normal] :
+    TopologicalSpace (Level J N H M) := ⊥
+
+omit [TopologicalSpace Γ] in
+@[local instance]
+private lemma discreteTopology_level (J : Ideal R) (N : Subgroup Γ) [N.Normal] :
+    DiscreteTopology (Level J N H M) := ⟨rfl⟩
+
+/-- The completed relative homology carries the topology induced from the product of the levels,
+which are indexed by a directed order. -/
+private lemma isEmbedding_proj :
+    IsEmbedding fun (x : CompletedRelativeBarH1 I H M) (i : (OpenNormalSubgroup Γ)ᵒᵈ × ℕ) ↦
+      proj I H M i.1.ofDual i.2 x where
+  eq_induced := by
+    rw [induced_to_pi]
+    -- Both sides are infima of the same induced topologies, over the pairs `(U, n)`.
+    exact (OrderDual.toDual.prodCongr (.refl ℕ)).iInf_congr fun _ ↦ rfl
+  injective _ _ h := ext fun U n ↦ congrFun h (.toDual U, n)
+
+/-- The transition maps between the levels, for the directed order on the pairs `(U, n)`. -/
+private def levelTransition ⦃i j : (OpenNormalSubgroup Γ)ᵒᵈ × ℕ⦄ (h : i ≤ j) :
+    Level (I ^ j.2) j.1.ofDual.toSubgroup H M →ₗ[R] Level (I ^ i.2) i.1.ofDual.toSubgroup H M :=
+  transitionMap (Ideal.pow_le_pow_right h.2) h.1
+
+private lemma levelTransition_proj ⦃i j : (OpenNormalSubgroup Γ)ᵒᵈ × ℕ⦄ (h : i ≤ j)
+    (x : CompletedRelativeBarH1 I H M) :
+    levelTransition h (proj I H M j.1.ofDual j.2 x) = proj I H M i.1.ofDual i.2 x :=
+  transitionMap_proj h.1 h.2 x
+
 /-- A map into the completed relative homology is continuous if and only if its projections to the
 discrete levels are locally constant. -/
 lemma continuous_iff {X : Type*} [TopologicalSpace X] {f : X → CompletedRelativeBarH1 I H M} :
     Continuous f ↔ ∀ U n, IsLocallyConstant fun x ↦ proj I H M U n (f x) := by
-  refine (continuous_iInf_rng.trans Prod.forall).trans <| forall₂_congr fun U n ↦ ?_
-  rw [continuous_induced_rng]
-  let : TopologicalSpace (Level (I ^ n) U.toSubgroup H M) := ⊥
-  have : DiscreteTopology (Level (I ^ n) U.toSubgroup H M) := ⟨rfl⟩
-  exact (IsLocallyConstant.iff_continuous _).symm
+  rw [isEmbedding_proj.continuous_iff, continuous_pi_iff]
+  exact Prod.forall.trans <| OrderDual.forall.trans <| forall₂_congr fun U n ↦
+    (IsLocallyConstant.iff_continuous _).symm
 
 /-- The projections to the levels are locally constant. -/
 lemma isLocallyConstant_proj (U : OpenNormalSubgroup Γ) (n : ℕ) :
@@ -195,12 +224,10 @@ lemma isLocallyConstant_proj (U : OpenNormalSubgroup Γ) (n : ℕ) :
 /-- The fibres of the projections to the levels through a point are a neighbourhood basis of it. -/
 theorem hasBasis_nhds (x : CompletedRelativeBarH1 I H M) :
     (𝓝 x).HasBasis (fun _ : OpenNormalSubgroup Γ × ℕ ↦ True)
-      fun p ↦ {y | proj I H M p.1 p.2 y = proj I H M p.1 p.2 x} := by
-  rw [nhds_iInf]
-  simp only [nhds_induced_bot]
-  exact Filter.hasBasis_iInf_principal fun p q ↦ ⟨(p.1 ⊓ q.1, max p.2 q.2),
-    fun _ hy ↦ proj_eq_proj_of_le inf_le_left (le_max_left _ _) hy,
-    fun _ hy ↦ proj_eq_proj_of_le inf_le_right (le_max_right _ _) hy⟩
+      fun p ↦ {y | proj I H M p.1 p.2 y = proj I H M p.1 p.2 x} :=
+  (isEmbedding_proj.isInducing.hasBasis_nhds_of_forall_map_eq
+    (f := fun _ _ h ↦ levelTransition h) levelTransition_proj x).comp_equiv
+    (OrderDual.toDual.prodCongr (.refl ℕ))
 
 /-- The kernels of the projections to the levels are a neighbourhood basis of `0`. -/
 theorem hasBasis_nhds_zero :
@@ -210,41 +237,28 @@ theorem hasBasis_nhds_zero :
     simp only [Set.mem_ofPred_eq, map_zero, SetLike.mem_coe, LinearMap.mem_ker]
 
 instance : IsTopologicalAddGroup (CompletedRelativeBarH1 I H M) :=
-  isTopologicalAddGroup_iInf fun p ↦
-    letI : TopologicalSpace (Level (I ^ p.2) p.1.toSubgroup H M) := ⊥
-    haveI : DiscreteTopology (Level (I ^ p.2) p.1.toSubgroup H M) := ⟨rfl⟩
-    isTopologicalAddGroup_induced (proj I H M p.1 p.2)
+  isTopologicalAddGroup_iInf fun p ↦ isTopologicalAddGroup_induced (proj I H M p.1 p.2)
 
 instance : ContinuousConstSMul R (CompletedRelativeBarH1 I H M) where
   continuous_const_smul r := continuous_iff.2 fun U n ↦ by
     simpa only [map_smul, Function.comp_def] using (isLocallyConstant_proj U n).comp (r • ·)
 
-instance : T2Space (CompletedRelativeBarH1 I H M) where
-  t2 x y hxy := by
-    obtain ⟨U, n, h⟩ : ∃ U n, proj I H M U n x ≠ proj I H M U n y := by
-      contrapose! hxy
-      exact ext hxy
-    exact ⟨{z | proj I H M U n z = proj I H M U n x}, {z | proj I H M U n z = proj I H M U n y},
-      (isLocallyConstant_proj U n).isOpen_fiber _, (isLocallyConstant_proj U n).isOpen_fiber _,
-      rfl, rfl, Set.disjoint_left.2 fun z hz hz' ↦ h (hz.symm.trans hz')⟩
+instance : T2Space (CompletedRelativeBarH1 I H M) :=
+  isEmbedding_proj.t2Space
 
 /-- The completed relative homology is compact when all of its levels are finite, for instance for
 a compact group `Γ` and coefficients with finite reductions `M ⧸ Iⁿ M`. -/
 instance [∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Finite (Level (I ^ n) U.toSubgroup H M)] :
-    CompactSpace (CompletedRelativeBarH1 I H M) where
-  isCompact_univ := isCompact_iff_ultrafilter_le_nhds.2 fun F _ ↦ by
-    -- The projection of an ultrafilter to a finite level is principal.
-    have h (U : OpenNormalSubgroup Γ) (n : ℕ) : ∃ a, ∀ᶠ x in F, proj I H M U n x = a := by
-      obtain ⟨a, ha⟩ := (F.map (proj I H M U n)).eq_pure_of_finite
-      refine ⟨a, (Filter.eventually_map (P := (· = a))).1 ?_⟩
-      rw [← Ultrafilter.coe_map, ha, Ultrafilter.coe_pure, Filter.eventually_pure]
-    choose a ha using h
-    refine ⟨mk I H M a fun U V hUV m n hmn ↦ ?_, Set.mem_univ _,
-      (hasBasis_nhds _).ge_iff.2 fun p _ ↦ by
-        simp only [proj_mk]
-        exact ha p.1 p.2⟩
-    obtain ⟨x, hx, hx'⟩ := ((ha U n).and (ha V m)).exists
-    rw [← hx, transitionMap_proj hUV hmn, hx']
+    CompactSpace (CompletedRelativeBarH1 I H M) := by
+  refine (IsClosedEmbedding.mk isEmbedding_proj ?_).compactSpace
+  -- The range is the set of compatible families, which is closed in the product.
+  have h : Set.range (fun (x : CompletedRelativeBarH1 I H M)
+      (i : (OpenNormalSubgroup Γ)ᵒᵈ × ℕ) ↦ proj I H M i.1.ofDual i.2 x) =
+      {x | ∀ ⦃i j⦄ (h : i ≤ j), levelTransition h (x j) = x i} :=
+    Set.Subset.antisymm (Set.range_subset_iff.2 fun y _ _ h ↦ levelTransition_proj h y)
+      fun x hx ↦ ⟨mk I H M (fun U n ↦ x (.toDual U, n)) fun U V hUV m n hmn ↦
+        hx (i := (.toDual V, m)) (j := (.toDual U, n)) ⟨hUV, hmn⟩, funext fun _ ↦ proj_mk ..⟩
+  exact h ▸ isClosed_setOf_forall_map_eq fun _ _ _ ↦ continuous_of_discreteTopology
 
 /-! ### The classes from the homology of the abstract groups -/
 
@@ -256,6 +270,7 @@ theorem denseRange_of : DenseRange (of I H M) := fun x ↦
 
 /-- Two continuous linear maps from the completed relative homology to a Hausdorff module agree as
 soon as they agree on the classes `[g] ⊗ m`. -/
+@[ext]
 lemma continuousLinearMap_ext {T : Type*} [AddCommGroup T] [Module R T] [TopologicalSpace T]
     [T2Space T] {f f' : CompletedRelativeBarH1 I H M →L[R] T}
     (h : ∀ g m, f (of I H M (RelativeBarH1.mk H M g m)) =
