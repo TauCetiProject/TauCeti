@@ -73,6 +73,18 @@ theorem apply_floerFrameCoeff_finBasis (hΦ : (Φ z).IsInvertible)
   rw [floerFrameCoeff, LinearMap.coe_toContinuousLinearMap', Module.Basis.constr_basis,
     hΦ.self_apply_inverse]
 
+/-- The zeroth-order coefficient at `z` depends on the Floer data only through their values at `z`
+and on the frame only through its germ at `z`. -/
+theorem floerFrameCoeff_congr {J' : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
+    {Ks' Kt' : ℝ × ℝ → M → ℝ} {Φ' : ∀ w, F →L[ℝ] TangentSpace I (u w)} (hJ : J z = J' z)
+    (hKs : Ks z = Ks' z) (hKt : Kt z = Kt' z) (hΦ : ∀ᶠ w in 𝓝 z, Φ w = Φ' w) :
+    ω.floerFrameCoeff cov J Ks Kt u Φ z = ω.floerFrameCoeff cov J' Ks' Kt' u Φ' z := by
+  have h (v : F) : ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) z =
+      ω.floerLinearization cov J' Ks' Kt' u (fun w ↦ Φ' w v) z := by
+    rw [ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt u (hΦ.mono fun w hw ↦ by rw [hw]),
+      floerLinearization_def, floerLinearization_def, hJ, hKs, hKt]
+  simp only [floerFrameCoeff, h, hΦ.self_of_nhds]
+
 /-- **The zeroth-order coefficient in a frame.** For a frame `Φ` along `u` which is invertible at
 `z` and differentiable along the two coordinate curves through `z`, the coefficient `C z` satisfies
 `Φ z (C z v) = D_u (Φ v) z` for every vector `v`. -/
