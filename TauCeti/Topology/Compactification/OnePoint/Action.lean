@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Option
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Compactification.OnePoint.ComplSingleton
@@ -38,8 +39,9 @@ namespace OnePoint
 
 variable {G X : Type*}
 
-/-- An action on `X` extends to `OnePoint X`, with `∞` fixed. -/
-instance instSMul [SMul G X] : SMul G (OnePoint X) := ⟨fun g ↦ OnePoint.map (g • ·)⟩
+/-- An action on `X` extends to `OnePoint X`, with `∞` fixed. Since `OnePoint X` is defined as
+`Option X`, this is Mathlib's action on `Option X`. -/
+instance instSMul [SMul G X] : SMul G (OnePoint X) := inferInstanceAs (SMul G (Option X))
 
 @[simp]
 theorem smul_infty [SMul G X] (g : G) : g • (∞ : OnePoint X) = ∞ := (rfl)
@@ -48,14 +50,14 @@ theorem smul_infty [SMul G X] (g : G) : g • (∞ : OnePoint X) = ∞ := (rfl)
 theorem coe_smul [SMul G X] (g : G) (x : X) : ((g • x : X) : OnePoint X) = g • (x : OnePoint X) :=
   (rfl)
 
-instance instMulAction [Monoid G] [MulAction G X] : MulAction G (OnePoint X) where
-  one_smul x := by induction x using OnePoint.rec <;> simp [← coe_smul]
-  mul_smul g h x := by induction x using OnePoint.rec <;> simp [← coe_smul, mul_smul]
+instance instMulAction [Monoid G] [MulAction G X] : MulAction G (OnePoint X) :=
+  inferInstanceAs (MulAction G (Option X))
 
 /-- A group acting on `X` by homeomorphisms acts on `OnePoint X` by homeomorphisms. -/
 instance instContinuousConstSMul [Group G] [MulAction G X] [TopologicalSpace X]
     [ContinuousConstSMul G X] : ContinuousConstSMul G (OnePoint X) :=
-  ⟨fun g ↦ TauCeti.continuous_onePointMap_of_isProperMap (Homeomorph.smul g).isProperMap⟩
+  ⟨fun g ↦ (TauCeti.continuous_onePointMap_of_isProperMap (Homeomorph.smul g).isProperMap).congr
+    fun x ↦ by induction x using OnePoint.rec <;> simp⟩
 
 section OfStabilizer
 

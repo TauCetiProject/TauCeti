@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
--- `OnePoint.instContinuousConstSMul`: `GL (Fin 2) ℂ` acts on the Riemann sphere by homeomorphisms.
+-- `OnePoint.instContinuousConstSMulGL`: `GL (Fin 2) ℂ` acts on the Riemann sphere by
+-- homeomorphisms.
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 public import TauCeti.Topology.Compactification.OnePoint.Nhds
 import Mathlib.Analysis.Complex.ReImTopology

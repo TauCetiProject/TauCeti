@@ -70,7 +70,7 @@ surface, and in the affine coordinate the transformation of `!![a, b; c, d]` has
 * `OnePoint.instContMDiffSMul`: the action of `GL (Fin 2) 𝕜` on `OnePoint 𝕜` is jointly analytic.
 * `OnePoint.instContMDiffConstSMul`: `GL (Fin 2) 𝕜` acts on `OnePoint 𝕜` by analytic maps.
 * `OnePoint.instContMDiffConstSMulPGL`: so does `PGL(2, 𝕜)`.
-* `OnePoint.instContinuousConstSMul`, `OnePoint.instContinuousConstSMulPGL`: in particular
+* `OnePoint.instContinuousConstSMulGL`, `OnePoint.instContinuousConstSMulPGL`: in particular
   `GL (Fin 2) 𝕜` and `PGL(2, 𝕜)` act by homeomorphisms.
 * `OnePoint.instContMDiffConstSMulPSL`: `PSL(2, 𝕜)` acts on `OnePoint 𝕜` by analytic maps.
 * `OnePoint.invSubChart`, `OnePoint.invSubChart_mem_maximalAtlas`: the Möbius coordinate
@@ -344,7 +344,7 @@ instance instContMDiffConstSMulPGL : ContMDiffConstSMul 𝓘(𝕜) ω PGL(2, �
     | mk g => simpa only [pglMk_smul] using contMDiff_const_smul (I := 𝓘(𝕜)) (n := ω) g
 
 /-- Möbius transformations are homeomorphisms of the projective line. -/
-instance instContinuousConstSMul : ContinuousConstSMul (GL (Fin 2) 𝕜) (OnePoint 𝕜) :=
+instance instContinuousConstSMulGL : ContinuousConstSMul (GL (Fin 2) 𝕜) (OnePoint 𝕜) :=
   ContMDiffConstSMul.continuousConstSMul (I := 𝓘(𝕜)) ω
 
 /-- The Möbius transformations of `PGL(2, 𝕜)` are homeomorphisms of the projective line. -/

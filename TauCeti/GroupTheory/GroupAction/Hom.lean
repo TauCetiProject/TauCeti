@@ -35,7 +35,9 @@ stabilizer of the set; in particular the stabilizer of the image of a point is t
 the fibre through that point. An injective equivariant map preserves and reflects the orbit
 relation. An injective map, equivariant at a point, preserves its stabilizer and, already for
 monoid actions, whether it is fixed; no `MulActionHom` structure is needed. Injectivity on a set
-containing the orbit of the point is enough for the stabilizer.
+containing the orbit of the point is enough for the stabilizer. If the map is equivariant along a
+surjective homomorphism of the acting groups, the stabilizer of the image is the image of the
+stabilizer.
 
 An equivariant map `X →[G] Y` sends each point to a point whose stabilizer contains the
 stabilizer of the first. Conversely, if every point of `X` has such a point in `Y`, an equivariant
@@ -65,6 +67,8 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
 * `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
   `TauCeti.MulAction.image_fixedPoints_of_bijective`: an equivariant map injective on an orbit
   preserves stabilizers, and a bijective one carries the fixed points onto the fixed points.
+* `TauCeti.MulAction.stabilizer_eq_map_of_injective`: an injective map that is equivariant along a
+  surjective homomorphism of groups carries stabilizers to their images.
 * `TauCeti.MulAction.orbitRel_apply_iff_of_injective`: an injective equivariant map preserves and
   reflects the orbit relation.
 * `MulActionHom.exists_comp_eq_iff`: an equivariant map lifts along an equivariant map exactly
@@ -311,6 +315,16 @@ theorem MulAction.stabilizer_eq_of_injOn (f : X → Y) {s : Set X} (hf : Set.Inj
 theorem MulAction.stabilizer_eq_of_injective (f : X → Y) (hf : Function.Injective f) {x : X}
     (he : ∀ g : G, f (g • x) = g • f x) : stabilizer G (f x) = stabilizer G x :=
   stabilizer_eq_of_injOn f hf.injOn (fun _ ↦ Set.mem_univ _) he
+
+/-- An injective map that is equivariant at `x` along a surjective homomorphism `φ` of the acting
+groups sends `x` to a point whose stabilizer is the image under `φ` of the stabilizer of `x`. -/
+theorem MulAction.stabilizer_eq_map_of_injective {H Z : Type*} [Group H] [MulAction H Z]
+    {φ : G →* H} (hφ : Function.Surjective φ) {f : X → Z} (hf : Function.Injective f) {x : X}
+    (he : ∀ g : G, f (g • x) = φ g • f x) : stabilizer H (f x) = (stabilizer G x).map φ := by
+  have hcomap : (stabilizer H (f x)).comap φ = stabilizer G x := by
+    ext g
+    simp [← he, hf.eq_iff]
+  rw [← hcomap, Subgroup.map_comap_eq_self_of_surjective hφ]
 
 end Injective
 

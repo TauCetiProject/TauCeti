@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import TauCeti.GroupTheory.GroupAction.Loxodromic
 public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 
@@ -120,24 +121,25 @@ theorem isParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
     IsParabolicPoint H (e p) ↔ IsParabolicPoint G p := by
   let f : Y →ₑ[φ] Z := ⟨e, he⟩
   let f' : Z →ₑ[φ.symm] Y := f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv
-  have hstab : φ ⁻¹' (stabilizer H (e p)) = (stabilizer G p : Set G) := by
-    ext g
-    simp [← he]
-  refine ⟨fun h ↦ h.of_mulActionHom f φ.injective e.continuous e.injective ?_, fun h ↦ ?_⟩
-  · exact hstab ▸ h.infinite_stabilizer.preimage (by simp [φ.surjective.range_eq])
-  · refine IsParabolicPoint.of_mulActionHom f' ((e.symm_apply_apply p).symm ▸ h)
-      φ.symm.injective e.symm.continuous e.symm.injective ?_
-    exact fun hfin ↦ h.infinite_stabilizer (hstab ▸ hfin.preimage φ.injective.injOn)
+  have hinf : (stabilizer H (e p) : Set H).Infinite ↔ (stabilizer G p : Set G).Infinite := by
+    rw [TauCeti.MulAction.stabilizer_eq_map_of_injective (φ := φ.toMonoidHom) φ.surjective
+      e.injective fun g ↦ by simp [he], Subgroup.coe_map]
+    exact Set.infinite_image_iff φ.injective.injOn
+  exact ⟨fun h ↦ h.of_mulActionHom f φ.injective e.continuous e.injective
+      (hinf.1 h.infinite_stabilizer),
+    fun h ↦ IsParabolicPoint.of_mulActionHom f' ((e.symm_apply_apply p).symm ▸ h)
+      φ.symm.injective e.symm.continuous e.symm.injective (hinf.2 h.infinite_stabilizer)⟩
 
 end Transfer
 
 /-- A translate of a parabolic point is parabolic if the inverse translation is continuous. -/
 theorem IsParabolicPoint.smul_of_continuous {p : Y} (hp : IsParabolicPoint G p)
     {g : G} (hg : Continuous (fun y : Y ↦ g⁻¹ • y)) : IsParabolicPoint G (g • p) := by
-  let f : Y →ₑ[MulAut.conj g⁻¹] Y := ⟨(g⁻¹ • ·), fun k y ↦ by simp [mul_smul]⟩
-  have hf : f (g • p) = p := inv_smul_smul g p
-  refine IsParabolicPoint.of_mulActionHom f (by rwa [hf]) (MulAut.conj g⁻¹).injective hg
-    (MulAction.injective g⁻¹) ?_
+  have hf : ⇑(MulActionHom.conjSMul (X := Y) g⁻¹) = fun y ↦ g⁻¹ • y :=
+    funext (MulActionHom.conjSMul_apply g⁻¹)
+  refine IsParabolicPoint.of_mulActionHom (MulActionHom.conjSMul g⁻¹)
+    (by rwa [MulActionHom.conjSMul_apply, inv_smul_smul]) (MulAut.conj g⁻¹).injective (hf ▸ hg)
+    (hf ▸ MulAction.injective g⁻¹) ?_
   have := hp.infinite_stabilizer.to_subtype
   exact Set.infinite_coe_iff.1 (Infinite.of_injective _
     (stabilizerEquivStabilizer (rfl : g • p = g • p)).injective)

@@ -10,6 +10,8 @@ public import TauCeti.Topology.Algebra.GroupAction.Parabolic
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Metrizable.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Geometrically finite convergence actions
@@ -125,10 +127,8 @@ peripheral subgroups. -/
 theorem map_mem_peripheralSubgroups_iff (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) {P : Subgroup G} :
     P.map φ.toMonoidHom ∈ peripheralSubgroups H Z ↔ P ∈ peripheralSubgroups G Y := by
-  have hstab (p : Y) : stabilizer H (e p) = (stabilizer G p).map φ.toMonoidHom := by
-    ext h
-    obtain ⟨g, rfl⟩ := φ.surjective h
-    simp [← he]
+  have hstab (p : Y) : stabilizer H (e p) = (stabilizer G p).map φ.toMonoidHom :=
+    TauCeti.MulAction.stabilizer_eq_map_of_injective φ.surjective e.injective fun g ↦ by simp [he]
   have hinj : Injective (Subgroup.map φ.toMonoidHom) := Subgroup.map_injective φ.injective
   simp only [mem_peripheralSubgroups_iff, e.surjective.exists, hstab,
     isBoundedParabolicPoint_congr φ e he, hinj.eq_iff]
@@ -179,10 +179,7 @@ end Transfer
 @[simp]
 theorem conj_smul_mem_peripheralSubgroups_iff [ContinuousConstSMul G Y] (g : G) {P : Subgroup G} :
     MulAut.conj g • P ∈ peripheralSubgroups G Y ↔ P ∈ peripheralSubgroups G Y := by
-  have hP : MulAut.conj g • P = P.map (MulAut.conj g).toMonoidHom := by
-    ext
-    simp [Subgroup.mem_smul_pointwise_iff_exists]
-  rw [hP]
+  rw [← map_conj_eq_conj_smul, ← MulEquiv.toMonoidHom_eq_coe]
   exact map_mem_peripheralSubgroups_iff (MulAut.conj g) (Homeomorph.smul g) fun k y ↦ by
     simp [mul_smul]
 
