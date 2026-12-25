@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Probability.PatternRace.LiSystem
 
 /-!
@@ -35,8 +34,8 @@ index `1`.
 * `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_zero` and
   `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_one`: the winning probabilities.
 * `TauCeti.Probability.PatternRace.toReal_lintegral_raceTime_pair`: the mean length of the race.
-* `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_mul_eq`: Conway's formula for the
-  odds from the empty history.
+* `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_one_mul_eq`: Conway's formula for
+  the odds from the empty history.
 
 ## References
 
@@ -67,7 +66,7 @@ theorem correlation_add_correlation_lt [IsProbabilityMeasure μ] (hAB : ¬ A <:+
     one_add_correlation_le_correlation_self hB hBA]
 
 /-- Li's linear system for two patterns. -/
-private theorem pair_system (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B) (hBA : ¬ B <:+: A)
+private theorem li_race_system_pair (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B) (hBA : ¬ B <:+: A)
     (hA : ∀ a ∈ A, 0 < μ.real {a}) (hB : ∀ a ∈ B, 0 < μ.real {a}) (hAh : ¬ A <:+ h)
     (hBh : ¬ B <:+ h) :
     P.real (firstWins ![A, B] h X 0) + P.real (firstWins ![A, B] h X 1) = 1 ∧
@@ -77,15 +76,11 @@ private theorem pair_system (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B) (hBA 
       (∫⁻ ω, (raceTime ![A, B] h X ω : ℝ≥0∞) ∂P).toReal =
         P.real (firstWins ![A, B] h X 0) * correlation μ A B +
           P.real (firstWins ![A, B] h X 1) * correlation μ B B - correlation μ h B := by
-  have hsuf : Pairwise fun i k ↦ ¬ ![A, B] i <:+ ![A, B] k := by
+  have hfac : Pairwise fun i j ↦ ¬ ![A, B] i <:+: ![A, B] j := by
     simp only [Pairwise, Fin.forall_fin_two]
-    simpa using ⟨fun h ↦ hAB h.isInfix, fun h ↦ hBA h.isInfix⟩
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using sum_measureReal_firstWins_eq_one (A := ![A, B]) (j := 0) hX hA hAh hsuf
-  · simpa using li_race_system (A := ![A, B]) (j := 0) hX hA hAh
-      (by simpa [Fin.forall_fin_two] using hBA) hsuf
-  · simpa using li_race_system (A := ![A, B]) (j := 1) hX hB hBh
-      (by simpa [Fin.forall_fin_two] using hAB) hsuf
+    simpa using And.intro hAB hBA
+  simpa [Fin.forall_fin_two] using li_race_system (A := ![A, B]) hX
+    (Fin.forall_fin_two.2 ⟨hA, hB⟩) (Fin.forall_fin_two.2 ⟨hAh, hBh⟩) hfac
 
 /-- The probability that `A` comes before `B`, from a history `h`. -/
 theorem measureReal_firstWins_pair_zero (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B)
@@ -96,7 +91,7 @@ theorem measureReal_firstWins_pair_zero (hX : IsIIDLetters P X μ) (hAB : ¬ A <
         (correlation μ A A + correlation μ B B - correlation μ A B - correlation μ B A) := by
   have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
   have hD := correlation_add_correlation_lt (fun h ↦ hAB h.isInfix) (fun h ↦ hBA h.isInfix) hA hB
-  obtain ⟨hsum, h0, h1⟩ := pair_system hX hAB hBA hA hB hAh hBh
+  obtain ⟨hsum, h0, h1⟩ := li_race_system_pair hX hAB hBA hA hB hAh hBh
   rw [eq_div_iff (by linarith)]
   linear_combination h1 - h0 + (correlation μ B B - correlation μ B A) * hsum
 
@@ -109,7 +104,7 @@ theorem measureReal_firstWins_pair_one (hX : IsIIDLetters P X μ) (hAB : ¬ A <:
         (correlation μ A A + correlation μ B B - correlation μ A B - correlation μ B A) := by
   have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
   have hD := correlation_add_correlation_lt (fun h ↦ hAB h.isInfix) (fun h ↦ hBA h.isInfix) hA hB
-  obtain ⟨hsum, h0, h1⟩ := pair_system hX hAB hBA hA hB hAh hBh
+  obtain ⟨hsum, h0, h1⟩ := li_race_system_pair hX hAB hBA hA hB hAh hBh
   rw [eq_div_iff (by linarith)]
   linear_combination h0 - h1 + (correlation μ A A - correlation μ A B) * hsum
 
@@ -124,7 +119,7 @@ theorem toReal_lintegral_raceTime_pair (hX : IsIIDLetters P X μ) (hAB : ¬ A <:
         (correlation μ A A + correlation μ B B - correlation μ A B - correlation μ B A) := by
   have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
   have hD := correlation_add_correlation_lt (fun h ↦ hAB h.isInfix) (fun h ↦ hBA h.isInfix) hA hB
-  obtain ⟨hsum, h0, h1⟩ := pair_system hX hAB hBA hA hB hAh hBh
+  obtain ⟨hsum, h0, h1⟩ := li_race_system_pair hX hAB hBA hA hB hAh hBh
   rw [eq_div_iff (by linarith)]
   linear_combination (correlation μ B B - correlation μ A B) * h0 +
     (correlation μ A A - correlation μ B A) * h1 +
@@ -132,11 +127,12 @@ theorem toReal_lintegral_raceTime_pair (hX : IsIIDLetters P X μ) (hAB : ¬ A <:
 
 /-- **Conway's formula for the odds.** From the empty history, the odds that `B` comes before `A`
 are `correlation μ A A - correlation μ A B` to `correlation μ B B - correlation μ B A`. -/
-theorem measureReal_firstWins_pair_mul_eq (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B)
+theorem measureReal_firstWins_pair_one_mul_eq (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B)
     (hBA : ¬ B <:+: A) (hA : ∀ a ∈ A, 0 < μ.real {a}) (hB : ∀ a ∈ B, 0 < μ.real {a}) :
     P.real (firstWins ![A, B] [] X 1) * (correlation μ B B - correlation μ B A) =
       P.real (firstWins ![A, B] [] X 0) * (correlation μ A A - correlation μ A B) := by
-  obtain ⟨-, h0, h1⟩ := pair_system hX hAB hBA hA hB (fun h ↦ hAB (h.isInfix.trans List.nil_infix))
+  obtain ⟨-, h0, h1⟩ := li_race_system_pair hX hAB hBA hA hB
+    (fun h ↦ hAB (h.isInfix.trans List.nil_infix))
     (fun h ↦ hBA (h.isInfix.trans List.nil_infix))
   rw [correlation_nil_left] at h0 h1
   linear_combination h0 - h1

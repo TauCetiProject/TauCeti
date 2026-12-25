@@ -23,8 +23,9 @@ The probabilities of these events are the unknowns of Li's linear system.
 
 ## Main statements
 
-* `TauCeti.Probability.PatternRace.mem_firstWins_iff`: `A i` wins iff it is a suffix of the word
-  seen after some `n ≥ 1` draws, and no pattern is a suffix after `m` draws for `1 ≤ m < n`.
+* `TauCeti.Probability.PatternRace.mem_firstWins_iff_exists_isSuffix_observed`: `A i`
+  wins iff it is a suffix of the word seen after some `n ≥ 1` draws, and no pattern is a suffix
+  after `m` draws for `1 ≤ m < n`.
 * `TauCeti.Probability.PatternRace.iUnion_firstWins`: some pattern wins iff the race ends.
 * `TauCeti.Probability.PatternRace.pairwise_disjoint_firstWins`: the winner is unique if no
   pattern is a suffix of another one.
@@ -58,7 +59,7 @@ theorem mem_firstWins :
 
 /-- The pattern `A i` wins iff it is a suffix of the word seen after some `n ≥ 1` draws, and no
 pattern is a suffix of the word seen after `m` draws for any `1 ≤ m < n`. -/
-theorem mem_firstWins_iff :
+theorem mem_firstWins_iff_exists_isSuffix_observed :
     ω ∈ firstWins A h X i ↔ ∃ n, 1 ≤ n ∧ A i <:+ observed h X ω n ∧
       ∀ m, 1 ≤ m → m < n → ∀ j, ¬ A j <:+ observed h X ω m := by
   rw [mem_firstWins]
@@ -113,7 +114,8 @@ theorem measureReal_firstWins_pos {P : Measure Ω} {μ : Measure α} (hX : IsIID
   have := hX.isProbabilityMeasure
   rcases eq_or_ne (A i) [] with hi | hi
   · have : firstWins A [] X i = Set.univ := Set.eq_univ_of_forall fun ω ↦
-      mem_firstWins_iff.2 ⟨1, le_rfl, by simp [hi], fun m hm hm' ↦ by omega⟩
+      mem_firstWins_iff_exists_isSuffix_observed.2
+        ⟨1, le_rfl, by simp [hi], fun m hm hm' ↦ by omega⟩
     simp [this]
   -- The event that the first draws spell `A i`.
   set E := ⋂ n ∈ Finset.range (A i).length, X n ⁻¹' {a | (A i)[n]? = some a} with hE
@@ -124,7 +126,7 @@ theorem measureReal_firstWins_pos {P : Measure Ω} {μ : Measure α} (hX : IsIID
     | zero => simp
     | succ m ih => rw [observed_succ, ih (by omega), List.take_add_one, hω m hm, Option.toList_some]
   have hsub : E ⊆ firstWins A [] X i := by
-    refine fun ω hω ↦ mem_firstWins_iff.2
+    refine fun ω hω ↦ mem_firstWins_iff_exists_isSuffix_observed.2
       ⟨(A i).length, List.length_pos_iff.2 hi, ?_, fun m _ hm k hk ↦ ?_⟩
     · rw [hword ω hω _ le_rfl, List.take_length]
     · rw [hword ω hω m hm.le] at hk

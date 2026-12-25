@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.PatternRace.Winner
 import TauCeti.Data.ENat.ENNReal
-import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.Probability.PatternRace.Termination
 
 /-!
 # Li's linear system for a race between patterns
@@ -24,19 +24,21 @@ and the winning probabilities sum to one. When the hypotheses hold for every `j`
 many equations as there are patterns, for the winning probabilities and the mean length.
 
 The equations are the limit of the fair-game identity `integral_correlation_stopped` for the race
-stopped at `n`. The correlations with `A j` are bounded by the sum of the fair payoffs of the
-nonempty prefixes of `A j`, so the identity also bounds the mean length of the race. When the race
-ends with the pattern `A i`, the word seen has the same correlation with `A j` as `A i`.
+stopped at `n`. The race ends almost surely and has finite mean length, and the correlations with
+`A j` are bounded by the sum of the fair payoffs of the nonempty prefixes of `A j`, so dominated
+convergence applies to both sides. When the race ends with the pattern `A i`, the word seen has the
+same correlation with `A j` as `A i`.
 
 ## Main statements
 
-* `TauCeti.Probability.PatternRace.lintegral_raceTime_le`: the mean length of the race is at most
-  the sum of the fair payoffs of the nonempty prefixes of `A j`, minus `c h (A j)`.
 * `TauCeti.Probability.PatternRace.integral_correlation_raceTime`: the fair-game identity at the
   end of the race.
 * `TauCeti.Probability.PatternRace.sum_measureReal_firstWins_eq_one`: the winning probabilities
   sum to one.
-* `TauCeti.Probability.PatternRace.li_race_system`: Li's linear system.
+* `TauCeti.Probability.PatternRace.toReal_lintegral_raceTime_eq_sum_measureReal_firstWins_mul`:
+  the equation of the system for one pattern `A j`.
+* `TauCeti.Probability.PatternRace.li_race_system`: Li's linear system, that is, the winning
+  probabilities sum to one and the equation holds for every `j`.
 * `TauCeti.Probability.PatternRace.toReal_lintegral_raceTime_single`: the mean time until a single
   pattern `w` occurs is `c w w - c h w`.
 * `TauCeti.Probability.PatternRace.one_add_correlation_le_correlation_self`: `1 + c u w ≤ c w w`
@@ -56,59 +58,13 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Topology
 
 namespace TauCeti.Probability.PatternRace
 
 variable {α Ω ι : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α]
   [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α} {μ : Measure α} {A : ι → List α}
   {h : List α} {j : ι}
-
-/-- The mean length of the race between countably many patterns is at most the sum of the fair
-payoffs of the nonempty prefixes of `A j`, minus the correlation of the history with `A j`, if the
-letters of `A j` have positive probability and `A j` is not a suffix of the history. In particular
-it is finite. -/
-theorem lintegral_raceTime_le [Countable ι] (hX : IsIIDLetters P X μ)
-    (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hj : ¬ A j <:+ h) :
-    ∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P ≤ ENNReal.ofReal
-      (∑ k ∈ Finset.range (A j).length, chainPayoff μ ((A j).take (k + 1)) -
-        correlation μ h (A j)) := by
-  have := hX.isProbabilityMeasure
-  have hT (n : ℕ) : Measurable fun ω ↦ min (raceTime A h X ω) n :=
-    (Measurable.of_discrete (f := fun t : ℕ∞ ↦ min t n)).comp (measurable_raceTime hX.measurable)
-  have hlim : Tendsto (fun n : ℕ ↦ ∫⁻ ω, ((min (raceTime A h X ω) n : ℕ∞) : ℝ≥0∞) ∂P) atTop
-      (𝓝 (∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P)) := by
-    simpa only [Function.comp_def, ENat.toENNReal_min, ENat.toENNReal_coe, ENNReal.coe_natCast]
-      using tendsto_lintegral_min_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ≥0))
-  refine le_of_tendsto' hlim fun n ↦ ?_
-  have hle (ω : Ω) : (min (raceTime A h X ω) n).toNat ≤ n :=
-    ENat.toNat_le_of_le_natCast (min_le_right _ _)
-  have hint : Integrable (fun ω ↦ ((min (raceTime A h X ω) n).toNat : ℝ)) P :=
-    .of_bound ((Measurable.of_discrete (f := fun t : ℕ∞ ↦ (t.toNat : ℝ))).comp
-      (hT n)).aestronglyMeasurable n
-      (ae_of_all _ fun ω ↦ by simpa using hle ω)
-  have heq (ω : Ω) : ((min (raceTime A h X ω) n : ℕ∞) : ℝ≥0∞) =
-      ENNReal.ofReal ((min (raceTime A h X ω) n).toNat : ℝ) := by
-    rw [ENNReal.ofReal_natCast, ← ENat.toENNReal_coe, ENat.natCast_toNat
-      (ne_top_of_le_ne_top (ENat.natCast_ne_top n) (min_le_right _ _))]
-  simp_rw [heq]
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun ω ↦ Nat.cast_nonneg _)]
-  refine ENNReal.ofReal_le_ofReal (le_sub_iff_add_le'.2 ?_)
-  rw [← integral_correlation_stopped hX A h hpos hj n]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun ω ↦ correlation_nonneg μ _ _)
-    (integrable_const _) (ae_of_all _ fun ω ↦ correlation_le_sum_chainPayoff_take μ _ _)).trans_eq
-    (by simp)
-
-omit [DecidableEq α] in
-/-- The race ends almost surely if the letters of some `A j` have positive probability and `A j` is
-not a suffix of the history. -/
-private theorem ae_raceTime_ne_top [Countable ι] (hX : IsIIDLetters P X μ)
-    (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hj : ¬ A j <:+ h) :
-    ∀ᵐ ω ∂P, raceTime A h X ω ≠ ⊤ := by
-  classical
-  exact (ae_lt_top (measurable_from_top.comp (measurable_raceTime hX.measurable))
-    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_raceTime_le hX hpos hj))).mono
-    fun _ hω ↦ (ENat.toENNReal_lt_top.1 hω).ne
 
 /-- **The fair-game identity at the end of the race.** For countably many patterns, if the letters
 of `A j` have positive probability and `A j` is not a suffix of the history, then the mean
@@ -123,8 +79,8 @@ theorem integral_correlation_raceTime [Countable ι] (hX : IsIIDLetters P X μ)
   have hτ' : Measurable fun ω ↦ (raceTime A h X ω : ℝ≥0∞) := measurable_from_top.comp hτ
   have hT (n : ℕ) : Measurable fun ω ↦ min (raceTime A h X ω) n :=
     (Measurable.of_discrete (f := fun t : ℕ∞ ↦ min t n)).comp hτ
-  have hfin := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_raceTime_le hX hpos hj)
-  have hae := ae_raceTime_ne_top hX hpos hj
+  have hfin := (lintegral_raceTime_lt_top hX A h hpos).ne
+  have hae := ae_raceTime_ne_top hX A h hpos
   -- On a race that ends, the stopped race is eventually the whole race.
   have hev {ω : Ω} (hω : raceTime A h X ω ≠ ⊤) :
       ∀ᶠ n : ℕ in atTop, min (raceTime A h X ω) n = raceTime A h X ω := by
@@ -162,24 +118,23 @@ theorem integral_correlation_raceTime [Countable ι] (hX : IsIIDLetters P X μ)
 
 omit [DecidableEq α] in
 /-- **The winning probabilities sum to one**, for finitely many patterns, none of which is a suffix
-of another one, if the letters of some pattern have positive probability and that pattern is not a
-suffix of the history. -/
+of another one, if the letters of some pattern have positive probability. -/
 theorem sum_measureReal_firstWins_eq_one [Fintype ι] (hX : IsIIDLetters P X μ)
-    (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hj : ¬ A j <:+ h)
-    (hsuf : Pairwise fun i k ↦ ¬ A i <:+ A k) :
+    (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hsuf : Pairwise fun i k ↦ ¬ A i <:+ A k) :
     ∑ i, P.real (firstWins A h X i) = 1 := by
   have := hX.isProbabilityMeasure
   rw [← measureReal_iUnion_fintype (pairwise_disjoint_firstWins hsuf)
     (measurableSet_firstWins hX.measurable), iUnion_firstWins, ← probReal_univ (μ := P)]
-  exact measureReal_congr (eventuallyEqSet_univ.2 (ae_raceTime_ne_top hX hpos hj))
+  exact measureReal_congr (eventuallyEqSet_univ.2 (ae_raceTime_ne_top hX A h hpos))
 
-/-- **Li's linear system.** Finitely many patterns, none of which is a suffix of another one, race
-from a history `h`. If the letters of `A j` have positive probability, `A j` is not a suffix of
-`h`, and no other pattern is a factor of `A j`, then the mean length of the race is the mean of
-the correlation with `A j` of the winning pattern, minus the correlation of `h` with `A j`. -/
-theorem li_race_system [Fintype ι] (hX : IsIIDLetters P X μ)
-    (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hj : ¬ A j <:+ h) (hfac : ∀ i ≠ j, ¬ A i <:+: A j)
-    (hsuf : Pairwise fun i k ↦ ¬ A i <:+ A k) :
+/-- **The equation of Li's linear system for one pattern.** Finitely many patterns, none of which is
+a suffix of another one, race from a history `h`. If the letters of `A j` have positive
+probability, `A j` is not a suffix of `h`, and no other pattern is a factor of `A j`, then the mean
+length of the race is the mean of the correlation with `A j` of the winning pattern, minus the
+correlation of `h` with `A j`. -/
+theorem toReal_lintegral_raceTime_eq_sum_measureReal_firstWins_mul [Fintype ι]
+    (hX : IsIIDLetters P X μ) (hpos : ∀ a ∈ A j, 0 < μ.real {a}) (hj : ¬ A j <:+ h)
+    (hfac : ∀ i ≠ j, ¬ A i <:+: A j) (hsuf : Pairwise fun i k ↦ ¬ A i <:+ A k) :
     (∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P).toReal =
       ∑ i, P.real (firstWins A h X i) * correlation μ (A i) (A j) - correlation μ h (A j) := by
   have := hX.isProbabilityMeasure
@@ -187,7 +142,7 @@ theorem li_race_system [Fintype ι] (hX : IsIIDLetters P X μ)
   rw [eq_sub_iff_add_eq', ← integral_correlation_raceTime hX hpos hj]
   have hae : (fun ω ↦ correlation μ (observed h X ω (raceTime A h X ω).toNat) (A j)) =ᵐ[P]
       fun ω ↦ ∑ i, (firstWins A h X i).indicator (fun _ ↦ correlation μ (A i) (A j)) ω := by
-    filter_upwards [ae_raceTime_ne_top hX hpos hj] with ω hω
+    filter_upwards [ae_raceTime_ne_top hX A h hpos] with ω hω
     obtain ⟨i, hi⟩ := exists_isSuffix_observed_raceTime hω
     have hwin : ω ∈ firstWins A h X i := mem_firstWins.2 ⟨hω, hi⟩
     rw [Finset.sum_eq_single i (fun k _ hk ↦ Set.indicator_of_notMem
@@ -200,6 +155,23 @@ theorem li_race_system [Fintype ι] (hX : IsIIDLetters P X μ)
     integral_finsetSum _ fun i _ ↦ (integrable_const _).indicator (hmeas i)]
   simp_rw [integral_indicator_const _ (hmeas _), smul_eq_mul]
 
+/-- **Li's linear system.** Finitely many patterns, at least one, race from a history `h`. If every
+letter of every pattern has positive probability, no pattern is a suffix of `h`, and no pattern is
+a factor of another one, then the winning probabilities sum to one, and for every `j` the mean
+length of the race is the mean of the correlation with `A j` of the winning pattern, minus the
+correlation of `h` with `A j`. -/
+theorem li_race_system [Fintype ι] [Nonempty ι] (hX : IsIIDLetters P X μ)
+    (hpos : ∀ j, ∀ a ∈ A j, 0 < μ.real {a}) (hh : ∀ j, ¬ A j <:+ h)
+    (hfac : Pairwise fun i j ↦ ¬ A i <:+: A j) :
+    ∑ i, P.real (firstWins A h X i) = 1 ∧ ∀ j,
+      (∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P).toReal =
+        ∑ i, P.real (firstWins A h X i) * correlation μ (A i) (A j) - correlation μ h (A j) := by
+  have hsuf : Pairwise fun i j ↦ ¬ A i <:+ A j := hfac.mono fun _ _ hij hs ↦ hij hs.isInfix
+  obtain ⟨k⟩ := ‹Nonempty ι›
+  exact ⟨sum_measureReal_firstWins_eq_one hX (hpos k) hsuf, fun j ↦
+    toReal_lintegral_raceTime_eq_sum_measureReal_firstWins_mul hX (hpos j) (hh j)
+      (fun _ hij ↦ hfac hij) hsuf⟩
+
 /-- The mean time until a single pattern `w` occurs, from a history `h` of which it is not a
 suffix, is `correlation μ w w - correlation μ h w`, if the letters of `w` have positive
 probability. From the empty history it is `correlation μ w w`. -/
@@ -207,11 +179,9 @@ theorem toReal_lintegral_raceTime_single [Unique ι] (hX : IsIIDLetters P X μ) 
     (hpos : ∀ a ∈ w, 0 < μ.real {a}) (hw : ¬ w <:+ h) :
     (∫⁻ ω, (raceTime (fun _ : ι ↦ w) h X ω : ℝ≥0∞) ∂P).toReal =
       correlation μ w w - correlation μ h w := by
-  have hsum := sum_measureReal_firstWins_eq_one (A := fun _ : ι ↦ w) (j := default) hX hpos hw
-    Subsingleton.pairwise
-  rw [li_race_system (A := fun _ : ι ↦ w) (j := default) hX hpos hw
-    (fun i hi ↦ (hi (Subsingleton.elim _ _)).elim) Subsingleton.pairwise, ← Finset.sum_mul, hsum,
-    one_mul]
+  obtain ⟨hsum, hlen⟩ := li_race_system (A := fun _ : ι ↦ w) (h := h) hX (fun _ ↦ hpos)
+    (fun _ ↦ hw) Subsingleton.pairwise
+  rw [hlen default, ← Finset.sum_mul, hsum, one_mul]
 
 /-- If the letters of `w` have positive probability and `w` is not a suffix of `u`, then the
 correlation of `w` with itself exceeds the correlation of `u` with `w` by at least one: the
@@ -223,7 +193,7 @@ theorem one_add_correlation_le_correlation_self [IsProbabilityMeasure μ] {u w :
   have hX := isIIDLetters_infinitePi μ
   rw [← le_sub_iff_add_le, ← toReal_lintegral_raceTime_single (ι := Unit) hX hpos hw]
   refine ENNReal.toReal_one.symm.trans_le (ENNReal.toReal_mono
-    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_raceTime_le (j := ()) hX hpos hw)) ?_)
+    (lintegral_raceTime_lt_top hX (fun _ : Unit ↦ w) u (i := ()) hpos).ne ?_)
   refine (by simp : (1 : ℝ≥0∞) = ∫⁻ _, 1 ∂(Measure.infinitePi fun _ : ℕ ↦ μ)).trans_le
     (lintegral_mono fun ω ↦ ?_)
   simpa using ENat.toENNReal_mono (one_le_raceTime (A := fun _ : Unit ↦ w) (h := u) (ω := ω))
