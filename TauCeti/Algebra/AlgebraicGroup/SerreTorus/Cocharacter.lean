@@ -77,8 +77,7 @@ variable (L : Type) [Field L] [NumberField L] [IsCMField L]
 /-- The geometric characters of the Serre torus `S^L`, with their Galois action, are
 `characterSubrep L`. -/
 private noncomputable def geometricCharacterIso :
-    geometricCharacterRepresentation (torus L).obj.obj ≅
-      Rep.of (characterSubrep L).toRepresentation :=
+    geometricCharacterRepresentation (torus L).obj.obj ≅ (characterLattice L).obj :=
   eqToIso (characterLatticeFunctor_obj_obj (torus L)).symm ≪≫
     ((galoisLatticeProperty ℚ).ι.mapIso (characterLatticeIso L) :)
 
@@ -151,7 +150,6 @@ private theorem homEquiv_eqToHom_apply {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ 
         geometricCharacterRepresentationMap f.hom.hom ≫ (geometricCharacterIso L).hom := by
     rw [characterLatticeFunctor_map_hom, geometricCharacterIso_hom]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rfl
   rw [homEquiv_apply, ← geometricCharacterRepresentationMap_hom_apply]
   exact congr(($h).hom x)
 
@@ -172,7 +170,8 @@ theorem cocharacter_comp_additiveCharacterMap_normMap {L' : Type} [Field L'] [Nu
   have h := universalCocharacter_comp_homEquiv_comp_normMap i ι (𝟙 (torus L))
   rw [Category.id_comp] at h
   rw [cocharacter_comp_additiveCharacterMap, h, ← cocharacter_comp_additiveCharacterMap]
-  exact congr(cocharacter L (ι.comp i) ∘ₗ $(additiveCharacterMap_id (torus L).obj.obj))
+  rw [ObjectProperty.FullSubcategory.id_hom, ObjectProperty.FullSubcategory.id_hom,
+    additiveCharacterMap_id, LinearMap.comp_id]
 
 /-- A homomorphism from the Serre torus to a torus is determined by the image of the universal
 cocharacter. -/

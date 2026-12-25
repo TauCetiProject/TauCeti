@@ -167,6 +167,17 @@ theorem comul_comp_of (i : ι) :
 theorem counit_comp_of (i : ι) : counit ∘ₗ Module.of R ι A f i = counit :=
   LinearMap.ext (counit_mk f i)
 
+omit [IsDirectedOrder ι] [Nonempty ι] in
+/-- The linear maps underlying the transition maps of a directed system of bialgebras form a
+directed system. -/
+private theorem directedSystem_toLinearMap :
+    DirectedSystem A fun i j h ↦ ((f i j h).toCoalgHom : A i →ₗ[R] A j) where
+  map_self i x := by
+    rw [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, DirectedSystem.map_self' (f · · ·)]
+  map_map k j i hij hjk x := by
+    simp only [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom]
+    exact DirectedSystem.map_map' (f · · ·) hij hjk x
+
 variable {f} in
 /-- Two elements of `Aᵢ ⊗ Aᵢ` with the same image in the tensor square of the colimit have the same
 image in the tensor square of a later stage. -/
@@ -179,7 +190,7 @@ theorem exists_map_eq_of_map_of_eq {i : ι} {x y : A i ⊗[R] A i}
   classical
   -- Transport the statement for `Module.DirectLimit`, with trivial first tensor factor.
   let g i j h : A i →ₗ[R] A j := ((f i j h).toCoalgHom : A i →ₗ[R] A j)
-  have : DirectedSystem A (g · · ·) := ‹DirectedSystem A (f · · ·)›
+  have : DirectedSystem A (g · · ·) := directedSystem_toLinearMap f
   let e := (moduleDirectLimitLinearEquiv f).toLinearMap
   have he : e ∘ₗ Module.of R ι A f i = Module.DirectLimit.of R ι A g i :=
     LinearMap.ext (moduleDirectLimitLinearEquiv_mk f i)
@@ -212,6 +223,32 @@ noncomputable instance instBialgebra : Bialgebra R (DirectLimit A f) :=
         TauCeti.DirectLimit.Algebra.toLinearMap_of, TensorProduct.AlgebraTensorModule.map_eq] at h
       rw [mul_def, comul_mk, comul_mk, comul_mk, Bialgebra.comul_mul]
       exact h) a b)
+
+omit [IsDirectedOrder ι] [Nonempty ι] in
+/-- The algebra maps underlying the transition maps of a directed system of bialgebras form a
+directed system. -/
+private instance directedSystem_toAlgHom :
+    DirectedSystem A fun i j h ↦ (f i j h : A i →ₐ[R] A j) where
+  map_self i x := by rw [BialgHom.coe_toAlgHom, DirectedSystem.map_self' (f · · ·)]
+  map_map k j i hij hjk x := by
+    simp only [BialgHom.coe_toAlgHom]
+    exact DirectedSystem.map_map' (f · · ·) hij hjk x
+
+/-- The colimit of a directed system of bialgebras is, as an algebra, the colimit of the underlying
+algebras. -/
+private noncomputable def algebraDirectLimitEquiv :
+    DirectLimit A f ≃ₐ[R] DirectLimit A fun i j h ↦ (f i j h : A i →ₐ[R] A j) :=
+  .ofAlgHom
+    (Algebra.lift A f _ (Algebra.of A fun i j h ↦ (f i j h : A i →ₐ[R] A j)) fun i j h x ↦ by
+      rw [← BialgHom.coe_toAlgHom, Algebra.of_f (f := fun i j h ↦ (f i j h : A i →ₐ[R] A j))])
+    (Algebra.lift A _ _ (Algebra.of A f) fun i j h x ↦ by rw [BialgHom.coe_toAlgHom, Algebra.of_f])
+    (Algebra.hom_ext _ fun i ↦ AlgHom.ext fun x ↦ by simp)
+    (Algebra.hom_ext _ fun i ↦ AlgHom.ext fun x ↦ by simp)
+
+private theorem algebraDirectLimitEquiv_comp_of (i : ι) :
+    (algebraDirectLimitEquiv f).toAlgHom.comp (Algebra.of A f i) =
+      Algebra.of A (fun i j h ↦ (f i j h : A i →ₐ[R] A j)) i :=
+  AlgHom.ext fun x ↦ by simp [algebraDirectLimitEquiv]
 
 namespace Bialgebra
 
@@ -277,13 +314,12 @@ bialgebras which agree in the colimit agree at a later stage. -/
 theorem exists_comp_eq_comp [Algebra.FiniteType R B] {i : ι} {ψ₁ ψ₂ : B →ₐc[R] A i}
     (h : (of A f i).comp ψ₁ = (of A f i).comp ψ₂) :
     ∃ j, ∃ hij : i ≤ j, (f i j hij).comp ψ₁ = (f i j hij).comp ψ₂ := by
-  -- Forget to the directed system of the underlying algebras, whose colimit is the quotient of
-  -- the same disjoint union by the same relation.
-  let g i j h : A i →ₐ[R] A j := f i j h
-  have : DirectedSystem A (g · · ·) := ‹DirectedSystem A (f · · ·)›
-  obtain ⟨j, hij, hj⟩ := TauCeti.DirectLimit.Algebra.exists_comp_eq_comp_of_finiteType (f := g)
-    (ψ₁ := (ψ₁ : B →ₐ[R] A i)) (ψ₂ := (ψ₂ : B →ₐ[R] A i))
-    (AlgHom.ext fun x ↦ Quotient.sound (Quotient.exact congr($h x)))
+  have h' : (Algebra.of A f i).comp (ψ₁ : B →ₐ[R] A i) = (Algebra.of A f i).comp ψ₂ :=
+    AlgHom.ext fun x ↦ by simpa using congr($h x)
+  obtain ⟨j, hij, hj⟩ := TauCeti.DirectLimit.Algebra.exists_comp_eq_comp_of_finiteType
+    (f := fun i j h ↦ (f i j h : A i →ₐ[R] A j)) (ψ₁ := (ψ₁ : B →ₐ[R] A i))
+    (ψ₂ := (ψ₂ : B →ₐ[R] A i)) (by
+      rw [← algebraDirectLimitEquiv_comp_of, AlgHom.comp_assoc, h', AlgHom.comp_assoc])
   exact ⟨j, hij, BialgHom.coe_toAlgHom_injective hj⟩
 
 end Bialgebra
@@ -392,7 +428,7 @@ private theorem baseChangeHom_injective : Function.Injective (baseChangeHom f K)
   classical
   induction x, y using DirectLimit.induction₂ with | _ i x y
   let g i j h : A i →ₗ[R] A j := ((f i j h).toCoalgHom : A i →ₗ[R] A j)
-  have : DirectedSystem A (g · · ·) := ‹DirectedSystem A (f · · ·)›
+  have : DirectedSystem A (g · · ·) := directedSystem_toLinearMap f
   have hg (z : K ⊗[R] A i) : (moduleDirectLimitLinearEquiv f).toLinearMap.lTensor K
       (baseChangeHom f K ⟦⟨i, z⟩⟧) = (Module.DirectLimit.of R ι A g i).lTensor K z := by
     rw [baseChangeHom, Bialgebra.lift_mk, BialgHom.coe_tensorProduct_map_id,
@@ -432,19 +468,10 @@ variable {R : Type*} [CommRing R] {ι : Type*} [Preorder ι] [IsDirectedOrder ι
 colimit factors through a stage. -/
 private theorem exists_algebraOf_comp_eq (φ : B →ₐ[R] DirectLimit A f) :
     ∃ i, ∃ ψ : B →ₐ[R] A i, (Algebra.of A f i).comp ψ = φ := by
-  -- Forget to the directed system of the underlying algebras, whose colimit is the quotient of
-  -- the same disjoint union by the same relation.
-  let g i j h : A i →ₐ[R] A j := f i j h
-  have : DirectedSystem A (g · · ·) := ‹DirectedSystem A (f · · ·)›
-  let θ : DirectLimit A f →ₐ[R] DirectLimit A g :=
-    Algebra.lift A f _ (Algebra.of A g) fun _ _ h x ↦ Algebra.of_f (f := g) h x
-  obtain ⟨i, ψ, hψ⟩ :=
-    TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation (θ.comp φ)
-  refine ⟨i, ψ, AlgHom.ext fun x ↦ ?_⟩
-  have hx := congr($hψ x)
-  obtain ⟨j, a, ha⟩ := DirectLimit.exists_eq_mk _ (φ x)
-  rw [AlgHom.comp_apply, ha] at hx ⊢
-  exact Quotient.sound (Quotient.exact hx.symm)
+  obtain ⟨i, ψ, hψ⟩ := TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation
+    ((algebraDirectLimitEquiv f).toAlgHom.comp φ)
+  rw [← algebraDirectLimitEquiv_comp_of, AlgHom.comp_assoc] at hψ
+  exact ⟨i, ψ, AlgHom.ext fun x ↦ (algebraDirectLimitEquiv f).injective congr($hψ x).symm⟩
 
 /-- **Finite-level factorization.** A bialgebra morphism from a finitely presented bialgebra into a
 directed colimit of commutative bialgebras factors through a stage. -/

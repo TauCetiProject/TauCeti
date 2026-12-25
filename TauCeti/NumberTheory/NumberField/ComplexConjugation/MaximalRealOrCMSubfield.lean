@@ -45,6 +45,11 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
 
 ## Main results
 
+* `TauCeti.NumberField.le_fixedField_cmSubgroup_iff`: the subfields of the fixed field of
+  `cmSubgroup Ω` are the totally real and the CM subfields.
+* `TauCeti.NumberField.isCMField_of_le_fixedField_cmSubgroup`: a subfield of that fixed field
+  containing a CM field is CM.
+* `TauCeti.NumberField.isCMField_sup`: the compositum of two CM fields is CM.
 * `TauCeti.NumberField.maximalRealOrCMSubfield_eq_comap` and
   `TauCeti.NumberField.maximalRealOrCMIntermediateField_eq_comap`: `E_K` is the preimage of the
   fixed field of `cmSubgroup Ω`.
@@ -148,6 +153,33 @@ theorem mem_fixedField_cmSubgroup_iff {y : Ω} :
   exact h c₁ hc₁ c₂ hc₂
 
 end cmSubgroup
+
+section Compositum
+
+variable {Ω : Type*} [Field Ω] [CharZero Ω] [Normal ℚ Ω]
+
+/-- The subfields of the fixed field of `cmSubgroup Ω` are the subfields of `Ω` that are totally
+real or CM. -/
+theorem le_fixedField_cmSubgroup_iff {L : IntermediateField ℚ Ω} :
+    L ≤ fixedField (cmSubgroup Ω) ↔ IsTotallyReal L ∨ IsCMField L := by
+  rw [isTotallyReal_or_isCMField_iff (algebraMap L Ω)]
+  exact ⟨fun h c₁ h₁ c₂ h₂ x ↦ mem_fixedField_cmSubgroup_iff.1 (h x.property) c₁ h₁ c₂ h₂,
+    fun h x hx ↦ mem_fixedField_cmSubgroup_iff.2 fun c₁ h₁ c₂ h₂ ↦ h c₁ h₁ c₂ h₂ ⟨x, hx⟩⟩
+
+/-- A subfield of the fixed field of `cmSubgroup Ω` that contains a CM field is CM. -/
+theorem isCMField_of_le_fixedField_cmSubgroup {L L' : IntermediateField ℚ Ω} [IsCMField L]
+    (h : L ≤ L') (hL' : L' ≤ fixedField (cmSubgroup Ω)) : IsCMField L' := by
+  let := (IntermediateField.inclusion h).toRingHom.toAlgebra
+  have : IsTotallyComplex L' := isTotallyComplex_of_algebra L L'
+  exact (le_fixedField_cmSubgroup_iff.1 hL').resolve_left IsTotallyComplex.not_isTotallyReal
+
+/-- **The compositum of two CM fields is CM.** -/
+theorem isCMField_sup (L L' : IntermediateField ℚ Ω) [IsCMField L] [IsCMField L'] :
+    IsCMField ↥(L ⊔ L') :=
+  isCMField_of_le_fixedField_cmSubgroup le_sup_left <|
+    sup_le (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›)) (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›))
+
+end Compositum
 
 section Def
 

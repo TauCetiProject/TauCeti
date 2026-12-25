@@ -22,9 +22,8 @@ totally real, so it is CM. In particular the compositum of two CM subfields of `
 subfields of `Ω` that are CM and finite Galois over `ℚ` form a directed set.
 
 If `Ω` is algebraically closed this set is nonempty, as it contains `ℚ(i)`. When nonempty, it is
-cofinal among
-the finite Galois subextensions of `Ω` fixed by `cmSubgroup Ω`: every open subgroup of `Gal(Ω/ℚ)`
-containing `cmSubgroup Ω` contains the subgroup fixing some finite Galois CM subfield.
+cofinal among the finite Galois subextensions of `Ω` fixed by `cmSubgroup Ω`: every open subgroup of
+`Gal(Ω/ℚ)` containing `cmSubgroup Ω` contains the subgroup fixing some finite Galois CM subfield.
 
 ## Main definitions
 
@@ -33,11 +32,6 @@ containing `cmSubgroup Ω` contains the subgroup fixing some finite Galois CM su
 
 ## Main results
 
-* `TauCeti.NumberField.le_fixedField_cmSubgroup_iff`: the subfields of the fixed field of
-  `cmSubgroup Ω` are the totally real and the CM subfields.
-* `TauCeti.NumberField.isCMField_of_le_fixedField_cmSubgroup`: a subfield of that fixed field
-  containing a CM field is CM.
-* `TauCeti.NumberField.isCMField_sup`: the compositum of two CM fields is CM.
 * `TauCeti.NumberField.GaloisCMSubfield.exists_fixingSubgroup_le`: an open subgroup containing
   `cmSubgroup Ω` contains the fixing subgroup of a finite Galois CM subfield.
 
@@ -53,33 +47,6 @@ open NumberField IntermediateField
 namespace TauCeti.NumberField
 
 variable {Ω : Type*} [Field Ω] [CharZero Ω]
-
-section Compositum
-
-variable [Normal ℚ Ω]
-
-/-- The subfields of the fixed field of `cmSubgroup Ω` are the subfields of `Ω` that are totally
-real or CM. -/
-theorem le_fixedField_cmSubgroup_iff {L : IntermediateField ℚ Ω} :
-    L ≤ fixedField (cmSubgroup Ω) ↔ IsTotallyReal L ∨ IsCMField L := by
-  rw [isTotallyReal_or_isCMField_iff (algebraMap L Ω)]
-  exact ⟨fun h c₁ h₁ c₂ h₂ x ↦ mem_fixedField_cmSubgroup_iff.1 (h x.property) c₁ h₁ c₂ h₂,
-    fun h x hx ↦ mem_fixedField_cmSubgroup_iff.2 fun c₁ h₁ c₂ h₂ ↦ h c₁ h₁ c₂ h₂ ⟨x, hx⟩⟩
-
-/-- A subfield of the fixed field of `cmSubgroup Ω` that contains a CM field is CM. -/
-theorem isCMField_of_le_fixedField_cmSubgroup {L L' : IntermediateField ℚ Ω} [IsCMField L]
-    (h : L ≤ L') (hL' : L' ≤ fixedField (cmSubgroup Ω)) : IsCMField L' := by
-  let := (IntermediateField.inclusion h).toRingHom.toAlgebra
-  have : IsTotallyComplex L' := isTotallyComplex_of_algebra L L'
-  exact (le_fixedField_cmSubgroup_iff.1 hL').resolve_left IsTotallyComplex.not_isTotallyReal
-
-/-- **The compositum of two CM fields is CM.** -/
-theorem isCMField_sup (L L' : IntermediateField ℚ Ω) [IsCMField L] [IsCMField L'] :
-    IsCMField ↥(L ⊔ L') :=
-  isCMField_of_le_fixedField_cmSubgroup le_sup_left <|
-    sup_le (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›)) (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›))
-
-end Compositum
 
 variable (Ω) in
 /-- The subfields of `Ω` that are CM and finite Galois over `ℚ`, ordered by inclusion. -/
