@@ -223,23 +223,31 @@ theorem isChannel_iterate_mwStep (hπ : IsChannel π) (γ : ℝ≥0) (η : ℝ) 
   | zero => exact hπ
   | succ t ih => rw [Function.iterate_succ_apply']; exact isChannel_mwStep ih γ η
 
-/-- The iterates of the multiplicative-weights step from a weight table with positive entries have
-positive entries. -/
-theorem iterate_mwStep_pos (hπ : ∀ s a, 0 < π s a) (γ : ℝ≥0) (η : ℝ) (t : ℕ) (s : S) (a : A) :
+/-- On a row of positive entries, the iterates of the multiplicative-weights step have positive
+entries. -/
+theorem iterate_mwStep_pos {s : S} (hπ : ∀ a, 0 < π s a) (γ : ℝ≥0) (η : ℝ) (t : ℕ) (a : A) :
     0 < (M.mwStep γ η)^[t] π s a := by
   induction t generalizing a with
-  | zero => exact hπ s a
+  | zero => exact hπ a
   | succ t ih => rw [Function.iterate_succ_apply']; exact mwStep_pos ih γ η a
+
+/-- For `γ < 1` and a step size `0 ≤ η`, the value `V^{π_t}` of the iterates `π_t` of the
+multiplicative-weights step from a policy is monotone in `t`. -/
+theorem monotone_policyValue_iterate_mwStep (hγ : γ < 1) {η : ℝ} (hη : 0 ≤ η) (hπ : IsChannel π) :
+    Monotone fun t ↦ M.policyValue γ ((M.mwStep γ η)^[t] π) := by
+  refine monotone_nat_of_le_succ fun t s ↦ ?_
+  simp only [Function.iterate_succ_apply']
+  exact policyValue_le_policyValue_mwStep hγ hη (isChannel_iterate_mwStep (M := M) hπ γ η t) s
 
 /-- For `γ < 1`, a step size `0 ≤ η` and a nonnegative weight vector `ρ`, the averaged value
 `V^{π_t}(ρ)` of the iterates `π_t` of the multiplicative-weights step from a policy is monotone
 in `t`. -/
 theorem monotone_objective_iterate_mwStep (hγ : γ < 1) {η : ℝ} (hη : 0 ≤ η) (hπ : IsChannel π)
     {ρ : S → ℝ} (hρ : 0 ≤ ρ) : Monotone fun t ↦ M.objective γ ρ ((M.mwStep γ η)^[t] π) := by
-  refine monotone_nat_of_le_succ fun t ↦ ?_
-  simp only [Function.iterate_succ_apply', objective_def]
+  intro _ _ hts
+  simp only [objective_def]
   exact sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left
-    (policyValue_le_policyValue_mwStep hγ hη (isChannel_iterate_mwStep (M := M) hπ γ η t) s) (hρ s)
+    (monotone_policyValue_iterate_mwStep (M := M) hγ hη hπ hts s) (hρ s)
 
 /-- The telescoped form of the one-step identity: `η` times the sum over `t < T` of the gaps
 `V^{π'}(ρ) - V^{π_t}(ρ)` is at most `∑ s, d^{π'}_ρ s (f T s - f 0 s)`, where
@@ -260,7 +268,8 @@ private theorem mul_sum_range_objective_sub_objective_iterate_le (hγ : γ < 1) 
   -- One step: the one-step identity and the improvement lemma bound the gap at time `t`.
   have hstep (t : ℕ) : η * (M.objective γ ρ π' - M.objective γ ρ (p t)) ≤
       ∑ s, M.visitation γ ρ π' s * (f (t + 1) s - f t s) := by
-    rw [mul_objective_sub_objective_eq hγ (iterate_mwStep_pos (M := M) hpos γ η t) hπ' η ρ]
+    rw [mul_objective_sub_objective_eq hγ (fun s ↦ iterate_mwStep_pos (M := M) (hpos s) γ η t)
+      hπ' η ρ]
     refine sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left ?_ (hd s)
     have himp := div_mul_log_le_policyValue_mwStep_sub_policyValue (M := M) hγ hη.le
       (isChannel_iterate_mwStep (M := M) hπ γ η t) s
@@ -295,17 +304,16 @@ private theorem potential_iterate_mwStep_sub_le (hγ : γ < 1) {η : ℝ} (hη :
       ∑ a, π' s a * Real.log (π' s a / π s a) + η * (hi - lo) / (1 - γ) ^ 2 := by
   have hγ' : (0 : ℝ) < 1 - γ := sub_pos.2 (by exact_mod_cast hγ)
   set p : ℕ → S → A → ℝ := fun t ↦ (M.mwStep γ η)^[t] π
-  -- Gibbs' inequality `∑ a, π' s a * log (π' s a / π_T s a) ≥ 0`, from the log-sum inequality.
-  have hgibbs := sum_mul_log_div_le (s := univ) (a := π' s) (b := p T s)
-    (fun a _ ↦ hπ'.nonneg s a) fun a _ ↦ iterate_mwStep_pos (M := M) hpos γ η T s a
-  rw [hπ'.sum_eq_one, (isChannel_iterate_mwStep (M := M) hπ γ η T).sum_eq_one, div_one,
-    Real.log_one, mul_zero] at hgibbs
+  -- Gibbs' inequality `∑ a, π' s a * log (π' s a / π_T s a) ≥ 0` on the simplex.
+  have hgibbs := neg_log_sum_le_sum_mul_log_div (w := p T s)
+    (iterate_mwStep_pos (M := M) (hpos s) γ η T) (hπ'.mem_simplex s)
+  rw [(isChannel_iterate_mwStep (M := M) hπ γ η T).sum_eq_one, Real.log_one, neg_zero] at hgibbs
   have hterm (a : A) : π' s a * Real.log (π' s a / p T s a) =
       π' s a * Real.log (π' s a / π s a) -
         (π' s a * Real.log (p T s a) - π' s a * Real.log (π s a)) := by
     rcases (hπ'.nonneg s a).eq_or_lt with h | h
     · simp [← h]
-    rw [Real.log_div h.ne' (iterate_mwStep_pos (M := M) hpos γ η T s a).ne',
+    rw [Real.log_div h.ne' (iterate_mwStep_pos (M := M) (hpos s) γ η T a).ne',
       Real.log_div h.ne' (hpos s a).ne']
     ring
   simp only [hterm, sum_sub_distrib] at hgibbs
@@ -391,15 +399,13 @@ theorem objective_sub_objective_iterate_mwStep_uniform_le (hγ : γ < 1) {η : �
   have hKL (s : S) :
       ∑ a, π' s a * Real.log (π' s a / (Fintype.card A : ℝ)⁻¹) ≤
         Real.log (Fintype.card A) := by
-    calc _ ≤ ∑ a, π' s a * Real.log (Fintype.card A) := by
-          refine sum_le_sum fun a _ ↦ ?_
-          rcases (hπ'.nonneg s a).eq_or_lt with h | h
-          · simp [← h]
-          refine mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) ?_) h.le
-          rw [div_inv_eq_mul]
-          exact mul_le_of_le_one_left hcard.le
-            (hπ'.sum_eq_one s ▸ single_le_sum (fun b _ ↦ hπ'.nonneg s b) (mem_univ a))
-      _ = _ := by rw [← sum_mul, hπ'.sum_eq_one, one_mul]
+    refine hπ'.sum_mul_le s fun a ↦ ?_
+    rcases (hπ'.nonneg s a).eq_or_lt with h | h
+    · simpa [← h] using Real.log_natCast_nonneg _
+    refine Real.log_le_log (by positivity) ?_
+    rw [div_inv_eq_mul]
+    exact mul_le_of_le_one_left hcard.le
+      (hπ'.sum_eq_one s ▸ single_le_sum (fun b _ ↦ hπ'.nonneg s b) (mem_univ a))
   have hd := visitation_nonneg (M := M) hγ hπ' hρ
   have hK := sum_le_sum fun s (_ : s ∈ univ) ↦ mul_le_mul_of_nonneg_left (hKL s) (hd s)
   rw [← sum_mul, sum_visitation hγ hπ' ρ] at hK

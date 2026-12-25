@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.Channel.Defs
 public import TauCeti.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
@@ -214,41 +215,32 @@ theorem hasSum_policyValue (hγ : γ < 1) (hπ : IsChannel π) :
   · ext s
     simp only [mulVec.addMonoidHomLeft_apply]
 
+/-- At a policy and for `γ < 1`, the resolvent `Ring.inverse (1 - γ • P^π)` maps the constant
+vector `r` to the constant vector `r / (1 - γ)`. -/
+private theorem ringInverse_mulVec_smul_one (hγ : γ < 1) (hπ : IsChannel π) (r : ℝ) :
+    Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) *ᵥ (r • 1) = fun _ ↦ r / (1 - γ) := by
+  rw [mulVec_smul, ringInverse_one_sub_smul_mulVec_one (transMatrix_mem_rowStochastic hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ)]
+  ext
+  simp [div_eq_mul_inv]
+
 /-- At a policy and for `γ < 1`, if every reward is at least `r`, then every value is at least
 `r / (1 - γ)`. -/
 theorem div_le_policyValue (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
     (hr : ∀ s a, r ≤ M.reward s a) (s : S) : r / (1 - γ) ≤ M.policyValue γ π s := by
-  have hP := transMatrix_mem_rowStochastic (M := M) hπ
-  have hγ' : (γ : ℝ) < 1 := by exact_mod_cast hγ
-  -- The resolvent maps the nonnegative vector `r^π - r` to `V^π - r / (1 - γ)`.
-  have hb : 0 ≤ M.meanReward π - r • 1 := fun s ↦ by
-    have h : (M.meanReward π - r • 1) s = ∑ a, π s a * (M.reward s a - r) := by
-      simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, meanReward_apply,
-        mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hπ.sum_eq_one, one_mul]
-    rw [Pi.zero_apply, h]
-    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hπ.nonneg s a) (sub_nonneg.2 (hr s a))
-  have h := ringInverse_one_sub_smul_mulVec_nonneg hP γ.coe_nonneg hγ' hb s
-  rw [mulVec_sub, mulVec_smul, ringInverse_one_sub_smul_mulVec_one hP γ.coe_nonneg hγ',
-    ← policyValue_def] at h
-  simpa [div_eq_mul_inv] using h
+  have h := ringInverse_one_sub_smul_mulVec_mono (transMatrix_mem_rowStochastic (M := M) hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ) (b := r • 1) (b' := M.meanReward π)
+    (fun s ↦ by simpa [dotProduct] using le_dotProduct_of_mem_simplex (hπ.mem_simplex s) (hr s)) s
+  rwa [ringInverse_mulVec_smul_one hγ hπ, ← policyValue_def] at h
 
 /-- At a policy and for `γ < 1`, if every reward is at most `r`, then every value is at most
 `r / (1 - γ)`. -/
 theorem policyValue_le_div (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
     (hr : ∀ s a, M.reward s a ≤ r) (s : S) : M.policyValue γ π s ≤ r / (1 - γ) := by
-  have hP := transMatrix_mem_rowStochastic (M := M) hπ
-  have hγ' : (γ : ℝ) < 1 := by exact_mod_cast hγ
-  -- The resolvent maps the nonnegative vector `r - r^π` to `r / (1 - γ) - V^π`.
-  have hb : 0 ≤ r • 1 - M.meanReward π := fun s ↦ by
-    have h : (r • 1 - M.meanReward π) s = ∑ a, π s a * (r - M.reward s a) := by
-      simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, meanReward_apply,
-        mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hπ.sum_eq_one, one_mul]
-    rw [Pi.zero_apply, h]
-    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hπ.nonneg s a) (sub_nonneg.2 (hr s a))
-  have h := ringInverse_one_sub_smul_mulVec_nonneg hP γ.coe_nonneg hγ' hb s
-  rw [mulVec_sub, mulVec_smul, ringInverse_one_sub_smul_mulVec_one hP γ.coe_nonneg hγ',
-    ← policyValue_def] at h
-  simpa [div_eq_mul_inv] using h
+  have h := ringInverse_one_sub_smul_mulVec_mono (transMatrix_mem_rowStochastic (M := M) hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ) (b := M.meanReward π) (b' := r • 1)
+    (fun s ↦ by simpa using hπ.sum_mul_le s (hr s)) s
+  rwa [ringInverse_mulVec_smul_one hγ hπ, ← policyValue_def] at h
 
 /-- At a policy and for `γ < 1`, the `π`-mean of the Q-function is the value. -/
 theorem sum_mul_policyQ_eq_policyValue (hγ : γ < 1) (hπ : IsChannel π) (s : S) :
