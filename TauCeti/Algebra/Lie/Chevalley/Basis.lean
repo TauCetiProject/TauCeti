@@ -105,7 +105,8 @@ theorem tmul_cartan_lie_derivedRoot (y : Y) (j : ι) :
     rw [LieSubmodule.coe_bracket, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
       cartan_lie_root, tmul_zsmul, coe_zsmul_derivedRoot]
 
-/-- A root vector acts on a coroot by minus the pairing of the root and the coroot. -/
+/-- The bracket of a root vector with a coroot is minus the pairing of the root and the coroot,
+times the root vector. -/
 @[simp]
 theorem tmul_root_lie_derivedCoroot (i j : ι) :
     ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedCoroot A j⁆ =
