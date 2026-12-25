@@ -8,18 +8,20 @@ module
 public import TauCeti.Probability.WhiteNoise.Walsh.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Local
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan.Approximation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Probability.Process.Predictable.Measure
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The Walsh integral: existence and isometry
 
-Every predictable random field `g` with `∫_(0,T] ∫_E g(s, y)² ν(dy) ds < ∞` almost surely has a
-Walsh integral against a space-time white noise. If the mean of this energy is finite, the integral
-has mean zero and its second moment is the mean energy, which is the isometry of Walsh.
+Let the spatial measure `ν` be σ-finite. Every predictable random field `g` with
+`∫_(0,T] ∫_E g(s, y)² ν(dy) ds < ∞` almost surely has a Walsh integral against a space-time white
+noise. If the mean of this energy is finite, the integral has mean zero and its second moment is the
+mean energy, which is the isometry of Walsh.
 
 The elementary integrands are dense among the predictable fields of finite mean energy, because the
 rectangles `(r, r'] × B × A`, with `B ∈ ℱ r` and `A` of finite measure, generate the predictable
@@ -59,31 +61,6 @@ variable {E Ω : Type*} [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Meas
   {W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ} {T : ℝ≥0}
   {g h : ℝ≥0 → E → Ω → ℝ} {I J : Ω → ℝ}
 
-/-- Polarization for the product of two square integrable functions. -/
-private theorem integral_mul_eq_polarization {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {u v : α → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
-    ∫ x, u x * v x ∂μ = (∫ x, (u x + v x) ^ 2 ∂μ - ∫ x, u x ^ 2 ∂μ - ∫ x, v x ^ 2 ∂μ) / 2 := by
-  have huv : Integrable (fun x ↦ (u x + v x) ^ 2) μ := (hu.add hv).integrable_sq
-  have h (x : α) : u x * v x = ((u x + v x) ^ 2 - u x ^ 2 - v x ^ 2) / 2 := by ring
-  simp only [h]
-  rw [integral_div, integral_sub (f := fun x ↦ (u x + v x) ^ 2 - u x ^ 2)
-      (huv.sub hu.integrable_sq) hv.integrable_sq,
-    integral_sub huv hu.integrable_sq]
-
-/-- Measurable sets of finite measure generate the σ-algebra of a σ-finite measure space, and
-countably many of them cover it. -/
-private theorem isCountablySpanning_and_generateFrom_finite (ν : Measure E) [SigmaFinite ν] :
-    IsCountablySpanning {A | MeasurableSet A ∧ ν A < ∞} ∧
-      ‹MeasurableSpace E› = MeasurableSpace.generateFrom {A | MeasurableSet A ∧ ν A < ∞} := by
-  refine ⟨⟨spanningSets ν,
-    fun n ↦ ⟨measurableSet_spanningSets ν n, measure_spanningSets_lt_top ν n⟩,
-    iUnion_spanningSets ν⟩, le_antisymm (fun A hA ↦ ?_)
-    (MeasurableSpace.generateFrom_le fun A hA ↦ hA.1)⟩
-  rw [← inter_univ A, ← iUnion_spanningSets ν, inter_iUnion]
-  exact .iUnion fun n ↦ MeasurableSpace.measurableSet_generateFrom
-    ⟨hA.inter (measurableSet_spanningSets ν n),
-      (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν n)⟩
-
 /-- The indicator of `R × A`, for `R` an elementary predictable set and `A` a set of finite measure,
 is an elementary integrand up to a null set. -/
 private theorem exists_mem_ae_eq_rectangle
@@ -116,9 +93,10 @@ private theorem generateFrom_predictableRectangles (ℱ : Filtration ℝ≥0 mΩ
     [SigmaFinite ν] :
     ℱ.predictable.prod ‹MeasurableSpace E› =
       MeasurableSpace.generateFrom (predictableRectangles ℱ ν) := by
-  obtain ⟨hν, hE⟩ := isCountablySpanning_and_generateFrom_finite ν
-  have h := generateFrom_prod_eq ℱ.isCountablySpanning_elementarySets hν
-  rwa [← ℱ.predictable_eq_generateFrom_elementarySets, ← hE] at h
+  have h := generateFrom_prod_eq ℱ.isCountablySpanning_elementarySets
+    ν.isCountablySpanning_measurableSet_measure_lt_top
+  rwa [← ℱ.predictable_eq_generateFrom_elementarySets,
+    ν.generateFrom_measurableSet_measure_lt_top] at h
 
 /-- The rectangles form a π-system. -/
 private theorem isPiSystem_predictableRectangles (ℱ : Filtration ℝ≥0 mΩ) (ν : Measure E) :
@@ -159,7 +137,7 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
       eLpNorm_trim hm (isPredictableField_iff.1 hg).stronglyMeasurable]
     exact ((hg.memLp_two_iff P T).2 hfin).eLpNorm_lt_top
   obtain ⟨v, hv, hvu⟩ := ℱ.isCountablySpanning_elementarySets.prod
-    (isCountablySpanning_and_generateFrom_finite ν).1
+    ν.isCountablySpanning_measurableSet_measure_lt_top
   have hvfin (n : ℕ) : μ.trim hm (v n) < ∞ := by
     rw [trim_measurableSet_eq hm (hS _ (hv n))]
     obtain ⟨R, -, A, hA, h⟩ := hv n
@@ -204,27 +182,31 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
   have hpm (n : ℕ) := elementaryWalsh.isPredictableField (hp n)
   -- the approximants converge to `g`, since almost surely the cutoffs are eventually inactive
   have h₁ : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1 - fieldEnergyCutoff ν n g) atTop 0 :=
-    tendstoInFieldEnergy_of_tendsto_lintegral (fun n ↦ (hpm n).sub (hg.fieldEnergyCutoff n)) .zero
+    tendstoInFieldEnergy_of_tendsto_lintegral (fun n ↦ ((((hpm n).sub
+      (hg.fieldEnergyCutoff n)).sub .zero).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
+        |>.aemeasurable)
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ by simpa using (hpg n).le)
   have h₂ : TendstoInFieldEnergy P ν T (fun n : ℕ ↦ fieldEnergyCutoff ν n g) atTop g := by
-    refine tendstoInFieldEnergy_iff.2 fun ε hε ↦ ?_
-    refine tendsto_measure_ge_of_ae_eventually_le (F := 0) (fun n ↦ ?_)
-      (fun _ ↦ measurable_const) (by simp [hε.not_ge]) ?_
+    refine tendstoInFieldEnergy_of_ae_tendsto (fun n ↦ ?_) ?_
     · exact (((hg.fieldEnergyCutoff n).sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
     · filter_upwards [hfin] with ω hω
+      refine tendsto_nhds_of_eventually_eq ?_
       filter_upwards [ENNReal.tendsto_nat_nhds_top.eventually (eventually_ge_nhds hω)] with n hn
-      refine (lintegral_congr_ae ?_).trans_le (lintegral_zero (μ := _)).le
+      rw [← fieldEnergy_zero ν T ω]
+      refine fieldEnergy_congr ?_
       filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
       simp [fieldEnergyCutoff_of_le hz.2 hn]
   have hpg' : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g := by
-    simpa using h₁.add (fun n ↦ (hpm n).sub (hg.fieldEnergyCutoff n)) .zero h₂
+    simpa using h₁.add (.of_forall fun n ω ↦ ((((hpm n).sub
+      (hg.fieldEnergyCutoff n)).sub .zero).measurable_section ω).aemeasurable) h₂
   -- the integrals are Cauchy in probability
   obtain ⟨I, hI, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
     (u := fun n ↦ (p n).2 T)
     (fun n ↦ (elementaryWalsh.measurable hW.toIsIsonormal (hp n) T).aestronglyMeasurable)
     fun A _ _ ε hε ↦ by
-      have hdiff := (hpg'.comp tendsto_fst).add (fun n ↦ hpm n.1) hg
+      have hdiff := (hpg'.comp tendsto_fst).add
+        (.of_forall fun n ω ↦ (((hpm n.1).sub hg).measurable_section ω).aemeasurable)
         ((hpg'.comp tendsto_snd).const_smul (-1))
       have h := tendstoInMeasure_iff_dist.1 (elementaryWalsh.tendstoInMeasure_integral_zero hW
         (p := fun n : ℕ × ℕ ↦ p n.1 - p n.2) (T := T) (fun n ↦ sub_mem (hp n.1) (hp n.2))
@@ -267,7 +249,8 @@ theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W
     (fun _ ↦ zero_le) fun n ↦ ?_
   have hlim : TendstoInMeasure P (fun m ↦ (p n).2 T - (p m).2 T) atTop ((p n).2 T - I) :=
     (tendstoInMeasure_const _).sub (hI.tendstoInMeasure_of_mem hW hp
-      (tendstoInFieldEnergy_of_tendsto_lintegral hpm hg h))
+      (tendstoInFieldEnergy_of_tendsto_lintegral (fun m ↦ ((((hpm m).sub
+        hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) h))
   refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
   refine hlim.eLpNorm_le (.of_forall fun m ↦
     ((elementaryWalsh.measurable hW.toIsIsonormal (hp n) T).sub
@@ -335,16 +318,13 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
   exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_eq_zero hW (hp _) T])
 
 /-- The second moments of a Walsh integral and of its integrand agree. -/
-private theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+private theorem integral_norm_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
-    ∫ ω, I ω ^ 2 ∂P = ∫ z, g z.1.1 z.2 z.1.2 ^ 2
+    ∫ ω, ‖I ω‖ ^ 2 ∂P = ∫ z, ‖g z.1.1 z.2 z.1.2‖ ^ 2
       ∂((Probability.timeMeasure T).prod P).prod ν := by
-  have h₁ := integral_norm_sq_eq_toReal_eLpNorm_sq (hI.aestronglyMeasurable hW.toIsIsonormal)
-  have h₂ := integral_norm_sq_eq_toReal_eLpNorm_sq
-    (m := ((Probability.timeMeasure T).prod P).prod ν)
-    hI.isPredictableField.measurable.aestronglyMeasurable
-  simp only [Real.norm_eq_abs, sq_abs] at h₁ h₂
-  rw [h₁, h₂, hI.eLpNorm_two hW hfin]
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq (hI.aestronglyMeasurable hW.toIsIsonormal),
+    integral_norm_sq_eq_toReal_eLpNorm_sq
+      hI.isPredictableField.measurable.aestronglyMeasurable, hI.eLpNorm_two hW hfin]
 
 /-- **The isometry in polarized form.** The covariance of the Walsh integrals of two fields of
 finite mean energy is the scalar product of the fields in `L²((0, T] × Ω × E)`. -/
@@ -356,10 +336,17 @@ theorem integral_mul [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   have hgL := (hI.isPredictableField.memLp_two_iff P T).2 hg
   have hhL := (hJ.isPredictableField.memLp_two_iff P T).2 hh
-  have hgh := ((hI.isPredictableField.add hJ.isPredictableField).memLp_two_iff P T).1 (hgL.add hhL)
-  rw [integral_mul_eq_polarization (hI.memLp_two hW hg) (hJ.memLp_two hW hh),
-    integral_mul_eq_polarization hgL hhL, hI.integral_sq hW hg, hJ.integral_sq hW hh]
-  exact congrArg (fun x ↦ (x - _ - _) / 2) ((hI.add hJ).integral_sq hW hgh)
+  have hadd := (hI.add hJ).integral_norm_sq hW
+    (((hI.isPredictableField.add hJ.isPredictableField).memLp_two_iff P T).1 (hgL.add hhL))
+  have hsub := (hI.sub hJ).integral_norm_sq hW
+    (((hI.isPredictableField.sub hJ.isPredictableField).memLp_two_iff P T).1 (hgL.sub hhL))
+  have hIJ := (hJ.memLp_two hW hh).integral_inner_eq_sum_integral_norm_sq_div_four (𝕜 := ℝ)
+    (hI.memLp_two hW hg)
+  have hgh := hhL.integral_inner_eq_sum_integral_norm_sq_div_four (𝕜 := ℝ) hgL
+  simp only [Pi.add_apply, Pi.sub_apply] at hadd hsub
+  simp only [RCLike.inner_apply, conj_trivial, RCLike.I_to_real, mul_zero, add_zero,
+    add_comm (J _), add_comm (h _ _ _), norm_sub_rev (J _), norm_sub_rev (h _ _ _)] at hIJ hgh
+  rw [hIJ, hgh, hadd, hsub]
 
 end IsWalshIntegral
 

@@ -37,6 +37,7 @@ off, on a fine time grid, when its energy exceeds `δ`.
 
 ## Main results
 
+* `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
 * `TauCeti.WhiteNoise.elementaryWalsh.integral_mul_integral`: the isometry, in polarized form.
@@ -78,6 +79,17 @@ def elementaryWalsh (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ)
         fun t ω ↦ a ω * (martingaleMeasure W t₀ (min r' t) hA hνA ω -
           martingaleMeasure W t₀ (min r t) hA hνA ω))}
 
+/-- The defining formula of the space of elementary integrals. -/
+theorem elementaryWalsh_def (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ)
+    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) :
+    elementaryWalsh ℱ t₀ W =
+      Submodule.span ℝ {p | ∃ r r' : ℝ≥0, r ≤ r' ∧ ∃ a : Ω → ℝ, (∃ C, ∀ ω, |a ω| ≤ C) ∧
+        Measurable[ℱ r] a ∧ ∃ (A : Set E) (hA : MeasurableSet A) (hνA : ν A ≠ ∞),
+          p = (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y,
+            fun t ω ↦ a ω * (martingaleMeasure W t₀ (min r' t) hA hνA ω -
+              martingaleMeasure W t₀ (min r t) hA hνA ω))} :=
+  (rfl)
+
 namespace elementaryWalsh
 
 variable {p q : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
@@ -91,13 +103,32 @@ theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, �
         (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)) ∈ elementaryWalsh ℱ t₀ W :=
   Submodule.subset_span ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩
 
+/-- **Induction on elementary integrals.** A property of the elementary integrals holds for all of
+them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)` and for zero, and is preserved by
+sums and constant multiples. -/
+@[elab_as_elim]
+theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
+    (step : ∀ (r r' : ℝ≥0) (h : r ≤ r') (a : Ω → ℝ) (hC : ∃ C, ∀ ω, |a ω| ≤ C)
+      (ha : Measurable[ℱ r] a) (A : Set E) (hA : MeasurableSet A) (hνA : ν A ≠ ∞),
+      motive _ (step_mem h hC ha hA hνA))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ p q hp hq, motive p hp → motive q hq → motive (p + q) (add_mem hp hq))
+    (smul : ∀ (c : ℝ) p hp, motive p hp → motive (c • p) (Submodule.smul_mem _ c hp))
+    (hp : p ∈ elementaryWalsh ℱ t₀ W) : motive p hp := by
+  induction hp using Submodule.span_induction with
+  | mem p hp =>
+    obtain ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩ := hp
+    exact step r r' h a hC ha A hA hνA
+  | zero => exact zero
+  | add p q hp hq h h' => exact add p q hp hq h h'
+  | smul c p hp h => exact smul c p hp h
+
 /-- Elementary integrands are predictable. -/
 theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
     IsPredictableField ℱ p.1 := by
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', -, a, -, ha, A, hA, -, rfl⟩ := hp
-    exact .mul_of_measurable (isStronglyPredictable_indicator_Ioc_mul ha r')
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' _ a _ ha A hA _ =>
+    exact .mul_of_measurable (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')
       (measurable_one.indicator hA)
   | zero => exact .zero
   | add p q _ _ hp hq => exact hp.add hq
@@ -105,10 +136,8 @@ theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
 
 /-- Elementary integrals start at zero. -/
 theorem apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', -, a, -, -, A, hA, hνA, rfl⟩ := hp
-    ext ω; simp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' _ a _ _ A hA hνA => ext ω; simp
   | zero => rfl
   | add p q _ _ hp hq => simp [hp, hq]
   | smul c p _ hp => simp [hp]
@@ -116,9 +145,8 @@ theorem apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
 /-- Elementary integrals are random variables. -/
 theorem measurable (hW : IsIsonormal W P) (hp : p ∈ elementaryWalsh ℱ t₀ W)
     (t : ℝ≥0) : Measurable (p.2 t) := by
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', -, a, -, ha, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' _ a _ ha A hA hνA =>
     simp only [martingaleMeasure_def]
     exact (ha.mono (ℱ.le r) le_rfl).mul ((hW.measurable _).sub (hW.measurable _))
   | zero => exact measurable_const
@@ -144,9 +172,8 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
     ((fun s y ω ↦ (Ioc u v).indicator 1 s * ξ ω * p.1 s y ω,
       fun t ω ↦ ξ ω * (p.2 (min v t) ω - p.2 (min u t) ω)) :
         (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)) ∈ elementaryWalsh ℱ t₀ W := by
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', hr, a, haC, ha, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a haC ha A hA hνA =>
     by_cases h : max r u ≤ min r' v
     · obtain ⟨C, hC⟩ := hξC
       obtain ⟨D, hD⟩ := haC
@@ -193,20 +220,16 @@ private theorem cylindricalWiener_min_sub_min (W : Lp ℝ 2 ((volume : Measure �
       cylindricalWiener W t₀ (max r (min r' T)) φ ω - cylindricalWiener W t₀ r φ ω := by
   grind
 
-private theorem memLp_two_of_abs_le [IsFiniteMeasure P] {a : Ω → ℝ}
-    (ha : ∃ C, ∀ ω, |a ω| ≤ C) (ham : Measurable a) : MemLp a 2 P :=
-  .of_bound ham.aestronglyMeasurable ha.choose (.of_forall ha.choose_spec)
-
 /-- Elementary integrals are square integrable. -/
 theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : MemLp (p.2 T) 2 P := by
   have := hW.isProbabilityMeasure
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', hr, a, haC, ha, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a haC ha A hA hνA =>
+    obtain ⟨C, hC⟩ := haC
     simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr]
     exact hW.memLp_two_mul_cylindricalWiener_sub (le_max_left _ _) ha
-      (memLp_two_of_abs_le haC (ha.mono (ℱ.le r) le_rfl)) _
+      (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC)) _
   | zero => exact MemLp.zero
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
@@ -215,9 +238,8 @@ theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 theorem integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : ∫ ω, p.2 T ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', hr, a, -, ha, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a _ ha A hA hνA =>
     simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr]
     exact hW.integral_mul_cylindricalWiener_sub_eq_zero (le_max_left _ _) ha _
   | zero => simp
@@ -231,11 +253,11 @@ theorem integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 theorem memLp_two_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) := by
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', -, a, haC, ha, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' _ a haC ha A hA hνA =>
+    obtain ⟨C, hC⟩ := haC
     exact (((memLp_const (1 : ℝ)).indicator measurableSet_Ioc.nullMeasurableSet).mul_prod
-      (memLp_two_of_abs_le haC (ha.mono (ℱ.le r) le_rfl))).mul_prod
+      (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))).mul_prod
       (memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr hνA))
   | zero => exact MemLp.zero
   | add p q _ _ hp hq => exact hp.add hq
@@ -264,11 +286,13 @@ private theorem integral_mul_integral_step [SFinite ν] (hW : IsSpaceTimeWhiteNo
           ((Ioc u u').indicator 1 z.1.1 * b z.1.2 * B.indicator 1 z.2)
         ∂((Probability.timeMeasure T).prod P).prod ν := by
   have := hW.isProbabilityMeasure
+  obtain ⟨C, hC⟩ := haC
+  obtain ⟨D, hD⟩ := hbC
   simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr,
     cylindricalWiener_min_sub_min W t₀ hu]
   rw [hW.integral_mul_cylindricalWiener_sub_mul (le_max_left _ _) (le_max_left _ _) ha hb
-    (memLp_two_of_abs_le haC (ha.mono (ℱ.le r) le_rfl))
-    (memLp_two_of_abs_le hbC (hb.mono (ℱ.le u) le_rfl)), inner_timeTensor,
+    (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))
+    (.of_bound (hb.mono (ℱ.le u) le_rfl).aestronglyMeasurable D (.of_forall hD)), inner_timeTensor,
     L2.real_inner_indicatorConstLp_one_indicatorConstLp_one, NNReal.coe_max, NNReal.coe_max,
     measureReal_Ioc_inter_Ioc_timeMeasure]
   have hprod : ∀ z : (ℝ≥0 × Ω) × E, (Ioc r r').indicator 1 z.1.1 * a z.1.2 *
@@ -293,16 +317,14 @@ theorem integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ 
       ∫ z, p.1 z.1.1 z.2 z.1.2 * q.1 z.1.1 z.2 z.1.2
         ∂((Probability.timeMeasure T).prod P).prod ν := by
   have := hW.isProbabilityMeasure
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    induction hq using Submodule.span_induction with
-    | mem q hq =>
-      obtain ⟨r, r', hr, a, haC, ha, A, hA, hνA, rfl⟩ := hp
-      obtain ⟨u, u', hu, b, hbC, hb, B, hB, hνB, rfl⟩ := hq
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a haC ha A hA hνA =>
+    induction hq using elementaryWalsh.induction_on with
+    | step u u' hu b hbC hb B hB hνB =>
       exact integral_mul_integral_step hW hr hu haC hbC ha hb hA hB hνA hνB T
     | zero => simp
     | add q q' hq hq' h h' =>
-      have hp := Submodule.subset_span (R := ℝ) hp
+      have hp := step_mem (t₀ := t₀) (W := W) hr haC ha hA hνA
       simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, mul_add]
       rw [integral_add, integral_add, h, h']
       exacts [(memLp_two_field hp T).integrable_mul (memLp_two_field hq T),
@@ -359,9 +381,9 @@ private theorem exists_lintegral_section_le (hp : p ∈ elementaryWalsh ℱ t₀
     rw [← eLpNorm_two_sq_eq_lintegral hm.aestronglyMeasurable, ENNReal.coe_pow]
     gcongr
     exact hK s ω
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨r, r', -, a, ⟨C, hC⟩, -, A, hA, hνA, rfl⟩ := hp
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' _ a haC _ A hA hνA =>
+    obtain ⟨C, hC⟩ := haC
     have hmem : MemLp (A.indicator (1 : E → ℝ)) 2 ν :=
       memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr hνA)
     refine ⟨C.toNNReal * (eLpNorm (A.indicator (1 : E → ℝ)) 2 ν).toNNReal, fun s ω ↦ ?_⟩
@@ -388,7 +410,7 @@ private noncomputable def slabEnergy (ν : Measure E) (g : ℝ≥0 → E → Ω 
 
 private theorem fieldEnergy_eq_slabEnergy [SFinite ν] (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
     fieldEnergy ν g T ω = slabEnergy ν g 0 T ω := by
-  rw [slabEnergy, fieldEnergy, Probability.timeMeasure_eq_nnvolume_restrict,
+  rw [slabEnergy, fieldEnergy_def, Probability.timeMeasure_eq_nnvolume_restrict,
     ← Measure.prod_restrict, Measure.restrict_univ]
 
 private theorem slabEnergy_add (g : ℝ≥0 → E → Ω → ℝ) {u v : ℝ≥0} (huv : u ≤ v)
@@ -490,12 +512,12 @@ theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
     gcongr
     refine (lintegral_mono fun ω ↦ ?_).trans_eq
       ((lintegral_const (ENNReal.ofReal (δ + K * (T / (N + 1))))).trans (by simp))
+    rw [fieldEnergy_def]
     refine (lintegral_mono' ?_ le_rfl).trans ((hen ω).trans ((min_le_right _ _).trans_eq ?_))
     · rw [Probability.timeMeasure_eq_nnvolume_restrict]
       exact Measure.prod_mono Measure.restrict_le_self le_rfl
     · rw [ENNReal.ofReal_add hδ (by positivity), ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
-      push_cast
-      rfl
+      simp
   refine ge_of_tendsto' (x := atTop) ?_ hN
   refine (ENNReal.tendsto_ofReal ?_).add_const _
   have h := ((tendsto_const_div_atTop_nhds_zero_nat (T : ℝ)).comp (tendsto_add_atTop_nat 1)
