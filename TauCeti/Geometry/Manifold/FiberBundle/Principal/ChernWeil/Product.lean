@@ -72,16 +72,6 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {β : EG →L[ℝ] EG →L[ℝ] EG}
   {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
 
-/-- The Chern–Weil form commutes with transport along an equality of degrees `k = l`. -/
-theorem chernWeilForm_cast (hA : IsConnectionForm A) (h : k = l)
-    (f : Lie.invariantPolynomials IG G W k) :
-    hA.chernWeilForm hβ (LinearEquiv.cast (R := ℝ)
-        (M := fun q : ℕ ↦ Lie.invariantPolynomials IG G W q) h f) =
-      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B W q) (congrArg (2 * ·) h)
-        (hA.chernWeilForm hβ f) := by
-  subst h
-  rfl
-
 /-- **The product formula for Chern–Weil forms, along a pairing.** The Chern–Weil form of the
 product of `f` and `g` along `μ : W₁ × W₂ → W₃` is the wedge product, paired by `μ`, of the
 Chern–Weil forms of `f` and `g`, with its degree `2 * k + 2 * l` transported to `2 * (k + l)`. -/

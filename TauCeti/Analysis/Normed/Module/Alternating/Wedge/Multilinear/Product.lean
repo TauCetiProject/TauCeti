@@ -120,24 +120,6 @@ theorem pairedWedge_multilinearWedge (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃)
 
 end Product
 
-/-- The paired wedge does not change when both forms are read in equal degrees: if `φ'` and `ψ'`
-are `φ` and `ψ` up to the identifications of the degrees `a = a'` and `b = b'`, then their paired
-wedge is that of `φ` and `ψ` up to the identification of `a + b` with `a' + b'`. -/
-theorem _root_.ContinuousAlternatingMap.pairedWedge_apply_of_eq_cast {W₁ W₂ W₃ : Type*}
-    [SeminormedAddCommGroup W₁] [NormedSpace ℝ W₁] [SeminormedAddCommGroup W₂] [NormedSpace ℝ W₂]
-    [SeminormedAddCommGroup W₃] [NormedSpace ℝ W₃] {a a' b b' : ℕ} (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃)
-    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (ha : a = a') (hb : b = b')
-    {φ : E [⋀^Fin a]→L[ℝ] W₁} {φ' : E [⋀^Fin a']→L[ℝ] W₁} {ψ : E [⋀^Fin b]→L[ℝ] W₂}
-    {ψ' : E [⋀^Fin b']→L[ℝ] W₂} (hφ : ∀ w, φ' w = φ (w ∘ Fin.cast ha))
-    (hψ : ∀ w, ψ' w = ψ (w ∘ Fin.cast hb)) (v : Fin (a' + b') → E) :
-    ContinuousAlternatingMap.pairedWedge μ hμ φ' ψ' v =
-      ContinuousAlternatingMap.pairedWedge μ hμ φ ψ
-        (v ∘ Fin.cast (congrArg₂ (· + ·) ha hb)) := by
-  subst ha hb
-  obtain rfl : φ' = φ := ContinuousAlternatingMap.ext hφ
-  obtain rfl : ψ' = ψ := ContinuousAlternatingMap.ext hψ
-  rfl
-
 /-- **Multiplicativity of the powers `f(φ ∧ ⋯ ∧ φ)`**: the wedge of `f(φ ∧ ⋯ ∧ φ)` and
 `g(φ ∧ ⋯ ∧ φ)` paired by `μ` is `h(φ ∧ ⋯ ∧ φ)` for `h(x, y) = μ(f(x), g(y))`, after identifying
 the degrees `m * k + m * l` and `m * (k + l)`. -/

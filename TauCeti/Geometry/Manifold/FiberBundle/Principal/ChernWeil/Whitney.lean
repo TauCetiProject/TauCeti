@@ -207,11 +207,8 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
       sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Lie.invariantPolynomials_cast_apply, Function.comp_def,
-      Lie.invariantPolynomialPair_apply_const,
-      Lie.invariantPolynomialComap_apply, Lie.invariantPolynomialComap_apply,
-      MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
-    -- The projections of `GroupLieAlgebra (IG.prod IH) (G × H)` are those of `EG × EH`.
-    rfl
+      Lie.invariantPolynomialPair_apply_const, Lie.invariantPolynomialComap_fst_apply,
+      Lie.invariantPolynomialComap_snd_apply]
   rw [chernWeilForm_eq_prodForm hA hA' hC hβprod hΦC, hcomap, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [chernWeilForm_cast, chernWeilForm_prodForm_pair (hβ := hβ) (hβ' := hβ') hA hA']
@@ -240,7 +237,8 @@ theorem chernWeilClass_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnectio
   rw [← map_sum]
   refine congrArg _ (Subtype.ext ?_)
   refine (hA.chernWeilForm_eq_sum_wedgeWith (hβ := hβ) (hβ' := hβ') hA' hC hΦC
-    (ContinuousLinearMap.mul ℝ ℝ) c s hpq a b hc).trans ?_
+    (ContinuousLinearMap.mul ℝ ℝ) c s hpq a b
+      fun X ↦ by simpa only [ContinuousLinearMap.mul_apply'] using hc X).trans ?_
   rw [Submodule.coe_sum]
   exact Finset.sum_congr rfl fun i _ ↦
     congrArg (LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B ℝ d) _)
@@ -267,12 +265,8 @@ theorem chernWeilForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionForm A
       Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.fst G H) a +
         Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.snd G H) b := by
     refine Lie.invariantPolynomials_ext fun X ↦ ?_
-    rw [Lie.invariantPolynomialComap_apply, hc X, Submodule.coe_add,
-      add_apply, Lie.invariantPolynomialComap_apply,
-      Lie.invariantPolynomialComap_apply, MonoidHom.groupLieAlgebraMap_fst,
-      MonoidHom.groupLieAlgebraMap_snd]
-    -- The projections of `GroupLieAlgebra (IG.prod IH) (G × H)` are those of `EG × EH`.
-    rfl
+    rw [Lie.invariantPolynomialComap_apply, hc X, Submodule.coe_add, add_apply,
+      Lie.invariantPolynomialComap_fst_apply, Lie.invariantPolynomialComap_snd_apply]
   rw [chernWeilForm_eq_prodForm hA hA' hC hβprod hΦC, hcomap, map_add,
     chernWeilForm_prodForm_comap_fst (hβ := hβ) hA hA',
     chernWeilForm_prodForm_comap_snd (hβ' := hβ') hA hA']

@@ -206,8 +206,9 @@ theorem symmetrize_multilinearWedgePow_of_even (hm : Even m) (f : V [×k]→L[�
     (φ : SmoothForm I M V m) :
     multilinearWedgePow (ContinuousMultilinearMap.symmetrize ℝ (Fin k) V W f) φ =
       multilinearWedgePow f φ :=
-  Subtype.ext <| funext fun x ↦
-    ContinuousMultilinearMap.symmetrize_multilinearWedgePow_of_even (E := E) hm f (φ.val x)
+  Subtype.ext <| funext fun x ↦ by
+    rw [multilinearWedgePow_apply, multilinearWedgePow_apply]
+    exact ContinuousMultilinearMap.symmetrize_multilinearWedgePow_of_even (E := E) hm f (φ.val x)
 
 /-- Pullback of forms commutes with `φ ↦ f(φ ∧ ⋯ ∧ φ)`. -/
 @[simp]

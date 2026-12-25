@@ -135,28 +135,11 @@ variable {K : Type*} {EK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
   {ρ : ContMDiffMonoidMorphism IG IK ∞ G K} {Φ : ManifoldTotalSpace G P → ManifoldTotalSpace K R}
   {hΦ : ContMDiff (IB.prod IG) (IB.prod IK) ∞ Φ}
 
-/-- **Real and complex Chern–Weil forms of an extension.** Let the connection form `C` extend `A`
+/-- **Real and complex Chern–Weil classes of an extension.** Let the connection form `C` extend `A`
 along `ρ : G → K`, `Φ^* C = dρ ∘ A`, as for the complexification of a real vector bundle. If the
-complex-valued invariant polynomial `c` takes the real values `c(dρ X) = a(X)`, then its Chern–Weil
-form is the real form of `a`, viewed with complex values. -/
-theorem chernWeilForm_eq_mapCoeff_ofReal (hA : IsConnectionForm A) (hC : IsConnectionForm C)
-    (hΦp : ∀ x, proj K R (Φ x) = proj G P x)
-    (hΦC : SmoothForm.mpullback Φ hΦ C = SmoothForm.mapCoeff (F := EG) (G := EK)
-      (ρ.toMonoidHom.groupLieAlgebraMap IG IK) A)
-    (c : Lie.invariantPolynomials IK K ℂ k) (a : Lie.invariantPolynomials IG G ℝ k)
-    (hc : ∀ X : EG, c.val (fun _ ↦ ρ.toMonoidHom.groupLieAlgebraMap IG IK X) =
-      (a.val fun _ ↦ X : ℝ)) :
-    hC.chernWeilForm hβK c =
-      SmoothForm.mapCoeff Complex.ofRealCLM (hA.chernWeilForm hβ a) := by
-  rw [hC.chernWeilForm_eq_of_eq_mapCoeff hA hβ ρ hΦ hΦp hΦC,
-    ← chernWeilForm_invariantPolynomialMapCoeff]
-  refine congrArg _ (Lie.invariantPolynomials_ext fun X ↦ ?_)
-  rw [Lie.invariantPolynomialComap_apply, hc X, Lie.invariantPolynomialMapCoeff_apply,
-    Complex.ofRealCLM_apply]
-
-/-- **Real and complex Chern–Weil classes of an extension**: under the hypotheses of
-`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_mapCoeff_ofReal`, the complex class of
-`c` is the image of the real class of `a`. -/
+complex-valued invariant polynomial `c` takes the real values `c(dρ X) = a(X)`, then its complex
+class is the image of the real class of `a`. The identity of the forms is
+`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_mapCoeff`. -/
 theorem complexChernWeilClass_eq_ofReal (hA : IsConnectionForm A) (hC : IsConnectionForm C)
     (hΦp : ∀ x, proj K R (Φ x) = proj G P x)
     (hΦC : SmoothForm.mpullback Φ hΦ C = SmoothForm.mapCoeff (F := EG) (G := EK)
@@ -169,7 +152,8 @@ theorem complexChernWeilClass_eq_ofReal (hA : IsConnectionForm A) (hC : IsConnec
   rw [complexChernWeilClass_apply, chernWeilClass_apply, complexDeRhamCohomology.ofReal_mk]
   refine congrArg _ (Subtype.ext ?_)
   rw [closedForms.coe_ofReal]
-  exact hA.chernWeilForm_eq_mapCoeff_ofReal hC hΦp hΦC c a hc
+  exact hC.chernWeilForm_eq_mapCoeff hA hβ ρ hΦ hΦp hΦC Complex.ofRealCLM c a fun X ↦
+    (hc X).trans (Complex.ofRealCLM_apply _).symm
 
 end Extension
 
