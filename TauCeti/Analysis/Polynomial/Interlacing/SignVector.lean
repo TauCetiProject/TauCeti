@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import TauCeti.Analysis.Polynomial.Interlacing.Family
-import Mathlib.Data.Int.Order.Units
 import TauCeti.Analysis.Polynomial.Interlacing.ConvexCombination
 
 /-!
