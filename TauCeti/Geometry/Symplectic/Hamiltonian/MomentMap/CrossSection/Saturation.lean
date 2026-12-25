@@ -8,6 +8,10 @@ module
 public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Subgroup
 
+import TauCeti.Geometry.Manifold.RegularValue.Factorization
+import TauCeti.Geometry.Manifold.Submersion.ConvexChart
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+
 /-!
 # Invariant maps near the symplectic cross-section at a point of `𝔤`
 
@@ -36,6 +40,11 @@ convexity theorem.
 * **Convexity charts saturate.** For a connected group `G`, a convexity chart `V` of the restriction
   of `f` to `Y_p` (`TauCeti.IsConvexChart`) has as saturation `G • V` a convexity chart of `f`
   (`isConvexChart_univ_smul_image_coe_crossSection_range_ad`).
+* **Convexity charts on the cross-section.** On the cross-section `Y` of `μ` along any subspace `S`
+  of `𝔤`, the differential of the restriction of `μ` has image the covectors annihilating `S` and
+  the isotropy algebra. So a linear image of `μ` mapping these covectors onto a space `V` is open at
+  every point of `Y` and has arbitrarily small convexity charts there
+  (`continuous_and_map_nhds_eq_and_exists_isConvexChart_subset`).
 
 The declarations named here without a namespace are in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
@@ -55,6 +64,9 @@ All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   point of `Y_p` in `M` and in `Y_p`.
 * `isConvexChart_univ_smul_image_coe_crossSection_range_ad`: a convexity chart of the restriction of
   an invariant map to `Y_p` saturates to a convexity chart of the map.
+* `continuous_and_map_nhds_eq_and_exists_isConvexChart_subset`: on the cross-section along any
+  subspace `S`, a linear image of `μ` onto the image of its differential is open and has small
+  convexity charts.
 
 ## References
 
@@ -156,5 +168,53 @@ theorem isConvexChart_univ_smul_image_coe_crossSection_range_ad [PreconnectedSpa
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   hV.univ_smul_image continuous_subtypeVal hf
     (h.isOpen_univ_smul_image_coe_crossSection_range_ad hσ hB hsep p hV.isOpen)
+
+include hσ in
+omit [I.Boundaryless] [T2Space M] in
+/-- **Linear images of the moment map of a cross-section.** Let `Y` be the symplectic cross-section
+of an equivariant moment map along a subspace `S` of `𝔤`, and let `z ∈ Y`. The differential at `z`
+of the restriction of `μ` to `Y` has as image the covectors annihilating `S` and the isotropy
+algebra of `z`
+(`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So if a
+linear map `L` from `𝔤*` maps these covectors onto a space `V`, then `f = L ∘ μ - c : Y → V` is
+open at `z` and has arbitrarily small convexity charts around `z`. -/
+theorem continuous_and_map_nhds_eq_and_exists_isConvexChart_subset
+    {S : Submodule ℝ (GroupLieAlgebra I G)}
+    (z : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator})
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    (L : StrongDual ℝ E →L[ℝ] V) (c : V)
+    (hL : ∀ v, ∃ ν ∈ (S ⊔ ((InfinitesimalAction.fundamental I G I' M).isotropy
+      (z : M)).toSubmodule).dualAnnihilator, L (LinearMap.toContinuousLinearMap ν) = v) :
+    let f : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator} → V :=
+      fun y ↦ L (LinearMap.toContinuousLinearMap (μ y)) - c
+    Continuous f ∧ map f (𝓝 z) = 𝓝 (f z) ∧ ∀ N ∈ 𝓝 z, ∃ W ⊆ N, z ∈ W ∧ IsConvexChart f W := by
+  intro f
+  have hreg := h.forall_surjective_dualRestrict_comp_differential_kirillovOpens (S := S) hσ
+  obtain ⟨n, hn⟩ : ∃ n, finrank ℝ E' - finrank ℝ S = n := ⟨_, rfl⟩
+  let := h.crossSectionChartedSpace hreg hn
+  have := h.isManifold_crossSection hreg hn
+  have hval := h.contMDiff_coe_crossSection hreg hn
+  have hμ := h.toIsMomentMap.contMDiff_toContinuousLinearMap
+  have hLc : ContMDiff 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, V) ∞ fun ν ↦ L ν - c :=
+    (L.contDiff.sub contDiff_const).contMDiff
+  have hf : ContMDiff 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, V) ∞ f := hLc.comp (hμ.comp hval)
+  have hsurj : Surjective (mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, V) f z) := by
+    intro v
+    obtain ⟨ν, hν, rfl⟩ := hL v
+    obtain ⟨u, hu⟩ := (h.range_differential_comp_mfderiv_coe_crossSection hreg hn z
+      (hσ.nondegenerate_bilinFormAt _)).ge hν
+    refine ⟨u, ?_⟩
+    have hLd : HasMFDerivAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, V) (fun ν ↦ L ν - c)
+        (LinearMap.toContinuousLinearMap (μ z)) L :=
+      (L.hasFDerivAt.sub_const c).hasMFDerivAt
+    have hd := hLd.comp z ((hμ.mdifferentiableAt (by simp)).hasMFDerivAt.comp z
+      (hval.mdifferentiableAt (by simp)).hasMFDerivAt)
+    -- The chain rule, evaluated at `u`: `df_z u = L (dμ_z (dι_z u)) = L ν`.
+    exact congr($hd.mfderiv u).trans <| congrArg L <|
+      (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply _ _).trans (congrArg _ hu)
+  refine ⟨hf.continuous, ?_, fun N hN ↦ ?_⟩
+  · exact (isRegularPoint_iff.mpr hsurj).map_nhds_eq hf.contMDiffAt (by simp)
+  · exact hf.contMDiffOn.exists_isConvexChart_subset_of_surjective_mfderiv isOpen_univ
+      (mem_univ z) (by simp) hsurj hN
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

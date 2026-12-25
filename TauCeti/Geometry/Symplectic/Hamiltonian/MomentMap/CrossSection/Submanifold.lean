@@ -42,7 +42,9 @@ carried by the subtype `{x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}` with 
   (`TauCeti.SmoothTwoForm.IsMomentMap.range_mfderiv_coe_crossSection_eq_orthogonal`), a
   complement of the orbit directions `S · x` where the cocycle of `μ` vanishes and the Kirillov
   form of `μ(x)` is nondegenerate on `S`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.isCompl_map_eval_range_mfderiv_coe_crossSection`). So, for
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isCompl_map_eval_range_mfderiv_coe_crossSection`), and the
+  differential at `x` of the restriction of `μ` to `Y` has image `S° ∩ 𝔤_x°`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So, for
   nondegenerate `σ`, the orbit directions `S' · x` of a subspace `S'` are tangent to `Y` at a point
   where the cocycle of `μ` vanishes and `μ(x) ⁅S', S⁆ = 0`
   (`TauCeti.SmoothTwoForm.IsMomentMap.map_eval_le_range_mfderiv_coe_crossSection`).
@@ -212,6 +214,19 @@ theorem range_mfderiv_coe_crossSection (z : {x : M // x ∈ U ∧ μ x ∈ S.dua
     (h.ker_mfderiv_components_eq_ker_dualMap_comp S.subtype _ z).trans ?_
   rw [← Submodule.dualRestrict_def, LinearMap.ker_comp,
     Submodule.dualRestrict_ker_eq_dualAnnihilator]
+
+/-- **The image of the differential of the moment map of a cross-section.** If `σ` is
+nondegenerate at a point `z` of the cross-section `{x ∈ U | μ(x) ∈ S°}`, the differential at `z` of
+the restriction of `μ` to the cross-section has image the covectors annihilating both `S` and the
+isotropy algebra `𝔤_z`: it is `S° ∩ 𝔤_z°`. -/
+theorem range_differential_comp_mfderiv_coe_crossSection
+    (z : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}) (hσ : (σ.bilinFormAt z).Nondegenerate) :
+    letI := h.crossSectionChartedSpace hreg hn
+    LinearMap.range (h.differential z ∘ₗ (mfderiv 𝓘(ℝ, Fin n → ℝ) I
+        (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) z).toLinearMap) =
+      (S ⊔ (a.isotropy z).toSubmodule).dualAnnihilator := by
+  rw [LinearMap.range_comp, h.range_mfderiv_coe_crossSection hreg hn, Submodule.map_comap_eq,
+    h.range_differential hσ, Submodule.dualAnnihilator_sup_eq, inf_comm]
 
 /-- **The tangent space of a cross-section is a symplectic complement.** If `σ` is nondegenerate,
 the tangent space of the cross-section `{x ∈ U | μ(x) ∈ S°}` at `x` is the `σ_x`-orthogonal
