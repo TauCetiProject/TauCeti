@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Module.Torsion.Hom
 
 /-!
 # The real part of a semisimple point relative to a torus
@@ -159,11 +160,8 @@ theorem unique (hπ : Function.Injective (BialgHom.mapDomain (A := k) π)) {ν' 
   obtain ⟨m, hm, u, hu, hν'⟩ := h'
   have htu : t ^ m = u ^ n := hπ (by rw [map_pow, map_pow, ← ht, ← hu, pow_right_comm])
   have := congrArg (fun z ↦ realPart ι q (charOfPoint z.ofConv)) htu
-  simp only [charOfPoint_convPow, realPart_pow, ← hν, ← hν', smul_smul] at this
-  refine AddMonoidHom.ext fun x ↦ ?_
-  have hx := DFunLike.congr_fun this x
-  rw [smul_apply, smul_apply, mul_comm n m] at hx
-  exact smul_right_injective ℝ (mul_ne_zero hm hn) hx
+  simp only [charOfPoint_convPow, realPart_pow, ← hν, ← hν', smul_smul, mul_comm n m] at this
+  exact smul_right_injective _ (mul_ne_zero hm hn) this
 
 end HasRealPart
 

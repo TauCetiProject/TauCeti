@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 
@@ -103,9 +104,11 @@ theorem norm_apply_eq_rpow_realPart (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →
   rw [realPart_apply, toMul_ofMul, rpow_logb hq₀ hq₁
     (norm_pos_iff.mpr ((t x).isUnit.map ι).ne_zero)]
 
-/-- The real part relative to `ι` is that of the complex point obtained by applying `ι`. -/
-theorem realPart_id_map_comp (t : X →* kˣ) :
-    realPart (.id ℂ) q ((Units.map (ι : k →* ℂ)).comp t) = realPart ι q t := by
+/-- The real part is natural in the coefficients: the real part, relative to `ι`, of the point
+obtained from `t` by applying `φ : k' → k` is the real part of `t` relative to `ι ∘ φ`. For `ι` the
+identity of `ℂ`, this expresses every real part as that of a complex point. -/
+theorem realPart_map_comp {k' : Type*} [CommSemiring k'] (φ : k' →+* k) (t : X →* k'ˣ) :
+    realPart ι q ((Units.map (φ : k' →* k)).comp t) = realPart (ι.comp φ) q t := by
   ext x
   simp
 
@@ -164,10 +167,8 @@ theorem realPart_eq_zero_iff (hq₀ : 0 < q) (hq₁ : q ≠ 1) {t : X →* kˣ} 
 
 /-- A point of finite order has real part `0`. -/
 theorem realPart_eq_zero_of_pow_eq_one {t : X →* kˣ} {n : ℕ} (hn : n ≠ 0) (ht : t ^ n = 1) :
-    realPart ι q t = 0 := by
-  refine AddMonoidHom.ext fun x ↦ ?_
-  have h := DFunLike.congr_fun ((realPart_pow ι q t n).symm.trans (ht ▸ realPart_one ι q)) x
-  rwa [smul_apply, zero_apply, smul_eq_zero_iff_right hn] at h
+    realPart ι q t = 0 :=
+  (smul_eq_zero_iff_right hn).mp <| by rw [← realPart_pow, ht, realPart_one]
 
 end RealPart
 
