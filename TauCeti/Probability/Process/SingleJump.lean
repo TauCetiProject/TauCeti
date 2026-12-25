@@ -28,6 +28,9 @@ time and every `ξ`, without any measurability:
 * the paths are càdlàg (`MeasureTheory.isCadlag_singleJump`), converge to `ξ 1_{S < t}` at `t` from
   the left (`MeasureTheory.tendsto_singleJump_nhdsLT`) and have limit `ξ 1_{S < ∞}` at infinity
   (`MeasureTheory.tendsto_singleJump_atTop`);
+* the value at the predecessor of `t` is also `ξ 1_{S < t}`
+  (`MeasureTheory.singleJump_of_covBy`), and the value at `t` is `ξ 1_{S < t} + ξ 1_{S = t}`
+  (`MeasureTheory.singleJump_eq_indicator_lt_add_indicator_eq`);
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
   (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
@@ -227,6 +230,27 @@ theorem tendsto_singleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [OrderC
   · filter_upwards [self_mem_nhdsWithin] with s hs
     rw [singleJump_of_lt ((WithTop.coe_lt_coe.2 hs).trans_le (not_lt.1 h)),
       indicator_of_notMem (by simpa using h)]
+
+/-- If `r` is the predecessor of `t`, the value at `r` of a single-jump process is `ξ 1_{S < t}`. -/
+theorem singleJump_of_covBy [LinearOrder ι] [Zero E] (S : Ω → WithTop ι) (ξ : Ω → E) (ω : Ω)
+    {r t : ι} (hr : r ⋖ t) : singleJump S ξ r ω = {ω | S ω < t}.indicator ξ ω := by
+  by_cases h : S ω < t
+  · have hle : S ω ≤ r := by
+      lift S ω to ι using h.ne_top with a
+      exact WithTop.coe_le_coe.2 (hr.le_of_lt (WithTop.coe_lt_coe.1 h))
+    rw [singleJump_of_le hle, indicator_of_mem h]
+  · rw [singleJump_of_lt ((WithTop.coe_lt_coe.2 hr.lt).trans_le (not_lt.1 h)),
+      indicator_of_notMem h]
+
+/-- The value at `t` of a single-jump process is the sum of `ξ 1_{S < t}`, its value just before
+`t`, and of `ξ 1_{S = t}`, its jump at `t`. -/
+theorem singleJump_eq_indicator_lt_add_indicator_eq [PartialOrder ι] [AddZeroClass E]
+    (S : Ω → WithTop ι) (ξ : Ω → E) (t : ι) (ω : Ω) :
+    singleJump S ξ t ω = {ω | S ω < t}.indicator ξ ω + {ω | S ω = t}.indicator ξ ω := by
+  classical
+  rcases eq_or_ne (S ω) t with h | h
+  · simp [h]
+  · simp [singleJump_apply, indicator_apply, lt_iff_le_and_ne, h]
 
 /-- The limit at infinity of a single-jump process is `ξ 1_{S < ∞}`; the limit is attained as soon
 as the jump has occurred. -/

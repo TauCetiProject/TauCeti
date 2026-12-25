@@ -293,6 +293,15 @@ theorem coeFn_add (X Y : SquareIntegrable E P 𝓕) : ⇑(X + Y) ≡ᵐ[P] ⇑X 
     simpa using (AEEqProcess.coeFn_add _ _).trans
       ((coeFn_toAEEqProcess X).add (coeFn_toAEEqProcess Y))
 
+theorem coeFn_finsetSum {κ : Type*} (s : Finset κ) (X : κ → SquareIntegrable E P 𝓕) :
+    ⇑(∑ k ∈ s, X k) ≡ᵐ[P] ∑ k ∈ s, ⇑(X k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using coeFn_zero
+  | insert k s hk ih =>
+    rw [Finset.sum_insert hk, Finset.sum_insert hk]
+    exact (coeFn_add _ _).trans (.add .rfl ih)
+
 theorem coeFn_neg (X : SquareIntegrable E P 𝓕) : ⇑(-X) ≡ᵐ[P] -⇑X :=
   (coeFn_toAEEqProcess _).symm.trans <| by
     simpa using (AEEqProcess.coeFn_neg _).trans (coeFn_toAEEqProcess X).neg
