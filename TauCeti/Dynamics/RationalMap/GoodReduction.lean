@@ -67,7 +67,7 @@ structure NormalizedLift (R : Type*) [CommRing R] (d : ℕ) where
   /-- At least one coefficient is a unit. -/
   exists_isUnit_coeff : ∃ i m, IsUnit ((forms i).coeff m)
   /-- Nonvanishing of the resultant. -/
-  resultant_ne_zero : (forms 0).binaryResultant (forms 1) d d ≠ 0
+  binaryResultant_forms_ne_zero : (forms 0).binaryResultant (forms 1) d d ≠ 0
 
 namespace NormalizedLift
 
@@ -81,6 +81,12 @@ theorem resultant_def (F : NormalizedLift R d) :
     F.resultant = (F.forms 0).binaryResultant (F.forms 1) d d :=
   (rfl)
 
+/-- The resultant of a normalized lift is nonzero. -/
+@[simp]
+theorem resultant_ne_zero (F : NormalizedLift R d) : F.resultant ≠ 0 := by
+  rw [F.resultant_def]
+  exact F.binaryResultant_forms_ne_zero
+
 /-- The resultant of any degree-zero normalized lift is one. -/
 @[simp]
 theorem resultant_degree_zero (F : NormalizedLift R 0) : F.resultant = 1 := by
@@ -92,7 +98,7 @@ noncomputable def ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsU
   forms j := C (y j)
   isHomogeneous_forms j := isHomogeneous_C _ _
   exists_isUnit_coeff := ⟨i, 0, by simpa using hi⟩
-  resultant_ne_zero := by simp
+  binaryResultant_forms_ne_zero := by simp
 
 @[simp]
 theorem forms_ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
@@ -139,7 +145,7 @@ noncomputable def _root_.Polynomial.toNormalizedLift [IsDomain R] (p : R[X]) :
   isHomogeneous_forms := p.isHomogeneous_toTupleMvPolynomial
   exists_isUnit_coeff := ⟨1, Finsupp.single 1 p.natDegree, by
     simp [Polynomial.toTupleMvPolynomial_one_eq, MvPolynomial.coeff_X_pow]⟩
-  resultant_ne_zero := by
+  binaryResultant_forms_ne_zero := by
     rw [Polynomial.binaryResultant_toTupleMvPolynomial]
     rcases eq_or_ne p 0 with rfl | hp
     · simp
@@ -252,7 +258,7 @@ noncomputable def ofIsUnitResultant (F : Fin 2 → MvPolynomial (Fin 2) R)
       exact hr rfl
     obtain ⟨m, hm⟩ := exists_isUnit_coeff_of_map_residue_ne_zero hn
     exact ⟨0, m, hm⟩
-  resultant_ne_zero := h.ne_zero
+  binaryResultant_forms_ne_zero := h.ne_zero
 
 @[simp]
 theorem forms_ofIsUnitResultant (F : Fin 2 → MvPolynomial (Fin 2) R)
@@ -330,7 +336,7 @@ noncomputable def comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R 
       exact hi
     obtain ⟨m, hm⟩ := exists_isUnit_coeff_of_map_residue_ne_zero hp
     exact ⟨i, m, hm⟩
-  resultant_ne_zero := (F.isUnit_resultant_comp_forms G hF hG).ne_zero
+  binaryResultant_forms_ne_zero := (F.isUnit_resultant_comp_forms G hF hG).ne_zero
 
 @[simp]
 theorem forms_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
@@ -372,7 +378,7 @@ variable (K) in
 /-- The homogeneous lift over a field containing the coefficient ring. -/
 noncomputable def genericFiber (F : NormalizedLift R d) : HomogeneousLift K d :=
   F.specialize (algebraMap R K) (by
-    simpa [resultant_def] using (FaithfulSMul.algebraMap_injective R K).ne F.resultant_ne_zero)
+    simpa only [map_zero] using (FaithfulSMul.algebraMap_injective R K).ne F.resultant_ne_zero)
 
 @[simp]
 theorem forms_genericFiber (F : NormalizedLift R d) (i : Fin 2) :
@@ -573,7 +579,7 @@ theorem exists_normalizedLift [IsDomain R] [ValuationRing R] (f : RationalMap K)
         MvPolynomial.IsHomogeneous.of_map (IsFractionRing.injective R K)
           (hp j ▸ H.isHomogeneous_forms j)
       exists_isUnit_coeff := ⟨j, n, hunit ▸ isUnit_one⟩
-      resultant_ne_zero := by
+      binaryResultant_forms_ne_zero := by
         intro hz
         apply H.binaryResultant_forms_ne_zero
         rw [← hp, ← hp, binaryResultant_map, hz, map_zero] }
