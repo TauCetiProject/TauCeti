@@ -65,63 +65,6 @@ variable {p q : ℕ} {k : WithTop ℕ∞} {M N : Type*}
   (o₁ : Manifold.Orientation (𝓡∂ (p + 1)) M (Fin (p + 1)))
   (o₂ : Manifold.Orientation (𝓡∂ (q + 1)) N (Fin (q + 1)))
 
-/-! ### An outward-first basis -/
-
-section OutwardBasis
-
-variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X]
-
-/-- At a boundary point `x`, the outward vector `-e₀` of the preferred chart followed by the image
-of a basis `b` of the tangent space of the boundary: a basis of the tangent space at `x`. -/
-private def outwardBasis (x : (𝓡∂ (n + 1)).boundary X)
-    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
-    Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : X)) :=
-  basisOfLinearIndependentOfCardEqFinrank
-    (b := Fin.cons (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : X)))
-      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary X → X) x (b i))
-    (by
-      refine LinearIndependent.finCons (b.linearIndependent.map'
-        (mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary X → X) x).toLinearMap
-        (LinearMap.ker_eq_bot.2 (injective_mfderiv_subtypeVal_boundary x))) fun h ↦ ?_
-      refine (isOutwardPointing_neg_single_zero x.property).notMem_boundaryTangentSpace
-        (Submodule.span_le.2 ?_ h)
-      rintro _ ⟨i, rfl⟩
-      exact mfderiv_subtypeVal_mem_boundaryTangentSpace x (b i))
-    (by simp)
-
-private theorem coe_outwardBasis (x : (𝓡∂ (n + 1)).boundary X)
-    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
-    ⇑(outwardBasis x b) =
-      Fin.cons (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : X)))
-      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary X → X) x (b i) :=
-  coe_basisOfLinearIndependentOfCardEqFinrank _ _
-
-/-- A basis `b` of the tangent space of the boundary is oriented for the induced boundary
-orientation exactly when the outward-first basis built from it is oriented. -/
-private theorem outwardBasis_orientation_iff [IsManifold (𝓡∂ (n + 1)) 1 X]
-    (o : Manifold.Orientation (𝓡∂ (n + 1)) X (Fin (n + 1))) (x : (𝓡∂ (n + 1)).boundary X)
-    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
-    b.orientation = (boundaryOrientation o).orientationAt x ↔
-      (outwardBasis x b).orientation = o.orientationAt (x : X) :=
-  boundaryOrientation_spec o x (isOutwardPointing_neg_single_zero x.property) b _
-    (coe_outwardBasis x b)
-
-end OutwardBasis
-
-/-- A basis reindexed by `e` is oriented for the orientation reindexed by `e` exactly when the
-basis is oriented. -/
-private theorem orientation_reindex_eq_orientationAt_reindex_iff {E H X : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [FiniteDimensional ℝ E] [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
-    {ι ι' : Type*} [Fintype ι]
-    [Fintype ι'] [DecidableEq ι] [DecidableEq ι']
-    (o : Manifold.Orientation I X ι) (e : ι ≃ ι') {x : X}
-    (b : Module.Basis ι ℝ (TangentSpace I x)) :
-    (b.reindex e).orientation = (o.reindex e).orientationAt x ↔
-      b.orientation = o.orientationAt x := by
-  rw [orientationAt_reindex, Module.Basis.orientation_reindex]
-  exact (Orientation.reindex ℝ (TangentSpace I x) e).injective.eq_iff
-
 /-! ### Reindexing product families -/
 
 section Reindex
@@ -224,6 +167,8 @@ private theorem coe_reindex_prod_inl (BM : Module.Basis (Fin (p + 1)) R V₁)
   rw [Module.Basis.coe_prod_reindex_finSumFinEquiv]
   refine (funext fun i ↦ ?_).trans (append_comp_finCongr_inl BM BN bL bR f₁ f₂ (map_zero _)
     (map_zero _) h₁ h₂)
+  -- `coe_prod_reindex_finSumFinEquiv` rewrites the coercion `⇑((b.prod b').reindex _)`; the goal
+  -- applies that basis to an index, which `rw` does not see as the same coercion.
   erw [Module.Basis.reindex_apply, Module.Basis.reindex_apply,
     Module.Basis.coe_prod_reindex_finSumFinEquiv]
 
@@ -244,6 +189,8 @@ private theorem coe_reindex_prod_inr (BM : Module.Basis (Fin (p + 1)) R V₁)
           (finCongr (by omega : p + 1 + q = p + q + 1))) j) := by
   refine (funext fun i ↦ ?_).trans ((append_comp_cycleRange_inr BM BN bL bR f₁ f₂ (map_zero _)
     (map_zero _) h₁ h₂).trans (congrArg _ (funext fun j ↦ ?_)))
+  -- `coe_prod_reindex_finSumFinEquiv` rewrites the coercion `⇑((b.prod b').reindex _)`; the goal
+  -- applies that basis to an index, which `rw` does not see as the same coercion.
   · erw [Module.Basis.reindex_apply, Module.Basis.reindex_apply, Module.Basis.reindex_apply,
       Module.Basis.coe_prod_reindex_finSumFinEquiv]
   · erw [Module.Basis.reindex_apply, Module.Basis.coe_prod_reindex_finSumFinEquiv]
@@ -282,6 +229,8 @@ private theorem isOutwardPointing_symm_inl {z : M × N}
         mvfderiv (𝓡∂ (p + 1)) g z.1 (D u).1 := by
     have h := mvfderiv_comp_apply (f := Prod.fst) z hg mdifferentiableAt_fst (D u)
     rw [mvfderiv_comp_apply z hgf hid, ← hD u]
+    -- `h` and `mfderiv_fst` live on the tangent space of the product model, which is that of
+    -- the rounded product only up to unfolding `TangentSpace`, so `rw` cannot match them.
     erw [h, mfderiv_fst]
     rfl
   have hgν : mvfderiv (𝓡∂ (p + 1)) g z.1 ν < 0 :=
@@ -328,6 +277,8 @@ private theorem isOutwardPointing_symm_inr {z : M × N}
         mvfderiv (𝓡∂ (q + 1)) g z.2 (D u).2 := by
     have h := mvfderiv_comp_apply (f := Prod.snd) z hg mdifferentiableAt_snd (D u)
     rw [mvfderiv_comp_apply z hgf hid, ← hD u]
+    -- `h` and `mfderiv_snd` live on the tangent space of the product model, which is that of
+    -- the rounded product only up to unfolding `TangentSpace`, so `rw` cannot match them.
     erw [h, mfderiv_snd]
     rfl
   have hgν : mvfderiv (𝓡∂ (q + 1)) g z.2 ν < 0 :=
@@ -503,6 +454,17 @@ def roundedBoundaryInl :
     rw [boundary_roundedChartedSpace]
     exact Or.inl ⟨w.1.property, trivial⟩⟩
 
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] [IsManifold (𝓡∂ (p + 1)) k M]
+  [IsManifold (𝓡∂ (q + 1)) k N] in
+/-- The inclusion of `∂M × N°` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInl
+    (w : (𝓡∂ (p + 1)).boundary M × (𝓡∂ (q + 1)).interior N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInl c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInl; rfl
+
 include hk in
 /-- **The boundary orientation of the rounded product on the face `∂M × N°`.** The inclusion of
 `∂M × N°` into the boundary of the rounded product preserves orientations from the product of the
@@ -590,6 +552,17 @@ def roundedBoundaryInr :
     rw [boundary_roundedChartedSpace]
     exact Or.inr ⟨trivial, w.2.property⟩⟩
 
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] [IsManifold (𝓡∂ (p + 1)) k M]
+  [IsManifold (𝓡∂ (q + 1)) k N] in
+/-- The inclusion of `M° × ∂N` into the boundary of the rounded product is the inclusion of the
+points. -/
+@[simp]
+theorem coe_roundedBoundaryInr
+    (w : (𝓡∂ (p + 1)).interior M × (𝓡∂ (q + 1)).boundary N) :
+    letI := roundedChartedSpace c d
+    (roundedBoundaryInr c d w : M × N) = ((w.1 : M), (w.2 : N)) :=
+  by unfold roundedBoundaryInr; rfl
+
 include hk in
 /-- **The boundary orientation of the rounded product on the face `M° × ∂N`.** The inclusion of
 `M° × ∂N` into the boundary of the rounded product preserves orientations from the product of the
@@ -644,8 +617,9 @@ theorem isOrientationPreservingAt_roundedBoundaryInr_ite
   rw [isOrientationPreservingAt_iff_of_basis b b' hbb']
   have hM := (isOrientationPreservingAt_iff_of_basis bL BM fun i ↦ by
     rw [Module.Basis.map_apply, ← hE]; rfl).1 (isOrientationPreservingAt_interior o₁ x)
-  have hb := (orientation_reindex_eq_orientationAt_reindex_iff
-    (o₁.interior.prod (boundaryOrientation o₂)) eF ((bL.prod bR).reindex finSumFinEquiv)).trans
+  have hb := ((o₁.interior.prod
+    (boundaryOrientation o₂)).orientation_reindex_eq_orientationAt_reindex_iff eF
+      ((bL.prod bR).reindex finSumFinEquiv)).trans
     (orientation_eq_orientationAt_prod_iff o₁.interior (boundaryOrientation o₂) (x := (x, y)) bL bR)
   have hprod := (orientation_reindex_prod_iff o₁ o₂ ((x : M), (y : N)) BM BN).trans
     (iff_congr hM.symm (outwardBasis_orientation_iff o₂ y bR).symm)

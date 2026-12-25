@@ -229,6 +229,16 @@ theorem orientationAt_reindex {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (o : 
   induction o using Orientation.inductionOn with | h l =>
     rw [reindex_mk, orientationAt_mk, orientationAt_mk, OrientationLift.orientationAt_reindex]
 
+/-- A basis reindexed by `e` is oriented for the orientation reindexed by `e` exactly when the
+basis is oriented. -/
+theorem orientation_reindex_eq_orientationAt_reindex_iff {ι' : Type*} [Fintype ι']
+    [DecidableEq ι] [DecidableEq ι'] (o : Orientation I M ι) (e : ι ≃ ι') {x : M}
+    (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    (b.reindex e).orientation = orientationAt (o.reindex e) x ↔
+      b.orientation = orientationAt o x := by
+  rw [orientationAt_reindex, Module.Basis.orientation_reindex]
+  exact (_root_.Orientation.reindex ℝ (TangentSpace I x) e).injective.eq_iff
+
 /-- A manifold orientation is determined by its actual tangent orientations. -/
 @[ext]
 theorem ext {o o' : Orientation I M ι}
