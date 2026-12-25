@@ -75,6 +75,10 @@ of the structure sheaf of `Spec` over basic opens
   `W`. For `W = D₊(t)` there is no restriction (`AlgebraicGeometry.Proj.fromSpec_basicOpen`).
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
+* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: for `f` homogeneous of positive degree,
+  `D₊(f)` is empty exactly when `f` is nilpotent.
+* `AlgebraicGeometry.Proj.awayι_eq_awayι`: the chart `Spec A_{(f)} ⟶ Proj A` does not depend on the
+  degree in which `f` is regarded as homogeneous.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
@@ -459,6 +463,28 @@ where `D₊(1) = ⊤`). -/
 theorem le_basicOpen_pow (f : A) (n : ℕ) :
     basicOpen 𝒜 f ≤ basicOpen 𝒜 (f ^ n) :=
   fun x hx hpow ↦ hx (x.isPrime.mem_of_pow_mem n hpow)
+
+/-- For `f` homogeneous of positive degree, the standard open `D₊(f)` is empty exactly when `f` is
+nilpotent. -/
+theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) :
+    basicOpen 𝒜 f = ⊥ ↔ IsNilpotent f := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ eq_bot_iff.mpr ?_⟩
+  · have : IsEmpty (Spec (.of (Away 𝒜 f))) := by
+      rw [← opensRange_awayι 𝒜 f hf hm] at h
+      exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (h.le ⟨x, rfl⟩)⟩
+    have : Subsingleton (Away 𝒜 f) := PrimeSpectrum.isEmpty_iff_subsingleton.mp this
+    have h1 : (0 : Localization.Away f) = 1 := by
+      rw [← val_zero (𝒜 := 𝒜), Subsingleton.elim (0 : Away 𝒜 f) 1, val_one]
+    exact (IsLocalization.subsingleton_iff (M := .powers f)).mp (subsingleton_of_zero_eq_one h1)
+  · simpa [hn] using le_basicOpen_pow 𝒜 f n
+
+variable (𝒜) in
+/-- The standard chart `Spec A_{(f)} ⟶ Proj A` does not depend on the degree in which `f` is
+regarded as homogeneous. (Only `f = 0` is homogeneous of two different degrees.) -/
+theorem awayι_eq_awayι {f : A} {m n : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) (hf' : f ∈ 𝒜 n) (hn : 0 < n) :
+    awayι 𝒜 f hf hm = awayι 𝒜 f hf' hn := by
+  rw [← basicOpenIsoSpec_inv_ι, ← basicOpenIsoSpec_inv_ι, Iso.inv_comp_eq, basicOpenIsoSpec_hom,
+    ← basicOpenIsoSpec_hom 𝒜 f hf' hn, Iso.hom_inv_id_assoc]
 
 /-- Two morphisms out of the standard charts `D₊(f)` and `D₊(g)` of `Proj A` agree on the overlap
 `D₊(f) ×_{Proj A} D₊(g)` as soon as they agree on the chart `D₊(fg)`, embedded in both through the
