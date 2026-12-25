@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.PicardGroup
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -44,6 +45,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.inductionOn`: induction over sums of pure tensors.
 * `TauCeti.TensorAlong.ext`: `B`-linear maps out of `B ⊗[A, f] M` agree once they agree on the
   tensors `1 ⊗ m`.
+* `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
 * `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
@@ -95,6 +97,10 @@ instance instModuleFinite [Module.Finite A M] : Module.Finite B (TensorAlong f M
 instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
+
+instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Invertible B (B ⊗[A] M))
 
 /-- `TensorAlong f M` carries its `B`-module topology. -/
 instance instTopologicalSpace [TopologicalSpace B] : TopologicalSpace (TensorAlong f M) :=
@@ -250,6 +256,16 @@ def includeRight : M →ₛₗ[f] TensorAlong f M where
 @[simp]
 theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=
   (rfl)
+
+variable (f M) in
+/-- The tensors `1 ⊗ m` span `B ⊗[A, f] M` over `B`. -/
+theorem span_range_includeRight : Submodule.span B (Set.range (includeRight f M)) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
+  induction x using inductionOn with
+  | tmul b m =>
+    rw [← mul_one b, ← smul_tmul']
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨m, includeRight_apply m⟩)
+  | add x y hx hy => exact add_mem hx hy
 
 variable {N : Type*} [AddCommMonoid N] [Module B N]
 

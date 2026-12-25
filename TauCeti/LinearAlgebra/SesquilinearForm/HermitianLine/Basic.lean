@@ -15,8 +15,8 @@ import TauCeti.RingTheory.PicardGroup.PerfectPairing
 /-!
 # The groupoid of hermitian lines with values in a coefficient line
 
-Let `R` be a commutative ring with involution `r ↦ star r`, and let `ω` be an invertible
-`R`-module with a star-semilinear map `ι : ω → ω`, the *coefficient line*. A *hermitian line* with
+Let `R` be a commutative ring with involution `r ↦ star r`, and let `ω` be an `R`-module with a
+star-semilinear map `ι : ω → ω`, the *coefficient line*. A *hermitian line* with
 values in `(ω, ι)` is an invertible `R`-module `L` with a pairing `b : L → L → ω`, linear in the
 first argument and star-semilinear in the second, such that `b y x = ι (b x y)`, and which is
 perfect: every star-semilinear map `L → ω` is `b x` for a unique `x`. Such a pairing is the same
@@ -28,8 +28,9 @@ are the `R`-linear isometries. For `ω = R` and `ι = star` one obtains hermitia
 sense, and `ι = -star` gives skew-hermitian ones; over the ring of integers of a CM field the
 coefficient line of interest is the inverse different with the negative of complex conjugation.
 
-The map `ι` is not assumed to be an involution, because it is one as soon as a hermitian line with
-values in `(ω, ι)` exists (`TauCeti.HermitianLine.involutive_coeff`).
+The module `ω` is not assumed to be invertible, nor `ι` to be an involution, because both hold as
+soon as a hermitian line with values in `(ω, ι)` exists (`TauCeti.HermitianLine.invertible_coeff`,
+`TauCeti.HermitianLine.involutive_coeff`).
 
 ## Main definitions
 
@@ -117,8 +118,9 @@ theorem form_smul_smul (X : HermitianLine.{v} ι) (r s : R) (x y : X) :
     X.form (r • x) (s • y) = (r * star s) • X.form x y := by
   rw [map_smulₛₗ, LinearMap.map_smul₂, smul_smul, starRingEnd_apply, mul_comm]
 
-/-- A hermitian line has rank one, so its pairing is determined by the value `b x x` at a single
-vector, up to the scalar `φ x * star (φ x)` for a functional `φ`. -/
+/-- For a functional `φ` on a hermitian line,
+`(φ x * star (φ x)) • b y z = (φ y * star (φ z)) • b x x`. If `φ x * star (φ x)` acts injectively on
+the coefficient line, this determines the pairing from the value `b x x`. -/
 theorem apply_mul_star_smul_form (X : HermitianLine.{v} ι) (φ : Dual R X) (x y z : X) :
     (φ x * star (φ x)) • X.form y z = (φ y * star (φ z)) • X.form x x := by
   rw [← form_smul_smul, ← form_smul_smul, Module.Invertible.apply_smul_comm φ x y,

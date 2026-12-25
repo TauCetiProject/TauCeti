@@ -12,8 +12,9 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 # Tensor products of semilinear maps, and evaluating `Hom(M, P) ⊗ Q` at a point
 
 Tensor products of semilinear maps commute with the associator
-(`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`)
-and with the left unitor (`TensorProduct.lid_map`).
+(`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
+For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
+`g 1` (`TensorProduct.lid_map`).
 
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as

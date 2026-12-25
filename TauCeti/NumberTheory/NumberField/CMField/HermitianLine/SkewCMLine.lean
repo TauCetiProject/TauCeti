@@ -56,7 +56,7 @@ variable {K : Type u} [Field K] [NumberField K] [IsCMField K]
 
 /-- The pairing `b x y = δ * x * conj y` on a fractional ideal `B` of a CM field, when its values
 lie in the inverse different. -/
-noncomputable def skewIdealForm (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K)
+noncomputable def fractionalIdealForm (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K)
     (h : ∀ x ∈ B, ∀ y ∈ B, δ * x * complexConj K y ∈ inverseDifferent K) :
     (B : Submodule (𝓞 K) K) →ₗ[𝓞 K] (B : Submodule (𝓞 K) K) →ₗ⋆[𝓞 K] inverseDifferent K :=
   LinearMap.mk₂'ₛₗ _ _ (fun x y ↦ ⟨δ * x * complexConj K y, h x x.property y y.property⟩)
@@ -65,9 +65,10 @@ noncomputable def skewIdealForm (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K)
     (fun _ _ _ ↦ by ext; simp [Algebra.smul_def, starRingEnd_apply]; ring)
 
 @[simp]
-theorem coe_skewIdealForm_apply (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K)
+theorem coe_fractionalIdealForm_apply (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K)
     (h : ∀ x ∈ B, ∀ y ∈ B, δ * x * complexConj K y ∈ inverseDifferent K)
-    (x y : (B : Submodule (𝓞 K) K)) : (skewIdealForm B δ h x y : K) = δ * x * complexConj K y :=
+    (x y : (B : Submodule (𝓞 K) K)) :
+    (fractionalIdealForm B δ h x y : K) = δ * x * complexConj K y :=
   (rfl)
 
 /-- Every semilinear map from a fractional ideal `B` of a CM field to the inverse different is
@@ -89,7 +90,7 @@ noncomputable abbrev ofIsSkewCMLine {Φ : Set (K →+* ℂ)}
   carrier := (B : Submodule (𝓞 K) K)
   -- In tactic mode, since `invertible_units` is imported privately and this definition is exposed.
   invertible := by exact Units.val_mk0 h.ne_zero ▸ invertible_units (Units.mk0 B h.ne_zero)
-  form := skewIdealForm B δ fun x hx y hy ↦ (h.mem_iff x).1 hx y hy
+  form := fractionalIdealForm B δ fun x hx y hy ↦ (h.mem_iff x).1 hx y hy
   form_swap x y := by
     ext
     simp [h.complexConj_eq_neg]
@@ -103,14 +104,15 @@ noncomputable abbrev ofIsSkewCMLine {Φ : Set (K →+* ℂ)}
         δ * b * complexConj K (algebraMap (𝓞 K) K r)) : a = b :=
       mul_left_cancel₀ h.scalar_ne_zero (mul_right_cancel₀ hr' hab)
     refine ⟨fun x x' hx ↦ Subtype.ext <| hcancel ?_, fun f ↦ ?_⟩
-    · simpa only [coe_skewIdealForm_apply] using congr((($hx ⟨_, hrB⟩ : inverseDifferent K) : K))
+    · simpa only [coe_fractionalIdealForm_apply] using
+        congr((($hx ⟨_, hrB⟩ : inverseDifferent K) : K))
     · obtain ⟨a, ha⟩ := exists_eq_mul_complexConj f
       have haδ : δ * (a / δ) = a := mul_div_cancel₀ a h.scalar_ne_zero
       have hmem : a / δ ∈ B := (h.mem_iff _).2 fun y hy ↦ by
         rw [haδ, ← ha ⟨y, hy⟩]
         exact (f ⟨y, hy⟩).property
       exact ⟨⟨a / δ, hmem⟩, LinearMap.ext fun y ↦ Subtype.ext <| by
-        rw [coe_skewIdealForm_apply, haδ, ha]⟩
+        rw [coe_fractionalIdealForm_apply, haδ, ha]⟩
 
 /-- A functional `φ` on a skew-hermitian line `X` with `φ x₀ ≠ 0` identifies the pairing of `X` with
 `δ * φ x * conj (φ y)`, where `δ` is determined by the value at `x₀`. -/
@@ -182,7 +184,7 @@ theorem exists_nonempty_iso_ofIsSkewCMLine (X : SkewHermitianCMLine K) :
   have h := isSkewCMLine_of_form_eq X ((Algebra.linearMap (𝓞 K) K).comp φ) hB fun x y ↦ by
     simpa only [LinearMap.comp_apply, Algebra.linearMap_apply] using hform x y
   refine ⟨_, _, h, ⟨HermitianLine.isoMk e' fun x y ↦ Subtype.ext ?_⟩⟩
-  rw [coe_skewIdealForm_apply, he', he', hform x y]
+  rw [coe_fractionalIdealForm_apply, he', he', hform x y]
 
 /-- The CM type of the skew-hermitian line given by a skew CM line `(B, δ)` is the type of
 `(B, δ)`. -/
@@ -194,7 +196,7 @@ theorem cmType_ofIsSkewCMLine {Φ : Set (K →+* ℂ)} {B : FractionalIdeal (�
   let y : ofIsSkewCMLine h := ⟨_, hxB⟩
   ext τ
   rw [mem_cmType_iff (x := y) ((Submodule.mk_eq_zero _ hxB).not.2 hx'), h.mem_toCMType,
-    h.mem_iff_im_pos, coe_skewIdealForm_apply,
+    h.mem_iff_im_pos, coe_fractionalIdealForm_apply,
     im_complexEmbedding_mul_mul_complexConj_pos_iff τ hx']
 
 end SkewHermitianCMLine
