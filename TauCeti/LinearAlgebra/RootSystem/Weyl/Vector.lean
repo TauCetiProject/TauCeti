@@ -474,6 +474,31 @@ theorem weylVector_ne_zero [Nonempty ι] : weylVector P b ≠ 0 :=
 
 end Weyl
 
+section Transport
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {Q : RootPairing ι₂ R M₂ N₂} {P}
+
+/-- An equivalence of root pairings transports the sum of the positive roots. -/
+@[simp]
+theorem twoWeylVector_map (e : P.Equiv Q) :
+    letI := Finite.of_equiv ι e.indexEquiv
+    twoWeylVector Q (b.map e) = e.weightEquiv (twoWeylVector P b) := by
+  rw [twoWeylVector_def, twoWeylVector_def, map_sum]
+  symm
+  refine Finset.sum_equiv e.indexEquiv (fun i ↦ ?_) (fun i _ ↦ ?_)
+  · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots, b.isPos_map_iff]
+  · exact RootPairing.Hom.root_weightMap_apply P Q i e.toHom
+
+/-- The Weyl vector of the transported base is the image of the original Weyl vector. -/
+@[simp]
+theorem weylVector_map [Invertible (2 : R)] (e : P.Equiv Q) :
+    letI := Finite.of_equiv ι e.indexEquiv
+    weylVector Q (b.map e) = e.weightEquiv (weylVector P b) := by
+  rw [weylVector_def, weylVector_def, twoWeylVector_map, map_smul]
+
+end Transport
+
 section OrderedTwoWeylVector
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced]
