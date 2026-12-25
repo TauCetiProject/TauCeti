@@ -21,16 +21,18 @@ topologically nilpotent elements of its perfection
 (`TauCeti.FormalModule.universalCoverHomeomorphTopNilpotentPerfection`). Since the universal cover
 is insensitive to reduction (`TauCeti.FormalModule.universalCoverReductionEquiv`), its points over a
 complete `O`-algebra `S` are the topologically nilpotent elements of the perfection of a quotient
-`T` of `S` in which `π = 0`. For a `π`-adically complete `S` and `T = S/π` these are the
-topologically nilpotent elements of the tilt of `S`. The identification is one of topological
-spaces, under which `π` acts as the `f`-th power of Frobenius; the addition of the universal cover
-is not compared with that of the perfection.
+`T` of `S` in which `π = 0`, provided that `S → T` is open and the powers of its kernel tend to
+zero. For a `π`-adically complete `S` and `T = S/π` these are the topologically nilpotent elements
+of the tilt of `S`. The identification is one of topological spaces, under which `π` acts as the
+`f`-th power of Frobenius; the addition of the universal cover is not compared with that of the
+perfection.
 
 ## Main definitions
 
 * `TauCeti.IsLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection`: the `S`-points of the
   universal cover of a Lubin–Tate formal module, as topologically nilpotent elements of the
-  perfection of a quotient of `S` killed by the uniformizer.
+  perfection of a quotient of `S` killed by the uniformizer, by an open map whose kernel has powers
+  tending to zero.
 
 ## Main results
 
