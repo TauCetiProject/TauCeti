@@ -7,39 +7,38 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Geometry.Manifold.Sard.Basic
-public import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 
 /-!
-# Quantitative selection of transverse regular levels
+# Selection of transverse regular levels
 
-In any set of levels of nonzero finite measure there is a regular level whose cost is at most
-the mean cost over that set. In particular, an integral bound on the lengths of level sets gives
-a regular level no longer than the mean length over the chosen interval. A single level can also
-be chosen regular for each of countably many differentiable side restrictions and away from
-prescribed corner values.
-The side derivatives are taken within the given parameter sets, so endpoints can use
-one-sided derivatives. For each Hausdorff exponent `d`, Eilenberg's inequality bounds the
-`d`-dimensional measure of a level using the Lipschitz bound and the `(1 + d)`-dimensional
-Hausdorff measure of the slab of allowed levels.
+Let `f` be a real function on a manifold. Almost every level of `f` is regular on a given set of
+interior points and is crossed transversely by each of countably many side curves: the derivative
+of `f` along the curve is nonzero wherever the curve meets the level
+(`TauCeti.Manifold.ae_regularLevel_transverse`). The side derivatives are taken within the given
+parameter sets, so endpoints can use one-sided derivatives.
+
+So in any set of levels of nonzero finite measure there is such a level, outside a prescribed
+countable set of values, whose cost is at most the mean cost over that set
+(`TauCeti.Manifold.exists_regularLevel_le_setLAverage`).
+
+These are the levels needed to integrate over the sublevels of a function that is smooth on
+finitely or countably many pieces, such as a maximum of smooth functions: the sides are the
+interfaces between the pieces and the excluded values are those at the corners.
 -/
 
 public section
 
-open Function Manifold MeasureTheory Metric Set
-open scoped ContDiff ENNReal Manifold NNReal
+open Function Manifold MeasureTheory Set
+open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} {n : ℕ∞ω} {f : M → ℝ} {D : Set M} {J : Type*} [Countable J]
-
-section Mean
-
-variable [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M]
-  [IsManifold I n M]
+  {M : Type*} [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  [IsManifold I n M] {f : M → ℝ} {D : Set M} {J : Type*} [Countable J]
 
 /-- Almost every level is regular on the given set and has nonzero side derivatives at
 all intersections with the prescribed countable family of side restrictions. The derivatives
@@ -92,61 +91,5 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {T : Set ℝ
     Measure.exists_mem_of_measure_ne_zero_of_ae (measure_le_setLAverage_pos hT₀ hT hg).ne'
       (ae_restrict_of_ae ((hB.ae_notMem volume).and (ae_regularLevel_transverse hn hf hDi γ S hγ)))
   exact ⟨t, ht, htB, htreg, htγ, htlen⟩
-
-end Mean
-
-variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M]
-  [IsManifold I n M] [MeasurableSpace M] [BorelSpace M]
-
-/-- An integral bound on the `d`-dimensional Hausdorff measures of the levels gives a regular level
-with measure at most the corresponding average bound, transverse to the prescribed sides and
-avoiding the prescribed corner values. -/
-theorem exists_short_regularLevel_of_lintegral_le {T : Set ℝ} {d : ℝ}
-    (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
-    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
-    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
-    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
-    (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
-    (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
-    {B : Set ℝ} (hB : B.Countable)
-    (hμ : AEMeasurable (fun t ↦ μH[d] (D ∩ f ⁻¹' {t})) (volume.restrict T))
-    {A : ℝ≥0∞} (hA : ∫⁻ t in T, μH[d] (D ∩ f ⁻¹' {t}) ≤ A) :
-    ∃ t ∈ T, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
-      (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[d] (D ∩ f ⁻¹' {t}) ≤ A / volume T := by
-  obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
-    exists_regularLevel_le_setLAverage hT₀ hT hμ hn hf hDi γ S hγ hB
-  rw [setLAverage_eq] at htlen
-  refine ⟨t, ht, htB, htreg, htγ, htlen.trans ?_⟩
-  gcongr
-
-/-- A Lipschitz bound on the slab of allowed levels gives a regular transverse level whose
-`d`-dimensional Hausdorff measure is controlled by the `(1 + d)`-dimensional Hausdorff measure
-of that slab. On a surface, `d = 1` bounds the length of the level by the area of the slab. -/
-theorem exists_short_regularLevel_of_lipschitzOnWith {T : Set ℝ} {d : ℝ}
-    (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
-    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
-    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
-    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
-    (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
-    (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
-    {B : Set ℝ} (hB : B.Countable) {K : ℝ≥0}
-    (hK : LipschitzOnWith K f (D ∩ f ⁻¹' T)) :
-    ∃ t ∈ T, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
-      (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[d] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[1 + d] (D ∩ f ⁻¹' T)) /
-        volume T := by
-  obtain ⟨g, hgm, hg, hgi⟩ := hK.exists_measurable_hausdorffMeasure_inter_preimage_le
-    (t := d) volume
-  obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
-    exists_regularLevel_le_setLAverage hT₀ hT hgm.aemeasurable hn hf hDi γ S hγ hB
-  have hslab : (D ∩ f ⁻¹' T) ∩ f ⁻¹' {t} = D ∩ f ⁻¹' {t} := by
-    rw [inter_assoc, ← preimage_inter, inter_eq_right.mpr (singleton_subset_iff.mpr ht)]
-  rw [setLAverage_eq] at htlen
-  refine ⟨t, ht, htB, htreg, htγ, ((hslab ▸ hg t).trans htlen).trans ?_⟩
-  gcongr
-  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[1 + d] (D ∩ f ⁻¹' T) := by
-    simpa [Real.volume_ball] using hgi
-  exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans hgi'
 
 end TauCeti.Manifold
