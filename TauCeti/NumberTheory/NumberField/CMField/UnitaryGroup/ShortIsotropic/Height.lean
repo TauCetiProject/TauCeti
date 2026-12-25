@@ -24,6 +24,8 @@ product less than `δ`, where `δ ^ n` is a constant times `λ(V)`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`:
+  the short lattice basis.
 * `TauCeti.FramedHermitianSpace.exists_short_isotropic_subspace_of_mul_firstMinimum_lt_one`: the
   isotropic subspace.
 
@@ -45,6 +47,41 @@ variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintyp
   [DecidableEq ι]
 
 variable (E ι) in
+/-- **A short lattice basis at a point high in a cusp.** There is `κ ≥ 1`, depending only on `E`
+and `ι`, with the following property. Let `V` be a hermitian space with an adelic frame and
+`κ λ(V) < 1`. Then `n = m + 2`, and there are a basis `b` of `E^n` in `Λ_V` ordered by length `ℓ`
+and `0 < δ < 1` with `δ ^ n = κ λ(V)` and `(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < δ ^ (m + 3)`. -/
+theorem exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one :
+    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
+      ∃ (m : ℕ) (b : Basis (Fin (m + 2)) E (ι → E)) (δ : ℝ), Fintype.card ι = m + 2 ∧
+        (∀ j, b j ∈ V.lattice) ∧ Monotone (V.vectorLength ∘ b) ∧ 0 < δ ∧ δ < 1 ∧
+        δ ^ Fintype.card ι = κ * V.firstMinimum ∧
+        (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < δ ^ (m + 3) := by
+  set D : ℝ := (Fintype.card (InfinitePlace E) * Fintype.card ι * rootDiscr E) ^ Fintype.card ι
+  refine ⟨max 1 √D, le_max_left _ _, fun {s} V hV ↦ ?_⟩
+  set κ := max 1 √D
+  have hmin := V.firstMinimum_pos
+  have _ : 0 < κ := by positivity
+  have hlt : V.firstMinimum < 1 :=
+    (le_mul_of_one_le_left hmin.le (le_max_left 1 √D)).trans_lt hV
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (V.two_le_card_of_firstMinimum_lt_one hlt)
+  obtain ⟨b, hb, hmono, hb₀, hprod⟩ := V.exists_basis_mem_lattice_prod_vectorLength_sq_le hm
+  have hn₀ : Fintype.card ι ≠ 0 := by omega
+  -- `δ` is the `n`-th root of `κ λ(V)`
+  set δ : ℝ := (κ * V.firstMinimum) ^ ((Fintype.card ι : ℝ)⁻¹)
+  have hδ : 0 < δ := by positivity
+  have hδ_pow : δ ^ Fintype.card ι = κ * V.firstMinimum :=
+    Real.rpow_inv_natCast_pow (by positivity) hn₀
+  have hδ₁ : δ < 1 := (pow_lt_one_iff_of_nonneg hδ.le hn₀).1 (hδ_pow ▸ hV)
+  have hD : D ≤ κ ^ 2 := Real.sqrt_le_left (by positivity) |>.1 (le_max_right 1 √D)
+  refine ⟨m, b, δ, hm, hb, hmono, hδ, hδ₁, hδ_pow, ?_⟩
+  calc _ = V.firstMinimum ^ 2 * (∏ j, V.vectorLength (b j)) ^ 2 := by rw [hb₀ hlt, mul_pow]
+    _ ≤ V.firstMinimum ^ 2 * κ ^ 2 :=
+      mul_le_mul_of_nonneg_left (hprod.trans hD) (sq_nonneg _)
+    _ = δ ^ (Fintype.card ι * 2) := by rw [pow_mul, hδ_pow]; ring
+    _ < δ ^ (m + 3) := pow_lt_pow_right_of_lt_one₀ hδ hδ₁ (by omega)
+
+variable (E ι) in
 /-- **The isotropic subspace of a point high in a cusp.** There is `κ > 0`, depending only on `E`
 and `ι`, with the following property. Let `V` be a hermitian space with an adelic frame and
 `κ λ(V) < 1`. Then there are `0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and a nonzero isotropic subspace
@@ -58,29 +95,9 @@ theorem exists_short_isotropic_subspace_of_mul_firstMinimum_lt_one :
         Submodule.span E {x ∈ A | x ∈ V.lattice ∧ V.vectorLength x ≤ r} = A ∧
         Submodule.span E {x ∈ A.orthogonalBilin V.gramForm |
           x ∈ V.lattice ∧ V.vectorLength x ≤ R} = A.orthogonalBilin V.gramForm := by
-  set D : ℝ := (Fintype.card (InfinitePlace E) * Fintype.card ι * rootDiscr E) ^ Fintype.card ι
-  refine ⟨max 1 √D, by positivity, fun {s} V hV ↦ ?_⟩
-  set κ := max 1 √D
-  have hmin := V.firstMinimum_pos
-  have _ : 0 < κ := by positivity
-  have hlt : V.firstMinimum < 1 :=
-    (le_mul_of_one_le_left hmin.le (le_max_left 1 √D)).trans_lt hV
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (V.two_le_card_of_firstMinimum_lt_one hlt)
-  obtain ⟨b, hb, hmono, hb₀, hprod⟩ := V.exists_basis_mem_lattice_prod_vectorLength_sq_le hn
-  have hn₀ : Fintype.card ι ≠ 0 := by omega
-  -- `δ` is the `n`-th root of `κ λ(V)`
-  set δ : ℝ := (κ * V.firstMinimum) ^ ((Fintype.card ι : ℝ)⁻¹)
-  have hδ : 0 < δ := by positivity
-  have hδ_pow : δ ^ Fintype.card ι = κ * V.firstMinimum :=
-    Real.rpow_inv_natCast_pow (by positivity) hn₀
-  have hδ₁ : δ < 1 := (pow_lt_one_iff_of_nonneg hδ.le hn₀).1 (hδ_pow ▸ hV)
-  have hD : D ≤ κ ^ 2 := Real.sqrt_le_left (by positivity) |>.1 (le_max_right 1 √D)
-  have hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < δ ^ (n + 3) :=
-    calc _ = V.firstMinimum ^ 2 * (∏ j, V.vectorLength (b j)) ^ 2 := by rw [hb₀ hlt, mul_pow]
-      _ ≤ V.firstMinimum ^ 2 * κ ^ 2 :=
-        mul_le_mul_of_nonneg_left (hprod.trans hD) (sq_nonneg _)
-      _ = δ ^ (Fintype.card ι * 2) := by rw [pow_mul, hδ_pow]; ring
-      _ < δ ^ (n + 3) := pow_lt_pow_right_of_lt_one₀ hδ hδ₁ (by omega)
+  obtain ⟨κ, hκ, h⟩ := exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one E ι
+  refine ⟨κ, zero_lt_one.trans_le hκ, fun {s} V hV ↦ ?_⟩
+  obtain ⟨m, b, δ, -, hb, hmono, hδ, hδ₁, hδ_pow, hsmall⟩ := h V hV
   obtain ⟨A, r, R, hA⟩ := V.exists_short_isotropic_subspace b hb hmono hδ.le hδ₁.le hsmall
   exact ⟨δ, A, r, R, hδ, hδ₁.le, hδ_pow, hA.1, hA.2.1, hA.2.2.2⟩
 

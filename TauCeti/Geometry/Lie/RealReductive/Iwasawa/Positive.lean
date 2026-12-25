@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Iwasawa
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
+import TauCeti.Geometry.Lie.RealReductive.Quotient
 
 /-!
 # Construction of Iwasawa data and the root-generated subgroup `N₊`
@@ -95,7 +96,7 @@ def iwasawaData (𝔫 : LieSubalgebra ℝ (LeftInvariantDerivation I G))
     isConnected_N := θ.isConnected_expSubgroup 𝔫 h𝔞.le_cartanP hab h𝔫 h0
     coe_N := by rw [hLie, coe_expSubgroup]
     lie_mem_of_mem := by rwa [hLie]
-    isCompl_sup := by rwa [hLie, θ.lieSubalgebraOfSubgroup_fixedSubgroup] }
+    isCompl_sup := by rwa [hLie, θ.isSymmetricPair.lieSubalgebraOfSubgroup_eq] }
 
 section Data
 
