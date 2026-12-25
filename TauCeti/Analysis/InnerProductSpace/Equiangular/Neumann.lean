@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
+import TauCeti.Analysis.InnerProductSpace.Equiangular.AbsoluteBound
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -32,14 +33,23 @@ eigenvector of the adjacency matrix `A` of the sign graph with eigenvalue `(-1 -
 rational eigenvalue of the integer matrix `A`, hence an integer
 (`Matrix.mem_range_algebraMap_of_hasEigenvalue_map`), and `1/α` is odd.
 
+Combined with equality in the absolute bound (`TauCeti.IsEquiangular.add_two_mul_sq_eq_one`), which
+gives `(d + 2) α ^ 2 = 1` when there are `d (d + 1) / 2` vectors, Neumann's theorem applies when
+`d ≥ 4`, because then `n > 2 d`: so `d + 2` is the square of the odd integer `1 / α`
+(`TauCeti.IsEquiangular.exists_odd_sq_eq_finrank_add_two`).
+
 ## Main results
 
 * `TauCeti.IsEquiangular.exists_odd_mul_eq_one`: Neumann's theorem, `m α = 1` for an odd natural
   number `m` when `n > 2d`.
+* `TauCeti.IsEquiangular.exists_odd_sq_eq_finrank_add_two`: at equality in the absolute bound with
+  `d ≥ 4`, `d + 2` is the square of an odd number.
 
 ## References
 
-* A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, Theorem 10.6.4a.
+* A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, Theorem 10.6.4a,
+  p. 158, for Neumann's theorem, and the distinct Proposition 10.6.4, p. 158, for the equality
+  case of the absolute bound.
 * P. W. H. Lemmens, J. J. Seidel, *Equiangular lines*, J. Algebra 24 (1973), 494–512, where the
   theorem is attributed to P. M. Neumann.
 -/
@@ -111,5 +121,25 @@ theorem IsEquiangular.exists_odd_mul_eq_one [FiniteDimensional ℝ E] (hx : IsEq
     push_cast
     ring
   rw [hm, inv_mul_cancel₀ hα0]
+
+/-- **Equality in the absolute bound in dimension at least `4`.** If an equiangular family of
+`n` unit vectors with angle `α < 1` in a real inner product space of dimension `d ≥ 4` has
+`d (d + 1) ≤ 2 n`, that is exactly `d (d + 1) / 2` members, then `d + 2` is the square of an odd
+natural number. -/
+theorem IsEquiangular.exists_odd_sq_eq_finrank_add_two (hx : IsEquiangular ℝ x α) (hα : α < 1)
+    (hd : 4 ≤ finrank ℝ E) (hcard : finrank ℝ E * (finrank ℝ E + 1) ≤ 2 * Fintype.card ι) :
+    ∃ m : ℕ, Odd m ∧ m ^ 2 = finrank ℝ E + 2 := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  -- There are more than `2 d` vectors, so Neumann's theorem gives `m α = 1` with `m` odd.
+  have hn : 2 * finrank ℝ E < Fintype.card ι := by nlinarith
+  obtain ⟨m, hm, hmα⟩ := hx.exists_odd_mul_eq_one hn
+  refine ⟨m, hm, ?_⟩
+  have h := hx.add_two_mul_sq_eq_one hα (by omega) hcard
+  have hα0 : α ^ 2 ≠ 0 := pow_ne_zero 2 (right_ne_zero_of_mul_eq_one hmα)
+  have : ((m ^ 2 : ℕ) : ℝ) = (finrank ℝ E + 2 : ℕ) := by
+    refine (mul_left_inj' hα0).1 ?_
+    push_cast
+    linear_combination (m * α + 1) * hmα - h
+  exact_mod_cast this
 
 end TauCeti

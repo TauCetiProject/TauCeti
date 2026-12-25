@@ -101,7 +101,7 @@ spontaneous magnetisation. -/
 theorem eq_spontaneousMagnetization_of_tanh_mul_eq_self {m : ℝ} (hm : 0 < m)
     (h : tanh (β * m) = m) : m = spontaneousMagnetization β := by
   have hm₁ : m < 1 := h ▸ tanh_lt_one _
-  have hs : 0 < spontaneousMagnetization β := hm.trans_le (le_spontaneousMagnetization hm.le h)
+  have hs : 0 < spontaneousMagnetization β := hm.trans_le (le_spontaneousMagnetization h)
   refine strictMonoOn_artanh_div.injOn ⟨hm, hm₁⟩ (spontaneousMagnetization_mem_Ioo hs) ?_
   rw [artanh_div_spontaneousMagnetization hs, artanh_div_eq_of_tanh_mul_eq_self ⟨hm, hm₁⟩ h]
 
@@ -185,7 +185,7 @@ private theorem exists_tanh_mul_eq_self_of_one_lt (hβ : 1 < β) :
 and `m*(β)` are three distinct solutions of the mean-field equation. -/
 theorem spontaneousMagnetization_pos (hβ : 1 < β) : 0 < spontaneousMagnetization β := by
   obtain ⟨m, hm, h⟩ := exists_tanh_mul_eq_self_of_one_lt hβ
-  exact hm.1.trans_le (le_spontaneousMagnetization hm.1.le h)
+  exact hm.1.trans_le (le_spontaneousMagnetization h)
 
 /-- The spontaneous magnetisation is positive exactly above the critical point `β = 1`. -/
 theorem spontaneousMagnetization_pos_iff : 0 < spontaneousMagnetization β ↔ 1 < β := by

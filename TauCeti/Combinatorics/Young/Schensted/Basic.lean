@@ -33,6 +33,8 @@ correspondence. Its basic properties are:
   `f` the entries of lower rows are at most those of higher rows and `x` is at least every entry
   of its fibre (`TauCeti.rowInsert_map`); row insertion preserves this condition
   (`TauCeti.pairwise_rowInsert`).
+* inserting the first row of a tableau, letter by letter, into the tableau of the remaining rows
+  recovers the whole tableau (`List.IsTableauRows.foldl_rowInsert_eq_cons`).
 
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
 up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
@@ -58,6 +60,13 @@ new cells, is the Robinson--Schensted--Knuth correspondence.
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 1.1 and 4.1.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Section 3.1.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The induction behind
+  `List.IsTableauRows.foldl_rowInsert_eq_cons`, on the inserted row with the letters already
+  inserted as a prefix, is that of `EnumerativeCombinatorics.foldl_rowInsert_two_rows` in
+  `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, which treats strictly
+  increasing rows and at most two rows.
 -/
 
 public section
@@ -79,6 +88,23 @@ structure IsRowAbove [LT α] (upper lower : List α) : Prop where
 @[simp]
 theorem isRowAbove_nil [LT α] (upper : List α) : upper.IsRowAbove [] :=
   ⟨by simp, fun _ _ hl => absurd hl (Nat.not_lt_zero _)⟩
+
+/-- Only the empty row can be placed under the empty row. -/
+@[simp]
+theorem isRowAbove_nil_left [LT α] {lower : List α} : [].IsRowAbove lower ↔ lower = [] :=
+  ⟨fun h => by simpa using h.length_le, fun h => h ▸ isRowAbove_nil []⟩
+
+/-- Comparison of two nonempty rows: the first entries are compared, and so are the remaining
+rows. -/
+@[simp]
+theorem isRowAbove_cons_cons [LT α] {a b : α} {upper lower : List α} :
+    (a :: upper).IsRowAbove (b :: lower) ↔ a < b ∧ upper.IsRowAbove lower := by
+  refine ⟨fun h => ⟨h.getElem_lt 0 (by simp) (by simp), by simpa using h.length_le,
+    fun j hu hl => h.getElem_lt (j + 1) (by simpa using hu) (by simpa using hl)⟩, fun ⟨hab, h⟩ =>
+    ⟨by simpa using h.length_le, fun j hu hl => ?_⟩⟩
+  cases j with
+  | zero => exact hab
+  | succ j => exact h.getElem_lt j (by simpa using hu) (by simpa using hl)
 
 /-- Lengthening the upper row keeps it on top of the lower row. -/
 theorem IsRowAbove.append_right [LT α] {upper lower : List α} (h : upper.IsRowAbove lower)
@@ -1003,6 +1029,53 @@ theorem length_getD_succ_lt_of_rowInsertIndex_eq_succ {rows : List (List α)}
   have := (h.rowInsert x).length_getD_succ_le i
   rw [length_getD_rowInsert, length_getD_rowInsert, hi] at this
   split_ifs at this <;> omega
+
+/-! ### Inserting a row on top of a tableau -/
+
+/-- If `row` sits on top of `lower`, and the entries of `before` are at most those of `row`, then
+inserting the letters of `row` one after another into the list of rows with first row
+`before ++ lower` replaces `lower` by `row` in the first row and bumps the entries of `lower`, from
+left to right, into the remaining rows. -/
+private theorem foldl_rowInsert_append_cons {row lower : List α} (before : List α)
+    (rows : List (List α)) (hs : row.SortedLE) (habove : row.IsRowAbove lower)
+    (hle : ∀ a ∈ before, ∀ x ∈ row, a ≤ x) :
+    row.foldl (fun T x => rowInsert x T) ((before ++ lower) :: rows) =
+      (before ++ row) :: lower.foldl (fun T x => rowInsert x T) rows := by
+  induction row generalizing before lower rows with
+  | nil =>
+    obtain rfl := isRowAbove_nil_left.mp habove
+    simp
+  | cons x row ih =>
+    have hbefore : ∀ a ∈ before, a ≤ x := fun a ha => hle a ha x mem_cons_self
+    obtain ⟨hx, hs⟩ := sortedLE_cons.mp hs
+    have hle' : ∀ a ∈ before ++ [x], ∀ y ∈ row, a ≤ y :=
+      forall_mem_append.mpr ⟨fun a ha y hy => hle a ha y (mem_cons_of_mem _ hy), by simpa using hx⟩
+    cases lower with
+    | nil =>
+      have hb : rowInsert x (before :: rows) = appendToRow x 0 (before :: rows) :=
+        rowInsert_of_forall_le (by simpa using hbefore)
+      simpa [hb] using ih (before ++ [x]) rows hs (isRowAbove_nil row) hle'
+    | cons y lower =>
+      obtain ⟨hxy, habove⟩ := isRowAbove_cons_cons.mp habove
+      have hb := (rowBump_eq_some_iff x y (before ++ y :: lower) _).mpr
+        ⟨before, lower, rfl, rfl, hbefore, hxy⟩
+      simpa [rowInsert_cons_of_eq_some rows (congrArg Prod.snd hb), hb]
+        using ih (before ++ [x]) (rowInsert y rows) hs habove hle'
+
+/-- **Inserting the first row of a tableau into the remaining rows recovers the tableau**: its
+letters, inserted from left to right, push every remaining row down by one. -/
+theorem _root_.List.IsTableauRows.foldl_rowInsert_eq_cons {row : List α} {rows : List (List α)}
+    (h : (row :: rows).IsTableauRows) :
+    row.foldl (fun T x => rowInsert x T) rows = row :: rows := by
+  induction rows generalizing row with
+  | nil =>
+    obtain ⟨hne, hs, -⟩ := isTableauRows_cons.mp h
+    obtain ⟨x, row, rfl⟩ := exists_cons_of_ne_nil hne
+    obtain ⟨hx, hs⟩ := sortedLE_cons.mp hs
+    simpa using foldl_rowInsert_append_cons [x] [] hs (isRowAbove_nil row) (by simpa using hx)
+  | cons lower rows ih =>
+    obtain ⟨-, hs, habove, hrows⟩ := isTableauRows_cons.mp h
+    simpa [ih hrows] using foldl_rowInsert_append_cons [] rows hs habove (by simp)
 
 /-! ### Reverse insertion -/
 

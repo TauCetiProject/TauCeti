@@ -259,7 +259,6 @@ lemma annihilator_unit : (unit (ringCatSheaf R)).annihilator = ⊥ :=
 section Exact
 
 variable [HasSheafify J AddCommGrpCat.{v}]
-  [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{v})]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- **Annihilators in exact sequences.** In an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
@@ -286,7 +285,6 @@ end Exact
 /-- The annihilator of the quotient `R ⧸ N` of the sheaf of rings by an ideal sheaf `N` is `N`. -/
 @[simp]
 theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
-    [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{u})]
     [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     (N : (unit (ringCatSheaf R)).Submodule) : (cokernel N.ι).annihilator = N := by
   -- the image `π 1` of the unit section, and the exactness of `N ⟶ R ⟶ R ⧸ N`

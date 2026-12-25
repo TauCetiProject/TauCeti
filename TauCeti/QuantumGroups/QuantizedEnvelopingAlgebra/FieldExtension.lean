@@ -180,7 +180,7 @@ divided powers of the image of `x` at `σ t`. -/
 @[simp] theorem mapRingHom_quantumDividedPower (t : K) (x : QuantizedEnvelopingAlgebra D q)
     (n : ℕ) : mapRingHom σ hq (quantumDividedPower t x n) =
       quantumDividedPower (σ t) (mapRingHom σ hq x) n :=
-  map_quantumDividedPower_of_map_smul σ _ (mapRingHom_smul σ hq) t x n
+  σ.map_quantumDividedPower_of_map_smul _ (mapRingHom_smul σ hq) t x n
 
 /-- The homomorphism `mapRingHom σ` sends the toral binomial `[K_y; c choose m]` at a parameter `u`
 to the one at `σ u`. -/

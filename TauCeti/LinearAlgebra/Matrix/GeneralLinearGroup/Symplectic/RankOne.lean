@@ -27,8 +27,6 @@ inside `GL(2, R)`.
 * `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
 * `TauCeti.commute_JFin_one_iff`: the matrices commuting with `JFin 1` are those of the form
   `!![a, -b; b, a]`.
-* `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
-  same product with Mathlib's `Matrix.J`.
 * `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
   `M J Mᵀ = det(M) J`.
 * `Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`: `SL(2, R)` lies in `Sp(2, R)`.
@@ -72,28 +70,13 @@ section JFin
 
 variable {R}
 
-/-- Reindexing `M J Mᵀ` along `finSumFinEquiv` gives the same product for the reindexed `M` and
-Mathlib's `Matrix.J`. -/
-theorem submatrix_mul_JFin_mul_transpose {m : ℕ} (M : Matrix (Fin (m + m)) (Fin (m + m)) R) :
-    (M * JFin m R * Mᵀ).submatrix finSumFinEquiv finSumFinEquiv =
-      M.submatrix finSumFinEquiv finSumFinEquiv * J (Fin m) R *
-        Mᵀ.submatrix finSumFinEquiv finSumFinEquiv := by
-  rw [← JFin_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-
 /-- A `2 × 2` matrix scales the transported alternating form by its determinant:
-`M J Mᵀ = det(M) J`. This is `Matrix.transpose_mul_J_mul_eq_det_smul` read through the
-reindexing. -/
+`M J Mᵀ = det(M) J`. This is `Matrix.mul_J_submatrix_mul_transpose_eq_det_smul` for the
+index equivalence `finSumFinEquiv.symm`. -/
 theorem _root_.Matrix.mul_JFin_one_mul_transpose_eq_det_smul
     (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     M * JFin 1 R * Mᵀ = M.det • JFin 1 R := by
-  -- Apply the `Fin 1 ⊕ Fin 1` statement to `Mᵀ` read in those coordinates, then compare both
-  -- sides after reindexing along `finSumFinEquiv`.
-  apply (reindex finSumFinEquiv.symm finSumFinEquiv.symm).injective
-  have h := transpose_mul_J_mul_eq_det_smul (Mᵀ.submatrix finSumFinEquiv finSumFinEquiv)
-  rw [transpose_submatrix, transpose_transpose, det_submatrix_equiv_self, det_transpose] at h
-  rw [reindex_apply, reindex_apply, Equiv.symm_symm, submatrix_mul_JFin_mul_transpose, h,
-    ← JFin_submatrix]
-  exact (congrFun₂ (submatrix_smul M.det (JFin 1 R)) _ _).symm
+  rw [JFin_eq_submatrix, mul_J_submatrix_mul_transpose_eq_det_smul]
 
 end JFin
 

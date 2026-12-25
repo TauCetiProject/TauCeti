@@ -10,7 +10,10 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Distributions.FoldedNormal.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Probability.CDF
+import TauCeti.Data.Real.Supremum
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Cdf
@@ -20,7 +23,7 @@ import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Grid
 
 /-!
-# The reflection principle and running maximum of Brownian motion
+# The reflection principle and running extrema of Brownian motion
 
 This file establishes finite-grid and continuous-time reflection inequalities and equalities for
 one-dimensional Brownian motion without completeness of the ambient measurable space or a strong
@@ -37,6 +40,10 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
   maximum `⨆ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (|·|)` for all `t : ℝ≥0`, and
   `foldedNormalMeasure 0 √t` when `t ≠ 0`.
+* `ProbabilityTheory.IsBrownianReal.hasLaw_iInf_Iic_map_neg_abs`: the running minimum
+  `⨅ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (-|·|)` for all `t : ℝ≥0`.
+* `ProbabilityTheory.IsBrownianReal.nullSingletonClass_map_iSup_Iic` and
+  `nullSingletonClass_map_iInf_Iic`: for `t ≠ 0` these two laws give every point mass zero.
 
 ## References
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Springer, 1991, §2.6, §2.8.
@@ -437,5 +444,34 @@ theorem hasLaw_iSup_Iic_map_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
 theorem hasLaw_iSup_Iic (hB : IsBrownianReal B P) {t : ℝ≥0} (ht : t ≠ 0) :
     HasLaw (fun ω ↦ ⨆ s : Iic t, B s ω) (foldedNormalMeasure 0 √(t : ℝ)) P :=
   gaussianReal_map_abs_eq_foldedNormalMeasure 0 ht ▸ hB.hasLaw_iSup_Iic_map_abs t
+
+/-- For every time `t ≥ 0` (including `t = 0`), the running minimum `⨅ s : Set.Iic t, B s ω` of a
+real Brownian motion has the same law as `-|B t|`, namely `(gaussianReal 0 t).map (-|·|)`. -/
+theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
+    HasLaw (fun ω ↦ ⨅ s : Iic t, B s ω) ((gaussianReal 0 t).map (-|·|)) P := by
+  have h := (hasLaw_map (P := (gaussianReal 0 t).map (|·|)) measurable_neg.aemeasurable).comp
+    (hB.neg.hasLaw_iSup_Iic_map_abs t)
+  rw [Measure.map_map measurable_neg (by fun_prop)] at h
+  refine h.congr (.of_forall fun ω ↦ ?_)
+  simp [← Real.iInf_neg]
+
+/-- At positive time `t ≠ 0`, the law of the running maximum `⨆ s : Set.Iic t, B s ω` gives every
+point mass zero. -/
+theorem nullSingletonClass_map_iSup_Iic (hB : IsBrownianReal B P) {t : ℝ≥0} (ht : t ≠ 0) :
+    NullSingletonClass (P.map fun ω ↦ ⨆ s : Iic t, B s ω) := by
+  have := nullSingletonClass_gaussianReal (μ := 0) ht
+  rw [(hB.hasLaw_iSup_Iic_map_abs t).map_eq]
+  exact Measure.nullSingletonClass_map_abs _
+
+/-- At positive time `t ≠ 0`, the law of the running minimum `⨅ s : Set.Iic t, B s ω` gives every
+point mass zero. -/
+theorem nullSingletonClass_map_iInf_Iic (hB : IsBrownianReal B P) {t : ℝ≥0} (ht : t ≠ 0) :
+    NullSingletonClass (P.map fun ω ↦ ⨅ s : Iic t, B s ω) := by
+  have := nullSingletonClass_gaussianReal (μ := 0) ht
+  have := Measure.nullSingletonClass_map_abs (gaussianReal 0 t)
+  have h : (gaussianReal 0 t).map (-|·|) = ((gaussianReal 0 t).map (|·|)).map Neg.neg :=
+    (Measure.map_map measurable_neg (by fun_prop)).symm
+  rw [(hB.hasLaw_iInf_Iic_map_neg_abs t).map_eq, h]
+  exact Measure.nullSingletonClass_map_of_injective measurable_neg.aemeasurable neg_injective
 
 end ProbabilityTheory.IsBrownianReal

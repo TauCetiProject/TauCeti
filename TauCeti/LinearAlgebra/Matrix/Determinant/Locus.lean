@@ -44,6 +44,8 @@ vanish, so the truncation cannot see the leading unit of the determinant.
 * `Matrix.detLocus n π N`: the `n × n` matrices whose determinant is associated to `π ^ N`.
 * `Matrix.detLocusStabilizer n π N`: the pairs `(A, γ)` with `A` in the determinant locus and
   `γ ∈ GL n B` fixing `A` under right multiplication.
+* `Matrix.detLocusStabilizerEquiv n π N`: such pairs as pairs of matrices, the second of which has
+  invertible determinant.
 
 ## Main results
 
@@ -159,6 +161,34 @@ theorem mem_detLocusStabilizer_iff {q : Matrix n n B × GL n B} :
     q ∈ detLocusStabilizer n π N ↔
       q.1 ∈ detLocus n π N ∧ q.1 * (q.2 : Matrix n n B) = q.1 :=
   Iff.rfl
+
+variable (n) in
+/-- The elements `(A, γ)` of the stabilizer over the determinant locus are the pairs of matrices
+with `A` in the determinant locus, `A * γ = A` and `γ` of invertible determinant. -/
+noncomputable def detLocusStabilizerEquiv (π : B) (N : ℕ) :
+    detLocusStabilizer n π N ≃ {q : Matrix n n B × Matrix n n B //
+      q.1 ∈ detLocus n π N ∧ q.1 * q.2 = q.1 ∧ IsUnit q.2.det} where
+  toFun q := ⟨(q.val.1, q.val.2), (mem_detLocusStabilizer_iff.mp q.property).1,
+    (mem_detLocusStabilizer_iff.mp q.property).2, isUnit_det_of_invertible _⟩
+  invFun q := ⟨(q.val.1, GeneralLinearGroup.mk'' q.val.2 q.property.2.2),
+    mem_detLocusStabilizer_iff.mpr ⟨q.property.1, by simpa using q.property.2.1⟩⟩
+  left_inv q := by ext <;> simp
+  right_inv q := by ext <;> simp
+
+/-- `detLocusStabilizerEquiv` sends `(A, γ)` to the matrix `A` and the matrix of `γ`. -/
+@[simp]
+theorem coe_detLocusStabilizerEquiv_apply (q : detLocusStabilizer n π N) :
+    (detLocusStabilizerEquiv n π N q).val = (q.val.1, (q.val.2 : Matrix n n B)) :=
+  (rfl)
+
+/-- The inverse of `detLocusStabilizerEquiv` turns the second matrix of a pair into an element of
+`GL n B`. -/
+@[simp]
+theorem coe_detLocusStabilizerEquiv_symm_apply (q : {q : Matrix n n B × Matrix n n B //
+      q.1 ∈ detLocus n π N ∧ q.1 * q.2 = q.1 ∧ IsUnit q.2.det}) :
+    ((detLocusStabilizerEquiv n π N).symm q).val =
+      (q.val.1, GeneralLinearGroup.mk'' q.val.2 q.property.2.2) :=
+  (rfl)
 
 /-- A ring homomorphism maps the stabilizer over the determinant locus for `π` into the one for the
 image of `π`. -/

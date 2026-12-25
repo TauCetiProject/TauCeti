@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
+import TauCeti.Geometry.Lie.Representation
 
 /-!
 # The Hodge star of the bundle of two-vectors of a `Spinᶜ` structure
@@ -33,7 +35,9 @@ for the orientation of `E x` induced by `s` from `o`
 fixed vectors correspond to the self-dual forms `Λ⁺_x` of the fibre
 (`TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff`). The model fixed vectors
 form `SpinCStructure.TwoFormModel.selfDual`; its associated bundle
-`SpinCStructure.selfDualTwoFormBundle` includes fibrewise into the full two-form bundle.
+`SpinCStructure.selfDualTwoFormBundle` includes fibrewise into the full two-form bundle, and is a
+`C^k` vector bundle when the principal bundle of `s` is `C^k`, for `k ≤ ∞`
+(`TauCeti.SpinCStructure.contMDiffVectorBundle_selfDualTwoFormBundle`).
 The self-dual part
 `P⁺ α = (α + ⋆α) / 2` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle`) is
 `P⁺ [p, α] = [p, (α + ⋆α) / 2]` in every frame, and through `twoFormEquiv` it is the self-dual part
@@ -70,6 +74,8 @@ the charts of the associated bundles, which are those of the principal bundle `P
   `ContMDiff.hodgeStarTwoFormBundle`: the Hodge star is a smooth bundle map.
 * `TauCeti.SpinCStructure.contMDiff_selfDualPartTwoFormBundle`,
   `ContMDiff.selfDualPartTwoFormBundle`: so is the self-dual part.
+* `TauCeti.SpinCStructure.contMDiffVectorBundle_selfDualTwoFormBundle`: the self-dual two-form
+  bundle is a `C^k` vector bundle.
 
 ## References
 
@@ -182,6 +188,13 @@ instance : SMulCommClass SpinC ℝ (selfDual o hQ b) where
 instance : ContinuousSMul SpinC (selfDual o hQ b) where
   continuous_smul := by
     exact (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
+
+/-- The restricted `SpinC` action is smooth, as a continuous linear action on a finite-dimensional
+space. -/
+instance : ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, selfDual o hQ b) ∞ SpinC
+    (selfDual o hQ b) :=
+  ContinuousSMul.contMDiffSMul _
+
 end TauCeti.SpinCStructure.TwoFormModel
 
 /-! ### The Hodge star on the bundle of two-vectors -/
@@ -198,6 +211,16 @@ variable (o hQ b) in
 /-- The self-dual two-form bundle associated to the action of `Spinᶜ(4)` on its self-dual model. -/
 abbrev selfDualTwoFormBundle (s : SpinCStructure F E 4) : X → Type _ :=
   AssociatedBundle SpinC s.P (selfDual o hQ b)
+
+/-- The self-dual two-form bundle `Λ⁺_s` of a `C^k` `Spinᶜ` structure is a `C^k` real vector
+bundle. -/
+instance contMDiffVectorBundle_selfDualTwoFormBundle
+    {EX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX]
+    {HX : Type*} [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X]
+    (s : SpinCStructure F E 4) {k : ℕ∞ω} [ENat.LEInfty k]
+    [ContMDiffFiberBundle k SpinC s.P IX (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))] :
+    ContMDiffVectorBundle k (selfDual o hQ b) (s.selfDualTwoFormBundle o hQ b) IX :=
+  AssociatedBundle.contMDiffVectorBundle (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))
 
 variable (o hQ b) in
 /-- The continuous linear inclusion of the self-dual fibre into the full two-form fibre. -/

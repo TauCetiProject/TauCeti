@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 
 /-!
 # Line bundles on the projective line

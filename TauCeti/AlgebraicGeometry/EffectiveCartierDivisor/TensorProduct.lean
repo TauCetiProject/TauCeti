@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
 /-!
@@ -134,13 +135,7 @@ private lemma isIso_sheafification_map_tensorPresheafHom :
       (𝟙 X.ringCatSheaf.obj)).map (tensorPresheafHom I J)) := by
   have := isLocallySurjective_tensorPresheafHom I J
   have := isLocallyInjective_tensorPresheafHom I hJ
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (tensorPresheafHom I J)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology X).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **The ideal sheaf of a sum of divisors.** If `J` is the ideal sheaf of an effective Cartier
 divisor, multiplication of local functions is an isomorphism `I ⊗ J ≅ I * J` for every ideal
@@ -231,6 +226,18 @@ noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafDat
 theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
     (hI hI' : I.IsEffectiveCartier) :
     toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
+
+open MonoidalCategory TauCeti.AlgebraicGeometry
+
+/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
+theorem nonempty_tensor_sheaf_iso_unit
+    (I : X.IdealSheafData)
+    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
+  rw [← hI.toInvertibleSheaf_obj,
+    ← ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) L hI.toInvertibleSheaf,
+    ← LineBundleClass.mk_eq_one_iff, LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

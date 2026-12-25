@@ -44,6 +44,10 @@ Gaussian kernel.
   matrix over a topological semiring is universal.
 * `Matrix.PosDef.isUniversalKernel`: on a finite discrete space, a positive-definite kernel with
   real or complex values is universal.
+* `TauCeti.IsUniversalKernel.exists_apply_ne`: the sections of a universal kernel separate every
+  two points that continuous functions separate.
+* `TauCeti.not_isUniversalKernel_const`: a constant kernel is not universal on a space with two
+  points that a continuous function separates.
 * `Continuous.isUniversalKernel_inner_of_dense`: the kernel of a continuous feature map into a
   real or complex Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` span a dense
   subspace.
@@ -96,6 +100,26 @@ theorem isUniversalKernel_of_isUnit [Fintype X] [DecidableEq X] [DiscreteTopolog
     exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
   rw [isUniversalKernel_def, htop, Submodule.top_coe]
   exact dense_univ
+
+/-- The sections of a universal kernel separate every two points that continuous functions
+separate: if a continuous function takes different values at `a` and `b`, then so does some
+section `k x`. -/
+theorem IsUniversalKernel.exists_apply_ne [T2Space 𝕜] {k : X → X → 𝕜} (hk : IsUniversalKernel k)
+    {a b : X} {f : C(X, 𝕜)} (hf : f a ≠ f b) : ∃ x, k x a ≠ k x b := by
+  by_contra! h
+  -- Evaluations at `a` and at `b` are continuous linear maps that agree on the continuous
+  -- sections, whose span is dense, so they agree everywhere.
+  refine hf (DFunLike.congr_fun (ContinuousLinearMap.ext_on hk
+    (f := ContinuousMap.evalCLM 𝕜 a) (g := ContinuousMap.evalCLM 𝕜 b) ?_) f)
+  rintro g ⟨x, hg⟩
+  simpa [hg] using h x
+
+/-- A constant kernel is not universal on a space with two points that a continuous function
+separates: its only section is a constant function. -/
+theorem not_isUniversalKernel_const [T2Space 𝕜] {a b : X} {f : C(X, 𝕜)} (hf : f a ≠ f b)
+    (c : 𝕜) : ¬IsUniversalKernel fun _ _ : X ↦ c := fun hk ↦ by
+  obtain ⟨_, hx⟩ := hk.exists_apply_ne hf
+  exact hx rfl
 
 end Semiring
 
@@ -151,7 +175,8 @@ namespace Matrix.PosDef
 variable {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpace X]
 
 /-- On a finite discrete space, a positive-definite kernel is universal. A positive-semidefinite
-kernel need not be: the constant kernel `1` on two points has only constant sections. -/
+kernel need not be: the constant kernel `1` on two points has only constant sections
+(`TauCeti.not_isUniversalKernel_const`). -/
 theorem isUniversalKernel [Finite X] [DiscreteTopology X] {k : X → X → 𝕜}
     (hk : Matrix.PosDef k) : TauCeti.IsUniversalKernel k := by
   classical

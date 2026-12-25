@@ -266,6 +266,20 @@ lemma map_height_injective_of_isClosedImmersion :
   ext y
   rw [← map_height_apply_of_isClosedImmersion i c y, h, map_height_apply_of_isClosedImmersion]
 
+/-- Along a closed immersion, the pushforward with height weights of the point cycle `r [y]` is
+`r [i y]`. -/
+@[simp]
+lemma map_height_single_of_isClosedImmersion [DecidableEq W] [DecidableEq X] (y : W) (r : R) :
+    map i height height (Function.locallyFinsuppWithin.single y r) =
+      Function.locallyFinsuppWithin.single (i y) r := by
+  ext x
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨z, rfl⟩ := hx
+    simp [map_height_apply_of_isClosedImmersion, Function.locallyFinsuppWithin.single_apply,
+      i.isClosedEmbedding.injective.eq_iff]
+  · rw [map_apply_eq_zero_of_notMem_range i _ _ _ hx, Function.locallyFinsuppWithin.single_apply,
+      ite_eq_right fun h ↦ hx ⟨y, h.symm⟩]
+
 end
 
 /-- The pushforward with height weights along a closed immersion followed by a quasi-compact

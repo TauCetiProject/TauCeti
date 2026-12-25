@@ -459,6 +459,14 @@ theorem pointTwistDiv_bijective_of_ne {x z : X} (h : z ≠ x) :
   Function.bijective_iff_has_inverse.2
     ⟨pointTwistMul F E x z, pointTwistMul_pointTwistDiv h, pointTwistDiv_pointTwistMul h⟩
 
+/-- Away from `x`, `pointTwistMul` is an isomorphism of the fibres, with inverse
+`pointTwistDiv`. -/
+theorem isInvertible_pointTwistMul_of_ne {x z : X} (h : z ≠ x) :
+    (pointTwistMul F E x z).IsInvertible :=
+  .of_inverse (g := pointTwistDiv F E x z)
+    (ContinuousLinearMap.ext (pointTwistMul_pointTwistDiv h))
+    (ContinuousLinearMap.ext (pointTwistDiv_pointTwistMul h))
+
 /-- Away from `x`, the leading coefficient is `pointTwistDiv` multiplied by the centred chart
 coordinate. -/
 theorem pointTwistPoleMul_eq_smul_pointTwistDiv {x z : X} (h : z ≠ x)

@@ -54,6 +54,8 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
+* `TauCeti.FiniteField.exists_pow_card_pow_sub_one_eq_one`: a nonzero root of a nonzero
+  polynomial `c` in a domain is a `(q ^ d - 1)`-th root of unity for some `1 ≤ d ≤ deg c`.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
@@ -64,6 +66,8 @@ polynomial be irreducible.
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
+* `TauCeti.FiniteField.pow_geom_sum_eq_prod_aroots`: the product of the roots of an irreducible
+  `P` in a domain containing a root `x` is `x ^ (1 + q + ⋯ + q ^ (deg P - 1))`.
 * `TauCeti.FiniteField.aeval_pow_card_pow_eq_zero`,
   `TauCeti.FiniteField.pow_card_pow_injOn_of_aeval_eq_zero`,
   `TauCeti.FiniteField.card_frobeniusOrbit_of_aeval_eq_zero`,
@@ -92,6 +96,14 @@ polynomial be irreducible.
 * [S. Lang, *Algebra*][serge_lang_algebra], Chapter V, §5.
 * J. A. Green, *The characters of the finite general linear groups*, Trans. Amer. Math. Soc. **80**
   (1955), 402–447.
+* `TauCeti.FiniteField.exists_pow_card_pow_sub_one_eq_one` and
+  `TauCeti.FiniteField.pow_geom_sum_eq_prod_aroots` are adapted from the root-order step of
+  `New.Selmer.IsLiftSetting.exists_isCommonRootPower`
+  (`src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean`) and from
+  `New.IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots`
+  (`src/New/UpperBound/Objects/LabelsAndIndexTypes.lean`) of
+  https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC).
 * The roots of an irreducible polynomial with multiplicity are adapted from
   `src/Lib/General/NumberTheory/FrobeniusOrbits.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
@@ -209,6 +221,18 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
 end RootOfUnity
 
 omit [Fintype k] in
+/-- A nonzero root `x` of a nonzero polynomial `c` over a finite field `k` with `q` elements, in a
+domain, has `x ^ (q ^ d - 1) = 1` for some `1 ≤ d ≤ deg c`. -/
+theorem exists_pow_card_pow_sub_one_eq_one [Finite k] [Ring K] [IsDomain K] [Algebra k K]
+    {c : k[X]} {x : K} (hc : c ≠ 0) (hx : aeval x c = 0) (hx0 : x ≠ 0) :
+    ∃ d ∈ Finset.Icc 1 c.natDegree, x ^ (Nat.card k ^ d - 1) = 1 := by
+  have hint : IsIntegral k x := (show IsAlgebraic k x from ⟨c, hc, hx⟩).isIntegral
+  exact ⟨(minpoly k x).natDegree, Finset.mem_Icc.2 ⟨minpoly.natDegree_pos hint,
+    natDegree_le_of_dvd (minpoly.dvd k x hx) hc⟩,
+    (minpoly.irreducible hint).pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval k x)
+      (minpoly.coeff_zero_ne_zero hint hx0)⟩
+
+omit [Fintype k] in
 /-- For an irreducible polynomial `P ∈ k[X]` and a root `x : K` of `P` in a nontrivial `k`-algebra
 `K`, the first `P.natDegree` Frobenius powers `x ^ (q ^ i)` (`i < P.natDegree`, `q = Nat.card k`)
 are pairwise distinct. -/
@@ -254,6 +278,13 @@ theorem aroots_eq_map_pow_card_pow :
       Nat.card_eq_fintype_card (α := k) ▸ aeval_pow_card_pow_eq_zero hx i⟩
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
+
+/-- The product of the roots of `P` in `K`, with multiplicity, is
+`x ^ (1 + q + ⋯ + q ^ (deg P - 1))`. -/
+theorem pow_geom_sum_eq_prod_aroots :
+    x ^ ∑ i ∈ Finset.range P.natDegree, Fintype.card k ^ i = (P.aroots K).prod := by
+  rw [aroots_eq_map_pow_card_pow hP hx, ← Finset.prod_pow_eq_pow_sum, Finset.prod_eq_multiset_prod,
+    Finset.range_val]
 
 /-- The roots of `P ^ j` in `K`, with multiplicity, are `x ^ q ^ i` for `i < deg (P ^ j)`. -/
 theorem aroots_pow_eq_map_pow_card_pow (j : ℕ) :

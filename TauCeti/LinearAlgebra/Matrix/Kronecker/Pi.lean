@@ -114,6 +114,15 @@ theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
   rw [kroneckerPi, Matrix.of_apply]
 
+/-- The Kronecker product of two Kronecker products over `S` is the Kronecker product over `S` of
+the factorwise Kronecker products, after splitting families of pairs into pairs of families. -/
+theorem kroneckerPi_kronecker_kroneckerPi {R : Type*} [CommMonoid R] {d : S → Type*}
+    (A : ∀ s, Matrix (a s) (b s) R) (B : ∀ s, Matrix (c s) (d s) R) :
+    kroneckerPi A ⊗ₖ kroneckerPi B = (kroneckerPi fun s ↦ A s ⊗ₖ B s).submatrix
+      (Equiv.arrowProdEquivProdArrow S a c).symm (Equiv.arrowProdEquivProdArrow S b d).symm := by
+  ext ⟨p, q⟩ ⟨u, v⟩
+  simp [kroneckerPi_apply, Finset.prod_mul_distrib]
+
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
 theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
@@ -492,6 +501,22 @@ theorem exists_linearEquiv_vecMul_kroneckerPi_eq [∀ s, Fintype (a s)] [∀ s, 
     kroneckerPi_mul_kroneckerPi_eq_of_forall fun s ↦ hA s (g s)]
 
 end Intertwining
+
+-- Adapted from `New.exists_weylRep_eq_submatrix_kronecker` in `WeightCongruence.lean`
+-- of the community Riemann Hypothesis repository at `bc0e48a9c6`
+-- (Apache 2.0, Copyright 2026 Anthropic, PBC).
+/-- **A Kronecker product splits along a set of indices.** The Kronecker product of a family of
+matrices is, after regrouping the indices of `P` and of `¬P`, the Kronecker product of the two
+partial products. -/
+theorem kroneckerPi_eq_submatrix_kronecker {R : Type*} [CommMonoid R]
+    (P : S → Prop) [DecidablePred P] (A : ∀ s, Matrix (a s) (b s) R) :
+    kroneckerPi A = (kroneckerPi (fun s : {s // P s} ↦ A s) ⊗ₖ
+      kroneckerPi (fun s : {s // ¬P s} ↦ A s)).submatrix
+        (Equiv.piEquivPiSubtypeProd P a) (Equiv.piEquivPiSubtypeProd P b) := by
+  ext x y
+  simp only [kroneckerPi_apply, submatrix_apply, kroneckerMap_apply,
+    Equiv.piEquivPiSubtypeProd_apply]
+  exact (Fintype.prod_subtype_mul_prod_subtype P fun s ↦ A s (x s) (y s)).symm
 
 end Matrix
 

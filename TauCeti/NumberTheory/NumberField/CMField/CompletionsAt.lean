@@ -75,6 +75,10 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
+* `NumberField.IsCMField.CompletionsAt.star_restrict_neg_mul`: the part `(-ϖz)_T` at `T` is skew for
+  a purely imaginary `ϖ ∈ E` and a self-adjoint finite adele `z`.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: extension by zero is linear over
+  the finite adeles, `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -345,6 +349,19 @@ theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
   ext w
   by_cases hw : w ∈ conjClosure S <;> simp [hw]
 
+/-- Extension by zero is linear over the finite adeles: `ext(y · a_T) = ext(y) · a`. -/
+theorem extendByZero_mul_restrict (y : CompletionsAt E S) (a : 𝔸ᶠ[E]) :
+    extendByZero S (y * restrict S a) = extendByZero S y * a := by
+  have h : FiniteAdeleRing.indicatorOne (conjClosure S) * extendByZero S y = extendByZero S y := by
+    rw [← extendByZero_restrict, restrict_extendByZero]
+  rw [← restrict_extendByZero y, ← map_mul, extendByZero_restrict, restrict_extendByZero,
+    ← mul_assoc, h]
+
+/-- Extension by zero is linear over the finite adeles: `ext(a_T · y) = a · ext(y)`. -/
+theorem extendByZero_restrict_mul (a : 𝔸ᶠ[E]) (y : CompletionsAt E S) :
+    extendByZero S (restrict S a * y) = a * extendByZero S y := by
+  rw [mul_comm, extendByZero_mul_restrict, mul_comm]
+
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]
@@ -392,6 +409,13 @@ instance instStarModule : StarModule E (CompletionsAt E S) where
   star_smul x y := by
     rw [Algebra.smul_def, Algebra.smul_def, star_mul, mul_comm, algebraMap_def, algebraMap_def,
       ← restrict_star, ← algebraMap_star_comm]
+
+/-- For a purely imaginary `ϖ ∈ E` and a self-adjoint `z ∈ 𝔸_f`, the part `(-ϖz)_T` of `-ϖz` at `T`
+is skew. -/
+theorem star_restrict_neg_mul {ϖ : E} (hϖ : star ϖ = -ϖ) {z : 𝔸ᶠ[E]} (hz : star z = z) :
+    star (restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z)) = -restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z) := by
+  rw [← restrict_star, ← map_neg (restrict S), star_mul', star_neg, ← algebraMap_star_comm, hϖ, hz,
+    map_neg, neg_mul]
 
 /-- **Components of a conjugate**: the component of `conj y` at a place `w` of `T` is the image
 of the component of `y` at `conj w` under the isomorphism `E_{conj w} ≃ E_w` extending the

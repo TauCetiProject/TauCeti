@@ -45,7 +45,9 @@ Functors describe the rings attached to a test.
   over `ℤ` (`TauCeti.PadicTest.flat_int_genericRing`).
 * `TauCeti.PadicTest.genericAlgFunctor ψ` sends a test to `S[1/p]` as a `k`-algebra through
   `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
-  group of `S[1/p]`.
+  group of `S[1/p]`. The localization maps form a natural transformation
+  `TauCeti.PadicTest.ringToGenericAlg ψ` from `TauCeti.PadicTest.ringFunctor` to the rings of
+  `genericAlgFunctor ψ`.
 * `TauCeti.PadicTest.genericRingFunctor`, `TauCeti.PadicTest.genericTest` and
   `TauCeti.PadicTest.genericTestOver ψ` send a test to `S[1/p]` as a commutative ring, as a test
   ring and, through `ψ`, as a test `k`-algebra.
@@ -636,6 +638,30 @@ theorem genericAlgFunctor_map_apply (ψ : k →+* Localization.Away (p : R)) (f 
 @[simp]
 theorem algebraMap_genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)) (t : k) :
     algebraMap k ((genericAlgFunctor ψ).obj c) t = c.genericStructureMap (ψ t) :=
+  (rfl)
+
+/-- The localization maps `S → S[1/p]`, as a map from `PadicTest.ringFunctor` to the rings of
+`genericAlgFunctor ψ`. -/
+noncomputable def ringToGenericAlg (ψ : k →+* Localization.Away (p : R)) :
+    ringFunctor (p := p) (R := R) ⟶
+      genericAlgFunctor ψ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u} where
+  app c := CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)
+  naturality c d f := by
+    ext x
+    exact (genericRingMap_algebraMap (c := c) f x).symm
+
+/-- On elements, `ringToGenericAlg ψ` is the localization map `S → S[1/p]`. The objects are in
+their `simp` normal forms `algFunctor.obj c` and `(genericAlgFunctor ψ).obj c`. -/
+@[simp]
+theorem ringToGenericAlg_app_apply (ψ : k →+* Localization.Away (p : R)) (c : PadicTest p R)
+    (x : c.ProdRing) :
+    DFunLike.coe (F := algFunctor.obj c →+* (genericAlgFunctor ψ).obj c)
+      ((ringToGenericAlg ψ).app c).hom x = algebraMap c.ProdRing c.GenericRing x :=
+  (rfl)
+
+/-- The component of `ringToGenericAlg ψ` at `c` is the localization map `S → S[1/p]`. -/
+theorem ringToGenericAlg_app_hom (ψ : k →+* Localization.Away (p : R)) (c : PadicTest p R) :
+    ((ringToGenericAlg ψ).app c).hom = algebraMap c.ProdRing c.GenericRing :=
   (rfl)
 
 /-- The generic ring `S[1/p]` of a `p`-adic test as a test algebra over a ring `k` mapping to

@@ -195,8 +195,8 @@ that commute with inclusion. -/
 theorem bDeRhamPlusResidue_smul
     (hV : ∀ (g : G) (r : V), ((g • r : V) : C) = g • (r : C)) (g : G)
     (x : BDeRhamPlus V p) :
-    bDeRhamPlusResidue p C V (g • x) = g • bDeRhamPlusResidue p C V x := by
-  let e := bDeRhamPlusResidueEquiv p C V
+    bDeRhamPlusResidue V p C (g • x) = g • bDeRhamPlusResidue V p C x := by
+  let e := bDeRhamPlusResidueEquiv V p C
   let f := MulSemiringAction.toRingHom G V g
   let fC := MulSemiringAction.toRingHom G C g
   have h : (e : Localization.Away (p : V) →+* C).comp (Localization.awayNatCastMap p f) =

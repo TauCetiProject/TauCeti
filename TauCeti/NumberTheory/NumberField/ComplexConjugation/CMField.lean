@@ -41,7 +41,8 @@ conjugate in all embeddings at once.
 ## Main results
 
 * `TauCeti.NumberField.complexConjugationAt_eq_complexConj`: the conjugation at any place is
-  `IsCMField.complexConj`.
+  `IsCMField.complexConj`; `TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj`
+  is the same over `ℚ`.
 * `TauCeti.NumberField.complexConjugationAt_eq_complexConjugationAt`: consequently it does not
   depend on the place.
 * `TauCeti.NumberField.isTotallyReal_iff_eq_one_of_forall_isConj` characterizes total reality
@@ -176,6 +177,13 @@ it. -/
 theorem complexConjugationAt_eq_complexConj (w : InfinitePlace K) (hw : w.IsRamified K⁺) :
     complexConjugationAt K⁺ w hw = NumberField.IsCMField.complexConj K :=
   (eq_complexConjugationAt _ _ (NumberField.IsCMField.isConj_complexConj K w.embedding)).symm
+
+/-- Over `ℚ`, the conjugation at any place of a CM field is `IsCMField.complexConj` with its
+scalars restricted to `ℚ`. -/
+theorem complexConjugationAt_eq_restrictScalars_complexConj [IsGalois ℚ K] (w : InfinitePlace K)
+    (hw : w.IsRamified ℚ) :
+    complexConjugationAt ℚ w hw = (NumberField.IsCMField.complexConj K).restrictScalars ℚ :=
+  (eq_complexConjugationAt ℚ hw (NumberField.IsCMField.isConj_complexConj K w.embedding)).symm
 
 /-- **On a CM field the conjugation does not depend on the place.** In general two ramified
 places give conjugate elements, which need not be equal. -/

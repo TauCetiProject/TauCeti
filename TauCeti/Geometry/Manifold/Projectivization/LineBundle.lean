@@ -60,7 +60,11 @@ is injective on homogeneous polynomials of degree `d`
   `Projectivization.contMDiffOn_section_twistCore_iff` is the version on an open set;
   `Projectivization.mdifferentiable_section_twistCore_iff` is the differentiable version.
 * `Projectivization.homogeneousSection`: the section of `𝒪(d)` defined by a homogeneous
-  polynomial of degree `d`, analytic by `Projectivization.contMDiff_homogeneousSection`.
+  polynomial of degree `d`, analytic by `Projectivization.contMDiff_homogeneousSection`, with
+  coordinate `P v / v i ^ d` at `[v]` in the frame of the chart `i`
+  (`Projectivization.twistTransition_mul_homogeneousSection_mk`).
+* `Projectivization.forall_homogeneousSection_X_eq_zero_iff`: the sections of `𝒪(1)` defined by
+  the homogeneous coordinates other than one vanish together only at a coordinate point.
 * `Projectivization.twistTransition_one_zero_equivProjectivization` and
   `Projectivization.twistTransition_zero_one_equivProjectivization`: on the projective line, the
   transitions of `𝒪(k)` between the two charts are the powers `t⁻ᵏ` and `tᵏ` at `[t : 1]`.
@@ -393,6 +397,16 @@ theorem twistTransition_mul_homogeneousSection (d : ℕ) (P : MvPolynomial (Fin 
   rw [div_pow]
   field_simp
 
+/-- In homogeneous coordinates `u`, the section of `𝒪(d)` defined by a homogeneous polynomial `P` of
+degree `d` has the coordinate `P u / u i ^ d` in the frame of the chart `i`. -/
+theorem twistTransition_mul_homogeneousSection_mk {d : ℕ} {P : MvPolynomial (Fin (n + 1)) 𝕜}
+    {v : Fin (n + 1) → 𝕜} (hP : P.IsHomogeneous d) (i : Fin (n + 1)) (hv : v ≠ 0) :
+    twistTransition (d : ℤ) ((twistCore (d : ℤ)).indexAt (mk 𝕜 v hv)) i (mk 𝕜 v hv) *
+        homogeneousSection d P (mk 𝕜 v hv) = eval v P / v i ^ d := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep 𝕜 v hv
+  rw [twistTransition_mul_homogeneousSection, ← ha, Units.smul_def, hP.eval_smul, Pi.smul_apply,
+    smul_eq_mul, mul_pow, mul_div_mul_left _ _ (pow_ne_zero _ a.ne_zero)]
+
 /-- On the chart `j`, the coordinate of `homogeneousSection d P` in the frame of the chart `j` is
 the dehomogenization of `P` at the affine coordinates. -/
 theorem homogeneousSection_coord {d : ℕ} {P : MvPolynomial (Fin (n + 1)) 𝕜}
@@ -430,6 +444,17 @@ theorem homogeneousSection_mk_eq_zero_iff {d : ℕ} {P : MvPolynomial (Fin (n + 
   have hrep : eval (mk 𝕜 v hv).rep P = (a : 𝕜) ^ d * eval v P := by
     rw [← ha, Units.smul_def, hP.eval_smul]
   simp [homogeneousSection, hrep, hi]
+
+/-- The sections of `𝒪(1)` defined by the homogeneous coordinates other than the coordinate `j`
+vanish together only at the coordinate point `[e_j]`. -/
+theorem forall_homogeneousSection_X_eq_zero_iff {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)} :
+    (∀ i, homogeneousSection 1 (X (j.succAbove i)) x = 0) ↔
+      x = mk 𝕜 (Pi.single j 1) (by simp) := by
+  induction x using Projectivization.ind with | h v hv =>
+  simp only [homogeneousSection_mk_eq_zero_iff (isHomogeneous_X 𝕜 _) v hv, eval_X]
+  rw [mk_eq_mk_single_iff]
+  exact ⟨fun h i hi ↦ by obtain ⟨z, rfl⟩ := Fin.exists_succAbove_eq hi; exact h z,
+    fun h i ↦ h _ (Fin.succAbove_ne j i)⟩
 
 /-- **Distinct homogeneous polynomials give distinct sections.** A homogeneous polynomial of
 degree `d` whose section of `𝒪(d)` vanishes identically is zero. -/

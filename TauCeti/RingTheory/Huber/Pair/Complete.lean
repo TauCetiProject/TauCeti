@@ -21,11 +21,11 @@ when `p` is topologically nilpotent, since some power of that element is divisib
 pseudouniformiser. These facts allow integral constructions to be made on an arbitrary plus
 ring, not only on `A°`.
 
-Inverting the pseudouniformiser recovers the ambient ring by
-`Subring.isLocalizationAway_of_isOpen`; this requires only openness, not uniformity or
-completeness. In a nonzero Hausdorff uniform ring, no topologically nilpotent element can
-be a unit of `A⁺`. In particular, a topologically nilpotent prime satisfies the nonunit
-hypothesis used in the integral tilt and Fontaine's map.
+Inverting the pseudouniformiser recovers the ambient ring by `Subring.isLocalizationAway_of_isOpen`;
+this requires only openness, not uniformity or completeness. If the topology of `A` is not
+indiscrete, for instance if `A` is nonzero and Hausdorff, no topologically nilpotent element can be
+a unit of `A⁺`. In particular, a topologically nilpotent prime satisfies the nonunit hypothesis used
+in the integral tilt and Fontaine's map.
 
 ## Main results
 
@@ -59,17 +59,20 @@ theorem IsRingOfIntegralElements.isBounded (h : IsRingOfIntegralElements Aplus) 
     IsBounded (Aplus : Set A) :=
   IsUniform.isBounded_powerBoundedSubring.subset h.le_powerBoundedSubring
 
-/-- In a nonzero Hausdorff uniform ring, a topologically nilpotent element is not a unit of
-any ring of integral elements. Neither completeness nor the Tate hypothesis is needed. -/
+omit [IsUniform A] in
+/-- In a nonarchimedean ring whose topology is not indiscrete, for instance a nonzero Hausdorff one,
+a topologically nilpotent element is not a unit of any ring of integral elements. Neither
+uniformity, completeness nor the Tate hypothesis is needed. -/
 theorem IsRingOfIntegralElements.not_isUnit_of_isTopologicallyNilpotent
-    [T2Space A] [Nontrivial A] (h : IsRingOfIntegralElements Aplus) {a : Aplus}
+    [NontrivialTopology A] (h : IsRingOfIntegralElements Aplus) {a : Aplus}
     (ha : IsTopologicallyNilpotent (a : A)) : ¬ IsUnit a :=
-  Aplus.not_isUnit_of_isTopologicallyNilpotent h.isBounded ha
+  Aplus.not_isUnit_of_isTopologicallyNilpotent h.isPowerBounded_of_mem ha
 
-/-- In a nonzero Hausdorff uniform ring in which `p` is topologically nilpotent, `p` is not a unit
-of any ring of integral elements. -/
+omit [IsUniform A] in
+/-- In a nonarchimedean ring whose topology is not indiscrete and in which `p` is topologically
+nilpotent, `p` is not a unit of any ring of integral elements. -/
 theorem IsRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent
-    [T2Space A] [Nontrivial A]
+    [NontrivialTopology A]
     (h : IsRingOfIntegralElements Aplus) (p : ℕ) (hp : IsTopologicallyNilpotent (p : A)) :
     ¬ IsUnit (p : Aplus) :=
   h.not_isUnit_of_isTopologicallyNilpotent (by simpa using hp)

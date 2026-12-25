@@ -213,11 +213,12 @@ theorem exists_stableSet_chart_neg_metricGradient_hasFDerivAt_id
       (∀ z ∈ e.target, ContDiffAt ℝ n e.symm z) ∧
       ∀ z ∈ e.source, z ∈ Flow.stableSet (flowOfLipschitz (-metricGradient G f) hV) x ↔
         e z ∈ (-((G x).inverse ∘L hessianOperator f x)).stableSubspace := by
-  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, hg, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
+  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, -, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
     h.exists_localStableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (P z)` straightens the local stable graph onto `range P`.
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    P.exists_projectionGraphChart_ball g hP hg.continuous hPg hgd hgs
+    P.exists_projectionGraphChart_ball g hP (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_stableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
@@ -255,7 +256,7 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
       (∀ z ∈ e.target, ContDiffAt ℝ n e.symm z) ∧
       ∀ z ∈ e.source, z ∈ Flow.unstableSet (flowOfLipschitz (-metricGradient G f) hV) x ↔
         e z ∈ (-((G x).inverse ∘L hessianOperator f x)).unstableSubspace := by
-  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, hg, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
+  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, -, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
     h.exists_localUnstableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (Q z)` straightens the local unstable graph onto `range Q`, for the
   -- complementary projection `Q = 1 - P`.
@@ -264,7 +265,8 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
     rw [hQ, ← ContinuousLinearMap.one_def]
     exact hP.one_sub
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    Q.exists_projectionGraphChart_ball g hQi hg.continuous hPg hgd hgs
+    Q.exists_projectionGraphChart_ball g hQi (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_unstableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)

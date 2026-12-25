@@ -27,6 +27,8 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 
 * `FiniteLocallyFreeSheaf.isConstantRank`: the property that the rank is constantly `r`;
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
+* `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
+  rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
   and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`;
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
@@ -83,6 +85,18 @@ instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorph
 /-- The full category of finite locally free sheaves of rank `r` at every point of `X`. -/
 abbrev FixedRank (X : Scheme.{u}) (r : ℕ) : Type _ :=
   (isConstantRank X r).FullSubcategory
+
+/-- On a preconnected scheme the rank of a finite locally free sheaf is constant, so a sheaf `E` of
+rank `r` at one point `x` has fixed rank `r`. -/
+def toFixedRank [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) {x : X} {r : ℕ}
+    (hx : E.rank x = r) : FixedRank X r :=
+  ⟨E, (isConstantRank_iff E r).mpr fun y ↦ (E.rank.apply_eq_of_preconnectedSpace y x).trans hx⟩
+
+/-- The finite locally free sheaf underlying `E.toFixedRank hx` is `E`. -/
+@[simp]
+theorem toFixedRank_obj [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) {x : X} {r : ℕ}
+    (hx : E.rank x = r) : (E.toFixedRank hx).obj = E :=
+  (rfl)
 
 namespace FixedRank
 
@@ -394,11 +408,12 @@ end FiniteLocallyFreeSheaf
 
 namespace InvertibleSheaf
 
+-- Exposed so that morphisms of the underlying sheaves need no transport.
 /-- Regard an invertible sheaf as a finite locally free sheaf of fixed rank one. -/
-def toFixedRankOne (X : Scheme.{u}) :
+@[expose] def toFixedRankOne (X : Scheme.{u}) :
     InvertibleSheaf X ⥤ FiniteLocallyFreeSheaf.FixedRank X 1 :=
   (FiniteLocallyFreeSheaf.isConstantRank X 1).lift (toFiniteLocallyFree X)
-    fun L x ↦ rank_toFiniteLocallyFree_apply L x
+    fun L ↦ (FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).2 (rank_toFiniteLocallyFree_apply L)
 
 /-- The underlying finite locally free sheaf of an invertible sheaf regarded as a fixed-rank
 object is the existing inclusion into finite locally free sheaves. -/

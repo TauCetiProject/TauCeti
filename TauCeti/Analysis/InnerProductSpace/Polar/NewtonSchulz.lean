@@ -83,6 +83,10 @@ polar factor in operator norm and captures at least `17/25` of the nuclear semin
   `TauCeti.sq_frobenius_oddStep_iterate_sub_polarFactor`: the operator-norm and Frobenius
   errors of the iterates.
 * `TauCeti.traceInner_oddStep_iterate`: the alignment `⟪(oddStep c)^[k] X, X⟫` of the iterates.
+* `LinearMap.polarFactor_oddStep_cubicCoeffs_iterate`,
+  `TauCeti.opNorm_oddStep_cubicCoeffs_iterate_le_one`: the cubic Newton–Schulz iterates keep the
+  polar factor if every singular value is below `√3`, and are contractions after the first step
+  if the operator norm is at most `2`.
 * `TauCeti.tendsto_oddStep_iterate`: convergence of the iterates to the polar factor when the
   scalar orbits of the nonzero singular values converge to `1`.
 * `LinearMap.tendsto_oddStep_cubicCoeffs_iterate`,
@@ -312,6 +316,26 @@ theorem traceInner_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (k : ℕ) (X : 
       ∑ i ∈ Finset.range (Module.finrank 𝕜 (range X)),
         X.singularValues i * (oddScalar c)^[k] (X.singularValues i) := by
   rw [oddStep_iterate_eq_polarFactor_comp_cfc, traceInner_polarFactor_comp_cfc]
+
+/-! ### Iterates of the cubic Newton–Schulz step -/
+
+/-- **The cubic Newton–Schulz iterates keep the polar factor.** If every singular value of `X`
+is below `√3`, every iterate `(oddStep cubicCoeffs)^[k] X` has the same polar factor as `X`. -/
+theorem _root_.LinearMap.polarFactor_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i < √3) (k : ℕ) :
+    ((oddStep cubicCoeffs)^[k] X).polarFactor = X.polarFactor :=
+  polarFactor_oddStep_iterate _ _ _ fun i hi ↦
+    cubic_iterate_pos ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩ k
+
+/-- **The cubic Newton–Schulz iterates are contractions.** If `X` has operator norm at most `2`,
+then for `k ≥ 1` the iterate `(oddStep cubicCoeffs)^[k] X` has operator norm at most `1`. -/
+theorem opNorm_oddStep_cubicCoeffs_iterate_le_one {X : E →ₗ[𝕜] F}
+    (hX : UnitarilyInvariantSeminorm.opNorm 𝕜 E F X ≤ 2) {k : ℕ} (hk : k ≠ 0) :
+    UnitarilyInvariantSeminorm.opNorm 𝕜 E F ((oddStep cubicCoeffs)^[k] X) ≤ 1 := by
+  rw [opNorm_oddStep_iterate]
+  exact Real.iSup_le (fun i ↦ abs_cubic_iterate_le_one
+    ⟨by linarith [X.singularValues_nonneg i], (X.singularValues_le_opNorm i).trans hX⟩ hk)
+    zero_le_one
 
 /-! ### Convergence to the polar factor -/
 

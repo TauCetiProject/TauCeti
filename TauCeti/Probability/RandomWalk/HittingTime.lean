@@ -28,6 +28,8 @@ Galton–Watson process, whose exploration walk has steps `ξ - 1 ≥ -1`.
   for steps whose joint law is invariant under permutations.
 * `TauCeti.Probability.natCast_mul_measure_firstHit_eq`: the hitting-time theorem for independent,
   identically distributed steps.
+* `ProbabilityTheory.iIndepFun.natCast_mul_measureReal_firstHit_eq`: the same with real-valued
+  probabilities.
 * `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq`: the hitting-time theorem for steps
   `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates of a product of copies of a σ-finite
   measure `ρ` on `ℕ`, with the events written in natural numbers.
@@ -145,16 +147,31 @@ theorem ExchangeableAt.natCast_mul_measure_firstHit_eq {μ : Measure Ω} {Y : �
     _ = k * μ Z := lintegral_indicator_const₀ hZ _
 
 /-- **The hitting-time theorem** (van der Hofstad, Theorem 3.14). Let the integer steps `Yᵢ` be
-independent and identically distributed with `Yᵢ ≥ -1` almost surely, and let
+independent and identically distributed with `Y₀ ≥ -1` almost surely, and let
 `S_s = k + Y₀ + ⋯ + Y_{s-1}`. Then `t` times the probability that `S` first hits `0` at time `t`
 equals `k` times the probability that `S_t = 0`. -/
 theorem natCast_mul_measure_firstHit_eq {μ : Measure Ω} {Y : ℕ → Ω → ℤ} (hind : iIndepFun Y μ)
-    (hident : ∀ i, IdentDistrib (Y i) (Y 0) μ μ) (hstep : ∀ i, ∀ᵐ ω ∂μ, -1 ≤ Y i ω) (k t : ℕ) :
+    (hident : ∀ i, IdentDistrib (Y i) (Y 0) μ μ) (hstep : ∀ᵐ ω ∂μ, -1 ≤ Y 0 ω) (k t : ℕ) :
     (t : ℝ≥0∞) * μ {ω | (∀ s < t, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
         (k : ℤ) + ∑ i ∈ range t, Y i ω = 0} =
       k * μ {ω | (k : ℤ) + ∑ i ∈ range t, Y i ω = 0} :=
   (Exchangeable.of_iIndepFun_identDistrib hind hident t).natCast_mul_measure_firstHit_eq
-    (fun i _ ↦ (hident i).aemeasurable_fst) (fun i _ ↦ hstep i) k
+    (fun i _ ↦ (hident i).aemeasurable_fst)
+    (fun i _ ↦ (hident i).symm.ae_snd (p := fun y ↦ -1 ≤ y) .of_discrete hstep) k
+
+/-- **The hitting-time theorem** with real-valued probabilities. Let the integer steps `Yᵢ` be
+independent and identically distributed with `Y₀ ≥ -1` almost surely. Then `t` times the
+probability that the walk `k + Y₀ + ⋯ + Y_{s-1}` first hits `0` at time `s = t` equals `k` times
+the probability that `Y₀ + ⋯ + Y_{t-1} = -k`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.natCast_mul_measureReal_firstHit_eq {μ : Measure Ω}
+    {Y : ℕ → Ω → ℤ} (hind : iIndepFun Y μ) (hident : ∀ i, IdentDistrib (Y i) (Y 0) μ μ)
+    (hstep : ∀ᵐ ω ∂μ, -1 ≤ Y 0 ω) (k t : ℕ) :
+    (t : ℝ) * μ.real {ω | (∀ s < t, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
+        (k : ℤ) + ∑ i ∈ range t, Y i ω = 0} =
+      k * μ.real {ω | ∑ i ∈ range t, Y i ω = -k} := by
+  have h := congrArg ENNReal.toReal <| natCast_mul_measure_firstHit_eq hind hident hstep k t
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def,
+    ← eq_neg_iff_add_eq_zero, add_comm (k : ℤ)] using h
 
 end HittingTime
 

@@ -22,11 +22,12 @@ subspace of the positive middle block.
 
 The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
 (`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
-frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
-left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`). The complement matrix
-`F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and `x_i`. For the split form
-`J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of `J E` and of `F` are each
-orthonormal and mutually orthogonal
+frame columns (`TauCeti.mul_besselFrameMatrix`), a diagonal matrix on the left rescales the
+frame columns (`TauCeti.diagonal_mul_besselFrameMatrix`), and multiplying by its conjugate
+transpose on the left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+The complement matrix `F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and
+`x_i`. For the split form `J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of
+`J E` and of `F` are each orthonormal and mutually orthogonal
 (`TauCeti.conjTranspose_mul_self_splitGram_mul_besselFrameMatrix`,
 `TauCeti.besselComplementMatrix_conjTranspose_mul_self`,
 `TauCeti.conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix`), so the tuples
@@ -123,6 +124,15 @@ theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p :
   rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
     Function.id_comp]
 
+/-- Rescaling the coordinates by a diagonal matrix `diagonal d` rescales the coefficients of the
+frame vectors `f_b` by `d (f_b)`. -/
+theorem diagonal_mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ]
+    (d : BesselIndex ϱ κ → R) :
+    diagonal d * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) =
+      besselFrameMatrix * diagonal (d ∘ besselFrame) := by
+  ext i j
+  by_cases h : i = besselFrame j <;> simp [h]
+
 section ComplementMatrix
 
 variable {K : Type*} [Zero K] [One K]
@@ -200,6 +210,25 @@ theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring
     (c : Fin (ϱ + 1) → K) (b : Fin (ϱ + 1)) :
     (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
   induction b using Fin.lastCases <;> simp [BesselIndex.z]
+
+/-- The entry at `i` of the row vector `m f`, for the frame matrix `f`, is `m (f_i)`. -/
+@[simp] theorem vecMul_besselFrameMatrix_apply {K : Type*} [NonAssocSemiring K] [Fintype κ]
+    (m : BesselIndex ϱ κ → K) (i : Fin (ϱ + 1)) :
+    (m ᵥ* besselFrameMatrix) i = m (besselFrame i) := by
+  simp [vecMul, dotProduct]
+
+/-- A form vanishing on the first `j + 1` frame vectors kills a combination of the frame whose
+coefficients vanish above `j`. -/
+theorem dotProduct_besselFrameMatrix_mulVec_eq_zero {K : Type*} [Semiring K] [Fintype κ]
+    {j : Fin ϱ} {x : Fin (ϱ + 1) → K} (hx : ∀ i, j.castSucc < i → x i = 0)
+    {m : BesselIndex ϱ κ → K} (hm : ∀ i < j.succ, m (besselFrame i) = 0) :
+    m ⬝ᵥ (besselFrameMatrix *ᵥ x) = 0 := by
+  rw [dotProduct_mulVec]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [vecMul_besselFrameMatrix_apply]
+  rcases le_or_gt i j.castSucc with h | h
+  · rw [hm i (h.trans_lt Fin.castSucc_lt_succ), zero_mul]
+  · rw [hx i h, mul_zero]
 
 /-- For a matrix `M` acting injectively, a combination `M f x` of the images of the frame vectors
 determines its coefficients `x`. -/

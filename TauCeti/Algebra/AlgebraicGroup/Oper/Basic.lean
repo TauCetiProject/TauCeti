@@ -148,9 +148,7 @@ private theorem exists_dual_frame (i : b.support) :
   · rw [← ofAdd_neg] at h
     exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
   · refine (?_ : _ ≤ LinearMap.ker (φ : Module.Dual R V)) hv
-    rw [BialgHom.weightFiltration_def]
-    refine iSup₂_le fun n hn ↦ ?_
-    rw [BialgHom.cocharacterWeightSpace_cocharacter]
+    rw [BialgHom.weightFiltration_cocharacter]
     refine iSup₂_le fun χ hχ v hv ↦
       hne ?_ ((Derivation.adjointWeightSpace_eq_weightSpace π χ).ge hv)
     rintro rfl

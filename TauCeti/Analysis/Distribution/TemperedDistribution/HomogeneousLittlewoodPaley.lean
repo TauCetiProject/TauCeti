@@ -111,7 +111,7 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm`: the blocks
-  commute with every Fourier multiplier of temperate growth.
+  commute with every Fourier multiplier.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_postcomp` and
@@ -259,7 +259,7 @@ theorem homogeneousLittlewoodPaleyBlock_lineDerivOp (j : ℤ) (m : E) (u : 𝓢'
     homogeneousLittlewoodPaleyBlock F φ j (∂_{m} u) =
       ∂_{m} (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [homogeneousLittlewoodPaleyBlock_apply, homogeneousLittlewoodPaleyBlock_apply,
-    lineDerivOp_fourierMultiplierCLM (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)]
+    lineDerivOp_fourierMultiplierCLM]
 
 /-- **The homogeneous Littlewood–Paley blocks commute with translations**:
 `Pⱼ (T (· + a)) = (Pⱼ T) (· + a)`. -/
@@ -408,16 +408,13 @@ theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
   funext ξ
   simp [mul_comm]
 
-/-- The homogeneous blocks commute with every Fourier multiplier of temperate growth. -/
-theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ}
-    (hg : g.HasTemperateGrowth) (j : ℤ) (u : 𝓢'(E, F)) :
+/-- The homogeneous blocks commute with every Fourier multiplier. -/
+theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ) (j : ℤ)
+    (u : 𝓢'(E, F)) :
     homogeneousLittlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) hg, mul_comm]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- The homogeneous Littlewood–Paley blocks commute with a continuous linear map applied to the
 values of a tempered distribution. -/
@@ -434,8 +431,7 @@ theorem homogeneousLittlewoodPaleyBlock_comm (φ' : ContDiffBump (0 : E)) (j k :
     homogeneousLittlewoodPaleyBlock F φ j (homogeneousLittlewoodPaleyBlock F φ' k u) =
       homogeneousLittlewoodPaleyBlock F φ' k (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM φ' k]
-  exact homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ
-    (φ'.hasTemperateGrowth_ofReal_littlewoodPaley k) j u
+  exact homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- **Disjoint cutoffs give orthogonal homogeneous blocks.** If the cutoff `ψⱼ` of `φ` and the
 cutoff `ψ'ₖ` of `φ'` have disjoint supports, then `Pⱼ P'ₖ = P'ₖ Pⱼ = 0`, where `P` and `P'` are the
@@ -678,8 +674,7 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
     rw [_root_.sub_apply, fourierMultiplierCLM_apply_apply, hQ, map_sub, map_sub, fourier_apply,
       fourier_apply]
   have hscale : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ a) atBot (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two,
-      .of_forall fun a ↦ zpow_pos two_pos a⟩
+    TauCeti.tendsto_zpow_atBot_nhdsGT_zero_of_one_lt one_lt_two
   exact (hN fun k n hn ↦
     SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ g
       (hPflat _) k hn).congr fun a ↦ (hval a).symm

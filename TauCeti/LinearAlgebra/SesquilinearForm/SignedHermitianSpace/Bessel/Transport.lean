@@ -231,6 +231,13 @@ theorem unitaryEmbedding_isometryGroupCongr (hi : ∀ w, ψ (i w) = i' (φ w))
     IsometryEquiv.coe_isometryGroupCongr_apply, IsometryEquiv.symm_apply_apply,
     f'.unitaryEmbedding_apply_of_forall_form_eq_zero _ hc]
 
+/-- The smaller unitary group has the same embedding for every frame of a fixed pair. -/
+theorem unitaryEmbedding_eq (f' : RelevantFrame HW HV i r) :
+    f.unitaryEmbedding = f'.unitaryEmbedding := by
+  ext g : 1
+  simpa using f'.unitaryEmbedding_isometryGroupCongr f (IsometryEquiv.refl HW)
+    (IsometryEquiv.refl HV) (fun _ ↦ by simp) g
+
 /-- **The transport of the Bessel subgroup.** Isometric equivalences `φ : W ≅ W'` and
 `ψ : V ≅ V'` intertwining the embeddings and carrying the isotropic vectors `xₖ` of the frame `f`
 to those of the frame `f'` induce the

@@ -17,6 +17,19 @@ left-action functors on any acted-on category. Its unit and counit are the acted
 coevaluation and evaluation, with the action unitors and associators. The counit formula and the
 injectivity of the inverse adjunction equivalence give a criterion for equality of maps
 into the action of the right adjoint.
+
+If an object `Z` has a right (left) dual, its action functor is therefore a right (left) adjoint
+(`MonoidalLeftAction.isRightAdjoint_actionLeft`,
+`MonoidalLeftAction.isLeftAdjoint_actionLeft`), as for the regular action in
+`TauCeti.isRightAdjoint_tensorLeft` and `TauCeti.isLeftAdjoint_tensorLeft`. So over
+a rigid monoidal category every action functor preserves all limits and colimits, and the action
+is exact in the module variable.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
+  Proposition 7.1.6 (the adjunction of `Z* ⊙ -` and `Z ⊙ -` over a rigid category) and
+  Exercise 7.3.2 (exactness of the action in the module variable).
 -/
 
 public section
@@ -134,5 +147,23 @@ lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X 
   simp only [actionPairingCounit, comp_actionHomLeft, Category.assoc,
     whiskerRight_actionHomLeft, leftUnitor_actionHom, Iso.inv_hom_id_assoc]
   rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
+
+/-! ### Exactness in the module variable
+
+Over a rigid monoidal category, each action functor `actionLeft M Z` is a left adjoint and a right
+adjoint, by the adjunctions of the exact pairings `(Z, Zᘁ)` and `(ᘁZ, Z)`. It therefore preserves
+all limits and colimits; for an abelian category `M` it is exact. -/
+
+/-- If `Z` has a right dual, the action functor of `Z` is a right adjoint: it is right adjoint to
+the action functor of `Zᘁ`. -/
+instance isRightAdjoint_actionLeft (Z : C) [HasRightDual Z] :
+    (actionLeft M Z).IsRightAdjoint :=
+  (actionLeftAdjunction (M := M) Z Zᘁ).isRightAdjoint
+
+/-- If `Z` has a left dual, the action functor of `Z` is a left adjoint: it is left adjoint to the
+action functor of `ᘁZ`. -/
+instance isLeftAdjoint_actionLeft (Z : C) [HasLeftDual Z] :
+    (actionLeft M Z).IsLeftAdjoint :=
+  (actionLeftAdjunction (M := M) (ᘁZ) Z).isLeftAdjoint
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

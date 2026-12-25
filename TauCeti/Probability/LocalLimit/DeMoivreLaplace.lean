@@ -224,11 +224,10 @@ whose position `S_{2n}` is `2 Bin(2n, 1/2) - 2n`, this says
 `P(S_{2n} = 2 kₙ) ∼ (π n)^(-1/2) exp (-x² / 2)`. -/
 theorem tendsto_sqrt_mul_map_cast_binomial_two_mul {k : ℕ → ℤ} {x : ℝ}
     (hk : Tendsto (fun n : ℕ ↦ 2 * k n / √(2 * n : ℝ)) atTop (𝓝 x)) :
-    Tendsto (fun n : ℕ ↦ √(π * n) *
-        Bin(ℤ, 2 * n, ⟨1 / 2, by norm_num, by norm_num⟩).real {(n : ℤ) + k n})
+    Tendsto (fun n : ℕ ↦ √(π * n) * Bin(ℤ, 2 * n, half).real {(n : ℤ) + k n})
       atTop (𝓝 (exp (-x ^ 2 / 2))) := by
-  set q : I := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hq : (q : ℝ) = 1 / 2 := rfl
+  set q : I := half
+  have hq : (q : ℝ) = 1 / 2 := coe_half
   have hwin := eventually_abs_le_of_tendsto hk
   -- Eventually `n + kₙ ≥ 0`, so it is the cast of the natural number `m n`.
   set m : ℕ → ℕ := fun n ↦ ((n : ℤ) + k n).toNat

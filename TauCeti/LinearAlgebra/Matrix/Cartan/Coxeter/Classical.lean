@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Data.List.OneDegenerateOrder
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -722,23 +723,13 @@ private theorem reflMatrix_mul_self {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (
   simp only [reflMatrix_apply, Matrix.one_apply]
   split_ifs <;> simp_all
 
-/-- The product of involutions in reversed order is a left inverse of their product. -/
-private theorem prod_map_reverse_mul_prod_map {α M : Type*} [Monoid M] (f : α → M)
-    (hf : ∀ x, f x * f x = 1) (l : List α) :
-    (l.reverse.map f).prod * (l.map f).prod = 1 := by
-  induction l with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.reverse_cons, List.map_append, List.prod_append, List.map_cons,
-      List.prod_cons, List.map_nil, List.prod_nil, mul_one]
-    rw [mul_assoc, ← mul_assoc (f a), hf, one_mul, ih]
-
 /-- The product of the simple reflections of `CartanMatrix.D n` in reversed order. -/
 private def coxDRev (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   (((List.finRange n).reverse).map (reflMatrix (CartanMatrix.D n))).prod
 
 private theorem coxDRev_mul_coxD (n : ℕ) : coxDRev n * coxD n = 1 :=
-  prod_map_reverse_mul_prod_map _ (fun i ↦ reflMatrix_mul_self _ i (CartanMatrix.D_diag n i)) _
+  List.prod_map_reverse_mul_prod_map fun i _ ↦
+    reflMatrix_mul_self _ i (CartanMatrix.D_diag n i)
 
 /-- The Bourbaki-ordered Coxeter element is the reversed product, reindexed along `Fin.rev`. -/
 private theorem coxDB_eq_reindex (n : ℕ) :

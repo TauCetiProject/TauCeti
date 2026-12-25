@@ -45,7 +45,9 @@ bijection between permutations and pairs of standard tableaux of the same shape.
 * `TauCeti.robinsonSchensted_injective` and `TauCeti.exists_robinsonSchensted_eq_iff`: the
   correspondence is injective, and its image is described by the three properties above.
 * `TauCeti.robinsonSchensted_map`: the correspondence commutes with a monotone relabelling of the
-  letters, as long as the letters of each fibre occur in weakly increasing order in the word.
+  letters, as long as the letters of each fibre occur in weakly increasing order in the word. For a
+  strictly monotone relabelling there is no condition
+  (`TauCeti.robinsonSchensted_map_of_strictMono`).
 
 ## References
 
@@ -148,6 +150,14 @@ theorem robinsonSchensted_append_singleton (w : List α) (x : α) :
       (rowInsert x (robinsonSchensted w).1,
         (robinsonSchensted w).2 ++ [rowInsertIndex x (robinsonSchensted w).1]) := by
   simp [robinsonSchensted]
+
+/-- The insertion tableau of `u ++ v` is obtained by inserting the letters of `v` one after another
+into the insertion tableau of `u`. -/
+theorem robinsonSchensted_append_fst (u v : List α) :
+    (robinsonSchensted (u ++ v)).1 =
+      v.foldl (fun T x => rowInsert x T) (robinsonSchensted u).1 := by
+  rw [robinsonSchensted, foldl_append, ← robinsonSchensted]
+  exact (foldl_hom Prod.fst fun _ _ => rfl).symm
 
 /-- The insertion tableau of a word is a tableau. -/
 theorem isTableauRows_robinsonSchensted_fst (w : List α) :
@@ -255,6 +265,14 @@ theorem robinsonSchensted_map [LinearOrder β] (hf : Monotone f) {w : List α}
         (mem_flatten_of_mem hrow ha)) x (mem_singleton_self x)
     rw [map_append, map_singleton, robinsonSchensted_append_singleton,
       robinsonSchensted_append_singleton, ih hw.1, hins, hidx]
+
+/-- The Robinson--Schensted correspondence commutes with a strictly monotone relabelling `f` of the
+letters: the insertion tableau of `f(w)` is `f` applied to the insertion tableau of `w`, and the
+recording words agree. -/
+theorem robinsonSchensted_map_of_strictMono [LinearOrder β] (hf : StrictMono f) (w : List α) :
+    robinsonSchensted (w.map f) =
+      ((robinsonSchensted w).1.map (map f), (robinsonSchensted w).2) :=
+  robinsonSchensted_map hf.monotone (pairwise_of_forall fun _ _ h => (hf.injective h).le)
 
 end Map
 

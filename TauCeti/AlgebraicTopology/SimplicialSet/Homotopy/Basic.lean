@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.SSetPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # Homotopies of simplicial sets and of pairs of simplicial sets
@@ -592,12 +593,10 @@ namespace SSet
 /-- An edge determines a homotopy between the corresponding maps out of a point. -/
 @[simps! h]
 noncomputable def Homotopy.ofEdge {X : SSet.{w}} {f g : Δ[0] ⟶ X}
-    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g := by
-  refine .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge) ?_ ?_
-  · rw [ι₀_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_zero]
-    exact yonedaEquiv.injective (yonedaEquiv_const _)
-  · rw [ι₁_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_one]
-    exact yonedaEquiv.injective (yonedaEquiv_const _)
+    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g :=
+  .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge)
+    (by rw [e.ι₀_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
+    (by rw [e.ι₁_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
 
 section MappingSpace
 

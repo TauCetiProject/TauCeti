@@ -59,10 +59,11 @@ theorem topologicalKrullDim_fiber_orbitMap_eq_fiber_stabilizer (g : G.left) :
       topologicalKrullDim ((stabilizer G x).hom.fiber (G.hom g)) := by
   have : LocallyOfFiniteType (stabilizer G x).hom :=
     inferInstanceAs (LocallyOfFiniteType (orbitFiber G x x).hom)
-  have h : IsPullback (fst G (stabilizer G x)).left (stabilizer.rightMul G x).left
+  have h : IsPullback (fst G (stabilizer G x)).left
+      (rightTranslationAlong (stabilizer.incl G x)).left
       (orbitMap G x).left (orbitMap G x).left := by
     simpa only [Over.forget_obj, Over.forget_map] using
-      (stabilizer.isPullback_rightMul G x).map (Over.forget _)
+      (stabilizer.isPullback_rightTranslationAlong_incl G x).map (Over.forget _)
   rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h.flip g, Over.fst_left]
   exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback
     (IsPullback.of_hasPullback G.hom (stabilizer G x).hom).flip g

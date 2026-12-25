@@ -13,7 +13,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# Integrating conditional probabilities
+# Conditional expectations on conditioning events
+
+On a conditioning event where an integrable function is already measurable for the conditioning
+σ-algebra, its conditional expectation is the function itself
+(`MeasureTheory.condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator`).
 
 On a finite measure space, integrating the conditional expectation of an event's
 indicator over a conditioning event recovers the mass of their intersection.
@@ -48,6 +52,18 @@ public section
 
 open MeasureTheory Set
 open scoped ENNReal
+
+/-- Let `A` be an event of `𝓖` such that the restriction of an integrable function `f` to `A` is
+almost everywhere strongly `𝓖`-measurable. Then the conditional expectation of `f` given `𝓖` is
+almost everywhere equal to `f` on `A`. -/
+theorem MeasureTheory.condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator {Ω E : Type*}
+    {𝓖 mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hm : 𝓖 ≤ mΩ) [SigmaFinite (μ.trim hm)] {f : Ω → E} (hf : Integrable f μ)
+    {A : Set Ω} (hA : MeasurableSet[𝓖] A) (hfA : AEStronglyMeasurable[𝓖] (A.indicator f) μ) :
+    μ[f | 𝓖] =ᵐ[μ.restrict A] f := by
+  rw [ae_eq_restrict_iff_indicator_ae_eq (hm _ hA)]
+  exact (condExp_indicator hf hA).symm.trans
+    (condExp_of_aestronglyMeasurable' hm hfA (hf.indicator (hm _ hA)))
 
 namespace TauCeti
 

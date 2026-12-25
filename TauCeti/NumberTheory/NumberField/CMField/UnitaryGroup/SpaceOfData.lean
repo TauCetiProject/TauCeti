@@ -65,6 +65,11 @@ finite vacuum.
   `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r(q)) vac` are orthonormal and span the finite part `𝒮_f(V)`.
 * `TauCeti.WeilData.dataHeisenbergRep_finVec_dataHeisenbergRep_finVec`:
   `ϱ(finVec x) ϱ(finVec y) = β_f(x, y) ϱ(finVec (x + y))`.
+* `TauCeti.WeilData.finHeisenbergOp_mem_span`: the span of the finite translates `ϱ_f(x) f` of a
+  datum `f` is stable under every `ϱ_f(z)`; `TauCeti.WeilData.span_dataHeisenbergRep_finVec`: it
+  is also the span of the translates `ϱ(finVec x) f`.
+* `TauCeti.WeilData.finitePart_le_span_dataHeisenbergRep_finVec`: if the vacuum lies in the span
+  of the finite translates of a datum `f`, then so does all of `𝒮_f(V)`.
 * `TauCeti.WeilData.finHeisenbergOp_mem_finitePart`,
   `TauCeti.WeilData.dataHeisenbergRep_finVec_mem_finitePart`,
   `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`
@@ -74,6 +79,7 @@ finite vacuum.
   `T (pr_∞ f) = ∫ e(y) T(ϱ(realVec y) f) dμ_∞(y)` for bounded `T`, and `pr_∞` is idempotent.
 * `TauCeti.WeilData.dataHeisenbergRep_realIntegrated`:
   `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ ϱ(0, x_f) f`.
+* `TauCeti.WeilData.dataVacuum_apply_zero`: the vacuum vector takes the value `1` at `0`.
 
 ## Attribution
 
@@ -105,6 +111,11 @@ span of the translates of the vacuum by representatives are ported from
 `selfDualAddChar_eq_one_of_innerSL_ne_zero` is adapted from
 `New.SiegelWeil.selfDualAddChar_eq_one_of_dataInner_ne_zero` in
 `src/Lib/SiegelWeil/RallisInner/DualDatum.lean` of the community repository at `bc0e48a9c6`.
+`finitePart_le_span_dataHeisenbergRep_finVec` is adapted from
+`New.Parameters.finitePart_le_span_translates` in `src/New/Derivatives/Vacuum/IntegralVacuum.lean`
+of the community repository at `bc0e48a9c6`.
+`dataVacuum_apply_zero` is a step of the Gaussian datum in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the community repository at `bc0e48a9c6`.
 
 ## References
 
@@ -244,6 +255,13 @@ theorem innerSL_dataVacuum (s : n → ℤˣ) (u : W.spaceOfData s) :
 /-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
 theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
   ReproducingModel.vacuum_ne_zero
+
+-- High priority, so that it fires before `dataVacuum_apply` rewrites to `W.adelicVacuum n 0`.
+/-- The vacuum vector of the space of data takes the value `1` at `0`. -/
+@[simp high]
+theorem dataVacuum_apply_zero (s : n → ℤˣ) : W.dataVacuum s 0 = 1 := by
+  rw [dataVacuum_eq]
+  exact ReproducingModel.vacuum_apply_zero
 
 /-- The **Heisenberg representation** of the adelic Heisenberg datum on the space of data:
 `y ↦ ϱ(y)`. -/
@@ -505,17 +523,25 @@ theorem finHeisenbergOp_vacuum_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸�
 theorem dataVacuum_mem_finitePart (s : n → ℤˣ) : W.dataVacuum s ∈ W.finitePart s := by
   simpa [finHeisenbergOp_apply] using W.finHeisenbergOp_vacuum_mem_finitePart s 0
 
-/-- **The finite part is stable under the finite Heisenberg operators**: `ϱ_f(z) f ∈ 𝒮_f(V)` for
-`f ∈ 𝒮_f(V)`. -/
-theorem finHeisenbergOp_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {f : W.spaceOfData s}
-    (hf : f ∈ W.finitePart s) : W.finHeisenbergOp s z f ∈ W.finitePart s := by
-  rw [finitePart_def] at hf
-  refine Submodule.span_le (p := (W.finitePart s).comap (W.finHeisenbergOp s z).toLinearMap)
-    |>.2 (Set.range_subset_iff.2 fun y ↦ ?_) hf
-  -- `ϱ_f(z) ϱ_f(y) vac` is a multiple of `ϱ_f(z + y) vac`
+/-- **Spans of finite translates are stable under the finite Heisenberg operators**: if `g` lies
+in the span of the finite translates `ϱ_f(x) f`, `x ∈ 𝔸_fⁿ`, of a datum `f`, so does `ϱ_f(z) g`. -/
+theorem finHeisenbergOp_mem_span (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {f g : W.spaceOfData s}
+    (hg : g ∈ Submodule.span ℂ (Set.range fun x ↦ W.finHeisenbergOp s x f)) :
+    W.finHeisenbergOp s z g ∈ Submodule.span ℂ (Set.range fun x ↦ W.finHeisenbergOp s x f) := by
+  refine Submodule.span_le
+    (p := (Submodule.span ℂ (Set.range fun x ↦ W.finHeisenbergOp s x f)).comap
+      (W.finHeisenbergOp s z).toLinearMap) |>.2 (Set.range_subset_iff.2 fun y ↦ ?_) hg
+  -- `ϱ_f(z) ϱ_f(y) f` is a multiple of `ϱ_f(z + y) f`
   simpa only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
     finHeisenbergOp_finHeisenbergOp] using
-    Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart s (z + y))
+    Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self (z + y)))
+
+/-- **The finite part is stable under the finite Heisenberg operators**: `ϱ_f(z) f ∈ 𝒮_f(V)` for
+`f ∈ 𝒮_f(V)`. This is `TauCeti.WeilData.finHeisenbergOp_mem_span` for the vacuum. -/
+theorem finHeisenbergOp_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {f : W.spaceOfData s}
+    (hf : f ∈ W.finitePart s) : W.finHeisenbergOp s z f ∈ W.finitePart s := by
+  rw [finitePart_def] at hf ⊢
+  exact W.finHeisenbergOp_mem_span s z hf
 
 /-- The finite part is stable under the Heisenberg operators of finite vectors:
 `ϱ(finVec z) f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`. -/
@@ -594,6 +620,31 @@ theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
   beta_reduce
   rw [h]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(z : _ ⧸ _), rfl⟩)
+
+/-- The finite translates `ϱ(finVec x) f` and `ϱ_f(x) f`, `x ∈ 𝔸_fⁿ`, of a datum `f` span the
+same subspace: they differ by the unit scalars `semi(x)`. -/
+theorem span_dataHeisenbergRep_finVec (s : n → ℤˣ) (f : W.spaceOfData s) :
+    Submodule.span ℂ (Set.range fun x ↦ W.dataHeisenbergRep s (W.finVec x) f) =
+      Submodule.span ℂ (Set.range fun x ↦ W.finHeisenbergOp s x f) := by
+  refine le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun x ↦ ?_))
+    (Submodule.span_le.2 (Set.range_subset_iff.2 fun x ↦ ?_))
+  · rw [SetLike.mem_coe, dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self x))
+  · rw [SetLike.mem_coe, finHeisenbergOp_apply]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self x))
+
+/-- **The finite part lies in the span of the translates of a datum.** If the vacuum lies in
+the span of the finite translates `ϱ(finVec x) f`, `x ∈ 𝔸_fⁿ`, of a datum `f`, then so does the
+whole finite part `𝒮_f(V)`, since that span is stable under every `ϱ_f(z)`
+(`TauCeti.WeilData.finHeisenbergOp_mem_span`). -/
+theorem finitePart_le_span_dataHeisenbergRep_finVec {s : n → ℤˣ} {f : W.spaceOfData s}
+    (h : W.dataVacuum s ∈
+      Submodule.span ℂ (Set.range fun x ↦ W.dataHeisenbergRep s (W.finVec x) f)) :
+    W.finitePart s ≤
+      Submodule.span ℂ (Set.range fun x ↦ W.dataHeisenbergRep s (W.finVec x) f) := by
+  rw [span_dataHeisenbergRep_finVec] at h ⊢
+  rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
+  exact fun z ↦ W.finHeisenbergOp_mem_span s z h
 
 /-- A Heisenberg translate split along the real and finite coordinates:
 `ϱ(κ y, α z) f = semi(z)⁻¹ · ϱ(realVec y) ϱ_f(z) f`. -/

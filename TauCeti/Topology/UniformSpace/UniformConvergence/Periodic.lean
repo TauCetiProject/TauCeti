@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.ContinuousOn.JointLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -25,6 +26,8 @@ In particular, let `u : α × ℝ → V` have period `c > 0` in its second varia
 `t ↦ u (s, t)` converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c`
 along a filter `l` in `s`. By periodicity the convergence is uniform on all of `ℝ`, so `u` converges
 to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_tendstoUniformlyOn_Icc`).
+Conversely, joint convergence along `l ×ˢ 𝓝 t` for every `t` implies uniform convergence of the
+loops on `ℝ` (`TauCeti.tendstoUniformly_of_forall_tendsto_prod`).
 
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
@@ -82,5 +85,39 @@ theorem tendsto_prod_of_tendstoUniformlyOn_Icc {α V : Type*} [UniformSpace V] {
     tendsto_fst.eventually
       (Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hper s t) hxper hc h U hU)
   exact hU.tendsto_comp hx.continuousAt tendsto_snd
+
+/-- If a map `u` of period `c > 0` in its second variable converges to `x t` jointly in `(s, t)`
+along `l ×ˢ 𝓝 t`, for every `t`, then its loops `t ↦ u (s, t)` converge to `x` uniformly on `ℝ`.
+Neither continuity nor periodicity of `x` is assumed: the first follows from the convergence, and
+so does the second, up to inseparable points. -/
+theorem tendstoUniformly_of_forall_tendsto_prod {α V : Type*} [UniformSpace V] {u : α × ℝ → V}
+    {c : ℝ} (hc : 0 < c) (hper : ∀ s t, u (s, t + c) = u (s, t)) {x : ℝ → V} {l : Filter α}
+    (h : ∀ t, Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t))) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x l := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact fun _ _ ↦ eventually_bot
+  have hx : Continuous x := continuousOn_univ.1 <|
+    continuousOn_of_tendsto_prod (G := fun s t ↦ u (s, t)) fun t _ ↦ by simpa using h t
+  have hloc : TendstoLocallyUniformly (fun s t ↦ u (s, t)) x l :=
+    tendstoLocallyUniformly_iff_forall_tendsto.2 fun t ↦
+      (((hx.tendsto t).comp tendsto_snd).prodMk_nhds (h t)).mono_right (nhds_le_uniformity _)
+  -- In the separation quotient limits are unique, so there `x` has period `c`.
+  have hpt (t : ℝ) : Tendsto (fun s ↦ SeparationQuotient.mk (u (s, t))) l
+      (𝓝 (SeparationQuotient.mk (x t))) :=
+    (SeparationQuotient.continuous_mk.tendsto _).comp
+      ((h t).comp (tendsto_id.prodMk tendsto_const_nhds))
+  have hxper : Periodic (SeparationQuotient.mk ∘ x) c := fun t ↦
+    tendsto_nhds_unique (hpt (t + c)) ((hpt t).congr fun s ↦ congrArg _ (hper s t).symm)
+  have hq : TendstoUniformly (fun s t ↦ SeparationQuotient.mk (u (s, t)))
+      (SeparationQuotient.mk ∘ x) l :=
+    Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc
+      (fun s t ↦ congrArg SeparationQuotient.mk (hper s t)) hxper hc
+      (SeparationQuotient.uniformContinuous_mk.comp_tendstoUniformlyOn
+        (hloc.tendstoUniformlyOn isCompact_Icc))
+  -- The uniformity of `V` is induced from the separation quotient.
+  intro U hU
+  rw [← SeparationQuotient.isUniformInducing_mk.comap_uniformity] at hU
+  obtain ⟨W, hW, hWU⟩ := mem_comap.1 hU
+  exact (hq W hW).mono fun s hs t ↦ hWU (hs t)
 
 end TauCeti

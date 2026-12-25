@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 
@@ -271,6 +272,30 @@ theorem notMem_support_zeroIdealSheaf_iff (s : Γ(L.obj, ⊤)) (x : X) :
   rw [Scheme.Modules.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero _ (Opens.mem_top x),
     Scheme.Hom.pullbackSectionsLE_top]
   exact not_congr hz
+
+/-- Two sections generate together if and only if the second generates on the
+support of the zero scheme of the first. -/
+theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ ↔
+      ((L.zeroIdealSheaf s).support : Set X) ⊆ L.obj.nonvanishingLocus z := by
+  have he : (L.obj.nonvanishingLocus s : Set X)ᶜ = (L.zeroIdealSheaf s).support := by
+    ext x
+    simp only [Set.mem_compl_iff, SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, not_not]
+  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq,
+    TopologicalSpace.Opens.coe_sup, TopologicalSpace.Opens.coe_top]
+
+/-- A section can be completed to a base-point-free pair precisely when the bundle
+restricts trivially to its zero scheme, assuming surjective restriction. -/
+theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
+    (hs : Function.Surjective ((L.zeroIdealSheaf s).subschemeι.pullbackSectionsLE L.obj ⊤ ⊤
+      (L.zeroIdealSheaf s).subschemeι.preimage_top.ge)) :
+    LineBundleClass.mk ((pullback (L.zeroIdealSheaf s).subschemeι).obj L) = 1 ↔
+      ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
+  simp only [sup_nonvanishingLocus_eq_top_iff]
+  refine ⟨L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hs, ?_⟩
+  rintro ⟨z, hz⟩
+  apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
+  rwa [Scheme.IdealSheafData.range_subschemeι]
 
 /-- The complement of the base scheme is the union of the nonvanishing loci. -/
 @[simp]

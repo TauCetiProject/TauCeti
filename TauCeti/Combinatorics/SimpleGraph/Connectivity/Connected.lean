@@ -76,6 +76,8 @@ every edge contains every vertex.
   of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
+  exactly when the vertex lies in the support of the graph.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne`: given distinct components
@@ -155,6 +157,16 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
 theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+/-- The connected component of `v` has at least two vertices exactly when `v` has a neighbour. -/
+@[simp]
+theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V} {v : V} :
+    (G.connectedComponentMk v).supp.Nontrivial ↔ v ∈ G.support := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦
+    ⟨v, rfl, w, (ConnectedComponent.connectedComponentMk_eq_of_adj hw).symm, hw.ne⟩⟩
+  have : Nontrivial (G.connectedComponentMk v) := h.coe_sort
+  obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
+  exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
 
 /-! ### Supports of components under graph homomorphisms -/
 

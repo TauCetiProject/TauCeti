@@ -56,6 +56,9 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
+* `Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators`: a subspace of a module that is
+  stable under the generators is stable under the algebra. For the span of a set `s` it is enough
+  that they map `s` into the span: `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_span_of_generators`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
@@ -800,6 +803,15 @@ theorem adjoin_range_generator :
   rw [h, AlgHom.range_eq_top]
   exact mkAlgHom_surjective D q
 
+variable (K) in
+/-- At `q = 0`, where all `Eᵢ` and `Fᵢ` vanish, the group algebra of `Y` maps onto `U_q(D)`. -/
+theorem torusAlgHom_zero_surjective : Function.Surjective (torusAlgHom D (0 : K)) := by
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
+  rintro _ ⟨i | i | y, rfl⟩
+  · exact ⟨0, by rw [map_zero, ← e_def, e_zero]⟩
+  · exact ⟨0, by rw [map_zero, ← f_def, f_zero]⟩
+  · exact ⟨.single y 1, (torusAlgHom_single D 0 y 1).trans (by rw [one_smul, k_def])⟩
+
 /-- Induction principle on `QuantizedEnvelopingAlgebra D q`: a predicate holding on scalars and on
 all generators `e i`, `f i`, `k y`, and closed under addition and multiplication, holds everywhere.
 -/
@@ -828,6 +840,41 @@ theorem commute_of_commute_generators {z : QuantizedEnvelopingAlgebra D q}
     (s := Set.range (generator D q)) ?_ ?_).symm
   · rw [adjoin_range_generator]; exact Algebra.mem_top
   · rintro _ ⟨i | i | y, rfl⟩; exacts [(he i).symm, (hf i).symm, (hk y).symm]
+
+section Stable
+
+variable {D q} {M : Type*} [AddCommMonoid M] [Module K M]
+  [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A `K`-subspace of a `QuantizedEnvelopingAlgebra D q`-module that is stable under all `e i`,
+`f i` and `k y` is stable under every element of `QuantizedEnvelopingAlgebra D q`. -/
+theorem _root_.Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators (W : Submodule K M)
+    (he : ∀ i, ∀ x ∈ W, e D q i • x ∈ W) (hf : ∀ i, ∀ x ∈ W, f D q i • x ∈ W)
+    (hk : ∀ y, ∀ x ∈ W, k D q y • x ∈ W) (u : QuantizedEnvelopingAlgebra D q) {x : M}
+    (hx : x ∈ W) : u • x ∈ W := by
+  refine W.smul_mem_of_mem_adjoin (s := Set.range (generator D q)) ?_
+    (adjoin_range_generator D q ▸ Algebra.mem_top) hx
+  rintro _ ⟨i | i | y, rfl⟩
+  · rw [generator_e]; exact he i
+  · rw [generator_f]; exact hf i
+  · rw [generator_k]; exact hk y
+
+/-- The `K`-span of a set `s` in a `QuantizedEnvelopingAlgebra D q`-module is stable under every
+element of `QuantizedEnvelopingAlgebra D q` if all `e i`, `f i` and `k y` map `s` into it. -/
+theorem smul_mem_span_of_generators {s : Set M}
+    (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
+    (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
+    (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
+  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
+      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
+    rw [← Algebra.lsmul_apply K K M]
+    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
+      (Submodule.mem_map_of_mem hx)
+  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+
+end Stable
 
 /-- For a root-annihilating coweight `c ∈ Y` (`⟨αᵢ, c⟩ = 0` for all `i`), `K_c` commutes with every
 element of `QuantizedEnvelopingAlgebra D q`. -/
@@ -936,6 +983,22 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
+theorem chevalleyInvolution_mem_range_negativeHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
+
+/-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
+theorem chevalleyInvolution_mem_range_positiveHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_negativeHalf, (chevalleyInvolution D q).injective.eq_iff]
 
 noncomputable section Reversal
 
@@ -1145,6 +1208,33 @@ noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
   have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfEquiv φ q).toAlgHom :=
     half_algHom_ext_generators _ _ fun i => by simp
   exact DFunLike.congr_fun h x
+
+/-- The map of a morphism of Cartan data restricts to `K[φ]` on the torus. -/
+@[simp] theorem map_torusAlgHom (φ : CartanDatum.Hom D D') (q : K) (a : AddMonoidAlgebra K Y) :
+    map φ q (torusAlgHom D q a) = torusAlgHom D' q
+      (AddMonoidAlgebra.mapDomainAlgHom K K φ.toLinearMap.toAddMonoidHom a) := by
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | single y r => simp
+
+/-- The image of `map φ q` is generated by the `Eᵢ`, the `Fᵢ` and the `K_y'` with `y'` in the image
+of `φ`. -/
+theorem range_map (φ : CartanDatum.Hom D D') (q : K) : (map φ q).range =
+    Algebra.adjoin K (Set.range (e D' q) ∪ Set.range (f D' q) ∪
+      k D' q '' (LinearMap.range φ.toLinearMap)) := by
+  rw [← Algebra.map_top, ← adjoin_range_generator, AlgHom.map_adjoin]
+  congr 1
+  ext x
+  constructor
+  · rintro ⟨_, ⟨i | i | y, rfl⟩, rfl⟩
+    · exact Or.inl (Or.inl ⟨i, by rw [← e_def, map_e]⟩)
+    · exact Or.inl (Or.inr ⟨i, by rw [← f_def, map_f]⟩)
+    · exact Or.inr ⟨_, ⟨y, rfl⟩, by rw [← k_def, map_k]⟩
+  · rintro ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨_, ⟨y, rfl⟩, rfl⟩)
+    · exact ⟨_, ⟨.e i, rfl⟩, by rw [← e_def, map_e]⟩
+    · exact ⟨_, ⟨.f i, rfl⟩, by rw [← f_def, map_f]⟩
+    · exact ⟨_, ⟨.k y, rfl⟩, by rw [← k_def, map_k]⟩
 
 end Functoriality
 

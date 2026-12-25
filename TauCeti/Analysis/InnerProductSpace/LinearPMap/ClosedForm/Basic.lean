@@ -55,6 +55,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   and partial linear operator attached to `(j, q)`, characterized by
   `ContinuousLinearMap.mem_graph_closedFormOperator_iff`,
   `ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff`,
+  `ContinuousLinearMap.le_closedFormOperator_iff` (its restrictions),
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
@@ -68,6 +69,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 * `ContinuousLinearMap.scalarShiftedForm`: the shift `q + ⟪z • j ·, j ·⟫_𝕜` by a scalar `z : 𝕜`,
   with `ContinuousLinearMap.scalarShiftedForm_zero`,
   `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`,
+  `ContinuousLinearMap.re_scalarShiftedForm_self`,
   `ContinuousLinearMap.closedFormDomain_scalarShiftedForm`, and
   `ContinuousLinearMap.closedFormOperator_scalarShiftedForm` (the shifted form represents `A + z`).
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
@@ -82,6 +84,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
+* `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re`: if
+  moreover `γ * ‖j u‖ ^ 2 ≤ re (q u u)`, the same for `scalarShiftedForm j q z` for all `z` with
+  `-γ < re z`.
 * `ContinuousLinearMap.range_formSolutionOperator_scalarShiftedForm`,
   `ContinuousLinearMap.formSolutionOperator_scalarShiftedForm_mem_domain`,
   `ContinuousLinearMap.closedFormOperator_formSolutionOperator_scalarShiftedForm`,
@@ -279,6 +284,19 @@ theorem isFormalAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.I
     _ = ⟪j u, closedFormOperator j hj hdense q y⟫_𝕜 := inner_conj_symm _ _
     _ = ⟪(x : H), closedFormOperator j hj hdense q y⟫_𝕜 := by rw [hx]
 
+/-- `closedFormOperator j hj hdense q` is the largest partial linear operator represented by `q`:
+its restrictions are exactly the `T` whose domain vectors `x` come from some `u : V` with `j u = x`
+and `q u v = ⟪T x, j v⟫_𝕜` for all `v`. -/
+theorem le_closedFormOperator_iff (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {T : H →ₗ.[𝕜] H} :
+    T ≤ closedFormOperator j hj hdense q ↔
+      ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜 := by
+  rw [← LinearPMap.le_graph_iff]
+  refine ⟨fun h x => (mem_graph_closedFormOperator_iff j hj hdense q).1 (h (T.mem_graph x)), ?_⟩
+  rintro hrep ⟨a, b⟩ hab
+  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hab
+  exact (mem_graph_closedFormOperator_iff j hj hdense q).2 (hrep x)
+
 /-- **Maximality uniqueness of `closedFormOperator`.** Any self-adjoint partial linear operator `T`
 on a Hilbert space `H` whose domain vectors come from `V` via `j` and satisfy
 `q u v = ⟪T x, j v⟫_𝕜` is already equal to `closedFormOperator j hj hdense q` (without assuming
@@ -287,13 +305,10 @@ theorem eq_closedFormOperator_of_isSelfAdjoint [CompleteSpace H] (j : V →L[�
     (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hHermitian : ∀ u v, q u v = star (q v u)) {T : H →ₗ.[𝕜] H} (hT : IsSelfAdjoint T)
     (hrep : ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜) :
-    T = closedFormOperator j hj hdense q := by
-  refine LinearPMap.eq_of_le_of_isFormalAdjoint hT
+    T = closedFormOperator j hj hdense q :=
+  LinearPMap.eq_of_le_of_isFormalAdjoint hT
     (isFormalAdjoint_closedFormOperator j hj hdense q hHermitian)
-    (LinearPMap.le_of_le_graph ?_)
-  rintro ⟨a, b⟩ hab
-  obtain ⟨x, rfl, rfl⟩ := (LinearPMap.mem_graph_iff T).mp hab
-  exact (mem_graph_closedFormOperator_iff j hj hdense q).mpr (hrep x)
+    ((le_closedFormOperator_iff j hj hdense q).2 hrep)
 
 /-- If `γ * ‖j u‖ ^ 2 ≤ re (q u u)` on `V`, then `closedFormOperator` is bounded below by `γ` on
 its domain. -/
@@ -391,6 +406,12 @@ theorem scalarShiftedForm_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[
   ext u v
   simp [add_smul, inner_add_left, add_assoc]
 
+/-- Diagonal real part of `scalarShiftedForm`: `re (q_z u u) = re (q u u) + re z * ‖j u‖ ^ 2`. -/
+theorem re_scalarShiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u : V) :
+    RCLike.re (scalarShiftedForm j q z u u) = RCLike.re (q u u) + RCLike.re z * ‖j u‖ ^ 2 := by
+  simp only [scalarShiftedForm_apply, map_add, inner_smul_left, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+
 end ScalarShiftedForm
 
 section ScalarShiftedOperator
@@ -476,7 +497,7 @@ theorem shiftedForm_sub_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V 
 /-- Diagonal real part of `shiftedForm`: `re (q_α u u) = re (q u u) + α * ‖j u‖ ^ 2`. -/
 theorem re_shiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) (u : V) :
     RCLike.re (shiftedForm j q α u u) = RCLike.re (q u u) + α * ‖j u‖ ^ 2 := by
-  rw [shiftedForm_apply, map_add, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+  rw [← scalarShiftedForm_ofReal, re_scalarShiftedForm_self, RCLike.ofReal_re]
 
 /-- Shifting a Hermitian form by a real multiple of `⟪j ·, j ·⟫_𝕜` preserves conjugate symmetry. -/
 theorem shiftedForm_eq_star (j : V →L[𝕜] H) {q : V →L⋆[𝕜] V →L[𝕜] 𝕜}
@@ -569,7 +590,34 @@ section Representation
 
 variable {𝕜 V H : Type*} [RCLike 𝕜]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **Invertibility on a half-plane.** Let `V` be a Hilbert space and let `q` satisfy Gårding's
+inequality `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`. If
+`γ * ‖j u‖ ^ 2 ≤ re (q u u)` for all `u`, then the Fréchet--Riesz operator of
+`scalarShiftedForm j q z` is a unit for every `z` with `-γ < re z`. -/
+theorem isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re
+    [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] (j : V →L[𝕜] H)
+    {q : V →L⋆[𝕜] V →L[𝕜] 𝕜} {z : 𝕜} {ω γ c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    (hγ : ∀ u, γ * ‖j u‖ ^ 2 ≤ RCLike.re (q u u)) (hz : -γ < RCLike.re z) :
+    IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)) := by
+  -- With `K` as below, the shifted form is coercive with constant `c / K`.
+  have hδ : 0 < RCLike.re z + γ := by linarith
+  set K : ℝ := max 1 ((ω + γ) / (RCLike.re z + γ))
+  have hK : 0 < K := lt_max_of_lt_left one_pos
+  have hKδ : ω + γ ≤ K * (RCLike.re z + γ) := (div_le_iff₀ hδ).1 (le_max_right _ _)
+  refine InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive _ (div_pos hc hK)
+    fun u => ?_
+  have hnonneg : 0 ≤ RCLike.re (q u u) - γ * ‖j u‖ ^ 2 := sub_nonneg.2 (hγ u)
+  rw [re_scalarShiftedForm_self, div_mul_eq_mul_div, div_le_iff₀ hK]
+  calc c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2 := hcoercive u
+    _ = 1 * (RCLike.re (q u u) - γ * ‖j u‖ ^ 2) + (ω + γ) * ‖j u‖ ^ 2 := by ring
+    _ ≤ K * (RCLike.re (q u u) - γ * ‖j u‖ ^ 2) + K * (RCLike.re z + γ) * ‖j u‖ ^ 2 := by
+      gcongr
+      exact le_max_left _ _
+    _ = (RCLike.re (q u u) + RCLike.re z * ‖j u‖ ^ 2) * K := by ring
+
+variable [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- If `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` (`0 < c`) and `ω ≤ α`, then the Fréchet--Riesz
 operator of `shiftedForm j q α` is a unit. -/

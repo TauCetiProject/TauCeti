@@ -164,27 +164,22 @@ noncomputable def isInitialOfSelf (A : Type u) [CommRing A] [IsTestRing A] :
 noncomputable def structureHom (A : Type u) (B : Type v) [CommRing A] [CommRing B]
     [Algebra A B] [IsTestRing B] (D : TestRingOver.{v} B) :
     ofAlg A B ⟶ (restrictScalars (algebraMap A B)).obj D :=
-  ObjectProperty.homMk <| CommAlgCat.ofHom
-    (X := CommAlgCat.of A B) (Y := CommAlgCat.restrictScalarsObj (algebraMap A B) D.obj)
-    { toRingHom := algebraMap B D.obj
-      commutes' := fun r ↦
-        (CommAlgCat.algebraMap_restrictScalarsObj (algebraMap A B) D.obj r).symm }
+  ObjectProperty.homMk (CommAlgCat.structureMap (S := CommAlgCat.of A B) D.obj)
 
 /-- Applying `structureHom A B D` to `b : B` yields `algebraMap B D b`. -/
 @[simp]
 theorem structureHom_hom_hom_apply {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
     (D : TestRingOver.{v} B) (b : B) :
     (structureHom A B D).hom.hom b = algebraMap B D.obj b :=
-  (rfl)
+  CommAlgCat.structureMap_hom_apply (S := CommAlgCat.of A B) D.obj b
 
 /-- `structureHom` is natural in `D : TestRingOver B`. -/
 @[reassoc (attr := simp)]
 theorem structureHom_comp {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
     {D D' : TestRingOver.{v} B} (g : D ⟶ D') :
-    structureHom A B D ≫ (restrictScalars (algebraMap A B)).map g = structureHom A B D' := by
-  ext x
-  simp only [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply]
-  exact g.hom.hom.commutes x
+    structureHom A B D ≫ (restrictScalars (algebraMap A B)).map g = structureHom A B D' :=
+  ObjectProperty.hom_ext _
+    (CommAlgCat.structureMap_comp_restrictScalarsMap (S := CommAlgCat.of A B) g.hom)
 
 /-- Given a morphism `y : ofAlg A B ⟶ C` in `TestRingOver A`, equip `C` with the `B`-algebra
 structure induced by `y` to obtain an object of `TestRingOver B`. -/
@@ -231,10 +226,8 @@ theorem hom_comp_isoRestrictScalars_hom {B : Type v} [CommRing B] [Algebra A B] 
     (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) :
     y ≫ (isoRestrictScalars C y).hom = structureHom A B (ofHom C y) := by
   ext b
-  simp only [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
-    isoRestrictScalars_hom_hom_apply]
-  rw [structureHom_hom_hom_apply]
-  exact (RingHom.congr_fun (RingHom.algebraMap_toAlgebra y.hom.hom.toRingHom) b).symm
+  exact (isoRestrictScalars_hom_hom_apply C y _).trans
+    ((algebraMap_ofHom C y b).symm.trans (structureHom_hom_hom_apply (A := A) (ofHom C y) b).symm)
 
 /-- The canonical factoring morphism `ofHom C y ⟶ D` induced by a morphism
 `g : C ⟶ (restrictScalars (algebraMap A B)).obj D` with `y ≫ g = structureHom A B D`. -/
@@ -242,15 +235,12 @@ noncomputable def liftRestrictScalars {B : Type v} [CommRing B] [Algebra A B] [I
     (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
     (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D) :
     ofHom C y ⟶ D :=
-  let _ : Algebra B C.obj := y.hom.hom.toRingHom.toAlgebra
-  ObjectProperty.homMk <| CommAlgCat.ofHom
-    { toRingHom := g.hom.hom.toRingHom
-      commutes' := fun b ↦ by
-        have hb := congrArg (fun φ ↦ φ.hom.hom b) hg
-        rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
-          structureHom_hom_hom_apply] at hb
-        rw [RingHom.algebraMap_toAlgebra]
-        exact hb }
+  -- `structureHom` is defined as `homMk` of `CommAlgCat.structureMap`, which is what
+  -- `homOfRestrictScalars` asks for.
+  ObjectProperty.homMk <| CommAlgCat.homOfRestrictScalars (S := CommAlgCat.of A B)
+    ((isoRestrictScalars C y).inv ≫ g).hom <| congrArg InducedCategory.Hom.hom <|
+      show structureHom A B (ofHom C y) ≫ (isoRestrictScalars C y).inv ≫ g = structureHom A B D by
+        rw [← hom_comp_isoRestrictScalars_hom, Category.assoc, Iso.hom_inv_id_assoc, hg]
 
 /-- Evaluating `liftRestrictScalars` on an element `x` agrees with `g`. -/
 @[simp]
@@ -259,7 +249,9 @@ theorem liftRestrictScalars_hom_hom_apply {B : Type v} [CommRing B] [Algebra A B
     (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D)
     (x : C.obj) :
     (liftRestrictScalars C y D g hg).hom.hom x = g.hom.hom x :=
-  (rfl)
+  (CommAlgCat.homOfRestrictScalars_hom_apply (S := CommAlgCat.of A B) (T := (ofHom C y).obj)
+    ((isoRestrictScalars C y).inv ≫ g).hom _ x).trans
+    (congrArg g.hom.hom (isoRestrictScalars_inv_hom_apply C y x))
 
 /-- `liftRestrictScalars` factors `g` through `(isoRestrictScalars C y).hom`. -/
 @[reassoc (attr := simp)]
@@ -268,12 +260,11 @@ theorem isoRestrictScalars_hom_comp_map_liftRestrictScalars
     (C : TestRingOver.{v} A) (y : ofAlg A B ⟶ C) (D : TestRingOver.{v} B)
     (g : C ⟶ (restrictScalars (algebraMap A B)).obj D) (hg : y ≫ g = structureHom A B D) :
     (isoRestrictScalars C y).hom ≫
-        (restrictScalars (algebraMap A B)).map (liftRestrictScalars C y D g hg) = g := by
-  ext x
-  rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
-    isoRestrictScalars_hom_hom_apply]
-  exact CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B)
-    (liftRestrictScalars C y D g hg).hom x
+        (restrictScalars (algebraMap A B)).map (liftRestrictScalars C y D g hg) = g :=
+  -- `liftRestrictScalars` is `homMk` of `CommAlgCat.homOfRestrictScalars` by definition.
+  (Iso.eq_inv_comp _).1 <| ObjectProperty.hom_ext _ <|
+    CommAlgCat.restrictScalarsMap_homOfRestrictScalars (S := CommAlgCat.of A B)
+      (T := (ofHom C y).obj) ((isoRestrictScalars C y).inv ≫ g).hom _
 
 /-- Uniqueness of the factoring morphism through `(isoRestrictScalars C y).hom`. -/
 theorem liftRestrictScalars_unique {B : Type v} [CommRing B] [Algebra A B] [IsTestRing B]
@@ -287,7 +278,8 @@ theorem liftRestrictScalars_unique {B : Type v} [CommRing B] [Algebra A B] [IsTe
   have hx := congrArg (fun φ ↦ φ.hom.hom x') hg'
   rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
     isoRestrictScalars_hom_hom_apply] at hx
-  exact (CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B) g'.hom x).symm.trans hx
+  exact (CommAlgCat.restrictScalarsMap_hom_apply (algebraMap A B) g'.hom x).symm.trans
+    (hx.trans (liftRestrictScalars_hom_hom_apply C y D g hg x).symm)
 
 /-- Universal property of restriction of scalars at `y : ofAlg A B ⟶ C` in `TestRingOver A`: any
 morphism `g : C ⟶ (restrictScalars (algebraMap A B)).obj D` with `y ≫ g = structureHom A B D`
@@ -320,13 +312,14 @@ theorem toResidueField_hom_toRingHom (c : TestRingOver.{v} A) (P : PrimeSpectrum
 pull-back along the induced map of prime spectra: `CommRingCat.locallyConstantSpec Λ` on the
 underlying test rings. -/
 -- Reducible so that its values are seen as `LocallyConstant (PrimeSpectrum c.obj) Λ`.
-abbrev locallyConstant (Λ : Type v) [AddCommGroup Λ] : TestRingOver.{v} A ⥤ AddCommGrpCat.{v} :=
+abbrev locallyConstant (Λ : Type w) [AddCommGroup Λ] :
+    TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w} :=
   ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v} ⋙
     CommRingCat.locallyConstantSpec Λ
 
 /-- The value of `(locallyConstant Λ).map f s` at a prime `P` is the value of `s` at the
 pull-back of `P`. -/
-theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
+theorem locallyConstant_map_apply (Λ : Type w) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
     (f : c ⟶ d) (s : LocallyConstant (PrimeSpectrum c.obj) Λ) (P : PrimeSpectrum d.obj) :
     DFunLike.coe (F := LocallyConstant (PrimeSpectrum d.obj) Λ) ((locallyConstant Λ).map f s) P =
       s (PrimeSpectrum.comap f.hom.hom.toRingHom P) :=
@@ -334,7 +327,7 @@ theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRin
 
 /-- Restricting a locally constant function on `Spec c` to `κ(P)` gives the constant function
 with its value at `P`. -/
-theorem locallyConstant_map_toResidueField (Λ : Type v) [AddCommGroup Λ]
+theorem locallyConstant_map_toResidueField (Λ : Type w) [AddCommGroup Λ]
     (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj)
     (s : LocallyConstant (PrimeSpectrum c.obj) Λ) :
     ((locallyConstant Λ).map (toResidueField c P) s :

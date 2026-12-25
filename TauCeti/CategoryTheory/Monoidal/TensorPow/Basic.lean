@@ -31,6 +31,8 @@ identity.
 * `TauCeti.tensorPow`: the tensor powers of an object;
 * `TauCeti.tensorPowUnitTensorIso`: removing a tensor power of the unit on the left;
 * `TauCeti.tensorPowUnitIso`: tensor powers of the monoidal unit are isomorphic to the unit;
+* `TauCeti.tensorRightPowUnitIso`: tensoring on the right with a tensor power of the unit is
+  isomorphic to the identity functor;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
 * `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
@@ -107,6 +109,23 @@ theorem tensorPowUnitTensorIso_hom (n : ℕ) (X : C) :
 @[simp]
 theorem tensorPowUnitTensorIso_inv (n : ℕ) (X : C) :
     (tensorPowUnitTensorIso n X).inv = (λ_ X).inv ≫ (tensorPowUnitIso n).inv ▷ X :=
+  (rfl)
+
+variable (C) in
+/-- Tensoring on the right with a tensor power of the unit is isomorphic to the identity functor. -/
+def tensorRightPowUnitIso (n : ℕ) : tensorRight (tensorPow (𝟙_ C) n) ≅ 𝟭 C :=
+  (tensoringRight C).mapIso (tensorPowUnitIso n) ≪≫ rightUnitorNatIso C
+
+/-- Collapse the unit factors and then apply the right unitor. -/
+@[simp]
+theorem tensorRightPowUnitIso_hom_app (n : ℕ) (X : C) :
+    (tensorRightPowUnitIso C n).hom.app X = X ◁ (tensorPowUnitIso n).hom ≫ (ρ_ X).hom :=
+  (rfl)
+
+/-- Insert the unit factors after applying the inverse right unitor. -/
+@[simp]
+theorem tensorRightPowUnitIso_inv_app (n : ℕ) (X : C) :
+    (tensorRightPowUnitIso C n).inv.app X = (ρ_ X).inv ≫ X ◁ (tensorPowUnitIso n).inv :=
   (rfl)
 
 /-- The block decomposition `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X (n + m)` of a tensor

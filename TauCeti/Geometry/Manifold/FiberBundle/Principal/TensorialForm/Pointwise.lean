@@ -59,6 +59,9 @@ are needed to test tensorial forms against each other.
 ## Main results
 
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
+* `TauCeti.PrincipalBundle.baseFormSMul_val_eq_zero_of_notMem_tsupport`,
+  `TauCeti.PrincipalBundle.baseFormSMul_congr_right`: `(π^* c) ξ` vanishes off the support of `c`,
+  and only depends on `ξ` over it.
 * `TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`: `d((π^* b) ζ) = (π^* db) ζ` when the
   section `ζ` of `ad P` is closed over the support of `b`.
 * `TauCeti.PrincipalBundle.baseFormSMul_add_left`,
@@ -167,6 +170,31 @@ theorem baseFormSMul_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G 
         (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
   rw [coe_baseFormSMul, SmoothForm.wedgeWith_apply_zero_right, SmoothForm.mpullback_apply,
     ContinuousLinearMap.lsmul_apply]
+
+/-- The product `(π^* c) ξ` vanishes at every point over the complement of the support of `c`. -/
+theorem baseFormSMul_val_eq_zero_of_notMem_tsupport (c : SmoothForm IB B ℝ l)
+    (ξ : adTensorialForms G P IB IG 0) {x : ManifoldTotalSpace G P}
+    (hx : proj G P x ∉ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val) :
+    (baseFormSMul c ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l).val x = 0 := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  have h0 : c.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
+    rw [image_eq_zero_of_notMem_tsupport hx]
+    -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+    -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
+    rfl
+  rw [baseFormSMul_apply, h0, zero_smul, zero_apply]
+
+/-- The product `(π^* c) ξ` only depends on the values of `ξ` over the support of `c`. -/
+theorem baseFormSMul_congr_right (c : SmoothForm IB B ℝ l) {ξ ξ' : adTensorialForms G P IB IG 0}
+    (h : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val →
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+        (ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :
+    baseFormSMul c ξ = baseFormSMul c ξ' :=
+  adTensorialForms_ext fun x v ↦ by
+    by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val
+    · rw [baseFormSMul_apply, baseFormSMul_apply, h x hx]
+    · rw [baseFormSMul_val_eq_zero_of_notMem_tsupport c ξ hx,
+        baseFormSMul_val_eq_zero_of_notMem_tsupport c ξ' hx]
 
 /-- The product `(π^* c) ξ` is additive in the form `c`. -/
 theorem baseFormSMul_add_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :

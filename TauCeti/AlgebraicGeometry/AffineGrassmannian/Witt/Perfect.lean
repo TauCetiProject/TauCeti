@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.Category.Ring.Perfect
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -24,6 +26,8 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
+* `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
+  `p ^ N`.
 
 ## References
 
@@ -69,5 +73,28 @@ theorem perfectWittLatticeFunctor_map_apply {n : ℕ}
     (perfectWittLatticeFunctor p n).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
   (rfl)
+
+variable (p) (n N : ℕ) in
+/-- The subfunctor of the Witt vector lattices of determinant `p ^ N`: the functor of points of the
+bounded piece of type `(N, 0, …, 0)` of the Witt vector affine Grassmannian of `GL_n`. -/
+noncomputable def determinantWittLatticeSubfunctor :
+    Subfunctor (perfectWittLatticeFunctor.{u} p n) where
+  obj A := {Λ : ProjectiveLattice (WittVector p A.obj)
+      (Localization.Away (p : WittVector p A.obj))
+      (Fin n → Localization.Away (p : WittVector p A.obj)) |
+    Λ.HasDeterminant ((p : WittVector p A.obj) ^ N)}
+  map f Λ hΛ := by
+    simpa using ProjectiveLattice.HasDeterminant.awayNatCastBaseChange (WittVector.map f.hom.hom) hΛ
+
+variable {n N : ℕ} in
+/-- A lattice lies in the subfunctor of determinant `p ^ N` exactly when it has determinant
+`p ^ N`. -/
+@[simp]
+theorem mem_determinantWittLatticeSubfunctor {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
+    {Λ : ProjectiveLattice (WittVector p A.obj) (Localization.Away (p : WittVector p A.obj))
+      (Fin n → Localization.Away (p : WittVector p A.obj))} :
+    Λ ∈ (determinantWittLatticeSubfunctor p n N).obj A ↔
+      Λ.HasDeterminant ((p : WittVector p A.obj) ^ N) :=
+  Iff.rfl
 
 end TauCeti.AffineGrassmannian

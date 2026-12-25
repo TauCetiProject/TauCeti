@@ -9,9 +9,14 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Data.Finset.BooleanAlgebra
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
 
 /-!
-# Images of filtered finsets
+# Images of finsets
+
+* `Finset.exists_subset_disjoint_image`: a fixed-point-free injection on a finset admits a
+  subset of at least a third of its size disjoint from its image.
 
 * `Finset.image_filter_mem_subset`: the image under `f` of the elements of `s` that `f` maps into
   `t` lies in `t`.
@@ -32,6 +37,8 @@ import Mathlib.Data.Finset.BooleanAlgebra
 * `Finset.subset_union_image_of_forall_mem_or_mem`,
   `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
   `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
+* `Finset.mem_union_image_add_iff_of_le`, `Finset.add_mem_union_image_add_iff`: membership in the
+  union `s ∪ (t + k)` of two finsets of natural numbers, with `s` in `[0, k]` and `t` in `[1, ∞)`.
 -/
 
 public section
@@ -134,5 +141,56 @@ theorem card_le_two_mul_card_of_forall_mem_or_mem {c : β → β} (hc : Function
     _ ≤ #t + #(t.image c) := card_union_le _ _
     _ ≤ #t + #t := Nat.add_le_add_left card_image_le _
     _ = 2 * #t := by omega
+
+section NatShift
+
+variable {s t : Finset ℕ} {i k : ℕ}
+
+/-- If `0 ∉ t`, then every element of `t + k` is greater than `k`, so a number `i ≤ k` lies in
+`s ∪ (t + k)` exactly when it lies in `s`. -/
+theorem mem_union_image_add_iff_of_le (ht : 0 ∉ t) (hi : i ≤ k) :
+    i ∈ s ∪ t.image (· + k) ↔ i ∈ s := by
+  rw [mem_union, or_iff_left]
+  intro h
+  obtain ⟨j, hj, rfl⟩ := mem_image.1 h
+  obtain rfl : j = 0 := by omega
+  exact ht hj
+
+/-- If every element of `s` is at most `k`, then for `0 < i` the number `i + k` lies in
+`s ∪ (t + k)` exactly when `i` lies in `t`. -/
+theorem add_mem_union_image_add_iff (hs : ∀ j ∈ s, j ≤ k) (hi : 0 < i) :
+    i + k ∈ s ∪ t.image (· + k) ↔ i ∈ t := by
+  rw [mem_union, or_iff_right fun h => by have := hs _ h; omega]
+  simp
+
+end NatShift
+
+/-- If `f` is injective on `s` and moves every element of `s`, some subset of `s` containing
+at least a third of its elements is disjoint from its image under `f`. -/
+theorem exists_subset_disjoint_image (s : Finset β) {f : β → β} (hf : Set.InjOn f s)
+    (hne : ∀ x ∈ s, f x ≠ x) :
+    ∃ t ⊆ s, Disjoint t (t.image f) ∧ #s ≤ 3 * #t := by
+  classical
+  let C := s.powerset.filter fun t ↦ Disjoint t (t.image f)
+  obtain ⟨t, ht, hmax⟩ := C.exists_max_image card ⟨∅, by simp [C]⟩
+  simp only [C, mem_filter, mem_powerset] at ht hmax
+  refine ⟨t, ht.1, ht.2, ?_⟩
+  let u := s.filter fun x ↦ f x ∈ t
+  have hu : #u ≤ #t := card_le_card_of_injOn f (fun _ hx ↦ (mem_filter.1 hx).2)
+    (hf.mono (filter_subset _ _))
+  have hcov : s ⊆ t ∪ t.image f ∪ u := by
+    intro x hx
+    by_contra h
+    simp only [u, mem_union, mem_filter, hx, true_and, not_or] at h
+    obtain ⟨⟨hxt, hxf⟩, hfx⟩ := h
+    have := hmax (insert x t) ⟨insert_subset hx ht.1, by
+      simp only [image_insert, disjoint_insert_left, disjoint_insert_right, mem_insert, not_or]
+      exact ⟨⟨hne x hx, hfx⟩, hxf, ht.2⟩⟩
+    rw [card_insert_of_notMem hxt] at this
+    omega
+  have := (card_le_card hcov).trans ((card_union_le _ _).trans
+    (Nat.add_le_add (card_union_le _ _) hu))
+  have := card_image_le (s := t) (f := f)
+  omega
 
 end Finset

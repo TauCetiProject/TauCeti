@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Subgraph
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
+import TauCeti.Combinatorics.Graph.Matching.OfSimpleGraph
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
@@ -72,6 +73,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 
 * `SimpleGraph.Subgraph.maximal_isMatching_iff`: a matching is maximal precisely when its vertex
   set is a vertex cover of `G`.
+* `SimpleGraph.Subgraph.exists_isMatching_edgeSet_eq`: a set of pairwise disjoint edges of `G` is
+  the edge set of a matching.
 * `SimpleGraph.Subgraph.IsMatching.induce`: a subset of matched vertices closed under matching
   edges inherits a matching.
 * `SimpleGraph.Subgraph.IsMatching.encard_edgeSet_le_encard_of_isVertexCover`: weak duality between
@@ -163,6 +166,19 @@ theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} {u v : V} (hM : M.IsMatchi
   rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
     subgraphOfAdj_verts, Set.disjoint_left]
   exact fun _ hx hy ↦ havoid hx hy
+
+/-- A set of pairwise disjoint edges of `G` is the edge set of a matching of `G`. -/
+theorem exists_isMatching_edgeSet_eq [DecidableEq V] {t : Set (Sym2 V)} (ht : t ⊆ G.edgeSet)
+    (hdisj : t.PairwiseDisjoint Sym2.toFinset) :
+    ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet = t := by
+  refine ⟨G.matchingSubgraph (Subtype.val ⁻¹' t), (G.matchingSubgraph_isMatching_iff _).2 <|
+    Graph.isMatching_def.2
+      ⟨fun e _ x ↦ (Graph.ofSimpleGraph G).not_isLoopAt e x, fun e he f hf hef x hx ↦ ?_⟩, ?_⟩
+  · exact Finset.disjoint_left.1 (hdisj he hf fun h ↦ hef (Subtype.ext h))
+      (Sym2.mem_toFinset.2 ((Graph.inc_ofSimpleGraph G).1 hx.1).2)
+      (Sym2.mem_toFinset.2 ((Graph.inc_ofSimpleGraph G).1 hx.2).2)
+  · rw [edgeSet_matchingSubgraph, Subtype.image_preimage_coe]
+    exact Set.inter_eq_right.2 ht
 
 /-- A subgraph `M` is a maximal matching if and only if it is a matching and its vertex set is a
 vertex cover of `G`. -/

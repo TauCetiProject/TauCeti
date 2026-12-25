@@ -26,6 +26,9 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_compl_le`: a tight set of measures
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
+* `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
+  countably many events of arbitrarily small mass can be removed so that what remains is relatively
+  compact.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -34,6 +37,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
   `TauCeti.isTightMeasureSet_range_dirac_iff`: a family of Dirac masses is tight if and only if
   their atoms lie in one compact set.
+* `Filter.Tendsto.isTightMeasureSet_range_dirac`: the Dirac masses at the terms of a convergent
+  sequence form a tight set.
 * `TauCeti.not_isTightMeasureSet_range_dirac_of_pairwise_le_dist`: the Dirac masses at infinitely
   many points with mutual distances bounded below do not form a tight set.
 -/
@@ -41,7 +46,7 @@ the finitely many exceptional members of a family for which a uniform tail bound
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -63,6 +68,24 @@ theorem _root_.MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_comp
   refine ⟨K, hKc, hKS, fun μ hμ ↦ nonpos_iff_eq_zero.mp <|
     ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun j ↦ ?_⟩
   exact (measure_mono (compl_subset_compl.2 (subset_iUnion K j))).trans (hKS j μ hμ)
+
+/-- **Tightness by removing countably many events.** A set `S` of measures is tight if, for every
+family of positive bounds `ε i` indexed by a countable type, there are events `B i` with
+`P (B i) ≤ ε i` for every `P ∈ S` such that the complement of their union is relatively compact. -/
+theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Countable ι]
+    [MeasurableSpace β] [TopologicalSpace β] {S : Set (Measure β)}
+    (h : ∀ ε : ι → ℝ≥0∞, (∀ i, 0 < ε i) → ∃ B : ι → Set β,
+      (∀ P ∈ S, ∀ i, P (B i) ≤ ε i) ∧ IsCompact (closure (⋃ i, B i)ᶜ)) :
+    IsTightMeasureSet S := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun η hη ↦ ?_
+  obtain ⟨ε, hε, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hη.ne' ι
+  obtain ⟨B, hBS, hB⟩ := h ε hε
+  refine ⟨_, hB, fun P hP ↦ ?_⟩
+  calc P (closure (⋃ i, B i)ᶜ)ᶜ ≤ P (⋃ i, B i) :=
+        measure_mono (compl_subset_comm.1 subset_closure)
+    _ ≤ ∑' i, P (B i) := measure_iUnion_le B
+    _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
+    _ ≤ η := hsum.le
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
@@ -112,6 +135,13 @@ theorem isTightMeasureSet_range_dirac_iff {ι β : Type*} [MeasurableSpace β] [
     isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε _ ↦ ⟨closure K, hK.closure, ?_⟩⟩
   rintro _ ⟨i, rfl⟩
   simp [Measure.dirac_apply' _ isClosed_closure.measurableSet.compl, subset_closure (hKx i)]
+
+/-- The Dirac masses at the terms of a convergent sequence form a tight set of measures. -/
+theorem _root_.Filter.Tendsto.isTightMeasureSet_range_dirac {β : Type*} [MeasurableSpace β]
+    [TopologicalSpace β] [R1Space β] [OpensMeasurableSpace β] {x : ℕ → β} {y : β}
+    (h : Tendsto x atTop (𝓝 y)) : IsTightMeasureSet (range fun n ↦ Measure.dirac (x n)) :=
+  isTightMeasureSet_range_dirac_iff.2 ⟨_, h.isCompact_insert_range,
+    fun n ↦ mem_insert_of_mem _ (mem_range_self n)⟩
 
 /-- The Dirac masses at infinitely many points with mutual distances bounded below by a positive
 constant do not form a tight set of measures. -/

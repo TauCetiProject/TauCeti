@@ -75,6 +75,9 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
   coefficients.
 * `TauCeti.pathClassIntegral_mpullback`, `TauCeti.periodHom_mpullback`,
   `TauCeti.deRhamCohomology.period_map`: naturality of integrals and periods under pullback.
+* `TauCeti.pathClassIntegral_mk_map_eq_sub_of_isPrimitiveOn_mpullback`: if the pullback of a
+  closed form has a global primitive `g`, its integral along the image of a path is the change of
+  `g` along the path.
 * `TauCeti.mpullback_mem_exactForms_one_iff_periodHom_map_eq_zero`: the pullback of a closed form
   along a smooth map from a connected manifold is exact exactly when the periods vanish on the
   image of the fundamental group.
@@ -446,6 +449,18 @@ theorem periodHom_mpullback (hf : ContMDiff I I' 2 f) (hθ : IsSmoothForm I' 1 �
       (periodHom θ (f x)).comp (FundamentalGroup.map ⟨f, hf.continuous⟩ x).toAdditive :=
   -- `FundamentalGroup.map` acts on the underlying path classes by `Path.Homotopic.Quotient.map`
   AddMonoidHom.ext fun _ ↦ pathClassIntegral_mpullback hf hθ hclosed _
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
+/-- **Integration along the image of a path, through a global primitive upstairs.** If `g` is a
+primitive on all of `M` of the pullback of a closed `C¹` form `θ` along a differentiable map `f`,
+then the integral of `θ` along the image under `f` of a path `γ` from `x` to `y` is `g y - g x`. -/
+theorem pathClassIntegral_mk_map_eq_sub_of_isPrimitiveOn_mpullback [IsManifold I 1 M]
+    (hf : MDifferentiable I I' f) (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) {g : M → F}
+    (hg : IsPrimitiveOn (mpullback I I' f θ) g univ) (γ : Path x y) :
+    pathClassIntegral θ (.mk (γ.map hf.continuous)) = g y - g x := by
+  rw [← monodromyIntegral_eq_pathClassIntegral hθ hclosed,
+    ← monodromyIntegral_mpullback (forall_exists_isPrimitiveOn le_rfl hθ hclosed) hf]
+  exact hg.monodromyIntegral_eq_sub (fun _ ↦ ⟨g, univ, mem_univ _, hg⟩) fun _ ↦ mem_univ _
 
 /-! ### Periods of smooth real forms and de Rham cohomology -/
 

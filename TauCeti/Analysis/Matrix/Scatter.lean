@@ -22,6 +22,13 @@ and is symmetric and positive semidefinite. The uncentered, normalized analogue 
 sample mean. `TauCeti.sum_euclideanQuadForm_sub` centers a sum of quadratic forms at that mean;
 this identity is used in Gaussian maximum likelihood estimation.
 
+`TauCeti.scatterMatrix_eq_sum_scatterMatrix_fiber_add_sum_vecMulVec` splits the scatter matrix of
+a sample divided into groups into the within-group scatter, the sum of the scatter matrices of the
+groups, and the between-group scatter of the group means. For two groups with `n₁` and `n₀` points
+and means `m₁` and `m₀`, `TauCeti.scatterMatrix_eq_sum_scatterMatrix_fiber_add_vecMulVec` writes
+the between-group scatter as `n₁ n₀ / n · (m₁ - m₀) (m₁ - m₀)ᵀ`; this is the relation between the
+total and the within-class scatter matrices in two-class linear discriminant analysis.
+
 ## References
 
 * T. W. Anderson, *An Introduction to Multivariate Statistical Analysis*, 3rd ed., Wiley, 2003,
@@ -97,6 +104,48 @@ theorem sum_vecMulVec_sub_eq_scatterMatrix_add (x : ι → EuclideanSpace ℝ d)
     map_sum, map_add, map_smul, InnerProductSpace.symm_toEuclideanLin_rankOne,
     star_trivial] at h
   rwa [← scatterMatrix_eq_sum_vecMulVec] at h
+
+section Fiber
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- **The between-within decomposition of the scatter matrix.** Split a finite sample `x` into the
+fibres of a map `g`. Its scatter matrix is the sum of the scatter matrices of the fibres, each
+about its own mean (the within-group scatter), plus the sum over the fibres of their sizes times
+the outer products of the displacements of their means from the mean of `x` (the between-group
+scatter). -/
+theorem scatterMatrix_eq_sum_scatterMatrix_fiber_add_sum_vecMulVec (g : ι → κ)
+    (x : ι → EuclideanSpace ℝ d) :
+    scatterMatrix x =
+      ∑ k, scatterMatrix (fun i : {i // g i = k} ↦ x i) +
+        ∑ k, (Fintype.card {i // g i = k} : ℝ) •
+          vecMulVec (finiteMean ℝ (fun i : {i // g i = k} ↦ x i) - finiteMean ℝ x).ofLp
+            (finiteMean ℝ (fun i : {i // g i = k} ↦ x i) - finiteMean ℝ x).ofLp := by
+  rw [← Finset.sum_add_distrib, scatterMatrix_eq_sum_vecMulVec, ← Fintype.sum_fiberwise g]
+  exact Finset.sum_congr rfl fun k _ ↦ sum_vecMulVec_sub_eq_scatterMatrix_add _ _
+
+/-- **The between-within decomposition of the scatter matrix for two groups.** Split a finite
+sample `x` into the points with `g i = true`, `n₁` of them with mean `m₁`, and the points with
+`g i = false`, `n₀` of them with mean `m₀`. Its scatter matrix is the sum of the scatter matrices
+of the two groups plus `n₁ n₀ / n` times `(m₁ - m₀) (m₁ - m₀)ᵀ`, where `n` is the size of `x`.
+When a group is empty both the factor `n₁ n₀ / n` and its contribution vanish. -/
+theorem scatterMatrix_eq_sum_scatterMatrix_fiber_add_vecMulVec (g : ι → Bool)
+    (x : ι → EuclideanSpace ℝ d) :
+    scatterMatrix x =
+      ∑ b, scatterMatrix (fun i : {i // g i = b} ↦ x i) +
+        ((Fintype.card {i // g i = true} * Fintype.card {i // g i = false} : ℝ) /
+            Fintype.card ι) •
+          vecMulVec
+            (finiteMean ℝ (fun i : {i // g i = true} ↦ x i) -
+              finiteMean ℝ (fun i : {i // g i = false} ↦ x i)).ofLp
+            (finiteMean ℝ (fun i : {i // g i = true} ↦ x i) -
+              finiteMean ℝ (fun i : {i // g i = false} ↦ x i)).ofLp := by
+  have h := congrArg (toEuclideanCLM (𝕜 := ℝ)).symm
+    (centeredScatter_eq_sum_centeredScatter_fiber_add_rankOne (𝕜 := ℝ) g x)
+  simpa only [map_add, map_sum, map_smul, toEuclideanCLM_symm_rankOne, star_trivial,
+    ← scatterMatrix_def] using h
+
+end Fiber
 
 /-- The scatter matrix of a sample is the sum of the rank-one matrices `xᵢ xᵢᵀ` less the sample
 size times the rank-one matrix `a aᵀ` of the sample mean `a`. -/

@@ -70,8 +70,7 @@ theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
   -- structure sheaf `𝟙_ T.Modules`, whose global sections are `Γ(T, ⊤)`. So the `v i` are
   -- sections of it, and `ex` and `ey` are isomorphisms with it.
   have hv : ⨆ i, (𝟙_ (InvertibleSheaf T)).obj.nonvanishingLocus (v i) = ⊤ :=
-    (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans
-      (hx.iSup_basicOpen_eq_top hcover)
+    iSup_nonvanishingLocus_tensorUnit_eq_top (hx.iSup_basicOpen_eq_top hcover)
   rw [L.comp_projectiveMap s c hcover x, L'.comp_projectiveMap s' c' hcover' y', ← hxy]
   exact (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ex
       fun i ↦ (hex _).symm.trans (hΦv i)).trans

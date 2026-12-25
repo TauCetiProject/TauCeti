@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Skew-adjoint Lie algebras
@@ -72,6 +73,8 @@ composite is not built here.
   `J⁻¹ * Aᵀ * J = -A`.
 * `skewAdjointLieSubalgebra.apply_left`: a skew-adjoint endomorphism moves across its
   form with a sign change, `B (A u) w = -B u (A w)`.
+* `LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra`: a bilinear form is invariant under
+  its skew-adjoint endomorphisms.
 * `skewAdjointLieSubalgebra.exists_apply_self_ne_zero`: a nonzero skew-adjoint endomorphism
   of a nondegenerate alternating form has a nonzero diagonal pairing when two is regular.
 * `skewAdjointLieSubalgebra.eq_zero_of_isSelfAdjoint`: an endomorphism skew-adjoint and
@@ -203,6 +206,14 @@ theorem skewAdjointLieSubalgebra.apply_left {R M : Type*} [CommRing R] [AddCommG
   rw [(LinearMap.mem_skewAdjointSubmodule (A : Module.End R M)).1 A.property u w, Pi.neg_apply,
     map_neg]
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- A bilinear form is invariant under the Lie algebra of its skew-adjoint endomorphisms. -/
+theorem LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (B : BilinForm R M) :
+    B.lieInvariant (skewAdjointLieSubalgebra B) := fun X u w ↦ by
+  simpa only [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply] using
+    skewAdjointLieSubalgebra.apply_left X u w
+
 /-- A nonzero skew-adjoint endomorphism of a nondegenerate alternating form is detected
 by a diagonal value when two is regular. -/
 theorem skewAdjointLieSubalgebra.exists_apply_self_ne_zero {R M : Type*} [CommRing R]
@@ -269,10 +280,8 @@ variable {B : BilinForm R L}
 `B ⁅x, y⁆ z = -B y ⁅x, z⁆`, read with `x` held fixed, says that `ad x` is skew-adjoint for `B`. -/
 theorem ad_mem_skewAdjointSubmodule (hB : B.lieInvariant L) (x : L) :
     _root_.LieAlgebra.ad R L x ∈ B.skewAdjointSubmodule := by
-  rw [LinearMap.mem_skewAdjointSubmodule]
-  intro y z
-  simp only [Pi.neg_apply, _root_.LieAlgebra.ad_apply, map_neg]
-  exact hB x y z
+  rw [LinearMap.mem_skewAdjointSubmodule, LieAlgebra.ad_eq_toEnd]
+  exact hB.isSkewAdjoint_toEnd x
 
 end SkewAdjoint
 

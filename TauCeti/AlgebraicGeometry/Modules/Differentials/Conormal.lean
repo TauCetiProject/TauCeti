@@ -314,8 +314,7 @@ private theorem surjective_conormalKernelLift_app (U : X.affineOpens) :
     simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, zero_apply] using
       ConcreteCategory.congr_hom h y
   obtain ⟨x, hx⟩ := (I.conormalMap_exact_on_affine R U _).mp hy
-  refine ⟨x, ?_⟩
-  apply (ModuleCat.mono_iff_injective ((sectionsFunctor V).map (kernel.ι g))).mp inferInstance
+  refine ⟨x, (kernel.ι g).app_injective_of_mono V ?_⟩
   exact (I.conormalKernelLift_ι_app R V x).trans hx
 
 /-- The conormal sequence of a closed subscheme is exact at the restricted ambient

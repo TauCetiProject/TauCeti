@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Gauge
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
-import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
 # The gauge action of the projective general linear group on connection matrices
@@ -27,16 +24,10 @@ modulo scalars, over every coefficient ring `B`. Not every point of `PGLₙ(B)` 
 matrix; it does when `B` is local
 (`TauCeti.ProjectiveGeneralLinear.mapPointsFunctor_conjugationMap_app_surjective`).
 
-As an application, all connections on the trivial `PGLₙ`-torsor over the formal disc over a
-`ℚ`-algebra are isomorphic, because this holds for connection matrices
-(`PowerSeries.matrixGauge_constantCoeff_bijective`).
-
 ## Main results
 
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_pointOfMatrix_tangentOfMatrix`: the gauge action in
   terms of matrices.
-* `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`: any two `PGLₙ`-connections
-  on the formal disc over a `ℚ`-algebra are isomorphic.
 -/
 
 public section
@@ -65,21 +56,6 @@ theorem pointGauge_pointOfMatrix_tangentOfMatrix (D : Derivation R B B) (g : GL 
   rw [GeneralLinear.tangentLinearEquivMatrix_apply, pointOfMatrix_pointsMulEquiv,
     ← GeneralLinear.tangentMatrix_pointGauge, tangentOfMatrix_tangentMatrix,
     tangentOfMatrix_tangentMatrix, Derivation.derivationComp_pointGauge]
-
-open scoped PowerSeries in
-/-- **Any two `PGLₙ`-connections on the formal disc are isomorphic**, over a `ℚ`-algebra
-`R`. -/
-theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
-    (d d' : Derivation R (coordinateHopfAlgebra n R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) R⟦X⟧)) :
-    CategoryTheory.IsIsomorphic
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d)
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d') := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
-  obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
-  obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
-  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
-    ⟨pointOfMatrix n g, by rw [pointGauge_pointOfMatrix_tangentOfMatrix, hg]⟩
 
 end
 
