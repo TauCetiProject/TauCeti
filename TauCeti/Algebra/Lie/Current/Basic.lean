@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.RingTheory.HahnSeries.PowerSeries
 
@@ -37,7 +38,8 @@ make the filtration independent of a choice of basis. A power-series current tha
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
 `L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
-below some order is the coefficient family of a current.
+below some order is the coefficient family of a current. The coefficients also detect the currents
+`W((t))` in a submodule `W` with free quotient `L ⧸ W`.
 
 Polynomial currents embed through `LieAlgebra.ExtendScalars.map` and the existing
 Laurent-polynomial inclusion. Their coefficients agree with Mathlib's
@@ -135,6 +137,27 @@ theorem ext [Module.Free R L] {u v : currentAlgebra R L}
   apply HahnModule.tensorProductToHahnModule_injective
   ext n
   simpa only [HahnModule.coeff_tensorProductToHahnModule] using h n
+
+/-- The coefficients of the image of a formal current under a linear map of coefficient modules. -/
+@[simp]
+theorem coeff_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    (u : currentAlgebra R L) (n : ℤ) :
+    coeff R V n (f.baseChange R⸨X⸩ u) = f (coeff R L n u) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul g x => simp
+  | add u v hu hv => simp only [map_add, hu, hv]
+
+variable {R L} in
+/-- A formal current lies in the extension of scalars of a submodule `W` exactly when all its
+coefficients lie in `W`, provided that `L ⧸ W` is free. -/
+theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Free R (L ⧸ W)]
+    {u : currentAlgebra R L} : u ∈ W.baseChange R⸨X⸩ ↔ ∀ n, coeff R L n u ∈ W := by
+  rw [← W.ker_mkQ, ← LinearMap.ker_baseChange_of_surjective _ _ W.mkQ_surjective,
+    LinearMap.mem_ker]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ext R _ fun n ↦ ?_⟩
+  · rw [LinearMap.mem_ker, ← coeff_baseChange, h, map_zero]
+  · rw [coeff_baseChange, map_zero]
+    exact h n
 
 /-- Over a finite coefficient module, every coefficient family vanishing below some order is the
 coefficient family of a formal current. Freeness is not needed. -/

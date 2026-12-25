@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -74,6 +75,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   `Φ ⁅x, y⁆ = 0`.
 * `LinearMap.BilinForm.lieInvariant.isAdjointPair_toEnd_neg`: for an invariant form the action of
   `-x` is a left adjoint of the action of `x`.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpace`: an invariant form pairs
+  the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -223,6 +226,31 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
 theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
     LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) :=
   fun y z ↦ by simpa using hΦ.isSkewAdjoint_toEnd (-x) y z
+
+/-- **An invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero** unless
+`χ + ψ = 0`. -/
+theorem apply_eq_zero_of_mem_genWeightSpace [LieRing.IsNilpotent L] [NoZeroDivisors R]
+    (hΦ : Φ.lieInvariant L) {χ ψ : L → R} (h : χ + ψ ≠ 0) {m n : M}
+    (hm : m ∈ LieModule.genWeightSpace M χ) (hn : n ∈ LieModule.genWeightSpace M ψ) :
+    Φ m n = 0 := by
+  obtain ⟨t, ht⟩ := Function.ne_iff.1 h
+  obtain ⟨i, hi⟩ := (LieModule.mem_genWeightSpace M χ m).1 hm t
+  obtain ⟨j, hj⟩ := (LieModule.mem_genWeightSpace M ψ n).1 hn t
+  clear hm hn
+  induction i generalizing m n j with
+  | zero => simp_all
+  | succ i ihi =>
+    induction j generalizing n with
+    | zero => simp_all
+    | succ j ihj =>
+      -- By induction `Φ` vanishes on `(⁅t, m⁆ - χ t • m, n)` and on `(m, ⁅t, n⁆ - ψ t • n)`.
+      have h₁ := ihi (by rwa [pow_succ, mul_apply_eq_comp] at hi) _ hj
+      have h₂ := ihj (by rwa [pow_succ, mul_apply_eq_comp] at hj)
+      simp only [LinearMap.sub_apply, LieModule.toEnd_apply_apply, LinearMap.smul_apply,
+        one_apply_eq_self, map_sub, map_smul, smul_eq_mul] at h₁ h₂
+      refine (mul_eq_zero.1 ?_).resolve_left ht
+      rw [Pi.add_apply]
+      linear_combination hΦ t m n - h₁ - h₂
 
 end LinearMap.BilinForm.lieInvariant
 
