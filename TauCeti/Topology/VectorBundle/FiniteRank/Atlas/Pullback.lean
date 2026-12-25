@@ -215,7 +215,7 @@ theorem pullbackFunctor_comp_fiberFunctor (x : X) :
 
 /-- Pulling back a bundle morphism between trivial atlases of constant ranks composes its operator
 family with the map. -/
-theorem trivialConstHomAddEquiv_pullbackMap {m n : ℕ}
+@[simp] theorem trivialConstHomAddEquiv_pullbackMap {m n : ℕ}
     (g : trivial 𝕜 Y (.const Y m) ⟶ trivial 𝕜 Y (.const Y n)) :
     trivialConstHomAddEquiv m n (pullbackMap f g) = (trivialConstHomAddEquiv m n g).comp f :=
   ContinuousMap.ext fun x ↦ (trivialConstHomAddEquiv_apply (X := X) _ x).trans <|

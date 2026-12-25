@@ -56,8 +56,8 @@ relative group of the restriction functor
 ## Main results
 
 * `TauCeti.RelativeTopologicalKZero.homotopySubgroup_eq_bot`,
-  `TauCeti.RelativeTopologicalKZero.mk_injective`: for a closed subspace of a paracompact Hausdorff
-  space, homotopy imposes no further relation.
+  `TauCeti.RelativeTopologicalKZero.mk_injective`: for a closed subspace of a paracompact R₁ space,
+  homotopy imposes no further relation.
 * `TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`: excision.
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
   `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback_ordinaryPairQuotient`:
@@ -82,21 +82,21 @@ open FiniteRankAtlas
 
 universe u u' v
 
-variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [T2Space X] {Y : Set X}
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] {Y : Set X}
 
 /-! ### Homotopies do not change stable classes -/
 
-/-- For a closed subspace `Y` of a paracompact Hausdorff space, the homotopy relations already hold
-in the relative group of the restriction functor. -/
-theorem homotopySubgroup_eq_bot [ParacompactSpace X] (hY : IsClosed Y) :
+/-- For a closed subspace `Y` of a paracompact R₁ space, the homotopy relations already hold in
+the relative group of the restriction functor. -/
+theorem homotopySubgroup_eq_bot [ParacompactSpace X] [R1Space X] (hY : IsClosed Y) :
     homotopySubgroup (𝕜 := 𝕜) Y = ⊥ := by
   refine eq_bot_iff.2 (homotopySubgroup_le_iff.2 fun A D σ₀ σ₁ h ↦ ?_)
   obtain ⟨γ, rfl⟩ := exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic hY h
   rw [AddSubgroup.mem_bot, RelativeK0.of_trans, RelativeK0.of_mapIso, zero_add, sub_self]
 
-/-- For a closed subspace `Y` of a paracompact Hausdorff space, the relative group of the
-restriction functor maps injectively to `K(X, Y)`. -/
-theorem mk_injective [ParacompactSpace X] (hY : IsClosed Y) :
+/-- For a closed subspace `Y` of a paracompact R₁ space, the relative group of the restriction
+functor maps injectively to `K(X, Y)`. -/
+theorem mk_injective [ParacompactSpace X] [R1Space X] (hY : IsClosed Y) :
     Function.Injective (mk : RelativeK0.{max u v} (restrictFunctor 𝕜 X Y) → _) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   rwa [mk_eq_zero_iff, homotopySubgroup_eq_bot hY, AddSubgroup.mem_bot] at hz
@@ -107,11 +107,12 @@ variable [CompactSpace X]
 
 section Excision
 
-variable {X' : Type u'} [TopologicalSpace X'] [CompactSpace X'] [T2Space X'] {Y' : Set X'}
+variable [R1Space X] {X' : Type u'} [TopologicalSpace X'] [CompactSpace X'] [T2Space X']
+  {Y' : Set X'}
 
-/-- **Excision.** Let `f : (X, Y) → (X', Y')` be a map of compact Hausdorff pairs, with `Y'` closed,
-that is a bijection from `X ∖ Y` onto `X' ∖ Y'`. Then pullback `K(X', Y') → K(X, Y)` is
-bijective. -/
+/-- **Excision.** Let `f : (X, Y) → (X', Y')` be a map of compact pairs, with `X` an R₁ space, `X'`
+Hausdorff and `Y'` closed, that is a bijection from `X ∖ Y` onto `X' ∖ Y'`. Then pullback
+`K(X', Y') → K(X, Y)` is bijective. -/
 theorem pullback_bijective_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) : Function.Bijective (pullback 𝕜 f hf) := by
   have hY : IsClosed Y := by
@@ -140,9 +141,9 @@ theorem pullback_bijective_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY'
     exact ⟨mk z, pullback_mk f hf z⟩
 
 variable (𝕜) in
-/-- The excision isomorphism `K(X', Y') ≃+ K(X, Y)`, given by pullback along a map of compact
-Hausdorff pairs `f : (X, Y) → (X', Y')`, with `Y'` closed, that is a bijection from `X ∖ Y` onto
-`X' ∖ Y'`. -/
+/-- The excision isomorphism `K(X', Y') ≃+ K(X, Y)`, given by pullback along a map of compact pairs
+`f : (X, Y) → (X', Y')`, with `X` an R₁ space, `X'` Hausdorff and `Y'` closed, that is a bijection
+from `X ∖ Y` onto `X' ∖ Y'`. -/
 noncomputable def excisionAddEquiv (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) :
     RelativeTopologicalKZero 𝕜 X' Y' ≃+ RelativeTopologicalKZero 𝕜 X Y :=
@@ -171,7 +172,7 @@ end Excision
 
 /-- **Excision for closed subspaces.** If a compact Hausdorff space `X` is the union of closed
 subspaces `Z` and `Y`, then restriction `K(X, Y) → K(Z, Z ∩ Y)` is bijective. -/
-theorem pullback_subtypeVal_bijective {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
+theorem pullback_subtypeVal_bijective [T2Space X] {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
     (h : Z ∪ Y = Set.univ) :
     Function.Bijective (pullback 𝕜 (.subtypeVal Z) (Set.mapsTo_preimage Subtype.val Y)) := by
   have := isCompact_iff_compactSpace.1 hZ.isCompact
@@ -183,14 +184,14 @@ theorem pullback_subtypeVal_bijective {Z : Set X} (hZ : IsClosed Z) (hY : IsClos
 
 section Quotient
 
-variable {Z : Type u'} [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] {z₀ : Z}
+variable [R1Space X] {Z : Type u'} [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] {z₀ : Z}
 
 variable (𝕜) in
-/-- **Comparison with the reduced group of a quotient.** Let `p : X → Z` be a map of compact
-Hausdorff spaces that collapses `Y` to the point `z₀` and is a bijection from `X ∖ Y` onto
-`Z ∖ {z₀}`. Then `K(X, Y)` is the reduced `K⁰` of `Z` at `z₀`: pullback along `p` identifies
-`K(Z, {z₀})` with `K(X, Y)`, and `K(Z, {z₀})` is the reduced group. For a nonempty `Y` such a `Z` is
-the quotient `X/Y`. -/
+/-- **Comparison with the reduced group of a quotient.** Let `p : X → Z` be a map from a compact
+R₁ space to a compact Hausdorff space that collapses `Y` to the point `z₀` and is a bijection from
+`X ∖ Y` onto `Z ∖ {z₀}`. Then `K(X, Y)` is the reduced `K⁰` of `Z` at `z₀`: pullback along `p`
+identifies `K(Z, {z₀})` with `K(X, Y)`, and `K(Z, {z₀})` is the reduced group. For a nonempty `Y`
+such a `Z` is the quotient `X/Y`. -/
 noncomputable def addEquivReducedOfBijOn (p : C(X, Z)) (hp : Set.MapsTo p Y {z₀})
     (hbij : Set.BijOn p Yᶜ {z₀}ᶜ) :
     RelativeTopologicalKZero 𝕜 X Y ≃+ TopologicalKZero.reduced 𝕜 z₀ :=
@@ -224,7 +225,7 @@ theorem topologicalKZeroPullback_addEquivReducedOfBijOn (p : C(X, Z)) (hp : Set.
 the points `z₀` and `z₀'`, and let `f : (X, Y) → (X', Y')` and `g : (Z, z₀) → (Z', z₀')` satisfy
 `g ∘ p = p' ∘ f`. Then the comparisons turn pullback along `f` into pullback along `g`. -/
 theorem addEquivReducedOfBijOn_naturality {X' : Type*} [TopologicalSpace X'] [CompactSpace X']
-    [T2Space X'] {Y' : Set X'} {Z' : Type*} [TopologicalSpace Z'] [CompactSpace Z'] [T2Space Z']
+    [R1Space X'] {Y' : Set X'} {Z' : Type*} [TopologicalSpace Z'] [CompactSpace Z'] [T2Space Z']
     {z₀' : Z'} {p : C(X, Z)} (hp : Set.MapsTo p Y {z₀}) (hbij : Set.BijOn p Yᶜ {z₀}ᶜ)
     {p' : C(X', Z')} (hp' : Set.MapsTo p' Y' {z₀'}) (hbij' : Set.BijOn p' Y'ᶜ {z₀'}ᶜ)
     {f : C(X, X')} (hf : Set.MapsTo f Y Y') {g : C(Z, Z')} (hg : g z₀ = z₀')
@@ -238,9 +239,9 @@ theorem addEquivReducedOfBijOn_naturality {X' : Type*} [TopologicalSpace X'] [Co
   rw [hw, addEquivReducedOfBijOn_pullback, addEquivReducedOfBijOn_pullback, coe_addEquivReduced,
     coe_addEquivReduced, toTopologicalKZero_pullback]
 
-/-- **The exact sequence of a quotient.** Let `p : X → Z` be a map of compact Hausdorff spaces that
-collapses `Y` to the point `z₀` and is a bijection from `X ∖ Y` onto `Z ∖ {z₀}`. Then
-`Kred(Z) → K⁰(X) → K⁰(Y)` is exact at `K⁰(X)`. -/
+/-- **The exact sequence of a quotient.** Let `p : X → Z` be a map from a compact R₁ space to a
+compact Hausdorff space that collapses `Y` to the point `z₀` and is a bijection from `X ∖ Y` onto
+`Z ∖ {z₀}`. Then `Kred(Z) → K⁰(X) → K⁰(Y)` is exact at `K⁰(X)`. -/
 theorem exact_reduced_topologicalKZeroPullback (p : C(X, Z)) (hp : Set.MapsTo p Y {z₀})
     (hbij : Set.BijOn p Yᶜ {z₀}ᶜ) :
     Function.Exact (fun a : TopologicalKZero.reduced 𝕜 z₀ ↦ TopologicalKZero.pullback 𝕜 p a)
@@ -261,6 +262,8 @@ end Quotient
 section PairQuotient
 
 open TopPair
+
+variable [T2Space X]
 
 -- The ambient space of the pair `ofSubset (X := TopCat.of X) Y` is `X` only after unfolding
 -- `ofSubset` and `TopCat.of`, so the proofs below give `X` explicitly, for unification and instance
