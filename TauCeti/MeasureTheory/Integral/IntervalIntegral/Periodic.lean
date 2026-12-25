@@ -428,27 +428,54 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
   have h := hf.intervalIntegral_add_eq (-T / 2) 0
   rwa [zero_add, show -T / 2 + T = T / 2 by ring] at h
 
-/-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
-`f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
-any period `(t, t + T]` as `f`. -/
+/-- **Integer dilations preserve integrals over a period.** For a `T`-periodic function
+`f : ℝ → [0, ∞]`, measurable or not, and a nonzero integer `n`, the function `x ↦ f (n x)` has the
+same integral over any period `(t, t + T]` as `f`. -/
 theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ}
-    (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
+    (hf : Periodic f T) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
     ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
   rcases le_or_gt T 0 with hT | hT
   · simp [Ioc_eq_empty (show ¬t < t + T by linarith)]
   -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
   -- preserves its Haar measure.
   have : Fact (0 < T) := ⟨hT⟩
-  have hg : Measurable hf.lift :=
-    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
   have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
     rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
+  have hmp := Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn
+  have key : ∫⁻ y : AddCircle T, hf.lift (n • y) = ∫⁻ y : AddCircle T, hf.lift y := by
+    refine le_antisymm ?_ ?_
+    -- A measurable minorant `u` of `y ↦ f (n y)` is dominated by a measurable function of `n • y`,
+    -- the supremum of `u` over the preimages of a point.
+    · obtain ⟨u, hu, hle, heq⟩ :=
+        exists_measurable_le_lintegral_eq volume fun y : AddCircle T ↦ hf.lift (n • y)
+      have : Countable {k : AddCircle T | n • k = 0} :=
+        ((AddCircle.finite_torsion T (Int.natAbs_pos.2 hn)).subset fun k hk ↦
+          natAbs_nsmul_eq_zero.2 hk).countable.to_subtype
+      let s (z : AddCircle T) : AddCircle T := ((AddCircle.equivIco T 0 z : ℝ) / n : ℝ)
+      have hs (z : AddCircle T) : n • s z = z := by
+        rw [← AddCircle.coe_zsmul, zsmul_eq_mul, mul_div_cancel₀ _ (Int.cast_ne_zero.2 hn),
+          AddCircle.coe_equivIco]
+      have hsm : Measurable s := AddCircle.measurable_mk'.comp
+        ((measurable_subtypeVal.comp (AddCircle.measurableEquivIco T 0).measurable).div_const _)
+      let w (z : AddCircle T) : ℝ≥0∞ := ⨆ k : {k : AddCircle T | n • k = 0}, u (s z + k)
+      have hw : Measurable w := .iSup fun k ↦ hu.comp (hsm.add_const _)
+      rw [heq]
+      calc ∫⁻ y, u y ≤ ∫⁻ y, w (n • y) := lintegral_mono fun y ↦ by
+            refine le_iSup_of_le ⟨y - s (n • y), by simp [smul_sub, hs]⟩ ?_
+            simp
+        _ = ∫⁻ y, w y := hmp.lintegral_comp hw
+        _ ≤ ∫⁻ y, hf.lift y := lintegral_mono fun z ↦ iSup_le fun k ↦
+            (hle _).trans_eq
+            (show hf.lift (n • (s z + k)) = hf.lift z by rw [smul_add, hs, k.property, add_zero])
+    · obtain ⟨v, hv, hle, heq⟩ :=
+        exists_measurable_le_lintegral_eq volume (hf.lift : AddCircle T → ℝ≥0∞)
+      rw [heq, ← hmp.lintegral_comp hv]
+      exact lintegral_mono fun y ↦ hle _
   calc ∫⁻ x in Ioc t (t + T), f (n * x)
       = ∫⁻ x in Ioc t (t + T), hf.lift (n • (x : AddCircle T)) := by simp_rw [h₁]
     _ = ∫⁻ y : AddCircle T, hf.lift (n • y) :=
       AddCircle.lintegral_preimage T t (fun y ↦ hf.lift (n • y))
-    _ = ∫⁻ y : AddCircle T, hf.lift y :=
-      (Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn).lintegral_comp hg
+    _ = ∫⁻ y : AddCircle T, hf.lift y := key
     _ = ∫⁻ x in Ioc t (t + T), f x := by
       rw [← AddCircle.lintegral_preimage T t]
       simp only [Periodic.lift_coe]

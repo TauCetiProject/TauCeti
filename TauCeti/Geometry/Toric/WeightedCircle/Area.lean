@@ -120,13 +120,6 @@ phase `θ` of `z₂ ^ a conj z₁ ^ b`. -/
 private def orbitIntegrand (F : ℂ × ℂ → ℝ≥0∞) (s θ : ℝ) : ℝ≥0∞ :=
   F (weightedSliceFst a b ε (circleMap 0 √s (θ / a)))
 
-private theorem measurable_orbitIntegrand {F : ℂ × ℂ → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun p : ℝ × ℝ ↦ orbitIntegrand a b ε F p.1 p.2 := by
-  unfold orbitIntegrand
-  refine hF.comp (continuous_weightedSliceFst.comp ?_).measurable
-  exact (Real.circleMap.continuous (c := 0)).comp
-    ((Real.continuous_sqrt.comp continuous_fst).prodMk (continuous_snd.div_const _))
-
 /-- For an invariant `F`, the orbit integrand is `2π`-periodic in the phase. -/
 private theorem periodic_orbitIntegrand [NeZero a] (hab : a.Coprime b) {F : ℂ × ℂ → ℝ≥0∞}
     (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z) {s : ℝ}
@@ -202,7 +195,7 @@ private def orbitPhaseIntegral (F : ℂ × ℂ → ℝ≥0∞) (s : ℝ) : ℝ�
 of `G` over the disc is the integral against `ρ dρ` of the phase integrals of the orbit integrand
 at `s ρ`. -/
 private theorem setLIntegral_weightedSliceDisc_eq [NeZero a] (hab : a.Coprime b)
-    {F : ℂ × ℂ → ℝ≥0∞} (hFm : Measurable F)
+    {F : ℂ × ℂ → ℝ≥0∞}
     (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z)
     {c : ℕ} [NeZero c] {G : ℂ → ℝ≥0∞} (hG : Measurable G) {s : ℝ → ℝ} {n : ℤ} (hn : n ≠ 0)
     (hs : ∀ ρ, 0 < ρ → c * ρ ^ 2 < 2 * ε → 0 ≤ s ρ ∧ b * s ρ ≤ 2 * ε)
@@ -230,8 +223,7 @@ private theorem setLIntegral_weightedSliceDisc_eq [NeZero a] (hab : a.Coprime b)
       linarith
     obtain ⟨hs₀, hsb⟩ := hs ρ hρ hρc
     simp_rw [g, indicator_of_mem ((hmem _).2 hρR), hGs ρ hρ hρc]
-    have h := (periodic_orbitIntegrand hab hF hs₀ hsb).setLIntegral_Ioc_comp_int_mul
-      ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left) hn 0
+    have h := (periodic_orbitIntegrand hab hF hs₀ hsb).setLIntegral_Ioc_comp_int_mul hn 0
     rw [zero_add] at h
     rw [orbitPhaseIntegral, ← h]
   · rw [indicator_of_notMem (show ρ ∉ Iio _ from hρR)]
@@ -246,7 +238,7 @@ private theorem setLIntegral_weightedSliceFst_eq [NeZero a] [NeZero b] (hab : a.
     ∫⁻ w in weightedSliceDisc b ε, F (weightedSliceFst a b ε w) =
       ∫⁻ ρ in Ioo 0 √(2 * ε / b), ENNReal.ofReal ρ * orbitPhaseIntegral (a := a) (b := b)
         (ε := ε) F (ρ ^ 2) :=
-  setLIntegral_weightedSliceDisc_eq hab hFm hF (hFm.comp continuous_weightedSliceFst.measurable)
+  setLIntegral_weightedSliceDisc_eq hab hF (hFm.comp continuous_weightedSliceFst.measurable)
     (Int.natCast_ne_zero.2 (NeZero.ne a)) (fun ρ _ hρb ↦ ⟨sq_nonneg ρ, hρb.le⟩)
     fun ρ hρ _ φ ↦ by rw [Int.cast_natCast]; exact apply_weightedSliceFst_circleMap hρ.le φ
 
@@ -260,7 +252,7 @@ private theorem setLIntegral_weightedSliceSnd_eq [NeZero a] [NeZero b] (hab : a.
       ∫⁻ σ in Ioo 0 √(2 * ε / a), ENNReal.ofReal σ * orbitPhaseIntegral (a := a) (b := b)
         (ε := ε) F ((2 * ε - a * σ ^ 2) / b) := by
   have hb : (0 : ℝ) < b := by exact_mod_cast NeZero.pos b
-  refine setLIntegral_weightedSliceDisc_eq hab hFm hF
+  refine setLIntegral_weightedSliceDisc_eq hab hF
     (hFm.comp continuous_weightedSliceSnd.measurable)
     (neg_ne_zero.2 (Int.natCast_ne_zero.2 (NeZero.ne b)))
     (fun σ _ hσa ↦ ⟨div_nonneg (by linarith) hb.le, by rw [mul_div_cancel₀ _ hb.ne']; nlinarith⟩)
