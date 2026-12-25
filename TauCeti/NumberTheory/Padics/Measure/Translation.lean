@@ -77,16 +77,9 @@ theorem psiSeries_binomialSeries_mul_mul (b : ℤ_[p]) (F : ℤ_[p]⟦X⟧) :
     psiSeries p (binomialSeries ℤ_[p] ((p : ℤ_[p]) * b) * F) =
       binomialSeries ℤ_[p] b * psiSeries p F := by
   obtain ⟨μ, rfl⟩ := amiceTransformEquiv.surjective F
-  -- translation by `c` is the action of `(c, 1) ∈ P(ℤ_p)`
-  have htrans (c : ℤ_[p]) (ν : D(ℤ_[p], ℤ_[p])) :
-      map (ContinuousMap.addRight c) ν = affineRep p ℤ_[p] ⟨.ofAdd c, 1⟩ ν := by
-    rw [affineRep_apply]
-    congr 2
-    ext x
-    simp [AffineGroup.smul_def, add_comm]
   -- `ψ ∘ (p b, 1) = (b, 1) ∘ ψ`
   have hψ := LinearMap.congr_fun (psiMeasure_comp_affineRep (R := ℤ_[p]) b 1) μ
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← htrans, ← htrans] at hψ
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, affineRep_ofAdd_one, affineRep_ofAdd_one] at hψ
   rw [amiceTransformEquiv_apply, ← amiceTransform_map_addRight, psiSeries_amiceTransform, hψ,
     amiceTransform_map_addRight, psiSeries_amiceTransform]
 

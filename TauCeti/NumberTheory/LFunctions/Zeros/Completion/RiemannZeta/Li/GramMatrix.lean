@@ -100,11 +100,8 @@ theorem hasSum_dotProduct_mulVec_liGramMatrix_of_riemannHypothesis (hRH : Rieman
   · ext ρ
     rcases eq_or_ne (zetaZeroMult ρ) 0 with hm | hm
     · simp [hm]
-    have hρ : 1 - conj ρ = ρ := by
-      have hre := riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero.mp hRH ρ hm
-      apply Complex.ext <;> norm_num [hre]
-    simp only [hρ, ofReal_mul, ofReal_natCast, ofReal_pow, ← mul_conj', map_sum, map_mul,
-      conj_ofReal, Finset.sum_mul, Finset.mul_sum]
+    simp only [one_sub_conj_eq_of_riemannHypothesis hRH hm, ofReal_mul, ofReal_natCast, ofReal_pow,
+      ← mul_conj', map_sum, map_mul, conj_ofReal, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     ring
