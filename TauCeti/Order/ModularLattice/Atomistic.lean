@@ -26,6 +26,8 @@ element, and no semimodularity; and passing to intervals needs no finiteness.
 
 * `IsAtom.covBy_sup_iff`: in an upper modular lattice, the join `a ⊔ b` of an atom `a` with `b`
   covers `b` exactly when `a ≰ b`. The dual is `IsCoatom.inf_covBy_iff`.
+* `TauCeti.isUpperModularLattice_iff_forall_isAtom_covBy_sup`: for an atomistic lattice, this
+  property of the atoms is equivalent to upper modularity.
 * `Set.Icc.instIsUpperModularLattice`, `Set.Icc.instIsAtomistic`: closed intervals of an upper
   modular lattice are upper modular, and they are atomistic if the lattice is moreover atomistic
   and has a least element. The dual of the first is `Set.Icc.instIsLowerModularLattice`.
@@ -69,6 +71,25 @@ theorem IsAtom.covBy_sup_iff [OrderBot α] [IsUpperModularLattice α] {a b : α}
   refine ⟨fun h hab ↦ h.ne (sup_eq_right.2 hab).symm, fun h ↦ covBy_sup_of_inf_covBy_left ?_⟩
   rw [(ha.not_le_iff_disjoint.1 h).eq_bot]
   exact ha.bot_covBy
+
+/-- An atomistic lattice is upper modular exactly when the join of an atom `a` with an element `b`
+not above `a` always covers `b`. -/
+@[to_dual isLowerModularLattice_iff_forall_isCoatom_inf_covBy
+/-- A coatomistic lattice is lower modular exactly when every element `b` covers its meet with each
+coatom `a` that is not above `b`. -/]
+theorem TauCeti.isUpperModularLattice_iff_forall_isAtom_covBy_sup [OrderBot α] [IsAtomistic α] :
+    IsUpperModularLattice α ↔ ∀ a b : α, IsAtom a → ¬a ≤ b → b ⋖ a ⊔ b := by
+  refine ⟨fun _ _ _ ha ↦ ha.covBy_sup_iff.2, fun h ↦ ⟨fun {x y} hxy ↦ ?_⟩⟩
+  -- An atom `a` below `x` but not below `x ⊓ y` generates `x` over `x ⊓ y`.
+  obtain ⟨a, ha, hax, hay⟩ : ∃ a, IsAtom a ∧ a ≤ x ∧ ¬a ≤ x ⊓ y := by
+    obtain ⟨S, hS, hatom⟩ := isLUB_atoms x
+    by_contra! H
+    exact hxy.lt.not_ge (hS.2 fun a ha ↦ H a (hatom a ha) (hS.1 ha))
+  have hx : a ⊔ x ⊓ y = x := (hxy.eq_or_eq le_sup_right (sup_le hax hxy.le)).resolve_left
+    fun h ↦ hay (sup_eq_right.1 h)
+  have hxy' : x ⊔ y = a ⊔ y := by
+    rw [← hx, sup_assoc, sup_eq_right.2 (inf_le_right : x ⊓ y ≤ y)]
+  exact hxy' ▸ h a y ha fun hy ↦ hay (le_inf hax hy)
 
 namespace Set.Icc
 
