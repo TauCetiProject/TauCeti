@@ -78,8 +78,10 @@ random spanning tree.
   distinct vertices, every vertex is joined to exactly one of them.
 * `SimpleGraph.mem_rootedForests_pair_of_reachable_of_reachable`: for `a ≠ z`, a forest rooted at
   `{a, z}` is rooted at any pair `{x, y}` with `x` in the tree of `a` and `y` in that of `z`.
-* `SimpleGraph.pathCrossing_eq_one_iff`, `SimpleGraph.pathCrossing_eq_neg_one_iff`: on a spanning
-  tree through `s(x, y)`, the crossing is `1` or `-1` according to the sides of `a` and `z`.
+* `SimpleGraph.pathCrossing_eq_one_iff`, `SimpleGraph.pathCrossing_eq_neg_one_iff`,
+  `SimpleGraph.pathCrossing_eq_zero_iff`: on a spanning tree through `s(x, y)`, the crossing is
+  `1` or `-1` according to the sides of `a` and `z`, and on any spanning tree it is `0` exactly
+  when deleting `s(x, y)` leaves `a` and `z` joined.
 * `SimpleGraph.sum_prod_mul_pathCrossing`: the weighted sum over the spanning trees of the signed
   crossings of an edge, as a difference of weights of forests rooted at `{a, z}`.
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
@@ -521,6 +523,35 @@ theorem pathCrossing_eq_neg_one_iff (hT : T ∈ G.spanningTrees) (h : s(x, y) �
   have hex := not_and_of_mem_spanningTrees hT h a z
   rw [pathCrossing_of_mem h]
   split_ifs <;> simp_all
+
+/-- On a spanning tree, the path from `a` to `z` does not cross `(x, y)` exactly when deleting
+`s(x, y)` leaves `a` and `z` joined. If `s(x, y) ∉ T`, both sides hold. -/
+theorem pathCrossing_eq_zero_iff (hT : T ∈ G.spanningTrees) (a z x y : V) :
+    pathCrossing T a z x y = 0 ↔
+      (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a z := by
+  by_cases h : s(x, y) ∈ T
+  · rw [pathCrossing_of_mem h]
+    -- Each of `a` and `z` lies on exactly one side of `s(x, y)`; split on these sides.
+    have key := reachable_iff_not_reachable_of_mem_rootedForests_pair
+      (erase_mem_rootedForests_pair hT h)
+      (G.mem_edgeSet.1 (mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 h))).ne
+    by_cases hax : (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x
+      <;> by_cases hzx :
+        (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable z x
+    · rw [ite_eq_right fun h => (key z).1 hzx h.2.symm, ite_eq_right fun h => (key a).1 hax h.1,
+        sub_self]
+      exact iff_of_true rfl (hax.trans hzx.symm)
+    · rw [ite_eq_left ⟨hax, (not_not.1 (mt (key z).2 hzx)).symm⟩,
+        ite_eq_right fun h => (key a).1 hax h.1, sub_zero]
+      exact iff_of_false one_ne_zero fun haz => hzx (haz.symm.trans hax)
+    · rw [ite_eq_right fun h => hax h.1, ite_eq_left ⟨not_not.1 (mt (key a).2 hax), hzx.symm⟩,
+        zero_sub]
+      exact iff_of_false (neg_ne_zero.2 one_ne_zero) fun haz => hax (haz.trans hzx)
+    · rw [ite_eq_right fun h => hax h.1, ite_eq_right fun h => hzx h.2.symm, sub_self]
+      exact iff_of_true rfl
+        ((not_not.1 (mt (key a).2 hax)).trans (not_not.1 (mt (key z).2 hzx)).symm)
+  · rw [pathCrossing_of_notMem h, erase_eq_of_notMem h]
+    exact iff_of_true rfl ((mem_spanningTrees.1 hT).2.connected a z)
 
 open Classical in
 /-- A multiple of the signed crossing, split into its two signs. -/
