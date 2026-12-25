@@ -42,9 +42,9 @@ the stability relation for `k`.
   characteristic functions.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
   the normalized sums of an independent identically distributed sequence on any probability space.
-* `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_iff`: the normalized sums of an independent
-  sequence with law `μ` have the same limits in distribution as the normalized sums of draws from
-  `μ` on the product spaces `Fin n → ℝ`.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff`: the normalized sums of an
+  independent sequence with law `μ` have the same limits in distribution as the normalized sums of
+  draws from `μ` on the product spaces `Fin n → ℝ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds`,
   `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: if these
   normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
@@ -152,7 +152,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_d
 variables with law `μ`. The normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in
 distribution to `ν` exactly when the normalized sums of the `n` coordinates of `Fin n → ℝ`, under
 the product of `n` copies of `μ`, do. -/
-theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_iff
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff
     [IsProbabilityMeasure P] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) :
     TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id

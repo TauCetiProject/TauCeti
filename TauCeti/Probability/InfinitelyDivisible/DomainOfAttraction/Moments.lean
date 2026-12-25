@@ -339,7 +339,7 @@ theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
   rw [← hiid.map_eq 0, memLp_map_measure_iff aestronglyMeasurable_id
     (hiid.measurable 0).aemeasurable]
   exact hiid.iIndepFun.memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
-    ((hiid.iIndepFun.tendstoInDistribution_pi_iff hiid.hasLaw).1 hconv) hq 0
+    ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
 
 /-- **Centering at the mean, for laws.** If `μ` lies in the domain of attraction of a stable law `ν`
 with index `α > 1`, then there are norming constants `a n > 0` such that `(S n - n m) / a n`
@@ -354,7 +354,7 @@ theorem IsInDomainOfAttraction.exists_tendstoInDistribution_sub_mul_integral
   obtain ⟨a, b, ha, hconv⟩ := isInDomainOfAttraction_iff.1 h
   have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have hiff {b : ℕ → ℝ} {ρ : Measure ℝ} [IsProbabilityMeasure ρ] :=
-    hiid.iIndepFun.tendstoInDistribution_pi_iff (ν := ρ) (a := a) (b := b) hiid.hasLaw
+    hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff (ν := ρ) (a := a) (b := b) hiid.hasLaw
   refine ⟨a, ha, hiff.2 ?_⟩
   simpa only [(hiid.hasLaw 0).integral_eq] using
     hiid.iIndepFun.tendstoInDistribution_sum_range_sub_mul_integral_div
