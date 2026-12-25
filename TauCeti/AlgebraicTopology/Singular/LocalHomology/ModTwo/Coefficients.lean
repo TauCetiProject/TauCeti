@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClas
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Data.ZMod.Units
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coefficients
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
