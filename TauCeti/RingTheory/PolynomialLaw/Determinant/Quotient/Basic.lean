@@ -42,8 +42,8 @@ is passed to the algebra `R ⧸ Ker(D)`, or to a group algebra `A[G ⧸ H]` alon
   kernel `TauCeti.Determinant.comap_ker_liftQ`, `TauCeti.Determinant.ker_liftQ_eq_bot_iff`,
   `TauCeti.Determinant.exists_comap_mkₐ_eq_iff_le_ker` (the kernel is the largest such `K`) and
   `TauCeti.Determinant.ker_liftQ_ker_eq_bot` (the determinant induced on `R ⧸ Ker(D)` is faithful).
-* `TauCeti.Determinant.charpoly_eq_of_sub_mem_ker`: elements congruent modulo `Ker(D)` have the
-  same characteristic polynomial.
+* `TauCeti.Determinant.apply_eq_of_sub_mem_ker`, `TauCeti.Determinant.charpoly_eq_of_sub_mem_ker`:
+  elements congruent modulo `Ker(D)` have the same value and the same characteristic polynomial.
 
 ## References
 
@@ -266,6 +266,10 @@ theorem exists_comap_mkₐ_eq_iff_le_ker :
 @[simp]
 theorem ker_liftQ_ker_eq_bot : (D.liftQ D.ker le_rfl).ker = ⊥ :=
   (D.ker_liftQ_eq_bot_iff le_rfl).mpr le_rfl
+
+/-- Elements congruent modulo `Ker(D)` have the same value under `D`. -/
+theorem apply_eq_of_sub_mem_ker {x y : R} (h : x - y ∈ D.ker) : D x = D y := by
+  rw [← D.liftQ_mk le_rfl x, ← D.liftQ_mk le_rfl y, TwoSidedIdeal.Quotient.eq.mpr h]
 
 /-- Elements congruent modulo `Ker(D)` have the same characteristic polynomial. -/
 theorem charpoly_eq_of_sub_mem_ker {x y : R} (h : x - y ∈ D.ker) :
