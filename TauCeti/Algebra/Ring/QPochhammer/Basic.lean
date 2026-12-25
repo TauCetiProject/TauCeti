@@ -58,7 +58,9 @@ factorial.
   homomorphisms; `Polynomial.map_qFactorial`, `Polynomial.map_qPochhammer` and the `eval`
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
-  the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
+  the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`. For `x = q`,
+  `TauCeti.qPochhammer_self_mul_qPochhammer_pow_succ`: `(q; q)_m (q^{m+1}; q)_n = (q; q)_{m+n}`,
+  and over a field `TauCeti.qPochhammer_pow_succ_eq_div`.
 * `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
   `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
 * `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
@@ -79,6 +81,9 @@ factorial.
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
 * `TauCeti.ringInverse_qPochhammer_inv_self`: the same inversion of `q` in the reciprocal of
   `(q; q)_n`.
+* `TauCeti.qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self`: for a unit `q`, the evaluation of
+  `(q^{-N}; q)_s`, `s ≤ N`, by the products `(q; q)_N` and `(q; q)_{N-s}`, without division.
+  Over a field, `TauCeti.qPochhammer_inv_pow_eq_div` is the quotient form.
 * `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
   `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
@@ -232,6 +237,11 @@ theorem qPochhammer_add (x q : R) (m n : ℕ) :
     qPochhammer x q (m + n) = qPochhammer x q m * qPochhammer (x * q ^ m) q n := by
   simp [qPochhammer_def, prod_range_add, pow_add, mul_assoc]
 
+/-- Concatenation for `(q; q)`: `(q; q)_m (q ^ (m + 1); q)_n = (q; q)_{m + n}`. -/
+theorem qPochhammer_self_mul_qPochhammer_pow_succ (q : R) (m n : ℕ) :
+    qPochhammer q q m * qPochhammer (q ^ (m + 1)) q n = qPochhammer q q (m + n) := by
+  rw [qPochhammer_add, pow_succ']
+
 /-- Cancelling a unit prefix of a q-Pochhammer product leaves the shifted tail. -/
 theorem qPochhammer_add_mul_inv (x q : R) (m n : ℕ) (u : Rˣ)
     (hu : (u : R) = qPochhammer x q m) :
@@ -359,6 +369,25 @@ theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
   rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
   simp [mul_comm]
 
+/-- The q-Pochhammer product at a negative power of its base, as in a terminating basic
+hypergeometric series: for a unit `q`,
+`(q^{-(r+s)}; q)_s q^{s(r+s)} (q; q)_r = (-1) ^ s q^{s(s-1)/2} (q; q)_{r+s}`. -/
+theorem qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self (q : Rˣ) (r s : ℕ) :
+    qPochhammer ((↑q⁻¹ : R) ^ (r + s)) q s * (q : R) ^ (s * (r + s)) * qPochhammer (q : R) q r =
+      (-1) ^ s * (q : R) ^ (s * (s - 1) / 2) * qPochhammer (q : R) q (r + s) := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    have h₁ : (↑q⁻¹ : R) ^ (r + s + 1) * q = ↑q⁻¹ ^ (r + s) := by
+      rw [pow_succ, mul_assoc, q.inv_mul, mul_one]
+    have h₂ : (1 - (↑q⁻¹ : R) ^ (r + s + 1)) * q ^ (r + s + 1) = -(1 - q * q ^ (r + s)) := by
+      rw [sub_mul, ← mul_pow, q.inv_mul]
+      ring
+    rw [← add_assoc, qPochhammer_succ', h₁, qPochhammer_succ _ _ (r + s), Nat.triangle_succ]
+    linear_combination
+      (q : R) ^ s * (qPochhammer ((↑q⁻¹ : R) ^ (r + s)) q s * (q : R) ^ (s * (r + s)) *
+        qPochhammer (q : R) q r) * h₂ - (1 - (q : R) * q ^ (r + s)) * (q : R) ^ s * ih
+
 /-- At `q = 0`, `(x; 0)_{n + 1} = 1 - x`. -/
 @[simp]
 theorem qPochhammer_base_zero_succ (x : R) (n : ℕ) : qPochhammer x (0 : R) (n + 1) = 1 - x := by
@@ -390,6 +419,24 @@ end CommRing
 section Field
 
 variable {K : Type*} [Field K]
+
+/-- A q-Pochhammer product starting at a positive power of its base, as a quotient:
+`(q ^ (m + 1); q)_n = (q; q)_{m + n} / (q; q)_m` if `(q; q)_m ≠ 0`. -/
+theorem qPochhammer_pow_succ_eq_div {q : K} {m : ℕ} (hm : qPochhammer q q m ≠ 0) (n : ℕ) :
+    qPochhammer (q ^ (m + 1)) q n = qPochhammer q q (m + n) / qPochhammer q q m := by
+  rw [eq_div_iff hm, mul_comm, qPochhammer_self_mul_qPochhammer_pow_succ]
+
+/-- A q-Pochhammer product starting at a negative power of its base, as a quotient: for `k ≤ n`,
+`(q⁻ⁿ; q)_k = (-1) ^ k q^{k(k-1)/2} (q; q)_n / (q^{kn} (q; q)_{n-k})` if `q ≠ 0` and
+`(q; q)_{n-k} ≠ 0`. -/
+theorem qPochhammer_inv_pow_eq_div {q : K} (hq : q ≠ 0) {n k : ℕ} (h : k ≤ n)
+    (hnk : qPochhammer q q (n - k) ≠ 0) :
+    qPochhammer (q ^ n)⁻¹ q k = (-1) ^ k * q ^ (k * (k - 1) / 2) * qPochhammer q q n /
+      (q ^ (k * n) * qPochhammer q q (n - k)) := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' h
+  rw [Nat.add_sub_cancel] at hnk ⊢
+  rw [eq_div_iff (mul_ne_zero (pow_ne_zero _ hq) hnk), ← mul_assoc, ← inv_pow]
+  simpa using qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self (Units.mk0 q hq) r k
 
 /-- With `t = x⁻¹`, `x / (x ^ (j + 1) - 1) = tʲ / (1 - t tʲ)`; when `x ^ (j + 1) = 1` both sides
 are `0`. -/
