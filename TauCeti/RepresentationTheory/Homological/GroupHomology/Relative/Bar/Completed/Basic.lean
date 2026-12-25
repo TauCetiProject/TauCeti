@@ -50,6 +50,8 @@ If `Γ` is discrete and a power of `I` kills `M`, there is nothing to complete: 
 
 * `TauCeti.CompletedRelativeBarH1.hasBasis_nhds_zero`: the kernels of the projections are a
   neighbourhood basis of `0`.
+* `TauCeti.CompletedRelativeBarH1.continuousSMul`: it is a topological module over `R` with its
+  `I`-adic topology.
 * `TauCeti.CompletedRelativeBarH1.denseRange_of`: the classes from `H₁(Γ, H; M)` are dense.
 * `TauCeti.CompletedRelativeBarH1.continuousLinearMap_ext`: continuous linear maps out of the
   completed homology are determined by their values on the classes `[g] ⊗ m`.
@@ -174,7 +176,7 @@ lemma proj_surjective (U : OpenNormalSubgroup Γ) (n : ℕ) :
 
 /-- The inverse limit topology on the completed relative homology, for the discrete topology on
 the levels. -/
-instance : TopologicalSpace (CompletedRelativeBarH1 I H M) :=
+@[no_expose] instance : TopologicalSpace (CompletedRelativeBarH1 I H M) :=
   ⨅ p : OpenNormalSubgroup Γ × ℕ, .induced (proj I H M p.1 p.2) ⊥
 
 /-- The discrete topology on a level, used only for the proofs in this file. -/
@@ -242,6 +244,22 @@ instance : IsTopologicalAddGroup (CompletedRelativeBarH1 I H M) :=
 instance : ContinuousConstSMul R (CompletedRelativeBarH1 I H M) where
   continuous_const_smul r := continuous_iff.2 fun U n ↦ by
     simpa only [map_smul, Function.comp_def] using (isLocallyConstant_proj U n).comp (r • ·)
+
+/-- The completed relative homology is a topological module over `R`, for the `I`-adic topology on
+`R` or a finer one. -/
+theorem continuousSMul [TopologicalSpace R] (hR : ‹TopologicalSpace R› ≤ I.adicTopology) :
+    ContinuousSMul R (CompletedRelativeBarH1 I H M) where
+  continuous_smul := continuous_iff.2 fun U n ↦
+    (IsLocallyConstant.iff_eventually_eq _).2 fun p ↦ by
+      have hr : ∀ᶠ r in 𝓝 p.1, r - p.1 ∈ I ^ n := by
+        refine nhds_mono hR ((I.hasBasis_nhds_adic p.1).mem_iff.2 ⟨n, trivial, ?_⟩)
+        rintro _ ⟨r, hr, rfl⟩
+        simpa using hr
+      filter_upwards [hr.prod_nhds ((isLocallyConstant_proj U n).eventually_eq p.2)] with q hq
+      -- The level is killed by `Iⁿ`.
+      obtain ⟨y, hy⟩ := toLevel_surjective (I ^ n) U.toSubgroup (proj I H M U n p.2)
+      rw [map_smul, map_smul, hq.2, ← sub_eq_zero, ← sub_smul, ← hy, ← map_smul]
+      exact smul_top_le_ker_toLevel _ _ _ _ (Submodule.smul_mem_smul hq.1 Submodule.mem_top)
 
 instance : T2Space (CompletedRelativeBarH1 I H M) :=
   isEmbedding_proj.t2Space
@@ -333,10 +351,10 @@ def map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶
   toFun x := mk I H' M'
     (fun U n ↦ mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u
       (proj I H M (U.comap f hf) n x))
-    fun U V hUV m n hmn ↦ by
-      obtain ⟨y, hy⟩ := exists_proj_of_eq x (U.comap f hf) n
-      rw [← proj_eq_proj_of_le (OpenNormalSubgroup.comap_mono f hf hUV) hmn hy, ← hy, proj_of,
-        proj_of, mapLevel_toLevel, mapLevel_toLevel, transitionMap_toLevel]
+    fun U V hUV m n hmn ↦
+      have h := OpenNormalSubgroup.comap_mono f hf hUV
+      (transitionMap_mapLevel (Ideal.pow_le_pow_right hmn) h _ hUV _ _ f hH _ _ u _).trans
+        (congrArg _ (transitionMap_proj h hmn x))
   map_add' x y := ext fun U n ↦ by simp
   map_smul' r x := ext fun U n ↦ by simp
   cont := continuous_iff.2 fun U n ↦ by

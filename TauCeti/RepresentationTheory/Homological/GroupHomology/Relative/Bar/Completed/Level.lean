@@ -344,6 +344,25 @@ lemma mapLevel_mk (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (hN : 
       mk _ _ (f g : G' ⧸ N') ((toLevelCoefficients J' N' M').hom (u.hom m)) := by
   rw [← toLevel_mk, mapLevel_toLevel, map_mk, toLevel_mk]
 
+@[simp]
+lemma mapLevel_id :
+    mapLevel (le_refl J) (.id G) H.comap_id.ge N.comap_id.ge (𝟙 M) = LinearMap.id :=
+  level_hom_ext <| LinearMap.ext fun x ↦ by simp
+
+lemma mapLevel_comp_mapLevel {J'' : Ideal k} {G'' : Type*} [Group G''] {H'' : Subgroup G''}
+    {M'' : Rep.{w} k G''} {N'' : Subgroup G''} [N''.Normal]
+    (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) (u : M ⟶ Rep.res f M')
+    (hJ' : J' ≤ J'') (f' : G' →* G'') (hH' : H' ≤ H''.comap f') (hN' : N' ≤ N''.comap f')
+    (u' : M' ⟶ Rep.res f' M'') :
+    mapLevel hJ' f' hH' hN' u' ∘ₗ mapLevel hJ f hH hN u =
+      mapLevel (H' := H'') (N' := N'') (hJ.trans hJ') (f'.comp f)
+        (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
+        (by rw [← Subgroup.comap_comap]; exact hN.trans (Subgroup.comap_mono hN'))
+        (u ≫ (Rep.resFunctor f).map u') :=
+  level_hom_ext <| LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, mapLevel_toLevel]
+    exact congrArg _ (LinearMap.congr_fun (map_comp_map f hH u f' hH' u') x)
+
 end Functoriality
 
 section TransitionMap
@@ -372,13 +391,25 @@ lemma transitionMap_mk (hJ : J ≤ J') (hN : N ≤ N') (g : G) (m : M.V) :
 @[simp]
 lemma transitionMap_refl :
     transitionMap (H := H) (M := M) (le_refl J) (le_refl N) = LinearMap.id :=
-  level_hom_ext <| LinearMap.ext fun x ↦ by simp
+  mapLevel_id
 
 @[simp]
 lemma transitionMap_transitionMap (hJ : J ≤ J') (hN : N ≤ N') (hJ' : J' ≤ J'') (hN' : N' ≤ N'')
     (x : Level J N H M) :
     transitionMap hJ' hN' (transitionMap hJ hN x) =
       transitionMap (hJ.trans hJ') (hN.trans hN') x := by
+  obtain ⟨x, rfl⟩ := toLevel_surjective J N x
+  simp
+
+/-- **Naturality of the transition maps**: they commute with the maps between levels induced by a
+map of pairs `f` and a map of coefficients `u`. -/
+lemma transitionMap_mapLevel {G' : Type*} [Group G'] {H' : Subgroup G'} {M' : Rep.{w} k G'}
+    {K K' : Ideal k} {P P' : Subgroup G'} [P.Normal] [P'.Normal]
+    (hJ : J ≤ J') (hN : N ≤ N') (hK : K ≤ K') (hP : P ≤ P') (hJK : J ≤ K) (hJK' : J' ≤ K')
+    (f : G →* G') (hH : H ≤ H'.comap f) (hNP : N ≤ P.comap f) (hNP' : N' ≤ P'.comap f)
+    (u : M ⟶ Rep.res f M') (x : Level J N H M) :
+    transitionMap hK hP (mapLevel (H' := H') hJK f hH hNP u x) =
+      mapLevel hJK' f hH hNP' u (transitionMap hJ hN x) := by
   obtain ⟨x, rfl⟩ := toLevel_surjective J N x
   simp
 
