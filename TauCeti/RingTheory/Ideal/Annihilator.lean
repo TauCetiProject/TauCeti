@@ -26,6 +26,10 @@ nonzero power does. By contrast, if no nonzero element kills an ideal, then none
 it; this applies to invertible ideals. For a submodule and its quotient, the product of their
 annihilators annihilates the ambient module.
 
+Two proper ideals, each the annihilator of the other, are determined in a ring in which two primes
+intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
+components the only such pair consists of the ideals of the components.
+
 ## Main results
 
 * `Ideal.exists_mem_annihilator_sup_isSMulRegular`: in a reduced Noetherian ring, every ideal
@@ -34,6 +38,8 @@ annihilators annihilates the ambient module.
   ring kills a nonzero element.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
+* `Ideal.eq_or_eq_of_annihilator_eq`: in a semiring in which two prime left ideals intersect in
+  zero, two proper left ideals, each the annihilator of the other, are these two primes.
 -/
 
 public section
@@ -95,3 +101,44 @@ theorem Submodule.annihilator_mul_annihilator_quotient_le {R M : Type*} [Ring R]
   refine Ideal.mul_le.mpr fun a ha b hb ↦ Module.mem_annihilator.mpr fun x ↦ ?_
   rw [mul_smul]
   exact Submodule.mem_annihilator.mp ha _ (Submodule.mem_colon.mp hb _ (Set.mem_univ x))
+
+namespace Ideal
+
+/-- **Residual pairs in a ring with two branches.** Let `P` and `Q` be prime left ideals of a
+semiring with `P ⊓ Q = 0`; here a left ideal is prime if it is proper and contains a product only if
+it contains one of the two factors. Let `I` and `J` be proper left ideals each of which is the
+annihilator of the other. Then `I` and `J` are `P` and `Q`, in one of the two orders. The primes `P`
+and `Q` may be equal; then `0` is a prime ideal, and there are no such ideals `I` and `J`. -/
+theorem eq_or_eq_of_annihilator_eq {R : Type*} [Semiring R] {P Q I J : Ideal R}
+    [hP : P.IsPrime] [hQ : Q.IsPrime] (hPQ : P ⊓ Q = ⊥)
+    (hI : I.annihilator = J) (hJ : J.annihilator = I) (hI' : I ≠ ⊤) (hJ' : J ≠ ⊤) :
+    I = P ∧ J = Q ∨ I = Q ∧ J = P := by
+  have hIJ : I * J = ⊥ := by rw [← hJ, Submodule.annihilator_mul]
+  have : I.IsTwoSided := hJ ▸ inferInstance
+  have : J.IsTwoSided := hI ▸ inferInstance
+  have hle {K : Ideal R} (hK : K.IsPrime) : I ≤ K ∨ J ≤ K := or_iff_not_imp_left.mpr fun h y hy ↦ by
+    obtain ⟨x, hx, hxK⟩ := not_le_iff_exists_mem_notMem.mp h
+    exact (hK.mem_or_mem (hIJ.le.trans bot_le (mul_mem_mul hx hy))).resolve_left hxK
+  -- For `a ∈ A` and `k ∈ K` the product `k * a` lies in `A ⊓ B`, so it is zero, and `a * k` has
+  -- square zero. Hence `a * k` lies in the prime `A`, and it lies in `K ≤ B`.
+  have hmul {A B K : Ideal R} (hA : A.IsPrime) (hAB : A ⊓ B ≤ ⊥) [K.IsTwoSided] (hK : K ≤ B) :
+      A ≤ K.annihilator := by
+    refine Submodule.le_annihilator_iff.mpr ?_
+    rw [smul_eq_mul]
+    refine le_bot_iff.mp (mul_le.mpr fun a ha k hk ↦ hAB ⟨?_, hK (K.mul_mem_left a hk)⟩)
+    have hka : k * a = 0 := mem_bot.mp (hAB ⟨A.mul_mem_left k ha, hK (K.mul_mem_right a hk)⟩)
+    refine or_self_iff.mp (hA.mem_or_mem_of_mul_eq_zero ?_)
+    rw [mul_assoc, ← mul_assoc k, hka, zero_mul, mul_zero]
+  have hQP : Q ⊓ P ≤ ⊥ := (inf_comm Q P).trans_le hPQ.le
+  -- `I` and `J` are nonzero, as their annihilators are proper, so neither is contained in `P ⊓ Q`.
+  have hne {K L : Ideal R} (hK : K.annihilator = L) (hL : L ≠ ⊤) : ¬ (K ≤ P ∧ K ≤ Q) := fun h ↦
+    hL <| by rw [← hK, le_bot_iff.mp ((le_inf h.1 h.2).trans hPQ.le), Submodule.annihilator_bot]
+  rcases hle hP with h₁ | h₁ <;> rcases hle hQ with h₂ | h₂
+  · exact absurd ⟨h₁, h₂⟩ (hne hI hJ')
+  · exact .inl ⟨le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hJ.le),
+      le_antisymm h₂ ((hmul hQ hQP h₁).trans hI.le)⟩
+  · exact .inr ⟨le_antisymm h₂ ((hmul hQ hQP h₁).trans hJ.le),
+      le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hI.le)⟩
+  · exact absurd ⟨h₁, h₂⟩ (hne hJ hI')
+
+end Ideal
