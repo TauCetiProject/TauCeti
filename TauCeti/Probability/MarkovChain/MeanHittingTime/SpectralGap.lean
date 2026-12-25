@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!
@@ -23,7 +22,8 @@ If `E_x τ_B ≤ T` for every state `x ∉ B`, then `∫ f² dπ ≤ T · E(f)` 
 discrete form of an argument of Barta: the function `u x = E_x τ_B` vanishes on `B` and satisfies
 `u - P u = 1` off `B`, so Picone's inequality `E(f² / u, u) ≤ E(f)` reads
 `Σ_x π {x} f x ² / u x ≤ E(f)`, and `u ≤ T`. Neither an eigenfunction nor irreducibility is used,
-and the same argument applies to any function `u ≥ 0` with a known lower bound on `u - P u`
+and the same argument applies to any function `u ≥ 0` with a known lower bound on `u - P u`, for
+every `f` vanishing wherever `u` does
 (`ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`). The bound is an equality
 when there is a single state outside `B`.
 
@@ -31,21 +31,16 @@ For a single state `z` and a probability measure `π`, applying this to `f - f z
 variance: if `E_x τ_z ≤ T` for every `x ≠ z`, then `Var_π f ≤ T · E(f)`, so the spectral gap `γ`
 is at least `1 / T` as soon as some function has nonzero variance.
 
-In the other direction, for every kernel and every function `f` vanishing on `B`,
-`γ · π(B) · ∫ f² dπ ≤ E(f)`: a function vanishing on `B` has variance at least `π(B) ∫ f² dπ`, by
-the Cauchy–Schwarz inequality.
-
 ## Main results
 
-* `ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`: if `u ≥ 0` and
-  `w + P u ≤ u` where `f ≠ 0`, then `Σ_x π {x} w x f x ² / u x ≤ E(f)`.
+* `ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`: if `u ≥ 0`,
+  `f` vanishes wherever `u` does, and `w + P u ≤ u` where `f ≠ 0`, then
+  `Σ_x π {x} w x f x ² / u x ≤ E(f)`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_sq_le_mul_dirichletForm`: `∫ f² dπ ≤ T · E(f)`
   for `f` vanishing on `B`, when `E_x τ_B ≤ T` off `B`.
 * `ProbabilityTheory.Kernel.IsReversible.variance_le_mul_dirichletForm`: the Poincaré inequality
   `Var_π f ≤ T · E(f)`, when `E_x τ_z ≤ T` for every `x ≠ z`.
 * `ProbabilityTheory.Kernel.IsReversible.one_le_spectralGap_mul`: `1 ≤ γ T` for such a `T`.
-* `ProbabilityTheory.Kernel.spectralGap_mul_integral_sq_le_dirichletForm`:
-  `γ · π(B) · ∫ f² dπ ≤ E(f)` for `f` vanishing on `B`.
 
 ## References
 
@@ -167,41 +162,5 @@ theorem IsReversible.one_le_spectralGap_mul (hrev : κ.IsReversible π)
   exact hvar f
 
 end IsReversible
-
-omit [Fintype S] in
-/-- For a probability measure `π`, a function vanishing on `B` has variance at least
-`π(B) ∫ f² dπ`. -/
-private theorem measureReal_mul_integral_sq_le_variance [Finite S] [IsProbabilityMeasure π]
-    {B : Set S} {f : S → ℝ} (hf : ∀ x ∈ B, f x = 0) :
-    π.real B * ∫ x, f x ^ 2 ∂π ≤ Var[f; π] := by
-  have := Fintype.ofFinite S
-  -- Cauchy–Schwarz for `f = f · 1_{Bᶜ}` gives `(∫ f)² ≤ π(Bᶜ) ∫ f²`.
-  have hcs : (∫ x, f x ∂π) ^ 2 ≤ π.real Bᶜ * ∫ x, f x ^ 2 ∂π := by
-    classical
-    have hB : π.real Bᶜ = ∑ x, π.real {x} * Bᶜ.indicator 1 x := by
-      rw [← integral_indicator_one Bᶜ.toFinite.measurableSet,
-        integral_fintype Integrable.of_finite]
-      simp only [smul_eq_mul]
-    rw [hB, integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
-    simp only [smul_eq_mul]
-    refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _
-      (fun x _ => mul_nonneg measureReal_nonneg (Set.indicator_nonneg (by simp) x))
-      (fun x _ => by positivity) fun x _ => ?_
-    by_cases hx : x ∈ B
-    · simp [hf x hx]
-    · simp [hx, mul_pow, sq (π.real {x}), mul_assoc]
-  rw [probReal_compl_eq_one_sub B.toFinite.measurableSet] at hcs
-  rw [variance_eq_sub MemLp.of_discrete]
-  simp only [Pi.pow_apply]
-  linarith
-
-/-- **An `L²` bound from the spectral gap.** For every kernel `κ`, every probability measure `π`
-and every function `f` vanishing on `B`, `γ · π(B) · ∫ f² dπ ≤ E(f)`. -/
-theorem spectralGap_mul_integral_sq_le_dirichletForm [IsProbabilityMeasure π] {B : Set S}
-    {f : S → ℝ} (hf : ∀ x ∈ B, f x = 0) :
-    κ.spectralGap π * π.real B * ∫ x, f x ^ 2 ∂π ≤ κ.dirichletForm π f := by
-  rw [mul_assoc]
-  exact (mul_le_mul_of_nonneg_left (measureReal_mul_integral_sq_le_variance hf)
-    spectralGap_nonneg).trans (spectralGap_mul_variance_le_dirichletForm f)
 
 end ProbabilityTheory.Kernel

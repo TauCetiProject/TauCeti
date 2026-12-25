@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.CommuteTime
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import TauCeti.Probability.MarkovChain.DirichletForm
-import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.MarkovChain.MeanHittingTime.SpectralGap
 import TauCeti.Probability.Moments.Variance
 
@@ -40,7 +39,7 @@ In the other direction `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f
   with the constant `max_y E_y τ_z`.
 * `TauCeti.ElectricalNetwork.one_le_spectralGap_mul_iSup_meanHittingTime`:
   `1 ≤ γ * max_y E_y τ_z`.
-* `TauCeti.ElectricalNetwork.spectralGap_mul_sum_weight_mul_sq_le_dirichletEnergy`:
+* `TauCeti.ElectricalNetwork.spectralGap_mul_measureReal_mul_sum_weight_mul_sq_le_dirichletEnergy`:
   `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for `f` vanishing on `B`.
 
 ## References
@@ -121,22 +120,19 @@ theorem sum_weight_mul_sq_le_meanHittingTime_mul (hN : N.graph.Preconnected) (z 
     ENNReal.ofReal (∑ x, N.weight x * (f x - (∑ y, N.weight y * f y) / N.totalWeight) ^ 2) ≤
       (⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z}) *
         ENNReal.ofReal (N.dirichletEnergy f) := by
-  -- The weighted average minimizes `t ↦ ∑ x, c x * (f x - t) ^ 2`; compare it with `t = f z`.
-  have hmin : ∑ x, N.weight x * (f x - (∑ y, N.weight y * f y) / N.totalWeight) ^ 2 ≤
-      ∑ x, N.weight x * (f x - f z) ^ 2 := by
-    rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
-    · simp [N.totalWeight_eq_zero_iff.1 h0.symm]
-    have := N.isProbabilityMeasure_stationaryMeasure hpos
-    have h := variance_le_expectation_sq (μ := N.stationaryMeasure) (X := fun x => f x - f z)
-      Measurable.of_discrete.aestronglyMeasurable
-    rw [variance_sub_const Measurable.of_discrete.aestronglyMeasurable,
-      variance_stationaryMeasure, integral_stationaryMeasure,
-      div_le_div_iff_of_pos_right hpos] at h
-    simpa using h
-  have h := N.sum_weight_mul_sq_le_iSup_meanHittingTime_mul (f := fun x => f x + -f z) (B := {z})
-    (fun v => ⟨z, rfl, hN v z⟩) (by simp)
-  rw [dirichletEnergy_add_const] at h
-  exact (ENNReal.ofReal_le_ofReal (by simpa [← sub_eq_add_neg] using hmin)).trans h
+  rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
+  · simp [N.totalWeight_eq_zero_iff.1 h0.symm]
+  have := N.isProbabilityMeasure_stationaryMeasure hpos
+  have hfin : ⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z} ≠ ⊤ :=
+    iSup_ne_top fun y => N.meanHittingTime_walk_ne_top hN y z
+  rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h := N.isReversible_walk.variance_le_mul_dirichletForm (z := z)
+    (T := (⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z}).toReal) (fun x _ => by
+      rw [ENNReal.ofReal_toReal hfin]
+      exact le_iSup (fun y => N.walk.meanHittingTime (Measure.dirac y) {z}) x) f
+  rwa [variance_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
+    div_le_div_iff_of_pos_right hpos] at h
 
 /-! ### The spectral gap -/
 
@@ -168,13 +164,14 @@ theorem one_le_spectralGap_mul_iSup_meanHittingTime [Nontrivial V] (hN : N.graph
 /-- **An energy bound from the spectral gap.** On every finite network, for the spectral gap `γ` of
 the walk and its stationary measure `π`, `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f`
 vanishing on `B`. -/
-theorem spectralGap_mul_sum_weight_mul_sq_le_dirichletEnergy (hf : ∀ x ∈ B, f x = 0) :
+theorem spectralGap_mul_measureReal_mul_sum_weight_mul_sq_le_dirichletEnergy
+    (hf : ∀ x ∈ B, f x = 0) :
     N.walk.spectralGap N.stationaryMeasure * N.stationaryMeasure.real B *
       ∑ x, N.weight x * f x ^ 2 ≤ N.dirichletEnergy f := by
   rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
   · simpa [N.totalWeight_eq_zero_iff.1 h0.symm] using N.dirichletEnergy_nonneg f
   have := N.isProbabilityMeasure_stationaryMeasure hpos
-  have h := Kernel.spectralGap_mul_integral_sq_le_dirichletForm (κ := N.walk)
+  have h := Kernel.spectralGap_mul_measureReal_mul_integral_sq_le_dirichletForm (κ := N.walk)
     (π := N.stationaryMeasure) hf
   rwa [integral_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
     div_le_div_iff_of_pos_right hpos] at h
