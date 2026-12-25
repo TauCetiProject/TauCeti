@@ -28,8 +28,6 @@ reductivity of `Spec A` is assumed.
 
 ## Main declarations
 
-* `TauCeti.isReductiveRep_mulAut_smul_iff`: precomposition with an automorphism preserves and
-  reflects reductivity.
 * `TauCeti.CharacterVariety.instMulActionOuterAut`: the action of `OuterAut Γ`.
 * `TauCeti.CharacterVariety.outerAutHomeomorphHom`: the action as a homomorphism to the
   homeomorphism group of the character variety.
@@ -55,34 +53,16 @@ namespace TauCeti
 variable {k A Γ Γ' : Type*} [Field k] [CommRing A] [HopfAlgebra k A] [Group Γ] [Group Γ']
 variable {G : Subgroup (WithConv (A →ₐ[k] k))}
 
-/-- **Automorphisms of the source preserve and reflect reductivity.** -/
-@[simp]
-theorem isReductiveRep_mulAut_smul_iff (φ : MulAut Γ) {ρ : Γ →* G} :
-    IsReductiveRep G (φ • ρ) ↔ IsReductiveRep G ρ := by
-  rw [MonoidHom.mulAut_smul_def]
-  exact isReductiveRep_comp_iff_of_surjective φ.symm.surjective
-
-/-- Automorphisms of `Γ` act on the reductive homomorphisms by `φ • ρ = ρ ∘ φ⁻¹`. -/
-instance instMulActionMulAutReductiveHoms : MulAction (MulAut Γ) (reductiveHoms Γ G) where
-  smul φ ρ := ⟨φ • (ρ : Γ →* G), mem_reductiveHoms.2 <|
-    (isReductiveRep_mulAut_smul_iff φ).2 (mem_reductiveHoms.1 ρ.property)⟩
-  one_smul ρ := Subtype.ext (one_smul (MulAut Γ) (ρ : Γ →* G))
-  mul_smul φ ψ ρ := Subtype.ext (mul_smul φ ψ (ρ : Γ →* G))
-
-@[simp]
-theorem coe_mulAut_smul_reductiveHoms (φ : MulAut Γ) (ρ : reductiveHoms Γ G) :
-    ((φ • ρ : reductiveHoms Γ G) : Γ →* G) = φ • (ρ : Γ →* G) :=
-  (rfl)
-
 namespace CharacterVariety
 
 /-- Precomposition with the inverse of an automorphism is its action on the reductive
 homomorphisms. -/
+@[simp]
 theorem reductiveHomsPrecomp_symm (φ : MulAut Γ) (ρ : reductiveHoms Γ G) :
-    reductiveHomsPrecomp φ.symm.toMonoidHom φ.symm.surjective ρ = φ • ρ :=
+    reductiveHomsPrecomp (φ.symm : Γ →* Γ) φ.symm.surjective ρ = φ • ρ :=
   Subtype.ext <| by
-    rw [coe_reductiveHomsPrecomp φ.symm.toMonoidHom φ.symm.surjective,
-      coe_mulAut_smul_reductiveHoms, MonoidHom.mulAut_smul_def]
+    rw [coe_reductiveHomsPrecomp (φ.symm : Γ →* Γ) φ.symm.surjective,
+      coe_mulAut_smul_reductiveHoms, MonoidHom.mulAut_smul_def, MulEquiv.toMonoidHom_eq_coe]
 
 /-! ### The action of automorphisms -/
 
@@ -100,8 +80,8 @@ theorem mulAut_smul_def (φ : MulAut Γ) (x : CharacterVariety Γ G) :
 /-- The quotient map onto the character variety is equivariant: `φ • [ρ] = [ρ ∘ φ⁻¹]`. -/
 @[simp]
 theorem mulAut_smul_mk (φ : MulAut Γ) (ρ : reductiveHoms Γ G) : φ • mk ρ = mk (φ • ρ) := by
-  rw [mulAut_smul_def, pullback_mk φ.symm.toMonoidHom φ.symm.surjective,
-    reductiveHomsPrecomp_symm]
+  rw [mulAut_smul_def, pullback_mk φ.symm.toMonoidHom φ.symm.surjective]
+  simp only [MulEquiv.toMonoidHom_eq_coe, reductiveHomsPrecomp_symm]
 
 /-- The action on the character variety is the restriction of the action on conjugacy classes. -/
 @[simp]

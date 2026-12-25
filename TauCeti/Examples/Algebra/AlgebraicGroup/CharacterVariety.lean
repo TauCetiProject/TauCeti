@@ -29,8 +29,8 @@ generator.
   generator mapped to a diagonal matrix, for example `diag(2, 3)` over `ℝ`, is reductive.
 * `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph`: the character variety of `Γ` with
   values in the multiplicative group is the space of characters `Γ →* kˣ`.
-* `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph_inv_smul_apply_one` and
-  `TauCeti.CharacterVarietyExample.additiveGroupHomeomorph_inv_smul_apply_one`: the class of
+* `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_one` and
+  `TauCeti.CharacterVarietyExample.additiveGroupHomeomorph_mulEquivInv_smul_apply_one`: the class of
   `-1 ∈ Aut(ℤ)` acts on the character variety `kˣ` of `ℤ` for the multiplicative group by
   inversion, and on the character variety `k` for the additive group by negation.
 -/
@@ -183,7 +183,7 @@ theorem multiplicativeGroupHomeomorph_mulAut_smul [TopologicalSpace k] [IsTopolo
     coe_mulAut_smul_reductiveHoms, MonoidHom.mulAut_smul_apply]
 
 /-- **On `𝒳(ℤ, 𝔾ₘ) = kˣ` the class of `-1 ∈ Aut(ℤ)` acts by inversion.** -/
-theorem multiplicativeGroupHomeomorph_inv_smul_apply_one [TopologicalSpace k]
+theorem multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_one [TopologicalSpace k]
     [IsTopologicalSemiring k]
     (x : CharacterVariety (Multiplicative ℤ) (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) :
     multiplicativeGroupHomeomorph k _
@@ -191,16 +191,16 @@ theorem multiplicativeGroupHomeomorph_inv_smul_apply_one [TopologicalSpace k]
           (.ofAdd 1) =
       (multiplicativeGroupHomeomorph k _ x (.ofAdd 1))⁻¹ := by
   rw [CharacterVariety.outerAut_coe_smul, multiplicativeGroupHomeomorph_mulAut_smul,
-    MonoidHom.mulAut_smul_apply, ← map_inv]
-  rfl
+    MonoidHom.mulAut_smul_apply, MulEquiv.inv_symm, MulEquiv.inv_apply, map_inv]
 
 /-- **The points of `𝒳(ℤ, 𝔾ₘ) = kˣ` fixed by `-1 ∈ Aut(ℤ)` are `±1`.** -/
-theorem inv_smul_eq_self_iff [TopologicalSpace k] [IsTopologicalSemiring k]
+theorem mulEquivInv_smul_eq_self_iff_eq_one_or_eq_neg_one [TopologicalSpace k]
+    [IsTopologicalSemiring k]
     (x : CharacterVariety (Multiplicative ℤ) (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) :
     ((MulEquiv.inv (Multiplicative ℤ) : MulAut _) : OuterAut (Multiplicative ℤ)) • x = x ↔
       multiplicativeGroupHomeomorph k _ x (.ofAdd 1) = 1 ∨
         multiplicativeGroupHomeomorph k _ x (.ofAdd 1) = -1 := by
-  rw [← Units.inv_eq_self_iff, ← multiplicativeGroupHomeomorph_inv_smul_apply_one]
+  rw [← Units.inv_eq_self_iff, ← multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_one]
   exact ⟨fun h ↦ by rw [h], fun h ↦
     (multiplicativeGroupHomeomorph k _).injective (MonoidHom.ext_mint h)⟩
 
@@ -215,18 +215,29 @@ noncomputable def additiveGroupHomeomorph [TopologicalSpace k] [IsTopologicalSem
     (Subgroup.topContinuousMulEquiv.trans
       (AdditiveGroup.gaPointsContinuousMulEquiv k k)).monoidHomCongrRightHomeomorph
 
+/-- The identification of the character variety for the additive group with the additive characters
+of `Γ` is equivariant for automorphisms of `Γ`. -/
+theorem additiveGroupHomeomorph_mulAut_smul [TopologicalSpace k] [IsTopologicalSemiring k]
+    {Γ : Type*} [Group Γ] (φ : MulAut Γ)
+    (x : CharacterVariety Γ (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k)))) :
+    additiveGroupHomeomorph k Γ (φ • x) = φ • additiveGroupHomeomorph k Γ x := by
+  ext1 γ
+  rw [additiveGroupHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    CharacterVariety.homeomorphOfIsCocomm_mulAut_smul, MonoidHom.mulAut_smul_apply,
+    ContinuousMulEquiv.monoidHomCongrRightHomeomorph_apply_apply,
+    ContinuousMulEquiv.monoidHomCongrRightHomeomorph_apply_apply, MonoidHom.mulAut_smul_apply]
+
 /-- **On `𝒳(ℤ, 𝔾ₐ) = k` the class of `-1 ∈ Aut(ℤ)` acts by `t ↦ -t`.** -/
-theorem additiveGroupHomeomorph_inv_smul_apply_one [TopologicalSpace k] [IsTopologicalSemiring k]
+theorem additiveGroupHomeomorph_mulEquivInv_smul_apply_one [TopologicalSpace k]
+    [IsTopologicalSemiring k]
     (x : CharacterVariety (Multiplicative ℤ)
       (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k)))) :
     (additiveGroupHomeomorph k _
         (((MulEquiv.inv (Multiplicative ℤ) : MulAut _) : OuterAut (Multiplicative ℤ)) • x)
           (.ofAdd 1)).toAdd =
       -(additiveGroupHomeomorph k _ x (.ofAdd 1)).toAdd := by
-  rw [CharacterVariety.outerAut_coe_smul, ← toAdd_inv, ← map_inv]
-  induction x with | _ ρ
-  rw [CharacterVariety.mulAut_smul_mk]
-  simp [additiveGroupHomeomorph]
+  rw [CharacterVariety.outerAut_coe_smul, additiveGroupHomeomorph_mulAut_smul,
+    MonoidHom.mulAut_smul_apply, MulEquiv.inv_symm, MulEquiv.inv_apply, map_inv, toAdd_inv]
 
 /-- The outer automorphisms of `ℤ` keep the class of `!![1, 1; 0, 1]` outside the character
 variety with values in `SL₂(k)`. -/
