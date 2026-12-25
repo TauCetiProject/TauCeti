@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Parallel
 
 /-!

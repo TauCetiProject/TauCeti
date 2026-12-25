@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Connection.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Geometry.Lie.Tangent.Bracket
 
