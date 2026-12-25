@@ -46,6 +46,10 @@ over the index of the other factor alone.
   products of three matrices whose middle factor, or whose two outer factors, are of this form.
 * `Matrix.blockDiagonal'_kronecker_mul_eq_mul`: relations `A' * V = U * A` between the factors in
   each block give the same relation between the block-diagonal matrices of Kronecker blocks.
+* `Matrix.blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker`,
+  `Matrix.blockDiagonal'_one_kronecker_inj` and
+  `Matrix.submatrix_blockDiagonal'_one_kronecker_eq`: products, equality and reindexing of
+  block-diagonal matrices with blocks `1 ⊗ₖ M i`.
 
 ## Provenance
 
@@ -253,5 +257,55 @@ theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [NonUnitalCommSemirin
   refine congrArg _ (funext fun i ↦ ?_)
   rw [← mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _, hM, hL,
     mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _]
+
+/-- Block diagonal matrices with blocks `1 ⊗ M i` are multiplied blockwise. -/
+theorem blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker {R ι : Type*}
+    [NonAssocSemiring R] [Fintype ι] [DecidableEq ι] {m p q r : ι → Type*}
+    [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] [∀ i, Fintype (q i)]
+    (M : ∀ i, Matrix (p i) (q i) R) (M' : ∀ i, Matrix (q i) (r i) R) :
+    ((blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M i) *
+        blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M' i) =
+      blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ (M i * M' i) := by
+  ext ⟨i, k, x⟩ ⟨j, l, y⟩
+  rw [blockDiagonal'_one_kronecker_mul_apply]
+  obtain rfl | hij := eq_or_ne i j
+  · simp only [blockDiagonal'_apply_eq, kroneckerMap_apply, Matrix.mul_apply]
+    obtain rfl | hkl := eq_or_ne k l
+    · simp
+    · simp [hkl]
+  · simp [blockDiagonal'_apply_ne _ _ _ hij]
+
+/-- Block diagonal matrices with blocks `1 ⊗ M i` and `1 ⊗ M' i` are equal exactly when `M i = M' i`
+for every `i` for which the index type of the identity matrix is nonempty. -/
+theorem blockDiagonal'_one_kronecker_inj {R ι : Type*} [MulZeroOneClass R] [DecidableEq ι]
+    {m p q : ι → Type*} [∀ i, DecidableEq (m i)] {M M' : ∀ i, Matrix (p i) (q i) R} :
+    (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M i) =
+        (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M' i) ↔
+      ∀ i, Nonempty (m i) → M i = M' i := by
+  rw [blockDiagonal'_inj, funext_iff]
+  refine forall_congr' fun i ↦ ⟨?_, fun h ↦ ?_⟩
+  · rintro h ⟨k⟩
+    ext x y
+    simpa using congr_fun₂ h (k, x) (k, y)
+  · ext ⟨k, x⟩ ⟨l, y⟩
+    simp only [kroneckerMap_apply, h ⟨k⟩]
+
+/-- Two listings of the rows and of the columns of a block diagonal matrix with blocks `1 ⊗ M i`
+give the same matrix, if they differ by an injective map `π` of the block labels and, in each block,
+by an injective map `s i` of the index type of the identity matrix. -/
+theorem submatrix_blockDiagonal'_one_kronecker_eq {R ι ι' : Type*} [MulZeroOneClass R]
+    [DecidableEq ι] [DecidableEq ι'] {m : ι → Type*} {m' p q : ι' → Type*}
+    [∀ i, DecidableEq (m i)] [∀ i, DecidableEq (m' i)] {π : ι → ι'} (hπ : π.Injective)
+    {s : ∀ i, m i → m' (π i)} (hs : ∀ i, (s i).Injective) (M : ∀ i, Matrix (p i) (q i) R)
+    {k l : Type*} {e' : k → Σ i, m' i × p i} {f' : l → Σ i, m' i × q i}
+    {e : k → Σ i, m i × p (π i)} {f : l → Σ i, m i × q (π i)}
+    (he : ∀ x, e' x = ⟨π (e x).1, s (e x).1 (e x).2.1, (e x).2.2⟩)
+    (hf : ∀ x, f' x = ⟨π (f x).1, s (f x).1 (f x).2.1, (f x).2.2⟩) :
+    (blockDiagonal' fun i ↦ (1 : Matrix (m' i) (m' i) R) ⊗ₖ M i).submatrix e' f' =
+      (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M (π i)).submatrix e f := by
+  obtain rfl : e' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ e := funext he
+  obtain rfl : f' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ f := funext hf
+  rw [← submatrix_submatrix, submatrix_blockDiagonal'_sigmaMap _ hπ]
+  simp only [← kroneckerMap_submatrix_submatrix, submatrix_one _ (hs _), submatrix_id_id]
 
 end Matrix
