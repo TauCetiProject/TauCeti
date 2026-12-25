@@ -16,12 +16,15 @@ into the spatial derivative in an arbitrary direction `v`,
 order, whose coefficient at `(x, ξ)` is the derivative of `y ↦ a(y, ξ)` at `x` in the direction
 `v` (`TauCeti.Symbol.coefficient_lineSpatialDeriv`); along a basis vector it is `∂_{x_j} a`
 (`TauCeti.Symbol.lineSpatialDeriv_single`). It preserves estimates uniform in the
-position (`TauCeti.Symbol.IsUniform.lineSpatialDeriv`).
+position (`TauCeti.Symbol.IsUniform.lineSpatialDeriv`), and it vanishes at positions outside a
+closed set when `a` does (`TauCeti.Symbol.coefficient_lineSpatialDeriv_eq_zero`).
 -/
 
 public section
 
 noncomputable section
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -56,6 +59,15 @@ theorem lineSpatialDeriv_single (j : Fin n) (a : Symbol n V W m) :
     lineSpatialDeriv (EuclideanSpace.single j 1) a = spatialDeriv j a := by
   refine Symbol.ext (funext fun ⟨x, ξ⟩ ↦ ?_)
   rw [coefficient_lineSpatialDeriv, fderiv_coefficient_single]
+
+/-- The directional derivative `∂_{x, v} a` vanishes at positions outside a closed set if `a`
+does. -/
+theorem coefficient_lineSpatialDeriv_eq_zero {a : Symbol n V W m} {K : Set (CoordinateSpace n)}
+    (hK : IsClosed K) (haK : ∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) (v : CoordinateSpace n) :
+    ∀ x ∉ K, ∀ ξ, (lineSpatialDeriv v a).coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
+  have h : (fun y ↦ a.coefficient (y, ξ)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+    filter_upwards [hK.isOpen_compl.mem_nhds hx] with y hy using haK y hy ξ
+  simp [h.fderiv_eq]
 
 theorem IsUniform.lineSpatialDeriv {a : Symbol n V W m} (ha : a.IsUniform)
     (v : CoordinateSpace n) : (lineSpatialDeriv v a).IsUniform := by

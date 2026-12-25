@@ -60,7 +60,9 @@ transposes is detected by testing against Schwartz functions:
   `Op(a) = Op(a ⟨ξ / 2π⟩ ^ (-m)) ∘ J^m`
   (`TauCeti.Symbol.IsUniform.quantizeTempered_eq_comp_besselPotential`);
 * `∂_v (Op(a) T) = Op(a) (∂_v T) + Op(∂_{x, v} a) T` in every direction `v`
-  (`TauCeti.Symbol.lineDerivOp_quantizeTempered_eq_add`), and `Op(a)` is additive in the symbol
+  (`TauCeti.Symbol.lineDerivOp_quantizeTempered_eq_add`), with the transposed formula
+  `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ` on Schwartz space
+  (`TauCeti.Symbol.lineDerivOp_transposeUniformCLM`), and `Op(a)` is additive in the symbol
   (`TauCeti.Symbol.quantizeTempered_zero`, `TauCeti.Symbol.quantizeTempered_add`,
   `TauCeti.Symbol.quantizeTempered_sum`).
 
@@ -241,6 +243,21 @@ theorem lineDerivOp_quantizeTempered_eq_add {a : Symbol n ℂ ℂ m} (ha : a.IsU
   rw [hd, hd, hq, map_sum]
   simp only [map_smul, lineDerivOp_quantizeTempered, smul_add, Finset.sum_add_distrib, sum_apply,
     smul_apply]
+
+/-- **The derivatives of the transpose.** `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ` in
+every direction `v`. This is `TauCeti.Symbol.transposeUniformCLM_lineDerivOp` for the directions of
+the coordinate axes. -/
+theorem lineDerivOp_transposeUniformCLM {a : Symbol n ℂ ℂ m} (ha : a.IsUniform)
+    (v : CoordinateSpace n) (φ : 𝓢(CoordinateSpace n, ℂ)) :
+    ∂_{v} (transposeUniformCLM a ha φ) = transposeUniformCLM a ha (∂_{v} φ) +
+      transposeUniformCLM (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) φ := by
+  ext x
+  -- Test the commutator formula on tempered distributions on the Dirac distribution at `x`.
+  have h := congr($(lineDerivOp_quantizeTempered_eq_add ha v (TemperedDistribution.delta x)) φ)
+  simp only [TemperedDistribution.lineDerivOp_apply_apply, quantizeTempered_apply_apply,
+    add_apply, TemperedDistribution.delta_apply, map_neg] at h
+  rw [add_apply]
+  linear_combination h
 
 /-- **Composition with a derivative on the right.** `Op(a) (∂_v T) = i Op(a ⟪ξ, v⟫) T` for every
 tempered distribution `T`. -/
