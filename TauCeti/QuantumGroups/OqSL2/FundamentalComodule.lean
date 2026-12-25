@@ -81,14 +81,12 @@ variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) [Fact (q ≠ 0)]
 attribute [local instance] OqSL2.fundamentalComodule
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_e_single_zero :
     pairedAction hq β (e q) (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_e_mulVec_single_zero]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_e_single_one :
     pairedAction hq β (e q) (Pi.single 1 1 : Fin 2 → ℂ) = (β : ℂ) • (Pi.single 0 1 : Fin 2 → ℂ) :=
       by
@@ -96,7 +94,6 @@ theorem pairedAction_e_single_one :
     fundamentalRep_e_mulVec_single_one]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_f_single_zero :
     pairedAction hq β (f q) (Pi.single 0 1 : Fin 2 → ℂ) = ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single 1 1 : Fin 2
       → ℂ) := by
@@ -104,35 +101,30 @@ theorem pairedAction_f_single_zero :
     fundamentalRep_f_mulVec_single_zero]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_f_single_one :
     pairedAction hq β (f q) (Pi.single 1 1 : Fin 2 → ℂ) = 0 := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_f_mulVec_single_one]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_k_single_zero :
     pairedAction hq β (k q) (Pi.single 0 1 : Fin 2 → ℂ) = q • (Pi.single 0 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_k_mulVec_single_zero]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_k_single_one :
     pairedAction hq β (k q) (Pi.single 1 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 1 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_k_mulVec_single_one]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_kInv_single_zero :
     pairedAction hq β (kInv q) (Pi.single 0 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 0 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_kInv_mulVec_single_zero]
 
 /-- The paired fundamental generator action on a standard coordinate vector. -/
-@[simp]
 theorem pairedAction_kInv_single_one :
     pairedAction hq β (kInv q) (Pi.single 1 1 : Fin 2 → ℂ) = q • (Pi.single 1 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
