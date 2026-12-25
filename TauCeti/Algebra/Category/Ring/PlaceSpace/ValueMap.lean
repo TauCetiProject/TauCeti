@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Subfunctor.Ulift
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.TestRing
 
 import Mathlib.RingTheory.LocalProperties.Basic
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange.Basic
 
 /-!
 # Places finite on a subring of a residue field, and their values
