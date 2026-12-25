@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Quasiregular.InnerOuter
-import TauCeti.MeasureTheory.OuterMeasure.AE.Closed
-import TauCeti.Topology.Instances.ENNReal.OfRealIInf
+import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.Topology.Instances.ENNReal.OfRealBiInf
 
 /-!
 # Outer, inner and maximal dilatation of a Euclidean quasiregular map
 
 Let `E` be a real inner product space of finite dimension `n`, `Ω ⊆ E` open and `f : E → E`. For a
-map `f` that is quasiregular on `Ω` (`TauCeti.IsQuasiregularOn`), with weak derivative `Du`, Martio,
-Rickman and Väisälä define
+map `f` that is quasiregular on `Ω` (`TauCeti.IsQuasiregularOn`), with weak derivative `Du`,
 
 * the *outer dilatation* `K_O(f)` as the least `K ≥ 1` with `‖Du‖ⁿ ≤ K det Du` almost everywhere;
 * the *inner dilatation* `K_I(f)` as the least `K ≥ 1` with `det Du ≤ K ℓ(Du)ⁿ` almost everywhere,
   where `ℓ` is the minimal stretch (`LinearMap.minimalStretch`);
 * the *maximal dilatation* `K(f)` as the larger of the two;
 
-and they set all three to `∞` for a map that is not quasiregular. We define them as infima in
-`[0, ∞]` of the admissible constants, the infimum of the empty set being `∞`, and prove that a
-finite infimum is attained. No weak derivative is chosen, since any two agree almost everywhere.
+and all three are `∞` for a map that is not quasiregular. We define them as infima in `[0, ∞]` of
+the admissible constants, the infimum of the empty set being `∞`, and prove that a finite infimum is
+attained. No weak derivative is chosen, since any two agree almost everywhere.
+
+The definitions follow Martio, Rickman and Väisälä, with a weak derivative in place of their formal
+derivative of an `ACLⁿ` map. On `EuclideanSpace ℝ (Fin n)` the two forms agree, by
+`TauCeti.isLeast_outerDilatationOn_formalDeriv`, `TauCeti.isLeast_innerDilatationOn_formalDeriv` and
+`TauCeti.maximalDilatationOn_le_ofReal_iff_isACLpOn`.
 
 ## Main definitions
 
@@ -96,7 +100,7 @@ theorem maximalDilatationOn_def (Ω : Opens E) (f : E → E) :
 when it is `K`-quasiregular on `Ω`. -/
 theorem outerDilatationOn_le_ofReal_iff :
     outerDilatationOn Ω f ≤ ENNReal.ofReal K ↔ IsQuasiregularOn K Ω f := by
-  refine ENNReal.iInf_ofReal_le_ofReal_iff (S := {K | IsQuasiregularOn K Ω f}) ?_
+  refine ENNReal.biInf_ofReal_le_ofReal_iff (S := {K | IsQuasiregularOn K Ω f}) ?_
     (fun _ _ hK h ↦ IsQuasiregularOn.weaken h hK)
     fun K hK ↦ zero_lt_one.trans_le (IsQuasiregularOn.one_le hK)
   by_cases h : ∃ K, IsQuasiregularOn K Ω f
@@ -130,7 +134,7 @@ theorem innerDilatationOn_le_ofReal_iff (hDu : HasWeakFDerivOn volume Ω f Du) :
     filter_upwards [h, hDu'.ae_eq hDu] with x hx hD
     rwa [← hD]
   rw [innerDilatationOn, hS]
-  refine ENNReal.iInf_ofReal_le_ofReal_iff ?_ ?_ ?_
+  refine ENNReal.biInf_ofReal_le_ofReal_iff ?_ ?_ ?_
   · simp only [ofPred_and]
     exact isClosed_Ici.inter (isClosed_const.inter (isClosed_setOf_ae_le_mul _ _))
   · rintro K K' hKK' ⟨hK, hq, h⟩
@@ -139,8 +143,9 @@ theorem innerDilatationOn_le_ofReal_iff (hDu : HasWeakFDerivOn volume Ω f Du) :
   · exact fun K hK ↦ zero_lt_one.trans_le hK.1
 
 /-- A map has maximal dilatation at most `K` on `Ω` exactly when it is `K`-quasiregular on `Ω` and
-`det Du ≤ K ℓ(Du)ⁿ` almost everywhere on `Ω`. This is `K`-quasiregularity in the sense of Martio,
-Rickman and Väisälä. -/
+`det Du ≤ K ℓ(Du)ⁿ` almost everywhere on `Ω`. On `EuclideanSpace ℝ (Fin n)` this is
+`K`-quasiregularity in the sense of Martio, Rickman and Väisälä
+(`TauCeti.maximalDilatationOn_le_ofReal_iff_isACLpOn`). -/
 theorem maximalDilatationOn_le_ofReal_iff (hDu : HasWeakFDerivOn volume Ω f Du) :
     maximalDilatationOn Ω f ≤ ENNReal.ofReal K ↔ IsQuasiregularOn K Ω f ∧
       ∀ᵐ x ∂volume.restrict (Ω : Set E), LinearMap.det (Du x : E →ₗ[ℝ] E) ≤
@@ -269,7 +274,7 @@ theorem maximalDilatationOn_le_outerDilatationOn_pow (hf : ∃ K, IsQuasiregular
   · exact le_self_pow₀ one_le_outerDilatationOn hn.ne'
 
 /-- A `K`-quasiregular map has maximal dilatation at most `K ^ (n - 1)`, `n = dim E`. -/
-theorem IsQuasiregularOn.maximalDilatationOn_le (hf : IsQuasiregularOn K Ω f) :
+theorem IsQuasiregularOn.maximalDilatationOn_le_pow (hf : IsQuasiregularOn K Ω f) :
     maximalDilatationOn Ω f ≤ ENNReal.ofReal (K ^ (finrank ℝ E - 1)) := by
   rw [ENNReal.ofReal_pow (zero_le_one.trans hf.one_le)]
   exact (maximalDilatationOn_le_outerDilatationOn_pow ⟨K, hf⟩).trans
@@ -301,7 +306,7 @@ theorem outerDilatationOn_eq_one_iff : outerDilatationOn Ω f = 1 ↔ IsQuasireg
 theorem maximalDilatationOn_eq_one_iff :
     maximalDilatationOn Ω f = 1 ↔ IsQuasiregularOn 1 Ω f := by
   refine ⟨fun h ↦ isQuasiregularOn_of_maximalDilatationOn_le (by simp [h]), fun h ↦ ?_⟩
-  exact le_antisymm (by simpa using h.maximalDilatationOn_le) one_le_maximalDilatationOn
+  exact le_antisymm (by simpa using h.maximalDilatationOn_le_pow) one_le_maximalDilatationOn
 
 /-- The inner dilatation is one exactly for the `1`-quasiregular maps. -/
 theorem innerDilatationOn_eq_one_iff : innerDilatationOn Ω f = 1 ↔ IsQuasiregularOn 1 Ω f := by

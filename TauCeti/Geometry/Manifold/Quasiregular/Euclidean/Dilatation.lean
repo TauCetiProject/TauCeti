@@ -19,9 +19,11 @@ Let `E` be a real inner product space of finite dimension `n ≥ 1` with an orie
 `f : E → E`, the outer, inner and maximal distortions of the restriction of `f` to the open
 submanifold `Ω` (`TauCeti.Manifold.Orientation.outerDistortion`,
 `TauCeti.Manifold.Orientation.innerDistortion`, `TauCeti.Manifold.Orientation.maximalDistortion`)
-are the outer, inner and maximal dilatations of `f` on `Ω` in the sense of Martio, Rickman and
-Väisälä (`TauCeti.outerDilatationOn`, `TauCeti.innerDilatationOn`, `TauCeti.maximalDilatationOn`).
-This includes the value `∞` for maps that are not quasiregular.
+are the Euclidean dilatations of `f` on `Ω` (`TauCeti.outerDilatationOn`,
+`TauCeti.innerDilatationOn`, `TauCeti.maximalDilatationOn`). This includes the value `∞` for maps
+that are not quasiregular. On `EuclideanSpace ℝ (Fin n)` these dilatations agree with the definition
+of Martio, Rickman and Väisälä, by `TauCeti.isLeast_outerDilatationOn_formalDeriv` and its
+companions.
 
 `TauCeti.isKQuasiregularMap_opens_iff` identifies `K`-quasiregular maps, `K_O(f) ≤ K`. For Martio,
 Rickman and Väisälä a map is `K`-quasiregular when `K(f) ≤ K`.
@@ -56,14 +58,20 @@ theorem Manifold.minimalStretch_tangentSpace_open_vectorSpace {F : Type*} [Norme
     (A : E →ₗ[ℝ] F) :
     LinearMap.minimalStretch (E := TangentSpace 𝓘(ℝ, E) x) (F := TangentSpace 𝓘(ℝ, F) y) A =
       A.minimalStretch := by
-  -- The identities of `E` and `F` are isometries from the tangent spaces.
   let eE : TangentSpace 𝓘(ℝ, E) x ≃ₗᵢ[ℝ] E :=
-    ⟨LinearEquiv.refl ℝ E, fun v ↦ (norm_tangentSpace_open_vectorSpace Ω x v).symm⟩
-  let eF : TangentSpace 𝓘(ℝ, F) y ≃ₗᵢ[ℝ] F :=
-    ⟨LinearEquiv.refl ℝ F, fun v ↦ (norm_tangentSpace_vectorSpace (x := y) (v := v)).symm⟩
-  -- As `eE` and `eF` are identities, `eF ∘ A` and `A ∘ eE` are the same map.
+    (tangentSpaceOpenLinearIsometryEquiv Ω x).trans (fromTangentSpaceₗᵢ (x : E))
+  let eF : TangentSpace 𝓘(ℝ, F) y ≃ₗᵢ[ℝ] F := fromTangentSpaceₗᵢ y
+  -- Both isometries are the identity on vectors, so `eF ∘ A` and `A ∘ eE` are the same map.
+  have hE (v : TangentSpace 𝓘(ℝ, E) x) : eE v = v := by
+    simp only [eE, LinearIsometryEquiv.trans_apply, coe_tangentSpaceOpenLinearIsometryEquiv,
+      tangentSpaceOpenEquiv_apply]
+    exact fromTangentSpaceₗᵢ_apply (x : E) v
+  have hF (v : TangentSpace 𝓘(ℝ, F) y) : eF v = v := fromTangentSpaceₗᵢ_apply y v
+  have h : (eF : TangentSpace 𝓘(ℝ, F) y →ₗ[ℝ] F) ∘ₗ A =
+      A ∘ₗ (eE : TangentSpace 𝓘(ℝ, E) x →ₗ[ℝ] E) :=
+    LinearMap.ext fun v ↦ (hF (A v)).trans (congrArg A (hE v)).symm
   exact (LinearMap.minimalStretch_linearIsometryEquiv_comp (E := TangentSpace 𝓘(ℝ, E) x) eF
-    A).symm.trans (LinearMap.minimalStretch_comp_linearIsometryEquiv A eE)
+    A).symm.trans ((congrArg _ h).trans (LinearMap.minimalStretch_comp_linearIsometryEquiv A eE))
 
 variable [MeasurableSpace E] [BorelSpace E] {n : ℕ} [NeZero n] {Ω : Opens E} {f : E → E}
 

@@ -90,11 +90,16 @@ theorem maximalDilatationOn_le_ofReal_iff_isACLpOn :
             K * LinearMap.det (formalDeriv f x : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] _) ∧
           LinearMap.det (formalDeriv f x : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] _) ≤
             K * (formalDeriv f x).toLinearMap.minimalStretch ^ n := by
-  rw [maximalDilatationOn_def, max_le_iff, Filter.eventually_and, ← and_assoc, ← and_assoc,
-    and_assoc (a := 1 ≤ K), ← outerDilatationOn_le_ofReal_iff_isACLpOn]
-  refine and_congr_right fun h ↦ ?_
-  have hK := outerDilatationOn_le_ofReal_iff.1 h
-  exact (innerDilatationOn_le_ofReal_iff_formalDeriv ⟨K, hK⟩).trans (and_iff_right hK.one_le)
+  rw [maximalDilatationOn_def, max_le_iff]
+  constructor
+  · rintro ⟨hO, hI⟩
+    have hf : ∃ K, IsQuasiregularOn K Ω f := ⟨K, outerDilatationOn_le_ofReal_iff.1 hO⟩
+    obtain ⟨hK, hacl, hout⟩ := outerDilatationOn_le_ofReal_iff_isACLpOn.1 hO
+    exact ⟨hK, hacl, hout.and ((innerDilatationOn_le_ofReal_iff_formalDeriv hf).1 hI).2⟩
+  · rintro ⟨hK, hacl, h⟩
+    have hO := outerDilatationOn_le_ofReal_iff_isACLpOn.2 ⟨hK, hacl, h.mono fun _ hx ↦ hx.1⟩
+    exact ⟨hO, (innerDilatationOn_le_ofReal_iff_formalDeriv
+      ⟨K, outerDilatationOn_le_ofReal_iff.1 hO⟩).2 ⟨hK, h.mono fun _ hx ↦ hx.2⟩⟩
 
 /-- The outer dilatation of a quasiregular map of an open set `Ω ⊆ ℝⁿ` is the least `K ≥ 1` with
 `‖f'(x)‖ⁿ ≤ K det f'(x)` for almost every `x ∈ Ω`, `f'` being the formal derivative. -/

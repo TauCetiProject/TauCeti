@@ -13,7 +13,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 A constant in an inequality is often defined as the infimum in `ℝ≥0∞` of the admissible real
 constants, with value `∞` when there are none. If the admissible constants form a closed upper set
 of positive reals, the infimum is itself admissible as soon as it is finite, and
-`ENNReal.iInf_ofReal_le_ofReal_iff` reads off the admissible constants from it.
+`ENNReal.biInf_ofReal_le_ofReal_iff` reads off the admissible constants from it.
 -/
 
 public section
@@ -23,7 +23,7 @@ open Set
 /-- The infimum in `[0, ∞]` of a closed set of positive real numbers that contains every number
 above one of its elements is at most `K` exactly when `K` belongs to the set. For the empty set
 both sides are false. -/
-theorem ENNReal.iInf_ofReal_le_ofReal_iff {S : Set ℝ} (hc : IsClosed S) (hup : IsUpperSet S)
+theorem ENNReal.biInf_ofReal_le_ofReal_iff {S : Set ℝ} (hc : IsClosed S) (hup : IsUpperSet S)
     (hpos : ∀ K ∈ S, 0 < K) {K : ℝ} :
     (⨅ K' ∈ S, ENNReal.ofReal K') ≤ ENNReal.ofReal K ↔ K ∈ S := by
   refine ⟨fun h ↦ ?_, fun h ↦ iInf₂_le K h⟩
