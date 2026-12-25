@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Dynamics.Ergodic.ConullFlow.Basic
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Irrational
 import TauCeti.Dynamics.Ergodic.ConullFlow.Density
 
 /-!
@@ -47,11 +46,6 @@ theorem eq_univ_of_forall_mapsTo_vadd_real {s : Set ℝ} (hs : s.Nonempty)
   obtain ⟨x, hx⟩ := hs
   refine eq_univ_of_forall fun y ↦ ?_
   simpa using hinv (y - x) hx
-
-/-- Almost every real number is irrational. -/
-theorem volume_compl_setOf_irrational : volume {x : ℝ | Irrational x}ᶜ = 0 := by
-  rw [show {x : ℝ | Irrational x}ᶜ = range ((↑) : ℚ → ℝ) by ext x; simp [Irrational]]
-  exact (countable_range _).measure_zero _
 
 /-- No conull flow is given by translation on the irrational numbers, although they are conull:
 `√2 + (-√2) = 0` is rational. -/

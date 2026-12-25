@@ -79,7 +79,7 @@ theorem ae_mem_carrier : ∀ᵐ x ∂μ, x ∈ Φ.carrier :=
   mem_ae_iff.2 Φ.measure_compl_carrier
 
 /-- The carrier of a conull flow for a nonzero measure is nonempty. -/
-theorem nonempty_carrier [NeZero μ] : Nonempty Φ.carrier :=
+instance nonempty_carrier [NeZero μ] : Nonempty Φ.carrier :=
   nonempty_subtype.2 Φ.ae_mem_carrier.exists
 
 /-! ### The time-`t` maps -/
@@ -217,6 +217,7 @@ noncomputable def toAddAction : AddAction ℝ X where
   add_vadd := Φ.timeMap_add_apply
 
 /-- The action of the extended flow is given by the time-`t` maps. -/
+@[simp]
 theorem toAddAction_vadd (t : ℝ) (x : X) :
     letI := Φ.toAddAction
     t +ᵥ x = Φ.timeMap t x :=
@@ -281,11 +282,14 @@ def ofFamily : ConullFlow μ :=
     measurableVAdd₂ := ⟨(hT.comp (measurable_fst.prodMk
       (measurable_subtypeVal.comp measurable_snd))).subtype_mk⟩
     vaddInvariantMeasure := ⟨fun t A hA ↦ by
-      obtain ⟨B, hB, rfl⟩ := hA
-      have := comap_subtypeVal_preimage_of_conull hs h0 (T t ⁻¹' B)
-      rw [(hTμ t).measure_preimage hB.nullMeasurableSet,
-        ← comap_subtypeVal_preimage_of_conull hs h0] at this
-      exact this⟩ }
+      obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hA
+      -- The action on `s` is the restriction of the maps `T t`.
+      have hpre : (t +ᵥ ·) ⁻¹' (((↑) : s → X) ⁻¹' B) = (↑) ⁻¹' (T t ⁻¹' B) := by
+        ext x
+        rfl
+      rw [hpre, comap_subtypeVal_preimage_of_conull hs h0,
+        comap_subtypeVal_preimage_of_conull hs h0,
+        (hTμ t).measure_preimage hB.nullMeasurableSet]⟩ }
 
 @[simp]
 theorem carrier_ofFamily : (ofFamily s hs h0 T hT hTμ hTs hzero hadd).carrier = s :=

@@ -51,8 +51,6 @@ The single-map version is `TauCeti.isIsomorphicModNull_iff_exists_ae`.
 * `TauCeti.IsIsomorphismModNullSMul.of_invOn`: a measure-preserving map `f` and a measurable map
   `g` that are inverse on conull sets `X₀`, `Y₀`, with `X₀` forward invariant and `f` intertwining
   every parameter on `X₀`, are almost-everywhere inverse factor maps.
-* `TauCeti.IsIsomorphismModNullSMul.of_measurableEquiv`: a measure-preserving measurable equivalence
-  that intertwines every parameter almost everywhere is an isomorphism mod 0.
 * `TauCeti.IsIsomorphicModNullSMul.toIsIsomorphicModNull`: mod-0 isomorphic actions yield mod-0
   isomorphic single systems at every parameter that is quasi-measure-preserving on at least one
   side.
@@ -206,17 +204,6 @@ theorem of_invOn (hf : MeasurePreserving f μ ν) (hg : Measurable g) {X₀ : Se
       _ = g (f (m • g y)) := by rw [hfm m _ hx]
       _ = m • g y := hinv.1 (hX₀M m hx)
   · filter_upwards [mem_ae_iff.mpr hY₀] with y hy using hinv.2 hy
-
-/-- A measure-preserving measurable equivalence that intertwines every parameter almost everywhere
-is, with its inverse, an isomorphism mod 0 of the actions. -/
-@[to_additive /-- A measure-preserving measurable equivalence that intertwines every parameter
-almost everywhere is, with its inverse, an isomorphism mod 0 of the additive actions. -/]
-theorem of_measurableEquiv (e : X ≃ᵐ Y) (he : MeasurePreserving e μ ν)
-    (h : ∀ m : M, e ∘ (m • ·) =ᵐ[μ] (m • ·) ∘ e) : IsIsomorphismModNullSMul M e e.symm μ ν := by
-  refine ⟨⟨he, h⟩, ⟨he.symm, fun m ↦ ?_⟩, .of_forall e.symm_apply_apply,
-    .of_forall e.apply_symm_apply⟩
-  filter_upwards [he.symm.quasiMeasurePreserving.ae (h m)] with y hy
-  simpa only [comp_apply, e.apply_symm_apply, ← e.symm_apply_eq] using hy.symm
 
 end SMul
 

@@ -15,6 +15,7 @@ import TauCeti.Dynamics.Ergodic.Action.ZeroMeasure
 import TauCeti.Dynamics.Ergodic.Factor.Mixing
 import TauCeti.Dynamics.Ergodic.Factor.WeakMixing
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Independence of the conull carrier
@@ -75,13 +76,13 @@ theorem isIsomorphicModNull_vadd_timeMap [Nonempty Φ.carrier] (t : ℝ) :
 identity is. -/
 theorem ergodic_vadd_iff_ergodic_timeMap (t : ℝ) :
     Ergodic (t +ᵥ · : Φ.carrier → Φ.carrier) (μ.comap (↑)) ↔ Ergodic (Φ.timeMap t) μ := by
-  rcases eq_zero_or_neZero μ with rfl | _
-  · rw [Measure.comap_zero]
-    exact iff_of_true (.zero_measure (measurable_const_vadd t))
-      (.zero_measure (Φ.measurable_timeMap t))
-  · have := Φ.nonempty_carrier
-    exact (Φ.isIsomorphicModNull_vadd_timeMap t).ergodic_iff (measurable_const_vadd t)
-      (Φ.measurable_timeMap t)
+  have hmem (x : X) : Φ.timeEquiv t x ∈ Φ.carrier ↔ x ∈ Φ.carrier := by
+    rw [coe_timeEquiv, timeMap_mem_carrier_iff]
+  have hE : ⇑((Φ.timeEquiv t).subtypePerm hmem) = (t +ᵥ · : Φ.carrier → Φ.carrier) := by
+    ext x
+    rw [MeasurableEquiv.coe_subtypePerm_apply, coe_timeEquiv, timeMap_coe]
+  rw [← hE, ← coe_timeEquiv]
+  exact (Φ.timeEquiv t).ergodic_subtypePerm_iff Φ.measurableSet_carrier Φ.ae_mem_carrier hmem
 
 /-- The time-`t` map on the carrier of a conull flow is mixing of order `k` exactly when its
 extension by the identity is. -/
@@ -92,8 +93,7 @@ theorem isMixingOfOrder_vadd_iff_isMixingOfOrder_timeMap (t : ℝ) {k : ℕ} :
   · rw [Measure.comap_zero]
     exact iff_of_true (.zero_measure (measurable_const_vadd t) k)
       (.zero_measure (Φ.measurable_timeMap t) k)
-  · have := Φ.nonempty_carrier
-    exact (Φ.isIsomorphicModNull_vadd_timeMap t).isMixingOfOrder_iff (measurable_const_vadd t)
+  · exact (Φ.isIsomorphicModNull_vadd_timeMap t).isMixingOfOrder_iff (measurable_const_vadd t)
       (Φ.measurable_timeMap t)
 
 /-- The time-`t` map on the carrier of a conull flow is weakly mixing exactly when its extension by
@@ -105,8 +105,7 @@ theorem weakMixingSMul_vadd_iff_weakMixingSMul_timeMap [SFinite μ] (t : ℝ) :
   · rw [Measure.comap_zero, weakMixingSMul_iff, weakMixingSMul_iff, Measure.prod_zero,
       Measure.prod_zero]
     exact iff_of_true (.zero_measure _ _) (.zero_measure _ _)
-  · have := Φ.nonempty_carrier
-    exact (Φ.isIsomorphicModNull_vadd_timeMap t).weakMixingSMul_iterateMulAct_iff
+  · exact (Φ.isIsomorphicModNull_vadd_timeMap t).weakMixingSMul_iterateMulAct_iff
       (measurable_const_vadd t) (Φ.measurable_timeMap t)
 
 /-- The time-`t` map on the carrier of a conull flow has the same entropy as its extension by the
@@ -115,8 +114,7 @@ theorem measureEntropy_vadd_eq_measureEntropy_timeMap (t : ℝ) :
     measureEntropy (μ.comap ((↑) : Φ.carrier → X)) (t +ᵥ ·) = measureEntropy μ (Φ.timeMap t) := by
   rcases eq_zero_or_neZero μ with rfl | _
   · rw [Measure.comap_zero, measureEntropy_zero_measure, measureEntropy_zero_measure]
-  · have := Φ.nonempty_carrier
-    exact (Φ.isIsomorphicModNull_vadd_timeMap t).measureEntropy_eq (measurePreserving_vadd t _)
+  · exact (Φ.isIsomorphicModNull_vadd_timeMap t).measureEntropy_eq (measurePreserving_vadd t _)
       (Φ.measurable_timeMap t)
 
 /-- An equation `f ∘ Φ_t = g` almost everywhere, for instance the eigenfunction equation
@@ -182,11 +180,8 @@ theorem compMeasurePreservingₗᵢ_timeMap_congr (𝕜 : Type*) {E : Type*} [No
     [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     (Lp.compMeasurePreservingₗᵢ 𝕜 (Φ.timeMap t) (Φ.measurePreserving_timeMap t) :
         Lp E p μ →ₗᵢ[𝕜] Lp E p μ) =
-      Lp.compMeasurePreservingₗᵢ 𝕜 (Ψ.timeMap t) (Ψ.measurePreserving_timeMap t) := by
-  ext1 f
-  refine Lp.ext ?_
-  exact (Lp.coeFn_compMeasurePreserving f (Φ.measurePreserving_timeMap t)).trans
-    ((h.fun_comp f).trans (Lp.coeFn_compMeasurePreserving f (Ψ.measurePreserving_timeMap t)).symm)
+      Lp.compMeasurePreservingₗᵢ 𝕜 (Ψ.timeMap t) (Ψ.measurePreserving_timeMap t) :=
+  Lp.compMeasurePreservingₗᵢ_congr 𝕜 _ _ h
 
 /-- The spectral measure of `f ∈ L²(μ)` for the Koopman operator of the time-`t` map does not
 depend on the carrier or on changes on null sets. -/
@@ -200,22 +195,21 @@ omit h
 
 /-- If the time-`t` maps of two conull flows agree almost everywhere for every `t`, the exceptional
 set depending on `t`, then the flows on the two carriers are isomorphic mod 0. -/
-theorem isIsomorphicModNullVAdd_carrier_of_forall_ae_eq [NeZero μ]
-    (h : ∀ t, Φ.timeMap t =ᵐ[μ] Ψ.timeMap t) :
+theorem isIsomorphicModNullVAdd_carrier_of_forall_ae_eq [Nonempty Φ.carrier]
+    [Nonempty Ψ.carrier] (h : ∀ t, Φ.timeMap t =ᵐ[μ] Ψ.timeMap t) :
     IsIsomorphicModNullVAdd ℝ (μ.comap ((↑) : Φ.carrier → X))
       (μ.comap ((↑) : Ψ.carrier → X)) := by
-  have := Φ.nonempty_carrier
-  have := Ψ.nonempty_carrier
-  -- The identity is an isomorphism mod 0 between the two extended flows on `X`.
-  have hid := (@IsIsomorphismModNullVAdd.of_measurableEquiv ℝ X X _ _ μ μ Φ.toAddAction.toVAdd
-    Ψ.toAddAction.toVAdd (.refl X) (.id μ) fun t ↦ by
-      filter_upwards [h t] with x hx
-      simpa only [comp_apply, MeasurableEquiv.refl_apply, toAddAction_vadd] using hx)
+  -- The inclusion of the carrier of `Φ` is also an isomorphism mod 0 to the extension of `Ψ`.
+  obtain ⟨⟨hf, hft⟩, ⟨hg, hgt⟩, hl, hr⟩ := Φ.isIsomorphismModNullVAdd_subtypeVal
+  simp only [toAddAction_vadd] at hft hgt
   let := Ψ.toAddAction
-  refine .trans ?_ Ψ.isIsomorphicModNullVAdd_toAddAction.symm
-  exact @IsIsomorphicModNullVAdd.trans ℝ Φ.carrier X X _ _ _ _ μ μ _ Φ.toAddAction.toVAdd _
-    Φ.isIsomorphicModNullVAdd_toAddAction
-    (@IsIsomorphismModNullVAdd.isIsomorphicModNullVAdd _ _ _ _ _ _ _ _ _ Φ.toAddAction.toVAdd _ hid)
+  have hΨ (t : ℝ) : Φ.timeMap t =ᵐ[μ] (t +ᵥ ·) := by
+    simpa only [toAddAction_vadd] using h t
+  have hΦΨ : IsIsomorphismModNullVAdd ℝ ((↑) : Φ.carrier → X)
+      (MeasurableEmbedding.subtypeVal Φ.measurableSet_carrier).invFun (μ.comap (↑)) μ :=
+    ⟨⟨hf, fun t ↦ (hft t).trans (hf.quasiMeasurePreserving.ae_eq_comp (hΨ t))⟩,
+      ⟨hg, fun t ↦ ((hΨ t).symm.fun_comp _).trans (hgt t)⟩, hl, hr⟩
+  exact hΦΨ.isIsomorphicModNullVAdd.trans Ψ.isIsomorphicModNullVAdd_toAddAction.symm
 
 /-- Ergodicity of a flow defined almost everywhere does not depend on the carrier or on changes on
 null sets. -/
