@@ -72,28 +72,28 @@ namespace RelRepData
 
 variable (D : P.RelRepData) (D' : Q.RelRepData) (φ : P ⟶ Q) {X : EllObj B} (β : Q.obj (op X))
 
-/-- The pull-back of a `𝒬`-structure `β` on `X` to the base change of `X` along `T`, as an element
-of the fibre of `𝒬` over `X`. -/
-private noncomputable def fibreElem (T : Over X.base) : (Q.fibre X).obj (op T) :=
-  Q.map (X.baseChangeFunctorHom T).op β
-
-private theorem fibre_map_fibreElem {T T' : Over X.base} (t : T ⟶ T') :
-    (Q.fibre X).map t.op (fibreElem β T') = fibreElem β T := by
-  have h := Q.map_comp_apply (X.baseChangeFunctorHom T').op (X.baseChangeFunctor.map t).op β
-  rw [← op_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom] at h
-  -- `h` is the claim with `fibreElem` and `fibre` unfolded
-  exact h.symm
-
 /-- The section of `𝒬_{E/S}` over `S` which classifies a `𝒬`-structure `β` on `X = (E/S)`. -/
 noncomputable def classifyingSection : 𝟙_ (Over X.base) ⟶ D'.rep X :=
-  (D'.representableBy X).homEquiv.symm (fibreElem β _)
+  -- the values of `Q.fibre X` are those of `Q` on base changes, by definition of `fibre`
+  (D'.representableBy X).homEquiv.symm (Q.map (X.baseChangeFunctorHom (𝟙_ (Over X.base))).op β)
 
 /-- The section `classifyingSection D' β` classifies the pull-back of `β` along the identity of the
 base. -/
+@[simp]
 theorem homEquiv_classifyingSection : (D'.representableBy X).homEquiv (classifyingSection D' β) =
     Q.map (X.baseChangeFunctorHom (𝟙_ (Over X.base))).op β :=
-  -- `fibreElem` unfolds to the right-hand side
   (D'.representableBy X).homEquiv.apply_symm_apply _
+
+/-- Over an `S`-scheme `T`, the section `classifyingSection D' β` classifies the pull-back of `β` to
+`E_T`. -/
+@[simp]
+theorem homEquiv_toUnit_comp_classifyingSection (T : Over X.base) :
+    (D'.representableBy X).homEquiv (toUnit T ≫ classifyingSection D' β) =
+      Q.map (X.baseChangeFunctorHom T).op β := by
+  rw [(D'.representableBy X).homEquiv_comp, homEquiv_classifyingSection,
+    ← EllObj.baseChangeFunctor_map_baseChangeFunctorHom (toUnit T), op_comp]
+  -- the maps of `Q.fibre X` are those of `Q` along base changes, by definition of `fibre`
+  exact (Q.map_comp_apply _ _ β).symm
 
 /-- A point `t` of `𝒫_{E/S}` lies over the section classifying `β` exactly when `φ` sends the
 `𝒫`-structure classified by `t` to the pull-back of `β`. -/
@@ -101,15 +101,12 @@ private theorem comp_eq_comp_classifyingSection_iff {T : Over X.base} (t : T ⟶
     t ≫ (D.representableBy X).homOfNatTrans (D'.representableBy X)
           (Functor.whiskerLeft X.baseChangeFunctor.op φ) = toUnit T ≫ classifyingSection D' β ↔
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) =
-        fibreElem β T := by
-  have h : (D'.representableBy X).homEquiv (toUnit T ≫ classifyingSection D' β) =
-      fibreElem β T := by
-    rw [(D'.representableBy X).homEquiv_comp, classifyingSection, Equiv.apply_symm_apply,
-      fibre_map_fibreElem]
+        Q.map (X.baseChangeFunctorHom T).op β :=
   -- the whiskered transformation is typed between the fibres `P.fibre X` and `Q.fibre X`, and its
   -- components are those of `φ`, by definition
-  exact (D'.representableBy X).homEquiv.injective.eq_iff.symm.trans <|
-    Eq.congr ((D.representableBy X).homEquiv_comp_homOfNatTrans (D'.representableBy X) _ t) h
+  (D'.representableBy X).homEquiv.injective.eq_iff.symm.trans <|
+    Eq.congr ((D.representableBy X).homEquiv_comp_homOfNatTrans (D'.representableBy X) _ t)
+      (homEquiv_toUnit_comp_classifyingSection D' β T)
 
 /-- **The scheme of lifts of a level structure.** For a morphism `φ : 𝒫 ⟶ 𝒬` of relatively
 representable moduli problems and a `𝒬`-structure `β` on `X = (E/S)`, this is the scheme over `S`
@@ -142,9 +139,7 @@ sends to the pull-back of `β`. -/
 noncomputable def liftsEquiv (T : Over X.base) :
     (T ⟶ D.lifts D' φ β) ≃ {α : P.obj (op (X.baseChangeFunctor.obj T)) //
       φ.app _ α = Q.map (X.baseChangeFunctorHom T).op β} where
-  -- the condition on `α` is the one of `comp_eq_comp_classifyingSection_iff` with `fibreElem`
-  -- unfolded, and `P.obj (op (X.baseChangeFunctor.obj T))` is `(P.fibre X).obj (op T)` by
-  -- definition
+  -- `P.obj (op (X.baseChangeFunctor.obj T))` is `(P.fibre X).obj (op T)` by definition of `fibre`
   toFun k := ⟨(D.representableBy X).homEquiv (k ≫ D.liftsι D' φ β),
     (comp_eq_comp_classifyingSection_iff D D' φ β _).mp (by
       rw [Category.assoc, (D.isPullback_liftsι D' φ β).w, comp_toUnit_assoc])⟩

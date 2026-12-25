@@ -218,6 +218,15 @@ theorem map_pullbackHomEquiv_symm_comp_pullbackHom {X : EllObj B'} {Y : EllObj B
     (map p).map ((pullbackHomEquiv p X Y).symm f) ≫ Y.pullbackHom p = f :=
   (pullbackHomEquiv p X Y).apply_symm_apply f
 
+/-- The arrow to the base change of `Y` corresponding to an arrow `f` to `Y` is given on bases by
+the morphism of bases of `f` and the structure morphism of `X`. -/
+@[simp]
+theorem pullbackHomEquiv_symm_base {X : EllObj B'} {Y : EllObj B} (f : (map p).obj X ⟶ Y) :
+    ((pullbackHomEquiv p X Y).symm f).base =
+      pullback.lift (W := X.base) f.base X.structureMap f.base_structureMap :=
+  -- the inverse of `pullbackHomEquiv` is a cartesian factorisation, by definition
+  (homOfMap_base _ _).trans (Hom.lift_base _ _ _ _)
+
 /-- **Base change along `p : B' ⟶ B`** as a functor `Ell/B ⥤ Ell/B'`, sending `Y` to
 `Y.pullback p`. An arrow `f : Y ⟶ Y'` is sent to the arrow over `f` between the base changes
 (`map_pullbackFunctor_map_comp_pullbackHom`). -/
@@ -233,6 +242,24 @@ theorem map_pullbackFunctor_map_comp_pullbackHom {Y Y' : EllObj B} (f : Y ⟶ Y'
     (map p).map ((pullbackFunctor p).map f) ≫ Y'.pullbackHom p = Y.pullbackHom p ≫ f := by
   simp [pullbackFunctor]
 
+/-- On bases, the base change of an arrow `f` is the base change `S ×_B B' ⟶ S' ×_B B'` of the
+morphism of bases of `f`. -/
+@[simp]
+theorem pullbackFunctor_map_base {Y Y' : EllObj B} (f : Y ⟶ Y') :
+    ((pullbackFunctor p).map f).base =
+      pullback.map Y.structureMap p Y'.structureMap p f.base (𝟙 B') (𝟙 B) (by simp) (by simp) := by
+  -- `(pullbackFunctor p).obj Y` is `Y.pullback p` by `pullbackFunctor_obj`; its base is the fibre
+  -- product and its structure morphism the second projection, by `pullback_base` and
+  -- `pullback_structureMap`
+  have h : ((pullbackFunctor p).map f).base ≫ pullback.fst Y'.structureMap p =
+      pullback.fst Y.structureMap p ≫ f.base := by
+    rw [← pullbackHom_base, ← pullbackHom_base]
+    exact (comp_base _ _).symm.trans <|
+      (congrArg Hom.base (map_pullbackFunctor_map_comp_pullbackHom p f)).trans (comp_base _ _)
+  exact pullback.hom_ext (h.trans (pullback.lift_fst _ _ _).symm) <|
+    ((pullbackFunctor p).map f).base_structureMap.trans <|
+      ((pullback.lift_snd _ _ _).trans (Category.comp_id _)).symm
+
 /-- **Base change is right adjoint to change of the base scheme.** The bijections of the adjunction
 are those of the universal property of the base change (`mapPullbackAdj_homEquiv`). -/
 noncomputable def mapPullbackAdj : map p ⊣ pullbackFunctor p :=
@@ -244,6 +271,23 @@ theorem mapPullbackAdj_homEquiv (X : EllObj B') (Y : EllObj B) :
     (mapPullbackAdj p).homEquiv X Y = (pullbackHomEquiv p X Y).symm :=
   -- `adjunctionOfEquivRight` is an instance of `mkOfHomEquiv` by definition
   congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) X Y
+
+/-- The counit of `mapPullbackAdj` is the projection of the base change. -/
+@[simp]
+theorem mapPullbackAdj_counit_app (Y : EllObj B) :
+    (mapPullbackAdj p).counit.app Y = Y.pullbackHom p := by
+  rw [← Adjunction.homEquiv_symm_id, mapPullbackAdj_homEquiv]
+  -- `(pullbackFunctor p).obj Y` is `Y.pullback p` by `pullbackFunctor_obj`
+  exact (pullbackHomEquiv_apply p (𝟙 (Y.pullback p))).trans <| by
+    rw [CategoryTheory.Functor.map_id, Category.id_comp]
+
+/-- The unit of `mapPullbackAdj` at `X` is the arrow to the base change of `X` which corresponds to
+the identity of `X` in `Ell/B`. -/
+@[simp]
+theorem mapPullbackAdj_unit_app (X : EllObj B') :
+    (mapPullbackAdj p).unit.app X = (pullbackHomEquiv p X ((map p).obj X)).symm (𝟙 _) :=
+  ((mapPullbackAdj p).homEquiv_id X).symm.trans <|
+    DFunLike.congr_fun (mapPullbackAdj_homEquiv p X _) _
 
 /-- **`Ell/B'` is a full subcategory of `Ell/B` for a monomorphism `B' ⟶ B`**: every arrow of
 `Ell/B` between elliptic curves over `B'`-schemes is compatible with the structure morphisms to

@@ -102,9 +102,9 @@ theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X :
   let k₂ : Over.mk (g₁ ≫ X.baseChangeFunctorHom T').base ⟶ T' :=
     Over.homMk g₂.base hX'
   have h₁ : e.hom ≫ X.baseChangeFunctor.map k₁ = g₁ :=
-    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₁ rfl _
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₁ rfl
   have h₂ : e.hom ≫ X.baseChangeFunctor.map k₂ = g₂ :=
-    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₂ hX hX'
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₂ hX
   rw [← h₁, ← h₂, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
   exact congrArg (P.map e.hom.op) (hx k₁ k₂ (Over.OverMorphism.ext hb))
 
@@ -175,12 +175,9 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
     have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ :=
       EllObj.map_pullbackFunctor_map_comp_pullbackHom p σ
     have hb : σ'.base = 𝟙 _ := by
-      have hq := congrArg EllObj.Hom.base hσ'
-      rw [EllObj.comp_base, EllObj.comp_base, EllObj.map_map_base, hσ,
-        EllObj.pullbackHom_base] at hq
-      -- the base of `X.pullback p` is the fibre product, by `EllObj.pullback_base`
-      exact pullback.hom_ext (hq.trans ((Category.comp_id _).trans (Category.id_comp _).symm))
-        (σ'.base_structureMap.trans (Category.id_comp _).symm)
+      rw [EllObj.pullbackFunctor_map_base]
+      simp only [hσ]
+      exact pullback.map_id
     have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
       rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
         ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
@@ -190,7 +187,10 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
     have : Epi q.total := Flat.epi_of_flat_of_surjective _
     refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
     rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
-  · exact (EllObj.map p).map_injective ((h _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
+  · -- `EllObj.map p` does not change bases and their morphisms (`EllObj.map_obj_base` and
+    -- `EllObj.map_map_base`), and `P.restrict p` is a composite with `EllObj.map p`, so `hσ` and
+    -- `hα` are also the conditions on `(EllObj.map p).map σ`
+    exact (EllObj.map p).map_injective ((h _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
 
 end ModuliProblem
 

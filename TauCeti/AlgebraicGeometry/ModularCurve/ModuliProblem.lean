@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Moduli problems over `Ell/B`
@@ -285,26 +286,23 @@ section BaseChange
 
 variable {P Q} {U : EllObj B} {Z : Over U.base}
 
-private theorem map_op_bijective_of_existsUnique (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+private theorem isRepresentedBy_of_existsUnique (φ : P ⟶ Q) (R : Q.RepresentableBy U)
     (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
     (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
     (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
       φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
-        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) (X : EllObj B) :
-    Function.Bijective fun f : X ⟶ U.baseChangeFunctor.obj Z ↦ P.map f.op ξ := by
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
+    P.IsRepresentedBy ξ := by
   have hφ {Y : EllObj B} (f : Y ⟶ U.baseChangeFunctor.obj Z) :
       φ.app _ (P.map f.op ξ) = R.homEquiv (f ≫ U.baseChangeFunctorHom Z) := by
     rw [NatTrans.naturality_apply, hξ, R.homEquiv_comp]
-  refine ⟨fun f f' hf ↦ ?_, fun α ↦ ?_⟩
+  refine ⟨fun {X} ↦ ⟨fun f f' hf ↦ ?_, fun α ↦ ?_⟩⟩
   · -- `f` and `f'` lie over the same arrow to `U`, so they are given by morphisms `k` and `k'` over
     -- the base of `U`, which pull `ξ` back to the same structure
     have hg : f' ≫ U.baseChangeFunctorHom Z = f ≫ U.baseChangeFunctorHom Z :=
       R.homEquiv.injective <| (hφ f').symm.trans <| (congrArg (φ.app _) hf.symm).trans (hφ f)
-    have hb {e : X ⟶ U.baseChangeFunctor.obj Z} {g : X ⟶ U}
-        (he : e ≫ U.baseChangeFunctorHom Z = g) : e.base ≫ Z.hom = g.base := by
-      rw [← he, EllObj.comp_base, EllObj.baseChangeFunctorHom_base]
-    rw [← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f rfl (hb rfl),
-      ← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f' hg (hb hg)] at hf ⊢
+    rw [← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f rfl,
+      ← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f' hg] at hf ⊢
     simp only [op_comp, Functor.map_comp_apply] at hf
     rw [(h _ _ (by rw [hφ, EllObj.baseChangeFunctor_map_baseChangeFunctorHom])).unique rfl
       ((P.mapIso (EllObj.isoBaseChange _).op).toEquiv.injective hf).symm]
@@ -330,9 +328,8 @@ noncomputable def representableByBaseChange (φ : P ⟶ Q) (R : Q.RepresentableB
     (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
       φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
         ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
-    P.RepresentableBy (U.baseChangeFunctor.obj Z) where
-  homEquiv := Equiv.ofBijective _ (map_op_bijective_of_existsUnique φ R ξ hξ h _)
-  homEquiv_comp f g := by simp
+    P.RepresentableBy (U.baseChangeFunctor.obj Z) :=
+  (isRepresentedBy_of_existsUnique φ R ξ hξ h).representableBy
 
 /-- The bijection of `representableByBaseChange` sends an arrow to the pull-back of `ξ` along
 it. -/
@@ -345,7 +342,7 @@ theorem representableByBaseChange_homEquiv (φ : P ⟶ Q) (R : Q.RepresentableBy
         ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α)
     {X : EllObj B} (f : X ⟶ U.baseChangeFunctor.obj Z) :
     (representableByBaseChange φ R ξ hξ h).homEquiv f = P.map f.op ξ :=
-  (rfl)
+  Functor.IsRepresentedBy.representableBy_homEquiv_apply _ f
 
 end BaseChange
 
