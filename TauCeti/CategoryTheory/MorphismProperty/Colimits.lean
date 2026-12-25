@@ -19,7 +19,9 @@ properties of quasi-isomorphisms to be deduced from those of isomorphisms.
 
 For a property stable under coproducts, `sigmaMap_mem` gives closure under coproduct maps
 and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
-inverts these maps.
+inverts these maps. For a property stable under cobase change,
+`colimMap_mem_of_isIso_of_ne` treats a map of discrete diagrams with only one component that is not
+an isomorphism.
 -/
 
 public section
@@ -45,6 +47,39 @@ theorem IsInvertedBy.isIso_map_sigmaMap {C D : Type*} [Category* C] [Category* D
     {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
     IsIso (L.map (Limits.Sigma.map f)) :=
   hL _ (W.sigmaMap_mem hf)
+
+/-- If one component of a natural transformation between discrete diagrams with colimits
+satisfies `K`, and every other component is an isomorphism, then the induced map on colimits
+satisfies `K`, provided `K` is stable under cobase change. -/
+lemma colimMap_mem_of_isIso_of_ne {C : Type*} [Category* C] (K : MorphismProperty C) [K.IsStableUnderCobaseChange]
+    {α : Type*} {X Y : Discrete α ⥤ C} [HasColimit X] [HasColimit Y] (τ : X ⟶ Y) (i : α)
+    (hi : K (τ.app ⟨i⟩)) (h : ∀ k, k ≠ i → IsIso (τ.app ⟨k⟩)) :
+    K (colimMap τ) := by
+  classical
+  have sq : IsPushout (colimit.ι X ⟨i⟩) (τ.app ⟨i⟩) (colimMap τ)
+      (colimit.ι Y ⟨i⟩) := by
+    refine ⟨⟨by simp⟩, ⟨PushoutCocone.IsColimit.mk _
+      (fun s ↦ colimit.desc Y ⟨s.pt, Discrete.natTrans fun ⟨k⟩ ↦
+        if hk : k = i then Y.map (eqToHom (by rw [hk])) ≫ s.inr
+        else
+          have := h k hk
+          inv (τ.app ⟨k⟩) ≫ colimit.ι X ⟨k⟩ ≫ s.inl⟩) ?_ ?_ ?_⟩⟩
+    · intro s
+      ext ⟨k⟩
+      by_cases hk : k = i
+      · subst hk
+        simp [s.condition]
+      · simp [hk]
+    · intro s
+      simp
+    · intro s m h₁ h₂
+      ext ⟨k⟩
+      by_cases hk : k = i
+      · subst hk
+        simp [h₂]
+      · have := h k hk
+        simp [hk, ← h₁]
+  exact K.of_isPushout sq hi
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 
