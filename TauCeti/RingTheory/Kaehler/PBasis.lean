@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Log
 public import TauCeti.RingTheory.Derivation.PBasis
 public import TauCeti.RingTheory.Kaehler.DualDerivation
-public import TauCeti.RingTheory.Kaehler.Frobenius
+public import TauCeti.RingTheory.Kaehler.Frobenius.Basic
 
 /-!
 # `p`-bases and Kähler differentials

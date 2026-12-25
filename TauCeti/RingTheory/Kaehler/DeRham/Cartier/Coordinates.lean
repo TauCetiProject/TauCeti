@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Derivation.PMonomialOperator
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.RingTheory.Kaehler.DualDerivation
-import TauCeti.RingTheory.Kaehler.FrobeniusGeneration
+import TauCeti.RingTheory.Kaehler.Frobenius.Generation
 
 /-!
 # The Cartier isomorphism in coordinates
@@ -30,7 +30,7 @@ If `A` is reduced and `A'` consists of `p`-th powers, for instance if `R` is per
 `C⁻¹ : Ω• → H(Ω•)` is bijective.
 
 The case of a polynomial algebra, with a basis over `R` instead of `A'`, is in
-`TauCeti.RingTheory.Kaehler.DeRham.CartierIsomorphism`.
+`TauCeti.RingTheory.Kaehler.DeRham.Cartier.Isomorphism`.
 
 ## Main definitions
 
