@@ -8,13 +8,17 @@ module
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Polynomial.Wronskian
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 -- Proof-only: the quotient rule.
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
@@ -43,6 +47,8 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
   derivative of the coefficients as derivative.
 * `Polynomial.differentiableOn_eval_div_eval`: a polynomial quotient `p / q` is differentiable on
   any set where `q` does not vanish.
+* `Polynomial.lipschitzOnWith_eval_of_norm_derivative_le`: a polynomial whose derivative is
+  bounded by `K` on a convex set is `K`-Lipschitz there.
 
 * `Polynomial.iteratedDeriv_eval_zero`: its value at `0` is `n !` times the coefficient of
   degree `n`.
@@ -176,6 +182,20 @@ theorem X_sub_C_pow_dvd_sub_sum_iteratedDeriv_mul {P Q : 𝕜[X]} {a : 𝕜} (hQ
   have : (i ! : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
   push_cast
   field_simp
+
+end Polynomial
+
+namespace Polynomial
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- A polynomial whose derivative is bounded in norm by `K` on a convex set is `K`-Lipschitz
+there. -/
+theorem lipschitzOnWith_eval_of_norm_derivative_le {q : 𝕜[X]} {s : Set 𝕜} {K : NNReal}
+    (hs : Convex ℝ s) (hq : ∀ x ∈ s, ‖q.derivative.eval x‖ ≤ K) :
+    LipschitzOnWith K (fun x ↦ q.eval x) s :=
+  hs.lipschitzOnWith_of_nnNorm_deriv_le (fun x _ ↦ q.differentiableAt)
+    (fun x hx ↦ by simpa [← NNReal.coe_le_coe] using hq x hx)
 
 end Polynomial
 

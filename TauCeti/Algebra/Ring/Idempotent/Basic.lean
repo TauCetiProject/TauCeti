@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.RingTheory.Idempotents
 import Mathlib.Algebra.Algebra.Basic
-import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
@@ -88,6 +88,9 @@ operator and restricts it to a scalar.
   `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero`: in a finite family with pairwise zero
   products, `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ` and `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ` for each idempotent member `eᵢ`
   (not necessarily unital).
+* `TauCeti.completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one`: a finite family
+  with pairwise zero products summing to `1` is a complete family of orthogonal idempotents on its
+  index set.
 * `TauCeti.isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one`: in a finite family with
   pairwise zero products summing to `1`, each member is idempotent. The `_of_sum_eq_one` forms
   `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` and
@@ -325,13 +328,20 @@ section CompleteFamily
 variable {ι K R : Type*} [Semiring R] {s : Finset ι} {e : ι → R} {i : ι}
   [SMulZeroClass K R]
 
+/-- A finite family with pairwise zero products summing to `1` is, on its index set, a complete
+family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) :
+    CompleteOrthogonalIdempotents fun k : s ↦ e k :=
+  CompleteOrthogonalIdempotents.iff_ortho_complete.2
+    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
+      by rw [Finset.sum_coe_sort s e, h1]⟩
+
 /-- In a finite family with pairwise zero products summing to `1`, each member is idempotent. -/
 theorem isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one
     (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) (hi : i ∈ s) :
     IsIdempotentElem (e i) :=
-  ((CompleteOrthogonalIdempotents.iff_ortho_complete (e := fun k : s ↦ e k)).2
-    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
-      by rw [Finset.sum_coe_sort, h1]⟩).idem ⟨i, hi⟩
+  (completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one he h1).idem ⟨i, hi⟩
 
 /-- In a finite family with pairwise zero products summing to `1`, multiplying a combination
 `∑ₖ cₖ eₖ` on the left by `eᵢ` extracts its `i`-th term: `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ`. -/
