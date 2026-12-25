@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.Basic
 
+import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -31,7 +32,8 @@ primitive `p ^ (n + 1)`-th root of unity, identifies the field `S ⧸ (Φ_{p ^ (
 For `O = ℤ` the left side is, up to the Bott periodicity grading, the coefficient ring of the Tate
 construction `KU^{tC_{p ^ r}}` of periodic complex K-theory with trivial action. The ring `O` need
 not be `p`-adically complete: the constant coefficient of `Φ_{p ^ (n + 1)}(1 + X)` is `p`, so
-completeness in `X` already forces `p`-adic completeness of the quotient.
+completeness in `X` already forces `p`-adic completeness of `O⟦X⟧ ⧸ (Φ_{p ^ (n + 1)}(1 + X))`,
+before `X` is inverted.
 
 ## Main definitions
 
@@ -303,9 +305,8 @@ theorem finrank_pi_cyclotomicField (r : ℕ) :
     IsCyclotomicExtension.finrank _ (irreducible_cyclotomic_prime_pow_ratPadic p (n + 1))
   simp only [Module.finrank_pi_fintype, hK]
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ (p ^ (j + 1)).totient)]
-  -- The values `φ(d)`, over the divisors `d = 1, p, …, p ^ r` of `p ^ r`, sum to `p ^ r`.
-  have h := Nat.sum_totient (p ^ r)
-  rw [Nat.sum_divisors_prime_pow hp.out, Finset.sum_range_succ'] at h
+  have h := Nat.sum_range_totient_prime_pow hp.out r
+  rw [Finset.sum_range_succ'] at h
   simp only [pow_zero, Nat.totient_one] at h
   omega
 

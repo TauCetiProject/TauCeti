@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.Dvd
 /-!
 # The action of `(ℤ/N)ˣ` on power series modulo `(1 + X) ^ N - 1`
 
-Let `O` be a commutative ring and `N` a positive integer. Write `u = 1 + X` in `O⟦X⟧`. Substituting
+Let `O` be a commutative ring and `N` a natural number. Write `u = 1 + X` in `O⟦X⟧`. Substituting
 `X ↦ (1 + X) ^ a - 1` sends `u` to `u ^ a`, and modulo `u ^ N - 1` this depends only on `a` modulo
 `N`. When `a` is prime to `N`, the image `u ^ a - 1` of `X` divides `u - 1 = X` modulo `u ^ N - 1`,
 so the substitution extends to the ring `S ⧸ ((1 + X) ^ N - 1)` obtained by inverting `X`. This
@@ -84,9 +84,13 @@ theorem algebraMap_frobeniusSubst_congr {a b : ℕ} (h : a ≡ b [MOD N]) (f : O
 variable [IsLocalization.Away (X : O⟦X⟧) S]
 
 /-- For `a` prime to `N`, the substitution `X ↦ (1 + X) ^ a - 1` sends `X` to a unit. -/
-private theorem isUnit_algebraMap_frobeniusSubst_X {a : ℕ} (ha : a.Coprime N) [NeZero N] :
+private theorem isUnit_algebraMap_frobeniusSubst_X {a : ℕ} (ha : a.Coprime N) :
     IsUnit ((algebraMap O⟦X⟧ T).comp (frobeniusSubst O a : O⟦X⟧ →+* O⟦X⟧) X) := by
-  obtain ⟨b, -, hb⟩ := Nat.exists_mul_mod_eq_of_coprime 1 ha (NeZero.ne N)
+  obtain ⟨b, hb⟩ : ∃ b, a * b ≡ 1 [MOD N] := by
+    rcases eq_or_ne N 0 with rfl | hN
+    · exact ⟨1, by rw [(Nat.coprime_zero_right a).1 ha]⟩
+    · obtain ⟨b, -, hb⟩ := Nat.exists_mul_mod_eq_of_coprime 1 ha hN
+      exact ⟨b, hb⟩
   have hX : IsUnit (algebraMap O⟦X⟧ T X) := by
     rw [← Ideal.Quotient.mk_algebraMap]
     exact (IsLocalization.Away.algebraMap_isUnit (X : O⟦X⟧)).map _
@@ -97,7 +101,7 @@ private theorem isUnit_algebraMap_frobeniusSubst_X {a : ℕ} (ha : a.Coprime N) 
   exact map_dvd _ (sub_one_dvd_pow_sub_one _ _)
 
 /-- The endomorphism of `S ⧸ ((1 + X) ^ N - 1)` induced by `X ↦ (1 + X) ^ a - 1`. -/
-private def unitsEnd [NeZero N] (a : (ZMod N)ˣ) : T →+* T :=
+private def unitsEnd (a : (ZMod N)ˣ) : T →+* T :=
   Ideal.Quotient.lift _
     (IsLocalization.Away.lift (X : O⟦X⟧)
       (isUnit_algebraMap_frobeniusSubst_X (ZMod.val_coe_unit_coprime a)))
@@ -109,33 +113,35 @@ private def unitsEnd [NeZero N] (a : (ZMod N)ˣ) : T →+* T :=
       rw [map_mul, IsLocalization.Away.lift_eq]
       simp [h, algebraMap_one_add_X_pow, -map_add])
 
-private theorem unitsEnd_algebraMap [NeZero N] (a : (ZMod N)ˣ) (f : O⟦X⟧) :
+private theorem unitsEnd_algebraMap (a : (ZMod N)ˣ) (f : O⟦X⟧) :
     unitsEnd (S := S) a (algebraMap O⟦X⟧ T f) =
       algebraMap O⟦X⟧ T (frobeniusSubst O (a : ZMod N).val f) := by
   rw [← Ideal.Quotient.mk_algebraMap, unitsEnd, Ideal.Quotient.lift_mk,
     IsLocalization.Away.lift_eq, RingHom.comp_apply, RingHom.coe_coe]
 
-private theorem unitsEnd_one [NeZero N] :
+private theorem unitsEnd_one :
     unitsEnd (O := O) (S := S) (1 : (ZMod N)ˣ) = RingHom.id _ :=
   IsLocalization.ringHom_ext_quotient (.powers (X : O⟦X⟧)) <| RingHom.ext fun f ↦ by
     rw [RingHom.comp_apply, RingHom.id_comp, unitsEnd_algebraMap,
       algebraMap_frobeniusSubst_congr (b := 1), frobeniusSubst_one, AlgHom.id_apply]
-    rw [← ZMod.natCast_eq_natCast_iff]
-    simp
+    rw [Units.val_one, ZMod.val_one_eq_one_mod]
+    exact Nat.mod_modEq 1 N
 
-private theorem unitsEnd_mul [NeZero N] (a b : (ZMod N)ˣ) :
+private theorem unitsEnd_mul (a b : (ZMod N)ˣ) :
     unitsEnd (O := O) (S := S) (a * b) = (unitsEnd a).comp (unitsEnd b) :=
   IsLocalization.ringHom_ext_quotient (.powers (X : O⟦X⟧)) <| RingHom.ext fun f ↦ by
     simp only [RingHom.comp_apply, unitsEnd_algebraMap, frobeniusSubst_frobeniusSubst]
     refine algebraMap_frobeniusSubst_congr ?_ f
-    rw [← ZMod.natCast_eq_natCast_iff]
-    simp
+    rw [Units.val_mul, ZMod.val_mul]
+    exact Nat.mod_modEq _ N
 
 variable (S N)
 
 /-- **The action of `(ℤ/N)ˣ` on `S ⧸ ((1 + X) ^ N - 1)`**, where `S` is the localization of `O⟦X⟧`
-away from `X`: the unit `a` acts by the substitution `X ↦ (1 + X) ^ a - 1`. -/
-def unitsRingAut [NeZero N] : (ZMod N)ˣ →* RingAut T where
+away from `X`: the unit `a` acts by the substitution `X ↦ (1 + X) ^ a - 1`, with exponent
+`(a : ZMod N).val`. For `N = 0` this exponent is `1` for both units `1` and `-1` of `ℤ`, so the
+action is trivial. -/
+def unitsRingAut : (ZMod N)ˣ →* RingAut T where
   toFun a := .ofRingHom (unitsEnd a) (unitsEnd a⁻¹)
     (by rw [← unitsEnd_mul, mul_inv_cancel, unitsEnd_one])
     (by rw [← unitsEnd_mul, inv_mul_cancel, unitsEnd_one])
@@ -143,21 +149,22 @@ def unitsRingAut [NeZero N] : (ZMod N)ˣ →* RingAut T where
   map_mul' a b := RingEquiv.ext <| RingHom.congr_fun (unitsEnd_mul a b)
 
 /-- A unit `a` acts on the class of a power series by the substitution `X ↦ (1 + X) ^ a - 1`, where
-the exponent is the representative of `a` in `[0, N)`. -/
+the exponent `(a : ZMod N).val` is the representative of `a` in `[0, N)` if `N ≠ 0`, and `1` if
+`N = 0`. -/
 @[simp]
-theorem unitsRingAut_algebraMap [NeZero N] (a : (ZMod N)ˣ) (f : O⟦X⟧) :
+theorem unitsRingAut_algebraMap (a : (ZMod N)ˣ) (f : O⟦X⟧) :
     unitsRingAut S N a (algebraMap O⟦X⟧ T f) =
       algebraMap O⟦X⟧ T (frobeniusSubst O (a : ZMod N).val f) :=
   unitsEnd_algebraMap a f
 
 /-- A natural number `a` prime to `N` acts on the class of a power series by the substitution
 `X ↦ (1 + X) ^ a - 1`. -/
-theorem unitsRingAut_unitOfCoprime_algebraMap [NeZero N] {a : ℕ} (ha : a.Coprime N) (f : O⟦X⟧) :
+theorem unitsRingAut_unitOfCoprime_algebraMap {a : ℕ} (ha : a.Coprime N) (f : O⟦X⟧) :
     unitsRingAut S N (ZMod.unitOfCoprime a ha) (algebraMap O⟦X⟧ T f) =
       algebraMap O⟦X⟧ T (frobeniusSubst O a f) := by
   rw [unitsRingAut_algebraMap]
   refine algebraMap_frobeniusSubst_congr ?_ f
-  rw [← ZMod.natCast_eq_natCast_iff]
-  simp
+  rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
+  exact Nat.mod_modEq a N
 
 end TauCeti.CyclotomicQuotient

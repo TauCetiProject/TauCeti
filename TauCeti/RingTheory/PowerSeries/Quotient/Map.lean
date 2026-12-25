@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Localization.Away.Quotient
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 
@@ -23,7 +24,7 @@ that precise: if `φ` induces an isomorphism `O ⧸ (ϖ) ≃ O' ⧸ (φ ϖ)` and
 then `O⟦X⟧ ⧸ (f) ≃ O'⟦X⟧ ⧸ (φ f)`, and the same holds after `X` is inverted.
 
 The main example is `O = ℤ`, `O' = ℤ_p` and a series `f` with constant coefficient `p`: for instance
-`ℤ⟦X⟧ ⧸ (X - p) ≃ ℤ_p⟦X⟧ ⧸ (X - p) ≃ ℤ_p`, although `ℤ` itself is not `p`-adically complete.
+`ℤ⟦X⟧ ⧸ (X + p) ≃ ℤ_p⟦X⟧ ⧸ (X + p) ≃ ℤ_p`, although `ℤ` itself is not `p`-adically complete.
 
 The two hypotheses on `O ⧸ (ϖ) → O' ⧸ (φ ϖ)` are stated on elements: injectivity is
 `∀ a, φ ϖ ∣ φ a → ϖ ∣ a`, and surjectivity is `∀ b, ∃ a, φ ϖ ∣ b - φ a`. The regularity of `φ ϖ`
@@ -96,8 +97,7 @@ variable (φ f) in
 /-- Applying `φ` to the coefficients, as a homomorphism `O⟦X⟧ ⧸ (f) →+* O'⟦X⟧ ⧸ (φ f)`. -/
 private noncomputable def quotientSpanSingletonMap :
     O⟦X⟧ ⧸ Ideal.span {f} →+* O'⟦X⟧ ⧸ Ideal.span {map φ f} :=
-  Ideal.quotientMap _ (map φ) (Ideal.span_le.2 (Set.singleton_subset_iff.2
-    (Ideal.mem_comap.2 (Ideal.mem_span_singleton_self _))))
+  Ideal.quotientMap _ (map φ) (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
 
 private theorem bijective_quotientSpanSingletonMap (hf : constantCoeff f = ϖ)
     (hreg : φ ϖ ∈ nonZeroDivisors O') (hinj : ∀ a, φ ϖ ∣ φ a → ϖ ∣ a)
