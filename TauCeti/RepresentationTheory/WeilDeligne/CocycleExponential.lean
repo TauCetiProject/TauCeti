@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cone.Exponential
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Exponential
 public import TauCeti.RepresentationTheory.WeilDeligne.Crossed
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -53,7 +53,7 @@ construction for representations on a vector space is in
 * `TauCeti.CrossedWeilDeligneParameter.expCocycleEquiv`: **the bijection.**
 * `TauCeti.CrossedWeilDeligneParameter.expCocycle_gauge` and
   `TauCeti.CrossedWeilDeligneParameter.expCocycle_gauge_nilpotentConeExp`: equivariance for gauge,
-  and independence of `τ` in its cohomology class.
+  and the change of the crossed cocycle by gauge if `τ` changes by a coboundary.
 
 ## References
 
@@ -215,8 +215,8 @@ variable [TopologicalSpace W] [TopologicalSpace Q] [DiscreteTopology Q] [Separat
   {ρ : Q →* Aut H} {η : W →ₜ* Q} {χ : W →* Λˣ} {τ : W → Λ}
 
 omit [SeparatelyContinuousMul W] in
-/-- **Gauge.** If `c` has exponential monodromy `N`, then `h • c` has exponential monodromy
-`Ad h N`. -/
+/-- **Gauge.** If `c` has exponential monodromy `N`, then `g • c` has exponential monodromy
+`Ad g N`. -/
 theorem HasExpMonodromy.smul {c : CrossedCocycle ((pointsAction ρ Λ).comp (η : W →* Q))}
     {N : Λ ⊗[k] 𝔤} (h : c.HasExpMonodromy τ N) (g : WithConv (H →ₐ[k] Λ)) :
     (g • c).HasExpMonodromy τ (semidirectAdjoint ρ Λ (inl g) N) := by
@@ -316,7 +316,7 @@ theorem expCocycle_gauge [DiscreteTopology Q] (h : WithConv (H →ₐ[k] Λ)) :
   simp only [mul_assoc, inv_mul_cancel_left, MonoidHom.comp_apply,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
-/-- **Independence of the function `τ` in its cohomology class.** Let
+/-- **A change of `τ` by a coboundary is a change of the parameter by gauge.** Let
 `τ' w = τ w + (1 - χ w) * b`. The crossed cocycle of `(c, N)` for `τ` is the one of the gauge
 transform of `(c, N)` by `exp (-b • N)` for `τ'`. -/
 theorem expCocycle_gauge_nilpotentConeExp [DiscreteTopology Q] {τ' : W → Λ}
