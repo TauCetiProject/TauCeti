@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
-public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 
 /-!
 # Dual pairs acting by adjoint functors
@@ -172,28 +172,13 @@ instance isLeftAdjoint_actionLeft (Z : C) [HasLeftDual Z] :
     (actionLeft M Z).IsLeftAdjoint :=
   (actionLeftAdjunction (M := M) (ᘁZ) Z).isLeftAdjoint
 
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
-namespace TauCeti
-
-open CategoryTheory MonoidalCategory MonoidalLeftAction
-
-universe v₁ v₂ u₁ u₂
-
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
-
-/-- If `X` has a left dual whose action preserves epimorphisms, then acting by `X` preserves
-projective objects. -/
-theorem projective_actionObj_right_of_preservesEpimorphisms (X : C) [HasLeftDual X]
-    [(actionLeft M (ᘁX)).PreservesEpimorphisms] (Q : M) [Projective Q] :
-    Projective (X ⊙ₗ Q) :=
-  (actionLeftAdjunction (M := M) (ᘁX) X).map_projective Q ‹_›
-
-/-- Over a left rigid monoidal category, acting by any object preserves projective objects
+/-- Acting by an object with a left dual preserves projective objects if the dual's action
+preserves epimorphisms. In particular, this holds over a left rigid monoidal category
 [EGNO, Exercise 7.5.2]. -/
-theorem projective_actionObj_right [LeftRigidCategory C] (X : C) (Q : M) [Projective Q] :
-    Projective (X ⊙ₗ Q) :=
-  projective_actionObj_right_of_preservesEpimorphisms X Q
+instance preservesProjectiveObjects_actionLeft (X : C) [HasLeftDual X]
+    [(actionLeft M (ᘁX)).PreservesEpimorphisms] :
+    (actionLeft M X).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (actionLeftAdjunction (M := M) (ᘁX) X)
 
-end TauCeti
+end CategoryTheory.MonoidalCategory.MonoidalLeftAction
