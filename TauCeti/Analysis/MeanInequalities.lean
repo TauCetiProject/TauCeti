@@ -75,8 +75,8 @@ inequality of arithmetic and geometric means.
 * `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
   `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
-* `Real.sq_add_sq_le_rpow_mul_rpow`: two interpolation bounds combine into one for the Euclidean
-  norms of the pairs.
+* `Real.sq_add_sq_le_rpow_mul_rpow`: two interpolation bounds for nonnegative numbers combine
+  into one for the Euclidean norms of the pairs.
 * `Real.geom_mean_le_arith_mean2_weighted_div_mul`,
   `Real.geom_mean_lt_arith_mean2_weighted_div_mul`: two-point weighted AM-GM after normalizing
   by positive scalars, with the strict form.
@@ -91,8 +91,9 @@ inequality of arithmetic and geometric means.
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
-* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
-  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound
+  `0 ≤ d ≤ a / r + r b` for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation
+  inequalities.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -224,9 +225,10 @@ theorem concaveOn_prod_rpow {ι : Type*} [Fintype ι] :
   rw [prod_mul_rpow_inv_card ha hμ, prod_mul_rpow_inv_card hb hν] at hsuper
   simpa using hsuper
 
-/-- Two interpolation bounds `a ≤ a₀ ^ (1 - θ) a₁ ^ θ` and `b ≤ b₀ ^ (1 - θ) b₁ ^ θ` combine into
-the interpolation bound for the squared Euclidean norms of the pairs `(a, b)`, `(a₀, b₀)` and
-`(a₁, b₁)`, by Hölder's inequality for two terms. Only `a` and `b` have to be nonnegative. -/
+/-- For `θ ∈ [0, 1]` and `a, b ≥ 0`, two interpolation bounds `a ≤ a₀ ^ (1 - θ) a₁ ^ θ` and
+`b ≤ b₀ ^ (1 - θ) b₁ ^ θ` combine into the interpolation bound for the squared Euclidean norms of
+the pairs `(a, b)`, `(a₀, b₀)` and `(a₁, b₁)`, by Hölder's inequality for two terms. No sign is
+assumed on `a₀`, `a₁`, `b₀` and `b₁`. -/
 theorem sq_add_sq_le_rpow_mul_rpow {a b a₀ a₁ b₀ b₁ θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hal : a ≤ a₀ ^ (1 - θ) * a₁ ^ θ) (hbl : b ≤ b₀ ^ (1 - θ) * b₁ ^ θ) :
@@ -363,9 +365,9 @@ theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (h
   calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
     _ = (p - 1) * x ^ p + 1 := by field_simp; ring
 
-/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
-every `r > 0` gives `d ^ 2 ≤ 4 a b`. For `d ≥ 0` the bound forces `a` and `b` to be
-nonnegative. -/
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: for `d ≥ 0`, a bound
+`d ≤ a / r + r b` for every `r > 0` gives `d ^ 2 ≤ 4 a b`. No sign is assumed on `a` and `b`: the
+bound forces both to be nonnegative. -/
 theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ}
     (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
   -- Multiply the bound by `r = √ε` and let `ε → 0`.
