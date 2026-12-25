@@ -23,6 +23,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.Instances.HalfLine
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Uniqueness of smooth collars
@@ -311,16 +312,6 @@ private theorem exists_forall_depth_lt_apply_mem (c : SmoothCollar n k M)
   exact ⟨δ, hδ, hδ1, fun p hp ↦
     interior_subset (h (mem_collarPart_iff.2
       ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩))⟩
-
-/-- The point of `∂M × [0, 1)` of depth less than `ε` is the image under the rescaling by `ε` of a
-point whose depth is `ε⁻¹` times as large. -/
-private theorem exists_scale_eq {B : Type*} {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
-    (p : B × normalIioOpens 1) (hp : (p.2 : EuclideanHalfSpace 1).val 0 < ε) :
-    ∃ s : normalIioOpens 1, normalIioOpensScale hε hε1 s = p.2 ∧
-      (p.2 : EuclideanHalfSpace 1).val 0 = ε * (s : EuclideanHalfSpace 1).val 0 := by
-  obtain ⟨s, hs⟩ : p.2 ∈ range (normalIioOpensScale hε hε1) := by
-    rw [range_normalIioOpensScale]; exact hp
-  exact ⟨s, hs, by rw [← hs, normalCoord_normalIioOpensScale]⟩
 
 /-- If the image of `c` lies in that of `c'`, the `c'`-depth of `c p` is a `C^k` function of `p`. -/
 private theorem contMDiff_depth_apply (c c' : SmoothCollar n k M)
@@ -712,12 +703,10 @@ private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
   let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
   have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
   -- A proper function `w` on the boundary; `θ` will be a function of `w`.
-  obtain ⟨w, hw, hw0, -⟩ := (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure
-    (M := ↥((𝓡∂ (n + 1)).boundary M)) (𝓡 n) (K := ∅)).2 (by simp)
-  have hwc (u : ℝ) : IsCompact {x | w x ≤ u} := by
-    convert hw.isCompact_preimage (isCompact_Icc (a := 0) (b := u)) using 1
-    ext x
-    simp [hw0 x]
+  obtain ⟨w, hw, hw0⟩ :=
+    exists_contMDiffMap_isProperMap_nonneg (M := ↥((𝓡∂ (n + 1)).boundary M)) (𝓡 n)
+  have hwc (u : ℝ) : IsCompact {x | w x ≤ u} :=
+    hw.isCompact_preimage_Iic ⟨0, forall_mem_range.2 hw0⟩ u
   have hws : ContMDiff (𝓡 n) 𝓘(ℝ) k w := w.contMDiff.of_le hkt
   obtain ⟨δ, r, q, hδ, hδ2, hr, hq, hr0, hrd, hqd, hqw, hrq⟩ :=
     e.exists_normalized_depth c' hk hmem hws
@@ -962,8 +951,7 @@ theorem exists_diffeomorph_eventually_eq_of_sigmaCompactSpace (c c' : SmoothColl
     (hεs.continuous.comp continuous_fst)).mem_nhds
     (show (x, normalIioOpensZero one_pos) ∈ _ by simpa using hε x)] with p hp
   -- Both collars are read through the same point of `∂M × [0, 1)`.
-  obtain ⟨s, hs⟩ : p.2 ∈ range (normalIioOpensScale (hε p.1) (hε1 p.1)) := by
-    rw [range_normalIioOpensScale]; exact hp
+  obtain ⟨s, hs, -⟩ := exists_normalIioOpensScale_eq (hε p.1) (hε1 p.1) p.2 hp
   have h := congrFun hΦ (p.1, s)
   rwa [comp_apply, shrinkBy_apply, shrinkBy_apply, hs] at h
 
@@ -1038,7 +1026,7 @@ theorem exists_diffeotopy_final_apply_eq_of_mem_nhdsSet (c c' : SmoothCollar n k
   · rintro (⟨p, -, rfl⟩ | ⟨p, -, rfl⟩) <;> rw [shrink_apply] at hy
     · exact hy (h₁ _ ((hlt p).trans_le (min_le_left _ _)))
     · exact hy (h₂ _ ((hlt p).trans_le (min_le_right _ _)))
-  · obtain ⟨s, hs, hd⟩ := exists_scale_eq hε hε1 p (by linarith)
+  · obtain ⟨s, hs, hd⟩ := exists_normalIioOpensScale_eq hε hε1 p.2 (by linarith)
     simpa only [shrink_apply, hs] using hΦ (p.1, s) (by dsimp only; nlinarith)
 
 /-- Two collars of a compact boundary are carried to each other near the boundary by a

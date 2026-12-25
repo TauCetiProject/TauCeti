@@ -184,6 +184,16 @@ theorem range_normalIioOpensScale :
     refine ⟨⟨s, hs⟩, Subtype.ext ?_⟩
     exact (smulDiffeomorph 1 ⊤ hε).apply_symm_apply t
 
+/-- A point of `[0, 1)` of depth less than `ε` is the image under the rescaling by `ε` of a point
+whose depth is `ε⁻¹` times as large. -/
+theorem exists_normalIioOpensScale_eq (t : normalIioOpens 1)
+    (ht : (t : EuclideanHalfSpace 1).val 0 < ε) :
+    ∃ s : normalIioOpens 1, normalIioOpensScale hε hε1 s = t ∧
+      (t : EuclideanHalfSpace 1).val 0 = ε * (s : EuclideanHalfSpace 1).val 0 := by
+  obtain ⟨s, hs⟩ : t ∈ range (normalIioOpensScale hε hε1) := by
+    rw [range_normalIioOpensScale]; exact ht
+  exact ⟨s, hs, by rw [← hs, normalCoord_normalIioOpensScale]⟩
+
 /-- Rescaling the depth by `1` is the identity. -/
 @[simp]
 theorem normalIioOpensScale_one : normalIioOpensScale one_pos le_rfl = id :=
@@ -198,11 +208,6 @@ theorem normalIioOpensScale_comp :
       normalIioOpensScale (mul_pos hε hδ) ((mul_le_of_le_one_left hδ.le hε1).trans hδ1) :=
   funext fun t ↦ Subtype.ext (Subtype.ext (by simp only [comp_apply, coe_normalIioOpensScale_apply,
     smul_smul]))
-
-/-- The depth is a continuous function on `B × [0, 1)`. -/
-theorem continuous_normalCoord_snd {B : Type*} [TopologicalSpace B] :
-    Continuous fun p : B × normalIioOpens 1 ↦ (p.2 : EuclideanHalfSpace 1).val 0 :=
-  (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
 
 section ScaleBy
 
@@ -332,6 +337,7 @@ theorem shrinkBy_const {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
   ext fun p ↦ by rw [shrinkBy_apply, shrink_apply]
 
 /-- Shrinking a collar by a function `ε` and then by a constant `δ` is shrinking it by `ε δ`. -/
+@[simp]
 theorem shrink_shrinkBy {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     (c.shrinkBy hεs hε hε1).shrink hδ hδ1 =
       c.shrinkBy (hεs.mul (contMDiff_const (c := δ))) (fun x ↦ mul_pos (hε x) hδ)
@@ -346,9 +352,8 @@ theorem exists_shrinkBy_eq (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOp
     (hp : (p.2 : EuclideanHalfSpace 1).val 0 < ε p.1) :
     ∃ s : normalIioOpens 1, c.shrinkBy hεs hε hε1 (p.1, s) = c p ∧
       (p.2 : EuclideanHalfSpace 1).val 0 = ε p.1 * (s : EuclideanHalfSpace 1).val 0 := by
-  obtain ⟨s, hs⟩ : p.2 ∈ range (normalIioOpensScale (hε p.1) (hε1 p.1)) := by
-    rw [range_normalIioOpensScale]; exact hp
-  exact ⟨s, by rw [shrinkBy_apply, hs], by rw [← hs, normalCoord_normalIioOpensScale]⟩
+  obtain ⟨s, hs, hd⟩ := exists_normalIioOpensScale_eq (hε p.1) (hε1 p.1) p.2 hp
+  exact ⟨s, by rw [shrinkBy_apply, hs], hd⟩
 
 /-- The image of the shrunk collar is the image of the points `(x, t)` with `t < ε x`. -/
 theorem range_shrinkBy : range (c.shrinkBy hεs hε hε1) =

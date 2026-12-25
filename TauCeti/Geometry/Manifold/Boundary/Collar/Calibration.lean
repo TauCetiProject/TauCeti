@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Radius
@@ -55,20 +56,6 @@ namespace TauCeti
 
 variable {E H B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace B] [ChartedSpace H B] {k : ℕ∞}
-
-/-- A function on the line which vanishes at `0` and has derivative at least `m` satisfies
-`m |t| ≤ |f t|`, and is negative at negative points if `0 < m`. -/
-private theorem mul_abs_le_abs_of_le_deriv {f : ℝ → ℝ} {m : ℝ} (hf : Differentiable ℝ f)
-    (hf0 : f 0 = 0) (hm : ∀ t, m ≤ deriv f t) (t : ℝ) :
-    m * |t| ≤ |f t| ∧ (0 < m → t < 0 → f t < 0) := by
-  rcases le_total 0 t with h0 | h0
-  · have := mul_sub_le_image_sub_of_le_deriv hf hm h0
-    rw [hf0, sub_zero, sub_zero] at this
-    exact ⟨by rw [abs_of_nonneg h0]; exact this.trans (le_abs_self _), fun _ h ↦ absurd h0 h.not_ge⟩
-  · have := mul_sub_le_image_sub_of_le_deriv hf hm h0
-    rw [hf0, zero_sub, zero_sub] at this
-    refine ⟨by rw [abs_of_nonpos h0]; exact this.trans (neg_le_abs _), fun hm0 h ↦ ?_⟩
-    linarith [mul_pos hm0 (neg_pos.2 h)]
 
 /-- The derivative of a solution `T` of `r (T g) = g h (T g)` is positive, if `h > 0` and `r'` is
 larger than `|h'|`, for `|g| < 1`. -/
@@ -159,18 +146,19 @@ theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I ∞ B]
     ((hh.of_le hkt).contMDiff.comp hq) hm hrd fun x t ↦ (hhq x t).2
   refine ⟨T, hT, hTiff, fun x g hg ↦ ?_⟩
   have heq := (hTiff x g hg.le _).2 rfl
-  have hrT := mul_abs_le_abs_of_le_deriv (fun t ↦ (hrd' x t).differentiableAt) (hr0 x) (hrd x)
-    (T (x, g))
   refine ⟨?_, fun hg0 ↦ ?_, ?_⟩
   · -- Compare `m |T|` with `|r|`.
-    have hmT := hrT.1
-    rw [heq, abs_mul, abs_of_pos (hh0 _)] at hmT
+    have hmT := mul_abs_sub_le_abs_sub_of_le_abs_deriv
+      (fun t ↦ (hrd x t).trans (le_abs_self _)) (T (x, g)) 0
+    rw [hr0, sub_zero, sub_zero, heq, abs_mul, abs_of_pos (hh0 _)] at hmT
     refine le_of_mul_le_mul_left ((hmT.trans
       (mul_le_mul_of_nonneg_left (hhm x _).1 (abs_nonneg g))).trans_eq ?_) (hm x)
     ring
   · -- At negative depths `r` is negative.
     by_contra! h0
-    exact (hrT.2 (hm x) h0).not_ge (heq ▸ mul_nonneg hg0 (hh0 _).le)
+    have hlt := strictMono_of_deriv_pos (fun t ↦ (hm x).trans_le (hrd x t)) h0
+    rw [hr0, heq] at hlt
+    exact hlt.not_ge (mul_nonneg hg0 (hh0 _).le)
   · -- Differentiate `r (x, T (x, g)) = g h (q (x, T (x, g)))`.
     refine deriv_solution_pos (r := fun t ↦ r (x, t)) (h := fun t ↦ h (q (x, t)))
       ((hT (x, g)).hasDerivAt_deriv_slice_snd hk0) (hrd' x _) (hhq x _).1 (hh0 _)
