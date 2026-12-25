@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.JordanHolder
 public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
 # Chief series of a group with operators
@@ -232,12 +233,10 @@ theorem factorIso_sup_left (x y : StableNormalSubgroup Γ G) : FactorIso (x, x �
   let e : (x ⊓ y).Factor y ≃* x.Factor (y ⊔ x) :=
     (QuotientGroup.quotientMulEquivOfEq (by rw [coe_inf, inf_subgroupOf_right])).trans
       (QuotientGroup.quotientInfEquivProdNormalQuotient (y : Subgroup G) x)
-  -- Mathlib's second isomorphism theorem is built from `QuotientGroup.kerLift` of the natural map
-  -- `y → (y ⊔ x) ⧸ x`, so it sends the class of `b ∈ y` to the class of `b`; Mathlib states no
-  -- lemma for this, so it is recorded here by unfolding.
   have he (b : (y : Subgroup G)) :
-      e b = (inclusion (le_sup_left : (y : Subgroup G) ≤ y ⊔ x) b : x.Factor (y ⊔ x)) :=
-    rfl
+      e b = (inclusion (le_sup_left : (y : Subgroup G) ≤ y ⊔ x) b : x.Factor (y ⊔ x)) := by
+    rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
+    exact QuotientGroup.quotientInfEquivProdNormalQuotient_mk _ _ b
   refine FactorIso.symm ⟨e, fun γ a ↦ QuotientGroup.induction_on a fun b ↦ ?_⟩
   rw [smul_mk, he, he, smul_mk]
   exact congrArg QuotientGroup.mk (Subtype.ext rfl)

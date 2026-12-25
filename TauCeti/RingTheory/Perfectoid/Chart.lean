@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
+public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.WittVector.Complete
@@ -62,12 +63,20 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.isUnit_unitSeriesS`: `A(z)` is a unit of `S`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
+* `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
-* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
+* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
+  modulo `p` and `E` is associated to `ξ`.
+* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
+  `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
   `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
+* `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_mul`,
+  `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul`: `p` and `E` are regular modulo `z`.
+* `TauCeti.Perfectoid.Chart.xi_sub_natCast_mul_eq_z_pow_mul`: `ξ - p u = z ^ e A(z) u` when
+  `E u = ξ`.
 
 ## References
 
@@ -81,6 +90,11 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   instead of a chosen `ξ`; `z_dvd_E_sub_p`, `z_pow_mem_span_E_p`, `seriesMap_eq_const_add_z_mul`,
   and `exists_eq_const_add_z_mul` are adapted from `New.Lift.Chart.z_dvd_E_sub_p`,
   `New.Lift.Chart.z_pow_mem_span`, and `New.Lift.Chart.exists_eq_const_add_z_mul` in the same file.
+  `z_dvd_of_dvd_E_mul` and `xi_sub_natCast_mul_eq_z_pow_mul` are steps of
+  `New.Lift.Chart.dvd_of_dvd_E_pow_mul` and `New.Lift.Chart.eq_zero_of_z_pow_dvd` in
+  `src/Lib/PadicHodge/Kisin/Bicommutant.lean` of the community Riemann Hypothesis project
+  (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+  descending from grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -308,12 +322,36 @@ theorem e_ne_zero : c.e ≠ 0 := fun he ↦ by
   exact (Fact.out : ¬IsUnit (p : A))
     ((IsUnit.neg_iff _).mp (h ▸ c.isUnit_fontaineTheta_unitSeries))
 
+/-- The element `E = z ^ e A(z) + p` of a chart is distinguished. -/
+theorem isDistinguished_E : c.E.IsDistinguished := by
+  rw [c.E_def, c.z_def, add_comm, ← map_pow (teichmuller p)]
+  exact WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete
+    ((Ideal.span {c.uniformizer}).pow_mem_of_mem (Ideal.mem_span_singleton_self _) c.e
+      (Nat.pos_of_ne_zero c.e_ne_zero)) _
+
 /-- When `(p : A) ≠ 0`, the uniformizer `ϖ♭` of a chart is nonzero. -/
 theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   intro h0
   have h := c.untilt_pow_mul_fontaineTheta_unitSeries
   rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
   exact hp (neg_eq_zero.mp h.symm)
+
+/-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
+chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
+theorem uniformizer_ne_zero_of_associated {ε : PreTilt A p}
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε)) (hE : Associated c.E (xi p ε)) : c.uniformizer ≠ 0 := by
+  intro h0
+  have hnp : ¬IsUnit (p : WittVector p (PreTilt A p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map (fontaineTheta A p))
+  obtain ⟨u, hu⟩ := hE
+  rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add] at hu
+  refine hnp (Ideal.span_singleton_eq_top.mp (Ideal.eq_top_of_isUnit_mem _
+    (Ideal.Quotient.eq_zero_iff_mem.mp (hξ ?_)) isUnit_one))
+  dsimp only
+  rw [smul_zero, ← hu, Algebra.smul_def, map_one, mul_one, Ideal.Quotient.algebraMap_eq,
+    Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=
@@ -324,13 +362,36 @@ theorem z_dvd_E_sub_p : c.z ∣ c.E - p := by
   rw [c.E_def, add_sub_cancel_right]
   exact dvd_mul_of_dvd_left (dvd_pow_self c.z c.e_ne_zero) _
 
+/-- `p` is regular modulo `z` in `A_inf`: if `z ∣ p x`, then `z ∣ x`. -/
+theorem z_dvd_of_dvd_natCast_mul {x : WittVector p (PreTilt A p)} (h : c.z ∣ p * x) :
+    c.z ∣ x := by
+  rw [z_def] at h ⊢
+  exact teichmuller_dvd_mul_natCast_pow_iff.mp (by rwa [pow_one, mul_comm])
+
+/-- `E` is regular modulo `z` in `A_inf`: if `z ∣ E x`, then `z ∣ x`. -/
+theorem z_dvd_of_dvd_E_mul {x : WittVector p (PreTilt A p)} (h : c.z ∣ c.E * x) : c.z ∣ x := by
+  refine c.z_dvd_of_dvd_natCast_mul ?_
+  have := dvd_sub h (c.z_dvd_E_sub_p.mul_right x)
+  rwa [← sub_mul, sub_sub_cancel] at this
+
+/-- If `E u = ξ`, then `ξ - p u = z ^ e A(z) u`. -/
+theorem xi_sub_natCast_mul_eq_z_pow_mul {ε : PreTilt A p} {u : WittVector p (PreTilt A p)}
+    (hu : c.E * u = xi p ε) : xi p ε - p * u = c.z ^ c.e * (c.seriesMap c.unitSeries * u) := by
+  rw [← hu, E_def]
+  ring
+
+/-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
+theorem z_pow_mem_span_natCast_E :
+    (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e ∈ Ideal.span {(p : c.S), ⟨c.E, c.E_mem_S⟩} := by
+  have h : (⟨c.E, c.E_mem_S⟩ : c.S) - p = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS :=
+    Subtype.ext (by simp [c.E_def])
+  rw [← Ideal.mul_unit_mem_iff_mem _ c.isUnit_unitSeriesS, ← h]
+  exact sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp))
+
 /-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
 theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
-  have h : c.z ^ c.e = (c.E - p) * c.seriesMap (↑c.unitSeries⁻¹) := by
-    rw [c.E_def, add_sub_cancel_right, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
-  rw [h]
-  exact Ideal.mul_mem_right _ _
-    (sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp)))
+  simpa [Ideal.map_span, Set.image_pair, Set.pair_comm] using
+    Ideal.mem_map_of_mem c.S.subtype c.z_pow_mem_span_natCast_E
 
 /-- The image of a power series `F ∈ Λ⟦X⟧` under `c.seriesMap` decomposes as the image of its
 constant term plus `c.z` times the image of its shifted series. -/
