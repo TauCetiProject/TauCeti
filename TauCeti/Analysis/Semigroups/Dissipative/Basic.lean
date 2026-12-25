@@ -24,10 +24,8 @@ The elementary API records what the inequality buys: an a priori estimate `‖x�
 for solutions of `lambda x - A x = y`, injectivity of `lambda • I - A` on `D(A)`, and stability
 under restriction and under nonnegative scalar multiples. Adding the range condition —
 `lambda • I - A` onto `X` for *some* `lambda > 0` — gives **m-dissipativity**
-(`IsMDissipative`). On a Banach space that single point is enough: inverting `lambda • I - A`
-and expanding a Neumann series propagates the range condition from `lambda` to every
-`mu ∈ (0, 2 lambda)`, and iterating that step along the geometric sequence `(3/2)^n lambda`
-covers all of `(0, ∞)`, so `mu • I - A : D(A) → X` is bijective for every `mu > 0`.
+(`IsMDissipative`). On a Banach space that single point is enough: `mu • I - A : D(A) → X` is
+bijective for every `mu > 0`.
 Equivalently, every positive `mu` belongs to the resolvent set, and the resolvent satisfies
 `‖R(mu, A)‖ ≤ 1 / mu`; conversely, these resolvent conditions imply m-dissipativity.
 
@@ -207,15 +205,13 @@ variable [CompleteSpace X]
 
 /-- **The range condition propagates along a Neumann series.** If `A` is dissipative and
 `lambda • I - A` maps `D(A)` onto `X`, then so does `mu • I - A` for every `mu` in the interval
-`(0, 2 lambda)`.
-
-Dissipativity bounds `lambda • I - A` below by `lambda`, so `lambda` is a resolvent point, and the
-Neumann series there reaches every `mu` with `|mu - lambda| < lambda`. -/
+`(0, 2 lambda)`. -/
 theorem IsDissipative.smul_sub_surjective_of_lt_two_mul {A : X →ₗ.[ℝ] X} (hA : IsDissipative A)
     {lambda mu : ℝ} (hlambda : 0 < lambda)
     (hrange : Function.Surjective fun x : A.domain => lambda • (x : X) - A x)
     (hmu : 0 < mu) (hmu' : mu < 2 * lambda) :
     Function.Surjective fun x : A.domain => mu • (x : X) - A x := by
+  -- `lambda` is a resolvent point, and `lambda • I - A` is bounded below by `lambda`.
   have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le hrange hlambda
     (hA lambda hlambda)
   refine (LinearPMap.isResolventAt_resolvent (LinearPMap.mem_continuousResolventSet_of_norm_sub_lt
@@ -224,14 +220,15 @@ theorem IsDissipative.smul_sub_surjective_of_lt_two_mul {A : X →ₗ.[ℝ] X} (
   constructor <;> linarith
 
 /-- The range condition of an m-dissipative operator holds at *every* positive `lambda`, not
-just at the one its definition provides: the shifts by positive reals are bounded below, so the
-resolvent point `lambda₀` propagates along the connected set `(0, ∞)`. -/
+just at the one its definition provides. -/
 theorem IsMDissipative.smul_sub_surjective {A : X →ₗ.[ℝ] X} (hA : IsMDissipative A)
     {lambda : ℝ} (hlambda : 0 < lambda) :
     Function.Surjective fun x : A.domain => lambda • (x : X) - A x := by
   obtain ⟨lambda₀, hlambda₀, hrange⟩ := hA.exists_smul_sub_surjective
   have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le hrange hlambda₀
     (hA.isDissipative lambda₀ hlambda₀)
+  -- The shifts by positive reals are bounded below, so the resolvent point `lambda₀` propagates
+  -- along the connected set `(0, ∞)`.
   exact (LinearPMap.isResolventAt_resolvent
     (isPreconnected_Ioi.subset_continuousResolventSet
       (fun mu hmu => ⟨mu, hmu, hA.isDissipative mu hmu⟩) ⟨lambda₀, hlambda₀, hmem⟩

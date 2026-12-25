@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.LinearPMap.Shift
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.SmulSub
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
-import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -532,11 +531,14 @@ domain of `A`, then `(γ - re z) ‖x‖ ≤ ‖z • x - A x‖` for every scal
 theorem sub_re_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ} {x : A.domain}
     (hx : γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (z : 𝕜) :
     (γ - RCLike.re z) * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖ := by
-  rw [norm_sub_rev (z • (x : E))]
-  refine TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := 𝕜) ?_
+  have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - z • (x : E)) (x : E)
   simp only [inner_sub_left, _root_.map_sub, inner_smul_left, RCLike.mul_re, RCLike.conj_re,
-    inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero]
-  linarith
+    inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero] at hle
+  rw [norm_sub_rev] at hle
+  rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  · exact le_of_mul_le_mul_right (by nlinarith [hx]) hpos
 
 /-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
 domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/
