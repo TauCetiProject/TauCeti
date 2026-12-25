@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
 import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Represents
 
 /-!
 # Chart readings of continuous `W^{1,p}` sections
@@ -138,10 +137,11 @@ private theorem prev_coordContinuousW1pₗ (h : HasContinuousRepresentatives A �
 
 /-- **The reading of a `W^{1,p}` section in a chart**, as a continuous linear map from `W^{1,p}(V)`
 to the Banach space `W^{1,p}(A.image i, F) ∩ C⁰(closure (A.image i), F)`. Its value at `y` is the
-chart expression `A.coord i (toSection w) y` of the continuous representative. It is continuous by
-the closed graph theorem, since evaluation of the continuous representative at a point is. -/
+chart expression `A.coord i (toSection w) y` of the continuous representative. -/
 def coordContinuousW1pL (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n) :
     SobolevSection A μ p 1 →L[ℝ] ContinuousW1p μ (A.image i) p F :=
+  -- The closed graph theorem applies, since evaluation of the continuous representative at a point
+  -- is continuous.
   .ofSeqClosedGraph (g := coordContinuousW1pₗ h i) fun w w₀ g hw hg ↦ by
     ext y
     have h₁ : Tendsto (fun n ↦ coordEvalL h i y (w n)) atTop (𝓝 (WeakDerivStep.prev _ g y)) := by
@@ -192,8 +192,7 @@ private theorem value_componentL (Ω : Opens E) [CompactSpace (closure (Ω : Set
       (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j))
       (closureToLp μ p ℝ (WeakDerivStep.prev _ v)),
     ContinuousMap.coeFn_closureToLp μ p ℝ (WeakDerivStep.prev _ v)] with y h₁ h₂
-  rw [h₁, h₂]
-  rfl
+  rw [h₁, h₂, LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
 
 omit [IsManifold 𝓘(ℝ, E) 1 M] in
 /-- **Sections with readings in `W^{1,p} ∩ C⁰`.** If in every chart `i` the reading of the section

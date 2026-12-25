@@ -74,6 +74,9 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
   represented section.
 * `TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`: the sections representing
   elements of `W^{0,p}(V) = Lᵖ(V)` are those whose chart coordinates lie in `Lᵖ`.
+* `TauCeti.SobolevSection.exists_represents_iff_forall_exists_value_ae_eq`: the sections
+  representing elements of `W^{k,p}(V)` are those whose chart coordinates agree almost everywhere
+  with elements of the scalar Sobolev space `W^{k,p}`.
 
 ## References
 
@@ -541,6 +544,31 @@ theorem SobolevSection.exists_represents_iff_forall_memLp_repr_coord {t : ∀ x,
     exact hy
   exact ⟨⟨v, (A.sectionChartData.mem_sobolevSections_iff μ p 0).2 ⟨t, hcoord⟩⟩,
     fun j ↦ (hcoord j).trans (A.sectionChartData_coord_ae_eq μ j t)⟩
+
+variable {A μ p k} in
+/-- **Sections with Sobolev components.** A section `s` represents an element of `W^{k,p}(V)`
+exactly when, in every chart, the components of its reading agree almost everywhere on the chart
+image with elements of the scalar Sobolev space `W^{k,p}`. For `k = 0` this is
+`exists_represents_iff_forall_memLp_repr_coord`. -/
+theorem SobolevSection.exists_represents_iff_forall_exists_value_ae_eq {s : ∀ x, V x} :
+    (∃ w : SobolevSection A μ p k, w.Represents s) ↔
+      ∀ (i : Fin A.n) (j : Fin (Module.finrank ℝ F)), ∃ u : Wkp μ (A.image i) p k,
+        (Wkp.value k u : E → ℝ) =ᵐ[μ.restrict (A.image i)]
+          fun y ↦ (Module.finBasis ℝ F).repr (A.coord i s y) j := by
+  refine ⟨fun ⟨w, hw⟩ i j ↦ ⟨(w : A.sectionChartData.SobolevData μ p k) i j,
+    (SectionChartData.value_ae_eq_repr_coord
+      ((A.ae_eq_sectionChartData_coord_iff μ).2 (hw i)) j).trans
+        ((A.sectionChartData_coord_ae_eq μ i s).fun_comp
+          fun v ↦ (Module.finBasis ℝ F).repr v j)⟩, fun h ↦ ?_⟩
+  choose u hu using h
+  have hcoord (i : Fin A.n) : A.sectionChartData.chartValueL μ p k i u
+      =ᵐ[μ.restrict (A.image i)] A.sectionChartData.coord i s := by
+    refine A.sectionChartData.chartValueL_ae_eq_coord μ p k fun j ↦ ?_
+    filter_upwards [hu i j, A.sectionChartData_coord_ae_eq μ i s] with y hy hy'
+    rw [hy', Module.Basis.coord_apply]
+    exact hy
+  exact ⟨⟨u, (A.sectionChartData.mem_sobolevSections_iff μ p k).2 ⟨s, hcoord⟩⟩,
+    fun i ↦ (hcoord i).trans (A.sectionChartData_coord_ae_eq μ i s)⟩
 
 end Sobolev
 

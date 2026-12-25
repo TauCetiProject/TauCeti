@@ -35,7 +35,9 @@ neighbourhood of `u(M)`
 ## Main results
 
 * `TauCeti.SobolevSection.expChart_apply`, `TauCeti.SobolevSection.expChart_source`,
-  `TauCeti.SobolevSection.expChart_target`: its values, source and target.
+  `TauCeti.SobolevSection.expChart_target`: its values, source and target, with simpler forms
+  `TauCeti.SobolevSection.expChart_source_of_forall_mem` and
+  `TauCeti.SobolevSection.expChart_target_of_forall_mem` when `u(M) ⊆ U`.
 * `TauCeti.SobolevSection.expChart_zero`: it sends the zero section to `u`.
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
@@ -87,9 +89,10 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r))
 
 /-- **The exponential chart of the space of Sobolev maps near `u`.** The map
-`ξ ↦ (x ↦ exp_{u x} (ξ x))` from the elements of `W^{1,p}(u^* TN)` of pointwise norm less than `r`
-to the Sobolev maps `M → N`. The radius `r` is such that the tangent balls of radius `r` at the
-points of a neighbourhood `U` of `u(M)` are normal domains. -/
+`ξ ↦ (x ↦ exp_{u x} (ξ x))` from elements of `W^{1,p}(u^* TN)` to Sobolev maps `M → N`, where the
+tangent balls of radius `r` at the points of the open set `U` are normal domains. When `u(M) ⊆ U`,
+its source consists of the elements of pointwise norm less than `r`
+(`expChart_source_of_forall_mem`); otherwise its source is empty (`expChart_source`). -/
 def expChart : PartialEquiv (SobolevSection A volume p 1) (M → N) :=
   have := contMDiffVectorBundle_one_pullback hu
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
@@ -106,25 +109,38 @@ theorem expChart_apply (ξ : SobolevSection A volume p 1) (x : M) :
     (congrArg Prod.snd (Manifold.riemannianExpGraphTube_apply hr hu hU _))
 
 /-- The source of the exponential chart consists of the elements of `W^{1,p}(u^* TN)` of pointwise
-norm less than `r`. -/
+norm less than `r`, if `u x ∈ U` for all `x`; otherwise it is empty. -/
 @[simp]
-theorem expChart_source (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).source =
-    {ξ | ∀ x, ‖(toSection (A := A) ξ x : TangentSpace J (u x))‖ < r} := by
+theorem expChart_source : (expChart hu h hU hr).source =
+    {ξ | ∀ x, u x ∈ U ∧ ‖(toSection (A := A) ξ x : TangentSpace J (u x))‖ < r} := by
   have := contMDiffVectorBundle_one_pullback hu
   rw [expChart, mapChart_source]
   exact Set.ext fun ξ ↦ forall_congr' fun x ↦
-    Manifold.mem_riemannianExpGraphTube_source hr hu hU huU
+    Manifold.mem_riemannianExpGraphTube_source hr hu hU
 
-/-- The target of the exponential chart consists of the Sobolev maps `f` such that `f x` lies in the
-image of the ball of radius `r` under `exp_{u x}`, for all `x`. -/
+/-- If `u(M) ⊆ U`, then the source of the exponential chart consists of the elements of
+`W^{1,p}(u^* TN)` of pointwise norm less than `r`. -/
+theorem expChart_source_of_forall_mem (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).source =
+    {ξ | ∀ x, ‖(toSection (A := A) ξ x : TangentSpace J (u x))‖ < r} := by
+  simp only [expChart_source, huU, true_and]
+
+/-- The target of the exponential chart consists of the Sobolev maps `f` such that `u x ∈ U` and
+`f x` lies in the image of the ball of radius `r` under `exp_{u x}`, for all `x`. -/
 @[simp]
-theorem expChart_target (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).target =
+theorem expChart_target : (expChart hu h hU hr).target =
     {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧
-      ∀ x, f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r} := by
+      ∀ x, u x ∈ U ∧ f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r} := by
   have := contMDiffVectorBundle_one_pullback hu
   rw [expChart, mapChart_target]
   exact Set.ext fun f ↦ and_congr_right fun _ ↦ forall_congr' fun x ↦
-    Manifold.mem_riemannianExpGraphTube_target hr hu hU huU
+    Manifold.mem_riemannianExpGraphTube_target hr hu hU
+
+/-- If `u(M) ⊆ U`, then the target of the exponential chart consists of the Sobolev maps `f` such
+that `f x` lies in the image of the ball of radius `r` under `exp_{u x}`, for all `x`. -/
+theorem expChart_target_of_forall_mem (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).target =
+    {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧
+      ∀ x, f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r} := by
+  simp only [expChart_target, huU, true_and]
 
 /-- The exponential chart sends the zero section to `u`. -/
 @[simp]
@@ -162,8 +178,9 @@ theorem exists_bijOn_expChart :
     (Manifold.riemannianExpGraphTube hu hU hr).open_target,
     Manifold.prodMk_mem_riemannianExpGraphTube_target hr hu hU huU hr₀, ?_⟩
   have hb := (expChart hu h hU hr).bijOn
-  simp only [expChart_source hu h hU hr huU, expChart_target hu h hU hr huU] at hb
-  simp only [Manifold.mem_riemannianExpGraphTube_target hr hu hU huU]
+  simp only [expChart_source_of_forall_mem hu h hU hr huU,
+    expChart_target_of_forall_mem hu h hU hr huU] at hb
+  simp only [Manifold.mem_riemannianExpGraphTube_target_of_forall_mem hr hu hU huU]
   exact hb.congr fun ξ _ ↦ funext fun x ↦ expChart_apply hu h hU hr ξ x
 
 section Transition

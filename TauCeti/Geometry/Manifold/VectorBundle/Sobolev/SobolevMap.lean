@@ -12,7 +12,6 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Represents
 
 /-!
 # Continuous `W^{1,p}` sections are Sobolev maps into the total space

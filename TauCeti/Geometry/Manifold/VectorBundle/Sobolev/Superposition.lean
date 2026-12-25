@@ -350,7 +350,7 @@ theorem toSection_fderiv_superposition_apply
   have : ContinuousSMul ℝ (W x) := VectorBundle.continuousSMul ℝ G W x
   have : T2Space (W x) := FiberBundle.t2Space G W x
   have hd := (contDiffAt_superposition B h 1 (Φ := Φ) (w := w) fun x ↦
-    (hw x).of_le (by rw [one_add_one_eq_two]; rfl)).differentiableAt (by simp)
+    (hw x).of_le (by norm_num)).differentiableAt (by simp)
   have heq : evalL hB x ∘ superposition B Φ =ᶠ[𝓝 w] Φ x ∘ evalL h x := by
     filter_upwards [eventually_contMDiffAt h fun x ↦ (hw x).of_le one_le_two] with v hv
     simp only [Function.comp_apply, evalL_apply, toSection_superposition B h hv]
