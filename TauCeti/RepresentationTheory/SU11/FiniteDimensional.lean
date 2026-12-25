@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.IntegralDegree
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RepresentationTheory.SU11.MatrixElement
 
 /-!
@@ -118,7 +119,7 @@ def finiteSpanBasis (N : ℕ) : Module.Basis (finiteIndices N) ℂ (finiteSpan N
   have h : LinearIndependent ℂ fun n : (finiteIndices N : Set ℤ) ↦
       AddCircle.fourierLp (T := 2 * π) 2 (n : ℤ) :=
     AddCircle.orthonormal_fourier.linearIndependent.comp _ Subtype.val_injective
-  (Module.Basis.span h).map (LinearEquiv.ofEq _ _ (by rw [finiteSpan_def, Set.image_eq_range]))
+  Module.Basis.ofSpanEq h (by rw [finiteSpan_def, Set.image_eq_range])
 
 /-- The basis vector at index `n` is the character `e^{inθ}` in the ambient space. -/
 @[simp]
@@ -169,23 +170,19 @@ theorem principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices (N : ℕ) 
   · rw [← hw]
     exact lt_of_not_ge (mt mem_finiteIndices_iff.mpr hn')
 
+/-- **Invariance.** `finiteSpan N` is invariant under `principalSeries (N/2) (N mod 2)`. -/
+theorem principalSeries_apply_mem_finiteSpan (N : ℕ) (g : SU11) {f : Lp ℂ 2 haarAddCircle}
+    (hf : f ∈ finiteSpan N) : principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g f ∈ finiteSpan N := by
+  rw [finiteSpan_def, ← AddCircle.coe_fourierBasis] at hf ⊢
+  exact apply_mem_span_image_of_matrixElement_eq_zero _ _ (finiteIndices N).finite_toSet
+    (fun _ hn _ hm ↦ principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices N hm hn g) hf
+
 /-- `principalSeries (N/2) (N mod 2)` maps every character `e^{inθ}` with `n ∈ finiteIndices N`
 into `finiteSpan N`. -/
 theorem principalSeries_fourierLp_mem_finiteSpan (N : ℕ) (g : SU11) {n : ℤ}
     (hn : n ∈ finiteIndices N) :
     principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g (AddCircle.fourierLp 2 n) ∈ finiteSpan N := by
-  refine mem_finiteSpan_iff.mpr fun n' hn' ↦ ?_
-  simpa only [HilbertBasis.repr_apply_apply, matrixElement_def, AddCircle.coe_fourierBasis] using
-    principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices N hn' hn g
-
-/-- **Invariance.** `finiteSpan N` is invariant under `principalSeries (N/2) (N mod 2)`. -/
-theorem principalSeries_apply_mem_finiteSpan (N : ℕ) (g : SU11) {f : Lp ℂ 2 haarAddCircle}
-    (hf : f ∈ finiteSpan N) : principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g f ∈ finiteSpan N := by
-  have h : finiteSpan N ≤
-      (finiteSpan N).comap (principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g).toLinearMap :=
-    Submodule.span_le.mpr <| Set.image_subset_iff.mpr fun n hn ↦
-      principalSeries_fourierLp_mem_finiteSpan N g hn
-  exact h hf
+  exact principalSeries_apply_mem_finiteSpan N g (fourierLp_mem_finiteSpan_iff.mpr hn)
 
 /-- The `(N + 1)`-dimensional subrepresentation of `principalSeries (N/2) (N mod 2)` on
 `finiteSpan N`. -/
