@@ -200,6 +200,15 @@ theorem projectiveDeterminantComponent_ofExteriorPower (n : ℕ) (x : ⋀[R]^n P
   apply Subtype.ext
   simp [smul_smul, (isIdempotentElem_rankIdempotent n).eq]
 
+/-- If `P` has rank `r` at every prime, the map from the top exterior power `⋀ʳ P` to the
+determinant of `P` is bijective. -/
+theorem projectiveDeterminantOfExteriorPower_bijective {r : ℕ}
+    (h : ∀ p : PrimeSpectrum R, rankAtStalk (R := R) P p = r) :
+    Function.Bijective (projectiveDeterminantOfExteriorPower (R := R) (P := P) r) :=
+  Function.bijective_iff_has_inverse.2 ⟨projectiveDeterminantComponent r,
+    fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h],
+    fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h]⟩
+
 theorem projectiveDeterminantComponent_ofExteriorPower_of_ne {m n : ℕ} (h : m ≠ n)
     (x : ⋀[R]^n P) :
     projectiveDeterminantComponent m (projectiveDeterminantOfExteriorPower n x) = 0 := by
@@ -366,6 +375,15 @@ theorem _root_.LinearMap.coe_projectiveDeterminantMap_apply (f : P →ₗ[R] Q)
     (f.projectiveDeterminantMap h x : ExteriorAlgebra R Q) = ExteriorAlgebra.map f x :=
   (rfl)
 
+/-- On the image of `⋀ⁿ P` in the determinant, the determinant map is the `n`th exterior power. -/
+@[simp]
+theorem _root_.LinearMap.projectiveDeterminantMap_ofExteriorPower (f : P →ₗ[R] Q)
+    (h : rankAtStalk (R := R) P = rankAtStalk Q) (n : ℕ) (x : ⋀[R]^n P) :
+    f.projectiveDeterminantMap h (projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.map n f x) := by
+  apply Subtype.ext
+  simp [exteriorPower.coe_map, rankIdempotent_eq_of_rankAtStalk_eq h]
+
 /-- The rank-`n` component of the determinant map is induced by the `n`th exterior power. -/
 @[simp]
 theorem _root_.LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap
@@ -423,6 +441,15 @@ theorem _root_.LinearEquiv.coe_projectiveDeterminantCongr_apply (f : P ≃ₗ[R]
     (f.projectiveDeterminantCongr x : ExteriorAlgebra R Q) =
       ExteriorAlgebra.map (f : P →ₗ[R] Q) x :=
   (rfl)
+
+/-- On the image of `⋀ⁿ P` in the determinant, the isomorphism induced by `f` is the `n`th exterior
+power of `f`. -/
+@[simp]
+theorem _root_.LinearEquiv.projectiveDeterminantCongr_ofExteriorPower (f : P ≃ₗ[R] Q) (n : ℕ)
+    (x : ⋀[R]^n P) :
+    f.projectiveDeterminantCongr (projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.map n f.toLinearMap x) :=
+  f.toLinearMap.projectiveDeterminantMap_ofExteriorPower (rankAtStalk_eq_of_equiv f) n x
 
 @[simp]
 theorem _root_.LinearEquiv.projectiveDeterminantCongr_refl :

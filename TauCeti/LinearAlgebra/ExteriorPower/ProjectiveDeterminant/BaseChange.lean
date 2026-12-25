@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # Scalar extension and endomorphisms of determinant lines
@@ -23,6 +24,10 @@ arbitrary models of the scalar extensions, it is natural in the module
 (`TauCeti.projectiveDeterminantMap_projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv`,
 and `TauCeti.projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr` for
 isomorphisms).
+
+Base change to residue fields also shows which wedges generate the line: if the module has constant
+rank `d`, the wedges of `d` vectors from a set span its determinant exactly when the set spans the
+module (`TauCeti.span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff`).
 
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
@@ -79,6 +84,18 @@ theorem coe_projectiveDeterminantBaseChangeEquiv_tmul (a : A) (x : projectiveDet
       ExteriorAlgebra A (A ⊗[R] M)) =
       ExteriorAlgebra.baseChangeEquiv R M A (a ⊗ₜ[R] (x : ExteriorAlgebra R M)) := by
   simp [projectiveDeterminantBaseChangeEquiv]
+
+/-- On the image of `⋀ⁿ M` in the determinant, base change of determinants is base change of the
+exterior power. -/
+@[simp]
+theorem projectiveDeterminantBaseChangeEquiv_tmul_ofExteriorPower (n : ℕ) (a : A) (x : ⋀[R]^n M) :
+    projectiveDeterminantBaseChangeEquiv R M A (a ⊗ₜ projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n (exteriorPower.baseChangeEquiv R M A n (a ⊗ₜ x)) := by
+  apply Subtype.ext
+  rw [coe_projectiveDeterminantBaseChangeEquiv_tmul, coe_projectiveDeterminantOfExteriorPower,
+    coe_projectiveDeterminantOfExteriorPower, TensorProduct.tmul_smul,
+    ← algebraMap_smul A (rankIdempotent R M n), map_smul, algebraMap_rankIdempotent,
+    exteriorPower.coe_baseChangeEquiv_tmul]
 
 /-- Scalar extension carries the determinant map to that of the extended linear map. -/
 @[simp]
@@ -246,4 +263,65 @@ theorem map_eq_projectiveDet_smul_id [Module.Finite R M] [Module.Projective R M]
   exact f.map_exteriorAlgebra_eq_projectiveDet_smul_of_mem
     (by rw [projectiveDeterminant_constantRank hd]; exact x.property)
 
+/-- **Wedges that generate the top exterior power.** Let `M` be a finite projective module of
+constant rank `d`. The wedges `v₁ ∧ ⋯ ∧ v_d` of vectors from a set `s` span `⋀ᵈ M` exactly when `s`
+spans `M`. -/
+theorem span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq [Module.Finite R M]
+    [Module.Projective R M] {d : ℕ} (hd : ∀ p, rankAtStalk (R := R) M p = d) {s : Set M} :
+    Submodule.span R (ιMulti R d '' {v | Set.range v ⊆ s}) = ⊤ ↔ Submodule.span R s = ⊤ := by
+  refine ⟨fun h ↦ ?_, ιMulti_span_of_span R d M⟩
+  rw [← (Submodule.span R s).range_subtype, LinearMap.range_eq_top,
+    LinearMap.surjective_iff_forall_surjective_lTensor_residueField]
+  intro p
+  let K := p.asIdeal.ResidueField
+  have hK : finrank K (K ⊗[R] M) = d := by rw [← hd p, rankAtStalk_eq]
+  let W := Submodule.span K (TensorProduct.mk R K M 1 '' s)
+  suffices hW : W = ⊤ by
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top]
+    refine top_le_iff.1 (hW.symm.trans_le (Submodule.span_le.2 ?_))
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨1 ⊗ₜ ⟨x, Submodule.subset_span hx⟩, by simp⟩
+  by_contra hW
+  -- Otherwise the wedges of vectors from `s` vanish in `⋀ᵈ (K ⊗ M)`, a line spanned by them.
+  have hwedge (v : Fin d → M) (hv : Set.range v ⊆ s) : (1 : K) ⊗ₜ[R] ιMulti R d v = 0 := by
+    rw [← baseChangeEquiv_symm_ιMulti_one_tmul, LinearEquiv.map_eq_zero_iff]
+    by_contra hne
+    refine hW (top_le_iff.1 ?_)
+    rw [← ((ιMulti_ne_zero_iff _).1 hne).span_eq_top_of_card_eq_finrank' (by simp [hK])]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨k, rfl⟩
+    exact ⟨v k, hv ⟨k, rfl⟩, rfl⟩
+  have h0 : TensorProduct.mk R K (⋀[R]^d M) 1 = 0 :=
+    LinearMap.ext_on h fun _ ⟨v, hv, hx⟩ ↦ hx ▸ hwedge v hv
+  have h1 : finrank K (K ⊗[R] ⋀[R]^d M) = 1 := by
+    rw [← rankAtStalk_eq, rankAtStalk_eq_choose, hd, Nat.choose_self]
+  have : Subsingleton (K ⊗[R] ⋀[R]^d M) := by
+    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+    induction x using TensorProduct.inductionOn with
+    | tmul a x =>
+      simpa [TensorProduct.smul_tmul'] using congrArg (a • ·) (LinearMap.congr_fun h0 x)
+    | add x y hx hy => rw [hx, hy, add_zero]
+  simp [finrank_zero_of_subsingleton] at h1
+
 end exteriorPower
+
+namespace TauCeti
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [Module.Finite R M] [Module.Projective R M]
+
+/-- **Wedges that generate the determinant.** Let `M` be a finite projective module of constant rank
+`d`. The wedges `v₁ ∧ ⋯ ∧ v_d` of vectors from a set `s` span the determinant of `M` exactly when
+`s` spans `M`. -/
+theorem span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := R) M p = d) {s : Set M} :
+    Submodule.span R
+        ((fun v ↦ projectiveDeterminantOfExteriorPower d (exteriorPower.ιMulti R d v)) ''
+          {v : Fin d → M | Set.range v ⊆ s}) = ⊤ ↔
+      Submodule.span R s = ⊤ := by
+  rw [← exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq hd, ← Set.image_image,
+    ← LinearMap.map_span]
+  exact Submodule.map_eq_top_iff
+    (e := LinearEquiv.ofBijective _ (projectiveDeterminantOfExteriorPower_bijective hd))
+
+end TauCeti

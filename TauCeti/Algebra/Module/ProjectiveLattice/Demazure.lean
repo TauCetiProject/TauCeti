@@ -48,6 +48,8 @@ the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is no
   graded piece.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.ofSteps`: the point defined by a chain.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange`: base change.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.quotientAwayNatCastBaseChangeEquiv`: the quotient of
+  a base change is the base change of `Λ₀ ⧸ Λ`.
 
 ## Main results
 
@@ -327,6 +329,17 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
+omit [Finite κ] in
+/-- If `n` is a nonzerodivisor of a `B`-algebra `B'`, stated as faithfulness of `B'[1/n]`, then
+`B' ⊗[B] (n) → B'` is injective. -/
+theorem _root_.Ideal.span_natCast_subtype_lTensor_injective [Algebra B B'] :
+    Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B') :=
+  Ideal.span_singleton_subtype_lTensor_injective <| by
+    rw [map_natCast]
+    exact mem_nonZeroDivisors_of_injective
+      (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
+      (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors
+
 /-- **Base change of lattices with a Demazure filtration.** Let `f : B →+* B'` be a ring map such
 that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along `f`. A lattice
 `Λ ⊆ Λ₀` with a Demazure filtration of `Λ₀ ⧸ Λ` for `(n)` goes to its base change, with the base
@@ -342,11 +355,7 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
     letI := f.toAlgebra
     Ideal.DemazureFiltration.congr (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
       (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le)
-      (x.filtration.baseChange B' (Ideal.span_singleton_subtype_lTensor_injective (by
-        rw [map_natCast]
-        exact mem_nonZeroDivisors_of_injective
-          (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
-          (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors)))
+      (x.filtration.baseChange B' Ideal.span_natCast_subtype_lTensor_injective)
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
@@ -356,6 +365,36 @@ theorem lattice_awayNatCastBaseChange :
     (x.awayNatCastBaseChange f h).lattice = x.lattice.awayNatCastBaseChange f :=
   (rfl)
 
+/-- **The quotient of a base change.** The quotient `Λ₀' ⧸ Λ'` for the base change `Λ'` of the
+lattice `Λ` is the base change `B' ⊗[B] (Λ₀ ⧸ Λ)`. -/
+noncomputable def quotientAwayNatCastBaseChangeEquiv :
+    letI := f.toAlgebra
+    B' ⊗[B] RelQuotient Λ₀ x.lattice ≃ₗ[B'] RelQuotient Λ₀' (x.awayNatCastBaseChange f h).lattice :=
+  h ▸ relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
+
+/-- The comparison sends `b ⊗ [v]` to the class of `b` times the coordinatewise image of `v`. -/
+@[simp]
+theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodule) :
+    letI := f.toAlgebra
+    x.quotientAwayNatCastBaseChangeEquiv f h (b ⊗ₜ Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk ⟨b • (Localization.awayNatCastMap n f).compLeft κ v,
+        h ▸ Submodule.smul_mem _ b (compLeft_mem_awayNatCastBaseChange f v.property)⟩ := by
+  subst h
+  exact relQuotientAwayNatCastBaseChangeEquiv_tmul_mk f x.lattice_le b v
+
+/-- The steps of the filtration of a base change are the base changes of the steps. -/
+theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
+    letI := f.toAlgebra
+    ((x.filtration.N i).baseChange B').map
+        (x.quotientAwayNatCastBaseChangeEquiv f h).toLinearMap =
+      (x.awayNatCastBaseChange f h).filtration.N i := by
+  subst h
+  let := f.toAlgebra
+  -- The casts along `rfl` in both definitions reduce, so the filtration is by definition the
+  -- transport of the base change of `x.filtration`.
+  exact ((Ideal.DemazureFiltration.congr_N _ _ _ i).trans
+    (congrArg _ (Ideal.DemazureFiltration.baseChange_N _ _ i))).symm
+
 /-- The members of the chain of a base change are the `B'`-spans of the images of the members of the
 chain. -/
 @[simp]
@@ -364,18 +403,12 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   subst h
   let := f.toAlgebra
   -- The class of the image of a vector `v` of `Λ₀` comes from `1 ⊗ [v]`.
-  have hmk (v : Λ₀.toSubmodule) : relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
+  have hmk (v : Λ₀.toSubmodule) : x.quotientAwayNatCastBaseChangeEquiv f rfl
       (1 ⊗ₜ Submodule.Quotient.mk v) = Submodule.Quotient.mk
         ⟨(Localization.awayNatCastMap n f).compLeft κ v,
           compLeft_mem_awayNatCastBaseChange f v.property⟩ := by
     simp
-  -- The cast along `rfl` in the definition of `awayNatCastBaseChange` reduces, so the filtration is
-  -- by definition the transport of the base change of `x.filtration`.
-  have hN : (x.awayNatCastBaseChange f rfl).filtration.N i =
-      ((x.filtration.N i).baseChange B').map
-        (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le).toLinearMap := by
-    exact (Ideal.DemazureFiltration.congr_N _ _ _ i).trans
-      (congrArg _ (Ideal.DemazureFiltration.baseChange_N _ _ i))
+  have hN := (x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f rfl i).symm
   set S := Submodule.span B' ((Localization.awayNatCastMap n f).compLeft κ '' x.step i)
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · -- The span `S` contains the base change of `Λ`, so it is enough to compare images in the
