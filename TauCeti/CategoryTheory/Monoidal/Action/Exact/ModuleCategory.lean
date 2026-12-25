@@ -155,10 +155,9 @@ theorem IsExactModule.injective_actionObj_of_projective_rightDual
   factors {A B} g f _ := by
     -- Acting by `Pᘁ` preserves the short exact sequence associated to `f`. Its cokernel term
     -- is projective by exactness, so the sequence splits and adjunction extends `g` along `f`.
+    -- `actionLeft M Pᘁ` is exact: it is a left and a right adjoint, by
+    -- `isLeftAdjoint_actionLeft` and `isRightAdjoint_actionLeft`.
     let adj := actionLeftAdjunction (M := M) P Pᘁ
-    have : (actionLeft M Pᘁ).IsLeftAdjoint := adj.isLeftAdjoint
-    have : (actionLeft M Pᘁ).IsRightAdjoint :=
-      (actionLeftAdjunction (M := M) Pᘁ Pᘁᘁ).isRightAdjoint
     let S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f)
     have hS : S.ShortExact :=
       { exact := S.exact_of_g_is_cokernel (cokernelIsCokernel f) }

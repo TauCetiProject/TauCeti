@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.CategoryTheory.Action
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
-public import TauCeti.CategoryTheory.Monoidal.Action.Exact
+public import TauCeti.CategoryTheory.Monoidal.Action.Exact.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
