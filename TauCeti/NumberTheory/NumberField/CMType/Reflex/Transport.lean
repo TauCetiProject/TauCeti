@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Closure
-public import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield.Transport
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 
 /-!

@@ -233,10 +233,7 @@ private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field 
         (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield K)))).map
             (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)) =
           P * P.map (IsCMField.ringOfIntegersComplexConj K).toRingHom := by
-  let e₀ : maximalRealSubfield F ≃+* maximalRealSubfield K :=
-    e.restrict _ _ fun x ↦ by
-      rw [← map_maximalRealSubfield e, Subfield.mem_map]
-      exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy⟩
+  let e₀ := e.maximalRealSubfieldCongr
   let eO := RingOfIntegers.mapRingEquiv e
   let eO₀ := RingOfIntegers.subfieldMapRingEquiv e (map_maximalRealSubfield e)
   obtain ⟨t, ht0, hsign, hprime, hq, P, hP0, hP, hne, hsplit⟩ :=
@@ -264,7 +261,8 @@ private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field 
     simp only [RingEquiv.toRingHom_eq_coe, RingHom.comp_assoc, RingEquiv.comp_symm,
       RingHomCompTriple.comp_eq, RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply] at h
     have ht : (eO₀ t : maximalRealSubfield K) = e₀ t := Subtype.ext <|
-      (RingOfIntegers.subfieldMapRingEquiv_apply e _ t).trans (e.restrict_apply_coe _ _ _ _).symm
+      (RingOfIntegers.subfieldMapRingEquiv_apply e _ t).trans
+        (e.coe_maximalRealSubfieldCongr_apply _).symm
     rwa [ht]
   · rwa [hspan, Ideal.map_comap_of_equiv, Ideal.mem_comap, map_natCast] at h
   · rw [hmapconj]
