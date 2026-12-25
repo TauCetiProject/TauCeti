@@ -11,11 +11,11 @@ public import TauCeti.Probability.Distributions.Gaussian.Sheppard
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
-import TauCeti.Probability.Distributions.Affine
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Probability.Concentration.WeightedEventCount
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PDF
+import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -333,37 +333,19 @@ theorem bivariateNormalCdf_eq_integral {ρ : ℝ} (hρ : |ρ| < 1) (h k : ℝ) :
       measurable_const).inter
       (measurableSet_le (by fun_prop : Measurable fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1)
         measurable_const)
-  -- In the coordinates `(x, z)` of two independent standard normals, the event becomes
-  -- `B = {x ≤ h, ρ x + s z ≤ k}`.
-  set B : Set (ℝ × ℝ) := {p | p.1 ≤ h ∧ ρ * p.1 + s * p.2 ≤ k}
-  have hB : MeasurableSet B :=
-    (measurableSet_le measurable_fst measurable_const).inter
-      (measurableSet_le (by fun_prop : Measurable fun p : ℝ × ℝ ↦ ρ * p.1 + s * p.2)
-        measurable_const)
+  -- In the coordinates `(x, z)` of two independent standard normals, the event becomes the
+  -- hypograph `{x ≤ h, z ≤ (k - ρ x) / s}`.
   have hpre : (fun p : ℝ × ℝ ↦ !₂[p.1, ρ * p.1 + s * p.2]) ⁻¹'
-      {x | x 0 ≤ h ∧ x 1 ≤ k} = B := by
+      {x | x 0 ≤ h ∧ x 1 ≤ k} = {p | p.1 ∈ Iic h ∧ p.2 ≤ (k - ρ * p.1) / s} := by
     ext p
-    simp [B]
-  -- The section of `B` over `x` is `{z ≤ (k - ρ x) / s}` when `x ≤ h`, and empty otherwise.
-  set g : ℝ → ℝ := (Iic h).indicator fun x ↦ cdf (gaussianReal 0 1) ((k - ρ * x) / s)
-  have hslice (x : ℝ) : (gaussianReal 0 1).real (Prod.mk x ⁻¹' B) = g x := by
-    by_cases hx : x ≤ h
-    · have hBx : Prod.mk x ⁻¹' B = (fun z ↦ ρ * x + s * z) ⁻¹' Iic k := by
-        ext z
-        simp [B, hx]
-      rw [hBx, ← Measure.cdf_map _ _ (by fun_prop), cdf_map_affine_of_pos hs]
-      simp [g, hx]
-    · have hBx : Prod.mk x ⁻¹' B = ∅ := by
-        ext z
-        simp [B, hx]
-      simp [g, hx, hBx]
+    simp only [mem_preimage, mem_ofPred_eq, mem_Iic, le_div_iff₀ hs, Fin.isValue,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, and_congr_right_iff]
+    exact fun _ ↦ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
   rw [bivariateNormalCdf_def, ← map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 hρ.le,
-    map_measureReal_apply (by fun_prop) hA, ← hs_def, hpre, measureReal_def,
-    Measure.prod_apply hB, ← integral_toReal (measurable_measure_prodMk_left hB).aemeasurable
-      (ae_of_all _ fun _ ↦ measure_lt_top _ _)]
-  simp_rw [← measureReal_def, hslice, integral_gaussianReal_eq_integral_smul one_ne_zero,
-    ← integral_indicator measurableSet_Iic]
-  simp [g, indicator_mul_right]
+    map_measureReal_apply (by fun_prop) hA, ← hs_def, hpre,
+    measureReal_prod_gaussianReal_hypograph (f := fun x ↦ (k - ρ * x) / s) one_ne_zero
+      measurableSet_Iic (by fun_prop)]
+  simp only [mul_comm]
 
 /-- **Owen's formula on the line `k = 0`.** For `|ρ| < 1` and real `h`,
 `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / √(1 - ρ ^ 2))`, where `T` is Owen's `T` function. -/
