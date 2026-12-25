@@ -8,9 +8,11 @@ module
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -32,10 +34,13 @@ right-invariant measure is stationary for the walk of every probability measure,
 group the uniform law is stationary. These identifications reduce the mixing of a random walk on a
 finite group to the distance of the convolution powers of `μ` to the uniform law.
 
-Partial sums of independent increments with common law `μ` on an additive commutative monoid have
-the corresponding Markov-chain path law, on any measurable sample space. This identifies the
-discrete skeleton of a counting process from its increment laws, rather than merely identifying
-its separate one-time marginals.
+Ordered products `a * U 0 * ⋯ * U (n - 1)` of independent increments with common law `μ` on a
+monoid have the corresponding Markov-chain path law, on any measurable sample space; the monoid need
+not be commutative, and each increment multiplies the current state on the right. In particular the
+walk started at `a` is the image of the product law of its increments under these ordered products,
+and its law at time `n` is the translate by `a` of `μ.mconvolutionPower n`. In the additive
+commutative case the products are partial sums, which identifies the discrete skeleton of a counting
+process from its increment laws, rather than merely identifying its separate one-time marginals.
 
 ## Main declarations
 
@@ -54,7 +59,16 @@ its separate one-time marginals.
   `MeasureTheory.Measure.additiveWalk_pow_apply`,
   `MeasureTheory.Measure.tvDist_additiveWalk_pow_apply` and
   `MeasureTheory.Measure.tvToStationary_additiveWalk` are stated separately.
-* `TauCeti.Probability.hasLaw_markovChainLaw_partialSums`: the path law of partial sums.
+* `TauCeti.Probability.hasLaw_markovChainLaw_prod_ofFn`: the path law of ordered products of
+  independent increments, with additive form `TauCeti.Probability.hasLaw_markovChainLaw_sum_ofFn`
+  and the partial-sum form `TauCeti.Probability.hasLaw_markovChainLaw_partialSums` in a commutative
+  monoid.
+* `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk`: the path law from `a` is the image of
+  the product law of the increments (additive form
+  `MeasureTheory.Measure.markovChainLaw_additiveWalk`).
+* `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_eval`: the law at time `n` from `a`
+  is `(μ.mconvolutionPower n).map (a * ·)` (additive form
+  `MeasureTheory.Measure.markovChainLaw_additiveWalk_map_eval`).
 
 ## References
 
@@ -310,6 +324,61 @@ end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
+section Monoid
+
+variable {α Ω : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
+  [MeasurableSpace Ω] {P : Measure Ω} {U : ℕ → Ω → α} {μ : Measure α}
+  [IsProbabilityMeasure μ]
+
+/-- **A random walk is a random product of its increments.** Ordered products
+`a * U 0 * ⋯ * U (n - 1)` of independent increments with common law `μ`, started at `a`, have the
+Markov-chain path law with initial law `δ_a` and transition kernel `μ.multiplicativeWalk`. The
+monoid need not be commutative: each new increment multiplies the current state on the right. The
+increments need only be almost everywhere measurable, as `HasLaw` provides. -/
+@[to_additive
+  /-- Sums `a + U 0 + ⋯ + U (n - 1)`, in order, of independent increments with common law `μ`,
+  started at `a`, have the Markov-chain path law with initial law `δ_a` and transition kernel
+  `μ.additiveWalk`. The addition need not be commutative. -/]
+theorem hasLaw_markovChainLaw_prod_ofFn (hindep : iIndepFun U P)
+    (hlaw : ∀ n, HasLaw (U n) μ P) (a : α) :
+    HasLaw (fun ω n => a * (List.ofFn fun i : Fin n => U i ω).prod)
+      (markovChainLaw (Measure.dirac a) μ.multiplicativeWalk) P := by
+  have := hindep.isProbabilityMeasure
+  -- Replace the increments by measurable modifications; the products change only on a null set.
+  let V (n : ℕ) := (hlaw n).aemeasurable.mk (U n)
+  have hUV (n : ℕ) : U n =ᵐ[P] V n := (hlaw n).aemeasurable.ae_eq_mk
+  have hV (n : ℕ) : Measurable (V n) := (hlaw n).aemeasurable.measurable_mk
+  have hVindep : iIndepFun V P := hindep.congr hUV
+  have hVlaw (n : ℕ) : HasLaw (V n) μ P := (hlaw n).congr (hUV n).symm
+  let S (u : ℕ → α) (n : ℕ) := a * (List.ofFn fun i : Fin n => u i).prod
+  have hS : Measurable S := measurable_pi_iff.2 fun n =>
+    (List.measurable_prod_ofFn.comp
+      (measurable_pi_iff.2 fun i : Fin n => measurable_pi_apply (i : ℕ))).const_mul a
+  have hsim := hasLaw_randomizedChain (g := fun _ : α => a) (f := fun x u => x * u)
+    measurable_const (by fun_prop) hV hVindep hVlaw (Measure.dirac a) μ.multiplicativeWalk
+    (by simp) (fun x => (Measure.multiplicativeWalk_apply μ x).symm)
+  have heq (u : ℕ → α) (n : ℕ) :
+      randomizedChain (fun _ => a) (fun x v => x * v) u n = S (fun j => u (j + 1)) n := by
+    induction n with
+    | zero => simp [S]
+    | succ n ih =>
+      rw [randomizedChain_succ, ih]
+      simp only [S, List.ofFn_succ', List.prod_concat, Fin.val_castSucc, Fin.val_last, mul_assoc]
+  have htail : HasLaw (fun ω => S (fun j => V (j + 1) ω))
+      (markovChainLaw (Measure.dirac a) μ.multiplicativeWalk) P :=
+    hsim.congr (Filter.Eventually.of_forall fun ω =>
+      funext fun n => (heq (fun i => V i ω) n).symm)
+  -- An i.i.d. sequence and its tail have the same product law, so their products agree in law.
+  refine (HasLaw.comp_of_hasLaw_comp hS.aemeasurable
+    ((hVindep.precomp Nat.succ_injective).hasLaw_infinitePi (fun j => hVlaw (j + 1))
+      (by fun_prop))
+    (hVindep.hasLaw_infinitePi hVlaw (by fun_prop)) htail).congr ?_
+  filter_upwards [ae_all_iff.2 hUV] with ω hω
+  funext n
+  simp only [S, hω]
+
+end Monoid
+
 variable {α Ω : Type*} [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α]
   [MeasurableSpace Ω] {P : Measure Ω} {U : ℕ → Ω → α} {μ : Measure α}
   [IsProbabilityMeasure μ]
@@ -321,35 +390,66 @@ theorem hasLaw_markovChainLaw_partialSums (hindep : iIndepFun U P)
     (hlaw : ∀ n, HasLaw (U n) μ P) (a : α) :
     HasLaw (fun ω n => a + ∑ j ∈ Finset.range n, U j ω)
       (markovChainLaw (Measure.dirac a) μ.additiveWalk) P := by
-  have := hindep.isProbabilityMeasure
-  -- Replace the increments by measurable modifications; the partial sums change only on a
-  -- null set.
-  let V (n : ℕ) := (hlaw n).aemeasurable.mk (U n)
-  have hUV (n : ℕ) : U n =ᵐ[P] V n := (hlaw n).aemeasurable.ae_eq_mk
-  have hV (n : ℕ) : Measurable (V n) := (hlaw n).aemeasurable.measurable_mk
-  have hVindep : iIndepFun V P := hindep.congr hUV
-  have hVlaw (n : ℕ) : HasLaw (V n) μ P := (hlaw n).congr (hUV n).symm
-  let S (u : ℕ → α) (n : ℕ) := a + ∑ j ∈ Finset.range n, u j
-  have hS : Measurable S := by fun_prop
-  have hsim := hasLaw_randomizedChain (g := fun _ : α => a) (f := fun x u => x + u)
-    measurable_const (by fun_prop) hV hVindep hVlaw (Measure.dirac a) μ.additiveWalk
-    (by simp) (fun x => (Measure.additiveWalk_apply μ x).symm)
-  have heq (u : ℕ → α) (n : ℕ) :
-      randomizedChain (fun _ => a) (fun x v => x + v) u n = S (fun j => u (j + 1)) n := by
-    induction n with
-    | zero => simp [S]
-    | succ n ih => simp [randomizedChain_succ, ih, S, Finset.sum_range_succ, add_assoc]
-  have htail : HasLaw (fun ω => S (fun j => V (j + 1) ω))
-      (markovChainLaw (Measure.dirac a) μ.additiveWalk) P :=
-    hsim.congr (Filter.Eventually.of_forall fun ω =>
-      funext fun n => (heq (fun i => V i ω) n).symm)
-  -- An i.i.d. sequence and its tail have the same product law, so their partial sums agree in law.
-  refine (HasLaw.comp_of_hasLaw_comp hS.aemeasurable
-    ((hVindep.precomp Nat.succ_injective).hasLaw_infinitePi (fun j => hVlaw (j + 1))
-      (by fun_prop))
-    (hVindep.hasLaw_infinitePi hVlaw (by fun_prop)) htail).congr ?_
-  filter_upwards [ae_all_iff.2 hUV] with ω hω
-  funext n
-  simp only [S, hω]
+  refine (hasLaw_markovChainLaw_sum_ofFn hindep hlaw a).congr
+    (Filter.Eventually.of_forall fun ω => funext fun n => congrArg (a + ·) ?_)
+  rw [List.sum_ofFn]
+  exact (Fin.sum_univ_eq_sum_range (fun j => U j ω) n).symm
 
 end TauCeti.Probability
+
+open TauCeti.Probability (markovChainLaw)
+
+namespace MeasureTheory.Measure
+
+section Monoid
+
+variable {α : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
+
+/-- **The path law of a random walk.** Started at `a`, the walk with increment law `μ` is the image
+of the product law of independent increments `(g₀, g₁, …)` under the map sending them to the
+ordered products `(a * g₀ * ⋯ * g_{n-1})ₙ`. -/
+@[to_additive markovChainLaw_additiveWalk
+  /-- Started at `a`, the additive walk with increment law `μ` is the image of the product law of
+  independent increments `(g₀, g₁, …)` under the map sending them to the sums
+  `(a + g₀ + ⋯ + g_{n-1})ₙ`. -/]
+theorem markovChainLaw_multiplicativeWalk (μ : Measure α) [IsProbabilityMeasure μ] (a : α) :
+    markovChainLaw (Measure.dirac a) μ.multiplicativeWalk =
+      (infinitePi fun _ : ℕ => μ).map
+        (fun u n => a * (List.ofFn fun i : Fin n => u i).prod) :=
+  (TauCeti.Probability.hasLaw_markovChainLaw_prod_ofFn
+    (TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ => μ)
+    (fun i => ⟨(measurable_pi_apply i).aemeasurable, infinitePi_map_eval _ i⟩) a).map_eq.symm
+
+/-- **The walk with a constant increment.** Started at `a`, the walk whose increment is surely `g`
+is surely at `a * g ^ n` at time `n`. -/
+@[to_additive (attr := simp) markovChainLaw_additiveWalk_dirac
+  /-- Started at `a`, the additive walk whose increment is surely `g` is surely at `a + n • g` at
+  time `n`. -/]
+theorem markovChainLaw_multiplicativeWalk_dirac (g a : α) :
+    markovChainLaw (Measure.dirac a) (multiplicativeWalk (Measure.dirac g)) =
+      Measure.dirac fun n => a * g ^ n := by
+  have h : multiplicativeWalk (Measure.dirac g) = Kernel.deterministic (· * g) (by fun_prop) := by
+    ext1 x
+    simp [Kernel.deterministic_apply, map_dirac' (by fun_prop : Measurable (x * ·))]
+  simp only [h, TauCeti.Probability.markovChainLaw_dirac_deterministic, mul_right_iterate]
+
+/-- **The law of the walk at time `n`.** Started at `a`, the walk is at time `n` distributed as the
+`n`-th convolution power of the increment law, translated by `a` on the left. -/
+theorem markovChainLaw_multiplicativeWalk_map_eval (μ : Measure α) [IsProbabilityMeasure μ]
+    (a : α) (n : ℕ) :
+    (markovChainLaw (Measure.dirac a) μ.multiplicativeWalk).map (fun u => u n) =
+      (μ.mconvolutionPower n).map (a * ·) := by
+  rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), multiplicativeWalk_pow_apply]
+
+end Monoid
+
+/-- Started at `a`, the additive walk is at time `n` distributed as the `n`-th convolution power of
+the increment law, translated by `a`. This is the additive form of
+`markovChainLaw_multiplicativeWalk_map_eval`. -/
+theorem markovChainLaw_additiveWalk_map_eval {α : Type*} [MeasurableSpace α] [AddMonoid α]
+    [MeasurableAdd₂ α] (μ : Measure α) [IsProbabilityMeasure μ] (a : α) (n : ℕ) :
+    (markovChainLaw (Measure.dirac a) μ.additiveWalk).map (fun u => u n) =
+      (μ.convolutionPower n).map (a + ·) := by
+  rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), additiveWalk_pow_apply]
+
+end MeasureTheory.Measure
