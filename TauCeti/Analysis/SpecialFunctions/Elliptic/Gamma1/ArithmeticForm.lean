@@ -106,15 +106,23 @@ noncomputable def analyticAvatar (k : ℤ)
 theorem analyticAvatar_apply (z : ℍ) : analyticAvatar k f z =
     (2 * Real.pi * I) ^ (-k) * f (.of ℂ ℂ) (z.muMarkedWeierstrassCurve N) := (rfl)
 
+/-- The avatar of the zero rule is zero, in every weight. -/
+@[simp]
+theorem analyticAvatar_zero : analyticAvatar (N := N) k 0 = 0 :=
+  funext fun _ ↦ by simp [analyticAvatar_apply]
+
 /-- The avatar is additive. -/
+@[simp]
 theorem analyticAvatar_add : analyticAvatar k (f + g) = analyticAvatar k f + analyticAvatar k g :=
   funext fun _ ↦ by simp [analyticAvatar_apply, mul_add]
 
 /-- The avatar commutes with scalar multiplication. -/
+@[simp]
 theorem analyticAvatar_smul (c : ℂ) : analyticAvatar k (c • f) = c • analyticAvatar k f :=
   funext fun _ ↦ by simp [analyticAvatar_apply, mul_left_comm]
 
 /-- The avatar of the constant rule `1` is `1`. -/
+@[simp]
 theorem analyticAvatar_one : analyticAvatar (N := N) 0 1 = 1 :=
   funext fun _ ↦ by simp [analyticAvatar_apply]
 
@@ -199,18 +207,27 @@ private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspMeromorphicSub
       (EisensteinSeries.isWeakForm_derivWeierstrassP_periodPair_div
         (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra⟩
 
+omit [NeZero N] in
+/-- The value of `familyX` at `z`. -/
+@[simp]
+private theorem familyX_apply (γ : SL(2, ℤ)) (z : ℍ) :
+    (familyX N γ).val z = ℘[z.periodPair] (denom γ z / N) := by
+  simp [familyX]
+
+omit [NeZero N] in
+/-- The value of `familyY` at `z`. -/
+@[simp]
+private theorem familyY_apply (γ : SL(2, ℤ)) (z : ℍ) :
+    (familyY N γ).val z = ℘'[z.periodPair] (denom γ z / N) / 2 := by
+  simp [familyY, div_eq_inv_mul]
+
 /-- The marked point lies on the curve of the family. -/
 private theorem familyCurve_equation (hN : N ≠ 1) (γ : SL(2, ℤ)) :
     (familyCurve N).toAffine.Equation (familyX N γ) (familyY N γ) := by
-  rw [WeierstrassCurve.Affine.Equation]
+  rw [WeierstrassCurve.Affine.equation_iff]
   refine ext_eval fun z ↦ ?_
-  have h : z.periodPair.weierstrassCurve.toAffine.Equation
-      (eval z (familyX N γ)) (eval z (familyY N γ)) := by
-    simpa [familyX, familyY, div_eq_inv_mul] using
-      z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z)
-  rwa [← familyCurve_map (N := N), WeierstrassCurve.Affine.Equation,
-    WeierstrassCurve.Affine.map_polynomial, ← AlgHom.coe_toRingHom,
-    Polynomial.map_mapRingHom_evalEval, AlgHom.coe_toRingHom, ← map_zero (eval z)] at h
+  simpa [familyCurve, div_eq_inv_mul, mul_assoc] using (WeierstrassCurve.Affine.equation_iff _ _).mp
+    (z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z))
 
 /-- The division polynomials of the family at the marked point vanish exactly where the multiples of
 the point do. -/
@@ -259,10 +276,10 @@ private theorem exists_map_eval_eq (γ : SL(2, ℤ)) :
   have hz := denom_div_notMem_lattice hN γ z
   have hns : z.periodPair.weierstrassCurve.toAffine.Nonsingular
       (eval z (familyX N γ)) (eval z (familyY N γ)) := by
-    simpa [familyX, familyY, div_eq_inv_mul] using z.periodPair.nonsingular_weierstrassP hz
+    simpa using z.periodPair.nonsingular_weierstrassP hz
   have hpt : z.periodPair.weierstrassPoint (denom γ z / N) = .some _ _ hns := by
     rw [weierstrassPoint_of_notMem _ hz]
-    simp [familyX, familyY, div_eq_inv_mul]
+    simp
   have hmem := mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z
   simp only [hpt] at hmem ⊢
   have hsec := (familyCurve N).pointsPullback_affineSection
