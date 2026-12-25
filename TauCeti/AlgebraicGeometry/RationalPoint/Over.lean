@@ -17,8 +17,9 @@ The underlying point `Over.pointValue p` of a rational point `p` is the image of
 of the field spectrum; a morphism preserves equality of the connected components of underlying
 points. When the scheme is a monoid object, the underlying point of a product
 `p * q` of rational points is the image of the underlying point of `q` under left multiplication
-by `p`, and the underlying point of `1` is that of the unit `η`. For a group object, the latter
-is also the image of the underlying point of `p` under right multiplication by `q`.
+by `p`, and the underlying point of `1` is that of the unit `η`. For a group object, the
+underlying point of `p * q` is also the image of the underlying point of `p` under right
+multiplication by `q`.
 
 Over an algebraically closed field, closed points of a locally finite-type scheme give rational
 points, and the value at the closed point of the field spectrum determines a rational point.
