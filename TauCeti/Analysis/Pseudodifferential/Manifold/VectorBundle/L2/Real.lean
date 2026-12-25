@@ -74,10 +74,12 @@ weak solution of `Q u = w`, `⟪u, P a⟫ = ⟪w, a⟫` for all smooth sections 
 (`TauCeti.oneTmulLp_mem_range_sectionChartSobolevToLpSection_iff_of_forall_inner_eq`), and `u` is
 smooth with `Q u = w` when `w` is the class of a smooth section
 (`TauCeti.exists_toLp_eq_of_forall_inner_eq`). These follow from elliptic regularity for the
-realization `A` of the complexification
+realization of a complexified elliptic operator
 (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`,
-`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp`),
-since `(1 ⊗ u, 1 ⊗ w)` lies on the graph of `A`.
+`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp`):
+for a graph point `(y, T_P y)` of `T_P`, the pair `(1 ⊗ y, 1 ⊗ T_P y)` lies on the graph of `A`,
+and for a weak solution `u` of `Q u = w`, the pair `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the
+realization of `Q_ℂ`.
 
 This file also shows that **every self-adjoint operator `T` on the real space `L²(V, μ)` that
 agrees with `P` on smooth sections is the restriction of `A` to real sections**: for real
@@ -170,8 +172,8 @@ namespace `CovariantDerivative`, in
   Laplace type.
 * `Bundle.ContMDiffRiemannianMetric.oneTmulLp_realRealization_mem_range_iff`,
   `TauCeti.oneTmulLp_mem_range_sectionChartSobolevToLpSection_iff_of_forall_inner_eq`: elliptic
-  regularity of the realization on real sections and of weak solutions of real equations,
-  `P u ∈ H^s ↔ u ∈ H^(s + m)`.
+  regularity of the realization on real sections, `T_P y ∈ H^s ↔ y ∈ H^(s + m)`, and of weak
+  solutions `u` of real equations `Q u = w`, `w ∈ H^s ↔ u ∈ H^(s + m)`.
 * `Bundle.ContMDiffRiemannianMetric.exists_toLp_eq_of_realRealization_eq_toLp`,
   `TauCeti.exists_toLp_eq_of_forall_inner_eq`: smooth right-hand sides give smooth solutions.
 
@@ -1235,8 +1237,8 @@ The regularity of the realization `A` of `P_ℂ`, `A y ∈ H^s ↔ y ∈ H^(s + 
 smoothness of its solutions with smooth right-hand sides
 (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp`),
 pass to real sections through `1 ⊗ ·`: to the realization on real sections, whose graph points
-`(u, w)` have `(1 ⊗ u, 1 ⊗ w)` on the graph of `A`, and to the weak solutions of real equations,
-which lie on the graph of `A` by
+`(u, w)` have `(1 ⊗ u, 1 ⊗ w)` on the graph of `A`, and to the weak solutions `u` of real
+equations `Q u = w`, for which `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the realization of `Q_ℂ` by
 `TauCeti.mem_graph_complexifiedRealization_iff_forall_inner_eq`. A real section `w ∈ L²(V, μ)`
 lies in the Sobolev space `H^s(M; V)` when `1 ⊗ w` lies in `H^s(M; ℂ ⊗ V)`. -/
 

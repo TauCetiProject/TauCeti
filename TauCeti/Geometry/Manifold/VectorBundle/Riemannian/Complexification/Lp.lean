@@ -259,9 +259,7 @@ theorem oneTmulLp_toLp [T2Space B] [CompactSpace B] [BorelSpace B] [IsFiniteMeas
 open ContMDiffSection in
 /-- **Smooth sections with real classes are real.** On a compact manifold, if the class in
 `L²(ℂ ⊗ E, μ)` of a smooth section `v` of the complexification is `1 ⊗ f` for a real section
-`f ∈ L²(E, μ)`, then `f` is the class of the real part of `v`: writing `v = 1 ⊗ u + i (1 ⊗ w)` for
-its real and imaginary parts, `1 ⊗ (f - u) = i (1 ⊗ w)`, which forces `f = u`
-(`Bundle.ContMDiffRiemannianMetric.oneTmulLp_eq_I_smul_oneTmulLp_iff`). -/
+`f ∈ L²(E, μ)`, then `f` is the class of the real part of `v`. -/
 theorem toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp [T2Space B] [CompactSpace B]
     [BorelSpace B] [IsFiniteMeasure μ] {v : Cₛ^∞⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
     {f : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
@@ -285,6 +283,8 @@ theorem toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp [T2Space B] [CompactSpace
   have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
     instVectorBundleRealComplexification F E
   intro h
+  -- Writing `v = 1 ⊗ u + i (1 ⊗ w)` for its real and imaginary parts, `1 ⊗ (f - u) = i (1 ⊗ w)`,
+  -- which forces `f = u` by `oneTmulLp_eq_I_smul_oneTmulLp_iff`.
   rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap v,
     ← I_smul_oneTmulLinearMap, map_add, map_smul, ← g.oneTmulLp_toLp, ← g.oneTmulLp_toLp,
     ← eq_sub_iff_add_eq', ← map_sub] at h
