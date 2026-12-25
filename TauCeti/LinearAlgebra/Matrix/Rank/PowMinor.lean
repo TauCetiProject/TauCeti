@@ -13,6 +13,8 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.LinearAlgebra.Matrix.Rank
 
+import TauCeti.Data.Matrix.Basic
+
 /-!
 # Minors of the matrix of the first powers of a matrix
 
@@ -100,10 +102,10 @@ theorem linearIndependent_powRows_row_iff (y : Matrix N N R) (m : ℕ) :
     LinearIndependent R (y.powRows m).row ↔ LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ) := by
   -- Row `j` of `powRows y m` is the image of `y ^ j` under the linear equivalence `e`.
   let e : Matrix N N R ≃ₗ[R] (N × N → R) :=
-    (ofLinearEquiv R).symm ≪≫ₗ (LinearEquiv.curry R R N N).symm
+    (TauCeti.curryMatrixLinearEquiv R N N).symm
   have h_row : (y.powRows m).row = e ∘ fun j : Fin m ↦ y ^ (j : ℕ) := by
     ext j p
-    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def, row_apply]
+    simp [e, Function.uncurry, row_apply]
   rw [h_row]
   exact e.toLinearMap.linearIndependent_iff_of_injOn e.injective.injOn
 
