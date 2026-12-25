@@ -265,7 +265,8 @@ private theorem exists_forall_isLimitValue :
            map_add' X X' := (hL _).unique hT <| by
              simpa only [Submodule.coe_add] using (hL X).add (hL X')
            map_smul' c X := (hL _).unique hT <| by
-             simpa only [Submodule.coe_smul, RingHom.id_apply, smul_eq_mul] using (hL X).smul c }, hL⟩
+             simpa only [Submodule.coe_smul, RingHom.id_apply, smul_eq_mul] using
+               (hL X).smul c }, hL⟩
 
 /-- **Extension to continuous sections.** Let `T` be a linear functional on the compactly supported
 `C^n` sections of a vector bundle with continuous fibre norms that is bounded above on the sections
