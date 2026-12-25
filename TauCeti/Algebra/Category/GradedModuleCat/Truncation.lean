@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
-public import TauCeti.Algebra.Category.GradedModuleCat.DegreeSpan
+public import TauCeti.Algebra.Category.GradedModuleCat.Degree.Span
 import TauCeti.Algebra.DirectSum.DegreeTail
 
 /-!

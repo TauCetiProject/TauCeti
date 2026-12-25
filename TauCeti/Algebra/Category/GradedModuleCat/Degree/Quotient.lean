@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.DegreeSpan
+public import TauCeti.Algebra.Category.GradedModuleCat.Degree.Span
 
 /-!
 # Quotients concentrated in one internal degree
