@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Spectrum.Prime.FiberDimension
 
 /-!
@@ -22,19 +23,19 @@ element `1` of `C`, and let `A` be a commutative `R`-algebra. The scalar extensi
 vectors of `M` consists of fixed vectors of `A ⊗[R] M`. If `A` is flat over `R`, these are all the
 fixed vectors. In general there can be more.
 
-Over a domain `R`, the rank of the fixed vectors of `M` is the dimension of the fixed vectors of
-`K ⊗[R] M` for a field `K` which is flat over `R`. If `M` is finite and its quotient by the fixed
-vectors is flat, this rank is at most the dimension of the fixed vectors of `K ⊗[R] M`, for every
-field `K` over `R`. So for a finite free comodule over a flat coalgebra over `ℤ` the dimension of
-the invariants is smallest in characteristic zero.
+Over a domain `R`, the rank of the fixed vectors of `M` is the rank of the fixed vectors of
+`A ⊗[R] M` if `A` is nontrivial and flat over `R`, for example the field of fractions. If `M` is
+finite and its quotient by the fixed vectors is flat, this rank is at most the rank of the fixed
+vectors of `K ⊗[R] M`, for every `R`-algebra `K` which is a domain. So for a finite free comodule
+over a flat coalgebra over `ℤ` the dimension of the invariants is smallest in characteristic zero.
 
 ## Main results
 
 * `TauCeti.Comodule.baseChange_fixedSubcomodule`: fixed vectors commute with flat base change.
 * `TauCeti.Comodule.finrank_fixedSubcomodule_baseChange`: the rank of the fixed vectors does not
-  change under a flat extension of a domain to a field.
-* `TauCeti.Comodule.finrank_fixedSubcomodule_le_baseChange`: the dimension of the fixed
-  vectors can only go up under specialization to a field.
+  change under a flat extension of a domain.
+* `TauCeti.Comodule.finrank_fixedSubcomodule_le_baseChange`: the rank of the fixed vectors
+  can only go up under specialization to a domain.
 
 ## References
 
@@ -43,7 +44,7 @@ the invariants is smallest in characteristic zero.
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct nonZeroDivisors
 
 namespace TauCeti.Comodule
 
@@ -99,30 +100,37 @@ end
 
 section Finrank
 
-variable (K : Type*) [Field K] [Algebra R K]
-
 attribute [local instance] Comodule.baseChange
 
-/-- The rank of the fixed vectors of a comodule over a domain is the dimension of the fixed vectors
-over a field which is flat over the domain, for example over its field of fractions. -/
-theorem finrank_fixedSubcomodule_baseChange [IsDomain R] [Module.Flat R K] :
-    Module.finrank K (fixedSubcomodule K (K ⊗[R] C) (K ⊗[R] M)).toSubmodule =
+/-- The rank of the fixed vectors of a comodule over a domain is the rank of the fixed vectors over
+a nontrivial flat algebra, for example over the field of fractions of the domain. -/
+theorem finrank_fixedSubcomodule_baseChange (A : Type*) [CommRing A] [Nontrivial A] [Algebra R A]
+    [IsDomain R] [Module.Flat R A] :
+    Module.finrank A (fixedSubcomodule A (A ⊗[R] C) (A ⊗[R] M)).toSubmodule =
       Module.finrank R (fixedSubcomodule R C M).toSubmodule := by
   rw [← baseChange_fixedSubcomodule,
-    ← (Submodule.toBaseChange.toLinearEquiv K (fixedSubcomodule R C M).toSubmodule).finrank_eq]
-  exact (TensorProduct.isBaseChange R _ K).finrank_eq
+    ← (Submodule.toBaseChange.toLinearEquiv A (fixedSubcomodule R C M).toSubmodule).finrank_eq]
+  have hA : Algebra.algebraMapSubmonoid A R⁰ ≤ A⁰ := by
+    rintro _ ⟨r, hr, rfl⟩
+    exact Module.Flat.algebraMap_mem_nonZeroDivisors hr
+  have : Nontrivial (FractionRing R ⊗[R] A) := (Algebra.TensorProduct.includeRight_injective
+    (IsFractionRing.injective R (FractionRing R))).nontrivial
+  exact IsBaseChange.finrank_eq_of_le_nonZeroDivisors (FractionRing R)
+    (LocalizedModule.mkLinearMap R⁰ _) le_rfl hA (TensorProduct.isBaseChange R _ A)
 
-/-- **The dimension of the fixed vectors can only go up under specialization.** Let `M` be a finite
+/-- **The rank of the fixed vectors can only go up under specialization.** Let `M` be a finite
 comodule whose quotient by the fixed vectors is flat. Then the rank of the fixed vectors is at most
-the dimension of the fixed vectors of the base change of `M` to a field. The hypotheses hold for a
-finite free comodule over a flat coalgebra over a Dedekind domain
+the rank of the fixed vectors of the base change of `M` to a domain, for example to a field. The
+hypotheses hold for a finite free comodule over a flat coalgebra over a Dedekind domain
 (`TauCeti.Comodule.flat_quotient_fixedSubcomodule`). -/
-theorem finrank_fixedSubcomodule_le_baseChange [Module.Finite R M]
+theorem finrank_fixedSubcomodule_le_baseChange (K : Type*) [CommRing K] [IsDomain K] [Algebra R K]
+    [Module.Finite R M]
     [Module.Flat R (M ⧸ (fixedSubcomodule R C M).toSubmodule)] :
     Module.finrank R (fixedSubcomodule R C M).toSubmodule ≤
       Module.finrank K (fixedSubcomodule K (K ⊗[R] C) (K ⊗[R] M)).toSubmodule :=
   (fixedSubcomodule R C M).toSubmodule.finrank_le_finrank_baseChange_of_flat_quotient K |>.trans <|
-    Submodule.finrank_mono (baseChange_fixedSubcomodule_le R C M K)
+    Cardinal.toNat_le_toNat (Submodule.rank_mono (baseChange_fixedSubcomodule_le R C M K))
+      ((Submodule.rank_le _).trans_lt (Module.rank_lt_aleph0 K _))
 
 end Finrank
 

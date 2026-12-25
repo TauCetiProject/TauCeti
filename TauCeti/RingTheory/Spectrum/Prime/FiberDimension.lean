@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.Algebra.Module.SpanRankOperations
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
@@ -32,8 +33,8 @@ propagates to all points.
 
 Over a local ring, the dimension of the closed fibre of a finite module is its minimal number of
 generators, by Nakayama's lemma. It follows that the rank of a submodule `N` of a finite module is
-at most the dimension of its base change to a field, if the quotient by `N` is flat. The submodule
-`N` need not be finite or free.
+at most the rank of its base change to a field, or to any domain, if the quotient by `N` is flat.
+The submodule `N` need not be finite or free.
 
 The base-change and Jacobson statements use the fibre-dimension characterization of Fitting
 ideals.
@@ -127,17 +128,19 @@ theorem Module.spanFinrank_top_eq_finrank_tensorProduct {R : Type*} [CommRing R]
     spanFinrank_top_eq_of_residueField (⊤ : Submodule R M) Module.Finite.fg_top]
 
 /-- Let `N` be a submodule of a finite module, with flat quotient. Then the rank of `N` is at most
-the dimension of its base change to any field `K`. -/
+the rank of its base change to any domain `K`, for example the dimension if `K` is a field. -/
 theorem Submodule.finrank_le_finrank_baseChange_of_flat_quotient {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] (N : Submodule R M) [Module.Flat R (M ⧸ N)]
-    (K : Type*) [Field K] [Algebra R K] : finrank R N ≤ finrank K (N.baseChange K) := by
+    (K : Type*) [CommRing K] [IsDomain K] [Algebra R K] :
+    finrank R N ≤ finrank K (N.baseChange K) := by
   have : Nontrivial R := (algebraMap R K).domain_nontrivial
-  have : (RingHom.ker (algebraMap R K)).IsPrime := RingHom.ker_isPrime _
-  let q := RingHom.ker (algebraMap R K)
+  let F := FractionRing K
+  have : (RingHom.ker (algebraMap R F)).IsPrime := RingHom.ker_isPrime _
+  let q := RingHom.ker (algebraMap R F)
   let S := Localization.AtPrime q
   have : Module.Flat R S := IsLocalization.flat S q.primeCompl
   obtain ⟨_, _, _⟩ :=
-    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := S) q K rfl
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := S) q F rfl
   -- Over the local ring `S` the quotient is free, so that `N` becomes finite.
   have : Module.Free S (S ⊗[R] (M ⧸ N)) := free_of_flat_of_isLocalRing
   have := finitePresentation_of_projective S (S ⊗[R] (M ⧸ N))
@@ -155,6 +158,9 @@ theorem Submodule.finrank_le_finrank_baseChange_of_flat_quotient {R M : Type*} [
         simpa using (Flat.linearIndependent_one_tmul (S := S) hv).fintype_card_le_finrank
     _ ≤ (⊤ : Submodule S (S ⊗[R] N)).spanFinrank :=
       Cardinal.toNat_le_toNat rank_le_spanRank (spanRank_finite_iff_fg.mpr Finite.fg_top)
-    _ = finrank K (K ⊗[S] (S ⊗[R] N)) := spanFinrank_top_eq_finrank_tensorProduct _ K
-    _ = finrank K (K ⊗[R] N) := (AlgebraTensorModule.cancelBaseChange R S K K N).finrank_eq
+    _ = finrank F (F ⊗[S] (S ⊗[R] N)) := spanFinrank_top_eq_finrank_tensorProduct _ F
+    _ = finrank F (F ⊗[R] N) := (AlgebraTensorModule.cancelBaseChange R S F F N).finrank_eq
+    _ = finrank F (F ⊗[K] (K ⊗[R] N)) :=
+      (AlgebraTensorModule.cancelBaseChange R K F F N).symm.finrank_eq
+    _ = finrank K (K ⊗[R] N) := (TensorProduct.isBaseChange K (K ⊗[R] N) F).finrank_eq
     _ = finrank K (N.baseChange K) := (N.baseChangeEquivOfInjective hinj).finrank_eq

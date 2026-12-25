@@ -50,6 +50,9 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
 
 -- The unit of `FGComoduleCat R C` is `R`, and the tensor product of `X` and `Y` is `X ⊗[R] Y`, by
 -- definition of the monoidal structure. The basis and the lemmas below use this.
+-- The lemmas are for `rw`, and are not `simp` lemmas. `TauCeti.tensorPow X m` is reducible and
+-- occurs in their types. If `X` is a variable, `simp` unfolds it for `m = 0` and `m + 1` before it
+-- looks for a lemma, and does not find them.
 /-- For a basis `b` of a finitely generated comodule `X`, the basis of the `m`-th tensor power of
 `X` which consists of the tensors `b (i 0) ⊗ ⋯ ⊗ b (i (m - 1))`. -/
 noncomputable def tensorPow : (m : ℕ) → Module.Basis (Fin m → ι) R ↥(TauCeti.tensorPow X m)
@@ -57,25 +60,21 @@ noncomputable def tensorPow : (m : ℕ) → Module.Basis (Fin m → ι) R ↥(Ta
   | m + 1 => (b.tensorProduct (tensorPow m)).reindex (Fin.consEquiv fun _ ↦ ι)
 
 /-- The basis vector of the zeroth tensor power is `1`. -/
-@[simp]
 theorem tensorPow_zero_apply (i : Fin 0 → ι) : b.tensorPow 0 i = (1 : R) :=
   Module.Basis.singleton_apply _ R i
 
 /-- The basis vectors of a tensor power are the tensors of a basis vector with the basis vectors of
 the preceding tensor power. -/
-@[simp]
 theorem tensorPow_succ_cons (m : ℕ) (i₀ : ι) (i : Fin m → ι) :
     b.tensorPow (m + 1) (Fin.cons i₀ i : Fin (m + 1) → ι) = b i₀ ⊗ₜ[R] b.tensorPow m i := by
   rw [tensorPow, Module.Basis.reindex_apply, Fin.consEquiv_symm_apply, Fin.cons_zero, Fin.tail_cons]
   exact Module.Basis.tensorProduct_apply _ _ _ _
 
 /-- The coordinate of an element of the zeroth tensor power is the element. -/
-@[simp]
 theorem tensorPow_zero_repr (r : R) (i : Fin 0 → ι) : (b.tensorPow 0).repr r i = r :=
   Module.Basis.singleton_repr _ R r i
 
 /-- The coordinates of a pure tensor are the products of the coordinates. -/
-@[simp]
 theorem tensorPow_succ_repr_tmul_cons (m : ℕ) (x : X) (y : ↥(TauCeti.tensorPow X m)) (i₀ : ι)
     (i : Fin m → ι) :
     (b.tensorPow (m + 1)).repr (x ⊗ₜ[R] y) (Fin.cons i₀ i : Fin (m + 1) → ι) =

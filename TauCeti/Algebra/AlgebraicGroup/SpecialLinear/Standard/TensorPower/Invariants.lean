@@ -94,9 +94,10 @@ theorem finrank_fixedSubcomodule_standardTensorPow_baseChange :
 end BaseChange
 
 /-- **The dimension of the `SLₙ`-invariants of a tensor power of the standard representation is
-smallest in characteristic zero.** -/
+smallest in characteristic zero.** The statement is for the rank over a domain, for example a
+field. -/
 theorem finrank_fixedSubcomodule_standardTensorPow_le_of_charZero (F : Type u) (K : Type v)
-    [Field F] [CharZero F] [Field K] (n m : ℕ) :
+    [CommRing F] [IsDomain F] [CharZero F] [CommRing K] [IsDomain K] (n m : ℕ) :
     Module.finrank F (Comodule.fixedSubcomodule F (coordinateHopfAlgebra F n)
         (standardTensorPow F n m)).toSubmodule ≤
       Module.finrank K (Comodule.fixedSubcomodule K (coordinateHopfAlgebra K n)

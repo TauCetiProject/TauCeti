@@ -182,10 +182,10 @@ theorem finrank_fixedSubcomodule_standardTensorPow_lt_of_pow_eq_zero {a : ℕ}
 reduced subgroup normalizes the torus.** Let `q` be a morphism from the coordinate algebra of `SL₂`
 over a field of characteristic two to a commutative bialgebra. Suppose that in every even tensor
 power of `V` the dimension of the invariants along `q` is at most the dimension of the
-`SL₂`-invariants over a field `F` of characteristic zero. Then the equations `x₀₀ x₀₁ = 0` and
-`x₁₀ x₁₁ = 0` of the normalizer do not both hold up to nilpotents along `q`. -/
-theorem not_and_isNilpotent_of_forall_finrank_fixedSubcomodule_le (F : Type w) [Field F]
-    [CharZero F]
+`SL₂`-invariants over a field, or a domain, `F` of characteristic zero. Then the equations
+`x₀₀ x₀₁ = 0` and `x₁₀ x₁₁ = 0` of the normalizer do not both hold up to nilpotents along `q`. -/
+theorem not_and_isNilpotent_of_forall_finrank_fixedSubcomodule_le (F : Type w) [CommRing F]
+    [IsDomain F] [CharZero F]
     (h : ∀ n, Even n →
       Module.finrank k (Comodule.fixedSubcomodule k B
           ((FGComoduleCat.corestrict.{u, u, v, u} q.toCoalgHom).obj
