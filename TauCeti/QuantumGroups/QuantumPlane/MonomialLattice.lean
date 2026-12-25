@@ -190,8 +190,10 @@ def monomialLatticeBasis [FaithfulSMul ℤ[T;T⁻¹] K] :
   have h : (monomialLattice K hω n).restrictScalars ℤ[T;T⁻¹] =
       Submodule.span ℤ[T;T⁻¹] (Set.range (homogeneousBasis (v ^ D.symmetrizer i) n)) :=
     restrictScalars_monomialLattice hω
-  (Basis.span ((homogeneousBasis (v ^ D.symmetrizer i) n).linearIndependent.restrict_scalars'
-    ℤ[T;T⁻¹])).map (LinearEquiv.ofEq _ _ h.symm)
+  let b := Basis.restrictScalars (M := homogeneousSubmodule (v ^ D.symmetrizer i) n)
+    ℤ[T;T⁻¹] (homogeneousBasis (v ^ D.symmetrizer i) n)
+  Basis.map (M := Submodule.span ℤ[T;T⁻¹] (Set.range (homogeneousBasis (v ^ D.symmetrizer i) n)))
+    b (LinearEquiv.ofEq _ _ h.symm)
 
 /-- The basis vector `monomialLatticeBasis K hω n j` is the monomial `w_j`. -/
 @[simp]
@@ -201,7 +203,8 @@ theorem coe_monomialLatticeBasis_apply [FaithfulSMul ℤ[T;T⁻¹] K] (j : Fin (
     (monomialLatticeBasis K hω n j : homogeneousSubmodule (v ^ D.symmetrizer i) n) =
       homogeneousBasis (v ^ D.symmetrizer i) n j := by
   intro _ _
-  rw [monomialLatticeBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+  rw [monomialLatticeBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+    Basis.restrictScalars_apply]
 
 /-! ### The comparison with the Weyl lattice -/
 
