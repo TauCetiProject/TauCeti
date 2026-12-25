@@ -28,8 +28,11 @@ Let `c` be a propagation speed of a symmetric hyperbolic system with `A⁰`, `A�
   solutions whose initial values agree on `B(x₀, R)` and whose sources agree on the cone agree on
   the cone.
 
-No bound on the coefficients outside the cone and no integrability of `u` is assumed. The local
-energy inequality is the weighted energy inequality of
+The lower bound `⟪A⁰ξ, ξ⟫ ≥ λ|ξ|²` and the speed bound `|⟪Σⱼ wⱼAʲξ, ξ⟫| ≤ c⟪A⁰ξ, ξ⟫` for `‖w‖ ≤ 1`
+are assumed at every `(t, x)`. Beyond these, no bound on the coefficients or their derivatives is
+assumed outside the cone, and no integrability of `u` is assumed.
+
+The local energy inequality is the weighted energy inequality of
 `TauCeti.Analysis.PDE.SymmetricHyperbolic.Weighted` for the cone weight, whose flux term is
 nonpositive because `c` is a speed. A bound `κ` exists because `K` is continuous and the cone is
 bounded; then `E(0) = 0` and `φF = 0` give `E = 0`, and `ε → 0` exhausts the cone.
