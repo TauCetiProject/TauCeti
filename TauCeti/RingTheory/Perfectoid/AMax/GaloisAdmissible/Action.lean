@@ -16,8 +16,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 
 The absolute Galois group acts on `B_max` through its action on the tilt, and Frobenius fixes
 the `ℤ_ℓ` scalars. This file defines the algebra maps given by composing the two actions and
-identifies the induced action on a tensor product with a representation. The Galois action
-multiplies the period `t` by the cyclotomic character (`bMaxGaloisAction_period`).
+identifies the induced action on a tensor product with a representation.
 
 ## Provenance
 
@@ -60,17 +59,6 @@ theorem bMaxGaloisAction_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl 
       (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
         (isPrimitiveRootSystem_periodRootSystem ℓ)) s x :=
   (rfl)
-
-/-- `σ` multiplies the period `t` of `B_max` by the cyclotomic character `χ(σ)`. -/
-theorem bMaxGaloisAction_period (σ : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :
-    bMaxGaloisAction ℓ σ (algebraMap (BMaxPlus ℓ (periodRootSystem ℓ)) (BMax ℓ)
-      (toBMaxPlus ℓ (periodRootSystem ℓ) (bCrisPlusPeriod ℓ (periodRootSystem ℓ)))) =
-    algebraMap ℤ_[ℓ] (BMax ℓ) (_root_.cyclotomicCharacter (PadicAlgCl ℓ) ℓ σ.toRingEquiv).val *
-      algebraMap (BMaxPlus ℓ (periodRootSystem ℓ)) (BMax ℓ)
-        (toBMaxPlus ℓ (periodRootSystem ℓ) (bCrisPlusPeriod ℓ (periodRootSystem ℓ))) := by
-  rw [bMaxGaloisAction_apply, BMaxAwayPeriod.mapMonoidHom_algebraMap,
-    PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod
-      (isPrimitiveRootSystem_periodRootSystem ℓ), map_mul, ← IsScalarTower.algebraMap_apply]
 
 variable {ℓ} {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 

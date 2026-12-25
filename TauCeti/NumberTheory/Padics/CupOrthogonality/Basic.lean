@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
-public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Comparison
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -32,7 +32,8 @@ These are the cochain-level forms of the objects of Bloch–Kato theory (Bloch a
 *L-functions and Tamagawa numbers of motives*, 1990). When `j` is an open embedding, the
 crystalline cocycles of `L` represent the classes of `H¹_f(Γ, L)`. For a pairing `P` of `Y`
 and `L` modulo `p ^ m`, `P.IsCupCoboundary a c` says that the cup product of the classes of `a`
-and `c` through the form of `P`, with values in `H²(Γ, μ_{p^m})`, vanishes. `cupOrthogonal`,
+and `c` through the form of `P` has zero image in `H²(Γ, (PadicAlgCl p)ˣ)`; for `j` an open
+embedding this is equivalent, by Hilbert 90, to its vanishing in `H²(Γ, μ_{p^m})`. `cupOrthogonal`,
 `dualDefect` and `HasCupExponent` measure how far `H¹_f(Γ, L)` is from being orthogonal under
 these cup products to the `H¹_f(Γ, Y)` of the lattices `Y` of a class.
 
@@ -54,8 +55,10 @@ these cup products to the `H¹_f(Γ, Y)` of the lattices `Y` of a class.
 
 ## Main results
 
-* `TauCeti.GaloisLattice.InClass.of_cyclotomic_pow`: a lattice on which `Γ` acts near `1` by a power
-  of the cyclotomic character lies in the classes with that jump.
+* `TauCeti.GaloisLattice.InClass.of_cyclotomicCharacter_zpow`: for `j` with open image and `O`
+  integral over `ℤ_[p]`, if almost all `g` for `(𝓝 1).comap j ⊔ F` act on `L` by the `c`-th power
+  of the cyclotomic character, then `L` lies in the class for `F` with jump `-c` and no killing
+  condition.
 * `TauCeti.GaloisLattice.Pairing.exists_crysCocycle`: when `O` has no `p`-torsion, the coboundary of
   the form of a pairing is `p ^ m` times a crystalline cocycle.
 * `TauCeti.GaloisLattice.Pairing.isCupCoboundary_iff`: the cup product cochain is the coboundary of
@@ -109,26 +112,28 @@ variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {
 /-- The cyclotomic character `χ ∘ j` of `Γ`. -/
 noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
     Γ →* ℤ_[p]ˣ :=
-  (_root_.cyclotomicCharacter (PadicAlgCl p) p).comp
-    ((MulSemiringAction.toRingEquiv _ (PadicAlgCl p)).comp j)
+  (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).toMonoidHom.comp j
 
 /-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
 theorem cyclotomicCharacterComp_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
     cyclotomicCharacterComp j γ =
       _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
-  simp [cyclotomicCharacterComp]
+  rw [cyclotomicCharacterComp, MonoidHom.comp_apply]
+  -- the monoid hom underlying a continuous monoid hom has the same values
+  exact padicAlgClContinuousCyclotomicCharacter_apply (p := p) (K := ℚ_[p]) (j γ)
 
 variable (O) in
 /-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
 noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
     Representation O Γ O :=
-  (Units.coeHom (Module.End O O)).comp
-    ((Units.map (algebraMap ℤ_[p] (Module.End O O)).toMonoidHom).comp (cyclotomicCharacterComp j))
+  Representation.ofLinearCharacter
+    ((Units.map (algebraMap ℤ_[p] O).toMonoidHom).comp (cyclotomicCharacterComp j))
 
 /-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
 theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
     GaloisRep.cyclotomicRep O j γ x = (cyclotomicCharacterComp j γ : ℤ_[p]) • x := by
-  simp [cyclotomicRep, Module.algebraMap_end_apply]
+  rw [cyclotomicRep, Representation.ofLinearCharacter_apply, Algebra.smul_def, MonoidHom.comp_apply,
+    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 end GaloisRep
 
@@ -275,8 +280,8 @@ theorem InClass.isPotentiallyMaxAdmissible (h : InClass j Y F K U) :
 /-- Let the image of `j` be open and `O` be integral over `ℤ_[p]`. If almost all `g` for
 `(𝓝 1).comap j ⊔ F` act on `L` by `χ(j g) ^ c`, then `L` lies in `InClass j L F ⊥ U` for `U` the
 constant `{-c}`. -/
-theorem InClass.of_cyclotomic_pow [Algebra.IsIntegral ℤ_[p] O] (hj : Set.range j ∈ 𝓝 1)
-    (F : Filter Γ) (c : ℤ)
+theorem InClass.of_cyclotomicCharacter_zpow [Algebra.IsIntegral ℤ_[p] O]
+    (hj : Set.range j ∈ 𝓝 1) (F : Filter Γ) (c : ℤ)
     (h_action : ∀ᶠ g in (𝓝 1).comap j ⊔ F, ∀ x : L,
       L.ρ g x = ((GaloisRep.cyclotomicCharacterComp j g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     InClass j L F ⊥ (fun _ ↦ {-c}) := by
@@ -385,7 +390,7 @@ theorem Pairing.modPairing_ρ (γ : Γ) (y : Y) (l : L) :
 
 /-- When `O` has no `p`-torsion, the coboundary of the form `ψ` of a pairing is `p ^ m` times a
 crystalline cocycle of `(Y ⊗ L)^∨(1)`. -/
-theorem Pairing.exists_crysCocycle [NoZeroSMulDivisors ℤ_[p] O] :
+theorem Pairing.exists_crysCocycle [Module.IsTorsionFree ℤ_[p] O] :
     ∃ c ∈ crysCocycles j (tateDual j (tensor Y L)), ∀ γ, p ^ P.exponent • c γ =
       (tateDual j (tensor Y L)).ρ γ P.integralForm - P.integralForm := by
   choose c hc using P.exists_pow_smul_eq

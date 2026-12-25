@@ -25,7 +25,7 @@ import TauCeti.RingTheory.RootsOfUnity.LocalRing
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
-# Roots of unity of prime-to-`p` order in the algebraic closure of `ℚ_p`
+# Roots of unity in the algebraic closure of `ℚ_p`
 
 Let `O = 𝒪[PadicAlgCl p]` be the valuation ring of the algebraic closure `PadicAlgCl p` of `ℚ_p`
 and `κ = 𝓀[PadicAlgCl p]` its residue field. For `m` prime to `p`, reduction modulo the maximal
@@ -54,6 +54,10 @@ Specializing the general local-field unramified-extension results in
   `((p ^ f) ^ m - 1)`-th root of unity `ζ` with `‖ζ‖ = 1`
   (`exists_rootOfUnity_norm_sub_lt_one`).
 
+For the `p ^ m`-th roots of unity, `zmodPowToUnits` identifies `ℤ/p^m(1)` with the group of
+`p ^ m`-th roots of unity in `PadicAlgCl p`, Galois equivariantly for the cyclotomic character
+(`map_zmodPowToUnits`).
+
 ## Main definitions and results
 
 * `TauCeti.PadicAlgCl.rootsOfUnityResidueEquiv`: reduction `μ_m(PadicAlgCl p) ≃* μ_m(κ)` for `m`
@@ -81,7 +85,7 @@ Specializing the general local-field unramified-extension results in
   `σ ∈ Gal(PadicAlgCl p / ℚ_[p])`, `σ ^ f` fixes the `(p ^ f - 1)`-th roots of unity.
 * `TauCeti.PadicAlgCl.primePowPrimitiveRoot`: a chosen primitive `p ^ m`-th root of unity `ζ`.
 * `TauCeti.PadicAlgCl.zmodPowToUnits`: the injective map `ℤ/p^m → (PadicAlgCl p)ˣ`, `k ↦ ζ ^ k`,
-  which is Galois equivariant for the cyclotomic character (`zmodPowToUnits_map`).
+  which is Galois equivariant for the cyclotomic character (`map_zmodPowToUnits`).
 
 ## Provenance
 
@@ -331,7 +335,7 @@ theorem zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits 
 
 /-- `zmodPowToUnits` is Galois equivariant: `σ` acts on `ℤ/p^m(1)` through the cyclotomic
 character. -/
-theorem zmodPowToUnits_map (σ : PadicAlgCl p ≃+* PadicAlgCl p) (m : ℕ) (x : ZMod (p ^ m)) :
+theorem map_zmodPowToUnits (σ : PadicAlgCl p ≃+* PadicAlgCl p) (m : ℕ) (x : ZMod (p ^ m)) :
     Units.map σ (zmodPowToUnits p m x).toMul =
       (zmodPowToUnits p m
         (PadicInt.toZModPow m (cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) * x)).toMul := by
