@@ -37,6 +37,9 @@ derivative. Over a commutative ring, the powers `(1 + X) ^ i` with `i < q` play 
 `X ^ i`: every series is uniquely `∑ i < q, (1 + X) ^ i * b i (X ^ q)`
 (`exists_sum_one_add_X_pow_mul_expand`, `eq_zero_of_sum_one_add_X_pow_mul_expand_eq_zero`), by
 the binomial change of basis between `X ^ r` and `(1 + X) ^ i`.
+For modulus one, the operator of index `r` is the backward shift `∑ aₙ Xⁿ ↦ ∑ aₙ₊ᵣ Xⁿ`
+(`cartier_one_apply`, `cartier_one_pow`). The span of the shifts of a series contains the series
+(`mem_span_shifts`) and is stable under the backward shifts (`cartier_one_mem_span_shifts`).
 
 The definition and finite-field multiplication identity follow Section 3, definition and
 Proposition 4, of Rowland–Stipulanti–Yassawi, *An elementary proof of Bridy's theorem*
@@ -86,6 +89,40 @@ theorem map_cartier {S : Type*} [Semiring S] (f : R →+* S) (q r : ℕ) (F : Po
 theorem cartier_one_zero : cartier R 1 0 = LinearMap.id := by
   ext F n
   simp
+
+/-- The Cartier operator of modulus one and index `r` is the backward shift
+`∑ aₙ Xⁿ ↦ ∑ aₙ₊ᵣ Xⁿ`. -/
+theorem cartier_one_apply (r : ℕ) (F : PowerSeries R) :
+    cartier R 1 r F = mk fun n ↦ coeff (n + r) F := by
+  ext n
+  simp
+
+/-- The powers of a backward shift are backward shifts: shifting `m` times by `r` is shifting by
+`m * r`. -/
+@[simp]
+theorem cartier_one_pow (r m : ℕ) : cartier R 1 r ^ m = cartier R 1 (m * r) := by
+  induction m with
+  | zero => rw [pow_zero, Nat.zero_mul, cartier_one_zero, Module.End.one_eq_id]
+  | succ m ih =>
+    ext F n
+    simp [pow_succ, ih, Nat.succ_mul, add_assoc]
+
+/-- A power series `∑ aₙ Xⁿ` lies in the `R`-span of its shifts `∑ₙ aₙ₊ₘ Xⁿ`, `m ≥ 0`. -/
+theorem mem_span_shifts (F : PowerSeries R) :
+    F ∈ Submodule.span R (Set.range fun m : ℕ ↦ mk fun n ↦ coeff (n + m) F) :=
+  Submodule.subset_span ⟨0, by ext n; simp⟩
+
+/-- The `R`-span of the shifts `∑ₙ aₙ₊ₘ Xⁿ`, `m ≥ 0`, of a power series `∑ aₙ Xⁿ` is stable under
+every backward shift `cartier R 1 r`. -/
+theorem cartier_one_mem_span_shifts (r : ℕ) {F G : PowerSeries R}
+    (hG : G ∈ Submodule.span R (Set.range fun m : ℕ ↦ mk fun n ↦ coeff (n + m) F)) :
+    cartier R 1 r G ∈ Submodule.span R (Set.range fun m : ℕ ↦ mk fun n ↦ coeff (n + m) F) := by
+  rw [← Submodule.mem_comap]
+  refine Submodule.span_le.2 ?_ hG
+  rintro _ ⟨m, rfl⟩
+  refine Submodule.subset_span ⟨r + m, ?_⟩
+  ext n
+  simp [add_assoc]
 
 /-- At nonzero modulus, the Cartier components of `1` vanish except at residue zero. This
 holds even when `r` lies outside the residue range. -/
