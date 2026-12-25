@@ -485,7 +485,7 @@ theorem peirceOne_peirceHalf_comm {p q : J}
 
 omit [Invertible (2 : R)] [IsCommJordan J] in
 /-- If `L_q` commutes with `L_p`, then `peirceHalf R q` commutes with `peirceHalf R p`. -/
-theorem peirceHalf_peirceHalf_comm_of_commute {p q : J}
+theorem peirceHalf_peirceHalf_comm {p q : J}
     (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p)) (x : J) :
     peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) := by
   rw [peirceHalf_apply q, mul_peirceHalf_comm h, mul_peirceHalf_comm h,
@@ -502,20 +502,11 @@ theorem commute_mulLeft_of_orthogonal {p q : J} (hp : IsIdempotentElem p) (hpq :
   exact mul_left_comm_of_mem_peirceSpace_one_or_zero (R := R) hp.eq
     (Or.inr (mem_peirceSpace.mpr (by simpa using hpq))) w
 
-/-- For orthogonal idempotents `p` and `q`, `L_q` commutes with `peirceOne R p`. -/
-theorem mul_peirceOne_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : q * peirceOne R p x = peirceOne R p (q * x) :=
-  mul_peirceOne_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
-
-/-- For orthogonal idempotents `p` and `q`, `L_q` commutes with `peirceHalf R p`. -/
-theorem mul_peirceHalf_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : q * peirceHalf R p x = peirceHalf R p (q * x) :=
-  mul_peirceHalf_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
-
 /-- For orthogonal idempotents `p` and `q`, `peirceHalf R q` and `peirceHalf R p` commute. -/
-theorem peirceHalf_peirceHalf_comm {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) :=
-  peirceHalf_peirceHalf_comm_of_commute (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
+theorem peirceHalf_peirceHalf_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q)
+    (hpq : p * q = 0) (x : J) :
+    peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) :=
+  peirceHalf_peirceHalf_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
 
 /-- For orthogonal elements with `p` idempotent, `peirceOne R p` annihilates `peirceHalf R q`. -/
 theorem peirceOne_peirceHalf_of_orthogonal {p q : J} (hp : IsIdempotentElem p)

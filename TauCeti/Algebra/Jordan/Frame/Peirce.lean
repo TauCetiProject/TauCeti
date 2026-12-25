@@ -292,8 +292,8 @@ theorem peirceBlockProj_mem [DecidableEq ι] (hc : IsCompleteSystem c) (i j : ι
         (hc.isIdempotentElem j) (hc.orthogonal hij),
       peirceBlock_offDiag c hij]
     refine ⟨peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq _, ?_⟩
-    rw [LinearMap.comp_apply, peirceHalf_peirceHalf_comm (R := R) (hc.isIdempotentElem i)
-      (hc.orthogonal (Ne.symm hij)) x]
+    rw [LinearMap.comp_apply, peirceHalf_peirceHalf_comm_of_orthogonal (R := R)
+      (hc.isIdempotentElem i) (hc.orthogonal (Ne.symm hij)) x]
     exact peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem j).eq _
 
 /-- Each block projection `peirceBlockProj R c i j` is a linear projection onto
@@ -468,49 +468,6 @@ theorem mul_eq_zero_of_mem_peirceBlock_disjoint [DecidableEq ι] (hc : IsComplet
 
 /-! ## Orthogonality for associative bilinear forms -/
 
-omit [Fintype ι] in
-private theorem eq_zero_of_peirceEig_eq [DecidableEq ι] {M : Type*} [AddCommGroup M] [Module R M]
-    {i j k l : ι} (hst : s(i, j) ≠ s(k, l)) {v : M}
-    (hpair : ∀ m : ι,
-      ((if m = i then ⅟(2 : R) else 0) + (if m = j then ⅟(2 : R) else 0)) • v =
-        ((if m = k then ⅟(2 : R) else 0) + (if m = l then ⅟(2 : R) else 0)) • v) :
-    v = 0 := by
-  have hcancel_half (h : ⅟(2 : R) • v = 0) : v = 0 :=
-    (isUnit_of_invertible ⅟(2 : R)).isSMulRegular M (by simpa using h)
-  have h1h (hm : (1 : R) • v = ⅟(2 : R) • v) : v = 0 := by
-    apply hcancel_half
-    rw [← sub_eq_zero, ← sub_smul] at hm
-    rwa [show (1 : R) - ⅟(2 : R) = ⅟(2 : R) by
-      rw [← invOf_two_add_invOf_two (R := R), add_sub_cancel_left]] at hm
-  by_cases hik : i = k
-  · subst hik
-    have hjl : j ≠ l := fun h ↦ hst (by subst h; rfl)
-    have hm := hpair j
-    by_cases hji : j = i
-    · subst hji
-      simp only [ite_true, invOf_two_add_invOf_two, hjl, ite_false, add_zero] at hm
-      exact h1h hm
-    · simp only [hji, ite_true, ite_false, zero_add, hjl, add_zero, zero_smul] at hm
-      exact hcancel_half hm
-  · by_cases hil : i = l
-    · subst hil
-      have hjk : j ≠ k := fun h ↦ hst (by subst h; exact Sym2.eq_swap)
-      have hm := hpair j
-      by_cases hji : j = i
-      · subst hji
-        simp only [ite_true, invOf_two_add_invOf_two, hjk, ite_false, zero_add] at hm
-        exact h1h hm
-      · simp only [hji, ite_true, ite_false, zero_add, hjk, add_zero, zero_smul] at hm
-        exact hcancel_half hm
-    · have hm := hpair i
-      by_cases hij : i = j
-      · subst hij
-        simp only [ite_true, invOf_two_add_invOf_two, hik, hil, ite_false, add_zero, zero_smul,
-          one_smul] at hm
-        exact hm
-      · simp only [ite_true, hij, hik, hil, ite_false, add_zero, zero_smul] at hm
-        exact hcancel_half hm
-
 /-- Distinct Peirce blocks of a complete system are orthogonal for every associative bilinear
 form `B : J →ₗ[R] J →ₗ[R] M`. -/
 theorem associativeForm_eq_zero_of_mem_peirceBlock_ne [DecidableEq ι] (hc : IsCompleteSystem c)
@@ -518,15 +475,23 @@ theorem associativeForm_eq_zero_of_mem_peirceBlock_ne [DecidableEq ι] (hc : IsC
     (hB : ∀ a b d, B (a * b) d = B b (a * d))
     {s t : Sym2 ι} (hst : s ≠ t) {x y : J}
     (hx : x ∈ peirceBlock R c s) (hy : y ∈ peirceBlock R c t) : B x y = 0 := by
+  have hproj (i j : ι) (u v : J) :
+      B (peirceBlockProj R c i j u) v = B u (peirceBlockProj R c j i v) := by
+    by_cases hij : i = j
+    · subst hij
+      simp only [peirceBlockProj_diag, peirceOne_apply, map_sub, map_smul, LinearMap.sub_apply,
+        LinearMap.smul_apply, hB]
+    · simp only [peirceBlockProj_offDiag c hij, peirceBlockProj_offDiag c (Ne.symm hij),
+        LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, map_smul, hB]
   induction s using Sym2.ind with
   | _ i j =>
     induction t using Sym2.ind with
     | _ k l =>
-      refine eq_zero_of_peirceEig_eq (R := R) hst fun m ↦ ?_
-      calc _ = B (c m * x) y := by
-            rw [mul_of_mem_peirceBlock hc m hx, map_smul, LinearMap.smul_apply]
-        _ = B x (c m * y) := hB (c m) x y
-        _ = _ := by rw [mul_of_mem_peirceBlock hc m hy, map_smul]
+      have hne : s(k, l) ≠ s(j, i) := by
+        rw [Sym2.eq_swap (a := j)]
+        exact hst.symm
+      rw [← peirceBlockProj_apply_of_mem hc hx, hproj,
+        peirceBlockProj_apply_of_ne hc hne hy, map_zero]
 
 /-! ## Peirce spaces of a partial sum of a complete system -/
 
