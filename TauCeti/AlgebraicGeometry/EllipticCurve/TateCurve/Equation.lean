@@ -50,6 +50,9 @@ coefficient of `qᴺ` in `x` becomes `∑_{d ∣ N} d (uᵈ + u⁻ᵈ - 2)`, and
   at every `u ∉ q^ℤ`.
 * `TauCeti.equation_tateQuotientCoordinates`: the descended coordinates of every non-identity
   coset of `Kˣ ⧸ q^ℤ` satisfy the Tate equation.
+* `TauCeti.hasSum_aeval_coeff_tateClearedX` and `TauCeti.hasSum_aeval_coeff_tateClearedY`: on the
+  unit circle, `(1 - u)² X(u)` and `(1 - u)³ Y(u)` are the cleared formal coordinates evaluated at
+  `u` and `v = q / u`.
 
 ## References
 
@@ -206,6 +209,32 @@ private theorem circleEval_tateClearedY {q u : Kˣ} (hq : ‖(q : K)‖ < 1) (hu
   simp only [Polynomial.aeval_X, map_pow, map_sub, map_one]
   field_simp
   ring
+
+/-- **The cleared Tate coordinate `x` on the unit circle.** For `‖q‖ < 1` and `u ≠ 1` with
+`‖u‖ = 1`, the coefficients of `tateClearedX`, evaluated at `u`, against the powers of `q / u` sum
+to `(1 - u)² X(u)`. -/
+theorem hasSum_aeval_coeff_tateClearedX {q u : Kˣ} (hq : ‖(q : K)‖ < 1) (hu : ‖(u : K)‖ = 1)
+    (hu₁ : u ≠ 1) :
+    HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedX) * ((q : K) / u) ^ N)
+      ((1 - u) ^ 2 * tateUniformizationX q u) := by
+  have hu₁' : (u : K) ≠ 1 := fun h ↦ hu₁ (Units.val_eq_one.mp h)
+  have hw : ‖(q : K) / u‖ < 1 := by rwa [norm_div, hu, div_one]
+  rw [← circleEval_tateClearedX hq hu hu₁' hw, circleEval, RingHom.evalBoundedSeries_apply]
+  exact (summable_mul_pow_of_norm_le
+    (fun N ↦ (coeff N tateClearedX).norm_aeval_le_one hu.le) hw).hasSum
+
+/-- **The cleared Tate coordinate `y` on the unit circle.** For `‖q‖ < 1` and `u ≠ 1` with
+`‖u‖ = 1`, the coefficients of `tateClearedY`, evaluated at `u`, against the powers of `q / u` sum
+to `(1 - u)³ Y(u)`. -/
+theorem hasSum_aeval_coeff_tateClearedY {q u : Kˣ} (hq : ‖(q : K)‖ < 1) (hu : ‖(u : K)‖ = 1)
+    (hu₁ : u ≠ 1) :
+    HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedY) * ((q : K) / u) ^ N)
+      ((1 - u) ^ 3 * tateUniformizationY q u) := by
+  have hu₁' : (u : K) ≠ 1 := fun h ↦ hu₁ (Units.val_eq_one.mp h)
+  have hw : ‖(q : K) / u‖ < 1 := by rwa [norm_div, hu, div_one]
+  rw [← circleEval_tateClearedY hq hu hu₁' hw, circleEval, RingHom.evalBoundedSeries_apply]
+  exact (summable_mul_pow_of_norm_le
+    (fun N ↦ (coeff N tateClearedY).norm_aeval_le_one hu.le) hw).hasSum
 
 /-- **The Tate coordinates satisfy the Tate equation on the unit circle.** For `‖q‖ < 1` and
 `u ≠ 1` with `‖u‖ = 1`, the point `(X(u), Y(u))` lies on `tateCurveAt q`. No assumption on the
