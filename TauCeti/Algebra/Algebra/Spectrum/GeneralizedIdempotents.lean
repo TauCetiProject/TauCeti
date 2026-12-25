@@ -7,16 +7,17 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Algebra.BigOperators.Ring.List
 
 /-!
 # Polynomial recovery of generalized weight idempotents
 
 Suppose each member of a family of right factors is killed by a power of a corresponding
-linear polynomial in an element of an algebra. When distinct roots differ by units, Bézout
-identities give polynomials acting as the identity on the factors of one weight and as zero
-on the others. Applying this in each coordinate recovers the joint weight factors when they
-sum to one. The algebra may be noncommutative.
+linear polynomial in an element of an algebra. When a chosen root differs from each other root
+by a unit, coprime ideals give polynomials acting as the identity on the factors of one weight
+and as zero on the others. Applying this in each coordinate recovers the joint weight factors
+when they sum to one. The algebra may be noncommutative.
 
 This is the polynomial projection argument used for cyclotomic Hecke weight spaces in
 Brundan and Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda algebras*,
@@ -25,67 +26,73 @@ Brundan and Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda
 
 public section
 
-open Polynomial
-
 namespace Polynomial
 
-variable {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
-  {ι κ : Type*}
+variable {R : Type*} [CommRing R] {κ : Type*}
 
-/-- A polynomial selecting one generalized weight. If the power of the corresponding linear
-factor kills each right factor, the selector acts on it by the Kronecker delta. -/
-theorem exists_aeval_mul_eq_ite_of_pow_sub_mul_eq_zero [Finite κ] [DecidableEq κ]
-    (x : B) (e : ι → B) (w : ι → κ) (a : κ → R) (N : κ → ℕ)
-    (ha : Pairwise fun c d ↦ IsUnit (a c - a d))
-    (hN : ∀ i, (x - algebraMap R B (a (w i))) ^ N (w i) * e i = 0) (c : κ) :
-    ∃ p : R[X], ∀ i, aeval x p * e i = if w i = c then e i else 0 := by
+/-- If the chosen root differs by a unit from every other root, there is a polynomial
+congruent to one modulo the chosen linear factor power and zero modulo the others.
+The congruences depend only on the roots and exponents. -/
+theorem exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd [Finite κ]
+    (a : κ → R) (N : κ → ℕ) (c : κ) (ha : ∀ d, d ≠ c → IsUnit (a d - a c)) :
+    ∃ p : R[X], (X - C (a c)) ^ N c ∣ p - 1 ∧
+      ∀ d, d ≠ c → (X - C (a d)) ^ N d ∣ p := by
+  classical
   let := Fintype.ofFinite κ
-  let factor (d : κ) : R[X] := (X - C (a d)) ^ N d
-  have hkill (i : ι) : aeval x (factor (w i)) * e i = 0 := by
-    simpa [factor] using hN i
-  let others := Finset.univ.erase c
-  have hcop : IsCoprime (∏ d ∈ others, factor d) (factor c) := by
-    refine IsCoprime.prod_left fun d hd ↦ ?_
-    exact (isCoprime_X_sub_C_of_isUnit_sub (ha (Finset.ne_of_mem_erase hd))).pow
-  obtain ⟨u, v, huv⟩ := hcop
-  refine ⟨u * ∏ d ∈ others, factor d, fun i ↦ ?_⟩
-  by_cases hi : w i = c
-  · rw [ite_eq_left hi]
-    have heq : u * (∏ d ∈ others, factor d) = 1 - v * factor c := eq_sub_of_add_eq huv
-    rw [heq, map_sub, map_one, map_mul, sub_mul, one_mul, mul_assoc, ← hi, hkill,
-      mul_zero, sub_zero]
-  · rw [ite_eq_right hi]
-    obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem factor (Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩)
-    rw [hq, mul_comm (factor (w i)) q, ← mul_assoc, map_mul, mul_assoc, hkill, mul_zero]
+  let J (d : κ) : Ideal R[X] := Ideal.span {(X - C (a d)) ^ N d}
+  have hcop : IsCoprime (⨅ d ∈ Finset.univ.erase c, J d) (J c) :=
+    (Ideal.isCoprime_biInf fun d hd ↦
+      ((Ideal.isCoprime_span_singleton_iff _ _).2
+        (isCoprime_X_sub_C_of_isUnit_sub (ha d (Finset.ne_of_mem_erase hd))).pow).symm).symm
+  obtain ⟨p, hp, q, hq, heq⟩ := Ideal.isCoprime_iff_exists.mp hcop
+  refine ⟨p, Ideal.mem_span_singleton.mp ?_, fun d hd ↦ Ideal.mem_span_singleton.mp ?_⟩
+  · rw [← heq, sub_add_cancel_left]
+    exact (J c).neg_mem hq
+  · exact Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hp d) (Finset.mem_erase.mpr ⟨hd, Finset.mem_univ _⟩)
 
-private theorem list_prod_aeval_mul_eq_ite [DecidableEq κ] {σ : Type*} (x : σ → B) (z : B)
-    (w v : σ → κ) (p : σ → R[X])
-    (hp : ∀ r, aeval (x r) (p r) * z = if w r = v r then z else 0) (rs : List σ) :
-    (rs.map fun r ↦ aeval (x r) (p r)).prod * z = if ∀ r ∈ rs, w r = v r then z else 0 := by
-  classical
-  induction rs with
-  | nil => simp
-  | cons r rs ih =>
-    rw [List.map_cons, List.prod_cons, mul_assoc, ih]
-    by_cases h : ∀ s ∈ rs, w s = v s <;> by_cases hr : w r = v r <;> simp [h, hr, hp r]
+variable {B : Type*} [Ring B] [Algebra R B]
 
-/-- Joint generalized weight factors are ordered products of polynomial selectors in the
-coordinates. The hypotheses allow some factors to vanish and the coordinates can be taken
-in any order listing every index. -/
-theorem exists_list_prod_aeval_eq_of_pow_sub_mul_eq_zero [Finite κ]
-    {σ : Type*} [Fintype ι] (x : σ → B) (e : ι → B) (w : ι → σ → κ) (hw : w.Injective)
+/-- A polynomial congruent to a scalar modulo a linear factor power acts by that scalar
+on any right factor killed by the corresponding power of the shifted coordinate. -/
+theorem aeval_mul_eq_of_sub_pow_mul_eq_zero (x z : B) (a t : R) (N : ℕ) (p : R[X])
+    (hp : (X - C a) ^ N ∣ p - C t)
+    (hN : (x - algebraMap R B a) ^ N * z = 0) :
+    aeval x p * z = algebraMap R B t * z := by
+  obtain ⟨q, hq⟩ := hp
+  have hkill : aeval x ((X - C a) ^ N) * z = 0 := by simpa using hN
+  rw [mul_comm] at hq
+  have h := congrArg (fun f : R[X] ↦ aeval x f * z) hq
+  simpa only [map_sub, sub_mul, aeval_C, map_mul, mul_assoc, hkill, mul_zero, sub_eq_zero]
+    using h
+
+/-- When right factors with distinct joint weights sum to one, a product of polynomials
+selecting a joint weight recovers its factor. In each coordinate the corresponding shifted
+power must kill each right factor, and the selector must be congruent to one at the selected
+factor power and zero at all the others. The product may list the coordinates in any order
+as long as it includes every index. -/
+theorem list_prod_aeval_eq_of_sub_pow_mul_eq_zero {ι σ : Type*} [Fintype ι]
+    (x : σ → B) (e : ι → B) (w : ι → σ → κ) (hw : w.Injective)
     (he : ∑ i, e i = 1) (a : σ → κ → R) (N : σ → κ → ℕ)
-    (ha : ∀ r, Pairwise fun c d ↦ IsUnit (a r c - a r d))
     (hN : ∀ r i, (x r - algebraMap R B (a r (w i r))) ^ N r (w i r) * e i = 0)
-    (j : ι) (rs : List σ) (hrs : ∀ r, r ∈ rs) :
-    ∃ p : σ → R[X], (rs.map fun r ↦ aeval (x r) (p r)).prod = e j := by
+    (j : ι) (p : σ → R[X])
+    (hp : ∀ r, (X - C (a r (w j r))) ^ N r (w j r) ∣ p r - 1 ∧
+      ∀ d, d ≠ w j r → (X - C (a r d)) ^ N r d ∣ p r)
+    (rs : List σ) (hrs : ∀ r, r ∈ rs) :
+    (rs.map fun r ↦ aeval (x r) (p r)).prod = e j := by
   classical
-  choose p hp using fun r ↦ exists_aeval_mul_eq_ite_of_pow_sub_mul_eq_zero
-    (x r) e (fun i ↦ w i r) (a r) (N r) (ha r) (hN r) (w j r)
-  refine ⟨p, ?_⟩
+  have hact (i : ι) (r : σ) :
+      aeval (x r) (p r) * e i = if w i r = w j r then e i else 0 := by
+    by_cases h : w i r = w j r
+    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - C 1 := by
+        simpa [h] using (hp r).1
+      simpa [h] using aeval_mul_eq_of_sub_pow_mul_eq_zero _ _ _ _ _ _ hdiv (hN r i)
+    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - C 0 := by
+        simpa using (hp r).2 _ h
+      simpa [h] using aeval_mul_eq_of_sub_pow_mul_eq_zero _ _ _ _ _ _ hdiv (hN r i)
   have heq (i : ι) : (∀ r ∈ rs, w i r = w j r) ↔ i = j :=
     ⟨fun h ↦ hw (funext fun r ↦ h r (hrs r)), by rintro rfl; simp⟩
   rw [← mul_one ((rs.map fun r ↦ aeval (x r) (p r)).prod), ← he, Finset.mul_sum]
-  simp [list_prod_aeval_mul_eq_ite x _ _ _ p (fun r ↦ hp r _) rs, heq]
+  simp [rs.prod_map_mul_eq_ite (fun r ↦ aeval (x r) (p r)) _ _
+    (fun r _ ↦ hact _ r), heq]
 
 end Polynomial

@@ -64,6 +64,19 @@ public section
 
 namespace List
 
+/-- If each mapped factor either fixes or kills a right factor according to a predicate,
+the ordered product acts as the identity when every list entry satisfies the predicate
+and as zero otherwise. -/
+theorem prod_map_mul_eq_ite {ι M : Type*} [MonoidWithZero M] (rs : List ι)
+    (f : ι → M) (z : M) (P : ι → Prop) [DecidablePred P]
+    (hf : ∀ r ∈ rs, f r * z = if P r then z else 0) :
+    (rs.map f).prod * z = if ∀ r ∈ rs, P r then z else 0 := by
+  induction rs with
+  | nil => simp
+  | cons r rs ih =>
+    rw [map_cons, prod_cons, mul_assoc, ih fun s hs ↦ hf s (mem_cons_of_mem _ hs)]
+    by_cases h : ∀ s ∈ rs, P s <;> by_cases hr : P r <;> simp [h, hr, hf r mem_cons_self]
+
 section Algebra
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]

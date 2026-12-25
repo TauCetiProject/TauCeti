@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import TauCeti.RepresentationTheory.KLR.Presentation
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Algebra.Spectrum.GeneralizedIdempotents
@@ -16,8 +16,7 @@ import TauCeti.Algebra.Algebra.Spectrum.GeneralizedIdempotents
 In a representation with nilpotent dots, suppose each affine coordinate acts on a sequence
 idempotent by its residue scalar plus a colour-dependent multiple of the dot. If distinct
 residue scalars differ by units, evaluating suitable polynomials in these coordinates
-recovers the sequence idempotents. On the first strand of a cyclotomic quotient the defining
-relation gives the exponents directly, including the colours of weight zero.
+recovers the sequence idempotents.
 
 This recovers the weight idempotents in the affine dot coordinates of Brundan and
 Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda algebras*,
@@ -46,25 +45,27 @@ private theorem affine_pow_mul_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
 
 namespace QuiverHeckeAlgebra
 
-/-- With nilpotent dots on the sequence idempotents, each sequence idempotent is a product of
-polynomials in affine dot coordinates. The exponent at each position may depend on its
-colour. The affine slopes can be arbitrary, while the residue scalars at each position must
-have unit pairwise differences. -/
-theorem exists_prod_aeval_affine_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
+/-- With nilpotent dots on the sequence idempotents, an ordered product of polynomial
+selectors in the affine dot coordinates recovers the image of the selected sequence
+idempotent. The selectors must be congruent to one at the selected residue power and zero at
+every other residue power in each coordinate. The affine slopes can be arbitrary. -/
+theorem prod_aeval_affine_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (x : Fin n → B) (a b : Fin n → I → k) (N : Fin n → I → ℕ)
     (hx : ∀ r i, x r * f (e i) = a r (i r) • f (e i) + b r (i r) • (f (y r) * f (e i)))
-    (ha : ∀ r, Pairwise fun c d ↦ IsUnit (a r c - a r d))
-    (hN : ∀ r i, f (y r) ^ N r (i r) * f (e i) = 0) (j : Fin n → I) :
-    ∃ p : Fin n → k[X], (List.ofFn fun r ↦ aeval (x r) (p r)).prod = f (e j) := by
+    (hN : ∀ r i, f (y r) ^ N r (i r) * f (e i) = 0) (j : Fin n → I) (p : Fin n → k[X])
+    (hp : ∀ r, (X - C (a r (j r))) ^ N r (j r) ∣ p r - 1 ∧
+      ∀ d, d ≠ j r → (X - C (a r d)) ^ N r d ∣ p r) :
+    (List.ofFn fun r ↦ aeval (x r) (p r)).prod = f (e j) := by
   have he : ∑ i : Fin n → I, f (e i) = 1 := by rw [← map_sum, sum_e, map_one]
   simpa only [List.ofFn_eq_map] using
-    exists_list_prod_aeval_eq_of_pow_sub_mul_eq_zero x (fun i ↦ f (e i)) id
-      Function.injective_id he a N ha
+    list_prod_aeval_eq_of_sub_pow_mul_eq_zero x (fun i ↦ f (e i)) id
+      Function.injective_id he a N
       (fun r i ↦ by simp only [id_eq, affine_pow_mul_map_e f r i (hx r i), hN, smul_zero])
-      j (List.finRange n) List.mem_finRange
+      j p hp (List.finRange n) List.mem_finRange
 
-/-- If all affine slopes are units, the affine dots generate the same subalgebra as the
-dots and sequence idempotents together. -/
+/-- If dots act nilpotently on the sequence idempotents, distinct residue scalars at each
+position differ by units, and all affine slopes are units, the affine dots generate the same
+subalgebra of `B` as the images under `f` of the dots and sequence idempotents. -/
 theorem adjoin_range_affine_eq (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (x : Fin n → B) (a : Fin n → I → k) (b : Fin n → I → kˣ) (N : Fin n → I → ℕ)
     (hx : ∀ r i, x r * f (e i) =
@@ -85,8 +86,10 @@ theorem adjoin_range_affine_eq (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     exact S.add_mem (S.smul_mem hei _) (S.smul_mem (S.mul_mem hyr hei) _)
   · let S := Algebra.adjoin k (Set.range x)
     have hei (i : Fin n → I) : f (e i) ∈ S := by
-      obtain ⟨p, hp⟩ := exists_prod_aeval_affine_eq_map_e f x a (fun r c ↦ (b r c : k)) N hx ha hN i
-      rw [← hp, List.ofFn_eq_map]
+      choose p hp using fun r ↦ exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd (a r) (N r) (i r)
+        (fun d hd ↦ ha r hd)
+      rw [← prod_aeval_affine_eq_map_e f x a (fun r c ↦ (b r c : k)) N hx hN i p hp,
+        List.ofFn_eq_map]
       refine S.list_prod_mem fun _ hz ↦ ?_
       obtain ⟨r, -, rfl⟩ := List.mem_map.mp hz
       exact Algebra.adjoin_mono (Set.singleton_subset_iff.mpr (Set.mem_range_self r))
@@ -105,30 +108,5 @@ theorem adjoin_range_affine_eq (f : QuiverHeckeAlgebra P n →ₐ[k] B)
       simpa only [hpow, smul_smul, Units.inv_mul, one_smul] using h'
 
 end QuiverHeckeAlgebra
-
-namespace CyclotomicQuiverHeckeAlgebra
-
-variable {Λ : I → ℕ}
-
-/-- A polynomial in the first affine dot recovers the sum of all sequence idempotents of a
-given first colour. The polynomial can use the defining cyclotomic exponents. -/
-theorem exists_aeval_affine_eq_sum_mkAlgHom_e
-    (r : Fin n) (hr : (r : ℕ) = 0) (x : CyclotomicQuiverHeckeAlgebra P n Λ)
-    (a b : I → k)
-    (hx : ∀ i, x * mkAlgHom (e i) =
-      a (i r) • mkAlgHom (e i) + b (i r) • (mkAlgHom (y r) * mkAlgHom (e i)))
-    (ha : Pairwise fun c d ↦ IsUnit (a c - a d)) (c : I) :
-    ∃ p : k[X], aeval x p = ∑ i : Fin n → I with i r = c, mkAlgHom (e i) := by
-  obtain ⟨p, hp⟩ := exists_aeval_mul_eq_ite_of_pow_sub_mul_eq_zero x
-    (fun i ↦ mkAlgHom (e (P := P) i)) (fun i ↦ i r) a Λ ha
-    (fun i ↦ by
-      rw [affine_pow_mul_map_e mkAlgHom r i (hx i), mkAlgHom_y_pow_mul_mkAlgHom_e r hr i,
-        smul_zero]) c
-  refine ⟨p, ?_⟩
-  rw [← mul_one (aeval x p), ← map_one (mkAlgHom (P := P) (Λ := Λ)), ← sum_e, map_sum,
-    Finset.mul_sum, Finset.sum_filter]
-  exact Finset.sum_congr rfl fun i _ ↦ hp i
-
-end CyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR
