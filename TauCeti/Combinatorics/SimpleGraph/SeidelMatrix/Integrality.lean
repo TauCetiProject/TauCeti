@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
 
