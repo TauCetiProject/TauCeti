@@ -131,7 +131,7 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} 
     (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i, n ≤ i → i < n + N → iteratedFDeriv ℝ i f y = 0) :
     iteratedFDeriv ℝ n f =O[𝓝 x] fun y ↦ infDist y A ^ N := by
   have hbdd {m : ℕ} (hm : m ≤ n + N) : iteratedFDeriv ℝ m f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
-    (hf.of_le (by exact_mod_cast hm)).isBigO_iteratedFDeriv_one
+    (hf.of_le (by exact_mod_cast hm)).iteratedFDeriv_isBigO_one
   by_cases hx : x ∈ closure A
   · cases N with
     | zero => simpa using hbdd (Nat.le_add_right n 0)
@@ -164,9 +164,7 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} 
         ← dist_eq_norm] at key
       exact key.trans (by gcongr)
   · -- Away from the closure of `A` the distance to `A` is bounded below near `x`.
-    have hpos : 0 < infDist x A := by
-      rw [← infDist_closure]
-      exact (isClosed_closure.notMem_iff_infDist_pos hA.closure).1 hx
+    have hpos : 0 < infDist x A := (infDist_pos_iff_notMem_closure hA).1 hx
     refine (hbdd (Nat.le_add_right n N)).trans
       ((isBigO_const_left_iff_pos_le_norm one_ne_zero).2 ⟨(infDist x A / 2) ^ N, by positivity, ?_⟩)
     filter_upwards [(continuous_infDist_pt A).continuousAt.eventually_const_lt

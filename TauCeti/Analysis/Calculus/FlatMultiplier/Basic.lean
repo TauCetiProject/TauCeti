@@ -82,7 +82,7 @@ theorem _root_.ContDiffOn.isFlatMultiplierOn (hg : ContDiffOn ℝ ∞ g U) (hU :
   contDiffAt x hx := hg.contDiffAt (hU.mem_nhds hx.1)
   exists_isBigO x hx n := ⟨0, by
     simpa using (contDiffAt_infty.1 (hg.contDiffAt (hU.mem_nhds hx.1))
-      n).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds⟩
+      n).iteratedFDeriv_isBigO_one.mono nhdsWithin_le_nhds⟩
 
 namespace IsFlatMultiplierOn
 
@@ -116,7 +116,7 @@ theorem mono (hg : IsFlatMultiplierOn g A U) (hAB : A ⊆ B) (hWU : W ⊆ U) :
         (isBigO_inv_pow_of_infDist_le (c := 1) ⟨x, hx.2⟩ (.of_forall fun y ↦ by
           simpa using infDist_le_infDist_of_subset hAB ⟨x, hxA⟩) N)⟩
     · exact ⟨0, by simpa using (contDiffAt_infty.1 (hg.contDiffAt x ⟨hWU hx.1, hxA⟩)
-        n).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds⟩
+        n).iteratedFDeriv_isBigO_one.mono nhdsWithin_le_nhds⟩
 
 /-- A map which agrees with a multiplier near every point of `U` off `A` is a multiplier. If `A` is
 closed, this only asks that the two maps agree on `U \ A`, so the values on `A` do not matter. -/
@@ -232,13 +232,12 @@ theorem comp_continuousLinearMap {φ : V → G} {B W : Set V} (hφ : IsFlatMulti
   contDiffAt x hx := (hφ.contDiffAt (ℓ x) hx).comp x ℓ.contDiff.contDiffAt
   exists_isBigO x hx n := by
     obtain ⟨N, hN⟩ := hφ.exists_isBigO (ℓ x) hx n
-    -- moving `y` by `s (b - ℓ y)` reaches the fibre over `b`
+    -- the Lipschitz map `b ↦ y + s (b - ℓ y)` sends `ℓ y` to `y` and `b` into the fibre over `b`
     have hdist (y : E) : infDist y (ℓ ⁻¹' B) ≤ ‖s‖ * infDist (ℓ y) B := by
-      refine le_mul_infDist ⟨ℓ x, hx.2⟩ fun b hb ↦ ?_
-      have hmem : y + s (b - ℓ y) ∈ ℓ ⁻¹' B := by simpa [hs _] using hb
-      calc infDist y (ℓ ⁻¹' B)
-          ≤ ‖s (b - ℓ y)‖ := by simpa using infDist_le_dist_of_mem (x := y) hmem
-        _ ≤ ‖s‖ * dist (ℓ y) b := by rw [dist_comm, dist_eq_norm]; exact s.le_opNorm _
+      have hlip : LipschitzWith ‖s‖₊ fun b ↦ y + s (b - ℓ y) := .of_dist_le_mul fun b c ↦ by
+        simpa [dist_eq_norm, ← map_sub] using s.le_opNorm (b - c)
+      simpa using hlip.infDist_le_mul_infDist_of_mapsTo (t := ℓ ⁻¹' B)
+        (fun b hb ↦ by simpa [hs _] using hb) ⟨ℓ x, hx.2⟩ (ℓ y)
     have hcl : ℓ ⁻¹' closure B ⊆ closure (ℓ ⁻¹' B) := fun y hy ↦
       (mem_closure_iff_infDist_zero ⟨x, hx.2⟩).2 <| infDist_nonneg.antisymm' <| by
         simpa [infDist_zero_of_mem_closure hy] using hdist y
