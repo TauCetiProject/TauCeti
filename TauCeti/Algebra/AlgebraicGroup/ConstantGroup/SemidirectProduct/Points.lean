@@ -141,11 +141,6 @@ theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
   simpa only [ofConv_semidirectPoint_apply, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
     BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply] using h.symm
 
-/-- The normal factor is a closed subgroup of the semidirect product. -/
-theorem coordinateInl_surjective : Function.Surjective (action ρ).coordinateInl.hom := fun h ↦
-  ⟨(semidirectProductAlgEquiv ρ).symm fun _ ↦ h, by
-    rw [coordinateInl_apply, AlgEquiv.apply_symm_apply]⟩
-
 /-- **Descent of points along an injective homomorphism `φ` of algebras of values.** If the image
 under `φ` of a point of the semidirect product has components in `H(B)` and `Γ`, then so does the
 point. -/
@@ -258,7 +253,7 @@ idempotent with counit `0`. Then a homomorphism from `Spec B` to the semidirect 
 theorem comp_coordinateInl_bijective {B : Type u} [CommRing B] [Bialgebra R B]
     (hB : ∀ e : B, IsIdempotentElem e → Coalgebra.counit (R := R) e = 0 → e = 0) :
     Function.Bijective fun φ : H →ₐc[R] B ↦ φ.comp (action ρ).coordinateInl.hom := by
-  have hs := coordinateInl_surjective ρ
+  have hs := (action ρ).coordinateInl_surjective
   refine ⟨fun φ ψ h ↦ BialgHom.ext fun a ↦ ?_, fun L ↦ ?_⟩
   · obtain ⟨f, rfl⟩ := hs a
     exact DFunLike.congr_fun h f

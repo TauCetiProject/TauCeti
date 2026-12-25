@@ -61,6 +61,8 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
   `TauCeti.HopfIdeal.coinvariants_augmentation`: dependence on the Hopf ideal.
 * `TauCeti.HopfIdeal.comul_mem_range_lTensor_of_mem_coinvariants`: the left coideal property.
 * `TauCeti.HopfIdeal.mem_coinvariants_ker_iff`: the coinvariants of the kernel of a morphism.
+* `TauCeti.HopfIdeal.mem_coinvariants_kerOfSurjective_iff`: the coinvariants of a closed subgroup,
+  given by a surjective morphism of Hopf algebras.
 * `TauCeti.HopfIdeal.inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq`: when `I` is generated
   by the coinvariants vanishing at the identity, the coinvariants detect left cosets.
 * `TauCeti.HopfIdeal.IsNormal.antipode_mem_coinvariants`: stability under the antipode.
@@ -302,6 +304,29 @@ theorem mem_coinvariants_ker_iff [Module.Flat R H] {K : Type w} [Ring K] [HopfAl
     exact congrArg _ (Ideal.Quotient.liftₐ_comp _ _ _)
   rw [mem_coinvariants_iff, ← hinj.eq_iff, ← AlgHom.comp_apply, hcomp,
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_one]
+
+/-- **Coinvariants of a closed subgroup.** If `i : H → K` is surjective, an element `h` is a
+coinvariant of its kernel exactly when `(id ⊗ i) (Δ h) = h ⊗ 1`. -/
+theorem mem_coinvariants_kerOfSurjective_iff {K : Type w} [CommRing K] [HopfAlgebra R K]
+    (i : H →ₐc[R] K) (hi : Function.Surjective i)
+    {h : H} : h ∈ (kerOfSurjective i hi).coinvariants ↔
+      (i.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul h) = h ⊗ₜ[R] (1 : K) := by
+  let e : (H ⧸ (kerOfSurjective i hi).toIdeal) ≃ₐ[R] K := (kerLiftBialgEquiv i hi).toAlgEquiv
+  have he (t : H ⊗[R] H) : Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e
+      (Algebra.TensorProduct.map (AlgHom.id R H)
+        (Ideal.Quotient.mkₐ R (kerOfSurjective i hi).toIdeal) t) =
+      (i.toCoalgHom : H →ₗ[R] K).lTensor H t := by
+    induction t with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul a b =>
+      have hb : e (Ideal.Quotient.mk (kerOfSurjective i hi).toIdeal b) = i b :=
+        (kerLiftBialgEquiv_apply i hi _).trans (kerLiftBialgHom_mk i hi b)
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.congr_apply,
+        Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, Ideal.Quotient.mkₐ_eq_mk]
+      exact congrArg (a ⊗ₜ[R] ·) hb
+  rw [mem_coinvariants_iff, ← he,
+    ← (Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e).injective.eq_iff]
+  simp
 
 end Ring
 
