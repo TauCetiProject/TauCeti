@@ -214,19 +214,16 @@ theorem natCard_flowGroup_deleteEdges_mul {e : Sym2 V} (he : e ∈ G.edgeSet)
       obtain ⟨f, hf, hfc⟩ := exists_mem_flowGroup_apply_eq he h c
       exact ⟨⟨f, hf⟩, (hφ_apply _).trans hfc⟩
     -- The flows that vanish on the edge are the flows of the graph without it.
-    rw [← AddSubgroup.card_ker_mul_card_of_surjective hφ]
-    refine congrArg (· * _) (Nat.card_congr
-      { toFun := fun f ↦ ⟨⟨f, flowGroup_mono (deleteEdges_le _) f.property⟩, ?_⟩
-        invFun := fun f ↦ ⟨f.val,
-          mem_flowGroup_deleteEdges_iff.2 ⟨f.val.property, fun x y hxy ↦ ?_⟩⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl })
-    · rw [AddMonoidHom.mem_ker, hφ_apply]
-      exact (mem_flowGroup_deleteEdges_iff.1 f.property).2 u v rfl
-    · have hf : f.val.val u v = 0 := (hφ_apply _).symm.trans (AddMonoidHom.mem_ker.1 f.property)
+    have hker : φ.ker = ((G.deleteEdges {s(u, v)}).flowGroup Γ).addSubgroupOf (G.flowGroup Γ) := by
+      ext f
+      rw [AddMonoidHom.mem_ker, hφ_apply, AddSubgroup.mem_addSubgroupOf,
+        mem_flowGroup_deleteEdges_iff]
+      refine ⟨fun hf ↦ ⟨f.property, fun x y hxy ↦ ?_⟩, fun hf ↦ hf.2 u v rfl⟩
       rcases Sym2.eq_iff.1 (Set.mem_singleton_iff.1 hxy) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hf
-      · rw [f.val.property.2.1, hf, neg_zero]
+      · rw [f.property.2.1, hf, neg_zero]
+    rw [← AddSubgroup.card_ker_mul_card_of_surjective hφ, hker, Nat.card_congr
+      (AddSubgroup.addSubgroupOfEquivOfLe (flowGroup_mono (deleteEdges_le _))).toEquiv]
 
 /-- The number of flows on a graph, counted from a spanning forest: each further edge
 multiplies it by the order of `Γ`. -/

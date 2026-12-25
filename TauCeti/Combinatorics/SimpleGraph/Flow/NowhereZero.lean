@@ -135,11 +135,8 @@ private lemma natCard_isNowhereZeroFlow_eq_card_inf [Fintype (G.flowGroup Γ)] :
     · induction e using Sym2.ind with
       | _ u v => exact h he (h0 u v rfl)
   rw [← Nat.card_eq_finsetCard]
-  exact Nat.card_congr
-    { toFun f := ⟨⟨f, f.property.1⟩, (hmem _).2 f.property⟩
-      invFun f := ⟨f.val, (hmem _).1 f.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  exact Nat.card_congr ((Equiv.subtypeEquivRight hmem).trans (Equiv.subtypeSubtypeEquivSubtype
+    (p := (· ∈ G.flowGroup Γ)) (q := G.IsNowhereZeroFlow) fun hf ↦ hf.1)).symm
 
 omit [Fintype G.edgeSet] in
 open Classical in
@@ -155,11 +152,9 @@ private lemma card_inf_flowGroup [Fintype (G.flowGroup Γ)] (t : Finset (Sym2 V)
       mem_flowGroup_deleteEdges_iff, Set.mem_singleton_iff, mem_coe]
     exact ⟨fun h u v huv ↦ h _ huv u v rfl, fun h e he u v huv ↦ h u v (huv ▸ he)⟩
   rw [← Nat.card_eq_finsetCard]
-  exact Nat.card_congr
-    { toFun f := ⟨f.val, (hmem _).1 f.property⟩
-      invFun f := ⟨⟨f, flowGroup_mono (deleteEdges_le _) f.property⟩, (hmem _).2 f.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  exact Nat.card_congr ((Equiv.subtypeEquivRight hmem).trans (Equiv.subtypeSubtypeEquivSubtype
+    (p := (· ∈ G.flowGroup Γ)) (q := (· ∈ (G.deleteEdges t).flowGroup Γ))
+    fun hf ↦ flowGroup_mono (deleteEdges_le _) hf))
 
 /-- **The flow polynomial counts nowhere-zero flows**: for every finite abelian group `Γ`, its
 value at `|Γ|` is the number of nowhere-zero flows on `G` with values in `Γ`. -/
