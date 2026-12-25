@@ -66,8 +66,7 @@ theorem nonempty_ext_coset_unitFiltration_zero_equiv {A E : Type u} [CommRing A]
     natCard_unitFiltrationGraded_zero
   obtain ⟨c⟩ := Rep.FiniteCyclicGroup.nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy A
     (G := unitFiltration E 0 ⧸ N.toSubgroup) (M := A) (fun a ↦ by rw [hcard, hq, zero_smul]) n
-  let i := levelInvariantsTrivialIso A
-    (U := ⟨unitFiltration E 0, isOpen_unitFiltration 0⟩) (QuotientTopGroup.mk N.toSubgroup)
+  let i := levelInvariantsTrivialIso A (U := unitFiltration E 0) (QuotientTopGroup.mk N.toSubgroup)
     QuotientGroup.isOpenQuotientMap_mk A
   exact ⟨(extCosetQuotientEquiv (U := ⟨unitFiltration E 0, isOpen_unitFiltration 0⟩) N hN _ n).trans
     (((groupCohomology.functor A _ n).mapIso i).symm.toLinearEquiv.trans c)⟩

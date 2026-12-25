@@ -73,8 +73,8 @@ theorem extCosetEquiv_cosetProjection_comp
         ((Ext.mk₀ (ObjectProperty.homMk (Rep.ofHom (cosetProjection A hU)))).comp e (zero_add n)) =
       groupCohomology.map f ((levelInvariantsInclusion hφ hφ' hU f hf).app V) n
         (extCosetEquiv hφ hN V n e) := by
-  have := preservesFiniteColimits_levelInvariantsFunctor hφ hN
-  have := preservesFiniteColimits_levelInvariantsFunctor hφ' hN'
+  have := preservesFiniteColimits_levelInvariantsFunctor.{u} hφ hN
+  have := preservesFiniteColimits_levelInvariantsFunctor.{u} hφ' hN'
   rw [extCosetEquiv_apply, extCosetEquiv_apply, Functor.extToGroupCohomology_mk₀_comp,
     Functor.groupCohomologyMap_extToGroupCohomology]
   refine congrArg (fun η ↦ Functor.extToGroupCohomology _ η V n e)
@@ -170,8 +170,8 @@ theorem extCosetEquiv_cosetTransfer_comp [S.FiniteIndex]
       groupCohomology.corestriction S ((levelInvariantsFunctor A φ hφ).obj V) n
         (_root_.groupCohomology.map (MonoidHom.id S)
           ((levelInvariantsIso hφ hφ' hU hS hU').hom.app V) n (extCosetEquiv hφ' hN' V n e)) := by
-  have := preservesFiniteColimits_levelInvariantsFunctor hφ hN
-  have := preservesFiniteColimits_levelInvariantsFunctor hφ' hN'
+  have := preservesFiniteColimits_levelInvariantsFunctor.{u} hφ hN
+  have := preservesFiniteColimits_levelInvariantsFunctor.{u} hφ' hN'
   have := Fintype.ofFinite (Q ⧸ S)
   rw [extCosetEquiv_apply, extCosetEquiv_apply, Functor.extToGroupCohomology_mk₀_comp]
   refine Eq.symm ((congrArg (groupCohomology.corestriction S _ n)

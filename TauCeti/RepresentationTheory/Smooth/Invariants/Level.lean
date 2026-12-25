@@ -17,20 +17,20 @@ import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
-# Invariants under the kernel of a quotient of an open subgroup
+# Invariants under the kernel of a quotient of a subgroup
 
-Let `U` be an open subgroup of a topological group `G`, let `φ : U → Q` be an open quotient map, and
-let `V` be a smooth representation of `G` over a commutative ring `A`. The invariants `V^{ker φ}`
-are a representation of `Q`, on which `φ x` acts as `x`. This file studies the functor
-`V ↦ V^{ker φ}`. The basic example is the quotient `U → U ⧸ N` by an open normal subgroup, for which
-it is the functor of invariants under `N`.
+Let `U` be a subgroup of a topological group `G`, let `φ : U → Q` be an open quotient map, and let
+`V` be a smooth representation of `G` over a commutative ring `A`. The invariants `V^{ker φ}` are a
+representation of `Q`, on which `φ x` acts as `x`. This file studies the functor `V ↦ V^{ker φ}`.
+The basic example is the quotient `U → U ⧸ N` by a normal subgroup, for which it is the functor of
+invariants under `N`.
 
 The functor is left exact, and it is exact if `ker φ` is compact and has invertible pro-order in
-`A`. If `Q` is discrete, it has a left adjoint, inflation from `Q` to `U` followed by compact
+`A`. If `U` is open and `Q` is discrete, it has a left adjoint, inflation from `Q` to `U` followed by compact
 induction from `U` to `G`. The left adjoint sends the trivial representation of `Q` to the
 permutation representation `A[G ⧸ U]`.
 
-Now let `U' ≤ U` be another open subgroup with a quotient `φ' : U' → Q'`, and let `f : Q' →* Q` be a
+Now let `U' ≤ U` be another subgroup with an open quotient map `φ' : U' → Q'`, and let `f : Q' →* Q` be a
 homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there is an inclusion
 `V^{ker φ} ⊆ V^{ker φ'}`, compatible with `f`. If `U'` is the preimage of a subgroup `S` of `Q` and
 `φ'` is the restriction of `φ`, it is an equality of representations of `S`.
@@ -42,8 +42,9 @@ homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there
 * `TauCeti.SmoothRep.levelInvariantsSubtype`: the inclusion `V^{ker φ} → V`, a linear map.
 * `TauCeti.SmoothRep.levelInvariantsLift`, `TauCeti.SmoothRep.levelInvariantsHom`: maps of
   representations of `Q` into `V^{ker φ}`, from a linear map to `V` and from a `U`-invariant vector.
-* `TauCeti.SmoothRep.levelInvariantsAdjunction`: the adjunction between inflation from `Q` to `U`
-  followed by compact induction to `G`, and `levelInvariantsFunctor`.
+* `TauCeti.SmoothRep.levelInvariantsAdjunction`: for open `U` and discrete `Q`, the adjunction
+  between inflation from `Q` to `U` followed by compact induction to `G`, and
+  `levelInvariantsFunctor`.
 * `TauCeti.SmoothRep.levelInvariantsAdjunctionTrivialIso`: the left adjoint sends the trivial
   representation to `A[G ⧸ U]`.
 * `TauCeti.SmoothRep.levelInvariantsTrivialIso`: the invariants of a trivial representation.
@@ -57,7 +58,7 @@ homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there
 * `TauCeti.SmoothRep.preservesFiniteColimits_levelInvariantsFunctor`: exactness for a compact kernel
   of invertible pro-order.
 * `TauCeti.SmoothRep.moduleFinite_levelInvariantsFunctor_obj`: finiteness for admissible `V` and
-  a compact kernel, if `Q` is discrete.
+  a compact kernel, if `U` is open and `Q` is discrete.
 * `TauCeti.SmoothRep.coe_relNorm_levelInvariantsFunctor_obj`: the relative norm on `V^{ker φ}` for a
   subgroup of `Q`, as a sum of translates by elements of `U`.
 
@@ -70,47 +71,48 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Representation
 
-universe u
+universe w u v v₁ v₂ v₃
 
 namespace TauCeti.SmoothRep
 
-variable (A : Type u) [CommRing A] {G : Type u} [Group G] [TopologicalSpace G]
-  {U : OpenSubgroup G} {Q : Type u} [Group Q] [TopologicalSpace Q]
-  (φ : (U : Subgroup G) →ₜ* Q) (hφ : IsOpenQuotientMap φ)
+section Functor
 
-/-- **The invariants under the kernel of a quotient of an open subgroup.** For an open quotient map
-`φ : U → Q` on an open subgroup `U` of `G`, this is the functor that sends a smooth representation
+variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] {U : Subgroup G}
+  {Q : Type v₁} [Group Q] [TopologicalSpace Q] (φ : U →ₜ* Q) (hφ : IsOpenQuotientMap φ)
+
+/-- **The invariants under the kernel of a quotient of a subgroup.** For an open quotient map
+`φ : U → Q` on a subgroup `U` of `G`, this is the functor that sends a smooth representation
 `V` of `G` to the representation `V^{ker φ}` of `Q`, on which `φ x` acts as `x`. -/
 -- The definition is exposed because a vector of `(levelInvariantsFunctor A φ hφ).obj V` has the
 -- type of an invariant vector of `V` only after unfolding.
-@[expose] noncomputable def levelInvariantsFunctor : SmoothRep.{u} A G ⥤ Rep.{u} A Q :=
-  resFunctor A (⟨(U : Subgroup G).subtype, continuous_subtypeVal⟩ : (U : Subgroup G) →ₜ* G) ⋙
+@[expose] noncomputable def levelInvariantsFunctor : SmoothRep.{w} A G ⥤ Rep.{w} A Q :=
+  resFunctor A (⟨U.subtype, continuous_subtypeVal⟩ : U →ₜ* G) ⋙
     kerInvariantsFunctor A φ hφ ⋙ ι A Q
 
 /-- On invariant vectors, `levelInvariantsFunctor` applies the underlying map of `f`. -/
 @[simp]
-theorem coe_levelInvariantsFunctor_map_hom_apply {V W : SmoothRep.{u} A G} (f : V ⟶ W)
+theorem coe_levelInvariantsFunctor_map_hom_apply {V W : SmoothRep.{w} A G} (f : V ⟶ W)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     Subtype.val (((levelInvariantsFunctor A φ hφ).map f).hom v) = f.hom.hom (Subtype.val v) :=
   (rfl)
 
 /-- The element `φ x` of `Q` acts on `V^{ker φ}` as `x` acts on `V`. -/
 @[simp]
-theorem coe_levelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{u} A G) (x : (U : Subgroup G))
+theorem coe_levelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w} A G) (x : U)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ (φ x) v) =
       V.obj.ρ (x : G) (Subtype.val v) :=
-  Rep.coe_kerInvariants_ρ_apply (φ : (U : Subgroup G) →* Q) hφ.surjective _ x v
+  Rep.coe_kerInvariants_ρ_apply (φ : U →* Q) hφ.surjective _ x v
 
 /-- The inclusion of `V^{ker φ}` in `V`, as an `A`-linear map. -/
-noncomputable def levelInvariantsSubtype (V : SmoothRep.{u} A G) :
+noncomputable def levelInvariantsSubtype (V : SmoothRep.{w} A G) :
     (levelInvariantsFunctor A φ hφ).obj V →ₗ[A] V.obj :=
-  (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-    (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype
+  (invariants ((V.obj.ρ.comp U.subtype).comp
+    (φ : U →* Q).ker.subtype)).subtype
 
 /-- The linear map `levelInvariantsSubtype` does not change the vector of `V`. -/
 @[simp]
-theorem levelInvariantsSubtype_apply (V : SmoothRep.{u} A G)
+theorem levelInvariantsSubtype_apply (V : SmoothRep.{w} A G)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     levelInvariantsSubtype A φ hφ V v = Subtype.val v :=
   (rfl)
@@ -118,7 +120,7 @@ theorem levelInvariantsSubtype_apply (V : SmoothRep.{u} A G)
 /-- The relative norm of a vector of `V^{ker φ}` for `S ≤ Q` is the sum of its translates by lifts
 to `U` of representatives of `Q ⧸ S`. -/
 theorem coe_relNorm_levelInvariantsFunctor_obj {S : Subgroup Q} [Fintype (Q ⧸ S)]
-    {V : SmoothRep.{u} A G} {u : Q ⧸ S → (U : Subgroup G)} (hu : ∀ q, φ (u q) = q.out)
+    {V : SmoothRep.{w} A G} {u : Q ⧸ S → U} (hu : ∀ q, φ (u q) = q.out)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     (Subtype.val (relNorm ((levelInvariantsFunctor A φ hφ).obj V).ρ S v) : V.obj) =
       ∑ q : Q ⧸ S, V.obj.ρ (u q : G) (Subtype.val v) := by
@@ -127,39 +129,39 @@ theorem coe_relNorm_levelInvariantsFunctor_obj {S : Subgroup Q} [Fintype (Q ⧸ 
   rw [← hu, levelInvariantsSubtype_apply, coe_levelInvariantsFunctor_obj_ρ_apply]
 
 /-- Taking invariants under the kernel is additive. -/
-instance additive_levelInvariantsFunctor : (levelInvariantsFunctor A φ hφ).Additive :=
+instance additive_levelInvariantsFunctor : (levelInvariantsFunctor.{w} A φ hφ).Additive :=
   inferInstanceAs (_ ⋙ kerInvariantsFunctor A φ hφ ⋙ ι A Q).Additive
 
 /-- Taking invariants under the kernel is `A`-linear. -/
-instance linear_levelInvariantsFunctor : (levelInvariantsFunctor A φ hφ).Linear A :=
+instance linear_levelInvariantsFunctor : (levelInvariantsFunctor.{w} A φ hφ).Linear A :=
   inferInstanceAs ((_ ⋙ kerInvariantsFunctor A φ hφ ⋙ ι A Q).Linear A)
 
 /-- Invariants under the kernel are left exact. -/
 instance preservesFiniteLimits_levelInvariantsFunctor :
-    PreservesFiniteLimits (levelInvariantsFunctor A φ hφ) :=
+    PreservesFiniteLimits (levelInvariantsFunctor.{w} A φ hφ) :=
   inferInstanceAs (PreservesFiniteLimits (_ ⋙ kerInvariantsFunctor A φ hφ ⋙ ι A Q))
 
 variable {A φ} in
 /-- Invariants under the kernel are right exact, if the kernel is compact and has invertible
 pro-order in `A`. -/
 theorem preservesFiniteColimits_levelInvariantsFunctor [SeparatelyContinuousMul G]
-    [CompactSpace (φ : (U : Subgroup G) →* Q).ker]
-    (hN : HasUnitProOrder A (φ : (U : Subgroup G) →* Q).ker) :
-    PreservesFiniteColimits (levelInvariantsFunctor A φ hφ) :=
+    [CompactSpace (φ : U →* Q).ker]
+    (hN : HasUnitProOrder A (φ : U →* Q).ker) :
+    PreservesFiniteColimits (levelInvariantsFunctor.{w} A φ hφ) :=
   have : SeparatelyContinuousMul Q := hφ.isQuotientMap.separatelyContinuousMul
-  have := preservesFiniteColimits_kerInvariantsFunctor.{u} hφ hN
+  have := preservesFiniteColimits_kerInvariantsFunctor.{w} hφ hN
   inferInstanceAs (PreservesFiniteColimits (_ ⋙ kerInvariantsFunctor A φ hφ ⋙ ι A Q))
 
 variable {A φ hφ} in
 /-- Vectors of `V^{ker φ}` are equal if they are equal in `V`. -/
-theorem levelInvariantsFunctor_obj_ext {V : SmoothRep.{u} A G}
+theorem levelInvariantsFunctor_obj_ext {V : SmoothRep.{w} A G}
     {v w : (levelInvariantsFunctor A φ hφ).obj V} (h : (Subtype.val v : V.obj) = Subtype.val w) :
     v = w :=
   Subtype.ext h
 
 variable {A φ hφ} in
 /-- Morphisms into `V^{ker φ}` are equal if their values are equal in `V`. -/
-theorem levelInvariantsFunctor_hom_ext {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
+theorem levelInvariantsFunctor_hom_ext {M : Rep.{w} A Q} {V : SmoothRep.{w} A G}
     {f g : M ⟶ (levelInvariantsFunctor A φ hφ).obj V}
     (h : ∀ m : M, (Subtype.val (f.hom m) : V.obj) = Subtype.val (g.hom m)) : f = g :=
   Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun m ↦ levelInvariantsFunctor_obj_ext (h m)))
@@ -167,23 +169,23 @@ theorem levelInvariantsFunctor_hom_ext {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
 /-- A linear map `f : M → V` from a representation `M` of `Q` that intertwines the actions of
 `x ∈ U` on `V` and of `φ x` on `M` takes values in `V^{ker φ}`, and is a map of representations of
 `Q` into it. -/
-noncomputable def levelInvariantsLift {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
-    (f : M →ₗ[A] V.obj) (hf : ∀ (x : (U : Subgroup G)) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m)) :
+noncomputable def levelInvariantsLift {M : Rep.{w} A Q} {V : SmoothRep.{w} A G}
+    (f : M →ₗ[A] V.obj) (hf : ∀ (x : U) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m)) :
     M ⟶ (levelInvariantsFunctor A φ hφ).obj V :=
-  Rep.resKerInvariantsHomEquiv (φ : (U : Subgroup G) →* Q) hφ.surjective M
-    (Rep.res (U : Subgroup G).subtype V.obj) (Rep.ofHom ⟨f, fun x ↦ LinearMap.ext (hf x)⟩)
+  Rep.resKerInvariantsHomEquiv (φ : U →* Q) hφ.surjective M
+    (Rep.res U.subtype V.obj) (Rep.ofHom ⟨f, fun x ↦ LinearMap.ext (hf x)⟩)
 
 /-- The lift `levelInvariantsLift` of `f` has the same values as `f`. -/
 @[simp]
-theorem coe_levelInvariantsLift_hom_apply {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
-    (f : M →ₗ[A] V.obj) (hf : ∀ (x : (U : Subgroup G)) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m))
+theorem coe_levelInvariantsLift_hom_apply {M : Rep.{w} A Q} {V : SmoothRep.{w} A G}
+    (f : M →ₗ[A] V.obj) (hf : ∀ (x : U) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m))
     (m : M) : Subtype.val ((levelInvariantsLift A φ hφ f hf).hom m) = f m :=
-  Rep.coe_resKerInvariantsHomEquiv_apply_hom_apply (φ : (U : Subgroup G) →* Q) hφ.surjective _ m
+  Rep.coe_resKerInvariantsHomEquiv_apply_hom_apply (φ : U →* Q) hφ.surjective _ m
 
 /-- A `U`-invariant vector `v` of `V`, as the morphism from the trivial representation of `Q` to
 `V^{ker φ}` that sends `1` to `v`. -/
 noncomputable def levelInvariantsHom {V : SmoothRep.{u} A G} (v : V.obj)
-    (hv : (U : Subgroup G) ≤ V.obj.ρ.stabilizer v) :
+    (hv : U ≤ V.obj.ρ.stabilizer v) :
     Rep.trivial A Q A ⟶ (levelInvariantsFunctor A φ hφ).obj V :=
   levelInvariantsLift A φ hφ (LinearMap.toSpanSingleton A V.obj v) fun x a ↦ by
     have hx : V.obj.ρ (x : G) v = v := mem_stabilizer.1 (hv x.property)
@@ -192,7 +194,7 @@ noncomputable def levelInvariantsHom {V : SmoothRep.{u} A G} (v : V.obj)
 /-- The morphism `levelInvariantsHom` attached to `v` sends `1` to `v`. -/
 @[simp]
 theorem coe_levelInvariantsHom_hom_one {V : SmoothRep.{u} A G} (v : V.obj)
-    (hv : (U : Subgroup G) ≤ V.obj.ρ.stabilizer v) :
+    (hv : U ≤ V.obj.ρ.stabilizer v) :
     Subtype.val ((levelInvariantsHom A φ hφ v hv).hom 1) = v :=
   (coe_levelInvariantsLift_hom_apply A φ hφ _ _ _).trans (one_smul A v)
 
@@ -206,44 +208,238 @@ theorem trivial_hom_levelInvariantsFunctor_ext {V : SmoothRep.{u} A G}
   rw [Rep.coe_trivialHomEquivInvariants_apply, Rep.coe_trivialHomEquivInvariants_apply]
   exact levelInvariantsFunctor_obj_ext h
 
+/-! ### Trivial coefficients -/
+
+section Trivial
+
+variable (W : Type w) [AddCommGroup W] [Module A W]
+
+/-- For the trivial representation of `G` on `W`, all of `W` is invariant under `ker φ`, and `Q`
+acts trivially on it. -/
+noncomputable def levelInvariantsTrivialIso :
+    Rep.trivial A Q W ≅ (levelInvariantsFunctor A φ hφ).obj (of (trivial A G W)) :=
+  -- The restriction to `U` of the trivial representation of `G` is by definition trivial.
+  Rep.mkIso (ρ := trivial A Q W)
+    (σ := ((levelInvariantsFunctor A φ hφ).obj (of (trivial A G W))).ρ)
+    (.mk (invariantsTrivialEquiv (A := A) (V := W) (φ : U →* Q).ker).symm fun q ↦ by
+      obtain ⟨x, rfl⟩ := hφ.surjective q
+      exact LinearMap.ext fun w ↦ levelInvariantsFunctor_obj_ext
+        (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ (of (trivial A G W)) x _).symm)
+
+/-- The isomorphism `levelInvariantsTrivialIso` does not change the vector of `W`. -/
+@[simp]
+theorem coe_levelInvariantsTrivialIso_hom_hom_apply (w : W) :
+    Subtype.val ((levelInvariantsTrivialIso A φ hφ W).hom.hom w) = w :=
+  coe_invariantsTrivialEquiv_symm_apply (A := A) (φ : U →* Q).ker w
+
+/-- The inverse of `levelInvariantsTrivialIso` does not change the vector of `W`. -/
+@[simp]
+theorem levelInvariantsTrivialIso_inv_hom_apply
+    (v : (levelInvariantsFunctor A φ hφ).obj (of (trivial A G W))) :
+    (levelInvariantsTrivialIso A φ hφ W).inv.hom v = Subtype.val v :=
+  have h := invariantsTrivialEquiv_apply (A := A) (V := W) (φ : U →* Q).ker
+  h v
+
+end Trivial
+
+/-! ### Change of the subgroup -/
+
+section Change
+
+variable {A φ} {U' : Subgroup G}
+
+section Inclusion
+
+variable {Q' : Type v₂} [Group Q'] [TopologicalSpace Q']
+  {φ' : U' →ₜ* Q'} (hφ' : IsOpenQuotientMap φ')
+  (hU : U' ≤ U) (f : Q' →* Q) (hf : ∀ x, f (φ' x) = φ (Subgroup.inclusion hU x))
+
+include hf in
+/-- The inclusion of `V^{ker φ}` in `V` intertwines the action of `φ' x`, through `f`, with that of
+`x ∈ U'`. -/
+private theorem levelInvariantsSubtype_res_ρ_apply (V : SmoothRep.{w} A G) (x : U')
+    (v : (levelInvariantsFunctor A φ hφ).obj V) :
+    levelInvariantsSubtype A φ hφ V
+        ((Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)).ρ (φ' x) v) =
+      V.obj.ρ (x : G) (levelInvariantsSubtype A φ hφ V v) :=
+  (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q v)) (hf x)).trans
+    (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v)
+
+/-- The inclusion `V^{ker φ} ⊆ V^{ker φ'}`, for `U' ≤ U` and quotients `φ : U → Q` and
+`φ' : U' → Q'` with a homomorphism `f : Q' →* Q` such that `f ∘ φ' = φ` on `U'`. It is a natural
+map of representations of `Q'`. -/
+noncomputable def levelInvariantsInclusion :
+    levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor f ⟶ levelInvariantsFunctor A φ' hφ' where
+  app V := levelInvariantsLift A φ' hφ' (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V))
+    (levelInvariantsSubtype A φ hφ V) (levelInvariantsSubtype_res_ρ_apply hφ hU f hf V)
+  -- Both composites apply the underlying map of the morphism to a vector.
+  naturality _ _ g := levelInvariantsFunctor_hom_ext fun v ↦
+    (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ _).trans
+      (congrArg g.hom.hom (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ v)).symm
+
+/-- The inclusion `levelInvariantsInclusion` does not change the vector of `V`. This is a `simp↓`
+lemma because `simp` rewrites the functor objects in the type of its left-hand side. -/
+@[simp↓]
+theorem coe_levelInvariantsInclusion_app_hom_apply (V : SmoothRep.{w} A G)
+    (v : (levelInvariantsFunctor A φ hφ).obj V) :
+    Subtype.val (((levelInvariantsInclusion hφ hφ' hU f hf).app V).hom v) = Subtype.val v :=
+  coe_levelInvariantsLift_hom_apply A φ' hφ'
+    (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)) (levelInvariantsSubtype A φ hφ V)
+      (levelInvariantsSubtype_res_ρ_apply hφ hU f hf V) v
+
+/-- The inclusion of `V^{ker φ}` in itself is the identity. Restriction along the identity of `Q` is
+by definition the identity functor. -/
+@[simp]
+theorem levelInvariantsInclusion_refl_app (V : SmoothRep.{w} A G) :
+    (levelInvariantsInclusion hφ hφ le_rfl (MonoidHom.id Q) fun _ ↦ rfl).app V =
+      𝟙 ((levelInvariantsFunctor A φ hφ).obj V) :=
+  levelInvariantsFunctor_hom_ext
+    (coe_levelInvariantsInclusion_app_hom_apply hφ hφ le_rfl (MonoidHom.id Q) (fun _ ↦ rfl) V)
+
+/-- For `U'' ≤ U' ≤ U`, the composite of the inclusions `V^{ker φ} ⊆ V^{ker φ'} ⊆ V^{ker φ''}` is
+the inclusion attached to the composite homomorphism. -/
+@[reassoc (attr := simp)]
+theorem levelInvariantsInclusion_comp_app {U'' : Subgroup G} {Q'' : Type v₃} [Group Q'']
+    [TopologicalSpace Q''] {φ'' : U'' →ₜ* Q''} (hφ'' : IsOpenQuotientMap φ'')
+    (hU' : U'' ≤ U') (f' : Q'' →* Q')
+    (hf' : ∀ x, f' (φ'' x) = φ' (Subgroup.inclusion hU' x)) (V : SmoothRep.{w} A G) :
+    Rep.resMap f' ((levelInvariantsInclusion hφ hφ' hU f hf).app V) ≫
+        (levelInvariantsInclusion hφ' hφ'' hU' f' hf').app V =
+      (levelInvariantsInclusion hφ hφ'' (hU'.trans hU) (f.comp f') fun x ↦
+        (congrArg f (hf' x)).trans (hf _)).app V :=
+  levelInvariantsFunctor_hom_ext fun v ↦
+    -- Neither inclusion, nor restriction along `f'`, changes the vector of `V`.
+    ((coe_levelInvariantsInclusion_app_hom_apply hφ' hφ'' hU' f' hf' V _).trans
+      (coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU f hf V v)).trans
+        (coe_levelInvariantsInclusion_app_hom_apply hφ hφ'' _ _ _ V v).symm
+
+end Inclusion
+
+variable {S : Subgroup Q} {φ' : U' →ₜ* S} (hφ' : IsOpenQuotientMap φ')
+  (hU : U' ≤ U) (hS : ∀ x, (φ' x : Q) = φ (Subgroup.inclusion hU x))
+  (hU' : ∀ x : U, φ x ∈ S → (x : G) ∈ U')
+
+/-- If `U'` is the preimage under `φ : U → Q` of a subgroup `S` of `Q`, and `φ' : U' → S` is the
+restriction of `φ`, then `V^{ker φ'} = V^{ker φ}` as representations of `S`, naturally in `V`. -/
+noncomputable def levelInvariantsIso :
+    levelInvariantsFunctor A φ' hφ' ≅ levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor S.subtype where
+  hom :=
+    { app V :=
+        let f : (levelInvariantsFunctor A φ' hφ').obj V →ₗ[A]
+            (levelInvariantsFunctor A φ hφ).obj V :=
+          -- A vector fixed by `ker φ'` is fixed by `ker φ`, which is contained in `U'`.
+          (levelInvariantsSubtype A φ' hφ' V).codRestrict
+              (invariants ((V.obj.ρ.comp U.subtype).comp
+                (φ : U →* Q).ker.subtype)) fun v x ↦ by
+          have hx : φ (x : U) = 1 := x.property
+          exact v.property ⟨⟨x, hU' x (hx ▸ S.one_mem)⟩, Subtype.ext ((hS _).trans hx)⟩
+        Rep.ofHom ⟨f, fun q ↦ by
+          obtain ⟨x, rfl⟩ := hφ'.surjective q
+          refine LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (V := V) ?_
+          exact (coe_levelInvariantsFunctor_obj_ρ_apply A φ' hφ' V x v).trans
+            ((congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q (f v)))
+              (hS x)).trans (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ (f v))).symm⟩
+      -- Both composites apply the underlying map of the morphism to a vector.
+      naturality _ _ _ := rfl }
+  inv := levelInvariantsInclusion hφ hφ' hU S.subtype hS
+  -- Neither map changes the underlying vector of `V`.
+  hom_inv_id := NatTrans.ext (funext fun V ↦ levelInvariantsFunctor_hom_ext fun _ ↦
+    coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V _)
+  inv_hom_id := NatTrans.ext (funext fun V ↦ Rep.hom_ext (IntertwiningMap.ext
+    (LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (φ := φ) (hφ := hφ) (V := V)
+      (coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V v))))
+
+/-- The isomorphism `levelInvariantsIso` does not change the vector of `V`. This is a `simp↓` lemma
+because `simp` rewrites the functor objects in the type of its left-hand side. -/
+@[simp↓]
+theorem coe_levelInvariantsIso_hom_app_hom_apply (V : SmoothRep.{w} A G)
+    (v : (levelInvariantsFunctor A φ' hφ').obj V) :
+    Subtype.val (((levelInvariantsIso hφ hφ' hU hS hU').hom.app V).hom v) = Subtype.val v :=
+  (rfl)
+
+/-- The inverse of `levelInvariantsIso` is the inclusion `levelInvariantsInclusion`. -/
+@[simp]
+theorem levelInvariantsIso_inv :
+    (levelInvariantsIso (A := A) hφ hφ' hU hS hU').inv =
+      levelInvariantsInclusion hφ hφ' hU S.subtype hS :=
+  (rfl)
+
+end Change
+
+end Functor
+
+/-! ### Admissible representations -/
+
+section Admissible
+
+variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  {U : OpenSubgroup G} {Q : Type v₁} [Group Q] [TopologicalSpace Q]
+  (φ : (U : Subgroup G) →ₜ* Q) (hφ : IsOpenQuotientMap φ)
+
+/-- If `U` is open, `Q` is discrete, `ker φ` is compact and `V` is admissible, then `V^{ker φ}` is finitely
+generated: `ker φ` is a compact open subgroup of `G`. -/
+theorem moduleFinite_levelInvariantsFunctor_obj [DiscreteTopology Q]
+    [CompactSpace (φ : (U : Subgroup G) →* Q).ker] (V : SmoothRep.{w} A G)
+    [IsAdmissible V.obj.ρ] : Module.Finite A ((levelInvariantsFunctor A φ hφ).obj V) := by
+  obtain ⟨K, hKφ⟩ := φ.exists_compactOpenSubgroup_eq_map_ker
+  have hf := IsAdmissible.finite_invariants (ρ := V.obj.ρ) K.toOpenSubgroup K.isCompact
+  rw [hKφ, ← invariants_comp_comp_subtype] at hf
+  exact hf
+
+end Admissible
+
+/-! ### The left adjoint, for an open subgroup -/
+
 section Adjunction
 
-variable {A φ}
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  {U : OpenSubgroup G} {Q : Type v₁} [Group Q] [TopologicalSpace Q]
+  {φ : (U : Subgroup G) →ₜ* Q} (hφ : IsOpenQuotientMap φ)
 
-/-- **The adjunction for the invariants under `ker φ`**, for a discrete quotient `Q`: the functor
-`levelInvariantsFunctor` is right adjoint to inflation from `Q` to `U` followed by compact induction
-from `U` to `G`. Every representation of `Q` is smooth, so the inverse of the inclusion `ι A Q`
+/-- **The adjunction for the invariants under `ker φ`**, for a discrete quotient `Q` of an open
+subgroup `U`: the functor `levelInvariantsFunctor` is right adjoint to inflation from `Q` to `U`
+followed by compact induction from `U` to `G`. Every representation of `Q` is smooth, so the inverse of the inclusion `ι A Q`
 regards it as a smooth representation. -/
 noncomputable def levelInvariantsAdjunction [SeparatelyContinuousMul G] [DiscreteTopology Q] :
-    (ι.{u} A Q).inv ⋙ resFunctor.{u} A φ ⋙ cIndFunctor.{u, u, u} A (U : Subgroup G) ⊣
-      levelInvariantsFunctor A φ hφ :=
-  (ι.{u} A Q).asEquivalence.symm.toAdjunction.comp
+    (ι.{max v w} A Q).inv ⋙ resFunctor.{max v w} A φ ⋙ cIndFunctor.{u, v, w} A (U : Subgroup G) ⊣
+      levelInvariantsFunctor.{max v w} A φ hφ :=
+  (ι.{max v w} A Q).asEquivalence.symm.toAdjunction.comp
     ((resKerInvariantsAdjunction A φ hφ).comp (cIndResAdjunction U.isOpen))
 
 /-- Under the adjunction, a `G`-map `f : c-Ind_U^G M ⟶ V` corresponds to the map `M ⟶ V^{ker φ}`
 that sends `m` to the value of `f` at the function supported on `U` with value `m` at `1`. The
 isomorphism `counitInv` regards `m` as a vector of the smooth representation attached to `M`. -/
 theorem coe_levelInvariantsAdjunction_homEquiv_apply_hom_apply [SeparatelyContinuousMul G]
-    [DiscreteTopology Q] {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
-    (f : ((ι.{u} A Q).inv ⋙ resFunctor.{u} A φ ⋙ cIndFunctor.{u, u, u} A (U : Subgroup G)).obj M ⟶
+    [DiscreteTopology Q] {M : Rep.{max v w} A Q} {V : SmoothRep.{max v w} A G}
+    (f : ((ι.{max v w} A Q).inv ⋙ resFunctor.{max v w} A φ ⋙ cIndFunctor.{u, v, w} A (U : Subgroup G)).obj M ⟶
       V)
     (m : M) :
     Subtype.val (((levelInvariantsAdjunction hφ).homEquiv M V f).hom m) =
-      f.hom.hom ((cIndUnit U.isOpen ((resFunctor.{u} A φ).obj ((ι.{u} A Q).inv.obj M))).hom.hom
-        (((ι.{u} A Q).asEquivalence.counitInv.app M).hom m)) := by
+      f.hom.hom ((cIndUnit U.isOpen ((resFunctor.{max v w} A φ).obj ((ι.{max v w} A Q).inv.obj M))).hom.hom
+        (((ι.{max v w} A Q).asEquivalence.counitInv.app M).hom m)) := by
   have h : (levelInvariantsAdjunction hφ).homEquiv M V f =
-      (ι.{u} A Q).asEquivalence.counitInv.app M ≫ (ι A Q).map
+      (ι.{max v w} A Q).asEquivalence.counitInv.app M ≫ (ι A Q).map
         ((resKerInvariantsAdjunction A φ hφ).homEquiv _ _
           ((cIndResAdjunction U.isOpen).homEquiv _ _ f)) := by
-    have h₁ := congr($(Adjunction.comp_homEquiv (ι.{u} A Q).asEquivalence.symm.toAdjunction
+    have h₁ := congr($(Adjunction.comp_homEquiv (ι.{max v w} A Q).asEquivalence.symm.toAdjunction
       ((resKerInvariantsAdjunction A φ hφ).comp (cIndResAdjunction U.isOpen))) M V f)
     have h₂ := congr($(Adjunction.comp_homEquiv (resKerInvariantsAdjunction A φ hφ)
-      (cIndResAdjunction U.isOpen)) ((ι.{u} A Q).inv.obj M) V f)
+      (cIndResAdjunction U.isOpen)) ((ι.{max v w} A Q).inv.obj M) V f)
     exact h₁.trans ((Adjunction.homEquiv_unit _ _ _ _).trans
-      (congrArg (fun g ↦ (ι.{u} A Q).asEquivalence.counitInv.app M ≫ (ι A Q).map g) h₂))
+      (congrArg (fun g ↦ (ι.{max v w} A Q).asEquivalence.counitInv.app M ≫ (ι A Q).map g) h₂))
   rw [h, cIndResAdjunction_homEquiv_apply]
   -- The left side is a composite of morphisms, which acts on vectors as the composite of functions.
   exact coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A φ hφ _ _
+
+end Adjunction
+
+/-! The trivial representation `A` lives in the universe of `A`, so `G` does too. -/
+
+section AdjunctionTrivial
+
+variable {A : Type u} [CommRing A] {G : Type u} [Group G] [TopologicalSpace G]
+  {U : OpenSubgroup G} {Q : Type v₁} [Group Q] [TopologicalSpace Q]
+  {φ : (U : Subgroup G) →ₜ* Q} (hφ : IsOpenQuotientMap φ)
 
 /-- The inflation to `U` of the trivial representation of `Q` is trivial. The coefficients are
 lifted to match `cIndTrivialIso`. -/
@@ -296,176 +492,6 @@ theorem coe_levelInvariantsAdjunction_homEquiv_trivialIso_hom_hom_one [Separatel
   exact (congrArg (cIndTrivialIso A U).hom.hom.hom (h.trans (cIndUnit_hom_hom_apply _ _ _))).trans
     (cIndTrivialIso_hom_compactInductionUnit A U (ULift.up 1))
 
-end Adjunction
-
-/-! ### Trivial coefficients -/
-
-section Trivial
-
-variable (W : Type u) [AddCommGroup W] [Module A W]
-
-/-- For the trivial representation of `G` on `W`, all of `W` is invariant under `ker φ`, and `Q`
-acts trivially on it. -/
-noncomputable def levelInvariantsTrivialIso :
-    Rep.trivial A Q W ≅ (levelInvariantsFunctor A φ hφ).obj (of (trivial A G W)) :=
-  -- The restriction to `U` of the trivial representation of `G` is by definition trivial.
-  Rep.mkIso (ρ := trivial A Q W)
-    (σ := ((levelInvariantsFunctor A φ hφ).obj (of (trivial A G W))).ρ)
-    (.mk (invariantsTrivialEquiv (A := A) (V := W) (φ : (U : Subgroup G) →* Q).ker).symm fun q ↦ by
-      obtain ⟨x, rfl⟩ := hφ.surjective q
-      exact LinearMap.ext fun w ↦ levelInvariantsFunctor_obj_ext
-        (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ (of (trivial A G W)) x _).symm)
-
-/-- The isomorphism `levelInvariantsTrivialIso` does not change the vector of `W`. -/
-@[simp]
-theorem coe_levelInvariantsTrivialIso_hom_hom_apply (w : W) :
-    Subtype.val ((levelInvariantsTrivialIso A φ hφ W).hom.hom w) = w :=
-  coe_invariantsTrivialEquiv_symm_apply (A := A) (φ : (U : Subgroup G) →* Q).ker w
-
-/-- The inverse of `levelInvariantsTrivialIso` does not change the vector of `W`. -/
-@[simp]
-theorem levelInvariantsTrivialIso_inv_hom_apply
-    (v : (levelInvariantsFunctor A φ hφ).obj (of (trivial A G W))) :
-    (levelInvariantsTrivialIso A φ hφ W).inv.hom v = Subtype.val v :=
-  have h := invariantsTrivialEquiv_apply (A := A) (V := W) (φ : (U : Subgroup G) →* Q).ker
-  h v
-
-end Trivial
-
-/-! ### Admissible representations -/
-
-/-- If `Q` is discrete, `ker φ` is compact and `V` is admissible, then `V^{ker φ}` is finitely
-generated: `ker φ` is a compact open subgroup of `G`. -/
-theorem moduleFinite_levelInvariantsFunctor_obj [DiscreteTopology Q]
-    [CompactSpace (φ : (U : Subgroup G) →* Q).ker] (V : SmoothRep.{u} A G)
-    [IsAdmissible V.obj.ρ] : Module.Finite A ((levelInvariantsFunctor A φ hφ).obj V) := by
-  obtain ⟨K, hKφ⟩ := φ.exists_compactOpenSubgroup_eq_map_ker
-  have hf := IsAdmissible.finite_invariants (ρ := V.obj.ρ) K.toOpenSubgroup K.isCompact
-  rw [hKφ, ← invariants_comp_comp_subtype] at hf
-  exact hf
-
-/-! ### Change of the open subgroup -/
-
-section Change
-
-variable {A φ} {U' : OpenSubgroup G}
-
-section Inclusion
-
-variable {Q' : Type u} [Group Q'] [TopologicalSpace Q']
-  {φ' : (U' : Subgroup G) →ₜ* Q'} (hφ' : IsOpenQuotientMap φ')
-  (hU : (U' : Subgroup G) ≤ U) (f : Q' →* Q) (hf : ∀ x, f (φ' x) = φ (Subgroup.inclusion hU x))
-
-include hf in
-/-- The inclusion of `V^{ker φ}` in `V` intertwines the action of `φ' x`, through `f`, with that of
-`x ∈ U'`. -/
-private theorem levelInvariantsSubtype_res_ρ_apply (V : SmoothRep.{u} A G) (x : (U' : Subgroup G))
-    (v : (levelInvariantsFunctor A φ hφ).obj V) :
-    levelInvariantsSubtype A φ hφ V
-        ((Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)).ρ (φ' x) v) =
-      V.obj.ρ (x : G) (levelInvariantsSubtype A φ hφ V v) :=
-  (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q v)) (hf x)).trans
-    (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v)
-
-/-- The inclusion `V^{ker φ} ⊆ V^{ker φ'}`, for `U' ≤ U` and quotients `φ : U → Q` and
-`φ' : U' → Q'` with a homomorphism `f : Q' →* Q` such that `f ∘ φ' = φ` on `U'`. It is a natural
-map of representations of `Q'`. -/
-noncomputable def levelInvariantsInclusion :
-    levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor f ⟶ levelInvariantsFunctor A φ' hφ' where
-  app V := levelInvariantsLift A φ' hφ' (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V))
-    (levelInvariantsSubtype A φ hφ V) (levelInvariantsSubtype_res_ρ_apply hφ hU f hf V)
-  -- Both composites apply the underlying map of the morphism to a vector.
-  naturality _ _ g := levelInvariantsFunctor_hom_ext fun v ↦
-    (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ _).trans
-      (congrArg g.hom.hom (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ v)).symm
-
-/-- The inclusion `levelInvariantsInclusion` does not change the vector of `V`. This is a `simp↓`
-lemma because `simp` rewrites the functor objects in the type of its left-hand side. -/
-@[simp↓]
-theorem coe_levelInvariantsInclusion_app_hom_apply (V : SmoothRep.{u} A G)
-    (v : (levelInvariantsFunctor A φ hφ).obj V) :
-    Subtype.val (((levelInvariantsInclusion hφ hφ' hU f hf).app V).hom v) = Subtype.val v :=
-  coe_levelInvariantsLift_hom_apply A φ' hφ'
-    (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)) (levelInvariantsSubtype A φ hφ V)
-      (levelInvariantsSubtype_res_ρ_apply hφ hU f hf V) v
-
-/-- The inclusion of `V^{ker φ}` in itself is the identity. Restriction along the identity of `Q` is
-by definition the identity functor. -/
-@[simp]
-theorem levelInvariantsInclusion_refl_app (V : SmoothRep.{u} A G) :
-    (levelInvariantsInclusion hφ hφ le_rfl (MonoidHom.id Q) fun _ ↦ rfl).app V =
-      𝟙 ((levelInvariantsFunctor A φ hφ).obj V) :=
-  levelInvariantsFunctor_hom_ext
-    (coe_levelInvariantsInclusion_app_hom_apply hφ hφ le_rfl (MonoidHom.id Q) (fun _ ↦ rfl) V)
-
-/-- For `U'' ≤ U' ≤ U`, the composite of the inclusions `V^{ker φ} ⊆ V^{ker φ'} ⊆ V^{ker φ''}` is
-the inclusion attached to the composite homomorphism. -/
-@[reassoc (attr := simp)]
-theorem levelInvariantsInclusion_comp_app {U'' : OpenSubgroup G} {Q'' : Type u} [Group Q'']
-    [TopologicalSpace Q''] {φ'' : (U'' : Subgroup G) →ₜ* Q''} (hφ'' : IsOpenQuotientMap φ'')
-    (hU' : (U'' : Subgroup G) ≤ U') (f' : Q'' →* Q')
-    (hf' : ∀ x, f' (φ'' x) = φ' (Subgroup.inclusion hU' x)) (V : SmoothRep.{u} A G) :
-    Rep.resMap f' ((levelInvariantsInclusion hφ hφ' hU f hf).app V) ≫
-        (levelInvariantsInclusion hφ' hφ'' hU' f' hf').app V =
-      (levelInvariantsInclusion hφ hφ'' (hU'.trans hU) (f.comp f') fun x ↦
-        (congrArg f (hf' x)).trans (hf _)).app V :=
-  levelInvariantsFunctor_hom_ext fun v ↦
-    -- Neither inclusion, nor restriction along `f'`, changes the vector of `V`.
-    ((coe_levelInvariantsInclusion_app_hom_apply hφ' hφ'' hU' f' hf' V _).trans
-      (coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU f hf V v)).trans
-        (coe_levelInvariantsInclusion_app_hom_apply hφ hφ'' _ _ _ V v).symm
-
-end Inclusion
-
-variable {S : Subgroup Q} {φ' : (U' : Subgroup G) →ₜ* S} (hφ' : IsOpenQuotientMap φ')
-  (hU : (U' : Subgroup G) ≤ U) (hS : ∀ x, (φ' x : Q) = φ (Subgroup.inclusion hU x))
-  (hU' : ∀ x : (U : Subgroup G), φ x ∈ S → (x : G) ∈ U')
-
-/-- If `U'` is the preimage under `φ : U → Q` of a subgroup `S` of `Q`, and `φ' : U' → S` is the
-restriction of `φ`, then `V^{ker φ'} = V^{ker φ}` as representations of `S`, naturally in `V`. -/
-noncomputable def levelInvariantsIso :
-    levelInvariantsFunctor A φ' hφ' ≅ levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor S.subtype where
-  hom :=
-    { app V :=
-        let f : (levelInvariantsFunctor A φ' hφ').obj V →ₗ[A]
-            (levelInvariantsFunctor A φ hφ).obj V :=
-          -- A vector fixed by `ker φ'` is fixed by `ker φ`, which is contained in `U'`.
-          (levelInvariantsSubtype A φ' hφ' V).codRestrict
-              (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-                (φ : (U : Subgroup G) →* Q).ker.subtype)) fun v x ↦ by
-          have hx : φ (x : (U : Subgroup G)) = 1 := x.property
-          exact v.property ⟨⟨x, hU' x (hx ▸ S.one_mem)⟩, Subtype.ext ((hS _).trans hx)⟩
-        Rep.ofHom ⟨f, fun q ↦ by
-          obtain ⟨x, rfl⟩ := hφ'.surjective q
-          refine LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (V := V) ?_
-          exact (coe_levelInvariantsFunctor_obj_ρ_apply A φ' hφ' V x v).trans
-            ((congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q (f v)))
-              (hS x)).trans (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ (f v))).symm⟩
-      -- Both composites apply the underlying map of the morphism to a vector.
-      naturality _ _ _ := rfl }
-  inv := levelInvariantsInclusion hφ hφ' hU S.subtype hS
-  -- Neither map changes the underlying vector of `V`.
-  hom_inv_id := NatTrans.ext (funext fun V ↦ levelInvariantsFunctor_hom_ext fun _ ↦
-    coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V _)
-  inv_hom_id := NatTrans.ext (funext fun V ↦ Rep.hom_ext (IntertwiningMap.ext
-    (LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (φ := φ) (hφ := hφ) (V := V)
-      (coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V v))))
-
-/-- The isomorphism `levelInvariantsIso` does not change the vector of `V`. This is a `simp↓` lemma
-because `simp` rewrites the functor objects in the type of its left-hand side. -/
-@[simp↓]
-theorem coe_levelInvariantsIso_hom_app_hom_apply (V : SmoothRep.{u} A G)
-    (v : (levelInvariantsFunctor A φ' hφ').obj V) :
-    Subtype.val (((levelInvariantsIso hφ hφ' hU hS hU').hom.app V).hom v) = Subtype.val v :=
-  (rfl)
-
-/-- The inverse of `levelInvariantsIso` is the inclusion `levelInvariantsInclusion`. -/
-@[simp]
-theorem levelInvariantsIso_inv :
-    (levelInvariantsIso (A := A) hφ hφ' hU hS hU').inv =
-      levelInvariantsInclusion hφ hφ' hU S.subtype hS :=
-  (rfl)
-
-end Change
+end AdjunctionTrivial
 
 end TauCeti.SmoothRep
