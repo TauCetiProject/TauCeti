@@ -558,6 +558,9 @@ noncomputable def restrictScalarsIsoOfUnit (hu : ∀ a, ↑u * f a = g' a * ↑u
       simp only [ModuleCat.comp_apply, restrictScalars.map_apply]
       -- Restriction preserves the carriers of both additive equivalences.
       erw [f.restrictScalarsIsoOfAddEquiv_hom_apply, f.restrictScalarsIsoOfAddEquiv_hom_apply]
+      -- Both additive equivalences act by the value of u on the original modules.
+      erw [DistribMulAction.toAddEquiv_apply, DistribMulAction.toAddEquiv_apply,
+        Units.smul_def, Units.smul_def]
       exact (p.hom.map_smul (u : A) x).symm)
 
 variable (hu : ∀ a, ↑u * f a = g' a * ↑u)
@@ -603,6 +606,18 @@ theorem restrictScalarsIsoOfUnit_trans (k : B →+* A) (w : Aˣ)
   erw [restrictScalarsIsoOfUnit_hom_app_apply, restrictScalarsIsoOfUnit_hom_app_apply,
     restrictScalarsIsoOfUnit_hom_app_apply]
   exact (mul_smul (w : A) (u : A) (show M from x)).symm
+
+/-- The inverse comparison acts by the inverse intertwining unit. -/
+theorem restrictScalarsIsoOfUnit_symm :
+    (f.restrictScalarsIsoOfUnit.{v} g' u hu).symm =
+      g'.restrictScalarsIsoOfUnit f u⁻¹ (fun a => SemiconjBy.units_inv_symm_left (hu a)) := by
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  -- Both restricted modules have the underlying carrier of M.
+  rw [Iso.symm_hom]
+  exact (f.restrictScalarsIsoOfUnit_inv_app_apply g' u hu M x).trans
+    (g'.restrictScalarsIsoOfUnit_hom_app_apply f u⁻¹ _ M x).symm
 
 end Unit
 

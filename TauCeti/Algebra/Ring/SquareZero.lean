@@ -171,6 +171,12 @@ theorem oneAddSmulUnit_mul (b c : A) :
   rw [Units.val_mul, oneAddSmulUnit_val, oneAddSmulUnit_val, oneAddSmulUnit_val,
     one_add_mul, mul_add, mul_one, smul_mul_smul_comm, he, zero_smul, add_zero, add_assoc, hadd]
 
+/-- Negating the parameter inverts the square-zero unit. -/
+@[simp]
+theorem oneAddSmulUnit_neg (b : A) : oneAddSmulUnit he (-b) = (oneAddSmulUnit he b)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [oneAddSmulUnit_mul, add_neg_cancel, oneAddSmulUnit_zero]
+
 end
 
 end TauCeti

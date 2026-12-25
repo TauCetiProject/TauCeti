@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Restriction
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Mixed infinitesimal twists of modules
@@ -32,7 +33,6 @@ public section
 namespace TauCeti.derivationLieAlgebra
 
 open CategoryTheory ModuleCat
-open scoped commutatorElement
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -47,15 +47,6 @@ noncomputable abbrev mixedRestriction : ModuleCat.{w} B ⥤ ModuleCat.{w} B :=
     restrictScalars (firstOrderAlgEquiv e he D).symm.toRingHom ⋙
     restrictScalars (firstOrderAlgEquiv f hf E).symm.toRingHom
 
-private theorem commutator_toRingHom (X Y : B ≃ₐ[K] B) :
-    (⁅X, Y⁆ : B ≃ₐ[K] B).toRingHom =
-      X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
-  ext a
-  -- The underlying ring maps act by the algebra equivalences.
-  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply]
-  exact (show (X * Y * X.symm * Y.symm) a = X (Y (X.symm (Y.symm a))) by
-    simp only [AlgEquiv.mul_apply])
-
 /-- The four restrictions act through the positive mixed bracket on the original module. -/
 @[simp↓]
 theorem mixedRestriction_smul (M : ModuleCat B) (a : B) (x : M) :
@@ -66,7 +57,9 @@ theorem mixedRestriction_smul (M : ModuleCat B) (a : B) (x : M) :
   -- Restriction acts on M by evaluating the composite ring map, from right to left.
   change (X.toRingHom.comp (Y.toRingHom.comp
     (X.symm.toRingHom.comp Y.symm.toRingHom))) a • x = _
-  rw [← commutator_toRingHom, commutatorElement_firstOrderAlgEquiv e he hf D E]
+  rw [← AlgEquiv.toRingHom_commutatorElement,
+    commutatorElement_firstOrderAlgEquiv e he hf D E]
+  -- The bracket flow's underlying ring homomorphism evaluates by the algebra equivalence.
   exact congrArg (fun z : B => z • x) (firstOrderAlgEquiv_apply _ _ _ a)
 
 /-- The compositor from the positive bracket restriction to the four twists. -/
@@ -78,7 +71,8 @@ noncomputable def mixedRestrictionIso :
   let Y := firstOrderAlgEquiv f hf E
   let g := X.symm.toRingHom.comp Y.symm.toRingHom
   restrictScalarsComp' (Y.toRingHom.comp g) X.toRingHom _ (by
-    rw [← commutatorElement_firstOrderAlgEquiv e he hf D E, commutator_toRingHom]) ≪≫
+    rw [← commutatorElement_firstOrderAlgEquiv e he hf D E,
+      AlgEquiv.toRingHom_commutatorElement]) ≪≫
   Functor.isoWhiskerLeft _ (restrictScalarsComp g Y.toRingHom ≪≫
     Functor.isoWhiskerLeft _ (restrictScalarsComp Y.symm.toRingHom X.symm.toRingHom))
 
@@ -240,5 +234,15 @@ theorem mixedRestrictionInnerIso_trans (b c u v : B)
   rw [← Iso.trans_assoc (firstOrderRestrictionInnerIso _ _ _),
     firstOrderRestrictionInnerIso_trans]
   simp only [hc]
+
+/-- Reversing a mixed comparison negates both inner witnesses. -/
+theorem mixedRestrictionInnerIso_symm (b c : B)
+    (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
+    (mixedRestrictionInnerIso.{w} he hf b c h k).symm =
+      mixedRestrictionInnerIso he hf (-b) (-c)
+        (by rw [h, map_neg, add_neg_cancel_right]) (by rw [k, map_neg, add_neg_cancel_right]) := by
+  rw [← Iso.symm_self_id_assoc (mixedRestrictionInnerIso he hf b c h k)
+    (mixedRestrictionInnerIso he hf (-b) (-c) _ _), mixedRestrictionInnerIso_trans]
+  simp only [add_neg_cancel, mixedRestrictionInnerIso_zero, Iso.trans_refl]
 
 end TauCeti.derivationLieAlgebra

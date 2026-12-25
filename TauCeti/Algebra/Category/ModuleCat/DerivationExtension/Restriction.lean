@@ -69,6 +69,13 @@ theorem firstOrderRestrictionInnerIso_trans {F : derivationLieAlgebra K B} (b c 
   simp only [firstOrderRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_trans,
     oneAddSmulUnit_mul]
 
+/-- Reversing the comparison negates the witness. -/
+theorem firstOrderRestrictionInnerIso_symm (b : B) (h : E = D + innerDerivation K b) :
+    (firstOrderRestrictionInnerIso.{w} he b h).symm =
+      firstOrderRestrictionInnerIso he (-b) (by rw [h, map_neg, add_neg_cancel_right]) := by
+  simp only [firstOrderRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_symm,
+    oneAddSmulUnit_neg]
+
 /-- The comparison on inverse flows acts by the unit `1 - e • b`. -/
 noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + innerDerivation K b) :
     restrictScalars.{w} (firstOrderAlgEquiv e he D).symm.toRingHom ≅
@@ -76,6 +83,7 @@ noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + inne
   RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he (-b)) fun a => by
     rw [← AlgEquiv.aut_inv, ← AlgEquiv.aut_inv, ← firstOrderAlgEquiv_neg,
       ← firstOrderAlgEquiv_neg, oneAddSmulUnit_val]
+    -- Each underlying ring homomorphism evaluates by its algebra equivalence.
     exact firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E)
       (by rw [h, map_neg, neg_add]) a
 
@@ -108,5 +116,12 @@ theorem firstOrderInverseRestrictionInnerIso_trans {F : derivationLieAlgebra K B
       firstOrderInverseRestrictionInnerIso he (b + c) (by rw [k, h, map_add, add_assoc]) := by
   simp only [firstOrderInverseRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_trans,
     oneAddSmulUnit_mul, neg_add]
+
+/-- Reversing the comparison negates the witness. -/
+theorem firstOrderInverseRestrictionInnerIso_symm (b : B) (h : E = D + innerDerivation K b) :
+    (firstOrderInverseRestrictionInnerIso.{w} he b h).symm =
+      firstOrderInverseRestrictionInnerIso he (-b) (by rw [h, map_neg, add_neg_cancel_right]) := by
+  simp only [firstOrderInverseRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_symm,
+    oneAddSmulUnit_neg]
 
 end TauCeti.derivationLieAlgebra
