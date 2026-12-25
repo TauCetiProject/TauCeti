@@ -157,6 +157,14 @@ with nontrivial model fibre has a section which is continuous and nonzero near a
 So a vector bundle with model fibre `𝕜` has a linear trivialization over the whole base exactly
 when it has a continuous section that vanishes nowhere
 (`TauCeti.VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero`).
+
+Over a locally compact base, the vectors whose norm in the coordinates of a trivialization lies
+between two positive constants, over a compact neighbourhood of a point, form a compact set of
+nonzero vectors when the model fibre is proper. So near the point every nonzero vector of a vector
+bundle with proper model fibre over a nontrivially normed field has a nonzero multiple in a fixed
+compact set of nonzero vectors (`TauCeti.VectorBundle.exists_isCompact_forall_smul_mem`). Functions
+on nonzero vectors that are homogeneous under scaling are thereby controlled by their values on a
+compact set.
 -/
 
 public section
@@ -1169,5 +1177,52 @@ theorem exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_ze
       ∃ s : ∀ b, E b, (Continuous fun b ↦ TotalSpace.mk' 𝕜 b (s b)) ∧ ∀ b, s b ≠ 0 :=
   ⟨fun ⟨e, _, hbase⟩ ↦ e.exists_continuous_forall_ne_zero_of_baseSet_eq_univ 𝕜 hbase,
     fun ⟨_, hs, hs₀⟩ ↦ ⟨sectionTrivialization hs hs₀, inferInstance, rfl⟩⟩
+
+end TauCeti.VectorBundle
+
+namespace TauCeti.VectorBundle
+
+variable (𝕜 : Type*) {B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
+  [TopologicalSpace B] [LocallyCompactSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [ProperSpace F]
+  [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-- Near every point of a locally compact base, the nonzero vectors of a vector bundle with proper
+model fibre are, up to nonzero scalars, elements of a compact set of nonzero vectors: the vectors
+of norm between `1 / ‖c‖` and `1` in the coordinates of the trivialization at the point, over a
+compact neighbourhood, where `c` is a scalar with `1 < ‖c‖`. -/
+theorem exists_isCompact_forall_smul_mem (x₀ : B) :
+    ∃ Z : Set (TotalSpace F E), IsCompact Z ∧ (∀ v ∈ Z, v.snd ≠ 0) ∧
+      ∀ᶠ x in 𝓝 x₀, ∀ v : E x, v ≠ 0 → ∃ r : 𝕜, r ≠ 0 ∧ (⟨x, r • v⟩ : TotalSpace F E) ∈ Z := by
+  let e := trivializationAt F E x₀
+  obtain ⟨K, hK, hKe, hKc⟩ := local_compact_nhds
+    (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x₀))
+  have hlin {x : B} (hx : x ∈ e.baseSet) : IsLinearMap 𝕜 fun v : E x ↦ (e ⟨x, v⟩).2 :=
+    e.linear 𝕜 hx
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hc0 : 0 < 1 / ‖c‖ := one_div_pos.2 (zero_lt_one.trans hc)
+  refine ⟨e.toOpenPartialHomeomorph.symm ''
+      (K ×ˢ (Metric.closedBall (0 : F) 1 ∩ {w | 1 / ‖c‖ ≤ ‖w‖})),
+    (hKc.prod ((isCompact_closedBall 0 1).inter_right
+      (isClosed_le continuous_const continuous_norm))).image_of_continuousOn
+      (e.toOpenPartialHomeomorph.continuousOn_symm.mono fun p hp ↦ e.mem_target.2 (hKe hp.1)),
+    ?_, Filter.mem_of_superset hK fun x hx v hv0 ↦ ?_⟩
+  · rintro _ ⟨⟨x, w⟩, ⟨hx, -, hw⟩, rfl⟩
+    rw [← e.mk_symm (hKe hx) w]
+    intro h0
+    have h1 : (e ⟨x, e.symm x w⟩).2 = w := by rw [e.apply_mk_symm (hKe hx)]
+    rw [show e.symm x w = 0 from h0, (hlin (hKe hx)).map_zero] at h1
+    rw [← h1, Set.mem_ofPred_eq, norm_zero] at hw
+    exact hw.not_gt hc0
+  · -- Rescale `v` in the coordinates of `e`.
+    have hxe := hKe hx
+    have hw : (e ⟨x, v⟩).2 ≠ 0 := fun hw ↦ hv0 ((e.linearEquivAt 𝕜 x hxe).map_eq_zero_iff.1 hw)
+    obtain ⟨d, hd, hd1, hdc, -⟩ := rescale_to_shell hc zero_lt_one hw
+    refine ⟨d, hd, e ⟨x, d • v⟩, ⟨?_, ?_⟩, ?_⟩
+    · rwa [e.coe_fst' hxe]
+    · rw [(hlin hxe).map_smul]
+      exact ⟨mem_closedBall_zero_iff.2 hd1.le, hdc⟩
+    · exact e.toOpenPartialHomeomorph.left_inv (e.mem_source.2 hxe)
 
 end TauCeti.VectorBundle
