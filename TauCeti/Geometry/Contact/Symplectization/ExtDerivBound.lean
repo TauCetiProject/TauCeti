@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Symplectization.HolomorphicCylinder
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -203,20 +204,13 @@ theorem IsCylindricalComplexStructure.exists_isExtDerivBound [CompactSpace M]
     (hJc : Continuous fun v : TangentBundle I M ↦
       (⟨v.proj, (J v.proj (0, v.snd)).2⟩ : TangentBundle I M)) :
     ∃ C : ℝ≥0, α.IsExtDerivBound ω J C := by
-  have key : ∃ C : ℝ≥0, ∀ x ∈ (univ : Set M), ∀ v : TangentSpace I x, α.val x ![v] = 0 →
-      |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2] := by
-    refine isCompact_univ.induction_on ⟨0, by simp⟩ (fun s t hst ⟨C, hC⟩ ↦
-      ⟨C, fun x hx ↦ hC x (hst hx)⟩) (fun s t ⟨C, hC⟩ ⟨D, hD⟩ ↦ ⟨max C D, fun x hx v hv ↦ ?_⟩)
-      fun x _ ↦ ?_
-    · have h0 := hJ.apply_nonneg hv
-      rcases hx with hx | hx
-      · exact (hC x hx v hv).trans
-          (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (le_max_left _ _)) h0)
-      · exact (hD x hx v hv).trans
-          (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (le_max_right _ _)) h0)
-    · obtain ⟨C, hC⟩ := hJ.exists_eventually_bound hJc x
-      exact ⟨_, mem_nhdsWithin_of_mem_nhds hC, C, fun y hy ↦ hy⟩
-  exact key.imp fun C hC x ↦ hC x (mem_univ x)
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+    (p := fun (C : ℝ≥0) (x : M) ↦ ∀ v : TangentSpace I x, α.val x ![v] = 0 →
+      |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2])
+    (fun _ _ hCD _ h v hv ↦ (h v hv).trans
+      (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hCD) (hJ.apply_nonneg hv)))
+    fun x _ ↦ (hJ.exists_eventually_bound hJc x).imp fun _ h ↦ h.filter_mono nhdsWithin_le_nhds
+  exact ⟨C, fun x ↦ hC x (mem_univ x)⟩
 
 end SmoothForm
 
