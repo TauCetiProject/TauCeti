@@ -56,6 +56,8 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.matrix_ext`,
   `IsDedekindDomain.FiniteAdeleRing.generalLinearGroup_ext`: matrices over `𝔸ᶠ`, and elements of
   `GL_n(𝔸ᶠ)`, are determined by their components.
+* `IsDedekindDomain.FiniteAdeleRing.mulVec_apply_apply`: the component at `u` of `M z` is
+  computed from the components of `M` and `z` at `u`.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
@@ -118,6 +120,15 @@ theorem matrix_ext {m n : Type*} {X Y : Matrix m n (FiniteAdeleRing R K)}
     (h : ∀ v : HeightOneSpectrum R, X.map (proj K v) = Y.map (proj K v)) : X = Y :=
   Matrix.ext fun i j ↦ FiniteAdeleRing.ext K fun v ↦ by
     simpa using congr_fun₂ (h v) i j
+
+/-- The component at `u` of `M z`, for a matrix `M` and a vector `z` over the finite adeles, is
+the product of their components at `u`. -/
+@[simp]
+theorem mulVec_apply_apply {m n : Type*} [Fintype n] (M : Matrix m n (FiniteAdeleRing R K))
+    (z : n → FiniteAdeleRing R K) (i : m) (u : HeightOneSpectrum R) :
+    (M *ᵥ z) i u = (M.map (proj K u) *ᵥ fun j ↦ z j u) i := by
+  simpa [Function.comp_def] using
+    RingHom.map_mulVec (proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) M z i
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 

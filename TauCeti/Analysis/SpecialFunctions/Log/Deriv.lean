@@ -25,7 +25,8 @@ The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, toget
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n / x` wherever
 `x ≠ 0`, those of `1 / (x log x)` and of `(log x)^{-k}` wherever `log x ≠ 0`, that of
 `r ↦ log (c / r)` wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives
-`iteratedDeriv k Real.log` for `k ≥ 1`, together with those of `-log t` and of `-log (1 - t)`.
+`iteratedDeriv k Real.log` for `k ≥ 1`, together with those of `-log t`, of `-log (1 - t)` and,
+of order `k + 1`, of `t ^ k log t`.
 
 ## Main results
 
@@ -52,6 +53,8 @@ real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n 
 * `Real.iteratedDeriv_log`: for `k ≥ 1`, `iteratedDeriv k log x = (-1)^(k-1) (k-1)! / x^k`.
 * `Real.iteratedDeriv_neg_log`, `Real.iteratedDeriv_neg_log_one_sub`: for `k ≥ 1`, the `k`-th
   derivatives of `-log t` and of `-log (1 - t)` are `(-1)^k (k-1)! / t^k` and `(k-1)! / (1 - t)^k`.
+* `Real.iteratedDeriv_succ_pow_mul_log`: the derivative of order `k + 1` of `t ^ k log t` is
+  `k! / t`.
 * `Real.contDiffAt_neg_log_one_sub`, `Real.deriv_neg_log_one_sub`: `-log (1 - t)` is smooth away
   from `t = 1`, with derivative `(1 - t)⁻¹`.
 
@@ -279,6 +282,35 @@ theorem iteratedDeriv_neg_log {k : ℕ} (hk : 1 ≤ k) (x : ℝ) :
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
   rw [Nat.add_sub_cancel, pow_succ]
   ring
+
+/-- The derivative of order `k + 1` of `t ↦ t ^ k * log t` is `k! / t`, also at `t = 0`, where both
+sides are `0` by convention. -/
+theorem iteratedDeriv_succ_pow_mul_log (k : ℕ) (t : ℝ) :
+    iteratedDeriv (k + 1) (fun t ↦ t ^ k * log t) t = k.factorial / t := by
+  obtain rfl | ht := eq_or_ne t 0
+  · -- At `0`, the derivative of odd order of an even function, or of even order of an odd one.
+    have hneg : (fun t : ℝ ↦ (-t) ^ k * log (-t)) =
+        fun t ↦ (-1) ^ k * (t ^ k * log t) := by
+      ext t
+      rw [neg_pow, log_neg_eq_log, mul_assoc]
+    have h := iteratedDeriv_comp_neg (k + 1) (fun t : ℝ ↦ t ^ k * log t) 0
+    rw [hneg, iteratedDeriv_const_mul_field, pow_succ, neg_zero, smul_eq_mul] at h
+    obtain h1 | h1 := neg_one_pow_eq_or ℝ k <;> rw [h1] at h <;> rw [div_zero] <;> linarith
+  induction k generalizing t with
+  | zero => simp
+  | succ k ih =>
+    have hev : deriv (fun t ↦ t ^ (k + 1) * log t) =ᶠ[𝓝 t]
+        fun t ↦ (k + 1) * (t ^ k * log t) + t ^ k := by
+      filter_upwards [isOpen_ne.mem_nhds ht] with s hs
+      rw [((hasDerivAt_pow (k + 1) s).fun_mul (hasDerivAt_log hs)).deriv]
+      field_simp
+      simp
+      ring
+    rw [iteratedDeriv_succ', hev.iteratedDeriv_eq, iteratedDeriv_fun_add,
+      iteratedDeriv_const_mul_field, ih _ ht]
+    · simp [iteratedDeriv_pow, Nat.descFactorial_succ, Nat.factorial_succ, mul_div_assoc]
+    · exact contDiffAt_const.mul ((contDiffAt_id.pow k).mul (contDiffAt_log.2 ht))
+    · exact contDiffAt_id.pow k
 
 /-- For `k ≥ 1`, the `k`-th derivative of `t ↦ -log (1 - t)` at `t` is `(k - 1)! / (1 - t) ^ k`
 (at `t = 1` both sides vanish). -/
