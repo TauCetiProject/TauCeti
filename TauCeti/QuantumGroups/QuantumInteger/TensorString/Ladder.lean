@@ -186,13 +186,6 @@ private theorem sum_quantumInteger_smul (n : ℕ) (u : ℕ → ℕ → P) :
   · rw [sum_range_succ]
     simp
 
-/-- `mul_quantumDividedPower_self` for an endomorphism, applied to a vector. -/
-private theorem smul_quantumDividedPower_succ_apply {n : ℕ} (hn : quantumFactorial Q (n + 1) ≠ 0)
-    (z : P) :
-    quantumInteger Q (n + 1) • quantumDividedPower Q F (n + 1) z =
-      F (quantumDividedPower Q F n z) := by
-  rw [← mul_apply_eq_comp, mul_quantumDividedPower_self F hn, LinearMap.smul_apply]
-
 namespace IsTensorStringF
 
 /-- The action of the divided power `F^(n)` of an operator that acts like `F` on a tensor product of
@@ -210,7 +203,7 @@ theorem quantumDividedPower_apply (h : IsTensorStringF Q m p F) {n : ℕ}
     have hi := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn
     refine (smul_right_injective P hi) ?_
     beta_reduce
-    rw [smul_quantumDividedPower_succ_apply hn,
+    rw [← LinearMap.smul_apply, ← mul_quantumDividedPower_self F hn, mul_apply_eq_comp,
       ih (quantumFactorial_ne_zero_of_le n.le_succ hn), map_sum, smul_sum]
     let c (s r : ℕ) : K := Q ^ ((s : ℤ) * r - s * (m - 2 * b)) *
       (quantumBinomial Q (a + s) s * quantumBinomial Q (b + r) r)
@@ -380,45 +373,31 @@ private theorem extremalVector_mem_weightSpan :
   have : b ≤ k := by simpa [Nat.lt_succ_iff] using hb
   omega
 
-private theorem quantumDividedPower_mem_weightSpan (h : IsTensorStringF Q m p F) (n : ℕ) :
-    quantumDividedPower Q F n (extremalVector Q l m k p) ∈ weightSpan K p (k + n) := by
-  rw [quantumDividedPower_def, LinearMap.smul_apply]
-  exact Submodule.smul_mem _ _ (LinearMap.mapsTo_pow_add_natCast (V := weightSpan K p)
-    (fun _ _ hz => h.F_mem_weightSpan hz) n k extremalVector_mem_weightSpan)
+private theorem pow_mem_weightSpan (h : IsTensorStringF Q m p F) (n : ℕ) :
+    (F ^ n) (extremalVector Q l m k p) ∈ weightSpan K p (k + n) :=
+  LinearMap.mapsTo_pow_add_natCast (V := weightSpan K p) (fun _ _ hz => h.F_mem_weightSpan hz) n k
+    extremalVector_mem_weightSpan
 
-/-- The step from `E F F^(n) w_k` to `E F^(n+1) w_k`. -/
-private theorem E_quantumDividedPower_succ_of {n : ℕ} (hn : quantumFactorial Q (n + 1) ≠ 0)
-    {z : P} {c : K} (h : E (F (quantumDividedPower Q F n z)) =
-      (quantumInteger Q ((n : ℤ) + 1) * c) • quantumDividedPower Q F n z) :
-    E (quantumDividedPower Q F (n + 1) z) = c • quantumDividedPower Q F n z := by
-  refine smul_right_injective P (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn) ?_
-  beta_reduce
-  rw [← map_smul, smul_quantumDividedPower_succ_apply hn, h, mul_smul]
-
-/-- `E F F^(n) w_k = [n + 1] [l + m - 2k - n] F^(n) w_k` if `[m]!` and `[n]!` are nonzero, `k ≤ l`
-and `k ≤ m`. -/
-private theorem E_F_quantumDividedPower (h : IsTensorStringF Q m p F)
-    (h' : IsTensorStringE Q l m p E) (hm : quantumFactorial Q m ≠ 0)
-    (hkl : k ≤ l) (hkm : k ≤ m) {n : ℕ} (hn : quantumFactorial Q n ≠ 0) :
-    E (F (quantumDividedPower Q F n (extremalVector Q l m k p))) =
+/-- `E F^(n+1) w_k = [n + 1] [l + m - 2k - n] F^n w_k` for ordinary powers of `F`, if `[m]! ≠ 0`,
+`k ≤ l` and `k ≤ m`. There is no condition on `n`. -/
+private theorem E_pow_succ (h : IsTensorStringF Q m p F) (h' : IsTensorStringE Q l m p E)
+    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) (n : ℕ) :
+    E ((F ^ (n + 1)) (extremalVector Q l m k p)) =
       (quantumInteger Q ((n : ℤ) + 1) * quantumInteger Q ((l : ℤ) + m - 2 * k - n)) •
-        quantumDividedPower Q F n (extremalVector Q l m k p) := by
+        (F ^ n) (extremalVector Q l m k p) := by
   have e := quantumInteger_sub Q ((l : ℤ) + m - 2 * k - n) n
   rw [show (l : ℤ) + m - 2 * k - n - n = l + m - 2 * (k + n : ℕ) by push_cast; ring] at e
-  rw [h.commutator_of_mem h' (h.quantumDividedPower_mem_weightSpan n), e]
+  rw [pow_succ', mul_apply_eq_comp, h.commutator_of_mem h' (h.pow_mem_weightSpan n), e]
   induction n with
   | zero =>
-    rw [quantumDividedPower_zero, one_apply_eq_self, h'.apply_extremalVector hm hkl hkm]
+    rw [pow_zero, one_apply_eq_self, h'.apply_extremalVector hm hkl hkm]
     simp only [map_zero, Nat.cast_zero, quantumInteger_zero, mul_zero, sub_zero, zero_add]
     rw [mul_comm]
   | succ n ih =>
-    have hn' := quantumFactorial_ne_zero_of_le n.le_succ hn
     have e' := quantumInteger_sub Q ((l : ℤ) + m - 2 * k - n) n
     rw [show (l : ℤ) + m - 2 * k - n - n = l + m - 2 * (k + n : ℕ) by push_cast; ring] at e'
-    have ih' := ih hn' e'
-    rw [← e', ← h.commutator_of_mem h' (h.quantumDividedPower_mem_weightSpan n)] at ih'
-    rw [E_quantumDividedPower_succ_of hn ih', map_smul, ← smul_quantumDividedPower_succ_apply hn,
-      smul_smul, ← add_smul]
+    rw [pow_succ', mul_apply_eq_comp, h.commutator_of_mem h' (h.pow_mem_weightSpan n), e', ih e',
+      map_smul, ← add_smul]
     congr 1
     push_cast
     rw [show (l : ℤ) + m - 2 * k - (n + 1) + 1 = l + m - 2 * k - n by ring]
@@ -431,9 +410,12 @@ theorem E_quantumDividedPower_succ (h : IsTensorStringF Q m p F)
     (hkl : k ≤ l) (hkm : k ≤ m) {n : ℕ} (hn : quantumFactorial Q (n + 1) ≠ 0) :
     E (quantumDividedPower Q F (n + 1) (extremalVector Q l m k p)) =
       quantumInteger Q ((l : ℤ) + m - 2 * k - n) •
-        quantumDividedPower Q F n (extremalVector Q l m k p) :=
-  E_quantumDividedPower_succ_of hn
-    (h.E_F_quantumDividedPower h' hm hkl hkm (quantumFactorial_ne_zero_of_le n.le_succ hn))
+        quantumDividedPower Q F n (extremalVector Q l m k p) := by
+  have hi := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn
+  rw [quantumDividedPower_def, quantumDividedPower_def, LinearMap.smul_apply, LinearMap.smul_apply,
+    map_smul, h.E_pow_succ h' hm hkl hkm, quantumFactorial_succ, smul_smul, smul_smul]
+  congr 1
+  field_simp
 
 /-- `E^(j) F^(i+j) w_k = [l + m - 2k - i choose j] F^(i) w_k` for `i ≤ l + m - 2k`, if `[m]!` and
 `[i + j]!` are nonzero, `k ≤ l` and `k ≤ m`. For `i + j > l + m - 2k` both sides are zero. -/
@@ -631,18 +613,16 @@ private theorem linearIndepOn_antidiagonal (h : IsTensorLadder Q l m p F E) {c n
   rintro _ ⟨b, hb, rfl⟩
   exact hn b (mem_range.1 (mem_coe.1 hb))
 
-/-- `F` kills the last vector `F^(N) w_k`, `N = l + m - 2k`, of the string through `w_k`, if `[m]!`
-and `[N]!` are nonzero, `k ≤ l` and `k ≤ m`. -/
-private theorem apply_quantumDividedPower_eq_zero (h : IsTensorLadder Q l m p F E)
-    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
-    (hN : quantumFactorial Q (m - k + (l - k)) ≠ 0) :
-    F (quantumDividedPower Q F (m - k + (l - k)) (extremalVector Q l m k p)) = 0 := by
-  have hz := h.isTensorStringF.F_mem_weightSpan
-    (h.isTensorStringF.quantumDividedPower_mem_weightSpan (l := l) (k := k) (m - k + (l - k)))
-  have hE := h.isTensorStringF.E_F_quantumDividedPower h.isTensorStringE hm hkl hkm hN
+/-- `F^(N+1) w_k = 0` for `N = l + m - 2k` and ordinary powers of `F`, if `[m]! ≠ 0`, `k ≤ l` and
+`k ≤ m`. -/
+private theorem pow_extremalVector_eq_zero (h : IsTensorLadder Q l m p F E)
+    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) :
+    (F ^ (m - k + (l - k) + 1)) (extremalVector Q l m k p) = 0 := by
+  have hz := h.isTensorStringF.pow_mem_weightSpan (l := l) (k := k) (m - k + (l - k) + 1)
+  have hE := h.isTensorStringF.E_pow_succ h.isTensorStringE hm hkl hkm (m - k + (l - k))
   rw [show (l : ℤ) + m - 2 * k - (m - k + (l - k) : ℕ) = 0 by omega, quantumInteger_zero, mul_zero,
     zero_smul] at hE
-  rw [show k + (m - k + (l - k)) + 1 = l + m + 1 - k by omega] at hz
+  rw [show k + (m - k + (l - k) + 1) = l + m + 1 - k by omega] at hz
   rcases k with _ | k
   · -- All `p a b` with `a + b = l + m + 1` are zero.
     refine (Submodule.mem_bot K).1 (Submodule.span_le.2 ?_ hz)
@@ -663,9 +643,10 @@ private theorem exists_quantumDividedPower_extremalVector_eq_smul (h : IsTensorL
     (hN : quantumFactorial Q (m - k + (l - k)) ≠ 0) :
     ∃ c : K, c ≠ 0 ∧ quantumDividedPower Q F (m - k + (l - k)) (extremalVector Q l m k p) =
       c • extremalVector Q m l k (flipLadder l m p) := by
-  have hz :=
-    h.isTensorStringF.quantumDividedPower_mem_weightSpan (l := l) (k := k) (m - k + (l - k))
-  rw [show k + (m - k + (l - k)) = l + m - k by omega] at hz
+  have hz := Submodule.smul_mem _ (quantumFactorial Q (m - k + (l - k)))⁻¹
+    (h.isTensorStringF.pow_mem_weightSpan (l := l) (k := k) (m - k + (l - k)))
+  rw [← LinearMap.smul_apply, ← quantumDividedPower_def,
+    show k + (m - k + (l - k)) = l + m - k by omega] at hz
   obtain ⟨d, hd⟩ := exists_sum_of_mem h.eq_zero (by omega) hz
   have hli : LinearIndepOn K (fun b => flipLadder l m p (k - b - 1) b) (range k : Set ℕ) := by
     simpa only [Nat.sub_right_comm] using
@@ -674,7 +655,8 @@ private theorem exists_quantumDividedPower_extremalVector_eq_smul (h : IsTensorL
       d 0 • extremalVector Q m l k (flipLadder l m p) := by
     rw [hd]
     refine h.flip.isTensorStringE.eq_smul_extremalVector hl hkm hkl hli d ?_
-    rw [← hd, h.apply_quantumDividedPower_eq_zero hm hkl hkm hN]
+    rw [← hd, quantumDividedPower_def, LinearMap.smul_apply, map_smul, ← mul_apply_eq_comp,
+      ← pow_succ', h.pow_extremalVector_eq_zero hm hkl hkm, smul_zero]
   refine ⟨d 0, fun h0 => ?_, hc⟩
   -- `E^(N)` maps the last vector back to `w_k`, which is not zero.
   have h1 := h.isTensorStringF.quantumDividedPower_E_quantumDividedPower h.isTensorStringE hm hkl
@@ -764,15 +746,8 @@ theorem quantumDividedPower_extremalVector_eq_zero
   have hw : extremalVector Q l m k p = φ (extremalVector Q l m k e) := by
     simp only [← LinearMap.extremalVector_map, hφ]
   rw [hw, hF]
-  by_cases hn0 : quantumFactorial Q n = 0
-  · rw [quantumDividedPower_def, hn0, inv_zero, zero_smul, LinearMap.zero_apply, map_zero]
-  -- The first power after the end of the string kills the extremal vector of the free ladder.
-  have hN : quantumFactorial Q (m - k + (l - k)) ≠ 0 :=
-    quantumFactorial_ne_zero_of_le (by omega) hn0
   have hlast : F₀ ^ (m - k + (l - k) + 1) • extremalVector Q l m k e = 0 := by
-    rw [pow_succ', mul_smul, ← quantumFactorial_smul_quantumDividedPower hN F₀, smul_assoc,
-      smul_comm, Module.End.smul_def, Module.End.smul_def,
-      h₀.apply_quantumDividedPower_eq_zero hm hkl hkm hN, smul_zero]
+    rw [Module.End.smul_def, h₀.pow_extremalVector_eq_zero hm hkl hkm]
   exact (congrArg φ (quantumDividedPower_smul_eq_zero_of_le hlast (by omega) Q)).trans (map_zero φ)
 
 /-- Let `p a b = 0` if `a > l` or `b > m`, let `k ≤ l` and `k ≤ m`, and let `[l]!`, `[m]!` and
