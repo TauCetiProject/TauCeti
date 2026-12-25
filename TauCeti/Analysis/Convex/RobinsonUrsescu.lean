@@ -176,50 +176,43 @@ theorem ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
   rwa [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
 
 /-- For a map with convex graph through `(x₀, y₀)` whose image of `closedBall x₀ r` contains
-`ball y₀ η`, every `(x, v)` on the graph with `x ∈ ball x₀ r` and every `y ∈ ball y₀ (η / 4)` have
-a point `x'` with `y ∈ T x'` and `dist x x' ≤ 8 r / η * dist y v`. -/
+`ball y₀ η`, every `(x, v)` on the graph with `x ∈ ball x₀ r` and `v, y ∈ ball y₀ (η / 4)`
+admits a point `x'` with `y ∈ T x'` and `dist x x' ≤ 8 r / η * dist y v`. -/
 private theorem exists_dist_le_of_ball_subset_biUnion
     (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1}) {r η : ℝ}
     (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) {x : E} (hx : x ∈ ball x₀ r) {y v : F}
-    (hy : y ∈ ball y₀ (η / 4)) (hv : v ∈ T x) :
+    (hy : y ∈ ball y₀ (η / 4)) (hv' : v ∈ ball y₀ (η / 4)) (hv : v ∈ T x) :
     ∃ x', y ∈ T x' ∧ dist x x' ≤ 8 * r / η * dist y v := by
-  rw [mem_ball] at hx hy
+  rw [mem_ball] at hx hy hv'
   have hr : 0 ≤ r := dist_nonneg.trans hx.le
   have hη : 0 < η := by linarith [dist_nonneg (x := y) (y := y₀)]
   by_cases hyv : y = v
   · exact ⟨x, hyv ▸ hv, by simp [hyv]⟩
-  by_cases hd : dist y v < η / 4
-  · -- Move from `(x, v)` towards a graph point `(x'', z)` with `y` on the segment `[v, z]`.
-    set t := 2 * dist y v / η
-    have ht : 0 < t := by have := dist_pos.2 hyv; positivity
-    have ht1 : t ≤ 1 := by rw [div_le_one hη]; linarith
-    have htd : t⁻¹ * dist y v = η / 2 := by
-      simp only [t]
-      field_simp [(dist_pos.2 hyv).ne']
-    obtain ⟨x'', hx'', hz⟩ := mem_iUnion₂.1 (hball (a := v + t⁻¹ • (y - v)) (by
-      rw [mem_ball, dist_eq_norm, add_sub_right_comm]
-      refine (norm_add_le _ _).trans_lt ?_
-      rw [norm_smul_of_nonneg (inv_nonneg.2 ht.le), ← dist_eq_norm, ← dist_eq_norm,
-        htd]
-      linarith [dist_triangle v y y₀, dist_comm v y]))
-    refine ⟨x + t • (x'' - x), ?_, ?_⟩
-    · have := hcv.add_smul_sub_mem (x := (x, v)) (y := (x'', v + t⁻¹ • (y - v))) hv hz ⟨ht.le, ht1⟩
-      simpa [smul_inv_smul₀ ht.ne'] using this
-    · rw [mem_closedBall] at hx''
-      rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul_of_nonneg ht.le,
-        ← dist_eq_norm]
-      have h2r : dist x'' x ≤ 2 * r := by linarith [dist_triangle_right x'' x x₀]
-      calc t * dist x'' x ≤ t * (2 * r) := mul_le_mul_of_nonneg_left h2r ht.le
-        _ ≤ 8 * r / η * dist y v := by
-          simp only [t]
-          rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_div_iff_of_pos_right hη]
-          nlinarith [dist_nonneg (x := y) (y := v)]
-  · obtain ⟨x'', hx'', hyx''⟩ := mem_iUnion₂.1 (hball (mem_ball.2 (by linarith)))
-    refine ⟨x'', hyx'', ?_⟩
-    rw [mem_closedBall] at hx''
-    have h8 : 2 * r ≤ 8 * r / η * dist y v := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ hη]; nlinarith
-    linarith [dist_triangle_right x x'' x₀]
+  -- Move from `(x, v)` towards a graph point `(x'', z)` with `y` on the segment `[v, z]`.
+  set t := 2 * dist y v / η
+  have ht : 0 < t := by have := dist_pos.2 hyv; positivity
+  have ht1 : t ≤ 1 := by rw [div_le_one hη]; linarith [dist_triangle_right y v y₀]
+  have htd : t⁻¹ * dist y v = η / 2 := by
+    simp only [t]
+    field_simp [(dist_pos.2 hyv).ne']
+  obtain ⟨x'', hx'', hz⟩ := mem_iUnion₂.1 (hball (a := v + t⁻¹ • (y - v)) (by
+    rw [mem_ball, dist_eq_norm, add_sub_right_comm]
+    refine (norm_add_le _ _).trans_lt ?_
+    rw [norm_smul_of_nonneg (inv_nonneg.2 ht.le), ← dist_eq_norm, ← dist_eq_norm,
+      htd]
+    linarith))
+  refine ⟨x + t • (x'' - x), ?_, ?_⟩
+  · have := hcv.add_smul_sub_mem (x := (x, v)) (y := (x'', v + t⁻¹ • (y - v))) hv hz ⟨ht.le, ht1⟩
+    simpa [smul_inv_smul₀ ht.ne'] using this
+  · rw [mem_closedBall] at hx''
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul_of_nonneg ht.le,
+      ← dist_eq_norm]
+    have h2r : dist x'' x ≤ 2 * r := by linarith [dist_triangle_right x'' x x₀]
+    calc t * dist x'' x ≤ t * (2 * r) := mul_le_mul_of_nonneg_left h2r ht.le
+      _ ≤ 8 * r / η * dist y v := by
+        simp only [t]
+        rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_div_iff_of_pos_right hη]
+        nlinarith [dist_nonneg (x := y) (y := v)]
 
 /-- A map `T` between real normed spaces with convex graph, `y₀ ∈ T x₀`, whose image of
 `closedBall x₀ r` contains `ball y₀ η` for some `r, η > 0`, is metrically regular at `x₀` for `y₀`
@@ -228,21 +221,18 @@ theorem metricallyRegularAt_of_ball_subset_biUnion (hcv : Convex ℝ {p : E × F
     (h₀ : y₀ ∈ T x₀) {r η : ℝ≥0} (hr : 0 < r) (hη : 0 < η)
     (hball : ball y₀ η ⊆ ⋃ x ∈ closedBall x₀ r, T x) :
     MetricallyRegularAt T x₀ y₀ (8 * r / η) := by
-  refine metricallyRegularAt_def.2 ⟨h₀, ?_⟩
-  filter_upwards [prod_mem_nhds (ball_mem_nhds x₀ (NNReal.coe_pos.2 hr))
-    (ball_mem_nhds y₀ (by positivity : (0 : ℝ) < η / 4))] with ⟨x, y⟩ ⟨hx, hy⟩
-  have hκ0 : ((8 * r / η : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simp [hr.ne', hη.ne']
-  rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl hκ0) (Or.inl ENNReal.coe_ne_top)]
-  refine le_infEDist.2 fun v hv => ?_
-  rw [ENNReal.div_le_iff_le_mul (Or.inl hκ0) (Or.inl ENNReal.coe_ne_top), mul_comm]
+  refine HasAubinPropertyAt.metricallyRegularAt (hasAubinPropertyAt_def.2
+    ⟨h₀, ball x₀ r, ball_mem_nhds _ (NNReal.coe_pos.2 hr), ball y₀ (η / 4),
+      ball_mem_nhds _ (by positivity), fun y hy v hv x hx => ?_⟩) (by positivity)
   obtain ⟨x', hx', hd⟩ :=
-    exists_dist_le_of_ball_subset_biUnion hcv hball hx hy hv
+    exists_dist_le_of_ball_subset_biUnion hcv hball hx.2 hy hv hx.1
   calc infEDist x {x | y ∈ T x} ≤ edist x x' := infEDist_le_edist_of_mem hx'
     _ = ENNReal.ofReal (dist x x') := edist_dist x x'
     _ ≤ ENNReal.ofReal ((8 * r / η : ℝ≥0) * dist y v) :=
       ENNReal.ofReal_le_ofReal (by push_cast; exact hd)
-    _ = (8 * r / η : ℝ≥0) * edist y v := by
-      rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal, edist_dist]
+    _ = (8 * r / η : ℝ≥0) * edist v y := by
+      rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal, edist_comm v y,
+        edist_dist]
 
 /-- For a map with convex graph through `(x₀, y₀)` and `y₀` interior to its range, every short
 enough step from `y₀` in a given direction `v` stays in the image of `ball x₀ 1`. -/
