@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Group.Multiset.Basic
 import TauCeti.Data.Multiset.Powerset
 
 /-!
@@ -52,11 +53,6 @@ namespace Multiset
 
 variable {α : Type*}
 
-/-- A sub-multiset of entries of weight `b` has total weight `b` times its cardinality. -/
-private theorem sum_map_eq_card_mul_of_forall_eq (w : α → ℕ) {b : ℕ} {t : Multiset α}
-    (ht : ∀ x ∈ t, w x = b) : (t.map w).sum = card t * b := by
-  simp [map_congr rfl ht]
-
 /-- The inductive step of `Multiset.exists_le_sum_map_eq_of_dvd_chain`: the entries of `s₀` have
 the top weight `b`, and in `s₁` every target `N'` divisible by `B'` is attained once the total
 weight of `s₁` exceeds it by `E`. If `b ∣ B`, `B' ∣ B` and `B ∣ N`, then `N` is attained in
@@ -73,7 +69,7 @@ private theorem exists_le_add_sum_map_eq (w : α → ℕ) {b B B' E N : ℕ} {s�
     obtain ⟨t, hts, htc⟩ := exists_le_card_eq (n := q) (s := s₀)
       (Nat.le_of_mul_le_mul_left (by rwa [mul_comm _ b] at hc) hb)
     refine ⟨t, hts.trans (le_add_right s₀ s₁), ?_⟩
-    rw [sum_map_eq_card_mul_of_forall_eq w fun x hx ↦ hs₀ x (mem_of_le hts hx), htc, mul_comm]
+    rw [sum_map_eq_card_nsmul fun x hx ↦ hs₀ x (mem_of_le hts hx), Nat.nsmul_eq_mul, htc, mul_comm]
   · -- Otherwise take `⌊c / m⌋ · m` of them, where `c = card s₀`, and find the rest in `s₁`: the
     -- remaining target is still divisible by `B'`.
     have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hc <| by
@@ -85,7 +81,7 @@ private theorem exists_le_add_sum_map_eq (w : α → ℕ) {b B B' E N : ℕ} {s�
     obtain ⟨u, hus, huc⟩ := exists_le_card_eq (n := q * m) (s := s₀)
       (by rw [← hqr, mul_comm]; omega)
     have hwu : (u.map w).sum = q * (b * m) := by
-      rw [sum_map_eq_card_mul_of_forall_eq w fun x hx ↦ hs₀ x (mem_of_le hus hx), huc]
+      rw [sum_map_eq_card_nsmul fun x hx ↦ hs₀ x (mem_of_le hus hx), Nat.nsmul_eq_mul, huc]
       ring
     -- Bounds with the products as atoms for `omega`.
     have h1 : card s₀ * b = q * (b * m) + r * b := by rw [← hqr]; ring
@@ -127,7 +123,8 @@ theorem exists_le_sum_map_eq_of_dvd_chain (w : α → ℕ) (B : ℕ → ℕ) {a 
       have := hs x (mem_of_le (filter_le _ s) hx)
       have := (mem_filter.mp hx).2
       omega
-    · rw [← sum_map_eq_card_mul_of_forall_eq w fun x hx ↦ (mem_filter.mp hx).2, ← sum_add,
+    · rw [← (sum_map_eq_card_nsmul (f := w) fun x hx ↦ (mem_filter.mp hx).2).trans
+          (Nat.nsmul_eq_mul _ _), ← sum_add,
         ← map_add, hs₀₁, add_assoc, ← Finset.sum_Icc_succ_top (show 1 ≤ a + 1 by omega)]
       exact hsum
 
