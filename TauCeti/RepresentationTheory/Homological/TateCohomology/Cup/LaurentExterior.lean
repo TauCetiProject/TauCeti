@@ -28,8 +28,8 @@ odd prime order `p` and coefficients `𝔽_p` this is the coefficient ring `𝔽
 Tate construction on `H𝔽_p` with the trivial action, in which components of Tate-valued classes
 are read off as coefficients of the monomials `t ^ m` and `t ^ m e`.
 
-The monomials of degrees `0`, `-1`, `2` and `-2` are `1`, `e`, `u` and `t`, and when `G` has order
-`n` the monomial of degree `1` is the class `b` of the homomorphism `g ↦ 1`, since `e u = b`.
+The monomials of degrees `0`, `-1`, `2` and `-2` are `1`, `e`, `u` and `t`, and the monomial of
+degree `1` is the class `b` of the homomorphism `g ↦ 1`, since `e u = b`.
 
 For even `n` the product of two classes of odd degree is not computed here; for a group of order
 two it is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ModTwo`, where
@@ -155,12 +155,11 @@ theorem zmodMonomial_negTwo : zmodMonomial hg hn (-2) = zmodPeriodicityClassInv 
   rw [← cupMul_zmodMonomial_zmodPeriodicityClassInv hg hn (by norm_num : (0 : ℤ) + -2 = -2),
     zmodMonomial_zero, trivialOne_cupMul]
 
-/-- When `G` has order `n`, the monomial of degree `1` is the class `b` of the homomorphism
-`g ↦ 1`, because `e u = b`. -/
-theorem zmodMonomial_one (hG : Nat.card G = n) :
-    zmodMonomial hg hn 1 = zmodCharacterClass hg hn := by
+/-- The monomial of degree `1` is the class `b` of the homomorphism `g ↦ 1`, because `e u = b`. -/
+@[simp]
+theorem zmodMonomial_one : zmodMonomial hg hn 1 = zmodCharacterClass hg hn := by
   rw [← cupMul_zmodMonomial_zmodPeriodicityClass hg hn (by norm_num : (-1 : ℤ) + 2 = 1),
-    zmodMonomial_negOne, cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG]
+    zmodMonomial_negOne, cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hn]
 
 /-- Multiplication by the monomial of an even degree `q` on the right, by induction on `q / 2`. -/
 private theorem cupMul_zmodMonomial_of_even_right {q : ℤ} (hq : Even q) {p r : ℤ}
@@ -301,10 +300,10 @@ theorem zmodCoeff_zmodPeriodicityClassInv :
     zmodCoeff hg hn (-2) (zmodPeriodicityClassInv hg) = 1 := by
   rw [← zmodMonomial_negTwo hg hn, zmodCoeff_zmodMonomial]
 
-/-- When `G` has order `n`, the class `b` is the monomial `t⁻¹ e` of degree `1`. -/
-theorem zmodCoeff_zmodCharacterClass (hG : Nat.card G = n) :
-    zmodCoeff hg hn 1 (zmodCharacterClass hg hn) = 1 := by
-  rw [← zmodMonomial_one hg hn hG, zmodCoeff_zmodMonomial]
+/-- The class `b` is the monomial `t⁻¹ e` of degree `1`. -/
+@[simp]
+theorem zmodCoeff_zmodCharacterClass : zmodCoeff hg hn 1 (zmodCharacterClass hg hn) = 1 := by
+  rw [← zmodMonomial_one hg hn, zmodCoeff_zmodMonomial]
 
 /-- **Cup product with a class of even degree multiplies coefficients**: for classes `x`, `y` of
 degrees `p`, `q`, one of them even, the coefficient of `x y` is the product of the coefficients of

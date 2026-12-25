@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
@@ -49,7 +50,10 @@ this file provides:
 * `TauCeti.MilnorK.degreeTwoEquiv_map`: naturality of `degreeTwoEquiv` with respect to ring
   homomorphisms.
 * `TauCeti.MilnorK.degreeEquiv_map`: naturality of `degreeEquiv` in arbitrary degree `n`.
-* `TauCeti.MilnorK.degreeMap_algebraMap_injective_of_algHom`: restriction along the structure map of
+* `TauCeti.MilnorK.degreeMap_frobenius`: Frobenius acts on `K_nᴹ(R)` as multiplication by `p ^ n`.
+* `TauCeti.MilnorK.degreeMap_injective_of_comp_eq_id`,
+  `TauCeti.MilnorK.degreeMap_algebraMap_injective_of_algHom`: a ring homomorphism with a left
+  inverse is injective on `K_nᴹ`; in particular restriction along the structure map of
   an algebra with a retraction is injective.
 
 ## References
@@ -188,13 +192,17 @@ theorem degreeMap_algebraMap_degreeMap_algebraMap (S : Type v) {T : Type w} [Com
   Subtype.ext (by
     rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map, ← IsScalarTower.algebraMap_eq])
 
+/-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_nᴹ`. -/
+theorem degreeMap_injective_of_comp_eq_id {S : Type w} [CommRing S] {f : R →+* S} {g : S →+* R}
+    (h : g.comp f = RingHom.id R) (n : ℕ) : Function.Injective (degreeMap f n) :=
+  Function.LeftInverse.injective (g := degreeMap g n) fun x ↦ Subtype.ext (by
+    rw [coe_degreeMap, coe_degreeMap, map_map, h, map_id, RingHom.id_apply])
+
 /-- If the structure map of an `R`-algebra `A` has an `R`-algebra retraction `A → R`, then it
 induces an injection `K_nᴹ(R) → K_nᴹ(A)`. -/
 theorem degreeMap_algebraMap_injective_of_algHom {A : Type w} [CommRing A] [Algebra R A]
     (φ : A →ₐ[R] R) (n : ℕ) : Function.Injective (degreeMap (algebraMap R A) n) :=
-  Function.LeftInverse.injective (g := degreeMap (φ : A →+* R) n) fun x ↦ Subtype.ext (by
-    rw [coe_degreeMap, coe_degreeMap, map_map, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
-      map_id, RingHom.id_apply])
+  degreeMap_injective_of_comp_eq_id (g := (φ : A →+* R)) φ.comp_algebraMap n
 
 /-- `MilnorK.degreeMap` fixes the integers in degree zero (`MilnorK.degreeZeroEquiv`). -/
 @[simp]
@@ -222,6 +230,34 @@ theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : 
       degreeOneEquiv (Additive.ofMul (Units.map (f : R →* S) u)) :=
   Subtype.ext (by rw [coe_degreeMap, coe_degreeOneEquiv, coe_degreeOneEquiv, toMul_ofMul,
     toMul_ofMul, map_ofUnit])
+
+/-! ### Frobenius -/
+
+/-- For a commutative ring `R` of exponential characteristic `p`, the Frobenius endomorphism of `R`
+multiplies the degree-`n` part of `MilnorK R` by `p ^ n`. -/
+theorem map_frobenius_of_mem_degree (p : ℕ) [ExpChar R p] {n : ℕ} {x : MilnorK R}
+    (hx : x ∈ degree R n) : map (frobenius R p) x = p ^ n • x := by
+  rw [degree_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨l, rfl, rfl⟩ := h
+    induction l with
+    | nil => simp
+    | cons a l ih =>
+      have ha : Units.map (frobenius R p : R →* R) a = a ^ p :=
+        Units.ext (by simp [frobenius_def])
+      rw [symbol_cons, map_mul, map_ofUnit, ha, ih, ofUnit_pow, List.length_cons, pow_succ',
+        smul_mul_smul_comm]
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, hx, hy, smul_add]
+  | smul m x _ hx => rw [map_zsmul, hx, smul_comm]
+
+/-- **Frobenius on Milnor K-theory.** For a commutative ring `R` of exponential characteristic `p`,
+the Frobenius endomorphism of `R` induces multiplication by `p ^ n` on `K_nᴹ(R)`. -/
+@[simp]
+theorem degreeMap_frobenius (p : ℕ) [ExpChar R p] (n : ℕ) (x : degree R n) :
+    degreeMap (frobenius R p) n x = p ^ n • x :=
+  Subtype.ext ((coe_degreeMap _ n x).trans (map_frobenius_of_mem_degree p x.property))
 
 /-! ### Degree-two identification `K₂ᴹ ≃ SymbolGroup R` -/
 
