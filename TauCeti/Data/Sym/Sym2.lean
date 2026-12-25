@@ -17,8 +17,9 @@ unordered pairs and for distinguishing unordered pairs by membership, and the eq
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
-disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
-depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a`
+disjoint ranges (`Sym2.disjoint_range_map`). Forming unordered pairs is injective on the product of
+two disjoint sets (`Sym2.injOn_uncurry_mk_prod`). The number of entries of a pair equal to a point
+only depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a`
 chooses a partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a`
 itself if there is none.
 -/
@@ -79,6 +80,15 @@ theorem disjoint_range_map {γ : Type*} {f : α → γ} {g : β → γ}
   rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
   obtain ⟨y, -, hy⟩ := mem_map.1 (hb ▸ mem_map.2 ⟨_, a.out_fst_mem, rfl⟩ : f a.out.1 ∈ map g b)
   exact Set.disjoint_left.mp h ⟨_, rfl⟩ ⟨y, hy⟩
+
+/-- An unordered pair with one entry in `s` and the other in a set `t` disjoint from `s` determines
+the ordered pair: `Sym2.mk` is injective on `s ×ˢ t`. -/
+theorem injOn_uncurry_mk_prod {s t : Set α} (hst : Disjoint s t) :
+    Set.InjOn (Sym2.mk (α := α)).uncurry (s ×ˢ t) := by
+  rintro ⟨a, b⟩ ⟨ha, -⟩ ⟨c, d⟩ ⟨-, hd⟩ h
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := Sym2.eq_iff.1 h
+  · rfl
+  · exact (hst.notMem_of_mem_left ha hd).elim
 
 /-- The number of entries of a pair equal to a point only depends on the unordered pair: if an
 injective map carries the unordered pair `{a 0, a 1}` to `{b 0, b 1}`, then it carries the entries

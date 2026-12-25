@@ -13,7 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with properties of
 `SimpleGraph.fromRel` and characterizations of adjacency and edge sets for the symmetric difference
 `G₁ ∆ G₂` of two simple graphs. It also identifies complete-graph edges with two-element
-finite sets.
+finite sets, and full support with the absence of isolated vertices.
 
 ## Main results
 
@@ -32,6 +32,8 @@ finite sets.
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.support_eq_univ_iff_forall_not_isIsolated`: the support is the whole vertex type
+  exactly when no vertex is isolated.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
@@ -145,6 +147,11 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-- A graph has no isolated vertices exactly when its support is the whole vertex type. -/
+theorem support_eq_univ_iff_forall_not_isIsolated {G : SimpleGraph V} :
+    G.support = Set.univ ↔ ∀ v, ¬ G.IsIsolated v := by
+  simp [Set.eq_univ_iff_forall, mem_support_iff_not_isIsolated]
 
 /-! ### Neighbourhood traces -/
 
