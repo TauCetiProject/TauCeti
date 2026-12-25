@@ -39,8 +39,9 @@ and injective objects of an exact module category over a rigid monoidal category
   (`TauCeti.IsExactModule.enoughProjectives`). Dually, if `C` is moreover rigid, `M` is abelian
   and the functors `actionRight C m` preserve monomorphisms, `M` has enough injectives
   (`TauCeti.IsExactModule.enoughInjectives`).
-* Consequently, over a rigid monoidal category with enough projectives, an object of an exact
-  module category is projective if and only if it is injective
+* Consequently, for an exact action of a rigid monoidal category with enough projectives on an
+  abelian category `M`, an object `m` whose action functor `actionRight C m` preserves
+  epimorphisms and monomorphisms is projective if and only if it is injective
   (`TauCeti.IsExactModule.projective_iff_injective`), extending the quasi-Frobenius property
   `TauCeti.RigidCategory.projective_iff_injective` of the regular action.
 
@@ -214,9 +215,9 @@ theorem projective_of_injective [RigidCategory C] [EnoughProjectives C] [Abelian
   obtain ⟨I, f, _, _, _, _⟩ := exists_mono_actionObj (C := C) m
   exact Retract.projective ⟨f, Injective.factorThru (𝟙 m) f, Injective.comp_factorThru _ _⟩
 
-/-- An exact module category over a rigid monoidal category with enough projectives is
-quasi-Frobenius: an object `m` whose action functor `actionRight C m` preserves epimorphisms and
-monomorphisms is projective if and only if it is injective. -/
+/-- In an exact module category over a rigid monoidal category with enough projectives, an object
+`m` whose action functor `actionRight C m` preserves epimorphisms and monomorphisms is projective
+if and only if it is injective. -/
 theorem projective_iff_injective [RigidCategory C] [EnoughProjectives C] [Abelian M] (m : M)
     [(MonoidalLeftAction.actionRight C m).PreservesEpimorphisms]
     [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
