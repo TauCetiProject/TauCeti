@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Combinatorics.Words.VeryPure
+public import Mathlib.Order.Interval.Set.Fin
 
 /-!
 # Tree words and their circular decoding
