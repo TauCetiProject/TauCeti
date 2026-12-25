@@ -83,18 +83,10 @@ def schwartzSubmodule : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
     obtain ⟨C', hC'⟩ := hf' r w v
     refine ⟨C + C', fun g ↦ ?_⟩
     rw [ContMDiffMap.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff]
-    calc H g ^ r * ‖invariantDeriv w v f g + invariantDeriv w v f' g‖
-        ≤ H g ^ r * (‖invariantDeriv w v f g‖ + ‖invariantDeriv w v f' g‖) :=
-          mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (H.nonneg g) r)
-      _ ≤ C + C' := by
-          rw [mul_add]
-          exact add_le_add (hC g) (hC' g)
-  zero_mem' r w v := by
-    refine ⟨0, fun g ↦ ?_⟩
-    have h := invariantDeriv_const_smul (contMDiff_const (I := I) (c := (0 : ℂ))) w v (0 : ℂ)
-    simp only [zero_smul] at h
-    rw [ContMDiffMap.coe_zero, h]
-    simp
+    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (H.nonneg g) r)).trans ?_
+    rw [mul_add]
+    exact add_le_add (hC g) (hC' g)
+  zero_mem' r w v := ⟨0, fun g ↦ by rw [ContMDiffMap.coe_zero, invariantDeriv_zero]; simp⟩
   smul_mem' c f hf r w v := by
     obtain ⟨C, hC⟩ := hf r w v
     refine ⟨‖c‖ * C, fun g ↦ ?_⟩

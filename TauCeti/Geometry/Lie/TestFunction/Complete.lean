@@ -56,25 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
-/-- Iterated left differentiation along a word in a family `b` of Lie algebra elements is iterated
-differentiation along the right-invariant vector fields of `b`. -/
-theorem coe_leftDerivWord_map {ι : Type*} (b : ι → GroupLieAlgebra I G) (w : List ι)
-    (a : LieTestFunction I G) :
-    ⇑(leftDerivWord (w.map b) a) =
-      frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w a := by
-  induction w with
-  | nil => simp
-  | cons j w ih =>
-    funext g
-    rw [List.map_cons, leftDerivWord_cons, LinearMap.comp_apply, leftDeriv_apply, ih,
-      frameDerivWord_cons, frameDeriv_apply]
-
-/-- Iterated left differentiation of test functions is the iterated derivative along
-right-invariant vector fields. -/
-theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
-    ⇑(leftDerivWord w a) = frameDerivWord I mulRightInvariantVectorField w a := by
-  simpa using coe_leftDerivWord_map id w a
-
 namespace FixedSupport
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {C : Set G}

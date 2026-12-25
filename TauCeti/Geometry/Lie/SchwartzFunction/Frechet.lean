@@ -191,14 +191,6 @@ private theorem exists_isSmoothLimit [I.Boundaryless] (hu : CauchySeq u) :
     ∃ h, IsSmoothLimit u h := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  have hcoe (w : List (Fin (Module.finrank ℝ (GroupLieAlgebra I G)))) (f : G → ℂ) :
-      frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w f =
-        invariantDeriv (w.map b) [] f := by
-    induction w with
-    | nil => simp
-    | cons j w ih =>
-      rw [frameDerivWord_cons, ih, List.map_cons, invariantDeriv_cons_left]
-      exact funext fun g ↦ by rw [frameDeriv_apply, frameDeriv_apply]
   obtain ⟨h, hh, hlim⟩ := (isLocalFrameOn_mulRightInvariantVectorField b)
     |>.exists_contMDiff_tendstoUniformlyOn_frameDerivWord (l := atTop) (f := fun n ↦ u n)
       (fun n ↦ (u n).contMDiff) fun w K _ ↦ Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ by
@@ -206,7 +198,7 @@ private theorem exists_isSmoothLimit [I.Boundaryless] (hu : CauchySeq u) :
         refine ⟨N, fun m hm n hn g _ ↦ lt_of_le_of_lt ?_ (hN m hm n hn)⟩
         have hle := le_seminorm 0 (w.map b) [] (u m - u n) g
         rw [FunLike.coe_sub, invariantDeriv_sub (u m).contMDiff _ _ (u n).contMDiff] at hle
-        simpa [hcoe, dist_eq_norm] using hle
+        simpa [invariantDeriv_def, frameDerivWord_map, dist_eq_norm] using hle
   have hpt (w : List (Fin (Module.finrank ℝ (GroupLieAlgebra I G)))) (g : G) :
       Tendsto (fun n ↦ frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w (u n) g)
         atTop (𝓝 (frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w h g)) :=
@@ -228,8 +220,7 @@ private theorem IsSmoothLimit.leftDeriv [CompleteSpace E] [I.Boundaryless] (hu :
   have e : frameDeriv I mulRightInvariantVectorField X h = h' := funext fun g ↦
     tendsto_nhds_unique (by simpa only [comp_apply, coe_leftDeriv] using hh.tendsto_leftDeriv X g)
       (hh'.tendsto g)
-  rw [e]
-  exact hh'
+  exact e ▸ hh'
 
 /-- The right derivatives of a Cauchy sequence have the right derivative of the limit as their
 smooth limit, since a right derivative at `g` is a left derivative at `g`. -/
@@ -246,8 +237,7 @@ private theorem IsSmoothLimit.rightDeriv [I.Boundaryless] (hu : CauchySeq u)
     refine tendsto_nhds_unique ?_ (hh'.tendsto g)
     simpa only [comp_apply, coe_rightDeriv, hg] using
       hh.tendsto_leftDeriv (adjointContinuousLinearMap (I := I) g X) g
-  rw [e]
-  exact hh'
+  exact e ▸ hh'
 
 /-- All iterated invariant derivatives of a Cauchy sequence converge pointwise to those of its
 smooth limit. -/

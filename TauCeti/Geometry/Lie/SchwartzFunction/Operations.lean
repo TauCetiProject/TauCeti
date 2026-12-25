@@ -38,6 +38,12 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
+* `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
+  `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
+  through the adjoint representation.
+* `TauCeti.LieSchwartzFunction.leftDeriv_inversion`,
+  `TauCeti.LieSchwartzFunction.rightDeriv_inversion`: inversion exchanges left and right
+  differentiation up to sign.
 * `TauCeti.subset_schwartzSubmodule`: a set of smooth functions stable under left and right
   differentiation consists of Schwartz functions if each of them decreases faster than every power
   of the height.
@@ -147,6 +153,16 @@ theorem seminorm_rightDeriv (r : ℕ) (w v : List (GroupLieAlgebra I G)) (X : Gr
     seminorm r w v (rightDeriv X f) = seminorm r w (v ++ [X]) f := by
   simp only [seminorm_apply, coe_rightDeriv, invariantDeriv_frameDeriv_mulInvariantVectorField]
 
+/-- Right differentiation is additive in the Lie algebra element. -/
+theorem rightDeriv_add (X Y : GroupLieAlgebra I G) :
+    rightDeriv (X + Y) = rightDeriv (H := H) X + rightDeriv Y :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothRightDeriv_add]
+
+/-- Right differentiation is real homogeneous in the Lie algebra element. -/
+theorem rightDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
+    rightDeriv (c • X) = (c : ℂ) • rightDeriv (H := H) X :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothRightDeriv_smul]
+
 /-- **A criterion for Schwartz functions.** If a set `S` of smooth functions is stable under left
 and right differentiation, and every function in `S` has bounded product with every power of the
 height, then all functions in `S` are Schwartz functions. -/
@@ -206,6 +222,28 @@ theorem leftDeriv_rightDeriv (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunctio
   DFunLike.coe_injective <| by
     simpa only [coe_leftDeriv, coe_rightDeriv] using
       frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y f.contMDiff
+
+/-- Left differentiation is additive in the Lie algebra element. -/
+theorem leftDeriv_add (X Y : GroupLieAlgebra I G) :
+    leftDeriv (X + Y) = leftDeriv (H := H) X + leftDeriv Y :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothLeftDeriv_add]
+
+/-- Left differentiation is real homogeneous in the Lie algebra element. -/
+theorem leftDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
+    leftDeriv (c • X) = (c : ℂ) • leftDeriv (H := H) X :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothLeftDeriv_smul]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- Right differentiation respects brackets: `R_⁅X, Y⁆ f = R_X (R_Y f) - R_Y (R_X f)`. -/
+theorem rightDeriv_lie (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    rightDeriv ⁅X, Y⁆ f = rightDeriv X (rightDeriv Y f) - rightDeriv Y (rightDeriv X f) :=
+  toContMDiffMap_injective <| by simp [smoothRightDeriv_lie]
+
+/-- Left differentiation reverses brackets: `L_⁅X, Y⁆ f = L_Y (L_X f) - L_X (L_Y f)`. -/
+theorem leftDeriv_lie (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    leftDeriv ⁅X, Y⁆ f = leftDeriv Y (leftDeriv X f) - leftDeriv X (leftDeriv Y f) :=
+  toContMDiffMap_injective <| by simp [smoothLeftDeriv_lie]
 
 end LeftDeriv
 
@@ -274,6 +312,43 @@ theorem leftTranslate_rightTranslate (x y : G) (f : LieSchwartzFunction I H) :
     leftTranslate x (rightTranslate y f) = rightTranslate y (leftTranslate x f) :=
   ext fun g ↦ by simp [mul_assoc]
 
+/-- Right differentiation commutes with left translation. -/
+theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (y : G) (f : LieSchwartzFunction I H) :
+    rightDeriv X (leftTranslate y f) = leftTranslate y (rightDeriv X f) :=
+  ext fun g ↦ by
+    simpa [invariantDeriv_def, funext (leftTranslate_apply y f)] using
+      congrFun (invariantDeriv_comp_mul_left f.contMDiff [] [X] y⁻¹) g
+
+/-- **Right differentiation of a right translate**:
+`R_X (f (· y)) = (R_{Ad(y⁻¹) X} f) (· y)`. -/
+theorem rightDeriv_rightTranslate (X : GroupLieAlgebra I G) (y : G)
+    (f : LieSchwartzFunction I H) :
+    rightDeriv X (rightTranslate y f) =
+      rightTranslate y (rightDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) :=
+  ext fun g ↦ by
+    simpa [invariantDeriv_def, funext (rightTranslate_apply y f),
+      -adjointContinuousLinearMap_apply] using
+      congrFun (invariantDeriv_comp_mul_right f.contMDiff [] [X] y) g
+
+/-- **Left differentiation of a left translate**:
+`L_X (f (y⁻¹ ·)) = (L_{Ad(y⁻¹) X} f) (y⁻¹ ·)`. -/
+theorem leftDeriv_leftTranslate [CompleteSpace E] (X : GroupLieAlgebra I G) (y : G)
+    (f : LieSchwartzFunction I H) :
+    leftDeriv X (leftTranslate y f) =
+      leftTranslate y (leftDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) :=
+  ext fun g ↦ by
+    simpa [invariantDeriv_def, funext (leftTranslate_apply y f),
+      -adjointContinuousLinearMap_apply] using
+      congrFun (invariantDeriv_comp_mul_left f.contMDiff [X] [] y⁻¹) g
+
+/-- Left differentiation commutes with right translation. -/
+theorem leftDeriv_rightTranslate [CompleteSpace E] (X : GroupLieAlgebra I G) (y : G)
+    (f : LieSchwartzFunction I H) :
+    leftDeriv X (rightTranslate y f) = rightTranslate y (leftDeriv X f) :=
+  ext fun g ↦ by
+    simpa [invariantDeriv_def, funext (rightTranslate_apply y f)] using
+      congrFun (invariantDeriv_comp_mul_right f.contMDiff [X] [] y) g
+
 /-! ### Conjugation, inversion and the involution -/
 
 /-- **Complex conjugation** of Schwartz functions, a continuous conjugate-linear map. -/
@@ -326,6 +401,23 @@ theorem inversion_leftTranslate (y : G) (f : LieSchwartzFunction I H) :
 theorem inversion_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     inversion (rightTranslate y f) = leftTranslate y (inversion f) :=
   ext fun g ↦ by simp
+
+/-- **Inversion exchanges left and right differentiation**: `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)`. -/
+theorem leftDeriv_inversion (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    leftDeriv X (inversion f) = -inversion (rightDeriv X f) := by
+  have hX : rightDeriv (-X) f = -rightDeriv X f := by
+    simpa using congrArg (· f) (rightDeriv_smul (H := H) (-1) X)
+  rw [← map_neg, ← hX]
+  refine ext fun g ↦ ?_
+  simpa [invariantDeriv_def, funext (inversion_apply f)] using
+    congrFun (invariantDeriv_comp_inv f.contMDiff [X] []) g
+
+/-- **Inversion exchanges right and left differentiation**: `R_X (f (·⁻¹)) = -(L_X f) (·⁻¹)`. -/
+theorem rightDeriv_inversion (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    rightDeriv X (inversion f) = -inversion (leftDeriv X f) := by
+  have h := congrArg inversion (leftDeriv_inversion X (inversion f))
+  rw [inversion_inversion, map_neg, inversion_inversion] at h
+  rw [h, neg_neg]
 
 /-- **The involution** `f^* g = conj (f g⁻¹)` of Schwartz functions, a continuous conjugate-linear
 map. -/

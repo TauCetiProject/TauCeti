@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Topology
-import TauCeti.Geometry.Lie.TestFunction.Complete
 import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Continuity
 
 /-!
@@ -135,20 +134,17 @@ variable (I H) in
 private def toFixedSupportUniv : LieSchwartzFunction I H →ₗ[ℂ] FixedSupport I G (univ : Set G) where
   toFun f := FixedSupport.mk ⟨f, f.contMDiff, .of_compactSpace f⟩ (subset_univ _)
   map_add' f f' := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by
-    rw [map_add, FixedSupport.inclusion_mk, FixedSupport.inclusion_mk, FixedSupport.inclusion_mk]
-    exact add_apply f f' g
+    simp only [map_add, FixedSupport.inclusion_mk, LieTestFunction.coe_mk, add_apply]
   map_smul' c f := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by
-    rw [map_smul, FixedSupport.inclusion_mk, FixedSupport.inclusion_mk]
-    have h : (c • f) g = c • f g := smul_apply _ _ _
-    exact h
+    simp only [map_smul, FixedSupport.inclusion_mk, LieTestFunction.coe_mk, smul_apply,
+      RingHom.id_apply]
 
 omit [FiniteDimensional ℝ E] in
 private theorem coe_inclusion_toFixedSupportUniv (f : LieSchwartzFunction I H) :
     ⇑(FixedSupport.inclusion I G univ (toFixedSupportUniv I H f)) = f := by
   have h : FixedSupport.inclusion I G univ (toFixedSupportUniv I H f) =
       ⟨f, f.contMDiff, .of_compactSpace f⟩ := FixedSupport.inclusion_mk _ _
-  rw [h]
-  rfl
+  rw [h, LieTestFunction.coe_mk]
 
 omit [FiniteDimensional ℝ E] in
 private theorem continuous_toFixedSupportUniv : Continuous (toFixedSupportUniv I H) := by

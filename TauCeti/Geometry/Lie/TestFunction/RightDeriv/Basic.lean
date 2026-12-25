@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
-public import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
-public import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
 public import TauCeti.Geometry.Lie.TestFunction.Topology
 
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Right differentiation of test functions on a Lie group

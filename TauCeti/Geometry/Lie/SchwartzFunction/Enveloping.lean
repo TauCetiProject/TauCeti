@@ -30,6 +30,7 @@ span.
 
 ## Main results
 
+* `TauCeti.LieSchwartzFunction.commute_leftEnveloping_rightEnveloping`: the two actions commute.
 * `TauCeti.mem_schwartzSubmodule_iff_enveloping`: a smooth function is a Schwartz function if and
   only if `H g ^ r * ‖L(u) R(u') f g‖` is bounded for all `r`, `u` and `u'`.
 * `TauCeti.LieSchwartzFunction.withSeminorms_envelopingSeminorm`: the seminorms
@@ -89,45 +90,56 @@ private theorem exists_clm_of_ι
     exact ⟨S.comp T, fun f ↦ by
       rw [ContinuousLinearMap.comp_apply, hS, hT, map_mul, mul_apply_eq_comp]⟩
 
-/-- The homomorphism to continuous operators on Schwartz functions determined by a homomorphism
-`ρ` to operators on smooth functions which preserves Schwartz functions and is continuous there. -/
-private def restrictHom
-    (ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (h : ∀ u, ∃ T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H, ∀ f,
-      toContMDiffMap I H (T f) = ρ u (toContMDiffMap I H f)) :
-    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  .ofLinearMap
-    { toFun u := (h u).choose
-      map_add' a b := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-        rw [(h _).choose_spec, map_add, LinearMap.add_apply, add_apply, map_add,
-          (h a).choose_spec, (h b).choose_spec]
-      map_smul' c a := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
-        rw [(h _).choose_spec, map_smul, LinearMap.smul_apply, RingHom.id_apply, smul_apply,
-          map_smul, (h a).choose_spec] }
-    (ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <|
-      ((h 1).choose_spec f).trans (by rw [map_one]; rfl))
-    fun a b ↦ ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <|
-      ((h (a * b)).choose_spec f).trans <| by
-        rw [map_mul, mul_apply_eq_comp, ← (h b).choose_spec, ← (h a).choose_spec]
-        rfl
+section Restrict
 
-private theorem toContMDiffMap_restrictHom
-    (ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
-      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+variable
+    {ρ : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
     (h : ∀ u, ∃ T : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H, ∀ f,
       toContMDiffMap I H (T f) = ρ u (toContMDiffMap I H f))
+
+/-- The linear map underlying `restrictHom`. -/
+private def restrictLinearMap :
+    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ[ℂ]
+      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) where
+  toFun u := (h u).choose
+  map_add' a b := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+    rw [(h _).choose_spec, map_add, LinearMap.add_apply, add_apply, map_add,
+      (h a).choose_spec, (h b).choose_spec]
+  map_smul' c a := ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+    rw [(h _).choose_spec, map_smul, LinearMap.smul_apply, RingHom.id_apply, smul_apply,
+      map_smul, (h a).choose_spec]
+
+private theorem toContMDiffMap_restrictLinearMap
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
-    toContMDiffMap I H (restrictHom ρ h u f) = ρ u (toContMDiffMap I H f) :=
+    toContMDiffMap I H (restrictLinearMap h u f) = ρ u (toContMDiffMap I H f) :=
   (h u).choose_spec f
+
+/-- The homomorphism to continuous operators on Schwartz functions determined by a homomorphism
+`ρ` to operators on smooth functions which preserves Schwartz functions and is continuous there. -/
+private def restrictHom :
+    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
+  .ofLinearMap (restrictLinearMap h)
+    (ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+      rw [toContMDiffMap_restrictLinearMap, map_one, one_apply_eq_self, one_apply_eq_self])
+    fun a b ↦ ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+      rw [toContMDiffMap_restrictLinearMap, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
+        toContMDiffMap_restrictLinearMap, toContMDiffMap_restrictLinearMap]
+
+private theorem toContMDiffMap_restrictHom
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
+    toContMDiffMap I H (restrictHom h u f) = ρ u (toContMDiffMap I H f) := by
+  rw [restrictHom, AlgHom.ofLinearMap_apply, toContMDiffMap_restrictLinearMap]
+
+end Restrict
 
 variable (I H) in
 /-- **The left action of `U(ℂ ⊗ 𝔤)` on Schwartz functions** by continuous linear maps, the
 restriction of `TauCeti.leftEnvelopingAction`. -/
 def leftEnveloping : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
     (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  restrictHom (leftEnvelopingAction I G) <| exists_clm_of_ι _ fun c X ↦
+  restrictHom <| exists_clm_of_ι (leftEnvelopingAction I G) fun c X ↦
     ⟨-(c • leftDeriv X), fun f ↦ by
       rw [leftEnvelopingAction_ι_tmul, neg_apply, smul_apply, map_neg, map_smul,
         toContMDiffMap_leftDeriv, LinearMap.neg_apply, LinearMap.smul_apply]⟩
@@ -137,7 +149,7 @@ variable (I H) in
 restriction of `TauCeti.rightEnvelopingAction`. -/
 def rightEnveloping : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
     (LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H) :=
-  restrictHom (rightEnvelopingAction I G) <| exists_clm_of_ι _ fun c X ↦
+  restrictHom <| exists_clm_of_ι (rightEnvelopingAction I G) fun c X ↦
     ⟨c • rightDeriv X, fun f ↦ by
       rw [rightEnvelopingAction_ι_tmul, smul_apply, map_smul, toContMDiffMap_rightDeriv,
         LinearMap.smul_apply]⟩
@@ -147,14 +159,14 @@ theorem toContMDiffMap_leftEnveloping
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     toContMDiffMap I H (leftEnveloping I H u f) =
       leftEnvelopingAction I G u (toContMDiffMap I H f) :=
-  toContMDiffMap_restrictHom _ _ u f
+  toContMDiffMap_restrictHom _ u f
 
 @[simp]
 theorem toContMDiffMap_rightEnveloping
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     toContMDiffMap I H (rightEnveloping I H u f) =
       rightEnvelopingAction I G u (toContMDiffMap I H f) :=
-  toContMDiffMap_restrictHom _ _ u f
+  toContMDiffMap_restrictHom _ u f
 
 @[simp]
 theorem coe_leftEnveloping
@@ -181,6 +193,16 @@ theorem rightEnveloping_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
   ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
     rw [toContMDiffMap_rightEnveloping, rightEnvelopingAction_ι_tmul]
     simp
+
+/-- **The left and right actions of `U(ℂ ⊗ 𝔤)` on Schwartz functions commute.** -/
+theorem commute_leftEnveloping_rightEnveloping
+    (u u' : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    Commute (leftEnveloping I H u) (rightEnveloping I H u') :=
+  ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by
+    simpa only [mul_apply_eq_comp, toContMDiffMap_leftEnveloping,
+      toContMDiffMap_rightEnveloping] using
+      LinearMap.congr_fun (commute_leftEnvelopingAction_rightEnvelopingAction u u').eq
+        (toContMDiffMap I H f)
 
 /-! ### The seminorms of pairs of elements of the enveloping algebra -/
 

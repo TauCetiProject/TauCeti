@@ -67,6 +67,54 @@ theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(�
   funext fun g ↦ (ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ f g).trans
     (frameDeriv_apply mulInvariantVectorField X f g).symm
 
+/-! ### Dependence on the Lie algebra element -/
+
+/-- Left differentiation is additive in the Lie algebra element. -/
+theorem smoothLeftDeriv_add (X Y : GroupLieAlgebra I G) :
+    smoothLeftDeriv (X + Y) = smoothLeftDeriv (I := I) (G := G) X + smoothLeftDeriv Y :=
+  LinearMap.ext fun f ↦ ContMDiffMap.coe_injective <| by
+    simp [frameDeriv_mulRightInvariantVectorField_add]
+
+/-- Left differentiation is real homogeneous in the Lie algebra element. -/
+theorem smoothLeftDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
+    smoothLeftDeriv (c • X) = c • smoothLeftDeriv (I := I) (G := G) X :=
+  LinearMap.ext fun f ↦ ContMDiffMap.coe_injective <| by
+    simp [frameDeriv_mulRightInvariantVectorField_smul]
+
+/-- Right differentiation is additive in the Lie algebra element. -/
+theorem smoothRightDeriv_add (X Y : GroupLieAlgebra I G) :
+    smoothRightDeriv (X + Y) = smoothRightDeriv (I := I) (G := G) X + smoothRightDeriv Y :=
+  LinearMap.ext fun f ↦ ContMDiffMap.coe_injective <| by
+    simp [frameDeriv_mulInvariantVectorField_add]
+
+/-- Right differentiation is real homogeneous in the Lie algebra element. -/
+theorem smoothRightDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
+    smoothRightDeriv (c • X) = c • smoothRightDeriv (I := I) (G := G) X :=
+  LinearMap.ext fun f ↦ ContMDiffMap.coe_injective <| by
+    simp [frameDeriv_mulInvariantVectorField_smul]
+
+section Bracket
+
+variable [CompleteSpace E]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- Left differentiation reverses brackets: `L_⁅X, Y⁆ f = L_Y (L_X f) - L_X (L_Y f)`. -/
+theorem smoothLeftDeriv_lie (X Y : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothLeftDeriv ⁅X, Y⁆ f =
+      smoothLeftDeriv Y (smoothLeftDeriv X f) - smoothLeftDeriv X (smoothLeftDeriv Y f) :=
+  ContMDiffMap.coe_injective <| by
+    simpa using frameDeriv_mulRightInvariantVectorField_lie X Y f.contMDiff
+
+/-- Right differentiation respects brackets: `R_⁅X, Y⁆ f = R_X (R_Y f) - R_Y (R_X f)`. -/
+theorem smoothRightDeriv_lie (X Y : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightDeriv ⁅X, Y⁆ f =
+      smoothRightDeriv X (smoothRightDeriv Y f) - smoothRightDeriv Y (smoothRightDeriv X f) :=
+  ContMDiffMap.coe_injective <| by
+    simpa using frameDeriv_mulInvariantVectorField_lie X Y f.contMDiff
+
+end Bracket
+
 /-- Left and right differentiation commute. -/
 theorem smoothLeftDeriv_smoothRightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :

@@ -19,6 +19,7 @@ operations on the function `f`.
 
 * `TauCeti.frameDeriv_comp`, `TauCeti.frameDerivWord_comp`: if `φ : M → N` carries the vector field
   `V j` to `V' (σ j)`, then `L_{V, w} (f ∘ φ) = (L_{V', σ w} f) ∘ φ`.
+* `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
@@ -73,6 +74,21 @@ theorem frameDerivWord_comp [IsManifold J ∞ N]
     exact frameDeriv_comp ((hf.frameDerivWord hV' _).mdifferentiable (by simp)) hφ (h j)
 
 /-! ### Linear operations -/
+
+/-- The derivative of the zero function along a vector field is zero. -/
+@[simp]
+theorem frameDeriv_zero (V : ι → Π x : M, TangentSpace I x) (j : ι) :
+    frameDeriv I V j (0 : M → F) = 0 := by
+  funext x
+  rw [frameDeriv_apply, mvfderiv_zero, zero_apply, Pi.zero_apply]
+
+/-- Iterated derivatives of the zero function along vector fields are zero. -/
+@[simp]
+theorem frameDerivWord_zero (V : ι → Π x : M, TangentSpace I x) (w : List ι) :
+    frameDerivWord I V w (0 : M → F) = 0 := by
+  induction w with
+  | nil => simp
+  | cons j w ih => rw [frameDerivWord_cons, ih, frameDeriv_zero]
 
 /-- The derivative of a sum of differentiable functions along a vector field. -/
 theorem frameDeriv_add (V : ι → Π x : M, TangentSpace I x) (j : ι) {f g : M → F}

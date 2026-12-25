@@ -132,11 +132,7 @@ private theorem exists_bound (k : ℤ) (r : ℕ) : ∃ C : ℝ, ∀ t : ℝˣ, h
   have ht : |(t : ℝ)| * |(t : ℝ)⁻¹| = 1 := by
     rw [← abs_mul, mul_inv_cancel₀ t.ne_zero, abs_one]
   have hsq : (t : ℝ) ^ (2 : ℤ) + (t : ℝ) ^ (-2 : ℤ) = s ^ 2 - 2 := by
-    have h2 : (t : ℝ) ^ (-2 : ℤ) = |(t : ℝ)⁻¹| ^ 2 := by
-      rw [sq_abs, zpow_neg, zpow_ofNat, inv_pow]
-    have h1 : (t : ℝ) ^ (2 : ℤ) = |(t : ℝ)| ^ 2 := by
-      rw [sq_abs, zpow_ofNat]
-    rw [h1, h2, hs]
+    rw [hs, zpow_neg, zpow_ofNat, ← inv_pow, ← sq_abs (t : ℝ), ← sq_abs (t : ℝ)⁻¹]
     linear_combination -2 * ht
   have hk : |(t : ℝ) ^ k| ≤ (1 + s) ^ k.natAbs := by
     obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
@@ -188,12 +184,9 @@ private theorem f_mem (k : ℤ) : f k ∈ schwartzSubmodule 𝓘(ℝ, ℝ) heigh
     obtain ⟨A, hA⟩ := hφ
     obtain ⟨B, hB⟩ := hψ
     refine ⟨A + B, fun t ↦ ?_⟩
-    have h0 : 0 ≤ height t ^ r := pow_nonneg (height.nonneg t) r
-    calc height t ^ r * ‖(φ + ψ) t‖ ≤ height t ^ r * (‖φ t‖ + ‖ψ t‖) :=
-          mul_le_mul_of_nonneg_left (norm_add_le _ _) h0
-      _ ≤ A + B := by
-          rw [mul_add]
-          exact add_le_add (hA t) (hB t)
+    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (height.nonneg t) r)).trans ?_
+    rw [mul_add]
+    exact add_le_add (hA t) (hB t)
   | smul c φ _ hφ =>
     obtain ⟨A, hA⟩ := hφ
     refine ⟨‖c‖ * A, fun t ↦ ?_⟩
@@ -226,9 +219,7 @@ theorem not_hasCompactSupport_gaussian : ¬ HasCompactSupport gaussian := fun h 
 /-- The Gaussian on `ℝˣ` is bounded by `exp (-2π)`. -/
 theorem norm_gaussian_le (t : ℝˣ) : ‖gaussian t‖ ≤ Real.exp (-2 * Real.pi) := by
   rw [gaussian_apply, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
-  have ht : 0 < (t : ℝ) ^ 2 := by
-    have := t.ne_zero
-    positivity
+  have ht : 0 < (t : ℝ) ^ 2 := by have := t.ne_zero; positivity
   have h : 2 ≤ (t : ℝ) ^ 2 + ((t : ℝ) ^ 2)⁻¹ := by
     have := mul_inv_cancel₀ ht.ne'
     nlinarith [sq_nonneg ((t : ℝ) ^ 2 - 1), inv_pos.2 ht]

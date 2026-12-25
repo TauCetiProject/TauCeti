@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Operations
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Geometry.Lie.FundamentalVectorField
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
@@ -106,31 +104,26 @@ theorem frameDeriv_mulRightInvariantVectorField_smul (c : ℝ) (X : GroupLieAlge
 
 variable {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ (GroupLieAlgebra I G))
 
-/-- A linear family of functions on `G` indexed by the Lie algebra expands in a basis. -/
-private theorem eq_sum_basis_of_linear {D : GroupLieAlgebra I G → G → F}
-    (hadd : ∀ X Y, D (X + Y) = D X + D Y) (hsmul : ∀ (c : ℝ) X, D (c • X) = c • D X)
-    (X : GroupLieAlgebra I G) : D X = ∑ i, b.repr X i • D (b i) := by
-  let L : GroupLieAlgebra I G →ₗ[ℝ] G → F := { toFun := D, map_add' := hadd, map_smul' := hsmul }
-  have h := map_sum L (fun i ↦ b.repr X i • b i) Finset.univ
-  simp only [b.sum_repr, map_smul] at h
-  exact h
-
 /-- The right derivative `R_X f` expands in a basis of the Lie algebra. -/
 theorem frameDeriv_mulInvariantVectorField_eq_sum_basis (X : GroupLieAlgebra I G) (f : G → F) :
     frameDeriv I mulInvariantVectorField X f =
-      ∑ i, b.repr X i • frameDeriv I mulInvariantVectorField (b i) f :=
-  eq_sum_basis_of_linear b (D := fun X ↦ frameDeriv I mulInvariantVectorField X f)
-    (fun X Y ↦ frameDeriv_mulInvariantVectorField_add X Y f)
-    (fun c X ↦ frameDeriv_mulInvariantVectorField_smul c X f) X
+      ∑ i, b.repr X i • frameDeriv I mulInvariantVectorField (b i) f := by
+  have h := map_sum (IsLinearMap.mk' (fun X ↦ frameDeriv I mulInvariantVectorField X f)
+    ⟨fun X Y ↦ frameDeriv_mulInvariantVectorField_add X Y f,
+      fun c X ↦ frameDeriv_mulInvariantVectorField_smul c X f⟩)
+    (fun i ↦ b.repr X i • b i) Finset.univ
+  simpa only [b.sum_repr, map_smul, IsLinearMap.mk'_apply] using h
 
 /-- The left derivative `L_X f` expands in a basis of the Lie algebra. -/
 theorem frameDeriv_mulRightInvariantVectorField_eq_sum_basis (X : GroupLieAlgebra I G)
     (f : G → F) :
     frameDeriv I mulRightInvariantVectorField X f =
-      ∑ i, b.repr X i • frameDeriv I mulRightInvariantVectorField (b i) f :=
-  eq_sum_basis_of_linear b (D := fun X ↦ frameDeriv I mulRightInvariantVectorField X f)
-    (fun X Y ↦ frameDeriv_mulRightInvariantVectorField_add X Y f)
-    (fun c X ↦ frameDeriv_mulRightInvariantVectorField_smul c X f) X
+      ∑ i, b.repr X i • frameDeriv I mulRightInvariantVectorField (b i) f := by
+  have h := map_sum (IsLinearMap.mk' (fun X ↦ frameDeriv I mulRightInvariantVectorField X f)
+    ⟨fun X Y ↦ frameDeriv_mulRightInvariantVectorField_add X Y f,
+      fun c X ↦ frameDeriv_mulRightInvariantVectorField_smul c X f⟩)
+    (fun i ↦ b.repr X i • b i) Finset.univ
+  simpa only [b.sum_repr, map_smul, IsLinearMap.mk'_apply] using h
 
 end Linear
 
@@ -230,6 +223,13 @@ omit [LieGroup I ∞ G] in
 theorem invariantDeriv_nil_nil (f : G → F) :
     invariantDeriv (I := I) (G := G) [] [] f = f := by
   simp [invariantDeriv_def]
+
+omit [LieGroup I ∞ G] in
+/-- Iterated invariant derivatives of the zero function are zero. -/
+@[simp]
+theorem invariantDeriv_zero (w v : List (GroupLieAlgebra I G)) :
+    invariantDeriv w v (0 : G → F) = 0 := by
+  rw [invariantDeriv_def, frameDerivWord_zero, frameDerivWord_zero]
 
 omit [LieGroup I ∞ G] in
 theorem invariantDeriv_cons_left (X : GroupLieAlgebra I G) (w v : List (GroupLieAlgebra I G))
@@ -349,7 +349,9 @@ theorem invariantDeriv_comp_mul_right (y : G) :
     (hf.frameDerivWord hL (v.map (adjointContinuousLinearMap (I := I) y⁻¹))) hy
     (fun X x ↦ mfderiv_mul_right_mulRightInvariantVectorField X x y) w
   rw [List.map_id] at h₂
-  exact (congrArg _ h₁).trans h₂
+  rw [show (fun x ↦ f (x * y)) = f ∘ (· * y) from rfl, invariantDeriv_def, h₁, h₂,
+    ← invariantDeriv_def]
+  exact funext fun x ↦ comp_apply
 
 /-- **Invariant derivatives of a left translate**:
 `L_w R_v (f (y ·)) = (L_{Ad(y) w} R_v f) (y ·)`. -/
@@ -361,16 +363,12 @@ theorem invariantDeriv_comp_mul_left (y : G) :
   have h₁ := frameDerivWord_comp hL id hf hy
     (fun X x ↦ mfderiv_mul_left_mulInvariantVectorField y x X) v
   rw [List.map_id] at h₁
-  have : ContMDiffSMul I I 1 G G := ⟨contMDiff_mul I 1⟩
   have h₂ := frameDerivWord_comp contMDiff_mulRightInvariantVectorField_infty
     (adjointContinuousLinearMap (I := I) y) (hf.frameDerivWord hL v) hy
-    (fun X x ↦ by
-      -- For `G` acting on itself by left multiplication, right-invariant fields are fundamental
-      -- vector fields, which left multiplication by `y` transports through `Ad(y)`.
-      have h := mfderiv_smul_fundamentalVectorField (M := G) (I' := I) y X x
-      rwa [fundamentalVectorField_eq_mulRightInvariantVectorField,
-        fundamentalVectorField_eq_mulRightInvariantVectorField] at h) w
-  exact (congrArg _ h₁).trans h₂
+    (fun X x ↦ mfderiv_mul_left_mulRightInvariantVectorField y x X) w
+  rw [show (fun x ↦ f (y * x)) = f ∘ (y * ·) from rfl, invariantDeriv_def, h₁, h₂,
+    ← invariantDeriv_def]
+  exact funext fun x ↦ comp_apply
 
 /-- **Inversion exchanges left and right differentiation**:
 `L_w R_v (f (·⁻¹)) = (L_{-v} R_{-w} f) (·⁻¹)`, where `-w` is the word of the negatives of the
@@ -384,9 +382,8 @@ theorem invariantDeriv_comp_inv [CompleteSpace E] :
   have hneg (X : GroupLieAlgebra I G) (x : G) :
       mfderiv I I (fun x : G ↦ x⁻¹) x (mulInvariantVectorField X x) =
         mulRightInvariantVectorField (-X) x⁻¹ := by
-    rw [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField, mulRightInvariantVectorField_apply,
-      mulRightInvariantVectorField_apply, map_neg]
-    rfl
+    rw [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField, mulRightInvariantVectorField_neg,
+      Pi.neg_apply]
   have hneg' (X : GroupLieAlgebra I G) (x : G) :
       mfderiv I I (fun x : G ↦ x⁻¹) x (mulRightInvariantVectorField X x) =
         mulInvariantVectorField (-X) x⁻¹ := by
@@ -401,9 +398,9 @@ theorem invariantDeriv_comp_inv [CompleteSpace E] :
   have h₁ := frameDerivWord_comp hR (-·) hf hi hneg v
   have h₂ := frameDerivWord_comp contMDiff_mulInvariantVectorField_infty (-·)
     (hf.frameDerivWord hR (v.map (-·))) hi hneg' w
-  refine (congrArg _ h₁).trans (h₂.trans ?_)
-  rw [← invariantDeriv_eq_frameDerivWord_frameDerivWord hf]
-  rfl
+  rw [show (fun x ↦ f x⁻¹) = f ∘ (·⁻¹) from rfl, invariantDeriv_def, h₁, h₂,
+    ← invariantDeriv_eq_frameDerivWord_frameDerivWord hf]
+  exact funext fun x ↦ comp_apply
 
 end Smooth
 
