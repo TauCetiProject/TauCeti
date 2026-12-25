@@ -148,6 +148,11 @@ namespace Composition
 
 variable {n : ℕ}
 
+/-- The only composition of `0` is the empty one. -/
+instance instUniqueZero : Unique (Composition 0) where
+  default := ones 0
+  uniq c := Composition.ext (by rw [c.blocks_eq_nil.mpr rfl, (ones 0).blocks_eq_nil.mpr rfl])
+
 /-- A block `k` of a composition of `n` and the number of blocks satisfy `k + c.length ≤ n + 1`,
 since each of the other blocks is at least `1`. In particular a composition with at least two
 blocks has all its blocks smaller than `n`. -/
