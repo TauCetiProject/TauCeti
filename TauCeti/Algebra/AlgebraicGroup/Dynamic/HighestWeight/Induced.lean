@@ -1,0 +1,247 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Richard Eager
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
+import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
+
+/-!
+# The highest weight of a representation induced from a character
+
+Let `G = Spec H` be an affine group, `π : H → R[X]` the coordinate map of a homomorphism
+`D(X) → G`, and `ψ` a cocharacter of `D(X)`, with `l = π.cocharacter ψ` the resulting cocharacter
+of `G`. For a character `χ` of a subgroup `B` of `G`, the induced representation `Ind_B^G χ`
+consists of the functions `F` on `G` with `F(b g) = χ(b) F(g)`, on which `G` acts by right
+translation. It is the subcomodule `GroupLike.leftWeightSubcomodule` of `H`.
+
+* Let `D(X) → G` factor through `B`, and let `B × U(l) → G` be dominant. Every nonzero
+  subrepresentation of `Ind_B^G χ` has exactly one highest weight, the restriction of `χ` to `D(X)`
+  (`BialgHom.isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot`). The base ring is a domain
+  over which `H` is flat.
+* In particular, over a field and for `G` smooth and connected, this holds for a character `χ` of
+  the opposite dynamic parabolic `P(-l)`, since the big cell `P(-l) × U(l) → G` is dense
+  (`BialgHom.isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot`).
+* Over a field, let `G` be smooth and connected, let the image of `D(X)` contain the centralizer
+  `Z(l)`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. A simple
+  representation has the highest weight `x` exactly when it embeds into `Ind_{P(-l)}^G χ`
+  (`BialgHom.isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule`).
+
+For a split connected reductive group with a split maximal torus `T = D(X)` and a cocharacter `ψ`
+that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and `U(l)` is the
+unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique simple
+subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the results
+here this is the simple representation of highest weight `x`. This file does not decide for which
+`x` the representation `∇(x)` is nonzero.
+
+An embedding of a representation into `Ind_{P(-l)}^G χ` is given by the matrix coefficients of a
+linear functional on which `P(-l)` acts through `χ`. When the image of `D(X)` contains `Z(l)`, and
+the weights `y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, such a functional is a
+coordinate along a nonzero vector of weight `x`
+(`BialgHom.exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt`).
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Propositions 22.22 and 22.27.
+-/
+
+public section
+
+open TauCeti TauCeti.Cocharacter TauCeti.DiagonalizableGroup
+open scoped TensorProduct
+
+namespace BialgHom
+
+/-! ### The highest weight of an induced representation -/
+
+section Weight
+
+variable {R H X D : Type*} [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H]
+  [Module.Flat R H] [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
+  {x : X} [AddCommMonoid D] [Module R D] [Coalgebra R D] {χ : GroupLike R D} {f : H →ₗc[R] D}
+  {r : D →ₗc[R] MonoidAlgebra R X}
+
+/-- **The weight of a highest weight vector in an induced representation.** Over a domain over which
+`H` is flat, let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant, in the
+sense that a function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter `l` of
+`G` given by `ψ`. The weight of a highest weight vector in `Ind_B^G χ` is the restriction of `χ` to
+`D(X)`. -/
+theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
+    (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
+      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul))
+    (hr : r.comp f = π.toCoalgHom) {v : H} (hv : π.IsHighestWeightVector ψ x v)
+    (hvχ : v ∈ χ.leftWeightSubcomodule f) : r χ.val = MonoidAlgebra.single x 1 := by
+  let q := (Bialgebra.Quotient.mkBialgHom (R := R)
+    (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
+  have hq : (q : H →ₗ[R] _) =
+      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
+    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of R H) _
+  -- A function in `Ind_B^G χ` that is fixed by `U(l)` and vanishes at the identity is zero.
+  have hε : Coalgebra.counit (R := R) v ≠ 0 := fun h ↦ hv.ne_zero <|
+    GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero (g := q) (ψ := 1)
+      (by rwa [hq]) hvχ (by rw [hq, GroupLike.val_one]; exact hv.lTensor_coact_eq_tmul_one) h
+  -- Up to the value at the identity, both sides are the restriction of `v` to `D(X)`.
+  have h := GroupLike.counit_smul_apply_eq_counit_smul_apply_of_mem_leftWeightSubcomodule
+    (g := π.toCoalgHom) (s := CoalgHom.id R _) (ψ := MonoidAlgebra.groupLikeOf R X x)
+    (hr.trans (CoalgHom.id_comp _).symm) hvχ
+    (by rw [MonoidAlgebra.val_groupLikeOf]
+        exact DiagonalizableGroup.mem_weightSpace.mp hv.mem_weightSpace)
+  rw [MonoidAlgebra.val_groupLikeOf, CoalgHom.id_apply] at h
+  exact smul_right_injective _ hε h
+
+/-- **The highest weight of an induced representation.** Over a domain over which `H` is flat,
+let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant, in the sense that a
+function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter `l` of `G` given by
+`ψ`. A nonzero subrepresentation of `Ind_B^G χ`, for instance `Ind_B^G χ` itself if it is nonzero,
+has exactly one highest weight, the restriction of `χ` to `D(X)`. -/
+theorem isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot
+    (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
+      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul))
+    (hr : r.comp f = π.toCoalgHom) {W : Subcomodule R H H} (hW : W ≤ χ.leftWeightSubcomodule f)
+    (hW₀ : W ≠ ⊥) : π.IsHighestWeight ψ W x ↔ r χ.val = MonoidAlgebra.single x 1 := by
+  have h {y : X} (hy : π.IsHighestWeight ψ W y) : r χ.val = MonoidAlgebra.single y 1 := by
+    obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hy
+    have hv₀ : W.subtype v ≠ 0 := (map_ne_zero_iff _ W.subtype_injective).mpr hv.ne_zero
+    refine (hv.map W.subtype hv₀).apply_val_eq_single_of_mem_leftWeightSubcomodule hfg hr ?_
+    rw [Subcomodule.subtype_apply]
+    exact hW v.property
+  refine ⟨h, fun hx ↦ ?_⟩
+  have : Nontrivial W :=
+    Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr hW₀)
+  obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ W
+  rwa [MonoidAlgebra.single_left_injective one_ne_zero (hx.symm.trans (h hy))]
+
+end Weight
+
+/-! ### Representations induced from the opposite parabolic -/
+
+section Parabolic
+
+universe u
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
+
+/-- **The highest weight of a representation induced from `P(-l)`.** Let `G` be smooth and connected
+over a field, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`, for the
+cocharacter `l` given by `ψ`. A nonzero subrepresentation of `Ind_{P(-l)}^G χ`, for instance
+`Ind_{P(-l)}^G χ` itself if it is nonzero, has the highest weight `x` and no other. -/
+theorem isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single x 1)
+    {W : Subcomodule k H H} (hW : W ≤ χ.leftWeightSubcomodule
+      (Bialgebra.Quotient.mkBialgHom (R := k)
+        (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom)
+    (hW₀ : W ≠ ⊥) {y : X} : π.IsHighestWeight ψ W y ↔ y = x := by
+  have hq : ((Bialgebra.Quotient.mkBialgHom (R := k)
+      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom : H →ₗ[k] _) =
+      (Ideal.Quotient.mkₐ k
+        (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap :=
+    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of k H) _
+  have hfg := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
+  rw [← hq] at hfg
+  rw [isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot hfg
+    (r := (Bialgebra.Quotient.liftBialgHom _ π
+      (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)).toCoalgHom)
+    (by rw [← comp_toCoalgHom, Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom]) hW hW₀]
+  exact ⟨fun h ↦ MonoidAlgebra.single_left_injective one_ne_zero (h.symm.trans hχ),
+    fun h ↦ h ▸ hχ⟩
+
+/-- **A coordinate along a vector of highest `ψ`-weight is semi-invariant for
+`P(-l)`.** Over a field, let the image of `D(X)` contain the centralizer `Z(l)` of the cocharacter
+`l` given by `ψ`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. Let `v` be a
+nonzero vector of weight `x` in a representation all of whose other weights `y` satisfy
+`⟨y, ψ⟩ < ⟨x, ψ⟩`. Then there is a linear functional `φ` with `φ v = 1` and `φ (b m) = χ(b) φ(m)`
+for `b` in `P(-l)`. -/
+theorem exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single x 1)
+    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {v : V}
+    (hv : v ∈ weightSpace V π.toCoalgHom x) (hv₀ : v ≠ 0)
+    (hlt : ∀ y, y ≠ x → weightSpace V π.toCoalgHom y ≠ ⊥ → pairing y ψ < pairing x ψ) :
+    ∃ φ ∈ (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal
+      (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap.semiInvariantFunctionals χ.val V, φ v = 1 := by
+  obtain ⟨δ, hδ⟩ := exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero hψ
+  obtain ⟨h, hh⟩ := Ideal.Quotient.mk_surjective χ.val
+  have hπ : π h = MonoidAlgebra.single x 1 := by
+    rw [← hχ, ← hh, Bialgebra.Quotient.liftBialgHom_mk]
+  have hδx : δ (MonoidAlgebra.single x 1) = χ.val := by
+    rw [← hπ, ← mk_conjugationCoeff_zero_eq_val _ hh]
+    simpa using LinearMap.congr_fun hδ h
+  -- The lowest weight of `V` for `-l` is `⟨x, ψ⁻¹⟩`, and its weight space is that of `x`.
+  have htop : (π.cocharacter ψ⁻¹).weightFiltration V (pairing x ψ⁻¹) = ⊤ := by
+    refine (π.cocharacter ψ⁻¹).weightFiltration_eq_top_iff.mpr fun n hn ↦ ?_
+    obtain ⟨y, rfl, hy⟩ : ∃ y, pairing y ψ⁻¹ = n ∧ weightSpace V π.toCoalgHom y ≠ ⊥ := by
+      simpa only [cocharacterWeightSpace_cocharacter, ne_eq, iSup_eq_bot, not_forall,
+        exists_prop] using hn
+    rw [pairing_inv_right, pairing_inv_right, neg_le_neg_iff]
+    rcases eq_or_ne y x with rfl | hyx
+    · exact le_rfl
+    · exact (hlt y hyx hy).le
+  have hspace : (π.cocharacter ψ⁻¹).cocharacterWeightSpace V (pairing x ψ⁻¹) ≤
+      weightSpace V π.toCoalgHom x := by
+    rw [cocharacterWeightSpace_cocharacter]
+    refine iSup₂_le fun y hy ↦ ?_
+    rw [pairing_inv_right, pairing_inv_right, neg_inj] at hy
+    by_cases hyx : y = x
+    · exact hyx ▸ le_rfl
+    · exact (not_not.mp fun hy₀ ↦ (hlt y hyx hy₀).ne hy).trans_le bot_le
+  obtain ⟨e, he⟩ := Module.Projective.exists_dual_eq_one k hv₀
+  refine ⟨_, comp_cocharacterWeightProj_mem_semiInvariantFunctionals _
+    (fun h hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh) htop (fun w hw ↦ ?_) e, ?_⟩
+  · rw [lTensor_coact_eq_tmul_of_comp_eq hδ (hspace hw), hδx]
+  · rw [LinearMap.comp_apply, cocharacterWeightProj_of_mem _
+      (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ⁻¹ x hv), he]
+
+/-- **The simple representation of highest weight `x` is the one that embeds into the induced
+representation.** Let `G` be smooth and connected over a field, let the image of `D(X)` contain the
+centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a character of `P(-l)` with
+restriction `x` to `D(X)`. A simple representation of `G` has the highest weight `x` exactly when
+there is an injective morphism from it to `Ind_{P(-l)}^G χ`. -/
+theorem isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single x 1)
+    {L : Type*} [AddCommGroup L] [Module k L] [Comodule k H L]
+    [IsSimpleOrder (Subcomodule k H L)] :
+    π.IsHighestWeight ψ L x ↔ ∃ φ : Comodule.Hom k H L (χ.leftWeightSubcomodule
+      (Bialgebra.Quotient.mkBialgHom (R := k)
+        (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom),
+      Function.Injective φ := by
+  constructor
+  · intro hx
+    obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
+    obtain ⟨φ, hφ, hφv⟩ := exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+      hψ hχ hv.mem_weightSpace hv.ne_zero fun y hyx hy ↦ hx.pairing_lt hψ hyx hy
+    have hc : Comodule.matrixCoefficientHom (C := H) φ ≠ 0 := fun h ↦ zero_ne_one (α := k) <| by
+      rw [← hφv, ← φ.counit_comp_matrixCoefficientHom (C := H), h]
+      simp
+    refine ⟨(Comodule.matrixCoefficientHom φ).codRestrict _ fun m ↦ ?_, fun m m' h ↦
+      (Comodule.Hom.injective_or_eq_zero _).resolve_right hc ?_⟩
+    · rw [Comodule.matrixCoefficientHom_apply]
+      refine GroupLike.matrixCoefficient_mem_leftWeightSubcomodule (fun m ↦ ?_) m
+      simpa using LinearMap.mem_semiInvariantFunctionals.mp hφ m
+    · simpa using congrArg Subtype.val h
+  · rintro ⟨φ, hφ⟩
+    have := Comodule.nontrivial_of_isSimpleOrder k H L
+    obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ L
+    obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hy
+    have hφv := hv.map φ ((map_ne_zero_iff φ hφ).mpr hv.ne_zero)
+    have hne := Submodule.nontrivial_iff_ne_bot.mp (nontrivial_of_ne _ _ hφv.ne_zero)
+    exact (isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot hχ le_rfl
+      (Subcomodule.toSubmodule_eq_bot.not.mp hne)).mp hφv.isHighestWeight ▸ hy
+
+end Parabolic
+
+end BialgHom
