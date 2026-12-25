@@ -376,6 +376,28 @@ lemma map_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     map F φ (of φ m f) = of (φ ⋙ F) m (Functor.LaxMonoidal.ε F ≫ F.map f) := by
   simp [map]
 
+/-- The identity functor induces the identity of the graded central ring. -/
+@[simp]
+lemma map_id_apply (x : GradedCentralRing φ) : map (𝟭 C) φ x = x := by
+  induction x using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | of m f =>
+    -- The family `φ ⋙ 𝟭 C` is `φ` by definition.
+    exact (map_of (𝟭 C) φ f).trans (congrArg (of φ m) (by simp))
+  | add x y hx hy => exact (map_add _ x y).trans (congrArg₂ _ hx hy)
+
+/-- The map induced by a composite functor is the composite of the induced maps. -/
+lemma map_comp_apply {E : Type*} [Category* E] [Preadditive E] [MonoidalCategory E] (G : D ⥤ E)
+    [G.LaxMonoidal] [G.Additive] (x : GradedCentralRing φ) :
+    map (F ⋙ G) φ x = map G (φ ⋙ F) (map F φ x) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp only [map_zero]
+  | of m f =>
+    rw [map_of, map_of, map_of]
+    -- The families `φ ⋙ F ⋙ G` and `(φ ⋙ F) ⋙ G` are equal by definition.
+    exact congrArg (of (φ ⋙ F ⋙ G) m) (by simp)
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- For a monoidal functor `F`, the map between graded central rings extends the ring homomorphism
 `F.mapEndTensorUnit` between the central rings. -/
 @[simp]

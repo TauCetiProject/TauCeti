@@ -356,6 +356,17 @@ theorem endTensorUnitMulEquiv_apply (X : C) [IsInvertible X] (r : End (𝟙_ C))
     Functor.FullyFaithful.mulEquivEnd_apply_asHom, curriedTensor_obj_map,
     TauCeti.scalarRightHom_apply_asHom]
 
+/-- The scalar given by an endomorphism `f` of an invertible object acts as `f`. -/
+@[simp]
+theorem scalarRightHom_endTensorUnitMulEquiv_symm (X : C) [IsInvertible X] (f : End X) :
+    TauCeti.scalarRightHom X ((endTensorUnitMulEquiv X).symm f) = f := by
+  rw [← endTensorUnitMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- A scalar is determined by its action on an invertible object. -/
+theorem scalarRightHom_injective (X : C) [IsInvertible X] :
+    Function.Injective (TauCeti.scalarRightHom X) := fun r s h ↦
+  (endTensorUnitMulEquiv X).injective <| by simpa using h
+
 /-! ### The self-braiding of an invertible object -/
 
 section Braided
@@ -373,8 +384,8 @@ noncomputable def selfBraidingScalar : 𝟙_ C ⟶ 𝟙_ C :=
 /-- The self-braiding of an invertible object is the action of `selfBraidingScalar`. -/
 theorem braiding_eq_selfBraidingScalar :
     (β_ X X).hom = (ρ_ (X ⊗ X)).inv ≫ (X ⊗ X) ◁ selfBraidingScalar X ≫ (ρ_ (X ⊗ X)).hom := by
-  rw [selfBraidingScalar, ← TauCeti.scalarRightHom_apply_asHom, ← endTensorUnitMulEquiv_apply,
-    MulEquiv.apply_symm_apply]
+  rw [selfBraidingScalar, ← TauCeti.scalarRightHom_apply_asHom,
+    scalarRightHom_endTensorUnitMulEquiv_symm]
 
 /-- The defining property of `selfBraidingScalar`, read through the right unitor. -/
 theorem whiskerLeft_selfBraidingScalar :
@@ -386,9 +397,10 @@ theorem eq_selfBraidingScalar_iff (ε : 𝟙_ C ⟶ 𝟙_ C) :
     ε = selfBraidingScalar X ↔
       (β_ X X).hom = (ρ_ (X ⊗ X)).inv ≫ (X ⊗ X) ◁ ε ≫ (ρ_ (X ⊗ X)).hom := by
   refine ⟨fun h ↦ h ▸ braiding_eq_selfBraidingScalar X, fun h ↦ ?_⟩
-  rw [← TauCeti.scalarRightHom_apply_asHom (X ⊗ X) (.of ε), ← endTensorUnitMulEquiv_apply] at h
-  rw [selfBraidingScalar, h]
-  exact congrArg End.asHom ((endTensorUnitMulEquiv (X ⊗ X)).symm_apply_apply (.of ε)).symm
+  refine congrArg End.asHom (a₁ := .of ε) (a₂ := .of (selfBraidingScalar X))
+    (scalarRightHom_injective (X ⊗ X) (End.ext ?_))
+  rw [TauCeti.scalarRightHom_apply_asHom, TauCeti.scalarRightHom_apply_asHom, ← h,
+    braiding_eq_selfBraidingScalar]
 
 /-- The self-braiding of the unit is the identity, so its scalar is the identity. -/
 @[simp]

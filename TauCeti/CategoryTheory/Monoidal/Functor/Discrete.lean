@@ -119,4 +119,9 @@ instance : IsIso φ.discreteε := inferInstanceAs (IsIso (ε φ))
 instance {m n k : M} (h : m + n = k) : IsIso (φ.discreteμ h) :=
   inferInstanceAs (IsIso (φ.discreteμIso h).hom)
 
+@[simp]
+lemma discreteμIso_inv {m n k : M} (h : m + n = k) :
+    (φ.discreteμIso h).inv = CategoryTheory.inv (φ.discreteμ h) := by
+  simp only [← discreteμIso_hom, IsIso.Iso.inv_hom]
+
 end CategoryTheory.Functor

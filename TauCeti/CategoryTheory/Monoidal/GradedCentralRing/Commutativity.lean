@@ -83,11 +83,9 @@ noncomputable def braidingSign (m n : M) : (End (𝟙_ C))ˣ :=
 `φ (m + n) ≅ φ n ⊗ φ m ≅ φ m ⊗ φ n ≅ φ (m + n)` of its definition. -/
 private theorem scalarRightHom_braidingSign (m n : M) :
     (scalarRightHom (φ.obj ⟨m + n⟩) (braidingSign φ m n)).asHom =
-      (φ.discreteμIso (add_comm n m)).inv ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).inv ≫
+      inv (φ.discreteμ (add_comm n m)) ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).inv ≫
         φ.discreteμ rfl := by
-  rw [← endTensorUnitMulEquiv_apply, ← Units.coe_mapEquiv, braidingSign,
-    MulEquiv.apply_symm_apply]
-  simp
+  simp [braidingSign]
 
 /-- The defining property of the sign: the structure map `φ m ⊗ φ n ⟶ φ k` is the braiding followed
 by the structure map `φ n ⊗ φ m ⟶ φ k` and the action of the sign. -/
@@ -96,8 +94,7 @@ theorem braiding_comp_discreteμ_comp_braidingSign {m n k : M} (h : m + n = k) (
     (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ≫ φ.discreteμ h' ≫
       (scalarRightHom (φ.obj ⟨k⟩) (braidingSign φ m n)).asHom = φ.discreteμ h := by
   subst h
-  rw [scalarRightHom_braidingSign, ← φ.discreteμIso_hom h', Iso.hom_inv_id_assoc,
-    Iso.hom_inv_id_assoc]
+  rw [scalarRightHom_braidingSign, IsIso.hom_inv_id_assoc, Iso.hom_inv_id_assoc]
 
 /-- `braidingSign φ m n` is the only scalar that relates the two structure maps. -/
 theorem eq_braidingSign_iff {m n k : M} (h : m + n = k) (h' : n + m = k) (r : End (𝟙_ C)) :
@@ -105,7 +102,7 @@ theorem eq_braidingSign_iff {m n k : M} (h : m + n = k) (h' : n + m = k) (r : En
       (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ≫ φ.discreteμ h' ≫
         (scalarRightHom (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h := by
   rw [← braiding_comp_discreteμ_comp_braidingSign φ h h', cancel_epi, cancel_epi, ← End.ext_iff,
-    ← endTensorUnitMulEquiv_apply, ← endTensorUnitMulEquiv_apply, EmbeddingLike.apply_eq_iff_eq]
+    (scalarRightHom_injective _).eq_iff]
 
 /-- The sign is multiplicative in the first degree. -/
 theorem braidingSign_add_left (m m' n : M) :
@@ -157,10 +154,8 @@ omit [BraidedCategory C] in
 private theorem eq_one_of_discreteμ_comp {m n k : M} (h : m + n = k) {r : End (𝟙_ C)}
     (hr : φ.discreteμ h ≫ (scalarRightHom (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h) :
     r = 1 :=
-  (EmbeddingLike.map_eq_one_iff (f := endTensorUnitMulEquiv (φ.obj ⟨k⟩))).1 <|
-    End.ext <| by
-      rw [endTensorUnitMulEquiv_apply, ← cancel_epi (φ.discreteμ h), hr, End.one_asHom,
-        Category.comp_id]
+  scalarRightHom_injective (φ.obj ⟨k⟩) <| End.ext <| by
+    rw [map_one, ← cancel_epi (φ.discreteμ h), hr, End.one_asHom, Category.comp_id]
 
 /-- The sign of the degree zero with any degree is trivial. -/
 @[simp]
