@@ -31,10 +31,16 @@ translates `x ↦ (y ↦ f (x⁻¹ * y))` form a totally bounded subset of the s
 * `BoundedContinuousFunction.IsAlmostPeriodic`: total boundedness of the left-translate range.
 * `BoundedContinuousFunction.IsAlmostPeriodic.leftTranslate`,
   `BoundedContinuousFunction.IsAlmostPeriodic.rightTranslate`: invariance under translations.
+  The `iff` forms are `BoundedContinuousFunction.isAlmostPeriodic_leftTranslate_iff` and
+  `BoundedContinuousFunction.isAlmostPeriodic_rightTranslate_iff`.
 * `BoundedContinuousFunction.IsAlmostPeriodic.compContinuous`: stability under precomposition with
   a continuous homomorphism of groups with separately continuous multiplication.
 * `TauCeti.almostPeriodicFunctions`: the star subalgebra of complex-valued almost periodic
   functions.
+* `TauCeti.leftTranslate_mem_almostPeriodicFunctions`,
+  `TauCeti.rightTranslate_mem_almostPeriodicFunctions`,
+  `TauCeti.compContinuous_mem_almostPeriodicFunctions`: the star subalgebra is stable under
+  translations and under precomposition with continuous homomorphisms.
 * `TauCeti.isClosed_almostPeriodicFunctions`: this star subalgebra is closed.
 
 ## References
@@ -196,6 +202,20 @@ theorem dist_rightTranslate (x : G) (f g : G →ᵇ E) :
       (lipschitz_compContinuous (ContinuousMap.mulRight y)).dist_le_mul f g
   exact (h x f g).antisymm (by simpa using h x⁻¹ (rightTranslate x f) (rightTranslate x g))
 
+/-- Left translation preserves the supremum norm. -/
+@[simp]
+theorem norm_leftTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
+    ‖leftTranslate x f‖ = ‖f‖ := by
+  have h : leftTranslate x (0 : G →ᵇ E) = 0 := by ext; simp
+  simpa [h] using dist_leftTranslate x f 0
+
+/-- Right translation preserves the supremum norm. -/
+@[simp]
+theorem norm_rightTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
+    ‖rightTranslate x f‖ = ‖f‖ := by
+  have h : rightTranslate x (0 : G →ᵇ E) = 0 := by ext; simp
+  simpa [h] using dist_rightTranslate x f 0
+
 /-- Left and right translations commute. -/
 theorem leftTranslate_rightTranslate (x y : G) (f : G →ᵇ E) :
     leftTranslate x (rightTranslate y f) = rightTranslate y (leftTranslate x f) := by
@@ -307,6 +327,18 @@ theorem compContinuous {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyCon
 
 end IsAlmostPeriodic
 
+/-- A left translate is almost periodic exactly when the function is. -/
+@[simp]
+theorem isAlmostPeriodic_leftTranslate_iff (x : G) {f : G →ᵇ E} :
+    IsAlmostPeriodic (leftTranslate x f) ↔ IsAlmostPeriodic f :=
+  ⟨fun h ↦ by simpa using h.leftTranslate x⁻¹, fun h ↦ h.leftTranslate x⟩
+
+/-- A right translate is almost periodic exactly when the function is. -/
+@[simp]
+theorem isAlmostPeriodic_rightTranslate_iff (x : G) {f : G →ᵇ E} :
+    IsAlmostPeriodic (rightTranslate x f) ↔ IsAlmostPeriodic f :=
+  ⟨fun h ↦ by simpa using h.rightTranslate x⁻¹, fun h ↦ h.rightTranslate x⟩
+
 end BoundedContinuousFunction
 
 namespace TauCeti
@@ -330,6 +362,23 @@ noncomputable def almostPeriodicFunctions : StarSubalgebra ℂ (G →ᵇ ℂ) wh
 theorem mem_almostPeriodicFunctions_iff {f : G →ᵇ ℂ} :
     f ∈ almostPeriodicFunctions G ↔ IsAlmostPeriodic f :=
   Iff.rfl
+
+/-- The left translates of a member of `almostPeriodicFunctions G` are members. -/
+theorem leftTranslate_mem_almostPeriodicFunctions (x : G) {f : G →ᵇ ℂ}
+    (hf : f ∈ almostPeriodicFunctions G) : leftTranslate x f ∈ almostPeriodicFunctions G :=
+  IsAlmostPeriodic.leftTranslate x hf
+
+/-- The right translates of a member of `almostPeriodicFunctions G` are members. -/
+theorem rightTranslate_mem_almostPeriodicFunctions (x : G) {f : G →ᵇ ℂ}
+    (hf : f ∈ almostPeriodicFunctions G) : rightTranslate x f ∈ almostPeriodicFunctions G :=
+  IsAlmostPeriodic.rightTranslate x hf
+
+/-- Precomposition with a continuous homomorphism `H → G` maps `almostPeriodicFunctions G` into
+`almostPeriodicFunctions H`. -/
+theorem compContinuous_mem_almostPeriodicFunctions {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] (φ : H →ₜ* G) {f : G →ᵇ ℂ} (hf : f ∈ almostPeriodicFunctions G) :
+    f.compContinuous φ.toContinuousMap ∈ almostPeriodicFunctions H :=
+  IsAlmostPeriodic.compContinuous φ hf
 
 /-- The star subalgebra of almost periodic functions is closed. -/
 theorem isClosed_almostPeriodicFunctions :
