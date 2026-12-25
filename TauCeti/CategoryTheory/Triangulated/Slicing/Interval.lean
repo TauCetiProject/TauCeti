@@ -343,29 +343,21 @@ theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnec
   have := hU.compl.ordConnected
   intro E hE
   obtain ⟨F, hF⟩ := s.interval_iff.mp hE
-  let V := s.interval (I ∩ U)
-  let L := s.interval (I ∩ Uᶜ)
-  have step (i : Fin (F.n + 1)) : extensionProduct V L (F.obj i) := by
-    induction i using Fin.induction with
-    | zero => exact le_extensionProduct_left L _ (V.prop_of_isZero F.isZero_obj_zero)
-    | succ i ih =>
-      by_cases hi : F.phase i ∈ U
-      · -- All factors so far have phase in `U`, since the phases decrease.
-        apply le_extensionProduct_left L
-        apply F.prop_obj_of_forall_factor
-        intro j hj
-        have hji : j ≤ i := Fin.castSucc_lt_succ_iff.mp hj
-        exact s.P_le_interval (I := I ∩ U)
-          ⟨hF j, hU (F.phase_strictAnti.antitone hji) hi⟩ _ (F.mem_factor j)
-      · -- Append the new factor outside `U` to the lower part by the octahedral axiom.
-        obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-        have hL : L (F.factor i) := s.P_le_interval (I := I ∩ Uᶜ) ⟨hF i, hi⟩ _ (F.mem_factor i)
-        have h : extensionProduct (extensionProduct V L) L (F.obj i.succ) :=
-          ⟨_, _, _, _, _, hT, ih, hL⟩
-        rw [extensionProduct_assoc] at h
-        exact monotone_extensionProduct_right V
-          (extensionProduct_le_of_isTriangulatedClosed₂ le_rfl le_rfl) _ h
-  exact (extensionProduct V L).prop_of_iso F.isoTop (step _)
+  -- Cut the filtration after its factors with phase in `U`.
+  obtain ⟨k, hk⟩ : ∃ k : Fin (F.n + 1), ∀ i : Fin F.n, i.castSucc < k ↔ F.phase i ∈ U := by
+    by_cases h : ∀ i, F.phase i ∈ U
+    · exact ⟨Fin.last _, fun i ↦ iff_of_true i.castSucc_lt_last (h i)⟩
+    obtain ⟨i₀, hi₀⟩ := exists_minimal_of_wellFoundedLT (F.phase · ∉ U) (not_forall.1 h)
+    obtain ⟨k, hk⟩ := F.exists_castSucc_lt_iff_lt_phase (F.phase i₀)
+    exact ⟨k, fun i ↦ (hk i).trans
+      ⟨fun hi ↦ not_not.1 (hi₀.not_prop_of_lt (F.phase_strictAnti.lt_iff_gt.1 hi)),
+        fun hi ↦ lt_of_not_ge fun hle ↦ hi₀.prop (hU hle hi)⟩⟩
+  refine monotone_extensionProduct_left _ ?_ _ (F.extensionProduct_singleton_obj k
+    (s.interval (I ∩ Uᶜ)) fun i hi ↦ s.P_le_interval (I := I ∩ Uᶜ)
+      ⟨hF i, (hk i).not.1 hi.not_gt⟩ _ (F.mem_factor i))
+  rintro _ ⟨⟩
+  exact F.prop_obj_of_forall_factor _ k fun j hj ↦
+    s.P_le_interval (I := I ∩ U) ⟨hF j, (hk j).1 hj⟩ _ (F.mem_factor j)
 
 /-- For an upper set `U` of phases, every object admits a truncation triangle with phases in
 `U` on the left and in its complement on the right. -/
