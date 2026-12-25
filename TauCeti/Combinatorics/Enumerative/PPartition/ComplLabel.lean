@@ -101,6 +101,7 @@ theorem complLabel_def (γ : P → L) (t : P) : complLabel γ t = #{s | γ t < �
 
 /-- The complementary labelling takes values below the number of elements, since `t` itself is not
 counted in `complLabel γ t`. -/
+@[simp]
 theorem complLabel_lt_card (t : P) : complLabel γ t < Fintype.card P :=
   strictRank_lt_card _ t
 
@@ -144,6 +145,7 @@ theorem complLabel_injective (hγ : Injective γ) : Injective (complLabel γ) :=
 /-- **The complementary labelling of the complementary labelling** is the strict rank of `γ`: it
 sends `t` to the number `#{s | γ s < γ t}` of elements with a smaller label, so it compares
 elements in the order of `γ` (`TauCeti.strictRank_lt_strictRank_iff`). -/
+@[simp]
 theorem complLabel_complLabel_eq_strictRank : complLabel (complLabel γ) = strictRank γ :=
   funext fun t => by
     simp only [complLabel_def (complLabel γ), complLabel_lt_complLabel_iff, strictRank_def]
