@@ -53,7 +53,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {n : WithTop ℕ∞} {k : ℕ} {α : ℝ≥0} [IsManifold I n M] [IsManifold I (k + 1) M]
 
-omit [IsManifold I (k + 1) M] in
+omit [IsRCLikeNormedField 𝕜] [IsManifold I (k + 1) M] in
 /-- The Hölder bound on the coordinate derivative of `f` in the chart at `y`, read on the image of
 the coordinate set `K` in the model vector space. -/
 theorem MemChartHolder.holderOnWith_image {hk : k ≤ n} {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯} {y : M}
@@ -67,6 +67,7 @@ theorem MemChartHolder.holderOnWith_image {hk : k ≤ n} {f : C^n⟮I, M; 𝓘(�
   simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
     Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
 
+omit [IsRCLikeNormedField 𝕜] in
 /-- Let `U` be an open set whose points in the range of `I` lie in the overlap of the charts at `x`
 and `y`. On `U`, the coordinate derivative of `f` in the chart at `x` is the derivative, within the
 points of `U` in the range of `I`, of `f` read in the chart at `y` and composed with the transition
