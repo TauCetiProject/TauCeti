@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Assoc
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 public import TauCeti.RepresentationTheory.Tensor.Pi.Discrete
 public import TauCeti.RepresentationTheory.Tensor.Power
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
@@ -341,17 +341,11 @@ theorem resMap_eq_of_conj [LocallyCompactSpace G] (ψ : H →ₜ* G) (f' : M →
     (hf' : ∀ (y : H) (x : M), f' (ψ y • x) = y • f' x) (g : G)
     (hφ : ∀ y, ψ y = g⁻¹ * φ y * g) (hff' : ∀ x, f' x = f (g • x)) (n : ℕ) :
     resMap ψ f' hf' h n = resMap φ f hf h n := by
-  obtain ⟨c, B, hc, hB, hcB⟩ :=
-    ContinuousCohomology.exists_map_eq_id_conj_smul (DiagonalTensorPower G M h) g n
-  rw [← Category.id_comp (resMap φ f hf h n), ← hcB, resMap_def, resMap_def,
-    ← _root_.ContinuousCohomology.resMap_comp]
-  refine ContinuousCohomology.map_congr_of_hom_apply
-    (ContinuousMonoidHom.ext fun y ↦ (hφ y).trans (hc _).symm) _ _
+  rw [resMap_def, resMap_def]
+  refine ContinuousCohomology.resMap_eq_of_conj φ ψ g _ _ hφ
     (fun t : DiagonalTensorPower G M h ↦ ?_) n
-  -- evaluation of a composite morphism, as in `resMap_comp`
-  change (mapPair ψ f' hf' h).hom t = (mapPair φ f hf h).hom (B.hom t)
   have hcomp : f' = f.comp (DistribSMul.toAddMonoidHom M g) := AddMonoidHom.ext hff'
-  rw [hB, mapPair_hom_apply, mapPair_hom_apply, smul_eq_map, hcomp,
+  rw [ofDiscreteModule_ρ_apply_apply, mapPair_hom_apply, mapPair_hom_apply, smul_eq_map, hcomp,
     DiagonalTensorPower.map_comp (H := G), AddMonoidHom.comp_apply]
 
 /-- **The induced maps are multiplicative** for the cup products
