@@ -17,10 +17,11 @@ import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 # Bowen covering estimates for additive endomorphisms
 
 The Bowen ball at zero of a map fixing zero consists of the points whose iterates stay small in
-norm. Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
-A dynamical net packs disjoint translates of this ball. Its cardinality is therefore bounded by
-the reciprocal of the ball's Haar probability. The comparison between dynamical nets and covers
-also bounds the cardinality of a spanning set at twice the radius.
+norm. The Bowen balls of a continuous map are measurable
+(`TauCeti.measurableSet_dynEntourage_dist_lt_ball`), and those of an additive endomorphism are
+translates of the ball at zero. A dynamical net packs disjoint translates of this ball. Its
+cardinality is therefore bounded by the reciprocal of the ball's Haar probability. The comparison
+between dynamical nets and covers also bounds the cardinality of a spanning set at twice the radius.
 -/
 
 public section
@@ -59,6 +60,17 @@ theorem dynEntourage_dist_lt_ball_eq_preimage_add (T : G →+ G) (r : ℝ) (n : 
   rw [dist_zero_right, neg_add_eq_sub, ← dist_eq_norm]
 
 end AddMonoidHom
+
+namespace TauCeti
+
+/-- The Bowen balls of a continuous map, for the strict distance inequality, are measurable. -/
+theorem measurableSet_dynEntourage_dist_lt_ball {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {T : X → X} (hT : Continuous T)
+    (ε : ℝ) (n : ℕ) (x : X) :
+    MeasurableSet ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) :=
+  (isOpen_dynEntourage_dist_lt_ball hT ε n x).measurableSet
+
+end TauCeti
 
 namespace MeasureTheory.Measure
 

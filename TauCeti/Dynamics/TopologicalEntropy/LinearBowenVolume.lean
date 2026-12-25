@@ -174,10 +174,9 @@ theorem log_inv_det_le_expGrowthInf_measure_linearBowenBall (μ : Measure E)
     (eventually_mem_nhdsWithin |>.mono fun r hr ↦ hL r hr)
   simpa only [L, one_pow, one_mul] using hle
 
-/-- A product decomposition gives a finite-horizon upper bound for the volume of a real Bowen ball:
-a point of the Bowen ball and its last iterate are bounded, so the component of the point in the
-second summand lies in the preimage of a bounded set under an iterate of the second block. No
-assumption on the growth of either block is needed. -/
+/-- For an endomorphism conjugate to a product `a × b` with `det b ≠ 0`, the volume of the real
+Bowen ball of radius `ρ` and horizon `n + 1` is at most `c * |det b|⁻¹ ^ n`, for a finite constant
+`c` independent of `n`. No assumption on `a` or on the growth of `b` is needed. -/
 theorem exists_measure_linearBowenBall_le_mul_pow (μ : Measure E) [μ.IsAddHaarMeasure]
     (e : (U × W) ≃ₗ[ℝ] E) (a : End ℝ U) (b : End ℝ W) (hb : LinearMap.det b ≠ 0) (ρ : ℝ) :
     ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ n : ℕ,
@@ -196,6 +195,8 @@ theorem exists_measure_linearBowenBall_le_mul_pow (μ : Measure E) [μ.IsAddHaar
     simp only [g]
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, det_conj, det_prodMap, map_one, one_mul,
       map_pow]
+  -- A point of the Bowen ball and its `n`-th iterate are bounded, which bounds the first component
+  -- of the point and the `n`-th iterate of its second component.
   have hsub : {x | ∀ k < n + 1, ‖(e.conj (a.prodMap b) ^ k) x‖ < ρ} ⊆ g ⁻¹' S := by
     intro x hx
     have h0 : ‖e.symm x‖ ≤ F * ρ := hef x (by simpa using hx 0 n.succ_pos)

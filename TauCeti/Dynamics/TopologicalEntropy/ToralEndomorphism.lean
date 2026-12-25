@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.TopologicalEntropy.AdditiveBowen
-import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -16,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 The coordinate quotient carries Lebesgue measure in a unit fundamental box to torus volume
 by `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`. It intertwines the real matrix action with
-the toral endomorphism by `TauCeti.toralEndomorphism_coe_pi`. The quotient does not
+the toral endomorphism by `TauCeti.semiconj_coe_mulVec_toralEndomorphism`. The quotient does not
 increase any coordinate norm. Hence the Lebesgue volume of a small real Bowen ball bounds the
 toral Bowen-ball volume from below. The packing estimate for additive endomorphisms then bounds
 spanning numbers. No determinant or invertibility assumption is needed.
@@ -35,12 +34,6 @@ open scoped ENNReal Function SetRel
 variable {ι : Type*} [Fintype ι]
 
 variable (A : Matrix ι ι ℤ)
-
-/-- The coordinate quotient intertwines the real matrix action with the toral endomorphism. -/
-private theorem semiconj_coe_mulVec_toralEndomorphism :
-    Function.Semiconj (fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
-      (fun x ↦ (A.map (Int.castRingHom ℝ)).mulVec x) (toralEndomorphism A) :=
-  fun x ↦ (toralEndomorphism_coe_pi A x).symm
 
 /-- The volume of a toral Bowen ball centered at zero is the Lebesgue volume of its preimage in the
 centered fundamental box. -/
@@ -79,8 +72,7 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
 
 /-- If the real matrix action maps the ball of radius `r` into the ball of radius half a period,
 then the toral Bowen ball of radius `r` centered at zero has volume at most that of the real Bowen
-ball: as long as the orbit of a small lift stays small, its norms are those of the orbit in the
-torus. -/
+ball. -/
 theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
     (hA : ∀ x : ι → ℝ, ‖x‖ < r → ‖(A.map (Int.castRingHom ℝ)).mulVec x‖ ≤ 1 / 2) (n : ℕ) :
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) ≤
@@ -90,7 +82,8 @@ theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
   refine measure_mono fun x hx ↦ ?_
   obtain ⟨hxC, hxQ⟩ := hx
   set L := fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x
-  -- The iterates have the norm of the toral iterates once they are at most `1 / 2`.
+  -- As long as the orbit of the lift `x` has norms at most `1 / 2`, these are the norms of the
+  -- orbit in the torus.
   have hlt (k : ℕ) (hk : k < n) (h : ‖L^[k] x‖ ≤ 1 / 2) : ‖L^[k] x‖ < r := by
     have hT : ‖(toralEndomorphism A)^[k] (fun i ↦ (x i : UnitAddCircle))‖ < r :=
       (dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).le hxC k hk

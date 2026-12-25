@@ -93,10 +93,11 @@ theorem lowerLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddT
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
   rw [lowerLocalEntropy_def]
-  refine Antitone.biSup_gt_eq_of_forall_le (fun _ _ hr ↦
+  refine Antitone.biSup_gt_eq_of_eqOn_Ioc (fun _ _ hr ↦
     liminf_le_liminf (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
-    fun r hr hrr₀ ↦ ?_
-  rw [liminf_atomInformation_div_eq, (h r hr hrr₀).2, ← EReal.coe_neg, neg_neg,
+    fun r hr ↦ ?_
+  beta_reduce
+  rw [liminf_atomInformation_div_eq, (h r hr.1 hr.2).2, ← EReal.coe_neg, neg_neg,
     EReal.real_coe_toENNReal]
 
 /-- **Upper local entropy of toral endomorphisms.** At every point of the torus, the upper local
@@ -107,10 +108,11 @@ theorem upperLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddT
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
   rw [upperLocalEntropy_def]
-  refine Antitone.biSup_gt_eq_of_forall_le (fun _ _ hr ↦
+  refine Antitone.biSup_gt_eq_of_eqOn_Ioc (fun _ _ hr ↦
     limsup_le_limsup (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
-    fun r hr hrr₀ ↦ ?_
-  rw [limsup_atomInformation_div_eq, (h r hr hrr₀).1, ← EReal.coe_neg, neg_neg,
+    fun r hr ↦ ?_
+  beta_reduce
+  rw [limsup_atomInformation_div_eq, (h r hr.1 hr.2).1, ← EReal.coe_neg, neg_neg,
     EReal.real_coe_toENNReal]
 
 /-- **Measure entropy of toral endomorphisms.** For an integer matrix `A` with `det A ≠ 0`, the
