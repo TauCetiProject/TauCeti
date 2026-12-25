@@ -123,14 +123,15 @@ private theorem exists_gammaPDF_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < α) 
 
 /-- **The normal–gamma conjugate update.** Let `0 < κ₀`, `0 < α` and `0 < β`, let the prior on pairs
 `(τ, μ)` be the normal–gamma law with parameters `m`, `κ₀`, `α`, `β`, and let the likelihood at
-`(τ, μ)` be the law of `n = Fintype.card ι` independent Gaussian observations of mean `μ` and
-variance `τ⁻¹`. Then for almost every `x` under the marginal law of the observations, the posterior
+almost every `(τ, μ)` be the law of `n = Fintype.card ι` independent Gaussian observations of mean
+`μ` and variance `τ⁻¹`. The prior gives no mass to `τ ≤ 0`, so the likelihood is arbitrary there.
+Then for almost every `x` under the marginal law of the observations, the posterior
 is the normal–gamma law with mean parameter `(κ₀ m + ∑ xᵢ) / (κ₀ + n)`, precision factor `κ₀ + n`,
 shape `α + n / 2` and rate `β + (∑ xᵢ² + κ₀ m² - (κ₀ m + ∑ xᵢ)² / (κ₀ + n)) / 2`. -/
 theorem posterior_normalGammaMeasure (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 0 < β)
     {π : Measure (ℝ × ℝ)} [IsFiniteMeasure π] {L : Kernel (ℝ × ℝ) (ι → ℝ)} [IsFiniteKernel L]
     (hπ : π = normalGammaMeasure m κ₀ α β)
-    (hL : ∀ p, L p = Measure.pi fun _ ↦ gaussianReal p.2 (p.1⁻¹).toNNReal) :
+    (hL : ∀ᵐ p ∂π, L p = Measure.pi fun _ ↦ gaussianReal p.2 (p.1⁻¹).toNNReal) :
     ∀ᵐ x ∂(L ∘ₘ π), (L†π) x =
       normalGammaMeasure ((κ₀ * m + ∑ i, x i) / (κ₀ + Fintype.card ι)) (κ₀ + Fintype.card ι)
         (α + Fintype.card ι / 2)
@@ -160,9 +161,9 @@ theorem posterior_normalGammaMeasure (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 
     hlik.aemeasurable (hπ.trans (normalGammaMeasure_eq_withDensity m hκ₀ α β)) ?_
     (.of_forall fun x ↦ normalGammaMeasure_eq_withDensity _ hκ _ _) (.of_forall fun x ↦ ?_)
   · -- The likelihood has a density at the positive precisions, that is, at almost every parameter.
-    rw [hπ]
-    filter_upwards [ae_pos_fst_normalGammaMeasure m κ₀ α β] with p hp
-    rw [hL, pi_gaussianReal_eq_withDensity_prod_gaussianPDF
+    have hpos : ∀ᵐ p ∂π, 0 < p.1 := hπ ▸ ae_pos_fst_normalGammaMeasure m κ₀ α β
+    filter_upwards [hL, hpos] with p hLp hp
+    rw [hLp, pi_gaussianReal_eq_withDensity_prod_gaussianPDF
       fun _ ↦ (Real.toNNReal_pos.2 (inv_pos.2 hp)).ne', volume_pi]
   · filter_upwards [Measure.quasiMeasurePreserving_fst.ae ((volume : Measure ℝ).ae_ne 0)] with p hp
     rcases hp.lt_or_gt with hp | hp
@@ -176,7 +177,7 @@ example [IsEmpty ι] (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 0 < β)
     (hL : ∀ p, L p = Measure.pi fun _ ↦ gaussianReal p.2 (p.1⁻¹).toNNReal) :
     ∀ᵐ x ∂(L ∘ₘ π), (L†π) x = π := by
   have hsq : κ₀ * m ^ 2 - (κ₀ * m) ^ 2 / κ₀ = 0 := by field_simp; ring
-  filter_upwards [posterior_normalGammaMeasure hκ₀ hα hβ hπ hL] with x hx
+  filter_upwards [posterior_normalGammaMeasure hκ₀ hα hβ hπ (.of_forall hL)] with x hx
   simpa [hπ, hsq, hκ₀.ne'] using hx
 
 /-- One observation `x` under the prior with parameters `0, 1, 1, 1` gives the posterior with
@@ -185,7 +186,7 @@ example {π : Measure (ℝ × ℝ)} [IsFiniteMeasure π] {L : Kernel (ℝ × ℝ
     [IsFiniteKernel L] (hπ : π = normalGammaMeasure 0 1 1 1)
     (hL : ∀ p, L p = Measure.pi fun _ ↦ gaussianReal p.2 (p.1⁻¹).toNNReal) :
     ∀ᵐ x ∂(L ∘ₘ π), (L†π) x = normalGammaMeasure (x 0 / 2) 2 (3 / 2) (1 + x 0 ^ 2 / 4) := by
-  filter_upwards [posterior_normalGammaMeasure one_pos one_pos one_pos hπ hL] with x hx
+  filter_upwards [posterior_normalGammaMeasure one_pos one_pos one_pos hπ (.of_forall hL)] with x hx
   rw [hx]
   congr 1 <;> simp <;> ring
 

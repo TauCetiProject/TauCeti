@@ -82,25 +82,28 @@ private instance (m κ₀ : ℝ) : IsMarkovKernel (meanKernel m κ₀) :=
   ⟨fun τ ↦ by rw [meanKernel_apply]; infer_instance⟩
 
 /-- The normal–gamma law is the composition-product of the Gamma law of the precision and any
-kernel `κ` that gives the Gaussian law of the mean at each precision. -/
-theorem normalGammaMeasure_eq_compProd {m κ₀ : ℝ} (α β : ℝ) {κ : Kernel ℝ ℝ}
-    (hκ : ∀ τ, κ τ = gaussianReal m ((κ₀ * τ)⁻¹).toNNReal) :
+s-finite kernel `κ` that gives the Gaussian law of the mean at almost every precision. -/
+theorem normalGammaMeasure_eq_compProd {m κ₀ α β : ℝ} {κ : Kernel ℝ ℝ} [IsSFiniteKernel κ]
+    (hκ : ∀ᵐ τ ∂gammaMeasure α β, κ τ = gaussianReal m ((κ₀ * τ)⁻¹).toNNReal) :
     normalGammaMeasure m κ₀ α β = gammaMeasure α β ⊗ₘ κ := by
-  have : IsMarkovKernel κ := ⟨fun τ ↦ by rw [hκ]; infer_instance⟩
-  simp only [normalGammaMeasure, Measure.compProd_eq_bind_prodMk, hκ, Measure.dirac_prod]
+  have h : κ =ᵐ[gammaMeasure α β] meanKernel m κ₀ := hκ.mono fun τ hτ ↦ by
+    rw [hτ, meanKernel_apply]
+  rw [Measure.compProd_congr h]
+  simp only [normalGammaMeasure, Measure.compProd_eq_bind_prodMk, meanKernel_apply,
+    Measure.dirac_prod]
 
 /-- For positive shape and rate the normal–gamma law is a probability measure. -/
 theorem isProbabilityMeasure_normalGammaMeasure (m κ₀ : ℝ) {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     IsProbabilityMeasure (normalGammaMeasure m κ₀ α β) := by
   have := isProbabilityMeasure_gammaMeasure hα hβ
-  rw [normalGammaMeasure_eq_compProd α β (meanKernel_apply m κ₀)]
+  rw [normalGammaMeasure_eq_compProd (.of_forall (meanKernel_apply m κ₀))]
   infer_instance
 
 /-- Under the normal–gamma law the precision has the Gamma law of shape `α` and rate `β`. -/
 @[simp]
 theorem fst_normalGammaMeasure (m κ₀ α β : ℝ) :
     (normalGammaMeasure m κ₀ α β).fst = gammaMeasure α β := by
-  rw [normalGammaMeasure_eq_compProd α β (meanKernel_apply m κ₀), Measure.fst_compProd]
+  rw [normalGammaMeasure_eq_compProd (.of_forall (meanKernel_apply m κ₀)), Measure.fst_compProd]
 
 /-- Under the normal–gamma law the precision is almost surely positive. -/
 theorem ae_pos_fst_normalGammaMeasure (m κ₀ α β : ℝ) :
@@ -119,12 +122,13 @@ theorem normalGammaMeasure_eq_withDensity (m : ℝ) {κ₀ : ℝ} (hκ₀ : 0 < 
   have : IsSFiniteKernel ((Kernel.const ℝ (volume : Measure ℝ)).withDensity g) :=
     Kernel.IsSFiniteKernel.withDensity _ fun _ _ ↦ gaussianPDF_ne_top
   -- At a positive precision the conditional variance is positive.
-  have hae : meanKernel m κ₀ =ᵐ[gammaMeasure α β] (Kernel.const ℝ volume).withDensity g := by
+  have hae : ∀ᵐ τ ∂gammaMeasure α β, (Kernel.const ℝ volume).withDensity g τ =
+      gaussianReal m ((κ₀ * τ)⁻¹).toNNReal := by
     filter_upwards [ae_pos_gammaMeasure α β] with τ hτ
-    rw [meanKernel_apply, Kernel.withDensity_apply _ hg, Kernel.const_apply,
+    rw [Kernel.withDensity_apply _ hg, Kernel.const_apply,
       gaussianReal_of_var_ne_zero _ (Real.toNNReal_pos.2 (by positivity)).ne']
-  rw [normalGammaMeasure_eq_compProd α β (meanKernel_apply m κ₀), Measure.compProd_congr hae,
-    gammaMeasure, Measure.withDensity_compProd_withDensity (measurable_gammaPDF α β) hg,
+  rw [normalGammaMeasure_eq_compProd hae, gammaMeasure,
+    Measure.withDensity_compProd_withDensity (measurable_gammaPDF α β) hg,
     Measure.compProd_const, Measure.volume_eq_prod]
 
 /-- **The marginal law of the mean.** Under the normal–gamma law the mean has the Student t law
@@ -154,7 +158,8 @@ theorem snd_normalGammaMeasure (m κ₀ : ℝ) {α β : ℝ} (hα : 0 < α) (hβ
     simpa [M, S] using h.symm
   calc (normalGammaMeasure m κ₀ α β).snd
       = (gammaMeasure α β).bind (meanKernel m κ₀) := by
-        rw [normalGammaMeasure_eq_compProd α β (meanKernel_apply m κ₀), Measure.snd_compProd]
+        rw [normalGammaMeasure_eq_compProd (.of_forall (meanKernel_apply m κ₀)),
+          Measure.snd_compProd]
     _ = ((gammaMeasure α β).bind fun τ ↦ multivariateGaussian M (τ⁻¹ • S)).map fun x ↦ x () := by
         rw [Measure.map_bind (measurable_multivariateGaussian_inv_smul M S).aemeasurable
           (by fun_prop)]
@@ -186,6 +191,7 @@ theorem measurable_normalGammaMeasure :
   convert (κ ⊗ₖ η).measurable with p
   rw [Kernel.compProd_apply_eq_compProd_sectR, Kernel.withDensity_apply _ hf, Kernel.const_apply,
     ← gammaMeasure]
-  exact normalGammaMeasure_eq_compProd _ _ fun τ ↦ by rw [Kernel.sectR_apply, Kernel.coe_mk]
+  exact normalGammaMeasure_eq_compProd (.of_forall fun τ ↦ by
+    rw [Kernel.sectR_apply, Kernel.coe_mk])
 
 end TauCeti.Probability
