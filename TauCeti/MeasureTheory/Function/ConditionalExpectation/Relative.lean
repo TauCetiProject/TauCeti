@@ -12,11 +12,11 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Group.NullSequence
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -844,29 +844,6 @@ theorem setLIntegral_eNorm_rpow_le [SigmaFinite (μ.trim hm)] (h : IsRelativeCon
   exact hle
 
 end IsRelativeCondExp
-
-/-- In an incomplete space, Mathlib's conditional expectation of a function that is not strongly
-`m`-measurable vanishes almost everywhere, by convention. -/
-private theorem condExp_ae_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
-    (hf : ¬StronglyMeasurable[m] f) : μ[f | m] =ᵐ[μ] 0 := by
-  by_cases hm : m ≤ m0
-  swap
-  · rw [condExp_of_not_le hm]
-  by_cases hμ : SigmaFinite (μ.trim hm)
-  swap
-  · rw [condExp_of_not_sigmaFinite hm hμ]
-  have h0 : condExpL1 hm μ f = 0 := by
-    by_cases h : CompleteSpace (Lp E 1 μ)
-    · have : Subsingleton (Lp E 1 μ) := not_nontrivial_iff_subsingleton.1 fun _ ↦
-        hE (completeSpace_of_completeSpace_Lp E 1 μ)
-      exact Subsingleton.elim _ _
-    · simp [condExpL1, setToFun, h]
-  rw [condExp_of_sigmaFinite hm, ite_eq_right hf]
-  split_ifs
-  · refine aestronglyMeasurable_condExpL1.ae_eq_mk.symm.trans ?_
-    rw [h0]
-    exact Lp.coeFn_zero E 1 μ
-  · rfl
 
 /-- Scaling the measure by a finite constant `c` does not change Mathlib's conditional expectation,
 up to a null set for the scaled measure. No integrability, σ-finiteness or completeness is needed:

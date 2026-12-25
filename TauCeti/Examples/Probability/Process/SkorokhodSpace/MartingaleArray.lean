@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.BrownianMotion.Basic
-public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Martingale.Difference.Array
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 public import TauCeti.Topology.Order.Cadlag.Modulus

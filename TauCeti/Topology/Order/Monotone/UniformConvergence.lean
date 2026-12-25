@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Basic
-import Mathlib.Topology.Order.Compact
 
 /-!
 # Uniform closeness of monotone functions to a continuous function
