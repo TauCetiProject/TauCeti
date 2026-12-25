@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
+import Mathlib.Algebra.Module.Torsion.Basic
 
 /-!
 # Completeness for a terminating adic filtration
 
 If a power of an ideal annihilates a module, its adic filtration terminates and every Cauchy
-sequence is eventually constant. In particular, quotients by powers of an ideal are complete
+sequence is eventually constant. In particular, the quotients `M / IᵏM` are `I`-adically complete
+(`TauCeti.isAdicComplete_quotient_pow_smul_top`), and quotients by powers of an ideal are complete
 for the image ideal, so Mathlib's completeness criterion makes these pairs henselian.
 -/
 
@@ -32,5 +34,12 @@ theorem isAdicComplete_of_pow_smul_eq_bot {k : ℕ}
     · exact hf h
     · have heq : f k = f n := by simpa [hk] using hf h
       rw [heq]
+
+/-- The quotient `M / IᵏM` is `I`-adically complete. -/
+instance isAdicComplete_quotient_pow_smul_top (k : ℕ) :
+    IsAdicComplete I (M ⧸ (I ^ k • ⊤ : Submodule R M)) :=
+  isAdicComplete_of_pow_smul_eq_bot (k := k) <| le_bot_iff.1 <|
+    Submodule.smul_le.2 fun r hr x _ ↦ by
+      simpa using Module.isTorsionBySet_quotient_ideal_smul M (I ^ k) (x := x) (a := ⟨r, hr⟩)
 
 end TauCeti
