@@ -34,6 +34,7 @@ integrable bounded function need not vanish at infinity.
 
 * `MeasureTheory.vanishesAtInfinity_iff_forall_exists_ae_norm_le`: the description by balls.
 * `MeasureTheory.VanishesAtInfinity.add`, `.neg`, `.sub`, `.const_smul`: the linear structure.
+* `MeasureTheory.VanishesAtInfinity.star`: the star of a function vanishing at infinity.
 * `MeasureTheory.vanishesAtInfinity_of_isBounded`: functions with bounded support.
 * `MeasureTheory.VanishesAtInfinity.smul_isBoundedUnder`,
   `MeasureTheory.VanishesAtInfinity.isBoundedUnder_smul`: products with essentially bounded
@@ -135,6 +136,21 @@ theorem VanishesAtInfinity.sub [ContinuousSub F] (hf : VanishesAtInfinity f μ)
   simpa [Pi.sub_def] using hf.sub hg
 
 end AddGroup
+
+section Star
+
+variable [AddMonoid F] [StarAddMonoid F] [ContinuousStar F]
+
+theorem VanishesAtInfinity.star (hf : VanishesAtInfinity f μ) :
+    VanishesAtInfinity (star f) μ := by
+  rw [vanishesAtInfinity_def] at hf ⊢
+  simpa [Pi.star_def] using hf.star
+
+@[simp]
+theorem vanishesAtInfinity_star_iff : VanishesAtInfinity (star f) μ ↔ VanishesAtInfinity f μ :=
+  ⟨fun h ↦ star_star f ▸ h.star, .star⟩
+
+end Star
 
 end Topology
 

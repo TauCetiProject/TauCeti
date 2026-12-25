@@ -222,7 +222,7 @@ theorem isCompactOperator_fourierMultiplierCLM_comp_multiplicationOperator
   -- It is the adjoint of `M_{conj V} T_{conj m}`.
   have hstar {a : Lp ℂ ∞ (volume : Measure E)} (ha : VanishesAtInfinity a volume) :
       VanishesAtInfinity (star a : Lp ℂ ∞ (volume : Measure E)) volume :=
-    ha.mono ((Lp.coeFn_star a).mono fun x hx ↦ by rw [hx, Pi.star_apply, norm_star])
+    ha.star.congr_ae (Lp.coeFn_star a).symm
   rw [← isCompactOperator_adjoint_iff, adjoint_comp, adjoint_fourierMultiplierCLM,
     adjoint_multiplicationOperator]
   exact isCompactOperator_multiplicationOperator_comp_fourierMultiplierCLM (hstar hV) (hstar hm)
