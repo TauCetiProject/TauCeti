@@ -24,7 +24,10 @@ of norm at most one is at most one in absolute value almost everywhere
 (`TauCeti.eNorm_integral_inner_le_lintegral_eNorm`). When `X` has norm at most one and is
 supported in a set `W`, the integral is an integral over `W`
 (`TauCeti.setIntegral_inner_eq_integral_of_tsupport_norm_subset`) and is bounded by the measure of
-`W` (`TauCeti.eNorm_integral_inner_le_measure`).
+`W` (`TauCeti.eNorm_integral_inner_le_measure`). So a linear functional on compactly supported
+continuous sections of a vector bundle that is represented by such an `η` and a measure finite on
+compact sets is bounded on the sections of norm at most one supported in a compact set
+(`TauCeti.exists_le_of_apply_eq_integral_inner_section`).
 
 For a vector bundle with continuous fibre norm, against a measure finite on compact sets and an
 a.e.-strongly measurable section of bounded norm, the fibre inner product with a compactly supported
@@ -79,8 +82,24 @@ theorem eNorm_integral_inner_le_measure (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
   rwa [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace (TotalSpace F E)]
-  [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E] [OpensMeasurableSpace B]
-  [SecondCountableTopology B] [IsFiniteMeasureOnCompacts μ]
+  [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- A functional represented by a measure finite on compact sets and a section of norm at most one
+almost everywhere is bounded on the sections of norm at most one supported in each compact set. -/
+theorem exists_le_of_apply_eq_integral_inner_section [IsFiniteMeasureOnCompacts μ]
+    {L : compactlySupportedSections F E →ₗ[ℝ] ℝ} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
+    (h : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
+    (K : Set B) (hK : IsCompact K) :
+    ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
+      tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C := by
+  refine ⟨μ.real K, fun X hXK hX ↦ ?_⟩
+  rw [h X]
+  refine (le_abs_self _).trans ?_
+  rw [← Real.norm_eq_abs, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
+
+variable [ContinuousFiberNorm F E] [OpensMeasurableSpace B] [SecondCountableTopology B]
+  [IsFiniteMeasureOnCompacts μ]
 
 /-- Against a measure finite on compact sets and an a.e.-strongly measurable section of norm at most
 `C` almost everywhere, the fibre inner product with a compactly supported continuous section is

@@ -108,7 +108,8 @@ theorem smul_mem_compactlySupportedSections {c : B → ℝ} (hc : Continuous c) 
     (fun x ↦ c x • X x) ∈ compactlySupportedSections F E :=
   continuous_smul_and_hasCompactSupport hc hX
 
-/-- Changing the model fibre does not change the compactly supported continuous sections. -/
+/-- Replacing the model fibre by one whose total space carries the topology induced from the old one
+along the identity of points does not change the compactly supported continuous sections. -/
 theorem _root_.Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace (TotalSpace F' E)]
     [FiberBundle F' E] [VectorBundle ℝ F' E]
