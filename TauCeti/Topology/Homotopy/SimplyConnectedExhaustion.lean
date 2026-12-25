@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Incompressible
+public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.Topology.Connected.Basic
 public import TauCeti.Topology.Connected.CompactExhaustion
 public import TauCeti.Topology.Retraction.ClosedCover
@@ -33,9 +33,9 @@ preconnected when the ambient space is preconnected (`RetractionExhaustion.isPre
 and simply connected when the ambient space is simply connected
 (`RetractionExhaustion.isSimplyConnected_stage`). A `RetractionExhaustion` is assembled from a
 compact exhaustion with closed stages and, for each stage, a locally finite closed cover with
-compatible piece retractions (`RetractionExhaustion.ofLocallyFiniteClosedCover`; the returned
-exhaustion has stages `K n` and base point `x₀`, recorded by its `_exhaustion`, `_stage` and
-`_basepoint` simp lemmas). In a noncompact space, the open interiors of the closed stages of a
+compatible piece maps into the stage (`RetractionExhaustion.ofLocallyFiniteClosedCover`; the
+returned exhaustion has stages `K n` and base point `x₀`, recorded by its `_exhaustion`, `_stage`
+and `_basepoint` simp lemmas). In a noncompact space, the open interiors of the closed stages of a
 compact exhaustion with closed stages are the stages of a `SimplyConnectedExhaustion` once each
 interior is simply connected (`CompactExhaustion.toSimplyConnectedExhaustion`). In a simply
 connected noncompact space, homotopy-retract data on the closed stages of a retraction exhaustion
@@ -70,7 +70,7 @@ the open exhaustion is formed by their interiors `interior (stage n)`.
   of a retraction exhaustion is simply connected.
 * `TauCeti.RetractionExhaustion.ofLocallyFiniteClosedCover`: a retraction exhaustion assembled
   from a compact exhaustion with closed stages and locally finite closed covers with compatible
-  piece retractions.
+  piece maps into the stage.
 * `CompactExhaustion.toSimplyConnectedExhaustion`: in a noncompact space, a compact exhaustion
   with closed stages and simply connected stage interiors gives a `SimplyConnectedExhaustion`.
 * `CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`: in a noncompact space, a compact
@@ -94,9 +94,10 @@ of those interiors from homotopy-retract data on the closed stages in a simply c
 ambient space. More generally,
 `CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract` derives the simple connectivity of
 the interiors from homotopy-retract data on closed simply connected stages of a compact exhaustion,
-using `TauCeti.simplyConnectedSpace_of_homotopyRetract` to transfer simple connectivity to the
-interiors. The retractions themselves are to be assembled from compatible maps on the pieces of a
-locally finite closed cover by `IsClosed.exists_retraction_of_locallyFinite_closed_cover` in
+using `ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id` to transfer simple
+connectivity to the interiors. The retractions themselves are to be assembled from compatible maps
+on the pieces of a locally finite closed cover by
+`IsClosed.exists_retraction_of_locallyFinite_closed_cover` in
 `TauCeti.Topology.Retraction.ClosedCover`; `RetractionExhaustion.ofLocallyFiniteClosedCover`
 performs this assembly for each stage. The construction of the bordered subsurfaces, the
 retractions onto their filled hulls and the homotopy-retract data is not part of this file.
@@ -243,8 +244,8 @@ compact exhaustion `K`, given closed, simply connected stages and homotopy-retra
 for each `n` there is a map `r : C(K n, interior (K n))` whose composite with
 `ContinuousMap.inclusion interior_subset` is homotopic to the identity of `interior (K n)`. Thus
 `interior (K n)` is a homotopy retract of the simply connected stage `K n`, which transfers simple
-connectivity to the interior by `TauCeti.simplyConnectedSpace_of_homotopyRetract`. The base point
-is `x₀`. -/
+connectivity to the interior by
+`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`. The base point is `x₀`. -/
 def toSimplyConnectedExhaustionOfHomotopyRetract [NoncompactSpace X] (K : CompactExhaustion X)
     (hK : ∀ n, IsClosed (K n)) (hsc : ∀ n, IsSimplyConnected (K n))
     {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
@@ -253,8 +254,8 @@ def toSimplyConnectedExhaustionOfHomotopyRetract [NoncompactSpace X] (K : Compac
     TauCeti.SimplyConnectedExhaustion X :=
   K.toSimplyConnectedExhaustion hK hx₀ fun n => by
     obtain ⟨r, hr⟩ := hret n
-    exact @TauCeti.simplyConnectedSpace_of_homotopyRetract (interior (K n)) (K n) _ _ (hsc n)
-      (ContinuousMap.inclusion interior_subset) r hr
+    exact @ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id
+      (interior (K n)) (K n) _ _ (hsc n) (ContinuousMap.inclusion interior_subset) r hr
 
 @[simp]
 theorem toSimplyConnectedExhaustionOfHomotopyRetract_stage [NoncompactSpace X]
@@ -339,11 +340,8 @@ of `X` with closed stages, and for each stage `n` let `Z n i` be a locally finit
 subsets of `X` which, together with `K n`, covers `X`. Let `r n i : C(Z n i, K n)` be maps into
 `K n` which agree on overlaps and fix `Z n i ∩ K n` pointwise. The returned `RetractionExhaustion`
 has underlying exhaustion `K` (so its stages are `K n`, see `_exhaustion` and `_stage`) and base
-point `x₀ ∈ interior (K 0)`; its retraction fields are
-obtained by applying `IsClosed.exists_retraction_of_locallyFinite_closed_cover` to each stage, so
-the existence of a retraction of `X` onto each `K n` fixing it pointwise is guaranteed by the cover
-and piece maps. Agreement of these retractions with the piece maps `r n i` is not recorded in the
-returned structure and cannot be recovered from it; for that agreement, see
+point `x₀ ∈ interior (K 0)`. Agreement of the stage retractions with the piece maps `r n i` is not
+recorded in the returned structure and cannot be recovered from it; for that agreement, see
 `IsClosed.exists_retraction_of_locallyFinite_closed_cover`. -/
 noncomputable def ofLocallyFiniteClosedCover (K : CompactExhaustion X)
     (hKclosed : ∀ n, IsClosed (K n))
@@ -356,6 +354,8 @@ noncomputable def ofLocallyFiniteClosedCover (K : CompactExhaustion X)
     (hr : ∀ n i (x : Z n i), (x : X) ∈ K n → (r n i x : X) = x)
     {x₀ : X} (hx₀ : x₀ ∈ interior (K 0)) :
     RetractionExhaustion X := by
+  -- The retraction at each stage is `IsClosed.exists_retraction_of_locallyFinite_closed_cover`
+  -- applied to that stage; the returned structure records only its existence.
   have hspec : ∀ n, ∃ ρ : C(X, K n), (∀ x : K n, ρ x = x) ∧
       ∀ i (x : Z n i), ρ (x : X) = r n i x := fun n =>
     (hKclosed n).exists_retraction_of_locallyFinite_closed_cover (Z n) (hZclosed n) (hfin n)

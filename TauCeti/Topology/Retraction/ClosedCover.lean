@@ -23,12 +23,12 @@ this cover by `Topology.IsCoherentWith.of_locallyFinite_closed_cover`.
 
 In the surface exhaustion theorem of Anghel–Stan (Theorem 12; see
 `TauCeti.Topology.Homotopy.SimplyConnectedExhaustion`), this is the gluing step that produces a
-retraction of the ambient space onto a compact closed stage from retractions on the pieces of a
-locally finite closed cover with compatible piece retractions. The piece maps can be obtained
-from cut-open presentations of the pieces, see `TauCeti.CutOpenData.exists_retraction` in
-`TauCeti.Topology.Retraction.CutOpen`; the cover and the compatibility of the piece maps are
-hypotheses here. The assembled stage retractions enter `TauCeti.RetractionExhaustion` through
-`RetractionExhaustion.ofLocallyFiniteClosedCover`.
+retraction of the ambient space onto a compact closed stage from compatible continuous maps
+`Z i → L` fixing `Z i ∩ L` pointwise, for a locally finite closed family `Z i` covering `X`
+together with `L`. The piece maps can be obtained from cut-open presentations of the pieces, see
+`TauCeti.CutOpenData.exists_retraction` in `TauCeti.Topology.Retraction.CutOpen`; the cover and the
+compatibility of the piece maps are hypotheses here. The assembled stage retractions enter
+`TauCeti.RetractionExhaustion` through `RetractionExhaustion.ofLocallyFiniteClosedCover`.
 
 ## Main results
 
