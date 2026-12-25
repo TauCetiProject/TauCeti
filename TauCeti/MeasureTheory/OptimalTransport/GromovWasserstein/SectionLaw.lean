@@ -294,7 +294,7 @@ end PseudoEMetricSpace
 
 section SectionLawMap
 
-variable [PseudoMetricSpace Z] [OpensMeasurableSpace Z]
+variable [PseudoEMetricSpace Z] [OpensMeasurableSpace Z]
 
 open scoped Classical in
 /-- The **section-law map** of a measured kernel into the Wasserstein space `P_p(Z)`: the outgoing
@@ -360,6 +360,12 @@ theorem kernelSectionLawWassersteinSpace_ae_eq_of_memLp {z : Z}
   simp only [coe_kernelSectionLawWassersteinSpace, hx, ↓reduceIte]
   rfl
 
+end SectionLawMap
+
+section Measurability
+
+variable [PseudoMetricSpace Z] [OpensMeasurableSpace Z] [IsProbabilityMeasure μ]
+
 /-- The section-law map of a measurable kernel is measurable, for every exponent `p`. -/
 theorem measurable_kernelSectionLawWassersteinSpace (p : ℝ≥0∞) (hω : Measurable ω) (z₀ : Z) :
     Measurable (kernelSectionLawWassersteinSpace p μ ω z₀) := by
@@ -388,7 +394,7 @@ theorem aemeasurable_kernelSectionLawWassersteinSpace (p : ℝ≥0∞)
   ⟨_, measurable_kernelSectionLawWassersteinSpace p hω.measurable_mk z₀,
     kernelSectionLawWassersteinSpace_congr_ae hω.ae_eq_mk⟩
 
-end SectionLawMap
+end Measurability
 
 section Polish
 
