@@ -330,11 +330,11 @@ theorem norm_pointwiseMap_nonlinearRemainder_sub_le {σ₀ M L r : ℝ} (hσ₀ 
     (hu : Continuous u) (hn : ∀ s, ∀ z ∈ closedBall (u s) r, DifferentiableAt ℝ n z)
     (hn' : ∀ s, ∀ z ∈ closedBall (u s) r, ‖fderiv ℝ n z - fderiv ℝ n (u s)‖ ≤ L * ‖z - u s‖)
     (hq : q ≠ ⊤) {x₁ x₂ : w.weightedSobolev q} (hx₁ : ‖x₁‖ ≤ √σ₀ * r) (hx₂ : ‖x₂‖ ≤ √σ₀ * r) :
-    ‖w.pointwiseMap q hq (nonlinearRemainder n u) x₁ -
-        w.pointwiseMap q hq (nonlinearRemainder n u) x₂‖ ≤
+    ‖w.pointwiseMap q hq (nonlinearRemainder ℝ n u) x₁ -
+        w.pointwiseMap q hq (nonlinearRemainder ℝ n u) x₂‖ ≤
       L * ((√σ₀)⁻¹ + M) / 2 * (‖x₁‖ + ‖x₂‖) * ‖x₁ - x₂‖ :=
   w.norm_pointwiseMap_sub_le q hσ₀ hσ hP (continuousOn_nonlinearRemainder hu hn hn')
-    (fun s _ _ ↦ norm_nonlinearRemainder_sub_le (hn s) (hn' s)) (nonlinearRemainder_zero n u) hq
+    (fun s _ _ ↦ norm_nonlinearRemainder_sub_le (hn s) (hn' s)) (nonlinearRemainder_zero ℝ n u) hq
     hx₁ hx₂
 
 end DegenerateEndWeight

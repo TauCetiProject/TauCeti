@@ -91,8 +91,8 @@ the quadratic correction argument. -/
 private theorem norm_pointwiseMap_nonlinearRemainder_sub_le_toNNReal (hu : Continuous u) :
     ∀ x ∈ closedBall (0 : w.weightedSobolev q) (√σ₀ * r),
       ∀ y ∈ closedBall (0 : w.weightedSobolev q) (√σ₀ * r),
-      ‖w.pointwiseMap q hq (nonlinearRemainder n u) x -
-          w.pointwiseMap q hq (nonlinearRemainder n u) y‖ ≤
+      ‖w.pointwiseMap q hq (nonlinearRemainder ℝ n u) x -
+          w.pointwiseMap q hq (nonlinearRemainder ℝ n u) y‖ ≤
         (L * ((√σ₀)⁻¹ + M)).toNNReal / 2 * (‖x‖ + ‖y‖) * ‖x - y‖ := fun x hx y hy ↦ by
   refine (w.norm_pointwiseMap_nonlinearRemainder_sub_le q hσ₀ hσ hPM hu hn hn' hq
     (mem_closedBall_zero_iff.1 hx) (mem_closedBall_zero_iff.1 hy)).trans ?_
@@ -107,14 +107,14 @@ private theorem intervalIntegral_inv_sqrt_weight_smul_add_linearizedCLM_add_poin
     {x : w.weightedSobolev q} (hx : ‖x‖ ≤ √σ₀ * r) (a b : ℝ) :
     ∫ s in a..b, (√(w.weight s))⁻¹ •
       ((w.ofMemLp q hq h₀ h₁ + w.linearizedCLM q hB x +
-        w.pointwiseMap q hq (nonlinearRemainder n u) x : w.weightedLp q) :
+        w.pointwiseMap q hq (nonlinearRemainder ℝ n u) x : w.weightedLp q) :
           PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
       w.evalCLM q b x - w.evalCLM q a x +
         ∫ s in a..b, (deriv u s + n (u s + w.evalCLM q s x)) := by
   have hNc := continuousOn_nonlinearRemainder hu.continuous hn hn'
   have hN (s : ℝ) (y z : E) := norm_nonlinearRemainder_sub_le (hn s) (hn' s) (x := y) (y := z)
-  have hN₀ := w.memLp_sqrt_weight_smul_apply q hσ₀ hσ hPM hNc hN (nonlinearRemainder_zero n u) hx
-  have hN₁ := w.memLp_weight_smul_proj_apply q hσ₀ hσ hPM hNc hN (nonlinearRemainder_zero n u) hx
+  have hN₀ := w.memLp_sqrt_weight_smul_apply q hσ₀ hσ hPM hNc hN (nonlinearRemainder_zero ℝ n u) hx
+  have hN₁ := w.memLp_weight_smul_proj_apply q hσ₀ hσ hPM hNc hN (nonlinearRemainder_zero ℝ n u) hx
   have hBx : Continuous fun s ↦ fderiv ℝ n (u s) (w.evalCLM q s x) :=
     hB.continuous.clm_apply (w.continuous_evalCLM_apply q x)
   have hg : Continuous fun s ↦ deriv u s + n (u s + w.evalCLM q s x) :=
@@ -150,7 +150,7 @@ with `N` the nonlinear part of `n` along `u`, if and only if `v = u + x` is diff
 theorem add_linearizedCLM_add_pointwiseMap_eq_zero_iff {x : w.weightedSobolev q}
     (hx : ‖x‖ ≤ √σ₀ * r) :
     w.ofMemLp q hq h₀ h₁ + w.linearizedCLM q hB x +
-        w.pointwiseMap q hq (nonlinearRemainder n u) x = 0 ↔
+        w.pointwiseMap q hq (nonlinearRemainder ℝ n u) x = 0 ↔
       ∀ s, HasDerivAt (fun s ↦ u s + w.evalCLM q s x) (-n (u s + w.evalCLM q s x)) s := by
   have key := w.intervalIntegral_inv_sqrt_weight_smul_add_linearizedCLM_add_pointwiseMap q hσ₀ hσ
     hPM hρ hP hu hn hn' hB hBK hPB hq h₀ h₁ hx
@@ -179,7 +179,7 @@ theorem add_linearizedCLM_add_pointwiseMap_eq_zero_iff {x : w.weightedSobolev q}
       refine (((h s).sub (hu' s)).congr_deriv (by abel)).congr_of_eventuallyEq
         (.of_forall fun t ↦ ?_)
       simp
-    refine w.ext_apply_zero hq (Lp.ext ?_)
+    refine w.ext_apply_zero (Lp.ext ?_)
     -- all interval integrals of the first component, divided by `σ^{1/2}`, vanish
     have hz := (w.locallyIntegrable_inv_sqrt_weight_smul q
       _).ae_eq_zero_of_forall_intervalIntegral_eq_zero fun a b ↦ by
@@ -205,10 +205,10 @@ theorem exists_mem_range_forall_hasDerivAt
     ∃ x ∈ range Q, ‖x‖ ≤ 2 * C * ‖w.ofMemLp q hq h₀ h₁‖ ∧
       ∀ s, HasDerivAt (fun s ↦ u s + w.evalCLM q s x) (-n (u s + w.evalCLM q s x)) s := by
   obtain ⟨x, hxQ, hx, hxe⟩ := exists_mem_range_norm_le_add_add_eq_zero
-    (D := w.linearizedCLM q hB) (N := w.pointwiseMap q hq (nonlinearRemainder n u))
+    (D := w.linearizedCLM q hB) (N := w.pointwiseMap q hq (nonlinearRemainder ℝ n u))
     (L := (L * ((√σ₀)⁻¹ + M)).toNNReal) hDQ hQ
     (w.norm_pointwiseMap_nonlinearRemainder_sub_le_toNNReal q hσ₀ hσ hPM hn hn' hq hu.continuous)
-    (w.pointwiseMap_zero q hq (nonlinearRemainder_zero n u)) hδ (by
+    (w.pointwiseMap_zero q hq (nonlinearRemainder_zero ℝ n u)) hδ (by
       rcases le_total 0 (L * ((√σ₀)⁻¹ + M)) with h | h
       · rwa [Real.coe_toNNReal _ h]
       · simp [Real.toNNReal_of_nonpos h])
@@ -231,7 +231,7 @@ theorem eq_of_forall_hasDerivAt {R : ℝ} (hRr : R ≤ √σ₀ * r)
     w.add_linearizedCLM_add_pointwiseMap_eq_zero_iff q hσ₀ hσ hPM hρ hP hu hn hn' hB hBK hPB hq h₀
       h₁ (hz.trans hRr)
   refine eq_of_add_add_eq_zero (D := w.linearizedCLM q hB)
-    (N := w.pointwiseMap q hq (nonlinearRemainder n u))
+    (N := w.pointwiseMap q hq (nonlinearRemainder ℝ n u))
     (L := (L * ((√σ₀)⁻¹ + M)).toNNReal) hDQ hQ
     (w.norm_pointwiseMap_nonlinearRemainder_sub_le_toNNReal q hσ₀ hσ hPM hn hn' hq hu.continuous)
     hRr ?_ hx hy hxQ ((hiff hx).2 hxu) hyQ ((hiff hy).2 hyu)
