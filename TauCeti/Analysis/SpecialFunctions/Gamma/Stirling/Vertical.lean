@@ -75,7 +75,7 @@ Negative `t` reduces to positive `t` by `Γ(conj s) = conj (Γ s)`.
   `0 < u ≤ x ≤ v`.
 * `TauCeti.exists_norm_Gamma_add_vertical_strip_le`,
   `TauCeti.exists_norm_inv_Gamma_add_vertical_strip_le`,
-  `TauCeti.exists_norm_inv_Gamma_add_vertical_strip_rpow_le`: bounds for the shifted values
+  `Complex.exists_norm_inv_Gamma_add_vertical_strip_rpow_le`: bounds for the shifted values
   `‖Γ(w + x + i T)‖` (for `|T|` large) and `‖Γ(w + x + i T)⁻¹‖`, uniform in `x ∈ [A, B]`, of the
   form `C (1 + |T|) ^ K exp (-π |T| / 2)` and `C (1 + |T|) ^ K exp (π |T| / 2)`.
 * `TauCeti.exists_norm_inv_Gamma_vertical_strip_le`,
@@ -678,48 +678,30 @@ theorem exists_norm_inv_Gamma_add_vertical_strip_le (w : ℂ) (A B : ℝ) :
 /-- Shifted Stirling bound for the reciprocal Gamma function on a vertical strip, with the exact
 power: for `w : ℂ` there is `C` with
 `‖(Γ (w + s))⁻¹‖ ≤ C (1 + |Im s|) ^ (1/2 - Re w - Re s) exp (π |Im s| / 2)` for `a ≤ Re s ≤ b`. -/
-theorem exists_norm_inv_Gamma_add_vertical_strip_rpow_le (w : ℂ) (a b : ℝ) :
+theorem _root_.Complex.exists_norm_inv_Gamma_add_vertical_strip_rpow_le (w : ℂ) (a b : ℝ) :
     ∃ C > 0, ∀ s : ℂ, s.re ∈ Icc a b →
       ‖(Complex.Gamma (w + s))⁻¹‖ ≤
         C * (1 + |s.im|) ^ (1 / 2 - w.re - s.re) * Real.exp ((π / 2) * |s.im|) := by
   obtain ⟨C₀, hC₀, h⟩ := exists_norm_inv_Gamma_vertical_strip_le (w.re + a) (w.re + b)
-  set m := |w.im|
-  have hm : 1 ≤ 1 + m := le_add_of_nonneg_right (abs_nonneg _)
   set E := |1 / 2 - w.re| + max |a| |b|
-  refine ⟨C₀ * (1 + m) ^ E * Real.exp ((π / 2) * m), by positivity, fun s hs ↦ ?_⟩
-  set e := 1 / 2 - w.re - s.re with he
-  have heE : |e| ≤ E := (abs_sub _ _).trans (add_le_add le_rfl (abs_le_max_abs_abs hs.1 hs.2))
-  have hup : 1 + |w.im + s.im| ≤ (1 + m) * (1 + |s.im|) := by
-    nlinarith [abs_add_le w.im s.im, abs_nonneg w.im, abs_nonneg s.im]
-  have hlow : 1 + |s.im| ≤ (1 + m) * (1 + |w.im + s.im|) := by
-    have h1 := abs_sub (w.im + s.im) w.im
-    rw [add_sub_cancel_left] at h1
-    nlinarith [abs_nonneg w.im, abs_nonneg (w.im + s.im)]
-  -- the shift by `Im w` changes the power by a bounded factor, for either sign of the exponent
-  have hpow : (1 + |w.im + s.im|) ^ e ≤ (1 + m) ^ E * (1 + |s.im|) ^ e := by
-    have hmE : (1 + m) ^ |e| ≤ (1 + m) ^ E := Real.rpow_le_rpow_of_exponent_le hm heE
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right hmE (by positivity))
-    rcases le_or_gt 0 e with h0 | h0
-    · rw [abs_of_nonneg h0, ← Real.mul_rpow (by positivity) (by positivity)]
-      exact Real.rpow_le_rpow (by positivity) hup h0
-    · rw [abs_of_neg h0, Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity),
-        ← Real.mul_rpow (by positivity) (by positivity)]
-      exact Real.rpow_le_rpow_of_nonpos (by positivity)
-        ((inv_mul_le_iff₀ (by positivity)).2 hlow) h0.le
-  have hexp : Real.exp ((π / 2) * |w.im + s.im|) ≤
-      Real.exp ((π / 2) * m) * Real.exp ((π / 2) * |s.im|) := by
-    rw [← Real.exp_add, ← mul_add]
-    gcongr
-    exact abs_add_le _ _
+  refine ⟨C₀ * ((1 + |w.im|) ^ E * Real.exp (|π / 2| * |w.im|)), by positivity, fun s hs ↦ ?_⟩
+  have heE : |1 / 2 - w.re - s.re| ≤ E :=
+    (abs_sub _ _).trans (add_le_add le_rfl (abs_le_max_abs_abs hs.1 hs.2))
   have hs' := h (w + s) (by
     rw [add_re]; exact ⟨by linarith [hs.1], by linarith [hs.2]⟩)
-  rw [add_re, add_im, ← sub_sub, ← he] at hs'
+  rw [add_re, add_im, ← sub_sub] at hs'
+  -- shifting `Im s` by `Im w` changes the weight by a bounded factor
+  have hshift := one_add_abs_add_rpow_mul_exp_le (le_refl |w.im|) (1 / 2 - w.re - s.re) (π / 2)
+    s.im
+  have hE : (1 + |w.im|) ^ |1 / 2 - w.re - s.re| ≤ (1 + |w.im|) ^ E :=
+    Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg w.im]) heE
   calc ‖(Complex.Gamma (w + s))⁻¹‖
-      ≤ C₀ * (1 + |w.im + s.im|) ^ e * Real.exp ((π / 2) * |w.im + s.im|) := hs'
-    _ ≤ C₀ * ((1 + m) ^ E * (1 + |s.im|) ^ e) *
-          (Real.exp ((π / 2) * m) * Real.exp ((π / 2) * |s.im|)) := by gcongr
-    _ = C₀ * (1 + m) ^ E * Real.exp ((π / 2) * m) * (1 + |s.im|) ^ e *
-          Real.exp ((π / 2) * |s.im|) := by ring
+      ≤ C₀ * ((1 + |w.im + s.im|) ^ (1 / 2 - w.re - s.re) *
+          Real.exp ((π / 2) * |w.im + s.im|)) := by rw [← mul_assoc]; exact hs'
+    _ ≤ C₀ * ((1 + |w.im|) ^ E * Real.exp (|π / 2| * |w.im|) *
+          (1 + |s.im|) ^ (1 / 2 - w.re - s.re) * Real.exp ((π / 2) * |s.im|)) :=
+        mul_le_mul_of_nonneg_left (hshift.trans (by gcongr)) hC₀.le
+    _ = _ := by ring
 
 /-- Uniform upper bound for the derivative of the entire function `z ↦ (Γ z)⁻¹` across a vertical
 strip `a ≤ Re s ≤ b`:

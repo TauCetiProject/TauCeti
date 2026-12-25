@@ -21,6 +21,8 @@ neighbourhoods of `n` (`Complex.tendsto_of_forall_ne_intCast`).
 The complement contains every nonzero real number of absolute value below one, and each of its
 points differs from every integer (`Complex.integerComplement.ne_intCast`); conversely, a point
 that differs from every integer lies in it (`Complex.mem_integerComplement_of_forall_ne_intCast`).
+A complex number with nonzero imaginary part differs from every integer
+(`Complex.ne_intCast_of_im_ne_zero`).
 -/
 
 public section
@@ -69,5 +71,10 @@ theorem ofReal_mem_integerComplement_of_abs_lt_one {t : ℝ} (ht : |t| < 1)
   rw [abs_lt] at hklt
   have hk0 : k = 0 := by omega
   exact ht0 (by simpa [hk0] using he.symm)
+
+/-- A complex number with nonzero imaginary part differs from every integer. -/
+theorem ne_intCast_of_im_ne_zero {s : ℂ} (hs : s.im ≠ 0) (k : ℤ) : s ≠ k := by
+  rintro rfl
+  simp at hs
 
 end Complex

@@ -43,11 +43,9 @@ open scoped Real Topology
 
 namespace Complex
 
-variable {ν : ℂ}
-
 /-- The Barnes integral for `𝐇_ν(x)` converges absolutely: for real `x`, for `c` not an integer and
 `-1 < Re ν + 2 c`, the integrand is integrable along the line `Re s = c`. -/
-theorem integrable_struveH_mellinBarnes (x : ℝ) {c : ℝ} (hc : ∀ k : ℤ, c ≠ k)
+theorem integrable_struveH_mellinBarnes (ν : ℂ) (x : ℝ) {c : ℝ} (hc : ∀ k : ℤ, c ≠ k)
     (hνc : -1 < ν.re + 2 * c) :
     Integrable fun y : ℝ ↦ (π / sin (π * (c + y * I))) *
       (Gamma (3 / 2 + (c + y * I)) * Gamma (3 / 2 + ν + (c + y * I)))⁻¹ *
@@ -61,7 +59,7 @@ theorem integrable_struveH_mellinBarnes (x : ℝ) {c : ℝ} (hc : ∀ k : ℤ, c
 `-1 < c < 0` and `-1 < Re ν + 2 c`,
 `∫_{c-i∞}^{c+i∞} π / sin (π s) * (Γ(3/2 + s) Γ(3/2 + ν + s))⁻¹ * (x²/4)^s ds`
 `= -2πi (x/2)^{-ν-1} 𝐇_ν(x)`. At `x = 0` both sides are `0`. -/
-theorem struveH_mellinBarnes (x : ℝ) {c : ℝ} (hc : -1 < c) (hc0 : c < 0)
+theorem struveH_mellinBarnes (ν : ℂ) (x : ℝ) {c : ℝ} (hc : -1 < c) (hc0 : c < 0)
     (hνc : -1 < ν.re + 2 * c) :
     I * ∫ y : ℝ, (π / sin (π * (c + y * I))) *
       (Gamma (3 / 2 + (c + y * I)) * Gamma (3 / 2 + ν + (c + y * I)))⁻¹ *
