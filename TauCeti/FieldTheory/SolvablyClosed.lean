@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
@@ -37,7 +38,7 @@ More generally, a solvably closed field `F` has no nontrivial Galois extension w
 group, and a solvably closed field `Ω` receives, over `F`, every Galois extension with solvable
 group of any subfield `F ⊆ Ω`. A solvably closed field contains a primitive `n`-th root of unity,
 and every element of it has an `n`-th root, for every `n` that is invertible in it; in particular it
-has no ring homomorphism to `ℝ`, nor to any other ordered ring.
+has no ring homomorphism to `ℝ`, nor to any other semireal ring, such as an ordered one.
 
 ## Main definitions
 
@@ -55,8 +56,8 @@ has no ring homomorphism to `ℝ`, nor to any other ordered ring.
   no nontrivial finite abelian extension.
 * `IsSolvablyClosed.exists_pow_nat_eq`, `IsSolvablyClosed.hasEnoughRootsOfUnity`: `n`-th roots and
   primitive `n`-th roots of unity, for `n` invertible.
-* `IsSolvablyClosed.isEmpty_ringHom`: a solvably closed field has no ring homomorphism to an ordered
-  ring, in particular no real embedding.
+* `IsSolvablyClosed.isEmpty_ringHom`: a solvably closed field has no ring homomorphism to a
+  semireal ring, such as an ordered ring, in particular no real embedding.
 
 The definition and its basic API (`IsSolvablyClosed.of_isSepClosed`,
 `IsSolvablyClosed.splits_codomain`, `IsSolvablyClosed.exists_root`,
@@ -210,17 +211,17 @@ instance hasEnoughRootsOfUnity (n : ℕ) [NeZero (n : k)] : HasEnoughRootsOfUnit
     have : NeZero n := .of_neZero_natCast k
     rootsOfUnity.isCyclic k n
 
-/-- A solvably closed field has no ring homomorphism to an ordered ring `R`, in particular no real
-embedding: it contains a square root of `-1`. For a field algebraic over `ℚ` this says that it is
-totally imaginary. -/
-instance isEmpty_ringHom {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
-    IsEmpty (k →+* R) where
+/-- A solvably closed field has no ring homomorphism to a semireal semiring `R` (one in which
+`1 + s ≠ 0` for every sum of squares `s`), such as `ℝ` or any linearly ordered ring: it contains a
+square root `i` of `-1`, which would give `1 + φ i * φ i = 0`. In particular it has no real
+embedding; for a field algebraic over `ℚ` this says that it is totally imaginary. -/
+instance isEmpty_ringHom {R : Type*} [NonAssocSemiring R] [IsSemireal R] : IsEmpty (k →+* R) where
   false φ := by
-    have : CharZero k := φ.charZero
+    have : NeZero (2 : k) := ⟨fun h ↦ IsSumSq.one_add_ne_zero (IsSumSq.mul_self (1 : R)) <| by
+      rw [mul_one, ← map_one φ, ← map_add, one_add_one_eq_two, h, map_zero]⟩
     obtain ⟨i, hi⟩ := exists_pow_nat_eq (-1 : k) 2
-    have h := congrArg φ hi
-    rw [map_pow, map_neg, map_one] at h
-    exact neg_one_lt_zero.not_ge (h ▸ sq_nonneg (φ i))
+    exact IsSumSq.one_add_ne_zero (IsSumSq.mul_self (φ i)) <| by
+      rw [← map_one φ, ← map_mul, ← sq, hi, ← map_add, add_neg_cancel, map_zero]
 
 end IsSolvablyClosed
 
