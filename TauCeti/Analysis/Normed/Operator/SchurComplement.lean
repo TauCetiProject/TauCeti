@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # Quantitative bounds for block operators and their Schur complements
@@ -174,9 +175,8 @@ theorem norm_schurComplement_sub_schurComplement_le (A' : E₁ ≃L[𝕜] F₁) 
         ‖C'‖ * ‖(A'.symm : F₁ →L[𝕜] E₁)‖ * ‖(A : E₁ →L[𝕜] F₁) - (A' : E₁ →L[𝕜] F₁)‖ *
           ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖B‖ +
         ‖C'‖ * ‖(A'.symm : F₁ →L[𝕜] E₁)‖ * ‖B - B'‖ := by
-  have hA := (isInvertible_equiv (f := A)).norm_inverse_sub_inverse_le
-    (isInvertible_equiv (f := A'))
-  rw [inverse_equiv, inverse_equiv, norm_sub_rev (A' : E₁ →L[𝕜] F₁)] at hA
+  have hA := A.norm_coe_symm_sub_coe_symm_le A'
+  rw [norm_sub_rev (A' : E₁ →L[𝕜] F₁)] at hA
   rw [schurComplement_def, schurComplement_def]
   set a := (A.symm : F₁ →L[𝕜] E₁)
   set a' := (A'.symm : F₁ →L[𝕜] E₁)
