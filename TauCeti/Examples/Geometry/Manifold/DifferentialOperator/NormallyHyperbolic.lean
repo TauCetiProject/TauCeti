@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.NormallyHyperbolic.
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorField.Constant
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Acoustical
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Checks for normally hyperbolic operators on Minkowski space
@@ -41,50 +44,34 @@ open scoped ContDiff InnerProductSpace Manifold
 namespace TauCeti.NormallyHyperbolicExample
 
 open CovariantDerivative TauCeti.Manifold ContMDiffNondegenerateMetric
+open LinearMap.BilinForm (acousticalForm acousticalForm_toDual_symm_toDual_symm dualForm_apply
+  dualForm_smul isSymm_acousticalForm_iff nondegenerate_acousticalForm)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
 
 /-! ### The metric `-dt² + c⁻¹ |dx|²` -/
 
-variable (E) in
-/-- The bilinear form `((t, x), (s, y)) ↦ -ts + c⁻¹ ⟪x, y⟫` on `ℝ × E`. -/
-def speedForm (c : ℝ) : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ :=
-  -(ContinuousLinearMap.mul ℝ ℝ).bilinearComp (.fst ℝ ℝ E) (.fst ℝ ℝ E) +
-    c⁻¹ • ContinuousLinearMap.bilinearComp (σ₁₃ := .id ℝ) (innerSL ℝ) (.snd ℝ ℝ E) (.snd ℝ ℝ E)
-
 omit [FiniteDimensional ℝ E] in
-/-- The form `speedForm E c` pairs `(t, x)` and `(s, y)` to `-ts + c⁻¹ ⟪x, y⟫`. -/
-theorem speedForm_apply (c : ℝ) (v w : ℝ × E) :
-    speedForm E c v w = -(v.1 * w.1) + c⁻¹ * ⟪v.2, w.2⟫_ℝ := by
-  simp [speedForm, innerSL_apply_apply ℝ]
-
-omit [FiniteDimensional ℝ E] in
-/-- The form `speedForm E c` is symmetric. -/
-theorem isSymm_speedForm (c : ℝ) : (speedForm E c).toBilinForm.IsSymm :=
-  ⟨fun v w ↦ by simp [speedForm_apply, mul_comm v.1, real_inner_comm v.2]⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- The form `speedForm E c` is nondegenerate for `c ≠ 0`. -/
-theorem nondegenerate_speedForm {c : ℝ} (hc : c ≠ 0) :
-    (speedForm E c).toBilinForm.Nondegenerate := by
-  have key (v : ℝ × E) (h : ∀ w, speedForm E c v w = 0) : v = 0 :=
-    Prod.ext (by simpa [speedForm_apply] using h (1, 0))
-      (by simpa [speedForm_apply, hc] using h (0, v.2))
-  exact ⟨fun v hv ↦ key v hv, fun v hv ↦ key v fun w ↦ ((isSymm_speedForm c).eq v w).trans (hv w)⟩
+/-- The scaled inner product `c⁻¹ ⟪·, ·⟫` is nondegenerate for `c ≠ 0`. -/
+private theorem nondegenerate_inv_smul_innerₗ {c : ℝ} (hc : c ≠ 0) :
+    (c⁻¹ • innerₗ E : LinearMap.BilinForm ℝ E).Nondegenerate :=
+  (TauCeti.BilinForm.nondegenerate_smul_iff (.of_ne_zero (inv_ne_zero hc))).2 nondegenerate_inner
 
 variable (E) in
-/-- The metric `-dt² + c⁻¹ |dx|²` on `ℝ × E`, for `c ≠ 0`. For `c = 1` it is the Minkowski metric,
-and for `c > 0` its null vectors are those of speed `c^(1/2)`. -/
+/-- The metric `-dt² + c⁻¹ |dx|²` on `ℝ × E`, for `c ≠ 0`: the acoustical form of unit speed and
+zero velocity over `c⁻¹ ⟪·, ·⟫`, at every point. For `c = 1` it is the Minkowski metric, and for
+`c > 0` its null vectors are those of speed `c^(1/2)`. -/
 def speedMetric {c : ℝ} (hc : c ≠ 0) (k : ℕ∞ω := ∞) :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × E)) (M := ℝ × E) k :=
-  .const (speedForm E c) (isSymm_speedForm c) (nondegenerate_speedForm hc)
+  .const (acousticalForm (c⁻¹ • innerₗ E) 1 0).toContinuousBilinearMap
+    (isSymm_acousticalForm_iff.2 (isSymm_innerₗ.smul c⁻¹))
+    (nondegenerate_acousticalForm (nondegenerate_inv_smul_innerₗ hc) one_ne_zero)
 
-omit [FiniteDimensional ℝ E] in
 /-- The metric `-dt² + c⁻¹ |dx|²` pairs `(t, x)` and `(s, y)` to `-ts + c⁻¹ ⟪x, y⟫`. -/
 theorem speedMetric_apply {c : ℝ} (hc : c ≠ 0) {k : ℕ∞ω} (p v w : ℝ × E) :
     speedMetric E hc k p v w = -(v.1 * w.1) + c⁻¹ * ⟪v.2, w.2⟫_ℝ :=
-  (ContMDiffNondegenerateMetric.const_apply _ _ _ p v w).trans (speedForm_apply c v w)
+  (ContMDiffNondegenerateMetric.const_apply _ _ _ p v w).trans (by simp)
 
 /-- For `c = 1` the metric `-dt² + c⁻¹ |dx|²` is the Minkowski metric. -/
 theorem speedMetric_one (k : ℕ∞ω) :
@@ -95,21 +82,6 @@ theorem speedMetric_one (k : ℕ∞ω) :
       rw [inv_one, one_mul]
       exact (minkowskiMetric_apply_eq_inner p v w).symm
 
-omit [FiniteDimensional ℝ E] in
-/-- A covector `φ` on `ℝ × E` is represented, for the form `speedForm E c`, by the vector
-`(-φ(1, 0), c ∑ᵢ φ(0, bᵢ) bᵢ)`. -/
-private theorem speedForm_apply_sharp {c : ℝ} (hc : c ≠ 0) (φ : ℝ × E →L[ℝ] ℝ) (w : ℝ × E) :
-    speedForm E c (-φ (1, 0), c • ∑ i, φ (0, b i) • b i) w = φ w := by
-  have hw : w = w.1 • ((1, 0) : ℝ × E) + ∑ i, ⟪b i, w.2⟫_ℝ • ((0, b i) : ℝ × E) := by
-    refine Prod.ext ?_ ?_
-    · simp [Prod.fst_sum]
-    · simp [Prod.snd_sum, b.sum_repr' w.2]
-  conv_rhs => rw [hw]
-  rw [speedForm_apply]
-  simp only [map_add, map_sum, map_smul, smul_eq_mul, real_inner_smul_left, sum_inner]
-  rw [inv_mul_cancel_left₀ hc]
-  simp only [mul_comm, mul_neg, neg_neg]
-
 /-- The inverse of the metric `-dt² + c⁻¹ |dx|²` is `g⁻¹(ξ, ξ) = -ξ(∂ₜ)² + c ∑ᵢ ξ(bᵢ)²`. -/
 theorem dualForm_speedMetric_apply_self {k : ℕ∞ω} {c : ℝ} (hc : c ≠ 0) (p : ℝ × E)
     (ξ : TangentSpace 𝓘(ℝ, ℝ × E) p →L[ℝ] ℝ) :
@@ -117,18 +89,18 @@ theorem dualForm_speedMetric_apply_self {k : ℕ∞ω} {c : ℝ} (hc : c ≠ 0) 
       -ξ ((1, 0) : ℝ × E) ^ 2 + c * ∑ i, ξ ((0, b i) : ℝ × E) ^ 2 := by
   -- Read the covector `ξ` on `TangentSpace 𝓘(ℝ, ℝ × E) p = ℝ × E` as a functional on `ℝ × E`.
   let φ : ℝ × E →L[ℝ] ℝ := ξ
-  have hsharp : ((-φ (1, 0), c • ∑ i, φ (0, b i) • b i) : ℝ × E) =
-      (speedMetric E hc k).sharp p (ξ : TangentSpace 𝓘(ℝ, ℝ × E) p →ₗ[ℝ] ℝ) :=
-    ((speedMetric E hc k).eq_sharp_iff p _ _).2 fun w ↦
-      (ContMDiffNondegenerateMetric.const_apply _ _ _ p _ w).trans (speedForm_apply_sharp b hc φ w)
-  rw [LinearMap.BilinForm.dualForm_apply_eq, ← flat_eq_toDual, flat_symm, ← hsharp]
-  have hv : ((-φ (1, 0), c • ∑ i, φ (0, b i) • b i) : ℝ × E) =
-      -φ (1, 0) • ((1, 0) : ℝ × E) + c • ∑ i, φ (0, b i) • ((0, b i) : ℝ × E) :=
-    Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
-  have key : φ (-φ (1, 0), c • ∑ i, φ (0, b i) • b i) =
-      -φ (1, 0) ^ 2 + c * ∑ i, φ (0, b i) ^ 2 := by
-    rw [hv]
-    simp only [map_add, map_smul, map_sum, smul_eq_mul, pow_two, neg_mul]
+  have hh := nondegenerate_inv_smul_innerₗ (E := E) hc
+  have key : (acousticalForm (c⁻¹ • innerₗ E) 1 0).dualForm
+      (nondegenerate_acousticalForm hh one_ne_zero) φ φ =
+        -φ (1, 0) ^ 2 + c * ∑ i, φ (0, b i) ^ 2 := by
+    rw [dualForm_apply, acousticalForm_toDual_symm_toDual_symm hh one_ne_zero, ← dualForm_apply,
+      dualForm_smul nondegenerate_inner (inv_ne_zero hc), inv_inv, LinearMap.smul_apply,
+      LinearMap.smul_apply, dualForm_apply, ← ContinuousLinearMap.coe_inr,
+      ← ContinuousLinearMap.toLinearMap_comp, innerₗ_toDual_symm_toDual_symm, b.norm_dual]
+    simp [pow_two]
+  have hg : (speedMetric E hc k p).toBilinForm = acousticalForm (c⁻¹ • innerₗ E) 1 0 :=
+    LinearMap.ext₂ fun v w ↦ ContMDiffNondegenerateMetric.const_apply _ _ _ p v w
+  simp only [hg]
   exact key
 
 /-! ### The connection wave operator of squared speed `c` -/

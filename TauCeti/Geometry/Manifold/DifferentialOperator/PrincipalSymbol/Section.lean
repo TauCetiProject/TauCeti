@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.VanishingIdeal
 import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.Multilinear.Polarization
@@ -238,13 +239,7 @@ theorem sectionPrincipalSymbol_smul_covector_bijective_iff (hx : I.IsInteriorPoi
     (ξ : TangentSpace I x →L[ℝ] ℝ) :
     Function.Bijective (sectionPrincipalSymbol I hx P (c • ξ)) ↔
       Function.Bijective (sectionPrincipalSymbol I hx P ξ) := by
-  have h : ⇑(sectionPrincipalSymbol I hx P (c • ξ)) =
-      (LinearEquiv.smulOfNeZero ℝ (W x) (c ^ m) (pow_ne_zero m hc)) ∘
-        sectionPrincipalSymbol I hx P ξ := by
-    funext v
-    rw [sectionPrincipalSymbol_smul_covector]
-    simp
-  rw [h, (LinearEquiv.bijective _).of_comp_iff']
+  rw [sectionPrincipalSymbol_smul_covector, LinearMap.bijective_smul_iff (hc.isUnit.pow m)]
 
 /-- The principal symbol of an operator of positive order vanishes at the zero covector. -/
 @[simp]

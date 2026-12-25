@@ -23,8 +23,8 @@ is minus the inverse metric,
 `σ(P)(ξ) = -g⁻¹(ξ, ξ) Id`
 
 for every covector `ξ`, where `g⁻¹` is the dual form `LinearMap.BilinForm.dualForm` of `g`. The
-definition and the results that do not involve a sign are stated for a nondegenerate metric of any
-signature and any class, as for null hypersurfaces
+definition and all results are stated for a nondegenerate metric of any signature and any class, as
+for null hypersurfaces
 (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface`); the name refers to the
 Lorentzian case, `g.val.IsNormallyHyperbolic P` for `g : LorentzianMetric I M k`. For a positive
 definite metric the condition is that of a Laplace-type operator. A complex bundle is covered as
@@ -195,8 +195,8 @@ theorem bijective_iff_dualForm_ne_zero [Nontrivial (V x)] (ξ : TangentSpace I x
   obtain ⟨v, hv⟩ := exists_ne (0 : V x)
   exact hv (h.injective (by simp [h0]))
 
-/-- For a nonzero covector `ξ`, the principal symbol of a normally hyperbolic operator is
-invertible exactly when the metric is nondegenerate on the hyperplane `ker ξ`. -/
+/-- Over a nonzero fibre, for a nonzero covector `ξ`, the principal symbol of a normally hyperbolic
+operator at `ξ` is invertible exactly when the metric is nondegenerate on the hyperplane `ker ξ`. -/
 theorem bijective_iff_restrict_ker_nondegenerate [Nontrivial (V x)] {ξ : TangentSpace I x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) :
     Bijective (sectionPrincipalSymbol I hx P ξ) ↔
@@ -215,8 +215,10 @@ variable {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
   {S : Type*} [TopologicalSpace S] [ChartedSpace H₁ S] {F : S → M}
 
 omit hx in
-/-- The principal symbol of a normally hyperbolic operator at a conormal `ξ` of a hypersurface is
-invertible exactly when the hypersurface is nondegenerate at the point. -/
+/-- Over a nonzero fibre, the principal symbol of a normally hyperbolic operator at a nonzero
+conormal `ξ` of a hypersurface is invertible exactly when the hypersurface is nondegenerate at the
+point, that is, when the restriction of `g` to the tangent image `dF_y(T_y S)` is
+nondegenerate. -/
 theorem bijective_iff_restrict_range_mfderiv_nondegenerate {y : S} [Nontrivial (V (F y))]
     (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0)

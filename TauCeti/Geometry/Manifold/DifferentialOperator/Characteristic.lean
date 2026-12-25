@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Conormal.Basic
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -26,6 +27,9 @@ conormal at each point decides (`TauCeti.isCharacteristicHypersurface_iff_of_con
 hypersurface in a level `{u = c}` with `du ≠ 0` the condition is that `σ(P)(du)` is not invertible
 along it (`TauCeti.isCharacteristicHypersurface_iff_of_level`), which is the usual definition.
 
+The condition depends on `P` only through its principal symbol, so it does not change when a term
+of lower order is added to `P`, or when `P` is multiplied by a nonzero constant.
+
 As for ellipticity (`TauCeti.IsSectionEllipticAt`), the principal symbol is only defined at
 interior points of `M`, and the definition asks nothing at boundary points.
 
@@ -39,8 +43,11 @@ interior points of `M`, and the definition asks nothing at boundary points.
 * `TauCeti.isCharacteristicHypersurface_iff_of_conormal` and
   `TauCeti.isCharacteristicHypersurface_iff_of_level`: the condition read off one conormal at each
   point, and off a defining function.
-* `TauCeti.IsSectionEllipticAt.not_isCharacteristicHypersurface`: elliptic operators have no
-  characteristic hypersurfaces.
+* `TauCeti.isCharacteristicHypersurface_add_iff`, `TauCeti.isCharacteristicHypersurface_smul_iff`
+  and `TauCeti.isCharacteristicHypersurface_neg`: terms of lower order, nonzero constant multiples
+  and the negative of an operator.
+* `TauCeti.IsSectionEllipticAt.not_isCharacteristicHypersurface`: a hypersurface through an
+  interior point of `M` at which the operator is elliptic is not characteristic.
 -/
 
 public section
@@ -79,6 +86,7 @@ interior point of `M`, the principal symbol `σ(P)(ξ) : V_x → W_x`, `x = F y`
 the conormals `ξ` of `F`, the nonzero covectors that vanish on the tangent image `dF_y(T_y S)`. For
 a hypersurface in a level `{u = c}` with `du ≠ 0` this says that `σ(P)(du)` is not invertible at its
 points (`TauCeti.isCharacteristicHypersurface_iff_of_level`). -/
+@[mk_iff]
 structure IsCharacteristicHypersurface (F : S → M) : Prop where
   /-- The map is a `C¹` immersion. -/
   isImmersion : Manifold.IsImmersion J I 1 F
@@ -120,9 +128,37 @@ theorem isCharacteristicHypersurface_iff_of_level (hF : Manifold.IsImmersion J I
       (isRegularPoint_iff_mvfderiv_ne_zero.mpr (hdu y)).range_mfderiv_eq_ker_mfderiv (hu y)
       (hF.mfderiv_injective one_ne_zero y) (by simpa using hdim)]
 
-/-- **Elliptic operators have no characteristic hypersurfaces**, not even near one point: a
-hypersurface with a point in the interior of `M` is not characteristic for an operator elliptic at
-that point. -/
+/-! ### Operations on the operator -/
+
+/-- **Perturbations of lower order.** Adding an operator of order at most `m` to an operator of
+order at most `m + 1` does not change its characteristic hypersurfaces, since it does not change
+its principal symbol. -/
+theorem isCharacteristicHypersurface_add_iff
+    {P Q : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F₀, V⟯ Cₛ^∞⟮I; F₁, W⟯ (m + 1)}
+    (hQ : (Q : Cₛ^∞⟮I; F₀, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F₁, W⟯) ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F₀, V⟯ Cₛ^∞⟮I; F₁, W⟯ m) :
+    IsCharacteristicHypersurface J (P + Q) F ↔ IsCharacteristicHypersurface J P F := by
+  simp only [isCharacteristicHypersurface_iff, sectionPrincipalSymbol_add,
+    sectionPrincipalSymbol_eq_zero_of_mem_differentialOperators _ Q hQ, add_zero]
+
+/-- Multiplying an operator by a nonzero constant does not change its characteristic
+hypersurfaces. -/
+theorem isCharacteristicHypersurface_smul_iff {c : ℝ} (hc : c ≠ 0) :
+    IsCharacteristicHypersurface J (c • P) F ↔ IsCharacteristicHypersurface J P F := by
+  simp only [isCharacteristicHypersurface_iff, sectionPrincipalSymbol_smul,
+    LinearMap.bijective_smul_iff hc.isUnit]
+
+/-- An operator and its negative have the same characteristic hypersurfaces. -/
+@[simp]
+theorem isCharacteristicHypersurface_neg :
+    IsCharacteristicHypersurface J (-P) F ↔ IsCharacteristicHypersurface J P F := by
+  rw [← neg_one_smul ℝ P, isCharacteristicHypersurface_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-! ### Elliptic operators -/
+
+/-- **A hypersurface through an interior point of `M` at which the operator is elliptic is not
+characteristic.** At boundary points of `M` nothing is asked, so a hypersurface contained in the
+boundary is characteristic for every operator, elliptic or not. -/
 theorem IsSectionEllipticAt.not_isCharacteristicHypersurface {y : S}
     (hP : IsSectionEllipticAt P (F y)) (hy : I.IsInteriorPoint (F y)) :
     ¬ IsCharacteristicHypersurface J P F := fun h ↦ by
