@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Images of symbols under maps of the coefficient spaces
@@ -33,11 +34,12 @@ as does the image of a smoothing symbol (`TauCeti.Symbol.IsSmoothing.map`).
 
 The product `ψ(x) a(x, ξ)` of a symbol with a smooth function of the position
 (`TauCeti.Symbol.smulLeft`, with coefficient `TauCeti.Symbol.coefficient_smulLeft`, and
-`TauCeti.Symbol.coefficient_smulLeft_ofReal` for a real `ψ`) is a symbol of the same order, with
-compact spatial support when `a` or `ψ` has compact support
-(`TauCeti.Symbol.HasCompactSpatialSupport.smulLeft`,
+`TauCeti.Symbol.coefficient_smulLeft_ofReal` for a real `ψ`) is a symbol of the same order, linear
+in `a` (`TauCeti.Symbol.smulLeft_add`, `TauCeti.Symbol.smulLeft_smul`), with compact spatial
+support when `a` or `ψ` has compact support (`TauCeti.Symbol.HasCompactSpatialSupport.smulLeft`,
 `TauCeti.Symbol.hasCompactSpatialSupport_smulLeft`), and smoothing when `a` is smoothing
-(`TauCeti.Symbol.IsSmoothing.smulLeft`).
+(`TauCeti.Symbol.IsSmoothing.smulLeft`). For a compact set `K` of positions a cutoff `ψ` fixes
+every symbol vanishing at positions outside `K` (`TauCeti.Symbol.exists_smulLeft_eq_self`).
 -/
 
 public section
@@ -284,6 +286,18 @@ theorem coefficient_smulLeft_ofReal {ψ : CoordinateSpace n → ℝ}
     (smulLeft hψ a).coefficient p = ψ p.1 • a.coefficient p := by
   simp [Complex.coe_smul]
 
+/-- Multiplying by a smooth function of the position is additive in the symbol. -/
+@[simp]
+theorem smulLeft_add {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (a b : Symbol n V W m) :
+    smulLeft hψ (a + b) = smulLeft hψ a + smulLeft hψ b :=
+  Symbol.ext (funext fun _ ↦ by simp)
+
+/-- Multiplying by a smooth function of the position is homogeneous in the symbol. -/
+@[simp]
+theorem smulLeft_smul {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (c : ℂ)
+    (a : Symbol n V W m) : smulLeft hψ (c • a) = c • smulLeft hψ a :=
+  Symbol.ext (funext fun p ↦ by simp [smul_comm (ψ p.1) c])
+
 /-- Multiplying by a smooth function of the position commutes with raising the order. -/
 @[simp]
 theorem smulLeft_inclusion {m' : ℝ} (h : m ≤ m') {ψ : CoordinateSpace n → ℂ}
@@ -306,6 +320,19 @@ theorem hasCompactSpatialSupport_smulLeft {ψ : CoordinateSpace n → ℂ} (hψ 
     (smulLeft hψ a).HasCompactSpatialSupport :=
   hasCompactSpatialSupport_iff.2
     ⟨tsupport ψ, hψc, fun x hx ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]⟩
+
+/-- For a compact set `K` of positions there is a smooth compactly supported cutoff `ψ` such that
+`ψ a = a` for every symbol `a` vanishing at positions outside `K`. -/
+theorem exists_smulLeft_eq_self {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    ∃ (ψ : CoordinateSpace n → ℂ) (hψ : ContDiff ℝ ∞ ψ), HasCompactSupport ψ ∧
+      ∀ a : Symbol n V W m, (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → smulLeft hψ a = a := by
+  obtain ⟨ψ, hψ, -, h1, hc, -⟩ := hK.exists_contDiff_cutoff isOpen_univ (Set.subset_univ K)
+  refine ⟨Complex.ofRealCLM ∘ ψ, Complex.ofRealCLM.contDiff.comp hψ,
+    hc.comp_left Complex.ofReal_zero, fun a haK ↦ Symbol.ext (funext fun ⟨x, ξ⟩ ↦ ?_)⟩
+  rw [coefficient_smulLeft_ofReal]
+  by_cases hx : x ∈ K
+  · simp [show ψ x = 1 from interior_subset (h1 hx)]
+  · simp [haK x hx ξ]
 
 /-- Multiplying a smoothing symbol by a smooth function of the position keeps it smoothing. -/
 theorem IsSmoothing.smulLeft {a : Symbol n V W m} (ha : a.IsSmoothing)
