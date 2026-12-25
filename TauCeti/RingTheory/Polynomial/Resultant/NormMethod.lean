@@ -136,6 +136,13 @@ theorem normLift_sub (hP : P.Monic) (f g : (AdjoinRoot P)[X]) :
   ext i j
   simp
 
+/-- The lift preserves negation. -/
+@[simp]
+theorem normLift_neg (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
+    normLift hP (-f) = -normLift hP f := by
+  ext i j
+  simp
+
 /-- The lift of a constant is the representative of that constant. -/
 @[simp]
 theorem normLift_C (hP : P.Monic) (a : AdjoinRoot P) :
@@ -285,7 +292,21 @@ theorem adjoinRootNorm_map_of (hP : P.Monic) (g : R[X]) :
     adjoinRootNorm hP (g.map (AdjoinRoot.of P)) = g ^ P.natDegree :=
   adjoinRootNorm_map hP g
 
+/-- The norm of the variable is its power of exponent `deg P`. -/
+@[simp]
+theorem adjoinRootNorm_X (hP : P.Monic) : adjoinRootNorm hP X = X ^ P.natDegree := by
+  simpa using adjoinRootNorm_map_of hP X
+
+/-- Negating the input changes the sign of the norm in odd degree. -/
+@[simp]
+theorem adjoinRootNorm_neg (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
+    adjoinRootNorm hP (-f) = (-1) ^ P.natDegree * adjoinRootNorm hP f := by
+  have h : adjoinRootNorm hP (-1) = (-1) ^ P.natDegree := by
+    simpa using adjoinRootNorm_map_of hP (-1)
+  rw [← neg_one_mul f, adjoinRootNorm_mul, h]
+
 /-- The norm of `0` is `0` when `P` is not constant. (For `P = 1` the norm of `0` is `1`.) -/
+@[simp]
 theorem adjoinRootNorm_zero (hP : P.Monic) (h : P.natDegree ≠ 0) : adjoinRootNorm hP 0 = 0 := by
   rw [← Polynomial.map_zero (algebraMap R (AdjoinRoot P)), adjoinRootNorm_map, zero_pow h]
 
