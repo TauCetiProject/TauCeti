@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord.AreaSequence
 public import TauCeti.Combinatorics.Enumerative.Macdonald.StableParking
-import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
 # Compositional parking polynomials
@@ -26,12 +26,11 @@ polynomial.
 The parking polynomial is a sum over the functions `Fin n → Fin n` satisfying the predicate
 `TauCeti.MacdonaldParkingFunctions.DyckArea`, while the touch composition is defined on the
 structure `TauCeti.DyckArea n` of area sequences. The two carriers are identified by
-`TauCeti.MacdonaldParkingFunctions.dyckAreaEquiv`.
+`TauCeti.MacdonaldParkingFunctions.dyckAreaEquiv`, and
+`TauCeti.MacdonaldParkingFunctions.sum_filter_dyckArea` passes between the two sums.
 
 ## Main definitions
 
-* `TauCeti.MacdonaldParkingFunctions.dyckAreaEquiv`: area sequences correspond to the functions
-  satisfying the area-sequence predicate.
 * `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial α m`: the polynomial `D_α` in
   the alphabet `Fin m`.
 * `TauCeti.MacdonaldParkingFunctions.compositionalParkingSymmetricFunction α`: the symmetric
@@ -45,9 +44,8 @@ structure `TauCeti.DyckArea n` of area sequences. The two carriers are identifie
   `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_isHomogeneous` and
   `TauCeti.MacdonaldParkingFunctions.aeval_snoc_zero_compositionalParkingPolynomial`: each `D_α`
   is symmetric, homogeneous of degree `n` and stable in the alphabet.
-* `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_zero` and
-  `TauCeti.MacdonaldParkingFunctions.parkingPolynomial_zero`: for `n = 0` the empty path and the
-  empty word give `D_α = 1`, and the parking polynomial `1`.
+* `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_zero`: for `n = 0` the empty
+  path and the empty word give `D_α = 1`.
 * `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_ones_two`,
   `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_single_two` and
   `TauCeti.MacdonaldParkingFunctions.parkingPolynomial_two`: the two polynomials of size two,
@@ -72,47 +70,6 @@ open Finset MvPolynomial
 
 variable {n : ℕ}
 
-/-! ### The two carriers of area sequences -/
-
-/-- An area sequence, with values in `Fin n`, satisfies the area-sequence predicate. -/
-theorem dyckArea_toFin (a : TauCeti.DyckArea n) : DyckArea a.toFin :=
-  (dyckArea_iff _).mpr ⟨fun j => by simpa using a.apply_le j,
-    fun _ _ hij => by simpa using a.apply_le_apply_add_one hij⟩
-
-/-- The area sequences of size `n` are the functions `Fin n → Fin n` satisfying the area-sequence
-predicate. -/
-def dyckAreaEquiv (n : ℕ) : TauCeti.DyckArea n ≃ {a : Fin n → Fin n // DyckArea a} where
-  toFun a := ⟨a.toFin, dyckArea_toFin a⟩
-  invFun a :=
-    { toFun := fun j => a.val j
-      toFun_eq_zero' := fun j hj => Nat.le_zero.mp (hj ▸ ((dyckArea_iff _).mp a.property).1 j)
-      toFun_le_add_one' := fun i j hij => ((dyckArea_iff _).mp a.property).2 i j hij }
-  left_inv a := TauCeti.DyckArea.ext fun _ => by simp
-  right_inv a := Subtype.ext (funext fun _ => Fin.ext (by simp))
-
-@[simp]
-theorem coe_dyckAreaEquiv_apply (a : TauCeti.DyckArea n) : (dyckAreaEquiv n a : Fin n → Fin n) =
-    a.toFin := by
-  simp [dyckAreaEquiv]
-
-@[simp]
-theorem dyckAreaEquiv_symm_apply_apply (a : {a : Fin n → Fin n // DyckArea a}) (j : Fin n) :
-    (dyckAreaEquiv n).symm a j = a.val j := by
-  simp [dyckAreaEquiv]
-
-/-- The area of an area sequence agrees with the area of its values in `Fin n`. -/
-@[simp]
-theorem area_toFin (a : TauCeti.DyckArea n) : area a.toFin = a.area := by
-  simp [area_def, TauCeti.DyckArea.area_def]
-
-/-- A sum over the functions satisfying the area-sequence predicate is a sum over area
-sequences. -/
-theorem sum_filter_dyckArea {M : Type*} [AddCommMonoid M] [DecidablePred (DyckArea (n := n))]
-    (f : (Fin n → Fin n) → M) :
-    ∑ a : Fin n → Fin n with DyckArea a, f a = ∑ a : TauCeti.DyckArea n, f a.toFin := by
-  rw [sum_subtype (univ.filter DyckArea) (p := DyckArea) (by simp), ← (dyckAreaEquiv n).sum_comp]
-  simp
-
 /-! ### Compositional parking polynomials -/
 
 /-- **The compositional parking polynomial** `D_α` in the alphabet `Fin m`: the sum of
@@ -132,25 +89,15 @@ theorem compositionalParkingPolynomial_def (α : Composition n) (m : ℕ) :
   (rfl)
 
 open Classical in
-/-- The parking words on one area sequence, weighted by dinv and area, as the characteristic
-function of its attacks with a corner of weight zero for each pair of successive rows in the same
-column. -/
-private theorem sum_wordParking_toFin (a : TauCeti.DyckArea n) (m : ℕ) :
-    ∑ w : Fin n → Fin m with wordParking a.toFin w,
-        (C (q ^ wordDinv a.toFin w * t ^ a.area) * ∏ i, X (w i) : ParkingPoly m) =
-      C (t ^ a.area) * attackCharacteristic m (attackSet a.toFin) (columnSet a.toFin) 0 q := by
-  rw [← sum_wordParking_eq_attackCharacteristic fun i => by simpa using a.apply_le i, mul_sum]
-  refine sum_congr rfl fun w _ => ?_
-  rw [mul_comm (q ^ _), C_mul, mul_assoc]
-
-open Classical in
 /-- `D_α` as a sum over the paths with touch composition `α` of characteristic functions of their
 attack sets, weighted by area. -/
 theorem compositionalParkingPolynomial_eq_sum_attackCharacteristic (α : Composition n) (m : ℕ) :
     compositionalParkingPolynomial α m = ∑ a : TauCeti.DyckArea n with a.touchComposition = α,
       C (t ^ a.area) * attackCharacteristic m (attackSet a.toFin) (columnSet a.toFin) 0 q := by
   rw [compositionalParkingPolynomial_def]
-  exact sum_congr rfl fun a _ => sum_wordParking_toFin a m
+  refine sum_congr rfl fun a _ => ?_
+  rw [← area_toFin, sum_wordParking_area_eq_attackCharacteristic
+    ((dyckArea_iff _).mp (dyckArea_toFin a)).1]
 
 /-- **The parking polynomial is the sum of the compositional parking polynomials** `D_α` over all
 compositions `α` of `n`. -/
@@ -166,8 +113,7 @@ theorem compositionalParkingPolynomial_isSymmetric (α : Composition n) (m : ℕ
     (compositionalParkingPolynomial α m).IsSymmetric := by
   classical
   rw [compositionalParkingPolynomial_eq_sum_attackCharacteristic]
-  exact (symmetricSubalgebra (Fin m) Coefficients).sum_mem fun a _ =>
-    (IsSymmetric.C _).mul (attackCharacteristic_attackSet_isSymmetric a.toFin 0 q)
+  exact sum_C_mul_attackCharacteristic_isSymmetric _ _ _ 0 q
 
 /-- The compositional parking polynomial `D_α`, for a composition `α` of `n`, is homogeneous of
 degree `n`. -/
@@ -175,9 +121,7 @@ theorem compositionalParkingPolynomial_isHomogeneous (α : Composition n) (m : �
     (compositionalParkingPolynomial α m).IsHomogeneous n := by
   classical
   rw [compositionalParkingPolynomial_eq_sum_attackCharacteristic]
-  refine IsHomogeneous.sum _ _ _ fun a _ => ?_
-  simpa using (attackCharacteristic_isHomogeneous (m := m) (attackSet a.toFin)
-    (columnSet a.toFin) 0 q).C_mul (t ^ a.area)
+  exact sum_C_mul_attackCharacteristic_isHomogeneous _ _ _ 0 q
 
 /-- The compositional parking polynomials are stable: setting the last of `m + 1` variables to
 zero gives the compositional parking polynomial in `m` variables. -/
@@ -185,8 +129,8 @@ theorem aeval_snoc_zero_compositionalParkingPolynomial (α : Composition n) (m :
     aeval (Fin.snoc (X : Fin m → ParkingPoly m) 0) (compositionalParkingPolynomial α (m + 1)) =
       compositionalParkingPolynomial α m := by
   classical
-  simp only [compositionalParkingPolynomial_eq_sum_attackCharacteristic, map_sum, map_mul,
-    aeval_snoc_zero_attackCharacteristic, algHom_C, algebraMap_eq]
+  simp only [compositionalParkingPolynomial_eq_sum_attackCharacteristic]
+  exact aeval_snoc_zero_sum_C_mul_attackCharacteristic _ _ _ 0 q
 
 /-! ### The symmetric functions `D_α` -/
 
@@ -218,27 +162,11 @@ theorem sum_compositionalParkingSymmetricFunction (n : ℕ) :
 /-! ### Small sizes -/
 
 /-- For `n = 0`, the empty path and the empty word give `D_α = 1`. -/
+@[simp]
 theorem compositionalParkingPolynomial_zero (α : Composition 0) (m : ℕ) :
     compositionalParkingPolynomial α m = 1 := by
-  classical
-  have : Subsingleton (Composition 0) :=
-    ⟨fun c d => Composition.ext (by rw [c.blocks_eq_nil.mpr rfl, d.blocks_eq_nil.mpr rfl])⟩
-  let a₀ : TauCeti.DyckArea 0 := ⟨Fin.elim0, fun j => j.elim0, fun i => i.elim0⟩
-  have : Unique (TauCeti.DyckArea 0) := ⟨⟨a₀⟩, fun _ => TauCeti.DyckArea.ext fun j => j.elim0⟩
-  have hw (a : TauCeti.DyckArea 0) (w : Fin 0 → Fin m) : wordParking a.toFin w :=
-    (wordParking_iff _ _).mpr fun i => i.elim0
-  have hd (a : TauCeti.DyckArea 0) (w : Fin 0 → Fin m) : wordDinv a.toFin w = 0 := by
-    simp [wordDinv_eq_card]
-  simp [compositionalParkingPolynomial_def, Subsingleton.elim _ α, hw, hd,
-    TauCeti.DyckArea.area_def]
-
-/-- The parking polynomial of size `0` is `1`. -/
-@[simp]
-theorem parkingPolynomial_zero (m : ℕ) : parkingPolynomial 0 m = 1 := by
-  have : Subsingleton (Composition 0) :=
-    ⟨fun c d => Composition.ext (by rw [c.blocks_eq_nil.mpr rfl, d.blocks_eq_nil.mpr rfl])⟩
-  rw [← sum_compositionalParkingPolynomial, Fintype.sum_subsingleton _ default,
-    compositionalParkingPolynomial_zero]
+  rw [← parkingPolynomial_zero m, ← sum_compositionalParkingPolynomial,
+    Fintype.sum_subsingleton _ α]
 
 /-- **The compositional parking polynomial of the composition `(1, 1)`**: the only path is the one
 along the diagonal, of area `0` with one attack, so `D_(1,1) = m_(2) + (1 + q) m_(1,1)`. -/
@@ -287,10 +215,10 @@ theorem compositionalParkingPolynomial_single_two (m : ℕ) :
     (by simp [TauCeti.DyckArea.touchComposition_eq_single_iff, ha₁]) fun b hb hne => absurd
       (TauCeti.DyckArea.ext fun j => by
         simp only [mem_filter_univ, TauCeti.DyckArea.touchComposition_eq_single_iff] at hb
-        have h₁ := b.apply_le 1
-        have h₁' := mt (hb 1)
-        fin_cases j <;> simp_all
-        omega) hne]
+        have h₁ : b 1 ≠ 0 := fun h => absurd (hb 1 h) (by simp)
+        fin_cases j
+        · exact b.apply_zero
+        · exact (b.apply_le 1).antisymm (Nat.one_le_iff_ne_zero.mpr h₁)) hne]
   have hE : attackSet a₁.toFin = ∅ := by
     ext ⟨i, j⟩
     fin_cases i <;> fin_cases j <;> simp [attack_iff, Fin.ext_iff, ha₁]

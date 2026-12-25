@@ -250,6 +250,11 @@ theorem toFun_eq_coe (a : DyckArea n) : a.toFun = ⇑a :=
 instance : DecidableEq (DyckArea n) := fun a b =>
   decidable_of_iff (⇑a = ⇑b) DFunLike.coe_fn_eq
 
+/-- The only area sequence of size `0` is the empty one. -/
+instance : Unique (DyckArea 0) where
+  default := ⟨Fin.elim0, fun j => j.elim0, fun i => i.elim0⟩
+  uniq _ := DyckArea.ext fun j => j.elim0
+
 /-- The bottom row of a Dyck path has area `0`. -/
 theorem apply_eq_zero_of_val_eq_zero (a : DyckArea n) {j : Fin n} (hj : j.val = 0) : a j = 0 :=
   a.toFun_eq_zero' j hj

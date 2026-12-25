@@ -15,6 +15,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
@@ -533,11 +534,10 @@ theorem sum_finTwoArrow_eq_sum_diag_add_sum_lt_add_swap {l : Type*} [Fintype l] 
     {M : Type*} [AddCommMonoid M] (f : l → l → M) :
     ∑ w : Fin 2 → l, f (w 0) (w 1) =
       ∑ a, f a a + ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (f ij.1 ij.2 + f ij.2 ij.1) := by
-  rw [← (finTwoArrowEquiv l).symm.sum_comp]
-  trans ∑ ij : l × l, f ij.1 ij.2
-  · simp
-  rw [sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap]
-  simp
+  rw [Fintype.sum_finTwoArrow]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [← Fintype.sum_prod_type', sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap]
 
 /-- **A sum over all ordered pairs, folded onto the increasing ones.** A function vanishing on the
 diagonal sums over `l × l` to the sum over the increasing pairs of its value together with its
@@ -554,27 +554,9 @@ theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCom
     (g : α → α → G) (hs : ∀ i j, g i j = g j i) :
     (∑ i, ∑ j, g i j) =
       (∑ i, g i i) + 2 • ∑ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2 := by
-  classical
-  let F : α × α → G := fun p ↦ if p.1 = p.2 then 0 else g p.1 p.2
-  have hfold := sum_univ_prod_eq_sum_lt_add_swap F (by intro a; simp [F])
-  have hsplit : (∑ i, ∑ j, g i j) =
-      (∑ i, g i i) + ∑ p : α × α, F p := by
-    rw [Fintype.sum_prod_type, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hdiag : g i i = ∑ j, if i = j then g i j else 0 := by simp
-    rw [hdiag, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro j _
-    by_cases h : i = j <;> simp [F, h]
-  have hupper : (∑ p ∈ {p : α × α | p.1 < p.2}, g p.1 p.2) =
-      ∑ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2 :=
-    Finset.sum_subtype _ (by simp) _
-  rw [hsplit, hfold, ← hupper, two_nsmul, ← Finset.sum_add_distrib]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro p hp
-  have hp' : p.1 < p.2 := by simpa using hp
-  simp [F, hp'.ne, hp'.ne', hs]
+  rw [← Fintype.sum_prod_type', sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap, ← sum_nsmul,
+    ← sum_subtype {p : α × α | p.1 < p.2} (by simp) fun p ↦ 2 • g p.1 p.2]
+  simp only [Prod.fst_swap, Prod.snd_swap, hs _ (Prod.fst _), two_nsmul]
 
 /-- **A product over the increasing pairs of a symmetric function is permutation invariant:**
 for symmetric `f`, `∏_{i<j} f (σ i) (σ j) = ∏_{i<j} f i j` for every permutation `σ`. -/
