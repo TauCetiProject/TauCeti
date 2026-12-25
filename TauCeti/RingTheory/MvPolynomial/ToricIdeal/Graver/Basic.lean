@@ -16,18 +16,12 @@ import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Reduced
 /-!
 # Reduced Gröbner bases of toric ideals consist of Graver binomials
 
-Over a commutative ring, every element `g` of a reduced monic Gröbner basis of a toric ideal is a
-binomial `X^u - X^w`, where `u` is the leading exponent of `g` and `w` is a standard monomial in the
-fibre of `u` (`MonomialOrder.IsReducedGroebnerBasis.exists_eq_monomial_sub_monomial_toricIdeal`).
-
-For the columns of an integer matrix `A`, the two exponents of `g` have disjoint supports, so
-`g = X^(v⁺) - X^(v⁻)` is the binomial `TauCeti.moveBinomial R v` of the move `v = u - w`, and `v`
-lies in the Graver basis of `A`. This is Sturmfels' theorem that the universal Gröbner basis of a
-toric ideal, the union of its reduced Gröbner bases over all monomial orders, is contained in its
+Over a commutative ring, every element `g` of a reduced monic Gröbner basis of the toric ideal of
+the columns of an integer matrix `A` is a binomial `X^u - X^w` with exponents of disjoint supports,
+so `g = X^(v⁺) - X^(v⁻)` is the binomial `TauCeti.moveBinomial R v` of the move `v = u - w`, and
+`v` lies in the Graver basis of `A`. This is Sturmfels' theorem that the universal Gröbner basis of
+a toric ideal, the union of its reduced Gröbner bases over all monomial orders, is contained in its
 Graver basis.
-
-Over the zero ring a reduced Gröbner basis is empty, as its elements are nonzero, so the
-statements hold over every commutative ring.
 
 ## Main statements
 
@@ -67,7 +61,7 @@ private theorem IsReducedGroebnerBasis.mem_graverBasis
     (hv : A *ᵥ v = 0) (hpos : posExponent v = m.degree g)
     (hneg : posExponent (-v) ∈ m.standardMonomials (toricIdeal R fun j i => A i j)) :
     v ∈ A.graverBasis := by
-  have : Nontrivial R := nontrivial_of_ne _ _ (m.leadingCoeff_ne_zero_iff.2 (hG.ne_zero g hg))
+  have := hG.nontrivial hg
   have hv0 : v ≠ 0 := fun h0 ↦ ne_degree_of_mem_standardMonomials hneg
     (hG.isGroebnerBasis.subset hg) (hG.ne_zero g hg) (by simp [← hpos, h0])
   refine Matrix.mem_graverBasis.2 ⟨hv0, hv, fun h h0 hA hhv ↦ ?_⟩
@@ -101,15 +95,11 @@ theorem IsReducedGroebnerBasis.exists_mem_graverBasis_eq_moveBinomial
   have hd := hG.degree_inf_eq_zero_toricIdeal hg hw hfib
   set u := m.degree g
   set v : ι → ℤ := fun j => (u j : ℤ) - w j
-  have hvp : posExponent v = u :=
-    Finsupp.ext fun j ↦ by
-      simpa only [posExponent_apply, v, Int.toNat_sub, Finsupp.tsub_apply]
-        using DFunLike.congr_fun (tsub_eq_left_of_inf_eq_zero hd) j
-  have hvn : posExponent (-v) = w :=
-    Finsupp.ext fun j ↦ by
-      simpa only [posExponent_apply, Pi.neg_apply, v, neg_sub, Int.toNat_sub,
-        Finsupp.tsub_apply]
-        using DFunLike.congr_fun (tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hd)) j
+  have hvp : posExponent v = u := by
+    rw [Finsupp.posExponent_natCast_sub_natCast, tsub_eq_left_of_inf_eq_zero hd]
+  have hvn : posExponent (-v) = w := by
+    simp only [v, Pi.neg_def, neg_sub, Finsupp.posExponent_natCast_sub_natCast,
+      tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hd)]
   have hv : A *ᵥ v = 0 :=
     Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero.1 (by rw [hvp, hvn, hfib])
   refine ⟨v, hG.mem_graverBasis hg hv hvp (hvn ▸ hw), ?_, hvp.symm⟩

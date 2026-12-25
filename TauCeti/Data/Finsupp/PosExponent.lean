@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Defs
+public import Mathlib.Data.Finsupp.Order
 
 /-!
 # The positive part of an integer vector as an exponent
@@ -37,5 +37,9 @@ noncomputable def posExponent (v : ι → ℤ) : ι →₀ ℕ :=
     posExponent (-v) = posExponent v ↔ v = 0 := by
   simp only [Finsupp.ext_iff, funext_iff, posExponent_apply, Pi.neg_apply, Pi.zero_apply]
   exact forall_congr' fun j => by omega
+
+/-- The positive part of the integer difference of two exponents is their truncated difference. -/
+theorem _root_.Finsupp.posExponent_natCast_sub_natCast (u w : ι →₀ ℕ) :
+    posExponent (fun j => (u j : ℤ) - w j) = u - w := Finsupp.ext fun j => by simp
 
 end TauCeti

@@ -148,10 +148,11 @@ theorem _root_.Int.isConformal_sign_smul (d : ℤ) (h : ι → ℤ) :
     IsConformal (d.sign • h) (d • h) := by
   rcases eq_or_ne d 0 with rfl | hd
   · simp
-  simp only [isConformal_iff, Pi.smul_apply, smul_eq_mul, mul_mul_mul_comm,
-    Int.sign_mul_self_eq_abs, abs_mul, Int.abs_sign_of_ne_zero hd]
-  exact fun j => ⟨mul_nonneg (abs_nonneg d) (mul_self_nonneg _),
-    mul_le_mul_of_nonneg_right (Int.one_le_abs hd) (abs_nonneg _)⟩
+  refine isConformal_iff.2 fun j => ⟨?_, ?_⟩ <;> simp only [Pi.smul_apply, smul_eq_mul]
+  · rw [mul_mul_mul_comm, Int.sign_mul_self_eq_abs]
+    exact mul_nonneg (abs_nonneg d) (mul_self_nonneg _)
+  · rw [abs_mul, abs_mul, Int.abs_sign_of_ne_zero hd]
+    exact mul_le_mul_of_nonneg_right (Int.one_le_abs hd) (abs_nonneg _)
 
 /-- If `h ⊑ g`, then the absolute values of `h` and `g - h` add up to that of `g` in every
 coordinate. -/

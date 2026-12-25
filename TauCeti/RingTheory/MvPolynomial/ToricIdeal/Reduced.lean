@@ -17,6 +17,11 @@ basis are binomials `X^u - X^w` with leading exponent `u` and `w` standard in th
 (`MonomialOrder.IsReducedGroebnerBasis.exists_eq_monomial_sub_monomial_toricIdeal`). Over a
 cancellative monoid, `u` and `w` have disjoint supports
 (`MonomialOrder.IsReducedGroebnerBasis.degree_inf_eq_zero_toricIdeal`).
+
+## References
+
+* B. Sturmfels, *Gröbner Bases and Convex Polytopes*, University Lecture Series **8**, American
+  Mathematical Society, 1996, Chapter 4: the binomial form and the disjoint supports.
 -/
 
 public section
@@ -81,7 +86,7 @@ theorem IsReducedGroebnerBasis.degree_inf_eq_zero_toricIdeal [AddCancelCommMonoi
     (hw : w ∈ m.standardMonomials (toricIdeal R a))
     (hfib : Finsupp.linearCombination ℕ a w = Finsupp.linearCombination ℕ a (m.degree g)) :
     m.degree g ⊓ w = 0 := by
-  have : Nontrivial R := nontrivial_of_ne _ _ (m.leadingCoeff_ne_zero_iff.2 (hG.ne_zero g hg))
+  have := hG.nontrivial hg
   have hwu := ne_degree_of_mem_standardMonomials hw (hG.isGroebnerBasis.subset hg) (hG.ne_zero g hg)
   -- A common divisor `d ≠ 0` would make `u - d` and `w - d` distinct standard monomials of a fibre.
   set u := m.degree g

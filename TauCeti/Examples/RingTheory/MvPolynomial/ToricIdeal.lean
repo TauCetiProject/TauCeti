@@ -25,15 +25,15 @@ The twisted cubic has the matrix with columns `(1, 0)`, `(1, 1)`, `(1, 2)`, `(1,
 * `TauCeti.isMarkovBasis_two_by_two_table`: `(1, -1, -1, 1)` is a Markov basis for `2 × 2` tables.
 * `TauCeti.span_two_by_two_table_eq_toricIdeal`: its binomial generates the toric ideal.
 * `TauCeti.mem_circuits_twisted_cubic`: the move `(1, 0, -3, 2)` of the twisted cubic is a circuit.
-* `X_mul_X_sq_sub_X_pow_mem_of_twisted_cubic_lex_swap` and
-  `X_mul_X_sq_sub_X_pow_notMem_of_twisted_cubic_lex`, in `MonomialOrder.IsReducedGroebnerBasis`:
+* `TauCeti.X_mul_X_sq_sub_X_pow_mem_reducedGroebnerBasis_twisted_cubic_lex_swap` and
+  `TauCeti.X_mul_X_sq_sub_X_pow_notMem_reducedGroebnerBasis_twisted_cubic_lex`:
   over a nontrivial commutative ring, `x₁ x₄² - x₃³` lies in the reduced lexicographic Gröbner basis
   for `x₂ > x₁ > x₃ > x₄`; over no commutative ring does it lie in the one for `x₁ > x₂ > x₃ > x₄`.
 -/
 
 public section
 
-open MvPolynomial Matrix Function TauCeti
+open MvPolynomial MonomialOrder Matrix Function
 
 namespace TauCeti
 
@@ -43,8 +43,8 @@ theorem isMarkovBasis_two_by_two_table :
     (!![1, 1, 0, 0; 0, 0, 1, 1; 1, 0, 1, 0; 0, 1, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ).IsMarkovBasis
       {![1, -1, -1, 1]} := by
   refine isMarkovBasis_singleton fun x hx ↦ ⟨x 0, ?_⟩
-  revert hx
-  simp [dotProduct, Fin.sum_univ_four, funext_iff, Fin.forall_fin_succ]
+  simp only [cons_mulVec, cons_eq_zero_iff, dotProduct, Fin.sum_univ_four, cons_val] at hx
+  simp [funext_iff, Fin.forall_fin_succ]
   omega
 
 /-- Over every commutative ring, the binomial `X₀ X₃ - X₁ X₂` generates the toric ideal of the
@@ -66,21 +66,17 @@ theorem mem_circuits_twisted_cubic :
   -- A move `h` supported in the last three columns is `h 1 • (0, 1, -3, 2)`.
   have h00 : h 0 = 0 := notMem_support.1 fun h' ↦ mem_support.1 (hs h') (by simp)
   obtain ⟨t, rfl⟩ : ∃ t : ℤ, h = t • ![0, 1, -3, 2] := ⟨h 1, by
-    revert hA
-    simp [dotProduct, Fin.sum_univ_four, funext_iff, Fin.forall_fin_succ, h00]
+    simp only [cons_mulVec, cons_eq_zero_iff, dotProduct, Fin.sum_univ_four, cons_val] at hA
+    simp [funext_iff, Fin.forall_fin_succ, h00]
     omega⟩
   exact support_const_smul_of_ne_zero _ _ (smul_ne_zero_iff.1 h0).1
-
-end TauCeti
-
-namespace MonomialOrder.IsReducedGroebnerBasis
 
 variable {R : Type*} [CommRing R] {G : Set (MvPolynomial (Fin 4) R)}
 
 /-- Over a nontrivial commutative ring, the reduced Gröbner basis of the toric ideal of the twisted
 cubic for the lexicographic order with `x₂ > x₁ > x₃ > x₄` contains `x₁ x₄² - x₃³`. Here
 `x₂, x₁, x₃, x₄` are `X 0, X 1, X 2, X 3`. -/
-theorem X_mul_X_sq_sub_X_pow_mem_of_twisted_cubic_lex_swap [Nontrivial R]
+theorem X_mul_X_sq_sub_X_pow_mem_reducedGroebnerBasis_twisted_cubic_lex_swap [Nontrivial R]
     (hG : MonomialOrder.lex.IsReducedGroebnerBasis G
       (toricIdeal R fun j i => (!![1, 1, 1, 1; 1, 0, 2, 3] : Matrix (Fin 2) (Fin 4) ℤ) i j)) :
     X 1 * X 3 ^ 2 - X 2 ^ 3 ∈ G := by
@@ -93,11 +89,11 @@ theorem X_mul_X_sq_sub_X_pow_mem_of_twisted_cubic_lex_swap [Nontrivial R]
 /-- Over every commutative ring, the reduced Gröbner basis of the toric ideal of the twisted cubic
 for the lexicographic order with `x₁ > x₂ > x₃ > x₄` does not contain `x₁ x₄² - x₃³`,
 although `(1, 0, -3, 2)` is a circuit. Here `x₁, x₂, x₃, x₄` are `X 0, X 1, X 2, X 3`. -/
-theorem X_mul_X_sq_sub_X_pow_notMem_of_twisted_cubic_lex
+theorem X_mul_X_sq_sub_X_pow_notMem_reducedGroebnerBasis_twisted_cubic_lex
     (hG : MonomialOrder.lex.IsReducedGroebnerBasis G
       (toricIdeal R fun j i => (!![1, 1, 1, 1; 0, 1, 2, 3] : Matrix (Fin 2) (Fin 4) ℤ) i j)) :
     X 0 * X 3 ^ 2 - X 2 ^ 3 ∉ G := fun hmem ↦ by
-  have : Nontrivial R := nontrivial_of_ne _ _ (lex.leadingCoeff_ne_zero_iff.2 (hG.ne_zero _ hmem))
+  have := hG.nontrivial hmem
   have hdeg := lex.degree_monomial_sub_monomial_of_lt (u := posExponent ![1, 0, 0, 2])
     (w := posExponent ![0, 0, 3, 0]) (one_ne_zero (α := R)) 1
     (lex_lt_iff.2 (Finsupp.Lex.lt_iff.2 ⟨0, by simp, by simp⟩))
@@ -109,4 +105,4 @@ theorem X_mul_X_sq_sub_X_pow_notMem_of_twisted_cubic_lex
   · fin_cases j <;> simp
   · simpa using DFunLike.congr_fun h 3
 
-end MonomialOrder.IsReducedGroebnerBasis
+end TauCeti
