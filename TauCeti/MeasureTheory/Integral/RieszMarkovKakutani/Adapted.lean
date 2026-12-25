@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Topology.ContinuousMap.Lattice
-import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Positive functionals on adapted spaces
@@ -40,9 +40,10 @@ By `TauCeti.IsAdapted.exists_abs_le_of_hasCompactSupport`, the M. Riesz extensio
 (`riesz_extension`) extends a nonnegative `L` to a nonnegative functional on `E + C_c(X, ℝ)`. Its
 restriction to `C_c(X, ℝ)` gives the Riesz–Markov–Kakutani measure `μ`
 (`RealRMK.integral_rieszMeasure`). For nonnegative `f ∈ E` and compact `K`, a Urysohn function
-`φ` equal to `1` on `K` gives `∫_K f dμ ≤ ∫ f φ dμ ≤ L f`. If `g` dominates `f` with compact sets
-`Kₙ` for `ε = 1/(n + 1)`, then `f` vanishes off `⋃ Kₙ`, so `∫ f dμ ≤ L f` by monotone convergence
-along the compact sets `K₀ ∪ ⋯ ∪ Kₙ`. Conversely `f - ε g ≤ f φ` when `φ = 1` on `Kₙ`, which gives
+`φ` equal to `1` on `K` (`ContinuousMap.exists_compactlySupported_eqOn_nonneg_le`) gives
+`∫_K f dμ ≤ ∫ f φ dμ ≤ L f`. If `g` dominates `f` with compact sets `Kₙ` for `ε = 1/(n + 1)`,
+then `f` vanishes off `⋃ Kₙ`, so `∫ f dμ ≤ L f` by monotone convergence along the compact sets
+`K₀ ∪ ⋯ ∪ Kₙ`. Conversely `f - ε g ≤ f φ` when `φ = 1` on `Kₙ`, which gives
 `L f ≤ ∫ f dμ + ε L g` for every `ε > 0`. No σ-compactness of `X` is needed.
 
 ## References
@@ -159,19 +160,6 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
   · have := hGs (ι φ - ⟨e, Submodule.mem_sup_left e.property⟩) ((hs _).2 (sub_nonneg.2 h))
     rwa [map_sub, hGE, sub_nonneg] at this
 
-/-- A nonnegative continuous function agrees on a compact set `K` with a compactly supported
-continuous function lying between `0` and itself: multiply it by a Urysohn function equal to `1`
-on `K`. -/
-private theorem exists_eqOn_nonneg_le [T2Space X] [LocallyCompactSpace X] {f : C(X, ℝ)}
-    (hf : 0 ≤ f) {K : Set X} (hK : IsCompact K) :
-    ∃ ψ : C_c(X, ℝ), EqOn ψ f K ∧ (∀ x, 0 ≤ ψ x) ∧ ∀ x, ψ x ≤ f x := by
-  obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=
-    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
-  refine ⟨⟨f * φ, hφc.mul_left⟩, fun x hx ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · simp [hφK hx]
-  · simpa using mul_nonneg (ContinuousMap.le_def.1 hf x) (hφ01 x).1
-  · simpa using mul_le_of_le_one_right (ContinuousMap.le_def.1 hf x) (hφ01 x).2
-
 section Measure
 
 variable [T2Space X] [LocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -184,7 +172,7 @@ private theorem setLIntegral_le
     {f : E} (hf : 0 ≤ (f : C(X, ℝ))) {K : Set X} (hK : IsCompact K) :
     ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ ≤
       ENNReal.ofReal (L f) := by
-  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := exists_eqOn_nonneg_le hf hK
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := ContinuousMap.exists_compactlySupported_eqOn_nonneg_le hf hK
   calc ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ
       = ∫⁻ x in K, ENNReal.ofReal (ψ x) ∂RealRMK.rieszMeasure Λ :=
         setLIntegral_congr_fun hK.measurableSet fun x hx ↦ by rw [hψK hx]
@@ -254,7 +242,7 @@ private theorem le_integral (hE : IsAdapted E)
   set ε := δ / (L g' + 1)
   have hε : 0 < ε := by positivity
   obtain ⟨K, hK, hfK⟩ := hg ε hε
-  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := exists_eqOn_nonneg_le hf hK
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := ContinuousMap.exists_compactlySupported_eqOn_nonneg_le hf hK
   have h₁ : L (f - ε • g') ≤ Λ ψ := hΛ' ψ _ <| ContinuousMap.le_def.2 fun x ↦ by
     simp only [Submodule.coe_sub, Submodule.coe_smul, sub_apply, smul_apply, smul_eq_mul,
       CompactlySupportedContinuousMap.coe_toContinuousMap, g']
