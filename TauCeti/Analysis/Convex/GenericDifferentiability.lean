@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
@@ -427,18 +427,10 @@ theorem exists_forall_hasLineDerivAt_of_dense (hf : ConvexOn ℝ U f) (hU : U �
   have hall : closure D ⊆ {v | LineDifferentiableAt ℝ f x v} :=
     closure_minimal hd (hf.isClosed_setOf_lineDifferentiableAt hU hfc)
   have hv : LineDifferentiableAt ℝ f x v := hall (hD v)
-  -- By Fermat's rule the derivative along `v` is the slope `u v` of the supporting function.
-  have hmin : IsLocalMin (fun t : ℝ ↦ f (x + t • v) - t * u v) 0 := by
-    have hline : ContinuousAt (fun t : ℝ ↦ x + t • v) 0 := by fun_prop
-    filter_upwards [hline.preimage_mem_nhds (by simpa using hU)] with t ht
-    have h := hu _ ht
-    rw [add_sub_cancel_left, map_smul, smul_eq_mul] at h
-    simp only [zero_smul, add_zero, zero_mul, sub_zero]
-    linarith
-  have hzero := hmin.hasDerivAt_eq_zero
-    (HasDerivAt.fun_sub hv.hasLineDerivAt (hasDerivAt_mul_const (u v)))
-  rw [← sub_eq_zero.1 hzero]
-  exact hv.hasLineDerivAt
+  -- The derivative along `v` is the slope `u v` of the supporting function.
+  have h : lineDeriv ℝ f x v = u v :=
+    hv.hasLineDerivAt.eq_apply_of_eventually_add_le (u := u.toLinearMap) (eventually_of_mem hU hu)
+  exact h ▸ hv.hasLineDerivAt
 
 /-- The points of an open set `U` at which a function convex and continuous on `U` is
 differentiable along a fixed direction form a `G_δ` set. -/
