@@ -54,6 +54,9 @@ morphisms.
 * `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_zero_of_isCompact`: for quasi-coherent `M`
   and quasi-compact `U`, a section over `U` vanishing on `X.basicOpen f` is killed by a power of
   `f`.
+* `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_isCompact`: for quasi-coherent `M`
+  and affine `U`, a section over a quasi-compact open `V ⊆ U` containing `X.basicOpen f` times a
+  power of `f` extends to `U`; for `V = X.basicOpen f` this is `exists_pow_smul_eq_map`.
 * `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_finite` and
   `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_sub_eq_zero`: extensions of a section from
   basic opens on finitely many affine opens, and their comparison on a quasi-compact overlap.
@@ -329,8 +332,6 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_of_discreteTopo
     obtain ⟨n, hn⟩ :=
       (Scheme.isNilpotent_iff_basicOpen_eq_bot_of_isCompact (hV x).isCompact f).mpr hb
     have : IsEmpty (X.basicOpen f) := ⟨fun y ↦ by simpa [hb] using y.property⟩
-    have : Subsingleton Γ(M, X.basicOpen f) :=
-      ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
     exact .mk_of_addCommGroup (M.isUnit_algebraMap_end_basicOpen f)
       (fun _ ↦ ⟨1, 0, Subsingleton.elim _ _⟩) fun _ _ ↦ ⟨n, by simp [hn]⟩
 
@@ -387,6 +388,32 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_zero_of_isCom
   change M.presheaf.map _ _ = M.presheaf.map _ _
   rw [map_zero, M.map_smul, map_pow]
   exact pow_smul_eq_zero_of_le (Finset.le_sup (f := n) (Finset.mem_univ i)) (hn i)
+
+open Scheme.Modules in
+/-- **Sections over a quasi-compact open extend after multiplication by a power of a function.** For
+a quasi-coherent `𝒪_X`-module `M`, an affine open `U`, `f ∈ Γ(X, U)` and a quasi-compact open
+`V ⊆ U` containing `X.basicOpen f`, every section `x` of `M` over `V` has some `f ^ n • x` equal to
+the restriction of a section over `U`. For `V = X.basicOpen f` this is
+`AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_map_of_isCompact
+    [M.IsQuasicoherent] (hU : IsAffineOpen U) (f : Γ(X, U)) {V : X.Opens}
+    (hV : IsCompact (V : Set X)) (hfV : X.basicOpen f ≤ V) (hVU : V ≤ U) (x : Γ(M, V)) :
+    ∃ (n : ℕ) (y : Γ(M, U)),
+      X.presheaf.map (homOfLE hVU).op f ^ n • x = M.presheaf.map (homOfLE hVU).op y := by
+  obtain ⟨n, y, hy⟩ := M.exists_pow_smul_eq_map hU f rfl (hfV.trans hVU)
+    (M.presheaf.map (homOfLE hfV).op x)
+  -- The basic open set of `f|_V` lies in that of `f`, on which `f ^ n • x` and `y` agree.
+  have hD : X.basicOpen (X.presheaf.map (homOfLE hVU).op f) ≤ X.basicOpen f :=
+    (X.basicOpen_res f (homOfLE hVU).op).le.trans inf_le_right
+  obtain ⟨m, hm⟩ := M.exists_pow_smul_eq_zero_of_isCompact hV (X.presheaf.map (homOfLE hVU).op f)
+    (X.presheaf.map (homOfLE hVU).op f ^ n • x - M.presheaf.map (homOfLE hVU).op y) (by
+      have := congrArg (M.presheaf.map (homOfLE hD).op) hy
+      simp only [M.map_smul, map_pow, ← Functor.map_comp_apply, ← op_comp, homOfLE_comp] at this
+      simpa only [M.basicOpenRestrict_apply, map_sub, sub_eq_zero, M.map_smul, map_pow,
+        ← Functor.map_comp_apply, ← op_comp, homOfLE_comp] using this)
+  refine ⟨m + n, f ^ m • y, ?_⟩
+  rw [M.map_smul, map_pow]
+  rwa [smul_sub, sub_eq_zero, smul_smul, ← pow_add] at hm
 
 open Scheme.Modules in
 /-- **Extending a section from basic opens of finitely many affine opens.** For a quasi-coherent

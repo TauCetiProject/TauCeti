@@ -47,21 +47,6 @@ theorem toConv_scalarConj_toAlgHom (σ : K ≃ₐ[k] K)
     BialgHom.scalarConj_one_tmul, BialgEquiv.scalarActionOnPoints_refl_apply_one_tmul]
   rfl
 
-/-- Extending a ground-ring point to a scalar-extended value algebra commutes with scalar
-conjugation. -/
-theorem scalarActionOnPoints_mapValue_ofId (σ : K ≃ₐ[k] K)
-    (g : WithConv (K ⊗[k] H →ₐ[K] K)) :
-    (BialgEquiv.refl K (K ⊗[k] H)).scalarActionOnPoints (K ⊗[k] G)
-        (ScalarAut.toAlgAut σ) (AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) g) =
-      AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G))
-        ((BialgEquiv.refl K (K ⊗[k] H)).scalarActionOnPoints K σ g) := by
-  apply (BialgEquiv.refl K (K ⊗[k] H)).point_ext
-  intro h
-  simp only [BialgEquiv.refl_apply, BialgEquiv.scalarActionOnPoints_refl_apply_one_tmul,
-    AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, Algebra.ofId_apply,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    ScalarAut.toAlgAut_tmul]
-
 /-- Scalar conjugation carries the conjugate of a morphism to the conjugate of the
 transported morphism by the transported point. -/
 theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
@@ -83,7 +68,13 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
     rw [BialgHom.comp_toAlgHom, _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
     exact HopfAlgebra.comp_pointConjugationAlgHom p (toConv φ.toAlgHom)
   rw [conjugate, conjugate]
-  simp only [map_mul, map_inv, scalarActionOnPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
+  have hσ : Function.Semiconj (Algebra.ofId K (K ⊗[k] G)) σ
+      (ScalarAut.toAlgAut σ) := by
+    intro r
+    simp only [Algebra.ofId_apply, Algebra.TensorProduct.algebraMap_apply,
+      Algebra.algebraMap_self, RingHom.id_apply, ScalarAut.toAlgAut_tmul]
+  simp only [map_mul, map_inv, BialgEquiv.scalarActionOnPoints_mapValue _ _ _ _ hσ,
+    ← toConv_scalarConj_toAlgHom]
 
 section GaloisDescent
 

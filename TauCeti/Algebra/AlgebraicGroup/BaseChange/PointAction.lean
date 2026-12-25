@@ -107,6 +107,20 @@ theorem scalarActionOnPoints_apply_one_tmul (σ : R ≃ₐ[k] R)
     AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, restrictPointsMulEquiv_apply]
 
+/-- Changing the value algebra commutes with the transported actions whenever the
+algebra map intertwines the two scalar automorphisms. -/
+theorem scalarActionOnPoints_mapValue {S : Type*} [CommSemiring S] [Algebra K S]
+    [Algebra k S] [IsScalarTower k K S] (f : R →ₐ[K] S)
+    (σ : R ≃ₐ[k] R) (τ : S ≃ₐ[k] S) (hf : Function.Semiconj f σ τ)
+    (x : WithConv (B →ₐ[K] R)) :
+    e.scalarActionOnPoints S τ (AlgHom.mapValue f x) =
+      AlgHom.mapValue f (e.scalarActionOnPoints R σ x) := by
+  apply e.point_ext
+  intro a
+  simp only [scalarActionOnPoints_apply_one_tmul, AlgHom.mapValue_apply,
+    WithConv.ofConv_toConv, AlgHom.comp_apply]
+  exact (hf _).symm
+
 /-- The action on values fixes the coefficient of a pure tensor in the source. -/
 @[simp] theorem scalarActionOnPoints_apply_tmul (σ : R ≃ₐ[k] R)
     (x : WithConv (B →ₐ[K] R)) (r : K) (a : A) :

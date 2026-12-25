@@ -45,6 +45,9 @@ vectors, which vary continuously.
   the tensor product inner product on the fibres of `V ⊠ W`.
 * `TauCeti.ExternalTensor.inner_tmul`, `TauCeti.ExternalTensor.norm_tmul`: its values on pure
   tensors.
+* `TauCeti.ExternalTensor.inner_rTensor_adjoint_left`,
+  `TauCeti.ExternalTensor.inner_lTensor_adjoint_left`: `A† ⊗ 1` and `1 ⊗ B†` are the adjoints of
+  `A ⊗ 1` and `1 ⊗ B` for these inner products.
 * `TauCeti.ExternalTensor.mapL`, `TauCeti.ExternalTensor.mapIsometry`: the tensor product
   `f ⊗ g` of continuous linear maps, resp. linear isometries, between fibres, a map between
   fibres of external tensor products.
@@ -125,6 +128,28 @@ factors. -/
 theorem norm_tmul {p : M × N} (v : V p.1) (w : W p.2) :
     ‖(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)‖ = ‖v‖ * ‖w‖ :=
   TensorProduct.norm_tmul ..
+
+/-- For a linear map `A : V x → V' x` between fibres, the map `A† ⊗ 1` (`LinearMap.rTensor`) is
+the adjoint of `A ⊗ 1` for the inner products of the fibres of `V' ⊠ W` and `V ⊠ W`:
+`⟪(A† ⊗ 1) w, v⟫ = ⟪w, (A ⊗ 1) v⟫`. -/
+theorem inner_rTensor_adjoint_left {V' : M → Type*} [∀ x, NormedAddCommGroup (V' x)]
+    [∀ x, InnerProductSpace 𝕜 (V' x)] [∀ x, FiniteDimensional 𝕜 (V' x)] {p : M × N}
+    (A : V p.1 →ₗ[𝕜] V' p.1) (w : ExternalTensor 𝕜 V' W p) (v : ExternalTensor 𝕜 V W p) :
+    ⟪((LinearMap.adjoint A).rTensor (W p.2) w : ExternalTensor 𝕜 V W p), v⟫_𝕜 =
+      ⟪w, (A.rTensor (W p.2) v : ExternalTensor 𝕜 V' W p)⟫_𝕜 := by
+  rw [← LinearMap.adjoint_rTensor]
+  exact LinearMap.adjoint_inner_left ..
+
+/-- For a linear map `B : W y → W' y` between fibres, the map `1 ⊗ B†` (`LinearMap.lTensor`) is
+the adjoint of `1 ⊗ B` for the inner products of the fibres of `V ⊠ W'` and `V ⊠ W`:
+`⟪(1 ⊗ B†) w, v⟫ = ⟪w, (1 ⊗ B) v⟫`. -/
+theorem inner_lTensor_adjoint_left {W' : N → Type*} [∀ y, NormedAddCommGroup (W' y)]
+    [∀ y, InnerProductSpace 𝕜 (W' y)] [∀ y, FiniteDimensional 𝕜 (W' y)] {p : M × N}
+    (B : W p.2 →ₗ[𝕜] W' p.2) (w : ExternalTensor 𝕜 V W' p) (v : ExternalTensor 𝕜 V W p) :
+    ⟪((LinearMap.adjoint B).lTensor (V p.1) w : ExternalTensor 𝕜 V W p), v⟫_𝕜 =
+      ⟪w, (B.lTensor (V p.1) v : ExternalTensor 𝕜 V W' p)⟫_𝕜 := by
+  rw [← LinearMap.adjoint_lTensor]
+  exact LinearMap.adjoint_inner_left ..
 
 variable {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [NormedAddCommGroup W₀]
   [InnerProductSpace 𝕜 W₀]
