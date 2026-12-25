@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Extension
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Subtype
@@ -40,6 +41,8 @@ identifies `R` as `T ⌞ A` (`Distribution.massRestrict_eq_of_massMeasure_eq`).
   `‖T‖ ⌞ A`.
 * `Distribution.massRestrict_frameCurrent`: the Borel restriction of `T` to `A` is the frame
   current of `1_A θ`.
+* `Distribution.IsIntegerRectifiable.massRestrict`: Borel restrictions of integer-rectifiable
+  currents are integer-rectifiable.
 
 ## References
 
@@ -178,5 +181,25 @@ theorem massRestrict_frameCurrent (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ
         by_cases hx : x ∈ A <;> simp [hx]))
     _ (massMeasure_frameCurrent_indicator hθ hτ hτo hA)
     (massMeasure_frameCurrent_indicator hθ hτ hτo hA.compl)
+
+/-- A Borel restriction of an integer-rectifiable current is integer-rectifiable. -/
+theorem IsIntegerRectifiable.massRestrict {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegerRectifiable T) {A : Set Ω} (hA : MeasurableSet A) :
+    IsIntegerRectifiable (Distribution.massRestrict T hA) := by
+  obtain ⟨B, hB, rfl⟩ := hA
+  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, rfl⟩ := isIntegerRectifiable_iff.1 hT
+  have hsub : {x | B.indicator θ x ≠ 0} ⊆ {x | θ x ≠ 0} := fun x hx ↦
+    fun h0 ↦ hx (by simp [indicator, h0])
+  have hcast : (fun x ↦ ((B.indicator θ x : ℤ) : ℝ)) = B.indicator fun x ↦ (θ x : ℝ) := by
+    ext x
+    by_cases hx : x ∈ B <;> simp [hx]
+  refine isIntegerRectifiable_iff.2 ⟨B.indicator θ, τ, hθm.indicator hB, hτ, hS.mono hsub, ?_,
+    fun x hx ↦ hτo x (hsub hx), ?_, ?_⟩
+  · rw [hcast]
+    exact (hθ.mono_set inter_subset_left).indicator_of_closure hB.nullMeasurableSet
+  · filter_upwards [hc] with x hx hxΩ hxB
+    exact (hx hxΩ (hsub hxB)).mono hsub
+  · rw [hcast]
+    exact massRestrict_frameCurrent hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx)) hB
 
 end Distribution
