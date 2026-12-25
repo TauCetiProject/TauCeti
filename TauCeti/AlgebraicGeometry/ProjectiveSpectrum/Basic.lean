@@ -70,6 +70,8 @@ of the structure sheaf of `Spec` over basic opens
   a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
+* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: `D₊(f)` is empty exactly when `f` is
+  nilpotent.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
@@ -419,6 +421,20 @@ where `D₊(1) = ⊤`). -/
 theorem le_basicOpen_pow (f : A) (n : ℕ) :
     basicOpen 𝒜 f ≤ basicOpen 𝒜 (f ^ n) :=
   fun x hx hpow ↦ hx (x.isPrime.mem_of_pow_mem n hpow)
+
+/-- For `f` homogeneous of positive degree, the standard open `D₊(f)` is empty exactly when `f` is
+nilpotent. -/
+theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) :
+    basicOpen 𝒜 f = ⊥ ↔ IsNilpotent f := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ eq_bot_iff.mpr ?_⟩
+  · have : IsEmpty (Spec (.of (Away 𝒜 f))) := by
+      rw [← opensRange_awayι 𝒜 f hf hm] at h
+      exact ⟨fun x ↦ (h.le ⟨x, rfl⟩ : _ ∈ (⊥ : (Proj 𝒜).Opens))⟩
+    have : Subsingleton (Away 𝒜 f) := PrimeSpectrum.isEmpty_iff_subsingleton.mp this
+    have h1 : (0 : Localization.Away f) = 1 := by
+      rw [← val_zero (𝒜 := 𝒜), Subsingleton.elim (0 : Away 𝒜 f) 1, val_one]
+    exact (IsLocalization.subsingleton_iff (M := .powers f)).mp (subsingleton_of_zero_eq_one h1)
+  · simpa [hn] using le_basicOpen_pow 𝒜 f n
 
 /-- Two morphisms out of the standard charts `D₊(f)` and `D₊(g)` of `Proj A` agree on the overlap
 `D₊(f) ×_{Proj A} D₊(g)` as soon as they agree on the chart `D₊(fg)`, embedded in both through the

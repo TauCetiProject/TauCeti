@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
-public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
-public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
+public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Away
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.LinearCombination
@@ -39,7 +38,7 @@ rational localizations `B(F/f')`.
 
 The construction of the isomorphism follows the ideal case `reesAlgebra.awayEquivAffineBlowup` in
 `TauCeti/RingTheory/ReesAlgebra/AffineBlowup.lean`, which is `C = B` with `J` an ideal and
-`#S = 1`: it is the lift of evaluation at `T = 1` through `HomogeneousLocalization.Away.lift`. The
+`#S = 1`: it is `TauCeti.coeffSubalgebra.awayLift`, induced by evaluation at `T = 1`. The
 description `mem_fractionSubalgebra_iff` of the elements of `C[F/S]` parallels
 `Ideal.mem_affineBlowup_iff` in `TauCeti/RingTheory/Ideal/AffineBlowup/Basic.lean`.
 
@@ -320,9 +319,9 @@ theorem monomialDegreeOne_mul_monomialProd_erase_mem_gradedRing [DecidableEq B]
 
 variable [IsLocalization.Away (∏ g ∈ S, g) L]
 
-/-- Evaluation at `T = 1` followed by the localization map inverts `t T^{#S}`. -/
-private theorem isUnit_evalOne_monomialProd (hS : (S : Set B) ⊆ F) :
-    IsUnit ((algebraMap B L).comp (coeffSubalgebra.evalOne _).toRingHom (monomialProd C hS)) := by
+/-- The coefficient `t` of `t T^{#S}` becomes a unit in the localization `L`. -/
+private theorem isUnit_coeff_monomialProd (hS : (S : Set B) ⊆ F) :
+    IsUnit (algebraMap B L ((monomialProd C hS : Polynomial B).coeff #S)) := by
   simpa using IsLocalization.Away.algebraMap_isUnit (S := L) (∏ g ∈ S, g)
 
 end MonomialProd
@@ -384,52 +383,29 @@ private theorem exists_mem_prod_pow_mul_eq {n : ℕ} {y : B}
 
 variable (C L) in
 /-- The `C`-algebra map `R(J)_(t T^{#S}) → L` sending `x/(t T^{#S})ⁿ` to `x(1)/tⁿ`. -/
-private noncomputable def awayToLocalization (hS : (S : Set B) ⊆ F) :
-    Away (gradedRing C F) (monomialProd C hS) →ₐ[C] L where
-  __ := Away.lift (gradedRing C F) ((algebraMap B L).comp (coeffSubalgebra.evalOne _).toRingHom)
-    (isUnit_evalOne_monomialProd C hS)
-  commutes' c := by
-    simp [HomogeneousLocalization.algebraMap_eq_comp, ← HomogeneousLocalization.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply]
-
-private theorem pow_mul_awayToLocalization_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
-    {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S)) :
-    algebraMap B L (∏ g ∈ S, g) ^ n *
-        awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) =
-      algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
-  have hu := isUnit_evalOne_monomialProd C (L := L) hS
-  have ht : algebraMap B L (∏ g ∈ S, g) ^ n = ↑(hu.unit ^ n) := by
-    rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-    simp
-  simp only [awayToLocalization, AlgHom.coe_mk, Away.lift_mk]
-  rw [ht, mul_left_comm, Units.mul_inv, mul_one]
-  simp [coeffSubalgebra.evalOne_apply, coeffSubalgebra.eval_one_of_mem_grade hx]
+private noncomputable abbrev awayToLocalization (hS : (S : Set B) ⊆ F) :
+    Away (gradedRing C F) (monomialProd C hS) →ₐ[C] L :=
+  coeffSubalgebra.awayLift (monomialProd_mem_gradedRing C hS) (isUnit_coeff_monomialProd C hS)
 
 private theorem awayToLocalization_injective (hS : (S : Set B) ⊆ F) :
-    Function.Injective (awayToLocalization (F := F) C L hS) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) z
-  have h := pow_mul_awayToLocalization_mk (L := L) hS hx
-  rw [hz, mul_zero, eq_comm, IsLocalization.map_eq_zero_iff (Submonoid.powers (∏ g ∈ S, g))] at h
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := h
-  -- The numerator `x` is killed by `(t T^{#S})ᵏ` in `R(J)`.
-  have hxk : monomialProd C hS ^ k * x = 0 := by
-    refine Subtype.ext ?_
-    push_cast [coe_monomialProd]
-    rw [← coeffSubalgebra.mem_grade_iff_monomial_coeff.mp hx, monomial_pow, monomial_mul_monomial,
-      hk, map_zero]
-  ext1
-  rw [Away.val_mk, val_zero, Localization.mk_eq_mk', IsLocalization.mk'_eq_zero_iff]
-  exact ⟨⟨_, k, rfl⟩, hxk⟩
+    Function.Injective (awayToLocalization (F := F) C L hS) :=
+  have : IsLocalization.Away ((monomialProd C hS : Polynomial B).coeff #S) L := by simpa
+  coeffSubalgebra.awayLift_injective _ _
 
 private theorem awayToLocalization_mk_eq_iff (hS : (S : Set B) ⊆ F) {n : ℕ}
     {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S))
     {z : L} :
     awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) = z ↔
-      algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
-  rw [← pow_mul_awayToLocalization_mk hS hx]
-  exact ⟨fun h ↦ h ▸ rfl,
-    fun h ↦ (((IsLocalization.Away.algebraMap_isUnit _).pow n).mul_left_cancel h).symm⟩
+      algebraMap B L (∏ g ∈ S, g) ^ n * z =
+        algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
+  rw [coeffSubalgebra.awayLift_mk_eq_iff, mul_comm, coe_monomialProd, coeff_monomial_same]
+
+private theorem pow_mul_awayToLocalization_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
+    {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S)) :
+    algebraMap B L (∏ g ∈ S, g) ^ n *
+        awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) =
+      algebraMap B L ((x : Polynomial B).coeff (n • #S)) :=
+  (awayToLocalization_mk_eq_iff hS hx).mp rfl
 
 /-- The homogeneous fraction `((f T) ∏_{g ∈ S, g ≠ f'} g T)/(t T^{#S})` maps to the fraction `z`
 with `f' z = f`, since `t = f' ∏_{g ∈ S, g ≠ f'} g`. -/
