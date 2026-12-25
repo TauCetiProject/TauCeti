@@ -241,9 +241,10 @@ end Joint
 
 /-! ### Arbitrary atlases -/
 
-/-- **Existence.** If the map of total spaces defined by `Φ` is `C¹` at the values of `w`, the
-section `x ↦ Φ x (w x)` represents an element of `W^{1,p}(W)`, for every finite bundle atlas `B` of
-`W`; it represents the value of the superposition operator. -/
+/-- **Existence.** Suppose the elements of `W^{1,p}(V)` have continuous representatives. If the map
+of total spaces defined by `Φ` is `C¹` at the values of `w`, the section `x ↦ Φ x (w x)` represents
+an element of `W^{1,p}(W)`, for every finite bundle atlas `B` of `W`; it represents the value of the
+superposition operator. -/
 theorem represents_superposition (h : HasContinuousRepresentatives A μ p 1)
     {w : SobolevSection A μ p 1}
     (hw : ∀ x, ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1
@@ -263,9 +264,9 @@ theorem represents_superposition (h : HasContinuousRepresentatives A μ p 1)
   rw [toSection_changeAtlas h] at hv
   exact ⟨changeAtlas hDB v, chartValueL_changeAtlas_ae hDB hv⟩
 
-/-- **The superposition operator is computed pointwise**: the continuous representative of
-`superposition B Φ w` is `x ↦ Φ x (w x)`, if the map of total spaces defined by `Φ` is `C¹` at the
-values of `w`. -/
+/-- **The superposition operator is computed pointwise.** Suppose the elements of `W^{1,p}(V)` have
+continuous representatives. If the map of total spaces defined by `Φ` is `C¹` at the values of `w`,
+then the continuous representative of `superposition B Φ w` is `x ↦ Φ x (w x)`. -/
 theorem toSection_superposition (h : HasContinuousRepresentatives A μ p 1)
     {w : SobolevSection A μ p 1}
     (hw : ∀ x, ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1
@@ -305,10 +306,11 @@ theorem contDiffAt_superposition (h : HasContinuousRepresentatives A μ p 1) (n 
   rw [toSection_changeAtlas h] at hv'
   exact (changeAtlas_eq_of_ae_eq_coord hDB hv' (represents_superposition B h hv)).symm
 
-/-- **The omega lemma for `W^{1,p}` sections** on the open set of the elements with values in an
-open subset `U` of the total space
-(`TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`) on
-which the map of total spaces defined by `Φ` is `C^{n+1}`. -/
+/-- **The omega lemma for `W^{1,p}` sections**, on an open set. Suppose the elements of `W^{1,p}(V)`
+have continuous representatives, and the map of total spaces defined by `Φ` is `C^{n+1}` on an open
+subset `U` of the total space, with `n ≤ ∞`. Then the superposition operator is `C^n` on the set of
+the elements with values in `U`, which is open by
+`TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`. -/
 theorem contDiffOn_superposition (h : HasContinuousRepresentatives A μ p 1) (n : ℕ∞)
     {U : Set (TotalSpace F V)} (hU : IsOpen U)
     (hΦ : ContMDiffOn (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) ((n + 1 : ℕ∞) : ℕ∞ω)
@@ -318,9 +320,11 @@ theorem contDiffOn_superposition (h : HasContinuousRepresentatives A μ p 1) (n 
   fun _ hw ↦ (contDiffAt_superposition B h n fun x ↦
     hΦ.contMDiffAt (hU.mem_nhds (hw x))).contDiffWithinAt
 
-/-- **The derivative of the superposition operator** is computed pointwise: if the map of total
-spaces defined by `Φ` is `C²` at the values of `w` and `Φ' x` is the derivative of `Φ x` at `w x`,
-then the derivative at `w` in the direction `η` is the section `x ↦ Φ' x (η x)`. -/
+/-- **The derivative of the superposition operator** is computed pointwise. Suppose the elements of
+both `W^{1,p}(V)` and `W^{1,p}(W)` have continuous representatives, and the map of total spaces
+defined by `Φ` is `C²` at the values of `w`. If `Φ'` is the derivative of `Φ x` at `w x`, for a
+point `x`, then the continuous representative of the derivative of the superposition operator at `w`
+in the direction `η` has the value `Φ' (η x)` at `x`. -/
 theorem toSection_fderiv_superposition_apply
     (h : HasContinuousRepresentatives A μ p 1) {w : SobolevSection A μ p 1}
     (hw : ∀ x, ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 2
@@ -348,16 +352,18 @@ theorem toSection_fderiv_superposition_apply
 
 variable (A) in
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- Superposition with the identity family, from `W^{1,p}(V)` to itself for one atlas `A`, is the
-identity. -/
+/-- If the elements of `W^{1,p}(V)` have continuous representatives, superposition with the identity
+family, from `W^{1,p}(V)` to itself for one atlas `A`, is the identity. -/
 @[simp]
 theorem superposition_id (h : HasContinuousRepresentatives A μ p 1) (w : SobolevSection A μ p 1) :
     superposition A (fun _ v ↦ v) w = w := by
   have hw := chartValueL_ae_eq_coord_toSection h w
   exact eq_of_ae_eq_coord (represents_superposition_of_exists A ⟨w, hw⟩) hw
 
-/-- **Superposition operators compose**, at every `w` such that `Φ` is `C¹` at the values of `w` and
-`Ψ` is `C¹` at the values of `Φ ∘ w`. -/
+/-- **Superposition operators compose.** Suppose the elements of `W^{1,p}(V)` have continuous
+representatives. If the maps of total spaces defined by `Φ` and `Ψ` are `C¹` at the values of `w`
+and of `Φ ∘ w`, respectively, then superposition with `Ψ` after superposition with `Φ` agrees at `w`
+with superposition with the family `Ψ x ∘ Φ x`. -/
 theorem superposition_superposition {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     [FiniteDimensional ℝ H] {X : M → Type*} [TopologicalSpace (TotalSpace H X)]
     [∀ x, AddCommGroup (X x)] [∀ x, Module ℝ (X x)] [∀ x, TopologicalSpace (X x)]

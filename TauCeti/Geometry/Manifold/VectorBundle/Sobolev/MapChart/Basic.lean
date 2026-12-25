@@ -72,8 +72,9 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {A : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ∞ω}
   {Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod J) (TotalSpace F V) (M × N) n}
 
-/-- The map `x ↦ φ_x (w x)` defined by an element of `W^{1,p}(V)` with values in the source of a
-fibrewise chart `Φ` is a Sobolev map. -/
+/-- Suppose that the elements of `W^{1,p}(V)` have continuous representatives. The map
+`x ↦ φ_x (w x)` defined by an element `w` of `W^{1,p}(V)` with values in the source of a fibrewise
+chart `Φ` of class `C¹` is a Sobolev map. -/
 theorem isSobolevMap_snd_comp_toSection (h : HasContinuousRepresentatives A volume p 1)
     (hn : 1 ≤ n) {w : SobolevSection A volume p 1}
     (hw : ∀ x, TotalSpace.mk' F x (toSection w x) ∈ Φ.source) :
@@ -83,8 +84,9 @@ theorem isSobolevMap_snd_comp_toSection (h : HasContinuousRepresentatives A volu
       (contMDiff_snd.comp_contMDiffOn Φ.contMDiffOn) hn Φ.open_source hw
 
 omit [CompleteSpace E'] in
-/-- If the graph of a Sobolev map `f` lies in the target of a fibrewise chart `Φ`, then the section
-`x ↦ Φ⁻¹ (x, f x)` is the continuous representative of an element of `W^{1,p}(V)`. -/
+/-- If the graph of a Sobolev map `f` lies in the target of a fibrewise chart `Φ` of class `C¹`,
+then the section `x ↦ Φ⁻¹ (x, f x)` is the continuous representative of an element of
+`W^{1,p}(V)`. -/
 theorem exists_forall_mk_toSection_eq_symm (hn : 1 ≤ n)
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {f : M → N} (hf : IsSobolevMap 𝓘(ℝ, E) J p f)
     (hfΦ : ∀ x, (x, f x) ∈ Φ.target) :
@@ -101,9 +103,10 @@ variable (Φ) in
 open scoped Classical in
 /-- **The chart of a space of Sobolev maps defined by a fibrewise chart.** Let `Φ` be a
 diffeomorphism of class `C^n`, `1 ≤ n`, from an open subset of the total space of `V` onto an open
-subset of `M × N`, over the identity of `M`. The map `w ↦ (x ↦ (Φ (x, w x)).2)` is a bijection from
-the elements of `W^{1,p}(V)` with values in the source of `Φ` onto the maps in `W^{1,p}_loc(M, N)`
-with graph in the target of `Φ`. -/
+subset of `M × N`, over the identity of `M`, and suppose that the elements of `W^{1,p}(V)` have
+continuous representatives. The map `w ↦ (x ↦ (Φ (x, w x)).2)` is a bijection from the elements of
+`W^{1,p}(V)` with values in the source of `Φ` onto the maps in `W^{1,p}_loc(M, N)` with graph in the
+target of `Φ`. -/
 def mapChart (h : HasContinuousRepresentatives A volume p 1) (hn : 1 ≤ n)
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) :
     PartialEquiv (SobolevSection A volume p 1) (M → N) where

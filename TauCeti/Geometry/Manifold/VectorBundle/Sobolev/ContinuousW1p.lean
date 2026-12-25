@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.Topology.CompactOpen
 
 /-!
@@ -114,9 +114,10 @@ private theorem prev_coordContinuousW1pₗ (h : HasContinuousRepresentatives A �
     WeakDerivStep.prev _ (coordContinuousW1pₗ h i w) = coordMapL h i w :=
   prev_coordContinuousW1p h i w
 
-/-- **The reading of a `W^{1,p}` section in a chart**, as a continuous linear map from `W^{1,p}(V)`
-to the Banach space `W^{1,p}(A.image i, F) ∩ C⁰(closure (A.image i), F)`. Its value at `y` is the
-chart expression `A.coord i (toSection w) y` of the continuous representative. -/
+/-- **The reading of a `W^{1,p}` section in a chart**, when the elements of `W^{1,p}(V)` have
+continuous representatives, as a continuous linear map from `W^{1,p}(V)` to the Banach space
+`W^{1,p}(A.image i, F) ∩ C⁰(closure (A.image i), F)`. Its value at `y` is the chart expression
+`A.coord i (toSection w) y` of the continuous representative. -/
 def coordContinuousW1pL (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n) :
     SobolevSection A μ p 1 →L[ℝ] ContinuousW1p μ (A.image i) p F :=
   -- The closed graph theorem applies, since the reading is continuous into the space `C⁰`.
@@ -209,12 +210,12 @@ theorem contDiffAt_of_continuousW1p {X : Type*} [NormedAddCommGroup X] [NormedSp
 
 /-! ### Sections with values in an open set -/
 
-/-- **Sections with values in an open set.** For an open subset `U` of the total space of `V`, the
-elements of `W^{k,p}(V)` whose continuous representative takes values in `U` form an open set. -/
+/-- **Sections with values in an open set.** Suppose the elements of `W^{k,p}(V)` have continuous
+representatives. For an open subset `U` of the total space of `V`, the elements whose continuous
+representative takes values in `U` form an open set. -/
 theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentatives A μ p k)
     {U : Set (TotalSpace F V)} (hU : IsOpen U) :
     IsOpen {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} := by
-  have (i : Fin A.n) : CompactSpace (closure (A.image i : Set E)) := A.compactSpace_closure_image i
   -- In chart `i` the condition says that the graph of the reading over the compact space
   -- `closure (A.image i)` lies in an open subset `O i` of `closure (A.image i) × F`.
   let O (i : Fin A.n) : Set (closure (A.image i : Set E) × F) :=

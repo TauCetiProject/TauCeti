@@ -13,13 +13,15 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Superposition
 /-!
 # Smoothness of the transition maps between charts of spaces of Sobolev maps
 
-Let `Φ₁` and `Φ₂` be fibrewise charts of class `C^{m+1}`, from open subsets of the total spaces of
-two vector bundles `V` and `W` over a closed manifold `M` onto open subsets of `M × N`. Each defines
-a chart `TauCeti.SobolevSection.mapChart` of the space of `W^{1,p}` maps from `M` to `N`. This file
-shows that the transition map between the two charts is of class `C^m`, from an open subset of the
-Banach space `W^{1,p}(V)` to the Banach space `W^{1,p}(W)`. The transition map is the superposition
-operator of the fibrewise map `Φ₂⁻¹ ∘ Φ₁`, so this is the omega lemma
-(`TauCeti.SobolevSection.contDiffOn_superposition`).
+Let `V` and `W` be smooth vector bundles over a closed smooth manifold `M`, such that the elements
+of `W^{1,p}(V)` and `W^{1,p}(W)` have continuous representatives, for instance for `p` above the
+dimension of `M` (`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`). Let `Φ₁` and
+`Φ₂` be fibrewise charts of class `C^{m+1}`, from open subsets of the total spaces of `V` and `W`
+onto open subsets of `M × N`. Each defines a chart `TauCeti.SobolevSection.mapChart` of the space of
+`W^{1,p}` maps from `M` to `N`. This file shows that the transition map between the two charts is of
+class `C^m`, from an open subset of the Banach space `W^{1,p}(V)` to the Banach space `W^{1,p}(W)`.
+The transition map is the superposition operator of the fibrewise map `Φ₂⁻¹ ∘ Φ₁`, so this is the
+omega lemma (`TauCeti.SobolevSection.contDiffOn_superposition`).
 
 ## Main results
 
@@ -97,9 +99,11 @@ theorem isOpen_mapChart_trans_symm_source :
 
 end Domain
 
-/-- **The transition maps are smooth.** The transition map between the charts of the space of
-`W^{1,p}` maps from `M` to `N` defined by two fibrewise charts of class `C^{m+1}` is a `C^m` map
-from an open subset of the Banach space `W^{1,p}(V)` to the Banach space `W^{1,p}(W)`. -/
+/-- **The transition maps are smooth.** Let `V` and `W` be smooth vector bundles over a closed
+smooth manifold `M`, and suppose that the elements of `W^{1,p}(V)` and `W^{1,p}(W)` have continuous
+representatives. The transition map between the charts of the space of `W^{1,p}` maps from `M` to
+`N` defined by two fibrewise charts of class `C^{m+1}`, with `m ≤ ∞`, is a `C^m` map from an open
+subset of the Banach space `W^{1,p}(V)` to the Banach space `W^{1,p}(W)`. -/
 theorem contDiffOn_mapChart_trans_symm [IsManifold 𝓘(ℝ, E) ∞ M]
     [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)] {m : ℕ∞}
     (hmn : ((m + 1 : ℕ∞) : ℕ∞ω) ≤ n) :

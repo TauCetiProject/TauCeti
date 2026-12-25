@@ -94,7 +94,8 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 /-- **The exponential chart of the space of Sobolev maps near `u`.** The map
 `ξ ↦ (x ↦ exp_{u x} (ξ x))` from elements of `W^{1,p}(u^* TN)` to Sobolev maps `M → N`, where the
-tangent balls of radius `r` at the points of the open set `U` are normal domains. When `u(M) ⊆ U`,
+elements of `W^{1,p}(u^* TN)` are assumed to have continuous representatives and the tangent balls
+of radius `r` at the points of the open set `U` are normal domains. When `u(M) ⊆ U`,
 its source consists of the elements of pointwise norm less than `r`
 (`expChart_source_of_forall_mem`); otherwise its source is empty (`expChart_source`). -/
 def expChart : PartialEquiv (SobolevSection A volume p 1) (M → N) :=
@@ -236,9 +237,10 @@ theorem isOpen_expChart_trans_symm_source :
   exact isOpen_mapChart_trans_symm_source ..
 
 /-- **The transition maps between exponential charts are smooth.** For smooth maps `u` and `u'` from
-a closed manifold to a Riemannian manifold, the transition map between the exponential charts at `u`
-and `u'` is a smooth map from an open subset of the Banach space `W^{1,p}(u^* TN)` to the Banach
-space `W^{1,p}(u'^* TN)`. -/
+a closed smooth manifold to a Riemannian manifold without boundary, suppose that the elements of
+`W^{1,p}(u^* TN)` and `W^{1,p}(u'^* TN)` have continuous representatives. Then the transition map
+between the exponential charts at `u` and `u'` is a smooth map from an open subset of the Banach
+space `W^{1,p}(u^* TN)` to the Banach space `W^{1,p}(u'^* TN)`. -/
 theorem contDiffOn_expChart_trans_symm [IsManifold 𝓘(ℝ, E) ∞ M] :
     ContDiffOn ℝ ∞ ((expChart hu h hU hr).trans (expChart hu' h' hU' hr').symm)
       ((expChart hu h hU hr).trans (expChart hu' h' hU' hr').symm).source := by
