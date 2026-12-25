@@ -75,27 +75,6 @@ noncomputable def cokerRepresentationGraphSndEquiv :
       ext v
       simp
 
-/-- The inverse of `LinearPMap.cokerRepresentationGraphSndEquiv` sends a vector of `ker f†` to its
-class. -/
-@[simp]
-theorem cokerRepresentationGraphSndEquiv_symm_apply (v : f†.ker) :
-    (cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR).symm v =
-      Submodule.Quotient.mk (v : F) := by
-  have := hcl.completeSpace_graphSpace
-  have : CompleteSpace (graphSndIntertwiningMap hf).toContinuousLinearMap.range := by
-    rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
-    exact hR.completeSpace_coe
-  exact (graphSndIntertwiningMap hf).cokerEquivKerAdjoint_symm_apply
-    (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu _
-
-/-- `LinearPMap.cokerRepresentationGraphSndEquiv` sends the class of a vector of `ker f†` to this
-vector. -/
-@[simp]
-theorem cokerRepresentationGraphSndEquiv_apply_mk_coe (v : f†.ker) :
-    cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR (Submodule.Quotient.mk (v : F)) = v := by
-  rw [← cokerRepresentationGraphSndEquiv_symm_apply hf hcl hd hπu hρu hR,
-    ContRepresentation.Equiv.apply_symm_apply]
-
 /-- `LinearPMap.cokerRepresentationGraphSndEquiv` sends the class of `w` to the orthogonal
 projection of `w` onto the orthogonal complement of the range of `f`, which is `ker f†`. -/
 @[simp]
@@ -108,11 +87,33 @@ theorem coe_cokerRepresentationGraphSndEquiv_apply_mk (w : F) :
     rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
   have : CompleteSpace (graphSndIntertwiningMap hf).toContinuousLinearMap.range :=
     hrange ▸ hR.completeSpace_coe
-  refine ((graphSndIntertwiningMap hf).coe_cokerEquivKerAdjoint_apply_mk
-    (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu w).trans ?_
-  -- Both sides project onto the orthogonal complement of the same submodule.
-  generalize (graphSndIntertwiningMap hf).toContinuousLinearMap.range = K at *
-  subst hrange
-  rfl
+  rw [cokerRepresentationGraphSndEquiv, ContRepresentation.Equiv.trans_apply,
+    ContRepresentation.Equiv.mk_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.coe_ofEq_apply, ContIntertwiningMap.coe_cokerEquivKerAdjoint_apply_mk,
+    ← Submodule.starProjection_apply, ← Submodule.starProjection_apply]
+  simp only [hrange]
+
+/-- The inverse of `LinearPMap.cokerRepresentationGraphSndEquiv` sends a vector of `ker f†` to its
+class. -/
+@[simp]
+theorem cokerRepresentationGraphSndEquiv_symm_apply (v : f†.ker) :
+    (cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR).symm v =
+      Submodule.Quotient.mk (v : F) := by
+  have := hR.completeSpace_coe
+  have hv : (v : F) ∈ (LinearMap.range f.toFun)ᗮ := by
+    rw [orthogonal_range_eq_ker_adjoint hd]
+    exact v.property
+  apply EquivLike.injective (cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR)
+  ext
+  rw [ContRepresentation.Equiv.apply_symm_apply, coe_cokerRepresentationGraphSndEquiv_apply_mk,
+    ← Submodule.starProjection_apply, Submodule.starProjection_eq_self_iff.mpr hv]
+
+/-- `LinearPMap.cokerRepresentationGraphSndEquiv` sends the class of a vector of `ker f†` to this
+vector. -/
+@[simp]
+theorem cokerRepresentationGraphSndEquiv_apply_mk_coe (v : f†.ker) :
+    cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR (Submodule.Quotient.mk (v : F)) = v := by
+  rw [← cokerRepresentationGraphSndEquiv_symm_apply hf hcl hd hπu hρu hR,
+    ContRepresentation.Equiv.apply_symm_apply]
 
 end LinearPMap
