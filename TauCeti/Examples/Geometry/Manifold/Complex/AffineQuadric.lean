@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Manifold.Complex.CWModel
 public import TauCeti.RingTheory.MvPolynomial.AffineQuadric
 import TauCeti.AlgebraicTopology.Cellular.Dimension
-import TauCeti.AlgebraicTopology.FermatFiber.SkeletonJoin
+import TauCeti.AlgebraicTopology.FermatFiber.PhamSkeleton
 
 /-!
 # The affine quadric and its sphere model
@@ -86,8 +86,8 @@ private def quadricHomeomorphFermatFiber :
     affineZeroLocus (affineQuadricEquation ℂ ι) ≃ₜ
       fermatFiber (fun _ : Fin (Fintype.card ι) ↦ 2) :=
   (Homeomorph.piCongrLeft (Y := fun _ ↦ ℂ) (Fintype.equivFin ι).symm).symm.subtype fun z ↦ by
-    rw [mem_affineZeroLocus_affineQuadricEquation, ← (Fintype.equivFin ι).symm.sum_comp]
-    rfl
+    rw [mem_affineZeroLocus_affineQuadricEquation, ← (Fintype.equivFin ι).symm.sum_comp,
+      Homeomorph.piCongrLeft_symm_apply]
 
 open scoped ComplexOrder in
 /-- A complex number has a real nonnegative square exactly when it is real. -/

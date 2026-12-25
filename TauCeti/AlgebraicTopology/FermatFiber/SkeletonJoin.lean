@@ -14,7 +14,6 @@ import Mathlib.Analysis.Complex.Order
 import TauCeti.Data.Finsupp.Sigma
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Polar
-import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
 # The Pham skeleton of a Fermat fibre is a finite join
@@ -43,8 +42,6 @@ Fermat fibre (`HomotopyGroup.mulEquivOfHomotopyEquiv`). For `n ≥ 2` the join i
 
 ## Main definitions
 
-* `TauCeti.fermatFiberHomotopyEquivPhamSkeleton k hk`: the homotopy equivalence of the Fermat fibre
-  with its Pham skeleton given by Pham's retraction, with the inclusion as homotopy inverse.
 * `TauCeti.phamSkeletonHomeomorphJoin k hk`: the homeomorphism of the Pham skeleton with the
   realization of the join of the groups `μ_{kᵢ}`.
 * `TauCeti.fermatFiberHomotopyEquivJoin k hk`: the homotopy equivalence of the Fermat fibre with
@@ -379,29 +376,6 @@ theorem phamSkeletonHomeomorphJoin_mulRoots_apply_val (hk : ∀ i, k i ≠ 0)
   rw [if_congr hcond rfl rfl]
 
 /-! ### The homotopy type of the Fermat fibre -/
-
-/-- **The Fermat fibre is homotopy equivalent to its Pham skeleton.** The homotopy equivalence is
-Pham's retraction `TauCeti.phamRetraction` of the fibre `{z ∈ ℂⁿ | ∑ᵢ zᵢ ^ kᵢ = 1}` onto its Pham
-skeleton; its homotopy inverse is the inclusion `TauCeti.phamInclusion` of the skeleton. -/
-noncomputable def fermatFiberHomotopyEquivPhamSkeleton (hk : ∀ i, k i ≠ 0) :
-    fermatFiber k ≃ₕ phamSkeleton k :=
-  (ContinuousMap.HomotopyEquiv.ofDeformationRetraction (phamInclusion k) (phamRetraction k hk)
-      (fun s => by simp) (HomotopicRel.homotopic ⟨phamHomotopy k hk⟩).symm).symm
-
-/-- The homotopy equivalence of the Fermat fibre with its Pham skeleton is Pham's retraction. -/
-@[simp]
-theorem fermatFiberHomotopyEquivPhamSkeleton_apply (hk : ∀ i, k i ≠ 0) (z : fermatFiber k) :
-    fermatFiberHomotopyEquivPhamSkeleton k hk z = phamRetraction k hk z := by
-  rw [fermatFiberHomotopyEquivPhamSkeleton, HomotopyEquiv.ofDeformationRetraction_symm_apply]
-
-/-- The homotopy inverse of the homotopy equivalence of the Fermat fibre with its Pham skeleton is
-the inclusion of the skeleton. -/
-@[simp]
-theorem fermatFiberHomotopyEquivPhamSkeleton_symm_apply (hk : ∀ i, k i ≠ 0)
-    (s : phamSkeleton k) :
-    (fermatFiberHomotopyEquivPhamSkeleton k hk).symm s = phamInclusion k s := by
-  rw [fermatFiberHomotopyEquivPhamSkeleton]
-  exact HomotopyEquiv.ofDeformationRetraction_apply _ _ _ _ _
 
 /-- **The Fermat fibre is homotopy equivalent to the join of the groups `μ_{kᵢ}`.** The homotopy
 equivalence is Pham's retraction `TauCeti.phamRetraction` of the fibre
