@@ -177,6 +177,7 @@ theorem exists_isGalois_comp_restrictNormalHom_eq {M : Type*} [Monoid M]
   refine ⟨F, inferInstance, inferInstance, (QuotientGroup.lift F.fixingSubgroup f hF).comp
     (TauCeti.quotientFixingSubgroupEquiv K L F).symm.toMulEquiv.toMonoidHom,
     MonoidHom.ext fun σ ↦ ?_⟩
+  -- Only the composition of the homomorphisms is unfolded, to expose the inverse equivalence.
   change QuotientGroup.lift F.fixingSubgroup f hF
     ((TauCeti.quotientFixingSubgroupEquiv K L F).symm (AlgEquiv.restrictNormalHom F σ)) = f σ
   rw [TauCeti.quotientFixingSubgroupEquiv_symm_restrictNormalHom, QuotientGroup.lift_mk]

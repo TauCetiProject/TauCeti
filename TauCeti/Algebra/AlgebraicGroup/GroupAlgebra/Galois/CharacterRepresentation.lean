@@ -57,6 +57,7 @@ noncomputable def geometricCharacterRepresentationDescendedIso
       rfl
     refine (congrArg e (CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply
       (descendedCoordinateRing ρ).obj σ x)).trans ?_
+    -- Unfold the composites and the inflation, so that `he` applies to both sides.
     change e (σ • x) = ρ (r σ) (e x)
     rw [he, he]
     -- `toMul (σ • x)` is `σ • toMul x` (`toMul_smul`), where `σ` acts on the group-like element
