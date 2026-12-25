@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.SmoothKernel
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Kernel
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -170,7 +170,7 @@ noncomputable def smoothKernelOperator (μ : Measure M) [IsFiniteMeasureOnCompac
     ext x
     have hint (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
         Integrable (fun y ↦ K (x, y) * w y) μ :=
-      ContMDiffMap.integrable_kernel_mul (K := ⟨K, hK⟩) w.contMDiff.continuous (.inl hKc) x
+      hK.continuous.integrable_kernel_mul w.contMDiff.continuous (.inl hKc) x
     simp only [ContMDiffMap.coeFn_mk, ContMDiffMap.coe_add, Pi.add_apply, mul_add]
     exact integral_add (hint u) (hint v)
   map_smul' a u := by

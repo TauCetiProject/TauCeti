@@ -17,8 +17,8 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Kernel
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.Geometry.Manifold.ContMDiffMap.Support
-import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Off-diagonal kernels and the topology of pseudodifferential operators
@@ -71,8 +71,12 @@ All in the namespace `TauCeti.classicalPseudodifferentialOperators`:
 
 * `offDiagonalKernel_eq_iff`, `tsupport_offDiagonalKernel_subset`: the off-diagonal kernel is the
   only smooth kernel of `f P g`, and is supported in the product of the supports of `f` and `g`.
+* `smoothKernelOperator_offDiagonalKernel`: `f P g` is the integral operator of its off-diagonal
+  kernel.
 * `continuous_offDiagonalKernel`: the off-diagonal kernels are continuous in the operator, for the
-  `C^∞` topology on kernels.
+  `C^∞` topology on kernels. Conversely, if the off-diagonal kernels of a family `f P(y) g` are
+  continuous, then so is the family
+  (`continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel`).
 * `continuous_smoothKernelOperator`: a continuous family of smooth kernels with supports in a fixed
   compact set gives a continuous family of operators of every order.
 * `continuous_iff_atlas_offDiagonalKernel`: a family of operators is continuous exactly when its
@@ -151,8 +155,9 @@ def offDiagonalKernel :
     have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
       (exists_forall_mul_apply_mul_eq_integral hμ hf hg hfg R).choose_spec u x
     simp only [ContMDiffMap.coe_add, Pi.add_apply, add_mul]
-    rw [integral_add (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inr hu) x)
-        (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inr hu) x),
+    have hu' := u.contMDiff.continuous
+    rw [integral_add ((ContMDiffMap.contMDiff _).continuous.integrable_kernel_mul hu' (.inr hu) x)
+        ((ContMDiffMap.contMDiff _).continuous.integrable_kernel_mul hu' (.inr hu) x),
       ← h, ← h, ← h]
     simp [mul_add]
   map_smul' c P := kernel_eq_of_forall_integral_mul_eq hμ fun u _ x ↦ by
@@ -222,18 +227,26 @@ theorem hasCompactSupport_offDiagonalKernel
   (hf.isCompact.prod hg.isCompact).of_isClosed_subset (isClosed_tsupport _)
     (tsupport_offDiagonalKernel_subset hμ hf hg hfg P)
 
+/-- **`f P g` is the integral operator of its off-diagonal kernel**, as an operator on the smooth
+functions: `u ↦ (x ↦ ∫ K(x, y) u(y) dμ(y))` is `u ↦ f · P (g u)`. -/
+theorem smoothKernelOperator_offDiagonalKernel
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
+    smoothKernelOperator μ (offDiagonalKernel m hμ hf hg hfg P).contMDiff
+        (hasCompactSupport_offDiagonalKernel hμ hf hg hfg P) =
+      LinearMap.mulLeft ℂ f ∘ₗ P.val ∘ₗ LinearMap.mulLeft ℂ g :=
+  LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ (smoothKernelOperator_apply μ _ _ u x).trans <|
+    (mul_apply_mul_eq_integral_offDiagonalKernel hμ hf hg hfg P u x).symm.trans (by simp)
+
 /-- **The off-diagonal kernels depend continuously on the operator** in the `C^∞` topology: every
 derivative of the kernel of `f P g` is controlled, uniformly on compact sets, by finitely many
 coefficient and remainder seminorms of chart compression symbols of `P`. -/
 theorem continuous_offDiagonalKernel :
     Continuous (offDiagonalKernel (M := M) m hμ hf hg hfg) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  -- Split `f P g = f (∑ᵢ φᵢ P ψᵢ) g` along cutoffs in common charts. Each `φᵢ P ψᵢ` is a chart
-  -- quantization of a chart compression symbol of `P`.
-  obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
-    exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport hf hg
-  choose φ₁ ψ₁ hQ using fun i ↦
-    (e i).exists_forall_chartQuantization_chartCompressionSymbol_eq (m := m) (he i) (φ i) (ψ i)
+  -- Split `f P g = f (∑ᵢ Op_{eᵢ}(aᵢ)) g` into chart quantizations of chart compression symbols
+  -- `aᵢ` of `P`.
+  obtain ⟨ι, _, e, he, φ, ψ, φ₁, ψ₁, hsplit⟩ :=
+    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization (m := m) hf hg
   let Q (i : ι) := (e i).chartQuantizationCLM (m := m) (he i) (φ₁ i) (ψ₁ i)
   have h (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
       offDiagonalKernel m hμ hf hg hfg P = ∑ i, offDiagonalKernel m hμ hf hg hfg
@@ -241,8 +254,9 @@ theorem continuous_offDiagonalKernel :
     rw [← map_sum]
     refine (offDiagonalKernel_eq_iff hμ hf hg hfg).2 fun u _ x ↦ ?_
     rw [← mul_apply_mul_eq_integral_offDiagonalKernel, Submodule.coe_sum]
-    simp only [Q, OpenPartialHomeomorph.coe_chartQuantizationCLM_apply, hQ]
-    simpa [Finset.mul_sum, -mul_eq_mul_left_iff] using congrArg (fun T ↦ T u x) (hsplit P.val)
+    simp only [Q, OpenPartialHomeomorph.coe_chartQuantizationCLM_apply]
+    simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+      using congrArg (fun T ↦ T u x) (hsplit P)
   refine Continuous.congr ?_ fun P ↦ (h P).symm
   -- The kernel of a chart quantization is continuous in the symbol, by automatic continuity.
   refine continuous_finsetSum _ fun i _ ↦ Continuous.comp
@@ -292,9 +306,9 @@ def smoothKernelOperatorCLM
       map_add' k l := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ by
         simp only [Submodule.coe_add, LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply,
           smoothKernelOperator_apply]
-        rw [← integral_add
-          (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inl (hc k)) x)
-          (ContMDiffMap.integrable_kernel_mul u.contMDiff.continuous (.inl (hc l)) x)]
+        have hu' := u.contMDiff.continuous
+        rw [← integral_add ((χ * k).contMDiff.continuous.integrable_kernel_mul hu' (.inl (hc k)) x)
+          ((χ * l).contMDiff.continuous.integrable_kernel_mul hu' (.inl (hc l)) x)]
         simp only [ContMDiffMap.coe_mul, ContMDiffMap.coe_add, Pi.mul_apply, Pi.add_apply, mul_add,
           add_mul]
       map_smul' c k := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ by
@@ -358,9 +372,12 @@ theorem continuous_smoothKernelOperator {X : Type*} [TopologicalSpace X]
 
 end SmoothKernelOperator
 
-/-- If the off-diagonal kernels of `f P(y) g` are a continuous family, then so are the operators
-`f P(y) g`. -/
-private theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel
+/-- **Operators with continuous off-diagonal kernels are continuous.** Let `μ` be a measure with a
+smooth positive density and `f`, `g` smooth functions with disjoint compact supports. If the
+off-diagonal kernels of `f P(y) g` are a continuous family in the `C^∞` topology, then so are the
+operators `f P(y) g`, as classical pseudodifferential operators of order `m`. This is the converse
+of `TauCeti.classicalPseudodifferentialOperators.continuous_offDiagonalKernel`. -/
+theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
     {X : Type*} [TopologicalSpace X] {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hf : HasCompactSupport f) (hg : HasCompactSupport g)
@@ -373,9 +390,7 @@ private theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKe
   (continuous_smoothKernelOperator (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hP
     (hf.isCompact.prod hg.isCompact) fun y ↦
     tsupport_offDiagonalKernel_subset hμ hf hg hfg (P y)).congr fun y ↦ Subtype.ext <|
-      LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦
-        (smoothKernelOperator_apply μ _ _ u x).trans <|
-          (mul_apply_mul_eq_integral_offDiagonalKernel hμ hf hg hfg (P y) u x).symm.trans (by simp)
+      smoothKernelOperator_offDiagonalKernel hμ hf hg hfg (P y)
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M] [MeasurableSpace M]
   [BorelSpace M] in
@@ -431,7 +446,7 @@ exactly when
 * for all smooth `f`, `g` with disjoint compact supports, the kernel of `f P(y) g` is a continuous
   family in `C^∞(M × M)`. -/
 theorem continuous_iff_atlas_offDiagonalKernel (hAM : ∀ x : M, ∃ e ∈ A, x ∈ e.source) {X : Type*}
-    [TopologicalSpace X] {P : X → classicalPseudodifferentialOperators (n := n) (M := M) m} :
+    [tX : TopologicalSpace X] {P : X → classicalPseudodifferentialOperators (n := n) (M := M) m} :
     Continuous P ↔
       (∀ (e : OpenPartialHomeomorph M (CoordinateSpace n)) (he : e ∈ A)
         (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
@@ -495,8 +510,8 @@ theorem instTopologicalSpace_eq_atlas_inf_offDiagonalKernel (hAM : ∀ x : M, �
   refine le_antisymm ?_ (continuous_id_iff_le.1 ?_)
   · simp only [le_inf_iff, le_iInf_iff, ← continuous_iff_le_induced]
     exact (continuous_iff_atlas_offDiagonalKernel hμ hA hAM).1 continuous_id
-  · refine (@continuous_iff_atlas_offDiagonalKernel _ _ _ _ _ _ _ _ _ _ _ _ hμ _ _ hA hAM _
-      (_) id).2 ⟨fun e he φ ψ ↦ ?_, fun f g hf hg hfg ↦ ?_⟩
+  · refine (continuous_iff_atlas_offDiagonalKernel hμ hA hAM (tX := (_)) (P := id)).2
+      ⟨fun e he φ ψ ↦ ?_, fun f g hf hg hfg ↦ ?_⟩
     · exact continuous_iff_le_induced.2 (inf_le_left.trans <| iInf_le_of_le e <|
         iInf_le_of_le he <| iInf_le_of_le φ <| iInf_le _ ψ)
     · exact continuous_iff_le_induced.2 (inf_le_right.trans <| iInf_le_of_le f <|
