@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.FieldTheory.KummerPolynomial
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.FieldTheory.IntermediateField.SquareRootTower.Galois
 
 /-!
@@ -27,15 +26,9 @@ namespace TauCeti.Examples.SquareRootTower
 example {z : ℂ} (hz : z ^ 3 = 2) :
     ¬ ∃ F : IntermediateField ℚ ℂ, F.IsSquareRootTower ∧ z ∈ F := by
   rintro ⟨F, hF, hzF⟩
-  have hirr : Irreducible (X ^ 3 - C 2 : ℚ[X]) := by
-    refine irreducible_X_pow_sub_C_of_prime Nat.prime_three fun b hb ↦ ?_
-    have h := congrArg (padicValRat 2) hb
-    have h2 : padicValRat 2 2 = 1 := by exact_mod_cast padicValRat.self (p := 2) one_lt_two
-    rw [padicValRat.pow, h2] at h
-    omega
   obtain ⟨k, hk⟩ := hF.exists_natDegree_minpoly_eq_two_pow hzF
-  rw [← minpoly.eq_of_irreducible_of_monic hirr (by simp [hz])
-    (monic_X_pow_sub_C _ three_ne_zero), natDegree_X_pow_sub_C] at hk
+  rw [minpoly_eq_X_pow_three_sub_two hz,
+    show (X ^ 3 - 2 : ℚ[X]).natDegree = 3 by compute_degree!] at hk
   obtain _ | k := k <;> omega
 
 /-- The vertices of the regular `17`-gon are reached by successive square roots. -/
