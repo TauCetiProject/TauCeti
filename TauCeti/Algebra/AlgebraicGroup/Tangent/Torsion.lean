@@ -118,8 +118,7 @@ theorem algebraEtale_of_isUnit_finrank [Module.Free R A]
     obtain _ | _ := subsingleton_or_nontrivial R
     · have := Module.subsingleton R A
       infer_instance
-    by_contra h
-    simp [Module.finrank_of_not_finite h] at hu
+    exact Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hu)
   have := formallyUnramified_of_convPow_id_eq_one hu
     (AlgHom.convPow_finrank_eq_one (toConv (_root_.AlgHom.id R A)))
   have := Module.finitePresentation_of_projective R A
