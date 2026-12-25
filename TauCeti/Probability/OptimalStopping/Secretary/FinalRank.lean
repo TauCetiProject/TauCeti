@@ -84,10 +84,13 @@ for the rank filtration at time `i + l`: it is determined by the relative ranks 
 theorem measurable_rankAfter (hR : ∀ i, Measurable (R i)) (i l : ℕ) :
     Measurable[rankFiltration R hR (i + l)] (rankAfter R i l) := by
   induction l with
-  | zero => exact measurable_rankFiltration hR le_rfl
+  | zero => simpa only [rankAfter_zero] using measurable_rankFiltration hR le_rfl
   | succ l ih =>
     have hl := ih.mono ((rankFiltration R hR).mono (Nat.le_succ (i + l))) le_rfl
     have hr := measurable_rankFiltration hR (le_refl (i + l + 1))
+    rw [show rankAfter R i (l + 1) = fun ω ↦
+      rankAfter R i l ω + if R (i + l + 1) ω ≤ rankAfter R i l ω then 1 else 0 from
+      funext (rankAfter_add_one R i l)]
     exact (measurable_of_countable fun p : ℕ × ℕ ↦ p.1 + if p.2 ≤ p.1 then 1 else 0).comp
       (hl.prodMk hr)
 
@@ -95,7 +98,7 @@ theorem measurable_rankAfter (hR : ∀ i, Measurable (R i)) (i l : ℕ) :
 at most `i + l`. -/
 theorem rankAfter_le (h : R i ω ≤ i) (l : ℕ) : rankAfter R i l ω ≤ i + l := by
   induction l with
-  | zero => exact h
+  | zero => simpa only [rankAfter_zero] using h
   | succ l ih => rw [rankAfter_add_one]; split_ifs <;> omega
 
 section LinearOrder
@@ -218,6 +221,7 @@ private theorem condExp_indicator_rankAfter_eq_finalRankProb (hR : ∀ j, Measur
     (fun l hl ih ↦ ?_) ?_ (by omega : l ≤ L)
   · have hf : Integrable (fun ω ↦ finalRankProb (i + L + 1) m (i + (l + 1))
         (rankAfter R i (l + 1) ω)) μ := integrable_condExp.congr ih
+    simp only [rankAfter_add_one] at hf ⊢
     refine (condExp_condExp_of_le ((rankFiltration R hR).mono (by omega))
       ((rankFiltration R hR).le (i + (l + 1)))).symm.trans ((condExp_congr_ae ih).trans ?_)
     refine (Probability.condExp_comp_prodMk_ae_eq_integral_of_indep
