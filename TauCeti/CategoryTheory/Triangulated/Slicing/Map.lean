@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.ObjectProperty.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
-public import TauCeti.CategoryTheory.Triangulated.Slicing.Relabel
 import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -33,7 +32,10 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
 
 * `TauCeti.Slicing.map_id`, `TauCeti.Slicing.map_comp`, `TauCeti.Slicing.map_congr`: `s.map` is
   compatible with identity functors, with composition and with isomorphisms of functors.
-* `TauCeti.Slicing.map_smul`: taking images commutes with relabelling the phases.
+* `TauCeti.Slicing.interval_map`: the objects with phases in `I` for `s.map F` form the essential
+  image of those for `s`.
+* `TauCeti.Slicing.map_smul`, `TauCeti.Slicing.map_shift`: taking images commutes with relabelling
+  the phases, and with moving them by a real number.
 * `TauCeti.Slicing.phiPlus_map_obj`, `TauCeti.Slicing.phiMinus_map_obj`: the extreme phases of
   `F.obj E` for `s.map F` are those of `E` for `s`.
 * `TauCeti.Slicing.isometry_map`: `s ↦ s.map F` is an isometry for the generalised metric on
@@ -52,7 +54,9 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
   `Slicing.map_comp`; `mapEquiv_phiPlus`, `mapEquiv_phiMinus` and `mapEquiv_slicingDist` in
   `Metric/Isometry/Phase.lean` are those of `Slicing.phiPlus_map_obj`, `phiMinus_map_obj` and
   `edist_map_map`; `relabel_mapEquiv` in `Symmetry/Combined/Action.lean` is that of
-  `Slicing.map_smul`. For two categories, `Slicing.preimage` in `Phase/Transfer/Basic.lean` pulls a
+  `Slicing.map_smul`; `mapEquiv_intervalProp_iff` in
+  `Symmetry/Autoequivalence/Foundations/FiniteLength.lean` is that of `Slicing.interval_map`, for
+  open intervals. For two categories, `Slicing.preimage` in `Phase/Transfer/Basic.lean` pulls a
   slicing back along a functor.
 -/
 
@@ -97,6 +101,19 @@ phase `φ`. In particular `F.obj E` lies in it exactly when `E` lies in the slic
 lemma map_P (φ : ℝ) : (s.map F).P φ = (s.P φ).map F :=
   (rfl)
 
+/-- The objects with phases in `I` for `s.map F` form the essential image under `F` of those for
+`s`. -/
+@[simp]
+theorem interval_map (I : Set ℝ) : (s.map F).interval I = (s.interval I).map F := by
+  suffices ((s.map F).interval I).inverseImage F = s.interval I by
+    rw [← this, ObjectProperty.map_inverseImage, F.essSurj_iff_essImage_eq_top.mp inferInstance,
+      inf_top_eq]
+  ext X
+  obtain ⟨G⟩ := s.nonempty_hnFiltration X
+  rw [ObjectProperty.prop_inverseImage_iff, s.interval_iff_forall_phase_mem G,
+    (s.map F).interval_iff_forall_phase_mem (G.map F fun i ↦ by simpa using G.mem_factor i)]
+  simp only [← Set.range_subset_iff, HNFiltration.range_map_phase]
+
 /-- The image of a slicing under the identity functor is the slicing itself. -/
 @[simp]
 theorem map_id : s.map (𝟭 C) = s := by
@@ -122,6 +139,13 @@ theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTri
 phases by an invertible lift `f` of a degree one circle map. -/
 @[simp]
 protected theorem map_smul (f : CircleDeg1Liftˣ) : (f • s).map F = f • s.map F := by
+  ext φ : 2
+  simp
+
+/-- Taking the image of a slicing under a triangulated equivalence commutes with moving its phases
+by a real number `c`. -/
+@[simp]
+theorem map_shift (c : ℝ) : (s.shift c).map F = (s.map F).shift c := by
   ext φ : 2
   simp
 

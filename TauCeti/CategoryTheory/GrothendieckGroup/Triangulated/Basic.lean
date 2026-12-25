@@ -407,9 +407,8 @@ theorem comp_map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZero
     [AddZero Λ] [AddZero Λ'] [AddZero Λ''] {a : TriangulatedK0 C →+ Λ} {b : TriangulatedK0 D →+ Λ'}
     {c : TriangulatedK0 K →+ Λ''} {g : Λ →+ Λ'} {g' : Λ' →+ Λ''} (h : b.comp (map F) = g.comp a)
     (h' : c.comp (map H) = g'.comp b) : c.comp (map (F ⋙ H)) = (g'.comp g).comp a := by
-  ext x
-  obtain ⟨X, rfl⟩ := of_surjective x
-  simp [apply_of_obj_of_comp_map_eq h', apply_of_obj_of_comp_map_eq h]
+  rw [map_comp, ← AddMonoidHom.comp_assoc, h', AddMonoidHom.comp_assoc, h,
+    AddMonoidHom.comp_assoc]
 
 /-- An element of `TriangulatedK0 D` lies in the range of `map F` if and only if it is the class
 of `F.obj X` for some object `X : C`. -/

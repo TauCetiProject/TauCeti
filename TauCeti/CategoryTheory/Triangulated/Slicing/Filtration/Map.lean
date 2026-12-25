@@ -114,6 +114,14 @@ lemma map_phase (j : Fin (G.map F hQ).n) :
     (G.map F hQ).phase j = G.phase (j.cast (G.map_n F hQ)) :=
   (rfl)
 
+/-- The phases of `G.map F hQ` are those of `G`. -/
+@[simp]
+lemma range_map_phase : Set.range (G.map F hQ).phase = Set.range G.phase := by
+  have : (G.map F hQ).phase = G.phase ∘ finCongr (G.map_n F hQ) := by
+    ext
+    simp
+  rw [this, EquivLike.range_comp]
+
 /-- The image of a filtration has a factor whenever the filtration has a factor. -/
 instance [NeZero G.n] : NeZero (G.map F hQ).n :=
   ⟨by simpa using NeZero.ne G.n⟩
