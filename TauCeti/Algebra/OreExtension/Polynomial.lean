@@ -28,8 +28,9 @@ polynomials, such as degrees and Newton polygons, be read off Ore polynomials.
 ## Main results
 
 * `TauCeti.OreExtension.coeff_toPolynomial`: `toPolynomial` keeps every left coefficient.
-* `TauCeti.OreExtension.toPolynomial_C_mul`, `TauCeti.OreExtension.toPolynomial_mul_X_pow`: it
-  commutes with left multiplication by `C a` and right multiplication by `Xⁿ`.
+* `TauCeti.OreExtension.toPolynomial_C_mul`, `TauCeti.OreExtension.toPolynomial_mul_X_pow`,
+  `TauCeti.OreExtension.toPolynomial_mul_X`: it commutes with left multiplication by `C a` and
+  right multiplication by `Xⁿ`.
 * `TauCeti.OreExtension.natDegree_toPolynomial`, `TauCeti.OreExtension.leadingCoeff_toPolynomial`:
   it keeps the degree and the leading coefficient.
 -/
@@ -102,6 +103,13 @@ theorem toPolynomial_mul_X_pow (p : OreExtension σ δ) (n : ℕ) :
     toPolynomial (p * X ^ n) = toPolynomial p * Polynomial.X ^ n := by
   ext m
   simp only [coeff_toPolynomial, coeff_mul_X_pow', Polynomial.coeff_mul_X_pow']
+
+/-- Right multiplication by `X` shifts the left coefficients upward by one, as it does for
+polynomials. -/
+@[simp]
+theorem toPolynomial_mul_X (p : OreExtension σ δ) :
+    toPolynomial (p * X) = toPolynomial p * Polynomial.X := by
+  simpa only [pow_one] using toPolynomial_mul_X_pow p 1
 
 /-- The coefficient polynomial has the same natural degree. -/
 @[simp]
