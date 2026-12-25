@@ -161,13 +161,21 @@ theorem IsConsistentFlux.hasDerivAt {ι : Type*} [Finite ι] {F : (ι → ℝ) �
   have heq : (F ∘ fun t ↦ fun _ ↦ t) = f := funext (isConsistentFlux_iff.1 hcons)
   rwa [heq] at h
 
+/-- If a numerical flux `F` consistent with `f` is of class `C^n` at the constant state
+`(u, …, u)`, then `f` is of class `C^n` at `u`. -/
+theorem IsConsistentFlux.contDiffAt {𝕜 E G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [Fintype ι]
+    {F : (ι → E) → G} {f : E → G} (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞} {u : E}
+    (hF : ContDiffAt 𝕜 n F fun _ ↦ u) : ContDiffAt 𝕜 n f u := by
+  have heq : (fun v ↦ F fun _ : ι ↦ v) = f := funext (isConsistentFlux_iff.1 hcons)
+  exact heq ▸ hF.comp u (contDiffAt_pi.2 fun _ ↦ contDiffAt_id)
+
 /-- If a numerical flux `F` consistent with `f` is of class `C^n`, then so is `f`. -/
 theorem IsConsistentFlux.contDiff {𝕜 E G ι : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [Fintype ι]
     {F : (ι → E) → G} {f : E → G} (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞}
-    (hF : ContDiff 𝕜 n F) : ContDiff 𝕜 n f := by
-  have heq : (fun v ↦ F fun _ : ι ↦ v) = f := funext (isConsistentFlux_iff.1 hcons)
-  exact heq ▸ hF.comp (contDiff_pi.2 fun _ ↦ contDiff_id)
+    (hF : ContDiff 𝕜 n F) : ContDiff 𝕜 n f :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hcons.contDiffAt hF.contDiffAt
 
 /-- At a constant state, the partial derivatives of the scheme map sum to `1`. -/
 theorem sum_fderiv_schemeMap_const {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
