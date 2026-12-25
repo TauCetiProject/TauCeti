@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -19,7 +20,8 @@ order, and `d = u - s`, this file bounds three expressions that vanish when `w` 
 polynomial:
 
 * the Taylor residual `w u - w s - d • w' s - (d² / 2) • w'' s - (d³ / 6) • w''' s`, by `M d⁴ / 24`
-  (`TauCeti.norm_sub_sub_smul_sub_smul_sub_smul_le_of_lipschitzOnWith`);
+  (`TauCeti.norm_sub_sub_smul_sub_smul_sub_smul_le_of_lipschitzOnWith`), the case `n = 3` of
+  `TauCeti.norm_sub_sum_smul_le_of_lipschitzOnWith`;
 * `3 • (w u - w s) - d • (w' u + 2 • w' s) - (d² / 2) • w'' s`, by `M d⁴ / 24`
   (`TauCeti.norm_three_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith`);
 * `6 • (w u - w s) - (6 d) • w' s - d² • (w'' u + 2 • w'' s)`, by `M d⁴ / 4`
@@ -59,50 +61,11 @@ theorem norm_sub_sub_smul_sub_smul_sub_smul_le_of_lipschitzOnWith
     (hM : LipschitzOnWith M w''' (Icc a b)) (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
     ‖w u - w s - (u - s) • w' s - ((u - s) ^ 2 / 2) • w'' s - ((u - s) ^ 3 / 6) • w''' s‖ ≤
       M * (u - s) ^ 4 / 24 := by
-  have hd (r : ℝ) (hr : r ∈ Icc a b) :
-      HasDerivWithinAt (fun ρ ↦ w ρ - (ρ - s) • w' s - ((ρ - s) ^ 2 / 2) • w'' s -
-          ((ρ - s) ^ 3 / 6) • w''' s)
-        (w' r - w' s - (r - s) • w'' s - ((r - s) ^ 2 / 2) • w''' s) (Icc a b) r := by
-    have h1 := (hasDerivAt_id' r).sub_const s
-    convert (((hw r hr).fun_sub (h1.smul_const (w' s)).hasDerivWithinAt).fun_sub
-      (((h1.fun_pow 2).div_const 2).smul_const (w'' s)).hasDerivWithinAt).fun_sub
-      (((h1.fun_pow 3).div_const 6).smul_const (w''' s)).hasDerivWithinAt using 1
-    push_cast
-    module
-  have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 3) (C := M / 6) hd
-    (fun r hr ↦ (norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith hw' hw'' hM hs hr).trans_eq
-      (by ring)) hs hu
-  convert key using 1
-  · congr 1
-    simp only [sub_self, zero_smul, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, zero_div]
-    abel
-  · rw [Even.pow_abs (by decide)]
-    push_cast
-    ring
-
-/-- The two-sided residual of the trapezoidal rule, doubled. -/
-private lemma norm_two_smul_sub_sub_smul_le_of_lipschitzOnWith
-    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
-    (hw' : ∀ r ∈ Icc a b, HasDerivWithinAt w' (w'' r) (Icc a b) r)
-    (hM : LipschitzOnWith M w'' (Icc a b)) (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
-    ‖(2 : ℝ) • (w u - w s) - (u - s) • (w' u + w' s)‖ ≤ M * |u - s| ^ 3 / 6 := by
-  wlog hsu : s ≤ u generalizing s u
-  · rw [abs_sub_comm, ← norm_neg]
-    convert this hu hs (le_of_not_ge hsu) using 2
-    module
-  have h := norm_sub_sub_smul_add_le_of_lipschitzOnWith hw hw' hM hs.1 (sub_nonneg.2 hsu)
-    (by linarith [hu.2])
-  rw [add_sub_cancel] at h
-  calc ‖(2 : ℝ) • (w u - w s) - (u - s) • (w' u + w' s)‖
-      = 2 * ‖w u - w s - ((u - s) / 2) • (w' s + w' u)‖ := by
-        rw [← Real.norm_of_nonneg (zero_le_two (α := ℝ)), ← norm_smul,
-          Real.norm_of_nonneg zero_le_two]
-        congr 1
-        module
-    _ ≤ M * |u - s| ^ 3 / 6 := by
-        rw [abs_of_nonneg (sub_nonneg.2 hsu)]
-        linarith
+  have key := norm_sub_sum_smul_le_of_lipschitzOnWith (n := 3)
+    (w := fun | 0 => w | 1 => w' | 2 => w'' | _ => w''')
+    (fun k hk ↦ by interval_cases k <;> assumption) hM hs hu
+  rw [Even.pow_abs (by decide)] at key
+  simpa [Finset.sum_range_succ, Nat.factorial, sub_sub, add_assoc] using key
 
 /-- **Slopes and one second derivative of a curve.** If `w`, `w'`, `w''` have derivatives `w'`,
 `w''`, `w'''` within `[a, b]` and `w'''` is `M`-Lipschitz on `[a, b]`, then for `s`, `u` in
@@ -118,7 +81,7 @@ theorem norm_three_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
   have hd (r : ℝ) (hr : r ∈ Icc a b) :
       HasDerivWithinAt (fun ρ ↦ (3 : ℝ) • (w ρ - w s) - (ρ - s) • (w' ρ + (2 : ℝ) • w' s) -
           ((ρ - s) ^ 2 / 2) • w'' s)
-        ((2 : ℝ) • (w' r - w' s) - (r - s) • (w'' r + w'' s)) (Icc a b) r := by
+        ((2 : ℝ) • (w' r - w' s - ((r - s) / 2) • (w'' s + w'' r))) (Icc a b) r := by
     have h1 := (hasDerivAt_id' r).sub_const s
     convert ((((hw r hr).sub_const (w s)).fun_const_smul (3 : ℝ)).fun_sub
       (h1.hasDerivWithinAt.fun_smul ((hw' r hr).add_const ((2 : ℝ) • w' s)))).fun_sub
@@ -126,8 +89,9 @@ theorem norm_three_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
     push_cast
     module
   have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 3) (C := M / 6) hd
-    (fun r hr ↦ (norm_two_smul_sub_sub_smul_le_of_lipschitzOnWith hw' hw'' hM hs hr).trans_eq
-      (by ring)) hs hu
+    (fun r hr ↦ by
+      rw [norm_smul, Real.norm_ofNat]
+      linarith [norm_sub_sub_half_smul_add_le_of_lipschitzOnWith hw' hw'' hM hs hr]) hs hu
   convert key using 1
   · simp
   · rw [Even.pow_abs (by decide)]
@@ -145,12 +109,12 @@ theorem norm_six_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
     (hM : LipschitzOnWith M w''' (Icc a b)) (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
     ‖(6 : ℝ) • (w u - w s) - (6 * (u - s)) • w' s - (u - s) ^ 2 • (w'' u + (2 : ℝ) • w'' s)‖ ≤
       M * (u - s) ^ 4 / 4 := by
-  -- The derivative is a combination of a doubled trapezoidal residual of `w'` and a first-order
+  -- The derivative is a combination of a trapezoidal residual of `w'` and a first-order
   -- Taylor residual of `w''`.
   have hd (r : ℝ) (hr : r ∈ Icc a b) :
       HasDerivWithinAt (fun ρ ↦ (6 : ℝ) • (w ρ - w s) - (6 * (ρ - s)) • w' s -
           (ρ - s) ^ 2 • (w'' ρ + (2 : ℝ) • w'' s))
-        ((3 : ℝ) • ((2 : ℝ) • (w' r - w' s) - (r - s) • (w'' r + w'' s)) -
+        ((6 : ℝ) • (w' r - w' s - ((r - s) / 2) • (w'' s + w'' r)) -
           (r - s) • (w'' s - w'' r - (s - r) • w''' r)) (Icc a b) r := by
     have h1 := (hasDerivAt_id' r).sub_const s
     convert ((((hw r hr).sub_const (w s)).fun_const_smul (6 : ℝ)).fun_sub
@@ -161,10 +125,10 @@ theorem norm_six_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
     module
   have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 3) (C := M) hd
     (fun r hr ↦ by
-      have h₁ := norm_two_smul_sub_sub_smul_le_of_lipschitzOnWith hw' hw'' hM hs hr
+      have h₁ := norm_sub_sub_half_smul_add_le_of_lipschitzOnWith hw' hw'' hM hs hr
       have h₂ := norm_sub_sub_smul_le_of_lipschitzOnWith hw'' hM hr hs
       rw [← neg_sub r s, neg_sq, ← sq_abs, neg_sub] at h₂
-      calc _ ≤ 3 * (M * |r - s| ^ 3 / 6) + |r - s| * (M * |r - s| ^ 2 / 2) := by
+      calc _ ≤ 6 * (M * |r - s| ^ 3 / 12) + |r - s| * (M * |r - s| ^ 2 / 2) := by
             refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
             · rw [norm_smul, Real.norm_ofNat]
               gcongr

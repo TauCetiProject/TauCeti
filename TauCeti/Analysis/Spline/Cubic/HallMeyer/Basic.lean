@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.HermiteInterpolation
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.Taylor.ThirdOrder
@@ -98,6 +99,10 @@ private lemma neg_mul_le_and_mul_le {c x B : ℝ} (hc : 0 ≤ c) (hx : |x| ≤ B
     -(c * B) ≤ c * x ∧ c * x ≤ c * B := by
   rw [← abs_le, abs_mul, abs_of_nonneg hc]
   gcongr
+
+/-- Cancellation of a factor `d ≠ 0` in a bound of an absolute value. -/
+private lemma abs_le_of_abs_mul_le {d x B : ℝ} (hd : d ≠ 0) (h : |d * x| ≤ |d| * B) : |x| ≤ B :=
+  le_of_mul_le_mul_left (abs_mul d x ▸ h) (abs_pos.2 hd)
 
 /-- The equation for the slopes at a breakpoint `m` where `|e'|` is maximal. -/
 private lemma abs_le_of_slope_rows {a b h M m l r N : ℝ} (ha : 0 < a) (hb : 0 < b) (hah : a ≤ h)
@@ -268,53 +273,58 @@ namespace IsPieceError
 
 variable {M : ℝ≥0} {a b h t : ℝ} {e e₁ e₂ e₃ : ℝ → ℝ}
 
-private lemma slope_row_left (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b) :
-    |2 * e₁ a + e₁ b + (b - a) / 2 * e₂ a| ≤ M * (b - a) ^ 3 / 24 := by
-  have hd : 0 < b - a := sub_pos.2 hab
+/-- The equation between the slopes at two distinct zeros of `e` and the second derivative at the
+first of them. -/
+private lemma slope_row (H : IsPieceError M a b e e₁ e₂ e₃) {s u : ℝ} (hs : s ∈ Icc a b)
+    (hu : u ∈ Icc a b) (hsu : s ≠ u) (hs0 : e s = 0) (hu0 : e u = 0) :
+    |2 * e₁ s + e₁ u + (u - s) / 2 * e₂ s| ≤ M * |u - s| ^ 3 / 24 := by
   have key := norm_three_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith H.deriv_zero H.deriv_one
-    H.deriv_two H.lipschitz (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le)
-  simp only [H.left, H.right, smul_eq_mul, Real.norm_eq_abs] at key
-  refine le_of_mul_le_mul_left ?_ hd
-  rw [← abs_of_pos hd, ← abs_mul, ← abs_neg, abs_of_pos hd]
+    H.deriv_two H.lipschitz hs hu
+  simp only [hs0, hu0, smul_eq_mul, Real.norm_eq_abs] at key
+  refine abs_le_of_abs_mul_le (sub_ne_zero.2 hsu.symm) ?_
+  rw [← abs_neg]
   convert key using 1
   · congr 1; ring
-  · ring
+  · rw [← Even.pow_abs (by decide : Even 4)]; ring
+
+/-- The equation between the second derivatives at two distinct zeros of `e` and the slope at the
+first of them. -/
+private lemma moment_row (H : IsPieceError M a b e e₁ e₂ e₃) {s u : ℝ} (hs : s ∈ Icc a b)
+    (hu : u ∈ Icc a b) (hsu : s ≠ u) (hs0 : e s = 0) (hu0 : e u = 0) :
+    |(u - s) * (2 * e₂ s + e₂ u) + 6 * e₁ s| ≤ M * |u - s| ^ 3 / 4 := by
+  have key := norm_six_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith H.deriv_zero H.deriv_one
+    H.deriv_two H.lipschitz hs hu
+  simp only [hs0, hu0, smul_eq_mul, Real.norm_eq_abs] at key
+  refine abs_le_of_abs_mul_le (sub_ne_zero.2 hsu.symm) ?_
+  rw [← abs_neg]
+  convert key using 1
+  · congr 1; ring
+  · rw [← Even.pow_abs (by decide : Even 4)]; ring
+
+private lemma slope_row_left (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b) :
+    |2 * e₁ a + e₁ b + (b - a) / 2 * e₂ a| ≤ M * (b - a) ^ 3 / 24 := by
+  simpa only [abs_of_pos (sub_pos.2 hab)] using
+    H.slope_row (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab.ne H.left H.right
 
 private lemma slope_row_right (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b) :
     |2 * e₁ b + e₁ a - (b - a) / 2 * e₂ b| ≤ M * (b - a) ^ 3 / 24 := by
-  have hd : 0 < b - a := sub_pos.2 hab
-  have key := norm_three_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith H.deriv_zero H.deriv_one
-    H.deriv_two H.lipschitz (right_mem_Icc.2 hab.le) (left_mem_Icc.2 hab.le)
-  simp only [H.left, H.right, smul_eq_mul, Real.norm_eq_abs] at key
-  refine le_of_mul_le_mul_left ?_ hd
-  rw [← abs_of_pos hd, ← abs_mul, abs_of_pos hd]
-  convert key using 1
-  · congr 1; ring
-  · ring
+  have h := H.slope_row (right_mem_Icc.2 hab.le) (left_mem_Icc.2 hab.le) hab.ne' H.right H.left
+  rw [abs_sub_comm a b, abs_of_pos (sub_pos.2 hab)] at h
+  convert h using 2
+  ring
 
 private lemma moment_row_left (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b) :
     |(b - a) * (2 * e₂ a + e₂ b) + 6 * e₁ a| ≤ M * (b - a) ^ 3 / 4 := by
-  have hd : 0 < b - a := sub_pos.2 hab
-  have key := norm_six_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith H.deriv_zero H.deriv_one
-    H.deriv_two H.lipschitz (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le)
-  simp only [H.left, H.right, smul_eq_mul, Real.norm_eq_abs] at key
-  refine le_of_mul_le_mul_left ?_ hd
-  rw [← abs_of_pos hd, ← abs_mul, ← abs_neg, abs_of_pos hd]
-  convert key using 1
-  · congr 1; ring
-  · ring
+  simpa only [abs_of_pos (sub_pos.2 hab)] using
+    H.moment_row (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab.ne H.left H.right
 
 private lemma moment_row_right (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b) :
     |(b - a) * (2 * e₂ b + e₂ a) - 6 * e₁ b| ≤ M * (b - a) ^ 3 / 4 := by
-  have hd : 0 < b - a := sub_pos.2 hab
-  have key := norm_six_smul_sub_sub_smul_sub_smul_le_of_lipschitzOnWith H.deriv_zero H.deriv_one
-    H.deriv_two H.lipschitz (right_mem_Icc.2 hab.le) (left_mem_Icc.2 hab.le)
-  simp only [H.left, H.right, smul_eq_mul, Real.norm_eq_abs] at key
-  refine le_of_mul_le_mul_left ?_ hd
-  rw [← abs_of_pos hd, ← abs_mul, ← abs_neg, abs_of_pos hd]
-  convert key using 1
-  · congr 1; ring
-  · ring
+  have h := H.moment_row (right_mem_Icc.2 hab.le) (left_mem_Icc.2 hab.le) hab.ne' H.right H.left
+  rw [abs_sub_comm a b, abs_of_pos (sub_pos.2 hab)] at h
+  rw [← abs_neg]
+  convert h using 2
+  ring
 
 /-- The bounds for the value and the slope inside a piece. -/
 private lemma abs_le_and_abs_le (H : IsPieceError M a b e e₁ e₂ e₃) (hab : a < b)
@@ -458,12 +468,12 @@ private lemma abs_sub_sub_eval_hermiteCubic_le {a b M t : ℝ} {p : ℝ[X]} (hab
     ((hf.differentiableOn (by norm_num) r hr).hasDerivWithinAt.sub
       (p.hasDerivAt r).hasDerivWithinAt).derivWithin (hu r hr)
   have key := abs_sub_eval_hermiteCubic_le (hf.sub hpc.contDiffOn) (M := M) (fun r hr ↦ by
-    rw [show (fun y ↦ f y - p.eval y) = f - fun y ↦ p.eval y from rfl,
+    rw [← Pi.sub_def,
       iteratedDerivWithin_sub hr hu (hf r hr) hpc.contDiffAt.contDiffWithinAt,
       Polynomial.iteratedDerivWithin _ _ hu hr,
       iterate_derivative_eq_zero (hp.trans_lt (by norm_num)), eval_zero, sub_zero]
     exact hM r hr) ht
-  rw [show (fun y ↦ f y - p.eval y) = f - fun y ↦ p.eval y from rfl, hd a (left_mem_Icc.2 hab.le),
+  rw [← Pi.sub_def, hd a (left_mem_Icc.2 hab.le),
     hd b (right_mem_Icc.2 hab.le)] at key
   simpa only [Pi.sub_apply, ha, hb, sub_self] using key
 
@@ -507,8 +517,11 @@ private lemma IsCubicSpline.exists_isPieceError {M : ℝ≥0} (hs : IsCubicSplin
     have := hd (k := 1) (by norm_num) r hr
     simp only [iteratedDerivWithin_one, Function.iterate_one] at this
     exact this.congr (fun y hy ↦ by rw [hs₁ hy]) (by rw [hs₁ hr])
-  · exact (hd (k := 2) (by norm_num) r hr).congr (fun y hy ↦ by rw [hs₂ hy]; rfl)
-      (by rw [hs₂ hr]; rfl)
+  · have := hd (k := 2) (by norm_num) r hr
+    have h₂ : derivative^[2] p = p.derivative.derivative := by
+      rw [Function.iterate_succ_apply', Function.iterate_one]
+    simp only [h₂] at this
+    exact this.congr (fun y hy ↦ by rw [hs₂ hy]) (by rw [hs₂ hr])
   · refine (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
       (hd (k := 3) (by norm_num)) fun r hr ↦ ?_
     rw [iterate_derivative_eq_zero (by omega), eval_zero, sub_zero, ← NNReal.coe_le_coe,
@@ -665,14 +678,6 @@ section Convergence
 variable {a b : ℝ} {f : ℝ → ℝ} {ι : Type*} {l : Filter ι} {N : ι → ℕ}
   {x : ∀ j, Fin (N j + 1) → ℝ} {s : ι → ℝ → ℝ} {h : ι → ℝ}
 
-private lemma exists_abs_iteratedDerivWithin_four_le (hf : ContDiffOn ℝ 4 f (Icc a b)) :
-    ∃ L, ∀ y ∈ Icc a b, |iteratedDerivWithin 4 f (Icc a b) y| ≤ L := by
-  rcases lt_or_ge a b with hab | hab
-  · exact isCompact_Icc.exists_bound_of_continuousOn
-      (hf.continuousOn_iteratedDerivWithin (mod_cast le_rfl) (uniqueDiffOn_Icc hab))
-  · refine ⟨|iteratedDerivWithin 4 f (Icc a b) a|, fun y hy ↦ ?_⟩
-    rw [le_antisymm (hy.2.trans hab) hy.1]
-
 /-- **Convergence of complete cubic spline interpolation.** Let `s j` be the complete cubic spline
 interpolants of a function `f` of class `C⁴` on `[a, b]`, on breakpoints with steps at most `h j`.
 If `h j → 0`, then `s j` and its first two derivatives converge to those of `f` uniformly on
@@ -686,7 +691,8 @@ theorem tendstoUniformlyOn_iteratedDerivWithin_completeSpline
       (derivWithin f (Icc a b) b)).Holds a b (s j)) {k : ℕ} (hk : k ≤ 2) :
     TendstoUniformlyOn (fun j ↦ iteratedDerivWithin k (s j) (Icc a b))
       (iteratedDerivWithin k f (Icc a b)) l (Icc a b) := by
-  obtain ⟨L, hL⟩ := exists_abs_iteratedDerivWithin_four_le hf
+  obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hf.continuousOn_iteratedDerivWithin_Icc (k := 4) (mod_cast le_rfl))
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   have hlim' : Tendsto (fun j ↦ hallMeyerConst k * L * h j ^ (4 - k)) l (𝓝 0) := by
@@ -726,7 +732,8 @@ theorem eventually_abs_iteratedDerivWithin_three_sub_completeSpline_lt {K : ℝ}
       (derivWithin f (Icc a b) b)).Holds a b (s j)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ j in l, ∀ i : Fin (N j), ∀ y ∈ Ioo (x j i.castSucc) (x j i.succ),
       |iteratedDerivWithin 3 f (Icc a b) y - iteratedDeriv 3 (s j) y| < ε := by
-  obtain ⟨L, hL⟩ := exists_abs_iteratedDerivWithin_four_le hf
+  obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hf.continuousOn_iteratedDerivWithin_Icc (k := 4) (mod_cast le_rfl))
   have hlim' : Tendsto (fun j ↦ (K + K⁻¹) / 2 * L * h j) l (𝓝 0) := by
     simpa using hlim.const_mul ((K + K⁻¹) / 2 * L)
   filter_upwards [hlim'.eventually_lt_const hε] with j hj i y hy

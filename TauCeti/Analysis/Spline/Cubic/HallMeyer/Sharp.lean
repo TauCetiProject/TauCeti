@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
 # Sharpness of the constants of Hall and Meyer
@@ -53,6 +55,27 @@ namespace TauCeti
 
 /-! ### Second antiderivatives of functions that are odd about `0` and `1` -/
 
+/-- An antiderivative of a function that is odd about `c / 2` is even about `c / 2`. -/
+private lemma apply_const_sub_eq_of_hasDerivAt {F F' : ℝ → ℝ} {c : ℝ}
+    (hF : ∀ y, HasDerivAt F (F' y) y) (h : ∀ y, F' (c - y) = -F' y) (y : ℝ) :
+    F (c - y) = F y := by
+  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) - F y) (fun y ↦ by
+    convert ((hF (c - y)).comp_const_sub c y).fun_sub (hF y) using 1
+    rw [h]
+    ring) y (c / 2)
+  rwa [sub_half, sub_self, sub_eq_zero] at this
+
+/-- An antiderivative of a function that is even about `c / 2` is odd about `c / 2` if it vanishes
+there. -/
+private lemma apply_const_sub_eq_neg_of_hasDerivAt {F F' : ℝ → ℝ} {c : ℝ}
+    (hF : ∀ y, HasDerivAt F (F' y) y) (h : ∀ y, F' (c - y) = F' y) (h0 : F (c / 2) = 0) (y : ℝ) :
+    F (c - y) = -F y := by
+  have := is_const_of_hasDerivAt_zero (f := fun y ↦ F (c - y) + F y) (fun y ↦ by
+    convert ((hF (c - y)).comp_const_sub c y).fun_add (hF y) using 1
+    rw [h]
+    ring) y (c / 2)
+  rwa [sub_half, h0, add_zero, ← eq_neg_iff_add_eq_zero] at this
+
 /-- A continuous function that is odd about `0` and about `1` has a second antiderivative with the
 same symmetries. -/
 private lemma exists_second_antideriv {w : ℝ → ℝ} (hw : Continuous w)
@@ -68,37 +91,14 @@ private lemma exists_second_antideriv {w : ℝ → ℝ} (hw : Continuous w)
   set U : ℝ → ℝ := fun y ↦ ∫ t in (0 : ℝ)..y, W t
   have hU0 : U 0 = 0 := intervalIntegral.integral_same
   -- `W` is even about `0` and `1`.
-  have hW₀ (y : ℝ) : W (-y) = W y := by
-    have := is_const_of_hasDerivAt_zero (f := fun y ↦ W (0 - y) - W y) (fun y ↦ by
-      convert ((hW (0 - y)).comp_const_sub 0 y).fun_sub (hW y) using 1
-      rw [zero_sub, h₀]
-      ring) y 0
-    simpa [sub_eq_zero] using this
-  have hW₁ (y : ℝ) : W (2 - y) = W y := by
-    have := is_const_of_hasDerivAt_zero (f := fun y ↦ W (2 - y) - W y) (fun y ↦ by
-      convert ((hW (2 - y)).comp_const_sub 2 y).fun_sub (hW y) using 1
-      rw [h₁]
-      ring) y 1
-    norm_num at this
-    linarith
+  have hW₀ := apply_const_sub_eq_of_hasDerivAt (c := 0) hW (by simpa using h₀)
+  have hW₁ := apply_const_sub_eq_of_hasDerivAt (c := 2) hW h₁
   have hu (y : ℝ) : HasDerivAt (fun y ↦ U y - U 1 * y) (W y - U 1) y := by
     simpa using (hU y).fun_sub ((hasDerivAt_id' y).const_mul (U 1))
-  refine ⟨fun y ↦ U y - U 1 * y, fun y ↦ W y - U 1, hu, fun y ↦ (hW y).sub_const _,
-    fun y ↦ ?_, fun y ↦ ?_⟩
-  · have := is_const_of_hasDerivAt_zero
-      (f := fun y ↦ (U (0 - y) - U 1 * (0 - y)) + (U y - U 1 * y)) (fun y ↦ by
-        convert ((hu (0 - y)).comp_const_sub 0 y).fun_add (hu y) using 1
-        rw [zero_sub, hW₀]
-        ring) y 0
-    simp only [zero_sub, mul_zero, sub_zero, hU0, add_zero] at this
-    linarith
-  · have := is_const_of_hasDerivAt_zero
-      (f := fun y ↦ (U (2 - y) - U 1 * (2 - y)) + (U y - U 1 * y)) (fun y ↦ by
-        convert ((hu (2 - y)).comp_const_sub 2 y).fun_add (hu y) using 1
-        rw [hW₁]
-        ring) y 1
-    norm_num at this
-    linarith
+  refine ⟨fun y ↦ U y - U 1 * y, fun y ↦ W y - U 1, hu, fun y ↦ (hW y).sub_const _, ?_, ?_⟩
+  · simpa using apply_const_sub_eq_neg_of_hasDerivAt (c := 0) hu (by simpa using hW₀)
+      (by simp [hU0])
+  · exact apply_const_sub_eq_neg_of_hasDerivAt (c := 2) hu (by simpa using hW₁) (by simp)
 
 /-- If `g` vanishes at `0` and `1` and its derivative varies by at most `η` on `[0, 1]`, then `g'`
 and `g` are bounded by `η` there. -/
@@ -217,26 +217,19 @@ private lemma exists_approx_euler_spline {η : ℝ} (hη : 0 < η) :
     constructor <;> linarith
   obtain ⟨hE0, hE1⟩ := zero_of hE₀ hE₂
   obtain ⟨hv0, hv1⟩ := zero_of hv₀ hv₂
-  have d₁ : deriv E = E' := funext fun y ↦ (hE y).deriv
-  have d₂ : deriv E' = v := funext fun y ↦ (hE' y).deriv
-  have d₃ : deriv v = v' := funext fun y ↦ (hv y).deriv
-  have d₄ : deriv v' = w := funext fun y ↦ (hv' y).deriv
-  have hsmooth : ContDiff ℝ 4 E := by
-    have c₁ : ContDiff ℝ 1 v' := contDiff_one_iff_deriv.2
-      ⟨fun y ↦ (hv' y).differentiableAt, d₄ ▸ hwc⟩
-    have c₂ : ContDiff ℝ (1 + 1) v := contDiff_succ_iff_deriv.2
-      ⟨fun y ↦ (hv y).differentiableAt, by simp, d₃ ▸ c₁⟩
-    have c₃ : ContDiff ℝ (1 + 1 + 1) E' := contDiff_succ_iff_deriv.2
-      ⟨fun y ↦ (hE' y).differentiableAt, by simp, d₂ ▸ c₂⟩
-    have c₄ : ContDiff ℝ (1 + 1 + 1 + 1) E := contDiff_succ_iff_deriv.2
-      ⟨fun y ↦ (hE y).differentiableAt, by simp, d₁ ▸ c₃⟩
-    convert c₄ using 1
-    norm_num
+  -- The successive derivatives of `E` are `E'`, `v`, `v'` and `w`.
+  let F : ℕ → ℝ → ℝ := fun | 0 => E | 1 => E' | 2 => v | 3 => v' | _ => w
+  have hF : ∀ k < 4, ∀ y, HasDerivAt (F k) (F (k + 1) y) y := fun k hk ↦ by
+    interval_cases k <;> assumption
+  have hsmooth : ContDiff ℝ 4 E := contDiff_of_finite_derivative_tower F 4 hF hwc
   have hD := abs_sub_euler_le hwc hE hE' hv hv' hE0 hE1 hv0 hv1
   have hper : Function.Periodic E 2 := fun y ↦ by
     rw [show y + 2 = 2 - -y by ring, hE₂, hE₀, neg_neg]
   refine ⟨E, hsmooth, fun y ↦ ?_, hper, fun i ↦ ?_, ?_, ?_⟩
-  · simpa only [iteratedDeriv_succ, iteratedDeriv_zero, d₁, d₂, d₃, d₄] using hw1 y
+  · have h4 : iteratedDeriv 4 E y = w y := iteratedDeriv_eqOn_of_derivative_tower (F := F)
+      isOpen_univ (fun k hk y _ ↦ hF k hk y) (mem_univ y)
+    rw [h4]
+    exact hw1 y
   · obtain ⟨j, rfl | rfl⟩ := i.even_or_odd'
     · simpa [hE0, mul_comm] using hper.nat_mul j 0
     · simpa [hE1, mul_comm, add_comm] using hper.nat_mul j 1
@@ -244,7 +237,7 @@ private lemma exists_approx_euler_spline {η : ℝ} (hη : 0 < η) :
     norm_num at this
     linarith
   · have := (abs_le.1 (hD 0 (by norm_num)).1).1
-    rw [d₁]
+    rw [(hE 0).deriv]
     norm_num at this
     linarith
 
@@ -257,11 +250,8 @@ private lemma exists_tendsto_abs_iteratedDeriv_le {E : ℝ → ℝ} (hE : ContDi
     ∃ κ : ℕ → ℝ, Tendsto κ atTop (𝓝 1) ∧ ∀ m ≥ 4, ∀ y,
       |iteratedDeriv 4 (fun y ↦ κ m * (Real.sin (Real.pi / m * y) * E y)) y| ≤ 1 := by
   have hbound (j : ℕ) (hj : j ≤ 4) : ∃ C, ∀ y, |iteratedDeriv j E y| ≤ C := by
-    have hp : Function.Periodic (iteratedDeriv j E) 2 := fun y ↦ by
-      rw [← congrFun (iteratedDeriv_comp_add_const j E 2) y]
-      simp only [hper _]
-    simpa using isBounded_iff_forall_norm_le.1
-      (hp.isBounded_of_continuous two_ne_zero (hE.continuous_iteratedDeriv j (mod_cast hj)))
+    simpa using isBounded_iff_forall_norm_le.1 ((hper.iteratedDeriv j).isBounded_of_continuous
+      two_ne_zero (hE.continuous_iteratedDeriv j (mod_cast hj)))
   choose! C hC using hbound
   set B := ∑ j ∈ Finset.range 4, |C j|
   have hB (j : ℕ) (hj : j < 4) (y : ℝ) : |iteratedDeriv j E y| ≤ B :=
@@ -347,8 +337,7 @@ private lemma exists_vanishing_lt_abs_iteratedDeriv {k : ℕ} (hk : k ≤ 1) {c 
       (by simpa using hslope)
     refine ⟨4 * j, hj, hcj.trans_le ((le_abs_self _).trans_eq ?_)⟩
     have hd : deriv E (0 + 2 * j) = deriv E 0 := by
-      rw [← deriv_comp_add_const]
-      simp only [hshift]
+      simpa [mul_comm] using hper.deriv.nat_mul j 0
     rw [iteratedDeriv_one, hderiv, hquarter (by omega), Real.sin_pi_div_two, Real.cos_pi_div_two,
       zero_mul, zero_mul, zero_add, one_mul, ← hd]
     congr 3
