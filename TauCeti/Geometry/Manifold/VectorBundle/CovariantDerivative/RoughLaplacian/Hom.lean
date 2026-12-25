@@ -10,9 +10,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Composition
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Extension
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.DiscSphere
@@ -53,6 +55,10 @@ moreover `A x` is symmetric with eigenvector `s x` of eigenvalue `c`, and `⟪A 
 near `x` with equality at `x`, then `Δ (c |s|²) ≤ Δ ⟪A s, s⟫` at `x`, and the two terms in
 `∇*∇s` cancel against `c Δ |s|²`. What remains is the sign `⟪(∇*∇A) s, s⟫ ≤ 0` at `x`
 (`CovariantDerivative.IsMetricCompatible.inner_roughLaplacian_hom_apply_nonpos`).
+
+For a scalar lower bound varying over the manifold, subtract the bound times the identity.
+At contact the shifted quadratic form has a local minimum; its first derivative also vanishes,
+giving a comparison for the drifted Laplacians.
 
 This is the key step of **Hamilton's maximum principle for symmetric tensors**. On a compact
 boundaryless Riemannian manifold, let `A` be a smooth field of symmetric endomorphisms of the
@@ -101,7 +107,7 @@ curvature (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le`).
 
 public section
 
-open Bundle FiberBundle Module
+open Bundle FiberBundle Filter Module
 open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 noncomputable section
@@ -233,6 +239,18 @@ theorem norm_roughLaplacian_clm_apply_sub_le
 end Normed
 
 end CovariantDerivative
+
+private theorem eq_smul_of_unit_minimum {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [CompleteSpace W] {A : W →L[ℝ] W} {v : W}
+    (hsym : (A : W →ₗ[ℝ] W).IsSymmetric) (hv : ‖v‖ = 1)
+    (hmin : ∀ w : W, ‖w‖ = 1 → ⟪A v, v⟫ ≤ ⟪A w, w⟫) :
+    A v = ⟪A v, v⟫ • v := by
+  have hext : IsMinOn A.reApplyInnerSelf (Metric.sphere 0 ‖v‖) v := fun w hw ↦ by
+    have hw1 : ‖w‖ = 1 := by simpa [hv] using hw
+    change A.reApplyInnerSelf v ≤ A.reApplyInnerSelf w
+    simpa only [ContinuousLinearMap.reApplyInnerSelf_apply, RCLike.re_to_real] using hmin w hw1
+  simpa [ContinuousLinearMap.reApplyInnerSelf_apply, hv] using
+    hsym.isSelfAdjoint.eq_smul_self_of_isLocalExtrOn (Or.inl hext.isLocalMinOn)
 
 namespace CovariantDerivative.IsMetricCompatible
 
@@ -367,8 +385,6 @@ theorem forall_le_inner_apply_self_of_inner_roughLaplacian_pos [CompactSpace M]
   by_contra! hlt
   have hu : u ≠ 0 := by rintro rfl; simp at hlt
   -- The quadratic form attains its minimum `m` on the compact unit sphere bundle.
-  set S := {q : TotalSpace F V | ‖q.snd‖ = 1}
-  have hS : IsCompact S := TauCeti.isCompact_setOf_norm_eq_bundle continuous_const
   have hf : Continuous fun q : TotalSpace F V ↦ ⟪A q.proj q.snd, q.snd⟫ := by
     have hid : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F q.proj q.snd :=
       continuous_id.congr fun q ↦ (TotalSpace.eta q).symm
@@ -376,33 +392,19 @@ theorem forall_le_inner_apply_self_of_inner_roughLaplacian_pos [CompactSpace M]
         TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) q.proj (A q.proj) :=
       hA.continuous.comp (FiberBundle.continuous_proj F V)
     exact (hAc.clm_bundle_apply hid).inner_bundle hid
-  have hune : (TotalSpace.mk' F x (‖u‖⁻¹ • u)) ∈ S := by
-    simp [S, norm_smul, norm_ne_zero_iff.mpr hu]
-  obtain ⟨q₀, hq₀S, hq₀⟩ := hS.exists_isMinOn ⟨_, hune⟩ hf.continuousOn
-  set x₀ := q₀.proj
-  set v₀ : V x₀ := q₀.snd
+  have hsmul (y : M) (w : V y) (t : ℝ) :
+      ⟪A y (t • w), t • w⟫ = t ^ 2 * ⟪A y w, w⟫ := by
+    simp only [map_smul, real_inner_smul_left, real_inner_smul_right]
+    ring
+  obtain ⟨x₀, v₀, hv₀, hmin⟩ := TauCeti.exists_unit_norm_mul_sq_le_bundle hf hsmul hu
   set m := ⟪A x₀ v₀, v₀⟫
-  have hv₀ : ‖v₀‖ = 1 := hq₀S
-  have hmin : ∀ y (w : V y), m * ‖w‖ ^ 2 ≤ ⟪A y w, w⟫ := fun y w ↦ by
-    rcases eq_or_ne w 0 with rfl | hw
-    · simp
-    -- Rescale `w` to the unit vector `‖w‖⁻¹ • w`.
-    have h1 : m ≤ ⟪A y (‖w‖⁻¹ • w), ‖w‖⁻¹ • w⟫ :=
-      hq₀ (by simp [S, norm_smul, norm_ne_zero_iff.mpr hw] : TotalSpace.mk' F y (‖w‖⁻¹ • w) ∈ S)
-    simp only [map_smul, real_inner_smul_left, real_inner_smul_right] at h1
-    calc m * ‖w‖ ^ 2 ≤ ‖w‖⁻¹ * (‖w‖⁻¹ * ⟪A y w, w⟫) * ‖w‖ ^ 2 := by gcongr
-      _ = ⟪A y w, w⟫ := by field_simp
   have hmC : m < -C := by nlinarith [hmin x u, (by positivity : 0 < ‖u‖ ^ 2)]
   -- The minimizing unit vector is an eigenvector, and extends to a section parallel at `x₀`.
   have heig : A x₀ v₀ = m • v₀ := by
     have : FiniteDimensional ℝ (V x₀) := VectorBundle.finiteDimensional ℝ F V x₀
     have : CompleteSpace (V x₀) := FiniteDimensional.completeSpace ℝ (V x₀)
-    have hext : IsMinOn (A x₀).reApplyInnerSelf (Metric.sphere 0 ‖v₀‖) v₀ := fun w hw ↦ by
-      have hw1 : ‖w‖ = 1 := by simpa [hv₀] using hw
-      simpa [ContinuousLinearMap.reApplyInnerSelf_apply, hw1, m] using hmin x₀ w
-    -- A minimum of the Rayleigh quotient on a sphere is an eigenvector.
-    simpa [ContinuousLinearMap.reApplyInnerSelf_apply, hv₀, m] using
-      (hsym x₀).isSelfAdjoint.eq_smul_self_of_isLocalExtrOn (Or.inl hext.isLocalMinOn)
+    exact eq_smul_of_unit_minimum (hsym x₀) hv₀ fun w hw ↦ by
+      simpa [hw] using hmin x₀ w
   obtain ⟨s, hs, hsx, hs₀⟩ := hpar x₀ v₀
   have hle := hcov.inner_roughLaplacian_hom_apply_nonpos hA hs hs₀ (hsym x₀)
     (c := m) (by rw [hsx]; exact heig) (Filter.Eventually.of_forall fun y ↦ hmin y (s y))
@@ -419,9 +421,92 @@ open CovariantDerivative
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  [I.Boundaryless] [CompactSpace M]
+  [I.Boundaryless]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+local notation "∇" => leviCivitaConnection I M
+
+omit [T2Space M] in
+private theorem inner_hom_apply_eq_zero_of_nonneg
+    {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
+    {s : Π y : M, TangentSpace I y} {x : M}
+    (hB : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (B y)) x)
+    (hs : MDiffAt (T% s) x) (hs₀ : ∇ s x = 0) (hzero : B x (s x) = 0)
+    (hle : ∀ᶠ y in 𝓝 x, 0 ≤ ⟪B y (s y), s y⟫) (w : TangentSpace I x) :
+    ⟪(∇.hom ∇) B x w (s x), s x⟫ = 0 := by
+  have hmin : IsLocalMin (fun y ↦ ⟪s y, B y (s y)⟫) x := by
+    have h₀ : ⟪s x, B x (s x)⟫ = 0 := by simp [hzero]
+    filter_upwards [hle] with y hy
+    simpa only [h₀, real_inner_comm (B y (s y)) (s y)] using hy
+  have hcrit := TauCeti.mem_criticalPoints.mp
+    (hmin.mem_criticalPoints (I := I) BoundarylessManifold.isInteriorPoint)
+  have hcov := isMetricCompatible_leviCivitaConnection I (M := M)
+  rw [real_inner_comm, hcov.inner_hom_apply_eq_mvfderiv_inner (covV := ∇) hB hs hs hs₀ hs₀ w,
+    hcrit, zero_apply]
+
+/-- At contact with a smooth scalar lower bound, the drifted Laplacian of a tangent
+endomorphism field in the unit contact direction is at least the drifted Laplacian of the
+bound. The endomorphism only needs to be symmetric at the contact point. -/
+theorem laplaceBeltrami_sub_mvfderiv_le_neg_inner_roughLaplacian_sub_inner_hom_of_contact
+    {A : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (A y)))
+    {φ : M → ℝ} (hφ : ContMDiff I 𝓘(ℝ) ∞ φ)
+    {x : M} (hsym : (A x : TangentSpace I x →ₗ[ℝ] TangentSpace I x).IsSymmetric)
+    {v : TangentSpace I x} (hv : ‖v‖ = 1) (heq : ⟪A x v, v⟫ = φ x)
+    (hle : ∀ᶠ y in 𝓝 x, ∀ u : TangentSpace I y, φ y * ‖u‖ ^ 2 ≤ ⟪A y u, u⟫)
+    (w : TangentSpace I x) :
+    laplaceBeltrami I φ x - mvfderiv I φ x w ≤
+      -⟪(∇.hom ∇).roughLaplacian ∇ A x v, v⟫ - ⟪(∇.hom ∇) A x w v, v⟫ := by
+  have heig : A x v = φ x • v := by
+    rw [← heq]
+    exact eq_smul_of_unit_minimum hsym hv fun u hu ↦ by
+      simpa only [heq, hu, one_pow, mul_one] using hle.self_of_nhds u
+  obtain ⟨s, hs, hsx, hs₀⟩ := exists_contMDiff_apply_eq_and_leviCivitaConnection_eq_zero x v
+  let G (y : M) := ContinuousLinearMap.id ℝ (TangentSpace I y)
+  let B := A - φ • G
+  have hG : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (G y)) :=
+    TauCeti.contMDiff_id_endomorphism
+  have hB : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (B y)) :=
+    hA.sub_section (hφ.smul_section hG)
+  have hsymB : (B x : TangentSpace I x →ₗ[ℝ] TangentSpace I x).IsSymmetric := fun u z ↦ by
+    simp only [B, G, Pi.sub_apply, Pi.smul_apply', ContinuousLinearMap.coe_coe,
+      sub_apply, smul_apply, ContinuousLinearMap.id_apply,
+      inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right]
+    exact congrArg (· - φ x * ⟪u, z⟫) (hsym u z)
+  have heigB : B x (s x) = (0 : ℝ) • s x := by simp [B, G, hsx, heig]
+  have hleB : ∀ᶠ y in 𝓝 x, (0 : ℝ) * ‖s y‖ ^ 2 ≤ ⟪B y (s y), s y⟫ := by
+    filter_upwards [hle] with y hy
+    simpa only [B, G, Pi.sub_apply, Pi.smul_apply', Pi.smul_apply, sub_apply, smul_apply,
+      ContinuousLinearMap.id_apply, inner_sub_left, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, zero_mul] using sub_nonneg.mpr (hy (s y))
+  have hcov := isMetricCompatible_leviCivitaConnection I (M := M)
+  have hlap := hcov.inner_roughLaplacian_hom_apply_nonpos hB hs hs₀ hsymB heigB hleB
+  have hpar : (∇.hom ∇) G = 0 := funext ∇.hom_id
+  rw [(∇.hom ∇).roughLaplacian_sub_smul_of_parallel ∇
+    (isLeviCivitaConnection_leviCivitaConnection I) hA hG hpar hφ x, hsx] at hlap
+  simp only [G, add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_left,
+    real_inner_smul_left, real_inner_self_eq_norm_sq, hv, one_pow, mul_one] at hlap
+  have hd := inner_hom_apply_eq_zero_of_nonneg (hB.mdifferentiableAt (by simp))
+    (hs.mdifferentiableAt (by simp)) hs₀ (by simpa only [zero_smul] using heigB)
+    (by simpa only [zero_mul] using hleB) w
+  rw [hsx] at hd
+  dsimp only [B] at hd
+  rw [(∇.hom ∇).isCovariantDerivativeOnUniv.sub (hA.mdifferentiableAt (by simp))
+    ((hφ.smul_section hG).mdifferentiableAt (by simp)),
+    (∇.hom ∇).isCovariantDerivativeOnUniv.leibniz (hG.mdifferentiableAt (by simp))
+      (hφ.mdifferentiableAt (by simp))] at hd
+  simp only [hpar, Pi.zero_apply, sub_apply, smul_apply, smul_zero, zero_add, G,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply,
+    inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hv, one_pow, mul_one] at hd
+  linarith only [hlap, hd]
 
 /-- **Hamilton's maximum principle for a field of symmetric endomorphisms.** On a compact
 boundaryless Riemannian manifold `M`, let `A` be a smooth field of symmetric endomorphisms of the
@@ -435,7 +520,7 @@ for the tangent bundle.
 
 The minimizing unit vectors are the unit eigenvectors of the least eigenvalue of `A` at the points
 where that eigenvalue is smallest, so the hypothesis is only needed there. -/
-theorem forall_le_inner_apply_self_of_inner_roughLaplacian_pos
+theorem forall_le_inner_apply_self_of_inner_roughLaplacian_pos [CompactSpace M]
     {A : Π x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
     (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)

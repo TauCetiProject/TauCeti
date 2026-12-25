@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Sectional curvature in dimension three
 
 The three-dimensional Weyl decomposition expresses the sectional curvature of an
-orthonormal pair in terms of Ricci and scalar curvature.
+orthonormal pair in terms of Ricci and scalar curvature. Where the Ricci tensor is `a` times
+the metric, every tangent two-plane has sectional curvature `a / 2`.
 
 ## References
 
@@ -57,5 +59,41 @@ theorem
   simp only [innerₗ_apply_apply, cov.schoutenTensor_apply, hdim, huu, hvv, huv, hvu,
     mul_zero, sub_zero, mul_one]
   ring
+
+/-- In dimension three, Ricci curvature equal to `a` times the metric at a point gives
+sectional curvature `a / 2` there. -/
+theorem IsMetricCompatible.hasSectionalCurvatureAt_of_ricciTensor_eq_smul_inner_of_finrank_eq_three
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) cov)
+    (x : M) (hdim : Module.finrank ℝ (TangentSpace I x) = 3) {a : ℝ}
+    (hRic : cov.ricciTensor x = a • innerₗ (TangentSpace I x)) :
+    cov.HasSectionalCurvatureAt hcov x (a / 2) := by
+  have hScal : cov.scalarCurvature x = 3 * a := by
+    simpa only [hdim, Nat.cast_ofNat] using
+      cov.scalarCurvature_eq_of_ricciTensor_eq_smul_inner x a hRic
+  apply cov.hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_inner_sub hcov x
+  intro u v w
+  apply ext_inner_right ℝ
+  intro z
+  rw [← cov.riemannCurvatureTensor_apply,
+    hcov.riemannCurvatureTensor_eq_kulkarniNomizu_of_finrank_eq_three cov x hdim,
+    LinearMap.BilinForm.kulkarniNomizu_apply]
+  simp only [cov.schoutenTensor_apply, hdim, hRic, hScal, LinearMap.smul_apply, smul_eq_mul,
+    innerₗ_apply_apply, real_inner_smul_left, inner_sub_left, Nat.cast_ofNat]
+  ring
+
+/-- In dimension three, Ricci curvature equal to a fixed multiple `a` of the metric gives
+constant sectional curvature `a / 2`. -/
+theorem IsMetricCompatible.hasConstantSectionalCurvature_of_ricciTensor_eq_smul_inner_of_dim_three
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) cov)
+    (hdim : Module.finrank ℝ E = 3) {a : ℝ}
+    (hRic : ∀ x : M, cov.ricciTensor x = a • innerₗ (TangentSpace I x)) :
+    cov.HasConstantSectionalCurvature hcov (a / 2) :=
+  (cov.hasConstantSectionalCurvature_iff hcov (a / 2)).mpr fun x ↦
+    hcov.hasSectionalCurvatureAt_of_ricciTensor_eq_smul_inner_of_finrank_eq_three
+      x (by rw [TauCeti.finrank_tangentSpace, hdim]) (hRic x)
 
 end CovariantDerivative
