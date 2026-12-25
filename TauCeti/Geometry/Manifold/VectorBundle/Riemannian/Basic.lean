@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -30,7 +31,8 @@ for the metric of an `IsContMDiffRiemannianBundle` instance (`ContMDiffWithinAt.
 here the metric is a term, so several metrics on the same bundle can be compared.
 
 In a `C^n` Riemannian bundle the squared fibre norm is a `C^n` function on the total space, the
-smooth counterpart of `TauCeti.continuous_norm_bundle`.
+smooth counterpart of `TauCeti.continuous_norm_bundle`, and so is the fibre norm away from the zero
+section.
 
 ## Main definitions
 
@@ -40,6 +42,8 @@ smooth counterpart of `TauCeti.continuous_norm_bundle`.
 
 * `TauCeti.contMDiff_norm_sq_bundle`: the squared fibre norm `z ↦ ‖z.snd‖²` is `C^n` on the total
   space of a `C^n` Riemannian bundle.
+* `TauCeti.contMDiffAt_norm_bundle`: off the zero section, the fibre norm `z ↦ ‖z.snd‖` itself is
+  `C^n`.
 * `TauCeti.contDiffAt_sum_inner_bundle_smul`: finite sums of fixed vectors weighted by
   fibrewise inner products of regular maps are regular on a normed parameter space.
 * `TauCeti.contDiffAt_sum_inner_tangent_smul`: the corresponding result for tangent vectors
@@ -197,6 +201,14 @@ theorem contMDiff_norm_sq_bundle :
   have hid : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
       fun z : TotalSpace F E ↦ (⟨z.proj, z.snd⟩ : TotalSpace F E) := contMDiff_id
   simpa only [real_inner_self_eq_norm_sq] using hid.inner_bundle hid
+
+/-- In a `C^n` Riemannian bundle, the fibre norm is `C^n` on the total space away from the zero
+section. -/
+theorem contMDiffAt_norm_bundle {z : TotalSpace F E} (hz : z.snd ≠ 0) :
+    ContMDiffAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ) n (fun z : TotalSpace F E ↦ ‖z.snd‖) z :=
+  ((contMDiff_norm_sq_bundle IB n F E z).sqrt (pow_ne_zero 2 (norm_ne_zero_iff.2 hz)))
+    |>.congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun z ↦ (Real.sqrt_sq (norm_nonneg z.snd)).symm)
 
 /-- A finite sum of fixed vectors weighted by fibrewise inner products of regular maps
 is regular at the given parameter. -/
