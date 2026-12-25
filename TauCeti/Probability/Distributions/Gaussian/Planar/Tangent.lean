@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Analysis.Convex.Strong
+import TauCeti.Probability.HasLaw
 
 /-!
 # Gaussian mass bounds from a supporting tangent
@@ -36,6 +37,25 @@ open Set MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Probability
 
+private theorem measureReal_prod_gaussianReal_halfplane (b s : ℝ) :
+    ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
+        {z : ℝ × ℝ | b * z.1 + z.2 ≤ s} =
+      cdf (gaussianReal 0 1) (s / √(1 + b ^ 2)) := by
+  have hX := gaussianReal_const_mul (measurePreserving_fst (μ := gaussianReal 0 1)
+    (ν := gaussianReal 0 1)).hasLaw b
+  have hY := (measurePreserving_snd (μ := gaussianReal 0 1)
+    (ν := gaussianReal 0 1)).hasLaw
+  have hi := indepFun_prod (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
+    (X := fun x : ℝ ↦ b * x) (Y := id) (by fun_prop) measurable_id
+  have hZ : HasLaw (fun z : ℝ × ℝ ↦ b * z.1 + z.2)
+      (gaussianReal 0 (NNReal.mk (b ^ 2) (sq_nonneg b) + 1))
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+    refine ⟨by fun_prop, ?_⟩
+    simpa only [mul_zero, mul_one, zero_add, Pi.add_def, id_eq] using
+      gaussianReal_add_gaussianReal_of_indepFun hi hX hY
+  rw [hZ.measureReal_le_eq_cdf, cdf_gaussianReal_eq_cdf_zero_one 0 (by positivity)]
+  simp only [sub_zero, NNReal.coe_add, NNReal.coe_mk, NNReal.coe_one, add_comm]
+
 /-- A set symmetric about the vertical axis and lying in a supporting half-plane has
 Gaussian mass at most `2 * Φ(u) - Φ(s)`, where `s` is the vertical intercept and
 `u = s / √(1 + k²)` is the signed Euclidean distance of its boundary from the origin.
@@ -46,22 +66,6 @@ theorem measureReal_prod_gaussianReal_le_of_reflection_and_halfplane
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).real A ≤
       2 * cdf (gaussianReal 0 1) (s / √(1 + k ^ 2)) - cdf (gaussianReal 0 1) s := by
   let μ := (gaussianReal 0 1).prod (gaussianReal 0 1)
-  have hhalf (b : ℝ) : μ.real {z : ℝ × ℝ | b * z.1 + z.2 ≤ s} =
-      cdf (gaussianReal 0 1) (s / √(1 + b ^ 2)) := by
-    have hX := gaussianReal_const_mul (measurePreserving_fst (μ := gaussianReal 0 1)
-      (ν := gaussianReal 0 1)).hasLaw b
-    have hY := (measurePreserving_snd (μ := gaussianReal 0 1)
-      (ν := gaussianReal 0 1)).hasLaw
-    have hi := indepFun_prod (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-      (X := fun x : ℝ ↦ b * x) (Y := id) (by fun_prop) measurable_id
-    have hZ : HasLaw (fun z : ℝ × ℝ ↦ b * z.1 + z.2)
-        (gaussianReal 0 (NNReal.mk (b ^ 2) (sq_nonneg b) + 1)) μ := by
-      refine ⟨by fun_prop, ?_⟩
-      simpa only [mul_zero, mul_one, zero_add, Pi.add_def, id_eq] using
-        gaussianReal_add_gaussianReal_of_indepFun hi hX hY
-    rw [hZ.measureReal_eq measurableSet_Iic, Iic_def, ← cdf_eq_real,
-      cdf_gaussianReal_eq_cdf_zero_one 0 (by positivity)]
-    simp only [sub_zero, NNReal.coe_add, NNReal.coe_mk, NNReal.coe_one, add_comm]
   let H : Set (ℝ × ℝ) := {z | k * z.1 + z.2 ≤ s}
   let H' : Set (ℝ × ℝ) := {z | -k * z.1 + z.2 ≤ s}
   have hmass := measureReal_union_add_inter (μ := μ) (s := H)
@@ -74,12 +78,11 @@ theorem measureReal_prod_gaussianReal_le_of_reflection_and_halfplane
     · exact Or.inr (by dsimp only [H', mem_ofPred_eq]; nlinarith)
   have hlow := measureReal_mono (μ := μ) hsub
   have hsnd := (measurePreserving_snd (μ := gaussianReal 0 1)
-    (ν := gaussianReal 0 1)).hasLaw.measureReal_eq (p := fun y : ℝ ↦ y ≤ s) measurableSet_Iic
-  rw [Iic_def, ← cdf_eq_real] at hsnd
+    (ν := gaussianReal 0 1)).hasLaw.measureReal_le_eq_cdf s
   rw [hsnd] at hlow
   have hupper : μ.real A ≤ μ.real (H ∩ H') := measureReal_mono fun z hz ↦
     ⟨hline z hz, by simpa only [H', mem_ofPred_eq, neg_mul, mul_neg] using hline _ (hA z hz)⟩
-  simp only [H, H', hhalf, neg_sq] at hmass
+  simp only [H, H', μ, measureReal_prod_gaussianReal_halfplane, neg_sq] at hmass
   linarith
 
 end TauCeti.Probability
