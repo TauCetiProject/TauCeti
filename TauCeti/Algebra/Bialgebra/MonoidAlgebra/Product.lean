@@ -66,7 +66,7 @@ noncomputable def prodTensorBialgEquiv :
 -- Simplify before a monomial at an integer index expands as a Laurent polynomial.
 /-- The forward product bialgebra equivalence sends `single (g, h) r` to
 `single g 1 ⊗ₜ single h r`. -/
-@[to_additive (dont_translate := R) (attr := simp↓)
+@[to_additive (dont_translate := R) (attr := simp, simp↓)
   _root_.TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv_single
 /-- A monomial indexed by a pair goes to a pure tensor of monomials. -/]
 theorem prodTensorBialgEquiv_single (p : G × H) (r : R) :
@@ -75,7 +75,7 @@ theorem prodTensorBialgEquiv_single (p : G × H) (r : R) :
 
 /-- The inverse product bialgebra equivalence sends `single g r ⊗ₜ single h s` to
 `single (g, h) (r * s)`. -/
-@[to_additive (dont_translate := R) (attr := simp↓)
+@[to_additive (dont_translate := R) (attr := simp, simp↓)
   _root_.TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv_symm_single_tmul_single
 /-- The inverse sends a pure tensor of monomials to the monomial indexed by the pair. -/]
 theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
-import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.Algebra.MvPolynomial.Conjugation
-import TauCeti.Algebra.Polynomial.Laurent.Detection
-import TauCeti.RingTheory.TensorProduct.PointSeparation
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Connected
+import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.WeilRestriction.Smooth
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
 
 /-!
 # Zariski density of the real points of the Deligne torus
@@ -30,97 +29,10 @@ public section
 
 noncomputable section
 
-open MvPolynomial Complex TauCeti
-open scoped TensorProduct ComplexConjugate
+open TauCeti TauCeti.PointTopology
+open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
-
-/-- A function on the split two-torus given by a polynomial after clearing
-one monomial denominator. -/
-private def HasLaurentExpression (f : ℂˣ → ℂˣ → ℂ) : Prop :=
-  ∃ (m n : ℕ) (p : MvPolynomial Bool ℂ), ∀ x y : ℂˣ,
-    x.val ^ m * y.val ^ n * f x y =
-      aeval (fun b : Bool ↦ if b then y.val else x.val) p
-
-/-- Restriction to the nonzero real points detects vanishing of a regular function. -/
-private theorem HasLaurentExpression.eq_zero_of_forall_conj {f : ℂˣ → ℂˣ → ℂ}
-    (hr : HasLaurentExpression f) (h : ∀ x y : ℂˣ, y.val = conj x.val → f x y = 0)
-    (u v : ℂˣ) : f u v = 0 := by
-  obtain ⟨m, n, p, hp⟩ := hr
-  have hz : p = 0 := by
-    apply MvPolynomial.eq_of_forall_eval_conj_eq
-    intro z hne
-    let x := Units.mk0 z hne
-    let y := Units.mk0 (conj z) (by simpa using hne)
-    rw [map_zero]
-    have hxy := hp x y
-    rw [h x y rfl, mul_zero, aeval_eq_eval] at hxy
-    simpa only [x, y, Units.val_mk0] using hxy.symm
-  have huv := hp u v
-  rw [hz, map_zero] at huv
-  exact (mul_eq_zero.mp huv).resolve_left
-    (mul_ne_zero (pow_ne_zero _ u.ne_zero) (pow_ne_zero _ v.ne_zero))
-
-private theorem HasLaurentExpression.add {f g : ℂˣ → ℂˣ → ℂ}
-    (hf : HasLaurentExpression f) (hg : HasLaurentExpression g) :
-    HasLaurentExpression (fun x y ↦ f x y + g x y) := by
-  obtain ⟨a, b, p, hp⟩ := hf
-  obtain ⟨c, d, q, hq⟩ := hg
-  refine ⟨a + c, b + d, X false ^ c * X true ^ d * p + X false ^ a * X true ^ b * q,
-    fun x y ↦ ?_⟩
-  simp only [map_add, map_mul, map_pow, aeval_X, Bool.false_eq_true, ↓reduceIte,
-    ← hp x y, ← hq x y, pow_add]
-  ring
-
-local notation "B" => LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ
-
-private theorem hasLaurentExpression_productMap (f : B) :
-    HasLaurentExpression (fun x y ↦
-      Algebra.TensorProduct.productMap (laurentEval x) (laurentEval y) f) := by
-  induction f using TensorProduct.inductionOn with
-  | add a b ha hb =>
-    simp only [map_add]
-    exact ha.add hb
-  | tmul a b =>
-    obtain ⟨m, p, hp⟩ := LaurentPolynomial.exists_T_pow a
-    obtain ⟨n, q, hq⟩ := LaurentPolynomial.exists_T_pow b
-    refine ⟨m, n, Polynomial.aeval (X false) p * Polynomial.aeval (X true) q, fun x y ↦ ?_⟩
-    simp only [Algebra.TensorProduct.productMap_apply_tmul, map_mul,
-      ← Polynomial.aeval_algHom_apply, aeval_X, Bool.false_eq_true, ↓reduceIte,
-      ← laurentEval_toLaurent, hp, hq, laurentEval_T, zpow_natCast, Units.val_pow_eq_pow_val]
-    ring
-
-/-- An element of the tensor product of two Laurent polynomial rings over `ℂ` is zero
-if it vanishes at every pair `(z, conj z)` with `z : ℂˣ`. -/
-theorem eq_zero_of_forall_eval_conj_eq_zero (a : B)
-    (h : ∀ z : ℂˣ, Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z)) a = 0) :
-    a = 0 := by
-  have hd (p : LaurentPolynomial ℂ) (hp : ∀ z : ℂˣ, laurentEval z p = 0) : p = 0 := by
-    apply RingHom.laurent_eval₂_family_injective (algebraMap ℂ ℂ) (algebraMap ℂ ℂ).injective
-      id (Set.infinite_range_of_injective Function.injective_id)
-    funext z
-    simpa only [map_zero, laurentEval_eq_eval₂, id] using hp z
-  apply tensor_eq_zero_of_forall_productMap_eq_zero _ _ hd hd
-  apply HasLaurentExpression.eq_zero_of_forall_conj (hasLaurentExpression_productMap a)
-  intro x y hy
-  have hy' : y = star x := Units.ext (by rw [hy, Units.coe_star, Complex.star_def])
-  rw [hy']
-  exact h x
-
-/-- Two `ℂ`-algebra maps to the tensor product of two Laurent polynomial rings are equal
-if they agree after evaluation at `(z, conj z)` for every `z : ℂˣ`. -/
-theorem algHom_ext_eval_conj {A : Type*} [Semiring A] [Algebra ℂ A]
-    {f g : A →ₐ[ℂ] B}
-    (h : ∀ z : ℂˣ,
-      (Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z))).comp f =
-      (Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z))).comp g) :
-    f = g := by
-  ext a
-  apply sub_eq_zero.mp
-  apply eq_zero_of_forall_eval_conj_eq_zero
-  intro z
-  rw [map_sub]
-  exact sub_eq_zero.mpr (DFunLike.congr_fun (h z) a)
 
 /-- The real points are Zariski dense in the complexification of the Deligne torus.
 A regular function vanishing on all of them is zero. -/
@@ -128,14 +40,27 @@ theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
       AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv x = 0) :
     x = 0 := by
-  apply laurentSplitting.injective
-  rw [map_zero]
-  apply eq_zero_of_forall_eval_conj_eq_zero
-  intro z
-  obtain ⟨f, rfl⟩ := realPointsMulEquiv.surjective z
-  have hf := h f
-  rw [← productMap_comp_laurentSplitting, complexSplitting_real] at hf
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using hf
+  have : ConnectedSpace (PrimeSpectrum S) :=
+    (Algebra.WeilRestriction.geometricallyConnectedCommHopfAlgProperty_multiplicativeGroup
+      (k := ℝ) (B := ℂ)).connectedSpace
+  have hd := HopfIdeal.vanishingIdeal_eq_bot_of_isOpen (K := ℝ) (H := S) (U := ⊤) isOpen_univ
+  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
+    (fun f : WithConv (S →ₐ[ℝ] ℝ) ↦ f.ofConv.toLinearMap) ?_ x ?_
+  · intro s hs
+    rw [← HopfIdeal.mem_bot (R := ℝ), ← hd, HopfIdeal.mem_vanishingIdeal]
+    exact fun f ↦ hs f.val
+  · intro f
+    suffices LinearMap.tensorComponent f.ofConv.toLinearMap x =
+        AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv x by
+      exact this.trans (h f)
+    clear h
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul z s =>
+      rw [LinearMap.tensorComponent_tmul, AlgHom.liftEquiv_tmul,
+        AlgHom.coe_toLinearMap, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
+        AlgHom.comp_apply, Algebra.ofId_apply,
+        Algebra.smul_def, smul_eq_mul, mul_comm]
 
 /-- Two `ℂ`-algebra maps to the complexified coordinate ring of the Deligne torus are equal
 if their specializations at every real point agree. For commutative `A` this determines an
@@ -152,5 +77,35 @@ theorem algHom_ext_realPoint {A : Type*} [Semiring A] [Algebra ℂ A]
   intro f
   rw [map_sub]
   exact sub_eq_zero.mpr (DFunLike.congr_fun (h f) a)
+
+local notation "B" => LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ
+
+/-- An element of the tensor product of two Laurent polynomial rings over `ℂ` is zero
+if it vanishes at every pair `(z, conj z)` with `z : ℂˣ`. -/
+theorem eq_zero_of_forall_eval_conj_eq_zero (a : B)
+    (h : ∀ z : ℂˣ, Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z)) a = 0) :
+    a = 0 := by
+  apply EquivLike.injective laurentSplitting.symm
+  rw [map_zero]
+  apply eq_zero_of_forall_realPoint_eq_zero
+  intro f
+  rw [← productMap_comp_laurentSplitting, complexSplitting_real, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply]
+  exact h (realPointsMulEquiv f)
+
+/-- Two `ℂ`-algebra maps to the tensor product of two Laurent polynomial rings are equal
+if they agree after evaluation at `(z, conj z)` for every `z : ℂˣ`. -/
+theorem algHom_ext_eval_conj {A : Type*} [Semiring A] [Algebra ℂ A]
+    {f g : A →ₐ[ℂ] B}
+    (h : ∀ z : ℂˣ,
+      (Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z))).comp f =
+      (Algebra.TensorProduct.productMap (laurentEval z) (laurentEval (star z))).comp g) :
+    f = g := by
+  ext a
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_eval_conj_eq_zero
+  intro z
+  rw [map_sub]
+  exact sub_eq_zero.mpr (DFunLike.congr_fun (h z) a)
 
 end TauCeti.DeligneTorus
