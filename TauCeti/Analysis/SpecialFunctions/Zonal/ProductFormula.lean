@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.PolynomialMean
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PolynomialCos
 import TauCeti.Analysis.SpecialFunctions.Zonal.Laplace
@@ -58,41 +57,6 @@ open Polynomial Real
 
 namespace TauCeti
 
-/-- The mean of a polynomial over a parallel is a polynomial in the cosine of the polar angle. -/
-private theorem exists_integral_eval_eq_eval_cos (p : ℝ[X]) (A B : ℝ) (N : ℕ) :
-    ∃ P : ℝ[X], ∀ a : ℝ,
-      ∫ ψ in (0 : ℝ)..π, p.eval (cos a * A + sin a * B * cos ψ) * sin ψ ^ N = P.eval (cos a) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    obtain ⟨P, hP⟩ := hp
-    obtain ⟨Q, hQ⟩ := hq
-    refine ⟨P + Q, fun a ↦ ?_⟩
-    rw [eval_add, ← hP, ← hQ, ← intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-    simp only [eval_add, add_mul]
-  | monomial k c =>
-    refine ⟨∑ j ∈ Finset.range (k + 1),
-      C (c * B ^ j * A ^ (k - j) * k.choose j * ∫ ψ in (0 : ℝ)..π, cos ψ ^ j * sin ψ ^ N) *
-        (X ^ (k - j) * (1 - X ^ 2) ^ (j / 2)), fun a ↦ ?_⟩
-    have hexp (ψ : ℝ) : (monomial k c).eval (cos a * A + sin a * B * cos ψ) * sin ψ ^ N =
-        ∑ j ∈ Finset.range (k + 1),
-          (c * (sin a * B) ^ j * (cos a * A) ^ (k - j) * k.choose j) *
-            (cos ψ ^ j * sin ψ ^ N) := by
-      rw [eval_monomial, add_comm, add_pow, Finset.mul_sum, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    simp_rw [hexp]
-    rw [intervalIntegral.integral_finsetSum fun j _ ↦
-      Continuous.intervalIntegrable (by fun_prop) _ _, eval_finsetSum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [intervalIntegral.integral_const_mul]
-    simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_one, eval_X]
-    rcases j.even_or_odd' with ⟨i, rfl | rfl⟩
-    · rw [Nat.mul_div_cancel_left _ two_pos, ← sin_sq, ← pow_mul]
-      ring
-    · rw [integral_cos_pow_odd_mul_sin_pow]
-      ring
-
 /-- The mean over a parallel of a solution of the zonal differential equation: the integrand of
 the equation in the polar angle is a total derivative in `ψ`. -/
 private theorem integral_zonalODE_eq_zero {p : ℝ[X]} {A B lam : ℝ} (hAB : A ^ 2 + B ^ 2 = 1) (N : ℕ)
@@ -130,16 +94,6 @@ private theorem contDiff_eval_parallel (q : ℝ[X]) (A B : ℝ) :
   have hq : ContDiff ℝ 1 fun x ↦ q.eval x := by
     simpa only [coe_aeval_eq_eval] using q.contDiff_aeval (𝕜 := ℝ) 1
   exact hq.comp (by fun_prop)
-
-/-- A polynomial vanishes if it vanishes at `cos a` whenever `sin a ≠ 0`. -/
-private theorem eq_zero_of_forall_sin_sq_mul_eval_cos {Q : ℝ[X]}
-    (h : ∀ a : ℝ, sin a ^ 2 * Q.eval (cos a) = 0) : Q = 0 := by
-  refine eq_zero_of_infinite_isRoot _ ((Set.Ioo_infinite (by norm_num : (-1 : ℝ) < 1)).mono ?_)
-  intro t ht
-  have hs : sin (arccos t) ≠ 0 := (sin_pos_of_pos_of_lt_pi (arccos_pos.mpr ht.2)
-    (arccos_lt_pi.mpr ht.1)).ne'
-  have := (mul_eq_zero.mp (h (arccos t))).resolve_left (pow_ne_zero 2 hs)
-  rwa [cos_arccos ht.1.le ht.2.le] at this
 
 /-- The mean over a parallel of a solution of the zonal differential equation, as a polynomial in
 the cosine of the polar angle, solves the same equation. -/
@@ -189,7 +143,7 @@ private theorem zonalODE_of_integral_eq {p P : ℝ[X]} {A B lam : ℝ} (hAB : A 
         simp only [Function.comp_apply, Pi.neg_apply]
         ring)
   -- The equation holds at `cos a` for every `a`, after multiplication by `sin a ^ 2`.
-  refine eq_zero_of_forall_sin_sq_mul_eval_cos fun a ↦ ?_
+  refine Polynomial.eq_zero_of_forall_sin_sq_mul_eval_cos fun a ↦ ?_
   have h := integral_zonalODE_eq_zero hAB N hp a
   rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _),
@@ -212,7 +166,7 @@ theorem zonalPolynomial_eval_cos_mul_eval_cos {n : ℕ} (hn : 3 ≤ n) (l : ℕ)
     push_cast
     ring
   obtain ⟨P, hP⟩ :=
-    exists_integral_eval_eq_eval_cos (zonalPolynomial n l) (cos b) (sin b) (n - 3)
+    Polynomial.exists_integral_eval_eq_eval_cos (zonalPolynomial n l) (cos b) (sin b) (n - 3)
   have hode := zonalODE_of_integral_eq (cos_sq_add_sin_sq b) (n - 3)
     (by rw [hcast]; exact zonalPolynomial_ode (by omega) l) hP
   rw [hcast] at hode
