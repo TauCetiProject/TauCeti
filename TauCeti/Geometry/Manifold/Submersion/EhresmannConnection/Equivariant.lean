@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Flow
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
 # Equivariant horizontal flows over a proper submersion
@@ -143,15 +142,11 @@ theorem exists_equivariant_flow_semiconj (hf : IsSubmersion I J ∞ f) (hfp : Is
     fun t x ↦ ?_, fun g t x ↦ ?_⟩
   · rw [← flowOf_eq_globalFlow hY1 hYc]
     exact hD.apply_flowOf_horizontalLiftField hfp hX1 hY1 t x
-  · -- The action maps integral curves of the lift to integral curves of the lift.
+  · -- The action preserves the lift, so it intertwines its flow.
     have hg : MDifferentiable I I (g • · : P → P) :=
       (ContMDiffSMul.contMDiff_const_smul (I := I') (n := ∞) g).mdifferentiable (by simp)
-    have hγ : IsMIntegralCurve (fun s ↦ g • globalFlow _ hY1 hYc s x)
-        (hD.horizontalLiftField X) := by
-      rw [isMIntegralCurve_iff_isMIntegralCurveOn]
-      exact (isMIntegralCurve_iff_isMIntegralCurveOn.1 (isMIntegralCurve_globalFlow hY1 hYc x)
-        ).map_of_mfderiv_eq (fun s _ ↦ hg _) fun s _ ↦
-          hD.mfderiv_horizontalLiftField_orthogonal_ker (hg _) (hinner g _) (hfG g) X
-    simpa using globalFlow_eq_of_isMIntegralCurve hY1 hYc hγ t
+    rw [← flowOf_eq_globalFlow hY1 hYc]
+    exact (hg.apply_flowOf hY1 (fun y ↦ hD.mfderiv_horizontalLiftField_orthogonal_ker (hg y)
+      (hinner g y) (hfG g) X) (hYc.mem_flowDomain t x)).symm
 
 end Manifold.IsSubmersion

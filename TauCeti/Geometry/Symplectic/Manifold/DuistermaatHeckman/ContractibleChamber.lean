@@ -205,6 +205,19 @@ theorem exists_isLevelTrivialization [ContractibleSpace U]
 
 /-! ### Comparison with the transport along segments -/
 
+omit [Fintype ι] in
+/-- The covectors on the segment between the covectors with coordinates `u` and `v` in a basis `b`
+have their coordinates on the segment `[u, v]`. -/
+private theorem apply_basis_mem_of_mem_segment_constr {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (b : Module.Basis ι ℝ V) {S : Set (ι → ℝ)} {u v : ι → ℝ} (huv : segment ℝ u v ⊆ S)
+    {c : Module.Dual ℝ V} (hc : c ∈ segment ℝ (b.constr ℝ u) (b.constr ℝ v)) :
+    (fun i ↦ c (b i)) ∈ S := by
+  have h := mem_image_of_mem ((b.constr ℝ).symm.toLinearMap.toAffineMap) hc
+  rw [image_segment] at h
+  simp only [LinearMap.coe_toAffineMap, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply] at h
+  exact funext (b.constr_symm_apply (S := ℝ) c) ▸ huv h
+
 section Transport
 
 variable [CompleteSpace E'] [SigmaCompactSpace M] [ContMDiffSMul I I' ∞ G P]
@@ -301,13 +314,9 @@ theorem equivOfDiffeomorph_eq_of_isLevelTrivialization [PreconnectedSpace U] {Θ
     (hΘ.isSmoothEmbedding_slice u) (fun g p ↦ hΘ.map_smul g p u) (hΘ.range_slice (hν u))
   let D (u : U) := basicCohomology.equivOfDiffeomorph (I := I) (d u) (hdG u) k
   have hD (u v : U) (huv' : segment ℝ (u : ι → ℝ) v ⊆ U) : D u = D v := by
-    -- The covectors between `u` and `v` have their coordinates on the segment `[u, v]`.
     have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
-        (fun i ↦ c (b i)) ∈ U := by
-      obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
-      exact huv' ⟨s, t, hs, ht, hst, funext fun i ↦ by
-          simp only [Pi.add_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply,
-            b.constr_basis, smul_eq_mul]⟩
+        (fun i ↦ c (b i)) ∈ U :=
+      apply_basis_mem_of_mem_segment_constr b huv' hc
     have hreg' (x : M) (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
       hreg x (huv _ hx)
     have hT' := h.gaussManinTransport_trans_equivOfDiffeomorph hμG b hμp hΘ' hreg' huv
@@ -361,13 +370,9 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
         (fun g p ↦ hΘ.map_smul g p u) (hΘ.apply_eq (hν u)) -
       basicCohomology.connectionPairing (b.constr ℝ (u : ι → ℝ)) (fun g ↦ hAd g _) A hAinv hA)
     (fun u v huv' ↦ by
-      -- The covectors between `u` and `v` have their coordinates on the segment `[u, v]`.
       have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
-          (fun i ↦ c (b i)) ∈ U := by
-        obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
-        exact huv' ⟨s, t, hs, ht, hst, funext fun i ↦ by
-          simp only [Pi.add_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply,
-            b.constr_basis, smul_eq_mul]⟩
+          (fun i ↦ c (b i)) ∈ U :=
+        apply_basis_mem_of_mem_segment_constr b huv' hc
       have hreg' (x : M)
           (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
         hreg x (huv _ hx)

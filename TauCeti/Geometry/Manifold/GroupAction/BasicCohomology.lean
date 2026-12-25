@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
+public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
@@ -45,8 +46,10 @@ from this description by naturality.
   (`TauCeti.basicCohomology.transgression_eq`). For a connection form `A` and a
   coadjoint-fixed covector `ν`, taking `α = ⟨ν, A⟩` shows that `⟨ν, dA⟩` is basic
   (`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`); its class
-  `TauCeti.basicCohomology.connectionPairing` is the pairing of the curvature class with `ν`, and
-  is additive in `ν`.
+  `TauCeti.basicCohomology.connectionPairing` is the pairing of the curvature class with `ν`. It is
+  the transgression of `⟨ν, A⟩` (`TauCeti.basicCohomology.connectionPairing_eq_transgression`), so
+  it does not depend on `A` (`TauCeti.basicCohomology.connectionPairing_eq`); it is linear in `ν`
+  and natural under equivariant maps (`TauCeti.basicCohomology.map_connectionPairing`).
 
 ## Main definitions
 
@@ -409,15 +412,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F
   {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J ∞ N] [MulAction G N]
   [ContMDiffSMul I J ∞ G N]
 
-/-- The inverse of an equivariant diffeomorphism is equivariant. -/
-theorem _root_.Diffeomorph.symm_apply_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {F₁ F₂ K₁ K₂ X Y Γ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂]
-    [NormedSpace 𝕜 F₂] [TopologicalSpace K₁] [TopologicalSpace K₂] {J₁ : ModelWithCorners 𝕜 F₁ K₁}
-    {J₂ : ModelWithCorners 𝕜 F₂ K₂} [TopologicalSpace X] [ChartedSpace K₁ X] [TopologicalSpace Y]
-    [ChartedSpace K₂ Y] {n : ℕ∞ω} [SMul Γ X] [SMul Γ Y] (e : X ≃ₘ^n⟮J₁, J₂⟯ Y)
-    (he : ∀ (g : Γ) x, e (g • x) = g • e x) (g : Γ) (y : Y) : e.symm (g • y) = g • e.symm y := by
-  conv_lhs => rw [← e.apply_symm_apply y, ← he, e.symm_apply_apply]
-
 /-- A `G`-equivariant diffeomorphism `e : M ≃ N` induces an isomorphism `H_bas(N) ≃ H_bas(M)` on
 basic cohomology: pullback along `e`, with inverse pullback along `e.symm`. -/
 def equivOfDiffeomorph (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x) (k : ℕ) :
@@ -521,6 +515,43 @@ theorem _root_.TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection
     (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
     fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν
 
+/-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
+fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in
+general, since `α` is basic only when `c = 0`. -/
+def transgression (α : SmoothForm I' M ℝ 1)
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ) : basicCohomology I G I' M 2 :=
+  mk I G (mextDerivₗ I' 1 α) (mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq hinv hα)
+    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) α)
+
+/-- The transgression of `α` is the class of `dα`. -/
+theorem transgression_def {α : SmoothForm I' M ℝ 1}
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
+    (hbasic : mextDerivₗ I' 1 α ∈ basicForms I G I' M ℝ 2)
+    (hclosed : mextDerivₗ I' 2 (mextDerivₗ I' 1 α) = 0) :
+    transgression α hinv hα = mk I G (mextDerivₗ I' 1 α) hbasic hclosed :=
+  (rfl)
+
+/-- **The transgression depends only on the values on the orbits.** Two invariant one-forms taking
+the same constant values `c(ξ)` on the fundamental vector fields differ by a basic one-form, so
+their exterior derivatives represent the same basic cohomology class. -/
+theorem transgression_eq {α α' : SmoothForm I' M ℝ 1}
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
+    (hinv' : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α' = α')
+    (hα' : ∀ x ξ, α'.val x ![fundamentalVectorField I' ξ x] = c ξ) :
+    transgression α hinv hα = transgression α' hinv' hα' := by
+  refine mk_eq_mk_iff.2 ⟨α - α', mem_basicForms_succ.2 ⟨fun g ↦ ?_, fun x ξ v ↦ ?_⟩, ?_⟩
+  · rw [map_sub, hinv, hinv']
+  · rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, sub_eq_zero,
+      Subsingleton.elim v ![], hα, hα']
+  · rw [map_sub, add_sub_cancel]
+
 variable [FiniteDimensional ℝ E] in
 /-- The class `[⟨ν, dA⟩]` in basic cohomology of the pairing of a coadjoint-fixed covector `ν` with
 the derivative of a `𝔤`-valued one-form `A` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`
@@ -574,44 +605,95 @@ theorem connectionPairing_sub (hν : ∀ g : G, Lie.coadjointRepresentation ℝ 
   rw [eq_sub_iff_add_eq, ← connectionPairing_add]
   simp only [sub_add_cancel]
 
+/-- The class `[⟨ν, dA⟩]` is homogeneous in the covector `ν`. -/
+theorem connectionPairing_smul (r : ℝ) (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
+    connectionPairing (r • ν) (fun g ↦ by rw [map_smul, hν]) A hAinv hA =
+      r • connectionPairing ν hν A hAinv hA := by
+  rw [connectionPairing, connectionPairing, ← mk_smul]
+  congr 1
+  rw [← LinearMap.smul_apply, ← SmoothForm.mapCoeff_smul_left]
+  exact congrArg (fun L ↦ SmoothForm.mapCoeff (F := E) L (mextDerivₗ I' 1 A))
+    (ContinuousLinearMap.ext fun ξ ↦ rfl)
+
+/-- The class `[⟨ν, dA⟩]` is zero for the zero covector. -/
+@[simp]
+theorem connectionPairing_zero :
+    connectionPairing 0 (fun _ ↦ map_zero _) A hAinv hA = 0 := by
+  simpa using connectionPairing_smul (A := A) (hAinv := hAinv) (hA := hA) 0
+    (ν := 0) fun _ ↦ map_zero _
+
+/-- **The class `[⟨ν, dA⟩]` is a transgression.** It is the transgression of the invariant
+one-form `⟨ν, A⟩`, which takes the constant value `-ν(ξ)` on every fundamental vector field. -/
+theorem connectionPairing_eq_transgression
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+        (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A) =
+      SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
+    (hα : ∀ x ξ, (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A).val x
+      ![fundamentalVectorField I' ξ x] = -ν ξ) :
+    connectionPairing ν hν A hAinv hA =
+      transgression (c := -ν) (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
+        hinv hα := by
+  rw [connectionPairing, transgression]
+  congr 1
+  exact (SmoothForm.mextDerivₗ_mapCoeff _ _).symm
+
+/-- **The class `[⟨ν, dA⟩]` does not depend on the connection form.** Two `𝔤`-valued one-forms
+with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ` give the same class. -/
+theorem connectionPairing_eq {A' : SmoothForm I' M E 1}
+    (hAinv' : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A' =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A')
+    (hA' : ∀ x (ξ : GroupLieAlgebra I G), A'.val x ![fundamentalVectorField I' ξ x] = -ξ)
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
+    connectionPairing ν hν A hAinv hA = connectionPairing ν hν A' hAinv' hA' := by
+  rw [connectionPairing_eq_transgression hν
+      (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
+      (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν),
+    connectionPairing_eq_transgression hν
+      (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv' g) (hν g))
+      (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA' x ξ) ν)]
+  exact transgression_eq _ _ _ _
+
 end ConnectionPairing
 
-/-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
-fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in
-general, since `α` is basic only when `c = 0`. -/
-def transgression (α : SmoothForm I' M ℝ 1)
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
-    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ) : basicCohomology I G I' M 2 :=
-  mk I G (mextDerivₗ I' 1 α) (mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq hinv hα)
-    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) α)
+section Naturality
 
-/-- The transgression of `α` is the class of `dα`. -/
-theorem transgression_def {α : SmoothForm I' M ℝ 1}
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
-    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
-    (hbasic : mextDerivₗ I' 1 α ∈ basicForms I G I' M ℝ 2)
-    (hclosed : mextDerivₗ I' 2 (mextDerivₗ I' 1 α) = 0) :
-    transgression α hinv hα = mk I G (mextDerivₗ I' 1 α) hbasic hclosed :=
-  (rfl)
+variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {K : Type*} [TopologicalSpace K]
+  {J : ModelWithCorners ℝ F K} [J.Boundaryless] {N : Type*} [TopologicalSpace N] [T2Space N]
+  [ChartedSpace K N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
+  {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {f : M → N}
 
-/-- **The transgression depends only on the values on the orbits.** Two invariant one-forms taking
-the same constant values `c(ξ)` on the fundamental vector fields differ by a basic one-form, so
-their exterior derivatives represent the same basic cohomology class. -/
-theorem transgression_eq {α α' : SmoothForm I' M ℝ 1}
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
-    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ)
-    (hinv' : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α' = α')
-    (hα' : ∀ x ξ, α'.val x ![fundamentalVectorField I' ξ x] = c ξ) :
-    transgression α hinv hα = transgression α' hinv' hα' := by
-  refine mk_eq_mk_iff.2 ⟨α - α', mem_basicForms_succ.2 ⟨fun g ↦ ?_, fun x ξ v ↦ ?_⟩, ?_⟩
-  · rw [map_sub, hinv, hinv']
-  · rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, sub_eq_zero,
-      Subsingleton.elim v ![], hα, hα']
-  · rw [map_sub, add_sub_cancel]
+/-- **Naturality of the class `[⟨ν, dA⟩]`.** An equivariant smooth map `f` pulls the class of a
+connection form `A` back to the class of the connection form `f^* A`. -/
+@[simp]
+theorem map_connectionPairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, f (g • x) = g • f x)
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {A : SmoothForm J N E 1}
+    (hAinv : ∀ g : G, SmoothForm.mpullback (fun y : N ↦ g • y)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
+    (hA : ∀ y (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField J ξ y] = -ξ) :
+    map contMDiff_id f hf hfG 2 (connectionPairing ν hν A hAinv hA) =
+      connectionPairing ν hν (SmoothForm.mpullback f hf A)
+        (fun g ↦ by
+          rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _
+            ((ContMDiffSMul.contMDiff_const_smul (I := I) g).comp hf)
+            (show (f ∘ fun x : M ↦ g • x) = (fun y : N ↦ g • y) ∘ f from funext (hfG g)),
+            ← SmoothForm.mpullback_mpullback f (fun y : N ↦ g • y) hf
+              (ContMDiffSMul.contMDiff_const_smul (I := I) g), hAinv]
+          exact SmoothForm.mpullback_mapCoeff _ _ _ _)
+        (fun x ξ ↦ by
+          rw [SmoothForm.mpullback_apply_one, mfderiv_fundamentalVectorField_of_map_smul
+            (hf.mdifferentiableAt (by simp))
+            ((ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero)
+            (fun g ↦ hfG g x) ξ, hA]) := by
+  rw [connectionPairing, map_mk, connectionPairing]
+  congr 1
+  rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mpullback_mapCoeff]
+
+end Naturality
 
 end Transgression
 

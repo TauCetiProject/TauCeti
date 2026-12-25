@@ -43,7 +43,8 @@ partial coordinates, and pulling back a `C^m` maximal-atlas chart along a `C^n` 
 The linear map underlying the differential of a diffeomorphism viewed as a linear equivalence
 (`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential. A diffeomorphism
 that is the `k`-th iterate of `f` has the `k`-th iterate of `f⁻¹` as its inverse
-(`Diffeomorph.coe_symm_eq_iterate`).
+(`Diffeomorph.coe_symm_eq_iterate`), and the inverse of an equivariant diffeomorphism is equivariant
+(`Diffeomorph.symm_apply_smul`).
 -/
 
 public section
@@ -74,6 +75,11 @@ theorem coe_symm_eq_iterate {f g : M ≃ₘ^n⟮I, I⟯ M} {k : ℕ} (hg : ⇑g 
   funext x
   rw [← g.symm_apply_apply ((⇑f.symm)^[k] x), hg,
     Function.RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k x]
+
+/-- The inverse of an equivariant diffeomorphism is equivariant. -/
+theorem symm_apply_smul {Γ : Type*} [SMul Γ M] [SMul Γ N] (e : M ≃ₘ^n⟮I, J⟯ N)
+    (he : ∀ (g : Γ) x, e (g • x) = g • e x) (g : Γ) (y : N) : e.symm (g • y) = g • e.symm y := by
+  conv_lhs => rw [← e.apply_symm_apply y, ← he, e.symm_apply_apply]
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/

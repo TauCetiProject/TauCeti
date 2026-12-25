@@ -340,15 +340,8 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hc g)
   have hα (p : P₀) (ξ : GroupLieAlgebra I G) :=
     Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀)
-  have hbasic : mextDerivₗ I' 1 (SmoothForm.mapCoeff (F := E)
-      (LinearMap.toContinuousLinearMap (c₁ - c₀)) A) ∈ basicForms I G I' P₀ ℝ 2 := by
-    rw [SmoothForm.mextDerivₗ_mapCoeff]
-    exact mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA
   rw [h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv
-    hαinv hα, basicCohomology.transgression_def hαinv hα hbasic
-    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) _)]
-  simp only [SmoothForm.mextDerivₗ_mapCoeff]
-  rw [basicCohomology.connectionPairing_def]
+    hαinv hα, basicCohomology.connectionPairing_eq_transgression hc hαinv hα]
 
 end GaussManin
 
