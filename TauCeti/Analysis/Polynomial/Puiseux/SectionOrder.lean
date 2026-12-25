@@ -73,8 +73,8 @@ theorem eventually_orderAt_root_eq_of_puiseux {x₀ : E} (hN : 0 < N)
         ∏ i, (X - C (r i (x, t)))) (i : Fin n) :
       (p x).orderAt ![c x, r i (x, 0)] * N =
         ∑ j, min (N : ℕ∞) (analyticOrderAt (fun t ↦ r j (x, t) - r i (x, 0)) 0) := by
-    apply MvPolynomial.orderAt_mul_eq_sum_min_of_puiseux _ _ hN
-      (fun j ↦ (hx.self_of_nhds.1 j).curry_right) analyticAt_const one_ne_zero
+    apply MvPolynomial.orderAt_mul_eq_sum_min_of_puiseux _ _
+      (fun j ↦ (hx.self_of_nhds.1 j).curry_right) (u := fun _ ↦ 1) one_ne_zero
     filter_upwards [hx] with t ht z
     have heval := congrArg (Polynomial.aeval z) ht.2
     have hcoords : (fun j ↦ Polynomial.aeval z (![C (c x + t ^ N), X] j)) =

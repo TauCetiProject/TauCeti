@@ -37,23 +37,49 @@ namespace MvPolynomial
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
 
+/-- The leading factor `u` of an analytic Puiseux splitting is analytic at `0`: near `0` it is the
+quotient of the values of `p` at a point `z` that is not a root over `0` by the product of the root
+factors at `z`. -/
+private theorem analyticAt_of_eval_eq_mul_prod (p : MvPolynomial (Fin 2) 𝕜) (a : Fin 2 → 𝕜)
+    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜} (hr : ∀ i, AnalyticAt 𝕜 (r i) 0)
+    (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
+      eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t))
+    {z : 𝕜} (hprod : ∏ i, (z - r i 0) ≠ 0) : AnalyticAt 𝕜 u 0 := by
+  have hcoord (i : Fin 2) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ![a 0 + t ^ N, z] i) 0 := by
+    fin_cases i
+    · exact analyticAt_const.add (analyticAt_id.pow N)
+    · exact analyticAt_const
+  have hnum : AnalyticAt 𝕜 (fun t : 𝕜 ↦ eval ![a 0 + t ^ N, z] p) 0 := by
+    simpa only [aeval_eq_eval] using AnalyticAt.aeval_mvPolynomial hcoord p
+  have hden : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (z - r i t)) 0 := by
+    simpa only [Finset.prod_fn, Pi.sub_def, id_eq] using
+      Finset.analyticAt_prod Finset.univ (fun i _ ↦ analyticAt_const.sub (hr i))
+  refine (hnum.div hden hprod).congr ?_
+  filter_upwards [hsplit, hden.continuousAt.eventually_ne hprod] with t ht hd
+  simp only [Pi.div_apply, ht z, mul_div_cancel_right₀ _ hd]
+
 /-- An analytic Puiseux splitting computes the ambient order of a plane polynomial
 from the contact orders of all root labels with the second coordinate of the point.
-The leading factor is a unit; root labels may repeat or vanish identically. -/
+The leading factor `u` is only assumed nonzero at `0`: the splitting makes it analytic there. Root
+labels may repeat or vanish identically. -/
 theorem orderAt_mul_eq_sum_min_of_puiseux (p : MvPolynomial (Fin 2) 𝕜) (a : Fin 2 → 𝕜)
-    {N : ℕ} (hN : 0 < N) {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
-    (hr : ∀ i, AnalyticAt 𝕜 (r i) 0) (hu : AnalyticAt 𝕜 u 0) (hu0 : u 0 ≠ 0)
+    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
+    (hr : ∀ i, AnalyticAt 𝕜 (r i) 0) (hu0 : u 0 ≠ 0)
     (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
       eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t)) :
     p.orderAt a * N = ∑ i, min (N : ℕ∞) (analyticOrderAt (fun t ↦ r i t - a 1) 0) := by
   classical
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  -- A point `z` of the fiber over `0` that is not a root.
+  obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset
+    (Finset.univ.image fun i ↦ r i 0)
+  have hprod : ∏ i, (z - r i 0) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ by
+    apply sub_ne_zero.2
+    intro heq
+    exact hz (Finset.mem_image.2 ⟨i, Finset.mem_univ _, heq.symm⟩)
+  have hu : AnalyticAt 𝕜 u 0 := analyticAt_of_eval_eq_mul_prod p a hr hsplit hprod
   have hp : p ≠ 0 := by
-    obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset
-      (Finset.univ.image fun i ↦ r i 0)
-    have hprod : ∏ i, (z - r i 0) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ by
-      apply sub_ne_zero.2
-      intro heq
-      exact hz (Finset.mem_image.2 ⟨i, Finset.mem_univ _, heq.symm⟩)
     intro hp
     have := hsplit.self_of_nhds z
     simp only [hp, map_zero, zero_pow hN.ne'] at this
