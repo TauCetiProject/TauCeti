@@ -44,7 +44,7 @@ include hf
 -- The trace of `S[f⁻¹]` over `R[f⁻¹]` maps `S` into `R`.
 example (x : S) : ∃ r : R, algebraMap R A r = projectiveTrace A B (algebraMap S B x) :=
   exists_algebraMap_eq_projectiveTrace (powers_le_nonZeroDivisors_of_noZeroDivisors hf)
-    (IsScalarTower.toAlgHom R S B) x
+    ((Algebra.IsIntegral.isIntegral x).map (IsScalarTower.toAlgHom R S B))
 
 -- It maps the integral closure of `I S` into `I` if `I` is integrally closed.
 example {I : Ideal R} (hI : I.integralClosure = I) {x : S}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import TauCeti.RingTheory.Trace.Projective
+import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.RingTheory.Ideal.IntegralClosure.IntegralExtension
@@ -21,7 +22,8 @@ that `S` maps to an algebra `B` which is finite locally free over a localization
 instance `A = R[f⁻¹]` and `B = S[f⁻¹]`, when `S` is finite over `R` and `S[f⁻¹]` is finite étale
 over `R[f⁻¹]`. The trace of `B` over `A` then maps
 
-* `S` into `R` (`Algebra.exists_algebraMap_eq_projectiveTrace`);
+* `S`, and more generally every element of `B` integral over `R`, into `R`
+  (`Algebra.exists_algebraMap_eq_projectiveTrace`);
 * the integral closure of `I S` into the integral closure of `I`
   (`Algebra.exists_mem_integralClosure_algebraMap_eq_projectiveTrace`);
 * the radical of `I S` into the radical of `I`
@@ -97,13 +99,6 @@ private theorem exists_algebraMap_mem_and_algebraMap_eq_trace {x : L} (hx : IsIn
     Subtype.val_injective ((IsScalarTower.algebraMap_apply R K Ω r).trans hzr.symm)
   exact hrz ▸ hz
 
-omit [IsIntegrallyClosed R] in
-variable (R K) in
-private theorem faithfulSMul_integralClosure_algebraicClosure :
-    FaithfulSMul R (integralClosure R (AlgebraicClosure K)) :=
-  have : FaithfulSMul R (AlgebraicClosure K) := .trans R K _
-  .tower_bot R _ (AlgebraicClosure K)
-
 variable {S : Type*} [CommRing S] [Algebra R S] [Algebra.IsIntegral R S]
 
 variable (K) in
@@ -119,7 +114,8 @@ theorem exists_mem_integralClosure_algebraMap_eq_trace (φ : S →ₐ[R] L) {I :
   obtain ⟨r, hr, hrx⟩ := exists_algebraMap_mem_and_algebraMap_eq_trace (K := K) ⟨p, hp, hpφ⟩
     (I.map (algebraMap R _)).integralClosure fun y hy ↦
       Ideal.mem_integralClosure_map_algebraMap_iff.mpr ⟨p, hp, hpI, hy p hpφ⟩
-  have := faithfulSMul_integralClosure_algebraicClosure R K
+  have : FaithfulSMul R (integralClosure R (AlgebraicClosure K)) :=
+    .tower_bot R _ (AlgebraicClosure K)
   rw [← Ideal.mem_comap, Ideal.comap_integralClosure_map_of_isIntegral] at hr
   exact ⟨r, hr, hrx⟩
 
@@ -142,7 +138,8 @@ theorem exists_mem_radical_algebraMap_eq_trace (φ : S →ₐ[R] L) {I : Ideal R
         exact hy _ (by rw [expand_aeval, ← map_pow, aeval_algHom_apply, hpx, map_zero])
       exact Ideal.mem_radical_of_pow_mem (Ideal.integralClosure_le_radical _
         (Ideal.mem_integralClosure_map_algebraMap_iff.mpr ⟨p, hp, hpI, hyn⟩))
-  have := faithfulSMul_integralClosure_algebraicClosure R K
+  have : FaithfulSMul R (integralClosure R (AlgebraicClosure K)) :=
+    .tower_bot R _ (AlgebraicClosure K)
   rw [← Ideal.mem_comap, Ideal.comap_radical_map_of_isIntegral] at hr
   exact ⟨r, hr, hrx⟩
 
@@ -197,14 +194,14 @@ theorem exists_mem_radical_algebraMap_eq_projectiveTrace (φ : S →ₐ[R] B) {I
   exists_mem_algebraMap_eq_projectiveTrace hM φ fun ψ ↦
     exists_mem_radical_algebraMap_eq_trace _ ψ hx
 
-/-- **The trace maps `S` into `R`.** Let `R` be an integrally closed domain, `A` a localization of
-`R` at nonzero elements, `B` a finite locally free `A`-algebra and `φ : S → B` a homomorphism from
-an integral `R`-algebra; for instance `A = R[f⁻¹]` and `B = S[f⁻¹]`. The trace of an element of `S`
-is an element of `R`. -/
-theorem exists_algebraMap_eq_projectiveTrace (φ : S →ₐ[R] B) (x : S) :
-    ∃ r : R, algebraMap R A r = projectiveTrace A B (φ x) := by
-  obtain ⟨r, -, h⟩ := exists_mem_radical_algebraMap_eq_projectiveTrace hM (A := A) φ
-    (I := ⊤) (x := x) (by simp [Ideal.map_top, Ideal.radical_top])
+/-- **The trace maps integral elements into `R`.** Let `R` be an integrally closed domain, `A` a
+localization of `R` at nonzero elements and `B` a finite locally free `A`-algebra. The trace of an
+element of `B` integral over `R` is an element of `R`. In particular, for `A = R[f⁻¹]` and
+`B = S[f⁻¹]` with `S` an integral `R`-algebra, the trace maps `S` into `R`. -/
+theorem exists_algebraMap_eq_projectiveTrace {b : B} (hb : IsIntegral R b) :
+    ∃ r : R, algebraMap R A r = projectiveTrace A B b := by
+  obtain ⟨r, -, h⟩ := exists_mem_radical_algebraMap_eq_projectiveTrace hM (A := A)
+    (integralClosure R B).val (I := ⊤) (x := ⟨b, hb⟩) (by simp [Ideal.map_top, Ideal.radical_top])
   exact ⟨r, h⟩
 
 end Localization

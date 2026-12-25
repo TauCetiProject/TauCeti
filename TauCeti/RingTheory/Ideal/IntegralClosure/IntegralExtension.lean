@@ -21,6 +21,10 @@ over `I`" agree for `x ∈ S`. Consequently, if moreover `R → S` is injective,
 `(I S)‾ ∩ R = I‾` and `√(I S) ∩ R = √I`.
 
 The proof is transitivity of integrality for Rees algebras: `S[(I S)t]` is integral over `R[It]`.
+It extends the result for elements of `I S`, Mathlib's
+`Polynomial.exists_monic_aeval_eq_zero_forall_mem_pow_of_mem_map` (Andrew Yang, in
+`Mathlib/RingTheory/IntegralClosure/Algebra/Ideal.lean`), to elements integral over `I S`, and
+follows the proof given there.
 
 ## Main results
 
@@ -60,17 +64,15 @@ theorem mem_integralClosure_map_algebraMap_iff [Algebra.IsIntegral R S] {x : S} 
       exact congrArg (Algebra.adjoin R) (by ext f; simp [C_mul_X_eq_monomial])
     have hmon (k : ℕ) (y : S) (hy : y ∈ (I ^ k).map (algebraMap R S)) :
         IsIntegral A (monomial k y : S[X]) := by
-      induction hy using Submodule.span_induction with
-      | mem y h =>
-        obtain ⟨r, hr, rfl⟩ := h
-        simpa using isIntegral_algebraMap (R := A) (A := S[X])
-          (x := ⟨monomial k r, hA ▸ reesAlgebra.monomial_mem.mpr hr⟩)
-      | zero => simp [isIntegral_zero]
-      | add y z _ _ hy hz => simpa using hy.add hz
-      | smul s y _ hy =>
-        rw [smul_eq_mul, ← C_mul_monomial]
-        exact ((Algebra.IsIntegral.isIntegral (R := R) s).map
-          (IsScalarTower.toAlgHom R S S[X])).tower_top.mul hy
+      obtain ⟨p, hp, hpy, hpI⟩ := exists_monic_aeval_eq_zero_forall_mem_pow_of_mem_map hy
+      cases subsingleton_or_nontrivial S
+      · simp [Subsingleton.elim y 0, isIntegral_zero]
+      refine isIntegral_monomial_of_eval_eq_zero (hp.map (algebraMap R S))
+        (by rwa [eval_map_algebraMap]) fun i ↦ ?_
+      rw [hp.natDegree_map, coeff_map]
+      simpa using isIntegral_algebraMap (R := A) (A := S[X])
+        (x := ⟨monomial (k * (p.natDegree - i)) (p.coeff i),
+          hA ▸ reesAlgebra.monomial_mem.mpr (pow_mul I k _ ▸ hpI i)⟩)
     obtain ⟨p, hp, hpx, hpI⟩ := exists_monic_aeval_eq_zero_forall_mem_pow_of_isIntegral (I := I)
       (x := x) (by
         rw [C_mul_X_eq_monomial]
