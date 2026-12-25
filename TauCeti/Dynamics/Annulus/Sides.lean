@@ -18,8 +18,8 @@ import TauCeti.Analysis.Complex.PlaneSeparation.Sides
 import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.FilledHull
-import TauCeti.Dynamics.Annulus.PolarMap
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Instances.AddCircle.PolarMap
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!

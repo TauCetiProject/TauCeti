@@ -15,8 +15,8 @@ import Mathlib.Geometry.Manifold.Instances.Sphere
 import Mathlib.Topology.Covering.AddCircle
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Algebra.AddCircle
-import TauCeti.Dynamics.Annulus.PolarMap
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Instances.AddCircle.PolarMap
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.OrderEmbedding
 
