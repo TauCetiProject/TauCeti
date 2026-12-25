@@ -155,8 +155,8 @@ theorem toTensorKaehler_smul_jet (a : A) (x : M) :
 theorem toTensorKaehler_jet (x : M) : toTensorKaehler R A M (jet R A M 1 x) = 0 := by
   simpa using toTensorKaehler_smul_jet (R := R) (1 : A) x
 
-/-- The failure of the retraction to be `A`-linear: it is a Leibniz rule whose symbol is minus the
-value map. -/
+/-- The failure of the retraction to be `A`-linear: its commutator with `a` is
+`z ↦ -(counit R A M 1 z ⊗ da)`. -/
 theorem toTensorKaehler_smul (a : A) (z : PrincipalParts R A M 1) :
     toTensorKaehler R A M (a • z) =
       a • toTensorKaehler R A M z - counit R A M 1 z ⊗ₜ[A] KaehlerDifferential.D R A a := by
@@ -169,7 +169,7 @@ theorem toTensorKaehler_smul (a : A) (z : PrincipalParts R A M 1) :
     simp only [smul_add, map_add, hy, hz, TensorProduct.add_tmul]
     abel
 
-/-- The retraction inverts the inclusion of the Atiyah sequence. -/
+/-- The retraction is a left inverse of the inclusion of the Atiyah sequence. -/
 @[simp]
 theorem toTensorKaehler_ofTensorKaehler (t : M ⊗[A] Ω[A⁄R]) :
     toTensorKaehler R A M (ofTensorKaehler R A M t) = t := by
@@ -215,8 +215,9 @@ theorem selfEquiv_ofTensorKaehler_one_tmul_D (a : A) :
       Ideal.Quotient.mk _ (1 ⊗ₜ[R] a - a ⊗ₜ[R] 1) := by
   simp [← mkQ_tmul]
 
-/-- For `M = A` the inclusion of the Atiyah sequence is the inclusion of the first summand in the
-canonical splitting `P¹(A) ≃ Ω[A⁄R] × A`. -/
+/-- For `M = A`, and after identifying `A ⊗[A] Ω[A⁄R]` with `Ω[A⁄R]`, the inclusion of the Atiyah
+sequence is the inclusion of the first summand in the canonical splitting
+`P¹(A) ≃ Ω[A⁄R] × A`. -/
 @[simp]
 theorem oneEquiv_ofTensorKaehler (t : A ⊗[A] Ω[A⁄R]) :
     oneEquiv R A (ofTensorKaehler R A A t) = (TensorProduct.lid A _ t, 0) := by

@@ -101,8 +101,8 @@ theorem toRetraction_jet (c : ModuleConnection (KaehlerDifferential.D R A) M) (m
     c.toRetraction (jet R A M 1 m) = c m := by
   simp [toRetraction]
 
-/-- The `A`-linear retraction attached to a connection differs from the canonical `R`-linear one by
-the connection itself. -/
+/-- The value at `z` of the `A`-linear retraction attached to a connection differs from that of the
+canonical `R`-linear one, `toTensorKaehler`, by the connection applied to `counit R A M 1 z`. -/
 theorem toRetraction_apply (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (z : PrincipalParts R A M 1) :
     c.toRetraction z = toTensorKaehler R A M z + c (counit R A M 1 z) := by
@@ -172,8 +172,8 @@ theorem equivRetraction_symm_apply (ρ : {ρ : PrincipalParts R A M 1 →ₗ[A] 
 
 /-! ### Connections as sections of the jet projection -/
 
-/-- The `A`-linear section `m ↦ jet 1 m - ∇ m` of the jet projection `P¹(M) → M` attached to a
-connection `∇`. -/
+/-- The `A`-linear section `m ↦ jet 1 m - ofTensorKaehler (∇ m)` of the jet projection `P¹(M) → M`
+attached to a connection `∇`. -/
 def toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) :
     M →ₗ[A] PrincipalParts R A M 1 where
   toFun m := jet R A M 1 m - ofTensorKaehler R A M (c m)
@@ -199,8 +199,9 @@ theorem counit_comp_toSection (c : ModuleConnection (KaehlerDifferential.D R A) 
     counit R A M 1 ∘ₗ c.toSection = LinearMap.id :=
   LinearMap.ext c.counit_toSection
 
-/-- The connection `m ↦ jet 1 m - σ m` attached to an `A`-linear section `σ` of the jet projection
-`P¹(M) → M`. The difference is a one-form, which `toTensorKaehler` reads off. -/
+/-- The connection attached to an `A`-linear section `σ` of the jet projection `P¹(M) → M`. Its
+value at `m` is the `M`-valued one-form whose image under `ofTensorKaehler` is `jet 1 m - σ m`
+(`ofTensorKaehler_ofSection`); `toTensorKaehler` reads it off. -/
 def ofSection (σ : M →ₗ[A] PrincipalParts R A M 1) (hσ : counit R A M 1 ∘ₗ σ = LinearMap.id) :
     ModuleConnection (KaehlerDifferential.D R A) M where
   toAddMonoidHom := -((toTensorKaehler R A M).toAddMonoidHom.comp σ.toAddMonoidHom)
@@ -213,8 +214,8 @@ theorem ofSection_apply (σ : M →ₗ[A] PrincipalParts R A M 1)
     (hσ : counit R A M 1 ∘ₗ σ = LinearMap.id) (m : M) :
     ofSection σ hσ m = -toTensorKaehler R A M (σ m) := (rfl)
 
-/-- The defining property of `ofSection`: the connection is the difference of the jet and the
-section. -/
+/-- The defining property of `ofSection`: the inclusion of the one-forms takes the value of the
+connection at `m` to the difference of the jet of `m` and the value of the section at `m`. -/
 theorem ofTensorKaehler_ofSection (σ : M →ₗ[A] PrincipalParts R A M 1)
     (hσ : counit R A M 1 ∘ₗ σ = LinearMap.id) (m : M) :
     ofTensorKaehler R A M (ofSection σ hσ m) = jet R A M 1 m - σ m := by
@@ -239,7 +240,7 @@ theorem toSection_ofSection (σ : M →ₗ[A] PrincipalParts R A M 1)
 variable (R A M) in
 /-- **The splitting criterion.** Connections on `M` are the `A`-linear splittings of the jet
 projection `P¹(M) → M` of the Atiyah sequence. The connection `∇` and the section `σ` determine each
-other by `∇ m = jet 1 m - σ m`. -/
+other by `ofTensorKaehler (∇ m) = jet 1 m - σ m`. -/
 def equivSection : ModuleConnection (KaehlerDifferential.D R A) M ≃
     {σ : M →ₗ[A] PrincipalParts R A M 1 // counit R A M 1 ∘ₗ σ = LinearMap.id} where
   toFun c := ⟨c.toSection, c.counit_comp_toSection⟩
@@ -266,16 +267,16 @@ theorem toRetraction_comp_toSection (c : ModuleConnection (KaehlerDifferential.D
     c.toRetraction ∘ₗ c.toSection = 0 :=
   LinearMap.ext c.toRetraction_toSection
 
-/-- The splitting of `P¹(M)` attached to a connection: the section and the retraction are the two
-complementary projections. -/
+/-- The splitting of `P¹(M)` attached to a connection: the endomorphisms `toSection ∘ counit` and
+`ofTensorKaehler ∘ toRetraction` of `P¹(M)` sum to the identity. -/
 theorem toSection_counit_add_ofTensorKaehler_toRetraction
     (c : ModuleConnection (KaehlerDifferential.D R A) M) (z : PrincipalParts R A M 1) :
     c.toSection (counit R A M 1 z) + ofTensorKaehler R A M (c.toRetraction z) = z := by
   rw [toSection_apply, toRetraction_apply, map_add, sub_add_add_cancel,
     jet_counit_add_ofTensorKaehler_toTensorKaehler]
 
-/-- The submodule of `P¹(M)` complementary to the one-forms determined by a connection, as an image
-and as a kernel. -/
+/-- The image of the section attached to a connection is the kernel of the retraction attached to
+it. -/
 theorem range_toSection (c : ModuleConnection (KaehlerDifferential.D R A) M) :
     LinearMap.range c.toSection = LinearMap.ker c.toRetraction := by
   refine le_antisymm ?_ fun z hz ↦ ⟨counit R A M 1 z, ?_⟩
