@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
-public import TauCeti.Analysis.Normed.Field.Basic
 
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 
 import TauCeti.Analysis.Normed.Module.Connected

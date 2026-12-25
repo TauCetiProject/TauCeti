@@ -212,7 +212,7 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
 /-- **Radius independence outside a closed ball.** If `f` is complex differentiable off the closed
 ball of radius `ρ ≥ 0` about `c`, then its circle Laurent coefficients agree at every two radii
 `r, R > ρ`. -/
-theorem circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall {f : ℂ → E} {c : ℂ}
+theorem circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall {f : ℂ → E} {c : ℂ}
     {ρ r R : ℝ} (hρ : 0 ≤ ρ) (hρr : ρ < r) (hρR : ρ < R)
     (hf : DifferentiableOn ℂ f (closedBall c ρ)ᶜ) (n : ℤ) :
     circleLaurentCoeff f c r n = circleLaurentCoeff f c R n := by
@@ -252,7 +252,7 @@ theorem circleLaurentCoeff_eq_zero_of_tendsto_zero {f : ℂ → E} {c : ℂ} {ρ
       have h := ((le_max_left (R0 + ‖c‖) ρ).trans (le_max_left _ _)).trans hRgt.le
       linarith
     have hcoeff : circleLaurentCoeff f c r k = circleLaurentCoeff f c R k :=
-      circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall (c := c) (ρ := ρ)
+      circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall (c := c) (ρ := ρ)
         hρ hρr hRρ hf k
     have hsphere : ∀ z ∈ sphere c R, ‖f z‖ ≤ ε := by
       intro z hz

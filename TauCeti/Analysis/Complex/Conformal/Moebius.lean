@@ -30,8 +30,9 @@ a closed disc of radius `R < 1` stays Hölder, with the same exponent
 (`TauCeti.holderOnWith_unitDiscMoebiusFormula_comp`): the formula is Lipschitz on that disc.
 
 Precomposition with `w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the
-unit disc (`TauCeti.differentiableOn_and_injOn_comp_unitDiscMoebiusFormula`). The derivatives at
-`0` of `w ↦ f ((w + z) / (1 + conj z * w))` are recorded in
+unit disc (`DifferentiableOn.comp_unitDiscMoebiusFormula`,
+`Set.InjOn.comp_unitDiscMoebiusFormula`). The derivatives at `0` of
+`w ↦ f ((w + z) / (1 + conj z * w))` are recorded in
 `DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero` and
 `Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero`: they are the first- and
 second-order chain rules through the unit-disc Moebius formula centred at `-z`.
@@ -289,12 +290,11 @@ lemma leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one {a : ℂ} (ha : ‖a‖ < 
     neg_mul, sub_neg_eq_add] using h
 
 /-- For `z` in the unit disc, precomposition with the disc automorphism
-`w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the disc. -/
-theorem differentiableOn_and_injOn_comp_unitDiscMoebiusFormula {f : ℂ → ℂ} {z : ℂ}
-    (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hinj : Set.InjOn f (Metric.ball 0 1))
+`w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy on the disc. -/
+theorem _root_.DifferentiableOn.comp_unitDiscMoebiusFormula {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {z : ℂ} (hf : DifferentiableOn ℂ f (Metric.ball 0 1))
     (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    DifferentiableOn ℂ (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) ∧
-      Set.InjOn (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) := by
+    DifferentiableOn ℂ (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) := by
   have hz_norm : ‖z‖ < 1 := by simpa [mem_ball_zero_iff] using hz
   have hna : ‖-z‖ < 1 := by simpa using hz_norm
   let M : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
@@ -302,10 +302,22 @@ theorem differentiableOn_and_injOn_comp_unitDiscMoebiusFormula {f : ℂ → ℂ}
     simpa [M, map_neg] using differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
   have hM_maps : MapsTo M (Metric.ball 0 1) (Metric.ball 0 1) := by
     simpa [M, map_neg] using mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
+  simpa [M, Function.comp_def] using hf.comp hM_diff hM_maps
+
+/-- For `z` in the unit disc, precomposition with the disc automorphism
+`w ↦ (w + z) / (1 + conj z * w)` preserves injectivity on the disc. -/
+theorem _root_.Set.InjOn.comp_unitDiscMoebiusFormula {α : Type*} {f : ℂ → α} {z : ℂ}
+    (hinj : Set.InjOn f (Metric.ball 0 1)) (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+    Set.InjOn (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) := by
+  have hz_norm : ‖z‖ < 1 := by simpa [mem_ball_zero_iff] using hz
+  have hna : ‖-z‖ < 1 := by simpa using hz_norm
+  let M : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
+  have hM_maps : MapsTo M (Metric.ball 0 1) (Metric.ball 0 1) := by
+    simpa [M, map_neg] using mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
   have hM_inj : Set.InjOn M (Metric.ball 0 1) := by
     simpa [M, map_neg] using
       (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna).injOn
-  exact ⟨hf.comp hM_diff hM_maps, hinj.comp hM_inj hM_maps⟩
+  simpa [M, Function.comp_def] using hinj.comp hM_inj hM_maps
 
 /-- The standard Moebius self-equivalence of the unit disc sending `a` to `0`. -/
 noncomputable def unitDiscMoebiusEquiv (a : Complex.UnitDisc) :

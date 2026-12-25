@@ -91,13 +91,14 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 * `TauCeti.exists_contDiff_eq_exp_ofReal_mul_I` — a real `Cⁿ` phase of a unimodular real `Cⁿ` map
   on the plane.
 * `TauCeti.exists_differentiableOn_pow_eq` — a holomorphic branch of `ⁿ√g`.
+* `AnalyticOnNhd.exists_pow_eq_ball` — a normalized analytic `n`-th root on an open disc.
 * `TauCeti.exists_eventuallyEq_pow_iff_dvd` — a holomorphic germ has a holomorphic `n`-th root iff
   `n` divides its order of vanishing.
 * `TauCeti.deriv_eq_logDeriv_of_eqOn_exp_comp` — the derivative of a branch of the logarithm is the
   logarithmic derivative, and so does not depend on which branch was chosen.
-* `TauCeti.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on `closedBall c ρ`, `L` is
-  complex differentiable at every point of `closedBall c ρ`, and `‖L'‖ ≤ M` there, then
-  `‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` on `closedBall c ρ`.
+* `TauCeti.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on a convex set `s`, `L` is
+  complex differentiable at every point of `s`, and `‖L'‖ ≤ M` there, then
+  `‖g y‖ ≤ ‖g x‖ * exp (M * ‖y - x‖)` for all `x, y ∈ s`.
 * `ContinuousOn.eqOn_of_eqOn_exp_comp` — on a preconnected set, a continuous lift along
   `Complex.exp` is determined by its value at one point.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_ball` — a function analytic and zero-free on an open disc
@@ -392,39 +393,35 @@ theorem deriv_eq_logDeriv_of_eqOn_exp_comp {U : Set ℂ} (hUo : IsOpen U) {f g :
     Complex.logDeriv_exp]
   simp
 
-/-- **Exponential comparison for a function represented by a logarithm.** Let `L` be complex
-differentiable at every point of `closedBall c ρ` and suppose `g = Complex.exp ∘ L` there. If
-`‖L'‖ ≤ M` on `closedBall c ρ`, then `‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` for every
-`z ∈ closedBall c ρ`. -/
-theorem norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {c : ℂ} {ρ M : ℝ}
-    (hL : ∀ w ∈ Metric.closedBall c ρ, DifferentiableAt ℂ L w)
-    (hL_exp : EqOn (Complex.exp ∘ L) g (Metric.closedBall c ρ))
-    (hL_deriv : ∀ w ∈ Metric.closedBall c ρ, ‖deriv L w‖ ≤ M) :
-    ∀ z ∈ Metric.closedBall c ρ,
-      ‖g z‖ ≤ ‖g c‖ * Real.exp (ρ * M) := by
-  intro z hz
-  have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
-  have hρ0 : 0 ≤ ρ := (norm_nonneg (z - c)).trans hz_le
-  have hc_mem : c ∈ Metric.closedBall c ρ := Metric.mem_closedBall_self hρ0
-  have hL_bound : ‖L z - L c‖ ≤ M * ρ :=
-    norm_image_sub_le_of_norm_deriv_le_closedBall (g := L) hL hL_deriv z hz
-  have hLz_re : (L z).re ≤ (L c).re + ρ * M := by
-    have hsub := Complex.re_le_norm (L z - L c)
+/-- **Exponential comparison for a function represented by a logarithm on a convex set.** Let `s`
+be a convex set, `L` complex differentiable at every point of `s`, and suppose
+`g = Complex.exp ∘ L` on `s`. If `‖L'‖ ≤ M` on `s`, then
+`‖g y‖ ≤ ‖g x‖ * exp (M * ‖y - x‖)` for all `x, y ∈ s`. -/
+theorem norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {s : Set ℂ} {M : ℝ}
+    (hs : Convex ℝ s) {x y : ℂ} (hx : x ∈ s) (hy : y ∈ s)
+    (hL : ∀ w ∈ s, DifferentiableAt ℂ L w)
+    (hL_exp : EqOn (Complex.exp ∘ L) g s)
+    (hL_deriv : ∀ w ∈ s, ‖deriv L w‖ ≤ M) :
+    ‖g y‖ ≤ ‖g x‖ * Real.exp (M * ‖y - x‖) := by
+  have hL_bound : ‖L y - L x‖ ≤ M * ‖y - x‖ :=
+    hs.norm_image_sub_le_of_norm_deriv_le (C := M) (f := L) hL hL_deriv hx hy
+  have hLx_re : (L y).re ≤ (L x).re + M * ‖y - x‖ := by
+    have hsub := Complex.re_le_norm (L y - L x)
     rw [Complex.sub_re] at hsub
     linarith
-  have hLc_exp : Real.exp (L c).re = ‖g c‖ := by
-    have hc : Complex.exp (L c) = g c := by
-      simpa [Function.comp_def] using hL_exp hc_mem
-    rw [← hc, Complex.norm_exp]
-  have hnorm_g : ‖g z‖ = Real.exp (L z).re := by
-    have hzexp : Complex.exp (L z) = g z := by
-      simpa [Function.comp_def] using hL_exp hz
-    rw [← hzexp, Complex.norm_exp]
-  rw [hnorm_g]
+  have hLx_exp : Real.exp (L x).re = ‖g x‖ := by
+    have hxexp : Complex.exp (L x) = g x := by
+      simpa [Function.comp_def] using hL_exp hx
+    rw [← hxexp, Complex.norm_exp]
+  have hnorm_gy : ‖g y‖ = Real.exp (L y).re := by
+    have hyexp : Complex.exp (L y) = g y := by
+      simpa [Function.comp_def] using hL_exp hy
+    rw [← hyexp, Complex.norm_exp]
+  rw [hnorm_gy]
   calc
-    Real.exp (L z).re ≤ Real.exp ((L c).re + ρ * M) := Real.exp_le_exp.mpr hLz_re
-    _ = Real.exp (L c).re * Real.exp (ρ * M) := Real.exp_add _ _
-    _ = ‖g c‖ * Real.exp (ρ * M) := by rw [hLc_exp]
+    Real.exp (L y).re ≤ Real.exp ((L x).re + M * ‖y - x‖) := Real.exp_le_exp.mpr hLx_re
+    _ = Real.exp (L x).re * Real.exp (M * ‖y - x‖) := Real.exp_add _ _
+    _ = ‖g x‖ * Real.exp (M * ‖y - x‖) := by rw [hLx_exp]
 
 /-- **Uniqueness of continuous branches of the logarithm.** On a preconnected set `s`, two
 continuous maps `L₁, L₂ : X → ℂ` whose compositions with `Complex.exp` agree on `s` and that agree
@@ -605,6 +602,49 @@ theorem AnalyticOnNhd.exists_eqOn_exp_comp_ball {g : ℂ → ℂ} {c w₀ : ℂ}
   have hexpz : Complex.exp (L₀ z) = g z := hL₀exp hz
   simp only [Function.comp_apply, Complex.exp_add, Complex.exp_sub, hexpz, hexpc, hw₀]
   exact div_mul_cancel₀ (g z) (hn c (mem_ball_self hR))
+
+/-- **Existence of an analytic normalized `n`-th root on an open disc.** If `g` is analytic and
+zero-free on `ball c R`, `n ≠ 0`, and `w₀ ^ n = g c`, there exists `s` analytic and zero-free on
+`ball c R` with `s c = w₀` and `s z ^ n = g z` on `ball c R`. -/
+theorem AnalyticOnNhd.exists_pow_eq_ball {g : ℂ → ℂ} {c w₀ : ℂ} {R : ℝ} {n : ℕ}
+    (hn : n ≠ 0) (hg : AnalyticOnNhd ℂ g (ball c R)) (hne : ∀ z ∈ ball c R, g z ≠ 0)
+    (hw₀ : w₀ ^ n = g c) :
+    ∃ s : ℂ → ℂ, AnalyticOnNhd ℂ s (ball c R) ∧ s c = w₀ ∧
+      (∀ z ∈ ball c R, s z ^ n = g z) ∧ (∀ z ∈ ball c R, s z ≠ 0) := by
+  rcases le_or_gt R 0 with hR | hR
+  · exact ⟨fun _ ↦ w₀, analyticOnNhd_const, rfl, by simp [ball_eq_empty.mpr hR],
+      by simp [ball_eq_empty.mpr hR]⟩
+  have hc : c ∈ ball c R := mem_ball_self hR
+  have hw0 : w₀ ≠ 0 := by
+    intro h
+    rw [h, zero_pow hn] at hw₀
+    exact hne c hc hw₀.symm
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have hexp : Complex.exp ((n : ℂ) * Complex.log w₀) = g c := by
+    rw [Complex.exp_natCast_mul, Complex.exp_log hw0, hw₀]
+  obtain ⟨L, hL_an, hL0, hL_exp⟩ :=
+    hg.exists_eqOn_exp_comp_ball (w₀ := (n : ℂ) * Complex.log w₀) hne hexp
+  let s : ℂ → ℂ := fun z => Complex.exp (L z / n)
+  have hs_an : AnalyticOnNhd ℂ s (ball c R) :=
+    ((hL_an.differentiableOn.div_const (n : ℂ)).cexp).analyticOnNhd isOpen_ball
+  have hs_c : s c = w₀ := by
+    simp only [s, hL0]
+    rw [mul_div_cancel_left₀ (Complex.log w₀) hnC, Complex.exp_log hw0]
+  have hs_pow : ∀ z ∈ ball c R, s z ^ n = g z := by
+    intro z hz
+    have hLz : Complex.exp (L z) = g z := hL_exp hz
+    have hmul : (n : ℂ) * (L z / n) = L z := by field_simp [hnC]
+    calc
+      s z ^ n = Complex.exp (L z / n) ^ n := rfl
+      _ = Complex.exp ((n : ℂ) * (L z / n)) := by rw [← Complex.exp_natCast_mul]
+      _ = Complex.exp (L z) := by rw [hmul]
+      _ = g z := hLz
+  have hsne : ∀ z ∈ ball c R, s z ≠ 0 := by
+    intro z hz hzero
+    have h := hs_pow z hz
+    rw [hzero, zero_pow hn] at h
+    exact hne z hz h.symm
+  exact ⟨s, hs_an, hs_c, hs_pow, hsne⟩
 
 /-- **Existence of an analytic logarithm on a closed disc.** If `g` is analytic and zero-free on a
 neighbourhood of `closedBall c R` and `Complex.exp w₀ = g c`, there exists `L` analytic on a

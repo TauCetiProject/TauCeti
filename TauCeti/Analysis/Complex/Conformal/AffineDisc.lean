@@ -15,8 +15,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 For `R > 0`, the affine map `w ↦ c + R * w` sends the unit disc `ball 0 1` into `ball c R`.
 Pulling back a holomorphic injective map `f` on `ball c R` along this map gives a holomorphic
-injective map `w ↦ f (c + R * w)` on the unit disc. This is the elementary disc rescaling used to
-reduce statements on arbitrary discs to the unit disc.
+map `w ↦ f (c + R * w)` on the unit disc (`DifferentiableOn.comp_affine_ball`) and an injective
+map (`Set.InjOn.comp_affine_ball`). This is the elementary disc rescaling used to reduce statements
+on arbitrary discs to the unit disc.
 -/
 
 public section
@@ -34,20 +35,31 @@ theorem mapsTo_ball_add_mul {c : ℂ} {R : ℝ} (hR : 0 < R) :
     Real.norm_eq_abs, abs_of_pos hR]
   nlinarith
 
-/-- The affine pullback `w ↦ f (c + R * w)` of a holomorphic injective map on `ball c R` is
-holomorphic and injective on the unit disc, for `R > 0`. -/
-theorem differentiableOn_and_injOn_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
-    (hf : DifferentiableOn ℂ f (Metric.ball c R)) (hinj : Set.InjOn f (Metric.ball c R)) :
-    DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) ∧
-      Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
-  have hmaps : MapsTo (fun w : ℂ => c + R * w) (Metric.ball 0 1) (Metric.ball c R) :=
+/-- The affine pullback `w ↦ f (c + R * w)` of a holomorphic map on `ball c R` into a complex
+normed space is holomorphic on the unit disc, for `R > 0`. -/
+theorem _root_.DifferentiableOn.comp_affine_ball {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {c : ℂ} {R : ℝ} (hf : DifferentiableOn ℂ f (Metric.ball c R))
+    (hR : 0 < R) :
+    DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
+  have hmaps : MapsTo (fun w : ℂ => c + (R : ℂ) * w) (Metric.ball 0 1) (Metric.ball c R) :=
     mapsTo_ball_add_mul hR
-  have haff : DifferentiableOn ℂ (fun w : ℂ => c + R * w) (Metric.ball 0 1) := by
-    intro w _
-    exact ((differentiableAt_const c).add
-      ((differentiableAt_const (R : ℂ)).mul differentiableAt_id)).differentiableWithinAt
-  refine ⟨hf.comp haff hmaps, fun w1 hw1 w2 hw2 hEq => ?_⟩
-  have h1 : c + R * w1 = c + R * w2 := hinj (hmaps hw1) (hmaps hw2) hEq
+  have haff : ∀ w : ℂ, DifferentiableAt ℂ (fun w : ℂ => c + (R : ℂ) * w) w := fun w =>
+    (differentiableAt_const c).add ((differentiableAt_const (R : ℂ)).mul differentiableAt_id)
+  intro w hw
+  have hmem : c + (R : ℂ) * w ∈ Metric.ball c R := hmaps hw
+  have hfd : DifferentiableAt ℂ f (c + (R : ℂ) * w) :=
+    (hf _ hmem).differentiableAt (isOpen_ball.mem_nhds hmem)
+  exact (hfd.comp w (haff w)).differentiableWithinAt
+
+/-- The affine pullback `w ↦ f (c + R * w)` of an injective map on `ball c R` is injective on the
+unit disc, for `R > 0`. -/
+theorem _root_.Set.InjOn.comp_affine_ball {α : Type*} {f : ℂ → α} {c : ℂ} {R : ℝ}
+    (hinj : Set.InjOn f (Metric.ball c R)) (hR : 0 < R) :
+    Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
+  have hmaps : MapsTo (fun w : ℂ => c + (R : ℂ) * w) (Metric.ball 0 1) (Metric.ball c R) :=
+    mapsTo_ball_add_mul hR
+  intro w1 hw1 w2 hw2 hEq
+  have h1 : c + (R : ℂ) * w1 = c + (R : ℂ) * w2 := hinj (hmaps hw1) (hmaps hw2) hEq
   exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hR.ne') (add_left_cancel h1)
 
 end TauCeti

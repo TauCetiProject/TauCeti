@@ -38,23 +38,26 @@ The main analytic steps are:
   `r > 1`, which yields the area inequality `∑ n ‖b n‖² / r ^ (2n) ≤ r ^ 2`.
 
 The Fourier-series, termwise and series statements (`hasSum_mul_sq_circleLaurentCoeff_signedArea`,
-`exteriorAreaTerm_nonneg`, `DifferentiableOn.exteriorAreaTerm_anti`,
-`DifferentiableOn.continuousOn_exteriorAreaTerm`, `DifferentiableOn.summable_exteriorAreaTerm`,
-`DifferentiableOn.hasSum_exteriorAreaTerm`, `DifferentiableOn.continuousOn_exteriorAreaSeries`,
+`DifferentiableOn.exteriorAreaTerm_anti`, `DifferentiableOn.continuousOn_exteriorAreaTerm`,
+`DifferentiableOn.summable_exteriorAreaTerm`, `DifferentiableOn.hasSum_exteriorAreaTerm`,
+`DifferentiableOn.continuousOn_exteriorAreaSeries`,
 `DifferentiableOn.antitoneOn_exteriorAreaSeries` and
 `DifferentiableOn.tendsto_exteriorAreaSeries_atTop`) need only
 `DifferentiableOn ℂ g {z | 1 < ‖z‖}` (and the Fourier series needs only analyticity near a single
-circle). The coefficient identification and the area formula
+circle). The termwise nonnegativity `exteriorAreaTerm_nonneg` holds for arbitrary `g` and `r`. The
+coefficient identification and the area formula
 `signedArea_eq_pi_mul_sq_sub_exteriorAreaSeries` need `IsExteriorHolomorphic`, that is,
-holomorphy together with the normalization `g z - z → b₀` at infinity. Only nonvanishing and
-positivity of the signed area and the coefficient bounds need injectivity, through
+holomorphy together with the normalization `g z - z → b₀` at infinity. Nonvanishing of the signed
+area (`AbsolutelyContinuousOnInterval.signedArea_ne_zero` in
+`TauCeti.Analysis.Green.Examples.CurveArea.Jordan`, applied here to `g ∘ circleMap`) needs only
+analyticity and injectivity on the single circle; positivity and the coefficient bounds need
 `IsExteriorUnivalent`.
 
 ## Main declarations
 
 * `TauCeti.IsExteriorHolomorphic`, `TauCeti.IsExteriorUnivalent`: holomorphic and univalent maps on
   the exterior of the unit disc, normalized at infinity by `g z - z → b₀`.
-* `TauCeti.circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall` (in
+* `TauCeti.circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall` (in
   `TauCeti.Analysis.Complex.Laurent.Basic`): if `f` is holomorphic outside a closed disc, its
   circle Laurent coefficients agree at any two radii strictly greater than the disc's radius.
 * `TauCeti.circleLaurentCoeff_eq_zero_of_tendsto_zero` (in
@@ -81,8 +84,6 @@ positivity of the signed area and the coefficient bounds need injectivity, throu
   `DifferentiableOn.tendsto_exteriorAreaSeries_atTop` and
   `DifferentiableOn.antitoneOn_exteriorAreaSeries`: `N` is continuous and antitone on
   `(1, ∞)` and tends to `0` at infinity.
-* `AnalyticOnNhd.signedArea_ne_zero`: a map analytic on a circle and injective there has nonzero
-  signed area, for any centre.
 * `TauCeti.IsExteriorUnivalent.signedArea_pos` and
   `TauCeti.IsExteriorUnivalent.exteriorAreaSeries_lt_pi_mul_sq`: for `r > 1` the signed area is
   positive, so `N(r) < π * r ^ 2`.
@@ -155,7 +156,7 @@ coefficient of degree `-(m + 1)` at the same radius `r`:
 `π (m + 1) ‖circleLaurentCoeff g 0 r (-(m + 1))‖² r ^ (-2 (m + 1))`.
 For exterior holomorphic `g` and `r > 1`, this coefficient is independent of `r` and equals the
 coefficient of `ζ ^ (-(m + 1))` in the expansion at infinity
-(`TauCeti.circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall`). -/
+(`TauCeti.circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall`). -/
 def exteriorAreaTerm (g : ℂ → ℂ) (m : ℕ) (r : ℝ) : ℝ :=
   Real.pi * ((m : ℝ) + 1) *
     ‖circleLaurentCoeff g 0 r (-((m : ℤ) + 1))‖ ^ 2 * (r : ℝ) ^ (-2 * ((m : ℤ) + 1))
@@ -170,7 +171,7 @@ theorem exteriorAreaTerm_def (g : ℂ → ℂ) (m : ℕ) (r : ℝ) :
 /-- The exterior area series `N(r) = ∑' m, exteriorAreaTerm g m r`. The radius `r` enters both
 through the circle Laurent coefficients and through the weight `r ^ (-2 (m + 1))`; for exterior
 holomorphic `g` with `r > 1`, those coefficients agree with the expansion coefficients at
-infinity (`TauCeti.circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall`). -/
+infinity (`TauCeti.circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall`). -/
 def exteriorAreaSeries (g : ℂ → ℂ) (r : ℝ) : ℝ :=
   ∑' m : ℕ, exteriorAreaTerm g m r
 
@@ -201,7 +202,7 @@ theorem _root_.DifferentiableOn.exteriorAreaTerm_anti {g : ℂ → ℂ}
   have hr : 1 < r := hR.trans_le hRr
   have hcoeff : circleLaurentCoeff g 0 r (-((m : ℤ) + 1)) =
       circleLaurentCoeff g 0 R (-((m : ℤ) + 1)) :=
-    circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall (c := 0) (ρ := 1)
+    circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall (c := 0) (ρ := 1)
       zero_le_one hr hR (differentiableOn_compl_closedBall_one hg) _
   have hpow : (r : ℝ) ^ (-2 * ((m : ℤ) + 1)) ≤ (R : ℝ) ^ (-2 * ((m : ℤ) + 1)) := by
     have hr0 : (0 : ℝ) < r := by linarith
@@ -225,7 +226,7 @@ theorem _root_.DifferentiableOn.exteriorAreaTerm_eq_of_one_lt {g : ℂ → ℂ}
           ‖circleLaurentCoeff g 0 R (-((m : ℤ) + 1))‖ ^ 2) *
         (r : ℝ) ^ (-2 * ((m : ℤ) + 1)) := by
   rw [exteriorAreaTerm_def,
-    circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall (c := 0) (ρ := 1)
+    circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall (c := 0) (ρ := 1)
       zero_le_one hr hR (differentiableOn_compl_closedBall_one hg) _]
 
 /-- Each term of the exterior area series is continuous in the radius on `(1, ∞)`. -/
@@ -238,7 +239,7 @@ theorem _root_.DifferentiableOn.continuousOn_exteriorAreaTerm {g : ℂ → ℂ}
   exact (continuousOn_const.mul hpow).congr fun r hr =>
     hg.exteriorAreaTerm_eq_of_one_lt m (R := 2) (Set.mem_Ioi.mp hr) (by norm_num)
 
-/-- The signed-area integrand `t ↦ g (circleMap c R t)` is `C¹` when `g` is analytic on the circle
+/-- The image curve `t ↦ g (circleMap c R t)` is `C¹` when `g` is analytic on the circle
 `|z - c| = |R|`. -/
 private lemma contDiff_circle_comp {g : ℂ → ℂ} {c : ℂ} {R : ℝ}
     (hg : AnalyticOnNhd ℂ g (sphere c |R|)) :
@@ -569,9 +570,9 @@ namespace IsExteriorUnivalent
 variable {g : ℂ → ℂ} {b₀ : ℂ}
 
 /-- For a map `g` analytic on the circle of radius `|r|` about `c` and injective there, with
-`r ≠ 0`, the signed area of the image of the circle is nonzero: its absolute value is the area
-enclosed by the Jordan curve the image traces. -/
-theorem _root_.AnalyticOnNhd.signedArea_ne_zero {g : ℂ → ℂ} {c : ℂ} {r : ℝ}
+`r ≠ 0`, the signed area of the image of the circle is nonzero: the image is a simple closed
+absolutely continuous curve, so this is `AbsolutelyContinuousOnInterval.signedArea_ne_zero`. -/
+private lemma signedArea_ne_zero_of_analyticOnNhd_sphere {g : ℂ → ℂ} {c : ℂ} {r : ℝ}
     (hg : AnalyticOnNhd ℂ g (sphere c |r|)) (hr : r ≠ 0)
     (hinj : Set.InjOn g (sphere c |r|)) :
     signedArea (fun t : ℝ => g (circleMap c r t)) 0 (2 * Real.pi) ≠ 0 := by
@@ -582,13 +583,7 @@ theorem _root_.AnalyticOnNhd.signedArea_ne_zero {g : ℂ → ℂ} {c : ℂ} {r :
   have hmaps : MapsTo (circleMap c r) (Set.Ico 0 (2 * Real.pi)) (sphere c |r|) :=
     fun t _ => circleMap_mem_sphere' c r t
   have hinjγ : InjOn γ (Set.Ico 0 (2 * Real.pi)) := hinj.comp hinj_circle hmaps
-  have hvol := hγ_ac.abs_signedArea_eq_volume_real Real.two_pi_pos hclosed hinjγ
-  have hjordan : IsJordanCurve (γ '' uIcc 0 (2 * Real.pi)) :=
-    hγ_ac.isJordanCurve_image_uIcc Real.two_pi_pos hclosed hinjγ
-  have hpos : 0 < |signedArea γ 0 (2 * Real.pi)| := by
-    rw [hvol]
-    exact hjordan.measureReal_filledHull_sdiff_pos
-  exact abs_pos.mp hpos
+  exact hγ_ac.signedArea_ne_zero Real.two_pi_pos hclosed hinjγ
 
 /-- For `r > 1`, the signed area of the image of the circle of radius `r` is positive. -/
 theorem signedArea_pos (h : IsExteriorUnivalent g b₀) {r : ℝ} (hr : 1 < r) :
@@ -606,7 +601,7 @@ theorem signedArea_pos (h : IsExteriorUnivalent g b₀) {r : ℝ} (hr : 1 < r) :
       signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 := by
     intro r hr
     have hr1 : 1 < r := Set.mem_Ioi.mp hr
-    exact AnalyticOnNhd.signedArea_ne_zero (c := 0)
+    exact signedArea_ne_zero_of_analyticOnNhd_sphere (c := 0)
       (analyticOnNhd_sphere_of_one_lt hh.differentiableOn hr1) (by linarith : r ≠ 0)
       (h.injOn.mono fun z hz => by
         rw [mem_sphere, dist_zero_right, abs_of_pos (by linarith : (0 : ℝ) < r)] at hz
@@ -644,11 +639,6 @@ private lemma sum_range_mul_sq_circleLaurentCoeff_neg_le_one (h : IsExteriorUniv
   have hbound : ∀ s : ℝ, 1 < s →
       ∑ m ∈ Finset.range N, S m * s ^ (-2 * ((m : ℤ) + 1)) < s ^ 2 := by
     intro s hs
-    have hcoeff : ∀ m : ℕ,
-        circleLaurentCoeff g 0 s (-((m : ℤ) + 1)) =
-          circleLaurentCoeff g 0 r (-((m : ℤ) + 1)) :=
-      fun m => circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall (c := 0) (ρ := 1)
-        zero_le_one hs hr (differentiableOn_compl_closedBall_one hh.differentiableOn) _
     have hpartial : ∑ m ∈ Finset.range N, exteriorAreaTerm g m s ≤ exteriorAreaSeries g s :=
       (hh.differentiableOn.summable_exteriorAreaTerm hs).sum_le_tsum (Finset.range N)
         fun m _ => exteriorAreaTerm_nonneg g m s
@@ -657,9 +647,8 @@ private lemma sum_range_mul_sq_circleLaurentCoeff_neg_le_one (h : IsExteriorUniv
         Real.pi * ∑ m ∈ Finset.range N, S m * s ^ (-2 * ((m : ℤ) + 1)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ => ?_
-      rw [exteriorAreaTerm_def]
+      rw [hh.differentiableOn.exteriorAreaTerm_eq_of_one_lt m hs hr]
       simp only [S]
-      rw [hcoeff m]
       ring
     rw [hfact] at hlt
     exact lt_of_mul_lt_mul_left hlt Real.pi_pos.le

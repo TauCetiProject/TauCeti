@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.Puiseux.Nonmonic.Basic
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Nonmonic
 public import TauCeti.Analysis.Analytic.Laurent.Global
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Constructing nonmonic Puiseux root differences

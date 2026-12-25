@@ -63,8 +63,6 @@ equating it with a derivative value, and covers `u = v`.
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
 * `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
-* `TauCeti.norm_image_sub_le_of_norm_deriv_le_closedBall`: a mean value bound on a closed ball,
-  bounding `‖g z - g c‖` from the centre `c`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
 
@@ -386,26 +384,5 @@ theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     simpa using tendsto_nhds_unique h hfL
   intro t ht
   simpa [hC0] using hC ht
-
-/-- **Mean value bound on a closed ball.** If `g` is differentiable at every point of
-`Metric.closedBall c ρ` and `‖deriv g‖ ≤ M` there, then `‖g z - g c‖ ≤ M * ρ` for every
-`z ∈ Metric.closedBall c ρ`. For `ρ < 0` the closed ball is empty and the bound is vacuous. -/
-theorem norm_image_sub_le_of_norm_deriv_le_closedBall {𝕜 G : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : 𝕜 → G} {c : 𝕜} {ρ M : ℝ}
-    (hg : ∀ w ∈ Metric.closedBall c ρ, DifferentiableAt 𝕜 g w)
-    (hderiv : ∀ w ∈ Metric.closedBall c ρ, ‖deriv g w‖ ≤ M) :
-    ∀ z ∈ Metric.closedBall c ρ, ‖g z - g c‖ ≤ M * ρ := by
-  intro z hz
-  have hρ : 0 ≤ ρ := dist_nonneg.trans (by simpa [Metric.mem_closedBall] using hz)
-  have hM_nonneg : 0 ≤ M :=
-    (norm_nonneg (deriv g c)).trans (hderiv c (Metric.mem_closedBall_self hρ))
-  have h := (_root_.convex_closedBall c ρ).norm_image_sub_le_of_norm_deriv_le
-    (C := M) (f := g) (fun w hw => hg w hw) hderiv
-    (Metric.mem_closedBall_self hρ) hz
-  calc
-    ‖g z - g c‖ ≤ M * ‖z - c‖ := h
-    _ ≤ M * ρ := by
-      refine mul_le_mul_of_nonneg_left ?_ hM_nonneg
-      simpa [Metric.mem_closedBall, dist_eq_norm] using hz
 
 end TauCeti

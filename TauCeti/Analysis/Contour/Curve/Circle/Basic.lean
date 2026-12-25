@@ -19,15 +19,11 @@ The trace of a circular parametrization over `[0,2π]` is the sphere, for arbitr
 Consequently the exponential `t ↦ exp (2π i t / L)` and its conjugate cover the unit circle over
 `[0, L]` (`Complex.image_exp_two_pi_I_div_Icc`, `Complex.image_exp_neg_two_pi_I_div_Icc`).
 
-Substituting `w = 1/z` in a circle integral reverses the orientation of the circle:
-`∮_{|w| = r} -g(1/w)/w² dw = -∮_{|z| = 1/r} g(z) dz`
-(`TauCeti.Contour.circleIntegral_neg_inv_sq_smul_comp_inv`).
-The sign-free form for the square-weighted integral
+For any integer weight `m`, substituting `w = 1/z` gives
+`∮_{|w| = r} w^m g(1/w) dw = ∮_{|z| = 1/r} z^(-m - 2) g(z) dz`
+(`TauCeti.Contour.circleIntegral_zpow_smul_comp_inv`). The sign-free square-weighted form
 `∮_{|w| = r} g(1/w)/w² dw = ∮_{|z| = 1/r} g(z) dz` is
-`TauCeti.Contour.circleIntegral_inv_sq_smul_comp_inv`.
-For any integer weight `m`, `∮_{|w| = r} w^m g(1/w) dw = ∮_{|z| = 1/r} z^(-m - 2) g(z) dz`
-(`TauCeti.Contour.circleIntegral_zpow_smul_comp_inv`). The two square-weighted forms are the
-`m = -2` case of the general form, the signed one differing by the sign of the weight.
+`TauCeti.Contour.circleIntegral_inv_sq_smul_comp_inv`, the `m = -2` case of the general form.
 -/
 
 public section
@@ -145,18 +141,5 @@ theorem circleIntegral_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
     (∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹) = ∮ z in C(0, r⁻¹), g z := by
   have h := circleIntegral_zpow_smul_comp_inv g r (-2)
   simpa [zpow_neg, zpow_natCast, show (-(-2) - 2 : ℤ) = 0 by norm_num] using h
-
-/-- **Inversion of the square-weighted circle integral with a sign.** Substituting `w = 1/z`
-turns the circle `|w| = r` into the circle `|z| = 1/r` traversed in the opposite direction, and
-`dw = -dz / z²`. So if `h(w) = -g(1/w) / w²`, then
-`∮_{|w| = r} h(w) dw = -∮_{|z| = 1/r} g(z) dz`. This is the signed form of
-`circleIntegral_inv_sq_smul_comp_inv`. -/
-theorem circleIntegral_neg_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
-    (∮ w in C(0, r), (-(w ^ 2)⁻¹) • g w⁻¹) = -∮ z in C(0, r⁻¹), g z := by
-  have hfun : (fun w : ℂ => (-(w ^ 2)⁻¹) • g w⁻¹) =
-      fun w : ℂ => (-1 : ℂ) • ((w ^ 2)⁻¹ • g w⁻¹) := by
-    funext w
-    rw [neg_smul, neg_one_smul]
-  rw [hfun, circleIntegral.integral_smul, circleIntegral_inv_sq_smul_comp_inv, neg_one_smul]
 
 end TauCeti.Contour
