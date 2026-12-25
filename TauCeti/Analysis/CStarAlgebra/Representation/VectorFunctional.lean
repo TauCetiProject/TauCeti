@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import Mathlib.Analysis.CStarAlgebra.Spectrum
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
+import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 
 /-!
 # Vector functionals of a representation
 
 For a representation `π` of a C⋆-algebra `A` on a Hilbert space `H` and a vector `ξ` of `H`, the
 functional `a ↦ ⟪ξ, π a ξ⟫` is positive (`NonUnitalStarAlgHom.vectorPositiveFunctional`), and its
-norm is at most `‖ξ‖ ^ 2` (`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le`). Its value at
-`star a * a` is `‖π a ξ‖ ^ 2` (`NonUnitalStarAlgHom.inner_apply_star_mul_self_apply`).
+norm is at most `‖ξ‖ ^ 2` (`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le`), with equality
+if `A` is unital and `π 1 = 1`
+(`NonUnitalStarAlgHom.norm_vectorPositiveFunctional_of_map_one`). So a unit vector gives a state.
 
 ## References
 
@@ -27,19 +28,13 @@ norm is at most `‖ξ‖ ^ 2` (`NonUnitalStarAlgHom.norm_vectorPositiveFunction
 
 public section
 
-open scoped CStarAlgebra ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace
 
 namespace NonUnitalStarAlgHom
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- For a representation `π` of a star ring, `⟪ξ, π (star a * a) ξ⟫ = ‖π a ξ‖ ^ 2`. -/
-theorem inner_apply_star_mul_self_apply {R : Type*} [NonUnitalSemiring R] [Module ℂ R] [Star R]
-    (π : R →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (ξ : H) (a : R) :
-    ⟪ξ, π (star a * a) ξ⟫_ℂ = ((‖π a ξ‖ ^ 2 : ℝ) : ℂ) := by
-  rw [map_mul, map_star, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
-  norm_cast
+section NonUnital
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (ξ : H)
@@ -47,32 +42,34 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 /-- The vector functional `a ↦ ⟪ξ, π a ξ⟫` of a representation `π` of a C⋆-algebra, as a positive
 continuous functional. -/
 noncomputable def vectorPositiveFunctional : A →P[ℂ] ℂ :=
-  .mk₀ ((TauCeti.vectorFunctional ξ ξ).comp ⟨(π : A →ₗ[ℂ] H →L[ℂ] H), map_continuous π⟩)
-    fun a ha ↦ by
-      obtain ⟨x, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp ha
-      rw [ContinuousLinearMap.comp_apply, TauCeti.vectorFunctional_apply]
-      -- the bundled continuous linear map underlying `π` has the values of `π`
-      change 0 ≤ ⟪ξ, π (star x * x) ξ⟫_ℂ
-      rw [inner_apply_star_mul_self_apply]
-      exact Complex.zero_le_real.mpr (sq_nonneg _)
+  PositiveContinuousLinearMap.ofClass
+    ((ContinuousLinearMap.innerPositiveLinearMap ℂ ξ).comp (.ofClass π))
 
 @[simp]
 theorem vectorPositiveFunctional_apply (a : A) :
     π.vectorPositiveFunctional ξ a = ⟪ξ, π a ξ⟫_ℂ := by
-  rw [vectorPositiveFunctional, PositiveContinuousLinearMap.mk₀_apply,
-    ContinuousLinearMap.comp_apply, TauCeti.vectorFunctional_apply]
-  -- the bundled continuous linear map underlying `π` has the values of `π`
-  rfl
+  simp [vectorPositiveFunctional, PositiveLinearMap.ofClass]
 
 /-- The vector functional of `ξ` has norm at most `‖ξ‖ ^ 2`. -/
 theorem norm_vectorPositiveFunctional_le :
     ‖(π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ)‖ ≤ ‖ξ‖ ^ 2 := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
-  rw [PositiveContinuousLinearMap.coe_toContinuousLinearMap, vectorPositiveFunctional_apply]
-  calc ‖⟪ξ, π a ξ⟫_ℂ‖ ≤ ‖ξ‖ * (‖a‖ * ‖ξ‖) :=
-        (norm_inner_le_norm _ _).trans (by
-          gcongr
-          exact (π a).le_of_opNorm_le (norm_apply_le π a) ξ)
-    _ = ‖ξ‖ ^ 2 * ‖a‖ := by ring
+  rw [PositiveContinuousLinearMap.coe_toContinuousLinearMap, vectorPositiveFunctional_apply,
+    ← ContinuousLinearMap.innerPositiveLinearMap_apply]
+  refine (ContinuousLinearMap.norm_innerPositiveLinearMap_apply_le ξ (π a)).trans ?_
+  gcongr
+  exact norm_apply_le π a
+
+end NonUnital
+
+/-- The vector functional of `ξ` for a unital representation of a unital C⋆-algebra has norm
+`‖ξ‖ ^ 2`. -/
+theorem norm_vectorPositiveFunctional_of_map_one {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : π 1 = 1) (ξ : H) :
+    ‖(π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ)‖ = ‖ξ‖ ^ 2 := by
+  have h := (π.vectorPositiveFunctional ξ).ofReal_opNorm_eq_map_one
+  rw [vectorPositiveFunctional_apply, hπ, one_apply_eq_self, inner_self_eq_norm_sq_to_K] at h
+  refine Complex.ofReal_injective (h.trans ?_)
+  norm_cast
 
 end NonUnitalStarAlgHom

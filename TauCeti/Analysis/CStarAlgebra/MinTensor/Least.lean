@@ -12,6 +12,8 @@ import TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm
 import TauCeti.Analysis.CStarAlgebra.Representation.Domination
 import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.State.Excision
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The minimal norm is the least C*-norm
@@ -44,6 +46,8 @@ For functionals `φ` of `A` and `ψ` of `B`, the product functional `φ ⊗ ψ` 
 
 ## References
 
+* C. A. Akemann, J. Anderson, G. K. Pedersen, *Excising states of C*-algebras*, Canad. J. Math. 38
+  (1986), 1239–1260, for the excision of pure states.
 * B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
   II.9.5.1–II.9.5.2.
 * M. Takesaki, *Theory of Operator Algebras I*, Chapter IV, §4.
@@ -76,20 +80,6 @@ private theorem continuous_dualDistrib_toStrongDual
     simp only [map_add]
     exact hx.add hz
 
-/-- Product functionals are real-linear in the first variable. -/
-private theorem dualDistrib_toStrongDual_smul_add_smul
-    (ψ : Module.Dual ℂ B) (y : A ⊗[ℂ] B) (c d : ℝ) (φ₁ φ₂ : WeakDual ℂ A) :
-    dualDistrib ℂ A B ((toStrongDual (c • φ₁ + d • φ₂) : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y =
-      (c : ℂ) * dualDistrib ℂ A B ((toStrongDual φ₁ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y +
-        (d : ℂ) * dualDistrib ℂ A B ((toStrongDual φ₂ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y := by
-  have h : (toStrongDual (c • φ₁ + d • φ₂) : A →ₗ[ℂ] ℂ) =
-      (c : ℂ) • (toStrongDual φ₁ : A →ₗ[ℂ] ℂ) + (d : ℂ) • (toStrongDual φ₂ : A →ₗ[ℂ] ℂ) := by
-    ext a
-    change c • φ₁ a + d • φ₂ a = (c : ℂ) • φ₁ a + (d : ℂ) • φ₂ a
-    simp
-  rw [h, add_tmul, ← smul_tmul', ← smul_tmul', map_add, map_smul, map_smul]
-  rfl
-
 /-- A bound for product functionals in the first variable passes from the pure states to all
 states. -/
 private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
@@ -100,16 +90,19 @@ private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
     ‖dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r := by
   set S : Set (WeakDual ℂ A) :=
     {φ | ‖dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r} with hS
+  have hlin : IsLinearMap ℝ fun φ : WeakDual ℂ A ↦
+      dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y :=
+    { map_add φ₁ φ₂ := by
+        rw [map_add, ContinuousLinearMap.toLinearMap_add, add_tmul, map_add, LinearMap.add_apply]
+      map_smul c φ := by
+        have h : (toStrongDual (c • φ) : A →ₗ[ℂ] ℂ) = (c : ℂ) • (toStrongDual φ : A →ₗ[ℂ] ℂ) := by
+          ext a
+          simp
+        rw [h, ← smul_tmul', map_smul, LinearMap.smul_apply, Complex.coe_smul] }
   have hconv : Convex ℝ S := by
-    intro φ₁ h₁ φ₂ h₂ c d hc hd hcd
-    rw [hS, Set.mem_ofPred_eq] at h₁ h₂ ⊢
-    rw [dualDistrib_toStrongDual_smul_add_smul]
-    refine (norm_add_le_of_le (r₁ := c * r) (r₂ := d * r) ?_ ?_).trans_eq
-      (by rw [← add_mul, hcd, one_mul])
-    · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hc]
-      exact mul_le_mul_of_nonneg_left h₁ hc
-    · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hd]
-      exact mul_le_mul_of_nonneg_left h₂ hd
+    convert (convex_closedBall (0 : ℂ) r).is_linear_preimage hlin using 1
+    ext φ
+    simp [hS]
   have hclosed : IsClosed S :=
     isClosed_le (continuous_dualDistrib_toStrongDual ψ y).norm continuous_const
   -- by the Krein–Milman theorem, `S` contains all states
@@ -270,7 +263,7 @@ theorem norm_dualDistrib_toContinuousLinearMap_le {Ψ : A ⊗[ℂ] B →⋆ₙ�
       ((‖(φ : A →L[ℂ] ℂ)‖⁻¹ * ‖(ψ : B →L[ℂ] ℂ)‖⁻¹ : ℝ) : ℂ) •
         (((φ : A →L[ℂ] ℂ) : A →ₗ[ℂ] ℂ) ⊗ₜ[ℂ] ((ψ : B →L[ℂ] ℂ) : B →ₗ[ℂ] ℂ)) := by
     rw [Complex.ofReal_mul, ← smul_tmul_smul]
-    rfl
+    refine congrArg₂ _ ?_ ?_ <;> ext <;> simp
   have hφ₀ : 0 < ‖(φ : A →L[ℂ] ℂ)‖ := norm_pos_iff.mpr hφ
   have hψ₀ : 0 < ‖(ψ : B →L[ℂ] ℂ)‖ := norm_pos_iff.mpr hψ
   rwa [hscale, map_smul, LinearMap.smul_apply, norm_smul, Complex.norm_real,
@@ -301,15 +294,17 @@ private theorem norm_spatialTensorHom_le_of_injective {E F : Type*} [NormedAddCo
     induction x using TensorProduct.inductionOn with
     | tmul a b =>
       rw [NonUnitalStarAlgHom.spatialTensorHom_tmul, mapLCompletion_tmul, Completion.inner_coe,
-        inner_tmul, dualDistrib_apply, ← π.vectorPositiveFunctional_apply ξ a,
-        ← ρ.vectorPositiveFunctional_apply η b]
-      rfl
+        inner_tmul, dualDistrib_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
+        PositiveContinuousLinearMap.coe_toContinuousLinearMap,
+        PositiveContinuousLinearMap.coe_toContinuousLinearMap, π.vectorPositiveFunctional_apply,
+        ρ.vectorPositiveFunctional_apply]
     | add x x' hx hx' => rw [map_add, add_apply, inner_add_right, hx, hx', map_add]
   refine le_of_sq_le_sq ?_ (by positivity)
-  calc ‖π.spatialTensorHom ρ z ζ‖ ^ 2 = ‖((‖π.spatialTensorHom ρ z ζ‖ ^ 2 : ℝ) : ℂ)‖ := by
-        rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  calc ‖π.spatialTensorHom ρ z ζ‖ ^ 2 ≤ ‖⟪ζ, π.spatialTensorHom ρ (star z * z) ζ⟫_ℂ‖ := by
+        rw [norm_sq_apply_eq_re_inner_star_mul (𝕜 := ℂ)]
+        exact RCLike.re_le_norm _
     _ ≤ ‖ξ‖ ^ 2 * ‖η‖ ^ 2 * ‖Ψ (star z * z)‖ := by
-        rw [← NonUnitalStarAlgHom.inner_apply_star_mul_self_apply, hprod]
+        rw [hprod]
         refine (norm_dualDistrib_toContinuousLinearMap_le hΨ _ _ _).trans ?_
         gcongr <;> exact NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le _ _
     _ = (‖ξ‖ * ‖η‖ * ‖Ψ z‖) ^ 2 := by

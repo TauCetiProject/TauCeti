@@ -11,9 +11,9 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.Normed.Module.Multiplier
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Topology.Algebra.Module.Span
@@ -281,15 +281,12 @@ theorem IsNondegenerate.dense_range_of_forall_apply_eq_zero [PartialOrder A] [St
     Dense (Set.range (π h)) := by
   refine ContinuousLinearMap.adjoint_injective_iff_denseRange.1
     ((injective_iff_map_eq_zero _).2 fun v hπhv => ?_)
-  let φv : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass
-    ((ContinuousLinearMap.innerPositiveLinearMap ℂ v).comp (.ofClass π))
-  have hφv_apply (b : A) : φv b = ⟪v, π b v⟫_ℂ := by
-    simp [φv, PositiveLinearMap.ofClass]
-  have hφv0 : φv = 0 := hpos φv <| by
-    rw [hφv_apply h, ← ContinuousLinearMap.adjoint_inner_left, hπhv, inner_zero_left]
+  have hv : π.vectorPositiveFunctional v = 0 := hpos _ <| by
+    rw [vectorPositiveFunctional_apply, ← ContinuousLinearMap.adjoint_inner_left, hπhv,
+      inner_zero_left]
   refine (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) v fun b => ?_
   have hval : ⟪v, π (star b * b) v⟫_ℂ = 0 := by
-    rw [← hφv_apply (star b * b), hφv0]
+    rw [← vectorPositiveFunctional_apply, hv]
     simp
   rw [TauCeti.inner_star_mul_right] at hval
   exact inner_self_eq_zero.1 hval

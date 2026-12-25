@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible
+public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Basic
 public import TauCeti.Analysis.CStarAlgebra.State.Space
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import TauCeti.Analysis.CStarAlgebra.GNS.Irreducible
 import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Density
 import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Excision of pure states
@@ -35,6 +36,8 @@ are at most `‖g * b * g‖ ≤ δ`.
 
 ## References
 
+* C. A. Akemann, J. Anderson, G. K. Pedersen, *Excising states of C⋆-algebras*, Canad. J. Math. 38
+  (1986), 1239–1260, for the notion of excision and the theorem for pure states.
 * B. Blackadar, *Operator Algebras: Theory of C⋆-Algebras and von Neumann Algebras*, II.6.1.12 and
   II.6.4.8, for the density of irreducible representations and the irreducibility of the GNS
   representation of a pure state.
@@ -46,30 +49,6 @@ open Filter WeakDual
 open scoped ComplexOrder InnerProductSpace NNReal Topology
 
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- For `0 ≤ b` and `0 < δ`, an element `0 ≤ g ≤ 1` that is close to `1` where `b` is small and
-cuts `b` down to norm at most `δ`. -/
-private theorem exists_cutoff {b : A} (hb : 0 ≤ b) {δ : ℝ≥0} (hδ : 0 < δ) :
-    ∃ g : A, 0 ≤ g ∧ ‖g‖ ≤ 1 ∧ 1 ≤ g + δ⁻¹ • b ∧ ‖g * b * g‖ ≤ δ := by
-  let f : ℝ≥0 → ℝ≥0 := fun t ↦ 1 - δ⁻¹ * t
-  refine ⟨cfc f b, cfc_nonneg_of_predicate, ?_, ?_, ?_⟩
-  · exact_mod_cast nnNorm_cfc_nnreal_le (f := f) (a := b) (c := 1) fun t _ ↦ tsub_le_self
-  · have h : cfc (fun _ : ℝ≥0 ↦ (1 : ℝ≥0)) b ≤ cfc (fun t ↦ f t + δ⁻¹ • t) b :=
-      cfc_mono (fun t _ ↦ by simpa [f] using le_tsub_add) (by fun_prop) (by fun_prop)
-    rwa [cfc_const_one ℝ≥0 b, cfc_add (a := b) f (fun t ↦ δ⁻¹ • t) (by fun_prop) (by fun_prop),
-      cfc_smul δ⁻¹ (fun t : ℝ≥0 ↦ t) b (by fun_prop), cfc_id' ℝ≥0 b] at h
-  · have h : cfc f b * b * cfc f b = cfc (fun t ↦ f t * t * f t) b := by
-      rw [cfc_mul (fun t ↦ f t * t) f b (by fun_prop) (by fun_prop),
-        cfc_mul f (fun t ↦ t) b (by fun_prop) (by fun_prop), cfc_id' ℝ≥0 b]
-    rw [h]
-    refine NNReal.coe_le_coe.mpr (nnNorm_cfc_nnreal_le fun t _ ↦ ?_)
-    rcases le_total t δ with ht | ht
-    · calc f t * t * f t ≤ 1 * δ * 1 := by gcongr <;> exact tsub_le_self
-        _ = δ := by simp
-    · have h₀ : f t = 0 := tsub_eq_zero_of_le (by
-        rw [← inv_mul_cancel₀ hδ.ne']
-        gcongr)
-      simp [h₀]
 
 namespace NonUnitalStarAlgHom
 
@@ -84,14 +63,14 @@ private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖�
       ∀ i ∈ s, ‖x i * g‖ ^ 2 ≤ δ := by
   set b := ∑ i ∈ s, star (x i) * x i with hb
   have hb₀ : 0 ≤ b := Finset.sum_nonneg fun i _ ↦ star_mul_self_nonneg (x i)
-  obtain ⟨g, hg₀, hg₁, hle, hgb⟩ := exists_cutoff hb₀ hδ
+  obtain ⟨g, hg₀, hg₁, hle, hgb⟩ := TauCeti.exists_one_le_add_inv_smul_and_norm_mul_mul_le hb₀ hδ
   refine ⟨g, hg₀, hg₁, ?_, fun i hi ↦ ?_⟩
   · have h : 0 ≤ (⟪ξ, π (g + δ⁻¹ • b - 1) ξ⟫_ℂ).re := by
       rw [← π.vectorPositiveFunctional_apply]
       exact (Complex.le_def.mp (map_nonneg _ (sub_nonneg.mpr hle))).1
     have hbξ : (⟪ξ, π b ξ⟫_ℂ).re = ∑ i ∈ s, ‖π (x i) ξ‖ ^ 2 := by
-      simp only [hb, map_sum, sum_apply, inner_sum, inner_apply_star_mul_self_apply, Complex.re_sum,
-        Complex.ofReal_re]
+      simp only [hb, map_sum, sum_apply, inner_sum, Complex.re_sum,
+        TauCeti.norm_sq_apply_eq_re_inner_star_mul (𝕜 := ℂ), RCLike.re_to_complex]
     have hsmul : δ⁻¹ • b = ((δ⁻¹ : ℝ) : ℂ) • b := by
       rw [Complex.coe_smul, NNReal.smul_def, NNReal.coe_inv]
     rw [hsmul, map_sub, map_add, map_smul, h₁, sub_apply, add_apply, smul_apply,
@@ -155,8 +134,8 @@ theorem IsIrreducible.exists_excision (hπ : π.IsIrreducible) {ξ : H} (hξ : �
   let d : A → A := fun a ↦ a - ⟪ξ, π a ξ⟫_ℂ • 1
   have hd (a : A) : ⟪ξ, π (d a) ξ⟫_ℂ = 0 := by
     simp [d, hπ.map_one, inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K, hξ]
-  let δ : ℝ≥0 := ⟨(ε / 2) ^ 2, by positivity⟩
-  have hδ : (0 : ℝ) < δ := by change 0 < (ε / 2) ^ 2; positivity
+  obtain ⟨δ, hδ_eq⟩ : ∃ δ : ℝ≥0, (δ : ℝ) = (ε / 2) ^ 2 := NNReal.canLift.prf _ (by positivity)
+  have hδ : (0 : ℝ) < δ := by rw [hδ_eq]; positivity
   let K : ℝ := ∑ a ∈ F, (1 + ‖d a‖ ^ 2)
   let η : ℝ := √(ε * δ / (K + 1))
   have hη : 0 < η := Real.sqrt_pos.mpr (by positivity)
@@ -186,7 +165,8 @@ theorem IsIrreducible.exists_excision (hπ : π.IsIrreducible) {ξ : H} (hξ : �
       exact hmass.trans hη₂
     linarith
   · have hle (i : A × Bool) (hi : i.1 ∈ F) : ‖x i * g‖ ≤ ε / 2 :=
-      le_of_sq_le_sq (hgx i (Finset.mem_product.mpr ⟨hi, Finset.mem_univ _⟩)) (by positivity)
+      le_of_sq_le_sq ((hgx i (Finset.mem_product.mpr ⟨hi, Finset.mem_univ _⟩)).trans_eq hδ_eq)
+        (by positivity)
     have h := norm_mul_mul_le_of_norm_le (d := d a) hc (.of_nonneg hg₀) hg₁
       (by simpa [x] using hle (a, true) ha) (by simpa [x] using hle (a, false) ha)
     rw [add_halves] at h
