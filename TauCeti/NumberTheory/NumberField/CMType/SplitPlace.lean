@@ -99,22 +99,6 @@ theorem star_ofPadicPrimes {A : Set (HeightOneSpectrum (𝓞 E))}
 
 variable {K : Type*} [Field K] [NumberField K] [IsCMField K] [Algebra K E]
 
-variable {p} in
-/-- In an imaginary quadratic field, the places above `p` are a split place `u` and its conjugate,
-so such a place has conjugate `u` exactly when it is not `u`. -/
-private theorem conjPlace_mem_singleton_iff_of_natCast_mem (hK : Module.finrank ℚ K = 2)
-    {u v : HeightOneSpectrum (𝓞 K)} (hp : (p : 𝓞 K) ∈ u.asIdeal) (hu : u.conjPlace ≠ u)
-    (hv : (p : 𝓞 K) ∈ v.asIdeal) :
-    v.conjPlace ∈ ({u} : Set (HeightOneSpectrum (𝓞 K))) ↔
-      v ∉ ({u} : Set (HeightOneSpectrum (𝓞 K))) := by
-  rw [Set.mem_singleton_iff, Set.mem_singleton_iff]
-  have := TauCeti.NumberField.liesOver_under_int_of_natCast_mem v.isPrime.ne_top
-    u.isPrime.ne_top hv hp
-  rcases (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal)).imp
-    HeightOneSpectrum.ext HeightOneSpectrum.ext with rfl | rfl
-  · exact iff_of_false hu (not_not.mpr rfl)
-  · exact iff_of_true (conjPlace_conjPlace u) hu
-
 omit [NumberField E] [IsCMField E] in
 /-- **The CM type of a split place.** Let `K ⊆ E` be CM fields with `K` imaginary quadratic and
 `u` a finite place of `K` above `p` with `conj u ≠ u`. The complex embeddings `τ` of `E` such that
@@ -123,8 +107,11 @@ union of the sets `Sᵢ = {τ | ι ∘ τ induces 𝔭ᵢ}` over the places `�
 (`coe_ofSplitPlace`). -/
 def ofSplitPlace (hK : Module.finrank ℚ K = 2) (u : HeightOneSpectrum (𝓞 K))
     (hp : (p : 𝓞 K) ∈ u.asIdeal) (hu : u.conjPlace ≠ u) : CMType E :=
-  (ofPadicPrimes ι p {u} fun _ hv ↦
-    conjPlace_mem_singleton_iff_of_natCast_mem hK hp hu hv).induced (algebraMap K E)
+  (ofPadicPrimes ι p {u} fun v hv ↦
+    haveI := TauCeti.NumberField.liesOver_under_int_of_natCast_mem v.isPrime.ne_top
+      u.isPrime.ne_top hv hp
+    Set.mem_singleton_iff.trans <| (conjPlace_eq_iff_ne_of_finrank_eq_two hK hu).trans
+      (not_congr Set.mem_singleton_iff).symm).induced (algebraMap K E)
 
 variable {p} {hK : Module.finrank ℚ K = 2} {u : HeightOneSpectrum (𝓞 K)}
   {hp : (p : 𝓞 K) ∈ u.asIdeal} {hu : u.conjPlace ≠ u}
@@ -170,8 +157,10 @@ theorem star_ofSplitPlace :
   -- among the places of `K` above `p`, those different from `u` are those equal to `conj u`
   rw [mem_ofPadicPrimes, mem_ofPadicPrimes, Set.mem_compl_iff,
     Set.mem_singleton_iff (b := u.conjPlace), ← Function.Involutive.eq_iff conjPlace_conjPlace]
-  exact (conjPlace_mem_singleton_iff_of_natCast_mem hK hp hu
-    ((ι.comp σ).natCast_p_mem_padicPrime p)).symm
+  have := TauCeti.NumberField.liesOver_under_int_of_natCast_mem
+    ((ι.comp σ).padicPrime p).isPrime.ne_top u.isPrime.ne_top
+    ((ι.comp σ).natCast_p_mem_padicPrime p) hp
+  exact (conjPlace_eq_iff_ne_of_finrank_eq_two hK hu).symm
 
 omit [IsCMField E] in
 /-- **The signature dimension over the sets `Sᵢ`.** For a function `q` on the complex embeddings,

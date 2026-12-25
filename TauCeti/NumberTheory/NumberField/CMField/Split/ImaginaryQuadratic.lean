@@ -69,9 +69,9 @@ theorem under_conjPlace_eq_iff_under_ne (hK : Module.finrank ℚ K = 2)
     [v.asIdeal.LiesOver (u.asIdeal.under ℤ)] :
     v.conjPlace.under (𝓞 K) = u ↔ v.under (𝓞 K) ≠ u := by
   rw [under_conjPlace_eq_conjPlace_under]
-  rcases under_eq_or_under_eq_conjPlace hK u (v := v) with h | h <;> rw [h]
-  · exact iff_of_false hu (not_not.mpr rfl)
-  · exact iff_of_true (conjPlace_conjPlace u) hu
+  have : (v.under (𝓞 K)).asIdeal.LiesOver (u.asIdeal.under ℤ) :=
+    Ideal.LiesOver.tower_bot v.asIdeal _ _
+  exact conjPlace_eq_iff_ne_of_finrank_eq_two hK hu
 
 /-- **The places above a split place of an imaginary quadratic subfield.** Let `K ⊆ E` be CM
 fields with `[K : ℚ] = 2`, `E⁺` the maximal real subfield of `E`, and `u` a finite place of `K`
@@ -113,5 +113,16 @@ theorem coe_underMaximalRealSubfieldEquiv_apply (hK : Module.finrank ℚ K = 2)
     (underMaximalRealSubfieldEquiv hK hu v : HeightOneSpectrum (𝓞 (maximalRealSubfield E))) =
       v.val.under (𝓞 (maximalRealSubfield E)) :=
   (rfl)
+
+/-- The inverse of `underMaximalRealSubfieldEquiv` sends a place `w` of `E⁺` to the place of `E`
+over `u` lying over `w`. -/
+@[simp]
+theorem under_coe_underMaximalRealSubfieldEquiv_symm_apply (hK : Module.finrank ℚ K = 2)
+    {u : HeightOneSpectrum (𝓞 K)} (hu : u.conjPlace ≠ u)
+    (w : {w : HeightOneSpectrum (𝓞 (maximalRealSubfield E)) //
+      w.asIdeal.LiesOver (u.asIdeal.under ℤ)}) :
+    ((underMaximalRealSubfieldEquiv hK hu).symm w).val.under (𝓞 (maximalRealSubfield E)) =
+      w.val := by
+  rw [← coe_underMaximalRealSubfieldEquiv_apply hK hu, Equiv.apply_symm_apply]
 
 end IsDedekindDomain.HeightOneSpectrum
