@@ -319,17 +319,18 @@ theorem coe_ratTameHom_symbol_of_padicValRat_eq_one {f g : ℚˣ} (hf : padicVal
 
 /-- The tame symbol at `p` kills `L p`. -/
 private theorem smoothSymbols_le_ker : smoothSymbols p ≤ (ratTameHom p).ker := by
-  have hU : ∀ u ∈ smoothUnits p, padicValRat p u = 0 := fun u hu ↦ by
-    rw [← Rat.ord_padicValuation, ← Valuation.mem_unitGroup_iff_ord_eq_zero]
-    revert u
+  have hU : smoothUnits p ≤ (Rat.padicValuation p).valuationSubring.unitGroup := by
     refine (Subgroup.closure_le _).2 fun u hu ↦ ?_
     rw [SetLike.mem_coe, Valuation.mem_unitGroup_iff_ord_eq_zero, Rat.ord_padicValuation]
     rcases hu with hu | ⟨q, _, hqp, hu⟩
     · simp [hu]
     · rw [hu, padicValRat.natCast_eq_zero_of_lt hqp]
+  have hv {u : ℚˣ} (hu : u ∈ smoothUnits p) : padicValRat p u = 0 := by
+    rw [← Rat.ord_padicValuation, ← Valuation.mem_unitGroup_iff_ord_eq_zero]
+    exact hU hu
   refine (AddSubgroup.closure_le _).2 ?_
   rintro _ ⟨u, hu, w, hw, rfl⟩
-  exact ratTameHom_symbol_of_padicValRat_eq_zero (hU u hu) (hU w hw)
+  exact ratTameHom_symbol_of_padicValRat_eq_zero (hv hu) (hv hw)
 
 /-- The tame symbol at `p` is injective on `L (p + 1) / L p`, and `L (n + 1) = L n` when `n` is not
 prime. -/
