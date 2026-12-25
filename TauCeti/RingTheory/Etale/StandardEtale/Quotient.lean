@@ -143,8 +143,8 @@ and let `S → V` be a map of `A`-algebras. Suppose that the minimal polynomial 
 `y` in `V` of the generator `P.x` divides every polynomial over `A` vanishing at `y`. Then `S`
 becomes étale over `A` after inverting some `g : S` whose image in `V` is a unit.
 
-The divisibility hypothesis holds automatically if `A` is an integrally closed domain and `V` is a
-domain in which `A` embeds, by `minpoly.isIntegrallyClosed_dvd`.
+The divisibility hypothesis holds automatically if `A` is an integrally closed domain and `V` is
+torsion-free over `A`, by `TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree`.
 
 Adapted from `New.Variety.exists_etale_away_of_faithful` in
 `grh/src/Lib/General/Geometry/SmoothnessCriterion.lean` of
