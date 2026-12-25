@@ -206,6 +206,7 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
 
 /-- **The volume of the coordinate simplex.** The simplex `{x ∈ [0, ∞)^ι | ∑ i, x i ≤ 1}` has
 volume `1 / n!`, where `n` is the number of elements of `ι`. -/
+@[simp]
 theorem volume_coordinateSimplex (ι : Type*) [Fintype ι] :
     volume (coordinateSimplex ι) = ((Fintype.card ι).factorial : ℝ≥0∞)⁻¹ := by
   have h := volume_setOf_forall_nonneg_and_sum_mul_le (ι := ι) (a := fun _ ↦ 1)

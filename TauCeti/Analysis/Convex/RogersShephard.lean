@@ -66,23 +66,28 @@ private theorem Convex.ofReal_pow_mul_addHaar_le_addHaar_inter (hK : Convex ℝ 
 private theorem choose_mul_lintegral_pow_mul_one_sub_pow {n : ℕ} (hn : n ≠ 0) :
     ((2 * n).choose n : ℝ≥0∞) * ∫⁻ t in Ioo (0 : ℝ) 1,
       ENNReal.ofReal (n * (1 - t) ^ (n - 1)) * ENNReal.ofReal (t ^ n) = 1 := by
-  have hreal : ∫ t in (0 : ℝ)..1, n * (1 - t) ^ (n - 1) * t ^ n = ((2 * n).choose n : ℝ)⁻¹ := by
-    simp_rw [mul_assoc, mul_comm _ (_ ^ n)]
-    rw [intervalIntegral.integral_const_mul, TauCeti.integral_pow_mul_one_sub_pow,
-      show n + (n - 1) + 1 = n + n by omega, two_mul, Nat.cast_add_choose, inv_div,
-      ← Nat.mul_factorial_pred hn]
-    push_cast
-    ring
+  have hreal : ∫ t in (0 : ℝ)..1, n * (t ^ n * (1 - t) ^ (n - 1)) =
+      ((2 * n).choose n : ℝ)⁻¹ := by
+    rw [intervalIntegral.integral_const_mul, TauCeti.integral_pow_mul_one_sub_pow]
+    -- Both sides are now quotients of factorials.
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    have hsum : n + (n - 1) + 1 = n + n := by omega
+    have hfac : (n.factorial : ℝ) = n * (n - 1).factorial :=
+      mod_cast (Nat.mul_factorial_pred hn).symm
+    simp only [two_mul, Nat.cast_add_choose, hsum, hfac]
+    field_simp
   have hset : ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (n * (1 - t) ^ (n - 1)) *
       ENNReal.ofReal (t ^ n) = ENNReal.ofReal ((2 * n).choose n : ℝ)⁻¹ := by
     have hnonneg {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : 0 ≤ n * (1 - t) ^ (n - 1) := by
       have := sub_nonneg.2 ht.2.le
       positivity
+    have hcomm (t : ℝ) : n * (1 - t) ^ (n - 1) * t ^ n = n * (t ^ n * (1 - t) ^ (n - 1)) := by
+      ring
     rw [← hreal, ← TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral zero_le_one
       (Continuous.intervalIntegrable (by fun_prop) _ _)
-      fun t ht ↦ mul_nonneg (hnonneg ht) (pow_nonneg ht.1.le n)]
+      fun t ht ↦ (mul_nonneg (hnonneg ht) (pow_nonneg ht.1.le n)).trans_eq (hcomm t)]
     exact setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦
-      (ENNReal.ofReal_mul (hnonneg ht)).symm
+      (ENNReal.ofReal_mul (hnonneg ht)).symm.trans (congrArg ENNReal.ofReal (hcomm t))
   have hc : 0 < (2 * n).choose n := Nat.choose_pos (by omega)
   rw [hset, ENNReal.ofReal_inv_of_pos (by exact_mod_cast hc), ENNReal.ofReal_natCast]
   exact ENNReal.mul_inv_cancel (by exact_mod_cast hc.ne') (by simp)
@@ -104,12 +109,13 @@ private theorem Convex.setLIntegral_mul_addHaar_le_addHaar_inter (hK : Convex �
   · simp [Ioo_eq_empty_of_le hg]
   have hint : ∫⁻ t in Ioo g 1, ENNReal.ofReal (finrank ℝ E * (1 - t) ^ (finrank ℝ E - 1)) =
       ENNReal.ofReal ((1 - g) ^ finrank ℝ E) := by
-    have hpos := Nat.pos_of_ne_zero hn
-    simp_rw [ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    simp_rw [hm, add_tsub_cancel_right, ENNReal.ofReal_mul (Nat.cast_nonneg _)]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      TauCeti.lintegral_ofReal_sub_pow_Ioo _ hg.le, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
-      Nat.cast_pred hpos, sub_add_cancel, Nat.sub_add_cancel hpos,
-      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
+      TauCeti.lintegral_ofReal_sub_pow_Ioo _ hg.le, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    congr 1
+    push_cast
+    field_simp
   rw [hint]
   -- Let `t` decrease to `g` in the overlap bound for the dilation factors `t > g`.
   have hlim : Filter.Tendsto (fun t : ℝ ↦ ENNReal.ofReal ((1 - t) ^ finrank ℝ E) * μ K) (𝓝[>] g)
@@ -173,17 +179,15 @@ theorem Convex.addHaar_sub_le (hK : Convex ℝ K) :
     μ (K - K) ≤ (2 * finrank ℝ E).choose (finrank ℝ E) * μ K := by
   have hc : ((2 * finrank ℝ E).choose (finrank ℝ E) : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos (by omega)).ne'
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
   rcases eq_or_ne (μ K) ∞ with htop | hfin
   · simp [htop, ENNReal.mul_top hc]
   rcases eq_or_ne (finrank ℝ E) 0 with hn | hn
   · have := finrank_zero_iff.1 hn
-    rcases K.eq_empty_or_nonempty with rfl | hne
-    · simp
-    · simp [Subsingleton.eq_univ_of_nonempty hne, Subsingleton.eq_univ_of_nonempty, hn]
+    simp [Subsingleton.eq_univ_of_nonempty hne, Subsingleton.eq_univ_of_nonempty, hn]
   rcases (interior K).eq_empty_or_nonempty with hint | hint
   · -- `K` spans a proper affine subspace, so `K - K` lies in the parallel proper linear subspace.
-    rcases K.eq_empty_or_nonempty with rfl | hne
-    · simp
     have hspan : vectorSpan ℝ K ≠ ⊤ := by
       rwa [Ne, ← AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ E E hne,
         ← Convex.interior_nonempty_iff_affineSpan_eq_top hK, not_nonempty_iff_eq_empty]

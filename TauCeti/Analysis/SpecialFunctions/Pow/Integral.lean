@@ -88,6 +88,8 @@ leaving the Sobolev space.
   `0 < a`.
 * `TauCeti.lintegral_ofReal_pow_Ioo`: `∫⁻ t in (0, a), t ^ k = a ^ (k + 1) / (k + 1)` for a natural
   number `k` and `0 ≤ a`.
+* `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
+  `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.

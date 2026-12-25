@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.CoordinateSimplex
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convex.RogersShephard
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 
 /-!
@@ -44,8 +45,7 @@ private theorem mem_orthantPiece {S : Finset ι} {x : ι → ℝ} :
     x ∈ orthantPiece S ↔ ((∀ i ∈ S, 0 < x i) ∧ ∑ i ∈ S, x i < 1) ∧
       (∀ i ∉ S, x i ≤ 0) ∧ ∑ i with i ∉ S, -x i ≤ 1 := by
   rw [← Finset.sum_coe_sort S, ← Finset.sum_subtype_eq_sum_filter]
-  simp [orthantPiece, interior_coordinateSimplex, MeasurableEquiv.piEquivPiSubtypeProd,
-    Equiv.piEquivPiSubtypeProd]
+  simp [orthantPiece, interior_coordinateSimplex]
 
 open Classical in
 private theorem measurableSet_orthantPiece (S : Finset ι) : MeasurableSet (orthantPiece S) :=
@@ -59,12 +59,12 @@ private theorem volume_orthantPiece (S : Finset ι) :
       (S.card.factorial : ℝ≥0∞)⁻¹ * ((Fintype.card ι - S.card).factorial : ℝ≥0∞)⁻¹ := by
   rw [orthantPiece,
     (volume_preserving_piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ∈ S)).measure_preimage_equiv,
-    Measure.volume_eq_prod, Measure.prod_prod, Measure.measure_neg, volume_coordinateSimplex,
-    Fintype.card_subtype_compl, Fintype.card_coe]
+    Measure.volume_eq_prod, Measure.prod_prod, Measure.measure_neg]
   congr 1
-  convert (measure_interior_of_null_frontier
-    ((convex_coordinateSimplex S).addHaar_frontier volume)).trans (volume_coordinateSimplex S)
-  simp
+  · convert (measure_interior_of_null_frontier
+      ((convex_coordinateSimplex S).addHaar_frontier volume)).trans (volume_coordinateSimplex S)
+    simp
+  · simp [Fintype.card_subtype_compl]
 
 private theorem disjoint_orthantPiece {S S' : Finset ι} (h : S ≠ S') :
     Disjoint (orthantPiece S) (orthantPiece S') := by
@@ -98,11 +98,9 @@ private theorem sum_inv_factorial_mul_inv_factorial (ι : Type*) [Fintype ι] :
   set n := Fintype.card ι
   have hterm (k : ℕ) (hk : k ≤ n) : (k.factorial : ℝ≥0∞)⁻¹ * ((n - k).factorial : ℝ≥0∞)⁻¹ =
       n.choose k * (n.factorial : ℝ≥0∞)⁻¹ := by
-    have hc : (n.choose k : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk).ne'
-    rw [← ENNReal.mul_inv (by simp) (by simp), ← Nat.choose_mul_factorial_mul_factorial hk]
-    push_cast
-    rw [mul_assoc, ENNReal.mul_inv (.inl hc) (by simp), ← mul_assoc,
-      ENNReal.mul_inv_cancel hc (by simp), one_mul]
+    have h := congrArg ((↑) : NNReal → ℝ≥0∞)
+      (Nat.inv_factorial_mul_choose n k (n - k) (Nat.add_sub_of_le hk)).symm
+    simpa [Nat.factorial_ne_zero, mul_comm] using h
   rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card
     (fun k ↦ (k.factorial : ℝ≥0∞)⁻¹ * ((n - k).factorial : ℝ≥0∞)⁻¹), Finset.card_univ,
     ← Nat.sum_range_choose_sq, Nat.cast_sum, Finset.sum_mul]
