@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.ModelTheory.ModelExistence.FragmentType
 public import TauCeti.ModelTheory.Infinitary.EM.Stretching
 import Mathlib.Order.Fin.Tuple
 
@@ -26,29 +27,12 @@ universe w
 
 namespace TauCeti.Examples.Stretching
 
-open Cardinal FirstOrder FirstOrder.Language EMTemplate EMModel
-
-/-- The relation symbols of the language of a strict order: one binary symbol. -/
-inductive StrictOrderRel : ℕ → Type
-  /-- The symbol `<`. -/
-  | lt : StrictOrderRel 2
-
-/-- The language of one binary relation symbol. -/
-abbrev strictOrder : Language.{0, 0} := ⟨fun _ ↦ Empty, StrictOrderRel⟩
-
-/-- The symbol of `strictOrder` is read in `ℚ` as `<`. -/
-instance : strictOrder.Structure ℚ where
-  RelMap | .lt => fun xs ↦ xs 0 < xs 1
-
-/-- The relation of `ℚ` named by the symbol of `strictOrder` is `<`. -/
-theorem relMap_lt (xs : Fin 2 → ℚ) :
-    Structure.RelMap (L := strictOrder) StrictOrderRel.lt xs ↔ xs 0 < xs 1 :=
-  Iff.rfl
+open Cardinal FirstOrder FirstOrder.Language EMTemplate EMModel StrictOrderExample
 
 /-- The two atoms `x₀ = x₁` and `x₀ < x₁`. -/
-def atoms : Set (Σ n, strictOrder.BoundedFormulaω Empty n) :=
+def atoms : Set (Σ n, lang.BoundedFormulaω Empty n) :=
   {⟨2, .equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩,
-    ⟨2, .rel StrictOrderRel.lt fun i ↦ Term.var (Sum.inr i)⟩}
+    ⟨2, .rel Rel.lt fun i ↦ Term.var (Sum.inr i)⟩}
 
 /-- The inclusion `ℕ → ℚ` is a source on the fragment of the atoms `x₀ = x₁` and `x₀ < x₁`. -/
 theorem isEMSource_natCast :
@@ -57,7 +41,7 @@ theorem isEMSource_natCast :
     rintro _ (rfl | rfl)
     exacts [.equal _ _, .rel _ _]
   -- The fragment consists of the two atoms alone, so it has no universal members.
-  have hcoe : ((Fragment.generated atoms : strictOrder.Fragment) : Set _) = atoms :=
+  have hcoe : ((Fragment.generated atoms : lang.Fragment) : Set _) = atoms :=
     Fragment.coe_generated_of_forall_eq_bot_or_isAtomic fun p hp ↦ .inr (hatom p hp)
   refine ⟨Fragment.subset_generated _ (.inl rfl),
     fun _ R ↦ Fragment.subset_generated _ (by cases R; exact .inr rfl),
@@ -75,9 +59,9 @@ theorem isEMSource_natCast :
 -- The Ehrenfeucht–Mostowski model over `J` of the template of the inclusion `ℕ → ℚ` is `J`: the
 -- skeleton is a bijection, and it preserves and reflects the order.
 example (J : Type w) [LinearOrder J] :
-    Function.Bijective (skeleton (strictOrder.templateOf (Nat.cast : ℕ → ℚ)) : J → _) ∧
-      ∀ i j : J, Structure.RelMap (L := strictOrder) StrictOrderRel.lt
-        ![skeleton (strictOrder.templateOf (Nat.cast : ℕ → ℚ)) i, skeleton _ j] ↔ i < j := by
+    Function.Bijective (skeleton (lang.templateOf (Nat.cast : ℕ → ℚ)) : J → _) ∧
+      ∀ i j : J, Structure.RelMap (L := lang) Rel.lt
+        ![skeleton (lang.templateOf (Nat.cast : ℕ → ℚ)) i, skeleton _ j] ↔ i < j := by
   have hsrc := isEMSource_natCast
   obtain ⟨wit, hΦ⟩ := hsrc.exists_isSkolemTemplate_templateOf
   refine ⟨⟨skeleton_injective hΦ hsrc.equal_mem (equal_notMem_templateOf Nat.cast_injective),
@@ -86,7 +70,7 @@ example (J : Type w) [LinearOrder J] :
   obtain ⟨m, u, ⟨p, rfl⟩, q, rfl⟩ :
       ∃ (m : ℕ) (u : Fin m ↪o J), i ∈ Set.range u ∧ j ∈ Set.range u :=
     ⟨_, ({i, j} : Finset J).orderEmbOfFin rfl, by simp [Finset.range_orderEmbOfFin]⟩
-  have hpq := Fragment.substBounds_mem_substInstances (hsrc.rel_mem StrictOrderRel.lt)
+  have hpq := Fragment.substBounds_mem_substInstances (hsrc.rel_mem Rel.lt)
     fun k ↦ Term.var (Sum.inr (![p, q] k))
   obtain ⟨t⟩ := nonempty_orderEmbedding_of_finite_infinite (Fin m) ℕ
   -- The atom `x_p < x_q` has the same truth value at `u` in the model and at `t` in `ℚ`.
