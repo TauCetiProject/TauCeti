@@ -38,12 +38,14 @@ gives it the dimension `∞`, while its covering dimension is `⊥`.
 
 * `TauCeti.natCast_le_stableValueDimension_iff`: for nonempty `X`, the dimension is at least `d`
   exactly when some continuous map `X → ℝᵈ` has `0` as a stable value.
+* `TauCeti.finrank_le_stableValueDimension_iff`: the same for maps to any finite-dimensional real
+  normed space.
 * `TauCeti.exists_isStableValue_zero_iff`, `TauCeti.exists_isEssentialRel_sphere_iff` and
   `TauCeti.exists_isEssentialRel_sphereEquator_iff`: for compact normal `X`, stable zeros of maps
   to a space of dimension `d`, essential maps to its unit ball and essential maps to `Sᵈ` relative
   to the equator exist exactly when `d ≤ dim X`.
-* `TauCeti.coe_stableValueDimension`: for a nonempty compact normal space, the stable-value
-  dimension is the covering dimension.
+* `TauCeti.stableValueDimension_eq_coveringDimension`: for a nonempty compact normal space, the
+  stable-value dimension is the covering dimension.
 
 ## References
 
@@ -158,7 +160,8 @@ open Classical in
 /-- Vaserstein's **stable-value dimension** of `X`: the supremum of all `d` such that some
 continuous map `X → ℝᵈ` has `0` as a stable value. No map from the empty space has a stable value,
 and its dimension is `⊤` by convention. The norm on `ℝᵈ` is the supremum norm; any other norm
-defines the same stable values. -/
+defines the same stable values, and `ℝᵈ` can be replaced by any real normed space of dimension `d`,
+see `finrank_le_stableValueDimension_iff`. -/
 noncomputable def stableValueDimension (X : Type*) [TopologicalSpace X] : ℕ∞ :=
   if IsEmpty X then ⊤ else ⨆ (d : ℕ) (_ : ∃ f : C(X, Fin d → ℝ), f.IsStableValue 0), (d : ℕ∞)
 
@@ -189,10 +192,23 @@ theorem natCast_le_stableValueDimension_iff [Nonempty X] {d : ℕ} :
       exact absurd (Nat.cast_le.1 this) (by omega)
   exact ⟨_, hf.comp_injective (Fin.castLE_injective hde)⟩
 
+/-- For a nonempty space `X` and a finite-dimensional real normed space `E`, the stable-value
+dimension of `X` is at least the dimension of `E` exactly when some continuous map `X → E` has `0`
+as a stable value. -/
+theorem finrank_le_stableValueDimension_iff [Nonempty X] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
+    (finrank ℝ E : ℕ∞) ≤ stableValueDimension X ↔ ∃ f : C(X, E), f.IsStableValue 0 := by
+  let e : E ≃L[ℝ] (Fin (finrank ℝ E) → ℝ) := ContinuousLinearEquiv.ofFinrankEq (by simp)
+  rw [natCast_le_stableValueDimension_iff]
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨e.symm.toHomeomorph.toContinuousMap.comp f, ?_⟩,
+    fun ⟨f, hf⟩ ↦ ⟨e.toHomeomorph.toContinuousMap.comp f, ?_⟩⟩
+  · simpa using (ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff e.symm).2 hf
+  · simpa using (ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff e).2 hf
+
 /-- **Vaserstein's dimension is the covering dimension.** For a nonempty compact normal space `X`,
 the largest `d` such that some continuous map `X → ℝᵈ` has `0` as a stable value is the Lebesgue
 covering dimension of `X`, both being infinite if there is no largest `d`. -/
-theorem coe_stableValueDimension [CompactSpace X] [NormalSpace X] [Nonempty X] :
+theorem stableValueDimension_eq_coveringDimension [CompactSpace X] [NormalSpace X] [Nonempty X] :
     (stableValueDimension X : WithBot ℕ∞) = coveringDimension X := by
   obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.1
     (coveringDimension_eq_bot_iff.not.2 (not_isEmpty_iff.2 ‹Nonempty X›))

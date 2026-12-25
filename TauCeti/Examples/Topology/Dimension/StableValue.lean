@@ -73,6 +73,7 @@ theorem isEssentialRel_halfCircle :
 
 /-- The unit interval has stable-value dimension `1`. -/
 theorem stableValueDimension_unitInterval : stableValueDimension I = 1 := by
-  exact_mod_cast (coe_stableValueDimension (X := I)).trans unitInterval.coveringDimension_eq_one
+  exact_mod_cast (stableValueDimension_eq_coveringDimension (X := I)).trans
+    unitInterval.coveringDimension_eq_one
 
 end TauCeti

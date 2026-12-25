@@ -38,6 +38,8 @@ hypothesis on the space `X` or on the dimension of `E` is needed.
 * `ContinuousMap.isStableValue_iff_mem_interior` and
   `ContinuousMap.forall_not_isStableValue_iff_dense`: for compact `X`, stability in terms of the
   uniform topology on `C(X, Y)`.
+* `ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff`: continuous linear equivalences
+  preserve and reflect stable values.
 * `ContinuousMap.not_isStableValue_zero_iff`: the characterization of unstable zeros by
   modification near the zero set.
 * `ContinuousMap.isEssentialRel_sphere_iff_forall_exists_eq_zero` and
@@ -121,6 +123,29 @@ theorem IsStableValue.comp_injective {ι κ Z : Type*} [Fintype ι] [Fintype κ]
       simpa [hext] using (dist_pi_lt_iff hε).1 (hg x) k
     · simpa [Function.extend_apply' _ _ _ hi] using hε
   exact ⟨x, funext fun k ↦ by simpa [hext] using congrFun hx (e k)⟩
+
+/-- Stable values are carried along a homeomorphism whose inverse is uniformly continuous. -/
+theorem IsStableValue.homeomorph_comp {Z : Type*} [PseudoMetricSpace Z] {f : C(X, Y)} {y : Y}
+    (h : f.IsStableValue y) (e : Y ≃ₜ Z) (he : UniformContinuous e.symm) :
+    (e.toContinuousMap.comp f).IsStableValue (e y) := by
+  obtain ⟨ε, hε, h⟩ := h
+  obtain ⟨δ, hδ, he⟩ := Metric.uniformContinuous_iff.1 he ε hε
+  refine ⟨δ, hδ, fun g hg ↦ ?_⟩
+  obtain ⟨x, hx⟩ := h (e.symm.toContinuousMap.comp g) fun x ↦ by simpa using he (hg x)
+  exact ⟨x, e.symm_apply_eq.1 hx⟩
+
+/-- A continuous linear equivalence preserves and reflects stable values. In particular, equivalent
+norms on a vector space define the same stable values. -/
+theorem isStableValue_continuousLinearEquiv_comp_iff {R E F : Type*} [Semiring R]
+    [SeminormedAddCommGroup E] [Module R E] [SeminormedAddCommGroup F] [Module R F]
+    (e : E ≃L[R] F) {f : C(X, E)} {y : E} :
+    (e.toHomeomorph.toContinuousMap.comp f).IsStableValue (e y) ↔ f.IsStableValue y := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    h.homeomorph_comp e.toHomeomorph e.symm.toContinuousLinearMap.uniformContinuous⟩
+  convert h.homeomorph_comp e.symm.toHomeomorph e.toContinuousLinearMap.uniformContinuous
+  · ext x
+    simp
+  · simp
 
 end StableValue
 
