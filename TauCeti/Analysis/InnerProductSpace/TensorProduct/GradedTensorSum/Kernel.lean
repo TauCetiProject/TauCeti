@@ -91,11 +91,12 @@ variable {ι κ 𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerPro
 
 section Grading
 
-variable {b : HilbertBasis ι 𝕜 E} {c : HilbertBasis κ 𝕜 F} {lam : ι → ℝ}
+variable [CompleteSpace E] {b : HilbertBasis ι 𝕜 E} {c : HilbertBasis κ 𝕜 F} {lam : ι → ℝ}
   {mu : κ → ℝ} {Γ : E →L[𝕜] E} {Γ' : F →L[𝕜] F}
 
 /-! ### The kernel of the graded tensor sum -/
 
+omit [CompleteSpace E] in
 /-- **Pure tensors of kernel vectors lie in the kernel** of the graded tensor sum
 `D = S ⊗ 1 + Γ ⊗ T`: if `S x = 0` and `T y = 0` then `D (x ⊗ y) = 0`. -/
 theorem coe_tmul_mem_ker_gradedTensorSum {x : E} {y : F}
@@ -108,6 +109,7 @@ theorem coe_tmul_mem_ker_gradedTensorSum {x : E} {y : F}
   rw [hx0, hy0, zero_tmul, tmul_zero, add_zero, Completion.coe_zero] at h
   exact (LinearPMap.mem_ker_iff_mem_graph _).2 h
 
+omit [CompleteSpace E] in
 /-- The tensors of two subspaces of the kernels of `S` and `T` lie in the kernel of the graded
 tensor sum. -/
 private theorem coe_mapIncl_mem_ker_gradedTensorSum {p : Submodule 𝕜 E} {q : Submodule 𝕜 F}
@@ -123,6 +125,7 @@ private theorem coe_mapIncl_mem_ker_gradedTensorSum {p : Submodule 𝕜 E} {q : 
 
 /-! ### The even and odd parts of the kernel -/
 
+omit [CompleteSpace E] in
 /-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` lands in the part of `ker D` of parity `ε` when `p₁`,
 `q₁`, `p₂` and `q₂` consist of kernel vectors of `S` and `T` whose parities multiply to `ε`. -/
 private theorem coprodMapIncl_mem {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodule 𝕜 F}
@@ -155,6 +158,7 @@ private def kerEvenIncl :=
     (coprodMapIncl_mem le_rfl le_rfl le_rfl le_rfl (α₂ := -1) (β₂ := -1) (one_mul 1)
       (by norm_num))
 
+omit [CompleteSpace E] in
 private theorem kerEvenIncl_injective :
     Function.Injective (kerEvenIncl (b := b) (c := c) (lam := lam) (mu := mu) (Γ := Γ)
       (Γ' := Γ')) := by
@@ -169,13 +173,14 @@ private def kerOddIncl :=
     (coprodMapIncl_mem le_rfl le_rfl le_rfl le_rfl (α₁ := -1) (β₁ := 1) (α₂ := 1)
       (β₂ := -1) (by norm_num) (by norm_num))
 
+omit [CompleteSpace E] in
 private theorem kerOddIncl_injective :
     Function.Injective (kerOddIncl (b := b) (c := c) (lam := lam) (mu := mu) (Γ := Γ)
       (Γ' := Γ')) := by
   rw [← LinearMap.ker_eq_bot, kerOddIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
   exact coprodMapIncl_injective Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
 
-variable [CompleteSpace E] (hΓ : IsSelfAdjoint Γ) (hΓ2 : Γ * Γ = 1)
+variable (hΓ : IsSelfAdjoint Γ) (hΓ2 : Γ * Γ = 1)
   (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
 
 include hΓ hΓ2 hΓb
