@@ -287,7 +287,7 @@ theorem isCMField_of_le_maximalRealOrCMIntermediateField {L L' : IntermediateFie
     IsTotallyComplex.not_isTotallyReal
 
 /-- **The compositum of two CM fields is CM.** -/
-theorem isCMField_sup (L L' : IntermediateField ℚ K) [IsCMField L] [IsCMField L'] :
+instance isCMField_sup (L L' : IntermediateField ℚ K) [IsCMField L] [IsCMField L'] :
     IsCMField ↥(L ⊔ L') :=
   isCMField_of_le_maximalRealOrCMIntermediateField le_sup_left <|
     sup_le (le_maximalRealOrCMIntermediateField_iff.2 (.inr ‹_›))

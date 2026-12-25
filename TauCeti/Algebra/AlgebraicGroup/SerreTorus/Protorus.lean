@@ -206,14 +206,15 @@ theorem pointsMulEquiv_apply (x : WithConv (protorus →ₐ[ℚ] R))
     congr(BialgHom.mapDomain
       $(hom_directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L) x).symm
 
-/-- The projection `S → S^L` sends the point of `S` attached to a compatible family to the member of
-the family at `L`. -/
+/-- On the coordinate ring of `S^L`, the point of `S` attached to a compatible family is the member
+of the family at `L`. -/
 @[simp]
-theorem mapDomain_proj_pointsMulEquiv_symm
+theorem ofConv_pointsMulEquiv_symm_apply_proj
     (c : DirectLimit.pointsLimit (fun (L L' : GaloisCMSubfield (AlgebraicClosure ℚ)) h ↦
-      (levelMap L L' h).hom.hom.hom) R) (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
-    BialgHom.mapDomain (proj L).hom ((pointsMulEquiv R).symm c) = c.val L := by
-  rw [← pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+      (levelMap L L' h).hom.hom.hom) R) (L : GaloisCMSubfield (AlgebraicClosure ℚ))
+    (a : (torus L.val).obj.obj) :
+    ((pointsMulEquiv R).symm c).ofConv ((proj L).hom a) = (c.val L).ofConv a := by
+  rw [← BialgHom.mapDomain_apply_apply, ← pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- `pointsMulEquiv` is natural in the ring `R`. -/
 theorem pointsMulEquiv_mapValue {R' : Type*} [CommSemiring R'] [Algebra ℚ R'] (φ : R →ₐ[ℚ] R')
