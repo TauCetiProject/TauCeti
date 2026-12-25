@@ -119,10 +119,8 @@ private theorem mem_filter_zeroMultiset_mk_padic_pow_sq (σ : ℝ) (β : ℂ_[p]
     β ∈ ((mk fun k ↦ (p : ℚ_[p]) ^ (k ^ 2)).zeroMultiset ((p : ℝ) ^ σ) ℂ_[p]).filter
       (‖·‖ = (p : ℝ) ^ σ) ↔
       ‖β‖ = (p : ℝ) ^ σ ∧ (mk fun k ↦ (p : ℂ_[p]) ^ (k ^ 2)).evalAt β = 0 := by
-  have hr : 0 < (p : ℝ) ^ σ :=
-    Real.rpow_pos_of_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) σ
   rw [Multiset.mem_filter,
-    ((isEntire_mk_pow_sq Padic.norm_p_lt_one).isRestricted _).mem_zeroMultiset_iff hr
+    ((isEntire_mk_pow_sq Padic.norm_p_lt_one).isRestricted _).mem_zeroMultiset_iff
       (mk_padic_pow_sq_ne_zero p),
     map_mk_padic_pow_sq p]
   exact ⟨fun ⟨⟨_, hz⟩, hnorm⟩ ↦ ⟨hnorm, hz⟩, fun ⟨hnorm, hz⟩ ↦ ⟨⟨hnorm.le, hz⟩, hnorm⟩⟩
@@ -187,7 +185,6 @@ theorem order_taylor_zero_mk_padicComplex_pow_sq {α : ℂ_[p]}
   obtain ⟨n, hval⟩ := exists_addValuation_eq_neg_odd_of_evalAt_mk_padicComplex_pow_sq_eq_zero p hz
   let σ : ℝ := 2 * (n : ℝ) + 1
   let r : ℝ := (p : ℝ) ^ σ
-  have hr : 0 < r := Real.rpow_pos_of_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) σ
   have hnorm : ‖α‖ = r := by
     rwa [PadicComplex.addValuation_eq_coe_iff, Rat.cast_neg, neg_neg, Rat.cast_natCast,
       Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] at hval
@@ -197,7 +194,7 @@ theorem order_taylor_zero_mk_padicComplex_pow_sq {α : ℂ_[p]}
   have hα_in := (mem_filter_zeroMultiset_mk_padic_pow_sq p σ α).mpr ⟨hnorm, hz⟩
   have hαβ : α = β := Multiset.mem_singleton.mp (hβ ▸ hα_in)
   rw [← map_mk_padic_pow_sq p,
-    ((isEntire_mk_pow_sq Padic.norm_p_lt_one).isRestricted r).order_taylor_eq_count_zeroMultiset hr
+    ((isEntire_mk_pow_sq Padic.norm_p_lt_one).isRestricted r).order_taylor_eq_count_zeroMultiset
       (mk_padic_pow_sq_ne_zero p) hnorm.le,
     ← Multiset.count_filter_of_pos (p := (‖·‖ = r)) hnorm, hβ, hαβ,
     Multiset.count_singleton_self, Nat.cast_one]

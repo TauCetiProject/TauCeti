@@ -16,12 +16,13 @@ public import TauCeti.RingTheory.PowerSeries.RootBound
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DiscPreparation
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Multiplicities and numbers of zeros of restricted power series
 
-Let `K` be a complete ultrametric normed field, `f` a nonzero power series over `K` restricted at a
-radius `r > 0`, and `L` a complete normed field extension of `K`. The *multiplicity* of a zero
+Let `K` be an ultrametric normed field, `f` a nonzero power series over `K` restricted at a
+radius `r`, and `L` a complete normed field extension of `K`. The *multiplicity* of a zero
 `x ∈ L` of `f` is the order at `0` of the translated series `f(x + T)`, the Taylor translate
 `PowerSeries.taylor x f` of `f` read over `L`. Its coefficients are the values at `x` of the Hasse
 derivatives of `f`, so the multiplicity is also the index of the first Hasse derivative not
@@ -73,6 +74,8 @@ boundary zeros.
   `PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset`: the zero multiset lies in the
   closed disc, is the only multiset there with the multiplicities of `f`, and has them.
 * `PowerSeries.zeroMultiset_zero`: the zero series has the zero multiset `0`.
+* `PowerSeries.zeroMultiset_map`: the zero multiset does not change when the coefficients are read
+  in an intermediate field, so none of the counts assumes that `K` is complete.
 * `PowerSeries.IsRestricted.mem_zeroMultiset_iff`: its points are exactly the zeros of `f` in the
   closed disc.
 * `PowerSeries.IsRestricted.filter_zeroMultiset_eq`: the zero multiset on a smaller disc consists
@@ -121,7 +124,7 @@ open Classical in
 the multiset of points of that disc in which each `x` occurs as often as the multiplicity of `f`
 at `x`, the order of the Taylor translate of `f` at `x`. It is unique when it exists
 (`PowerSeries.zeroMultiset_eq_of_order_taylor_eq`), and it exists when `f` is a nonzero series
-over a complete ultrametric field restricted at `r > 0` and `L` is complete
+over an ultrametric field restricted at `r` and `L` is complete
 (`PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset`); otherwise it is `0`. -/
 noncomputable def _root_.PowerSeries.zeroMultiset (f : PowerSeries K) (r : ℝ) (L : Type*)
     [NormedField L] [NormedAlgebra K L] : Multiset L :=
@@ -158,6 +161,18 @@ theorem _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq [DecidableEq L] {Z
     · rw [Multiset.count_eq_zero.mpr fun h' ↦ hx (h.choose_spec.1 x h'),
         Multiset.count_eq_zero.mpr fun h' ↦ hx (hZ x h')]
   · exact absurd ⟨Z, hZ, fun x hx ↦ by convert hZf x hx⟩ h
+
+/-- **Base change.** The zeros in `L` of a series over `K` are the zeros of the series with its
+coefficients read in an intermediate field `K'`. -/
+@[simp]
+theorem _root_.PowerSeries.zeroMultiset_map {K' : Type*} [NormedField K'] [NormedAlgebra K K']
+    [NormedAlgebra K' L] [IsScalarTower K K' L] (f : PowerSeries K) (r : ℝ) :
+    (_root_.PowerSeries.map (algebraMap K K') f).zeroMultiset r L = f.zeroMultiset r L := by
+  have h : _root_.PowerSeries.map (algebraMap K' L) (_root_.PowerSeries.map (algebraMap K K') f) =
+      _root_.PowerSeries.map (algebraMap K L) f := by
+    rw [IsScalarTower.algebraMap_eq K K' L, _root_.PowerSeries.map_comp, RingHom.comp_apply]
+  unfold _root_.PowerSeries.zeroMultiset
+  rw [h]
 
 /-- The zero series has the zero multiset `0`: no point of the disc has a finite multiplicity. -/
 @[simp]
@@ -226,16 +241,6 @@ private theorem IsDistinguished.map_polynomial (hd : IsDistinguished r d f) (hr 
   rw [hmap] at h
   exact h.of_isUnit_mul hr (he' he)
 
-omit [IsUltrametricDist K] in
-/-- At the radius `0` only the constant term counts, so a distinguished series has a nonzero one. -/
-private theorem IsDistinguished.constantCoeff_ne_zero (hd : IsDistinguished 0 d f) :
-    _root_.PowerSeries.constantCoeff f ≠ 0 := by
-  obtain rfl : d = 0 := by
-    by_contra h
-    have := hd.gaussNorm_pos
-    simp [← hd.norm_coeff_mul_pow_eq, zero_pow h] at this
-  simpa using hd.coeff_ne_zero
-
 /-- **Zeros in the open disc.** Let `f = e * P` over an ultrametric normed field `K`, with `e` a
 series restricted at `r`, and let `l` be the lowest dominant degree of `f` at `r`. In any normed
 field extension `L`, the polynomial `P` has at most `l` roots `x` with `‖x‖ < r`, counted with
@@ -289,9 +294,8 @@ theorem IsDistinguished.card_filter_roots_map_norm_le_le (hd : IsDistinguished r
     obtain rfl := le_antisymm hr ((norm_nonneg x).trans hxr)
     obtain rfl := norm_le_zero_iff.mp hxr
     refine hd.constantCoeff_ne_zero (hf ▸ ?_)
-    have hP := (Polynomial.mem_roots'.mp hx).2
-    rw [Polynomial.IsRoot.def, ← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_map,
-      map_eq_zero] at hP
+    have hP := Polynomial.coeff_zero_eq_zero_of_zero_isRoot (Polynomial.mem_roots'.mp hx).2
+    rw [Polynomial.coeff_map, map_eq_zero] at hP
     simp [hP]
 
 /-- **Zeros in the closed disc, split case.** Let `f = e * P` over an ultrametric normed field `K`,
@@ -394,72 +398,110 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_splits (hd : IsDistinguished r d 
   rw [hd.zeroMultiset_eq_roots_map hr he hP hf]
   exact card_filter_roots_map_norm_eq_eq hd hl hr he hf hs
 
-variable [CompleteSpace K]
+omit [IsUltrametricDist K] in
+/-- Weierstrass preparation over a complete extension `L` of a series with coefficients in `K`. The
+field `K` need not be complete. -/
+private theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map [IsUltrametricDist L]
+    (hd : IsDistinguished r d f) (hr : 0 < r) (hfr : f.IsRestricted r) :
+    ∃ (e : PowerSeries.IsRestricted.subring (R := L) r) (P : Polynomial L), IsUnit e ∧
+      P.IsMonicOfDegree d ∧ (e : PowerSeries L) * P =
+        _root_.PowerSeries.map (algebraMap K L) f := by
+  have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
+  exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
+    (_root_.MvPowerSeries.isRestricted_map (C := 1) _ (algebraMap K L)
+      (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)
 
-/-- **Multiplicities in the zero multiset.** Let `f` be a nonzero power series over a complete
-ultrametric normed field `K`, restricted at `r > 0`. In any complete normed field extension `L`,
+/-- **Multiplicities in the zero multiset.** Let `f` be a nonzero power series over an
+ultrametric normed field `K`, restricted at `r`. In any complete normed field extension `L`,
 the multiplicity of `f` at every point `x` of the closed disc `‖x‖ ≤ r` of `L` is the multiplicity
 of `x` in the zero multiset of `f` on that disc. -/
 theorem _root_.PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset [DecidableEq L]
-    (hfr : f.IsRestricted r) (hr : 0 < r) (hf0 : f ≠ 0) {x : L} (hx : ‖x‖ ≤ r) :
+    (hfr : f.IsRestricted r) (hf0 : f ≠ 0) {x : L} (hx : ‖x‖ ≤ r) :
     (_root_.PowerSeries.taylor x (_root_.PowerSeries.map (algebraMap K L) f)).order =
       (f.zeroMultiset r L).count x := by
+  rcases le_or_gt r 0 with hr | hr
+  · -- The disc is the point `0`, whose multiplicity is the order of `f`.
+    obtain rfl := le_antisymm hr ((norm_nonneg x).trans hx)
+    obtain rfl := norm_le_zero_iff.mp hx
+    have hf : _root_.PowerSeries.map (algebraMap K L) f ≠ 0 :=
+      (map_ne_zero_iff _ (_root_.PowerSeries.map_injective _ (algebraMap K L).injective)).mpr hf0
+    set n := (_root_.PowerSeries.map (algebraMap K L) f).order.toNat
+    have h0 :
+        (_root_.PowerSeries.taylor (0 : L) (_root_.PowerSeries.map (algebraMap K L) f)).order =
+          (Multiset.replicate n (0 : L)).count 0 := by
+      rw [Multiset.count_replicate_self, _root_.PowerSeries.taylor_zero,
+        _root_.PowerSeries.coe_toNat_order hf]
+    rw [_root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq (Z := Multiset.replicate n 0)
+      (fun z hz ↦ by simp [Multiset.eq_of_mem_replicate hz])
+      fun x hx ↦ by rwa [norm_le_zero_iff.mp hx], h0]
+  have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  rw [hd.zeroMultiset_eq_roots_map hr he hP hf]
-  exact (roots_map_spec hd hr he hP hf).2 x hx
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L), hd'.zeroMultiset_eq_roots_map hr he hP hf]
+  simpa using (roots_map_spec (L := L) hd' hr he hP hf).2 x hx
 
-/-- **Members of the zero multiset.** Let `f` be a nonzero power series over a complete ultrametric
-normed field `K`, restricted at `r > 0`. In any complete normed field extension `L`, the points of
+/-- **Members of the zero multiset.** Let `f` be a nonzero power series over an ultrametric
+normed field `K`, restricted at `r`. In any complete normed field extension `L`, the points of
 the zero multiset of `f` on the closed disc of radius `r` are exactly the zeros of `f` in that
 disc. -/
-theorem _root_.PowerSeries.IsRestricted.mem_zeroMultiset_iff (hfr : f.IsRestricted r) (hr : 0 < r)
+theorem _root_.PowerSeries.IsRestricted.mem_zeroMultiset_iff (hfr : f.IsRestricted r)
     (hf0 : f ≠ 0) {x : L} :
     x ∈ f.zeroMultiset r L ↔
       ‖x‖ ≤ r ∧ (_root_.PowerSeries.map (algebraMap K L) f).evalAt x = 0 := by
   classical
   by_cases hx : ‖x‖ ≤ r
   · rw [← Multiset.count_ne_zero, ← Nat.cast_ne_zero (R := ℕ∞),
-      ← hfr.order_taylor_eq_count_zeroMultiset hr hf0 hx,
+      ← hfr.order_taylor_eq_count_zeroMultiset hf0 hx,
       _root_.PowerSeries.order_ne_zero_iff_constCoeff_eq_zero,
       _root_.PowerSeries.constantCoeff_taylor]
     exact (and_iff_right hx).symm
   · exact iff_of_false (fun h ↦ hx (_root_.PowerSeries.norm_le_of_mem_zeroMultiset h))
       fun h ↦ hx h.1
 
-/-- **Nested zero multisets.** Let `f` be a power series over a complete ultrametric normed
+/-- **Nested zero multisets.** Let `f` be a power series over an ultrametric normed
 field `K`, restricted at `s`. In any complete normed field extension `L`, for `r ≤ s` the zero
 multiset of `f` on the closed disc of radius `r` consists of the points of norm at most `r` of its
 zero multiset on the closed disc of radius `s`. -/
 theorem _root_.PowerSeries.IsRestricted.filter_zeroMultiset_eq {s : ℝ} (hfs : f.IsRestricted s)
     (hrs : r ≤ s) : (f.zeroMultiset s L).filter (‖·‖ ≤ r) = f.zeroMultiset r L := by
   classical
-  -- The zero series and the discs of nonpositive radius are degenerate cases.
   rcases eq_or_ne f 0 with rfl | hf0
   · simp
-  rcases hrs.eq_or_lt with rfl | hrs'
-  · exact Multiset.filter_eq_self.mpr fun x hx ↦ _root_.PowerSeries.norm_le_of_mem_zeroMultiset hx
-  rcases le_or_gt s 0 with hs | hs
-  · have hr (x : L) : ¬ ‖x‖ ≤ r := ((hrs'.trans_le hs).trans_le (norm_nonneg x)).not_ge
-    rw [Multiset.filter_eq_nil.mpr fun x _ ↦ hr x, eq_comm]
-    exact Multiset.eq_zero_of_forall_notMem fun x hx ↦
-      hr x (_root_.PowerSeries.norm_le_of_mem_zeroMultiset hx)
   refine (_root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq
     (fun z hz ↦ (Multiset.mem_filter.mp hz).2) fun x hx ↦ ?_).symm
   rw [Multiset.count_filter_of_pos (p := (‖·‖ ≤ r)) hx,
-    hfs.order_taylor_eq_count_zeroMultiset hs hf0 (hx.trans hrs)]
+    hfs.order_taylor_eq_count_zeroMultiset hf0 (hx.trans hrs)]
+
+/-- **At most `d` zeros in the closed disc.** Let `f` be a power series over an ultrametric
+normed field, restricted at `r` and distinguished of degree `d` there. In any complete normed
+field extension, the zeros of `f` in the closed disc of radius `r`, counted with multiplicity,
+number at most `d`. -/
+theorem IsDistinguished.card_zeroMultiset_le (hd : IsDistinguished r d f)
+    (hfr : f.IsRestricted r) : (f.zeroMultiset r L).card ≤ d := by
+  rcases le_or_gt r 0 with hr | hr
+  · classical
+    suffices h : f.zeroMultiset r L = 0 by simp [h]
+    refine _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq (by simp) fun x hx ↦ ?_
+    obtain rfl := le_antisymm hr ((norm_nonneg x).trans hx)
+    obtain rfl := norm_le_zero_iff.mp hx
+    rw [_root_.PowerSeries.taylor_zero, Multiset.count_zero, Nat.cast_zero,
+      _root_.PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero]
+    simpa using hd.constantCoeff_ne_zero
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L),
+    (hd.map (algebraMap K L) (norm_algebraMap' L)).zeroMultiset_eq_roots_map hr he hP hf]
+  exact (Polynomial.card_roots' _).trans
+    (Polynomial.natDegree_map_le.trans hP.natDegree_eq.le)
 
 namespace IsDiscPreparation
 
 variable {U : PowerSeries K}
 
-/-- **The zero multiset of a normalised disc preparation.** If `f = P * U` is the normalised
-preparation of `f` on the closed disc of radius `r > 0` over a complete ultrametric normed field
-`K`, then in any complete normed field extension `L` the zero multiset of `f` on that disc is the
-multiset of roots of `P` in `L`. -/
-theorem zeroMultiset_eq_roots_map (h : IsDiscPreparation r d f P U) (hr : 0 < r) :
-    f.zeroMultiset r L = (P.map (algebraMap K L)).roots := by
+/-- The case `L = K` of `IsDiscPreparation.zeroMultiset_eq_roots_map`. -/
+private theorem zeroMultiset_eq_roots [CompleteSpace K] (h : IsDiscPreparation r d f P U)
+    (hr : 0 < r) : f.zeroMultiset r K = P.roots := by
   -- Normalise `P` to the monic polynomial `a⁻¹ • P` and move the scalar `a` into the unit.
   set a := P.leadingCoeff
   have ha : a ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr h.ne_zero
@@ -478,15 +520,31 @@ theorem zeroMultiset_eq_roots_map (h : IsDiscPreparation r d f P U) (hr : 0 < r)
       Algebra.algebraMap_self_apply, Polynomial.coe_mul, Polynomial.coe_C]
     conv_rhs => rw [h.eq_mul]
     linear_combination ((U : PowerSeries K) * P) * ha1
-  rw [h.isDistinguished.zeroMultiset_eq_roots_map hr he hω hfa, Polynomial.map_mul,
-    Polynomial.map_C, Polynomial.roots_C_mul _ ((map_ne_zero _).mpr (inv_ne_zero ha))]
+  rw [h.isDistinguished.zeroMultiset_eq_roots_map hr he hω hfa, Algebra.algebraMap_self,
+    Polynomial.map_id, Polynomial.roots_C_mul _ (inv_ne_zero ha)]
+
+/-- **The zero multiset of a normalised disc preparation.** If `f = P * U` is the normalised
+preparation of `f` on the closed disc of radius `r ≥ 0` over an ultrametric normed field `K`, then
+in any complete normed field extension `L` the zero multiset of `f` on that disc is the multiset of
+roots of `P` in `L`. -/
+theorem zeroMultiset_eq_roots_map (h : IsDiscPreparation r d f P U) (hr : 0 ≤ r) :
+    f.zeroMultiset r L = (P.map (algebraMap K L)).roots := by
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  rcases hr.eq_or_lt with rfl | hr
+  · have hd := h.isDistinguished
+    obtain rfl := hd.eq_zero_of_radius_eq_zero
+    rw [Polynomial.eq_C_of_natDegree_eq_zero h.natDegree_eq, Polynomial.map_C, Polynomial.roots_C,
+      ← Multiset.card_eq_zero, ← Nat.le_zero]
+    exact hd.card_zeroMultiset_le (h.eq_mul ▸ (isRestricted_polynomial P).mul h.isRestricted)
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L)]
+  exact (h.map (algebraMap K L) (norm_algebraMap' L)).zeroMultiset_eq_roots hr
 
 /-- **The disc polynomial is the product over the zeros.** If `f = P * U` is the normalised
-preparation of `f` on the closed disc of radius `r > 0` over a complete ultrametric normed field
+preparation of `f` on the closed disc of radius `r ≥ 0` over an ultrametric normed field
 `K`, and `P` splits over a complete normed field extension `L`, then `P` is the product of the
 factors `1 - α⁻¹ X` over the zeros `α` of `f` in the closed disc of `L`, counted with
 multiplicity. -/
-theorem map_eq_prod_zeroMultiset (h : IsDiscPreparation r d f P U) (hr : 0 < r)
+theorem map_eq_prod_zeroMultiset (h : IsDiscPreparation r d f P U) (hr : 0 ≤ r)
     (hs : (P.map (algebraMap K L)).Splits) :
     P.map (algebraMap K L) =
       ((f.zeroMultiset r L).map fun α ↦ 1 - Polynomial.C α⁻¹ * Polynomial.X).prod := by
@@ -496,28 +554,7 @@ theorem map_eq_prod_zeroMultiset (h : IsDiscPreparation r d f P U) (hr : 0 < r)
 
 end IsDiscPreparation
 
-/-- **At most `d` zeros in the closed disc.** Let `f` be a power series over a complete ultrametric
-normed field, restricted at `r` and distinguished of degree `d` there. In any complete normed
-field extension, the zeros of `f` in the closed disc of radius `r`, counted with multiplicity,
-number at most `d`. -/
-theorem IsDistinguished.card_zeroMultiset_le (hd : IsDistinguished r d f)
-    (hfr : f.IsRestricted r) : (f.zeroMultiset r L).card ≤ d := by
-  rcases le_or_gt r 0 with hr | hr
-  · classical
-    suffices h : f.zeroMultiset r L = 0 by simp [h]
-    refine _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq (by simp) fun x hx ↦ ?_
-    obtain rfl := le_antisymm hr ((norm_nonneg x).trans hx)
-    obtain rfl := norm_le_zero_iff.mp hx
-    rw [_root_.PowerSeries.taylor_zero, Multiset.count_zero, Nat.cast_zero, ← not_ne_iff,
-      _root_.PowerSeries.order_ne_zero_iff_constCoeff_eq_zero]
-    simpa using hd.constantCoeff_ne_zero
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  rw [hd.zeroMultiset_eq_roots_map hr he hP hf]
-  exact (Polynomial.card_roots' _).trans
-    (Polynomial.natDegree_map_le.trans hP.natDegree_eq.le)
-
-/-- **At most `l` zeros in the open disc.** Let `f` be a power series over a complete ultrametric
+/-- **At most `l` zeros in the open disc.** Let `f` be a power series over an ultrametric
 normed field, restricted at `r` with lowest dominant degree `l` there. In any complete normed
 field extension, the zeros of `f` in the open disc of radius `r`, counted with multiplicity, number
 at most `l`. -/
@@ -526,52 +563,72 @@ theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_le (hl : IsLowestDomin
   rcases le_or_gt r 0 with hr | hr
   · rw [Multiset.filter_eq_nil.mpr fun x _ hx ↦ (hx.trans_le hr).not_ge (norm_nonneg x)]
     simp
+  have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hl.ne_zero
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  rw [hd.zeroMultiset_eq_roots_map hr he hP hf]
-  exact hl.card_filter_roots_map_norm_lt_le hf
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L),
+    (hd.map (algebraMap K L) (norm_algebraMap' L)).zeroMultiset_eq_roots_map hr he hP hf]
+  exact (hl.map (algebraMap K L) (norm_algebraMap' L)).card_filter_roots_map_norm_lt_le hf
 
 variable [IsAlgClosed L]
 
-/-- **Exactly `d` zeros in the closed disc.** Let `f` be a power series over a complete ultrametric
-normed field, restricted at `r > 0` and distinguished of degree `d` there. In any algebraically
+/-- **Exactly `d` zeros in the closed disc.** Let `f` be a power series over an ultrametric
+normed field, restricted at `r ≥ 0` and distinguished of degree `d` there. In any algebraically
 closed complete normed field extension, the zeros of `f` in the closed disc of radius `r`, counted
 with multiplicity, number exactly `d`. -/
-theorem IsDistinguished.card_zeroMultiset_eq (hd : IsDistinguished r d f) (hr : 0 < r)
+theorem IsDistinguished.card_zeroMultiset_eq (hd : IsDistinguished r d f) (hr : 0 ≤ r)
     (hfr : f.IsRestricted r) : (f.zeroMultiset r L).card = d := by
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  exact hd.card_zeroMultiset_eq_of_splits hr he hP hf (IsAlgClosed.splits _)
+  rcases hr.eq_or_lt with rfl | hr
+  · obtain rfl := hd.eq_zero_of_radius_eq_zero
+    exact Nat.le_zero.mp (hd.card_zeroMultiset_le hfr)
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L)]
+  exact (hd.map (algebraMap K L) (norm_algebraMap' L)).card_zeroMultiset_eq_of_splits hr he hP hf
+    (IsAlgClosed.splits _)
 
-/-- **Exactly `l` zeros in the open disc.** Let `f` be a power series over a complete ultrametric
-normed field, restricted at `r > 0` with lowest dominant degree `l` there. In any algebraically
+/-- **Exactly `l` zeros in the open disc.** Let `f` be a power series over an ultrametric
+normed field, restricted at `r ≥ 0` with lowest dominant degree `l` there. In any algebraically
 closed complete normed field extension, the zeros of `f` in the open disc of radius `r`, counted
 with multiplicity, number exactly `l`. -/
 theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_eq (hl : IsLowestDominant r l f)
-    (hr : 0 < r) (hfr : f.IsRestricted r) : ((f.zeroMultiset r L).filter (‖·‖ < r)).card = l := by
+    (hr : 0 ≤ r) (hfr : f.IsRestricted r) : ((f.zeroMultiset r L).filter (‖·‖ < r)).card = l := by
+  rcases hr.eq_or_lt with rfl | hr
+  · obtain rfl : l = 0 := by
+      by_contra h
+      simpa [← hl.norm_coeff_mul_pow_eq, zero_pow h] using hl.gaussNorm_pos
+    exact Nat.le_zero.mp (hl.card_filter_zeroMultiset_norm_lt_le hfr)
+  have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hl.ne_zero
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  exact hl.card_filter_zeroMultiset_norm_lt_eq_of_splits hd hr he hP hf (IsAlgClosed.splits _)
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L)]
+  exact (hl.map (algebraMap K L) (norm_algebraMap' L)).card_filter_zeroMultiset_norm_lt_eq_of_splits
+    (hd.map (algebraMap K L) (norm_algebraMap' L)) hr he hP hf (IsAlgClosed.splits _)
 
-/-- **Exactly `d - l` zeros on the sphere.** Let `f` be a power series over a complete ultrametric
-normed field, restricted at `r > 0`, distinguished of degree `d` and with lowest dominant degree
+/-- **Exactly `d - l` zeros on the sphere.** Let `f` be a power series over an ultrametric
+normed field, restricted at `r ≥ 0`, distinguished of degree `d` and with lowest dominant degree
 `l` there. In any algebraically closed complete normed field extension, the zeros `x` of `f` with
 `‖x‖ = r`, counted with multiplicity, number exactly `d - l`. -/
 theorem card_filter_zeroMultiset_norm_eq_eq (hd : IsDistinguished r d f)
-    (hl : IsLowestDominant r l f) (hr : 0 < r) (hfr : f.IsRestricted r) :
+    (hl : IsLowestDominant r l f) (hr : 0 ≤ r) (hfr : f.IsRestricted r) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card = d - l := by
-  obtain ⟨e, P, he, hP, hf⟩ :=
-    hd.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd.coeff_ne_zero) hr hfr
-  exact card_filter_zeroMultiset_norm_eq_eq_of_splits hd hl hr he hP hf (IsAlgClosed.splits _)
+  rcases hr.eq_or_lt with rfl | hr
+  · obtain rfl := hd.eq_zero_of_radius_eq_zero
+    rw [Nat.zero_sub, ← Nat.le_zero]
+    exact (Multiset.card_le_card (Multiset.filter_le ..)).trans (hd.card_zeroMultiset_le hfr)
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L)]
+  exact card_filter_zeroMultiset_norm_eq_eq_of_splits
+    (hd.map (algebraMap K L) (norm_algebraMap' L)) (hl.map (algebraMap K L) (norm_algebraMap' L))
+    hr he hP hf (IsAlgClosed.splits _)
 
 /-- **The disc polynomial over an algebraically closed field.** If `f = P * U` is the normalised
-preparation of `f` on the closed disc of radius `r > 0` over an algebraically closed complete
+preparation of `f` on the closed disc of radius `r ≥ 0` over an algebraically closed complete
 ultrametric normed field `K`, then `P` is the product of the factors `1 - α⁻¹ X` over the zeros
 `α` of `f` in that disc, counted with multiplicity. -/
-theorem IsDiscPreparation.eq_prod_zeroMultiset [IsAlgClosed K] {U : PowerSeries K}
-    (h : IsDiscPreparation r d f P U) (hr : 0 < r) :
+theorem IsDiscPreparation.eq_prod_zeroMultiset [CompleteSpace K] [IsAlgClosed K] {U : PowerSeries K}
+    (h : IsDiscPreparation r d f P U) (hr : 0 ≤ r) :
     P = ((f.zeroMultiset r K).map fun α ↦ 1 - Polynomial.C α⁻¹ * Polynomial.X).prod := by
   simpa using h.map_eq_prod_zeroMultiset (L := K) hr (IsAlgClosed.splits _)
 
@@ -580,7 +637,8 @@ coefficient `1` over an algebraically closed complete ultrametric normed field `
 `r > 0`. Then the product of the factors `1 - α⁻¹ X` over the zeros `α` of `f` in the closed disc
 of radius `r`, counted with multiplicity, is the polynomial factor of the normalised preparation
 of `f` on that disc. -/
-theorem _root_.PowerSeries.IsRestricted.exists_isDiscPreparation_prod_zeroMultiset [IsAlgClosed K]
+theorem _root_.PowerSeries.IsRestricted.exists_isDiscPreparation_prod_zeroMultiset
+    [CompleteSpace K] [IsAlgClosed K]
     (hfr : f.IsRestricted r) (hr : 0 < r) (h0 : _root_.PowerSeries.constantCoeff f = 1) :
     ∃ (d : ℕ) (U : PowerSeries K), IsDiscPreparation r d f
       ((f.zeroMultiset r K).map fun α ↦ 1 - Polynomial.C α⁻¹ * Polynomial.X).prod U := by
@@ -589,6 +647,6 @@ theorem _root_.PowerSeries.IsRestricted.exists_isDiscPreparation_prod_zeroMultis
     simp at h0
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
   obtain ⟨P, U, h⟩ := hd.exists_isDiscPreparation hr hfr h0
-  exact ⟨d, U, h.eq_prod_zeroMultiset hr ▸ h⟩
+  exact ⟨d, U, h.eq_prod_zeroMultiset hr.le ▸ h⟩
 
 end TauCeti.PowerSeries

@@ -224,7 +224,7 @@ namespace PowerSeries
 
 section ZeroMultiset
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
   (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) (L : Type*) [NormedField L] [NormedAlgebra K L]
   [CompleteSpace L] [IsAlgClosed L] {f : K⟦X⟧}
@@ -242,7 +242,7 @@ theorem newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq {σ : ℝ} {
     hface
   rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hface,
     TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq hu hl
-      (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ)
+      (Real.rpow_nonneg (zero_le_one.trans hb.le) σ)
       (isRestricted_of_isFiniteFace_newtonPolygon f v hb hv hface)]
 
 /-- **Slope multiplicities of entire series count zeros.** For a nonzero entire series `f` and any

@@ -192,14 +192,9 @@ theorem IsDistinguished.card_filter_roots_norm_le_le
       intro x hx hxc
       have hc0 : c = 0 := le_antisymm hc ((norm_nonneg x).trans hxc)
       have hx0 : x = 0 := norm_le_zero_iff.mp (hc0 ▸ hxc)
-      have hd : d = 0 := by
-        by_contra hd
-        have := hP.gaussNorm_pos
-        rw [← hP.norm_coeff_mul_pow_eq, hc0, zero_pow hd, mul_zero] at this
-        exact lt_irrefl _ this
-      subst hd hx0
-      have hne : P.coeff 0 ≠ 0 := by simpa using hP.coeff_ne_zero
-      exact hne (by rw [Polynomial.coeff_zero_eq_eval_zero]; exact (Polynomial.mem_roots'.mp hx).2)
+      subst hc0 hx0
+      exact hP.constantCoeff_ne_zero (by simpa using
+        Polynomial.coeff_zero_eq_zero_of_zero_isRoot (Polynomial.mem_roots'.mp hx).2)
     rw [Multiset.filter_eq_nil.mpr hroot]
     simp
 

@@ -75,7 +75,8 @@ open TauCeti.PowerSeries
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K] {f g : PowerSeries K}
 
-/-- **Countably many zeros.** A nonzero entire series over a complete ultrametric normed field `K`
+omit [CompleteSpace K] in
+/-- **Countably many zeros.** A nonzero entire series over an ultrametric normed field `K`
 has only countably many zeros in any complete normed field extension `L` of `K`: those in each
 closed disc form the finite zero multiset of `f` on that disc. -/
 theorem countable_setOf_evalAt_eq_zero {L : Type*} [NormedField L] [NormedAlgebra K L]
@@ -85,7 +86,7 @@ theorem countable_setOf_evalAt_eq_zero {L : Type*} [NormedField L] [NormedAlgebr
       ⋃ n : ℕ, {x | x ∈ f.zeroMultiset (n + 1) L} := by
     intro x hx
     obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
-    exact Set.mem_iUnion.mpr ⟨n, ((hf.isRestricted _).mem_zeroMultiset_iff (by positivity) hf0).mpr
+    exact Set.mem_iUnion.mpr ⟨n, ((hf.isRestricted _).mem_zeroMultiset_iff hf0).mpr
       ⟨hn.trans (by linarith), hx⟩⟩
   exact (Set.countable_iUnion fun n : ℕ ↦
     (Multiset.finite_toSet (f.zeroMultiset (n + 1) L)).countable).mono hset
@@ -109,10 +110,9 @@ theorem finite_setOf_norm_le_of_encard_le_order_taylor {ι L : Type*} [NormedFie
     (map_eq_zero_iff (algebraMap K L) (algebraMap K L).injective).mp
       (by simpa [F] using congrArg (_root_.PowerSeries.coeff n) h)
   set R : ℝ := max r 1
-  have hR0 : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right r 1)
   have hcount : ∀ i, ‖α i‖ ≤ R → {j : ι | α j = α i}.encard ≤ (F.zeroMultiset R L).count (α i) := by
     intro i hi
-    have ho := (hF.isRestricted R).order_taylor_eq_count_zeroMultiset (L := L) hR0 hF0 hi
+    have ho := (hF.isRestricted R).order_taylor_eq_count_zeroMultiset (L := L) hF0 hi
     simp only [Algebra.algebraMap_self, _root_.PowerSeries.map_id] at ho
     exact (hα i).trans_eq ho
   refine ((F.zeroMultiset R L).toFinset.finite_toSet.biUnion (t := fun x ↦ {j : ι | α j = x})
@@ -216,17 +216,16 @@ theorem eq_of_order_taylor_eq (hf : f.IsEntire) (hg : g.IsEntire) (hf0 : constan
     rintro rfl
     simp at hg0
   -- The zero multisets of `f` and `g` agree on every disc, so their product expansions agree.
-  have hz : ∀ᶠ r in atTop, f.zeroMultiset r K = g.zeroMultiset r K := by
-    filter_upwards [eventually_gt_atTop 0] with r hr
+  have hz (r : ℝ) : f.zeroMultiset r K = g.zeroMultiset r K := by
     classical
     refine _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq
       (fun z hz ↦ _root_.PowerSeries.norm_le_of_mem_zeroMultiset hz) fun x hx ↦ ?_
-    rw [← (hg.isRestricted r).order_taylor_eq_count_zeroMultiset hr hg0' hx]
+    rw [← (hg.isRestricted r).order_taylor_eq_count_zeroMultiset hg0' hx]
     simpa using h x
   exact congrArg Subtype.val (tendsto_nhds_unique_of_eventuallyEq
     (hf.tendsto_polynomialHom_prod_zeroMultiset hf0)
     (hg.tendsto_polynomialHom_prod_zeroMultiset hg0)
-    (hz.mono fun r hr ↦ by simp only [hr]))
+    (.of_forall fun r ↦ by simp only [hz r]))
 
 /-- **Entire series with the same zero divisor agree up to a nonzero constant.** Over an
 algebraically closed complete ultrametric normed field, two entire series with the same Taylor
@@ -284,10 +283,10 @@ theorem eq_prod_zeroMultiset_of_forall_norm_le (hf : f.IsEntire) (h0 : constantC
     simp at h0
   -- Beyond `R` the zero multisets, hence the product expansions, are constant.
   have hz : ∀ᶠ r in atTop, f.zeroMultiset r K = f.zeroMultiset R K := by
-    filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop R] with r hr hRr
+    filter_upwards [eventually_ge_atTop R] with r hRr
     rw [← (hf.isRestricted r).filter_zeroMultiset_eq hRr, eq_comm, Multiset.filter_eq_self]
     intro x hx
-    have hx' := ((hf.isRestricted r).mem_zeroMultiset_iff hr hf0).mp hx
+    have hx' := ((hf.isRestricted r).mem_zeroMultiset_iff hf0).mp hx
     exact hR x (by simpa using hx'.2)
   have := congrArg Subtype.val (tendsto_nhds_unique_of_eventuallyEq
     (hf.tendsto_polynomialHom_prod_zeroMultiset h0) (tendsto_const_nhds (x := IsEntire.polynomialHom

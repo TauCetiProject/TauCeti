@@ -141,20 +141,13 @@ variable {K L : Type*} [NormedField K] [IsUltrametricDist K]
 
 omit [IsUltrametricDist K] [CompleteSpace L] in
 /-- At a radius `c ≤ 0` a distinguished series has no zero of norm at most `c`: such a point is
-`0` and the radius is `0`, where the distinguished degree is `0`, so the constant coefficient is
-nonzero. -/
+`0` and the radius is `0`, where the constant coefficient is nonzero. -/
 private theorem IsDistinguished.evalAt_ne_zero_of_nonpos (hf : IsDistinguished c s f)
     (hc : c ≤ 0) {x : L} (hx : ‖x‖ ≤ c) : f.evalAt x ≠ 0 := by
-  have hx0 : x = 0 := norm_le_zero_iff.mp (hx.trans hc)
-  have hc0 : c = 0 := le_antisymm hc ((norm_nonneg x).trans hx)
-  have hs : s = 0 := by
-    by_contra hs
-    have := hf.gaussNorm_pos
-    rw [← hf.norm_coeff_mul_pow_eq, hc0, zero_pow hs, mul_zero] at this
-    exact lt_irrefl _ this
-  rw [hx0, _root_.PowerSeries.evalAt_at_zero, map_ne_zero_iff _ (algebraMap K L).injective,
-    ← _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, ← hs]
-  exact hf.coeff_ne_zero
+  obtain rfl : x = 0 := norm_le_zero_iff.mp (hx.trans hc)
+  obtain rfl : c = 0 := le_antisymm hc ((norm_nonneg _).trans hx)
+  rw [_root_.PowerSeries.evalAt_at_zero, map_ne_zero_iff _ (algebraMap K L).injective]
+  exact hf.constantCoeff_ne_zero
 
 /-- **Strassmann's theorem.** Let `f` be a power series over an ultrametric normed field
 `K`, restricted at a radius `c` and distinguished of degree `s` there, that is, `s` is the

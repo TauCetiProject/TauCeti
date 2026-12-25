@@ -392,6 +392,16 @@ theorem IsDistinguished.ne_zero (hf : IsDistinguished c s f) : f ≠ 0 := by
 theorem IsDistinguished.coeff_ne_zero (hf : IsDistinguished c s f) : f.coeff s ≠ 0 := fun h ↦ by
   simpa [← hf.norm_coeff_mul_pow_eq, h] using hf.gaussNorm_pos
 
+/-- At the radius `0` only the constant term counts, so the distinguished degree is `0`. -/
+theorem IsDistinguished.eq_zero_of_radius_eq_zero (hf : IsDistinguished 0 s f) : s = 0 := by
+  by_contra hs
+  simpa [← hf.norm_coeff_mul_pow_eq, zero_pow hs] using hf.gaussNorm_pos
+
+/-- At the radius `0` only the constant term counts, so a distinguished series has a nonzero one. -/
+theorem IsDistinguished.constantCoeff_ne_zero (hf : IsDistinguished 0 s f) :
+    _root_.PowerSeries.constantCoeff f ≠ 0 := fun h ↦ by
+  simpa [_root_.PowerSeries.gaussNorm_zero_right, h] using hf.gaussNorm_pos
+
 /-- The weighted coefficient norms of a distinguished series are bounded above. -/
 theorem IsDistinguished.hasGaussNorm (hf : IsDistinguished c s f) :
     f.HasGaussNorm norm c := by

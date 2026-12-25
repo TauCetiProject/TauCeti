@@ -25,10 +25,10 @@ regions, counted with multiplicity.
 The zeros themselves move under the perturbation: `X` and `X - c` with `0 < ‖c‖ < r` each have
 one zero in the open disc of radius `r`, at different points. Only the counts are stable.
 
-Without a splitting hypothesis on the disc polynomials, both series are prepared over a complete
-`K`, and the counts agree in every algebraically closed complete extension `L`, for instance `ℂ_p`
-over `ℚ_p`. The strict inequality is necessary: `1` and `1 - X / a` with `‖a‖ = r` differ by a
-series of Gauss norm `1 = ‖1‖_r`, and the second has a zero on the sphere while the first has none.
+Without a splitting hypothesis on the disc polynomials, both series are prepared over `L`, and the
+counts agree in every algebraically closed complete extension `L`, for instance `ℂ_p` over `ℚ_p`.
+The strict inequality is necessary: `1` and `1 - X / a` with `‖a‖ = r` differ by a series of Gauss
+norm `1 = ‖1‖_r`, and the second has a zero on the sphere while the first has none.
 
 ## Main results
 
@@ -39,8 +39,8 @@ series of Gauss norm `1 = ‖1‖_r`, and the second has a zero on the sphere wh
   on the sphere, in an extension where both disc polynomials split.
 * `TauCeti.PowerSeries.card_zeroMultiset_eq_of_gaussNorm_sub_lt`,
   `TauCeti.PowerSeries.card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt` and
-  `TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt`: the same over a
-  complete `K`, in every algebraically closed complete extension.
+  `TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt`: the same in
+  every algebraically closed complete extension.
 
 ## References
 
@@ -128,9 +128,9 @@ end Splits
 
 section IsAlgClosed
 
-variable [CompleteSpace K] [IsAlgClosed L]
+variable [IsAlgClosed L]
 
-/-- **Closed-disc zero counts are stable.** Let `f` and `g` be power series over a complete
+/-- **Closed-disc zero counts are stable.** Let `f` and `g` be power series over an
 ultrametric normed field, restricted at `r > 0`, with `‖f - g‖_r < ‖f‖_r`. In any algebraically
 closed complete normed field extension, `f` and `g` have the same number of zeros in the closed
 disc of radius `r`, counted with multiplicity. -/
@@ -141,9 +141,9 @@ theorem card_zeroMultiset_eq_of_gaussNorm_sub_lt (hr : 0 < r) (hfr : f.IsRestric
   have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr (ne_zero_of_gaussNorm_sub_lt h)
   have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hd
-  rw [hd.card_zeroMultiset_eq hr hfr, hd'.card_zeroMultiset_eq hr hgr]
+  rw [hd.card_zeroMultiset_eq hr.le hfr, hd'.card_zeroMultiset_eq hr.le hgr]
 
-/-- **Open-disc zero counts are stable.** Let `f` and `g` be power series over a complete
+/-- **Open-disc zero counts are stable.** Let `f` and `g` be power series over an
 ultrametric normed field, restricted at `r > 0`, with `‖f - g‖_r < ‖f‖_r`. In any algebraically
 closed complete normed field extension, `f` and `g` have the same number of zeros in the open
 disc of radius `r`, counted with multiplicity. -/
@@ -156,9 +156,10 @@ theorem card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt (hr : 0 < r)
   have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
   obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr (ne_zero_of_gaussNorm_sub_lt h)
   have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
-  rw [hl.card_filter_zeroMultiset_norm_lt_eq hr hfr, hl'.card_filter_zeroMultiset_norm_lt_eq hr hgr]
+  rw [hl.card_filter_zeroMultiset_norm_lt_eq hr.le hfr,
+    hl'.card_filter_zeroMultiset_norm_lt_eq hr.le hgr]
 
-/-- **Sphere zero counts are stable.** Let `f` and `g` be power series over a complete ultrametric
+/-- **Sphere zero counts are stable.** Let `f` and `g` be power series over an ultrametric
 normed field, restricted at `r > 0`, with `‖f - g‖_r < ‖f‖_r`. In any algebraically closed
 complete normed field extension, `f` and `g` have the same number of zeros `x` with `‖x‖ = r`,
 counted with multiplicity. -/
@@ -172,9 +173,9 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt (hr : 0 < r)
   have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
   obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr hf0
-  rw [card_filter_zeroMultiset_norm_eq_eq hd hl hr hfr,
+  rw [card_filter_zeroMultiset_norm_eq_eq hd hl hr.le hfr,
     card_filter_zeroMultiset_norm_eq_eq ((isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn
-      h).mp hd) ((isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl) hr hgr]
+      h).mp hd) ((isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl) hr.le hgr]
 
 end IsAlgClosed
 

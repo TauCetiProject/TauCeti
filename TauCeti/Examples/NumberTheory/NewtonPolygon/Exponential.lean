@@ -238,7 +238,7 @@ theorem zeroMultiset_exp {r : ℝ} (hr0 : 0 < r) (hr : r < amiceRadius p 0) :
   have hres : (exp ℚ_[p]).IsRestricted r := isRestricted_exp_iff.mpr (by rwa [abs_of_pos hr0])
   have hne : exp ℚ_[p] ≠ 0 := fun h ↦ by simpa using congrArg (constantCoeff ·) h
   refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  obtain ⟨hxr, hx0⟩ := (hres.mem_zeroMultiset_iff hr0 hne).mp hx
+  obtain ⟨hxr, hx0⟩ := (hres.mem_zeroMultiset_iff hne).mp hx
   rw [evalAt_map_algebraMap] at hx0
   exact evalAt_exp_ne_zero (hxr.trans_lt hr) hx0
 

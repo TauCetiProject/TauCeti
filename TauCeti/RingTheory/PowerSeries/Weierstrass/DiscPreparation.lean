@@ -124,6 +124,25 @@ theorem ne_zero (h : IsDiscPreparation r d f P U) : P ≠ 0 := by
   rintro rfl
   simpa using h.coeff_zero_eq_one
 
+omit [IsUltrametricDist K] in
+/-- A norm-preserving homomorphism of coefficient fields preserves normalised disc preparations. -/
+theorem map {L : Type*} [NormedField L] (h : IsDiscPreparation r d f P U) (φ : K →+* L)
+    (hφ : ∀ a, ‖φ a‖ = ‖a‖) :
+    IsDiscPreparation r d (_root_.PowerSeries.map φ f) (P.map φ) (_root_.PowerSeries.map φ U) where
+  isDistinguished := h.isDistinguished.map φ hφ
+  natDegree_eq := by rw [Polynomial.natDegree_map, h.natDegree_eq]
+  coeff_zero_eq_one := by rw [Polynomial.coeff_map, h.coeff_zero_eq_one, map_one]
+  isRestricted := _root_.MvPowerSeries.isRestricted_map (C := 1) _ φ
+    (fun a ↦ by rw [hφ, one_mul]) h.isRestricted
+  constantCoeff_eq_one := by
+    rw [← _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, _root_.PowerSeries.coeff_map,
+      _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, h.constantCoeff_eq_one, map_one]
+  gaussNorm_sub_one_lt := by
+    rw [← map_one (_root_.PowerSeries.map φ), ← map_sub,
+      _root_.PowerSeries.gaussNorm_map_of_norm_eq φ hφ]
+    exact h.gaussNorm_sub_one_lt
+  eq_mul := by rw [h.eq_mul, map_mul, Polynomial.polynomial_map_coe]
+
 /-- The series factor of a normalised disc preparation has Gauss norm `1`. -/
 theorem gaussNorm_eq_one (h : IsDiscPreparation r d f P U) : U.gaussNorm norm r = 1 :=
   gaussNorm_eq_one_of_gaussNorm_sub_one_lt h.isRestricted h.gaussNorm_sub_one_lt
