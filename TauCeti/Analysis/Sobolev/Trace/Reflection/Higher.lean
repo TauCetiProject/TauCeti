@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Coefficients
 public import TauCeti.Analysis.Calculus.ContDiff.GlueHalfLine
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Matching the normal derivatives of a higher-order reflection
@@ -105,11 +106,9 @@ theorem iteratedDeriv_higherReflection_zero {k n i : ℕ} (hn : n < k) (hi : i �
     iteratedDeriv i (higherReflection k f) 0 = iteratedDeriv i f 0 := by
   have heq : EqOn (higherReflection k f) f (Ici 0) := fun _ ht ↦
     higherReflection_of_nonneg k f ht
-  rw [← iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
-    ((hf.higherReflection hn).of_le (by exact_mod_cast hi)).contDiffAt (by simp),
-    ← iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
-      (hf.of_le (by exact_mod_cast hi)).contDiffAt (by simp)]
-  exact iteratedDerivWithin_congr heq (by simp)
+  exact (uniqueDiffOn_Ici 0).iteratedDeriv_eq_of_eqOn
+    ((hf.higherReflection hn).of_le (by exact_mod_cast hi)).contDiffAt
+    (hf.of_le (by exact_mod_cast hi)).contDiffAt heq (by simp)
 
 /-- Every polynomial normal slice of degree less than `k` is reproduced by the extension. -/
 theorem higherReflection_eval_eq {k : ℕ} (P : ℝ[X]) (hP : P.degree < k) :
