@@ -49,9 +49,9 @@ onto a reduced differential on the free module on the old generators, whose coef
 Schur complements of the pivot block (`LinearMap.blockElimination_single_apply`)
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipContraction`), and its inclusion
 identifies the homology of the reduced complex with the hat homology of the new diagram
-(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipHomologyEquiv`). Comparing the reduced
-differential with the hat differential of the original diagram needs the coefficients of the hat
-differential between old and new generators, which are not computed here.
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipHomologyEquiv`). The reduced
+differential is compared with the hat differential of the original diagram in the module
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Invariance`.
 
 ## Main definitions
 
@@ -62,6 +62,8 @@ differential between old and new generators, which are not computed here.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.exists_isStrictOrder_fingerMoveTipGenerators`:
+  the counted domains from generators of `K` to generators of `L` are triangular.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_fingerMove`: the
   pivot block of the hat differential at the pairs of new generators is bijective.
 
@@ -122,24 +124,32 @@ section Cancellation
 
 variable [DecidableEq Region] [Fintype Point] [Fintype Region] {H hP}
 
-/-- The hat differential has coefficient one from a generator using the second new point to its
-partner, when the original diagram is weakly admissible. -/
-private theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
+/-- The tip of the finger is the only domain counted from a generator using the second new point to
+its partner, when the original diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatDomains_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
     (χ : Region → ℤ) (e : ℤ) (g : H.fingerMoveTipGenerators hP 1) :
-    (H.fingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e) g
-      (H.fingerMoveTipEquiv hP 1 0 g) = 1 := by
-  have h := hW.hatCoefficient_fingerMoveTipGenerator_one_zero (hP := hP) (y := g)
+    (H.fingerMove hP).hatDomains (H.fingerMoveEuler P χ e) g
+      (H.fingerMoveTipEquiv hP 1 0 g) = {Pi.single (Sum.inr 1) 1} := by
+  have h := hW.hatDomains_fingerMoveTipGenerator_one_zero (hP := hP) (y := g)
     (hy := fst_alpha_of_mem_fingerMoveTipGenerators g.property) χ e
   rw [coe_fingerMoveTipEquiv_apply]
   rwa [fingerMoveTipGenerator_eq_self g.property] at h
 
+/-- The hat differential has coefficient one from a generator using the second new point to its
+partner, when the original diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
+    (χ : Region → ℤ) (e : ℤ) (g : H.fingerMoveTipGenerators hP 1) :
+    (H.fingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e) g
+      (H.fingerMoveTipEquiv hP 1 0 g) = 1 := by
+  rw [hatCoefficient_def, hW.hatDomains_fingerMoveTipEquiv, Set.ncard_singleton, Nat.cast_one]
+
 /-- A domain counted by the hat differential from a generator `g` using the second new point to
 the partner of another one `g'`, minus the tip of the finger, makes `g` precede `g'`. -/
-private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 → ℤ)
+private theorem tipPrecedes_of_nonempty_hatDomains (χ' : Region ⊕ Fin 2 → ℤ)
     {g g' : H.fingerMoveTipGenerators hP 1} (hgg' : g ≠ g')
-    (h : (H.fingerMove hP).hatCoefficient χ' g (H.fingerMoveTipEquiv hP 1 0 g') ≠ 0) :
+    (h : ((H.fingerMove hP).hatDomains χ' g (H.fingerMoveTipEquiv hP 1 0 g')).Nonempty) :
     TipPrecedes (g : (H.fingerMove hP).Generator) g' := by
-  obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero h
+  obtain ⟨D, hD⟩ := h
   obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   set T : Region ⊕ Fin 2 → ℤ := Pi.single (Sum.inr 1) 1
   -- The tip joins `g'` to its partner, so removing it from `D` gives a domain from `g` to `g'`.
@@ -166,6 +176,21 @@ private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
   exact isDomainBetween_zero_iff.mp (hzero ▸ hE)
 
 variable (hP) in
+/-- **The counted domains between new generators are triangular.** When the original diagram is
+weakly admissible, there is a strict order on the generators using the second new point such that
+domains are counted from one of them to the partner of another only if the first precedes the
+second. -/
+theorem WeaklyAdmissible.exists_isStrictOrder_fingerMoveTipGenerators (hW : H.WeaklyAdmissible) :
+    ∃ s : H.fingerMoveTipGenerators hP 1 → H.fingerMoveTipGenerators hP 1 → Prop,
+      IsStrictOrder _ s ∧ ∀ (χ' : Region ⊕ Fin 2 → ℤ) (g g' : H.fingerMoveTipGenerators hP 1),
+        g ≠ g' →
+          ((H.fingerMove hP).hatDomains χ' g (H.fingerMoveTipEquiv hP 1 0 g')).Nonempty → s g g' :=
+  ⟨fun g g' => TipPrecedes (g : (H.fingerMove hP).Generator) g',
+    { irrefl := fun g => hW.not_tipPrecedes_self (g : (H.fingerMove hP).Generator)
+      trans := fun _ _ _ => TipPrecedes.trans },
+    fun χ' _ _ => tipPrecedes_of_nonempty_hatDomains χ'⟩
+
+variable (hP) in
 /-- **The pairs of new generators can be cancelled.** When the original diagram is weakly
 admissible, the block of the hat differential of the diagram after a finger move, from the chains
 on the generators using the second new point to the coefficients on those using the first, is
@@ -175,16 +200,13 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_fingerMove (hW : H.Weak
     Function.Bijective (((H.fingerMove hP).hatDifferential
       (H.fingerMoveEuler P χ e)).blockEliminationPivot (H.fingerMoveTipGenerators hP 1)
         (H.fingerMoveTipGenerators hP 0)) := by
-  let r (g g' : H.fingerMoveTipGenerators hP 1) : Prop :=
-    TipPrecedes (g : (H.fingerMove hP).Generator) g'
-  have : IsTrans _ r := ⟨fun _ _ _ => TipPrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_tipPrecedes_self (g : (H.fingerMove hP).Generator)⟩
-  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r)
+  obtain ⟨s, _, hs⟩ := hW.exists_isStrictOrder_fingerMoveTipGenerators hP
+  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := s)
     (H.fingerMoveTipEquiv hP 1 0) (fun g => ?_) (fun g g' hgg' h => ?_)
   · rw [hatDifferential_single_apply, one_mul, hW.hatCoefficient_fingerMoveTipEquiv χ e g]
     exact isUnit_one
   · rw [hatDifferential_single_apply, one_mul] at h
-    exact tipPrecedes_of_hatCoefficient_ne_zero _ hgg' h
+    exact hs _ g g' hgg' (nonempty_hatDomains_of_hatCoefficient_ne_zero h)
 
 variable (hW : H.WeaklyAdmissible) (hP) (χ : Region → ℤ) (e : ℤ)
   (hd : (H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ

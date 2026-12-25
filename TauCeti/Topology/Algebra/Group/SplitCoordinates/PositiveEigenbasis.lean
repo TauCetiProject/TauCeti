@@ -56,14 +56,16 @@ noncomputable def splitCoordinates (hρ : Topology.IsEmbedding ρ) :
     split
     · exact one_ne_zero
     · exact (A.eigenvalue_pos i).ne'
-  scale_eq_one i h := ite_eq_left h
+  scale_eq_one i h := ite_eq_left (by
+    simpa only [Module.Basis.equivFunL_apply, Module.Basis.equivFun_apply,
+      MonoidHom.comp_apply, Units.coeHom_apply] using h)
   diagonal g i := by
+    simp only [Module.Basis.equivFunL_apply, MonoidHom.comp_apply, Units.coeHom_apply]
     split
     · next hz =>
-      rw [one_mul]
-      exact (hz _).trans (hz g).symm
-    · simp only [Module.Basis.equivFunL_apply, MonoidHom.comp_apply, Units.coeHom_apply]
-      rw [← A.b.repr_apply_eq_mul_of_apply_eq_smul A.b A.apply_basis,
+      simp only [Module.Basis.equivFun_apply] at hz
+      rw [one_mul, hz, hz]
+    · rw [← A.b.repr_apply_eq_mul_of_apply_eq_smul A.b A.apply_basis,
         map_sub (Units.conjLinear ℝ (ρ s))]
       simp [conj_apply, Units.conjLinear_apply, mul_assoc]
 
