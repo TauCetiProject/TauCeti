@@ -143,6 +143,23 @@ theorem lattice_quotientModel :
     (Λ.quotientModel W hW).lattice = Λ.lattice.map (W.mkQ.restrictScalars O) :=
   (rfl)
 
+variable {S T : IntegralModel O ρ}
+
+/-- Enlarging the lattice enlarges its image in the quotient representation. -/
+theorem quotientModel_mono (h : S ≤ T) :
+    S.quotientModel W hW ≤ T.quotientModel W hW := by
+  rw [← lattice_le_lattice, lattice_quotientModel, lattice_quotientModel]
+  exact Submodule.map_mono (lattice_le_lattice.mpr h)
+
+/-- If `c` carries the lattice of `S` into that of `T`, it carries the image of `S` in
+`V / W` into the image of `T`. -/
+theorem smul_mem_quotientModel (c : E) (hc : ∀ x ∈ S.lattice, c • x ∈ T.lattice) :
+    ∀ x ∈ (S.quotientModel W hW).lattice, c • x ∈ (T.quotientModel W hW).lattice := by
+  rw [lattice_quotientModel, lattice_quotientModel]
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨c • x, hc x hx, ?_⟩
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, map_smul]
+
 /-- The surjection from the original lattice onto its quotient model. -/
 def quotientProjection : Λ.lattice →ₗ[O] (Λ.quotientModel W hW).lattice :=
   (W.mkQ.restrictScalars O).submoduleMap Λ.lattice

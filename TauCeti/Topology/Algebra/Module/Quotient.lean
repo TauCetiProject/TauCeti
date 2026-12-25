@@ -100,6 +100,13 @@ namespace Submodule.Quotient
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
   [SeparatelyContinuousAdd M]
 
+omit [SeparatelyContinuousAdd M] in
+/-- Multiplication by a fixed scalar remains continuous on the quotient by a submodule. -/
+instance continuousConstSMul [ContinuousConstSMul R M] (p : Submodule R M) :
+    ContinuousConstSMul R (M ⧸ p) where
+  continuous_const_smul r := p.isQuotientMap_mkQ.continuous_iff.mpr <|
+    (p.continuous_mkQ.comp (continuous_const_smul r)).congr fun x ↦ p.mkQ.map_smul r x
+
 /-- The quotient of a topological module by an open submodule is discrete. -/
 theorem discreteTopology_of_isOpen (p : Submodule R M) (hp : IsOpen (p : Set M)) :
     DiscreteTopology (M ⧸ p) :=
