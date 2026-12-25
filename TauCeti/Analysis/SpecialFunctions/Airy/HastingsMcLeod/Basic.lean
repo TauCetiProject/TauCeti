@@ -12,8 +12,10 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Transform
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.RankOne
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -471,19 +473,11 @@ theorem hasDerivAt_deriv_hastingsMcLeod (s : ℝ) :
 
 /-- The Hastings–McLeod function is smooth on the whole real line. -/
 theorem contDiff_hastingsMcLeod {n : ℕ∞} : ContDiff ℝ n hastingsMcLeod := by
-  -- By the equation, `q` and `q'` gain one derivative at a time.
-  have h (n : ℕ) : ContDiff ℝ n hastingsMcLeod ∧ ContDiff ℝ n (deriv hastingsMcLeod) := by
-    have hd : Differentiable ℝ (deriv hastingsMcLeod) := fun s ↦
-      (hasDerivAt_deriv_hastingsMcLeod s).differentiableAt
-    induction n with
-    | zero => exact ⟨contDiff_zero.2 continuous_hastingsMcLeod, contDiff_zero.2 hd.continuous⟩
-    | succ n ih =>
-      push_cast
-      refine ⟨contDiff_succ_iff_deriv.2 ⟨differentiable_hastingsMcLeod, by simp, ih.right⟩,
-        contDiff_succ_iff_deriv.2 ⟨hd, by simp, ?_⟩⟩
-      rw [funext fun s ↦ (hasDerivAt_deriv_hastingsMcLeod s).deriv]
-      exact (contDiff_id.mul ih.left).add (contDiff_const.mul (ih.left.pow 3))
-  exact (contDiff_infty.2 fun n ↦ (h n).left).of_le (mod_cast le_top)
+  -- The pair `(q, q')` solves a first-order equation with polynomial right-hand side.
+  have h : ContDiff ℝ (n + 1) fun s ↦ (hastingsMcLeod s, deriv hastingsMcLeod s) :=
+    contDiff_succ_of_hasDerivAt (X := fun s u ↦ (u.2, s * u.1 + 2 * u.1 ^ 3)) (by fun_prop) fun s ↦
+      (differentiable_hastingsMcLeod s).hasDerivAt.prodMk (hasDerivAt_deriv_hastingsMcLeod s)
+  exact (contDiff_fst.comp h).of_le le_self_add
 
 /-! ### Asymptotics at `∞` -/
 
@@ -540,13 +534,9 @@ theorem tendsto_hastingsMcLeod_div_airyAi :
     (Real.airyAi_pos hs).ne')).1 isEquivalent_hastingsMcLeod
 
 /-- The Hastings–McLeod function is positive near `∞`. -/
-theorem eventually_hastingsMcLeod_pos : ∀ᶠ s in atTop, 0 < hastingsMcLeod s := by
-  have hAi : ∀ᶠ s in atTop, 0 < Real.airyAi s :=
-    (eventually_ge_atTop 0).mono fun s hs ↦ Real.airyAi_pos hs
-  obtain ⟨u, hu, h⟩ := isEquivalent_hastingsMcLeod.exists_eq_mul
-  filter_upwards [hAi, h, hu.eventually (lt_mem_nhds one_pos)] with s h1 h2 h3
-  rw [h2]
-  exact mul_pos h3 h1
+theorem eventually_hastingsMcLeod_pos : ∀ᶠ s in atTop, 0 < hastingsMcLeod s :=
+  isEquivalent_hastingsMcLeod.eventually_pos
+    ((eventually_ge_atTop 0).mono fun _ hs ↦ Real.airyAi_pos hs)
 
 /-- The Hastings–McLeod function decays superexponentially at `∞`. -/
 theorem superexponentialDecay_hastingsMcLeod : SuperexponentialDecay hastingsMcLeod :=
@@ -582,18 +572,9 @@ theorem airyResolventDiag_eq_integral (s : ℝ) :
 `q` is the Hastings–McLeod function. -/
 theorem integral_airyResolventDiag (s : ℝ) :
     ∫ x in Ioi s, airyResolventDiag x = ∫ x in Ioi s, (x - s) * hastingsMcLeod x ^ 2 := by
-  have hr := superexponentialDecay_airyResolventDiag
-  have hd (x : ℝ) : HasDerivAt (fun x ↦ (x - s) * airyResolventDiag x)
-      (airyResolventDiag x - (x - s) * hastingsMcLeod x ^ 2) x :=
-    (((hasDerivAt_id x).sub_const s).mul (hasDerivAt_airyResolventDiag x)).congr_deriv (by
-      rw [id_eq]
-      ring)
-  have hl : Tendsto (fun x ↦ (x - s) * airyResolventDiag x) atTop (𝓝 0) := by
-    simpa only [sub_mul, smul_eq_mul] using (hr.id_smul.sub (hr.const_smul s)).tendsto_zero
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s) (fun x _ ↦ hd x)
-    ((hr.integrableOn_Ioi s).sub (integrableOn_sub_mul_hastingsMcLeod_sq s)) hl
-  rw [integral_sub (hr.integrableOn_Ioi s) (integrableOn_sub_mul_hastingsMcLeod_sq s)] at h
-  simpa [sub_eq_zero] using h
+  simp only [airyResolventDiag_eq_integral]
+  simpa using (integral_Ioi_integral_Ioi_pow_smul (g := fun x ↦ hastingsMcLeod x ^ 2) (t := s)
+    (j := 0) (by simpa using integrableOn_sub_mul_hastingsMcLeod_sq s)).right
 
 /-- The diagonal resolvent kernel of the Airy kernel on `(s, ∞)` is positive. -/
 theorem airyResolventDiag_pos (s : ℝ) : 0 < airyResolventDiag s := by

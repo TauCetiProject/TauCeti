@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Compound
 import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
 import TauCeti.MeasureTheory.Integral.Determinant.Andreief
 
@@ -75,22 +76,19 @@ theorem integral_det_submatrix_sum_mul (h : ∀ i j, Integrable (fun x ↦ φ i 
     rw [← det_transpose]
     rfl
   simp_rw [hdet]
-  rw [integral_finsetSum _ fun T _ ↦ integrable_det_mul_det (hG T), Finset.mul_sum]
+  rw [integral_finsetSum _ fun T _ ↦ integrable_det_mul_det (hG T)]
   have hminor (T : Set.powersetCard ι n) :
       ∫ x : Fin n → S, (Matrix.of fun i j ↦ φ (Set.powersetCard.ofFinEmbEquiv.symm T i) (x j)).det *
           (Matrix.of fun i j ↦ ψ (Set.powersetCard.ofFinEmbEquiv.symm T i) (x j)).det
         ∂(Measure.pi fun _ ↦ μ) =
-      n.factorial * (Matrix.of fun i j ↦ ∫ x, φ i x * ψ j x ∂μ).principalMinor T.val := by
-    rw [integral_det_mul_det (hG T), Fintype.card_fin, principalMinor_def]
-    congr 1
-    refine det_submatrix_eq_of_range_eq (Set.powersetCard.ofFinEmbEquiv.symm T).injective
-      (s := (T.val : Set ι)) ?_ (Matrix.of fun i j ↦ ∫ x, φ i x * ψ j x ∂μ)
-    ext i
-    exact Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem T i
-  simp_rw [hminor]
-  exact (Finset.sum_subtype (powersetCard n univ) (p := (· ∈ Set.powersetCard ι n))
-    (fun s ↦ by simp [Set.powersetCard.mem_iff])
-    fun s ↦ (n.factorial : 𝕜) * principalMinor _ s).symm
+      n.factorial * (Matrix.of fun i j ↦ ∫ x, φ i x * ψ j x ∂μ).compound n T T := by
+    rw [integral_det_mul_det (hG T), Fintype.card_fin, compound_apply]
+    rfl
+  simp_rw [hminor, ← Finset.mul_sum, principalMinor_def]
+  congr 1
+  -- The sum of the diagonal entries of the compound matrix is its trace.
+  convert trace_compound (Matrix.of fun i j ↦ ∫ x, φ i x * ψ j x ∂μ) n
+  rfl
 
 /-- **The Fredholm determinant of a finite-rank kernel.** If the products `φᵢ ψⱼ` are integrable,
 then for `K(x, y) = ∑ₖ φₖ(x) ψₖ(y)`, `det(I - K) = det (1 - [∫ φᵢ ψⱼ dμ])`. -/

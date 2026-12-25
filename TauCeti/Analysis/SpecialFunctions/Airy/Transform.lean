@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.RankOne
@@ -180,17 +181,16 @@ private theorem memLp_damped (hκ : 0 < κ) : MemLp (damped f κ) 2 := by
   rwa [memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet]
 
 private theorem integral_norm_damped_sq_le (hκ : 0 < κ) : ∫ x, ‖damped f κ x‖ ^ 2 ≤ ‖f‖ ^ 2 := by
-  have h1 : (fun x ↦ ‖damped f κ x‖ ^ 2) =
-      (Ioi 0).indicator fun x ↦ (f x * Real.exp (-(κ * x))) ^ 2 := by
+  have h : (fun x ↦ ‖damped f κ x‖ ^ 2) =
+      (Ioi 0).indicator fun x ↦ (‖f x‖ * Real.exp (-(κ * x))) ^ 2 := by
     ext x
     by_cases hx : x ∈ Ioi (0 : ℝ)
-    · simp only [damped, indicator_of_mem hx, norm_real, Real.norm_eq_abs, sq_abs]
+    · simp only [damped, indicator_of_mem hx, norm_real, norm_mul, Real.norm_of_nonneg,
+        (Real.exp_pos _).le]
     · simp [damped, hx]
-  have h2 : ‖f‖ ^ 2 = ∫ x in Ioi 0, f x ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    simp [sq]
-  rw [h1, integral_indicator measurableSet_Ioi, h2]
-  refine integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _) (Lp.memLp f).integrable_sq ?_
+  rw [h, integral_indicator measurableSet_Ioi, ← Lp.integral_norm_sq_eq_norm_sq]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
+    ((Lp.memLp f).integrable_norm_pow two_ne_zero) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   rw [mul_pow]
   exact mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ (Real.exp_pos _).le

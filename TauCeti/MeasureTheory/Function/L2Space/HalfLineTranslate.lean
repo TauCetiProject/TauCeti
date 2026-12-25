@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -84,9 +85,8 @@ theorem coeFn_tailTranslate (hf : SuperexponentialDecay f) (t : ℝ) :
 theorem inner_tailTranslate (hf : SuperexponentialDecay f) (t : ℝ)
     (h : Lp ℝ 2 (volume.restrict (Ioi (0 : ℝ)))) :
     ⟪tailTranslate f t, h⟫ = ∫ x in Ioi 0, f (x + t) * h x := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ((hf.coeFn_tailTranslate t).mono fun x hx ↦ ?_)
-  simp [hx, mul_comm]
+  rw [hf.tailTranslate_eq_toLp, L2.toLp_inner_of_ae_eq _ .rfl]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm]
 
 /-- The inner product of two translates. -/
 theorem inner_tailTranslate_tailTranslate (hf : SuperexponentialDecay f)
