@@ -56,8 +56,9 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
 * `isNormallyHyperbolic_iff_smulCommutator_sq`: the condition on double commutators with functions.
 * `isNormallyHyperbolic_add_iff` and `IsNormallyHyperbolic.smul_rescale`: lower order terms, and
   multiplication by functions.
-* `IsNormallyHyperbolic.bijective_iff_dualForm_ne_zero` and
-  `IsNormallyHyperbolic.bijective_iff_restrict_ker_nondegenerate`: the characteristic covectors.
+* `IsNormallyHyperbolic.sectionPrincipalSymbol_bijective_iff_dualForm_ne_zero` and
+  `IsNormallyHyperbolic.sectionPrincipalSymbol_bijective_iff_restrict_ker_nondegenerate`: the
+  characteristic covectors.
 * `IsNormallyHyperbolic.isCharacteristicHypersurface_of_isNullHypersurface` and
   `IsNormallyHyperbolic.isCharacteristicHypersurface_iff_isNullHypersurface`: over a bundle of
   nonzero rank, null hypersurfaces are characteristic, and they are the only characteristic
@@ -66,8 +67,8 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
   `IsNormallyHyperbolic.isCharacteristicHypersurface_level_iff`: a hypersurface in a level of `u`,
   and the regular level set `{x ∈ U | u x = c}` itself, are characteristic exactly when
   `g⁻¹(du, du) = 0` on them.
-* `IsNormallyHyperbolic.bijective_of_forall_isSpacelike`: spacelike hypersurfaces are nowhere
-  characteristic.
+* `IsNormallyHyperbolic.sectionPrincipalSymbol_bijective_of_forall_isSpacelike`: spacelike
+  hypersurfaces are nowhere characteristic.
 * `IsOpticalFunctionOn.isCharacteristicHypersurface_level`: the levels of an optical function are
   characteristic.
 
@@ -188,7 +189,8 @@ theorem smul_rescale (f : C^∞⟮I, M; ℝ⟯) (hf : ContMDiff I 𝓘(ℝ) k fu
 
 /-- **Characteristic covectors.** Over a nonzero fibre, the principal symbol of a normally
 hyperbolic operator at `ξ` is invertible exactly when `g⁻¹(ξ, ξ) ≠ 0`. -/
-theorem bijective_iff_dualForm_ne_zero [Nontrivial (V x)] (ξ : TangentSpace I x →L[ℝ] ℝ) :
+theorem sectionPrincipalSymbol_bijective_iff_dualForm_ne_zero [Nontrivial (V x)]
+    (ξ : TangentSpace I x →L[ℝ] ℝ) :
     Bijective (sectionPrincipalSymbol I hx P ξ) ↔
       (g x).toBilinForm.dualForm (g.nondegenerate x) ξ ξ ≠ 0 := by
   rw [hP.sectionPrincipalSymbol_eq]
@@ -198,13 +200,13 @@ theorem bijective_iff_dualForm_ne_zero [Nontrivial (V x)] (ξ : TangentSpace I x
 
 /-- Over a nonzero fibre, for a nonzero covector `ξ`, the principal symbol of a normally hyperbolic
 operator at `ξ` is invertible exactly when the metric is nondegenerate on the hyperplane `ker ξ`. -/
-theorem bijective_iff_restrict_ker_nondegenerate [Nontrivial (V x)] {ξ : TangentSpace I x →L[ℝ] ℝ}
-    (hξ : ξ ≠ 0) :
+theorem sectionPrincipalSymbol_bijective_iff_restrict_ker_nondegenerate [Nontrivial (V x)]
+    {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Bijective (sectionPrincipalSymbol I hx P ξ) ↔
       ((g x).toBilinForm.restrict ξ.ker).Nondegenerate := by
   have hξ' : (ξ : TangentSpace I x →ₗ[ℝ] ℝ) ≠ 0 := by
     rwa [ne_eq, ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj]
-  rw [hP.bijective_iff_dualForm_ne_zero, LinearMap.BilinForm.dualForm_apply,
+  rw [hP.sectionPrincipalSymbol_bijective_iff_dualForm_ne_zero, LinearMap.BilinForm.dualForm_apply,
     LinearMap.BilinForm.restrict_ker_nondegenerate_iff (g.nondegenerate x) (g.symm x).isRefl hξ']
 
 /-! ### Characteristic hypersurfaces -/
@@ -220,22 +222,23 @@ omit hx in
 conormal `ξ` of a hypersurface is invertible exactly when the hypersurface is nondegenerate at the
 point, that is, when the restriction of `g` to the tangent image `dF_y(T_y S)` is
 nondegenerate. -/
-theorem bijective_iff_restrict_range_mfderiv_nondegenerate {y : S} [Nontrivial (V (F y))]
-    (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
+theorem sectionPrincipalSymbol_bijective_iff_restrict_range_mfderiv_nondegenerate {y : S}
+    [Nontrivial (V (F y))] (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (hmem : ξ ∈ conormalSpace J I F y) :
     Bijective (sectionPrincipalSymbol I hy P ξ) ↔
       ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate := by
   rw [← Module.Dual.ker_eq_of_le_of_finrank_add_one _ (ContinuousLinearMap.coe_injective.ne hξ)
     (mem_conormalSpace_iff_range_le_ker.1 hmem) (finrank_range_mfderiv_add_one hinj hdim),
-    hP.bijective_iff_restrict_ker_nondegenerate hy hξ]
+    hP.sectionPrincipalSymbol_bijective_iff_restrict_ker_nondegenerate hy hξ]
 
 omit hx in
 /-- **Spacelike hypersurfaces are nowhere characteristic.** Where all tangent vectors of a
 hypersurface are spacelike, the principal symbol of a normally hyperbolic operator is invertible at
 the conormals. -/
-theorem bijective_of_forall_isSpacelike {y : S} (hy : I.IsInteriorPoint (F y))
-    (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E₁ + 1 = finrank ℝ E)
+theorem sectionPrincipalSymbol_bijective_of_forall_isSpacelike {y : S}
+    (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
+    (hdim : finrank ℝ E₁ + 1 = finrank ℝ E)
     (hsp : ∀ v ∈ (mfderiv J I F y).range, (g (F y)).toBilinForm.IsSpacelike v)
     {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hmem : ξ ∈ conormalSpace J I F y) :
     Bijective (sectionPrincipalSymbol I hy P ξ) := by
@@ -243,8 +246,8 @@ theorem bijective_of_forall_isSpacelike {y : S} (hy : I.IsInteriorPoint (F y))
   · exact ⟨injective_of_subsingleton _, surjective_to_subsingleton _⟩
   have hself (v : (mfderiv J I F y).range) (hv : (g (F y)).toBilinForm v v = 0) : v = 0 :=
     Subtype.ext <| (LinearMap.BilinForm.isSpacelike_iff.1 (hsp v v.property)).resolve_left hv.not_gt
-  exact (hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy hinj hdim hξ hmem).2
-    (LinearMap.BilinForm.nondegenerate_of_anisotropic _
+  exact (hP.sectionPrincipalSymbol_bijective_iff_restrict_range_mfderiv_nondegenerate
+    hy hinj hdim hξ hmem).2 (LinearMap.BilinForm.nondegenerate_of_anisotropic _
       ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 hself))
 
 variable [Nontrivial F₀]
@@ -257,7 +260,7 @@ theorem isCharacteristicHypersurface_of_isNullHypersurface (h : g.IsNullHypersur
   refine ⟨h.isImmersion, h.finrank_add_one, fun y hy ξ hξ hmem ↦ ?_⟩
   have : Nontrivial (V (F y)) :=
     (VectorBundle.continuousLinearEquivAt ℝ F₀ V (F y)).symm.injective.nontrivial
-  rw [hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy
+  rw [hP.sectionPrincipalSymbol_bijective_iff_restrict_range_mfderiv_nondegenerate hy
     (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one hξ hmem]
   exact h.not_nondegenerate y
 
@@ -275,9 +278,9 @@ theorem isCharacteristicHypersurface_iff_isNullHypersurface
   have hinj := h.isImmersion.mfderiv_injective one_ne_zero y
   obtain ⟨ξ, hmem, hξ⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <|
     Submodule.one_le_finrank_iff.1 (finrank_conormalSpace_eq_one hinj h.finrank_add_one).ge
-  rw [← hP.bijective_iff_restrict_range_mfderiv_nondegenerate (hint y) hinj
+  rw [← hP.sectionPrincipalSymbol_bijective_iff_restrict_range_mfderiv_nondegenerate (hint y) hinj
     h.finrank_add_one hξ hmem]
-  exact h.not_bijective y (hint y) ξ hξ hmem
+  exact h.not_sectionPrincipalSymbol_bijective y (hint y) ξ hξ hmem
 
 omit hx in
 /-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`,
@@ -293,7 +296,7 @@ theorem isCharacteristicHypersurface_iff_gradient (hF : Manifold.IsImmersion J I
   refine forall₂_congr fun y hy ↦ ?_
   have : Nontrivial (V (F y)) :=
     (VectorBundle.continuousLinearEquivAt ℝ F₀ V (F y)).symm.injective.nontrivial
-  rw [hP.bijective_iff_dualForm_ne_zero, not_not, dualForm_mvfderiv]
+  rw [hP.sectionPrincipalSymbol_bijective_iff_dualForm_ne_zero, not_not, dualForm_mvfderiv]
 
 end Hypersurface
 

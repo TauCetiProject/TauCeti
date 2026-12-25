@@ -93,8 +93,8 @@ structure IsCharacteristicHypersurface (F : S → M) : Prop where
   /-- The immersion has codimension one. -/
   finrank_add_one : finrank ℝ E₁ + 1 = finrank ℝ E
   /-- The conormals are characteristic covectors. -/
-  not_bijective (y : S) (hy : I.IsInteriorPoint (F y)) (ξ : TangentSpace I (F y) →L[ℝ] ℝ)
-    (hξ : ξ ≠ 0) (hmem : ξ ∈ conormalSpace J I F y) :
+  not_sectionPrincipalSymbol_bijective (y : S) (hy : I.IsInteriorPoint (F y))
+    (ξ : TangentSpace I (F y) →L[ℝ] ℝ) (hξ : ξ ≠ 0) (hmem : ξ ∈ conormalSpace J I F y) :
     ¬ Bijective (sectionPrincipalSymbol I hy P ξ)
 
 /-- **One conormal at each point decides.** A codimension-one immersion with a chosen conormal
@@ -105,7 +105,7 @@ theorem isCharacteristicHypersurface_iff_of_conormal (hF : Manifold.IsImmersion 
     IsCharacteristicHypersurface J P F ↔
       ∀ (y : S) (hy : I.IsInteriorPoint (F y)),
         ¬ Bijective (sectionPrincipalSymbol I hy P (ξ y)) := by
-  refine ⟨fun h y hy ↦ h.not_bijective y hy (ξ y) (hξ y) (hmem y),
+  refine ⟨fun h y hy ↦ h.not_sectionPrincipalSymbol_bijective y hy (ξ y) (hξ y) (hmem y),
     fun h ↦ ⟨hF, hdim, fun y hy η hη hηF ↦ ?_⟩⟩
   obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
     (finrank_conormalSpace_eq_one (hF.mfderiv_injective one_ne_zero y) hdim)
@@ -165,6 +165,7 @@ theorem IsSectionEllipticAt.not_isCharacteristicHypersurface {y : S}
   obtain ⟨ξ, hmem, hξ⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <| Submodule.one_le_finrank_iff.1
     (finrank_conormalSpace_eq_one (h.isImmersion.mfderiv_injective one_ne_zero y)
       h.finrank_add_one).ge
-  exact h.not_bijective y hy ξ hξ hmem (hP.sectionPrincipalSymbol_bijective hy hξ)
+  exact h.not_sectionPrincipalSymbol_bijective y hy ξ hξ hmem
+    (hP.sectionPrincipalSymbol_bijective hy hξ)
 
 end TauCeti

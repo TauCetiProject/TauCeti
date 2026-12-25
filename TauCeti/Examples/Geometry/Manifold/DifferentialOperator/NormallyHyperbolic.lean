@@ -193,8 +193,8 @@ theorem not_sectionPrincipalSymbol_waveOperator_one_bijective_iff [Nontrivial (V
     ¬ Bijective (sectionPrincipalSymbol 𝓘(ℝ, ℝ × E) hp (waveOperator b cov 1) ξ) ↔
       ξ ((1, 0) : ℝ × E) ^ 2 = ∑ i, ξ ((0, b i) : ℝ × E) ^ 2 := by
   rw [(isNormallyHyperbolic_speedMetric_waveOperator b cov
-      (one_ne_zero (α := ℝ)) (k := ∞)).bijective_iff_dualForm_ne_zero, not_not,
-    dualForm_speedMetric_apply_self b one_ne_zero, one_mul, neg_add_eq_zero]
+      (one_ne_zero (α := ℝ)) (k := ∞)).sectionPrincipalSymbol_bijective_iff_dualForm_ne_zero,
+    not_not, dualForm_speedMetric_apply_self b one_ne_zero, one_mul, neg_add_eq_zero]
 
 /-- The hyperplanes `{t = a}` are nowhere characteristic for `□`: its symbol at `dt` is invertible,
 since `g⁻¹(dt, dt) = -1`. -/
