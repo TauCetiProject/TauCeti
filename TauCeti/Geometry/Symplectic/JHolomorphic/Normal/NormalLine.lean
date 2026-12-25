@@ -52,12 +52,18 @@ multiplicity one; that a limiting component has this form is not proved here). S
 graph: the projection is a biholomorphism `φ : C ≃ S`, and `u x = (φ x, s (φ x))` for a section `s`
 with `D_N s = 0`
 (`TauCeti.SmoothEmbedding.`
-`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`). With the two
-vanishing theorems, such a curve lies on the zero section if it meets the zero section over points
-of nonzero incidence sign
-(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`), and
-always when `c₁(N)[S] < 0`
-(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg`).
+`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`). So such a curve
+lies on the zero section if it meets the zero section over points of nonzero incidence sign
+(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`).
+
+For curves of any projection degree in the total space of a line bundle, the description as the
+kernel of a pullback operator is in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Basic` and the zero count in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Compact`. For the normal line,
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.NormalLine` shows that every
+nonconstant closed curve lies on the zero section when `c₁(N)[S] < 0`, and also when `χ(S) = 0`, the
+domain has genus at most one and `D_N` is nondegenerate on the unbranched covers of `S` by the
+domain.
 
 The vanishing theorems are about graphs of `C¹` sections, and every statement here holds for every
 finite bundle atlas of `N` and every choice of coefficients of `D_N` in it.
@@ -77,9 +83,8 @@ finite bundle atlas of `N` and every choice of coefficients of `D_N` in it.
 * `TauCeti.SmoothEmbedding.`
   `exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`: a `J_N`-curve
   whose projection has degree one is the graph of a solution of `D_N`.
-* `TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`,
-  `TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg`: such a curve
-  lies on the zero section, through the marked points of a counted curve or when `c₁(N)[S] < 0`.
+* `TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`: such a
+  curve through the marked points of a counted curve lies on the zero section.
 
 ## References
 
@@ -463,61 +468,5 @@ theorem snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero
     rw [hb] at e
     exact TotalSpace.mk_inj.1 e
   rw [hus c, hs0, Pi.zero_apply]
-
-/-- **A curve of degree one over a curve with normal line of negative degree lies on the zero
-section.** Under the hypotheses of
-`TauCeti.SmoothEmbedding.`
-`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`
-for a `C¹` curve `u`, if the normal line `N` has `c₁(N)[S] < 0`, as for an exceptional sphere,
-then `u` lies on the zero section: its normal component vanishes everywhere. -/
-theorem snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-    (A : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
-    (h : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
-      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
-    (hZ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
-    (hneg : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down <
-        0)
-    {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C] [CompactSpace C]
-    [T2Space C] [PreconnectedSpace C]
-    {u : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      C → TotalSpace ℂ (JN).Fiber}
-    (hu : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
-    (hhol : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      haveI := hNs
-      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
-      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
-        (M := TotalSpace ℂ (JN).Fiber)
-      IsPseudoholomorphic (ofComplexManifold ℂ C) h.smoothNormalModelStructure u)
-    (hdeg : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      RiemannSurface.degree (TotalSpace.proj ∘ u) = 1)
-    (c : C) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    (u c).snd = 0 := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  obtain ⟨φ, s, -, hs, hDs, hus⟩ :=
-    exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one f J hn hdim hJ hf A
-      h hZ hu hhol hdeg
-  rw [hus c, eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_neg f J hn hdim
-    hJ hf hneg hs hDs, Pi.zero_apply]
 
 end TauCeti.SmoothEmbedding
