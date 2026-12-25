@@ -61,12 +61,14 @@ variable {W : Type*} [AddCommMonoid W] [Module k W] [Module R W]
   [LinearMap.CompatibleSMul W W R k] [LinearMap.CompatibleSMul V W R k]
   {ρ : Representation k G V} {σ : Representation k G W}
 
-/-- A change of basis remains an equivalence after restricting the scalars. -/
+/-- The equivalence between the restrictions of `ρ` and `σ` to `R` induced by the
+`k`-linear equivalence `e`. Both the forward and inverse maps are unchanged. -/
 def Equiv.restrictScalars (e : ρ.Equiv σ) :
     (ρ.restrictScalars R).Equiv (σ.restrictScalars R) :=
   Equiv.mk (e.toLinearEquiv.restrictScalars R) fun g ↦ LinearMap.ext fun v ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, restrictScalars_apply, restrictScalars_apply]
-    exact e.toIntertwiningMap.isIntertwining _ _ g v
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.restrictScalars_apply, Equiv.toLinearEquiv_apply, restrictScalars_apply] using
+      e.toIntertwiningMap.isIntertwining _ _ g v
 
 @[simp]
 theorem Equiv.restrictScalars_apply (e : ρ.Equiv σ) (v : V) :
