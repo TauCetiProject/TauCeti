@@ -30,6 +30,8 @@ half-line every dense set of times suffices, since each value is a limit from th
 * `TauCeti.CadlagUnit.measurable_eval`, `TauCeti.CadlagUnit.measurable_eval₂`: measurability of
   evaluation at a fixed time, and jointly in the path and the time.
 * `TauCeti.Cadlag.measurable_restrictUnit`: measurability of the rescaled restriction.
+* `Filter.Frequently.aemeasurable_cadlag_of_restrictUnit`: almost everywhere measurability of a
+  random half-line path from that of its rescaled restrictions.
 * `TauCeti.CadlagUnit.measurableSpace_eq_iSup_comap_eval`: evaluations at a dense set of times
   containing `1` generate the Borel σ-algebra.
 * `TauCeti.CadlagUnit.measurable_iff_eval`: a map into the path space is measurable iff every
@@ -52,7 +54,7 @@ generate.
 
 public section
 
-open Set
+open Filter MeasureTheory Set
 open scoped NNReal unitInterval
 
 namespace TauCeti
@@ -78,6 +80,18 @@ theorem measurable_eval (t : I) : Measurable fun f : CadlagUnit E ↦ f t :=
 end Eval
 
 end CadlagUnit
+
+/-- A random càdlàg path is almost everywhere measurable if its rescaled restrictions to `[0, t]`
+are, for arbitrarily large times `t`. -/
+theorem _root_.Filter.Frequently.aemeasurable_cadlag_of_restrictUnit {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → Cadlag E}
+    (h : ∃ᶠ t in atTop, AEMeasurable (Cadlag.restrictUnit t ∘ X) μ) : AEMeasurable X μ := by
+  obtain ⟨u, hu, hX⟩ := exists_seq_forall_of_frequently h
+  refine aemeasurable_of_tendsto_metrizable_ae atTop (f := fun n ↦ Cadlag.stop (u n) ∘ X)
+    (fun n ↦ ?_) (ae_of_all _ fun ω ↦ (Cadlag.tendsto_stop_atTop (X ω)).comp hu)
+  obtain ⟨c, hc, hct⟩ := Cadlag.exists_continuous_comp_restrictUnit_eq_stop (E := E) (u n)
+  rw [← hct]
+  exact hc.measurable.comp_aemeasurable (hX n)
 
 variable [SecondCountableTopology E]
 

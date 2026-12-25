@@ -286,6 +286,21 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
       isTerminalTop isTerminalTop F n x))
 
+/-- Pullback over the top open commutes with the base-linear comparisons to whole-scheme
+cohomology. The two comparisons may use different base rings. -/
+lemma cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback
+    (R S : Type u) [CommRing R] [CommRing S] [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
+    (M : X.Modules) (n : ℕ) (x : cohomologyOn M n ⊤) :
+    cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) S n
+        (g.cohomologyOnPullback M n ⊤ x) =
+      g.cohomologyPullback M n (cohomologyOnTopBaseLinearEquiv M R n x) := by
+  -- The preimage of the top open is definitionally the top open.
+  let y : cohomologyOn ((Scheme.Modules.pullback g).obj M) n ⊤ :=
+    g.cohomologyOnPullback M n ⊤ x
+  exact (cohomologyOnTopBaseLinearEquiv_apply _ S n y).trans
+    ((g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x).trans
+      (congrArg _ (cohomologyOnTopBaseLinearEquiv_apply M R n x).symm))
+
 /-- A class of the whole scheme has zero pullback if and only if its pullback over the top open
 vanishes, under the terminal-open comparison. -/
 lemma cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff (M : X.Modules) (n : ℕ)

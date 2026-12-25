@@ -6,8 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
+-- `TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted` and
+-- `TauCeti.MeasureTheory.Measure.WithDensity.Restrict` are imported privately: they supply
+-- `AEMeasurable.rpow_lintegral_le_weighted` and `MeasureTheory.withDensity_apply_of_ne_top`,
+-- used only in proofs.
+import TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
 # Muckenhoupt weights `A_p` and `A₁`
@@ -23,12 +30,28 @@ the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) 
 integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
 `MeasureTheory.Measure.IsMuckenhouptA1.setLIntegral_ball_lt_top`), are invariant under a.e.
 equality, and contain every positive finite constant weight (with `1 < p`
-for `A_p`) when `μ` is finite on open balls. The reverse direction of Jones's factorization
+for `A_p`) when `μ` is finite on open balls.
+
+The classes are nested: if `1 < p ≤ q`, then `[w]_{A_q} ≤ [w]_{A_p}`
+(`MeasureTheory.Measure.muckenhouptApConst_le_of_exponent_le`) and `A_p ⊆ A_q`
+(`MeasureTheory.Measure.IsMuckenhouptAp.mono_exponent`). They are dual to each other: if `p` and
+`q` are Hölder conjugate, then `[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)`
+(`MeasureTheory.Measure.muckenhouptApConst_rpow_one_sub`), and `w ^ (1 - q) ∈ A_q` if and only if
+`w ∈ A_p` (`MeasureTheory.Measure.isMuckenhouptAp_rpow_one_sub_iff`).
+
+The reverse direction of Jones's factorization
 shows that if `w₀, w₁ ∈ A₁` and `1 < p`, then `w₀ * w₁ ^ (1 - p) ∈ A_p` with
 `[w₀ * w₁ ^ (1 - p)]_{A_p} ≤ [w₀]_{A₁} * [w₁]_{A₁} ^ (p - 1)`
 (`MeasureTheory.Measure.muckenhouptApConst_mul_rpow_one_sub_le`,
 `MeasureTheory.Measure.IsMuckenhouptA1.isMuckenhouptAp_mul_rpow_one_sub`), and specializing
 to `w₁ = 1` yields `A₁ ⊆ A_p` with `[w]_{A_p} ≤ [w]_{A₁}`.
+
+Both classes control the average of an arbitrary `g : X → ℝ≥0∞`
+over a ball `B` by a weighted integral:
+`w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`
+(`MeasureTheory.Measure.IsMuckenhouptAp.measure_mul_rpow_setLAverage_le`) and
+`w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`
+(`MeasureTheory.Measure.IsMuckenhouptA1.measure_mul_setLAverage_le`).
 
 ## References
 
@@ -143,6 +166,54 @@ theorem setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst (μ : Measure X) 
   · exact muckenhouptApConst_le_iff.1 le_rfl x r hr
   · simp [ball_eq_empty.2 hr]
 
+/-- **The `A_p` constants decrease in the exponent.** If `1 < p ≤ q`, then
+`[w]_{A_q} ≤ [w]_{A_p}` for every `w : X → ℝ≥0∞`, measurable or not. -/
+theorem muckenhouptApConst_le_of_exponent_le {q : ℝ} (hp : 1 < p) (hpq : p ≤ q)
+    (w : X → ℝ≥0∞) : μ.muckenhouptApConst q w ≤ μ.muckenhouptApConst p w := by
+  refine muckenhouptApConst_le_iff.2 fun x r _ ↦ (mul_le_mul_right ?_ _).trans
+    (setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r)
+  -- The second factors are power means of `w⁻¹` on the ball, of orders `(q - 1)⁻¹ ≤ (p - 1)⁻¹`.
+  simpa only [ENNReal.inv_rpow, ← ENNReal.rpow_neg, inv_inv] using
+    laverage_rpow_rpow_inv_le_of_exponent_le (μ := μ.restrict (ball x r)) (u := fun z ↦ (w z)⁻¹)
+      (inv_pos.2 (sub_pos.2 (hp.trans_le hpq))) (inv_anti₀ (sub_pos.2 hp) (sub_le_sub_right hpq 1))
+
+/-- **The `A_p` classes are nested.** If `w ∈ A_p` and `p ≤ q`, then `w ∈ A_q`. -/
+theorem IsMuckenhouptAp.mono_exponent {q : ℝ} (hw : μ.IsMuckenhouptAp p w) (hpq : p ≤ q) :
+    μ.IsMuckenhouptAp q w :=
+  ⟨hw.one_lt.trans_le hpq, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
+    (muckenhouptApConst_le_of_exponent_le hw.one_lt hpq w).trans_lt hw.const_lt_top⟩
+
+/-- **Duality of the `A_p` constant.** If `p` and `q` are Hölder conjugate, then
+`[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)` for every `w : X → ℝ≥0∞`, measurable or not. Here
+`1 - q = -(p - 1)⁻¹`, so `w ^ (1 - q)` is the dual weight in the definition of `[w]_{A_p}`. -/
+theorem muckenhouptApConst_rpow_one_sub {q : ℝ} (hpq : p.HolderConjugate q) (w : X → ℝ≥0∞) :
+    μ.muckenhouptApConst q (fun x ↦ w x ^ (1 - q)) = μ.muckenhouptApConst p w ^ (q - 1) := by
+  have hq := hpq.symm.sub_one_pos
+  have hmul : (p - 1) * (q - 1) = 1 := by linear_combination hpq.mul_eq_add
+  have hdual (z : X) : (w z ^ (1 - q)) ^ (-(q - 1)⁻¹) = w z := by
+    rw [← ENNReal.rpow_mul, ← neg_sub q 1, neg_mul_neg, mul_inv_cancel₀ hq.ne', ENNReal.rpow_one]
+  simp only [muckenhouptApConst_def, ENNReal.iSup_rpow_of_pos hq, hdual]
+  refine iSup_congr fun x ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, hmul, ENNReal.rpow_one,
+    inv_eq_of_mul_eq_one_right hmul, neg_sub, mul_comm]
+
+/-- **Duality of the `A_p` classes.** If `p` and `q` are Hölder conjugate, then the dual weight
+`w ^ (1 - q)` belongs to `A_q` if and only if `w` belongs to `A_p`. -/
+theorem isMuckenhouptAp_rpow_one_sub_iff {q : ℝ} (hpq : p.HolderConjugate q) :
+    μ.IsMuckenhouptAp q (fun x ↦ w x ^ (1 - q)) ↔ μ.IsMuckenhouptAp p w := by
+  suffices h : ∀ {a b : ℝ} {u : X → ℝ≥0∞}, a.HolderConjugate b → μ.IsMuckenhouptAp a u →
+      μ.IsMuckenhouptAp b (fun x ↦ u x ^ (1 - b)) by
+    have hmul : (1 - q) * (1 - p) = 1 := by linear_combination hpq.mul_eq_add
+    refine ⟨fun hσ ↦ ?_, h hpq⟩
+    simpa only [← ENNReal.rpow_mul, hmul, ENNReal.rpow_one] using h hpq.symm hσ
+  intro a b u hab hu
+  refine ⟨hab.symm.lt, hu.aemeasurable.pow_const _, ?_, ?_, hu.measure_ball_lt_top, ?_⟩
+  · filter_upwards [hu.ae_pos, hu.ae_lt_top] with x h0 ht using ENNReal.rpow_pos h0 ht.ne
+  · filter_upwards [hu.ae_pos, hu.ae_lt_top] with x h0 ht
+    exact (ENNReal.rpow_ne_top_of_ne_zero h0.ne' ht.ne).lt_top
+  · rw [muckenhouptApConst_rpow_one_sub hab]
+    exact ENNReal.rpow_lt_top_of_nonneg hab.symm.sub_one_pos.le hu.const_lt_top.ne
+
 /-- Every `A_p` weight has finite integral on every open ball. -/
 theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (x : X) (r : ℝ) :
     ∫⁻ z in ball x r, w z ∂μ < ∞ := by
@@ -160,6 +231,33 @@ theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (
     ENNReal.lt_top_of_mul_ne_top_left (hle.trans_lt hw.const_lt_top).ne hσ.ne'
   rw [← measure_mul_setLAverage w hfin.ne]
   exact ENNReal.mul_lt_top hfin havg
+
+/-- **`A_p` ball-average bound:** for `w ∈ A_p` and every `g : X → ℝ≥0∞`,
+`w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`. No measurability of `g` is assumed. -/
+theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le
+    (hw : μ.IsMuckenhouptAp p w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤
+      μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  -- The weighted Hölder inequality for the normalised measure of the ball.
+  have hH : (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤ (⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
+      (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
+    simp only [laverage_eq']
+    exact (hw.aemeasurable.restrict.smul_measure _).rpow_lintegral_le_weighted
+      (ae_smul_measure (ae_restrict_of_ae <| (hw.ae_pos.and hw.ae_lt_top).mono
+        fun z hz _ ↦ ⟨hz.1.ne', hz.2.ne⟩) _) hw.one_lt
+  -- Rewrite `w(B)` and `∫_B g^p w` through averages and factor out the `A_p` constant.
+  calc (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p
+      ≤ (μ (ball x r) * ⨍⁻ z in ball x r, w z ∂μ) * ((⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
+          (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
+        rw [withDensity_apply_of_ne_top w hfin, measure_mul_setLAverage _ hfin]
+        gcongr
+    _ = ((⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) *
+          (μ (ball x r) * ⨍⁻ z in ball x r, g z ^ p * w z ∂μ) := by ring
+    _ ≤ μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
+        rw [measure_mul_setLAverage _ hfin]
+        gcongr
+        exact setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r
 
 /-- The Muckenhoupt `A₁` constant is invariant under a.e. equality of weights. -/
 theorem muckenhouptA1Const_congr_ae (h : w =ᵐ[μ] v) :
@@ -203,6 +301,15 @@ theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1
     ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ μ.muckenhouptA1Const w * w x :=
   (muckenhouptA1Const_le_iff hw.ae_pos hw.ae_lt_top).1 le_rfl
 
+/-- The classical ball form of the `A₁` condition: if `w ∈ A₁`, then on every open ball `B` the
+average of `w` satisfies `⨍⁻_B w dμ ≤ [w]_{A₁} * w z` for a.e. `z ∈ B`. -/
+theorem IsMuckenhouptA1.ae_restrict_setLAverage_le (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
+    ∀ᵐ z ∂μ.restrict (ball x r), ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
+  (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
+    (hw.aemeasurable.restrict.const_mul _))).2 <|
+      hw.ae_uncenteredMaximalFunction_le.mono fun _ hz hzb ↦
+        (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
+
 /-- Every `A₁` weight has finite integral on every open ball. -/
 theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
     ∫⁻ z in ball x r, w z ∂μ < ∞ := by
@@ -216,6 +323,26 @@ theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x 
       ≤ μ (ball x r) * uncenteredMaximalFunction μ w z := by
         simpa using setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (f := w) hfin.ne hz
     _ < ∞ := ENNReal.mul_lt_top hfin (hMz.trans_lt (ENNReal.mul_lt_top hw.const_lt_top hztop))
+
+/-- **`A₁` ball-average bound:** for `w ∈ A₁` and `g : X → ℝ≥0∞`,
+`w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`. -/
+theorem IsMuckenhouptA1.measure_mul_setLAverage_le
+    (hw : μ.IsMuckenhouptA1 w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ ≤
+      μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ := by
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  calc (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ
+      = (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
+        rw [withDensity_apply_of_ne_top w hfin, ← measure_mul_setLAverage w hfin,
+          mul_assoc, mul_left_comm, measure_mul_setLAverage g hfin]
+    _ ≤ ∫⁻ z in ball x r, (⨍⁻ y in ball x r, w y ∂μ) * g z ∂μ := lintegral_const_mul_le _ _
+    _ ≤ ∫⁻ z in ball x r, μ.muckenhouptA1Const w * (g z * w z) ∂μ := by
+        refine lintegral_mono_ae ((hw.ae_restrict_setLAverage_le x r).mono fun z hz ↦ ?_)
+        calc (⨍⁻ y in ball x r, w y ∂μ) * g z
+            ≤ (μ.muckenhouptA1Const w * w z) * g z := by gcongr
+          _ = μ.muckenhouptA1Const w * (g z * w z) := by ring
+    _ = μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ :=
+        lintegral_const_mul' _ _ hw.const_lt_top.ne
 
 /-- A positive finite constant is an `A_p` weight for any measure finite on open balls. -/
 theorem isMuckenhouptAp_const {c : ℝ≥0∞} (hp : 1 < p) (hc0 : 0 < c) (hctop : c < ∞)
@@ -268,11 +395,7 @@ theorem IsMuckenhouptA1.setLAverage_mul_rpow_le_ball (hv : μ.IsMuckenhouptA1 v)
   rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
   · simp [restrict_eq_zero.2 h0]
   set a := ⨍⁻ z in ball x r, v z ∂μ; set C := μ.muckenhouptA1Const v
-  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := by
-    refine (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
-      (aemeasurable_const.mul hv.aemeasurable.restrict))).2 ?_
-    filter_upwards [hv.ae_uncenteredMaximalFunction_le] with z hMz hz
-    exact (setLAverage_le_uncenteredMaximalFunction μ v hz).trans hMz
+  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := hv.ae_restrict_setLAverage_le x r
   have hC0 : C ≠ 0 := by
     have : (ae (μ.restrict (ball x r))).NeBot := ae_neBot.2 (by simp [h0])
     obtain ⟨z, hz⟩ := hB.exists; intro hCz; rw [hCz, zero_mul] at hz

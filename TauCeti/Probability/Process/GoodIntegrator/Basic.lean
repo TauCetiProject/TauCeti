@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Good integrators
@@ -227,10 +226,7 @@ theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : 
       ⟨‖B‖ * ∑ k ∈ Finset.range n, ‖X (k + 1) ω - X k ω‖, fun ⟨V, hV⟩ ↦ ?_⟩)
   · exact (V.memLp_integral_apply (p := 0) fun s _ ↦
       memLp_zero_iff.2 ⟨hX s, measure_lt_top _ _⟩).aestronglyMeasurable.norm.aemeasurable
-  have hsum : (V ●[B] X) n ω = ∑ k ∈ Finset.range n, B (V (k + 1) ω) (X (k + 1) ω - X k ω) :=
-    V.integral_apply_eq_sum X (τ := id) (monotone_id.monotoneOn _) rfl
-      (fun k _ e _ ↦ by simp only [id_eq, Set.mem_Ioo]; omega) ω
-  rw [hsum, Finset.mul_sum]
+  rw [V.integral_apply_eq_sum_range, Finset.mul_sum]
   refine norm_sum_le_of_le _ fun k _ ↦ (B.le_opNorm₂ _ _).trans ?_
   gcongr
   exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
