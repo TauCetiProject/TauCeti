@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
+
+import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Naturality of extra degeneracies on constant simplicial objects
@@ -20,6 +24,8 @@ This file supplements `Mathlib.AlgebraicTopology.ExtraDegeneracy` with:
 * `ExtraDegeneracy.homotopy_zero`, `ExtraDegeneracy.homotopy_succ`: degree-`0` and
   positive-degree contracting homotopy identities for an arbitrary extra degeneracy in a
   preadditive category.
+* `ExtraDegeneracy.exactAt_succ`: the alternating face map complex of an augmented simplicial
+  object with an extra degeneracy is exact in positive degrees.
 -/
 
 public noncomputable section
@@ -122,5 +128,13 @@ lemma homotopy_succ {C : Type u} [Category.{v} C] [Preadditive C]
     AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq]
   simp [Fin.sum_univ_succ (n := m + 2), Preadditive.sum_comp, Preadditive.comp_sum,
     ed.s_comp_δ₀, ed.s_comp_δ, pow_succ]
+
+/-- If an augmented simplicial object in an abelian category has an extra degeneracy, then its
+alternating face map complex is exact in positive degrees. -/
+theorem exactAt_succ {C : Type u} [Category.{v} C] [Abelian C]
+    {X : SimplicialObject.Augmented C} (ed : ExtraDegeneracy X) (n : ℕ) :
+    ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.left).ExactAt (n + 1) := by
+  have : QuasiIsoAt ed.homotopyEquiv.hom (n + 1) := inferInstance
+  exact (quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _)).1 this
 
 end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy
