@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -48,14 +49,13 @@ def rightInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
 /-- The elements `c` of a bialgebra with `(f ⊗ id)(Δ c) = 1 ⊗ c`, for a homomorphism of algebras
 `f`. For the pullback of functions along a homomorphism of groups `K → G`, these are the functions
 on `G` that are invariant under left translation by `K`. -/
-def leftInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
-  equalizer ((Algebra.TensorProduct.map f (AlgHom.id R C)).comp (Bialgebra.comulAlgHom R C))
-    Algebra.TensorProduct.includeRight
+noncomputable def leftInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
+  equalizer f.translatedAlgHom Algebra.TensorProduct.includeRight
 
 /-- The elements `c` of a bialgebra with `(id ⊗ f)(Δ c) = c ⊗ 1` and `(f ⊗ id)(Δ c) = 1 ⊗ c`, for a
 homomorphism of algebras `f`. For the pullback of functions along a homomorphism of groups `K → G`,
 these are the functions on `G` that are invariant under left and right translation by `K`. -/
-def biInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
+noncomputable def biInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
   f.rightInvariants ⊓ f.leftInvariants
 
 variable {f : C →ₐ[R] D} {c : C}
@@ -71,8 +71,8 @@ theorem mem_rightInvariants :
 @[simp]
 theorem mem_leftInvariants :
     c ∈ f.leftInvariants ↔ f.toLinearMap.rTensor C (comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  rw [leftInvariants, mem_equalizer, comp_apply, Bialgebra.comulAlgHom_apply,
-    rTensor_toLinearMap_apply, Algebra.TensorProduct.includeRight_apply]
+  rw [leftInvariants, mem_equalizer, translatedAlgHom_apply, rTensor_toLinearMap_apply,
+    Algebra.TensorProduct.includeRight_apply]
 
 /-- An element `c` is bi-invariant exactly when `(id ⊗ f)(Δ c) = c ⊗ 1` and
 `(f ⊗ id)(Δ c) = 1 ⊗ c`. -/
@@ -96,13 +96,18 @@ theorem leftInvariants_le_comp {E : Type*} [Semiring E] [Algebra R E] (g : D →
   rw [comp_toLinearMap, LinearMap.rTensor_comp_apply, hc, LinearMap.rTensor_tmul,
     toLinearMap_apply, map_one]
 
+/-- An element that is bi-invariant along `f` is bi-invariant along `g ∘ f`. -/
+theorem biInvariants_le_comp {E : Type*} [Semiring E] [Algebra R E] (g : D →ₐ[R] E)
+    (f : C →ₐ[R] D) : f.biInvariants ≤ (g.comp f).biInvariants :=
+  inf_le_inf (rightInvariants_le_comp g f) (leftInvariants_le_comp g f)
+
 section Points
 
 variable {A : Type*} [CommSemiring A] [Algebra R A]
 
 /-- The value at `c` of the product of the points `g` and `b ∘ f` is the value of the product map of
 `g` and `b` at `(id ⊗ f)(Δ c)`. -/
-theorem convMul_comp_apply (g : C →ₐ[R] A) (b : D →ₐ[R] A) (f : C →ₐ[R] D) (c : C) :
+theorem convMul_toConv_comp_apply (g : C →ₐ[R] A) (b : D →ₐ[R] A) (f : C →ₐ[R] D) (c : C) :
     (toConv g * toConv (b.comp f)).ofConv c =
       Algebra.TensorProduct.lift g b (fun _ _ ↦ .all _ _)
         (f.toLinearMap.lTensor C (comul (R := R) c)) := by
@@ -115,7 +120,7 @@ theorem convMul_comp_apply (g : C →ₐ[R] A) (b : D →ₐ[R] A) (f : C →ₐ
 
 /-- The value at `c` of the product of the points `a ∘ f` and `g` is the value of the product map of
 `a` and `g` at `(f ⊗ id)(Δ c)`. -/
-theorem comp_convMul_apply (a : D →ₐ[R] A) (f : C →ₐ[R] D) (g : C →ₐ[R] A) (c : C) :
+theorem toConv_comp_convMul_apply (a : D →ₐ[R] A) (f : C →ₐ[R] D) (g : C →ₐ[R] A) (c : C) :
     (toConv (a.comp f) * toConv g).ofConv c =
       Algebra.TensorProduct.lift a g (fun _ _ ↦ .all _ _)
         (f.toLinearMap.rTensor C (comul (R := R) c)) := by
@@ -130,14 +135,14 @@ theorem comp_convMul_apply (a : D →ₐ[R] A) (f : C →ₐ[R] D) (g : C →ₐ
 and the image `b ∘ f` of a point `b` of `D`, with values in a commutative algebra. -/
 theorem convMul_apply_of_mem_rightInvariants (hc : c ∈ f.rightInvariants) (g : C →ₐ[R] A)
     (b : D →ₐ[R] A) : (toConv g * toConv (b.comp f)).ofConv c = g c := by
-  rw [convMul_comp_apply, mem_rightInvariants.mp hc, Algebra.TensorProduct.lift_tmul, map_one,
-    mul_one]
+  rw [convMul_toConv_comp_apply, mem_rightInvariants.mp hc, Algebra.TensorProduct.lift_tmul,
+    map_one, mul_one]
 
 /-- A left invariant element has the same value at `a * g` and at `g`, for a point `g` of the group
 and the image `a ∘ f` of a point `a` of `D`, with values in a commutative algebra. -/
 theorem convMul_apply_of_mem_leftInvariants (hc : c ∈ f.leftInvariants) (a : D →ₐ[R] A)
     (g : C →ₐ[R] A) : (toConv (a.comp f) * toConv g).ofConv c = g c := by
-  rw [comp_convMul_apply, mem_leftInvariants.mp hc, Algebra.TensorProduct.lift_tmul, map_one,
+  rw [toConv_comp_convMul_apply, mem_leftInvariants.mp hc, Algebra.TensorProduct.lift_tmul, map_one,
     one_mul]
 
 /-- **Bi-invariance at points.** For a bi-invariant element `c`, a point `g` of the group and the

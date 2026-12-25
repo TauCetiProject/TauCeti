@@ -87,7 +87,7 @@ theorem convMul_apply_orbitCoordinates_of_mem_weightSpace
       h.ofConv χ.val ^ n * g.ofConv (Comodule.orbitCoordinates (H := H) m s) := by
   have hsemi := I.map_comul_orbitCoordinates_of_mem_weightSpace χ hm hs
   rw [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← AlgHom.lTensor_toLinearMap_apply] at hsemi
-  rw [← toConv_ofConv g, AlgHom.convMul_comp_apply, hsemi]
+  rw [← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hsemi]
   simp [Algebra.TensorProduct.lift_tmul, mul_comm]
 
 /-- A right subgroup translate lies in the same standard projective chart as the original

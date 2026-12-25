@@ -325,8 +325,8 @@ theorem mem_coinvariants_iff_forall_mul :
   have key := hmul A (toConv Algebra.TensorProduct.includeLeft)
     (CommHopfAlgCat.quotientPointsHom H I A (toConv n'))
     (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _)
-  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.convMul_comp_apply, hlift,
-    AlgHom.id_apply] at key
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.convMul_toConv_comp_apply,
+    hlift, AlgHom.id_apply] at key
   rw [coinvariants]
   exact AlgHom.mem_rightInvariants.mpr key
 
