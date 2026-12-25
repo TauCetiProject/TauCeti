@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
-public import Mathlib.Analysis.Complex.Liouville
-public import TauCeti.Analysis.RCLike.Basic
-
 /-!
 # Exponential growth of Serre iterates
 
@@ -22,86 +18,31 @@ modular Wronskian at the cusp.
 
 public noncomputable section
 
-open Matrix UpperHalfPlane
-open scoped BigOperators Manifold MatrixGroups ModularForm
+open Asymptotics Filter UpperHalfPlane
+open scoped Manifold ModularForm Topology
 
 namespace TauCeti
 
-/-- A unit-circle bound controls the normalized derivative at its center. -/
-theorem norm_normalizedDerivOfComplex_le_of_forall_mem_sphere_norm_le {f : ℍ → ℂ}
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {z : ℍ} (hz : 1 < z.im) {M : ℝ}
-    (hM : ∀ w ∈ Metric.sphere (z : ℂ) 1, ‖(f ∘ UpperHalfPlane.ofComplex) w‖ ≤ M) :
-    ‖Derivative.normalizedDerivOfComplex f z‖ ≤
-      ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * M := by
-  have him : ∀ w ∈ Metric.closedBall (z : ℂ) 1, 0 < w.im := by
-    intro w hw
-    have h := RCLike.abs_im_sub_le_of_mem_closedBall hw
-    simp only [RCLike.im_eq_complex_im, UpperHalfPlane.coe_im] at h
-    rw [abs_le] at h
-    linarith [h.1]
-  have hd : ‖deriv (f ∘ UpperHalfPlane.ofComplex) (z : ℂ)‖ ≤ M := by
-    simpa using Complex.norm_deriv_le_of_forall_mem_sphere_norm_le
-      (by norm_num : (0 : ℝ) < 1)
-      ((UpperHalfPlane.mdifferentiable_iff.mp hf).diffContOnCl_ball
-        fun w hw => him w hw) hM
-  calc
-    ‖Derivative.normalizedDerivOfComplex f z‖ =
-        ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ *
-          ‖deriv (f ∘ UpperHalfPlane.ofComplex) (z : ℂ)‖ := by
-      simp [Derivative.normalizedDerivOfComplex]
-    _ ≤ ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * M := by gcongr
-
-/-- A normalized derivative of a holomorphic function of finite exponential growth again has
-the same exponential rate, including negative rates. The unit-circle variation contributes
-only the constant factor `exp |C|`. -/
-theorem normalizedDerivOfComplex_isBigO_exp {f : ℍ → ℂ}
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {C : ℝ}
-    (hgrowth : f =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C * z.im)) :
-    Derivative.normalizedDerivOfComplex f =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C * z.im) := by
-  rw [Asymptotics.isBigO_iff] at hgrowth ⊢
-  obtain ⟨c, hc⟩ := hgrowth
-  have hcmem : {z : ℍ | ‖f z‖ ≤ c * ‖Real.exp (C * z.im)‖} ∈
-      UpperHalfPlane.atImInfty := hc
-  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp hcmem
-  refine ⟨‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * (|c| * Real.exp |C|), ?_⟩
-  apply (UpperHalfPlane.atImInfty_mem _).mpr
-  refine ⟨max (A + 1) 2, fun z hz => ?_⟩
-  have hzA : A + 1 ≤ z.im := (le_max_left _ _).trans hz
-  have hz2 : 2 ≤ z.im := (le_max_right _ _).trans hz
-  have hcircle (w : ℂ) (hw : w ∈ Metric.sphere (z : ℂ) 1) :
-      ‖(f ∘ UpperHalfPlane.ofComplex) w‖ ≤ |c| * Real.exp |C| * Real.exp (C * z.im) := by
-    have hwabs := RCLike.abs_im_sub_le_of_mem_closedBall
-      (Metric.sphere_subset_closedBall hw)
-    simp only [RCLike.im_eq_complex_im, UpperHalfPlane.coe_im] at hwabs
-    rw [abs_le] at hwabs
-    have hwA : A ≤ w.im := by linarith [hwabs.1]
-    have hwpos : 0 < w.im := by linarith [hwabs.1, hz2]
-    have hbound := hA ⟨w, hwpos⟩ hwA
-    have hbound' : ‖f ⟨w, hwpos⟩‖ ≤ c * ‖Real.exp (C * w.im)‖ := by
-      simpa only [Set.mem_ofPred_eq, UpperHalfPlane.mk_im] using hbound
-    simp only [Real.norm_eq_abs, Real.abs_exp] at hbound'
-    rw [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hwpos]
-    calc
-      ‖f ⟨w, hwpos⟩‖ ≤ c * Real.exp (C * w.im) := hbound'
-      _ ≤ |c| * Real.exp (C * w.im) := by
-        gcongr
-        exact le_abs_self c
-      _ ≤ |c| * Real.exp |C| * Real.exp (C * z.im) := by
-        rw [mul_assoc, ← Real.exp_add]
-        apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (abs_nonneg c)
-        have hdist : |w.im - z.im| ≤ 1 := abs_le.mpr hwabs
-        have hprod := mul_le_mul_of_nonneg_left hdist (abs_nonneg C)
-        rw [← abs_mul, mul_one] at hprod
-        have hboundC := (le_abs_self (C * (w.im - z.im))).trans hprod
-        linarith
-  have hzstrict : 1 < z.im := by linarith
-  refine
-    (norm_normalizedDerivOfComplex_le_of_forall_mem_sphere_norm_le hf hzstrict hcircle).trans ?_
-  simp only [Real.norm_eq_abs, Real.abs_exp]
-  ring_nf
-  exact le_rfl
+/-- In weight zero the Serre derivative of the exponential twist multiplies it by C / (2π). -/
+private theorem serreDerivative_zero_exp_twist (C : ℝ) :
+    Derivative.serreDerivative 0 (fun z : ℍ => Complex.exp (Complex.I * C * z)) =
+      fun z : ℍ => (C / (2 * (Real.pi : ℂ))) * Complex.exp (Complex.I * C * z) := by
+  ext z
+  let a : ℂ := Complex.I * C
+  have hd : HasDerivAt (fun w : ℂ => Complex.exp (a * w))
+      (Complex.exp (a * z) * a) (z : ℂ) := by
+    simpa only [id, mul_one] using ((hasDerivAt_id (z : ℂ)).const_mul a).cexp
+  have heq : ((fun w : ℍ => Complex.exp (a * w)) ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (z : ℂ)]
+      fun w => Complex.exp (a * w) := by
+    filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    simp [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  simp only [Derivative.serreDerivative_apply, zero_mul, sub_zero,
+    Derivative.normalizedDerivOfComplex]
+  rw [(hd.congr_of_eventuallyEq heq).deriv]
+  have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  change (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * (Complex.exp (a * z) * a) = _
+  dsimp only [a]
+  field_simp [hπ, Complex.I_ne_zero]
 
 /-- The Serre derivative preserves the exact exponential rate, including exponential decay.
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
@@ -111,16 +52,44 @@ theorem serreDerivative_isBigO_exp (w : ℂ) {f : ℍ → ℂ}
     (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im)) :
     Derivative.serreDerivative w f =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C * z.im) := by
-  have hD := normalizedDerivOfComplex_isBigO_exp hf hgrowth
-  have hEf : (fun z => (w * 12⁻¹) * EisensteinSeries.E2 z * f z) =O[
-      UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im) := by
-    have hw : (fun _ : ℍ => w * 12⁻¹) =O[UpperHalfPlane.atImInfty]
-        fun _ => (1 : ℝ) := Filter.const_boundedAtFilter _ _
-    have hE : EisensteinSeries.E2 =O[UpperHalfPlane.atImInfty]
-        fun _ => (1 : ℝ) := EisensteinSeries.isBoundedAtImInfty_E2
-    simpa only [one_mul] using
-      (hw.mul hE).mul hgrowth
-  exact hD.sub hEf
+  let e : ℍ → ℂ := fun z => Complex.exp (Complex.I * C * z)
+  have hExp : Differentiable ℂ (fun z : ℂ => Complex.exp (Complex.I * C * z)) :=
+    Complex.differentiable_exp.comp ((differentiable_const (Complex.I * (C : ℂ))).mul
+      differentiable_id)
+  have he : MDiff e := hExp.mdifferentiable.comp mdifferentiable_coe
+  have hnorm (z : ℍ) : ‖e z‖ = Real.exp (-(C * z.im)) := by
+    simp [e, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
+  have heBound : e =O[atImInfty] fun z => Real.exp (-(C * z.im)) :=
+    isBigO_of_le atImInfty fun z => by rw [hnorm, Real.norm_eq_abs, Real.abs_exp]
+  have hb : IsBoundedAtImInfty (f * e) := by
+    -- The exponential factors cancel to the constant bound one.
+    change (fun z => f z * e z) =O[atImInfty] (fun _ => (1 : ℝ))
+    simpa only [← Real.exp_add, add_neg_cancel, Real.exp_zero] using hgrowth.mul heBound
+  have hprod := Derivative.serreDerivative_mul w 0 hf he
+  rw [add_zero, serreDerivative_zero_exp_twist C] at hprod
+  have hbound : (Derivative.serreDerivative w f * e) =O[atImInfty] (fun _ => (1 : ℝ)) :=
+    ((Derivative.isBoundedAtImInfty_serreDerivative w (hf.mul he) hb).sub
+      ((Filter.const_boundedAtFilter atImInfty (C / (2 * (Real.pi : ℂ)))).mul hb)).congr_left
+      fun z => by
+        rw [hprod]
+        simp only [Pi.mul_apply, Pi.add_apply, Function.const_apply, e]
+        ring
+  have hInv : e⁻¹ =O[atImInfty] fun z => Real.exp (C * z.im) :=
+    isBigO_of_le atImInfty fun z => by
+      rw [Pi.inv_apply, norm_inv, hnorm, Real.exp_neg, inv_inv, Real.norm_eq_abs, Real.abs_exp]
+  simpa only [one_mul] using (hbound.mul hInv).congr_left
+    (f₂ := Derivative.serreDerivative w f) (fun z => by
+      have hne : e z ≠ 0 := Complex.exp_ne_zero _
+      simp only [Pi.mul_apply, Pi.inv_apply, mul_assoc, mul_inv_cancel₀ hne, mul_one])
+
+/-- A normalized derivative preserves the exact exponential rate, including exponential decay. -/
+theorem normalizedDerivOfComplex_isBigO_exp {f : ℍ → ℂ}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {C : ℝ}
+    (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im)) :
+    Derivative.normalizedDerivOfComplex f =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im) := by
+  simpa only [Derivative.serreDerivative_eq, zero_mul, sub_zero] using
+    serreDerivative_isBigO_exp 0 hf hgrowth
 
 /-- Every actual changing-weight Serre iterate has finite exponential growth, derived from the
 growth of the original function.
