@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
-import TauCeti.LinearAlgebra.Dual.PosDef
+import TauCeti.LinearAlgebra.Dual.AddMonoidHom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
