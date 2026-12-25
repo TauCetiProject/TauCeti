@@ -144,8 +144,9 @@ theorem exists_norm_partialKernel_sdiff_le {B : ℕ}
     {k : infiniteAdelicUnitaryGroup E s → ℂ}
     (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * infiniteAdelicUnitaryGroup.size z ^ B ≤ C)
     {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
-    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : adelicUnitaryGroup E s) (X Y P Q : Matrix ι ι E) (δ r R : ℝ),
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) {p q : Type*} [Fintype p] [Fintype q] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : adelicUnitaryGroup E s) (X : Matrix ι p E) (Y : Matrix ι q E)
+      (P : Matrix q ι E) (Q : Matrix ι p E) (δ r R : ℝ),
       Xᴴ * (MulOpposite.op x • V).gram * Y = 0 →
       Y * P + Q * (Xᴴ * (MulOpposite.op x • V).gram) = 1 →
       (∀ j, X.col j ∈ (MulOpposite.op x • V).lattice) →

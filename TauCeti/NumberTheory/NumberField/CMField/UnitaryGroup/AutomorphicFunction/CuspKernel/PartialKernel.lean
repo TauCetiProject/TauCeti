@@ -72,9 +72,9 @@ theorem exists_norm_partialKernel_inter_le {B : ℕ}
     (hB : 4 * Fintype.card ι ^ 2 < B) {e : infiniteAdelicUnitaryGroup E s → ℂ}
     (he : IsCuspKernel μ B e) {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
     (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) (hφK : ∀ u ∈ K, ∀ y, φ (u * y) = φ y)
-    (j : ℕ) :
+    {p : Type*} [Finite p] (j : ℕ) :
     ∃ C δ₀ : ℝ, 0 ≤ C ∧ 0 < δ₀ ∧ ∀ (S : Set E[X]) (x : adelicUnitaryGroup E s)
-      (X : Matrix ι ι E) (δ : ℝ) (J : Subgroup (finiteAdelicUnitaryGroup E ι)),
+      (X : Matrix ι p E) (δ : ℝ) (J : Subgroup (finiteAdelicUnitaryGroup E ι)),
       IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) → J ≤ K.toSubgroup → X ≠ 0 →
       Xᴴ * (MulOpposite.op x • V).gram * X = 0 →
       (∀ u ∈ adelicUnipotentRadical s ((MulOpposite.op x • V).adelicFrameInvMul X),
@@ -88,7 +88,7 @@ theorem exists_norm_partialKernel_inter_le {B : ℕ}
           (C * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)) := by
   have hφb := hφc.exists_bound_of_continuous (K.isLocallyConstant_of_forall_mul_eq hφK).continuous
   obtain ⟨C, hC, h_low⟩ := V.exists_tsum_norm_kernelTerm_le hB he.exists_mul_size_pow_le hφc hφb
-  obtain ⟨δ₀, hδ₀, hcov⟩ := exists_norm_le_of_covered_cusp he (p := ι) j
+  obtain ⟨δ₀, hδ₀, hcov⟩ := exists_norm_le_of_covered_cusp he (p := p) j
   refine ⟨C, δ₀, hC, hδ₀, fun S x X δ J hJc hJK hX hXX hcover ↦ ?_⟩
   set Z := V.charpolyPreimage S ∩ {γ : unitaryGroupOf V.gram |
         ∀ v ∈ Submodule.span E (Set.range X.col), ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈
@@ -145,9 +145,9 @@ theorem exists_norm_partialKernel_charpolyPreimage_le {B : ℕ}
     exact V.norm_partialKernel_le ⟨(h_low Z x x).1, (h_low Z x x).2.trans
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (V.height_pos x).le hh N) hC₀)⟩
   obtain ⟨C₁, hC₁, h_moves⟩ := V.exists_norm_partialKernel_sdiff_le hB he.exists_mul_size_pow_le
-    hφc hφb
+    hφc hφb (p := ι) (q := ι)
   obtain ⟨C₂, δ₀, hC₂, hδ₀, h_keeps⟩ :=
-    V.exists_norm_partialKernel_inter_le hB' he hφc K hφK (n * N)
+    V.exists_norm_partialKernel_inter_le hB' he hφc K hφK (p := ι) (n * N)
   refine ⟨C₀ * κ ^ N + (C₂ * κ ^ N / δ₀ ^ (n * N) + C₁ * κ ^ N), fun S x ↦ ?_⟩
   rcases le_or_gt 1 (κ * (MulOpposite.op x • V).firstMinimum) with hx | hx
   · exact (hlow _ x hx).trans (le_add_of_nonneg_right (by positivity))
