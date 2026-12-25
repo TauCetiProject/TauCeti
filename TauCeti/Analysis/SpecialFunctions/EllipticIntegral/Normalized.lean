@@ -10,6 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
 
@@ -25,7 +28,10 @@ For `|k| < 1`, `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)`
 (DLMF 19.5.1, 19.5.2). Both are
 defined through Mathlib's `ordinaryHypergeometric`; the series and analytic identities below
 are proved on `‖16 x‖ < 1`, except that the second-kind series sums on `‖16 x‖ ≤ 1`
-by absolute convergence (DLMF 15.2(i)). DLMF 19.5 uses the modulus `k`, with `|k| < 1`; the
+by absolute convergence (DLMF 15.2(i)). The segment integral is represented on the closed disc
+by the Gauss series with lower parameter 2; at x = 1/16 it equals 1/(4π), so the second-kind
+integral identity also holds there (DLMF 15.4.20). DLMF 19.5 uses the modulus `k`,
+with `|k| < 1`; the
 hypergeometric parameter is `k² = 16 x`.
 
 DLMF 19.2(ii) specifies the principal branches of `K(k)` and `E(k)`, with modulus cuts
@@ -78,6 +84,8 @@ open Complex
 open scoped Topology
 
 namespace TauCeti
+
+open MeasureTheory
 
 /-- The normalized complete elliptic integral of the first kind in the variable `x = k² / 16`,
 `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ < 1`. -/
@@ -283,14 +291,168 @@ theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x�
   norm_num at h ⊢
   linear_combination -2 * h
 
-/-- **The second-kind integral identity**: on `‖16 x‖ < 1`,
+private theorem coeff_one_eq_mul_two (n : ℕ) :
+    ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n =
+      (n + 1) * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n := by
+  induction n with
+  | zero => simp [ordinaryHypergeometricCoefficient]
+  | succ n ih =>
+    rw [ordinaryHypergeometricCoefficient_add_one (1 / 2 : ℂ) (1 / 2) 1 n,
+      ordinaryHypergeometricCoefficient_add_one (1 / 2 : ℂ) (1 / 2) 2 n, ih]
+    have hn1 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+    have hn2 : (n : ℂ) + 2 ≠ 0 := by exact_mod_cast (show n + 2 ≠ 0 by omega)
+    push_cast
+    generalize ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n = w
+    field_simp [hn1, hn2, show (1 : ℂ) + n ≠ 0 by simpa [add_comm] using hn1,
+      show (2 : ℂ) + n ≠ 0 by simpa [add_comm] using hn2]
+    ring
+
+private noncomputable abbrev term (x : ℂ) (n : ℕ) (t : ℝ) : ℂ :=
+  x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n * (t : ℂ) ^ n
+
+private theorem integral_term (x : ℂ) (n : ℕ) :
+    (∫ t : ℝ in 0..1, term x n t) =
+      x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n := by
+  have hp : (∫ t : ℝ in 0..1, (t : ℂ) ^ n) = 1 / (n + 1) := by
+    simp_rw [← Complex.ofReal_pow]
+    rw [intervalIntegral.integral_ofReal, integral_pow]
+    simp
+  change (∫ t : ℝ in 0..1,
+    (x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n) *
+      (t : ℂ) ^ n) = _
+  rw [intervalIntegral.integral_const_mul, hp, coeff_one_eq_mul_two]
+  have hn : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+  field_simp
+
+private theorem integral_norm_term (x : ℂ) (n : ℕ) :
+    (∫ t : ℝ in 0..1, ‖term x n t‖) =
+      ‖x‖ * ‖ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n‖ := by
+  have heq : (∫ t : ℝ in 0..1, ‖term x n t‖) =
+      ∫ t : ℝ in 0..1,
+        ‖x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n‖ * t ^ n := by
+    apply intervalIntegral.integral_congr
+    intro t ht
+    have ht0 : 0 ≤ t := (show t ∈ Set.Icc (0 : ℝ) 1 by
+      simpa only [Set.uIcc_of_le (show (0 : ℝ) ≤ 1 by norm_num)] using ht).1
+    simp [term, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht0]
+  rw [heq, intervalIntegral.integral_const_mul, integral_pow]
+  simp only [one_pow, Nat.succ_ne_zero, ne_eq, not_false_eq_true, zero_pow, sub_zero]
+  rw [coeff_one_eq_mul_two]
+  simp only [norm_mul, norm_pow]
+  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
+  have hc : ‖(n : ℂ) + 1‖ = (n : ℝ) + 1 := by
+    rw [← Complex.ofReal_natCast, ← Complex.ofReal_one, ← Complex.ofReal_add, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  rw [hc]
+  field_simp
+
+
+private theorem tsum_term (x : ℂ) (t : ℝ) :
+    (∑' n : ℕ, term x n t) = x * ellipticFirstKindK0 ((t : ℂ) * x) := by
+  rw [ellipticFirstKindK0_apply, ordinaryHypergeometric_eq_tsum, ← tsum_mul_left]
+  apply tsum_congr
+  intro n
+  change x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n *
+    (16 * x) ^ n * (t : ℂ) ^ n = _
+  simp only [mul_pow]
+  ring
+
+/-- On the closed series disc, the segment integral is the absolutely convergent Gauss series
+with lower parameter 2 (DLMF §15.2(i)). -/
+theorem ellipticFirstKindK0Integral_eq_hypergeometric (x : ℂ) (hx : ‖16 * x‖ ≤ 1) :
+    ellipticFirstKindK0Integral x = x * ₂F₁ (1 / 2 : ℂ) (1 / 2) 2 (16 * x) := by
+  have hs : Summable fun n : ℕ =>
+      ‖ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n‖ := by
+    simpa only [ordinaryHypergeometricCoefficient_eq_div] using
+      Complex.summable_norm_gaussTerm_of_re_pos (a := (1 / 2 : ℂ))
+        (b := (1 / 2 : ℂ)) (c := (2 : ℂ)) hx (by norm_num)
+  have hi (n : ℕ) : IntervalIntegrable (term x n) volume 0 1 := by
+    apply Continuous.intervalIntegrable
+    change Continuous (fun t : ℝ =>
+      x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n * (t : ℂ) ^ n)
+    fun_prop
+  have hi' (n : ℕ) : Integrable (term x n) (volume.restrict (Set.Ioc 0 1)) := by
+    simpa only [intervalIntegrable_iff, IntegrableOn,
+      Set.uIoc_of_le (show (0 : ℝ) ≤ 1 by norm_num)] using hi n
+  have hn : Summable fun n : ℕ =>
+      ∫ t : ℝ, ‖term x n t‖ ∂(volume.restrict (Set.Ioc 0 1)) := by
+    have h := hs.mul_left ‖x‖
+    simpa only [← intervalIntegral.integral_of_le (show (0 : ℝ) ≤ 1 by norm_num),
+      integral_norm_term] using h
+  have hsum := MeasureTheory.hasSum_integral_of_summable_integral_norm hi' hn
+  simp_rw [tsum_term] at hsum
+  have hval : HasSum (fun n : ℕ => x * (ordinaryHypergeometricCoefficient
+      (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n))
+      (x * ₂F₁ (1 / 2 : ℂ) (1 / 2) 2 (16 * x)) := by
+    simpa only [ordinaryHypergeometric_eq_tsum, ordinaryHypergeometricCoefficient,
+      smul_eq_mul] using
+      HasSum.mul_left x hs.of_norm.hasSum
+  have hsum' : HasSum (fun n : ℕ => x *
+      ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n)
+      (ellipticFirstKindK0Integral x) := by
+    simpa only [← intervalIntegral.integral_of_le (show (0 : ℝ) ≤ 1 by norm_num),
+      integral_term, ellipticFirstKindK0Integral_def] using hsum
+  exact hsum'.unique (by simpa only [mul_assoc] using hval)
+
+/-- The segment integral has the finite value 1/(4π) at its positive boundary endpoint
+(DLMF 15.4.20). -/
+theorem ellipticFirstKindK0Integral_one_div_sixteen :
+    ellipticFirstKindK0Integral (1 / 16) = (1 / (4 * Real.pi) : ℂ) := by
+  rw [ellipticFirstKindK0Integral_eq_hypergeometric (1 / 16) (by norm_num)]
+  norm_num
+  have hc : ∀ k : ℕ, (2 : ℂ) ≠ -k := by
+    intro k hk
+    have hr := congrArg Complex.re hk
+    norm_num at hr
+    have _hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    linarith
+  rw [Complex.ordinaryHypergeometric_one hc (by norm_num)]
+  norm_num
+  have hg := Complex.Gamma_add_one (1 / 2 : ℂ) (by norm_num)
+  norm_num at hg
+  rw [hg, Complex.Gamma_one_half_eq]
+  have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hpow : (Real.pi : ℂ) ^ (1 / 2 : ℂ) * (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.pi := by
+    rw [← Complex.cpow_add _ _ hp]
+    norm_num
+  field_simp
+  linear_combination -16 * hpow
+/-- The native second-kind endpoint has the finite value 2/π. -/
+theorem ellipticSecondKindE0_one_div_sixteen :
+    ellipticSecondKindE0 (1 / 16) = (2 / Real.pi : ℂ) := by
+  have hc : ∀ k : ℕ, (1 : ℂ) ≠ -k := by
+    intro k hk
+    have hr := congrArg Complex.re hk
+    norm_num at hr
+    have _hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    linarith
+  rw [ellipticSecondKindE0_apply]
+  norm_num
+  rw [Complex.ordinaryHypergeometric_one hc (by norm_num)]
+  norm_num
+  have hg := Complex.Gamma_add_one (1 / 2 : ℂ) (by norm_num)
+  norm_num at hg
+  rw [hg, Complex.Gamma_one_half_eq]
+  have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hpow : (Real.pi : ℂ) ^ (1 / 2 : ℂ) * (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.pi := by
+    rw [← Complex.cpow_add _ _ hp]
+    norm_num
+  field_simp
+  linear_combination -hpow
+
+/-- **The second-kind integral identity**: on `‖16 x‖ < 1` or at `x = 1/16`,
 `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀`, the integral being taken along the segment `[0, x]`. -/
-theorem ellipticSecondKindE0_eq_one_sub_mul_add_integral {x : ℂ} (hx : ‖16 * x‖ < 1) :
+theorem ellipticSecondKindE0_eq_one_sub_mul_add_integral {x : ℂ}
+    (hx : ‖16 * x‖ < 1 ∨ x = 1 / 16) :
     ellipticSecondKindE0 x =
       (1 - 16 * x) * ellipticFirstKindK0 x + 8 * ellipticFirstKindK0Integral x := by
-  rw [ellipticSecondKindE0_eq_one_sub_mul_add_deriv hx,
-    ellipticFirstKindK0Integral_eq_primitive hx, (hasDerivAt_ellipticFirstKindK0 hx).deriv,
-    ellipticFirstKindK0Primitive_def]
-  ring
+  rcases hx with hx | rfl
+  · rw [ellipticSecondKindE0_eq_one_sub_mul_add_deriv hx,
+      ellipticFirstKindK0Integral_eq_primitive hx, (hasDerivAt_ellipticFirstKindK0 hx).deriv,
+      ellipticFirstKindK0Primitive_def]
+    ring
+  · rw [ellipticSecondKindE0_one_div_sixteen, ellipticFirstKindK0Integral_one_div_sixteen]
+    norm_num
+    ring
 
 end TauCeti

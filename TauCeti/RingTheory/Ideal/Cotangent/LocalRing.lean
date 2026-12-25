@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.LocalRing.ResidueField.Map
+public import TauCeti.RingTheory.LocalRing.RingHom.AlgHom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.LocalRing.Retraction
 import TauCeti.RingTheory.Ideal.Cotangent.Span
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
@@ -35,6 +40,13 @@ case).
   cotangent spaces over `IsLocalRing.ResidueField.map`, respecting identity and composition.
 * `IsLocalRing.cotangentSpaceMap_surjective`: a surjective local ring homomorphism induces a
   surjective map of cotangent spaces.
+* `IsLocalRing.isScalarTower_residueField_cotangentSpace`: the action of `k` on the cotangent space
+  of a local `k`-algebra factors through the residue field.
+* `AlgHom.cotangentSpaceMap`: a local homomorphism of local `k`-algebras induces a `k`-linear map
+  between cotangent spaces, respecting identity and composition, surjective or bijective when the
+  homomorphism is.
+* `IsLocalRing.exists_algHom_dualNumber_eq_inr`: over a field `k`, the functionals on the cotangent
+  space of a local `k`-algebra `A` with residue field `k` come from homomorphisms `A → k[ε]`.
 * `IsLocalRing.cotangentSpaceEquiv`: a ring isomorphism between local rings induces a semilinear
   equivalence between their cotangent spaces over `IsLocalRing.ResidueField.mapEquiv`, respecting
   identity, composition, and inversion.
@@ -148,6 +160,104 @@ theorem cotangentSpaceMap_comp_apply {R S T : Type*} [CommRing R] [CommRing S] [
     cotangentSpaceMap (g.comp f) v = cotangentSpaceMap g (cotangentSpaceMap f v) :=
   DFunLike.congr_fun (cotangentSpaceMap_comp g f) v
 
+section AlgHom
+
+variable {k A B C : Type*} [CommRing k] [CommRing A] [IsLocalRing A] [Algebra k A]
+  [CommRing B] [IsLocalRing B] [Algebra k B] [CommRing C] [IsLocalRing C] [Algebra k C]
+
+/-- The action of the base ring on the cotangent space of a local `k`-algebra factors through the
+residue field. -/
+instance isScalarTower_residueField_cotangentSpace :
+    IsScalarTower k (ResidueField A) (CotangentSpace A) :=
+  .to₁₃₄ k A _ _
+
+/-- A local homomorphism of local `k`-algebras induces a `k`-linear map between their cotangent
+spaces. It is `IsLocalRing.cotangentSpaceMap` of the underlying ring homomorphism, with the
+semilinearity over the residue fields replaced by linearity over `k`. -/
+def _root_.AlgHom.cotangentSpaceMap (φ : A →ₐ[k] B) [IsLocalHom φ] :
+    CotangentSpace A →ₗ[k] CotangentSpace B :=
+  Ideal.mapCotangent (maximalIdeal A) (maximalIdeal B) φ
+    (maximalIdeal_comap (φ : A →+* B)).ge
+
+/-- On `Ideal.toCotangent` representatives, `AlgHom.cotangentSpaceMap` acts by applying `φ`. -/
+@[simp]
+theorem _root_.AlgHom.cotangentSpaceMap_toCotangent (φ : A →ₐ[k] B) [IsLocalHom φ]
+    (a : maximalIdeal A) :
+    φ.cotangentSpaceMap (Ideal.toCotangent (maximalIdeal A) a) =
+      Ideal.toCotangent (maximalIdeal B) ⟨φ a, map_nonunit (φ : A →+* B) a a.property⟩ :=
+  Ideal.mapCotangent_toCotangent ..
+
+/-- The `k`-linear map of cotangent spaces is the semilinear one, as functions. -/
+theorem _root_.AlgHom.coe_cotangentSpaceMap (φ : A →ₐ[k] B) [IsLocalHom φ] :
+    ⇑φ.cotangentSpaceMap = IsLocalRing.cotangentSpaceMap (φ : A →+* B) := by
+  funext v
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
+  simp
+
+/-- The map of cotangent spaces induced by the identity is the identity. -/
+@[simp]
+theorem _root_.AlgHom.cotangentSpaceMap_id :
+    (AlgHom.id k A).cotangentSpaceMap = LinearMap.id := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [AlgHom.coe_cotangentSpaceMap, LinearMap.id_apply,
+    cotangentSpaceMap_congr_apply (AlgHom.id_toRingHom k A), cotangentSpaceMap_id_apply]
+
+/-- The map of cotangent spaces induced by a composite is the composite of the maps of cotangent
+spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) [IsLocalHom ψ]
+    [IsLocalHom φ] :
+    (ψ.comp φ).cotangentSpaceMap = ψ.cotangentSpaceMap ∘ₗ φ.cotangentSpaceMap := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [LinearMap.comp_apply, AlgHom.coe_cotangentSpaceMap, AlgHom.coe_cotangentSpaceMap,
+    AlgHom.coe_cotangentSpaceMap, cotangentSpaceMap_congr_apply (AlgHom.comp_toRingHom ψ φ),
+    cotangentSpaceMap_comp_apply]
+
+/-- Applying the map of cotangent spaces induced by a composite is applying the two maps of
+cotangent spaces in turn. -/
+@[simp]
+theorem _root_.AlgHom.cotangentSpaceMap_comp_apply (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) [IsLocalHom ψ]
+    [IsLocalHom φ] (v : CotangentSpace A) :
+    (ψ.comp φ).cotangentSpaceMap v = ψ.cotangentSpaceMap (φ.cotangentSpaceMap v) :=
+  DFunLike.congr_fun (AlgHom.cotangentSpaceMap_comp ψ φ) v
+
+/-- A surjective local homomorphism of local `k`-algebras is surjective on cotangent spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_surjective {φ : A →ₐ[k] B} [IsLocalHom φ]
+    (hφ : Function.Surjective φ) : Function.Surjective φ.cotangentSpaceMap := by
+  rw [φ.coe_cotangentSpaceMap]
+  exact IsLocalRing.cotangentSpaceMap_surjective hφ
+
+end AlgHom
+
+/-- **Tangent vectors are first-order curves.** Let `A` be a local algebra over a field `k` with
+residue field `k`. Every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` is the `ε`-part, on `𝔪`, of a `k`-algebra
+homomorphism `A → k[ε]`. -/
+theorem exists_algHom_dualNumber_eq_inr {k A : Type*} [Field k] [CommRing A] [IsLocalRing A]
+    [Algebra k A]
+    (hk : Function.Surjective (algebraMap k (ResidueField A)))
+    (v : Module.Dual k (CotangentSpace A)) :
+    ∃ φ : A →ₐ[k] DualNumber k, ∀ a : maximalIdeal A,
+      φ a = TrivSqZeroExt.inr (v ((maximalIdeal A).toCotangent a)) := by
+  obtain ⟨ρ, hρ⟩ := exists_algHom_ker_eq_maximalIdeal hk
+  let e : (RingHom.ker (ρ : A →+* k)).Cotangent →ₗ[k] CotangentSpace A :=
+    Ideal.mapCotangent _ _ (AlgHom.id k A) hρ.le
+  -- `v` as a functional on `ker ρ`, semilinear because `A` acts on cotangent vectors through `ρ`.
+  let l : RingHom.ker (ρ : A →+* k) →ₛₗ[(ρ : A →+* k)] k :=
+    { toFun a := v (e (Ideal.toCotangent _ a))
+      map_add' a b := by simp only [map_add]
+      map_smul' a b := by
+        rw [map_smul, ρ.smul_cotangent_ker, map_smul, map_smul, RingHom.coe_coe] }
+  have ho : (Algebra.ofId k k).comp ρ = ρ := by rw [Algebra.ofId_self, AlgHom.id_comp]
+  refine ⟨TauCeti.tangentDualLift ho l, fun a ↦ ?_⟩
+  have ha : (a : A) ∈ RingHom.ker (ρ : A →+* k) := hρ.ge a.property
+  have hl : l ⟨a, ha⟩ = v ((maximalIdeal A).toCotangent a) := by
+    simp only [l, LinearMap.coe_mk, AddHom.coe_mk]
+    exact congrArg v ((Ideal.mapCotangent_toCotangent _ _ (AlgHom.id k A) hρ.le ⟨a, ha⟩).trans
+      (congrArg _ (Subtype.ext (AlgHom.id_apply (R := k) (a : A)))))
+  ext
+  · rw [TauCeti.tangentDualLift_fst, TrivSqZeroExt.fst_inr]
+    exact RingHom.mem_ker.mp ha
+  · rw [TauCeti.tangentDualLift_snd_of_mem_ker ho l ha, hl, TrivSqZeroExt.snd_inr]
+
 /-- A ring isomorphism between local rings induces a semilinear equivalence between their
 cotangent spaces over `ResidueField.mapEquiv σ`. -/
 noncomputable def cotangentSpaceEquiv {R S : Type*} [CommRing R] [CommRing S]
@@ -176,6 +286,19 @@ theorem cotangentSpaceEquiv_toLinearMap {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (σ : R ≃+* S) :
     (cotangentSpaceEquiv σ).toLinearMap = cotangentSpaceMap (σ : R →+* S) :=
   LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
+
+/-- An isomorphism of local `k`-algebras is bijective on cotangent spaces. -/
+theorem _root_.AlgHom.cotangentSpaceMap_bijective {k A B : Type*} [CommRing k] [CommRing A]
+    [IsLocalRing A] [Algebra k A] [CommRing B] [IsLocalRing B] [Algebra k B] {φ : A →ₐ[k] B}
+    [IsLocalHom φ] (hφ : Function.Bijective φ) : Function.Bijective φ.cotangentSpaceMap := by
+  let σ : A ≃+* B := .ofBijective (φ : A →+* B) hφ
+  have h : ⇑(cotangentSpaceMap (φ : A →+* B)) = cotangentSpaceEquiv σ := funext fun v ↦ by
+    rw [← LinearEquiv.coe_toLinearMap, cotangentSpaceEquiv_toLinearMap]
+    exact cotangentSpaceMap_congr_apply (RingHom.ext fun a ↦ by
+      rw [RingHom.coe_coe σ]
+      exact (RingEquiv.ofBijective_apply _ hφ a).symm) v
+  rw [φ.coe_cotangentSpaceMap, h]
+  exact (cotangentSpaceEquiv σ).bijective
 
 /-- On `Ideal.toCotangent` representatives, `cotangentSpaceEquiv` acts by applying `σ`. -/
 @[simp]

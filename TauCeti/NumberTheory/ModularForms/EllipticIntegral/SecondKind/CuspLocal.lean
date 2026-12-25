@@ -184,18 +184,16 @@ private theorem thetaThreeCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
   rw [← smul_eq_mul, ← TauCeti.eulerDeriv_apply]
   rw [thetaThreeCusp, UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two _
     (g := fun z ↦ jacobiThetaThree 0 z) periodic_comp_ofComplex_jacobiThetaThree_zero
-    ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp fun z ↦ jacobiThetaThree 0 z)
-    (hasDerivAt_jacobiThetaThree_snd 0 hτ.ne').differentiableAt,
+    ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp fun z ↦ jacobiThetaThree 0 z),
     nomeDeriv_jacobiThetaThree_zero hτ.ne']
 
 /-- `θ²` of the cusp function of `θ₃` is `θ₃⁽⁴⁾(0)/16`, by the iterated heat equation. -/
-private theorem thetaThreeCusp_euler_sq {τ : ℂ} (hτ : 0 < τ.im)
-    (ha : AnalyticAt ℂ thetaThreeCusp (Function.Periodic.qParam 2 τ)) :
+private theorem thetaThreeCusp_euler_sq {τ : ℂ} (hτ : 0 < τ.im) :
     Function.Periodic.qParam 2 τ *
         deriv (fun z ↦ z * deriv thetaThreeCusp z) (Function.Periodic.qParam 2 τ) =
       iteratedDeriv 4 (fun z ↦ jacobiThetaThree z τ) 0 / 16 := by
   have hj : (fun z ↦ jacobiThetaThree 0 z) = jacobiTheta := funext jacobiThetaThree_zero
-  have h := Periodic.eulerDeriv_eulerDeriv_of_comp_qParam_eventuallyEq two_ne_zero ha
+  have h := Periodic.eulerDeriv_eulerDeriv_of_comp_qParam_eventuallyEq two_ne_zero
     (thetaThreeCusp_comp_qParam hτ)
   simp only [eulerDeriv_def, smul_eq_mul] at h
   rw [hj, deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree hτ.ne',
@@ -229,7 +227,7 @@ private theorem thetaSquareCusp_euler_sq {τ : ℂ} (hτ : 0 < τ.im)
   have hsq := eulerDeriv_eulerDeriv_fun_sq ha.contDiffAt
   simp only [eulerDeriv_def, smul_eq_mul] at hsq
   rw [hsq, thetaThreeCusp_euler hτ,
-    thetaThreeCusp_euler_sq hτ ha, thetaThreeCusp_qParam hτ]
+    thetaThreeCusp_euler_sq hτ, thetaThreeCusp_qParam hτ]
   ring
 
 /-- `θ X = X (1 - 16 X) A²`, from the Euler derivative `θ λ = λ θ₄⁴` and `1 - λ = (θ₄/θ₃)⁴`. -/
@@ -247,8 +245,8 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
   rw [lambdaCusp_qParam hτ, thetaSquareCusp_qParam hτ, lambdaCusp,
     UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two _
       (g := fun z ↦ modularLambda z / 16) periodic_comp_ofComplex_modularLambda_div_sixteen
-      ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp fun z ↦ modularLambda z / 16)
-      ((differentiableAt_modularLambda hτ).div_const 16), nomeDeriv_def, hd,
+      ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp
+        fun z ↦ modularLambda z / 16), nomeDeriv_def, hd,
     mul_div_assoc', ← nomeDeriv_def, nomeDeriv_modularLambda hτ]
   linear_combination -(modularLambda τ / 16) * h4
 
