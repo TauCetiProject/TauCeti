@@ -33,15 +33,15 @@ The sequence is the Künneth sequence of `K` and `M[0]`
 (`HomologicalComplex.homologyKunnethShortComplexLeft`), because `K ⊗ M[0]` is `K ⊗ M`
 (`HomologicalComplex.tensorSingleIso`). Under this identification the first map is the homology
 cross product with `M = H₀(M[0])` (`HomologicalComplex.homologyTensorToHomology_eq_homologyCross`),
-and the second map `HomologicalComplex.homologyTensorToTor` is the map
+and the second map `HomologicalComplex.homologyToTorCoeff` is the map
 `HomologicalComplex.homologyToTorLeft` to the Künneth `Tor` term
-(`HomologicalComplex.homologyTensorToTor_eq_homologyToTorLeft`), which is `Tor₁(Hₙ(K), M)` by
+(`HomologicalComplex.homologyToTorCoeff_eq_homologyToTorLeft`), which is `Tor₁(Hₙ(K), M)` by
 `HomologicalComplex.homologyTorLeftSingleIso`. The isomorphism of the two short complexes is
 `HomologicalComplex.homologyKunnethShortComplexLeftSingleIso`.
 
 Both maps are natural in `K` and in `M`. For the second map see
-`HomologicalComplex.homologyTensorToTor_naturality_left` and
-`HomologicalComplex.homologyTensorToTor_naturality_right`. So a chain map and a linear map induce a
+`HomologicalComplex.homologyToTorCoeff_naturality_left` and
+`HomologicalComplex.homologyToTorCoeff_naturality_right`. So a chain map and a linear map induce a
 morphism of the sequences (`HomologicalComplex.homologyUniversalCoefficientShortComplexMap`).
 
 The file `TauCeti.Algebra.Homology.UniversalCoefficient.Tensor` treats `M[0] ⊗ L` for a cochain
@@ -171,18 +171,18 @@ variable [∀ p, Projective (cokernel (K.iCycles p))] [∀ p, Projective (K.cycl
 
 /-- The map `Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M)` of the universal coefficient sequence: the map
 `HomologicalComplex.homologyToTorLeft` of the Künneth sequence of `K` and `M[0]`. -/
-def homologyTensorToTor (n : I) :
+def homologyToTorCoeff (n : I) :
     (((tensorRight M).mapHomologicalComplex _).obj K).homology (n + 1) ⟶
       ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).obj M :=
   homologyMap (tensorSingleIso K M).hom (n + 1) ≫
     homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫ (homologyTorLeftSingleIso K M n).hom
 
-/-- The map `HomologicalComplex.homologyTensorToTor` is the map
+/-- The map `HomologicalComplex.homologyToTorCoeff` is the map
 `HomologicalComplex.homologyToTorLeft` of the Künneth sequence of `K` and `M[0]`, under the
 identifications `HomologicalComplex.tensorSingleIso` and
 `HomologicalComplex.homologyTorLeftSingleIso`. -/
-lemma homologyTensorToTor_eq_homologyToTorLeft (n : I) :
-    homologyTensorToTor K M n = homologyMap (tensorSingleIso K M).hom (n + 1) ≫
+lemma homologyToTorCoeff_eq_homologyToTorLeft (n : I) :
+    homologyToTorCoeff K M n = homologyMap (tensorSingleIso K M).hom (n + 1) ≫
       homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫
         (homologyTorLeftSingleIso K M n).hom :=
   (rfl)
@@ -191,29 +191,29 @@ section Naturality
 
 variable {K M}
 
-/-- The map `HomologicalComplex.homologyTensorToTor` is natural in the complex. -/
+/-- The map `HomologicalComplex.homologyToTorCoeff` is natural in the complex. -/
 @[reassoc]
-theorem homologyTensorToTor_naturality_left {K' : ChainComplex (ModuleCat.{u} R) I}
+theorem homologyToTorCoeff_naturality_left {K' : ChainComplex (ModuleCat.{u} R) I}
     [∀ p, Projective (cokernel (K'.iCycles p))] [∀ p, Projective (K'.cycles p)] (φ : K ⟶ K')
     (n : I) :
     homologyMap (((tensorRight M).mapHomologicalComplex _).map φ) (n + 1) ≫
-        homologyTensorToTor K' M n =
-      homologyTensorToTor K M n ≫ ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M := by
+        homologyToTorCoeff K' M n =
+      homologyToTorCoeff K M n ≫ ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M := by
   have h := homologyTorLeftSingleIso_hom_naturality φ (𝟙 M) n
   rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id] at h
-  simp only [homologyTensorToTor, Category.assoc]
+  simp only [homologyToTorCoeff, Category.assoc]
   rw [← homologyMap_comp_assoc, ← tensorSingleIso_hom_naturality_left, homologyMap_comp_assoc,
     homologyToTorLeft_naturality_assoc, h]
 
-/-- The map `HomologicalComplex.homologyTensorToTor` is natural in the module. -/
+/-- The map `HomologicalComplex.homologyToTorCoeff` is natural in the module. -/
 @[reassoc]
-theorem homologyTensorToTor_naturality_right {M' : ModuleCat.{u} R} (f : M ⟶ M') (n : I) :
+theorem homologyToTorCoeff_naturality_right {M' : ModuleCat.{u} R} (f : M ⟶ M') (n : I) :
     homologyMap ((NatTrans.mapHomologicalComplex ((tensoringRight _).map f) _).app K) (n + 1) ≫
-        homologyTensorToTor K M' n =
-      homologyTensorToTor K M n ≫ ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).map f := by
+        homologyToTorCoeff K M' n =
+      homologyToTorCoeff K M n ≫ ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).map f := by
   have h := homologyTorLeftSingleIso_hom_naturality (𝟙 K) f n
   rw [homologyMap_id K n, CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp] at h
-  simp only [homologyTensorToTor, Category.assoc]
+  simp only [homologyToTorCoeff, Category.assoc]
   rw [← homologyMap_comp_assoc, ← tensorSingleIso_hom_naturality_right, homologyMap_comp_assoc,
     homologyToTorLeft_naturality_assoc, h]
 
@@ -221,17 +221,17 @@ end Naturality
 
 /-- For every cycle `z` of `K` and every `m : M`, the class of `z ⊗ m` goes to zero in `Tor₁`. -/
 @[reassoc (attr := simp)]
-lemma homologyTensorToHomology_homologyTensorToTor (n : I) :
-    homologyTensorToHomology K M (n + 1) ≫ homologyTensorToTor K M n = 0 := by
+lemma homologyTensorToHomology_homologyToTorCoeff (n : I) :
+    homologyTensorToHomology K M (n + 1) ≫ homologyToTorCoeff K M n = 0 := by
   have h : homologyMap (tensorSingleIso K M).inv (n + 1) ≫
       homologyMap (tensorSingleIso K M).hom (n + 1) = 𝟙 _ :=
     (homologyMapIso (tensorSingleIso K M) (n + 1)).inv_hom_id
-  rw [homologyTensorToHomology_eq_homologyKunneth, homologyTensorToTor_eq_homologyToTorLeft]
+  rw [homologyTensorToHomology_eq_homologyKunneth, homologyToTorCoeff_eq_homologyToTorLeft]
   simp [reassoc_of% h]
 
 /-- The universal coefficient short complex `Hₙ₊₁(K) ⊗ M ⟶ Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M)`. -/
 abbrev homologyUniversalCoefficientShortComplex (n : I) : ShortComplex (ModuleCat.{u} R) :=
-  ShortComplex.mk _ _ (homologyTensorToHomology_homologyTensorToTor K M n)
+  ShortComplex.mk _ _ (homologyTensorToHomology_homologyToTorCoeff K M n)
 
 section Map
 
@@ -252,8 +252,8 @@ def homologyUniversalCoefficientShortComplexMap :
     rw [Category.assoc, homologyTensorToHomology_naturality_right,
       homologyTensorToHomology_naturality_left_assoc]
   comm₂₃ := by
-    rw [Category.assoc, homologyTensorToTor_naturality_right,
-      homologyTensorToTor_naturality_left_assoc]
+    rw [Category.assoc, homologyToTorCoeff_naturality_right,
+      homologyToTorCoeff_naturality_left_assoc]
 
 /-- On `Hₙ₊₁(K) ⊗ M`, the morphism of universal coefficient sequences is `Hₙ₊₁(φ) ⊗ f`. -/
 @[simp]

@@ -137,7 +137,8 @@ theorem trivialChainsTensorIso_hom_naturality {B : Type u} [AddCommGroup B] [Mod
           ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) :=
     (congrArg (fun φ : Rep.trivial k G k ⟶ Rep.trivial k G B ↦
       chainsMap (A := Rep.trivial k G k) (B := Rep.trivial k G B) (MonoidHom.id G) φ)
-        (Rep.trivialToSpanSingleton_map G f a)).trans (chainsMap_id_comp _ _)
+        (Rep.trivialToSpanSingleton_comp_trivialFunctor_map G f a).symm).trans
+          (chainsMap_id_comp _ _)
   -- The left side is the value on `c ⊗ₜ f a` by the definition of a composite and by
   -- `ModuleCat.MonoidalCategory.whiskerLeft_apply`.
   refine (trivialChainsTensorIso_hom_f_tmul G n c (f a)).trans ?_

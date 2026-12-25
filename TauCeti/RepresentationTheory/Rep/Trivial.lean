@@ -56,7 +56,8 @@ for a group `G`, tensoring with the invariant `1 ∈ R` is a two-sided unit of m
   as a sequence of trivial representations.
 * `Rep.bocksteinShortComplex_f_hom_apply`, `Rep.bocksteinShortComplex_g_hom_apply`: its maps are
   multiplication by `n` and reduction modulo `n`.
-* `Rep.trivialToSpanSingleton_map`: the morphism `r ↦ r • a` is compatible with linear maps.
+* `Rep.trivialToSpanSingleton_comp_trivialFunctor_map`: the morphism `r ↦ r • a` is
+  compatible with linear maps.
 * `Rep.whiskerRight_trivialMul_trivialMul`, `Rep.braiding_hom_trivialMul`: multiplication is
   associative, and commutative for commutative `R`.
 * `Rep.whiskerLeft_trivialAlgebraMap_trivialMul`, `Rep.whiskerRight_trivialAlgebraMap_trivialMul`:
@@ -183,10 +184,11 @@ theorem trivialToSpanSingleton_hom_apply (a : A) (r : k) :
     (trivialToSpanSingleton G a).hom r = r • a :=
   rfl
 
-/-- The morphism `r ↦ r • f a` is the morphism `r ↦ r • a` followed by `f`. -/
-theorem trivialToSpanSingleton_map (f : A →ₗ[k] B) (a : A) :
-    trivialToSpanSingleton G (f a) =
-      trivialToSpanSingleton G a ≫ (trivialFunctor k G).map (ModuleCat.ofHom f) := by
+/-- The morphism `r ↦ r • a` followed by `f` is the morphism `r ↦ r • f a`. -/
+theorem trivialToSpanSingleton_comp_trivialFunctor_map (f : A →ₗ[k] B) (a : A) :
+    trivialToSpanSingleton G a ≫ (trivialFunctor k G).map (ModuleCat.ofHom f) =
+      trivialToSpanSingleton G (f a) := by
+  symm
   rw [trivialToSpanSingleton, ← LinearMap.comp_toSpanSingleton, ModuleCat.ofHom_comp,
     Functor.map_comp]
 

@@ -97,9 +97,9 @@ section
 variable [PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) (tensorRight M)]
 
 /-- The map `Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` which sends the class of a cycle `z`, tensored with `m`, to
-the class of `z ⊗ m`; see `HomologicalComplex.homologyπ_homologyTensorToHomology`. It is induced by
-`HomologicalComplex.cyclesTensorToCycles`, because `Hₙ(K) ⊗ M` is the cokernel of the boundaries of
-`K` tensored with `M`. -/
+the class of `z ⊗ m`; see `HomologicalComplex.homologyπ_whiskerRight_homologyTensorToHomology`. It
+is induced by `HomologicalComplex.cyclesTensorToCycles`, because `Hₙ(K) ⊗ M` is the cokernel of the
+boundaries of `K` tensored with `M`. -/
 def homologyTensorToHomology :
     K.homology n ⊗ M ⟶ (((tensorRight M).mapHomologicalComplex c).obj K).homology n :=
   Cofork.IsColimit.desc (homologyWhiskerRightIsCokernel K n M)
@@ -109,7 +109,7 @@ def homologyTensorToHomology :
 
 /-- The class of a cycle `z`, tensored with `m`, goes to the class of `z ⊗ m`. -/
 @[reassoc (attr := simp)]
-lemma homologyπ_homologyTensorToHomology :
+lemma homologyπ_whiskerRight_homologyTensorToHomology :
     (K.homologyπ n ▷ M) ≫ homologyTensorToHomology K M n =
       cyclesTensorToCycles K M n ≫
         (((tensorRight M).mapHomologicalComplex c).obj K).homologyπ n :=
@@ -130,7 +130,7 @@ lemma homologyTensorToHomology_eq_mapHomologyIso_inv
   have : ((K.sc n).map (tensorRight M)).HasHomology :=
     ‹(((tensorRight M).mapHomologicalComplex c).obj K).HasHomology n›
   have := K.preservesColimit_parallelPair_toCycles n (tensorRight M)
-  rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_homologyTensorToHomology,
+  rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_whiskerRight_homologyTensorToHomology,
     cyclesTensorToCycles_eq_mapCyclesIso_inv]
   exact ((K.sc n).map_homologyπ_comp_mapHomologyIso_inv (tensorRight M)).symm
 
@@ -239,7 +239,8 @@ lemma homologyMap_homologyTensorToHomology_tmul {L : HomologicalComplex (ModuleC
     rw [moduleCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply, ← h]
     -- `z ⊗ m ↦ K.iCycles n z ⊗ m` is `K.iCycles n ▷ M` on pure tensors, by definition
     exact congrArg (e.f n) (ConcreteCategory.congr_hom (cyclesTensorToCycles_iCycles K M n) _)
-  have hy := ConcreteCategory.congr_hom (homologyπ_homologyTensorToHomology K M n) (z ⊗ₜ[R] m)
+  have hy := ConcreteCategory.congr_hom
+    (homologyπ_whiskerRight_homologyTensorToHomology K M n) (z ⊗ₜ[R] m)
   refine (congrArg (homologyMap e n) hy).trans ?_
   refine (moduleCat_homologyMap_homologyπ e n _).trans ?_
   exact (congrArg (L.homologyπ n) hz).trans (moduleCat_homologyMap_homologyπ ψ n z).symm
