@@ -18,11 +18,13 @@ public import TauCeti.Geometry.Manifold.VectorField.Constant
   bivector fields `∑ₚ cₚ ∂_{uₚ} ∧ ∂_{vₚ}` are Poisson
   (`TauCeti.MultivectorField.isPoisson_sum_smul_constWedge`).
 * On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
-  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. In its Poisson
-  algebra `⁅x, p⁆ = 1`. As the plane is a surface, `x ∂_x ∧ ∂_p` is Poisson as well.
+  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. Like every bivector
+  field on a surface, it is Poisson (`TauCeti.MultivectorField.isPoisson_planeBivector`), and in its
+  Poisson algebra `⁅x, p⁆ = 1`. So is `x ∂_x ∧ ∂_p`, with a non-constant coefficient.
 * On `ℝ³` with coordinates `(x, y, z)`, the bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` has
-  `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its Jacobiator takes `(dx, dy, dz)` to
-  `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field.
+  `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its bracket violates the Jacobi identity:
+  `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field
+  (`TauCeti.MultivectorField.not_isPoisson_notPoissonBivector`).
 -/
 
 public section
@@ -110,9 +112,14 @@ example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × 
   rw [sharp_constWedge_mvfderivDerivation]
   norm_num
 
+/-- The bivector field `∂_x ∧ ∂_p` on the plane is Poisson, as is every bivector field on a
+surface. -/
+theorem isPoisson_planeBivector : planeBivector.IsPoisson :=
+  isPoisson_of_finrank_le_two _ (by simp)
+
 /-- The Poisson bracket of the Poisson bivector field `∂_x ∧ ∂_p`. -/
 abbrev planePoissonBracket : PoissonBracket ℝ C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
-  (isPoisson_constWedge (1, 0) (0, 1)).toPoissonBracket
+  isPoisson_planeBivector.toPoissonBracket
 
 /-- In the Poisson algebra of `∂_x ∧ ∂_p`, the bracket of `x` and `p` is `1`. -/
 example : ⁅planePoissonBracket.toPoissonAlgebra planeX,
@@ -172,25 +179,34 @@ theorem notPoissonBivector_poissonBracket_x_z :
   rw [notPoissonBivector_poissonBracket_coord_apply]
   simp
 
-/-- The Jacobiator of `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` takes `(dx, dy, dz)` to `1`. -/
+/-- The Jacobiator of the coordinate functions is `1`. -/
 theorem notPoissonBivector_jacobiator :
-    notPoissonBivector.jacobiator.multiderivation ![coord 0, coord 1, coord 2] = 1 := by
-  rw [multiderivation_jacobiator]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons]
+    notPoissonBivector.poissonBracket (coord 0)
+        (notPoissonBivector.poissonBracket (coord 1) (coord 2)) +
+      notPoissonBivector.poissonBracket (coord 1)
+        (notPoissonBivector.poissonBracket (coord 2) (coord 0)) +
+      notPoissonBivector.poissonBracket (coord 2)
+        (notPoissonBivector.poissonBracket (coord 0) (coord 1)) = 1 := by
   rw [notPoissonBivector_poissonBracket_y_z,
     ← poissonBracket_skew notPoissonBivector (coord 2) (coord 0),
     notPoissonBivector_poissonBracket_x_z, neg_zero, notPoissonBivector_poissonBracket_x_y,
     poissonBracket_zero_right, poissonBracket_one_right,
     add_zero, add_zero]
 
-/-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` is not Poisson: its Jacobiator does not vanish. -/
-theorem not_isPoisson_notPoissonBivector : ¬ notPoissonBivector.IsPoisson := by
+/-- The bracket of `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` violates the Jacobi identity. -/
+theorem not_jacobi_notPoissonBivector :
+    ¬ ∀ f g h : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯,
+      notPoissonBivector.poissonBracket f (notPoissonBivector.poissonBracket g h) +
+        notPoissonBivector.poissonBracket g (notPoissonBivector.poissonBracket h f) +
+        notPoissonBivector.poissonBracket h (notPoissonBivector.poissonBracket f g) = 0 := by
   intro h
-  have h₁ := notPoissonBivector_jacobiator
-  rw [(isPoisson_iff_jacobiator_eq_zero _).1 h, multiderivation_zero, zero_apply] at h₁
-  have h₂ := congr($h₁ (0 : Fin 3 → ℝ))
-  simp at h₂
+  have h₁ := congr($(notPoissonBivector_jacobiator.symm.trans (h (coord 0) (coord 1) (coord 2)))
+    (0 : Fin 3 → ℝ))
+  simp at h₁
+
+/-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` on `ℝ³` is not Poisson: `[π, π] ≠ 0`. -/
+theorem not_isPoisson_notPoissonBivector : ¬ notPoissonBivector.IsPoisson :=
+  fun h ↦ not_jacobi_notPoissonBivector h.jacobi
 
 end NotPoisson
 

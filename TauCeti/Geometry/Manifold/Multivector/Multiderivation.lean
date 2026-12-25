@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Derivation.Multiderivation
 import TauCeti.Data.Finset.Update
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Covector
-import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ExtChartAt
@@ -254,14 +253,13 @@ theorem multiderivation_toMultivectorField (hD : D ∈ Der[k]) :
 
 omit [BoundarylessManifold I M] in
 /-- **A multivector field is determined by its multiderivation**, as every covector at a point is
-the differential there of a smooth function. -/
+the differential there of a smooth function
+(`TauCeti.MultivectorField.eq_of_evalAlternating_mvfderivDerivation_eq`). -/
 theorem multiderivation_injective :
-    Injective (multiderivation : MultivectorField I M k → _) := by
-  intro P Q h
-  ext x v
-  choose g hg using fun i ↦ exists_contMDiffMap_mvfderiv_eq (I := I) x (0 : ℝ) (v i)
-  have hv : v = fun i ↦ mvfderiv I (g i) x := funext fun i ↦ (hg i).2.symm
-  rw [hv, ← multiderivation_apply, ← multiderivation_apply, h]
+    Injective (multiderivation : MultivectorField I M k → _) := fun P Q h ↦
+  eq_of_evalAlternating_mvfderivDerivation_eq fun f ↦ by
+    ext x
+    simpa using congr($h f x)
 
 @[simp]
 theorem _root_.AlternatingMap.toMultivectorField_multiderivation (P : MultivectorField I M k) :

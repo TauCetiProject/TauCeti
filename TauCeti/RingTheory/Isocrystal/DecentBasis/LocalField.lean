@@ -42,6 +42,8 @@ Newton vectors of length `n`. This holds in both characteristics.
   sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset of their slopes is unique.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_diagonal_zpow`: for a decreasing integral
+  vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`.
 * `TauCeti.MaxUnramifiedCompletion.hasNewtonSlopes_iff_of_irreducible` and
   `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_eq_of_irreducible`: the Newton slopes and the
   bijection do not depend on the uniformizer of `E`.
@@ -159,6 +161,16 @@ theorem newtonVectorEquiv_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible π) {n : �
         (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π)
           (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hπ n).choose_spec b ν
+
+/-- For a decreasing integral vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`. -/
+theorem newtonVectorEquiv_mk_diagonal_zpow {π : 𝒪[E]} (hπ : Irreducible π) {n : ℕ}
+    {u : (Breve E)ˣ} (hu : (u : Breve E) = algebraMap E (Breve E) π) {w : Fin n → ℤ}
+    (hw : Antitone w) :
+    newtonVectorEquiv hπ n (.mk _ (GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) =
+      ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩ := by
+  rw [newtonVectorEquiv_mk_eq_iff, GeneralLinearGroup.coe_diagonal_apply]
+  simp only [Units.val_zpow_eq_zpow_val, hu]
+  exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow _ _ w
 
 /-- The bijection between `σ`-conjugacy classes and Newton vectors is the same for all uniformizers
 of `E`. -/

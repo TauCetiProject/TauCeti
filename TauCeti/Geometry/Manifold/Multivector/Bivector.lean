@@ -17,8 +17,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 A smooth bivector field `π` on a real manifold `M`, a degree-two `TauCeti.MultivectorField`,
 defines the bracket `{f, g} = π(df, dg)` of smooth functions
-(`TauCeti.MultivectorField.poissonBracket`), the alternating biderivation of
-Crainic–Fernandes–Marcut, equation (2.3).
+(`TauCeti.MultivectorField.poissonBracket`, `TauCeti.MultivectorField.poissonBracket_def`), the
+alternating biderivation of Crainic–Fernandes–Marcut, equation (2.3).
 
 The bracket is antisymmetric (`TauCeti.MultivectorField.poissonBracket_skew`), `ℝ`-bilinear, and a
 derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
@@ -41,7 +41,7 @@ On a finite-dimensional model,
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
   bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
   `TauCeti.MultivectorField.poissonBracket_injective`), the degree-two case of
-  `TauCeti.MultivectorField.multiderivation_injective`;
+  `TauCeti.MultivectorField.eq_of_evalAlternating_mvfderivDerivation_eq`;
 * on a Hausdorff, boundaryless base every alternating biderivation of `C^∞(M)` is the bracket of a
   bivector field (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), as in
   Crainic–Fernandes–Marcut, Theorem 2.8.
@@ -77,6 +77,12 @@ local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 /-- The bracket `{f, g} = π(df, dg)` of two smooth functions defined by a bivector field `π`. -/
 def poissonBracket (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) : C^∞⟮I, M; ℝ⟯ :=
   π.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g]
+
+/-- The bracket `{f, g}` is the bivector field evaluated on the differentials `df` and `dg`. -/
+theorem poissonBracket_def (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) :
+    π.poissonBracket f g =
+      π.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g] :=
+  (rfl)
 
 /-- The bracket `{f, g}` at `x` is `π` evaluated on the differentials of `f` and `g` at `x`. -/
 @[simp]
@@ -221,6 +227,13 @@ theorem smul_poissonBracket (u : C^∞⟮I, M; ℝ⟯) :
   simp only [poissonBracket, ContMDiffSection.evalAlternating_smul, _root_.smul_apply,
     smul_eq_mul]
 
+/-- Multiplying a bivector field by a real scalar multiplies its bracket by that scalar. -/
+@[simp]
+theorem const_smul_poissonBracket (c : ℝ) :
+    (c • π).poissonBracket f g = c • π.poissonBracket f g := by
+  rw [poissonBracket_def, poissonBracket_def, ContMDiffSection.evalAlternating_const_smul,
+    _root_.smul_apply]
+
 @[simp]
 theorem neg_poissonBracket : (-π).poissonBracket f g = -π.poissonBracket f g := by
   simp [poissonBracket]
@@ -288,10 +301,12 @@ theorem exists_poissonBracket_apply_eq (x : M) (α β : TangentSpace I x →L[�
 
 /-- On a Hausdorff manifold, a bivector field is determined by its bracket on smooth functions. -/
 theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
-    (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' := by
-  refine multiderivation_injective (AlternatingMap.ext fun f ↦ ?_)
-  have hf : f = ![f 0, f 1] := (FinVec.etaExpand_eq f).symm
-  rw [hf, ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation, h]
+    (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' :=
+  eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
+    have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
+        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1)] :=
+      (FinVec.etaExpand_eq _).symm
+    rw [hv, ← poissonBracket_def, ← poissonBracket_def, h]
 
 theorem poissonBracket_injective :
     Function.Injective (poissonBracket : MultivectorField I M 2 → _) :=
