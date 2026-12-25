@@ -179,8 +179,8 @@ theorem
   -- Each `uₖ` extends across infinity: its filled expression `wₖ` in the chart at infinity is
   -- smooth and `J₀`-holomorphic on the disc, with area over `Ω` at most `E`.
   choose q hlim hw hhw using fun k ↦
-    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ he he_inj hc hJc
-      (hu k) (hhol k) (hint k)
+    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ (hu k)
+      (hhol k) (hint k)
   set w : ℕ → ℝ × ℝ → M := fun k ↦ update (fun y ↦ u k (realChart (fun ζ ↦ ζ⁻¹) y)) 0 (q k)
   have hSo : IsOpen (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) T)ᶜ) :=
     isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous

@@ -992,9 +992,14 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.
   -- uniformly tame and the pushforwards of the Hamiltonian vector fields are bounded.
   have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
-      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
-      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0)
+        (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)) α).continuousOn.mono
+          (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0)
+        (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) α).continuousOn.mono
+          (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ ↦ hJt z) he
   refine hω.exists_strictMono_forall_mem_exists_isBubbleTree
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hU
     (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (hX hKs) (hX hKt)

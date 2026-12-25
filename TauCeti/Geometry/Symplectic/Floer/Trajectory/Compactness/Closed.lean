@@ -721,9 +721,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
     obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
       (isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1)
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
-      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
-      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hX hKs α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hX hKt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ ↦ hJt z) he
     exact ⟨c, hc, B, fun z hz x ↦ ⟨hJc z hz x, hB z hz x⟩⟩
   -- The windows are read about the finitely many integer points of the real axis between the
   -- ends, moved there by `endWindowIndex`.

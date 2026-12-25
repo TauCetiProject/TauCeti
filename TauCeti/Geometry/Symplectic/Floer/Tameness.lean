@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -53,10 +52,13 @@ read in the charts as a family over the strip, as the end structures of the Floe
 and for smooth structures `J_t` which are jointly smooth in `t` and `x`, continuity in the charts
 is automatic
 (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic`).
+The pushforwards through `e` of Hamiltonian vector fields which are continuous in the charts are
+bounded over compact windows (in the namespace `TauCeti.SmoothTwoForm`,
+`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_continuousOn_inChartAt`).
 On a compact manifold `M`, the constant of uniform tameness over a compact set of parameters comes
-with a bound on the pushforwards through `e` of the Hamiltonian vector fields of the two components
-of a perturbation datum, as the compactness theorems for Floer solutions in a closed manifold take
-them (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same
+with such a bound for the Hamiltonian vector fields of the two components of a perturbation datum,
+as the compactness theorems for Floer solutions in a closed manifold take them
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same
 namespace).
 Conversely, when `d e` is injective at `x`, uniform tameness through `e` at `x` implies tameness
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tames_of_mul_norm_sq_le`).
@@ -99,13 +101,6 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
   set T := trivializationAt E (TangentSpace I) α
   set y₀ := φ α
   set b := ω.associatedBilinFormInChartAt α J
-  -- A compact neighbourhood `L = closedBall y₀ r ∩ range I` of `y₀` inside the chart target.
-  obtain ⟨r₀, hr₀, hr₀t⟩ :=
-    Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) α)
-  set L := closedBall y₀ (r₀ / 2) ∩ range I
-  have hL : IsCompact L := (isCompact_closedBall y₀ _).inter_right I.isClosed_range
-  have hLt : L ⊆ φ.target := fun y hy ↦
-    hr₀t ⟨mem_ball.2 ((mem_closedBall.1 hy.1).trans_lt (half_lt_self hr₀)), hy.2⟩
   have hbc : ContinuousOn b (D ×ˢ φ.target) :=
     continuousOn_associatedBilinFormInChartAt (fun _ hp ↦ hp.2) hJ
   -- By tameness at `α` the form is coercive at `y₀`, with a constant `c₀`, and stays coercive with
@@ -125,15 +120,11 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
       eventually_of_mem (extChartAt_source_mem_nhds α) fun _ hx ↦ φ.map_source hx⟩
   have hcoer := hφ.eventually (hD.eventually_forall_mul_norm_sq_le hbc
     (mem_extChartAt_target α) (half_lt_self hc₀) hc₀b)
-  -- The differential of `e` is bounded by `B` times the chart coordinates over `L`.
-  obtain ⟨B, hB⟩ := he.contMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm hL hLt
-  refine ⟨φ.source ∩ φ ⁻¹' ball y₀ (r₀ / 2) ∩ {x | ∀ z ∈ D, ∀ a,
-      c₀ / 2 * ‖a‖ ^ 2 ≤ b (z, φ x) a a},
-    inter_mem (inter_mem (extChartAt_source_mem_nhds α)
-      ((continuousAt_extChartAt α).preimage_mem_nhds (ball_mem_nhds _ (half_pos hr₀)))) hcoer,
-    c₀ / (2 * (B ^ 2 + 1)), by positivity, fun z hz x hx v ↦ ?_⟩
-  have hyL : φ x ∈ L := ⟨mem_closedBall.2 (mem_ball.1 hx.1.2).le,
-    extChartAt_target_subset_range α (φ.map_source hx.1.1)⟩
+  -- Near `α` the differential of `e` is bounded by `B` times the chart coordinates.
+  obtain ⟨_, _, _, B, hB⟩ :=
+    he.contMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm (x := α)
+  refine ⟨_, Filter.Eventually.and hB hcoer, c₀ / (2 * (B ^ 2 + 1)), by positivity,
+    fun z hz x hx v ↦ ?_⟩
   set a := T.continuousLinearMapAt ℝ x v
   have hlow := hx.2 z hz a
   rw [ω.associatedBilinFormInChartAt_extChartAt J z hx.1.1,
@@ -144,7 +135,7 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
     nlinarith [sq_nonneg B]
   calc c₀ / (2 * (B ^ 2 + 1)) * ‖mvfderiv I e x v‖ ^ 2
       ≤ c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 * ‖a‖ ^ 2 := by
-        rw [mul_assoc, ← mul_pow]; gcongr; exact hB x hx.1.1 hyL v
+        rw [mul_assoc, ← mul_pow]; gcongr; exact hx.1.2.2 v
     _ ≤ _ := by gcongr
     _ ≤ _ := hlow
 
@@ -275,23 +266,53 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexS
       (prod_mono (subset_univ _) subset_rfl)) (fun _ _ x hx ↦ hJ₀ x hx) he
   exact ⟨c, hc, fun x hx v ↦ h 0 rfl x hx v⟩
 
-/-- **Uniform tameness and bounded Hamiltonian vector fields on a compact manifold.** Let `ω` be a
-nondegenerate two-form on a compact manifold `M`, let `D` be a compact set of parameters in a
-manifold `P`, such as domain points of `ℝ × ℝ`, let the structures `J(z, x)` be continuous in the
-chart at every point of `M` and tamed by `ω_x` for `z ∈ D`, and let `K_s, K_t : P → M → ℝ` be
-jointly `C¹` at the points of `D × M`, such as the components of a perturbation datum
-`K = K_s ds + K_t dt` of the Floer equation. For every `C¹` map `e : M → F` into a normed space
-there are constants `c > 0` and `B` with `c ‖d e v‖² ≤ ω(v, J(z, x) v)` and with
-`‖d e (X_{K_s z})‖ ≤ B` and `‖d e (X_{K_t z})‖ ≤ B` at every `z ∈ D` and `x ∈ M`. -/
+/-- **Bounded Hamiltonian vector fields on compact windows of a manifold.** Let `D` be a compact
+set of parameters, such as domain points of `ℝ × ℝ`, let `S ⊆ M` be compact, and let the Hamiltonian
+vector fields of `K(z)` be continuous on `D × (chart target)` in the chart at every point of `S`.
+For every `C¹` map `e : M → F` into a normed space, the pushforwards `d e (X_{K(z)})` are bounded
+uniformly in `z ∈ D` and in the point of `S`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_continuousOn_inChartAt
+    (ω : SmoothTwoForm I M) {K : P → M → ℝ} {D : Set P} {S : Set M} (hD : IsCompact D)
+    (hS : IsCompact S)
+    (hX : ∀ α ∈ S, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α K)
+      (D ×ˢ (extChartAt I α).target)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ B, ∀ z ∈ D, ∀ x ∈ S, ‖mvfderiv I e x (ω.hamiltonianVectorField (K z) x)‖ ≤ B := by
+  -- The local bounds near the points of `S` combine, through finitely many of them, into one.
+  refine hS.induction_on (p := fun S ↦ ∃ B, ∀ z ∈ D, ∀ x ∈ S,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (K z) x)‖ ≤ B)
+    ⟨0, fun _ _ _ hx ↦ absurd hx (notMem_empty _)⟩
+    (fun _ _ hst ⟨B, h⟩ ↦ ⟨B, fun z hz x hx ↦ h z hz x (hst hx)⟩)
+    (fun _ _ ⟨B₁, h₁⟩ ⟨B₂, h₂⟩ ↦ ⟨max B₁ B₂, fun z hz x hx ↦ hx.elim
+      (fun hx ↦ (h₁ z hz x hx).trans (le_max_left _ _))
+      fun hx ↦ (h₂ z hz x hx).trans (le_max_right _ _)⟩) fun α hα ↦ ?_
+  -- Near `α` the points have chart coordinates in a compact set `L`, over which `d e` and, for
+  -- `z ∈ D`, the vector fields are bounded in the chart.
+  obtain ⟨L, hLt, hL, B, hB⟩ :=
+    he.contMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm (x := α)
+  obtain ⟨C, hC⟩ := (hD.prod hL).exists_bound_of_continuousOn
+    ((hX α hα).mono (prod_mono subset_rfl hLt))
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds hB, |B| * C, fun z hz x hx ↦ ?_⟩
+  have hCx := hC (z, extChartAt I α x) ⟨hz, hx.2.1⟩
+  rw [hamiltonianVectorFieldInChartAt_apply, (extChartAt I α).left_inv hx.1] at hCx
+  calc _ ≤ B * _ := hx.2.2 _
+    _ ≤ |B| * _ := mul_le_mul_of_nonneg_right (le_abs_self B) (norm_nonneg _)
+    _ ≤ |B| * C := mul_le_mul_of_nonneg_left hCx (abs_nonneg B)
+
+/-- **Uniform tameness and bounded Hamiltonian vector fields, from data in charts.** Let `ω` be a
+nondegenerate two-form on a compact manifold `M`, let `D` be a compact set of parameters, such as
+domain points of `ℝ × ℝ`, and let the structures `J(z, x)` and the Hamiltonian vector fields of
+`K_s(z)` and `K_t(z)` be continuous on `D × (chart target)` in the chart at every point of `M`, with
+`J(z, x)` tamed by `ω_x` for `z ∈ D`. For every `C¹` map `e : M → F` into a normed space there are
+constants `c > 0` and `B` with `c ‖d e v‖² ≤ ω(v, J(z, x) v)` and with `‖d e (X_{K_s z})‖ ≤ B` and
+`‖d e (X_{K_t z})‖ ≤ B` at every `z ∈ D` and `x ∈ M`. -/
 theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le [CompactSpace M]
-    {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} [ChartedSpace H' P] [IsManifold I' 1 P]
     (hω : ω.IsNondegenerate) {Ks Kt : P → M → ℝ} {D : Set P} (hD : IsCompact D)
     (hJ : ∀ α, ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (hKs : ∀ z ∈ D, ∀ x, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Ks) (z, x))
-    (hKt : ∀ z ∈ D, ∀ x, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Kt) (z, x))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (D ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (D ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
     ∃ c > 0, ∃ B,
       (∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
       ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
@@ -299,11 +320,14 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le [C
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
     (fun α _ ↦ hJ α) (fun z hz x _ ↦ hJt z hz x) he
   obtain ⟨Bs, hBs⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he hKs
+    ω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_continuousOn_inChartAt hD
+      isCompact_univ (fun α _ ↦ hXs α) he
   obtain ⟨Bt, hBt⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he hKt
+    ω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_continuousOn_inChartAt hD
+      isCompact_univ (fun α _ ↦ hXt α) he
   exact ⟨c, hc, max Bs Bt, fun z hz x ↦ hJc z hz x (mem_univ x), fun z hz x ↦
-    ⟨(hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+    ⟨(hBs z hz x (mem_univ x)).trans (le_max_left _ _),
+      (hBt z hz x (mem_univ x)).trans (le_max_right _ _)⟩⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- Conversely, a structure `J` on `T_x M` with `c ‖d e v‖² ≤ ω(v, J v)` for some `c > 0`, where
