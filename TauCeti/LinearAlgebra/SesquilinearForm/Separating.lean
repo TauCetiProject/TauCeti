@@ -55,6 +55,8 @@ target.
   separate the vectors of `V`.
 * `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
   variable, every vector expands in a dual basis of a finite basis.
+* `LinearMap.linearIndependent_of_apply_eq_ite`: a dual family `e` of a family `b` for a form,
+  `B (e i) (b j) = δᵢⱼ`, is linearly independent.
 * `LinearMap.separatingLeft_of_isUnit_toMatrix₂`: for an injective `σ`, a form semilinear for `σ`
   in its first variable with an invertible Gram matrix is left-separating.
 -/
@@ -246,6 +248,14 @@ theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft)
     refine b.ext fun k ↦ ?_
     simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
   rw [this, LinearMap.zero_apply]
+
+variable {B} in
+/-- A dual family `e` of a family `b`, `B (e i) (b j) = δᵢⱼ`, is linearly independent over `K`. -/
+theorem linearIndependent_of_apply_eq_ite {ι : Type*} [DecidableEq ι] {b e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) : LinearIndependent K e := by
+  refine linearIndependent_iff'.2 fun s g hg j hj ↦ (map_eq_zero_iff σ σ.injective).1 ?_
+  have h := congrArg (fun x ↦ B x (b j)) hg
+  simpa [map_sum, map_smulₛₗ, he, hj] using h
 
 end DualBasis
 

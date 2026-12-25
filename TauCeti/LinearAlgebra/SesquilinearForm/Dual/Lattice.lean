@@ -58,8 +58,7 @@ are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermit
 * `LinearMap.exists_mem_dualSubmodule_apply_eq`: for `B` onto the dual space, an `R`-linear form
   on an `R`-submodule `L` is `B x` restricted to `L` for some `x ∈ L^∨`.
 * `LinearMap.dualSubmodule_span_eq_span_dualBasis`: the dual of the `R`-span of a basis is the
-  `R`-span of a dual basis, which is linearly independent
-  (`LinearMap.linearIndependent_of_apply_eq_ite`).
+  `R`-span of a dual basis.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
 * `LinearMap.dualSubmodule_dualSubmodule_of_projective`: `(L^∨)^∨ = L` for a projective full
   lattice `L`.
@@ -138,13 +137,6 @@ theorem dualSubmodule_span_eq_span_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB
       · exact Submodule.mem_one.2 ⟨1, map_one _⟩
       · exact zero_mem _
   exact mem_dualSubmodule.2 fun y hy ↦ hle hy
-
-/-- A dual family `e` of a family `b`, `B (e i) (b j) = δᵢⱼ`, is linearly independent over `K`. -/
-theorem linearIndependent_of_apply_eq_ite {ι : Type*} [DecidableEq ι] {b e : ι → V}
-    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) : LinearIndependent K e := by
-  refine linearIndependent_iff'.2 fun s g hg j hj ↦ (map_eq_zero_iff σ σ.injective).1 ?_
-  have h := congrArg (fun x ↦ B x (b j)) hg
-  simpa [map_sum, map_smulₛₗ, he, hj] using h
 
 variable [IsNoetherianRing R]
 
