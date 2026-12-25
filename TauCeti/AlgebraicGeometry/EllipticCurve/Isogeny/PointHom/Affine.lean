@@ -63,35 +63,6 @@ namespace Isogeny
 variable {F : Type*} [Field F] [DecidableEq F] {W₁ W₂ : WeierstrassCurve.Affine F}
   [W₁.IsElliptic] [W₂.IsElliptic] (φ : Isogeny W₁ W₂)
 
-omit [DecidableEq F] in
-/-- A height one prime of the intermediate ring whose valuation is that of the affine point
-`(x, y)` of `W₁` lies over the ideal of the affine point `(x', y')` of `W₂`, when the place of
-`(x, y)` restricts along `φ^*` to the place of `(x', y')`: a function of `W₂` vanishes at
-`(x', y')` exactly when its pullback vanishes at `(x, y)`. -/
-private theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv
-    [IsDedekindDomain φ.intermediateRing] {x y x' y' : F} (h : W₁.Equation x y)
-    (h' : W₂.Equation x' y')
-    (hP : (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
-      (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
-        ((CoordinateRing.pointPlace h').valuation W₂.FunctionField))
-    (𝔓 : HeightOneSpectrum φ.intermediateRing)
-    (h𝔓 : 𝔓.valuation W₁.FunctionField =
-      (CoordinateRing.pointPlace h).valuation W₁.FunctionField) :
-    𝔓.asIdeal.comap φ.pullbackToIntermediateRing = (CoordinateRing.pointPlace h').asIdeal := by
-  ext r
-  -- the value at `(x, y)` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
-  have hval : (CoordinateRing.pointPlace h).valuation W₁.FunctionField
-      (algebraMap φ.intermediateRing W₁.FunctionField (φ.pullbackToIntermediateRing r)) =
-      (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
-        (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
-        (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
-    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
-      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
-  rw [Ideal.mem_comap,
-    ← (CoordinateRing.pointPlace h').valuation_lt_one_iff_mem (K := W₂.FunctionField),
-    ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
-  exact Valuation.isEquiv_iff_val_lt_one.mp hP
-
 /-- **The class-group point map evaluates at affine points, given trivial residue extensions over
 the target point.** If the place of the affine point `(x, y)` of `W₁` restricts along `φ^*` to the
 place of the affine point `(x', y')` of `W₂` — that is, if `φ^* x₂` and `φ^* y₂` take the values
@@ -123,7 +94,6 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -186,7 +156,6 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace [IsSepClosed F]
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing
   have : FaithfulSMul W₂.CoordinateRing φ.intermediateRing :=
     (faithfulSMul_iff_algebraMap_injective _ _).mpr φ.pullbackToIntermediateRing_injective
   -- the function-field extension along `φ`, over the base field

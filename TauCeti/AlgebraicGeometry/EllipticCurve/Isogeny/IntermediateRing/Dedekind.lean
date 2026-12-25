@@ -75,7 +75,7 @@ variable {F : Type*} [Field F] {W₁ W₂ : WeierstrassCurve.Affine F}
 No separability of the function-field extension is assumed, so this covers inseparable isogenies,
 Frobenius included, exactly as `Isogeny.isIntegrallyClosed_intermediateRing` does. The coordinate
 ring of the target need not be integrally closed. -/
-theorem isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂) :
+instance isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂) :
     IsDedekindDomain φ.intermediateRing := by
   -- the algebra structures and their towers are the canonical ones built from `φ`
   let _ : Algebra W₂.CoordinateRing W₁.FunctionField := φ.pullback.toRingHom.toAlgebra
@@ -87,7 +87,6 @@ theorem isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂) :
   have := φ.isScalarTower_intermediateRing rfl h
   have := φ.isIntegralClosure_intermediateRing h
   have := φ.finiteDimensional_functionField (φ.algebraMap_functionField_eq_fieldPullback h)
-  have := W₂.dimensionLEOne_coordinateRing
   exact TauCeti.IsIntegralClosure.isDedekindDomain W₂.CoordinateRing W₂.FunctionField
     W₁.FunctionField φ.intermediateRing
 

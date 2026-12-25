@@ -521,8 +521,9 @@ instance isIntegrallyClosed_coordinateRing [W.IsElliptic] : IsIntegrallyClosed W
     (B := W.FunctionField)
   IsIntegrallyClosed.of_isIntegrallyClosedIn W.CoordinateRing W.FunctionField
 
+variable {W} in
 /-- **The coordinate ring has dimension at most one**, being integral over `F[X]`. -/
-theorem dimensionLEOne_coordinateRing : Ring.DimensionLEOne W.CoordinateRing :=
+instance dimensionLEOne_coordinateRing : Ring.DimensionLEOne W.CoordinateRing :=
   have : Algebra.IsIntegral F[X] W.CoordinateRing := .of_finite _ _
   .of_isIntegral F[X] _
 
@@ -530,7 +531,7 @@ theorem dimensionLEOne_coordinateRing : Ring.DimensionLEOne W.CoordinateRing :=
 theorem isDedekindDomain_coordinateRing_of_isIntegrallyClosed
     [IsIntegrallyClosed W.CoordinateRing] : IsDedekindDomain W.CoordinateRing :=
   -- the coordinate ring is finite over `F[X]`, hence Noetherian, so only normality is assumed
-  { __ := W.dimensionLEOne_coordinateRing }
+  { }
 
 variable {W} in
 /-- **The coordinate ring of an elliptic curve is a Dedekind domain.** -/
