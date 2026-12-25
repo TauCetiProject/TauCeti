@@ -146,10 +146,14 @@ theorem transitionTrace_one [Nonempty σ] (n : ℕ) [NeZero n] (h : b ^ n = a) :
   simpa only [map_one] using transitionTrace_rootTransition n h (1 : B a)
 
 /-- The trace to the base restricts to the intermediate trace on the intermediate block. -/
-theorem transitionTrace_mul_rootTransition [Nonempty σ] (m n : ℕ) [NeZero m] [NeZero n]
-    (h : b ^ m = a) (k : c ^ n = b) (x : B b) :
+@[simp]
+theorem transitionTrace_comp_rootTransition [Nonempty σ] (m n : ℕ) [NeZero m] [NeZero n]
+    (h : b ^ m = a) (k : c ^ n = b) :
     transitionTrace (n * m) (by rw [pow_mul, k, h] : c ^ (n * m) = a)
-      (rootTransition n k x) = transitionTrace m h x := by
-  rw [← transitionTrace_transitionTrace m n h k, transitionTrace_rootTransition]
+      ∘ₗ (rootTransition (σ := σ) n k).toLinearMap = transitionTrace m h := by
+  apply LinearMap.ext
+  intro x
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    ← transitionTrace_transitionTrace m n h k, transitionTrace_rootTransition]
 
 end TauCeti.PolystableBlock

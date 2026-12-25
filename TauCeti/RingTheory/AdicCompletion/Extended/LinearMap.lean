@@ -67,6 +67,11 @@ theorem mapExtended_comp_apply (f : S →ₗ[R] T) (g : T →ₗ[R] U) (x : Adic
     mapExtended I g (mapExtended I f x) = mapExtended I (g ∘ₗ f) x := by
   simp [mapExtended_apply, map_comp_apply]
 
+/-- The composite of two completed linear maps is the completion of their composite. -/
+theorem mapExtended_comp (f : S →ₗ[R] T) (g : T →ₗ[R] U) :
+    mapExtended I g ∘ₗ mapExtended I f = mapExtended I (g ∘ₗ f) :=
+  LinearMap.ext (mapExtended_comp_apply I f g)
+
 /-- Maps with the same image still have the same image after completion along extended ideals. -/
 theorem range_mapExtended_eq_of_range_eq {f : S →ₗ[R] U} {g : T →ₗ[R] U}
     (h : LinearMap.range f = LinearMap.range g) :
