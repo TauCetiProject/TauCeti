@@ -40,9 +40,11 @@ the order hierarchy:
   refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
   `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
   (`Finpartition.parts_restrict_of_forall_le_or_disjoint`,
-  `Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
-  with its refinement criterion `Finpartition.le_splitPartition_iff`, and the common refinement of
-  finitely many cuts relative to any ambient element (`Finpartition.exists_forall_le_or_disjoint`).
+  `Finpartition.parts_restrict_of_disjoint_sup`), products and sums over the partitions with a
+  given part (`Finpartition.prod_filter_mem_parts_erase`), the two-piece cut
+  `Finpartition.splitPartition` with its refinement criterion `Finpartition.le_splitPartition_iff`,
+  and the common refinement of finitely many cuts relative to any ambient element
+  (`Finpartition.exists_forall_le_or_disjoint`).
 * **Set partitions:** the partition `Finpartition.ofFibers` into fibres of a map to a finite type,
   the associated `Finpartition.indexedPartition`, covering and uniqueness of parts
   (`Finpartition.sUnion_parts`, `Finpartition.existsUnique_mem_set`), and refinement relations
@@ -51,11 +53,11 @@ the order hierarchy:
   `Finpartition.map_val_eq_sum_parts`), counting parts of equal size
   (`Finpartition.card_parts_eq_card_div`), the part through a point as an element of the parts
   (`Finpartition.partOf`), and `Finpartition.part` lemmas (monotonicity,
-  extensionality, interaction with `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality bounds
-  (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has only
-  the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective
-  maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for
-  even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
+  extensionality, interaction with `copy`, `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality
+  bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has
+  only the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`),
+  injective maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces
+  for even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
 * **Partial and linear orders:** in a partial order, describing a part via restriction below its
   greatest element when the required extrema exist (using its least element as the base point in
   the insertion formula); in a linear order, counting parts by their least or greatest elements.
@@ -100,6 +102,14 @@ theorem parts_top [Decidable (a = ⊥)] (ha : a ≠ ⊥) : (⊤ : Finpartition a
 /-- A finite partition of `a` that has `a` itself as a part is the partition into one part. -/
 theorem eq_top_of_mem_parts [Decidable (a = ⊥)] (h : a ∈ P.parts) : P = ⊤ :=
   top_le_iff.1 (le_def.2 fun _ hb => ⟨a, h, (Finset.mem_singleton.1 (parts_top_subset a hb)).le⟩)
+
+/-- Copying the coarsest partition along an equality gives the coarsest partition. -/
+@[simp]
+theorem copy_top {b : α} [da : Decidable (a = ⊥)] [db : Decidable (b = ⊥)] (h : a = b) :
+    (⊤ : Finpartition a).copy h = ⊤ := by
+  subst h
+  obtain rfl := Subsingleton.elim da db
+  exact Finpartition.ext (copy_parts _ rfl)
 
 /-- A finite partition of a non-bottom element `a` has exactly one part if and only if it is the
 coarsest partition. -/
@@ -373,6 +383,26 @@ theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : 
   apply Finpartition.ext
   rw [parts_restrict_of_disjoint_sup hmem hab.symm ((sup_comm b a).trans hc), extend_parts,
     Finset.erase_insert (fun h => hb (hab.symm.eq_bot_of_le (P.le h)))]
+
+/-- **Deleting a part**: if `a = b ⊔ c` with `b ≠ ⊥` and `b` disjoint from `c`, then the partitions
+of `a` that have `b` as a part correspond to the partitions of `c`, by deleting `b`. Hence the
+product of a function of the remaining parts over the former is its product over the latter. -/
+@[to_additive /-- **Deleting a part**: if `a = b ⊔ c` with `b ≠ ⊥` and `b` disjoint from `c`, then
+the partitions of `a` that have `b` as a part correspond to the partitions of `c`, by deleting `b`.
+Hence the sum of a function of the remaining parts over the former is its sum over the latter. -/]
+theorem prod_filter_mem_parts_erase {M : Type*} [CommMonoid M] {b c : α}
+    [Fintype (Finpartition a)] [Fintype (Finpartition c)] (hb : b ≠ ⊥) (hbc : Disjoint b c)
+    (hsup : b ⊔ c = a) (f : Finset α → M) :
+    ∏ P : Finpartition a with b ∈ P.parts, f (P.parts.erase b) =
+      ∏ P : Finpartition c, f P.parts := by
+  have hsup' : c ⊔ b = a := (sup_comm c b).trans hsup
+  refine prod_nbij' (fun P => P.restrict (hsup ▸ le_sup_right))
+    (fun P => P.extend hb hbc.symm hsup') (by simp) (by simp) (fun P hP => ?_)
+    (fun P _ => restrict_extend P hb hbc.symm hsup') fun P hP => ?_
+  · have hP := (mem_filter.1 hP).2
+    ext1
+    rw [extend_parts, parts_restrict_of_disjoint_sup hP hbc hsup, insert_erase hP]
+  · rw [parts_restrict_of_disjoint_sup (mem_filter.1 hP).2 hbc hsup]
 
 end DistribLattice
 
@@ -698,6 +728,13 @@ theorem mem_iff_mem_of_part_eq_part {X : Finset α} (hX : ∀ C ∈ P.parts, C �
   rcases hX _ (P.part_mem.2 ha) with hs | hd
   · exact iff_of_true (hs ha') (hs hb)
   · exact iff_of_false (disjoint_left.1 hd ha') (disjoint_left.1 hd hb)
+
+/-- Copying a partition along an equality of finsets does not change the part through a point. -/
+@[simp]
+theorem part_copy {t : Finset α} (P : Finpartition s) (h : s = t) (a : α) :
+    (P.copy h).part a = P.part a := by
+  subst h
+  exact congrArg (part · a) (Finpartition.ext (copy_parts P rfl))
 
 /-- In the partition of `s` into one part, the part through each point of `s` is `s`. -/
 @[simp]
@@ -1211,10 +1248,8 @@ theorem part_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ 
     (g : α ≃ β) (x : α) :
     ((P.copy (image_univ_equiv g).symm).comap g).part x =
       (P.part (g x)).map g.symm.toEmbedding := by
-  have hcopy : (P.copy (image_univ_equiv g).symm).part (g x) = P.part (g x) :=
-    part_eq_of_mem _ (by simp) (P.mem_part (mem_univ (g x)))
   ext y
-  rw [part_comap (mem_univ _), mem_filter, hcopy, mem_map_equiv]
+  rw [part_comap (mem_univ _), mem_filter, part_copy, mem_map_equiv]
   simp
 
 /-- Pulling back along `f` reflects and preserves refinement. -/

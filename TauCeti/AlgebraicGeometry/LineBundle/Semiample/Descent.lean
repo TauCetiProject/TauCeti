@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericallyTrivial
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
