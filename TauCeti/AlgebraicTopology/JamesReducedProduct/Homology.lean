@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.JamesReducedProduct.Filtration
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.AlgebraicTopology.Singular.GeneratedBy
+public import TauCeti.AlgebraicTopology.Singular.HomologyPretheory
 public import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
 public import TauCeti.CategoryTheory.GradedObject.Module
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
@@ -44,6 +45,11 @@ Passing to the compactly generated topology does not change singular homology, w
 (`TauCeti.JamesReducedProduct.filtrationProdPairHomologyIso`) for the ordinary product. The
 Künneth theorem for a product of pairs identifies the left-hand side.
 
+On absolute homology, multiplication by a letter induces maps `Hₙ(J_r X × X) ⟶ Hₙ(J_(r+1) X)`
+(`TauCeti.JamesReducedProduct.filtrationProdHomologyMap`) without any hypothesis on `X`. They are
+compatible with the isomorphisms above
+(`TauCeti.JamesReducedProduct.filtrationProdHomologyMap_comp_singularHomologyToRelative`).
+
 ## Main definitions
 
 * `TauCeti.JamesReducedProduct.filtrationNeighborhoodDeformation`: the deformation of a
@@ -51,11 +57,16 @@ Künneth theorem for a product of pairs identifies the left-hand side.
 * `TauCeti.JamesReducedProduct.filtrationMulLetter`: the map `k(J_r X × X) ⟶ J_(r+1) X`.
 * `TauCeti.JamesReducedProduct.filtrationProdPairHomologyIso`: the isomorphism above.
 * `TauCeti.JamesReducedProduct.letterHomologyIso`: the isomorphism `Hₙ(X, x₀) ≅ Hₙ(J_1 X, J_0 X)`.
+* `TauCeti.JamesReducedProduct.filtrationProdHomologyMap`,
+  `TauCeti.JamesReducedProduct.letterHomologyMap`: the maps `Hₙ(J_r X × X) ⟶ Hₙ(J_(r+1) X)` and
+  `Hₙ(X) ⟶ Hₙ(J_1 X)` induced by multiplication by a letter and by the letters.
 * `TauCeti.JamesReducedProduct.filtrationHomologyMul`: the product
   `⨁_{p + q = n} Hₚ(J_(r+1) X, J_r X; k) ⊗ H_q(X, x₀; k) ⟶ Hₙ(J_(r+2) X, J_(r+1) X; k)`.
 * `TauCeti.JamesReducedProduct.gradedReducedHomology`,
   `TauCeti.JamesReducedProduct.gradedFiltrationHomology`: the graded modules `H_*(X, x₀; k)` and
   `H_*(J_(r+1) X, J_r X; k)`.
+* `TauCeti.JamesReducedProduct.gradedReducedHomologyMap`: the map of the former induced by a
+  pointed map.
 * `TauCeti.JamesReducedProduct.reducedHomologyTensorPowIso`: the isomorphism of the
   `(r + 1)`-fold tensor power (`TauCeti.tensorPow`) of the former with the latter.
 
@@ -346,6 +357,95 @@ private theorem filtrationProdCounitIso_hom (r n : ℕ) :
   TopPair.singularHomologyGeneratedByIso_hom R (fun K : CompHaus.{u} ↦ K)
     (filtrationProdSubspace X x₀ r) n
 
+section Absolute
+
+/-- `TauCeti.singularHomologyGeneratedByIso` for the product `J_r X × X`, with its source written as
+the homology of `filtrationProdLetter`. These agree by unfolding the product of `TopCat`. -/
+private def prodLetterHomologyIso (r n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (filtrationProdLetter X x₀ r)) ≅
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) :=
+  singularHomologyGeneratedByIso (fun K : CompHaus.{u} ↦ K) R
+    (TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) n
+
+private theorem prodLetterHomologyIso_succ_hom (r n : ℕ) :
+    (prodLetterHomologyIso (x₀ := x₀) R (r + 1) n).hom =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (filtrationProdCounit X x₀ r) :=
+  singularHomologyGeneratedByIso_hom (fun K : CompHaus.{u} ↦ K) R
+    (TopCat.of (filtration X x₀ (r + 1)) ⊗ TopCat.of X) n
+
+variable (X x₀) in
+/-- **Multiplication by a letter on homology**, `Hₙ(J_r X × X; R) ⟶ Hₙ(J_(r+1) X; R)`. The product
+carries the product topology, for which multiplication need not be continuous; the map is determined
+by its values on maps from compactly generated spaces
+(`TauCeti.JamesReducedProduct.singularHomologyFunctor_map_comp_filtrationProdHomologyMap`). -/
+def filtrationProdHomologyMap (r n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) ⟶
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (filtration X x₀ (r + 1))) :=
+  (prodLetterHomologyIso R r n).inv ≫ ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+    (TopCat.ofHom (filtrationMulLetter X x₀ r))
+
+/-- **Multiplication by a letter on homology, on maps from compactly generated spaces.** If
+`g : Z ⟶ J_r X × X` is a map from a compactly generated space and `φ : Z ⟶ J_(r+1) X` multiplies
+the components of `g`, then `g` followed by multiplication by a letter is `φ` on homology. -/
+@[reassoc]
+theorem singularHomologyFunctor_map_comp_filtrationProdHomologyMap {r : ℕ} {Z : TopCat.{u}}
+    [UCompactlyGeneratedSpace.{u} Z] (g : Z ⟶ TopCat.of (filtration X x₀ r) ⊗ TopCat.of X)
+    (φ : Z ⟶ TopCat.of (filtration X x₀ (r + 1)))
+    (hφ : ∀ z, (φ z : JamesReducedProduct X x₀) =
+      ((g z).1 : JamesReducedProduct X x₀) * letter (g z).2) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫
+        filtrationProdHomologyMap X x₀ R r n =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ := by
+  let g' : Z ⟶ TopCat.of (filtrationProdLetter X x₀ r) :=
+    TopCat.ofHom (g.hom.toGeneratedBy fun K : CompHaus.{u} ↦ K)
+  have h₁ : ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫
+      (prodLetterHomologyIso R r n).inv =
+        ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g' :=
+    singularHomologyFunctor_map_comp_singularHomologyGeneratedByIso_inv _ R g n
+  rw [filtrationProdHomologyMap, reassoc_of% h₁, ← Functor.map_comp]
+  refine congrArg _ (TopCat.ext fun z ↦ Subtype.ext ?_)
+  exact (coe_filtrationMulLetter _).trans <| (congrArg (fun p : filtration X x₀ r × X ↦
+    (p.1 : JamesReducedProduct X x₀) * letter p.2)
+      (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm
+
+/-- Multiplication by a letter on homology is natural in pointed maps. -/
+@[reassoc]
+theorem filtrationProdHomologyMap_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
+    (f : C(X, Y)) (hf : f x₀ = y₀) (r n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+        (TopCat.ofHom (filtrationMap f hf r) ⊗ₘ TopCat.ofHom f) ≫
+          filtrationProdHomologyMap Y y₀ R r n =
+      filtrationProdHomologyMap X x₀ R r n ≫
+        ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+          (TopCat.ofHom (filtrationMap f hf (r + 1))) := by
+  let c : TopCat.of (filtrationProdLetter X x₀ r) ⟶
+      TopCat.of (filtration X x₀ r) ⊗ TopCat.of X :=
+    TopCat.ofHom (WithGeneratedByTopology.counit _ (filtration X x₀ r × X))
+  have hc : (prodLetterHomologyIso R r n).hom =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map c :=
+    singularHomologyGeneratedByIso_hom (fun K : CompHaus.{u} ↦ K) R
+      (TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) n
+  have hcz (z : filtrationProdLetter X x₀ r) : c z = WithGeneratedByTopology.equiv z :=
+    WithGeneratedByTopology.counit_apply (X := filtration X x₀ r × X) _ z
+  -- On the compactly generated product both sides apply `f` to the letters of a word `w * x`.
+  rw [← cancel_epi (prodLetterHomologyIso R r n).hom, hc, ← Functor.map_comp_assoc,
+    singularHomologyFunctor_map_comp_filtrationProdHomologyMap R _
+      (TopCat.ofHom (filtrationMulLetter X x₀ r) ≫ TopCat.ofHom (filtrationMap f hf (r + 1)))
+      (fun z ↦ ?_) n,
+    singularHomologyFunctor_map_comp_filtrationProdHomologyMap_assoc R c
+      (TopCat.ofHom (filtrationMulLetter X x₀ r))
+      (fun z ↦ (coe_filtrationMulLetter z).trans (by rw [hcz])) n, ← Functor.map_comp]
+  refine (coe_filtrationMap f hf _ _).trans
+    ((congrArg (map f hf) (coe_filtrationMulLetter z)).trans ?_)
+  rw [map_mul, map_letter, ← hcz, ConcreteCategory.comp_apply, TopCat.tensor_apply]
+  exact congrArg (· * letter _) (coe_filtrationMap f hf r _).symm
+
+end Absolute
+
 variable (h : IsClosed ({x₀} : Set X)) (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
 
 /-- **The relative homology of consecutive stages from the previous ones**: the isomorphism
@@ -401,6 +501,23 @@ theorem singularHomologyMap_comp_filtrationProdPairHomologyIso_hom {r : ℕ} {Z 
   exact (coe_filtrationMulLetter _).trans <| (congrArg (fun p : filtration X x₀ (r + 1) × X ↦
     (p.1 : JamesReducedProduct X x₀) * letter p.2)
       (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm
+
+/-- Multiplication by a letter on homology is compatible with the isomorphism it induces on relative
+homology. -/
+@[reassoc]
+theorem filtrationProdHomologyMap_comp_singularHomologyToRelative (r n : ℕ) :
+    filtrationProdHomologyMap X x₀ R (r + 1) n ≫
+        (filtrationPair X x₀ (r + 1)).singularHomologyToRelative R n =
+      (filtrationProdPair X x₀ r).singularHomologyToRelative R n ≫
+        (filtrationProdPairHomologyIso R h hx₀ r n).hom := by
+  have h₁ := TopPair.singularHomologyFunctor_map_comp_singularHomologyToRelative R
+    (filtrationProdCounitPair X x₀ r) n
+  have h₂ := TopPair.singularHomologyFunctor_map_comp_singularHomologyToRelative R
+    (filtrationMulLetterPair X x₀ r) n
+  rw [TopPair.ofSubsetMap_fst] at h₁ h₂
+  rw [filtrationProdHomologyMap, Category.assoc, Iso.inv_comp_eq, prodLetterHomologyIso_succ_hom,
+    h₂, reassoc_of% h₁,
+    singularHomologyMap_filtrationProdCounitPair_comp_filtrationProdPairHomologyIso_hom]
 
 section Naturality
 
@@ -533,6 +650,76 @@ theorem singularHomologyMap_comp_letterHomologyIso_hom {Z : TopCat.{u}}
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hφS <| TopCat.ext fun z ↦ Subtype.ext ?_
   exact (coe_filtrationLetter _).trans
     ((congrArg letter (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm)
+
+variable (X x₀) in
+/-- **The letters on homology**, `Hₙ(X; R) ⟶ Hₙ(J_1 X; R)`. The map sending a point to its letter
+need not be continuous on `X`; the map on homology is determined by its values on maps from
+compactly generated spaces
+(`TauCeti.JamesReducedProduct.singularHomologyFunctor_map_comp_letterHomologyMap`). -/
+def letterHomologyMap (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj (TopCat.of X) ⟶
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (filtration X x₀ (0 + 1))) :=
+  (singularHomologyGeneratedByIso (fun K : CompHaus.{u} ↦ K) R (TopCat.of X) n).inv ≫
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+      (TopCat.ofHom (filtrationLetter X x₀))
+
+/-- **Letters on homology, on maps from compactly generated spaces.** If `g : Z ⟶ X` is a map from a
+compactly generated space and `φ : Z ⟶ J_1 X` sends a point to the letter of its image, then `g`
+followed by `letterHomologyMap` is `φ` on homology. -/
+@[reassoc]
+theorem singularHomologyFunctor_map_comp_letterHomologyMap {Z : TopCat.{u}}
+    [UCompactlyGeneratedSpace.{u} Z] (g : Z ⟶ TopCat.of X)
+    (φ : Z ⟶ TopCat.of (filtration X x₀ (0 + 1)))
+    (hφ : ∀ z, (φ z : JamesReducedProduct X x₀) = letter (g z)) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫ letterHomologyMap X x₀ R n =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ := by
+  rw [letterHomologyMap,
+    singularHomologyFunctor_map_comp_singularHomologyGeneratedByIso_inv_assoc, ← Functor.map_comp]
+  refine congrArg _ (TopCat.ext fun z ↦ Subtype.ext ?_)
+  exact (coe_filtrationLetter _).trans
+    ((congrArg letter (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm)
+
+/-- The letters on homology are natural in pointed maps. -/
+@[reassoc]
+theorem letterHomologyMap_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
+    (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (TopCat.ofHom f) ≫
+        letterHomologyMap Y y₀ R n =
+      letterHomologyMap X x₀ R n ≫ ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+        (TopCat.ofHom (filtrationMap f hf (0 + 1))) := by
+  let c : TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) X) ⟶ TopCat.of X :=
+    TopCat.ofHom (WithGeneratedByTopology.counit _ X)
+  have hc (z : WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) X) :
+      (filtrationLetter X x₀ z : JamesReducedProduct X x₀) = letter (c z) :=
+    (coe_filtrationLetter z).trans
+      (congrArg letter (WithGeneratedByTopology.counit_apply (X := X) _ z).symm)
+  rw [← cancel_epi (singularHomologyGeneratedByIso (fun K : CompHaus.{u} ↦ K) R
+      (TopCat.of X) n).hom, singularHomologyGeneratedByIso_hom, ← Functor.map_comp_assoc,
+    singularHomologyFunctor_map_comp_letterHomologyMap R _
+      (TopCat.ofHom (filtrationLetter X x₀) ≫ TopCat.ofHom (filtrationMap f hf (0 + 1)))
+      (fun z ↦ ?_) n,
+    singularHomologyFunctor_map_comp_letterHomologyMap_assoc R c
+      (TopCat.ofHom (filtrationLetter X x₀)) hc n, ← Functor.map_comp]
+  exact (coe_filtrationMap f hf _ _).trans ((congrArg (map f hf) (hc z)).trans (map_letter f hf _))
+
+/-- The letters on homology are compatible with the isomorphism on relative homology. -/
+@[reassoc]
+theorem letterHomologyMap_comp_singularHomologyToRelative (n : ℕ) :
+    letterHomologyMap X x₀ R n ≫ (filtrationPair X x₀ 0).singularHomologyToRelative R n =
+      (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyToRelative R n ≫
+        (letterHomologyIso R h n).hom := by
+  let c : TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) X) ⟶ TopCat.of X :=
+    TopCat.ofHom (WithGeneratedByTopology.counit _ X)
+  have h₁ := TopPair.singularHomologyFunctor_map_comp_singularHomologyToRelative R
+    (TopPair.ofSubsetMap c (mapsTo_preimage c {x₀})) n
+  have h₂ := TopPair.singularHomologyFunctor_map_comp_singularHomologyToRelative R
+    (TopPair.ofSubsetMap (TopCat.ofHom (filtrationLetter X x₀)) mapsTo_filtrationLetter) n
+  rw [TopPair.ofSubsetMap_fst] at h₁ h₂
+  rw [letterHomologyMap, Category.assoc, Iso.inv_comp_eq, singularHomologyGeneratedByIso_hom,
+    h₂, reassoc_of% h₁, singularHomologyMap_comp_letterHomologyIso_hom R h c _ _
+      mapsTo_filtrationLetter fun z ↦ (coe_filtrationLetter z).trans
+        (congrArg letter (WithGeneratedByTopology.counit_apply (X := X) _ z).symm)]
 
 /-- **Naturality** of the isomorphism `Hₙ(X, x₀; R) ≅ Hₙ(J_1 X, J_0 X; R)`, in pointed maps. -/
 @[reassoc]
@@ -667,6 +854,12 @@ variable (X x₀) in
 abbrev gradedReducedHomology : GradedObject ℕ (ModuleCat.{u} k) :=
   fun q ↦ (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology (ModuleCat.of k k) q
 
+/-- The map `H_*(X, x₀; k) ⟶ H_*(Y, y₀; k)` of graded modules induced by a pointed map. -/
+abbrev gradedReducedHomologyMap {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y))
+    (hf : f x₀ = y₀) : gradedReducedHomology X x₀ k ⟶ gradedReducedHomology Y y₀ k :=
+  fun q ↦ TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom f)
+    (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀})) (ModuleCat.of k k) q
+
 variable (X x₀) in
 /-- The relative homology `H_*(J_(r+1) X, J_r X; k)` of consecutive stages of the word-length
 filtration as a graded module. -/
@@ -735,13 +928,10 @@ theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpac
       ((TopPair.ofSubset (X := TopCat.of Y) {y₀}).singularHomology (ModuleCat.of k k) q)]
     (f : C(X, Y)) (hf : f x₀ = y₀) (hy : IsClosed ({y₀} : Set Y))
     (hy₀ : Nonempty (NeighborhoodDeformation ({y₀} : Set Y))) (r : ℕ) :
-    tensorPowMap (X := gradedReducedHomology X x₀ k) (Y := gradedReducedHomology Y y₀ k)
-        (fun q ↦ TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom f)
-          (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀})) (ModuleCat.of k k) q)
-        (r + 1) ≫ (reducedHomologyTensorPowIso hy hy₀ k r).hom =
+    tensorPowMap (gradedReducedHomologyMap k f hf) (r + 1) ≫
+        (reducedHomologyTensorPowIso hy hy₀ k r).hom =
       (reducedHomologyTensorPowIso h hx₀ k r).hom ≫
         fun n ↦ TopPair.singularHomologyMap (filtrationPairMap f hf r) (ModuleCat.of k k) n := by
-  set φ : gradedReducedHomology X x₀ k ⟶ gradedReducedHomology Y y₀ k := fun q ↦ _
   induction r with
   | zero =>
     rw [reducedHomologyTensorPowIso_hom_zero, reducedHomologyTensorPowIso_hom_zero,

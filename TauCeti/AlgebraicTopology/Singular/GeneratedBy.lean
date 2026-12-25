@@ -23,7 +23,8 @@ In particular, compact generation preserves the singular simplicial set and sing
 of an arbitrary space, including raw compact-open mapping spaces and stopped Moore path spaces.
 No separation or compact-generation hypothesis on that space is required. This is a chain
 isomorphism, not just a homology equivalence, and does not assert a homotopy equivalence of
-spaces or a homotopy lifting property.
+spaces or a homotopy lifting property. On homology it is
+`TauCeti.singularHomologyGeneratedByIso`.
 
 The same holds for pairs: refining the ambient space of `(X, B)`, and giving `B` the subspace
 topology of the refinement, does not change relative singular homology
@@ -243,6 +244,48 @@ example (X : TopCat.{u}) :
     IsIso (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
       ((GeneratedByTopCat.adjCounit (X := fun K : CompHaus.{v} ↦ K)).app X)) := inferInstance
 
+variable [CategoryWithHomology C]
+
+/-- **Refining a space to a generated topology does not change its homology**: the identity
+`k(X) ⟶ X` from the refinement of `X` by a family generating every standard simplex induces
+isomorphisms on singular homology. This applies in particular to compact generation. -/
+theorem isIso_singularHomologyFunctor_map_generatedByCounit (X : TopCat.{u}) (n : ℕ) :
+    IsIso (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+      (TopCat.ofHom (WithGeneratedByTopology.counit G X))) := by
+  rw [← GeneratedByTopCat.adjCounit_app_hom]
+  -- The singular homology functor is the homology functor applied to singular chains.
+  exact Functor.map_isIso (HomologicalComplex.homologyFunctor C _ n)
+    (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
+      ((GeneratedByTopCat.adjCounit (X := G)).app X))
+
+/-- **The homology of a refinement**: the isomorphism `Hₙ(k(X); R) ≅ Hₙ(X; R)` induced by the
+identity `k(X) ⟶ X` from the refinement of `X` by a family generating every standard simplex. -/
+def singularHomologyGeneratedByIso (X : TopCat.{u}) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
+        (TopCat.of (WithGeneratedByTopology G X)) ≅
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj X :=
+  have := isIso_singularHomologyFunctor_map_generatedByCounit G R X n
+  asIso (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+    (TopCat.ofHom (WithGeneratedByTopology.counit G X)))
+
+@[simp]
+theorem singularHomologyGeneratedByIso_hom (X : TopCat.{u}) (n : ℕ) :
+    (singularHomologyGeneratedByIso G R X n).hom =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+        (TopCat.ofHom (WithGeneratedByTopology.counit G X)) :=
+  (rfl)
+
+/-- On a map from a generated space, the inverse of the isomorphism `Hₙ(k(X); R) ≅ Hₙ(X; R)` is the
+lift of the map to the refinement. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_comp_singularHomologyGeneratedByIso_inv {Z X : TopCat.{u}}
+    [IsGeneratedBy G Z] (g : Z ⟶ X) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫
+        (singularHomologyGeneratedByIso G R X n).inv =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
+        (TopCat.ofHom (g.hom.toGeneratedBy G)) := by
+  rw [Iso.comp_inv_eq, singularHomologyGeneratedByIso_hom, ← Functor.map_comp]
+  exact congrArg _ (TopCat.hom_ext g.hom.counit_comp_toGeneratedBy).symm
 end TauCeti
 
 namespace TopPair
