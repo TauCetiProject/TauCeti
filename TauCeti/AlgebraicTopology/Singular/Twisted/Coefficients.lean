@@ -408,3 +408,22 @@ lemma twistedHomologyδ_comp_twistedHomologyMap
 end Map
 
 end CategoryTheory.ShortComplex.ShortExact
+
+variable {R : Type u} [Ring R]
+
+/-- **The homology of a space with coefficients in a local system with zero fibres vanishes.** -/
+theorem TauCeti.LocalCoefficientSystem.isZero_twistedHomology_of_forall_isZero {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (hL : ∀ x, IsZero (L.obj x)) (n : ℕ) :
+    IsZero (L.twistedHomology n) :=
+  (twistedChainComplexFunctor.{u, v, w} R X ⋙
+    HomologicalComplex.homologyFunctor _ _ n).map_isZero (Functor.isZero L hL)
+
+/-- **The relative homology of a pair with coefficients in a local system with zero fibres
+vanishes.** -/
+theorem TopPair.isZero_twistedHomology_of_forall_isZero (P : TopPair.{v})
+    (L : TauCeti.LocalCoefficientSystem.{u, v, max v w} R P.fst) (hL : ∀ x, IsZero (L.obj x))
+    (n : ℕ) : IsZero (P.twistedHomology L n) :=
+  (HomologicalComplex.homologyFunctor _ _ n).map_isZero
+    (IsZero.of_epi (P.twistedChainComplexπ L)
+      ((TauCeti.LocalCoefficientSystem.twistedChainComplexFunctor.{u, v, w} R P.fst).map_isZero
+        (Functor.isZero L hL)))

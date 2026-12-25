@@ -1186,3 +1186,32 @@ theorem isZero_singularHomology_ofInclusion_of_forall_mem_Ico {A : Type*} [Categ
       (h b (Finset.mem_Ico.2 ⟨hab, lt_add_one b⟩))
 
 end Monotone
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A] [Abelian A] {Y : TopCat.{w}} [HasCoproducts.{w} A] (R : A)
+  {X : ℤ → Set Y} (hX : Monotone X)
+
+/-- **A constant step contributes nothing to the spectral sequence of a filtered space.** If
+`X (b + 1) = X b`, the object at `(a, b)` of every page of the spectral sequence of the filtration
+`X` vanishes. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : X (pq.2 + 1) = X pq.2) :
+    IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  CochainComplex.isZero_spectralSequence_page_X_of_eq _ _ r hr pq
+    ((chainFiltration_mono _ h.subset).antisymm (chainFiltration_mono _ h.superset))
+
+/-- **The spectral sequence of a filtration of the empty space vanishes**: every object of every
+page is zero. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty [IsEmpty Y] (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) : IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  isZero_filteredSpaceSpectralSequence_page_X_of_eq R hX r hr pq (Subsingleton.elim _ _)
+
+/-- The abutment of the spectral sequence of a filtration of the empty space vanishes: in degree
+`-n` it is `Hₙ(∅; R)`. -/
+theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (n : ℕ) :
+    IsZero ((filteredSpaceSpectralObject R hX).abutment (-n)) :=
+  (isZero_singularHomology_of_isEmpty R Y n).of_iso
+    (chainFiltrationAbutmentIso ((AlgebraicTopology.singularChainComplexFunctor A).obj R) hX n)
+
+end TauCeti

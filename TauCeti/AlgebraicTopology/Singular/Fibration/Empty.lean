@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase
-public import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
-import TauCeti.AlgebraicTopology.Singular.FilteredSpace.ConstantStep
-import TauCeti.AlgebraicTopology.Singular.Twisted.ZeroCoefficients
+import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 
 /-!
 # The Serre spectral sequence of a fibration with empty total space
 
 A map `p : ∅ ⟶ B` from the empty space is a Serre fibration
-(`TauCeti.TopCat.mem_serreFibrations_of_isEmpty`), and all its fibres are empty. This file records
+(`TopCat.Hom.mem_serreFibrations_of_isEmpty`), and all its fibres are empty. This file records
 that its Serre spectral sequence is zero from beginning to end. Neither the construction of the
 spectral sequence nor the identification of its first two pages asks `p` to be surjective or its
 fibres to be nonempty, so the empty map is covered by both.
@@ -22,7 +20,7 @@ fibres to be nonempty, so the empty map is covered by both.
 ## Main results
 
 * **The pages.** Every object of every page of the Serre spectral sequence over a relative CW
-  complex vanishes (`TauCeti.TopCat.isZero_serreSpectralSequence_page_X_of_isEmpty`), and so does
+  complex vanishes (`TopCat.Hom.isZero_serreSpectralSequence_page_X_of_isEmpty`), and so does
   every object of every page of the Serre spectral sequence over an arbitrary base
   (`TopCat.Hom.isZero_arbitraryBaseSerreSpectralSequence_page_X_of_isEmpty`).
 * **The coefficients of the second page.** For a commutative ring `R`, and spaces and `R` in the
@@ -37,7 +35,7 @@ fibres to be nonempty, so the empty map is covered by both.
   when the total space is empty
   (`TauCeti.TopCat.isZero_twistedHomology_serreFiberLocalSystem_of_isEmpty`).
 * **The abutment** is the homology of the empty total space, which vanishes
-  (`TauCeti.TopCat.isZero_serreSpectralObject_abutment_of_isEmpty`,
+  (`TopCat.Hom.isZero_serreSpectralObject_abutment_of_isEmpty`,
   `TopCat.Hom.isZero_arbitraryBaseSerreSpectralObject_abutment_of_isEmpty`).
 
 So the coefficients of the second page have to be the homology of the actual fibres: a second page
@@ -85,6 +83,14 @@ theorem isZero_twistedHomology_serreFiberLocalSystem_of_isEmpty [IsEmpty E] (q n
 
 end LocalSystem
 
+end TauCeti.TopCat
+
+namespace TopCat.Hom
+
+open TauCeti TauCeti.TopCat
+
+variable {E B : TopCat.{u}}
+
 section RelativeCWComplex
 
 variable (p : E ⟶ B) (R : Type u) [Ring R] [IsEmpty E] [T2Space B] (C : Set B) {D : Set B}
@@ -104,22 +110,18 @@ theorem isZero_serreSpectralObject_abutment_of_isEmpty (n : ℕ) :
 
 end RelativeCWComplex
 
-end TauCeti.TopCat
-
-namespace TopCat.Hom
-
-variable {E B : TopCat.{u}} (p : E ⟶ B) (R : Type u) [Ring R] [IsEmpty E]
+variable (p : E ⟶ B) (R : Type u) [Ring R] [IsEmpty E]
 
 /-- **The Serre spectral sequence over an arbitrary base of a map from the empty space vanishes**:
 every object of every page is zero. -/
 theorem isZero_arbitraryBaseSerreSpectralSequence_page_X_of_isEmpty (r : ℤ) (hr : 2 ≤ r)
     (pq : ℤ × ℤ) : IsZero (((p.arbitraryBaseSerreSpectralSequence R).page r).X pq) :=
-  TauCeti.TopCat.isZero_serreSpectralSequence_page_X_of_isEmpty _ R _ r hr pq
+  TopCat.Hom.isZero_serreSpectralSequence_page_X_of_isEmpty _ R _ r hr pq
 
 /-- The abutment of the Serre spectral sequence over an arbitrary base of a map from the empty space
 vanishes: in degree `-n` it is `Hₙ(∅; R)`. -/
 theorem isZero_arbitraryBaseSerreSpectralObject_abutment_of_isEmpty (n : ℕ) :
     IsZero ((p.arbitraryBaseSerreSpectralObject R).abutment (-n)) :=
-  TauCeti.TopCat.isZero_serreSpectralObject_abutment_of_isEmpty _ R _ n
+  TopCat.Hom.isZero_serreSpectralObject_abutment_of_isEmpty _ R _ n
 
 end TopCat.Hom
