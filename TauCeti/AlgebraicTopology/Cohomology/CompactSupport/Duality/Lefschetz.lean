@@ -163,7 +163,7 @@ theorem capFundamentalClassRel_restrict (K : Compacts (TopCat.of M)) (p q : ℕ)
           (image_subset_range ι K))) p β) =
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map
         (TopCat.ofHom ⟨ι, hι.continuous⟩)
-        (o.capFundamentalClassOn hn L K.isCompact p q h
+        ((o.relativeClassFamily hn).capOn L K p q h
           (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨ι, hι.continuous⟩)
             (TopCat.mapsTo_compl_compacts_map hι.injective K)) p β)) := by
   -- Naturality of the cap product along the identity of `X`, from `(X, ∂X)` to `(X, X ∖ ι(K))`.
@@ -185,7 +185,7 @@ theorem capFundamentalClassRel_restrict (K : Compacts (TopCat.of M)) (p q : ℕ)
     exact CategoryTheory.Functor.map_id _ _
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hfst] at h₁
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst] at h₂
-  rw [capFundamentalClassRel_apply, capFundamentalClassOn_apply]
+  rw [capFundamentalClassRel_apply, RelativeClassFamily.capOn_apply, relativeClassFamily_apply]
   -- The source and target of the identity from `hfst` agree only after unfolding
   -- `TopPair.ofSubset`, so `ConcreteCategory.id_apply` applies by `exact` but not by `rw`.
   exact (ConcreteCategory.id_apply _).symm.trans (h₁.trans ((congrArg _ hμ).trans h₂.symm))
@@ -300,15 +300,16 @@ private lemma isIso_compactSupportCohomologyι_interiorCompl {t : ℝ} (ht : 0 <
   exact disjoint_left.1 hK (mem_image_of_mem ι hx) (collarPart_mono (min_le_left s t) hx')
 
 /-- Capping with the fundamental class of `M` along `ι⁻¹(Kₜ)` is bijective, for `0 < t`. -/
-private lemma bijective_capFundamentalClassOn_interiorCompl {t : ℝ} (ht : 0 < t) (p q : ℕ)
+private lemma bijective_capOn_interiorCompl {t : ℝ} (ht : 0 < t) (p q : ℕ)
     (h : p + q = n) :
     Function.Bijective
-      (o.capFundamentalClassOn hn L (interiorCompl hι hιf hc ht).isCompact p q h) := by
+      ((o.relativeClassFamily hn).capOn L (interiorCompl hι hιf hc ht) p q h) := by
   have := isIso_compactSupportCohomologyι_interiorCompl hι hιf L hc ht p
   convert (o.bijective_dualityMap hn L p q h).comp (ConcreteCategory.bijective_of_isIso
     (TopCat.compactSupportCohomologyι p (interiorCompl hι hιf hc ht))) using 1
   funext α
-  rw [Function.comp_apply, ← ConcreteCategory.comp_apply, compactSupportCohomologyι_dualityMap]
+  rw [Function.comp_apply, ← ConcreteCategory.comp_apply,
+    RelativeClassFamily.compactSupportCohomologyι_dualityMap]
 
 end Proof
 
@@ -336,7 +337,7 @@ theorem bijective_capFundamentalClassRel (p q : ℕ) (h : p + q = n) :
   convert (ConcreteCategory.bijective_of_isIso
       (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map
         (interiorHom hι))).comp
-    ((o.bijective_capFundamentalClassOn_interiorCompl hn hι hιf L hc ht p q h).comp
+    ((o.bijective_capOn_interiorCompl hn hι hιf L hc ht p q h).comp
       (ConcreteCategory.bijective_of_isIso (TopPair.singularCohomologyMap
         (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := L) (TopPair.ofSubsetMap (interiorHom hι)
           (TopCat.mapsTo_compl_compacts_map hι.injective (interiorCompl hι hιf hc ht))) p))) using 1
@@ -646,7 +647,8 @@ theorem bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel {F : 
   have := compactSpace_boundary hι
   obtain rfl : r = finrank ℝ F := by omega
   subst hr
-  exact IsFundamentalClass.bijective_singularCapAddHom (M := ↥((range ι)ᶜ : Set X)) rfl L
+  exact IsFundamentalClass.bijective_singularCapAddHom (M := ↥((range ι)ᶜ : Set X))
+    ULift.moduleEquiv rfl L
     (o.isFundamentalClass_singularHomologyδ_fundamentalClassRel hn hι hιf hf) p q h
 
 /-- **Lefschetz duality for absolute cohomology.** Let `X` be a compact Hausdorff space and
