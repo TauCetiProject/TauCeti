@@ -73,6 +73,10 @@ theorem hasSmallObjectArgument_of_isPresentable [IsSmall.{w} I] [LocallySmall.{w
     [HasColimitsOfSize.{w, w} C]
     (hI : ∀ ⦃A B : C⦄ (i : A ⟶ B), I i → IsPresentable.{w} A) :
     HasSmallObjectArgument.{w} I := by
+  -- The choice of cardinal follows Mathlib's
+  -- `CategoryTheory.ObjectProperty.le_isCardinalPresentable`, and the construction of the witness
+  -- follows Mathlib's `HasSmallObjectArgument` instance for
+  -- `IsGrothendieckAbelian.generatingMonomorphisms` in Grothendieck abelian categories.
   obtain ⟨ι, A, B, f, rfl⟩ := (isSmall_iff_eq_ofHoms.{w} I).1 inferInstance
   -- Choose a regular cardinal for each source, then a regular cardinal above all of them.
   choose κ hκ hA using fun i ↦ (hI (f i) ⟨i⟩).exists_cardinal
