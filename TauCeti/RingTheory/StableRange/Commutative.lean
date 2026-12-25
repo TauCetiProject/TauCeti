@@ -55,6 +55,8 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
 * `TauCeti.hasStableRangeLE_succ_of_forall_ne_zero` and
   `TauCeti.hasStableRangeLE_succ_of_forall_notMem_minimalPrimes`: the reduction step through
   nonzero elements and through elements outside every minimal prime.
+* `TauCeti.hasStableRangeLE_two_of_dimensionLEOne`: if every nonzero prime ideal is maximal, as in
+  a Dedekind domain, the stable range is at most `2`.
 * `TauCeti.hasStableRangeLE_of_ringKrullDim_le`: Bass's bound `sr(R) ≤ dim R + 1` for commutative
   noetherian rings.
 
@@ -250,6 +252,15 @@ theorem _root_.IsCoprime.exists_isCoprime_add_mul {R : Type*} [CommRing R] [Ring
   obtain ⟨k, rfl⟩ := Ideal.Quotient.mk_surjective c
   rw [← map_mul, ← map_add, mul_comm b] at hc
   exact ⟨k, (Ideal.Quotient.isUnit_mk_span_singleton_iff.mp hc).symm⟩
+
+/-- A commutative ring in which every nonzero prime ideal is maximal, for instance a Dedekind
+domain, has Bass stable range at most two. -/
+theorem hasStableRangeLE_two_of_dimensionLEOne (R : Type*) [CommRing R] [Ring.DimensionLEOne R] :
+    HasStableRangeLE R 2 :=
+  hasStableRangeLE_succ_of_forall_ne_zero fun x hx ↦
+    have : Ring.KrullDimLE 0 (R ⧸ Ideal.span {x}) :=
+      Ideal.krullDimLE_zero_quotient_of_ne_bot _ (by rwa [Ne, Ideal.span_singleton_eq_bot])
+    hasStableRangeLE_one_of_krullDimLE_zero (R ⧸ Ideal.span {x})
 
 /-- **Bass's bound** (Bass, Theorem V.3.5). A commutative noetherian ring of Krull dimension at
 most `d` has stable range at most `d + 1`. For instance a Dedekind domain such as `ℤ`, or a ring
