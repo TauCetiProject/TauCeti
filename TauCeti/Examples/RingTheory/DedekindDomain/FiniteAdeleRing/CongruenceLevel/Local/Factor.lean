@@ -34,8 +34,8 @@ namespace TauCeti.Examples.LocalCongruenceLevel
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- For `N ≠ 0` and a finite residue field at `v`, for instance over the ring of integers of a number
-field, the local factors of `K₀(N)`, `K₁(N)` and `K(N)` are open and compact. -/
+/-- For `N ≠ 0` and a finite residue field at `v`, for instance over the ring of integers of a
+number field, the local factors of `K₀(N)`, `K₁(N)` and `K(N)` are open and compact. -/
 example {N : Ideal R} (hN : N ≠ ⊥) (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)] :
     (IsOpen ((level0 K N).comap (ofAdicCompletionGL K v) : Set (GL (Fin 2) (v.adicCompletion K))) ∧
       IsCompact ((level0 K N).comap (ofAdicCompletionGL K v) :
