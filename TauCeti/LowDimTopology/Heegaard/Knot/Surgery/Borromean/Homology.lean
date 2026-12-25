@@ -113,7 +113,7 @@ private def pathEquiv (m : ℕ) [NeZero m] :
 
 private theorem pathEquiv_apply (m : ℕ) [NeZero m] (r : Fin m) (S : Finset (ι ⊕ ι)) (k : ℤ) :
     pathEquiv m ((r, S), k) = (k * m + r, pathSet S k) := by
-  simp [pathEquiv, Int.divModEquiv]
+  simp [pathEquiv]
 
 /-- The increment of the weight along the edge `k` of the path of `r` and `S`. -/
 private def pathIncrement (m : ℕ) (i : Fin m × Finset (ι ⊕ ι)) (k : ℤ) : ℤ :=

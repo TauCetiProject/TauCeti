@@ -134,22 +134,13 @@ theorem borromeanVerticalMap_comp_borromeanSurgeryCurveAction (s : ℤ) (e : ι 
   simp only [LinearMap.comp_apply, borromeanVerticalMap_apply, borromeanSurgeryCurveAction_apply,
     borromeanCurveAction_apply, mul_add]
   congr 1
-  · split_ifs with he hs
-    · simp
-    · rw [borromeanAlexander_insert he, ← mul_assoc, ← pow_add]
-      congr 2
-      omega
-    · rw [borromeanAlexander_insert he, ← mul_assoc, ← pow_add]
-      congr 2
-      omega
-  · split_ifs with he hs
-    · rw [borromeanAlexander_erase he, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_succ']
-      congr 2
-      omega
-    · rw [borromeanAlexander_erase he, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_succ']
-      congr 2
-      omega
-    · simp
+  · split_ifs with he <;> first
+      | (rw [borromeanAlexander_insert he, ← mul_assoc, ← pow_add]; congr 2; omega)
+      | simp
+  · split_ifs with he <;> first
+      | (rw [borromeanAlexander_erase he, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_succ']
+         congr 2; omega)
+      | simp
 
 /-- **The horizontal maps commute with the action of the curves**: the flip exchanges the removal
 of `e` with the addition of its symplectic partner. -/
@@ -194,6 +185,17 @@ theorem borromeanSurgeryConeMap_comp_piMap_borromeanSurgeryCurveAction (n : ℤ)
 
 /-! ### The exterior algebra relations -/
 
+/-- The vertical map intertwines the composite of two curve actions on `𝔄_s` with the composite
+of the corresponding actions on `𝔅_s`. -/
+private theorem borromeanVerticalMap_comp_borromeanSurgeryCurveAction_comp (s : ℤ)
+    (e f : ι ⊕ ι) :
+    borromeanVerticalMap R s ∘ₗ
+        (borromeanSurgeryCurveAction R s e ∘ₗ borromeanSurgeryCurveAction R s f) =
+      (borromeanCurveAction R e ∘ₗ borromeanCurveAction R f) ∘ₗ borromeanVerticalMap R s := by
+  rw [← LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
+    LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
+    ← LinearMap.comp_assoc]
+
 section CharTwo
 
 variable [CharP R 2]
@@ -236,23 +238,16 @@ theorem borromeanCurveAction_comp_comm (e f : ι ⊕ ι) :
 theorem borromeanSurgeryCurveAction_comp_self (s : ℤ) (e : ι ⊕ ι) :
     borromeanSurgeryCurveAction R s e ∘ₗ borromeanSurgeryCurveAction R s e = 0 := by
   refine (LinearMap.cancel_left (borromeanVerticalMap_injective s)).1 ?_
-  rw [← LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
-    LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
-    ← LinearMap.comp_assoc, borromeanCurveAction_comp_self, LinearMap.zero_comp,
-    LinearMap.comp_zero]
+  rw [borromeanVerticalMap_comp_borromeanSurgeryCurveAction_comp, borromeanCurveAction_comp_self,
+    LinearMap.zero_comp, LinearMap.comp_zero]
 
 /-- In characteristic two the actions of two curves on `𝔄_s` commute. -/
 theorem borromeanSurgeryCurveAction_comp_comm (s : ℤ) (e f : ι ⊕ ι) :
     borromeanSurgeryCurveAction R s e ∘ₗ borromeanSurgeryCurveAction R s f =
       borromeanSurgeryCurveAction R s f ∘ₗ borromeanSurgeryCurveAction R s e := by
-  have key (e f : ι ⊕ ι) : borromeanVerticalMap R s ∘ₗ
-      (borromeanSurgeryCurveAction R s e ∘ₗ borromeanSurgeryCurveAction R s f) =
-        (borromeanCurveAction R e ∘ₗ borromeanCurveAction R f) ∘ₗ borromeanVerticalMap R s := by
-    rw [← LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
-      LinearMap.comp_assoc, borromeanVerticalMap_comp_borromeanSurgeryCurveAction,
-      ← LinearMap.comp_assoc]
   refine (LinearMap.cancel_left (borromeanVerticalMap_injective s)).1 ?_
-  rw [key, key, borromeanCurveAction_comp_comm]
+  rw [borromeanVerticalMap_comp_borromeanSurgeryCurveAction_comp,
+    borromeanVerticalMap_comp_borromeanSurgeryCurveAction_comp, borromeanCurveAction_comp_comm]
 
 end CharTwo
 
