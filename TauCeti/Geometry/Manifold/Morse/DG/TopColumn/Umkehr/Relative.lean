@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative
-import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # Classes living over the fundamental class of a manifold with boundary
