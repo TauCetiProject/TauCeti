@@ -22,7 +22,8 @@ unless the point is a junction:
 * a corner `pᵢ` lies in one copy only, so `neighbors (m + 1) pᵢ` is the image under `Fᵢ` of
   `neighbors m pᵢ` (`neighbors_succ_corner`); hence the two neighbours of `pᵢ` at level `m` are
   the images of the other two corners under the constant word `i⋯i` (`neighbors_corner`);
-* a point `Fᵢ x` with `x` not a corner lies in the copy `i` only (`neighbors_succ_cellMap`);
+* a point `Fᵢ x` with `x` not a corner `pⱼ`, `j ≠ i`, lies in the copy `i` only
+  (`neighbors_succ_cellMap`);
 * a junction point `Fᵢ pₖ = Fₖ pᵢ`, `i ≠ k`, has the neighbours of `pₖ` moved by `Fᵢ` and those
   of `pᵢ` moved by `Fₖ`, two disjoint sets (`neighbors_succ_cellMap_corner`).
 
@@ -139,19 +140,26 @@ theorem mem_neighbors_succ_cellMap {m : ℕ} {i : Fin 3} {a y : Plane}
     · exact ⟨i, a, b, hb, rfl, rfl⟩
     · exact ⟨j, corner i, b, hb, cellMap_corner_comm j i, rfl⟩
 
+/-- A point `Fᵢ a`, with `a` in the solid triangle but not a corner `pⱼ` with `j ≠ i`, lies in
+the first-level copy `Fᵢ` only, so its neighbours of level `m + 1` are the images under `Fᵢ` of
+those of `a` of level `m`. -/
+theorem neighbors_succ_cellMap {m : ℕ} (i : Fin 3) {a : Plane}
+    (ha : a ∈ convexHull ℝ (range corner)) (ha' : ∀ j, j ≠ i → a ≠ corner j) :
+    neighbors (m + 1) (cellMap i a) = (neighbors m a).image (cellMap i) := by
+  classical
+  ext y
+  rw [mem_neighbors_succ_cellMap ha, Finset.mem_image]
+  refine or_iff_left ?_
+  rintro ⟨j, hji, rfl, -⟩
+  exact ha' j hji rfl
+
 /-- A corner `pᵢ` lies in the single first-level copy `Fᵢ`, so its neighbours of level `m + 1`
 are the images under `Fᵢ` of its neighbours of level `m`. -/
 theorem neighbors_succ_corner (m : ℕ) (i : Fin 3) :
     neighbors (m + 1) (corner i) = (neighbors m (corner i)).image (cellMap i) := by
-  classical
-  ext y
-  have h := mem_neighbors_succ_cellMap (m := m) (i := i) (y := y)
-    (subset_convexHull ℝ _ (mem_range_self i))
-  rw [(isFixedPt_cellMap i).eq] at h
-  rw [h, Finset.mem_image]
-  refine or_iff_left ?_
-  rintro ⟨j, hji, hij, -⟩
-  exact hji (corner_injective hij).symm
+  have h := neighbors_succ_cellMap (m := m) i (subset_convexHull ℝ _ (mem_range_self i))
+    fun j hji hij ↦ hji (corner_injective hij).symm
+  rwa [(isFixedPt_cellMap i).eq] at h
 
 /-- The neighbours of a corner `pᵢ` at level `m` are the images of the two other corners under
 the constant word `i⋯i` of length `m`. -/
@@ -179,32 +187,25 @@ theorem card_neighbors_corner (m : ℕ) (i : Fin 3) : (neighbors m (corner i)).c
   | succ m ih =>
     rw [neighbors_succ_corner, Finset.card_image_of_injective _ (cellMap_injective i), ih]
 
-/-- A point `Fᵢ a`, with `a` in the solid triangle but not a corner, lies in the first-level copy
-`Fᵢ` only, so its neighbours of level `m + 1` are the images under `Fᵢ` of those of `a` of
-level `m`. -/
-theorem neighbors_succ_cellMap {m : ℕ} (i : Fin 3) {a : Plane}
-    (ha : a ∈ convexHull ℝ (range corner)) (ha' : a ∉ range corner) :
-    neighbors (m + 1) (cellMap i a) = (neighbors m a).image (cellMap i) := by
-  classical
-  ext y
-  rw [mem_neighbors_succ_cellMap ha, Finset.mem_image]
-  refine or_iff_left ?_
-  rintro ⟨j, -, rfl, -⟩
-  exact ha' (mem_range_self j)
-
-/-- The junction point `Fᵢ pₖ = Fₖ pᵢ`, `i ≠ k`, has the neighbours of `pₖ` moved by `Fᵢ` and the
-neighbours of `pᵢ` moved by `Fₖ`. -/
-theorem neighbors_succ_cellMap_corner (m : ℕ) {i k : Fin 3} (hik : i ≠ k) :
+/-- The point `Fᵢ pₖ = Fₖ pᵢ`, a junction point when `i ≠ k`, has the neighbours of `pₖ` moved by
+`Fᵢ` and the neighbours of `pᵢ` moved by `Fₖ`. When `i = k` the two halves coincide. -/
+theorem neighbors_succ_cellMap_corner (m : ℕ) (i k : Fin 3) :
     neighbors (m + 1) (cellMap i (corner k)) =
       (neighbors m (corner k)).image (cellMap i) ∪ (neighbors m (corner i)).image (cellMap k) := by
   classical
   ext y
   rw [mem_neighbors_succ_cellMap (subset_convexHull ℝ _ (mem_range_self k)), Finset.mem_union,
     Finset.mem_image, Finset.mem_image]
-  refine or_congr Iff.rfl ⟨?_, fun h ↦ ⟨k, hik.symm, rfl, h⟩⟩
-  rintro ⟨j, -, hkj, h⟩
-  obtain rfl := corner_injective hkj
-  exact h
+  constructor
+  · rintro (h | ⟨j, -, hkj, h⟩)
+    · exact Or.inl h
+    · obtain rfl := corner_injective hkj
+      exact Or.inr h
+  · rintro (h | h)
+    · exact Or.inl h
+    · rcases eq_or_ne k i with rfl | hki
+      · exact Or.inl h
+      · exact Or.inr ⟨k, hki, rfl, h⟩
 
 /-- The two halves of the neighbourhood of a junction point are disjoint. -/
 theorem disjoint_image_neighbors_corner (m : ℕ) {i k : Fin 3} (hik : i ≠ k) :
@@ -236,12 +237,12 @@ theorem card_neighbors_of_notMem_vertices_zero {m : ℕ} {x : Plane} (hx : x ∈
       have hik : i ≠ k := by
         rintro rfl
         exact hx₀ (by simp)
-      rw [neighbors_succ_cellMap_corner m hik,
+      rw [neighbors_succ_cellMap_corner m i k,
         Finset.card_union_of_disjoint (disjoint_image_neighbors_corner m hik),
         Finset.card_image_of_injective _ (cellMap_injective i),
         Finset.card_image_of_injective _ (cellMap_injective k), card_neighbors_corner,
         card_neighbors_corner]
-    · rw [neighbors_succ_cellMap i haT (by simpa using ha₀),
+    · rw [neighbors_succ_cellMap i haT fun j _ hj ↦ ha₀ (by simp [hj]),
         Finset.card_image_of_injective _ (cellMap_injective i), ih ha ha₀]
 
 /-! ### Degrees in the level graphs and the number of vertices -/
