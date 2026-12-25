@@ -26,9 +26,11 @@ g_{η,Q}(n * p) = g_{η,N}(n) * g_{η,P}(p).
 The proof applies naturality to the corestricted regular-comodule multiplication
 `Subcomodule.mulHom` and applies the tensor law for `η` to `1 ⊗ n` and `1 ⊗ p`.
 Evaluation by the counit turns multiplication in the regular comodule into multiplication in
-`A`. This is the multiplication law of the algebra map that reconstructs an `A`-valued point from a
-tensor automorphism, in `TauCeti.Tannaka.fgPointTensorIsoEquiv` and in
-`TauCeti.Tannaka.projectivePointTensorIsoEquiv`.
+`A`. The multiplicativity of the local functionals is the multiplication law of the algebra map
+that reconstructs an `A`-valued point from a tensor automorphism in
+`TauCeti.Tannaka.fgPointTensorIsoEquiv`. The reconstruction on finite projective comodules,
+`TauCeti.Tannaka.projectivePointTensorIsoEquiv`, reuses the counit evaluation lemma
+`TauCeti.Tannaka.counitEvaluation_mul`.
 
 ## Main declarations
 

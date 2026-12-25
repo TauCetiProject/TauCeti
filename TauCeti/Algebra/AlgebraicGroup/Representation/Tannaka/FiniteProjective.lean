@@ -98,7 +98,7 @@ noncomputable def projectiveComponent
 /-- `projectiveComponent` is the component of the natural transformation, read through the
 identification of the scalar extension with `A ⊗[R] M`. -/
 -- Not `simp`: `Functor.comp_obj` rewrites the carrier in the type of the left-hand side.
-theorem projectiveComponent_forgetEquiv
+theorem projectiveComponent_scalarExtensionForgetEquiv
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
     (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory)
     (x : ((moduleFiberFunctor R H).scalarExtension A).obj M.obj) :
@@ -148,8 +148,8 @@ theorem projectiveComponent_natural
     LinearMap.congr_fun (scalarExtensionForgetEquiv_naturality R H A f.hom) y
   have hθ := ConcreteCategory.congr_hom (θ.asIso.hom.hom.naturality f) x
   rw [← h]
-  exact (congrArg _ (projectiveComponent_forgetEquiv θ M x)).trans ((h _).symm.trans
-    ((congrArg _ hθ.symm).trans (projectiveComponent_forgetEquiv θ N _).symm))
+  exact (congrArg _ (projectiveComponent_scalarExtensionForgetEquiv θ M x)).trans ((h _).symm.trans
+    ((congrArg _ hθ.symm).trans (projectiveComponent_scalarExtensionForgetEquiv θ N _).symm))
 
 /-- The component at a tensor product is the tensor product of the components. -/
 theorem projectiveComponent_tensor
@@ -171,9 +171,11 @@ theorem projectiveComponent_tensor
   have hr := scalarExtensionForgetEquiv_μ R H A M.obj N.obj ((θ.asIso.hom.hom.app M).hom x)
     ((θ.asIso.hom.hom.app N).hom y)
   rw [← hμ] at hr
-  rw [projectiveComponent_forgetEquiv, projectiveComponent_forgetEquiv,
+  rw [projectiveComponent_scalarExtensionForgetEquiv,
+    projectiveComponent_scalarExtensionForgetEquiv,
     ← scalarExtensionForgetEquiv_μ, ← hμ]
-  exact (projectiveComponent_forgetEquiv θ (M ⊗ N) _).trans ((congrArg _ hθ).trans hr)
+  exact (projectiveComponent_scalarExtensionForgetEquiv θ (M ⊗ N) _).trans
+    ((congrArg _ hθ).trans hr)
 
 /-- The component at the tensor unit is the identity. -/
 @[simp]
@@ -377,7 +379,8 @@ theorem projectiveComponent_projectivePointTensorIsoHom (g : WithConv (H →ₐ[
   have h := LinearMap.congr_fun (fiberFunctorTensorAutEquiv_symm_apply_asIso_hom_hom_app_hom R H A
     (fgPointTensorIso R H A g) M.obj) x
   rw [scalarExtensionComponent_fgPointTensorIso, Comodule.pointsAction_toLinearMap] at h
-  rw [projectiveComponent_forgetEquiv, projectivePointTensorIsoHom, MonoidHom.comp_apply,
+  rw [projectiveComponent_scalarExtensionForgetEquiv,
+    projectivePointTensorIsoHom, MonoidHom.comp_apply,
     Functor.tensorAutMapOfIso_apply_asIso_hom_hom_app]
   simp only [Iso.refl_inv, Iso.refl_hom, NatTrans.id_app, CategoryTheory.Functor.map_id,
     Functor.comp_obj, ObjectProperty.ι_obj, Category.id_comp,

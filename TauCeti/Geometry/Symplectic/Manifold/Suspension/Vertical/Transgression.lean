@@ -143,13 +143,10 @@ theorem chernTransgression_ofMul_mk_eq_torusClutchingNumber (G' : Type*) [Normed
   have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   intro J hJ
   set q := GenLoop.map (seamedPathLoop φ) rfl p
-  have hR := freeLoopTorusCube_right_eq_left q
-  have hT (s : unitInterval) :=
-    (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm
   -- Both sides are the vertical Chern number of the swept torus: on the left for the compatible
   -- structure chosen in `chernTransgression`, on the right for `J`.
-  rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G' _ hR hT J hJ,
-    ← torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ hR hT _
+  rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G' _ J hJ,
+    ← torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ _
       (tames_chernTransgression_structure hσ h)]
   simp only [chernTransgression, AddMonoidHom.coe_comp, Function.comp_apply,
     MonoidHom.toAdditive_apply_apply, HomotopyGroup.mapHom_apply]
@@ -164,12 +161,9 @@ theorem chernTransgression_ofMul_mk {γ : SeamedPath φ.toHomeomorph.symm}
       verticalTorusChernNumber hσ h G (freeLoopTorusCube
         (GenLoop.map (seamedPathLoop φ) rfl p :
           SingularCube C(Circle, SmoothMappingTorus φ) 1)) := by
-  set q := GenLoop.map (seamedPathLoop φ) rfl p
   rw [chernTransgression_ofMul_mk_eq_torusClutchingNumber hσ h G G p _
     (tames_chernTransgression_structure hσ h)]
-  exact torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _
-    (freeLoopTorusCube_right_eq_left q)
-    (fun s ↦ (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm) _
+  exact torusClutchingNumber_eq_verticalTorusChernNumber hσ h G G _ _
     (tames_chernTransgression_structure hσ h)
 
 end Chern

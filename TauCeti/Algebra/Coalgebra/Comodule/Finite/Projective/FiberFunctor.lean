@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 
 /-!
 # The fibre functor on finite projective comodules

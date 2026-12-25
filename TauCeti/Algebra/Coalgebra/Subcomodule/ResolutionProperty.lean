@@ -11,10 +11,10 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
-import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.RegularSubcomodule
+import TauCeti.RingTheory.Flat.FiniteSubset
 
 /-!
 # The resolution property of a coalgebra
@@ -123,15 +123,9 @@ variable {R : Type u} {C : Type v} [CommRing R] [AddCommMonoid C] [Module R C] [
 /-- A coalgebra over a commutative ring with the resolution property is flat. -/
 theorem HasResolutionProperty.flat (h : HasResolutionProperty R C) : Module.Flat R C := by
   let _ : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
-  refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hfx ↦ ?_
-  -- The relation holds in a finite projective subcomodule, where it is trivial.
-  obtain ⟨N, -, hN, hle⟩ := h (Submodule.span R (Set.range x))
-    (Submodule.fg_span (Set.finite_range x))
-  let y (i : Fin l) : N.toSubmodule := ⟨x i, hle (Submodule.subset_span ⟨i, rfl⟩)⟩
-  obtain ⟨k, a, z, hz, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (f := f) (x := y)
-    (N.toSubmodule.subtype_injective (by simpa [y] using hfx))
-  refine ⟨k, a, fun j ↦ z j, fun i ↦ ?_, ha⟩
-  simpa [y] using congrArg N.toSubmodule.subtype (hz i)
+  refine Module.Flat.of_forall_finset_subset fun s ↦ ?_
+  obtain ⟨N, -, hN, hle⟩ := h (Submodule.span R (s : Set C)) (Submodule.fg_span s.finite_toSet)
+  exact ⟨N.toSubmodule, inferInstance, Submodule.span_le.mp hle⟩
 
 /-- Every coalgebra over a semisimple commutative ring, for example a field, has the resolution
 property. -/
