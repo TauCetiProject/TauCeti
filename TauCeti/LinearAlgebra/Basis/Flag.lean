@@ -55,6 +55,9 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
+* `Module.Basis.flagPivots_span_image`: the span of the basis vectors `b i`, `i ∈ S`, has pivot
+  set `S`.
+* `Module.Basis.flagPivots_map`: a linear equivalence carrying one flag to another preserves pivots.
 * `Module.Basis.flagPivots_eq_iff`, `Module.Basis.flagPivots_eq_image_iff`: the pivot set is the
   only set (or strictly increasing sequence) of indices counting the dimensions of `W ⊓ F_j`, so
   every subspace lies in exactly one Schubert cell.
@@ -404,6 +407,23 @@ theorem flagPivots_span_eq {S : Finset (Fin n)} {v : S → V}
         (j := Subtype.val) fun s t ↦
           (hv' s t t.property).trans (Finsupp.single_apply_left Subtype.val_injective s t 1)),
       Fintype.card_coe]
+
+/-- The coordinate subspace spanned by the basis vectors `b i`, `i ∈ S`, has pivot set `S`. -/
+@[simp]
+theorem flagPivots_span_image (b : Basis (Fin n) K V) (S : Finset (Fin n)) :
+    b.flagPivots (span K (b '' S)) = S := by
+  rw [Set.image_eq_range]
+  exact flagPivots_span_eq (fun s ↦ b.self_mem_flag Fin.castSucc_lt_succ) fun s _ _ ↦ by
+    rw [b.repr_self]
+
+/-- A linear equivalence that carries the flag of `b` to the flag of `b'` carries a subspace to one
+with the same pivots. -/
+theorem flagPivots_map {V' : Type*} [AddCommGroup V'] [Module K V'] {b' : Basis (Fin n) K V'}
+    (e : V ≃ₗ[K] V') (he : ∀ j, (b.flag j).map (e : V →ₗ[K] V') = b'.flag j)
+    (W : Submodule K V) :
+    b'.flagPivots (W.map (e : V →ₗ[K] V')) = b.flagPivots W := by
+  refine flagPivots_eq_iff.mpr fun j ↦ ?_
+  rw [← finrank_inf_flag, ← e.finrank_map_eq (W ⊓ b.flag j), Submodule.map_inf _ e.injective, he]
 
 variable (b W) in
 /-- The reduced echelon basis of `W` adapted to the flag `b.flag`: for each index `i`, the unique
