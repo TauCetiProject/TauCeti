@@ -33,9 +33,9 @@ function field of genus one has infinitely many automorphisms, is
 
 ## Main results
 
-* `TauCeti.CurveX3SubTwo.nonsingular_three_five`: `(3, 5)` is a nonsingular point of `E`.
-* `TauCeti.CurveX3SubTwo.not_isOfFinAddOrder_point`: the point `(3, 5)` has infinite order.
-* `TauCeti.CurveX3SubTwo.infinite_algEquiv`: `ℚ(E)` has infinitely many `ℚ`-automorphisms.
+* `TauCeti.Examples.CurveX3SubTwo.nonsingular_three_five`: `(3, 5)` is a nonsingular point of `E`.
+* `TauCeti.Examples.CurveX3SubTwo.not_isOfFinAddOrder_point`: the point `(3, 5)` has infinite order.
+* `TauCeti.Examples.CurveX3SubTwo.infinite_algEquiv`: `ℚ(E)` has infinitely many `ℚ`-automorphisms.
 
 ## References
 
@@ -49,7 +49,7 @@ public section
 
 open WeierstrassCurve WeierstrassCurve.Affine
 
-namespace TauCeti.CurveX3SubTwo
+namespace TauCeti.Examples.CurveX3SubTwo
 
 /-- The curve `y² = x³ - 2` is elliptic over `ℚ`: its discriminant is `-16 · 108`. -/
 instance isElliptic : (shortCurve (0 : ℚ) (-2)).IsElliptic :=
@@ -89,4 +89,4 @@ theorem infinite_algEquiv :
   (infinite_algEquiv_iff _).2 <|
     Infinite.of_injective _ (injective_zsmul_iff_not_isOfFinAddOrder.2 not_isOfFinAddOrder_point)
 
-end TauCeti.CurveX3SubTwo
+end TauCeti.Examples.CurveX3SubTwo
