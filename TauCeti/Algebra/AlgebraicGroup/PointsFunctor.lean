@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.Grp.Basic
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
 /-!
@@ -28,7 +27,6 @@ represents: its values are `A ↦ (H →ₐ[R] A)`, with the convolution group l
 * `TauCeti.HopfAlgebra.mapPoints`: the group homomorphism induced by post-composition in the value
   algebra.
 * `TauCeti.HopfAlgebra.pointsFunctor`: the functor `CommAlgCat R ⥤ GrpCat`.
-* `TauCeti.HopfAlgebra.universalPoint`: the universal point over `A ⊗[R] H`, for commutative `H`.
 * `TauCeti.HopfAlgebra.subgroupFunctor`: the functor of a family of point subgroups stable under
   change of value algebra, with its natural inclusion `TauCeti.HopfAlgebra.subgroupFunctorIncl`.
 
@@ -41,7 +39,6 @@ convolution-group inverse of `TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints`.
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -277,71 +274,6 @@ lemma subgroupFunctorIncl_app
     (A : CommAlgCat.{w} R) :
     (subgroupFunctorIncl (H := H) S hS).app A = GrpCat.ofHom (S A).subtype :=
   (rfl)
-
-section UniversalPoint
-
-variable (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] (A : CommAlgCat.{w} R)
-
-/-- The universal point of the affine group with coordinate ring `H`, over the algebra `A ⊗[R] H`.
-As a homomorphism, it is the inclusion `h ↦ 1 ⊗ₜ h`. -/
-noncomputable def universalPoint :
-    (pointsFunctor (R := R) (H := H)).obj (.of R (A ⊗[R] H)) :=
-  toConv Algebra.TensorProduct.includeRight
-
-/-- The universal point is the inclusion of `H` into `A ⊗[R] H`. -/
-theorem universalPoint_eq_toConv_includeRight :
-    universalPoint H A = toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] A ⊗[R] H) :=
-  (rfl)
-
-/-- The value of the universal point at a function `h`. -/
--- Not `@[simp]`: `simp` never matches its left-hand side (the carrier of the points is reduced
--- first); use it by name.
-theorem ofConv_universalPoint_apply (h : H) : (universalPoint H A).ofConv h = 1 ⊗ₜ[R] h := by
-  rw [universalPoint_eq_toConv_includeRight, ofConv_toConv,
-    Algebra.TensorProduct.includeRight_apply]
-
-variable {H A}
-
-/-- **The universal property of the universal point.** The homomorphism `A ⊗[R] H → B` given by a
-homomorphism `f : A → B` and a `B`-point `g` sends the universal point to `g`. -/
-@[simp]
-theorem pointsFunctor_map_lift_universalPoint {B : CommAlgCat.{max v w} R} (f : A →ₐ[R] B)
-    (g : WithConv (H →ₐ[R] B)) :
-    (pointsFunctor (R := R) (H := H)).map (CommAlgCat.ofHom
-        (Algebra.TensorProduct.lift f g.ofConv fun _ _ ↦ .all _ _)) (universalPoint H A) = g := by
-  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-  rw [ofConv_universalPoint_apply]
-  simp only [CommAlgCat.hom_ofHom, Algebra.TensorProduct.lift_tmul, map_one, one_mul]
-
-/-- A homomorphism out of `A ⊗[R] H` is determined by its restriction to `A` and its value on
-the universal point. -/
-theorem hom_ext_universalPoint {B : CommAlgCat.{max v w} R}
-    {F G : CommAlgCat.of R (A ⊗[R] H) ⟶ B}
-    (h₁ : F.hom.comp (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) =
-      G.hom.comp Algebra.TensorProduct.includeLeft)
-    (h₂ : (pointsFunctor (R := R) (H := H)).map F (universalPoint H A) =
-      (pointsFunctor (R := R) (H := H)).map G (universalPoint H A)) : F = G := by
-  refine CommAlgCat.hom_ext (Algebra.TensorProduct.ext ?_ (AlgHom.ext fun h ↦ ?_))
-  · exact h₁
-  · have := (pointsFunctor_map_apply_apply F _ h).symm.trans
-      ((congrArg (fun p ↦ p.ofConv h) h₂).trans (pointsFunctor_map_apply_apply G _ h))
-    rw [ofConv_universalPoint_apply] at this
-    simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply] using this
-
-/-- The universal point is natural in the coefficient algebra. -/
-@[simp]
-theorem pointsFunctor_map_universalPoint {B : CommAlgCat.{w} R} (f : A ⟶ B) :
-    (pointsFunctor (R := R) (H := H)).map
-        (CommAlgCat.ofHom (Algebra.TensorProduct.map f.hom (AlgHom.id R H))) (universalPoint H A) =
-      universalPoint H B := by
-  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-  rw [ofConv_universalPoint_apply, ofConv_universalPoint_apply]
-  simp only [CommAlgCat.hom_ofHom, Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
-
-end UniversalPoint
 
 end HopfAlgebra
 

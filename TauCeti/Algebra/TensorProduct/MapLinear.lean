@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Tensor products of algebra maps as linear maps
@@ -21,9 +20,6 @@ This file also records that tensoring a `k`-algebra map on the right factor with
 on a `k`-algebra `L` is independent of whether the identity is viewed as an `L`-algebra map or
 as a `k`-algebra map (`Algebra.TensorProduct.map_id_left_restrictScalars_apply`): both send a pure
 tensor `l ⊗ₜ x` to `l ⊗ₜ f x`.
-
-Finally, contracting the right factor with a functional commutes with applying an algebra map to
-the left factor (`LinearMap.tensorComponent_map_algHom_id`).
 -/
 
 public section
@@ -60,14 +56,3 @@ theorem map_id_left_restrictScalars_apply (f : A →ₐ[k] B) (x : L ⊗[k] A) :
 end MapId
 
 end Algebra.TensorProduct
-
-/-- Contracting the right factor with a functional commutes with applying an algebra map to the
-left factor. -/
-@[simp]
-theorem LinearMap.tensorComponent_map_algHom_id {R A A' C : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (φ : Module.Dual R C)
-    (f : A →ₐ[R] A') (y : A ⊗[R] C) :
-    LinearMap.tensorComponent φ (Algebra.TensorProduct.map f (AlgHom.id R C) y) =
-      f (LinearMap.tensorComponent φ y) := by
-  rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
-  simp

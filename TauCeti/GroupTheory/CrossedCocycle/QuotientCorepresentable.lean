@@ -29,14 +29,13 @@ generators and relations.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.homEquiv_eq_map` and
-  `TauCeti.crossedCocycleFunctor.ofConv_homEquiv_apply`: if `D` corepresents the crossed cocycles,
-  the crossed cocycle that `g` classifies is the image under `g` of the universal one, and so are
-  its coordinates.
+* `TauCeti.crossedCocycleFunctor.ofConv_homEquiv_apply`: if `D` corepresents the crossed cocycles,
+  the coordinates of the crossed cocycle that `g` classifies are the images under `g` of the
+  coordinates of the universal one.
 * `TauCeti.crossedCocycleFunctor.relationIdeal_le_ker_iff`: a homomorphism out of `D` kills the
   relations if and only if the crossed cocycle that it classifies is trivial on the kernel of `μ`.
 * `TauCeti.crossedCocycleFunctor.comap_corepresentableByQuotient_homEquiv` and
-  `TauCeti.crossedCocycleFunctor.corepresentableByQuotient_homEquiv_symm_comp`: restriction of
+  `TauCeti.crossedCocycleFunctor.mk_comp_corepresentableByQuotient_homEquiv_symm`: restriction of
   crossed cocycles along `μ` is classified by the quotient map.
 
 ## References
@@ -61,15 +60,6 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
       φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
   {D : CommAlgCat.{a} k}
 
-/-- The crossed cocycle that a homomorphism `g` out of `D` classifies is the change of coefficients
-along `g` of the universal crossed cocycle. -/
-theorem homEquiv_eq_map
-    (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
-      hφ).CorepresentableBy D) {R : CommAlgCat.{a} k} (g : D ⟶ R) :
-    (E.homEquiv g : CrossedCocycle (φ R)) = (E.homEquiv (𝟙 D) : CrossedCocycle (φ D)).map
-      ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom (hφ g) :=
-  (E.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map _ φ hφ g _)
-
 /-- The coordinates of the crossed cocycle that a homomorphism `g` out of `D` classifies are the
 images under `g` of the coordinates of the universal crossed cocycle. -/
 theorem ofConv_homEquiv_apply
@@ -81,7 +71,7 @@ theorem ofConv_homEquiv_apply
   have e : DFunLike.coe (F := CrossedCocycle (φ R)) (E.homEquiv g) x =
       ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom
         (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) x) := by
-    rw [homEquiv_eq_map φ hφ E g]
+    rw [crossedCocycleFunctor.homEquiv_eq_map _ φ hφ E g]
     exact CrossedCocycle.map_apply _ _ _ _
   rw [e]
   exact HopfAlgebra.pointsFunctor_map_apply_apply _ _ h
@@ -200,7 +190,7 @@ theorem comap_corepresentableByQuotient_homEquiv {R : CommAlgCat.{a} k}
 /-- The restriction of a crossed cocycle `c` of `Γ` along `μ` is classified by the composite of the
 quotient map with the homomorphism that classifies `c`. -/
 @[reassoc (attr := simp)]
-theorem corepresentableByQuotient_homEquiv_symm_comp {R : CommAlgCat.{a} k}
+theorem mk_comp_corepresentableByQuotient_homEquiv_symm {R : CommAlgCat.{a} k}
     (c : CrossedCocycle (φ R)) :
     CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫
       (corepresentableByQuotient φ hφ E hμ).homEquiv.symm c = E.homEquiv.symm (c.comap μ) :=

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Coalgebra.Convolution
 
 import TauCeti.Algebra.Algebra.Hom
@@ -38,8 +37,6 @@ flat, and its derived fiber over the unit is the ordinary fiber.
   `AlgHom.translatedAlgHom f`, the algebra map of the translated morphism.
 * `AlgHom.flat_translatedAlgHom`: the translated morphism is flat if `X` is flat over `R`.
 * `AlgHom.ker_unitFiberAlgHom`: the equations of the unit fiber.
-* `TauCeti.HopfAlgebra.pointsFunctor_map_translationAlgEquiv_universalPoint`: left translation
-  by `g` sends the universal point `u` to `g * u`.
 * `AlgHom.unitFiberEquiv`: the unit fiber is `X`.
 * `TauCeti.HopfAlgebra.flat_comulAlgHom`: the multiplication of a flat affine group is flat.
 
@@ -105,47 +102,6 @@ theorem translationAlgEquiv_symm_one_tmul (f : H →ₐ[R] B) (h : H) :
   rw [translationAlgEquiv_symm, translationAlgEquiv_one_tmul]
 
 end Translation
-
-end AlgHom
-
-namespace TauCeti.HopfAlgebra
-
-universe u v w
-
-variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
-  {A : CommAlgCat.{max v w} k}
-
-/-- The left translation by an `A`-point `g` sends the universal point `u` over `A ⊗ H` to
-`g * u`. -/
-@[simp]
-theorem pointsFunctor_map_translationAlgEquiv_universalPoint
-    (g : (pointsFunctor (R := k) (H := H)).obj A) :
-    (pointsFunctor (R := k) (H := H)).map
-        (CommAlgCat.ofHom (g.ofConv.translationAlgEquiv.toAlgHom.restrictScalars k))
-        (universalPoint H A) =
-      (pointsFunctor (R := k) (H := H)).map
-          (CommAlgCat.ofHom (includeLeft : A →ₐ[k] A ⊗[k] H)) g * universalPoint H A := by
-  have hg : (pointsFunctor (R := k) (H := H)).map
-        (CommAlgCat.ofHom (includeLeft : A →ₐ[k] A ⊗[k] H)) g =
-      toConv ((includeLeft : A →ₐ[k] A ⊗[k] H).comp g.ofConv) := by
-    refine (pointsFunctor_map_eq_mapValue _ g).trans ((AlgHom.mapValue_apply _ _).trans ?_)
-    rw [CommAlgCat.hom_ofHom]
-  have ht : (pointsFunctor (R := k) (H := H)).map
-        (CommAlgCat.ofHom (g.ofConv.translationAlgEquiv.toAlgHom.restrictScalars k))
-        (universalPoint H A) = toConv g.ofConv.translatedAlgHom := by
-    refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-    refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-    rw [ofConv_universalPoint_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
-      AlgEquiv.toAlgHom_apply, AlgHom.translationAlgEquiv_one_tmul]
-  rw [ht, hg, universalPoint_eq_toConv_includeRight]
-  -- The group of points of the functor is by definition the convolution group
-  -- `WithConv (H →ₐ[k] _)`, so the product on the right is the convolution product of
-  -- `AlgHom.toConv_translatedAlgHom`.
-  exact AlgHom.toConv_translatedAlgHom _
-
-end TauCeti.HopfAlgebra
-
-namespace AlgHom
 
 /-! ### The embedding of the unit fiber -/
 

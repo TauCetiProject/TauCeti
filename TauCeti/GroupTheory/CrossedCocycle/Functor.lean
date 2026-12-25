@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Types.Basic
+public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 
 /-!
@@ -32,6 +33,8 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
 
 * `TauCeti.crossedCocycleFunctor_obj`: the value of the functor at `X` is the type of crossed
   cocycles for `φ X`.
+* `TauCeti.crossedCocycleFunctor.homEquiv_eq_map`: for a corepresentation, the classified cocycles
+  are the images of the universal one.
 * `TauCeti.crossedCocycleFunctor_map_eq_map`: a morphism `f` acts by the change of coefficients
   along `P f`.
 * `TauCeti.crossedCocycleFunctorComap_app_apply`: the restriction at `X` sends `c` to `c.comap η`.
@@ -88,6 +91,14 @@ lemma crossedCocycleFunctor_obj (X : C) :
 lemma crossedCocycleFunctor_map_eq_map {X Y : C} (f : X ⟶ Y) (c : CrossedCocycle (φ X)) :
     (crossedCocycleFunctor P φ hφ).map f c = c.map (P.map f).hom (hφ f) :=
   (rfl)
+
+/-- If `D` corepresents the crossed cocycles, then the crossed cocycle that `g` classifies is the
+change of coefficients along `g` of the universal crossed cocycle. -/
+theorem crossedCocycleFunctor.homEquiv_eq_map {D X : C}
+    (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy D) (g : D ⟶ X) :
+    (E.homEquiv g : CrossedCocycle (φ X)) =
+      (E.homEquiv (𝟙 D) : CrossedCocycle (φ D)).map (P.map g).hom (hφ g) :=
+  (E.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map P φ hφ g _)
 
 section Comap
 
