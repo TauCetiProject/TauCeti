@@ -112,8 +112,9 @@ theorem opensRange_ofRestrict : (X.ofRestrict U).hom.left.opensRange = U :=
 /-- The forgetful functor to locally ringed spaces over `ℂ` preserves open immersions. -/
 instance isOpenImmersion_forgetToLocallyRingedSpace_map
     {X Y : LocallyOfFiniteTypeComplexScheme.{u}} (j : X ⟶ Y) [h : IsOpenImmersion j.hom.left] :
-    LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j).left :=
-  h
+    LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j).left := by
+  rw [forgetToLocallyRingedSpace_map_left]
+  exact h
 
 end LocallyOfFiniteTypeComplexScheme
 
@@ -139,8 +140,12 @@ theorem preimageOpens_le_map_preimageOpens (g : Y' ⟶ Y) {U' : Y'.obj.left.Open
       (comparison Y').left ≫ (forgetToLocallyRingedSpace.map g).left :=
     congrArg (·.left) (map_comp_comparison g)
   intro x hx
+  -- Both memberships are about points of `Y`: unfold the preimages, then use naturality of `φ`.
+  refine Opens.mem_map.mpr (Opens.mem_map.mpr ?_)
   refine (LocallyRingedSpace.base_mem_iff_of_comp_eq hg (W := (U : Set Y.obj.left))).mpr ?_
-  exact (LocallyRingedSpace.base_mem_iff_of_comp_eq rfl).mp (h hx)
+  rw [LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply,
+    LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
+  exact (Scheme.Hom.mem_preimage _).mp (h (Opens.mem_map.mp hx))
 
 /-! ### Analytification of an open immersion -/
 
@@ -174,8 +179,12 @@ theorem range_map_base :
 subset of `Y^an` over `U`. -/
 theorem range_map_ofRestrict_base (U : Y.obj.left.Opens) :
     Set.range (complexSchemeAnalytification.map (Y.ofRestrict U)).hom.left.base =
-      (preimageOpens U : Set (complexSchemeAnalytification.obj Y).obj.left) :=
-  (range_map_base _).trans (congrArg ((comparison Y).left.base ⁻¹' ·) U.range_ι)
+      (preimageOpens U : Set (complexSchemeAnalytification.obj Y).obj.left) := by
+  have hU : Set.range (Y.ofRestrict U).hom.left = (U : Set Y.obj.left) := by
+    rw [LocallyOfFiniteTypeComplexScheme.ofRestrict_hom_left]
+    exact U.range_ι
+  exact (range_map_base _).trans <| (congrArg ((comparison Y).left.base ⁻¹' ·) hU).trans
+    (Opens.map_coe _ _).symm
 
 /-- **Analytification is compatible with open base change.** For an open immersion `j : X ⟶ Y`, the
 space `X^an` is the fibre product of `X` and `Y^an` over `Y`, in locally ringed spaces. -/
