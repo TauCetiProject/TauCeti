@@ -30,6 +30,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -134,28 +135,9 @@ theorem TranslationEigenbasis.map_zpow_basis {d : ℕ}
   have hne : E.eigenvalue j ≠ 0 := by
     rw [← norm_ne_zero_iff, E.eigenvalue_norm]
     norm_num
-  have hnat (m : ℕ) :
-      ρ (T ^ m) (E.basis j) = E.eigenvalue j ^ m • E.basis j := by
-    rw [map_pow]
-    exact Module.End.pow_apply_of_eq_smul (E.map_basis j) m
-  cases n with
-  | ofNat m => simpa using hnat m
-  | negSucc m =>
-      have hcomp : ρ (T ^ (m + 1))⁻¹ (ρ (T ^ (m + 1)) (E.basis j)) = E.basis j :=
-        ρ.inv_self_apply _ _
-      have h' : E.basis j = E.eigenvalue j ^ (m + 1) •
-          ρ (T ^ (m + 1))⁻¹ (E.basis j) := by
-        calc
-          E.basis j = ρ (T ^ (m + 1))⁻¹ (ρ (T ^ (m + 1)) (E.basis j)) := hcomp.symm
-          _ = E.eigenvalue j ^ (m + 1) •
-              ρ (T ^ (m + 1))⁻¹ (E.basis j) := by rw [hnat, map_smul]
-      rw [zpow_negSucc]
-      calc
-        ρ (T ^ (m + 1))⁻¹ (E.basis j) = (E.eigenvalue j ^ (m + 1))⁻¹ •
-            (E.eigenvalue j ^ (m + 1) • ρ (T ^ (m + 1))⁻¹ (E.basis j)) := by
-              simp [hne]
-        _ = (E.eigenvalue j ^ (m + 1))⁻¹ • E.basis j := by rw [← h']
-
+  simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
+    ρ.zpow_apply_of_mem_eigenspace (z := Units.mk0 (E.eigenvalue j) hne)
+      (Module.End.mem_eigenspace_iff.mpr (E.map_basis j)) n
 
 /-- Translation powers are uniformly bounded after diagonalizing the translation operator. -/
 theorem TranslationEigenbasis.exists_norm_map_zpow_le {d : ℕ}
@@ -606,42 +588,23 @@ theorem TranslationEigenbasis.canonicalCuspBase_injective {d : ℕ}
     nlinarith [Real.pi_pos]
   exact E.canonicalFrequency_strictMono.injective hfreq
 
-/-- The imaginary-sample matrix of the separated scalar exponentials is a row-scaled
-Vandermonde matrix and hence nonsingular. -/
-theorem TranslationEigenbasis.det_canonicalCuspBase_succPow_ne_zero {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
-    Matrix.det (fun i j : Fin d ↦ E.canonicalCuspBase i ^ ((j : ℕ) + 1)) ≠ 0 := by
-  let q : Fin d → ℂ := E.canonicalCuspBase
-  have hq : Function.Injective q := E.canonicalCuspBase_injective
-  have hV : Matrix.det (Matrix.vandermonde q) ≠ 0 :=
-    Matrix.det_vandermonde_ne_zero_iff.mpr hq
-  have hD : Matrix.det (Matrix.diagonal q) ≠ 0 := by
-    simp only [Matrix.det_diagonal]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.exp_ne_zero _
-  have hfactor : (fun i j : Fin d ↦ q i ^ ((j : ℕ) + 1)) =
-      Matrix.diagonal q * Matrix.vandermonde q := by
-    ext i j
-    simp [Matrix.diagonal_mul, Matrix.vandermonde_apply, pow_succ']
-  rw [hfactor, Matrix.det_mul]
-  exact mul_ne_zero hD hV
-
-/-- Shifting every Vandermonde exponent by two preserves nonsingularity. -/
+/-- The imaginary-sample matrix with every exponent shifted by two is a row-scaled Vandermonde
+matrix of the separated scalar exponentials, hence nonsingular. -/
 theorem TranslationEigenbasis.det_canonicalCuspBase_add_two_pow_ne_zero {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
     Matrix.det (fun i j : Fin d ↦ E.canonicalCuspBase i ^ ((j : ℕ) + 2)) ≠ 0 := by
   let q : Fin d → ℂ := E.canonicalCuspBase
-  let Q : Matrix (Fin d) (Fin d) ℂ := fun i j ↦ q i ^ ((j : ℕ) + 1)
-  have hD : Matrix.det (Matrix.diagonal q) ≠ 0 := by
+  have hV : Matrix.det (Matrix.vandermonde q) ≠ 0 :=
+    Matrix.det_vandermonde_ne_zero_iff.mpr E.canonicalCuspBase_injective
+  have hD : Matrix.det (Matrix.diagonal fun i ↦ q i ^ 2) ≠ 0 := by
     simp only [Matrix.det_diagonal]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.exp_ne_zero _
-  have hQ : Matrix.det Q ≠ 0 := E.det_canonicalCuspBase_succPow_ne_zero
+    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero 2 (Complex.exp_ne_zero _)
   have hfactor : (fun i j : Fin d ↦ q i ^ ((j : ℕ) + 2)) =
-      Matrix.diagonal q * Q := by
+      Matrix.diagonal (fun i ↦ q i ^ 2) * Matrix.vandermonde q := by
     ext i j
-    rw [Matrix.diagonal_mul]
-    simp only [Q, pow_succ']
+    rw [Matrix.diagonal_mul, Matrix.vandermonde_apply, pow_add, mul_comm]
   rw [hfactor, Matrix.det_mul]
-  exact mul_ne_zero hD hQ
+  exact mul_ne_zero hD hV
 
 /-- The `j`th fixed sampling point on the positive imaginary axis. -/
 noncomputable def TranslationEigenbasis.canonicalCuspSample {d : ℕ}
@@ -683,18 +646,9 @@ theorem PrimitiveBottomRow.eq_one_or_negOne_of_apply_zero (cd : PrimitiveBottomR
     funext i
     fin_cases i <;> simp [primitiveBottomRowNegOne, hc, hd]
 
-/-- A primitive bottom row is nonzero. -/
-theorem PrimitiveBottomRow.ne_zero (cd : PrimitiveBottomRow) : cd.val ≠ 0 := by
-  intro h
-  have h0 : cd.val 0 = 0 := by simpa using congrFun h (0 : Fin 2)
-  have h1 : cd.val 1 = 0 := by simpa using congrFun h (1 : Fin 2)
-  have hc := cd.property
-  rw [h0, h1] at hc
-  exact not_isCoprime_zero_zero hc
-
 /-- The norm of a primitive bottom row is positive. -/
 theorem PrimitiveBottomRow.norm_pos (cd : PrimitiveBottomRow) : 0 < ‖cd.val‖ :=
-  norm_pos_iff.mpr cd.ne_zero
+  norm_pos_iff.mpr cd.property.ne_zero
 
 /-- Absorbing integral polynomial growth into an integral denominator weight gives the expected
 real decay exponent. -/
@@ -744,7 +698,7 @@ theorem TranslationEigenbasis.exists_polynomialCompletionGrowth {d : ℕ}
       ((Int.natAbs (cd.val 0) : ℕ) : ℝ) = ((|cd.val 0| : ℤ) : ℝ) := Nat.cast_natAbs _
       _ = |((cd.val 0 : ℤ) : ℝ)| := Int.cast_abs
       _ ≤ ‖cd.val‖ := h
-  have hnorm_one : (1 : ℝ) ≤ ‖cd.val‖ := one_le_pi_norm_iff_ne_zero.mpr cd.ne_zero
+  have hnorm_one : (1 : ℝ) ≤ ‖cd.val‖ := one_le_pi_norm_iff_ne_zero.mpr cd.property.ne_zero
   have hbase :
       ((max 1 (2 * Int.natAbs (cd.completion⁻¹ 1 0)) : ℕ) : ℝ) ≤
         2 * ‖cd.val‖ := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.Estimates
 import TauCeti.LinearAlgebra.Basis.Diagonal
 
@@ -22,64 +23,32 @@ coefficients vanishing below `lower j`.
 
 @[expose] public section
 
-open Complex Matrix MatrixGroups ModularGroup UpperHalfPlane
+open Complex Matrix MatrixGroups ModularGroup UpperHalfPlane TauCeti.UpperHalfPlane
 open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti
 
-/-- Remove one chosen integral translate of a translation frequency from an eigen-coordinate. -/
-noncomputable def TranslationEigenbasis.twistedCoordinate {d : ℕ}
+/-- The width-one gauge of an eigen-coordinate at an integral translate of its frequency. -/
+private theorem TranslationEigenbasis.exponentGauge_repr_apply {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) (τ : ℍ) : ℂ :=
-  Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) * (τ : ℂ) * Complex.I) *
-    E.basis.repr (F τ) j
+    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) (τ : ℍ) :
+    exponentGauge 1 ((E.shift j + n : ℝ) : ℂ) (fun τ ↦ E.basis.repr (F τ) j) τ =
+      Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) * (τ : ℂ) * Complex.I) *
+        E.basis.repr (F τ) j := by
+  rw [exponentGauge_apply]
+  congr 2
+  push_cast
+  ring
 
-/-- Twisting an eigen-coordinate by any integral translate of its frequency makes it
-one-periodic. -/
-theorem TranslationEigenbasis.twistedCoordinate_vadd_one {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ) (hF : ∀ τ, F (T • τ) = ρ T (F τ))
-    (j : Fin d) (n : ℤ) (τ : ℍ) :
-    E.twistedCoordinate F j n ((1 : ℝ) +ᵥ τ) = E.twistedCoordinate F j n τ := by
-  let r : ℝ := E.shift j + n
-  have hvadd : (1 : ℝ) +ᵥ τ = T • τ := (modular_T_smul τ).symm
-  have hexp :
-      Complex.exp (-2 * Real.pi * (r : ℂ) * (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) * Complex.I) =
-        Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-          Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    simp only [UpperHalfPlane.coe_vadd]
-    push_cast
-    ring
-  have hcancel :
-      Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) * E.eigenvalue j = 1 := by
-    rw [E.eigenvalue_eq_exp_add_int j n]
-    rw [← Complex.exp_add]
-    convert Complex.exp_zero using 2
-    simp only [r]
-    ring
-  unfold twistedCoordinate
-  rw [hexp, hvadd, hF, E.basis.repr_apply_eq_mul_of_apply_eq_smul E.basis E.map_basis]
-  change
-    Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) *
-          (E.eigenvalue j * E.basis.repr (F τ) j) =
-      Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        E.basis.repr (F τ) j
-  calc
-    _ = Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        ((Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) * E.eigenvalue j) *
-          E.basis.repr (F τ) j) := by ring
-    _ = _ := by rw [hcancel, one_mul]
-
-/-- Twisting an eigen-coordinate by an integral translate of its frequency preserves
+/-- Gauging an eigen-coordinate by an integral translate of its frequency preserves
 holomorphy. -/
-theorem TranslationEigenbasis.twistedCoordinate_mdifferentiable {d : ℕ}
+theorem TranslationEigenbasis.mdifferentiable_exponentGauge_repr {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     (F : ℍ → Fin d → ℂ) (hF : ∀ j, MDiff fun τ ↦ F τ j)
     (j : Fin d) (n : ℤ) :
-    MDiff (E.twistedCoordinate F j n) := by
+    MDiff (exponentGauge 1 ((E.shift j + n : ℝ) : ℂ) (fun τ ↦ E.basis.repr (F τ) j)) := by
+  rw [show exponentGauge 1 ((E.shift j + n : ℝ) : ℂ) (fun τ ↦ E.basis.repr (F τ) j) = _ from
+    funext (E.exponentGauge_repr_apply F j n)]
   have hFvec : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin d → ℂ) F :=
     mdifferentiable_pi_space_iff.mpr hF
   have hcoord : MDiff fun τ ↦ E.basis.repr (F τ) j := by
@@ -95,13 +64,14 @@ theorem TranslationEigenbasis.twistedCoordinate_mdifferentiable {d : ℕ}
 
 /-- An exponential cusp bound can be cancelled in each eigen-coordinate by a sufficiently
 negative integral translate of its frequency. -/
-theorem TranslationEigenbasis.exists_twistedCoordinate_isBoundedAtImInfty {d : ℕ}
+theorem TranslationEigenbasis.exists_isBoundedAtImInfty_exponentGauge_repr {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     (F : ℍ → Fin d → ℂ)
     (hbound : ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
       ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
     (j : Fin d) :
-    ∃ n : ℤ, IsBoundedAtImInfty (E.twistedCoordinate F j n) := by
+    ∃ n : ℤ, IsBoundedAtImInfty
+      (exponentGauge 1 ((E.shift j + n : ℝ) : ℂ) (fun τ ↦ E.basis.repr (F τ) j)) := by
   obtain ⟨A, C, Y, _, hC, hbound⟩ := hbound
   obtain ⟨n, hn⟩ := exists_int_le (-E.shift j - A / (2 * Real.pi))
   have hr : E.shift j + (n : ℝ) ≤ -A / (2 * Real.pi) := by
@@ -126,7 +96,7 @@ theorem TranslationEigenbasis.exists_twistedCoordinate_isBoundedAtImInfty {d : �
     simp only [mul_im, ofReal_re, ofReal_im, UpperHalfPlane.coe_re,
       UpperHalfPlane.coe_im]
     norm_num
-  rw [twistedCoordinate, norm_mul, hexpnorm]
+  rw [E.exponentGauge_repr_apply, norm_mul, hexpnorm]
   calc
     Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) *
         ‖E.basis.repr (F τ) j‖ ≤
@@ -186,10 +156,11 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
     (E : TranslationEigenbasis ρ) :
     Nonempty (SemisimpleCuspExpansion E F) := by
   choose lower hlower using fun j ↦
-    E.exists_twistedCoordinate_isBoundedAtImInfty F hbound j
+    E.exists_isBoundedAtImInfty_exponentGauge_repr F hbound j
   let coeff : Fin d → ℤ → ℂ := fun j r ↦
     if r < lower j then 0 else
-      (UpperHalfPlane.qExpansion 1 (E.twistedCoordinate F j (lower j))).coeff
+      (UpperHalfPlane.qExpansion 1 (exponentGauge 1 ((E.shift j + lower j : ℝ) : ℂ)
+        (fun τ ↦ E.basis.repr (F τ) j))).coeff
         (r - lower j).toNat
   refine ⟨{
     coeff := coeff
@@ -199,20 +170,22 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
   intro j τ
   let U : ℂ := Complex.exp
     (2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I)
-  have hper : Function.Periodic ((E.twistedCoordinate F j (lower j)) ∘
-      UpperHalfPlane.ofComplex) 1 :=
-    UpperHalfPlane.periodic_comp_ofComplex
-      (E.twistedCoordinate_vadd_one F hFT j (lower j))
-  have hq := UpperHalfPlane.hasSum_qExpansion (h := (1 : ℝ)) zero_lt_one hper
-    (E.twistedCoordinate_mdifferentiable F hmd j (lower j))
-    (hlower j) τ
-  have hs := hq.mul_left U
-  have hlimit : U * E.twistedCoordinate F j (lower j) τ = E.basis.repr (F τ) j := by
-    dsimp only [U, TranslationEigenbasis.twistedCoordinate]
-    rw [← mul_assoc, ← Complex.exp_add]
-    conv_rhs => rw [← one_mul (E.basis.repr (F τ) j), ← Complex.exp_zero]
+  have hper : Function.Periodic ((exponentGauge 1 ((E.shift j + lower j : ℝ) : ℂ)
+      (fun τ ↦ E.basis.repr (F τ) j)) ∘ UpperHalfPlane.ofComplex) 1 := by
+    refine (periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr fun τ ↦ ?_
+    rw [← modular_T_smul, hFT, E.basis.repr_apply_eq_mul_of_apply_eq_smul E.basis E.map_basis,
+      E.eigenvalue_eq_exp_add_int j (lower j)]
     congr 2
     ring
+  have hq := UpperHalfPlane.hasSum_qExpansion (h := (1 : ℝ)) zero_lt_one hper
+    (E.mdifferentiable_exponentGauge_repr F hmd j (lower j))
+    (hlower j) τ
+  have hs := hq.mul_left U
+  have hlimit : U * exponentGauge 1 ((E.shift j + lower j : ℝ) : ℂ)
+      (fun τ ↦ E.basis.repr (F τ) j) τ = E.basis.repr (F τ) j := by
+    rw [show U = Complex.exp (2 * Real.pi * Complex.I * ((E.shift j + lower j : ℝ) : ℂ) *
+        (τ : ℂ) / ((1 : ℝ) : ℂ)) by dsimp only [U]; congr 1; push_cast; ring]
+    exact exp_mul_exponentGauge _ _ _ τ
   rw [hlimit] at hs
   refine hs.congr_fun fun n ↦ ?_
   have hn : ¬ lower j + (n : ℤ) < lower j := by omega
