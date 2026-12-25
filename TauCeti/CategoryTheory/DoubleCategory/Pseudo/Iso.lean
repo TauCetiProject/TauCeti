@@ -132,6 +132,10 @@ instance CellIso.isIsoCell {a b c d : D} {m : Loose a b} {n : Loose c d}
       (IsIso.inv_eq_of_hom_inv_id e₂.hom_inv_id).symm,
     by simp, by simp⟩⟩
 
+instance CellIso.isIsoCell_inv {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) : IsIsoCell α.inv :=
+  α.symm.isIsoCell
+
 /-- Bundle a cell satisfying `IsIsoCell` into a `CellIso`. -/
 noncomputable def IsIsoCell.toCellIso {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g] (α : Cell m n f g) [IsIsoCell α] :
@@ -1272,6 +1276,96 @@ theorem associator_vcomp_whiskerLeft_rightUnitor {a b c : D}
     ← interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp (𝟙 b))
       (hh := Category.id_comp (𝟙 c)), id_vcomp, rightUnitorInv_vcomp,
     hcomp_cellId, rightUnitorInv_vcomp]
+
+/-- Canonical globular isomorphism reassociating a five-fold loose composite from
+`(a ⊙ ((b ⊙ c) ⊙ d)) ⊙ e` to `((a ⊙ b) ⊙ c) ⊙ (d ⊙ e)`. -/
+def fiveFactorReassoc {x₀ x₁ x₂ x₃ x₄ x₅ : D}
+    (a : Loose x₀ x₁) (b : Loose x₁ x₂) (c : Loose x₂ x₃)
+    (d : Loose x₃ x₄) (e : Loose x₄ x₅) :
+    GlobularIso ((a ⊙ ((b ⊙ c) ⊙ d)) ⊙ e) (((a ⊙ b) ⊙ c) ⊙ (d ⊙ e)) :=
+  (((associatorIso a (b ⊙ c) d).symm.hcomp (CellIso.refl e)).trans
+      (associatorIso (a ⊙ (b ⊙ c)) d e) (Iso.refl_trans _) (Iso.refl_trans _)).trans
+    ((associatorIso a b c).symm.hcomp (CellIso.refl (d ⊙ e)))
+    (Iso.refl_trans _) (Iso.refl_trans _)
+
+@[simp]
+theorem fiveFactorReassoc_hom {x₀ x₁ x₂ x₃ x₄ x₅ : D}
+    (a : Loose x₀ x₁) (b : Loose x₁ x₂) (c : Loose x₂ x₃)
+    (d : Loose x₃ x₄) (e : Loose x₄ x₅) :
+    (fiveFactorReassoc a b c d e).hom =
+      vcomp
+        (vcomp (hcomp (associatorInv a (b ⊙ c) d) (cellId e))
+          (associator (a ⊙ (b ⊙ c)) d e) (Category.id_comp _) (Category.id_comp _))
+        (hcomp (associatorInv a b c) (cellId (d ⊙ e)))
+        (Category.id_comp _) (Category.id_comp _) := by
+  simp [fiveFactorReassoc]
+
+@[simp]
+theorem fiveFactorReassoc_inv {x₀ x₁ x₂ x₃ x₄ x₅ : D}
+    (a : Loose x₀ x₁) (b : Loose x₁ x₂) (c : Loose x₂ x₃)
+    (d : Loose x₃ x₄) (e : Loose x₄ x₅) :
+    (fiveFactorReassoc a b c d e).inv =
+      vcomp (hcomp (associator a b c) (cellId (d ⊙ e)))
+        (vcomp (associatorInv (a ⊙ (b ⊙ c)) d e)
+          (hcomp (associator a (b ⊙ c) d) (cellId e))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) := by
+  simp [fiveFactorReassoc]
+
+/-- Naturality of `fiveFactorReassoc` against five arbitrary composable cells. -/
+theorem fiveFactorReassoc_naturality
+    {x₀ x₁ x₂ x₃ x₄ x₅ y₀ y₁ y₂ y₃ y₄ y₅ : D}
+    {a : Loose x₀ x₁} {b : Loose x₁ x₂} {c : Loose x₂ x₃} {d : Loose x₃ x₄} {e : Loose x₄ x₅}
+    {a' : Loose y₀ y₁} {b' : Loose y₁ y₂} {c' : Loose y₂ y₃} {d' : Loose y₃ y₄} {e' : Loose y₄ y₅}
+    {f₀ : x₀ ⟶ y₀} {f₁ : x₁ ⟶ y₁} {f₂ : x₂ ⟶ y₂} {f₃ : x₃ ⟶ y₃} {f₄ : x₄ ⟶ y₄} {f₅ : x₅ ⟶ y₅}
+    (α : Cell a a' f₀ f₁) (β : Cell b b' f₁ f₂) (γ : Cell c c' f₂ f₃)
+    (δ : Cell d d' f₃ f₄) (ε : Cell e e' f₄ f₅) :
+    vcomp (hcomp (hcomp α (hcomp (hcomp β γ) δ)) ε) (fiveFactorReassoc a' b' c' d' e').hom
+        (Category.comp_id f₀) (Category.comp_id f₅) =
+      vcomp (fiveFactorReassoc a b c d e).hom (hcomp (hcomp (hcomp α β) γ) (hcomp δ ε))
+        (Category.id_comp f₀) (Category.id_comp f₅) := by
+  rw [fiveFactorReassoc_hom, fiveFactorReassoc_hom,
+    ← vcomp_assoc _ _ (hcomp (associatorInv a' b' c') (cellId (d' ⊙ e'))) (f₁₂ := f₀) (g₁₂ := f₅),
+    ← vcomp_assoc _ (hcomp (associatorInv a' (b' ⊙ c') d') (cellId e'))
+      (associator (a' ⊙ (b' ⊙ c')) d' e') (f₁₂ := f₀) (g₁₂ := f₅),
+    ← interchange (hf := Category.comp_id f₀) (hg := Category.comp_id f₄)
+      (hh := Category.comp_id f₅),
+    associatorInv_naturality α (hcomp β γ) δ,
+    vcomp_id ε]
+  nth_rw 1 [← id_vcomp ε]
+  rw [interchange (hf := Category.id_comp f₀) (hg := Category.id_comp f₄)
+      (hh := Category.id_comp f₅),
+    vcomp_assoc (hcomp (associatorInv a (b ⊙ c) d) (cellId e)) _
+      (associator (a' ⊙ (b' ⊙ c')) d' e') (f₂₃ := f₀) (g₂₃ := f₅),
+    associator_naturality (hcomp α (hcomp β γ)) δ ε,
+    ← vcomp_assoc (hcomp (associatorInv a (b ⊙ c) d) (cellId e))
+      (associator (a ⊙ (b ⊙ c)) d e) _ (f₁₂ := 𝟙 x₀) (g₁₂ := 𝟙 x₅),
+    vcomp_assoc _ (hcomp (hcomp α (hcomp β γ)) (hcomp δ ε))
+      (hcomp (associatorInv a' b' c') (cellId (d' ⊙ e'))) (f₂₃ := f₀) (g₂₃ := f₅),
+    ← interchange (hf := Category.comp_id f₀) (hg := Category.comp_id f₃)
+      (hh := Category.comp_id f₅),
+    associatorInv_naturality α β γ,
+    vcomp_id (hcomp δ ε)]
+  nth_rw 1 [← id_vcomp (hcomp δ ε)]
+  rw [interchange (hf := Category.id_comp f₀) (hg := Category.id_comp f₃)
+      (hh := Category.id_comp f₅),
+    ← vcomp_assoc _ (hcomp (associatorInv a b c) (cellId (d ⊙ e))) _
+      (f₁₂ := 𝟙 x₀) (g₁₂ := 𝟙 x₅)]
+
+/-- Naturality of `(fiveFactorReassoc ...).inv` against five arbitrary composable cells. -/
+theorem fiveFactorReassoc_inv_naturality
+    {x₀ x₁ x₂ x₃ x₄ x₅ y₀ y₁ y₂ y₃ y₄ y₅ : D}
+    {a : Loose x₀ x₁} {b : Loose x₁ x₂} {c : Loose x₂ x₃} {d : Loose x₃ x₄} {e : Loose x₄ x₅}
+    {a' : Loose y₀ y₁} {b' : Loose y₁ y₂} {c' : Loose y₂ y₃} {d' : Loose y₃ y₄} {e' : Loose y₄ y₅}
+    {f₀ : x₀ ⟶ y₀} {f₁ : x₁ ⟶ y₁} {f₂ : x₂ ⟶ y₂} {f₃ : x₃ ⟶ y₃} {f₄ : x₄ ⟶ y₄} {f₅ : x₅ ⟶ y₅}
+    (α : Cell a a' f₀ f₁) (β : Cell b b' f₁ f₂) (γ : Cell c c' f₂ f₃)
+    (δ : Cell d d' f₃ f₄) (ε : Cell e e' f₄ f₅) :
+    vcomp (hcomp (hcomp (hcomp α β) γ) (hcomp δ ε)) (fiveFactorReassoc a' b' c' d' e').inv
+        (Category.comp_id f₀) (Category.comp_id f₅) =
+      vcomp (fiveFactorReassoc a b c d e).inv (hcomp (hcomp α (hcomp (hcomp β γ) δ)) ε)
+        (Category.id_comp f₀) (Category.id_comp f₅) :=
+  GlobularIso.inv_naturality (fiveFactorReassoc a b c d e) (fiveFactorReassoc a' b' c' d' e') _ _
+    (fiveFactorReassoc_naturality α β γ δ ε)
 
 end PseudoDoubleCategory
 

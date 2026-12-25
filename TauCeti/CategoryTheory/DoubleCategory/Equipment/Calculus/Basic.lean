@@ -86,7 +86,9 @@ section LooseCompHelpers
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-private theorem hcomp_ofCompanionLeft_ofConjointRight_eq {a b c d e : D}
+/-- Reassociating `(F.loose ⊙ (m ⊙ n)) ⊙ G.loose` to `(F.loose ⊙ m) ⊙ (n ⊙ G.loose)` identifies
+the loose composite of one-sided restriction cells with the two-sided restriction cell. -/
+theorem Restriction.hcomp_ofCompanionLeft_ofConjointRight_cell {a b c d e : D}
     {f : a ⟶ c} (F : Companion f) (m : Loose c e) (n : Loose e d) {g : b ⟶ d} (G : Conjoint g) :
     vcomp
         (vcomp (hcomp (associatorInv F.loose m n) (cellId G.loose))
@@ -164,7 +166,7 @@ theorem isCartesianCell_hcomp_of_restriction {a b c d e : D} {f : a ⟶ c} {g : 
     (hg := Category.id_comp (𝟙 e)) (hh := Category.id_comp g),
     IsCartesianCell.iso_vcomp_iff (hcomp (R₁.uniqueUpToIso R₁').hom (R₂.uniqueUpToIso R₂').hom)
       (hcomp R₁'.cell R₂'.cell)]
-  have heq := hcomp_ofCompanionLeft_ofConjointRight_eq F m n G
+  have heq := Restriction.hcomp_ofCompanionLeft_ofConjointRight_cell F m n G
   let α := vcomp (hcomp (associatorInv F.loose m n) (cellId G.loose))
     (associator (F.loose ⊙ m) n G.loose) (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b))
   have hiso : IsIsoCell α := isIsoCell_vcomp_of_eq _ _ (Category.id_comp _) (Category.id_comp _)
@@ -395,7 +397,8 @@ private theorem restrictLooseCompIsoOf_hom_eq {a b c d e : D} {f : a ⟶ c} {g :
 -- Stages: (1) expand `(looseCompSplitIso ...).hom` and reassociate the trailing `vcomp`
 -- factors; (2) cancel the `idIso.inv` factors against `ofCompanionConjoint` via
 -- `idIso_inv_whisker_vcomp_hcomp_ofCompanionConjoint_cell`; (3) cancel the whiskered unitors
--- via `unitorInv_hcomp_unitor_cancel`; (4) finish with `hcomp_ofCompanionLeft_ofConjointRight_eq`.
+-- via `unitorInv_hcomp_unitor_cancel`; (4) finish with
+-- `Restriction.hcomp_ofCompanionLeft_ofConjointRight_cell`.
 private theorem restrictLooseCompIsoOf_hom_vcomp_hcomp {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e)) (I₂ : Companion (𝟙 e))
     (m : Loose c e) (n : Loose e d) :
@@ -414,7 +417,7 @@ private theorem restrictLooseCompIsoOf_hom_vcomp_hcomp {a b c d e : D} {f : a �
     (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f)
       (g₂₃ := g)).symm).trans ?_
   rw [unitorInv_hcomp_unitor_cancel, PseudoDoubleCategory.id_vcomp]
-  exact hcomp_ofCompanionLeft_ofConjointRight_eq F m n G
+  exact Restriction.hcomp_ofCompanionLeft_ofConjointRight_cell F m n G
 
 private theorem tightOp_unop_looseCompSplitIso_inv {a b c d e : D}
     (p : Loose a c) (m : Loose c e) (n : Loose e d) (q : Loose d b)
