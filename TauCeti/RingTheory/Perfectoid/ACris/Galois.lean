@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.ACris.Constants
+public import TauCeti.RingTheory.Perfectoid.ACris.Ideal
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 

@@ -139,20 +139,6 @@ theorem presentation_algebraMap_padicInt (hξ : (fontaineKernel R) = span {ξ}) 
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (W R) (ACris p R), AlgEquiv.commutes,
     ← IsScalarTower.algebraMap_apply]
 
-/-- The principal presentation preserves the completed divided powers. -/
-theorem isDPMorphism_presentation (hξ : (fontaineKernel R) = span {ξ}) :
-    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
-      (periodPDEnvelopeCompletion.dividedPowers p (W R) ξ)
-      (presentation p hξ : ACris p R →+* ACris.Principal p ξ) :=
-  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_presentation p hξ
-
-/-- The inverse principal presentation preserves the completed divided powers. -/
-theorem isDPMorphism_presentation_symm (hξ : (fontaineKernel R) = span {ξ}) :
-    DividedPowers.IsDPMorphism (periodPDEnvelopeCompletion.dividedPowers p (W R) ξ)
-      (dividedPowers p (fontaineKernel R))
-      ((presentation p hξ).symm : ACris.Principal p ξ →+* ACris p R) :=
-  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_presentation_symm p hξ
-
 /-- The crystalline map induced by a ring homomorphism on the untilts. -/
 def map (f : R →+* S) : ACris p R →+* ACris p S :=
   periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap (p := p) f)
@@ -173,12 +159,6 @@ theorem map_of (f : R →+* S) (x : Env R) :
       algebraMap (Env S) (ACris p S)
         ((Wmap f).mapPeriodPDEnvelopeOfIdeal (ker_fontaineTheta_le_comap (p := p) f) x) :=
   periodPDEnvelopeOfIdeal.Completion.map_of p _ _ x
-
-/-- Maps of untilts induce maps preserving the completed divided powers. -/
-theorem isDPMorphism_map (f : R →+* S) :
-    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
-      (dividedPowers p (fontaineKernel S)) (map p f) :=
-  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_map p _ (ker_fontaineTheta_le_comap (p := p) f)
 
 @[simp]
 theorem map_algebraMap (f : R →+* S) (x : W R) :
@@ -220,12 +200,6 @@ theorem wittFrobenius_of (x : Env R) :
         (periodPDEnvelopeOfIdeal.algebraMap_frobeniusLift_mem_pdIdeal p (fontaineKernel R) _
           (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p))) x) :=
   frobeniusLift_of p _ _ _ x
-
-/-- Witt Frobenius preserves the completed divided powers. -/
-theorem isDPMorphism_wittFrobenius :
-    DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
-      (dividedPowers p (fontaineKernel R)) (wittFrobenius p) :=
-  isDPMorphism_frobeniusLift p _ _ (_root_.WittVector.isFrobeniusLift_frobenius p (PreTilt R p))
 
 @[simp]
 theorem wittFrobenius_algebraMap (x : W R) :
