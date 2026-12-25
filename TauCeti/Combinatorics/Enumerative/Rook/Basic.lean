@@ -57,8 +57,10 @@ the number of permutations whose graph meets a given board in a given number of 
   `EnumerativeCombinatorics/InclusionExclusion/RookPolynomial.lean`, `rookNumber_zero`,
   `rookNumber_one`, `rookNumber_eq_zero_of_card_lt`, `rookNumber_ferrersBoard_eq_zero` (here for
   any board, `Finset.rookNumber_eq_zero_of_card_image_fst_lt`), `coeff_rookPolynomial`,
-  `isNonattacking_map_iff`, `rookNumber_map`, `IsNonattacking.injOn_fst` and
-  `IsNonattacking.injOn_snd`; and in
+  `isNonattacking_map_iff`, `rookNumber_map`, `IsNonattacking.injOn_fst`,
+  `IsNonattacking.injOn_snd`, `card_perm_extending_of_not_isNonattacking` (here
+  `Finset.isNonattacking_of_forall_apply_eq`, for any injective function) and a step of
+  `hitPolynomial_eq_sum_pow_card` (here `Finset.card_filter_apply_eq_le`, for any function); and in
   `EnumerativeCombinatorics/InclusionExclusion/FerrersBoard.lean`, `IsNonattacking.insert`.
 -/
 
@@ -111,6 +113,18 @@ theorem isNonattacking_empty : (∅ : Finset (α × β)).IsNonattacking := by
 @[simp]
 theorem isNonattacking_singleton (c : α × β) : ({c} : Finset (α × β)).IsNonattacking := by
   simp [isNonattacking_def]
+
+/-- Cells on the graph of an injective function do not attack each other. -/
+theorem isNonattacking_of_forall_apply_eq {f : α → β} (hf : Function.Injective f)
+    {C : Finset (α × β)} (hC : ∀ c ∈ C, f c.1 = c.2) : C.IsNonattacking := by
+  rw [isNonattacking_iff]
+  grind [Function.Injective]
+
+/-- The graph of a function meets a board in at most as many cells as there are rows. -/
+theorem card_filter_apply_eq_le [Fintype α] [DecidableEq β] (B : Finset (α × β)) (f : α → β) :
+    #{c ∈ B | f c.1 = c.2} ≤ Fintype.card α :=
+  card_le_card_of_injOn (t := univ) Prod.fst (by simp) <|
+    (Set.fst_injOn_graph (s := Set.univ) (f := f)).mono fun c hc ↦ by simp_all
 
 /-- Adding a new cell `c` to `C` gives a nonattacking set if and only if `C` is nonattacking and
 has no cell in the row or in the column of `c`. -/
