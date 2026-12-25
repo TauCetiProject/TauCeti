@@ -64,12 +64,11 @@ itself, and `N = 0` exactly when `I` contains the homogeneous components in `Y` 
 that is when `I` is homogeneous for the grading by the degree in `Y`
 (`Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff`).
 The proof writes each `F ∈ I` as the sum of its homogeneous components `Fⱼ(z) Yʲ` in `Y`, its
-weighted homogeneous components for the weight `1` on `Y` and `0` on each `zᵢ`
-(`TauCeti.waldschmidtTorusWeight`). By the
-Taylor formula for the locally nilpotent derivation `∂_u`, the directional derivative
-`MvPolynomial.lineDerivation` in the direction `u` of the additive coordinates, whose flow is the
-Taylor shift (`MvPolynomial.taylorExpAt_lineDerivation`), the `k`-th power of the translation by
-`(u, a)` sends `F` to
+weighted homogeneous components for the weight `Pi.single none 1`, which is `1` on `Y` and `0`
+on each `zᵢ`. By the Taylor formula for the locally nilpotent derivation `∂_u`, the directional
+derivative `MvPolynomial.lineDerivation` in the direction `u` of the additive coordinates, whose
+flow is the Taylor shift (`MvPolynomial.taylorExpAt_lineDerivation`), the `k`-th power of the
+translation by `(u, a)` sends `F` to
 
 `F(z + k u, aᵏ Y) = ∑ⱼ ∑ᵢ (kⁱ (aʲ)ᵏ / i!) (∂_uⁱ Fⱼ)(z) Yʲ`,
 
@@ -86,8 +85,6 @@ eigenvectors with the distinct eigenvalues `j`, so a `D`-stable ideal contains t
 
 ## Main definitions
 
-* `TauCeti.waldschmidtTorusWeight`: the weights `1` on `Y` and `0` on the `zᵢ`, whose weighted
-  homogeneous components are the homogeneous components in `Y`.
 * `Ideal.waldschmidtStabilizerDirections I`: the subspace `U` of directions `u` whose
   derivative `∂_u` maps `I` into itself.
 * `Ideal.waldschmidtTorusStabilizer I`: the subgroup of units `a` whose translation `(0, a)`
@@ -133,32 +130,21 @@ variable {K : Type*} [Field K]
 
 local notation "𝔸" => MvPolynomial (Option (Fin (n + 1))) K
 
+/-- The weights `1` on `Y` and `0` on the additive coordinates `zᵢ`, giving the degree in the torus
+coordinate: its weighted homogeneous components are the homogeneous components in `Y`. -/
+local notation "ωY" => (Pi.single none 1 : Option (Fin (n + 1)) → ℕ)
+
 /-! ### Homogeneous components in the torus coordinate -/
-
-/-- The weights of the variables giving the degree in the torus coordinate: `1` on `Y` and `0` on
-the additive coordinates `zᵢ`. Its weighted homogeneous components are the homogeneous components
-in `Y`. -/
-def waldschmidtTorusWeight : Option (Fin (n + 1)) → ℕ := fun i ↦ i.elim 1 fun _ ↦ 0
-
-/-- The torus coordinate `Y` has weight `1`. -/
-@[simp]
-theorem waldschmidtTorusWeight_none : waldschmidtTorusWeight (n := n) none = 1 := by
-  simp [waldschmidtTorusWeight]
-
-/-- The additive coordinates `zᵢ` have weight `0`. -/
-@[simp]
-theorem waldschmidtTorusWeight_some (i : Fin (n + 1)) : waldschmidtTorusWeight (some i) = 0 := by
-  simp [waldschmidtTorusWeight]
 
 attribute [local instance] MvPolynomial.weightedGradedAlgebra
 
 /-- On polynomials homogeneous of degree `j` in `Y`, translation by `(u, a)` is `aʲ` times
 translation by `(u, 1)`. -/
 private theorem waldschmidtGroupTranslate_of_isWeightedHomogeneous (u : Fin (n + 1) → K) (a : K)
-    {j : ℕ} {F : 𝔸} (hF : F.IsWeightedHomogeneous waldschmidtTorusWeight j) :
+    {j : ℕ} {F : 𝔸} (hF : F.IsWeightedHomogeneous ωY j) :
     waldschmidtGroupTranslate u a F = a ^ j • waldschmidtGroupTranslate u 1 F := by
   have h : waldschmidtGroupTranslate u a =
-      aeval fun i ↦ C a ^ waldschmidtTorusWeight i * waldschmidtGroupTranslate u 1 (X i) := by
+      aeval fun i ↦ C a ^ ωY i * waldschmidtGroupTranslate u 1 (X i) := by
     ext i : 1
     cases i <;> simp
   have h1 : aeval (fun i ↦ waldschmidtGroupTranslate u 1 (X i)) = waldschmidtGroupTranslate u 1 :=
@@ -195,8 +181,8 @@ private theorem lineDerivation_mem_of_waldschmidtGroupTranslate_mem [CharZero K]
     (hI : ∀ x ∈ I, waldschmidtGroupTranslate u a x ∈ I) {F : 𝔸} (hF : F ∈ I) :
     lineDerivation (Option.elim · 0 u) F ∈ I := by
   classical
-  set S := range (weightedTotalDegree waldschmidtTorusWeight F + 1)
-  set c : ℕ → 𝔸 := fun j ↦ weightedHomogeneousComponent waldschmidtTorusWeight j F
+  set S := range (weightedTotalDegree ωY F + 1)
+  set c : ℕ → 𝔸 := fun j ↦ weightedHomogeneousComponent ωY j F
   -- a common nilpotency exponent for `∂_u` on the components, at least `2`
   choose l hl using fun j ↦ exists_iterate_lineDerivation_eq_zero _ (c j)
   set L := S.sup l + 2
@@ -212,7 +198,7 @@ private theorem lineDerivation_mem_of_waldschmidtGroupTranslate_mem [CharZero K]
       Set.MapsTo.iterate (s := (I : Set 𝔸)) hI k hF
     convert hmem using 1
     rw [iterate_waldschmidtGroupTranslate,
-      ← sum_range_weightedHomogeneousComponent waldschmidtTorusWeight F, map_sum,
+      ← sum_range_weightedHomogeneousComponent ωY F, map_sum,
       ← sum_fiberwise_of_maps_to (s := S) (t := S.image (a ^ ·)) (g := (a ^ ·))
         fun j hj ↦ mem_image_of_mem _ hj]
     refine sum_congr rfl fun θ _ ↦ ?_
@@ -241,9 +227,9 @@ private theorem lineDerivation_mem_of_waldschmidtGroupTranslate_mem [CharZero K]
 /-- Translation by `(0, a)` multiplies the component of degree `j` in `Y` by `aʲ`. -/
 private theorem waldschmidtGroupTranslate_zero_eq_sum (a : K) (F : 𝔸) :
     waldschmidtGroupTranslate 0 a F =
-      ∑ j ∈ range (weightedTotalDegree waldschmidtTorusWeight F + 1),
-        a ^ j • weightedHomogeneousComponent waldschmidtTorusWeight j F := by
-  conv_lhs => rw [← sum_range_weightedHomogeneousComponent waldschmidtTorusWeight F]
+      ∑ j ∈ range (weightedTotalDegree ωY F + 1),
+        a ^ j • weightedHomogeneousComponent ωY j F := by
+  conv_lhs => rw [← sum_range_weightedHomogeneousComponent ωY F]
   rw [map_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [waldschmidtGroupTranslate_of_isWeightedHomogeneous _ _
@@ -252,7 +238,7 @@ private theorem waldschmidtGroupTranslate_zero_eq_sum (a : K) (F : 𝔸) :
 
 /-- Translation by `(0, a)` maps an ideal homogeneous in `Y` into itself. -/
 private theorem waldschmidtGroupTranslate_zero_mem {I : Ideal 𝔸}
-    (hI : I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)) (a : K) {F : 𝔸}
+    (hI : I.IsHomogeneous (weightedHomogeneousSubmodule K ωY)) (a : K) {F : 𝔸}
     (hF : F ∈ I) : waldschmidtGroupTranslate 0 a F ∈ I := by
   rw [waldschmidtGroupTranslate_zero_eq_sum]
   exact I.sum_mem fun j _ ↦
@@ -263,15 +249,15 @@ homogeneous components in `Y` of `F`: the values `∑ⱼ bʲ (Fⱼ Yʲ)` at more
 the degree of `F` in `Y` lie in `I`, so the coefficients `Fⱼ Yʲ` do. -/
 private theorem weightedHomogeneousComponent_mem_of_infinite {I : Ideal 𝔸} {F : 𝔸} {S : Set K}
     (hS : S.Infinite) (hF : ∀ b ∈ S, waldschmidtGroupTranslate 0 b F ∈ I) (j : ℕ) :
-    weightedHomogeneousComponent waldschmidtTorusWeight j F ∈ I := by
-  by_cases hj : weightedTotalDegree waldschmidtTorusWeight F < j
+    weightedHomogeneousComponent ωY j F ∈ I := by
+  by_cases hj : weightedTotalDegree ωY F < j
   · rw [weightedHomogeneousComponent_eq_zero j F hj]
     exact I.zero_mem
   refine mem_of_forall_sum_range_pow_smul_mem (I.restrictScalars K)
-    (x := fun i : Fin (weightedTotalDegree waldschmidtTorusWeight F + 1) ↦
+    (x := fun i : Fin (weightedTotalDegree ωY F + 1) ↦
       (hS.natEmbedding S i : K))
     (Subtype.val_injective.comp ((hS.natEmbedding S).injective.comp Fin.val_injective))
-    (u := fun i ↦ weightedHomogeneousComponent waldschmidtTorusWeight i F) (fun i ↦ ?_) (m := j)
+    (u := fun i ↦ weightedHomogeneousComponent ωY i F) (fun i ↦ ?_) (m := j)
     (by omega)
   rw [← waldschmidtGroupTranslate_zero_eq_sum]
   exact hF _ (hS.natEmbedding S i).property
@@ -281,7 +267,7 @@ private theorem weightedHomogeneousComponent_mem_of_infinite {I : Ideal 𝔸} {F
 /-- The invariant derivation acts on polynomials homogeneous of degree `j` in `Y` as
 `∂/∂z₀ + j`: its Euler part `Y ∂/∂Y` multiplies them by `j`. -/
 private theorem waldschmidtDerivation_of_isWeightedHomogeneous {j : ℕ} {F : 𝔸}
-    (hF : F.IsWeightedHomogeneous waldschmidtTorusWeight j) :
+    (hF : F.IsWeightedHomogeneous ωY j) :
     waldschmidtDerivation F = pderiv (some 0) F + (j : K) • F := by
   have hE : ((X none : 𝔸) • pderiv none) F = j • F :=
     hF.derivation_eq_nsmul _ fun i ↦ by cases i <;> simp [pderiv_X]
@@ -291,14 +277,14 @@ private theorem waldschmidtDerivation_of_isWeightedHomogeneous {j : ℕ} {F : �
 /-- A polynomial homogeneous of degree `j` in `Y` is a generalized eigenvector of the invariant
 derivation for the eigenvalue `j`. -/
 private theorem mem_maxGenEigenspace_waldschmidtDerivation {j : ℕ} {F : 𝔸}
-    (hF : F.IsWeightedHomogeneous waldschmidtTorusWeight j) :
+    (hF : F.IsWeightedHomogeneous ωY j) :
     F ∈ Module.End.maxGenEigenspace (waldschmidtDerivation (n := n) (K := K)).toLinearMap
       (j : K) := by
-  have hpart (G : 𝔸) (hG : G.IsWeightedHomogeneous waldschmidtTorusWeight j) :
+  have hpart (G : 𝔸) (hG : G.IsWeightedHomogeneous ωY j) :
       ((waldschmidtDerivation (n := n) (K := K)).toLinearMap - (j : K) • 1) G =
         pderiv (some 0) G := by
     simp [waldschmidtDerivation_of_isWeightedHomogeneous hG]
-  have hiter (k : ℕ) (G : 𝔸) (hG : G.IsWeightedHomogeneous waldschmidtTorusWeight j) :
+  have hiter (k : ℕ) (G : 𝔸) (hG : G.IsWeightedHomogeneous ωY j) :
       (((waldschmidtDerivation (n := n) (K := K)).toLinearMap - (j : K) • 1) ^ k) G =
         (pderiv (some 0))^[k] G := by
     induction k generalizing G with
@@ -313,10 +299,10 @@ private theorem mem_maxGenEigenspace_waldschmidtDerivation {j : ℕ} {F : 𝔸}
 /-- An ideal mapped into itself by the invariant derivation is homogeneous in `Y`. -/
 private theorem isHomogeneous_of_waldschmidtDerivation_mem_logarithmic [CharZero K]
     {I : Ideal 𝔸} (hD : waldschmidtDerivation ∈ Derivation.logarithmic K I) :
-    I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) := by
+    I.IsHomogeneous (weightedHomogeneousSubmodule K ωY) := by
   classical
   refine Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff.mpr fun F hF j ↦ ?_
-  set S := range (weightedTotalDegree waldschmidtTorusWeight F + 1)
+  set S := range (weightedTotalDegree ωY F + 1)
   by_cases hj : j ∈ S
   · exact (I.restrictScalars K).mem_of_sum_mem_maxGenEigenspace
       (f := (waldschmidtDerivation (n := n) (K := K)).toLinearMap)
@@ -332,15 +318,15 @@ private theorem isHomogeneous_of_waldschmidtDerivation_mem_logarithmic [CharZero
 component of degree `j` in `Y` by `j`. -/
 private theorem waldschmidtDerivation_eq_add_sum (F : 𝔸) :
     waldschmidtDerivation F = pderiv (some 0) F +
-      ∑ j ∈ range (weightedTotalDegree waldschmidtTorusWeight F + 1),
-        (j : K) • weightedHomogeneousComponent waldschmidtTorusWeight j F := by
-  set S := range (weightedTotalDegree waldschmidtTorusWeight F + 1)
+      ∑ j ∈ range (weightedTotalDegree ωY F + 1),
+        (j : K) • weightedHomogeneousComponent ωY j F := by
+  set S := range (weightedTotalDegree ωY F + 1)
   calc waldschmidtDerivation F
       = ∑ j ∈ S,
-          waldschmidtDerivation (weightedHomogeneousComponent waldschmidtTorusWeight j F) := by
+          waldschmidtDerivation (weightedHomogeneousComponent ωY j F) := by
         rw [← map_sum, sum_range_weightedHomogeneousComponent]
-    _ = ∑ j ∈ S, (pderiv (some 0) (weightedHomogeneousComponent waldschmidtTorusWeight j F) +
-          (j : K) • weightedHomogeneousComponent waldschmidtTorusWeight j F) :=
+    _ = ∑ j ∈ S, (pderiv (some 0) (weightedHomogeneousComponent ωY j F) +
+          (j : K) • weightedHomogeneousComponent ωY j F) :=
         sum_congr rfl fun j _ ↦ waldschmidtDerivation_of_isWeightedHomogeneous
           (weightedHomogeneousComponent_isWeightedHomogeneous j F)
     _ = _ := by rw [sum_add_distrib, ← map_sum, sum_range_weightedHomogeneousComponent]
@@ -444,7 +430,7 @@ private theorem waldschmidtGroupTranslate_zero_pow_mem {I : Ideal 𝔸} {a : K}
 
 /-- If the ideal is homogeneous in `Y`, every unit lies in the torus part of its stabilizer. -/
 private theorem waldschmidtTorusStabilizer_eq_top {I : Ideal 𝔸}
-    (hP : I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)) :
+    (hP : I.IsHomogeneous (weightedHomogeneousSubmodule K ωY)) :
     I.waldschmidtTorusStabilizer = ⊤ := by
   refine eq_top_iff.mpr fun a _ ↦ Ideal.mem_waldschmidtTorusStabilizer.mpr <|
     comap_waldschmidtGroupTranslate_eq_of_le a.ne_zero
@@ -455,7 +441,7 @@ private theorem waldschmidtTorusStabilizer_eq_top {I : Ideal 𝔸}
 /-- If infinitely many units stabilize `I`, then `I` is homogeneous in `Y`. -/
 private theorem isHomogeneous_of_infinite_waldschmidtTorusStabilizer
     {I : Ideal 𝔸} [Infinite I.waldschmidtTorusStabilizer] :
-    I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) := by
+    I.IsHomogeneous (weightedHomogeneousSubmodule K ωY) := by
   refine Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff.mpr fun F hF j ↦
     weightedHomogeneousComponent_mem_of_infinite
     ((Set.infinite_coe_iff.mp ‹Infinite I.waldschmidtTorusStabilizer›).image
@@ -487,7 +473,7 @@ theorem _root_.Ideal.mem_waldschmidtTorusStabilizer_iff_pow_eq_one {I : Ideal �
 of its stabilizer is finite, and the units `a` with translation by `(0, a)` mapping `I` into itself
 are the roots of unity of its order. -/
 private theorem natCard_waldschmidtTorusStabilizer_ne_zero {I : Ideal 𝔸} {F : 𝔸}
-    (hF : F ∈ I) {j₀ : ℕ} (hj₀ : weightedHomogeneousComponent waldschmidtTorusWeight j₀ F ∉ I) :
+    (hF : F ∈ I) {j₀ : ℕ} (hj₀ : weightedHomogeneousComponent ωY j₀ F ∉ I) :
     Nat.card I.waldschmidtTorusStabilizer ≠ 0 ∧ ∀ a : K, a ≠ 0 →
       ((∀ x ∈ I, waldschmidtGroupTranslate 0 a x ∈ I) ↔
         a ^ Nat.card I.waldschmidtTorusStabilizer = 1) := by
@@ -523,8 +509,8 @@ private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [Infinite K] (I : 
     (∀ a : K, a ≠ 0 → ((∀ x ∈ I, waldschmidtGroupTranslate 0 a x ∈ I) ↔
         a ^ Nat.card I.waldschmidtTorusStabilizer = 1)) ∧
       (Nat.card I.waldschmidtTorusStabilizer = 0 ↔
-        I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)) := by
-  by_cases hP : I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)
+        I.IsHomogeneous (weightedHomogeneousSubmodule K ωY)) := by
+  by_cases hP : I.IsHomogeneous (weightedHomogeneousSubmodule K ωY)
   · -- an infinite field has infinitely many units
     have h0 : Nat.card I.waldschmidtTorusStabilizer = 0 := by
       rw [waldschmidtTorusStabilizer_eq_top hP, Subgroup.card_top, Nat.card_eq_zero_of_infinite]
@@ -541,7 +527,7 @@ private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [Infinite K] (I : 
 is when `I` contains the homogeneous components in `Y` of its elements. -/
 theorem _root_.Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff [Infinite K] {I : Ideal 𝔸} :
     Nat.card I.waldschmidtTorusStabilizer = 0 ↔
-      I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) :=
+      I.IsHomogeneous (weightedHomogeneousSubmodule K ωY) :=
   (forall_waldschmidtGroupTranslate_zero_mem_iff I).2
 
 /-- The invariant derivation maps `I` into itself exactly when `∂/∂z₀` does and `I` is homogeneous
@@ -550,13 +536,13 @@ private theorem waldschmidtDerivation_mem_logarithmic_iff_pderiv_mem_logarithmic
     {I : Ideal 𝔸} :
     waldschmidtDerivation ∈ Derivation.logarithmic K I ↔
       pderiv (some 0) ∈ Derivation.logarithmic K I ∧
-        I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) := by
+        I.IsHomogeneous (weightedHomogeneousSubmodule K ωY) := by
   constructor
   · intro hD
     have hP := isHomogeneous_of_waldschmidtDerivation_mem_logarithmic hD
     refine ⟨Derivation.mem_logarithmic_iff.mpr fun x hx ↦ ?_, hP⟩
     have h := I.sub_mem (Derivation.mem_logarithmic_iff.mp hD x hx) (I.sum_mem fun j (_ : j ∈ range
-      (weightedTotalDegree waldschmidtTorusWeight x + 1)) ↦
+      (weightedTotalDegree ωY x + 1)) ↦
         I.smul_of_tower_mem (j : K) (weightedHomogeneousComponent_mem_of_mem K _ hP hx j))
     rwa [waldschmidtDerivation_eq_add_sum, add_sub_cancel_right] at h
   · rintro ⟨h0, hP⟩

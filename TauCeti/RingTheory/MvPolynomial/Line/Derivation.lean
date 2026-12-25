@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.Flow
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
+import TauCeti.RingTheory.MvPolynomial.Derivation
 
 /-!
 # Line derivations of multivariate polynomials
@@ -74,7 +75,7 @@ noncomputable def lineDerivationₗ :
 
 @[simp]
 theorem lineDerivationₗ_apply (u : σ → R) : lineDerivationₗ u = lineDerivation u :=
-  derivation_ext fun i ↦ by simp [lineDerivationₗ, mkDerivationEquiv]
+  derivation_ext fun i ↦ by simp [lineDerivationₗ, mkDerivationEquiv_apply]
 
 @[simp]
 theorem lineDerivation_add (u v : σ → R) :
