@@ -149,12 +149,11 @@ open Huber ValuationSpectrum
 
 section Chart
 
-variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   {P : PairOfDefinition A} {Aplus : Subring A} {hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a}
   {hP : P.ringOfDefinition ≤ Aplus} (g : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
-  {V : Opens X} (hgV : Set.range g.base = V) {p : ∀ y : X, y ∈ V → Prop} {Z : Set (spa Aplus)}
+  {V : Set X} (hgV : Set.range g.base = V) {p : ∀ y : X, y ∈ V → Prop} {Z : Set (spa Aplus)}
 
-omit [IsHuberRing A] in
 include hgV in
 /-- A subset of the image `V` of `g : Spa(A, A⁺) ⟶ X` is the image of its preimage. -/
 private theorem setOf_eq_image_of_forall_iff
@@ -169,21 +168,20 @@ private theorem setOf_eq_image_of_forall_iff
     exact ⟨hgV.le ⟨z, rfl⟩, (hp z).mpr hz⟩
 
 /-- Let `g : Spa(A, A⁺) ⟶ X` be an open immersion with image `V`. A subset of `V` whose preimage
-under `g` is a rational subset is open. -/
-theorem isOpen_setOf_of_mem_spaRationalFamily [IsOpenImmersion g]
-    (hZ : Z ∈ spaRationalFamily Aplus)
+under `g` is open is open. -/
+theorem isOpen_setOf_of_isOpen_preimage [IsOpenImmersion g] (hZ : IsOpen Z)
     (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
     IsOpen {y | ∃ hy, p y hy} := by
   rw [setOf_eq_image_of_forall_iff g hgV hp]
-  exact g.isOpenEmbedding.isOpenMap _ ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hZ)
+  exact g.isOpenEmbedding.isOpenMap _ hZ
 
 /-- Let `g : Spa(A, A⁺) ⟶ X` be a morphism with image `V`. A subset of `V` whose preimage under
-`g` is a rational subset is quasi-compact. -/
-theorem isCompact_setOf_of_mem_spaRationalFamily (hZ : Z ∈ spaRationalFamily Aplus)
+`g` is quasi-compact is quasi-compact. -/
+theorem isCompact_setOf_of_isCompact_preimage (hZ : IsCompact Z)
     (hp : ∀ z : spa Aplus, p (g.base z) (hgV.le ⟨z, rfl⟩) ↔ z ∈ Z) :
     IsCompact {y | ∃ hy, p y hy} := by
   rw [setOf_eq_image_of_forall_iff g hgV hp]
-  exact (isCompact_of_mem_spaRationalFamily hZ).image g.base.hom.continuous
+  exact hZ.image g.base.hom.continuous
 
 end Chart
 
@@ -221,10 +219,14 @@ private theorem isOpen_isCompact_setOf_vle_germ {V U : Opens X} (hV : V ∈ X.af
   have hp' := fun z : spa S.plus ↦
     (stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (h1 z) (ha z)).trans
       (mem_rationalSubset_singleton_one_iff z.property a).symm
-  exact ⟨⟨isOpen_setOf_of_mem_spaRationalFamily g hgV hZ hp,
-      isCompact_setOf_of_mem_spaRationalFamily g hgV hZ hp⟩,
-    isOpen_setOf_of_mem_spaRationalFamily g hgV hZ' hp',
-    isCompact_setOf_of_mem_spaRationalFamily g hgV hZ' hp'⟩
+  exact ⟨⟨isOpen_setOf_of_isOpen_preimage g hgV
+        ((isTopologicalBasis_spaRationalFamily S.plus).isOpen hZ) hp,
+      isCompact_setOf_of_isCompact_preimage g hgV
+        (isCompact_of_mem_spaRationalFamily hZ) hp⟩,
+    isOpen_setOf_of_isOpen_preimage g hgV
+      ((isTopologicalBasis_spaRationalFamily S.plus).isOpen hZ') hp',
+    isCompact_setOf_of_isCompact_preimage g hgV
+      (isCompact_of_mem_spaRationalFamily hZ') hp'⟩
 
 section AffinoidOpens
 
