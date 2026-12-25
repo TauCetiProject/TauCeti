@@ -106,6 +106,16 @@ noncomputable def neronModelOpens (hS : topologicalKrullDim S ≤ 1)
   mappingProperty :=
     Neron.NeronMappingProperty.fromSpecStalkOfMem_of_isProper_of_grpObj hS hU B.toOver
 
+/-- The marked fibre map of an abelian scheme over `U`, as a Néron model over `U`, is the inverse of
+the given identification followed by the projection of the base change. -/
+@[simp]
+theorem neronModelOpens_genericι (hS : topologicalKrullDim S ≤ 1)
+    {A : Over (Spec S.functionField)} {U : S.Opens} {hU : genericPoint S ∈ U} (B : AbelianScheme U)
+    (e : (B.baseChange (U.fromSpecStalkOfMem (genericPoint S) hU)).toOver ≅ A) :
+    (B.neronModelOpens hS e).genericι =
+      e.inv.left ≫ pullback.fst B.toOver.hom (U.fromSpecStalkOfMem (genericPoint S) hU) :=
+  (B.neronModelOpens hS e).genericIso_inv_left_fst.symm
+
 /-- The map from the generic fibre of an abelian scheme to its Néron model is the projection of the
 base change. -/
 @[simp]

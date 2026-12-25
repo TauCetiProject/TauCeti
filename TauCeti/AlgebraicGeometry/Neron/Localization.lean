@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Neron.Model
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
-import TauCeti.AlgebraicGeometry.Limits.SpreadOut.Stalk
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
+import TauCeti.AlgebraicGeometry.Neron.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
@@ -34,6 +36,11 @@ each point over `s`, and these local extensions glue because `X` is separated.
   property is local for the local rings of the base.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.localize`: the localization of a Néron model at a
   point of the base.
+* `TauCeti.AlgebraicGeometry.Neron.NeronModel.pullback_map_extendHom_localize`: localization
+  commutes with the extension of morphisms to Néron models.
+* `TauCeti.AlgebraicGeometry.Neron.NeronModel.existsUnique_localize_iso_of_mem`: at a point of an
+  open `U` the localization of a Néron model over `S` is the base change of any Néron model over `U`
+  of the same generic fibre, by a unique isomorphism compatible with the markings.
 
 ## References
 
@@ -179,7 +186,8 @@ end Stalk
 
 namespace NeronModel
 
-variable {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S] {A : Over (Spec S.functionField)}
+variable {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+  {A B : Over (Spec S.functionField)}
 
 /-- The localization of a Néron model `M` over `S` at a point `s`: the base change
 `M.model ×_S Spec 𝒪_{S,s}`, as a Néron model of the same generic fibre `A` over `Spec 𝒪_{S,s}`. The
@@ -204,9 +212,78 @@ theorem localize_model (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s 
 is the marked fibre map of `M`. -/
 @[simp]
 theorem localize_genericι_comp_fst (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
-    (M.localize s).genericι ≫ pullback.fst M.model.hom (S.fromSpecStalk s) = M.genericι :=
-  (congrArg (· ≫ pullback.fst M.model.hom (S.fromSpecStalk s))
-    (Model.ofIsPullback_genericι _ _)).trans (IsPullback.lift_fst _ _ _ _)
+    (M.localize s).genericι ≫ pullback.fst M.model.hom (S.fromSpecStalk s) = M.genericι := by
+  simp only [localize, Model.ofIsPullback_genericι]
+  exact IsPullback.lift_fst _ _ _ _
+
+/-- Localization commutes with extension of morphisms to Néron models: the base change to
+`Spec 𝒪_{S,s}` of the extension of `φ : A ⟶ B` is the extension of `φ` to the localizations. -/
+theorem pullback_map_extendHom_localize (M : NeronModel (S.fromSpecStalk (genericPoint S)) A)
+    (N : NeronModel (S.fromSpecStalk (genericPoint S)) B) (φ : A ⟶ B) (s : S) :
+    (Over.pullback (S.fromSpecStalk s)).map (M.extendHom N φ) =
+      (M.localize s).extendHom (N.localize s) φ := by
+  -- The total spaces of the localizations are the chosen pullbacks by the definition of `localize`,
+  -- so the marked fibre maps and the base change are regarded as morphisms of these pullbacks.
+  let x : A.left ⟶ pullback M.model.hom (S.fromSpecStalk s) := (M.localize s).genericι
+  let y : B.left ⟶ pullback N.model.hom (S.fromSpecStalk s) := (N.localize s).genericι
+  let l : pullback M.model.hom (S.fromSpecStalk s) ⟶ pullback N.model.hom (S.fromSpecStalk s) :=
+    ((Over.pullback (S.fromSpecStalk s)).map (M.extendHom N φ)).left
+  have hx₁ : x ≫ pullback.fst _ _ = M.genericι := M.localize_genericι_comp_fst s
+  have hx₂ : x ≫ pullback.snd _ _ = A.hom ≫ S.specFunctionFieldToSpecStalk s :=
+    (M.localize s).genericι_comp_hom
+  have hy₁ : y ≫ pullback.fst _ _ = N.genericι := N.localize_genericι_comp_fst s
+  have hy₂ : y ≫ pullback.snd _ _ = B.hom ≫ S.specFunctionFieldToSpecStalk s :=
+    (N.localize s).genericι_comp_hom
+  have hl₁ : l ≫ pullback.fst _ _ = pullback.fst _ _ ≫ (M.extendHom N φ).left := by
+    simp [l, Over.pullback_map_left]
+  have hl₂ : l ≫ pullback.snd _ _ = pullback.snd _ _ := by simp [l, Over.pullback_map_left]
+  have h : x ≫ l = φ.left ≫ y := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hl₁, reassoc_of% hx₁, genericι_comp_extendHom_left, Category.assoc, hy₁]
+    · rw [Category.assoc, hl₂, hx₂, Category.assoc, hy₂, Over.w_assoc]
+  exact ((M.localize s).eq_extendHom_iff_genericι (N := N.localize s)).2 h
+
+/-- At a point `s` of an open `U`, the localization of a Néron model over `S` is the base change of
+any Néron model `M` over `U` with the same generic fibre, by a unique isomorphism compatible with
+the markings. In particular, where `M` is an abelian scheme over `U`, so is the localization at each
+point of `U`. -/
+theorem existsUnique_localize_iso_of_mem
+    (L : NeronModel (S.fromSpecStalk (genericPoint S)) A) {U : S.Opens} {hU : genericPoint S ∈ U}
+    (M : NeronModel (U.fromSpecStalkOfMem (genericPoint S) hU) A) {s : S} (hs : s ∈ U) :
+    ∃! e : (L.localize s).model ≅ (Over.pullback (U.fromSpecStalkOfMem s hs)).obj M.model,
+      (L.localize s).genericι ≫ e.hom.left ≫
+        pullback.fst M.model.hom (U.fromSpecStalkOfMem s hs) = M.genericι := by
+  -- The base change of `M`, marked by `M.genericι`, is a Néron model over `Spec 𝒪_{S,s}`.
+  obtain ⟨e₀, -⟩ := existsUnique_iso (L.restrict U.ι _ (U.fromSpecStalkOfMem_ι _ hU)) M
+  have hM : NeronMappingProperty (S.specFunctionFieldToSpecStalk s)
+      ((Over.pullback (U.fromSpecStalkOfMem s hs)).obj M.model) :=
+    (L.localize s).mappingProperty.of_iso <|
+      (Over.pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι s hs)).symm.app L.model ≪≫
+        (Over.pullback _).mapIso e₀
+  have hj : S.specFunctionFieldToSpecStalk s ≫ U.fromSpecStalkOfMem s hs =
+      U.fromSpecStalkOfMem (genericPoint S) hU := by
+    rw [← cancel_mono U.ι, Category.assoc, Scheme.Opens.fromSpecStalkOfMem_ι,
+      Scheme.Opens.fromSpecStalkOfMem_ι, S.specFunctionFieldToSpecStalk_fromSpecStalk]
+  have sq : IsPullback M.genericι A.hom M.model.hom
+      (S.specFunctionFieldToSpecStalk s ≫ U.fromSpecStalkOfMem s hs) := by
+    rw [hj]
+    exact M.isPullback_genericι
+  have sqs := IsPullback.of_hasPullback M.model.hom (U.fromSpecStalkOfMem s hs)
+  have sq' := sq.of_right' sqs
+  -- A morphism over `Spec 𝒪_{S,s}` to the base change is determined by its projection to `M`.
+  have key (e : (L.localize s).model ≅ (Over.pullback (U.fromSpecStalkOfMem s hs)).obj M.model) :
+      (L.localize s).genericι ≫ e.hom.left = (Model.ofIsPullback sq' hM).genericι ↔
+        (L.localize s).genericι ≫ e.hom.left ≫
+          pullback.fst M.model.hom (U.fromSpecStalkOfMem s hs) = M.genericι := by
+    -- The structure morphism of `(Over.pullback _).obj M.model` is `pullback.snd` by definition.
+    have hsnd : e.hom.left ≫ pullback.snd M.model.hom (U.fromSpecStalkOfMem s hs) =
+        (L.localize s).model.hom := Over.w e.hom
+    rw [Model.ofIsPullback_genericι]
+    refine ⟨fun h ↦ ?_, fun h ↦ sqs.hom_ext ?_ ?_⟩
+    · rw [reassoc_of% h, sqs.lift_fst]
+    · rw [Category.assoc, h, sqs.lift_fst]
+    · rw [Category.assoc, hsnd, (L.localize s).genericι_comp_hom, sqs.lift_snd]
+  exact (existsUnique_congr key).1 ((L.localize s).existsUnique_iso_genericι (.ofIsPullback sq' hM))
 
 end NeronModel
 

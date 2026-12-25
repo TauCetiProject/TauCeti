@@ -10,13 +10,11 @@ public import TauCeti.AlgebraicGeometry.Neron.BaseChange
 public import TauCeti.AlgebraicGeometry.Neron.Localization
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
-import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
-import TauCeti.AlgebraicGeometry.Limits.SpreadOut.Stalk
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Neron.AbelianScheme
 import TauCeti.AlgebraicGeometry.Neron.Gluing
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
@@ -27,7 +25,9 @@ Dedekind scheme, with function field `K`, and let `A` be a scheme over `K`. If `
 over a nonempty open `U` of `S` and a Néron model over the local ring at each of the finitely many
 points outside `U`, then these glue to a Néron model over `S`. All Néron models here are of finite
 type. The restriction of the glued model to `U` and its localizations at the points outside `U` are
-the given models, up to the unique isomorphisms compatible with the markings.
+the given models, up to the unique isomorphisms compatible with the markings; at the points of `U`
+its localizations are determined by the model over `U`
+(`TauCeti.AlgebraicGeometry.Neron.NeronModel.existsUnique_localize_iso_of_mem`).
 
 To glue, the model over `Spec 𝒪_{S,s}` is spread out to a smooth separated `S`-scheme `Y` of finite
 type. The marking of the model over `U` spreads out to a morphism from that model to `Y` over a
@@ -47,9 +47,6 @@ as it has one over each local ring of `S`.
   over `S` exactly when it has one over `U` and over the local rings at the points outside `U`.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.exists_restrict_iso_localize_iso`: the glued model
   restricts to the given ones.
-* `TauCeti.AlgebraicGeometry.Neron.NeronModel.existsUnique_localize_iso_of_mem`: at a point of `U`
-  the localization of a Néron model over `S` is the base change of the model over `U`, by a unique
-  isomorphism compatible with the markings.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.exists_neronModel`: the gluing of an abelian scheme over
   `U` and Néron models over the local rings outside `U`.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.nonempty_neronModel_iff_forall_stalk`: an abelian
@@ -128,39 +125,6 @@ private theorem exists_opens_hom_of_hom {U W : S.Opens} {hU : genericPoint S ∈
       (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _) hgr (by rw [hbc, Category.assoc, hi])
   rw [← Category.assoc, hγ (b ≫ k) (c ≫ l) ?_, Category.assoc, hl₁]
   rw [Category.assoc, Category.assoc, hk, ← h, Category.assoc]
-
-/-- At a point `s` of an open `U`, the localization of a Néron model over `S` is the base change of
-any Néron model `M` over `U` with the same generic fibre, by a unique isomorphism compatible with
-the markings. In particular, where `M` is an abelian scheme over `U`, so is the localization at each
-point of `U`. -/
-theorem existsUnique_localize_iso_of_mem [QuasiSeparatedSpace S]
-    (L : NeronModel (S.fromSpecStalk (genericPoint S)) A) {U : S.Opens} {hU : genericPoint S ∈ U}
-    (M : NeronModel (U.fromSpecStalkOfMem (genericPoint S) hU) A) {s : S} (hs : s ∈ U) :
-    ∃! e : (L.localize s).model ≅ (Over.pullback (U.fromSpecStalkOfMem s hs)).obj M.model,
-      (L.localize s).genericι ≫ e.hom.left ≫
-        pullback.fst M.model.hom (U.fromSpecStalkOfMem s hs) = M.genericι := by
-  -- The base change of `M`, marked by `M.genericι`, is a Néron model over `Spec 𝒪_{S,s}`.
-  obtain ⟨e₀, -⟩ := existsUnique_iso (L.restrict U.ι _ (U.fromSpecStalkOfMem_ι _ hU)) M
-  have hM : NeronMappingProperty (S.specFunctionFieldToSpecStalk s)
-      ((Over.pullback (U.fromSpecStalkOfMem s hs)).obj M.model) :=
-    (L.localize s).mappingProperty.of_iso <|
-      (Over.pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι s hs)).symm.app L.model ≪≫
-        (Over.pullback _).mapIso e₀
-  have sq : IsPullback M.genericι A.hom M.model.hom
-      (S.specFunctionFieldToSpecStalk s ≫ U.fromSpecStalkOfMem s hs) := by
-    rw [Scheme.Opens.SpecMap_stalkSpecializes_fromSpecStalkOfMem]
-    exact M.isPullback_genericι
-  have sq' := sq.of_right' (.of_hasPullback M.model.hom (U.fromSpecStalkOfMem s hs))
-  obtain ⟨e, he, huniq⟩ := (L.localize s).existsUnique_iso_genericι (.ofIsPullback sq' hM)
-  rw [Model.ofIsPullback_genericι] at he
-  refine ⟨e, ?_, fun e' he' ↦ huniq e' ?_⟩
-  · exact (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ pullback.fst _ _) he).trans (IsPullback.lift_fst _ _ _ _))
-  · rw [Model.ofIsPullback_genericι]
-    apply pullback.hom_ext
-    · exact (Category.assoc _ _ _).trans (he'.trans (IsPullback.lift_fst _ _ _ _).symm)
-    · exact (Category.assoc _ _ _).trans ((congrArg _ (Over.w e'.hom)).trans
-        ((L.localize s).genericι_comp_hom.trans (IsPullback.lift_snd _ _ _ _).symm))
 
 variable [IsNoetherian S]
 

@@ -17,9 +17,10 @@ If a map `r : W ⟶ pullback f₁ f₂` has components `u` and `v`, and a map `l
 (`CategoryTheory.Limits.comp_eq_of_comp_eq_pullback_lift`). This extracts both components of a
 lifting problem into a pullback in one step.
 
-For a morphism `i : Y' ⟶ Y` over `ι : S' ⟶ S`, a morphism `g` out of `Y'` which restricts to `v`
-along `r : Y' ×_{S'} E ⟶ Y ×_S E` agrees with `v` on every object mapping compatibly to `Y'` and to
-`Y ×_S E` (`CategoryTheory.Limits.pullback.comp_eq_comp_of_comp_fst_eq`).
+For a morphism `i : Y' ⟶ Y` over a monomorphism `ι : S' ⟶ S` through which `E ⟶ S` factors, a
+morphism `g` out of `Y'` which restricts to `v` along `r : Y' ×_{S'} E ⟶ Y ×_S E` agrees with `v` on
+every object mapping compatibly to `Y'` and to `Y ×_S E`
+(`CategoryTheory.Limits.pullback.comp_eq_comp_of_comp_fst_eq`).
 
 For a pullback square, `CategoryTheory.IsPullback.isIso_pullbackLift` shows that the canonical
 lift from its vertex to the chosen pullback is an isomorphism.
