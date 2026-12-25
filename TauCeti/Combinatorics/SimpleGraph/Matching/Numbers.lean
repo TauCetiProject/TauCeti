@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover.Basic
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import TauCeti.Combinatorics.SimpleGraph.Matching.Konig
@@ -39,7 +40,7 @@ vertex type, `ρ` is obtained from `ν` by Gallai's identity `ρ = n - ν`
 * **Stars.** A star on a vertex type with at least two elements has `ν = τ = 1`
   (`SimpleGraph.matchingNum_starGraph`, `SimpleGraph.vertexCoverNum_starGraph`) and `ρ = n - 1` in
   `ℕ∞` (`SimpleGraph.edgeCoverNum_starGraph`), and `α = n - 1` when it is finite
-  (`SimpleGraph.indepNum_starGraph`).
+  (`SimpleGraph.indepNum_starGraph`, which holds for an infinite star through the junk value `0`).
 * **Complete bipartite graphs.** `K_(a,b)`, with finite or infinite sides, has `ν = τ = min a b`
   (`SimpleGraph.matchingNum_completeBipartiteGraph`,
   `SimpleGraph.vertexCoverNum_completeBipartiteGraph`), and `ρ = max a b` when both sides are
@@ -155,9 +156,7 @@ variable {V : Type*} (r : V)
 
 /-- The centre `r` covers every edge of the star. -/
 private theorem vertexCoverNum_starGraph_le_one : (starGraph r).vertexCoverNum ≤ 1 := by
-  have hcover : (starGraph r).IsVertexCover {r} := fun x y hxy ↦ by
-    simpa using (starGraph_adj.1 hxy).2
-  simpa using hcover.vertexCoverNum_le
+  simpa using (IsBipartiteWith.starGraph r).isVertexCover_left.vertexCoverNum_le
 
 /-- A star with a second vertex has an edge. -/
 private theorem one_le_matchingNum_starGraph [Nontrivial V] : 1 ≤ (starGraph r).matchingNum := by
@@ -176,14 +175,22 @@ theorem vertexCoverNum_starGraph [Nontrivial V] : (starGraph r).vertexCoverNum =
   le_antisymm (vertexCoverNum_starGraph_le_one r)
     ((one_le_matchingNum_starGraph r).trans (matchingNum_le_vertexCoverNum _))
 
-/-- The star on `n ≥ 2` vertices has independence number `n - 1`. -/
+/-- The star on `n ≥ 2` vertices has independence number `n - 1`. An infinite star has
+arbitrarily large finite independent sets, so both sides are the junk value `0`. -/
 @[simp]
-theorem indepNum_starGraph [Finite V] [Nontrivial V] :
+theorem indepNum_starGraph [Nontrivial V] :
     (starGraph r).indepNum = Nat.card V - 1 := by
-  have h := (starGraph r).indepNum_add_vertexCoverNum_eq_enatCard
-  rw [vertexCoverNum_starGraph, ENat.card_eq_coe_natCard] at h
-  norm_cast at h
-  omega
+  cases finite_or_infinite V
+  · have h := (starGraph r).indepNum_add_vertexCoverNum_eq_enatCard
+    rw [vertexCoverNum_starGraph, ENat.card_eq_coe_natCard] at h
+    norm_cast at h
+    omega
+  · rw [Nat.card_eq_zero_of_infinite, indepNum, Nat.sSup_of_not_bddAbove]
+    rintro ⟨N, hN⟩
+    obtain ⟨s, hs, hcard⟩ := ((finite_singleton r).infinite_compl).exists_subset_card_eq (N + 1)
+    have : N + 1 ≤ N :=
+      hN ⟨s, ⟨fun x hx y hy _ hxy ↦ (starGraph_adj.1 hxy).2.elim (hs hx) (hs hy), hcard⟩⟩
+    omega
 
 /-- The star on `n ≥ 2` vertices has edge cover number `n - 1`; an infinite star has edge cover
 number `⊤`. -/
@@ -212,12 +219,9 @@ variable (V W : Type*)
 /-- Either side of `K_(a,b)` covers every edge. -/
 private theorem vertexCoverNum_completeBipartiteGraph_le :
     (completeBipartiteGraph V W).vertexCoverNum ≤ min (ENat.card V) (ENat.card W) := by
-  have hl : (completeBipartiteGraph V W).IsVertexCover (range .inl) := by
-    rintro (_ | _) (_ | _) h <;> simp at h ⊢
-  have hr : (completeBipartiteGraph V W).IsVertexCover (range .inr) := by
-    rintro (_ | _) (_ | _) h <;> simp at h ⊢
-  exact le_min (hl.vertexCoverNum_le.trans_eq Sum.inl_injective.encard_range)
-    (hr.vertexCoverNum_le.trans_eq Sum.inr_injective.encard_range)
+  have h := IsBipartiteWith.completeBipartiteGraph V W
+  exact le_min (h.isVertexCover_left.vertexCoverNum_le.trans_eq Sum.inl_injective.encard_range)
+    (h.isVertexCover_right.vertexCoverNum_le.trans_eq Sum.inr_injective.encard_range)
 
 /-- For every natural number `n ≤ min a b` there are `n` pairwise disjoint edges in `K_(a,b)`, so
 its matching number is at least `min a b`. -/
