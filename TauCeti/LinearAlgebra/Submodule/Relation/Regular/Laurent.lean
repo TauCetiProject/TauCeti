@@ -66,7 +66,8 @@ theorem T_neg_one_smul_relRegular (x : C.RelRegular) :
     (T (-1) : R[T;T⁻¹]) • x = C.relRegularEquiv.symm x := by
   rw [relRegular_smul_def, laurentEval_T, zpow_neg_one,
     ← LinearMap.GeneralLinearGroup.ofLinearEquiv_inv]
-  exact congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv C.relRegularEquiv.symm) x
+  exact (congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv C.relRegularEquiv⁻¹) x).trans
+    (congrFun (LinearEquiv.coe_inv _) x)
 
 /-- The Laurent-linear map on regular quotients induced by a map of relations. -/
 noncomputable def relRegularLaurentMap (f : M →ₗ[R] N) (h : C.RelMapsTo D f f) :

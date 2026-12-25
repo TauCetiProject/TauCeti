@@ -108,7 +108,7 @@ theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
 of a semilinear equivalence. -/
 instance : RingHomInvPair (invert (R := R)).toRingEquiv.toRingHom
     (invert (R := R)).toRingEquiv.toRingHom :=
-  RingHomInvPair.of_ringEquiv (invert (R := R)).toRingEquiv
+  ⟨RingHom.ext fun p ↦ involutive_invert p, RingHom.ext fun p ↦ involutive_invert p⟩
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/
 @[simp]
