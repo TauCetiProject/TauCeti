@@ -174,6 +174,9 @@ radius `ε`.
 
 It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`).
+
+It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
+(`TauCeti.div_le_add_div_add`).
 -/
 
 public section
@@ -803,6 +806,15 @@ theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K
       exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
   rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
   exact Nat.one_le_cast.2 ht
+
+/-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
+`a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
+decrease the ratio. -/
+theorem div_le_add_div_add {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a b a' b' c : α} (hb : 0 < b) (hb' : 0 ≤ b') (h : a ≤ c * b) (h' : c * b' ≤ a') :
+    a / b ≤ (a + a') / (b + b') := by
+  rw [div_le_div_iff₀ hb (by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_right h hb', mul_le_mul_of_nonneg_left h' hb.le]
 
 end TauCeti
 
