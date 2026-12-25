@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 
 /-!
@@ -264,12 +265,7 @@ theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w 
     ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
   rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), add_comm, ← Submodule.norm_coe
     ((𝕜 ∙ w).orthogonalProjectionOnto v), ← Submodule.starProjection_apply,
-    Submodule.starProjection_singleton]
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp
-  have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.mpr hw
-  rw [norm_smul, norm_div, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-  field_simp
+    Submodule.norm_starProjection_singleton, div_pow]
 
 variable (𝕜)
 

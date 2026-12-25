@@ -10,8 +10,8 @@ import TauCeti.Algebra.Module.ZLattice.Transference.Hyperplane
 import TauCeti.Algebra.Module.ZLattice.Transference.Multiples
 import TauCeti.Algebra.Module.ZLattice.Transference.NonSpanning
 import TauCeti.Algebra.Module.ZLattice.Transference.ShortDual
-import TauCeti.Algebra.Module.ZLattice.Transference.ShortVector
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.NumberTheory.GeometryOfNumbers.Transference
 
 /-!
 # Transference for additive subgroups of a Euclidean space
@@ -29,7 +29,7 @@ of an integer for every dual vector `y` with `‖y‖² ≤ n h²`, then `‖x -
   (`ZLattice.exists_mem_norm_sub_sq_le_of_forall_dual_of_le`), and the claim in the span applies.
 * If `L` contains a vector `w ≠ 0` with `h ‖w‖ ≤ 2 (n + 1)`, the claim applies to the projections
   of `L` and `x` to the hyperplane orthogonal to `w`, and an integer multiple of `w` corrects the
-  component along `w` (`ZLattice.exists_mem_norm_sub_sq_le_of_forall_dual_of_mem`).
+  component along `w` (`Submodule.exists_mem_norm_sub_sq_mul_le_of_short_vector`).
 * Otherwise `L` is a lattice with no short vector, so its dual has a short vector `w` pairing to
   one with some vector of `L` (`ZLattice.exists_mem_dual_norm_le_inner_eq_one_of_forall_le_norm`).
   A translate of `x` by `L` has a small pairing with `w`
@@ -88,26 +88,6 @@ private theorem transferenceBound_of_span_ne_top (hh : 0 < h)
     nlinarith [sq_nonneg h]
   calc ‖x - z‖ ^ 2 * h ^ 2 ≤ (n ^ 3 / h ^ 2 + (1 / 8 / H) ^ 2) * h ^ 2 := by gcongr
     _ = n ^ 3 + (1 / 8 / H) ^ 2 * h ^ 2 := by field_simp
-    _ ≤ (n + 1) ^ 3 := by nlinarith
-
-omit [FiniteDimensional ℝ E] in
-/-- The case of the induction step in which `L` has a short nonzero vector. -/
-private theorem transferenceBound_of_mem (hh : 0 < h)
-    (ih : ∀ V : Submodule ℝ E, finrank ℝ V ≤ n → TransferenceBound V n h)
-    (hE : finrank ℝ E = n + 1) (hH0 : 0 ≤ H) (hH : H ^ 2 = (n + 1) * h ^ 2) {w : E} (hw : w ∈ L)
-    (hw0 : w ≠ 0) (hwh : h * ‖w‖ ≤ 2 * (n + 1))
-    (htest : ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ k : ℤ, |⟪y, x⟫ - k| ≤ 1 / 8) :
-    ∃ z ∈ L, ‖x - z‖ ^ 2 * h ^ 2 ≤ (n + 1) ^ 3 := by
-  have : Fact (finrank ℝ E = n + 1) := ⟨hE⟩
-  obtain ⟨z, hz, hzB⟩ := exists_mem_norm_sub_sq_le_of_forall_dual_of_mem hw htest
-    (B := n ^ 3 / h ^ 2) fun hW ↦ by
-      obtain ⟨z, hz, hzB⟩ := ih _ (finrank_orthogonal_span_singleton hw0).le _ _ fun y hy hyn ↦
-        hW y hy (norm_le_of_sq_le hH0 hH (norm_nonneg _) hyn)
-      exact ⟨z, hz, (le_div_iff₀ (by positivity)).mpr hzB⟩
-  refine ⟨z, hz, ?_⟩
-  have hwh' : (h * ‖w‖) ^ 2 ≤ (2 * (n + 1)) ^ 2 := pow_le_pow_left₀ (by positivity) hwh 2
-  calc ‖x - z‖ ^ 2 * h ^ 2 ≤ (n ^ 3 / h ^ 2 + ‖w‖ ^ 2 / 4) * h ^ 2 := by gcongr
-    _ = n ^ 3 + (h * ‖w‖) ^ 2 / 4 := by field_simp
     _ ≤ (n + 1) ^ 3 := by nlinarith
 
 /-- The case of the induction step in which `L` spans `E` and has no short nonzero vector. -/
@@ -181,7 +161,10 @@ private theorem transferenceBound (n : ℕ) :
     by_cases hspan : span ℝ (L : Set E) = ⊤
     · by_cases hshort : ∃ w ∈ L, w ≠ 0 ∧ h * ‖w‖ ≤ 2 * (n + 1)
       · obtain ⟨w, hw, hw0, hwh⟩ := hshort
-        exact transferenceBound_of_mem hh ih' hE' hH0.le hH hw hw0 hwh htest'
+        have : Fact (finrank ℝ E = n + 1) := ⟨hE'⟩
+        exact L.exists_mem_norm_sub_sq_mul_le_of_short_vector hw x hh.le (by rwa [mul_comm])
+          (fun y hy hyn ↦ htest' y hy (norm_le_of_sq_le hH0.le hH (norm_nonneg _) hyn))
+          (ih' _ (finrank_orthogonal_span_singleton hw0).le _ _)
       · push Not at hshort
         refine transferenceBound_of_forall_le_norm hh ih' hE' hH0 hH hspan
           (fun v hv hv0 ↦ ?_) htest'

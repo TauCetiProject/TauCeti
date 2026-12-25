@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Dual
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Primitive
-import TauCeti.MeasureTheory.Group.GeometryOfNumbers
 import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 
@@ -21,13 +20,12 @@ nonzero vector of norm at most `h`. If `L` also spans `E`, it is a lattice, and 
 norm at most `h` is primitive, so it pairs to one with a vector of `L`. This is the lattice case of
 transference by induction on dimension.
 
-The balls of radius `n / h` about the points of `L` are disjoint, so by Blichfeldt's principle the
-covolume of `L` is at least the volume of such a ball. Since a ball of radius `r` contains a cube
-of side `2 r / √n`, this volume is at least `(2 √n / h) ^ n`. The covolume of the dual is the
-inverse of the covolume of `L`, so the closed ball of radius `h`, of volume at least
-`(2 h / √n) ^ n`, has at least `2 ^ n` times the covolume of the dual. Minkowski's theorem then
-gives a nonzero dual vector in this ball, and dividing by the largest possible natural number
-makes it primitive without increasing its norm.
+The proof uses Minkowski's first theorem twice, for `L` and for its dual. A ball of radius one
+contains a cube of side `2 / √n`, so its volume `V` is at least `(2 / √n) ^ n`. For `L`, whose first
+minimum is at least `2 n / h`, the theorem bounds the covolume from below by `(n / h) ^ n * V`. The
+covolume of the dual is the inverse of the covolume of `L`, and `n ^ n * V ^ 2 ≥ 4 ^ n`, so the
+theorem for the dual gives a nonzero dual vector of norm at most `h`. Dividing by the largest
+possible natural number makes it primitive without increasing its norm.
 
 ## Main results
 
@@ -65,45 +63,51 @@ theorem exists_ne_zero_mem_dual_norm_le_of_forall_le_norm (hh : 0 < h)
   by_cases hspan : span ℝ (L : Set E) = ⊤
   swap
   · -- A vector of norm `h` orthogonal to `L` lies in the dual.
-    obtain ⟨u, hu, hu0⟩ :=
-      (Submodule.ne_bot_iff _).mp ((orthogonal_eq_bot_iff (K := span ℝ (L : Set E))).not.mpr hspan)
-    have hu' : 0 < ‖u‖ := norm_pos_iff.mpr hu0
-    refine ⟨(h / ‖u‖) • u, mem_dual_of_mem_orthogonal_span (smul_mem _ _ hu),
-      smul_ne_zero (div_pos hh hu').ne' hu0, ?_⟩
-    rw [norm_smul, Real.norm_of_nonneg (div_pos hh hu').le, div_mul_cancel₀ _ hu'.ne']
+    have : Nontrivial (span ℝ (L : Set E))ᗮ :=
+      Submodule.nontrivial_iff_ne_bot.mpr (orthogonal_eq_bot_iff.not.mpr hspan)
+    obtain ⟨u, hu⟩ := exists_norm_eq (span ℝ (L : Set E))ᗮ hh.le
+    exact ⟨u, mem_dual_of_mem_orthogonal_span u.property,
+      norm_pos_iff.mp (by rwa [norm_coe, hu]), by rw [norm_coe, hu]⟩
   let _ : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   set n := finrank ℝ E
   have hn : (0 : ℝ) < n := by exact_mod_cast finrank_pos (R := ℝ) (M := E)
   have := discreteTopology_of_forall_le_norm hh hL
   have : IsZLattice ℝ L := ⟨hspan⟩
-  set ρ := n / h
-  have hρ : 0 < ρ := by positivity
-  -- Disjoint balls of radius `ρ` about the points of `L` bound its covolume from below.
-  have hA : (2 * ρ / √n) ^ n ≤ covolume L :=
-    two_mul_div_sqrt_finrank_pow_le_covolume L hρ.le fun v hv hv0 ↦ by
-      rw [← mul_div_assoc, div_le_iff₀' hh]
-      exact hL v hv hv0
-  have hcov := covolume_pos L volume
-  -- The dual has covolume at most `(h / (2 √n)) ^ n`, so Minkowski's theorem applies to it.
-  have hB : (2 * 1 / √n) ^ n ≤ volume.real (closedBall (0 : E) 1) :=
+  set V := volume.real (closedBall (0 : E) 1)
+  -- The first minimum of `L` is at least `2 n / h`, which bounds the covolume from below.
+  have hmin : 2 * n / h ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, finrank_pos⟩ :=
+    le_firstMinimum_of_forall_le_norm L finrank_pos fun v hv hv0 ↦
+      (div_le_iff₀' hh).mpr (hL v hv hv0)
+  have hcov : (2 * n / h) ^ n * V ≤ 2 ^ n * covolume L := by
+    have hmink := successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume L volume
+      (K := ConvexBody.closedUnitBall E) (fun x hx ↦ by
+        simpa only [← SetLike.mem_coe, ConvexBody.coe_closedUnitBall, mem_closedBall_zero_iff,
+          norm_neg] using hx) finrank_pos
+    rw [ConvexBody.coe_closedUnitBall] at hmink
+    refine le_trans ?_ hmink
+    gcongr
+  have hV : (2 * 1 / √n) ^ n ≤ V :=
     (ENNReal.ofReal_le_iff_le_toReal measure_closedBall_lt_top.ne).mp
       (TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall 0 zero_le_one)
-  refine exists_ne_zero_mem_norm_le (dual L) volume finrank_pos hh.le ?_
-  have h4 : (2 * ρ / √n) ^ n * (h ^ n * (2 * 1 / √n) ^ n) = 4 ^ n := by
-    rw [← mul_pow, ← mul_pow]
-    congr 1
-    simp only [ρ]
-    field_simp
-    rw [Real.sq_sqrt hn.le]
-    ring
-  rw [covolume_dual, ← div_eq_mul_inv, div_le_iff₀ hcov]
-  have h24 : (2 : ℝ) ^ n ≤ (2 * ρ / √n) ^ n * (h ^ n * (2 * 1 / √n) ^ n) :=
-    h4 ▸ pow_le_pow_left₀ zero_le_two (by norm_num) n
-  have hle : (2 * ρ / √n) ^ n * (h ^ n * (2 * 1 / √n) ^ n) ≤
-      covolume L * (h ^ n * volume.real (closedBall (0 : E) 1)) := by
-    gcongr
-  linarith
+  -- So the dual has covolume small enough for Minkowski's theorem at radius `h`.
+  have hdual : 2 ^ n * covolume (dual L) ≤ h ^ n * V := by
+    rw [covolume_dual, ← div_eq_mul_inv, div_le_iff₀ (covolume_pos L volume)]
+    have key : (2 : ℝ) ^ n * 2 ^ n ≤ 2 ^ n * (h ^ n * V * covolume L) :=
+      calc (2 : ℝ) ^ n * 2 ^ n ≤ (2 * n) ^ n * ((2 * 1 / √n) ^ n * (2 * 1 / √n) ^ n) := by
+            rw [← mul_pow, ← mul_pow, ← mul_pow]
+            refine pow_le_pow_left₀ (by norm_num) ?_ n
+            rw [div_mul_div_comm, Real.mul_self_sqrt hn.le]
+            field_simp
+            norm_num
+        _ ≤ (2 * n) ^ n * (V * V) := by gcongr
+        _ = h ^ n * V * ((2 * n / h) ^ n * V) := by
+            rw [div_pow]
+            field_simp
+        _ ≤ h ^ n * V * (2 ^ n * covolume L) := by gcongr
+        _ = 2 ^ n * (h ^ n * V * covolume L) := by ring
+    exact le_of_mul_le_mul_left key (by positivity)
+  exact exists_ne_zero_mem_norm_le (dual L) volume finrank_pos hh.le hdual
 
 /-- If a subgroup `L` spans a real inner product space of dimension `n ≥ 1` and every nonzero
 vector of `L` has norm at least `2 n / h`, then some vector of norm at most `h` in the dual of `L`

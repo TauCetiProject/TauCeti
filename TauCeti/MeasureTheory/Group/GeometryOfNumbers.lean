@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.ZLattice.Covolume
+public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Group.GeometryOfNumbers
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
-import TauCeti.MeasureTheory.Measure.Haar.Cube
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Blichfeldt's principle with multiplicity, and Minkowski's theorem for the integer lattice
@@ -27,13 +24,6 @@ The file also records the most common instance of Minkowski's theorem: the integ
 in `η → ℝ` with Lebesgue measure, whose unit cube has volume one. The statement produces an
 integer vector directly, which is the form used in Diophantine approximation.
 
-For a full lattice `L` in a finite-dimensional real normed space and an additive Haar measure `μ`,
-Blichfeldt's principle is restated with the covolume `ZLattice.covolume L μ` in place of the
-measure of a fundamental domain: a set in which no two distinct points differ by a vector of `L`
-has measure at most the covolume. In a real inner product space of dimension `n`, the open balls of
-radius `ρ` about the points of a lattice whose nonzero vectors have norm at least `2 ρ` are such
-sets, and each contains a cube of side `2 ρ / √n`; so the covolume is at least `(2 ρ / √n) ^ n`.
-
 ## Main results
 
 * `MeasureTheory.IsFundamentalDomain.exists_measure_le_mul_encard`,
@@ -41,10 +31,6 @@ sets, and each contains a cube of side `2 ρ / √n`; so the covolume is at leas
   fundamental domain `s` satisfies `μ t ≤ μ s * #{g | g • x ∈ t}`.
 * `MeasureTheory.exists_ne_zero_int_vec_mem_of_two_pow_le_volume`: a compact convex symmetric
   set `s ⊆ η → ℝ` of volume at least `2 ^ |η|` contains a nonzero integer vector.
-* `ZLattice.measure_le_ofReal_covolume`: a set whose distinct points never differ by a vector
-  of `L` has measure at most `covolume L μ`.
-* `ZLattice.two_mul_div_sqrt_finrank_pow_le_covolume`: a lattice whose nonzero vectors have norm at
-  least `2 ρ` has covolume at least `(2 ρ / √n) ^ n`.
 
 ## References
 
@@ -128,54 +114,3 @@ theorem exists_ne_zero_int_vec_mem_of_two_pow_le_volume {η : Type*} [Fintype η
   exact ⟨z, fun h0 ↦ hv0 (Subtype.ext (funext fun k ↦ by simp [h0])), hvs⟩
 
 end MeasureTheory
-
-namespace ZLattice
-
-open MeasureTheory
-
-section Blichfeldt
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
-  (μ : Measure E) [μ.IsAddHaarMeasure] {s : Set E}
-
-/-- **Blichfeldt's principle for a lattice.** A null-measurable set in which no two distinct
-points differ by a vector of `L` has measure at most the covolume of `L`. -/
-theorem measure_le_ofReal_covolume (hs : NullMeasurableSet s μ)
-    (h : ∀ x ∈ s, ∀ y ∈ s, x - y ∈ L → x = y) :
-    μ s ≤ ENNReal.ofReal (covolume L μ) := by
-  have hfund := ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L) μ
-  rw [covolume_eq_measure_fundamentalDomain L μ hfund,
-    ofReal_measureReal (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne]
-  by_contra! hlt
-  have : VAddInvariantMeasure L E μ := (inferInstance : VAddInvariantMeasure L.toAddSubgroup E μ)
-  obtain ⟨x, hx, y, hy, g, hg, rfl⟩ := hfund.exists_ne_zero_vadd_eq hs hlt
-  refine hg (Subtype.ext (add_eq_right.mp (h _ hy x hx ?_)))
-  simp [Submodule.vadd_def]
-
-end Blichfeldt
-
-/-- **The packing bound for the covolume.** If every nonzero vector of a full lattice `L` in a real
-inner product space of dimension `n` has norm at least `2 ρ ≥ 0`, then the covolume of `L` is at
-least `(2 ρ / √n) ^ n`. The open balls of radius `ρ` about the points of `L` are disjoint, and each
-contains a cube of side `2 ρ / √n`. -/
-theorem two_mul_div_sqrt_finrank_pow_le_covolume {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] {ρ : ℝ} (hρ : 0 ≤ ρ)
-    (hL : ∀ v ∈ L, v ≠ 0 → 2 * ρ ≤ ‖v‖) :
-    (2 * ρ / √(finrank ℝ E)) ^ finrank ℝ E ≤ covolume L := by
-  rw [← ENNReal.ofReal_le_ofReal_iff (covolume_pos L volume).le]
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In dimension zero both sides are one.
-    rw [finrank_zero_of_subsingleton, pow_zero, ENNReal.ofReal_one,
-      ← TauCeti.volume_eq_one_of_subsingleton (Set.univ_nonempty (α := E))]
-    exact measure_le_ofReal_covolume L volume nullMeasurableSet_univ
-      fun x _ y _ _ ↦ Subsingleton.elim x y
-  refine (TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall 0 hρ).trans ?_
-  rw [Measure.addHaar_closedBall_eq_addHaar_ball]
-  refine measure_le_ofReal_covolume L volume measurableSet_ball.nullMeasurableSet
-    fun a ha b hb hab ↦ by_contra fun hne ↦ ?_
-  rw [mem_ball_zero_iff] at ha hb
-  linarith [hL _ hab (sub_ne_zero.mpr hne), norm_sub_le a b]
-
-end ZLattice
