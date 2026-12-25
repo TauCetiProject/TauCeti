@@ -19,7 +19,8 @@ the existing closed category.
 `cokernelEquiv` identifies the carrier of `cokernelObj` with the range quotient and provides its
 inherited right action. Its homogeneous elements are classes of homogeneous target elements,
 and its differential sends the class of an element to the class of its differential.
-`cokernelIsColimit` gives the universal property of the projection `cokernelπ`, and
+`cokernelIsColimit` gives the universal property of the projection `cokernelπ`, an epimorphism
+(`epi_cokernelπ`), with induced maps `cokernelDesc` (unique by `cokernelDesc_unique`), and
 `forgetDifferentialCokernelIso` gives the graded comparison. These cokernels and their
 preservation are used by the graded-split exact structure.
 
@@ -219,6 +220,79 @@ noncomputable def cokernelIsColimit : IsColimit (cokernelCocone f) :=
         simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearEquiv.apply_symm_apply, Submodule.liftQ_apply]
           using hs)
+
+/-- The closed map out of the curved cokernel of `f` induced by a closed map `g` with
+`f ≫ g = 0`. -/
+noncomputable def cokernelDesc {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P) (hg : f ≫ g = 0) :
+    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cokernelObj f) ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P :=
+  (CokernelCofork.IsColimit.desc' (cokernelIsColimit f) g hg).val
+
+/-- The cokernel projection followed by the induced map out of the curved cokernel is the original
+map. -/
+@[reassoc (attr := simp)]
+theorem cokernelπ_cokernelDesc {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P) (hg : f ≫ g = 0) :
+    cokernelπ f ≫ cokernelDesc f g hg = g :=
+  (CokernelCofork.IsColimit.desc' (cokernelIsColimit f) g hg).property
+
+/-- On elements, the cokernel projection followed by the induced map out of the curved cokernel is
+the original map. -/
+theorem closedHom_cokernelDesc_cokernelπ_apply {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P) (hg : f ≫ g = 0) (x : N) :
+    closedHom (cokernelDesc f g hg) (closedHom (cokernelπ f) x) = closedHom g x := by
+  rw [← LinearMap.comp_apply, ← closedHom_comp, cokernelπ_cokernelDesc]
+
+/-- The underlying cokernel projection is surjective. -/
+theorem closedHom_cokernelπ_surjective : Function.Surjective (closedHom (cokernelπ f)) := by
+  rw [hom_cokernelπ, LinearMap.coe_comp]
+  exact (cokernelEquiv f).symm.surjective.comp (Submodule.mkQ_surjective _)
+
+/-- The curved cokernel projection is an epimorphism in the closed category. -/
+instance epi_cokernelπ : Epi (cokernelπ f) :=
+  ⟨fun _ _ hg ↦ closedHom_ext fun x ↦ by
+    obtain ⟨y, rfl⟩ := closedHom_cokernelπ_surjective f x
+    rw [← LinearMap.comp_apply, ← closedHom_comp, hg, closedHom_comp, LinearMap.comp_apply]⟩
+
+/-- The induced map out of the curved cokernel is the unique map whose composite with the cokernel
+projection is the original map. -/
+theorem cokernelDesc_unique {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P) (hg : f ≫ g = 0)
+    (l : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cokernelObj f) ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P)
+    (hl : cokernelπ f ≫ l = g) : l = cokernelDesc f g hg :=
+  (cancel_epi (cokernelπ f)).1 (hl.trans (cokernelπ_cokernelDesc f g hg).symm)
+
+/-- The induced map out of the curved cokernel sends the class of an element to its image under the
+original map. This is the simp normal form of `closedHom_cokernelDesc_cokernelπ_apply`, after
+`hom_cokernelπ` unfolds the cokernel projection. -/
+@[simp]
+theorem closedHom_cokernelDesc_cokernelEquiv_symm_mk {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P) (hg : f ≫ g = 0) (x : N) :
+    closedHom (cokernelDesc f g hg) ((cokernelEquiv f).symm (Submodule.Quotient.mk x)) =
+      closedHom g x := by
+  simpa only [hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.mkQ_apply] using closedHom_cokernelDesc_cokernelπ_apply f g hg x
+
+/-- The cokernel projection kills exactly the image of the original map. -/
+theorem closedHom_cokernelπ_eq_zero_iff (x : N) :
+    closedHom (cokernelπ f) x = 0 ↔ x ∈ LinearMap.range (closedHom f) := by
+  rw [hom_cokernelπ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+
+/-- The curved cokernel vanishes in every degree in which the original map is surjective. -/
+theorem cokernelObj_grading_eq_bot {p : ℤ}
+    (hp : ∀ x ∈ N.grading p, x ∈ LinearMap.range (closedHom f)) :
+    (cokernelObj f).grading p = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
+  obtain ⟨y, hy, hyx⟩ := (mem_cokernelObj_grading_iff f).1 hx
+  rwa [(Submodule.Quotient.mk_eq_zero _).2 (hp y hy), eq_comm, LinearEquiv.map_eq_zero_iff] at hyx
 
 /-- The closed category of curved right modules has cokernels. -/
 noncomputable instance : HasCokernels

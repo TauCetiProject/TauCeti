@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The adjoint representation on the base Lie algebra
@@ -29,7 +30,10 @@ its corresponding comodule, and, after choosing a finite basis, the coordinate m
 ## Main declarations
 
 * `Derivation.mapValue_tangentScalarExtensionEquiv`: scalar extension of tangent vectors
-  is natural in the coefficient algebra.
+  is natural in the coefficient algebra, with `Derivation.tangentScalarExtensionEquiv_symm_mapValue`
+  its inverse form.
+* `Derivation.tangentScalarExtensionEquiv_symm_mapValue_sub_mem_baseChange`: extension of values
+  preserves the affine spaces `f + A ⊗ p` for a submodule `p` of `𝔤`.
 * `Derivation.adjointPointRepresentation`: the adjoint action on the base Lie algebra as a
   natural point representation.
 * `Derivation.adjointComodule`: the corresponding right `H`-comodule.
@@ -84,6 +88,31 @@ the source and target algebras live in different universes. -/
         LinearMap.rTensor_tmul, tangentScalarExtensionEquiv_tmul_apply]
       rw [map_mul, phi.commutes]
       rfl
+
+/-- In the coordinates `A ⊗ 𝔤`, extension of the values of tangent vectors along `phi : A → B` is
+`phi ⊗ 𝔤`. -/
+@[simp] theorem tangentScalarExtensionEquiv_symm_mapValue
+    {A : Type w} {B : Type x} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (phi : A →ₐ[R] B) (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    tangentScalarExtensionEquiv.symm (mapValue phi d) =
+      LinearMap.rTensor (Module.Dual R (Bialgebra.CotangentSpace R H)) phi.toLinearMap
+        (tangentScalarExtensionEquiv.symm d) := by
+  rw [LinearEquiv.symm_apply_eq, ← mapValue_tangentScalarExtensionEquiv,
+    LinearEquiv.apply_symm_apply]
+
+/-- Let `p` be a submodule of `𝔤` and `f` an element of `𝔤`. In the coordinates `A ⊗ 𝔤`, extension
+of the values of tangent vectors along `phi : A → B` carries `1 ⊗ f + A ⊗ p` into
+`1 ⊗ f + B ⊗ p`. -/
+theorem tangentScalarExtensionEquiv_symm_mapValue_sub_mem_baseChange
+    {A : Type w} {B : Type x} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (phi : A →ₐ[R] B) {p : Submodule R (Module.Dual R (Bialgebra.CotangentSpace R H))}
+    {f : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H A)}
+    (hd : tangentScalarExtensionEquiv.symm d - 1 ⊗ₜ f ∈ p.baseChange A) :
+    tangentScalarExtensionEquiv.symm (mapValue phi d) - 1 ⊗ₜ f ∈ p.baseChange B := by
+  have h := Submodule.map_mem_baseChange p phi.toLinearMap .id hd
+  rwa [Submodule.map_id, ← LinearMap.rTensor_def, map_sub, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one, ← tangentScalarExtensionEquiv_symm_mapValue] at h
 
 end Bialgebra
 

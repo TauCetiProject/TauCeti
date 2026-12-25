@@ -224,10 +224,8 @@ section Nonempty
 /-- A field has an ordering exactly when it is semireal, that is when `-1` is not a sum of
 squares. -/
 theorem nonempty_iff_isSemireal : Nonempty (OrderingSpace F) ↔ IsSemireal F := by
-  refine ⟨fun ⟨P⟩ ↦ isSemireal_iff_not_isSumSq_neg_one.mpr fun h ↦
-    P.isPreordering.neg_one_notMem (P.isPreordering.mem_of_isSumSq h), fun _ ↦ ?_⟩
-  obtain ⟨Q, -, hQ⟩ := (Subsemiring.IsPreordering.sumSq F).exists_le_isOrdering
-  exact ⟨⟨Q, hQ⟩⟩
+  rw [TauCeti.isSemireal_iff_exists_isOrdering]
+  exact ⟨fun ⟨P⟩ ↦ ⟨P.cone, P.isOrdering⟩, fun ⟨Q, hQ⟩ ↦ ⟨⟨Q, hQ⟩⟩⟩
 
 /-- A field has no ordering exactly when `-1` is a sum of squares. -/
 theorem isEmpty_iff_not_isSemireal : IsEmpty (OrderingSpace F) ↔ ¬ IsSemireal F := by

@@ -27,10 +27,18 @@ the Skorokhod space of càdlàg paths.
 * `TauCeti.cadlagModulus_le` and `TauCeti.cadlagModulus_lt_iff`: the modulus is at most the
   oscillation of every admissible partition, and it is less than `c` exactly when some admissible
   partition has oscillation less than `c`.
+* `TauCeti.cadlagModulus_le_ediam_image_Ico` and `TauCeti.cadlagModulus_le_ediam_range`: for
+  `T > 0` the modulus is at most the diameter of the set of values on `[0, L)`, if `T ≤ L` and
+  `δ < L`, and at most the diameter of the range. In particular, it vanishes for constant functions
+  (`TauCeti.cadlagModulus_const`).
+* `Isometry.cadlagModulus_comp`: composing with an isometry does not change the modulus.
 * `TauCeti.le_cadlagModulus_iff`: the modulus is at least `c` exactly when every admissible
   partition has oscillation at least `c`.
 * `TauCeti.le_cadlagModulus_of_le_edist`: two jumps at most `δ` apart, the first possibly at time
   `0`, bound the modulus from below.
+* `TauCeti.exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt`: if the modulus is less than `c`,
+  then every time before `T` follows or lies in an interval of length `δ` on which the values are
+  within `c` of the value at that time.
 * `TauCeti.monotone_cadlagModulus` and `TauCeti.monotoneOn_cadlagModulus`: the modulus is
   nondecreasing in `δ`, and in `T` on `T > 0`.
 * `TauCeti.tendsto_cadlagModulus_nhdsLT`: the modulus is left-continuous in `T` at every horizon
@@ -83,6 +91,34 @@ theorem cadlagModulus_le {n : ℕ} {p : ℕ → ℝ≥0} (hp0 : p 0 = 0)
     cadlagModulus f δ T ≤ ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1))) :=
   iInf_le_of_le n <| iInf_le_of_le p <| iInf_le_of_le hp0 <| iInf_le_of_le hgap <|
     iInf_le_of_le hlt <| iInf_le _ hle
+
+/-- **The one-interval partition.** If `0 < T ≤ L` and `δ < L`, then the modulus is at most the
+diameter of the set of values on `[0, L)`. -/
+theorem cadlagModulus_le_ediam_image_Ico {L : ℝ≥0} (hT : 0 < T) (hTL : T ≤ L) (hδL : δ < L) :
+    cadlagModulus f δ T ≤ ediam (f '' Ico 0 L) := by
+  refine (cadlagModulus_le (n := 1) (p := fun k ↦ k * L) (by simp) (fun i hi ↦ ?_)
+    (by simpa using hT) (by simpa using hTL)).trans (iSup₂_le fun i hi ↦ ?_) <;>
+    obtain rfl : i = 0 := by omega
+  · simpa using hδL
+  · simp
+
+/-- For `T > 0` the modulus is at most the diameter of the set of all values. This can fail for
+`T = 0`, where the modulus is `∞`. -/
+theorem cadlagModulus_le_ediam_range (hT : 0 < T) : cadlagModulus f δ T ≤ ediam (range f) :=
+  (cadlagModulus_le_ediam_image_Ico (L := max T (δ + 1)) hT (le_max_left _ _)
+    (lt_max_of_lt_right (lt_add_one δ))).trans (ediam_mono (image_subset_range _ _))
+
+/-- For `T > 0` the modulus of a constant function vanishes. For `T = 0` it is `∞`. -/
+@[simp]
+theorem cadlagModulus_const (e : E) (δ : ℝ≥0) (hT : 0 < T) :
+    cadlagModulus (fun _ ↦ e) δ T = 0 :=
+  nonpos_iff_eq_zero.1 <| (cadlagModulus_le_ediam_range hT).trans (by simp)
+
+/-- Composing with an isometry does not change the modulus. -/
+theorem _root_.Isometry.cadlagModulus_comp {E' : Type*} [PseudoEMetricSpace E'] {g : E → E'}
+    (hg : Isometry g) (f : ℝ≥0 → E) (δ T : ℝ≥0) :
+    cadlagModulus (g ∘ f) δ T = cadlagModulus f δ T := by
+  simp only [cadlagModulus, image_comp, hg.ediam_image]
 
 /-- The modulus is less than `c` iff some admissible partition has all its oscillations
 `ediam (f '' [p i, p (i + 1)))` less than `c`. -/
@@ -246,6 +282,18 @@ private theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
     (le_iSup₂_of_le (f := fun j (_ : j < n) ↦ ediam (f '' Ico (p j) (p (j + 1)))) i hi
       le_rfl).trans_lt h
 
+/-- **A small modulus makes every value close to those on an interval of length `δ`.** If
+`w'(f, δ, T) < c` and `t < T`, then some interval `[a, a + δ]` with `a ≤ t` carries only values
+within `c` of `f t`. The time `t` need not lie in this interval. -/
+theorem exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt (h : cadlagModulus f δ T < c) {t : ℝ≥0}
+    (ht : t < T) : ∃ a ≤ t, ∀ s ∈ Icc a (a + δ), edist (f s) (f t) < c := by
+  obtain ⟨n, p, hp0, hgap, -, hle, hosc⟩ := cadlagModulus_lt_iff.1 h
+  obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
+    Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, ht.trans_le hle⟩
+  rw [Finset.mem_range] at hkn
+  exact ⟨p k, hk, fun s hs ↦
+    edist_lt_of_iSup_ediam_lt hosc hkn ⟨hs.1, hs.2.trans_lt (hgap k hkn)⟩ ⟨hk, hk'⟩⟩
+
 /-- **A function with vanishing modulus is càdlàg.** If `E` is complete and the modulus
 `w'(f, 0, T)` vanishes for every `T > 0`, then `f` is càdlàg. Since the modulus is nondecreasing
 in `δ`, this applies whenever `w'(f, δ, T) → 0` as `δ ↓ 0`. -/
@@ -334,17 +382,12 @@ pseudometrics this fails: a jump between two points at infinite distance at time
 `w'(f, 1, 2) = ∞`. -/
 theorem _root_.IsCadlag.cadlagModulus_lt_top (hf : IsCadlag f) (δ : ℝ≥0) (hT : 0 < T) :
     cadlagModulus f δ T < ∞ := by
-  -- The one-interval partition `0 < T + δ + 1` is admissible.
-  set L := T + δ + 1
-  have hbdd := isBounded_image_of_isCadlag_of_isCompact hf (isCompact_Icc (a := 0) (b := L))
-  refine (cadlagModulus_le (n := 1) (p := fun k ↦ k * L) (by simp) (fun i hi ↦ ?_)
-    (by simpa using hT) (by simp [L, add_assoc])).trans_lt ?_
-  · obtain rfl : i = 0 := by omega
-    simp only [Nat.cast_zero, zero_mul, zero_add, Nat.cast_one, one_mul, L]
-    exact (lt_add_one δ).trans_le (by simp [add_assoc])
-  · refine lt_of_le_of_lt (iSup₂_le fun i hi ↦ ?_) (isBounded_iff_ediam_ne_top.1 hbdd).lt_top
-    obtain rfl : i = 0 := by omega
-    exact ediam_mono (image_mono fun u hu ↦ ⟨zero_le, by simpa using hu.2.le⟩)
+  have hbdd := isBounded_image_of_isCadlag_of_isCompact hf
+    (isCompact_Icc (a := 0) (b := max T (δ + 1)))
+  exact (cadlagModulus_le_ediam_image_Ico hT (le_max_left _ _)
+    (lt_max_of_lt_right (lt_add_one δ))).trans_lt <|
+      (ediam_mono (image_mono Ico_subset_Icc_self)).trans_lt
+        (isBounded_iff_ediam_ne_top.1 hbdd).lt_top
 
 /-- If the first exit time `0` is followed by a gap, then the threshold `r` is positive: for `r ≤ 0`
 the next exit time would again be `0`. -/

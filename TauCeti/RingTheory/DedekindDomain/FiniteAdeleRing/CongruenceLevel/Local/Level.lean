@@ -183,7 +183,7 @@ theorem isOpen_localLevel1 (v : HeightOneSpectrum R) (e : ℕ) :
     ext g
     simp [mem_localLevel1_iff]
   rw [h]
-  exact (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _).inter
+  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring _).isOpen_range.inter
     ((hB.preimage (hentry 1 0)).inter (hB.preimage ((hentry 1 1).sub continuous_const)))
 
 variable (K) in

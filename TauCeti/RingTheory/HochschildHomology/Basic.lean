@@ -65,6 +65,8 @@ when their difference is the Hochschild boundary of a chain
   following the first one, which relate faces to degeneracies: the simplicial identities.
 * `TauCeti.hochschildChainComplex_d`: the differential of the chain complex is `b`.
 * `TauCeti.hochschildBoundary_tmul_tprod`: the explicit formula for `b` on pure tensors.
+* `TauCeti.hochschildBoundary_self_tmul_tprod`: the formula for `b` with coefficients in the algebra
+  itself, through the faces `TauCeti.hochschildFace` of the cyclic theory.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
@@ -236,6 +238,30 @@ theorem hochschildChainFace_castSucc_succ_tmul_tprod {n : ℕ} (j : Fin n) (m : 
     hochschildChainFace k A M n j.castSucc.succ (m ⊗ₜ tprod k a) =
       m ⊗ₜ tprod k (Fin.contractNth j.castSucc (· * ·) a) := by
   rw [hochschildChainFace_tmul_tprod, hochschildBimoduleCofaceFun_castSucc_succ]
+
+/-- A Hochschild face of a chain `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁` with coefficients in the algebra itself is the
+corresponding Hochschild face of the tuple `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildChainFace_self_tmul_tprod {n : ℕ} (i : Fin (n + 2)) (a₀ : A)
+    (a : Fin (n + 1) → A) :
+    hochschildChainFace k A A n i (a₀ ⊗ₜ tprod k a) =
+      hochschildFace i (Fin.cons a₀ a) 0 ⊗ₜ
+        tprod k (Fin.tail (hochschildFace i (Fin.cons a₀ a))) := by
+  induction i using Fin.lastCases with
+  | last =>
+    rw [hochschildChainFace_last_tmul_tprod, hochschildFace_last, Fin.cons_zero, Fin.tail_cons,
+      ← Fin.succ_last, Fin.cons_succ, smul_eq_mul]
+    -- The remaining tuples `(a₁, …, aₙ)` agree entry by entry.
+    exact congrArg (fun b ↦ (a (Fin.last n) * a₀) ⊗ₜ[k] tprod k b)
+      (funext fun j ↦ (Fin.cons_succ (α := fun _ ↦ A) a₀ a j.castSucc).symm)
+  | cast j =>
+    rw [hochschildFace_castSucc]
+    induction j using Fin.cases with
+    | zero =>
+      rw [Fin.castSucc_zero, hochschildChainFace_zero_tmul_tprod, Fin.contractNth_zero_cons,
+        Fin.cons_zero, Fin.tail_cons, op_smul_eq_mul]
+    | succ j =>
+      rw [← Fin.succ_castSucc, hochschildChainFace_castSucc_succ_tmul_tprod,
+        Fin.contractNth_succ_cons, Fin.cons_zero, Fin.tail_cons]
 
 /-- A map applied to a coface formula with values in functions of the coefficient is the coface
 formula of the composite. -/
@@ -444,6 +470,29 @@ theorem hochschildBoundary_tmul_tprod (n : ℕ) (m : M) (a : Fin (n + 1) → A) 
         (-1 : ℤ) ^ (n + 1) • (a (Fin.last n) • m) ⊗ₜ tprod k (Fin.init a) := by
   rw [hochschildBoundary_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
   simp [add_assoc]
+
+/-- The Hochschild boundary out of degree two: `b(m ⊗ x ⊗ y) = m x ⊗ y - m ⊗ x y + y m ⊗ x`. -/
+theorem hochschildBoundary_one_tmul_tprod (m : M) (x y : A) :
+    hochschildBoundary k A M 1 (m ⊗ₜ tprod k ![x, y]) =
+      (op x • m) ⊗ₜ tprod k ![y] - m ⊗ₜ tprod k ![x * y] + (y • m) ⊗ₜ tprod k ![x] := by
+  have h₁ : Fin.contractNth (0 : Fin 1).castSucc (· * ·) ![x, y] = ![x * y] := by
+    ext j
+    fin_cases j
+    rfl
+  have h₂ : Fin.init ![x, y] = ![x] := by
+    ext j
+    fin_cases j
+    rfl
+  rw [hochschildBoundary_tmul_tprod, Fin.sum_univ_one, h₁, h₂]
+  simp [sub_eq_add_neg]
+
+/-- The Hochschild boundary of a chain `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁` with coefficients in the algebra itself
+is the alternating sum of the Hochschild faces of the tuple `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildBoundary_self_tmul_tprod (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
+    hochschildBoundary k A A n (a₀ ⊗ₜ tprod k a) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildFace i (Fin.cons a₀ a) 0 ⊗ₜ[k]
+        tprod k (Fin.tail (hochschildFace i (Fin.cons a₀ a))) := by
+  simp only [hochschildBoundary_apply, hochschildChainFace_self_tmul_tprod]
 
 variable (k A M) [SMulCommClass A Aᵐᵒᵖ M]
 

@@ -93,7 +93,8 @@ at every finite exponent at least one, providing test inputs for sharp frequency
 * `SchwartzMap.fourier_smulLeftCLM_fourierInv_eq`: `𝓕 (g • 𝓕⁻ f) = 𝓕⁻ (g (-·) • 𝓕 f)`.
 * `SchwartzMap.integral_bilin_fourierMultiplierCLM_eq`: the transpose of a Fourier multiplier for
   bilinear pairings has the reflected symbol, `∫ M (T_g f) h = ∫ M f (T_{g (-·)} h)`.
-* `SchwartzMap.fourier_fourier_apply`: `𝓕 (𝓕 f) x = f (-x)`.
+* `SchwartzMap.fourier_fourier`, `SchwartzMap.fourier_fourier_apply`: applying the Fourier
+  transform twice reflects the Schwartz function through the origin.
 * `SchwartzMap.integral_bilin_fourier_fourier`: bilinear Plancherel,
   `∫ M (𝓕 f ξ) (𝓕 g ξ) dξ = ∫ M (f x) (g (-x)) dx`.
 * `SchwartzMap.integral_bilin_fourier_fourier_eq_of_forall_integral_bilin_eq`: an operator with
@@ -371,6 +372,13 @@ variable [NormedSpace ℂ F] [CompleteSpace F] {G K : Type*} [NormedAddCommGroup
 theorem fourier_fourier_apply (f : 𝓢(E, F)) (x : E) : 𝓕 (𝓕 f) x = f (-x) := by
   have h := fourierInv_apply_eq_fourier_neg (𝓕 f) (-x)
   rwa [neg_neg, fourierInv_fourier_eq, eq_comm] at h
+
+/-- Applying the Fourier transform twice to a Schwartz function gives its pullback by negation. -/
+theorem fourier_fourier (f : 𝓢(E, F)) :
+    𝓕 (𝓕 f) = compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f := by
+  ext x
+  simp
 
 /-- **Bilinear Plancherel**: the bilinear pairing of the Fourier transforms of two Schwartz
 functions is the pairing of the first with the reflection of the second,

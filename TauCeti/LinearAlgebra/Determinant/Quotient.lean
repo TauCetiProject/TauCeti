@@ -25,12 +25,17 @@ three terms: the determinant on `M` is the product of the determinants on `M'` a
 the form in which it is applied to sequences of modules with an action, where the submodule and
 the quotient are given as modules in their own right rather than as `range i` and `M ⧸ range i`.
 
+If a submodule and its quotient are free, then two endomorphisms that preserve
+the submodule and agree on both terms have equal determinants.
+
 ## Main results
 
 * `LinearMap.det_mapQ_of_isCompl`: the determinant of the endomorphism induced on `M ⧸ p` is the
   determinant of the compression to a complement of `p`.
 * `LinearMap.det_eq_det_mul_det_of_exact`: the determinant is multiplicative along a short exact
   sequence of free modules.
+* `LinearMap.det_eq_of_eqOn_of_sub_mem` compares determinants when the two maps
+  agree on a free invariant submodule and its free quotient.
 -/
 
 public section
@@ -93,5 +98,27 @@ theorem det_eq_det_mul_det_of_exact [Module.Finite R M] [Module.Free R M'] [Modu
     simpa [e''] using congr($hf'' x)
 
 end Exact
+
+/-- Suppose that `T` and `M ⧸ T` are free. Two endomorphisms that preserve `T`,
+agree on `T` and induce the same map on `M ⧸ T` have the same determinant. -/
+theorem det_eq_of_eqOn_of_sub_mem {T : Submodule R M}
+    [Module.Free R T] [Module.Free R (M ⧸ T)]
+    {A B : Module.End R M} (ha : ∀ x ∈ T, A x ∈ T)
+    (he : Set.EqOn A B (T : Set M)) (hq : ∀ x, A x - B x ∈ T) :
+    A.det = B.det := by
+  by_cases h : Module.Finite R M
+  case neg => rw [det_eq_one_of_not_module_finite h, det_eq_one_of_not_module_finite h]
+  have hT : T.subtype ∘ₗ A.restrict ha = A ∘ₗ T.subtype :=
+    subtype_comp_restrict ha
+  have hQ : T.mapQ T A ha ∘ₗ T.mkQ = T.mkQ ∘ₗ A :=
+    T.mapQ_mkQ T A
+  refine (det_eq_det_mul_det_of_exact T.injective_subtype (exact_subtype_mkQ T)
+    T.mkQ_surjective hT.symm hQ.symm).trans ?_
+  symm
+  apply det_eq_det_mul_det_of_exact T.injective_subtype (exact_subtype_mkQ T) T.mkQ_surjective
+  · rw [hT]
+    exact LinearMap.ext fun x ↦ (he x.property).symm
+  · rw [hQ]
+    exact LinearMap.ext fun x ↦ ((Submodule.Quotient.eq T).mpr (hq x)).symm
 
 end LinearMap
