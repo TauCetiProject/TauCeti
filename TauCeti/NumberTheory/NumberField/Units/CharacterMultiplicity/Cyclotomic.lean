@@ -26,9 +26,10 @@ This file computes the `ω⁻¹`-eigenspace of the units of `L`, which receives 
 * Over `ℤ_p`, the eigenspace of `ℤ_p ⊗[ℤ] (𝓞 L)ˣ` for the Teichmüller lift of `ω⁻¹` has rank
   `r₂(F)`.
 * Modulo `p`, the eigenspace of `k ⊗[ℤ] (𝓞 L)ˣ` for `ω⁻¹` has dimension `r₂(F)`, except that it has
-  dimension `r₂(F) + 1` when `ω⁻¹ = ω`, that is, when `L/F` is quadratic. The class of `ζ_p`, on
-  which the Galois group acts by `ω`, then lies in the eigenspace. If `p` is prime to the
-  discriminant of `F` then `[L : F] = p - 1`, so the exception occurs exactly for `p = 3`.
+  dimension `r₂(F) + 1` when `ω⁻¹ = ω`, that is, when `L/F` is quadratic. The class of a
+  generator of the roots of unity of `L` is nonzero, and the Galois group acts on it by `ω`, so it
+  then lies in the eigenspace. If `p` is prime to the discriminant of `F` then `[L : F] = p - 1`,
+  so the exception occurs exactly for `p = 3`.
 
 For `F = ℚ` the eigenspace modulo `p` is zero for `p ≥ 5` and is a line for `p = 3`, although
 `r₂(ℚ) = 0`.
