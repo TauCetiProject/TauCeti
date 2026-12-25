@@ -10,11 +10,14 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Linear symmetric hyperbolic systems
@@ -25,7 +28,8 @@ coefficients and a uniform positive lower bound for the time coefficient. A clas
 is jointly `C¹` on the closed time slab and satisfies the forced equation on its interior.
 Symmetric hyperbolicity makes the time coefficient positive definite, and a change of unknown
 `u = P v` yields the expression with coefficients `A0 * P`, `A j * P` and a collected
-zeroth-order coefficient.
+zeroth-order coefficient. If the coefficients are continuous, the source of a classical solution
+extends continuously from the open slab to the closed one.
 
 ## References
 
@@ -116,6 +120,15 @@ theorem matDx_eq_fderiv_apply
   rw [matDx_apply, h.fderiv]
   simp
 
+/-- The entrywise spatial derivatives of a jointly `C¹` matrix coefficient are jointly
+continuous. -/
+theorem continuous_matDx
+    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
+    (hM : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (j : Fin n) :
+    Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ matDx M j p.1 p.2 := by
+  simp only [matDx_eq_fderiv_apply (hM.differentiable one_ne_zero _)]
+  exact (hM.continuous_fderiv one_ne_zero).clm_apply continuous_const
+
 /-- The time derivative of a constant matrix coefficient vanishes. -/
 @[simp] theorem matDt_const (M : Matrix (Fin N) (Fin N) ℝ) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : matDt (fun _ _ ↦ M) t x = 0 := by
@@ -192,6 +205,12 @@ theorem LinearSystem.IsSymmetricHyperbolic.posDef_A0 {S : LinearSystem n N}
   simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (hS.posSemidef_sub t x)
     (Matrix.PosDef.one.smul ((S.isSymmetricHyperbolic_iff lowerBound).mp hS).1)
 
+/-- Under symmetric hyperbolicity the quadratic form of the time coefficient is nonnegative. -/
+theorem LinearSystem.IsSymmetricHyperbolic.dotProduct_A0_nonneg {S : LinearSystem n N}
+    {lowerBound : ℝ} (hS : S.IsSymmetricHyperbolic lowerBound) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) (ξ : Fin N → ℝ) : 0 ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ) := by
+  simpa only [star_trivial] using (hS.posDef_A0 t x).posSemidef.dotProduct_mulVec_nonneg ξ
+
 /-- The bound of the spatial principal symbol by the time coefficient with constant `c`. -/
 def LinearSystem.IsPropagationSpeed (S : LinearSystem n N) (c : ℝ) : Prop :=
   0 ≤ c ∧ ∀ t x (direction : EuclideanSpace ℝ (Fin n)), ‖direction‖ ≤ 1 →
@@ -206,6 +225,11 @@ theorem LinearSystem.isPropagationSpeed_iff (S : LinearSystem n N) (c : ℝ) :
           |ξ ⬝ᵥ ((∑ j : Fin n, direction j • S.A j t x) *ᵥ ξ)| ≤
             c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) :=
   Iff.rfl
+
+/-- A propagation speed is nonnegative. -/
+theorem LinearSystem.IsPropagationSpeed.nonneg {S : LinearSystem n N} {c : ℝ}
+    (hc : S.IsPropagationSpeed c) : 0 ≤ c :=
+  ((S.isPropagationSpeed_iff c).1 hc).1
 
 /-- A speed `c` bounds the spatial part of the symbol from below:
 `0 ≤ c ⟪A⁰ξ, ξ⟫ + Σⱼ wⱼ ⟪Aʲξ, ξ⟫` for every direction `‖w‖ ≤ 1`. -/
@@ -359,6 +383,37 @@ theorem contDiff_space (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T) :
   contDiff_iff_contDiffAt.2 fun x ↦
     (hu.contDiffOn.contDiffAt (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)).comp x
       (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- For a classical solution `u`, every directional derivative of `u` in `(t, x)`, taken within the
+closed slab, is continuous on the closed slab. -/
+theorem continuousOn_fderivWithin_uncurry_apply (hu : S.IsClassicalSolution F T u) (hT : 0 < T)
+    (v : ℝ × EuclideanSpace ℝ (Fin n)) :
+    ContinuousOn (fun p ↦ fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ) p v) (Icc 0 T ×ˢ univ) :=
+  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
+    le_rfl).clm_apply continuousOn_const
+
+/-- The source of a classical solution agrees on the open slab with a function continuous on the
+closed slab, when the coefficients are jointly continuous: there `F = S.apply u`, and the first
+derivatives of `u` extend continuously to the closed slab. -/
+theorem exists_continuousOn_eq_source (hu : S.IsClassicalSolution F T u)
+    (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 p.1 p.2)
+    (hA : ∀ j, Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A j p.1 p.2)
+    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
+    ∃ G : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ),
+      ContinuousOn (uncurry G) (Icc 0 T ×ˢ univ) ∧ ∀ t ∈ Ioo 0 T, G t = F t := by
+  rcases le_or_gt T 0 with hT | hT
+  · exact ⟨0, continuousOn_const, fun t ht ↦ absurd (ht.1.trans ht.2) hT.not_gt⟩
+  let D := fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ)
+  have hD := hu.continuousOn_fderivWithin_uncurry_apply hT
+  refine ⟨fun t x ↦ S.A0 t x *ᵥ D (t, x) (1, 0) +
+      (∑ j, S.A j t x *ᵥ D (t, x) (0, EuclideanSpace.single j 1)) + S.B t x *ᵥ u t x,
+    ((hA0.continuousOn.matrix_mulVec (hD _)).add (continuousOn_finsetSum _ fun j _ ↦
+      (hA j).continuousOn.matrix_mulVec (hD _))).add
+      (hB.continuousOn.matrix_mulVec hu.contDiffOn.continuousOn),
+    fun t ht ↦ funext fun x ↦ ?_⟩
+  rw [← hu.apply_eq ht x, S.apply_eq_fderiv_uncurry (hu.differentiableAt_uncurry ht x)]
+  simp only [D, fderivWithin_of_mem_nhds
+    (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)]
 
 /-- Adding classical solutions adds their forcing terms. -/
 theorem add (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution G T v) :
