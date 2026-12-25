@@ -52,6 +52,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Subalgebra.toSubmodule_comap_includeRight`: the underlying submodule of the inverse image of a
   subalgebra under `s ↦ 1 ⊗ s`.
 * `Subalgebra.baseChange_bot`: the base change of the bottom subalgebra is the bottom subalgebra.
+* `Subalgebra.baseChange_adjoin`: base change commutes with `Algebra.adjoin`.
 * `AlgHom.lTensor_toLinearMap_apply`: `f.toLinearMap.lTensor S` is
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
@@ -235,6 +236,27 @@ theorem Subalgebra.baseChange_bot {R S : Type*} [CommSemiring R] [Semiring S] [A
         Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
     simpa [this] using (⊥ : Subalgebra T (T ⊗[R] S)).algebraMap_mem (r • t)
   | add x y hx hy => simpa using add_mem hx hy
+
+/-- Base change commutes with `Algebra.adjoin`. -/
+@[simp]
+theorem Subalgebra.baseChange_adjoin {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    (T : Type*) [CommSemiring T] [Algebra R T] (s : Set S) :
+    (Algebra.adjoin R s).baseChange T =
+      Algebra.adjoin T (Algebra.TensorProduct.includeRight '' s) := by
+  refine le_antisymm ?_ ?_
+  · rw [← Subalgebra.toSubmodule.le_iff_le, Subalgebra.toSubmodule_baseChange,
+      Algebra.adjoin_eq_span, Submodule.baseChange_span, Submodule.span_le]
+    rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, TensorProduct.mk_apply]
+    induction hx using Submonoid.closure_induction with
+    | mem y hy => exact Algebra.subset_adjoin ⟨y, hy, rfl⟩
+    | one => exact one_mem _
+    | mul x y _ _ hx hy =>
+      rw [← mul_one (1 : T), ← Algebra.TensorProduct.tmul_mul_tmul]
+      exact mul_mem hx hy
+  · rw [Algebra.adjoin_le_iff]
+    rintro _ ⟨a, ha, rfl⟩
+    exact Subalgebra.tmul_mem_baseChange (Algebra.subset_adjoin ha) 1
 
 /-- Base change of the underlying linear map of an algebra map is the base change of the
 algebra map. -/
