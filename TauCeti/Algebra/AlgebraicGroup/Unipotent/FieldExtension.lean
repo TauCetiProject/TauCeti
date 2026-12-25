@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
-public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.BaseChange
 
 /-!
 # Unipotence and extension of the base field
@@ -22,10 +22,10 @@ exactly when `G_K`, with coordinate Hopf algebra `K ⊗[k] H`, is unipotent (Mil
   restriction of scalars (`TauCeti.Comodule.restrictScalars`), possibly infinite-dimensional over
   `k`, with the same fixed vectors (`TauCeti.Comodule.mem_fixedSubcomodule_restrictScalars_iff`).
   A unipotent group fixes a nonzero vector of every nonzero comodule, of any dimension.
-* If `G_K` is unipotent, so is `G`: for a nonzero `H`-comodule `M`, the fixed vectors of `M` are
-  the kernel of `φ : m ↦ ρ(m) - m ⊗ 1`, and those of `K ⊗[k] M` (`TauCeti.Comodule.baseChange`)
-  are the kernel of `id_K ⊗ φ`. If `φ` were injective, so would be `id_K ⊗ φ`, since `K` is flat
-  over `k`, and `K ⊗[k] M` would have no nonzero fixed vector.
+* If `G_K` is unipotent, so is `G`: for a nonzero `H`-comodule `M`, the fixed vectors of
+  `K ⊗[k] M` (`TauCeti.Comodule.baseChange`) are the scalar extension of the fixed vectors of `M`,
+  since `K` is flat over `k` (`TauCeti.Comodule.baseChange_fixedSubcomodule`). If `M` had no nonzero
+  fixed vector, neither would `K ⊗[k] M`.
 
 No finiteness of `H` is needed in either direction.
 
@@ -46,7 +46,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open Comodule TensorProduct.AlgebraTensorModule
+open Comodule
 
 universe u v w
 
@@ -77,22 +77,10 @@ theorem unipotentCommHopfAlgProperty.of_baseChange
   refine (unipotentCommHopfAlgProperty_iff k _).mpr fun M _ _ _ _ _ ↦ ?_
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
   have : Nontrivial (K ⊗[k] M) := Module.FaithfullyFlat.lTensor_nontrivial k K M
-  obtain ⟨v, hv, hvc⟩ := hasNonzeroFixedVector_iff.mp
-    (hH.hasNonzeroFixedVector (M := K ⊗[k] M))
-  by_contra hM
-  have hφ : Function.Injective (coactSubTmulOne k H M) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro m hm
-    by_contra hm0
-    refine hM (hasNonzeroFixedVector_iff.mpr ⟨m, hm0, ?_⟩)
-    simpa [sub_eq_zero] using hm
-  refine hv (Module.Flat.lTensor_preserves_injective_linearMap (M := K)
-    (coactSubTmulOne k H M) hφ ?_)
-  rw [map_zero, coactSubTmulOne_def, LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero]
-  apply (distribBaseChange k K M H).injective
-  rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor,
-    distribBaseChange_baseChange_mk_flip, ← Algebra.TensorProduct.one_def, ← hvc, baseChange_coact,
-    baseChangeCoact_apply]
+  refine hasNonzeroFixedVector_iff_fixedSubcomodule_ne_bot.mpr fun hM ↦
+    hasNonzeroFixedVector_iff_fixedSubcomodule_ne_bot.mp
+      (hH.hasNonzeroFixedVector (M := K ⊗[k] M)) (Subcomodule.toSubmodule_eq_bot.mp ?_)
+  rw [← baseChange_fixedSubcomodule, hM, Subcomodule.bot_toSubmodule, Submodule.baseChange_bot]
 
 /-- **Unipotence is invariant under extension of the base field** (Milne, Corollary 14.9):
 `K ⊗[k] H` is unipotent over `K` exactly when `H` is unipotent over `k`. -/

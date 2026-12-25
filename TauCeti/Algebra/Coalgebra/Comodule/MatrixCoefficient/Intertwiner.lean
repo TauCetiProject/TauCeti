@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 
 /-!
 # Intertwiners and coefficient matrices
@@ -49,9 +50,7 @@ theorem map_coact_iff_coefficientMatrix (b : Basis ι R M) (c : Basis κ R N)
       TensorProduct.equivFinsuppOfBasisLeft c (coact (R := R) (C := A) (f (b j))) i =
         (coefficientMatrix (C := A) c *
           (LinearMap.toMatrix b c f).map (algebraMap R A)) i j := by
-    rw [← c.sum_repr (f (b j))]
-    simp only [map_sum, map_smul, coact_basis_eq_sum_coefficientMatrix c]
-    simp [Finsupp.single_apply, Matrix.mul_apply, LinearMap.toMatrix_apply,
+    simp [equivFinsuppOfBasisLeft_coact, Matrix.mul_apply, LinearMap.toMatrix_apply,
       Algebra.smul_def, Algebra.commutes]
   constructor
   · intro h
@@ -72,24 +71,10 @@ coefficient matrix of `b` fixes the coordinate vector `x`, extended to the coeff
 theorem coact_equivFun_symm_eq_tmul_one_iff (b : Basis ι R M) (x : ι → R) :
     coact (R := R) (C := A) (b.equivFun.symm x) = b.equivFun.symm x ⊗ₜ[R] (1 : A) ↔
       (coefficientMatrix (C := A) b).mulVec (algebraMap R A ∘ x) = algebraMap R A ∘ x := by
-  classical
-  have hl (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
-      (coact (R := R) (C := A) (b.equivFun.symm x)) i =
-        (coefficientMatrix (C := A) b).mulVec (algebraMap R A ∘ x) i := by
-    simp [Basis.equivFun_symm_apply, coact_basis_eq_sum_coefficientMatrix, Matrix.mulVec,
-      dotProduct, Finsupp.single_apply, Algebra.smul_def, Algebra.commutes]
-  have hr (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
-      (b.equivFun.symm x ⊗ₜ[R] (1 : A)) i = algebraMap R A (x i) := by
-    simp [Basis.equivFun_symm_apply, TensorProduct.sum_tmul, Finsupp.single_apply,
-      Algebra.algebraMap_eq_smul_one]
-  constructor
-  · intro h
-    ext i
-    rw [← hl, h, hr, Function.comp_apply]
-  · intro h
-    apply (TensorProduct.equivFinsuppOfBasisLeft b).injective
-    ext i
-    rw [hl, h, hr, Function.comp_apply]
+  rw [← LinearMap.lTensor_id_apply M A (coact _), ← LinearMap.mem_semiInvariants,
+    b.equivFun_symm_mem_semiInvariants_iff, funext_iff]
+  simp only [LinearMap.id_apply, Matrix.mulVec, dotProduct, Function.comp_apply, Algebra.smul_def,
+    Algebra.commutes, one_mul]
 
 end Module.Basis
 
