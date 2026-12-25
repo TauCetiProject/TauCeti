@@ -196,10 +196,8 @@ neighbourhood on which the entire archimedean slice is constant. -/
 theorem isLocallyConstant_slice (f : adelicSmoothFunctions I G D) :
     IsLocallyConstant fun t ↦ slice I G t f := by
   obtain ⟨J, h⟩ := mem_iff.mp f.property
-  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun t ↦ ?_
-  have hU : IsOpen ((t⁻¹ * ·) ⁻¹' (J : Set D)) := J.isOpen.preimage (continuous_const_smul t⁻¹)
-  filter_upwards [hU.mem_nhds (by simp [one_mem])] with x hx
-  simpa using mem_level_iff_slice_mul.mp h t (t⁻¹ * x) hx
+  exact isLocallyConstant_of_le_rightTranslationStabilizer J.isOpen fun u hu ↦
+    mem_rightTranslationStabilizer.mpr fun t ↦ mem_level_iff_slice_mul.mp h t u hu
 
 /-- With continuous left multiplication on `D`, local constancy of the slices
 in the finite variable gives joint continuity. -/

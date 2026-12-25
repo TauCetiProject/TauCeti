@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
 /-!
@@ -26,6 +27,9 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
 * `TauCeti.QuadraticForm.coefficientMatrix_splitForm_map`: the coefficients of `q_l` over `R` map to
   those of `q_l` over `A`, the hypothesis of the base-change results for orthogonal group schemes.
 * `TauCeti.QuadraticForm.splitForm_two`: `q₂ = xy`.
+* `TauCeti.QuadraticForm.splitForm_two_mul_add_one_apply`,
+  `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq`: `q_{2n+1}` is the orthogonal
+  sum of `q_{2n}` in the outer coordinates and the square of the middle coordinate.
 -/
 
 public section
@@ -67,6 +71,52 @@ theorem splitForm_two : splitForm R 2 = QuadraticMap.proj 0 1 := by
   rw [splitForm_apply, Fin.sum_univ_two]
   have h0 : (Fin.rev 0 : Fin 2) = 1 := by decide
   simp [h0]
+
+/-- The split form `q_{2n+1}` is `q_{2n}` in the outer coordinates plus the square of the middle
+coordinate `x_n`. -/
+theorem splitForm_two_mul_add_one_apply {n : ℕ} (x : Fin (2 * n + 1) → R) :
+    splitForm R (2 * n + 1) x =
+      splitForm R (2 * n) (fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i)) +
+        x ⟨n, by omega⟩ * x ⟨n, by omega⟩ := by
+  set m : Fin (2 * n + 1) := ⟨n, by omega⟩ with hm
+  have hrev_m : m.rev = m := by
+    ext
+    simp only [hm, Fin.val_rev]
+    omega
+  have hlt (i : Fin (2 * n)) : 2 * (m.succAbove i : ℕ) < 2 * n + 1 ↔ 2 * (i : ℕ) < 2 * n := by
+    simp only [Fin.succAbove, hm, Fin.lt_def, Fin.val_castSucc]
+    split_ifs with h
+    · simp only [Fin.val_castSucc]
+      omega
+    · simp only [Fin.val_succ]
+      omega
+  have hrev (i : Fin (2 * n)) : (m.succAbove i).rev = m.succAbove i.rev := by
+    rw [Fin.rev_succAbove, hrev_m]
+  rw [splitForm_apply, splitForm_apply, Fin.sum_univ_succAbove _ m, hrev_m,
+    ite_eq_left (by simp [hm]), add_comm]
+  simp only [hlt, hrev]
+
+/-- **The split form of odd rank is `q_{2n} ⊥ z²`.** The isometry separates the middle coordinate
+`x_n` from the outer coordinates. -/
+def splitFormTwoMulAddOneIsometryEquivProdSq (n : ℕ) :
+    (splitForm R (2 * n + 1)).IsometryEquiv ((splitForm R (2 * n)).prod QuadraticMap.sq) where
+  toLinearEquiv :=
+    ((Fin.insertNthEquiv (fun _ ↦ R) (⟨n, by omega⟩ : Fin (2 * n + 1))).symm.toLinearEquiv
+      { map_add := fun x y ↦ by ext <;> simp [Fin.removeNth]
+        map_smul := fun c x ↦ by ext <;> simp [Fin.removeNth] }).trans (LinearEquiv.prodComm R _ _)
+  map_app' x := by
+    have hx : Fin.removeNth ⟨n, by omega⟩ x =
+        fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) := by
+      ext i
+      rw [Fin.removeNth_apply]
+    simp [splitForm_two_mul_add_one_apply, Equiv.toLinearEquiv, hx]
+
+/-- The isometry sends `x` to its outer coordinates and its middle coordinate. -/
+@[simp]
+theorem splitFormTwoMulAddOneIsometryEquivProdSq_apply (n : ℕ) (x : Fin (2 * n + 1) → R) :
+    splitFormTwoMulAddOneIsometryEquivProdSq R n x =
+      (fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i), x ⟨n, by omega⟩) :=
+  (rfl)
 
 /-! ### Values on coordinate vectors -/
 
