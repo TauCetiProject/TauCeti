@@ -19,7 +19,7 @@ family along `f` (`TauCeti.IsChartMeasurableMFDeriv`), such as a weak differenti
 and `ω` a continuous form on `N`. The pullback `TauCeti.RoughForm.pullbackAlong f Df ω` is chart
 measurable (`TauCeti.IsChartMeasurableMFDeriv.isChartMeasurableForm_pullbackAlong`): in charts it is
 a continuous function of the coefficient of `ω` at the image point and of the coefficient of `Df`.
-The model of `M` is assumed to be boundaryless.
+The models may have boundary.
 -/
 
 public section
@@ -41,12 +41,12 @@ variable [MeasureSpace E] [BorelSpace E] [IsManifold J 1 N]
 /-- **Measurability.** The pullback of a continuous form along a chart measurable family `Df` of
 linear maps along a continuous map `f` is chart measurable. -/
 theorem IsChartMeasurableMFDeriv.isChartMeasurableForm_pullbackAlong [SecondCountableTopology E]
-    [I.Boundaryless] (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
+    (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
     {ω : RoughForm J N F k} (hω : IsSmoothForm J 0 ω) :
     IsChartMeasurableForm I (RoughForm.pullbackAlong f Df ω) := by
   refine isChartMeasurableForm_iff.2 fun x₀ ↦
     aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain hf (J := J) fun y₀ ↦ ?_
-  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
+  have hΩ := measurableSet_chartPreimageDomain (I := I) (J := J) hf x₀ y₀
   exact ((continuous_fst.compContinuousLinearMap continuous_snd).comp_aestronglyMeasurable
     (((hω.continuousOn_inChartAt_comp hf x₀ y₀).aestronglyMeasurable hΩ).prodMk
       (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))).congr

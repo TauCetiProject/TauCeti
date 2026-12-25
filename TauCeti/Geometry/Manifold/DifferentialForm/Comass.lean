@@ -65,8 +65,10 @@ theorem comass_nonneg (ω : RoughForm I M F k) (x : M) : 0 ≤ comass ν ω x :=
 
 /-- The comass of the zero form is zero. -/
 @[simp]
-theorem comass_zero : comass ν (0 : RoughForm I M F k) = 0 :=
-  funext fun _ ↦ Seminorm.comass_zero
+theorem comass_zero : comass ν (0 : RoughForm I M F k) = 0 := by
+  ext x
+  rw [comass_apply, Pi.zero_apply, ContinuousAlternatingMap.toAlternatingMap_zero,
+    Seminorm.comass_zero, Pi.zero_apply]
 
 /-- A form and its negative have the same comass. -/
 @[simp]
@@ -146,9 +148,11 @@ theorem norm_apply_le_comass_mul (hν : IsContinuousTangentNorm I M ν) (ω : Ro
 
 /-- **Subadditivity** of the comass, for compatible continuous tangent norms. -/
 theorem comass_add_le (hν : IsContinuousTangentNorm I M ν) (ω η : RoughForm I M F k) (x : M) :
-    comass ν (ω + η) x ≤ comass ν ω x + comass ν η x :=
-  let ⟨_, hω⟩ := exists_norm_apply_le hν ω x
-  Seminorm.comass_add_le (η := (η x).toAlternatingMap) hω
+    comass ν (ω + η) x ≤ comass ν ω x + comass ν η x := by
+  obtain ⟨_, hω⟩ := exists_norm_apply_le hν ω x
+  rw [comass_apply, comass_apply, comass_apply, Pi.add_apply,
+    ContinuousAlternatingMap.toAlternatingMap_add]
+  exact Seminorm.comass_add_le hω
 
 /-- **Pullback.** For compatible continuous tangent norms and a family `Df` of linear maps along
 `f`, the comass of the pullback of a `k`-form satisfies `|f^*ω| ≤ (|ω| ∘ f) ‖Df‖^k`. -/

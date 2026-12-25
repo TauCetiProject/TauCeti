@@ -21,8 +21,7 @@ Let `M` and `N` carry compatible continuous tangent norms `ν` and `ν'`
 `Df x : T_xM →L[ℝ] T_{f x}N` be a chart measurable family along `f`
 (`TauCeti.IsChartMeasurableMFDeriv`), such as a weak differential of a Sobolev map. The function
 `TauCeti.mfderivNorm ν ν' f Df`, written `‖Df‖` below, is `x ↦ ‖Df x‖`, the operator norm for `ν x`
-and `ν' (f x)`. This file proves that it is measurable. The model of `M` is assumed to be
-boundaryless.
+and `ν' (f x)`. This file proves that it is measurable. The models may have boundary.
 
 * `TauCeti.IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm`: when the model of `M` is
   second countable, `‖Df‖` is chart almost-everywhere measurable.
@@ -55,7 +54,7 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
   {ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)} {ν' : ∀ y : N, Seminorm ℝ (TangentSpace J y)}
 
-variable [MeasureSpace E] [BorelSpace E] [IsManifold I 1 M] [IsManifold J 1 N] [I.Boundaryless]
+variable [MeasureSpace E] [BorelSpace E] [IsManifold I 1 M] [IsManifold J 1 N]
 
 /-- **Measurability.** For a continuous map `f` and a chart measurable family `Df` along `f`, the
 function `‖Df‖` is chart almost-everywhere measurable. -/
@@ -67,7 +66,7 @@ theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
     aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain hf (J := J) fun y₀ ↦ ?_
   -- On the part of the chart target that `f` maps into the chart source at `y₀`, `‖Df‖` is a
   -- continuous function of the point and of the chart expression of `Df`.
-  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
+  have hΩ := measurableSet_chartPreimageDomain (I := I) (J := J) hf x₀ y₀
   refine (((continuousOn_extChartAt_symm x₀).mono fun _ hy ↦
     (mem_chartPreimageDomain.1 hy).1).aestronglyMeasurable_comp₂ hΩ
       (G := fun x (T : E →L[ℝ] E') ↦
@@ -80,7 +79,7 @@ theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
 
 /-- **Measurability for density measures.** For a continuous map `f` and a chart measurable family
 `Df` along `f`, the function `‖Df‖` is almost everywhere strongly measurable for every positive
-continuous density measure on a Lindelöf manifold with boundaryless finite-dimensional model. -/
+continuous density measure on a Lindelöf manifold with finite-dimensional model. -/
 theorem IsChartMeasurableMFDeriv.aestronglyMeasurable_mfderivNorm
     [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure] [LindelofSpace M]
     [MeasurableSpace M] [BorelSpace M] {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ)

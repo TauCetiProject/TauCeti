@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 public import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap
 public import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
@@ -26,8 +28,16 @@ on the chart target. The form is
 
 for the measure `volume` on the model. Neither a metric nor a measure on `M` enters.
 
+Both notions are closed under linear operations, linear maps of the coefficients, wedge products and
+multiplication by functions.
+
 ## Main results
 
+* `TauCeti.isChartMeasurableForm_ofFunction_iff`, `TauCeti.memLpLocForm_ofFunction_iff`: on forms of
+  degree zero these are the notions for functions.
+* `TauCeti.IsChartMeasurableForm.wedgeWith`, `TauCeti.MemLpLocForm.wedgeWith`: wedge products of
+  chart measurable forms are chart measurable, and **Hölder's inequality**: the wedge product of a
+  locally `Lᵖ` and a locally `L^q` form is locally `Lʳ` for `1/r = 1/p + 1/q`.
 * `TauCeti.IsChartMeasurableForm.congr_ae`, `TauCeti.MemLpLocForm.congr_ae`: both notions are
   unchanged when the form is changed on a null set of `M` (`TauCeti.Manifold.ae`).
 * `TauCeti.IsSmoothForm.memLpLocForm`: continuous forms are locally `Lᵖ` for every `p`.
@@ -45,10 +55,11 @@ open scoped ENNReal Manifold Topology
 
 namespace TauCeti
 
-variable {E H M F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
+variable {E H M F G F₁ F₂ F₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-  {k : ℕ} {p q : ℝ≥0∞} {ω η : RoughForm I M F k}
+  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {k l : ℕ} {p q r : ℝ≥0∞} {ω η : RoughForm I M F k}
 
 variable (I) in
 /-- A rough form on a manifold is *chart measurable* when its coordinate expression in every
@@ -156,6 +167,67 @@ theorem MemLpLocForm.mono_exponent [IsFiniteMeasureOnCompacts (volume : Measure 
 theorem MemLpLocForm.isChartMeasurableForm [FiniteDimensional ℝ E]
     (hω : MemLpLocForm I p ω) : IsChartMeasurableForm I ω :=
   fun x₀ ↦ (hω x₀).aestronglyMeasurable_restrict (isLocallyClosed_extChartAt_target x₀)
+
+/-! ### Forms of degree zero -/
+
+/-- The degree-zero form of a function `a` is chart measurable exactly when `a` is almost everywhere
+strongly measurable in every preferred chart. -/
+theorem isChartMeasurableForm_ofFunction_iff {a : M → F} :
+    IsChartMeasurableForm I (RoughForm.ofFunction I a) ↔ ∀ x₀ : M, AEStronglyMeasurable
+      (a ∘ (extChartAt I x₀).symm) (volume.restrict (extChartAt I x₀).target) := by
+  refine isChartMeasurableForm_iff.trans (forall_congr' fun x₀ ↦ ?_)
+  rw [RoughForm.inChartAt_ofFunction]
+  exact (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E F (Fin 0)).isometry.isEmbedding
+    |>.aestronglyMeasurable_comp_iff
+
+/-- The degree-zero form of a function is locally `Lᵖ` exactly when the function is. -/
+@[simp]
+theorem memLpLocForm_ofFunction_iff {a : M → F} :
+    MemLpLocForm I p (RoughForm.ofFunction I a) ↔ MemLpLocM I p a := by
+  refine memLpLocForm_iff.trans (.trans (forall_congr' fun x₀ ↦ ?_) memLpLocM_iff.symm)
+  rw [RoughForm.inChartAt_ofFunction]
+  exact (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E F (Fin 0)).toContinuousLinearEquiv
+    |>.comp_memLpLoc_iff
+
+/-! ### Products -/
+
+/-- The wedge product of chart measurable forms, for a bounded bilinear pairing of the coefficients,
+is chart measurable. -/
+theorem IsChartMeasurableForm.wedgeWith {φ : RoughForm I M F₁ k} {ψ : RoughForm I M F₂ l}
+    (hφ : IsChartMeasurableForm I φ) (hψ : IsChartMeasurableForm I ψ)
+    (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) : IsChartMeasurableForm I (φ.wedgeWith μ ψ) := fun x₀ ↦ by
+  simpa only [← RoughForm.inChartAt_wedgeWith, ContinuousAlternatingMap.pairedWedgeCLM_apply] using
+    (ContinuousAlternatingMap.pairedWedgeCLM μ).aestronglyMeasurable_comp₂ (hφ x₀) (hψ x₀)
+
+/-- **Hölder's inequality** for wedge products: for `1/r = 1/p + 1/q` and a bounded bilinear pairing
+of the coefficients, the wedge product of a locally `Lᵖ` and a locally `L^q` form is locally `Lʳ`.
+Continuous forms are locally `L^∞` (`TauCeti.IsSmoothForm.memLpLocForm`). -/
+theorem MemLpLocForm.wedgeWith [ENNReal.HolderTriple p q r] {φ : RoughForm I M F₁ k}
+    {ψ : RoughForm I M F₂ l} (hφ : MemLpLocForm I p φ) (hψ : MemLpLocForm I q ψ)
+    (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) : MemLpLocForm I r (φ.wedgeWith μ ψ) := fun x₀ ↦ by
+  simpa only [← RoughForm.inChartAt_wedgeWith, ContinuousAlternatingMap.pairedWedgeCLM_apply] using
+    ((hφ x₀).clm_comp (ContinuousAlternatingMap.pairedWedgeCLM μ)).clm_apply (r := r) (hψ x₀)
+
+/-- The product of a chart measurable form with a chart almost-everywhere measurable real function
+is chart measurable. -/
+theorem IsChartMeasurableForm.fun_smul {a : M → ℝ} (hω : IsChartMeasurableForm I ω)
+    (ha : IsChartAEMeasurableMap I a) : IsChartMeasurableForm I (fun x ↦ a x • ω x) := fun x₀ ↦ by
+  rw [funext (RoughForm.inChartAt_fun_smul a ω x₀)]
+  exact (isChartAEMeasurableMap_iff.1 ha x₀).aestronglyMeasurable.smul (hω x₀)
+
+/-- **Hölder's inequality** for multiplication by functions: for `1/r = 1/p + 1/q`, the product of a
+locally `Lᵖ` real function and a locally `L^q` form is locally `Lʳ`. -/
+theorem MemLpLocForm.fun_smul [ENNReal.HolderTriple p q r] {a : M → ℝ} (hω : MemLpLocForm I q ω)
+    (ha : MemLpLocM I p a) : MemLpLocForm I r (fun x ↦ a x • ω x) := fun x₀ ↦ by
+  rw [funext (RoughForm.inChartAt_fun_smul a ω x₀)]
+  exact ((memLpLocM_iff.1 ha x₀).clm_comp (ContinuousLinearMap.lsmul ℝ ℝ)).clm_apply (r := r)
+    (hω x₀)
+
+/-- Multiplication by a continuous real function preserves locally `Lᵖ` forms. -/
+theorem MemLpLocForm.continuous_smul [OpensMeasurableSpace E]
+    [IsFiniteMeasureOnCompacts (volume : Measure E)] {a : M → ℝ} (hω : MemLpLocForm I p ω)
+    (ha : Continuous a) : MemLpLocForm I p (fun x ↦ a x • ω x) :=
+  hω.fun_smul (p := ∞) ha.memLpLocM
 
 /-! ### Continuous forms and changes on null sets -/
 

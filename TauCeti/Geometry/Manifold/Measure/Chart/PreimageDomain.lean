@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Measurability in a source chart, tested over the charts of the target
@@ -15,7 +16,9 @@ Let `f : M → N` be a continuous map of manifolds. The target of the chart of `
 by the relatively open sets `TauCeti.chartPreimageDomain I J x₀ y₀ f` of points that `f` maps into
 the chart source at `y₀`, and countably many of them suffice. Hence a map on the chart target that
 is almost everywhere strongly measurable on each of these sets is so on the whole chart target. This
-is how objects along `f` are treated whose coefficients use a chart of `M` and a chart of `N`.
+is how objects along `f` are treated whose coefficients use a chart of `M` and a chart of `N`. The
+sets themselves are measurable (`TauCeti.measurableSet_chartPreimageDomain`). The model of `M` may
+have a boundary.
 -/
 
 public section
@@ -29,6 +32,19 @@ variable {E H M E' H' N β : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
+
+/-- For a continuous map `f`, the part of the chart target at `x₀` that `f` maps into the chart
+source at `y₀` is measurable. For a boundaryless model it is open
+(`TauCeti.isOpen_chartPreimageDomain`). -/
+theorem measurableSet_chartPreimageDomain [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hf : Continuous f) (x₀ : M) (y₀ : N) : MeasurableSet (chartPreimageDomain I J x₀ y₀ f) := by
+  have hset : chartPreimageDomain I J x₀ y₀ f =
+      (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' (f ⁻¹' (extChartAt J y₀).source) := by
+    ext y
+    rw [mem_chartPreimageDomain, mem_inter_iff, mem_preimage, mem_preimage]
+  rw [hset]
+  exact (isChartMeasurable_def _).1
+    (hf.isOpen_preimage _ (isOpen_extChartAt_source y₀)).isChartMeasurable x₀
 
 /-- A map which is almost everywhere strongly measurable on the part of the chart target at `x₀`
 that the continuous map `f` sends into the chart source at `y₀`, for every `y₀`, is almost

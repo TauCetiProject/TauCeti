@@ -77,6 +77,16 @@ theorem norm_apply_le_comass_mul (h : ∀ v, ‖ω v‖ ≤ c * ∏ i, ν (v i))
     exact le_csInf ⟨max c 0, le_max_right _ _, fun w ↦ (h w).trans <|
       mul_le_mul_of_nonneg_right (le_max_left _ _) (hP w)⟩ fun b hb ↦ (div_le_iff₀ hv).2 (hb.2 v)
 
+/-- The bound with constant the comass, for vectors `v i` with `ν (v i) ≤ r * b i`. -/
+private theorem norm_apply_le_pow_mul_comass_mul (h : ∀ v, ‖ω v‖ ≤ c * ∏ i, ν (v i)) {v : ι → V}
+    {r : ℝ} {b : ι → ℝ} (hv : ∀ i, ν (v i) ≤ r * b i) :
+    ‖ω v‖ ≤ r ^ Fintype.card ι * ν.comass ω * ∏ i, b i := by
+  calc ‖ω v‖ ≤ ν.comass ω * ∏ i, ν (v i) := norm_apply_le_comass_mul h v
+    _ ≤ ν.comass ω * ∏ i, r * b i := mul_le_mul_of_nonneg_left
+        (Finset.prod_le_prod₀ (fun i _ ↦ apply_nonneg ν _) fun i _ ↦ hv i) comass_nonneg
+    _ = r ^ Fintype.card ι * ν.comass ω * ∏ i, b i := by
+        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]; ring
+
 /-- If no constant bounds the alternating map for the seminorm, its comass is zero. -/
 theorem comass_eq_zero_of_not_bounded (h : ¬∃ c, ∀ v, ‖ω v‖ ≤ c * ∏ i, ν (v i)) :
     ν.comass ω = 0 := by
@@ -169,25 +179,18 @@ theorem comass_le_pow_mul {ν₂ : Seminorm 𝕜 V} {r : ℝ} (hν : ∀ v, ν v
     · have h : ν.comass ω = 0 := (comass_le_bound le_rfl fun v ↦ by
         simpa [h₁, Fintype.card_ne_zero] using hω v).antisymm comass_nonneg
       simp [h]
-  refine comass_le_bound (mul_nonneg (pow_nonneg hr _) comass_nonneg) fun v ↦ ?_
-  calc ‖ω v‖ ≤ ν.comass ω * ∏ i, ν (v i) := norm_apply_le_comass_mul hω v
-    _ ≤ ν.comass ω * ∏ i, r * ν₂ (v i) := mul_le_mul_of_nonneg_left
-        (Finset.prod_le_prod₀ (fun i _ ↦ apply_nonneg ν _) fun i _ ↦ hν (v i)) comass_nonneg
-    _ = r ^ Fintype.card ι * ν.comass ω * ∏ i, ν₂ (v i) := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]; ring
+  exact comass_le_bound (mul_nonneg (pow_nonneg hr _) comass_nonneg) fun v ↦
+    norm_apply_le_pow_mul_comass_mul hω fun i ↦ hν (v i)
 
 /-- **Pullback.** For a bounded linear map `A` and a bounded form `ω` of degree `k`, the comass of
 `ω ∘ (A, …, A)` is at most the comass of `ω` times the `k`-th power of the operator norm of `A`. -/
 theorem comass_compLinearMap_le {A : W →ₗ[𝕜] V} (hω : ∀ v, ‖ω v‖ ≤ c * ∏ i, ν (v i))
     (hA : ∀ w, ν (A w) ≤ a * ν' w) :
     ν'.comass (ω.compLinearMap A) ≤ ν.comass ω * ν'.opNorm ν A ^ Fintype.card ι := by
-  refine comass_le_bound (mul_nonneg comass_nonneg (pow_nonneg opNorm_nonneg _)) fun w ↦ ?_
-  calc ‖ω fun i ↦ A (w i)‖ ≤ ν.comass ω * ∏ i, ν (A (w i)) := norm_apply_le_comass_mul hω _
-    _ ≤ ν.comass ω * ∏ i, ν'.opNorm ν A * ν' (w i) := mul_le_mul_of_nonneg_left
-        (Finset.prod_le_prod₀ (fun i _ ↦ apply_nonneg ν _)
-          fun i _ ↦ apply_le_opNorm_mul hA (w i)) comass_nonneg
-    _ = ν.comass ω * ν'.opNorm ν A ^ Fintype.card ι * ∏ i, ν' (w i) := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]; ring
+  rw [mul_comm]
+  refine comass_le_bound (mul_nonneg (pow_nonneg opNorm_nonneg _) comass_nonneg) fun w ↦ ?_
+  rw [AlternatingMap.compLinearMap_apply]
+  exact norm_apply_le_pow_mul_comass_mul hω fun i ↦ apply_le_opNorm_mul hA (w i)
 
 /-- A linear map of the coefficients bounded by `a` multiplies the comass of a bounded form by at
 most `a`. -/
@@ -224,10 +227,9 @@ theorem comass_normSeminorm (ω : V [⋀^ι]→L[𝕜] G) :
 bounded for `ν`. -/
 theorem norm_apply_le_mul_norm_mul (hc : 0 < c) (hν : ∀ v, c * ‖v‖ ≤ ν v) (v : ι → V) :
     ‖ω.toAlternatingMap v‖ ≤ c⁻¹ ^ Fintype.card ι * ‖ω‖ * ∏ i, ν (v i) := by
-  have h (w : V) : ‖w‖ ≤ c⁻¹ * ν w := (le_inv_mul_iff₀ hc).2 (hν w)
-  calc ‖ω v‖ ≤ ‖ω‖ * ∏ i, c⁻¹ * ν (v i) := ω.le_opNorm_mul_prod_of_le fun i ↦ h (v i)
-    _ = c⁻¹ ^ Fintype.card ι * ‖ω‖ * ∏ i, ν (v i) := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]; ring
+  rw [← comass_normSeminorm]
+  exact norm_apply_le_pow_mul_comass_mul (ν := normSeminorm 𝕜 V) ω.le_opNorm fun i ↦
+    (le_inv_mul_iff₀ hc).2 (hν (v i))
 
 /-- If `ν` is bounded below by a positive multiple of the norm, then the comass for `ν` is bounded
 above by a multiple of the operator norm. -/
@@ -298,9 +300,13 @@ theorem tendsto_comass {Ω : X → V [⋀^ι]→L[𝕜] G} {Ω₀ : V [⋀^ι]�
     have hbound : Tendsto (fun x ↦ (c / 2)⁻¹ ^ Fintype.card ι * ‖Ω x - Ω₀‖) l (𝓝 0) := by
       simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hΩ).const_mul _
     refine squeeze_zero_norm' ((eventually_half_mul_norm_le hc hN₀ hN).mono fun x hx ↦ ?_) hbound
+    have hsub : (Ω x - Ω₀).toAlternatingMap = (Ω x).toAlternatingMap - Ω₀.toAlternatingMap := by
+      ext v
+      simp
+    have h := comass_le_mul_norm (ω := Ω x - Ω₀) (half_pos hc) hx
+    rw [hsub] at h
     exact (abs_comass_sub_le (norm_apply_le_mul_norm_mul (half_pos hc) hx)
-      (norm_apply_le_mul_norm_mul (half_pos hc) hx)).trans
-        (comass_le_mul_norm (ω := Ω x - Ω₀) (half_pos hc) hx)
+      (norm_apply_le_mul_norm_mul (half_pos hc) hx)).trans h
   simpa using hdiff.add (tendsto_comass_left hc hN₀ hN Ω₀)
 
 end Continuity

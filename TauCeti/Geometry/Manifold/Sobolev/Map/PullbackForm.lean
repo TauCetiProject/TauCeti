@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Measure.DifferentialForm
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 public import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Along.Continuity
 import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Form
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
