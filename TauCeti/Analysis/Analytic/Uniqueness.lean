@@ -82,9 +82,9 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `AnalyticOnNhd.subset_closure_setOf_ne_zero`: on a preconnected set, an analytic function not
   vanishing at some point does not vanish on a dense subset.
 * `AnalyticOnNhd.dense_setOf_ne_zero`: the same for a function analytic on the whole space.
-* `AnalyticOnNhd.exists_mem_forall_ne_zero`: in a Baire normed space, for countably many
-  functions analytic on a preconnected open set `N` and an open set `V` meeting `N`, some point
-  of `N ∩ V` is a zero only of those functions that vanish identically on `N`.
+* `IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd`: in a Baire normed space, for countably
+  many functions analytic on a preconnected open set `N` and an open set `V` meeting `N`, some
+  point of `N ∩ V` is a zero only of those functions that vanish identically on `N`.
 * `AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero`: on a preconnected open set, if a product
   of analytic functions vanishes, one factor does.
 * `TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero`: over an `RCLike` field, a point
@@ -364,38 +364,21 @@ Adapted from `New.Variety.exists_mem_forall_ne_zero_of_analyticOnNhd` in
 `grh/src/Lib/General/Geometry/GaloisCovers.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem AnalyticOnNhd.exists_mem_forall_ne_zero [BaireSpace E] {ι : Type*} [Countable ι]
-    {g : ι → E → F} {N V : Set E} (hN_open : IsOpen N) (hN_conn : IsPreconnected N)
+theorem IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd [BaireSpace E] {ι : Type*}
+    [Countable ι] {g : ι → E → F} {N V : Set E} (hN_open : IsOpen N) (hN_conn : IsPreconnected N)
     (hg : ∀ i : ι, AnalyticOnNhd 𝕜 (g i) N) (hV : IsOpen V) (hne : (N ∩ V).Nonempty) :
     ∃ b ∈ N, b ∈ V ∧ ∀ i : ι, ∀ e ∈ N, g i e ≠ 0 → g i b ≠ 0 := by
-  classical
-  let U (i : ι) : Set E :=
-    if ∃ e ∈ N, g i e ≠ 0 then (N ∩ {x : E | g i x ≠ 0}) ∪ (closure N)ᶜ else Set.univ
-  have hU_open (i : ι) : IsOpen (U i) := by
-    dsimp only [U]
-    split_ifs with hi
-    · exact ((hg i).continuousOn.isOpen_inter_preimage hN_open isOpen_ne).union
-        isClosed_closure.isOpen_compl
-    · exact isOpen_univ
-  have hU_dense (i : ι) : Dense (U i) := by
-    dsimp only [U]
-    split_ifs with hi
-    · obtain ⟨e, heN, hne_e⟩ := hi
-      have hN_sub : N ⊆ closure (N ∩ {x : E | g i x ≠ 0}) := fun x hx ↦
-        hN_open.inter_closure ⟨hx, (hg i).subset_closure_setOf_ne_zero hN_conn heN hne_e hx⟩
-      intro x
-      by_cases hx : x ∈ closure N
-      · exact closure_mono Set.subset_union_left (closure_minimal hN_sub isClosed_closure hx)
-      · exact subset_closure (Or.inr hx)
-    · exact dense_univ
-  have hdense : Dense (⋂ i : ι, U i) := dense_iInter_of_isOpen hU_open hU_dense
-  obtain ⟨b, hbU, hbN, hbV⟩ := hdense.exists_mem_open (hN_open.inter hV) hne
-  refine ⟨b, hbN, hbV, fun i e heN hne_e ↦ ?_⟩
-  have hbi : b ∈ U i := Set.mem_iInter.mp hbU i
-  have hi : ∃ e ∈ N, g i e ≠ 0 := ⟨e, heN, hne_e⟩
-  have hUi : U i = (N ∩ {x : E | g i x ≠ 0}) ∪ (closure N)ᶜ := ite_eq_left hi
-  rw [hUi] at hbi
-  exact hbi.elim (fun h ↦ h.right) fun h ↦ absurd (subset_closure hbN) h
+  have : BaireSpace N := hN_open.baireSpace
+  have hdense : Dense (⋂ i ∈ {i | ∃ e ∈ N, g i e ≠ 0}, {x : N | g i x ≠ 0}) := by
+    refine dense_biInter_of_isOpen
+      (fun i _ ↦ isOpen_ne.preimage (hg i).continuousOn.domRestrict) (Set.to_countable _) ?_
+    rintro i ⟨e, heN, hne_e⟩ x
+    exact hN_open.isOpenMap_subtypeVal.preimage_closure_subset_closure_preimage
+      ((hg i).subset_closure_setOf_ne_zero hN_conn heN hne_e x.property)
+  obtain ⟨x, hxN, hxV⟩ := hne
+  obtain ⟨b, hb, hbV⟩ :=
+    hdense.exists_mem_open (hV.preimage continuous_subtypeVal) ⟨⟨x, hxN⟩, hxV⟩
+  exact ⟨b, b.property, hbV, fun i e heN hne_e ↦ Set.mem_iInter₂.mp hb i ⟨e, heN, hne_e⟩⟩
 
 end NonvanishingSet
 
