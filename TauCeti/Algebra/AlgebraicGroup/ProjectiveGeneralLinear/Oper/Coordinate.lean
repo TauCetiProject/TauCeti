@@ -186,6 +186,45 @@ theorem operLieDeriv_def (a q : R⸨X⸩) :
     operLieDeriv a q = LaurentSeries.lieDerivForm 2 a q -
       HahnSeries.C ⅟(2 : R) * (_root_.LaurentSeries.derivative R)^[3] a := (rfl)
 
+/-- The infinitesimal change of coordinate `δ_a q = a q' + 2 a' q - (1/2) a'''`, written with the
+derivation of Laurent series. -/
+theorem operLieDeriv_eq (a q : R⸨X⸩) :
+    operLieDeriv a q =
+      a * laurentSeriesAlgebraDerivation R q + 2 * (laurentSeriesAlgebraDerivation R a * q) -
+        ⅟(2 : R⸨X⸩) * laurentSeriesAlgebraDerivation R (laurentSeriesAlgebraDerivation R
+          (laurentSeriesAlgebraDerivation R a)) := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply,
+    laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
+    Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
+
+@[simp]
+theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
+  simp [operLieDeriv_def]
+
+/-- `δ_a q` is additive in the vector field. -/
+@[simp]
+theorem operLieDeriv_add (a b q : R⸨X⸩) :
+    operLieDeriv (a + b) q = operLieDeriv a q + operLieDeriv b q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, iterate_map_add, map_add]
+  ring
+
+/-- `δ_a q` is homogeneous in the vector field. -/
+@[simp]
+theorem operLieDeriv_smul (r : R) (a q : R⸨X⸩) :
+    operLieDeriv (r • a) q = r • operLieDeriv a q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
+    Function.iterate_zero, Function.comp_apply, id_eq, map_smul, smul_mul_assoc,
+    mul_smul_comm, smul_add, smul_sub]
+
+@[simp]
+theorem operLieDeriv_neg (a q : R⸨X⸩) : operLieDeriv (-a) q = -operLieDeriv a q := by
+  rw [← neg_one_smul R a, operLieDeriv_smul, neg_one_smul]
+
+@[simp]
+theorem operLieDeriv_sub (a b q : R⸨X⸩) :
+    operLieDeriv (a - b) q = operLieDeriv a q - operLieDeriv b q := by
+  rw [sub_eq_add_neg, operLieDeriv_add, operLieDeriv_neg, sub_eq_add_neg]
+
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
 @[simp]
