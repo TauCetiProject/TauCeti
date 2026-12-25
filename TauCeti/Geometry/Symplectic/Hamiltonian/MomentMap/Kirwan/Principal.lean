@@ -151,10 +151,7 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
   let := d.chartedSpace
   have := d.finiteDimensional
   have := d.lieGroup
-  have hsmul : ContMDiff (I.prod I') I' ∞ fun q : G × M ↦ q.1 • q.2 :=
-    ContMDiffSMul.contMDiff_smul
-  have : ContMDiffSMul 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I' ∞ K M :=
-    ⟨hsmul.comp (d.contMDiff_subtypeVal.prodMap contMDiff_id)⟩
+  have := d.contMDiffSMul (I'' := I') (M := M)
   obtain ⟨U, hU, hzU, -, hstab⟩ :=
     ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I' (G := K) (z : M)
