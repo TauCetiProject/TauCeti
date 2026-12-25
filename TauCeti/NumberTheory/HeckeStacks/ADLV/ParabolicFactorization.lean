@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.DemazureProduct
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.StabilizerFactorization
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 
@@ -56,6 +58,8 @@ factors `w₁` and `w₂` below.
   `γ`.
 * `RootPairing.Base.parabolicFactorLeft` and `RootPairing.Base.parabolicFactorRight`: the elements
   `w₁` and `w₂`.
+* `RootPairing.Base.parabolicTerminalFactor`: the element `a = σ⁻¹(y'⁻¹ z) ⋆ (x' y')`, for the
+  Demazure product `⋆`.
 
 ## Main results
 
@@ -67,6 +71,8 @@ factors `w₁` and `w₂` below.
   the same class in the coinvariants of `P^∨ / Q^∨`.
 * `RootPairing.Base.length_parabolicFactorization`: the lengths of `y'⁻¹ z` and `x' y'` add up to
   that of `σ⁻¹(y) x`.
+* `RootPairing.Base.conjWeylGroup_mul_mem_parabolic_of_parabolicTerminalFactor_mem`: the
+  `σ`-support of `a` contains that of `σ⁻¹(y) x`.
 
 ## References
 
@@ -265,6 +271,42 @@ theorem parabolicFactorization_mul :
       P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).transport⁻¹ *
         (b.parabolicFactorization σ x y lam).right) = b.conjWeylGroup σ⁻¹ y * x := by
   rw [← map_mul, StabilizerFactorization.left_mul_transport_mul, MulEquiv.symm_apply_apply]
+
+/-- **The terminal finite factor** `a = σ⁻¹(y'⁻¹ z) ⋆ (x' y')` of `w = x t^λ y`, for the Demazure
+product `⋆` of the Weyl group (`CoxeterSystem.demazureMul`). -/
+noncomputable def parabolicTerminalFactor : P.weylGroup :=
+  (weylCoxeterSystem P b).demazureMul
+    (b.conjWeylGroup σ⁻¹ (P.weylGroupFlipEquiv.symm
+      ((b.parabolicFactorization σ x y lam).transport⁻¹ *
+        (b.parabolicFactorization σ x y lam).right)))
+    (P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).left *
+      (b.parabolicFactorization σ x y lam).transport))
+
+/-- The terminal factor is `σ⁻¹(y'⁻¹ z) ⋆ (x' y')`, by definition. -/
+theorem parabolicTerminalFactor_def : b.parabolicTerminalFactor σ x y lam =
+    (weylCoxeterSystem P b).demazureMul
+      (b.conjWeylGroup σ⁻¹ (P.weylGroupFlipEquiv.symm
+        ((b.parabolicFactorization σ x y lam).transport⁻¹ *
+          (b.parabolicFactorization σ x y lam).right)))
+      (P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).left *
+        (b.parabolicFactorization σ x y lam).transport)) :=
+  (rfl)
+
+variable {b σ x y lam} in
+/-- **The `σ`-support of the terminal factor contains that of `σ⁻¹(y) x`.** The `σ`-support of an
+element is the smallest `σ`-stable set `J` of simple roots whose standard parabolic subgroup `W_J`
+contains it, so the inclusion says that `W_J` contains `σ⁻¹(y) x` whenever `J` is `σ`-stable and
+`W_J` contains the terminal factor. -/
+theorem conjWeylGroup_mul_mem_parabolic_of_parabolicTerminalFactor_mem {J : Set b.support}
+    (hJ : b.basedAutSupportPerm σ '' J = J)
+    (ha : b.parabolicTerminalFactor σ x y lam ∈ (weylCoxeterSystem P b).parabolic J) :
+    b.conjWeylGroup σ⁻¹ y * x ∈ (weylCoxeterSystem P b).parabolic J := by
+  have hσ (g : P.weylGroup) : b.conjWeylGroup σ⁻¹ g ∈ (weylCoxeterSystem P b).parabolic J ↔
+      g ∈ (weylCoxeterSystem P b).parabolic J := by
+    rw [← conjWeylGroup_mem_parabolic_image_iff (δ := σ), hJ, map_inv, MulAut.apply_inv_self]
+  rw [parabolicTerminalFactor_def, CoxeterSystem.demazureMul_mem_parabolic_iff, hσ] at ha
+  rw [← b.parabolicFactorization_mul σ x y lam]
+  exact mul_mem ha.2 ha.1
 
 /-- **The lengths of `x' y'` and `y'⁻¹ z` add up to that of their product `σ⁻¹(y) x`.** -/
 theorem length_parabolicFactorization {lam : N}
