@@ -61,6 +61,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
   `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
   image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
+* `Valuation.frobLift_spec`: on `{x | v x ^ p ≤ v p ^ i}`, the chosen representative
+  `Valuation.frobLift p i x` satisfies `(-p) ^ i * frobLift p i x = x ^ p`.
 * `Valuation.periodFrobenius_eq_mk`: on a representative `x` of valuation condition `i` and an
   element `y` with `(-p) ^ i * y = x ^ p`, the divided Frobenius is `φᵢ [x] = [y]`.
 * `Valuation.periodFrobenius_add`, `Valuation.periodFrobenius_smul`: `φᵢ` is additive and
@@ -118,7 +120,8 @@ private lemma valuation_mul_pow_le (a x : v.integer) (n : ℕ) :
   rw [Subring.coe_mul, map_mul]
   exact pow_le_pow_left₀ zero_le (mul_le_of_le_one_left zero_le a.property) n
 
-private lemma natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
+/-- If `p` is nonzero in `E`, it is nonzero in the integers of `v`. -/
+theorem natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
   fun h => hp0 (by simpa using congrArg (fun x : v.integer => (x : E)) h)
 
 private lemma valuation_natCast_pos (hp0 : (p : E) ≠ 0) : 0 < v (p : E) :=
@@ -274,11 +277,14 @@ private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (
 
 open Classical in
 variable (p) in
-/-- A chosen `y` with `(-p) ^ i * y = x ^ p`, when one exists. -/
-private noncomputable def frobLift (i : ℕ) (x : v.integer) : v.integer :=
+/-- A chosen `y` with `(-p) ^ i * y = x ^ p`, when one exists: the divided Frobenius
+`x ↦ x ^ p / (-p) ^ i` on representatives (`Valuation.frobLift_spec`). -/
+noncomputable def frobLift (i : ℕ) (x : v.integer) : v.integer :=
   if h : (-(p : v.integer)) ^ i ∣ x ^ p then h.choose else 0
 
-private lemma frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
+/-- On `{x | v x ^ p ≤ v p ^ i}`, `Valuation.frobLift p i x` is a quotient of `x ^ p` by
+`(-p) ^ i`. -/
+theorem frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i * frobLift p i x = x ^ p := by
   have h : (-(p : v.integer)) ^ i ∣ x ^ p := by
     simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
