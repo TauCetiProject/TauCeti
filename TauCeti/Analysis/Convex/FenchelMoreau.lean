@@ -52,8 +52,9 @@ separation all of its subgradients lie in `K`.
 * `TauCeti.ClosedProperConvex.fenchelConjugate` and
   `TauCeti.ClosedProperConvex.fenchelConjugate_innerₗ` — the conjugate of a closed proper convex
   function is closed proper convex;
-* `TauCeti.ClosedProperConvex.mem_subdifferential_fenchelConjugate_innerₗ_iff` — for a closed proper
-  convex function on a complete real inner product space, `x ∈ ∂f⋆(y)` if and only if `y ∈ ∂f(x)`;
+* `TauCeti.mem_subdifferential_fenchelConjugate_innerₗ_iff` — for a lower semicontinuous convex
+  function that is never `⊥` on a complete real inner product space, `x ∈ ∂f⋆(y)` if and only if
+  `y ∈ ∂f(x)`;
 * `ConvexOn.legendreTransformToReal_legendreTransformToReal` — real biconjugation for a convex,
   lower semicontinuous function with everywhere finite conjugate on a complete real inner product
   space;
@@ -230,21 +231,18 @@ that represents every continuous linear functional on `E` and whose functionals 
 on `F`. -/
 theorem ClosedProperConvex.fenchelConjugate [TopologicalSpace F]
     (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x) (hBc : ∀ x, Continuous (B x))
-    (hf : ClosedProperConvex f) : ClosedProperConvex (TauCeti.fenchelConjugate B f) where
-  convex_epigraph := convex_epigraph_fenchelConjugate B f
-  lowerSemicontinuous := lowerSemicontinuous_fenchelConjugate B hBc f
-  ne_bot := hf.exists_ne_top.elim fun _ hx => fenchelConjugate_ne_bot B hx
-  exists_ne_top := by
-    -- The slope of a continuous affine minorant of `f` is a point where the conjugate is finite.
-    obtain ⟨x₀, _⟩ := hf.exists_ne_top
-    obtain ⟨t, ht⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 (hf.ne_bot x₀))
-    obtain ⟨ℓ, c, hle, -⟩ :=
-      exists_affine_le_of_lt hf.convex_epigraph hf.lowerSemicontinuous hf.ne_bot ht.2
-    obtain ⟨y, hy⟩ := hB ℓ
-    refine ⟨y, ne_top_of_le_ne_top (EReal.coe_ne_top (-c)) (fenchelConjugate_le B fun x => ?_)⟩
-    refine (EReal.sub_le_sub le_rfl (hle x)).trans ?_
-    rw [← EReal.coe_sub, EReal.coe_le_coe_iff, hy]
-    linarith
+    (hf : ClosedProperConvex f) : ClosedProperConvex (TauCeti.fenchelConjugate B f) := by
+  -- The slope of a continuous affine minorant of `f` is a point where the conjugate is finite.
+  obtain ⟨x₀, hx₀⟩ := hf.exists_ne_top
+  obtain ⟨t, ht⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 (hf.ne_bot x₀))
+  obtain ⟨ℓ, c, hle, -⟩ :=
+    exists_affine_le_of_lt hf.convex_epigraph hf.lowerSemicontinuous hf.ne_bot ht.2
+  obtain ⟨y, hy⟩ := hB ℓ
+  refine closedProperConvex_fenchelConjugate B hBc hx₀ (y := y)
+    (ne_top_of_le_ne_top (EReal.coe_ne_top (-c)) (fenchelConjugate_le B fun x => ?_))
+  refine (EReal.sub_le_sub le_rfl (hle x)).trans ?_
+  rw [← EReal.coe_sub, EReal.coe_le_coe_iff, hy]
+  linarith
 
 /-- **The Fenchel–Moreau theorem, with its converse.** For a pairing `B` that represents every
 continuous linear functional on `E` and makes every functional `x ↦ B x y` continuous, a function
@@ -296,18 +294,18 @@ theorem ClosedProperConvex.fenchelConjugate_innerₗ {G : Type*} [NormedAddCommG
     ClosedProperConvex (TauCeti.fenchelConjugate (innerₗ G) f) :=
   hf.fenchelConjugate exists_innerₗ_eq continuous_innerₗ_apply
 
-/-- **Subgradient reciprocity on a complete real inner product space.** For a closed proper convex
-function `f`, the graph of the subdifferential of the conjugate is the transpose of the graph of the
-subdifferential of `f`. -/
-theorem ClosedProperConvex.mem_subdifferential_fenchelConjugate_innerₗ_iff {G : Type*}
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal}
-    (hf : ClosedProperConvex f) {x y : G} :
-    x ∈ subdifferential (innerₗ G) (TauCeti.fenchelConjugate (innerₗ G) f) y ↔
+/-- **Subgradient reciprocity on a complete real inner product space.** For a lower semicontinuous
+function `f` with convex real epigraph that is never `⊥`, the graph of the subdifferential of the
+conjugate is the transpose of the graph of the subdifferential of `f`. -/
+theorem mem_subdifferential_fenchelConjugate_innerₗ_iff {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal}
+    (hf : Convex ℝ {p : G × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) {x y : G} :
+    x ∈ subdifferential (innerₗ G) (fenchelConjugate (innerₗ G) f) y ↔
       y ∈ subdifferential (innerₗ G) f x := by
   have h := mem_subdifferential_fenchelConjugate_iff (innerₗ G) (f := f) (x := x) (y := y)
   rw [flip_innerₗ] at h
-  exact h (congrFun (fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hf.convex_epigraph
-    hf.lowerSemicontinuous hf.ne_bot) x)
+  exact h (congrFun (fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hf hlsc hbot) x)
 
 end TauCeti
 

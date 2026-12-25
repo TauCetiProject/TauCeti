@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Convex.Legendre.EssentiallySmooth
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Basic
 
@@ -27,12 +27,9 @@ representative `t ↦ (Λ t).toReal` is differentiable there, and the norm of it
 `∞` at every frontier point of that interior. This is the form of essential smoothness in which
 the Gärtner–Ellis theorem uses it.
 
-For convex `Λ`, steepness forbids subgradients off the interior of `D`.
-Suppose `x` is a subgradient at a frontier point `η`, and `Λ ≤ M` on a ball `B(η₀, r)` inside the
-interior. On the segment from `η` towards `η₀`, convexity squeezes `Λ - ⟪·, x⟫` between its value
-at `η` and that value plus `s` times a constant on the ball of radius `s r` about `η + s (η₀ - η)`.
-The subgradient inequality at the centre of that ball then bounds the norm of the gradient there,
-uniformly in `s`, against steepness.
+For convex `Λ`, steepness forbids subgradients off the interior of `D`, by
+`TauCeti.mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient`: a subgradient at a frontier
+point `η` would bound the gradients on a segment from `η` into the interior, against steepness.
 
 A gradient point is exposed. If `Λ` is convex with `Λ 0 ≤ 0`, `η` is an interior point of `D`
 with `Λ η ≠ ⊥`, and the real representative of `Λ` has gradient `y` at `η`, then `y` is an
@@ -116,131 +113,15 @@ theorem isEssentiallySmoothSteep_of_differentiable (hfin : ∀ t, Λ t < ⊤)
 
 /-! ### Subgradients of steep functions -/
 
-omit [CompleteSpace E] in
-/-- Let `x` be a subgradient of a convex `Λ` at `η`, and let `Λ ≤ M` on the closed ball
-`B(η₀, r)`. For `0 < s ≤ 1`, every point `z` of the closed ball of radius `s r` about
-`η + s • (η₀ - η)` has `Λ z` finite, and the gap `Λ z - Λ η - ⟪z - η, x⟫` in the subgradient
-inequality is at most `s K` in absolute value, where `K = M - Λ η - ⟪η₀ - η, x⟫ + r ‖x‖`. -/
-private theorem abs_toReal_sub_sub_inner_le_of_mem_subdifferential
-    (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x η₀ : E}
-    (hx : x ∈ subdifferential (innerₗ E) Λ η) {r M : ℝ}
-    (hball : ∀ q ∈ Metric.closedBall η₀ r, Λ q ≤ M) {s : ℝ} (hs : s ∈ Ioc 0 1) {z : E}
-    (hz : z ∈ Metric.closedBall (η + s • (η₀ - η)) (s * r)) :
-    Λ z ≠ ⊤ ∧ |(Λ z).toReal - (Λ η).toReal - ⟪z - η, x⟫| ≤
-      s * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) := by
-  set g : E → ℝ := fun t ↦ (Λ t).toReal
-  have hbot : ∀ t, Λ t ≠ ⊥ := apply_ne_bot_of_mem_subdifferential _ hx
-  have hgconv : ConvexOn ℝ {t | Λ t ≠ ⊤} g := convexOn_toReal hconv hbot
-  have hηD : Λ η ≠ ⊤ := ne_top_of_mem_subdifferential _ hx
-  set p := η + s • (η₀ - η)
-  -- `z = (1 - s) • η + s • q` for a point `q` of `B(η₀, r)`, where `g q ≤ M`: the ball
-  -- `B(p, s r)` is the image of `B(η₀, r)` under the homothety of ratio `s` about `η`.
-  obtain ⟨q, hq, hzq⟩ : z ∈ AffineMap.homothety η s '' Metric.closedBall η₀ r := by
-    rw [Metric.image_homothety_closedBall η₀ η r hs.1.ne', Real.norm_eq_abs, abs_of_pos hs.1]
-    simpa only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm] using hz
-  rw [AffineMap.homothety_eq_lineMap, AffineMap.lineMap_apply_module] at hzq
-  have hqD : Λ q ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) (hball q hq)
-  have hgq : g q ≤ M := by
-    simpa [g] using EReal.toReal_le_toReal (hball q hq) (hbot q) (EReal.coe_ne_top M)
-  -- Convexity on the segment from `η` to `q` bounds `g z` above; the subgradient inequality at
-  -- `η` bounds it below.
-  have hseg := hgconv.2 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
-  have hzD : Λ z ≠ ⊤ := hzq ▸ hgconv.1 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
-  rw [hzq, smul_eq_mul, smul_eq_mul] at hseg
-  have hxle : g η + ⟪z - η, x⟫ ≤ g z := by
-    simpa only [g, innerₗ_apply_apply] using toReal_add_le_toReal_of_mem_subdifferential _ hx hzD
-  -- `⟪z - η, x⟫ = s ⟪η₀ - η, x⟫ + ⟪z - p, x⟫`, and `|⟪z - p, x⟫| ≤ s r ‖x‖`.
-  have hinner : ⟪z - η, x⟫ = s * ⟪η₀ - η, x⟫ + ⟪z - p, x⟫ := by
-    rw [← real_inner_smul_left, ← inner_add_left]
-    congr 1
-    simp only [p]
-    abel
-  have hzp : |⟪z - p, x⟫| ≤ s * r * ‖x‖ :=
-    (abs_real_inner_le_norm _ _).trans <| mul_le_mul_of_nonneg_right
-      (by rwa [← dist_eq_norm]) (norm_nonneg x)
-  have hup : g z - g η - ⟪z - η, x⟫ ≤ s * (M - g η - ⟪η₀ - η, x⟫ + r * ‖x‖) := by
-    linarith [mul_le_mul_of_nonneg_left hgq hs.1.le, neg_abs_le ⟪z - p, x⟫]
-  exact ⟨hzD, abs_le.2 ⟨by linarith, hup⟩⟩
-
-/-- Let `x` be a subgradient of a convex `Λ` at `η`, and let `Λ ≤ M` on the closed ball
-`B(η₀, r)`. At every point `η + s • (η₀ - η)` with `0 < s ≤ 1` where the real representative of
-`Λ` is differentiable, its gradient has norm at most `2 K / r + ‖x‖`, where
-`K = M - Λ η - ⟪η₀ - η, x⟫ + r ‖x‖` does not depend on `s`. -/
-private theorem norm_gradient_le_of_mem_subdifferential
-    (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x η₀ : E}
-    (hx : x ∈ subdifferential (innerₗ E) Λ η) {r M : ℝ} (hr : 0 < r)
-    (hball : ∀ q ∈ Metric.closedBall η₀ r, Λ q ≤ M) {s : ℝ} (hs : s ∈ Ioc 0 1)
-    (hd : DifferentiableAt ℝ (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))) :
-    ‖gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))‖ ≤
-      2 * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖ := by
-  have hbot : ∀ t, Λ t ≠ ⊥ := apply_ne_bot_of_mem_subdifferential _ hx
-  have hz (z : E) (hzB : z ∈ Metric.closedBall (η + s • (η₀ - η)) (s * r)) :=
-    abs_toReal_sub_sub_inner_le_of_mem_subdifferential hconv hx hball hs hzB
-  set p := η + s • (η₀ - η)
-  set K := M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖
-  have hpD : Λ p ≠ ⊤ := (hz p (Metric.mem_closedBall_self (by positivity [hs.1, hr]))).1
-  set G := gradient (fun t ↦ (Λ t).toReal) p
-  -- The gradient `G` is a subgradient at `p`, so `G - x` is a subgradient of
-  -- `z ↦ Λ z - Λ η - ⟪z - η, x⟫` relative to `B(p, s r)`, where that function is bounded by `s K`.
-  have hGx : s * r * ‖G - x‖ ≤ 2 * (s * K) := by
-    refine mul_norm_le_of_forall_add_inner_le
-      (u := fun z ↦ (Λ z).toReal - (Λ η).toReal - ⟪z - η, x⟫) (by positivity [hs.1, hr])
-      subset_rfl (fun z hz' ↦ (hz z hz').2) fun z hz' ↦ ?_
-    have hGle := toReal_add_le_toReal_of_mem_subdifferential _
-      (gradient_toReal_mem_subdifferential hconv hbot hpD hd) (hz z hz').1
-    rw [innerₗ_apply_apply] at hGle
-    have : ⟪z - η, x⟫ = ⟪z - p, x⟫ + ⟪p - η, x⟫ := by
-      rw [← inner_add_left, sub_add_sub_cancel]
-    rw [inner_sub_right, this]
-    linarith
-  have hGx' : ‖G - x‖ ≤ 2 * K / r := by
-    rw [le_div_iff₀ hr]
-    nlinarith [hs.1]
-  calc ‖G‖ ≤ ‖G - x‖ + ‖x‖ := norm_le_norm_sub_add _ _
-    _ ≤ _ := by linarith
-
 /-- **Steep convex functions have subgradients only at interior points.** If `Λ` has convex
 real epigraph, is essentially smooth, and has a subgradient `x` at `η`, then `η` is an interior
 point of the effective domain `{t | Λ t < ⊤}`. -/
 theorem IsEssentiallySmoothSteep.mem_interior_of_mem_subdifferential
     (hs : IsEssentiallySmoothSteep Λ) (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x : E}
     (hx : x ∈ subdifferential (innerₗ E) Λ η) : η ∈ interior {t | Λ t < ⊤} := by
-  set D := {t | Λ t < ⊤}
-  have hDconv : Convex ℝ D := by
-    simpa only [D, lt_top_iff_ne_top] using convex_setOf_ne_top hconv
-  have hηD : η ∈ D := lt_top_iff_ne_top.2 (ne_top_of_mem_subdifferential _ hx)
-  -- `Λ ≤ M` on a closed ball `B(η₀, r)` inside the interior of the domain, by continuity of the
-  -- real representative at `η₀`.
-  obtain ⟨η₀, hη₀⟩ := hs.nonempty_interior
-  set M := (Λ η₀).toReal + 1
-  have hM : ∀ᶠ q in 𝓝 η₀, Λ q ≤ M := by
-    filter_upwards [mem_interior_iff_mem_nhds.1 hη₀, (hs.differentiableAt η₀ hη₀).continuousAt
-      |>.eventually (gt_mem_nhds (lt_add_one _))] with q hq hq'
-    rw [← EReal.coe_toReal hq.ne (apply_ne_bot_of_mem_subdifferential _ hx q)]
-    exact EReal.coe_le_coe_iff.2 hq'.le
-  obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_closedBall.eventually_iff.1 hM
-  -- The points `η + s • (η₀ - η)` with `0 < s ≤ 1` lie in the interior of the domain, where the
-  -- gradient is bounded uniformly in `s`.
-  have hpD (s : ℝ) (hs : s ∈ Ioc 0 1) : η + s • (η₀ - η) ∈ interior D :=
-    hDconv.add_smul_sub_mem_interior' (subset_closure hηD) hη₀ hs
-  set C := 2 * (M - (Λ η).toReal - ⟪η₀ - η, x⟫ + r * ‖x‖) / r + ‖x‖
-  have hbound (s : ℝ) (hs' : s ∈ Ioc 0 1) :
-      ‖gradient (fun t ↦ (Λ t).toReal) (η + s • (η₀ - η))‖ ≤ C :=
-    norm_gradient_le_of_mem_subdifferential hconv hx hr (fun q hq ↦ hball hq) hs'
-      (hs.differentiableAt _ (hpD s hs'))
-  -- If `η` were not interior, it would be a frontier point of the interior, against steepness.
-  by_contra hη
-  have hpt : Tendsto (fun s : ℝ ↦ η + s • (η₀ - η)) (𝓝[>] 0) (𝓝[interior D] η) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have : Continuous fun s : ℝ ↦ η + s • (η₀ - η) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with s hs' using hpD s hs'
-  have hfront : η ∈ frontier (interior D) :=
-    ⟨mem_closure_of_tendsto (hpt.mono_right nhdsWithin_le_nhds) (tendsto_nhdsWithin_iff.1 hpt).2,
-      by rwa [interior_interior]⟩
-  obtain ⟨s, hs₁, hs₂⟩ := (((hs.tendsto_norm_gradient η hfront).comp hpt).eventually
-    (eventually_gt_atTop C)).and (Ioc_mem_nhdsGT (zero_lt_one' ℝ)) |>.exists
-  exact (hbound s hs₂).not_gt hs₁
+  obtain ⟨hne, hd, hsteep⟩ := hs
+  simp only [lt_top_iff_ne_top] at hne hd hsteep ⊢
+  exact mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient hconv hne hd hsteep hx
 
 /-! ### Gradient points are exposed -/
 
