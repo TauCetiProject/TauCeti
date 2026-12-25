@@ -27,7 +27,7 @@ are compatible in `N`, and `κ_N(c_m)` vanishes exactly when `c_m` is a `p^N`-th
 
 Over `K = ℚ`, with `H¹(ℚ(μ_m), ℤ_p(1))` read as `lim_N H¹(ℚ(μ_m), μ_{p^N})`, these are the classes
 from which Rubin builds the Euler system of cyclotomic units for `ℤ_p(1)`. Since the completed norm
-corresponds to corestriction (`TauCeti.kummerH1LimitCor_padicKummerMap`) and the action of
+corresponds to corestriction (`TauCeti.kummerH1LimitCor_padicKummerEquiv`) and the action of
 `Gal(K(ζ_m)/K)` on `A(K(ζ_m))` is induced by its action on units
 (`TauCeti.padicCompletionUnitsAut_of`), the norm relations of `c` and `c^+` become the Euler-system
 relations of the classes, with Euler polynomial `1 - X`. For `m, ℓ ≥ 1`, when the relevant
@@ -241,21 +241,24 @@ theorem padicCompletionUnitsOf_norm_zeta_mul_sub_one (hp : p ≠ 2) {v : (T.fiel
 
 The completed norm `A(K(ζ_{mℓ})) → A(K(ζ_m))` sends the class of a unit to the class of its norm
 (`TauCeti.padicCompletionUnitsNorm_of`), and the limit Kummer isomorphism carries it to
-corestriction (`TauCeti.kummerH1LimitCor_padicKummerMap`). So the norm relations of `c` and `c^+`
+corestriction (`TauCeti.kummerH1LimitCor_padicKummerEquiv`). So the norm relations of `c` and `c^+`
 become relations between their classes and between their Kummer classes. -/
 
 section Relations
 
-/-- If `N(a) · σ(u) = u` in `Lˣ` for a unit `a` of a finite extension `F/L` and an automorphism `σ`
-of `L`, then the completed norm sends the class of `a` to `(1 - σ)` times the class of `u`. -/
+/-- Let `F/L` be a finite extension and `σ` an automorphism of `L`. If units `a` of `F` and `u` of
+`L` satisfy `N(a) · σ(u) = u`, then the completed norm sends the class of `a` to `(1 - σ)` times the
+class of `u`. -/
 private theorem padicCompletionUnitsNorm_of_eq_one_sub_single_smul {k L F : Type*} [Field k]
     [Field L] [Field F] [Algebra k L] [Algebra L F] [FiniteDimensional L F] (σ : L ≃ₐ[k] L)
-    {a : Fˣ} {u : Lˣ} (h : Algebra.normUnits L a * Units.map σ.toRingEquiv.toMonoidHom u = u) :
+    {a : Fˣ} {u : Lˣ} (h : Algebra.norm L (a : F) * σ (u : L) = u) :
     padicCompletionUnitsNorm p L F (Additive.ofMul (padicCompletionUnitsOf p F a)) =
       (1 - MonoidAlgebra.single σ (1 : ℤ_[p])) •
         Additive.ofMul (padicCompletionUnitsOf p L u) := by
+  have hu : Algebra.normUnits L a * Units.map σ.toRingEquiv.toMonoidHom u = u :=
+    Units.ext (by simpa using h)
   rw [padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
-    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, h]
+    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, hu]
 
 variable (K)
 
@@ -301,8 +304,9 @@ theorem padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_coprime {ℓ : �
         (ZMod.unitOfCoprime ℓ hcop)⁻¹) (1 : ℤ_[p])) • T.extendedCyclotomicClass K p m := by
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_fieldAlgebra K (dvd_mul_right m ℓ)
-  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ (Units.ext ?_)
-  rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
+  rw [extendedCyclotomicClass, extendedCyclotomicClass]
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ ?_
+  rw [Units.val_mk0, Units.val_mk0]
   exact T.norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply K m hirr h hcop hℓp
 
 /-- **The completed real relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then the completed norm
@@ -349,8 +353,9 @@ theorem padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_coprime {ℓ
         T.realExtendedCyclotomicClass K p m := by
   let _ := T.realFieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_realFieldAlgebra K (dvd_mul_right m ℓ)
-  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ (Units.ext ?_)
-  rw [Units.val_mul, Algebra.coe_normUnits, Units.coe_map]
+  rw [realExtendedCyclotomicClass, realExtendedCyclotomicClass]
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ ?_
+  rw [Units.val_mk0, Units.val_mk0]
   exact T.norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply K m hirr h hcop hℓp
 
 /-- **From `K(ζ_m)` to its real field**: the completed norm `A(K(ζ_m)) → A(K(ζ_m + ζ_m⁻¹))`
@@ -383,10 +388,10 @@ theorem kummerH1LimitCor_extendedCyclotomicKummerClass_mul_of_dvd (hp : IsUnit (
       T.extendedCyclotomicKummerClass K p m hp := by
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_fieldAlgebra K (dvd_mul_right m ℓ)
-  rw [extendedCyclotomicKummerClass_def, padicKummerEquiv_apply,
-    kummerH1LimitCor_padicKummerMap _ _ _ _ hp.natCast_ne_zero_of_algebra,
+  rw [extendedCyclotomicKummerClass_def,
+    kummerH1LimitCor_padicKummerEquiv _ _ _ _ hp.natCast_ne_zero_of_algebra,
     T.padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_dvd K m hirr h,
-    extendedCyclotomicKummerClass_def, padicKummerEquiv_apply]
+    extendedCyclotomicKummerClass_def]
 
 /-- **The corestriction tower relation**: corestriction from `K(ζ_{mp})` to `K(ζ_m)` sends
 `κ(c_{mp})` to `κ(c_m)`, provided `Φ_{mp²}` is irreducible over `K`. -/
@@ -420,10 +425,9 @@ theorem kummerH1LimitCor_extendedCyclotomicKummerClass_mul_of_coprime (hp : IsUn
           (ZMod.unitOfCoprime ℓ hcop)⁻¹) (1 : ℤ_[p])) • T.extendedCyclotomicClass K p m) := by
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_fieldAlgebra K (dvd_mul_right m ℓ)
-  rw [extendedCyclotomicKummerClass_def, padicKummerEquiv_apply,
-    kummerH1LimitCor_padicKummerMap _ _ _ _ hp.natCast_ne_zero_of_algebra,
-    T.padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_coprime K m hirr h hcop hℓp,
-    padicKummerEquiv_apply]
+  rw [extendedCyclotomicKummerClass_def,
+    kummerH1LimitCor_padicKummerEquiv _ _ _ _ hp.natCast_ne_zero_of_algebra,
+    T.padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_coprime K m hirr h hcop hℓp]
 
 /-- **The real corestriction relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then corestriction
 from `K(ζ_{mℓ} + ζ_{mℓ}⁻¹)` to `K(ζ_m + ζ_m⁻¹)` sends `κ(c_{mℓ}^+)` to `κ(c_m^+)`, provided
@@ -439,10 +443,10 @@ theorem kummerH1LimitCor_realExtendedCyclotomicKummerClass_mul_of_dvd (hp : IsUn
       T.realExtendedCyclotomicKummerClass K p m hp := by
   let _ := T.realFieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_realFieldAlgebra K (dvd_mul_right m ℓ)
-  rw [realExtendedCyclotomicKummerClass_def, padicKummerEquiv_apply,
-    kummerH1LimitCor_padicKummerMap _ _ _ _ hp.natCast_ne_zero_of_algebra,
+  rw [realExtendedCyclotomicKummerClass_def,
+    kummerH1LimitCor_padicKummerEquiv _ _ _ _ hp.natCast_ne_zero_of_algebra,
     T.padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_dvd K m hirr h,
-    realExtendedCyclotomicKummerClass_def, padicKummerEquiv_apply]
+    realExtendedCyclotomicKummerClass_def]
 
 /-- **The real corestriction tower relation**: corestriction from `K(ζ_{mp} + ζ_{mp}⁻¹)` to
 `K(ζ_m + ζ_m⁻¹)` sends `κ(c_{mp}^+)` to `κ(c_m^+)`, provided `Φ_{mp²}` is irreducible over `K`. -/
@@ -476,10 +480,9 @@ theorem kummerH1LimitCor_realExtendedCyclotomicKummerClass_mul_of_coprime
           T.realExtendedCyclotomicClass K p m) := by
   let _ := T.realFieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_realFieldAlgebra K (dvd_mul_right m ℓ)
-  rw [realExtendedCyclotomicKummerClass_def, padicKummerEquiv_apply,
-    kummerH1LimitCor_padicKummerMap _ _ _ _ hp.natCast_ne_zero_of_algebra,
-    T.padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_coprime K m hirr h hcop hℓp,
-    padicKummerEquiv_apply]
+  rw [realExtendedCyclotomicKummerClass_def,
+    kummerH1LimitCor_padicKummerEquiv _ _ _ _ hp.natCast_ne_zero_of_algebra,
+    T.padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_coprime K m hirr h hcop hℓp]
 
 /-- **Corestriction to the real field**: corestriction from `K(ζ_m)` to `K(ζ_m + ζ_m⁻¹)` sends
 `κ(c_m)` to `κ(c_m^+)`. -/
@@ -488,10 +491,10 @@ theorem kummerH1LimitCor_extendedCyclotomicKummerClass (hp : IsUnit (p : K))
     kummerH1LimitCor p (T.realField K m) (T.field K m) σ
         (T.extendedCyclotomicKummerClass K p m hp) =
       T.realExtendedCyclotomicKummerClass K p m hp := by
-  rw [extendedCyclotomicKummerClass_def, padicKummerEquiv_apply,
-    kummerH1LimitCor_padicKummerMap _ _ _ _ hp.natCast_ne_zero_of_algebra,
+  rw [extendedCyclotomicKummerClass_def,
+    kummerH1LimitCor_padicKummerEquiv _ _ _ _ hp.natCast_ne_zero_of_algebra,
     T.padicCompletionUnitsNorm_extendedCyclotomicClass K m,
-    realExtendedCyclotomicKummerClass_def, padicKummerEquiv_apply]
+    realExtendedCyclotomicKummerClass_def]
 
 end Relations
 
