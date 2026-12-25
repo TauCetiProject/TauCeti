@@ -118,15 +118,6 @@ theorem adCovariantExtDeriv_adCovariantDeriv (hA : IsConnectionForm A)
   exact gaugeCovariantExtDeriv_gaugeCovariantDeriv β (Lie.skew_of_eq_lie hβ)
     (Lie.leibniz_of_eq_lie hβ) A ξ
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EG] [IB.Boundaryless]
-  [IG.Boundaryless] in
-/-- **A flat connection has central curvature**: if `F_A = 0`, every bracket `[F_A(v, w), z]`
-vanishes. -/
-theorem gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero (hF : gaugeCurvature β A = 0)
-    (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
-    β ((gaugeCurvature β A).val x v) z = 0 := by
-  simp [hF]
-
 /-- **The deformation complex of a connection with central curvature**: if every bracket
 `[F_A(v, w), z]` vanishes, in particular if `F_A = 0`, then `d_A ∘ d_A = 0` on the sections of the
 adjoint bundle. -/

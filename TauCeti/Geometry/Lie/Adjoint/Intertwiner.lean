@@ -80,6 +80,25 @@ private theorem apply_mulInvariantExp_smul (hφ : ContMDiff I J ∞ φ) (X : Gro
   rw [map_smul] at h
   exact h
 
+/-- **Differentiating an intertwiner of two one-parameter adjoint actions.** If a linear map
+`L : 𝔤 → 𝔥` satisfies `L (Ad(exp (t X)) Y) = Ad(exp (t X')) (L Y)` for all `t`, then
+`L [X, Y] = [X', L Y]`. -/
+private theorem apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp (L : E →L[ℝ] E')
+    (X Y : GroupLieAlgebra I G) (X' : GroupLieAlgebra J H)
+    (hL : letI : T2Space G := I.t2Space_of_lieGroup ∞
+      letI : T2Space H := J.t2Space_of_lieGroup ∞
+      ∀ t : ℝ, L (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • X)) Y) =
+        adjointContinuousLinearMap (I := J) (mulInvariantExp (I := J) (t • X')) (L Y)) :
+    L (⁅X, Y⁆ : GroupLieAlgebra I G) =
+      (⁅X', (L Y : GroupLieAlgebra J H)⁆ : GroupLieAlgebra J H) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space H := J.t2Space_of_lieGroup ∞
+  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Y)
+  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J) X' (L Y)
+  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
+  exact (congrArg L (tangentAd_apply _ _)).trans ((hL t).trans (tangentAd_apply _ _).symm)
+
 /-- **Infinitesimal equivariance, from `𝔤` to `𝔥`.** If a linear map `L : 𝔤 → 𝔥` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(g) Y) = Ad(φ g) (L Y)`, then
 `L [X, Y] = [dφ X, L Y]`. -/
@@ -88,18 +107,10 @@ theorem apply_lie_eq_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap (hφ :
     (hL : ∀ (g : G) (Y : E), L (adjointContinuousLinearMap (I := I) g Y) =
       adjointContinuousLinearMap (I := J) (φ g) (L Y)) (X Y : GroupLieAlgebra I G) :
     L (⁅X, Y⁆ : GroupLieAlgebra I G) =
-      (⁅φ.groupLieAlgebraMap I J X, (L Y : GroupLieAlgebra J H)⁆ : GroupLieAlgebra J H) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space H := J.t2Space_of_lieGroup ∞
-  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Y)
-  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J)
-    (φ.groupLieAlgebraMap I J X) (L Y)
-  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
-  refine (congrArg L (tangentAd_apply _ _)).trans ((hL _ Y).trans ?_)
-  exact (congrArg (fun a ↦ adjointContinuousLinearMap (I := J) a (L Y))
-    (apply_mulInvariantExp_smul hφ X t)).trans
-    (tangentAd_apply _ _).symm
+      (⁅φ.groupLieAlgebraMap I J X, (L Y : GroupLieAlgebra J H)⁆ : GroupLieAlgebra J H) :=
+  apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp L X Y _ fun t ↦ (hL _ Y).trans
+    (congrArg (fun a ↦ adjointContinuousLinearMap (I := J) a (L Y))
+      (apply_mulInvariantExp_smul hφ X t))
 
 /-- **Infinitesimal equivariance, from `𝔥` to `𝔤`.** If a linear map `L : 𝔥 → 𝔤` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(φ g) Z) = Ad(g) (L Z)`, then
@@ -110,17 +121,10 @@ theorem apply_lie_groupLieAlgebraMap_eq_lie_of_adjointContinuousLinearMap (hφ :
       adjointContinuousLinearMap (I := I) g (L Z)) (X : GroupLieAlgebra I G)
     (Z : GroupLieAlgebra J H) :
     L (⁅φ.groupLieAlgebraMap I J X, Z⁆ : GroupLieAlgebra J H) =
-      (⁅X, (L Z : GroupLieAlgebra I G)⁆ : GroupLieAlgebra I G) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space H := J.t2Space_of_lieGroup ∞
-  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J)
-      (φ.groupLieAlgebraMap I J X) Z)
-  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X (L Z)
-  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
-  exact (congrArg L ((tangentAd_apply _ _).trans
-    (congrArg (fun a ↦ adjointContinuousLinearMap (I := J) a Z)
-      (apply_mulInvariantExp_smul hφ X t).symm))).trans ((hL _ Z).trans (tangentAd_apply _ _).symm)
+      (⁅X, (L Z : GroupLieAlgebra I G)⁆ : GroupLieAlgebra I G) :=
+  apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp L _ Z X fun t ↦
+    (congrArg (fun a ↦ L (adjointContinuousLinearMap (I := J) a Z))
+      (apply_mulInvariantExp_smul hφ X t).symm).trans (hL _ Z)
 
 /-- **The differential of a homomorphism trivial on `ker Ad` vanishes on the centre.** Let
 `φ : G → H` be a smooth homomorphism with `φ g = 1` whenever `Ad(g) = 1`. If `[X, Y] = 0` for all

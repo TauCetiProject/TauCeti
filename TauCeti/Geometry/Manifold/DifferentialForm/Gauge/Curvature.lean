@@ -60,6 +60,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
 * `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
+* `TauCeti.gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero`: a flat connection has
+  central curvature, every bracket `[F_A(v, w), z]` vanishing.
 * `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
   only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv_of_forall_apply`,
@@ -338,6 +340,14 @@ theorem gaugeCurvature_mpullback_eq_zero {E' H' M' : Type*} [NormedAddCommGroup 
     {A : SmoothForm I M 𝔨 1} (hA : gaugeCurvature β A = 0) :
     gaugeCurvature β (SmoothForm.mpullback f hf A) = 0 := by
   rw [← mpullback_gaugeCurvature, hA, map_zero]
+
+variable {β} in
+/-- **A flat connection has central curvature**: if `F_A = 0`, every bracket `[F_A(v, w), z]`
+vanishes. -/
+theorem gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero {A : SmoothForm I M 𝔨 1}
+    (hF : gaugeCurvature β A = 0) (x : M) (v : Fin 2 → TangentSpace I x) (z : 𝔨) :
+    β ((gaugeCurvature β A).val x v) z = 0 := by
+  simp [hF]
 
 section Intertwining
 

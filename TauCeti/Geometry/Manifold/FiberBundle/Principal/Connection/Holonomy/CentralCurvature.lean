@@ -62,6 +62,8 @@ representation which sends the class of every smooth loop to the adjoint action 
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_ofCurve`,
   `TauCeti.PrincipalBundle.IsConnectionForm.eq_adHolonomyRepresentation`: its values on smooth
   loops, which characterize it.
+* `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_op_smul`: changing the base
+  point `x₀` in its fibre conjugates it by the adjoint action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_eq_comp_holonomy`: the
   case of a flat connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.invariants_adHolonomyRepresentation`: its
@@ -87,7 +89,7 @@ namespace TauCeti.PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable {B : Type} {G : Type*}
+variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
@@ -315,6 +317,20 @@ theorem eq_adHolonomyRepresentation
   obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
   exact (hσ c hc h₀ h₁).trans
     (adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁).symm
+
+/-- **Change of the point of the fibre**: the adjoint holonomy representation based at `x₀ · g` is
+the conjugate `Ad(g⁻¹) ∘ σ ∘ Ad(g)` of the one based at `x₀`. -/
+theorem adHolonomyRepresentation_op_smul (g : G) (γ : FundamentalGroup B b₀) :
+    adHolonomyRepresentation hβ hA hF (op g • x₀) ((ManifoldTotalSpace.proj_smul _ x₀).trans hx₀)
+        γ =
+      Lie.adjointRepresentation ℝ IG G g⁻¹ ∘ₗ adHolonomyRepresentation hβ hA hF x₀ hx₀ γ ∘ₗ
+        Lie.adjointRepresentation ℝ IG G g := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  rw [adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁,
+    adHolonomyRepresentation_ofCurve hβ hA hF _ _ hc h₀ h₁,
+    hA.holonomy_op_smul hc (hx₀.trans h₀.symm) (h₁.trans h₀.symm), map_mul, map_mul]
+  rfl
 
 /-- For a flat connection, or more generally whenever the total space with the leaf topology of `A`
 covers the base, the adjoint holonomy representation is `Ad ∘ ρ`, where `ρ` is the holonomy

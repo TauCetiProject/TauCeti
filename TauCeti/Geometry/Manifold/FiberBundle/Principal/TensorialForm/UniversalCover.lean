@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Descent
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
-import TauCeti.Geometry.Lie.Adjoint.Smooth
 
 /-!
 # Tensorial forms as equivariant forms on the universal cover
