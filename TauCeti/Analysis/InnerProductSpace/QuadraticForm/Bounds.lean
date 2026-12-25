@@ -173,11 +173,15 @@ variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The form `re ⟪B v, v⟫` stays nonnegative under a small relative perturbation of a vector `u`
 on which it is coercive: if `c ‖u‖ ^ 2 ≤ re ⟪B u, u⟫` and `‖u - v‖ ≤ δ ‖v‖` with `δ ≤ 1 / 2` and
-`‖B‖ δ ≤ c / 12`, then `0 ≤ re ⟪B v, v⟫`. -/
-theorem re_inner_apply_nonneg_of_norm_sub_le {B : E →L[𝕜] E} {c δ : ℝ} (hc : 0 ≤ c)
-    (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1 / 2) (hδ₂ : ‖B‖ * δ ≤ c / 12) {u v : E}
+`‖B‖ δ ≤ c / 12`, then `0 ≤ re ⟪B v, v⟫`. If `δ < 0` or `c < 0` the bounds force `‖v‖ = 0`. -/
+theorem re_inner_apply_nonneg_of_norm_sub_le {B : E →L[𝕜] E} {c δ : ℝ}
+    (hδ₁ : δ ≤ 1 / 2) (hδ₂ : ‖B‖ * δ ≤ c / 12) {u v : E}
     (hu : c * ‖u‖ ^ 2 ≤ RCLike.re ⟪B u, u⟫_𝕜) (huv : ‖u - v‖ ≤ δ * ‖v‖) :
     0 ≤ RCLike.re ⟪B v, v⟫_𝕜 := by
+  obtain hδ | hδ := lt_or_ge δ 0
+  · have hv : ‖v‖ = 0 := by nlinarith [norm_nonneg (u - v), norm_nonneg v]
+    simp [inner_eq_zero_of_right (𝕜 := 𝕜) (B v) hv]
+  have hc : 0 ≤ c := by nlinarith [mul_nonneg (norm_nonneg B) hδ]
   have hexp : RCLike.re ⟪B v, v⟫_𝕜 =
       RCLike.re ⟪B u, u⟫_𝕜 - RCLike.re ⟪B (u - v), u⟫_𝕜 - RCLike.re ⟪B v, u - v⟫_𝕜 := by
     simp only [map_sub, inner_sub_left, inner_sub_right]
