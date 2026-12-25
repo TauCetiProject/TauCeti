@@ -517,25 +517,18 @@ private theorem exists_bound_remainderSymbol [CompleteSpace W]
         (∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) →
           ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (remainderSymbol ha N).coefficient x ξ‖ ≤
             q a * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  have hL := L.isCompact.isClosed
-  obtain ⟨q, hq, hqa⟩ := exists_continuous_seminorm_mixedDeriv_le_of_leibniz
-    (fun {m} (a : Amplitude n V W m) ↦ a.HasProperInputSupport ∧
-      ∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0)
-    (fun ha j ↦ ⟨ha.1.spatialDerivFst j, eventually_spatialDerivFst_eq_zero hL ha.2 j⟩)
-    (fun ha j ↦ ⟨ha.1.spatialDerivSnd j, eventually_spatialDerivSnd_eq_zero hL ha.2 j⟩)
-    (fun ha j ↦ ⟨ha.1.frequencyDeriv j, eventually_frequencyDeriv_eq_zero hL ha.2 j⟩)
-    (fun _ ha ↦ (remainderSymbol ha.1 N).coefficient)
-    (fun _ ha ↦ (remainderSymbol ha.1 N).contDiff_coefficient)
+  exact exists_continuous_seminorm_mixedDeriv_le_of_leibniz_of_hasProperInputSupport
+    (V := V) (W := W) (K := K) L.isCompact.isClosed (fun _ ha ↦ (remainderSymbol ha N).coefficient)
+    (fun _ ha ↦ (remainderSymbol ha N).contDiff_coefficient)
     (fun _ ha j x ξ ↦ by
       rw [← Symbol.coefficient_spatialDeriv, spatialDeriv_remainderSymbol, Symbol.coefficient_add,
         Pi.add_apply])
     (fun _ ha j x ξ ↦ by
       rw [← Symbol.coefficient_frequencyDeriv, coefficient_frequencyDeriv_remainderSymbol])
-    N (K := K)
-    (fun m ↦ (exists_norm_remainderAt_le K L N m).imp fun q h ↦ ⟨h.1, fun a ha x hx ξ ↦ by
+    N
+    (fun m ↦ (exists_norm_remainderAt_le K L N m).imp fun q h ↦ ⟨h.1, fun a ha haL x hx ξ ↦ by
       simpa [coefficient_remainderSymbol] using
-        h.2 a ha.1 ha.2 1 ⟨zero_le_one, le_rfl⟩ x hx ξ⟩) α β (m := m)
-  exact ⟨q, hq, fun a ha haL ↦ hqa a ⟨ha, haL⟩⟩
+        h.2 a ha haL 1 ⟨zero_le_one, le_rfl⟩ x hx ξ⟩) α β (m := m)
 
 variable [CompleteSpace W]
 

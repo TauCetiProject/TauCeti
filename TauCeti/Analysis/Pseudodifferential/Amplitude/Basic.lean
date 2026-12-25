@@ -36,7 +36,9 @@ near the diagonal of properly supported operators.
 * `TauCeti.Amplitude`: amplitudes, with the derivatives `TauCeti.Amplitude.spatialDerivFst`
   (`∂_{x_j}`), `TauCeti.Amplitude.spatialDerivSnd` (`∂_{y_j}`) and
   `TauCeti.Amplitude.frequencyDeriv` (`∂_{ξ_j}`, lowering the order by one), which commute with
-  each other (`TauCeti.Amplitude.spatialDerivFst_spatialDerivSnd_comm` and its companions).
+  each other (`TauCeti.Amplitude.spatialDerivFst_spatialDerivSnd_comm` and its companions). The
+  amplitudes of order `m` form a complex vector space, on which these derivatives are linear
+  (`TauCeti.Amplitude.spatialDerivFst_add` and its companions).
 * `TauCeti.Amplitude.exists_norm_mixedDeriv_le_of_leibniz`: symbol estimates for a family of
   functions of `(x, ξ)` built from amplitudes, from its Leibniz rules and a bound on the family;
   `TauCeti.Amplitude.exists_forall_norm_mixedDeriv_le_of_leibniz` keeps track of how the constants
@@ -60,7 +62,9 @@ near the diagonal of properly supported operators.
   those of `y ↦ a(x, y, ξ) (u y)` for a Schwartz function `u` by the Leibniz rule.
 * `TauCeti.Amplitude.HasProperInputSupport`: for output positions in a compact set, the amplitude
   vanishes for input positions outside a compact set; then its estimates hold uniformly in `y`
-  for `x` in a compact set (`TauCeti.Amplitude.HasProperInputSupport.exists_bound`). Amplitudes
+  for `x` in a compact set (`TauCeti.Amplitude.HasProperInputSupport.exists_bound`). These
+  amplitudes form a subspace (`TauCeti.Amplitude.HasProperInputSupport.add` and its companions).
+  Amplitudes
   supported near the diagonal have it (`TauCeti.Amplitude.hasProperInputSupport_of_lt_dist`), and
   every amplitude agrees with one that has it for input positions near a given compact set
   (`TauCeti.Amplitude.exists_hasProperInputSupport_and_eventually_eq`).
@@ -237,6 +241,100 @@ namespace Amplitude
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {m : ℝ}
 
+/-! ### The vector space of amplitudes -/
+
+section Module
+
+theorem coefficient_injective :
+    Function.Injective (coefficient : Amplitude n V W m → _) := fun _ _ ↦ Amplitude.ext
+
+instance : Zero (Amplitude n V W m) where
+  zero :=
+    { coefficient := 0
+      contDiff_coefficient := contDiff_const
+      exists_bound := fun _ _ α γ β ↦ ⟨0, le_rfl, fun x y _ ↦ by simp⟩ }
+
+instance : Add (Amplitude n V W m) where
+  add a b :=
+    { coefficient := a.coefficient + b.coefficient
+      contDiff_coefficient := a.contDiff_coefficient.add b.contDiff_coefficient
+      exists_bound := fun K hK α γ β ↦ by
+        obtain ⟨C, hC, ha⟩ := a.exists_bound K hK α γ β
+        obtain ⟨D, hD, hb⟩ := b.exists_bound K hK α γ β
+        refine ⟨C + D, add_nonneg hC hD, fun x y hxy ξ ↦ ?_⟩
+        rw [iteratedFDerivAlong_add a.contDiff_coefficient b.contDiff_coefficient _ (by simp),
+          Pi.add_apply, add_mul]
+        exact (norm_add_le _ _).trans (add_le_add (ha x y hxy ξ) (hb x y hxy ξ)) }
+
+instance : SMul ℂ (Amplitude n V W m) where
+  smul c a :=
+    { coefficient := c • a.coefficient
+      contDiff_coefficient := a.contDiff_coefficient.const_smul c
+      exists_bound := fun K hK α γ β ↦ by
+        obtain ⟨C, hC, ha⟩ := a.exists_bound K hK α γ β
+        refine ⟨‖c‖ * C, mul_nonneg (norm_nonneg c) hC, fun x y hxy ξ ↦ ?_⟩
+        rw [iteratedFDerivAlong_const_smul a.contDiff_coefficient c _ (by simp), Pi.smul_apply,
+          norm_smul, mul_assoc]
+        exact mul_le_mul_of_nonneg_left (ha x y hxy ξ) (norm_nonneg c) }
+
+instance : Neg (Amplitude n V W m) where
+  neg a :=
+    { coefficient := -a.coefficient
+      contDiff_coefficient := a.contDiff_coefficient.neg
+      exists_bound := fun K hK α γ β ↦ by
+        simpa only [iteratedFDerivAlong_neg, Pi.neg_apply, norm_neg] using
+          a.exists_bound K hK α γ β }
+
+instance : Sub (Amplitude n V W m) where
+  sub a b := a + -b
+
+instance : SMul ℕ (Amplitude n V W m) where
+  smul k a := (k : ℂ) • a
+
+instance : SMul ℤ (Amplitude n V W m) where
+  smul k a := (k : ℂ) • a
+
+@[simp]
+theorem coefficient_zero : (0 : Amplitude n V W m).coefficient = 0 := (rfl)
+
+@[simp]
+theorem coefficient_add (a b : Amplitude n V W m) :
+    (a + b).coefficient = a.coefficient + b.coefficient := (rfl)
+
+@[simp]
+theorem coefficient_smul (c : ℂ) (a : Amplitude n V W m) :
+    (c • a).coefficient = c • a.coefficient := (rfl)
+
+@[simp]
+theorem coefficient_neg (a : Amplitude n V W m) : (-a).coefficient = -a.coefficient := (rfl)
+
+@[simp]
+theorem coefficient_sub (a b : Amplitude n V W m) :
+    (a - b).coefficient = a.coefficient - b.coefficient := (sub_eq_add_neg _ _).symm
+
+@[simp]
+theorem coefficient_nsmul (k : ℕ) (a : Amplitude n V W m) :
+    (k • a).coefficient = k • a.coefficient := Nat.cast_smul_eq_nsmul ℂ k a.coefficient
+
+@[simp]
+theorem coefficient_zsmul (k : ℤ) (a : Amplitude n V W m) :
+    (k • a).coefficient = k • a.coefficient := Int.cast_smul_eq_zsmul ℂ k a.coefficient
+
+instance : AddCommGroup (Amplitude n V W m) :=
+  coefficient_injective.addCommGroup _ coefficient_zero coefficient_add coefficient_neg
+    coefficient_sub (fun a k ↦ coefficient_nsmul k a) (fun a k ↦ coefficient_zsmul k a)
+
+instance : Module ℂ (Amplitude n V W m) :=
+  coefficient_injective.module ℂ ⟨⟨coefficient, coefficient_zero⟩, coefficient_add⟩
+    coefficient_smul
+
+@[simp]
+theorem coefficient_sum {ι : Type*} (s : Finset ι) (a : ι → Amplitude n V W m) :
+    (∑ i ∈ s, a i).coefficient = ∑ i ∈ s, (a i).coefficient :=
+  map_sum (⟨⟨coefficient, coefficient_zero⟩, coefficient_add⟩ : Amplitude n V W m →+ _) a s
+
+end Module
+
 private theorem contDiff_iteratedFDerivAlong_singleton (a : Amplitude n V W m)
     (d : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
     ContDiff ℝ ∞ (iteratedFDerivAlong ℝ [d] a.coefficient) :=
@@ -366,6 +464,48 @@ theorem spatialDerivFst_frequencyDeriv_comm (j l : Fin n) (a : Amplitude n V W m
 theorem spatialDerivSnd_frequencyDeriv_comm (j l : Fin n) (a : Amplitude n V W m) :
     spatialDerivSnd j (frequencyDeriv l a) = frequencyDeriv l (spatialDerivSnd j a) :=
   Amplitude.ext (iteratedFDerivAlong_pair_comm a _ _)
+
+@[simp]
+theorem spatialDerivFst_add (j : Fin n) (a b : Amplitude n V W m) :
+    spatialDerivFst j (a + b) = spatialDerivFst j a + spatialDerivFst j b := by
+  ext1
+  simp only [coefficient_add, coefficient_spatialDerivFst_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_add a.contDiff_coefficient b.contDiff_coefficient _ (by simp)
+
+@[simp]
+theorem spatialDerivFst_smul (j : Fin n) (c : ℂ) (a : Amplitude n V W m) :
+    spatialDerivFst j (c • a) = c • spatialDerivFst j a := by
+  ext1
+  simp only [coefficient_smul, coefficient_spatialDerivFst_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_const_smul a.contDiff_coefficient c _ (by simp)
+
+@[simp]
+theorem spatialDerivSnd_add (j : Fin n) (a b : Amplitude n V W m) :
+    spatialDerivSnd j (a + b) = spatialDerivSnd j a + spatialDerivSnd j b := by
+  ext1
+  simp only [coefficient_add, coefficient_spatialDerivSnd_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_add a.contDiff_coefficient b.contDiff_coefficient _ (by simp)
+
+@[simp]
+theorem spatialDerivSnd_smul (j : Fin n) (c : ℂ) (a : Amplitude n V W m) :
+    spatialDerivSnd j (c • a) = c • spatialDerivSnd j a := by
+  ext1
+  simp only [coefficient_smul, coefficient_spatialDerivSnd_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_const_smul a.contDiff_coefficient c _ (by simp)
+
+@[simp]
+theorem frequencyDeriv_add (j : Fin n) (a b : Amplitude n V W m) :
+    frequencyDeriv j (a + b) = frequencyDeriv j a + frequencyDeriv j b := by
+  ext1
+  simp only [coefficient_add, coefficient_frequencyDeriv_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_add a.contDiff_coefficient b.contDiff_coefficient _ (by simp)
+
+@[simp]
+theorem frequencyDeriv_smul (j : Fin n) (c : ℂ) (a : Amplitude n V W m) :
+    frequencyDeriv j (c • a) = c • frequencyDeriv j a := by
+  ext1
+  simp only [coefficient_smul, coefficient_frequencyDeriv_eq_iteratedFDerivAlong]
+  exact iteratedFDerivAlong_const_smul a.contDiff_coefficient c _ (by simp)
 
 end Comm
 
@@ -844,6 +984,32 @@ theorem hasProperInputSupport_iff {a : Amplitude n V W m} :
         ∀ x ∈ K, ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0 :=
   Iff.rfl
 
+theorem hasProperInputSupport_zero : (0 : Amplitude n V W m).HasProperInputSupport :=
+  hasProperInputSupport_iff.2 fun _ _ ↦ ⟨∅, isCompact_empty, fun _ _ _ _ _ ↦ by simp⟩
+
+theorem HasProperInputSupport.add {a b : Amplitude n V W m} (ha : a.HasProperInputSupport)
+    (hb : b.HasProperInputSupport) : (a + b).HasProperInputSupport := by
+  refine hasProperInputSupport_iff.2 fun K hK ↦ ?_
+  obtain ⟨L, hL, hLa⟩ := hasProperInputSupport_iff.1 ha K hK
+  obtain ⟨M, hM, hMb⟩ := hasProperInputSupport_iff.1 hb K hK
+  refine ⟨L ∪ M, hL.union hM, fun x hx y hy ξ ↦ ?_⟩
+  rw [Set.mem_union, not_or] at hy
+  simp [hLa x hx y hy.1 ξ, hMb x hx y hy.2 ξ]
+
+theorem HasProperInputSupport.smul {a : Amplitude n V W m} (ha : a.HasProperInputSupport)
+    (c : ℂ) : (c • a).HasProperInputSupport :=
+  hasProperInputSupport_iff.2 fun K hK ↦ (hasProperInputSupport_iff.1 ha K hK).imp
+    fun _ hL ↦ ⟨hL.1, fun x hx y hy ξ ↦ by simp [hL.2 x hx y hy ξ]⟩
+
+theorem HasProperInputSupport.neg {a : Amplitude n V W m} (ha : a.HasProperInputSupport) :
+    (-a).HasProperInputSupport :=
+  hasProperInputSupport_iff.2 fun K hK ↦ (hasProperInputSupport_iff.1 ha K hK).imp
+    fun _ hL ↦ ⟨hL.1, fun x hx y hy ξ ↦ by simp [hL.2 x hx y hy ξ]⟩
+
+theorem HasProperInputSupport.sub {a b : Amplitude n V W m} (ha : a.HasProperInputSupport)
+    (hb : b.HasProperInputSupport) : (a - b).HasProperInputSupport :=
+  sub_eq_add_neg a b ▸ ha.add hb.neg
+
 /-- An amplitude vanishing at all pairs of positions at distance more than `R` has proper input
 support. -/
 theorem hasProperInputSupport_of_lt_dist {a : Amplitude n V W m} {R : ℝ}
@@ -998,17 +1164,6 @@ theorem HasProperInputSupport.exists_bound {a : Amplitude n V W m}
     positivity
 
 /-! ### The Fourier transform in the input position -/
-
-/-- The derivatives of the input-position slices of an amplitude with proper input support grow
-at most like `⟨ξ⟩ ^ m`, uniformly for output positions in a compact set and all input positions. -/
-theorem HasProperInputSupport.exists_norm_iteratedFDeriv_slice_le {a : Amplitude n V W m}
-    (ha : a.HasProperInputSupport) {K : Set (CoordinateSpace n)} (hK : IsCompact K) (k : ℕ) :
-    ∃ D, 0 ≤ D ∧ ∀ x ∈ K, ∀ y ξ,
-      ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
-        D * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  choose C hC0 hC using fun r : Fin k → Fin n ↦ ha.exists_bound hK [] (List.ofFn r) []
-  exact ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun x hx y ξ ↦
-    a.norm_iteratedFDeriv_slice_le fun r ↦ by simpa using hC r x hx y ξ⟩
 
 /-- The Fourier transform `â(x, θ, ξ)` of the input slices of an amplitude with proper input
 support is jointly continuous in the dual variable `θ`, the output position `x` and the
@@ -1206,6 +1361,21 @@ def diagonal (a : Amplitude n V W m) : Symbol n V W m where
 theorem coefficient_diagonal (a : Amplitude n V W m) (x ξ : CoordinateSpace n) :
     a.diagonal.coefficient (x, ξ) = a.coefficient (x, x, ξ) :=
   (rfl)
+
+/-- The restriction to the diagonal is additive. -/
+@[simp]
+theorem diagonal_add (a b : Amplitude n V W m) :
+    (a + b).diagonal = a.diagonal + b.diagonal := by
+  ext1
+  funext ⟨x, ξ⟩
+  simp
+
+/-- The restriction to the diagonal is homogeneous. -/
+@[simp]
+theorem diagonal_smul (c : ℂ) (a : Amplitude n V W m) : (c • a).diagonal = c • a.diagonal := by
+  ext1
+  funext ⟨x, ξ⟩
+  simp
 
 /-- **Leibniz rule in the position** for the restriction to the diagonal. -/
 theorem spatialDeriv_diagonal (j : Fin n) (a : Amplitude n V W m) :

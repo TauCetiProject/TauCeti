@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -448,22 +449,17 @@ private theorem exists_norm_mixedDeriv_leftCoeff_le_seminorm (K L : Compacts (Co
         (∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0) →
           ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (leftCoeff a) x ξ‖ ≤
             q a * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
-  have hL := L.isCompact.isClosed
-  obtain ⟨q, hq, hqa⟩ := exists_continuous_seminorm_mixedDeriv_le_of_leibniz
-    (fun {m} (a : Amplitude n V W m) ↦ a.HasProperInputSupport ∧
-      ∀ᶠ x in 𝓝ˢ (K : Set (CoordinateSpace n)), ∀ y ∉ L, ∀ ξ, a.coefficient (x, y, ξ) = 0)
-    (fun ha j ↦ ⟨ha.1.spatialDerivFst j, eventually_spatialDerivFst_eq_zero hL ha.2 j⟩)
-    (fun ha j ↦ ⟨ha.1.spatialDerivSnd j, eventually_spatialDerivSnd_eq_zero hL ha.2 j⟩)
-    (fun ha j ↦ ⟨ha.1.frequencyDeriv j, eventually_frequencyDeriv_eq_zero hL ha.2 j⟩)
-    (fun a _ ↦ leftCoeff a)
-    (fun _ ha ↦ contDiff_infty.2 fun k ↦ ha.1.contDiff_leftCoeff k)
-    (fun _ ha j x ξ ↦ ha.1.coordinateDeriv_leftCoeff_fst j x ξ)
-    (fun _ ha j x ξ ↦ ha.1.coordinateDeriv_leftCoeff_snd j x ξ) 0 (K := K)
-    (fun m ↦ (exists_norm_integral_leftIntegrand_le_seminorm K L (2 * π)).imp fun q h ↦
-      ⟨h.1, fun a ha x hx ξ ↦ by
-        simpa [leftCoeff] using
-          h.2 a ha.2.self_of_nhdsSet _ (abs_of_pos Real.two_pi_pos).le x hx ξ⟩) α β (m := m)
-  exact ⟨q, hq, fun a ha haL ↦ by simpa using hqa a ⟨ha, haL⟩⟩
+  obtain ⟨q, hq, hqa⟩ :=
+    exists_continuous_seminorm_mixedDeriv_le_of_leibniz_of_hasProperInputSupport (V := V) (W := W)
+      (K := K) L.isCompact.isClosed (fun a _ ↦ leftCoeff a)
+      (fun _ ha ↦ contDiff_infty.2 fun k ↦ ha.contDiff_leftCoeff k)
+      (fun _ ha j x ξ ↦ ha.coordinateDeriv_leftCoeff_fst j x ξ)
+      (fun _ ha j x ξ ↦ ha.coordinateDeriv_leftCoeff_snd j x ξ) 0
+      (fun m ↦ (exists_norm_integral_leftIntegrand_le_seminorm K L (2 * π)).imp fun q h ↦
+        ⟨h.1, fun a _ haL x hx ξ ↦ by
+          simpa [leftCoeff] using
+            h.2 a haL.self_of_nhdsSet _ (abs_of_pos Real.two_pi_pos).le x hx ξ⟩) α β (m := m)
+  exact ⟨q, hq, fun a ha haL ↦ by simpa using hqa a ha haL⟩
 
 /-- **The left symbol of an amplitude.** For an amplitude `a` of order `m` with proper input
 support, the symbol of order `m`
@@ -509,14 +505,11 @@ private theorem leftIntegrand_add {a b : Amplitude n V W m} (ha : a.HasProperInp
     leftIntegrand (a + b) s p = leftIntegrand a s p + leftIntegrand b s p := by
   funext θ
   have hint {c : Amplitude n V W m} (hc : c.HasProperInputSupport) :
-      Integrable fun y ↦ 𝐞 (-⟪y, θ⟫) • c.coefficient (p.1, y, p.2 + s • θ) :=
-    (Real.fourierIntegral_convergent_iff θ).2
-      ((c.contDiff_coefficient.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport
-        (hc.hasCompactSupport_slice p.1 _))
-  simp only [leftIntegrand_apply, Pi.add_apply]
-  rw [← smul_add, Real.fourier_eq, Real.fourier_eq, Real.fourier_eq,
-    ← integral_add (hint ha) (hint hb)]
-  exact congrArg _ (integral_congr_ae (.of_forall fun y ↦ smul_add _ _ _))
+      Integrable fun y ↦ c.coefficient (p.1, y, p.2 + s • θ) :=
+    (c.contDiff_coefficient.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport
+      (hc.hasCompactSupport_slice p.1 _)
+  simp only [leftIntegrand_apply, Pi.add_apply, ← smul_add]
+  exact congrArg _ (congrFun ((hint ha).fourier_add (hint hb)) θ)
 
 /-- The left symbol is additive in the amplitude. -/
 @[simp]
