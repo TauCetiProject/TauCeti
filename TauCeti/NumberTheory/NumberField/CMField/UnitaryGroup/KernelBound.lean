@@ -31,8 +31,8 @@ adelic unitary group `G_f`. Write `‖y_∞‖` for the size `∏_w ‖y_w‖` o
 (`TauCeti.FramedHermitianSpace.height`), and `TauCeti.adelicUnitaryGroup.majorant φ A y` for
 `|φ(y_f)| / ‖y_∞‖ ^ A`.
 
-* `TauCeti.adelicUnitaryGroup.isCompact_levelBox`: the box `levelBox s δ J` is compact for compact
-  `J`.
+* `TauCeti.adelicUnitaryGroup.isClosed_levelBox`, `TauCeti.adelicUnitaryGroup.isCompact_levelBox`:
+  the box `levelBox s δ J` is closed for closed `J` and compact for compact `J`.
 
 * `TauCeti.FramedHermitianSpace.exists_tsum_majorant_le`: for `A > 4 n²` there is `C` with
   `∑_{γ ∈ U(J)(E)} |φ((g⁻¹ γ x)_f)| / ‖(g⁻¹ γ x)_∞‖ ^ A ≤ C ht_V(x) ^ (4 f n²)` for all
@@ -109,41 +109,39 @@ theorem mem_levelBox {δ : ℝ} {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
   Iff.rfl
 
 variable (s) in
-/-- The box `levelBox s δ J` is measurable for an open subgroup `J`, for any σ-algebra on `G(s)`
-containing the open sets. -/
-theorem measurableSet_levelBox [MeasurableSpace (adelicUnitaryGroup E s)]
-    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (δ : ℝ)
-    {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    (hJ : IsOpen (J : Set (finiteAdelicUnitaryGroup E ι))) :
-    MeasurableSet (levelBox s δ J) := by
+/-- The box `levelBox s δ J` is closed for a closed subgroup `J`. -/
+theorem isClosed_levelBox (δ : ℝ) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ : IsClosed (J : Set (finiteAdelicUnitaryGroup E ι))) :
+    IsClosed (levelBox s δ J) := by
   have h_cont (w : InfinitePlace E) :
       Continuous fun z : adelicUnitaryGroup E s ↦ ‖archMatrixAt w z - 1‖ := by
     simp_rw [archMatrixAt_eq_coe_proj_infinitePart]
     exact ((Units.continuous_val.comp (continuous_subtypeVal.comp
       ((infiniteAdelicUnitaryGroup.continuous_proj w).comp (continuous_infinitePart s)))).sub
       continuous_const).norm
-  exact (isClosed_le (continuous_pi h_cont) continuous_const).measurableSet.inter
-    (hJ.preimage (continuous_finitePart s)).measurableSet
+  convert (isClosed_le (continuous_pi h_cont) (continuous_const (y := fun _ ↦ δ))).inter
+    (hJ.preimage (continuous_finitePart s)) using 1
+  ext z
+  simp [Pi.le_def]
+
+variable (s) in
+/-- The box `levelBox s δ J` is measurable for an open subgroup `J`, for any σ-algebra on `G(s)`
+containing the open sets. -/
+theorem measurableSet_levelBox [MeasurableSpace (adelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (δ : ℝ)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ : IsOpen (J : Set (finiteAdelicUnitaryGroup E ι))) :
+    MeasurableSet (levelBox s δ J) :=
+  (isClosed_levelBox s δ (J.isClosed_of_isOpen hJ)).measurableSet
 
 /-- For a compact subgroup `J` of `G_f`, the box `levelBox s δ J` is compact. -/
 theorem isCompact_levelBox (δ : ℝ) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    (hJ : IsCompact (J : Set (finiteAdelicUnitaryGroup E ι))) : IsCompact (levelBox s δ J) := by
-  let e := (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.trans
-    ((infiniteAdelicUnitaryGroup.placeEquiv E s).toHomeomorph.prodCongr (Homeomorph.refl _))
-  have hset : levelBox s δ J = e ⁻¹' ((Set.univ.pi fun _ ↦
-      {u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) |
-        ‖((u : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ ≤ δ}) ×ˢ (J : Set (finiteAdelicUnitaryGroup E ι))) := by
-    ext k
-    simp [e, mem_levelBox, archMatrixAt_eq_coe_proj_infinitePart]
-  rw [hset, e.isCompact_preimage]
-  refine (isCompact_univ_pi fun _ ↦ ?_).prod hJ
-  refine (unitaryGroupOf.isCompact_setOf_norm_le (isUnit_diagonal_intCast_units s)
-    (‖(1 : Matrix ι ι ℂ)‖ + δ)).of_isClosed_subset
-    (isClosed_le (((Units.continuous_val.comp continuous_subtypeVal).sub continuous_const).norm)
-      continuous_const) fun u (hu : _ ≤ δ) ↦ ?_
-  calc ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((u : GL ι ℂ) : Matrix ι ι ℂ) - 1 + 1‖ := by
-        rw [sub_add_cancel]
-    _ ≤ ‖(1 : Matrix ι ι ℂ)‖ + δ := (norm_add_le _ _).trans (by linarith)
+    (hJ : IsCompact (J : Set (finiteAdelicUnitaryGroup E ι))) : IsCompact (levelBox s δ J) :=
+  (isCompact_setOf_finitePart_mem_and_norm_archMatrixAt_le s hJ
+    (‖(1 : Matrix ι ι ℂ)‖ + δ)).of_isClosed_subset (isClosed_levelBox s δ hJ.isClosed)
+    fun z hz ↦ by
+      rw [mem_levelBox] at hz
+      exact ⟨hz.2, fun w ↦ (norm_le_norm_add_norm_sub' _ 1).trans (add_le_add le_rfl (hz.1 w))⟩
 
 /-- On a box `levelBox s δ J` with `δ ≤ 1`, every complex matrix at an infinite place has operator
 norm at most `‖1‖ + δ ≤ 2`. -/
