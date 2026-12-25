@@ -107,16 +107,17 @@ variable [Fintype G] [Fintype H] {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* 
 
 /-- In degree `-(n + 1)`, the Tate cochain map is the degree-`n` group chain map along `e`. -/
 theorem cochainsMap_f_negSucc (n : ℕ) :
-    (_root_.TateCohomology.cochainsMap e φ).f (Int.negSucc n) =
+    (_root_.TateCohomology.cochainsMap e φ).f (-(n + 1 : ℤ)) =
       (groupHomology.chainsMap (e : G →* H) φ).f n := by
-  -- The degree match selects the chain map in degree n.
   rw [CochainComplex.ConnectData.map_f]
+  -- The negative index reduces to Int.negSucc n, selecting the chain component.
+  rfl
 
 /-- In nonnegative degree, the Tate cochain map is the group cochain map along `e.symm`,
 for any coefficient morphism `ψ : Res(e⁻¹)(M) ⟶ N` with the same linear part as `φ`. -/
 theorem cochainsMap_f_ofNat (n : ℕ) (ψ : Rep.res (e.symm : H →* G) M ⟶ N)
     (hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap) :
-    (_root_.TateCohomology.cochainsMap e φ).f (Int.ofNat n) =
+    (_root_.TateCohomology.cochainsMap e φ).f (n : ℤ) =
       (groupCohomology.cochainsMap (e.symm : H →* G) ψ).f n := by
   rw [CochainComplex.ConnectData.map_f]
   -- The degree match selects the group cochain map. Its linear part suffices to identify it.
@@ -125,9 +126,10 @@ theorem cochainsMap_f_ofNat (n : ℕ) (ψ : Rep.res (e.symm : H →* G) M ⟶ N)
 
 /-- In degree `n ≥ 0`, the Tate cochain map precomposes with `e.symm` on each group argument
 and applies the coefficient morphism to the resulting value. -/
+@[simp↓]
 theorem cochainsMap_f_ofNat_apply (n : ℕ)
-    (f : (tateComplex M).X (Int.ofNat n)) (g : Fin n → H) :
-    ((_root_.TateCohomology.cochainsMap e φ).f (Int.ofNat n) f) g =
+    (f : (tateComplex M).X (n : ℤ)) (g : Fin n → H) :
+    ((_root_.TateCohomology.cochainsMap e φ).f (n : ℤ) f) g =
       φ.hom (f (e.symm ∘ g)) := by
   let ψ := IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_hom_res φ)
   have hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap := IsIntertwiningMap.ofRes_hom_toLinearMap _

@@ -256,10 +256,12 @@ theorem inhomogeneousCochains_d_eval (M : Rep.{u} k G) (n : ℕ) (x : (Fin n →
     ext ψ
     simp [Representation.dual_apply, Module.Dual.transpose_apply]⟩
   have h := (cochainsMap (MonoidHom.id G) η).comm n (n + 1)
-  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
-  -- Each component of the cochain map applies evaluation pointwise.
-  exact congrArg (fun y : (inhomogeneousCochains D).X (n + 1) ↦
-    (show Module.Dual k M.dual from y g) φ) (ConcreteCategory.congr_hom h x)
+  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def,
+    cochainsMap_f, cochainsMap_f] at h
+  have hx := ConcreteCategory.congr_hom h x
+  simp only [ConcreteCategory.comp_apply] at hx
+  -- The carrier of the internal hom into the trivial representation consists of linear forms.
+  exact congrArg (fun y : D ↦ (show Module.Dual k M.dual from y) φ) (congrFun hx g)
 
 variable (A) in
 /-- In degree zero an invariant functional evaluates on the image of an element in the
