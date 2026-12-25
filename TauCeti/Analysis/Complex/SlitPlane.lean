@@ -123,6 +123,7 @@ star-convex about every negative real, hence connected.
 * `Complex.mem_slitPlane_of_sub_one_mem_slitPlane`,
   `Complex.add_one_mem_slitPlane_of_sub_one_mem_slitPlane`,
   `Complex.add_one_div_sub_one_mem_slitPlane`, `Complex.sq_sub_one_mem_slitPlane`,
+  `Complex.sq_sub_one_mem_slitPlane_of_one_lt_re`,
   `Complex.one_sub_inv_sq_mem_slitPlane_iff`, `Complex.one_sub_inv_sq_mem_slitPlane`
 * `Complex.isOpen_setOf_sub_one_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_sub_one_mem_slitPlane`,
@@ -140,7 +141,7 @@ star-convex about every negative real, hence connected.
   `TauCeti.norm_sub_ofReal_le_max_of_mem_Icc`,
   `TauCeti.one_sub_inv_mem_slitPlane_iff`, `TauCeti.one_sub_inv_mem_slitPlane`
 * `TauCeti.div_mem_slitPlane_of_re_pos`, `…_of_re_neg`, `…_of_im_pos`, `…_of_im_neg`
-* `TauCeti.mul_mem_slitPlane_of_re_pos`
+* `TauCeti.mul_mem_slitPlane_of_re_pos`, `TauCeti.sq_mem_slitPlane_of_re_pos`
 * `TauCeti.ofReal_mul_mem_slitPlane`, `TauCeti.div_ofReal_mem_slitPlane`,
   `TauCeti.ofReal_div_mem_slitPlane`
 * `TauCeti.sub_mem_slitPlane_of_im_le_zero`
@@ -294,6 +295,11 @@ theorem mul_mem_slitPlane_of_re_pos {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂
     rw [inv_re]
     exact div_pos h₂ (normSq_pos.mpr (by rintro rfl; simp at h₂))
   simpa using div_mem_slitPlane_of_re_pos hi h₁
+
+/-- The square of a point in the open right half-plane lies in the slit plane. -/
+theorem sq_mem_slitPlane_of_re_pos {z : ℂ} (hz : 0 < z.re) : z ^ 2 ∈ slitPlane := by
+  rw [sq]
+  exact mul_mem_slitPlane_of_re_pos hz hz
 
 open scoped ComplexOrder in
 /-- `1 - z⁻¹` lies in the slit plane if and only if `z` does not lie on the real half-open
@@ -1000,6 +1006,11 @@ theorem sq_sub_one_mem_slitPlane {z : ℂ} (hz : z - 1 ∈ slitPlane) (hre : 0 <
   · right
     intro h
     exact mul_ne_zero hre.ne' hy (by linarith)
+
+/-- For `Re z > 1`, `z² - 1` lies in the slit plane. -/
+theorem sq_sub_one_mem_slitPlane_of_one_lt_re {z : ℂ} (hz : 1 < z.re) :
+    z ^ 2 - 1 ∈ slitPlane :=
+  sq_sub_one_mem_slitPlane (mem_slitPlane_iff.2 (.inl (by simp; linarith))) (by linarith)
 
 /-- `1 - z⁻²` lies in the slit plane unless `z` is a nonzero real number in `[-1, 1]`: `z⁻²` lies in
 `[1, ∞)` only for `z ∈ [-1, 1]`. -/

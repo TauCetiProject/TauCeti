@@ -9,12 +9,11 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
-import Mathlib.Analysis.Complex.SqrtDeriv
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexInvQuadratic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
@@ -38,12 +37,13 @@ for `Re a > 1`,
 All four integrals converge absolutely, and they are stated with `TauCeti.HasLaplace`. The
 transforms of `𝐇₀` and `𝐋₀` follow from Poisson's integrals
 `𝐇₀(t) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sin(ts) ds` and the same with `sinh` for `𝐋₀`, by Fubini's
-theorem, the elementary transforms of `sin(ts)` and `sinh(ts)`, the substitution `s = cos θ`,
-`u = sin θ`, and the elementary integrals of `1/(1 + a² − u²)` and `1/(a² − 1 + u²)` over
-`[0, 1]`. The transforms of `𝐇₁` and `𝐋₁` follow from `𝐇₀′ = 2/π − 𝐇₁` and `𝐋₀′ = 2/π + 𝐋₁` by
-the rule for the transform of a derivative. In the last two formulas `arctan((a² − 1)^{−1/2})`
-replaces DLMF's `arcsin(1/a)`: Mathlib has the principal complex arctangent but no complex
-arcsine.
+theorem, the elementary transforms of `sin(ts)` and `sinh(ts)`
+(`TauCeti.hasLaplace_sin_ofReal_mul`, `TauCeti.hasLaplace_sinh_ofReal_mul`), the substitution
+`s = cos θ`, `u = sin θ`, and the elementary integrals of `1/(1 + a² − u²)` and `1/(a² − 1 + u²)`
+over `[0, 1]` (`Complex.integral_inv_sq_add_one_sub_sq`, `Complex.integral_inv_sq_sub_one_add_sq`).
+The transforms of `𝐇₁` and `𝐋₁` follow from `𝐇₀′ = 2/π − 𝐇₁` and `𝐋₀′ = 2/π + 𝐋₁` by the rule
+for the transform of a derivative. In the last two formulas `arctan((a² − 1)^{−1/2})` replaces
+DLMF's `arcsin(1/a)`: Mathlib has the principal complex arctangent but no complex arcsine.
 
 ## Main results
 
@@ -144,19 +144,7 @@ private theorem integrable_cexp_neg_mul_of_norm_le {f : ℝ → ℂ}
         gcongr; exact hb t ht
     _ = C * (‖exp (-a * t)‖ * (Real.exp (β * t) * t)) := by ring
 
-/-- `t ↦ 𝐇_{n−1}(t)` is continuous on the real line for `n : ℕ`. -/
-private theorem continuous_struveH_natCast_sub_one (n : ℕ) :
-    Continuous fun t : ℝ => struveH (n - 1) t :=
-  continuous_iff_continuousAt.2 fun t =>
-    (analyticAt_struveH_natCast_sub_one n t).continuousAt.comp continuous_ofReal.continuousAt
-
-/-- `t ↦ 𝐋_{n−1}(t)` is continuous on the real line for `n : ℕ`. -/
-private theorem continuous_struveL_natCast_sub_one (n : ℕ) :
-    Continuous fun t : ℝ => struveL (n - 1) t :=
-  continuous_iff_continuousAt.2 fun t =>
-    (analyticAt_struveL_natCast_sub_one n t).continuousAt.comp continuous_ofReal.continuousAt
-
-/-! ### Fubini's theorem and the elementary transforms -/
+/-! ### Fubini's theorem and the substitution -/
 
 /-- Fubini's theorem for the Laplace transform of a Poisson integral of order zero: if the
 kernel `k(t, s)` is measurable and bounded by `e^{βt}` for `t > 0`, `s ∈ (0, 1]`, then for
@@ -205,87 +193,6 @@ private theorem hasLaplace_integral_poissonWeight {a : ℂ} {β : ℝ} (hβ : β
     funext t
     ring
 
-/-- For `Re a > 0` and real `s`, `∫₀^∞ e^{−at} sin(ts) dt = s/(a² + s²)`. -/
-private theorem hasLaplace_sin_ofReal_mul {a : ℂ} (ha : 0 < a.re) (s : ℝ) :
-    HasLaplace (fun t : ℝ => sin ((t : ℂ) * s)) a (s / (a ^ 2 + s ^ 2)) := by
-  have h1 := hasLaplace_cexp_mul (w := -(s * I)) (s := a) (by simpa using ha)
-  have h2 := hasLaplace_cexp_mul (w := s * I) (s := a) (by simpa using ha)
-  have hp : a + s * I ≠ 0 := fun h => by simpa [ha.ne'] using congrArg re h
-  have hm : a - s * I ≠ 0 := fun h => by simpa [ha.ne'] using congrArg re h
-  have h := (h1.sub h2).const_smul (I / 2)
-  have hv : (I / 2) • ((a - -(s * I))⁻¹ - (a - s * I)⁻¹) = s / (a ^ 2 + s ^ 2) := by
-    have hq : a ^ 2 + (s : ℂ) ^ 2 = (a + s * I) * (a - s * I) := by
-      linear_combination (s : ℂ) ^ 2 * I_sq
-    rw [sub_neg_eq_add, smul_eq_mul, inv_sub_inv hp hm, ← hq, ← mul_div_assoc]
-    congr 1
-    linear_combination (-(s : ℂ)) * I_sq
-  rw [hv] at h
-  refine h.congr_ae (.of_forall fun t => ?_)
-  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sin]
-  rw [show -((t : ℂ) * s) * I = -(s * I) * t by ring, show (t : ℂ) * s * I = s * I * t by ring]
-  ring
-
-/-- For real `s` with `|s| < Re a`, `∫₀^∞ e^{−at} sinh(ts) dt = s/(a² − s²)`. -/
-private theorem hasLaplace_sinh_ofReal_mul {a : ℂ} {s : ℝ} (hs : |s| < a.re) :
-    HasLaplace (fun t : ℝ => sinh ((t : ℂ) * s)) a (s / (a ^ 2 - s ^ 2)) := by
-  have h1 := hasLaplace_cexp_mul (w := (s : ℂ)) (s := a)
-    (by simpa using (le_abs_self s).trans_lt hs)
-  have h2 := hasLaplace_cexp_mul (w := -(s : ℂ)) (s := a)
-    (by simpa using (neg_le_abs s).trans_lt hs)
-  have hp : a - s ≠ 0 := fun h => by
-    have h' := congrArg re h
-    simp only [sub_re, ofReal_re, zero_re] at h'
-    linarith [le_abs_self s]
-  have hm : a + s ≠ 0 := fun h => by
-    have h' := congrArg re h
-    simp only [add_re, ofReal_re, zero_re] at h'
-    linarith [neg_le_abs s]
-  have h := (h1.sub h2).const_smul (1 / 2 : ℂ)
-  have hv : (1 / 2 : ℂ) • ((a - s)⁻¹ - (a - -(s : ℂ))⁻¹) = s / (a ^ 2 - s ^ 2) := by
-    have hq : a ^ 2 - (s : ℂ) ^ 2 = (a - s) * (a + s) := by ring
-    rw [sub_neg_eq_add, smul_eq_mul, inv_sub_inv hp hm, ← hq, ← mul_div_assoc]
-    congr 1
-    ring
-  rw [hv] at h
-  refine h.congr_ae (.of_forall fun t => ?_)
-  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sinh]
-  rw [show -((t : ℂ) * s) = -(s : ℂ) * t by ring, mul_comm (t : ℂ)]
-  ring
-
-/-! ### The elementary integrals -/
-
-/-- For `Re a > 0`, `a²` lies in the slit plane. -/
-private theorem sq_mem_slitPlane_of_re_pos {a : ℂ} (ha : 0 < a.re) : a ^ 2 ∈ slitPlane := by
-  rw [sq]
-  exact mul_mem_slitPlane_of_re_pos ha ha
-
-/-- For `Re a > 1`, `a² − 1` lies in the slit plane. -/
-private theorem sq_sub_one_mem_slitPlane_of_one_lt_re {a : ℂ} (ha : 1 < a.re) :
-    a ^ 2 - 1 ∈ slitPlane :=
-  sq_sub_one_mem_slitPlane (mem_slitPlane_iff.2 (.inl (by simp; linarith))) (by linarith)
-
-/-- For `Re z > 0`, the principal square root of `z²` is `z`. -/
-private theorem sqrt_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt (z ^ 2) = z := by
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 (sq_sqrt (z ^ 2)) with h | h
-  · exact h
-  · have h' := (sqrt_re_pos_iff (z ^ 2)).2 (sq_mem_slitPlane_of_re_pos hz)
-    rw [h, neg_re] at h'
-    linarith
-
-/-- If `Q` has derivative `Q'` at `u` and `Q(u)` lies in the slit plane, then `x ↦ √(Q x)` has
-derivative `Q' / (2 √(Q u))` at `u`. -/
-private theorem hasDerivAt_sqrt_comp {Q : ℝ → ℂ} {Q' : ℂ} {u : ℝ} (hQ : HasDerivAt Q Q' u)
-    (hu : Q u ∈ slitPlane) : HasDerivAt (fun x => sqrt (Q x)) (Q' / (2 * sqrt (Q u))) u := by
-  have h := (hasDerivAt_sqrt hu).comp u hQ
-  have hne : sqrt (Q u) ≠ 0 := fun h0 => by simpa [h0] using (sqrt_re_pos_iff _).2 hu
-  have hsq : HasDerivAt (fun x => sqrt (Q x) ^ 2) Q' u := by
-    simpa only [sq_sqrt] using hQ
-  have heq := (h.pow 2).unique hsq
-  simp only [Function.comp_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one] at heq
-  refine h.congr_deriv ?_
-  rw [eq_div_iff (mul_ne_zero two_ne_zero hne)]
-  linear_combination heq
-
 /-- The substitution `s = cos θ`, `u = sin θ`: for every `G`,
 `∫₀¹ (1 − s²)^{−1/2} s G(1 − s²) ds = ∫₀¹ G(u²) du`. -/
 private theorem integral_poissonWeight_mul_comp (G : ℝ → ℂ) :
@@ -298,102 +205,6 @@ private theorem integral_poissonWeight_mul_comp (G : ℝ → ℂ) :
     intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos, ← h]
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
-
-/-- `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b` with `b = (1 + a²)^{1/2}`, for `Re a > 0`. -/
-private theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
-    ∫ u in (0 : ℝ)..1, (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ =
-      log ((1 + sqrt (1 + a ^ 2)) / a) / sqrt (1 + a ^ 2) := by
-  set b := sqrt (1 + a ^ 2)
-  have ha2 := sq_mem_slitPlane_of_re_pos ha
-  have hQ (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ) ∈ slitPlane := by
-    rw [uIcc_of_le zero_le_one] at hu
-    exact add_ofReal_mem_slitPlane ha2 (by nlinarith [hu.1, hu.2])
-  set r : ℝ → ℂ := fun u => sqrt (a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ))
-  have hrre (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : 0 < (r u).re := (sqrt_re_pos_iff _).2 (hQ u hu)
-  have hrne (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : r u ≠ 0 := fun h => by
-    simpa [h] using hrre u hu
-  have hb2 : b ^ 2 = 1 + a ^ 2 := sq_sqrt _
-  have hr2 (u : ℝ) : r u ^ 2 = b ^ 2 - (u : ℂ) ^ 2 := by
-    simp only [r, sq_sqrt, hb2]; push_cast; ring
-  have hr0 : r 0 = b := by
-    simp only [r, b]; congr 1; push_cast; ring
-  have hr1 : r 1 = a := by
-    simp only [r]
-    rw [one_pow, sub_self, ofReal_zero, add_zero]
-    exact sqrt_sq_of_re_pos ha
-  have hden (u : ℝ) : a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ) = r u ^ 2 := by
-    rw [hr2, hb2]; push_cast; ring
-  have hbre : 0 < b.re := by rw [← hr0]; exact hrre 0 (by simp)
-  have hbne : b ≠ 0 := fun h => by simp [h] at hbre
-  have hderiv (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) : HasDerivAt (fun u : ℝ => log ((b + u) / r u) / b)
-      (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹ u := by
-    have hu' := hu
-    rw [uIcc_of_le zero_le_one] at hu'
-    have hpre : 0 < (b + u).re := by simp only [add_re, ofReal_re]; linarith [hu'.1]
-    have hpne : b + (u : ℂ) ≠ 0 := fun h => by simp [h] at hpre
-    have hq : HasDerivAt (fun u : ℝ => a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * u : ℝ)) u := by
-      simpa using ((hasDerivAt_pow 2 u).const_sub 1).ofReal_comp.const_add (a ^ 2)
-    have hr : HasDerivAt r (-(2 * u : ℝ) / (2 * r u)) u := hasDerivAt_sqrt_comp hq (hQ u hu)
-    have hp : HasDerivAt (fun u : ℝ => b + (u : ℂ)) 1 u := by
-      simpa using (hasDerivAt_id u).ofReal_comp.const_add b
-    have hlog := ((hp.div hr (hrne u hu)).clog_real
-      (div_mem_slitPlane_of_re_pos (hrre u hu) hpre)).div_const b
-    convert hlog using 1
-    have hrn := hrne u hu
-    rw [hden]
-    simp only [Pi.div_apply]
-    push_cast
-    field_simp
-    linear_combination -hr2 u
-  have hcont : ContinuousOn (fun u : ℝ => (a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ))⁻¹) (uIcc 0 1) :=
-    (by fun_prop : Continuous fun u : ℝ => a ^ 2 + 1 - ((u ^ 2 : ℝ) : ℂ)).continuousOn.inv₀
-      fun u hu => by rw [hden]; exact pow_ne_zero 2 (hrne u hu)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable, hr0, hr1]
-  simp [div_self hbne, add_comm]
-
-/-- `∫₀¹ du/(a² − 1 + u²) = arctan(c⁻¹)/c` with `c = (a² − 1)^{1/2}`, for `Re a > 1`. -/
-private theorem integral_inv_sq_sub_one_add_sq {a : ℂ} (ha : 1 < a.re) :
-    ∫ u in (0 : ℝ)..1, (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹ =
-      arctan (sqrt (a ^ 2 - 1))⁻¹ / sqrt (a ^ 2 - 1) := by
-  set c := sqrt (a ^ 2 - 1)
-  have hc1 := sq_sub_one_mem_slitPlane_of_one_lt_re ha
-  have hcre : 0 < c.re := (sqrt_re_pos_iff _).2 hc1
-  have hcne : c ≠ 0 := fun h => by simp [h] at hcre
-  have hc2 : c ^ 2 = a ^ 2 - 1 := sq_sqrt _
-  have hNre (u : ℝ) : 0 < (c + u * I).re := by simpa using hcre
-  have hDre (u : ℝ) : 0 < (c - u * I).re := by simpa using hcre
-  have hNne (u : ℝ) : c + u * I ≠ 0 := fun h => by simpa [h] using hNre u
-  have hDne (u : ℝ) : c - u * I ≠ 0 := fun h => by simpa [h] using hDre u
-  have hden (u : ℝ) : a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ) = (c + u * I) * (c - u * I) := by
-    push_cast
-    linear_combination -hc2 + (u : ℂ) ^ 2 * I_sq
-  have hderiv (u : ℝ) (_ : u ∈ uIcc (0 : ℝ) 1) :
-      HasDerivAt (fun u : ℝ => -I / 2 * log ((c + u * I) / (c - u * I)) / c)
-        (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹ u := by
-    have hN : HasDerivAt (fun u : ℝ => c + u * I) I u := by
-      simpa using ((hasDerivAt_id u).ofReal_comp.mul_const I).const_add c
-    have hD : HasDerivAt (fun u : ℝ => c - u * I) (-I) u := by
-      simpa using ((hasDerivAt_id u).ofReal_comp.mul_const I).const_sub c
-    have hlog := (((hN.div hD (hDne u)).clog_real
-      (div_mem_slitPlane_of_re_pos (hDre u) (hNre u))).const_mul (-I / 2)).div_const c
-    convert hlog using 1
-    have := hNne u
-    have := hDne u
-    rw [hden]
-    simp only [Pi.div_apply]
-    field_simp
-    linear_combination 2 * c * I_sq
-  have hcont : ContinuousOn (fun u : ℝ => (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹) (uIcc 0 1) :=
-    (by fun_prop : Continuous fun u : ℝ => a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ)).continuousOn.inv₀
-      fun u _ => by rw [hden]; exact mul_ne_zero (hNne u) (hDne u)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
-  -- `Complex.arctan` is defined by `arctan z = -I / 2 * log ((1 + z * I) / (1 - z * I))`.
-  rw [arctan, ofReal_one, ofReal_zero, zero_mul, add_zero, sub_zero, div_self hcne, log_one,
-    mul_zero, zero_div, sub_zero, one_mul]
-  congr 3
-  symm
-  rw [← mul_div_mul_left _ _ hcne, mul_add, mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ hcne,
-    one_mul]
 
 /-! ### The Laplace transforms -/
 
@@ -433,8 +244,9 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
     HasLaplace (fun t : ℝ => struveH 1 t) a
       (2 / (π * a) - 2 * a / (π * sqrt (1 + a ^ 2)) * log ((1 + sqrt (1 + a ^ 2)) / a)) := by
   have hH1 : Continuous fun t : ℝ => struveH 1 t := by
-    have h := continuous_struveH_natCast_sub_one 2
-    rwa [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
+    have h := (continuous_struveH_natCast_sub_one 2).comp continuous_ofReal
+    rw [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
+    exact h
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveH 1 t) (volume.restrict (Ioi 0)) := by
     refine integrable_cexp_neg_mul_of_norm_le hH1.aestronglyMeasurable (β := 0) (C := C)
@@ -448,7 +260,8 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
     rw [Gamma_three_halves, ← mul_div_assoc, mul_self_ofReal_sqrt Real.pi_pos.le]
     ring
   have hcont : ContinuousWithinAt (fun t : ℝ => struveH 0 t) (Ici 0) 0 := by
-    simpa using (continuous_struveH_natCast_sub_one 1).continuousWithinAt
+    simpa [Function.comp_def] using
+      ((continuous_struveH_natCast_sub_one 1).comp continuous_ofReal).continuousWithinAt
   have hd := hasLaplace_deriv hcont hderiv (hasLaplace_struveH_zero ha)
     (by simpa only [Pi.sub_def, smul_sub] using
       (hasLaplace_const (2 / π : ℂ) ha).integrable.sub hint)
@@ -502,8 +315,9 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
       (2 * a / (π * sqrt (a ^ 2 - 1)) * arctan (sqrt (a ^ 2 - 1))⁻¹ - 2 / (π * a)) := by
   have ha' : 0 < a.re := by linarith
   have hL1 : Continuous fun t : ℝ => struveL 1 t := by
-    have h := continuous_struveL_natCast_sub_one 2
-    rwa [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
+    have h := (continuous_struveL_natCast_sub_one 2).comp continuous_ofReal
+    rw [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
+    exact h
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveL 1 t) (volume.restrict (Ioi 0)) := by
     refine integrable_cexp_neg_mul_of_norm_le hL1.aestronglyMeasurable (β := 1) (C := C) ha
@@ -517,7 +331,8 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
     rw [Gamma_three_halves, ← mul_div_assoc, mul_self_ofReal_sqrt Real.pi_pos.le]
     ring
   have hcont : ContinuousWithinAt (fun t : ℝ => struveL 0 t) (Ici 0) 0 := by
-    simpa using (continuous_struveL_natCast_sub_one 1).continuousWithinAt
+    simpa [Function.comp_def] using
+      ((continuous_struveL_natCast_sub_one 1).comp continuous_ofReal).continuousWithinAt
   have hd := hasLaplace_deriv hcont hderiv (hasLaplace_struveL_zero ha)
     (by simpa only [Pi.add_def, smul_add] using
       hint.add (hasLaplace_const (2 / π : ℂ) ha').integrable)

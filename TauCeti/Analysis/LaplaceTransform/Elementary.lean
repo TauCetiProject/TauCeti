@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 # Elementary one-sided Laplace transforms
 
 This file evaluates the one-sided Laplace transform `TauCeti.HasLaplace` on elementary functions
-(constants, step functions, exponentials, powers, monomials, and exponentially damped monomials
-and powers) and records non-convergence of exponential functions on `Re s ≤ Re c`.
+(constants, step functions, exponentials, powers, monomials, exponentially damped monomials
+and powers, and `sin`, `sinh` of a real multiple) and records non-convergence of exponential
+functions on `Re s ≤ Re c`.
 
 ## Main results
 
@@ -37,6 +38,9 @@ and powers) and records non-convergence of exponential functions on `Re s ≤ Re
   monomials and damped monomials have Laplace transform `k! / (s - w) ^ (k + 1)`.
 * `TauCeti.hasLaplace_cpow_mul_cexp`: for `Re ν > -1` and `Re s > Re a`, the damped power
   `t ^ ν * exp (a * t)` has Laplace transform `Γ(ν + 1) / (s - a) ^ (ν + 1)`.
+* `TauCeti.hasLaplace_sin_ofReal_mul`, `TauCeti.hasLaplace_sinh_ofReal_mul`: for real `b`,
+  `sin (b t)` has Laplace transform `b / (s² + b²)` for `0 < Re s`, and `sinh (b t)` has Laplace
+  transform `b / (s² - b²)` for `|b| < Re s`.
 
 ## References
 
@@ -44,6 +48,9 @@ and powers) and records non-convergence of exponential functions on `Re s ≤ Re
   Table 6.2, for elementary Laplace transforms.
 * The statement of `TauCeti.hasLaplace_cpow_mul_cexp` is adapted from B. Braams, `lean-SFIT`,
   <https://github.com/bjbraams/lean-SFIT>, file `SFIT/Laplace/Pairs.lean`.
+* `TauCeti.hasLaplace_sin_ofReal_mul` and `TauCeti.hasLaplace_sinh_ofReal_mul` are adapted from
+  B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
+  `DLMF/Struve/Representations/Mellin.lean` (`laplace_sin_mul`, `laplace_sinh_mul`).
 -/
 
 public section
@@ -178,5 +185,59 @@ theorem hasLaplace_exp_mul_pow (k : ℕ) {a : ℝ} {s : ℂ} (has : a < s.re) :
       ((k.factorial : ℂ) / (s - a) ^ (k + 1)) := by
   refine (hasLaplace_cexp_mul_pow k (w := (a : ℂ)) (by simpa using has)).congr_ae ?_
   exact .of_forall fun t ↦ by simp [Complex.ofReal_exp]
+
+
+section Trigonometric
+
+open Complex
+
+/-- For `0 < s.re` and real `b`, `t ↦ sin (t b)` has Laplace transform `b / (s² + b²)`. -/
+theorem hasLaplace_sin_ofReal_mul {s : ℂ} (hs : 0 < s.re) (b : ℝ) :
+    HasLaplace (fun t : ℝ ↦ sin ((t : ℂ) * b)) s (b / (s ^ 2 + b ^ 2)) := by
+  have h1 := hasLaplace_cexp_mul (w := -(b * I)) (s := s) (by simpa using hs)
+  have h2 := hasLaplace_cexp_mul (w := b * I) (s := s) (by simpa using hs)
+  have hp : s + b * I ≠ 0 := fun h ↦ by simpa [hs.ne'] using congrArg re h
+  have hm : s - b * I ≠ 0 := fun h ↦ by simpa [hs.ne'] using congrArg re h
+  have h := (h1.sub h2).const_smul (I / 2)
+  have hv : (I / 2) • ((s - -(b * I))⁻¹ - (s - b * I)⁻¹) = b / (s ^ 2 + b ^ 2) := by
+    have hq : s ^ 2 + (b : ℂ) ^ 2 = (s + b * I) * (s - b * I) := by
+      linear_combination (b : ℂ) ^ 2 * I_sq
+    rw [sub_neg_eq_add, smul_eq_mul, inv_sub_inv hp hm, ← hq, ← mul_div_assoc]
+    congr 1
+    linear_combination (-(b : ℂ)) * I_sq
+  rw [hv] at h
+  refine h.congr_ae (.of_forall fun t ↦ ?_)
+  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sin]
+  rw [show -((t : ℂ) * b) * I = -(b * I) * t by ring, show (t : ℂ) * b * I = b * I * t by ring]
+  ring
+
+/-- For real `b` with `|b| < s.re`, `t ↦ sinh (t b)` has Laplace transform `b / (s² - b²)`. -/
+theorem hasLaplace_sinh_ofReal_mul {s : ℂ} {b : ℝ} (hb : |b| < s.re) :
+    HasLaplace (fun t : ℝ ↦ sinh ((t : ℂ) * b)) s (b / (s ^ 2 - b ^ 2)) := by
+  have h1 := hasLaplace_cexp_mul (w := (b : ℂ)) (s := s)
+    (by simpa using (le_abs_self b).trans_lt hb)
+  have h2 := hasLaplace_cexp_mul (w := -(b : ℂ)) (s := s)
+    (by simpa using (neg_le_abs b).trans_lt hb)
+  have hp : s - b ≠ 0 := fun h ↦ by
+    have h' := congrArg re h
+    simp only [sub_re, ofReal_re, zero_re] at h'
+    linarith [le_abs_self b]
+  have hm : s + b ≠ 0 := fun h ↦ by
+    have h' := congrArg re h
+    simp only [add_re, ofReal_re, zero_re] at h'
+    linarith [neg_le_abs b]
+  have h := (h1.sub h2).const_smul (1 / 2 : ℂ)
+  have hv : (1 / 2 : ℂ) • ((s - b)⁻¹ - (s - -(b : ℂ))⁻¹) = b / (s ^ 2 - b ^ 2) := by
+    have hq : s ^ 2 - (b : ℂ) ^ 2 = (s - b) * (s + b) := by ring
+    rw [sub_neg_eq_add, smul_eq_mul, inv_sub_inv hp hm, ← hq, ← mul_div_assoc]
+    congr 1
+    ring
+  rw [hv] at h
+  refine h.congr_ae (.of_forall fun t ↦ ?_)
+  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sinh]
+  rw [show -((t : ℂ) * b) = -(b : ℂ) * t by ring, mul_comm (t : ℂ)]
+  ring
+
+end Trigonometric
 
 end TauCeti

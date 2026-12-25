@@ -38,7 +38,9 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
   without `(−1)ᵏ` for `𝐋_ν`, for `z ≠ 0` (`Complex.hasSum_struveH`, `Complex.hasSum_struveL`), and
   at order `0` the series `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²` and its `𝐋₀` form for
   every `z` (DLMF 11.2.3–11.2.4);
-* holomorphy on the slit plane, and in the whole plane for the orders `ν ∈ {−1, 0, 1, …}`;
+* holomorphy on the slit plane, and in the whole plane for the orders `ν ∈ {−1, 0, 1, …}`
+  (with continuity there, `Complex.continuous_struveH_natCast_sub_one`,
+  `Complex.continuous_struveL_natCast_sub_one`);
 * the behaviour at the origin: `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function
   `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)` for `z ≠ 0` (`Complex.struveH_div_cpow`), with limit
   `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `0` (`Complex.tendsto_struveH_div_cpow`), and `𝐇_ν(0) = 0` for
@@ -433,6 +435,15 @@ theorem analyticAt_struveL_natCast_sub_one (n : ℕ) (z : ℂ) :
     AnalyticAt ℂ (struveL (n - 1)) z := by
   rw [struveL_eq_struveAux]
   exact analyticAt_struveAux_natCast_sub_one _ n z
+
+/-- At the orders `ν = n − 1 ∈ {−1, 0, 1, …}` the Struve function `𝐇_ν` is continuous. -/
+theorem continuous_struveH_natCast_sub_one (n : ℕ) : Continuous (struveH (n - 1)) :=
+  continuous_iff_continuousAt.2 fun z => (analyticAt_struveH_natCast_sub_one n z).continuousAt
+
+/-- At the orders `ν = n − 1 ∈ {−1, 0, 1, …}` the modified Struve function `𝐋_ν` is
+continuous. -/
+theorem continuous_struveL_natCast_sub_one (n : ℕ) : Continuous (struveL (n - 1)) :=
+  continuous_iff_continuousAt.2 fun z => (analyticAt_struveL_natCast_sub_one n z).continuousAt
 
 /-! ### Behaviour at the origin -/
 
