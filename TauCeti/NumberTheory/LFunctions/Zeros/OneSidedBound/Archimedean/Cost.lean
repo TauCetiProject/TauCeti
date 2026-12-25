@@ -170,7 +170,8 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
   let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
       ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - expected) := by
-    simpa only [Parameters.primeSum_def] using D.totalRemainder_eq_sum_sub_mainPrimeSum
+    simpa only [Parameters.primeSum_def, D.mainPrimeSum_def] using
+      D.totalRemainder_eq_sum_sub_mainPrimeSum
   have hgain := two_mul_sum_smallNonsplit_chainPrimeGain_mul_log P.d
     (A := a) (m := m) (k := k) (S := D.aPlaces) (next := fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
     (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a)

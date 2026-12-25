@@ -34,15 +34,28 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {v : ℝ≥0} {x : ℕ}
 
-/-- The analytic total remainder is the sum of the actual long-row deviations, using the
-integral caps of the lift diagrams. -/
+/-- The expected value `s_main = a (log a - mean log κ + c₁)` of the capped prime sums over the
+long-row places. Here `a = x * D.b` is the order of the prime sum, `mean log κ` is the mean of
+`log (D.cutoffWeight τ)` over all cyclotomic place labels `τ`, and `c₁ = Re (L'/L)(1, χ_K)` is the
+class-one logarithmic constant. The total remainder subtracts this term at every long-row place. -/
+noncomputable def mainPrimeSum (D : AdmissibleData P v x) : ℝ :=
+  ((x * D.b : ℕ) : ℝ) *
+    (log ((x * D.b : ℕ) : ℝ) - (𝔼 τ, log ((D.cutoffWeight τ : ℝ))) + (logDerivMean P.d 1 1).re)
+
+/-- Expand the expected long-row prime sum as the order times the logarithmic main term. -/
+theorem mainPrimeSum_def (D : AdmissibleData P v x) :
+    D.mainPrimeSum = ((x * D.b : ℕ) : ℝ) *
+      (log ((x * D.b : ℕ) : ℝ) - (𝔼 τ, log ((D.cutoffWeight τ : ℝ))) +
+        (logDerivMean P.d 1 1).re) := (rfl)
+
+/-- The analytic total remainder is the sum of the actual long-row deviations from the expected
+prime sum, using the integral caps of the lift diagrams. -/
 theorem totalRemainder_eq_sum_sub_mainPrimeSum (D : AdmissibleData P v x) :
     let s := 22 * D.e
     let a := x * D.b
-    let expected := (a : ℝ) * (log a - (𝔼 τ, log (D.cutoffWeight τ)) + (logDerivMean P.d 1 1).re)
     P.totalRemainder s D.bPlaces a a x D.x₁ =
-      ∑ τ ∈ D.aPlaces, (P.primeSum D a τ - expected) := by
-  simp only [Parameters.totalRemainder_def, Parameters.primeSum_def, aPlaces_def,
+      ∑ τ ∈ D.aPlaces, (P.primeSum D a τ - D.mainPrimeSum) := by
+  simp only [Parameters.totalRemainder_def, Parameters.primeSum_def, aPlaces_def, mainPrimeSum,
     Fintype.expect_eq_sum_div_card, D.cast_cutoffWeight, Nat.cast_mul]
 
 /-- Adding back the weighted gains leaves just the expected long-row cost and the
@@ -54,13 +67,13 @@ theorem mul_directionAmount_sub_mul_totalRemainder_add_two_mul_sum_primeGain
     let m := (2 : ℕ) ^ D.e
     let k := 3 ^ D.e' + 1 - m
     let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField s))
-    let expected := (a : ℝ) * (log a - (𝔼 τ, log (D.cutoffWeight τ)) + (logDerivMean P.d 1 1).re)
     (m : ℝ) * k * directionAmount univ D.cutoffWeight c
         (fun τ ↦ P.primeSum D (D.cutoffWeight τ) τ) -
       (m : ℝ) * P.totalRemainder s D.bPlaces a a x D.x₁ +
       2 * (∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log p.val) =
-    (m : ℝ) * D.aPlaces.card * expected + (m : ℝ) * k * ∑ τ, jetSize c (D.cutoffWeight τ) := by
-  intro s a m k c expected
+    (m : ℝ) * D.aPlaces.card * D.mainPrimeSum +
+      (m : ℝ) * k * ∑ τ, jetSize c (D.cutoffWeight τ) := by
+  intro s a m k c
   let gain := chainPrimeGain P.d a m k D.aPlaces a (fun τ ↦ D.cutoffWeight τ)
     (fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
   have hcut : D.x₁ ≤ a := Nat.le_of_dvd (Nat.mul_pos D.x_pos D.b_pos) D.x₁_dvd_mul_b
@@ -77,6 +90,6 @@ theorem mul_directionAmount_sub_mul_totalRemainder_add_two_mul_sum_primeGain
       (A := a) (m := m) (k := k) (S := D.aPlaces) (next := fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
       (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a)
       (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).1) (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).2)
-      (fun τ ↦ jetSize c (D.cutoffWeight τ)) expected
+      (fun τ ↦ jetSize c (D.cutoffWeight τ)) D.mainPrimeSum
 
 end TauCeti.OneSidedBound.AdmissibleData
