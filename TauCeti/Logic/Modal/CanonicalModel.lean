@@ -23,6 +23,9 @@ frame is derivable.
 
 ## Main statements
 
+* `TauCeti.Modal.canonicalRel_iff_forall_box_mem_iff`: when the canonical relation is an
+  equivalence relation, two canonical worlds are related exactly when they contain the same boxed
+  formulas.
 * `TauCeti.Modal.sat_canonical_iff`: the truth lemma.
 * `TauCeti.Modal.box_iterate_mem_iff_forall_relPow_canonicalRel` and
   `TauCeti.Modal.dia_iterate_mem_iff_exists_relPow_canonicalRel`: `□ⁿφ` and `◇ⁿφ` belong to a
@@ -84,6 +87,15 @@ theorem dia_mem_iff_exists_canonicalRel :
   rw [dia_def, Γ.property.neg_mem_iff, box_mem_iff_forall_canonicalRel]
   rw [not_forall]
   exact exists_congr fun Δ => by rw [Classical.not_imp, Δ.property.neg_mem_iff, not_not]
+
+/-- When the canonical relation is an equivalence relation, as in S5, two canonical worlds are
+related exactly when they contain the same boxed formulas. -/
+theorem canonicalRel_iff_forall_box_mem_iff (he : Equivalence (canonicalRel Ax)) :
+    canonicalRel Ax Γ Δ ↔ ∀ φ, box φ ∈ Γ.val ↔ box φ ∈ Δ.val := by
+  refine ⟨fun h φ => ?_, fun h => canonicalRel_iff.mpr fun φ hφ =>
+    canonicalRel_iff.mp (he.refl Δ) φ ((h φ).mp hφ)⟩
+  simp only [box_mem_iff_forall_canonicalRel]
+  exact ⟨fun hΓ Θ hΔΘ => hΓ Θ (he.trans h hΔΘ), fun hΔ Θ hΓΘ => hΔ Θ (he.trans (he.symm h) hΓΘ)⟩
 
 /-- **Truth lemma**. Truth at a canonical world coincides with membership.
 The higher priority lets this rule apply before `sat_box` and `sat_imp` expand satisfaction. -/
