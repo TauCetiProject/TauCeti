@@ -12,7 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent

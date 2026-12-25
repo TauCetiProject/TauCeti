@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf

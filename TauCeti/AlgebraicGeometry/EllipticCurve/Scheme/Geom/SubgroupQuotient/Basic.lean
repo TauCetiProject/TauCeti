@@ -20,7 +20,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent

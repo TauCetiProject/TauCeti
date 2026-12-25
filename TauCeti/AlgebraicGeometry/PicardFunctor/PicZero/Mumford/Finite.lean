@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Represented
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 
 /-!
 # Finiteness of the represented Mumford morphism for ample bundles

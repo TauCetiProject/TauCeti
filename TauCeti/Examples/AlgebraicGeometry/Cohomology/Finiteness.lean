@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Pushforward
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!

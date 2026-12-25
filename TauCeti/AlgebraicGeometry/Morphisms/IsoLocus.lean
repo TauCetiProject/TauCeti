@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -62,6 +63,9 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
   `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
   isomorphisms of stalks and is quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.eq_of_comp_eq_of_dense_preimage_isoLocus`: two morphisms from a
+  reduced scheme with the same composite with a separated morphism `p` are equal if the points
+  mapped to the iso locus of `p` are dense.
 * `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
   preserves the coheight of points.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
@@ -321,6 +325,21 @@ theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y
   congr 1
   rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
   simp [hh]
+
+/-- **Lifts are unique.** Two morphisms `h₁ h₂ : X ⟶ Y'` from a reduced scheme whose composites with
+a separated morphism `p : Y' ⟶ Y` are equal are equal if the points of `X` which are mapped to the
+iso locus of `p` are dense. -/
+theorem eq_of_comp_eq_of_dense_preimage_isoLocus {Y' : Scheme.{u}} (p : Y' ⟶ Y) [IsReduced X]
+    [IsSeparated p] {h₁ h₂ : X ⟶ Y'} (e : h₁ ≫ p = h₂ ≫ p)
+    (hd : Dense ((h₁ ≫ p) ⁻¹' (p.isoLocus : Set Y))) : h₁ = h₂ := by
+  let U := (h₁ ≫ p) ⁻¹ᵁ p.isoLocus
+  have : IsDominant U.ι := Opens.isDominant_ι (by rwa [Scheme.Hom.coe_preimage])
+  have hU : Set.range (U.ι ≫ h₁ ≫ p) ⊆ p.isoLocus := by
+    rw [← Scheme.Hom.preimage_eq_top_iff_range_subset, Scheme.Hom.comp_preimage]
+    exact U.ι_preimage_self
+  refine ext_of_isDominant_of_isSeparated p e U.ι ?_
+  rw [p.eq_liftOfRangeSubsetIsoLocus hU (U.ι ≫ h₁) (Category.assoc _ _ _),
+    p.eq_liftOfRangeSubsetIsoLocus hU (U.ι ≫ h₂) (by rw [Category.assoc, e])]
 
 /-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
 @[reassoc]

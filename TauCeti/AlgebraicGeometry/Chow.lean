@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Immersion
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.GraphClosure
 public import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
 public import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 
 /-!
 # Chow's lemma

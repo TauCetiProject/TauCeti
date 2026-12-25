@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Addition
 public import TauCeti.AlgebraicGeometry.Limits.FiberPower
-public import TauCeti.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
