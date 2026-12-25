@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.IntervalIntegral
-import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
 
 /-!
 # Derivative vector measures of Stieltjes functions

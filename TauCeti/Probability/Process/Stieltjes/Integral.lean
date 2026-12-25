@@ -24,11 +24,12 @@ continuous finite-variation terms for stochastic change-of-variables formulas wi
 requiring the signed integrand to be nonnegative or continuous.
 
 Strong progressivity is proved for a process `A` with increasing right-continuous paths and the
-measures `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order whose closed intervals are
-compact, such as `ℕ`, `ℝ≥0` or `ℝ`. On a dense order the increasing paths may instead be supplied as
-native `StieltjesFunction`s, and the measures are Mathlib's. The interval `(a,t]`
-excludes an initial atom and retains terminal jumps. Continuity of the integral requires
-continuity of the integrator only on `(a,∞)`; the progressivity result permits jumps everywhere.
+measures `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order with compact closed intervals
+and a second-countable order topology, such as `ℕ`, `ℝ≥0` or `ℝ`. On a dense order the increasing
+paths may instead be supplied as native `StieltjesFunction`s, and the measures are Mathlib's. The
+interval `(a,t]` excludes an initial atom and retains terminal jumps. Continuity of the integral
+requires continuity of the integrator only on `(a,∞)`; the progressivity result permits jumps
+everywhere.
 
 ## References
 

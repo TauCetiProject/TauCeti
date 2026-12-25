@@ -15,19 +15,19 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 /-!
 # Finite-horizon Stieltjes vector measures
 
-A bounded-variation path on a closed interval of a linear order with compact closed intervals is
-extended constantly at both ends before forming its Stieltjes vector measure and restricting it to
-`(a,b]`. The order may have gaps, so `ℕ` and finite chains are covered together with `ℝ≥0` and `ℝ`.
-This gives a finite-horizon Stieltjes measure without making assumptions on the path outside the
-interval. The initial time never carries an atom because of the restriction to `(a,b]`, while a
-jump at the terminal time is retained. The atom at a time with a predecessor is the increment from
-that predecessor, and the atom at any other time is the jump from the left limit.
+A bounded-variation path on a closed interval of a linear order with compact closed intervals and a
+second-countable order topology is extended constantly at both ends before forming its Stieltjes
+vector measure and restricting it to `(a,b]`. The order may have gaps, so `ℕ` and finite chains are
+covered together with `ℝ≥0` and `ℝ`. This gives a finite-horizon Stieltjes measure without making
+assumptions on the path outside the interval. The initial time never carries an atom because of the
+restriction to `(a,b]`, while a jump at the terminal time is retained.
 
 Right continuity within the horizon yields the usual increment formulas, and identifies the
-variation measure on a subinterval `(c,d]` with the variation of the path on `[c,d]`. For a path
-right-continuous at the initial time the restriction loses no mass, so the measure is then the
-whole-line Stieltjes measure of the constant extension. These are the endpoint conventions for
-pathwise finite-variation integration.
+variation measure on a subinterval `(c,d]` with the variation of the path on `[c,d]`. At a time
+`x ∈ (a,b]` where the path is right-continuous within the horizon, the atom is `f x - f y` if `x`
+has a predecessor `y`, and `f x - f.leftLim x` otherwise. For a path right-continuous at the initial
+time the restriction loses no mass, so the measure is then the whole-line Stieltjes measure of the
+constant extension. These are the endpoint conventions for pathwise finite-variation integration.
 
 An increasing-part decomposition identifies this signed measure with the difference of the
 parts' restricted Stieltjes measures, even if the parts have infinite mass on the whole line.
