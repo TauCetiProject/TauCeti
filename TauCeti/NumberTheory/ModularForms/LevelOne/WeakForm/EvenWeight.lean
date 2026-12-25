@@ -552,7 +552,8 @@ noncomputable def clearPoleForm (d : EvenWeightData k) (N D : ℕ)
     d.clearPoleLinearEquiv N D hD f = d.clearPoleForm N D hD f := rfl
 
 /-- The inverse pole-clearing equivalence multiplies pointwise by `Δ ^ (-N)`. -/
-@[simp] theorem clearPoleLinearEquiv_symm_apply (d : EvenWeightData k) (N D : ℕ)
+@[simp] theorem _root_.TauCeti.ModularForm.EvenWeightData.clearPoleLinearEquiv_symm_apply
+    (d : EvenWeightData k) (N D : ℕ)
     (hD : (D : ℤ) = N + d.ell) (F : ModularForm 𝒮ℒ (4 * (d.a : ℤ) + 6 * d.b + 12 * D)) (τ : ℍ) :
     ((((d.clearPoleLinearEquiv N D hD).symm F : boundedWeakFormSpace k N) :
       weakFormCarrier ⊤ k) : ℍ → ℂ) τ = F τ * discriminant τ ^ (-(N : ℤ)) := by
