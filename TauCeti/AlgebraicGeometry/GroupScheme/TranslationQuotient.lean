@@ -57,6 +57,11 @@ universe u
 
 namespace TauCeti.GroupScheme
 
+/-- The first projection `G × H ⟶ G` over `S` is a base change of the structure map of `H`. -/
+private theorem isPullback_snd_left_fst_left {S : Scheme.{u}} (G H : Over S) :
+    IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
+  simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+
 section GroupLaw
 
 variable {S : Scheme.{u}} {G H Q : Over S} [GrpObj G] [IsCommMonObj G] (i : H ⟶ G) (p : G ⟶ Q)
@@ -93,8 +98,7 @@ theorem exists_quotient_of_comp_eq_one :
       IsKernelPair p (fst G H) (rightTranslationAlong i) ∧ IsFinite p.left ∧ Flat p.left ∧
       Surjective p.left ∧ LocallyOfFinitePresentation p.left := by
   -- the first projection of the translation relation is a base change of the structure map of `H`
-  have hs : IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
-    simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+  have hs := isPullback_snd_left_fst_left G H
   have : IsFinite (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
   have : Flat (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
   have : LocallyOfFinitePresentation (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
@@ -129,8 +133,7 @@ theorem finrank_left_eq_finrank_of_isKernelPair {G H Q : Over S} [MonObj G]
   have : IsFinite H.hom := MorphismProperty.of_isPullback hH ‹_›
   have : Flat H.hom := MorphismProperty.of_isPullback hH ‹_›
   -- the first projection of the translation relation is a base change of the structure map of `H`
-  have hs : IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
-    simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+  have hs := isPullback_snd_left_fst_left G H
   have h' : IsPullback (fst G H).left (rightTranslationAlong i).left p.left p.left :=
     h.map (Over.forget S)
   rw [← Scheme.Hom.finrank_of_isPullback _ _ _ _ h'.flip x,

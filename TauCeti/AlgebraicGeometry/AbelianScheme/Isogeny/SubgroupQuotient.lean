@@ -27,7 +27,7 @@ whose kernel pair is the translation relation along `i`, the pair of maps `A × 
 * a homomorphism `g : A ⟶ C` factors through `q` exactly when it kills `H`, and then uniquely
   (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_eq_iff_comp_eq_one`);
 * the degree of `q` is the rank of `H`
-  (`TauCeti.AlgebraicGeometry.AbelianScheme.degree_eq_finrank_of_isKernelPair`), and `H` is the
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.degree_eq_finrank_of_isKernelPair`), and `H` is the
   scheme-theoretic kernel of `q`
   (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`).
 
@@ -78,7 +78,7 @@ theorem existsUnique_comp_eq_iff_comp_eq_one (q : A ⟶ B) [Flat (toOverHom q).l
 /-- **The degree of a quotient by a subgroup scheme is the rank of the subgroup scheme.** If the
 kernel pair of an isogeny `q : A ⟶ B` is the translation relation along `i : H ⟶ A`, then the
 degree of `q` at every point of `S` is the rank of `H` there. -/
-theorem degree_eq_finrank_of_isKernelPair {q : A ⟶ B} (hq : IsIsogeny q) (i : H ⟶ A.toOver)
+theorem IsIsogeny.degree_eq_finrank_of_isKernelPair {q : A ⟶ B} (hq : IsIsogeny q) (i : H ⟶ A.toOver)
     (h : IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i)) :
     GroupScheme.degree (toGrpFunctor.map q) = H.hom.finrank := by
   have := hq.isFinite
@@ -86,10 +86,7 @@ theorem degree_eq_finrank_of_isKernelPair {q : A ⟶ B} (hq : IsIsogeny q) (i : 
   have := hq.surjective
   funext s
   -- evaluate the rank of `q` at the zero point of the fibre of `B` over `s`
-  have hs : B.toOver.hom (B.zeroSection s) = s := by
-    rw [← Scheme.Hom.comp_apply, B.zeroSection_comp_toOver_hom]
-    rfl
-  rw [← hs, ← hq.finrank_left_eq_degree,
+  rw [← section_apply B.zeroSection_comp_toOver_hom s, ← hq.finrank_left_eq_degree,
     GroupScheme.finrank_left_eq_finrank_of_isKernelPair i _ h]
 
 /-- **Quotients by subgroup schemes in the kernel of an affine homomorphism.** Let `A` be an
