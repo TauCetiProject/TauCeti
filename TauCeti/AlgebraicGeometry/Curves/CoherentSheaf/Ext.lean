@@ -10,19 +10,15 @@ public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Abelian
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Linear
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Descent
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Ext
-import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Degree
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Cohomology
 import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Detection
@@ -66,8 +62,6 @@ all degrees.
   Riemann–Roch formula for a pair of coherent sheaves.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.finrank_hom_sub_finrank_ext_one_eq_eulerForm`:
   the same formula in terms of the genus, as the Euler form of the numerical classes.
-* `TauCeti.AlgebraicGeometry.projectiveLine.finrank_hom_sub_finrank_ext_one_twistingSheaf`:
-  `dim Hom(𝒪(a), 𝒪(b)) - dim Ext¹(𝒪(a), 𝒪(b)) = b - a + 1` on the projective line.
 
 ## References
 
@@ -78,7 +72,7 @@ all degrees.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory MonoidalClosed AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
   TauCeti.AlgebraicGeometry.Scheme.Modules _root_.AlgebraicGeometry.Scheme.Modules Module
 
 universe w u
@@ -86,25 +80,6 @@ universe w u
 namespace TauCeti.AlgebraicGeometry
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
-
-include k in
-/-- On a curve over `k`, which may be singular, let `i : K ⟶ P` be a monomorphism of coherent
-sheaves. If `H¹(X, 𝓗om(P, G))` vanishes, so does `H¹(X, 𝓗om(K, G))`: the restriction map
-`𝓗om(P, G) ⟶ 𝓗om(K, G)` is surjective at the generic point, hence surjective on `H¹`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_one_ihom_of_mono
-    {K P G : X.Modules} [K.IsFinitePresentation] [P.IsFinitePresentation]
-    [G.IsFinitePresentation] (i : K ⟶ P) [Mono i]
-    (h : Subsingleton (Cohomology ((ihom P).obj G) 1)) :
-    Subsingleton (Cohomology ((ihom K).obj G) 1) := by
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
-  obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective (K := X.functionField)
-    (i.stalkₗ (genericPoint X))
-    (LinearMap.ker_eq_bot.2 (Hom.stalkₗ_injective_of_mono i (genericPoint X)))
-  exact (cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le ((pre i).app G)
-    (stalkₗ_pre_app_surjective i G _ r hr)).subsingleton
 
 variable [IsRegular X]
 
@@ -304,21 +279,5 @@ theorem InvertibleSheaf.finrank_hom_sub_finrank_ext_one
           ((toFinitelyPresented X).obj M) 1) =
       1 - X.genus k + M.eulerDegree k - L.eulerDegree k := by
   simp [finrank_hom_sub_finrank_ext_one_eq_eulerForm k hX, CurveSheafClass.eulerForm_def]
-
-local notation "ℒ" n => (ObjectProperty.FullSubcategory.mk
-  (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) n) inferInstance :
-    InvertibleSheaf (projectiveLine k))
-
-/-- On the projective line, `dim Hom(𝒪(a), 𝒪(b)) - dim Ext¹(𝒪(a), 𝒪(b)) = b - a + 1`. The value is
-`1` for `(𝒪, 𝒪)`, `2` for `(𝒪, 𝒪(1))` and `0` for `(𝒪(1), 𝒪)`. -/
-theorem projectiveLine.finrank_hom_sub_finrank_ext_one_twistingSheaf
-    [HasExt.{w} (FinitelyPresentedSheaf (projectiveLine k))] (a b : ℤ) :
-    (finrank k ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ a) ⟶
-        (InvertibleSheaf.toFinitelyPresented _).obj (ℒ b)) : ℤ) -
-        finrank k (Abelian.Ext.{w} ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ a))
-          ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ b)) 1) = b - a + 1 := by
-  rw [InvertibleSheaf.finrank_hom_sub_finrank_ext_one k (bijective_baseRingToGlobalSections k).2,
-    genus_eq_zero, eulerDegree_twistingSheaf, eulerDegree_twistingSheaf]
-  ring
 
 end TauCeti.AlgebraicGeometry

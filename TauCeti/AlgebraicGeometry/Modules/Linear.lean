@@ -20,7 +20,7 @@ For a scheme `X` over a commutative ring `R`, the category of `𝒪_X`-modules i
 the category of coherent sheaves, inherit the structure.
 
 Morphisms `M ⟶ N` are the global sections of the sheaf `𝓗om(M, N)` of local homomorphisms. This
-identification is `R`-linear and natural in `N`.
+identification is `R`-linear and natural in `M` and `N`.
 
 ## Main declarations
 
@@ -111,6 +111,7 @@ def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
 
 /-- Under `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N)) ≃ Γ(X, 𝓗om(M, N))`, a morphism `f` goes to the global
 section corresponding to its transpose `𝒪_X ⟶ 𝓗om(M, N)`. -/
+@[simp]
 lemma cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom (f : M ⟶ N) :
     cohomologyZeroEquiv ((ihom M).obj N) (homLinearEquivCohomologyZeroIhom R M N f) =
       ((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f) := by
@@ -121,23 +122,27 @@ lemma cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom (f : M ⟶ N) :
   rfl
 
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
-target: composition with `g : N ⟶ P` corresponds to the map induced by `𝓗om(M, g)`. -/
-lemma homLinearEquivCohomologyZeroIhom_comp {P : X.Modules} (f : M ⟶ N) (g : N ⟶ P) :
-    homLinearEquivCohomologyZeroIhom R M P (f ≫ g) =
-      cohomologyMap ((ihom M).map g) 0 (homLinearEquivCohomologyZeroIhom R M N f) := by
+target: the map induced by `𝓗om(M, g)` corresponds to composition with `g : N ⟶ P`. -/
+@[simp]
+lemma cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom {P : X.Modules} (f : M ⟶ N)
+    (g : N ⟶ P) :
+    cohomologyMap ((ihom M).map g) 0 (homLinearEquivCohomologyZeroIhom R M N f) =
+      homLinearEquivCohomologyZeroIhom R M P (f ≫ g) := by
   apply (cohomologyZeroEquiv _).injective
   rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
     cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_ihom_map]
-  exact unitHomEquivTop_comp _ _ _
+  exact (unitHomEquivTop_comp _ _ _).symm
 
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
-source: precomposition with `g : P ⟶ M` corresponds to the map induced by `𝓗om(g, N)`. -/
-lemma homLinearEquivCohomologyZeroIhom_precomp {P : X.Modules} (g : P ⟶ M) (f : M ⟶ N) :
-    homLinearEquivCohomologyZeroIhom R P N (g ≫ f) =
-      cohomologyMap ((pre g).app N) 0 (homLinearEquivCohomologyZeroIhom R M N f) := by
+source: the map induced by `𝓗om(g, N)` corresponds to precomposition with `g : P ⟶ M`. -/
+@[simp]
+lemma cohomologyMap_pre_app_homLinearEquivCohomologyZeroIhom {P : X.Modules} (g : P ⟶ M)
+    (f : M ⟶ N) :
+    cohomologyMap ((pre g).app N) 0 (homLinearEquivCohomologyZeroIhom R M N f) =
+      homLinearEquivCohomologyZeroIhom R P N (g ≫ f) := by
   apply (cohomologyZeroEquiv _).injective
   rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
     cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_pre_app]
-  exact unitHomEquivTop_comp _ _ _
+  exact (unitHomEquivTop_comp _ _ _).symm
 
 end AlgebraicGeometry.Scheme.Modules

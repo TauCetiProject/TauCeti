@@ -39,7 +39,8 @@ No regularity, irreducibility or reducedness is assumed: this is the vanishing s
 Euler characteristics `χ(X, M) = dim H⁰(X, M) - dim H¹(X, M)` additive on every proper scheme of
 dimension at most one over a field.
 
-As a consequence `H¹` is right exact on quasi-coherent sheaves on `X`. If moreover `X` is integral,
+As a consequence `H¹` is right exact on quasi-coherent sheaves on `X`. If moreover `X` is integral
+and its underlying space is Jacobson, for instance if `X` is an integral curve over a field,
 coherent sheaves with zero generic stalk have no `H¹`, so a morphism to a coherent sheaf which is
 surjective at the generic point is already surjective on `H¹`.
 
@@ -51,7 +52,7 @@ surjective at the generic point is already surjective on `H¹`.
 * `Scheme.Modules.cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one`: epimorphisms
   of quasi-coherent sheaves are surjective on `H¹`.
 * `Scheme.Modules.cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint`: on an integral
-  scheme, surjectivity at the generic point suffices.
+  Jacobson scheme, surjectivity at the generic point suffices.
 
 ## References
 
@@ -144,17 +145,19 @@ variable {M} {N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent]
 
 include hX
 
-/-- **`H¹` is right exact in dimension at most one**: an epimorphism of quasi-coherent sheaves is
+/-- **`H¹` is right exact in dimension at most one**: on a scheme with affine diagonal whose
+underlying space is Noetherian of dimension at most one, an epimorphism of quasi-coherent sheaves is
 surjective on `H¹`. -/
 theorem cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one [Epi f] :
     Function.Surjective (cohomologyMap f 1) :=
   cohomologyMap_surjective (TauCeti.kernelSequence_shortExact f) 1 2 rfl
     (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one (kernel f) hX 2 le_rfl)
 
-/-- **Generically surjective morphisms are surjective on `H¹`.** On an integral scheme of dimension
-at most one, let `f : M ⟶ N` be a morphism of quasi-coherent sheaves, with `N` of finite type, that
-is surjective on the stalks at the generic point. Then `H¹(X, M) ⟶ H¹(X, N)` is surjective: the
-cokernel of `f` has finite support, hence no `H¹`. -/
+/-- **Generically surjective morphisms are surjective on `H¹`.** On an integral scheme with
+affine diagonal whose underlying space is Noetherian, Jacobson and of dimension at most one, let
+`f : M ⟶ N` be a morphism of quasi-coherent sheaves, with `N` of finite type, that is surjective on
+the stalks at the generic point. Then `H¹(X, M) ⟶ H¹(X, N)` is surjective: the cokernel of `f` has
+finite support, hence no `H¹`. -/
 theorem cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint [IsIntegral X]
     [JacobsonSpace X] [N.IsFiniteType]
     (hf : Function.Surjective (f.stalkₗ (genericPoint X))) :

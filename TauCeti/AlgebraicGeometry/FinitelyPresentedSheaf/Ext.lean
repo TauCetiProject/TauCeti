@@ -63,6 +63,6 @@ theorem subsingleton_ext_one {E G : FinitelyPresentedSheaf X}
   refine ⟨(toModules X).preimage s, (toModules X).map_injective ?_⟩
   rw [Functor.map_comp, Functor.map_preimage, CategoryTheory.Functor.map_id]
   apply (homLinearEquivCohomologyZeroIhom Γ(X, ⊤) _ _).injective
-  exact (homLinearEquivCohomologyZeroIhom_comp _ _).trans hy
+  exact (cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom _ _).symm.trans hy
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
