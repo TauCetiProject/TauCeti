@@ -236,7 +236,8 @@ theorem grade_quotient_span_singleton_eq_one {x : R} (hx : IsRegular x) (hu : ¬
   let S := shortComplexOfConj e e q
     (LinearMap.toSpanSingleton R R x) (Submodule.span R {x}).mkQ hexact.linearMap_comp_eq_zero
   have hS : S.ShortExact := shortComplexOfConj_shortExact _ _ _ _ _ hexact
-    (fun _ _ h ↦ hx.right h) (Submodule.mkQ_surjective _)
+    (fun a b h ↦ hx.right (by simpa only [LinearMap.toSpanSingleton_apply, smul_eq_mul] using h))
+    (Submodule.mkQ_surjective _)
   rw [← Nat.cast_one, grade_eq_iff]
   refine ⟨?_, fun i hi ↦ subsingleton_ext_of_lt_grade ?_⟩
   · -- If `Ext¹(R ⧸ R x, R)` vanished, the identity of `R` would factor through right
