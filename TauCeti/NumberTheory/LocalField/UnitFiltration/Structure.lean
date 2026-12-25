@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.IwasawaLog.Rational
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
-import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
@@ -124,18 +124,12 @@ theorem nonempty_mulEquiv_unitFiltration_one :
   have := hA.continuousSMul_module
   obtain ⟨r, ⟨e⟩⟩ := hA.exists_continuousLinearEquiv_pi_padicInt_prod_torsion
     isTopologicallyFinitelyGenerated_unitFiltration_one
-  set T := Submodule.torsion ℤ_[p] (Additive (unitFiltration K 1))
-  -- The rank of `ℤ_[p]^r × T` is `r`: the kernel `0 × T` of the first projection is torsion.
-  have hfst : Function.Surjective (LinearMap.fst ℤ_[p] (Fin r → ℤ_[p]) T) :=
-    LinearMap.fst_surjective
-  have hrank := LinearMap.lift_rank_eq_of_surjective (R := ℤ_[p])
-    (M := (Fin r → ℤ_[p]) × T) (M' := Fin r → ℤ_[p]) hfst
-  rw [LinearMap.ker_fst, (Submodule.sndEquiv ℤ_[p] _ _).rank_eq,
-    Module.IsTorsion.rank_eq_zero Submodule.torsion_isTorsion, Cardinal.lift_zero, add_zero,
-    rank_fin_fun, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at hrank
+  -- The torsion factor does not contribute to the rank, so `r` is the rank of `U(K,1)`.
   have hr : r = Module.finrank ℚ_[p] K := by
     rw [← finrank_additive_unitFiltration_one p, e.toLinearEquiv.finrank_eq,
-      Module.finrank_eq_of_rank_eq hrank]
+      Module.finrank_prod_of_isTorsion
+        (N := Submodule.torsion ℤ_[p] (Additive (unitFiltration K 1))) Submodule.torsion_isTorsion,
+      Module.finrank_fin_fun]
   subst hr
   exact ⟨AddEquiv.toMultiplicativeRight (e.toLinearEquiv.toAddEquiv.trans
     (AddEquiv.prodCongr (AddEquiv.refl _) (torsionAddEquivPPowerRootsOfUnity p)))⟩
