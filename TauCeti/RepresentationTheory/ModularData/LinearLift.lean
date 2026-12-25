@@ -36,7 +36,8 @@ of `T`, divides `2⁶ · 3³ · 5² · 7 · 11 · 13 · 17 · 19 · 23`. The fac
 ## Main definitions
 
 * `TauCeti.ModularData.NumericalInput.liftS`, `TauCeti.ModularData.NumericalInput.liftT`: the
-  matrices `ρ_α(s)` and `ρ_α(t)`.
+  matrices `ρ_α(s)` and `ρ_α(t)`, with entries `TauCeti.ModularData.NumericalInput.liftS_apply`
+  and `TauCeti.ModularData.NumericalInput.liftT_apply`.
 * `TauCeti.ModularData.NumericalInput.CoreConditions.linearLift`: the linear representation
   `SL(2, ℤ) →* GL (Fin r) ℂ` of the `α`-th lift.
 
@@ -49,9 +50,12 @@ of `T`, divides `2⁶ · 3³ · 5² · 7 · 11 · 13 · 17 · 19 · 23`. The fac
 * `TauCeti.ModularData.NumericalInput.CoreConditions.liftS_mul_conjTranspose`,
   `TauCeti.ModularData.NumericalInput.liftT_mul_conjTranspose`: unitarity, the latter for twists
   of absolute value one (`TauCeti.ModularData.NumericalInput.CoreConditions.norm_twists`).
-* `TauCeti.ModularData.NumericalInput.liftS_isSymm`: `ρ_α(s)` is symmetric when `S` is.
-* `TauCeti.ModularData.NumericalInput.liftS_add_twelve`,
-  `TauCeti.ModularData.NumericalInput.liftT_add_twelve`: the lifts depend only on `α` modulo `12`.
+* `TauCeti.ModularData.NumericalInput.isSymm_liftS`: `ρ_α(s)` is symmetric when `S` is.
+* `TauCeti.ModularData.NumericalInput.liftS_add_mul_twelve`,
+  `TauCeti.ModularData.NumericalInput.liftT_add_mul_twelve`,
+  `TauCeti.ModularData.NumericalInput.liftS_emod_twelve`,
+  `TauCeti.ModularData.NumericalInput.liftT_emod_twelve`: the lifts depend only on `α` modulo
+  `12`.
 * `TauCeti.ModularData.NumericalInput.orderOf_diagonal_dvd_orderOf_liftT`: the order of `T`
   divides the order of every `ρ_α(t)`.
 * `TauCeti.ModularData.NumericalInput.CoreConditions.orderOf_liftT_dvd`,
@@ -86,26 +90,67 @@ def liftT (c : ℝ) (α : ℤ) : Matrix (Fin r) (Fin r) ℂ :=
 
 theorem liftS_def (D : ℝ) (α : ℤ) : a.liftS D α = (I ^ (-α) / D) • a.S := (rfl)
 
-/-- The matrix `ρ_α(s)` depends only on the residue of `α` modulo `12`. -/
-theorem liftS_add_twelve (D : ℝ) (α : ℤ) : a.liftS D (α + 12) = a.liftS D α := by
+/-- The entries of `ρ_α(s)` are those of `S` scaled by `ζ₄^(-α) / D`. -/
+@[simp]
+theorem liftS_apply (D : ℝ) (α : ℤ) (i j : Fin r) :
+    a.liftS D α i j = I ^ (-α) / D * a.S i j := by
+  rw [liftS_def, Matrix.smul_apply, smul_eq_mul]
+
+/-- The matrix `ρ_α(s)` is unchanged when `α` moves by a multiple of `12`. -/
+theorem liftS_add_mul_twelve (D : ℝ) (α k : ℤ) : a.liftS D (α + 12 * k) = a.liftS D α := by
   have h : I ^ (12 : ℤ) = 1 := by
-    rw [show (12 : ℤ) = ((2 * 6 : ℕ) : ℤ) by rfl, zpow_natCast, pow_mul, I_sq]
-    norm_num
-  rw [liftS_def, liftS_def, neg_add, zpow_add₀ I_ne_zero, zpow_neg I 12, h, inv_one, mul_one]
+    rw [zpow_ofNat, show 12 = 4 * 3 by norm_num, pow_mul, I_pow_four, one_pow]
+  rw [liftS_def, liftS_def, neg_add, zpow_add₀ I_ne_zero, ← mul_neg, zpow_mul, h, one_zpow,
+    mul_one]
+
+/-- The matrix `ρ_α(s)` is unchanged when `α` moves by `12`. -/
+theorem liftS_add_twelve (D : ℝ) (α : ℤ) : a.liftS D (α + 12) = a.liftS D α := by
+  simpa using a.liftS_add_mul_twelve D α 1
+
+/-- The matrix `ρ_α(s)` depends only on the residue of `α` modulo `12`. -/
+theorem liftS_emod_twelve (D : ℝ) (α : ℤ) : a.liftS D (α % 12) = a.liftS D α := by
+  rw [← a.liftS_add_mul_twelve D (α % 12) (α / 12), Int.emod_add_mul_ediv]
 
 theorem liftT_def (c : ℝ) (α : ℤ) :
     a.liftT c α =
       (exp (2 * π * I / 12) ^ α * exp (-(2 * π * I * c / 24))) • Matrix.diagonal a.twists :=
   (rfl)
 
-/-- The matrix `ρ_α(t)` depends only on the residue of `α` modulo `12`. -/
-theorem liftT_add_twelve (c : ℝ) (α : ℤ) : a.liftT c (α + 12) = a.liftT c α := by
+/-- The matrix `ρ_α(t)` is the diagonal matrix of the twists scaled by `ζ₁₂^α exp (-2πic/24)`. -/
+theorem liftT_eq_diagonal (c : ℝ) (α : ℤ) :
+    a.liftT c α = Matrix.diagonal fun i =>
+      exp (2 * π * I / 12) ^ α * exp (-(2 * π * I * c / 24)) * a.twists i := by
+  simp only [liftT_def, ← Matrix.diagonal_smul, Pi.smul_def, smul_eq_mul]
+
+/-- The entries of `ρ_α(t)`: the scaled twist `ζ₁₂^α exp (-2πic/24) θ i` on the diagonal and `0`
+off it. -/
+@[simp]
+theorem liftT_apply (c : ℝ) (α : ℤ) (i j : Fin r) :
+    a.liftT c α i j =
+      if i = j then exp (2 * π * I / 12) ^ α * exp (-(2 * π * I * c / 24)) * a.twists i
+      else 0 := by
+  rw [liftT_eq_diagonal, Matrix.diagonal_apply]
+
+/-- The matrix `ρ_α(t)` is unchanged when `α` moves by a multiple of `12`. -/
+theorem liftT_add_mul_twelve (c : ℝ) (α k : ℤ) : a.liftT c (α + 12 * k) = a.liftT c α := by
   have h : exp (2 * π * I / 12) ^ (12 : ℤ) = 1 := by
-    rw [show (12 : ℤ) = ((12 : ℕ) : ℤ) by rfl, zpow_natCast, ← exp_natCast_mul, ← exp_two_pi_mul_I]
+    rw [zpow_ofNat, ← exp_natCast_mul, ← exp_two_pi_mul_I]
     congr 1
     push_cast
     ring
-  rw [liftT_def, liftT_def, zpow_add₀ (exp_ne_zero _), h, mul_one]
+  rw [liftT_def, liftT_def, zpow_add₀ (exp_ne_zero _), zpow_mul, h, one_zpow, mul_one]
+
+/-- The matrix `ρ_α(t)` is unchanged when `α` moves by `12`. -/
+theorem liftT_add_twelve (c : ℝ) (α : ℤ) : a.liftT c (α + 12) = a.liftT c α := by
+  simpa using a.liftT_add_mul_twelve c α 1
+
+/-- The matrix `ρ_α(t)` depends only on the residue of `α` modulo `12`. -/
+theorem liftT_emod_twelve (c : ℝ) (α : ℤ) : a.liftT c (α % 12) = a.liftT c α := by
+  rw [← a.liftT_add_mul_twelve c (α % 12) (α / 12), Int.emod_add_mul_ediv]
+
+/-- Raising to an integer power commutes with raising to a natural power. -/
+private theorem zpow_pow_comm (x : ℂ) (α : ℤ) (n : ℕ) : (x ^ α) ^ n = (x ^ n) ^ α := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast]
 
 /-- The scalar `ζ₁₂^α exp (-2πic/24)` has absolute value one. -/
 private theorem norm_liftT_scalar (c : ℝ) (α : ℤ) :
@@ -125,7 +170,7 @@ private theorem liftT_scalar_pow_three (c : ℝ) (α : ℤ) :
     push_cast
     ring
   have h12 : (exp (2 * π * I / 12) ^ α) ^ 3 = I ^ α := by
-    rw [← zpow_natCast (exp _ ^ α) 3, ← zpow_mul, mul_comm α, zpow_mul, zpow_natCast, h3]
+    rw [zpow_pow_comm, h3]
   have h24 : exp (-(2 * π * I * c / 24)) ^ 3 = exp (-(2 * π * I * c / 8)) := by
     rw [← exp_natCast_mul]
     congr 1
@@ -136,7 +181,7 @@ private theorem liftT_scalar_pow_three (c : ℝ) (α : ℤ) :
 variable {a}
 
 /-- If the transpose of `S` is `S`, then the transpose of `ρ_α(s)` is `ρ_α(s)`. -/
-theorem liftS_isSymm (h : a.S.IsSymm) (D : ℝ) (α : ℤ) :
+theorem isSymm_liftS (h : a.S.IsSymm) (D : ℝ) (α : ℤ) :
     (a.liftS D α).IsSymm :=
   h.smul _
 
@@ -169,10 +214,6 @@ namespace CoreConditions
 variable [NeZero r] {N : ℕ} {D c : ℝ} (ha : a.CoreConditions N)
 include ha
 
-/-- Under the core conditions with a positive exponent `N`, every twist has absolute value one. -/
-theorem norm_twists (hN : N ≠ 0) (i : Fin r) : ‖a.twists i‖ = 1 :=
-  norm_eq_one_of_pow_eq_one (ha.twists_pow i) hN
-
 /-- A real square root of `D²` is nonzero, since `D² > 0` under the core conditions. -/
 private theorem ofReal_ne_zero (hD : (D : ℂ) ^ 2 = a.dimensionSquared) : (D : ℂ) ≠ 0 := by
   rintro h
@@ -185,14 +226,13 @@ include hD
 /-- **The first lift relation.** `ρ_α(s) ^ 2 = (-1) ^ α C`. -/
 theorem liftS_sq (α : ℤ) : a.liftS D α ^ 2 = (-1 : ℂ) ^ α • a.chargeMatrix := by
   rw [liftS_def, smul_pow, sq a.S, ha.mul_self, smul_smul, div_pow, hD,
-    div_mul_cancel₀ _ ha.dimensionSquared_pos.ne', ← zpow_natCast, ← zpow_mul, mul_comm,
-    zpow_mul, zpow_natCast, I_sq, zpow_neg, ← inv_zpow, inv_neg_one]
+    div_mul_cancel₀ _ ha.dimensionSquared_pos.ne', zpow_pow_comm, I_sq, zpow_neg, ← inv_zpow,
+    inv_neg_one]
 
 /-- **The second lift relation.** `ρ_α(s) ^ 4 = 1`. -/
 theorem liftS_pow_four (α : ℤ) : a.liftS D α ^ 4 = 1 := by
-  rw [show 4 = 2 * 2 by rfl, pow_mul, ha.liftS_sq hD, smul_pow, sq a.chargeMatrix,
-    a.chargeMatrix_mul_self ha.involutive_dual, ← zpow_natCast, ← zpow_mul, mul_comm,
-    zpow_mul, zpow_natCast, neg_one_sq, one_zpow, one_smul]
+  rw [show 4 = 2 * 2 by norm_num, pow_mul, ha.liftS_sq hD, smul_pow, sq a.chargeMatrix,
+    a.chargeMatrix_mul_self ha.involutive_dual, zpow_pow_comm, neg_one_sq, one_zpow, one_smul]
 
 /-- **The third lift relation.** If `p⁺ = D exp (2πic/8)`, then
 `(ρ_α(s) ρ_α(t)) ^ 3 = ρ_α(s) ^ 2`. -/
