@@ -255,8 +255,7 @@ theorem norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow (hpr : p ≤ r) (hqr : q �
         norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ k u,
         lowerOrder_ofExponentLEL, lowerOrder_ofExponentLEL, iteratedGradient_ofExponentLEL,
         iteratedGradient_ofExponentLEL]
-      exact Real.sq_add_sq_le_rpow_mul_rpow hθ (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
-        (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hlow hgrad
+      exact Real.sq_add_sq_le_rpow_mul_rpow hθ (norm_nonneg _) (norm_nonneg _) hlow hgrad
 
 /-- The operator norm of `W^{k,q}(Ω) → W^{k,p}(Ω)` is at most `μ(Ω) ^ (1/p - 1/q)`. -/
 theorem opNorm_ofExponentLEL_le (hpq : p ≤ q) (k : ℕ) :
