@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Sylow
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Suzuki.Generated
+import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # The torus of the Suzuki group
@@ -51,6 +54,16 @@ fixed points, consume the torus in `TauCeti.GroupTheory.SpecificGroups.CFSG.Suzu
 * `TauCeti.Suzuki.mem_borelSubgroup`: the Borel subgroup consists of the products `h(κ) u(a, b)`.
 * `TauCeti.Suzuki.weyl_mul_unipotent_mul_weyl_mem_borelSubgroup_iff`: the Weyl element
   conjugates `u(a, b)` into the Borel subgroup only when `u(a, b) = 1`.
+* `TauCeti.Suzuki.torus_injective` and `TauCeti.Suzuki.torus_mul_unipotent_inj`: the parameters
+  of `h(κ)` and of `h(κ) u(a, b)` are determined by these elements.
+* `TauCeti.Suzuki.weyl_mul_torus_mul_weyl`: the Weyl element inverts the torus.
+* `TauCeti.Suzuki.weyl_mul_mul_weyl_mem_borelSubgroup_iff`: the Weyl element conjugates an element
+  of the Borel subgroup into the Borel subgroup exactly when the element lies in the torus.
+* `TauCeti.Suzuki.normal_unipotentSubgroupOf_subgroupOf_borelSubgroupOf`: `U` is normal in `B`.
+* `TauCeti.Suzuki.natCard_borelSubgroupOf`: `B` has order `q² (q - 1)`, with `q = 2^(2m+1)`.
+* `TauCeti.Suzuki.coe_sylow_two_borelSubgroupOf`: every Sylow `2`-subgroup of `B` is `U`.
+* `TauCeti.Suzuki.disjoint_unipotentSubgroupOf_map_conj_weylOf`: `U` meets `w B w⁻¹` trivially, so
+  a product `u w b` determines its factor `u ∈ U` (`TauCeti.Suzuki.eq_of_mul_weylOf_mul_eq`).
 * `TauCeti.Suzuki.normalClosure_unipotentSubgroupOf`: the conjugates of the unipotent subgroup
   generate the Suzuki group.
 
@@ -135,6 +148,14 @@ def torus : (GaloisField 2 (2 * m + 1))ˣ →* GL (Fin 4) (GaloisField 2 (2 * m 
 theorem coe_torus (κ : (GaloisField 2 (2 * m + 1))ˣ) :
     (torus m κ : Matrix (Fin 4) (Fin 4) (GaloisField 2 (2 * m + 1))) = torusMatrix m κ :=
   Matrix.GeneralLinearGroup.val_mk'' _ _
+
+/-- The Weyl element inverts the torus: `w h(κ) w = h(κ⁻¹)`. -/
+@[simp]
+theorem weyl_mul_torus_mul_weyl (κ : (GaloisField 2 (2 * m + 1))ˣ) :
+    weyl m * torus m κ * weyl m = torus m κ⁻¹ := by
+  refine Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [-map_inv, Matrix.mul_apply, Fin.sum_univ_four, Matrix.diagonal_apply, mul_comm]
 
 /-! ## The action of the torus on the unipotent generators -/
 
@@ -257,6 +278,23 @@ theorem mem_borelSubgroup {g : GL (Fin 4) (GaloisField 2 (2 * m + 1))} :
     Subgroup.coe_mul_of_left_le_normalizer_right _ _ (range_torus_le_normalizer m)]
   simp [Set.mem_mul]
 
+/-- The parameters of an element `h(κ) u(a, b)` of the Borel subgroup are unique. -/
+@[simp]
+theorem torus_mul_unipotent_inj {κ μ : (GaloisField 2 (2 * m + 1))ˣ}
+    {a b c d : GaloisField 2 (2 * m + 1)} :
+    torus m κ * unipotent m a b = torus m μ * unipotent m c d ↔ κ = μ ∧ a = c ∧ b = d := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
+  have h00 := (Matrix.GeneralLinearGroup.ext_iff _ _).mp h 0 0
+  obtain rfl : κ = μ := Units.ext (by simpa [Matrix.mul_apply, Fin.sum_univ_four] using h00)
+  exact ⟨rfl, (unipotent_inj m).mp (mul_left_cancel h)⟩
+
+/-- The torus homomorphism `κ ↦ h(κ)` is injective. -/
+theorem torus_injective : Function.Injective (torus m) := fun κ μ h ↦
+  ((torus_mul_unipotent_inj m (a := 0) (b := 0) (c := 0) (d := 0)).mp (by rw [h])).1
+
+/-- The torus lies in the Borel subgroup. -/
+theorem range_torus_le_borelSubgroup : (torus m).range ≤ borelSubgroup m := le_sup_left
+
 /-- The unipotent subgroup lies in the Borel subgroup. -/
 theorem unipotentSubgroup_le_borelSubgroup : unipotentSubgroup m ≤ borelSubgroup m :=
   le_sup_right
@@ -289,9 +327,36 @@ theorem weyl_mul_unipotent_mul_weyl_mem_borelSubgroup_iff {a b : GaloisField 2 (
   refine ⟨h23.symm, ?_⟩
   simpa [← h23] using h13.symm
 
+variable {m} in
+/-- **The Borel subgroup meets its conjugate by the Weyl element in the torus**: for `g` in the
+Borel subgroup, `w g w` lies in the Borel subgroup exactly when `g` lies in the torus. -/
+theorem weyl_mul_mul_weyl_mem_borelSubgroup_iff {g : GL (Fin 4) (GaloisField 2 (2 * m + 1))}
+    (hg : g ∈ borelSubgroup m) :
+    weyl m * g * weyl m ∈ borelSubgroup m ↔ g ∈ (torus m).range := by
+  obtain ⟨κ, a, b, rfl⟩ := mem_borelSubgroup.mp hg
+  have h := conj_mul (b := weyl m) (a := torus m κ) (c := unipotent m a b)
+  rw [weyl_inv, weyl_mul_torus_mul_weyl] at h
+  rw [← h, Subgroup.mul_mem_cancel_left _ (range_torus_le_borelSubgroup m ⟨_, rfl⟩),
+    weyl_mul_unipotent_mul_weyl_mem_borelSubgroup_iff]
+  refine ⟨by rintro ⟨rfl, rfl⟩; simp, fun ⟨μ, hμ⟩ ↦ ?_⟩
+  exact ((torus_mul_unipotent_inj m (c := 0) (d := 0)).mp (by simpa using hμ.symm)).2
+
+-- High priority, so that `simp` uses this before it expands the membership by `mem_borelSubgroup`.
+/-- The Weyl element does not lie in the Borel subgroup. -/
+@[simp high]
+theorem weyl_notMem_borelSubgroup : weyl m ∉ borelSubgroup m := fun h ↦
+  have hu := unipotentSubgroup_le_borelSubgroup m (mem_unipotentSubgroup.mpr ⟨1, 0, rfl⟩)
+  one_ne_zero ((weyl_mul_unipotent_mul_weyl_mem_borelSubgroup_iff m).mp
+    (mul_mem (mul_mem h hu) h)).1
+
 /-- The Borel subgroup `B = H U`, inside the Suzuki group. -/
 abbrev borelSubgroupOf : Subgroup (suzukiGroup m) :=
   (borelSubgroup m).subgroupOf (suzukiGroup m)
+
+/-- The Weyl element does not lie in the Borel subgroup of the Suzuki group. -/
+@[simp]
+theorem weylOf_notMem_borelSubgroupOf : weylOf m ∉ borelSubgroupOf m := fun h ↦
+  weyl_notMem_borelSubgroup m (Subgroup.mem_subgroupOf.mp h)
 
 /-- The Borel subgroup normalizes the unipotent subgroup, inside the Suzuki group. -/
 theorem borelSubgroupOf_le_normalizer :
@@ -299,6 +364,58 @@ theorem borelSubgroupOf_le_normalizer :
   fun x hx ↦ Subgroup.mem_normalizer_iff.mpr fun g ↦ by
     simpa [Subgroup.mem_subgroupOf] using
       Subgroup.mem_normalizer_iff.mp (borelSubgroup_le_normalizer m hx) g
+
+/-- The unipotent subgroup of the Suzuki group lies in its Borel subgroup. -/
+theorem unipotentSubgroupOf_le_borelSubgroupOf : unipotentSubgroupOf m ≤ borelSubgroupOf m :=
+  Subgroup.subgroupOf_mono (suzukiGroup m) (unipotentSubgroup_le_borelSubgroup m)
+
+/-- The unipotent subgroup of the Suzuki group is normal in the Borel subgroup. -/
+instance normal_unipotentSubgroupOf_subgroupOf_borelSubgroupOf :
+    ((unipotentSubgroupOf m).subgroupOf (borelSubgroupOf m)).Normal :=
+  (Subgroup.normal_subgroupOf_iff_le_normalizer (unipotentSubgroupOf_le_borelSubgroupOf m)).mpr
+    (borelSubgroupOf_le_normalizer m)
+
+/-- The Borel subgroup of the Suzuki group `Sz(q)`, `q = 2^(2m+1)`, has order `q² (q - 1)`. -/
+theorem natCard_borelSubgroupOf :
+    Nat.card (borelSubgroupOf m) = (2 ^ (2 * m + 1)) ^ 2 * (2 ^ (2 * m + 1) - 1) := by
+  rw [Subgroup.card_subgroupOf_eq_of_range_eq (borelSubgroup_le_suzukiGroup m)
+    (f := fun p : _ × _ × _ ↦ torus m p.1 * unipotent m p.2.1 p.2.2)
+    (fun _ _ h ↦ by simpa only [Prod.ext_iff] using (torus_mul_unipotent_inj m).mp h)
+    (by ext; simp)]
+  simp only [Nat.card_prod, Nat.card_units, GaloisField.card 2 (2 * m + 1) (by omega)]
+  ring
+
+/-- **The unipotent subgroup is the only Sylow `2`-subgroup of the Borel subgroup.** -/
+theorem coe_sylow_two_borelSubgroupOf (P : Sylow 2 (borelSubgroupOf m)) :
+    (P : Subgroup _) = (unipotentSubgroupOf m).subgroupOf (borelSubgroupOf m) := by
+  have hindex : ¬ 2 ∣ ((unipotentSubgroupOf m).subgroupOf (borelSubgroupOf m)).index := by
+    rw [← Subgroup.relIndex, Subgroup.relIndex_eq_of_card_eq_mul
+      (unipotentSubgroupOf_le_borelSubgroupOf m)
+      (by rw [natCard_borelSubgroupOf, natCard_unipotentSubgroupOf, mul_comm]), pow_succ']
+    exact Nat.two_not_dvd_two_mul_sub_one (by positivity)
+  have hU : IsPGroup 2 ((unipotentSubgroupOf m).subgroupOf (borelSubgroupOf m)) :=
+    (isPGroup_unipotentSubgroupOf m).comap_subtype
+  -- A normal `2`-subgroup lies in every Sylow `2`-subgroup, and this one is itself Sylow.
+  exact (hU.toSylow hindex).maximal_isPGroup.eq_of_ge P.isPGroup (hU.le_sylow_of_normal P)
+
+/-- The unipotent subgroup `U` meets the conjugate `w B w⁻¹` of the Borel subgroup trivially. -/
+theorem disjoint_unipotentSubgroupOf_map_conj_weylOf : Disjoint (unipotentSubgroupOf m)
+    ((borelSubgroupOf m).map (MulAut.conj (weylOf m)).toMonoidHom) :=
+  Subgroup.disjoint_def.mpr fun {y} hyU h ↦ by
+    obtain ⟨a, b, hy⟩ := mem_unipotentSubgroup.mp (Subgroup.mem_subgroupOf.mp hyU)
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, Subgroup.mem_subgroupOf] at h
+    simp only [Subgroup.coe_mul, InvMemClass.coe_inv, weyl_inv, ← hy] at h
+    obtain ⟨rfl, rfl⟩ := (weyl_mul_unipotent_mul_weyl_mem_borelSubgroup_iff m).mp h
+    exact Subtype.ext (by simp [← hy])
+
+variable {m} in
+/-- For `u` in the unipotent and `b` in the Borel subgroup, the product `u w b` determines `u`. -/
+theorem eq_of_mul_weylOf_mul_eq {u u' b b' : suzukiGroup m} (hu : u ∈ unipotentSubgroupOf m)
+    (hu' : u' ∈ unipotentSubgroupOf m) (hb : b ∈ borelSubgroupOf m) (hb' : b' ∈ borelSubgroupOf m)
+    (h : u * weylOf m * b = u' * weylOf m * b') : u = u' :=
+  congrArg (fun p ↦ (p.1 : suzukiGroup m)) <| Subgroup.mul_mul_injective_of_disjoint _ _
+    (disjoint_unipotentSubgroupOf_map_conj_weylOf m) (a₁ := (⟨u, hu⟩, ⟨b, hb⟩))
+      (a₂ := (⟨u', hu'⟩, ⟨b', hb'⟩)) h
 
 /-- **The conjugates of the unipotent subgroup generate the Suzuki group.** The Weyl element is
 `u(1, 1)⁻¹ (w u(0, 1) w⁻¹) u(1, 0)⁻¹`, by the rank-one Bruhat relation at the parameter `1`. -/
