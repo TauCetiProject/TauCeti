@@ -115,7 +115,10 @@ theorem sum_finrank_range_lsmul_deformedPreprojectiveMk_doubledVertexIdempotent 
       (deformedPreprojectiveMk k Q l).toRingHom)]
   refine Finset.sum_congr rfl fun v _ => ?_
   rw [Submodule.pointwise_smul_def, Submodule.map_top]
-  rfl
+  -- Both sides are the range of the action of the class of `e_v` on `M`.
+  exact congrArg (fun f => finrank k (LinearMap.range f)) <| LinearMap.ext fun x => by
+    rw [Algebra.lsmul_coe, DistribSMul.toLinearMap_apply, Function.comp_apply,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- **A deformed preprojective algebra with a constant nonzero weight has no nonzero
 finite-dimensional module in characteristic zero.** For the one-vertex quiver with one loop and

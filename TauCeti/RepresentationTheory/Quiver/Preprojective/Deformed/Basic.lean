@@ -31,13 +31,16 @@ Multiplying the relator on both sides by the idempotent `e_v` gives the **vertex
 ∑_{head a = v} a a* - ∑_{tail a = v} a* a = λ_v e_v,
 ```
 
-which generate the same ideal (`TauCeti.deformedPreprojectiveIdeal_eq_span_range`). The relator is
-quadratic in the arrows and the weight term has degree zero, so rescaling the doubled arrows in
-such a way that every backtrack `a a*` and `a* a` is multiplied by the same unit `c` identifies
-`Π^(cλ)(Q)` with `Π^λ(Q)` (`TauCeti.deformedPreprojectiveAlgebraEquivRescale`). Multiplying every
-arrow of `Q` by `c` and fixing the reverse arrows is the case `Π^(cλ) ≃ Π^λ`, and multiplying every
-doubled arrow by `c` gives `Π^(c²λ) ≃ Π^λ`; in particular over a field a uniform nonzero rescaling
-of the weight does not change the algebra up to isomorphism.
+which generate the same ideal
+(`TauCeti.deformedPreprojectiveIdeal_eq_span_range_localPreprojectiveRelator_sub_smul`). The
+relator is quadratic in the arrows and the weight term has degree zero, so rescaling the doubled
+arrows in such a way that every backtrack `a a*` and `a* a` is multiplied by the same unit `c`
+identifies `Π^(cλ)(Q)` with `Π^λ(Q)` (`TauCeti.deformedPreprojectiveAlgebraEquivRescale`).
+Multiplying every arrow of `Q` by `c` and fixing the reverse arrows is the case `Π^(cλ) ≃ Π^λ`
+(`TauCeti.deformedPreprojectiveAlgebraEquivRescaleArrows`), and multiplying every doubled arrow by
+`c` gives `Π^(c²λ) ≃ Π^λ` (`TauCeti.deformedPreprojectiveAlgebraEquivRescaleSq`); in particular
+over a field a uniform nonzero rescaling of the weight does not change the algebra up to
+isomorphism.
 
 ## Main definitions
 
@@ -48,14 +51,17 @@ of the weight does not change the algebra up to isomorphism.
 * `TauCeti.deformedPreprojectiveAlgebraZeroEquiv`: `Π^0(Q) ≃ Π(Q)`.
 * `TauCeti.deformedPreprojectiveAlgebraEquivOfAlgEquiv`: an isomorphism of doubled path algebras
   carrying one deformed relator to a unit multiple of another descends to the quotients.
-* `TauCeti.deformedPreprojectiveAlgebraEquivRescale`: `Π^(cλ)(Q) ≃ Π^λ(Q)` by an arrow rescaling.
+* `TauCeti.deformedPreprojectiveAlgebraEquivRescale`: `Π^(cλ)(Q) ≃ Π^λ(Q)` by an arrow rescaling,
+  with the cases `TauCeti.deformedPreprojectiveAlgebraEquivRescaleArrows` (`Π^(cλ) ≃ Π^λ`, the
+  arrows of `Q` scaled by `c`) and `TauCeti.deformedPreprojectiveAlgebraEquivRescaleSq`
+  (`Π^(c²λ) ≃ Π^λ`, every doubled arrow scaled by `c`).
 
 ## Main results
 
-* `TauCeti.deformedPreprojectiveRelator_vertexCorner`: the corner of the relator at `e_v` is the
-  local preprojective relator at `v` minus `λ_v e_v`.
-* `TauCeti.deformedPreprojectiveIdeal_eq_span_range`: the global relation and the vertexwise
-  relations generate the same ideal.
+* `TauCeti.deformedPreprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator_sub_smul`: the
+  corner of the relator at `e_v` is the local preprojective relator at `v` minus `λ_v e_v`.
+* `TauCeti.deformedPreprojectiveIdeal_eq_span_range_localPreprojectiveRelator_sub_smul`: the
+  global relation and the vertexwise relations generate the same ideal.
 * `TauCeti.deformedPreprojectiveMk_preprojectiveRelator`: in `Π^λ(Q)` the preprojective relator
   equals `∑_v λ_v e_v`, and `TauCeti.deformedPreprojectiveMk_localPreprojectiveRelator` is the
   same relation `ρ_v = λ_v e_v` at a single vertex.
@@ -114,7 +120,8 @@ theorem deformedPreprojectiveRelator_eq_sum (l : Q → k) :
 
 /-- **The corner of the deformed relator at a vertex**: multiplying it on both sides by `e_v`
 gives the local preprojective relator at `v` minus `λ_v e_v`. -/
-theorem deformedPreprojectiveRelator_vertexCorner (l : Q → k) (v : Q) :
+theorem deformedPreprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator_sub_smul
+    (l : Q → k) (v : Q) :
     doubledVertexIdempotent k v * deformedPreprojectiveRelator k Q l * doubledVertexIdempotent k v
       = localPreprojectiveRelator k v - l v • doubledVertexIdempotent k v := by
   classical
@@ -166,7 +173,7 @@ theorem deformedPreprojectiveIdeal_zero :
 
 /-- **The global relation and the vertexwise relations present the same algebra.** The vertexwise
 relators `ρ_v - λ_v e_v` are the corners of the deformed relator, and it is their sum. -/
-theorem deformedPreprojectiveIdeal_eq_span_range (l : Q → k) :
+theorem deformedPreprojectiveIdeal_eq_span_range_localPreprojectiveRelator_sub_smul (l : Q → k) :
     deformedPreprojectiveIdeal k Q l = TwoSidedIdeal.span
       (Set.range fun v : Q =>
         localPreprojectiveRelator k v - l v • doubledVertexIdempotent k v) := by
@@ -176,7 +183,7 @@ theorem deformedPreprojectiveIdeal_eq_span_range (l : Q → k) :
     exact sum_mem fun v _ => TwoSidedIdeal.subset_span ⟨v, rfl⟩
   · rintro _ ⟨v, rfl⟩
     simp only [SetLike.mem_coe]
-    rw [← deformedPreprojectiveRelator_vertexCorner k l v]
+    rw [← deformedPreprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator_sub_smul k l v]
     exact TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mul_mem_left _ _ _
       (deformedPreprojectiveRelator_mem_deformedPreprojectiveIdeal k Q l))
 
@@ -241,7 +248,8 @@ relator `ρ_v` is `λ_v e_v`. -/
 theorem deformedPreprojectiveMk_localPreprojectiveRelator (l : Q → k) (v : Q) :
     deformedPreprojectiveMk k Q l (localPreprojectiveRelator k v) =
       l v • deformedPreprojectiveMk k Q l (doubledVertexIdempotent k v) := by
-  rw [← sub_eq_zero, ← map_smul, ← map_sub, ← deformedPreprojectiveRelator_vertexCorner, map_mul,
+  rw [← sub_eq_zero, ← map_smul, ← map_sub,
+    ← deformedPreprojectiveRelator_vertexCorner_eq_localPreprojectiveRelator_sub_smul, map_mul,
     map_mul, deformedPreprojectiveMk_deformedPreprojectiveRelator, mul_zero, zero_mul]
 
 /-- **The defining relation of `Π^λ(Q)` at a vertex `v`, expanded**: the head backtracks of the
@@ -362,20 +370,9 @@ noncomputable def deformedPreprojectiveAlgebraEquivOfAlgEquiv
     (h : e (deformedPreprojectiveRelator k Q l) = (c : k) • deformedPreprojectiveRelator k Q' l') :
     deformedPreprojectiveAlgebra k Q l ≃ₐ[k] deformedPreprojectiveAlgebra k Q' l' :=
   Ideal.quotientEquivAlg _ _ e <| by
-    -- A unit multiple of the relator generates the same two-sided ideal.
-    have hc : TwoSidedIdeal.span {(c : k) • deformedPreprojectiveRelator k Q' l'} =
-        deformedPreprojectiveIdeal k Q' l' := by
-      rw [deformedPreprojectiveIdeal_eq_span]
-      refine le_antisymm (TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ?_))
-        (TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ?_))
-      · rw [SetLike.mem_coe, Algebra.smul_def]
-        exact TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl)
-      · have hmem := TwoSidedIdeal.mul_mem_left _ (algebraMap k _ ((c⁻¹ : kˣ) : k)) _
-          (TwoSidedIdeal.subset_span (s := {(c : k) • deformedPreprojectiveRelator k Q' l'}) rfl)
-        rwa [← Algebra.smul_def, smul_smul, Units.inv_mul, one_smul] at hmem
     refine Eq.trans ?_ (TwoSidedIdeal.asIdeal_map_of_surjective (f := e) e.surjective _)
     rw [deformedPreprojectiveIdeal_eq_span k Q l, TwoSidedIdeal.map_span, Set.image_singleton, h,
-      hc]
+      TwoSidedIdeal.span_singleton_smul_eq c.isUnit, deformedPreprojectiveIdeal_eq_span]
 
 /-- The transported isomorphism applies `e` to a quotient representative. -/
 @[simp]
@@ -409,8 +406,8 @@ variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Fintype Q]
 /-- **Rescaling the weight of a deformed preprojective algebra by a unit.** If a labelling `u` of
 the doubled arrows by units multiplies the two arrows `a` and `a*` over each arrow of `Q` by labels
 with product `c`, the arrow rescaling by `u` induces `Π^(cλ)(Q) ≃ Π^λ(Q)`. Labelling the arrows of
-`Q` by `c` and their reverses by `1` gives such an isomorphism `Π^(cλ)(Q) ≃ Π^λ(Q)`, and labelling
-every doubled arrow by `c` gives one `Π^(c²λ)(Q) ≃ Π^λ(Q)`. -/
+`Q` by `c` and their reverses by `1` is `TauCeti.deformedPreprojectiveAlgebraEquivRescaleArrows`,
+and labelling every doubled arrow by `c` is `TauCeti.deformedPreprojectiveAlgebraEquivRescaleSq`. -/
 noncomputable def deformedPreprojectiveAlgebraEquivRescale (l : Q → k)
     (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → kˣ) (c : kˣ)
     (hu : ∀ ⦃i j : Q⦄ (a : i ⟶ j),
@@ -453,6 +450,44 @@ theorem deformedPreprojectiveAlgebraEquivRescale_symm_deformedPreprojectiveMk (l
   rw [deformedPreprojectiveAlgebraEquivRescale,
     deformedPreprojectiveAlgebraEquivOfAlgEquiv_symm_deformedPreprojectiveMk,
     rescaleEquiv_symm_apply]
+
+/-- **Rescaling the arrows of `Q`**: multiplying every arrow of `Q` by a unit `c` and fixing the
+reverse arrows induces `Π^(cλ)(Q) ≃ Π^λ(Q)`. -/
+noncomputable def deformedPreprojectiveAlgebraEquivRescaleArrows (l : Q → k) (c : kˣ) :
+    deformedPreprojectiveAlgebra k Q ((c : k) • l) ≃ₐ[k] deformedPreprojectiveAlgebra k Q l :=
+  deformedPreprojectiveAlgebraEquivRescale k l (doubledLabelling kˣ fun _ _ _ => c) c
+    fun _ _ a => by rw [doubledLabelling_of, doubledLabelling_reverse_of, mul_one]
+
+/-- Rescaling the arrows of `Q` applies the gauge rescaling by `c` to a quotient representative. -/
+@[simp]
+theorem deformedPreprojectiveAlgebraEquivRescaleArrows_deformedPreprojectiveMk (l : Q → k)
+    (c : kˣ) (x : pathAlgebra k (Symmetrify Q)) :
+    deformedPreprojectiveAlgebraEquivRescaleArrows k l c
+        (deformedPreprojectiveMk k Q ((c : k) • l) x) =
+      deformedPreprojectiveMk k Q l (rescale (doubledLabelling k fun _ _ _ => (c : k)) x) := by
+  simp_rw [deformedPreprojectiveAlgebraEquivRescaleArrows,
+    deformedPreprojectiveAlgebraEquivRescale_deformedPreprojectiveMk, val_doubledLabelling]
+
+/-- **Rescaling every doubled arrow**: multiplying every arrow of the doubled quiver by a unit `c`
+induces `Π^(c²λ)(Q) ≃ Π^λ(Q)`. -/
+noncomputable def deformedPreprojectiveAlgebraEquivRescaleSq (l : Q → k) (c : kˣ) :
+    deformedPreprojectiveAlgebra k Q ((c : k) ^ 2 • l) ≃ₐ[k] deformedPreprojectiveAlgebra k Q l :=
+  -- The weight `c ^ 2` is first rewritten as the value of the unit `c ^ 2`.
+  (deformedPreprojectiveAlgebraEquivOfAlgEquiv (AlgEquiv.refl) 1
+      (by rw [AlgEquiv.coe_refl, id_eq, Units.val_one, one_smul, Units.val_pow_eq_pow_val])).trans
+    (deformedPreprojectiveAlgebraEquivRescale k l (fun _ _ _ => c) (c ^ 2)
+      fun _ _ _ => (sq c).symm)
+
+/-- Rescaling every doubled arrow applies the rescaling by `c` to a quotient representative. -/
+@[simp]
+theorem deformedPreprojectiveAlgebraEquivRescaleSq_deformedPreprojectiveMk (l : Q → k)
+    (c : kˣ) (x : pathAlgebra k (Symmetrify Q)) :
+    deformedPreprojectiveAlgebraEquivRescaleSq k l c
+        (deformedPreprojectiveMk k Q ((c : k) ^ 2 • l) x) =
+      deformedPreprojectiveMk k Q l (rescale (fun _ _ _ => (c : k)) x) := by
+  rw [deformedPreprojectiveAlgebraEquivRescaleSq, AlgEquiv.trans_apply,
+    deformedPreprojectiveAlgebraEquivOfAlgEquiv_deformedPreprojectiveMk, AlgEquiv.coe_refl, id_eq,
+    deformedPreprojectiveAlgebraEquivRescale_deformedPreprojectiveMk]
 
 end Rescale
 
