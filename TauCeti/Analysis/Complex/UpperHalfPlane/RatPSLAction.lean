@@ -96,9 +96,7 @@ theorem ratPosToPSL2R_eq_sl2zToPSL2R {g : GL(2, ℚ)⁺} {γ : SL(2, ℤ)}
     ratPosToPSL2R g = sl2zToPSL2R γ := by
   refine eq_of_smul_eq_smul (α := ℍ) fun τ ↦ ?_
   rw [ratPosToPSL2R_smul, sl2zToPSL2R_smul, h, ← MonoidHom.comp_apply,
-    SpecialLinearGroup.map_comp_mapGL_int]
-  -- Mathlib defines the action of `SL(2, ℤ)` on `ℍ` through `mapGL ℝ`
-  rfl
+    SpecialLinearGroup.map_comp_mapGL_int, SpecialLinearGroup.mapGL_smul]
 
 /-- An element of `ker ratPosToPSL2R` has central real image.
 

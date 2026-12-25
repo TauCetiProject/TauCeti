@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiff.Sigma
 public import TauCeti.Geometry.Manifold.Gluing.Basic
+public import TauCeti.Geometry.Manifold.Instances.Sigma
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Map
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Pullback
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
 import TauCeti.Topology.Constructions.SumProd
 
@@ -72,42 +73,13 @@ namespace TauCeti
 
 namespace AdelicExamples.GL2
 
-/-! ### The components as quotients by subgroups of `PSL₂(ℝ)` -/
+/-! ### The maps from the quotients `Γ_{g,U}\ℍ` to the level space -/
 
 section Component
 
 variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
 
-/-- The images of `Γ_{g,U}` in `GL₂(ℝ)` and in `PSL₂(ℝ)` have the same orbits on `ℍ`. -/
-theorem orbitRel_componentGroupReal_iff {z w : ℍ} :
-    orbitRel (componentGroupReal U g) ℍ z w ↔ orbitRel (componentGroupPSL U g) ℍ z w := by
-  rw [orbitRel_apply, orbitRel_apply, mem_orbit_iff, mem_orbit_iff]
-  constructor
-  · rintro ⟨⟨_, hx⟩, h⟩
-    obtain ⟨γ, hγ, rfl⟩ := mem_componentGroupReal_iff.1 hx
-    refine ⟨⟨ratPosToPSL2R ⟨γ, componentGroup_le_glpos U g hγ⟩,
-      mem_componentGroupPSL_iff.2 ⟨_, hγ, rfl⟩⟩, ?_⟩
-    rw [Subgroup.smul_def] at h ⊢
-    exact (ratPosToPSL2R_smul _ w).trans h
-  · rintro ⟨⟨_, hx⟩, h⟩
-    obtain ⟨γ, hγ, rfl⟩ := mem_componentGroupPSL_iff.1 hx
-    refine ⟨⟨_, map_mem_componentGroupReal_iff.2 hγ⟩, ?_⟩
-    rw [Subgroup.smul_def] at h ⊢
-    exact (ratPosToPSL2R_smul γ w).symm.trans h
-
 variable (U g)
-
-/-- The quotients of `ℍ` by the images of `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same
-space. -/
-def componentQuotientHomeomorph :
-    orbitRel.Quotient (componentGroupPSL U g) ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
-  Homeomorph.Quotient.congrRight fun _ _ ↦ orbitRel_componentGroupReal_iff.symm
-
-/-- `componentQuotientHomeomorph` sends the orbit of `z` to the orbit of `z`. -/
-@[simp]
-theorem componentQuotientHomeomorph_mk (z : ℍ) :
-    componentQuotientHomeomorph U g (Quotient.mk _ z) = Quotient.mk _ z := by
-  rw [componentQuotientHomeomorph, Homeomorph.Quotient.congrRight_mk]
 
 /-- The map `Γ_{g,U}\ℍ → X_U` sending the orbit of `z` to the class of `(z, g)`, on the quotient by
 the image of `Γ_{g,U}` in `PSL₂(ℝ)`. -/
@@ -188,7 +160,7 @@ theorem componentHomeomorphPSL_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdele
   simp [componentHomeomorphPSL]
 
 /-- On the component `c`, `componentHomeomorphPSL` is the map `componentMapPSL U (rep c)`. -/
-theorem componentHomeomorphPSL_comp_mk
+theorem componentHomeomorphPSL_comp_sigmaMk
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) (c : Components U) :
@@ -316,14 +288,9 @@ theorem maximalAtlas_pullbackChartedSpace_componentHomeomorphPSL :
   set e := componentHomeomorphPSL hU' rep hrep with he
   refine maximalAtlas_levelSpace_eq hU hU' hrep (e.symm.pullback_isManifold 𝓘(ℂ) ω) fun c ↦ ?_
   let := e.symm.pullbackChartedSpace (H := ℂ)
-  -- The map of the component `c` is its inclusion followed by the diffeomorphism `e`.
-  have hcomp : ⇑(e.symm.pullbackDiffeomorph 𝓘(ℂ) ω).symm ∘ Sigma.mk c =
-      componentMapPSL U (rep c) := by
-    rw [Homeomorph.coe_pullbackDiffeomorph_symm, Homeomorph.symm_symm, he,
-      componentHomeomorphPSL_comp_mk]
-  rw [← hcomp]
-  exact fun x ↦ (isLocalDiffeomorph_sigmaMk c x).comp
-    (hg := (e.symm.pullbackDiffeomorph 𝓘(ℂ) ω).symm.isLocalDiffeomorph _)
+  have h := (e.symm.isLocalDiffeomorph_symm_comp_pullbackChartedSpace_iff (I := 𝓘(ℂ)) (I' := 𝓘(ℂ))
+    (n := ω) (f := Sigma.mk c)).2 (isLocalDiffeomorph_sigmaMk c)
+  rwa [Homeomorph.symm_symm, he, componentHomeomorphPSL_comp_sigmaMk] at h
 
 /-- **The level space is the disjoint union of its components as a Riemann surface**: for all
 representatives `rep c` of the double cosets, `[z] ↦ [(z, rep c)]` is a biholomorphism
@@ -339,7 +306,7 @@ def componentBiholomorph :
     (fun x ↦ ⟨x.1, x.2, rfl⟩) (componentHomeomorphPSL hU' rep hrep).symm.toEquiv
     isLocalDiffeomorph_sigmaMk fun c ↦ by
       have h : (componentHomeomorphPSL hU' rep hrep).symm.toEquiv.symm ∘ Sigma.mk c =
-          componentMapPSL U (rep c) := componentHomeomorphPSL_comp_mk hU' rep hrep c
+          componentMapPSL U (rep c) := componentHomeomorphPSL_comp_sigmaMk hU' rep hrep c
       rw [h]
       exact isLocalDiffeomorph_componentMapPSL hU hU' (rep c)).symm
 
@@ -366,7 +333,7 @@ theorem coe_componentBiholomorph_symm :
 
 /-- If `U` is open and `det U` contains the everywhere-integral units, then `[z] ↦ [(z, g)]` is a
 bijection `Γ_{g,U}\ℍ → X_U` for every `g ∈ GL₂(𝔸_f)`. -/
-theorem bijective_componentMapPSL (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+theorem componentMapPSL_bijective (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ U.map GeneralLinearGroup.det)
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) : Function.Bijective (componentMapPSL U g) := by
   have h : ⇑(levelSpaceHomeomorph hU' hdet g) = componentMap U g :=
@@ -384,7 +351,7 @@ def levelSpaceBiholomorph (hdet : integralUnits ℤ ℚ ≤ U.map GeneralLinearG
   letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
   letI := levelSpaceChartedSpace hU hU'
   (isLocalDiffeomorph_componentMapPSL hU hU' g).diffeomorphOfBijective
-    (bijective_componentMapPSL hU' hdet g)
+    (componentMapPSL_bijective hU' hdet g)
 
 /-- `levelSpaceBiholomorph` is the map `componentMapPSL U g`. -/
 @[simp]
