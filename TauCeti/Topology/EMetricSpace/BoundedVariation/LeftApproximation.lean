@@ -11,16 +11,17 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 # Approximation of the variation from the left
 
 Let `f` be a function on a linear order, with values in an extended pseudometric space, and let `s`
-be a set of points. The variation of `f` on `s ∩ (-∞, x]` can be read off the variations on
-`s ∩ (-∞, y]` for the points `y < x` of `s`, once the last increment `edist (f y) (f x)` is added:
+be a set of points. For a point `x` of `s`, the variation of `f` on `s ∩ (-∞, x]` can be read off
+the variations on `s ∩ (-∞, y]` for the points `y < x` of `s`, once the last increment
+`edist (f y) (f x)` is added:
 
-* if `x` covers a point `p` of `s`, then the variation up to `x` is the variation up to `p` plus
-  `edist (f p) (f x)` (`eVariationOn.inter_Iic_eq_add_edist_of_covBy`);
+* if `p` is the last point of `s` before `x`, then the variation up to `x` is the variation up to
+  `p` plus `edist (f p) (f x)` (`eVariationOn.inter_Iic_eq_add_edist_of_isGreatest`);
 * as `y` tends to `x` from the left in `s`, the variation up to `y` plus `edist (f y) (f x)` tends
   to the variation up to `x` (`eVariationOn.tendsto_inter_Iic_add_edist`).
 
-Without the last increment, the variation up to `y` tends to the variation on `s ∩ (-∞, x)`
-(`eVariationOn.tendsto_inter_Iic_nhdsLT`).
+Without the last increment, the variation up to `y` tends to the variation on `s ∩ (-∞, x)`, and
+there `y` need not be in `s` (`eVariationOn.tendsto_inter_Iic_nhdsLT`).
 
 There is no assumption on `f`: the variations can be infinite, and `f` need not have a left limit
 at `x`. When it has one, Mathlib's `eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist`
@@ -50,14 +51,17 @@ theorem inter_Iic_add_edist_le (f : α → E) (hy : y ∈ s) (hx : x ∈ s) (hyx
   · rintro a (⟨has, ha⟩ | rfl | rfl)
     exacts [⟨has, ha.trans hyx⟩, ⟨hy, hyx⟩, ⟨hx, le_rfl⟩]
 
-/-- If `x` covers `p`, the variation up to `x` is the variation up to `p` plus the distance between
-the values at `p` and `x`. -/
-theorem inter_Iic_eq_add_edist_of_covBy (f : α → E) (hp : p ∈ s) (hx : x ∈ s) (hpx : p ⋖ x) :
+/-- If `p` is the last point of `s` before a point `x` of `s`, the variation up to `x` is the
+variation up to `p` plus the distance between the values at `p` and `x`. -/
+theorem inter_Iic_eq_add_edist_of_isGreatest (f : α → E) (hp : IsGreatest (s ∩ Iio x) p)
+    (hx : x ∈ s) :
     eVariationOn f (s ∩ Iic x) = eVariationOn f (s ∩ Iic p) + edist (f p) (f x) := by
   have h : s ∩ Iic x = s ∩ Iic p ∪ {x} := by
-    rw [← hpx.Iio_eq, ← insert_Iio, inter_insert_of_mem hx, union_singleton]
-  have hgreatest : IsGreatest (s ∩ Iic p) p := ⟨⟨hp, self_mem_Iic⟩, fun _ ha ↦ ha.2⟩
-  rw [h, eVariationOn.union' f hgreatest isLeast_singleton hpx.le,
+    have hlt : s ∩ Iio x = s ∩ Iic p :=
+      Subset.antisymm (fun _ ha ↦ ⟨ha.1, hp.2 ha⟩) fun _ ha ↦ ⟨ha.1, ha.2.trans_lt hp.1.2⟩
+    rw [← hlt, ← insert_Iio, inter_insert_of_mem hx, union_singleton]
+  have hgreatest : IsGreatest (s ∩ Iic p) p := ⟨⟨hp.1.1, self_mem_Iic⟩, fun _ ha ↦ ha.2⟩
+  rw [h, eVariationOn.union' f hgreatest isLeast_singleton hp.1.2.le,
     eVariationOn.subsingleton f subsingleton_singleton, add_zero]
 
 /-- Anything smaller than the variation up to `x` is smaller than the variation up to some earlier
@@ -108,16 +112,16 @@ theorem tendsto_inter_Iic_add_edist (f : α → E) (hx : x ∈ s) :
   · filter_upwards [self_mem_nhdsWithin] with y hy
     exact (inter_Iic_add_edist_le f hy.1 hx hy.2.le).trans_lt hc
 
-/-- As `y` tends to `x` from the left in `s`, the variation up to `y` tends to the variation
-strictly before `x`. The function is arbitrary, and its variation can be infinite. -/
+/-- As `y` tends to `x` from the left, the variation up to `y` tends to the variation strictly
+before `x`. The function is arbitrary, and its variation can be infinite. -/
 theorem tendsto_inter_Iic_nhdsLT (f : α → E) (s : Set α) (x : α) :
-    Tendsto (fun y ↦ eVariationOn f (s ∩ Iic y)) (𝓝[s ∩ Iio x] x)
+    Tendsto (fun y ↦ eVariationOn f (s ∩ Iic y)) (𝓝[<] x)
       (𝓝 (eVariationOn f (s ∩ Iio x))) := by
   refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
   · obtain ⟨a, -, b, hb, -, hcb⟩ := exists_lt_eVariationOn_inter_Icc hc
     filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hb.2)] with y hby
     exact hcb.trans_le (eVariationOn.mono f fun z hz ↦ ⟨hz.1.1, hz.2.2.trans (le_of_lt hby)⟩)
   · filter_upwards [self_mem_nhdsWithin] with y hy
-    exact (eVariationOn.mono f (inter_subset_inter_right s (Iic_subset_Iio.2 hy.2))).trans_lt hc
+    exact (eVariationOn.mono f (inter_subset_inter_right s (Iic_subset_Iio.2 hy))).trans_lt hc
 
 end eVariationOn

@@ -22,9 +22,9 @@ filtration, the values need not form a complete space, the variation can be infi
 can have points which cover another one. On `ℕ`, the statement is that the variation up to `n + 1`
 is known at time `n` if `X` is predictable.
 
-The variation is right-continuous in `t`, not left-continuous, so its predictability does not follow
-from its adaptedness: it uses that `X` itself is predictable. For an adapted `X`, the extended
-variation on `[a, t)` is predictable
+The variation is in general not left-continuous in `t` (for paths of locally bounded variation it is
+only right-continuous), so its predictability does not follow from its adaptedness: it uses that `X`
+itself is predictable. For an adapted `X`, the extended variation on `[a, t)` is predictable
 (`MeasureTheory.StronglyAdapted.isStronglyPredictable_eVariationOn_Ico`).
 
 ## Proof
@@ -88,7 +88,7 @@ theorem isStronglyPredictable_eVariationOn_Ico (hX : StronglyAdapted ℱ X) {a :
   have hgt : g t = eVariationOn (X · ω) (Ico a t) := Function.update_self _ _ _
   have hcont : ContinuousWithinAt g (Iio t) t := by
     have h := eVariationOn.tendsto_inter_Iic_nhdsLT (X · ω) (Ici a) t
-    rw [nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hat))] at h
+    simp only [Ici_inter_Iic, Ici_inter_Iio] at h
     rw [ContinuousWithinAt, hgt]
     exact h.congr' (eventually_mem_nhdsWithin.mono fun r hr ↦ (hg hr).symm)
   have hcov (p : ι) (hp : p ⋖ t) : g t = g p := by
@@ -128,11 +128,15 @@ theorem eVariationOn_Icc (hX : IsStronglyPredictable ℱ X) {a : ι}
   have hcont : ContinuousWithinAt g (Iio t) t := by
     have h := eVariationOn.tendsto_inter_Iic_add_edist (X · ω) (s := Ici a) (x := t) hat.le
     rw [nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hat))] at h
+    simp only [Ici_inter_Iic] at h
     rwa [ContinuousWithinAt, hgt]
+  have hcov (p : ι) (hp : p ⋖ t) : g t = g p := by
+    have h := eVariationOn.inter_Iic_eq_add_edist_of_isGreatest (X · ω) (s := Ici a) (x := t)
+      ⟨⟨hp.le_of_lt hat, hp.lt⟩, fun _ hy ↦ hp.le_of_lt hy.2⟩ hat.le
+    rw [Ici_inter_Iic, Ici_inter_Iic] at h
+    exact hgt.trans h
   rw [← hgt]
-  exact hcont.tendsto_comp_leftStep (fun p hp ↦ hgt.trans
-    (eVariationOn.inter_Iic_eq_add_edist_of_covBy (X · ω) (s := Ici a) (hp.le_of_lt hat) hat.le hp))
-    (fun p ↦ hs p t) (hs' t)
+  exact hcont.tendsto_comp_leftStep hcov (fun p ↦ hs p t) (hs' t)
 
 /-- The variation process from the initial time of a predictable process with right-continuous paths
 is predictable. In particular this holds for a predictable process of finite variation. The
