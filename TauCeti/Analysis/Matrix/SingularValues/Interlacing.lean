@@ -35,6 +35,8 @@ columns follows by passing to the conjugate transpose, which has the same singul
   `σ_{i + (|m| - |p|)}(A) ≤ σᵢ(B) ≤ σᵢ(A)` for a selection of rows.
 * `Matrix.singularValues_submatrix_cols_le`,
   `Matrix.singularValues_le_singularValues_submatrix_cols`: the same for a selection of columns.
+* `Matrix.singularValues_submatrix_equiv`: reindexing the rows and the columns along equivalences
+  changes no singular value.
 * `Matrix.singularValues_submatrix_rows_interlace`, `Matrix.singularValues_submatrix_interlace`:
   both bounds together, for rows and for columns.
 
@@ -48,7 +50,7 @@ public section
 
 namespace Matrix
 
-variable {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p]
+variable {𝕜 m n p q : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p]
 
 section Rows
 
@@ -120,6 +122,20 @@ theorem singularValues_submatrix_cols_le (A : Matrix m n 𝕜) (e : p ↪ n) (i 
   classical
   simpa only [← conjTranspose_submatrix, singularValues_toEuclideanLin_conjTranspose] using
     singularValues_submatrix_rows_le Aᴴ e i
+
+/-- Reindexing the rows and the columns of a matrix along equivalences does not change its singular
+values. -/
+@[simp]
+theorem singularValues_submatrix_equiv [Fintype q] (A : Matrix m n 𝕜) (e : q ≃ m) (f : p ≃ n) :
+    (toEuclideanLin (A.submatrix e f)).singularValues = (toEuclideanLin A).singularValues := by
+  ext i
+  refine le_antisymm ?_ ?_
+  · exact (singularValues_submatrix_cols_le (A.submatrix e id) f.toEmbedding i).trans
+      (singularValues_submatrix_rows_le A e.toEmbedding i)
+  · have h := (singularValues_submatrix_cols_le ((A.submatrix e f).submatrix e.symm id)
+      f.symm.toEmbedding i).trans (singularValues_submatrix_rows_le _ e.symm.toEmbedding i)
+    rwa [show ((A.submatrix e f).submatrix e.symm id).submatrix id f.symm.toEmbedding = A by
+      ext; simp] at h
 
 /-- Selecting `|p|` of the `|n|` columns of a matrix by an embedding lowers the singular value of
 index `i` at most to the singular value of index `i + (|n| - |p|)` of the full matrix. -/
