@@ -45,6 +45,8 @@ random mapping representation of a kernel `κ`, that is, a jointly measurable up
   constant when more maps act after it.
 * `TauCeti.Probability.backwardMap_eq_forwardMap`: `F_t` is the forward composition of the
   reversed noise.
+* `TauCeti.Probability.injective_backwardMap`, `TauCeti.Probability.injective_forwardMap`:
+  if each update is injective in the state, both compositions are injective at every time.
 * `TauCeti.Probability.randomizedChain_const_eq_forwardMap`: the chain started at `x` and driven
   by a noise sequence is the forward composition of the noise shifted by one place, applied to
   `x`.
@@ -218,6 +220,24 @@ theorem forwardMap_eq_backwardMap (t : ℕ) :
   exact forwardMap_congr fun k hk => by
     congr 1
     omega
+
+variable {f} in
+/-- Backward compositions of injective updates are injective. -/
+theorem injective_backwardMap (hf : ∀ a : ξ, Injective fun x => f x a) (u : ℕ → ξ)
+    (t : ℕ) : Injective (backwardMap f u t) := by
+  induction t with
+  | zero =>
+    rw [backwardMap_zero]
+    exact injective_id
+  | succ t ih =>
+    simpa only [comp_def, funext (backwardMap_succ f u t)] using ih.comp (hf (u t))
+
+variable {f} in
+/-- Forward compositions of injective updates are injective. -/
+theorem injective_forwardMap (hf : ∀ a : ξ, Injective fun x => f x a) (u : ℕ → ξ)
+    (t : ℕ) : Injective (forwardMap f u t) := by
+  rw [forwardMap_eq_backwardMap]
+  exact injective_backwardMap hf _ t
 
 /-- **The forward compositions are the grand coupling**: the chain started at `x` and driven by
 `w` is the forward composition of the noise shifted by one place, applied to `x`. The coordinate
