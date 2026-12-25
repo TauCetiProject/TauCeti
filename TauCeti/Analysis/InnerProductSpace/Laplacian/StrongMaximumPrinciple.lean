@@ -117,9 +117,10 @@ theorem eventually_eq_of_mul_le_laplacian_add_fderiv_of_isLocalMax {x : E} {β �
   have hpos := fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball hR he
     (fun z hz => hcdB z (ball_subset_closedBall hz))
     ((hcdB _ hx₀mem).differentiableAt (by simp))
-    (fun z hz => hcB z (ball_subset_closedBall hz)) (fun z hz => hcγB z (ball_subset_closedBall hz))
+    (fun z hz => hcγB z (ball_subset_closedBall hz))
     (fun z hz => hbB z (ball_subset_closedBall hz))
-    (fun z hz => hsubB z (ball_subset_closedBall hz)) (hx₀ ▸ hnonneg) hlt
+    (fun z hz => hsubB z (ball_subset_closedBall hz))
+    (.inr (.inl ⟨fun z hz => hcB z (ball_subset_closedBall hz), hx₀ ▸ hnonneg⟩)) hlt
   rw [hx₀max.fderiv_eq_zero] at hpos
   exact lt_irrefl _ hpos
 

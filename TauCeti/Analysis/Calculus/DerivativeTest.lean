@@ -85,6 +85,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   the kernel directions at either kind of local extremum.
 * `TauCeti.hasDerivAt_zero_of_isLocalExtr_of_fderiv_eq`: a vanishing derivative from
   coupled partial-derivative identities at a local extremum.
+* `TauCeti.le_of_hasDerivWithinAt_of_le_sub`: a lower bound `g t ≤ φ 0 - φ t` for small `t > 0`
+  between functions of one variable passes to the right derivatives at `0`.
 * `TauCeti.le_fderiv_of_le_sub`: a lower bound `g t ≤ f x - f (x - t • e)` for small `t > 0`
   bounds the directional derivative `fderiv ℝ f x e` below by the right derivative of `g` at `0`.
 
@@ -510,6 +512,23 @@ theorem _root_.IsLocalExtr.fderiv_fderiv_apply_self_eq_zero_iff (hextr : IsLocal
     rw [fderiv_fderiv_neg] at heq
     simpa only [neg_apply, neg_eq_zero] using heq
 
+/-- **Difference quotients bound a one-sided derivative.** Let `φ` have right derivative `-d` at
+`0`, and let `g` vanish at `0` and have right derivative `κ` there. If `g t ≤ φ 0 - φ t` for
+`0 < t ≤ δ`, then `κ ≤ d`. -/
+theorem le_of_hasDerivWithinAt_of_le_sub {φ g : ℝ → ℝ} {κ d δ : ℝ} (hδ : 0 < δ)
+    (hφ : HasDerivWithinAt φ (-d) (Set.Ici 0) 0) (hg : HasDerivWithinAt g κ (Set.Ici 0) 0)
+    (hg0 : g 0 = 0) (hle : ∀ t ∈ Set.Ioc 0 δ, g t ≤ φ 0 - φ t) :
+    κ ≤ d := by
+  -- The difference `φ 0 - φ t - g t` has a minimum from the right at `t = 0`.
+  have hmin : IsLocalMinOn (fun t ↦ φ 0 - φ t - g t) (Set.Ici 0) 0 := by
+    filter_upwards [Icc_mem_nhdsGE hδ] with t ht
+    rcases ht.1.eq_or_lt with rfl | ht0
+    · exact le_rfl
+    · simp only [sub_self, hg0]
+      linarith [hle t ⟨ht0, ht.2⟩]
+  have h := hmin.hasDerivWithinAt_Ici_nonneg ((hφ.const_sub (φ 0)).sub hg)
+  linarith
+
 /-- **Difference quotients bound the directional derivative.** Let `f` be differentiable at `x`,
 and let `g` vanish at `0` and have right derivative `κ` there. If `g t ≤ f x - f (x - t • e)` for
 `0 < t ≤ δ`, then `κ ≤ fderiv ℝ f x e`. -/
@@ -522,15 +541,7 @@ theorem le_fderiv_of_le_sub {g : ℝ → ℝ} {e : E} {κ δ : ℝ} (hδ : 0 < �
   have hray : HasDerivAt (fun t : ℝ ↦ f (x - t • e)) (-fderiv ℝ f x e) 0 := by
     have h := hf.hasFDerivAt.comp_hasDerivAt_of_eq (x := 0) hline (by simp)
     rwa [map_neg] at h
-  -- The difference `f x - f (x - t • e) - g t` has a minimum from the right at `t = 0`.
-  have hmin : IsLocalMinOn (fun t ↦ f x - f (x - t • e) - g t) (Set.Ici 0) 0 := by
-    filter_upwards [Icc_mem_nhdsGE hδ] with t ht
-    rcases ht.1.eq_or_lt with rfl | ht0
-    · exact le_rfl
-    · simp only [zero_smul, sub_zero, sub_self, hg0]
-      linarith [hle t ⟨ht0, ht.2⟩]
-  have h := hmin.hasDerivWithinAt_Ici_nonneg ((hray.const_sub (f x)).hasDerivWithinAt.sub hg)
-  linarith
+  exact le_of_hasDerivWithinAt_of_le_sub hδ hray.hasDerivWithinAt hg hg0 (by simpa using hle)
 
 end NormedSpace
 
