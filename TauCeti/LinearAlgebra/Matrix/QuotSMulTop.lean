@@ -45,9 +45,9 @@ theorem quotSMulTop_map_mulVecLin_eq_id_iff (A : Matrix n n R) (r : R) :
   rw [← Ideal.endMapQuot_eq_mapQSMulTop, Ideal.restrictScalars_endMapQuot] at h
   set e := Submodule.quotEquivOfEq _ _
     (Submodule.ideal_span_singleton_smul r (⊤ : Submodule R (n → R)))
-  rw [← LinearMap.cancel_right e.surjective, h, LinearMap.id_comp,
-    ← LinearMap.comp_id e.toLinearMap, LinearMap.comp_assoc, LinearMap.id_comp,
-    LinearMap.cancel_left e.injective, ← Module.End.one_eq_id, Ideal.endMapQ_eq_one_iff,
+  -- So the reduction of `A` is the conjugate of `Ideal.endMapQ` by `e`.
+  rw [← LinearEquiv.eq_comp_toLinearMap_symm, ← LinearEquiv.conj_apply] at h
+  rw [h, ← e.conj_id, e.conj.injective.eq_iff, ← Module.End.one_eq_id, Ideal.endMapQ_eq_one_iff,
     LinearMap.range_le_smul_top_iff_forall_toMatrix_mem (Pi.basisFun R n) (Pi.basisFun R n)]
   simp only [LinearMap.toMatrix_eq_toMatrix', map_sub, toMatrix'_mulVecLin,
     LinearMap.toMatrix'_one, Ideal.mem_span_singleton]
