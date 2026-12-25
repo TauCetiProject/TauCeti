@@ -72,17 +72,17 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 section Frames
 
-variable {𝕜 : Type v₂} [CommRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+variable {𝕜 : Type v₂} [Semiring 𝕜] [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜]
 
 variable (i j) in
 /-- **Clutching frames.** For a clutching function `u ∈ GLₙ(C(S, 𝕜))`, a presentation of the bundle
 `E` over `pushout i j` as the bundle glued from `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` along `u`: continuous frames
 of `E` along the two legs such that the vector with coordinates `v` in the frame at `i s` is the
 vector with coordinates `u(s) v` in the frame at `j s`. The definition makes sense for a family `E`
-of topological modules over a commutative topological ring `𝕜`. -/
+of topological modules over a topological semiring `𝕜`. -/
 @[ext]
 structure ClutchingFrames (u : GL n C(S, 𝕜)) (E : ↥(pushout i j) → Type v₃)
-    [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)]
+    [∀ m, AddCommMonoid (E m)] [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)]
     [TopologicalSpace (TotalSpace (n → 𝕜) E)] where
   /-- The frame of `E` along the leg `X → pushout i j`. -/
   inl (x : X) : (n → 𝕜) ≃L[𝕜] E (pushout.inl i j x)
@@ -99,7 +99,7 @@ structure ClutchingFrames (u : GL n C(S, 𝕜)) (E : ↥(pushout i j) → Type v
 
 namespace ClutchingFrames
 
-variable {u : GL n C(S, 𝕜)} {E : ↥(pushout i j) → Type v₃} [∀ m, AddCommGroup (E m)]
+variable {u : GL n C(S, 𝕜)} {E : ↥(pushout i j) → Type v₃} [∀ m, AddCommMonoid (E m)]
   [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)] [TopologicalSpace (TotalSpace (n → 𝕜) E)]
   (a : ClutchingFrames i j u E)
 

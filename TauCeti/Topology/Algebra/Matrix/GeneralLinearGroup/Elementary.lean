@@ -40,6 +40,8 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
+* `Matrix.continuous_map_evalRingHom`: the value at `x` of a matrix over `C(X, R)` depends
+  continuously on `x`.
 * `ContinuousMap.evalGL_homotopic_one_of_mem_elementarySubgroup`: the evaluation of an elementary
   matrix over `C(X, R)` is homotopic to the constant map `1`.
 * `ContinuousMap.evalGL_homotopicRel_one_of_mem_elementarySubgroup`: if moreover it equals `1`
@@ -77,6 +79,12 @@ theorem continuous_transvectionUnit {i j : n} (hij : i ≠ j) :
 
 end TauCeti
 
+/-- The value at `x` of a matrix of continuous functions depends continuously on `x`. -/
+theorem Matrix.continuous_map_evalRingHom {X k l R : Type*} [TopologicalSpace X]
+    [NonAssocSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] (M : Matrix k l C(X, R)) :
+    Continuous fun x ↦ M.map (FunLike.evalRingHom C(X, R) x) :=
+  continuous_matrix fun i j ↦ by simpa using (M i j).continuous
+
 namespace ContinuousMap
 
 open TauCeti
@@ -92,8 +100,8 @@ def evalGL : GL n C(X, R) →* C(X, GL n R) where
     { toFun x :=
         Units.map ((Pi.evalRingHom _ x).comp (FunLike.coeRingHom C(X, R))).mapMatrix.toMonoidHom g
       continuous_toFun := Units.continuous_iff.2
-        ⟨continuous_matrix fun i j ↦ by simpa using (g.val i j).continuous,
-          continuous_matrix fun i j ↦ by simpa using (g⁻¹.val i j).continuous⟩ }
+        ⟨g.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp,
+          g⁻¹.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp⟩ }
   map_one' := by ext; simp
   map_mul' g h := by ext; simp
 

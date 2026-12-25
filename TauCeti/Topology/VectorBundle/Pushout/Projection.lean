@@ -77,8 +77,7 @@ def clutchingProjection (z : ↥(pushout i j)) : (n ⊕ m → 𝕜) →L[𝕜] (
 
 /-- The clutching projection is a continuous family of operators. -/
 theorem continuous_clutchingProjection : Continuous (clutchingProjection h) :=
-  continuous_mulVecCLM.comp <| continuous_matrix fun k l ↦ by
-    simpa only [map_apply, FunLike.evalRingHom_apply] using ContinuousMap.continuous _
+  continuous_mulVecCLM.comp (continuous_map_evalRingHom _)
 
 /-- The clutching projection is idempotent at every point. -/
 theorem isIdempotentElem_clutchingProjection (z : ↥(pushout i j)) :
@@ -127,9 +126,7 @@ omit [DecidableEq n] [DecidableEq m] in
 private theorem continuous_map_mulVec_elim {Z : Type*} [TopologicalSpace Z]
     (A : Matrix (n ⊕ m) (n ⊕ m) C(Z, 𝕜)) :
     Continuous fun q : Z × (n → 𝕜) ↦ A.map (FunLike.evalRingHom C(Z, 𝕜) q.1) *ᵥ Sum.elim q.2 0 :=
-  (continuous_matrix fun k l ↦ by
-    simp only [map_apply, FunLike.evalRingHom_apply]
-    fun_prop).matrix_mulVec
+  (A.continuous_map_evalRingHom.comp continuous_fst).matrix_mulVec
     (continuous_pi (Sum.rec (fun k ↦ (continuous_apply k).comp continuous_snd)
       fun _ ↦ continuous_const))
 
