@@ -495,8 +495,9 @@ theorem legwiseIndTopIso_hom_app_hom_mk (l : I → L) (v : V) :
     simp only [legwiseIndTopIso, Iso.trans_hom, NatTrans.comp_app, hom_comp,
       IntertwiningMap.comp_apply]
     -- `h₂` is about the generator along `(legwiseTopEquiv L I).toMonoidHom`, which is the inclusion
-    -- `(Subgroup.legwise ⊤ I).subtype` of `legwiseMk` by definition. Also by definition, the whiskered
-    -- isomorphism has at `V` the component of `indFunctorMulEquivIso` at the restriction of `V`.
+    -- `(Subgroup.legwise ⊤ I).subtype` of `legwiseMk` by definition. Also by definition, the
+    -- whiskered isomorphism has at `V` the component of `indFunctorMulEquivIso` at the restriction
+    -- of `V`.
     have h₂ := TauCeti.Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one.{u, max t v, max t v,
       max v' w} (legwiseTopEquiv L I) ((resFunctor (p.legwise I)).obj V) v
     exact (congrArg _ ((congrArg _ h₂).trans

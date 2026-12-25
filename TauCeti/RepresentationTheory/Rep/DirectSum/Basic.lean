@@ -307,8 +307,13 @@ theorem directSumFunctorCongr_hom_app_hom_lof [DecidableEq ι] {F E : ι → C �
 theorem directSumFunctorCongr_inv_app_hom_lof [DecidableEq ι] {F E : ι → C ⥤ Rep.{w} k G}
     (e : ∀ i, F i ≅ E i) (A : C) (i : ι) (x : (E i).obj A) :
     ((directSumFunctorCongr e).inv.app A).hom (lof k ι (fun i ↦ (E i).obj A) i x) =
-      lof k ι (fun i ↦ (F i).obj A) i (((e i).inv.app A).hom x) :=
-  directSumFunctorCongr_hom_app_hom_lof (fun i ↦ (e i).symm) A i x
+      lof k ι (fun i ↦ (F i).obj A) i (((e i).inv.app A).hom x) := by
+  have hx : ((e i).hom.app A).hom (((e i).inv.app A).hom x) = x :=
+    hom_inv_apply _ _ ((e i).app A) x
+  have h := directSumFunctorCongr_hom_app_hom_lof e A i (((e i).inv.app A).hom x)
+  rw [hx] at h
+  rw [← h]
+  exact inv_hom_apply _ _ ((directSumFunctorCongr e).app A) _
 
 end Functor
 

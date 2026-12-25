@@ -169,8 +169,7 @@ theorem indMap_add {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G]
     (φ : G →* H) {A B : Rep.{w'} k G} (f g : A ⟶ B) :
     indMap φ (f + g) = indMap φ f + indMap φ g := by
   ext h a
-  rw [indMap_hom_mk, add_hom, add_hom, IntertwiningMap.coe_add, IntertwiningMap.coe_add,
-    Pi.add_apply, Pi.add_apply, map_add, indMap_hom_mk, indMap_hom_mk]
+  simp [indMap, add_hom, TensorProduct.tmul_add]
 
 /-- **Induction along a homomorphism of groups is an additive functor**, the functorial form of
 `Rep.indMap_add`. -/
@@ -185,8 +184,7 @@ theorem indMap_smul {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G
     [Group H] (φ : G →* H) {A B : Rep.{w'} k G} (r : k) (f : A ⟶ B) :
     indMap φ (r • f) = r • indMap φ f := by
   ext h a
-  rw [indMap_hom_mk, smul_hom, smul_hom, IntertwiningMap.smul_apply, IntertwiningMap.smul_apply,
-    map_smul, indMap_hom_mk]
+  simp [indMap, smul_hom]
 
 /-- Induction along a group homomorphism is linear over the coefficient ring. -/
 instance indFunctor_linear {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G]
@@ -641,9 +639,7 @@ theorem IndV.ofCosetFinsupp_single (φ : G →* H) (ρ : Representation k G A)
 `⟦h ⊗ a⟧` is `⟦q.out ⊗ ρ g⁻¹ a⟧` for the coset `q = φ(G) h`, where `h = φ(g) q.out`. -/
 theorem IndV.ofCosetFinsupp_surjective (φ : G →* H) (ρ : Representation k G A) :
     Function.Surjective (IndV.ofCosetFinsupp φ ρ) := by
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top φ ρ]
-  refine iSup_le fun h ↦ ?_
-  rintro _ ⟨a, rfl⟩
+  refine IndV.surjective_of_forall_exists_eq_mk (IndV.ofCosetFinsupp φ ρ) fun h a ↦ ?_
   obtain ⟨g, hg⟩ := QuotientGroup.rightRel_apply.1
     (Quotient.mk_out (s := QuotientGroup.rightRel φ.range) h)
   refine ⟨Finsupp.single (Quotient.mk (QuotientGroup.rightRel φ.range) h) (ρ g⁻¹ a), ?_⟩

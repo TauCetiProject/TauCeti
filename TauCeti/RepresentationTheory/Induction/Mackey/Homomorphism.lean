@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.Induction.Basic
+public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import Mathlib.Tactic.Group
 
@@ -83,15 +84,15 @@ theorem mackeyComap_subtype (s : G) (H K : Subgroup G) :
 
 variable (f s H) in
 /-- The homomorphism `f⁻¹(sHs⁻¹) →* H`, `l ↦ s⁻¹ f(l) s`. -/
-def mackeyComapToH : mackeyComap f s H →* H where
-  toFun l := ⟨s⁻¹ * f l * s, mem_mackeyComap_iff.mp l.property⟩
-  map_one' := by ext; simp
-  map_mul' x y := by ext; simp [mul_assoc]
+def mackeyComapToH : mackeyComap f s H →* H :=
+  (TauCeti.conjSubgroupEquiv s H).toMonoidHom.comp (f.subgroupComap (MulAut.conj s • H))
 
 @[simp]
 theorem coe_mackeyComapToH_apply (l : mackeyComap f s H) :
     (mackeyComapToH f s H l : G) = s⁻¹ * f l * s :=
-  (rfl)
+  -- `mackeyComap f s H` is `(MulAut.conj s • H).comap f` by definition, so `l` is in the domain of
+  -- `f.subgroupComap`, which applies `f`.
+  TauCeti.coe_conjSubgroupEquiv_apply s H (f.subgroupComap (MulAut.conj s • H) l)
 
 end MonoidHom
 
@@ -152,7 +153,8 @@ private theorem retractionFamily_mul (s : G) (A : Rep.{w} k H) (h : H) (l : L) :
     group
   have hm : l * l'⁻¹ ∈ f.mackeyComap s H :=
     MonoidHom.mem_mackeyComap_iff.mpr (e' ▸ H.mul_mem (H.inv_mem h.property) h'.property)
-  have hh : f.mackeyComapToH s H ⟨_, hm⟩ = h⁻¹ * h' := Subtype.ext e'
+  have hh : f.mackeyComapToH s H ⟨_, hm⟩ = h⁻¹ * h' :=
+    Subtype.ext ((MonoidHom.coe_mackeyComapToH_apply _).trans e')
   refine LinearMap.ext fun a ↦ ?_
   have ha : A.ρ h'⁻¹ a = A.ρ (h⁻¹ * h')⁻¹ (A.ρ h⁻¹ a) := by simp
   have key := IndV.mk_map_mul (f.mackeyComap s H).subtype
