@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Place.PointSections
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Place
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.ProjModel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.PointMap
-import TauCeti.AlgebraicGeometry.Curves.Restrict
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
+import TauCeti.AlgebraicGeometry.Curves.Restrict
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -78,10 +78,7 @@ theorem projModelPointsEquiv_symm_comp_toProjModelHom (φ : Isogeny W.toAffine V
     (𝟙 _) (IsLocalRing.closedPoint K)
   rw [Category.id_comp, Category.id_comp] at he
   apply he.mpr
-  rw [show (𝟙 (Spec (.of K))) (IsLocalRing.closedPoint K) = IsLocalRing.closedPoint K from
-    Subsingleton.elim _ _]
-  change φ.toProjModelHom.hom ((W.projModelPointsEquiv.symm P).val (IsLocalRing.closedPoint K)) = _
-  simpa only [WeierstrassCurve.projModelDegreeOnePoint_eq_section] using
+  simpa only [Scheme.Hom.comp_apply, WeierstrassCurve.coe_projModelPointsEquiv_symm_apply] using
     φ.toProjModelHom_apply_projModelDegreeOnePoint P
 
 /-- The algebraic kernel of an isogeny consists of the rational points whose sections are sent to
