@@ -13,6 +13,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
 /-!
 # Every Newton vector is a tuple of Newton slopes
@@ -177,7 +178,7 @@ theorem _root_.LinearMap.HasNewtonSlopes.card_filter_eq_sum_of_standardBlockFrob
     LinearMap.HasNewtonSlopes.piMap (V := fun i => Fin (r i) → L) (κ := fun i => Fin (r i))
       (s := fun i _ => (s i : ℚ) / r i) (Φ := fun i => standardBlockFrobenius σ π (s i) (r i)) hσπ
       hΨ fun i => hasNewtonSlopes_standardBlockFrobenius hσπ (s i) (r i)
-  rw [← hΨs.card_filter_eq hv hπ hvπ hσπ ht q, Finset.card_filter, Fintype.sum_sigma,
+  rw [← hΨs.card_filter_eq hv hπ hvπ ht q, Finset.card_filter, Fintype.sum_sigma,
     Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases hi : (s i : ℚ) / r i = q <;> simp [hi]

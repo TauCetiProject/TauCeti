@@ -93,6 +93,11 @@ def cartanBraiding (D : CartanDatum ι X Y) (q : K) (i j : ι) : K :=
 theorem cartanBraiding_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
     cartanBraiding D q i j = (q ^ D.symmetrizer i) ^ D.cartan i j := (rfl)
 
+/-- The bicharacter at `q⁻¹` is `qᵢ^(-aᵢⱼ)`. -/
+theorem cartanBraiding_inv_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
+    cartanBraiding D q⁻¹ i j = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
+  rw [cartanBraiding_apply, inv_pow, inv_zpow']
+
 /-- The bicharacter of a Cartan datum is symmetric: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
 theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
     cartanBraiding D q i j = cartanBraiding D q j i :=

@@ -51,6 +51,9 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `.right_eq_of_isMatchedPair`: matched partners are unique.
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
   pair of entries.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry`: for matching
+  parameters and `l b ≤ l a`, the shifted entry of `b` is below `card ι₁ - card ι₂` or that of `a`
+  is above `card ι₂ - card ι₁`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
 
@@ -73,6 +76,9 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair` is adapted from grh-lean (same
   commit, license and copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`,
   declaration `New.IsMatch.lt_or_exists_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry` is adapted from
+  `New.IsMatch.centeredParam_lt_or_lt` in `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`
+  of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum` is adapted from grh-lean (same commit, license and
   copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
   `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
@@ -641,6 +647,30 @@ theorem IsMatching.sum_le_sum {gap : ℕ} (hm : IsMatching gap s t γ γ' l l') 
         · rw [Finset.sum_eq_zero fun c _ ↦ ite_eq_right fun h ↦
             (hr.trans_le ((le_abs_self _).trans h.abs_lt.le)).false]
           exact h_right r hr
+
+/-- Let the parameters match and let `l b ≤ l a` for entries of the first space. Then the shifted
+entry of `b` is below `card ι₁ - card ι₂`, or that of `a` is above `card ι₂ - card ι₁`. -/
+theorem IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry {gap : ℕ}
+    (h : IsMatching gap s t γ γ' l l') {a b : ι₁} (hle : l b ≤ l a) :
+    (card ι₂ : ℤ) - card ι₁ < -shiftedEntry γ' (card ι₂) l b ∨
+      (card ι₂ : ℤ) - card ι₁ < shiftedEntry γ' (card ι₂) l a := by
+  have hsh : shiftedEntry γ' (card ι₂) l b ≤ shiftedEntry γ' (card ι₂) l a := by
+    simp only [shiftedEntry_def]
+    omega
+  have hx := le_abs_self ((card ι₂ : ℤ) - card ι₁)
+  rcases h.left_matched_or_central a with ⟨c, hc⟩ | hcen
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hc
+    rw [heq] at hlt
+    rcases Int.units_eq_one_or (t c * s a) with hu | hu <;> rw [hu] at hlt
+    · right
+      simp only [Units.val_one, one_mul] at hlt
+      omega
+    · left
+      simp only [Units.val_neg, Units.val_one, neg_mul, one_mul] at hlt
+      omega
+  · right
+    have := (abs_lt.1 hcen).1
+    omega
 
 end Matched
 
