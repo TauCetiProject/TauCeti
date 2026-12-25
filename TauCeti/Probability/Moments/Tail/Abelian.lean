@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.ImproperIntegral
+import TauCeti.MeasureTheory.Group.Convolution.Tail
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Moments.PowerTail
 import TauCeti.Probability.Quantile
@@ -104,13 +105,13 @@ private theorem lt_mul_max_quantile_iff [IsProbabilityMeasure μ] {t z w : ℝ} 
 
 /-- A bound `C x ^ (-α)` for the right tail inverts to a bound for the rescaled inverse. -/
 private theorem mul_max_quantile_le [IsProbabilityMeasure μ] (hα : 0 < α) {C t z : ℝ} (hC : 0 < C)
-    (hCle : ∀ x > 0, x ^ α * μ.real (Ioi x) < C) (ht : 0 < t) (hz : 0 < z)
+    (hCle : ∀ x > 0, x ^ α * μ.real (Ioi x) ≤ C) (ht : 0 < t) (hz : 0 < z)
     (hy : t ^ α * z ∈ Ioo 0 1) :
     t * max (μ.quantile (1 - t ^ α * z)) 0 ≤ (C / z) ^ α⁻¹ := by
   by_contra! hlt
   have := (lt_mul_max_quantile_iff ht hy (by positivity)).1 hlt
   rw [rpow_inv_rpow (by positivity) hα.ne', mul_div_cancel₀ _ hz.ne'] at this
-  exact this.not_gt (hCle _ (by positivity))
+  exact this.not_ge (hCle _ (by positivity))
 
 /-- For a fixed `z > 0`, the level `t ^ α z` lies in `(0, 1)` for small `t > 0`. -/
 private theorem eventually_rpow_mul_mem_Ioo (hα : 0 < α) {z : ℝ} (hz : 0 < z) :
@@ -185,10 +186,9 @@ private theorem tendsto_setIntegral_Ioi_comp_mul_of_isProbabilityMeasure [IsProb
   have hc : 0 ≤ c := ge_of_tendsto h (by
     filter_upwards [eventually_ge_atTop 0] with x hx
     positivity)
-  obtain ⟨C, hC, hCle⟩ : ∃ C > 0, ∀ x > 0, x ^ α * μ.real (Ioi x) < C := by
-    have := exists_forall_rpow_mul_measureReal_lt (μ := μ) (f := fun x ↦ x) hα.le
-      (by simpa only [Ioi_def] using h.isBigO_one ℝ)
-    simpa only [Ioi_def] using this
+  obtain ⟨C, hC, hCle⟩ : ∃ C > 0, ∀ x > 0, x ^ α * μ.real (Ioi x) ≤ C := by
+    obtain ⟨C, hCle⟩ := μ.exists_rpow_mul_real_Ioi_le hα.le h
+    exact ⟨max C 1, by positivity, fun x hx ↦ (hCle x hx).trans (le_max_left _ _)⟩
   set R : ℝ → ℝ := fun y ↦ max (μ.quantile (1 - y)) 0
   set G : ℝ → ℝ → E := fun t z ↦ (Ioo 0 1).indicator (fun y ↦ g (t * R y)) (t ^ α * z)
   have hR : Measurable R := by fun_prop

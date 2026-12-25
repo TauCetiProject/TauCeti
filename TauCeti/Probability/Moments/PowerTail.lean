@@ -32,8 +32,6 @@ One constant may vanish, as happens for fully skewed stable laws.
 * `AEMeasurable.integrable_rpow_of_isBigO_weighted_tail` and
   `AEMeasurable.integrable_abs_rpow_of_isBigO_tails` give the finiteness of the moments below the
   exponent when the tails are only bounded by a multiple of the power.
-* `exists_forall_rpow_mul_measureReal_lt`: a tail that is `O(t ^ (-a))` at infinity, `a ≥ 0`, is
-  bounded by a multiple of `t ^ (-a)` on all of `(0, ∞)`.
 * `AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs`: the constants of the two tails add up to the
   constant of the tail of the absolute value.
 -/
@@ -77,21 +75,6 @@ theorem integrable_rpow_iff_of_tendsto_weighted_tail
       fun h ↦ htheta.isBigO_symm.integrableAtFilter hm.stronglyMeasurableAtFilter h⟩
   rw [hequiv, integrableAtFilter_rpow_atTop_iff]
   constructor <;> intro h <;> linarith
-
-/-- If the tail of `f` is `O(t ^ (-a))` at infinity for some `a ≥ 0`, then `t ^ a * μ {t < f}` is
-bounded over all `t > 0`. -/
-theorem exists_forall_rpow_mul_measureReal_lt (ha : 0 ≤ a)
-    (htail : (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) =O[atTop] fun _ ↦ (1 : ℝ)) :
-    ∃ C > 0, ∀ t > 0, t ^ a * μ.real {x | t < f x} < C := by
-  obtain ⟨M, hM⟩ := (isBigO_one_iff ℝ).1 htail
-  obtain ⟨R, hR⟩ := eventually_atTop.1 (eventually_map.1 hM)
-  refine ⟨max (M + 1) (|R| ^ a * μ.real univ + 1), lt_max_of_lt_right (by positivity),
-    fun t ht ↦ ?_⟩
-  rcases le_total R t with htR | htR
-  · exact lt_max_of_lt_left (((le_norm_self _).trans (hR t htR)).trans_lt (lt_add_one M))
-  · refine lt_max_of_lt_right (lt_of_le_of_lt ?_ (lt_add_one _))
-    gcongr
-    exacts [htR.trans (le_abs_self R), measure_ne_top μ _, subset_univ _]
 
 /-- If the tail of a nonnegative function is `O(t ^ (-a))`, its moments of order `0 ≤ p < a` are
 finite. -/
