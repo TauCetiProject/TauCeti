@@ -131,24 +131,16 @@ theorem IsStandardGaussianLaw.lawNorm_two_pi_single_le {ι : Type*} [Fintype ι]
   set x : ι → ι → 𝕜 := fun i ↦ Pi.single i 1
   have hsum (z : ι → 𝕜) : ∑ i, z i • x i = z := (pi_eq_sum_univ' z).symm
   have hmem := (hν.memLp_id (p := 2) ENNReal.ofNat_ne_top).sum_smul_pi x
-  -- The squared sup norm is the maximum of the squared coordinates.
   have hle (z : ι → 𝕜) :
-      ‖∑ i, z i • x i‖ ^ 2 ≤ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖z i‖ ^ 2) := by
+      ‖∑ i, z i • x i‖ ≤ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖z i‖) := by
     obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm z
     rw [hsum, ← hi]
-    exact Finset.le_sup' (fun i ↦ ‖z i‖ ^ 2) (Finset.mem_univ i)
-  have hmax := hν.integral_sup'_norm_sq_le (P := Measure.pi fun _ : ι ↦ ν)
+    exact Finset.le_sup' (fun i ↦ ‖z i‖) (Finset.mem_univ i)
+  have hmax := hν.eLpNorm_sup'_norm_two_le (P := Measure.pi fun _ : ι ↦ ν)
     Finset.univ_nonempty (g := fun i z ↦ z i)
     fun i _ ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw
   simp only [Finset.card_univ] at hmax
-  have hint : ∫ z, ‖∑ i, z i • x i‖ ^ 2 ∂Measure.pi (fun _ : ι ↦ ν) ≤
-      log (Fintype.card ι) / ((1 + ‖(RCLike.I : 𝕜)‖) / 2) + 1 :=
-    (integral_mono hmem.norm.integrable_sq
-      (integrable_finset_sup' Finset.univ_nonempty fun i _ ↦
-        ((measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw.integrable_comp
-          (f := fun w : 𝕜 ↦ ‖w‖ ^ 2) (hν.memLp_id ENNReal.ofNat_ne_top).norm.integrable_sq))
-      hle).trans hmax
-  rw [lawNorm_def, hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
-  exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt hint)
+  rw [lawNorm_def]
+  exact (eLpNorm_mono_real hmem.aestronglyMeasurable hle).trans hmax
 
 end MeasureTheory.Measure
