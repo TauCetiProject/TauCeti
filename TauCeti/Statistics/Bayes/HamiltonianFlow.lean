@@ -10,7 +10,7 @@ public import TauCeti.Analysis.ODE.GlobalSolution
 public import TauCeti.Analysis.PDE.HamiltonJacobi.Characteristics
 public import TauCeti.Statistics.Bayes.Leapfrog
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Hamilton's equations for a separable Hamiltonian
@@ -106,10 +106,9 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] {U : E → ℝ} {g : E
 theorem hasFDerivAt_hamiltonian {U' : E →L[ℝ] ℝ} {z : E × E} (hU : HasFDerivAt U U' z.1) :
     HasFDerivAt (hamiltonian U) (U'.coprod (innerSL ℝ z.2)) z := by
   have h := (hU.comp z hasFDerivAt_fst).add
-    ((hasFDerivAt_snd (𝕜 := ℝ) (p := z)).norm_sq.const_mul (2⁻¹ : ℝ))
-  refine (h.congr_of_eventuallyEq (.of_forall fun x ↦ ?_)).congr_fderiv ?_
-  · simp [hamiltonian_apply, div_eq_inv_mul]
-  · ext <;> simp
+    ((ContinuousLinearMap.snd ℝ E E).hasFDerivAt_norm_sq_div_two z)
+  exact (h.congr_of_eventuallyEq (.of_forall (hamiltonian_apply U))).congr_fderiv
+    (by ext <;> simp)
 
 /-- Along a curve that solves Hamilton's equations at time `t`, the Hamiltonian has derivative `0`
 at `t`, if `g` is the gradient of `U` at the position reached. -/
