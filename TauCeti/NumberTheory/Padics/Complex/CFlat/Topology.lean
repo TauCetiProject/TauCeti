@@ -29,8 +29,8 @@ of the tilt.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.continuous_smul_cFlat`: `σ ↦ σ • y` is continuous on the Galois group
-  of `ℚ_p` for the valuation topology on `C♭`.
+* `TauCeti.PadicComplexInt.continuous_smul_const_cFlat`: `σ ↦ σ • y` is continuous on the Galois
+  group of `ℚ_p` for the valuation topology on `C♭`.
 * `TauCeti.PadicComplexInt.eventually_smul_sub_mul_mem_idealModPow`: for `σ` near `1`,
   `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`.
 
@@ -99,7 +99,7 @@ private theorem continuous_algebraMap_smul (x : PreTilt 𝓞_ℂ_[p] p) :
     exact mul_le_of_le_one_right' (hv.map_le_one e)
 
 /-- For the valuation topology on `C♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
-theorem continuous_smul_cFlat (y : CFlat p) :
+theorem continuous_smul_const_cFlat (y : CFlat p) :
     Continuous fun g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦ g • y := by
   obtain ⟨c, e, he, rfl⟩ := IsFractionRing.div_surjective (A := PreTilt 𝓞_ℂ_[p] p) y
   have hcont (z : PreTilt 𝓞_ℂ_[p] p) :
@@ -120,7 +120,7 @@ theorem eventually_smul_sub_mul_mem_idealModPow (a d : WittVector p (CFlat p)) (
           (ValuationRing.valuation (PreTilt 𝓞_ℂ_[p] p) (CFlat p)).integer) m := by
   rw [← valuedCFlat_v_eq]
   simpa only [← WittVector.smul_def] using
-    TauCeti.WittVector.eventually_map_sub_mul_mem_idealModPow continuous_smul_cFlat
+    TauCeti.WittVector.eventually_map_sub_mul_mem_idealModPow continuous_smul_const_cFlat
       TauCeti.setOf_maximalIdeal_integer_mem_nhds_zero a d m
 
 end TauCeti.PadicComplexInt
