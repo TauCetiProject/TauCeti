@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Wigner
 public import TauCeti.Analysis.Fourier.LpSpace.PartialFourier
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
+public import TauCeti.MeasureTheory.Group.MidpointDifference
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!

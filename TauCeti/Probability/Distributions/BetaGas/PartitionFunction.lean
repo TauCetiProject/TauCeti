@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.BetaGas.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
+import TauCeti.MeasureTheory.Group.MidpointDifference
 
 /-!
 # The two-particle Gaussian beta-gas partition function
