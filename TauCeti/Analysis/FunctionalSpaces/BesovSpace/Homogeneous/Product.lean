@@ -54,7 +54,8 @@ kernel bounds the sum over `(j, l, k)` by `C' ‖a‖₂ ‖b‖₂ = C' ‖u‖
   `TauCeti.HomogeneousBesovSpace.toDistr_smulL_eq_toDistr_smulL` and
   `TauCeti.HomogeneousBesovSpace.inclusion_smulL`: it does not depend on the fine index `q`.
 * `TauCeti.HomogeneousBesovSpace.smulOnL`: the part of the product carried by a set of pairs
-  `(j, l)`, with `TauCeti.HomogeneousBesovSpace.hasSum_smulOnL`, and
+  `(j, l)`, with `TauCeti.HomogeneousBesovSpace.hasSum_smulOnL`,
+  `TauCeti.HomogeneousBesovSpace.inclusion_smulOnL`, and
   `TauCeti.HomogeneousBesovSpace.exists_norm_smulOnL_le`, a bound uniform in the set.
 * `TauCeti.HomogeneousBesovSpace.hasSum_smulL` and `TauCeti.HomogeneousBesovSpace.smulL_eq_iff`: the
   product is the sum of the double series, and is characterised by it.
@@ -384,23 +385,6 @@ private theorem exists_summable_two_rpow_mul_norm_and_tsum_le (φ : ContDiffBump
   rw [tsum_mul_left, mul_assoc C]
   gcongr
 
-/-- A distribution whose blocks are `L²` functions `h k` with `∑ₖ 2^{ks} ‖h k‖₂ < ∞` is an element
-of `\dot B^s_{2,1}`, and this sum is its seminorm. -/
-private theorem exists_toDistr_eq_and_norm_eq_tsum {φ : ContDiffBump (0 : E)} {s : ℝ}
-    {f : 𝓢'(E, F)} {h : ℤ → Lp F 2 (volume : Measure E)}
-    (hh : ∀ k, homogeneousLittlewoodPaleyBlock F φ k f = h k)
-    (hsum : Summable fun k : ℤ ↦ (2 : ℝ) ^ (s * k) * ‖h k‖) :
-    ∃ T : HomogeneousBesovSpace F φ s 2 1, T.toDistr = f ∧
-      ‖T‖ = ∑' k : ℤ, (2 : ℝ) ^ (s * k) * ‖h k‖ := by
-  have hmem : f.MemHomogeneousBesov φ s 2 1 := memHomogeneousBesov_iff.2 ⟨h, hh,
-    (memℓp_gen_iff (by simp)).2 (by simpa using hsum.norm)⟩
-  refine ⟨hmem.toHomogeneousBesovSpace, hmem.toDistr_toHomogeneousBesovSpace, ?_⟩
-  have hb (k : ℤ) : hmem.toHomogeneousBesovSpace.block k = h k :=
-    Lp.toTemperedDistribution_injective <| by
-      dsimp only
-      rw [coe_block, hmem.toDistr_toHomogeneousBesovSpace, hh k]
-  simp [norm_eq_tsum_rpow ENNReal.one_ne_top, hb]
-
 /-- **The product as an absolutely convergent series in `\dot B^s_{2,1}`.** For `s₁, s₂ < n / 2`,
 `0 < s₁ + s₂` and `s = s₁ + s₂ - n / 2` there is `C` such that for every set `S` of pairs of
 indices the double series `∑_{(j, l) ∈ S} Pⱼ u · Pₗ v` converges unconditionally in the tempered
@@ -427,7 +411,8 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   have hT (x : ℤ × ℤ) : ∃ T : HomogeneousBesovSpace F φ s 2 1,
       T.toDistr = ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) ∧
         ‖T‖ = ∑' k : ℤ, (2 : ℝ) ^ (s * k) * ‖h (x, k)‖ :=
-    exists_toDistr_eq_and_norm_eq_tsum (fun k ↦ hh (x, k)) (hsum.prod_factor x)
+    exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq
+      (fun k ↦ hh (x, k)) (hsum.prod_factor x)
   choose T hTd hTn using hT
   have hTs : Summable fun x ↦ ‖T x‖ := by simpa only [hTn] using hsum.prod
   have hSs : Summable fun x ↦ ‖S.indicator T x‖ := by
@@ -567,6 +552,21 @@ theorem smulOnL_eq_iff {S : Set (ℤ × ℤ)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
   ⟨fun h ↦ h ▸ hasSum_smulOnL hs h₁ h₂ h₀ S q u v,
     fun h ↦ ext ((hasSum_smulOnL hs h₁ h₂ h₀ S q u v).unique h)⟩
 
+/-- The part of the product carried by `S` does not depend on the fine index: its distribution is
+the same in `\dot B^s_{2,q}` for every `1 ≤ q ≤ ∞`. -/
+theorem toDistr_smulOnL_eq_toDistr_smulOnL (S : Set (ℤ × ℤ)) (q q' : ℝ≥0∞) [Fact (1 ≤ q)]
+    [Fact (1 ≤ q')] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    (smulOnL hs h₁ h₂ h₀ S q u v).toDistr = (smulOnL hs h₁ h₂ h₀ S q' u v).toDistr :=
+  (hasSum_smulOnL hs h₁ h₂ h₀ S q u v).unique (hasSum_smulOnL hs h₁ h₂ h₀ S q' u v)
+
+/-- The inclusion `\dot B^s_{2,q} ⊆ \dot B^s_{2,q'}`, `q ≤ q'`, maps the part of the product
+carried by `S` with fine index `q` to the one with fine index `q'`. -/
+@[simp]
+theorem inclusion_smulOnL (S : Set (ℤ × ℤ)) {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+    (hq : q ≤ q') (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    inclusion F φ s 2 hq (smulOnL hs h₁ h₂ h₀ S q u v) = smulOnL hs h₁ h₂ h₀ S q' u v :=
+  ext ((toDistr_inclusion hq _).trans (toDistr_smulOnL_eq_toDistr_smulOnL hs h₁ h₂ h₀ S q q' u v))
+
 /-- The parts of the product carried by two disjoint sets of pairs add up to the part carried by
 their union. -/
 theorem smulOnL_union {S T : Set (ℤ × ℤ)} (hST : Disjoint S T) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
@@ -638,7 +638,7 @@ theorem smulL_eq_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpac
 theorem toDistr_smulL_eq_toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulL hs h₁ h₂ h₀ q' u v).toDistr :=
-  (hasSum_smulL hs h₁ h₂ h₀ q u v).unique (hasSum_smulL hs h₁ h₂ h₀ q' u v)
+  toDistr_smulOnL_eq_toDistr_smulOnL hs h₁ h₂ h₀ Set.univ q q' u v
 
 /-- The inclusion `\dot B^s_{2,q} ⊆ \dot B^s_{2,q'}`, `q ≤ q'`, maps the product with fine index
 `q` to the product with fine index `q'`. -/
@@ -646,7 +646,7 @@ theorem toDistr_smulL_eq_toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fac
 theorem inclusion_smulL {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')] (hq : q ≤ q')
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     inclusion F φ s 2 hq (smulL hs h₁ h₂ h₀ q u v) = smulL hs h₁ h₂ h₀ q' u v :=
-  ext ((toDistr_inclusion hq _).trans (toDistr_smulL_eq_toDistr_smulL hs h₁ h₂ h₀ q q' u v))
+  inclusion_smulOnL hs h₁ h₂ h₀ Set.univ hq u v
 
 /-- **The product is the limit of the products of the annular Fourier truncations** of `u` and `v`:
 `(∑_{-M < j ≤ M} Pⱼ u) (∑_{-M < l ≤ M} Pₗ v) → u v` in the tempered distributions. -/
