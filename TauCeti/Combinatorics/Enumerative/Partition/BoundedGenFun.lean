@@ -41,6 +41,19 @@ theorem coeff_boundedPartGenFun {R : Type*} [Semiring R] (a : R) (k n : ℕ) :
     coeff n (boundedPartGenFun a k) = ∑ p ∈ restricted n (· ≤ k), a ^ p.parts.card :=
   coeff_mk _ _
 
+/-- Only the empty partition has all its parts at most `0`. -/
+@[simp]
+theorem boundedPartGenFun_zero_right {R : Type*} [Semiring R] (a : R) :
+    boundedPartGenFun a 0 = 1 := by
+  ext n
+  rw [coeff_boundedPartGenFun, coeff_one]
+  split_ifs with hn
+  · subst hn
+    simp [restricted]
+  · refine sum_eq_zero fun p hp ↦ (hn ?_).elim
+    rw [← p.parts_sum]
+    exact Multiset.sum_eq_zero fun i hi ↦ Nat.le_zero.1 ((mem_filter.1 hp).2 i hi)
+
 private theorem weightedPartSum {k : ℕ} {l : ℕ →₀ ℕ} (hl : l.support ⊆ Icc 1 k) :
     l.toMultiset.sum = ∑ i ∈ Icc 1 k, (i.toPNat' : ℕ) * l i := by
   rw [Finsupp.sum_toMultiset, Finsupp.sum_of_support_subset l hl _ (by simp)]
