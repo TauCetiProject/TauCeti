@@ -63,28 +63,6 @@ variable {B : Type*} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 
 namespace PrincipalBundle
 
-variable (B G) in
-/-- The unit section `b ↦ (b, 1)` is a section of the projection. -/
-private theorem proj_comp_unitSection : proj G (Bundle.Trivial B G) ∘ unitSection B G = id :=
-  funext fun b ↦ by
-    rw [Function.comp_apply, unitSection_def]
-    exact ManifoldTotalSpace.proj_homeomorph (E := Bundle.Trivial B G) G b (1 : G)
-
-/-- The potential of the product connection in the unit section vanishes. -/
-@[simp]
-theorem mpullback_unitSection_trivialConnectionForm :
-    SmoothForm.mpullback (unitSection B G) (contMDiff_unitSection (IB := IB) (IF := IG))
-      (trivialConnectionForm B G IB IG) = 0 := by
-  have hc : ManifoldTotalSpace.trivialFiberCoord B G ∘ unitSection B G = fun _ ↦ (1 : G) :=
-    funext fun b ↦ by
-      rw [Function.comp_apply, unitSection_def]
-      exact ManifoldTotalSpace.trivialFiberCoord_homeomorph b (1 : G)
-  rw [trivialConnectionForm_def, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_congr _ contMDiff_const hc]
-  refine SmoothBundleForm.ext fun b v ↦ ?_
-  rw [SmoothForm.mpullback_apply, mfderiv_const]
-  exact ((leftMaurerCartanForm IG G).val 1).map_coord_zero 0 rfl
-
 /-- The section `(b, t) ↦ (b, 1)` of the pullback of the trivial bundle to `B × ℝ`. -/
 private def pathSection (p : B × ℝ) :
     ManifoldTotalSpace G ((ContMDiffMap.fst : C^∞⟮IB.prod 𝓘(ℝ), B × ℝ; IB, B⟯) *ᵖ
@@ -110,9 +88,11 @@ private theorem contMDiff_pathSection :
     ContMDiff (IB.prod 𝓘(ℝ)) ((IB.prod 𝓘(ℝ)).prod IG) ∞
       (pathSection (IB := IB) (B := B) (G := G)) := by
   refine (contMDiff_pullback_iff (IF := IG) ContMDiffMap.fst ContMDiffMap.fst.contMDiff).2 ⟨?_, ?_⟩
-  · exact contMDiff_id.congr fun p ↦ rfl
+  · -- The base point of `⟨p, 1⟩` is `p`, by the projection of a pair.
+    exact contMDiff_id.congr fun p ↦ rfl
   · refine ((contMDiff_unitSection (IB := IB) (IF := IG)).comp contMDiff_fst).congr fun p ↦ ?_
     rw [Function.comp_apply, unitSection_def]
+    -- `Bundle.Pullback.lift` sends `⟨p, 1⟩` to `⟨p.1, 1⟩` by definition.
     rfl
 
 /-- In the section `(b, t) ↦ (b, 1)`, the affine path from the product connection to the connection
@@ -154,12 +134,13 @@ theorem chernWeilForm_unitSectionConnectionForm (a : SmoothForm IB B EG 1)
     (f : Lie.invariantPolynomials IG G W k) :
     (isConnectionForm_unitSectionConnectionForm IG G a).chernWeilForm hβ f =
       SmoothForm.multilinearWedgePow f.val (gaugeCurvature β a) := by
+  have hid : proj G (Bundle.Trivial B G) ∘ unitSection B G = id :=
+    funext ManifoldTotalSpace.proj_unitSection
   have h := congrArg (SmoothForm.mpullback (unitSection B G)
     (contMDiff_unitSection (IB := IB) (IF := IG)))
     ((isConnectionForm_unitSectionConnectionForm IG G a).mpullback_proj_chernWeilForm (hβ := hβ) f)
-  rwa [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ contMDiff_id
-    (proj_comp_unitSection B G), SmoothForm.mpullback_id, LinearMap.id_apply,
-    SmoothForm.mpullback_multilinearWedgePow,
+  rwa [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ contMDiff_id hid,
+    SmoothForm.mpullback_id, LinearMap.id_apply, SmoothForm.mpullback_multilinearWedgePow,
     mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm] at h
 
 /-- **The transgression form on the trivial bundle.** The transgression form from the product
@@ -210,7 +191,7 @@ theorem isClosed_gaugeTransgression_of_gaugeCurvature_eq_zero [CompleteSpace W]
     (f : Lie.invariantPolynomials IG G W (k + 1)) {a : SmoothForm IB B EG 1}
     (ha : gaugeCurvature β a = 0) : (gaugeTransgression β f.val a).IsClosed := by
   rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, mextDerivₗ_gaugeTransgression hβ, ha,
-    SmoothForm.multilinearWedgePow_succ, map_zero]
+    SmoothForm.multilinearWedgePow_zero_right (Nat.succ_ne_zero k)]
 
 end Potential
 

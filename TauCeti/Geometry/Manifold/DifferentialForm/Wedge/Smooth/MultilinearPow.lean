@@ -36,6 +36,7 @@ principal connection `dφ` vanishes on horizontal vectors by the Bianchi identit
 ## Main results
 
 * `TauCeti.SmoothForm.multilinearWedgePow_succ`: the recursion in the number of arguments of `f`.
+* `TauCeti.SmoothForm.multilinearWedgePow_zero_right`: `f(0 ∧ ⋯ ∧ 0) = 0` in positive degree.
 * `TauCeti.SmoothForm.wedgePow_eq_multilinearWedgePow`: the wedge powers of a real form are the
   case of the product map.
 * `TauCeti.SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero`: vanishing of the derivative on
@@ -149,6 +150,13 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : SmoothForm
   Subtype.ext <| (roughPow_succ f φ.val).trans
     (coe_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
       (multilinearWedgePow (k := k) f.curryRight φ) φ).symm
+
+/-- For `k ≠ 0`, the form `f(φ ∧ ⋯ ∧ φ)` vanishes for `φ = 0`. -/
+@[simp]
+theorem multilinearWedgePow_zero_right (hk : k ≠ 0) (f : V [×k]→L[ℝ] W) :
+    multilinearWedgePow f (0 : SmoothForm I M V m) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [multilinearWedgePow_succ, map_zero]
 
 /-- The wedge power of a smooth real form is the case of the product map
 `(a₁, …, a_k) ↦ a₁ ⋯ a_k`. -/

@@ -234,6 +234,8 @@ theorem rightMaurerCartanForm_apply (g : G) (v : TangentSpace I g) :
   have h := congrArg (fun φ : SmoothForm I G E 1 ↦ φ.val g ![v]) (rightMaurerCartanForm_def I G)
   refine h.trans ((congrArg Neg.neg (SmoothForm.mpullback_apply_one _ _ _ g v)).trans ?_)
   rw [leftMaurerCartanForm_apply, inv_inv]
+  -- The form takes values in `E`, and `hinv` is an equation in a tangent space of `G`, which is `E`
+  -- only by definition. So the negation is that of `E`, and the steps are composed as terms.
   exact (congrArg (Neg.neg (α := E)) hinv).trans ((neg_neg _).trans
     (hr.symm.trans (hone _ (mul_inv_cancel g) _)))
 

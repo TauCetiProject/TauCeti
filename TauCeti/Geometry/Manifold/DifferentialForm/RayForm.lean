@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.MFDeriv.Slice
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The form `t φ` on `M × ℝ`
@@ -79,8 +79,10 @@ theorem rayForm_zero : (0 : SmoothForm I M F k).rayForm = 0 := by
 theorem mpullback_slice_rayForm (φ : SmoothForm I M F k) (t : ℝ) :
     mpullback (fun x : M ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const) φ.rayForm = t • φ := by
   refine SmoothBundleForm.ext fun x v ↦ (mpullback_apply _ _ _ x v).trans ?_
+  -- `rayForm_apply` takes vectors of `E × ℝ`, which is the tangent space of `M × ℝ` only by
+  -- definition, so the values are compared by terms and not by rewriting.
   exact (congrArg (φ.rayForm.val (x, t))
-    (funext fun i ↦ mfderiv_prod_left_apply (I := I) (K := 𝓘(ℝ)) x t (v i))).trans
+    (funext fun i ↦ mfderiv_prod_left_apply (I := I) (J := 𝓘(ℝ)) x t (v i))).trans
       (rayForm_apply φ x t fun i ↦ ((v i : E), (0 : ℝ)))
 
 /-- `rayForm` is natural under pullback: `(g × id)^* (t φ) = t g^* φ`. -/
@@ -117,6 +119,7 @@ private theorem mextDeriv_rayForm_apply_real [IsManifold I 2 M] (A : SmoothForm 
   have hB (u : E × ℝ) : B.val (x, t) ![u] = A.val x ![u.1] := by
     refine (mpullback_fst_apply A (x, t) ![u]).trans (congrArg _ (funext fun i ↦ ?_))
     rw [Manifold.tangentSpaceProdEquiv_apply, Subsingleton.elim i 0]
+    -- Both sides are `u.1`. Here `u : E × ℝ` is a tangent vector of `M × ℝ` only by definition.
     rfl
   have hdB : mextDeriv B.val (x, t) ![((0 : E), (1 : ℝ)), w] = 0 := by
     have h : mextDerivₗ (I.prod 𝓘(ℝ)) 1 B = mpullback Prod.fst contMDiff_fst (mextDerivₗ I 1 A) :=
@@ -125,7 +128,10 @@ private theorem mextDeriv_rayForm_apply_real [IsManifold I 2 M] (A : SmoothForm 
     refine (mpullback_fst_apply (mextDerivₗ I 1 A) (x, t) _).trans
       (((mextDerivₗ I 1 A).val x).map_coord_zero 0 ?_)
     rw [Manifold.tangentSpaceProdEquiv_apply]
+    -- The first component of `(0, 1)`, a vector of `E × ℝ`, is the zero tangent vector of `M`.
     rfl
+  -- `mfderiv_snd` is an equation of maps on the product of the tangent spaces, which is `E × ℝ`
+  -- only by definition, so it is applied to `u` by `congrArg`.
   have hsnd (u : E × ℝ) :
       mvfderiv (I.prod 𝓘(ℝ)) (ContMDiffMap.snd : C^∞⟮I.prod 𝓘(ℝ), M × ℝ; 𝓘(ℝ), ℝ⟯) (x, t) u =
         u.2 :=

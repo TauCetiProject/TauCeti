@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Multilinea
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Interior
-import TauCeti.Geometry.Manifold.MFDeriv.Slice
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The transgression form of a potential
@@ -106,11 +106,15 @@ theorem multilinearWedgePow_gaugeCurvature_rayForm_apply {f : 𝔨 [×(k + 1)]�
       ((k : ℝ) + 1) • (SmoothForm.wedgeWith (.id ℝ (𝔨 →L[ℝ] W))
         (SmoothForm.multilinearWedgePow (k := k) f.curryRight (gaugeCurvature β (t • A)))
           A).val x v := by
+  -- The tangent space of `M × ℝ` at `(x, t)` is `E × ℝ`, and that of `M` at `x` is `E`, only by
+  -- definition. The algebraic lemmas are about forms on `E × ℝ` and `E`, so the value of the
+  -- curvature is retyped here, and the identities below are composed as terms: a rewrite would not
+  -- see through the two types.
   let Φ : (E × ℝ) [⋀^Fin 2]→L[ℝ] 𝔨 := (gaugeCurvature β A.rayForm).val (x, t)
   have h₁ : Φ.compContinuousLinearMap (.inl ℝ E ℝ) = (gaugeCurvature β (t • A)).val x := by
     rw [← mpullback_slice_gaugeCurvature_rayForm]
     exact ContinuousAlternatingMap.ext fun w ↦ ((SmoothForm.mpullback_apply _ _ _ x w).trans
-      (congrArg Φ (funext fun i ↦ mfderiv_prod_left_apply (I := I) (K := 𝓘(ℝ)) x t (w i)))).symm
+      (congrArg Φ (funext fun i ↦ mfderiv_prod_left_apply (I := I) (J := 𝓘(ℝ)) x t (w i)))).symm
   have h₂ : (ContinuousAlternatingMap.curryLeftTopological (n := 1) Φ
       ((0 : E), (1 : ℝ))).compContinuousLinearMap (.inl ℝ E ℝ) = A.val x := by
     refine ContinuousAlternatingMap.ext fun w ↦
@@ -119,9 +123,11 @@ theorem multilinearWedgePow_gaugeCurvature_rayForm_apply {f : 𝔨 [×(k + 1)]�
           ((gaugeCurvature_rayForm_apply β A x t (w 0, 0)).trans (congrArg (A.val x) ?_)))
     · refine congrArg (Matrix.vecCons ((0 : E), (1 : ℝ))) (funext fun i ↦ ?_)
       rw [Subsingleton.elim i 0]
+      -- `Matrix.cons_val_zero`, on a family of tangent vectors of `M × ℝ` given in `E × ℝ`.
       rfl
     · refine funext fun i ↦ ?_
       rw [Subsingleton.elim i 0]
+      -- `Matrix.cons_val_zero`, on a family of tangent vectors of `M` given in `E`.
       rfl
   have h := f.multilinearWedgePow_succ_apply_vecCons (m := 1) hf even_two Φ ((0 : E), (1 : ℝ))
     fun i ↦ (v i, (0 : ℝ))
@@ -169,7 +175,8 @@ theorem gaugeTransgression_def (f : 𝔨 [×(k + 1)]→L[ℝ] W) (A : SmoothForm
 theorem gaugeTransgression_zero (f : 𝔨 [×(k + 1)]→L[ℝ] W) :
     gaugeTransgression β f (0 : SmoothForm I M 𝔨 1) = 0 := by
   rw [gaugeTransgression_def, SmoothForm.rayForm_zero, gaugeCurvature_zero,
-    SmoothForm.multilinearWedgePow_succ, _root_.map_zero, _root_.map_zero, _root_.map_zero]
+    SmoothForm.multilinearWedgePow_zero_right (Nat.succ_ne_zero k), _root_.map_zero,
+    _root_.map_zero]
 
 /-- The transgression form is additive in `f`. -/
 @[simp]
@@ -202,6 +209,9 @@ theorem gaugeTransgression_apply [CompleteSpace W] {f : 𝔨 [×(k + 1)]→L[ℝ
   rw [mfderiv_prodMap (p := (x, (⟨t, ht⟩ : Icc (0 : ℝ) 1))) mdifferentiableAt_id
     (contMDiff_subtypeVal_Icc.mdifferentiableAt (n := 1) one_ne_zero), mfderiv_id]
   refine congrArg _ (funext fun i ↦ ?_)
+  -- The derivative of `id × (↑)` acts on `(u, s)` as `(u, d(↑) s)`. The tangent space of
+  -- `M × [0, 1]` is a product only by definition, so the components are compared by `Prod.ext`; the
+  -- first one is the identity.
   induction i using Fin.cases with
   | zero => exact Prod.ext rfl (mfderiv_subtypeVal_Icc_one ⟨t, ht⟩)
   | succ i =>
@@ -222,9 +232,8 @@ theorem mextDerivₗ_gaugeTransgression_of_isClosed [CompleteSpace W] (f : 𝔨 
   have h1 := hslice 1
   have h0 := hslice 0
   rw [one_smul] at h1
-  have hz : SmoothForm.multilinearWedgePow f (0 : SmoothForm I M 𝔨 2) = 0 := by
-    rw [SmoothForm.multilinearWedgePow_succ, _root_.map_zero]
-  rw [zero_smul, gaugeCurvature_zero, hz] at h0
+  rw [zero_smul, gaugeCurvature_zero,
+    SmoothForm.multilinearWedgePow_zero_right (Nat.succ_ne_zero k)] at h0
   rw [gaugeTransgression_def]
   exact (mextDerivₗ_homotopyOperatorₗ_mpullback (k := 2 * k + 1) _
     ((SmoothForm.isClosed_def _).1 h)).trans ((congrArg₂ (· - ·) h1 h0).trans (sub_zero _))

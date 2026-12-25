@@ -6,18 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
-# The differential along a slice
+# The differential vanishes along a slice
 
 If a map `h : M → N` is constant on the image of `ι : S → M` near `s`, then the differential of `h`
 at `ι s` vanishes on the tangent vectors `dι_s w` of the slice. This is the chain rule applied to
 the locally constant composite `h ∘ ι`, and it needs no regularity: where `h` or `ι` is not
 differentiable, the differential involved is zero by convention.
-
-For a slice `z ↦ (z, y)` of a product `M × N`, the tangent vectors of the slice are the vectors
-`(v, 0)`.
 
 ## Main declarations
 
@@ -25,8 +21,6 @@ For a slice `z ↦ (z, y)` of a product `M × N`, the tangent vectors of the sli
   between manifolds.
 * `TauCeti.mvfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_zero`: the case of a function with
   values in a normed space vanishing on the slice.
-* `TauCeti.mfderiv_prod_left_apply`: the derivative of the slice inclusion `z ↦ (z, y)` into a
-  product sends `v` to `(v, 0)`.
 -/
 
 public section
@@ -65,13 +59,5 @@ theorem mvfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_zero {F : Type*}
     (h0 : h ∘ ι =ᶠ[𝓝 s] 0) (w : TangentSpace J s) :
     mvfderiv I h (ι s) (mfderiv J I ι s w) = 0 :=
   mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const (K := 𝓘(𝕜, F)) h0 w
-
-/-- The derivative of the slice inclusion `z ↦ (z, y)` into a product sends a tangent vector `v` to
-`(v, 0)`. -/
-theorem mfderiv_prod_left_apply (x : M) (y : N) (v : TangentSpace I x) :
-    mfderiv I (I.prod K) (fun z : M ↦ (z, y)) x v = (v, (0 : TangentSpace K y)) := by
-  rw [mfderiv_prod_left]
-  -- The tangent space of the product is the product of the tangent spaces by definition.
-  exact ContinuousLinearMap.inl_apply v
 
 end TauCeti
