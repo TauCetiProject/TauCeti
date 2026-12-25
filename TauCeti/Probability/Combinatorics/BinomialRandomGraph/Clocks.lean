@@ -18,12 +18,13 @@ clock reads at most `t` (`TauCeti.RandomGraph.atTime_adj`). Tied edges enter tog
 `TauCeti.RandomGraph.edgeSet_atTime` gives the set of all such unordered pairs.
 For every choice of clocks, the graph grows monotonically (`TauCeti.RandomGraph.atTime_monotone`),
 and it is jointly measurable in the clocks and the time
-(`TauCeti.RandomGraph.measurable_uncurry_atTime`). At time `1` it is the complete graph, and at
-time `0` it is almost surely edgeless. Permuting the clocks preserves their law
+(`TauCeti.RandomGraph.measurable_uncurry_atTime`). At time `1` it is the complete graph
+(`TauCeti.RandomGraph.atTime_one`). Permuting the clocks preserves their law
 (`TauCeti.RandomGraph.measurePreserving_clocks_comp`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
-the law `SimpleGraph.binomialRandom V t`. The strict and closed thresholds give the same
+the law `SimpleGraph.binomialRandom V t`. At time `0` the graph is then almost surely edgeless
+(`TauCeti.RandomGraph.ae_atTime_zero_eq_bot`). The strict and closed thresholds give the same
 graph almost surely for each fixed time. At an edge's own arrival time, only the closed
 threshold includes that edge.
 
