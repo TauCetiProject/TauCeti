@@ -69,9 +69,10 @@ an almost everywhere strongly measurable, almost everywhere bounded function int
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
-The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
-integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+The pointwise supremum and infimum of a nonempty finite family of integrable lattice-valued
+functions are integrable (`MeasureTheory.integrable_finset_sup'`,
+`MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
+function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
 many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
 (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
@@ -94,9 +95,15 @@ Scalar multiplication by a finite product of multiplicative indicators, each con
 null-measurable set and equal to `1` off it, preserves integrability
 (`MeasureTheory.Integrable.prod_mulIndicator_const_smul`). Against an almost everywhere
 nonnegative weight, the positive part of a function inherits integrability from the signed
-weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
-measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
-(`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+weighted function (`MeasureTheory.Integrable.pos_part_mul`). If `h` is a.e. strongly measurable for
+`μ`, a function integrable for the measure `μ` weighted by `‖h‖ₑ` has an integrable pairing with `h`
+through every continuous bilinear map
+(`ContinuousLinearMap.integrable_comp₂_of_integrable_withDensity_eNorm`), which only depends on the
+function up to a.e. equality for the weighted measure
+(`ContinuousLinearMap.comp₂_ae_eq_of_ae_eq_withDensity_eNorm`). When `‖h‖ₑ` is a.e. measurable for
+`μ` and `f` is a.e. strongly measurable for the weighted measure, `f` is integrable for the weighted
+measure exactly when `‖f‖ * ‖h‖` is integrable for `μ`
+(`MeasureTheory.integrable_withDensity_eNorm_iff`).
 For a countable family of a.e. strongly measurable functions whose norm supremum `⨆ i, ‖f i‖ₑ`
 has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
@@ -253,6 +260,15 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The pointwise infimum over a nonempty finset of integrable functions with values in a normed
+lattice is integrable. -/
+theorem integrable_finset_inf' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
+    [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {μ : Measure X} {s : Finset κ}
+    (hs : s.Nonempty) {f : κ → X → β} (hf : ∀ i ∈ s, Integrable (f i) μ) :
+    Integrable (fun x ↦ s.inf' hs fun i ↦ f i x) μ := by
+  simpa only [← Finset.inf'_apply] using
+    Finset.inf'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.inf h₂) hf
 
 /-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
 integrable. -/
@@ -515,18 +531,46 @@ theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X
     (hg 0) (integrable_const (1 : ℝ))
   simpa [norm_sub_rev] using hfg 0
 
-/-- If `f` is integrable for the measure `μ` weighted by `‖h‖ₑ`, then `f • h` is integrable for
-`μ`. -/
-theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {f : α → 𝕜} {h : α → E} (hf : Integrable f (μ.withDensity fun x ↦ ‖h x‖ₑ))
-    (hfm : AEStronglyMeasurable f μ) (hh : AEStronglyMeasurable h μ) :
-    Integrable (fun x ↦ f x • h x) μ := by
-  simp_rw [eNorm_eq_nnNorm] at hf
-  rw [integrable_withDensity_iff_integrable_smul₀ hh.nnNorm.aemeasurable] at hf
-  refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
-  rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
-    mul_comm]
+/-- Suppose that `‖h‖ₑ` is a.e. measurable for `μ`, and that `f` is a.e. strongly measurable for the
+measure `μ` weighted by `‖h‖ₑ`. Then `f` is integrable for this weighted measure exactly when
+`‖f‖ * ‖h‖` is integrable for `μ`. -/
+theorem integrable_withDensity_eNorm_iff {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {f : α → F} {h : α → E}
+    (hf : AEStronglyMeasurable f (μ.withDensity fun x ↦ ‖h x‖ₑ))
+    (hh : AEMeasurable (fun x ↦ ‖h x‖ₑ) μ) :
+    Integrable f (μ.withDensity fun x ↦ ‖h x‖ₑ) ↔ Integrable (fun x ↦ ‖f x‖ * ‖h x‖) μ := by
+  rw [← integrable_norm_iff hf,
+    integrable_withDensity_iff_integrable_smul₀' hh (ae_of_all _ fun _ ↦ eNorm_lt_top)]
+  simp [mul_comm]
+
+/-- If `‖h‖ₑ` is a.e. measurable for `μ`, and `f₁` and `f₂` agree a.e. for the measure `μ` weighted
+by `‖h‖ₑ`, then their pairings with `h` through a continuous bilinear map agree a.e. for `μ`. -/
+theorem _root_.ContinuousLinearMap.comp₂_ae_eq_of_ae_eq_withDensity_eNorm
+    {α 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] (B : F →L[𝕜] E →L[𝕜] G) {f₁ f₂ : α → F} {h : α → E}
+    (hh : AEMeasurable (fun x ↦ ‖h x‖ₑ) μ) (hf : f₁ =ᵐ[μ.withDensity fun x ↦ ‖h x‖ₑ] f₂) :
+    (fun x ↦ B (f₁ x) (h x)) =ᵐ[μ] fun x ↦ B (f₂ x) (h x) := by
+  rw [Filter.EventuallyEq, ae_withDensity_iff' hh] at hf
+  filter_upwards [hf] with x hx
+  rcases eq_or_ne (h x) 0 with h0 | h0
+  · simp [h0]
+  · rw [hx (by simpa using h0)]
+
+/-- If `h` is a.e. strongly measurable for `μ` and `f` is integrable for the measure `μ` weighted by
+`‖h‖ₑ`, then the pairing of `f` with `h` through a continuous bilinear map is integrable for `μ`. -/
+theorem _root_.ContinuousLinearMap.integrable_comp₂_of_integrable_withDensity_eNorm
+    {α 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] (B : F →L[𝕜] E →L[𝕜] G) {f : α → F} {h : α → E}
+    (hh : AEStronglyMeasurable h μ) (hf : Integrable f (μ.withDensity fun x ↦ ‖h x‖ₑ)) :
+    Integrable (fun x ↦ B (f x) (h x)) μ := by
+  -- `f` need not be a.e. strongly measurable for `μ`, so work with a representative of `f`.
+  obtain ⟨g, hg, hfg⟩ := hf.1
+  have hgh := (integrable_withDensity_eNorm_iff hg.aestronglyMeasurable hh.eNorm).1 (hf.congr hfg)
+  refine ((hgh.const_mul ‖B‖).mono' (B.aestronglyMeasurable_comp₂ hg.aestronglyMeasurable hh)
+    (ae_of_all _ fun x ↦ ?_)).congr (B.comp₂_ae_eq_of_ae_eq_withDensity_eNorm hh.eNorm hfg.symm)
+  simpa only [mul_assoc] using B.le_opNorm₂ (g x) (h x)
 
 /-- An almost everywhere measurable real variable lies in `L²` if and only if its extended second
 moment is finite. -/

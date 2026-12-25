@@ -16,8 +16,9 @@ import TauCeti.GroupTheory.NormalSubgroup.FinitePower
 
 Let a group `Q` act on an affine group of finite type over a field `k`, and let `η : W →* Q`.
 Suppose that `σ * τ * σ⁻¹` and `τ ^ N` agree modulo a finite normal subgroup of `W`, with `1 < N`,
-and that `η σ` has finite order. Then a positive power of `τ` acts trivially, and a crossed cocycle
-of `W` with values in a domain has a unipotent value there.
+and that `η σ` has finite order. Let `c` be a crossed cocycle of `W` with values in a domain. Then
+there is a positive power `t` of `τ`, depending on `c`, that acts trivially and has `c t`
+unipotent.
 
 ## Main results
 
@@ -44,9 +45,9 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra
   {W : Type w} [Group W] (η : W →* Q)
 
 /-- Let `σ * τ * σ⁻¹` and `τ ^ N` agree modulo a finite normal subgroup `B`, with `1 < N` and with
-`η σ` of finite order. Then some positive power `t` of `τ` acts trivially, satisfies
-`σ * t * σ⁻¹ = t ^ N`, and has a unipotent value under each crossed cocycle with values in a
-domain. -/
+`η σ` of finite order, and let `c` be a crossed cocycle with values in a domain. Then there is a
+positive power `t` of `τ`, depending on `c`, that acts trivially, satisfies
+`σ * t * σ⁻¹ = t ^ N`, and has `c t` unipotent. -/
 theorem exists_pos_isUnipotentPoint_apply_pow {K : Type u} [CommRing K] [IsDomain K]
     [Algebra k K] (φ : Q →* MulAut (WithConv (H →ₐ[k] K)))
     (c : CrossedCocycle (φ.comp η)) (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W}

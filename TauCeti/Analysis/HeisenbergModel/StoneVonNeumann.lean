@@ -56,6 +56,9 @@ and of locally constant data, are in `TauCeti.RepresentationTheory.Heisenberg.St
   invariant `μ` and scalar commutant, such a `T` is `⟪ξ, T (j e)⟫ • V`.
 * `TauCeti.HeisenbergDatum.Representation.vacuumIsometry_surjective`: for translation invariant
   `μ` and scalar commutant, `V` is onto.
+* `TauCeti.HeisenbergDatum.Representation.vacuumEquiv_symm_apply_of_integrable`: for translation
+  invariant `μ` and scalar commutant, `V⁻¹ φ = j (y ↦ ⟪ϱ y ξ, φ⟫)` when this coefficient of `φ` is
+  integrable.
 * `TauCeti.HeisenbergDatum.Representation.eq_conjStarAlgEquiv_hilbertWeilRep_iff`: for translation
   invariant `μ` and scalar commutant, `V ω_ℋ(g) V⁻¹` is the only bounded operator `A` of `H` with
   `A ϱ(y) = ϱ(g • y) A` and `⟪ξ, A ξ⟫ = (conj (Δ g))⁻¹`, and it has these two properties.
@@ -216,6 +219,20 @@ theorem vacuumEquiv_apply (f : HilbertCompletion β μ e) :
 theorem vacuumEquiv_symm_apply_self :
     (ϱ.vacuumEquiv μ hξ hϱ).symm ξ = toHilbertCompletion vacuum := by
   rw [LinearIsometryEquiv.symm_apply_eq, vacuumEquiv_apply, vacuumIsometry_vacuum]
+
+/-- The inverse of the vacuum equivalence sends a vector `φ` whose coefficient
+`y ↦ ⟪ϱ y ξ, φ⟫` is integrable to `j` of that coefficient, which lies in the model by the
+reproducing identity `integral_inner_apply_mul_kernel`. -/
+theorem vacuumEquiv_symm_apply_of_integrable (φ : H) (hφ : Integrable (fun y ↦ ⟪ϱ y ξ, φ⟫_ℂ) μ) :
+    (ϱ.vacuumEquiv μ hξ hϱ).symm φ =
+      toHilbertCompletion (ReproducingModel.mk _ hφ (ϱ.integral_inner_apply_mul_kernel hξ φ)) := by
+  -- Both sides have the same inner product `∫ conj (w y) * ⟪ϱ y ξ, φ⟫ dμ(y)` with every `j w`,
+  -- and these are dense in the completion.
+  refine denseRange_toHilbertCompletion.eq_of_inner_right ℂ fun w ↦ ?_
+  rw [← (ϱ.vacuumEquiv μ hξ hϱ).inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    vacuumEquiv_apply, vacuumIsometry_toHilbertCompletion, inner_integrated_left,
+    inner_toHilbertCompletion, innerSL_apply]
+  simp only [ReproducingModel.mk_apply]
 
 /-- The vacuum isometry undoes the inverse of the vacuum equivalence. -/
 @[simp]

@@ -15,15 +15,16 @@ import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 /-!
 # Quasi-unipotence of a point that is conjugate to a proper power
 
-Let `g` and `s` be points of an affine group of finite type with `s * g * s⁻¹ = g ^ q` and `1 < q`.
-Then a positive power of `g` is unipotent. In the application `s` is the image of a Frobenius
-element and `g` is the image of a generator of tame inertia. This is the algebraic step of the local
-monodromy theorem of Grothendieck, for affine groups in place of `GLₙ`.
+Let `g` and `s` be points, with values in a domain, of an affine group of finite type over a field,
+with `s * g * s⁻¹ = g ^ q` and `1 < q`. Then a positive power of `g` is unipotent. In the
+application `s` is the image of a Frobenius element and `g` is the image of a generator of tame
+inertia. This is the algebraic step of the local monodromy theorem of Grothendieck, for affine
+groups in place of `GLₙ`.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.exists_pos_isUnipotentPoint_pow_of_mul_mul_inv_eq_pow`: a positive power of
-  `g`, with exponent prime to `q`, is unipotent.
+  `g`, with values in a domain and with exponent prime to `q`, is unipotent.
 
 ## References
 
@@ -59,8 +60,9 @@ private theorem exists_pos_isUnipotentPoint_pow_of_perfectField {K : Type u} [Fi
   rw [LinearMap.GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff, Comodule.pointsAction_toLinearMap]
   rwa [← map_pow, Comodule.pointsRepresentation_apply] at hu
 
-/-- **Quasi-unipotence.** If a point `g` of an affine group of finite type is conjugate to `g ^ q`
-for some `1 < q`, then `g ^ m` is unipotent for some positive `m` prime to `q`. -/
+/-- **Quasi-unipotence.** If a point `g`, with values in a domain, of an affine group of finite type
+over a field is conjugate to `g ^ q` for some `1 < q`, then `g ^ m` is unipotent for some positive
+`m` prime to `q`. -/
 theorem exists_pos_isUnipotentPoint_pow_of_mul_mul_inv_eq_pow {g s : WithConv (H →ₐ[k] K)} {q : ℕ}
     (hq : 1 < q) (h : s * g * s⁻¹ = g ^ q) :
     ∃ m : ℕ, 0 < m ∧ q.Coprime m ∧ IsUnipotentPoint (g ^ m) := by

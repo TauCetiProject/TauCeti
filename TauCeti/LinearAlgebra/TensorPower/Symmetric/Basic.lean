@@ -283,10 +283,7 @@ theorem mapSymmetricTensors_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) (n : �
 theorem mapSymmetricTensors_smul (c : R) (f : M →ₗ[R] N) (n : ℕ) :
     mapSymmetricTensors (c • f) n = c ^ n • mapSymmetricTensors f n := by
   ext t
-  have h := (mapMultilinear R (fun _ : Fin n ↦ M) fun _ ↦ N).map_smul_univ (fun _ ↦ c)
-    fun _ ↦ f
-  simp only [mapMultilinear_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  simp [h]
+  simp [TauCeti.PiTensorProduct.map_smul_univ]
 
 /-- The zero map induces zero on symmetric tensors of every positive degree. In degree zero it
 induces the identity instead (`symmetricTensorsZeroEquiv_mapSymmetricTensors`). -/

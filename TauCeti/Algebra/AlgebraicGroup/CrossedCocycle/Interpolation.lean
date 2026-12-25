@@ -33,8 +33,9 @@ variable {k : Type u} [CommRing k] [IsDomain k] {H : Type*} [Semiring H] [_root_
   {W : Type*} [Group W] {α : W →* MulAut (WithConv (H →ₐ[k] k[X]))}
   {β : W →* MulAut (WithConv (H →ₐ[k] k))}
 
-/-- A family of crossed cocycles, whose values at each element of a generating set are interpolated
-by a point over `k[X]`, is interpolated by a crossed cocycle over `k[X]`. -/
+/-- Let the actions be compatible with evaluation at the scalars `n i`, and let infinitely many
+scalars occur. Then a family of crossed cocycles, whose values at each element of a generating set
+are interpolated by a point over `k[X]`, is interpolated by a crossed cocycle over `k[X]`. -/
 theorem exists_forall_map_eq {ι : Type*} {n : ι → k} (hn : (Set.range n).Infinite)
     (hαβ : ∀ (i : ι) (γ : W) (z : WithConv (H →ₐ[k] k[X])),
       AlgHom.mapValue (aeval (n i)) (α γ z) = β γ (AlgHom.mapValue (aeval (n i)) z))

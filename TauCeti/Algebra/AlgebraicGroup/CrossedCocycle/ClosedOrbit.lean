@@ -228,7 +228,7 @@ variable [Algebra.FiniteType k H]
     d ∈ MulAction.orbit ((pointsFunctor (R := k) (H := H)).obj (.of k k)) c ↔
       ∀ a ∈ s, ((e.homEquiv (Y := .of k k)).symm d).hom a = 0)
   (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W} {N : ℕ} (hN : 1 < N)
-  (hrel : (τ ^ N)⁻¹ * (σ * τ * σ⁻¹) ∈ B)
+  (hrel : σ * τ * σ⁻¹ / τ ^ N ∈ B)
   (hgen : Subgroup.closure ((B : Set W) ∪ {τ, σ}) = ⊤) (hσ : IsOfFinOrder (η σ))
 
 include hc hN hrel hgen hσ
@@ -241,11 +241,8 @@ gauge orbit of `c` is the set of `k`-points of `Spec A` at which some set of fun
 then the action and `c` are trivial at a positive power of `τ`. -/
 theorem exists_pos_apply_pow_eq_one_of_isClosed_orbit :
     ∃ m : ℕ, 0 < m ∧ η (τ ^ m) = 1 ∧ c (τ ^ m) = 1 := by
-  have hrel' : σ * τ * σ⁻¹ / τ ^ N ∈ B := by
-    rw [div_eq_mul_inv]
-    exact ‹B.Normal›.mem_comm hrel
   obtain ⟨m, hm, hηm, hconj, hu⟩ :=
-    exists_pos_isUnipotentPoint_apply_pow (K := k) η (φ (.of k k)) c B hN hrel' hσ
+    exists_pos_isUnipotentPoint_apply_pow (K := k) η (φ (.of k k)) c B hN hrel hσ
   obtain ⟨p, hp⟩ := CharP.exists k
   obtain rfl | hp0 := eq_or_ne p 0
   swap
@@ -257,7 +254,7 @@ theorem exists_pos_apply_pow_eq_one_of_isClosed_orbit :
   have := CharP.charP_to_charZero k
   obtain ⟨v, hv⟩ := hu.exists_mapValue_aeval_natCast_eq_pow
   obtain ⟨d, hd, hσd⟩ := isOfFinOrder_iff_pow_eq_one.1 hσ
-  obtain ⟨D, n, r₀, β, b, _, hinj, hD⟩ := B.exists_infinite_conj_pow_eq hN hrel' hd hm
+  obtain ⟨D, n, r₀, β, b, _, hinj, hD⟩ := B.exists_infinite_conj_pow_eq hN hrel hd hm
   have hn : (Set.range fun r ↦ (n r : k)).Infinite :=
     Set.infinite_range_of_injective (Nat.cast_injective.comp hinj)
   have hs (r : D) : η (σ ^ (d * r)) = 1 := by rw [map_pow, pow_mul, hσd, one_pow]
@@ -293,12 +290,9 @@ theorem finite_map_toSemidirectHom_normalClosure_of_isClosed_orbit :
     Finite ((Subgroup.normalClosure ((B : Set W) ∪ {τ})).map c.toSemidirectHom) := by
   obtain ⟨m, hm, hηm, hcm⟩ :=
     exists_pos_apply_pow_eq_one_of_isClosed_orbit φ hφ η e hc B hN hrel hgen hσ
-  have hrel' : σ * τ * σ⁻¹ / τ ^ N ∈ B := by
-    rw [div_eq_mul_inv]
-    exact ‹B.Normal›.mem_comm hrel
   have : Finite (B.map c.toSemidirectHom) :=
     Set.finite_coe_iff.2 ((Set.toFinite (B : Set W)).image c.toSemidirectHom)
-  refine B.finite_map_normalClosure_of_isOfFinOrder c.toSemidirectHom hrel' hgen
+  refine B.finite_map_normalClosure_of_isOfFinOrder c.toSemidirectHom hrel hgen
     (isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm, ?_⟩)
   rw [← map_pow]
   exact SemidirectProduct.ext ((c.left_toSemidirectHom _).trans hcm)

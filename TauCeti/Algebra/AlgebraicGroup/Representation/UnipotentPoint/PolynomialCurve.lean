@@ -14,8 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 # The polynomial curve through the powers of a unipotent point
 
 Let `u` be a unipotent point of an affine group `Spec H` over a field `k` of characteristic zero.
-The powers of `u` are the values at the natural numbers of the curve `t ↦ exp (t * log u)`, which is
-a point of `Spec H` with values in `k[X]`.
+There is a point of `Spec H` with values in `k[X]` whose value at each natural number `n` is
+`u ^ n`. The construction uses the curve `t ↦ exp (t * log u)`.
 
 ## Main results
 
@@ -50,8 +50,8 @@ theorem IsUnipotentPoint.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero
 
 variable [CharZero k]
 
-/-- The powers of a unipotent point `u` are the values at the natural numbers of the polynomial
-curve `t ↦ exp (t * log u)`. -/
+/-- For a unipotent point `u`, there is a point of `Spec H` over `k[X]` whose value at each natural
+number `n` is `u ^ n`. -/
 theorem IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow {u : WithConv (H →ₐ[k] k)}
     (hu : IsUnipotentPoint u) :
     ∃ v : WithConv (H →ₐ[k] k[X]), ∀ n : ℕ, AlgHom.mapValue (aeval (n : k)) v = u ^ n := by

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
 # The Hodge invariants of a cocharacter
@@ -135,15 +136,12 @@ element of the coroot lattice and of differences `σ y - y`. -/
 theorem ker_hodgeSharp :
     LinearMap.ker (P.hodgeSharp μ) =
       P.corootSpan ℤ ⊔ Coinvariants.ker (P.dualGaloisRepresentation μ) := by
-  have h := (P.fundamentalGroupMk μ).map_coinvariantsKer_of_surjective
+  have h := (P.fundamentalGroupMk μ).ker_coinvariantsMk_comp_of_surjective
     (P.fundamentalGroupMk_surjective μ)
-  have hker : LinearMap.ker (P.hodgeSharp μ) =
-      (Coinvariants.ker (P.fundamentalGroupRepresentation μ)).comap (P.corootSpan ℤ).mkQ :=
-    Submodule.ext fun x ↦ by
-      rw [LinearMap.mem_ker, hodgeSharp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap,
-        Submodule.mkQ_apply]
-  rw [hker, ← h, toLinearMap_fundamentalGroupMk, Submodule.comap_map_eq, Submodule.ker_mkQ,
-    sup_comm]
+  rw [toLinearMap_fundamentalGroupMk, Submodule.ker_mkQ] at h
+  ext x
+  rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, hodgeSharp_apply, LinearMap.comp_apply,
+    Submodule.mkQ_apply]
 
 /-- **Restricting the action**: the integral Hodge invariant for `Γ` is the image of the one for a
 subgroup, or more generally for a group mapping to `Γ`, in the smaller coinvariants. -/
