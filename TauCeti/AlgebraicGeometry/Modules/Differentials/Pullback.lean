@@ -148,9 +148,8 @@ theorem relativeDifferentialsPullbackHom_app_pullbackSections_d
     (relativeDifferentialsPullbackHom C) V _).symm.trans ?_
   refine (congrArg (fun g ↦ g.app V ((Y.universalDerivation R).d (X := op V) b))
     (pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom C)).trans ?_
-  exact (congrArg (fun D ↦ D.d b)
-    (Y.relativeDifferentialsHomEquiv_symm_fac R
-      (pushforwardDerivationOfCommSq C (X.universalDerivation S)))).trans
+  exact (Y.relativeDifferentialsHomEquiv_symm_app_d R
+    (pushforwardDerivationOfCommSq C (X.universalDerivation S)) b).trans
     (pushforwardDerivationOfCommSq_d C (X.universalDerivation S) V b)
 
 /-- On sections over any open `U ≤ f⁻¹ V`, `relativeDifferentialsPullbackHom` sends the pulled-back
@@ -384,9 +383,7 @@ theorem cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc, hA]
   apply Y.relativeDifferentials_hom_ext R
   intro V b
-  refine (congrArg (fun D : ((Scheme.Modules.pushforward f).obj
-      (X.relativeDifferentials R)).Derivation R ↦ D.d (X := V) b)
-    (Y.relativeDifferentialsHomEquiv_symm_fac R _)).trans ?_
+  refine (Y.relativeDifferentialsHomEquiv_symm_app_d R _ (U := V) b).trans ?_
   refine (pushforwardDerivationOfCommSq_d _ (X.universalDerivation R) V.unop b).trans ?_
   -- Expose the evaluation of `restrictAdjunction.unit ≫ pushforward.map` on sections over `V`.
   change (X.universalDerivation R).d (X := op (f ⁻¹ᵁ V.unop)) (f.app V.unop b) =

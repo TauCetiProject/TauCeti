@@ -33,6 +33,7 @@ up to its least upper bound or down to its greatest lower bound while remaining 
 the bound itself need not belong to the set. In a complete linear order this gives every point
 strictly between its infimum and its supremum. Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+The covering relation of an order-connected set is that of the ambient order.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -46,6 +47,8 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
+  set exactly when they do in the ambient order.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
   nondecreasing functions that map closed intervals onto closed intervals.
 * `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
@@ -63,6 +66,13 @@ a persistence module counts the bars crossing a rectangle.
 -/
 
 public section
+
+/-- In an order-connected set, one element covers another exactly when it does so in the ambient
+order. -/
+@[simp, norm_cast]
+theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
+    [hs : s.OrdConnected] {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
+  Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
 
 namespace Set
 
