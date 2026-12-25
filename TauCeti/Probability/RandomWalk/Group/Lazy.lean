@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
+public import TauCeti.Probability.Kernel.Lazy
+public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.InformationTheory.PartitionEntropy.CompProd
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
+import TauCeti.Probability.Distributions.Binomial.LIntegral
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Lazy random walks
@@ -24,12 +28,19 @@ entropy criterion for the tail is transferred back to the walk through the halvi
 
 Up to time `n` the lazy walk takes a binomial number of genuine steps:
 `ν^{*n} = 2⁻ⁿ ∑ₖ C(n, k) μ^{*k}`, that is, `ν^{*n}` is the law of the walk of `μ` observed at an
-independent time of law `Bin(n, 1/2)`. Comparing entropies through this mixture shows that the
-lazy walk has half the Avez entropy of the walk.
+independent time of law `Bin(n, 1/2)`. Comparing entropies through this mixture shows that, on a
+countable discrete monoid, the lazy walk has at least half the Avez entropy of the walk, with
+equality when the monoid is left-cancellative, for instance a group. Without cancellation the
+equality can fail: in the monoid `{1, 0} ∪ A` in which every product of two elements of `A ∪ {0}`
+is `0`, a step law `μ` on `A` of infinite entropy has `h(μ) = 0`, while its lazy version has
+infinite Avez entropy.
 
 ## Main definitions and results
 
 * `MeasureTheory.Measure.lazyStep`: the lazy step law `(δ₁ + μ) / 2`.
+* `MeasureTheory.Measure.multiplicativeWalk_lazyStep`: the step kernel of `lazyStep μ` is the lazy
+  version of the step kernel of `μ`.
+* `MeasureTheory.Measure.lazyStep_mconv`: `ν ∗ ρ = (ρ + μ ∗ ρ) / 2`.
 * `MeasureTheory.Measure.mconvolutionPower_lazyStep`: `ν^{*n} = 2⁻ⁿ ∑ₖ C(n, k) μ^{*k}`.
 * `MeasureTheory.Measure.mconvolutionPower_lazyStep_eq_comp_binomial`: `ν^{*n}` is the mixture of
   the convolution powers `μ^{*k}` over `k ∼ Bin(n, 1/2)`.
@@ -37,7 +48,10 @@ lazy walk has half the Avez entropy of the walk.
   `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_lazyStep_le`: the entropy of
   `ν^{*n}` lies between the average of the entropies `H(μ^{*k})` over `k ∼ Bin(n, 1/2)` and this
   average plus `log (n + 1)`.
-* `MeasureTheory.Measure.avezEntropy_lazyStep`: `h(ν) = h(μ) / 2`.
+* `MeasureTheory.Measure.avezEntropy_div_two_le_avezEntropy_lazyStep`: `h(μ) / 2 ≤ h(ν)` on every
+  countable discrete monoid.
+* `MeasureTheory.Measure.avezEntropy_lazyStep`: `h(ν) = h(μ) / 2` on a countable discrete
+  left-cancellative monoid.
 
 ## References
 
@@ -47,7 +61,7 @@ lazy walk has half the Avez entropy of the walk.
 
 public section
 
-open TauCeti Filter Topology ProbabilityTheory Finset
+open TauCeti TauCeti.Probability Filter Topology ProbabilityTheory Finset
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -77,19 +91,34 @@ instance isProbabilityMeasure_lazyStep (μ : Measure M) [IsProbabilityMeasure μ
     IsProbabilityMeasure μ.lazyStep :=
   ⟨by simp [one_add_one_eq_two, ENNReal.inv_mul_cancel]⟩
 
+-- `Kernel.ofFunOfCountable f` has no `apply` lemma: its value at `k` is `f k` by definition.
+/-- The kernel of convolution powers evaluates at `k` to the `k`-th convolution power. -/
+private theorem ofFunOfCountable_mconvolutionPower_apply (μ : Measure M) (k : ℕ) :
+    Kernel.ofFunOfCountable μ.mconvolutionPower k = μ.mconvolutionPower k :=
+  rfl
+
 /-- The convolution powers of a probability measure form a Markov kernel on `ℕ`. -/
 private theorem isMarkovKernel_ofFunOfCountable_mconvolutionPower (μ : Measure M)
     [IsProbabilityMeasure μ] : IsMarkovKernel (Kernel.ofFunOfCountable μ.mconvolutionPower) :=
-  -- `Kernel.ofFunOfCountable f` has no `apply` lemma: its value at `k` is `f k` by definition.
-  ⟨fun k ↦ isProbabilityMeasure_mconvolutionPower μ k⟩
+  ⟨fun k ↦ by
+    rw [ofFunOfCountable_mconvolutionPower_apply]
+    exact isProbabilityMeasure_mconvolutionPower μ k⟩
 
 section MeasurableMul
 
 variable [MeasurableMul₂ M]
 
+/-- The step kernel of the lazy step law is the lazy version of the step kernel of `μ`. -/
+theorem multiplicativeWalk_lazyStep (μ : Measure M) [SFinite μ] :
+    multiplicativeWalk μ.lazyStep = Kernel.lazyKernel (multiplicativeWalk μ) := by
+  ext1 a
+  rw [multiplicativeWalk_apply, Kernel.lazyKernel_apply, multiplicativeWalk_apply, lazyStep_def,
+    Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop), map_dirac' (by fun_prop),
+    mul_one]
+
 /-- Convolving on the left with the lazy step law averages a measure with its convolution by
 `μ`. -/
-private theorem lazyStep_mconv (μ ρ : Measure M) [SFinite μ] [SFinite ρ] :
+theorem lazyStep_mconv (μ ρ : Measure M) [SFinite μ] [SFinite ρ] :
     μ.lazyStep ∗ₘ ρ = (2 : ℝ≥0∞)⁻¹ • (ρ + μ ∗ₘ ρ) := by
   rw [lazyStep_def, mconv_smul_left, add_mconv, dirac_one_mconv]
 
@@ -119,49 +148,6 @@ theorem mconvolutionPower_lazyStep (μ : Measure M) [SFinite μ] (n : ℕ) :
       ((2 : ℝ≥0∞) ^ n)⁻¹ • ∑ k ∈ range (n + 1), n.choose k • μ.mconvolutionPower k := by
   simpa [mconv_dirac_one] using mconvolutionPower_lazyStep_mconv μ n (dirac 1)
 
-/-- The binomial law `Bin(n, 1/2)` as a weighted sum of point masses. -/
-private theorem binomial_half_eq (n : ℕ) :
-    binomial n unitInterval.half =
-      ((2 : ℝ≥0∞) ^ n)⁻¹ • ∑ k ∈ range (n + 1), n.choose k • dirac k := by
-  rw [binomial_eq_sum_dirac, ← Nat.range_succ_eq_Iic, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul]
-  congr 1
-  have hkn : k ≤ n := mem_range_succ_iff.1 hk
-  have hreal : (n.choose k : ℝ) * (unitInterval.half : ℝ) ^ k *
-      (1 - (unitInterval.half : ℝ)) ^ (n - k) = n.choose k * ((2 : ℝ) ^ n)⁻¹ := by
-    rw [unitInterval.coe_half, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc, ← pow_add,
-      Nat.add_sub_cancel' hkn, one_div, inv_pow]
-  rw [hreal, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat, mul_comm]
-
-/-- Integrals against `Bin(n, 1/2)` are the binomially weighted sums. -/
-private theorem lintegral_binomial_half (n : ℕ) (g : ℕ → ℝ≥0∞) :
-    ∫⁻ k, g k ∂binomial n unitInterval.half =
-      ((2 : ℝ≥0∞) ^ n)⁻¹ * ∑ k ∈ range (n + 1), n.choose k * g k := by
-  rw [binomial_half_eq, lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞, lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
-
-/-- The binomial mean `n / 2` of `Bin(n, 1/2)`, scaled by a constant. -/
-private theorem lintegral_const_mul_binomial_half (c : ℝ≥0∞) (n : ℕ) :
-    ∫⁻ k, c * k ∂binomial n unitInterval.half = c / 2 * n := by
-  have hsum := congrArg (Nat.cast : ℕ → ℝ≥0∞) (Nat.sum_range_mul_choose n)
-  push_cast at hsum
-  have hmean : ∫⁻ k, (k : ℝ≥0∞) ∂binomial n unitInterval.half = n / 2 := by
-    rw [lintegral_binomial_half]
-    simp_rw [mul_comm (n.choose _ : ℝ≥0∞)]
-    rw [hsum]
-    rcases n with _ | m
-    · simp
-    rw [Nat.add_sub_cancel, pow_succ, ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp)),
-      div_eq_mul_inv, mul_comm ((m + 1 : ℕ) : ℝ≥0∞), ← mul_assoc, mul_right_comm _ _ (2 ^ m),
-      ENNReal.inv_mul_cancel (by simp) (by simp), one_mul, mul_comm]
-  rw [lintegral_const_mul _ (measurable_of_countable _), hmean, div_eq_mul_inv, div_eq_mul_inv,
-    mul_assoc, mul_comm (n : ℝ≥0∞)]
-
 /-- **The lazy walk at a binomial time.** The `n`-th convolution power of the lazy step law is the
 mixture of the convolution powers `μ^{*k}` of `μ` over `k ∼ Bin(n, 1/2)`. -/
 theorem mconvolutionPower_lazyStep_eq_comp_binomial (μ : Measure M) [SFinite μ] (n : ℕ) :
@@ -169,8 +155,7 @@ theorem mconvolutionPower_lazyStep_eq_comp_binomial (μ : Measure M) [SFinite μ
       Kernel.ofFunOfCountable μ.mconvolutionPower ∘ₘ binomial n unitInterval.half := by
   ext s hs
   rw [bind_apply hs (Kernel.aemeasurable _), lintegral_binomial_half, mconvolutionPower_lazyStep]
-  -- `Kernel.ofFunOfCountable` has no `apply` lemma, so it is unfolded to evaluate it at `k`.
-  simp [Kernel.ofFunOfCountable]
+  simp [ofFunOfCountable_mconvolutionPower_apply]
 
 end MeasurableMul
 
@@ -186,8 +171,9 @@ theorem lintegral_le_countablePartitionEntropy_mconvolutionPower_lazyStep (μ : 
       countablePartitionEntropy (μ.lazyStep.mconvolutionPower n) id := by
   have := isMarkovKernel_ofFunOfCountable_mconvolutionPower μ
   rw [mconvolutionPower_lazyStep_eq_comp_binomial]
-  exact lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp _
-    (Kernel.ofFunOfCountable μ.mconvolutionPower) measurable_id
+  simpa only [ofFunOfCountable_mconvolutionPower_apply] using
+    lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp _
+      (Kernel.ofFunOfCountable μ.mconvolutionPower) measurable_id
 
 /-- **Entropy of the lazy walk, upper bound.** For the lazy step law `ν = (δ₁ + μ) / 2`, the
 entropy of `ν^{*n}` exceeds the average of the entropies `H(μ^{*k})` over `k ∼ Bin(n, 1/2)` by at
@@ -199,7 +185,9 @@ theorem countablePartitionEntropy_mconvolutionPower_lazyStep_le (μ : Measure M)
         ∂binomial n unitInterval.half := by
   have := isMarkovKernel_ofFunOfCountable_mconvolutionPower μ
   rw [mconvolutionPower_lazyStep_eq_comp_binomial]
-  refine (countablePartitionEntropy_id_comp_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (countablePartitionEntropy_comp_le_add_lintegral _ _ measurable_id).trans ?_
+  simp_rw [ofFunOfCountable_mconvolutionPower_apply]
+  refine add_le_add ?_ le_rfl
   have hae : ∀ᵐ k ∂binomial n unitInterval.half, k ∈ range (n + 1) := by
     filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := binomial n unitInterval.half))]
       with k hk
@@ -219,9 +207,14 @@ theorem avezEntropy_div_two_le_avezEntropy_lazyStep (μ : Measure M) [IsProbabil
     · exact (ENNReal.le_div_iff_mul_le (Or.inl (by exact_mod_cast hk.ne'))
         (Or.inl (ENNReal.natCast_ne_top k))).1 (μ.avezEntropy_le_div hk)
   rw [ENNReal.le_div_iff_mul_le (Or.inl (by exact_mod_cast hn.ne'))
-    (Or.inl (ENNReal.natCast_ne_top n)), ← lintegral_const_mul_binomial_half]
-  exact (lintegral_mono hk).trans
-    (lintegral_le_countablePartitionEntropy_mconvolutionPower_lazyStep μ n)
+    (Or.inl (ENNReal.natCast_ne_top n))]
+  calc μ.avezEntropy / 2 * n
+      = ∫⁻ k, μ.avezEntropy * k ∂binomial n unitInterval.half := by
+        rw [lintegral_const_mul _ (measurable_of_countable _), lintegral_natCast_binomial_half]
+        simp only [div_eq_mul_inv]
+        ring
+    _ ≤ _ := (lintegral_mono hk).trans
+        (lintegral_le_countablePartitionEntropy_mconvolutionPower_lazyStep μ n)
 
 /-- Above any rate `η > h(μ)` the entropies of the convolution powers are eventually below `η k`,
 so that `H(μ^{*k}) ≤ η J + η k` for some `J` and every `k`. -/
@@ -256,8 +249,7 @@ private theorem tendsto_ofReal_log_add_one_add_div {c : ℝ≥0∞} (hc : c ≠ 
     filter_upwards [eventually_gt_atTop 0] with n hn
     rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (by exact_mod_cast hn),
       ENNReal.ofReal_natCast]
-  · simpa [div_eq_mul_inv] using
-      ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hc)
+  · exact ENNReal.tendsto_const_div_atTop_nhds_zero_nat hc
 
 /-- For every finite rate `η > h(μ)`, the lazy walk has Avez entropy at most `η / 2`. -/
 private theorem avezEntropy_lazyStep_le_of_lt [IsLeftCancelMul M] (μ : Measure M)
@@ -274,8 +266,10 @@ private theorem avezEntropy_lazyStep_le_of_lt [IsLeftCancelMul M] (μ : Measure 
     calc ∫⁻ k, countablePartitionEntropy (μ.mconvolutionPower k) id ∂binomial n unitInterval.half
         ≤ ∫⁻ k, (c + η * k) ∂binomial n unitInterval.half := lintegral_mono hJ
       _ = c + η / 2 * n := by
-        rw [lintegral_add_left measurable_const, lintegral_const_mul_binomial_half,
-          lintegral_const, measure_univ, mul_one]
+        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+          lintegral_const_mul _ (measurable_of_countable _), lintegral_natCast_binomial_half]
+        simp only [div_eq_mul_inv]
+        ring
   -- Dividing by `n`, the bound tends to `η / 2`.
   refine ge_of_tendsto (by simpa using (tendsto_ofReal_log_add_one_add_div
     (ENNReal.mul_ne_top hηfin (ENNReal.natCast_ne_top J))).add_const (η / 2))
