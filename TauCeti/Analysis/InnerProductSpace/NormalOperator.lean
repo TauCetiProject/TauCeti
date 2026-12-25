@@ -275,6 +275,23 @@ theorem exists_orthonormalBasis_apply_eq_smul_of_isStarNormal (T : E →ₗ[ℂ]
     (fun _ : Unit => T) (fun _ => inferInstance) (fun _ _ _ => Commute.refl _) hι
   exact ⟨b, μ (), hb ()⟩
 
+end LinearMap
+
+namespace LinearIsometryEquiv
+
+/-- A linear isometric automorphism on a finite-dimensional inner product space is normal. -/
+instance isStarNormal_toLinearMap {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] (U : V ≃ₗᵢ[𝕜] V) :
+    IsStarNormal U.toLinearMap := by
+  refine ⟨?_⟩
+  rw [commute_iff_eq, LinearMap.star_eq_adjoint, U.adjoint_toLinearMap_eq_symm]
+  ext x
+  simp
+
+end LinearIsometryEquiv
+
+namespace LinearMap
+
 /-- A normal operator on a finite-dimensional complex inner product space is semisimple: by the
 spectral theorem its eigenspaces span the space. -/
 theorem isFinitelySemisimple_of_isStarNormal (T : E →ₗ[ℂ] E) [IsStarNormal T] :

@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Constant terms at the cusps
@@ -348,13 +349,15 @@ term, since slashing by `T ^ j` is the translation `τ ↦ τ + j`. -/
 theorem constantTermAt_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) (f : ModularForm Γ k) :
     constantTermAt (γ * ModularGroup.T ^ j) f = constantTermAt γ f := by
   refine tendsto_nhds_unique (tendsto_translate_constantTermAt _ f) ?_
-  have hT : Tendsto (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) atImInfty atImInfty := by
-    simpa [atImInfty, tendsto_comap_iff, Function.comp_def] using tendsto_comap
-  convert (tendsto_translate_constantTermAt γ f).comp hT using 1
-  ext τ
-  rw [coe_translate, map_mul, SlashAction.slash_mul, Function.comp_apply, coe_translate,
-    TauCeti.ModularGroup.mapGL_T_zpow_eq_upperRightHom,
-    TauCeti.ModularForm.slash_upperRightHom_apply]
+  have htranslate : (translate f (mapGL ℝ (γ * ModularGroup.T ^ j)) : ℍ → ℂ) =
+      (translate f (mapGL ℝ γ)) ∘ fun τ ↦ (j : ℝ) +ᵥ τ := by
+    ext τ
+    rw [coe_translate, map_mul, SlashAction.slash_mul, Function.comp_apply, coe_translate,
+      TauCeti.ModularGroup.mapGL_T_zpow_eq_upperRightHom,
+      TauCeti.ModularForm.slash_upperRightHom_apply]
+  rw [htranslate]
+  exact (tendsto_translate_constantTermAt γ f).comp
+    (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty (j : ℝ))
 
 /-- Negating the representative multiplies the constant term by `(-1)^k`. -/
 theorem constantTermAt_neg (γ : SL(2, ℤ)) (f : ModularForm Γ k) :

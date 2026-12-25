@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Horodisc
 import TauCeti.Analysis.Complex.Fuchsian.Covolume
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The compactified quotient of a Fuchsian group: carrier and topology
@@ -398,6 +399,77 @@ instance instSecondCountableTopology : SecondCountableTopology Γ.CompactifiedQu
         exact (hD C).symm
   · exact ((TopologicalSpace.countable_countableBasis _).image _).union
       (countable_iUnion fun _ ↦ countable_range _)
+
+/-- A function on the compactified quotient is continuous at a cusp once its values on the
+open stratum tend to its cusp value in the cusp datum's scaling coordinate. -/
+theorem continuousAt_ofCusp_of_tendsto {X : Type*} [TopologicalSpace X]
+    {F : Γ.CompactifiedQuotient → X} {f : ℍ → X}
+    (hF : ∀ z : ℍ, F (ofQuotient (Quotient.mk _ z)) = f z) (D : Γ.CuspDatum)
+    (hD : Tendsto f (Filter.comap (fun z : ℍ ↦ (D.scaling • z).im) atTop)
+      (𝓝 (F (ofCusp D.cuspOrbit)))) :
+    ContinuousAt F (ofCusp D.cuspOrbit) := by
+  rw [ContinuousAt, tendsto_def]
+  intro s hs
+  rw [mem_nhds_ofCusp_iff D]
+  obtain ⟨t, ht, hts⟩ := Filter.mem_comap.mp (hD hs)
+  obtain ⟨A, hA⟩ := mem_atTop_sets.mp ht
+  refine ⟨A, fun x hx ↦ ?_⟩
+  cases x with
+  | ofQuotient q =>
+      rw [ofQuotient_mem_cuspNhd_iff] at hx
+      obtain ⟨z, hz, rfl⟩ := hx
+      rw [Set.mem_preimage, hF z]
+      exact hts <| hA (D.scaling • z).im
+        (le_of_lt ((TauCeti.Subgroup.CuspDatum.mem_horodisc D).mp hz))
+  | ofCusp C' =>
+      rw [ofCusp_mem_cuspNhd_iff] at hx
+      subst C'
+      exact Set.mem_preimage.2 (mem_of_mem_nhds hs)
+
+/-- An invariant continuous function with a supplied limit at every cusp
+extends continuously to the compactified quotient.  The limit hypothesis is expressed in the
+native scaling coordinate: height tends to infinity after applying the cusp datum's scaling. -/
+theorem exists_continuous_extension_of_tendsto_cusp (Γ : Subgroup PSL(2, ℝ))
+    [DiscreteTopology Γ] {X : Type*} [TopologicalSpace X]
+    (f : ℍ → X) (hinv : ∀ (g : Γ) (z : ℍ), f (g • z) = f z)
+    (hcont : Continuous f) (cuspLimit : Γ.CuspOrbit → X)
+    (hlim : ∀ C : Γ.CuspOrbit,
+      ∃ D : Γ.CuspDatum, D.cuspOrbit = C ∧
+        Tendsto f (Filter.comap (fun z : ℍ ↦ (D.scaling • z).im) atTop)
+          (𝓝 (cuspLimit C))) :
+    ∃ F : Γ.CompactifiedQuotient → X, Continuous F ∧
+      (∀ z : ℍ, F (ofQuotient (Quotient.mk _ z)) = f z) ∧
+      ∀ C : Γ.CuspOrbit, F (ofCusp C) = cuspLimit C := by
+  let fbar : orbitRel.Quotient Γ ℍ → X :=
+    TauCeti.MulAction.orbitRelQuotientLift f hinv
+  let F : Γ.CompactifiedQuotient → X := fun x ↦
+    Sum.elim fbar cuspLimit (equivSum Γ x)
+  have hfbar : Continuous fbar :=
+    (TauCeti.continuous_orbitRelQuotientLift_iff).2 hcont
+  refine ⟨F, ?_, ?_, ?_⟩
+  · rw [continuous_iff_continuousAt]
+    intro x
+    cases x with
+    | ofQuotient q =>
+        apply isOpenEmbedding_ofQuotient.continuousAt_iff.mp
+        have hcomp : F ∘ ofQuotient = fbar := by
+          funext q
+          simp only [F, Function.comp_apply, equivSum_ofQuotient, Sum.elim_inl]
+        rw [hcomp]
+        exact hfbar.continuousAt
+    | ofCusp C =>
+        obtain ⟨D, hDC, hD⟩ := hlim C
+        subst C
+        refine continuousAt_ofCusp_of_tendsto (f := f) (fun z ↦ ?_) D ?_
+        · simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
+            TauCeti.MulAction.orbitRelQuotientLift_mk]
+        · simpa only [F, equivSum_ofCusp, Sum.elim_inr] using hD
+  · intro z
+    simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
+      TauCeti.MulAction.orbitRelQuotientLift_mk]
+  · intro C
+    simp only [F, equivSum_ofCusp, Sum.elim_inr]
+
 
 end CompactifiedQuotient
 

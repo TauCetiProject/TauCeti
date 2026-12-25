@@ -109,4 +109,21 @@ theorem compactSpace_of_compact_truncations
         refine ⟨i C, mem_iUnion.mpr ⟨by simp, ?_⟩⟩
         exact hA C ((ofQuotient_mem_cuspNhd_iff (D C) (A C)).mpr hq)
 
+omit [Finite Γ.CuspOrbit]
+
+/-- A continuous function into a linearly ordered space on a compact compactified quotient
+attains its maximum at a point of the coarse quotient or at a cusp. -/
+theorem exists_forall_ge_ofQuotient_or_ofCusp [CompactSpace Γ.CompactifiedQuotient]
+    {α : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIciTopology α]
+    (F : Γ.CompactifiedQuotient → α) (hF : Continuous F) :
+    (∃ q : orbitRel.Quotient Γ ℍ,
+      ∀ x : Γ.CompactifiedQuotient, F x ≤ F (ofQuotient q)) ∨
+    (∃ C : Γ.CuspOrbit,
+      ∀ x : Γ.CompactifiedQuotient, F x ≤ F (ofCusp C)) := by
+  obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hF.continuousOn
+  have hmax : ∀ y : Γ.CompactifiedQuotient, F y ≤ F x := fun y ↦ hx (mem_univ y)
+  cases x with
+  | ofQuotient q => exact Or.inl ⟨q, hmax⟩
+  | ofCusp C => exact Or.inr ⟨C, hmax⟩
+
 end Subgroup.CompactifiedQuotient
