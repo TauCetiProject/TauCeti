@@ -247,7 +247,8 @@ theorem HasRelativePosition.baseChange (h : HasRelativePosition hξ a Λ Λ') {B
     HasRelativePosition hξ' a (Λ.baseChange B' S (.finitePow n (.linearMap K K')))
       (Λ'.baseChange B' S (.finitePow n (.linearMap K K'))) := by
   obtain ⟨g, rfl, rfl⟩ := h
-  exact ⟨GeneralLinearGroup.map (algebraMap K K') g, by rw [baseChange_GL_smul, baseChange_standard],
+  exact ⟨GeneralLinearGroup.map (algebraMap K K') g,
+    by rw [baseChange_GL_smul, baseChange_standard],
     by rw [baseChange_GL_smul, baseChange_diagonal S a hξ hξ']⟩
 
 /-- Base change of lattices in `B[1/m]ⁿ` along a ring map `f : B → B'` preserves the relative
