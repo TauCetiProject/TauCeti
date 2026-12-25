@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Composition
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The composition law of twisted Umkehr maps
@@ -72,38 +73,6 @@ open CategoryTheory Set HomologicalComplex
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-section Category
-
-variable {C : Type*} [Category C] {A : Type*} [AddCommGroup A] [HasShift C A]
-
-/-- The first endpoint of the transported homotopy, in any category with a shift. -/
-private theorem comp_shift_comp_shiftFunctorAdd'_eq {a b c : A} (h : a + b = c)
-    {X₂ Y₂ P Q P' Q' Z' : C} (e : X₂ ⟶ Y₂) (u : Y₂ ⟶ P⟦c⟧) (t : P ⟶ Q) (j : Q ⟶ Q')
-    (k : Q' ⟶ Z') (α : P ⟶ P') (s : P' ⟶ Z') (w : t ≫ j ≫ k = α ≫ s) :
-    (e ≫ u ≫ (t ≫ j)⟦c⟧') ≫ k⟦c⟧' ≫ (shiftFunctorAdd' C a b c h).hom.app Z' =
-      e ≫ (u ≫ α⟦c⟧' ≫ (shiftFunctorAdd' C a b c h).hom.app P') ≫ s⟦a⟧'⟦b⟧' := by
-  have := (shiftFunctorAdd' C a b c h).hom.naturality s
-  dsimp at this
-  simp only [Category.assoc, ← this, ← Functor.map_comp_assoc, w]
-
-/-- The second endpoint of the transported homotopy, in any category with a shift: the isomorphism
-`j` in the middle cancels against its inverse. -/
-private theorem comp_shift_comp_shift_eq {a b : A}
-    {X₂ Y₂ P P' X₁ W W' Z : C} (e : X₂ ⟶ Y₂) (u : Y₂ ⟶ P⟦b⟧) (t : P ⟶ P') (j : P' ≅ X₁)
-    (v' : P' ⟶ W'⟦a⟧) (s : W' ⟶ Z) (v : P ⟶ W⟦a⟧) (β : W ⟶ W') (w : t ≫ v' = v ≫ β⟦a⟧') :
-    (e ≫ u ≫ (t ≫ j.hom)⟦b⟧') ≫ (j.inv ≫ v' ≫ s⟦a⟧')⟦b⟧' =
-      e ≫ (u ≫ v⟦b⟧') ≫ (β ≫ s)⟦a⟧'⟦b⟧' := by
-  simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_assoc, reassoc_of% w]
-
-/-- A square of coefficients under a functor, followed by a morphism. -/
-private theorem map_comp_map_comp_eq {D : Type*} [Category D] (F : D ⥤ C) {P Q P₁ P₂ W : D} {Z : C}
-    {p : P ⟶ Q} {q : Q ⟶ W} {r : P ⟶ P₁} {s : P₁ ⟶ P₂} {t : P₂ ⟶ W} (j : F.obj W ⟶ Z)
-    (w : p ≫ q = r ≫ s ≫ t) :
-    F.map p ≫ F.map q ≫ j = F.map r ≫ F.map s ≫ F.map t ≫ j := by
-  simp only [← F.map_comp_assoc, w]
-
-end Category
 
 namespace IsAdaptedPseudoGradient
 
@@ -251,15 +220,17 @@ noncomputable def dgMorseComplexTwistedUmkehrHomCompHomotopy (𝓕 : DGLocalSyst
   -- The middle objects of the composites agree only up to unfolding the coefficient functors, so
   -- the squares are pasted by lemmas applied as terms.
   · rw [dgMorseComplexTwistedUmkehrHom_def]
-    refine comp_shift_comp_shiftFunctorAdd'_eq _ _ _ _ _ _ _ _ ?_
+    refine comp_shift_map_comp_shiftFunctorAdd'_hom_app_of_comp_eq _ _ _ _ _ _ _ _ ?_
     refine (whisker_eq _ ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
       (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
       ((RankOneLocalSystem.pullbackCompTensorIso g' g hg' hg hN'').hom.app 𝓕)).symm).trans ?_
-    exact map_comp_map_comp_eq _ _
+    exact (Functor.map_comp_map_comp_of_comp_eq _
       (RankOneLocalSystem.tensorPullbackMulIso_hom_app_comp_map_pullbackCompTensorIso g' g hg' hg
-        hN hN' hN'' 𝓕)
+        hN hN' hN'' 𝓕) _).trans
+      ((whisker_eq _ (Functor.map_comp_map_comp_of_comp_eq _ rfl _)).trans
+        (Functor.map_comp_map_comp_of_comp_eq _ rfl _)).symm
   · rw [dgMorseComplexTwistedUmkehrHom_def, dgMorseComplexTwistedUmkehrHom_def]
-    exact comp_shift_comp_shift_eq _ _ _ _ _ _ _ _
+    exact comp_shift_map_comp_shift_map_of_comp_eq _ _ _ _ _ _ _ _
       (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
         g hg H Tm₀ T ((RankOneLocalSystem.tensorPullbackMulIso g' hg' hN').hom.app 𝓕))
 

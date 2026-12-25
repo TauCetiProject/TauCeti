@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Identity
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The identity law of twisted Umkehr maps
@@ -55,17 +56,6 @@ open CategoryTheory Set HomologicalComplex
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-section Category
-
-/-- A triangle of coefficients under a functor, followed by a commutative square. -/
-private theorem map_comp_map_comp_eq {C D : Type*} [Category C] [Category D] (F : D ⥤ C)
-    {P Q W : D} {Z Z' : C} {p : P ⟶ Q} {q : Q ⟶ W} {r : P ⟶ W} (j : F.obj W ⟶ Z)
-    {i : F.obj P ⟶ Z'} {k : Z' ⟶ Z} (w : p ≫ q = r) (w' : F.map r ≫ j = i ≫ k) :
-    F.map p ≫ F.map q ≫ j = i ≫ k := by
-  rw [← F.map_comp_assoc, w, w']
-
-end Category
 
 namespace IsAdaptedPseudoGradient
 
@@ -136,8 +126,8 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_id_of_homologyMap_eq
   exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _
     ((Functor.mapIso _ ((RankOneLocalSystem.tensorPullbackMulIso _ _
       (RankOneLocalSystem.mul_eq_pullback_id hN L)).app 𝓕)) ≪≫ _) (sub_self _) _ _ _
-    (map_comp_map_comp_eq _ _
-      (RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app hN 𝓕)
+    ((Functor.map_comp_map_comp_of_comp_eq _
+      (RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app hN 𝓕) _).trans
       ((hX.neg hf).dgMorseComplexTensorIso_hom_naturality hf.neg _ _ _
         (hX.negMorseTwistingChainSystem hf hc S) L
           ((RankOneLocalSystem.pullbackIdTensorIso hN).inv.app 𝓕))).symm n hU

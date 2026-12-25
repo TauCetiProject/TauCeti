@@ -37,6 +37,14 @@ map is formed. This file defines it and proves its identity law and five compati
   followed by the shift of that of `q` is the shifted conjugate of `p ≫ q`, read through
   `Y₀⟦d₁ - d₀⟧⟦d₂ - d₁⟧ ≅ Y₀⟦d₂ - d₀⟧`, by the associativity of the shift isomorphisms
   (`CategoryTheory.shiftFunctorAdd'_assoc_hom_app`).
+
+It also proves two identities for composites whose factors are shifted morphisms, which compare such
+composites after conjugation by isomorphisms:
+
+* `CategoryTheory.comp_shift_map_comp_shiftFunctorAdd'_hom_app_of_comp_eq`: a commutative square
+  is moved through a shift by `a + b` and the isomorphism `shiftFunctorAdd'`;
+* `CategoryTheory.comp_shift_map_comp_shift_map_of_comp_eq`: in a composite of two shifted
+  morphisms, an isomorphism in the middle cancels against its inverse.
 -/
 
 public section
@@ -153,3 +161,33 @@ theorem shiftedConjugate_comp_shift_shiftedConjugate {d₀ d₁ d₂ : A} {Y₂ 
     Functor.comp_map, Functor.comp_map]
 
 end CategoryTheory.Iso
+
+namespace CategoryTheory
+
+variable {C : Type*} [Category C] {A : Type*} [AddMonoid A] [HasShift C A]
+
+/-- **Conjugating a shifted composite through `shiftFunctorAdd'`.** Let `t ≫ j ≫ k = α ≫ s`. Then
+the composite of `e ≫ u` with the shifts by `c = a + b` of `t ≫ j` and of `k`, followed by the
+isomorphism `Z'⟦c⟧ ≅ Z'⟦a⟧⟦b⟧`, is the composite of `e ≫ u` with the shift of `α` by `c`, the
+isomorphism `P'⟦c⟧ ≅ P'⟦a⟧⟦b⟧` and the shift of `s` by `a` and then `b`. -/
+theorem comp_shift_map_comp_shiftFunctorAdd'_hom_app_of_comp_eq {a b c : A} (h : a + b = c)
+    {X₂ Y₂ P Q P' Q' Z' : C} (e : X₂ ⟶ Y₂) (u : Y₂ ⟶ P⟦c⟧) (t : P ⟶ Q) (j : Q ⟶ Q')
+    (k : Q' ⟶ Z') (α : P ⟶ P') (s : P' ⟶ Z') (w : t ≫ j ≫ k = α ≫ s) :
+    (e ≫ u ≫ (t ≫ j)⟦c⟧') ≫ k⟦c⟧' ≫ (shiftFunctorAdd' C a b c h).hom.app Z' =
+      e ≫ (u ≫ α⟦c⟧' ≫ (shiftFunctorAdd' C a b c h).hom.app P') ≫ s⟦a⟧'⟦b⟧' := by
+  have := (shiftFunctorAdd' C a b c h).hom.naturality s
+  dsimp at this
+  simp only [Category.assoc, ← this, ← Functor.map_comp_assoc, w]
+
+/-- **Composites of shifted morphisms conjugated by isomorphisms.** Let `t ≫ v' = v ≫ β⟦a⟧'`. In the
+composite of `e ≫ u ≫ (t ≫ j)⟦b⟧'` with the shift by `b` of `j⁻¹ ≫ v' ≫ s⟦a⟧'`, the isomorphism `j`
+cancels against its inverse, and what remains is `e ≫ u ≫ v⟦b⟧'` followed by the shift of `β ≫ s`
+by `a` and then `b`. -/
+theorem comp_shift_map_comp_shift_map_of_comp_eq {a b : A}
+    {X₂ Y₂ P P' X₁ W W' Z : C} (e : X₂ ⟶ Y₂) (u : Y₂ ⟶ P⟦b⟧) (t : P ⟶ P') (j : P' ≅ X₁)
+    (v' : P' ⟶ W'⟦a⟧) (s : W' ⟶ Z) (v : P ⟶ W⟦a⟧) (β : W ⟶ W') (w : t ≫ v' = v ≫ β⟦a⟧') :
+    (e ≫ u ≫ (t ≫ j.hom)⟦b⟧') ≫ (j.inv ≫ v' ≫ s⟦a⟧')⟦b⟧' =
+      e ≫ (u ≫ v⟦b⟧') ≫ (β ≫ s)⟦a⟧'⟦b⟧' := by
+  simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_assoc, reassoc_of% w]
+
+end CategoryTheory
