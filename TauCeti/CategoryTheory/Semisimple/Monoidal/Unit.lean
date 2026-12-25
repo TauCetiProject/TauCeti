@@ -15,9 +15,9 @@ import TauCeti.CategoryTheory.Monoidal.Scalar
 
 Let `C` be a preadditive monoidal category with kernels whose tensor unit is semisimple, but not
 necessarily simple. A *unit constituent* is an isomorphism class of simple objects `E` with a
-nonzero morphism `E ⟶ 𝟙_ C`. Distinct unit constituents have zero tensor product. If `E` acts as a unit on
-the left of a simple object `X`, it does so on every simple constituent of `X ⊗ Y`, and similarly on
-the right.
+nonzero morphism `E ⟶ 𝟙_ C`. Distinct unit constituents have zero tensor product. If `E` acts as a
+unit on the left of a simple object `X`, it does so on every simple constituent of `X ⊗ Y`, and
+similarly on the right.
 
 Suppose moreover that the tensor product is additive in each variable (`MonoidalPreadditive C`).
 Then every simple object `X` has exactly one unit constituent `E` with `E ⊗ X ≅ X` and exactly one
