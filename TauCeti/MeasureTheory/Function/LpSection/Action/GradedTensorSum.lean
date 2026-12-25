@@ -46,8 +46,8 @@ even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` is compared with classical approxi
 
 ## Main results
 
-* `HilbertBasis.withLpProdCongr_completedTensorProdEquiv`: the unitaries onto the `L²` sections of
-  the even and odd bundles are equivariant.
+* `TauCeti.IsometricBundleAction.withLpProdCongr_completedTensorProdEquiv_withLpProd_apply`:
+  the unitaries onto the `L²` sections of the even and odd bundles are equivariant.
 * `HilbertBasis.isEquivariant_lpSectionExternalProductBlock`: `K` commutes with the actions of
   `G × H`.
 * `HilbertBasis.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
@@ -131,9 +131,10 @@ variable {Fa : Type*} [NormedAddCommGroup Fa] [NormedSpace 𝕜 Fa] [FiniteDimen
 /-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands `L²(Va) ⊗̂ L²(Wa)` and
 `L²(Vb) ⊗̂ L²(Wb)` carry the external tensor products of the representations to the representations
 of `G × H`. -/
-theorem withLpProdCongr_completedTensorProdEquiv (Φa : IsometricBundleAction 𝕜 Fa Va G)
-    (Ψa : IsometricBundleAction 𝕜 Fa' Wa H) (Φb : IsometricBundleAction 𝕜 Fb Vb G)
-    (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
+theorem
+    _root_.TauCeti.IsometricBundleAction.withLpProdCongr_completedTensorProdEquiv_withLpProd_apply
+    (Φa : IsometricBundleAction 𝕜 Fa Va G) (Ψa : IsometricBundleAction 𝕜 Fa' Wa H)
+    (Φb : IsometricBundleAction 𝕜 Fb Vb G) (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
     (x : WithLp 2 (Completion (LpSection 𝕜 Fa Va 2 μ ⊗[𝕜] LpSection 𝕜 Fa' Wa 2 ν) ×
       Completion (LpSection 𝕜 Fb Vb 2 μ ⊗[𝕜] LpSection 𝕜 Fb' Wb 2 ν))) :
     LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
@@ -176,8 +177,8 @@ theorem isEquivariant_lpSectionExternalProductBlock :
   exact isEquivariant_arrowCongr_externalProductBlock hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply Φ₁ Ψ₀ Φ₀ Ψ₁)
 
 include hA hAd hB hBd hb hc hAπ hBρ in
 /-- **The external product block on `L²` sections has the equivariant index of `D⁺`.** Under the
@@ -239,9 +240,11 @@ theorem equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
   apply equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock
   case hKeq => exact lpSectionExternalProductBlock_eq_arrowCongr
   case hU =>
-    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁ g x
+    exact fun g x ↦ by
+      simpa using withLpProdCongr_completedTensorProdEquiv_withLpProd_apply Φ₀ Ψ₀ Φ₁ Ψ₁ g x
   case hU' =>
-    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁ g x
+    exact fun g x ↦ by
+      simpa using withLpProdCongr_completedTensorProdEquiv_withLpProd_apply Φ₁ Ψ₀ Φ₀ Ψ₁ g x
   case hπ₀u => exact Φ₀.isUnitary_lpSectionRepresentation hμ
   case hπ₁u => exact Φ₁.isUnitary_lpSectionRepresentation hμ
   case hρ₀u => exact Ψ₀.isUnitary_lpSectionRepresentation hν

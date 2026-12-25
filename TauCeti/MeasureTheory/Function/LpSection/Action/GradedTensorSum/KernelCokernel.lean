@@ -27,7 +27,7 @@ sections over `M × N`. This file identifies its kernel and cokernel, as represe
 
 The identifications are given by the pointwise tensor products `(f ⊠ g) (x, y) = f x ⊗ g y` of
 sections (`TauCeti.LpSection.prodTmul`). They are those of
-`HilbertBasis.externalProductBlockKerEquivCoker` and `HilbertBasis.externalProductBlockCokerEquiv`,
+`HilbertBasis.externalProductBlockKerEquiv` and `HilbertBasis.externalProductBlockCokerEquiv`,
 for the unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` (`TauCeti.LpSection.completedTensorProdEquiv`).
 
 ## Main declarations
@@ -120,10 +120,10 @@ def lpSectionExternalProductBlockKerEquiv :
         ((graphSndIntertwiningMap hAπ).cokerRepresentation.toRepresentation.externalTensor
           (graphSndIntertwiningMap hBρ).cokerRepresentation.toRepresentation))
       hK.kerRepresentation.toRepresentation :=
-  externalProductBlockKerEquivCoker hA hAd hB hBd hb hc hAπ hBρ
+  externalProductBlockKerEquiv hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK
 
 /-- `HilbertBasis.lpSectionExternalProductBlockKerEquiv` sends `(x ⊗ y, [x'] ⊗ [y'])`, for
@@ -139,10 +139,10 @@ theorem coe_lpSectionExternalProductBlockKerEquiv_apply_tmul (x : A.ker) (y : B.
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ F₁') (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))) =
       WithLp.toLp 2 (LpSection.prodTmul (x : LpSection 𝕜 F₀ V₀ 2 μ) (y : LpSection 𝕜 F₀' W₀ 2 ν),
         LpSection.prodTmul (x' : LpSection 𝕜 F₁ V₁ 2 μ) (y' : LpSection 𝕜 F₁' W₁ 2 ν)) := by
-  refine (coe_externalProductBlockKerEquivCoker_apply_tmul hA hAd hB hBd hb hc hAπ hBρ
+  refine (coe_externalProductBlockKerEquiv_apply_tmul hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK x y x' y').trans ?_
   simp
 
@@ -168,8 +168,8 @@ def lpSectionExternalProductBlockCokerEquiv :
   externalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK
 
 /-- `HilbertBasis.lpSectionExternalProductBlockCokerEquiv` sends `([v] ⊗ y, x ⊗ [w])`, for
@@ -186,8 +186,8 @@ theorem lpSectionExternalProductBlockCokerEquiv_apply_tmul (v : LpSection 𝕜 F
   refine (externalProductBlockCokerEquiv_apply_tmul hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK v y x w).trans ?_
   simp
 

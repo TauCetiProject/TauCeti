@@ -27,6 +27,8 @@ projection of `w` to the complement of the range, which is `ker f†`
   `f` with the restriction of `ρ` to `ker f†`.
 * `LinearPMap.cokerRepresentationGraphSndEquiv_symm_apply`: its inverse sends a vector of `ker f†`
   to its class.
+* `LinearPMap.coe_cokerRepresentationGraphSndEquiv_apply_mk`: it sends the class of `w` to the
+  orthogonal projection of `w` onto the complement of the range.
 * `LinearPMap.quotientMk_apply_add`: values of `f` vanish in the cokernel.
 -/
 
@@ -93,5 +95,24 @@ theorem cokerRepresentationGraphSndEquiv_apply_mk_coe (v : f†.ker) :
     cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR (Submodule.Quotient.mk (v : F)) = v := by
   rw [← cokerRepresentationGraphSndEquiv_symm_apply hf hcl hd hπu hρu hR,
     ContRepresentation.Equiv.apply_symm_apply]
+
+/-- `LinearPMap.cokerRepresentationGraphSndEquiv` sends the class of `w` to the orthogonal
+projection of `w` onto the orthogonal complement of the range of `f`, which is `ker f†`. -/
+@[simp]
+theorem coe_cokerRepresentationGraphSndEquiv_apply_mk (w : F) :
+    (cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR (Submodule.Quotient.mk w) : F) =
+      (LinearMap.range f.toFun)ᗮ.orthogonalProjectionOnto w := by
+  have := hcl.completeSpace_graphSpace
+  have hrange : (graphSndIntertwiningMap hf).toContinuousLinearMap.range =
+      LinearMap.range f.toFun := by
+    rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
+  have : CompleteSpace (graphSndIntertwiningMap hf).toContinuousLinearMap.range :=
+    hrange ▸ hR.completeSpace_coe
+  refine ((graphSndIntertwiningMap hf).coe_cokerEquivKerAdjoint_apply_mk
+    (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu w).trans ?_
+  -- Both sides project onto the orthogonal complement of the same submodule.
+  generalize (graphSndIntertwiningMap hf).toContinuousLinearMap.range = K at *
+  subst hrange
+  rfl
 
 end LinearPMap

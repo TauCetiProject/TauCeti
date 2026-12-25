@@ -58,9 +58,10 @@ continuity is lost (`ContRepresentation.equivOfEquiv`).
 
 ## Main declarations
 
-* `HilbertBasis.externalProductBlockKerEquiv`, `HilbertBasis.externalProductBlockKerAdjointEquiv`:
+* `HilbertBasis.externalProductBlockKerEquivTensorKerAdjoint`,
+  `HilbertBasis.externalProductBlockKerAdjointEquiv`:
   `ker K ≅ (ker A ⊠ ker B) ⊕ (ker A† ⊠ ker B†)` and `ker K† ≅ (ker A† ⊠ ker B) ⊕ (ker A ⊠ ker B†)`.
-* `HilbertBasis.externalProductBlockKerEquivCoker`:
+* `HilbertBasis.externalProductBlockKerEquiv`:
   `ker K ≅ (ker A ⊠ ker B) ⊕ (coker A ⊠ coker B)`.
 * `HilbertBasis.externalProductBlockCokerEquiv`:
   `coker K ≅ (coker A ⊠ ker B) ⊕ (ker A ⊠ coker B)`.
@@ -130,16 +131,6 @@ private theorem mem_graph_iff_mem_graph_gradedTensorSum (x : X₀) (y : X₁) :
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc) x y
 
-omit [CompleteSpace W₀] [CompleteSpace W₁] in
-include hAd hb in
-/-- The graded tensor sum of two Hermitian dilations is self-adjoint. -/
-private theorem isSelfAdjoint_gradedTensorSum_of_hermitianDilation :
-    IsSelfAdjoint (b.gradedTensorSum c lam mu
-      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))) :=
-  isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-
 variable [FiniteDimensional 𝕜 A.hermitianDilation.ker] [FiniteDimensional 𝕜 B.hermitianDilation.ker]
 
 /-- The kernel of the external product block, as a vector space. -/
@@ -164,19 +155,66 @@ private noncomputable def kerAdjointLinearEquiv :
       (mem_graph_iff_mem_graph_gradedTensorSum hAd hBd hb hc U U' hKeq)
       (isSelfAdjoint_gradedTensorSum_of_hermitianDilation hAd hb)).symm
 
+/-- The kernel equivalence sends `z` to the first component of the image of the corresponding vector
+of the kernel of the graded tensor sum under the splitting into even and odd parts followed by
+`U ⊕ U'`. -/
+private theorem coe_kerLinearEquiv_apply (z : (A.ker ⊗[𝕜] B.ker) × (A†.ker ⊗[𝕜] B†.ker)) :
+    (kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq z : X₀) =
+      (((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).trans
+          (LinearIsometryEquiv.withLpProdCongr 2 U U'))
+        (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc z :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))).fst := by
+  -- By definition `kerLinearEquiv = e₁.trans e₂.symm`, for `e₁` the even kernel equivalence and
+  -- `e₂ = LinearPMap.kerEquivKerInfEigenspaceOne`, so `e₂ (kerLinearEquiv z) = e₁ z`.
+  have h := congrArg Subtype.val
+    ((LinearEquiv.symm_apply_eq _).1 (rfl : _ = kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq z))
+  -- `e₂` sends `k ∈ ker K` to `(U ⊕ U')⁻¹ (k, 0)`.
+  rw [coe_kerEquivKerInfEigenspaceOne_apply, eq_comm, LinearIsometryEquiv.symm_apply_eq] at h
+  exact congrArg WithLp.fst h
+
+/-- The adjoint kernel equivalence sends `z` to the second component of the image of the
+corresponding vector of the kernel of the graded tensor sum under the splitting into even and odd
+parts followed by `U ⊕ U'`. -/
+private theorem coe_kerAdjointLinearEquiv_apply
+    (z : (A†.ker ⊗[𝕜] B.ker) × (A.ker ⊗[𝕜] B†.ker)) :
+    (kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq z : X₁) =
+      (((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).trans
+          (LinearIsometryEquiv.withLpProdCongr 2 U U'))
+        (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc z :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))).snd := by
+  -- By definition `kerAdjointLinearEquiv = e₁.trans e₂.symm`, for `e₁` the odd kernel equivalence
+  -- and `e₂ = LinearPMap.kerAdjointEquivKerInfEigenspaceNegOne`, so
+  -- `e₂ (kerAdjointLinearEquiv z) = e₁ z`.
+  have h := congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).1
+    (rfl : _ = kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq z))
+  -- `e₂` sends `k ∈ ker K†` to `(U ⊕ U')⁻¹ (0, k)`.
+  rw [coe_kerAdjointEquivKerInfEigenspaceNegOne_apply, eq_comm,
+    LinearIsometryEquiv.symm_apply_eq] at h
+  exact congrArg WithLp.snd h
+
 /-- The kernel equivalence sends `(x ⊗ y, x' ⊗ y')` to `U (x ⊗ y, x' ⊗ y')`. -/
 private theorem coe_kerLinearEquiv_apply_tmul (x : A.ker) (y : B.ker) (x' : A†.ker) (y' : B†.ker) :
     (kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
       U (WithLp.toLp 2 ((((x : V₀) ⊗ₜ[𝕜] (y : W₀) : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)),
         (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) := by
-  have h := congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).1
-    (rfl : _ = kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x ⊗ₜ y, x' ⊗ₜ y')))
-  replace h := (coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc
-    x y x' y').symm.trans h
-  rw [coe_kerEquivKerInfEigenspaceOne_apply, eq_comm, LinearIsometryEquiv.symm_apply_eq] at h
-  refine Eq.trans (by simpa [WithLp.ext_iff] using congrArg WithLp.fst h)
-    (_root_.map_add U _ _).symm |>.trans ?_
+  rw [coe_kerLinearEquiv_apply, coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul]
   simp [← WithLp.toLp_add]
+
+/-- The kernel equivalence sends `(x ⊗ y, 0)` to `U (x ⊗ y, 0)`. -/
+private theorem coe_kerLinearEquiv_apply_tmul_zero (x : A.ker) (y : B.ker) :
+    (kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x ⊗ₜ y, 0) : X₀) =
+      U (WithLp.toLp 2
+        ((((x : V₀) ⊗ₜ[𝕜] (y : W₀) : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)), 0)) := by
+  rw [coe_kerLinearEquiv_apply, coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul_zero]
+  simp
+
+/-- The kernel equivalence sends `(0, x' ⊗ y')` to `U (0, x' ⊗ y')`. -/
+private theorem coe_kerLinearEquiv_apply_zero_tmul (x' : A†.ker) (y' : B†.ker) :
+    (kerLinearEquiv hA hAd hB hBd hb hc U U' hKeq (0, x' ⊗ₜ y') : X₀) =
+      U (WithLp.toLp 2
+        (0, (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) := by
+  rw [coe_kerLinearEquiv_apply, coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_zero_tmul]
+  simp
 
 /-- The adjoint kernel equivalence sends `(x' ⊗ y, x ⊗ y')` to `U' (x' ⊗ y, x ⊗ y')`. -/
 private theorem coe_kerAdjointLinearEquiv_apply_tmul (x' : A†.ker) (y : B.ker) (x : A.ker)
@@ -184,15 +222,26 @@ private theorem coe_kerAdjointLinearEquiv_apply_tmul (x' : A†.ker) (y : B.ker)
     (kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x' ⊗ₜ y, x ⊗ₜ y') : X₁) =
       U' (WithLp.toLp 2 ((((x' : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
         (((x : V₀) ⊗ₜ[𝕜] (y' : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) := by
-  have h := congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).1
-    (rfl : _ = kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x' ⊗ₜ y, x ⊗ₜ y')))
-  replace h := (coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc
-    x' y x y').symm.trans h
-  rw [coe_kerAdjointEquivKerInfEigenspaceNegOne_apply, eq_comm,
-    LinearIsometryEquiv.symm_apply_eq] at h
-  refine Eq.trans (by simpa [WithLp.ext_iff] using congrArg WithLp.snd h)
-    (_root_.map_add U' _ _).symm |>.trans ?_
+  rw [coe_kerAdjointLinearEquiv_apply, coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul]
   simp [← WithLp.toLp_add]
+
+/-- The adjoint kernel equivalence sends `(x' ⊗ y, 0)` to `U' (x' ⊗ y, 0)`. -/
+private theorem coe_kerAdjointLinearEquiv_apply_tmul_zero (x' : A†.ker) (y : B.ker) :
+    (kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq (x' ⊗ₜ y, 0) : X₁) =
+      U' (WithLp.toLp 2 ((((x' : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
+        0)) := by
+  rw [coe_kerAdjointLinearEquiv_apply,
+    coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul_zero]
+  simp
+
+/-- The adjoint kernel equivalence sends `(0, x ⊗ y')` to `U' (0, x ⊗ y')`. -/
+private theorem coe_kerAdjointLinearEquiv_apply_zero_tmul (x : A.ker) (y' : B†.ker) :
+    (kerAdjointLinearEquiv hA hAd hB hBd hb hc U U' hKeq (0, x ⊗ₜ y') : X₁) =
+      U' (WithLp.toLp 2 (0,
+        (((x : V₀) ⊗ₜ[𝕜] (y' : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) := by
+  rw [coe_kerAdjointLinearEquiv_apply,
+    coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_zero_tmul]
+  simp
 
 /-- **The kernel of the external product block, through kernels of adjoints.** For an equivariant
 transport `K = U' K₀ U⁻¹` of the external product block `K₀` of `A` and `B`,
@@ -200,7 +249,7 @@ transport `K = U' K₀ U⁻¹` of the external product block `K₀` of `A` and `
 `ker K ≅ (ker A ⊠ ker B) ⊕ (ker A† ⊠ ker B†)`
 
 as representations of `G × H`. -/
-noncomputable def externalProductBlockKerEquiv (hK : K.IsEquivariant σ τ) :
+noncomputable def externalProductBlockKerEquivTensorKerAdjoint (hK : K.IsEquivariant σ τ) :
     Representation.Equiv
       ((hAπ.kerRepresentation.toRepresentation.externalTensor
           hBρ.kerRepresentation.toRepresentation).prod
@@ -211,22 +260,16 @@ noncomputable def externalProductBlockKerEquiv (hK : K.IsEquivariant σ τ) :
     -- Both sides are linear, so it is enough to compare them on pure tensors in each summand.
     refine LinearMap.prod_ext (TensorProduct.ext' fun x y ↦ Subtype.ext ?_)
       (TensorProduct.ext' fun x' y' ↦ Subtype.ext ?_)
-    · have h (x : A.ker) (y : B.ker) :=
-        coe_kerLinearEquiv_apply_tmul hA hAd hB hBd hb hc U U' hKeq x y 0 0
-      simp only [TensorProduct.tmul_zero, ZeroMemClass.coe_zero, Completion.coe_zero] at h
-      simp [h, toMonoidHom_apply, ← hU]
-    · have h (x' : A†.ker) (y' : B†.ker) :=
-        coe_kerLinearEquiv_apply_tmul hA hAd hB hBd hb hc U U' hKeq 0 0 x' y'
-      simp only [TensorProduct.tmul_zero, ZeroMemClass.coe_zero, Completion.coe_zero] at h
-      simp [h, toMonoidHom_apply, ← hU]
+    · simp [coe_kerLinearEquiv_apply_tmul_zero, toMonoidHom_apply, ← hU]
+    · simp [coe_kerLinearEquiv_apply_zero_tmul, toMonoidHom_apply, ← hU]
 
-/-- `HilbertBasis.externalProductBlockKerEquiv` sends `(x ⊗ y, x' ⊗ y')` to
+/-- `HilbertBasis.externalProductBlockKerEquivTensorKerAdjoint` sends `(x ⊗ y, x' ⊗ y')` to
 `U (x ⊗ y, x' ⊗ y')`. -/
 @[simp]
-theorem coe_externalProductBlockKerEquiv_apply_tmul (hK : K.IsEquivariant σ τ) (x : A.ker)
-    (y : B.ker) (x' : A†.ker) (y' : B†.ker) :
-    (externalProductBlockKerEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU hKeq hK
-        (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
+theorem coe_externalProductBlockKerEquivTensorKerAdjoint_apply_tmul (hK : K.IsEquivariant σ τ)
+    (x : A.ker) (y : B.ker) (x' : A†.ker) (y' : B†.ker) :
+    (externalProductBlockKerEquivTensorKerAdjoint hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u
+        U U' hU hKeq hK (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
       U (WithLp.toLp 2 ((((x : V₀) ⊗ₜ[𝕜] (y : W₀) : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)),
         (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) :=
   coe_kerLinearEquiv_apply_tmul hA hAd hB hBd hb hc U U' hKeq x y x' y'
@@ -249,14 +292,8 @@ noncomputable def externalProductBlockKerAdjointEquiv (hK : K†.IsEquivariant �
     -- Both sides are linear, so it is enough to compare them on pure tensors in each summand.
     refine LinearMap.prod_ext (TensorProduct.ext' fun x' y ↦ Subtype.ext ?_)
       (TensorProduct.ext' fun x y' ↦ Subtype.ext ?_)
-    · have h (x' : A†.ker) (y : B.ker) :=
-        coe_kerAdjointLinearEquiv_apply_tmul hA hAd hB hBd hb hc U U' hKeq x' y 0 0
-      simp only [TensorProduct.tmul_zero, ZeroMemClass.coe_zero, Completion.coe_zero] at h
-      simp [h, toMonoidHom_apply, ← hU']
-    · have h (x : A.ker) (y' : B†.ker) :=
-        coe_kerAdjointLinearEquiv_apply_tmul hA hAd hB hBd hb hc U U' hKeq 0 0 x y'
-      simp only [TensorProduct.tmul_zero, ZeroMemClass.coe_zero, Completion.coe_zero] at h
-      simp [h, toMonoidHom_apply, ← hU']
+    · simp [coe_kerAdjointLinearEquiv_apply_tmul_zero, toMonoidHom_apply, ← hU']
+    · simp [coe_kerAdjointLinearEquiv_apply_zero_tmul, toMonoidHom_apply, ← hU']
 
 /-- `HilbertBasis.externalProductBlockKerAdjointEquiv` sends `(x' ⊗ y, x ⊗ y')` to
 `U' (x' ⊗ y, x ⊗ y')`. -/
@@ -278,18 +315,6 @@ section Cokernel
 variable (hRA : _root_.IsClosed (LinearMap.range A.toFun : Set V₁))
   (hRB : _root_.IsClosed (LinearMap.range B.toFun : Set W₁))
 
-omit [CompleteSpace W₁] in
-include hAd hBd hb hc U U' hKeq in
-/-- The transported external product block is closed and densely defined. -/
-private theorem isClosed_and_dense_domain_of_eq_arrowCongr :
-    K.IsClosed ∧ Dense (K.domain : Set X₀) := by
-  have hD := isSelfAdjoint_gradedTensorSum_of_hermitianDilation (c := c) (mu := mu) hAd hb
-  have hgr := mem_graph_iff_mem_graph_gradedTensorSum hAd hBd hb hc U U' hKeq
-  exact ⟨isClosed_of_forall_mem_graph_iff hgr hD.isClosed, dense_domain_of_forall_mem_graph_iff
-    (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc)
-    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_neg
-      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg U U') hgr hD⟩
-
 variable [FiniteDimensional 𝕜 A.hermitianDilation.ker] [FiniteDimensional 𝕜 B.hermitianDilation.ker]
 
 /-- **The kernel of the external product block.** For an equivariant transport `K = U' K₀ U⁻¹` of
@@ -299,7 +324,7 @@ the external product block `K₀` of `A` and `B`, which have closed range,
 
 as representations of `G × H`, where the cokernels are those of `A` and `B` as intertwining maps on
 their graph spaces. -/
-noncomputable def externalProductBlockKerEquivCoker (hK : K.IsEquivariant σ τ) :
+noncomputable def externalProductBlockKerEquiv (hK : K.IsEquivariant σ τ) :
     Representation.Equiv
       ((hAπ.kerRepresentation.toRepresentation.externalTensor
           hBρ.kerRepresentation.toRepresentation).prod
@@ -310,19 +335,20 @@ noncomputable def externalProductBlockKerEquivCoker (hK : K.IsEquivariant σ τ)
     (.externalTensor
       (cokerRepresentationGraphSndEquiv hAπ hA hAd hπ₀u hπ₁u hRA).toRepresentationEquiv
       (cokerRepresentationGraphSndEquiv hBρ hB hBd hρ₀u hρ₁u hRB).toRepresentationEquiv)).trans
-    (externalProductBlockKerEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU hKeq hK)
+    (externalProductBlockKerEquivTensorKerAdjoint hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u
+      U U' hU hKeq hK)
 
-/-- `HilbertBasis.externalProductBlockKerEquivCoker` sends `(x ⊗ y, [x'] ⊗ [y'])`, for `x' ∈ ker A†`
+/-- `HilbertBasis.externalProductBlockKerEquiv` sends `(x ⊗ y, [x'] ⊗ [y'])`, for `x' ∈ ker A†`
 and `y' ∈ ker B†`, to `U (x ⊗ y, x' ⊗ y')`. -/
 @[simp]
-theorem coe_externalProductBlockKerEquivCoker_apply_tmul (hK : K.IsEquivariant σ τ) (x : A.ker)
+theorem coe_externalProductBlockKerEquiv_apply_tmul (hK : K.IsEquivariant σ τ) (x : A.ker)
     (y : B.ker) (x' : A†.ker) (y' : B†.ker) :
-    (externalProductBlockKerEquivCoker hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU
+    (externalProductBlockKerEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU
         hKeq hRA hRB hK
         (x ⊗ₜ y, Submodule.Quotient.mk (x' : V₁) ⊗ₜ Submodule.Quotient.mk (y' : W₁)) : X₀) =
       U (WithLp.toLp 2 ((((x : V₀) ⊗ₜ[𝕜] (y : W₀) : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)),
         (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) := by
-  simp [externalProductBlockKerEquivCoker]
+  simp [externalProductBlockKerEquiv]
 
 /-- **The cokernel of the external product block.** For an equivariant transport `K = U' K₀ U⁻¹` of
 the external product block `K₀` of `A` and `B`, all three operators having closed range,
@@ -339,7 +365,13 @@ noncomputable def externalProductBlockCokerEquiv (hK : K.IsEquivariant σ τ)
         (hAπ.kerRepresentation.toRepresentation.externalTensor
           (graphSndIntertwiningMap hBρ).cokerRepresentation.toRepresentation))
       (graphSndIntertwiningMap hK).cokerRepresentation.toRepresentation :=
-  have hcd := isClosed_and_dense_domain_of_eq_arrowCongr hAd hBd hb hc U U' hKeq
+  have hΓb := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb
+  have hΓc := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc
+  have hcd : K.IsClosed ∧ Dense (K.domain : Set X₀) := hKeq ▸
+    ⟨(isClosed_externalProductBlock hΓb hΓc).arrowCongr U.toContinuousLinearEquiv
+      U'.toContinuousLinearEquiv,
+    (dense_arrowCongr_domain_iff U.toContinuousLinearEquiv _).2
+      (dense_externalProductBlock_domain hΓb hΓc)⟩
   have hσu := ((hπ₀u.externalTensorCompletion hρ₀u).withLpProd
     (hπ₁u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U hU
   have hτu := ((hπ₁u.externalTensorCompletion hρ₀u).withLpProd
@@ -404,11 +436,20 @@ theorem externalProductBlockCokerEquiv_apply_tmul (hK : K.IsEquivariant σ τ)
   obtain ⟨p, v, rfl⟩ := exists_apply_add_coe_ker_adjoint_eq hAd hRA v
   obtain ⟨q, w, rfl⟩ := exists_apply_add_coe_ker_adjoint_eq hBd hRB w
   rw [quotientMk_apply_add hAπ, quotientMk_apply_add hBρ,
-    externalProductBlockCokerEquiv_apply_tmul_coe, eq_comm, Submodule.Quotient.eq,
-    toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd, ← _root_.map_sub,
-    ← WithLp.toLp_sub]
-  convert mem_range_of_eq_arrowCongr_externalProductBlock hAd hBd hb hc U U' hKeq p y x q using 3
-  simp [TensorProduct.add_tmul, TensorProduct.tmul_add, Completion.coe_add]
+    externalProductBlockCokerEquiv_apply_tmul_coe]
+  -- The two representatives differ by `U' (A p ⊗ y, x ⊗ B q)`, a value of `K`.
+  have hK₀ : U' (WithLp.toLp 2
+      ((((A p + v : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
+        (((x : V₀) ⊗ₜ[𝕜] (B q + w : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) -
+      U' (WithLp.toLp 2 ((((v : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
+        (((x : V₀) ⊗ₜ[𝕜] (w : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) ∈
+      LinearMap.range K.toFun := by
+    convert mem_range_of_eq_arrowCongr_externalProductBlock hAd hBd hb hc U U' hKeq p y x q
+      using 1
+    simp [← _root_.map_sub, ← WithLp.toLp_sub, TensorProduct.add_tmul, TensorProduct.tmul_add,
+      Completion.coe_add]
+  refine ((Submodule.Quotient.eq _).2 ?_).symm
+  rwa [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
 
 end Cokernel
 
