@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PatternRace.Race
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.MeasureTheory.Measure.ListProd
 import TauCeti.Probability.PatternRace.Termination
 
 /-!
@@ -132,6 +133,6 @@ theorem measureReal_firstWins_pos {P : Measure Ω} {μ : Measure α} (hX : IsIID
       exact hfac k hki (hk.isInfix.trans hpre.isInfix)
   refine (ENNReal.toReal_pos ?_ (measure_ne_top P _)).trans_le (measureReal_mono hsub)
   rw [measure_blockSpells hX]
-  exact prod_measure_singleton_ne_zero hpos
+  exact list_prod_measure_ne_zero_of_measureReal_pos hpos
 
 end TauCeti.Probability.PatternRace

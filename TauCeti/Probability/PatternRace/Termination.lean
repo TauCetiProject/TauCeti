@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PatternRace.Race
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.MeasureTheory.Measure.ListProd
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -275,15 +276,6 @@ theorem lintegral_raceTime_le (hX : IsIIDLetters P X μ) (A : ι → List α) (h
     ∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P ≤ (A i).length / ((A i).map fun a ↦ μ {a}).prod :=
   (lintegral_mono fun ω ↦ raceTime_le_mul_tsum hne ω).trans_eq (lintegral_mul_tsum hX (A i))
 
-omit [MeasurableSingletonClass α] [MeasurableSpace Ω] in
-/-- If every letter of `w` has positive probability, then `Π_{a ∈ w} μ {a}`, the probability that a
-block of draws spells `w`, is not zero. -/
-theorem prod_measure_singleton_ne_zero {w : List α} (hpos : ∀ a ∈ w, 0 < μ.real {a}) :
-    (w.map fun a ↦ μ {a}).prod ≠ 0 := by
-  refine List.prod_ne_zero fun h0 ↦ ?_
-  obtain ⟨a, ha, h0⟩ := List.mem_map.1 h0
-  exact (hpos a ha).ne' (by simp [measureReal_def, h0])
-
 /-- **The race ends.** Let the letters be drawn independently with law `μ`. If some pattern `A i`
 of an arbitrary family has letters of positive probability, the race ends almost surely. -/
 theorem ae_raceTime_ne_top (hX : IsIIDLetters P X μ) (A : ι → List α) (h : List α) {i : ι}
@@ -295,7 +287,8 @@ theorem ae_raceTime_ne_top (hX : IsIIDLetters P X μ) (A : ι → List α) (h : 
   · have hmeas := measurableSet_noBlockSpells (w := A i) hX.measurable
     have hfin : ∫⁻ ω, (A i).length * ∑' r, (noBlockSpells X (A i) r).indicator 1 ω ∂P ≠ ⊤ := by
       rw [lintegral_mul_tsum hX (A i)]
-      exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (prod_measure_singleton_ne_zero hpos)
+      exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _)
+        (list_prod_measure_ne_zero_of_measureReal_pos hpos)
     filter_upwards [ae_lt_top (Measurable.const_mul (Measurable.tsum
       fun r ↦ measurable_one.indicator (hmeas r)) _) hfin] with ω hω
     exact ENat.toENNReal_ne_top.1 ((raceTime_le_mul_tsum hne ω).trans_lt hω).ne
@@ -312,7 +305,8 @@ theorem lintegral_raceTime_lt_top (hX : IsIIDLetters P X μ) (A : ι → List α
     exact (ENat.toENNReal_le_natCast.2
       (raceTime_le le_rfl (i := i) (hne ▸ List.nil_suffix))).trans_eq Nat.cast_one
   · exact (lintegral_raceTime_le hX A h hne).trans_lt
-      (ENNReal.div_lt_top (ENNReal.natCast_ne_top _) (prod_measure_singleton_ne_zero hpos))
+      (ENNReal.div_lt_top (ENNReal.natCast_ne_top _)
+        (list_prod_measure_ne_zero_of_measureReal_pos hpos))
 
 end Termination
 
