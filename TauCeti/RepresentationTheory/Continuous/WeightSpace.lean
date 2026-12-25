@@ -184,11 +184,11 @@ theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : (U.restrict κ).IsUnita
   set F : AddCircle (1 : ℝ) → H := fun t ↦ U (κ (toCircle t)) v
   have hF : Continuous F := (hκ v).comp continuous_toCircle
   have hf : Continuous fun t ↦ ⟪v, F t⟫_ℂ := continuous_const.inner hF
-  have hcoeff (n : ℤ) : AddCircle.fourierCoeff (fun t ↦ ⟪v, F t⟫_ℂ) n = 0 := by
-    simp only [AddCircle.fourierCoeff, smul_eq_mul, ← inner_smul_right,
-      integral_inner ((hF.integrable_of_hasCompactSupport (.of_compactSpace _)).fourier_smul _)]
-    exact Submodule.inner_left_of_mem_orthogonal
-      (Submodule.mem_iSup_of_mem n (fourierCoeff_orbit_mem_weightSpace v n)) hv
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff (fun t ↦ ⟪v, F t⟫_ℂ) n = 0 :=
+    ((innerSL ℂ v).fourierCoeff_comp
+      (hF.integrable_of_hasCompactSupport (.of_compactSpace _)) n).trans <|
+      Submodule.inner_left_of_mem_orthogonal
+        (Submodule.mem_iSup_of_mem n (fourierCoeff_orbit_mem_weightSpace v n)) hv
   have h0 := (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero ⟨_, hf⟩).mpr hcoeff
   have h00 := DFunLike.congr_fun h0 0
   simp only [ContinuousMap.coe_mk, zero_apply, F, toCircle_zero, map_one,
