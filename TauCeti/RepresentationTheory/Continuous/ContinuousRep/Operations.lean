@@ -580,8 +580,10 @@ variable [TopologicalSpace (Module.Dual A (Module.Dual A M))]
 /-- **The double dual**: evaluation `x ↦ (ψ ↦ ψ x)` is an isomorphism `M ≅ M^∨∨` of continuous
 representations for a finite projective `M`. -/
 noncomputable def dualDualIso (ρ : ContinuousRep Γ A M) : Iso ρ ρ.dual.dual :=
-  Iso.ofEquiv <| .mk (Module.evalEquiv A M) fun g => LinearMap.ext fun x => LinearMap.ext
-    fun ψ => by simp [Module.Dual.transpose_apply]
+  let e := Representation.dualDualEquiv ρ.toRepresentation
+  Iso.ofEquiv <| .mk e.toLinearEquiv fun g => by
+    rw [toRepresentation_dual, toRepresentation_dual]
+    exact e.toIntertwiningMap.isIntertwining' g
 
 @[simp]
 theorem dualDualIso_apply_apply (ρ : ContinuousRep Γ A M) (x : M) (ψ : Module.Dual A M) :

@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
@@ -96,6 +97,7 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.ker_mulVecLin_le_iff_forall_inner_ne_zero` gives the converse as well.
 * `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
   are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
   eigenvalues;
@@ -459,6 +461,32 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
     (hB.eigenvectorBasis j)
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
+
+/-- For Hermitian matrices, the kernel of `B` lies in the kernel of `A` exactly when every
+eigenvector of `B` with eigenvalue zero is orthogonal to all eigenvectors of `A` with nonzero
+eigenvalue, for the chosen orthonormal eigenbases. -/
+theorem ker_mulVecLin_le_iff_forall_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    LinearMap.ker B.mulVecLin ≤ LinearMap.ker A.mulVecLin ↔
+      ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+        hB.eigenvalues j = 0 → hA.eigenvalues i = 0 := by
+  refine ⟨fun h i j ↦ hA.eigenvalues_eq_zero_of_inner_ne_zero hB h, fun h x hx ↦ ?_⟩
+  have hBx : toEuclideanLin B (WithLp.toLp 2 x) = 0 := by
+    rw [toLpLin_toLp, ← mulVecLin_apply, LinearMap.mem_ker.1 hx, WithLp.toLp_zero]
+  suffices hAx : toEuclideanLin A (WithLp.toLp 2 x) = 0 by
+    simpa [toLpLin_toLp] using hAx
+  have hle : Module.End.eigenspace (toEuclideanLin B) 0 ≤
+      Module.End.eigenspace (toEuclideanLin A) 0 := by
+    rw [hB.eigenvectorBasis.toBasis.eigenspace_eq_span_image hB.toEuclideanLin_eigenvectorBasis,
+      Submodule.span_le]
+    rintro _ ⟨j, hj, rfl⟩
+    refine (hA.eigenvectorBasis.toBasis.mem_eigenspace_iff_of_apply_eq_smul
+      hA.toEuclideanLin_eigenvectorBasis).2 fun i hi ↦ ?_
+    rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+      OrthonormalBasis.coe_toBasis]
+    by_contra hij
+    exact hi (by rw [h i j hij (by simpa using hj), RCLike.ofReal_zero])
+  rw [Module.End.eigenspace_zero, Module.End.eigenspace_zero] at hle
+  exact hle hBx
 
 /-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
 with nonzero overlap have equal eigenvalues. -/

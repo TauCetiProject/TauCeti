@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Algebra.Lie.Derivation.NormedExp
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Geometry.Lie.Exponential.Trotter
@@ -56,6 +57,8 @@ the exponential of their sum is the product of their exponentials.
   derivations, and `LeftInvariantDerivation.Ad_lieExp_apply` its pointwise form.
 * `TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem`: `Ad (lieExp X)` preserves every subspace that
   `ad X` preserves.
+* `LeftInvariantDerivation.Ad_lieExp_eq_normedExp`: `Ad (lieExp X) = e^{ad X}` as automorphisms of
+  the Lie algebra, `e^{ad X}` being the norm-free exponential `LieDerivation.normedExp` of `ad X`.
 
 ## References
 
@@ -374,5 +377,14 @@ theorem Ad_lieExp_mem_of_forall_lie_mem [T2Space G]
   dsimp only at hAd
   rw [hAd]
   simpa only [one_smul, ContinuousLinearMap.coe_coe] using h
+
+/-- **The adjoint-exponential formula**, as an identity of automorphisms of the Lie algebra:
+`Ad (lieExp X)` is the exponential `e^{ad X}` of the inner derivation `ad X`. -/
+theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
+    (X : LeftInvariantDerivation I G) :
+    Ad (I := I) (lieExp X) = (LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).normedExp := by
+  refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
+  exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
+    (.refl ℝ _) (by simp) Y).symm
 
 end TauCeti.Lie

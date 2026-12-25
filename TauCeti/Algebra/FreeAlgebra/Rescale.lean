@@ -34,6 +34,17 @@ def diagScale (c : I → R) : FreeAlgebra R I →ₐ[R] FreeAlgebra R I :=
 theorem diagScale_ι (c : I → R) (j : I) : diagScale c (ι R j) = c j • ι R j :=
   lift_ι_apply _ _
 
+/-- A diagonal scaling fixes the image of the relabelling along `f` if its factors on the image of
+`f` are `1`. -/
+@[simp]
+theorem diagScale_lift_ι_comp_of_eq_one {J : Type*} {f : J → I} {c : I → R}
+    (hc : ∀ j, c (f j) = 1) (x : FreeAlgebra R J) :
+    diagScale c (lift R (ι R ∘ f) x) = lift R (ι R ∘ f) x := by
+  have h : (diagScale c).comp (lift R (ι R ∘ f)) = lift R (ι R ∘ f) := by
+    ext j
+    simp [hc]
+  exact DFunLike.congr_fun h x
+
 /-- When the free generators are homogeneous, rescaling by a character of the degrees
 agrees with diagonal scaling by its values on the generator degrees. -/
 theorem rescale_toAlgHom_eq_diagScale {G : Type*} [AddMonoid G] [DecidableEq G]

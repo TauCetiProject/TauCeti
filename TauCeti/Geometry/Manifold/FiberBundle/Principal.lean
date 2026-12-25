@@ -235,8 +235,7 @@ instance instContinuousSMul [ContinuousMul G] : ContinuousSMul Gᵐᵒᵖ (Manif
       (ManifoldTotalSpace.homeomorph G P).continuous.comp (continuous_fst.smul
         ((ManifoldTotalSpace.homeomorph G P).symm.continuous.comp continuous_snd))
     refine h.congr fun ⟨g, x⟩ ↦ ?_
-    obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-    rw [Homeomorph.symm_apply_apply, TotalSpace.smul_mk, ManifoldTotalSpace.smul_homeomorph]
+    rw [← ManifoldTotalSpace.smul_homeomorph_eq, Homeomorph.apply_symm_apply]
 
 section SmoothAction
 

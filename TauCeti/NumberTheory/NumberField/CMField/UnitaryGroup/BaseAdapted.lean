@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Base-adapted splittings of hermitian spaces with an adelic frame
@@ -26,6 +28,9 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self`: the
+  columns of `k` and the rows of `lCoord` are orthonormal at the infinite places.
 * `TauCeti.IsotropicSplitting.adelicLevi_fst_mul_adelicFrames_fst`,
   `TauCeti.IsotropicSplitting.adelicLevi_snd_mul_adelicFrames_snd`: the adelic Levi element
   `m(a, g₀)` acts on the adelic frames by `diag((a⁻¹)*, a, g₀)`.
@@ -52,6 +57,9 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
   integral finite adeles `c` with `conj c · c = −1` and `ε` with `ε + conj ε = 1`, for signs `t`
   that are, after renumbering, those of `|p|` hyperbolic planes followed by the signs of `V₀`, there
   is a space with signs `t` and a base-adapted splitting of it over `V₀` along `p`.
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq`: the same, finding the
+  renumbering itself: if each sign occurs in `t` exactly `|p|` more times than in the signs of
+  `V₀`, there are a space `V` of signs `t` and a base-adapted splitting of `V` over `V₀` along `p`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.splitOff`: splitting off hyperbolic planes from a
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
@@ -80,6 +88,8 @@ formalization here is independent of that code.
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean), which states the hypothesis on the signs by
 their number and their count of minus signs.
+`TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq` states that hypothesis by the
+number of occurrences of each sign instead.
 -/
 
 public section
@@ -263,6 +273,27 @@ theorem IsBaseAdapted.finiteSplitting_mem_integralAdeles {V : FramedHermitianSpa
   have h_mem := (isBaseAdapted_iff.1 hD).mem_integralAdeles i
   rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at h_mem
   exact ⟨fun j ↦ h_mem (.inl (.inr j)), fun j ↦ h_mem (.inr j), fun j ↦ h_mem (.inl (.inl j))⟩
+
+/-- For a base-adapted splitting the columns of `k` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) : D.infiniteSplitting.kᴴ * D.infiniteSplitting.k = 1 := by
+  have h := (isBaseAdapted_iff.1 hD).conjTranspose_mul_self
+  rw [adelicFrames_fst_eq_fromCols_infiniteSplitting] at h
+  ext i j
+  simpa only [Matrix.mul_apply, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
+    Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq] using
+    congrFun₂ h (.inl (.inr i)) (.inl (.inr j))
+
+/-- For a base-adapted splitting the rows of `lCoord` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self
+    {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) :
+    D.infiniteSplitting.lCoord * D.infiniteSplitting.lCoordᴴ = 1 := by
+  rw [lCoord_def, conjTranspose_mul, D.infiniteSplitting.isHermitian.eq,
+    conjTranspose_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _),
+    diagonal_intCast_units_mul_self, Matrix.one_mul,
+    hD.conjTranspose_infiniteSplitting_k_mul_self]
 
 /-! ### Shared ring-level frame algebra -/
 
@@ -769,5 +800,26 @@ theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHerm
       ((FramedHermitianSpace.isOrthoIntegral_frame_hyperbolic q hc hε hcO hεO).fromBlocks
         (IsOrthoIntegral.one (n := n₀))))
   simpa only [Equiv.coe_refl] using h
+
+include hc hε in
+/-- **Base-adapted splittings exist for given sign counts**: if each sign occurs in
+`t : r → ℤˣ` exactly `card p` more times than in the signs `s₀` of `V₀`, then there are a
+hermitian space `V` with an adelic frame of signs `t` and a base-adapted splitting of `V` over
+`V₀` along `p`, for integral finite adeles `c` with `conj c · c = −1` and `ε` with
+`ε + conj ε = 1`. -/
+theorem exists_isBaseAdapted_of_card_eq (V₀ : FramedHermitianSpace E s₀) {r : Type*}
+    [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    (ht : ∀ σ : ℤˣ, Nat.card {i // t i = σ} = Nat.card p + Nat.card {i // s₀ i = σ}) :
+    ∃ (V : FramedHermitianSpace E t) (D : IsotropicSplitting V.gram V₀.gram p),
+      IsBaseAdapted V V₀ D := by
+  -- The signs of `H_p ⊕ V₀` occur as often as those of `t`, so they are `t` up to a bijection.
+  let u : (p ⊕ p) ⊕ n₀ → ℤˣ := Sum.elim (Sum.elim 1 (-1)) s₀
+  have hu (σ : ℤˣ) : Nat.card {a // u a = σ} = Nat.card {i // t i = σ} := by
+    rw [ht, Nat.card_congr Equiv.subtypeSum, Nat.card_sum, Nat.card_congr Equiv.subtypeSum,
+      Nat.card_sum]
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> simp [u]
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq (u := u) (v := t) fun σ ↦ by
+    simpa only [Function.occCount_def] using hu σ
+  exact exists_isBaseAdapted hc hε hcO hεO V₀ e he
 
 end TauCeti.IsotropicSplitting

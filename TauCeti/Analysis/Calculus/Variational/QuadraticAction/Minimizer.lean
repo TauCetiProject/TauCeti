@@ -217,7 +217,7 @@ local instance quadraticMomentumTrilinearNormedSpace : NormedSpace ℝ (E →L[�
 
 /-- A continuous velocity and its momentum primitive give `C^n` regularity of the position
 for `C^(n+1)` quadratic coefficients and a `C^n` inverse kinetic operator. -/
-private theorem contDiffOn_of_quadraticMomentum_primitive {n : ℕ∞} (hab : a < b)
+private theorem contDiffOn_of_quadraticMomentum_primitive {n : ℕ∞}
     (hU : IsOpen U)
     (hG : ContDiffOn ℝ ((n : ℕ∞ω) + 1) G (Icc a b ×ˢ U))
     (hV : ContDiffOn ℝ ((n : ℕ∞ω) + 1) V (Icc a b ×ˢ U))
@@ -234,13 +234,17 @@ private theorem contDiffOn_of_quadraticMomentum_primitive {n : ℕ∞} (hab : a 
           ∫ r in a..s, quadraticForceVector (fderiv ℝ (fun y ↦ G (r, y)) (u r))
             (fderiv ℝ (fun y ↦ V (r, y)) (u r)) (q r)) :
     ContDiffOn ℝ n u (Icc a b) := by
+  by_cases hab : a < b
+  case neg =>
+    exact fun _ hx ↦ contDiffWithinAt_singleton.mono fun _ hy ↦
+      mem_singleton_iff.mpr (subsingleton_Icc_of_ge (le_of_not_gt hab) hy hx)
   let DG := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ G (z.1, y)) z.2
   let DV := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ V (z.1, y)) z.2
   let A := fun z : ℝ × E ↦ InnerProductSpace.continuousLinearMapOfBilin (G z)
   let B := fun z : ℝ × E ↦ Ring.inverse (A z)
   obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := n) hab hU le_rfl hG hV
-  have hdu := (intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
-    hab u q hq hprimq).1
+  have ha := left_mem_Icc.mpr hab.le
+  have hdu := (hq.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral ha hprimq).1
   have hu : ContinuousOn u (Icc a b) := HasDerivWithinAt.continuousOn hdu
   have hpair : ContinuousOn (fun s ↦ (s, u s)) (Icc a b) := continuousOn_id.prodMk hu
   have hdom : MapsTo (fun s ↦ (s, u s)) (Icc a b) (Icc a b ×ˢ U) :=
@@ -251,8 +255,8 @@ private theorem contDiffOn_of_quadraticMomentum_primitive {n : ℕ∞} (hab : a 
     (contDiff_quadraticForceVector (n := ∞)).continuous.comp_continuousOn
       (((hDG.continuousOn.comp hpair hdom).prodMk
         (hDV.continuousOn.comp hpair hdom)).prodMk hq)
-  have hdP := (intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
-    hab P Qq hQq hPQ).1
+  have hdP := (hQq.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
+    (u := P) ha hPQ).1
   let phase := fun (s : ℝ) (z : E × E) ↦
     let v := B (s, z.1) z.2
     (v, quadraticForceVector (DG (s, z.1)) (DV (s, z.1)) v)
@@ -362,7 +366,7 @@ private theorem IsQuadraticActionMinimizerOn.exists_continuous_velocity_with_pri
       (∫ s in a..b, deriv φ s • A (s, u s) (w s)) = -(∫ s in a..b, φ s • Q s) :=
     fun φ hφ hsupp ↦ hmin.integral_momentum_test hU hG hV hsym hPint hQint φ hφ hsupp
   obtain ⟨c, q, _, hq, hwq, hmomentum, hprimq, _, _⟩ :=
-    exists_continuous_velocity_of_weak_momentum hab u w (fun _ hs ↦ hmin.eq_add_integral hs)
+    exists_continuous_velocity_of_weak_momentum u w (fun _ hs ↦ hmin.eq_add_integral hs)
       (fun s ↦ A (s, u s)) (fun s ↦ B (s, u s))
       (hA.comp hpair hdom) (hB.comp hpair hdom)
       (fun s hs ↦ hinv (s, u s) (hdom hs)) Q hQint hPint hweak
@@ -427,19 +431,14 @@ theorem IsQuadraticActionMinimizerOn.contDiffOn {n : ℕ∞}
     (hunit : ∀ z ∈ Icc a b ×ˢ U,
       IsUnit (InnerProductSpace.continuousLinearMapOfBilin (G z))) :
     ContDiffOn ℝ n u (Icc a b) := by
-  by_cases hab : a < b
-  · have h₁ : (1 : ℕ∞ω) ≤ (n : ℕ∞ω) + 1 := by simp
-    obtain ⟨q, hq, _, hprimq, hPQ⟩ :=
-      hmin.exists_continuous_velocity hU (hG.of_le h₁) (hV.of_le h₁) hsym hunit
-    exact contDiffOn_of_quadraticMomentum_primitive hab hU hG hV
-      ((InnerProductSpace.contDiff_continuousLinearMapOfBilin.comp_contDiffOn
-        (hG.of_le (by simp))).inverse hunit)
-      (fun z hz v ↦ ContinuousLinearMap.ringInverse_apply_apply (hunit z hz) v)
-      hmin.mapsTo q hq hprimq hPQ
-  intro x hx
-  apply contDiffWithinAt_singleton.mono
-  intro y hy
-  exact mem_singleton_iff.mpr (subsingleton_Icc_of_ge (le_of_not_gt hab) hy hx)
+  have h₁ : (1 : ℕ∞ω) ≤ (n : ℕ∞ω) + 1 := by simp
+  obtain ⟨q, hq, _, hprimq, hPQ⟩ :=
+    hmin.exists_continuous_velocity hU (hG.of_le h₁) (hV.of_le h₁) hsym hunit
+  exact contDiffOn_of_quadraticMomentum_primitive hU hG hV
+    ((InnerProductSpace.contDiff_continuousLinearMapOfBilin.comp_contDiffOn
+      (hG.of_le (by simp))).inverse hunit)
+    (fun z hz v ↦ ContinuousLinearMap.ringInverse_apply_apply (hunit z hz) v)
+    hmin.mapsTo q hq hprimq hPQ
 
 end InnerProduct
 

@@ -278,17 +278,12 @@ private theorem mvfderiv_mk_zero_fundamentalLinearMap_eq_zero
   intro hd
   have hd' : MDifferentiableAt 𝓘(ℝ, V) 𝓘(ℝ)
       (fun u ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u))) v :=
-    hd.comp v (((BalancedProduct.contMDiff_mk_rightTranslation (I := I)
-      (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) (1 : G)).comp
-        (contDiff_const.prodMk contDiff_id).contMDiff).mdifferentiableAt (by simp))
+    hd.comp v ((contMDiff_mk_one_zero (I := I) (F := F)).mdifferentiableAt (by simp))
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
   refine mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant hd'
     ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) (n := ∞)
       v).mdifferentiableAt (by simp)) (fun k ↦ ?_) _
-  have hk : (((0 : StrongDual ℝ 𝔪), k • v) : StrongDual ℝ 𝔪 × V) =
-      k • ((0 : StrongDual ℝ 𝔪), v) := by
-    rw [Prod.smul_mk, smul_zero]
-  rw [hk, BalancedProduct.mk_toRightTranslation_one_smul, hH]
+  rw [BalancedProduct.mk_toRightTranslation_one_zero_smul, hH]
 
 /-- **Restriction to the slice is a Poisson map on the zero level** (Bates–Lerman, Theorem 15).
 Let `j : 𝔪 → 𝔤` be a section of `P` with image in the coadjoint stabilizer `𝔤_ν`, let `H₁` and `H₂`

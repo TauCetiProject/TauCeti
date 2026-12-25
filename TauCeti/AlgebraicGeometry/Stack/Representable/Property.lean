@@ -29,8 +29,14 @@ condition is not vacuous.
   spaces all of whose base changes to schemes have `P`.
 * `TauCeti.AlgebraicGeometry.representableProperty_iff_forall_exists`: for a property respecting
   isomorphisms, one presentation of each base change with the property suffices.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_ofSheafMap_iff`: for a morphism
+  of fppf sheaves, the property is read on its base changes to schemes in presheaves.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange`: the property is stable under base
   change.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_isEquivalence`: a morphism whose components
+  are equivalences has the property, when `P` contains the isomorphisms.
+* `StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty`: the same for a fiberwise
+  equivalence of stacks in groupoids.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isIso_comp_eq`: presentations by stacks in
   setoids of fppf sheaves are unique up to isomorphism of sheaves.
 
@@ -70,9 +76,9 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
     -- components of `β` are bijections.
     have hβS (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
         ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-      rw [← hβ, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
+      rw [← hβ]
       infer_instance
-    exact isIso_of_isEquivalence_ofSheafMap_app β
+    exact (isIso_iff_isEquivalence_ofSheafMap_app β).2 hβS
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.
     -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations.)
     refine ofSheafMapComp β α₁ ≪≫ eqToIso (by rw [← hβ, ← h₁]; rfl) ≪≫ α_ _ _ _ ≪≫
@@ -139,17 +145,36 @@ lemma baseChange (hf : RepresentableProperty P f) {Y' : SchPseudofunctor.{u}} (g
     RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} g f) := by
   refine ⟨hf.1.baseChange g, fun T y F φ α hφ hα ↦
     hf.2 (y ≫ g) (φ ≫ twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f y) α
-      (fun S ↦ ?_) ?_⟩
-  · have := hφ S
-    rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-    infer_instance
-  · -- Both sides are morphisms into the stack of a scheme, whose fibres are discrete, so an
-    -- invertible modification between them is an equality.
+      (fun _ ↦ inferInstance) ?_⟩
+  -- Both sides are morphisms into the stack of a scheme, whose fibres are discrete, so an
+  -- invertible modification between them is an equality.
+  rw [← hα]
+  exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
+    whiskerLeftIso φ (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+
+/-- A morphism whose components are equivalences has the representable property `P` for every
+property `P` containing the isomorphisms. -/
+lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : RepresentableProperty P f := by
+  refine ⟨IsRepresentableBySpaces.of_isEquivalence f, fun T y F φ α hφ hα ↦ hP _ ?_⟩
+  -- `ofSheafMap α` is the composite of the equivalence `φ` and the base change of `f`.
+  have : IsIso α := (StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app α).2 fun S ↦ by
     rw [← hα]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-      whiskerLeftIso φ (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+    exact Pseudofunctor.StrongTrans.isEquivalence_comp_app φ (twoFiberProduct.fst.{u + 1, u} y f) S
+  -- `(sheafToPresheaf _ _).map α` is `α.hom` by definition.
+  exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty
+
+/-- A fiberwise equivalence of stacks in groupoids has the representable property `P` for every
+property `P` containing the isomorphisms. -/
+lemma StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty
+    {P : MorphismProperty SchemePresheaf.{u}} (hP : MorphismProperty.isomorphisms _ ≤ P)
+    {X Y : StackInGroupoids.{u}} {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
+    RepresentableProperty P f :=
+  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
+    (isFiberwiseEquiv_iff f).1 hf S.as.unop
+  .of_isEquivalence hP f
 
 /-- For a property `P` respecting isomorphisms, a morphism `f` has the representable property `P`
 exactly when, for every scheme `T` and every `y : h_T ⟶ Y`, the base change `T ×_Y X` has one
@@ -177,5 +202,53 @@ theorem representableProperty_iff_forall_exists {P : MorphismProperty SchemePres
     obtain ⟨β, hβ, rfl⟩ := StackInGroupoids.exists_isIso_comp_eq _ φ₁ φ hα₁ hα
     have : IsIso β.hom := (sheafToPresheaf _ _).map_isIso β
     exact (P.cancel_left_of_respectsIso β.hom α₁.hom).2 hP
+
+namespace StackInGroupoids
+
+open Limits
+
+/-- **Morphisms of sheaves.** For a property `P` respecting isomorphisms, the morphism of stacks
+induced by a morphism `g : F ⟶ G` of fppf sheaves has the representable property `P` exactly when,
+for every scheme `T` and every `t : h_T ⟶ G`, the presheaf `F ×_G h_T` is an algebraic space and its
+projection to `h_T` has `P`. -/
+theorem representableProperty_ofSheafMap_iff {P : MorphismProperty SchemePresheaf.{u}}
+    [P.RespectsIso] {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (g : F ⟶ G) :
+    RepresentableProperty P (ofSheafMap g) ↔
+      ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G.obj),
+        Spaces.IsAlgebraicSpace (pullback g.hom t) ∧ P (pullback.snd g.hom t) := by
+  -- The pullback sheaf `h_T ×_G F` presents the 2-fibre product, and its projection to `h_T` is
+  -- `F ×_G h_T ⟶ h_T` in presheaves.
+  have key {T : Scheme.{u}} (s : Scheme.fppfTopology.yoneda.obj T ⟶ G) :
+      ∃ φ : (ofSheaf (pullback s g)).toSchPseudofunctor ⟶
+          twoFiberProduct.{u + 1, u} (ofSheafMap s) (ofSheafMap g),
+        (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+          φ ≫ twoFiberProduct.fst.{u + 1, u} _ _ = ofSheafMap (pullback.fst s g) := by
+    have hp := IsPullback.of_hasPullback s g
+    exact ⟨twoFiberProduct.lift.{u + 1, u} _ _ _ _ (ofSheafMapCompIsoOfEq hp.w),
+      fun S ↦ (isPullback_iff_isEquivalence_lift_ofSheafMap_app _).1 hp S.as.unop,
+      Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+        (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _)⟩
+  have hsq {T : Scheme.{u}} (s : Scheme.fppfTopology.yoneda.obj T ⟶ G) :
+      IsPullback (pullback.snd s g).hom (pullback.fst s g).hom g.hom s.hom :=
+    ((IsPullback.of_hasPullback s g).map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
+  refine ⟨fun h T t ↦ ?_, fun h ↦ (representableProperty_iff_forall_exists _).2 fun T y ↦ ?_⟩
+  · let s : Scheme.fppfTopology.yoneda.obj T ⟶ G := ⟨t⟩
+    obtain ⟨φ, hφ, hfst⟩ := key s
+    refine ⟨?_, ?_⟩
+    · refine Spaces.IsAlgebraicSpace.of_iso (hsq s).isoPullback
+        ((isRepresentableBySpace_ofPresheaf_iff _).1 ?_)
+      rw [← ofSheaf_toSchPseudofunctor]
+      exact (isRepresentableBySpace_iff_of_isEquivalence φ).2
+        ((isRepresentableBySpaces_iff _).1 h.isRepresentableBySpaces (ofSheafMap s))
+    · rw [← (hsq s).isoPullback_inv_snd, P.cancel_left_of_respectsIso]
+      exact ((representableProperty_iff _ _).1 h).2 _ φ _ hφ hfst
+  · obtain ⟨s, rfl⟩ := exists_ofSheafMap_eq y
+    obtain ⟨φ, hφ, hfst⟩ := key s
+    obtain ⟨hA, hP⟩ := h s.hom
+    refine ⟨_, φ, _, hA.of_iso (hsq s).isoPullback.symm, hφ, hfst, ?_⟩
+    rw [← (hsq s).isoPullback_hom_snd, P.cancel_left_of_respectsIso]
+    exact hP
+
+end StackInGroupoids
 
 end TauCeti.AlgebraicGeometry

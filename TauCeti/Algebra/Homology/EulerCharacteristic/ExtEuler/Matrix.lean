@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Numerical
-public import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 
 /-!

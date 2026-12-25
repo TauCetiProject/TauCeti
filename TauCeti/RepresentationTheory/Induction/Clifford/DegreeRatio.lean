@@ -73,6 +73,7 @@ theorem exists_finrank_eq_mul_dvd_relIndex_of_liesOver_inertia (V : FDRep k N) [
     ∃ m, finrank k U = finrank k V * m ∧ m ∣ N.relIndex (inertia V) := by
   have : Nontrivial V := (FDRep.isIrreducible_of_simple V).nontrivial
   obtain ⟨ρ, β, h⟩ := exists_isProjectiveInertiaExtension V (endomorphism_simple_eq_smul_id k)
+  have hV := (FDRep.isIrreducible_of_simple V).isAbsolutelyIrreducible
   obtain ⟨f, hf⟩ := liesOver_iff.1 hU
   have : Representation.IsIrreducible U.ρ := FDRep.isIrreducible_of_simple U
   let φ : Representation.IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))) :=
@@ -83,10 +84,11 @@ theorem exists_finrank_eq_mul_dvd_relIndex_of_liesOver_inertia (V : FDRep k N) [
   let M := Representation.IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V)))
   have : Nontrivial M := ⟨φ, 0, hφ⟩
   refine ⟨finrank k M, ?_, ?_⟩
-  · rw [← (h.tensorRepEquiv U.ρ hφ).toLinearEquiv.finrank_eq, finrank_tensorProduct]
+  · have hiso := h.isotypicComponent_eq_top_of_ne_zero U.ρ hφ
+    rw [← (h.tensorRepEquiv U.ρ hV hiso).toLinearEquiv.finrank_eq, finrank_tensorProduct]
   · rw [Subgroup.relIndex, Subgroup.index_eq_card]
     exact (h.isProjectiveRep_homAction U.ρ).finrank_dvd_card
-      fun p hp => h.eq_bot_or_eq_top_of_homAction_mem U.ρ hφ p hp
+      fun p hp => h.eq_bot_or_eq_top_of_homAction_mem hV U.ρ hφ p hp
 
 /-- **The degree ratio over a normal subgroup divides the index** (Isaacs, Corollary 11.29). Let
 `N` be a normal subgroup of a finite group `G` and `W` an irreducible representation of `G`, over

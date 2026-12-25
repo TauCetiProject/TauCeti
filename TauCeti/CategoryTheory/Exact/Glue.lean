@@ -65,7 +65,7 @@ theorem conflation_shortComplex'_of_isPullback_of_isPushout {A B C' A' B' C'' : 
   have hneg : E.IsDeflation (-f') := by
     have h : (-𝟙 A') ≫ f' = -f' := by simp
     rw [← h]
-    exact E.isDeflation_comp _ _ (E.deflations.of_isIso _) hf'
+    exact E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hf'
   have hfac : biprod.map (𝟙 C') (-f') ≫ biprod.desc c g' = biprod.desc c (-(f' ≫ g')) := by
     apply biprod.hom_ext' <;> simp
   have hdef : E.IsDeflation (biprod.desc c (-(f' ≫ g'))) := by
