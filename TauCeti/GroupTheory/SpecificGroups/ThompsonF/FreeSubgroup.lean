@@ -15,14 +15,12 @@ import TauCeti.Dynamics.OrderIso.FreeSubgroup
 
 Brin and Squier proved that a group of piecewise linear homeomorphisms of an interval contains no
 free group of rank two. We deduce this for Thompson's group `F` from
-`TauCeti.isMulCommutative_of_isFreeGroup_of_injective`. The input is that an element of `F` is
-affine on each side of every point, so two elements that fix a point commute near it.
+`TauCeti.isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm`. The input is that an
+element of `F` is affine on each side of every point, so two elements that fix a point commute near
+it.
 
 ## Main results
 
-* `TauCeti.ThompsonF.exists_eventually_nhdsGE_apply_eq`,
-  `TauCeti.ThompsonF.exists_eventually_nhdsLE_apply_eq`: to the right and to the left of every
-  point, an element of `F` is affine with slope a power of `2`.
 * `TauCeti.ThompsonF.eventually_apply_apply_comm`: two elements of `F` with a common fixed point
   commute near it.
 * `TauCeti.ThompsonF.isMulCommutative_of_isFreeGroup_of_injective`: a free group that embeds in `F`
@@ -43,53 +41,6 @@ public section
 open Filter Set Topology
 
 namespace TauCeti.ThompsonF
-
-/-- Every point is the only possible subdivision point in some open interval around it. -/
-private theorem exists_Ioo_forall_eq {n : ℕ} (p : Fin n → ℝ) (x : ℝ) :
-    ∃ a b, a < x ∧ x < b ∧ ∀ i, p i ∈ Ioo a b → p i = x := by
-  have h : (range p \ {x})ᶜ ∈ 𝓝 x :=
-    ((finite_range p).subset sdiff_subset).isClosed.isOpen_compl.mem_nhds (by simp)
-  obtain ⟨a, b, hx, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 h
-  refine ⟨a, b, hx.1, hx.2, fun i hi ↦ ?_⟩
-  by_contra hne
-  exact hab hi ⟨mem_range_self i, hne⟩
-
-/-- To the right of every point, an element of `F` is affine with slope a power of `2`. -/
-theorem exists_eventually_nhdsGE_apply_eq (f : ThompsonF) (x : ℝ) :
-    ∃ k : ℤ, ∀ᶠ t in 𝓝[≥] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
-  rcases lt_or_ge x 0 with h0 | h0
-  · refine ⟨0, ?_⟩
-    filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h0)] with t ht
-    simp [apply_of_nonpos f (le_of_lt ht), apply_of_nonpos f h0.le]
-  rcases le_or_gt 1 x with h1 | h1
-  · refine ⟨0, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    simp [apply_of_one_le f (h1.trans ht), apply_of_one_le f h1]
-  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
-  obtain ⟨a, b, hax, hxb, hp⟩ := exists_Ioo_forall_eq p x
-  obtain ⟨k, hk⟩ := hf.exists_zpow_affine h0 (lt_min hxb h1) (min_le_right _ _) fun i hi ↦
-    hi.1.ne' (hp i ⟨hax.trans hi.1, hi.2.trans_le (min_le_left _ _)⟩)
-  exact ⟨k, mem_of_superset (Icc_mem_nhdsGE (lt_min hxb h1)) hk⟩
-
-/-- To the left of every point, an element of `F` is affine with slope a power of `2`. -/
-theorem exists_eventually_nhdsLE_apply_eq (f : ThompsonF) (x : ℝ) :
-    ∃ k : ℤ, ∀ᶠ t in 𝓝[≤] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
-  rcases le_or_gt x 0 with h0 | h0
-  · refine ⟨0, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    simp [apply_of_nonpos f (le_trans ht h0), apply_of_nonpos f h0]
-  rcases lt_or_ge 1 x with h1 | h1
-  · refine ⟨0, ?_⟩
-    filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h1)] with t ht
-    simp [apply_of_one_le f (le_of_lt ht), apply_of_one_le f h1.le]
-  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
-  obtain ⟨a, b, hax, hxb, hp⟩ := exists_Ioo_forall_eq p x
-  have hlt := max_lt hax h0
-  obtain ⟨k, hk⟩ := hf.exists_zpow_affine (le_max_right a 0) hlt h1 fun i hi ↦
-    hi.2.ne (hp i ⟨(le_max_left _ _).trans_lt hi.1, hi.2.trans hxb⟩)
-  refine ⟨k, mem_of_superset (Icc_mem_nhdsLE hlt) fun t ht ↦ ?_⟩
-  rw [mem_ofPred_eq, hk t ht, hk x (right_mem_Icc.2 hlt.le)]
-  ring
 
 /-- Two elements of `F` that fix a point `x` commute near `x`. -/
 theorem eventually_apply_apply_comm {f g : ThompsonF} {x : ℝ} (hf : (f : ℝ ≃o ℝ) x = x)
@@ -119,7 +70,7 @@ theorem eventually_apply_apply_comm {f g : ThompsonF} {x : ℝ} (hf : (f : ℝ �
 trivial or infinite cyclic. -/
 theorem isMulCommutative_of_isFreeGroup_of_injective {H : Type*} [Group H] [IsFreeGroup H]
     {φ : H →* ThompsonF} (hφ : Function.Injective φ) : IsMulCommutative H := by
-  refine TauCeti.isMulCommutative_of_isFreeGroup_of_injective
+  refine isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm
     (φ := ThompsonF.subtype.comp φ) (ThompsonF.subtype_injective.comp hφ) (fun a b ↦ ?_)
     fun p hp a b ↦ eventually_apply_apply_comm (hp a) (hp b)
   filter_upwards [isCompact_Icc.compl_mem_cocompact (s := Icc (0 : ℝ) 1)] with t ht
