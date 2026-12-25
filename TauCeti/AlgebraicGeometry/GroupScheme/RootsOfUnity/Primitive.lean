@@ -67,7 +67,8 @@ homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `
 * `TauCeti.GroupScheme.isPrimitiveSection_iff_isPrimitiveRoot`: the comparison with
   `IsPrimitiveRoot` over a field.
 * `TauCeti.GroupScheme.IsPrimitiveSection.natCast_residueField_ne_zero`: `N` is invertible in every
-  residue field of a base carrying a primitive section.
+  residue field of a base carrying a primitive section;
+  `TauCeti.GroupScheme.IsPrimitiveSection.isUnit_natCast`: over `Spec R`, it is a unit in `R`.
 * `TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`: a primitive section splits `μ_N`.
 * `TauCeti.GroupScheme.isOpenImmersion_left_of_forall_pow_left_apply_ne`: a homomorphism `f` from
   `μ_N` to an unramified monoid scheme is an open immersion if none of `f(ζ), …, f(ζ)^(N - 1)` meets
@@ -215,14 +216,6 @@ theorem _root_.IsPrimitiveRoot.isPrimitiveSection {ζ : K} (hζ : IsPrimitiveRoo
   rw [isPrimitiveSection_iff_isPrimitiveRoot, MulEquiv.apply_symm_apply]
   exact IsPrimitiveRoot.coe_units_iff.mp hζ
 
-/-- If `μ_N` has a primitive section over the spectrum of a field `K`, then `N` is nonzero in
-`K`. -/
-theorem IsPrimitiveSection.natCast_ne_zero
-    {ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X} (hζ : IsPrimitiveSection ζ) :
-    (N : K) ≠ 0 :=
-  (IsPrimitiveRoot.coe_units_iff.mpr <|
-    isPrimitiveSection_iff_isPrimitiveRoot.mp hζ).neZero'.out
-
 end Field
 
 /-! ### The splitting by the powers of a primitive section -/
@@ -251,7 +244,16 @@ include hζ
 
 /-- A scheme carrying a primitive section of `μ_N` has `N` nonzero in every residue field. -/
 theorem natCast_residueField_ne_zero (s : S) : (N : S.residueField s) ≠ 0 :=
-  (hζ.pullback (S.fromSpecResidueField s)).natCast_ne_zero
+  (IsPrimitiveRoot.coe_units_iff.mpr <| isPrimitiveSection_iff_isPrimitiveRoot.mp
+    (hζ.pullback (S.fromSpecResidueField s))).neZero'.out
+
+omit hζ in
+/-- If `μ_N` has a primitive section over the spectrum of a ring `R`, then `N` is a unit in `R`. -/
+theorem isUnit_natCast {R : Type u} [CommRing R]
+    {ζ : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X} (hζ : IsPrimitiveSection ζ) :
+    IsUnit (N : R) :=
+  (Scheme.isInvertibleOn_Spec_iff N (.of R)).mp <|
+    (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero N _).mpr hζ.natCast_residueField_ne_zero
 
 /-- `μ_N` is étale over a scheme carrying a primitive section. -/
 theorem etale_mu_hom : Etale (mu S N).X.hom := by

@@ -369,7 +369,7 @@ noncomputable def ofPoint :
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).1
     ofSection hζ X.val.curve (X.val.curve.toEllipticCurveGeomPointsMulEquiv.symm
       (.ofAdd X.val.point)) ((isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff _
-        hζ.natCast_ne_zero).mpr
+        hζ.isUnit_natCast.ne_zero).mpr
           ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).2)
   map_smul' C X := by
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).1
@@ -394,7 +394,7 @@ theorem ofPoint_mk {W : WeierstrassCurve F} [W.IsElliptic] {P : W.toAffine.Point
     (h : (⟨W, P⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N) :
     ofPoint hζ ⟨⟨W, P⟩, h⟩ = ofSection hζ W (W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P))
       ((W.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff
-        hζ.natCast_ne_zero).mpr
+        hζ.isUnit_natCast.ne_zero).mpr
           ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp h).2) :=
   (rfl)
 
@@ -421,7 +421,7 @@ theorem ofPoint_bijective : Function.Bijective (ofPoint (N := N) hζ) := by
       X.curve.toEllipticCurveGeomPointsMulEquiv.symm.toEquiv).surjective P
     exact ⟨⟨⟨X.curve, Q⟩, (PointedWeierstrassCurve.mem_exactOrder_iff _).mpr ⟨X.isElliptic,
       (X.curve.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff
-        hζ.natCast_ne_zero).mp hP⟩⟩,
+        hζ.isUnit_natCast.ne_zero).mp hP⟩⟩,
       hX.symm⟩
 
 /-- The marked curve given by the section with affine coordinates `(x, y)` is the one given by the

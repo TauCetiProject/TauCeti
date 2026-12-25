@@ -21,12 +21,13 @@ Where the level is invertible, a point has Drinfeld exact order precisely when i
 order in every geometric fibre. This comparison holds over arbitrary, possibly nonreduced base
 schemes and identifies the Drinfeld and naive moduli problems for points of exact order. For a point
 `P` killed by `N` the condition says that none of `P, 2P, …, (N - 1)P` meets the zero section
-(`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`), and over a field it says that `P`
-has order `N` (`EllipticCurveGeom.isOfExactOrder_iff_orderOf_eq`). For a section `[x : y : 1]` of an
+(`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`). For a section `[x : y : 1]` of an
 elliptic Weierstrass curve over a reduced ring this is a condition on the values of the division
-polynomials at `x` (`WeierstrassCurve.isOfExactOrder_affineSection_iff`). Over a separably closed
-field in which `N` is invertible, the points of exact order `N` are counted by Jordan's totient
-function `J₂(N)` (`EllipticCurveGeom.natCard_isOfExactOrder`).
+polynomials at `x` (`WeierstrassCurve.isOfExactOrder_affineSection_iff`), and for a point of an
+elliptic Weierstrass curve over a field it says that the point has order `N`
+(`WeierstrassCurve.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff`). Over a separably
+closed field in which `N` is invertible, the points of exact order `N` are counted by Jordan's
+totient function `J₂(N)` (`EllipticCurveGeom.natCard_isOfExactOrder`).
 
 ## References
 
@@ -101,14 +102,6 @@ theorem isOfExactOrder_iff_forall_pow_left_apply_ne
   -- category
   exact forall₃_congr fun k _ _ ↦ isEmpty_equalizer_one_iff (P ^ k)
 
-/-- **Exact order over a field**: over a field in which `N` is invertible, a point has exact order
-`N` exactly when its order in the group of points is `N`. -/
-theorem isOfExactOrder_iff_orderOf_eq {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
-    {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} (hN : (N : K) ≠ 0) :
-    E.IsOfExactOrder P N ↔ orderOf P = N :=
-  (isOfExactOrder_iff_isOfNaiveExactOrder fun s ↦
-    (Spec.natCast_residueField_ne_zero_iff s).mpr hN).trans isOfNaiveExactOrder_iff_orderOf_eq
-
 /-- Over a separably closed field where `N` is invertible, an elliptic curve has
 `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` points of exact order `N`, where `J₂` is Jordan's totient
 function. -/
@@ -158,7 +151,9 @@ theorem isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff {K : Type u} [
     (hN : (N : K) ≠ 0) {P : V.toAffine.Point} :
     V.toEllipticCurveGeom.IsOfExactOrder (V.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)) N ↔
       addOrderOf P = N := by
-  rw [EllipticCurveGeom.isOfExactOrder_iff_orderOf_eq hN, MulEquiv.orderOf_eq,
+  rw [EllipticCurveGeom.isOfExactOrder_iff_isOfNaiveExactOrder fun s ↦
+    (Spec.natCast_residueField_ne_zero_iff s).mpr hN,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq, MulEquiv.orderOf_eq,
     orderOf_ofAdd_eq_addOrderOf]
 
 end WeierstrassCurve
