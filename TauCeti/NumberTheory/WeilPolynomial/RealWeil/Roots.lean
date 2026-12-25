@@ -11,15 +11,17 @@ import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 
 /-!
 # The roots of the real Weil polynomial with multiplicity
 
-A symmetric polynomial `P` is the Weil lift `T ^ g * h(T + q / T)` of its real Weil polynomial `h`.
-This file compares the roots of `P` and of `h`, counted with multiplicity: the roots of `P`, sent
-to `α + q / α`, are the roots of `h`, each twice, and the multiplicity of a nonzero square root `s`
-of `q` in `P` is twice the multiplicity of `2 s` in `h`. No Weil condition on the absolute values
-of the roots is needed.
+For `0 < q`, a symmetric polynomial `P` is the Weil lift `T ^ g * h(T + q / T)` of its real Weil
+polynomial `h`. This file compares the roots of `P` and of `h`, counted with multiplicity. Over a
+field in which `q` and the leading coefficient of `P` are nonzero and `P` splits, the roots of `P`,
+sent to `α + q / α`, are the roots of `h`, each twice. In a commutative domain, the multiplicity of
+a nonzero square root `s` of `q` in `P` is twice the multiplicity of `2 s` in `h`. No Weil condition
+on the absolute values of the roots is needed.
 
 ## Main statements
 
@@ -78,17 +80,6 @@ theorem splits_of_splits_weilLift (hg : h.natDegree ≤ g) (hs : (weilLift q g h
   obtain ⟨a, -, rfl⟩ := hroot
   exact ⟨a + q / a, by rw [← hu', map_add, map_div₀]⟩
 
-/-- For `q ≠ 0`, if `X ^ 2 - u X + q` splits, then its two roots `α` satisfy `α + q / α = u`. -/
-theorem map_add_div_roots_X_sq_sub_C_mul_X_add_C (hq : q ≠ 0) {u : K}
-    (hs : (X ^ 2 - C u * X + C q).Splits) :
-    (X ^ 2 - C u * X + C q).roots.map (fun α ↦ α + q / α) = Multiset.replicate 2 u := by
-  have hdeg : (X ^ 2 - C u * X + C q).natDegree = 2 :=
-    (isMonicOfDegree_sub_add_two u q).natDegree_eq
-  rw [Multiset.eq_replicate, Multiset.card_map, ← hs.natDegree_eq_card_roots]
-  refine ⟨hdeg, fun v hv ↦ ?_⟩
-  obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.1 hv
-  exact (((sq_sub_mul_add_eq_zero_iff hq).1 (by simpa using isRoot_of_mem_roots hα)).2).symm
-
 /-- **The roots of the Weil lift, sent to `α + q / α`, are the roots of `h`, each twice**, counted
 with multiplicity: over a field, for `q ≠ 0` and `deg h = g`, when the Weil lift splits. -/
 theorem map_add_div_roots_weilLift (hq : q ≠ 0) (hg : h.natDegree = g)
@@ -109,7 +100,8 @@ theorem map_add_div_roots_weilLift (hq : q ≠ 0) (hg : h.natDegree = g)
   rw [hW] at hs ⊢
   rw [roots_C_mul _ hc, roots_multiset_prod _ hne, Multiset.bind_map, Multiset.map_bind,
     Multiset.bind_congr (g := fun u ↦ Multiset.replicate 2 u) fun u hu ↦
-      map_add_div_roots_X_sq_sub_C_mul_X_add_C hq <| hs.of_dvd (mul_ne_zero (C_ne_zero.2 hc) hprod)
+      Polynomial.map_add_div_roots_X_sq_sub_C_mul_X_add_C hq <|
+        hs.of_dvd (mul_ne_zero (C_ne_zero.2 hc) hprod)
         (dvd_mul_of_dvd_right (Multiset.dvd_prod (Multiset.mem_map_of_mem _ hu)) _)]
   simp only [Multiset.replicate_succ, Multiset.replicate_zero, Multiset.cons_zero,
     Multiset.bind_cons, Multiset.map_id', two_nsmul]

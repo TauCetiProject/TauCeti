@@ -458,9 +458,35 @@ theorem meanENormSnd_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ →
   congr 1 with t
   by_cases ht : t ∈ s <;> simp [ht]
 
+/-- Restricting `u` to a measurable set does not increase its first weighted norm. -/
+theorem meanENormFst_indicator_le {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ (s.indicator u) ≤ C.meanENormFst θ p₀ u :=
+  (meanENormFst_indicator hs u).trans_le (eLpNorm_restrict_le _ _ _ _)
+
+/-- Restricting `u` to a measurable set does not increase its second weighted norm. -/
+theorem meanENormSnd_indicator_le {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ (s.indicator u) ≤ C.meanENormSnd θ p₁ u :=
+  (meanENormSnd_indicator hs u).trans_le (eLpNorm_restrict_le _ _ _ _)
+
+/-- The first weighted norm of the restriction of `u` to a measurable set is monotone in the
+set. -/
+theorem meanENormFst_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (hst : s ⊆ t)
+    (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ (s.indicator u) ≤ C.meanENormFst θ p₀ (t.indicator u) := by
+  rw [← inter_eq_self_of_subset_left hst, ← indicator_indicator]
+  exact meanENormFst_indicator_le hs _
+
+/-- The second weighted norm of the restriction of `u` to a measurable set is monotone in the
+set. -/
+theorem meanENormSnd_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (hst : s ⊆ t)
+    (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ (s.indicator u) ≤ C.meanENormSnd θ p₁ (t.indicator u) := by
+  rw [← inter_eq_self_of_subset_left hst, ← indicator_indicator]
+  exact meanENormSnd_indicator_le hs _
+
 /-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-private theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
+theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
     (h₀ : C.meanENormFst θ p₀ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormFst θ p₀
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
@@ -477,7 +503,7 @@ private theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
 
 /-- For a finite exponent `p₁`, the second weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-private theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
+theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
     (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormSnd θ p₁
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
@@ -1068,9 +1094,9 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
     exact hu.add (hu.indicator measurableSet_Icc).neg
   -- The truncated parts are dominated by `u`, and at least one of their norms tends to zero.
   have hA : ∀ n, C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ≤ C.meanENormFst θ p₀ u := fun n ↦
-    (meanENormFst_indicator (hS n) u).trans_le (eLpNorm_restrict_le _ _ _ _)
+    meanENormFst_indicator_le (hS n) u
   have hB : ∀ n, C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ≤ C.meanENormSnd θ p₁ u := fun n ↦
-    (meanENormSnd_indicator (hS n) u).trans_le (eLpNorm_restrict_le _ _ _ _)
+    meanENormSnd_indicator_le (hS n) u
   have hθ₀ : 0 < 1 - θ := sub_pos.2 hθ.2
   have hlim : Tendsto (fun n ↦ C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
       C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by

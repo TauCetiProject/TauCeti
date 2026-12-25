@@ -32,6 +32,10 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
   is `x ^ g * h(x + y)`; `TauCeti.eval_weilLift` is the form for `x`, `y` in the coefficient ring.
 * `TauCeti.weilLift_C`, `TauCeti.weilLift_one`, `TauCeti.weilLift_add`, `TauCeti.weilLift_C_mul`,
   `TauCeti.weilLift_sum`: the Weil lift of a constant `a` is `a X ^ g`, and the Weil lift is linear.
+  Over a commutative ring, `TauCeti.weilLift_neg` and `TauCeti.weilLift_sub` treat negation and
+  subtraction.
+* `TauCeti.weilLift_monomial`, `TauCeti.weilLift_X_pow`, `TauCeti.weilLift_X`: the Weil lifts of
+  `a T ^ i` and `T ^ i` for `i ≤ g`, and of `T` for `g ≠ 0`.
 * `TauCeti.monic_weilLift`: if the coefficient of `X ^ g` in `h` is `1`, the Weil lift is monic.
 * `TauCeti.coeff_weilLift_add_natDegree`: if `deg h ≤ g`, the coefficient of `X ^ (g + deg h)`
   in the Weil lift is the leading coefficient of `h`.
@@ -101,11 +105,24 @@ theorem weilLift_sum {ι : Type*} (q : R) (g : ℕ) (s : Finset ι) (h : ι → 
   simp only [weilLift_eq_aeval_homogenize, homogenize_finsetSum, map_sum]
 
 /-- The Weil lift of a monomial `a T ^ i` with `i ≤ g` is `a (X ^ 2 + q) ^ i X ^ (g - i)`. -/
+@[simp]
 theorem weilLift_monomial (q : R) {g i : ℕ} (hi : i ≤ g) (a : R) :
     weilLift q g (monomial i a) = C a * (X ^ 2 + C q) ^ i * X ^ (g - i) := by
   rw [← C_mul_X_pow_eq_monomial, weilLift_C_mul, weilLift_eq_aeval_homogenize,
     homogenize_X_pow hi]
   simp [mul_assoc]
+
+/-- The Weil lift of `T ^ i` with `i ≤ g` is `(X ^ 2 + q) ^ i X ^ (g - i)`. -/
+@[simp]
+theorem weilLift_X_pow (q : R) {g i : ℕ} (hi : i ≤ g) :
+    weilLift q g (X ^ i) = (X ^ 2 + C q) ^ i * X ^ (g - i) := by
+  rw [X_pow_eq_monomial, weilLift_monomial q hi, C_1, one_mul]
+
+/-- The Weil lift of `T` in a degree `g ≠ 0` is `(X ^ 2 + q) X ^ (g - 1)`. -/
+@[simp]
+theorem weilLift_X (q : R) {g : ℕ} (hg : g ≠ 0) :
+    weilLift q g X = (X ^ 2 + C q) * X ^ (g - 1) := by
+  simpa using weilLift_X_pow q (Nat.one_le_iff_ne_zero.2 hg)
 
 /-- The Weil lift of a constant `a` is `a X ^ g`. -/
 @[simp]
@@ -241,9 +258,21 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- The Weil lift commutes with negation. -/
+@[simp]
+theorem weilLift_neg (q : R) (g : ℕ) (h : R[X]) : weilLift q g (-h) = -weilLift q g h := by
+  simp only [weilLift_eq_aeval_homogenize, homogenize_neg, map_neg]
+
+/-- The Weil lift commutes with subtraction. -/
+@[simp]
+theorem weilLift_sub (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
+    weilLift q g (h₁ - h₂) = weilLift q g h₁ - weilLift q g h₂ := by
+  simp only [weilLift_eq_aeval_homogenize, homogenize_sub, map_sub]
+
 /-- The Weil lift of the linear factor `X - u` in degree `1` is `X ^ 2 - u X + q`. -/
 theorem weilLift_X_sub_C (q u : R) : weilLift q 1 (X - C u) = X ^ 2 - C u * X + C q := by
-  simp [weilLift_def, sum_range_succ, coeff_X, coeff_C]
+  rw [weilLift_sub, weilLift_X q one_ne_zero, weilLift_C, Nat.sub_self, pow_zero, mul_one,
+    pow_one]
   ring
 
 /-- **The Weil lift of a product of linear factors** `∏ (X - u)`, in the degree given by the number

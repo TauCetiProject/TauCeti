@@ -301,6 +301,19 @@ theorem formDualComplexEval_comp_formDualComplexMap_formDualComplexEval :
     formDualComplex_XIsoOfEq_hom_apply]
   simp [Units.smul_def, smul_smul, ← Units.val_mul, ← LinearMap.comp_apply, ← ModuleCat.hom_comp]
 
+/-- The dual of the inverse bidual map is the bidual map of the dual complex. -/
+@[simp]
+theorem formDualComplexMap_inv_formDualComplexEval [IsIso (J.formDualComplexEval K)] :
+    J.formDualComplexMap (inv (J.formDualComplexEval K)) =
+      J.formDualComplexEval (J.formDualComplex K) := by
+  calc
+    _ = (J.formDualComplexEval (J.formDualComplex K) ≫ J.formDualComplexMap
+        (J.formDualComplexEval K)) ≫ J.formDualComplexMap (inv (J.formDualComplexEval K)) := by
+      rw [formDualComplexEval_comp_formDualComplexMap_formDualComplexEval, Category.id_comp]
+    _ = _ := by
+      rw [Category.assoc, ← formDualComplexMap_comp, IsIso.inv_hom_id,
+        formDualComplexMap_id, Category.comp_id]
+
 /-- The component of the bidual map in degree `p` is bijective exactly when coefficient evaluation
 `C_p → DDC_p` is. -/
 theorem bijective_formDualComplexEval_f_iff (p : ℤ) :
