@@ -81,10 +81,18 @@ theorem symFunctor_map_apply {d : ℕ} {α β : Type w} (f : α ⟶ β) (s : Sym
     (symFunctor d).map f s = Sym.map f s :=
   (rfl)
 
+/-- The functor of unordered tuples applies a map to each entry of an ordering.
+
+This is not a `simp` lemma: `symFunctor_map_apply` and `Sym.map_ofFn` already simplify the left
+side. -/
+theorem symFunctor_map_ofFn {d : ℕ} {α β : Type w} (f : α ⟶ β) (x : Fin d → α) :
+    (symFunctor d).map f (Sym.ofFn x) = Sym.ofFn (f ∘ x) := by
+  rw [symFunctor_map_apply, Sym.map_ofFn]
+
 /-- The projection from ordered to unordered tuples. -/
 def symFunctor.π (d : ℕ) : tupleFunctor.{w} d ⟶ symFunctor d where
   app _ := ↾Sym.ofFn
-  naturality _ _ f := by ext x; exact (Sym.map_ofFn f x).symm
+  naturality _ _ f := by ext x; exact (symFunctor_map_ofFn f x).symm
 
 /-- The projection from ordered to unordered tuples forgets the order. -/
 @[simp]
@@ -127,6 +135,15 @@ def tupleFunctor.isLimit :
 
 namespace symFunctor
 
+variable (F) in
+/-- The functor `X ↦ Sym (F(X)) d` applies `F(g)` to each entry of an ordering.
+
+This is not a `simp` lemma: `Functor.comp_map`, `symFunctor_map_apply` and `Sym.map_ofFn` already
+simplify the left side. -/
+theorem comp_map_ofFn {X Y : D} (g : X ⟶ Y) (x : Fin d → F.obj X) :
+    (F ⋙ symFunctor d).map g (Sym.ofFn x) = Sym.ofFn (F.map g ∘ x) := by
+  rw [Functor.comp_map, symFunctor_map_ofFn]
+
 /-- An invariant map takes the same value on each ordering of an unordered tuple. -/
 private theorem app_choose {f : F ⋙ tupleFunctor d ⟶ G}
     (hf : ∀ (X : D) (x : Fin d → F.obj X) (σ : Equiv.Perm (Fin d)),
@@ -146,8 +163,8 @@ noncomputable def desc (f : F ⋙ tupleFunctor d ⟶ G)
     ext s
     obtain ⟨x, rfl⟩ := Sym.ofFn_surjective s
     calc
-      f.app Y (Sym.ofFn_surjective (Sym.map (F.map g) (Sym.ofFn x))).choose
-        = f.app Y (F.map g ∘ x) := by rw [Sym.map_ofFn, app_choose hf]
+      f.app Y (Sym.ofFn_surjective ((F ⋙ symFunctor d).map g (Sym.ofFn x))).choose
+        = f.app Y (F.map g ∘ x) := by rw [comp_map_ofFn, app_choose hf]
       _ = G.map g (f.app X x) := NatTrans.naturality_apply f g x
       _ = G.map g (f.app X (Sym.ofFn_surjective (Sym.ofFn x)).choose) := by rw [app_choose hf]
 

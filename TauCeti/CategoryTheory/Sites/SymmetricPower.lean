@@ -98,6 +98,14 @@ theorem π_app_comp_perm (X : Cᵒᵖ) (x : Fin d → F.obj X) (σ : Equiv.Perm 
     rw [π_app_apply, π_app_apply, Sym.ofFn_comp_perm]
   exact h
 
+/-- Restricting the class of an ordered tuple restricts each entry. -/
+@[simp]
+theorem map_π_app {X Y : Cᵒᵖ} (f : X ⟶ Y) (x : Fin d → F.obj X) :
+    dsimp% (symmetricPowerSheaf J F d).obj.map f ((π J F d).app X x) =
+      (π J F d).app Y (F.map f ∘ x) :=
+  (NatTrans.naturality_apply (π J F d) f x).symm.trans
+    (congrArg ((π J F d).app Y) (tupleFunctor_map_apply (F.map f) x))
+
 /-- **The universal property of the symmetric power.** Maps from `Fᵈ/Σ_d` to a sheaf are the
 natural maps from `Fᵈ` that are invariant under permutations of the entries. -/
 def homEquiv (G : Sheaf J (Type w)) :
@@ -140,26 +148,42 @@ variable {F F' F'' : Cᵒᵖ ⥤ Type w}
 def map (φ : F ⟶ F') (d : ℕ) : symmetricPowerSheaf J F d ⟶ symmetricPowerSheaf J F' d :=
   (presheafToSheaf J (Type w)).map (Functor.whiskerRight φ (symFunctor d))
 
+/-- The induced map is the sheafification of the map of presheaves of unordered tuples. -/
+theorem map_def (φ : F ⟶ F') (d : ℕ) :
+    map J φ d = (presheafToSheaf J (Type w)).map (Functor.whiskerRight φ (symFunctor d)) :=
+  (rfl)
+
+/-- The unit of sheafification is compatible with the induced maps. -/
+@[reassoc (attr := simp)]
+theorem toSheafify_map (φ : F ⟶ F') (d : ℕ) :
+    toSheafify J (F ⋙ symFunctor d) ≫ (map J φ d).hom =
+      Functor.whiskerRight φ (symFunctor d) ≫ toSheafify J (F' ⋙ symFunctor d) := by
+  rw [map_def, toSheafify_naturality]
+
 /-- The induced map applies `φ` to each entry of an ordered tuple. -/
 @[reassoc (attr := simp)]
 theorem π_map (φ : F ⟶ F') (d : ℕ) :
     π J F d ≫ (map J φ d).hom = Functor.whiskerRight φ (tupleFunctor d) ≫ π J F' d := by
-  rw [π_def, π_def, Category.assoc,
-    ← Functor.whiskerLeft_comp_whiskerRight_assoc]
-  exact congrArg (Functor.whiskerLeft F (symFunctor.π d) ≫ ·)
-    (toSheafify_naturality J (Functor.whiskerRight φ (symFunctor d))).symm
+  rw [π_def, π_def, Category.assoc, toSheafify_map,
+    Functor.whiskerLeft_comp_whiskerRight_assoc]
+
+/-- The induced map sends the class of an ordered tuple to the class of its image under `φ`. -/
+@[simp]
+theorem map_app_π_app (φ : F ⟶ F') (d : ℕ) (X : Cᵒᵖ) (x : Fin d → F.obj X) :
+    dsimp% (map J φ d).hom.app X ((π J F d).app X x) = (π J F' d).app X (φ.app X ∘ x) :=
+  congr($(π_map J φ d).app X x)
 
 variable (F) in
 /-- The identity of `F` induces the identity. -/
 @[simp]
 theorem map_id (d : ℕ) : map J (𝟙 F) d = 𝟙 (symmetricPowerSheaf J F d) := by
-  rw [map, Functor.whiskerRight_id', CategoryTheory.Functor.map_id]
+  rw [map_def, Functor.whiskerRight_id', CategoryTheory.Functor.map_id]
 
 /-- Induced maps of symmetric powers compose. -/
 @[reassoc]
 theorem map_comp (φ : F ⟶ F') (ψ : F' ⟶ F'') (d : ℕ) :
     map J (φ ≫ ψ) d = map J φ d ≫ map J ψ d := by
-  rw [map, Functor.whiskerRight_comp, Functor.map_comp, ← map, ← map]
+  rw [map_def, map_def, map_def, Functor.whiskerRight_comp, Functor.map_comp]
 
 end map
 
@@ -183,9 +207,11 @@ theorem π_app_eq_iff {X : Cᵒᵖ} {x y : Fin d → F.obj X} :
   have key {Y : C} (f : Y ⟶ X.unop) :
       Presheaf.equalizerSieve (F := F ⋙ symFunctor d) (Sym.ofFn x) (Sym.ofFn y) f ↔
         ∃ σ : Equiv.Perm (Fin d), ∀ i, F.map f.op (x (σ i)) = F.map f.op (y i) := by
-    refine (Presheaf.equalizerSieve_apply _ _ _ f).to_iff.trans <|
-      (Eq.congr (Sym.map_ofFn (F.map f.op) x) (Sym.map_ofFn (F.map f.op) y)).trans ?_
-    simp only [Sym.ofFn_eq_ofFn_iff, funext_iff, Function.comp_apply]
+    -- `rw` cannot use `equalizerSieve_apply` and `Sym.ofFn_eq_ofFn_iff` here: the type
+    -- `(F ⋙ symFunctor d).obj X` is `Sym (F.obj X) d` only after `symFunctor` unfolds.
+    refine (Presheaf.equalizerSieve_apply _ _ _ f).to_iff.trans ?_
+    rw [symFunctor.comp_map_ofFn, symFunctor.comp_map_ofFn]
+    exact Sym.ofFn_eq_ofFn_iff.trans <| by simp only [funext_iff, Function.comp_apply]
   rw [π_app_apply, π_app_apply]
   exact (Presheaf.app_eq_iff_equalizerSieve_mem J (toSheafify J (F ⋙ symFunctor d))
     ((symmetricPowerSheaf J F d).isSheaf_obj_comp (forget (Type w))).isSeparated _ _).trans
@@ -197,15 +223,11 @@ end
 /-- The sheaf `F⁰/Σ_0` is terminal. -/
 def isTerminalZero [HasWeakSheafify J (Type w)] (F : Cᵒᵖ ⥤ Type w) :
     IsTerminal (symmetricPowerSheaf J F 0) :=
-  have hsub (X : Cᵒᵖ) : Subsingleton ((F ⋙ symFunctor 0).obj X) :=
-    inferInstanceAs (Subsingleton (Sym (F.obj X) 0))
-  have hF : Presheaf.IsSheaf J (F ⋙ symFunctor 0) :=
-    (isSheaf_iff_isSheaf_of_type J _).2 fun _ _ _ _ _ ↦
-      ⟨(Sym.nil : Sym _ 0), fun _ _ _ ↦ (hsub _).elim _ _, fun _ _ ↦ (hsub _).elim _ _⟩
-  IsTerminal.ofIso
-    (IsTerminal.isTerminalOfObj (sheafToPresheaf J (Type w)) ⟨F ⋙ symFunctor 0, hF⟩
-      (symFunctor.isTerminalZero F))
-    (sheafificationIso ⟨F ⋙ symFunctor 0, hF⟩)
+  IsTerminal.ofIso (Sheaf.isTerminalTerminal J Types.isTerminalPUnit) <|
+    sheafificationIso (Sheaf.terminal J Types.isTerminalPUnit) ≪≫
+      (presheafToSheaf J (Type w)).mapIso
+        ((Functor.isTerminalConst _ Types.isTerminalPUnit).uniqueUpToIso
+          (symFunctor.isTerminalZero F))
 
 end symmetricPowerSheaf
 
