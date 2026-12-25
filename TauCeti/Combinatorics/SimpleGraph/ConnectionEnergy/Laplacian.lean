@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.ConnectionEnergy.Defect
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 
 /-!
 # Connection energies, vertex degrees and graph Laplacians
@@ -80,17 +81,6 @@ section Scalar
 
 variable [DecidableEq V]
 
-omit [Fintype V] [DecidableRel G.Adj] [DecidableEq V] in
-/-- The links on an edge act trivially on the scalar matrices. -/
-private theorem mul_smul_one_mul_conjTranspose (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
-    (c : 𝕜) : A i j * (c • 1) * (A i j)ᴴ = c • 1 := by
-  rw [mul_smul_one, smul_mul_assoc, hA.mul_conjTranspose_self h]
-
-/-- The squared Frobenius norm of a real scalar matrix. -/
-private theorem frobenius_norm_sq_ofReal_smul_one (c : ℝ) :
-    ‖(c : 𝕜) • (1 : Matrix n n 𝕜)‖ ^ 2 = Fintype.card n * c ^ 2 := by
-  simp [frobenius_norm_sq_eq_sum_norm_sq, Matrix.one_apply, apply_ite]
-
 /-- The connection energy of a field of real scalar matrices `d i • 1` is the quadratic form
 `dᵀ L d` of the Laplacian, times the size of the fibre. -/
 theorem connectionEnergy_ofReal_smul_one (hA : G.IsLinkFamily A) (d : V → ℝ) :
@@ -99,7 +89,7 @@ theorem connectionEnergy_ofReal_smul_one (hA : G.IsLinkFamily A) (d : V → ℝ)
   rw [dotProduct_mulVec_lapMatrix_self, mul_sum]
   refine hA.connectionEnergy_eq_sum_edgeFinset _ fun i j h ↦ .inl ?_
   rw [hA.mul_smul_one_mul_conjTranspose h, ← sub_smul, ← RCLike.ofReal_sub,
-    frobenius_norm_sq_ofReal_smul_one, Sym2.lift_mk]
+    frobenius_norm_sq_smul_one, RCLike.norm_ofReal, sq_abs, Sym2.lift_mk]
 
 /-- The opposite energy of a field of real scalar matrices `d i • 1` is the quadratic form
 `dᵀ Q d` of the signless Laplacian, times the size of the fibre. -/
@@ -109,19 +99,9 @@ theorem oppositeEnergy_ofReal_smul_one (hA : G.IsLinkFamily A) (d : V → ℝ) :
   rw [dotProduct_mulVec_signlessLapMatrix_self, mul_sum]
   refine hA.oppositeEnergy_eq_sum_edgeFinset _ fun i j h ↦ .inl ?_
   rw [hA.mul_smul_one_mul_conjTranspose h, ← add_smul, ← RCLike.ofReal_add,
-    frobenius_norm_sq_ofReal_smul_one, Sym2.lift_mk]
+    frobenius_norm_sq_smul_one, RCLike.norm_ofReal, sq_abs, Sym2.lift_mk]
 
 variable [Unique n] {D : V → Matrix n n 𝕜}
-
-omit [Fintype V] [Fintype n] [DecidableEq V] in
-/-- A Hermitian field with one-dimensional fibres is the field of scalar matrices of the real
-parts of its entries. -/
-private theorem eq_ofReal_re_smul_one (hD : ∀ i, (D i).IsHermitian) :
-    D = fun i ↦ (RCLike.re (D i default default) : 𝕜) • 1 := by
-  funext i
-  ext a b
-  rw [Unique.eq_default a, Unique.eq_default b, Matrix.smul_apply, one_apply_eq, smul_eq_mul,
-    mul_one, (hD i).coe_re_apply_self]
 
 /-- **The Laplacian form as a connection energy.** For one-dimensional fibres, the connection
 energy of a Hermitian field with entries `d i` is `dᵀ L d`, whatever the links. -/
@@ -130,7 +110,9 @@ theorem connectionEnergy_eq_dotProduct_mulVec_lapMatrix (hA : G.IsLinkFamily A)
     G.connectionEnergy A D =
       (fun i ↦ RCLike.re (D i default default)) ⬝ᵥ
         (G.lapMatrix ℝ *ᵥ fun i ↦ RCLike.re (D i default default)) := by
-  conv_lhs => rw [eq_ofReal_re_smul_one hD]
+  have hD' i := (hD i).eq_algebraMap_re.trans <|
+    (Algebra.algebraMap_eq_smul_one _).trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) _ _)
+  conv_lhs => rw [funext hD']
   rw [hA.connectionEnergy_ofReal_smul_one, Fintype.card_unique, Nat.cast_one, one_mul]
 
 /-- **The signless Laplacian form as an opposite energy.** For one-dimensional fibres, the
@@ -140,7 +122,9 @@ theorem oppositeEnergy_eq_dotProduct_mulVec_signlessLapMatrix (hA : G.IsLinkFami
     G.oppositeEnergy A D =
       (fun i ↦ RCLike.re (D i default default)) ⬝ᵥ
         (G.signlessLapMatrix ℝ *ᵥ fun i ↦ RCLike.re (D i default default)) := by
-  conv_lhs => rw [eq_ofReal_re_smul_one hD]
+  have hD' i := (hD i).eq_algebraMap_re.trans <|
+    (Algebra.algebraMap_eq_smul_one _).trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) _ _)
+  conv_lhs => rw [funext hD']
   rw [hA.oppositeEnergy_ofReal_smul_one, Fintype.card_unique, Nat.cast_one, one_mul]
 
 end Scalar
