@@ -142,7 +142,7 @@ theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u)
 
 /-- **A nonnegative harmonic function vanishing at one state vanishes almost everywhere** for a
 measure `φ` with respect to which `κ` is irreducible (every `φ`-positive set of states is reached
-from that state with positive probability), provided the function is measurable and integrable for
+from every state with positive probability), provided the function is measurable and integrable for
 every `n`-step law, as bounded measurable functions are. -/
 theorem IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero {φ : Measure α}
     [IsIrreducible φ κ] (hu : κ.IsHarmonic u) (hum : Measurable u)

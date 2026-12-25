@@ -223,15 +223,6 @@ theorem _root_.ProbabilityTheory.Kernel.measurable_markovChainLaw_dirac :
   rw [h]
   exact κ.markovChainKernel.measurable
 
-/-- **Expectations depend measurably on the starting state.** For a strongly measurable function
-`f` of the path, the expectation of `f` for the chain started at `x` is a strongly measurable
-function of `x`. -/
-theorem _root_.MeasureTheory.StronglyMeasurable.integral_markovChainLaw_dirac {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : (ℕ → α) → E} (hf : StronglyMeasurable f) :
-    StronglyMeasurable fun x => ∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ := by
-  simpa only [Kernel.markovChainKernel_apply] using
-    hf.integral_kernel (κ := κ.markovChainKernel)
-
 /-- **The chain starts from its initial law.** -/
 @[simp]
 theorem markovChainLaw_map_eval_zero :
