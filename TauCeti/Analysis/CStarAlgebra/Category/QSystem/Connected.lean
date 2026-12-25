@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.CStarAlgebra.Category.QSystem
 public import TauCeti.CategoryTheory.Dagger.Frobenius.Connected
+import TauCeti.Analysis.CStarAlgebra.Category.Order
 
 /-!
 # Connected Q-systems in C*-tensor categories
