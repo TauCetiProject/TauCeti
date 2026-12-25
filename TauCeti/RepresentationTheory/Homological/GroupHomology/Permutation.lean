@@ -158,13 +158,13 @@ theorem map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor (x 
     map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n ≫
         map (MonoidHom.id G) (permutationAugmentationTensor X M) n =
       map (stabilizer G x).subtype (𝟙 (res (stabilizer G x).subtype M)) n := by
+  have h : stabilizerSingleTensorHom x M ≫
+      (resFunctor (stabilizer G x).subtype).map (permutationAugmentationTensor X M) = 𝟙 _ := by
+    ext m
+    simp
   rw [← map_comp]
-  refine map_congr rfl (LinearMap.ext fun m ↦ ?_) n
-  have h : (permutationAugmentationTensor X M).hom (MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m) =
-      m := by simp
-  -- In the goal the projection is coerced through `Rep.res`, where the lemma does not fire. It is
-  -- excluded so that `simp` brings `h` to the same form instead of closing it.
-  simpa [-permutationAugmentationTensor_hom_tmul] using h
+  -- restriction along the identity of `G` is the identity by definition, see `Rep.resMap_id`
+  exact map_congr rfl congr(($h).hom.toLinearMap) n
 
 /-- The unit `k ⟶ Res Ind k` of induction from the stabilizer of `x`, followed by
 `TauCeti.indTrivialIsoOfIsPretransitive`, is `r ↦ r • [x]`. -/
@@ -271,7 +271,7 @@ theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
   have hi : conjCoresHom (stabilizer G y) (stabilizer G x).subtype 1 h' = Subgroup.inclusion h :=
     MonoidHom.ext fun s ↦ Subtype.ext (by simp)
   rw [map_stabilizerSingleHom_comp_map_of_smul F 1 (by rw [hF, one_smul]) h']
-  exact congrArg (· ≫ _) (map_congr hi (by ext; simp) n)
+  exact congrArg (· ≫ _) (map_trivial_congr k hi n)
 
 /-- **Naturality of Shapiro's lemma with named stabilizers.** Let `F : k[X] ⟶ k[Y]` be a morphism
 of permutation representations sending `[x]` to `[g • y]`, let `e : Stab x ≃* H` and
@@ -298,7 +298,7 @@ theorem ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom [IsPretransitive G X
     ofMulActionStabilizerEquivIso_inv, Category.assoc,
     map_stabilizerSingleHom_comp_map_of_smul F g hF h, map_trivial_comp_map_assoc,
     map_trivial_comp_map_assoc]
-  exact congrArg (· ≫ _) (map_congr hc (by ext; simp) n)
+  exact congrArg (· ≫ _) (map_trivial_congr k hc n)
 
 end groupHomology
 

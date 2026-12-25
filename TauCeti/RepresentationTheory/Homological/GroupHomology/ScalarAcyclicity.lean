@@ -61,63 +61,41 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Rep Multiplicative
+open CategoryTheory Limits Rep Multiplicative Representation
 open scoped Finset
 
 universe u
 
 namespace TauCeti.groupHomology
 
-variable {k L U W : Type u} {R : Type*} [CommRing k] [Semiring R] [Group L]
-  [AddCommGroup U] [Module R U] [AddCommGroup W] [Module R W]
-
-section Map
-
-variable {ρ : Representation R L U} {σ : Representation R L W}
-
-/-- An additive map `f : U → W` commuting with the actions of `L` induces a homomorphism
-`U ⋊ L → W ⋊ L`. -/
-private def semidirectMap (f : U →+ W) (hf : ∀ l u, f (ρ l u) = σ l (f u)) :
-    Multiplicative U ⋊[ρ.toMulAut] L →* Multiplicative W ⋊[σ.toMulAut] L :=
-  SemidirectProduct.map f.toMultiplicative (MonoidHom.id L)
-    fun l ↦ MonoidHom.ext fun u ↦ toAdd.injective (by simp [hf])
-
-private theorem semidirectMap_left (f : U →+ W) (hf : ∀ l u, f (ρ l u) = σ l (f u))
-    (g : Multiplicative U ⋊[ρ.toMulAut] L) :
-    (semidirectMap f hf g).left = ofAdd (f g.left.toAdd) := by
-  rfl
-
-private theorem semidirectMap_right (f : U →+ W) (hf : ∀ l u, f (ρ l u) = σ l (f u))
-    (g : Multiplicative U ⋊[ρ.toMulAut] L) : (semidirectMap f hf g).right = g.right := by
-  rfl
-
-end Map
+variable {k L U : Type u} {R : Type*} [CommRing k] [Semiring R] [Group L]
+  [AddCommGroup U] [Module R U]
 
 variable (ρ : Representation R L U)
 
 /-- The endomorphism `(u, l) ↦ (c • u, l)` of `U ⋊ L`. -/
 private def smulHom (c : R) :
     Multiplicative U ⋊[ρ.toMulAut] L →* Multiplicative U ⋊[ρ.toMulAut] L :=
-  semidirectMap (DistribSMul.toAddMonoidHom U c) fun l u ↦ by simp
+  semidirectProductMap (DistribSMul.toAddMonoidHom U c) fun l u ↦ by simp
 
 /-- The endomorphism of `U^ι ⋊ L` replacing the coordinates in `I` by `0`. -/
 private def killHom {ι : Type u} [DecidableEq ι] (I : Finset ι) :
     Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L →*
       Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L :=
-  semidirectMap (.pi fun i ↦ if i ∈ I then 0 else Pi.evalAddMonoidHom _ i) fun l u ↦ by
+  semidirectProductMap (.pi fun i ↦ if i ∈ I then 0 else Pi.evalAddMonoidHom _ i) fun l u ↦ by
     ext i
     by_cases hi : i ∈ I <;> simp [hi]
 
 private theorem killHom_left {ι : Type u} [DecidableEq ι] (I : Finset ι)
     (g : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L) (i : ι) :
     (killHom ρ I g).left.toAdd i = if i ∈ I then 0 else g.left.toAdd i := by
-  rw [killHom, semidirectMap_left, toAdd_ofAdd, AddMonoidHom.pi_apply]
+  rw [killHom, semidirectProductMap_left, toAdd_ofAdd, AddMonoidHom.pi_apply]
   split_ifs <;> simp
 
 private theorem killHom_right {ι : Type u} [DecidableEq ι] (I : Finset ι)
     (g : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L) :
     (killHom ρ I g).right = g.right :=
-  semidirectMap_right ..
+  semidirectProductMap_right ..
 
 /-- The subgroup of `U^ι ⋊ L` where the `i`-th coordinate vanishes. -/
 private def coordSubgroup {ι : Type u} (i : ι) :
@@ -178,7 +156,7 @@ private theorem sum_map_eq_zero_of_factor {G H : Type u} [Group G] [Group H] {V 
   refine (Finset.sum_congr rfl fun a _ ↦ ?_).trans h
   rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, groupHomology.map_trivial_comp_map,
     groupHomology.map_trivial_comp_map]
-  exact congrArg _ (_root_.groupHomology.map_congr (hf a) (by ext; simp) n)
+  exact congrArg _ (groupHomology.map_trivial_congr V (hf a) n)
 
 /-- The maps induced on `Hₙ(U ⋊ L, V)` by the scalars of `U` are a polynomial function of the
 scalar: their alternating sums over the partial sums of more than `n` scalars vanish. -/
@@ -188,14 +166,14 @@ private theorem sum_map_smulHom {ι : Type u} [Fintype ι] [DecidableEq ι] (V :
       (isIntertwiningMap_trivial (R := k) V (smulHom ρ (∑ i ∈ Iᶜ, a i))).toRes n = 0 := by
   let d : Multiplicative U ⋊[ρ.toMulAut] L →*
       Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L :=
-    semidirectMap (.pi fun i ↦ DistribSMul.toAddMonoidHom U (a i)) fun l u ↦ by ext; simp
+    semidirectProductMap (.pi fun i ↦ DistribSMul.toAddMonoidHom U (a i)) fun l u ↦ by ext; simp
   let s : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L →*
       Multiplicative U ⋊[ρ.toMulAut] L :=
-    semidirectMap (∑ i, Pi.evalAddMonoidHom _ i) fun l u ↦ by simp
+    semidirectProductMap (∑ i, Pi.evalAddMonoidHom _ i) fun l u ↦ by simp
   refine sum_map_eq_zero_of_factor d s (fun I ↦ ?_) (sum_map_killHom ρ V hn)
   refine MonoidHom.ext fun g ↦ SemidirectProduct.ext (toAdd.injective ?_)
-    (by simp [s, d, smulHom, semidirectMap_right, killHom_right])
-  simp only [MonoidHom.comp_apply, s, d, smulHom, semidirectMap_left, toAdd_ofAdd,
+    (by simp [s, d, smulHom, killHom_right])
+  simp only [MonoidHom.comp_apply, s, d, smulHom, semidirectProductMap_left, toAdd_ofAdd,
     DistribSMul.toAddMonoidHom_apply, _root_.sum_apply, Pi.evalAddMonoidHom_apply,
     killHom_left, AddMonoidHom.pi_apply, Finset.sum_smul]
   simp [Finset.sum_ite, Finset.filter_notMem_eq_sdiff, Finset.compl_eq_univ_sdiff]
@@ -219,8 +197,8 @@ private theorem map_smulHom_zero (hρ : ∀ c : Rˣ, ∃ z ∈ Subgroup.center L
     (fun v ↦ (LinearMap.congr_fun
       (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) v).trans (by simp)) n
   refine SemidirectProduct.ext (toAdd.injective ?_) ?_
-  · simp [smulHom, semidirectMap_left, hzc]
-  · simp [smulHom, semidirectMap_right, ← Subgroup.mem_center_iff.1 hz g.right]
+  · simp [smulHom, hzc]
+  · simp [smulHom, ← Subgroup.mem_center_iff.1 hz g.right]
 
 /-- **Semidirect products with a module have the homology of the acting group.** Let `L` act
 linearly on a module `U` over a semiring `R` with unit subset sums, such that every unit of `R`
@@ -232,13 +210,13 @@ theorem isIso_map_semidirectProduct_inr
       (isIntertwiningMap_trivial (R := k) V _).toRes n) := by
   refine ⟨groupHomology.map SemidirectProduct.rightHom
     (isIntertwiningMap_trivial (R := k) V _).toRes n, ?_, ?_⟩
-  · rw [groupHomology.map_trivial_comp_map, ← _root_.groupHomology.map_id]
-    exact _root_.groupHomology.map_congr SemidirectProduct.rightHom_comp_inr (by ext; simp) n
+  · rw [groupHomology.map_trivial_comp_map, ← groupHomology.map_trivial_id]
+    exact groupHomology.map_trivial_congr V SemidirectProduct.rightHom_comp_inr n
   · rw [groupHomology.map_trivial_comp_map, ← map_smulHom_zero ρ V hρ]
-    refine _root_.groupHomology.map_congr (MonoidHom.ext fun g ↦
-      SemidirectProduct.ext (toAdd.injective ?_) ?_) (by ext; simp) n
-    · simp [smulHom, semidirectMap_left]
-    · simp [smulHom, semidirectMap_right]
+    refine groupHomology.map_trivial_congr V (MonoidHom.ext fun g ↦
+      SemidirectProduct.ext (toAdd.injective ?_) ?_) n
+    · simp [smulHom]
+    · simp [smulHom]
 
 end SemidirectProduct
 
@@ -282,7 +260,7 @@ private theorem sum_map_mulSmul {ι : Type u} [Fintype ι] [DecidableEq ι] (V :
     SemidirectProduct.lift (MonoidHom.id _) 1 fun l ↦ by ext; simp [σ]
   refine sum_map_eq_zero_of_factor j r (fun I ↦ ?_) (sum_map_smulHom σ V a hn)
   ext u
-  simp [r, j, smulHom, SemidirectProduct.lift, semidirectMap_left]
+  simp [r, j, smulHom]
 
 /-- **Scalar acyclicity.** Let `L` act linearly on a module `U` over a semiring `R` with
 unit subset sums, such that every unit of `R` acts on `U` as some central element of `L` does. Then
@@ -305,9 +283,7 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
     refine groupHomology.map_eq_id_of_commute (fun g ↦ (Subgroup.mem_center_iff.1 hz g).symm) _
       (fun a ↦ ?_) i
     have h : (ρ.toMulAut z).toMonoidHom = mulSmul U (c : R) := by ext; simp [hzc]
-    have h' := _root_.groupHomology.map_congr h
-      (φ := (isIntertwiningMap_trivial (R := k) V _).toRes)
-      (ψ := (isIntertwiningMap_trivial (R := k) V _).toRes) (by ext; simp) (j + 1)
+    have h' := groupHomology.map_trivial_congr (k := k) V h (j + 1)
     rw [mulAutRepresentationMap_hom_apply, Rep.of_ρ, mulAutRepresentation_apply]
     exact congr(ModuleCat.Hom.hom $h' a).symm
   -- multiplication by `0` factors through the trivial group, so is zero on `Hⱼ₊₁(U, V)`
@@ -315,9 +291,7 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
     have h : (1 : PUnit.{u + 1} →* Multiplicative U).comp (1 : Multiplicative U →* PUnit.{u + 1}) =
       mulSmul U (0 : R) := by ext; simp
     apply F.map_injective
-    rw [F.map_zero, forget₂_map_mulAutRepresentationMap, ← _root_.groupHomology.map_congr h
-      (φ := (isIntertwiningMap_trivial (R := k) V _).toRes)
-      (ψ := (isIntertwiningMap_trivial (R := k) V _).toRes) (by ext; simp) (j + 1),
+    rw [F.map_zero, forget₂_map_mulAutRepresentationMap, ← groupHomology.map_trivial_congr V h,
       ← groupHomology.map_trivial_comp_map]
     rw [(isZero_groupHomology_succ_of_subsingleton (Rep.trivial k PUnit.{u + 1} V) j).eq_of_tgt
       (_root_.groupHomology.map (1 : Multiplicative U →* PUnit.{u + 1}) _ _) 0, zero_comp]

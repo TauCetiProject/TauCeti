@@ -142,8 +142,7 @@ theorem isIso_map_GL2Borel_torusHom {R k : Type u} [CommRing R] [CommRing k] [Ha
       rw [mul_right_comm, ← Units.val_mul, div_mul_cancel]
     refine Subtype.ext (Units.ext (Matrix.ext fun a b ↦ ?_))
     fin_cases a <;> fin_cases b <;>
-      simp [ρ, Matrix.mul_apply, Fin.sum_univ_two, GeneralLinearGroup.upperRightHom,
-        Units.smul_def, h]
+      simp [ρ, Matrix.mul_apply, Fin.sum_univ_two, Units.smul_def, h]
   · simp [CommGroup.center_eq_top]
   · simp [ρ, Units.smul_def]
 

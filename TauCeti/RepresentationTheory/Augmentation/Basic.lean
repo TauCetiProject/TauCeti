@@ -192,6 +192,14 @@ theorem permutationAugmentationTensor_hom_tmul {X : Type u} [MulAction G X] (A :
   rw [← permutationAugmentation_apply k G X v]
   simp [permutationAugmentationTensor]
 
+/-- The linear map underlying the projection `k[X] ⊗ A ⟶ A` is `v ⊗ a ↦ (∑ₓ vₓ) • a`. -/
+@[simp]
+theorem permutationAugmentationTensor_hom_toLinearMap {X : Type u} [MulAction G X]
+    (A : Rep.{u} k G) :
+    (permutationAugmentationTensor X A).hom.toLinearMap =
+      TensorProduct.lift (LinearMap.lsmul k A ∘ₗ (MonoidAlgebra.basis X k).sumCoords) :=
+  TensorProduct.ext' fun v a ↦ by simp
+
 /-- The projection `k[X] ⊗ A ⟶ A` is natural in `A`. -/
 @[reassoc]
 theorem whiskerLeft_comp_permutationAugmentationTensor {X : Type u} [MulAction G X]

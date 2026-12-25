@@ -73,6 +73,7 @@ variable {G₁ : Subgroup (GL n R)} {G₂ : Subgroup (GL m R)} {M : AddSubgroup 
 
 /-- A matrix lies in `blockExtensionGroup G₁ G₂ M` exactly when it is `(g₁ u; 0 g₂)` with
 `g₁ ∈ G₁`, `g₂ ∈ G₂` and `u ∈ M`. -/
+@[simp]
 theorem mem_iff {A : GL (n ⊕ m) R} :
     A ∈ blockExtensionGroup G₁ G₂ M hG₁ hG₂ ↔ ∃ g₁ ∈ G₁, ∃ g₂ ∈ G₂, ∃ u ∈ M,
       (A : Matrix (n ⊕ m) (n ⊕ m) R) = fromBlocks (g₁ : Matrix n n R) u 0 (g₂ : Matrix m m R) :=

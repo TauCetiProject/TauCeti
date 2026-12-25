@@ -246,8 +246,8 @@ instance mono_page_two_d_two_one (q : ℕ) :
         groupHomology.map (MonoidHom.fst Fˣ Fˣ) (Rep.isIntertwiningMap_trivial k _).toRes q =
       𝟙 (groupHomology (Rep.trivial k Fˣ k) q) := by
     rw [groupHomology.map_trivial_comp_map]
-    exact (_root_.groupHomology.map_congr (MonoidHom.fst_comp_prod _ _)
-      (by ext; simp) q).trans (_root_.groupHomology.map_id q)
+    exact (groupHomology.map_trivial_congr k (MonoidHom.fst_comp_prod _ _) q).trans
+      (groupHomology.map_trivial_id k q)
   have := mono_of_mono_fac hs
   have hd := page_two_d_two_one k (inftyZeroOneEmbedding F) q
   rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hd
