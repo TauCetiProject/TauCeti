@@ -82,7 +82,8 @@ the value `1 / x`.
 ## References
 
 * E. Stein, *Harmonic Analysis*, Chapter I.
-* L. Grafakos, *Classical Fourier Analysis*, Section 2.1.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer GTM 249, 2014, Section 2.1,
+  and Section 7.5 for the subadditivity of `f ↦ (M_u (f ^ p)) ^ (1 / p)`.
 -/
 
 public section
