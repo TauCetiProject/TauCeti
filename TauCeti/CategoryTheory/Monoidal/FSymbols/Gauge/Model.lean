@@ -410,23 +410,23 @@ for equal F-symbols `P` and `Q`: the unit comparison and the tensorator are iden
 @[instance_reducible]
 def changeMonoidal (h : P = Q) : (changeFunctor P.toPreFSymbols Q.toPreFSymbols).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl (simple Q.toPreFSymbols N.unit)
-      μIso X Y := Iso.refl (tensorObj (P := Q.toPreFSymbols) ⟨X.basis⟩ ⟨Y.basis⟩)
+    { εIso := Iso.refl (𝟙_ (Model Q.toPreFSymbols))
+      μIso X Y := Iso.refl ((changeFunctor _ _).obj X ⊗ (changeFunctor _ _).obj Y)
       μIso_hom_natural_left f Z := by
         subst h
-        exact Functor.LaxMonoidal.μ_natural_left (𝟭 (Model P.toPreFSymbols)) f Z
+        simp [changeFunctor_self]
       μIso_hom_natural_right Z f := by
         subst h
-        exact Functor.LaxMonoidal.μ_natural_right (𝟭 (Model P.toPreFSymbols)) Z f
+        simp [changeFunctor_self]
       associativity X Y Z := by
         subst h
-        exact Functor.LaxMonoidal.associativity (𝟭 (Model P.toPreFSymbols)) X Y Z
+        simp [changeFunctor_self]
       left_unitality X := by
         subst h
-        exact Functor.LaxMonoidal.left_unitality (𝟭 (Model P.toPreFSymbols)) X
+        simp [changeFunctor_self]
       right_unitality X := by
         subst h
-        exact Functor.LaxMonoidal.right_unitality (𝟭 (Model P.toPreFSymbols)) X }
+        simp [changeFunctor_self] }
 
 /-- The unit comparison of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
 @[simp]

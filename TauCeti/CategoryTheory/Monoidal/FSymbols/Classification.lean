@@ -139,6 +139,34 @@ theorem exists_eq_smul_reindex_of_equivalence [Nontrivial R]
   rwa [standardFusionBasis_fSymbols, FusionBasis.map_fSymbols _ _ isSplitSimpleFamily_simple,
     standardFusionBasis_fSymbols] at hg
 
+section InverseComparisons
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] {D : Type*} [Category* D]
+  [MonoidalCategory D] (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- The inverse of the unit comparison of the inverse of a monoidal equivalence, in terms of the
+unit comparison of its functor. -/
+private theorem η_inverse_eq :
+    η e.inverse = e.inverse.map (ε e.functor) ≫ e.unitInv.app (𝟙_ C) := by
+  simp [← cancel_epi (ε e.inverse)]
+
+/-- The inverse of the tensorator of the inverse of a monoidal equivalence, in terms of the
+tensorator of its functor. -/
+private theorem δ_inverse_eq (X Y : D) :
+    δ e.inverse X Y =
+      e.inverse.map ((e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _) ≫
+        e.unitInv.app (e.inverse.obj X ⊗ e.inverse.obj Y) := by
+  have h : e.counitInv.app (X ⊗ Y) ≫ e.functor.map (δ e.inverse X Y) =
+      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ := by
+    rw [← cancel_epi (e.counit.app (X ⊗ Y)), ← cancel_epi (e.functor.map (μ e.inverse X Y))]
+    simp [e.functor_map_μ_inverse_comp_counit_app_tensor_assoc]
+  rw [← h]
+  simp
+
+end InverseComparisons
+
 section SmulReindex
 
 variable (σ : N.Equiv N') (g : N'.gaugeGroup R)
@@ -265,10 +293,7 @@ theorem smulReindexEquivalence_η :
   let := E.inverseMonoidal
   let := changeMonoidal hP
   refine (Functor.OplaxMonoidal.comp_η E.inverse (changeFunctor _ _)).trans ?_
-  have h : Functor.OplaxMonoidal.η E.inverse =
-      E.inverse.map (Functor.LaxMonoidal.ε E.functor) ≫ E.unitInv.app (𝟙_ _) := by
-    rw [← E.counitIso_inv_app_comp_functor_map_η_inverse]
-    simp
+  have h := η_inverse_eq E
   rw [show Functor.LaxMonoidal.ε E.functor = _ from
     Reconstruction.extractedMonoidal_ε _ (g • P.standardFusionBasis.comap σ.symm)
       (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)] at h
@@ -315,13 +340,7 @@ theorem smulReindexEquivalence_δ (X Y : Model P.toPreFSymbols) :
   let := E.inverseMonoidal
   let := changeMonoidal hP
   refine (Functor.OplaxMonoidal.comp_δ E.inverse (changeFunctor _ _) X Y).trans ?_
-  have h : Functor.OplaxMonoidal.δ E.inverse X Y =
-      E.inverse.map ((E.counitInv.app X ⊗ₘ E.counitInv.app Y) ≫
-        Functor.LaxMonoidal.μ E.functor _ _) ≫ E.unitInv.app _ := by
-    exact (by simp : _ = E.inverse.map (E.counitInv.app (X ⊗ Y) ≫
-      E.functor.map (Functor.OplaxMonoidal.δ E.inverse X Y)) ≫ E.unitInv.app _).trans
-        (congrArg (E.inverse.map · ≫ E.unitInv.app _)
-          (E.symm.unit_app_tensor_comp_inverse_map_δ_functor X Y))
+  have h := δ_inverse_eq E X Y
   have h' : Functor.LaxMonoidal.μ E.functor (E.inverse.obj X) (E.inverse.obj Y) = _ :=
     Reconstruction.extractedMonoidal_μ _ (g • P.standardFusionBasis.comap σ.symm)
       (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv) _ _
