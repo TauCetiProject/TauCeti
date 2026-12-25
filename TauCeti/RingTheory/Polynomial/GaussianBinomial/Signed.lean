@@ -43,6 +43,9 @@ coefficient in the symmetric parameter `v`, with `t = v²`.
 * `TauCeti.signedGaussianBinomial_mul_qPochhammer`: the product formula for every integer `n`.
 * `TauCeti.eq_signedGaussianBinomial_of_mul_qPochhammer_eq`: the product formula determines the
   coefficient if `(t;t)_k` is not a zero divisor.
+* `TauCeti.qPochhammer_zpow`: `(t^a;t)_k = [a+k-1 k]_t (t;t)_k` for every integer `a`.
+* `TauCeti.signedGaussianBinomial_neg`, `TauCeti.signedGaussianBinomial_inv`: the reflection formula
+  at every integer upper index, and inversion of the parameter `t`.
 * `TauCeti.signedGaussianBinomial_succ`, `TauCeti.signedGaussianBinomial_succ'`: the two Pascal
   recursions in the upper index, for all integer indices.
 * `TauCeti.signedGaussianBinomial_one_right`: the value `[n 1]_t` as a sum of powers of `t`.
@@ -132,6 +135,71 @@ private theorem signedGaussianBinomial_neg_natCast_succ (t : Rˣ) (a k : ℕ) :
   | succ a =>
     have ha : ((a + 1 : ℕ) : ℤ) = a + 1 := by simp
     rw [ha, signedGaussianBinomial_neg_succ, show a + 1 + k = a + (k + 1) by omega]
+
+/-- The **reflection formula** at every integer upper index:
+`[-n k]_t = (-1)^k t^(-(n k + k (k-1) / 2)) [n+k-1 k]_t`. -/
+theorem signedGaussianBinomial_neg (t : Rˣ) (n : ℤ) (k : ℕ) :
+    signedGaussianBinomial t (-n) k =
+      (-1) ^ k * ↑(t ^ (-(n * k + k.choose 2 : ℤ))) * signedGaussianBinomial t (n + k - 1) k := by
+  rcases k with _ | k
+  · simp
+  obtain ⟨a, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [signedGaussianBinomial_neg_natCast_succ, ← signedGaussianBinomial_natCast]
+    congr 2
+    push_cast
+    ring
+  · rw [neg_neg, signedGaussianBinomial_natCast]
+    rcases le_or_gt a k with h | h
+    · have hk : -(a : ℤ) + (k + 1 : ℕ) - 1 = ((k - a : ℕ) : ℤ) := by omega
+      rw [hk, signedGaussianBinomial_natCast, gaussianBinomial_eq_zero_of_lt _ (by omega),
+        gaussianBinomial_eq_zero_of_lt _ (by omega), mul_zero]
+    · have hk : -(a : ℤ) + (k + 1 : ℕ) - 1 = -((a - k : ℕ) : ℤ) := by omega
+      have hsq : ((k + 1 : ℕ) : ℤ) ^ 2 = (k + 1 : ℕ) + 2 * (k + 1).choose 2 := by
+        exact_mod_cast Nat.sq_eq_add_two_mul_choose_two (k + 1)
+      have hexp : t ^ (-(-(a : ℤ) * (k + 1 : ℕ) + (k + 1).choose 2)) *
+          t ^ (-((a - k : ℕ) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ)) = 1 := by
+        rw [← zpow_add, ← zpow_zero t]
+        congr 1
+        push_cast [Nat.cast_sub h.le] at hsq ⊢
+        linear_combination hsq
+      have hexp' := congrArg (Units.val (α := R)) hexp
+      simp only [Units.val_mul, Units.val_one] at hexp'
+      have hsign : ((-1 : R) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by simp [← mul_pow]
+      rw [hk, signedGaussianBinomial_neg_natCast_succ, Nat.sub_add_cancel h.le]
+      linear_combination (-(1 : R)) * gaussianBinomial (t : R) a (k + 1) * hsign -
+        (-1) ^ (k + 1) * (-1) ^ (k + 1) * gaussianBinomial (t : R) a (k + 1) *
+          hexp'
+
+/-- Inversion of the parameter: `[n k]_{t⁻¹} = t^(-k (n-k)) [n k]_t` for all integers `n` and
+`k`. -/
+theorem signedGaussianBinomial_inv (t : Rˣ) (n k : ℤ) :
+    signedGaussianBinomial t⁻¹ n k = ↑(t ^ (-(k * (n - k)))) * signedGaussianBinomial t n k := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [signedGaussianBinomial_of_neg _ _ hk]
+  lift k to ℕ using hk
+  have hnat (m : ℕ) : gaussianBinomial (↑t⁻¹ : R) (m + k) k =
+      ↑(t ^ (-(k * m : ℤ))) * gaussianBinomial (t : R) (m + k) k := by
+    rw [← pow_mul_gaussianBinomial_inv t m k, ← mul_assoc, ← Units.val_pow_eq_pow_val,
+      ← Units.val_mul, ← zpow_natCast, ← zpow_add]
+    simp [mul_comm]
+  rcases n with n | a
+  · rw [Int.ofNat_eq_natCast, signedGaussianBinomial_natCast, signedGaussianBinomial_natCast]
+    rcases lt_or_ge n k with h | h
+    · simp [gaussianBinomial_eq_zero_of_lt _ h]
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+      rw [hnat]
+      simp
+  · have hsq : (k : ℤ) ^ 2 = k + 2 * k.choose 2 := by
+      exact_mod_cast Nat.sq_eq_add_two_mul_choose_two k
+    have hexp : t⁻¹ ^ (-((a + 1) * k + k.choose 2 : ℤ)) * t ^ (-(k * a : ℤ)) =
+        t ^ (-(k * (-((a : ℤ) + 1) - k))) * t ^ (-((a + 1) * k + k.choose 2 : ℤ)) := by
+      rw [inv_zpow', ← zpow_add, ← zpow_add]
+      congr 1
+      linear_combination -hsq
+    rw [Int.negSucc_eq, signedGaussianBinomial_neg_succ, signedGaussianBinomial_neg_succ, hnat]
+    have h := congrArg Units.val hexp
+    simp only [Units.val_mul] at h
+    linear_combination (-1) ^ k * gaussianBinomial (t : R) (a + k) k * h
 
 /-- The **Pascal recursion** `[n+1 k]_t = [n k-1]_t + t^k [n k]_t` for all integers `n` and `k`. -/
 theorem signedGaussianBinomial_succ (t : Rˣ) (n k : ℤ) :
@@ -304,6 +372,17 @@ theorem signedGaussianBinomial_mul_qPochhammer (t : Rˣ) (n : ℤ) (k : ℕ) :
     have := mem_range.1 hi
     congr 2
     omega
+
+/-- For every integer `a`, `(t^a;t)_k = [a+k-1 k]_t (t;t)_k`. -/
+theorem qPochhammer_zpow (t : Rˣ) (a : ℤ) (k : ℕ) :
+    qPochhammer ((t ^ a : Rˣ) : R) t k =
+      signedGaussianBinomial t (a + k - 1) k * qPochhammer (t : R) t k := by
+  rw [signedGaussianBinomial_mul_qPochhammer, qPochhammer_def, ← prod_range_reflect]
+  refine prod_congr rfl fun i hi ↦ ?_
+  have := mem_range.1 hi
+  rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add]
+  congr 3
+  omega
 
 /-- The product formula determines the coefficient if `(t;t)_k` is not a zero divisor. This applies
 to the variable of the ring of Laurent polynomials over `ℤ`. -/
