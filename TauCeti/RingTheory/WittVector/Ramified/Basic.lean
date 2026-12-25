@@ -35,6 +35,9 @@ the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `
 `w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
 ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
 specialized. The change of uniformizer and the Frobenius are of this form.
+
+Ramified Witt vectors with disjoint supports are added coordinatewise
+(`TauCeti.RamifiedWittVector.coeff_add_of_disjoint`).
 -/
 
 public section
@@ -414,6 +417,32 @@ theorem map_aeval_coeff_mk_X (x : W A) :
   simp
 
 end Map
+
+/-- If at every place at least one of two ramified Witt vectors has coordinate `0`, then they are
+added coordinatewise. This is the ramified form of `WittVector.coeff_add_of_disjoint` and
+`TauCeti.BigWittVector.coeff_add_of_disjoint`. -/
+theorem coeff_add_of_disjoint (x y : W A) (h : ∀ n, x.coeff n = 0 ∨ y.coeff n = 0) (n : ℕ) :
+    (x + y).coeff n = x.coeff n + y.coeff n := by
+  classical
+  -- By ghost components, the universal vector is the sum of its restrictions to the places where
+  -- `y` vanishes and to the others.
+  have huniv : (mk fun i ↦ if y.coeff i = 0 then X i else 0) +
+      (mk fun i ↦ if y.coeff i = 0 then 0 else X i) = (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (by simpa using C_mem_nonZeroDivisors (Fact.out : π ∈ _)) ?_
+    ext1 m
+    simp only [ghostMap_apply, map_add, ghostComponent_apply, ramifiedGhost_def,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    split_ifs <;> simp [zero_pow (pow_ne_zero _ Nat.card_pos.ne')]
+  -- Specialize the universal vector to `x + y`.
+  obtain ⟨hx, hy⟩ : map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then X i else 0 : W (MvPolynomial ℕ O)) = x ∧
+      map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then 0 else X i : W (MvPolynomial ℕ O)) = y := by
+    constructor <;> ext i <;> rcases h i with hi | hi <;> by_cases hy : y.coeff i = 0 <;> simp_all
+  have := congrArg (map (aeval fun i ↦ x.coeff i + y.coeff i)) huniv
+  rw [map_add, hx, hy] at this
+  simp [this]
 
 section OfGhost
 
