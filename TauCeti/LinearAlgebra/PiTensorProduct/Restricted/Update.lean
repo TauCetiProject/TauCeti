@@ -142,8 +142,8 @@ theorem tprodUpdate_injective_of_isSMulRegular (f : ∀ i, W i)
       Finset.ne_of_mem_erase hi (Subtype.ext e))]
   exact hc ((hp x).symm.trans ((congrArg p hT).trans (hp y)))
 
-/-- In projective modules over a commutative semiring with cancellation away
-from zero, a nonzero entry in each of the other slots suffices. -/
+/-- For projective modules over a commutative semiring with cancellation away from zero,
+varying the entry at `j` in a pure tensor gives an injective map if every other entry is nonzero. -/
 theorem tprodUpdate_injective [IsCancelMulZero R] [∀ i, Module.Projective R (W i)]
     (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : ι) (hn : ∀ i ≠ j, f i ≠ 0) :
     Function.Injective (tprodUpdate R f hf j) := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
+import TauCeti.Algebra.Algebra.ULift
 
 /-!
 # The spectrum of ring and algebra homomorphisms
@@ -35,8 +36,14 @@ A map to an affine scheme is determined by the induced map to global sections.
   corresponding to `x` as the section corresponding to `f x`.
 * `AlgebraicGeometry.Scheme.Hom.appTop_ΓSpecIso_inv_algebraMap`: pulling back a section
   obtained from the algebra map is pullback from the base spectrum.
+* `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit`: every global function on the spectrum of a
+  field is zero or a unit.
 * `AlgebraicGeometry.Spec.map_appTop_surjective_iff`: `(Spec.map f).appTop` is surjective if and
   only if `f` is.
+* `AlgebraicGeometry.Spec.map_toLRSHom`: as a morphism of locally ringed spaces, `Spec.map f` is
+  `Spec.locallyRingedSpaceMap f`.
+* `AlgebraicGeometry.Spec.algebraMap_ulift_toLRSHom`: for universe lifts of an `R`-algebra `A`, the
+  structure morphism `Spec (ULift A) ⟶ Spec (ULift R)` is `Spec` of the lifted algebra map.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
   morphism `Spec A ⟶ Spec R` is the structure morphism `Spec B ⟶ Spec R`, for any `f` in a type of
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
@@ -81,6 +88,26 @@ theorem map_appTop_surjective_iff :
     (EquivLike.surjective_comp (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv _)
 
 end appTop
+
+/-- As a morphism of locally ringed spaces, `Spec.map f` is `Spec.locallyRingedSpaceMap f`. -/
+theorem map_toLRSHom {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    (Spec.map f).toLRSHom = Spec.locallyRingedSpaceMap f :=
+  rfl
+
+section ULift
+
+universe v
+
+attribute [local instance] ULift.algebra'
+
+/-- For universe lifts of an `R`-algebra `A`, the structure morphism of `Spec (ULift A)` over
+`Spec (ULift R)` is, as a morphism of locally ringed spaces, `Spec` of the lifted algebra map. -/
+theorem algebraMap_ulift_toLRSHom (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] :
+    (Spec.algebraMap (ULift.{v} R) (ULift.{v} A)).toLRSHom =
+      Spec.locallyRingedSpaceMap (CommRingCat.ofHom (algebraMap R A).ulift) := by
+  rw [Spec.algebraMap, ULift.algebraMap_ulift, Spec.map_toLRSHom]
+
+end ULift
 
 /-- An `R`-algebra map `f : A → B` gives a morphism `Spec f : Spec B ⟶ Spec A` over `Spec R`. In
 particular, every `σ ∈ Gal(Ω/K)` gives an automorphism `Spec σ` of the geometric point
@@ -179,6 +206,13 @@ theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
   rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.algebraMap,
     Spec.map_appTop_ΓSpecIso_inv]
   simp
+
+/-- Every global function on the spectrum of a field is zero or a unit: `Γ(Spec K, ⊤)` is
+isomorphic to `K` by `ΓSpecRingEquiv`. -/
+theorem ΓSpec_eq_zero_or_isUnit {K : Type u} [Field K] (a : Γ(Spec (.of K), ⊤)) :
+    a = 0 ∨ IsUnit a :=
+  (eq_or_ne (ΓSpecRingEquiv K a) 0).imp ((map_eq_zero_iff _ (ΓSpecRingEquiv K).injective).1)
+    fun ha ↦ (isUnit_map_iff (ΓSpecRingEquiv K) a).1 ha.isUnit
 
 end AlgebraicGeometry.Scheme
 

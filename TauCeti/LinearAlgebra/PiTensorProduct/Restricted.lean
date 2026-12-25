@@ -67,9 +67,11 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   containing the places where the family differs from the references.
 * `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
   they agree on pure tensors.
-* `TauCeti.RestrictedTensor.exists_forall_ne_zero` and
-  `TauCeti.RestrictedTensor.eventually_ref_ne_zero`: a nonzero product admits a family of nonzero
+* `TauCeti.RestrictedTensor.exists_forall_ne_zero`: a nonzero product admits a family of nonzero
   entries agreeing with the references off a finite set.
+* `TauCeti.RestrictedTensor.eventually_ref_ne_zero`: in a nonzero restricted tensor product, the
+  reference entries are nonzero at all but finitely many places. Infinitely many zero references
+  force the product to vanish.
 * `TauCeti.RestrictedTensor.tprod_ne_zero`, `TauCeti.RestrictedTensor.tprod_eq_zero_iff`: for
   projective modules over an integral domain, a pure tensor vanishes exactly when one of its entries
   does.
