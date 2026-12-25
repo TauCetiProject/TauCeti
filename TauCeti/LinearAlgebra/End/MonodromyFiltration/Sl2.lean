@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Shift
-import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 
 /-!
@@ -483,8 +483,7 @@ zero-inclusive `𝔰𝔩₂` triple acts on `M` as `N`, then the step `a` of the
 is the sum of the eigenspaces of the neutral element `h` at the integers `j ≤ a`. -/
 theorem monodromyFiltration_toEnd_f (t : IsSl2TripleOrZero h e f) :
     (toEnd K L M f).monodromyFiltration = weightFiltration K h M := by
-  have t' := t.map (toEnd K L M)
-  have hbij (j : ℕ) := Sl2.bijOn_f_pow_eigenspace t'.lie_h_e_nsmul t'.lie_h_f_nsmul t'.lie_e_f j
+  have hbij (j : ℕ) := t.bijOn_toEnd_f_pow_eigenspace (K := K) (M := M) j
   have hgr : (toEnd K L M f).IsMonodromyGrading 0
       fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K) := by
     refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
