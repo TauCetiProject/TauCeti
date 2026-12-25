@@ -207,19 +207,6 @@ theorem analyticOrderAt_pow_sub_zero_pow {m : ℕ} (hm : m ≠ 0) :
   have hpow : (fun w : 𝕜 ↦ w ^ m - 0 ^ m) = (· - 0) ^ m := funext fun w ↦ by simp [zero_pow hm]
   rw [hpow, analyticOrderAt_centeredMonomial]
 
-/-- At a simple zero, the analytic factor left after removing the linear term takes
-the value of the derivative. -/
-theorem exists_eq_sub_mul_of_analyticOrderAt_eq_one {f : 𝕜 → 𝕜}
-    (h : analyticOrderAt f z₀ = 1) :
-    ∃ g : 𝕜 → 𝕜, AnalyticAt 𝕜 g z₀ ∧ g z₀ ≠ 0 ∧ deriv f z₀ = g z₀ ∧
-      ∀ᶠ z in 𝓝 z₀, f z = (z - z₀) * g z := by
-  have hf := (analyticOrderAt_ne_zero.mp (h.trans_ne one_ne_zero)).1
-  obtain ⟨g, hg, hg0, hfg⟩ := hf.analyticOrderAt_eq_natCast.mp (h.trans Nat.cast_one.symm)
-  simp only [pow_one, smul_eq_mul] at hfg
-  refine ⟨g, hg, hg0, ?_, hfg⟩
-  rw [EventuallyEq.deriv_eq hfg]
-  simpa using (((hasDerivAt_id z₀).sub_const z₀).fun_mul hg.differentiableAt.hasDerivAt).deriv
-
 /-- A function analytic at `x` has a simple zero of `f · - f x` at `x` exactly when its
 derivative at `x` does not vanish: the `iff` form of Mathlib's
 `AnalyticAt.analyticOrderAt_sub_eq_one_of_deriv_ne_zero`. -/

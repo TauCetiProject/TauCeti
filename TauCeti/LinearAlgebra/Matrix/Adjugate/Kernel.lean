@@ -11,12 +11,18 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.UpdateCol
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
-# Adjugate and one-dimensional kernels over a field
+# Adjugates and kernels of singular matrices
+
+The columns of the adjugate of a singular matrix `M` lie in the right kernel of `M` and its rows in
+the left kernel, over any commutative ring. Over a field, the adjugate of a singular matrix is a
+multiple of `v wᵀ` for any nonzero vectors `v` and `w` of the right and the left kernel
+(`Matrix.exists_adjugate_eq_smul_vecMulVec`); it is zero when the kernel has dimension at least two.
 
 Over a field `K`, a square matrix `M : Matrix n n K` with a one-dimensional kernel has rank
 `card n - 1`, so some codimension-one minor is nonzero and hence `M.adjugate ≠ 0`
@@ -25,6 +31,8 @@ nonzero vector in the kernel of `M` (`Matrix.exists_adjugate_col_mem_ker_ne_zero
 
 ## Main results
 
+* `Matrix.mulVec_adjugate_col_eq_zero`, `Matrix.adjugate_row_vecMul_eq_zero`: the columns and the
+  rows of the adjugate of a singular matrix lie in its right and its left kernel.
 * `Matrix.adjugate_ne_zero_of_finrank_ker_eq_one`: if `dim ker M = 1`, then `M.adjugate ≠ 0`.
 * `Matrix.exists_adjugate_col_mem_ker_ne_zero`: if `dim ker M = 1`, some column of `M.adjugate`
   is a nonzero vector in `ker M`.
@@ -35,6 +43,21 @@ nonzero vector in the kernel of `M` (`Matrix.exists_adjugate_col_mem_ker_ne_zero
 public section
 
 namespace Matrix
+
+section CommRing
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {M : Matrix n n R}
+
+/-- The columns of the adjugate of a singular matrix lie in its kernel. -/
+theorem mulVec_adjugate_col_eq_zero (h : M.det = 0) (b : n) : M *ᵥ M.adjugate.col b = 0 := by
+  simpa using range_adjugate_mulVecLin_le_ker h ⟨Pi.single b 1, rfl⟩
+
+/-- The rows of the adjugate of a singular matrix lie in its left kernel. -/
+theorem adjugate_row_vecMul_eq_zero (h : M.det = 0) (a : n) : M.adjugate.row a ᵥ* M = 0 := by
+  simpa [← adjugate_transpose, mulVec_transpose] using
+    mulVec_adjugate_col_eq_zero (M := Mᵀ) (by rwa [det_transpose]) a
+
+end CommRing
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
@@ -81,9 +104,7 @@ theorem exists_adjugate_col_mem_ker_ne_zero {M : Matrix n n K}
     intro hbot
     rw [hbot, finrank_bot] at hker
     omega
-  refine ⟨k, hk, ?_⟩
-  have hmul := congrArg (fun N : Matrix n n K => N.col k) (mul_adjugate M)
-  simpa [col_mul_eq_mulVec_col, hdet] using! hmul
+  exact ⟨k, hk, mulVec_adjugate_col_eq_zero hdet k⟩
 
 /-- The adjugate of a singular matrix has rank at most one: if `v` and `w` are nonzero vectors
 with `M v = 0` and `wᵀ M = 0`, then `adj M` is a multiple of `v wᵀ`. The multiple is zero when the
@@ -110,15 +131,13 @@ theorem exists_adjugate_eq_smul_vecMulVec {M : Matrix n n K} {v w : n → K} (hv
   have hvi : v i ≠ 0 := fun h ↦ hv (hker v hMv h)
   have hwj : w j ≠ 0 := fun h ↦ hw (hker' w hwM h)
   have hcol (a b : n) : M.adjugate a b * v i = v a * M.adjugate i b := by
-    have hx : M *ᵥ M.adjugate.col b = 0 := by
-      rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet, zero_smul, col_zero, Pi.zero_apply]
+    have hx := mulVec_adjugate_col_eq_zero hdet b
     have := congrFun (hker (v i • M.adjugate.col b - M.adjugate i b • v)
       (by simp [mulVec_sub, mulVec_smul, hx, hMv]) (by simp [mul_comm])) a
     simp only [Pi.sub_apply, Pi.smul_apply, col_apply, smul_eq_mul, Pi.zero_apply] at this
     linear_combination this
   have hrow (b : n) : M.adjugate i b * w j = M.adjugate i j * w b := by
-    have hx : M.adjugate.row i ᵥ* M = 0 := by
-      rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet, zero_smul, row_zero, Pi.zero_apply]
+    have hx := adjugate_row_vecMul_eq_zero hdet i
     have := congrFun (hker' (w j • M.adjugate.row i - M.adjugate i j • w)
       (by simp [sub_vecMul, smul_vecMul, hx, hwM]) (by simp [mul_comm])) b
     simp only [Pi.sub_apply, Pi.smul_apply, row_apply, smul_eq_mul, Pi.zero_apply] at this

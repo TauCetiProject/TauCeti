@@ -79,6 +79,13 @@ theorem adjugate_eq_deriv_det_smul_vecMulVec
   rw [deriv_det_eq_trace hF, ht, smul_mul, trace_smul,
     ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hvw, smul_eq_mul, mul_one]
 
+/-- At a simple zero of `det F` the determinant vanishes and its derivative does not. -/
+private theorem det_eq_zero_and_deriv_ne_zero
+    (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
+    (F μ).det = 0 ∧ deriv (fun z ↦ (F z).det) μ ≠ 0 := by
+  obtain ⟨hf, h0⟩ := analyticOrderAt_ne_zero.1 (hdet.trans_ne one_ne_zero)
+  exact ⟨h0, hf.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [h0] using hdet)⟩
+
 /-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is differentiable at `μ` and
 `det F` has a simple zero there, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and
 `wᵀ F'(μ) v = 1`. -/
@@ -87,25 +94,23 @@ theorem exists_eigenvectors_of_analyticOrderAt_det_eq_one
     (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
     ∃ v w : n → 𝕜, F μ *ᵥ v = 0 ∧ w ᵥ* F μ = 0 ∧
       w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1 := by
-  obtain ⟨g, -, hg0, hg, hfg⟩ := TauCeti.exists_eq_sub_mul_of_analyticOrderAt_eq_one hdet
-  have hdet0 : (F μ).det = 0 := by simpa using hfg.self_of_nhds
-  rw [deriv_det_eq_trace hF] at hg
+  obtain ⟨hdet0, hd⟩ := det_eq_zero_and_deriv_ne_zero hdet
+  rw [deriv_det_eq_trace hF] at hd
   obtain ⟨a, b, hab⟩ : ∃ a b, (F μ).adjugate a b ≠ 0 := by
     by_contra! h
-    rw [show (F μ).adjugate = 0 from ext h, Matrix.zero_mul, trace_zero] at hg
-    exact hg0 hg.symm
+    rw [show (F μ).adjugate = 0 from ext h, Matrix.zero_mul, trace_zero] at hd
+    exact hd rfl
   -- The nonzero column `b` and row `a` of the adjugate are eigenvectors.
-  have hv : F μ *ᵥ (F μ).adjugate.col b = 0 := by
-    rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet0, zero_smul, col_zero, Pi.zero_apply]
-  have hw : (F μ).adjugate.row a ᵥ* F μ = 0 := by
-    rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet0, zero_smul, row_zero, Pi.zero_apply]
+  have hv := mulVec_adjugate_col_eq_zero hdet0 b
+  have hw := adjugate_row_vecMul_eq_zero hdet0 a
   obtain ⟨t, ht⟩ := exists_adjugate_eq_smul_vecMulVec (fun h ↦ hab (congrFun h a)) hv
     (fun h ↦ hab (congrFun h b)) hw
-  rw [ht, smul_mul, trace_smul, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, smul_eq_mul] at hg
-  refine ⟨(g μ)⁻¹ • t • (F μ).adjugate.col b, (F μ).adjugate.row a, ?_, hw, ?_⟩
+  rw [ht, smul_mul, trace_smul, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, smul_eq_mul] at hd
+  refine ⟨(t * ((F μ).adjugate.row a ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ
+    (F μ).adjugate.col b)))⁻¹ • t • (F μ).adjugate.col b, (F μ).adjugate.row a, ?_, hw, ?_⟩
   · simp only [mulVec_smul, hv, smul_zero]
   · rw [mulVec_smul, mulVec_smul, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
-    exact (congrArg _ hg).trans (inv_mul_cancel₀ hg0)
+    exact inv_mul_cancel₀ hd
 
 /-- **Keldysh's theorem at a simple eigenvalue.** Let `F` be analytic at `μ` and let `det F` have a
 simple zero there. For all `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and `wᵀ F'(μ) v = 1`, the
@@ -120,9 +125,16 @@ theorem exists_analyticAt_inv_eq_smul_vecMulVec_add
     (hvw : w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1) :
     ∃ R : 𝕜 → Matrix n n 𝕜, (∀ i j, AnalyticAt 𝕜 (fun z ↦ R z i j) μ) ∧
       ∀ᶠ z in 𝓝[≠] μ, (F z)⁻¹ = (z - μ)⁻¹ • vecMulVec v w + R z := by
-  obtain ⟨g, hga, hg0, hg, hfg⟩ := TauCeti.exists_eq_sub_mul_of_analyticOrderAt_eq_one hdet
+  obtain ⟨hdet0, hd⟩ := det_eq_zero_and_deriv_ne_zero hdet
+  -- `det F z = (z - μ) g z` for every `z`, with `g` analytic at `μ` and `g μ = (det F)'(μ) ≠ 0`.
+  let g : 𝕜 → 𝕜 := dslope (fun z ↦ (F z).det) μ
+  have hg : g μ = deriv (fun z ↦ (F z).det) μ := dslope_same _ _
+  have hg0 : g μ ≠ 0 := hg ▸ hd
+  have hga : AnalyticAt 𝕜 g μ := (AnalyticAt.matrix_det hF).dslope μ
+  have hfg (z : 𝕜) : (F z).det = (z - μ) * g z :=
+    (sub_smul_dslope_of_zero (f := fun z ↦ (F z).det) hdet0 z).symm
   have hadj := adjugate_eq_deriv_det_smul_vecMulVec (fun i j ↦ (hF i j).differentiableAt) hv hw hvw
-  rw [hg] at hadj
+  rw [← hg] at hadj
   -- `F⁻¹ = (z - μ)⁻¹ q` with `q = g⁻¹ adj F` analytic at `μ` and `q μ = v wᵀ`.
   let q : n → n → 𝕜 → 𝕜 := fun i j z ↦ (g z)⁻¹ * (F z).adjugate i j
   have hq (i j) : AnalyticAt 𝕜 (q i j) μ := (hga.inv hg0).mul (AnalyticAt.matrix_adjugate hF i j)
@@ -130,11 +142,12 @@ theorem exists_analyticAt_inv_eq_smul_vecMulVec_add
     simp only [q, hadj, Matrix.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hg0]
   refine ⟨fun z ↦ of fun i j ↦ dslope (q i j) μ z, fun i j ↦ by
     simpa only [of_apply] using (hq i j).dslope μ, ?_⟩
-  filter_upwards [hfg.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hz hne
+  filter_upwards [self_mem_nhdsWithin] with z hne
+  have hinv : (F z)⁻¹ = ((z - μ) * g z)⁻¹ • (F z).adjugate := by
+    rw [inv_def, hfg z, Ring.inverse_eq_inv']
   ext i j
-  rw [Matrix.add_apply, Matrix.smul_apply, of_apply, dslope_of_ne _ hne, slope_def_module, hqμ,
-    inv_def, hz, Ring.inverse_eq_inv', Matrix.smul_apply]
-  simp only [q, smul_eq_mul, mul_inv]
+  simp only [hinv, Matrix.add_apply, Matrix.smul_apply, of_apply, dslope_of_ne _ hne,
+    slope_def_module, hqμ, q, smul_eq_mul, mul_inv]
   ring
 
 /-- **Keldysh's theorem for simple eigenvalues.** Let `F` be analytic on a neighbourhood of `Ω`.
