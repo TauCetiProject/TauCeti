@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Analysis.ODE.BoundedSlab
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
 /-!
@@ -98,21 +99,9 @@ private theorem exists_approx_hasDerivWithinAt {F : ℝ → E → E} {L : ℝ≥
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith), ← dist_eq_norm]
     linarith
   refine ⟨h, hh.continuous, hhL, hhF, ?_⟩
-  -- Picard–Lindelöf on the ball of radius `L * max (tmax - t₀) (t₀ - tmin)`.
-  set a : ℝ≥0 := (L * max (tmax - t₀) (t₀ - tmin)).toNNReal
-  obtain ⟨K, hK⟩ := hh.contDiffOn.exists_lipschitzOnWith one_ne_zero
-    ((convex_Icc tmin tmax).prod (convex_closedBall x₀ a))
-    (isCompact_Icc.prod (isCompact_closedBall x₀ a))
-  have hPL : IsPicardLindelof h ⟨t₀, ht₀⟩ x₀ a 0 L K :=
-    { lipschitzOnWith := fun t ht ↦ by
-        have := hK.comp (LipschitzWith.prodMk_left t).lipschitzOnWith fun x hx ↦ ⟨ht, hx⟩
-        rw [mul_one] at this
-        exact this
-      continuousOn := fun x _ ↦
-        (hh.continuous.comp (continuous_id.prodMk continuous_const)).continuousOn
-      norm_le := fun t _ x _ ↦ hhL t x
-      mul_max_le := by simp [a] }
-  exact hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+  -- Picard–Lindelöf for the bounded, locally Lipschitz field `h`.
+  exact LocallyLipschitzOn.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded (v := uncurry h)
+    hh.locallyLipschitz.locallyLipschitzOn ht₀ L (fun t _ x ↦ hhL t x) x₀
 
 /-- **Peano's theorem for a globally bounded field**, in integral form: a continuous field
 `F : ℝ → E → E` with `‖F‖ ≤ L` everywhere has, on every interval `[tmin, tmax]` containing `t₀`,

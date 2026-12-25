@@ -93,8 +93,7 @@ theorem starConvex_normalExpDomain_fiber (x : M) :
 /-! ### The normal exponential -/
 
 /-- The normal exponential sends an intrinsic normal class to the ambient exponential of its
-orthogonal representative. On a boundaryless ambient manifold it takes the value `f x` outside
-its natural domain over `x`. -/
+orthogonal representative. It takes the value `f x` outside its natural domain over `x`. -/
 def normalExp (p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) : N :=
   Manifold.riemannianExp J N (f p.proj) (f.normalRepresentative p.proj hn p.snd)
 

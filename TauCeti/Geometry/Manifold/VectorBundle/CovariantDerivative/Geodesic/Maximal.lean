@@ -189,8 +189,8 @@ variable [I.Boundaryless] [IsManifold I 2 M]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
 
 /-- **Local existence of geodesics.** A connection with a continuous spray on a `C²` manifold
-without boundary, that is, a connection whose Christoffel maps are continuous, has a geodesic with
-any prescribed initial point and velocity, on a symmetric open interval around `0`. Without a
+without boundary, for instance a connection whose Christoffel maps are continuous, has a geodesic
+with any prescribed initial point and velocity, on a symmetric open interval around `0`. Without a
 Lipschitz condition on the spray such geodesics need not be unique. -/
 theorem exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
     (hcov : Continuous (fun z : TangentBundle I M ↦
