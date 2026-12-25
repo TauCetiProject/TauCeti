@@ -49,19 +49,20 @@ theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerA
 
 section Gauge
 
-variable [IsTopologicalGroup H]
+variable [ContinuousMul H]
 
-/-- Gauge by `h` preserves continuity when the action orbit map of `h` is continuous. -/
-theorem continuous_smul {h : H} (hc : Continuous c) (hh : Continuous fun γ ↦ α γ h) :
+/-- Gauge by `h` preserves continuity when the action orbit map of `h⁻¹` is continuous. -/
+theorem continuous_smul {h : H} (hc : Continuous c) (hh : Continuous fun γ ↦ α γ h⁻¹) :
     Continuous (h • c) := by
   rw [funext (smul_apply h c)]
-  exact (hc.const_mul h).mul hh.inv
+  simp only [← map_inv]
+  exact (hc.const_mul h).mul hh
 
 /-- Continuous crossed cocycles as a subaction for gauge, with the inherited gauge action. -/
 def continuousSubMulAction (α : Γ →* MulAut H)
     (hα : ∀ h : H, Continuous fun γ ↦ α γ h) : SubMulAction H (CrossedCocycle α) where
   carrier := {c | Continuous c}
-  smul_mem' h {_} hc := continuous_smul hc (hα h)
+  smul_mem' h _ hc := continuous_smul hc (hα h⁻¹)
 
 @[simp]
 theorem mem_continuousSubMulAction (hα : ∀ h : H, Continuous fun γ ↦ α γ h) :
