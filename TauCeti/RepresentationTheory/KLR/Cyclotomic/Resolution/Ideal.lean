@@ -138,16 +138,25 @@ private theorem mul_cyclotomicFactor_mul_mem_sup (u v : R) :
     noncomm_ring
   rw [hsplit, ← transportedCyclotomicFactor_def]
   refine add_mem (Submodule.mem_sup_left ?_) (Submodule.mem_sup_right ?_)
-  · exact add_mem (Submodule.mem_sup_left (show u * l ∈ L from Submodule.smul_mem _ u hl))
-      (Submodule.mem_sup_right (mul_mem_blockCyclotomicRightRelations P Λ 0 n (n + 1) _ hr _))
+  · have hul : u * l ∈ L := by
+      simpa only [smul_eq_mul] using Submodule.smul_mem L u hl
+    exact add_mem (Submodule.mem_sup_left ((Submodule.restrictScalars_mem k L _).mpr hul))
+      (Submodule.mem_sup_right ((Submodule.restrictScalars_mem k J _).mpr
+        (mul_mem_blockCyclotomicRightRelations P Λ 0 n (n + 1) _ hr _)))
   · exact Submodule.mul_mem_mul
       (Submodule.mul_mem_mul hc (Submodule.mem_span_singleton_self _)) hd
 
 private theorem sup_span_le_ker_mkAlgHom {x : R} (hx : q x = 0) :
     S ⊔ C * Submodule.span k {x} * C ≤ LinearMap.ker (AlgHom.toLinearMap q) := by
   refine sup_le (sup_le ?_ ?_) ?_
-  · exact fun _ h => mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations P Λ _ h
-  · exact fun _ h => mkAlgHom_eq_zero_of_mem_blockCyclotomicRightRelations P Λ _ h
+  · intro z hz
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+    exact mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations P Λ _
+      ((Submodule.restrictScalars_mem k L z).mp hz)
+  · intro z hz
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+    exact mkAlgHom_eq_zero_of_mem_blockCyclotomicRightRelations P Λ _
+      ((Submodule.restrictScalars_mem k J z).mp hz)
   · rw [Submodule.mul_le]
     intro z hz d _
     obtain ⟨c, _, rfl⟩ := Submodule.mem_mul_span_singleton.mp hz
@@ -176,21 +185,26 @@ variable (i j : Fin 1 → I)
 
 local notation "cut[" u "," v "]" => LinearMap.mulLeftRight k (E[u], E[v])
 
-private theorem map_lastBlockCut_initialRelations_le :
+private theorem map_mulLeftRight_blockCyclotomicRelations_sup_le :
     Submodule.map cut[i,j] S ≤ S := by
   rw [Submodule.map_sup, sup_le_iff]
   constructor
   · rintro _ ⟨x, hx, rfl⟩
     rw [LinearMap.mulLeftRight_apply]
-    exact Submodule.mem_sup_left (mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ
-      0 n (n + 1) _ (Submodule.smul_mem L E[i] hx) (by omega) (.inl (by omega)) (e j))
+    have hix : E[i] * x ∈ L := by
+      simpa only [smul_eq_mul] using
+        Submodule.smul_mem L E[i] ((Submodule.restrictScalars_mem k L x).mp hx)
+    exact Submodule.mem_sup_left ((Submodule.restrictScalars_mem k L _).mpr
+      (mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ
+        0 n (n + 1) _ hix (by omega) (.inl (by omega)) (e j)))
   · rintro _ ⟨x, hx, rfl⟩
     rw [LinearMap.mulLeftRight_apply]
-    exact Submodule.mem_sup_right (mul_mem_blockCyclotomicRightRelations P Λ 0 n (n + 1) _
-      (disjoint_blockMap_mul_mem_blockCyclotomicRightRelations hx
-        (by omega) (.inl (by omega)) (e i)) E[j])
+    exact Submodule.mem_sup_right ((Submodule.restrictScalars_mem k J _).mpr
+      (mul_mem_blockCyclotomicRightRelations P Λ 0 n (n + 1) _
+        (disjoint_blockMap_mul_mem_blockCyclotomicRightRelations
+          ((Submodule.restrictScalars_mem k J x).mp hx) (by omega) (.inl (by omega)) (e i)) E[j]))
 
-private theorem map_lastBlockCut_span_le (x : R) :
+private theorem map_mulLeftRight_mul_span_mul_le (x : R) :
     (C * Submodule.span k {x} * C).map cut[i,j] ≤
       C * Submodule.span k {E[i] * x * E[j]} * C := by
   rw [Submodule.map_le_iff_le_comap, Submodule.mul_le]
@@ -210,13 +224,14 @@ private theorem map_lastBlockCut_span_le (x : R) :
 /-- In a corner cut out by two last-strand idempotents, the cyclotomic relations are the
 initial left and right relations together with the two-sided concatenation span of the
 transported factor cut out by those same idempotents. -/
-theorem mkAlgHom_lastBlockCorner_eq_zero_iff_mem_sup (z : R) :
+theorem mkAlgHom_blockMap_last_e_mul_mul_blockMap_last_e_eq_zero_iff (z : R) :
     q (E[i] * z * E[j]) = 0 ↔
       E[i] * z * E[j] ∈
         S ⊔ C * Submodule.span k {E[i] * transportedCyclotomicFactor P Λ n * E[j]} * C := by
   constructor
   · intro hz
-    have hz' : E[i] * z * E[j] ∈ LinearMap.ker (AlgHom.toLinearMap q) := hz
+    have hz' : E[i] * z * E[j] ∈ LinearMap.ker (AlgHom.toLinearMap q) := by
+      rwa [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
     have hi := (isIdempotentElem_e P 1 i).map (blockMap P n 1 (n + 1) (by omega))
     have hj := (isIdempotentElem_e P 1 j).map (blockMap P n 1 (n + 1) (by omega))
     have hcut : cut[i,j] (E[i] * z * E[j]) = E[i] * z * E[j] := by
@@ -224,11 +239,13 @@ theorem mkAlgHom_lastBlockCorner_eq_zero_iff_mem_sup (z : R) :
     have hle : (LinearMap.ker (AlgHom.toLinearMap q)).map cut[i,j] ≤
         S ⊔ C * Submodule.span k {E[i] * transportedCyclotomicFactor P Λ n * E[j]} * C := by
       rw [ker_mkAlgHom_eq_sup_span_transportedCyclotomicFactor, Submodule.map_sup]
-      exact sup_le_sup (map_lastBlockCut_initialRelations_le P Λ n i j)
-        (map_lastBlockCut_span_le P n i j _)
+      exact sup_le_sup (map_mulLeftRight_blockCyclotomicRelations_sup_le P Λ n i j)
+        (map_mulLeftRight_mul_span_mul_le P n i j _)
     exact hle ⟨_, hz', hcut⟩
-  · have h : q (E[i] * transportedCyclotomicFactor P Λ n * E[j]) = 0 := by
+  · intro hz
+    have h : q (E[i] * transportedCyclotomicFactor P Λ n * E[j]) = 0 := by
       rw [map_mul, map_mul, mkAlgHom_transportedCyclotomicFactor, mul_zero, zero_mul]
-    exact fun hz => sup_span_le_ker_mkAlgHom P Λ n h hz
+    simpa only [LinearMap.mem_ker, AlgHom.toLinearMap_apply] using
+      sup_span_le_ker_mkAlgHom P Λ n h hz
 
 end TauCeti.KLR.QuiverHeckeAlgebra
