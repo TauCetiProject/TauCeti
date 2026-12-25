@@ -15,7 +15,7 @@ public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.Order.Filter.AtTopBot.Finset
+import TauCeti.Order.Filter.AtTopBot.BigOperators
 
 /-!
 # Alternating sums
