@@ -18,7 +18,9 @@ The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 
 Let `f : X ⟶ Y` be a morphism of schemes, and let `I` and `J` be ideal sheaves on `X` and `Y` with
 `J ≤ I.map f`, so that `f` restricts to the morphism `subschemeMap I J f H : V(I) ⟶ V(J)` of
-closed subschemes. This file describes that morphism on sections.
+closed subschemes. When `f` is a closed immersion, for instance an isomorphism, with
+`I.map f = J`, this morphism is an isomorphism (`isIso_subschemeMap_of_map_eq`). This file also
+describes that morphism on sections.
 
 For opens `U ⊆ Y` and `V ⊆ f⁻¹ U`, restricting sections to the closed subschemes commutes with
 the section maps of `f` and of `subschemeMap I J f H` (`subschemeι_app_subschemeMap_appLE`).
@@ -100,6 +102,15 @@ variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X
 theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
     J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
   rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
+/-- **A closed immersion carrying one ideal sheaf onto another induces an isomorphism of closed
+subschemes.** If `f` is a closed immersion, for instance an isomorphism, and `I.map f = J`, then
+`subschemeMap I J f _ : V(I) ⟶ V(J)` is an isomorphism. -/
+theorem isIso_subschemeMap_of_map_eq [IsClosedImmersion f] (h : I.map f = J) :
+    IsIso (subschemeMap I J f h.ge) :=
+  -- Both `V(I) ⟶ X ⟶ Y` and `V(J) ⟶ Y` are closed immersions into `Y` with the same ideal sheaf.
+  IsClosedImmersion.isIso_of_ker_eq _ _ _ (subschemeMap_subschemeι ..)
+    (h.trans (ker_subschemeι _).symm)
 
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/
