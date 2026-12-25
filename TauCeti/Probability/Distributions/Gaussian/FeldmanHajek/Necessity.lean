@@ -186,8 +186,9 @@ private theorem sum_sq_norm_inner_le {μ ν : Measure H} [IsGaussian μ] [IsGaus
       rw [← hw, ← LinearIsometryEquiv.norm_map adjoint S]
       exact pow_le_pow_left₀ (norm_nonneg _) ((adjoint S).unit_le_opNorm (u k) (hu.1 k).le) 2
     rw [hμ, hν, huu, Real.toNNReal_one]
-    refine (hellingerAffinity_gaussianReal_one_le_exp _ _ _).trans (Real.exp_le_exp.2 ?_)
-    rw [Real.coe_toNNReal _ hw0, add_sub_cancel_left, neg_div, neg_le_neg_iff]
+    refine (hellingerAffinity_gaussianReal_gaussianReal_le_exp _ _ _ _).trans
+      (Real.exp_le_exp.2 ?_)
+    rw [Real.coe_toNNReal _ hw0, NNReal.coe_one, add_sub_cancel_left, neg_div, neg_le_neg_iff]
     gcongr
   have hle := hprod.trans (Finset.prod_le_prod₀ (fun k _ ↦ hellingerAffinity_nonneg _ _)
     fun k _ ↦ hfac k)

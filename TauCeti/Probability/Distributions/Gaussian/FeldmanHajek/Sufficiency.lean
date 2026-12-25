@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.SqrtRange
 public import TauCeti.Probability.Moments.CenteredCovariance
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Parseval
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Symmetric
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import TauCeti.Probability.Distributions.Gaussian.InfinitePi
@@ -67,13 +66,13 @@ private theorem equivalent_of_eigensequence {μ ν : Measure H} [IsGaussian μ]
     rw [← adjoint_inner_left, hR]
   have hw (n : ℕ) : ((1 + t n).toNNReal : ℝ) = 1 + t n := Real.coe_toNNReal _ (ht n).le
   have hw0 (n : ℕ) : (1 + t n).toNNReal ≠ 0 := (Real.toNNReal_pos.2 (ht n)).ne'
-  have hds : Summable fun n ↦ (0 - ⟪-d, e n⟫) ^ 2 :=
+  have hds : Summable fun n ↦ (0 - ⟪-d, e n⟫) ^ 2 / ((1 : ℝ≥0) : ℝ) :=
     (hpars (-d) (-d)).summable.congr fun n ↦ by
-      rw [real_inner_comm (-d) (e n), zero_sub, neg_sq, sq]
-  have hts' : Summable fun n ↦ (((1 + t n).toNNReal : ℝ) - 1) ^ 2 :=
-    hts.congr fun n ↦ by rw [hw, add_sub_cancel_left]
-  have hac := infinitePi_gaussianReal_absolutelyContinuous hw0 hds hts'
-  have hac' := infinitePi_gaussianReal_absolutelyContinuous' hw0 hds hts'
+      rw [real_inner_comm (-d) (e n), zero_sub, neg_sq, sq, NNReal.coe_one, div_one]
+  have hts' : Summable fun n ↦ (((1 + t n).toNNReal : ℝ) / ((1 : ℝ≥0) : ℝ) - 1) ^ 2 :=
+    hts.congr fun n ↦ by rw [hw, NNReal.coe_one, div_one, add_sub_cancel_left]
+  have hac := infinitePi_gaussianReal_absolutelyContinuous (fun _ ↦ one_ne_zero) hw0 hds hts'
+  have hac' := infinitePi_gaussianReal_absolutelyContinuous' (fun _ ↦ one_ne_zero) hw0 hds hts'
   obtain ⟨Φ, hΦ, F, hF, hlim⟩ := exists_measurable_ae_tendsto_sum_smul hRe
   have hsq (h : H) : HasSum (fun n ↦ ⟪R h, e n⟫ ^ 2) (‖R h‖ ^ 2) := by
     simpa only [real_inner_comm (R h) (e _), ← sq, real_inner_self_eq_norm_sq] using

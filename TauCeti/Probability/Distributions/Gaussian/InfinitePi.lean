@@ -19,10 +19,11 @@ import TauCeti.Probability.Independence.InfinitePi
 This file is about the law of a family of independent Gaussian coordinates `N(bᵢ, wᵢ)`, the product
 measure on `ι → ℝ`. Its second moments are `E xᵢ xⱼ = bᵢ bⱼ` for `i ≠ j` and `E xᵢ² = bᵢ² + wᵢ`.
 
-For a sequence of coordinates with positive variances, this law is equivalent to the law of
-independent coordinates `N(aₙ, 1)` as soon as `∑ (aₙ - bₙ)² < ∞` and `∑ (wₙ - 1)² < ∞`: the squared
-Hellinger distance of `N(a, 1)` and `N(b, w)` is at most `2 (w - 1)² + (a - b)² / 2`
-(`TauCeti.sqHellinger_gaussianReal_one_le`), so Kakutani's theorem applies in both directions.
+For sequences of coordinates with positive variances, the laws of independent coordinates
+`N(aₙ, vₙ)` and `N(bₙ, wₙ)` are equivalent as soon as `∑ (aₙ - bₙ)² / vₙ < ∞` and
+`∑ (wₙ / vₙ - 1)² < ∞`: the squared Hellinger distance of `N(a, v)` and `N(b, w)` is at most
+`2 (w / v - 1)² + (a - b)² / (2 v)` (`TauCeti.sqHellinger_gaussianReal_gaussianReal_le`), so
+Kakutani's theorem applies in both directions.
 
 ## Main results
 
@@ -58,30 +59,32 @@ theorem integral_eval_mul_eval_infinitePi_gaussianReal {ι : Type*} [DecidableEq
       (hlaw i).aemeasurable.aestronglyMeasurable (hlaw j).aemeasurable.aestronglyMeasurable,
       (hlaw i).integral_gaussianReal, (hlaw j).integral_gaussianReal, add_zero]
 
-variable {a b : ℕ → ℝ} {w : ℕ → ℝ≥0}
+variable {a b : ℕ → ℝ} {v w : ℕ → ℝ≥0}
 
-/-- The law of independent Gaussian coordinates `N(bₙ, wₙ)` with positive variances is absolutely
-continuous with respect to the law of independent coordinates `N(aₙ, 1)` if `∑ (aₙ - bₙ)² < ∞` and
-`∑ (wₙ - 1)² < ∞`. -/
-theorem infinitePi_gaussianReal_absolutelyContinuous (hw : ∀ n, w n ≠ 0)
-    (hab : Summable fun n ↦ (a n - b n) ^ 2) (hs : Summable fun n ↦ ((w n : ℝ) - 1) ^ 2) :
+/-- The law of independent Gaussian coordinates `N(bₙ, wₙ)` is absolutely continuous with respect to
+the law of independent coordinates `N(aₙ, vₙ)`, all variances being positive, if
+`∑ (aₙ - bₙ)² / vₙ < ∞` and `∑ (wₙ / vₙ - 1)² < ∞`. -/
+theorem infinitePi_gaussianReal_absolutelyContinuous (hv : ∀ n, v n ≠ 0) (hw : ∀ n, w n ≠ 0)
+    (hab : Summable fun n ↦ (a n - b n) ^ 2 / v n)
+    (hs : Summable fun n ↦ ((w n : ℝ) / v n - 1) ^ 2) :
     Measure.infinitePi (fun n ↦ gaussianReal (b n) (w n)) ≪
-      Measure.infinitePi fun n ↦ gaussianReal (a n) 1 :=
+      Measure.infinitePi fun n ↦ gaussianReal (a n) (v n) :=
   infinitePi_absolutelyContinuous_of_summable_sqHellinger
     (fun n ↦ (gaussianReal_absolutelyContinuous _ (hw n)).trans
-      (gaussianReal_absolutelyContinuous' _ one_ne_zero))
-    (summable_sqHellinger_gaussianReal_one hab hs)
+      (gaussianReal_absolutelyContinuous' _ (hv n)))
+    (summable_sqHellinger_gaussianReal_gaussianReal hab hs)
 
-/-- The law of independent Gaussian coordinates `N(aₙ, 1)` is absolutely continuous with respect to
-the law of independent coordinates `N(bₙ, wₙ)` with positive variances if `∑ (aₙ - bₙ)² < ∞` and
-`∑ (wₙ - 1)² < ∞`. -/
-theorem infinitePi_gaussianReal_absolutelyContinuous' (hw : ∀ n, w n ≠ 0)
-    (hab : Summable fun n ↦ (a n - b n) ^ 2) (hs : Summable fun n ↦ ((w n : ℝ) - 1) ^ 2) :
-    Measure.infinitePi (fun n ↦ gaussianReal (a n) 1) ≪
+/-- The law of independent Gaussian coordinates `N(aₙ, vₙ)` is absolutely continuous with respect to
+the law of independent coordinates `N(bₙ, wₙ)`, all variances being positive, if
+`∑ (aₙ - bₙ)² / vₙ < ∞` and `∑ (wₙ / vₙ - 1)² < ∞`. -/
+theorem infinitePi_gaussianReal_absolutelyContinuous' (hv : ∀ n, v n ≠ 0) (hw : ∀ n, w n ≠ 0)
+    (hab : Summable fun n ↦ (a n - b n) ^ 2 / v n)
+    (hs : Summable fun n ↦ ((w n : ℝ) / v n - 1) ^ 2) :
+    Measure.infinitePi (fun n ↦ gaussianReal (a n) (v n)) ≪
       Measure.infinitePi fun n ↦ gaussianReal (b n) (w n) :=
   infinitePi_absolutelyContinuous_of_summable_sqHellinger
-    (fun n ↦ (gaussianReal_absolutelyContinuous _ one_ne_zero).trans
+    (fun n ↦ (gaussianReal_absolutelyContinuous _ (hv n)).trans
       (gaussianReal_absolutelyContinuous' _ (hw n)))
-    ((summable_sqHellinger_gaussianReal_one hab hs).congr fun _ ↦ sqHellinger_comm _ _)
+    ((summable_sqHellinger_gaussianReal_gaussianReal hab hs).congr fun _ ↦ sqHellinger_comm _ _)
 
 end TauCeti

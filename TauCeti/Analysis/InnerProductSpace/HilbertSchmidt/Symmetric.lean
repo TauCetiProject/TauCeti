@@ -9,8 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 import TauCeti.Analysis.InnerProductSpace.Compression
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Parseval
-import TauCeti.Analysis.InnerProductSpace.Spectral.CompactSequence
+import TauCeti.Analysis.InnerProductSpace.Spectral.Compact.Sequence
 
 /-!
 # The Hilbert–Schmidt energy of a symmetric operator

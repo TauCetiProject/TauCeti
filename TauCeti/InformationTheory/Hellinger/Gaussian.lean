@@ -49,11 +49,11 @@ affinities over the support (`TauCeti.hellingerAffinity_infinitePi`), which is
   `TauCeti.sq_sub_le_mul_of_le_hellingerAffinity_gaussianReal`: a positive lower bound for the
   affinity of `N(a, v)` and `N(b, w)` bounds `v` by a multiple of `w`, and `(a - b)²` by a multiple
   of `v + w`.
-* `TauCeti.hellingerAffinity_gaussianReal_one_le_exp`, `TauCeti.sqHellinger_gaussianReal_one_le`:
-  comparison of `N(b, w)` with a law of unit variance, by the deviation of `w` from `1` and of the
-  means from each other.
-* `TauCeti.summable_sqHellinger_gaussianReal_one`: the squared Hellinger distances of `N(aᵢ, 1)` and
-  `N(bᵢ, wᵢ)` are summable when `∑ (aᵢ - bᵢ)²` and `∑ (wᵢ - 1)²` converge.
+* `TauCeti.hellingerAffinity_gaussianReal_gaussianReal_le_exp`,
+  `TauCeti.sqHellinger_gaussianReal_gaussianReal_le`: comparison of `N(a, v)` with `N(b, w)`, by the
+  deviation of the variances and of the means from each other.
+* `TauCeti.summable_sqHellinger_gaussianReal_gaussianReal`: the squared Hellinger distances of
+  `N(aᵢ, vᵢ)` and `N(bᵢ, wᵢ)` are summable when `∑ (aᵢ - bᵢ)² / vᵢ` and `∑ (wᵢ / vᵢ - 1)²` converge.
 * `TauCeti.hellingerAffinity_infinitePi_gaussianReal_of_variance_ne_zero`,
   `TauCeti.hellingerAffinity_infinitePi_gaussianReal`: the affinity of two Gaussian sequence
   laws whose means differ in finitely many coordinates.
@@ -186,35 +186,47 @@ theorem sq_sub_le_mul_of_le_hellingerAffinity_gaussianReal {α : ℝ} (hα : 0 <
       · rw [mutuallySingular_dirac_iff, Measure.dirac_apply' _ (measurableSet_singleton _),
           Set.indicator_of_notMem (by simpa using hab.symm)]
 
-/-- The Hellinger affinity of `N(a, 1)` and `N(b, w)` is at most
-`exp (-(w - 1)² / (4 (1 + w)²))`, whatever the means. -/
-theorem hellingerAffinity_gaussianReal_one_le_exp (a b : ℝ) (w : ℝ≥0) :
-    hellingerAffinity (gaussianReal a 1) (gaussianReal b w) ≤
-      Real.exp (-((w : ℝ) - 1) ^ 2 / (4 * (1 + w) ^ 2)) := by
-  refine (hellingerAffinity_gaussianReal_gaussianReal_le_sqrt a b (.inl one_ne_zero)).trans ?_
-  have hw : 0 < 1 + (w : ℝ) := by positivity
-  -- The variance factor is `√(2 √(ε (1 - ε)))` for `ε = 1 / (1 + w)`.
-  have h : 2 * √((1 : ℝ≥0) * w : ℝ) / ((1 : ℝ≥0) + w) =
-      2 * √(1 / (1 + (w : ℝ)) * (1 - 1 / (1 + w))) := by
-    rw [show 1 / (1 + (w : ℝ)) * (1 - 1 / (1 + w)) = w / (1 + w) ^ 2 by field_simp; ring,
-      Real.sqrt_div' _ (by positivity), Real.sqrt_sq hw.le, NNReal.coe_one, one_mul, mul_div_assoc]
+/-- The Hellinger affinity of `N(a, v)` and `N(b, w)` is at most
+`exp (-(w - v)² / (4 (v + w)²))`, whatever the means. -/
+theorem hellingerAffinity_gaussianReal_gaussianReal_le_exp (a b : ℝ) (v w : ℝ≥0) :
+    hellingerAffinity (gaussianReal a v) (gaussianReal b w) ≤
+      Real.exp (-((w : ℝ) - v) ^ 2 / (4 * (v + w) ^ 2)) := by
+  by_cases hvw : v ≠ 0 ∨ w ≠ 0
+  swap
+  · obtain ⟨rfl, rfl⟩ : v = 0 ∧ w = 0 := by simpa [not_or] using hvw
+    simpa using hellingerAffinity_le_one (gaussianReal a 0) (gaussianReal b 0)
+  refine (hellingerAffinity_gaussianReal_gaussianReal_le_sqrt a b hvw).trans ?_
+  have hpos : 0 < (v : ℝ) + w := by
+    rcases hvw with hv | hw <;> positivity
+  -- The variance factor is `√(2 √(ε (1 - ε)))` for `ε = v / (v + w)`.
+  have h : 2 * √((v : ℝ) * w) / (v + w) = 2 * √(v / (v + w) * (1 - v / (v + w))) := by
+    rw [show (v : ℝ) / (v + w) * (1 - v / (v + w)) = v * w / (v + w) ^ 2 by field_simp; ring,
+      Real.sqrt_div' _ (by positivity), Real.sqrt_sq hpos.le, mul_div_assoc]
   rw [h, Real.sqrt_le_left (Real.exp_pos _).le, ← Real.exp_natCast_mul]
   refine (Real.two_mul_sqrt_mul_one_sub_le_exp _).trans_eq (congrArg Real.exp ?_)
   push_cast
   field_simp
   ring
 
-/-- The squared Hellinger distance of `N(a, 1)` and `N(b, w)` is at most
-`2 (w - 1)² + (a - b)² / 2`. -/
-theorem sqHellinger_gaussianReal_one_le (a b : ℝ) (w : ℝ≥0) :
-    sqHellinger (gaussianReal a 1) (gaussianReal b w) ≤
-      2 * ((w : ℝ) - 1) ^ 2 + (a - b) ^ 2 / 2 := by
-  rw [sqHellinger_def, hellingerAffinity_gaussianReal_gaussianReal a b (.inl one_ne_zero),
-    NNReal.coe_one, one_mul]
-  obtain ⟨s, hs, hsw⟩ : ∃ s : ℝ, 0 ≤ s ∧ s ^ 2 = w :=
-    ⟨√w, Real.sqrt_nonneg _, Real.sq_sqrt w.coe_nonneg⟩
-  rw [← hsw, Real.sqrt_sq hs]
+/-- The squared Hellinger distance of `N(a, v)` and `N(b, w)` is at most
+`2 (w / v - 1)² + (a - b)² / (2 v)`. (For `v = 0` the right side is `2` by the convention
+`x / 0 = 0`, which bounds every squared Hellinger distance.) -/
+theorem sqHellinger_gaussianReal_gaussianReal_le (a b : ℝ) (v w : ℝ≥0) :
+    sqHellinger (gaussianReal a v) (gaussianReal b w) ≤
+      2 * ((w : ℝ) / v - 1) ^ 2 + (a - b) ^ 2 / (2 * v) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using sqHellinger_le_two (gaussianReal a 0) (gaussianReal b w)
+  have hv' : 0 < (v : ℝ) := by positivity
+  rw [sqHellinger_def, hellingerAffinity_gaussianReal_gaussianReal a b (.inl hv)]
+  -- Write `w = s² v`, so that the variance factor is `√(2 s / (1 + s²))`.
+  obtain ⟨s, hs, hsw⟩ : ∃ s : ℝ, 0 ≤ s ∧ s ^ 2 = w / v :=
+    ⟨√(w / v), Real.sqrt_nonneg _, Real.sq_sqrt (by positivity)⟩
+  have hw : (w : ℝ) = s ^ 2 * v := by rw [hsw, div_mul_cancel₀ _ hv'.ne']
   have h : 0 < 1 + s ^ 2 := by positivity
+  have hfac : 2 * √((v : ℝ) * w) / (v + w) = 2 * s / (1 + s ^ 2) := by
+    rw [hw, show (v : ℝ) * (s ^ 2 * v) = (s * v) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+    field_simp
+  rw [← hsw, hfac]
   -- Both factors lie in `[0, 1]`, and each is at least `1` minus its contribution to the bound.
   set u := 2 * s / (1 + s ^ 2)
   have hu0 : 0 ≤ u := by positivity
@@ -226,25 +238,29 @@ theorem sqHellinger_gaussianReal_one_le (a b : ℝ) (w : ℝ≥0) :
     nlinarith [mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 h1)]
   have hsu : u ≤ √u := Real.le_sqrt_of_sq_le (by nlinarith)
   have hsu1 : √u ≤ 1 := Real.sqrt_le_one.2 hu1
-  have he : 1 - (a - b) ^ 2 / 4 ≤ Real.exp (-(a - b) ^ 2 / (4 * (1 + s ^ 2))) := by
+  have he : 1 - (a - b) ^ 2 / (4 * v) ≤ Real.exp (-(a - b) ^ 2 / (4 * (v + w))) := by
     refine le_trans ?_ (Real.add_one_le_exp _)
-    have : (a - b) ^ 2 / (4 * (1 + s ^ 2)) ≤ (a - b) ^ 2 / 4 := by
+    have : (a - b) ^ 2 / (4 * ((v : ℝ) + w)) ≤ (a - b) ^ 2 / (4 * v) := by
       gcongr
-      nlinarith [sq_nonneg s]
+      exact le_add_of_nonneg_right w.coe_nonneg
     rw [neg_div]
     linarith
-  have he1 : Real.exp (-(a - b) ^ 2 / (4 * (1 + s ^ 2))) ≤ 1 := by
+  have he1 : Real.exp (-(a - b) ^ 2 / (4 * (v + w))) ≤ 1 := by
     rw [Real.exp_le_one_iff, neg_div]
     exact neg_nonpos.2 (by positivity)
+  have hab : (a - b) ^ 2 / (2 * v) = 2 * ((a - b) ^ 2 / (4 * v)) := by ring
+  rw [hab]
   nlinarith [mul_nonneg (sub_nonneg.2 hsu1) (sub_nonneg.2 he1)]
 
-/-- If `∑ (aᵢ - bᵢ)²` and `∑ (wᵢ - 1)²` converge, then the squared Hellinger distances of
-`N(aᵢ, 1)` and `N(bᵢ, wᵢ)` are summable. -/
-theorem summable_sqHellinger_gaussianReal_one {ι : Type*} {a b : ι → ℝ} {w : ι → ℝ≥0}
-    (hab : Summable fun i ↦ (a i - b i) ^ 2) (hw : Summable fun i ↦ ((w i : ℝ) - 1) ^ 2) :
-    Summable fun i ↦ sqHellinger (gaussianReal (a i) 1) (gaussianReal (b i) (w i)) :=
+/-- If `∑ (aᵢ - bᵢ)² / vᵢ` and `∑ (wᵢ / vᵢ - 1)²` converge, then the squared Hellinger distances of
+`N(aᵢ, vᵢ)` and `N(bᵢ, wᵢ)` are summable. -/
+theorem summable_sqHellinger_gaussianReal_gaussianReal {ι : Type*} {a b : ι → ℝ} {v w : ι → ℝ≥0}
+    (hab : Summable fun i ↦ (a i - b i) ^ 2 / v i)
+    (hw : Summable fun i ↦ ((w i : ℝ) / v i - 1) ^ 2) :
+    Summable fun i ↦ sqHellinger (gaussianReal (a i) (v i)) (gaussianReal (b i) (w i)) :=
   .of_nonneg_of_le (fun _ ↦ sqHellinger_nonneg _ _)
-    (fun i ↦ sqHellinger_gaussianReal_one_le (a i) (b i) (w i))
+    (fun i ↦ (sqHellinger_gaussianReal_gaussianReal_le (a i) (b i) (v i) (w i)).trans_eq
+      (by rw [mul_comm 2 (v i : ℝ), ← div_div]))
     ((hw.mul_left 2).add (hab.div_const 2))
 
 /-- For a nonzero variance `v`, the Hellinger affinity of two Gaussian sequence laws
