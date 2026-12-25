@@ -13,12 +13,12 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 /-!
 # Similitudes of symplectic lattices of rank two
 
-For `O = ℤ` linearity over the order is automatic, so a similitude of a symplectic lattice is a
-similitude of the alternating form. When the lattice has rank two every automorphism `g` of `R ⊗ L`
-scales the form by `det g`, so `(g, det g)` is always a similitude. When some value of the pairing
-is a nonzerodivisor on `R`, the determinant is the only multiplier of `g`, and the similitude group
-over `R` is the whole automorphism group of the rank-two module `R ⊗ L`. For the principal plane
-`plane 1` this holds over every `R`, that is, `GSp₂ = GL₂`.
+When a symplectic `O`-lattice `L` has rank two over `ℤ`, every automorphism `g` of `R ⊗ L` scales
+the form by `det g`, so `(g, det g)` is a similitude exactly when `g` is linear over `O`. When some
+value of the pairing is a nonzerodivisor on `R`, the determinant is the only multiplier of `g`. For
+`O = ℤ` linearity over the order is automatic, so the similitude group over `R` is then the whole
+automorphism group of the rank-two module `R ⊗ L`. For the principal plane `plane 1` this holds over
+every `R`, that is, `GSp₂ = GL₂`.
 
 Two examples delimit these statements. Over a ring in which `d = 0` the form of `plane d` vanishes,
 so every unit is a multiplier of every automorphism: the multiplier need not be determined by the
@@ -27,12 +27,20 @@ the automorphism `diag(2, 1, 1, 1)` is not a similitude for any multiplier.
 
 ## Main declarations
 
-* `SymplecticOLattice.mk_det_mem_similitudePoints`: in rank two `(g, det g)` is a similitude.
+* `SymplecticOLattice.mk_det_mem_similitudePoints_iff`,
+  `SymplecticOLattice.mem_similitudePoints_iff_and_eq_det` and
+  `SymplecticOLattice.mem_isometryPoints_iff_and_det_eq_one`: over a general order, in rank two,
+  `(g, det g)` is a similitude exactly when `g` is linear over the order; when some value of the
+  pairing is a nonzerodivisor on `R`, these are all the similitudes, and the isometries are those
+  with `det g = 1`.
+* `SymplecticOLattice.mk_det_mem_similitudePoints`: for `O = ℤ`, in rank two, `(g, det g)` is a
+  similitude.
 * `SymplecticOLattice.mem_similitudePoints_iff_eq_det`,
   `SymplecticOLattice.similitudePointsEquivOfFinrankEqTwo` and
-  `SymplecticOLattice.mem_isometryPoints_iff_det_eq_one`: in rank two, when some value of the
-  pairing is a nonzerodivisor on `R`, the similitudes are the pairs `(g, det g)`, the similitude
-  group is the automorphism group, and the isometries are the automorphisms of determinant one.
+  `SymplecticOLattice.mem_isometryPoints_iff_det_eq_one`: for `O = ℤ`, in rank two, when some value
+  of the pairing is a nonzerodivisor on `R`, the similitudes are the pairs `(g, det g)`, the
+  similitude group is the automorphism group, and the isometries are the automorphisms of
+  determinant one.
 * `SymplecticOLattice.similitudePointsPlaneOneEquiv`: the similitude group of the principal plane is
   the automorphism group.
 * `SymplecticOLattice.mem_isometryPoints_plane_one_iff`: its isometries are the automorphisms of
@@ -57,15 +65,64 @@ open scoped TensorProduct
 
 namespace TauCeti.SymplecticOLattice
 
+section Order
+
+variable {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V] [Module ℚ V] [Module O V]
+  {L : SymplecticOLattice O V} {R : Type*} [CommRing R]
+
 /-- In rank two an automorphism scales the pairing by its determinant. -/
-theorem baseChange_apply_apply_eq_det_mul {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V]
-    [Module ℚ V] [Module O V] {L : SymplecticOLattice O V} {R : Type*} [CommRing R]
-    (hL : Module.finrank ℤ L.lattice = 2) (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice)
+theorem baseChange_apply_apply_eq_det_mul (hL : Module.finrank ℤ L.lattice = 2)
+    (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice)
     (x y : R ⊗[ℤ] L.lattice) :
     L.baseChange R (g x) (g y) = LinearEquiv.det g * L.baseChange R x y := by
   have h := (L.baseChange_isAlt R).compl₁₂_self_eq_det_smul
     ((Module.finBasisOfFinrankEq ℤ L.lattice hL).baseChange R) g.toLinearMap
   simpa using LinearMap.congr_fun₂ h x y
+
+/-- **In rank two an automorphism is a similitude with multiplier its determinant exactly when it
+is linear over the order.** -/
+theorem mk_det_mem_similitudePoints_iff (hL : Module.finrank ℤ L.lattice = 2)
+    {g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice} :
+    (g, LinearEquiv.det g) ∈ L.similitudePoints R ↔
+      ∀ (a : O) (x : R ⊗[ℤ] L.lattice),
+        g (baseChangeToModuleEnd ℤ R O L.lattice a x) =
+          baseChangeToModuleEnd ℤ R O L.lattice a (g x) :=
+  L.mem_similitudePoints_iff.trans (and_iff_left (baseChange_apply_apply_eq_det_mul hL g))
+
+/-- **In rank two a pair `(g, r)` is a similitude exactly when `g` is linear over the order and
+`r = det g`**, provided some value of the integral pairing is a nonzerodivisor on the coefficient
+ring. -/
+theorem mem_similitudePoints_iff_and_eq_det (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y))
+    {p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ} :
+    p ∈ L.similitudePoints R ↔
+      (∀ (a : O) (x : R ⊗[ℤ] L.lattice),
+        p.1 (baseChangeToModuleEnd ℤ R O L.lattice a x) =
+          baseChangeToModuleEnd ℤ R O L.lattice a (p.1 x)) ∧
+      p.2 = LinearEquiv.det p.1 := by
+  obtain ⟨g, r⟩ := p
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hg := (L.mem_similitudePoints_iff.mp h).1
+    exact ⟨hg, L.similitudeMultiplier_unique_of_isSMulRegular hxy h
+      ((mk_det_mem_similitudePoints_iff hL).mpr hg)⟩
+  · rintro ⟨hg, rfl : r = LinearEquiv.det g⟩
+    exact (mk_det_mem_similitudePoints_iff hL).mpr hg
+
+/-- **In rank two the isometries are the automorphisms of determinant one that are linear over the
+order**, provided some value of the integral pairing is a nonzerodivisor on the coefficient
+ring. -/
+theorem mem_isometryPoints_iff_and_det_eq_one (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y))
+    {g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice} :
+    g ∈ L.isometryPoints R ↔
+      (∀ (a : O) (x : R ⊗[ℤ] L.lattice),
+        g (baseChangeToModuleEnd ℤ R O L.lattice a x) =
+          baseChangeToModuleEnd ℤ R O L.lattice a (g x)) ∧
+      LinearEquiv.det g = 1 := by
+  rw [← mk_one_mem_similitudePoints_iff, mem_similitudePoints_iff_and_eq_det hL hxy,
+    eq_comm (a := (1 : Rˣ))]
+
+end Order
 
 section Int
 
@@ -84,11 +141,8 @@ theorem mem_similitudePoints_iff_eq_det (hL : Module.finrank ℤ L.lattice = 2) 
     (hxy : IsSMulRegular R (L.integralPairing x y))
     {p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ} :
     p ∈ L.similitudePoints R ↔ p.2 = LinearEquiv.det p.1 := by
-  refine ⟨fun h ↦ L.similitudeMultiplier_unique_of_isSMulRegular hxy h
-    (mk_det_mem_similitudePoints hL p.1), ?_⟩
-  obtain ⟨g, r⟩ := p
-  rintro (rfl : r = LinearEquiv.det g)
-  exact mk_det_mem_similitudePoints hL g
+  rw [mem_similitudePoints_iff_and_eq_det hL hxy, and_iff_right_iff_imp]
+  exact fun _ ↦ (L.mem_similitudePoints_iff.mp (mk_det_mem_similitudePoints hL p.1)).1
 
 /-- **The similitude group in rank two is the automorphism group**, through `(g, r) ↦ g` with
 inverse `g ↦ (g, det g)`, provided some value of the integral pairing is a nonzerodivisor on the
