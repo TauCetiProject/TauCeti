@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.AxB
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
+public import TauCeti.MeasureTheory.Group.TypeTags
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -56,15 +57,10 @@ noncomputable abbrev lebesgue : Measure (Multiplicative ℝ) := (volume : Measur
 instance discreteTopology_int : DiscreteTopology int :=
   inferInstanceAs (DiscreteTopology (AddSubgroup.zmultiples (1 : ℝ)))
 
-instance isFiniteMeasureOnCompacts_lebesgue : IsFiniteMeasureOnCompacts lebesgue :=
-  ⟨fun _ hK ↦ IsCompact.measure_lt_top (α := ℝ) (μ := volume) hK⟩
-
-instance isHaarMeasure_lebesgue : lebesgue.IsHaarMeasure where
-  map_mul_left_eq_self x := map_add_left_eq_self (volume : Measure ℝ) x.toAdd
-  open_pos _ hU hne := IsOpen.measure_ne_zero (X := ℝ) volume hU hne
-
-instance isMulRightInvariant_lebesgue : lebesgue.IsMulRightInvariant :=
-  ⟨fun x ↦ map_add_right_eq_self (volume : Measure ℝ) x.toAdd⟩
+/-- Instance search does not see through the abbreviation `lebesgue` here, so the instance for
+`volume` on the type tag is restated. -/
+instance isHaarMeasure_lebesgue : lebesgue.IsHaarMeasure :=
+  instIsHaarMeasureMultiplicative (volume : Measure ℝ)
 
 /-- The half-open unit interval is a fundamental domain for `ℤ` acting on `ℝ`. -/
 theorem isFundamentalDomain_int :
@@ -215,9 +211,7 @@ theorem mem_dilations {g : AxB} : g ∈ dilations ↔ g.b = 0 :=
 with `a > 0` and `H` its subgroup of dilations. -/
 theorem eq_zero_of_invariant_dilations (ρ : Measure (orbitRel.Quotient dilations AxB))
     [IsFiniteMeasureOnCompacts ρ]
-    (hρ : ∀ g : AxB, MeasurePreserving
-      (fun q : orbitRel.Quotient dilations AxB ↦
-        Quotient.mk (orbitRel dilations AxB) (q.out * g)) ρ ρ) : ρ = 0 := by
+    [SMulInvariantMeasure AxBᵐᵒᵖ (orbitRel.Quotient dilations AxB) ρ] : ρ = 0 := by
   by_contra h_ne
   have : NeZero ρ := ⟨h_ne⟩
   have h_closed : IsClosed (dilations : Set AxB) := isClosed_eq AxB.continuous_b continuous_const
@@ -227,7 +221,7 @@ theorem eq_zero_of_invariant_dilations (ρ : Measure (orbitRel.Quotient dilation
   have h_comm : g ∈ Subgroup.center dilations := Subgroup.mem_center_iff.2 fun h ↦
     Subtype.ext <| AxB.ext (by simp [mul_comm])
       (by simp [mem_dilations.1 h.property, mem_dilations.1 g.property])
-  have h_eq := Subgroup.modularCharacter_eq_of_invariant hρ g
+  have h_eq := Subgroup.modularCharacter_eq_of_invariant (ρ := ρ) g
   rw [modularCharacter_eq_one_of_mem_center h_comm] at h_eq
   have h_two := AxB.coe_modularCharacter (g : AxB)
   rw [h_eq] at h_two

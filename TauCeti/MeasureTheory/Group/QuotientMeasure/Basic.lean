@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -49,8 +50,10 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 * `MeasureTheory.Measure.eq_quotientMeasure_iff`: uniqueness.
 * `MeasureTheory.Measure.quotientMeasure_smul_left`,
   `MeasureTheory.Measure.quotientMeasure_smul_right`: scaling in `ν` and in `μ`.
-* `MeasureTheory.Measure.measurePreserving_quotientMeasure`: a map of `X` that commutes with `H`
-  and preserves `μ` induces a map of `H \ X` that preserves the quotient measure.
+* `MeasureTheory.Measure.measurePreserving_quotientMeasure`,
+  `MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure`: an equivariant map of `X`, or an
+  action on `X` commuting with that of `H`, that preserves `μ` induces a map of `H \ X`, or an
+  action on it, that preserves the quotient measure.
 
 ## References
 
@@ -73,19 +76,15 @@ section Orbit
 
 variable {ν : Measure H} [ν.IsMulRightInvariant] [MeasurableMul H]
 
-omit [MeasurableSpace H] [MeasurableSpace X] in
-private theorem exists_smul_eq_out (x : X) :
-    ∃ g : H, g • x = (Quotient.mk (orbitRel H X) x).out :=
-  mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.mk_out x))
-
 omit [MeasurableSpace X] in
 /-- The lower integral of `f` along the orbit of `x` may be computed from the chosen representative
 of the orbit. -/
 theorem lintegral_smul_out (f : X → ℝ≥0∞) (x : X) :
     ∫⁻ h, f (h • (Quotient.mk (orbitRel H X) x).out) ∂ν = ∫⁻ h, f (h • x) ∂ν := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_out (H := H) x
-  simp only [← hg, smul_smul]
-  exact lintegral_mul_right_eq_self (fun h ↦ f (h • x)) g
+  obtain ⟨g, hg⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+  conv_rhs => rw [← hg]
+  simp only [smul_smul]
+  exact (lintegral_mul_right_eq_self (fun h ↦ f (h • Quotient.out _)) g).symm
 
 omit [MeasurableSpace X] in
 /-- Integrability of `f` along the orbit of `x` may be tested from the chosen representative of the
@@ -93,10 +92,11 @@ orbit. -/
 theorem integrable_smul_out_iff {E : Type*} [NormedAddCommGroup E] (f : X → E) (x : X) :
     Integrable (fun h ↦ f (h • (Quotient.mk (orbitRel H X) x).out)) ν ↔
       Integrable (fun h ↦ f (h • x)) ν := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_out (H := H) x
-  simp only [← hg, smul_smul]
-  exact (measurePreserving_mul_right ν g).integrable_comp_emb (measurableEmbedding_mulRight g)
-    (g := fun h ↦ f (h • x))
+  obtain ⟨g, hg⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+  conv_rhs => rw [← hg]
+  simp only [smul_smul]
+  exact ((measurePreserving_mul_right ν g).integrable_comp_emb (measurableEmbedding_mulRight g)
+    (g := fun h ↦ f (h • Quotient.out _))).symm
 
 omit [MeasurableSpace X] in
 /-- The integral of `f` along the orbit of `x` may be computed from the chosen representative of
@@ -104,9 +104,10 @@ the orbit. -/
 theorem integral_smul_out {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : X → E)
     (x : X) :
     ∫ h, f (h • (Quotient.mk (orbitRel H X) x).out) ∂ν = ∫ h, f (h • x) ∂ν := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_out (H := H) x
-  simp only [← hg, smul_smul]
-  exact integral_mul_right_eq_self (fun h ↦ f (h • x)) g
+  obtain ⟨g, hg⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+  conv_rhs => rw [← hg]
+  simp only [smul_smul]
+  exact (integral_mul_right_eq_self (fun h ↦ f (h • Quotient.out _)) g).symm
 
 variable [SFinite ν] [MeasurableSMul₂ H X]
 
@@ -382,31 +383,49 @@ theorem integral_quotientMeasure_integral [SFinite μ]
 /-! ### Maps of orbit spaces -/
 
 omit [MeasurableMul H] [ν.IsMulRightInvariant] in
-/-- A map `T : X → X` that commutes with the action of `H` and preserves `μ` induces a map of the
-orbit space that preserves the quotient measure. -/
+/-- An `H`-equivariant map `φ : X → X` that preserves `μ` induces a map of the orbit space that
+preserves the quotient measure. -/
 theorem measurePreserving_quotientMeasure [HasOrbitCutoff ν X]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
-    {T : X → X} (hT : MeasurePreserving T μ μ) (hT_smul : ∀ (h : H) (x : X), T (h • x) = h • T x) :
-    MeasurePreserving (fun q : orbitRel.Quotient H X ↦ Quotient.mk (orbitRel H X) (T q.out))
-      (ν.quotientMeasure μ) (ν.quotientMeasure μ) := by
-  have h_mk (x : X) : Quotient.mk (orbitRel H X) (T (Quotient.mk (orbitRel H X) x).out) =
-      Quotient.mk (orbitRel H X) (T x) := by
-    obtain ⟨g, hg⟩ := exists_smul_eq_out (H := H) x
-    rw [← hg, hT_smul]
-    exact Quotient.sound (mem_orbit _ g)
+    (φ : X →[H] X) (hφ : MeasurePreserving φ μ μ) :
+    MeasurePreserving φ.orbitRelQuotientMap (ν.quotientMeasure μ) (ν.quotientMeasure μ) := by
   have hπ : Measurable (Quotient.mk (orbitRel H X)) := measurable_quotient_mk''
-  have h_meas : Measurable fun q : orbitRel.Quotient H X ↦ Quotient.mk (orbitRel H X) (T q.out) :=
-    measurable_from_quotient.2 <| by
-      simpa only [Function.comp_def, h_mk] using hπ.comp hT.measurable
+  have h_meas : Measurable φ.orbitRelQuotientMap :=
+    measurable_from_quotient.2 (φ.orbitRelQuotientMap_comp_mk ▸ hπ.comp hφ.measurable)
   refine ⟨h_meas, ?_⟩
-  -- `(x, h) ↦ h • T x` also carries `ν.cutoffMeasure μ × ν` to `μ`.
-  have h_unfold : MeasurePreserving (fun p : X × H ↦ p.2 • T p.1)
+  -- `(x, h) ↦ h • φ x` also carries `ν.cutoffMeasure μ × ν` to `μ`.
+  have h_unfold : MeasurePreserving (fun p : X × H ↦ p.2 • φ p.1)
       ((ν.cutoffMeasure μ).prod ν) μ := by
-    simpa only [Function.comp_def, hT_smul] using hT.comp hμ
-  have h_dist := identDistrib_cutoffMeasure_of_measurePreserving (.id ν) h_unfold hπ hT.measurable
+    simpa only [Function.comp_def, map_smul] using hφ.comp hμ
+  have h_dist := identDistrib_cutoffMeasure_of_measurePreserving (.id ν) h_unfold hπ hφ.measurable
     fun h x ↦ Quotient.sound (mem_orbit x h)
-  rw [quotientMeasure_def, Measure.map_map h_meas hπ, h_dist.map_eq]
-  exact congrArg (Measure.map · _) (funext h_mk)
+  rw [quotientMeasure_def, Measure.map_map h_meas hπ, φ.orbitRelQuotientMap_comp_mk]
+  exact h_dist.map_eq.symm
+
+/-- An action on `X` by measurable maps that commutes with the action of `H` descends to an action
+on the orbit space by measurable maps. -/
+instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {L : Type*} [SMul L X]
+    [SMulCommClass L H X] [MeasurableConstSMul L X] :
+    MeasurableConstSMul L (orbitRel.Quotient H X) :=
+  ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
+
+omit [MeasurableMul H] [ν.IsMulRightInvariant] in
+/-- If an action on `X` commutes with the action of `H` and preserves `μ`, then the induced action
+on the orbit space preserves the quotient measure. -/
+theorem smulInvariantMeasure_quotientMeasure [HasOrbitCutoff ν X]
+    (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
+    (L : Type*) [Monoid L] [MulAction L X] [SMulCommClass L H X] [MeasurableConstSMul L X]
+    [SMulInvariantMeasure L X μ] :
+    SMulInvariantMeasure L (orbitRel.Quotient H X) (ν.quotientMeasure μ) := by
+  refine ⟨fun l s hs ↦ ?_⟩
+  have h_map : (SMulCommClass.toMulActionHom H X l).orbitRelQuotientMap = (l • ·) := by
+    funext q
+    induction q using Quotient.inductionOn with
+    | h x => exact MulActionHom.orbitRelQuotientMap_mk _ x
+  have h := measurePreserving_quotientMeasure hμ (SMulCommClass.toMulActionHom H X l)
+    (measurePreserving_smul l μ)
+  rw [h_map] at h
+  exact h.measure_preimage hs.nullMeasurableSet
 
 end Measure
 

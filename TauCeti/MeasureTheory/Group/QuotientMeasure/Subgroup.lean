@@ -33,14 +33,17 @@ A right Haar measure is a measure that is right invariant, finite on compact set
 nonempty open sets. Since `G` is second countable, a measure on `H \ G` that is finite on compact
 sets is regular, that is a Radon measure
 (`MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`). A coset is written
-`q`, with representative `q.out`, and right translation by `g` is `q ↦ H (q.out * g)`.
+`q`, with representative `q.out`. Right translation by `g` is `q ↦ MulOpposite.op g • q`, for the
+action of `Gᵐᵒᵖ` on `H \ G` (`MulAction.orbitRel.Quotient.instMulActionOfSMulCommClass`), and right
+invariance of a measure `ρ` on `H \ G` is
+`MeasureTheory.SMulInvariantMeasure Gᵐᵒᵖ (MulAction.orbitRel.Quotient H G) ρ`.
 
 ## Main results
 
 * `Subgroup.exists_unique_quotientMeasure`: existence and uniqueness of the quotient measure.
 * `Subgroup.lintegral_quotientMeasure`, `Subgroup.integral_quotientMeasure`: Weil's integration
   formula for nonnegative measurable and for integrable functions.
-* `Subgroup.measurePreserving_mul_right_quotientMeasure`: right invariance.
+* `Subgroup.smulInvariantMeasure_quotientMeasure`: right invariance.
 * `Subgroup.modularCharacter_eq_of_invariant`, `Subgroup.exists_eq_smul_quotientMeasure`: the
   condition on the modular characters is necessary, and the invariant measure is unique up to
   scaling.
@@ -101,14 +104,13 @@ theorem integral_quotientMeasure (hmod : ∀ h : H, modularCharacter (h : G) = m
   exact ⟨ae_integrable_smul_out hμ hf, integrable_integral_smul_out hμ hf,
     integral_quotientMeasure_integral hμ hf⟩
 
-/-- **Right invariance of the quotient measure**: right translation `H x ↦ H (x g)` preserves it. -/
-theorem measurePreserving_mul_right_quotientMeasure
-    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h) (g : G) :
-    MeasurePreserving (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g))
-      (ν.quotientMeasure μ) (ν.quotientMeasure μ) := by
+/-- **Right invariance of the quotient measure**: the right translations `H x ↦ H (x g)`, that is
+the action of `Gᵐᵒᵖ` on `H \ G`, preserve it. -/
+theorem smulInvariantMeasure_quotientMeasure
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h) :
+    SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ν.quotientMeasure μ) := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact measurePreserving_quotientMeasure (measurePreserving_smul_cutoffMeasure hmod)
-    (measurePreserving_mul_right μ g) fun h x ↦ smul_mul_assoc h x g
+  exact Measure.smulInvariantMeasure_quotientMeasure (measurePreserving_smul_cutoffMeasure hmod) _
 
 /-- **Weil's quotient measure.** Let `H` be a closed subgroup of a second countable locally compact
 Hausdorff group `G` such that the modular characters of `G` and `H` agree on `H`, and let `μ` and
@@ -126,7 +128,14 @@ theorem exists_unique_quotientMeasure (H : Subgroup G) (hH : IsClosed (H : Set G
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
   refine ⟨ν.quotientMeasure μ, ⟨?_, fun g ↦ ?_, fun f hf hfc ↦ ?_⟩, fun ρ ⟨_, _, hρ⟩ ↦ ?_⟩
   · exact isFiniteMeasureOnCompacts_quotientMeasure (measurePreserving_smul_cutoffMeasure hmod)
-  · exact (measurePreserving_mul_right_quotientMeasure hmod g).map_eq
+  · have := smulInvariantMeasure_quotientMeasure (μ := μ) (ν := ν) hmod
+    -- `q ↦ H (q.out * g)` is the action of `g` on `H \ G`.
+    have h_smul : (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) =
+        (MulOpposite.op g • ·) :=
+      funext fun q ↦ (orbitRel.Quotient.smul_mk (MulOpposite.op g) q.out).symm.trans
+        (congrArg _ q.out_eq)
+    rw [h_smul]
+    exact (measurePreserving_smul (MulOpposite.op g) _).map_eq
   · exact (integral_quotientMeasure hmod (hf.integrable_of_hasCompactSupport hfc)).2.2.symm
   · exact eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ (hρ f hf hfc).symm
 
@@ -141,16 +150,20 @@ variable {ρ : Measure (orbitRel.Quotient H G)}
 omit [LocallyCompactSpace G] [T2Space G] [IsClosed (H : Set G)] [ν.IsOpenPosMeasure] in
 /-- A right invariant measure on `H \ G` unfolds to a right invariant measure on `G`. -/
 theorem isMulRightInvariant_orbitUnfold
-    (hρ : ∀ g : G, MeasurePreserving
-      (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) ρ ρ) :
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     (ν.orbitUnfold ρ).IsMulRightInvariant := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
   refine ⟨fun g ↦ ext_of_lintegral _ fun f hf ↦ ?_⟩
   have hfg : Measurable fun x ↦ f (x * g) := hf.comp (measurable_mul_const g)
   rw [lintegral_map hf (measurable_mul_const g), lintegral_orbitUnfold ρ hfg,
     lintegral_orbitUnfold ρ hf,
-    ← (hρ g).lintegral_comp (hf.lintegral_smul_out (H := H) (ν := ν))]
-  simp only [lintegral_smul_out, smul_mul_assoc]
+    ← (measurePreserving_smul (MulOpposite.op g) ρ).lintegral_comp
+      (hf.lintegral_smul_out (H := H) (ν := ν))]
+  refine lintegral_congr fun q ↦ ?_
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [orbitRel.Quotient.smul_mk, lintegral_smul_out (fun x ↦ f (x * g)), lintegral_smul_out]
+    simp only [op_smul_eq_mul, smul_mul_assoc]
 
 variable [IsFiniteMeasureOnCompacts ρ]
 
@@ -158,8 +171,7 @@ variable [IsFiniteMeasureOnCompacts ρ]
 invariant measure that is finite on compact sets, then the modular characters of `G` and of `H`
 agree on `H`. -/
 theorem modularCharacter_eq_of_invariant [NeZero ρ]
-    (hρ : ∀ g : G, MeasurePreserving
-      (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) ρ ρ) (h : H) :
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (h : H) :
     modularCharacter (h : G) = modularCharacter h := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
   -- The unfolding `m` of `ρ` along a right Haar measure `ν` of `H` is a right Haar measure of `G`.
@@ -169,7 +181,7 @@ theorem modularCharacter_eq_of_invariant [NeZero ρ]
   have : IsFiniteMeasureOnCompacts ν := inferInstance
   have : ν.IsOpenPosMeasure := inferInstance
   let m : Measure G := ν.orbitUnfold ρ
-  have : m.IsMulRightInvariant := isMulRightInvariant_orbitUnfold hρ
+  have : m.IsMulRightInvariant := isMulRightInvariant_orbitUnfold
   have : IsFiniteMeasureOnCompacts m := isFiniteMeasureOnCompacts_orbitUnfold ρ
   have hm : m ≠ 0 := fun h0 ↦ NeZero.ne ρ <| by
     rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, show ν.orbitUnfold ρ = 0 from h0,
@@ -198,11 +210,10 @@ theorem modularCharacter_eq_of_invariant [NeZero ρ]
 and `H` agree on `H`. Every right invariant measure on `H \ G` that is finite on compact sets is a
 scalar multiple of the quotient measure. -/
 theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
-    (hρ : ∀ g : G, MeasurePreserving
-      (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) ρ ρ) :
+    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     ∃ c : ℝ≥0, ρ = c • ν.quotientMeasure μ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  have : (ν.orbitUnfold ρ).IsMulRightInvariant := isMulRightInvariant_orbitUnfold hρ
+  have : (ν.orbitUnfold ρ).IsMulRightInvariant := isMulRightInvariant_orbitUnfold
   have : IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := isFiniteMeasureOnCompacts_orbitUnfold ρ
   have : μ.inv.IsHaarMeasure := {}
   -- Uniqueness of left Haar measure, applied to the inverses of the right invariant measures.

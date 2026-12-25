@@ -56,10 +56,10 @@ private theorem quotientMk_out_mul (b : H₂) (g : G) :
     Quotient.mk (orbitRel H₁ G)
         ((Quotient.mk (orbitRel (H₁.subgroupOf H₂) H₂) b).out * g) =
       Quotient.mk (orbitRel H₁ G) (b * g) := by
-  obtain ⟨a, ha⟩ := mem_orbit_iff.1 (orbitRel_apply.1
-    (Quotient.mk_out (s := orbitRel (H₁.subgroupOf H₂) H₂) b))
-  refine Quotient.sound (mem_orbit_iff.2 ⟨⟨(a : H₂), mem_subgroupOf.1 a.property⟩, ?_⟩)
-  simp [← ha, Subgroup.smul_def, mul_assoc]
+  obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H₁.subgroupOf H₂) (y := b) rfl
+  refine (Quotient.sound (mem_orbit_iff.2 ⟨⟨(a : H₂), mem_subgroupOf.1 a.property⟩, ?_⟩)).symm
+  conv_rhs => rw [← ha]
+  simp [Subgroup.smul_def, mul_assoc]
 
 private theorem measurable_quotientMk_out_mul [MeasurableSpace G] [MeasurableMul G] (g : G) :
     Measurable fun p : orbitRel.Quotient (H₁.subgroupOf H₂) H₂ ↦
@@ -178,12 +178,13 @@ private theorem exists_measurePreserving_quotientMk_out (h : H₁ ≤ H₂)
           Quotient.mk (orbitRel H₁ G) (b * g) := by
   have : SecondCountableTopology H₂ :=
     TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
-  obtain ⟨a, ha⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.mk_out (s := orbitRel H₂ G) g))
-  refine ⟨_, (measurePreserving_mul_right_quotientMeasure
-    (modularCharacter_subgroupOf_eq h hmod₁ hmod₂) a⁻¹).comp
+  obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H₂) (y := g) rfl
+  have := smulInvariantMeasure_quotientMeasure (μ := ν₂) (ν := measureSubgroupOf h ν₁)
+    (modularCharacter_subgroupOf_eq h hmod₁ hmod₂)
+  refine ⟨_, (measurePreserving_smul (MulOpposite.op a) _).comp
     (measurePreserving_quotientMk_quotientMeasure _ ν₂), fun b ↦ ?_⟩
-  have h_out := quotientMk_out_mul (H₁ := H₁) b g
-  rw [Function.comp_apply, quotientMk_out_mul, ← h_out, ← ha]
+  rw [Function.comp_apply, orbitRel.Quotient.smul_mk, quotientMk_out_mul]
+  conv_rhs => rw [← ha]
   simp [Subgroup.smul_def, mul_assoc]
 
 omit [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
