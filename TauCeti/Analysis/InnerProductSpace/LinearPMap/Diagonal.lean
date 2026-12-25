@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
@@ -90,6 +91,8 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
   `HilbertBasis.finite_setOf_eq_zero_of_finiteDimensional_ker`: a kernel is
   finite-dimensional exactly when finitely many coefficients vanish, and is then the span of the
   corresponding basis vectors.
+* `HilbertBasis.isClosed_range_diagonalPMap_iff`: a diagonal operator has closed range exactly when
+  its nonzero coefficients are bounded away from zero.
 * `HilbertBasis.apply_mem_ker_diagonalPMap`, `HilbertBasis.apply_mem_ker_diagonalPMap_of_eq_neg`
   and `HilbertBasis.trace_restrict_ker_diagonalPMap`: bounded operators preserving the kernel, in
   particular those anticommuting with the operator, and their trace on a finite-dimensional
@@ -505,6 +508,35 @@ theorem ker_diagonalPMap :
     intro j hj
     exact b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ hi)
   · exact (b.isClosed_diagonalPMap c).isClosed_ker
+
+/-- **The range of a diagonal operator** is closed exactly when its nonzero coefficients are bounded
+away from zero. -/
+theorem isClosed_range_diagonalPMap_iff :
+    _root_.IsClosed (LinearMap.range (b.diagonalPMap c).toFun : Set E) ↔
+      ∃ δ > 0, ∀ i, c i ≠ 0 → δ ≤ ‖c i‖ := by
+  have : CompleteSpace E := b.repr.toIsometryEquiv.completeSpace_iff.2 inferInstance
+  rw [isClosed_range_iff_exists_norm_le_mul_norm (b.isClosed_diagonalPMap c)]
+  constructor
+  · -- The Poincaré inequality for the basis vector `b i`, which is orthogonal to the kernel.
+    rintro ⟨C, hC, h⟩
+    refine ⟨C⁻¹, inv_pos.2 hC, fun i hi ↦ ?_⟩
+    have hb := h ⟨b i, b.self_mem_diagonalPMap_domain c i⟩ fun u hu ↦
+      inner_eq_zero_symm.1 ((b.mem_ker_diagonalPMap_iff c).1 hu i hi)
+    rw [diagonalPMap_apply_self, norm_smul, b.orthonormal.norm_eq_one, mul_one] at hb
+    exact (inv_le_iff_one_le_mul₀' hC).2 hb
+  · rintro ⟨δ, hδ, h⟩
+    refine ⟨δ⁻¹, inv_pos.2 hδ, fun u hu ↦ (le_inv_mul_iff₀ hδ).2 ?_⟩
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    rw [mul_pow]
+    refine hasSum_le (fun i ↦ ?_) ((b.hasSum_norm_inner_sq (u : E)).mul_left (δ ^ 2))
+      (b.hasSum_norm_diagonalPMap_apply_sq c u)
+    rw [norm_mul, mul_pow]
+    by_cases hi : c i = 0
+    · have hker : b i ∈ (b.diagonalPMap c).ker := (b.mem_ker_diagonalPMap_iff c).2 fun j hj ↦
+        b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ hi)
+      simp [hu _ hker]
+    · gcongr
+      exact h i hi
 
 /-- The kernel of a diagonal operator with finitely many vanishing coefficients is the span of the
 basis vectors `b i` with `c i = 0`. -/

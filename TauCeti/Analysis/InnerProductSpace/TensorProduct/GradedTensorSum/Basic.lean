@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SquareResolvent
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -50,6 +51,9 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   is the closed span of the `b i ⊗ c j` with `λ i = 0` and `μ j = 0`
   (`HilbertBasis.ker_gradedTensorSum`), and `dim ker D = dim ker S · dim ker T`
   (`HilbertBasis.finrank_ker_gradedTensorSum`).
+* **Closed range.** If `S` and `T` have closed range, so has `D`
+  (`HilbertBasis.isClosed_range_gradedTensorSum`): the nonzero `λ i` and `μ j` are bounded away from
+  zero, so the norm identity is a Poincaré inequality for `D`.
 * **Compact resolvent.** If `S` and `T` have compact resolvent, so has `D`
   (`HilbertBasis.hasCompactResolvent_gradedTensorSum`). The square `D² = S² ⊗ 1 + 1 ⊗ T²` is a
   diagonal operator whose coefficients `λ i ² + μ j ²` have only finitely many members below every
@@ -73,6 +77,7 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
 * `HilbertBasis.ker_gradedTensorSum`, `HilbertBasis.ker_gradedTensorSum_eq_ker_diagonalPMap`,
   `HilbertBasis.finrank_ker_gradedTensorSum`: the kernel of `D`, which is that of `D²`, and its
   dimension.
+* `HilbertBasis.isClosed_range_gradedTensorSum`: `D` has closed range when `S` and `T` have.
 * `HilbertBasis.hasCompactResolvent_gradedTensorSum`: `D` has compact resolvent when `S` and `T`
   have.
 
@@ -511,6 +516,36 @@ theorem finrank_ker_gradedTensorSum :
       (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
       (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
   simp [finrank_ker_diagonalPMap]
+
+/-- **Closed range of the graded tensor sum.** If `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ`
+have closed range, then so has `D = S ⊗ 1 + Γ ⊗ T`, for a grading `Γ` that only connects `b i` to
+basis vectors `b k` with `λ k = -λ i`. The kernels may be infinite-dimensional. -/
+theorem isClosed_range_gradedTensorSum
+    (hS : _root_.IsClosed (LinearMap.range (b.diagonalPMap fun i ↦ (lam i : 𝕜)).toFun : Set E))
+    (hT : _root_.IsClosed (LinearMap.range (c.diagonalPMap fun j ↦ (mu j : 𝕜)).toFun : Set F)) :
+    _root_.IsClosed (LinearMap.range (b.gradedTensorSum c lam mu Γ).toFun :
+      Set (Completion (E ⊗[𝕜] F))) := by
+  obtain ⟨δ, hδ, hlam⟩ := (b.isClosed_range_diagonalPMap_iff _).1 hS
+  obtain ⟨ε, hε, hmu⟩ := (c.isClosed_range_diagonalPMap_iff _).1 hT
+  simp only [RCLike.ofReal_ne_zero, RCLike.norm_ofReal] at hlam hmu
+  have hm : 0 < min δ ε := lt_min hδ hε
+  refine isClosed_range_of_norm_le_mul_norm (isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb).isClosed
+    (c := (min δ ε)⁻¹) fun u hu ↦ (le_inv_mul_iff₀ hm).2 (le_of_sq_le_sq ?_ (norm_nonneg _))
+  rw [mul_pow]
+  -- Compare coordinates in the norm identity: `min δ ε ² ≤ λ i ² + μ j ²` unless `λ i = μ j = 0`.
+  refine hasSum_le (fun p ↦ ?_) (((b.tensorProduct c).hasSum_norm_inner_sq _).mul_left _)
+    (hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb u)
+  by_cases hp : lam p.1 = 0 ∧ mu p.2 = 0
+  · have hker : b.tensorProduct c p ∈ (b.gradedTensorSum c lam mu Γ).ker :=
+      (mem_ker_gradedTensorSum_iff hΓ hΓ2 hΓb).2 fun q hq ↦ by
+        rwa [show q = p from by_contra fun h ↦ hq ((b.tensorProduct c).orthonormal.inner_eq_zero h)]
+    simp [hu _ hker]
+  · gcongr
+    rcases not_and_or.1 hp with h | h
+    · calc min δ ε ^ 2 ≤ |lam p.1| ^ 2 := by gcongr; exact (min_le_left _ _).trans (hlam _ h)
+        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_right (sq_nonneg _)
+    · calc min δ ε ^ 2 ≤ |mu p.2| ^ 2 := by gcongr; exact (min_le_right _ _).trans (hmu _ h)
+        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_left (sq_nonneg _)
 
 /-! ### The square of the graded tensor sum -/
 
