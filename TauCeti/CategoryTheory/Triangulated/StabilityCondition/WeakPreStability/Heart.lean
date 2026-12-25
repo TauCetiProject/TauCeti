@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability
 public import TauCeti.CategoryTheory.Triangulated.TStructure.SemistableSlicing
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg.Add
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
 
