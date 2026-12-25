@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Graph
-import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Branch systems of disconnected labeled graphs
@@ -41,6 +40,11 @@ structure IsBlock (H : LabeledGraph W) (G : LabeledGraph V) (e : W ↪ V) : Prop
   out (i : W) (j : V) : j ∉ Set.range e → G.label (e i) j = [0, 0]
   /-- No arrow enters the block. -/
   inc (i : W) (j : V) : j ∉ Set.range e → G.label j (e i) = [0, 0]
+
+private theorem partialInv_eq_none {v : V} (hv : v ∉ Set.range e) :
+    partialInv e v = none := by
+  rw [Set.mem_range] at hv
+  simp [partialInv, hv]
 
 namespace IsBlock
 
@@ -111,7 +115,7 @@ theorem isSinkAdmissible_filterMap (l : List V) (hl : Quiver.IsSinkAdmissible G.
       rw [List.filterMap_cons, partialInv_left e.injective]
       exact Quiver.isSinkAdmissible_cons.mpr
         ⟨(h.isSink_iff i).mp hl.1, by rw [← toQuiver_reflectAt]; exact ih (h.reflectAt i) hl.2⟩
-    · have hp : partialInv e v = none := dite_eq_right hv
+    · have hp := partialInv_eq_none hv
       rw [List.filterMap_cons, hp]
       exact ih (h.reflectAt_of_notMem hv) hl.2
 
@@ -174,7 +178,7 @@ theorem reflectionList_extend (l : List V) (x : W → R) :
     · obtain ⟨i, rfl⟩ := hv
       simp only [List.filterMap_cons, partialInv_left e.injective, reflectionList_cons,
         LinearEquiv.trans_apply, h.reflection_extend, ih (h.reflectAt i)]
-    · have hp : partialInv e v = none := dite_eq_right hv
+    · have hp := partialInv_eq_none hv
       simp only [List.filterMap_cons, hp, reflectionList_cons, LinearEquiv.trans_apply,
         h.reflection_extend_of_notMem hv, ih (h.reflectAt_of_notMem hv)]
 
@@ -190,10 +194,8 @@ theorem extend_mem_branchSystem {x : W → ℤ} (hx : x ∈ H.branchSystem) :
       exact hx j
     · rw [extend_apply' _ _ _ hv]
   · have hm : (l.map e).filterMap (partialInv e) = l := by
-      clear hl hi
-      induction l with
-      | nil => rfl
-      | cons j l ih => simp [partialInv_left e.injective, ih]
+      rw [List.filterMap_map, show partialInv e ∘ e = some from funext (partialInv_left e.injective),
+        List.filterMap_some]
     rw [h.reflectionList_extend, hm, hi, e.injective.extend_single]
 
 /-- A witness ending at a simple vector in the block comes from a branch there. -/
@@ -255,44 +257,26 @@ variable (sep : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j)
 
 include sep
 
-/-- Every branch has a unique block and a unique preimage in its branch system. -/
-theorem existsUnique_extend_eq_of_mem_branchSystem :
-    ∀ x ∈ G.branchSystem, ∃! y : Σ i, (B i).branchSystem,
-      extend (f y.1) y.2.val 0 = x := by
-  intro x hx
-  have hn := G.ne_zero_of_mem_branchSystem hx
-  rw [branchSystem_eq_iUnion hb cover, Set.mem_iUnion] at hx
-  obtain ⟨i, y, hy, rfl⟩ := hx
-  refine ⟨⟨i, y, hy⟩, rfl, ?_⟩
-  rintro ⟨j, z⟩ hz
-  have hij : i = j := by
-    by_contra hne
-    apply hn
-    funext v
-    by_cases hv : v ∈ Set.range (f i)
-    · have hnot := Set.disjoint_left.mp (sep i j hne) hv
-      exact (congrFun hz v).symm.trans (extend_apply' _ _ _ hnot)
-    · exact extend_apply' _ _ _ hv
-  subst j
-  have he : z = ⟨y, hy⟩ :=
-    Subtype.ext (extend_injective (f i).injective (0 : V → ℤ) hz)
-  subst z
-  rfl
-
 /-- A partition of the graph induces the disjoint sum decomposition of its branches. -/
 noncomputable def branchSystemEquivSigma (hb : ∀ i, (B i).IsBlock G (f i))
     (cover : ∀ v, ∃ i, v ∈ Set.range (f i))
     (sep : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j))) :
-    G.branchSystem ≃ Σ i, (B i).branchSystem :=
-  (Equiv.ofBijective
-    (fun y : Σ i, (B i).branchSystem =>
-      (⟨extend (f y.1) y.2.val 0, (hb y.1).extend_mem_branchSystem y.2.property⟩ :
-        G.branchSystem))
-    (by
-      rw [bijective_iff_existsUnique]
-      intro x
-      simp only [Subtype.ext_iff]
-      exact existsUnique_extend_eq_of_mem_branchSystem hb cover sep x.val x.property)).symm
+    G.branchSystem ≃ Σ i, (B i).branchSystem := by
+  let t := fun i => (fun x : U i → ℤ => extend (f i) x 0) '' (B i).branchSystem
+  have hd : Pairwise (fun i j => Disjoint (t i) (t j)) := by
+    intro i j hij
+    apply Set.disjoint_left.mpr
+    rintro _ ⟨y, hy, rfl⟩ ⟨z, _, hz⟩
+    apply G.ne_zero_of_mem_branchSystem ((hb i).extend_mem_branchSystem hy)
+    funext v
+    by_cases hv : v ∈ Set.range (f i)
+    · have hnot := Set.disjoint_left.mp (sep i j hij) hv
+      exact (congrFun hz v).symm.trans (extend_apply' _ _ _ hnot)
+    · exact extend_apply' _ _ _ hv
+  exact (Set.equivOfEq (branchSystem_eq_iUnion hb cover)).trans
+    ((Set.unionEqSigmaOfDisjoint (t := t) hd).trans
+      (Equiv.sigmaCongrRight fun i =>
+        (Equiv.Set.image _ _ (extend_injective (f i).injective (0 : V → ℤ))).symm))
 
 /-- The inverse assembles a branch by extension by zero. -/
 @[simp] theorem branchSystemEquivSigma_symm_apply (y : Σ i, (B i).branchSystem) :
@@ -311,26 +295,6 @@ end Partition
 section Small
 
 variable [Fintype V] [DecidableEq V]
-
-/-- On one vertex the only branch is the simple vector, even in the presence of a loop. -/
-theorem branchSystem_eq_singleton [Subsingleton V] (G : LabeledGraph V) (v : V) :
-    G.branchSystem = {Pi.single v 1} := by
-  have ha (l : List V) (x : V → ℤ) : |G.reflectionList l x v| = |x v| := by
-    induction l generalizing G x with
-    | nil => rfl
-    | cons i l ih =>
-      have he : Finset.univ.erase v = ∅ := by
-        ext j
-        simp [Subsingleton.elim j v]
-      rw [Subsingleton.elim i v, reflectionList_cons, LinearEquiv.trans_apply, ih,
-        reflection_apply_self, he, Finset.sum_empty, add_zero, abs_neg]
-  refine Set.eq_singleton_iff_unique_mem.mpr ⟨G.single_mem_branchSystem v, ?_⟩
-  intro x hx
-  obtain ⟨hn, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx
-  funext j
-  have hv := ha l x
-  rw [hi, Subsingleton.elim i v, Pi.single_eq_same, abs_one, abs_of_nonneg (hn v)] at hv
-  rw [Subsingleton.elim j v, Pi.single_eq_same, hv]
 
 /-- A partition into single vertices and two-vertex graphs has finite branch system.
 Each single vertex contributes one branch and each pair contributes its label length.
@@ -369,9 +333,11 @@ theorem finite_and_ncard_branchSystem_of_rankOne_rankTwo
     · exact finite_branchSystem_rankTwo (s j) (hw j)
   refine ⟨(finite_branchSystem_iff h hc).mpr hf, ?_⟩
   rw [ncard_branchSystem_eq_sum h hc hd hf, Fintype.sum_sum_type]
-  change (∑ i, (A i).branchSystem.ncard) +
-    ∑ j, (rankTwo (s j) (hw j)).branchSystem.ncard = _
-  simp [branchSystem_eq_singleton _ (), ncard_branchSystem_rankTwo]
+  have hA (i : ι) : (B (.inl i)).branchSystem.ncard = 1 := by
+    exact (branchSystem_eq_singleton (A i) ()).symm ▸ Set.ncard_singleton _
+  have hB (j : κ) : (B (.inr j)).branchSystem.ncard = (w j).length :=
+    ncard_branchSystem_rankTwo (s j) (hw j)
+  simp [hA, hB]
 
 end Small
 
