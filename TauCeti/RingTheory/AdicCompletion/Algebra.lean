@@ -117,6 +117,14 @@ theorem ker_toQuotient (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ 
     exact sup_eq_left.mpr (Ideal.map_mono hn)
   simpa only [toQuotient_eq I _ hn, ← RingHom.comap_ker, Ideal.Quotient.factor_ker] using hpullback
 
+/-- A completed element reduces to the class of `a` precisely when their difference
+lies in the extension of the ideal defining the quotient. -/
+theorem toQuotient_eq_mk_iff (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K)
+    (hfg : I.FG) (x : AdicCompletion I R) (a : R) :
+    toQuotient I hK x = Ideal.Quotient.mk K a ↔
+      x - of I R a ∈ K.map (algebraMap R (AdicCompletion I R)) := by
+  rw [← ker_toQuotient I hK hfg, RingHom.mem_ker, map_sub, toQuotient_of, sub_eq_zero]
+
 /-- The projection `R̂ → R ⧸ K` sends the image of `r ∈ R` to the class of `r`. -/
 @[simp]
 theorem toQuotient_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :

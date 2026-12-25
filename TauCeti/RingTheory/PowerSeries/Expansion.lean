@@ -55,7 +55,9 @@ private theorem exists_expansion :
   rw [coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet n.le_succ, ← eval]
   simp
 
-/-- The expansion in a regular generator of the kernel of an algebra retraction. -/
+/-- The unique `R`-algebra map to `R⟦X⟧` sending the regular generator `t` to `X`
+(`expansionOfKer_parameter`, `expansionOfKer_unique`). Its order-`n` jet is given by the
+inverse of `AdjoinRoot.jetEquivOfKer` on residue classes (`jet_expansionOfKer`). -/
 noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : A →ₐ[R] R⟦X⟧ :=
   (exists_expansion ε h ht).choose
@@ -77,6 +79,10 @@ theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
     X ^ n ∣ expansionOfKer ε h ht x ↔ t ^ n ∣ x := by
   rw [← jet_eq_zero_iff]
   simpa using jet_expansionOfKer_eq_mk_iff ε h ht n x 0
+
+@[simp] theorem X_dvd_expansionOfKer_iff (x : A) :
+    X ∣ expansionOfKer ε h ht x ↔ t ∣ x := by
+  simpa only [pow_one] using X_pow_dvd_expansionOfKer_iff ε h ht 1 x
 
 /-- The chosen generator expands to the formal variable. -/
 @[simp]
@@ -123,7 +129,7 @@ private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) 
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
     (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
-    (by rw [Set.range_const]) (by rw [← h]; exact ε.surjective_mk_ker_comp_algebraMap)
+    (by rw [Set.range_const]) (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective)
 
 private theorem completionRingEquiv_of (x : A) :
     completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
@@ -150,11 +156,10 @@ private theorem dvd_sub_of_toQuotient_eq (n : ℕ) (x : AdicCompletion (Ideal.sp
     (ha : Ideal.Quotient.mk _ a = AdicCompletion.toQuotient (Ideal.span {t}) hn x) :
     AdicCompletion.of (Ideal.span {t}) A t ^ n ∣ x - AdicCompletion.of (Ideal.span {t}) A a := by
   let I := Ideal.span ({t} : Set A)
-  have hd : x - AdicCompletion.of I A a ∈ RingHom.ker (AdicCompletion.toQuotient I hn) := by
-    rw [RingHom.mem_ker, map_sub, AdicCompletion.toQuotient_of, ha, sub_self]
-  rw [AdicCompletion.ker_toQuotient I hn (Submodule.fg_span_singleton _), Ideal.map_span,
-    Set.image_singleton, Ideal.mem_span_singleton, map_pow, AdicCompletion.algebraMap_apply,
-    Algebra.algebraMap_self_apply] at hd
+  have hd := (AdicCompletion.toQuotient_eq_mk_iff I hn
+    (Submodule.fg_span_singleton _) x a).mp ha.symm
+  rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton, map_pow,
+    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply] at hd
   exact hd
 
 /-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
@@ -186,12 +191,11 @@ theorem constantCoeff_expansionOfKer (x : A) :
   have hd : t ∣ x - algebraMap R A (ε x) := by
     rw [← Ideal.mem_span_singleton, ← h]
     exact ε.sub_algebraMap_apply_mem_ker x
-  have he := (X_pow_dvd_expansionOfKer_iff ε h ht 1
-    (x - algebraMap R A (ε x))).mpr (by simpa only [pow_one] using hd)
+  have he := (X_dvd_expansionOfKer_iff ε h ht _).mpr hd
   simpa [X_dvd_iff, PowerSeries.algebraMap_apply, sub_eq_zero] using he
 
-/-- Base change and rescaling of the parameter act by coefficient change and rescaling
-on the expansion. The scale need not be a unit. -/
+/-- A ring map from `A` to `B` compatible with `φ : R →+* S` on scalars and sending
+`t` to `q • u` takes expansions to rescaled coefficient changes. The scale need not be a unit. -/
 theorem expansionOfKer_apply_eq_rescale_map {S B : Type*} [CommRing S] [CommRing B] [Algebra S B]
     (δ : B →ₐ[S] S) {u : B} (h' : RingHom.ker (δ : B →+* S) = Ideal.span {u})
     (hu : IsLeftRegular u) (φ : R →+* S) (f : A →+* B)

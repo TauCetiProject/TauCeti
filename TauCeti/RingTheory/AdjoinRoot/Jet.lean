@@ -9,16 +9,77 @@ public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Ideal.IsAugmentation
 
+public import Mathlib.Algebra.Polynomial.Eval.Algebra
+import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Divisibility.Hom
+
 /-!
 # Jets of a split algebra with principal augmentation ideal
 
 Evaluation identifies truncated polynomials with the finite quotients when the parameter
-is regular. Surjectivity alone holds without regularity.
+is regular. Surjectivity alone holds without regularity. When `t` generates the kernel
+of `ε`, these compatible jets build the power series expansion and, for regular `t`, identify
+the completion with `R⟦X⟧`.
+
+## Main declarations
+
+* `AlgHom.exists_pow_dvd_sub_aeval_of_ker_eq_span` approximates any element by a polynomial
+  in `t` to arbitrary order.
+* `AlgHom.pow_dvd_aeval_iff` shows that evaluation at a regular parameter in the kernel
+  reflects divisibility by powers of `X`.
 -/
 
 public section
 
 open Polynomial
+
+namespace AlgHom
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
+
+include h in
+/-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
+theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
+    ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
+  have hs : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp
+      (Polynomial.aeval (R := R) t : R[X] →+* A)) := by
+    rw [← h]
+    intro z
+    obtain ⟨r, hr⟩ := ε.mk_ker_comp_algebraMap_surjective z
+    refine ⟨Polynomial.C r, ?_⟩
+    simpa only [RingHom.coe_comp, Function.comp_apply, AlgHom.coe_toRingHom,
+      Polynomial.aeval_C] using hr
+  have hmap : (Ideal.span {Polynomial.X}).map (Polynomial.aeval (R := R) t : R[X] →+* A) =
+      Ideal.span {t} := by
+    rw [Ideal.map_span, Set.image_singleton, AlgHom.coe_toRingHom,
+      Polynomial.aeval_X]
+  have hn := Ideal.mk_map_pow_comp_surjective (f := (Polynomial.aeval (R := R) t : R[X] →+* A))
+    (J := Ideal.span {Polynomial.X}) (by rw [hmap]; exact hs) n
+  rw [hmap, Ideal.span_singleton_pow, RingHom.coe_comp,
+    AlgHom.coe_toRingHom] at hn
+  obtain ⟨p, hp⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
+    (J := Ideal.span {t ^ n}) (f := Polynomial.aeval t) hn x
+  exact ⟨p, Ideal.mem_span_singleton.mp hp⟩
+
+/-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
+theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
+    t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
+  refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
+  have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
+    rw [Polynomial.aeval_X]
+    exact (Commute.isRegular_iff (Commute.all _)).mpr ht
+  intro hd
+  refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
+  intro q hq
+  rw [Polynomial.aeval_X] at hq
+  obtain ⟨y, hy⟩ := hq
+  have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
+  rw [← Polynomial.aeval_algHom_apply ε, he, ← Polynomial.coeff_zero_eq_aeval_zero] at hz
+  exact Polynomial.X_dvd_iff.mpr hz
+
+end AlgHom
 
 namespace AdjoinRoot
 
@@ -36,9 +97,8 @@ noncomputable def evalJet (t : A) (n : ℕ) :
 @[simp]
 theorem evalJet_mk (n : ℕ) (p : R[X]) :
     evalJet R t n (AdjoinRoot.mk _ p) = Ideal.Quotient.mk _ (Polynomial.aeval t p) := by
-  rw [evalJet, AdjoinRoot.liftAlgHom_mk]
-  -- The scalar map of Algebra.ofId is the algebra map used by polynomial evaluation.
-  exact Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ R _) t p
+  rw [evalJet, AdjoinRoot.liftAlgHom_mk, Algebra.toRingHom_ofId, ← Polynomial.aeval_def,
+    ← Ideal.Quotient.mkₐ_eq_mk R, Polynomial.aeval_algHom_apply]
 
 @[simp] theorem evalJet_root (n : ℕ) :
     evalJet R t n (AdjoinRoot.root _) = Ideal.Quotient.mk _ t := by

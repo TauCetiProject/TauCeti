@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Algebra
 public import Mathlib.RingTheory.Ideal.IsAugmentation
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
@@ -13,9 +12,6 @@ public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.Ideal.Extended
-import TauCeti.RingTheory.AdicCompletion.Surjective
-import TauCeti.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.Divisibility.Hom
 
 /-!
 # The kernel of an augmentation `A →ₐ[R] R`
@@ -36,12 +32,18 @@ has, with no flatness, freeness or finiteness hypothesis:
   `A₊ ^ n / A₊ ^ (n + 1)` are spanned over `R` by the monomials of degree `n` in the `tⱼ`, and
   `A` acts on `N / A₊ • N` through `ε` for every `A`-module `N`.
 
+* If a single element `t` generates the kernel, divisibility by `t` detects vanishing under `ε`.
+  The polynomial approximations and the divisibility criterion for regular parameters are in
+  `TauCeti.RingTheory.AdjoinRoot.Jet`.
+
 The identity `IA ⊓ A₊ = IA * A₊` is the compatibility condition between the divided powers of an
 augmentation ideal and the base ideal `I`, used for divided-power algebras and divided-power
 envelopes.
 
 ## Main declarations
 
+* `AlgHom.dvd_iff_of_ker_eq_span`: for a principal kernel, `t ∣ x` iff `ε x = 0`.
+* `AlgHom.mk_ker_comp_algebraMap_surjective`: scalars represent every class modulo the kernel.
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
   `x ↦ x - algebraMap R A (ε x)`, vanishing on scalars
@@ -369,8 +371,6 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
   rw [← algebraMap_smul A (χ a) x, ← sub_smul]
   exact Submodule.smul_mem_smul (by simp) Submodule.mem_top
 
-open scoped Polynomial
-
 variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
 include h in
@@ -380,7 +380,7 @@ theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
     AlgHom.coe_toRingHom]
 
 /-- The scalars represent every class modulo the kernel of an augmentation. -/
-theorem surjective_mk_ker_comp_algebraMap :
+theorem mk_ker_comp_algebraMap_surjective :
     Function.Surjective
       ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
   intro z
@@ -388,46 +388,6 @@ theorem surjective_mk_ker_comp_algebraMap :
   refine ⟨ε x, ?_⟩
   rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
   exact ε.sub_algebraMap_apply_mem_ker x
-
-include h in
-/-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
-theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
-    ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
-  have hs : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp
-      (Polynomial.aeval (R := R) t : R[X] →+* A)) := by
-    rw [← h]
-    intro z
-    obtain ⟨r, hr⟩ := ε.surjective_mk_ker_comp_algebraMap z
-    refine ⟨Polynomial.C r, ?_⟩
-    simpa only [RingHom.coe_comp, Function.comp_apply, AlgHom.coe_toRingHom,
-      Polynomial.aeval_C] using hr
-  have hmap : (Ideal.span {Polynomial.X}).map (Polynomial.aeval (R := R) t : R[X] →+* A) =
-      Ideal.span {t} := by
-    rw [Ideal.map_span, Set.image_singleton, AlgHom.coe_toRingHom,
-      Polynomial.aeval_X]
-  have hn := Ideal.mk_map_pow_comp_surjective (f := (Polynomial.aeval (R := R) t : R[X] →+* A))
-    (J := Ideal.span {Polynomial.X}) (by rw [hmap]; exact hs) n
-  rw [hmap, Ideal.span_singleton_pow, RingHom.coe_comp,
-    AlgHom.coe_toRingHom] at hn
-  obtain ⟨p, hp⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
-    (J := Ideal.span {t ^ n}) (f := Polynomial.aeval t) hn x
-  exact ⟨p, Ideal.mem_span_singleton.mp hp⟩
-
-/-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
-theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
-    t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
-  refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
-  have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
-    rw [Polynomial.aeval_X]
-    exact (Commute.isRegular_iff (Commute.all _)).mpr ht
-  intro hd
-  refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
-  intro q hq
-  rw [Polynomial.aeval_X] at hq
-  obtain ⟨y, hy⟩ := hq
-  have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
-  rw [← Polynomial.aeval_algHom_apply ε, he, ← Polynomial.coeff_zero_eq_aeval_zero] at hz
-  exact Polynomial.X_dvd_iff.mpr hz
 
 end CommRing
 
