@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
-public import TauCeti.Analysis.Normed.Algebra.Exponential
+public import TauCeti.Analysis.Normed.Operator.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Module.Connected
@@ -44,9 +44,10 @@ private theorem hasDerivAt_logarithmicHorizontal
     HasDerivAt.of_local_left_inverse hL (Complex.hasDerivAt_exp (L q))
       (Complex.exp_ne_zero _) hExp
   rw [heq] at hlog
-  convert (ContinuousLinearMap.hasDerivAt_exp_smul_apply (-A) a (L q - w₀)).scomp q
-    (hlog.sub_const w₀) using 1
-  rfl
+  refine ((-A).hasDerivAt_exp_smul_apply (L q - w₀) a).scomp q
+    (hlog.sub_const w₀) |>.congr_deriv ?_
+  simpa only [smul_apply] using congrArg (q⁻¹ • ·)
+    ((-A).apply_exp_smul_apply (L q - w₀) a).symm
 
 /-- In the constant logarithmic frame for the connection `d + A dz/z`, the positive
 meridian continues the horizontal germ based at `ρ` to the value
@@ -68,8 +69,8 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
     intro w
     have hshift : HasDerivAt (fun u : ℂ ↦ u - Complex.log (ρ : ℂ)) 1 w :=
       (hasDerivAt_id w).sub_const _
-    exact ((ContinuousLinearMap.hasDerivAt_exp_smul_apply (-A) a
-      (w - Complex.log (ρ : ℂ))).scomp w hshift).differentiableAt
+    exact (((-A).hasDerivAt_exp_smul_apply (w - Complex.log (ρ : ℂ)) a).scomp w
+      hshift).differentiableAt
   have hΦ : AnalyticOnNhd ℂ Φ univ := hDiff.differentiableOn.analyticOnNhd isOpen_univ
   refine ⟨fun t z ↦ Φ (L t z), hL.analyticAt_comp (Φ := Φ) (fun t _ ↦ hΦ _ (mem_univ _)),
     ?_, ?_, ?_, ?_⟩

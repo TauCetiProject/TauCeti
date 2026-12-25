@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Tactic.Module
@@ -69,8 +68,6 @@ Baker--Campbell--Hausdorff expansion.
   origin.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
-* `ContinuousLinearMap.hasDerivAt_exp_smul_apply`: derivative of the exponential orbit
-  `z ↦ exp (z • A) a` of a bounded operator on a complex Banach space.
 * `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
   `‖exp x‖ ≤ M * Real.exp r`; in particular `‖exp x‖ ≤ Real.exp ‖x‖` when `‖1‖ ≤ 1`
@@ -234,17 +231,6 @@ theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
   exact ⟨exp ⁻¹' W, ht hw, (Set.preimage_mono (Set.image_preimage_subset exp W)).trans hs⟩
 
 end NormedSpace
-
-namespace ContinuousLinearMap
-
-/-- The derivative of the exponential orbit of a bounded operator on a complex Banach space. -/
-theorem hasDerivAt_exp_smul_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] (A : E →L[ℂ] E) (a : E) (z : ℂ) :
-    HasDerivAt (fun w : ℂ ↦ NormedSpace.exp (w • A) a)
-      (A (NormedSpace.exp (z • A) a)) z := by
-  simpa using (hasDerivAt_exp_smul_const' A z).clm_apply (hasDerivAt_const z a)
-
-end ContinuousLinearMap
 
 namespace TauCeti
 
