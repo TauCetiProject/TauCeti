@@ -40,7 +40,10 @@ structure ClosedImmersion (k H : Type*) [CommRing k] [Semiring H] [Bialgebra k H
 
 namespace ClosedImmersion
 
-instance {k H : Type*} [Field k] [CommSemiring H] [HopfAlgebra k H] [Algebra.FiniteType k H] :
+/-- Every affine group of finite type over a field admits a closed immersion into some
+general linear group. The regular comodule supplies the matrix representation. -/
+instance instNonemptyOfFiniteType {k H : Type*} [Field k] [CommSemiring H] [HopfAlgebra k H]
+    [Algebra.FiniteType k H] :
     Nonempty (ClosedImmersion k H) := by
   let : CommRing H := (algebraMap k H).commSemiringToCommRing
   obtain ⟨M, n, b, hb⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
@@ -53,6 +56,20 @@ variable {k H : Type*} [CommRing k] [Semiring H] [Bialgebra k H]
 def onPoints : WithConv (H →ₐ[k] R) →* GL (Fin e.dim) R :=
   (pointsMulEquiv e.dim).toMonoidHom.comp (BialgHom.mapDomain e.coord)
 
+/-- Evaluate the pullback of the universal matrix at a point. -/
+theorem onPoints_eq (x : WithConv (H →ₐ[k] R)) :
+    e.onPoints R x = pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x) :=
+  (rfl)
+
+/-- Evaluating an arbitrary regular function on the matrix recovers the original
+point evaluated on its pullback. -/
+@[simp]
+theorem generalLinearToPoint_onPoints (x : WithConv (H →ₐ[k] R)) :
+    generalLinearToPoint (R := k) e.dim (e.onPoints R x) =
+      toConv (x.ofConv.comp (e.coord : _ →ₐ[k] H)) := by
+  rw [onPoints_eq, pointsMulEquiv_apply, generalLinearToPoint_pointToGeneralLinear,
+    BialgHom.mapDomain_apply]
+
 /-- The point map is injective over every coefficient algebra. -/
 theorem onPoints_injective : Function.Injective (e.onPoints R) :=
   (pointsMulEquiv e.dim).injective.comp
@@ -62,7 +79,7 @@ theorem onPoints_injective : Function.Injective (e.onPoints R) :=
 @[simp]
 theorem onPoints_apply (x : WithConv (H →ₐ[k] R)) (i j : Fin e.dim) :
     (e.onPoints R x).val i j = x (e.coord (genericMatrix k e.dim i j)) := by
-  rw [onPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, pointsMulEquiv_apply,
+  rw [onPoints_eq, pointsMulEquiv_apply,
     pointToGeneralLinear_apply, BialgHom.mapDomain_apply_apply, genericMatrix_apply]
 
 variable {R} in
@@ -70,8 +87,7 @@ variable {R} in
 theorem onPoints_mapValue {S : Type*} [CommRing S] [Algebra k S]
     (φ : R →ₐ[k] S) (x : WithConv (H →ₐ[k] R)) :
     e.onPoints S (AlgHom.mapValue φ x) = GeneralLinearGroup.map (φ : R →+* S) (e.onPoints R x) := by
-  simp only [onPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue]
+  rw [onPoints_eq, onPoints_eq, BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue]
 
 variable {R} in
 /-- Naturality in the form obtained when simplifying `AlgHom.mapValue`. -/
@@ -89,10 +105,9 @@ variable [TopologicalSpace R] [IsTopologicalRing R]
 private theorem coe_onPoints_eq :
     ⇑(e.onPoints R) = (pointsContinuousMulEquiv (k := k) (R := R) e.dim).toHomeomorph ∘
       BialgHom.mapDomain e.coord := by
+  rw [ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass]
   funext x
-  change e.onPoints R x = pointsContinuousMulEquiv e.dim (BialgHom.mapDomain e.coord x)
-  rw [pointsContinuousMulEquiv_apply]
-  rfl
+  rw [Function.comp_apply, pointsContinuousMulEquiv_apply, onPoints_eq]
 
 /-- The representation gives the point topology as a subspace of the matrix group. -/
 theorem isEmbedding_onPoints : IsEmbedding (e.onPoints R) := by
