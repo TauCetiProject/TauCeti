@@ -11,10 +11,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Ambient
 # Ambient stability in a compact manifold
 
 In a compact ambient manifold the constant function `1` is a compactly supported test. Its gradient
-vanishes, so stability forces `∫ (|A|² + Ric(ν, ν)) ≤ 0`
-(`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_le_zero`). A hypersurface for which this
-integral is positive is not stable
-(`CovariantDerivative.not_isAmbientStable_of_integral_pos`).
+vanishes, so stability forces `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`, where the first integral has values in
+`[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_le_zero`). A hypersurface with
+`∫ |A|² + ∫ Ric(ν, ν) > 0`, for real integrals, is not stable
+(`CovariantDerivative.not_isAmbientStable_of_integral_pos`). No integrability is assumed: the real
+integral of a function that is not integrable is `0`.
 
 The tests here are restrictions of functions on the ambient manifold, so no normal field is chosen.
 This is why the criterion applies to one-sided hypersurfaces, for which the constant function is not
@@ -52,17 +53,21 @@ theorem IsAmbientStable.energy_one_add_ricci_le_zero (h : IsAmbientStable (I := 
   simp only [ContMDiffMap.coeFn_mk, one_pow, mul_one, hgrad] at h₁
   simpa using h₁
 
-/-- **An instability criterion.** In a compact ambient manifold, a hypersurface with integrable
-`|A|²` and `∫ |A|² + ∫ Ric(ν, ν) > 0` is not stable. -/
+/-- **An instability criterion.** In a compact ambient manifold, a hypersurface with
+`∫ |A|² + ∫ Ric(ν, ν) > 0` is not stable. -/
 theorem not_isAmbientStable_of_integral_pos
-    (hA : Integrable (immersionSecondFundamentalFormNormSq (I := I) cov f) μ)
     (hpos : 0 < (∫ x, immersionSecondFundamentalFormNormSq (I := I) cov f x ∂μ) +
       ∫ x, cov.normalRicciTrace (I := I) f x ∂μ) :
     ¬ IsAmbientStable (I := I) cov f μ := by
   intro h
   have h₁ := h.energy_one_add_ricci_le_zero cov
-  rw [coe_ambientTestSecondFundamentalEnergy_eq_integral cov (by simpa using hA)] at h₁
-  simp only [one_pow, mul_one] at h₁
-  exact hpos.not_ge (by exact_mod_cast h₁)
+  by_cases hA : Integrable (immersionSecondFundamentalFormNormSq (I := I) cov f) μ
+  · rw [coe_ambientTestSecondFundamentalEnergy_eq_integral cov (by simpa using hA)] at h₁
+    simp only [one_pow, mul_one] at h₁
+    exact hpos.not_ge (by exact_mod_cast h₁)
+  · -- Now `∫ |A|² = 0` as a real integral, and the energy is nonnegative.
+    rw [integral_undef hA, zero_add] at hpos
+    exact hpos.not_ge (EReal.coe_nonpos.1
+      ((le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)).trans h₁))
 
 end CovariantDerivative

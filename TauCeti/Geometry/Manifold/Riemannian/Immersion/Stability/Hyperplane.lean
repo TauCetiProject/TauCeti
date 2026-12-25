@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.AmbientStability
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Reduction
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.TotallyGeodesic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
@@ -54,27 +55,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 local notation "∇₀" => leviCivitaConnection 𝓘(ℝ, F) F
 
-/-- The second fundamental form of a linear isometric embedding vanishes. -/
-theorem immersionSecondFundamentalFormAt_linearIsometry (L : E →ₗᵢ[ℝ] F) (x : E) :
-    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) ∇₀ L x = 0 :=
-  immersionSecondFundamentalFormAt_continuousLinearMap L.toContinuousLinearMap x
-
 variable [MeasurableSpace E] [BorelSpace E]
-
-omit [FiniteDimensional ℝ F] in
-/-- The squared gradient of a compactly supported smooth function along a linear isometric
-embedding is integrable. -/
-theorem integrable_norm_sq_mgradient_comp_linearIsometry (L : E →ₗᵢ[ℝ] F)
-    (ζ : C^∞⟮𝓘(ℝ, F), F; ℝ⟯) (hζ : HasCompactSupport ζ) :
-    Integrable (fun x ↦ ‖mgradient 𝓘(ℝ, E) (ζ ∘ L) x‖ ^ 2) (volume : Measure E) := by
-  have hu : ContDiff ℝ 1 (ζ ∘ L) :=
-    (ζ.contMDiff.contDiff.of_le (mod_cast le_top)).comp L.contDiff
-  have hc : HasCompactSupport (ζ ∘ L) := hζ.comp_isClosedEmbedding L.isometry.isClosedEmbedding
-  simp only [norm_mgradient_eq_norm_fderiv]
-  have hG : Continuous fun x ↦ ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2 :=
-    (hu.continuous_fderiv one_ne_zero).norm.pow 2
-  exact hG.integrable_of_hasCompactSupport
-    ((hc.fderiv ℝ).norm.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
 
 omit [FiniteDimensional ℝ F] in
 /-- The inverse-square weighted mass along a linear isometric embedding, for the weight `|X|`. -/
@@ -107,15 +88,16 @@ theorem isAmbientStrictlyStableWith_linearIsometry (L : E →ₗᵢ[ℝ] F) (hn 
     positivity
   rw [isAmbientStrictlyStableWith_def]
   refine ⟨by positivity, fun ζ hζ ↦ ?_⟩
-  refine ambientTest_strictStability_of_le_weightMass
-    (immersionSecondFundamentalFormAt_linearIsometry L)
-    (integrable_norm_sq_mgradient_comp_linearIsometry L ζ hζ) ?_
   have hu : ContDiff ℝ 1 (ζ ∘ L) :=
     (ζ.contMDiff.contDiff.of_le (mod_cast le_top)).comp L.contDiff
   have hc : HasCompactSupport (ζ ∘ L) := hζ.comp_isClosedEmbedding L.isometry.isClosedEmbedding
   have h := ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (volume : Measure E) hn hu hc
-  have hG := integrable_norm_sq_mgradient_comp_linearIsometry L ζ hζ
-  simp only [norm_mgradient_eq_norm_fderiv] at hG ⊢
+  have hG : Integrable (fun x ↦ ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2) (volume : Measure E) :=
+    (hu.continuous_fderiv one_ne_zero).integrable_norm_sq_of_hasCompactSupport (hc.fderiv ℝ)
+  refine ambientTest_strictStability_of_mul_weightMass_le
+    (immersionSecondFundamentalFormAt_linearIsometry L)
+    (by simpa only [norm_mgradient_eq_norm_fderiv] using hG) ?_
+  simp only [norm_mgradient_eq_norm_fderiv]
   rw [ambientTestWeightMass_linearIsometry, ofReal_integral_eq_lintegral_ofReal hG
     (.of_forall fun _ ↦ sq_nonneg _)]
   rw [ENNReal.ofReal_pow hb.le] at h
@@ -130,11 +112,11 @@ theorem isAmbientStrictlyStable_linearIsometry_iff (L : E →ₗᵢ[ℝ] F) :
   refine ⟨fun h ↦ ?_, fun hn ↦ (isAmbientStrictlyStable_def ..).2
     ⟨_, isAmbientStrictlyStableWith_linearIsometry L hn⟩⟩
   by_contra hn
-  let b : ContDiffBump (0 : F) := ⟨1, 2, one_pos, one_lt_two⟩
-  refine h.ambientTestWeightMass_ne_top ∇₀ ⟨b, b.contDiff.contMDiff⟩ b.hasCompactSupport ?_
-  refine ambientTestWeightMass_linearIsometry_eq_top L (by lia) b.continuous.continuousAt ?_
-  have : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)
-  exact this.trans_ne one_ne_zero
+  obtain ⟨χ, hχ, h1⟩ :=
+    (isCompact_singleton (x := (0 : F))).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, F)
+  exact h.ambientTestWeightMass_ne_top ∇₀ χ hχ <|
+    ambientTestWeightMass_linearIsometry_eq_top L (by lia) χ.contMDiff.continuous.continuousAt
+      ((h1.self_of_nhdsSet 0 rfl).trans_ne one_ne_zero)
 
 /-- **Strict stability of hyperplanes.** The hyperplane orthogonal to `v ≠ 0` in a Euclidean space
 of dimension `n + 1` is strictly stable with weight `|X|` exactly when `n ≥ 3`. -/

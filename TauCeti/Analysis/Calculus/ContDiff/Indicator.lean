@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Indicator
+import Mathlib.Topology.Algebra.Indicator
 
 /-!
 # Smoothness of an indicator function
@@ -15,6 +17,10 @@ already zero: if the topological support of `f` misses the frontier of `s`, the 
 `s.indicator f` is `Cⁿ`. Near a point of the interior of `s` it is `f`, near a point outside the
 closure of `s` it is `0`, and near a point outside `tsupport f` both `f` and the indicator vanish.
 This is the smooth counterpart of Mathlib's `continuous_indicator`.
+
+A `C¹` function may also be cut off where it only vanishes to first order: if `f` and its derivative
+vanish on the frontier of `s`, then `s.indicator f` is `C¹`. For example the square of a `C¹`
+function vanishing on the frontier of `s` can be cut off along `s`.
 
 It is how a smooth compactly supported function on the whole space whose support stays away from
 the frontier of an open set `Ω` is turned into a test function supported in `Ω`. Conversely, a
@@ -26,6 +32,8 @@ containing its topological support is `Cⁿ` on the whole space.
 
 * `ContDiff.indicator_of_disjoint_frontier`: the indicator of a `Cⁿ` function along a set whose
   frontier misses its support is `Cⁿ`.
+* `ContDiff.indicator_of_fderiv_eq_zero`: the indicator of a `C¹` function along a set on whose
+  frontier the function and its derivative vanish is `C¹`.
 * `ContDiffOn.contDiff_indicator_of_isClosed`: the extension by zero off an open set `U` of a
   function that is `Cⁿ` on `U` and vanishes on `U` off a closed subset of `U` is `Cⁿ`.
 * `ContDiffOn.contDiff_of_tsupport_subset`: a function that is `Cⁿ` on an open set containing its
@@ -62,6 +70,16 @@ theorem ContDiff.indicator_of_disjoint_frontier (hf : ContDiff 𝕜 n f)
   · -- Outside the support both `f` and the indicator vanish near `x`.
     exact (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq <|
       (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy => indicator_apply_eq_zero.2 fun _ => hy
+
+/-- If `f` is `C¹` and `f` and its derivative vanish on the frontier of `s`, then `s.indicator f` is
+`C¹`. -/
+theorem ContDiff.indicator_of_fderiv_eq_zero (hf : ContDiff 𝕜 1 f)
+    (h₀ : ∀ x ∈ frontier s, f x = 0) (h₁ : ∀ x ∈ frontier s, fderiv 𝕜 f x = 0) :
+    ContDiff 𝕜 1 (s.indicator f) := by
+  have h := (hf.differentiable one_ne_zero).hasFDerivAt_indicator h₀ h₁
+  refine contDiff_one_iff_fderiv.2 ⟨fun x ↦ (h x).differentiableAt, ?_⟩
+  rw [show fderiv 𝕜 (s.indicator f) = s.indicator (fderiv 𝕜 f) from funext fun x ↦ (h x).fderiv]
+  exact (hf.continuous_fderiv one_ne_zero).indicator h₁
 
 /-- **Extension by zero.** If `f` is `Cⁿ` on an open set `U` and vanishes on `U` off a closed set
 `K ⊆ U`, then its extension by zero `U.indicator f` is `Cⁿ` on the whole space. -/

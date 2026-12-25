@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
+public import Mathlib.Topology.Sets.Opens
 
 /-!
 # Inner-product half-spaces
@@ -41,6 +42,10 @@ of the hyperplane `{x | ⟪x, ν⟫ = c}` in that ball is a limit of points outs
 (`TauCeti.mem_closure_compl_closure_of_inter_ball_eq`).
 In rigid coordinates `e : F ≃ᵃⁱ ℝ × E`, the normal coordinate `(e x).fst` is `⟪x, ν⟫` plus a
 constant, so the region where it is positive is a half-space.
+
+The half-space `{x | 0 < ⟪e, x⟫}` bounded by a hyperplane through the origin is bundled as an open
+set, `TauCeti.openHalfSpace e`. It depends only on the direction of `e`
+(`TauCeti.openHalfSpace_smul`).
 -/
 
 public section
@@ -211,6 +216,35 @@ theorem norm_sub_lt_norm_sub_iff_inner_sub_neg {E : Type*} [SeminormedAddCommGro
     [InnerProductSpace ℝ E] {x p q c : E} (h : ‖p - c‖ = ‖q - c‖) :
     ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫_ℝ < 0 := by
   rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := c), h, sub_self, zero_div]
+
+/-- The open half-space `{x | 0 < ⟪e, x⟫}`, as an open set. For `e = 0` it is empty. -/
+def openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] (e : E) :
+    TopologicalSpace.Opens E :=
+  ⟨{x | 0 < ⟪e, x⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
+
+/-- Membership in the open half-space. -/
+@[simp]
+theorem mem_openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {e x : E} : x ∈ openHalfSpace e ↔ 0 < ⟪e, x⟫_ℝ := by
+  simp [openHalfSpace, TopologicalSpace.Opens.mem_mk]
+
+/-- The open half-space as a set. -/
+theorem coe_openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] (e : E) :
+    (openHalfSpace e : Set E) = {x | 0 < ⟪e, x⟫_ℝ} :=
+  Set.ext fun _ ↦ mem_openHalfSpace
+
+/-- The open half-space of the zero vector is empty. -/
+@[simp]
+theorem openHalfSpace_zero {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    openHalfSpace (0 : E) = ⊥ := by
+  ext x
+  simp
+
+/-- A positive multiple of `e` defines the same open half-space as `e`. -/
+theorem openHalfSpace_smul {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {c : ℝ} (hc : 0 < c) (e : E) : openHalfSpace (c • e) = openHalfSpace e := by
+  ext x
+  simp [real_inner_smul_left, hc]
 
 open Filter Topology in
 /-- A point `z` of the hyperplane `⟪z, ν⟫ = c₀` inside `ball y₀ r` is a limit of points outside

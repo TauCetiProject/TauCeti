@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.HalfSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Hyperplane
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.TotallyGeodesic
 
 /-!
@@ -75,13 +76,15 @@ def weight : C(ℝ³, ℝ≥0) := ⟨fun x ↦ ‖x 1‖₊, by fun_prop⟩
 private theorem norm_e₂ : ‖e₂‖ = 1 := by
   simp [e₂]
 
+private theorem e₂_ne_zero : e₂ ≠ 0 :=
+  norm_ne_zero_iff.1 (norm_e₂.trans_ne one_ne_zero)
+
 private theorem inner_e₂ (x : plane) : ⟪e₂, x⟫_ℝ = (x : ℝ³) 1 := by
   simp [e₂, Submodule.coe_inner, EuclideanSpace.inner_single_left]
 
 private theorem weight_apply (x : plane) :
     weight (plane.subtypeₗᵢ x) = ‖⟪e₂, x⟫_ℝ‖₊ := by
-  rw [inner_e₂]
-  rfl
+  rw [inner_e₂, weight, ContinuousMap.coe_mk, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply]
 
 /-- The half-plane is `{x₂ > 0}` in the plane `{x₃ = 0}`. -/
 example (x : plane) : x ∈ openHalfSpace e₂ ↔ 0 < (x : ℝ³) 1 := by
@@ -91,13 +94,13 @@ example (x : plane) : x ∈ openHalfSpace e₂ ↔ 0 < (x : ℝ³) 1 := by
 example : IsAmbientStable (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)
     (plane.subtypeₗᵢ ∘ (Subtype.val : openHalfSpace e₂ → plane))
     (riemannianVolume 𝓘(ℝ, plane) (openHalfSpace e₂)) :=
-  isAmbientStable_halfSpace _
+  isAmbientStable_openHalfSpace _
 
 /-- The half-plane is not strictly stable with weight `|x₂|`. -/
 example : ¬ IsAmbientStrictlyStable (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)
     (plane.subtypeₗᵢ ∘ (Subtype.val : openHalfSpace e₂ → plane))
     (riemannianVolume 𝓘(ℝ, plane) (openHalfSpace e₂)) weight :=
-  not_isAmbientStrictlyStable_halfSpace _ norm_e₂ weight_apply
+  not_isAmbientStrictlyStable_openHalfSpace _ e₂_ne_zero weight_apply
 
 /-- Every test vanishing on the line `{x₂ = x₃ = 0}` satisfies the strict stability inequality on
 the half-plane with constant `1/5`. -/
@@ -112,7 +115,7 @@ example (ζ : C^∞⟮𝓘(ℝ, ℝ³), ℝ³; ℝ⟯) (hζ : HasCompactSupport 
       (ambientTestDirichletSubRicci (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)
         (plane.subtypeₗᵢ ∘ (Subtype.val : openHalfSpace e₂ → plane))
         (riemannianVolume 𝓘(ℝ, plane) (openHalfSpace e₂)) ζ : EReal) := by
-  refine ambientTest_strictStability_halfSpace _ norm_e₂ weight_apply ζ hζ fun x hx ↦ ?_
+  refine ambientTest_strictStability_openHalfSpace _ norm_e₂ weight_apply ζ hζ fun x hx ↦ ?_
   refine h0 _ ((inner_e₂ x).symm.trans hx) ?_
   have := x.property
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at this
