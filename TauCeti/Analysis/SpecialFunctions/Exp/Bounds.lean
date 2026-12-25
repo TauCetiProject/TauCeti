@@ -29,7 +29,7 @@ Comparing a real power `y ^ ε` with an exponential level `exp (-t)` amounts to 
 with the rescaled level `exp (-(t / ε))`. Similarly, a two-sided logarithmic approximation
 `|log x - y| ≤ C` for `0 < x` is equivalent to the multiplicative bounds
 `exp (-C) * exp y ≤ x ≤ exp C * exp y`. For `σ ≥ 0` and `c > 0` the function `x ^ σ exp (-c x)`
-is bounded on `x ≥ 0`.
+is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x ≥ x₀` with `x₀ > 0`.
 
 ## Main results
 
@@ -77,6 +77,8 @@ is bounded on `x ≥ 0`.
   `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
+* `TauCeti.exists_rpow_mul_exp_neg_mul_le_of_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for
+  every real `σ` and `0 < c`, `0 < x₀`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
@@ -531,6 +533,20 @@ is computed in `TauCeti.isGreatest_rpow_mul_exp_neg_mul`. -/
 theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c) :
     ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M :=
   ⟨(σ / (exp 1 * c)) ^ σ, by positivity, fun _ hx ↦ rpow_mul_exp_neg_mul_le hc hσ hx⟩
+
+/-- For `0 < c` and `0 < x₀`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for every
+real exponent `σ`. For `0 ≤ σ` it is bounded on `x ≥ 0`, by
+`TauCeti.exists_rpow_mul_exp_neg_mul_le`. -/
+theorem exists_rpow_mul_exp_neg_mul_le_of_le (σ : ℝ) {c x₀ : ℝ} (hc : 0 < c) (hx₀ : 0 < x₀) :
+    ∃ M, 0 ≤ M ∧ ∀ x, x₀ ≤ x → x ^ σ * exp (-(c * x)) ≤ M := by
+  rcases le_total 0 σ with hσ | hσ
+  · obtain ⟨M, hM₀, hM⟩ := exists_rpow_mul_exp_neg_mul_le hσ hc
+    exact ⟨M, hM₀, fun x hx ↦ hM x (hx₀.le.trans hx)⟩
+  · refine ⟨x₀ ^ σ, by positivity, fun x hx ↦ ?_⟩
+    have hx' : 0 < x := hx₀.trans_le hx
+    calc x ^ σ * exp (-(c * x)) ≤ x ^ σ :=
+          mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+      _ ≤ x₀ ^ σ := rpow_le_rpow_of_nonpos hx₀ hx hσ
 
 /-- `|exp t - 1| ≤ |t| exp |t|` for every real `t`, a global form of the mean value inequality for
 the exponential. -/

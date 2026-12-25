@@ -72,6 +72,13 @@ polynomial rates in a small scale `h` become inequalities for all small `h`. Pow
 `f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
 every `c ≤ a`.
 
+## Power laws along the natural numbers
+
+If `u n = O(n ^ e)` as `n → ∞`, for a real exponent `e`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every
+`n`, including `n = 0`, with one constant `C`
+(`Asymptotics.IsBigO.exists_norm_le_mul_one_add_rpow`). This is how a growth bound on the
+coefficients of a series becomes a bound on all of them.
+
 ## Complex powers of a positive real variable
 
 Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
@@ -737,6 +744,20 @@ theorem IsBigO.atTop_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c : ℝ}
   filter_upwards [eventually_ge_atTop 1] with x hx
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) a)]
   exact Real.rpow_le_rpow_of_exponent_le hx h
+
+/-- **A power law along the natural numbers holds in every degree.** If `u n = O(n ^ e)` as
+`n → ∞`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every `n`, including `n = 0`, for some constant `C`. -/
+theorem IsBigO.exists_norm_le_mul_one_add_rpow {E : Type*} [Norm E] {u : ℕ → E} {e : ℝ}
+    (hu : u =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ e) :
+    ∃ C, ∀ n : ℕ, ‖u n‖ ≤ C * (1 + n : ℝ) ^ e := by
+  have h : (fun n : ℕ ↦ (n : ℝ) ^ e) =O[atTop] fun n : ℕ ↦ (1 + n : ℝ) ^ e := by
+    simpa [Function.comp_def] using
+      (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos e).symm.isBigO.comp_tendsto
+        tendsto_natCast_atTop_atTop
+  obtain ⟨C, -, hC⟩ := bound_of_isBigO_nat_atTop (hu.trans h)
+  refine ⟨C, fun n ↦ ?_⟩
+  have hn : 0 < (1 + n : ℝ) ^ e := by positivity
+  simpa only [Real.norm_of_nonneg hn.le] using hC hn.ne'
 
 /-- Along a filter eventually in `(0, ∞)`, a bound `f = O(t ^ w)` by a complex power of the real
 variable is a bound `f = O(t ^ a)` by the real power with exponent `a = Re w`. -/
