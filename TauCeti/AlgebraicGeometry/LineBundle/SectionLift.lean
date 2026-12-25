@@ -50,6 +50,8 @@ bundle along such a morphism is
   `g ≫ f` is a lift of `f` followed by a lift of `g`, for any given lift of `f`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_iso`: two lifts of `f` from the same sheaf
   differ by an isomorphism of their targets.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.isInvertible`: the target of a lift from an
+  invertible sheaf is invertible.
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
   between the structure sheaves.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorObj`,
@@ -241,6 +243,14 @@ theorem exists_isSectionLift_tensorObj_unit {N : X.Modules} {Φ : Γ(M, ⊤) →
   exact (congrArg ((λ_ (𝟙_ X'.Modules)).hom.app ⊤)
     ((h s t).trans (Scheme.Modules.tmulRight_apply _ _ _))).trans
       (Scheme.leftUnitor_hom_app_μ_tmul ⊤ (Φ s) (Ψ t))
+
+/-- The target of a lift from an invertible sheaf is invertible: it is isomorphic to the pull-back
+of the source. -/
+theorem isInvertible [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    (hΦ : f.IsSectionLift M M' Φ) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M' := by
+  obtain ⟨e, -⟩ := hΦ
+  exact (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X').prop_of_iso e inferInstance
 
 /-- A lift of a morphism is additive. -/
 theorem map_add (hΦ : f.IsSectionLift M M' Φ) (s t : Γ(M, ⊤)) : Φ (s + t) = Φ s + Φ t := by

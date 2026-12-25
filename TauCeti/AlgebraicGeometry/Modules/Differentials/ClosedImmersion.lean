@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
-# The cotangent map of a closed immersion is surjective
+# The cotangent map of an immersion is surjective
 
 For a closed immersion `i : Z ⟶ X` over `Spec R`, the cotangent map
 `cotangentMap R i : i^* Ω_{X/R} ⟶ Ω_{Z/R}` is an epimorphism of `𝒪_Z`-modules (Stacks, Lemma
 29.33.15 (01UZ)). Over an affine open `V` of `X`, `Γ(X, V) → Γ(Z, i⁻¹ V)` is surjective and the
 map on sections over `i⁻¹ V` is `KaehlerDifferential.mapBaseChange`, which is surjective by
-`KaehlerDifferential.mapBaseChange_surjective`; the opens `i⁻¹ V` form a basis of `Z`.
+`KaehlerDifferential.mapBaseChange_surjective`; the opens `i⁻¹ V` form a basis of `Z`. The same
+holds for an immersion, which is a closed immersion into an open subscheme.
 
 ## Main results
 
@@ -25,6 +26,7 @@ map on sections over `i⁻¹ V` is `KaehlerDifferential.mapBaseChange`, which is
   an affine open `V` of `X`, `cotangentMap R i` is surjective on the sections over `i⁻¹ V`.
 * `TauCeti.AlgebraicGeometry.epi_cotangentMap_of_isClosedImmersion`: for a closed immersion `i`,
   `cotangentMap R i` is an epimorphism.
+* `TauCeti.AlgebraicGeometry.epi_cotangentMap_of_isImmersion`: the same for an immersion `i`.
 
 ## References
 
@@ -72,6 +74,19 @@ theorem epi_cotangentMap_of_isClosedImmersion : Epi (cotangentMap R i) := by
   exact Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _
     (i.isBasis_range_preimage_affineOpens_of_isInducing i.isEmbedding.isInducing)
     (surjective_cotangentMap_app_preimage R i)
+
+omit [IsClosedImmersion i] in
+/-- **The cotangent map of an immersion is surjective**: for an immersion `i : Z ⟶ X` over `Spec R`,
+`cotangentMap R i : i^* Ω_{X/R} ⟶ Ω_{Z/R}` is an epimorphism of `𝒪_Z`-modules. -/
+theorem epi_cotangentMap_of_isImmersion [IsImmersion i] : Epi (cotangentMap R i) := by
+  have : i.liftCoborder.IsOver (Spec (.of R)) :=
+    ⟨by rw [← Scheme.Opens.ι_comp_over, i.liftCoborder_ι_assoc, comp_over]⟩
+  have : (i.liftCoborder ≫ i.coborderRange.ι).IsOver (Spec (.of R)) := by
+    rw [i.liftCoborder_ι]
+    infer_instance
+  have := epi_cotangentMap_of_isClosedImmersion R i.liftCoborder
+  rw [← cotangentMap_congr R i.liftCoborder_ι.symm, cotangentMap_comp]
+  infer_instance
 
 end AlgebraicGeometry
 
