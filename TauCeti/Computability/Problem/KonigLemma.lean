@@ -32,9 +32,9 @@ than the least `s` with `b (i, s) = true` otherwise. The *witness-code tree*
 `witnessCodeTree b` consists of the finite sequences `σ` which, at every position `i`, either
 agree with `witnessCode b i` or guess `0` while no witness `s < σ.length` has appeared yet. It is
 a finitely branching tree, it is computable from `b`, and `witnessCode b` is its unique infinite
-path. Applied to a matrix `b` computable in `A` with `A' = {i | ∃ s, b (i, s) = true}`, every
-solution of the corresponding `KL` instance computes `A'`. Consequently `KL` admits neither
-computable solutions, low solutions nor cone avoidance.
+path. Applied to a matrix `b` computable in `A` with `A' = {i | ∃ s, b (i, s) = true}`, this
+gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that `Y ⊕ A` computes
+`A'`. Consequently `KL` admits neither computable solutions, low solutions nor cone avoidance.
 
 ## Main definitions
 
@@ -313,7 +313,7 @@ namespace Problem
 
 /-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
 set `A`, the witness-code tree of a matrix enumerating `A'` is an `A`-computable instance of `KL`
-each of whose solutions computes `A'`. -/
+each of whose solutions `Y` satisfies that `Y ⊕ A` computes `A'`. -/
 theorem kl_codesJump : kl.CodesJump := by
   refine codesJump_iff.2 fun A => ?_
   obtain ⟨b, hb, hjump⟩ := isSigma_one_iff.1 (isSigma_one_jump (Z := A))
