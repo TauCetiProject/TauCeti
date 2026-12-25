@@ -40,8 +40,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
-* `TauCeti.Probability.binomial_singleton_one_eq_one_iff`: `Bin(n, p)` is the point mass at `1`
-  exactly when `n = 1` and `p = 1`;
+* `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
+  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
@@ -165,29 +165,37 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
 
-/-- The binomial law `Bin(n, p)` is the point mass at `1` exactly when `n = 1` and `p = 1`. -/
+/-- The binomial law `Bin(n, p)` is the point mass at `k` exactly when `k = 0` and either `n = 0`
+or `p = 0`, or when `k = n` and `p = 1`. -/
 @[simp]
-theorem binomial_singleton_one_eq_one_iff {n : ℕ} {p : unitInterval} :
-    Bin(n, p) {1} = 1 ↔ n = 1 ∧ p = 1 := by
+theorem binomial_singleton_eq_one_iff {n k : ℕ} {p : unitInterval} :
+    Bin(n, p) {k} = 1 ↔ (k = 0 ∧ (n = 0 ∨ p = 0)) ∨ (k = n ∧ p = 1) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [Pi.single_apply, eq_comm]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · -- The first alternative `k = 0 ∧ n = 0` is a case of the second, `k = n`.
+    rw [or_iff_right_of_imp fun ⟨hk, hn⟩ ↦ ⟨hk.trans (hn.resolve_right hp0).symm, rfl⟩,
+      and_iff_left rfl]
+    simp [Pi.single_apply, eq_comm]
+  simp only [hp0, hp1, or_false, and_false]
   constructor
   · intro h
-    -- The masses at `0` and `1` add up to at most `1`, so `Bin(n, p)` does not charge `0`.
-    have h0 : Bin(n, p) {0} = 0 := by
-      have hle : Bin(n, p) {0} + Bin(n, p) {1} ≤ 1 := by
-        rw [← measure_union (by simp) (measurableSet_singleton 1)]
+    -- The masses at `j` and `k` add up to at most `1`, so `Bin(n, p)` charges no `j ≠ k`.
+    have hz : ∀ j ≠ k, Bin(n, p) {j} = 0 := fun j hj ↦ by
+      have hle : Bin(n, p) {j} + Bin(n, p) {k} ≤ 1 := by
+        rw [← measure_union (by simpa using hj) (measurableSet_singleton k)]
         exact prob_le_one
       rw [h] at hle
       exact nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
         (hle.trans (zero_add 1).ge))
-    have h1 : p = 1 := by
-      by_contra hp
-      exact (binomial_singleton_pos_iff n 0 p).2 ⟨n.zero_le, .inr rfl, .inl hp⟩ |>.ne' h0
-    subst h1
-    refine ⟨?_, rfl⟩
-    by_contra hn
-    simp [hn] at h
+    -- Both `0` and `n` carry positive mass, so both are `k`.
+    have h0 : 0 = k := by_contra fun hk ↦
+      ((binomial_singleton_pos_iff n 0 p).2 ⟨n.zero_le, .inr rfl, .inl hp1⟩).ne' (hz 0 hk)
+    have hn : n = k := by_contra fun hn ↦
+      ((binomial_singleton_pos_iff n n p).2 ⟨le_rfl, .inl hp0, .inr rfl⟩).ne' (hz n hn)
+    exact ⟨h0.symm, hn.trans h0.symm⟩
   · rintro ⟨rfl, rfl⟩
-    simp
+    simp [binomial_zero]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/

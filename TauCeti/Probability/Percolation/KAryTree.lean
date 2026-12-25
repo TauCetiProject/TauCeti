@@ -11,7 +11,9 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Thinning
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
+import TauCeti.MeasureTheory.MeasurableSpace.SimpleGraph
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
@@ -54,11 +56,12 @@ from the root to `w` lies in `ω`) are defined in `TauCeti.Combinatorics.SimpleG
 
 * `TauCeti.Probability.isGaltonWatson_treeGeneration`: the generation sizes of the open cluster of
   the root form a Galton–Watson process with offspring law `Bin(b, p)`.
-* `TauCeti.Probability.treePercolation_real_infinite_supp`: the open cluster of the root is
-  infinite with probability `1 - q`, `q` the extinction probability of `Bin(b, p)`.
-* `TauCeti.Probability.treePercolation_real_infinite_supp_pos_iff`: this probability is
+* `TauCeti.Probability.treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb`: the
+  open cluster of the root is infinite with probability `1 - q`, `q` the extinction probability of
+  `Bin(b, p)`.
+* `TauCeti.Probability.treePercolation_real_setOf_supp_infinite_pos_iff`: this probability is
   positive exactly when `b p > 1`, or `b = 1` and `p = 1`.
-* `TauCeti.Probability.treePercolation_real_infinite_supp_pos_iff_inv_lt`: for `b ≥ 2` it is
+* `TauCeti.Probability.treePercolation_real_setOf_supp_infinite_pos_iff_inv_lt`: for `b ≥ 2` it is
   positive exactly when `p > 1 / b`.
 
 ## References
@@ -296,21 +299,20 @@ private def childEdge (b : ℕ) : List (Fin b) × Fin b ↪ Sym2 (List (Fin b)) 
     · simpa using h
     · simpa using congrArg List.length h
 
+/-- The edge `childEdge b (u, i)` joins `u` to its child `u ++ [i]`. -/
+private theorem childEdge_apply (x : List (Fin b) × Fin b) :
+    childEdge b x = s(x.1, x.1 ++ [x.2]) :=
+  rfl
+
 /-- The edge from a word to one of its children is an edge of the tree. -/
 private theorem childEdge_mem_edgeSet (x : List (Fin b) × Fin b) :
-    childEdge b x ∈ (kAryTree b).edgeSet :=
-  kAryTree_adj.2 (.inl ⟨x.2, rfl⟩)
+    childEdge b x ∈ (kAryTree b).edgeSet := by
+  rw [childEdge_apply, SimpleGraph.mem_edgeSet]
+  exact kAryTree_adj.2 (.inl ⟨x.2, rfl⟩)
 
 /-- The pairs `(u, i)` whose edge from `u` to `u ++ [i]` is present in `G`. -/
 private def openSlots (G : SimpleGraph (List (Fin b))) : Set (List (Fin b) × Fin b) :=
   {x | G.Adj x.1 (x.1 ++ [x.2])}
-
-/-- In a subgraph of the tree, a word is joined to the root exactly when it is open for the set of
-open pairs. -/
-private theorem reachable_nil_iff_isOpenWord' {G : SimpleGraph (List (Fin b))}
-    (hG : G ≤ kAryTree b) {w : List (Fin b)} : G.Reachable [] w ↔ IsOpenWord (openSlots G) w := by
-  rw [openSlots]
-  exact reachable_nil_iff_isOpenWord hG
 
 /-- The set of open pairs is a measurable function of the graph. -/
 private theorem measurable_openSlots : Measurable (openSlots (b := b)) :=
@@ -339,6 +341,18 @@ theorem treePercolation_def (b : ℕ) (p : I) :
 instance (b : ℕ) (p : I) : IsProbabilityMeasure (treePercolation b p) :=
   inferInstanceAs (IsProbabilityMeasure (setBer((kAryTree b).edgeSet, p).map _))
 
+/-- At `p = 0` every edge is closed. -/
+@[simp]
+theorem treePercolation_zero (b : ℕ) : treePercolation b 0 = Measure.dirac ⊥ := by
+  rw [treePercolation, setBernoulli_zero, Measure.map_dirac' SimpleGraph.measurable_fromEdgeSet,
+    SimpleGraph.fromEdgeSet_empty]
+
+/-- At `p = 1` every edge of the tree is open. -/
+@[simp]
+theorem treePercolation_one (b : ℕ) : treePercolation b 1 = Measure.dirac (kAryTree b) := by
+  rw [treePercolation, setBernoulli_one, Measure.map_dirac' SimpleGraph.measurable_fromEdgeSet,
+    SimpleGraph.fromEdgeSet_edgeSet]
+
 /-- The number of words of length `n` joined to the root `[]` by a walk of open edges: the size
 of generation `n` of the open cluster of the root. -/
 def treeGeneration (b n : ℕ) (G : SimpleGraph (List (Fin b))) : ℕ :=
@@ -348,6 +362,15 @@ def treeGeneration (b n : ℕ) (G : SimpleGraph (List (Fin b))) : ℕ :=
 theorem treeGeneration_def (b n : ℕ) (G : SimpleGraph (List (Fin b))) :
     treeGeneration b n G = {w : List (Fin b) | w.length = n ∧ G.Reachable [] w}.ncard :=
   (rfl)
+
+/-- The size of generation `n` of the open cluster of the root is a measurable function of the
+graph. -/
+@[fun_prop]
+theorem measurable_treeGeneration (b n : ℕ) : Measurable (treeGeneration b n) := by
+  rw [show treeGeneration b n = fun G ↦ {w : List (Fin b) | w.length = n ∧ G.Reachable [] w}.ncard
+    from funext (treeGeneration_def b n)]
+  exact measurable_ncard.comp <| measurable_set_iff.2 fun w ↦
+    measurable_const.and (measurableSet_setOfPred.1 (measurableSet_setOf_reachable [] w))
 
 /-- Generation `0` of the open cluster of the root is the root alone. -/
 @[simp]
@@ -371,7 +394,7 @@ private theorem map_openSlots_treePercolation (p : I) :
     funext S
     ext x
     simp only [Function.comp_apply, openSlots, mem_ofPred_eq, SimpleGraph.fromEdgeSet_adj,
-      mem_preimage, ne_eq]
+      mem_preimage, childEdge_apply, ne_eq]
     exact and_iff_left fun h ↦ by simpa using congrArg List.length h
   rw [treePercolation, Measure.map_map measurable_openSlots SimpleGraph.measurable_fromEdgeSet,
     hcomp, map_preimage_setBernoulli,
@@ -381,8 +404,8 @@ private theorem map_openSlots_treePercolation (p : I) :
 number of open words of length `n`. -/
 private theorem treeGeneration_eq_gen {G : SimpleGraph (List (Fin b))} (hG : G ≤ kAryTree b)
     (n : ℕ) : treeGeneration b n G = gen (openSlots G) n := by
-  rw [treeGeneration_def, gen]
-  exact congrArg ncard <| ext fun _ ↦ and_congr_right fun _ ↦ reachable_nil_iff_isOpenWord' hG
+  rw [treeGeneration_def, gen, openSlots]
+  exact congrArg ncard <| ext fun _ ↦ and_congr_right fun _ ↦ reachable_nil_iff_isOpenWord hG
 
 /-- **The generations of the open cluster of the root form a Galton–Watson process.** Under
 Bernoulli(`p`) bond percolation on the `b`-ary tree, the sizes of the successive generations of
@@ -403,49 +426,46 @@ generation of it is nonempty. -/
 theorem infinite_supp_connectedComponentMk_nil_iff {G : SimpleGraph (List (Fin b))}
     (hG : G ≤ kAryTree b) :
     (G.connectedComponentMk []).supp.Infinite ↔ ∀ n, treeGeneration b n G ≠ 0 := by
-  have hsupp : (G.connectedComponentMk []).supp = {w | IsOpenWord (openSlots G) w} := by
-    ext w
-    rw [SimpleGraph.ConnectedComponent.mem_supp_iff, SimpleGraph.ConnectedComponent.eq,
-      mem_ofPred_eq]
-    exact SimpleGraph.reachable_comm.trans (reachable_nil_iff_isOpenWord' hG)
-  simp only [hsupp, treeGeneration_eq_gen hG, gen_ne_zero_iff]
-  exact infinite_setOf_isOpenWord_iff
+  have hsupp :
+      (G.connectedComponentMk []).supp = {w | IsOpenWord {x | G.Adj x.1 (x.1 ++ [x.2])} w} :=
+    ext fun _ ↦ SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.trans
+      (reachable_nil_iff_isOpenWord hG)
+  rw [hsupp, infinite_setOf_isOpenWord_iff]
+  exact forall_congr' fun n ↦ by rw [treeGeneration_eq_gen hG, gen_ne_zero_iff, openSlots]
 
 /-- The open cluster of the root is infinite with probability `1 - q`, where `q` is the extinction
 probability of the Galton–Watson process with offspring law `Bin(b, p)`. -/
-theorem treePercolation_real_infinite_supp (b : ℕ) (p : I) :
+theorem treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb (b : ℕ) (p : I) :
     (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} =
       1 - (binomial b p).extinctionProb := by
-  have hae : {G : SimpleGraph (List (Fin b)) | (G.connectedComponentMk []).supp.Infinite} =ᵐ[
-      treePercolation b p] openSlots ⁻¹' {ω | ∃ n, gen ω n = 0}ᶜ := by
+  -- Off a null set, the cluster of the root is finite exactly when some generation is empty.
+  have hae : {G : SimpleGraph (List (Fin b)) | (G.connectedComponentMk []).supp.Infinite}ᶜ =ᵐ[
+      treePercolation b p] {G | ∃ n, treeGeneration b n G = 0} := by
     refine Filter.eventuallyEqSet_iff.2 ?_
     filter_upwards [treePercolation_ae_le_kAryTree p] with G hG
-    simp [infinite_supp_connectedComponentMk_nil_iff hG, treeGeneration_eq_gen hG]
-  have hmeas : MeasurableSet {ω : Set (List (Fin b) × Fin b) | ∃ n, gen ω n = 0} := by
-    rw [ofPred_exists]
-    exact .iUnion fun n ↦ measurable_gen n (measurableSet_singleton 0)
-  rw [measureReal_congr hae, ← map_measureReal_apply measurable_openSlots hmeas.compl,
-    map_openSlots_treePercolation, probReal_compl_eq_one_sub hmeas,
-    (isGaltonWatson_gen p).measureReal_exists_eq_zero]
+    simp [infinite_supp_connectedComponentMk_nil_iff hG]
+  rw [← (isGaltonWatson_treeGeneration b p).measureReal_exists_eq_zero, ← measureReal_congr hae,
+    probReal_compl_eq_one_sub (measurableSet_setOf_supp_infinite []), sub_sub_cancel]
 
 /-- **The percolation criterion on the `b`-ary tree.** The open cluster of the root is infinite
 with positive probability exactly when `b p > 1`, or `b = 1` and `p = 1`. -/
-theorem treePercolation_real_infinite_supp_pos_iff (b : ℕ) (p : I) :
+theorem treePercolation_real_setOf_supp_infinite_pos_iff (b : ℕ) (p : I) :
     0 < (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} ↔
       1 < (b : ℝ) * p ∨ (b = 1 ∧ p = 1) := by
-  rw [treePercolation_real_infinite_supp, sub_pos,
+  rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb, sub_pos,
     (Measure.extinctionProb_le_one (ν := binomial b p)).lt_iff_ne, ne_eq,
     Measure.extinctionProb_eq_one_iff, not_and_or, not_le, not_not,
-    binomial_singleton_one_eq_one_iff, offspringMean_binomial, ← ENNReal.ofReal_natCast,
+    binomial_singleton_eq_one_iff, iff_false_intro Nat.one_ne_zero, false_and, false_or,
+    eq_comm (a := 1), offspringMean_binomial, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg b), ENNReal.one_lt_ofReal]
 
 /-- **The critical probability of the `b`-ary tree is `1 / b`.** For `b ≥ 2`, the open cluster
 of the root is infinite with positive probability exactly when `p > 1 / b`. -/
-theorem treePercolation_real_infinite_supp_pos_iff_inv_lt {b : ℕ} (hb : 2 ≤ b) (p : I) :
+theorem treePercolation_real_setOf_supp_infinite_pos_iff_inv_lt {b : ℕ} (hb : 2 ≤ b) (p : I) :
     0 < (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} ↔
       (b : ℝ)⁻¹ < p := by
   have hb0 : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
-  rw [treePercolation_real_infinite_supp_pos_iff, inv_lt_iff_one_lt_mul₀' hb0]
+  rw [treePercolation_real_setOf_supp_infinite_pos_iff, inv_lt_iff_one_lt_mul₀' hb0]
   exact or_iff_left fun h ↦ by omega
 
 /-! ### Checks -/
@@ -456,20 +476,20 @@ section Checks
 almost surely. -/
 example (p : I) :
     (treePercolation 0 p).real {G | (G.connectedComponentMk []).supp.Infinite} = 0 := by
-  simp_rw [treePercolation_real_infinite_supp, binomial_zero, Measure.extinctionProb_dirac_zero,
-    sub_self]
+  simp_rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb, binomial_zero,
+    Measure.extinctionProb_dirac_zero, sub_self]
 
 /-- With `b = 1` and `p = 1` every edge of the ray is open, so the open cluster of the root is
 infinite almost surely. -/
 example : (treePercolation 1 1).real {G | (G.connectedComponentMk []).supp.Infinite} = 1 := by
-  simp_rw [treePercolation_real_infinite_supp, binomial_one_right,
+  simp_rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb, binomial_one_right,
     Measure.extinctionProb_dirac_one, sub_zero]
 
 /-- With `b = 1` and `p < 1` the open cluster of the ray is finite almost surely. -/
 example (p : I) (hp : p < 1) :
     (treePercolation 1 p).real {G | (G.connectedComponentMk []).supp.Infinite} = 0 := by
   refine le_antisymm (not_lt.1 fun h ↦ ?_) measureReal_nonneg
-  rcases (treePercolation_real_infinite_supp_pos_iff 1 p).1 h with h | ⟨-, rfl⟩
+  rcases (treePercolation_real_setOf_supp_infinite_pos_iff 1 p).1 h with h | ⟨-, rfl⟩
   · rw [Nat.cast_one, one_mul] at h
     exact absurd h (not_lt.2 p.property.2)
   · exact lt_irrefl _ hp

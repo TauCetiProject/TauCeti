@@ -108,7 +108,10 @@ theorem map_inter_setBernoulli (D : Set ι) (p : I) :
   have hf : ∀ i, Measurable fun x : Prop => x ∧ i ∈ D := fun i =>
     measurable_id.and measurable_const
   have hcomp : (fun s : Set ι => s ∩ D) ∘ (fun P : ι → Prop => {i | P i}) =
-      (fun P : ι → Prop => {i | P i}) ∘ fun P i => P i ∧ i ∈ D := rfl
+      (fun P : ι → Prop => {i | P i}) ∘ fun P i => P i ∧ i ∈ D := by
+    funext P
+    ext i
+    simp only [Function.comp_apply, Set.mem_inter_iff, Set.mem_ofPred_eq]
   rw [setBernoulli_eq_map, setBernoulli_eq_map,
     map_map (f := fun P : ι → Prop => {i | P i}) (measurable_id'.inter measurable_const)
       MeasurableEquiv.setOfPred.measurable, hcomp,
