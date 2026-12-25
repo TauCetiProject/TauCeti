@@ -12,8 +12,10 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.Quaternion
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Quaternion.MulMatrix
+public import TauCeti.Analysis.Quaternion.Complex.Coords
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Partial derivatives of quaternion-valued functions
@@ -57,6 +59,15 @@ since `K_t = 1` and `L_x = -1`.
   partials satisfy the second system.
 * `Quaternion.exists_hasFDerivAt_coeComplex_comp`: a function `g (t + i x)` with `g : ℂ → ℂ`
   complex differentiable has partials `g'`, `i * g'`, `0`, `0`.
+* `TauCeti.hasFDerivAt_comp_re_imI_iff`: for any function `g` from `ℂ` to a real vector space with a
+  topology, `g (t + i x)` has at `q` the real derivative `g'` composed with the projection
+  `q ↦ t + i x` exactly when `g` has real derivative `g'` at `q.re + q.imI * I`.
+* `HasFDerivAt.apply_j_eq_zero_of_comp_re_imI`: for any function `g` from `ℂ` to a real vector
+  space with a T₁ topology in which scalar multiplication is continuous, each real derivative of
+  `g (t + i x)` vanishes at `j`.
+* `Complex.not_hasFDerivAt_zero_coeComplex`: the coercion `ℂ → ℍ` has real derivative `0` at no
+  point.
+* `IsOpen.not_exists_coeComplex_eq_const`: `t + i x` is constant on no nonempty open set.
 
 ## References
 
@@ -167,19 +178,56 @@ theorem exists_eq_mul_flip_iff_components {D : ℍ →L[ℝ] ℍ} :
     simp [ContinuousLinearMap.ext_iff, LinearMap.ext_iff]
   exact h.trans exists_eq_mulRight_iff_components
 
+/-- For any function `g` from `ℂ` to a real vector space with a topology, `x ↦ g (x.re + x.imI * I)`
+has at `q` the real derivative `g'` composed with the projection `x ↦ x.re + x.imI * I`, the first
+of the left complex coordinates, exactly when `g` has real derivative `g'` at `q.re + q.imI * I`. -/
+theorem _root_.TauCeti.hasFDerivAt_comp_re_imI_iff {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] {g : ℂ → F} {g' : ℂ →L[ℝ] F} {q : ℍ} :
+    HasFDerivAt (fun x : ℍ ↦ g ⟨x.re, x.imI⟩)
+        (g'.comp ((ContinuousLinearMap.fst ℝ ℂ ℂ).comp leftComplexCoords.toContinuousLinearMap)) q ↔
+      HasFDerivAt g g' ⟨q.re, q.imI⟩ := by
+  simpa [Function.comp_def, leftComplexCoords_apply] using
+    ((ContinuousLinearMap.fst ℝ ℂ ℂ).comp
+      leftComplexCoords.toContinuousLinearMap).hasFDerivAt_comp_right_iff_of_rightInverse
+      (leftComplexCoords.symm.toContinuousLinearMap.comp (.inl ℝ ℂ ℂ)) (fun _ ↦ by simp)
+      (h := g) (h' := g') (x := q)
+
 /-- If `g : ℂ → ℂ` has complex derivative `c` at `t + i x`, then `x ↦ g (t + i x)`, viewed in
 `ℍ`, has a real derivative at `q` taking the values `c, i * c, 0, 0` on `1, i, j, k`. -/
 theorem exists_hasFDerivAt_coeComplex_comp {g : ℂ → ℂ} {c : ℂ} {q : ℍ}
     (hg : HasDerivAt g c ⟨q.re, q.imI⟩) :
     ∃ D : ℍ →L[ℝ] ℍ, HasFDerivAt (fun x : ℍ ↦ (g ⟨x.re, x.imI⟩ : ℍ)) D q ∧ D 1 = c ∧
       D ⟨0, 1, 0, 0⟩ = ⟨0, 1, 0, 0⟩ * c ∧ D ⟨0, 0, 1, 0⟩ = 0 ∧ D ⟨0, 0, 0, 1⟩ = 0 := by
-  -- The real-linear projection `x ↦ x.re + x.imI * I` and the coercion `ℂ → ℍ`.
-  let p : ℍ →L[ℝ] ℂ := LinearMap.toContinuousLinearMap
-    { toFun x := ⟨x.re, x.imI⟩
-      map_add' _ _ := by apply Complex.ext <;> simp
-      map_smul' _ _ := by apply Complex.ext <;> simp }
+  -- The coercion `ℂ → ℍ` as a real-linear map.
   let ι : ℂ →L[ℝ] ℍ := LinearMap.toContinuousLinearMap Quaternion.ofComplex.toLinearMap
-  refine ⟨_, ι.hasFDerivAt.comp q ((hg.hasFDerivAt.restrictScalars ℝ).comp q p.hasFDerivAt),
-    ?_, ?_, ?_, ?_⟩ <;> ext <;> simp [p, ι]
+  refine ⟨_, TauCeti.hasFDerivAt_comp_re_imI_iff.mpr
+    (ι.hasFDerivAt.comp _ (hg.hasFDerivAt.restrictScalars ℝ)), ?_, ?_, ?_, ?_⟩ <;>
+    ext <;> simp [ι, leftComplexCoords_apply]
+
+/-- For any function `g` from `ℂ` to a real vector space with a T₁ topology in which scalar
+multiplication is continuous, every real derivative of `x ↦ g (x.re + x.imI * I)` vanishes at
+`j`. -/
+theorem _root_.HasFDerivAt.apply_j_eq_zero_of_comp_re_imI {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] [ContinuousSMul ℝ F] [T1Space F] {g : ℂ → F}
+    {D : ℍ →L[ℝ] F} {q : ℍ} (hD : HasFDerivAt (fun x : ℍ ↦ g ⟨x.re, x.imI⟩) D q) :
+    D ⟨0, 0, 1, 0⟩ = 0 :=
+  hD.apply_eq_of_add_smul (.of_forall fun s ↦ by simp)
+
+/-- The coercion `ℂ → ℍ` has real derivative `0` at no point. -/
+theorem _root_.Complex.not_hasFDerivAt_zero_coeComplex (z : ℂ) :
+    ¬HasFDerivAt (fun w : ℂ ↦ (w : ℍ)) (0 : ℂ →L[ℝ] ℍ) z := fun h ↦ by
+  have hι : HasFDerivAt (fun w : ℂ ↦ (w : ℍ)) ofComplex.toLinearMap.toContinuousLinearMap z := by
+    simpa using ofComplex.toLinearMap.toContinuousLinearMap.hasFDerivAt (x := z)
+  simpa using DFunLike.congr_fun (h.unique hι) 1
+
+/-- The function `t + i x` is constant on no nonempty open set. -/
+theorem _root_.IsOpen.not_exists_coeComplex_eq_const {s : Set ℍ} (hs : IsOpen s)
+    (hne : s.Nonempty) : ¬ ∃ c : ℍ, ∀ q ∈ s, ((⟨q.re, q.imI⟩ : ℂ) : ℍ) = c := by
+  rintro ⟨c, hc⟩
+  obtain ⟨q, hq⟩ := hne
+  have h := hasFDerivAt_zero_of_eventually_const (𝕜 := ℝ) c
+    (Filter.mem_of_superset (hs.mem_nhds hq) hc)
+  exact Complex.not_hasFDerivAt_zero_coeComplex _
+    (TauCeti.hasFDerivAt_comp_re_imI_iff.mp (by simpa using h))
 
 end Quaternion

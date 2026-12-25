@@ -82,6 +82,13 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `ContinuousLinearMap.comp_comp_eq_of_hasFDerivAt_comp_left`: postcomposition with an embedding
   `Φ` turns the derivatives of `k` into those of `Φ ∘ k`, and every derivative of `Φ ∘ k` arises
   this way when `Φ` is a split injection.
+* `ContinuousLinearMap.hasFDerivAt_of_comp_right_of_rightInverse`,
+  `ContinuousLinearMap.hasFDerivAt_comp_right_iff_of_rightInverse`: for a split surjection `g` with
+  right inverse `s`, defined on a topological additive group, a derivative `D` of `h ∘ g` at `x`
+  gives the derivative `D ∘ s` of `h` at `g x`, and `h ∘ g` has derivative `h' ∘ g` at `x` exactly
+  when `h` has derivative `h'` at `g x`.
+* `ContinuousLinearMap.differentiableAt_comp_right_iff_of_rightInverse`: for the same `g`, `h ∘ g`
+  is differentiable at `x` exactly when `h` is differentiable at `g x`.
 * `TauCeti.norm_fderiv_comp_smul`, `TauCeti.norm_fderiv_comp_smul_sub`: precomposition with
   `w ↦ a • w` scales the norm of a Fréchet derivative, and the distance between two of them, by
   `|a|`.
@@ -389,24 +396,59 @@ theorem norm_fderiv_comp_inv {u : 𝕜' → F} {w : 𝕜'} (hw : w ≠ 0) :
 
 end CompInv
 
+section CompRight
+
+variable {E F G : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+
+/-- For a continuous linear map `g` with a continuous linear right inverse `s`, where the domain
+of `g` is a topological additive group, if `h ∘ g` has derivative `D` at `x`, then `h` has
+derivative `D ∘ s` at `g x`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_of_comp_right_of_rightInverse (g : G →L[𝕜] E)
+    (s : E →L[𝕜] G) (hgs : Function.RightInverse s g) {h : E → F} {D : G →L[𝕜] F} {x : G}
+    (hD : HasFDerivAt (h ∘ g) D x) : HasFDerivAt h (D.comp s) (g x) := by
+  -- Compose with the affine section `u ↦ s u + (x - s (g x))` of `g`, which sends `g x` to `x`.
+  have hc : HasFDerivAt (fun y ↦ (h ∘ g) (y + (x - s (g x)))) D (s (g x)) :=
+    (hasFDerivAt_comp_add_right _).mpr (by simpa using hD)
+  simpa [Function.comp_def, hgs _] using hc.comp_continuousLinearMap s (g x)
+
+/-- For a continuous linear map `g` with a continuous linear right inverse `s`, where the domain
+of `g` is a topological additive group, `h ∘ g` has derivative `h' ∘ g` at `x` exactly when `h` has
+derivative `h'` at `g x`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_comp_right_iff_of_rightInverse (g : G →L[𝕜] E)
+    (s : E →L[𝕜] G) (hgs : Function.RightInverse s g) {h : E → F} {h' : E →L[𝕜] F} {x : G} :
+    HasFDerivAt (h ∘ g) (h'.comp g) x ↔ HasFDerivAt h h' (g x) := by
+  refine ⟨fun hd ↦ ?_, fun hd ↦ hd.comp_continuousLinearMap g x⟩
+  have he : (h'.comp g).comp s = h' := by
+    ext v
+    simp [hgs _]
+  exact he ▸ g.hasFDerivAt_of_comp_right_of_rightInverse s hgs hd
+
+/-- For a continuous linear map `g` with a continuous linear right inverse `s`, where the domain
+of `g` is a topological additive group, `h ∘ g` is differentiable at `x` exactly when `h` is
+differentiable at `g x`. -/
+theorem _root_.ContinuousLinearMap.differentiableAt_comp_right_iff_of_rightInverse (g : G →L[𝕜] E)
+    (s : E →L[𝕜] G) (hgs : Function.RightInverse s g) {h : E → F} {x : G} :
+    DifferentiableAt 𝕜 (h ∘ g) x ↔ DifferentiableAt 𝕜 h (g x) :=
+  ⟨fun hd ↦ (g.hasFDerivAt_of_comp_right_of_rightInverse s hgs hd.hasFDerivAt).differentiableAt,
+    fun hd ↦ hd.comp_continuousLinearMap g x⟩
+
 /-- For a continuous linear map `g` with a continuous linear right inverse `s`, the derivative of
 `h ∘ g` at `x` is the derivative of `h` at `g x` composed with `g`, for every `h` (no
-differentiability assumption). -/
-theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse (g : G →L[𝕜] E) (s : E →L[𝕜] G)
+differentiability assumption). The domain of `g` is a topological vector space, and `h` takes
+values in a Hausdorff topological vector space. -/
+theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse [ContinuousSMul 𝕜 G]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [T2Space F] (g : G →L[𝕜] E) (s : E →L[𝕜] G)
     (hgs : Function.RightInverse s g) (h : E → F) (x : G) :
     fderiv 𝕜 (h ∘ g) x = (fderiv 𝕜 h (g x)).comp g := by
   by_cases hd : DifferentiableAt 𝕜 h (g x)
-  · rw [fderiv_comp x hd g.differentiableAt, g.fderiv]
-  · have hnd : ¬ DifferentiableAt 𝕜 (h ∘ g) x := fun hd' ↦ hd (by
-      have hx : (fun u ↦ s u + (x - s (g x))) (g x) = x := by simp
-      have hcomp : h = (h ∘ g) ∘ fun u ↦ s u + (x - s (g x)) := by
-        funext u
-        simp [hgs _]
-      have := (hx ▸ hd').comp (g x)
-        (by fun_prop : DifferentiableAt 𝕜 (fun u ↦ s u + (x - s (g x))) (g x))
-      rwa [← hcomp] at this)
+  · exact (hd.hasFDerivAt.comp_continuousLinearMap g x).fderiv
+  · have hnd := mt (g.differentiableAt_comp_right_iff_of_rightInverse s hgs).mp hd
     rw [fderiv_zero_of_not_differentiableAt hnd, fderiv_zero_of_not_differentiableAt hd]
     simp
+
+end CompRight
 
 /-- For a continuous linear map `Φ` with a continuous linear left inverse `Ψ`, the derivative of
 `Φ ∘ k` at `y` is `Φ` composed with the derivative of `k` at `y`, for every `k` (no
