@@ -24,15 +24,17 @@ A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0
 at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
 removes the jump there.
 
-The three maps are Borel measurable for a second-countable state space, since each evaluation of
-an image is an evaluation of an input. They are continuous for the J1 topology at every path that
-is continuous at `s` (`TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
-`TauCeti.Cadlag.continuousAt_concat`). They rest on the fact that J1 convergence towards a path
-continuous at `s` can be realized by time changes fixing `s`
-(`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`, in
+The three maps are Borel measurable for a second-countable state space, since each evaluation of an
+image is an evaluation of an input. They are continuous for the J1 topology at every path that is
+continuous at `s` (`TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
+`TauCeti.Cadlag.continuousAt_concat`), and the shift is then jointly continuous in the time and the
+path (`TauCeti.Cadlag.continuousAt_shift₂`). They rest on the fact that J1 convergence towards a
+path continuous at `s` can be realized by time changes fixing `s`, or sending `s > 0` to nearby
+times (`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt` and
+`TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`, in
 `TauCeti.Probability.Process.SkorokhodSpace.Convergence`). Continuity at `s` is needed:
-`x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`, but `shift 1 (x n) = 1_{[1/n, ∞)}` does
-not converge to `shift 1 x`, the constant path at `1`, since the values at `0` do not.
+`x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`, but `shift 1 (x n) = 1_{[1/n, ∞)}` does not
+converge to `shift 1 x`, the constant path at `1`, since the values at `0` do not.
 
 Stopping at `s` moves a path by at most `e^{-s}` in the J1 distance, so J1 convergence can be tested
 on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`).
@@ -42,6 +44,8 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
+* `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_lt`,
+  `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_gt`: its continuity before and after the cut time.
 * `TauCeti.Cadlag.jumpSize_concat_of_lt`, `TauCeti.Cadlag.jumpSize_concat_of_tendsto`,
   `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
   time.
@@ -49,6 +53,10 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
+* `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
+* `TauCeti.Cadlag.tendsto_concat_of_orderIso`: convergence of concatenations whose first paths are
+  aligned uniformly before the cut time by time changes that fix it and tend pointwise to the
+  identity before it; the limit path may jump at the cut time.
 * `TauCeti.Cadlag.j1EDist_stop_le`, `TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`: the J1
   distance to a stopped path, and J1 convergence through stopped paths.
 * `TauCeti.Cadlag.tendsto_stop_atTop`: the stopped paths converge to the path.
@@ -183,6 +191,27 @@ theorem continuousAt_coe_concat_iff :
     concat_apply_of_le le_rfl, tsub_self]
   exact tendsto_congr' (eventually_nhdsWithin_of_forall fun _ ↦ concat_apply_of_lt)
 
+/-- Before the cut time, the concatenation is continuous exactly where the first path is. -/
+theorem continuousAt_coe_concat_iff_of_lt (h : t < s) :
+    ContinuousAt (concat s x y) t ↔ ContinuousAt x t :=
+  continuousAt_congr <| by
+    filter_upwards [Iio_mem_nhds h] with u hu using concat_apply_of_lt hu
+
+/-- After the cut time, the concatenation is continuous exactly where the second path, restarted at
+the cut time, is. -/
+theorem continuousAt_coe_concat_iff_of_gt (h : s < t) :
+    ContinuousAt (concat s x y) t ↔ ContinuousAt y (t - s) := by
+  constructor <;> intro hc
+  · have hc' : ContinuousAt (concat s x y) (s + (t - s)) := by rwa [add_tsub_cancel_of_le h.le]
+    simpa [Function.comp_def] using hc'.comp (f := fun u ↦ s + u) (by fun_prop)
+  · refine (hc.comp (f := fun u ↦ u - s) (by fun_prop)).congr ?_
+    filter_upwards [Ioi_mem_nhds h] with u hu using (concat_apply_of_le (le_of_lt hu)).symm
+
+/-- If `x` is continuous at `s + t`, then its shift by `s` is continuous at `t`. The converse fails
+at `t = 0`, where every shifted path is continuous. -/
+theorem continuousAt_coe_shift (hx : ContinuousAt x (s + t)) : ContinuousAt (shift s x) t :=
+  (hx.comp (f := fun u ↦ s + u) (by fun_prop)).congr (.of_forall fun u ↦ (shift_apply s x u).symm)
+
 /-- Freezing a path at its left limit at `s` makes it continuous at `s`. -/
 @[simp] theorem continuousAt_coe_concat_const_leftLim (s : ℝ≥0) (x : Cadlag E) :
     ContinuousAt (concat s x (const (Function.leftLim x s))) s := by
@@ -306,47 +335,89 @@ theorem tendsto_stop_atTop (x : Cadlag E) : Tendsto (fun s ↦ stop s x) atTop (
   tendsto_of_frequently_tendsto_stop <| .of_forall fun T ↦ tendsto_const_nhds.congr' <|
     (eventually_ge_atTop T).mono fun s hs ↦ by simp [min_eq_left hs]
 
-/-- Shifting by `s` is J1 continuous at every path continuous at `s`. -/
-theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :
-    ContinuousAt (shift s) x := by
-  obtain ⟨r, hrs, hr, hxr⟩ := exists_orderIso_apply_eq_of_continuousAt
-    (tendsto_id (x := 𝓝 x)) hx
-  -- The clock of the shifted paths is `t ↦ r z (s + t) - s`.
-  choose c hc using fun z ↦ (r z).exists_shift (hrs z)
+/-- If the time changes `r i` fix `s`, tend pointwise to the identity before `s` and align `x i`
+with `x₀` uniformly before `s`, and if `y i → y₀` in the J1 topology, then the concatenations at `s`
+converge in the J1 topology. The paths `x i` need not converge to `x₀` in the J1 topology, and `x₀`
+may jump at `s`. -/
+theorem tendsto_concat_of_orderIso {x y : ι → Cadlag E} {x₀ y₀ : Cadlag E} {r : ι → ℝ≥0 ≃o ℝ≥0}
+    (hrs : ∀ i, r i s = s) (hr : ∀ t < s, Tendsto (fun i ↦ r i t) l (𝓝 t))
+    (hx : Tendsto (fun i ↦ ⨆ t ∈ Iio s, edist (x i (r i t)) (x₀ t)) l (𝓝 0))
+    (hy : Tendsto y l (𝓝 y₀)) :
+    Tendsto (fun i ↦ concat s (x i) (y i)) l (𝓝 (concat s x₀ y₀)) := by
+  obtain ⟨q, hq, hyq⟩ := tendsto_iff_exists_orderIso.1 hy
+  -- Concatenate the two clocks at `s`.
+  choose c hc₁ hc₂ using fun i ↦ (r i).exists_concat (q i) (hrs i)
   refine tendsto_of_tendsto_orderIso (r := c) (fun t ↦ ?_) fun T ↦ ?_
-  · simpa [hc] using (OrderIso.tendsto_apply_of_tendsto_iSup_edist hr (s + t)).sub_const s
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hxr (s + T))
-    (fun _ ↦ zero_le) fun z ↦ iSup₂_le fun t ht ↦ ?_
-  have hs : s ≤ r z (s + t) := (hrs z).symm.le.trans ((r z).monotone le_self_add)
-  rw [shift_apply, shift_apply, hc, add_tsub_cancel_of_le hs]
-  exact le_iSup₂ (f := fun u (_ : u ∈ Iic (s + T)) ↦ edist (id z (r z u)) (x u)) (s + t)
-    (mem_Iic.2 (by gcongr; exact mem_Iic.1 ht))
+  · rcases lt_or_ge t s with ht | ht
+    · simpa [hc₁ _ t ht.le] using hr t ht
+    · have := (OrderIso.tendsto_apply_of_tendsto_iSup_edist hq (t - s)).const_add s
+      simpa [hc₂ _ t ht, add_tsub_cancel_of_le ht] using this
+  refine tendsto_nhds_bot_mono' (by simpa using hx.add (hyq T)) fun i ↦ iSup₂_le fun t ht ↦ ?_
+  rcases lt_or_ge t s with hts | hst
+  · have hrt : r i t < s := hrs i ▸ (r i).strictMono hts
+    rw [hc₁ i t hts.le, concat_apply_of_lt hrt, concat_apply_of_lt hts]
+    exact (le_iSup₂ (f := fun u (_ : u ∈ Iio s) ↦ edist (x i (r i u)) (x₀ u)) t hts).trans
+      le_self_add
+  · rw [hc₂ i t hst, concat_apply_of_le le_self_add, concat_apply_of_le hst, add_tsub_cancel_left]
+    exact (le_iSup₂ (f := fun u (_ : u ∈ Iic T) ↦ edist (y i (q i u)) (y₀ u)) (t - s)
+      (mem_Iic.2 (tsub_le_self.trans (mem_Iic.1 ht)))).trans le_add_self
 
 /-- Concatenation at `s` is J1 continuous at every pair whose first path is continuous at `s`. -/
 theorem continuousAt_concat {x y : Cadlag E} (hx : ContinuousAt x s) :
     ContinuousAt (fun p : Cadlag E × Cadlag E ↦ concat s p.1 p.2) (x, y) := by
   obtain ⟨r, hrs, hr, hxr⟩ := exists_orderIso_apply_eq_of_continuousAt
     (continuousAt_fst (p := (x, y))) hx
-  obtain ⟨q, hq, hyq⟩ := tendsto_iff_exists_orderIso.1 (continuousAt_snd (p := (x, y)))
-  -- Concatenate the two clocks at `s`.
-  choose c hc₁ hc₂ using fun p : Cadlag E × Cadlag E ↦ (r p).exists_concat (q p) (hrs p)
+  exact tendsto_concat_of_orderIso hrs
+    (fun t _ ↦ OrderIso.tendsto_apply_of_tendsto_iSup_edist hr t)
+    (tendsto_nhds_bot_mono' (hxr s) fun _ ↦ biSup_mono fun _ ht ↦ le_of_lt ht) continuousAt_snd
+
+/-- Joint continuity of the shift at positive times. -/
+private theorem tendsto_shift_of_pos {x : ι → Cadlag E} {x₀ : Cadlag E} {u : ι → ℝ≥0} (hs : 0 < s)
+    (hu0 : ∀ i, 0 < u i) (hu : Tendsto u l (𝓝 s)) (hx : Tendsto x l (𝓝 x₀))
+    (hx₀ : ContinuousAt x₀ s) : Tendsto (fun i ↦ shift (u i) (x i)) l (𝓝 (shift s x₀)) := by
+  obtain ⟨r, hrs, hr, hxr⟩ :=
+    exists_orderIso_apply_eq_of_tendsto_of_continuousAt
+      (fun i ↦ iff_of_false (hu0 i).ne' hs.ne') hu hx hx₀
+  -- The clock of the shifted paths is `t ↦ r i (s + t) - u i`.
+  choose c hc using fun i ↦ (r i).exists_shift (hrs i)
   refine tendsto_of_tendsto_orderIso (r := c) (fun t ↦ ?_) fun T ↦ ?_
-  · rcases le_total t s with ht | ht
-    · simpa [hc₁ _ t ht] using OrderIso.tendsto_apply_of_tendsto_iSup_edist hr t
-    · have := (OrderIso.tendsto_apply_of_tendsto_iSup_edist hq (t - s)).const_add s
-      simpa [hc₂ _ t ht, add_tsub_cancel_of_le ht] using this
-  have hsum := (hxr T).add (hyq T)
-  rw [add_zero] at hsum
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
-    fun p ↦ iSup₂_le fun t ht ↦ ?_
-  rcases lt_or_ge t s with hts | hst
-  · have hrt : r p t < s := hrs p ▸ (r p).strictMono hts
-    rw [hc₁ p t hts.le, concat_apply_of_lt hrt, concat_apply_of_lt hts]
-    exact (le_iSup₂ (f := fun u (_ : u ∈ Iic T) ↦ edist (p.1 (r p u)) (x u)) t ht).trans
-      le_self_add
-  · rw [hc₂ p t hst, concat_apply_of_le le_self_add, concat_apply_of_le hst, add_tsub_cancel_left]
-    exact (le_iSup₂ (f := fun u (_ : u ∈ Iic T) ↦ edist (p.2 (q p u)) (y u)) (t - s)
-      (mem_Iic.2 (tsub_le_self.trans (mem_Iic.1 ht)))).trans le_add_self
+  · simpa [hc] using (OrderIso.tendsto_apply_of_tendsto_iSup_edist hr (s + t)).sub hu
+  refine tendsto_nhds_bot_mono' (hxr (s + T)) fun i ↦ iSup₂_le fun t ht ↦ ?_
+  have hs : u i ≤ r i (s + t) := (hrs i).symm.le.trans ((r i).monotone le_self_add)
+  rw [shift_apply, shift_apply, hc, add_tsub_cancel_of_le hs]
+  exact le_iSup₂ (f := fun u (_ : u ∈ Iic (s + T)) ↦ edist (x i (r i u)) (x₀ u)) (s + t)
+    (mem_Iic.2 (by gcongr; exact mem_Iic.1 ht))
+
+/-- **Joint continuity of the shift.** The shift is jointly J1 continuous in the time and the path
+at every `(s, x)` with `x` continuous at `s`; in particular at every `(0, x)`. -/
+theorem continuousAt_shift₂ {x : Cadlag E} (hx : ContinuousAt x s) :
+    ContinuousAt (fun p : ℝ≥0 × Cadlag E ↦ shift p.1 p.2) (s, x) := by
+  -- Prepending an initial piece of length `1`, constant at `x 0`, makes the shift times positive.
+  have hx0 : ContinuousAt x 0 := (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
+  have hconst : ⇑(stop 0 x) = fun _ ↦ x 0 := by
+    ext t
+    simp
+  have hsnd : Tendsto Prod.snd (𝓝 (s, x)) (𝓝 x) := continuousAt_snd
+  have hY : Tendsto (fun p : ℝ≥0 × Cadlag E ↦ concat 1 (stop 0 p.2) p.2) (𝓝 (s, x))
+      (𝓝 (concat 1 (stop 0 x) x)) :=
+    (continuousAt_concat (hconst ▸ continuousAt_const)).tendsto.comp
+      (((continuousAt_stop hx0).tendsto.comp hsnd).prodMk_nhds hsnd)
+  have hYs : ContinuousAt (concat 1 (stop 0 x) x) (1 + s) := by
+    rcases eq_zero_or_pos s with rfl | hs
+    · rw [add_zero, continuousAt_coe_concat_iff, hconst]
+      exact tendsto_const_nhds
+    · rwa [continuousAt_coe_concat_iff_of_gt (lt_add_of_pos_right 1 hs), add_tsub_cancel_left]
+  have hshift (u : ℝ≥0) (y : Cadlag E) : shift (1 + u) (concat 1 (stop 0 y) y) = shift u y := by
+    ext t
+    simp [add_assoc]
+  simpa only [ContinuousAt, hshift] using tendsto_shift_of_pos
+    (u := fun p : ℝ≥0 × Cadlag E ↦ 1 + p.1) (add_pos_of_pos_of_nonneg one_pos zero_le)
+    (fun _ ↦ add_pos_of_pos_of_nonneg one_pos zero_le) (continuousAt_fst.const_add 1) hY hYs
+
+/-- Shifting by `s` is J1 continuous at every path continuous at `s`. -/
+theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :
+    ContinuousAt (shift s) x :=
+  (continuousAt_shift₂ hx).comp (f := fun x ↦ (s, x)) (by fun_prop)
 
 end Continuity
 

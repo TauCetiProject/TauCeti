@@ -47,6 +47,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
+* `TauCeti.Cadlag.continuous_concat_extendUnit`: joint continuity of the continuation of a path of
+  the unit interval by a half-line path started at time `1`.
 * `TauCeti.Cadlag.exists_continuous_comp_restrictUnit_eq_stop`: the stopped path is a continuous
   function of the restriction.
 * `TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`: J1 convergence through restrictions.
@@ -145,6 +147,12 @@ theorem extendUnit_injective : Function.Injective (extendUnit (E := E)) :=
       continuous_projIcc.comp NNReal.continuous_coe
     exact (ContinuousAt.comp (g := f) (by rwa [hproj]) hc.continuousAt).congr
       (.of_forall fun s ↦ (extendUnit_apply f s).symm)
+
+/-- The left limit of the extension of a path at a time of `[0, 1]` is that of the path. -/
+@[simp] theorem leftLim_extendUnit (f : CadlagUnit E) (t : I) :
+    Function.leftLim (extendUnit f) (unitInterval.toNNReal t) = Function.leftLim f t := by
+  rw [← unitInterval.leftLim_comp_toNNReal]
+  exact congrArg (Function.leftLim · t) (funext fun s ↦ by simp)
 
 /-- Extending the rescaled restriction to `[0, t]` and undoing the rescaling stops the path
 at `t`. -/
@@ -253,32 +261,32 @@ theorem continuousAt_restrictUnit_concat {t : ℝ≥0} {x y : Cadlag E} (hx : Co
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using h₁.max h₂)
     (fun _ ↦ zero_le) fun p ↦ edist_restrictUnit_concat_le t p.1 x p.2 y
 
+/-- **Continuing a path of the unit interval by a half-line path** started at time `1` is jointly J1
+continuous, even at paths that jump at `1`, since time changes of the unit interval fix `1`. -/
+theorem continuous_concat_extendUnit :
+    Continuous fun p : CadlagUnit E × Cadlag E ↦ concat 1 (extendUnit p.1) p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨f, y⟩ ↦ ?_
+  obtain ⟨r, hr, hfr⟩ := CadlagUnit.tendsto_iff_exists_orderIso.1
+    (continuousAt_fst (p := (f, y)))
+  choose φ hφ hφ' using fun p ↦ (r p).exists_extend_unitInterval
+  refine tendsto_concat_of_orderIso (r := φ) (fun p ↦ hφ' p 1 le_rfl) (fun t ht ↦ ?_) ?_
+    continuousAt_snd
+  · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht.le
+    simp only [hφ]
+    exact (unitInterval.toNNReal_continuous.tendsto s).comp (tendsto_iff_edist_tendsto_0.2
+      (tendsto_nhds_bot_mono' hr fun p ↦ le_iSup (fun s ↦ edist (r p s) s) s))
+  · refine tendsto_nhds_bot_mono' hfr fun p ↦ iSup₂_le fun t ht ↦ ?_
+    obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 (le_of_lt ht)
+    simpa [hφ] using le_iSup (fun s ↦ edist (p.1 (r p s)) (f s)) s
+
 /-- The extension from the unit interval to the half-line is J1 continuous. -/
 theorem continuous_extendUnit : Continuous (extendUnit (E := E)) := by
-  refine continuous_iff_continuousAt.2 fun f ↦ ?_
-  obtain ⟨r, hr, hfr⟩ := CadlagUnit.tendsto_iff_exists_orderIso.1 (tendsto_id (x := 𝓝 f))
-  choose φ hφ hφ' using fun g ↦ (r g).exists_extend_unitInterval
-  have hproj (g : CadlagUnit E) (t : ℝ≥0) :
-      projIcc (0 : ℝ) 1 zero_le_one (φ g t) = r g (projIcc (0 : ℝ) 1 zero_le_one t) := by
-    rcases le_total t 1 with ht | ht
-    · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht
-      simp [hφ]
-    · have h1 : r g 1 = 1 := (r g).map_top
-      have hp : projIcc (0 : ℝ) 1 zero_le_one t = 1 :=
-        projIcc_of_right_le _ (by exact_mod_cast ht)
-      rw [hφ' g t ht, hp, h1]
-  refine tendsto_of_tendsto_orderIso (r := φ) (fun t ↦ ?_) fun T ↦ ?_
-  · rcases le_total t 1 with ht | ht
-    · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht
-      simp only [hφ]
-      refine (unitInterval.toNNReal_continuous.tendsto s).comp ?_
-      rw [tendsto_iff_edist_tendsto_0]
-      exact tendsto_nhds_bot_mono' hr fun g ↦
-        le_iSup (fun s ↦ edist (r g s) s) s
-    · simpa only [hφ' _ t ht] using tendsto_const_nhds
-  · refine tendsto_nhds_bot_mono' hfr fun g ↦ iSup₂_le fun t _ ↦ ?_
-    rw [extendUnit_apply, extendUnit_apply, hproj]
-    exact le_iSup (fun s ↦ edist (id g (r g s)) (f s)) _
+  have heq (f : CadlagUnit E) : extendUnit f = concat 1 (extendUnit f) (const (f 1)) := by
+    have h1 : extendUnit f 1 = f 1 := by simp
+    rw [← h1, concat_const_eq_stop, ← extendUnit_restrictUnit_one, restrictUnit_one_extendUnit]
+  rw [funext heq]
+  exact continuous_concat_extendUnit.comp
+    (continuous_id.prodMk (Cadlag.continuous_const.comp CadlagUnit.continuous_eval_one))
 
 /-- The path stopped at `t` is a J1 continuous function of the rescaled restriction to `[0, t]`. -/
 theorem exists_continuous_comp_restrictUnit_eq_stop (t : ℝ≥0) :
