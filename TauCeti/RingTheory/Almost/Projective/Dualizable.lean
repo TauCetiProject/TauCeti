@@ -19,7 +19,7 @@ Consequently `P` is dualizable in the category of almost modules, with dual `alH
 
 ## Main results
 
-* `TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.isIso_ihomTensorComparison`
+* `TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.isIso_ihomTensorStrength`
 * `TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.isIso_dualTensorIhom_app`
 * `TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.exactPairing`
 * `TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.hasLeftDual` and `.hasRightDual`
@@ -38,47 +38,6 @@ open CategoryTheory MonoidalCategory MonoidalClosed Limits
 namespace TauCeti.Almost
 
 variable {V : Type u} [CommRing V] {S : BasicSetup V}
-
-namespace Module
-
-/-- An almost module on which every element of the ideal of the setup acts as zero is zero. -/
-theorem isZero_of_forall_smul_id_eq_zero {K : Module S}
-    (h : ∀ ε ∈ S.ideal, ε • 𝟙 K = 0) : IsZero K := by
-  let M := (toAlmost S).objPreimage K
-  let e : (toAlmost S).obj M ≅ K := (toAlmost S).objObjPreimageIso K
-  refine IsZero.of_iso ((isZero_toAlmost_obj_iff S M).2 ?_) e.symm
-  have hM : ∀ ε ∈ S.ideal, S.IsAlmostZero (LinearMap.range (ε • 𝟙 M : M ⟶ M).hom) := by
-    intro ε hε
-    rw [← toAlmost_map_eq_zero_iff, CategoryTheory.Functor.map_smul, CategoryTheory.Functor.map_id,
-      ← cancel_mono e.hom, zero_comp, Linear.smul_comp, Category.id_comp,
-      ← Category.comp_id e.hom, ← Linear.comp_smul, h ε hε, comp_zero]
-  refine BasicSetup.isAlmostZero_iff.2 fun ε hε x ↦ ?_
-  rw [← S.isIdempotentElem.eq] at hε
-  refine Submodule.mul_induction_on hε (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
-  · have := BasicSetup.isAlmostZero_iff.1 (hM b hb) a ha ⟨b • x, x, rfl⟩
-    rw [mul_smul]
-    exact congrArg Subtype.val this
-  · rw [add_smul, ha, hb, add_zero]
-
-/-- A morphism of almost modules which has, for every `ε` in the ideal of the setup, an inverse up
-to multiplication by `ε`, is an isomorphism. -/
-theorem isIso_of_forall_exists_comp_eq_smul_id {X Y : Module S} (f : X ⟶ Y)
-    (h : ∀ ε ∈ S.ideal, ∃ g : Y ⟶ X, f ≫ g = ε • 𝟙 X ∧ g ≫ f = ε • 𝟙 Y) : IsIso f := by
-  have : Mono f := by
-    refine Preadditive.mono_of_isZero_kernel f (isZero_of_forall_smul_id_eq_zero fun ε hε ↦ ?_)
-    obtain ⟨g, hg, -⟩ := h ε hε
-    rw [← cancel_mono (kernel.ι f), zero_comp, Linear.smul_comp, Category.id_comp,
-      ← Category.comp_id (kernel.ι f), ← Linear.comp_smul, ← hg, kernel.condition_assoc,
-      zero_comp]
-  have : Epi f := by
-    refine Preadditive.epi_of_isZero_cokernel f (isZero_of_forall_smul_id_eq_zero fun ε hε ↦ ?_)
-    obtain ⟨g, -, hg⟩ := h ε hε
-    rw [← cancel_epi (cokernel.π f), comp_zero, Linear.comp_smul, Category.comp_id,
-      ← Category.id_comp (cokernel.π f), ← Linear.smul_comp, ← hg, Category.assoc,
-      cokernel.condition, comp_zero]
-  exact isIso_of_mono_of_epi f
-
-end Module
 
 namespace BasicSetup.IsAlmostFiniteProjective
 
@@ -111,21 +70,21 @@ theorem exists_sum_comp_eq_smul_id (h : S.IsAlmostFiniteProjective N) {ε : V} (
       CategoryTheory.Functor.map_id]
 
 /-- For `P` almost finite projective, `alHom(P, X) ⊗ Y ⟶ alHom(P, X ⊗ Y)` is an isomorphism. -/
-theorem isIso_ihomTensorComparison (h : S.IsAlmostFiniteProjective N) (X Y : Module S) :
-    IsIso (ihomTensorComparison ((Module.toAlmost S).obj (ModuleCat.of V N)) X Y) := by
+theorem isIso_ihomTensorStrength (h : S.IsAlmostFiniteProjective N) (X Y : Module S) :
+    IsIso (ihomTensorStrength ((Module.toAlmost S).obj (ModuleCat.of V N)) X Y) := by
   refine Module.isIso_of_forall_exists_comp_eq_smul_id _ fun ε hε ↦ ?_
   obtain ⟨n, u, v, huv⟩ := h.exists_sum_comp_eq_smul_id hε
   refine ⟨ihomTensorPseudoInverse u v X Y, ?_, ?_⟩
-  · rw [ihomTensorComparison_comp_pseudoInverse, huv, pre_app_smul, pre_id, NatTrans.id_app,
+  · rw [ihomTensorStrength_comp_ihomTensorPseudoInverse, huv, pre_app_smul, pre_id, NatTrans.id_app,
       MonoidalLinear.smul_whiskerRight, id_whiskerRight]
-  · rw [ihomTensorPseudoInverse_comp_comparison, huv, pre_app_smul, pre_id, NatTrans.id_app]
+  · rw [ihomTensorPseudoInverse_comp_ihomTensorStrength, huv, pre_app_smul, pre_id, NatTrans.id_app]
 
 /-- For `P` almost finite projective, the dual-tensor comparison `alHom(P, V) ⊗ Z ⟶ alHom(P, Z)`
 is an isomorphism. -/
 theorem isIso_dualTensorIhom_app (h : S.IsAlmostFiniteProjective N) (Z : Module S) :
     IsIso ((TauCeti.dualTensorIhom ((Module.toAlmost S).obj (ModuleCat.of V N))).app Z) := by
-  have := h.isIso_ihomTensorComparison (𝟙_ (Module S)) Z
-  rw [dualTensorIhom_app_eq_ihomTensorComparison_comp]
+  have := h.isIso_ihomTensorStrength (𝟙_ (Module S)) Z
+  rw [dualTensorIhom_app_eq_ihomTensorStrength_comp]
   infer_instance
 
 /-- An almost finite projective almost module `P` has the left dual `alHom(P, V)`. -/
@@ -148,19 +107,55 @@ theorem exactPairing_evaluation (h : S.IsAlmostFiniteProjective N) :
   have := h.isIso_dualTensorIhom_app ((Module.toAlmost S).obj (ModuleCat.of V N))
   exact TauCeti.exactPairingOfIsIsoDualTensorIhom_evaluation
 
-/-- An almost finite projective almost module has a left dual. -/
-@[instance_reducible]
+/-- The coevaluation of this pairing is the preimage of the identity of `P` under the dual-tensor
+comparison. -/
+theorem exactPairing_coevaluation (h : S.IsAlmostFiniteProjective N) :
+    letI := h.exactPairing
+    haveI := h.isIso_dualTensorIhom_app ((Module.toAlmost S).obj (ModuleCat.of V N))
+    η_ ((ihom ((Module.toAlmost S).obj (ModuleCat.of V N))).obj (𝟙_ (Module S)))
+      ((Module.toAlmost S).obj (ModuleCat.of V N)) =
+      MonoidalClosed.id ((Module.toAlmost S).obj (ModuleCat.of V N)) ≫
+        inv ((TauCeti.dualTensorIhom ((Module.toAlmost S).obj (ModuleCat.of V N))).app
+          ((Module.toAlmost S).obj (ModuleCat.of V N))) := by
+  have := h.isIso_dualTensorIhom_app ((Module.toAlmost S).obj (ModuleCat.of V N))
+  exact TauCeti.exactPairingOfIsIsoDualTensorIhom_coevaluation
+
+/-- An almost finite projective almost module has a left dual. The body is exposed so that the
+dual and its pairing are those of `exactPairing` by definition. -/
+-- `expose`: `hasLeftDual_exact` needs the body to state its type.
+@[instance_reducible, expose]
 noncomputable def hasLeftDual (h : S.IsAlmostFiniteProjective N) :
     HasLeftDual ((Module.toAlmost S).obj (ModuleCat.of V N)) :=
   letI := h.exactPairing
   ⟨(ihom ((Module.toAlmost S).obj (ModuleCat.of V N))).obj (𝟙_ (Module S))⟩
 
-/-- An almost finite projective almost module has a right dual. -/
-@[instance_reducible]
+/-- The left dual given by `hasLeftDual` is `alHom(P, V)`. -/
+@[simp]
+theorem hasLeftDual_leftDual (h : S.IsAlmostFiniteProjective N) :
+    h.hasLeftDual.leftDual =
+      (ihom ((Module.toAlmost S).obj (ModuleCat.of V N))).obj (𝟙_ (Module S)) :=
+  (rfl)
+
+/-- The pairing of the left dual given by `hasLeftDual` is `exactPairing`. -/
+theorem hasLeftDual_exact (h : S.IsAlmostFiniteProjective N) :
+    h.hasLeftDual.exact = h.exactPairing :=
+  (rfl)
+
+/-- An almost finite projective almost module has a right dual. The body is exposed so that the
+right dual is `alHom(P, V)` by definition. -/
+-- `expose`: downstream files need the right dual to be `alHom(P, V)` by definition.
+@[instance_reducible, expose]
 noncomputable def hasRightDual (h : S.IsAlmostFiniteProjective N) :
     HasRightDual ((Module.toAlmost S).obj (ModuleCat.of V N)) :=
   letI := h.hasLeftDual
   BraidedCategory.hasRightDualOfHasLeftDual
+
+/-- The right dual given by `hasRightDual` is `alHom(P, V)`. -/
+@[simp]
+theorem hasRightDual_rightDual (h : S.IsAlmostFiniteProjective N) :
+    h.hasRightDual.rightDual =
+      (ihom ((Module.toAlmost S).obj (ModuleCat.of V N))).obj (𝟙_ (Module S)) :=
+  (rfl)
 
 end BasicSetup.IsAlmostFiniteProjective
 
