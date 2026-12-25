@@ -7,10 +7,8 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # Approximation by the broken L² projection
@@ -70,22 +68,23 @@ theorem exists_norm_sub_starProjection_brokenPolyLp_le (σ : ℝ) (r : ℕ) :
       (M.coeFn_brokenPolyToLp 2 q i).filter_mono hcell,
       (M.ae_restrict_domainOpens_iff.mp hsub i).filter_mono hcell] with x hx hv hq' hx'
     simp only [hx, v, hv, hx', Pi.sub_apply, hq', heval i]
-  -- Glue the cell estimates with the same constant on every summand.
-  have hmesh := M.meshSize_nonneg
-  rw [Wkp.seminorm_succ_self_apply, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
-    ENNReal.ofReal_mul' (norm_nonneg _)]
-  simp only [ofReal_norm, Lp.eNorm_def, M.restrict_domainOpens, M.restrict_domain]
-  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i ↦ ?_
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← eLpNorm_congr_ae (he i),
-    ← eLpNorm_congr_ae (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u),
-    ← Lp.eNorm_def, ← Lp.eNorm_def, ← ofReal_norm, ← ofReal_norm,
-    ← ENNReal.ofReal_mul' (norm_nonneg _)]
-  apply ENNReal.ofReal_le_ofReal
+  -- Sum the squared local bounds, then replace the cell diameters by the mesh size.
+  have hp : (2 : ENNReal) ≠ ⊤ := by simp
+  have hpos : 0 < (2 : ENNReal).toReal := by simp
+  have hnonneg := mul_nonneg (pow_nonneg M.meshSize_nonneg (s + 1))
+    (apply_nonneg (Wkp.seminorm (s + 1) (s + 1) le_rfl) u)
+  rw [mul_assoc, ← Real.rpow_le_rpow_iff (norm_nonneg _) (mul_nonneg hC hnonneg) hpos,
+    M.norm_rpow_eq_sum_of_ae_eq (by simp) hp _ (fun i ↦ Wkp.value (s + 1) (w i)) he,
+    Real.mul_rpow hC hnonneg]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left
+    (M.sum_cellDiam_pow_mul_seminorm_rpow_le hp (s + 1) le_rfl u) (Real.rpow_nonneg hC _))
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← Real.mul_rpow hC (mul_nonneg (pow_nonneg (M.cell i).cellDiam_nonneg _)
+    (apply_nonneg _ _))]
+  apply Real.rpow_le_rpow (norm_nonneg _) _ hpos.le
   have h := hbound i 0 (Nat.zero_le _)
-  rw [Wkp.seminorm_zero_apply, Nat.sub_zero, Wkp.seminorm_succ_self_apply] at h
-  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg
-    (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i) _) hC
+  rw [Wkp.seminorm_zero_apply, Nat.sub_zero, mul_assoc] at h
+  exact h
 
 end TauCeti.SimplicialMesh
