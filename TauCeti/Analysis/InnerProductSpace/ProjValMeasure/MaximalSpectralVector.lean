@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.ControlMeasure
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralSubspace
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
@@ -168,36 +169,6 @@ theorem exists_isMaximalSpectralVector [TopologicalSpace.SeparableSpace H]
     exact Or.inl (mem_iUnion.2 ⟨n, hx, hn⟩)
   · exact Or.inr hxE
 
-/-! ### Domination of the parts of the diagonal measures -/
-
-/-- If `ψ` is a maximal spectral vector, the diagonal measure of every vector of pure point type is
-absolutely continuous with respect to the atomic part of `μ_ψ`. -/
-theorem IsMaximalSpectralVector.absolutelyContinuous_atomicPart [MeasurableSingletonClass X]
-    (hψ : P.IsMaximalSpectralVector ψ) {S : Set X} (hS : S.Countable) (hf : P.diag f Sᶜ = 0) :
-    P.diag f ≪ atomicPart (P.diag ψ) := by
-  refine absolutelyContinuous_of_add_of_mutuallySingular (ν₂ := diffusePart (P.diag ψ)) ?_
-    (.of_countable hS hf)
-  rw [atomicPart_add_diffusePart]
-  exact hψ f
-
-/-- If `ψ` is a maximal spectral vector, the diagonal measure of every vector of singular continuous
-type relative to `ν` is absolutely continuous with respect to the singular continuous part of
-`μ_ψ`. -/
-theorem IsMaximalSpectralVector.absolutelyContinuous_singularContinuousPart
-    [MeasurableSingletonClass X] {ν : Measure X} [SigmaFinite ν] (hψ : P.IsMaximalSpectralVector ψ)
-    (hf : P.diag f ⟂ₘ ν) [NullSingletonClass (P.diag f)] :
-    P.diag f ≪ singularContinuousPart (P.diag ψ) ν := by
-  -- First discard the atomic part of `μ_ψ`, then the absolutely continuous part of the rest.
-  have hdiff : P.diag f ≪ diffusePart (P.diag ψ) := by
-    refine absolutelyContinuous_of_add_of_mutuallySingular (ν₂ := atomicPart (P.diag ψ)) ?_
-      (mutuallySingular_atomicPart _ _).symm
-    rw [add_comm, atomicPart_add_diffusePart]
-    exact hψ f
-  refine absolutelyContinuous_of_add_of_mutuallySingular
-    (ν₂ := ν.withDensity ((diffusePart (P.diag ψ)).rnDeriv ν)) ?_
-    (hf.mono_ac .rfl (withDensity_absolutelyContinuous _ _))
-  rwa [singularContinuousPart_def, singularPart_add_rnDeriv]
-
 section Subspace
 
 variable [MeasurableSingletonClass X] {ν : Measure X} [NullSingletonClass ν]
@@ -218,7 +189,7 @@ theorem IsMaximalSpectralVector.absolutelyContinuous_diag_starProjection_ppSubsp
     P.diag f ≪ P.diag (P.ppSubspace.starProjection ψ) := by
   obtain ⟨S, hS, hf⟩ := mem_ppSubspace_iff.1 hf
   rw [diag_starProjection_ppSubspace]
-  exact hψ.absolutelyContinuous_atomicPart hS hf
+  exact (hψ f).atomicPart hS hf
 
 /-- The singular continuous component of a maximal spectral vector is maximal on the singular
 continuous subspace. -/
@@ -227,7 +198,7 @@ theorem IsMaximalSpectralVector.absolutelyContinuous_diag_starProjection_scSubsp
     P.diag f ≪ P.diag ((P.scSubspace ν).starProjection ψ) := by
   obtain ⟨hf, _⟩ := mem_scSubspace_iff.1 hf
   rw [diag_starProjection_scSubspace]
-  exact hψ.absolutelyContinuous_singularContinuousPart hf
+  exact (hψ f).singularContinuousPart hf
 
 end Subspace
 
@@ -268,7 +239,7 @@ variable [MeasurableSingletonClass X]
 of `μ_ψ`. -/
 theorem IsMaximalSpectralVector.ppSpectrum_eq_support_atomicPart
     (hψ : P.IsMaximalSpectralVector ψ) : P.ppSpectrum = (atomicPart (P.diag ψ)).support :=
-  (spectrumOf_subset_support fun _ ⟨_, hS, hf⟩ ↦ hψ.absolutelyContinuous_atomicPart hS hf).antisymm
+  (spectrumOf_subset_support fun f ⟨_, hS, hf⟩ ↦ (hψ f).atomicPart hS hf).antisymm
     (support_atomicPart_diag_subset_ppSpectrum ψ)
 
 /-- If `ψ` is a maximal spectral vector, the singular continuous spectrum is the support of the
@@ -276,9 +247,9 @@ singular continuous part of `μ_ψ`. -/
 theorem IsMaximalSpectralVector.scSpectrum_eq_support_singularContinuousPart [SigmaFinite ν]
     (hψ : P.IsMaximalSpectralVector ψ) :
     P.scSpectrum ν = (singularContinuousPart (P.diag ψ) ν).support := by
-  refine (spectrumOf_subset_support fun _ ⟨hf, _⟩ ↦ ?_).antisymm
+  refine (spectrumOf_subset_support fun f ⟨hf, _⟩ ↦ ?_).antisymm
     (support_singularContinuousPart_diag_subset_scSpectrum ψ)
-  exact hψ.absolutelyContinuous_singularContinuousPart hf
+  exact (hψ f).singularContinuousPart hf
 
 end ProjValMeasure
 end TauCeti

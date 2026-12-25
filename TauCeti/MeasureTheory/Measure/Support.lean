@@ -15,7 +15,7 @@ public import Mathlib.Order.Monotone.Monovary
 
 This file characterizes support by singleton masses at isolated points, and identifies the support
 of restriction to an open set (inside that set, and everywhere for a measure positive on nonempty
-open sets), the support of a
+open sets), the support of a restriction on the real line in terms of intervals, the support of a
 nonzero scalar multiple of a measure, the support of a pullback along an open embedding, and the
 support of a pushforward by a continuous map. It also
 shows that pushing a measure forward along an inducing map with closed range, such as a closed
@@ -47,6 +47,9 @@ contains two distinct points.
   nonempty open sets to an open set gives support equal to that set's closure.
 * `MeasureTheory.Measure.support_restrict_inter_of_isOpen` — restricting a measure to an open set
   does not change its support inside that set.
+* `MeasureTheory.Measure.mem_support_restrict_iff_forall_Ioo` — on the real line, a point lies in
+  the support of a restricted measure exactly when every interval around it meets the set in
+  positive measure.
 * `MeasureTheory.Measure.support_comap_of_isOpenEmbedding` — the support of a pullback along an
   open embedding is the preimage of the original support.
 * `MeasureTheory.Measure.support_map_eq_closure_image` — a continuous pushforward has support
@@ -206,6 +209,13 @@ theorem support_restrict_inter_of_isOpen {X : Type*} [TopologicalSpace X] [Measu
     fun x hx ↦ ⟨interior_inter_support ⟨?_, hx.1⟩, hx.2⟩
   rw [hs.interior_eq]
   exact hx.2
+
+/-- On the real line, `t` lies in the support of `μ` restricted to `N`, the essential closure of
+`N`, exactly when every interval `(t - ε, t + ε)` meets `N` in positive `μ`-measure. -/
+theorem mem_support_restrict_iff_forall_Ioo {μ : Measure ℝ} {N : Set ℝ} {t : ℝ} :
+    t ∈ (μ.restrict N).support ↔ ∀ ε > 0, 0 < μ (Set.Ioo (t - ε) (t + ε) ∩ N) := by
+  simp [Metric.nhds_basis_ball.mem_measureSupport, Real.ball_eq_Ioo,
+    restrict_apply measurableSet_Ioo]
 
 /-- The support of a measure pulled back along an open embedding is the preimage of the support. -/
 theorem support_comap_of_isOpenEmbedding {X Y : Type*} [TopologicalSpace X]
