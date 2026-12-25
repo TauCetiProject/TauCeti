@@ -15,7 +15,10 @@ public import Mathlib.Data.Finset.Grade
 An elementary collapse deletes a free pair `σ ⋖ τ`: two faces whose numbers of vertices differ by
 one, so their contributions `(-1) ^ dim σ` and `(-1) ^ dim τ` to the Euler characteristic cancel.
 Hence collapses preserve `PreAbstractSimplicialComplex.eulerChar`, and a collapsible complex has
-Euler characteristic `1`. Collapse is not used to compare complexes beyond this count.
+Euler characteristic `1`. No finiteness is assumed: under an elementary collapse, if the source
+has infinitely many faces then so does the target, and both Euler characteristics are the
+`finsum` junk value `0`. In particular, an Euler characteristic other than `1` obstructs
+collapsibility.
 
 ## Main results
 
@@ -40,7 +43,8 @@ namespace PreAbstractSimplicialComplex
 variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι}
 
 /-- An elementary collapse preserves the Euler characteristic: the deleted free pair `σ ⋖ τ`
-contributes `(-1) ^ (#σ + 1) + (-1) ^ (#σ + 2) = 0`. -/
+contributes `(-1) ^ (#σ + 1) + (-1) ^ (#σ + 2) = 0`. If the complexes have infinitely many
+faces, both Euler characteristics are the `finsum` junk value `0`. -/
 theorem ElementaryCollapsesTo.eulerChar_eq (h : ElementaryCollapsesTo K L) :
     L.eulerChar = K.eulerChar := by
   obtain ⟨σ, τ, hfree, hfaces⟩ := h.exists_pair_faces
@@ -63,7 +67,8 @@ theorem ElementaryCollapsesTo.eulerChar_eq (h : ElementaryCollapsesTo K L) :
       finsum_mem_eq_zero_of_infinite (s := L.faces) (by rwa [hsupp, Set.inter_univ]),
       finsum_mem_eq_zero_of_infinite (s := K.faces) (by rwa [hsupp, Set.inter_univ])]
 
-/-- A collapse sequence preserves the Euler characteristic. -/
+/-- A collapse sequence preserves the Euler characteristic. At every infinite-face step, both
+Euler characteristics are the `finsum` junk value `0`. -/
 theorem CollapsesTo.eulerChar_eq (h : CollapsesTo K L) : L.eulerChar = K.eulerChar :=
   h.property_of_elementaryCollapsesTo (p := fun B => B.eulerChar = K.eulerChar)
     (fun _ _ hAB hA => hAB.eulerChar_eq.trans hA) rfl
@@ -72,7 +77,9 @@ theorem CollapsesTo.eulerChar_eq (h : CollapsesTo K L) : L.eulerChar = K.eulerCh
 theorem Collapsible.eulerChar_eq_one (h : Collapsible K) : K.eulerChar = 1 := by
   obtain ⟨v, hv⟩ := collapsible_iff.mp h
   rw [← hv.eulerChar_eq, eulerChar_def]
-  have hfaces : (PreAbstractSimplicialComplex.point v).faces = {{v}} := Set.ext fun _ ↦ mem_point
+  have hfaces : (PreAbstractSimplicialComplex.point v).faces = {{v}} := by
+    ext σ
+    rw [mem_faces, mem_point, Set.mem_singleton_iff]
   rw [hfaces, finsum_mem_singleton]
   simp
 

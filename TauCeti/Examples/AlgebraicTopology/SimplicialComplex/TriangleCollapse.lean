@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.EulerChar
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Homotopy
 
 /-!
-# Collapsing a triangle onto a path and then onto an edge
+# Collapsing a triangle to a vertex, and the non-collapsible boundary
 
 In the solid triangle on `Fin 3`, the edge `{0, 2}` is a free face of the triangle: the only faces
 containing it are itself and the triangle. Deleting this free pair leaves the path with edges
@@ -20,10 +20,6 @@ vertex `0`. A vertex such as `0` is not a free face of the triangle complex, sin
 edges. Each step preserves the Euler characteristic, which is `1`. The boundary of the triangle has
 Euler characteristic `3 − 3 = 0`, so it is not collapsible. It has no free pair, and its
 realization is not contractible by the existing combinatorial-sphere API.
-
-This is the roadmap check: the triangle collapses to a vertex by removing the triangle through a
-free edge and then two edges; its boundary has no free face, is not collapsible, and is not
-contractible either.
 
 ## References
 
