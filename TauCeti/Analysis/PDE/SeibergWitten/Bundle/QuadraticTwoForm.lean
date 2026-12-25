@@ -49,7 +49,7 @@ phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u
 `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`; each `C_x(α)` is self-adjoint and trace free; and on the wedge of
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
 (`TauCeti.SpinCStructure.cliffordMul`). Together with `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`, this
-tests `q_x(ψ)` on the wedge of orthogonal vectors: `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
+tests `q_x(ψ)` on the wedge of two vectors: `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
 where `u♭ = ⟪u, ·⟫`.
 
 Both maps are natural for equivalences `φ : s ≃ t` of `Spinᶜ` structures on `E`, which keep the
@@ -85,7 +85,7 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
 * `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`:
-  `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩` for `⟪u, v⟫ = 0`.
+  `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
   `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
   equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
@@ -486,29 +486,38 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]
 
-/-- **The quadratic two-form tested on `u ∧ v`.** For orthogonal vectors `u` and `v` of the fibre at
-`x` of a bundle of rank four with a `Spinᶜ` structure, and a positive half-spinor `ψ`,
+/-- **The quadratic two-form tested on `u ∧ v`.** For vectors `u` and `v` of the fibre at `x` of a
+bundle of rank four with a `Spinᶜ` structure, and a positive half-spinor `ψ`,
 
 `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
 
 where `u♭ = ⟪u, ·⟫`. -/
 theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : X}
-    [FiniteDimensional ℝ (E x)] {u v : E x} (h : ⟪u, v⟫_ℝ = 0)
-    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    [FiniteDimensional ℝ (E x)] (u v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     (⟪ψ, s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
         (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x v (Complex.I • ψ))⟫_ℂ).re =
       4 * alternatingFormInner (E x) 2
         ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
           (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
         (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
-  have hv : alternatingFormEquiv (E x) 1 (exteriorPower.ιMulti ℝ 1 ![v]) =
-      ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v) := by
-    ext w
-    rw [alternatingFormEquiv_ιMulti_apply]
-    simp
-  rw [← hv, ← alternatingFormEquiv_ιMulti_pair, alternatingFormInner_alternatingFormEquiv,
+  -- Only the component `w` of `v` orthogonal to `u` contributes, to either side.
+  obtain ⟨t, w, h, rfl⟩ : ∃ (t : ℝ) (w : E x), ⟪u, w⟫_ℝ = 0 ∧ v = w + t • u := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · exact ⟨0, v, inner_zero_left _, by simp⟩
+    refine ⟨⟪u, v⟫_ℝ / ‖u‖ ^ 2, v - (⟪u, v⟫_ℝ / ‖u‖ ^ 2) • u, ?_, by abel⟩
+    rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq,
+      div_mul_cancel₀ _ (by positivity), sub_self]
+  have hι : exteriorPower.ιMulti ℝ 2 ![u, w + t • u] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
+    ext
+    simp [ExteriorAlgebra.ιMulti_apply, mul_add]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (w + t • u),
+    ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
     real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
-    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, _root_.map_smul, _root_.map_smul]
+    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, _root_.map_smul, _root_.map_smul,
+    map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, map_add,
+    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right, Complex.add_re]
+  simp only [inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
+  simp [← Complex.ofReal_pow]
   ring
 
 end TauCeti.SpinCStructure

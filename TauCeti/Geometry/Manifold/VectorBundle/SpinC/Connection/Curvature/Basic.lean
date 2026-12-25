@@ -110,7 +110,11 @@ variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [Finit
 omit [NeZero n] [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)] in
 /-- The Lie bracket of the Lie algebra of `O(V)`, read on its model space, is a continuous bilinear
 map, and the curvature of the connection form of a metric connection computed with it vanishes in
-the flat directions of the connection. -/
+the flat directions of the connection.
+
+This is stated for a general `V` for elaboration performance: at `V = EuclideanSpace ℝ (Fin n)`,
+synthesising the Lie group instance of `O(V)` and checking the bracket identity against
+`CovariantDerivative.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero` time out. -/
 private theorem exists_bracket_orthogonal {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [Fact (Module.finrank ℝ V = Module.finrank ℝ F)]
     (hcov : cov.IsMetricCompatible) :

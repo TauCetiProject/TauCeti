@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Parallel
 
 /-!
@@ -16,12 +15,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Para
 Let `X` be a Riemannian four-manifold with a `Spinᶜ` structure, half-spinor bundles `W⁺`, `W⁻` and
 determinant line `L`. A connection form `A'` on the determinant circle bundle gives, with the
 Levi-Civita connection, connections on `W⁺`, `W⁻` and `L`. Write the curvature of `L` as `i F`,
-with `F` a real two-form. Let `T` be a parallel vector field, such as `T = ∂ₛ` on a
-Riemannian product `S¹ × Y`. The energy argument for the unperturbed Seiberg–Witten equations
-`D ψ = 0`, `F⁺ = q(ψ)` on `X` (`TauCeti.SeibergWitten.`
-`integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge`) splits the Dirac operator along `T`
-and needs the curvature of the half-spinors along `T`, proved here for the bundles of a `Spinᶜ`
-structure.
+with `F` a real two-form, and let `T` be a parallel vector field, such as `T = ∂ₛ` on a
+Riemannian product `S¹ × Y`.
 
 The curvature of the spin connection is `¼ ∑ᵢⱼ ⟪R eᵢ, eⱼ⟫ c(eᵢ) c(eⱼ) + ½ i F`. The Riemann
 curvature `R(T, v)` vanishes
@@ -31,9 +26,8 @@ half the curvature of the determinant line remains:
 `R(T, v) ψ = (F(T, v) / 2) i ψ`
 
 (`TauCeti.SpinCStructure.curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero`), for every
-connection form `A'`. The other fact the energy argument needs, the pairing
-`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q(ψ)⟩` of the quadratic two-form with a wedge of orthogonal
-vectors, is `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`.
+connection form `A'`. This is the curvature term in the energy argument for the unperturbed
+Seiberg–Witten equations on `S¹ × Y`, which splits the Dirac operator along `T`.
 
 ## Main results
 
