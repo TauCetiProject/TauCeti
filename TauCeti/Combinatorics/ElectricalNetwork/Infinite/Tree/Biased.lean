@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree
+public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree.Basic
 public import TauCeti.Combinatorics.Tree.BranchingNumber
 import TauCeti.Data.List.Infix
 
@@ -27,6 +27,8 @@ transience half of Lyons's theorem; the random walk is not treated here.
   its parent has conductance `λ ^ (-|x|)`.
 * `TauCeti.LocallyFiniteTree.graph_biasedNetwork_adj`: for `0 < λ`, two vertices are adjacent if
   and only if one is the parent of the other.
+* `TauCeti.LocallyFiniteTree.connected_graph_biasedNetwork`: for `0 < λ`, the graph of the
+  `λ`-biased network is connected.
 * `TauCeti.LocallyFiniteTree.isLocallyFiniteNetwork_biasedNetwork`: the `λ`-biased network is
   locally finite, for every `λ ≥ 0`.
 * `TauCeti.LocallyFiniteTree.exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top`:
@@ -88,6 +90,17 @@ theorem graph_biasedNetwork_adj (hlam : 0 < lam) {x y : {u : List ℕ // T.IsVer
     exact List.dropLast_ne_self h0 h1
   · rw [ite_eq_left h]
     exact inv_pos.2 (pow_pos (NNReal.coe_pos.2 hlam) _)
+
+/-- For `0 < λ`, the graph of the `λ`-biased network is connected. -/
+theorem connected_graph_biasedNetwork (hlam : 0 < lam) :
+    (T.biasedNetwork lam).graph.Connected := by
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨⟨[], isVertex_nil⟩, ?_⟩
+  rintro ⟨u, hu⟩
+  induction u using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton u j ih =>
+    refine (ih hu.of_append).trans (SimpleGraph.Adj.reachable ?_)
+    exact (T.graph_biasedNetwork_adj hlam).2 (.inl (by simp))
 
 /-- The `λ`-biased network of a locally finite tree is locally finite, for every `λ ≥ 0`. -/
 theorem isLocallyFiniteNetwork_biasedNetwork (lam : ℝ≥0) :
