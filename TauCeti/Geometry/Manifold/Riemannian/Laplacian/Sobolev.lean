@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct.Integral
+import TauCeti.Geometry.Manifold.Riemannian.Harmonic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+
+/-!
+# The Laplacian on Sobolev functions
+
+Let `M` be a compact Riemannian manifold modelled on `ℝⁿ`, without boundary. The nonnegative
+Laplacian `Δ⁺ = -div grad` acts on the distributions on `M`, and maps `H^r` to `H^t` for all real
+orders with `t + 2 ≤ r` (`TauCeti.Manifold.sobolevLaplacian`). It is the case of the connection
+Laplacian `∇*∇` for the flat connection on the trivial line bundle, whose sections are the
+functions.
+
+It is elliptic, so a function whose Laplacian is `H^t` is `H^(t + 2)`, and
+`Δ⁺ : H^(t + 2) → H^t` is Fredholm, of index zero since `Δ⁺` is formally self-adjoint. On a
+connected manifold its kernel consists of the constants. For `n < 2 s` the energy form
+`(u, v) ↦ ∫ u Δ⁺v dV` on `H^(s + 2)` is symmetric and positive semidefinite, by density of the
+smooth functions. So, by the Cauchy–Schwarz inequality, `Δ⁺u = 0` as soon as `∫ u Δ⁺u dV ≤ 0`.
+
+## Main definitions
+
+* `TauCeti.Manifold.sobolevLaplacian`: the Laplacian `Δ⁺ : H^r → H^t`, for `t + 2 ≤ r`.
+
+## Main results
+
+* `TauCeti.Manifold.isFredholm_sobolevLaplacian`, `TauCeti.Manifold.index_sobolevLaplacian`:
+  `Δ⁺ : H^(t + 2) → H^t` is Fredholm of index zero.
+* `TauCeti.Manifold.exists_inclusion_eq_and_sobolevLaplacian_eq`: elliptic regularity.
+* `TauCeti.Manifold.exists_eq_ofContMDiffSection_of_sobolevLaplacian_eq_zero`: Sobolev solutions of
+  `Δ⁺u = 0` on a connected manifold are constant.
+* `TauCeti.Manifold.sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos`: a function of nonpositive
+  energy is harmonic.
+
+## References
+
+* M. E. Taylor, *Partial Differential Equations I*, 2nd ed., Springer, 2011, Chapter 5, §1
+  (the Laplace operator on a compact manifold).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory Module
+open scoped Manifold ContDiff RealInnerProductSpace
+
+namespace TauCeti.Manifold
+
+open BundleDistribution SquareChartPartition CovariantDerivative ContMDiffNondegenerateMetric
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {κ : Type*} [Fintype κ]
+  (A : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (ℝ →L[ℝ] ℝ)
+    (fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {r s t : ℝ}
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+local instance instIsContinuousRiemannianBundleTangentSpaceSobolevLaplacian :
+    IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+
+local instance instIsContMDiffRiemannianBundleOneTangentSpaceSobolevLaplacian :
+    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+
+/-- **The Laplacian on Sobolev functions**: the nonnegative Laplacian `Δ⁺ = -div grad` as a
+continuous linear map `H^r → H^t`, for real orders with `t + 2 ≤ r`. -/
+def sobolevLaplacian (h : t + 2 ≤ r) : A.sobolevSpace r →L[ℝ] A.sobolevSpace t :=
+  A.sobolevDifferentialOperatorCLM A
+    ((CovariantDerivative.trivial (I := I₀) (M := M)
+      ℝ).smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
+    (by exact_mod_cast h)
+
+/-- Unfolding `TauCeti.Manifold.sobolevLaplacian` to the action of a differential operator on
+Sobolev spaces. -/
+theorem sobolevLaplacian_def (h : t + 2 ≤ r) :
+    sobolevLaplacian A h = A.sobolevDifferentialOperatorCLM A
+      ((CovariantDerivative.trivial (I := I₀) (M := M)
+        ℝ).smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
+      (by exact_mod_cast h) :=
+  (rfl)
+
+/-- On smooth functions, `TauCeti.Manifold.sobolevLaplacian` is the connection Laplacian of the
+trivial line bundle, which is `-div grad` (`CovariantDerivative.roughLaplacian_trivial`). -/
+@[simp]
+theorem sobolevLaplacian_ofContMDiffSection (h : t + 2 ≤ r) (u : Cₛ^∞⟮I₀; ℝ, Trivial M ℝ⟯) :
+    sobolevLaplacian A h (A.ofContMDiffSection r u) =
+      A.ofContMDiffSection t ((CovariantDerivative.trivial (I := I₀) (M := M)
+        ℝ).smoothRoughLaplacian (leviCivitaConnection I₀ M) u) :=
+  A.sobolevDifferentialOperatorCLM_ofContMDiffSection A _ _ u
+
+variable {A}
+
+/-- The Laplacian `Δ⁺ : H^(t + 2) → H^t` is Fredholm. -/
+theorem isFredholm_sobolevLaplacian (h : t + 2 = r) :
+    (sobolevLaplacian A h.le).IsFredholm :=
+  ((CovariantDerivative.trivial (I := I₀) (M := M)
+    ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀
+      M)).isSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM A A (by exact_mod_cast h)
+
+/-- The Laplacian `Δ⁺ : H^(t + 2) → H^t` has index zero. -/
+theorem index_sobolevLaplacian (h : t + 2 = r) : (sobolevLaplacian A h.le).index = 0 := by
+  borelize M
+  have hell := ((CovariantDerivative.trivial (I := I₀) (M := M)
+    ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀ M)).isSectionElliptic
+  rw [sobolevLaplacian_def, hell.index_sobolevDifferentialOperatorCLM A A
+    hasSmoothPositiveDensity_riemannianVolume (isMetricCompatible_trivial (I := I₀) (M := M)
+      (F := ℝ)).isFormalAdjoint_smoothRoughLaplacian (by exact_mod_cast h), sub_self]
+
+/-- **Elliptic regularity for the Laplacian.** If `f ∈ H^r` and `Δ⁺f` is the element `g` of `H^t`,
+then `f` is the element of `H^(t + 2)` with this Laplacian. -/
+theorem exists_inclusion_eq_and_sobolevLaplacian_eq {q : ℝ} (h : q + 2 ≤ r) (hqt : q ≤ t)
+    (hrt : r ≤ t + 2) {f : A.sobolevSpace r} {g : A.sobolevSpace t}
+    (hf : sobolevLaplacian A h f = A.inclusion hqt g) :
+    ∃ u : A.sobolevSpace (t + 2), A.inclusion hrt u = f ∧ sobolevLaplacian A le_rfl u = g := by
+  have hell := ((CovariantDerivative.trivial (I := I₀) (M := M)
+    ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀ M)).isSectionElliptic
+  have hdist := congrArg (A.toDistribution q) hf
+  rw [toDistribution_inclusion, sobolevLaplacian_def,
+    A.toDistribution_sobolevDifferentialOperatorCLM] at hdist
+  have hmem := hell.memSobolev_of_differentialOperatorCLM A A
+    (hdist ▸ A.memSobolev_toDistribution t g)
+  rw [Nat.cast_ofNat] at hmem
+  refine ⟨A.ofMemSobolev _ hmem, A.toDistribution_injective _ ?_, A.toDistribution_injective _ ?_⟩
+  · rw [toDistribution_inclusion, toDistribution_ofMemSobolev]
+  · rw [sobolevLaplacian_def, A.toDistribution_sobolevDifferentialOperatorCLM,
+      toDistribution_ofMemSobolev, hdist]
+
+/-- **Harmonic Sobolev functions are constant** on a connected manifold: a solution of `Δ⁺u = 0` in
+`H^r`, for any real `r`, is a smooth function `v` with `v x = v y` for all `x` and `y`. -/
+theorem exists_eq_ofContMDiffSection_of_sobolevLaplacian_eq_zero [PreconnectedSpace M]
+    (h : t + 2 ≤ r) {u : A.sobolevSpace r} (hu : sobolevLaplacian A h u = 0) :
+    ∃ v : Cₛ^∞⟮I₀; ℝ, Trivial M ℝ⟯, A.ofContMDiffSection r v = u ∧ ∀ x y, v x = v y := by
+  borelize M
+  have hell := ((CovariantDerivative.trivial (I := I₀) (M := M)
+    ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀ M)).isSectionElliptic
+  obtain ⟨v, rfl, hv⟩ := hell.exists_ofContMDiffSection_eq A A (f := 0) (by exact_mod_cast h)
+    (by simpa [sobolevLaplacian_def] using hu)
+  have hv' : ContMDiff I₀ 𝓘(ℝ) ∞ v := v.contMDiff_coe_trivial
+  refine ⟨v, rfl, apply_eq_of_laplaceBeltrami_eq_zero (hv'.of_le (by simp)) fun x ↦ ?_⟩
+  have hx := DFunLike.congr_fun hv x
+  rw [CovariantDerivative.smoothRoughLaplacian_apply,
+    CovariantDerivative.roughLaplacian_trivial hv'] at hx
+  simpa using hx
+
+/-! ### The energy form `∫ u Δ⁺v dV` -/
+
+section Energy
+
+/-- The energy form is symmetric: `∫ u Δ⁺v dV = ∫ v Δ⁺u dV` for `u, v ∈ H^(s + 2)`. -/
+theorem sobolevIntegralL_sobolevInnerL_sobolevLaplacian_comm
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (u v : A.sobolevSpace (s + 2)) :
+    A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) u)
+        (sobolevLaplacian A le_rfl v)) =
+      A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) v)
+        (sobolevLaplacian A le_rfl u)) := by
+  borelize M
+  set I := A.sobolevInnerL A hs
+  set J : A.sobolevSpace (s + 2) →L[ℝ] A.sobolevSpace s := A.inclusion (by linarith)
+  set L : A.sobolevSpace (s + 2) →L[ℝ] A.sobolevSpace s := sobolevLaplacian A le_rfl
+  refine (A.denseRange_ofContMDiffSection (s + 2)).induction_on₂
+    (p := fun u v ↦ A.sobolevIntegralL s (I (J u) (L v)) = A.sobolevIntegralL s (I (J v) (L u)))
+    (isClosed_eq
+      ((A.sobolevIntegralL s).continuous.comp (I.continuous₂.comp
+        ((J.continuous.comp continuous_fst).prodMk (L.continuous.comp continuous_snd))))
+      ((A.sobolevIntegralL s).continuous.comp (I.continuous₂.comp
+        ((J.continuous.comp continuous_snd).prodMk (L.continuous.comp continuous_fst)))))
+    (fun u v ↦ ?_) u v
+  simp only [I, J, L, inclusion_ofContMDiffSection, sobolevLaplacian_ofContMDiffSection,
+    sobolevInnerL_ofContMDiffSection, sobolevIntegralL_ofContMDiffSection,
+    ContMDiffSection.clmApply_apply, innerSLSection_apply,
+    CovariantDerivative.smoothRoughLaplacian_apply]
+  have h := (isMetricCompatible_trivial (I := I₀) (M := M)
+    (F := ℝ)).integral_inner_roughLaplacian_left_eq_right u.contMDiff v.contMDiff
+      (isClosed_closure.isCompact)
+  rw [← h]
+  exact integral_congr_ae (.of_forall fun x ↦ real_inner_comm (F := ℝ) _ _)
+
+/-- The energy form is positive semidefinite: `0 ≤ ∫ u Δ⁺u dV` for `u ∈ H^(s + 2)`. -/
+theorem sobolevIntegralL_sobolevInnerL_sobolevLaplacian_self_nonneg
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (u : A.sobolevSpace (s + 2)) :
+    0 ≤ A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) u)
+        (sobolevLaplacian A le_rfl u)) := by
+  borelize M
+  set I := A.sobolevInnerL A hs
+  set J : A.sobolevSpace (s + 2) →L[ℝ] A.sobolevSpace s := A.inclusion (by linarith)
+  set L : A.sobolevSpace (s + 2) →L[ℝ] A.sobolevSpace s := sobolevLaplacian A le_rfl
+  refine (A.denseRange_ofContMDiffSection (s + 2)).induction_on
+    (p := fun u ↦ 0 ≤ A.sobolevIntegralL s (I (J u) (L u))) u
+    (isClosed_le continuous_const ((A.sobolevIntegralL s).continuous.comp
+      (I.continuous₂.comp (J.continuous.prodMk L.continuous)))) fun u ↦ ?_
+  simp only [I, J, L, inclusion_ofContMDiffSection, sobolevLaplacian_ofContMDiffSection,
+    sobolevInnerL_ofContMDiffSection, sobolevIntegralL_ofContMDiffSection,
+    ContMDiffSection.clmApply_apply, innerSLSection_apply,
+    CovariantDerivative.smoothRoughLaplacian_apply]
+  refine ((isMetricCompatible_trivial (I := I₀) (M := M)
+    (F := ℝ)).integral_inner_roughLaplacian_self_nonneg u.contMDiff
+      (isClosed_closure.isCompact)).trans_eq (integral_congr_ae (.of_forall fun x ↦ ?_))
+  exact real_inner_comm (F := ℝ) _ _
+
+/-- If `u ∈ H^(s + 2)` has energy `∫ u Δ⁺u dV ≤ 0`, then `Δ⁺u = 0`. -/
+theorem sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {u : A.sobolevSpace (s + 2)}
+    (hu : A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) u)
+        (sobolevLaplacian A le_rfl u)) ≤ 0) :
+    sobolevLaplacian A (t := s) le_rfl u = 0 := by
+  let G : LinearMap.BilinForm ℝ (A.sobolevSpace (s + 2)) :=
+    LinearMap.mk₂ ℝ (fun u v ↦ A.sobolevIntegralL s (A.sobolevInnerL A hs
+        (A.inclusion (by linarith) u) (sobolevLaplacian A le_rfl v)))
+      (fun _ _ _ ↦ by simp only [map_add, add_apply])
+      (fun _ _ _ ↦ by simp only [map_smul, smul_apply])
+      (fun _ _ _ ↦ by simp only [map_add]) (fun _ _ _ ↦ by simp only [map_smul])
+  have hG₀ (v : A.sobolevSpace (s + 2)) : 0 ≤ G v v :=
+    sobolevIntegralL_sobolevInnerL_sobolevLaplacian_self_nonneg hs v
+  have hGu : G u u = 0 := le_antisymm hu (hG₀ u)
+  refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
+  have hle := G.apply_mul_apply_le_of_forall_zero_le hG₀ (A.ofContMDiffSection (s + 2) σ) u
+  have hcomm : G u (A.ofContMDiffSection (s + 2) σ) = G (A.ofContMDiffSection (s + 2) σ) u :=
+    sobolevIntegralL_sobolevInnerL_sobolevLaplacian_comm hs _ _
+  rw [hcomm, hGu, mul_zero] at hle
+  have h0 := mul_self_eq_zero.1 (le_antisymm hle (mul_self_nonneg _))
+  simpa [G] using h0
+
+end Energy
+
+end TauCeti.Manifold
