@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Approximation.PositiveOperators.Basic
 import TauCeti.Topology.Instances.Real.CompactDomination
 
 /-!
@@ -40,8 +41,6 @@ as equivalences, the converse being immediate.
 
 ## Main results
 
-* `PositiveLinearMap.abs_apply_le_add_mul`: a pointwise bound `|h| ≤ ε + C p` passes through a
-  positive linear map `T` as `|T h| ≤ ε T 1 + C T p`.
 * `TauCeti.tendsto_of_forall_tendsto_test`: Korovkin's theorem on a compact space.
 * `TauCeti.tendsto_of_tendsto_one_coord_norm_sq`: Korovkin's theorem on a compact subset of a
   Euclidean space, with the test functions `1`, `xⱼ` and `‖x‖²`.
@@ -63,29 +62,6 @@ as equivalences, the converse being immediate.
 public section
 
 open Filter Topology
-
-namespace PositiveLinearMap
-
-/-- A pointwise bound `|h| ≤ ε + C p` passes through a positive linear map `T`:
-`|T h| ≤ ε T 1 + C T p`. -/
-theorem abs_apply_le_add_mul {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (T : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) {h p : C(X, ℝ)} {ε C : ℝ}
-    (hh : ∀ x, |h x| ≤ ε + C * p x) (y : Y) : |T h y| ≤ ε * T 1 y + C * T p y := by
-  have hT : T (ε • 1 + C • p) = ε • T 1 + C • T p := by rw [map_add, map_smul, map_smul]
-  have hle : h ≤ ε • 1 + C • p := ContinuousMap.le_def.2 fun x ↦ by
-    simpa using (le_abs_self _).trans (hh x)
-  have hge : -(ε • 1 + C • p) ≤ h := ContinuousMap.le_def.2 fun x ↦ by
-    have := (neg_abs_le (h x)).trans' (neg_le_neg (hh x))
-    simp only [neg_apply, add_apply, smul_apply, one_apply, smul_eq_mul, mul_one]
-    linarith
-  have h₁ := ContinuousMap.le_def.1 (OrderHomClass.mono T hle) y
-  have h₂ := ContinuousMap.le_def.1 (OrderHomClass.mono T hge) y
-  rw [hT] at h₁
-  rw [map_neg, hT] at h₂
-  simp only [add_apply, smul_apply, neg_apply, smul_eq_mul] at h₁ h₂
-  exact abs_le.2 ⟨by linarith, h₁⟩
-
-end PositiveLinearMap
 
 namespace TauCeti
 
