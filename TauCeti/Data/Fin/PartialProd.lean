@@ -161,10 +161,11 @@ theorem apply_partialProd_of_forall_comp_eq {M N : Type*} [MulOne M] [MulOne N] 
     κ 0 (partialProd θ j x) = partialProd θ' j (κ j x) := by
   induction j using Fin.induction generalizing x with
   | zero =>
-    rw [partialProd_zero, partialProd_zero, Monoid.End.coe_one, Monoid.End.coe_one, id_eq, id_eq]
+    rw [partialProd_zero, partialProd_zero, FunLike.coe_one_eq_id, FunLike.coe_one_eq_id, id_eq,
+      id_eq]
   | succ i ih =>
     have hi : κ i.castSucc (θ i x) = θ' i (κ i.succ x) := DFunLike.congr_fun (h i) x
-    rw [partialProd_succ, partialProd_succ, Monoid.End.coe_mul, Monoid.End.coe_mul,
+    rw [partialProd_succ, partialProd_succ, FunLike.coe_mul_eq_comp, FunLike.coe_mul_eq_comp,
       Function.comp_apply, Function.comp_apply, ih, hi]
 
 /-- A product over `Fin n` of a family equal to `1` beyond `i` is its product over the first
