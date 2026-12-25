@@ -85,6 +85,13 @@ projection from a finite-type affine group to its represented center quotient. -
 noncomputable def centerQuotientι : H.centerQuotient.obj ⟶ H.obj :=
   CommHopfAlgCat.coinvariantsι (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
+/-- The functions pulled back from the center quotient are the center-coinvariant functions. -/
+theorem mem_range_centerQuotientι_iff {x : H.obj} :
+    x ∈ Set.range H.centerQuotientι.hom ↔
+      x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants :=
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal.isHopfSubalgebra_coinvariants) x
+
 /-- The represented center-quotient projection is faithfully flat. -/
 theorem faithfullyFlat_centerQuotientι :
     H.centerQuotientι.hom.toAlgHom.toRingHom.FaithfullyFlat :=
