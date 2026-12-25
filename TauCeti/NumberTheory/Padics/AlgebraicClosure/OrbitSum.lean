@@ -105,7 +105,7 @@ theorem exists_norm_le_one_sum_pow_apply_eq_one {K : Type*} [Field K]
   have htfix : Function.IsFixedPt σ t :=
     map_sum_range_eq_self_of_periodic (σ : PadicAlgCl p →+ PadicAlgCl p)
       (fun i => (σ ^ i) z) (by rw [hperiod, pow_zero, AlgEquiv.one_apply])
-      (fun i => by rw [pow_succ', AlgEquiv.mul_apply]; rfl)
+      (fun i => by rw [pow_succ', AlgEquiv.mul_apply, AddMonoidHom.coe_ofClass])
   have htpow (i : ℕ) : (σ ^ i) t = t := by
     rw [AlgEquiv.coe_pow]
     exact htfix.iterate i

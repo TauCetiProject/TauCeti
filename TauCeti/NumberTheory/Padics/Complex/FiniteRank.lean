@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.OrbitSum
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Finite-rank maps on extensions of semilinear representations
@@ -65,8 +66,7 @@ theorem exists_forall_pow_mem_and_sum_smul_eq_one {U : Set Gal(PadicAlgCl p/K)} 
   have hpow (i : ℕ) : (σ ^ i) • (x : ℂ_[p]) = ((φ ^ i) x : ℂ_[p]) := by
     simp [algEquiv_smul_coe, σ, τ, AlgEquiv.coe_pow]
   simp_rw [hpow]
-  -- The function underlying the completion ring homomorphism is the coercion.
-  simpa only [map_sum, map_one] using! congrArg coeRingHom hs
+  simpa only [map_sum, map_one, coeRingHom_apply] using congrArg coeRingHom hs
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
   {ρ : Gal(PadicAlgCl p/K) → E → E} {η : E →L[ℚ_[p]] ℂ_[p]}
