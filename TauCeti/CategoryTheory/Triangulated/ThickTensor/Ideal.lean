@@ -10,7 +10,7 @@ public import Mathlib.Order.Closure
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorIdeal
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
-import TauCeti.CategoryTheory.Localization.Monoidal.Closed
+import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 
 /-!
 # Thick tensor ideals

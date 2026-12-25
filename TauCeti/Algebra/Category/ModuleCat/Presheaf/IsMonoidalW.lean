@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Localization
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
-import TauCeti.CategoryTheory.Localization.Monoidal.Closed
+import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 import TauCeti.CategoryTheory.Sites.Grothendieck
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 

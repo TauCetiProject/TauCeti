@@ -10,13 +10,10 @@ public import Mathlib.CategoryTheory.Localization.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.CategoryTheory.Localization.Bousfield
+import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 
 /-!
-# Monoidal morphism properties and internal Hom
-
-In a braided category, a multiplicative morphism property that respects isomorphisms is monoidal if
-it is stable under tensoring on the left
-(`CategoryTheory.MorphismProperty.IsMonoidal.of_whiskerLeft`).
+# Local equivalences and internal Hom
 
 If an object property is closed under internal Hom with a fixed source, its local
 equivalences are stable under tensoring on the left by that source. In a braided closed
@@ -26,14 +23,6 @@ category, closure under all internal Homs gives a monoidal morphism property.
 public section
 
 open CategoryTheory MonoidalCategory
-
-/-- In a braided category, a multiplicative morphism property that respects isomorphisms and is
-stable under left whiskering is monoidal. -/
-theorem CategoryTheory.MorphismProperty.IsMonoidal.of_whiskerLeft {C : Type*} [Category* C]
-    [MonoidalCategory C] [BraidedCategory C] {W : MorphismProperty C} [W.IsMultiplicative]
-    [W.RespectsIso] (h : ∀ (X : C) {Y Z : C} (f : Y ⟶ Z), W f → W (X ◁ f)) : W.IsMonoidal where
-  whiskerLeft X _ _ f hf := h X f hf
-  whiskerRight {X Y} f hf Z := (W.arrow_mk_iso_iff (Arrow.isoMk (β_ X Z) (β_ Y Z))).2 (h Z f hf)
 
 namespace CategoryTheory.ObjectProperty
 
