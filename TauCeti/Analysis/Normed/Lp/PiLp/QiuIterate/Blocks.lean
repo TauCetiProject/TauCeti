@@ -35,21 +35,6 @@ namespace TauCeti.QiuIterate
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   (𝕜 E : Type*) [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
--- Split the first bit from the remaining word in the block recursion.
-private def consSplit (r : ℝ≥0∞) [Fact (1 ≤ r)] (n : ℕ) :
-    (PiLp r fun _ : Fin (n + 1) → Fin 2 ↦ E) ≃ₗᵢ[𝕜]
-      PiLp r (fun _ : Fin 2 ↦ PiLp r fun _ : Fin n → Fin 2 ↦ E) :=
-  let e := (Equiv.sigmaEquivProd (Fin 2) (Fin n → Fin 2)).trans
-    (Fin.consEquiv (fun _ : Fin (n + 1) ↦ Fin 2))
-  (LinearIsometryEquiv.piLpCongrLeft r 𝕜 E e).symm.trans
-    (LinearIsometryEquiv.piLpCurry 𝕜 r (fun _ : Fin 2 ↦ fun _ : Fin n → Fin 2 ↦ E))
-
-private theorem consSplit_apply (r : ℝ≥0∞) [Fact (1 ≤ r)] (n : ℕ)
-    (x : PiLp r fun _ : Fin (n + 1) → Fin 2 ↦ E) (i : Fin 2) :
-    consSplit 𝕜 E r n x i = WithLp.toLp r (fun w ↦ x (Fin.cons i w)) := by
-  simp [consSplit, LinearIsometryEquiv.piLpCongrLeft_apply, funext_iff,
-    Sigma.curry, Equiv.piCongrLeft'_apply, Fin.consEquiv_apply, Equiv.sigmaEquivProd_apply]
-
 /-- The ℓ^p block indexed by binary words of length `n`, obtained by fixing every
 inner coordinate at zero. -/
 def outerEmbedding : (n : ℕ) →
@@ -61,7 +46,7 @@ def outerEmbedding : (n : ℕ) →
   | n + 1 =>
     (LinearIsometry.piLpMap p fun _ : Fin 2 ↦
       (PiLp.singleLI q (fun _ : Fin 2 ↦ QiuIterate p q E n) 0).comp
-        (outerEmbedding n)).comp (consSplit 𝕜 E p n).toLinearIsometry
+        (outerEmbedding n)).comp (LinearIsometryEquiv.piLpFinCons 𝕜 E (Fin 2) p n).toLinearIsometry
 
 /-- The ℓ^q block indexed by binary words of length `n`, obtained by fixing every
 outer coordinate at zero. -/
@@ -74,7 +59,7 @@ def innerEmbedding : (n : ℕ) →
   | n + 1 =>
     (PiLp.singleLI p (fun _ : Fin 2 ↦ PiLp q (fun _ : Fin 2 ↦ QiuIterate p q E n)) 0).comp
       ((LinearIsometry.piLpMap q fun _ : Fin 2 ↦ innerEmbedding n).comp
-        (consSplit 𝕜 E q n).toLinearIsometry)
+        (LinearIsometryEquiv.piLpFinCons 𝕜 E (Fin 2) q n).toLinearIsometry)
 
 /-- The depth-zero ℓ^p block reads its sole coordinate. -/
 -- The simpNF linter rejects this form as an inapplicable simp rule.
@@ -93,7 +78,7 @@ theorem innerEmbedding_zero_apply (x : PiLp q fun _ : Fin 0 → Fin 2 ↦ E) :
       if j = 0 then outerEmbedding (p := p) (q := q) 𝕜 E n
         (WithLp.toLp p fun w ↦ x (Fin.cons i w)) else 0 := by
   by_cases hj : j = 0 <;>
-    simp [outerEmbedding, hj, consSplit_apply]
+    simp [outerEmbedding, hj]
 
 /-- The ℓ^q embedding reads the inner bit and vanishes off the zero outer slot. -/
 @[simp] theorem innerEmbedding_succ_apply (n : ℕ)
@@ -102,7 +87,7 @@ theorem innerEmbedding_zero_apply (x : PiLp q fun _ : Fin 0 → Fin 2 ↦ E) :
       if i = 0 then innerEmbedding (p := p) (q := q) 𝕜 E n
         (WithLp.toLp q fun w ↦ x (Fin.cons j w)) else 0 := by
   by_cases hi : i = 0 <;>
-    simp [innerEmbedding, hi, consSplit_apply]
+    simp [innerEmbedding, hi]
 
 /-- An ℓ^p sum of at most `2 ^ n` copies of the fibre embeds isometrically in the
 mixed-norm iterate of depth `n`. -/

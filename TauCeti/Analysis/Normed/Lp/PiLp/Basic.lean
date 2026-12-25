@@ -89,6 +89,8 @@ coordinates and its action on coordinate inclusions are computed blockwise
 most any common bound on the norms of the blocks (`PiLp.norm_piMap_le`).
 Coordinatewise linear isometries induce a linear isometry on finite `Lᵖ` products
 (`LinearIsometry.piLpMap`).
+Splitting the first letter off a word gives the isometric identification of a word-indexed
+`Lᵖ` product with an iterated product (`LinearIsometryEquiv.piLpFinCons`).
 
 For `p ≥ 1`, each coordinate projection `PiLp.proj p β i` has operator norm at most `1`
 (`PiLp.norm_proj_le_one`, `PiLp.nnNorm_proj_le_one`, `PiLp.eNorm_proj_le_one`).
@@ -938,6 +940,31 @@ noncomputable def piLpMap (p : ℝ≥0∞) [Fact (1 ≤ p)] (T : ∀ i, E i →�
 @[simp] theorem piLpMap_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] (T : ∀ i, E i →ₗᵢ[𝕜] F i)
     (x : PiLp p E) (i : ι) : piLpMap p T x i = T i (x i) := (rfl)
 
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The coordinatewise isometry with identity blocks is the identity. -/
+@[simp] theorem piLpMap_id :
+    piLpMap p (fun i ↦ (LinearIsometry.id : E i →ₗᵢ[𝕜] E i)) = LinearIsometry.id := by
+  ext x i
+  rfl
+
+/-- Coordinatewise isometries compose blockwise. -/
+@[simp] theorem piLpMap_comp {G : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (G i)] [∀ i, Module 𝕜 (G i)]
+    (S : ∀ i, F i →ₗᵢ[𝕜] G i) (T : ∀ i, E i →ₗᵢ[𝕜] F i) :
+    piLpMap p (fun i ↦ (S i).comp (T i)) = (piLpMap p S).comp (piLpMap p T) := by
+  ext x i
+  rfl
+
+/-- A coordinatewise isometry sends a coordinate inclusion through its corresponding block. -/
+@[simp] theorem piLpMap_single [DecidableEq ι] (T : ∀ i, E i →ₗᵢ[𝕜] F i) (i : ι) (v : E i) :
+    piLpMap p T (PiLp.single p i v) = PiLp.single p i (T i v) := by
+  ext j
+  by_cases h : j = i
+  · subst h
+    simp
+  · simp [h]
+
 end LinearIsometry
 
 namespace PiLp
@@ -993,6 +1020,36 @@ theorem piLpCongrLeft_apply_apply {ι' : Type*} [Fintype ι'] (e : ι ≃ ι')
   simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 end CongrLeft
+
+section FinCons
+
+variable (𝕜 E α : Type*) [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [Fintype α] (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℕ)
+
+/-- Split the first letter off the words indexing a finite `Lᵖ` product. -/
+noncomputable def piLpFinCons :
+    (PiLp p fun _ : Fin (n + 1) → α ↦ E) ≃ₗᵢ[𝕜]
+      PiLp p (fun _ : α ↦ PiLp p fun _ : Fin n → α ↦ E) :=
+  let e := (Equiv.sigmaEquivProd α (Fin n → α)).trans
+    (Fin.consEquiv (fun _ : Fin (n + 1) ↦ α))
+  (piLpCongrLeft p 𝕜 E e).symm.trans
+    (piLpCurry 𝕜 p (fun _ : α ↦ fun _ : Fin n → α ↦ E))
+
+/-- The first coordinate fixes the initial letter of each indexing word. -/
+@[simp] theorem piLpFinCons_apply (x : PiLp p fun _ : Fin (n + 1) → α ↦ E) (i : α) :
+    piLpFinCons 𝕜 E α p n x i = WithLp.toLp p (fun w ↦ x (Fin.cons i w)) := by
+  simp [piLpFinCons, piLpCongrLeft_apply, funext_iff,
+    Sigma.curry, Equiv.piCongrLeft'_apply, Fin.consEquiv_apply, Equiv.sigmaEquivProd_apply]
+
+/-- The inverse word split reads the initial letter and the remaining tail. -/
+@[simp] theorem piLpFinCons_symm_apply
+    (x : PiLp p fun _ : α ↦ PiLp p fun _ : Fin n → α ↦ E) (w : Fin (n + 1) → α) :
+    (piLpFinCons 𝕜 E α p n).symm x w = x (w 0) (Fin.tail w) := by
+  have h := congrArg (fun z ↦ z (w 0) (Fin.tail w))
+    ((piLpFinCons 𝕜 E α p n).apply_symm_apply x)
+  simpa only [piLpFinCons_apply, PiLp.toLp_apply, Fin.cons_self_tail] using h
+
+end FinCons
 
 section SubmodulePiLp
 variable {ι 𝕜 X : Type*} [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)] [Ring 𝕜]
