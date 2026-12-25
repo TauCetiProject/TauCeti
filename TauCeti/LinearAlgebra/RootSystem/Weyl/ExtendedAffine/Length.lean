@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Coxeter
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
 import Mathlib.Data.Int.Interval
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Length on extended affine Weyl groups
@@ -19,9 +21,17 @@ lattices.
 
 The length counts the affine root hyperplanes separating the fundamental alcove from its image
 (`RootPairing.Base.extendedAffineLength_eq_ncard`), which gives the Iwahori–Matsumoto length formula
-(`RootPairing.Base.extendedAffineLength_eq_sum_toNat`). Conjugation by `Ω` preserves the length of
-the affine Weyl group, since it preserves the number of separating affine root hyperplanes.
-Consequently it permutes the simple reflections.
+(`RootPairing.Base.extendedAffineLength_eq_sum_toNat`). Written out for an element `x t_v y` with
+`x` and `y` in the finite Weyl group
+(`RootPairing.Base.extendedAffineLength_eq_sum_toNat_of_eq_mul`), the formula shows that length is
+additive when a dominant translation is split into two dominant translations which are regular
+enough for `x` and `y` (`RootPairing.Base.extendedAffineLength_mul_of_eq_mul`). Conjugation by `Ω`
+preserves the length of the affine Weyl group, since it preserves the number of separating affine
+root hyperplanes. Consequently it permutes the simple reflections.
+
+Some authors take the opposite `-A` of the fundamental alcove `A` as the base alcove. The length for
+`-A` is the function `f ↦ ℓ(ι f ι)`, where `ι` is `-1`
+(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard`).
 
 ## References
 
@@ -33,7 +43,7 @@ Consequently it permutes the simple reflections.
 
 public section
 
-open Set Function
+open Set Function TauCeti
 
 namespace RootPairing
 
@@ -147,6 +157,24 @@ theorem extendedAffineLength_eq_ncard (f : P.extendedAffineWeylGroup) {x : N}
     AffineEquiv.coe_mul, comp_apply]
   exact and_congr_left fun _ ↦ ((mem_fundamentalAlcove_iff_of_mem hx).mp hωx p.1 p.2).1
 
+/-- **The length for the base alcove `-A`**, opposite to the fundamental alcove `A`, is the length
+after conjugation by `-1`: this is the number of affine root hyperplanes separating `-A` from its
+image under `f`. -/
+theorem extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard
+    (f : P.extendedAffineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b) :
+    b.extendedAffineLength (P.conjExtendedAffineWeylGroup (Equiv.neg P) f) =
+      (P.separatingAffineRoots (-x) ((f : N ≃ᵃ[R] N) (-x))).ncard := by
+  have hval : (P.conjExtendedAffineWeylGroup (Equiv.neg P) f : N ≃ᵃ[R] N) x =
+      -(f : N ≃ᵃ[R] N) (-x) := by
+    rw [coe_conjExtendedAffineWeylGroup_apply, ← map_inv, Equiv.neg_inv]
+    simp
+  -- `αⱼ - k` separates `x` from `-f(-x)` exactly when `-αⱼ - k` separates `-x` from `f(-x)`.
+  rw [b.extendedAffineLength_eq_ncard _ hx, hval, ← ncard_image_of_injective _
+    ((Equiv.neg P).indexEquiv.prodCongr (.refl ℤ)).injective, Equiv.image_eq_preimage_symm]
+  congr 1
+  ext p
+  simp
+
 /-- **The Iwahori–Matsumoto length formula.** Let `f` be an element of the extended affine Weyl
 group with `αⱼ ∘ f = α_{π j} + mⱼ`, and let `nⱼ` be `0` for a positive root `αⱼ` and `-1` for a
 negative one, so that `αⱼ` takes values between `nⱼ` and `nⱼ + 1` on the fundamental alcove. Then
@@ -181,6 +209,96 @@ theorem extendedAffineLength_eq_sum_toNat [Fintype ι] [DecidablePred b.IsPos]
   rw [b.extendedAffineLength_eq_ncard f hx, hsep, Set.ncard_coe_finset, Finset.card_map,
     Finset.card_sigma]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Int.card_Ioc, sub_sub]
+
+/-- **The length of `x t_v y`**, for `x` and `y` in the finite Weyl group and `t_v` the translation
+by `v`: the sum over all roots `αᵢ` of the positive parts of `n_{x i} - n_{y⁻¹ i} - αᵢ(v)`, where
+`nⱼ` is `0` for a positive root `αⱼ` and `-1` for a negative one. -/
+theorem extendedAffineLength_eq_sum_toNat_of_eq_mul [Fintype ι] [DecidablePred b.IsPos]
+    {f : P.extendedAffineWeylGroup} {x y : P.weylGroup} {v : N}
+    (hf : (f : N ≃ᵃ[R] N) = P.coweightAffineHom x * AffineEquiv.constVAdd R N v *
+      P.coweightAffineHom y) {m : ι → ℤ} (hm : ∀ i, P.root' i v = m i) :
+    b.extendedAffineLength f = ∑ i, ((if b.IsPos (P.weylGroupToPerm x i) then 0 else -1) -
+      (if b.IsPos (P.weylGroupToPerm y⁻¹ i) then 0 else -1) - m i).toNat := by
+  rw [b.extendedAffineLength_eq_sum_toNat f (π := P.weylGroupToPerm (y⁻¹ * x⁻¹))
+    (m := m ∘ P.weylGroupToPerm x⁻¹) fun j z ↦ ?_, ← (P.weylGroupToPerm x).sum_comp]
+  · simp [Equiv.Perm.inv_def]
+  · simp [hf, ← hm, Equiv.root'_coweightEquiv_symm_apply, Equiv.Perm.inv_def,
+      add_comm]
+
+omit [Nonempty ι] [P.IsIrreducible] [DecidableEq ι] [Archimedean R] in
+/-- The summands of the length formula for `x t_{μ + r} y`, `x t_μ u` and `u⁻¹ t_r y` at each root
+add up: the integers whose positive parts are taken for the last two are both nonpositive at a
+positive root, and change sign with the root. -/
+private lemma toNat_sub_sub_add_eq_of_mem_dominantChamber [DecidablePred b.IsPos]
+    {x u y : P.weylGroup} {μ r : N} {m k : ι → ℤ} (hm : ∀ i, P.root' i μ = m i)
+    (hk : ∀ i, P.root' i r = k i) (hμ : μ ∈ dominantChamber P.flip b.flip)
+    (hr : r ∈ dominantChamber P.flip b.flip)
+    (hx : ∀ i, b.IsPos i → P.root' i μ = 0 → ¬ b.IsPos (P.weylGroupToPerm x i))
+    (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i r ≠ 0) (i : ι) :
+    let n (w : P.weylGroup) (j : ι) : ℤ := if b.IsPos (P.weylGroupToPerm w j) then 0 else -1
+    (n x i - n y⁻¹ i - (m i + k i)).toNat =
+      (n x i - n u⁻¹ i - m i).toNat + (n u⁻¹ i - n y⁻¹ i - k i).toNat := by
+  intro n
+  have := P.flip_isReduced
+  let := P.indexNeg
+  have hneg (w : P.weylGroup) (i : ι) : n w (-i) = -1 - n w i := by
+    simp only [n, P.weylGroupToPerm_neg, IsPos.neg_iff_not]
+    split_ifs <;> simp
+  have hdom {v : N} {l : ι → ℤ} (hl : ∀ i, P.root' i v = l i)
+      (hv : v ∈ dominantChamber P.flip b.flip) (i : ι) : l (-i) = -l i ∧ (b.IsPos i → 0 ≤ l i) := by
+    refine ⟨Int.cast_injective (α := R) ?_, fun hi ↦ ?_⟩
+    · rw [← hl, P.indexNeg_neg, P.root'_reflectionPerm_self, LinearMap.neg_apply, hl, Int.cast_neg]
+    · have := coroot'_nonneg_of_mem_posRoots P.flip b.flip hv (i := i) (by simpa using hi)
+      rwa [flip_coroot', hl, Int.cast_nonneg_iff] at this
+  have hpos (i : ι) (hi : b.IsPos i) :
+      n x i - n u⁻¹ i - m i ≤ 0 ∧ n u⁻¹ i - n y⁻¹ i - k i ≤ 0 := by
+    have hm0 := (hdom hm hμ i).2 hi
+    have hk0 := (hdom hk hr i).2 hi
+    have hxi : m i = 0 → ¬ b.IsPos (P.weylGroupToPerm x i) := fun h ↦ hx i hi (by simp [hm, h])
+    have hyi : k i = 0 → b.IsPos (P.weylGroupToPerm y⁻¹ i) := fun h ↦
+      not_not.mp fun h' ↦ hy i ((mem_inversions P b _ i).mpr ⟨hi, h'⟩) (by simp [hk, h])
+    simp only [n]
+    constructor <;> split_ifs <;> grind
+  by_cases hi : b.IsPos i
+  · have := hpos i hi
+    omega
+  · have := hpos (-i) ((IsPos.neg_iff_not b i).mpr hi)
+    rw [hneg, hneg, hneg, (hdom hm hμ i).1, (hdom hk hr i).1] at this
+    omega
+
+/-- **Length is additive in `x t_{μ + r} y = (x t_μ u) (u⁻¹ t_r y)`**, for `x`, `y` and `u` in the
+finite Weyl group and dominant `μ` and `r`, if `x` makes every positive root orthogonal to `μ`
+negative and `r` is orthogonal to no inversion of `y⁻¹`. The element `u` is arbitrary. The two
+conditions hold in particular when `μ` and `r` are regular. -/
+theorem extendedAffineLength_mul_of_eq_mul {f₁ f₂ : P.extendedAffineWeylGroup}
+    {x u y : P.weylGroup} {μ r : N}
+    (hf₁ : (f₁ : N ≃ᵃ[R] N) = P.coweightAffineHom x * AffineEquiv.constVAdd R N μ *
+      P.coweightAffineHom u)
+    (hf₂ : (f₂ : N ≃ᵃ[R] N) = (P.coweightAffineHom u)⁻¹ *
+      AffineEquiv.constVAdd R N r * P.coweightAffineHom y)
+    (hμ : μ ∈ dominantChamber P.flip b.flip) (hr : r ∈ dominantChamber P.flip b.flip)
+    (hx : ∀ i, b.IsPos i → P.root' i μ = 0 → ¬ b.IsPos (P.weylGroupToPerm x i))
+    (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i r ≠ 0) :
+    b.extendedAffineLength (f₁ * f₂) = b.extendedAffineLength f₁ + b.extendedAffineLength f₂ := by
+  classical
+  have := Fintype.ofFinite ι
+  have hf₂' : (f₂ : N ≃ᵃ[R] N) = P.coweightAffineHom (u⁻¹ : P.weylGroup) *
+      AffineEquiv.constVAdd R N r * P.coweightAffineHom y := by rw [hf₂]; simp
+  have hf : ((f₁ * f₂ : P.extendedAffineWeylGroup) : N ≃ᵃ[R] N) = P.coweightAffineHom x *
+      AffineEquiv.constVAdd R N (μ + r) * P.coweightAffineHom y := by
+    rw [Subgroup.coe_mul, hf₁, hf₂, AffineEquiv.constVAdd_add]
+    simp only [mul_assoc, mul_inv_cancel_left, ← AffineEquiv.mul_def]
+  have mem_of_eq {f : P.extendedAffineWeylGroup} {x y : P.weylGroup} {v : N}
+      (hf : (f : N ≃ᵃ[R] N) = P.coweightAffineHom x * AffineEquiv.constVAdd R N v *
+        P.coweightAffineHom y) : v ∈ P.coweightLattice :=
+    coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff.mp (hf ▸ f.property)
+  choose m hm using P.mem_coweightLattice.mp (mem_of_eq hf₁)
+  choose k hk using P.mem_coweightLattice.mp (mem_of_eq hf₂')
+  rw [b.extendedAffineLength_eq_sum_toNat_of_eq_mul hf (m := m + k) (by simp [hm, hk]),
+    b.extendedAffineLength_eq_sum_toNat_of_eq_mul hf₁ hm,
+    b.extendedAffineLength_eq_sum_toNat_of_eq_mul hf₂' hk, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦
+    b.toNat_sub_sub_add_eq_of_mem_dominantChamber hm hk hμ hr hx hy i
 
 /-- The identity has length zero. -/
 @[simp]
