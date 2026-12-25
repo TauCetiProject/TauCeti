@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -336,5 +337,43 @@ theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
   simp [HahnSeries.coeff_single_mul]
 
 end LinearCombination
+
+/-- A periodic exponential gauge of a function with exponential growth again has exponential
+growth, for every positive width and complex exponent. -/
+theorem exists_isBigO_exp_exponentGauge {h : ℝ} (hh : 0 < h) {r : ℂ} {f : ℍ → ℂ}
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h) {C₀ : ℝ}
+    (hf : f =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C₀ * τ.im)) :
+    ∃ C : ℝ, exponentGauge h r f =O[UpperHalfPlane.atImInfty]
+      fun τ ↦ Real.exp (C * τ.im) := by
+  obtain ⟨K, hK⟩ := hf.bound
+  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp hK
+  set L : ℝ := 2 * Real.pi * ‖r‖ / h
+  refine ⟨L + C₀, isBigO_exp_of_periodic_of_strip_bound hh hp
+    (A := |K| * Real.exp (L * h)) (C := A) ?_⟩
+  intro τ hτ0 hτh hτA
+  have hnorm : ‖(τ : ℂ)‖ ≤ h + τ.im := by
+    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+    rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_nonneg hτ0,
+      abs_of_pos τ.im_pos]
+    linarith
+  have hF := hA τ hτA
+  simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp] at hF
+  have hexp : ‖Complex.exp (-(2 * Real.pi * I * r * τ / (h : ℂ)))‖ ≤
+      Real.exp (L * (h + τ.im)) := by
+    refine (Complex.norm_exp_le_exp_norm _).trans (Real.exp_le_exp.mpr ?_)
+    rw [norm_neg, norm_div, norm_mul, norm_mul, norm_mul, norm_mul,
+      Complex.norm_I, Complex.norm_two, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hh, mul_one]
+    calc 2 * Real.pi * ‖r‖ * ‖(τ : ℂ)‖ / h
+        ≤ 2 * Real.pi * ‖r‖ * (h + τ.im) / h := by gcongr
+      _ = L * (h + τ.im) := by dsimp [L]; ring
+  rw [exponentGauge_apply, norm_mul]
+  calc ‖Complex.exp (-(2 * Real.pi * I * r * τ / (h : ℂ)))‖ * ‖f τ‖
+      ≤ Real.exp (L * (h + τ.im)) * (|K| * Real.exp (C₀ * τ.im)) :=
+        mul_le_mul hexp (hF.trans (mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)))
+          (norm_nonneg _) (by positivity)
+    _ = |K| * Real.exp (L * h) * Real.exp ((L + C₀) * τ.im) := by
+      rw [mul_add, add_mul, Real.exp_add, Real.exp_add]
+      ring
 
 end TauCeti.UpperHalfPlane
