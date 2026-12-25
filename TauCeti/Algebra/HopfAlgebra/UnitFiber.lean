@@ -117,6 +117,7 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
 
 /-- The left translation by an `A`-point `g` sends the universal point `u` over `A ⊗ H` to
 `g * u`. -/
+@[simp]
 theorem pointsFunctor_map_translationAlgEquiv_universalPoint
     (g : (pointsFunctor (R := k) (H := H)).obj A) :
     (pointsFunctor (R := k) (H := H)).map

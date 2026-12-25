@@ -101,14 +101,10 @@ theorem relationIdeal_le_ker_iff {R : CommAlgCat.{a} k} (g : D ⟶ R) :
   · intro hg δ hδ
     refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
     have hx := hg ⟨δ, hδ, h, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      map_sub, AlgHom.commutes, sub_eq_zero] at hx
     rw [key, HopfAlgebra.pointsFunctor_one_apply]
-    exact hx
+    simpa [sub_eq_zero] using hx
   · rintro hg _ ⟨δ, hδ, h, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      map_sub, AlgHom.commutes, sub_eq_zero, ← key, hg δ hδ,
-      HopfAlgebra.pointsFunctor_one_apply]
+    simp [← key, hg δ hδ, HopfAlgebra.pointsFunctor_one_apply]
 
 variable {μ} (hμ : Function.Surjective μ)
 
@@ -120,9 +116,7 @@ private theorem exists_comap_eq_homEquiv {R : CommAlgCat.{a} k}
       E.homEquiv (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫ g) := by
   refine CrossedCocycle.exists_comap_eq_of_surjective hμ
     ((relationIdeal_le_ker_iff φ hφ μ E _).mp fun x hx ↦ ?_)
-  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, CommAlgCat.hom_comp,
-      AlgHom.comp_apply, CommAlgCat.hom_ofHom,
-    Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+  simp [Ideal.Quotient.eq_zero_iff_mem.mpr hx]
 
 /-- The homomorphism out of the quotient that classifies a crossed cocycle of `Γ`. -/
 private noncomputable def classifyQuotient {R : CommAlgCat.{a} k} (c : CrossedCocycle (φ R)) :
@@ -177,6 +171,7 @@ noncomputable def corepresentableByQuotient :
 
 /-- Restriction along `μ` of the crossed cocycle that `g` classifies on `Γ` is the crossed cocycle
 that the composite of `g` with the quotient map classifies on `Δ`. -/
+@[simp]
 theorem comap_corepresentableByQuotient_homEquiv {R : CommAlgCat.{a} k}
     (g : CommAlgCat.of k (D ⧸ relationIdeal φ hφ μ E) ⟶ R) :
     CrossedCocycle.comap ((corepresentableByQuotient φ hφ E hμ).homEquiv g) μ =
@@ -185,6 +180,7 @@ theorem comap_corepresentableByQuotient_homEquiv {R : CommAlgCat.{a} k}
 
 /-- The restriction of a crossed cocycle `c` of `Γ` along `μ` is classified by the composite of the
 quotient map with the homomorphism that classifies `c`. -/
+@[reassoc (attr := simp)]
 theorem corepresentableByQuotient_homEquiv_symm_comp {R : CommAlgCat.{a} k}
     (c : CrossedCocycle (φ R)) :
     CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫

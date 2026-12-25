@@ -63,6 +63,7 @@ end Algebra.TensorProduct
 
 /-- Contracting the right factor with a functional commutes with applying an algebra map to the
 left factor. -/
+@[simp]
 theorem LinearMap.tensorComponent_map_algHom_id {R A A' C : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] [Semiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (φ : Module.Dual R C)
     (f : A →ₐ[R] A') (y : A ⊗[R] C) :
