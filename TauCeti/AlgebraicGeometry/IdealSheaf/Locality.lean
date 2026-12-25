@@ -23,7 +23,9 @@ Vanishing of the sections of an ideal sheaf under a morphism also passes to smal
 (`AlgebraicGeometry.Scheme.IdealSheafData.ideal_le_ker_appLE_of_le`), so it can be checked
 locally on an affine basis. An ideal sheaf lies in the kernel of a quasi-compact morphism as soon
 as it lies in the kernel of the morphism's restriction to each member of an open cover of the
-source (`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`). The inverse image of the kernel
+source (`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), in particular to the inverse
+image of each member of an open cover of a scheme under a morphism to it
+(`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isPullback`). The inverse image of the kernel
 of a morphism along that morphism vanishes (`AlgebraicGeometry.Scheme.Hom.comap_ker_self`), and
 an ideal sheaf lies in the kernel of a morphism exactly when its inverse image along it vanishes
 (`AlgebraicGeometry.Scheme.IdealSheafData.le_ker_iff_comap_eq_bot`). For a commutative square
@@ -149,6 +151,21 @@ theorem Hom.le_ker_iff_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
     [QuasiCompact f] (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
     I ≤ f.ker ↔ ∀ a, I ≤ (𝒰.f a ≫ f).ker := by
   rw [← f.iInf_ker_openCover_map_comp 𝒰, le_iInf_iff]
+
+/-- An ideal sheaf `I` on `Y` lies in the kernel of a quasi-compact morphism `f : X ⟶ Y` as soon as,
+for some morphism `t : X ⟶ S` and open cover `𝒰` of `S`, it lies in the kernel of the restriction
+of `f` to the inverse image under `t` of each member of `𝒰`, given by any cartesian square. -/
+theorem Hom.le_ker_of_forall_isPullback {X Y S : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
+    (I : Y.IdealSheafData) (t : X ⟶ S) (𝒰 : S.OpenCover)
+    (h : ∀ j, ∃ (V : Scheme.{u}) (a : V ⟶ X) (b : V ⟶ 𝒰.X j), IsPullback a b t (𝒰.f j) ∧
+      I ≤ (a ≫ f).ker) :
+    I ≤ f.ker := by
+  refine (f.le_ker_iff_of_openCover I (𝒰.pullback₁ t)).2 fun j ↦ ?_
+  obtain ⟨V, a, b, hab, hI⟩ := h j
+  have h₁ : (𝒰.pullback₁ t).f j = hab.isoPullback.inv ≫ a := hab.isoPullback_inv_fst.symm
+  have h₂ := Scheme.Hom.le_ker_comp hab.isoPullback.inv (a ≫ f)
+  rw [← Category.assoc, ← h₁] at h₂
+  exact hI.trans h₂
 
 /-- Ideal sheaves on `X` are equal if their pullbacks agree on every affine chart mapping
 into an affine open of `Y`. This allows comparisons local on both sides of `f`. -/

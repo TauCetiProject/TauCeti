@@ -48,8 +48,9 @@ change of the universal family `Module.Grassmannian.schemeHopfIdealLocusFamily R
 presentation are stable under base change and local on the target, and so is the rank, so all four
 statements follow from the affine ones.
 
-That `Z` is a closed subgroup scheme of the base change of `G` to `L`, and its compatibility with
-base change on `X`, are not treated here.
+That `Z` is a closed subgroup scheme of the base change of `G` to `L` is
+`CategoryTheory.Over.grassmannianUniversalSubgroup`. Its compatibility with base change on `X` is
+not treated here.
 
 ## Main definitions
 
