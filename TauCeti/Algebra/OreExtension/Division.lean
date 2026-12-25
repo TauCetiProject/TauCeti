@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.OreLocalization.OreSet
 public import TauCeti.Algebra.OreExtension.Degree
+
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Division with remainder in Ore extensions
@@ -21,6 +24,11 @@ Let `R` be a ring, not necessarily commutative, and `R[X; σ, δ]` an Ore extens
   `deg r < deg g`. The coefficient of `g * c Xʲ` in degree `deg g + j` is `u σ^(deg g)(c)`, which
   takes every value when `σ` is surjective. If `σ` is injective, `q` and `r` are unique, since
   then `u σ^(deg g)(c) ≠ 0` for `c ≠ 0`.
+* **Right division up to a constant.** If `R` is a left Ore domain (a domain whose nonzero
+  elements form a left Ore set) and `σ` is injective, every `g ≠ 0` divides some `C c * f` with
+  `c ≠ 0` on the right with remainder: the left Ore condition in `R` makes the leading
+  coefficients of a left multiple of `f` and of `c Xʲ * g` agree, even though the leading
+  coefficient of `g` need not be a unit.
 
 Surjectivity cannot be dropped from left division: for `δ = 0`, if every Ore polynomial can be
 divided on the left by `X`, then `σ` is surjective
@@ -50,6 +58,8 @@ field `k` of characteristic `p`, and left division there when `k` is perfect.
 * `TauCeti.OreExtension.existsUnique_eq_mul_left_add_of_isUnit_leadingCoeff` and
   `TauCeti.OreExtension.existsUnique_eq_mul_right_add_of_isUnit_leadingCoeff`: the two division
   theorems with `r = 0 ∨ deg r < deg g`.
+* `TauCeti.OreExtension.exists_C_mul_eq_mul_add`: right division up to a nonzero constant over
+  a left Ore domain.
 
 ## References
 
@@ -234,5 +244,66 @@ theorem surjective_of_forall_exists_eq_X_mul_add
   simpa [hr 1 le_rfl] using (congrArg (coeff · 1) hf).symm
 
 end Left
+
+/-! ### Division up to a constant over a left Ore domain -/
+
+section OreDomain
+
+open OreLocalization
+open scoped nonZeroDivisors
+
+variable [NoZeroDivisors R] [OreSet R⁰]
+
+/-- **Division with remainder up to a nonzero constant.** If `R` is a left Ore domain and `σ` is
+injective, then for every `f` and `g ≠ 0` in `R[X; σ, δ]` there are a nonzero `c : R` and
+`q`, `r` with `C c * f = q * g + r`, where `r = 0` or `r` has smaller degree than `g`. -/
+theorem exists_C_mul_eq_mul_add (hσ : Function.Injective σ) {g : OreExtension σ δ} (hg : g ≠ 0)
+    (f : OreExtension σ δ) :
+    ∃ c : R, c ≠ 0 ∧ ∃ q r : OreExtension σ δ,
+      C c * f = q * g + r ∧ (r = 0 ∨ r.natDegree < g.natDegree) := by
+  have hlg : g.leadingCoeff ≠ 0 := leadingCoeff_eq_zero.not.mpr hg
+  have : Nontrivial R := ⟨⟨_, _, hlg⟩⟩
+  induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
+  | _ n ih =>
+  by_cases hf : f = 0 ∨ f.natDegree < g.natDegree
+  · exact ⟨1, one_ne_zero, 0, f, by simp, hf⟩
+  simp only [not_or, not_lt] at hf
+  obtain ⟨hf0, hfg⟩ := hf
+  -- Cancel the leading term: with `k = deg f - deg g`, the left Ore condition in `R` gives
+  -- `c₀ * lc f = h₀ * σᵏ (lc g)` with `c₀ ≠ 0`, so `C c₀ * f` and `C h₀ * Xᵏ * g` have the same
+  -- degree and leading coefficient.
+  set k := f.natDegree - g.natDegree
+  let s : R⁰ := ⟨(σ : R → R)^[k] g.leadingCoeff, mem_nonZeroDivisors_of_ne_zero fun h ↦
+    hlg ((hσ.iterate k).eq_iff.mp (h.trans (iterate_map_zero σ k).symm))⟩
+  set c₀ := (oreDenom f.leadingCoeff s : R)
+  set h₀ := oreNum f.leadingCoeff s
+  have hore : c₀ * f.leadingCoeff = h₀ * (σ : R → R)^[k] g.leadingCoeff := ore_eq _ _
+  have hc₀ : c₀ ≠ 0 := nonZeroDivisors.coe_ne_zero _
+  have hh₀ : h₀ ≠ 0 := by
+    rintro h
+    rw [h, zero_mul] at hore
+    exact mul_ne_zero hc₀ (leadingCoeff_eq_zero.not.mpr hf0) hore
+  have hX : (X ^ k : OreExtension σ δ) ≠ 0 := by
+    rw [ne_eq, ← leadingCoeff_eq_zero, leadingCoeff_X_pow]
+    exact one_ne_zero
+  have hdeg : (C h₀ * X ^ k * g).natDegree = (C c₀ * f).natDegree := by
+    rw [mul_assoc, natDegree_C_mul hh₀, natDegree_mul hσ hX hg, natDegree_X_pow,
+      natDegree_C_mul hc₀]
+    omega
+  have hlead : (C h₀ * X ^ k * g).leadingCoeff = (C c₀ * f).leadingCoeff := by
+    rw [mul_assoc, leadingCoeff_C_mul, leadingCoeff_mul hσ]
+    simp [hore]
+  have hsub := sub_eq_zero_or_natDegree_sub_lt hdeg.symm hlead.symm
+  rw [natDegree_C_mul hc₀] at hsub
+  rcases hsub with h0 | hlt
+  · exact ⟨c₀, hc₀, C h₀ * X ^ k, 0, by rw [add_zero]; exact sub_eq_zero.mp h0, Or.inl rfl⟩
+  · obtain ⟨c₁, hc₁, q₁, r₁, h₁, hr₁⟩ := ih _ (hn ▸ hlt) _ rfl
+    refine ⟨c₁ * c₀, mul_ne_zero hc₁ hc₀, q₁ + C c₁ * (C h₀ * X ^ k), r₁, ?_, hr₁⟩
+    calc C (c₁ * c₀) * f
+        = C c₁ * (C c₀ * f - C h₀ * X ^ k * g) + C c₁ * (C h₀ * X ^ k * g) := by
+          rw [C_mul]; noncomm_ring
+      _ = (q₁ + C c₁ * (C h₀ * X ^ k)) * g + r₁ := by rw [h₁]; noncomm_ring
+
+end OreDomain
 
 end TauCeti.OreExtension
