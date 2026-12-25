@@ -23,6 +23,7 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
   `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.X_pow_sub_X_ne_zero`: `X ^ n - X` is nonzero in `K(X)` for `1 < n`.
 * `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
   `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
@@ -74,6 +75,11 @@ end
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
+
+/-- For `1 < n`, the rational function `X ^ n - X` is nonzero. -/
+theorem X_pow_sub_X_ne_zero {n : ℕ} (hn : 1 < n) : (X ^ n - X : RatFunc K) ≠ 0 := by
+  simpa only [map_sub, map_pow, algebraMap_X] using
+    algebraMap_ne_zero (Polynomial.X_pow_sub_X_ne_zero (R := K) hn)
 
 /-- `X + n` is a nonzero element of `K(X)` for every natural number `n`. -/
 theorem X_add_natCast_ne_zero (n : ℕ) : X + (n : RatFunc K) ≠ 0 := by

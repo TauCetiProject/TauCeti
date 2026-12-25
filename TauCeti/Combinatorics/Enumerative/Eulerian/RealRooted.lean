@@ -204,7 +204,7 @@ private theorem sub_one_le_card_roots_toFinset_map_eulerianPolynomial (n : ℕ) 
   have hinj : Function.Injective fun y : ℝ => 1 - y⁻¹ := fun y z h => by
     simpa using h
   calc n - 1 ≤ s.card - 1 := Nat.sub_le_sub_right (le_card_roots_toFinset_eulerianAux n) 1
-    _ ≤ (s.erase 0).card := pred_card_le_card_erase
+    _ ≤ (s.erase 0).card := card_sub_one_le_card_erase
     _ = ((s.erase 0).image fun y : ℝ => 1 - y⁻¹).card := (card_image_of_injective _ hinj).symm
     _ ≤ _ := card_le_card fun x hx => by
       obtain ⟨y, hy, rfl⟩ := mem_image.1 hx

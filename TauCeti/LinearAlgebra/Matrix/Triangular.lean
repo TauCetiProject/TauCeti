@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -56,6 +57,8 @@ business importing Lie-algebra theory.
   `b i ≤ b j`, for a ranking `b` into a linear order, has determinant one.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.principalMinor_eq_prod_toSquareBlock` — a principal minor of a block
+  triangular matrix is the product of principal minors of the diagonal blocks.
 * `Matrix.BlockTriangular.diag_inv_mul_diag` — on the diagonal, the inverse of a matrix block
   triangular for an injective ranking inverts entrywise: `M⁻¹.diag * M.diag = 1`.
 * `Matrix.StrictBlockTriangular.exists_apply_eq_ite` — for `M` strictly block triangular, some
@@ -113,7 +116,8 @@ business importing Lie-algebra theory.
   homomorphism is upper triangular with unit diagonal has a unit determinant.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
-* `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.IsUpperUnitriangular.det_eq_one` and `Matrix.IsUpperUnitriangular.isUnit_det` — an
+  upper-unitriangular matrix has determinant one, in particular a unit.
 * `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
   diagonal vanish.
 * `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
@@ -125,8 +129,9 @@ business importing Lie-algebra theory.
   `2^(M−1−i)`.
 * `Matrix.IsUpperUnitriangular.diagonal_mul_mul_diagonal` — conjugation by an invertible diagonal
   matrix preserves upper-unitriangular matrices.
-* `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
-  matrices are closed under products and natural powers.
+* `Matrix.IsUpperUnitriangular.mul`, `Matrix.IsUpperUnitriangular.pow` and
+  `Matrix.IsUpperUnitriangular.inv` — upper-unitriangular matrices are closed under products,
+  natural powers and, over a commutative ring, inverses.
 * `Matrix.IsUpperUnitriangular.mul_single_of_isBot`,
   `Matrix.IsUpperUnitriangular.single_mul_of_isTop` — upper-unitriangular factors absorb a matrix
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
@@ -134,11 +139,17 @@ business importing Lie-algebra theory.
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
-* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
-  nilpotence.
-* `Matrix.blockDiagonalPart` — the entries of a matrix between indices of equal rank for a
-  ranking `b`, and `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart`: it is idempotent
-  for a block triangular idempotent.
+* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
+  `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero` — a strictly upper-triangular
+  matrix is nilpotent: its power at the cardinality of the index type vanishes.
+* `Matrix.IsUpperUnitriangular.isNilpotent_sub_one` — subtracting the identity from an
+  upper-unitriangular matrix gives a nilpotent matrix.
+* `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
+  invariant under a family of strictly upper-triangular matrices contains a nonzero vector
+  annihilated by the whole family.
+* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
+  block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
+  in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -162,6 +173,12 @@ business importing Lie-algebra theory.
 riemann-hypothesis (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
 PBC), file `src/Lib/Weil/Periods/BesselIntegral.lean`, for any strictly block triangular matrix,
 level and entry map.
+
+`Matrix.BlockTriangular.principalMinor_eq_prod_toSquareBlock` generalizes a step in the proof of
+`New.Orbital.prod_weightMinors_toSquareBlock` in
+`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -241,6 +258,27 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     (hb.submatrix (f := Subtype.val)).det_eq_prod_diag (ho.comp Subtype.val_injective),
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
+
+/-- A principal minor of a block triangular matrix is the product of the principal minors of the
+diagonal blocks, each on the part of the index set that lies in the block. -/
+theorem BlockTriangular.principalMinor_eq_prod_toSquareBlock {ι S α : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing S] [LinearOrder α] [Fintype α] {A : Matrix ι ι S} {b : ι → α}
+    (hA : A.BlockTriangular b) (s : Finset ι) :
+    A.principalMinor s = ∏ a, (A.toSquareBlock b a).principalMinor {i | (i : ι) ∈ s} := by
+  have hs : (A.submatrix (Subtype.val : s → ι) Subtype.val).BlockTriangular
+      (b ∘ (Subtype.val : s → ι)) := hA.submatrix
+  rw [principalMinor_def, hs.det_fintype]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  -- Both sides are the principal minor of `A` on the indices of `s` with label `a`. A diagonal
+  -- block is by definition a submatrix.
+  have hblock : A.toSquareBlock b a = A.submatrix (Function.Embedding.subtype fun i ↦ b i = a)
+      (Function.Embedding.subtype fun i ↦ b i = a) := rfl
+  rw [det_toSquareBlock_eq_principalMinor, hblock, principalMinor_submatrix,
+    ← Function.Embedding.coe_subtype, principalMinor_submatrix]
+  congr 1
+  ext i
+  simp only [Finset.mem_map, Finset.mem_filter_univ, Function.comp_apply]
+  simp [and_comm]
 
 /-- On the diagonal, the inverse of a matrix with unit determinant that is block triangular for an
 injective ranking inverts entrywise: `M⁻¹.diag * M.diag = 1`. -/
@@ -514,23 +552,6 @@ section BlockDiagonalPart
 
 variable {S α : Type*} {b : m → α}
 
-/-- The block-diagonal part of a matrix for a ranking `b` of its indices: the entries between
-indices of equal rank, with all other entries replaced by zero. -/
-def blockDiagonalPart [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) : Matrix m m S :=
-  of fun i j ↦ if b i = b j then M i j else 0
-
-@[simp]
-theorem blockDiagonalPart_apply [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) (i j : m) :
-    M.blockDiagonalPart b i j = if b i = b j then M i j else 0 :=
-  (rfl)
-
-@[simp]
-theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M : Matrix m m S)
-    (b : m → α) {f : S → T} (hf : f 0 = 0) :
-    (M.map f).blockDiagonalPart b = (M.blockDiagonalPart b).map f := by
-  ext i j
-  by_cases h : b i = b j <;> simp [h, hf]
-
 variable [LinearOrder α]
 
 theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
@@ -583,6 +604,32 @@ theorem IsUpperTriangular.mulVec_apply_eq_zero (hA : A.IsUpperTriangular) {w : n
   rcases lt_or_ge k j with hkj | hjk
   · rw [hA hkj, zero_mul]
   · rw [hw k hjk, mul_zero]
+
+/-- Evaluation at one diagonal entry, as an algebra homomorphism on the upper-triangular
+subalgebra. -/
+def upperTriangularDiagAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
+    (n : Type*) [Fintype n] [LinearOrder n] (i : n) :
+    blockTriangularSubalgebra K R (id : n → n) →ₐ[K] R where
+  toFun := (Matrix.entryLinearMap K R i i) ∘ₗ
+    (blockTriangularSubalgebra K R (id : n → n)).val.toLinearMap
+  map_one' := by simp
+  map_mul' M N := by
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+      Subalgebra.coe_mul, Matrix.entryLinearMap_apply]
+    simpa only [Pi.mul_apply, diag_apply] using
+      congrFun (IsUpperTriangular.diag_mul
+        (mem_blockTriangularSubalgebra.mp M.property)
+        (mem_blockTriangularSubalgebra.mp N.property)) i
+  map_zero' := by simp
+  map_add' M N := by simp
+  commutes' r := by simp [algebraMap_matrix_apply]
+
+@[simp]
+theorem upperTriangularDiagAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
+    [Algebra K R] (n : Type*) [Fintype n] [LinearOrder n] (i : n)
+    (M : blockTriangularSubalgebra K R (id : n → n)) :
+    upperTriangularDiagAlgHom K R n i M = M.val i i :=
+  by simp [upperTriangularDiagAlgHom]
 
 /-- An entry of a product of lower- and upper-triangular matrices only involves the indices
 `k ≤ min i j`. -/

@@ -21,6 +21,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 
 ## Main results
 
+* `PerfectRing.of_subsingleton`: a trivial monoid, for instance the zero ring, is perfect.
+* `PerfectRing.of_dvd`: bijectivity of the `n`-th power map passes to the divisors of `n`.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
@@ -44,7 +46,9 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
-* `TauCeti.isReduced_of_perfectRing`: a perfect ring of prime characteristic is reduced.
+* `TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero`: a ring in which `p = 0` and `x ↦ x ^ p` is
+  bijective is reduced.
+* `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime exponent is reduced.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing`: `a * b ^ p = 0` implies `a * b = 0`.
 * `TauCeti.mul_iterateFrobeniusEquiv_symm_succ_eq_zero`: an element killing the `p ^ n`-th root
   of `x` also kills its `p ^ (n + 1)`-th root.
@@ -60,7 +64,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   ideals `(x)` and `(x - y ^ 2)` is `(x, y ^ 2)`, which is not radical.
 * `Ideal.IsRadical.perfectRing_quotient`, `Ideal.Quotient.perfectRing_iff_isRadical`: the quotient
   of a perfect ring by a radical ideal is perfect, and in prime characteristic this characterizes
-  radical ideals.
+  radical ideals. `Ideal.IsRadical.perfectRing_quotient_of_natCast_eq_zero` is the version for rings
+  with `p = 0`, which may be zero.
 
 Every quotient of a perfect ring is semiperfect, by `Function.Surjective.surjective_pow`.
 
@@ -73,6 +78,22 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), file
 -/
 
 public section
+
+/-- A trivial monoid is perfect for every exponent. In particular the zero ring is perfect, although
+it has no exponential characteristic. -/
+theorem PerfectRing.of_subsingleton (M : Type*) [Monoid M] [Subsingleton M] (p : ℕ) :
+    PerfectRing M p :=
+  ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+
+/-- If the `n`-th power map is bijective, so is the `p`-th power map for every divisor `p` of `n`.
+In particular a monoid which is perfect for `p ^ f`, with `f ≠ 0`, is perfect for `p`. -/
+theorem PerfectRing.of_dvd {M : Type*} [Monoid M] {p n : ℕ} (h : p ∣ n) [PerfectRing M n] :
+    PerfectRing M p := by
+  obtain ⟨c, rfl⟩ := h
+  have hM := PerfectRing.bijective_frobenius (R := M) (p := p * c)
+  refine ⟨.of_comp (f := (· ^ c)) ?_, .of_comp (g := (· ^ c)) ?_⟩
+  · simpa only [Function.comp_def, ← pow_mul] using hM.injective
+  · simpa only [Function.comp_def, ← pow_mul'] using hM.surjective
 
 /-- A multiplicative equivalence transports bijectivity of the `p`-th power map. -/
 theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)
@@ -184,13 +205,25 @@ theorem iterateFrobeniusEquiv_symm_dvd_of_le (x : R) {m n : ℕ} (h : m ≤ n) :
   dvd_of_compatible_roots (r := fun n ↦ (iterateFrobeniusEquiv R p n).symm x)
     (iterateFrobeniusEquiv_symm_succ_pow x) h
 
-variable (R p) in
-/-- A perfect ring of prime characteristic `p` is reduced. -/
-theorem isReduced_of_perfectRing [hp : Fact p.Prime] : IsReduced R :=
-  -- If `x ^ n = 0`, then the `p ^ n`-th power of `x` vanishes, and Frobenius is injective.
-  ⟨fun x ⟨n, hn⟩ ↦ (iterateFrobeniusEquiv R p n).injective <| by
-    rw [map_zero, iterateFrobeniusEquiv_def,
-      pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hn]⟩
+omit [ExpChar R p] in
+/-- A ring in which `p = 0` and `x ↦ x ^ p` is bijective is reduced: for `p ≥ 2`, if
+`x ^ p = 0 = 0 ^ p` then `x = 0`. For `p = 0` and `p = 1` such a ring is trivial. -/
+theorem isReduced_of_perfectRing_of_natCast_eq_zero (h : (p : R) = 0) : IsReduced R := by
+  have hinj := (PerfectRing.bijective_frobenius (R := R) (p := p)).1
+  rcases p with _ | _ | p
+  · have : Subsingleton R := ⟨fun x y ↦ hinj (by simp)⟩
+    infer_instance
+  · have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using h.symm)
+    infer_instance
+  · exact (isReduced_iff_pow_one_lt (p + 1 + 1) (by lia)).2 fun x hx ↦ hinj (by simp [hx])
+
+/-- If `x ↦ x ^ p` is bijective on `R` for a prime `p`, then `R` is reduced. In particular, a
+perfect ring in which `p = 0` is reduced. -/
+theorem isReduced_of_perfectRing (R : Type*) [MonoidWithZero R] (p : ℕ) [hp : Fact p.Prime]
+    [PerfectRing R p] : IsReduced R :=
+  (isReduced_iff_pow_one_lt p hp.out.one_lt).mpr fun _ hx ↦
+    (PerfectRing.bijective_frobenius (p := p)).injective
+      (hx.trans (zero_pow hp.out.ne_zero).symm)
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills
@@ -305,6 +338,17 @@ theorem perfectRing_quotient {A : Type*} [CommRing A] (p : ℕ) [ExpChar A p] [P
       exact Ideal.Quotient.eq.mpr (hI ⟨p, by rwa [sub_pow_expChar]⟩)
     · exact Ideal.Quotient.mk_surjective.surjective_pow
         (PerfectRing.bijective_frobenius (p := p)).2 x
+
+/-- The quotient of a perfect ring with `p = 0`, for a prime `p`, by a radical ideal is perfect.
+This is `Ideal.IsRadical.perfectRing_quotient` with the zero ring allowed. -/
+theorem perfectRing_quotient_of_natCast_eq_zero {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime]
+    [PerfectRing A p] (hp : (p : A) = 0) {I : Ideal A} (hI : I.IsRadical) :
+    PerfectRing (A ⧸ I) p := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · have : Subsingleton (A ⧸ I) := Ideal.Quotient.mk_surjective.subsingleton
+    exact .of_subsingleton _ p
+  · have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+    exact hI.perfectRing_quotient p
 
 end Ideal.IsRadical
 

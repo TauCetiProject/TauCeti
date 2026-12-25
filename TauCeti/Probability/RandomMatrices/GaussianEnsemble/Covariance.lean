@@ -39,6 +39,14 @@ these are the coefficient `2 / (β n)` of the bracket formula
 (Anderson–Guionnet–Zeitouni, Definition 4.3.1). Taking rank-one matrices `X = vecMulVec v w`
 gives the same identities for the bilinear expressions `w ⬝ᵥ E ab *ᵥ v`.
 
+When both directions stand inside one trace, the same covariances split it:
+
+* `∑ ab, tr (E ab X E ab Y) = n⁻¹ tr X tr Y` for `β ≠ 1`,
+* `∑ ab, tr (E ab X E ab Y) = n⁻¹ (tr X tr Y + tr (X Yᵀ))` for `β = 1`.
+
+These sums appear in the loop equations of the ensembles, where Gaussian integration by parts
+differentiates one factor `H` of a trace in the direction of another.
+
 Write `⟪u, w⟫ = star u ⬝ᵥ w`. In the Itô computation for the eigenvalues of matrix Brownian motion
 (the proof of Anderson–Guionnet–Zeitouni, Theorem 4.3.2), the eigenvalue `λᵢ` has first derivative
 `Re ⟪uᵢ, E uᵢ⟫` in the direction `E` and second derivative `2 ∑_{j ≠ i} ‖⟪uⱼ, E uᵢ⟫‖² / (λᵢ - λⱼ)`,
@@ -56,6 +64,8 @@ for real orthogonal vectors.
   `TauCeti.Probability.sum_gaussianEnsemble_one_single_apply_mul_apply`: entry covariances.
 * `TauCeti.Probability.sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one` and
   `TauCeti.Probability.sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul`: trace identities.
+* `TauCeti.Probability.sum_trace_gaussianEnsemble_single_mul_mul_mul_of_ne_one` and
+  `TauCeti.Probability.sum_trace_gaussianEnsemble_one_single_mul_mul_mul`: splitting identities.
 * `TauCeti.Probability.sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one` and
   `TauCeti.Probability.sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul`: the same
   sums for the real parts `Re tr (X E ab)`, the coefficients of the real linear functionals
@@ -125,8 +135,7 @@ theorem sum_gaussianEnsemble_one_single_apply_mul_apply (k l k' l' : Fin n) :
     ∑ ab, gaussianEnsemble 1 n (Pi.single ab 1) k l *
         gaussianEnsemble 1 n (Pi.single ab 1) k' l' =
       (n : ℂ)⁻¹ * ((if k = l' ∧ l = k' then 1 else 0) + if k = k' ∧ l = l' then 1 else 0) := by
-  have hs : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
-    rw [Complex.sq_ofReal_sqrt zero_le_two, Complex.ofReal_ofNat]
+  have hs := Complex.sq_ofReal_sqrt_two
   have hn : ((Real.sqrt n : ℝ) : ℂ)⁻¹ ^ 2 = (n : ℂ)⁻¹ := by
     rw [inv_pow, Complex.sq_ofReal_sqrt n.cast_nonneg, Complex.ofReal_natCast]
   simp only [gaussianEnsemble_apply, ite_true, Pi.single_apply]
@@ -184,6 +193,55 @@ theorem sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul (X Y : Matrix (F
   · rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- The sum over the directions of the traces `tr (E ab X E ab Y)`, expanded in the entries of `X`
+and `Y`. -/
+private theorem sum_trace_gaussianEnsemble_single_mul_mul_mul_eq_sum (β n : ℕ)
+    (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (gaussianEnsemble β n (Pi.single ab 1) * (X * gaussianEnsemble β n (Pi.single ab 1) *
+      Y)).trace = ∑ i, ∑ j, ∑ k, ∑ l, X j k * Y l i * ∑ ab,
+        gaussianEnsemble β n (Pi.single ab 1) i j * gaussianEnsemble β n (Pi.single ab 1) k l := by
+  simp only [trace, diag, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
+  conv_rhs => rw [Finset.sum_comm]
+  rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun k _ ↦ ?_
+  exact Finset.sum_congr rfl fun ab _ ↦ by ring
+
+/-- **Splitting identity for the complex Hermitian ensemble.** For `β ≠ 1` and all complex matrices
+`X` and `Y`, the sum over the directions `E ab = gaussianEnsemble β n (Pi.single ab 1)` of
+`tr (E ab X E ab Y)` is `n⁻¹ tr X tr Y`: the trace of a word splits at two paired letters. -/
+theorem sum_trace_gaussianEnsemble_single_mul_mul_mul_of_ne_one (hβ : β ≠ 1)
+    (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (gaussianEnsemble β n (Pi.single ab 1) * (X * gaussianEnsemble β n (Pi.single ab 1) *
+      Y)).trace = (n : ℂ)⁻¹ * (X.trace * Y.trace) := by
+  rw [sum_trace_gaussianEnsemble_single_mul_mul_mul_eq_sum]
+  simp only [sum_gaussianEnsemble_single_apply_mul_apply_of_ne_one hβ, mul_ite, mul_zero, ite_and,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, trace, diag, Finset.mul_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **Splitting identity for the real symmetric ensemble.** For `β = 1` and all complex matrices
+`X` and `Y`, the sum over the directions `E ab = gaussianEnsemble 1 n (Pi.single ab 1)` of
+`tr (E ab X E ab Y)` is `n⁻¹ (tr X tr Y + tr (X Yᵀ))`. -/
+theorem sum_trace_gaussianEnsemble_one_single_mul_mul_mul (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (gaussianEnsemble 1 n (Pi.single ab 1) * (X * gaussianEnsemble 1 n (Pi.single ab 1) *
+      Y)).trace = (n : ℂ)⁻¹ * (X.trace * Y.trace + (X * Yᵀ).trace) := by
+  rw [sum_trace_gaussianEnsemble_single_mul_mul_mul_eq_sum]
+  -- Order the two conditions of each pairing so that the inner sum over `l` is resolved first.
+  have hE (i j k l : Fin n) : ∑ ab, gaussianEnsemble 1 n (Pi.single ab 1) i j *
+      gaussianEnsemble 1 n (Pi.single ab 1) k l = (n : ℂ)⁻¹ *
+        ((if i = l then if j = k then 1 else 0 else 0) +
+          if j = l then if i = k then 1 else 0 else 0) := by
+    simp only [sum_gaussianEnsemble_one_single_apply_mul_apply, ← ite_and,
+      and_comm (a := j = l)]
+  simp only [hE, mul_add, mul_ite, mul_one, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, trace, diag, Matrix.mul_apply, transpose_apply, Finset.mul_sum,
+    Finset.sum_mul]
+  congr 1
+  · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  · rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- For Hermitian directions, the sum of the products of the real parts of `tr (X E ab)` and
 `tr (Y E ab)` is half the real part of the two complex sums with `Y` and with `Yᴴ`. -/

@@ -36,6 +36,7 @@ interpretation takes `q` to be the residue cardinality.
 * `TauCeti.choYamauchiWeight_succ`: `m_q(a + 1; X) = m_q(a; X) (1 - (-q) ^ a X)`.
 * `TauCeti.map_choYamauchiWeight`: compatibility with coefficient change, so the weight over `ℤ`
   specializes to the weight over any commutative ring.
+* `TauCeti.X_pow_mul_choYamauchiWeight_ne_zero`: over a nontrivial ring, `X ^ n m_q(a; X) ≠ 0`.
 * `TauCeti.choYamauchiWeight_eval_one`: `m_q(a; 1) = 0` for `a ≠ 0`.
 * `TauCeti.derivative_choYamauchiWeight_succ_eval_one`: the derivative weight
   `-m_q(a + 1; X)'` at `X = 1` is `(-q; -q)_a = ∏_{i = 1}^{a} (1 - (-q) ^ i)`.
@@ -103,6 +104,14 @@ theorem map_choYamauchiWeight (f : R →+* S) (q : R) (a : ℕ) :
 theorem eval_choYamauchiWeight (q x : R) (a : ℕ) :
     (choYamauchiWeight q a).eval x = qPochhammer x (-q) a := by
   simp [choYamauchiWeight_eq_qPochhammer]
+
+/-- Over a nontrivial ring, `X ^ n m_q(a; X)` is nonzero: its coefficient of `X ^ n` is
+`m_q(a; 0) = 1`. -/
+theorem X_pow_mul_choYamauchiWeight_ne_zero [Nontrivial R] (q : R) (n a : ℕ) :
+    X ^ n * choYamauchiWeight q a ≠ 0 := by
+  intro h
+  have := congrArg (·.coeff n) h
+  simp [coeff_X_pow_mul', coeff_zero_eq_eval_zero, qPochhammer_def] at this
 
 /-- A nonempty Cho–Yamauchi weight vanishes at `X = 1`, the root of its first factor. -/
 theorem choYamauchiWeight_eval_one (q : R) {a : ℕ} (ha : a ≠ 0) :

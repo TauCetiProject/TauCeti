@@ -105,9 +105,10 @@ theorem eventually_abs_sub_le_of_mem (e : Trivialization F (π F E)) [MemTrivial
     (e.open_baseSet.inter e₀.open_baseSet).mem_nhds hmem
   obtain ⟨c, -, C, hC⟩ := hν.exists_bounds b₀
   have key := eventually_abs_sub_le_comp_continuousLinearMap
-    (N := fun b ↦ (ν b).comp (e₀.symmL ℝ b).toLinearMap) (C := C)
+    (N := fun b ↦ (ν b).comp (e₀.symmL ℝ b).toLinearMap)
+    (N₀ := (ν b₀).comp (e₀.symmL ℝ b₀).toLinearMap) (C := C)
     (fun w ↦ by simpa using (hC w).2) (fun δ hδ ↦ by simpa using hν.eventually_abs_sub_le b₀ hδ)
-    ((continuousOn_coordChange ℝ e e₀).continuousAt hopen) hε
+    ((continuousOn_coordChange ℝ e e₀).continuousAt hopen).tendsto hε
   filter_upwards [key, hopen] with b hb hbmem v
   have := hb v
   simp only [Seminorm.comp_apply, ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe,

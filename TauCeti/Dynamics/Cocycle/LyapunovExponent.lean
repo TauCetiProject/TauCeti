@@ -31,10 +31,11 @@ interpretation and no ordering of the increments is claimed.
 
 This file gives the two definitions and the facts that hold at a single point, with no measure:
 the characterisation of `lyapunovSum` by its defining limit, the degrees `0` and beyond the
-dimension, the invariance along an orbit through invertible operators, and the sum of all
-exponents of a constant generator. The existence of the limit almost everywhere under
-integrability of `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` (the Furstenberg–Kesten theorem) and the ordering
-of the exponents are not proved here.
+dimension, the invariance along an orbit through invertible operators, the sum of all
+exponents of a constant generator, and the order of the exponents at a point where the cocycle is
+invertible and the relevant limits exist. The existence of the limits almost everywhere under
+integrability of `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` (the Furstenberg–Kesten theorem) is not proved
+here.
 
 ## Conventions
 
@@ -62,6 +63,8 @@ of the exponents are not proved here.
   exist together and are equal.
 * `TauCeti.lyapunovSum_const_finrank`: for a constant generator `B`, the growth rate in the top
   degree, which is the sum of all the exponents, is `log |det B|`.
+* `TauCeti.lyapunovExponent_succ_le`: where the cocycle is invertible and the growth rates
+  exist, consecutive exponents are in decreasing order.
 
 ## References
 
@@ -193,5 +196,35 @@ theorem lyapunovExponent_eq_zero_of_finrank_lt (A : Ω → E →L[ℝ] E) (T : �
 theorem lyapunovExponent_apply (hx : IsUnit (A x)) :
     lyapunovExponent A T i (T x) = lyapunovExponent A T i x := by
   rw [lyapunovExponent_def, lyapunovExponent_def, lyapunovSum_apply hx, lyapunovSum_apply hx]
+
+/-! ### Order of the exponents -/
+
+/-- **Order of consecutive exponents.** Suppose that the cocycle is invertible at every time along
+the orbit of `x`, that `i + 1 < dim E`, and that the growth rates in the degrees `i`, `i + 1` and
+`i + 2` exist. Then the exponent of index `i + 1` is at most that of index `i`: the log-concavity
+`‖⋀ⁱB‖ ‖⋀ⁱ⁺²B‖ ≤ ‖⋀ⁱ⁺¹B‖²` of the volume growth passes to the limit. -/
+theorem lyapunovExponent_succ_le (hx : ∀ n, IsUnit (cocycle A T n x))
+    (hi : i + 1 < finrank ℝ E)
+    (h₀ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm i (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T i x)))
+    (h₁ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm (i + 1) (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T (i + 1) x)))
+    (h₂ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm (i + 2) (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T (i + 2) x))) :
+    lyapunovExponent A T (i + 1) x ≤ lyapunovExponent A T i x := by
+  have hle : lyapunovSum A T i x + lyapunovSum A T (i + 2) x ≤
+      2 * lyapunovSum A T (i + 1) x := by
+    refine le_of_tendsto_of_tendsto' (h₀.add h₂) (h₁.const_mul 2) fun n ↦ ?_
+    have hpos {k : ℕ} (hk : k ≤ finrank ℝ E) : 0 < wedgeNorm k (cocycle A T n x) :=
+      wedgeNorm_pos (isHomeomorph_of_isUnit (hx n)).injective hk
+    have hp₀ := hpos (k := i) (by omega)
+    have hp₂ := hpos (k := i + 2) (by omega)
+    have hlog := Real.log_le_log (mul_pos hp₀ hp₂)
+      (wedgeNorm_mul_wedgeNorm_le_sq i (cocycle A T n x))
+    rw [Real.log_mul hp₀.ne' hp₂.ne', Real.log_pow, Nat.cast_ofNat] at hlog
+    have := mul_le_mul_of_nonneg_left hlog (inv_nonneg.2 (n.cast_nonneg : (0 : ℝ) ≤ n))
+    linarith
+  simp only [lyapunovExponent_def, add_assoc, Nat.reduceAdd]
+  linarith
 
 end TauCeti

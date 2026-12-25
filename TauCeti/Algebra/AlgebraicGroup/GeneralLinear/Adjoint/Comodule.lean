@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Points
 
 /-!
 # The adjoint comodule of the general linear group
@@ -34,16 +35,6 @@ noncomputable section
 
 variable {k : Type u} [Field k] {A : Type w} [CommRing A] [Algebra k A]
 variable {n : ℕ}
-
-private theorem counitPointsMulEquiv_pointInCounitAlgebra
-    (g : HopfAlgebra.points (H := coordinateHopfAlgebra k n) (CommAlgCat.of k A)) :
-    counitPointsMulEquiv n
-        (Derivation.pointInCounitAlgebra A g) =
-      pointsMulEquiv n g := by
-  ext i j
-  rw [counitPointsMulEquiv_apply, pointsMulEquiv_apply,
-    pointToGeneralLinear_apply, Bialgebra.CounitAlgebra.algEquivSelf_apply,
-    Derivation.pointInCounitAlgebra_apply]
 
 private theorem pointInCounitAlgebra_map
     {B : Type u} [CommRing B] [Algebra k B] (phi : B →ₐ[k] A)

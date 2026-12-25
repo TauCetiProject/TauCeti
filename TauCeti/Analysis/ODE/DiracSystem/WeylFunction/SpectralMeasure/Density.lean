@@ -60,7 +60,7 @@ spectral measure with respect to Lebesgue measure. -/
 theorem ae_tendsto_nontangentialFilter_im_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0)) :
     ∀ᵐ x, ∀ α : ℝ, Tendsto (fun z ↦ (diracWeylFunction q z).im) (nontangentialFilter α x)
       (𝓝 ((diracSpectralMeasure q).rnDeriv volume x).toReal) := by
-  obtain ⟨β, -, h⟩ := exists_im_diracWeylFunction_eq hq
+  obtain ⟨β, h⟩ := exists_im_diracWeylFunction_eq hq
   exact ae_tendsto_nontangentialFilter_of_eq_mul_im_add_upperHalfPlanePoissonIntegral
     (isPoissonFinite_diracSpectralMeasure hq) h
 
@@ -71,7 +71,7 @@ theorem ae_tendsto_nontangentialFilter_im_neg_inv_diracWeylFunction
     (hq : LocallyIntegrableOn q (Ici 0)) :
     ∀ᵐ x, ∀ α : ℝ, Tendsto (fun z ↦ (-(diracWeylFunction q z)⁻¹).im) (nontangentialFilter α x)
       (𝓝 ((diracDirichletSpectralMeasure q).rnDeriv volume x).toReal) := by
-  obtain ⟨β, -, h⟩ := exists_im_neg_inv_diracWeylFunction_eq hq
+  obtain ⟨β, h⟩ := exists_im_neg_inv_diracWeylFunction_eq hq
   exact ae_tendsto_nontangentialFilter_of_eq_mul_im_add_upperHalfPlanePoissonIntegral
     (isPoissonFinite_diracDirichletSpectralMeasure hq) h
 
