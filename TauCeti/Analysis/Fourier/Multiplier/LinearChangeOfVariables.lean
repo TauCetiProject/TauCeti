@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -171,12 +170,16 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
     (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
     (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
     (fun b hb hbp ↦ by
-      rw [eLpNorm_sum_unit_dirac
-        (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable]
-      exact (h.memLp_and_eLpNorm_le hb hbp).2) A hg hgp
+      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
+        (eLpNorm_comp_measurePreserving
+          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
+          (measurePreserving_fst (ν := Measure.dirac ()))).trans_le
+            (h.memLp_and_eLpNorm_le hb hbp).2) A hg hgp
   simp only [Function.comp_def] at hm
-  rw [eLpNorm_sum_unit_dirac
-    (hm.integrable_apply hg).continuous_fourierInv.aestronglyMeasurable] at hle
+  simp only [Fintype.sum_unique, one_smul] at hle
+  have hnorm := (eLpNorm_comp_measurePreserving
+    (hm.integrable_apply hg).continuous_fourierInv.aestronglyMeasurable
+    (measurePreserving_fst (ν := Measure.dirac ()))).symm.trans_le hle
   -- Transport membership separately: at exponent zero the seminorm does not determine it.
   obtain ⟨hv, hvp⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A hg hgp
   have hout := (h.memLp_and_eLpNorm_le hv hvp).1
@@ -184,7 +187,7 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
       (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by ext ξ; simp
   rw [heq, funext (Real.fourierInv_comp_linearIsometry A.symm _)] at hout
   exact ⟨by simpa only [Function.comp_def, A.symm_apply_apply] using
-    hout.comp_measurePreserving A.measurePreserving, hle⟩
+    hout.comp_measurePreserving A.measurePreserving, hnorm⟩
 
 /-- Linear isometries of frequency spaces preserve exactly the admissible multiplier
 constants, even when the spaces have different underlying types. -/

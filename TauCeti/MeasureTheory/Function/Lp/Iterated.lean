@@ -64,15 +64,6 @@ variable {α β ε : Type*} [MeasurableSpace α] [MeasurableSpace β] [Topologic
 
 namespace TauCeti
 
-/-- A one-term randomized sum with coefficient one on a one-point probability space has
-the same seminorm as the original function, at every exponent. -/
-theorem eLpNorm_sum_unit_dirac {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    {f : α → F} (hf : AEStronglyMeasurable f μ) :
-    eLpNorm (fun z : α × Unit ↦ ∑ _i : Unit, (1 : ℂ) • f z.1) p
-      (μ.prod (Measure.dirac ())) = eLpNorm f p μ := by
-  simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
-    eLpNorm_comp_measurePreserving hf (measurePreserving_fst (ν := Measure.dirac ()))
-
 /-
 The unconditional formulation below is adapted from Harald Husum and Claude Opus 5.5's
 generalization audit, commit f0e7fac60832894e7feb09497ff5c956dcc7f7f4.
