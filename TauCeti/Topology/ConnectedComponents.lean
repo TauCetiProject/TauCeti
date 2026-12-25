@@ -65,6 +65,8 @@ space by them.
   component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
   the connected component of the image point.
+* `IsClosedMap.image_connectedComponent_of_subset`: a continuous closed map that is open on a
+  set maps each open component contained in that set onto a component.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
   `TauCeti.frontier_connectedComponentIn_subset_compl`: in a locally connected space, a connected
   component of a set has its frontier outside the interior of that set (hence in the complement of
@@ -469,6 +471,21 @@ theorem image_connectedComponent {Y : Type*} [TopologicalSpace Y]
   e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
 
 end Homeomorph
+
+/-- A continuous closed map that is open on a set containing the open component of `x` maps
+that component onto the connected component of `i x`. -/
+theorem IsClosedMap.image_connectedComponent_of_subset
+    {Y : Type*} [TopologicalSpace Y] {i : X → Y} {s : Set X}
+    (hi : IsClosedMap i) (hic : Continuous i) (hs : IsOpenMap (s.domRestrict i)) (x : X)
+    (hopen : IsOpen (connectedComponent x))
+    (hx : connectedComponent x ⊆ s) : i '' connectedComponent x = connectedComponent (i x) := by
+  have hOpen : IsOpen (i '' connectedComponent x) := by
+    have h := hs _ (hopen.preimage continuous_subtypeVal)
+    rwa [Set.image_domRestrict, inter_eq_left.2 hx] at h
+  exact (isPreconnected_connectedComponent.image i hic.continuousOn)
+    |>.eq_connectedComponent_of_isClopen
+      ⟨hi _ isClosed_connectedComponent, hOpen⟩
+      (mem_image_of_mem _ mem_connectedComponent)
 
 namespace TauCeti
 
