@@ -448,32 +448,20 @@ lemma kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ (
     (cellDiskPullbackPair p C 1 j).singularCohomologyMap_comp_singularCohomologyδ (ModuleCat.of R R)
       k M q (q + 1), comp_zero, comp_zero, comp_zero]
 
-/-- **The cycles of the first differential are the kernel of the transport differences**, for any
-triple of subsets equal to the first three stages of the skeletal filtration: a morphism into
-`Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` is killed by the connecting map of the triple exactly when it is killed
-by the transport differences. -/
-private lemma comp_singularCohomologyδ_eq_zero_iff {s t w : Set E} (h₁ : s ⊆ t) (h₂ : t ⊆ w)
-    (hs : s = p ⁻¹' (skeletonLT C ((0 : ℕ) : ℕ∞) : Set B))
-    (ht : t = p ⁻¹' (skeletonLT C ((0 + 1 : ℕ) : ℕ∞) : Set B))
-    (hw : w = p ⁻¹' (skeletonLT C ((1 + 1 : ℕ) : ℕ∞) : Set B)) (q : ℕ) {Z : ModuleCat.{u} k}
-    (x : Z ⟶ (TopPair.ofInclusion h₁).singularCohomology (ModuleCat.of R R) k M q) :
-    x ≫ (TopTriple.ofInclusions h₁ h₂).singularCohomologyδ (ModuleCat.of R R) k M q (q + 1) = 0 ↔
-      x ≫ eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-        (show TopPair.ofInclusion h₁ = preimageSkeletonPair p C 0 by subst hs ht; rfl)) ≫
-          oneCellCohomologyTransportDifference C R k M hp q = 0 := by
-  subst hs ht hw
-  rw [eqToHom_refl, Category.id_comp]
+/-- The connecting map of the first three skeleta and the transport differences have the
+same kernel. -/
+private lemma comp_skeletonδ_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
+    (x : Z ⟶ (preimageSkeletonPair p C 0).singularCohomology (ModuleCat.of R R) k M q) :
+    x ≫ skeletonδ p C R k M q = 0 ↔
+      x ≫ oneCellCohomologyTransportDifference C R k M hp q = 0 := by
   constructor
   · intro hx
     rw [← kernel.lift_ι (skeletonδ p C R k M q) x hx, Category.assoc,
       kernel_ι_skeletonδ_comp_oneCellCohomologyTransportDifference, comp_zero]
   · intro hx
-    -- The kernels are presented through the pairs of the triple only up to unfolding, so the
-    -- composite is reassociated by unification rather than by rewriting.
-    exact (congrArg (· ≫ _) (kernel.lift_ι _ x hx).symm).trans ((Category.assoc _ _ _).trans
-      ((congrArg (_ ≫ ·)
-        (kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ R k M hp q)).trans
-          comp_zero))
+    unfold skeletonδ
+    rw [← kernel.lift_ι _ x hx, Category.assoc,
+      kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ, comp_zero]
 
 /-- Read in `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, a morphism into `E₁^{0,q}` is killed by the first
 differential exactly when it is killed by the transport differences. -/
@@ -484,28 +472,12 @@ private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
       x ≫ (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M 0 q (0, q) rfl
           (by simp)).hom ≫
         oneCellCohomologyTransportDifference C R k M hp q = 0 := by
-  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom, Category.assoc]
-  -- The first differential is the connecting map of the triple, between isomorphisms.
-  rw [filteredSpaceCohomologySpectralSequence_first_page_d_eq (ModuleCat.of R R) k M
-    (monotone_preimageSkeleton p) 0 q q (by simp)]
-  refine Iff.trans ?_ ((comp_singularCohomologyδ_eq_zero_iff R k M hp
-    (monotone_preimageSkeleton (C := C) p (by lia : (0 : ℤ) - 1 ≤ 0))
-    (monotone_preimageSkeleton (C := C) p (by lia : (0 : ℤ) ≤ 0 + 1))
-    (by rw [preimageSkeleton_def, show ((0 : ℤ) - 1 + 1).toNat = 0 by lia])
-    (by rw [preimageSkeleton_def, show ((0 : ℤ) + 1).toNat = 0 + 1 by lia])
-    (by rw [preimageSkeleton_def, show ((0 : ℤ) + 1 + 1).toNat = 1 + 1 by lia]) q _).trans
-      (by rw [Category.assoc]))
-  -- The triple's pairs are those of the filtration only up to unfolding, so the composites are
-  -- reassociated by unification rather than by rewriting.
-  constructor
-  · intro h
-    exact (cancel_mono (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-      (monotone_preimageSkeleton p) (0 + 1) q 0 (0 + 1) (by lia) rfl (q + 1)
-        (by push_cast; lia)).inv).1 (((Category.assoc _ _ _).trans
-          ((Category.assoc _ _ _).trans h)).trans zero_comp.symm)
-  · intro h
-    exact (Category.assoc _ _ _).symm.trans ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ _) h).trans zero_comp))
+  have hd := serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_inv_comp_d
+    (p := p) C R k M 0 q (0, q) (0 + 1, q) rfl (by simp) (by simp) (by simp [add_comm])
+  rw [Iso.inv_comp_eq] at hd
+  rw [hd, ← Category.assoc, ← Category.assoc, comp_eq_zero_iff_of_mono,
+    ← Category.assoc]
+  exact comp_skeletonδ_eq_zero_iff R k M hp q _
 
 variable (C) in
 /-- The cycles of the first page at the point `(0, q)` of the column `s = 0` are the kernel of the
