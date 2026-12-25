@@ -131,10 +131,10 @@ end Eventually
 
 /-- **The derivatives of the mollifications are bounded on smaller balls.** Let `Du` be a weak
 derivative of `u` on `Ω`, let `ball x r ⊆ Ω`, and let `φ` be a bump of outer radius at most `r - t`.
-For `1 ≤ p < ∞`, the derivative of the mollification of `u` by `φ` is bounded in `Lᵖ` on `ball x t`
+For `1 ≤ p ≤ ∞`, the derivative of the mollification of `u` by `φ` is bounded in `Lᵖ` on `ball x t`
 by `Du` in `Lᵖ` on `ball x r`. -/
 theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le (h : HasWeakFDerivOn μ Ω u Du)
-    (φ : ContDiffBump (0 : E)) {x : E} {r t : ℝ} (hB : ball x r ⊆ Ω) (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (φ : ContDiffBump (0 : E)) {x : E} {r t : ℝ} (hB : ball x r ⊆ Ω) (hp : 1 ≤ p)
     (hr : φ.rOut ≤ r - t) :
     eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t)) ≤
       eLpNorm Du p (μ.restrict (ball x r)) := by
@@ -148,7 +148,7 @@ theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le (h : HasWeakFD
         eLpNorm_congr_ae ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
           h.fderiv_normed_convolution φ (hφ y hy))
     _ ≤ eLpNorm Du p (μ.restrict (thickening (r - t) (ball x t))) :=
-        eLpNorm_normed_convolution_restrict_le hp' φ hr Du
+        eLpNorm_normed_convolution_restrict_le φ hr Du
     _ ≤ eLpNorm Du p (μ.restrict (ball x r)) := by
         refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
         exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))

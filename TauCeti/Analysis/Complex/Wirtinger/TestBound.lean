@@ -45,13 +45,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 
 omit [CompleteSpace F] in
 private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {U : Opens ℂ} {W K : Set ℂ} {C : ℝ≥0}
+    {U : Opens ℂ} {W K : Set ℂ} {C : ℝ≥0}
     (hC : ∀ v : ℂ → F, ContDiffOn ℝ ∞ v W →
       eLpNorm (fderiv ℝ v) p (volume.restrict K) ≤
         C * (eLpNorm (fun z => conjWirtingerDeriv v z 1) p (volume.restrict W) +
           eLpNorm v p (volume.restrict W)))
     {u f : ℂ → F} (hu : MemLp u p (volume.restrict U))
-    (hf : MemLp f p (volume.restrict U))
     (h : ∀ φ : 𝓓(U, ℝ),
       (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z) +
         I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u z) =
@@ -65,8 +64,6 @@ private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
   let f₀ := (U : Set ℂ).indicator f
   have hu₀ : MemLp u₀ p volume :=
     (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hu
-  have hf₀ : MemLp f₀ p volume :=
-    (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hf
   have hzero : ∀ φ : 𝓓(U, ℝ),
       (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u₀ z) +
         I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u₀ z) =
@@ -104,9 +101,9 @@ private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
     _ ≤ C * (eLpNorm f₀ p volume + eLpNorm u₀ p volume) := by
       gcongr
       · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-          (eLpNorm_normed_convolution_le hp_top ρ hf₀)
+          (eLpNorm_normed_convolution_le ρ f₀)
       · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-          (eLpNorm_normed_convolution_le hp_top ρ hu₀)
+          (eLpNorm_normed_convolution_le ρ u₀)
     _ = _ := by
       rw [eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet,
         eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet]
@@ -138,14 +135,14 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fderiv_le_eLpNorm_conjWirtingerDeriv_add_eLpNorm (F := F) hp hp_top
       (U := W) (K := closure V₀) hWo hVc hVW
-  refine ⟨V, hKV, hVc, hVU, C, fun u f hu hf h φ v => ?_⟩
+  refine ⟨V, hKV, hVc, hVU, C, fun u f hu _ h φ v => ?_⟩
   let u₀ := (U : Set ℂ).indicator u
   have hu₀ : MemLp u₀ p volume :=
     (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hu
   let uε : ℕ → ℂ → F := fun n => (ρ n).normed volume ⋆[lsmul ℝ ℝ] u₀
   have hbound (n : ℕ) : eLpNorm (fderiv ℝ (uε n)) p (volume.restrict (closure V₀)) ≤
       C * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U)) :=
-    eLpNorm_fderiv_indicator_convolution_le hp_top hC hu hf h (ρ n)
+    eLpNorm_fderiv_indicator_convolution_le hC hu h (ρ n)
       hWo.measurableSet (fun x hx ↦ hshift n x (subset_closure hx))
   have hsmooth (n : ℕ) : ContDiff ℝ ∞ (uε n) :=
     (ρ n).contDiff_normed_convolution (hu₀.locallyIntegrable Fact.out)

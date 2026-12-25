@@ -11,7 +11,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.Topology.MetricSpace.Holder
@@ -85,8 +87,8 @@ the set where convergence is measured.
 * `TauCeti.tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub`: for functions of time with values
   in `Lᵖ`, mollification by shrinking bumps preserves convergence in `L^q(Lᵖ(s))` on sets `s`,
   given convergence on a thickening of `s`.
-* `TauCeti.exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub`: a function in `Lᵖ` on a measurable
-  subset of a ball, `2 ≤ p < ∞`, is the `L²` limit on that set of functions Hölder on the ball whose
+* `TauCeti.exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub`: a function in `Lᵖ` on a
+  subset of a ball, `2 ≤ p ≤ ∞`, is the `L²` limit on that set of functions Hölder on the ball whose
   `Lᵖ` norms are at most its own.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
@@ -187,21 +189,16 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
     (Measure.continuous_translateLp hp)
 
 /-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
-for `1 ≤ p < ∞`. -/
-theorem eLpNorm_normed_convolution_le (hp : p ≠ ∞)
-    (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
+for `1 ≤ p ≤ ∞`. This is Young's inequality for a kernel of `L¹` norm `1`. -/
+theorem eLpNorm_normed_convolution_le (phi : ContDiffBump (0 : E)) (f : E → F) :
     eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
-  have h := (normedBumpLp (F := F) hp phi mu).le_of_opNorm_le
-    (norm_normedBumpLp_le_one hp phi) (hf.toLp f)
-  have hn : ‖normedBumpLp hp phi mu (hf.toLp f)‖ ≤ ‖hf.toLp f‖ := by simpa using h
-  calc eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu =
-      ‖normedBumpLp hp phi mu (hf.toLp f)‖ₑ := by
-        rw [Lp.eNorm_def]
-        exact eLpNorm_congr_ae (normedBumpLp_ae_eq_convolution hp phi hf).symm
-    _ ≤ ‖hf.toLp f‖ₑ := by simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hn
-    _ = eLpNorm f p mu := by
-        rw [Lp.eNorm_def]
-        exact eLpNorm_congr_ae hf.coeFn_toLp
+  by_cases hf : AEStronglyMeasurable f mu
+  · have h := eLpNorm_convolution_le (lsmul ℝ ℝ)
+      (phi.continuous_normed (μ := mu)).aestronglyMeasurable hf (Fact.out : 1 ≤ p)
+    grw [opENorm_lsmul_le, phi.eLpNorm_one_normed, one_mul, one_mul] at h
+    exact h
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf]
+    exact le_top
 
 /-- **Smooth approximate identity in `Lᵖ`.** Let `phi i` be normalized smooth bumps centred at
 zero. If their outer radii tend to zero, then averaging any `f ∈ Lᵖ` against these bumps converges
@@ -415,26 +412,21 @@ theorem normed_convolution_ae_eq_indicator (phi : ContDiffBump (0 : E)) {s : Set
   rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
   exact hy.trans_le hδ
 
-/-- **Mollification is local.** For `1 ≤ p < ∞`, the mollification of `f` by a normalized bump of
+/-- **Mollification is local.** For `1 ≤ p ≤ ∞`, the mollification of `f` by a normalized bump of
 outer radius at most `δ` has `Lᵖ` norm on `s` at most the `Lᵖ` norm of `f` on the
 `δ`-thickening of `s`. -/
-theorem eLpNorm_normed_convolution_restrict_le (hp : p ≠ ∞) (phi : ContDiffBump (0 : E))
+theorem eLpNorm_normed_convolution_restrict_le (phi : ContDiffBump (0 : E))
     {s : Set E} {δ : ℝ} (hδ : phi.rOut ≤ δ) (f : E → F) :
     eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p (mu.restrict s) ≤
       eLpNorm f p (mu.restrict (thickening δ s)) := by
   set t := thickening δ s
-  have ht : MeasurableSet t := isOpen_thickening.measurableSet
-  rcases eq_or_ne (eLpNorm f p (mu.restrict t)) ∞ with hfin | hfin
-  · exact hfin ▸ le_top
-  have hft : MemLp (t.indicator f) p mu :=
-    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2
-      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 hfin.lt_top)
   calc _ = eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p (mu.restrict s) :=
         eLpNorm_congr_ae (normed_convolution_ae_eq_indicator phi hδ f)
     _ ≤ eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p mu :=
         eLpNorm_mono_measure _ Measure.restrict_le_self
-    _ ≤ eLpNorm (t.indicator f) p mu := eLpNorm_normed_convolution_le hp phi hft
-    _ = _ := eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet
+    _ ≤ eLpNorm (t.indicator f) p mu := eLpNorm_normed_convolution_le phi _
+    _ = _ := eLpNorm_indicator_eq_eLpNorm_restrict
+        isOpen_thickening.measurableSet.nullMeasurableSet
 
 /-- Mollifications converge in `Lᵖ(s)`, for `1 ≤ p < ∞`, if the function belongs to `Lᵖ`
 on a fixed positive thickening of `s`. Neither compactness of `s` nor global local
@@ -477,7 +469,7 @@ theorem enorm_LpToLpRestrictCLM_normedBumpLp_le (hp : p ≠ ∞) (phi : ContDiff
   rw [Lp.toLp_coeFn] at h
   rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae (LpToLpRestrictCLM_coeFn ℝ s _),
     eLpNorm_congr_ae (LpToLpRestrictCLM_coeFn ℝ _ g), eLpNorm_congr_ae (ae_restrict_of_ae h)]
-  exact eLpNorm_normed_convolution_restrict_le hp phi hδ g
+  exact eLpNorm_normed_convolution_restrict_le phi hδ g
 
 /-- **Mollification preserves local convergence of functions of time.** Let `uᵢ` and `u` be
 functions on a measure space `(T, τ)` with values in `Lᵖ(E; F)`, `1 ≤ p < ∞`, with `uᵢ` almost
@@ -533,27 +525,36 @@ theorem tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub [CompleteSpace F] {T 
   simp only [Pi.add_apply, Pi.sub_apply, map_sub]
   abel
 
-/-- **Mollified data on a subset of a ball.** A function `f ∈ Lᵖ(s)`, `2 ≤ p < ∞`, on a measurable
-set `s` inside a ball, cut off outside `s` and mollified, gives functions `fₖ ∈ L²`, Hölder on the
-ball, with `‖fₖ‖_{Lᵖ} ≤ ‖f‖_{Lᵖ(s)}` and `fₖ → f` in `L²(s)`. -/
+omit [Fact (1 ≤ p)] in
+/-- **Mollified data on a subset of a ball.** A function `f ∈ Lᵖ(s)`, `2 ≤ p ≤ ∞`, on a set `s`
+inside a ball, cut off outside `s` and mollified, gives functions `fₖ ∈ L²`, Hölder on the ball,
+with `‖fₖ‖_{Lᵖ} ≤ ‖f‖_{Lᵖ(s)}` and `fₖ → f` in `L²(s)`. If `s` is not measurable, the cut-off is
+outside a measurable set with the same restricted measure. -/
 theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp : 2 ≤ p)
-    (hp_top : p ≠ ∞) {s : Set E} (hs : MeasurableSet s) {x₀ : E} {R : ℝ} (hsR : s ⊆ ball x₀ R)
+    {s : Set E} {x₀ : E} {R : ℝ} (hsR : s ⊆ ball x₀ R)
     {f : E → F} (hf : MemLp f p (mu.restrict s)) :
     ∃ fk : ℕ → E → F, (∀ k, ∃ K, HolderOnWith K 2⁻¹ (fk k) (ball x₀ R)) ∧
       (∀ k, eLpNorm (fk k) p mu ≤ eLpNorm f p (mu.restrict s)) ∧ (∀ k, MemLp (fk k) 2 mu) ∧
       Tendsto (fun k ↦ eLpNorm (fk k - f) 2 (mu.restrict s)) atTop (nhds 0) := by
-  have : IsFiniteMeasure (mu.restrict s) := isFiniteMeasure_restrict.2
-    (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hsR))
-  set g := s.indicator f
-  have hgp : MemLp g p mu := (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 hf
+  -- Replace `s` by a measurable set with the same restricted measure.
+  obtain ⟨t, ht, hs, htR⟩ : ∃ t, mu.restrict t = mu.restrict s ∧ MeasurableSet t ∧ t ⊆ ball x₀ R :=
+    ⟨ball x₀ R ∩ toMeasurable mu s, by
+      rw [← Measure.restrict_restrict measurableSet_ball, Measure.restrict_toMeasurable_of_sfinite,
+        Measure.restrict_restrict measurableSet_ball, inter_eq_self_of_subset_right hsR],
+      measurableSet_ball.inter (measurableSet_toMeasurable _ _), inter_subset_left⟩
+  have : Fact (1 ≤ p) := ⟨one_le_two.trans hp⟩
+  rw [← ht] at hf ⊢
+  have : IsFiniteMeasure (mu.restrict t) := isFiniteMeasure_restrict.2
+    (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono htR))
+  set g := t.indicator f
   have hg2 : MemLp g 2 mu :=
     (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (hf.mono_exponent hp)
   set φ : ℕ → ContDiffBump (0 : E) := fun k ↦ ContDiffBump.shrinking one_pos k
   refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, fun k ↦ ?_,
-    fun k ↦ (eLpNorm_normed_convolution_le hp_top (φ k) hgp).trans_eq
+    fun k ↦ (eLpNorm_normed_convolution_le (φ k) g).trans_eq
       (eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet),
     fun k ↦ (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-      ((eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2.eLpNorm_lt_top),
+      ((eLpNorm_normed_convolution_le (φ k) g).trans_lt hg2.eLpNorm_lt_top),
     ?_⟩
   · -- The mollifications are smooth, hence Hölder on the ball.
     have hsmooth : ContDiff ℝ 1 ((φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g) :=
@@ -562,7 +563,7 @@ theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp
       (hsmooth.locallyLipschitz.locallyLipschitzOn (s := univ)) (α := 2⁻¹) (by norm_num)
       (isCompact_closedBall x₀ R) (subset_univ _)
     exact ⟨K, hK.mono ball_subset_closedBall⟩
-  -- On `s`, `fₖ - f = fₖ - g`, and `fₖ → g` in `L²`.
+  -- On `t`, `fₖ - f = fₖ - g`, and `fₖ → g` in `L²`.
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top
       (ContDiffBump.tendsto_rOut_shrinking one_pos) hg2) (fun _ ↦ zero_le) fun k ↦ ?_
