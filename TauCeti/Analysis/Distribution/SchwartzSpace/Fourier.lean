@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -111,6 +112,8 @@ at every finite exponent at least one, providing test inputs for sharp frequency
   support of the Fourier transform.
 * `SchwartzMap.fourier_compSubConstCLM_apply`, `SchwartzMap.support_fourier_compSubConstCLM`:
   translation multiplies the Fourier transform by a phase and keeps its support.
+* `SchwartzMap.fourier_smulLeftCLM_fourierChar_inner`: modulation by `𝐞 ⟪·, c⟫` translates the
+  Fourier transform by `c`.
 * `SchwartzMap.fourierMultiplierCLM_compSubConstCLM`: Fourier multipliers commute with
   translations.
 * `SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply`,
@@ -491,6 +494,15 @@ theorem fourier_compSubConstCLM_apply (u : 𝓢(E, F)) (a ξ : E) :
     𝓕 (u.compSubConstCLM ℂ a) ξ = 𝐞 (-⟪a, ξ⟫) • 𝓕 u ξ := by
   rw [fourier_coe, fourier_coe, funext (compSubConstCLM_apply u a),
     TauCeti.fourier_comp_sub_const]
+
+/-- The Fourier transform turns modulation into translation: multiplying by the plane wave
+`𝐞 ⟪·, c⟫` translates the transform by `c`, `𝓕 (𝐞 ⟪·, c⟫ • u) = (𝓕 u) (· - c)`. -/
+theorem fourier_smulLeftCLM_fourierChar_inner (c : E) (u : 𝓢(E, F)) :
+    𝓕 (smulLeftCLM F (fun x ↦ (𝐞 ⟪x, c⟫ : ℂ)) u) = (𝓕 u).compSubConstCLM ℂ c := by
+  ext ξ
+  rw [compSubConstCLM_apply, fourier_coe, fourier_coe,
+    smulLeftCLM_apply (Real.hasTemperateGrowth_fourierChar_inner c)]
+  exact TauCeti.fourier_fourierChar_smul (u : E → F) c ξ
 
 /-- Translating a Schwartz function does not change the support of its Fourier transform. -/
 theorem support_fourier_compSubConstCLM (u : 𝓢(E, F)) (a : E) :

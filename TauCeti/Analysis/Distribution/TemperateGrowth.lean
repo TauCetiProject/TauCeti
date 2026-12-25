@@ -87,6 +87,9 @@ have temperate growth.
   have temperate growth.
 * `TauCeti.hasTemperateGrowth_mul_norm_sq_add_rpow`: so does `x ↦ (a ‖x‖ ^ 2 + c) ^ r` for
   `0 ≤ a` and `0 < c`.
+* `Function.hasTemperateGrowth_sub_const`, `Function.hasTemperateGrowth_add_const`,
+  `Function.hasTemperateGrowth_neg`, `Function.hasTemperateGrowth_const_smul`: translations,
+  the reflection and scalar dilations have temperate growth.
 * `Function.hasTemperateGrowth_log_one_add_norm_sq`: `x ↦ log (1 + ‖x‖ ^ 2)` has temperate growth.
 * `Function.hasTemperateGrowth_norm_sub_pow`: `y ↦ ‖x - y‖ ^ (2N)` has temperate growth.
 * `Function.hasTemperateGrowth_inv_add_mul_I`, `Function.hasTemperateGrowth_inv_sub_mul_I`:
@@ -433,6 +436,28 @@ theorem Function.HasTemperateGrowth.exists_norm_iteratedFDeriv_abs_det_fderiv_sy
         (by exact_mod_cast le_top)) ⟨C, fun y ↦ by simpa using hC y⟩
 
 namespace Function
+
+section AffineMaps
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Subtracting a fixed vector, `x ↦ x - y`, has temperate growth. -/
+theorem hasTemperateGrowth_sub_const (y : V) : (fun x : V ↦ x - y).HasTemperateGrowth :=
+  (ContinuousLinearMap.id ℝ V).hasTemperateGrowth.sub (.const y)
+
+/-- Adding a fixed vector, `x ↦ x + y`, has temperate growth. -/
+theorem hasTemperateGrowth_add_const (y : V) : (fun x : V ↦ x + y).HasTemperateGrowth :=
+  (ContinuousLinearMap.id ℝ V).hasTemperateGrowth.add (.const y)
+
+/-- The reflection `x ↦ -x` has temperate growth. -/
+theorem hasTemperateGrowth_neg : (fun x : V ↦ -x).HasTemperateGrowth :=
+  (-ContinuousLinearMap.id ℝ V).hasTemperateGrowth
+
+/-- The scalar dilation `x ↦ a • x` has temperate growth, for every `a : ℝ`, including `a = 0`. -/
+theorem hasTemperateGrowth_const_smul (a : ℝ) : (fun x : V ↦ a • x).HasTemperateGrowth :=
+  (a • ContinuousLinearMap.id ℝ V).hasTemperateGrowth
+
+end AffineMaps
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 

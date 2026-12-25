@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
-public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 
 /-!
-# Fourier multipliers commute with translations
+# Translation and reflection of tempered distributions and their Fourier rules
 
 For `a ∈ E`, the translation `T ↦ T (· + a)` of tempered distributions is the pullback
 `TemperedDistribution.compCLM` along the bijection `Equiv.addRight a`, `x ↦ x + a`. It acts on a
@@ -31,27 +32,55 @@ commute with translations (`TemperedDistribution.littlewoodPaleyBlock_compCLM_ad
 preserves every `Lᵖ` norm, translations are isometries of the Besov spaces built from these blocks
 (`TauCeti.BesovSpace.norm_translateEquiv_apply`).
 
+In the notation of distribution theory, the translate of `u` by `y` is `τ_y u = u (· - y)`, the
+pullback along `x ↦ x - y` (`TemperedDistribution.translate`), and the reflection is
+`R u = u (-·)`, the pullback along `x ↦ -x` (`TemperedDistribution.reflect`); on functions of
+temperate growth both are composition with the map. They satisfy `τ_y δ_x = δ_{x + y}` and
+`R δ_x = δ_{-x}`. With the Fourier transform `𝓕 f ξ = ∫ e^{-2πi ⟪x, ξ⟫} f x dx` they obey
+
+* the translation rule `𝓕 (τ_y u) = e^{-2πi ⟪y, ξ⟫} 𝓕 u`
+  (`TemperedDistribution.fourier_translate`),
+* the modulation rule `𝓕 (e^{2πi ⟪x, y⟫} u) = τ_y 𝓕 u`
+  (`TemperedDistribution.fourier_smulLeftCLM_exp_inner`), and
+* the reflection rule `𝓕 (R u) = R (𝓕 u)` (`TemperedDistribution.fourier_reflect`), the case of the
+  linear isometry `x ↦ -x` of `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv`
+  (`TemperedDistribution.reflect_eq`).
+
+These are the transposes of the corresponding identities for Schwartz functions, of which the
+modulation identity is `SchwartzMap.fourier_smulLeftCLM_fourierChar_inner`. The translation,
+modulation and reflection rules follow B. Braams, `lean-SFIT`, files
+`SFIT/Fourier/Basic/Distribution.lean` and `SFIT/Fourier/Distribution.lean`
+(<https://github.com/bjbraams/lean-SFIT>).
+
 ## Main declarations
 
 * `TemperedDistribution.fourierMultiplierCLM_compCLM_addRight`: Fourier multipliers commute with
   translations.
+* `TemperedDistribution.translate`, `TemperedDistribution.reflect`: translation and reflection.
+* `TemperedDistribution.fourier_translate`, `TemperedDistribution.fourier_smulLeftCLM_exp_inner`,
+  `TemperedDistribution.fourier_reflect`: the translation, modulation and reflection rules.
 
 ## References
 
 * H. Bahouri, J.-Y. Chemin, R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
   Equations*, Springer, 2011, §2.2.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer, 2014, Definition 2.3.11 (p. 124)
+  and Proposition 2.3.22 (p. 130).
 -/
 
-public section
+public noncomputable section
 
 open FourierTransform
-open scoped SchwartzMap
+open scoped SchwartzMap Real RealInnerProductSpace
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F : Type*}
 
 namespace TemperedDistribution
 
-variable [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+section Multiplier
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- **Fourier multipliers commute with translations**: for every symbol `g`, the Fourier multiplier
 `T_g` satisfies `T_g (T (· + a)) = (T_g T) (· + a)`. A symbol without temperate growth gives the
@@ -66,5 +95,138 @@ theorem fourierMultiplierCLM_compCLM_addRight (g : E → ℂ) (a : E)
   by_cases hg : g.HasTemperateGrowth
   · rw [SchwartzMap.fourier_smulLeftCLM_fourierInv_compSubConstCLM hg]
   · simp [TauCeti.smulLeftCLM_of_not_hasTemperateGrowth hg]
+
+end Multiplier
+
+/-! ### Translation and reflection -/
+
+section Operations
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section TVS
+
+variable [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul ℂ F]
+
+variable (F) in
+/-- The **translation** `τ_y u = u (· - y)` of tempered distributions, the pullback
+`TemperedDistribution.compCLM` along `x ↦ x - y`. It acts on test functions by
+`(τ_y u) f = u (f (· + y))` (`TemperedDistribution.translate_apply_apply`), and on a function of
+temperate growth it is composition with `x ↦ x - y`. -/
+def translate (y : E) : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
+  compCLM F (Equiv.subRight y) (Function.hasTemperateGrowth_sub_const y)
+    (Function.hasTemperateGrowth_add_const y)
+
+variable (F) in
+/-- The **reflection** `R u = u (-·)` of tempered distributions, the pullback
+`TemperedDistribution.compCLM` along `x ↦ -x`. -/
+def reflect : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
+  compCLM F (Equiv.neg E) Function.hasTemperateGrowth_neg Function.hasTemperateGrowth_neg
+
+/-- The translation is the pullback along `x ↦ x - y`. -/
+theorem translate_def (y : E) :
+    translate F y = compCLM F (Equiv.subRight y) (Function.hasTemperateGrowth_sub_const y)
+      (Function.hasTemperateGrowth_add_const y) := (rfl)
+
+/-- The reflection is the pullback along `x ↦ -x`. -/
+theorem reflect_def :
+    reflect F = compCLM F (Equiv.neg E) Function.hasTemperateGrowth_neg
+      Function.hasTemperateGrowth_neg := (rfl)
+
+/-- The reflection `R u` of `u` is the pullback along the linear isometry `x ↦ -x`, so its Fourier
+transform is computed by `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv`. -/
+theorem reflect_eq :
+    reflect F = compCLMOfContinuousLinearEquiv F
+      (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv := by
+  rw [← compCLM_toEquiv]
+  -- Both pullbacks are taken along the same bijection `x ↦ -x`.
+  rfl
+
+variable [FiniteDimensional ℝ E]
+
+/-- Reflecting twice gives back the distribution. -/
+@[simp]
+theorem reflect_reflect (u : 𝓢'(E, F)) : reflect F (reflect F u) = u := by
+  rw [reflect_def]
+  exact compCLM_symm_compCLM (φ := Equiv.neg E) _ _ _ u
+
+/-- The translate `τ_y u` acts on a test function `f` by `(τ_y u) f = u (f (· + y))`. -/
+@[simp]
+theorem translate_apply_apply (y : E) (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    translate F y u f = u (f.compSubConstCLM ℂ (-y)) := by
+  refine (compCLM_apply_apply _ _ u f).trans (congrArg u ?_)
+  ext x
+  have h : (⇑(Equiv.subRight y).symm : E → E) = fun z ↦ z + y :=
+    funext fun z ↦ Equiv.subRight_symm_apply y z
+  refine (SchwartzMap.pushforwardCLM_apply ℂ _ _ f x).trans ?_
+  simp [h, sub_eq_add_neg, ContinuousLinearMap.det]
+
+end TVS
+
+variable [FiniteDimensional ℝ E]
+
+/-- The translate of the point mass at `x` by `y` is the point mass at `x + y`. -/
+@[simp]
+theorem translate_delta (y x : E) : translate ℂ y (delta x) = delta (x + y) := by
+  ext f
+  simp [sub_eq_add_neg]
+
+/-- The reflection of the point mass at `x` is the point mass at `-x`. -/
+@[simp]
+theorem reflect_delta (x : E) : reflect ℂ (delta x) = delta (-x) := by
+  ext f
+  have h : (⇑(Equiv.neg E).symm : E → E) = ⇑((-1 : ℝ) • ContinuousLinearMap.id ℝ E) :=
+    funext fun z ↦ by simp
+  refine (compCLM_apply_apply _ _ _ f).trans ?_
+  rw [delta_apply, delta_apply]
+  refine (SchwartzMap.pushforwardCLM_apply ℂ _ _ f x).trans ?_
+  rw [h, ContinuousLinearMap.fderiv, ContinuousLinearMap.det]
+  simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id, LinearMap.det_smul,
+    LinearMap.det_id]
+  simp
+
+end Operations
+
+/-! ### The Fourier rules -/
+
+section Rules
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **The translation rule**: `𝓕 (τ_y u) = e^{-2πi ⟪y, ξ⟫} 𝓕 u`. -/
+theorem fourier_translate (y : E) (u : 𝓢'(E, F)) :
+    𝓕 (translate F y u) =
+      smulLeftCLM F (fun ξ ↦ Complex.exp (-(2 * π * Complex.I * inner ℝ y ξ))) (𝓕 u) := by
+  have hχ : (fun ξ : E ↦ Complex.exp (-(2 * π * Complex.I * inner ℝ y ξ))) =
+      fun ξ ↦ (𝐞 ⟪ξ, -y⟫ : ℂ) := by
+    ext ξ
+    rw [Real.fourierChar_eq_exp_two_pi_I_mul, inner_neg_right, real_inner_comm]
+    push_cast
+    ring_nf
+  ext f
+  rw [fourier_apply, translate_apply_apply, smulLeftCLM_apply_apply, fourier_apply, hχ,
+    SchwartzMap.fourier_smulLeftCLM_fourierChar_inner]
+
+/-- **The modulation rule**: `𝓕 (e^{2πi ⟪x, y⟫} u) = τ_y 𝓕 u`. -/
+theorem fourier_smulLeftCLM_exp_inner (y : E) (u : 𝓢'(E, F)) :
+    𝓕 (smulLeftCLM F (fun x ↦ Complex.exp (2 * π * Complex.I * inner ℝ x y)) u) =
+      translate F y (𝓕 u) := by
+  ext f
+  rw [fourier_apply, smulLeftCLM_apply_apply, translate_apply_apply, fourier_apply]
+  congr 1
+  ext ξ
+  rw [SchwartzMap.smulLeftCLM_apply_apply (by simpa only [Real.fourierChar_eq_exp_two_pi_I_mul]
+      using Real.hasTemperateGrowth_fourierChar_inner y),
+    SchwartzMap.fourier_compSubConstCLM_apply, ← Real.fourierChar_eq_exp_two_pi_I_mul,
+    inner_neg_left, neg_neg, real_inner_comm, Circle.smul_def]
+
+/-- **The reflection rule**: `𝓕 (R u) = R (𝓕 u)`. -/
+theorem fourier_reflect (u : 𝓢'(E, F)) : 𝓕 (reflect F u) = reflect F (𝓕 u) := by
+  rw [reflect_eq]
+  exact fourier_compCLMOfContinuousLinearEquiv _ u
+
+end Rules
 
 end TemperedDistribution
