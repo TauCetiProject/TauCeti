@@ -30,7 +30,7 @@ pattern (`SimpleGraph.exists_posDef_completion_isGreatest_det`). No condition on
   inequality of arithmetic and geometric means for the eigenvalues of `F^(-1/2) B F^(-1/2)`,
   `det B < det F` unless `B = F`. This also gives uniqueness.
 * *Maximal determinant implies vanishing inverse*
-  (`SimpleGraph.inv_apply_eq_zero_of_forall_re_det_le`). If `E` is Hermitian and supported at the
+  (`Matrix.PosDef.inv_apply_eq_zero_of_forall_re_det_le`). If `E` is Hermitian and supported at the
   positions `(i, j)` and `(j, i)` off the pattern, then `F + t E` is a completion, positive
   definite for small real `t`. By Jacobi's formula the derivative of its determinant at `t = 0` is
   `det F · tr (F⁻¹ E)`, which is `2 det F · |F⁻¹ i j|²` for a suitable `E`.
@@ -47,7 +47,7 @@ entropy, and the zeros of `F⁻¹` are conditional independences.
 * `SimpleGraph.exists_posDef_completion_isGreatest_det`: existence, uniqueness and the
   characterization by the inverse of the **maximum-determinant completion**.
 * `SimpleGraph.IsPatternCompletion.re_det_lt_of_inv_apply_eq_zero` and
-  `SimpleGraph.inv_apply_eq_zero_of_forall_re_det_le`: the two halves of the characterization.
+  `Matrix.PosDef.inv_apply_eq_zero_of_forall_re_det_le`: the two halves of the characterization.
 
 ## References
 
@@ -101,7 +101,7 @@ theorem IsPatternCompletion.re_det_lt_of_inv_apply_eq_zero (h : G.IsPatternCompl
 /-- **The inverse of a completion of largest determinant vanishes off the pattern.** If `F` is
 positive definite and no positive definite matrix that agrees with `F` on the pattern `G` has a
 larger determinant, then `F⁻¹ i j = 0` for all `i ≠ j` not adjacent in `G`. -/
-theorem inv_apply_eq_zero_of_forall_re_det_le (hF : F.PosDef)
+theorem _root_.Matrix.PosDef.inv_apply_eq_zero_of_forall_re_det_le (hF : F.PosDef)
     (hmax : ∀ B : Matrix V V 𝕜, B.PosDef → G.IsPatternCompletion F B →
       RCLike.re B.det ≤ RCLike.re F.det)
     {i j : V} (hij : i ≠ j) (hadj : ¬G.Adj i j) : F⁻¹ i j = 0 := by
@@ -161,7 +161,7 @@ theorem exists_posDef_completion_isGreatest_det
     have := (RCLike.pos_iff.1 hB₀.det_pos).1.trans_le (hmax B₀ hB₀.posSemidef hB₀A)
     simp [h0] at this
   have hinv (i j : V) (hij : i ≠ j) (hadj : ¬G.Adj i j) : F⁻¹ i j = 0 :=
-    inv_apply_eq_zero_of_forall_re_det_le hFpos
+    hFpos.inv_apply_eq_zero_of_forall_re_det_le
       (fun B hB hBF ↦ hmax B hB.posSemidef (hFA.trans hBF)) hij hadj
   have hlt (B : Matrix V V 𝕜) (hB : B.PosDef) (hBA : G.IsPatternCompletion A B) (hne : B ≠ F) :
       RCLike.re B.det < RCLike.re F.det :=

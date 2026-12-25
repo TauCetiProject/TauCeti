@@ -223,12 +223,13 @@ theorem PosSemidef.exists_isUpperUnitriangular_eq_mul_diagonal_mul_conjTranspose
       U.IsUpperUnitriangular ∧ 0 ≤ d ∧ M = U * diagonal d * Uᴴ := by
   obtain ⟨L, d, hL, hL1, hd, hLd⟩ := (hM.submatrix (ofDual : ιᵒᵈ ≃ ι)).exists_LDL
   refine ⟨L.submatrix toDual toDual, d ∘ toDual,
-    (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ hL ?_, fun i ↦ hL1 _⟩, fun i ↦ hd _, ?_⟩
-  · exact hij
-  · have h := congrArg (·.submatrix (toDual : ι ≃ ιᵒᵈ) toDual) hLd
-    simpa only [submatrix_submatrix, ofDual_comp_toDual, submatrix_id_id,
-      ← submatrix_mul_equiv _ _ _ (toDual : ι ≃ ιᵒᵈ), submatrix_diagonal_equiv,
-      ← conjTranspose_submatrix] using h
+    (isUpperUnitriangular_iff _).2
+      ⟨fun i j hij ↦ hL (toDual_lt_toDual.2 (toDual_lt_toDual.2 hij)), fun i ↦ hL1 _⟩,
+    fun i ↦ hd _, ?_⟩
+  have h := congrArg (·.submatrix (toDual : ι ≃ ιᵒᵈ) toDual) hLd
+  simpa only [submatrix_submatrix, ofDual_comp_toDual, submatrix_id_id,
+    ← submatrix_mul_equiv _ _ _ (toDual : ι ≃ ιᵒᵈ), submatrix_diagonal_equiv,
+    ← conjTranspose_submatrix] using h
 
 /-- A monotone ring homomorphism that commutes with the stars maps positive-semidefinite matrices
 over a star-ordered field to positive-semidefinite matrices. -/
