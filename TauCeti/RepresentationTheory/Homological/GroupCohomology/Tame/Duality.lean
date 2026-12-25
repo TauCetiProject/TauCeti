@@ -37,7 +37,8 @@ of the arithmetic Frobenius, and `χ` is the cyclotomic character. So `A^∨(χ)
 * `TauCeti.TameCohomology.dualityMap`, `TauCeti.TameCohomology.bijective_dualityMap`: the
   endomorphism `P` and its bijectivity.
 * `TauCeti.TameCohomology.dualityEquiv`: the identifications of the terms.
-* `TauCeti.TameCohomology.tameDualityIso`: the duality isomorphism of complexes.
+* `TauCeti.TameCohomology.tameDualityIso`: the duality isomorphism of complexes, given by
+  `dualityEquiv` in each degree (`linearDualXEquiv_tameDualityIso_hom_f_apply`).
 * `TauCeti.TameCohomology.tameDualityIso_hom_naturality`: it is natural in the representation.
 
 ## References
@@ -122,8 +123,10 @@ theorem coprod_d₀_dualityMap (hF : (χ F : k) = q) (hτ : χ τ = 1) (n : Dual
         q * n x.1 - ∑ i ∈ Finset.range q, n ((ρ τ ^ i) x.1) := by
     rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl fun i _ ↦ hn i x.1]
     simp
-  simp only [dualityMap_apply, d₀_apply, d₁_apply, charTwist_apply, hF, hτ]
-  simp [Module.Dual.transpose_apply]
+  simp only [dualityMap_apply, d₀_apply, d₁_apply, charTwist_apply, hF, hτ, Units.val_one, one_smul,
+    dual_apply, inv_self_apply, Module.Dual.transpose_apply, LinearMap.coprod_apply,
+    LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply, map_add,
+    map_sub, map_neg, map_sum, smul_eq_mul, Finset.sum_sub_distrib]
   linear_combination hsum + hn q x.2
 
 /-- Let `n` be a pair of linear forms on `M`. The differential `d₁ n` of the tame complex of the
@@ -132,13 +135,14 @@ theorem d₁_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : �
     (n : Dual k M × Dual k M) (m : M) :
     d₁ q (ρ.dual.charTwist χ F) (ρ.dual.charTwist χ τ) n (ρ (F * τ) m) =
       -(n.1.coprod n.2) (dualityMap q (ρ F) (ρ τ) (d₀ (ρ F) (ρ τ) m)) := by
+  have hFτ : ρ (F * τ) m = ρ (τ ^ q) (ρ F m) := by rw [h, map_mul, mul_apply_eq_comp]
+  have hcancel {i : ℕ} (hi : i ≤ q) (x : M) :
+      ρ (τ ^ i)⁻¹ (ρ (τ ^ q) x) = ρ (τ ^ (q - i)) x := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← pow_mul_pow_sub τ hi, inv_mul_cancel_left]
   have hpow {i : ℕ} (hi : i ≤ q) (f : Dual k M) :
       (ρ.dual.charTwist χ τ ^ i) f (ρ (F * τ) m) = f (ρ (τ ^ (q - i)) (ρ F m)) := by
-    rw [← map_pow, charTwist_apply, map_pow, hτ, one_pow, Units.val_one, one_smul, dual_apply,
-      Module.Dual.transpose_apply, LinearMap.comp_apply, ← mul_apply_eq_comp, ← map_mul,
-      ← mul_apply_eq_comp, ← map_mul, h, pow_sub _ hi]
-    congr 3
-    group
+    rw [← map_pow, hFτ, ← hcancel hi]
+    simp [charTwist_apply, hτ, Module.Dual.transpose_apply]
   have hsum (f : Dual k M) : ∑ i ∈ Finset.range q, f (ρ (τ ^ (q - i)) (ρ F m)) =
       ∑ i ∈ Finset.range q, f (ρ τ ((ρ τ ^ i) (ρ F m))) := by
     rw [← Finset.sum_range_reflect]
@@ -161,7 +165,9 @@ theorem d₁_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : �
   rw [d₁_apply]
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.sum_apply]
   rw [hF', hpow le_rfl, Finset.sum_congr rfl fun i hi ↦ hpow (Finset.mem_range.1 hi).le n.1, hsum]
-  simp [dualityMap_apply]
+  simp only [map_mul, mul_apply_eq_comp, tsub_self, pow_zero, map_one, one_apply_eq_self, d₀_apply,
+    dualityMap_apply, LinearMap.coprod_apply, map_sub, map_neg, map_add, map_sum,
+    Finset.sum_sub_distrib]
   linear_combination hB
 
 end Representation
@@ -210,7 +216,7 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
     (x : (tameComplex h (Rep.twistedDual χ A)).X i) (y : (tameComplex h A).X j),
       dualityEquiv h hF A (i + 1) j ((Nat.add_right_comm i 1 j).trans hij)
           (((tameComplex h (Rep.twistedDual χ A)).d i (i + 1)).hom x) y =
-        ((2 : ℕ) + j : ℤ).negOnePow • dualityEquiv h hF A i (j + 1) hij x
+        (2 + j : ℤ).negOnePow • dualityEquiv h hF A i (j + 1) hij x
           (((tameComplex h A).d j (j + 1)).hom y)
   | 0, 1, _, n, x => by
     have key : dualityEquiv h hF A 1 1 rfl
@@ -220,7 +226,7 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
       exact (dualityEquiv_one_one_apply h hF A _ x).trans <|
         (coprod_d₀_dualityMap A.ρ hF hτ n x).trans <| (neg_neg _).symm.trans <|
           congrArg Neg.neg (dualityEquiv_zero_two_apply h hF A n _).symm
-    rw [show ((2 : ℕ) + (1 : ℕ) : ℤ).negOnePow = -1 from rfl, Units.neg_smul, one_smul]
+    rw [Int.negOnePow_odd _ (by decide), Units.neg_smul, one_smul]
     exact key
   | 1, 0, _, n, m => by
     have key : dualityEquiv h hF A 2 0 rfl
@@ -230,7 +236,7 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
       exact (dualityEquiv_two_zero_apply h hF A _ m).trans <|
         (neg_eq_iff_eq_neg.2 (d₁_dual_apply A.ρ h hF hτ n m)).trans
           (dualityEquiv_one_one_apply h hF A n _).symm
-    rw [show ((2 : ℕ) + (0 : ℕ) : ℤ).negOnePow = 1 from rfl, one_smul]
+    rw [Int.negOnePow_even _ (by decide), one_smul]
     exact key
   | 0, 0, h, _, _ | 0, _ + 2, h, _, _ | 1, _ + 1, h, _, _ | _ + 2, _, h, _, _ =>
     absurd h (by lia)
@@ -239,10 +245,26 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
 `χ F = q` and `χ τ = 1`. For a representation `A` on a finite module, the dual of the tame complex
 of `A` is the tame complex of `A^∨(χ)`, shifted by two. -/
 def tameDualityIso :
-    ((tameComplex h (Rep.twistedDual χ A)).extend ComplexShape.embeddingUpNat)⟦((2 : ℕ) : ℤ)⟧ ≅
+    ((tameComplex h (Rep.twistedDual χ A)).extend ComplexShape.embeddingUpNat)⟦(2 : ℤ)⟧ ≅
       CochainComplex.linearDual k ((tameComplex h A).extend ComplexShape.embeddingUpNat) :=
-  CochainComplex.extendShiftIsoLinearDual (fun _ ↦ isZero_tameComplex_X h A)
+  CochainComplex.extendShiftIsoLinearDual Nat.cast_ofNat (fun _ ↦ isZero_tameComplex_X h A)
     (fun _ ↦ isZero_tameComplex_X h _) (dualityEquiv h hF A) (dualityEquiv_comm h hF hτ A)
+
+/-- The duality isomorphism is given in degree `n` by the identification `dualityEquiv` of the term
+of degree `i = n + 2` of the tame complex of `A^∨(χ)` with the dual of the term of degree `j = -n`
+of the tame complex of `A`. -/
+theorem linearDualXEquiv_tameDualityIso_hom_f_apply {n m : ℤ} (hmn : m + n = 0) {i j : ℕ}
+    (hij : i + j = 2) (hi : ComplexShape.embeddingUpNat.f i = n + 2)
+    (hj : ComplexShape.embeddingUpNat.f j = m)
+    (x : (((tameComplex h (Rep.twistedDual χ A)).extend ComplexShape.embeddingUpNat)⟦(2 : ℤ)⟧).X n)
+    (y : ((tameComplex h A).extend ComplexShape.embeddingUpNat).X m) :
+    CochainComplex.linearDualXEquiv ((tameComplex h A).extend ComplexShape.embeddingUpNat) hmn
+        (((tameDualityIso h hF hτ A).hom.f n).hom x) y =
+      dualityEquiv h hF A i j hij
+        (((tameComplex h (Rep.twistedDual χ A)).extendXIso
+          ComplexShape.embeddingUpNat hi).hom.hom x)
+        (((tameComplex h A).extendXIso ComplexShape.embeddingUpNat hj).hom.hom y) :=
+  CochainComplex.linearDualXEquiv_extendShiftIsoLinearDual_hom_f_apply _ _ _ _ _ _ hij hi hj x y
 
 variable {A} {B : Rep.{u} k Γ} [Module.Finite k B] (φ : A ⟶ B)
 
@@ -279,10 +301,10 @@ representations to the transpose of the induced map of tame complexes. -/
 @[reassoc]
 theorem tameDualityIso_hom_naturality :
     (HomologicalComplex.extendMap (tameComplexMap h (Rep.twistedDualMap χ φ))
-        ComplexShape.embeddingUpNat)⟦((2 : ℕ) : ℤ)⟧' ≫ (tameDualityIso h hF hτ A).hom =
+        ComplexShape.embeddingUpNat)⟦(2 : ℤ)⟧' ≫ (tameDualityIso h hF hτ A).hom =
       (tameDualityIso h hF hτ B).hom ≫ linearHomComplexPrecomp k
         (HomologicalComplex.extendMap (tameComplexMap h φ) ComplexShape.embeddingUpNat) _ :=
-  CochainComplex.extendShiftIsoLinearDual_hom_naturality _ _ _ _ _ _ _ _ _ _
+  CochainComplex.extendShiftIsoLinearDual_hom_naturality _ _ _ _ _ _ _ _ _ _ _
     (dualityEquiv_naturality h hF φ)
 
 end Complex

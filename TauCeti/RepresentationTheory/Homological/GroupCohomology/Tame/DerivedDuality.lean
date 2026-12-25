@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basi
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DerivedCochains
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Duality
-import TauCeti.Algebra.Homology.Embedding.CochainComplex
-import TauCeti.GroupTheory.GraphOfGroups.Cyclic.BaumslagSolitar.Abelianization
 
 /-!
 # Duality for the derived cohomology of the tame group
@@ -25,10 +23,10 @@ projective over `k`,
 * if `q` is a unit of `k`, then `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(1))[2]`, naturally in `A`.
 
 Here `A^∨(1)` is the contragredient representation twisted by the character `χ` with `χ F = q` and
-`χ τ = 1`, which exists exactly when `q` is a unit. This is the tame part of local Tate duality: if
-`q` is the order of the residue field of a local field, then `Γ` is a dense subgroup of the tame
-quotient of the Weil group, `F` is a lift of the arithmetic Frobenius, and `χ` is the
-cyclotomic character.
+`χ τ = 1`, which exists exactly when `q` is a unit (`TauCeti.GraphOfGroups.exists_character_iff`).
+This is the tame part of local Tate duality: if `q` is the order of the residue field of a local
+field, then `Γ` is a dense subgroup of the tame quotient of the Weil group, `F` is a lift of the
+arithmetic Frobenius, and `χ` is the cyclotomic character.
 
 Both statements are proved with the tame complex `A → A × A → A`, a bounded complex of finite
 projective modules that computes `RΓ(Γ, A)` (`tameComplexIsoDerivedCochains`). Its dual is computed
@@ -40,9 +38,8 @@ by the linear dual complex, and the latter is the shifted tame complex of `A^∨
 * `TauCeti.TameCohomology.tameComplexIsoDerivedCochains`: the tame complex computes `RΓ(Γ, A)`.
 * `TauCeti.TameCohomology.isPerfect_derivedCochains`: `RΓ(Γ, A)` is perfect.
 * `TauCeti.TameCohomology.derivedDualityIso`, `derivedDualityIso_hom_naturality`: the natural
-  isomorphism `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(χ))[2]`.
-* `TauCeti.TameCohomology.exists_character_iff`: the character `χ` exists exactly when `q` is a
-  unit.
+  isomorphism `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(χ))[2]`; `derivedDualityIso_hom` expresses it through the
+  duality of tame complexes.
 
 ## References
 
@@ -54,7 +51,7 @@ public section
 
 noncomputable section
 
-universe u w
+universe u v w w'
 
 open CategoryTheory DerivedCategory Limits Opposite ComplexShape
 
@@ -64,35 +61,21 @@ open DerivedDeRham GraphOfGroups TauCeti.groupCohomology
 
 section Complex
 
-variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ} {F τ : Γ} (h : F * τ = τ ^ q * F)
-  (A : Rep.{u} k Γ)
+variable {k : Type u} {Γ : Type v} [CommRing k] [Monoid Γ] {q : ℕ} {F τ : Γ}
+  (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ)
 
 /-- The tame complex of a representation on a projective module, extended by zero to a complex
 indexed by `ℤ`, is K-projective: it is a bounded complex of projective modules. -/
 instance isKProjective_extend_tameComplex [Module.Projective k A] :
     CochainComplex.IsKProjective ((tameComplex h A).extend embeddingUpNat) :=
-  have := CochainComplex.isStrictlyLE_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X h A
-  CochainComplex.isKProjective_of_projective _ (2 : ℕ)
+  CochainComplex.isKProjective_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X h A
 
 /-- The tame complex of a representation on a finite projective module represents a perfect
 complex. -/
-theorem isPerfect_Q_obj_extend_tameComplex [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+theorem isPerfect_Q_obj_extend_tameComplex [HasDerivedCategory.{w'} (ModuleCat.{w} k)]
     [Module.Finite k A] [Module.Projective k A] :
-    IsPerfect k (Q.obj ((tameComplex h A).extend embeddingUpNat)) := by
-  have hX (i : ℤ) : Module.Finite k (((tameComplex h A).extend embeddingUpNat).X i) ∧
-      Module.Projective k (((tameComplex h A).extend embeddingUpNat).X i) := by
-    by_cases hi : ∃ n, embeddingUpNat.f n = i
-    · obtain ⟨n, hn⟩ := hi
-      let e := ((tameComplex h A).extendXIso embeddingUpNat hn).toLinearEquiv.symm
-      exact ⟨.equiv e, .of_equiv e⟩
-    · have := ModuleCat.subsingleton_of_isZero
-        ((tameComplex h A).isZero_extend_X embeddingUpNat i fun n hn ↦ hi ⟨n, hn⟩)
-      exact ⟨inferInstance, inferInstance⟩
-  have := fun i ↦ (hX i).1
-  have := fun i ↦ (hX i).2
-  exact CochainComplex.isPerfect_Q_obj _ ((CochainComplex.bounded_iff _ _).2 ⟨0, (2 : ℕ),
-    inferInstance, CochainComplex.isStrictlyLE_extend_embeddingUpNat fun _ ↦
-      isZero_tameComplex_X h A⟩)
+    IsPerfect k (Q.obj ((tameComplex h A).extend embeddingUpNat)) :=
+  CochainComplex.isPerfect_Q_obj_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X h A
 
 end Complex
 
@@ -100,14 +83,6 @@ section Group
 
 variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ}
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ)
-
-/-- The character `χ` of the tame group with `χ F = q` and `χ τ = 1`, by which the dual is twisted,
-exists exactly when `q` is a unit. -/
-theorem exists_character_iff :
-    (∃ χ : Γ →* kˣ, (χ (e (.of true)) : k) = q ∧ χ (e (.of false)) = 1) ↔ IsUnit (q : k) := by
-  refine ⟨fun ⟨χ, hF, _⟩ ↦ hF ▸ (χ _).isUnit, fun hq ↦ ?_⟩
-  refine ⟨((baumslagSolitarRelatorHomEquiv q 1 kˣ).symm (1, hq.unit)).comp e.symm.toMonoidHom,
-    ?_, ?_⟩ <;> simp
 
 variable [HasDerivedCategory.{w} (ModuleCat.{u} k)] (A : Rep.{u} k Γ)
 
@@ -122,6 +97,14 @@ def tameComplexIsoDerivedCochains :
       (derivedCochainsFunctor k Γ).obj A :=
   let f := HomologicalComplex.extendMap (tameComplexToCochains e A) embeddingUpNat
   @asIso _ _ _ _ (Q.map f) (isIso_Q_map_extendMap_tameComplexToCochains e A)
+
+/-- The isomorphism `tameComplexIsoDerivedCochains` is induced by the comparison of the tame complex
+with the inhomogeneous cochains. -/
+@[simp]
+theorem tameComplexIsoDerivedCochains_hom :
+    (tameComplexIsoDerivedCochains e A).hom =
+      Q.map (HomologicalComplex.extendMap (tameComplexToCochains e A) embeddingUpNat) :=
+  (rfl)
 
 variable {A} {B : Rep.{u} k Γ} (φ : A ⟶ B)
 
@@ -152,12 +135,25 @@ projective module over a commutative ring `k`, and let `χ` be the character wit
 `χ τ = 1`. Then the dual of `RΓ(Γ, A)` is `RΓ(Γ, A^∨(χ))[2]`. -/
 def derivedDualityIso [Module.Finite k A] [Module.Projective k A] :
     (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k Γ).obj A)) ≅
-      ((derivedCochainsFunctor k Γ).obj (Rep.twistedDual χ A))⟦((2 : ℕ) : ℤ)⟧ :=
+      ((derivedCochainsFunctor k Γ).obj (Rep.twistedDual χ A))⟦(2 : ℤ)⟧ :=
   (derivedCoefficientDual k).mapIso (tameComplexIsoDerivedCochains e A).op ≪≫
     derivedCoefficientDualQObjIso k _ ≪≫
     Q.mapIso (tameDualityIso (of_true_mul_of_false e) hF hτ A).symm ≪≫
-    (Q.commShiftIso ((2 : ℕ) : ℤ)).app _ ≪≫
-    (shiftFunctor _ ((2 : ℕ) : ℤ)).mapIso (tameComplexIsoDerivedCochains e _)
+    (Q.commShiftIso (2 : ℤ)).app _ ≪≫
+    (shiftFunctor _ (2 : ℤ)).mapIso (tameComplexIsoDerivedCochains e _)
+
+variable (A) in
+/-- The duality isomorphism of derived cohomology is the inverse of the duality isomorphism
+`tameDualityIso` of tame complexes, under the identifications of `RΓ(Γ, -)` with the tame complex
+and of the derived dual of the tame complex with its linear dual complex. -/
+theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
+    (derivedDualityIso e A hF hτ).hom =
+      (derivedCoefficientDual k).map (tameComplexIsoDerivedCochains e A).hom.op ≫
+        (derivedCoefficientDualQObjIso k _).hom ≫
+          Q.map (tameDualityIso (of_true_mul_of_false e) hF hτ A).inv ≫
+            (Q.commShiftIso (2 : ℤ)).hom.app _ ≫
+              (tameComplexIsoDerivedCochains e (Rep.twistedDual χ A)).hom⟦(2 : ℤ)⟧' :=
+  (rfl)
 
 /-- **Tate duality for the tame group is natural** in the representation. -/
 @[reassoc]
@@ -166,9 +162,9 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
     (derivedCoefficientDual k).map ((derivedCochainsFunctor k Γ).map φ).op ≫
         (derivedDualityIso e A hF hτ).hom =
       (derivedDualityIso e B hF hτ).hom ≫
-        ((derivedCochainsFunctor k Γ).map (Rep.twistedDualMap χ φ))⟦((2 : ℕ) : ℤ)⟧' := by
+        ((derivedCochainsFunctor k Γ).map (Rep.twistedDualMap χ φ))⟦(2 : ℤ)⟧' := by
   let h := of_true_mul_of_false e
-  let S := shiftFunctor (DerivedCategory (ModuleCat.{u} k)) ((2 : ℕ) : ℤ)
+  let S := shiftFunctor (DerivedCategory (ModuleCat.{u} k)) (2 : ℤ)
   -- The five squares for the five isomorphisms in the definition of the duality isomorphism.
   have s₁ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e φ)).flip.op.map
     (derivedCoefficientDual k)
@@ -177,9 +173,10 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
   have s₃ := (CommSq.horiz_inv (f := tameDualityIso h hF hτ B) (i := tameDualityIso h hF hτ A)
     (CommSq.mk (tameDualityIso_hom_naturality h hF hτ φ).symm)).map Q
   have s₄ := CommSq.mk (Q.commShiftIso_hom_naturality (HomologicalComplex.extendMap
-    (tameComplexMap h (Rep.twistedDualMap χ φ)) embeddingUpNat) ((2 : ℕ) : ℤ)).symm
+    (tameComplexMap h (Rep.twistedDualMap χ φ)) embeddingUpNat) (2 : ℤ)).symm
   have s₅ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e
     (Rep.twistedDualMap χ φ)).symm).map S
+  rw [derivedDualityIso_hom, derivedDualityIso_hom]
   exact (s₁.horiz_comp (s₂.horiz_comp (s₃.horiz_comp (s₄.horiz_comp s₅)))).w.symm
 
 end Group

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.LinearYoneda
 
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Homotopy
 
 /-!
@@ -17,6 +18,9 @@ A morphism in the derived category from a K-projective complex can be represente
 chain map. This is the chain-level form of Mathlib's
 `CochainComplex.IsKProjective.Qh_map_bijective`, and lets one form mapping cones of derived
 morphisms using specified projective models.
+
+A complex of projective objects indexed by `ℕ` that is zero in large degrees, extended by zero to a
+complex indexed by `ℤ`, is K-projective (`CochainComplex.isKProjective_extend_embeddingUpNat`).
 
 A quasi-isomorphism between `ℕ`-graded chain complexes of projective objects is a chain homotopy
 equivalence (Mathlib's `ChainComplex.quasiIso_iff_of_projective`), with forward map the given
@@ -49,6 +53,15 @@ theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
   simp
 
 end CochainComplex.IsKProjective
+
+/-- The extension by zero to `ℤ` of a cochain complex of projective objects that is zero above
+degree `n` is K-projective. -/
+theorem CochainComplex.isKProjective_extend_embeddingUpNat {C : Type*} [Category* C] [Abelian C]
+    {K : CochainComplex C ℕ} [∀ i, Projective (K.X i)] {n : ℕ}
+    (hK : ∀ i, n < i → Limits.IsZero (K.X i)) :
+    IsKProjective (K.extend ComplexShape.embeddingUpNat) :=
+  have := isStrictlyLE_extend_embeddingUpNat hK
+  isKProjective_of_projective _ n
 
 namespace ChainComplex
 

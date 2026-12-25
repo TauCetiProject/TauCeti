@@ -256,18 +256,13 @@ theorem linearYonedaObjIsoTameComplex_hom_naturality :
     (projectiveResolution k e).complex.linearYonedaObjMap k φ ≫
         (linearYonedaObjIsoTameComplex e B).hom =
       (linearYonedaObjIsoTameComplex e A).hom ≫ tameComplexMap (of_true_mul_of_false e) φ := by
-  have hφ := (projectiveResolution k e).complex.linearYonedaObjMap_f_hom_apply k φ
+  have hφ (n : ℕ) (g : ((projectiveResolution k e).complex.linearYonedaObj k A).X n) :=
+    (projectiveResolution k e).complex.linearYonedaObjMap_f_hom_apply k φ n g
   ext n : 1
   match n with
-  | 0 =>
+  | 0 | 1 | 2 =>
     exact ModuleCat.hom_ext (LinearMap.ext fun g ↦
-      congrArg ((linearYonedaObjIsoTameComplex e B).hom.f 0).hom (hφ 0 g))
-  | 1 =>
-    exact ModuleCat.hom_ext (LinearMap.ext fun g ↦
-      congrArg ((linearYonedaObjIsoTameComplex e B).hom.f 1).hom (hφ 1 g))
-  | 2 =>
-    exact ModuleCat.hom_ext (LinearMap.ext fun g ↦
-      congrArg ((linearYonedaObjIsoTameComplex e B).hom.f 2).hom (hφ 2 g))
+      congrArg ((linearYonedaObjIsoTameComplex e B).hom.f _).hom (hφ _ g))
   | n + 3 => exact (isZero_tameComplex_X _ B (by lia)).eq_of_tgt _ _
 
 /-- The inverse of the identification `Hom(P, A) ≅ tameComplex A` is natural in the representation

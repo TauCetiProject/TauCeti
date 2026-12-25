@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Exact
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -27,6 +28,9 @@ distinguished triangles. To construct the third finite model, a derived morphism
 bounded projective models is represented by a chain map, whose mapping cone again has finite
 projective terms. This is the elementary finite-model input to lifting and inverse-system
 arguments for perfect complexes.
+
+A complex of finite projective modules indexed by `ℕ` that is zero in large degrees becomes perfect
+after extension by zero to `ℤ` (`CochainComplex.isPerfect_Q_obj_extend_embeddingUpNat`).
 
 The cohomology of a perfect object is nonzero in only finitely many degrees
 (`TauCeti.DerivedDeRham.IsPerfect.finite_setOf_not_isZero_homology`), and, over a left
@@ -112,6 +116,25 @@ theorem isPerfect_Q_obj (P : CochainComplex (ModuleCat.{v} A) ℤ)
     (hP : CochainComplex.bounded _ P) [∀ i, Module.Finite A (P.X i)]
     [∀ i, Module.Projective A (P.X i)] : IsPerfect A (Q.obj P) :=
   ⟨P, hP, fun _ ↦ inferInstance, fun _ ↦ inferInstance, ⟨Iso.refl _⟩⟩
+
+/-- A cochain complex of finite projective modules indexed by `ℕ` that is zero above degree `n`,
+extended by zero to a complex indexed by `ℤ`, represents a perfect object. -/
+theorem isPerfect_Q_obj_extend_embeddingUpNat {K : CochainComplex (ModuleCat.{v} A) ℕ}
+    [∀ i, Module.Finite A (K.X i)] [∀ i, Module.Projective A (K.X i)] {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) :
+    IsPerfect A (Q.obj (K.extend ComplexShape.embeddingUpNat)) := by
+  have hX (i : ℤ) : Module.Finite A ((K.extend ComplexShape.embeddingUpNat).X i) ∧
+      Module.Projective A ((K.extend ComplexShape.embeddingUpNat).X i) := by
+    by_cases! hi : ∃ m, ComplexShape.embeddingUpNat.f m = i
+    · obtain ⟨m, hm⟩ := hi
+      let e := (K.extendXIso ComplexShape.embeddingUpNat hm).toLinearEquiv.symm
+      exact ⟨.equiv e, .of_equiv e⟩
+    · have := ModuleCat.subsingleton_of_isZero (K.isZero_extend_X _ i hi)
+      exact ⟨inferInstance, inferInstance⟩
+  have := fun i ↦ (hX i).1
+  have := fun i ↦ (hX i).2
+  exact isPerfect_Q_obj _ ((CochainComplex.bounded_iff _ _).2
+    ⟨0, n, inferInstance, isStrictlyLE_extend_embeddingUpNat hK⟩)
 
 end CochainComplex
 
