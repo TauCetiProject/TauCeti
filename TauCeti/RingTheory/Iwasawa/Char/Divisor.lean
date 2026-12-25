@@ -79,6 +79,8 @@ even without noetherianity.
 * `TauCeti.Iwasawa.charDivisor_quotient_span_singleton_eq_of_ord_eq`: a finitely supported
   function giving the local orders of `f` at height one in `ℕ` and zero elsewhere is the
   characteristic divisor of `A ⧸ (f)` over any commutative ring.
+* `TauCeti.Iwasawa.charDivisor_eq_of_forall_length_eq`: two modules with equal local lengths at
+  every prime of height one have the same characteristic divisor.
 * `TauCeti.Iwasawa.charDivisor_prod`: `div_A` is additive on products.
 * `TauCeti.Iwasawa.charDivisor_torsion_prod`, `TauCeti.Iwasawa.charDivisor_torsion_pi`: the
   divisor of the torsion submodule is additive on finite products of finitely generated modules.
@@ -159,6 +161,25 @@ theorem charDivisor_quotient_span_singleton_eq_of_ord_eq {f : A} {d : PrimeSpect
   funext 𝔭
   rw [localLength, ← h,
     𝔭.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
+
+/-- Two `A`-modules whose localizations at every prime of height one have the same length have the
+same characteristic divisor. -/
+theorem charDivisor_eq_of_forall_length_eq {N : Type*} [AddCommGroup N] [Module A N]
+    (h : ∀ 𝔭 : PrimeSpectrum A, 𝔭.asIdeal.height = 1 →
+      Module.length (Localization.AtPrime 𝔭.asIdeal) (LocalizedModule 𝔭.asIdeal.primeCompl M) =
+      Module.length (Localization.AtPrime 𝔭.asIdeal) (LocalizedModule 𝔭.asIdeal.primeCompl N)) :
+    charDivisor A M = charDivisor A N := by
+  have hloc : localLength A M = localLength A N := by
+    funext 𝔭
+    simp only [localLength]
+    split_ifs with hht
+    · rw [h 𝔭 hht]
+    · rfl
+  by_cases hf : (Function.support (localLength A M)).Finite
+  · rw [charDivisor, dite_eq_left hf, charDivisor, dite_eq_left (hloc ▸ hf)]
+    ext 𝔭
+    simp [Finsupp.ofSupportFinite_coe, hloc]
+  · rw [charDivisor, dite_eq_right hf, charDivisor, dite_eq_right (hloc ▸ hf)]
 
 /-- The characteristic divisor vanishes at primes whose height is not one. -/
 @[simp]
