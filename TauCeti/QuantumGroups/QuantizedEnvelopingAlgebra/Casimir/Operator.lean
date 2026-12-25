@@ -35,10 +35,15 @@ hypothesis is made.
 
 ## Main results
 
-* `IsPositiveLocallyFinite.hasFiniteSupport_casimirComponent_smul`: the sum `∑_γ Ω_γ m` is finite.
-* `TauCeti.QuantizedEnvelopingAlgebra.casimirOperator_apply_of_mem`: the formula for `Ω v`.
-* `TauCeti.QuantizedEnvelopingAlgebra.casimirOperator_apply_of_forall_e_smul_eq_zero`: the value
-  on a highest-weight vector.
+* `IsPositiveLocallyFinite.hasFiniteSupport_casimirComponent_smul`: if the positive half acts
+  locally finitely, then only finitely many `Ω_γ m` are nonzero. This holds for every `q ≠ 0` with
+  `qᵢ² ≠ 1` for all `i`.
+* `TauCeti.QuantizedEnvelopingAlgebra.casimirOperator_apply_of_mem`: the formula
+  `Ω v = q^(φ(λ)) ∑_γ Ω_γ v` for `v` of weight `λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.casimirOperator_apply_of_forall_e_smul_eq_zero`:
+  `Ω v = q^(φ(λ)) v` for `v` of weight `λ` killed by every `Eᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.casimirOperator_map`: `g (Ω m) = Ω (g m)` for a `U`-linear map
+  `g` between type-1 weight modules on which the positive half acts locally finitely.
 
 ## References
 
@@ -64,8 +69,8 @@ section Support
 variable {M : Type*} [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
   (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1)
 
-/-- If the positive half acts locally finitely, then only finitely many `Ω_γ` do not kill `m`, so
-the sum `∑_γ Ω_γ m` is finite. -/
+/-- Let `q ≠ 0` and `qᵢ² ≠ 1` for all `i`. If the positive half acts locally finitely, then only
+finitely many `Ω_γ` do not kill `m`, so the sum `∑_γ Ω_γ m` is finite. -/
 theorem IsPositiveLocallyFinite.hasFiniteSupport_casimirComponent_smul
     (hM : IsPositiveLocallyFinite D q M) (m : M) :
     (fun γ => casimirComponent hq hq2 γ • m).HasFiniteSupport :=
@@ -196,8 +201,8 @@ private theorem casimirAux_smul (u : U) (m : M) :
       nsmul_eq_mul, Nat.cast_ofNat, sub_add_cancel]
 
 /-- The **quantum Casimir operator** `Ω v = q^(φ(λ)) ∑_γ Ω_γ v` for `v` of weight `λ`, as a
-`U`-linear endomorphism of a type-1 weight module on which the positive half acts locally
-finitely. -/
+`U`-linear endomorphism of a type-1 weight module on which the positive half acts locally finitely.
+Here `q` is generic and `φ(λ) - φ(λ - αᵢ) = 2⟨λ, dᵢhᵢ⟩`. -/
 noncomputable def casimirOperator : M →ₗ[U] M where
   toFun := casimirAux hq hM hfin φ
   map_add' := map_add _
@@ -222,7 +227,8 @@ theorem casimirOperator_apply_of_forall_e_smul_eq_zero {lam : X} {m : M}
   rw [casimirOperator_apply_of_mem hq hM hfin hφ hm, finsum_eq_single _ 0 h,
     casimirComponent_zero, one_smul]
 
-/-- The quantum Casimir operators commute with `U`-linear maps. -/
+/-- The quantum Casimir operators for one `φ` commute with the `U`-linear maps between type-1 weight
+modules on which the positive half acts locally finitely. -/
 theorem casimirOperator_map {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (hN : IsTypeOneWeightModule D q N) (hfinN : IsPositiveLocallyFinite D q N)

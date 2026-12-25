@@ -32,8 +32,11 @@ quantum group pass from its components to their sum.
 * `Function.HasFiniteSupport.finsum_mul_finsum_eq_finsum_sum_antidiagonal`: the product of the sums
   of `F` and `G` is the sum of their Cauchy products.
 * `TauCeti.finsum_ite_le_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
-* `TauCeti.finsum_eq_of_telescope`: families that differ by `F ν - F (ν - κ)` for a finitely
-  supported `F` have the same sum.
+* `Function.HasFiniteSupport.ite_le_tsub`: the shift by `κ` of a finitely supported family is
+  finitely supported.
+* `TauCeti.finsum_eq_of_telescope`: if `a ν` is `b ν - b (ν - κ) + c (ν - κ)` for a finitely
+  supported `b`, where the terms at `ν - κ` are omitted unless `κ ≤ ν`, then `a` and `c` have the
+  same sum. No condition on the supports of `a` and `c` is needed.
 * `Finset.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
 -/
 
