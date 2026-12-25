@@ -152,8 +152,9 @@ theorem restrict_Iic_stieltjesMeasureIic (f : ι → F) (t : ι) :
 @[simp]
 theorem variation_stieltjesMeasureIic_Ioi (f : ι → F) (t : ι) :
     (stieltjesMeasureIic f t).variation (Ioi t) = 0 := by
-  rw [← restrict_Iic_stieltjesMeasureIic, variation_restrict measurableSet_Iic,
-    Measure.restrict_apply measurableSet_Ioi, Ioi_inter_Iic, Ioc_self, measure_empty]
+  rw [← compl_Iic]
+  exact (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Iic).1
+    (restrict_Iic_stieltjesMeasureIic f t)
 
 /-! ### Linearity in the function -/
 
@@ -317,12 +318,9 @@ theorem variation_stieltjesMeasureIic_compl_Ioc_bot (hf : LocallyBoundedVariatio
 /-- The Stieltjes vector measure of `f` up to `t` is carried by `(⊥, t]`. -/
 theorem restrict_Ioc_bot_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) :
-    (stieltjesMeasureIic f t).restrict (Ioc ⊥ t) = stieltjesMeasureIic f t := by
-  refine VectorMeasure.ext fun s hs ↦ ?_
-  rw [restrict_apply _ measurableSet_Ioc hs]
-  refine apply_eq_of_ae_eq (hs.inter measurableSet_Ioc) hs ?_
-  filter_upwards [hf.ae_mem_Ioc_variation_stieltjesMeasureIic hf_rc] with x hx
-  exact and_iff_left hx
+    (stieltjesMeasureIic f t).restrict (Ioc ⊥ t) = stieltjesMeasureIic f t :=
+  (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Ioc).2
+    (hf.variation_stieltjesMeasureIic_compl_Ioc_bot hf_rc)
 
 /-- The total variation of the Stieltjes vector measure of `f` up to `t` is the variation of `f` on
 `Iic t`. -/
