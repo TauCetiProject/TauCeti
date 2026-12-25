@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Module.Torsion.Powers
 
 /-!
 # Torsion in additive subgroups
@@ -112,19 +113,16 @@ theorem finite_torsionBy_mul {m n : ℕ} [Finite A[m]] [Finite A[n]] : Finite A[
     h ▸ (Set.toFinite _).preimage' fun b _ ↦ finite_setOf_nsmul_eq b
   exact hfin.to_subtype
 
-private theorem subsingleton_torsionBy_one : Subsingleton A[((1 : ℕ) : ℤ)] :=
-  ⟨fun x y ↦ Subtype.ext <| by
-    rw [(by simpa using torsionBy.nsmul_iff.1 x.property : (x : A) = 0),
-      (by simpa using torsionBy.nsmul_iff.1 y.property : (y : A) = 0)]⟩
-
-/-- Finiteness of `A[p]` gives finiteness of `A[p ^ k]` for every `k`. -/
+/-- Finiteness of `A[p]` gives finiteness of `A[p ^ k]` for every `k`: the case `I = (p)` of
+`Ideal.FG.finite_torsionBySet_pow`. -/
 theorem finite_torsionBy_pow {p : ℕ} [Finite A[p]] (k : ℕ) : Finite A[(p ^ k : ℕ)] := by
-  induction k with
-  | zero =>
-    rw [pow_zero]
-    have := subsingleton_torsionBy_one (A := A)
-    exact Finite.of_subsingleton
-  | succ k ih => rw [pow_succ]; exact finite_torsionBy_mul
+  have : Finite (Submodule.torsionBySet ℤ A (Ideal.span {(p : ℤ)})) := by
+    rw [Submodule.torsionBySet_ideal_span_singleton_eq]
+    exact ‹Finite A[p]›
+  have := Ideal.FG.finite_torsionBySet_pow (M := A) (Submodule.fg_span_singleton (p : ℤ)) k
+  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq] at this
+  rw [Nat.cast_pow]
+  exact this
 
 /-- `#A[m * n] ≤ #A[m] * #A[n]`, where `#` is `Nat.card`, so an infinite group counts as `0`. -/
 theorem natCard_torsionBy_mul_le (m n : ℕ) :
@@ -160,8 +158,8 @@ theorem natCard_torsionBy_mul_le (m n : ℕ) :
 theorem natCard_torsionBy_pow_le (p k : ℕ) : Nat.card A[(p ^ k : ℕ)] ≤ Nat.card A[p] ^ k := by
   induction k with
   | zero =>
-    have := subsingleton_torsionBy_one (A := A)
-    rw [pow_zero, pow_zero, Nat.card_of_subsingleton (0 : A[((1 : ℕ) : ℤ)])]
+    simp only [pow_zero, AddSubgroup.torsionBy, Nat.cast_one, Submodule.torsionBy_one,
+      Submodule.bot_toAddSubgroup, AddSubgroup.card_bot, le_refl]
   | succ k ih =>
     rw [pow_succ, pow_succ]
     exact (natCard_torsionBy_mul_le _ _).trans (Nat.mul_le_mul_right _ ih)

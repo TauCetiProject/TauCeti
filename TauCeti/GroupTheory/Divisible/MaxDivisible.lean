@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 public import TauCeti.GroupTheory.Divisible.Splitting
 public import Mathlib.GroupTheory.Exponent
+public import TauCeti.Algebra.Module.Torsion.Subgroup
 
 /-!
 # The maximal divisible subgroup of an abelian group
@@ -26,7 +27,10 @@ coefficients and to completions: it lies in the subgroup `div A = ⋂_{m ≥ 1} 
 (`TauCeti.AddCommGroup.divisibleSubgroup`). The file isolates the criterion used to identify it in
 computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every `k ≠ 0`, then
 `w A = Div(A) = div A`, and if moreover `A ⧸ w A` is cyclic of order `w` then
-`A ≃+ Div(A) × ℤ/w`.
+`A ≃+ Div(A) × ℤ/w`. A second criterion needs no counting: if every `A[q]`, `q` prime, is finite,
+then `div A` is divisible, hence equal to `Div(A)`. The solutions of `q • y = x` form a coset of
+`A[q]`, so finitely many moduli decide which of them lie in `div A`, and one of them lies in every
+`m A`.
 
 ## Main definitions
 
@@ -45,6 +49,9 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
 * `TauCeti.AddCommGroup.maxDivisible_le_divisibleSubgroup`: `Div(A) ≤ div A = ⋂_{m ≥ 1} m A`.
 * `TauCeti.AddCommGroup.range_nsmul_eq_maxDivisible`,
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
+* `TauCeti.AddCommGroup.isDivisible_divisibleSubgroup`,
+  `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup_of_finite_torsionBy`: if `A[q]` is
+  finite for every prime `q`, then `div A` is divisible, so `Div(A) = div A`.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
 * `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
@@ -317,6 +324,47 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod {w : ℕ} (hw : w ≠ 0)
   exact ⟨f.trans (AddEquiv.prodCongr (AddEquiv.refl _) hq)⟩
 
 end Multiples
+
+section FiniteTorsion
+
+open AddSubgroup
+
+/-- If `A[n]` is finite, every element of `div A` is `n` times an element of `div A`. -/
+theorem exists_mem_divisibleSubgroup_nsmul_eq {n : ℕ} [Finite A[n]] {x : A}
+    (hx : x ∈ divisibleSubgroup A) : ∃ y ∈ divisibleSubgroup A, n • y = x := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `A = A[0]` is finite, so `x` is a multiple of `#A`, hence zero.
+    have : Finite A := Finite.of_injective (fun x : A ↦ (⟨x, by simp⟩ : A[(0 : ℕ)]))
+      fun x y hxy ↦ congrArg Subtype.val hxy
+    obtain ⟨w, rfl⟩ := mem_divisibleSubgroup_iff.1 hx (Nat.card A) Nat.card_pos.ne'
+    exact ⟨0, zero_mem _, by simp⟩
+  -- Some modulus `m₀` decides which of the finitely many solutions of `n • y = x` lie in `div A`,
+  -- and a root of `x` of order `n * m₀` gives a solution in `m₀ A`.
+  obtain ⟨m₀, hm₀, h⟩ :=
+    exists_inter_range_nsmul_eq_inter_divisibleSubgroup (finite_setOf_nsmul_eq (n := n) x)
+  obtain ⟨w, hw⟩ := mem_divisibleSubgroup_iff.1 hx (n * m₀) (mul_ne_zero hn hm₀)
+  have hy : m₀ • w ∈ {y : A | n • y = x} ∩ (nsmulAddMonoidHom (α := A) m₀).range :=
+    ⟨by rw [Set.mem_ofPred_eq, smul_smul, hw],
+      AddMonoidHom.mem_range.2 ⟨w, nsmulAddMonoidHom_apply m₀ w⟩⟩
+  rw [h m₀ hm₀ dvd_rfl] at hy
+  exact ⟨m₀ • w, hy.2, hy.1⟩
+
+/-- **`div A` is divisible when every `A[q]` is finite.** If `A[q]` is finite for every prime `q`,
+then the subgroup `div A = ⋂_{m ≥ 1} m A` is divisible. In general `div A` need not be
+divisible. -/
+theorem isDivisible_divisibleSubgroup (h : ∀ q : ℕ, q.Prime → Finite A[q]) :
+    (divisibleSubgroup A).IsDivisible := isDivisible_def.2 fun _ hn x hx ↦
+  exists_mem_nsmul_eq_of_forall_prime (S := divisibleSubgroup A)
+    (fun q hq _ hy ↦ haveI := h q hq; exists_mem_divisibleSubgroup_nsmul_eq hy)
+    (Nat.pos_of_ne_zero hn) x hx
+
+/-- If `A[q]` is finite for every prime `q`, the maximal divisible subgroup of `A` is
+`div A = ⋂_{m ≥ 1} m A`. -/
+theorem maxDivisible_eq_divisibleSubgroup_of_finite_torsionBy
+    (h : ∀ q : ℕ, q.Prime → Finite A[q]) : maxDivisible A = divisibleSubgroup A :=
+  le_antisymm maxDivisible_le_divisibleSubgroup (isDivisible_divisibleSubgroup h).le_maxDivisible
+
+end FiniteTorsion
 
 section Ker
 
