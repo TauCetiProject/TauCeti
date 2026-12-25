@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.LineDeriv.Divergence
-import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Indicator
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -33,24 +32,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If the `C¹` function `u` vanishes on the frontier of `s`, then `u²` cut off along `s` is `C¹`,
-with derivative `2 u Du` on `s` and `0` off it. -/
-private theorem contDiff_fderiv_indicator_sq {u : E → ℝ} {s : Set E} (hu : ContDiff ℝ 1 u)
-    (h0 : ∀ x ∈ frontier s, u x = 0) :
-    ContDiff ℝ 1 (s.indicator fun x ↦ u x ^ 2) ∧
-      ∀ x, fderiv ℝ (s.indicator fun x ↦ u x ^ 2) x =
-        s.indicator (fun x ↦ (2 * u x) • fderiv ℝ u x) x := by
-  have hu₂ : ContDiff ℝ 1 fun x ↦ u x ^ 2 := hu.pow 2
-  have hd : (fderiv ℝ fun y ↦ u y ^ 2) = fun x ↦ (2 * u x) • fderiv ℝ u x := funext fun x ↦ by
-    rw [((hu.differentiable one_ne_zero x).hasFDerivAt.pow 2).fderiv]
-    simp
-  have h₀ (x : E) (hx : x ∈ frontier s) : u x ^ 2 = 0 := by rw [h0 x hx, zero_pow two_ne_zero]
-  have h₁ (x : E) (hx : x ∈ frontier s) : fderiv ℝ (fun y ↦ u y ^ 2) x = 0 := by
-    simp only [hd, h0 x hx, mul_zero, zero_smul]
-  refine ⟨hu₂.indicator_of_fderiv_eq_zero h₀ h₁, fun x ↦ ?_⟩
-  rw [((hu₂.differentiable one_ne_zero).hasFDerivAt_indicator h₀ h₁ x).fderiv, hd]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The pointwise bound on the mixed term `-2 a A(v)` for a functional `A` and a vector `v`. -/
 private theorem neg_two_mul_smul_apply_le (a : ℝ) (A : E →L[ℝ] ℝ) (v : E) :
     -(((2 * a) • A) v) ≤ ‖A‖ ^ 2 + ‖v‖ ^ 2 * a ^ 2 := by
@@ -72,8 +53,11 @@ theorem ContDiff.setIntegral_hardy_vectorField_le {u : E → ℝ} {F : E → E} 
     (h0 : ∀ x ∈ frontier s, u x = 0) (hF : ∀ x ∈ tsupport u ∩ closure s, ContDiffAt ℝ 1 F x) :
     ∫ x in s, (LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) - ‖F x‖ ^ 2) * u x ^ 2 ∂μ ≤
       ∫ x in s, ‖fderiv ℝ u x‖ ^ 2 ∂μ := by
-  obtain ⟨hw, hdw⟩ := contDiff_fderiv_indicator_sq hu h0
   set w : E → ℝ := s.indicator fun x ↦ u x ^ 2 with hw_def
+  have hw : ContDiff ℝ 1 w := hu.indicator_pow one_lt_two h0
+  have hdw (x : E) : fderiv ℝ w x = s.indicator (fun _ ↦ (2 * u x) • fderiv ℝ u x) x := by
+    have h := (hu.differentiable one_ne_zero x).hasFDerivAt.indicator_pow one_lt_two (h0 x)
+    simpa using h.fderiv
   have hK : IsCompact (tsupport u ∩ closure s) := hc.isCompact.inter_right isClosed_closure
   have hwK : tsupport w ⊆ tsupport u ∩ closure s := by
     refine closure_minimal (fun x hx ↦ ?_) hK.isClosed

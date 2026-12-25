@@ -59,7 +59,7 @@ theorem laplaceBeltrami_restrictOpenTangentSpace_real_eq_deriv_deriv
 /-- The squared gradient norm for the restricted Euclidean metric on an open
 subset of `ℝ` is the square of the ordinary derivative. -/
 theorem sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv
-    (U : Opens ℝ) {f : ℝ → ℝ} {x : U} :
+    (U : Opens ℝ) (f : ℝ → ℝ) (x : U) :
     let g := (riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
     let : RiemannianBundle (fun r : U ↦ TangentSpace 𝓘(ℝ) r) :=
       ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩

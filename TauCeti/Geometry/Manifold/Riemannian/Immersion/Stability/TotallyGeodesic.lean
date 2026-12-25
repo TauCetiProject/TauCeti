@@ -109,8 +109,7 @@ theorem isAmbientStable_continuousLinearMap (L : E →L[ℝ] F) :
 particular every linear subspace is stable. -/
 theorem isAmbientStable_linearIsometry (L : E →ₗᵢ[ℝ] F) :
     IsAmbientStable (I := 𝓘(ℝ, E)) ∇₀ L μ :=
-  isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
-    (immersionSecondFundamentalFormAt_linearIsometry L)
+  isAmbientStable_continuousLinearMap L.toContinuousLinearMap
 
 /-- The restriction of a linear map between Euclidean spaces to an open set is stable, for every
 measure on the open set. In particular every open subset of a linear subspace is stable. -/

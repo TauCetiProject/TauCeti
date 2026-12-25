@@ -55,7 +55,7 @@ theorem norm_sq_mgradient_cone
       (fun p : radiusDomain × M ↦ f (p.1, p.2)) (r, x) := hf.comp (r, x) h_prod
   rw [g.isWarpedProduct_cone.norm_sq_mgradient hf_restrict]
   have h_radial := sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv radiusDomain
-    (f := fun s ↦ f (s, x)) (x := r)
+    (fun s ↦ f (s, x)) r
   dsimp only at h_radial
   have h_bundle := ((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
     ).riemannianBundle_restrictOpenTangentSpace_eq radiusDomain

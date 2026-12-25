@@ -101,7 +101,7 @@ theorem isAmbientStrictlyStableWith_linearIsometry (L : E →ₗᵢ[ℝ] F) (hn 
   simp only [norm_mgradient_eq_norm_fderiv]
   rw [ambientTestWeightMass_linearIsometry, ofReal_integral_eq_lintegral_ofReal hG
     (.of_forall fun _ ↦ sq_nonneg _)]
-  rw [ENNReal.ofReal_pow hb.le] at h
+  rw [ENNReal.ofReal_pow hb.le, ← ENNReal.ofNNReal_toNNReal] at h
   exact_mod_cast h
 
 /-- **Strict stability of linear subspaces.** The image of a linear isometric embedding `L : E → F`

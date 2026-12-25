@@ -277,10 +277,6 @@ theorem immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal (L 
   -- The tangent spaces of `U` and of `E` at `x` are both `E`, and both sides are the zero form.
   rfl
 
-section LinearIsometry
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
 /-- A linear isometric embedding into a Euclidean space has vanishing second fundamental form. -/
 @[simp]
 theorem immersionSecondFundamentalFormAt_linearIsometry (L : E →ₗᵢ[ℝ] F) (x : E) :
@@ -295,8 +291,6 @@ theorem immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal (L : E �
     immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F)
       (L ∘ (Subtype.val : U → E)) x = 0 :=
   immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal L.toContinuousLinearMap U x
-
-end LinearIsometry
 
 variable [RiemannianBundle (fun y : E ↦ TangentSpace 𝓘(ℝ, E) y)]
 

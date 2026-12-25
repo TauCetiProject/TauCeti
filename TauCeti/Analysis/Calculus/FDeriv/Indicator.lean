@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Normed.Group.Indicator
 
 /-!
@@ -17,9 +18,11 @@ If `f` has derivative `f'` at `x` and, in case `x` lies on the frontier of `s`, 
 vanish, then the indicator `s.indicator f` is differentiable at `x`, with derivative `f'` if `x ∈ s`
 and `0` otherwise (`HasFDerivAt.indicator`). So if a differentiable function `f` and its derivative
 vanish on the whole frontier, `s.indicator f` has derivative `s.indicator (fderiv 𝕜 f)`
-(`Differentiable.hasFDerivAt_indicator`).
+(`Differentiable.hasFDerivAt_indicator`). For a power `u ^ m` with `m > 1` it is enough that `u`
+vanishes on the frontier (`HasFDerivAt.indicator_pow`).
 
-The corresponding statement for `C¹` functions is `ContDiff.indicator_of_fderiv_eq_zero`.
+The corresponding statements for `C¹` functions are `ContDiff.indicator_of_fderiv_eq_zero` and
+`ContDiff.indicator_pow`.
 -/
 
 public section
@@ -53,6 +56,19 @@ theorem HasFDerivAt.indicator {f' : E →L[𝕜] F} {x : E} (hf : HasFDerivAt f 
     rw [indicator_of_notMem hs]
     refine (hasFDerivAt_const (0 : F) x).congr_of_eventuallyEq ?_
     filter_upwards [hnhds] with y hy using indicator_of_notMem (fun h ↦ hy (subset_closure h)) f
+
+/-- If `u` has derivative `u'` at `x`, and `u x = 0` in case `x` is on the frontier of `s`, then for
+`m > 1` the function `u ^ m` cut off along `s` has derivative `m u(x) ^ (m - 1) u'` at `x` if
+`x ∈ s`, and `0` otherwise. -/
+theorem HasFDerivAt.indicator_pow {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {u : E → 𝔸}
+    {u' : E →L[𝕜] 𝔸} {x : E} {m : ℕ} (hu : HasFDerivAt u u' x) (hm : 1 < m)
+    (hx : x ∈ frontier s → u x = 0) :
+    HasFDerivAt (s.indicator fun y ↦ u y ^ m)
+      (s.indicator (fun _ ↦ (m • u x ^ (m - 1)) • u') x) x :=
+  (hu.pow m).indicator fun h ↦ by
+    refine ⟨by simp [hx h, (zero_lt_one.trans hm).ne'], ?_⟩
+    ext v
+    simp [hx h, Nat.sub_ne_zero_of_lt hm]
 
 /-- If `f` is differentiable and `f` and its derivative vanish on the frontier of `s`, then the
 derivative of `s.indicator f` is `s.indicator (fderiv 𝕜 f)`. -/
