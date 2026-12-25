@@ -8,14 +8,16 @@ module
 public import TauCeti.Geometry.Variational.MaxwellSymbol
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Domain
 
 /-!
 # The pointwise Maxwell symbol
 
 Evaluate the mixed-index polynomial matrix `maxwellSymbol ε` at a covector `ξ`, writing
-`ε * ξ` for the pointwise product giving the raised vector. Away from the characteristic
-cone the left kernel is the line spanned by `ξ`. On the cone the same equation becomes
-orthogonality to `ε * ξ`. A covector in the radical of the metric gives the zero matrix.
+`ε * ξ` for the pointwise product giving the raised vector. Over a field, away from the
+characteristic cone the left kernel is the line spanned by `ξ`. Over a domain the ranks
+are unchanged by passage to the fraction field. On the cone the kernel equation amounts
+to orthogonality to `ε * ξ`. A covector in the radical gives the zero matrix.
 
 These formulas describe the kernel after evaluation. The separate question of which
 elements lift to polynomial identities uses `vecMul_maxwellSymbol_eq_zero_iff`.
@@ -43,6 +45,11 @@ theorem eval_waveSymbol :
   rw [← X_dotProduct_raisedCovector, dotProduct, dotProduct]
   simp
 
+/-- Evaluation of the wave symbol commutes with a change of coefficients. -/
+theorem map_eval_waveSymbol {S : Type*} [CommSemiring S] (f : R →+* S) :
+    f (eval ξ (waveSymbol ε)) = eval (f ∘ ξ) (waveSymbol (f ∘ ε)) := by
+  simp [eval_waveSymbol, dotProduct]
+
 end Evaluation
 
 section Ring
@@ -56,6 +63,14 @@ theorem map_eval_maxwellSymbol :
   ext i j
   by_cases h : i = j <;> simp [vecMulVec_apply, h]
 
+/-- Change of coefficients commutes with evaluation of the Maxwell matrix. -/
+theorem map_map_eval_maxwellSymbol {S : Type*} [CommRing S] (f : R →+* S) :
+    ((maxwellSymbol ε).map (eval ξ)).map f =
+      (maxwellSymbol (f ∘ ε)).map (eval (f ∘ ξ)) := by
+  ext i j
+  by_cases h : i = j <;> simp [h, map_eval_waveSymbol]
+
+/-- A row `v` times the evaluated Maxwell symbol is `q(ξ) v - (v · (ε * ξ)) ξ`. -/
 theorem vecMul_map_eval_maxwellSymbol (v : ι → R) :
     v ᵥ* (maxwellSymbol ε).map (eval ξ) =
       eval ξ (waveSymbol ε) • v - (v ⬝ᵥ (ε * ξ)) • ξ := by
@@ -97,38 +112,50 @@ theorem vecMul_map_eval_maxwellSymbol_eq_zero_iff_of_eval_eq_zero [IsDomain R]
 
 end Ring
 
-section Field
+section Domain
 
-variable [Field K] [Fintype ι] [DecidableEq ι] (ε ξ : ι → K)
+variable [CommRing K] [IsDomain K] [Fintype ι] [DecidableEq ι] (ε ξ : ι → K)
 
-/-- Away from the null cone the Maxwell symbol has corank one. -/
+/-- Away from the null cone over an integral domain the Maxwell symbol has corank one. -/
 theorem rank_map_eval_maxwellSymbol_of_eval_ne_zero (hq : eval ξ (waveSymbol ε) ≠ 0) :
     ((maxwellSymbol ε).map (eval ξ)).rank = Fintype.card ι - 1 := by
-  have hξ : ξ ≠ 0 := fun h ↦ hq (by rw [eval_waveSymbol, h, zero_dotProduct])
-  have h := ((maxwellSymbol ε).map (eval ξ)).vecMulLinear.finrank_range_add_finrank_ker
-  rw [range_vecMulLinear, finrank_span_range_row,
-    ker_vecMulLinear_map_eval_maxwellSymbol_of_isUnit ε ξ (isUnit_iff_ne_zero.mpr hq),
-    finrank_span_singleton hξ, finrank_fintype_fun_eq_card] at h
+  let F := FractionRing K
+  let f := algebraMap K F
+  have hq' : eval (f ∘ ξ) (waveSymbol (f ∘ ε)) ≠ 0 := by
+    rw [← map_eval_waveSymbol]
+    exact fun h ↦ hq (IsFractionRing.injective K F (h.trans (map_zero f).symm))
+  have hξ : f ∘ ξ ≠ 0 := fun h ↦ hq' (by rw [eval_waveSymbol, h, zero_dotProduct])
+  -- Over the fraction field the nonzero wave value is a unit.
+  have hk := ((maxwellSymbol (f ∘ ε)).map (eval (f ∘ ξ))).finrank_ker_vecMulLinear
+  rw [ker_vecMulLinear_map_eval_maxwellSymbol_of_isUnit _ _ (isUnit_iff_ne_zero.mpr hq'),
+    finrank_span_singleton hξ] at hk
+  rw [← rank_map_of_isFractionRing F, map_map_eval_maxwellSymbol]
+  dsimp only [f] at hk
   omega
 
 /-- A null covector outside the radical gives a matrix of rank one. -/
 theorem rank_map_eval_maxwellSymbol_of_eval_eq_zero (hq : eval ξ (waveSymbol ε) = 0)
     (h : ε * ξ ≠ 0) :
     ((maxwellSymbol ε).map (eval ξ)).rank = 1 := by
-  rw [map_eval_maxwellSymbol, hq, zero_smul, zero_sub, rank_neg]
+  let F := FractionRing K
+  let f := algebraMap K F
+  rw [← rank_map_of_isFractionRing F, map_map_eval_maxwellSymbol, map_eval_maxwellSymbol,
+    ← map_eval_waveSymbol, hq, map_zero, zero_smul, zero_sub, rank_neg]
   obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-  have hp : ε i * ξ i ≠ 0 := hi
-  exact rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i)
-    (isUnit_iff_ne_zero.mpr (mul_ne_zero hp (right_ne_zero_of_mul hp)))
+  rw [Pi.mul_apply, Pi.zero_apply] at hi
+  apply rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i)
+  rw [isUnit_iff_ne_zero, vecMulVec_apply, Pi.mul_apply, Function.comp_apply,
+    Function.comp_apply, ← map_mul, ← map_mul]
+  exact fun he ↦ mul_ne_zero hi (right_ne_zero_of_mul hi)
+    (IsFractionRing.injective K F (he.trans (map_zero f).symm))
 
 /-- The null kernel has codimension one if the raised vector is nonzero. -/
 theorem finrank_ker_vecMulLinear_map_eval_maxwellSymbol_of_eval_eq_zero
     (hq : eval ξ (waveSymbol ε) = 0) (h : ε * ξ ≠ 0) :
     finrank K (LinearMap.ker ((maxwellSymbol ε).map (eval ξ)).vecMulLinear) =
       Fintype.card ι - 1 := by
-  rw [← mulVecLin_transpose, finrank_ker_mulVecLin, rank_transpose,
-    rank_map_eval_maxwellSymbol_of_eval_eq_zero ε ξ hq h]
+  rw [finrank_ker_vecMulLinear, rank_map_eval_maxwellSymbol_of_eval_eq_zero ε ξ hq h]
 
-end Field
+end Domain
 
 end TauCeti
