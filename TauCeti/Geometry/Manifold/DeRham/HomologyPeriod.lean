@@ -31,9 +31,9 @@ with continuous linear maps of the coefficients (`TauCeti.homologyPeriodHom_mapC
 
 For smooth real forms the homomorphism only depends on the de Rham class, and it determines the
 class, with no connectedness assumption: `TauCeti.deRhamCohomology.homologyPeriod` is an injective
-linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed form with vanishing periods
-has a primitive on each path component, the integral from a base point of the component
-(`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`, for any coefficients).
+linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed `C^r` form (`1 ≤ r`) with
+vanishing periods has a `C^r` primitive (`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`,
+for any coefficients).
 
 The singular chains are those of `TopCat.of M` in `TopCat.{0}`, so `M` and the coefficients live
 in `Type`.
