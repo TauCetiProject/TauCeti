@@ -103,6 +103,12 @@ theorem mem_affineOpen_twistSumCore_indexAt (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)
   rw [← twistSumCore_baseSet k]
   exact (twistSumCore k).mem_baseSet_at x
 
+/-- The coordinate of the preferred chart at `[v]` does not vanish on `v`, as for each `𝒪(k')`
+(`Projectivization.apply_indexAt_twistCore_mk_ne_zero`). -/
+theorem apply_indexAt_twistSumCore_mk_ne_zero {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
+    v ((twistSumCore (𝕜 := 𝕜) k).indexAt (mk 𝕜 v hv)) ≠ 0 :=
+  (mk_mem_affineOpen_iff _ v hv).1 (mem_affineOpen_twistSumCore_indexAt k (mk 𝕜 v hv))
+
 /-- The preferred chart of `⨁ₗ 𝒪(k l)` at `x` is the affine open chosen by
 `exists_mem_affineOpen`, as for each `𝒪(k')` (`Projectivization.twistCore_indexAt`). -/
 theorem twistSumCore_indexAt (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
@@ -115,6 +121,15 @@ coordinate `l` by the transition of `𝒪(k l)`. -/
 theorem twistSumCore_coordChange_apply (i j : Fin (n + 1)) (x : ℙ 𝕜 (Fin (n + 1) → 𝕜))
     (v : κ → 𝕜) (l : κ) :
     (twistSumCore k).coordChange i j x v l = twistTransition (k l) i j x * v l :=
+  (rfl)
+
+/-- In the frame of the chart `j`, the coordinate `l` of a vector `v` of `⨁ₗ 𝒪(k l)` at `x` is
+its coordinate in the frame of the preferred chart at `x`, multiplied by the transition of
+`𝒪(k l)`. -/
+theorem twistSumCore_localTriv_apply_snd (j : Fin (n + 1)) (x : ℙ 𝕜 (Fin (n + 1) → 𝕜))
+    (v : (twistSumCore k).Fiber x) (l : κ) :
+    ((twistSumCore k).localTriv j ⟨x, v⟩).2 l =
+      twistTransition (k l) ((twistSumCore k).indexAt x) j x * v l :=
   (rfl)
 
 /-- The preferred chart for a split bundle is independent of the summand degrees. -/
