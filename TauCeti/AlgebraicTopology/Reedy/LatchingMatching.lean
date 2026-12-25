@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Iso
-public import Mathlib.CategoryTheory.MorphismProperty.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
 
 /-!
 # Latching and matching objects of a diagram
@@ -27,24 +25,29 @@ morphisms only, so no Reedy structure is assumed here.
 
 ## Main definitions
 
-* `HomotopicalAlgebra.latchingIndex`, `HomotopicalAlgebra.matchingIndex`: the indexing categories,
-  as full subcategories of `Over j` and `Under j`.
-* `HomotopicalAlgebra.latchingObj`, `HomotopicalAlgebra.matchingObj`, with the functors
-  `HomotopicalAlgebra.latchingFunctor` and `HomotopicalAlgebra.matchingFunctor`.
-* `HomotopicalAlgebra.latchingMap`, `HomotopicalAlgebra.matchingMap`, with the natural
-  transformations `HomotopicalAlgebra.latchingNatTrans` and `HomotopicalAlgebra.matchingNatTrans`.
-* `HomotopicalAlgebra.relativeLatchingMap`, `HomotopicalAlgebra.relativeMatchingMap`, with the
-  functors `HomotopicalAlgebra.relativeLatchingFunctor` and
-  `HomotopicalAlgebra.relativeMatchingFunctor` on categories of arrows.
+* `CategoryTheory.MorphismProperty.latchingIndex`,
+  `CategoryTheory.MorphismProperty.matchingIndex`: the indexing categories, as full subcategories
+  of `Over j` and `Under j`.
+* `CategoryTheory.MorphismProperty.latchingObj`, `CategoryTheory.MorphismProperty.matchingObj`,
+  with the functors `CategoryTheory.MorphismProperty.latchingFunctor` and
+  `CategoryTheory.MorphismProperty.matchingFunctor`.
+* `CategoryTheory.MorphismProperty.latchingMap`, `CategoryTheory.MorphismProperty.matchingMap`,
+  with the natural transformations `CategoryTheory.MorphismProperty.latchingNatTrans` and
+  `CategoryTheory.MorphismProperty.matchingNatTrans`.
+* `CategoryTheory.MorphismProperty.relativeLatchingMap`,
+  `CategoryTheory.MorphismProperty.relativeMatchingMap`, with the functors
+  `CategoryTheory.MorphismProperty.relativeLatchingFunctor` and
+  `CategoryTheory.MorphismProperty.relativeMatchingFunctor` on categories of arrows.
 
 ## Main results
 
-* `HomotopicalAlgebra.isInitialLatchingObj`, `HomotopicalAlgebra.isTerminalMatchingObj`: if every
-  map of `W` into `j` is invertible, the latching object at `j` is initial, and dually.
-* `HomotopicalAlgebra.arrowIsoRelativeLatchingMap`,
-  `HomotopicalAlgebra.arrowIsoRelativeMatchingMap`: if `f` induces an isomorphism on latching
-  objects at `j`, for instance when these are initial, the relative latching map of `f` at `j` is
-  isomorphic to `f.app j`, and dually.
+* `CategoryTheory.MorphismProperty.isInitialLatchingObj`,
+  `CategoryTheory.MorphismProperty.isTerminalMatchingObj`: if every map of `W` into `j` is
+  invertible, the latching object at `j` is initial, and dually.
+* `CategoryTheory.MorphismProperty.arrowIsoRelativeLatchingMap`,
+  `CategoryTheory.MorphismProperty.arrowIsoRelativeMatchingMap`: if `f` induces an isomorphism on
+  latching objects at `j`, for instance when these are initial, the relative latching map of `f`
+  at `j` is isomorphic to `f.app j`, and dually.
 
 ## Implementation notes
 
@@ -55,14 +58,16 @@ finality argument, which is not proved in this file.
 
 ## References
 
+* C. Berger and I. Moerdijk, *On an extension of the notion of Reedy category*, Lemmas 6.2, 4.4
+  and 4.7.
 * E. Riehl, *Inductive presentations of generalized Reedy categories*, Definitions 4.17 and 4.18.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits
 
-namespace HomotopicalAlgebra
+namespace CategoryTheory.MorphismProperty
 
 variable {J : Type*} [Category* J] {A : Type*} [Category* A] (W : MorphismProperty J)
 
@@ -175,7 +180,7 @@ lemma latchingObjMap_id [HasColimit (latchingDiagram W j ⋙ X)] :
   ext; simp
 
 /-- `L_j` preserves composition. -/
-@[reassoc]
+@[reassoc, simp]
 lemma latchingObjMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [HasColimit (latchingDiagram W j ⋙ X)]
     [HasColimit (latchingDiagram W j ⋙ Y)] [HasColimit (latchingDiagram W j ⋙ Z)] :
     latchingObjMap W j (f ≫ g) = latchingObjMap W j f ≫ latchingObjMap W j g := by
@@ -183,7 +188,7 @@ lemma latchingObjMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [HasColimit (latchingDiagr
 
 variable (A) in
 /-- The latching object at `j`, as a functor of the diagram. -/
-@[simps]
+@[expose, simps]
 noncomputable def latchingFunctor [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] :
     (J ⥤ A) ⥤ A where
   obj X := latchingObj W X j
@@ -193,7 +198,7 @@ noncomputable def latchingFunctor [HasColimitsOfShape (latchingIndex W j).FullSu
 variable (A) in
 /-- The latching map at `j`, as a natural transformation from the latching object to evaluation
 at `j`. -/
-@[simps]
+@[expose, simps]
 noncomputable def latchingNatTrans [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] :
     latchingFunctor A W j ⟶ (evaluation J A).obj j where
   app X := latchingMap W X j
@@ -214,7 +219,7 @@ instance (f : X ⟶ Y) [HasColimit (latchingDiagram W j ⋙ X)]
 /-- `L_j` preserves isomorphisms. -/
 instance (f : X ⟶ Y) [IsIso f] [HasColimit (latchingDiagram W j ⋙ X)]
     [HasColimit (latchingDiagram W j ⋙ Y)] : IsIso (latchingObjMap W j f) :=
-  ⟨latchingObjMap W j (inv f), by simp [← latchingObjMap_comp], by simp [← latchingObjMap_comp]⟩
+  inferInstanceAs (IsIso (colimMap (Functor.whiskerLeft (latchingDiagram W j) f)))
 
 section Relative
 
@@ -254,7 +259,7 @@ lemma eq_relativeLatchingMap [HasPushout (latchingMap W X j) (latchingObjMap W j
 attribute [local instance] hasPushout_of_right_iso in
 /-- If `f` induces an isomorphism on latching objects at `j`, for instance if every map of `W`
 into `j` is invertible, its relative latching map at `j` is isomorphic to `f.app j`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def arrowIsoRelativeLatchingMap [IsIso (latchingObjMap W j f)] :
     Arrow.mk (f.app j) ≅ Arrow.mk (relativeLatchingMap W j f) :=
   Arrow.isoMk (asIso (pushout.inl _ _)) (Iso.refl _)
@@ -263,17 +268,15 @@ end Relative
 
 variable (A) in
 /-- The relative latching map at `j`, as a functor from arrows of diagrams to arrows. -/
-@[simps]
 noncomputable def relativeLatchingFunctor [HasPushouts A]
-    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A where
-  obj f := Arrow.mk (relativeLatchingMap W j f.hom)
-  map {f g} φ := Arrow.homMk
-    (pushout.map _ _ _ _ (φ.left.app j) (latchingObjMap W j φ.right) (latchingObjMap W j φ.left)
-      (by simp) (by simp [← latchingObjMap_comp]))
-    (φ.right.app j)
-    (by dsimp; ext <;> simp [← NatTrans.comp_app])
-  map_comp φ ψ := by
-    refine Arrow.hom_ext _ _ (pushout.hom_ext ?_ ?_) ?_ <;> simp [latchingObjMap_comp]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A :=
+  (𝟭 ((J ⥤ A) ⥤ A)).leibnizPushout.obj (Arrow.mk (latchingNatTrans A W j))
+
+/-- The arrow assigned to a natural transformation is its relative latching map. -/
+@[simp]
+lemma relativeLatchingFunctor_obj [HasPushouts A]
+    [∀ j, HasColimitsOfShape (latchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
+    (relativeLatchingFunctor A W j).obj f = Arrow.mk (relativeLatchingMap W j f.hom) := (rfl)
 
 end Latching
 
@@ -330,7 +333,7 @@ lemma matchingObjMap_id [HasLimit (matchingDiagram W j ⋙ X)] :
   ext; simp
 
 /-- `M_j` preserves composition. -/
-@[reassoc]
+@[reassoc, simp]
 lemma matchingObjMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [HasLimit (matchingDiagram W j ⋙ X)]
     [HasLimit (matchingDiagram W j ⋙ Y)] [HasLimit (matchingDiagram W j ⋙ Z)] :
     matchingObjMap W j (f ≫ g) = matchingObjMap W j f ≫ matchingObjMap W j g := by
@@ -338,7 +341,7 @@ lemma matchingObjMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [HasLimit (matchingDiagram
 
 variable (A) in
 /-- The matching object at `j`, as a functor of the diagram. -/
-@[simps]
+@[expose, simps]
 noncomputable def matchingFunctor [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] :
     (J ⥤ A) ⥤ A where
   obj X := matchingObj W X j
@@ -348,7 +351,7 @@ noncomputable def matchingFunctor [HasLimitsOfShape (matchingIndex W j).FullSubc
 variable (A) in
 /-- The matching map at `j`, as a natural transformation from evaluation at `j` to the matching
 object. -/
-@[simps]
+@[expose, simps]
 noncomputable def matchingNatTrans [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] :
     (evaluation J A).obj j ⟶ matchingFunctor A W j where
   app X := matchingMap W X j
@@ -369,7 +372,7 @@ instance (f : X ⟶ Y) [HasLimit (matchingDiagram W j ⋙ X)]
 /-- `M_j` preserves isomorphisms. -/
 instance (f : X ⟶ Y) [IsIso f] [HasLimit (matchingDiagram W j ⋙ X)]
     [HasLimit (matchingDiagram W j ⋙ Y)] : IsIso (matchingObjMap W j f) :=
-  ⟨matchingObjMap W j (inv f), by simp [← matchingObjMap_comp], by simp [← matchingObjMap_comp]⟩
+  inferInstanceAs (IsIso (limMap (Functor.whiskerLeft (matchingDiagram W j) f)))
 
 section Relative
 
@@ -410,7 +413,7 @@ lemma eq_relativeMatchingMap [HasPullback (matchingMap W Y j) (matchingObjMap W 
 attribute [local instance] hasPullback_of_right_iso in
 /-- If `f` induces an isomorphism on matching objects at `j`, for instance if every map of `W`
 out of `j` is invertible, its relative matching map at `j` is isomorphic to `f.app j`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def arrowIsoRelativeMatchingMap [IsIso (matchingObjMap W j f)] :
     Arrow.mk (relativeMatchingMap W j f) ≅ Arrow.mk (f.app j) :=
   Arrow.isoMk (Iso.refl _) (asIso (pullback.fst _ _))
@@ -419,18 +422,18 @@ end Relative
 
 variable (A) in
 /-- The relative matching map at `j`, as a functor from arrows of diagrams to arrows. -/
-@[simps]
 noncomputable def relativeMatchingFunctor [HasPullbacks A]
-    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A where
-  obj f := Arrow.mk (relativeMatchingMap W j f.hom)
-  map {f g} φ := Arrow.homMk
-    (φ.left.app j)
-    (pullback.map _ _ _ _ (φ.right.app j) (matchingObjMap W j φ.left) (matchingObjMap W j φ.right)
-      (by simp) (by simp [← matchingObjMap_comp]))
-    (by dsimp; ext <;> simp [← NatTrans.comp_app])
-  map_comp φ ψ := by
-    refine Arrow.hom_ext _ _ ?_ (pullback.hom_ext ?_ ?_) <;> simp [matchingObjMap_comp]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A :=
+  Comma.opFunctor (𝟭 (J ⥤ A)) (𝟭 (J ⥤ A)) ⋙
+    (unopUnop (J ⥤ A) ⋙ evaluation (J ⥤ A) A).leibnizPullback.flip.obj
+      (Arrow.mk (matchingNatTrans A W j))
+
+/-- The arrow assigned to a natural transformation is its relative matching map. -/
+@[simp]
+lemma relativeMatchingFunctor_obj [HasPullbacks A]
+    [∀ j, HasLimitsOfShape (matchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
+    (relativeMatchingFunctor A W j).obj f = Arrow.mk (relativeMatchingMap W j f.hom) := (rfl)
 
 end Matching
 
-end HomotopicalAlgebra
+end CategoryTheory.MorphismProperty

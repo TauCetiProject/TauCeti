@@ -26,17 +26,20 @@ objects. No Reedy structure is needed for the definitions.
 
 ## Main definitions
 
-* `HomotopicalAlgebra.reedyLeft`, `HomotopicalAlgebra.reedyRight`: the Reedy pair.
-* `HomotopicalAlgebra.reedyCofibrations`, `HomotopicalAlgebra.reedyFibrations`: the case of the
-  cofibrations and fibrations of `A`.
+* `CategoryTheory.MorphismProperty.reedyLeft`, `CategoryTheory.MorphismProperty.reedyRight`: the
+  Reedy pair.
+* `CategoryTheory.MorphismProperty.reedyCofibrations`,
+  `CategoryTheory.MorphismProperty.reedyFibrations`: the case of the cofibrations and fibrations
+  of `A`.
 
 ## Main results
 
 * Both classes are monotone in the given class, contain the isomorphisms and respect isomorphisms
   if the given class does, and are stable under retracts if the given class is.
-* `HomotopicalAlgebra.reedyLeft_eq_functorCategory`,
-  `HomotopicalAlgebra.reedyRight_eq_functorCategory`: if all indexing categories are empty, for
-  instance if `J` is a groupoid, membership is a levelwise condition.
+* `CategoryTheory.MorphismProperty.reedyLeft_eq_functorCategory`,
+  `CategoryTheory.MorphismProperty.reedyRight_eq_functorCategory`: if all indexing categories are
+  empty, for instance if `J` is a groupoid, membership is levelwise when the underlying class
+  respects isomorphisms on the relevant side.
 
 ## References
 
@@ -44,11 +47,11 @@ objects. No Reedy structure is needed for the definitions.
 * J. Lurie, *Higher Topos Theory*, Proposition A.2.9.19.
 -/
 
-@[expose] public section
+public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits HomotopicalAlgebra
 
-namespace HomotopicalAlgebra
+namespace CategoryTheory.MorphismProperty
 
 variable {J : Type*} [Category* J] {A : Type*} [Category* A] (W : MorphismProperty J)
 
@@ -81,23 +84,50 @@ lemma reedyLeft_monotone : Monotone (reedyLeft W (A := A)) :=
 /-- The left class respects isomorphisms if `L` does. -/
 instance [L.RespectsIso] : (reedyLeft W L).RespectsIso :=
   .of_respects_arrow_iso _ fun _ _ e hf j ↦
-    (L.arrow_mk_iso_iff ((relativeLatchingFunctor A W j).mapIso e)).1 (hf j)
+    by
+      have u := (relativeLatchingFunctor A W j).mapIso e
+      rw [relativeLatchingFunctor_obj, relativeLatchingFunctor_obj] at u
+      exact (L.arrow_mk_iso_iff u).1 (hf j)
 
-/-- The left class contains the identities if `L` contains the isomorphisms. -/
-instance [L.ContainsIdentities] [L.RespectsIso] : (reedyLeft W L).ContainsIdentities where
-  id_mem X j := (L.arrow_mk_iso_iff (arrowIsoRelativeLatchingMap W j (𝟙 X))).1 (L.id_mem (X.obj j))
+/-- The left class contains the identities if `L` contains identities
+and respects isomorphisms on the left. -/
+instance [L.ContainsIdentities] [L.RespectsLeft (isomorphisms A)] :
+    (reedyLeft W L).ContainsIdentities where
+  id_mem X j := by
+    let e := arrowIsoRelativeLatchingMap W j (𝟙 X)
+    have hcomp := RespectsLeft.precomp (P := L) (Q := isomorphisms A)
+      e.inv.left (by change IsIso _; infer_instance) _ (L.id_mem (X.obj j))
+    have w := e.inv.w
+    simp only [Arrow.mk_hom, NatTrans.id_app] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
 
 /-- The left class is stable under retracts if `L` is. -/
 instance [L.IsStableUnderRetracts] : (reedyLeft W L).IsStableUnderRetracts where
-  of_retract h hg j := L.of_retract (Retract.map h (relativeLatchingFunctor A W j)) (hg j)
+  of_retract h hg j := by
+    have u := Retract.map h (relativeLatchingFunctor A W j)
+    rw [relativeLatchingFunctor_obj, relativeLatchingFunctor_obj] at u
+    exact L.of_retract u (hg j)
 
-/-- If every map of `W` is invertible, for instance if `J` is a groupoid, the left class of the
-Reedy pair consists of the morphisms which are levelwise in `L`. -/
-lemma reedyLeft_eq_functorCategory [L.RespectsIso]
+/-- If every map of `W` is invertible, for instance if `J` is a groupoid, the left class
+consists of the levelwise maps in `L` if it respects isomorphisms on the left. -/
+lemma reedyLeft_eq_functorCategory [L.RespectsLeft (isomorphisms A)]
     [∀ j, IsEmpty (latchingIndex W j).FullSubcategory] :
     reedyLeft W L = L.functorCategory J := by
   ext X Y f
-  exact forall_congr' fun j ↦ (L.arrow_mk_iso_iff (arrowIsoRelativeLatchingMap W j f)).symm
+  refine forall_congr' fun j ↦ ?_
+  let e := arrowIsoRelativeLatchingMap W j f
+  constructor
+  · intro h
+    simpa [e] using RespectsLeft.precomp (P := L) (Q := isomorphisms A)
+      e.hom.left (by change IsIso _; infer_instance) _ h
+  · intro h
+    have hcomp := RespectsLeft.precomp (P := L) (Q := isomorphisms A)
+      e.inv.left (by change IsIso _; infer_instance) _ h
+    have w := e.inv.w
+    simp only [Arrow.mk_hom] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
 
 /-- The Reedy cofibrations: the morphisms of diagrams whose relative latching maps are cofibrations.
 Here `W` is the class of degree-increasing maps. -/
@@ -135,23 +165,50 @@ lemma reedyRight_monotone : Monotone (reedyRight W (A := A)) :=
 /-- The right class respects isomorphisms if `R` does. -/
 instance [R.RespectsIso] : (reedyRight W R).RespectsIso :=
   .of_respects_arrow_iso _ fun _ _ e hf j ↦
-    (R.arrow_mk_iso_iff ((relativeMatchingFunctor A W j).mapIso e)).1 (hf j)
+    by
+      have u := (relativeMatchingFunctor A W j).mapIso e
+      rw [relativeMatchingFunctor_obj, relativeMatchingFunctor_obj] at u
+      exact (R.arrow_mk_iso_iff u).1 (hf j)
 
-/-- The right class contains the identities if `R` contains the isomorphisms. -/
-instance [R.ContainsIdentities] [R.RespectsIso] : (reedyRight W R).ContainsIdentities where
-  id_mem X j := (R.arrow_mk_iso_iff (arrowIsoRelativeMatchingMap W j (𝟙 X))).2 (R.id_mem (X.obj j))
+/-- The right class contains the identities if `R` contains identities
+and respects isomorphisms on the right. -/
+instance [R.ContainsIdentities] [R.RespectsRight (isomorphisms A)] :
+    (reedyRight W R).ContainsIdentities where
+  id_mem X j := by
+    let e := arrowIsoRelativeMatchingMap W j (𝟙 X)
+    have hcomp := RespectsRight.postcomp (P := R) (Q := isomorphisms A)
+      e.inv.right (by change IsIso _; infer_instance) _ (R.id_mem (X.obj j))
+    have w := e.inv.w.symm
+    simp only [Arrow.mk_hom, NatTrans.id_app] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
 
 /-- The right class is stable under retracts if `R` is. -/
 instance [R.IsStableUnderRetracts] : (reedyRight W R).IsStableUnderRetracts where
-  of_retract h hg j := R.of_retract (Retract.map h (relativeMatchingFunctor A W j)) (hg j)
+  of_retract h hg j := by
+    have u := Retract.map h (relativeMatchingFunctor A W j)
+    rw [relativeMatchingFunctor_obj, relativeMatchingFunctor_obj] at u
+    exact R.of_retract u (hg j)
 
-/-- If every map of `W` is invertible, for instance if `J` is a groupoid, the right class of the
-Reedy pair consists of the morphisms which are levelwise in `R`. -/
-lemma reedyRight_eq_functorCategory [R.RespectsIso]
+/-- If every map of `W` is invertible, for instance if `J` is a groupoid, the right class
+consists of the levelwise maps in `R` if it respects isomorphisms on the right. -/
+lemma reedyRight_eq_functorCategory [R.RespectsRight (isomorphisms A)]
     [∀ j, IsEmpty (matchingIndex W j).FullSubcategory] :
     reedyRight W R = R.functorCategory J := by
   ext X Y f
-  exact forall_congr' fun j ↦ R.arrow_mk_iso_iff (arrowIsoRelativeMatchingMap W j f)
+  refine forall_congr' fun j ↦ ?_
+  let e := arrowIsoRelativeMatchingMap W j f
+  constructor
+  · intro h
+    simpa [e] using RespectsRight.postcomp (P := R) (Q := isomorphisms A)
+      e.hom.right (by change IsIso _; infer_instance) _ h
+  · intro h
+    have hcomp := RespectsRight.postcomp (P := R) (Q := isomorphisms A)
+      e.inv.right (by change IsIso _; infer_instance) _ h
+    have w := e.inv.w.symm
+    simp only [Arrow.mk_hom] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
 
 /-- The Reedy fibrations: the morphisms of diagrams whose relative matching maps are fibrations.
 Here `W` is the class of degree-decreasing maps. -/
@@ -160,4 +217,4 @@ abbrev reedyFibrations [CategoryWithFibrations A] : MorphismProperty (J ⥤ A) :
 
 end Right
 
-end HomotopicalAlgebra
+end CategoryTheory.MorphismProperty
