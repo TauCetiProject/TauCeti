@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Stein
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import TauCeti.Probability.Independence.Centered
 
 /-!
 # Triangular truncation of double random sums in UMD spaces
@@ -52,52 +51,6 @@ namespace TauCeti.UMD
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞} {C : ℝ≥0} {k : ℕ}
-
-/-- **Stein's inequality for coordinate random sums.** Let the coordinates `ω₀, …, ω_{k-1}` be
-independent with a centred law and finite `p`-th moment. Truncating the `i`-th random sum
-`∑ j, ωⱼ • y (i, j)` to the indices `j ≤ i` costs at most an upper randomized UMD bound when the
-`k` sums are randomized by independent fair real signs, for `1 ≤ p < ∞`. -/
-theorem RandomBound.rademacherELpNorm_sum_Iic_le (h : RandomBound E true p C) (hp : 1 ≤ p)
-    (hp_top : p ≠ ∞) (hν : MemLp id p ν) (h0 : ∫ z, z ∂ν = 0) (y : Fin k × Fin k → E) :
-    rademacherELpNorm (fun i (ω : Fin k → 𝕜) ↦ ∑ j ∈ Finset.Iic i, ω j • y (i, j)) p
-        (Measure.pi fun _ ↦ ν) ≤
-      C * rademacherELpNorm (fun i (ω : Fin k → 𝕜) ↦ ∑ j, ω j • y (i, j)) p
-        (Measure.pi fun _ ↦ ν) := by
-  set P := Measure.pi fun _ : Fin k ↦ ν
-  -- The filtration of the coordinates with index at most `n`.
-  let F : Filtration ℕ (MeasurableSpace.pi : MeasurableSpace (Fin k → 𝕜)) :=
-    { seq := fun n ↦ cylinderEvents {l : Fin k | l.val ≤ n}
-      mono' := fun _ _ hab ↦ cylinderEvents_mono fun _ hl ↦ le_trans hl hab
-      le' := fun _ ↦ cylinderEvents_le_pi }
-  have hf (i : Fin k) : MemLp (fun ω : Fin k → 𝕜 ↦ ∑ j, ω j • y (i, j)) p P :=
-    memLp_finsetSum _ fun j _ ↦
-      (hν.comp_measurePreserving (measurePreserving_eval _ j)).smul (memLp_top_const (y (i, j)))
-  have hstein := h.rademacherELpNorm_le_of_isRelativeCondExp hp hp_top hf
-    (fun i ↦ ((hf i).integrable hp).isRelativeCondExp_condExp (m := F i.val) (hm := F.le i.val))
-  refine le_of_eq_of_le (rademacherELpNorm_congr_ae _ _ _ fun i ↦ ?_) hstein
-  -- Conditioning on the coordinates `ωₗ` with `l ≤ i` keeps exactly the terms with `j ≤ i`,
-  -- because the coordinates are independent and centred.
-  have hF : F i.val = ⨆ l ∈ Finset.Iic i,
-      MeasurableSpace.comap (fun ω : Fin k → 𝕜 ↦ ω l) inferInstance := by
-    simp only [F, cylinderEvents, Finset.mem_Iic, Fin.le_def, Set.mem_ofPred_eq]
-    rfl
-  have hindep :
-      iIndep (fun l ↦ MeasurableSpace.comap (fun ω : Fin k → 𝕜 ↦ ω l) inferInstance) P :=
-    (iIndepFun_iff_iIndep _ _ _).1
-      (iIndepFun_pi (μ := fun _ : Fin k ↦ ν) (X := fun _ z ↦ z) fun _ ↦ aemeasurable_id)
-  have hmean (j : Fin k) : ∫ ω, ω j • y (i, j) ∂P = 0 := by
-    have hj : ∫ ω, ω j ∂P = ∫ z, z ∂ν :=
-      integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := j) (f := fun z : 𝕜 ↦ z)
-        aestronglyMeasurable_id
-    rw [integral_smul_const, hj, h0, zero_smul]
-  have hcond := hindep.condExp_sum_eq_finsetSum_of_integral_eq_zero
-    (Z := fun j ω ↦ ω j • y (i, j)) (fun l ↦ (measurable_pi_apply l).comap_le)
-    (fun j ↦ (continuous_id.smul continuous_const).stronglyMeasurable.comp_measurable
-      (comap_measurable fun ω : Fin k → 𝕜 ↦ ω j))
-    (fun j ↦ (integrable_eval (μ := fun _ ↦ ν) (hν.integrable hp)).smul_const (y (i, j)))
-    (Finset.Iic i) fun j _ ↦ hmean j
-  rw [hF]
-  simpa only [Finset.sum_fn] using hcond.symm
 
 /-- **Stein's inequality for triangular truncation.** Let the row and column coefficients be
 independent with a law `ν` invariant under negation and with finite `p`-th moment. Restricting the

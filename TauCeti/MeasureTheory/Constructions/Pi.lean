@@ -933,11 +933,18 @@ theorem measurePreserving_units_smul_pi {ι : Type*} [Fintype ι] {G : ι → Ty
       simp [h]
 
 /-- Changing the signs of the coordinates is jointly measurable in the signs and the point. -/
-theorem measurable_units_smul_pi {ι : Type*} [Finite ι] {G : ι → Type*}
+theorem measurable_units_smul_pi {ι : Type*} {G : ι → Type*}
     [∀ i, AddCommGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)] :
     Measurable fun z : (ι → ℤˣ) × (∀ i, G i) ↦ fun i ↦ z.1 i • z.2 i := by
-  refine measurable_from_prod_countable_right fun r ↦ .of_eval fun i ↦ ?_
-  rcases Int.units_eq_one_or (r i) with h | h <;> simpa [h] using measurable_pi_apply (X := G) i
+  refine .of_eval fun i ↦ ?_
+  -- In each coordinate there are only two signs, so the sign change is measurable.
+  have h : Measurable fun q : ℤˣ × G i ↦ q.1 • q.2 :=
+    measurable_from_prod_countable_right fun r ↦ by
+      rcases Int.units_eq_one_or r with h | h
+      · simpa [h] using measurable_id'
+      · simpa [h] using measurable_neg
+  exact h.comp (f := fun z : (ι → ℤˣ) × (∀ i, G i) ↦ (z.1 i, z.2 i))
+    ((measurable_fst.eval (a := i)).prodMk (measurable_snd.eval (a := i)))
 
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/
