@@ -16,8 +16,8 @@ For an algebra `B` over a commutative ring `A` and a `B`-module `M`, morphisms i
 category of `B`-modules from the cotangent complex `L_(B/A)` to `M` placed in degree zero are the
 `A`-derivations `B → M`:
 `Hom_(D(B))(L_(B/A), M[0]) ≃ Der_A(B, M)`. This is the degree-zero half of the universal property
-of the cotangent complex; in degree one the same morphisms classify square-zero extensions of `B`
-by `M` over `A`.
+of the cotangent complex; in the other half, morphisms `L_(B/A) ⟶ M[1]`, that is to `M` placed in
+degree `-1`, classify square-zero extensions of `B` by `M` over `A`.
 
 Since `L_(B/A)` is connective (`Algebra.CotangentComplex.isLE_zero`), morphisms from it to an object
 placed in degree zero are the morphisms out of its `H⁰`, which is `Ω_(B/A)`. Concretely, every
