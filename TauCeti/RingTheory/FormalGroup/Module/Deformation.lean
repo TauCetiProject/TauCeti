@@ -109,6 +109,11 @@ theorem markingHom_toPowerSeries (L : MarkedFormalModuleLift π L₀) :
     L.markingHom.toPowerSeries = L.marking.toPowerSeries :=
   FormalModuleLaw.homOfSMulEq_toPowerSeries _
 
+/-- The marking homomorphism is an isomorphism: its linear coefficient is a unit. -/
+theorem isUnit_coeff_one_markingHom (L : MarkedFormalModuleLift π L₀) :
+    IsUnit (PowerSeries.coeff 1 L.markingHom.toPowerSeries) := by
+  simpa using L.marking.isUnit_coeff_one
+
 /-- A law together with an `O`-linear isomorphism from its reduction to `L₀` is a marked lift. -/
 def ofHom (L : FormalModuleLaw O A)
     (e : FormalModule.Hom (L.map π).formalModule L₀.formalModule)
@@ -142,7 +147,7 @@ theorem markingHom_ofHom (L : FormalModuleLaw O A)
 /-- A marked lift is recovered from its law and its marking as a homomorphism. -/
 @[simp]
 theorem ofHom_markingHom (L : MarkedFormalModuleLift π L₀) :
-    ofHom L.law L.markingHom (by simpa using L.marking.isUnit_coeff_one) = L :=
+    ofHom L.law L.markingHom L.isUnit_coeff_one_markingHom = L :=
   MarkedFormalModuleLift.ext (law_ofHom _ _ _) (FormalCoordinate.ext (by simp))
 
 /-! ### Changes of coordinate -/
@@ -283,6 +288,7 @@ theorem toMarkedFormalGroupLift_smul (φ : FormalCoordinate A) (L : MarkedFormal
   MarkedFormalGroupLift.ext (rfl) (rfl)
 
 /-- Forgetting the action commutes with base change. -/
+@[simp]
 theorem toMarkedFormalGroupLift_map (L : MarkedFormalModuleLift π L₀) (f : A →ₐ[O] B)
     (hf : ρ.comp f = π) :
     (L.map f hf).toMarkedFormalGroupLift =
@@ -372,6 +378,7 @@ theorem toMarkedFormalGroupDeformation_mk (L : MarkedFormalModuleLift π L₀) :
   MulActionHom.orbitRelQuotientMap_mk _ L
 
 /-- Forgetting the action is natural under base change. -/
+@[simp]
 theorem toMarkedFormalGroupDeformation_map (f : A →ₐ[O] B) (hf : ρ.comp f = π)
     (x : MarkedFormalModuleDeformation π L₀) :
     toMarkedFormalGroupDeformation (map f hf x) =
