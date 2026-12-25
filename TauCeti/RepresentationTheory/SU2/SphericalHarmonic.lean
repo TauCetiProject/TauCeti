@@ -5,29 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Sphere.SphericalCoordinates
 public import TauCeti.RepresentationTheory.SU2.SO3
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 
 /-!
 # Spherical harmonics as matrix elements of `SU(2)`
 
-For integral spin `l` the central column `m' = 0` of the matrix elements `D^l_{m0}` of `SU(2)` is,
-up to normalization, the complex conjugate of the spherical harmonic `Y_l^m` evaluated at the image
-of the north pole `e₃` under the rotation `R(g)` of `g`. This file defines the spherical harmonics
-as polynomials on `ℝ³` and proves this identity, together with the rotation law
-`Y_l^m(R(g)⁻¹ x) = Σ_{m'} D^l_{m'm}(g) Y_l^{m'}(x)` on the unit sphere.
+For integral spin `l` the central column `D^l_{m0}` of the matrix elements `D^l_{m'm}` of `SU(2)`
+(second index zero) is, up to normalization, the complex conjugate of the spherical harmonic
+`Y_l^m` evaluated at the image of the north pole `e₃` under the rotation `R(g)` of `g`. This file
+defines the spherical harmonics as polynomials on `ℝ³` and proves this identity, together with the
+rotation law `Y_l^m(R(g)⁻¹ x) = Σ_{m'} D^l_{m'm}(g) Y_l^{m'}(x)` on the unit sphere. Points of the
+sphere are written in the spherical coordinates `TauCeti.spherePoint θ φ`.
 
 ## Main definitions
 
-* `TauCeti.SU2.spherePoint θ φ`: the point of `S²` with polar angle `θ` and azimuth `φ`.
 * `TauCeti.SU2.orbitPoint g`: the image `R(g) e₃` of the north pole, with `R = TauCeti.SU2.toSO3`.
 * `TauCeti.SU2.sphericalHarmonic l i`: the spherical harmonic `Y_l^m` of DLMF 14.30.1, with
   `m = i - l`, as a polynomial on `ℝ³` (with the Condon–Shortley phase).
 
 ## Main results
 
-* `TauCeti.SU2.exists_spherePoint_eq`: spherical coordinates of a unit vector.
 * `TauCeti.SU2.orbitPoint_euler`: `R(g(α, β, γ)) e₃ = spherePoint β (π - α)`.
+* `TauCeti.SU2.norm_orbitPoint`, `TauCeti.SU2.exists_orbitPoint_eq`: the orbit of the north pole is
+  the unit sphere.
 * `TauCeti.SU2.matrixElement_euler_column`, `TauCeti.SU2.matrixElement_euler_row`:
   `D^l_{m0}(αβγ) = (-1)^m √(4π/(2l+1)) Y_l^m(β, α)` and `D^l_{0m}(αβγ) = √(4π/(2l+1)) Y_l^m(β, γ)`.
 * `TauCeti.SU2.sphericalHarmonic_orbitPoint`: `Y_l^m(R(g) e₃) = √((2l+1)/(4π)) conj D^l_{m0}(g)`.
@@ -39,7 +41,7 @@ The column formula is `TauCeti.SU2.wignerSmallD_eq_ferrers` for `m ≥ 0` and it
 `d^l_{-n,0} = (-1)^n d^l_{n0}` for `m < 0`; the row formula follows by `wignerSmallD_swap`. For the
 orbit formula, the Euler angles `(π - α, β, γ)` of a point of `SU(2)` move the north pole to
 `spherePoint β α`, and changing `α` to `π - α` conjugates the column up to the sign `(-1)^m`. The
-rotation law then follows from the spherical coordinates of `x`, `matrixElement_mul` and
+rotation law then follows by writing `x` as `R(h) e₃`, from `matrixElement_mul` and
 `matrixElement_inv`.
 
 ## References
@@ -59,71 +61,6 @@ open Matrix Complex Polynomial
 open scoped Real ComplexConjugate
 
 namespace TauCeti.SU2
-
-/-- The point of the unit sphere `S²` with polar angle `θ` and azimuth `φ`. -/
-def spherePoint (θ φ : ℝ) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![Real.sin θ * Real.cos φ, Real.sin θ * Real.sin φ, Real.cos θ]
-
-/-- The first coordinate of `spherePoint θ φ` is `sin θ cos φ`. -/
-@[simp]
-theorem spherePoint_apply_zero (θ φ : ℝ) : spherePoint θ φ 0 = Real.sin θ * Real.cos φ := by
-  simp [spherePoint]
-
-/-- The second coordinate of `spherePoint θ φ` is `sin θ sin φ`. -/
-@[simp]
-theorem spherePoint_apply_one (θ φ : ℝ) : spherePoint θ φ 1 = Real.sin θ * Real.sin φ := by
-  simp [spherePoint]
-
-/-- The third coordinate of `spherePoint θ φ` is `cos θ`. -/
-@[simp]
-theorem spherePoint_apply_two (θ φ : ℝ) : spherePoint θ φ 2 = Real.cos θ := by
-  simp [spherePoint]
-
-/-- At `spherePoint θ φ`, `x₁ + i x₂ = sin θ e^{iφ}`. -/
-theorem spherePoint_zero_add_I_mul_one (θ φ : ℝ) :
-    (spherePoint θ φ 0 : ℂ) + I * spherePoint θ φ 1 = Real.sin θ * exp (φ * I) := by
-  rw [spherePoint_apply_zero, spherePoint_apply_one, exp_mul_I]
-  push_cast
-  ring
-
-/-- At `spherePoint θ φ`, `x₁ - i x₂ = sin θ e^{-iφ}`. -/
-theorem spherePoint_zero_sub_I_mul_one (θ φ : ℝ) :
-    (spherePoint θ φ 0 : ℂ) - I * spherePoint θ φ 1 = Real.sin θ * exp (-(φ * I)) := by
-  rw [spherePoint_apply_zero, spherePoint_apply_one, ← neg_mul, ← ofReal_neg, exp_mul_I]
-  push_cast
-  rw [Complex.cos_neg, Complex.sin_neg]
-  ring
-
-/-- `spherePoint θ φ` is a unit vector. -/
-@[simp]
-theorem norm_spherePoint (θ φ : ℝ) : ‖spherePoint θ φ‖ = 1 := by
-  rw [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.sqrt_eq_one]
-  simp only [spherePoint_apply_zero, spherePoint_apply_one, spherePoint_apply_two,
-    Real.norm_eq_abs, sq_abs]
-  linear_combination Real.sin θ ^ 2 * Real.sin_sq_add_cos_sq φ + Real.sin_sq_add_cos_sq θ
-
-/-- **Spherical coordinates.** Every unit vector of `ℝ³` is `spherePoint θ φ` for a polar angle
-`θ ∈ [0, π]` and an azimuth `φ`. -/
-theorem exists_spherePoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
-    ∃ θ ∈ Set.Icc 0 π, ∃ φ, spherePoint θ φ = x := by
-  have hsum : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.sqrt_eq_one] at hx
-    simpa only [Real.norm_eq_abs, sq_abs] using hx
-  have h2 : x 2 ∈ Set.Icc (-1) 1 := by
-    rw [Set.mem_Icc, ← abs_le, ← sq_le_one_iff_abs_le_one]
-    nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-  -- the azimuth is the argument of `x₁ + i x₂`, whose modulus is `sin θ`
-  obtain ⟨z, hre, him⟩ : ∃ z : ℂ, z.re = x 0 ∧ z.im = x 1 := ⟨⟨x 0, x 1⟩, rfl, rfl⟩
-  have hz : ‖z‖ = Real.sin (Real.arccos (x 2)) := by
-    rw [Real.sin_arccos, Complex.norm_def, Complex.normSq_apply, hre, him]
-    congr 1
-    linarith
-  refine ⟨Real.arccos (x 2), ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩, arg z, ?_⟩
-  ext j
-  fin_cases j
-  · simp [← hz, hre]
-  · simp [← hz, him]
-  · simp [Real.cos_arccos h2.1 h2.2]
 
 /-- The image `R(g) e₃` of the north pole under the rotation `toSO3 g`. -/
 def orbitPoint (g : SU2) : EuclideanSpace ℝ (Fin 3) :=
@@ -156,8 +93,21 @@ theorem orbitPoint_mul (g h : SU2) :
 /-- **The Euler rotation of the north pole** has polar angle `β` and azimuth `π - α`. -/
 @[simp]
 theorem orbitPoint_euler (α β γ : ℝ) : orbitPoint (euler α β γ) = spherePoint β (π - α) := by
-  rw [orbitPoint_def, toSO3_euler_mulVec_single_two, spherePoint, Real.cos_pi_sub,
+  rw [orbitPoint_def, toSO3_euler_mulVec_single_two, spherePoint_def, Real.cos_pi_sub,
     Real.sin_pi_sub, mul_neg, neg_mul]
+
+/-- `orbitPoint g` is a unit vector. -/
+@[simp]
+theorem norm_orbitPoint (g : SU2) : ‖orbitPoint g‖ = 1 := by
+  obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  rw [orbitPoint_euler, norm_spherePoint]
+
+/-- **`SU(2)` acts transitively on the unit sphere:** every unit vector of `ℝ³` is the image of the
+north pole under some `toSO3 g`. -/
+theorem exists_orbitPoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
+    ∃ g : SU2, orbitPoint g = x := by
+  obtain ⟨θ, -, φ, rfl⟩ := exists_spherePoint_eq hx
+  exact ⟨euler (π - φ) θ 0, by rw [orbitPoint_euler, sub_sub_cancel]⟩
 
 /-- **The spherical harmonic** `Y_l^m` of DLMF 14.30.1, `m = i - l`, as a polynomial on `ℝ³`:
 `N_{l|m|} w^{|m|} P_l^{(|m|)}(x₃)` with `w = -(x₁ + i x₂)` for `m ≥ 0` (the Condon–Shortley phase)
@@ -294,9 +244,8 @@ theorem sphericalHarmonic_rotation (l : ℕ) (i : Fin (2 * l + 1)) (g : SU2)
     (x : EuclideanSpace ℝ (Fin 3)) (hx : ‖x‖ = 1) :
     sphericalHarmonic l i (WithLp.toLp 2 ((toSO3 g⁻¹ : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x.ofLp)) =
       ∑ j : Fin (2 * l + 1), matrixElement (2 * l) j i g * sphericalHarmonic l j x := by
-  obtain ⟨θ, -, φ, rfl⟩ := exists_spherePoint_eq hx
-  rw [show spherePoint θ φ = orbitPoint (euler (π - φ) θ 0) by
-    rw [orbitPoint_euler, sub_sub_cancel], ← orbitPoint_mul, sphericalHarmonic_orbitPoint,
+  obtain ⟨h, rfl⟩ := exists_orbitPoint_eq hx
+  rw [← orbitPoint_mul, sphericalHarmonic_orbitPoint,
     matrixElement_mul, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [sphericalHarmonic_orbitPoint, matrixElement_inv, map_mul, conj_conj]
