@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Monoidal
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Idempotents
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
@@ -73,11 +74,9 @@ instance isStableUnderRetracts_isFiniteProjective :
     (isFiniteProjective.{w} R H A).IsStableUnderRetracts where
   of_retract {M N} r hN := by
     obtain ⟨_, _⟩ := (isFiniteProjective_iff N).mp hN
-    have h : r.r.hom ∘ₗ r.i.hom = LinearMap.id := by
-      rw [← hom_comp, r.retract, hom_id]
-    exact (isFiniteProjective_iff M).mpr
-      ⟨.of_surjective r.r.hom fun x ↦ ⟨r.i.hom x, LinearMap.congr_fun h x⟩,
-        .of_split r.i.hom r.r.hom h⟩
+    let r' : Retract (ModuleCat.of A M) (ModuleCat.of A N) :=
+      r.map (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
+    exact (isFiniteProjective_iff M).mpr ⟨r'.moduleFinite, r'.moduleProjective⟩
 
 end Retract
 
