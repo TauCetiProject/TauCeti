@@ -67,6 +67,8 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   boundary lies on the graph.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
   boundary forces the model space to be finite-dimensional.
+* `Set.IsLipschitzDomain.discreteTopology_frontier`: the frontier of a one-dimensional Lipschitz
+  domain is discrete.
 * `Set.IsLipschitzChartWith`: a Lipschitz boundary chart with given coordinates, graph and radii.
 * `Set.IsLipschitzDomainAtWith`: the existence of a Lipschitz boundary chart centred at one point.
 * `Set.IsLipschitzDomainWith`: an open set with the local graph condition at every frontier point.
@@ -612,6 +614,22 @@ theorem finiteDimensional_of_isCompact_frontier (hΩ : Ω.IsLipschitzDomain E)
     (WithLp.prod_continuous_ofLp 2 ℝ E).snd.comp e.continuous
   exact .of_isCompact_closedBall ℝ hρ <|
     (hcompact.image hcont).of_isClosed_subset isClosed_closedBall hball
+
+/-- The frontier of a one-dimensional Lipschitz domain, one modelled on `ℝ × E` with `E` a single
+point, is discrete. -/
+theorem discreteTopology_frontier [Subsingleton E] (hΩ : Ω.IsLipschitzDomain E) :
+    DiscreteTopology (frontier Ω) := by
+  refine discreteTopology_subtype_iff'.2 fun x hx => ?_
+  obtain ⟨e, γ, K, h, r, hc, hex⟩ := hΩ x hx
+  have hxC : e x ∈ normalCylinder h r := hex ▸ zero_mem_normalCylinder hc.height_pos hc.radius_pos
+  -- In the cylinder the frontier lies on the graph, which is a single point.
+  refine ⟨e ⁻¹' normalCylinder h r, (isOpen_normalCylinder h r).preimage e.continuous,
+    Subset.antisymm (fun y ⟨hyC, hy⟩ => e.injective (WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)))
+      (singleton_subset_iff.2 ⟨hxC, hx⟩)⟩
+  · have hyx := (hc.fst_apply_eq_of_mem_frontier hy hyC).trans
+      (congrArg γ (Subsingleton.elim (e y).snd (e x).snd))
+    exact hyx.trans (hc.fst_apply_eq_of_mem_frontier hx hxC).symm
+  · exact Subsingleton.elim _ _
 
 end IsLipschitzDomain
 
