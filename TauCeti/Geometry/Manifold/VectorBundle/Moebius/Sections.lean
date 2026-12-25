@@ -91,12 +91,12 @@ theorem moebiusCoordinate_apply (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z :
     moebiusCoordinate i s z = (moebiusCore.localTriv i ⟨z, s z⟩).2 := (rfl)
 
 /-- The standard Möbius unit section has coefficient one on its chart. -/
-@[simp] theorem moebiusCoordinate_unit (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
+@[simp] theorem moebiusCoordinate_moebiusUnitSection (i : Bool) {z : Circle}
+    (hz : z ∈ moebiusBaseSet i) :
     moebiusCoordinate i (moebiusUnitSection i) z = 1 := by
   have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
   rw [moebiusCoordinate_apply, moebiusUnitSection_apply,
     (moebiusCore.localTriv i).apply_mk_symm hz']
-
 
 /-- A section is Cⁿ at a point of chart `i` iff its chart-`i` coordinate is Cⁿ there. -/
 theorem contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate {n : ℕ∞ω} (i : Bool) {z : Circle}
@@ -132,8 +132,7 @@ theorem contMDiffAt_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebi
   refine (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq ?_
   filter_upwards [((moebiusCore.localTriv i).open_baseSet.mem_nhds
     ((moebiusCore_localTriv_baseSet i).symm ▸ hz))] with y hy
-  exact moebiusCoordinate_unit i (moebiusCore_localTriv_baseSet i ▸ hy)
-
+  exact moebiusCoordinate_moebiusUnitSection i (moebiusCore_localTriv_baseSet i ▸ hy)
 
 /-- The antiperiodic angular coefficient of a section of the Möbius line. -/
 def moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) : ℝ :=
@@ -304,6 +303,12 @@ theorem moebiusAngularLift_add (s u : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
 theorem moebiusAngularLift_smul (r : ℝ) (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
     moebiusAngularLift (r • s) t = r * moebiusAngularLift s t := by
   simp only [moebiusAngularLift_apply, moebiusCoordinate_smul, mul_left_comm]
+
+/-- Taking angular lifts preserves negation. -/
+@[simp]
+theorem moebiusAngularLift_neg (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
+    moebiusAngularLift (-s) t = -moebiusAngularLift s t := by
+  rw [← neg_one_smul ℝ s, moebiusAngularLift_smul, neg_one_mul]
 
 /-- Reconstructing sections from angular coefficients preserves addition. -/
 @[simp]

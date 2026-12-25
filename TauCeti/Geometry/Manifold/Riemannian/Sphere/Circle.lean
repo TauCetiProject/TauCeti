@@ -109,27 +109,15 @@ theorem mvfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
 /-- The derivative of the angular parametrization is the rotation field of the round circle. -/
 @[simp] theorem curveVelocity_circleExp (t : ℝ) :
     Manifold.curveVelocity (𝓡 1) Circle.exp t = circleRotationField (Circle.exp t) := by
-  let γ : ℝ → sphere (0 : ℂ) 1 := Circle.exp
-  let z : sphere (0 : ℂ) 1 := γ t
-  change Manifold.curveVelocity (𝓡 1) γ t = circleRotationField z
-  apply injective_mvfderiv_subtypeVal_sphere z
-  have h := congrArg (fun A : ℝ →L[ℝ] ℂ ↦ A 1)
-    (toSpanSingleton_deriv_comp_circleExp (f := ((↑) : Circle → ℂ)) (t := t))
-  have hd : deriv (fun s : ℝ ↦ ((Circle.exp s : Circle) : ℂ)) t =
-      Complex.I * (Circle.exp t : ℂ) := (hasDerivAt_coe_circleExp t).deriv
-  have hv : mvfderiv (𝓡 1) ((↑) : sphere (0 : ℂ) 1 → ℂ) z
-      (mfderiv 𝓘(ℝ) (𝓡 1) γ t (1 : ℝ)) = Complex.I * (z : ℂ) := by
-    change ((mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : sphere (0 : ℂ) 1 → ℂ) z).comp
-      (mfderiv 𝓘(ℝ) (𝓡 1) γ t)) (1 : ℝ) = Complex.I * (z : ℂ)
-    have h' : (ContinuousLinearMap.toSpanSingleton ℝ
-        (deriv (((↑) : Circle → ℂ) ∘ Circle.exp) t)) (1 : ℝ) =
-        ((mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : sphere (0 : ℂ) 1 → ℂ) z).comp
-          (mfderiv 𝓘(ℝ) (𝓡 1) γ t)) (1 : ℝ) := h
-    rw [← h']
-    change (1 : ℝ) • deriv (fun s : ℝ ↦ ((Circle.exp s : Circle) : ℂ)) t = _
-    rw [one_smul, hd]
-  rw [Manifold.curveVelocity_apply]
-  exact hv.trans (mvfderiv_coe_circleRotationField z).symm
+  have hc : MDifferentiableAt (M := Circle) (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : Circle → ℂ) (Circle.exp t) :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  have hexp : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp t :=
+    (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
+  have h : mvfderiv (M := Circle) (𝓡 1) ((↑) : Circle → ℂ) (Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t) = Complex.I * Circle.exp t := by
+    rw [← Manifold.deriv_comp_curve hc hexp]
+    exact (hasDerivAt_coe_circleExp t).deriv
+  exact injective_mvfderiv_subtypeVal_sphere _ (h.trans (mvfderiv_coe_circleRotationField _).symm)
 
 /-- The rotation field has unit length. -/
 theorem norm_circleRotationField (z : sphere (0 : ℂ) 1) : ‖circleRotationField z‖ = 1 := by
