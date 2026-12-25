@@ -14,6 +14,7 @@ public import TauCeti.Combinatorics.Enumerative.Descent
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Data.Fintype.Sort
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # P-partitions
@@ -88,6 +89,8 @@ Further facts:
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, §3.15, and Volume 2, §7.19.
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984), Theorem 1.
+* I. M. Gessel, *A historical survey of P-partitions*, in *The Mathematical Legacy of Richard P.
+  Stanley*, American Mathematical Society, 2016, p. 12 (equivalent labellings); arXiv:1506.03508.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
 -/
 
@@ -234,48 +237,6 @@ theorem isPPartition_congr_label [LocallyFiniteOrder P] {L' : Type*} [LinearOrde
   simp only [isPPartition_iff_covBy]
   exact forall₂_congr fun s t => forall_congr' fun hst => and_congr_right' (imp_congr_left (h hst))
 
-open Finset in
-/-- On a finite poset, for a covering pair `s ⋖ t` there is a monotone `f : P → ℕ` with
-`f s = f t` that increases strictly along every other pair `u < v`. -/
-private theorem exists_monotone_eq_of_covBy [Finite P] {s t : P} (hst : s ⋖ t) :
-    ∃ f : P → ℕ, Monotone f ∧ f s = f t ∧ ∀ ⦃u v⦄, u < v → (u ≠ s ∨ v ≠ t) → f u < f v := by
-  classical
-  have := Fintype.ofFinite P
-  -- `f u = 2 #(A u) + c u`, where `A u` collects the elements below `u` and, once `s ≤ u`, also
-  -- those below `t`; the correction `c u = 1` for `s < u` with `u ≠ t` separates `s` from its
-  -- other successors.
-  let A : P → Finset P := fun u => {v | v < u ∨ (s ≤ u ∧ v < t)}
-  let f : P → ℕ := fun u => 2 * #(A u) + if s < u ∧ u ≠ t then 1 else 0
-  have hA {u v : P} (huv : u < v) : A u ⊆ A v := fun x hx => by
-    simp only [A, mem_filter, mem_univ, true_and] at hx ⊢
-    exact hx.imp (fun h => h.trans huv) fun h => ⟨h.1.trans huv.le, h.2⟩
-  have heq : f s = f t := by
-    have hAst : A s = A t := ext fun v => by
-      simp only [A, mem_filter, mem_univ, true_and, le_refl, hst.le, or_self]
-      exact or_iff_right_of_imp fun h => h.trans hst.lt
-    simp [f, hAst]
-  have hlt {u v : P} (huv : u < v) (hne : u ≠ s ∨ v ≠ t) : f u < f v := by
-    by_cases hmem : s ≤ u ∧ u < t
-    · -- then `u = s`, since `t` covers `s`, and `v ≠ t`
-      obtain rfl : u = s := hmem.1.eq_or_lt.elim Eq.symm fun h => absurd hmem.2 (hst.2 h)
-      have hv : v ≠ t := hne.resolve_left (not_not.mpr rfl)
-      have := card_le_card (hA huv)
-      simp only [f, lt_irrefl, false_and, ite_false, huv, hv, ne_eq, not_false_eq_true, and_self,
-        ite_true]
-      omega
-    · -- otherwise `u ∈ A v \ A u`
-      have hcard : #(A u) < #(A v) := card_lt_card <|
-        ssubset_iff_of_subset (hA huv) |>.mpr ⟨u, by simp [A, huv], by simp [A, hmem]⟩
-      simp only [f]
-      split_ifs <;> omega
-  refine ⟨f, fun u v huv => ?_, heq, fun _ _ => hlt⟩
-  rcases huv.eq_or_lt with rfl | huv
-  · exact le_rfl
-  by_cases huvst : u = s ∧ v = t
-  · obtain ⟨rfl, rfl⟩ := huvst
-    exact heq.le
-  · exact (hlt huv (not_and_or.mp huvst)).le
-
 /-- For a monotone `f` with `f s = f t` for a pair `s < t`, increasing strictly along every other
 pair, `f` is a `(P, δ)`-partition exactly when `δ` does not label `s < t` decreasingly. -/
 private theorem isPPartition_iff_not_lt_of_eq {L' : Type*} [LT L'] {δ : P → L'} {f : P → ℕ}
@@ -289,7 +250,8 @@ private theorem isPPartition_iff_not_lt_of_eq {L' : Type*} [LT L'] {δ : P → L
 
 /-- **When two labellings have the same P-partitions**: on a finite poset, two labellings `γ` and
 `γ'` have the same partitions `f : P → ℕ` exactly when they label the same covering pairs `s ⋖ t`
-decreasingly. -/
+decreasingly. Such labellings are called *equivalent* in Gessel's survey of P-partitions (2016,
+p. 12). -/
 theorem isPPartition_congr_label_iff [Finite P] {L' : Type*} [LinearOrder L'] {γ' : P → L'} :
     (∀ f : P → ℕ, IsPPartition γ f ↔ IsPPartition γ' f) ↔
       ∀ ⦃s t⦄, s ⋖ t → (γ t < γ s ↔ γ' t < γ' s) := by

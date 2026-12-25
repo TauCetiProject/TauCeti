@@ -24,7 +24,7 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 ## Main results
 
-* `TauCeti.LinExt.injective_comp_val`: for an injective labelling `γ` of `P`, a linear extension
+* `TauCeti.LinExt.comp_val_injective`: for an injective labelling `γ` of `P`, a linear extension
   `w` is determined by its label word `γ ∘ w`.
 
 ## References
@@ -64,7 +64,7 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
 /-- **Label words determine linear extensions**: for an injective labelling `γ : P → L`, distinct
 linear extensions `w` have distinct label words `γ ∘ w`. So, by `Nat.card_range_of_injective`, the
 label words of the linear extensions of `P` are as many as the linear extensions. -/
-theorem injective_comp_val [Preorder P] {L : Type*} {γ : P → L} (hγ : Function.Injective γ) :
+theorem comp_val_injective [Preorder P] {L : Type*} {γ : P → L} (hγ : Function.Injective γ) :
     Function.Injective fun w : LinExt P n => γ ∘ w.val :=
   hγ.comp_left.comp (DFunLike.coe_injective.comp Subtype.val_injective)
 

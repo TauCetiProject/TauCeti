@@ -7,21 +7,25 @@ module
 
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.Order.Preorder.StrictRank
 import Mathlib.Order.Interval.Finset.Fin
-import TauCeti.Data.Finset.Card
 
 /-!
 # The complementary labelling of a finite poset
 
-For a labelling `γ : P → L` of a finite set `P`, the **complementary labelling**
-`TauCeti.complLabel γ` sends `t` to the number of elements `s` with `γ t < γ s`. It compares
-elements in the reverse of the order of `γ` (`TauCeti.complLabel_lt_complLabel_iff`), so it is
+For a labelling `γ : P → L` of a finite set `P` by a preorder `L`, the **complementary labelling**
+`TauCeti.complLabel γ` sends `t` to the number of elements `s` with `γ t < γ s`: it is the strict
+rank `TauCeti.strictRank` of `γ` read in the dual order (`TauCeti.complLabel_eq_strictRank`). It
+reverses strict inequalities between labels (`TauCeti.complLabel_lt_complLabel_of_lt`), so it is
 dual natural when `γ` is natural and natural when `γ` is dual natural (`StrictMono.complLabel`,
-`StrictAnti.complLabel`). For an injective labelling it is injective with values below
-`p = |P|` (`TauCeti.complLabel_injective`, `TauCeti.complLabel_lt_card`), so it takes the values
-`0, …, p - 1`, in the reverse of the order of `γ`; for a bijection `γ : P ≃ Fin p` it is
-`t ↦ p - 1 - γ t` (`TauCeti.complLabel_equiv_apply`), and in general the complementary labelling of
-`complLabel γ` ranks the elements in the order of `γ` (`TauCeti.complLabel_complLabel`).
+`StrictAnti.complLabel`), and its values are below `p = |P|` (`TauCeti.complLabel_lt_card`).
+
+For labels in a linear order, it compares elements in exactly the reverse of the order of `γ`
+(`TauCeti.complLabel_lt_complLabel_iff`). There, for an injective labelling it is injective
+(`TauCeti.complLabel_injective`), so it takes the values `0, …, p - 1`, in the reverse of the order
+of `γ`; for a bijection `γ : P ≃ Fin p` it is `t ↦ p - 1 - γ t` (`TauCeti.complLabel_equiv_apply`),
+and in general the complementary labelling of `complLabel γ` is the strict rank of `γ`, which ranks
+the elements in the order of `γ` (`TauCeti.complLabel_complLabel_eq_strictRank`).
 
 Two uses of the complementary labelling:
 
@@ -29,14 +33,14 @@ Two uses of the complementary labelling:
   order-reversing `(P, ω)`-partitions: maps `f` with `f t ≤ f s` for `s ≤ t`, and `f t < f s` for
   `s < t` with `ω t < ω s`. These are exactly the `(Pᵒᵈ, complLabel ω)`-partitions in the
   order-preserving convention of `TauCeti.IsPPartition`, read on the dual poset with the
-  complementary labelling (`TauCeti.isPPartition_orderDual_complLabel_iff`). For an injective
-  `ω`, passing to `Pᵒᵈ` without complementing the labels would exchange the weak and the strict
-  inequalities.
-* **Complementary descent sets.** If the label word `γ ∘ u` of a word `u` in the elements of `P`
-  is injective, then the label word `complLabel γ ∘ u` descends exactly at the positions where
-  `γ ∘ u` ascends (`TauCeti.descentSet_complLabel_comp`). In particular, for an injective `γ`, the
-  label words of a linear extension for `γ` and for `complLabel γ` have complementary descent sets
-  in `{0, …, p - 2}`.
+  complementary labelling, for labels in a linear order
+  (`TauCeti.isPPartition_orderDual_complLabel_iff`). For an injective `ω`, passing to `Pᵒᵈ`
+  without complementing the labels would exchange the weak and the strict inequalities.
+* **Complementary descent sets.** For labels in a linear order, if the label word `γ ∘ u` of a
+  word `u` in the elements of `P` is injective, then the label word `complLabel γ ∘ u` descends
+  exactly at the positions where `γ ∘ u` ascends (`TauCeti.descentSet_complLabel_comp`). In
+  particular, for an injective `γ`, the label words of a linear extension for `γ` and for
+  `complLabel γ` have complementary descent sets in `{0, …, p - 2}`.
 
 ## Main definitions
 
@@ -44,7 +48,8 @@ Two uses of the complementary labelling:
 
 ## Main results
 
-* `TauCeti.complLabel_lt_complLabel_iff`: the complementary labelling reverses the order of `γ`.
+* `TauCeti.complLabel_lt_complLabel_iff`: for labels in a linear order, the complementary
+  labelling reverses the order of `γ`.
 * `TauCeti.isPPartition_complLabel_iff`: the P-partitions for `complLabel γ` are those for `γ`
   with the labels compared in the reversed order.
 * `TauCeti.isPPartition_orderDual_complLabel_iff`: the translation from the order-reversing
@@ -74,32 +79,36 @@ open Finset Function
 
 variable {P L : Type*} [Fintype P]
 
-/-- The **complementary labelling** of a labelling `γ : P → L` of a finite set: `t` is sent to the
-number of elements `s` with `γ t < γ s`. It compares elements in the reverse of the order of `γ`
-(`TauCeti.complLabel_lt_complLabel_iff`). -/
-def complLabel [LT L] [DecidableLT L] (γ : P → L) (t : P) : ℕ :=
-  #{s | γ t < γ s}
-
-/-- The complementary labelling sends `t` to the number of elements `s` with `γ t < γ s`. -/
-theorem complLabel_def [LT L] [DecidableLT L] (γ : P → L) (t : P) :
-    complLabel γ t = #{s | γ t < γ s} := (rfl)
-
 section Preorder
 
 variable [Preorder L] [DecidableLT L] {γ : P → L}
 
+/-- The **complementary labelling** of a labelling `γ : P → L` of a finite set: `t` is sent to the
+number of elements `s` with `γ t < γ s`, the strict rank of `γ t` in the dual order. It reverses
+strict inequalities between labels (`TauCeti.complLabel_lt_complLabel_of_lt`); for labels in a
+linear order it compares elements in exactly the reverse of the order of `γ`
+(`TauCeti.complLabel_lt_complLabel_iff`). -/
+def complLabel (γ : P → L) : P → ℕ :=
+  strictRank (OrderDual.toDual ∘ γ)
+
+/-- The complementary labelling is the strict rank of the labelling read in the dual order. -/
+theorem complLabel_eq_strictRank (γ : P → L) :
+    complLabel γ = strictRank (OrderDual.toDual ∘ γ) := (rfl)
+
+/-- The complementary labelling sends `t` to the number of elements `s` with `γ t < γ s`. -/
+theorem complLabel_def (γ : P → L) (t : P) : complLabel γ t = #{s | γ t < γ s} :=
+  strictRank_def _ t
+
 /-- The complementary labelling takes values below the number of elements, since `t` itself is not
 counted in `complLabel γ t`. -/
-theorem complLabel_lt_card (t : P) : complLabel γ t < Fintype.card P := by
-  rw [complLabel_def, ← card_univ]
-  exact card_lt_card (filter_ssubset.mpr ⟨t, mem_univ t, lt_irrefl _⟩)
+theorem complLabel_lt_card (t : P) : complLabel γ t < Fintype.card P :=
+  strictRank_lt_card _ t
 
 /-- The complementary labelling reverses strict inequalities between labels. For labels in a
 linear order this is an equivalence (`TauCeti.complLabel_lt_complLabel_iff`). -/
 theorem complLabel_lt_complLabel_of_lt {s t : P} (h : γ t < γ s) :
-    complLabel γ s < complLabel γ t := by
-  rw [complLabel_def, complLabel_def]
-  exact card_filter_lt_lt_of_lt (mem_univ s) h
+    complLabel γ s < complLabel γ t :=
+  strictRank_lt_strictRank_of_lt (x := OrderDual.toDual ∘ γ) h
 
 /-- **A natural labelling has a dual natural complementary labelling.** -/
 theorem _root_.StrictMono.complLabel [Preorder P] (hγ : StrictMono γ) :
@@ -119,25 +128,25 @@ variable [LinearOrder L] {γ : P → L}
 
 /-- **The complementary labelling reverses the order of the labels.** -/
 @[simp]
-theorem complLabel_lt_complLabel_iff {s t : P} : complLabel γ s < complLabel γ t ↔ γ t < γ s := by
-  refine ⟨fun h => not_le.mp fun hst => h.not_ge ?_, complLabel_lt_complLabel_of_lt⟩
-  rw [complLabel_def, complLabel_def]
-  exact card_le_card (monotone_filter_right _ fun _ _ hu => hst.trans_lt hu)
+theorem complLabel_lt_complLabel_iff {s t : P} : complLabel γ s < complLabel γ t ↔ γ t < γ s :=
+  strictRank_lt_strictRank_iff (x := OrderDual.toDual ∘ γ)
 
 /-- The complementary labelling reverses the order of the labels. -/
 @[simp]
-theorem complLabel_le_complLabel_iff {s t : P} : complLabel γ s ≤ complLabel γ t ↔ γ t ≤ γ s := by
-  rw [← not_lt, complLabel_lt_complLabel_iff, not_lt]
+theorem complLabel_le_complLabel_iff {s t : P} : complLabel γ s ≤ complLabel γ t ↔ γ t ≤ γ s :=
+  strictRank_le_strictRank_iff (x := OrderDual.toDual ∘ γ)
 
-/-- The complementary labelling of an injective labelling is injective. -/
+/-- For labels in a linear order, the complementary labelling of an injective labelling is
+injective. -/
 theorem complLabel_injective (hγ : Injective γ) : Injective (complLabel γ) := fun _ _ h =>
-  hγ (le_antisymm (complLabel_le_complLabel_iff.mp h.ge) (complLabel_le_complLabel_iff.mp h.le))
+  hγ ((strictRank_eq_strictRank_iff (x := OrderDual.toDual ∘ γ)).mp h)
 
-/-- **The complementary labelling of the complementary labelling** ranks the elements in the order
-of `γ`: it sends `t` to the number of elements `s` with `γ s < γ t`. In particular it compares
-elements in the order of `γ`. -/
-theorem complLabel_complLabel (t : P) : complLabel (complLabel γ) t = #{s | γ s < γ t} := by
-  simp only [complLabel_def (complLabel γ), complLabel_lt_complLabel_iff]
+/-- **The complementary labelling of the complementary labelling** is the strict rank of `γ`: it
+sends `t` to the number `#{s | γ s < γ t}` of elements with a smaller label, so it compares
+elements in the order of `γ` (`TauCeti.strictRank_lt_strictRank_iff`). -/
+theorem complLabel_complLabel_eq_strictRank : complLabel (complLabel γ) = strictRank γ :=
+  funext fun t => by
+    simp only [complLabel_def (complLabel γ), complLabel_lt_complLabel_iff, strictRank_def]
 
 /-- **The P-partitions for the complementary labelling** are those for `γ` with the labels compared
 in the reversed order. -/
