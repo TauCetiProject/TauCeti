@@ -96,6 +96,7 @@ abbrev homInnerProductSpace : InnerProductSpace ℂ (z ⟶ X) where
   smul_left f g c := by simp
 
 /-- The inner product `⟪f, g⟫` is the scalar of `f† g`, that is `g ≫ dagger f`. -/
+@[reassoc, simp]
 theorem homInner_smul_id (f g : z ⟶ X) :
     letI := homInnerProductSpace X hz
     inner ℂ f g • 𝟙 z = g ≫ dagger f :=
@@ -131,6 +132,7 @@ theorem orthonormal_iff {κ : Type*} {b : κ → (z ⟶ X)} :
 
 /-- An orthonormal basis of `z ⟶ X` expands arrows: `∑ k, b_k b_k†` acts as the identity on
 arrows out of `z`. -/
+@[reassoc]
 theorem comp_sum_dagger_comp_orthonormalBasis_eq_self {κ : Type*} [Fintype κ]
     (b : letI := homInnerProductSpace X hz; OrthonormalBasis κ ℂ (z ⟶ X)) (f : z ⟶ X) :
     letI := homInnerProductSpace X hz
@@ -139,7 +141,7 @@ theorem comp_sum_dagger_comp_orthonormalBasis_eq_self {κ : Type*} [Fintype κ]
   conv_rhs => rw [← b.sum_repr' f]
   rw [Preadditive.comp_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Category.assoc, ← homInner_smul_id hz, Linear.smul_comp, Category.id_comp]
+  rw [← homInner_smul_id_assoc hz, Linear.smul_comp, Category.id_comp]
 
 /-- The projections `∑ k, b_k b_k†` of two orthonormal bases absorb each other. -/
 private theorem sum_dagger_comp_comp_sum_dagger_comp_eq_left {κ κ' : Type*} [Fintype κ] [Fintype κ']
@@ -208,8 +210,8 @@ theorem orthonormal_comp {κ : Type*} {k : κ → ι} (hk : Function.Injective k
     letI := homInnerProductSpace X hz
     Orthonormal ℂ fun j ↦ u j ≫ v (k j) := by
   refine (orthonormal_iff hz).2 ⟨fun j ↦ ?_, fun j l hjl ↦ ?_⟩
-  · simp [reassoc_of% h.comp_dagger_self (k j), hu j]
-  · simp [reassoc_of% h.comp_dagger_of_ne (hk.ne hjl)]
+  · simp [h.comp_dagger_self_assoc (k j), hu j]
+  · simp [h.comp_dagger_of_ne_assoc (hk.ne hjl)]
 
 /-- **The orthonormal basis given by the copies of `z`.** Let `X` be the orthogonal sum of objects
 `s i` with scalar endomorphisms, along isometries `v i`. For any unitaries `u i : z ⟶ s i`, one for
@@ -229,7 +231,7 @@ def homOrthonormalBasis [Fintype {i // Nonempty (z ≅ s i)}]
         (f ≫ dagger (v i) ≫ dagger (u ⟨i, hi⟩))
       have hf : f ≫ dagger (v i) ≫ v i = c • (u ⟨i, hi⟩ ≫ v i) := by
         rw [← Category.id_comp (u ⟨i, hi⟩ ≫ v i), ← Linear.smul_comp, hc]
-        simp [reassoc_of% (hu ⟨i, hi⟩).dagger_hom_id]
+        simp [(hu ⟨i, hi⟩).dagger_hom_id_assoc]
       rw [hf]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩)
     · -- There are no nonzero arrows from `z` to the other summands.

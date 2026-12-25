@@ -38,6 +38,7 @@ namespace TauCeti
 variable {C : Type*} [Category* C] [DaggerCategory C] {X Y : C}
 
 /-- Composing with an isometry `w` does not change `f ≫ dagger g`. -/
+@[reassoc]
 theorem comp_comp_dagger_comp_of_isometry {A B : C} {w : Y ⟶ X} (hw : w ≫ dagger w = 𝟙 Y)
     (f : A ⟶ Y) (g : B ⟶ Y) : (f ≫ w) ≫ dagger (g ≫ w) = f ≫ dagger g := by
   rw [dagger_comp, Category.assoc, reassoc_of% hw]
@@ -46,6 +47,7 @@ variable [Preadditive C]
 
 /-- The sum of the range projections of finitely many isometries with orthogonal ranges absorbs
 each of the isometries. -/
+@[reassoc]
 theorem comp_sum_dagger_comp_eq_self {ι : Type*} [Fintype ι] {s : ι → C} {v : ∀ i, s i ⟶ X}
     (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
     (hvo : Pairwise fun i j ↦ v i ≫ dagger (v j) = 0) (i : ι) :

@@ -173,9 +173,7 @@ theorem exists_isOrthogonalSum_sumRec [FiniteDimensional ℂ (X ⟶ X)] {κ : Ty
         IsOrthogonalSum (s := Sum.elim t s) (Sum.rec w v) := by
   have hpp : (∑ k, dagger (w k) ≫ w k) ≫ (∑ k, dagger (w k) ≫ w k) =
       ∑ k, dagger (w k) ≫ w k := by
-    rw [Preadditive.sum_comp]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Category.assoc, comp_sum_dagger_comp_eq_self hw hwo]
+    simp only [Preadditive.sum_comp, Category.assoc, comp_sum_dagger_comp_eq_self hw hwo]
   obtain ⟨Z, w', hw', hwp'⟩ := HasUnitarySplittings.exists_isometry X
     (𝟙 X - ∑ k, dagger (w k) ≫ w k) (by simp)
     (by simp [Preadditive.sub_comp, Preadditive.comp_sub, hpp])

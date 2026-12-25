@@ -32,6 +32,7 @@ unitary isomorphism, not merely up to an isomorphism.
 * `TauCeti.IsOrthogonalSum`: isometries `v i : s i ⟶ X` with orthogonal ranges whose range
   projections sum to `𝟙 X`; equivalently, the inclusions of an orthogonal limit bicone with point
   `X` (`TauCeti.isOrthogonalSum_iff_exists_bicone`).
+* `TauCeti.IsOrthogonalSum.map`: additive dagger functors preserve orthogonal sums.
 
 ## References
 
@@ -180,6 +181,9 @@ structure IsOrthogonalSum (v : ∀ i, s i ⟶ X) : Prop where
   /-- The range projections sum to the identity. -/
   sum_dagger_comp : ∑ i, dagger (v i) ≫ v i = 𝟙 X
 
+attribute [reassoc] IsOrthogonalSum.comp_dagger_self IsOrthogonalSum.comp_dagger_of_ne
+  IsOrthogonalSum.sum_dagger_comp
+
 namespace IsOrthogonalSum
 
 variable {v : ∀ i, s i ⟶ X}
@@ -205,6 +209,17 @@ theorem isOrthogonal_bicone (h : IsOrthogonalSum v) : h.bicone.IsOrthogonal :=
 def isBilimitBicone (h : IsOrthogonalSum v) : h.bicone.IsBilimit :=
   isBilimitOfTotal _ h.sum_dagger_comp
 
+/-- An additive dagger functor sends orthogonal sums to orthogonal sums. -/
+theorem map {D : Type u₂} [Category.{v₂} D] [Preadditive D] [DaggerCategory D] (G : C ⥤ D)
+    [G.Additive] [G.PreservesDagger] (h : IsOrthogonalSum v) :
+    IsOrthogonalSum fun i ↦ G.map (v i) where
+  comp_dagger_self i := by
+    rw [← G.map_dagger, ← G.map_comp, h.comp_dagger_self, G.map_id]
+  comp_dagger_of_ne hij := by
+    rw [← G.map_dagger, ← G.map_comp, h.comp_dagger_of_ne hij, G.map_zero]
+  sum_dagger_comp := by
+    simp only [← G.map_dagger, ← G.map_comp, ← G.map_sum, h.sum_dagger_comp, G.map_id]
+
 /-- An orthogonal sum of nonzero objects is zero exactly when it has no summands. -/
 theorem isZero_iff_isEmpty (h : IsOrthogonalSum v) (hs : ∀ i, ¬ IsZero (s i)) :
     IsZero X ↔ IsEmpty ι := by
@@ -215,6 +230,7 @@ theorem isZero_iff_isEmpty (h : IsOrthogonalSum v) (hs : ∀ i, ¬ IsZero (s i))
 /-- Composing the arrows of an orthogonal sum decomposition of `X` with an arrow `w : X ⟶ Y` gives
 arrows whose range projections sum to `dagger w ≫ w`. If `w` is an isometry, these arrows are again
 isometries with orthogonal ranges, by `TauCeti.comp_comp_dagger_comp_of_isometry`. -/
+@[reassoc]
 theorem sum_dagger_comp_comp (h : IsOrthogonalSum v) {Y : C} (w : X ⟶ Y) :
     ∑ i, dagger (v i ≫ w) ≫ v i ≫ w = dagger w ≫ w := by
   calc ∑ i, dagger (v i ≫ w) ≫ v i ≫ w = dagger w ≫ (∑ i, dagger (v i) ≫ v i) ≫ w := by
@@ -234,7 +250,7 @@ theorem sumRec [DaggerPreadditive C] (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s
     calc v i ≫ dagger w = v i ≫ (dagger w ≫ w) ≫ dagger w := by
           rw [Category.assoc, hw, Category.comp_id]
       _ = 0 := by rw [hvw, Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp,
-          ← Category.assoc, comp_sum_dagger_comp_eq_self hv hvo, sub_self]
+          comp_sum_dagger_comp_eq_self_assoc hv hvo, sub_self]
   have hvu (i : ι) (k : κ) : v i ≫ dagger (u k ≫ w) = 0 := by
     rw [dagger_comp, reassoc_of% hvw' i, zero_comp]
   have huv (k : κ) (i : ι) : (u k ≫ w) ≫ dagger (v i) = 0 := by
