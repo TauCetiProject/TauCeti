@@ -328,9 +328,8 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
   have hk0 : (0 : ℝ) < k := r.coe_nonneg.trans_lt hk
   have hπ : 0 < Po(r).real {k} := poissonMeasure_real_singleton_pos k (pos_iff_ne_zero.2 hr)
   -- Split `A` and `ℕ` at `k`, and the tail from `k` at `k`.
-  have hA : Po(r).real A = Po(r).real (A ∩ Iio k) + Po(r).real (A ∩ Ici k) :=
-    measureReal_eq_add (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ici]; grind)
-      (fun n hn hn' ↦ absurd (mem_Ici.1 hn'.2) (not_le.2 (mem_Iio.1 hn.2)))
+  have hA : Po(r).real A = Po(r).real (A ∩ Iio k) + Po(r).real (A ∩ Ici k) := by
+    rw [← compl_Iio, ← Set.sdiff_eq, measureReal_inter_add_sdiff .of_discrete]
   have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
     simpa only [compl_Iio] using probReal_add_probReal_compl (μ := Po(r)) (s := Iio k) .of_discrete
   have hIci : Po(r).real (Ici k) = Po(r).real {k} + Po(r).real (Ioi k) :=
@@ -370,12 +369,7 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
 theorem exists_abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) :
     ∃ C, ∀ k, |poissonSteinSolution r A k| ≤ C := by
   have h : ∀ᶠ k : ℕ in Filter.atTop, |poissonSteinSolution r A k| ≤ 1 := by
-    filter_upwards [Filter.eventually_ge_atTop (⌈(r : ℝ)⌉₊ + 1)] with k hk
-    have h : (r : ℝ) + 1 ≤ k := by
-      have := Nat.le_ceil (r : ℝ)
-      have : ((⌈(r : ℝ)⌉₊ + 1 : ℕ) : ℝ) ≤ k := Nat.cast_le.2 hk
-      push_cast at this
-      linarith
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ((r : ℝ) + 1)] with k h
     exact (abs_poissonSteinSolution_le_inv_sub r A (by linarith)).trans
       (inv_le_one_of_one_le₀ (by linarith))
   obtain ⟨C, hC⟩ := (Filter.isBoundedUnder_of_eventually_le h).bddAbove_range
