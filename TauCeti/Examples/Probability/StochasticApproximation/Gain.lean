@@ -68,10 +68,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### Scalar matrices with a constant step -/
 
-/-- The `L²` operator norm of a scalar matrix `c • 1` is `|c|`. -/
-private theorem norm_smul_one [Nonempty n] (c : ℝ) : ‖(c • 1 : Matrix n n ℝ)‖ = |c| := by
-  rw [norm_smul, CStarRing.norm_one, mul_one, Real.norm_eq_abs]
-
 /-- For a scalar matrix `a • 1` with `a ≠ 0` and a constant step `η`, the gain error is the scalar
 matrix `-(a⁻¹ (1 - η a) ^ (t - i))`. -/
 theorem gainMatrix_smul_one_const_sub_inv {a : ℝ} (ha : a ≠ 0) (η : ℝ) (t i : ℕ) :
@@ -91,7 +87,7 @@ theorem norm_gainMatrix_smul_one_const_sub_inv [Nonempty n] {a : ℝ} (ha : 0 < 
     (t i : ℕ) :
     ‖(a • 1 : Matrix n n ℝ).gainMatrix (fun _ ↦ η) t i - (a • 1)⁻¹‖ =
       |1 - η * a| ^ (t - i) / a := by
-  rw [gainMatrix_smul_one_const_sub_inv ha.ne', norm_smul_one]
+  rw [gainMatrix_smul_one_const_sub_inv ha.ne', Algebra.norm_smul_one_eq_norm, Real.norm_eq_abs]
   simp [abs_div, abs_of_pos ha, inv_mul_eq_div]
 
 /-- **The Cesàro bound for a scalar matrix with a constant step.** For `A = a • 1` with `a > 0` and
@@ -225,7 +221,8 @@ theorem tendsto_inv_mul_sum_norm_gainMatrix_one_two_div_add_one_sub_inv [Nonempt
           (((t : ℝ) - 2 * i) / t) • 1 := by
         rw [← hscalar]
         module
-      rw [gainMatrix_one_two_div_add_one, inv_one, hmat, norm_smul_one, abs_div, abs_of_pos ht0]
+      rw [gainMatrix_one_two_div_add_one, inv_one, hmat, Algebra.norm_smul_one_eq_norm,
+        Real.norm_eq_abs, abs_div, abs_of_pos ht0]
     rw [sum_congr rfl hterm, ← sum_div, sq]
     field_simp
   have hupper : Tendsto (fun t : ℕ ↦ 1 / 2 + (t : ℝ)⁻¹) atTop (𝓝 (1 / 2)) := by
