@@ -59,6 +59,11 @@ theorem cartanBicharacter_comm (μ ν : I →₀ ℕ) :
     cartanBicharacter A q μ ν = cartanBicharacter A q ν μ :=
   AddChar.zpowBichar_comm q (fun _ _ => A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq _ _) μ ν
 
+/-- The Cartan bicharacter is compatible with homomorphisms of the monoid of values. -/
+theorem cartanBicharacter_map {S : Type*} [CommMonoid S] (f : R →* S) (μ ν : I →₀ ℕ) :
+    cartanBicharacter A (Units.map f q) μ ν = f (cartanBicharacter A q μ ν) := by
+  rw [cartanBicharacter_apply, cartanBicharacter_apply, ← map_zpow, Units.coe_map]
+
 /-- Over a field, the simple-degree values are the Cartan braiding scalars. -/
 theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [AddCommGroup Y]
     [Field K] (D : CartanDatum I X Y) (q : K) (hq : q ≠ 0) (i j : I) :
