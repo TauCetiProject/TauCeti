@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.FieldExtension
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Iso
 public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Category
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Genus
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The dual graph of a pointed prestable curve
@@ -46,6 +49,14 @@ In the namespace `TauCeti.AlgebraicGeometry.PointedPrestableFamily`:
 * `dualGraphPullbackIso_vertexEquiv_coe` and `dualGraphPullbackIso_edgeEquiv_apply`: under
   extension of scalars, components correspond by preimage under the induced map of blowups and
   nodes by image.
+* `arithmeticGenus_dualGraph_pullback`: over any field, the dual graph of the extension of scalars
+  to an algebraically closed field has the arithmetic genus `dim H¹` of the curve.
+* `forall_dualGraph_pullback_iff_of_iso`, `forall_dualGraph_pullback_pullback`,
+  `forall_dualGraph_pullback_of_surjective` and `forall_dualGraph_pullback_iff_of_isAlgClosed`:
+  a condition on marked dual graphs that is invariant under isomorphism of graphs, asked of the
+  dual graph of every geometric fibre of a pointed prestable family, is invariant under
+  isomorphism of families, is preserved by base change, descends along surjective base change,
+  and over an algebraically closed field is the condition on the dual graph of the curve.
 -/
 
 public section
@@ -183,6 +194,97 @@ theorem dualGraphPullbackIso_edgeEquiv_apply
   (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking_edgeEquiv_apply _ _ _ y
 
 end FieldExtension
+
+/-- For a pointed prestable curve `P` over a field `K` and an algebraically closed extension `L` of
+`K`, the dual graph of the base change of `P` to `L` has arithmetic genus `dim_K H¹` of the
+structure sheaf of `P`. -/
+theorem arithmeticGenus_dualGraph_pullback (L : Type u) [Field L] [IsAlgClosed L] [Algebra K L] :
+    (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.arithmeticGenus =
+      Module.finrank K (Scheme.Modules.Cohomology (InvertibleSheaf.trivial P.total).obj 1) := by
+  rw [← Scheme.genus_eq_arithmeticGenus_dualGraph, Scheme.genus_def,
+    finrank_cohomology_trivial_eq_of_isPullback (P.isPullback_pullback_scalarMap L)]
+
+/-! ### Conditions on the dual graphs of the geometric fibres
+
+A geometric fibre of a pointed prestable family `P` over `S` is its base change `P.pullback x`
+along a morphism `x : Spec Ω ⟶ S`, for an algebraically closed field `Ω`. The results of this
+section hold for every condition `C` on marked dual graphs that is invariant under isomorphism of
+graphs. The four theorems and their proofs are adapted from the former section `FiberPredicate` of
+`TauCeti.AlgebraicGeometry.Curves.Stability`, on conditions on curves without markings. Descent
+follows the lifting argument of `TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`. -/
+
+section GraphCondition
+
+variable (C : DualGraph.{u} (Fin n) → Prop)
+  (hC : ∀ {G H : DualGraph.{u} (Fin n)}, G.Iso H → (C G ↔ C H))
+
+section Family
+
+variable {S T : Scheme.{u}} {P Q : PointedPrestableFamily S n}
+
+include hC in
+/-- Let `C` be a condition on marked dual graphs that is invariant under isomorphism of graphs.
+For isomorphic pointed prestable families `P` and `Q`, the condition `C` holds for the dual graph
+of every geometric fibre of `P` exactly when it holds for the dual graph of every geometric fibre
+of `Q`. -/
+theorem forall_dualGraph_pullback_iff_of_iso (e : P ≅ Q) :
+    (∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
+        C (P.pullback x).dualGraph) ↔
+      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
+        C (Q.pullback x).dualGraph :=
+  -- `(pullbackFunctor x).obj P` is the fibre `P.pullback x` by definition (`pullbackFunctor_obj`).
+  forall₄_congr fun _ _ _ x ↦ hC (dualGraphIsoOfIso (P := P.pullback x) (Q := Q.pullback x)
+    ((pullbackFunctor x).mapIso e))
+
+include hC in
+/-- Let `C` be a condition on marked dual graphs that is invariant under isomorphism of graphs.
+If `C` holds for the dual graph of every geometric fibre of a pointed prestable family `P`, then
+it holds for the dual graph of every geometric fibre of the base change of `P` along any morphism
+`b : T ⟶ S`. -/
+theorem forall_dualGraph_pullback_pullback
+    (h : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
+      C (P.pullback x).dualGraph)
+    (b : T ⟶ S) (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (y : Spec (.of Ω) ⟶ T) :
+    C ((P.pullback b).pullback y).dualGraph :=
+  -- The fibre of the base change along `b` at a geometric point `y` is the fibre at `y ≫ b`.
+  (hC (dualGraphIsoOfIso (P.pullbackCompIso b y))).mpr (h Ω (y ≫ b))
+
+include hC in
+/-- Let `C` be a condition on marked dual graphs that is invariant under isomorphism of graphs,
+and let `b : T ⟶ S` be a surjective morphism. If `C` holds for the dual graph of every geometric
+fibre of the base change along `b` of a pointed prestable family `P`, then it holds for the dual
+graph of every geometric fibre of `P`. -/
+theorem forall_dualGraph_pullback_of_surjective (b : T ⟶ S) [Surjective b]
+    (h : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (y : Spec (.of Ω) ⟶ T),
+      C ((P.pullback b).pullback y).dualGraph)
+    (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S) :
+    C (P.pullback x).dualGraph := by
+  -- After an extension `Ω'` of `Ω`, `x` lifts along `b` to a geometric point `y` of `T`. The fibre
+  -- of the base change at `y` is the extension to `Ω'` of that at `x`, with the same dual graph.
+  obtain ⟨Ω', _, _, _, y, hy⟩ := b.exists_comp_eq_specMap_comp_of_surjective x
+  have h₁ := (hC (dualGraphIsoOfIso (P.pullbackCompIso b y))).mp (h Ω' y)
+  rw [hy] at h₁
+  exact (hC ((P.pullback x).dualGraphPullbackIso Ω')).mp
+    ((hC (dualGraphIsoOfIso (P.pullbackCompIso x _))).mpr h₁)
+
+end Family
+
+include hC in
+/-- Let `C` be a condition on marked dual graphs that is invariant under isomorphism of graphs.
+For a pointed prestable curve `P` over an algebraically closed field `K`, the condition `C` holds
+for the dual graph of every geometric fibre of `P` exactly when it holds for the dual graph of
+`P`. -/
+theorem forall_dualGraph_pullback_iff_of_isAlgClosed [IsAlgClosed K] :
+    (∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ Spec (.of K)),
+        C (P.pullback x).dualGraph) ↔ C P.dualGraph := by
+  refine ⟨fun h ↦ (hC (dualGraphIsoOfIso P.pullbackIdIso)).mp (h K (𝟙 _)), fun h Ω _ _ x ↦ ?_⟩
+  obtain ⟨φ, rfl⟩ := Spec.map_surjective x
+  -- For the algebra structure `φ.hom.toAlgebra`, `algebraMap K Ω` is `φ.hom` by definition, so
+  -- the fibre at `Spec.map φ` is the extension of scalars of `P` to `Ω`, with the same dual graph.
+  let : Algebra K Ω := φ.hom.toAlgebra
+  exact (hC (P.dualGraphPullbackIso Ω)).mpr h
+
+end GraphCondition
 
 end PointedPrestableFamily
 
