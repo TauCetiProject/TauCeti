@@ -77,6 +77,13 @@ theorem mul_eq_self_of_sum_mul_eq (a : ι) : e * g a = g a := by
   rw [← hgt, Finset.sum_mul]
   simp only [mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hg]
 
+/-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then right multiplication by `f` fixes each `cᵢ`. -/
+theorem mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one {c r : ι → A}
+    (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1) (i : ι) :
+    c i * f = c i := by
+  conv_rhs => rw [← one_mul (c i), ← hsum, Finset.sum_mul]
+  simp [mul_assoc, h]
+
 include hg htg hgt ht hf in
 /-- **Splitting `Ae` as `(Af)^ι`.** Given `gₐ ∈ Af` and `tₐ ∈ Ae` with `tₐ g_b = δ_(ab) f` and
 `∑ₐ gₐ tₐ = e`, the map `x ↦ (x gₐ)ₐ` is an isomorphism of left modules `Ae ≃ (Af)^ι`, with

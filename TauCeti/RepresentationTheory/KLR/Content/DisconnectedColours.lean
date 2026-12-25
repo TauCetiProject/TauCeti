@@ -48,7 +48,7 @@ idempotents, and crossings, or the size-only result when only the matrix dimensi
 
 ## References
 
-* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.4.
+* R. Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §3.2.4, for the disjoint-union setting.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.1 and Proposition 2.16.
 -/

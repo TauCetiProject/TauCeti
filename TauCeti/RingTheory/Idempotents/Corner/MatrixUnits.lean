@@ -57,21 +57,6 @@ open Matrix
 
 variable {n R : Type*} [Fintype n] [DecidableEq n]
 
-/-! ### Rows and columns through an idempotent -/
-
-namespace TauCeti
-
-variable [Semiring R] {f : R} {c r : n → R}
-
-/-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then `f` fixes each column `cᵢ`. -/
-theorem mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one
-    (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1) (i : n) :
-    c i * f = c i := by
-  conv_rhs => rw [← one_mul (c i), ← hsum, Finset.sum_mul]
-  simp [mul_assoc, h]
-
-end TauCeti
-
 namespace IsIdempotentElem
 
 variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {f : R} {c r : n → R}
