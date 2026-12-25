@@ -23,7 +23,7 @@ import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
-import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # Functions that are continuous into a finitely generated submodule

@@ -25,7 +25,6 @@ product.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.wildInertiaToWeil`: the inclusion of wild inertia into `W_K`.
 * `TauCeti.ClassFieldTheory.weilToTameQuotient`: the homomorphism `W_K → G_K / P_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization`: the group `W_K⁰` with its topology.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toWeil`, `toTame` and `ofWild`: the inclusion into
@@ -68,27 +67,6 @@ universe u
 
 variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-variable (K) in
-/-- The inclusion of the wild inertia group, with its profinite topology, into the Weil group, as a
-continuous homomorphism. -/
-def wildInertiaToWeil : wildInertiaSubgroup K →ₜ* WeilGroup K where
-  toMonoidHom := (inertiaToWeil K).comp
-    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
-  continuous_toFun := (isOpenEmbedding_inertiaToWeil K).continuous.comp
-    (continuous_inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
-
-@[simp]
-theorem wildInertiaToWeil_apply (σ : wildInertiaSubgroup K) :
-    wildInertiaToWeil K σ =
-      inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
-  (rfl)
-
-variable (K) in
-/-- Wild inertia, with its profinite topology, is a topological subgroup of the Weil group. -/
-theorem isEmbedding_wildInertiaToWeil : IsEmbedding (wildInertiaToWeil K) :=
-  (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
-    (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
 
 variable (K) in
 /-- The homomorphism from the Weil group to the tame quotient of the absolute Galois group. -/
@@ -182,7 +160,9 @@ def ofWild : wildInertiaSubgroup K →* WeilDiscretization Δ :=
 theorem toWeil_ofWild (σ : wildInertiaSubgroup K) :
     toWeil Δ (ofWild Δ σ) =
       inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
-  (rfl)
+  -- By the definition of `codRestrict`, the value of `ofWild Δ σ` in `W_K` is
+  -- `wildInertiaToWeil K σ`.
+  wildInertiaToWeil_apply σ
 
 /-- **Exactness**: wild inertia is the kernel of the projection of `W_K⁰` to `Δ`. -/
 theorem range_ofWild : (ofWild Δ).range = (toTame Δ).ker := by

@@ -36,11 +36,22 @@ variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {S T : CompHau
 -- By the definition of `TopCat.toCondensedSet`, the sections over `S` are the continuous maps from
 -- `S` to `ULift X`.
 def toCondensedSetSectionEquiv :
-    C(S, X) ≃ (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.obj (op S) where
-  toFun g := (⟨ULift.up, continuous_uliftUp⟩ : C(X, ULift.{u + 1} X)).comp g
-  invFun g := (⟨ULift.down, continuous_uliftDown⟩ : C(ULift.{u + 1} X, X)).comp g
-  left_inv _ := rfl
-  right_inv _ := rfl
+    C(S, X) ≃ (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.obj (op S) :=
+  ((Homeomorph.refl S).arrowCongr Homeomorph.ulift.symm).toEquiv
+
+/-- The section of a continuous map `g : S → X`, as a continuous map `S → ULift X`, is `g`. -/
+@[simp]
+theorem toCondensedSetSectionEquiv_apply (g : C(S, X)) (s : S) :
+    DFunLike.coe (F := C(S, ULift.{u + 1} X)) (toCondensedSetSectionEquiv g) s = ULift.up (g s) :=
+  (rfl)
+
+/-- The continuous map of a section, which is a continuous map `S → ULift X`, has the same
+values. -/
+@[simp]
+theorem toCondensedSetSectionEquiv_symm_apply
+    (g : (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.obj (op S)) (s : S) :
+    toCondensedSetSectionEquiv.symm g s =
+      (DFunLike.coe (F := C(S, ULift.{u + 1} X)) g s).down := (rfl)
 
 /-- Restriction of a section of the condensed set of `X` along `π` is composition with `π`. -/
 -- Not a simp lemma: `simp` unfolds the restriction maps of `TopCat.toCondensedSet`.

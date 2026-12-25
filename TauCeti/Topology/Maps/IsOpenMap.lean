@@ -27,9 +27,6 @@ is injective with its image downstairs. It is the open-map counterpart of Mathli
 For a continuous open map and a continuous height into a preorder with closed order relation,
 the points at least as high as every point in their fiber form a closed set
 (`IsOpenMap.isClosed_setOf_isMaxOn_fiber`).
-
-The disjoint union of the members of an open cover maps to the space by an open quotient map
-(`isOpenQuotientMap_sigma_val_of_isOpen`).
 -/
 
 public section
@@ -41,15 +38,6 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- Every iterate `f^[n]` of an open map `f` is an open map. -/
 theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap f^[n] :=
   Nat.recOn n IsOpenMap.id fun _ ihn ↦ h.comp ihn
-
-/-- The map from the disjoint union of the members of an open cover to the space is an open quotient
-map. -/
-theorem isOpenQuotientMap_sigma_val_of_isOpen {ι : Type*} {U : ι → Set X}
-    (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
-    IsOpenQuotientMap fun x : Σ i, U i ↦ (x.2 : X) where
-  surjective x := let ⟨i, hi⟩ := hcover x; ⟨⟨i, x, hi⟩, rfl⟩
-  continuous := continuous_sigma fun _ ↦ continuous_subtypeVal
-  isOpenMap := isOpenMap_sigma.2 fun i ↦ (hU i).isOpenMap_subtypeVal
 
 namespace IsOpenMap
 

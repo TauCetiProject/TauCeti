@@ -28,10 +28,14 @@ of a morphism on a section, as an element of this group, is
 
 ## Main definitions
 
-* `TauCeti.CondensedCrossedCocycle ρ η A`: the condensed crossed cocycles.
-* `TauCeti.LParameter.condensedEquiv`: they are the L-parameters. The equivalence is natural in `A`
-  (`TauCeti.LParameter.condensedEquiv_map_hom`) and compatible with gauge
-  (`TauCeti.LParameter.sectionFamily_condensedEquiv_smul`).
+* `TauCeti.CondensedCrossedCocycle ρ η A`: the condensed crossed cocycles, with the gauge action of
+  `G(A)`.
+* `TauCeti.CondensedCrossedCocycle.toCrossedCocycle`: the crossed cocycle on `Γ` that a condensed
+  crossed cocycle gives by its values at points.
+* `TauCeti.CondensedCrossedCocycle.map`: change of coefficients.
+* `TauCeti.LParameter.condensedEquiv`: the condensed crossed cocycles are the L-parameters. The
+  equivalence is natural in `A` (`TauCeti.LParameter.condensedEquiv_map`) and compatible with gauge
+  (`TauCeti.LParameter.condensedEquiv_smul`).
 
 ## References
 
@@ -44,14 +48,15 @@ universe w u
 
 open CategoryTheory Opposite WithConv
 open TauCeti.relativelyDiscretePoints
-open TauCeti.CommHopfAlgCat (pointsAction)
+open TauCeti.CommHopfAlgCat (pointsAction mapValue_pointsAction)
 
 namespace TauCeti
 
 variable {R : Type w} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {H : _root_.CommHopfAlgCat.{u + 1} R} {Γ : Type u} [Group Γ] [TopologicalSpace Γ]
   {Q : Type*} [Group Q] [TopologicalSpace Q]
-  {A B : Type (u + 1)} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  {A B C : Type (u + 1)} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  [CommRing C] [Algebra R C]
 
 variable [DiscreteTopology Q] [ContinuousMul Γ]
 
@@ -88,6 +93,118 @@ theorem CondensedCrossedCocycle.ext_sectionFamily {F G : CondensedCrossedCocycle
         (congrArg (familyOfHom F.hom) (ContinuousMap.const_apply γ PUnit.unit.{u + 1}))
     exact (hF F).symm.trans (hγ.trans (hF G))
 
+namespace CondensedCrossedCocycle
+
+/-- The crossed cocycle on `Γ` of a condensed crossed cocycle: its value at `γ` is the value of the
+morphism of condensed sets at the point `γ`. -/
+noncomputable def toCrossedCocycle (F : CondensedCrossedCocycle ρ η A) :
+    CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) :=
+  ⟨familyOfHom F.hom, fun γ δ ↦ by
+    simpa using congr(($(F.sectionFamily_mul (.of PUnit) (.const _ γ) (.const _ δ))).val
+      PUnit.unit)⟩
+
+@[simp]
+theorem toCrossedCocycle_apply (F : CondensedCrossedCocycle ρ η A) (γ : Γ) :
+    F.toCrossedCocycle γ = familyOfHom F.hom γ := (rfl)
+
+/-- A condensed crossed cocycle is determined by its crossed cocycle on `Γ`. -/
+theorem toCrossedCocycle_injective :
+    Function.Injective (toCrossedCocycle (ρ := ρ) (η := η) (A := A)) :=
+  fun _ _ h ↦ CondensedCrossedCocycle.ext (familyOfHom_injective (congrArg DFunLike.coe h))
+
+/-- The condensed crossed cocycle of a crossed cocycle `c` on `Γ` whose composite with each
+continuous map from a compact Hausdorff space to `Γ` is a condensed family. -/
+noncomputable def ofCrossedCocycle (c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)))
+    (hc : ∀ (S : CompHaus.{u}) (γ : C(S, Γ)), IsCondensedFamily fun s ↦ c (γ s)) :
+    CondensedCrossedCocycle ρ η A where
+  hom := homOfFamily hc
+  sectionFamily_mul S γ δ := by
+    ext s : 2
+    simp [c.apply_mul]
+
+@[simp]
+theorem ofCrossedCocycle_hom (c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)))
+    (hc : ∀ (S : CompHaus.{u}) (γ : C(S, Γ)), IsCondensedFamily fun s ↦ c (γ s)) :
+    (ofCrossedCocycle c hc).hom = homOfFamily hc := (rfl)
+
+@[simp]
+theorem toCrossedCocycle_ofCrossedCocycle
+    (c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)))
+    (hc : ∀ (S : CompHaus.{u}) (γ : C(S, Γ)), IsCondensedFamily fun s ↦ c (γ s)) :
+    (ofCrossedCocycle c hc).toCrossedCocycle = c := CrossedCocycle.ext fun γ ↦ by simp
+
+/-! ### Change of coefficients -/
+
+/-- Change of coefficients of a condensed crossed cocycle along an algebra homomorphism `f`: the
+composition with the morphism of condensed groups of points given by `f`. -/
+noncomputable def map (f : A →ₐ[R] B) (F : CondensedCrossedCocycle ρ η A) :
+    CondensedCrossedCocycle ρ η B where
+  hom := F.hom ≫ ((condensedPoints R).obj (op (.of R H))).map
+    ((relativelyDiscrete R).map (CommAlgCat.ofHom f))
+  sectionFamily_mul S γ δ := by
+    ext s : 2
+    have h := (F.toCrossedCocycle.map (α' := (pointsAction ρ B).comp (η : Γ →* Q))
+      (AlgHom.mapValue f) fun γ x ↦ mapValue_pointsAction ρ f (η γ) x).apply_mul (γ s) (δ s)
+    simpa using h
+
+@[simp]
+theorem map_hom (f : A →ₐ[R] B) (F : CondensedCrossedCocycle ρ η A) :
+    (F.map f).hom = F.hom ≫ ((condensedPoints R).obj (op (.of R H))).map
+      ((relativelyDiscrete R).map (CommAlgCat.ofHom f)) := (rfl)
+
+/-- The crossed cocycle on `Γ` of `F.map f` is the change of coefficients of that of `F`. -/
+@[simp]
+theorem toCrossedCocycle_map (f : A →ₐ[R] B) (F : CondensedCrossedCocycle ρ η A) :
+    (F.map f).toCrossedCocycle = F.toCrossedCocycle.map (AlgHom.mapValue f)
+      fun γ x ↦ mapValue_pointsAction ρ f (η γ) x := CrossedCocycle.ext fun γ ↦ by simp
+
+@[simp]
+theorem map_id (F : CondensedCrossedCocycle ρ η A) : F.map (.id R A) = F :=
+  toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp
+
+@[simp]
+theorem map_map (f : A →ₐ[R] B) (g : B →ₐ[R] C) (F : CondensedCrossedCocycle ρ η A) :
+    (F.map f).map g = F.map (g.comp f) :=
+  toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp [AlgHom.comp_assoc]
+
+/-! ### Gauge -/
+
+/-- Gauge of a condensed crossed cocycle `F` by a point `g` of the group: on sections `γ` of `Γ` it
+is `g * F γ * (η γ • g)⁻¹`, where `g` is regarded as a constant section. -/
+noncomputable instance : SMul (WithConv (H →ₐ[R] A)) (CondensedCrossedCocycle ρ η A) where
+  smul g F := ofCrossedCocycle (g • F.toCrossedCocycle) fun S γ ↦ by
+    have hη : IsLocallyConstant fun s ↦ η (γ s) :=
+      (IsLocallyConstant.iff_continuous _).2 (by fun_prop)
+    simpa using ((IsCondensedFamily.const g).mul (isCondensedFamily_familyOfHom_comp F.hom γ)).mul
+      ((IsCondensedFamily.const g).pointsAction ρ hη).inv
+
+@[simp]
+theorem toCrossedCocycle_smul (g : WithConv (H →ₐ[R] A)) (F : CondensedCrossedCocycle ρ η A) :
+    (g • F).toCrossedCocycle = g • F.toCrossedCocycle :=
+  toCrossedCocycle_ofCrossedCocycle _ _
+
+/-- Gauge by a point `g` sends the family of points `x` of a condensed crossed cocycle to
+`γ ↦ g * x γ * (η γ • g)⁻¹`. -/
+@[simp]
+theorem familyOfHom_smul_hom (g : WithConv (H →ₐ[R] A)) (F : CondensedCrossedCocycle ρ η A)
+    (γ : Γ) : familyOfHom (g • F).hom γ =
+      g * familyOfHom F.hom γ * (pointsAction ρ A (η γ) g)⁻¹ :=
+  congr($(toCrossedCocycle_smul g F) γ)
+
+/-- The gauge action of `G(A)` on the condensed crossed cocycles. -/
+noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (CondensedCrossedCocycle ρ η A) :=
+  toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
+
+/-- Change of coefficients commutes with gauge. -/
+@[simp]
+theorem map_smul (f : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (F : CondensedCrossedCocycle ρ η A) :
+    (g • F).map f = AlgHom.mapValue f g • F.map f :=
+  toCrossedCocycle_injective <| by
+    rw [toCrossedCocycle_map, toCrossedCocycle_smul, toCrossedCocycle_smul, toCrossedCocycle_map,
+      CrossedCocycle.map_smul]
+
+end CondensedCrossedCocycle
+
 namespace LParameter
 
 variable [T2Space Γ]
@@ -95,49 +212,32 @@ variable [T2Space Γ]
 /-- **L-parameters are condensed crossed cocycles.** The condensed crossed cocycle of an L-parameter
 `φ` sends a section `γ : S → Γ` to the condensed family `φ ∘ γ`. -/
 noncomputable def condensedEquiv : LParameter ρ η A ≃ CondensedCrossedCocycle ρ η A where
-  toFun φ :=
-    { hom := homOfFamily φ.isCondensedFamily
-      sectionFamily_mul S γ δ := by
-        ext s : 2
-        simp [φ.apply_mul] }
-  invFun F :=
-    { toCrossedCocycle := ⟨familyOfHom F.hom, fun γ δ ↦ by
-        have h := congr(($(F.sectionFamily_mul (.of PUnit) (.const _ γ) (.const _ δ))).val
-          PUnit.unit)
-        simpa using h⟩
-      isCondensedFamily' := isCondensedFamily_familyOfHom F.hom }
-  left_inv φ := ext fun γ ↦ by simp
-  right_inv F := CondensedCrossedCocycle.ext (familyOfHom_injective <|
-    (familyOfHom_homOfFamily _).trans <| funext fun γ ↦ by simp)
+  toFun φ := .ofCrossedCocycle φ.toCrossedCocycle fun _ γ ↦ φ.isCondensedFamily.comp γ.continuous
+  invFun F := ⟨F.toCrossedCocycle, isCondensedFamily_familyOfHom F.hom⟩
+  left_inv φ := toCrossedCocycle_injective (by simp)
+  right_inv F := CondensedCrossedCocycle.toCrossedCocycle_injective (by simp)
 
 /-- The family of points of the condensed crossed cocycle of an L-parameter `φ` is `φ`. -/
 @[simp]
 theorem familyOfHom_condensedEquiv (φ : LParameter ρ η A) :
     familyOfHom (condensedEquiv φ).hom = φ :=
-  familyOfHom_homOfFamily φ.isCondensedFamily
+  familyOfHom_homOfFamily _
 
 @[simp]
 theorem condensedEquiv_symm_apply (F : CondensedCrossedCocycle ρ η A) (γ : Γ) :
     condensedEquiv.symm F γ = familyOfHom F.hom γ := (rfl)
 
 /-- The equivalence of L-parameters with condensed crossed cocycles is natural in the algebra. -/
-theorem condensedEquiv_map_hom (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
-    (condensedEquiv (φ.map f)).hom = (condensedEquiv φ).hom ≫
-      ((condensedPoints R).obj (op (.of R H))).map
-        ((relativelyDiscrete R).map (CommAlgCat.ofHom f)) :=
-  familyOfHom_injective <| funext fun γ ↦ by
-    simp [familyOfHom_comp_map]
+@[simp]
+theorem condensedEquiv_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
+    condensedEquiv (φ.map f) = (condensedEquiv φ).map f :=
+  CondensedCrossedCocycle.toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp
 
-/-- Gauge of an L-parameter by a point `g` is gauge of the condensed crossed cocycle by the constant
-sections with value `g`. -/
-theorem sectionFamily_condensedEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A)
-    {S : CompHaus.{u}} (γ : C(S, Γ)) :
-    let g' : condensedFamilies R H A S := ⟨fun _ ↦ g, mem_condensedFamilies.2 (.const g)⟩
-    sectionFamily (condensedEquiv (g • φ)).hom γ =
-      g' * sectionFamily (condensedEquiv φ).hom γ *
-        (condensedFamiliesAction A S ρ (η.toContinuousMap.comp γ) g')⁻¹ := by
-  ext s : 2
-  simp
+/-- The equivalence of L-parameters with condensed crossed cocycles is compatible with gauge. -/
+@[simp]
+theorem condensedEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
+    condensedEquiv (g • φ) = g • condensedEquiv φ :=
+  CondensedCrossedCocycle.toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp
 
 end LParameter
 

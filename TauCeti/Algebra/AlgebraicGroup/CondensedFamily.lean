@@ -150,6 +150,13 @@ theorem coe_fgContinuousPointsEquiv_apply [IsTopologicalRing R] (S : Type*) [Top
     (fgContinuousPointsEquiv R H A S x : S → WithConv (H →ₐ[R] A)) s =
       toConv ((fgContinuousEval R S A s).comp x.ofConv) := (rfl)
 
+/-- The point of a condensed family `x` sends `h` to the FG-continuous function `s ↦ h (x s)`. -/
+@[simp]
+theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
+    [TopologicalSpace S] [CompactSpace S]
+    (x : {x : S → WithConv (H →ₐ[R] A) // IsCondensedFamily x}) (h : H) (s : S) :
+    (((fgContinuousPointsEquiv R H A S).symm x).ofConv h : S → A) s = (x.val s).ofConv h := (rfl)
+
 end Algebra
 
 namespace IsCondensedFamily
@@ -221,6 +228,13 @@ theorem coe_fgContinuousPointsMulEquiv_apply (S : Type*) [TopologicalSpace S] [C
     (fgContinuousPointsMulEquiv R H A S x : S → WithConv (H →ₐ[R] A)) s =
       AlgHom.mapValue (fgContinuousEval R S A s) x :=
   (coe_fgContinuousPointsEquiv_apply S x s).trans (AlgHom.mapValue_apply _ x).symm
+
+/-- The point of a condensed family `x` sends `h` to the FG-continuous function `s ↦ h (x s)`. -/
+@[simp]
+theorem coe_fgContinuousPointsMulEquiv_symm_apply (S : Type*) [TopologicalSpace S] [CompactSpace S]
+    (x : condensedFamilies R H A S) (h : H) (s : S) :
+    (((fgContinuousPointsMulEquiv R H A S).symm x).ofConv h : S → A) s = (x.val s).ofConv h :=
+  coe_fgContinuousPointsEquiv_symm_apply S ⟨x.val, x.property⟩ h s
 
 end Group
 

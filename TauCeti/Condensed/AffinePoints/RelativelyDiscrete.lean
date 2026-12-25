@@ -97,6 +97,7 @@ theorem sectionsEquiv_map (π : T ⟶ S)
   rfl
 
 /-- A homomorphism `f : A →ₐ[R] A'` acts on sections by composition of points with `f`. -/
+@[simp]
 theorem sectionsEquiv_map_app (f : A →ₐ[R] A')
     (x : (relativelyDiscretePoints R B A).obj.obj (op S)) (s : S) :
     (sectionsEquiv R B A' S ((((condensedPoints R).obj (op (.of R B))).map
@@ -138,22 +139,29 @@ theorem sectionsEquiv_app
   rw [familyOfHom, h, sectionsEquiv_map, CompHausLike.const, CompHausLike.hom_ofHom,
     ContinuousMap.const_apply]
 
+/-- The composite of the family of points of a morphism from the condensed set of `X` with a
+continuous map from a compact Hausdorff space to `X` is condensed. -/
+theorem isCondensedFamily_familyOfHom_comp
+    (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A)
+    {S : CompHaus.{u}} (g : C(S, X)) : IsCondensedFamily fun s ↦ familyOfHom F (g s) :=
+  funext (sectionsEquiv_app F g) ▸ (sectionsEquiv R B A S _).property
+
 /-- The family of points of a morphism from the condensed set of a Hausdorff space is condensed. -/
 theorem isCondensedFamily_familyOfHom [T2Space X]
     (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) :
     IsCondensedFamily (familyOfHom F) := by
   refine isCondensedFamily_iff.2 fun b ↦ fgContinuousOnCompacts_iff_forall_comp.2 fun S _ _ _ g ↦ ?_
-  have h : IsCondensedFamily fun s : S ↦ familyOfHom F (g s) :=
-    funext (sectionsEquiv_app (S := .of S) F g) ▸
-      (sectionsEquiv R B A (.of S) _).property
-  exact fgContinuousOnCompacts_iff_fgContinuous.1 (isCondensedFamily_iff.1 h b)
+  exact fgContinuousOnCompacts_iff_fgContinuous.1
+    (isCondensedFamily_iff.1 (isCondensedFamily_familyOfHom_comp (S := .of S) F g) b)
 
-/-- The morphism from the condensed set of `X` given by a condensed family of points: it sends a
-continuous map `g : S → X` to the composite of the family with `g`. -/
-noncomputable def homOfFamily {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x) :
+/-- The morphism from the condensed set of `X` given by a family `x` of points whose composite with
+each continuous map from a compact Hausdorff space to `X` is condensed, for instance by a condensed
+family: it sends a continuous map `g : S → X` to `x ∘ g`. -/
+noncomputable def homOfFamily {x : X → WithConv (B →ₐ[R] A)}
+    (hx : ∀ (S : CompHaus.{u}) (g : C(S, X)), IsCondensedFamily fun s ↦ x (g s)) :
     (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A :=
   ⟨{app S := ↾fun g ↦ (sectionsEquiv R B A S.unop).symm
-      ⟨fun s ↦ x (toCondensedSetSectionEquiv.symm g s), hx.comp (by fun_prop)⟩
+      ⟨fun s ↦ x (toCondensedSetSectionEquiv.symm g s), hx _ _⟩
     naturality S T π := by
       refine ConcreteCategory.hom_ext _ _ fun g ↦ ?_
       obtain ⟨g, rfl⟩ := toCondensedSetSectionEquiv.surjective g
@@ -166,17 +174,19 @@ noncomputable def homOfFamily {x : X → WithConv (B →ₐ[R] A)} (hx : IsConde
       -- By the definition of the concrete category `CompHaus`, `π.unop t` is `π.unop.hom.hom t`.
       rfl }⟩
 
-/-- The morphism given by a condensed family `x` sends a continuous map `g : S → X` to the family
+/-- The morphism given by a family `x` sends a continuous map `g : S → X` to the family
 `x ∘ g`. -/
 -- Not a simp lemma: `simp` proves it from `sectionsEquiv_app` and `familyOfHom_homOfFamily`.
-theorem sectionsEquiv_homOfFamily_app {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x)
+theorem sectionsEquiv_homOfFamily_app {x : X → WithConv (B →ₐ[R] A)}
+    (hx : ∀ (S : CompHaus.{u}) (g : C(S, X)), IsCondensedFamily fun s ↦ x (g s))
     {S : CompHaus.{u}} (g : C(S, X)) (s : S) :
     (sectionsEquiv R B A S ((homOfFamily hx).hom.app _ (toCondensedSetSectionEquiv g))).val s =
       x (g s) := by
   simp [homOfFamily]
 
 @[simp]
-theorem familyOfHom_homOfFamily {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x) :
+theorem familyOfHom_homOfFamily {x : X → WithConv (B →ₐ[R] A)}
+    (hx : ∀ (S : CompHaus.{u}) (g : C(S, X)), IsCondensedFamily fun s ↦ x (g s)) :
     familyOfHom (homOfFamily hx) = x := by
   ext t : 1
   rw [familyOfHom, sectionsEquiv_homOfFamily_app, ContinuousMap.const_apply]
@@ -192,6 +202,7 @@ theorem familyOfHom_injective :
   rw [sectionsEquiv_app, sectionsEquiv_app, h]
 
 /-- The family of a morphism is natural in the algebra of values. -/
+@[simp]
 theorem familyOfHom_comp_map (f : A →ₐ[R] A')
     (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) (t : X) :
     familyOfHom (F ≫ ((condensedPoints R).obj (op (.of R B))).map
@@ -208,7 +219,7 @@ noncomputable def homEquiv [T2Space X] :
     ((TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) ≃
       {x : X → WithConv (B →ₐ[R] A) // IsCondensedFamily x} where
   toFun F := ⟨familyOfHom F, isCondensedFamily_familyOfHom F⟩
-  invFun x := homOfFamily x.property
+  invFun x := homOfFamily fun _ g ↦ x.property.comp g.continuous
   left_inv _ := familyOfHom_injective (familyOfHom_homOfFamily _)
   right_inv _ := Subtype.ext (familyOfHom_homOfFamily _)
 
@@ -220,7 +231,7 @@ theorem coe_homEquiv_apply [T2Space X]
 @[simp]
 theorem homEquiv_symm_apply [T2Space X]
     (x : {x : X → WithConv (B →ₐ[R] A) // IsCondensedFamily x}) :
-    (homEquiv R B A X).symm x = homOfFamily x.property := (rfl)
+    (homEquiv R B A X).symm x = homOfFamily fun _ g ↦ x.property.comp g.continuous := (rfl)
 
 end Hom
 

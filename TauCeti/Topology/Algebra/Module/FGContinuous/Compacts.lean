@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
-import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # Functions that are FG-continuous on compact subsets

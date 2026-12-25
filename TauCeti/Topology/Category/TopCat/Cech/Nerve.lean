@@ -12,7 +12,7 @@ public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.OpenCover
 import Mathlib.Topology.ContinuousMap.Sigma
-import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Maps.OpenQuotient
 import TauCeti.Topology.Sets.Opens
 
 /-!
