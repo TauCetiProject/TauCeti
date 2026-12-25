@@ -49,9 +49,6 @@ to identify the kernels of the evaluations on `AdicCompletion I M` with the subm
 * `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `R ⧸ I` is the
   inverse limit of the ideals `I / I ^ n`.
 
-* `AdicCompletion.ker_evalOneₐ`: for a finitely generated ideal, `I · AdicCompletion I R` is the
-  kernel of the projection onto `R ⧸ I`.
-
 ## References
 
 * N. Bourbaki, *Commutative Algebra*, Chapter III, §2, no. 12.
@@ -167,18 +164,6 @@ theorem isCompact_setOf_forall_eval_mem (fg : I.FG)
     (isCompact_univ_pi fun n ↦ (hK n).isCompact) using 1
   ext x
   simp
-
-/-- For a finitely generated ideal `I`, the kernel of the projection of the completion onto `R ⧸ I`
-is the extended ideal `I · AdicCompletion I R`. -/
-theorem ker_evalOneₐ (fg : I.FG) :
-    RingHom.ker (evalOneₐ I : AdicCompletion I R →+* R ⧸ I) =
-      I.map (algebraMap R (AdicCompletion I R)) := by
-  have h := ker_evalₐ_eq_map_pow fg 1
-  simp only [pow_one (I.map _), Ideal.map_pow] at h
-  rw [← h]
-  ext x
-  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, ← factorₐ_evalₐ_one]
-  exact map_eq_zero_iff _ (Ideal.quotEquivOfEq (pow_one I)).injective
 
 /-- **The kernel of the projection onto `R ⧸ I` is the inverse limit of the `I / I ^ n`**: an
 element of the completion vanishes modulo `I` if and only if each of its reductions lies in the

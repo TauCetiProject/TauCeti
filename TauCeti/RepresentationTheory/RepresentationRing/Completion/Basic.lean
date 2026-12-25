@@ -148,7 +148,7 @@ theorem completedRepRingAugmentationIdeal_eq_map_of_fg (h : (repRingAugmentation
       (algebraMap (repRing k G) (completedRepRing k G)) := by
   ext x
   rw [mem_completedRepRingAugmentationIdeal_iff, completedRepRingFinrank_eq_zero_iff,
-    ← ker_evalOneₐ h, RingHom.mem_ker, RingHom.coe_coe]
+    ← ker_evalOneₐ_eq_map _ h, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- The virtual dimension is continuous for the discrete topology on `ℤ`. -/
 theorem continuous_completedRepRingFinrank : Continuous (completedRepRingFinrank k G) := by
