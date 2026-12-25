@@ -89,9 +89,8 @@ theorem IsIntegralRestriction.restrictLE (h : IsIntegralRestriction v U T) : U.r
 theorem IsIntegralRestriction.refl [Nontrivial R] (v : AbsoluteValue R ℝ) (T : CoordTensor R ι) :
     IsIntegralRestriction v T T := by
   refine ⟨fun _ => 1, fun p i j => ?_, by rw [kroneckerPi_one, one_mulVec]⟩
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  · simp [one_apply_ne hij]
+  simp only [Matrix.one_apply]
+  split_ifs <;> simp
 
 /-- For a nonarchimedean absolute value, integral restriction is transitive. -/
 theorem IsIntegralRestriction.trans (hv : IsNonarchimedean v)
@@ -120,17 +119,12 @@ theorem isIntegralRestriction_coeff_smul_one [Nontrivial R] (v : AbsoluteValue R
     (T : CoordTensor R ι) (x : ∀ p, Fin (T.dim p)) :
     IsIntegralRestriction v ⟨(1 : CoordTensor R ι).dim, T.coeff x • (1 : CoordTensor R ι).coeff⟩
       T := by
-  refine ⟨fun p => Matrix.of fun _ j => if j = x p then 1 else 0, fun p i j => ?_,
-    funext fun y => ?_⟩
-  · simp only [of_apply]
+  refine ⟨fun p => (1 : Matrix (Fin (T.dim p)) (Fin (T.dim p)) R).submatrix (fun _ => x p) id,
+    fun p i j => ?_, funext fun y => ?_⟩
+  · simp only [submatrix_apply, Matrix.one_apply]
     split_ifs <;> simp
-  · rw [mulVec, dotProduct, Finset.sum_eq_single x]
-    · simp
-    · intro z _ hz
-      obtain ⟨p, hp⟩ := Function.ne_iff.mp hz
-      rw [kroneckerPi_apply, Finset.prod_eq_zero (Finset.mem_univ p)
-        (by rw [of_apply, ite_eq_right_iff]; exact fun h => absurd h hp), zero_mul]
-    · simp
+  · rw [kroneckerPi_submatrix, kroneckerPi_one]
+    simp [mulVec, dotProduct, Matrix.one_apply]
 
 /-- If `T_x = c · ∏_p u_p(x_p)` with every `v(u_p(i)) ≤ 1`, then `T` is an integral restriction
 of the scalar tensor `c`. -/
@@ -180,11 +174,6 @@ theorem entrySize_eq_bot_iff : T.entrySize v = ⊥ ↔ T.coeff = 0 := by
 
 variable [Finite ι]
 
-private theorem iSup_abv_coeff_pos_iff : 0 < ⨆ x, v (T.coeff x) ↔ T.coeff ≠ 0 := by
-  refine ⟨fun h hT => by simp [hT] at h, fun hT => ?_⟩
-  obtain ⟨x, hx, hxs⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
-  exact hxs ▸ v.pos hx
-
 /-- The entry size of a nonzero tensor is `log₂ v(T_x)` at a nonzero entry `T_x` of largest
 absolute value. -/
 theorem exists_entrySize_eq (hT : T.coeff ≠ 0) :
@@ -228,9 +217,10 @@ theorem entrySize_mul (T U : CoordTensor R ι) :
   by_cases hU : U.coeff = 0
   · have : (T * U).coeff = 0 := funext fun z => by simp [coeff_mul, hU]
     simp [entrySize_of_coeff_eq_zero this, entrySize_of_coeff_eq_zero hU]
-  have hT' := iSup_abv_coeff_pos_iff (v := v).mpr hT
-  have hU' := iSup_abv_coeff_pos_iff (v := v).mpr hU
-  have hTU : (T * U).coeff ≠ 0 := iSup_abv_coeff_pos_iff.mp (key ▸ mul_pos hT' hU')
+  have hT' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hT
+  have hU' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hU
+  have hTU : (T * U).coeff ≠ 0 :=
+    AbsoluteValue.iSup_apply_pos_iff.mp (key ▸ mul_pos hT' hU')
   rw [entrySize_of_coeff_ne_zero hTU, entrySize_of_coeff_ne_zero hT, entrySize_of_coeff_ne_zero hU,
     key, Real.logb_mul hT'.ne' hU'.ne', WithBot.coe_add]
 
@@ -244,9 +234,9 @@ theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
   have key : ⨆ x, v ((⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff x) =
       v c * ⨆ x, v (T.coeff x) := by
     simp [Real.mul_iSup_of_nonneg (v.nonneg c)]
-  have hT' := iSup_abv_coeff_pos_iff (v := v).mpr hT
+  have hT' := AbsoluteValue.iSup_apply_pos_iff (v := v).mpr hT
   have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 :=
-    iSup_abv_coeff_pos_iff.mp (key ▸ mul_pos (v.pos hc) hT')
+    AbsoluteValue.iSup_apply_pos_iff.mp (key ▸ mul_pos (v.pos hc) hT')
   rw [entrySize_of_coeff_ne_zero hcT, entrySize_of_coeff_ne_zero hT, key,
     Real.logb_mul (v.pos hc).ne' hT'.ne', WithBot.coe_add]
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -31,7 +32,8 @@ costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizi
 (`AbsoluteValue.exists_pos_forall_apply_div_le`).
 
 The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
-(`AbsoluteValue.exists_ne_zero_and_apply_eq_iSup`).
+(`AbsoluteValue.exists_ne_zero_and_apply_eq_iSup`), and for real values it is positive exactly when
+the family is nonzero (`AbsoluteValue.iSup_apply_pos_iff`).
 -/
 
 public section
@@ -134,5 +136,14 @@ theorem exists_ne_zero_and_apply_eq_iSup {ι R S : Type*} [Finite ι] [Semiring 
   have : Nonempty ι := ⟨j⟩
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ v (f i))
   exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
+
+/-- The largest absolute value of a member of a finite family is positive exactly when the family
+is nonzero. -/
+@[simp]
+theorem iSup_apply_pos_iff {ι R : Type*} [Finite ι] [Semiring R] {v : AbsoluteValue R ℝ}
+    {f : ι → R} : 0 < ⨆ i, v (f i) ↔ f ≠ 0 := by
+  refine ⟨by rintro h rfl; simp at h, fun hf ↦ ?_⟩
+  obtain ⟨i, hi, hsup⟩ := v.exists_ne_zero_and_apply_eq_iSup hf
+  exact hsup ▸ v.pos hi
 
 end AbsoluteValue
