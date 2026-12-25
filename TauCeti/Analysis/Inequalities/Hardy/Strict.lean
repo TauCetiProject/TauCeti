@@ -187,7 +187,7 @@ theorem hardy_lt {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, f x ^ p := by
   have h := hardy_rpow_weight_lt hp (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp]) hf
     (by simpa using hf0) (by simpa using hf1)
-  simp only [sub_zero, one_sub_inv_rpow_neg, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
+  simp only [sub_zero, Real.one_sub_inv_rpow_neg, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
     mul_one, zero_sub, mul_neg] at h
   exact lt_of_eq_of_lt (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
     ENNReal.div_ofReal_rpow_of_pos hx _) h

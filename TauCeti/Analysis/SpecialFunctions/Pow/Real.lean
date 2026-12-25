@@ -1093,6 +1093,13 @@ theorem mul_rpow_sub_two_mul_sq (s t : ℝ) : s * (t ^ (s - 2) * t ^ 2) = s * t 
   · simp [Real.zero_rpow hs]
   rw [← Real.rpow_add_natCast ht, Nat.cast_ofNat, sub_add_cancel]
 
+/-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
+constant in Hardy's inequality. -/
+theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
+
 end Real
 
 /-- Real powers `g i ^ f i` with finitely supported exponents `f` have finite multiplicative
@@ -1244,12 +1251,5 @@ theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
   rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
   congr 1
   rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
-
-/-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
-constant in Hardy's inequality. -/
-theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · rw [Real.rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
 
 end TauCeti
