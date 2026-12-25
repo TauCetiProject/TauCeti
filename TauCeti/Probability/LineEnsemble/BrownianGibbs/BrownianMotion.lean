@@ -109,8 +109,7 @@ The line ensemble on `[0, ∞)` with the single curve `√θ * B` has the Browni
 rate `θ`. -/
 theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
     IsBrownianGibbs (ι := ι) θ (wienerMeasure.map (brownianLine θ)) := by
-  have : SigmaCompactSpace (Ici (0 : ℝ)) :=
-    isClosed_Ici.sigmaCompactSpace
+  have : SigmaCompactSpace (Ici (0 : ℝ)) := isClosed_Ici.sigmaCompactSpace
   have hX := (continuous_brownianLine (ι := ι) θ).measurable
   refine (isBrownianGibbs_map_iff hX).2 ⟨ae_of_all _ fun ω ↦ .of_strictAnti fun t ↦
     Subsingleton.strictAnti _, fun k l hkl a b hab h F hF ⟨C, hC⟩ ↦ ?_⟩
