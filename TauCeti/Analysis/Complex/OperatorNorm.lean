@@ -23,7 +23,7 @@ continuous family `x ↦ re ⬝ P x + im ⬝ Q x` are continuous
 one is determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
 `ContinuousLinearMap.antilinearOfOneL`
 (`ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear`).
-For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace `B a a + B (I a) (I a)` over the
+For a real bilinear map `B` on `ℂ`, symmetric or not, the trace `B a a + B (I a) (I a)` over the
 orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`
 (`ContinuousLinearMap.apply_add_apply_I_mul_eq_norm_sq_smul`).
 
