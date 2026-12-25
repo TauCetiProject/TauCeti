@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 
@@ -79,7 +80,7 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Monoid α] [
 /-- **The law of an ordered product of independent variables.** The ordered product
 `X 0 * ⋯ * X (n - 1)` of a finite independent family with common law `μ` has law the `n`-th
 convolution power of `μ`, also when the monoid is not commutative. -/
-@[to_additive
+@[to_additive iIndepFun.hasLaw_sum_ofFn_convolutionPower
   /-- The ordered sum `X 0 + ⋯ + X (n - 1)` of a finite independent family with common law `μ` has
   law the `n`-th convolution power of `μ`, also when the addition is not commutative. -/]
 theorem iIndepFun.hasLaw_prod_ofFn_mconvolutionPower {n : ℕ} {X : Fin n → Ω → α}
@@ -96,11 +97,8 @@ theorem iIndepFun.hasLaw_prod_ofFn_mconvolutionPower {n : ℕ} {X : Fin n → Ω
       let S : Finset (Fin (n + 1)) := Finset.univ.map Fin.castSuccEmb
       have hS : Disjoint S {Fin.last n} := by simp [S]
       have hmem (i : Fin n) : i.castSucc ∈ S := by simp [S]
-      have hφ : Measurable fun v : S → α => (List.ofFn fun i : Fin n => v ⟨_, hmem i⟩).prod := by
-        simpa [List.map_ofFn, Function.comp_def] using List.measurable_fun_prod
-          (List.ofFn fun i : Fin n => fun v : S → α => v ⟨_, hmem i⟩)
-          (by simp only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff]
-              exact fun i => measurable_pi_apply _)
+      have hφ : Measurable fun v : S → α => (List.ofFn fun i : Fin n => v ⟨_, hmem i⟩).prod :=
+        List.measurable_prod_ofFn.comp (measurable_pi_iff.2 fun i => measurable_pi_apply _)
       have hind := (hindep.indepFun_finset₀ S {Fin.last n} hS fun i => (hlaw i).aemeasurable).comp
         hφ (measurable_pi_apply ⟨Fin.last n, Finset.mem_singleton_self _⟩)
       have hmul := IndepFun.hasLaw_fun_mul

@@ -8,9 +8,11 @@ module
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -349,11 +351,9 @@ theorem hasLaw_markovChainLaw_prod_ofFn (hindep : iIndepFun U P)
   have hVindep : iIndepFun V P := hindep.congr hUV
   have hVlaw (n : ℕ) : HasLaw (V n) μ P := (hlaw n).congr (hUV n).symm
   let S (u : ℕ → α) (n : ℕ) := a * (List.ofFn fun i : Fin n => u i).prod
-  have hS : Measurable S := measurable_pi_iff.2 fun n => by
-    simpa [S, List.map_ofFn, Function.comp_def] using (List.measurable_fun_prod
-      (List.ofFn fun i : Fin n => fun u : ℕ → α => u i) (by
-        simp only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff]
-        exact fun i => measurable_pi_apply _)).const_mul a
+  have hS : Measurable S := measurable_pi_iff.2 fun n =>
+    (List.measurable_prod_ofFn.comp
+      (measurable_pi_iff.2 fun i : Fin n => measurable_pi_apply (i : ℕ))).const_mul a
   have hsim := hasLaw_randomizedChain (g := fun _ : α => a) (f := fun x u => x * u)
     measurable_const (by fun_prop) hV hVindep hVlaw (Measure.dirac a) μ.multiplicativeWalk
     (by simp) (fun x => (Measure.multiplicativeWalk_apply μ x).symm)
@@ -417,7 +417,7 @@ theorem markovChainLaw_multiplicativeWalk (μ : Measure α) [IsProbabilityMeasur
       (infinitePi fun _ : ℕ => μ).map
         (fun u n => a * (List.ofFn fun i : Fin n => u i).prod) :=
   (TauCeti.Probability.hasLaw_markovChainLaw_prod_ofFn
-    (iIndepFun_infinitePi (X := fun _ u => u) fun _ => measurable_id)
+    (TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ => μ)
     (fun i => ⟨(measurable_pi_apply i).aemeasurable, infinitePi_map_eval _ i⟩) a).map_eq.symm
 
 /-- **The walk with a constant increment.** Started at `a`, the walk whose increment is surely `g`
