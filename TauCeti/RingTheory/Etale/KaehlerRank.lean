@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.OrzechProperty
 
 /-!
 # Unramified maps between smooth algebras of the same relative dimension
@@ -39,15 +40,10 @@ theorem formallyEtale_of_formallyUnramified_of_finrank_le {R S T : Type*} [CommR
   -- The cokernel of `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is `Ω[T⁄S]`, which vanishes.
   have hsurj : Function.Surjective (mapBaseChange R S T) := fun x ↦
     (exact_mapBaseChange_map R S T x).mp (Subsingleton.elim _ _)
-  refine formallyEtale_of_bijective_mapBaseChange (R := R) ?_
-  rcases subsingleton_or_nontrivial T with hT | hT
-  · have := Module.subsingleton T (T ⊗[S] Ω[S⁄R])
-    exact ⟨Function.injective_of_subsingleton _, hsurj⟩
+  refine formallyEtale_of_bijective_mapBaseChange (R := R) (hsurj.bijective_of_finrank_le ?_)
+  cases subsingleton_or_nontrivial T
+  · rw [finrank_subsingleton, finrank_subsingleton]
   have : Nontrivial S := (algebraMap S T).domain_nontrivial
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank h
-  let b := (finBasis S Ω[S⁄R]).baseChange T
-  have : Module.Finite T Ω[T⁄R] := .of_surjective _ hsurj
-  exact OrzechProperty.bijective_of_surjective_of_injective (b.constr T v) _
-    (b.injective_constr_of_linearIndependent hv) hsurj
+  rwa [finrank_baseChange]
 
 end TauCeti
