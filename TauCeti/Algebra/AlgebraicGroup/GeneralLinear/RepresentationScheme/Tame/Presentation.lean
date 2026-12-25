@@ -179,9 +179,9 @@ variable (R) in
 /-- **A presentation of the scheme of representations of the tame group in `GLₙ`.** Over each
 commutative ring, the representing algebra has a presentation with `2 * n ^ 2 + 1` generators and
 `n ^ 2 + 1` relations. The generators other than the one for `none` are the entries of the universal
-matrices for Frobenius (`true`) and for tame inertia (`false`). For the generic matrices `Y = M true`
-and `X = M false` the relations are `det Y * det X * t = 1`, where `t` is the generator for `none`,
-and the entries of `Y * X = X ^ q * Y`. -/
+matrices for Frobenius (`true`) and for tame inertia (`false`). For the generic matrices
+`Y = M true` and `X = M false` the relations are `det Y * det X * t = 1`, where `t` is the generator
+for `none`, and the entries of `Y * X = X ^ q * Y`. -/
 theorem exists_presentation_representationAlgebra_tameGroup :
     let M (b : Bool) : Matrix (Fin n) (Fin n) (MvPolynomial (Option (Bool × Fin n × Fin n)) R) :=
       Matrix.of fun i j ↦ .X (some (b, i, j))

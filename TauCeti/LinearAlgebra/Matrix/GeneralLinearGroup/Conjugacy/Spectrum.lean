@@ -43,8 +43,7 @@ conjugate to its `q`-th power, for `q ≠ 1`.
   with eigenvalues in a subfield is conjugate to a matrix over this subfield.
 * `Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow`: for `q ≠ 1`, a matrix that is conjugate to its
   `q`-th power is conjugate to a matrix over each algebraically closed subfield.
-* `Matrix.GeneralLinearGroup.exists_isConj_map_of_spectrum_subset_range`,
-  `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: the same in the general
+* `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: the same in the general
   linear group.
 
 ## References
@@ -143,15 +142,6 @@ theorem exists_isConj_map_of_mul_mul_inv_eq_pow {ι k L : Type*} [Fintype ι]
   exact ⟨C, Q, hQ⟩
 
 namespace GeneralLinearGroup
-
-/-- An invertible matrix over an algebraically closed extension `L` of a field `k` is conjugate to
-an invertible matrix over `k` if its eigenvalues are in `k`. This is
-`Matrix.exists_isConj_map_of_spectrum_subset_range` in the general linear group. -/
-theorem exists_isConj_map_of_spectrum_subset_range {ι k L : Type*} [Fintype ι]
-    [DecidableEq ι] [Field k] [Field L] [IsAlgClosed L] [Algebra k L] (u : GL ι L)
-    (hu : spectrum L u.val ⊆ Set.range (algebraMap k L)) :
-    ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u :=
-  exists_isConj_map_iff.mpr (Matrix.exists_isConj_map_of_spectrum_subset_range u.val hu)
 
 /-- For an extension `L` of an algebraically closed field `k` and `q ≠ 1`, an invertible matrix over
 `L` that is conjugate to its `q`-th power is conjugate to an invertible matrix over `k`. This is

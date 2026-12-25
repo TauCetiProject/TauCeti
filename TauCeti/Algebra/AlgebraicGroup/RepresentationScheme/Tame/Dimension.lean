@@ -112,10 +112,10 @@ private theorem ringKrullDim_le_of_small {S : Type u} [DecidableEq S] {q : ℕ} 
     obtain ⟨v, hv⟩ := h E _ _ (TameGroup.map_arithFrob_mul_map_τ_mul_inv ρ)
     obtain ⟨g, hg⟩ := isConj_iff.mp hv
     have ht := mapMulEquiv_comp_orbitMap_rationalPoint hs φ hg
-    -- `ht` is an equation of composites in `Over (Spec k)`. The equation at the point `z` agrees with
-    -- it after unfolding `Over.comp_left`, `OverClass.asOverHom_left` and `Scheme.Hom.comp_apply`.
-    -- `simp` does not apply the last one, because `((Spec E).asOver _).left` is not syntactically
-    -- `Spec E`.
+    -- `ht` is an equation of composites in `Over (Spec k)`. At the point `z` it is the required
+    -- equation by `Over.comp_left`, `OverClass.asOverHom_left` and `Scheme.Hom.comp_apply`. These
+    -- hold by definition. `simp` does not apply the last one, because `((Spec E).asOver _).left` is
+    -- not syntactically `Spec E`.
     exact ⟨v, (SchemeAction.mem_orbit ..).mpr
       ⟨(Spec.mapMulEquiv g).left z, congr($(congrArg CommaMorphism.left ht) z)⟩⟩)
   have hi := ((Over.forget _).mapIso i).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq

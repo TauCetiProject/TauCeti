@@ -83,7 +83,7 @@ noncomputable def tameIsoTwistedInertia :
   inv := (schemePointsEquiv hs _).symm (twistedInertiaHom q)
   hom_inv_id := by
     refine (schemePointsEquiv hs _).injective (TameGroup.hom_ext ?_ ?_) <;>
-      simp [toTwistedInertia, schemePointsEquiv_apply, twistedInertiaHom]
+      simp [toTwistedInertia, twistedInertiaHom]
   inv_hom_id := by
     refine twistedInertia.hom_ext _ _ ?_ ?_ <;> simp [toTwistedInertia, twistedInertiaHom]
 

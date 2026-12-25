@@ -78,6 +78,7 @@ noncomputable def schemePointsEquiv (T : Over (Spec (.of R))) :
 
 /-- The homomorphism attached to a morphism `f` is the pullback along `f` of the universal
 homomorphism. -/
+@[simp]
 theorem schemePointsEquiv_apply {T : Over (Spec (.of R))}
     (f : T ⟶ (Spec (.of (RepresentationAlgebra R A s))).asOver (Spec (.of R))) (x : Γ) :
     schemePointsEquiv hs T f x = f ≫ Spec.mapMulEquiv (universalHom R A hs x) := (rfl)
