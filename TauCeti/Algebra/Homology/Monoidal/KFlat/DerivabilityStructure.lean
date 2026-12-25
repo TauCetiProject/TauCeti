@@ -74,12 +74,6 @@ namespace CochainComplex
 variable (C : Type*) [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ K L : CochainComplex C ℤ, HasTensor K L]
 
-instance : (CochainComplex.kFlat C).IsStableUnderShift ℤ where
-  isStableUnderShiftBy n := ⟨fun K hK ↦ by
-    rw [kFlat_iff] at hK
-    rw [ObjectProperty.prop_shift_iff, kFlat_iff]
-    infer_instance⟩
-
 /-- The full subcategory of `CochainComplex C ℤ` consisting of K-flat complexes. -/
 abbrev KFlat := (CochainComplex.kFlat C).FullSubcategory
 
