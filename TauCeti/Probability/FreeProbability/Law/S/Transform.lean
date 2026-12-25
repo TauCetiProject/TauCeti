@@ -150,9 +150,12 @@ theorem hasSum_psiTransform [IsFiniteMeasure μ] (hμ : ∀ᵐ x ∂μ, |x| ≤ 
     simp only [psiTransform, smul_eq_mul, div_eq_mul_inv, mul_comm]
   rw [← hlim]
   refine hsum.congr_fun fun n ↦ ?_
-  simp_rw [pow_succ', mul_pow, ← Complex.ofReal_pow, smul_eq_mul, integral_const_mul,
-    integral_complex_ofReal]
-  ring
+  have hterm : (∫ x : ℝ, ((z : ℂ) * x) ^ (n + 1) ∂μ) =
+      ((∫ x, x ^ (n + 1) ∂μ : ℝ) : ℂ) * z ^ (n + 1) := by
+    simp_rw [mul_pow, ← Complex.ofReal_pow, integral_const_mul, integral_complex_ofReal, mul_comm]
+  rw [← hterm]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [smul_eq_mul, pow_succ']
 
 /-- **The ψ-transform is analytic.** For a finite measure `μ` concentrated on `[-r, r]`, the
 ψ-transform is analytic on the disc `r |z| < 1`, with the reduced moment series

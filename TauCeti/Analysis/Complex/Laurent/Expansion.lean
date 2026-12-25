@@ -107,10 +107,10 @@ theorem hasSum_circleIntegral_geometric_inv_sub {f : ℂ → E} {c w : ℂ} {r :
   have hrw : r / ‖w - c‖ < 1 := (div_lt_one hwc_pos).2 hw_norm
   set g : ℝ → E :=
     fun θ ↦ deriv (circleMap c r) θ • (w - c)⁻¹ • f (circleMap c r θ)
-  have hg : Integrable g (MeasureTheory.volume.restrict (Ioc 0 (2 * π))) := by
+  have hg : MeasureTheory.Integrable g (MeasureTheory.volume.restrict (Ioc 0 (2 * π))) := by
     have h : IntervalIntegrable g MeasureTheory.volume 0 (2 * π) :=
       (hf.smul (w - c)⁻¹).continuousOn_smul (by
-        simp only [deriv_circleMap]
+        rw [funext (deriv_circleMap c r)]
         fun_prop)
     simpa only [uIoc_of_le Real.two_pi_pos.le] using h.def'
   have hsum := hg.hasSum_integral_pow_smul

@@ -320,7 +320,7 @@ theorem integral_fourier_mul_deriv_fourier_comp {F F' : ℝ → ℝ}
 
 section GeometricKernel
 
-open MeasureTheory AddCircle
+open _root_.MeasureTheory AddCircle
 
 /-- For `‖c‖ < 1` the geometric kernel `(1 - c * e_m)⁻¹` is continuous on the circle, since
 `c * e_m` never equals `1`. -/
