@@ -24,10 +24,6 @@ arbitrary models of the scalar extensions, it is natural in the module
 and `TauCeti.projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr` for
 isomorphisms).
 
-If the module has constant rank `d`, the wedges of `d` vectors from a set span its determinant
-exactly when the set spans the module
-(`TauCeti.span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff`).
-
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
 -/
@@ -263,24 +259,3 @@ theorem map_eq_projectiveDet_smul_id [Module.Finite R M] [Module.Projective R M]
     (by rw [projectiveDeterminant_constantRank hd]; exact x.property)
 
 end exteriorPower
-
-namespace TauCeti
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [Module.Finite R M] [Module.Projective R M]
-
-/-- **Wedges that generate the determinant.** Let `M` be a finite projective module of constant rank
-`d`. The wedges `v₁ ∧ ⋯ ∧ v_d` of vectors from a set `s` span the determinant of `M` exactly when
-`s` spans `M`. -/
-theorem span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff {d : ℕ}
-    (hd : ∀ p, rankAtStalk (R := R) M p = d) {s : Set M} :
-    Submodule.span R
-        ((fun v ↦ projectiveDeterminantOfExteriorPower d (exteriorPower.ιMulti R d v)) ''
-          {v : Fin d → M | Set.range v ⊆ s}) = ⊤ ↔
-      Submodule.span R s = ⊤ := by
-  rw [← exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq hd, ← Set.image_image,
-    ← LinearMap.map_span]
-  exact Submodule.map_eq_top_iff
-    (e := LinearEquiv.ofBijective _ (projectiveDeterminantOfExteriorPower_bijective hd))
-
-end TauCeti

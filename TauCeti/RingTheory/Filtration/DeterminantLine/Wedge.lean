@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.DeterminantLine.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Subquotient
 
 /-!
 # Wedge sections of the determinant line of a filtration
@@ -56,40 +55,6 @@ namespace Ideal.Filtration
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Module A M]
   (F : I.Filtration M) {h i : ℕ}
-
-/-! ### Generators of the graded pieces -/
-
-variable {F} in
-/-- The classes of vectors from a set `s ⊆ N i` span the reduced graded piece `N i ⧸ N (i + 1)` over
-`A ⧸ I` exactly when `N i ≤ span s + N (i + 1)`. -/
-theorem span_one_tmul_mk_eq_top_iff {s : Set M} (hs : s ⊆ F.N i) :
-    Submodule.span (A ⧸ I)
-        ((fun x : F.N i ↦ (1 ⊗ₜ Submodule.Quotient.mk x : F.ReducedSubquotient i (i + 1))) ''
-          (Subtype.val ⁻¹' s)) = ⊤ ↔
-      F.N i ≤ Submodule.span A s ⊔ F.N (i + 1) := by
-  -- Inside `N i`, the vectors from `s` generate modulo `N (i + 1)` exactly under this condition.
-  have hsup : Submodule.span A (Subtype.val ⁻¹' s) ⊔ (F.N (i + 1)).comap (F.N i).subtype = ⊤ ↔
-      F.N i ≤ Submodule.span A s ⊔ F.N (i + 1) := by
-    have hspan : Submodule.span A (Subtype.val ⁻¹' s) =
-        (Submodule.span A s).comap (F.N i).subtype := by
-      rw [← Submodule.comap_map_eq_of_injective (F.N i).injective_subtype (Submodule.span A _),
-        Submodule.map_span, Submodule.coe_subtype,
-        Set.image_preimage_eq_of_subset (by simpa using hs)]
-    rw [hspan, ← Submodule.comap_sup_of_injective (F.N i).injective_subtype
-      (by simpa using Submodule.span_le.2 hs) (by simpa using F.mono i),
-      Submodule.comap_subtype_eq_top]
-  -- The graded piece is its own reduction, so the span over `A ⧸ I` is the span over `A`.
-  let e := LinearEquiv.ofBijective _ (Submodule.mk_one_subquotient_bijective (F.smul_le i))
-  let q := ((F.N (i + 1)).comap (F.N i).subtype).mkQ
-  have h : Submodule.span A ((fun x : F.N i ↦ (1 ⊗ₜ Submodule.Quotient.mk x :
-      F.ReducedSubquotient i (i + 1))) '' (Subtype.val ⁻¹' s)) =
-        ((Submodule.span A (Subtype.val ⁻¹' s)).map q).map e.toLinearMap := by
-    rw [Submodule.map_span, Submodule.map_span, Set.image_image]
-    -- By definition, `e (q x)` is `1 ⊗ [x]`.
-    rfl
-  rw [← Submodule.restrictScalars_eq_top_iff A,
-    Submodule.restrictScalars_span _ _ Ideal.Quotient.mk_surjective, h, Submodule.map_eq_top_iff,
-    Submodule.map_mkQ_eq_top, sup_comm, hsup]
 
 /-! ### Wedges in the determinants of the graded pieces -/
 

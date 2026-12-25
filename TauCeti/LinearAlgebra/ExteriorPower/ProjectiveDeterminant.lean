@@ -65,6 +65,8 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
 * `TauCeti.rankAtStalk_projectiveDeterminant`: the determinant has rank one at every prime, and
   `TauCeti.instInvertibleProjectiveDeterminant` makes it an invertible module.
 * `TauCeti.projectiveDeterminant_constantRank`: in constant rank `r`, `det P = ⋀ʳ P`.
+* `TauCeti.span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff`: in constant rank `r`,
+  the wedges of `r` vectors from a set span `det P` exactly when the set spans `P`.
 * `TauCeti.mul_ι_eq_zero_of_mem_projectiveDeterminant`: the product of an element of `det P` with a
   vector of `P` vanishes in the exterior algebra.
 * `TauCeti.coe_projectiveDeterminantProdEquiv_tmul`: the direct-sum isomorphism is the wedge
@@ -208,6 +210,20 @@ theorem projectiveDeterminantOfExteriorPower_bijective {r : ℕ}
   Function.bijective_iff_has_inverse.2 ⟨projectiveDeterminantComponent r,
     fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h],
     fun x ↦ by simp [rankIdempotent_eq_one_iff.2 h]⟩
+
+/-- **Wedges that generate the determinant.** Let `P` be a finite projective module of constant rank
+`r`. The wedges `v₁ ∧ ⋯ ∧ v_r` of vectors from a set `s` span the determinant of `P` exactly when
+`s` spans `P`. -/
+theorem span_image_projectiveDeterminantOfExteriorPower_ιMulti_eq_top_iff {r : ℕ}
+    (h : ∀ p : PrimeSpectrum R, rankAtStalk (R := R) P p = r) {s : Set P} :
+    Submodule.span R
+        ((fun v ↦ projectiveDeterminantOfExteriorPower r (exteriorPower.ιMulti R r v)) ''
+          {v : Fin r → P | Set.range v ⊆ s}) = ⊤ ↔
+      Submodule.span R s = ⊤ := by
+  rw [← exteriorPower.span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq h, ← Set.image_image,
+    ← LinearMap.map_span]
+  exact Submodule.map_eq_top_iff
+    (e := LinearEquiv.ofBijective _ (projectiveDeterminantOfExteriorPower_bijective h))
 
 theorem projectiveDeterminantComponent_ofExteriorPower_of_ne {m n : ℕ} (h : m ≠ n)
     (x : ⋀[R]^n P) :

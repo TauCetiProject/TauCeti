@@ -67,16 +67,6 @@ namespace Module.Invertible
 
 variable {R : Type*} [CommRing R]
 
-/-- For a proper ideal `m`, some linear form on an invertible module has a value outside `m`. -/
-theorem exists_dual_notMem (L : Type*) [AddCommGroup L] [Module R L] [Module.Invertible R L]
-    {m : Ideal R} (hm : m ≠ ⊤) : ∃ (φ : Dual R L) (x : L), φ x ∉ m := by
-  by_contra! h
-  refine hm (top_le_iff.1 fun r _ ↦ ?_)
-  obtain ⟨t, rfl⟩ := (Module.Invertible.bijective (R := R) (M := L)).2 r
-  induction t using TensorProduct.inductionOn with
-  | tmul a x => simpa using h a x
-  | add x y hx hy => simpa using add_mem (hx trivial) (hy trivial)
-
 /-- **Pure tensors that generate a product of lines.** For a finite family of invertible modules
 `L i` and sets `s i ⊆ L i`, the pure tensors of vectors from the sets `s i` span `⨂ i, L i` exactly
 when every `s i` spans `L i`. -/
@@ -98,7 +88,11 @@ theorem span_image_tprod_eq_top_iff {ι : Type*} [Finite ι] {L : ι → Type*}
       · obtain ⟨y, hy⟩ := SetLike.exists_notMem_of_ne_top N hN.1
         exact ⟨e.toLinearMap ∘ₗ N.mkQ, ⟨y, by simpa using hy⟩, fun _ y hy ↦ by
           simpa using hle (Submodule.subset_span hy)⟩
-      · obtain ⟨φ, y, hy⟩ := exists_dual_notMem (L j) hm.ne_top
+      · -- Some linear form `φ` on `L j` has a value outside `m`, since such values generate `R`.
+        obtain ⟨t, ht⟩ := exists_finset_sum_apply_eq_one (R := R) (M := L j)
+        obtain ⟨⟨φ, y⟩, -, hy⟩ : ∃ q ∈ t, q.1 q.2 ∉ m := by
+          by_contra! h
+          exact (Ideal.ne_top_iff_one m).1 hm.ne_top (ht ▸ sum_mem h)
         exact ⟨(Ideal.Quotient.mkₐ R m).toLinearMap ∘ₗ φ,
           ⟨y, by simpa [Ideal.Quotient.eq_zero_iff_mem] using hy⟩, fun h ↦ (hj h).elim⟩
     choose ψ hψ hψi using hψ
