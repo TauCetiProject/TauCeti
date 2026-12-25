@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.InnerProduct
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Pieri
-import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Reverse
+import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Star
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.Algebra.DirectSum.Component
 
