@@ -126,10 +126,10 @@ public section
 namespace Complex
 
 /-- The logarithm branch based at `a`, taking the value `a` at `exp a`. -/
-@[expose] noncomputable def logBranch (a v : ℂ) : ℂ := a + log (v / exp a)
+noncomputable def logBranch (a v : ℂ) : ℂ := a + log (v / exp a)
 
 /-- The pointwise formula for the based logarithm branch. -/
-theorem logBranch_def (a v : ℂ) : logBranch a v = a + log (v / exp a) := rfl
+theorem logBranch_def (a v : ℂ) : logBranch a v = a + log (v / exp a) := (rfl)
 
 /-- The based branch is analytic wherever its rotated argument misses the branch cut. -/
 theorem analyticAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :
@@ -155,14 +155,16 @@ theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ : (w - a)
   rw [logBranch_def, ← exp_sub, log_exp h₁ h₂]
   ring
 
-/-- At any real centre, the based branch is the principal logarithm off zero. -/
-theorem logBranch_ofReal (a : ℝ) {v : ℂ} (hv : v ≠ 0) :
-    logBranch (a : ℂ) v = log v := by
-  have ha : (Real.exp a : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos a).ne'
-  have h := log_ofReal_mul (Real.exp_pos a) (div_ne_zero hv ha)
-  rw [mul_div_cancel₀ _ ha, Real.log_exp] at h
-  rw [logBranch_def, ← ofReal_exp]
-  exact h.symm
+/-- Translating the centre by any real number leaves the based branch unchanged off zero. -/
+theorem logBranch_ofReal (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
+    logBranch ((x : ℂ) + a) v = logBranch a v := by
+  have hx : (Real.exp x : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos x).ne'
+  have hrel : v / exp a = (Real.exp x : ℂ) * (v / exp ((x : ℂ) + a)) := by
+    rw [exp_add, ← ofReal_exp]
+    field_simp [hx, exp_ne_zero a]
+  rw [logBranch_def, logBranch_def, hrel, log_ofReal_mul (Real.exp_pos x)
+    (div_ne_zero hv (exp_ne_zero _)), Real.log_exp]
+  ring
 
 /-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
 theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 public import TauCeti.Analysis.Complex.BranchLogRoot
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -21,9 +20,9 @@ the origin (counterclockwise for `n > 0`), yields an analytic continuation whose
 `r` is shifted by `2 * π * I * n`.
 
 Along any path `exp ∘ L` with `L` continuous, the local branches `Complex.logBranch (L t)`
-form a continuation. The circle theorem is obtained from this general lifted-path result;
-no second proof of local germ constancy is needed. The circle witness retains its exact endpoint
-values, including its unconstrained value at the origin.
+form a continuation. The circle theorem is the special case of a linear lift.
+The endpoint formulas hold for every `z`, including `z = 0`; the identity `exp (f t z) = z`
+is asserted only for `z ≠ 0`.
 
 * `TauCeti.isAnalyticContinuationAlong_logBranch`: continuation along any continuous exponential
   lift.
@@ -32,8 +31,8 @@ values, including its unconstrained value at the origin.
 
 ## References
 
-* L. Ahlfors, *Complex Analysis*, Ch. 8 §1.
-* J. B. Conway, *Functions of One Complex Variable I* (GTM 11), Ch. IX §2.
+* F. Diamond and J. Shurman, *A First Course in Modular Forms* (2005), §1.1, p. 3,
+  for local logarithms of the punctured-disc coordinate.
 -/
 
 public section
@@ -41,26 +40,6 @@ public section
 namespace TauCeti
 
 open Filter Metric Set Topology unitInterval
-
-private noncomputable def logCircleCont (n : ℤ) (t : I) (z : ℂ) : ℂ :=
-  Complex.log (z * Complex.exp (-(2 * Real.pi * Complex.I * n * (t : ℂ)))) +
-    2 * Real.pi * Complex.I * n * (t : ℂ)
-
-private theorem logCircleCont_zero (n : ℤ) : logCircleCont n 0 = Complex.log := by
-  ext z; simp [logCircleCont]
-
-private theorem logCircleCont_one (n : ℤ) (z : ℂ) :
-    logCircleCont n 1 z = Complex.log z + 2 * Real.pi * Complex.I * n := by
-  have h1 : (((1 : I) : ℝ) : ℂ) = 1 := by simp
-  have hexp : Complex.exp (-(2 * Real.pi * Complex.I * n)) = 1 := by
-    rw [Complex.exp_neg, show 2 * Real.pi * Complex.I * n = n * (2 * Real.pi * Complex.I) by ring,
-      Complex.exp_int_mul_two_pi_mul_I, inv_one]
-  rw [logCircleCont, h1, mul_one, hexp, mul_one]
-
-private theorem exp_logCircleCont (n : ℤ) (t : I) {z : ℂ} (hz : z ≠ 0) :
-    Complex.exp (logCircleCont n t z) = z := by
-  rw [logCircleCont, Complex.exp_add, Complex.exp_log (mul_ne_zero hz (Complex.exp_ne_zero _)),
-    mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
 
 /-- **The local logarithms form a continuation.** Along `t ↦ exp (L t)` with `L` continuous, the
 functions `q ↦ L t + log (q / exp (L t))` form an analytic continuation. -/
@@ -104,25 +83,6 @@ theorem isAnalyticContinuationAlong_logBranch {L : I → ℂ} (hL : Continuous L
       ((Complex.exp_logBranch _ hz0).trans (Complex.exp_logBranch _ hz0).symm)
       (hnorm.trans (by linarith [Real.two_le_pi]))
 
-/-- The rotation family is the based branch off zero. -/
-private theorem logCircleCont_eq_logBranch (r : ℝ) (n : ℤ) (t : I)
-    {z : ℂ} (hz : z ≠ 0) :
-    logCircleCont n t z =
-      Complex.logBranch (Real.log r + 2 * Real.pi * Complex.I * n * (t : ℂ)) z := by
-  let θ : ℂ := 2 * Real.pi * Complex.I * n * (t : ℂ)
-  have hr' : (Real.exp (Real.log r) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.exp_pos (Real.log r)).ne'
-  have hrel : z * Complex.exp (-θ) =
-      (Real.exp (Real.log r) : ℂ) * (z / Complex.exp (Real.log r + θ)) := by
-    rw [Complex.exp_add, ← Complex.ofReal_exp, Complex.exp_neg]
-    field_simp [hr', Complex.exp_ne_zero]
-  -- Unfold the private rotation formula using the public branch characteristic formula.
-  change Complex.log (z * Complex.exp (-θ)) + θ =
-    (Real.log r + θ) + Complex.log (z / Complex.exp (Real.log r + θ))
-  rw [hrel, Complex.log_ofReal_mul (Real.exp_pos (Real.log r))
-    (div_ne_zero hz (Complex.exp_ne_zero _)), Real.log_exp]
-  ring
-
 /-- **Analytic continuation of `Complex.log` around a circle of positive radius.** Continuing
 `Complex.log` around `t ↦ circleMap 0 r (2 * π * n * t)` (`0 < r`, `n ∈ ℤ`), which winds `n` times
 around the origin, produces an analytic continuation starting at `Complex.log` and ending at
@@ -143,9 +103,15 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     ring
   have hf := (isAnalyticContinuationAlong_logBranch hL).congr_path
     (γ' := fun t ↦ circleMap 0 r (2 * Real.pi * n * t)) fun t _ ↦ (hpath t).symm
-  refine ⟨logCircleCont n, hf.congr (fun t _ ↦ ?_), logCircleCont_zero n,
-    logCircleCont_one n, fun t z hz ↦ exp_logCircleCont n t hz⟩
-  filter_upwards [eventually_ne_nhds (circleMap_ne_center hr.ne')] with z hz
-  exact logCircleCont_eq_logBranch r n t hz
+  refine ⟨fun t ↦ Complex.logBranch (2 * Real.pi * Complex.I * n * (t : ℂ)),
+    hf.congr (fun t _ ↦ ?_), ?_, ?_, fun t z hz ↦ Complex.exp_logBranch _ hz⟩
+  · filter_upwards [eventually_ne_nhds (circleMap_ne_center hr.ne')] with z hz
+    exact (Complex.logBranch_ofReal (Real.log r)
+      (2 * Real.pi * Complex.I * n * (t : ℂ)) hz).symm
+  · ext z
+    simp [Complex.logBranch_def]
+  · intro z
+    simpa [Complex.logBranch_def, mul_assoc, mul_comm, mul_left_comm] using
+      Complex.logBranch_add_int_mul_two_pi_mul_I 0 z n
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
-public import TauCeti.Analysis.Complex.CoveringMap
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -14,26 +13,23 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 For a holomorphic function `G` on the upper half-plane, a loop in the punctured unit disc whose
 continuous logarithm has displacement `2πin` carries the germ of `G (log q / (2πi))` to the germ
-of `G (log q / (2πi) + n)`. Existence is stated as well as uniqueness. The continuation follows
-from the based branches along the supplied lift and existing path uniqueness; neither a homotopy
-reduction nor completeness of the target normed space is needed.
+of `G (log q / (2πi) + n)`. Existence is stated as well as uniqueness.
+The target normed space need not be complete.
 
 `Complex.exists_continuous_exp_eq_of_loop` supplies the logarithm lift for any continuous
 nonvanishing loop at any complex base point. Positive winding is counterclockwise and gives
 positive translation.
 
-For ModularFormsPartII §7.14, at width two put `G(u) = (2u)^j h(2u)`. The coordinate
+For example, at width two put `G(u) = (2u)^j h(2u)`. The coordinate
 `q = exp(πiτ)` then gives `τ ↦ τ + 2n`; for a 2-periodic `h` the terminal germ is
-`(τ + 2n)^j h(τ)`. The target's local coordinate `x = λ/16 = q + O(q²)` has the same local
-winding number. This supplies the local polynomial-shift step, not the full global monodromy
-representation or the minimal differential operator.
+`(τ + 2n)^j h(τ)`. The coordinate `x = λ/16 = q + O(q²)`, with `λ` the modular lambda
+function, has the same local winding number.
 
 ## References
 
-* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
-  Soc. 38 (2025), Remark 7.2.3, p. 688, for the positive-weight monodromy application.
-* D. Zagier, *Elliptic modular forms and their applications*, in *The 1-2-3 of Modular Forms*
-  (2008), §5.4, Proposition 21 and Proof 1, pp. 61–62, for the solution functions `τ^j h(τ)`.
+* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
+  arXiv:2109.09040v4 (2024), equation (1.0.2), p. 2, for `λ/16`, and Remark 7.2.3,
+  pp. 51–52, for the positive-weight monodromy application.
 * F. Diamond and J. Shurman, *A First Course in Modular Forms* (2005), §§1.1–1.2, pp. 3 and 16,
   for the coordinate `exp(2πiτ/h)` and its local logarithms.
 
@@ -108,7 +104,8 @@ theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_intCast_of_loop
     exists_isAnalyticContinuationAlong_comp_logBranch_of_loop hG hγ1 hℓ hexp hend
   have hprincipal : Complex.logBranch (ℓ 0) =ᶠ[𝓝 (r : ℂ)] Complex.log := by
     filter_upwards [eventually_ne_nhds (by exact_mod_cast hr.ne' : (r : ℂ) ≠ 0)] with q hq
-    rw [hℓ0, Complex.logBranch_ofReal (Real.log r) hq]
+    rw [hℓ0]
+    simpa [Complex.logBranch_def] using Complex.logBranch_ofReal (Real.log r) 0 hq
   have hf0' : f 0 =ᶠ[𝓝 (r : ℂ)] fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I)) := by
     rw [hf0]
     filter_upwards [hprincipal] with q hq
