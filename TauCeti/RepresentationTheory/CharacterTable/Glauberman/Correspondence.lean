@@ -247,23 +247,6 @@ theorem restrict_pairing_not_dvd_iff_eq_glaubermanCorrespondent (hS : IsPGroup p
   exact s.glaubermanLift_restrict_pairing_not_dvd_iff hS hcop
     (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ) hμ hm
 
-/-- **The `p`-group case** (Glauberman 1968, Theorem 4 (a), p. 1478): for a `p`-group `S` of order
-coprime to `|Γ|` and an `S`-invariant irreducible character `χ` of `Γ`, exactly one irreducible
-character of `C = C_Γ(S)` occurs in `χ|_C` with multiplicity prime to `p`; it is `χ*`
-(`TauCeti.restrict_pairing_not_dvd_iff_eq_glaubermanCorrespondent`). -/
-theorem existsUnique_restrict_pairing_not_dvd (hS : IsPGroup p S)
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {χ : Γ → k}
-    (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
-    ∃! μ : FixedPoints.subgroup S Γ → k,
-      μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) ∧
-      ∃ m : ℕ, ¬ p ∣ m ∧ (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
-        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m := by
-  have := hS.isNilpotent
-  have s := (nonempty_groupCompositionSeries (G := S)).some
-  rw [← s.glaubermanLift_glaubermanCorrespondent hcop hχ]
-  exact s.glaubermanLift_existsUnique_restrict_pairing_not_dvd hS hcop
-    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
-
 /-- **Multiplicities prime to `p` are `≡ ±1 (mod p)`** (Glauberman 1968, Theorem 4 (a), p. 1478):
 for a `p`-group `S` of order coprime to `|Γ|` and an `S`-invariant irreducible character `χ` of
 `Γ`, every multiplicity `m` prime to `p` of an irreducible character of `C = C_Γ(S)` in `χ|_C` is
@@ -291,6 +274,30 @@ theorem restrict_pairing_modEq_of_not_dvd (hS : IsPGroup p S)
     exact Or.inl hmod
   · rw [Units.val_neg, Units.val_one] at hmod
     exact Or.inr hmod
+
+/-- **The `p`-group case** (Glauberman 1968, Theorem 4 (a), p. 1478): for a `p`-group `S` of order
+coprime to `|Γ|` and an `S`-invariant irreducible character `χ` of `Γ`, exactly one irreducible
+character of `C = C_Γ(S)` occurs in `χ|_C` with multiplicity prime to `p`, namely `χ*`
+(`TauCeti.restrict_pairing_not_dvd_iff_eq_glaubermanCorrespondent`), and every multiplicity prime
+to `p` of an irreducible character of `C` in `χ|_C` is congruent to `1` or to `-1` modulo `p`
+(`TauCeti.restrict_pairing_modEq_of_not_dvd`). -/
+theorem existsUnique_restrict_pairing_not_dvd (hS : IsPGroup p S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {χ : Γ → k}
+    (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    (∃! μ : FixedPoints.subgroup S Γ → k,
+      μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) ∧
+      ∃ m : ℕ, ¬ p ∣ m ∧ (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
+        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m) ∧
+    ∀ μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ), ∀ m : ℕ,
+      (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
+        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m →
+      ¬ p ∣ m → (m : ℤ) ≡ 1 [ZMOD p] ∨ (m : ℤ) ≡ -1 [ZMOD p] := by
+  refine ⟨?_, fun μ hμ m hm hpm ↦ restrict_pairing_modEq_of_not_dvd hS hcop hχ hμ hm hpm⟩
+  have := hS.isNilpotent
+  have s := (nonempty_groupCompositionSeries (G := S)).some
+  rw [← s.glaubermanLift_glaubermanCorrespondent hcop hχ]
+  exact s.glaubermanLift_existsUnique_restrict_pairing_not_dvd hS hcop
+    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
 
 end PGroup
 
@@ -373,7 +380,7 @@ theorem isGlaubermanFamily_glaubermanCorrespondent :
   bijOn hcop := glaubermanCorrespondent_bijOn hcop
   exists_restrict_pairing_not_dvd hS hcop := by
     intro χ hχ
-    obtain ⟨μ, ⟨hμ, m, hpm, hm⟩, -⟩ := existsUnique_restrict_pairing_not_dvd hS hcop hχ
+    obtain ⟨⟨μ, ⟨hμ, m, hpm, hm⟩, -⟩, -⟩ := existsUnique_restrict_pairing_not_dvd hS hcop hχ
     obtain rfl := (restrict_pairing_not_dvd_iff_eq_glaubermanCorrespondent hS hcop hχ hμ hm).1 hpm
     exact ⟨m, hpm, hm⟩
   mem_invariantIrreducibleCharacters_quotient hcop T :=
