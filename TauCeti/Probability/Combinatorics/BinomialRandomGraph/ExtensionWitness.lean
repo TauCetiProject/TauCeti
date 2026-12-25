@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty.Witness
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import TauCeti.Probability.Distributions.PoissonBinomial.Count
+import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
 # Witness laws of extension requests in binomial random graphs

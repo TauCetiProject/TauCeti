@@ -9,7 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
-import Mathlib.Data.Finset.CastCard
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
 /-!
@@ -220,26 +221,27 @@ theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : 
   exact sum_congr rfl fun k hk ↦ by rw [hb k (mem_of_mem_erase hk) (ne_of_mem_erase hk)]; ring
 
 /-- A sum over `s` whose terms away from `a ∈ s` all equal `c` is the term at `a` plus
-`(#s - 1) c`. -/
+`(#s - 1) c`. This is the case `{a}` of `Finset.sum_eq_card_nsmul_add_sum_sub`. -/
 theorem sum_eq_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a : ι}
     (ha : a ∈ s) {g : ι → R} {c : R} (h : ∀ x ∈ s, x ≠ a → g x = c) :
     ∑ x ∈ s, g x = g a + ((#s : R) - 1) * c := by
-  classical
-  rw [← add_sum_erase s g ha,
-    sum_congr rfl fun x hx ↦ h x (mem_of_mem_erase hx) (ne_of_mem_erase hx), sum_const,
-    nsmul_eq_mul, cast_card_erase_of_mem ha]
+  rw [sum_eq_card_nsmul_add_sum_sub (singleton_subset_iff.2 ha) c
+      fun x hx hxa ↦ h x hx (notMem_singleton.1 hxa),
+    sum_singleton, nsmul_eq_mul, sub_mul, one_mul]
+  abel
 
 /-- A sum over `s` whose terms away from two distinct indices `a, b ∈ s` all equal `c` is the
-sum of the terms at `a` and `b` plus `(#s - 2) c`. -/
+sum of the terms at `a` and `b` plus `(#s - 2) c`. This is the case `{a, b}` of
+`Finset.sum_eq_card_nsmul_add_sum_sub`. -/
 theorem sum_eq_add_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a b : ι}
     (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) {g : ι → R} {c : R}
     (h : ∀ x ∈ s, x ≠ a → x ≠ b → g x = c) :
     ∑ x ∈ s, g x = g a + g b + ((#s : R) - 2) * c := by
   classical
-  have hb' : b ∈ s.erase a := mem_erase.2 ⟨hab.symm, hb⟩
-  rw [← add_sum_erase s g ha, sum_eq_add_mul_of_forall_ne hb' fun x hx hxb ↦
-      h x (mem_of_mem_erase hx) (ne_of_mem_erase hx) hxb,
-    cast_card_erase_of_mem ha, ← add_assoc, sub_sub, one_add_one_eq_two]
+  rw [sum_eq_card_nsmul_add_sum_sub (insert_subset ha (singleton_subset_iff.2 hb)) c
+      fun x hx hxab ↦ h x hx (by rintro rfl; simp at hxab) (by rintro rfl; simp at hxab),
+    sum_pair hab, nsmul_eq_mul, sub_mul, two_mul]
+  abel
 
 /-- A double sum over `s` whose diagonal terms all equal `α` and whose off-diagonal terms all
 equal `β` is `#s (α + (#s - 1) β)`. -/

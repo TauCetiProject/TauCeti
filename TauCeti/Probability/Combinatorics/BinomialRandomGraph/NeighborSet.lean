@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -46,6 +47,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq` and
   `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_insert_and_neighborSet_eq_insert`: the
   joint law of two neighbourhoods;
+* `SimpleGraph.binomialRandom_real_setOf_isIsolated`: a vertex is isolated with probability
+  `(1 - p) ^ (n - 1)`;
 * `SimpleGraph.integral_sum_indicator_isIsolated` and
   `SimpleGraph.variance_sum_indicator_isIsolated`: the mean and the variance of the number of
   isolated vertices;
@@ -74,15 +77,6 @@ section Pair
 
 variable [DecidableEq V] {u w : V} {S T : Finset V}
 
-private theorem disjoint_image_mk_image_mk (huw : u ≠ w) {X Y : Finset V} (hX : w ∉ X) :
-    Disjoint (X.image (s(u, ·))) (Y.image (s(w, ·))) := by
-  refine Finset.disjoint_left.2 fun e hXe hYe ↦ ?_
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hXe
-  obtain ⟨y, -, hxy⟩ := Finset.mem_image.1 hYe
-  rcases Sym2.eq_iff.1 hxy with ⟨h, -⟩ | ⟨h, -⟩
-  · exact huw h.symm
-  · exact hX (h.symm ▸ hx)
-
 /-- The pairs other than `s(u, w)` that join `u` to `S` or `w` to `T`. -/
 private def pairIn (u w : V) (S T : Finset V) : Finset (Sym2 V) :=
   S.image (s(u, ·)) ∪ T.image (s(w, ·))
@@ -104,7 +98,7 @@ private theorem coe_pairIn_subset_edgeSet {G : SimpleGraph V} :
     coe_image_mk_subset_edgeSet]
 
 private theorem card_pairIn (huw : u ≠ w) (hwS : w ∉ S) : #(pairIn u w S T) = #S + #T := by
-  rw [pairIn, Finset.card_union_of_disjoint (disjoint_image_mk_image_mk huw hwS),
+  rw [pairIn, Finset.card_union_of_disjoint (Sym2.disjoint_image_mk_image_mk huw hwS),
     Finset.card_image_of_injective (f := (s(u, ·))) _ (Sym2.mkEmbedding u).injective,
     Finset.card_image_of_injective (f := (s(w, ·))) _ (Sym2.mkEmbedding w).injective]
 
@@ -163,7 +157,7 @@ private theorem disjoint_pairIn_pairOut (huw : u ≠ w) (hwS : w ∉ S) (huT : u
     Finset.disjoint_sdiff.mono_right (Finset.sdiff_subset_sdiff le_rfl
       ((Finset.subset_insert u T).trans (Finset.subset_insert w _)))
   exact ⟨⟨(Finset.disjoint_image (Sym2.mkEmbedding u).injective).2 hS,
-    disjoint_image_mk_image_mk huw hwS⟩, disjoint_image_mk_image_mk huw.symm huT,
+    Sym2.disjoint_image_mk_image_mk huw hwS⟩, Sym2.disjoint_image_mk_image_mk huw.symm huT,
     (Finset.disjoint_image (Sym2.mkEmbedding w).injective).2 hT⟩
 
 private theorem mk_notMem_pairOut : s(u, w) ∉ pairOut u w S T := by
@@ -174,7 +168,7 @@ private theorem mk_notMem_pairOut : s(u, w) ∉ pairOut u w S T := by
 private theorem card_pairOut (huw : u ≠ w) (huS : u ∉ S) (hwS : w ∉ S) (huT : u ∉ T)
     (hwT : w ∉ T) :
     #(pairOut u w S T) = Fintype.card V - 2 - #S + (Fintype.card V - 2 - #T) := by
-  rw [pairOut, Finset.card_union_of_disjoint (disjoint_image_mk_image_mk huw (by simp)),
+  rw [pairOut, Finset.card_union_of_disjoint (Sym2.disjoint_image_mk_image_mk huw (by simp)),
     Finset.card_image_of_injective (f := (s(u, ·))) _ (Sym2.mkEmbedding u).injective,
     Finset.card_image_of_injective (f := (s(w, ·))) _ (Sym2.mkEmbedding w).injective,
     Finset.card_sdiff_of_subset (Finset.subset_univ _),
@@ -248,14 +242,14 @@ theorem binomialRandom_real_setOf_neighborSet_eq_insert_and_neighborSet_eq_inser
 /-! ### Isolated vertices -/
 
 /-- A vertex of `G(V, p)` on `n` vertices is isolated with probability `(1 - p) ^ (n - 1)`. -/
-private theorem measureReal_setOf_isIsolated (v : V) :
+theorem binomialRandom_real_setOf_isIsolated (v : V) :
     G(V, p).real {G | G.IsIsolated v} = (1 - p : ℝ) ^ (Fintype.card V - 1) := by
   classical
   simpa using binomialRandom_real_setOf_neighborSet_eq p (Finset.notMem_empty v)
 
 /-- Two distinct vertices of `G(V, p)` on `n` vertices are both isolated with probability
 `(1 - p) ^ (2 n - 3)`. -/
-private theorem measureReal_setOf_isIsolated_inter {v w : V} (hvw : v ≠ w) :
+private theorem binomialRandom_real_setOf_isIsolated_inter {v w : V} (hvw : v ≠ w) :
     G(V, p).real ({G | G.IsIsolated v} ∩ {G | G.IsIsolated w}) =
       (1 - p : ℝ) ^ (2 * Fintype.card V - 3) := by
   classical
@@ -276,7 +270,7 @@ theorem integral_sum_indicator_isIsolated :
         ∂G(V, p) =
       Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) := by
   rw [integral_finsetSum_indicator_one _ _ fun _ _ ↦ .of_discrete]
-  simp_rw [measureReal_setOf_isIsolated, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp_rw [binomialRandom_real_setOf_isIsolated, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-- **The variance of the number of isolated vertices.** For the number `X` of isolated vertices of
 `G(V, p)` on `n` vertices, with mean `μ = n (1 - p) ^ (n - 1)`,
@@ -292,9 +286,10 @@ theorem variance_sum_indicator_isIsolated :
   simp_rw [TauCeti.covariance_indicator_one MeasurableSet.of_discrete.nullMeasurableSet
     MeasurableSet.of_discrete.nullMeasurableSet]
   rw [Finset.sum_sum_eq_of_forall_ne
-      (fun v _ ↦ by rw [Set.inter_self, measureReal_setOf_isIsolated]) fun v _ w _ hvw ↦ by
-        rw [measureReal_setOf_isIsolated_inter p hvw, measureReal_setOf_isIsolated,
-          measureReal_setOf_isIsolated],
+      (fun v _ ↦ by rw [Set.inter_self, binomialRandom_real_setOf_isIsolated])
+      fun v _ w _ hvw ↦ by
+        rw [binomialRandom_real_setOf_isIsolated_inter p hvw,
+          binomialRandom_real_setOf_isIsolated, binomialRandom_real_setOf_isIsolated],
     Finset.card_univ]
   -- for `n ≥ 2` the square of `(1 - p) ^ (n - 1)` is `(1 - p) ^ (2 n - 3) (1 - p)`
   have key : ((Fintype.card V : ℝ) * ((Fintype.card V : ℝ) - 1)) *
