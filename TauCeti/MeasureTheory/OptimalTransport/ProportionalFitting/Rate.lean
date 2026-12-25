@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.ProportionalFitting
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.InformationTheory.KullbackLeibler.Comparable
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic

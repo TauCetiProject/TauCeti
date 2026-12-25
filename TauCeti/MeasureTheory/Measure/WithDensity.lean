@@ -13,8 +13,6 @@ public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
-import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Pushing a weighted measure forward
@@ -116,8 +114,6 @@ requiring the reference measure itself to be sigma-finite.
   by `exp (f + g)`.
 * `MeasureTheory.smul_le_and_le_smul_withDensity_exp`: exponential densities whose exponents differ
   by a function with values in `[a, b]` define measures comparable up to `exp a` and `exp b`.
-* `MeasureTheory.exists_eq_withDensity_exp_of_smul_le_of_le_smul`: conversely, a measure `μ` with
-  `exp a • ν ≤ μ ≤ exp b • ν` has density `exp g` against `ν`, with `g` taking values in `[a, b]`.
 * `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
   is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
   `ν`.
@@ -647,28 +643,6 @@ theorem smul_le_and_le_smul_withDensity_exp {α : Type*} [MeasurableSpace α] {�
   constructor <;> refine withDensity_mono (h.mono fun x hx ↦ ?_) <;>
     rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add] <;>
     exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hx.1, hx.2]))
-
-/-- **Comparable measures have a bounded log-density.** If `exp a • ν ≤ μ ≤ exp b • ν` for a
-σ-finite measure `ν` and `a ≤ b`, then `μ` has density `exp g` against `ν`, for a measurable
-function `g` with values in `[a, b]`. -/
-theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul {α : Type*} [MeasurableSpace α]
-    {μ ν : Measure α} [SigmaFinite ν] {a b : ℝ} (hab : a ≤ b)
-    (ha : ENNReal.ofReal (Real.exp a) • ν ≤ μ) (hb : μ ≤ ENNReal.ofReal (Real.exp b) • ν) :
-    ∃ g : α → ℝ, Measurable g ∧ (∀ x, g x ∈ Set.Icc a b) ∧
-      μ = ν.withDensity fun x ↦ ENNReal.ofReal (Real.exp (g x)) := by
-  have hνμ : ν ≪ μ :=
-    Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
-  have hμν : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul hb
-  have : SigmaFinite μ := Measure.sigmaFinite_of_le ((Real.exp b).toNNReal • ν) <| by
-    rwa [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
-  refine ⟨fun x ↦ Set.projIcc a b hab (llr μ ν x),
-    (continuous_subtypeVal.comp continuous_projIcc).measurable.comp (measurable_llr μ ν),
-    fun x ↦ (Set.projIcc a b hab _).property, ?_⟩
-  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν hμν]
-  refine withDensity_congr_ae ?_
-  filter_upwards [TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul ha hb, exp_llr_of_ac' μ ν hνμ,
-    Measure.rnDeriv_ne_top μ ν] with x h₁ h₂ h₃
-  rw [Set.projIcc_of_mem hab h₁, h₂, ENNReal.ofReal_toReal h₃]
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

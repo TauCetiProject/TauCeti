@@ -32,6 +32,8 @@ bounds `exp a • ν ≤ μ ≤ exp b • ν` put it in `[a, b]`.
 * `TauCeti.ae_llr_le_log_of_le_smul`: if `μ ≤ c • ν`, then `llr μ ν ≤ log c`, `μ`-almost everywhere.
 * `TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul`: if `exp a • ν ≤ μ ≤ exp b • ν`, then `llr μ ν`
   takes values in `[a, b]`, `ν`-almost everywhere.
+* `MeasureTheory.exists_eq_withDensity_exp_of_smul_le_of_le_smul`: a measure `μ` with
+  `exp a • ν ≤ μ ≤ exp b • ν` has density `exp g` against `ν`, with `g` taking values in `[a, b]`.
 
 ## References
 
@@ -148,3 +150,29 @@ theorem ae_llr_mem_Icc_of_smul_le_of_le_smul {μ ν : Measure α} [SigmaFinite �
   exact ⟨by linarith, h₁⟩
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- **Comparable measures have a bounded log-density.** If `exp a • ν ≤ μ ≤ exp b • ν` for a
+σ-finite measure `ν` and `a ≤ b`, then `μ` has density `exp g` against `ν`, for a measurable
+function `g` with values in `[a, b]`. -/
+theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} [SigmaFinite ν] {a b : ℝ} (hab : a ≤ b)
+    (ha : ENNReal.ofReal (Real.exp a) • ν ≤ μ) (hb : μ ≤ ENNReal.ofReal (Real.exp b) • ν) :
+    ∃ g : α → ℝ, Measurable g ∧ (∀ x, g x ∈ Set.Icc a b) ∧
+      μ = ν.withDensity fun x ↦ ENNReal.ofReal (Real.exp (g x)) := by
+  have hνμ : ν ≪ μ :=
+    Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
+  have hμν : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul hb
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le ((Real.exp b).toNNReal • ν) <| by
+    rwa [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
+  refine ⟨fun x ↦ Set.projIcc a b hab (llr μ ν x),
+    (continuous_subtypeVal.comp continuous_projIcc).measurable.comp (measurable_llr μ ν),
+    fun x ↦ (Set.projIcc a b hab _).property, ?_⟩
+  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν hμν]
+  refine withDensity_congr_ae ?_
+  filter_upwards [TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul ha hb, exp_llr_of_ac' μ ν hνμ,
+    Measure.rnDeriv_ne_top μ ν] with x h₁ h₂ h₃
+  rw [Set.projIcc_of_mem hab h₁, h₂, ENNReal.ofReal_toReal h₃]
+
+end MeasureTheory
