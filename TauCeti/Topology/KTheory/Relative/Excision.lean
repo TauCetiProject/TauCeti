@@ -60,7 +60,7 @@ relative group of the restriction functor
   space, homotopy imposes no further relation.
 * `TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`: excision.
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
-  `TauCeti.RelativeTopologicalKZero.exact_topologicalKZeroPullback_ordinaryPairQuotientπ`:
+  `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback_ordinaryPairQuotient`:
   exactness of `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
 
 ## References
@@ -292,7 +292,7 @@ theorem topologicalKZeroPullback_addEquivReducedQuotient (hY : IsClosed Y)
 
 /-- **The exact sequence `Kred(X/Y) → K⁰(X) → K⁰(Y)`** of a closed subspace `Y` of a compact
 Hausdorff space `X`. -/
-theorem exact_topologicalKZeroPullback_ordinaryPairQuotientπ (hY : IsClosed Y) :
+theorem exact_reduced_topologicalKZeroPullback_ordinaryPairQuotient (hY : IsClosed Y) :
     Function.Exact
       (fun a : TopologicalKZero.reduced 𝕜
           (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientBasepoint ↦

@@ -111,6 +111,8 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
   have hri : G.map (T.map (biprod.fst ≫ biprod.inl)) ≫ e.hom.app (Q ⊞ R) =
       e.hom.app (Q ⊞ R) ≫ T'.map (r ≫ i) := by
     simpa [hi, hr] using e.hom.naturality (biprod.fst ≫ biprod.inl : Q ⊞ R ⟶ Q ⊞ R)
+  -- Here and below, the components of `(patchingFunctor e).map p` are `T.map p` and `F.map p` by
+  -- definition, which the stated types of `hpT`, `hpF` and the two `show`s record.
   obtain ⟨p, hp⟩ := h.map_surjective (X := Q ⊞ R) (Y := Q ⊞ R) ⟨_, r ≫ i, hri⟩
   have hpT : T.map p = T.map (biprod.fst ≫ biprod.inl) := congrArg Hom.fst hp
   have hpF : F.map p = r ≫ i := congrArg Hom.snd hp
@@ -157,6 +159,7 @@ theorem of_eq_zero_of_tripleMap_iso (h : (patchingFunctor e).FullyFaithful) {x :
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map (e₁ ≪≫ e₂.symm).hom := by simp [he]
   -- The isomorphism over `T'` patches with that of the triple to an isomorphism of `C`.
   let γ : P ≅ Q := h.preimageIso (mkIso α (e₁ ≪≫ e₂.symm) hα)
+  -- The first component of `(patchingFunctor e).map γ.hom` is `T.map γ.hom` by definition.
   have hγ : T.mapIso γ = α := Iso.ext <| congrArg Hom.fst <| h.map_preimage _
   rw [← hγ, of_mapIso]
 
