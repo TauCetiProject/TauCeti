@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.Griess.Even
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # The adjoint of an axis on the even part of the Griess algebra
@@ -617,29 +618,23 @@ private theorem exists_add_eq_of_eigenspace (r : shortElements θ) (a : GriessEv
         Module.End.eigenspace (M := GriessEven θ) (griessEvenMul θ (griessAxis θ r)) 4 ∧
       shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩ p.2 = p.2 := by
   have h2 : IsLeftRegular (2 : ℚ) := (IsRegular.of_ne_zero two_ne_zero).left
-  -- The two halves of the function of `a`, negated and fixed by the conjugation by `r`.
-  have hn : shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩
-      ((1 / 2 : ℚ) • (a.2 - shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ),
-        conj_mem_shortAut θ r⟩ a.2)) = -((1 / 2 : ℚ) • (a.2 - shortRep ℚ θ
-          ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩ a.2)) := by
-    rw [map_smul, map_sub, shortRep_conj_apply_shortRep_conj_apply]
-    module
-  have hp : shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩
-      ((1 / 2 : ℚ) • (a.2 + shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ),
-        conj_mem_shortAut θ r⟩ a.2)) = (1 / 2 : ℚ) • (a.2 + shortRep ℚ θ
-          ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩ a.2) := by
-    rw [map_smul, map_add, shortRep_conj_apply_shortRep_conj_apply]
-    module
-  refine ⟨(0, (1 / 2 : ℚ) • (a.2 - shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ),
-      conj_mem_shortAut θ r⟩ a.2)), (a.1, (1 / 2 : ℚ) • (a.2 + shortRep ℚ θ
-        ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩ a.2)), ?_,
+  -- The function of `a` is the sum of a function fixed and a function negated by the conjugation
+  -- by `r`, which is an involution.
+  have hg : Function.Involutive
+      (shortRep ℚ θ ⟨MulAut.conj (r : DiagonalExtension θ), conj_mem_shortAut θ r⟩) :=
+    shortRep_conj_apply_shortRep_conj_apply _
+  obtain ⟨p, hp, n, hn, hpn⟩ := Submodule.mem_sup.mp
+    ((isCompl_eigenspace_one_neg_one (IsUnit.mk0 2 two_ne_zero) hg).sup_eq_top ▸
+      Submodule.mem_top (x := a.2))
+  rw [Module.End.mem_eigenspace_iff, one_smul] at hp
+  rw [Module.End.mem_eigenspace_iff, neg_one_smul] at hn
+  refine ⟨(0, n), (a.1, p), Prod.ext (by simp) ?_,
     ⟨Module.End.mem_eigenspace_iff.mpr (griessEvenMul_griessAxis_of_forall_commute r _
       ((shortRep_conj_apply_eq_neg_iff h2 _ _).mp hn)), rfl, hn⟩,
     mem_sup_eigenspace_of_forall_not_commute r _ ((shortRep_conj_apply_eq_self_iff h2 _ _).mp hp),
     hp⟩
-  refine Prod.ext (by simp) ?_
-  simp only [Prod.snd_add]
-  module
+  rw [Prod.snd_add, add_comm]
+  exact hpn
 
 /-- **The eigenspace of an axis for the eigenvalue `1 / 2`**, in the even part
 `300_x ⊕ 98280_x` of the Griess algebra: a vector `(A, f)` is an eigenvector of the axis of a
