@@ -133,10 +133,14 @@ theorem matrixAdConnection_operMatrix_operGaugeGenerator (q a : B) :
   have h2 := invOf_mul_self (2 : B)
   rw [matrixAdConnection_operMatrix_apply, operGaugeGenerator_def]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero, cons_val_one,
+      cons_val_fin_one, map_neg, map_sub, D.leibniz, D.map_invOf_ofNat, smul_eq_mul, mul_zero,
+      add_zero]
   · ring
   · linear_combination (D a * q) * h2
   · linear_combination -D a * h2
+  · ring
 
 /-- The traceless matrices `x` for which `∇x` has only an upper right entry are the `x_a`, where `a`
 is the lower left entry of `x`. -/
@@ -159,10 +163,11 @@ theorem eq_operGaugeGenerator_iff {q : B} {x : Matrix (Fin 2) (Fin 2) B} (hx : x
   refine Matrix.ext fun i j ↦ ?_
   fin_cases i <;> fin_cases j
   · simpa using h0
-  · simp
+  · simp only [Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero, cons_val_one,
+      cons_val_fin_one]
     linear_combination h0' - h00
   · simp
-  · simp
+  · simp only [Fin.mk_one, of_apply, cons_val', cons_val_one, cons_val_fin_one]
     linear_combination hx - h0
 
 /-- Let `x` be traceless, and let `∇x` and `∇y` be upper triangular. If `a` and `b` are the lower
@@ -283,6 +288,7 @@ theorem coeff_neg_one_trace_matrixAdConnection_operMatrix_mul (q : R⸨X⸩)
     laurentSeriesAlgebraDerivation_apply, LaurentSeries.coeff_neg_one_derivative, sub_zero]
 
 /-- `Res(a P_q(a) dX) = 0`. -/
+@[simp]
 theorem residueProductPairing_operLieDeriv_self (a q : R⸨X⸩) :
     LaurentSeries.residueProductPairing R a (operLieDeriv a q) = 0 := by
   have h := residueProductPairing_operLieDeriv_eq_neg_swap a a q

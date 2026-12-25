@@ -218,6 +218,15 @@ theorem operLieDeriv_smul (r : R) (a q : R⸨X⸩) :
     Function.iterate_zero, Function.comp_apply, id_eq, map_smul, smul_mul_assoc,
     mul_smul_comm, smul_add, smul_sub]
 
+@[simp]
+theorem operLieDeriv_neg (a q : R⸨X⸩) : operLieDeriv (-a) q = -operLieDeriv a q := by
+  rw [← neg_one_smul R a, operLieDeriv_smul, neg_one_smul]
+
+@[simp]
+theorem operLieDeriv_sub (a b q : R⸨X⸩) :
+    operLieDeriv (a - b) q = operLieDeriv a q - operLieDeriv b q := by
+  rw [sub_eq_add_neg, operLieDeriv_add, operLieDeriv_neg, sub_eq_add_neg]
+
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
 @[simp]

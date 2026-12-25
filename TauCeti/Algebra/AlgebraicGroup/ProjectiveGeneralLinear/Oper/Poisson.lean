@@ -51,10 +51,10 @@ contains infinite sums such as `Res(q² dX)`, is not treated.
   **Virasoro relations**.
 * `TauCeti.ProjectiveGeneralLinear.aeval_operPoisson_operFunctional_operFunctional`:
   `{H_a, H_b}(q) = Res(b P_q(a) dX)`.
-* `TauCeti.ProjectiveGeneralLinear.aeval_add_mul_operLieDeriv`,
-  `TauCeti.ProjectiveGeneralLinear.aeval_operPullback_infinitesimal`: `{H_a, f}` is the
-  first-order change of `f` along `δ_a`, that is, under the change of coordinate `X + e a`,
-  `e² = 0`.
+* `TauCeti.ProjectiveGeneralLinear.aeval_add_mul_operLieDeriv`: `{H_a, f}` is the first-order
+  change of `f` along `δ_a`, for every Laurent polynomial `a`.
+* `TauCeti.ProjectiveGeneralLinear.aeval_operPullback_infinitesimal`: if `a` is a polynomial,
+  `e² = 0` and `e a(0) = 0`, this is the change of `f` under the change of coordinate `X + e a`.
 
 ## References
 
@@ -191,6 +191,7 @@ noncomputable def operPoisson : PoissonBracket R (MvPolynomial ℤ R) :=
     (operPoissonMatrix_jacobi R)
 
 /-- The bracket of two coefficients of `q`. -/
+@[simp]
 theorem operPoisson_X_X (i j : ℤ) :
     operPoisson R (X i) (X j) = C ((j - i : ℤ) : R) * X (i + j + 2) +
       if i + j + 4 = 0 then C (⅟(2 : R) * ((i + 1) * (i + 2) * (i + 3) : ℤ)) else 0 := by
@@ -315,8 +316,9 @@ theorem aeval_add_mul_operLieDeriv {e : S} (he : e ^ 2 = 0) (a : R[T;T⁻¹]) (q
   rw [aeval_operPoisson_operFunctional_X, HahnSeries.coeff_add, HahnSeries.C_apply,
     HahnSeries.coeff_single_zero_mul]
 
-/-- **`H_a` generates the changes of coordinate along `a ∂_X`.** If `q^φ` is the coordinate of the
-pullback of an oper along `φ = X + e a`, `e² = 0`, then `f(q^φ) = f(q) + e {H_a, f}(q)`. -/
+/-- **`H_a` generates the changes of coordinate along `a ∂_X`**, for a polynomial `a`. Let `e² = 0`
+and `e a(0) = 0`, so that `φ = X + e a` is a formal coordinate. If `q^φ` is the coordinate of the
+pullback of an oper along `φ`, then `f(q^φ) = f(q) + e {H_a, f}(q)`. -/
 theorem aeval_operPullback_infinitesimal {e : S} (he : e ^ 2 = 0) (a : Polynomial R)
     (ha : e * PowerSeries.constantCoeff (a.map (algebraMap R S) : PowerSeries S) = 0) (q : S⸨X⸩)
     (f : MvPolynomial ℤ R) :

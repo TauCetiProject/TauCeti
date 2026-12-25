@@ -89,6 +89,9 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
   Sylvester differential equation characterization, and functoriality of `Derivation.matrixGauge`.
 * `Derivation.matrixGauge_of_val_eq_one_sub_smul`: the infinitesimal gauge action is given by the
   adjoint connection.
+* `Derivation.matrixAdConnection_smul`, `Derivation.matrixAdConnection_mul`: the Leibniz rules for
+  the adjoint connection.
+* `Derivation.trace_matrixAdConnection`: the trace of the adjoint connection.
 * `Derivation.trace_matrixGauge`: the trace of a gauge transform.
 * `Derivation.matrixGauge_smul_map`: the gauge action is compatible with a change of variables.
 * `Derivation.iterate_apply_single_one_eq_col`: the columns of `Derivation.iteratedConnectionMatrix`
@@ -375,7 +378,9 @@ theorem matrixGauge_eq_iff {g : Matrix.GeneralLinearGroup n A} {M N : Matrix n n
 
 /-- **The adjoint connection of a connection matrix.** The operator
 `x ↦ x.map D + (M * x - x * M)` induced by `D + M` on square matrices. It is the infinitesimal
-form of the gauge action (`Derivation.matrixGauge_of_val_eq_one_sub_smul`). -/
+form of the gauge action (`Derivation.matrixGauge_of_val_eq_one_sub_smul`), and the matrix form of
+the adjoint connection `Derivation.adConnection` on tangent vectors, for the general linear group
+(`TauCeti.GeneralLinear.tangentMatrix_adConnection`). -/
 def matrixAdConnection (M : Matrix n n A) : Matrix n n A →ₗ[R] Matrix n n A :=
   (D : A →ₗ[R] A).mapMatrix + (LinearMap.mulLeft R M - LinearMap.mulRight R M)
 
@@ -388,6 +393,29 @@ theorem matrixAdConnection_apply (M x : Matrix n n A) :
 theorem matrixAdConnection_zero_apply (x : Matrix n n A) :
     D.matrixAdConnection 0 x = x.map D := by
   simp [matrixAdConnection_apply]
+
+/-- **The Leibniz rule** for the adjoint connection and scalar multiplication. -/
+theorem matrixAdConnection_smul (M : Matrix n n A) (a : A) (x : Matrix n n A) :
+    D.matrixAdConnection M (a • x) = D a • x + a • D.matrixAdConnection M x := by
+  ext i j
+  simp only [matrixAdConnection_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.map_apply,
+    Matrix.smul_apply, Matrix.mul_smul, Matrix.smul_mul, leibniz, smul_eq_mul]
+  ring
+
+/-- **The Leibniz rule** for the adjoint connection and matrix multiplication. -/
+theorem matrixAdConnection_mul (M x y : Matrix n n A) :
+    D.matrixAdConnection M (x * y) =
+      D.matrixAdConnection M x * y + x * D.matrixAdConnection M y := by
+  simp only [matrixAdConnection_apply, map_matrix_mul, add_mul, mul_add, sub_mul, mul_sub,
+    Matrix.mul_assoc]
+  abel
+
+/-- The trace of the adjoint connection is the derivative of the trace. -/
+@[simp]
+theorem trace_matrixAdConnection (M x : Matrix n n A) :
+    (D.matrixAdConnection M x).trace = D x.trace := by
+  rw [matrixAdConnection_apply, Matrix.trace_add, Matrix.trace_sub, Matrix.trace_mul_comm M x,
+    sub_self, add_zero, AddMonoidHom.map_trace]
 
 /-- **The infinitesimal gauge action on connection matrices.** For a constant `e` with
 `e ^ 2 = 0`, the gauge transformation by `1 - e x` moves `D + M` by `e` times the adjoint connection
