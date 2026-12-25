@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 import Mathlib.Data.Rat.Lemmas
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
+-- Proof-only: `(1, 0)` is not twice a point when `2` is not a square.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.NegOne.Torsion
 
 /-!
 # Worked example: Bloch's construction for the two-torsion of `y² = x³ - x`
@@ -25,8 +26,8 @@ candidate `2 {1/y, x} + {x, -1} + {x + 1, -1}` has tame value one at every place
 can be corrected by symbols with a constant entry. Over `ℚ` the symbol `{1/y, x}` itself cannot.
 Indeed, if it could be, then the signs of its tame values would be the parities of the orders of one
 function (`TauCeti.exists_forall_tameHom_eq_of_mem_constantEntrySymbols`). That function would have
-odd order exactly at `T₀` and `T₋₁`, so `T₀ + T₋₁ = T₁` would be twice a rational point, and by the
-duplication formula `2` would be a square.
+odd order exactly at `T₀` and `T₋₁`, so `T₀ + T₋₁ = T₁` would be twice a rational point, which is
+impossible as `2` is not a square (`TauCeti.CurveX3SubX.two_nsmul_ne_pointOne`).
 
 This does not say that the class of `T₀` is nonzero: Bloch's classes for `C = 2` are all zero
 (`WeierstrassCurve.Affine.blochClass_two_eq_zero`).
@@ -42,10 +43,12 @@ This does not say that the class of `T₀` is nonzero: Bloch's classes for `C = 
 * `TauCeti.CurveX3SubX.principal_unitX` and `TauCeti.CurveX3SubX.principal_unitY_inv`: the divisors
   of `x` and `1/y`.
 * `TauCeti.CurveX3SubX.tameValue_eq_ite`: the tame values of `{1/y, x}`.
-* `TauCeti.CurveX3SubX.toK2_single_notMem_tameCorrectable_rat`: over `ℚ`, the symbol `{1/y, x}`
-  cannot be corrected.
-* `TauCeti.CurveX3SubX.tame_correctedSymbol`: the candidate `correctedSymbol` has tame value one at
-  every place.
+* `TauCeti.CurveX3SubX.toK2_single_notMem_tameCorrectable`: the symbol `{1/y, x}` cannot be
+  corrected over a field in which `2` is not a square and which has a character with values `±1`
+  that is `-1` at `-1`; `TauCeti.CurveX3SubX.toK2_single_notMem_tameCorrectable_rat` is the case
+  of `ℚ`.
+* `TauCeti.CurveX3SubX.tame_correctedSymbol_eq_one`: the candidate `correctedSymbol` has tame value
+  one at every place.
 * `TauCeti.CurveX3SubX.toK2_single_two_mem_tameCorrectable`: `2 {1/y, x}` can be corrected.
 * `TauCeti.CurveX3SubX.blochClass_pointZero`: Bloch's class of `T₀` is `1/2` times the class of
   `2 {1/y, x} + {x, -1} + {x + 1, -1}`.
@@ -300,22 +303,16 @@ theorem tameValue_infinity :
     simp only [v, Units.val_div_eq_div_val, Units.val_pow_eq_pow_val, Units.val_mk0, unitY_sq]
     field_simp
   have h := Q.tameValue_zpow_mul_zpow_mul ht 3 (-2) hv1 (Place.ord_inv_eq_zero hv1)
-  have h1 : (unitX K * (unitY K)⁻¹) ^ (3 : ℤ) * v = (unitY K)⁻¹ := by
-    rw [key]
-    ext
-    simp only [Units.val_mul, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
-      Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
+  have ⟨h1, h2⟩ : (unitX K * (unitY K)⁻¹) ^ (3 : ℤ) * v = (unitY K)⁻¹ ∧
+      (unitX K * (unitY K)⁻¹) ^ (-2 : ℤ) * v⁻¹ = unitX K := by
     have := (unitX K).ne_zero
     have := (unitY K).ne_zero
-    field_simp
-  have h2 : (unitX K * (unitY K)⁻¹) ^ (-2 : ℤ) * v⁻¹ = unitX K := by
-    rw [key]
-    ext
-    simp only [Units.val_mul, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
-      Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
-    have := (unitX K).ne_zero
-    have := (unitY K).ne_zero
-    field_simp
+    constructor <;>
+    · rw [key]
+      ext
+      simp only [Units.val_mul, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
+        Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
+      field_simp
   rw [h1, h2] at h
   rw [h, Place.residueUnit_inv hv1, (Q.residueUnit_eq_map_algebraMap_iff hv1 1).2 hv]
   simp [Even.neg_one_pow (by decide : Even 6)]
@@ -349,40 +346,6 @@ section Correctable
 
 variable {K}
 
-/-- `T₀ + T₋₁ = T₁` on `y² = x³ - x`. -/
-theorem pointZero_add_pointNegOne [DecidableEq K] :
-    pointZero K + pointNegOne K = pointOne K := by
-  have h0 : (curve K).toAffine.Nonsingular 0 0 :=
-    equation_iff_nonsingular.1 ((equation_iff 0 0).2 (by simp))
-  have h1 : (curve K).toAffine.Nonsingular 1 0 :=
-    equation_iff_nonsingular.1 ((equation_iff 1 0).2 (by simp))
-  have h2 : (curve K).toAffine.Nonsingular (-1) 0 :=
-    equation_iff_nonsingular.1 ((equation_iff (-1) 0).2 (by ring))
-  have hne : (0 : K) ≠ -1 := by simp
-  rw [pointZero_eq_some h0, pointNegOne_eq_some h2, pointOne_eq_some h1, Point.add_of_X_ne hne,
-    Point.some.injEq]
-  simp [addX, addY, negAddY, negY]
-
-/-- If `2` is not a square in `K`, then `T₁ = (1, 0)` is not twice a point of `y² = x³ - x`. -/
-theorem two_zsmul_ne_pointOne [DecidableEq K] (h2 : ¬IsSquare (2 : K))
-    (P : (curve K).toAffine.Point) : (2 : ℤ) • P ≠ pointOne K := by
-  intro hP
-  rw [two_zsmul] at hP
-  rcases P with _ | ⟨x, y, h⟩
-  · exact pointOne_ne_zero (hP.symm.trans (add_zero 0))
-  have hy : (curve K).toAffine.polynomialY.evalEval x y ≠ 0 := fun hy ↦ by
-    rw [Point.add_self_of_Y_eq (evalEval_polynomialY_eq_zero_iff.1 hy)] at hP
-    exact pointOne_ne_zero hP.symm
-  -- the duplication formula at `(-1, 0)` exhibits `2` as a square
-  have key := Point.xCoord_add_self_sub_mul_sq (e := -1) (t := 0)
-    ((equation_iff (-1) 0).2 (by ring)) (by simp [evalEval_polynomialY]) h hy
-  rw [hP, pointOne_eq_some (equation_iff_nonsingular.1 ((equation_iff 1 0).2 (by simp))),
-    Point.xCoord_some] at key
-  refine h2 ⟨((x - -1) ^ 2 + (curve K).toAffine.polynomialX.evalEval (-1) 0) /
-    (curve K).toAffine.polynomialY.evalEval x y, ?_⟩
-  field_simp
-  linear_combination key
-
 /-- There is no function on `y² = x³ - x` whose order is odd exactly at `T₀` and `T₋₁`, when `2` is
 not a square in `K`: otherwise `T₀ + T₋₁ = T₁` would be twice a point. -/
 private theorem not_forall_odd_ord_iff (h2 : ¬IsSquare (2 : K))
@@ -401,38 +364,22 @@ private theorem not_forall_odd_ord_iff (h2 : ¬IsSquare (2 : K))
       have hne : (pointEquivDegreeOnePlace _ (pointZero K)).val ≠
           (pointEquivDegreeOnePlace _ (pointNegOne K)).val := fun h ↦
         pointZero_ne_pointNegOne ((pointEquivDegreeOnePlace _).injective (Subtype.ext h))
-      by_cases h0 : Q = (pointEquivDegreeOnePlace _ (pointZero K)).val
-      · have := hQ.2 (.inl h0)
-        rw [h0] at this ⊢
-        rw [WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_of_ne hne]
-        grind
-      by_cases h1 : Q = (pointEquivDegreeOnePlace _ (pointNegOne K)).val
-      · have := hQ.2 (.inr h1)
-        rw [h1] at this ⊢
-        rw [WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_of_ne hne.symm]
-        grind
-      have := mt hQ.1 (by simp [h0, h1])
-      rw [WeilDivisor.coeff_ofPoint_of_ne h0, WeilDivisor.coeff_ofPoint_of_ne h1]
-      grind
+      grind [WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_of_ne]
   rw [Finset.sum_pair pointZero_ne_pointNegOne, one_smul, one_smul, id, id,
     pointZero_add_pointNegOne] at hR
-  exact two_zsmul_ne_pointOne h2 R hR
+  exact two_nsmul_ne_pointOne h2 R (by rwa [← natCast_zsmul])
 
 omit [NeZero (2 : K)] in
-/-- **The symbol `{1/y, x}` on `y² = x³ - x` cannot be corrected**: over an ordered field in which
-`2` is not a square, no combination of symbols with a constant entry makes it unramified. -/
-theorem toK2_single_notMem_tameCorrectable [LinearOrder K] [IsStrictOrderedRing K]
+/-- **The symbol `{1/y, x}` on `y² = x³ - x` cannot be corrected**: over a field in which `2` is not
+a square and which has a character `χ : Kˣ → {±1}` with `χ (-1) = -1`, for instance the sign of an
+ordered field, no combination of symbols with a constant entry makes it unramified. -/
+theorem toK2_single_notMem_tameCorrectable (χ : Kˣ →* ℤˣ) (hχ : χ (-1) = -1)
     (h2 : ¬IsSquare (2 : K)) :
     toK2 (Finsupp.single ((unitY K)⁻¹, unitX K) 1) ∉
       tameCorrectable K (curve K).toAffine.FunctionField := by
+  have : NeZero (2 : K) := ⟨ne_zero_of_not_isSquare h2⟩
   intro h
   obtain ⟨u, hu, hx⟩ := mem_tameCorrectable_iff.1 h
-  -- the sign character `Kˣ → {±1}`
-  let χ : Kˣ →* ℤˣ := Units.map ((SignType.castHom : SignType →*₀ ℤ).toMonoidHom.comp
-    (signHom : K →*₀ SignType).toMonoidHom)
-  have hχ : χ (-1) = -1 := by
-    ext
-    simp [χ]
   obtain ⟨z, hz⟩ := exists_forall_tameHom_eq_of_mem_constantEntrySymbols χ hx
   refine not_forall_odd_ord_iff h2 z fun Q ↦ ?_
   obtain ⟨c, hc, hodd⟩ := hz Q
@@ -473,7 +420,7 @@ theorem correctedSymbol_def :
 /-- **The candidate `2 {1/y, x} + {x, -1} + {x + 1, -1}` has tame value one at every place** of
 `y² = x³ - x`. -/
 @[simp]
-theorem tame_correctedSymbol (Q : Place K (curve K).toAffine.FunctionField) :
+theorem tame_correctedSymbol_eq_one (Q : Place K (curve K).toAffine.FunctionField) :
     tame Q (correctedSymbol K) = 1 := by
   have hx : Even (Q.ord (unitX K : (curve K).toAffine.FunctionField)) := by
     rw [ord_unitX]
@@ -502,15 +449,8 @@ theorem toK2_correctedSymbol_sub_mem_constantEntrySymbols :
 theorem toK2_single_two_mem_tameCorrectable :
     toK2 (Finsupp.single ((unitY K)⁻¹, unitX K) 2) ∈
       tameCorrectable K (curve K).toAffine.FunctionField :=
-  mem_tameCorrectable_iff.2 ⟨_, toK2_mem_tameKernel_iff.2 tame_correctedSymbol,
+  mem_tameCorrectable_iff.2 ⟨_, toK2_mem_tameKernel_iff.2 tame_correctedSymbol_eq_one,
     by simpa using neg_mem toK2_correctedSymbol_sub_mem_constantEntrySymbols⟩
-
-omit [NeZero (2 : K)] in
-/-- `T₀ = (0, 0)` is killed by two. -/
-theorem pointZero_mem_torsionBy_two [DecidableEq K] :
-    pointZero K ∈ AddSubgroup.torsionBy (curve K).toAffine.Point ((2 : ℕ) : ℤ) := by
-  rw [AddSubgroup.torsionBy.nsmul_iff, ← addOrderOf_pointZero (K := K)]
-  exact addOrderOf_nsmul_eq_zero _
 
 open TensorProduct in
 /-- **Bloch's class of `T₀ = (0, 0)` for `C = 2`** on `y² = x³ - x` is `1/2` times the class of
@@ -519,7 +459,7 @@ theorem blochClass_pointZero [DecidableEq K]
     [Fintype (AddSubgroup.torsionBy (curve K).toAffine.Point ((2 : ℕ) : ℤ))] :
     blochClass (curve K).toAffine 2 ⟨pointZero K, pointZero_mem_torsionBy_two⟩ =
       IsLocalization.Away.invSelf ((2 : ℕ) : ℤ) ⊗ₜ
-      ((⟨_, toK2_mem_tameKernel_iff.2 tame_correctedSymbol⟩ :
+      ((⟨_, toK2_mem_tameKernel_iff.2 tame_correctedSymbol_eq_one⟩ :
         tameKernel K (curve K).toAffine.FunctionField) :
         tameKernel K (curve K).toAffine.FunctionField ⧸
           tameKernel.constantsSupTorsion K (curve K).toAffine.FunctionField) :=
@@ -534,6 +474,10 @@ of symbols with a constant entry makes `{1/y, x}` unramified, while `2 {1/y, x}`
 theorem toK2_single_notMem_tameCorrectable_rat :
     toK2 (Finsupp.single ((unitY ℚ)⁻¹, unitX ℚ) 1) ∉
       tameCorrectable ℚ (curve ℚ).toAffine.FunctionField :=
-  toK2_single_notMem_tameCorrectable (mt Rat.isSquare_ofNat_iff.1 Nat.prime_two.prime.not_isSquare)
+  -- the sign character `ℚˣ → {±1}`
+  toK2_single_notMem_tameCorrectable
+    (Units.map ((SignType.castHom : SignType →*₀ ℤ).comp signHom : ℚ →*₀ ℤ).toMonoidHom)
+    (by ext; simp)
+    (mt Rat.isSquare_ofNat_iff.1 Nat.prime_two.prime.not_isSquare)
 
 end TauCeti.CurveX3SubX

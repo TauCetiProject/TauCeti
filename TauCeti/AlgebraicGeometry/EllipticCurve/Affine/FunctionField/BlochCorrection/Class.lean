@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.FullTorsionDivisor
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.TorsionDivisor
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
+-- Proof-only: `C · (1/C ⊗ y) = 1 ⊗ y` in `ℤ[1/C] ⊗ M`.
+import TauCeti.Algebra.Module.LocalizedModule.Away.Int
 -- Proof-only: `F` is the exact constant field of `F(W)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 
@@ -39,6 +41,9 @@ Congress; `WeierstrassCurve.Affine.nsmul_blochClass` compares the two.
 
 ## Main definitions
 
+* `WeierstrassCurve.Affine.blochConstant`: the constants `c_b`.
+* `WeierstrassCurve.Affine.blochCandidate`: the corrected symbol `C {ρ, f_a} + ∑_{b ≠ O} {f_b, c_b}`
+  for the chosen functions `ρ` and `f_b`.
 * `WeierstrassCurve.Affine.blochIntegralClass`: the class `S` in the tame kernel, for the chosen
   functions `ρ` and `f_b`.
 * `WeierstrassCurve.Affine.blochClassLift`: `1/C ⊗ S`, in the tensor product of `ℤ[1/C]` with the
@@ -48,6 +53,8 @@ Congress; `WeierstrassCurve.Affine.nsmul_blochClass` compares the two.
 
 ## Main results
 
+* `WeierstrassCurve.Affine.tame_blochCandidate_eq_one`: the corrected symbol has tame value one at
+  every place.
 * `WeierstrassCurve.Affine.blochClass_eq_tmul_mk`: **Bloch's class is well defined.** It is
   `1/C ⊗ y` for every unramified `y` that differs from `C {ρ, f}` by symbols with a constant entry,
   where `ρ` and `f` are any functions with the divisors above.
@@ -74,25 +81,45 @@ variable {F : Type*} [Field F] (W : WeierstrassCurve.Affine F) [DecidableEq F] [
   (C : ℕ) [Fintype (AddSubgroup.torsionBy W.Point (C : ℤ))]
 
 /-- The constant `c_b ∈ Fˣ` which is the tame value of `{ρ, f_a}` at the rational point `b`. -/
-private noncomputable def blochConstant (a b : AddSubgroup.torsionBy W.Point (C : ℤ)) : Fˣ :=
+noncomputable def blochConstant (a b : AddSubgroup.torsionBy W.Point (C : ℤ)) : Fˣ :=
   (Place.exists_eq_map_algebraMap_of_degree_eq_one (W.pointEquivDegreeOnePlace b).property
     ((W.pointEquivDegreeOnePlace b).val.tameValue (W.blochRho C) (W.torsionFunction C a))).choose
+
+variable {C} in
+/-- The defining property of `blochConstant`: its image in the residue field at `b` is the tame
+value of `{ρ, f_a}`. -/
+theorem map_blochConstant (a b : AddSubgroup.torsionBy W.Point (C : ℤ)) :
+    Units.map (algebraMap F (W.pointEquivDegreeOnePlace b).val.ResidueField :
+        F →* (W.pointEquivDegreeOnePlace b).val.ResidueField) (W.blochConstant C a b) =
+      (W.pointEquivDegreeOnePlace b).val.tameValue (W.blochRho C) (W.torsionFunction C a) :=
+  (Place.exists_eq_map_algebraMap_of_degree_eq_one
+    (W.pointEquivDegreeOnePlace b).property _).choose_spec.symm
 
 open scoped Classical in
 /-- **Bloch's corrected symbol** `C {ρ, f_a} + ∑_{b ≠ O} {f_b, c_b}`, with `c_b ∈ Fˣ` the tame value
 of `{ρ, f_a}` at `b`, for the chosen functions `ρ = W.blochRho C` and `f_b = W.torsionFunction C b`.
-It has tame value one at every place (`tame_blochCandidate`), and it differs from `C {ρ, f_a}` by
-symbols with a constant entry (`blochIntegralClass_sub_mem_constantEntrySymbols`). -/
+It has tame value one at every place (`tame_blochCandidate_eq_one`), and it differs from
+`C {ρ, f_a}` by symbols with a constant entry
+(`blochIntegralClass_sub_mem_constantEntrySymbols`). -/
 noncomputable def blochCandidate (a : AddSubgroup.torsionBy W.Point (C : ℤ)) :
     SymbolCandidate W.FunctionField :=
   blochCorrection C (W.blochRho C) (W.torsionFunction C a)
     {b : AddSubgroup.torsionBy W.Point (C : ℤ) | b ≠ 0}
     (fun b ↦ W.torsionFunction C b) (W.blochConstant C a)
 
+open scoped Classical in
+variable {C} in
+/-- The defining formula for `blochCandidate`. -/
+theorem blochCandidate_def (a : AddSubgroup.torsionBy W.Point (C : ℤ)) :
+    W.blochCandidate C a = blochCorrection C (W.blochRho C) (W.torsionFunction C a)
+      {b : AddSubgroup.torsionBy W.Point (C : ℤ) | b ≠ 0}
+      (fun b ↦ W.torsionFunction C b) (W.blochConstant C a) :=
+  (rfl)
+
 variable {C}
 
 /-- **Bloch's corrected symbol has tame value one at every place.** -/
-theorem tame_blochCandidate (a : AddSubgroup.torsionBy W.Point (C : ℤ))
+theorem tame_blochCandidate_eq_one (a : AddSubgroup.torsionBy W.Point (C : ℤ))
     (Q : Place F W.FunctionField) : tame Q (W.blochCandidate C a) = 1 := by
   have htor (b : AddSubgroup.torsionBy W.Point (C : ℤ)) : (C : ℤ) • (b : W.Point) = 0 :=
     (Submodule.mem_torsionBy_iff ..).1 b.property
@@ -101,8 +128,7 @@ theorem tame_blochCandidate (a : AddSubgroup.torsionBy W.Point (C : ℤ))
     Place.degree_infinity (Subtype.val_injective.comp
       (W.pointEquivDegreeOnePlace.injective.comp Subtype.val_injective)).injOn
     (fun Q hQ ↦ ?_) (fun b _ ↦ principal_torsionFunction (htor b))
-    (fun b _ ↦ (Place.exists_eq_map_algebraMap_of_degree_eq_one
-      (W.pointEquivDegreeOnePlace b).property _).choose_spec) Q
+    (fun b _ ↦ (W.map_blochConstant a b).symm) Q
   by_contra! h
   obtain ⟨hO, h⟩ := h
   have hne (b : AddSubgroup.torsionBy W.Point (C : ℤ)) :
@@ -119,7 +145,7 @@ It depends on the choice of `ρ` and of the functions `f_b`; `mk_blochIntegralCl
 image modulo torsion and `K₂(F)` does not. -/
 noncomputable def blochIntegralClass (a : AddSubgroup.torsionBy W.Point (C : ℤ)) :
     tameKernel F W.FunctionField :=
-  ⟨toK2 (W.blochCandidate C a), toK2_mem_tameKernel_iff.2 (W.tame_blochCandidate a)⟩
+  ⟨toK2 (W.blochCandidate C a), toK2_mem_tameKernel_iff.2 (W.tame_blochCandidate_eq_one a)⟩
 
 /-- Bloch's integral class is the class of `blochCandidate` in `K₂` of the function field. -/
 @[simp]
@@ -172,19 +198,10 @@ theorem blochClassLift_def (a : AddSubgroup.torsionBy W.Point (C : ℤ)) :
       IsLocalization.Away.invSelf (C : ℤ) ⊗ₜ W.blochIntegralClass C a :=
   (rfl)
 
-/-- `C · (1/C ⊗ y) = 1 ⊗ y` in `ℤ[1/C] ⊗ M`. -/
-private theorem nsmul_invSelf_tmul {M : Type*} [AddCommGroup M] (n : ℕ) (y : M) :
-    n • (IsLocalization.Away.invSelf (S := Localization.Away (n : ℤ)) (n : ℤ) ⊗ₜ[ℤ] y) =
-      1 ⊗ₜ y := by
-  have h := IsLocalization.Away.mul_invSelf (S := Localization.Away (n : ℤ)) (n : ℤ)
-  rw [map_natCast, ← nsmul_eq_mul] at h
-  rw [← h]
-  exact (map_nsmul ((TensorProduct.mk ℤ _ M).flip y) n _).symm
-
 /-- `C` times the lift is Bloch's integral class. -/
 theorem nsmul_blochClassLift (a : AddSubgroup.torsionBy W.Point (C : ℤ)) :
     C • W.blochClassLift C a = 1 ⊗ₜ W.blochIntegralClass C a := by
-  rw [blochClassLift_def, nsmul_invSelf_tmul]
+  rw [blochClassLift_def, ← natCast_zsmul, zsmul_invSelf_tmul]
 
 variable (C) in
 /-- **Bloch's class** of a rational point `a` killed by `C`: the image of `blochClassLift` in the
@@ -246,7 +263,7 @@ theorem nsmul_blochClass {a : AddSubgroup.torsionBy W.Point (C : ℤ)} {ρ f : W
       constantEntrySymbols F W.FunctionField) :
     C • W.blochClass C a = 1 ⊗ₜ (y :
       tameKernel F W.FunctionField ⧸ tameKernel.constantsSupTorsion F W.FunctionField) := by
-  rw [W.blochClass_eq_tmul_mk hρ hf hy, nsmul_invSelf_tmul]
+  rw [W.blochClass_eq_tmul_mk hρ hf hy, ← natCast_zsmul, zsmul_invSelf_tmul]
 
 /-- Bloch's class of `a` is zero if `C {ρ, f_a}` is a combination of symbols with a constant
 entry. -/

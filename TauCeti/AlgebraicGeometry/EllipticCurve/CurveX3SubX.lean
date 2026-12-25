@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 
 /-!
@@ -32,6 +33,8 @@ rational over the base field.
 * `TauCeti.CurveX3SubX.neg_eq_self_iff`: the points of order dividing two are `O`, `T₀`, `T₁`
   and `T₋₁`.
 * `TauCeti.CurveX3SubX.addOrderOf_pointZero`: `T₀` has order two, in every characteristic.
+* `TauCeti.CurveX3SubX.pointZero_mem_torsionBy_two`: `T₀` is killed by two.
+* `TauCeti.CurveX3SubX.pointZero_add_pointNegOne`: `T₀ + T₋₁ = T₁`.
 * `TauCeti.CurveX3SubX.addOrderOf_eq_two_iff`: the points of order two are `T₀`, `T₁` and `T₋₁`.
 -/
 
@@ -205,6 +208,22 @@ theorem addOrderOf_pointZero : addOrderOf (pointZero K) = 2 :=
   addOrderOf_eq_prime (by
     rw [two_nsmul, pointZero]
     exact Affine.Point.add_self_of_Y_eq (by simp [Affine.negY])) pointZero_ne_zero
+
+omit [NeZero (2 : K)] in
+/-- `T₀ = (0, 0)` is killed by two. -/
+theorem pointZero_mem_torsionBy_two :
+    pointZero K ∈ AddSubgroup.torsionBy (curve K).toAffine.Point ((2 : ℕ) : ℤ) := by
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← addOrderOf_pointZero (K := K)]
+  exact addOrderOf_nsmul_eq_zero _
+
+/-- `T₀ + T₋₁ = T₁` on `y² = x³ - x`: the sum is killed by two, and it is none of `O`, `T₀` and
+`T₋₁`. -/
+theorem pointZero_add_pointNegOne : pointZero K + pointNegOne K = pointOne K := by
+  have h0 : -pointZero K = pointZero K := by simp
+  have h1 : -pointNegOne K = pointNegOne K := by simp
+  have h := (neg_eq_self_iff (pointZero K + pointNegOne K)).1 (by rw [neg_add, h0, h1])
+  rw [add_eq_zero_iff_eq_neg, h1, add_eq_left, add_eq_right] at h
+  simpa using h
 
 /-- **The points of order two on `y² = x³ - x`** are `(0, 0)`, `(1, 0)` and `(-1, 0)`. -/
 theorem addOrderOf_eq_two_iff (T : (curve K).toAffine.Point) :
