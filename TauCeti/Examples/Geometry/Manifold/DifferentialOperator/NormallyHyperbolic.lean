@@ -89,8 +89,10 @@ theorem dualForm_speedMetric_apply_self {k : ℕ∞ω} {c : ℝ} (hc : c ≠ 0) 
     rw [dualForm_acousticalForm_apply hh one_ne_zero,
       dualForm_smul nondegenerate_inner (inv_ne_zero hc)]
     have h := innerₗ_toDual_symm_toDual_symm (φ.comp (.inr ℝ ℝ E))
-    rw [← dualForm_apply, b.norm_dual] at h
-    simp_all [pow_two]
+    rw [← dualForm_apply, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.coe_inr,
+      b.norm_dual] at h
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, h]
+    simp [pow_two]
   have hg : (speedMetric E hc k p).toBilinForm = acousticalForm (c⁻¹ • innerₗ E) 1 0 :=
     LinearMap.ext₂ fun v w ↦ ContMDiffNondegenerateMetric.const_apply _ _ _ p v w
   simp only [hg]
