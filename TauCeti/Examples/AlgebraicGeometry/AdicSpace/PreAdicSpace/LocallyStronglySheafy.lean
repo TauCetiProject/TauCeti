@@ -68,7 +68,7 @@ example : IsStronglySheafy ℚ_[p] ∧ ¬ IsRingOfIntegralElements (⊤ : Subrin
   have h2 := valuation_le_one_of_mem_spa hv (a := (p : ℚ_[p])⁻¹) trivial
   have hlt :=
     ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hv).1).lt_one_of_isTopologicallyNilpotent
-      (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent
+      (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent
   have hle := mul_le_mul_of_nonneg_left h2 (zero_le : 0 ≤ v.valuation (p : ℚ_[p]))
   rw [← map_mul, mul_inv_cancel₀ hp0, map_one, mul_one] at hle
   exact hlt.not_ge hle

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.NumberTheory.Burgess.DegenerateTuples
 import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 import TauCeti.NumberTheory.MulChar.Lemmas
