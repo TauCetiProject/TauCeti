@@ -26,7 +26,7 @@ derivative `∂_{bᵢ} f` lies in the inhomogeneous Besov space `B^s_{p,q}`, the
 
 `‖f‖_{B^{s+1}_{p,q}} ≤ C (‖f‖_p + ∑ᵢ ‖∂_{bᵢ} f‖_{B^s_{p,q}})`,
 
-where `C` depends only on the bump function and on `b`, not on `s`, `p` or `q`
+where `C` depends only on `F`, the bump function and `b`, not on `s`, `p` or `q`
 (`TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_lineDerivOp_eq`). One derivative more in
 every direction is one order more on the Besov scale. Applied repeatedly, this recognises the
 Besov regularity of a function of class `C^k` from that of its derivatives of order `k`.
@@ -147,7 +147,7 @@ private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiff
         field_simp
 
 /-- **Besov regularity from the first derivatives.** Let `b` be an orthonormal basis of `E`. There
-is `C`, depending only on `φ` and `b`, with the following property. Let `s ∈ ℝ`,
+is `C`, depending only on `F`, `φ` and `b`, with the following property. Let `s ∈ ℝ`,
 `1 ≤ p, q ≤ ∞` and `f ∈ Lᵖ`. If every directional derivative `∂_{bᵢ} f` is an element `vᵢ` of
 `B^s_{p,q}`, then `f` is an element of `B^{s+1}_{p,q}` of norm at most
 `C (‖f‖_p + ∑ᵢ ‖vᵢ‖)`. -/

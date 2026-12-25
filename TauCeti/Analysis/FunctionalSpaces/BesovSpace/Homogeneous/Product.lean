@@ -243,8 +243,9 @@ private theorem exists_block_smul_block_eq_and_norm_le :
   · exact hhn.trans (by gcongr; exact le_max_left _ _)
 
 variable (F φ) in
-/-- **The spectrum of a product of two blocks.** There is `N`, depending only on `φ`, such that
-`Pₖ (Pⱼ u · Pₗ v) = 0` unless `k ≤ max j l + N`, and unless `|j - l| ≤ N` or `max j l ≤ k + N`. -/
+/-- **The spectrum of a product of two blocks.** There is `N`, depending only on `F` and `φ`, such
+that `Pₖ (Pⱼ u · Pₗ v) = 0` unless `k ≤ max j l + N`, and unless `|j - l| ≤ N` or `max j l ≤ k + N`.
+-/
 private theorem exists_block_smul_block_eq_zero :
     ∃ N : ℕ, ∀ {s₁ s₂ : ℝ} {q₁ q₂ : ℝ≥0∞} (u : HomogeneousBesovSpace ℂ φ s₁ 2 q₁)
       (v : HomogeneousBesovSpace F φ s₂ 2 q₂) (j l k : ℤ),

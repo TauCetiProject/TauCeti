@@ -201,7 +201,7 @@ theorem rieszDerivBlock_mem_vanishingAtLowFrequencies (s : ℝ) (j : ℤ) (u : �
   rw [φ.littlewoodPaley_eq_zero_of_norm_le hξ.le, mul_zero, Complex.ofReal_zero]
 
 /-- **The Riesz derivatives of blocks only see nearby blocks.** There is `L`, depending only on
-`φ`, such that `|D|^s Pᵢ (Pₖ u) = 0` for every order `s` whenever `|k - i| ≥ L`. -/
+`F` and `φ`, such that `|D|^s Pᵢ (Pₖ u) = 0` for every order `s` whenever `|k - i| ≥ L`. -/
 theorem exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero :
     ∃ L : ℕ, ∀ (s : ℝ) (i k : ℤ), k ∉ Finset.Ioo (i - L) (i + L) → ∀ u : 𝓢'(E, F),
       rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ k u) = 0 := by
@@ -232,8 +232,8 @@ open MeasureTheory
 variable [CompleteSpace F]
 
 /-- **The Riesz derivatives of the blocks are bounded on `Lᵖ`.** There is `C`, depending only on
-`φ` and `s`, such that for every `1 ≤ p ≤ ∞`, every `j ∈ ℤ` and every `f ∈ Lᵖ`, `|D|^s Pⱼ f` is an
-`Lᵖ` function with `‖|D|^s Pⱼ f‖_p ≤ C 2^{js} ‖f‖_p`. Its kernel is `2^{js}` times the
+`F`, `φ` and `s`, such that for every `1 ≤ p ≤ ∞`, every `j ∈ ℤ` and every `f ∈ Lᵖ`, `|D|^s Pⱼ f` is
+an `Lᵖ` function with `‖|D|^s Pⱼ f‖_p ≤ C 2^{js} ‖f‖_p`. Its kernel is `2^{js}` times the
 `L¹`-normalised dilate of the kernel of `|D|^s P₀`, so one can take `C = ‖𝓕⁻ ((2π‖·‖)^s ψ₀)‖₁`. -/
 theorem exists_rieszDerivBlock_eq_and_norm_le (s : ℝ) :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (f : Lp F p (volume : Measure E)),
@@ -464,8 +464,9 @@ open scoped InnerProductSpace
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
 
-/-- **The pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.** There is `N`, depending only on `φ`,
-such that `⟪|D|^s Pⱼ u, |D|^s Pₖ u⟫ = 0` whenever `j + N ≤ k` and the pieces are `L²` functions. -/
+/-- **The pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.** There is `N`, depending only on `G`
+and `φ`, such that `⟪|D|^s Pⱼ u, |D|^s Pₖ u⟫ = 0` whenever `j + N ≤ k` and the pieces are `L²`
+functions. -/
 theorem exists_inner_eq_zero_of_eq_rieszDerivBlock :
     ∃ N : ℕ, ∀ (s : ℝ) (u : 𝓢'(E, G)) (f : ℤ → Lp G 2 (volume : Measure E)),
       (∀ j, (f j : 𝓢'(E, G)) = rieszDerivBlock G φ s j u) →

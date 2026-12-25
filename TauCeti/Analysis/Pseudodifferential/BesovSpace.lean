@@ -155,7 +155,7 @@ private theorem exists_tsupport_enlargedLittlewoodPaley_sub_one_subset :
     exact Or.inl (mem_ball_zero_iff.2 hζ)
 
 /-- **Quantization of a block.** For a uniform symbol `a` of order `0` there is `C`, depending
-only on `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
+only on `F`, `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
 `f ∈ Lᵖ` vanishes off the spectrum of the `k`-th Littlewood–Paley piece, then `Op(a) f` is an `Lᵖ`
 function of norm at most `C ‖f‖_p`. -/
 private theorem IsUniform.exists_quantizeTempered_eq_and_norm_le_of_isVanishingOn
