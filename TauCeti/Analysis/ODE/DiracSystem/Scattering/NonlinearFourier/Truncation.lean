@@ -93,6 +93,12 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ}
 
+/-- Every constant multiple of the tail energy `∫_T^∞ |q|²` tends to `0` in `ℝ≥0∞` as `T → ∞`. -/
+private theorem tendsto_ofReal_mul_setIntegral_Ioi_norm_sq (q : ℝ → ℂ) (c : ℝ) :
+    Tendsto (fun T : ℝ ↦ ENNReal.ofReal (c * ∫ s in Ioi T, ‖q s‖ ^ 2)) atTop (𝓝 0) := by
+  simpa using ENNReal.tendsto_ofReal ((tendsto_integral_Ioi_zero (f := fun s ↦ ‖q s‖ ^ 2)
+    (μ := volume) tendsto_id).const_mul c)
+
 variable (hq : MemLp q 2 (volume.restrict (Ici 0)))
 include hq
 
@@ -185,14 +191,9 @@ theorem lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq_
 the transforms `ρ(T, ·)` of the truncations converge to `q^*` in `L²(ℝ)` as `T → ∞`. -/
 theorem tendsto_lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq :
     Tendsto (fun T ↦ ∫⁻ x : ℝ,
-      ‖diracNonlinearFourierBoundary q x - diracScatteringRho q T x‖ₑ ^ 2) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun T : ℝ ↦ ENNReal.ofReal (4 * π * ∫ s in Ioi T, ‖q s‖ ^ 2)) atTop
-      (𝓝 0) := by
-    rw [← ENNReal.ofReal_zero]
-    refine ENNReal.tendsto_ofReal ?_
-    simpa using (tendsto_integral_Ioi_zero (f := fun s ↦ ‖q s‖ ^ 2) (μ := volume)
-      tendsto_id).const_mul (4 * π)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      ‖diracNonlinearFourierBoundary q x - diracScatteringRho q T x‖ₑ ^ 2) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_ofReal_mul_setIntegral_Ioi_norm_sq q (4 * π))
     (Eventually.of_forall fun _ ↦ zero_le) ((eventually_ge_atTop 0).mono fun _ hT ↦
       lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq_le hq hT)
 
@@ -203,20 +204,16 @@ private theorem tendstoInMeasure_diracScatteringRho_of_tendsto {F : ℝ → ℂ}
     (h : Tendsto (fun T ↦ ∫⁻ x : ℝ, ‖F x - diracScatteringRho q T x‖ₑ ^ 2) atTop (𝓝 0))
     {μ : Measure ℝ} (hμ : μ ≤ volume) :
     TendstoInMeasure μ (fun T (x : ℝ) ↦ diracScatteringRho q T x) atTop F := by
-  refine tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_
-  have h' : Tendsto (fun T ↦ (∫⁻ x : ℝ, ‖F x - diracScatteringRho q T x‖ₑ ^ 2) ^ (1 / (2 : ℝ)))
-      atTop (𝓝 0) := by
-    have h₁ := ((ENNReal.continuous_rpow_const (y := 1 / (2 : ℝ))).tendsto 0).comp h
-    rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h₁
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h'
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  have hρ : AEStronglyMeasurable (fun x : ℝ ↦ diracScatteringRho q T x) :=
-    ((continuousOn_diracScatteringRho (hq.integrableOn_Icc_of_Ici one_le_two) hT).comp_continuous
-      continuous_ofReal fun _ ↦ by simp).aestronglyMeasurable
-  refine (eLpNorm_mono_measure _ hμ).trans_eq ?_
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (hρ.sub hF)]
-  simp_rw [ENNReal.toReal_ofNat, ENNReal.rpow_two, Pi.sub_apply, eNorm_sub_rev]
+  refine tendstoInMeasure_of_tendsto_lintegral_enorm_sq ?_ ?_
+  · filter_upwards [eventually_ge_atTop 0] with T hT
+    have hρ : AEStronglyMeasurable (fun x : ℝ ↦ diracScatteringRho q T x) :=
+      ((continuousOn_diracScatteringRho (hq.integrableOn_Icc_of_Ici one_le_two) hT).comp_continuous
+        continuous_ofReal fun _ ↦ by simp).aestronglyMeasurable
+    exact ((hρ.sub hF).mono_measure hμ).eNorm
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+      fun T ↦ ?_
+    simp_rw [eNorm_sub_rev (F _)]
+    exact lintegral_mono' hμ le_rfl
 
 /-- **Convergence of truncations in measure.** For a potential square-integrable on `[0, ∞)`,
 the transforms `ρ(T, ·)` of the truncations converge to `q^*` in measure as `T → ∞`, for every
@@ -376,24 +373,15 @@ the Poisson measure `dx / (1 + x²)`, as `T → ∞`. -/
 private theorem tendstoInMeasure_diracNonlinearFourierBoundary_comp_add :
     TendstoInMeasure upperHalfPlanePoissonMeasure
       (fun T x ↦ diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x) atTop 0 := by
-  refine TendstoInMeasure.mono_ac (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_)
+  refine TendstoInMeasure.mono_ac (tendstoInMeasure_of_tendsto_lintegral_enorm_sq ?_ ?_)
     upperHalfPlanePoissonMeasure_absolutelyContinuous
-  have hlim : Tendsto (fun T : ℝ ↦
-      ENNReal.ofReal (π * ∫ s in Ioi T, ‖q s‖ ^ 2) ^ (1 / (2 : ℝ))) atTop (𝓝 0) := by
-    have h := ENNReal.tendsto_ofReal ((tendsto_integral_Ioi_zero (f := fun s ↦ ‖q s‖ ^ 2)
-      (μ := volume) tendsto_id).const_mul π)
-    rw [mul_zero, ENNReal.ofReal_zero] at h
-    have h₁ := ((ENNReal.continuous_rpow_const (y := 1 / (2 : ℝ))).tendsto 0).comp h
-    rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h₁
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  have hm := aestronglyMeasurable_diracNonlinearFourierBoundary
-    (hq.comp_add_left_restrict_Ici_of_nonneg hT)
-  rw [sub_zero, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
-  simp_rw [ENNReal.toReal_ofNat, ENNReal.rpow_two]
-  gcongr
-  exact lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le hq hT
+  · filter_upwards [eventually_ge_atTop 0] with T hT
+    simpa using (aestronglyMeasurable_diracNonlinearFourierBoundary
+      (hq.comp_add_left_restrict_Ici_of_nonneg hT)).eNorm
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (tendsto_ofReal_mul_setIntegral_Ioi_norm_sq q π) (.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [eventually_ge_atTop 0] with T hT
+    simpa using lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le hq hT
 
 /-- For `T ≥ 0` and almost every real `x`, with `a₂`, `ρ₂` the boundary values of the
 transmission and of the transform of the tail `q(T + ·)`, one has `|ρ₂| < 1` and

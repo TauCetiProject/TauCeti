@@ -257,12 +257,12 @@ theorem integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
       ≤ ∫ x, 2 * (1 - (upperHalfPlaneBoundaryFun F x).re) ∂upperHalfPlanePoissonMeasure :=
         integral_mono_ae (integrable_norm_upperHalfPlaneBoundaryFun_sub_sq hF hS 1) hg hpt
     _ = 2 * π * (1 - (F I).re) := by
-        have h := integral_re hi
-        simp only [RCLike.re_to_complex] at h
-        rw [integral_const_mul, integral_sub (integrable_const 1) hre, integral_const, h,
-          integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hF hS]
-        rw [measureReal_def, upperHalfPlanePoissonMeasure_univ,
-          ENNReal.toReal_ofReal Real.pi_pos.le, smul_eq_mul, mul_one, re_ofReal_mul]
+        have h : ∫ x, (upperHalfPlaneBoundaryFun F x).re ∂upperHalfPlanePoissonMeasure =
+            π * (F I).re := by
+          simpa [integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hF hS] using
+            integral_re hi
+        simp only [integral_const_mul, integral_sub (integrable_const 1) hre, h, integral_const,
+          upperHalfPlanePoissonMeasure_real_univ, smul_eq_mul]
         ring
 
 /-- On bounded holomorphic functions, `F ↦ F*` is additive almost everywhere. -/
