@@ -581,6 +581,15 @@ theorem polynomialAction_sum_C_mul_X (g : Matrix σ σ R) (v : σ → R) :
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The substitution of standard vectors turns a monomial `∏ⱼ Xⱼ ^ βⱼ` into the product over `j`
+of the `βⱼ`-th power of the linear form `∑ᵢ gᵢⱼ Xᵢ`, the image of `Xⱼ`. -/
+theorem polynomialAction_monomial_one (g : Matrix σ σ R) (β : σ →₀ ℕ) :
+    polynomialAction g (monomial β 1) = ∏ j, (∑ i, C (g i j) * X i) ^ β j := by
+  rw [monomial_eq, C_1, one_mul, Finsupp.prod, map_prod,
+    ← Finsupp.prod_fintype β (fun j e ↦ (∑ i, C (g i j) * X i) ^ e) fun _ ↦ pow_zero _,
+    Finsupp.prod]
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [map_pow, polynomialAction_X]
+
 /-- A diagonal matrix rescales each variable by its diagonal entry. -/
 theorem polynomialAction_diagonal [DecidableEq σ] (t : σ → R) :
     polynomialAction (diagonal t) = rescale t := by
