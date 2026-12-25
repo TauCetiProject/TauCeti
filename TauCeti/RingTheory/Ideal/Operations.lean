@@ -56,6 +56,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   give precisely the ideal multiple of the span.
 * `Ideal.list_prod_mem_pow`, `Ideal.multiset_prod_mem_pow`: a product of `n` elements of an
   ideal `I` lies in `I ^ n`.
+* `Ideal.prod_pow_mem_pow_sum`: a product of powers `∏ i ∈ s, a i ^ e i` of elements of an
+  ideal `I` lies in `I ^ ∑ i ∈ s, e i`.
 * `Ideal.pow_card_mul_prod_induction`: a property of pairs of an ideal and an element, stable
   under multiplication, passes from the factors of a finite product to the product with any
   cofactor, at the power `J ^ card ι`.
@@ -240,6 +242,14 @@ theorem multiset_prod_mem_pow {I : Ideal R} {s : Multiset R} (h : ∀ a ∈ s, a
   obtain ⟨l, rfl⟩ : ∃ l : List R, (l : Multiset R) = s := Quot.exists_rep s
   simpa only [Multiset.prod_coe, Multiset.coe_card] using
     list_prod_mem_pow fun a ha ↦ h a (Multiset.mem_coe.mpr ha)
+
+/-- A product of powers `∏ i ∈ s, a i ^ e i` of elements of an ideal `I` lies in
+`I ^ ∑ i ∈ s, e i`. -/
+theorem prod_pow_mem_pow_sum {ι : Type*} {I : Ideal R} {s : Finset ι} {a : ι → R}
+    (ha : ∀ i ∈ s, a i ∈ I) (e : ι → ℕ) :
+    ∏ i ∈ s, a i ^ e i ∈ I ^ ∑ i ∈ s, e i := by
+  rw [← Finset.prod_pow_eq_pow_sum]
+  exact prod_mem_prod fun i hi ↦ pow_mem_pow (ha i hi) _
 
 /-- Every element lies in `I ^ 0 = ⊤`. -/
 theorem mem_pow_zero (I : Ideal R) (r : R) : r ∈ I ^ 0 := by

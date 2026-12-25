@@ -71,9 +71,8 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
     {F : MvPolynomial (Fin rs.length) R} (hF : F.IsHomogeneous ν)
     (hFa : F.eval (fun i ↦ rs[i]) ∈ ofList rs ^ (ν + 1)) (e : Fin rs.length →₀ ℕ) :
     F.coeff e ∈ ofList rs := by
-  have hc : ∀ d ∈ F.coeff.support, d.sum (fun _ k ↦ k) = ν := fun d hd ↦ by
-    rw [show d.sum (fun _ k ↦ k) = d.degree from (Finsupp.degree_apply d).symm,
-      Finsupp.degree_eq_weight_one]
+  have hc : ∀ d ∈ F.coeff.support, d.degree = ν := fun d hd ↦ by
+    rw [Finsupp.degree_eq_weight_one]
     exact hF (Finsupp.mem_support_iff.mp hd)
   have hsum : (F.coeff.sum fun d r ↦ (∏ i : Fin rs.length, rs[i] ^ d i) • r) =
       F.eval (fun i ↦ rs[i]) := by

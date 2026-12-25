@@ -43,6 +43,8 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
 * `AdicCompletion.map_comp_eq_comp_map`: completion preserves commutative squares, so it carries
   chain maps to chain maps.
 * `AdicCompletion.map_bijective`: completion preserves bijective maps.
+* `AdicCompletion.map_lsmul_apply`: the completion of scalar multiplication by `x` is scalar
+  multiplication by `x`.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
 * `Ideal.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
@@ -115,6 +117,15 @@ variable {M} in
 theorem map_bijective {f : M →ₗ[R] N} (hf : Function.Bijective f) :
     Function.Bijective (map I f) :=
   (congr I (LinearEquiv.ofBijective f hf)).bijective
+
+variable {M} in
+/-- The `I`-adic completion of scalar multiplication by `x` is scalar multiplication by `x`. -/
+@[simp]
+theorem map_lsmul_apply (x : R) (z : AdicCompletion I M) :
+    map I (LinearMap.lsmul R M x) z = x • z := by
+  have h : LinearMap.lsmul R M x = x • LinearMap.id :=
+    LinearMap.ext fun _ ↦ by simp [LinearMap.lsmul_apply]
+  rw [h, _root_.map_smul, map_id, LinearMap.smul_apply, LinearMap.id_apply]
 
 variable {I M}
 

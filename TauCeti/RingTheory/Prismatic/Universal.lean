@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
-import TauCeti.RingTheory.AdicCompletion.Regular.Pair
+import TauCeti.RingTheory.AdicCompletion.Regular.Sequence
+import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
 import TauCeti.RingTheory.Regular.RegularSequence
 
@@ -113,8 +114,10 @@ variable {p d}
 private theorem isWeaklyRegular (hreg : IsWeaklyRegular A [(p : A), d]) :
     IsWeaklyRegular (OrientedCompletion p d)
       [algebraMap A (OrientedCompletion p d) d, (p : OrientedCompletion p d)] := by
-  have h : IsWeaklyRegular (OrientedCompletion p d) [d, (p : A)] :=
-    hreg.adicCompletion_span_pair_swap
+  have h : IsWeaklyRegular (OrientedCompletion p d) [d, (p : A)] := by
+    dsimp only [OrientedCompletion]
+    rw [← Ideal.ofList_pair]
+    exact hreg.adicCompletion_ofList_of_perm (.swap d (p : A) [])
   simpa only [List.map_cons, List.map_nil, map_natCast] using
     (isWeaklyRegular_map_algebraMap_iff (OrientedCompletion p d) (OrientedCompletion p d) _).mpr h
 
