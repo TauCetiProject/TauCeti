@@ -137,7 +137,7 @@ theorem fixes_roots_iff_map_map_subtype_eq {f : ℕ} (hf : f ≠ 0)
   have hp_nil : ¬IsNilpotent (p : PadicAlgCl p) := fun hnil ↦
     hp.out.ne_zero (Nat.cast_eq_zero.mp (IsNilpotent.eq_zero hnil))
   exact TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift
-    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift hf hp_nil
+    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift hp_nil
     (TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p hf)
     g.toRingHom (MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] g)
     (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])

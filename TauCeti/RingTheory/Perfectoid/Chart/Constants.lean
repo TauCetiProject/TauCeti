@@ -29,7 +29,7 @@ is the unique ring homomorphism lifting `j ∘ thetaConst p A f` across `ι`; it
 `exists_thetaConst_lift` whenever `A♭` is a domain, `f ≠ 0`, `K` is algebraically closed, `L` is a
 domain, and `ι` agrees with `j ∘ thetaConst p A f` on `ℤ_p` via `ψ : ℤ_[p] →+* K`.
 
-When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ` inside `A_inf`:
+When `A♭` is a domain, there are two fixed-point criteria on `Λ` inside `A_inf`:
 * **General criterion** (`fixes_roots_iff_map_map_subtype_eq`): assuming
   `Nat.card 𝔽_[A, p, f] = p ^ f`, for any ring homomorphism `φ : Λ →+* R` into a domain `R`, an
   endomorphism `τ : PreTilt A p →+* PreTilt A p`,
@@ -40,8 +40,9 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
 * **Lift-based criterion** (`map_map_subtype_eq_iff_map_thetaConstLift_eq`,
   `fixes_roots_iff_map_map_subtype_eq_of_lift`): assuming `¬IsNilpotent (p : K)`, for endomorphisms
   `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying the two commuting squares
-  `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`, `WittVector.map (PreTilt.map p τ)` fixes
-  `c ∈ Λ` in `A_inf` iff `g` fixes `thetaConstLift ι j h c`; when in addition
+  `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`, if `f ≠ 0` then
+  `WittVector.map (PreTilt.map p τ)` fixes `c ∈ Λ` in `A_inf` iff `g` fixes
+  `thetaConstLift ι j h c`; if instead
   `Nat.card 𝔽_[A, p, f] = p ^ f`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `K` iff
   `WittVector.map (PreTilt.map p τ)` fixes `Λ` pointwise in `A_inf`.
 
@@ -64,10 +65,10 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq`: for `φ : Λ →+* R` into a domain
   `R`, `τ : PreTilt A p →+* PreTilt A p`, and `g : R →+* R` satisfying the pointwise equivalence
   `hcomm`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ`
-  pointwise in `A_inf`, assuming `A♭` is a domain, `f ≠ 0`, and `Nat.card 𝔽_[A, p, f] = p ^ f`.
+  pointwise in `A_inf`, assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift`: lift-based specialization
   for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying `∀ x, σ (ι x) = ι (g x)` and
-  `∀ a, σ (j a) = j (τ a)`, assuming `A♭` is a domain, `f ≠ 0`, `¬IsNilpotent (p : K)`, and
+  `∀ a, σ (j a) = j (τ a)`, assuming `A♭` is a domain, `¬IsNilpotent (p : K)`, and
   `Nat.card 𝔽_[A, p, f] = p ^ f`.
 
 ## Attribution
@@ -90,11 +91,11 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 local notation "𝔽_[" A ", " p ", " f "]" => frobeniusFixedSubring (PreTilt A p) p f
 local notation "𝕎" => _root_.WittVector p
 
-/-- Assuming `A♭` is a domain, `f ≠ 0`, and `Nat.card 𝔽_[A, p, f] = p ^ f`, for any
+/-- Assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f` (so that `f ≠ 0`), for any
 `φ : W(𝔽_[A, p, f]) →+* R` into a domain and endomorphisms `τ, g` such that fixing `c` in `A_inf`
 matches `g (φ c) = φ c`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `τ` fixes
 `W(𝔽_[A, p, f])` pointwise in `A_inf`. -/
-theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
+theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ}
     (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) {R : Type*} [CommRing R] [IsDomain R]
     (φ : 𝕎 𝔽_[A, p, f] →+* R) (g : R →+* R) (τ : PreTilt A p →+* PreTilt A p)
     (hcomm : ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
@@ -103,6 +104,9 @@ theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ} (h
     (∀ ζ : R, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
       ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c := by
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact not_subsingleton _ (Nat.card_eq_one_iff_unique.1 hcard).1
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   rw [← hcard]
@@ -206,18 +210,21 @@ theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (h
     (thetaConstLift_injective ι j h hf hp).eq_iff]
 
 /-- **Fixing `W(𝔽_[A, p, f])` pointwise vs. fixing `(p ^ f - 1)`-th roots of unity (in `K ↪ L`):**
-assuming `A♭` is a domain, `f ≠ 0`, `(p : K)` is not nilpotent, and
+assuming `A♭` is a domain, `(p : K)` is not nilpotent, and
 `Nat.card 𝔽_[A, p, f] = p ^ f`, for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` compatible with
 `ι` and `j`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `K` iff `τ` fixes `W(𝔽_[A, p, f])`
 pointwise in `A_inf`. -/
-theorem fixes_roots_iff_map_map_subtype_eq_of_lift [IsDomain (PreTilt A p)] (hf : f ≠ 0)
+theorem fixes_roots_iff_map_map_subtype_eq_of_lift [IsDomain (PreTilt A p)]
     (hp : ¬IsNilpotent (p : K)) (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) (g : K →+* K)
     (σ : L →+* L) (τ : A →+* A) (hι : ∀ x : K, σ (ι x) = ι (g x))
     (hj : ∀ a : A, σ (j a) = j (τ a)) :
     (∀ ζ : K, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
       ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map (PreTilt.map p τ)
-        (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c :=
-  fixes_roots_iff_map_map_subtype_eq hf hcard (thetaConstLift ι j h) g (PreTilt.map p τ)
+        (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c := by
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact not_subsingleton _ (Nat.card_eq_one_iff_unique.1 hcard).1
+  exact fixes_roots_iff_map_map_subtype_eq hcard (thetaConstLift ι j h) g (PreTilt.map p τ)
     (map_map_subtype_eq_iff_map_thetaConstLift_eq ι j h hf hp g σ τ hι hj)
 
 end Lift
