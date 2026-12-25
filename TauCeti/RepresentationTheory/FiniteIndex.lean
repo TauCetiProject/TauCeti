@@ -32,6 +32,8 @@ form is behind the normalization of the transfer in group homology.
 * `Subgroup.coindResAdjunction_counit_app_hom_apply`: the trace sums `g⁻¹ • f g` over the
   chosen representatives `g` of the right cosets of `S`; each summand depends only on the right
   coset of `g` (`Subgroup.ρ_inv_coind_val_eq_of_rightRel`).
+* `Subgroup.coindResAdjunction_counit_app_hom_apply_of_forall_eq`: the trace of a constant function
+  is the relative norm of its value.
 * `Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
   the unit and the trace is `[G : S] • 𝟙 A`.
 * `Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
@@ -95,6 +97,26 @@ theorem coindResAdjunction_counit_app_hom_apply (A : Rep.{max w u v} k G)
   refine Finset.sum_congr rfl fun q _ => ?_
   conv_lhs => rw [← Quotient.out_eq q]
   rw [Quotient.liftOn_mk, hcounit]
+
+open Classical in
+/-- **The trace of a constant function.** If `F` in `Coind_S^G(Res_S A)` is the constant function
+with value `a`, then `a` is fixed by `S` and the trace of `F` is the relative norm
+`∑_{g ∈ G ⧸ S} g • a`. The constant functions are the `G`-invariant elements of the coinduced
+representation. -/
+theorem coindResAdjunction_counit_app_hom_apply_of_forall_eq [Fintype (G ⧸ S)]
+    {A : Rep.{max w u v} k G} {F : coind S.subtype (res S.subtype A)} {a : A}
+    (hF : ∀ g, F.val g = a) :
+    ((coindResAdjunction.{w, u, v} k S).counit.app A).hom F = Representation.relNorm A.ρ S a := by
+  have ha (s : S) : A.ρ s a = a := by
+    rw [← hF 1]
+    exact (F.property s 1).symm.trans ((hF _).trans (hF 1).symm)
+  rw [Representation.relNorm_apply_eq_sum_of_bijective (H := S) (ρ := A.ρ)
+    (fun q : Quotient (QuotientGroup.rightRel S) ↦ q.out⁻¹) ?_ ha]
+  · exact (coindResAdjunction_counit_app_hom_apply S A F).trans
+      (Finset.sum_congr (by ext; simp) fun q _ ↦ congrArg (A.ρ q.out⁻¹) (hF _))
+  · convert (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).bijective with q
+    conv_rhs => rw [← Quotient.out_eq q]
+    rfl
 
 end Subgroup
 

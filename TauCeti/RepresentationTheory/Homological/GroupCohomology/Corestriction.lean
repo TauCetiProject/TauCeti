@@ -692,22 +692,8 @@ theorem H0Iso_inv_comp_corestriction_comp_H0Iso_hom (M : Rep.{u} k G)
   -- Both maps on invariants are restrictions of their underlying linear maps.
   apply Subtype.ext
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
-  suffices heq : ((coindResAdjunction.{u, u, u} k H).counit.app M).hom f.val =
-      Representation.relNorm M.ρ H x by
-    exact heq.trans (Representation.coe_relNormInvariants (ρ := M.ρ) (H := H) x).symm
-  rw [Subgroup.coindResAdjunction_counit_app_hom_apply, Representation.relNorm_apply]
-  -- The trace uses its fixed finite-index enumeration; the norm keeps the caller's instance.
-  let : Fintype (Quotient (QuotientGroup.rightRel H)) :=
-    @QuotientGroup.fintypeQuotientRightRel G _ H
-      (@Subgroup.fintypeQuotientOfFiniteIndex G _ H _)
-  refine Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel H) _ _
-    fun q => ?_
-  rw [hf, ← hx]
-  apply M.ρ.apply_eq_apply_of_quotientGroup_mk_eq
-    ((Representation.mem_invariants _ _).1 x.property)
-  calc ((q.out⁻¹ : G) : G ⧸ H) =
-      QuotientGroup.quotientRightRelEquivQuotientLeftRel H q :=
-        congrArg (QuotientGroup.quotientRightRelEquivQuotientLeftRel H) q.out_eq
-    _ = _ := ((QuotientGroup.quotientRightRelEquivQuotientLeftRel H q).out_eq').symm
+  exact (Subgroup.coindResAdjunction_counit_app_hom_apply_of_forall_eq.{u, u, u} H
+    fun g ↦ (hf g).trans hx.symm).trans
+      (Representation.coe_relNormInvariants (ρ := M.ρ) (H := H) x).symm
 
 end Rep

@@ -18,7 +18,6 @@ import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Compactness of the compact induction of the trivial representation
@@ -129,14 +128,7 @@ theorem hasUnitProOrder_of_isCompactForCoproducts_cIndFunctor_trivial [IsTopolog
   have := hG.locallyCompactSpace
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
   -- Choose an open normal subgroup `N` of `K` of invertible pro-order.
-  obtain ⟨V, -, hV, hVK⟩ := hG.exists_openSubgroup_subset (hK.mem_nhds K.one_mem)
-  let V' : OpenSubgroup K := ⟨V.toSubgroup.subgroupOf K, V.isOpen.preimage continuous_subtypeVal⟩
-  have hV' : HasUnitProOrder A V' := (Subgroup.hasUnitProOrder_subgroupOf_iff hVK).2 hV
-  have : Finite (K ⧸ V'.toSubgroup) := V'.toSubgroup.quotient_finite_of_isOpen V'.isOpen
-  have : V'.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  obtain ⟨N, hNV, -⟩ := V'.exists_openNormalSubgroup_le
-  have hN : HasUnitProOrder A N.toSubgroup :=
-    hV'.mono_openSubgroup (H := N.toOpenSubgroup) V'.isClosed.isCompact hNV
+  obtain ⟨N, hN⟩ := hG.exists_openNormalSubgroup hKc
   -- The quotient `K ⧸ N` is finite and discrete, so its order is a unit.
   have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   have : DiscreteTopology (K ⧸ N.toSubgroup) := QuotientGroup.discreteTopology N.isOpen

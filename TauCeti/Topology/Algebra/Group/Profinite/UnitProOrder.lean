@@ -77,6 +77,10 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasCofinalUnitProOrder_iff_hasBasis_nhds_one`,
   `TauCeti.hasCofinalUnitProOrder_iff_forall_openSubgroup_exists_le`: neighbourhood-basis and
   coinitiality characterizations of `HasCofinalUnitProOrder`.
+* `TauCeti.HasCofinalUnitProOrder.hasUnitProOrder_of_le`,
+  `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: subgroups of a compact open subgroup
+  of invertible pro-order have invertible pro-order, and every compact subgroup has an open normal
+  subgroup of invertible pro-order.
 * `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
   `TauCeti.HasCofinalUnitProOrder.locallyCompactSpace`: a topological group with cofinal unit
   pro-order is nonarchimedean and locally compact.
@@ -575,6 +579,45 @@ subgroup of invertible pro-order in `A`. -/
 theorem HasCofinalUnitProOrder.exists_le (hG : HasCofinalUnitProOrder A G) (U : OpenSubgroup G) :
     ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U :=
   hG (U : Set G) (U.isOpen.mem_nhds U.one_mem)
+
+/-- Under `HasCofinalUnitProOrder A G`, every subgroup `H` of a compact open subgroup `V` of
+invertible pro-order has invertible pro-order in the subspace topology. For profinite `V`, see
+`TauCeti.HasUnitProOrder.subgroup`. -/
+theorem HasCofinalUnitProOrder.hasUnitProOrder_of_le [SeparatelyContinuousMul G]
+    (hG : HasCofinalUnitProOrder A G) {V : OpenSubgroup G} (hVc : IsCompact (V : Set G))
+    (hV : HasUnitProOrder A V) {H : Subgroup G} (hHV : H ≤ V.toSubgroup) :
+    HasUnitProOrder A H :=
+  with_compact_openSubgroup hVc fun {_ _} M ↦ by
+    obtain ⟨s, hs, hsM⟩ := isOpen_induced_iff.1 M.isOpen
+    obtain ⟨W, -, -, hWs⟩ := hG.exists_openSubgroup_subset
+      (hs.mem_nhds ((Set.ext_iff.1 hsM 1).2 M.one_mem))
+    let W' : OpenSubgroup V := ⟨W.toSubgroup.subgroupOf V, W.isOpen.preimage continuous_subtypeVal⟩
+    have : W'.toSubgroup.FiniteIndex := W'.finiteIndex_toSubgroup
+    obtain ⟨N, hNW, -⟩ := W'.exists_openNormalSubgroup_le
+    have hNM : N.toSubgroup.comap (Subgroup.inclusion hHV) ≤ M.toSubgroup :=
+      fun x hx ↦ (Set.ext_iff.1 hsM x).1 (hWs (hNW hx))
+    rw [← Subgroup.index_eq_card]
+    refine (hV.isUnit_index_openNormalSubgroup N).natCast_of_dvd
+      ((Subgroup.index_dvd_of_le hNM).trans ?_)
+    rw [Subgroup.index_comap]
+    exact Subgroup.relIndex_dvd_index_of_normal _ _
+
+/-- Under `HasCofinalUnitProOrder A G`, every compact subgroup `K` of `G` has an open normal
+subgroup of invertible pro-order in `A`. -/
+theorem HasCofinalUnitProOrder.exists_openNormalSubgroup [SeparatelyContinuousMul G]
+    (hG : HasCofinalUnitProOrder A G) {K : Subgroup G} (hK : IsCompact (K : Set G)) :
+    ∃ N : OpenNormalSubgroup K, HasUnitProOrder A N.toSubgroup := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
+  obtain ⟨V, hVc, hV, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  let V' : OpenSubgroup K := ⟨V.toSubgroup.subgroupOf K, V.isOpen.preimage continuous_subtypeVal⟩
+  have : V'.toSubgroup.FiniteIndex := V'.finiteIndex_toSubgroup
+  obtain ⟨N, hNV, -⟩ := V'.exists_openNormalSubgroup_le
+  have hN : N.toSubgroup.map K.subtype ≤ V.toSubgroup := Subgroup.map_le_iff_le_comap.2 hNV
+  refine ⟨N, ?_⟩
+  have h := (Subgroup.hasUnitProOrder_subgroupOf_iff (Subgroup.map_subtype_le N.toSubgroup)).2
+    (hG.hasUnitProOrder_of_le hVc hV hN)
+  rwa [Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective K.subtype_injective] at h
 
 /-- Under `HasCofinalUnitProOrder A G`, the compact open subgroups of `G` with invertible pro-order
 in `A` form a downward-directed family. -/

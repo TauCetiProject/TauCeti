@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 
 /-!
@@ -102,6 +103,13 @@ instance additive_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Add
     infer_instance
   Functor.additive_of_comp_faithful _ (ι A Q)
 
+/-- Taking invariants of smooth representations is `A`-linear. -/
+instance linear_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Linear A :=
+  have : (kerInvariantsFunctor.{w} A φ hφ ⋙ ι A Q).Linear A := by
+    rw [kerInvariantsFunctor_comp_ι]
+    infer_instance
+  Functor.linear_of_comp_faithful A _ (ι A Q)
+
 /-- **Inflation of smooth representations is left adjoint to invariants under the kernel.** This is
 the adjunction `Rep.resKerInvariantsAdjunction` for all representations, restricted to the smooth
 ones. -/
@@ -121,6 +129,15 @@ theorem coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply (M : SmoothRep.{w}
   -- The comparison isomorphisms of the restricted adjunction are identities.
   exact (congrArg (fun f ↦ Subtype.val (f.hom m)) h).trans
     (Rep.coe_resKerInvariantsAdjunction_unit_app_hom_apply (φ : G →* Q) hφ.surjective M.obj m)
+
+/-- Under the adjunction, a `G`-map `f : M → V` from an inflated representation corresponds to the
+map `M → V^{ker φ}` with the same values. -/
+theorem coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply {M : SmoothRep.{w} A Q}
+    {V : SmoothRep.{w} A G} (f : (resFunctor A φ).obj M ⟶ V) (m : M.obj) :
+    Subtype.val (((resKerInvariantsAdjunction A φ hφ).homEquiv M V f).hom.hom m) = f.hom.hom m := by
+  rw [Adjunction.homEquiv_unit]
+  exact (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f _).trans
+    (congrArg f.hom.hom (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M m))
 
 /-- The counit of the adjunction is the inclusion `V^{ker φ} → V`. -/
 theorem resKerInvariantsAdjunction_counit_app_hom_hom_apply (V : SmoothRep.{w} A G)
