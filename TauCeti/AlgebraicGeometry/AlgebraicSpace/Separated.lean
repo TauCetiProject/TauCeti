@@ -249,6 +249,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : IsSeparatedSpace (f ≫ g)) : I
 
 /-- Monomorphisms are separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : IsSeparatedSpace f :=
+  have : ContainsIdentities @IsClosedImmersion.{u} := IsMultiplicative.toContainsIdentities
   relative_diagonal_of_mono (P := @IsClosedImmersion) f
 
 /-- Being separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12
@@ -393,6 +394,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : IsQuasiSeparatedSpace (f ≫ g)
 /-- Monomorphisms are quasi-separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : IsQuasiSeparatedSpace f :=
   have : RespectsIso @QuasiCompact.{u} := IsStableUnderBaseChange.respectsIso
+  have : ContainsIdentities @QuasiCompact.{u} := IsMultiplicative.toContainsIdentities
   relative_diagonal_of_mono (P := @QuasiCompact) f
 
 /-- Being quasi-separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12
@@ -529,6 +531,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : LocallySeparatedSpace (f ≫ g)
 /-- Monomorphisms are locally separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : LocallySeparatedSpace f :=
   have : RespectsIso @IsImmersion.{u} := IsStableUnderBaseChange.respectsIso
+  have : ContainsIdentities @IsImmersion.{u} := IsMultiplicative.toContainsIdentities
   relative_diagonal_of_mono (P := @IsImmersion) f
 
 /-- Being locally separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12

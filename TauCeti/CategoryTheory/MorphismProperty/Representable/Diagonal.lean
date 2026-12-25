@@ -65,11 +65,11 @@ theorem relative_diagonal_isMultiplicative [P.IsStableUnderBaseChange] [P.IsMult
   inferInstance
 
 /-- The diagonal of a monomorphism is an isomorphism, so monomorphisms satisfy
-`(P.relative F).diagonal` for `P` multiplicative and invariant under isomorphisms. -/
-theorem relative_diagonal_of_mono [P.RespectsIso] [P.IsMultiplicative]
+`(P.relative F).diagonal` for `P` containing the identities and invariant under isomorphisms. -/
+theorem relative_diagonal_of_mono [P.RespectsIso] [P.ContainsIdentities]
     (f : X ⟶ Y) [Mono f] : (P.relative F).diagonal f :=
-  have : (P.relative F).IsMultiplicative := relative_isMultiplicative P
-  of_isIso (P.relative F) (pullback.diagonal f)
+  relative.of_exists fun a g ↦
+    ⟨a, g ≫ inv (pullback.diagonal f), 𝟙 a, .of_vert_isIso ⟨by simp⟩, P.id_mem a⟩
 
 omit [F.Full] [F.Faithful] in
 /-- Let `f' : E ⟶ F.obj a` be the base change of `f : X ⟶ Y` along the morphism `F.obj a ⟶ Y`

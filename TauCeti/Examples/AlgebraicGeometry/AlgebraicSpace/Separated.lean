@@ -22,7 +22,7 @@ import TauCeti.Examples.AlgebraicGeometry.Morphisms.RegularImmersion
   not separated.
 * Let `k` be a field of characteristic different from `2`. The folded line `𝔸¹_k/(Δ ⊔ Γ)`, the
   quotient of the affine line by the étale equivalence relation identifying `x` with `-x` for
-  `x ≠ 0`, is not even locally separated over any separated scheme (Stacks, Example 65.14.1 (02Z1)).
+  `x ≠ 0`, is not even locally separated over any scheme (Stacks, Example 65.14.1 (02Z1)).
 
 ## References
 
@@ -131,10 +131,10 @@ theorem neg_comp_preimage {S : Scheme.{u}} [S.IsSeparated] (f : foldedLine k ⟶
     (gmToAffineLine k) ?_
   simpa [reassoc_of% gmToAffineLine_comp_neg] using (coprod.inr ≫= coprodDesc_comp_preimage f).symm
 
-/-- **The folded line is not locally separated**: for `k` of characteristic different from `2`, no
-morphism from the folded line over `k` to a separated scheme is locally separated. -/
-theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [S.IsSeparated]
-    (f : foldedLine k ⟶ yoneda.obj S) : ¬ LocallySeparatedSpace f := by
+/-- The case of a separated base of `not_locallySeparatedSpace_foldedLine`. -/
+private theorem not_locallySeparatedSpace_foldedLine_of_isSeparated (h2 : (2 : k) ≠ 0)
+    {S : Scheme.{u}} [S.IsSeparated] (f : foldedLine k ⟶ yoneda.obj S) :
+    ¬ LocallySeparatedSpace f := by
   -- If it were, then `𝔸¹ ⨿ 𝔾_m ⟶ 𝔸¹ ×_S 𝔸¹` would be an embedding, so its image, the union of the
   -- lines `y = x` and `y = -x`, would contain the line `y = x` as an open subset. But every
   -- neighbourhood of the origin meets the other line.
@@ -178,8 +178,16 @@ theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u
     exact hy
   exact inl_ne_inr _ _ _ _ hx
 
-/-- The folded line is not separated over any separated scheme. -/
-theorem not_isSeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [S.IsSeparated]
+/-- **The folded line is not locally separated**: for `k` of characteristic different from `2`, no
+morphism from the folded line over `k` to a scheme is locally separated. -/
+theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}}
+    (f : foldedLine k ⟶ yoneda.obj S) : ¬ LocallySeparatedSpace f :=
+  -- Morphisms of schemes are locally separated, so `S` may be replaced by the affine `Spec Γ(S)`.
+  fun hf ↦ not_locallySeparatedSpace_foldedLine_of_isSeparated h2 (f ≫ yoneda.map S.toSpecΓ)
+    (hf.comp (.yoneda_map _))
+
+/-- The folded line is not separated over any scheme. -/
+theorem not_isSeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}}
     (f : foldedLine k ⟶ yoneda.obj S) : ¬ IsSeparatedSpace f :=
   fun hf ↦ not_locallySeparatedSpace_foldedLine h2 f hf.locallySeparatedSpace
 
