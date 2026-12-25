@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.Algebra.Group.Subgroup.Cover
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Primitive actions from blocks and chains of blocks
@@ -240,10 +241,8 @@ theorem _root_.MulAction.BlockMem.covBy_iff_stabilizer_covBy {B₁ B₂ : BlockM
   rw [← apply_covBy_apply_iff (block_stabilizerOrderIso G a)]
   obtain ⟨B₁, ha₁, hB₁⟩ := B₁
   obtain ⟨B₂, ha₂, hB₂⟩ := B₂
-  exact (Set.OrdConnected.apply_covBy_apply_iff
-    (OrderEmbedding.subtype fun H : Subgroup G => stabilizer G a ≤ H)
-    (by simpa only [OrderEmbedding.coe_subtype, Subtype.range_coe_subtype] using!
-      Set.ordConnected_Ici)).symm
+  -- The subgroups containing the stabilizer of `a` are by definition the elements of `Set.Ici`.
+  exact (Set.OrdConnected.coe_covBy_coe (s := Set.Ici (stabilizer G a))).symm
 
 omit [IsPretransitive G X] in
 /-- Let `B` be a subset of a block `C`. A set is a translate of `B` by the setwise stabilizer of

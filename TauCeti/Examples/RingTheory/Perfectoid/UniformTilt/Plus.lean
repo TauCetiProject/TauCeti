@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Plus
@@ -65,7 +66,7 @@ local instance :
     IsAdicComplete (Ideal.span {(p : powerBoundedSubring ℂ_[p])}) (powerBoundedSubring ℂ_[p]) :=
   IsUniform.isAdicComplete_span_singleton _ <| by
     rw [Subring.coe_natCast]
-    exact isPseudoUniformizer_natCast_padicComplex p
+    exact Padic.isPseudoUniformizer_natCast ℂ_[p]
 
 variable (ϖ : PseudoUniformizerRoots p ℂ_[p])
 

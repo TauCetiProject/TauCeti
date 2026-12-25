@@ -142,18 +142,11 @@ open AlgebraicGeometry Scheme.IdealSheafData
 
 variable {X S : Scheme.{u}} {f : X ⟶ S}
 
-/-- Each morphism in a finite family factors through `V(∏ k, (x k).ker)`. -/
-theorem prod_ker_le_ker {ι : Type*} [Fintype ι] (x : ι → (S ⟶ X)) (i : ι) :
-    ∏ k, (x k).ker ≤ (x i).ker := by
-  classical
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-  exact mul_le_of_le_one_right bot_le le_top
-
 /-- The canonical lift of `x i : S ⟶ X` in a finite family to `V(∏ k, (x k).ker)`. -/
 noncomputable def prodKerSection {ι : Type*} [Fintype ι] (x : ι → (S ⟶ X)) (i : ι) :
     S ⟶ (∏ k, (x k).ker).subscheme :=
   IsClosedImmersion.lift (∏ k, (x k).ker).subschemeι (x i)
-    ((ker_subschemeι _).trans_le (prod_ker_le_ker x i))
+    ((ker_subschemeι _).trans_le (finset_prod_le_of_mem (fun k ↦ (x k).ker) (Finset.mem_univ i)))
 
 /-- Composing `prodKerSection x i` with the closed immersion into `X` recovers `x i`. -/
 @[reassoc (attr := simp)]

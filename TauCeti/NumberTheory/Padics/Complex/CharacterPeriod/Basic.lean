@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.FontaineTheta
 
 import TauCeti.Analysis.Normed.Field.IsAlgClosed
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
-import TauCeti.NumberTheory.Padics.Complex.PreTilt
+import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Lang
 

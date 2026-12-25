@@ -154,11 +154,10 @@ lemma IsClosedImmersion.isImmersion {f : Hom X Y} (hf : f.IsClosedImmersion) : f
 
 /-- An immersion of stacks in groupoids is a monomorphism (Stacks, Lemma 100.9.5). -/
 theorem IsImmersion.isMonomorphism {f : Hom X Y} (hf : f.IsImmersion) : f.IsMonomorphism :=
-  (isMonomorphism_iff_representableProperty f).2 <| RepresentableProperty.of_le hf <|
-    (MorphismProperty.relative_monotone fun _ _ _ h ↦
+  (isMonomorphism_iff_representableProperty f).2 <| RepresentableProperty.of_le hf
+    fun _ _ _ hg ↦ hg.mono_of_le fun _ _ _ h ↦
       have : _root_.AlgebraicGeometry.IsImmersion _ := h
-      MorphismProperty.monomorphisms.infer_property _).trans
-        MorphismProperty.presheaf_monomorphisms_le_monomorphisms
+      MorphismProperty.monomorphisms.infer_property _
 
 /-- An immersion of stacks in groupoids is representable by algebraic spaces. -/
 lemma IsImmersion.isRepresentableBySpaces {f : Hom X Y} (hf : f.IsImmersion) :
