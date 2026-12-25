@@ -26,6 +26,8 @@ some measure carried by `[0, 1]` represents `m`.
 * `TauCeti.IsCompletelyMonotoneSeq.exists_represents`: a completely monotone sequence is
   represented by a measure carried by `[0, 1]`.
 * `TauCeti.isCompletelyMonotoneSeq_iff_exists_represents`: Hausdorff's theorem.
+* `TauCeti.IsCompletelyMonotoneSeq.existsUnique_represents`: the representing measure is unique
+  among all measures on `ℝ`.
 
 ## Implementation notes
 
@@ -152,6 +154,13 @@ measure carried by `[0, 1]` represents it. -/
 theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
     IsCompletelyMonotoneSeq m ↔ ∃ μ : Measure ℝ, Represents μ m ∧ ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1 :=
   ⟨IsCompletelyMonotoneSeq.exists_represents, fun ⟨_, h, hμ⟩ => h.isCompletelyMonotoneSeq hμ⟩
+
+/-- **Uniqueness in Hausdorff's theorem.** A completely monotone sequence is represented by exactly
+one measure on `ℝ`; that measure is carried by `[0, 1]`. -/
+theorem IsCompletelyMonotoneSeq.existsUnique_represents (h : IsCompletelyMonotoneSeq m) :
+    ∃! μ : Measure ℝ, Represents μ m := by
+  obtain ⟨μ, hμ, hμI⟩ := h.exists_represents
+  exact ⟨μ, hμ, fun _ hν => hμ.eq_of_isCompact hν isCompact_Icc hμI⟩
 
 /-! ### Checks -/
 
