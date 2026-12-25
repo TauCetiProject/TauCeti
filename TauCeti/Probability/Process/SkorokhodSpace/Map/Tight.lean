@@ -69,15 +69,15 @@ theorem isTightMeasureSet_iff_map {H : Set (E → ℝ)} (hHc : ∀ h ∈ H, Cont
   refine ⟨fun hS ↦ ⟨(isTightMeasureSet_iff.1 hS).1, fun h hh ↦ hS.map (hHc h hh).cadlagMap⟩,
     fun ⟨hcc, hmap⟩ ↦ isTightMeasureSet_iff.2 ⟨hcc, fun T hT ε η hε hη ↦ ?_⟩⟩
   have hη2 : 0 < η / 2 := ENNReal.half_pos hη.ne'
-  obtain ⟨K, hK, hKS⟩ := hcc (T + 2) (η / 2) hη2
+  obtain ⟨K, hK, hKS⟩ := hcc (T + 1) (η / 2) hη2
   obtain ⟨F, hFH, hF⟩ := hK.exists_finset_cadlagModulus_lt hH hε
   -- For small `δ` the images of the paths under each of the finitely many `h ∈ F` have small
   -- modulus.
   have hmod : ∀ᶠ δ in 𝓝[>] (0 : ℝ≥0), ∀ h ∈ F, ∀ P ∈ S,
-      P {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 2)} ≤ η / 2 / F.card := by
+      P {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 1)} ≤ η / 2 / F.card := by
     refine (eventually_all_finset F).2 fun h hh ↦ ?_
     have hhc := hHc h (hFH hh)
-    obtain ⟨δ₀, hδ₀, hS⟩ := (isTightMeasureSet_iff.1 (hmap h (hFH hh))).2 (T + 2) (by positivity)
+    obtain ⟨δ₀, hδ₀, hS⟩ := (isTightMeasureSet_iff.1 (hmap h (hFH hh))).2 (T + 1) (by positivity)
       1 (η / 2 / F.card) one_pos (ENNReal.div_pos hη2.ne' (ENNReal.natCast_ne_top _))
     filter_upwards [Ioc_mem_nhdsGT hδ₀] with δ hδ P hP
     refine (measure_mono fun x hx ↦ ?_).trans
@@ -86,17 +86,17 @@ theorem isTightMeasureSet_iff_map {H : Set (E → ℝ)} (hHc : ∀ h ∈ H, Cont
     rw [mem_preimage, mem_ofPred_eq, coe_map x hhc]
     exact le_trans hx (monotone_cadlagModulus _ _ hδ.2)
   obtain ⟨δ, hδ, hδ0, hδ1⟩ := (hmod.and (Ioc_mem_nhdsGT one_pos)).exists
-  have hsub : {x : Cadlag E | ε ≤ cadlagModulus x (δ / 3) T} ⊆ {x | ∃ t ≤ T + 2, x t ∉ K} ∪
-      ⋃ h ∈ F, {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 2)} := by
+  have hsub : {x : Cadlag E | ε ≤ cadlagModulus x (δ / 3) T} ⊆ {x | ∃ t ≤ T + 1, x t ∉ K} ∪
+      ⋃ h ∈ F, {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 1)} := by
     intro x hx
     by_contra hx'
     simp only [mem_union, mem_ofPred_eq, mem_iUnion, not_or, not_le, not_exists, not_not,
       exists_prop, not_and] at hx'
-    exact (hF x (δ / 3) δ T (T + 2) x.isCadlag.isRightContinuous hT (by linarith) (by linarith)
+    exact (hF x (δ / 3) δ T (T + 1) hT (by linarith) (by linarith)
       (fun t ht ↦ hx'.1 t ht.le) hx'.2).not_ge hx
   refine ⟨δ / 3, by positivity, fun P hP ↦ ?_⟩
-  calc P _ ≤ P {x | ∃ t ≤ T + 2, x t ∉ K} +
-        P (⋃ h ∈ F, {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 2)}) :=
+  calc P _ ≤ P {x | ∃ t ≤ T + 1, x t ∉ K} +
+        P (⋃ h ∈ F, {x | 1 ≤ cadlagModulus (h ∘ x) δ (T + 1)}) :=
         (measure_mono hsub).trans (measure_union_le _ _)
     _ ≤ η / 2 + η / 2 := add_le_add (hKS P hP)
         (measure_biUnion_finset_le_of_forall_le_div_card fun h hh ↦ hδ h hh P hP)
