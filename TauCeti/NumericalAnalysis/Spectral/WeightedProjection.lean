@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
+public import TauCeti.Analysis.SpecialFunctions.Jacobi.WeightedNorm
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
@@ -14,8 +14,6 @@ import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Poincare
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Weighted polynomial projection and its error in Jacobi-weighted Sobolev norms
@@ -34,13 +32,10 @@ the orthogonality of `u - p` to its derivatives and iterates the Poincaré inequ
 
 ## Main definitions
 
-* `TauCeti.weightedNormSq`: the squared weighted norm, with values in `ℝ≥0∞`.
 * `TauCeti.IsWeightedProjection`: `p` is the weighted projection of `u` of degree at most `N`.
 
 ## Main statements
 
-* `TauCeti.weightedNormSq_eq_ofReal_integral`, `TauCeti.weightedNormSq_lt_top_iff`: the squared
-  weighted norm as an integral, and its finiteness as square integrability.
 * `TauCeti.IsWeightedProjection.eq`, `TauCeti.existsUnique_isWeightedProjection`: a square
   integrable function has exactly one weighted projection.
 * `TauCeti.IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le`: the error bound with
@@ -65,44 +60,6 @@ open TauCeti.OrthogonalPolynomials
 open scoped ENNReal
 
 namespace TauCeti
-
-/-! ### The weighted norm -/
-
-section NormSq
-
-variable {E : Type*} {α β : ℝ}
-
-/-- The squared weighted norm `∫ ‖g‖² (1 - x) ^ α (1 + x) ^ β dx` over `(-1, 1)`, as an extended
-nonnegative real. -/
-def weightedNormSq [ENorm E] (α β : ℝ) (g : ℝ → E) : ℝ≥0∞ :=
-  ∫⁻ x, ‖g x‖ₑ ^ 2 ∂jacobiMeasure α β
-
-/-- The squared weighted norm, unfolded. -/
-theorem weightedNormSq_def [ENorm E] (α β : ℝ) (g : ℝ → E) :
-    weightedNormSq α β g = ∫⁻ x, ‖g x‖ₑ ^ 2 ∂jacobiMeasure α β :=
-  (rfl)
-
-/-- The squared weighted norm depends only on the values of the function on `(-1, 1)`. -/
-theorem weightedNormSq_congr [ENorm E] {g h : ℝ → E} (H : EqOn g h (Ioo (-1) 1)) :
-    weightedNormSq α β g = weightedNormSq α β h :=
-  lintegral_congr_ae ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ by simp only [H hx])
-
-/-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
-theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}
-    (hg : MemLp g 2 (jacobiMeasure α β)) :
-    weightedNormSq α β g = ENNReal.ofReal (∫ x, ‖g x‖ ^ 2 ∂jacobiMeasure α β) :=
-  hg.ofReal_integral_norm_sq_eq_lintegral_enorm.symm
-
-/-- The squared weighted norm of an almost everywhere strongly measurable function is finite
-exactly when the function is square integrable for the Jacobi measure. -/
-theorem weightedNormSq_lt_top_iff [TopologicalSpace E] [ENorm E] {g : ℝ → E}
-    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
-    weightedNormSq α β g < ⊤ ↔ MemLp g 2 (jacobiMeasure α β) := by
-  rw [weightedNormSq_def, ← eLpNorm_two_sq_eq_lintegral hg]
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ENNReal.pow_lt_top_iff]
-  simp
-
-end NormSq
 
 /-! ### The weighted projection -/
 
@@ -156,35 +113,15 @@ theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 
 /-- A square integrable function has exactly one weighted projection of each degree. -/
 theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
     (hu : MemLp u 2 (jacobiMeasure α β)) (N : ℕ) : ∃! p, IsWeightedProjection α β N u p := by
-  refine existsUnique_of_exists_of_unique ⟨∑ k ∈ Finset.range (N + 1),
-    C ((∫ y, u y * (jacobi α β k).eval y ∂jacobiMeasure α β) /
-      normSq (jacobiMeasure α β) (jacobi α β) k) * jacobi α β k, ?_, fun q hq ↦ ?_⟩
-    fun p q hp hq ↦ hp.eq hα hβ hu hq
-  · refine natDegree_sum_le_of_forall_le _ _ fun k hk ↦ (natDegree_C_mul_le _ _).trans ?_
-    exact (natDegree_jacobi_le α β k).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  · simpa only [eval_finsetSum, eval_C_mul] using
-      integral_sub_partialSum_mul_eval_eq_zero
-        (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow
-        (isOrthogonal_jacobi hα hβ) hu hq
+  obtain ⟨p, hp, -, horth⟩ := exists_partialSum_eq_eval
+    (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow (isOrthogonal_jacobi hα hβ) hu N
+  exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
 /-! ### The error estimate -/
 
-/-- If `D (j + 1)` is the derivative of `D j` on `(-1, 1)` for `j < m` and `D m` is square
-integrable for the Jacobi measure with parameters `α + m`, `β + m`, then so is every `D j`, with
-parameters `α + j`, `β + j`. -/
-private theorem memLp_of_memLp_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ} {m : ℕ}
-    (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
-    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m))) {j : ℕ} (hj : j ≤ m) :
-    MemLp (D j) 2 (jacobiMeasure (α + j) (β + j)) := by
-  induction hj using Nat.decreasingInduction with
-  | self => exact hm
-  | of_succ j hj ih =>
-    have := j.cast_nonneg (α := ℝ)
-    refine memLp_two_jacobiMeasure_of_hasDerivAt (by linarith) (by linarith) (hD j hj) ?_
-    simpa only [Nat.cast_add_one, add_assoc] using ih
-
-/-- If moreover `D 0` is orthogonal to the polynomials of degree at most `N`, then `D j` is
-orthogonal to those of degree at most `N - j`. -/
+/-- If the derivative chain starts orthogonal to polynomials of degree at most `N` and its
+last term is square integrable for the shifted measure, then for `j ≤ m`, `D j` is orthogonal
+to every polynomial `q` with `q.natDegree + j ≤ N` for the corresponding shifted measure. -/
 private theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
     {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
@@ -233,16 +170,6 @@ private theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ
       (mul_nonneg (by linarith) (by linarith))).trans ((le_of_eq ?_).trans h)
     ring
 
-/-- On `(-1, 1)`, the iterated derivative of `u - p` is that of `u` minus that of `p`. -/
-private theorem iteratedDeriv_sub_eval {m j : ℕ} (hu : ContDiffOn ℝ m u (Ioo (-1) 1)) (hj : j ≤ m)
-    (p : ℝ[X]) {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
-    iteratedDeriv j (fun x ↦ u x - p.eval x) x =
-      iteratedDeriv j u x - (derivative^[j] p).eval x := by
-  have hux : ContDiffAt ℝ j u x :=
-    (hu.contDiffAt (isOpen_Ioo.mem_nhds hx)).of_le (by exact_mod_cast hj)
-  have hpx : ContDiff ℝ j fun x ↦ p.eval x := by simpa using p.contDiff_aeval (𝕜 := ℝ) j
-  rw [iteratedDeriv_fun_sub hux hpx.contDiffAt, Polynomial.iteratedDeriv]
-
 /-- If `v = f - q` is orthogonal to the polynomial `q`, then the weighted norm of `v` is at most
 that of `f`. -/
 private theorem integral_sq_le_of_ae_eq_sub_eval {v f : ℝ → ℝ} {q : ℝ[X]}
@@ -250,11 +177,8 @@ private theorem integral_sq_le_of_ae_eq_sub_eval {v f : ℝ → ℝ} {q : ℝ[X]
     (hvq : ∫ x, v x * q.eval x ∂jacobiMeasure α β = 0)
     (h : v =ᵐ[jacobiMeasure α β] fun x ↦ f x - q.eval x) :
     ∫ x, v x ^ 2 ∂jacobiMeasure α β ≤ ∫ x, f x ^ 2 ∂jacobiMeasure α β := by
-  have hsum := integral_sq_sum_of_pairwise_integral_mul_eq_zero
-    (s := Finset.univ) (μ := jacobiMeasure α β) (X := ![v, fun x ↦ q.eval x])
-    (by simp [Fin.forall_fin_two, hv, hq])
-    (by simp [Set.Pairwise, Fin.forall_fin_two, hvq, mul_comm (eval _ _)])
-  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hsum
+  have hsum := hv.integral_add_sq hq
+  rw [hvq, mul_zero, add_zero] at hsum
   rw [integral_congr_ae (g := fun x ↦ f x ^ 2)
     (h.mono fun x hx ↦ by simp only [hx, sub_add_cancel])] at hsum
   exact (le_add_of_nonneg_right (integral_nonneg fun x ↦ sq_nonneg _)).trans_eq hsum.symm
@@ -290,7 +214,8 @@ theorem IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le (hα : -1 
       ENNReal.ofNat_ne_top _
   have hsub : iteratedDeriv m w =ᵐ[jacobiMeasure (α + m) (β + m)]
       fun x ↦ iteratedDeriv m u x - (derivative^[m] p).eval x :=
-    (ae_mem_Ioo_jacobiMeasure (α + m) (β + m)).mono fun x hx ↦ iteratedDeriv_sub_eval hu le_rfl p hx
+    (ae_mem_Ioo_jacobiMeasure (α + m) (β + m)).mono fun x hx ↦
+      iteratedDeriv_sub_eval (hu.contDiffAt (isOpen_Ioo.mem_nhds hx)) p
   have hwm : MemLp (iteratedDeriv m w) 2 (jacobiMeasure (α + m) (β + m)) :=
     (hum.sub hP).ae_eq hsub.symm
   have h0 (q : ℝ[X]) (hq : q.natDegree ≤ N) :
@@ -317,8 +242,8 @@ theorem IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le (hα : -1 
     have := j.cast_nonneg (α := ℝ)
     exact mul_nonneg (by linarith) (by linarith)
 
-/-- **Error of the weighted projection.** For `l ≤ m ≤ N + 1` the squared norm of the `l`-th
-derivative of `u - p` is at most `m ^ (m - l) N ^ (-2 (m - l))` times the squared norm of the `m`-th
+/-- **Error of the weighted projection.** For `l ≤ m ≤ N + 1` `N ^ (2 (m - l))` times the
+squared norm of the `l`-th derivative of `u - p` is at most `m ^ (m - l)` times that of the `m`-th
 derivative of `u`, where the `j`-th derivative is measured with the parameters `α + j` and
 `β + j`. -/
 theorem IsWeightedProjection.pow_mul_weightedNormSq_iteratedDeriv_le (hα : -1 < α) (hβ : -1 < β)
@@ -351,10 +276,12 @@ theorem IsWeightedProjection.pow_mul_weightedNormSq_iteratedDeriv_le (hα : -1 <
       gcongr
       exact hp.prod_mul_weightedNormSq_iteratedDeriv_le hα hβ hu hlm hmN
 
-/-- **Error of the weighted projection, uniform form.** There is a constant `C`, depending on `m`
-only, that serves for every degree `N ≥ m - 1`, every `u` of class `C^m` on `(-1, 1)` and every
+/-- **Error of the weighted projection, uniform form.** For fixed `α`, `β` and `m`, a constant
+`C` serves for every degree `N ≥ m - 1`, every `u` of class `C^m` on `(-1, 1)` and every
 order `l ≤ m` in `N ^ (2 (m - l)) ‖∂^l (u - p)‖² ≤ C ‖∂^m u‖²`. If the norm on the right is
-infinite, the inequality is trivial. -/
+infinite, the inequality is trivial. The explicit estimate
+`IsWeightedProjection.pow_mul_weightedNormSq_iteratedDeriv_le` has a factor independent of
+`α` and `β`. -/
 theorem exists_weightedProjection_error_le (hα : -1 < α) (hβ : -1 < β) (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, m ≤ N + 1 → ∀ u : ℝ → ℝ, ContDiffOn ℝ m u (Ioo (-1) 1) →
       ∀ p : ℝ[X], IsWeightedProjection α β N u p → ∀ l ≤ m,

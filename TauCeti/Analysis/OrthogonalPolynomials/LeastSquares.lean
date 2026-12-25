@@ -193,7 +193,7 @@ private theorem integral_sub_partialSum_mul_eval_self
 
 /-- The partial sum is the evaluation of a polynomial `s` of degree at most `n` whose residual
 `f - s` is orthogonal to every polynomial of degree at most `n`. -/
-private theorem exists_partialSum_eq_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+theorem exists_partialSum_eq_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
     (hp : IsOrthogonal μ p) (hf : MemLp f 2 μ) (n : ℕ) :
     ∃ s : ℝ[X], s.natDegree ≤ n ∧
       (∀ x, ∑ k ∈ range (n + 1),

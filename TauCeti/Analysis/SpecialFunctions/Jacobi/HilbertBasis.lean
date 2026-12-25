@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # Hilbert bases for the Jacobi measure
@@ -105,5 +107,21 @@ theorem exists_hilbertBasis_jacobiFunction (hα : -1 < α) (hβ : -1 < β) :
   have hm := aemeasurable_jacobiWeight α β
   exact ⟨hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete,
     coeFn_hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete⟩
+
+/-- Parseval's identity for the Jacobi polynomials, as a sum of squared integrals. -/
+theorem hasSum_sq_integral_mul_jacobi {g : ℝ → ℝ} (hα : -1 < α) (hβ : -1 < β)
+    (hg : MemLp g 2 (jacobiMeasure α β)) :
+    HasSum (fun n ↦ (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) ^ 2 /
+      jacobiNormSq α β n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) := by
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure (𝕜 := ℝ) hα hβ
+  have h := b.hasSum_norm_inner_sq (hg.toLp g)
+  rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
+  refine h.congr_fun fun n ↦ ?_
+  have hn := (jacobiNormSq_pos hα hβ n).le
+  have : inner ℝ (b n) (hg.toLp g) =
+      (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) / √(jacobiNormSq α β n) := by
+    rw [real_inner_comm, L2.toLp_inner_of_ae_eq hg (hb n), ← integral_div]
+    simp [mul_div_assoc, mul_comm]
+  rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]
 
 end Polynomial

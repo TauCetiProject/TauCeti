@@ -234,4 +234,45 @@ theorem isLeast_hardy_deriv_Ioc_constant {p : ℝ} (hp : 1 < p) {a : ℝ} (ha : 
   obtain ⟨F, hF, hF0, -, hFlt⟩ := hardy_deriv_Ioc_sharp hp ha hlt
   exact (hC F hF hF0).not_gt hFlt
 
+open Real in
+/-- If `G' ^ 2 * (1 - t) ^ (σ + 1)` has an integrable majorant on `(0, 1)` and `0 < σ`, then
+`G ^ 2 * (1 - t) ^ σ` is bounded on `[0, 1)`. -/
+theorem exists_sq_mul_one_sub_rpow_le {σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
+    (hG : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo 0 1))
+    (hle : ∀ t ∈ Ioo (0 : ℝ) 1, G' t ^ 2 * (1 - t) ^ (σ + 1) ≤ φ t) :
+    ∃ M, 0 ≤ M ∧ ∀ x ∈ Ico (0 : ℝ) 1, G x ^ 2 * (1 - x) ^ σ ≤ M := by
+  have hφ0 : ∀ t ∈ Ioo (0 : ℝ) 1, 0 ≤ φ t := fun t ht ↦
+    (mul_nonneg (sq_nonneg _) (rpow_nonneg (by linarith [ht.2]) _)).trans (hle t ht)
+  refine ⟨G 0 ^ 2 + σ⁻¹ * ∫ t in Ioo 0 1, φ t, add_nonneg (sq_nonneg _)
+    (mul_nonneg (inv_nonneg.2 hσ.le) (setIntegral_nonneg measurableSet_Ioo hφ0)), fun x hx ↦ ?_⟩
+  have hsub : Ioo 0 x ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_right hx.2.le
+  have hder (t : ℝ) (ht : t ∈ Ico (0 : ℝ) 1) : HasDerivAt (fun t ↦ G t ^ 2 * (1 - t) ^ σ)
+      (2 * G t * G' t * (1 - t) ^ σ - G t ^ 2 * (σ * (1 - t) ^ (σ - 1))) t := by
+    have h := ((hG t ht).pow 2).mul
+      (((hasDerivAt_id t).const_sub 1).rpow_const (p := σ) (.inl (sub_pos.2 ht.2).ne'))
+    refine h.congr_deriv ?_
+    simp only [id, Pi.pow_apply]
+    push_cast
+    ring
+  have hint : IntegrableOn (fun t ↦ σ⁻¹ * φ t) (Icc 0 x) :=
+    (integrableOn_Icc_iff_integrableOn_Ioo).2 ((hφ.mono_set hsub).const_mul _)
+  have key := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hx.1
+    (fun t ht ↦ (hder t ⟨ht.1, ht.2.trans_lt hx.2⟩).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hder t ⟨ht.1.le, ht.2.trans hx.2⟩).hasDerivWithinAt) hint fun t ht ↦ ?_
+  · rw [intervalIntegral.integral_of_le hx.1, integral_Ioc_eq_integral_Ioo,
+      integral_const_mul] at key
+    have hmono := mul_le_mul_of_nonneg_left (setIntegral_mono_set hφ
+      ((ae_restrict_mem measurableSet_Ioo).mono hφ0) (ae_of_all _ hsub)) (inv_nonneg.2 hσ.le)
+    simp only [sub_zero, one_rpow, mul_one] at key
+    linarith
+  · -- `2 G G' s ^ σ ≤ σ G² s ^ (σ - 1) + σ⁻¹ G'² s ^ (σ + 1)` with `s = 1 - t`.
+    have hs : 0 < 1 - t := by linarith [ht.2, hx.2]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (hle t (hsub ht)) (inv_nonneg.2 hσ.le))
+    have hy := mul_le_mul_of_nonneg_right
+      (two_mul_le_add_mul_sq (a := G t) (b := G' t) (div_pos hσ hs)) (rpow_nonneg hs.le σ)
+    rw [rpow_add_one hs.ne', rpow_sub_one hs.ne']
+    rw [inv_div] at hy
+    simp only [div_eq_mul_inv] at hy ⊢
+    linarith only [hy]
+
 end TauCeti

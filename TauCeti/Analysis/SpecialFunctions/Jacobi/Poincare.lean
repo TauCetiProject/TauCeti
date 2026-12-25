@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Inequalities.Hardy.Interval
 import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.Analysis.SpecialFunctions.Jacobi.HilbertBasis
-import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -57,48 +57,6 @@ variable {α β : ℝ} {g g' : ℝ → ℝ}
 
 /-! ### The boundary behaviour -/
 
-/-- If `G' ^ 2 * (1 - t) ^ (σ + 1)` has an integrable majorant on `(0, 1)` and `0 < σ`, then
-`G ^ 2 * (1 - t) ^ σ` is bounded on `[0, 1)`. -/
-private theorem exists_sq_mul_one_sub_rpow_le {σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
-    (hG : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo 0 1))
-    (hle : ∀ t ∈ Ioo (0 : ℝ) 1, G' t ^ 2 * (1 - t) ^ (σ + 1) ≤ φ t) :
-    ∃ M, 0 ≤ M ∧ ∀ x ∈ Ico (0 : ℝ) 1, G x ^ 2 * (1 - x) ^ σ ≤ M := by
-  have hφ0 : ∀ t ∈ Ioo (0 : ℝ) 1, 0 ≤ φ t := fun t ht ↦
-    (mul_nonneg (sq_nonneg _) (rpow_nonneg (by linarith [ht.2]) _)).trans (hle t ht)
-  refine ⟨G 0 ^ 2 + σ⁻¹ * ∫ t in Ioo 0 1, φ t, add_nonneg (sq_nonneg _)
-    (mul_nonneg (inv_nonneg.2 hσ.le) (setIntegral_nonneg measurableSet_Ioo hφ0)), fun x hx ↦ ?_⟩
-  have hsub : Ioo 0 x ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_right hx.2.le
-  have hder (t : ℝ) (ht : t ∈ Ico (0 : ℝ) 1) : HasDerivAt (fun t ↦ G t ^ 2 * (1 - t) ^ σ)
-      (2 * G t * G' t * (1 - t) ^ σ - G t ^ 2 * (σ * (1 - t) ^ (σ - 1))) t := by
-    have h := ((hG t ht).pow 2).mul
-      (((hasDerivAt_id t).const_sub 1).rpow_const (p := σ) (.inl (sub_pos.2 ht.2).ne'))
-    refine h.congr_deriv ?_
-    simp only [id, Pi.pow_apply]
-    push_cast
-    ring
-  have hint : IntegrableOn (fun t ↦ σ⁻¹ * φ t) (Icc 0 x) :=
-    (integrableOn_Icc_iff_integrableOn_Ioo).2 ((hφ.mono_set hsub).const_mul _)
-  have key := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hx.1
-    (fun t ht ↦ (hder t ⟨ht.1, ht.2.trans_lt hx.2⟩).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hder t ⟨ht.1.le, ht.2.trans hx.2⟩).hasDerivWithinAt) hint fun t ht ↦ ?_
-  · rw [intervalIntegral.integral_of_le hx.1, integral_Ioc_eq_integral_Ioo,
-      integral_const_mul] at key
-    have hmono := mul_le_mul_of_nonneg_left (setIntegral_mono_set hφ
-      ((ae_restrict_mem measurableSet_Ioo).mono hφ0) (ae_of_all _ hsub)) (inv_nonneg.2 hσ.le)
-    simp only [sub_zero, one_rpow, mul_one] at key
-    linarith
-  · -- `2 G G' s ^ σ ≤ σ G² s ^ (σ - 1) + σ⁻¹ G'² s ^ (σ + 1)` with `s = 1 - t`.
-    have hs : 0 < 1 - t := by linarith [ht.2, hx.2]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (hle t (hsub ht)) (inv_nonneg.2 hσ.le))
-    have hsq : 0 ≤ σ⁻¹ * (1 - t) ^ (σ - 1) * (σ * G t - (1 - t) * G' t) ^ 2 := by positivity
-    rw [rpow_add_one hs.ne', rpow_sub_one hs.ne'] at *
-    have : σ⁻¹ * ((1 - t) ^ σ / (1 - t)) * (σ * G t - (1 - t) * G' t) ^ 2 =
-        G t ^ 2 * (σ * ((1 - t) ^ σ / (1 - t))) - 2 * G t * G' t * (1 - t) ^ σ +
-          σ⁻¹ * (G' t ^ 2 * ((1 - t) ^ σ * (1 - t))) := by
-      field_simp
-      ring
-    linarith
-
 /-- On the right half of the interval the Jacobi weight bounds the one-sided weight. -/
 private theorem one_sub_rpow_le_mul {a b s x : ℝ} (hb : -1 < b) (has : a < s)
     (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -121,12 +79,12 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
   obtain ⟨hτ, hβτ⟩ := max_lt_iff.1 hτ'
   have hint := integrable_jacobiMeasure_iff.1 hg'.integrable_sq
   simp only [smul_eq_mul] at hint
-  obtain ⟨M₁, hM₁, h₁⟩ := exists_sq_mul_one_sub_rpow_le hσ
+  obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_one_sub_rpow_le hσ
     (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
     (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
       rw [mul_comm]
       exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hβ hασ ht) (sq_nonneg _)
-  obtain ⟨M₂, hM₂, h₂⟩ := exists_sq_mul_one_sub_rpow_le hτ (G := fun t ↦ g (-t))
+  obtain ⟨M₂, hM₂, h₂⟩ := TauCeti.exists_sq_mul_one_sub_rpow_le hτ (G := fun t ↦ g (-t))
     (G' := fun t ↦ -g' (-t))
     (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).comp t
       (hasDerivAt_neg t)).congr_deriv (mul_neg_one _))
@@ -178,6 +136,20 @@ theorem memLp_two_jacobiMeasure_of_hasDerivAt (hα : -1 < α) (hβ : -1 < β)
   filter_upwards [ae_mem_Ioo_jacobiMeasure α β] with x hx
   rw [norm_of_nonneg (sq_nonneg _)]
   exact hM x hx
+
+/-- If `D (j + 1)` is the derivative of `D j` on `(-1, 1)` for `j < m` and `D m` is square
+integrable for the Jacobi measure with parameters `α + m`, `β + m`, then so is every `D j`
+with `j ≤ m`, for parameters `α + j`, `β + j`. -/
+theorem memLp_of_memLp_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ} {m : ℕ}
+    (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
+    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m))) {j : ℕ} (hj : j ≤ m) :
+    MemLp (D j) 2 (jacobiMeasure (α + j) (β + j)) := by
+  induction hj using Nat.decreasingInduction with
+  | self => exact hm
+  | of_succ j hj ih =>
+    have := j.cast_nonneg (α := ℝ)
+    refine memLp_two_jacobiMeasure_of_hasDerivAt (by linarith) (by linarith) (hD j hj) ?_
+    simpa only [Nat.cast_add_one, add_assoc] using ih
 
 /-! ### Integration by parts -/
 
@@ -270,24 +242,6 @@ theorem integral_mul_eval_derivative_jacobi_jacobiMeasure (hα : -1 < α) (hβ :
   simp only [eval_C_mul, mul_left_comm]
 
 /-! ### The Poincaré inequality -/
-
-/-- Parseval's identity for the Jacobi polynomials, as a sum of squared integrals. -/
-private theorem hasSum_sq_integral_mul_jacobi (hα : -1 < α) (hβ : -1 < β)
-    (hg : MemLp g 2 (jacobiMeasure α β)) :
-    HasSum (fun n ↦ (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) ^ 2 /
-      jacobiNormSq α β n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure (𝕜 := ℝ) hα hβ
-  have h := b.hasSum_norm_inner_sq (hg.toLp g)
-  rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
-  refine h.congr_fun fun n ↦ ?_
-  have hn := (jacobiNormSq_pos hα hβ n).le
-  have : inner ℝ (b n) (hg.toLp g) =
-      (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) / √(jacobiNormSq α β n) := by
-    rw [L2.inner_def, ← integral_div]
-    refine integral_congr_ae ?_
-    filter_upwards [hb n, hg.coeFn_toLp] with x h₁ h₂
-    simp [h₁, h₂, mul_div_assoc]
-  rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]
 
 /-- **Poincaré inequality for the Jacobi measures.** If `g` is orthogonal to the Jacobi polynomials
 of degree less than `n`, then `n (n + α + β + 1) ∫ g²` is at most `∫ g'²`, where the second integral

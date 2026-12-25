@@ -131,6 +131,14 @@ theorem iteratedDeriv_eval_zero (p : 𝕜[X]) (n : ℕ) :
   rw [iteratedDeriv_eq_factorial_mul_eval_hasseDeriv, ← coeff_zero_eq_eval_zero, hasseDeriv_coeff]
   simp
 
+/-- Subtracting a polynomial subtracts its iterated formal derivative at a smooth point. -/
+theorem iteratedDeriv_sub_eval {u : 𝕜 → 𝕜} {x : 𝕜} {j : ℕ} (hu : ContDiffAt 𝕜 j u x)
+    (p : 𝕜[X]) :
+    iteratedDeriv j (fun y ↦ u y - p.eval y) x =
+      iteratedDeriv j u x - (derivative^[j] p).eval x := by
+  have hp : ContDiff 𝕜 j fun y ↦ p.eval y := by simpa using p.contDiff_aeval (𝕜 := 𝕜) j
+  rw [iteratedDeriv_fun_sub hu hp.contDiffAt, Polynomial.iteratedDeriv]
+
 variable [CharZero 𝕜]
 
 /-- If `f` agrees near `0` with the polynomial function of `p`, then the `n`-th Taylor coefficient

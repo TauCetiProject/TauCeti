@@ -10,6 +10,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
@@ -176,11 +177,8 @@ theorem ae_mem_Ioo_jacobiMeasure (α β : ℝ) : ∀ᵐ x ∂jacobiMeasure α β
 measure, whatever its values outside `(-1, 1)`. -/
 theorem aestronglyMeasurable_jacobiMeasure_of_continuousOn {F : Type*} [TopologicalSpace F]
     {f : ℝ → F} (α β : ℝ) (hf : ContinuousOn f (Ioo (-1) 1)) :
-    AEStronglyMeasurable f (jacobiMeasure α β) := by
-  refine AEStronglyMeasurable.mono_ac (withDensity_absolutelyContinuous _ _) ?_
-  rw [← map_comap_subtypeVal measurableSet_Ioo,
-    (MeasurableEmbedding.subtypeVal measurableSet_Ioo).aestronglyMeasurable_map_iff]
-  exact (hf.domRestrict.comp_stronglyMeasurable stronglyMeasurable_id).aestronglyMeasurable
+    AEStronglyMeasurable f (jacobiMeasure α β) :=
+  hf.comp_aestronglyMeasurable aestronglyMeasurable_id (ae_mem_Ioo_jacobiMeasure α β)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {α β : ℝ}
 
