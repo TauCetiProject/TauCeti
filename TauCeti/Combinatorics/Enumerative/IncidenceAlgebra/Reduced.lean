@@ -226,7 +226,7 @@ theorem isReducedFun_of_mul_eq_one (h : IsBinomialPoset P B) [Semiring K]
   simpa [← mul_assoc, hdiag hgf s] using congrArg (g s s * ·) hcancel
 
 /-- In a binomial poset, `f⁻¹ʳ` is reduced if `f` is. If `f` is not a unit, then `f⁻¹ʳ = 0`. -/
-theorem isReducedFun_inverse (h : IsBinomialPoset P B) [Semiring K] {f : IncidenceAlgebra K P}
+theorem isReducedFun_ringInverse (h : IsBinomialPoset P B) [Semiring K] {f : IncidenceAlgebra K P}
     (hf : f.IsReducedFun) : (f⁻¹ʳ).IsReducedFun := by
   by_cases hu : IsUnit f
   · exact h.isReducedFun_of_mul_eq_one hf (Ring.mul_inverse_cancel f hu)
