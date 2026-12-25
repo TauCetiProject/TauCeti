@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.Probability.UniformSampling
 
 /-!
 # Uniform measures on finite types
@@ -172,15 +173,11 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
 
 /-- The real-valued mass of a set under the uniform measure on a whole type is its proportion of
-the points. When the type is infinite both sides vanish. -/
+the points: the case `S = univ` of `TauCeti.Probability.uniformOn_toReal`. When the type is
+infinite both sides vanish. -/
 theorem uniformOn_univ_real (A : Set α) :
     (uniformOn (Set.univ : Set α)).real A = A.ncard / Nat.card α := by
-  rcases finite_or_infinite α with hα | hα
-  · let _ : Fintype α := Fintype.ofFinite α
-    classical
-    simpa [Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card] using
-      Finset.uniformOn_univ_real_finset A.toFinset
-  · simp [uniformOn_eq_zero.2 (.inl Set.infinite_univ)]
+  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_coe_set_eq, Nat.card_univ]
 
 /-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
 @[simp]

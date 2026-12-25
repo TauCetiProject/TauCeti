@@ -135,23 +135,6 @@ theorem bottleneckRatioOf_cycleWalk (A : Set (ZMod n)) :
   · simp [hA]
   · field_simp
 
-/-- An arc `{x | x.val < k}` with `0 < k < n` has exactly one point whose right neighbour lies
-outside it, its last point `k - 1`. -/
-private theorem ncard_setOf_val_lt_add_one {k : ℕ} (hk₀ : 0 < k) (hkn : k < n) :
-    {x : ZMod n | x ∈ {y : ZMod n | y.val < k} ∧ x + 1 ∉ {y : ZMod n | y.val < k}}.ncard = 1 := by
-  rw [ncard_eq_one]
-  refine ⟨((k - 1 : ℕ) : ZMod n), ext fun x ↦ ?_⟩
-  have hcast : x = ((k - 1 : ℕ) : ZMod n) ↔ x.val = k - 1 := by
-    rw [← (ZMod.val_injective n).eq_iff, ZMod.val_cast_of_lt (by omega)]
-  simp only [mem_ofPred_eq, mem_singleton_iff, hcast, not_lt]
-  constructor
-  · rintro ⟨hx, hx'⟩
-    rw [ZMod.val_add_one_of_lt (by omega)] at hx'
-    omega
-  · intro hx
-    rw [ZMod.val_add_one_of_lt (by omega)]
-    omega
-
 /-- **An arc is a bottleneck of the lazy walk on the cycle.** Under the uniform law, an arc
 `{x | x.val < k}` of `k < n` points has bottleneck ratio `1 / (2 k)`. For `k = 0` the arc is
 empty and both sides are the junk value `0`. -/
@@ -159,18 +142,12 @@ theorem bottleneckRatioOf_cycleWalk_setOf_val_lt {k : ℕ} (hkn : k < n) :
     (cycleWalk n p).bottleneckRatioOf (uniformOn univ) {x : ZMod n | x.val < k} = 1 / (2 * k) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk₀
   · simp
-  rw [bottleneckRatioOf_cycleWalk, ncard_setOf_val_lt_add_one hk₀ hkn,
-    ZMod.ncard_setOf_val_lt hkn.le, Nat.cast_one]
-
-/-- A nonempty proper subset of the cycle has a point whose right neighbour lies outside it, so
-the count `b(A)` of such points is positive. -/
-private theorem one_le_ncard_setOf_mem_and_add_one_notMem {A : Set (ZMod n)} (hA : A.Nonempty)
-    (hA' : A ≠ univ) : 1 ≤ {x | x ∈ A ∧ x + 1 ∉ A}.ncard := by
-  rw [Nat.one_le_iff_ne_zero, Ne, ncard_eq_zero, ← not_nonempty_iff_eq_empty, not_not]
-  by_contra h
-  refine hA' (ZMod.eq_univ_of_forall_add_one_mem hA fun x hx ↦ ?_)
-  by_contra hx'
-  exact h ⟨x, hx, hx'⟩
+  have hb : {x : ZMod n | x ∈ {y : ZMod n | y.val < k} ∧ x + 1 ∉ {y : ZMod n | y.val < k}} =
+      {((k - 1 : ℕ) : ZMod n)} := by
+    simpa only [mem_ofPred_eq, not_lt] using
+      ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton hk₀ hkn
+  rw [bottleneckRatioOf_cycleWalk, hb, ncard_singleton, ZMod.ncard_setOf_val_lt hkn.le,
+    Nat.cast_one]
 
 /-- Under the uniform law, a set `A` with `0 < π(A) ≤ 1/2` has at most `⌊n/2⌋` points and at
 least one point `x` with `x + 1 ∉ A`, so its bottleneck ratio is at least `1 / (2 ⌊n/2⌋)`. -/
@@ -190,9 +167,10 @@ private theorem one_div_le_bottleneckRatioOf_cycleWalk {A : Set (ZMod n)}
       rw [div_le_iff₀ hn] at h₁
       linarith
     exact_mod_cast this
-  have hb := one_le_ncard_setOf_mem_and_add_one_notMem ((ncard_pos).1 hA₀) fun h ↦ by
+  obtain ⟨x, hx, hx'⟩ := ZMod.exists_mem_add_one_notMem ((ncard_pos).1 hA₀) fun h ↦ by
     rw [h, ncard_univ, Nat.card_zmod] at hA₀ hA₁
     omega
+  have hb : 1 ≤ {x | x ∈ A ∧ x + 1 ∉ A}.ncard := (ncard_pos).2 ⟨x, hx, hx'⟩
   rw [bottleneckRatioOf_cycleWalk]
   have hA₀' : (0 : ℝ) < A.ncard := by exact_mod_cast hA₀
   have hb' : (1 : ℝ) ≤ {x | x ∈ A ∧ x + 1 ∉ A}.ncard := by exact_mod_cast hb

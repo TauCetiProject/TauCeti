@@ -45,6 +45,8 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 * `ZMod.natCast_finRotate`: the cyclic permutation `finRotate n` adds one to the residue.
 * `ZMod.ncard_setOf_val_lt`: for `k ≤ n`, exactly `k` residues have a representative below `k`;
   they form the arc `0, 1, …, k - 1` of the cycle `ZMod n`.
+* `ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton`: for `0 < k < n`, the last point `k - 1`
+  is the only point of that arc whose successor lies outside it.
 -/
 
 public section
@@ -153,5 +155,22 @@ theorem ncard_setOf_val_lt {n k : ℕ} (hk : k ≤ n) : {x : ZMod n | x.val < k}
       simp only [Set.mem_ofPred_eq, val_cast_of_lt (lt_of_lt_of_le (Set.mem_Iio.1 hi) hk)]
     exact hi
   rw [← Set.ncard_image_of_injective _ (val_injective n), himage, Set.ncard_Iio_nat]
+
+/-- For `0 < k < n`, the last point `k - 1` is the only point of the arc `{x | x.val < k}` of
+`ZMod n` whose successor has representative at least `k`, that is, lies outside the arc. -/
+theorem setOf_val_lt_and_le_val_add_one_eq_singleton {n k : ℕ} (hk₀ : 0 < k) (hkn : k < n) :
+    {x : ZMod n | x.val < k ∧ k ≤ (x + 1).val} = {((k - 1 : ℕ) : ZMod n)} := by
+  have : NeZero n := ⟨by omega⟩
+  ext x
+  have hcast : x = ((k - 1 : ℕ) : ZMod n) ↔ x.val = k - 1 := by
+    rw [← (val_injective n).eq_iff, val_cast_of_lt (by omega)]
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, hcast]
+  constructor
+  · rintro ⟨hx, hx'⟩
+    rw [val_add_one_of_lt (by omega)] at hx'
+    omega
+  · intro hx
+    rw [val_add_one_of_lt (by omega)]
+    omega
 
 end ZMod
