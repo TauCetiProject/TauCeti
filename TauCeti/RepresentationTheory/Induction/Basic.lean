@@ -140,6 +140,7 @@ theorem indMap_hom_mk {k : Type u} {G : Type v} {H : Type w}
   simp [indMap]
 
 /-- Morphisms out of an induced representation that agree on the generators `⟦h ⊗ a⟧` are equal. -/
+@[ext]
 theorem ind_hom_ext {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
     {φ : G →* H} {A : Rep.{w'} k G} {B : Rep.{max u w w'} k H} {f g : ind φ A ⟶ B}
     (h : ∀ x a, f.hom (IndV.mk φ A.ρ x a) = g.hom (IndV.mk φ A.ρ x a)) : f = g :=
@@ -147,6 +148,7 @@ theorem ind_hom_ext {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G
 
 /-- Morphisms out of the restriction along `β : H' →* H` of an induced representation that agree on
 the generators `⟦h ⊗ a⟧` are equal. -/
+@[ext]
 theorem res_ind_hom_ext {k : Type u} {G : Type v} {H : Type w} {H' : Type t} [CommRing k]
     [Group G] [Group H] [Group H'] {φ : G →* H} {β : H' →* H} {A : Rep.{w'} k G}
     {B : Rep.{max u w w'} k H'} {f g : res β (ind φ A) ⟶ B}
@@ -167,7 +169,8 @@ theorem indMap_add {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G]
     (φ : G →* H) {A B : Rep.{w'} k G} (f g : A ⟶ B) :
     indMap φ (f + g) = indMap φ f + indMap φ g := by
   ext h a
-  simp [indMap, add_hom]
+  rw [indMap_hom_mk, add_hom, add_hom, IntertwiningMap.coe_add, IntertwiningMap.coe_add,
+    Pi.add_apply, Pi.add_apply, map_add, indMap_hom_mk, indMap_hom_mk]
 
 /-- **Induction along a homomorphism of groups is an additive functor**, the functorial form of
 `Rep.indMap_add`. -/
@@ -182,7 +185,8 @@ theorem indMap_smul {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G
     [Group H] (φ : G →* H) {A B : Rep.{w'} k G} (r : k) (f : A ⟶ B) :
     indMap φ (r • f) = r • indMap φ f := by
   ext h a
-  simp [indMap, smul_hom]
+  rw [indMap_hom_mk, smul_hom, smul_hom, IntertwiningMap.smul_apply, IntertwiningMap.smul_apply,
+    map_smul, indMap_hom_mk]
 
 /-- Induction along a group homomorphism is linear over the coefficient ring. -/
 instance indFunctor_linear {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G]

@@ -447,9 +447,12 @@ section Top
 variable (p : (⊤ : Subgroup L) →* Q) (V : Rep.{max u v v' t w} k (I → Q))
 
 variable (L I) in
-/-- The subgroup `L^I` of `L^I` is the whole group. -/
-private def legwiseTopEquiv : (⊤ : Subgroup L).legwise I ≃* (I → L) :=
-  (MulEquiv.subgroupCongr (Subgroup.pi_top _)).trans Subgroup.topEquiv
+/-- The subgroup `L^I` of `L^I` is the whole group. The underlying homomorphism is the inclusion. -/
+private def legwiseTopEquiv : (⊤ : Subgroup L).legwise I ≃* (I → L) where
+  __ := ((⊤ : Subgroup L).legwise I).subtype
+  invFun l := ⟨l, fun _ _ ↦ Subgroup.mem_top _⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 private theorem compLeft_topEquiv_symm_apply (l : I → L) :
     (p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I l =
