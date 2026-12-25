@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Analysis.Matrix.Frobenius
@@ -43,12 +44,15 @@ terms of the Leibniz rule are products of an `Lᵖ` derivative and a bounded fac
 stays in `G^{1,p}`. At orders `k ≥ 2` the Leibniz rule produces products of intermediate
 derivatives of both factors, and membership of the product in `G^{k,p}` at the critical exponent
 `p = d / k` rests on the Sobolev embeddings of these derivatives; this file treats the product at
-order one. For order two see `TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo`.
+order one. For the critical exponent and every order `k < d` see
+`TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical`.
 
 ## Main declarations
 
 * `ClosedSubgroup.MemWkp.inv`, `ClosedSubgroup.MemWkpLoc.inv`: inverses.
 * `ClosedSubgroup.MemWkp.mul`, `ClosedSubgroup.MemWkpLoc.mul`: products at order one.
+* `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin_of_holderTriple`: the Leibniz rule for bilinear
+  products with Sobolev functions.
 * `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_mul`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_inv`:
   the weak derivatives of products and inverses.
 * `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mul`,
@@ -81,7 +85,7 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The product of two maps with values in `G` almost everywhere has values in `G` almost
 everywhere. -/
-private theorem ae_mul_mem_image {ν : Measure E}
+theorem ae_mul_mem_image {ν : Measure E}
     (h₁ : ∀ᵐ x ∂ν, O₁ x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
     (h₂ : ∀ᵐ x ∂ν, O₂ x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
     ∀ᵐ x ∂ν, (O₁ * O₂) x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
@@ -89,7 +93,7 @@ private theorem ae_mul_mem_image {ν : Measure E}
 
 /-- The inverse of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with its
 conjugate transpose. -/
-private theorem MemWkpLoc.inv_ae_eq_star (h : G.MemWkpLoc k p Ω O μ) :
+theorem MemWkpLoc.inv_ae_eq_star (h : G.MemWkpLoc k p Ω O μ) :
     (fun x => star (O x)) =ᵐ[μ.restrict Ω] O⁻¹ :=
   h.ae_mem.mono fun _ ⟨g, _, hg⟩ => by
     simp only [Pi.inv_apply, ← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
@@ -123,6 +127,26 @@ section WeakDeriv
 -- equal to it but not reducibly so.
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
+/-- **The Leibniz rule for bilinear products with gauge transformations.** Let `1/s + 1/t = 1/r`
+with `r > 1`. If `O ∈ G^{1,s}_loc(Ω)` and `B ∈ W^{1,r}_loc(Ω) ∩ Lᵗ_loc(Ω)` have weak derivatives `D`
+and `DB`, then `L(O, B)` has weak derivative `L(D, B) + L(O, DB)` for every bilinear `L`. -/
+theorem MemWkpLoc.hasWeakFDerivOn_bilin_of_holderTriple {F H : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H] {B : E → F}
+    {r s t : ℝ≥0∞} [ENNReal.HolderTriple s t r] (hr : 1 < r) (h : G.MemWkpLoc 1 s Ω O μ)
+    -- The domain of `L` carries the topology of the norm, as above.
+    (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _) {D DB}
+    (hD : TauCeti.HasWeakFDerivOn μ Ω O D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
+    (hB : TauCeti.MemW1pLoc r Ω B μ) (hBt : TauCeti.MemLpLoc t Ω B μ) :
+    TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
+      L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) :=
+  hD.bilin_of_holderTriple L hr hDB
+    (fun _ _ hKΩ => h.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
+    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
+      ((h.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD) _ hKΩ hK)
+    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1 hBt _ hKΩ hK)
+    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1 (hB.memLpLoc_of_hasWeakFDerivOn hDB) _ hKΩ hK)
+
 /-- **The Leibniz rule in `G^{1,p}_loc`.** For `p > 1`, if `O₁, O₂ ∈ G^{1,p}_loc(Ω)` have weak
 derivatives `D₁` and `D₂`, then `O₁ O₂` has weak derivative `v ↦ (D₁ v) O₂ + O₁ (D₂ v)` on `Ω`.
 This applies to `G^{k,p}_loc(Ω) ⊆ G^{1,p}_loc(Ω)` for every `k ≥ 1`. -/
@@ -136,13 +160,8 @@ theorem MemWkpLoc.hasWeakFDerivOn_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ 
   have hmul : (fun x => mul ℝ (Matrix n n 𝕜) (O₁ x) (O₂ x)) = O₁ * O₂ :=
     funext fun x => by rw [mul_apply', Pi.mul_apply]
   rw [← hmul]
-  exact hD₁.bilin_of_holderTriple (s := p) (t := ∞) (mul ℝ (Matrix n n 𝕜)) hp hD₂
-    (fun _ _ hKΩ => h₁.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
-    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
-      ((h₁.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₁) _ hKΩ hK)
-    (fun _ _ hKΩ => h₂.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
-    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
-      ((h₂.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₂) _ hKΩ hK)
+  exact h₁.hasWeakFDerivOn_bilin_of_holderTriple (t := ∞) hp (mul ℝ (Matrix n n 𝕜)) hD₁ hD₂
+    (h₂.memW1pLoc le_rfl) h₂.memLp_top.memLpLoc
 
 /-- **The weak derivative of the inverse in `G^{1,p}_loc`.** For `p > 1`, if `O ∈ G^{1,p}_loc(Ω)`
 has weak derivative `D`, then `O⁻¹` has weak derivative `v ↦ -O⁻¹ (D v) O⁻¹` on `Ω`. -/

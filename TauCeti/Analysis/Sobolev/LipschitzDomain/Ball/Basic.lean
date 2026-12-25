@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Euclidean.Prod
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Graph
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
@@ -40,6 +41,8 @@ The planar case `E = ℝ` is the disc, whose Sobolev consequences are recorded i
 
 * `TauCeti.isLipschitzDomainWith_ball`: a ball of positive radius is a Lipschitz domain with
   every positive constant.
+* `TauCeti.isLipschitzDomain_ball`: a ball of a real inner product space is a Lipschitz domain, with
+  the orthogonal complement of any unit vector as tangential model.
 * `TauCeti.isLipschitzDomainWith_image_complexBall`, `TauCeti.isLipschitzDomain_complexBall`: a
   disc of `ℂ` is a Lipschitz domain, transported along `Complex.equivRealProdL2`.
 * `TauCeti.exists_contDiff_graph_of_mem_frontier_ball`: at every frontier point a ball is the region
@@ -108,6 +111,19 @@ theorem isLipschitzDomainWith_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 <
       (by simp [hr.ne'])), ?_, he⟩
   simpa using ((hasFDerivAt_sqrt_sub_norm_sq (x := (0 : E)) (a := r ^ 2)
     (by simp [hr.ne'])).const_sub r).fderiv
+
+/-- **Balls are Lipschitz domains.** For a unit vector `ν` of a real inner product space `F`, every
+open ball of `F` is a Lipschitz domain with the tangential model `(ℝ ∙ ν)ᗮ`. For a nonpositive
+radius the ball is empty. -/
+theorem isLipschitzDomain_ball {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (c : F)
+    (r : ℝ) {ν : F} (hν : ‖ν‖ = 1) : (ball c r).IsLipschitzDomain (ℝ ∙ ν)ᗮ := by
+  let e := (lineOrthogonalIsometry ν hν).symm
+  rw [← isLipschitzDomain_image_iff e.toAffineIsometryEquiv,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv, e.image_ball]
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact ((isLipschitzDomainWith_iff _ 1).2 ⟨isOpen_empty, by simp⟩).isLipschitzDomain
+  · exact (isLipschitzDomainWith_ball _ hr one_pos).isLipschitzDomain
 
 /-- The image of a disc of `ℂ` under `Complex.equivRealProdL2` is a ball of the model space
 `WithLp 2 (ℝ × ℝ)`, a Lipschitz domain with constant `1`. For a nonpositive radius the disc is

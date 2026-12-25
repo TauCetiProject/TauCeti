@@ -17,6 +17,9 @@ import Mathlib.Basic.ENNReal.BigOperators
   `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε` exactly when `m < ε * n` in `ℝ`.
 * `ENNReal.one_lt_natCast_div_two_iff`: the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when
   `3 ≤ d`.
+* `ENNReal.one_le_natCast_div_natCast_iff`, `ENNReal.one_lt_natCast_div_natCast_iff`: the quotient
+  `d / a` in `ℝ≥0∞` is at least `1` exactly when `a ≤ d`, for `d ≠ 0`, and exceeds `1` exactly when
+  `a < d`.
 * `ENNReal.sum_natCast_div_natCast_le_ofReal_iff`: for positive natural denominators `d h`, a
   finite sum of quotients `a h / d h` in `ℝ≥0∞` is at most `ofReal θ`, for `θ ≥ 0`, exactly when
   the same sum in `ℝ` is at most `θ`. This reads a weighted order computed in `ℝ≥0∞` back in `ℝ`.
@@ -61,6 +64,17 @@ theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
 theorem one_lt_natCast_div_two_iff {d : ℕ} : (1 : ℝ≥0∞) < d / 2 ↔ 3 ≤ d := by
   rw [ENNReal.lt_div_iff_mul_lt (by simp) (by simp), one_mul]
   exact_mod_cast Nat.lt_iff_add_one_le
+
+/-- For natural numbers `a` and `d ≠ 0`, the quotient `d / a` in `ℝ≥0∞` is at least `1` exactly when
+`a ≤ d`. -/
+theorem one_le_natCast_div_natCast_iff {d a : ℕ} (hd : d ≠ 0) : (1 : ℝ≥0∞) ≤ d / a ↔ a ≤ d := by
+  rw [ENNReal.le_div_iff_mul_le (.inr (by exact_mod_cast hd)) (.inr (by simp)), one_mul,
+    Nat.cast_le]
+
+/-- For natural numbers `a` and `d`, the quotient `d / a` in `ℝ≥0∞` exceeds `1` exactly when
+`a < d`. -/
+theorem one_lt_natCast_div_natCast_iff {d a : ℕ} : (1 : ℝ≥0∞) < d / a ↔ a < d := by
+  rw [ENNReal.lt_div_iff_mul_lt (by simp) (by simp), one_mul, Nat.cast_lt]
 
 /-- For positive natural denominators `d h` and `θ ≥ 0`, a finite sum of quotients `a h / d h` of
 natural numbers is at most `ofReal θ` in `ℝ≥0∞` exactly when it is at most `θ` in `ℝ`. -/

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -25,6 +28,10 @@ and it is bounded, since its values are unitary. For `d ≥ 3` such maps multipl
 * the right Maurer–Cartan form `O;v = (∂ᵥO) O⁻¹` is of class `W^{1,d/2}_loc`;
 * the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
   `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere.
+
+The first two statements are the case `k = 2` of those for `G^{k,d/k}_loc`, `1 ≤ k < d`, in
+`TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical` and
+`TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan`.
 
 The product and adjoint-action statements for a factor of class `W^{1,d/2}_loc` need only
 `O ∈ G^{1,d}_loc(Ω)`, and are stated in that generality. The Maurer–Cartan form takes values in `𝔤`
@@ -119,7 +126,9 @@ theorem MemWkpLoc.hasWeakFDerivOn_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O 
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
       L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) :=
-  hD.bilin_of_finrank L hd hDB (h.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
+  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
+  h.hasWeakFDerivOn_bilin_of_holderTriple (ENNReal.one_lt_natCast_div_two_iff.2 hd) L hD hDB hB
+    hB.memLpLoc_finrank
 
 end Bilin
 
@@ -128,21 +137,8 @@ end Bilin
 theorem MemWkpLoc.mul_of_finrank (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
     (h₂ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
     G.MemWkpLoc 2 (finrank ℝ E / 2) Ω (O₁ * O₂) μ := by
-  have h₁' := h₁.memWkpLoc_one_finrank
-  have h₂' := h₂.memWkpLoc_one_finrank
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
-  obtain ⟨D₁, hD₁, -⟩ := (h₁'.memW1pLoc le_rfl).exists_hasWeakFDerivOn
-  obtain ⟨D₂, hD₂, -⟩ := (h₂'.memW1pLoc le_rfl).exists_hasWeakFDerivOn
-  have hmul := h₁'.mul h₂' hd1
-  -- The derivative `(D₁ ·) O₂ + O₁ (D₂ ·)` is in `W^{1,d/2}_loc`.
-  have hD := (h₂'.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
-    (h₁.memW1pLoc_weakDeriv hD₁)).add (h₁'.memW1pLoc_bilin hd
-      ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) (h₂.memW1pLoc_weakDeriv hD₂))
-  refine memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, hmul.ae_mem⟩
-  exact ((h₁'.hasWeakFDerivOn_mul h₂' hd1 hD₁ hD₂).mono
-    (subset_closure.trans hWΩ)).memWkp_succ (k := 1)
-    (((hmul.memW1pLoc le_rfl).mono_exponent ENNReal.half_le_self).memWkp_one hW hWΩ).memLp
-    (hD.memWkp_one hW hWΩ)
+  simpa only [Nat.cast_ofNat] using MemWkpLoc.mul_of_critical one_le_two hd
+    (by simpa only [Nat.cast_ofNat] using h₁) (by simpa only [Nat.cast_ofNat] using h₂)
 
 /-! ### The Maurer–Cartan form and the adjoint action -/
 
@@ -153,8 +149,10 @@ theorem MemWkpLoc.memW1pLoc_rightMaurerCartan (h : G.MemWkpLoc 2 (finrank ℝ E 
     (hd : 3 ≤ finrank ℝ E) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D x) (O x)⁻¹) μ :=
-  h.memWkpLoc_one_finrank.inv.memW1pLoc_bilin hd
-    ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip (h.memW1pLoc_weakDeriv hD)
+  TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ => by
+    simpa only [Nat.cast_ofNat, Nat.reduceSub] using
+      MemWkpLoc.memWkp_rightMaurerCartan one_le_two hd
+        (by simpa only [Nat.cast_ofNat] using h) hD hW hWΩ
 
 /-- **The adjoint action preserves `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, if
 `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))`, then
@@ -178,18 +176,8 @@ theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O x * B x * (O x)⁻¹) D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O x * DB x v * (O x)⁻¹ +
       (D x v * (O x)⁻¹ * (O x * B x * (O x)⁻¹) - O x * B x * (O x)⁻¹ * (D x v * (O x)⁻¹)) := by
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
-  have hOB := h.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hD hDB hB
-  have key := h.inv.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip
-    (h.hasWeakFDerivOn_inv hd1 hD) hOB
-    (h.memW1pLoc_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hB)
-  filter_upwards [hD'.ae_eq key, h.ae_mem] with x hx hOx v
-  have hinv (M : Matrix n n 𝕜) : (O x)⁻¹ * (O x * M) = M :=
-    Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_det_of_mem_image_coe_matrix hOx)
-  rw [hx]
-  simp only [Pi.inv_apply, add_apply, precompL_apply, precompR_apply, compL_apply, comp_apply,
-    flip_apply, mul_apply', neg_apply, mulLeftRight_apply, Matrix.mul_neg, Matrix.add_mul,
-    Matrix.mul_assoc, hinv]
-  abel
+  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
+  exact h.ae_weakDeriv_conj_of_holderTriple (ENNReal.one_lt_natCast_div_two_iff.2 hd) hB
+    hB.memLpLoc_finrank hD hDB hD'
 
 end ClosedSubgroup
