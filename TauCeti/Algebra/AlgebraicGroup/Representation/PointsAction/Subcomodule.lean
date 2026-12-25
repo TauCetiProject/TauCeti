@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Subcomodules spanned by a subcomodule and a weight vector modulo it
@@ -25,6 +28,8 @@ subspaces for connected solvable groups.
 
 ## Main declarations
 
+* `TauCeti.Comodule.IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation`:
+  base-valued points act semisimply on a completely reducible comodule.
 * `TauCeti.Comodule.basePointsRepresentation_mem_sup_span_singleton`: `N + k v` is stable when
   every base-valued point moves `v` to a multiple of `v` modulo the subcomodule `N`.
 * `LinearMap.BilinForm.IsRefl.exists_subcomodule_gt_le_orthogonal`: an isotropic weight vector
@@ -57,6 +62,18 @@ theorem basePointsRepresentation_mem_sup_span_singleton (N : Subcomodule k H M) 
       simpa only [map_add, map_smul] using add_mem hu (Submodule.smul_mem _ a hw)) m hm
   rw [← sub_add_cancel (basePointsRepresentation (H := H) M g v) (χ g • v)]
   exact Submodule.add_mem_sup (hv g) (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
+
+/-- The base-valued points of a reduced affine group of finite type over an algebraically closed
+field act semisimply on a completely reducible comodule. -/
+theorem IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation [IsAlgClosed k]
+    [Algebra.FiniteType k H] [IsReduced H] (h : IsCompletelyReducible k H M) :
+    Representation.IsSemisimpleRepresentation (basePointsRepresentation (R := k) (H := H) M) where
+  exists_isCompl W := by
+    obtain ⟨Q, hQ⟩ := h.exists_isCompl
+      (Subcomodule.ofBasePointsStable W.toSubmodule fun g _ hm ↦ W.apply_mem_toSubmodule g hm)
+    rw [Subcomodule.ofBasePointsStable_toSubmodule] at hQ
+    exact ⟨⟨Q.toSubmodule, fun g _ hm ↦ basePointsRepresentation_mem Q g hm⟩,
+      Subrepresentation.isCompl_toSubmodule.1 hQ⟩
 
 end Comodule
 

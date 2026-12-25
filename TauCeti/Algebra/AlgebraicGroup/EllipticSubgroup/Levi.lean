@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
+public import TauCeti.GroupTheory.Subgroup.Elliptic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.GroupTheory.Index.Basic
+
+/-!
+# Elliptic subgroups lie in no proper Levi subgroup
+
+Let `J` be an affine group over an infinite field `k`, of any characteristic, and let `N` and `Γ` be
+subgroups of `J(k)` with `Γ` elliptic in `N` (`Subgroup.IsEllipticIn`). Let `λ` be a cocharacter of
+`J` with values in `N`. If `Γ` lies in the Levi subgroup `Z(λ)`, then `Γ` commutes
+with `λ(kˣ)`, so `λ(t)` is central for all `t` in a subgroup of finite index in `kˣ`. A rational
+point that commutes with `λ(t)` for infinitely many `t` lies in `Z(λ)`, so `Z(λ) = J(k)`.
+Over a finite field this can fail: if `J` has finite type, then `J(k)` is finite and every subgroup
+is elliptic.
+
+If `Γ` is moreover completely reducible (`Subgroup.IsGCompletelyReducible`), as the image of a
+semisimple Langlands parameter is, then the same holds for parabolic subgroups: if `P(λ)` contains
+`Γ`, then some Levi subgroup of `P(λ)` contains `Γ`, and `P(λ) = J(k)`. Complete reducibility cannot
+be omitted. The upper triangular matrices in `GL₂(k)` have only scalar centralizers, so they are
+elliptic, but they form a proper parabolic subgroup.
+
+For a Langlands parameter `J` is the `L`-group and `N` is the dual group. The dynamic subgroups
+`P(λ)` and `Z(λ)` of `J` for the cocharacters `λ` of `N` are then the parabolic and Levi subgroups
+of the `L`-group through which a parameter can factor.
+
+## Main results
+
+* `Subgroup.IsEllipticIn.levi_eq_top`: an elliptic subgroup lies in no proper Levi subgroup.
+* `Subgroup.IsEllipticIn.parabolic_eq_top`: a completely reducible elliptic subgroup lies in no
+  proper parabolic subgroup.
+
+## References
+
+* [V. Lafforgue, X. Zhu, *Décomposition au-dessus des paramètres de Langlands
+  elliptiques*](https://arxiv.org/abs/1811.07976), §1.
+* M. Bate, B. Martin, G. Röhrle, *A geometric approach to complete reducibility*, Invent. Math. 161
+  (2005), §§2 and 6.
+-/
+
+public section
+
+open WithConv BialgHom TauCeti TauCeti.Cocharacter
+
+namespace Subgroup
+
+variable {k H : Type*} [Field k] [Infinite k] [CommRing H] [HopfAlgebra k H]
+  {Γ N : Subgroup (WithConv (H →ₐ[k] k))}
+
+/-- **An elliptic subgroup lies in no proper Levi subgroup.** If `Γ` is elliptic in `N` and lies in
+the Levi subgroup `Z(λ)` of a cocharacter `λ` with values in `N`, then `Z(λ)` is the whole group. -/
+theorem IsEllipticIn.levi_eq_top (h : IsEllipticIn Γ N) {l : H →ₐc[k] LaurentPolynomial k}
+    (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ levi k l) : levi k l = ⊤ := by
+  have hcomm : (pointsHom k l).range ≤ centralizer (Γ : Set (WithConv (H →ₐ[k] k))) := by
+    rintro _ ⟨t, rfl⟩
+    exact mem_centralizer_iff.mpr fun γ hγ ↦ (l.commute_pointsHom_of_mem_levi (hΓ hγ) t).eq
+  have := h.finiteIndex_comap_center hcomm hl
+  -- The parameters with central image form a subgroup of finite index in the infinite group `kˣ`.
+  have hinf : ((center (WithConv (H →ₐ[k] k))).comap (pointsHom k l) : Set kˣ).Infinite :=
+    Set.infinite_coe_iff.mp (infinite_of_finiteIndex _)
+  exact eq_top_iff.mpr fun g _ ↦ l.mem_levi_of_infinite_commute_pointsHom <|
+    hinf.mono fun t ht ↦ mem_center_iff.mp (mem_comap.mp ht) g
+
+/-- **A completely reducible elliptic subgroup lies in no proper parabolic subgroup.** If `Γ` is
+completely reducible, elliptic in the normal subgroup `N`, and lies in the parabolic subgroup `P(λ)`
+of a cocharacter `λ` with values in `N`, then `P(λ)` is the whole group. -/
+theorem IsEllipticIn.parabolic_eq_top [N.Normal] (h : IsEllipticIn Γ N)
+    (hΓ' : IsGCompletelyReducible Γ) {l : H →ₐc[k] LaurentPolynomial k}
+    (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ parabolic k l) : parabolic k l = ⊤ := by
+  obtain ⟨p, hp, hpΓ⟩ := isGCompletelyReducible_iff.mp hΓ' l hΓ
+  have hl' : (pointsHom k (l.conjCocharacter p)).range ≤ N := by
+    rintro _ ⟨t, rfl⟩
+    rw [pointsHom_conjCocharacter]
+    exact ‹N.Normal›.conj_mem _ (hl ⟨t, rfl⟩) _
+  rw [← l.parabolic_conjCocharacter_of_mem_parabolic hp, eq_top_iff, ← h.levi_eq_top hl' hpΓ]
+  exact levi_le_parabolic
+
+end Subgroup

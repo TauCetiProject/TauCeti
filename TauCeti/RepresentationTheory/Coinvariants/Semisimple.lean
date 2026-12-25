@@ -20,7 +20,9 @@ kernel `Representation.Coinvariants.ker ρ` is the subspace spanned by the vecto
 `ρ` is semisimple, `V` is spanned by the fixed vectors and the coinvariant kernel
 (`Representation.invariants_sup_coinvariantsKer_eq_top`): the coinvariant kernel is a
 subrepresentation, and each vector `v` of an invariant complement of it is fixed, because
-`ρ g v - v` lies both in the complement and in the kernel.
+`ρ g v - v` lies both in the complement and in the kernel. The sum is direct
+(`Representation.isCompl_invariants_coinvariantsKer`): the vectors `ρ g v - v` lie in every
+invariant complement of the fixed vectors.
 
 For a representation preserving a form, the vectors `ρ g v - v` are orthogonal to the fixed vectors,
 so this splitting is what decomposes a stable subspace along the fixed vectors, as for the fixed
@@ -49,5 +51,21 @@ theorem invariants_sup_coinvariantsKer_eq_top [ρ.IsSemisimpleRepresentation] :
     exact sub_eq_zero.1 h
   rw [eq_top_iff, ← hD'.sup_eq_top, sup_comm]
   exact sup_le_sup_right hDinv _
+
+/-- **A semisimple representation is the direct sum of its fixed vectors and its coinvariant
+kernel.** -/
+theorem isCompl_invariants_coinvariantsKer [ρ.IsSemisimpleRepresentation] :
+    IsCompl ρ.invariants (Coinvariants.ker ρ) := by
+  refine ⟨?_, codisjoint_iff.mpr ρ.invariants_sup_coinvariantsKer_eq_top⟩
+  let I : Subrepresentation ρ :=
+    ⟨ρ.invariants, fun g v hv ↦ by rwa [(mem_invariants ρ v).mp hv g]⟩
+  obtain ⟨D, hD⟩ := exists_isCompl I
+  have hD' := Subrepresentation.isCompl_toSubmodule.2 hD
+  -- The coinvariant kernel lies in the invariant complement `D` of the fixed vectors.
+  refine hD'.disjoint.mono_right (Submodule.span_le.mpr ?_)
+  rintro _ ⟨⟨g, v⟩, rfl⟩
+  obtain ⟨a, ha, d, hd, rfl⟩ := Submodule.mem_sup.mp (hD'.sup_eq_top ▸ Submodule.mem_top (x := v))
+  have ha' : ρ g a = a := ha g
+  simpa [ha'] using sub_mem (D.apply_mem_toSubmodule g hd) hd
 
 end Representation
