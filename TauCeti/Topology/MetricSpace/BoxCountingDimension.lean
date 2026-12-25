@@ -39,6 +39,12 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   frequently) at most `ε ^ (-d)`.
 * `TauCeti.upperBoxDim_le_of_eventually_le_mul`: a bound `N(ε, A) ≤ C ε ^ (-d)` for all small
   `ε > 0`, with a finite constant `C`, gives `upperBoxDim A ≤ d`.
+* `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have this bound at all
+  but finitely many radii `ε = c * r ^ m` of a geometric sequence, with `0 < c` and `0 < r < 1`.
+* `TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`: the first-moment method for random sets. Let
+  `N m` be a.e.-measurable functions of `ω` that almost surely dominate the covering numbers of
+  `A ω` at all but finitely many of these radii. If, for all but finitely many `m`, the mean of
+  `N m` is at most `C ε ^ (-d)` with `ε = c * r ^ m`, then `upperBoxDim (A ω) ≤ d` almost surely.
 * `TauCeti.lowerBoxDim_le_upperBoxDim`.
 * `Set.Finite.upperBoxDim_eq_zero` and `Set.Finite.lowerBoxDim_eq_zero`: finite sets have both
   dimensions zero, although for two points at positive distance the exponent `0` itself does not
@@ -150,6 +156,40 @@ theorem upperBoxDim_le_of_eventually_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d
     filter_upwards [h, ENNReal.eventually_mul_inv_rpow_le hC
       (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))] with ε h₁ h₂
     exact h₁.trans h₂
+
+/-- **Box dimension along a geometric sequence of radii.** If `N(ε, A) ≤ C ε ^ (-d)` for all but
+finitely many of the radii `ε = c * r ^ m`, with `0 < c`, `0 < r < 1` and a finite constant `C`,
+then the upper box-counting dimension of `A` is at most `d`. -/
+theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < c) (hr₀ : 0 < r)
+    (hr₁ : r < 1) {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∀ᶠ m : ℕ in atTop, (coveringNumber (c * r ^ m) A : ℝ≥0∞) ≤
+      C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    upperBoxDim A ≤ d := by
+  obtain ⟨M, hM⟩ := eventually_atTop.1 h
+  refine upperBoxDim_le_of_eventually_le_mul (C := C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ))
+    (ENNReal.mul_ne_top hC (ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg
+      (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hr₀.ne')))) ?_
+  filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hr₀ (M + 1)))] with ε ⟨hε₀, hε⟩
+  -- `ε` lies between two consecutive radii of the sequence.
+  obtain ⟨m, hm₁, hm₂⟩ := exists_nat_pow_near_of_lt_one (x := ε / c) (div_pos hε₀ hc)
+    ((div_lt_iff₀' hc).2 (hε.trans_le (mul_le_mul_right (pow_le_one₀ hr₀.le hr₁.le) c))).le hr₀ hr₁
+  rw [lt_div_iff₀' hc] at hm₁
+  rw [div_le_iff₀' hc] at hm₂
+  have hMm : M ≤ m + 1 := by
+    have hlt := (pow_lt_pow_iff_right_of_lt_one₀ hr₀ hr₁).1
+      (lt_of_mul_lt_mul_left (hm₁.trans hε) hc.le)
+    lia
+  have hinv : ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹ := by
+    rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
+    refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)
+    rw [pow_succ, ← mul_assoc, mul_comm r]
+    gcongr
+  calc (coveringNumber ε A : ℝ≥0∞) ≤ coveringNumber (c * r ^ (m + 1)) A :=
+        ENat.toENNReal_le.2 (coveringNumber_anti hm₁.le)
+    _ ≤ C * ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hM _ hMm
+    _ ≤ C * ((r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹) ^ (d : ℝ) := by gcongr
+    _ = C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ d.coe_nonneg, mul_assoc]
 
 /-- The lower box-counting dimension is at most the upper one. -/
 theorem lowerBoxDim_le_upperBoxDim : lowerBoxDim A ≤ upperBoxDim A :=
@@ -293,6 +333,79 @@ of `A` and `B`. -/
 theorem max_lowerBoxDim_le_lowerBoxDim_union :
     max (lowerBoxDim A) (lowerBoxDim B) ≤ lowerBoxDim (A ∪ B) :=
   max_le (lowerBoxDim_mono Set.subset_union_left) (lowerBoxDim_mono Set.subset_union_right)
+
+/-- The first-moment bound of `ae_upperBoxDim_le_of_lintegral_le_mul` at an exponent `q > d`, for
+which the normalized counts `ε ^ q * N m` have summable means. -/
+private theorem ae_upperBoxDim_le_of_lintegral_le_mul_of_lt {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω}
+    {A : Ω → Set X} {c r : ℝ≥0} (hc : 0 < c) (hr₀ : 0 < r) (hr₁ : r < 1) {N : ℕ → Ω → ℝ≥0∞}
+    (hN : ∀ m, AEMeasurable (N m) μ)
+    (hAN : ∀ᵐ ω ∂μ, ∀ᶠ m in atTop, (coveringNumber (c * r ^ m) (A ω) : ℝ≥0∞) ≤ N m ω)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∀ m, ∫⁻ ω, N m ω ∂μ ≤ C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) {q : ℝ≥0}
+    (hq : d < q) : ∀ᵐ ω ∂μ, upperBoxDim (A ω) ≤ q := by
+  have hε₀ (m : ℕ) : ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (mul_pos hc (pow_pos hr₀ m)).ne'
+  set e : ℝ := q - d
+  have he : 0 < e := sub_pos.2 (NNReal.coe_lt_coe.2 hq)
+  have hmean (m : ℕ) : ∫⁻ ω, ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ^ (q : ℝ) * N m ω ∂μ ≤
+      C * (c : ℝ≥0∞) ^ e * ((r : ℝ≥0∞) ^ e) ^ m := by
+    rw [lintegral_const_mul'' _ (hN m)]
+    calc ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ^ (q : ℝ) * ∫⁻ ω, N m ω ∂μ
+        ≤ ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ^ (q : ℝ) *
+          (C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) := by gcongr; exact h m
+      _ = C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ^ e := by
+        rw [ENNReal.rpow_sub _ _ (hε₀ m) ENNReal.coe_ne_top, div_eq_mul_inv, ENNReal.inv_rpow]
+        ring
+      _ = C * (c : ℝ≥0∞) ^ e * ((r : ℝ≥0∞) ^ e) ^ m := by
+        rw [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.mul_rpow_of_nonneg _ _ he.le,
+          ENNReal.pow_rpow_comm, mul_assoc]
+  have hsum : ∫⁻ ω, ∑' m, ((c * r ^ m : ℝ≥0) : ℝ≥0∞) ^ (q : ℝ) * N m ω ∂μ ≠ ∞ := by
+    rw [lintegral_tsum fun m => (hN m).const_mul _]
+    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hmean)
+    rw [ENNReal.tsum_mul_left]
+    refine ENNReal.mul_ne_top
+      (ENNReal.mul_ne_top hC (ENNReal.rpow_ne_top_of_nonneg he.le ENNReal.coe_ne_top)) ?_
+    rw [ENNReal.tsum_geometric]
+    exact ENNReal.inv_ne_top.2
+      (tsub_pos_of_lt (ENNReal.rpow_lt_one (ENNReal.coe_lt_one_iff.2 hr₁) he)).ne'
+  filter_upwards [hAN, ae_lt_top' (.tsum fun m => (hN m).const_mul _) hsum]
+    with ω hω hfin
+  refine upperBoxDim_le_of_eventually_geometric_le_mul hc hr₀ hr₁ ENNReal.one_ne_top ?_
+  filter_upwards [hω, (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hfin.ne).eventually_le_const
+    one_pos] with m hm hm₁
+  rw [ENNReal.inv_rpow, ← div_eq_mul_inv]
+  refine hm.trans (ENNReal.le_div_iff_mul_le (.inl ?_) (.inl ?_) |>.2 ?_)
+  · exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 (hε₀ m)) ENNReal.coe_ne_top).ne'
+  · exact ENNReal.rpow_ne_top_of_nonneg q.coe_nonneg ENNReal.coe_ne_top
+  · rwa [mul_comm]
+
+/-- **First-moment bound for the box dimension of a random set.** Let `A ω` be a family of sets, and
+let `N m` be a.e.-measurable functions with values in `[0, ∞]` such that, for almost every `ω` and
+all but finitely many `m` (depending on `ω`), `N m ω` is at least the covering number of `A ω` at
+the radius `ε = c * r ^ m`, where `0 < c` and `0 < r < 1`. If the mean of `N m` is at most
+`C * ε ^ (-d)` for all but finitely many `m`, with a finite constant `C`, then almost surely the
+upper box-counting dimension of `A ω` is at most `d`. The covering numbers themselves need not be
+measurable in `ω`. -/
+theorem ae_upperBoxDim_le_of_lintegral_le_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {A : Ω → Set X} {c r : ℝ≥0} (hc : 0 < c) (hr₀ : 0 < r) (hr₁ : r < 1) {N : ℕ → Ω → ℝ≥0∞}
+    (hN : ∀ m, AEMeasurable (N m) μ)
+    (hAN : ∀ᵐ ω ∂μ, ∀ᶠ m in atTop, (coveringNumber (c * r ^ m) (A ω) : ℝ≥0∞) ≤ N m ω)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∀ᶠ m in atTop, ∫⁻ ω, N m ω ∂μ ≤ C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    ∀ᵐ ω ∂μ, upperBoxDim (A ω) ≤ d := by
+  obtain ⟨M, hM⟩ := eventually_atTop.1 h
+  -- Starting the sequence of radii at `c * r ^ M` makes the bound on the means hold throughout.
+  have hr (m : ℕ) : c * r ^ M * r ^ m = c * r ^ (m + M) := by ring
+  have hall := ae_all_iff.2 fun k : ℕ => ae_upperBoxDim_le_of_lintegral_le_mul_of_lt
+    (N := fun m => N (m + M)) (mul_pos hc (pow_pos hr₀ M)) hr₀ hr₁ (fun m => hN (m + M))
+    (hAN.mono fun ω hω => by simpa only [hr] using (tendsto_add_atTop_nat M).eventually hω) hC
+    (fun m => by simpa only [hr] using hM (m + M) (Nat.le_add_left M m)) (q := d + 1 / (k + 1))
+    (lt_add_of_pos_right d (by positivity))
+  filter_upwards [hall] with ω hω
+  have hlim : Tendsto (fun k : ℕ => d + 1 / ((k : ℝ≥0) + 1)) atTop (𝓝 d) := by
+    simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
+  exact ge_of_tendsto' (ENNReal.tendsto_coe.2 hlim) hω
 
 end PseudoEMetricSpace
 
