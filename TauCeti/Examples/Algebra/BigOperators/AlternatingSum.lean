@@ -10,7 +10,6 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Filter.EventuallyConst
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
-import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.SuccPred.Int
 
 /-!
@@ -24,7 +23,8 @@ family over an explicit finite set `s` of degrees.
   unsigned sum is `a + b` for both.
 * The value depends on the family and not on the declared support: the two values above are found
   over every finite set of degrees containing the support.
-* A family with infinite support has no signed sum. For `a ≠ 0`, the signed sums of the constant
+* A family with infinite support has no signed sum
+  (`TauCeti.eventuallyConst_finiteEulerSum_iff`). For `a ≠ 0`, the signed sums of the constant
   family `a` over the intervals `[0, n]` alternate between `a` and `0`, and no value is taken by
   the signed sums over all sufficiently large finite sets of degrees
   (`TauCeti.AlternatingSumExamples.not_eventuallyConst_finiteEulerSum_const`). Mathlib's `finsum`
@@ -47,18 +47,18 @@ variable {G : Type*} [AddCommGroup G]
 every finite set of degrees containing `0` and `1`. -/
 theorem finiteEulerSum_single_zero_add_single_one (a b : G) {s : Finset ℤ} (hs : {0, 1} ⊆ s) :
     finiteEulerSum (Pi.single 0 a + Pi.single 1 b) s = a - b := by
-  rw [← finiteEulerSum_eq_of_eq_zero (s := {0, 1}) _ (fun n _ hn ↦ by simp_all)
-    fun n hn hns ↦ absurd (hs hn) hns]
-  simp [finiteEulerSum_def, sub_eq_add_neg]
+  rw [Pi.add_def, finiteEulerSum_add, finiteEulerSum_single (hs (by simp)),
+    finiteEulerSum_single (hs (by simp))]
+  simp [sub_eq_add_neg]
 
 /-- The family with value `a` in degree `1` and `b` in degree `2` has signed sum `b - a`, over
 every finite set of degrees containing `1` and `2`: moving a family by one degree changes the sign
 of its signed sum. -/
 theorem finiteEulerSum_single_one_add_single_two (a b : G) {s : Finset ℤ} (hs : {1, 2} ⊆ s) :
     finiteEulerSum (Pi.single 1 a + Pi.single 2 b) s = b - a := by
-  rw [← finiteEulerSum_eq_of_eq_zero (s := {1, 2}) _ (fun n _ hn ↦ by simp_all)
-    fun n hn hns ↦ absurd (hs hn) hns]
-  simp [finiteEulerSum_def, Int.negOnePow_even 2 even_two, neg_add_eq_sub]
+  rw [Pi.add_def, finiteEulerSum_add, finiteEulerSum_single (hs (by simp)),
+    finiteEulerSum_single (hs (by simp))]
+  simp [Int.negOnePow_even 2 even_two, neg_add_eq_sub]
 
 /-- Without the signs, the two families have the same sum `a + b`. -/
 example (a b : G) :
@@ -85,12 +85,8 @@ theorem finiteEulerSum_const_Icc (a : G) (n : ℕ) :
 `a` do not have a common value over all sufficiently large finite sets of degrees. -/
 theorem not_eventuallyConst_finiteEulerSum_const {a : G} (ha : a ≠ 0) :
     ¬ EventuallyConst (finiteEulerSum fun _ ↦ a) atTop := by
-  rw [(atTop_basis (α := Finset ℤ)).eventuallyConst_iff]
-  rintro ⟨s, -, hs⟩
-  obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset s
-  have h := hs _ (Set.mem_Ici.2 (Finset.subset_insert n s)) s Set.self_mem_Ici
-  rw [finiteEulerSum_insert _ hn, add_eq_right] at h
-  rcases Int.units_eq_one_or n.negOnePow with hu | hu <;> simp [hu, ha] at h
+  rw [eventuallyConst_finiteEulerSum_iff, Function.support_const ha]
+  exact Set.infinite_univ
 
 /-- Mathlib's `finsum` of the signed constant family is `0` for every `a`, although for `a ≠ 0` the
 family has no signed sum (`not_eventuallyConst_finiteEulerSum_const`). -/
