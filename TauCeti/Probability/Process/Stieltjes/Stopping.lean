@@ -67,15 +67,8 @@ theorem stieltjesMeasureOfMono_stopIndicator [OrderBot ι] [CompactIccSpace ι]
     {τ : Ω → WithTop ι} {ω : Ω} (hA_mono : Monotone (A · ω)) (hA_rc : IsRightContinuous (A · ω)) :
     stieltjesMeasureOfMono (stopIndicator τ A · ω)
       = (stieltjesMeasureOfMono (A · ω)).restrict {t | (t : WithTop ι) ≤ τ ω} := by
-  have h_mono : Monotone (stopIndicator τ A · ω) := by
-    rw [stopIndicator_def]
-    exact hA_mono.stoppedProcess_indicator _
-  have h_rc : IsRightContinuous (stopIndicator τ A · ω) :=
-    prop_stopIndicator_of_prop continuous_const.isRightContinuous
-      (fun _ _ _ hf ↦ hf.comp_monotone (monotone_id.min monotone_const)
-        (continuous_id.min continuous_const).isRightContinuous) hA_rc
-  refine (h_mono.eq_stieltjesMeasureOfMono_of_measure_Ioc h_rc (fun a b hab ↦ ?_)
-    (Measure.absolutelyContinuous_of_le Measure.restrict_le_self
+  refine (hA_mono.stopIndicator.eq_stieltjesMeasureOfMono_of_measure_Ioc hA_rc.stopIndicator
+    (fun a b hab ↦ ?_) (Measure.absolutelyContinuous_of_le Measure.restrict_le_self
       (stieltjesMeasureOfMono_botSet _))).symm
   rw [Measure.restrict_apply measurableSet_Ioc]
   rcases le_or_gt (τ ω) a with ha | ha
@@ -129,14 +122,15 @@ theorem doleansMeasureOfMono_stopIndicator [OrderBot ι] [CompactIccSpace ι] {�
         = stieltjesMeasureOfMono (A · ω)
           ((fun t ↦ (t, ω)) ⁻¹' (C ∩ {p | (p.1 : WithTop ι) ≤ τ p.2})) := by
     rw [stieltjesMeasureOfMono_stopIndicator (hA_mono ω) (hA_rc ω),
-      restrict_apply (measurable_prodMk_right hC)]
-    rfl
+      restrict_apply (measurable_prodMk_right hC), preimage_inter,
+      preimage_ofPred_eq (p := fun p : ι × Ω ↦ (p.1 : WithTop ι) ≤ τ p.2)]
   have hA_stop : Measurable fun ω ↦ stieltjesMeasureOfMono (stopIndicator τ A · ω) := by
     refine measurable_of_measurable_coe _ fun s hs ↦ ?_
     have h := Kernel.measurable_kernel_prodMk_left (κ := stieltjesKernelOfMono A)
       (measurable_swap ((measurable_fst hs).inter hD))
-    simp only [stieltjesKernelOfMono_apply hA'] at h
-    exact (funext (h_section _ (measurable_fst hs)) : _ = _) ▸ h
+    simp_rw [stieltjesMeasureOfMono_stopIndicator (hA_mono _) (hA_rc _), restrict_apply hs]
+    simpa only [stieltjesKernelOfMono_apply hA', preimage_inter, preimage_preimage,
+      preimage_ofPred_eq, Prod.fst_swap, Prod.snd_swap, preimage_id'] using h
   ext C hC
   rw [restrict_apply hC, doleansMeasureOfMono_apply hA_stop hC,
     doleansMeasureOfMono_apply hA' (hC.inter hD)]
@@ -153,7 +147,7 @@ theorem doleansMeasureOfMono_eq_iSup_inter (A : ι → Ω → ℝ) {τ : ℕ →
       = ⨆ n, P.doleansMeasureOfMono A (S ∩ {p | (p.1 : WithTop ι) ≤ τ n p.2}) := by
   refine le_antisymm ?_ (iSup_le fun n ↦ measure_mono inter_subset_left)
   let G : Set Ω := {ω | Monotone (τ · ω) ∧ Tendsto (τ · ω) atTop (𝓝 ⊤)}
-  have hG : P Gᶜ = 0 := hτ_mono.and hτ_top
+  have hG : P Gᶜ = 0 := mem_ae_iff.1 (hτ_mono.and hτ_top)
   -- on `G` the stochastic intervals increase to the whole time set
   let D (n : ℕ) : Set (ι × Ω) := S ∩ {p | (p.1 : WithTop ι) ≤ τ n p.2} ∩ univ ×ˢ G
   have hD_mono : Monotone D := fun n m hnm p hp ↦

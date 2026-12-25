@@ -54,9 +54,9 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   Hence `E[∫ H dA] = E[∫ H dB]` for predictable `H`, nonnegative
   (`Martingale.lintegral_lintegral_stieltjesMeasureOfMono_eq`) or integrable
   (`Martingale.integral_integral_stieltjesMeasureOfMono_eq`).
-* `MeasureTheory.martingale_sub_iff_trim_doleansMeasureOfMono_eq`: conversely, if `A` and `B` are
-  moreover adapted and `A ⊥ - B ⊥` is integrable, then `A - B` is a martingale as soon as the
-  Doléans measures agree on predictable sets.
+* `MeasureTheory.StronglyAdapted.martingale_sub_iff_integrable_and_trim_doleansMeasureOfMono_eq`:
+  conversely, if `A` and `B` are moreover adapted and `A ⊥ - B ⊥` is integrable, then `A - B` is a
+  martingale as soon as the Doléans measures agree on predictable sets.
 
 ## Provenance
 
@@ -511,7 +511,7 @@ theorem martingale_sub_of_trim_doleansMeasureOfMono_eq
 /-- If `A` and `B` are adapted with nondecreasing right-continuous paths and `A` has integrable
 increments, then `A - B` is a martingale if and only if `A ⊥ - B ⊥` is integrable and the Doléans
 measures of `A` and `B` agree on the predictable σ-algebra. -/
-theorem martingale_sub_iff_trim_doleansMeasureOfMono_eq
+theorem StronglyAdapted.martingale_sub_iff_integrable_and_trim_doleansMeasureOfMono_eq
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω))
     (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
