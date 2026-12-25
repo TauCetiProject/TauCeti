@@ -85,16 +85,18 @@ the integrand `F η G (ζ - η)`, weighted by `(1 + ‖ζ‖) ^ M`, is bounded b
 theorem exists_one_add_norm_pow_mul_norm_mul_le {F G : E → ℂ} {A B : ℝ} {k : ℕ}
     (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
     (hGk : ∀ θ, ‖G θ‖ ≤ B * (1 + ‖θ‖) ^ k) {U₁ U₂ : Set E}
-    (hF : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
-    (hG : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
+    (hF : ∀ N : ℕ, ∃ C, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
+    (hG : ∀ N : ℕ, ∃ C, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
     (hc : 0 < c) (hΓ : ∀ ζ ∈ Γ, ∀ η, (η ∈ U₁ → ζ - η ∉ U₂ ∧ c * ‖ζ‖ ≤ ‖ζ - η‖) ∧
       (ζ - η ∈ U₂ → c * ‖ζ‖ ≤ ‖η‖)) (M d : ℕ) :
     ∃ D, ∀ ζ ∈ Γ, ∀ η, (1 + ‖ζ‖) ^ M * ‖F η * G (ζ - η)‖ * ((1 + ‖η‖) ^ d * (1 + ‖ζ - η‖) ^ d) ≤
       D * ((1 + ‖η‖) ^ d + (1 + ‖ζ - η‖) ^ d) := by
   have hA : 0 ≤ A := by simpa using (norm_nonneg _).trans (hFk 0)
   have hB : 0 ≤ B := by simpa using (norm_nonneg _).trans (hGk 0)
-  obtain ⟨CF, hCF0, hCF⟩ := hF (M + k + d)
-  obtain ⟨CG, hCG0, hCG⟩ := hG (M + k + d)
+  obtain ⟨CF, hCF0, hCF⟩ : ∃ C ≥ 0, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ (M + k + d) * ‖F η‖ ≤ C :=
+    (hF _).elim fun C h ↦ ⟨max C 0, le_max_right C 0, fun η hη ↦ (h η hη).trans (le_max_left C 0)⟩
+  obtain ⟨CG, hCG0, hCG⟩ : ∃ C ≥ 0, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ (M + k + d) * ‖G θ‖ ≤ C :=
+    (hG _).elim fun C h ↦ ⟨max C 0, le_max_right C 0, fun θ hθ ↦ (h θ hθ).trans (le_max_left C 0)⟩
   set c' := min c 1
   have hc' : 0 < c' := lt_min hc one_pos
   set L := (1 + c'⁻¹) ^ k * c'⁻¹ ^ M
@@ -148,8 +150,8 @@ and whenever `ζ - η ∈ U₂`, `η` is comparable to `ζ`. -/
 theorem exists_one_add_norm_pow_mul_norm_integral_mul_le {F G : E → ℂ} {A B : ℝ} {k : ℕ}
     (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
     (hGk : ∀ θ, ‖G θ‖ ≤ B * (1 + ‖θ‖) ^ k) {U₁ U₂ : Set E}
-    (hF : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
-    (hG : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
+    (hF : ∀ N : ℕ, ∃ C, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
+    (hG : ∀ N : ℕ, ∃ C, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
     (hc : 0 < c) (hΓ : ∀ ζ ∈ Γ, ∀ η, (η ∈ U₁ → ζ - η ∉ U₂ ∧ c * ‖ζ‖ ≤ ‖ζ - η‖) ∧
       (ζ - η ∈ U₂ → c * ‖ζ‖ ≤ ‖η‖)) (M : ℕ) :
     ∃ C, ∀ ζ ∈ Γ, (1 + ‖ζ‖) ^ M * ‖∫ η, F η * G (ζ - η) ∂μ‖ ≤ C := by

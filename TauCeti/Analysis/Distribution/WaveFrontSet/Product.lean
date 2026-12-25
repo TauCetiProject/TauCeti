@@ -434,10 +434,10 @@ private theorem isMicrolocallySmoothAt_cutoffProduct_of_notMem_add {φ : 𝓓(Ω
   exact TauCeti.exists_one_add_norm_pow_mul_norm_integral_mul_le (k := max kS kT)
     (fun η ↦ (hA η).trans (mul_le_mul_of_nonneg_left (hpow (le_max_left _ _) η) hA0))
     (fun θ ↦ (hB θ).trans (mul_le_mul_of_nonneg_left (hpow (le_max_right _ _) θ) hB0))
-    (fun N ↦ exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
-      hU₁.isClosed_compl hcU₁ hdS N)
-    (fun N ↦ exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
-      hU₂.isClosed_compl hcU₂ hdT N) hc hgeom M
+    (fun N ↦ (exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
+      hU₁.isClosed_compl hcU₁ hdS N).imp fun _ h ↦ h.2)
+    (fun N ↦ (exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
+      hU₂.isClosed_compl hcU₂ hdT N).imp fun _ h ↦ h.2) hc hgeom M
 
 /-- **The wave front set of a cut-off product, for closed cones.** Let `Γ₁` and `Γ₂` be closed
 sets of frequencies, closed under multiplication by positive reals and without opposite nonzero
