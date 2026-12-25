@@ -408,6 +408,15 @@ theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
       jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
 
+open scoped TensorProduct in
+/-- For any commutative `R`-algebra `S`, base change on jets sends `jet f ⊗ s` to the jet of
+the coefficientwise image of `f` multiplied by `C s`. -/
+theorem tensorXPowAlgEquiv_jet_tmul {S : Type*} [CommRing S] [Algebra R S] (f : R⟦X⟧) (s : S) :
+    AdjoinRoot.tensorXPowAlgEquiv R S N (jet R N f ⊗ₜ[R] s) =
+      jet S N (C s * map (algebraMap R S) f) := by
+  rw [map_mul, jet_C]
+  simp only [jet_apply, AdjoinRoot.tensorXPowAlgEquiv_mk_tmul, map_mul, trunc_map, AdjoinRoot.mk_C]
+
 /-- **Uniqueness of the infinite Euler factorization.** Two infinite Euler denominator products
 agree exactly when their coordinates agree at every positive index. -/
 theorem tprodOneSubCMulXPow_eq_iff {a b : ℕ → R} :
