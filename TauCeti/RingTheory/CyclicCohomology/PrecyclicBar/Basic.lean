@@ -254,6 +254,7 @@ def barContraction : Homotopy (𝟙 (precyclicBar R A).barComplex) 0 :=
 variable {R A}
 
 /-- The contraction of the bar complex inserts the unit in front of a pure tensor. -/
+@[simp]
 lemma barContraction_hom_tprod (n : ℕ) (a : Fin (n + 1) → A) :
     ((barContraction R A).hom n (n + 1)).hom (tprod R a) = tprod R (Fin.cons (1 : A) a) := by
   rw [barContraction, Homotopy.mkChainComplex_hom_succ]

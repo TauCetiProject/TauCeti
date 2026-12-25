@@ -156,7 +156,7 @@ lemma homologyZeroEquiv_homologyMap_precyclicBarMatrixTrace
       cyclicQuotientMatrixTrace R A ι (precyclicBar.homologyZeroEquiv R (Matrix ι ι A) y) :=
   precyclicBar.homologyZeroEquiv_homologyMap _ _
     (fun x ↦ by
-      rw [precyclicBarMatrixTrace.app_zero_tprod, precyclicBar.objZeroEquiv_tprod,
+      rw [precyclicBarMatrixTrace.app_zero_tprod, TensorPower.oneEquiv_tprod,
         cyclicQuotientMatrixTrace_mk]) y
 
 variable {ι} [DecidableEq ι] (r : ι)
