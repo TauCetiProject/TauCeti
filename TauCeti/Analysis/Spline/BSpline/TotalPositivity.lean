@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.ZeroBlock
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # Total positivity of the B-spline collocation matrix
@@ -59,7 +60,6 @@ block forces the minor to vanish (`Matrix.det_eq_zero_of_card_lt_card_add_card`)
 * `TauCeti.det_bSpline_collocation_ne_zero_iff`: the Schoenberg–Whitney theorem.
 * `TauCeti.forall_existsUnique_sum_mul_bSpline_eq_iff`: spline interpolation at the sites is
   uniquely solvable for all data if and only if the Schoenberg–Whitney condition holds.
-  `TauCeti.existsUnique_sum_mul_bSpline_eq` is the "if" direction, for given data.
 
 ## References
 
@@ -237,7 +237,8 @@ private theorem boehm_left_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
   have hxu' : x ≤ u := hxu.elim le_of_lt fun h ↦ h.1.le
   have ht' := monotone_insertKnot ht (Ico_subset_Icc_self hu)
   rcases le_or_gt (i + k) l with hil | hil
-  · refine ⟨(boehmWeight_pos_iff ht hu.2).2 (Or.inl hil), bSpline_pos_of_lt_or_le ht' k i ?_ ?_⟩
+  · refine ⟨by rw [boehmWeight_of_add_le t u hil]; exact one_pos,
+      bSpline_pos_of_lt_or_le ht' k i ?_ ?_⟩
     · rcases (show i + k + 1 ≤ l ∨ i + k + 1 = l + 1 by omega) with h | h
       · rwa [insertKnot_of_le t u h]
       · rw [h, insertKnot_self_add_one]
@@ -248,8 +249,9 @@ private theorem boehm_left_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
       linarith [ht (show l + 1 ≤ i by omega), hu.2]
     have hk : t (l + 1) ≤ t (i + k) := ht (by omega)
     have htix : t i < x := hx₂.resolve_right fun h ↦ by linarith [hu.2]
-    refine ⟨(boehmWeight_pos_iff ht hu.2).2 (Or.inr (htix.trans_le hxu')),
-      bSpline_pos_of_lt_or_le ht' k i ?_ (Or.inl ?_)⟩
+    refine ⟨?_, bSpline_pos_of_lt_or_le ht' k i ?_ (Or.inl ?_)⟩
+    · rw [boehmWeight_of_le_of_lt t u hil' hil]
+      exact div_pos (by linarith) (by linarith [hu.2])
     · rw [insertKnot_add_one_of_lt t u hil]
       linarith [hu.2]
     · rwa [insertKnot_of_le t u hil']
@@ -268,8 +270,16 @@ private theorem boehm_right_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
   have hl : l < i + k + 1 := by
     by_contra h
     linarith [ht (show i + k + 1 ≤ l by omega), hu.1]
-  refine ⟨sub_pos.2 ((boehmWeight_lt_one_iff ht hu.2).2 (by omega)),
-    bSpline_pos_of_lt_or_le ht' k (i + 1) ?_ ?_⟩
+  refine ⟨sub_pos.2 ?_, bSpline_pos_of_lt_or_le ht' k (i + 1) ?_ ?_⟩
+  · rcases lt_or_ge l (i + 1) with h | h
+    · rw [boehmWeight_of_lt t u h]
+      exact one_pos
+    · rw [boehmWeight_of_le_of_lt t u h (by omega)]
+      have h₁ : t (i + 1) ≤ u := (ht h).trans hu.1
+      have h₂ : u < t (i + 1 + k) := by
+        rw [show i + 1 + k = i + k + 1 by omega]
+        linarith
+      exact (div_lt_one (by linarith)).2 (by linarith)
   · rw [show i + 1 + k + 1 = i + k + 1 + 1 by omega, insertKnot_add_one_of_lt t u hl]
     exact hx₁
   · rcases lt_or_ge (l + 1) (i + 1) with h | h
@@ -410,17 +420,8 @@ theorem forall_existsUnique_sum_mul_bSpline_eq_iff (ht : Monotone t) (k N : ℕ)
   have hA (c y : Fin N → ℝ) : (∀ r, ∑ j, c j * bSpline t k j (τ r) = y r) ↔ A.mulVec c = y := by
     simp [A, funext_iff, Matrix.mulVec, dotProduct, mul_comm]
   simp only [hA]
-  rw [← Function.bijective_iff_existsUnique, ← det_bSpline_collocation_ne_zero_iff ht k N hτ,
-    ← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
-  exact ⟨fun h ↦ Matrix.mulVec_surjective_iff_isUnit.1 h.2, fun h ↦
-    ⟨Matrix.mulVec_injective_iff_isUnit.2 h, Matrix.mulVec_surjective_iff_isUnit.2 h⟩⟩
-
-/-- **Spline interpolation** (Schoenberg–Whitney). For a nondecreasing knot sequence and strictly
-increasing sites `τ 0 < ⋯ < τ (N - 1)` with `N_{r,k}(τ r) ≠ 0` for every `r`, and for all data
-`y`, exactly one spline `∑_{j < N} c_j N_{j,k}` takes the value `y r` at `τ r` for every `r`. -/
-theorem existsUnique_sum_mul_bSpline_eq (ht : Monotone t) (k N : ℕ) {τ : Fin N → ℝ}
-    (hτ : StrictMono τ) (h : ∀ r : Fin N, bSpline t k r (τ r) ≠ 0) (y : Fin N → ℝ) :
-    ∃! c : Fin N → ℝ, ∀ r, ∑ j, c j * bSpline t k j (τ r) = y r :=
-  (forall_existsUnique_sum_mul_bSpline_eq_iff ht k N hτ).2 h y
+  rw [← Function.bijective_iff_existsUnique, ← Matrix.mulVec_injective_iff_bijective_of_card_eq rfl,
+    Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact det_bSpline_collocation_ne_zero_iff ht k N hτ
 
 end TauCeti
