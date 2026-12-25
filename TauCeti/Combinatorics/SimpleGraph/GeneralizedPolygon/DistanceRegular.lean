@@ -117,39 +117,6 @@ theorem isDistanceRegular (hP : G.IsGeneralizedPolygon m) {k : ℕ} (hG : G.IsRe
 
 /-! ### Counting at distance `2` -/
 
-/-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` with a property
-`p` that `y` lacks split along the neighbours of `y`, since two vertices at distance `2` have a
-unique common neighbour. Only the neighbours with a property `q` contribute, when `p z` forces `q`
-on the common neighbour of `y` and `z`. -/
-private lemma card_dist_eq_two_and (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m) (y : V)
-    (p q : V → Prop) [DecidablePred p] [DecidablePred q] (hy : ¬p y)
-    (hpq : ∀ L z, G.Adj y L → G.Adj L z → p z → q L) :
-    #{z | G.dist y z = 2 ∧ p z} = ∑ L with G.Adj y L ∧ q L, #{z | G.Adj L z ∧ p z} := by
-  classical
-  let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hP.colorable.some
-  have hyz {L z : V} (hL : G.Adj y L) (hz : G.Adj L z) (hp : p z) : G.dist y z = 2 :=
-    c.dist_eq_two_of_adj (fun h ↦ hy (h ▸ hp)) hL hz.symm
-  rw [← card_biUnion]
-  · congr 1
-    ext z
-    simp only [mem_filter, mem_univ, true_and, mem_biUnion]
-    constructor
-    · rintro ⟨hz, hp⟩
-      obtain ⟨L, hyL, hzL⟩ := exists_adj_of_dist_eq_two hz
-      exact ⟨L, ⟨hyL, hpq L z hyL hzL.symm hp⟩, hzL.symm, hp⟩
-    · rintro ⟨L, ⟨hyL, -⟩, hLz, hp⟩
-      exact ⟨hyz hyL hLz hp, hp⟩
-  · intro L hL L' hL' hne
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hL hL'
-    rw [Function.onFun, Finset.disjoint_left]
-    intro z hz hz'
-    simp only [mem_filter, mem_univ, true_and] at hz hz'
-    have h2 := hyz hL.1 hz.1 hz.2
-    refine hne (eq_of_adj_of_dist_add_one_eq (x := y) hz.1 hz'.1
-      (by rw [dist_eq_one_iff_adj.2 hL.1, h2]) (by rw [dist_eq_one_iff_adj.2 hL'.1, h2]) ?_)
-    rw [h2]
-    exact hP.two_mul_lt_egirth (by omega)
-
 /-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` that are two
 steps closer to `x` correspond to the neighbours of `y` one step closer to `x`. -/
 private lemma card_dist_eq_two_dist_add_two_eq (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
