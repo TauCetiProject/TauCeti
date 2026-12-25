@@ -109,25 +109,16 @@ theorem isOpenMap_Ad [IsKilling ℝ (LeftInvariantDerivation I G)] :
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace H G
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  -- `Int(𝔤)` is the identity component of `Aut(𝔤)`, which contains the exponentials of all
-  -- derivations, a neighbourhood of `1`; so it is open.
-  have hopen : IsOpen (adjointGroup ℝ (LeftInvariantDerivation I G) :
-      Set (LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G)) := by
-    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
-      (LieDerivation.range_normedExp_mem_nhds_one _) ?_)
-    rw [adjointGroup_eq_connectedComponentOfOne,
-      ← LieDerivation.closure_range_normedExp_eq_connectedComponentOfOne]
-    exact Subgroup.subset_closure
   -- Restrict `Ad` to a σ-compact open subgroup `U`. Its image contains the exponentials
-  -- `Ad (lieExp X) = e^{ad X}`, hence `Int(𝔤)`, so it is an open, hence closed, subgroup, and the
-  -- open mapping theorem applies.
+  -- `Ad (lieExp X) = e^{ad X}`, hence the open subgroup `Int(𝔤)`, so it is an open, hence closed,
+  -- subgroup, and the open mapping theorem applies.
   obtain ⟨U, -, hU⟩ := isSigmaCompact_empty.exists_openSubgroup (G := G)
   have : SigmaCompactSpace U := isSigmaCompact_iff_sigmaCompactSpace.mp hU
   set f := (Ad (I := I) (G := G)).comp (U : Subgroup G).subtype
   have hrange : IsOpen (f.range : Set (LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆
       LeftInvariantDerivation I G)) := by
     refine Subgroup.isOpen_mono (adjointGroup_le_iff.mpr fun X ↦
-      ⟨⟨lieExp X, ?_⟩, X.Ad_lieExp_eq_normedExp⟩) hopen
+      ⟨⟨lieExp X, ?_⟩, X.Ad_lieExp_eq_normedExp⟩) (isOpen_adjointGroup _)
     exact Subgroup.connectedComponentOfOne_le_of_isOpen U.isOpen
       (lieExp_mem_connectedComponent_one X)
   have hclosed : IsClosed (Set.range f) := by
