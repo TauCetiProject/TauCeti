@@ -5,26 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Nat
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Order.Grade.FlagVector
-import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Fintype.Shrink
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # The linear and affine spans of the flag h-vectors of Eulerian posets
 
-A finite bounded graded poset is *Eulerian* if `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all `s ≤ t`,
-where `ρ` is the grade. The flag h-vector of an Eulerian poset of rank `n` is regarded here as the
-function on finite sets of naturals that is `β(S)` for `S ⊆ {1, …, n - 1}` and `0` for every other
-`S`. The set of these functions is `TauCeti.eulerianFlagHVectors n`. Bayer and Billera determined
-the dimensions of its linear span and of its affine span over `ℚ`.
+A finite bounded graded poset is *Eulerian* (`TauCeti.IsEulerian`) if `μ(s, t) = (-1)^(ρ(t) - ρ(s))`
+for all `s ≤ t`, where `ρ` is the grade. The flag h-vector of an Eulerian poset of rank `n` is
+regarded here as the function on finite sets of naturals that is `β(S)` for `S ⊆ {1, …, n - 1}` and
+`0` for every other `S`. The set of these functions is `TauCeti.eulerianFlagHVectors n`. Bayer and
+Billera determined the dimensions of its linear span and of its affine span over `ℚ`.
 
 This file shows that the two dimensions determine each other: the linear span has exactly one more
 dimension than the affine span. Every vector in the set has the value `1` at `∅`, so the affine span
@@ -65,16 +64,15 @@ public section
 
 namespace TauCeti
 
-open Finset IncidenceAlgebra
+open Finset
 
 /-- The flag h-vectors of the Eulerian posets of rank `n`, as functions on the finite sets of
-naturals: the value at `S` is `β(S)` if `S ⊆ {1, …, n - 1}` and `0` otherwise. A finite bounded
-graded poset is Eulerian if `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ` is the grade.
-The posets range over `Type`; by `flagH_mem_eulerianFlagHVectors` this loses no vectors. -/
+naturals: the value at `S` is `β(S)` if `S ⊆ {1, …, n - 1}` and `0` otherwise. The posets range
+over `Type`; by `flagH_mem_eulerianFlagHVectors` this loses no vectors. -/
 def eulerianFlagHVectors (n : ℕ) : Set (Finset ℕ → ℚ) :=
   {v | ∃ (P : Type) (_ : PartialOrder P) (_ : Fintype P) (_ : DecidableEq P)
       (_ : LocallyFiniteOrder P) (_ : BoundedOrder P) (_ : GradeMinOrder ℕ P),
-      (∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)) ∧ grade ℕ (⊤ : P) = n ∧
+      IsEulerian P ∧ grade ℕ (⊤ : P) = n ∧
         v = fun S => if S ⊆ Ioo 0 n then (flagH P S : ℚ) else 0}
 
 /-- A function is in `eulerianFlagHVectors n` if and only if it is the flag h-vector, extended by
@@ -83,7 +81,7 @@ theorem mem_eulerianFlagHVectors_iff {n : ℕ} {v : Finset ℕ → ℚ} :
     v ∈ eulerianFlagHVectors n ↔
       ∃ (P : Type) (_ : PartialOrder P) (_ : Fintype P) (_ : DecidableEq P)
         (_ : LocallyFiniteOrder P) (_ : BoundedOrder P) (_ : GradeMinOrder ℕ P),
-        (∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)) ∧ grade ℕ (⊤ : P) = n ∧
+        IsEulerian P ∧ grade ℕ (⊤ : P) = n ∧
           v = fun S => if S ⊆ Ioo 0 n then (flagH P S : ℚ) else 0 := by
   rw [eulerianFlagHVectors, Set.mem_ofPred_eq]
 
@@ -91,7 +89,7 @@ theorem mem_eulerianFlagHVectors_iff {n : ℕ} {v : Finset ℕ → ℚ} :
 poset can be in any universe. -/
 theorem flagH_mem_eulerianFlagHVectors {P : Type*} [PartialOrder P] [DecidableEq P]
     [LocallyFiniteOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)) :
+    (hP : IsEulerian P) :
     (fun S => if S ⊆ Ioo 0 (grade ℕ (⊤ : P)) then (flagH P S : ℚ) else 0) ∈
       eulerianFlagHVectors (grade ℕ (⊤ : P)) := by
   have : Finite P := .of_locallyFiniteOrder_of_boundedOrder
@@ -110,8 +108,8 @@ theorem flagH_mem_eulerianFlagHVectors {P : Type*} [PartialOrder P] [DecidableEq
   have htop : grade ℕ (⊤ : Shrink.{0} P) = grade ℕ (⊤ : P) := by rw [← he, e.map_top]
   refine mem_eulerianFlagHVectors_iff.2
     ⟨Shrink.{0} P, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, fun s t hst => ?_, htop, ?_⟩
-  · rw [← e.mu_map, hP _ _ (e.monotone hst), he, he]
+      inferInstance, isEulerian_def.2 fun s t hst => ?_, htop, ?_⟩
+  · rw [← e.mu_map, hP.mu_eq ℤ (e.monotone hst), he, he]
   · simp only [e.flagH_eq he]
 
 variable {n : ℕ} {v : Finset ℕ → ℚ}
@@ -132,14 +130,12 @@ largest set of grades. This is `(-1)^n μ(⊥, ⊤)`. -/
 theorem apply_Ioo_of_mem_eulerianFlagHVectors (hv : v ∈ eulerianFlagHVectors n) :
     v (Ioo 0 n) = 1 := by
   obtain ⟨P, _, _, _, _, _, _, hP, rfl, rfl⟩ := mem_eulerianFlagHVectors_iff.1 hv
-  simp [← neg_one_pow_mul_mu_eq_flagH_Ioo, hP ⊥ ⊤ bot_le, ← mul_pow]
+  simp [← neg_one_pow_mul_mu_eq_flagH_Ioo, hP.mu_eq ℤ (bot_le (a := ⊤)), ← mul_pow]
 
 /-- There are Eulerian posets of every rank `n`, for example the boolean algebra of the subsets of
 an `n`-element set. -/
 theorem eulerianFlagHVectors_nonempty (n : ℕ) : (eulerianFlagHVectors n).Nonempty := by
-  have h := flagH_mem_eulerianFlagHVectors (P := Finset (Fin n)) fun s t hst => by
-    rw [Finset.mu_eq_neg_one_pow_card_sdiff hst, card_sdiff_of_subset hst, Finset.grade_eq,
-      Finset.grade_eq]
+  have h := flagH_mem_eulerianFlagHVectors (isEulerian_finset (Fin n))
   rw [Finset.grade_eq, Finset.top_eq_univ, Finset.card_univ, Fintype.card_fin] at h
   exact ⟨_, h⟩
 
@@ -162,12 +158,8 @@ instance finiteDimensional_span_eulerianFlagHVectors (n : ℕ) :
     FiniteDimensional ℚ (Submodule.span ℚ (eulerianFlagHVectors n)) := by
   let ext := Function.ExtendByZero.linearMap ℚ ℚ ((↑) : (Ioo 0 n).powerset → Finset ℕ)
   refine Submodule.finiteDimensional_of_le (S₂ := ext.range) (Submodule.span_le.2 fun v hv => ?_)
-  refine ⟨fun S => v S, funext fun S => ?_⟩
-  rw [Function.ExtendByZero.linearMap_apply]
-  by_cases hS : S ∈ (Ioo 0 n).powerset
-  · exact Subtype.val_injective.extend_apply _ _ ⟨S, hS⟩
-  · rw [Function.extend_apply' _ _ _ fun ⟨T, hT⟩ => hS (hT ▸ T.property), Pi.zero_apply,
-      apply_eq_zero_of_mem_eulerianFlagHVectors hv (mt mem_powerset.2 hS)]
+  exact (Function.ExtendByZero.mem_range_linearMap_iff ℚ).2 fun S hS =>
+    apply_eq_zero_of_mem_eulerianFlagHVectors hv fun h => hS ⟨⟨S, mem_powerset.2 h⟩, rfl⟩
 
 /-- The affine span of the flag h-vectors of the Eulerian posets of rank `n` does not contain `0`:
 every element of it has the value `1` at the empty set. -/
