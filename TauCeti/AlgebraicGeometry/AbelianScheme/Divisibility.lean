@@ -34,7 +34,7 @@ Both rest on the same two facts. Every homomorphism commutes with multiplication
 a homomorphism factors exactly when it kills its kernel
 (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero`).
 Over a field these are `TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_mulBy_eq_iff`
-and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.eq_one_of_zpow_eq_one_of_isIsogeny`.
+and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.hasUniqueRoots`.
 
 Integers divisible by a residue characteristic are not covered on positive-dimensional fibres,
 where surjectivity of multiplication by `n` goes through the theorem of the cube.

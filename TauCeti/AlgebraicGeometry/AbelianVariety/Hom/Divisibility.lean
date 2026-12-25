@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Quotient
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
@@ -32,7 +33,8 @@ every homomorphism commutes with multiplication by `n`, factoring `f` through `[
 is the same as dividing it by `n`. When `n ≠ 0`, multiplication by `n` is an isogeny
 (`AbelianVariety.isIsogeny_mulBy`), hence surjective, in every characteristic of `K`.
 
-When `[n]` is moreover étale, `A[n]` is étale over `K`, so a morphism out of it is determined by
+When `[n]` is étale, it is an isogeny (`AbelianVariety.isIsogeny_mulBy_of_etale`), and `A[n]` is
+étale over `K`, so a morphism out of it is determined by
 its points with values in a separably closed field (`hom_ext_of_etale_of_isSepClosed`). Then
 divisibility by `n` is detected on the geometric `n`-torsion points alone. This is the input for
 detecting divisibility of homomorphisms on Tate modules.
@@ -45,8 +47,7 @@ detecting divisibility of homomorphisms on Tate modules.
   points with values in every scheme over `K`.
 * `AbelianVariety.existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_ne_zero` and
   `AbelianVariety.existsUnique_comp_mulBy_eq_iff_of_ne_zero`: both criteria when `n ≠ 0`.
-* `AbelianVariety.existsUnique_comp_mulBy_eq_iff_of_etale`: if `[n]` is surjective and étale,
-  the criterion with `A[n]` tested on points with values in a separably closed field.
+* `AbelianVariety.existsUnique_comp_mulBy_eq_iff_of_etale`: if `[n]` is étale, the criterion with `A[n]` tested on points with values in a separably closed field.
 
 ## References
 
@@ -112,18 +113,18 @@ theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_ne_zero {n : ℤ
   exact existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one f
 
 /-- **Torsion detects divisibility, on geometric points.** Let multiplication by `n` on `A` be
-surjective and étale, as it is when `n` is nonzero in `K` (Milne 2008, Theorem 7.2), and let
+étale, as it is when `n` is nonzero in `K` (Milne 2008, Theorem 7.2), and let
 `Ω` be a separably closed field containing `K`. A homomorphism `f : A ⟶ B` is `n` times a
 unique homomorphism `h`, that is `f = h ≫ [n]`, if and only if `f` sends each `Ω`-valued point
 `x` of `A` with `x ^ n = 1` to the unit. Without étaleness this fails: a supersingular elliptic
 curve in characteristic `p` has no nonzero geometric `p`-torsion point, yet its identity is not
 `p` times an endomorphism. -/
 theorem existsUnique_comp_mulBy_eq_iff_of_etale {n : ℤ} (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-    [Algebra K Ω] [Surjective (Hom.toSchemeHom (mulBy A n))]
-    [Etale (Hom.toSchemeHom (mulBy A n))] (f : A ⟶ B) :
+    [Algebra K Ω] [Etale (Hom.toSchemeHom (mulBy A n))] (f : A ⟶ B) :
     (∃! h : A ⟶ B, h ≫ mulBy B n = f) ↔
       ∀ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
         x ^ n = 1 → x ≫ Hom.toOverHom f = 1 := by
+  have := (isIsogeny_mulBy_of_etale A n).surjective
   refine ⟨fun hf x ↦ (existsUnique_comp_mulBy_eq_iff f).mp hf _ x, fun hf ↦ ?_⟩
   rw [existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one]
   -- The torsion scheme is étale over `K`, so it suffices to test on its `Ω`-valued points.

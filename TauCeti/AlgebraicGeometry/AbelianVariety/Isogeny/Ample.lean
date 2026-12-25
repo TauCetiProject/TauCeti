@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 
@@ -28,8 +30,9 @@ When `n` is nonzero in `K` this also follows from the tangent space
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_ne_zero`). The point here is the
 characteristic `p` of `K`, where multiplication by `p` acts as zero on the tangent space.
 
-Consequently, multiplication by a nonzero integer is the zero homomorphism exactly on abelian
-varieties of dimension zero. Further consequences, that homomorphism groups are torsion-free and
+Consequently, the scheme-theoretic `n`-torsion `A[n]`, the kernel of `[n]`, is finite over `K` for
+every nonzero `n`, and multiplication by a nonzero integer is the zero homomorphism exactly on
+abelian varieties of dimension zero. Further consequences, that homomorphism groups are torsion-free and
 that torsion detects divisibility, are in `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion`
 and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility`.
 
@@ -37,6 +40,8 @@ and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility`.
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`: multiplication by every nonzero
   integer is an isogeny on every abelian variety.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_torsion_hom`: for `n ≠ 0`, `A[n]` is finite
+  over `K`.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_ne_one`: in positive dimension it is not the
   zero homomorphism.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_eq_one_iff_dim_eq_zero`: for `n ≠ 0`,
@@ -72,6 +77,17 @@ theorem isIsogeny_mulBy (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0) :
     exact LineBundleClass.isFinite_zpow_id_left_of_isAmple hc
       (LineBundleClass.cubeClass_eq_one c) hn
   exact isIsogeny_of_isFinite _ le_rfl
+
+/-- **The `n`-torsion is finite** for every nonzero integer `n`, in every characteristic of `K`:
+`A[n]` is the kernel of the isogeny `[n]`, the base change of a finite morphism along the zero
+section. -/
+theorem isFinite_torsion_hom (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0) :
+    IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
+  have := (isIsogeny_mulBy A hn).isFinite
+  rw [GroupScheme.torsion_eq_kernel]
+  refine MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left _) ?_
+  rw [forget₂Grp_map_intCast, Grp.ofHom_hom_hom]
+  exact ‹IsFinite (Hom.toSchemeHom (mulBy A n))›
 
 /-- On an abelian variety of nonzero dimension, multiplication by a nonzero integer is not the
 zero homomorphism, written `1`: it is an isogeny, which the zero homomorphism is not in positive

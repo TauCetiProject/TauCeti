@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
@@ -60,7 +61,7 @@ nonzero in `K`, the group of points of `A` over the separable closure killed by 
 theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy (A.Points (SeparableClosure K)) n) = deg (mulBy A n) := by
   let G := CommGrp.mk A.toOver
-  have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
+  have := A.isFinite_torsion_hom (n := n) (by rintro rfl; exact hn Int.cast_zero)
   have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero G hn
   -- The `n`-torsion of the geometric points is the kernel of the `n`-th power map on the points
   -- of `A` above `x`, which has as many elements as the rank of the finite étale `A[n]`.
