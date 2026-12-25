@@ -32,7 +32,9 @@ gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a,
 and `(c, d)`. For `Im(ω₂ / ω₁) < 0`, `PeriodPair.weilPairing_coordinates_of_im_neg`
 gives the inverse value. For `τ` in the upper half-plane, the frame `(τ / N, 1 / N)`
 has rows `(0, 1)` and `(1, 0)` in the basis `(1, τ)`. In the basis `(τ, 1)` the rows
-are reversed, so the determinant and the orientation both change sign.
+are reversed, so the determinant and the orientation both change sign. In that basis the
+pairing is `exp(2π i / N)` exactly when the determinant is `1` modulo `N`
+(`UpperHalfPlane.weilPairing_periodPair_eq_exp_iff`).
 
 The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma represents
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
@@ -213,7 +215,26 @@ theorem weilPairing_periodPair_standard :
       cexp (2 * π * I / N) := by
   simpa using τ.weilPairing_periodPair N 1 0 0 1
 
-/-- Reversing the lattice frame inverts the distinguished root of unity. -/
+/-- **The determinant criterion for the Weil pairing.** In the ordered basis `(τ, 1)`, the
+division points of `m = aτ + b` and `l = cτ + d` have Weil pairing `ζ_N = exp(2π i / N)` exactly
+when `ad - bc ≡ 1 mod N`. -/
+theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
+  have hζ := isPrimitiveRoot_exp N (NeZero.ne N)
+  have h : cexp (2 * π * I * (a * d - b * c) / N) = cexp (2 * π * I / N) ^ (a * d - b * c) := by
+    rw [← exp_intCast_mul]
+    push_cast
+    ring_nf
+  have h₁ : cexp (2 * π * I / N) ^ (a * d - b * c) / cexp (2 * π * I / N) =
+      cexp (2 * π * I / N) ^ (a * d - b * c - 1) := by
+    rw [zpow_sub₀ (exp_ne_zero _) (a * d - b * c) 1, zpow_one]
+  rw [weilPairing_periodPair, h, ← div_eq_one_iff_eq (exp_ne_zero _), h₁, hζ.zpow_eq_one_iff_dvd,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one, sub_eq_zero]
+
+
 @[simp]
 theorem weilPairing_periodPair_standard_swap :
     (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
