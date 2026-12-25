@@ -205,6 +205,34 @@ end DiagonalizableGroup
 
 namespace SlopeProtorus
 
+section Bialgebra
+
+variable [Field E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H] {σ : L →ₐ[E] L}
+  {b : WithConv (H →ₐ[E] L)} {π : L}
+
+attribute [local instance] Comodule.baseChange
+
+/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
+not `0`, then `q r` is an integer. Here `l` is regarded as a homomorphism from the diagonalizable
+group with character group `ℤ`. -/
+private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0) (hσπ : σ π = π)
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {r : ℚ}
+    {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+    (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h)) (q : ℚ) :
+    (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q ≤
+      DiagonalizableGroup.weightSpace (L ⊗[E] H)
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l).toCoalgHom
+          (ofAdd ⌊q * r⌋) := by
+  rw [← BialgHom.cocharacterWeightSpace_def,
+    cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
+  by_cases hq : (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊥
+  · exact hq ▸ bot_le
+  · rw [← weightSpace_newtonHom H hπ hσπ h] at hq
+    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
+    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
+
+end Bialgebra
+
 variable {A A' : Type*} [Field E] [Field L] [Algebra E L] [CommSemiring H] [HopfAlgebra E H]
   [CommSemiring A] [Algebra E A] [CommSemiring A'] [Algebra E A'] {σ : L →ₐ[E] L}
   {b : WithConv (H →ₐ[E] L)} {π : L} (hπ : π ≠ 0) (hσπ : σ π = π)
@@ -309,42 +337,6 @@ variable {r : ℚ} {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
 attribute [local instance] Comodule.baseChange
 
-variable (V : Type*) [AddCommMonoid V] [Module E V] [Comodule E H V]
-
-include hl in
-/-- If `l = r ν_b`, the vectors of weight `m` for `l` are the sums of vectors of slopes `q` with
-`q r = m`. -/
-theorem cocharacterWeightSpace_eq_iSup_slopeSpace (m : ℤ) :
-    l.cocharacterWeightSpace (L ⊗[E] V) m =
-      ⨆ (q : ℚ) (_ : q * r = m), (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
-  rw [cocharacterWeightSpace_eq_iSup_weightSpace _ hl]
-  simp only [weightSpace_newtonHom]
-
-include hl in
-/-- If `l = r ν_b` with `r ≠ 0`, the vectors of weight `m` for `l` are the vectors of slope
-`m / r`. -/
-theorem cocharacterWeightSpace_eq_slopeSpace (hr : r ≠ 0) (m : ℤ) :
-    l.cocharacterWeightSpace (L ⊗[E] V) m =
-      (Comodule.semilinearEndOfPoint V σ b).slopeSpace π (m / r) := by
-  rw [cocharacterWeightSpace_eq_of_character_one_comp_eq _ hr hl, weightSpace_newtonHom]
-
-include hl in
-/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
-not `0`, then `q r` is an integer. Here `l` is regarded as a homomorphism from the diagonalizable
-group with character group `ℤ`. -/
-private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (q : ℚ) :
-    (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q ≤
-      DiagonalizableGroup.weightSpace (L ⊗[E] H)
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l).toCoalgHom
-          (ofAdd ⌊q * r⌋) := by
-  rw [← BialgHom.cocharacterWeightSpace_def,
-    cocharacterWeightSpace_eq_iSup_slopeSpace hπ hσπ h hl]
-  by_cases hq : (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊥
-  · exact hq ▸ bot_le
-  · rw [← weightSpace_newtonHom H hπ hσπ h] at hq
-    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
-    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
-
 variable (A) in
 /-- **The homomorphism to the `σ`-centralizer given by a cocharacter `l = r ν_b`**, on points. For
 a cocharacter `l` of `G` over `L` which is a multiple `r ν_b`, this is the homomorphism
@@ -375,10 +367,10 @@ theorem coe_cocharacterCentralizerHom_apply (u : Aˣ) :
             (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).symm.toBialgHom u)) := by
   rw [cocharacterCentralizerHom_apply, DiagonalizableGroup.coe_sigmaCentralizerHom_apply]
 
-variable {V} in
 /-- For a representation `V` of `G`, the value of `cocharacterCentralizerHom` at `u` acts on the
 image in `(A ⊗[E] L) ⊗[E] V` of a vector of weight `m` for `l` by the scalar `u ^ m`. -/
-theorem endOfPoint_cocharacterCentralizerHom (u : Aˣ) {m : ℤ} {v : L ⊗[E] V}
+theorem endOfPoint_cocharacterCentralizerHom {V : Type*} [AddCommMonoid V] [Module E V]
+    [Comodule E H V] (u : Aˣ) {m : ℤ} {v : L ⊗[E] V}
     (hv : v ∈ l.cocharacterWeightSpace (L ⊗[E] V) m) :
     Comodule.endOfPoint V
         (cocharacterCentralizerHom A hπ hσπ h hl u : WithConv (H →ₐ[E] A ⊗[E] L)).ofConv
@@ -446,7 +438,7 @@ theorem newtonCentralizerHom_pow {n : ℕ}
   obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
     ((Submodule.ne_bot_iff _).2 ⟨v, slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hv, hv₀⟩)
   have hvm : v ∈ l.cocharacterWeightSpace (L ⊗[E] H) m := by
-    rw [cocharacterWeightSpace_eq_iSup_slopeSpace hπ hσπ h hl]
+    rw [cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
     exact Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem hm.symm hv)
   have hqm : ofAdd q ^ n = (ofAdd 1 : Multiplicative ℚ) ^ m := by
     rw [← ofAdd_nsmul, ← ofAdd_zsmul, nsmul_eq_mul, zsmul_one, hm, mul_comm]

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -69,6 +70,9 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
   an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_one_tmul_of_isGroupLikeElem`: if a character `χ` of `G` satisfies
   `σ(u) χ(b) u⁻¹ = π ^ m` for some `u ≠ 0`, then `χ ∘ ν_b` is the character of slope `m`.
+* `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_slopeSpace`,
+  `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_slopeSpace`: the weight spaces of a cocharacter
+  `r ν_b` in terms of slope spaces, for any `r` and for `r ≠ 0`.
 
 ## References
 
@@ -307,6 +311,32 @@ theorem newtonHom_one_tmul_of_isGroupLikeElem {x : H} (hx : IsGroupLikeElem E x)
     refine (Submodule.smul_mem_iff _ hu).1 (LinearMap.mem_slopeSpace_intCast_of_apply_eq ?_)
     simp [Comodule.endOfPoint_tmul, hx.comul_eq_tmul_self, hm, TensorProduct.smul_tmul']
   simp [newtonHom_apply_of_mem hπ hσπ h hmem, hx.counit_eq_one]
+
+section Cocharacter
+
+variable {r : ℚ} {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+  (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h))
+
+include hl in
+variable (V) in
+/-- If `l = r ν_b`, the vectors of weight `m` for `l` are the sums of vectors of slopes `q` with
+`q r = m`. -/
+theorem cocharacterWeightSpace_eq_iSup_slopeSpace (m : ℤ) :
+    l.cocharacterWeightSpace (L ⊗[E] V) m =
+      ⨆ (q : ℚ) (_ : q * r = m), (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
+  rw [cocharacterWeightSpace_eq_iSup_weightSpace _ hl]
+  simp only [weightSpace_newtonHom]
+
+include hl in
+variable (V) in
+/-- If `l = r ν_b` with `r ≠ 0`, the vectors of weight `m` for `l` are the vectors of slope
+`m / r`. -/
+theorem cocharacterWeightSpace_eq_slopeSpace (hr : r ≠ 0) (m : ℤ) :
+    l.cocharacterWeightSpace (L ⊗[E] V) m =
+      (Comodule.semilinearEndOfPoint V σ b).slopeSpace π (m / r) := by
+  rw [cocharacterWeightSpace_eq_of_character_one_comp_eq _ hr hl, weightSpace_newtonHom]
+
+end Cocharacter
 
 end Bialgebra
 
