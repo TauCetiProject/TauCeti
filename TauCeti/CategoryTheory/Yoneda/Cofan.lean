@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryFan
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 
@@ -18,6 +19,9 @@ cofan of the family `X` therefore corepresents `FunctorToTypes.pi F`. The coprod
 special case of the coproduct cofan. For a constant family, `FunctorToTypes.pi` is the functor of
 `I`-indexed tuples of values of one functor.
 
+For two functors `F` and `G` corepresented by `X` and `Y`, a colimit binary cofan of `X` and `Y`
+corepresents the categorical product `F ⨯ G` in the same way.
+
 ## Main results
 
 * `CategoryTheory.Functor.CorepresentableBy.cofan`: if each `F i` is corepresented by `X i` and
@@ -28,6 +32,9 @@ special case of the coproduct cofan. For a constant family, `FunctorToTypes.pi` 
   morphism out of `c.pt` induced by the morphisms that classify the entries.
 * `CategoryTheory.Functor.CorepresentableBy.coproduct`: the corollary for the coproduct `∐ X`,
   with the lemmas `coproduct_homEquiv_apply` and `coproduct_homEquiv_symm_apply`.
+* `CategoryTheory.Functor.CorepresentableBy.binaryCofan`: if `F` and `G` are corepresented by `X`
+  and `Y` and `c` is a colimit binary cofan of `X` and `Y`, then `F ⨯ G` is corepresented by
+  `c.pt`, with the lemmas `binaryCofan_homEquiv_apply` and `binaryCofan_homEquiv_symm_apply`.
 -/
 
 public section
@@ -97,6 +104,43 @@ theorem coproduct_homEquiv_symm_apply [HasCoproduct X] {A : C} (x : ∀ i, (F i)
   -- injection `c.inj i` is `Sigma.ι X i`, and the inverse of the bijection of `cofan` is
   -- `Cofan.IsColimit.desc`. So the goal is the factorization of the `i`-th injection.
   exact Cofan.IsColimit.fac (coproductIsCoproduct X) _ i
+
+section Binary
+
+variable {F G : C ⥤ Type w} {X Y : C} (e₁ : F.CorepresentableBy X) (e₂ : G.CorepresentableBy Y)
+  (c : BinaryCofan X Y) (hc : IsColimit c)
+
+/-- If `F` is corepresented by `X`, `G` is corepresented by `Y` and `c` is a colimit binary cofan
+of `X` and `Y`, then the product `F ⨯ G` is corepresented by the point of `c`. -/
+noncomputable def binaryCofan : (F ⨯ G).CorepresentableBy c.pt where
+  homEquiv {A} :=
+    { toFun f := FunctorToTypes.prodMk (e₁.homEquiv (c.inl ≫ f)) (e₂.homEquiv (c.inr ≫ f))
+      invFun z := BinaryCofan.IsColimit.desc hc
+        (e₁.homEquiv.symm ((prod.fst : F ⨯ G ⟶ F).app A z))
+        (e₂.homEquiv.symm ((prod.snd : F ⨯ G ⟶ G).app A z))
+      left_inv f := BinaryCofan.IsColimit.hom_ext hc (by simp) (by simp)
+      right_inv z := FunctorToTypes.prod_ext' _ _ _ _ _ (by simp) (by simp) }
+  homEquiv_comp g f := by
+    simp only [Equiv.coe_fn_mk, FunctorToTypes.map_prodMk, ← homEquiv_comp, Category.assoc]
+
+/-- The pair of a morphism `f : c.pt ⟶ A` consists of the values of `F` and `G` that `c.inl ≫ f`
+and `c.inr ≫ f` classify. -/
+@[simp]
+theorem binaryCofan_homEquiv_apply {A : C} (f : c.pt ⟶ A) :
+    (binaryCofan e₁ e₂ c hc).homEquiv f =
+      FunctorToTypes.prodMk (e₁.homEquiv (c.inl ≫ f)) (e₂.homEquiv (c.inr ≫ f)) :=
+  (rfl)
+
+/-- The inverse of the classifying bijection of `binaryCofan e₁ e₂ c hc` is the morphism out of
+`c.pt` that classifies both components of the pair. -/
+@[simp]
+theorem binaryCofan_homEquiv_symm_apply {A : C} (z : (F ⨯ G).obj A) :
+    (binaryCofan e₁ e₂ c hc).homEquiv.symm z = BinaryCofan.IsColimit.desc hc
+      (e₁.homEquiv.symm ((prod.fst : F ⨯ G ⟶ F).app A z))
+      (e₂.homEquiv.symm ((prod.snd : F ⨯ G ⟶ G).app A z)) :=
+  (rfl)
+
+end Binary
 
 end Functor.CorepresentableBy
 
