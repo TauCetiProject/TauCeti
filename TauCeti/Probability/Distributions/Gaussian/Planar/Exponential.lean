@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # An exponential mixture estimate for Gaussian perimeter comparisons
@@ -27,45 +27,25 @@ open Real
 
 namespace TauCeti.Probability
 
-/-- An exponential lying below the line `1 - s` at a right endpoint `a > 0` stays below it on
-`[0, a]`, by convexity. -/
-private theorem exp_neg_mul_le_one_sub_of_le {a c p : ℝ} (ha : 0 < a)
-    (hend : exp (-(c * a)) ≤ 1 - a) (hp : 0 ≤ p) (hpa : p ≤ a) :
-    exp (-(c * p)) ≤ 1 - p := by
-  have hc := exp_mul_le_add_mul ha ⟨hp, hpa⟩ (-c)
-  simp only [mul_zero, exp_zero, zero_mul, sub_zero, neg_mul, mul_one, div_self ha.ne'] at hc
-  have hslope : (exp (-(c * a)) - 1) / a * p ≤ -p := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ ha]
-    nlinarith [mul_le_mul_of_nonneg_left hend hp]
-  linarith
-
 private theorem one_le_one_sub_mul_exp_planar {p : ℝ} (hp : 0 < p) (hp₂ : p ≤ 1 / 2) :
     1 ≤ (1 - p) * exp (4 * p / (π + 2 * (p - 1) * p)) := by
   have hD : 0 < π + 2 * (p - 1) * p := by
     nlinarith [pi_gt_three, sq_nonneg (p - 1 / 2)]
-  -- Rational slopes let the quadratic Taylor bound certify both chord endpoints.
-  obtain ⟨c, hc, hs⟩ : ∃ c : ℝ, exp (-(c * p)) ≤ 1 - p ∧
-      c * p ≤ 4 * p / (π + 2 * (p - 1) * p) := by
-    rcases le_or_gt p (1 / 3) with hp₃ | hp₃
-    · have he : exp (-(5 / 4 * (1 / 3) : ℝ)) ≤ 1 - 1 / 3 := by
-        rw [exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]
-        nlinarith [quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 5 / 4 * (1 / 3))]
-      refine ⟨5 / 4, exp_neg_mul_le_one_sub_of_le (by norm_num) he hp.le hp₃, ?_⟩
-      rw [le_div_iff₀ hD]
-      have hprod : 2 * (p - 1) * p ≤ 0 := by nlinarith
-      nlinarith [mul_nonneg hp.le (by linarith [pi_lt_d2] : 0 ≤ 16 / 5 - π)]
-    · have he : exp (-(22 / 15 * (1 / 2) : ℝ)) ≤ 1 - 1 / 2 := by
-        rw [exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]
-        nlinarith [quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 22 / 15 * (1 / 2))]
-      refine ⟨22 / 15, exp_neg_mul_le_one_sub_of_le (by norm_num) he hp.le hp₂, ?_⟩
-      rw [le_div_iff₀ hD]
-      have hprod : 2 * (p - 1) * p ≤ -(4 / 9) := by nlinarith
-      nlinarith [mul_nonneg hp.le (by linarith [pi_lt_d2] : 0 ≤ 30 / 11 - (π - 4 / 9))]
-  calc
-    1 = exp (-(c * p)) * exp (c * p) := by rw [← exp_add, neg_add_cancel, exp_zero]
-    _ ≤ (1 - p) * exp (c * p) := by gcongr
-    _ ≤ (1 - p) * exp (4 * p / (π + 2 * (p - 1) * p)) :=
-      mul_le_mul_of_nonneg_left (exp_le_exp.2 hs) (by linarith)
+  have hp₁ : 0 < 1 - p := by linarith
+  -- After clearing denominators, the quadratic remainder bound for `-log (1 - p)` suffices.
+  have hpoly : (2 - p) * (π + 2 * (p - 1) * p) ≤ 8 * (1 - p) := by
+    nlinarith [mul_le_mul_of_nonneg_left pi_lt_d2.le (by linarith : 0 ≤ 2 - p),
+      mul_nonneg hp.le (sub_nonneg.2 hp₂), mul_nonneg (sq_nonneg p) (sub_nonneg.2 hp₂)]
+  have hfrac : p + p ^ 2 / (2 * (1 - p)) ≤ 4 * p / (π + 2 * (p - 1) * p) := by
+    calc
+      p + p ^ 2 / (2 * (1 - p)) = p * (2 - p) / (2 * (1 - p)) := by field_simp; ring
+      _ ≤ 4 * p / (π + 2 * (p - 1) * p) := by
+        rw [div_le_div_iff₀ (by positivity) hD]
+        nlinarith [mul_le_mul_of_nonneg_left hpoly hp.le]
+  have hexp := (neg_log_one_sub_le_iff (by linarith)).1 <|
+    (sub_le_iff_le_add'.1 (neg_log_one_sub_sub_le hp.le (by linarith))).trans hfrac
+  rw [exp_neg, le_sub_comm, inv_le_iff_one_le_mul₀ (exp_pos _)] at hexp
+  exact hexp
 
 /-- The exponential-mixture estimate of Latała–Oleszkiewicz, Lemma 10:
 for `0 < p ≤ 1/2` and `0 ≤ z`,
