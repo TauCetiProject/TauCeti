@@ -33,6 +33,8 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph` : the quadratic form of `L(Pₘ₊₁)` is the
   sum of the squares of the `m` consecutive differences.
+- `SimpleGraph.strictMonoOn_two_sub_two_mul_cos` : the values `2 - 2 cos (π j / n)` increase
+  strictly with `j ≤ n`.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 - `SimpleGraph.algebraicConnectivity_pathGraph` : `a(Pₙ) = 2 - 2 cos (π / n)` for `n ≥ 2`.
 - `SimpleGraph.card_filter_lapEigenvalues_pathGraph_lt` : exactly `j` Laplacian eigenvalues of
@@ -163,17 +165,17 @@ theorem dotProduct_mulVec_lapMatrix_pathGraph {R : Type*} [Ring R] {m : ℕ} (x 
   refine sum_congr rfl fun k _ ↦ ?_
   rw [Sym2.lift_mk, ← neg_sub, neg_sq]
 
-/-- The path Laplacian values `2 - 2 cos (π j / n)` are strictly increasing in `j < n`, since
+/-- The path Laplacian values `2 - 2 cos (π j / n)` are strictly increasing in `j ≤ n`, since
 `cos` is strictly antitone on `[0, π]`. -/
-private lemma strictMonoOn_lapPathValue {n : ℕ} :
-    StrictMonoOn (fun j : ℕ => 2 - 2 * cos (π * j / n)) (Set.Iio n) := by
+theorem strictMonoOn_two_sub_two_mul_cos (n : ℕ) :
+    StrictMonoOn (fun j : ℕ => 2 - 2 * cos (π * j / n)) (Set.Iic n) := by
   intro a ha b hb hab
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hb
-  have hI : ∀ k : ℕ, k < n → π * k / n ∈ Set.Icc 0 π := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_lt_of_lt hab).trans_le hb
+  have hI : ∀ k : ℕ, k ≤ n → π * k / n ∈ Set.Icc 0 π := by
     intro k hk
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ hn0]
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk.le
+    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk
     exact (mul_le_mul_iff_right₀ pi_pos).2 hk'
   have hangle : π * a / n < π * b / n := by
     rw [div_lt_div_iff_of_pos_right hn0]
@@ -194,7 +196,8 @@ theorem lapSpectrum_pathGraph (n : ℕ) :
       ⟨pathCosVec n j, pathCosVec_ne_zero hj, lapMatrix_pathGraph_mulVec_pathCosVec n j⟩
   have hinj : ∀ a ∈ Multiset.range n, ∀ b ∈ Multiset.range n, g a = g b → a = b := by
     intro a ha b hb hab
-    exact strictMonoOn_lapPathValue.injOn (Multiset.mem_range.1 ha) (Multiset.mem_range.1 hb) hab
+    exact (strictMonoOn_two_sub_two_mul_cos n).injOn (Multiset.mem_range.1 ha).le
+      (Multiset.mem_range.1 hb).le hab
   have hnodup : ((Multiset.range n).map g).Nodup := (Multiset.nodup_range n).map_on hinj
   symm
   refine Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnodup).2 ?_) (by simp)
@@ -412,14 +415,14 @@ private lemma filter_range_lapPathValue_lt {n j : ℕ} (hj : j < n) :
     intro k hk
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply] at hk
     rw [Multiset.mem_range]
-    exact (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 hk.1) (Set.mem_Iio.2 hj)).1 hk.2
+    exact ((strictMonoOn_two_sub_two_mul_cos n).lt_iff_lt hk.1.le hj.le).1 hk.2
   · refine Multiset.card_le_card ?_
     rw [Multiset.le_iff_subset (Multiset.nodup_range j)]
     intro k hk
     rw [Multiset.mem_range] at hk
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply]
     exact ⟨hk.trans hj,
-      (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 (hk.trans hj)) (Set.mem_Iio.2 hj)).2 hk⟩
+      ((strictMonoOn_two_sub_two_mul_cos n).lt_iff_lt (hk.trans hj).le hj.le).2 hk⟩
 
 /-- Exactly `j` Laplacian eigenvalues of `Pₙ` lie strictly below `2 - 2 cos (π j / n)`,
 the `(j+1)`-th smallest eigenvalue `ν_{n-j}`, for every `j < n`. -/

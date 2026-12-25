@@ -16,6 +16,8 @@ import Mathlib.Analysis.Matrix.PosDef
 For a Hermitian matrix over `RCLike` it is the product of the nonzero eigenvalues, so it remains
 positive for singular positive semidefinite matrices, as required for improper Gaussian densities.
 It agrees with the determinant on nonsingular matrices and is `1` for the zero matrix.
+For rectangular `A` and `B` the generalized determinants of `A B` and `B A` agree, although the two
+products have different sizes.
 -/
 
 public section
@@ -95,5 +97,16 @@ theorem pseudoDet_eq_det {Q : Matrix ι ι R} (hQ : Q.det ≠ 0) : pseudoDet Q =
     simp [Q.det_eq_sign_charpoly_coeff, h]
   rw [pseudoDet_def, natTrailingDegree_eq_zero.2 (Or.inr hc), Nat.sub_zero,
     trailingCoeff_eq_coeff_zero hc, ← Q.det_eq_sign_charpoly_coeff]
+
+/-- **The two products of rectangular matrices have the same generalized determinant.** The nonzero
+eigenvalues of `A B` and `B A` agree. -/
+theorem pseudoDet_mul_comm {κ : Type*} [Fintype κ] [DecidableEq κ] (A : Matrix ι κ R)
+    (B : Matrix κ ι R) : pseudoDet (A * B) = pseudoDet (B * A) := by
+  nontriviality R
+  have h := congrArg Polynomial.reverse (charpoly_mul_comm' A B)
+  rw [reverse_X_pow_mul, reverse_X_pow_mul] at h
+  rw [pseudoDet_def, pseudoDet_def, ← charpoly_natDegree_eq_dim (A * B),
+    ← charpoly_natDegree_eq_dim (B * A), ← reverse_natDegree, ← reverse_natDegree,
+    ← reverse_leadingCoeff, ← reverse_leadingCoeff, h]
 
 end Matrix
