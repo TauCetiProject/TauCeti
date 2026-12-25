@@ -6,23 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The scalars `y / star y` in the finite adelic unitary group
 
 Let `E` be a CM field and `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group. For a finite idele
 `y` of `E`, the finite idele `y / star y` has norm one, so it is a unitary scalar, and
-`y ↦ y / star y` is a continuous homomorphism from the finite ideles to the scalars of `G_f`: the
-scalar matrices of `TauCeti.GlobalNumberFields.finiteIdeleDivConj`, which has values in the norm-one
-finite ideles. In rank one it pulls characters of `U(1)(𝔸_f)` back to characters of the finite
-ideles of `E`.
+`y ↦ y / star y` is a continuous homomorphism from the finite ideles to the scalars of `G_f`:
+`TauCeti.finiteAdelicUnitaryGroup.scalar` of `TauCeti.GlobalNumberFields.finiteIdeleDivConj`, which
+has values in the norm-one finite ideles. In rank one it pulls characters of `U(1)(𝔸_f)` back to
+characters of the finite ideles of `E`.
 
 On the local ideles at a split place `w` it is the scalar homomorphism `u ↦ ι_w(u)`, and on the
 principal ideles it is the embedding of the rational scalar `x / star x`; in rank one, its
@@ -59,31 +60,29 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι]
 
 variable (E ι) in
-/-- `y ↦ y / star y` from the finite ideles to the scalars of `G_f`; in rank one, a homomorphism to
+/-- `y ↦ y / star y` from the finite ideles to the scalars of `G_f`, the scalar matrices
+`TauCeti.finiteAdelicUnitaryGroup.scalar` of `finiteIdeleDivConj`; in rank one, a homomorphism to
 `U(1)(𝔸_f)`. -/
 noncomputable def scalarFiniteIdeleDivConj :
     (FiniteAdeleRing (𝓞 E) E)ˣ →* finiteAdelicUnitaryGroup E ι :=
-  (ofNormOne E).comp ((ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* _).toMonoidHom.comp
-    (IdeleGroup.ofFiniteIdele (𝓞 E) E))
-
-/-- `scalarFiniteIdeleDivConj E ι y` is the scalar of the finite part of the norm-one idele
-`y / conj y`. -/
-theorem scalarFiniteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    scalarFiniteIdeleDivConj E ι y =
-      ofNormOne E (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) :=
-  (rfl)
+  (scalar E ι).comp (unitarySubgroupUnitsEquiv.toMonoidHom.comp (finiteIdeleDivConj E))
 
 /-- `scalarFiniteIdeleDivConj E ι y` is the scalar `y / star y`. -/
 @[simp]
 theorem coe_scalarFiniteIdeleDivConj (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     (scalarFiniteIdeleDivConj E ι y : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι (y / star y) := by
-  rw [scalarFiniteIdeleDivConj_apply, coe_ofNormOne, coe_ideleDivConj_ofFiniteIdele,
-    IdeleGroup.toFiniteIdele_ofFiniteIdele]
+  rw [scalarFiniteIdeleDivConj, MonoidHom.comp_apply, finiteAdelicUnitaryGroup.coe_scalar,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply, MulEquiv.symm_apply_apply,
+    coe_finiteIdeleDivConj_apply]
 
 /-- `scalarFiniteIdeleDivConj` is continuous. -/
-theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) :=
-  continuous_ofNormOne.comp ((ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* _).continuous.comp
-    (IdeleGroup.continuous_ofFiniteIdele (𝓞 E) E))
+theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) := by
+  have hstar : Continuous fun y : (FiniteAdeleRing (𝓞 E) E)ˣ ↦ star y :=
+    Units.continuous_iff.2 ⟨continuous_star.comp Units.continuous_val,
+      continuous_star.comp Units.continuous_coe_inv⟩
+  exact continuous_induced_rng.2 ((GeneralLinearGroup.continuous_scalar.comp
+    (continuous_id.div' hstar)).congr fun y ↦ (coe_scalarFiniteIdeleDivConj y).symm)
 
 /-- At a split place `w`, `scalarFiniteIdeleDivConj` of the local idele `u` placed at `w` is
 `ι_w(u)`. -/
