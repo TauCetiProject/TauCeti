@@ -33,7 +33,7 @@ For ascent, spread a proper test scheme, its map to the ambient scheme and ample
 the inverse class out to a finitely generated subalgebra. A nonfinite proper morphism
 contracts a curve over a closed point. That curve is proper over the original field, so
 nefness rules it out. Applying the result to both a class and its inverse gives invariance
-of numerical triviality. The induced map `numericalBaseChange` on integral
+of numerical triviality. The induced map `numericalPullback` on integral
 numerical classes respects field towers and is injective for cartesian squares.
 On the fibres of a proper morphism this gives
 tests for relative numerical triviality and nefness after base change.
@@ -233,7 +233,7 @@ section NumericalClasses
 variable [IsProper x] [IsProper y]
 
 /-- Pullback of integral numerical classes along a morphism over a field extension. -/
-noncomputable def numericalBaseChange (sq : CommSq π y x (Spec.algebraMap k K)) :
+noncomputable def numericalPullback (sq : CommSq π y x (Spec.algebraMap k K)) :
     LineBundleClass X ⧸ numericallyTrivialClasses k x →*
       LineBundleClass Y ⧸ numericallyTrivialClasses K y :=
   QuotientGroup.map _ _ (pullbackHom π) fun _ ha ↦ by
@@ -242,15 +242,15 @@ noncomputable def numericalBaseChange (sq : CommSq π y x (Spec.algebraMap k K))
 
 /-- The numerical class of a line bundle extends to the class of its pullback. -/
 @[simp]
-theorem numericalBaseChange_mk (sq : CommSq π y x (Spec.algebraMap k K))
+theorem numericalPullback_mk (sq : CommSq π y x (Spec.algebraMap k K))
     (a : LineBundleClass X) :
-    numericalBaseChange sq a =
+    numericalPullback sq a =
       (pullback π a : LineBundleClass Y ⧸ numericallyTrivialClasses K y) := by
-  rw [numericalBaseChange, QuotientGroup.map_mk, pullbackHom_apply]
+  rw [numericalPullback, QuotientGroup.map_mk, pullbackHom_apply]
 
 /-- For a cartesian square the map on integral numerical classes is injective. -/
-theorem numericalBaseChange_injective (sq : IsPullback π y x (Spec.algebraMap k K)) :
-    Function.Injective (numericalBaseChange sq.toCommSq) := by
+theorem numericalPullback_injective (sq : IsPullback π y x (Spec.algebraMap k K)) :
+    Function.Injective (numericalPullback sq.toCommSq) := by
   refine (QuotientGroup.map_injective_iff _ _ _ _).mpr fun a ha ↦ ?_
   rw [Subgroup.mem_comap, pullbackHom_apply, mem_numericallyTrivialClasses,
     numericallyTrivial_pullback_iff_of_isPullback sq] at ha
@@ -259,20 +259,20 @@ theorem numericalBaseChange_injective (sq : IsPullback π y x (Spec.algebraMap k
 variable (x) in
 /-- The identity square induces the identity on numerical classes. -/
 @[simp]
-theorem numericalBaseChange_id :
-    numericalBaseChange (π := 𝟙 X) (y := x) (x := x)
+theorem numericalPullback_id :
+    numericalPullback (π := 𝟙 X) (y := x) (x := x)
       ⟨by simp [Spec.algebraMap]⟩ = MonoidHom.id _ := by
   ext a
   simp [pullback_id]
 
-/-- Numerical base change is functorial in towers of field extensions. -/
-theorem numericalBaseChange_comp {F : Type u} [Field F] [Algebra K F] [Algebra k F]
+/-- Pullback of numerical classes is functorial in towers of field extensions. -/
+theorem numericalPullback_comp {F : Type u} [Field F] [Algebra K F] [Algebra k F]
     [IsScalarTower k K F] {Z : Scheme.{u}} {z : Z ⟶ Spec (.of F)} [IsProper z] {ρ : Z ⟶ Y}
     (sq : CommSq π y x (Spec.algebraMap k K))
     (sq' : CommSq ρ z y (Spec.algebraMap K F)) :
-    numericalBaseChange (π := ρ ≫ π) (y := z) (x := x)
+    numericalPullback (π := ρ ≫ π) (y := z) (x := x)
         (by simpa only [Spec.algebraMap_comp_algebraMap] using sq'.horiz_comp sq) =
-      (numericalBaseChange sq').comp (numericalBaseChange sq) := by
+      (numericalPullback sq').comp (numericalPullback sq) := by
   ext a
   simp
 
