@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import Mathlib.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 import TauCeti.LinearAlgebra.RootSystem.Positive.Criteria
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -183,10 +185,9 @@ theorem pairingIn_nonneg_of_forall_root_add_root_notMem {i : ι} (hi : b.IsPos i
     ((TauCeti.mem_posRoots P b k).mpr (b.isPos_of_mem_support hk))
     ((TauCeti.mem_posRoots P b _).mpr (hik ▸ hi))
 
-/-- **A dominant root has a positive coefficient at every simple root of its component**: a root
-pairing nonnegatively with every simple coroot is a combination of the simple roots with natural
-coefficients, positive at the simple roots of its irreducible component. -/
-theorem exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg [P.IsReduced] {i : ι}
+/-- `RootPairing.Base.exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg` with the instance
+`P.IsReduced` as an argument. -/
+private theorem exists_root_eq_sum_nat_componentOf_aux [P.IsReduced] {i : ι}
     (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
     ∃ f : ι → ℕ, (∀ k ∈ b.support, P.componentOf k = P.componentOf i → 0 < f k) ∧
       P.root i = ∑ k ∈ b.support, f k • P.root k := by
@@ -206,17 +207,10 @@ theorem exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg [P.IsReduced] {i 
   -- Positivity spreads along the edges of the Dynkin diagram, which joins `αₖ₀` to `αₖ`: if the
   -- coefficient of `αₘ` vanished while that of a neighbour `αₗ` did not, the root would pair
   -- negatively with `αₘ^∨`, against dominance.
-  obtain ⟨w⟩ := (b.reachable_nonorthogonalGraph_iff (i := ⟨k₀, hk₀⟩) (j := ⟨k, hk⟩)).mp
-    (SimpleGraph.ConnectedComponent.exact (hk₀i.trans hki.symm))
-  suffices H : ∀ l m : b.support, 0 < f l →
-      (TauCeti.diagramGraph b.cartanMatrix).Adj l m → 0 < f m by
-    have hw {u v : b.support} (w : (TauCeti.diagramGraph b.cartanMatrix).Walk u v)
-        (hu : 0 < f u) : 0 < f v := by
-      induction w with
-      | nil => exact hu
-      | cons hadj _ ih => exact ih (H _ _ hu hadj)
-    exact hw w hpos
-  rintro ⟨l, hl⟩ ⟨m, hm⟩ (hfl : 0 < f l) hlm
+  refine ((b.reachable_nonorthogonalGraph_iff (i := ⟨k₀, hk₀⟩) (j := ⟨k, hk⟩)).mp
+    (SimpleGraph.ConnectedComponent.exact (hk₀i.trans hki.symm))).imp_of_adj
+      (p := fun k : b.support ↦ 0 < f k) ?_ hpos
+  rintro ⟨l, hl⟩ ⟨m, hm⟩ hlm (hfl : 0 < f l)
   obtain ⟨hlm', hlm, -⟩ := TauCeti.diagramGraph_adj.mp hlm
   replace hlm' : l ≠ m := fun h ↦ hlm' (Subtype.ext h)
   by_contra! hfm
@@ -235,13 +229,23 @@ theorem exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg [P.IsReduced] {i 
     · exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (b.pairingIn_le_zero_of_ne hkm hk hm)
   exact (h m hm).not_gt hsum
 
+/-- **A dominant root has a positive coefficient at every simple root of its component**: a root
+pairing nonnegatively with every simple coroot is a combination of the simple roots with natural
+coefficients, positive at the simple roots of its irreducible component. -/
+theorem exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg {i : ι}
+    (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
+    ∃ f : ι → ℕ, (∀ k ∈ b.support, P.componentOf k = P.componentOf i → 0 < f k) ∧
+      P.root i = ∑ k ∈ b.support, f k • P.root k :=
+  have := b.isReduced
+  b.exists_root_eq_sum_nat_componentOf_aux h
+
 /-- **In an irreducible root system, a dominant root has every coefficient positive**: a root
 pairing nonnegatively with every simple coroot is a combination of the simple roots with positive
 natural coefficients. -/
 theorem exists_root_eq_sum_nat_of_pairingIn_nonneg [P.IsReduced] [P.IsIrreducible] {i : ι}
     (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
     ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k :=
-  let ⟨f, hf, h⟩ := b.exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg h
+  let ⟨f, hf, h⟩ := b.exists_root_eq_sum_nat_componentOf_aux h
   ⟨f, fun k hk ↦ hf k hk (componentOf_eq_of_isIrreducible _ k), h⟩
 
 /-- **In an irreducible root system, a positive root to which no simple root can be added has
@@ -278,7 +282,7 @@ private lemma root_sub_root_mem_closure_of_forall_root_add_root_notMem {j : ι}
       have := hi m (componentOf_eq_left_of_root_eq_add hm)
       rw [b.height_add hm, height_one_of_mem_support hl] at this
       omega) hk
-  obtain ⟨d, hd, hdj⟩ := b.exists_root_eq_sum_nat_componentOf_of_pairingIn_nonneg fun k hk ↦
+  obtain ⟨d, hd, hdj⟩ := b.exists_root_eq_sum_nat_componentOf_aux fun k hk ↦
     b.pairingIn_nonneg_of_forall_root_add_root_notMem hj h hk
   obtain ⟨k₀, hk₀, hpos⟩ := hipos.exists_mem_support_pos_pairingIn
   have hk₀i : P.componentOf k₀ = P.componentOf i := componentOf_eq_of_pairing_ne_zero <| by
@@ -300,9 +304,9 @@ private lemma root_sub_root_mem_closure_of_forall_root_add_root_notMem {j : ι}
   rw [← hm, hmi]
   exact hmpos.root_mem_closure_inter_supp
 
-/-- **A root of maximal height in its irreducible component lies above every root of that
-component**, and the difference is a sum of simple roots of the component. -/
-theorem root_sub_root_mem_closure_of_forall_height_le {j : ι}
+/-- `RootPairing.Base.root_sub_root_mem_closure_of_forall_height_le` with the instance
+`P.IsReduced` as an argument. -/
+private theorem root_sub_root_mem_closure_aux {j : ι}
     (hj : P.componentOf j = P.componentOf i) : P.root i - P.root j ∈
       AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
   rcases IsPos.or_neg b j with hjpos | hjneg
@@ -330,6 +334,15 @@ theorem root_sub_root_mem_closure_of_forall_height_le {j : ι}
   rw [show P.root i - P.root j = (P.root i - P.root m) + P.root k by rw [hm]; abel]
   exact add_mem (ih _ (by omega) hmi (hjpos.add (b.isPos_of_mem_support hk) hm) rfl)
     (AddSubmonoid.subset_closure ⟨k, ⟨hk, (componentOf_eq_of_root_eq_add hm).symm.trans hj⟩, rfl⟩)
+
+omit [P.IsReduced] in
+/-- **A root of maximal height in its irreducible component lies above every root of that
+component**, and the difference is a sum of simple roots of the component. -/
+theorem root_sub_root_mem_closure_of_forall_height_le {j : ι}
+    (hj : P.componentOf j = P.componentOf i) : P.root i - P.root j ∈
+      AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) :=
+  have := b.isReduced
+  b.root_sub_root_mem_closure_aux hi hj
 
 end MaximalHeight
 
@@ -366,7 +379,7 @@ integer combination of the simple roots. -/
 theorem root_highestRoot_sub_mem_posRootCone (j : ι) :
     P.root b.highestRoot - P.root j ∈ TauCeti.posRootCone P b :=
   TauCeti.posRootCone_def P b ▸ AddSubmonoid.closure_mono (image_mono inter_subset_left)
-    (b.root_sub_root_mem_closure_of_forall_height_le (fun k _ ↦ b.height_le_height_highestRoot k)
+    (b.root_sub_root_mem_closure_aux (fun k _ ↦ b.height_le_height_highestRoot k)
       (componentOf_eq_of_isIrreducible _ j))
 
 /-- **The highest root is the only root lying above every root.** -/

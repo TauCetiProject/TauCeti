@@ -11,19 +11,20 @@ public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.Algebra.Order.Monoid.Submonoid.Map
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Positive.Criteria
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The highest root of an irreducible component
 
-Let `b` be a base of a finite, reduced, crystallographic root pairing `P` over a domain of
-characteristic zero. Neither irreducibility nor that the roots span is assumed, so `P` can be the
-root datum of a reductive group. Each irreducible component `C` of `P` (`RootPairing.Component`) has
-a **highest root** `θ_C`, the root of `C` lying above every root of `C`, and a **highest short
-root** `θ_(s,C)`, the root of `C` whose coroot lies above every coroot of `C`. This file defines
-both as indices of roots of `P`, so that no component pairing is needed to state results about them,
-and proves the bounds they satisfy.
+Let `b` be a base of a finite crystallographic root pairing `P` over a domain of characteristic
+zero. Then `P` is reduced (`RootPairing.Base.isReduced`). Neither irreducibility nor that the roots
+span is assumed, so `P` can be the root datum of a reductive group. Each irreducible component `C`
+of `P` (`RootPairing.Component`) has a **highest root** `θ_C`, the root of `C` lying above every
+root of `C`, and a **highest short root** `θ_(s,C)`, the root of `C` whose coroot lies above every
+coroot of `C`. This file defines both as indices of roots of `P`, so that no component pairing is
+needed to state results about them, and proves the bounds they satisfy.
 
 The definitions pick a root of `C` of maximal height and a root of `C` whose coroot has maximal
 height, as `RootPairing.Base.highestRoot` does for the whole pairing. The bounds are those for a
@@ -77,13 +78,13 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
   [Module R N] {P : RootPairing ι R M N} [CharZero R] [Finite ι] (b : P.Base) (C : P.Component)
 
 /-- The **highest root of an irreducible component** `C`: a root of `C` of maximal height relative
-to the base `b`. For a reduced crystallographic root pairing over a domain it is the unique root
+to the base `b`. For a crystallographic root pairing over a domain it is the unique root
 of `C` lying above every root of `C` (`RootPairing.Base.eq_componentHighestRoot_iff`). -/
 noncomputable def componentHighestRoot : ι :=
   (Finite.exists_max fun i : C.supp ↦ b.height i).choose
 
 /-- The **highest short root of an irreducible component** `C`: a root of `C` whose coroot has
-maximal height relative to the base `b.flip`. For a reduced crystallographic root pairing over a
+maximal height relative to the base `b.flip`. For a crystallographic root pairing over a
 domain it is the unique root of `C` whose coroot lies above every coroot of `C`. -/
 noncomputable def componentHighestShortRoot : ι :=
   (Finite.exists_max fun i : C.supp ↦ b.flip.height i).choose
@@ -132,9 +133,9 @@ theorem isPos_componentHighestRoot : b.IsPos (b.componentHighestRoot C) :=
   b.isPos_of_height_reflectionPerm_self_le (b.height_le_height_componentHighestRoot (by simp))
 
 /-- The highest short root of a component is positive. -/
-theorem isPos_componentHighestShortRoot [IsDomain R] [P.IsCrystallographic] [P.IsReduced] :
+theorem isPos_componentHighestShortRoot [IsDomain R] [P.IsCrystallographic] :
     b.IsPos (b.componentHighestShortRoot C) := by
-  have := P.flip_isReduced
+  have := b.isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
   exact (b.isPos_flip_iff P _).mp (b.flip.isPos_componentHighestRoot _)
@@ -145,7 +146,7 @@ section Bounds
 
 variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
-  [P.IsReduced] (b : P.Base) {C : P.Component}
+  (b : P.Base) {C : P.Component}
 
 /-- **The highest root of `C` minus any root of `C` is a sum of simple roots of `C`.** -/
 theorem root_componentHighestRoot_sub_mem_closure {j : ι} (hj : P.componentOf j = C) :
@@ -159,7 +160,6 @@ of `C`.** -/
 theorem coroot_componentHighestShortRoot_sub_mem_closure {j : ι} (hj : P.componentOf j = C) :
     P.coroot (b.componentHighestShortRoot C) - P.coroot j ∈
       AddSubmonoid.closure (P.coroot '' (b.support ∩ C.supp)) := by
-  have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   have h := b.flip.root_componentHighestRoot_sub_mem_closure (componentOf_flip_eq_iff.mpr hj)
   rwa [supp_componentOf_flip, flip_support, flip_root, ← componentHighestShortRoot_componentOf] at h
@@ -174,7 +174,6 @@ theorem root_componentHighestRoot_sub_mem_posRootCone {j : ι} (hj : P.component
 /-- **Every coroot of `C` lies below the coroot of the highest short root of `C`.** -/
 theorem coroot_componentHighestShortRoot_sub_mem_posRootCone {j : ι} (hj : P.componentOf j = C) :
     P.coroot (b.componentHighestShortRoot C) - P.coroot j ∈ posRootCone P.flip b.flip := by
-  have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
   simpa only [flip_root] using
@@ -195,7 +194,6 @@ of `C`.** -/
 theorem eq_componentHighestShortRoot_iff {i : ι} (hi : P.componentOf i = C) :
     i = b.componentHighestShortRoot C ↔
       ∀ j, P.componentOf j = C → P.coroot i - P.coroot j ∈ posRootCone P.flip b.flip := by
-  have := P.flip_isReduced
   subst hi
   rw [componentHighestShortRoot_componentOf, b.flip.eq_componentHighestRoot_iff rfl]
   simp only [componentOf_flip_eq_iff, flip_root]
@@ -213,7 +211,6 @@ theorem eq_componentHighestRoot_iff_forall_height_le {i : ι} (hi : P.componentO
 theorem eq_componentHighestShortRoot_iff_forall_height_le {i : ι} (hi : P.componentOf i = C) :
     i = b.componentHighestShortRoot C ↔
       ∀ j, P.componentOf j = C → b.flip.height j ≤ b.flip.height i := by
-  have := P.flip_isReduced
   subst hi
   rw [componentHighestShortRoot_componentOf,
     b.flip.eq_componentHighestRoot_iff_forall_height_le rfl]
@@ -238,7 +235,6 @@ theorem coroot'_le_coroot'_componentHighestShortRoot [Preorder R] [IsOrderedAddM
     (hy : ∀ i ∈ b.support, P.componentOf i = C → 0 ≤ P.coroot' i y) {j : ι}
     (hj : P.componentOf j = C) :
     P.coroot' j y ≤ P.coroot' (b.componentHighestShortRoot C) y := by
-  have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
   have h := b.flip.root'_le_root'_componentHighestRoot (x := y) (fun k hk hkC ↦ by
@@ -270,7 +266,7 @@ end Bounds
 section ComponentBase
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M] [AddCommGroup N]
-  [Module K N] {P : RootPairing ι K M N} [Finite ι] [P.IsCrystallographic] [P.IsReduced]
+  [Module K N] {P : RootPairing ι K M N} [Finite ι] [P.IsCrystallographic]
   [P.IsRootSystem] (b : P.Base) (C : P.Component)
 
 /-- **For a root system the highest root of `C` is the highest root of the component pairing of
@@ -288,7 +284,7 @@ pairing of `C`**, for the base formed by the simple roots in `C`. -/
 @[simp]
 theorem coe_highestShortRoot_componentBase :
     ((b.componentBase C).highestShortRoot : ι) = b.componentHighestShortRoot C := by
-  have := (P.componentPairing C).flip_isReduced
+  have := (b.componentBase C).flip.isReduced
   rw [highestShortRoot_def,
     b.eq_componentHighestShortRoot_iff (b.componentBase C).flip.highestRoot.property]
   intro j hj
@@ -302,11 +298,12 @@ section Irreducible
 
 variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] [Nonempty ι]
-  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] (b : P.Base) (C : P.Component)
+  [P.IsCrystallographic] [P.IsIrreducible] (b : P.Base) (C : P.Component)
 
 /-- **For an irreducible root pairing the highest root of the only component is the highest
 root.** -/
 theorem componentHighestRoot_eq_highestRoot : b.componentHighestRoot C = b.highestRoot := by
+  have := b.isReduced
   by_contra h
   exact (b.height_le_height_componentHighestRoot (P.componentOf_eq_of_isIrreducible C _)).not_gt
     (b.height_lt_height_highestRoot h)
@@ -315,7 +312,6 @@ theorem componentHighestRoot_eq_highestRoot : b.componentHighestRoot C = b.highe
 short root.** -/
 theorem componentHighestShortRoot_eq_highestShortRoot :
     b.componentHighestShortRoot C = b.highestShortRoot := by
-  have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf, highestShortRoot_def]
   exact b.flip.componentHighestRoot_eq_highestRoot _
