@@ -36,9 +36,10 @@ the reaction ODE in dimension three. -/
 theorem isReactionInvariant_nonnegRicciCone (hV : finrank ℝ V = 3) :
     IsReactionInvariant
       (Subtype.val '' (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V))) :=
-  isReactionInvariant_of_forall_reactionTensor_mem fun s hs ↦ mem_nonnegRicciCone.mpr
-    ((mem_algebraicCurvatureSubmodule.mp s.property).isBivectorSymmetric
-      |>.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg hV (mem_nonnegRicciCone.mp hs))
+  isReactionInvariant_image_val_of_forall_reactionTensor_mem _ fun s hs ↦
+    mem_nonnegRicciCone.mpr <|
+      (mem_algebraicCurvatureSubmodule.mp s.property).isBivectorSymmetric
+        |>.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg hV (mem_nonnegRicciCone.mp hs)
 
 /-- The cone of algebraic curvature tensors with 2-nonnegative curvature operator is invariant
 under the reaction ODE in dimension three. -/

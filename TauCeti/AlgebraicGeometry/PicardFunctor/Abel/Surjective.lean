@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.GeometricPoints
 import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.LineBundle.Effective
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
-import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
 # Surjectivity of the Abel maps
@@ -55,7 +54,7 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 
 section GeometricPoint
 
-open scoped FieldValuedPullback
+open scoped PullbackFirstProjection FieldValuedPullback
 
 variable {K : Type u} [Field K] (g : Spec (.of K) ⟶ S)
 
@@ -114,7 +113,11 @@ theorem abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification {d : 
   intro σ
   obtain ⟨c, hc⟩ := hsurj σ
   obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
-  have hdega : LineBundleClass.eulerDegree K a = d :=
+  -- Use the degree comparison's first projection over `g` at the wrapped presheaf point.
+  have hdega :
+      letI : (pullback (unop (op (Over.mk g))).hom f).Over (Spec (.of K)) :=
+        PullbackFirstProjection.over g f
+      LineBundleClass.eulerDegree K a = d :=
     (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
       f g a).mp (hc ▸ σ.property)
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
@@ -160,12 +163,7 @@ theorem abelJacobiMapOfDegreeToPicZeroFppf_app_surjective
   obtain ⟨⟨D⟩, hD⟩ :=
     abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification f g
       (fun σ ↦ hsurj σ.val) hd a
-  refine ⟨ULift.up D, ?_⟩
-  apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι f) T
-  rw [relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app, hD]
-  simp only [a, relativePicardDegreeTranslateEquiv_apply_val,
-    relativePicardDegreeZeroFppfSheafIso_hom_app_val]
-  exact add_sub_cancel_right _ _
+  exact ⟨ULift.up D, abelJacobiMapOfDegreeToPicZeroFppf_app_eq_of_translate f hx₀ D σ hD⟩
 
 end Normalized
 

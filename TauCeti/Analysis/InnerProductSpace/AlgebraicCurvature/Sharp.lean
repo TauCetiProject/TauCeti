@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Bracket
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
@@ -50,9 +51,9 @@ the structure constants of `so(V)`,
 `⟪R# ω, η⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪ω, [φₚ, φ_q]⟫ ⟪η, [φₚ, φ_q]⟫`
 (`TauCeti.inner_bivectorSharp_self_of_forall_apply_eq_smul`). Since the structure constants
 `⟪φ_k, [φₚ, φ_q]⟫` are antisymmetric in all three indices, this gives Hamilton's eigenvalue
-inequalities for the reaction term: `R# ≥ 0` when `R ≥ 0`, and
-`⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0` when `μᵢ + μⱼ ≥ 0` and all other eigenvalues are nonnegative, as
-for the two smallest eigenvalues of a 2-nonnegative operator.
+inequality for the reaction term: `⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0` when `μᵢ + μⱼ ≥ 0` and all
+other eigenvalues are nonnegative, as for the two smallest eigenvalues of a 2-nonnegative
+operator.
 
 ## Main definitions
 
@@ -68,13 +69,12 @@ for the two smallest eigenvalues of a 2-nonnegative operator.
   `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionTensor`:
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
 * `TauCeti.bivectorSharp_id_id`: `I# = (n - 2) I`.
+* `LinearMap.IsPositive.bivectorSharp_self`: `R# ≥ 0` for `R ≥ 0`.
 * `TauCeti.inner_bivectorSharp_self_of_forall_apply_eq_smul`: the sharp product in an eigenbasis.
-* `LinearMap.IsPositive.bivectorSharp_self`: `R#` is a positive operator when `R` is.
 * `TauCeti.inner_bivectorSharp_self_add_nonneg`: the eigenvalue inequality for `R#` at the two
   smallest eigenvalues of a 2-nonnegative operator.
-* `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg` and
-  `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg`:
-  the same two statements for the reaction tensor `Q(r)`.
+* `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg`:
+  the same inequality for the reaction tensor `Q(r)`.
 
 ## References
 
@@ -118,6 +118,13 @@ theorem bivectorSharp_comm (R S : Module.End ℝ (⋀[ℝ]^2 V)) :
 theorem bivectorSharp_self (R : Module.End ℝ (⋀[ℝ]^2 V)) :
     bivectorSharp R R = bivectorAd ∘ₗ map 2 R ∘ₗ LinearMap.adjoint bivectorAd := by
   rw [bivectorSharp_apply, symmMap₂_self]
+
+/-- **`R# ≥ 0` for `R ≥ 0`.** The sharp square `R# = ad ∘ ⋀² R ∘ ad*` of a positive endomorphism
+`R` of `⋀² V` is positive, because `⋀² R` is positive on `⋀² (⋀² V)`. -/
+theorem _root_.LinearMap.IsPositive.bivectorSharp_self {R : Module.End ℝ (⋀[ℝ]^2 V)}
+    (hR : R.IsPositive) : (bivectorSharp R R).IsPositive := by
+  rw [TauCeti.bivectorSharp_self]
+  exact (hR.exteriorPower_map 2).conj_adjoint bivectorAd
 
 /-- **`R#` in an orthonormal basis.** For every orthonormal basis `(eₚ)` of `V`,
 `⟪R# (u ∧ v), z ∧ w⟫ = ∑ₚ ∑_q (⟪R (u ∧ eₚ), z ∧ e_q⟫ ⟪R (v ∧ eₚ), w ∧ e_q⟫
@@ -244,22 +251,6 @@ private theorem sum_sum_mul_mul_sq_add_sq_nonneg {ι : Type*} [Fintype ι] {c : 
     linarith
   linarith
 
-/-- **The sharp product preserves nonnegativity.** If `R` is a positive operator on `⋀² V`, then
-so is `R#`. -/
-theorem _root_.LinearMap.IsPositive.bivectorSharp_self {R : Module.End ℝ (⋀[ℝ]^2 V)}
-    (hR : R.IsPositive) : (bivectorSharp R R).IsPositive := by
-  have hf := inner_bivectorSharp_self_of_forall_apply_eq_smul
-    (hR.isSymmetric.eigenvectorBasis rfl) (μ := fun p ↦ hR.isSymmetric.eigenvalues rfl p)
-    (hR.isSymmetric.apply_eigenvectorBasis rfl)
-  refine ⟨fun ω η ↦ ?_, fun ω ↦ ?_⟩
-  · rw [hf, ← real_inner_comm, hf]
-    congr 1
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
-  · rw [RCLike.re_to_real, hf]
-    exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun p _ ↦ Finset.sum_nonneg fun q _ ↦
-      mul_nonneg (mul_nonneg (hR.nonneg_eigenvalues rfl p) (hR.nonneg_eigenvalues rfl q))
-        (mul_self_nonneg _))
-
 /-- **Hamilton's eigenvalue inequality for the sharp product.** Let `R` be diagonal in the
 orthonormal basis `(φₚ)` of `⋀² V` with eigenvalues `μₚ`, and let `i`, `j` be two indices with
 `μᵢ + μⱼ ≥ 0` such that every other eigenvalue is nonnegative. Then
@@ -350,20 +341,6 @@ theorem IsBivectorSymmetric.curvatureEndomorphism_reactionTensor {r : FourTensor
         bivectorSharp (curvatureEndomorphism r) (curvatureEndomorphism r)) := by
   rw [← reactionBilinear_self, hr.curvatureEndomorphism_reactionBilinear hr]
   module
-
-/-- **The reaction preserves nonnegative curvature operators, pointwise.** If the bivector
-operator `R` of a bivector-symmetric four-tensor `r` is nonnegative, `⟪R ω, ω⟫ ≥ 0` for every
-bivector `ω`, then so is the bivector operator of the reaction tensor `Q(r)`. -/
-theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg {r : FourTensor V}
-    (hr : IsBivectorSymmetric r) (h : ∀ ω, 0 ≤ ⟪curvatureEndomorphism r ω, ω⟫) (ω : ⋀[ℝ]^2 V) :
-    0 ≤ ⟪curvatureEndomorphism (reactionTensor r) ω, ω⟫ := by
-  have hP : (curvatureEndomorphism r).IsPositive :=
-    ⟨hr.isSymmetric_curvatureEndomorphism, fun ω ↦ by simpa using h ω⟩
-  rw [hr.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, LinearMap.add_apply,
-    real_inner_smul_left, inner_add_left, mul_apply_eq_comp,
-    hr.isSymmetric_curvatureEndomorphism]
-  exact mul_nonneg (by norm_num)
-    (add_nonneg real_inner_self_nonneg (hP.bivectorSharp_self.re_inner_nonneg_left ω))
 
 /-- **Hamilton's eigenvalue inequality for the reaction term.** Let the bivector operator `R` of
 a bivector-symmetric four-tensor `r` be diagonal in the orthonormal basis `(φₚ)` of `⋀² V` with

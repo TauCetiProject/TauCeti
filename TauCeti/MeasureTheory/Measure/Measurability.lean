@@ -34,6 +34,8 @@ of measures.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
   suffices for measures finite on each set of a fixed countable cover by π-system sets,
   without finite total mass.
+* `Measurable.measure_biUnion_of_countable` — the measure of the union of a random subfamily of a
+  countable family of measurable sets is measurable, for measures which need not be s-finite.
 * `TauCeti.MeasureTheory.measurable_sum_smul_dirac` — a countable mixture of Dirac measures at
   fixed atoms is measurable when each weight is measurable.
 * `TauCeti.MeasureTheory.measurable_sum_dirac` — the counting measure of a countable tuple is
@@ -188,6 +190,31 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     hf.integral_kernel (κ := TauCeti.Probability.samplingKernel α)
 
 open Set
+
+/-- For a measurable family of measures `μ a` and a random subset `s a` of a countable index type,
+the `μ a`-measure of the union of the sets `B i` over `i ∈ s a` is measurable in `a`. The measures
+need not be s-finite. -/
+theorem Measurable.measure_biUnion_of_countable {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Countable ι] {μ : α → Measure β} (hμ : Measurable μ) {B : ι → Set β}
+    (hB : ∀ i, MeasurableSet (B i)) {s : α → Set ι} (hs : ∀ i, MeasurableSet {a | i ∈ s a}) :
+    Measurable fun a ↦ μ a (⋃ i ∈ s a, B i) := by
+  classical
+  -- The union is the directed union of its finite subunions, over finsets contained in `s a`.
+  have heq a : μ a (⋃ i ∈ s a, B i) =
+      ⨆ F : Finset ι, if ↑F ⊆ s a then μ a (⋃ i ∈ F, B i) else 0 := by
+    have hU : ⋃ i ∈ s a, B i = ⋃ F ∈ {F : Finset ι | ↑F ⊆ s a}, ⋃ i ∈ F, B i := by
+      refine subset_antisymm (iUnion₂_subset fun i hi ↦ ?_)
+        (iUnion₂_subset fun F hF ↦ biUnion_subset_biUnion_left hF)
+      exact subset_iUnion₂_of_subset {i} (by simpa using hi) (by simp)
+    rw [hU, measure_biUnion_eq_iSup (to_countable _) fun F hF G hG ↦
+      ⟨F ∪ G, by simpa using ⟨hF, hG⟩, biUnion_subset_biUnion_left (by simp),
+        biUnion_subset_biUnion_left (by simp)⟩]
+    simp only [mem_ofPred_eq, iSup_eq_if, bot_eq_zero]
+  simp_rw [heq]
+  refine .iSup fun F ↦ .ite ?_ ?_ measurable_const
+  · simp only [subset_def, Finset.mem_coe, ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ hs i
+  · exact (Measure.measurable_coe (F.measurableSet_biUnion fun i _ ↦ hB i)).comp hμ
 
 /-- Measurability on a generating π-system suffices for a family of measures finite on each set
 of a fixed countable cover by sets of that π-system. The measures need not have finite total

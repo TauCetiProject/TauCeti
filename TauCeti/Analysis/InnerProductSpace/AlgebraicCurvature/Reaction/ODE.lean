@@ -45,6 +45,10 @@ at time `a + 1 / (2 (n - 1) κ₀)`, the lifetime of the round sphere of curvatu
 * `TauCeti.FourTensor.isReactionInvariant_iff_forall_mem_posTangentConeAt`: Nagumo's criterion
   for `Q`: a closed convex set is invariant exactly when `Q` is a positive tangent vector of the set
   at each of its points.
+* `TauCeti.FourTensor.isReactionInvariant_of_forall_add_reactionTensor_mem`: a closed convex set
+  containing `r + Q(r)` for each of its points `r` is invariant.
+* `TauCeti.FourTensor.isReactionInvariant_image_val_of_forall_reactionTensor_mem`: a proper cone
+  of algebraic curvature tensors which `Q` maps into itself is invariant.
 * `TauCeti.FourTensor.isReactionInvariant_algebraicCurvatureSubmodule`: solutions starting at an
   algebraic curvature tensor remain algebraic curvature tensors.
 * `TauCeti.FourTensor.IsReactionInvariant.smul`: invariance is preserved by nonnegative scaling.
@@ -296,34 +300,36 @@ theorem isReactionInvariant_iff_forall_mem_posTangentConeAt {K : Set (FourTensor
   (hKc.forall_mem_posTangentConeAt_iff_forall_mapsTo_Icc_of_finiteDimensional hK
     locallyLipschitz_reactionTensor).symm
 
-/-- A proper cone of algebraic curvature tensors which the reaction tensor `Q` maps into itself is
-invariant under `R' = Q(R)`: for `r` in the cone so is `r + Q(r)`, which makes `Q(r)` a positive
-tangent vector of the cone at `r`. -/
-theorem isReactionInvariant_of_forall_reactionTensor_mem
-    {C : ProperCone ℝ (algebraicCurvatureSubmodule V)}
-    (h : ∀ s (_ : s ∈ C), (⟨reactionTensor s.val, reactionTensor_mem _ s.property⟩ :
-      algebraicCurvatureSubmodule V) ∈ C) :
-    IsReactionInvariant (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) := by
-  let S := algebraicCurvatureSubmodule V
-  have hconv : Convex ℝ (Subtype.val '' (C : Set S)) := by
-    simpa only [Submodule.coe_subtype] using C.convex.linear_image S.subtype
-  have hclosed : IsClosed (Subtype.val '' (C : Set S)) :=
-    isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt hconv hclosed).2 ?_
-  rintro r ⟨s, hs, rfl⟩
-  have hadd : (s.val + reactionTensor s.val) ∈ Subtype.val '' (C : Set S) :=
-    ⟨s + ⟨reactionTensor s.val, reactionTensor_mem _ s.property⟩, C.add_mem hs (h s hs), rfl⟩
-  exact mem_posTangentConeAt_of_segment_subset (hconv.segment_subset ⟨s, hs, rfl⟩ hadd)
+/-- A closed convex set `K` of four-tensors with `r + Q(r) ∈ K` for every `r ∈ K` is invariant
+under the reaction ODE `R' = Q(R)`. This applies to every closed convex cone that `Q` maps into
+itself. -/
+theorem isReactionInvariant_of_forall_add_reactionTensor_mem {K : Set (FourTensor V)}
+    (hKc : Convex ℝ K) (hK : IsClosed K) (hQ : ∀ r ∈ K, r + reactionTensor r ∈ K) :
+    IsReactionInvariant K :=
+  (isReactionInvariant_iff_forall_mem_posTangentConeAt hKc hK).2 fun r hr ↦
+    mem_posTangentConeAt_of_segment_subset (hKc.segment_subset hr (hQ r hr))
 
 /-- The algebraic curvature tensors are invariant under the reaction ODE: a solution which starts
 as an algebraic curvature tensor remains one. -/
 theorem isReactionInvariant_algebraicCurvatureSubmodule :
-    IsReactionInvariant (algebraicCurvatureSubmodule V : Set (FourTensor V)) := by
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt
-    (algebraicCurvatureSubmodule V).convex isClosed_algebraicCurvatureSubmodule).2 fun r hr ↦
-      mem_posTangentConeAt_of_segment_subset ?_
-  exact (algebraicCurvatureSubmodule V).convex.segment_subset hr
-    (add_mem hr (reactionTensor_mem r hr))
+    IsReactionInvariant (algebraicCurvatureSubmodule V : Set (FourTensor V)) :=
+  isReactionInvariant_of_forall_add_reactionTensor_mem (algebraicCurvatureSubmodule V).convex
+    isClosed_algebraicCurvatureSubmodule fun r hr ↦ add_mem hr (reactionTensor_mem r hr)
+
+/-- A proper cone `C` of algebraic curvature tensors which the reaction term `Q` maps into itself
+is invariant under the reaction ODE `R' = Q(R)`: as a set of four-tensors it is closed and convex,
+and contains `r + Q(r)` for each of its points `r`. -/
+theorem isReactionInvariant_image_val_of_forall_reactionTensor_mem
+    (C : ProperCone ℝ (algebraicCurvatureSubmodule V))
+    (hC : ∀ s ∈ C, (⟨reactionTensor s.val, reactionTensor_mem _ s.property⟩ :
+      algebraicCurvatureSubmodule V) ∈ C) :
+    IsReactionInvariant (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) := by
+  refine isReactionInvariant_of_forall_add_reactionTensor_mem
+    (C.convex.linear_image (algebraicCurvatureSubmodule V).subtype)
+    (isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed)
+    ?_
+  rintro _ ⟨s, hs, rfl⟩
+  exact ⟨_, C.add_mem hs (hC s hs), rfl⟩
 
 /-- The intersection of two sets invariant under the reaction ODE is invariant. -/
 theorem IsReactionInvariant.inter {K L : Set (FourTensor V)} (hK : IsReactionInvariant K)

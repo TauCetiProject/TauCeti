@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
+public import TauCeti.Algebra.Exact.Koszul
 
 import Mathlib.Data.Nat.Periodic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -32,7 +33,8 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 `periodicSequences R S ⊗[R] M` for every `R`-module `M`. When in addition `IsAddTorsion S`,
 `evalAt R S 0` and `partialSums` split the short exact sequence
 `0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`, making
-`(σ - 1) ⊗ M` surjective as well.
+`(σ - 1) ⊗ M` surjective as well: `const ⊗ M` and `σ ⊗ M` are Koszul-exact
+(`Function.KoszulExact`).
 
 ## Main definitions
 
@@ -74,13 +76,19 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   `TauCeti.periodicSequences.rTensor_exact_const_shift_sub_id`:
   surjectivity of `(σ - 1) ⊗ M` (under `IsAddTorsion S`) and exactness of `const ⊗ M` and
   `(σ - 1) ⊗ M`, for every `R`-module `M`.
+* `TauCeti.periodicSequences.koszulExact_rTensor_const_shift`: under `IsAddTorsion S`, the maps
+  `const ⊗ M` and `σ ⊗ M` are Koszul-exact, i.e.
+  `0 → S ⊗ M → periodicSequences R S ⊗ M → periodicSequences R S ⊗ M → 0` with maps `const ⊗ M`
+  and `(σ - 1) ⊗ M` is exact; `TauCeti.periodicSequences.koszulExact_lTensor_const_shift` is the
+  same with `M` on the left.
 
 ## References
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/PadicComparison/ToricTower.lean` (`New.Variety.periodicSeq.koszulExact_shift`).
-  Generalized from `O♭`-algebras (characteristic `p`) to arbitrary `R`-algebras `S` (with
+  `src/Lib/PadicComparison/ToricTower.lean` (`New.Variety.periodicSeq.koszulExact_shift`, whose
+  statement is `koszulExact_rTensor_const_shift`). Generalized from `O♭`-algebras
+  (characteristic `p`) to arbitrary `R`-algebras `S` (with
   `[CommSemiring R] [Semiring S]` for `evalAt`, `periodicIndicator`, `periodProj`, `partialSums`,
   `rTensor_const_injective`, and `rTensor_shift_eq_self_iff`, and `IsAddTorsion S` required only
   for `partialSums` and surjectivity of `(σ - 1) ⊗ M`) and arbitrary universes.
@@ -314,6 +322,48 @@ theorem rTensor_exact_const_shift_sub_id :
     ← LinearMap.rTensor_def, LinearMap.rTensor_id, LinearMap.id_apply, sub_eq_zero]
   exact (rTensor_shift_eq_self_iff R S M x).trans LinearMap.mem_range
 
+/-- When `IsAddTorsion S`, the maps `const ⊗ M` and `σ ⊗ M` are Koszul-exact for every `R`-module
+`M`: `const ⊗ M` is injective, every fixed point of `σ ⊗ M` is in its range, and `(σ - 1) ⊗ M` is
+surjective. -/
+theorem koszulExact_rTensor_const_shift (hS : IsAddTorsion S) :
+    Function.KoszulExact ((const R S).toLinearMap.rTensor M)
+      ((shift R S).toLinearMap.rTensor M) := by
+  have hsub : (fun z ↦ (shift R S).toLinearMap.rTensor M z - z) =
+      ((shift R S).toLinearMap - LinearMap.id).rTensor M := by
+    funext z
+    rw [LinearMap.rTensor_sub, LinearMap.rTensor_id]
+    -- `rfl` unfolds `(f - id) z` to `f z - z`: `LinearMap.sub_apply` does not match here, as the
+    -- subtraction of maps into `periodicSequences R S ⊗ M` (with `M` only an `AddCommMonoid`) comes
+    -- from the `AddCommGroup` instance of the tensor product, not the one in its statement.
+    rfl
+  exact ⟨rTensor_const_injective R S M,
+    fun hz ↦ LinearMap.mem_range.1 ((rTensor_shift_eq_self_iff R S M _).1 hz),
+    hsub ▸ rTensor_shift_sub_id_surjective R S M hS⟩
+
 end Tensor
+
+section TensorGroup
+
+variable (R S : Type*) [CommRing R] [Ring S] [Algebra R S]
+variable (M : Type*) [AddCommGroup M] [Module R M]
+
+/-- When `IsAddTorsion S`, the maps `M ⊗ const` and `M ⊗ σ` are Koszul-exact for every `R`-module
+`M`: the form of `koszulExact_rTensor_const_shift` with `M` on the left, as in coefficient functors
+`c ↦ M ⊗ Φ(c)`. -/
+theorem koszulExact_lTensor_const_shift (hS : IsAddTorsion S) :
+    Function.KoszulExact ((const R S).toLinearMap.lTensor M)
+      ((shift R S).toLinearMap.lTensor M) := by
+  have hsub : (fun z ↦ (shift R S).toLinearMap.lTensor M z - z) =
+      ((shift R S).toLinearMap - LinearMap.id).lTensor M := by
+    funext z
+    rw [LinearMap.lTensor_sub, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply]
+  have h_exact := (LinearMap.rTensor_exact_iff_lTensor_exact ..).1
+    (rTensor_exact_const_shift_sub_id R S M)
+  exact ⟨(LinearMap.lTensor_inj_iff_rTensor_inj ..).2 (rTensor_const_injective R S M),
+    fun hz ↦ (h_exact _).1 (hsub ▸ sub_eq_zero.2 hz),
+    hsub ▸ (LinearMap.lTensor_surj_iff_rTensor_surj ..).2
+      (rTensor_shift_sub_id_surjective R S M hS)⟩
+
+end TensorGroup
 
 end TauCeti.periodicSequences

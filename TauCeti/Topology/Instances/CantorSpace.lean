@@ -50,7 +50,8 @@ the proof that eventual equality `E₀` is generically ergodic.
 ## Main results
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
-  first `w.length` coordinates.
+  first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
+  as a function on `Fin n`.
 * `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
   for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
@@ -194,6 +195,12 @@ theorem wordCylinder_ofFn {n : ℕ} (y : Fin n → α) :
     wordCylinder (List.ofFn y) = {x | ∀ i : Fin n, x i = y i} := by
   ext x
   simp [mem_wordCylinder_iff, Fin.forall_iff]
+
+/-- A point lies in the cylinder of the word with letters `u 0, …, u (n - 1)` iff its first `n`
+coordinates are given by `u`. -/
+theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
+    y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
+  simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
 
 @[simp]
 theorem wordCylinder_nil : wordCylinder ([] : List α) = univ := by

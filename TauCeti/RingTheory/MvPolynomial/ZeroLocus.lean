@@ -44,6 +44,8 @@ the zero set of a product `P Q` exactly when it lies in the zero set of `P` or i
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.finite_zeroLocus_of_algHom`: if there are finitely many points over `K`, there are
+  finitely many over any field admitting a `k`-algebra embedding into `K`.
 * `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
   extension `L` are the roots of `uniqueAlgEquiv K σ f`.
 * `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
@@ -169,6 +171,15 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+/-- If `L` embeds into `K` over `k` and `I` has finitely many points over `K`, then it has
+finitely many points over `L`. -/
+theorem finite_zeroLocus_of_algHom (I : Ideal (MvPolynomial σ k)) {L : Type*} [Field L]
+    [Algebra k L] (φ : L →ₐ[k] K) (h : (zeroLocus K I).Finite) : (zeroLocus L I).Finite := by
+  have := (I.zeroLocusEquivAlgHom (K := K)).finite_iff.mp h.to_subtype
+  apply Set.finite_coe_iff.mp
+  apply I.zeroLocusEquivAlgHom.finite_iff.mpr
+  exact Finite.of_injective (fun ψ ↦ φ.comp ψ) fun _ _ ↦ (AlgHom.cancel_left φ.injective).mp
 
 section LinearSubst
 
