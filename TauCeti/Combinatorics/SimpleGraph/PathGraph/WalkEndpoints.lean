@@ -13,7 +13,7 @@ public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 
 On the path graph `A_N` with vertices `0, …, N - 1`, a walk with `k` steps from `x` can end at `u`
 exactly when `|x - u| ≤ k` and `x + u + k` is even, provided the graph has an edge to bounce on
-(`N ≥ 2`). Consequently, after `K ≥ N - 1` steps with `K` even, walks from any vertex reached in
+(`N ≥ 2`). Consequently, after any `K ≥ N - 1` steps, walks from any vertex reached in
 `n` steps reach every vertex reached in `n + K` steps: the walk-endpoint tower of `A_N` mixes.
 This is the hypothesis of `SimpleGraph.eq_div_mul_pow_of_harmonic` for the path graphs.
 
@@ -66,10 +66,10 @@ private theorem walkEndpoints_pathGraph_succ_eq_empty (hN : N ≤ 1) (x : Fin N)
   have := v.isLt
   omega
 
-/-- **The walk-endpoint tower of a path graph mixes.** On `A_N`, if `K ≥ N - 1` is even, then
+/-- **The walk-endpoint tower of a path graph mixes.** On `A_N`, if `K ≥ N - 1`, then
 walks with `K` steps from any vertex reached from `v₀` in `n` steps reach every vertex reached
 from `v₀` in `n + K` steps. -/
-theorem walkEndpoints_add_subset_walkEndpoints_pathGraph {K : ℕ} (hK : N ≤ K + 1) (hKe : Even K)
+theorem walkEndpoints_add_subset_walkEndpoints_pathGraph {K : ℕ} (hK : N ≤ K + 1)
     {v₀ x : Fin N} {n : ℕ} (hx : x ∈ (pathGraph N).walkEndpoints v₀ n) :
     (pathGraph N).walkEndpoints v₀ (n + K) ⊆ (pathGraph N).walkEndpoints x K := by
   intro u hu
@@ -85,7 +85,6 @@ theorem walkEndpoints_add_subset_walkEndpoints_pathGraph {K : ℕ} (hK : N ≤ K
       rw [hj, walkEndpoints_pathGraph_succ_eq_empty (by omega)] at hu
       exact absurd hu (notMem_empty u)
   · rw [mem_walkEndpoints_pathGraph_iff hN] at hx hu ⊢
-    obtain ⟨r, hr⟩ := hKe
     simp only [Nat.even_iff] at hx hu ⊢
     have := u.isLt
     have := x.isLt

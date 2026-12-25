@@ -45,17 +45,7 @@ namespace TauCeti.TemperleyLieb.IsMarkovTrace
 
 variable {δ : ℝ} [Fact (IsSelfAdjoint (δ : ℂ))]
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ} (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-  [hδ : Fact (δ ∈ jonesLoopParameters)]
-
-omit hδ in
-/-- `discreteQuotientEquiv` intertwines the strand inclusion with `pathAlgebraExtend`. -/
-theorem discreteQuotientEquiv_quotientStrandIncl {m : ℕ} (hm : 2 ≤ m)
-    (hmδ : δ = 2 * cos (π / m)) {n : ℕ} (x : htr.Quotient n) :
-    htr.discreteQuotientEquiv hm hmδ (n + 1) (htr.quotientStrandIncl n x) =
-      pathAlgebraExtend (pathGraph (m - 1)) ⟨0, Nat.sub_pos_of_lt (by omega)⟩
-        (htr.discreteQuotientEquiv hm hmδ n x) := by
-  simp only [discreteQuotientEquiv_eq]
-  exact htr.quotientPathAlgebraEquiv_quotientStrandIncl _ _ _ _ _ _ _ _ x
+  [Fact (δ ∈ jonesLoopParameters)]
 
 /-- **The trace of the Jones algebra is its unique tracial state** at `δ = 2 cos (π / m)`. -/
 theorem eq_jonesTrace_of_isTracialState {m : ℕ} (hm : 2 ≤ m) (hmδ : δ = 2 * cos (π / m))
@@ -64,28 +54,36 @@ theorem eq_jonesTrace_of_isTracialState {m : ℕ} (hm : 2 ≤ m) (hmδ : δ = 2 
   let ψ (n : ℕ) : PathAlgebra ℂ (pathGraph (m - 1)) ⟨0, Nat.sub_pos_of_lt (by omega)⟩ n →ₗ[ℂ] ℂ :=
     (φ : htr.JonesAlgebra →L[ℂ] ℂ).toLinearMap ∘ₗ (htr.toJonesAlgebra n).toLinearMap ∘ₗ
       (e n).symm.toLinearMap
-  have hψ (n : ℕ) (X) : ψ n X = φ (htr.toJonesAlgebra n ((e n).symm X)) := rfl
+  have hψ (n : ℕ) (X) : ψ n X = φ (htr.toJonesAlgebra n ((e n).symm X)) := by
+    simp only [ψ, LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
+      AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv, StarAlgHom.coe_toAlgHom,
+      PositiveLinearMap.coe_toLinearMap, PositiveContinuousLinearMap.coe_toPositiveLinearMap]
+  -- The hypotheses of the uniqueness theorem for the family `ψ` on `A_(m-1)`.
+  have hmix : ∀ n, ∀ x ∈ (pathGraph (m - 1)).walkEndpoints ⟨0, Nat.sub_pos_of_lt (by omega)⟩ n,
+      (pathGraph (m - 1)).walkEndpoints ⟨0, Nat.sub_pos_of_lt (by omega)⟩ (n + m) ⊆
+        (pathGraph (m - 1)).walkEndpoints x m := fun _ _ hx ↦
+    walkEndpoints_add_subset_walkEndpoints_pathGraph (by omega) hx
+  have hcomm (n : ℕ) (X Y) : ψ n (X * Y) = ψ n (Y * X) := by
+    rw [hψ, hψ, map_mul (e n).symm, map_mul (htr.toJonesAlgebra n), hφ.map_mul_comm,
+      ← map_mul (htr.toJonesAlgebra n), ← map_mul (e n).symm]
+  have hpos (n : ℕ) (X) : 0 ≤ ψ n (star X * X) := by
+    rw [hψ, map_mul (e n).symm, StarHomClass.map_star (e n).symm,
+      map_mul (htr.toJonesAlgebra n), StarHomClass.map_star (htr.toJonesAlgebra n)]
+    exact map_nonneg φ (star_mul_self_nonneg _)
+  have hext (n : ℕ) (X) : ψ (n + 1) (pathAlgebraExtend _ _ X) = ψ n X := by
+    obtain ⟨x, rfl⟩ := EquivLike.surjective (e n) X
+    rw [← htr.discreteQuotientEquiv_quotientStrandIncl, hψ, hψ, StarAlgEquiv.symm_apply_apply,
+      StarAlgEquiv.symm_apply_apply, toJonesAlgebra_quotientStrandIncl]
+  have hone : ψ 0 1 = 1 := by
+    rw [hψ, _root_.map_one (e 0).symm, _root_.map_one (htr.toJonesAlgebra 0)]
+    exact hφ.map_one
+  have heig (v : Fin (m - 1)) : ∑ u ∈ (pathGraph (m - 1)).neighborFinset v,
+      discretePathWeight m u ^ 2 = (δ : ℂ) * discretePathWeight m v ^ 2 := by
+    rw [hmδ]; exact sum_neighborFinset_discretePathWeight_sq v
   refine htr.eq_jonesTrace φ fun n x ↦ ?_
   rw [show φ (htr.toJonesAlgebra n x) = ψ n (e n x) by rw [hψ, StarAlgEquiv.symm_apply_apply],
-    eq_inv_pow_mul_pathAlgebraTrace (δ := δ)
-      discretePathWeight_ne_zero (isSelfAdjoint_discretePathWeight m)
-      (fun v ↦ by rw [hmδ]; exact sum_neighborFinset_discretePathWeight_sq v) (2 * m)
-      (fun n x hx ↦ walkEndpoints_add_subset_walkEndpoints_pathGraph (by omega) (even_two_mul m)
-        hx)
-      (fun n X Y ↦ by
-        rw [hψ, hψ, map_mul (e n).symm, map_mul (htr.toJonesAlgebra n), hφ.map_mul_comm,
-          ← map_mul (htr.toJonesAlgebra n), ← map_mul (e n).symm])
-      (fun n X ↦ by
-        rw [hψ, map_mul (e n).symm, StarHomClass.map_star (e n).symm,
-          map_mul (htr.toJonesAlgebra n), StarHomClass.map_star (htr.toJonesAlgebra n)]
-        exact map_nonneg φ (star_mul_self_nonneg _))
-      (fun n X ↦ by
-        obtain ⟨x, rfl⟩ := EquivLike.surjective (e n) X
-        rw [← htr.discreteQuotientEquiv_quotientStrandIncl, hψ, hψ, StarAlgEquiv.symm_apply_apply,
-          StarAlgEquiv.symm_apply_apply, toJonesAlgebra_quotientStrandIncl])
-      (by
-        rw [hψ, _root_.map_one (e 0).symm, _root_.map_one (htr.toJonesAlgebra 0)]
-        exact hφ.map_one),
+    eq_inv_pow_mul_pathAlgebraTrace (δ := δ) discretePathWeight_ne_zero
+      (isSelfAdjoint_discretePathWeight m) heig m hmix hcomm hpos hext hone,
     normalizedQuotientTrace_apply, inv_pow]
   simp only [e, discreteQuotientEquiv_eq]
   rw [← quotientStarPositiveFunctional_eq_pathAlgebraTrace_quotientPathAlgebraEquiv]

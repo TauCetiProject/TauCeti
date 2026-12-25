@@ -193,6 +193,17 @@ private theorem neighborFinset_nonempty_of_eigen (hδ : 0 < δ) (v : V) :
   rw [h, sum_empty] at this
   exact (mul_pos hδ (hμ v)).ne' this.symm
 
+include hμ heig in
+/-- If the eigenvalue of a positive eigenvector is positive, walks of every length exist. -/
+private theorem walkEndpoints_nonempty_of_eigen (hδ : 0 < δ) (n : ℕ) :
+    (G.walkEndpoints v₀ n).Nonempty := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨u, hu⟩ := ih
+    obtain ⟨w, hw⟩ := neighborFinset_nonempty_of_eigen hμ heig hδ u
+    exact ⟨w, neighborFinset_subset_walkEndpoints_succ hu hw⟩
+
 include hμ heig hc hc1 in
 /-- The eigenvalue is positive, since the normalisation forces `v₀` to have a neighbour. -/
 private theorem pos_of_harmonic : 0 < δ := by
@@ -202,17 +213,6 @@ private theorem pos_of_harmonic : 0 < δ := by
     rw [← ne_empty_iff_nonempty]; rintro h; simp [h] at h1
   have hpos : 0 < ∑ u ∈ G.neighborFinset v₀, μ u := sum_pos (fun u _ ↦ hμ u) ⟨w, hw⟩
   exact pos_of_mul_pos_left (heig v₀ ▸ hpos) (hμ v₀).le
-
-/-- Pushing a function of the endpoint one level down along walk counts. -/
-private theorem sum_card_endpointWalk_succ_mul (n : ℕ) (g : V → ℝ) :
-    ∑ x ∈ G.walkEndpoints v₀ (n + 1), (Fintype.card (G.EndpointWalk v₀ (n + 1) x) : ℝ) * g x =
-      ∑ u ∈ G.walkEndpoints v₀ n,
-        (Fintype.card (G.EndpointWalk v₀ n u) : ℝ) * ∑ v ∈ G.neighborFinset u, g v := by
-  simp_rw [card_endpointWalk_succ, Nat.cast_sum, sum_mul, mul_sum]
-  exact G.sum_walkEndpoints_succ v₀ n (fun x u ↦ (Fintype.card (G.EndpointWalk v₀ n u) : ℝ) * g x)
-    fun _ _ hu ↦ by
-      have := G.isEmpty_endpointWalk_of_notMem v₀ hu
-      simp
 
 include hc hc1 in
 /-- Harmonic weights with `c 0 v₀ = 1` are normalised against the walk counts. -/
@@ -318,17 +318,10 @@ private theorem rescale_eq (hδ : 0 < δ) {K : ℕ}
     {n : ℕ} {v : V} (hv : v ∈ G.walkEndpoints v₀ n) :
     δ ^ n * c n v / μ v = (μ v₀)⁻¹ := by
   have := Fintype.ofFinite V
-  have hne : ∀ n, (G.walkEndpoints v₀ n).Nonempty := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨u, hu⟩ := ih
-      obtain ⟨w, hw⟩ := neighborFinset_nonempty_of_eigen hμ heig hδ u
-      exact ⟨w, neighborFinset_subset_walkEndpoints_succ hu hw⟩
+  have hne := walkEndpoints_nonempty_of_eigen (v₀ := v₀) hμ heig hδ
   obtain ⟨vmin, -, hvmin⟩ := exists_min_image univ μ ⟨v₀, mem_univ _⟩
   obtain ⟨vmax, -, hvmax⟩ := exists_max_image univ μ ⟨v₀, mem_univ _⟩
-  set b : ℕ → V → ℝ := fun n u ↦ δ ^ n * c n u / μ u
+  set b : ℕ → V → ℝ := fun n u ↦ δ ^ n * c n u / μ u with hb_def
   set P : V → V → ℝ := fun u v ↦ μ v / (δ * μ u)
   have hb : IsAveraging G v₀ P b := isAveraging_rescale hμ hc hδ
   have hP0 : ∀ u v, 0 ≤ P u v := fun u v ↦ div_nonneg (hμ v).le (mul_pos hδ (hμ u)).le
@@ -354,12 +347,18 @@ private theorem rescale_eq (hδ : 0 < δ) {K : ℕ}
     fun n x hx x' hx' ↦ le_antisymm (hb.le_of_mixing hP0 hP1 hη0 hη1 hη hK hne hB hx hx')
       (hb.le_of_mixing hP0 hP1 hη0 hη1 hη hK hne hB hx' hx)
   -- The constant value of `b n` is `b 0 v₀ = 1 / μ v₀` at every level.
-  induction n generalizing v with
-  | zero => simp_all
+  suffices hbv : ∀ n, ∀ v ∈ G.walkEndpoints v₀ n, b n v = (μ v₀)⁻¹ by
+    simpa only [hb_def] using hbv n v hv
+  intro n
+  induction n with
+  | zero =>
+    intro v hv
+    rw [walkEndpoints_zero, mem_singleton] at hv
+    simp [hb_def, hv, hc1]
   | succ n ih =>
+    intro v hv
     obtain ⟨u, hu, -⟩ := exists_mem_walkEndpoints_of_mem_succ hv
-    change b (n + 1) v = _
-    rw [← ih hu, show δ ^ n * c n u / μ u = b n u from rfl, hb n u hu, sum_congr rfl fun w hw ↦ by
+    rw [← ih u hu, hb n u hu, sum_congr rfl fun w hw ↦ by
       rw [hconst _ w (neighborFinset_subset_walkEndpoints_succ hu hw) v hv], ← sum_mul, hP1,
       one_mul]
 

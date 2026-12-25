@@ -236,6 +236,18 @@ theorem sum_walkEndpoints_succ (m : ℕ) {M : Type*} [AddCommMonoid M] (g : V �
     (fun q hq ↦ ⟨⟨q.2, q.1⟩, by
       simp_all only [Finset.mem_sigma, Finset.mem_inter, walkEndpoints_succ, Finset.mem_biUnion,
         mem_neighborFinset]; exact ⟨⟨q.1, hq.1, hq.2⟩, hq.2.symm, trivial⟩, rfl⟩) fun _ _ ↦ rfl
+/-- Pushing a function of the endpoint one level down along walk counts: weighting `g` by the
+numbers of `(n + 1)`-step walks is weighting the neighbour sums of `g` by the `n`-step walk
+counts. -/
+theorem sum_card_endpointWalk_succ_mul {R : Type*} [Semiring R] (n : ℕ) (g : V → R) :
+    ∑ x ∈ G.walkEndpoints v₀ (n + 1), (Fintype.card (G.EndpointWalk v₀ (n + 1) x) : R) * g x =
+      ∑ u ∈ G.walkEndpoints v₀ n,
+        (Fintype.card (G.EndpointWalk v₀ n u) : R) * ∑ v ∈ G.neighborFinset u, g v := by
+  simp_rw [card_endpointWalk_succ, Nat.cast_sum, Finset.sum_mul, Finset.mul_sum]
+  exact G.sum_walkEndpoints_succ v₀ n (fun x u ↦ (Fintype.card (G.EndpointWalk v₀ n u) : R) * g x)
+    fun _ _ hu ↦ by
+      have := G.isEmpty_endpointWalk_of_notMem v₀ hu
+      simp
 /-- Under an injective unit-step height from `v₀`, at most one vertex is reachable in one step. -/
 theorem card_walkEndpoints_one_le_one {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
     (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) :

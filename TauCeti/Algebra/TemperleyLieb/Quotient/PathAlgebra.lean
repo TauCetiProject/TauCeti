@@ -8,6 +8,7 @@ public import TauCeti.Algebra.TemperleyLieb.PathModel
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Trace.Pi
 /-! # Endpoint-graded path algebras of locally finite graphs
 
 Restricting `TauCeti.Algebra.TemperleyLieb.PathModel` to genuine `n`-step walks from `v₀` and
@@ -77,6 +78,12 @@ theorem one_eq_sum_blockSingle : (1 : PathAlgebra K G v₀ n) =
   simp only [blockSingle, ← LinearMap.single_apply (R := ℕ)
     (φ := fun t : G.walkEndpoints v₀ n ↦
       Matrix (G.EndpointWalk v₀ n t.val) (G.EndpointWalk v₀ n t.val) K), map_sum]
+/-- A diagonal matrix unit `blockSingle t p p 1` is a projection: `star P * P = P`. -/
+theorem star_blockSingle_mul_self [StarRing K] (t : G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n t.val) :
+    star (blockSingle t p p (1 : K)) * blockSingle t p p 1 = blockSingle t p p 1 := by
+  rw [blockSingle_eq_piSingle, ← Pi.single_star, ← Pi.single_mul, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_single, star_one, Matrix.single_mul_single_same, mul_one]
 end Semiring
 section CommSemiring
 variable [CommSemiring K] {n : ℕ}
@@ -101,6 +108,29 @@ theorem blockAt_of_notMem {u : V} (hu : u ∉ G.walkEndpoints v₀ n) (X : PathA
     (blockAt u X)ᴴ = blockAt u (star X) := by
   by_cases hu : u ∈ G.walkEndpoints v₀ n <;>
     simp [blockAt_of_mem, blockAt_of_notMem, hu, Matrix.star_eq_conjTranspose]
+/-- The block traces of a diagonal matrix entry: `c` in its own block and `0` elsewhere. -/
+@[simp] theorem trace_blockAt_blockSingle {u : V} (hu : u ∈ G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n u) (c : K) (v : V) :
+    (blockAt v (blockSingle ⟨u, hu⟩ p p c)).trace = if v = u then c else 0 := by
+  by_cases hvu : v = u
+  · subst hvu; simp [blockAt_of_mem hu]
+  by_cases hv : v ∈ G.walkEndpoints v₀ n
+  · rw [blockAt_of_mem hv, blockSingle_apply_of_ne (fun h ↦ hvu (congrArg Subtype.val h)),
+      ite_eq_right hvu, Matrix.trace_zero]
+  · rw [blockAt_of_notMem hv, ite_eq_right hvu, Matrix.trace_zero]
+/-- **Tracial linear forms on a path algebra.** A tracial linear form on `PathAlgebra K G v₀ n` is a
+combination of the block traces, with coefficient `c v` its value on any diagonal matrix unit of
+the block `v`. -/
+theorem exists_eq_sum_mul_trace_blockAt (τ : PathAlgebra K G v₀ n →ₗ[K] K)
+    (hcomm : ∀ X Y, τ (X * Y) = τ (Y * X)) :
+    ∃ c : V → K, (∀ v (hv : v ∈ G.walkEndpoints v₀ n) (p : G.EndpointWalk v₀ n v),
+        τ (blockSingle ⟨v, hv⟩ p p 1) = c v) ∧
+      ∀ X, τ X = ∑ v ∈ G.walkEndpoints v₀ n, c v * (blockAt v X).trace := by
+  obtain ⟨c, h1, h2⟩ := τ.exists_apply_eq_sum_mul_trace_of_map_mul_comm hcomm
+  refine ⟨fun v ↦ if hv : v ∈ G.walkEndpoints v₀ n then c ⟨v, hv⟩ else 0,
+    fun v hv p ↦ by rw [blockSingle_eq_piSingle, h1]; simp [hv], fun X ↦ ?_⟩
+  rw [h2, ← (G.walkEndpoints v₀ n).sum_attach, Finset.univ_eq_attach]
+  exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
 end CommSemiring
 end PathAlgebra
 section Finrank

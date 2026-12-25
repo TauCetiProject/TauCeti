@@ -9,7 +9,6 @@ public import TauCeti.Algebra.TemperleyLieb.Positivity
 public import TauCeti.Algebra.TemperleyLieb.TypeA
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Combinatorics.SimpleGraph.EndpointWalk.Harmonic
-import TauCeti.LinearAlgebra.Matrix.Trace.Pi
 /-! # Positive path traces and Jones quotients
 
 Over `ℂ` with self-adjoint weights `r : V → ℂ`, `pathAlgebraTrace` on `PathAlgebra ℂ G v₀ n` is a
@@ -74,38 +73,6 @@ end WalkPositiveTrace
 section WalkTracialUnique
 open SimpleGraph
 variable {V : Type*} {G : SimpleGraph V} [DecidableEq V] [G.LocallyFinite] {v₀ : V} {n : ℕ}
-/-- A tracial linear form on `PathAlgebra ℂ G v₀ n` is a combination of the block traces, with
-coefficient `c v` its value on any diagonal matrix unit of the block `v`. -/
-private theorem exists_eq_sum_mul_trace_blockAt (τ : PathAlgebra ℂ G v₀ n →ₗ[ℂ] ℂ)
-    (hcomm : ∀ X Y, τ (X * Y) = τ (Y * X)) :
-    ∃ c : V → ℂ, (∀ v (hv : v ∈ G.walkEndpoints v₀ n) (p : G.EndpointWalk v₀ n v),
-        τ (PathAlgebra.blockSingle ⟨v, hv⟩ p p 1) = c v) ∧
-      ∀ X, τ X = ∑ v ∈ G.walkEndpoints v₀ n, c v * (PathAlgebra.blockAt v X).trace := by
-  obtain ⟨c, h1, h2⟩ := τ.exists_apply_eq_sum_mul_trace_of_map_mul_comm hcomm
-  refine ⟨fun v ↦ if hv : v ∈ G.walkEndpoints v₀ n then c ⟨v, hv⟩ else 0,
-    fun v hv p ↦ by
-      rw [PathAlgebra.blockSingle_eq_piSingle, h1]; simp [hv], fun X ↦ ?_⟩
-  rw [h2, ← (G.walkEndpoints v₀ n).sum_attach, Finset.univ_eq_attach]
-  exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
-/-- The diagonal matrix unit `blockSingle t p p 1` is a projection, `star P * P = P`. -/
-private theorem star_blockSingle_mul_self (t : G.walkEndpoints v₀ n)
-    (p : G.EndpointWalk v₀ n t.val) :
-    star (PathAlgebra.blockSingle t p p (1 : ℂ)) * PathAlgebra.blockSingle t p p 1 =
-      PathAlgebra.blockSingle t p p 1 := by
-  rw [PathAlgebra.blockSingle_eq_piSingle, ← Pi.single_star, ← Pi.single_mul,
-    Matrix.star_eq_conjTranspose, Matrix.conjTranspose_single, star_one,
-    Matrix.single_mul_single_same, mul_one]
-/-- The block traces of a diagonal matrix unit. -/
-private theorem trace_blockAt_blockSingle {u : V} (hu : u ∈ G.walkEndpoints v₀ n)
-    (p : G.EndpointWalk v₀ n u) (v : V) :
-    (PathAlgebra.blockAt v (PathAlgebra.blockSingle ⟨u, hu⟩ p p (1 : ℂ))).trace =
-      if v = u then 1 else 0 := by
-  by_cases hvu : v = u
-  · subst hvu; simp [PathAlgebra.blockAt_of_mem hu]
-  by_cases hv : v ∈ G.walkEndpoints v₀ n
-  · rw [PathAlgebra.blockAt_of_mem hv, PathAlgebra.blockSingle_apply_of_ne
-      (fun h ↦ hvu (congrArg Subtype.val h)), ite_eq_right hvu, Matrix.trace_zero]
-  · rw [PathAlgebra.blockAt_of_notMem hv, ite_eq_right hvu, Matrix.trace_zero]
 variable [Finite V] {r : V → ℂ} (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v)) {δ : ℝ}
   (heig : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = (δ : ℂ) * r v ^ 2) (K : ℕ)
   (hK : ∀ n, ∀ x ∈ G.walkEndpoints v₀ n, G.walkEndpoints v₀ (n + K) ⊆ G.walkEndpoints x K)
@@ -121,11 +88,11 @@ the path algebras `PathAlgebra ℂ G v₀ n`, compatible with `pathAlgebraExtend
 level `0`, is the normalised path trace `δ⁻ⁿ pathAlgebraTrace`. -/
 theorem eq_inv_pow_mul_pathAlgebraTrace (X : PathAlgebra ℂ G v₀ n) :
     φ n X = ((δ : ℂ) ^ n)⁻¹ * pathAlgebraTrace G v₀ r X := by
-  choose c hc1 hc2 using fun n ↦ exists_eq_sum_mul_trace_blockAt (φ n) (hcomm n)
+  choose c hc1 hc2 using fun n ↦ PathAlgebra.exists_eq_sum_mul_trace_blockAt (φ n) (hcomm n)
   -- The coefficients are nonnegative reals, since diagonal matrix units are projections.
   have hcpos {n : ℕ} {v : V} (hv : v ∈ G.walkEndpoints v₀ n) : 0 ≤ c n v := by
     obtain ⟨p⟩ := (G.mem_walkEndpoints_iff v₀).1 hv
-    rw [← hc1 n v hv p, ← star_blockSingle_mul_self]
+    rw [← hc1 n v hv p, ← PathAlgebra.star_blockSingle_mul_self]
     exact hpos n _
   have hcre {n : ℕ} {v : V} (hv : v ∈ G.walkEndpoints v₀ n) : c n v = ((c n v).re : ℂ) :=
     Complex.eq_re_of_ofReal_le (hcpos hv)
@@ -137,7 +104,7 @@ theorem eq_inv_pow_mul_pathAlgebraTrace (X : PathAlgebra ℂ G v₀ n) :
         rw [trace_blockAt_pathAlgebraExtend hv, Finset.mul_sum],
       G.sum_walkEndpoints_succ v₀ n _ fun v u' hu' ↦ by
         rw [PathAlgebra.blockAt_of_notMem hu', Matrix.trace_zero, mul_zero]]
-    simp_rw [trace_blockAt_blockSingle hu, mul_ite, mul_one, mul_zero]
+    simp_rw [PathAlgebra.trace_blockAt_blockSingle hu, mul_ite, mul_one, mul_zero]
     rw [Finset.sum_eq_single u (fun u' _ hu' ↦ by simp [hu']) (fun h ↦ (h hu).elim)]
     simp
   -- The squared weights are a positive real eigenvector.
@@ -151,14 +118,14 @@ theorem eq_inv_pow_mul_pathAlgebraTrace (X : PathAlgebra ℂ G v₀ n) :
     have := heig v
     simp_rw [hr2] at this
     exact_mod_cast this
-  have hval {n : ℕ} {v : V} (hv : v ∈ G.walkEndpoints v₀ n) :=
+  -- The normalisation `φ 0 1 = 1` says that the level-`0` coefficient is `1`.
+  have hc01 : c 0 v₀ = 1 := by simpa [hone] using (hc2 0 1).symm
+  -- So the coefficients are the Perron–Frobenius weights.
+  have hval {n : ℕ} {v : V} (hv : v ∈ G.walkEndpoints v₀ n) :
+      (c n v).re = (r v).re ^ 2 / ((r v₀).re ^ 2 * δ ^ n) :=
     eq_div_mul_pow_of_harmonic (c := fun n v ↦ (c n v).re) hμ heigR (fun n v hv ↦ by
       simpa using (Complex.le_def.1 (hcpos hv)).1)
-      (fun n u hu ↦ by rw [hharm n u hu, Complex.re_sum]) (by
-        have h := hc2 0 1
-        simp only [hone, walkEndpoints_zero, Finset.sum_singleton, _root_.map_one,
-          Matrix.trace_one, card_endpointWalk_zero, ite_true, Nat.cast_one, mul_one] at h
-        rw [← h, Complex.one_re]) K hK hv
+      (fun n u hu ↦ by rw [hharm n u hu, Complex.re_sum]) (by rw [hc01, Complex.one_re]) K hK hv
   rw [hc2, pathAlgebraTrace_eq_sum_walkEndpoints, Finset.mul_sum]
   refine Finset.sum_congr rfl fun v hv ↦ ?_
   rw [hcre hv, hval hv, div_pow, hr2, hr2]
@@ -315,6 +282,14 @@ theorem discreteQuotientEquiv_eq {m : ℕ} (hm : 2 ≤ m) (hδ : δ = 2 * cos (�
         discretePathWeight_ne_zero
         (.of_forall (fun v ↦ by rw [hδ]; exact sum_neighborFinset_discretePathWeight_sq v) n)
         x := by rw [discreteQuotientEquiv_eq, quotientPathAlgebraEquiv_mk]
+/-- `discreteQuotientEquiv` intertwines the strand inclusion with `pathAlgebraExtend`. -/
+theorem discreteQuotientEquiv_quotientStrandIncl {m : ℕ} (hm : 2 ≤ m)
+    (hδ : δ = 2 * cos (π / m)) {n : ℕ} (x : htr.Quotient n) :
+    htr.discreteQuotientEquiv hm hδ (n + 1) (htr.quotientStrandIncl n x) =
+      pathAlgebraExtend (pathGraph (m - 1)) ⟨0, Nat.sub_pos_of_lt (by omega)⟩
+        (htr.discreteQuotientEquiv hm hδ n x) := by
+  simp only [discreteQuotientEquiv_eq]
+  exact htr.quotientPathAlgebraEquiv_quotientStrandIncl _ _ _ _ _ _ _ _ x
 /-- **Generic Jones quotient decomposition** for `δ ≥ 2` on `A_∞` (`hasse ℕ`). -/
 def genericQuotientEquiv (hδ : 2 ≤ δ) (n : ℕ) :
     htr.Quotient n ≃⋆ₐ[ℂ] PathAlgebra ℂ (hasse ℕ) 0 n :=
