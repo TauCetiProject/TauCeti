@@ -24,8 +24,9 @@ Since `deg [n] = n ^ (2 dim A)` (Milne, Theorem 8.2), this is the classical form
 multiplicative and two numerators agree after multiplication by a further nonzero integer.
 
 The rational degree `CoefficientHom.degRat` restricts to the degree on integral homomorphisms,
-scales by `deg [n]` under multiplication by an integer `n`, and is multiplicative on composites
-`A ⟶ B ⟶ C` with `dim B ≤ dim A`. On the rational endomorphism algebra `End⁰(A)` it is a
+scales by `deg [n]` under multiplication by an integer `n`, is unchanged by negation, and is
+multiplicative on composites `A ⟶ B ⟶ C`
+with `dim B ≤ dim A`. On the rational endomorphism algebra `End⁰(A)` it is a
 multiplicative map `AbelianVariety.End.degRat A : End⁰(A) →* ℚ` whose nonzero values are exactly
 its values on units: an element of `End⁰(A)` is a unit if and only if its degree is nonzero. The
 corresponding statement for integral homomorphisms is that a homomorphism becomes an isomorphism
@@ -129,6 +130,13 @@ theorem degRat_zsmul (n : ℤ) (q : CoefficientHom ℚ A B) :
   rw [degRat_eq_of_zsmul_eq_ofHom hm h, degRat_eq_of_zsmul_eq_ofHom hm hf, deg_zpow, Nat.cast_mul,
     mul_div_assoc]
 
+/-- Negation does not change the rational degree, since multiplication by `-1` is an
+isomorphism. -/
+@[simp]
+theorem degRat_neg (q : CoefficientHom ℚ A B) : degRat (-q) = degRat q := by
+  have := isIso_mulBy_neg_one A
+  rw [← neg_one_zsmul, degRat_zsmul, deg_eq_one_of_isIso, Nat.cast_one, one_mul]
+
 /-- The rational degree is multiplicative on a composite `A ⟶ B ⟶ C` whose middle variety has
 dimension at most that of the source, in particular on composites of homomorphisms between
 abelian varieties of equal dimension. -/
@@ -191,9 +199,19 @@ theorem degRat_ne_zero_iff {x : End0 A} : degRat A x ≠ 0 ↔ IsUnit x := by
       Units.smul_def, Units.val_mk0, Int.cast_smul_eq_zsmul]
   rw [← isUnit_smul_iff u x, hx, isUnit_includeRight_iff_isIso_coefficientFunctor_map,
     isIso_rat_coefficientFunctor_map_iff_isIsogeny, degRat_apply,
-    CoefficientHom.degRat_eq_of_zsmul_eq_ofHom hn hg, div_ne_zero_iff, Nat.cast_ne_zero,
-    Nat.cast_ne_zero, ne_eq, deg_eq_zero_iff, not_not,
-    and_iff_left (deg_pos (isIsogeny_mulBy A hn)).ne']
+    CoefficientHom.degRat_eq_of_zsmul_eq_ofHom hn hg]
+  simp [(deg_pos (isIsogeny_mulBy A hn)).ne']
+
+/-- An element of the rational endomorphism algebra has degree zero exactly when it is not a
+unit. -/
+@[simp]
+theorem degRat_eq_zero_iff {x : End0 A} : degRat A x = 0 ↔ ¬IsUnit x := by
+  rw [← degRat_ne_zero_iff, not_not]
+
+/-- Negation does not change the degree on `End⁰(A)`. -/
+@[simp]
+theorem degRat_neg (x : End0 A) : degRat A (-x) = degRat A x := by
+  rw [degRat_apply, degRat_apply, map_neg, CoefficientHom.degRat_neg]
 
 end End
 
