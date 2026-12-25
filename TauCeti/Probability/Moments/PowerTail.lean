@@ -33,6 +33,8 @@ threshold is no longer determined, but the moments of order `p < a` are still fi
 * `AEMeasurable.integrable_rpow_of_tendsto_weighted_tail` and
   `AEMeasurable.integrable_abs_rpow_of_tendsto_tails` give the finiteness of the moments of order
   `0 ≤ p < a` when the constants may all be zero.
+* `AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs`: the constants of the two tails add up to the
+  constant of the tail of the absolute value.
 -/
 
 public section
@@ -90,8 +92,10 @@ theorem integrable_rpow_iff_of_tendsto_weighted_tail
     ((integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).1 h)
   linarith [integrableAtFilter_rpow_atTop_iff.1 hpow]
 
-/-- The power-law constants of the right and left tails add up to that of the absolute value. -/
-private theorem tendsto_weighted_tail_abs (hf : AEMeasurable f μ) {cRight cLeft : ℝ}
+/-- The power-law constants of the right and left tails add up to that of the absolute value. The
+constants may be `0`, and the exponent `a` is any real number. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs
+    (hf : AEMeasurable f μ) {cRight cLeft : ℝ}
     (hplus : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 cRight))
     (hminus : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | f x < -t}) atTop (𝓝 cLeft)) :
     Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < |f x|}) atTop (𝓝 (cRight + cLeft)) := by
@@ -119,7 +123,8 @@ theorem integrable_abs_rpow_iff_of_tendsto_tails
   have habs : AEMeasurable (fun x ↦ |f x|) μ := by
     simpa only [Real.norm_eq_abs] using hf.norm
   exact integrable_rpow_iff_of_tendsto_weighted_tail habs
-    (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hc (tendsto_weighted_tail_abs hf hplus hminus)
+    (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hc
+    (hf.tendsto_rpow_mul_measureReal_lt_abs hplus hminus)
 
 /-- Finite power-law constants for the right and left tails, which may both be `0`, make the
 absolute moments of every order `0 ≤ p < a` finite. For `p > 0` and constants with nonzero sum the
@@ -132,6 +137,6 @@ theorem _root_.AEMeasurable.integrable_abs_rpow_of_tendsto_tails
   have habs : AEMeasurable (fun x ↦ |f x|) μ := by
     simpa only [Real.norm_eq_abs] using hf.norm
   exact habs.integrable_rpow_of_tendsto_weighted_tail (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hpa
-    (tendsto_weighted_tail_abs hf hplus hminus)
+    (hf.tendsto_rpow_mul_measureReal_lt_abs hplus hminus)
 
 end TauCeti
