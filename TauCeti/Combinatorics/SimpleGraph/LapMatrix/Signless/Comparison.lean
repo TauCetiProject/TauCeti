@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
@@ -65,12 +66,9 @@ private theorem isBipartite_of_signlessLapMatrix_mulVec_abs_eq_smul (hG : G.Conn
   have hne (x : V) : u x ≠ 0 := by
     simpa using (hirr.pos_of_mulVec_eq_smul (abs_nonneg u)
       (fun h ↦ hu0 (funext fun x ↦ by simpa using congrFun h x)) hQ x).ne'
-  refine ⟨Coloring.mk (fun x ↦ if 0 < u x then 0 else 1) fun {a b} hab ↦ ?_⟩
-  rcases (hne a).lt_or_gt with ha | ha <;> rcases (hne b).lt_or_gt with hb | hb
-  · exact absurd (hedge hab) (mul_pos_of_neg_of_neg ha hb).not_ge
-  · simp [ha.not_gt, hb]
-  · simp [ha, hb.not_gt]
-  · exact absurd (hedge hab) (mul_pos ha hb).not_ge
+  refine isBipartite_of_forall_adj_pos_iff_neg hne fun a b hab ↦ ?_
+  have h := (hedge hab).lt_of_ne (mul_ne_zero (hne a) (hne b))
+  exact ⟨fun ha ↦ (pos_iff_neg_of_mul_neg h).1 ha, fun hb ↦ (pos_iff_neg_of_mul_neg h).2 hb⟩
 
 /-- **Comparison with the signless Laplacian.** The largest Laplacian eigenvalue `ν₁` is at most
 the largest signless Laplacian eigenvalue `q₁`; for a connected graph, `ν₁ = q₁` if and only if

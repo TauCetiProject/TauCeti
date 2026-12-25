@@ -89,6 +89,8 @@ two shorter closed walks, one of them of odd length.
   all its cycles have even length.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
+* `SimpleGraph.isBipartite_of_forall_adj_pos_iff_neg`: a graph carrying a nowhere-zero function
+  with opposite signs at the two ends of every edge is bipartite.
 * `SimpleGraph.Reachable.eq_zero_of_forall_adj_add_eq_zero`,
   `SimpleGraph.ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero` and
   `SimpleGraph.exists_ne_zero_forall_adj_add_eq_zero_iff`: over a nontrivial linearly ordered
@@ -403,6 +405,15 @@ theorem Reachable.eq_zero_of_forall_adj_add_eq_zero {R : Type*} [AddZeroClass R]
   | nil => exact hx
   | cons hadj _ ih => exact ih (by simpa [hx] using hu hadj)
 
+/-- If a nowhere-zero function with values in a linear order takes opposite signs at the two ends of
+every edge, then the graph is bipartite: the sign of the function is a proper `2`-colouring. -/
+theorem isBipartite_of_forall_adj_pos_iff_neg {R : Type*} [Zero R] [LinearOrder R]
+    {G : SimpleGraph V} {u : V → R} (hne : ∀ v, u v ≠ 0)
+    (hu : ∀ ⦃v w⦄, G.Adj v w → (0 < u v ↔ u w < 0)) : G.IsBipartite :=
+  IsBipartiteWith.isBipartite (s := {v | 0 < u v}) (t := {v | u v < 0})
+    ⟨Set.disjoint_left.2 fun _ h h' ↦ lt_asymm h h', fun v _ h ↦ (hne v).lt_or_gt.elim
+      (fun hv ↦ .inr ⟨hv, (hu h.symm).2 hv⟩) fun hv ↦ .inl ⟨hv, (hu h).1 hv⟩⟩
+
 /-- If a function with values in a linearly ordered additive monoid adds to zero
 along every edge and does not vanish at some vertex of a connected component, then that
 component is bipartite: the sign of the function is a proper `2`-colouring of it. -/
@@ -412,16 +423,13 @@ theorem ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero {R 
     (hx : x ∈ c.supp) (hux : u x ≠ 0) : (G.induce c.supp).IsBipartite := by
   have hne (y : c.supp) : u y ≠ 0 := fun hy ↦ hux <|
     (ConnectedComponent.eq.mp (y.property.trans hx.symm)).eq_zero_of_forall_adj_add_eq_zero hu hy
-  refine ⟨Coloring.mk (fun y ↦ if 0 < u y then 0 else 1) fun {a b} hab ↦ ?_⟩
+  refine isBipartite_of_forall_adj_pos_iff_neg hne fun a b hab ↦ ?_
   have hab' : u a + u b = 0 := hu (induce_adj.mp hab)
   -- Two values of the same strict sign cannot add to zero.
-  rcases (hne a).lt_or_gt with ha | ha
-  · have hb : 0 < u (b : V) := (hne b).lt_or_gt.resolve_left fun hb ↦
-      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'
-    simp [ha.not_gt, hb]
-  · have hb : ¬0 < u (b : V) := fun hb ↦
-      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab'
-    simp [ha, hb]
+  exact ⟨fun ha ↦ (hne b).lt_or_gt.resolve_right fun hb ↦
+      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab',
+    fun hb ↦ (hne a).lt_or_gt.resolve_left fun ha ↦
+      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'⟩
 
 /-- **Bipartite components and sign-alternating functions.** Over a nontrivial linearly ordered
 additive group, a graph carries a nonzero function whose values add to zero along every edge

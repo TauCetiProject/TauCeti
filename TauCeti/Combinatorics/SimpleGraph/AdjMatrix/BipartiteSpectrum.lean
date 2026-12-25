@@ -252,15 +252,7 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
         exact abs_eq_zero.1 hv
       have hpos : ∀ v, 0 < |z v| :=
         (hG.eigenvalue_eq_of_nonneg (fun v ↦ abs_nonneg _) hy0 hAy).2
-      have hz0' : ∀ v, z v ≠ 0 := fun v ↦ abs_pos.1 (hpos v)
-      refine ⟨Coloring.mk (fun v ↦ if 0 < z v then (0 : Fin 2) else 1) ?_⟩
-      intro v w hvw
-      rcases lt_trichotomy (z v) 0 with hv | hv | hv
-      · have hw : 0 < z w := (sign_opposite_of_adj hz hAy hvw.symm).2 hv
-        rw [ite_eq_right (not_lt.2 hv.le), ite_eq_left hw]
-        decide
-      · exact absurd hv (hz0' v)
-      · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hvw).1 hv
-        rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
-        decide
+      exact isBipartite_of_forall_adj_pos_iff_neg (fun v ↦ abs_pos.1 (hpos v))
+        fun _ _ hvw ↦ sign_opposite_of_adj hz hAy hvw
+
 end SimpleGraph

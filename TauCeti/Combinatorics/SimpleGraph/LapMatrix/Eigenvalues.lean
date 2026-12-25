@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Fintype.Fin
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The sorted Laplacian eigenvalues of a finite simple graph
@@ -274,11 +275,9 @@ theorem largestLapEigenvalue_def [Nonempty V] :
 /-- The largest Laplacian eigenvalue has a nonzero real eigenvector. -/
 theorem exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul [Nonempty V] :
     ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.largestLapEigenvalue • u := by
-  obtain ⟨b, hb⟩ := (G.isHermitian_lapMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let j : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
-  refine ⟨(b j).ofLp, fun h ↦ b.orthonormal.ne_zero j (by ext i; simpa using congrFun h i), ?_⟩
   rw [largestLapEigenvalue_def, lapEigenvalues_def]
-  simpa only [RCLike.ofReal_real_eq_id, id] using hb j
+  exact mem_spectrum_iff_exists_mulVec_eq_smul.1
+    ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real _)
 
 /-- Every Laplacian eigenvalue is at most the largest one. -/
 theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.card V)) :
