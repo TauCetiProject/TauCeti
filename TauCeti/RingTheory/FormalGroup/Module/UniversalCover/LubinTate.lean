@@ -84,7 +84,7 @@ def universalCoverHomeomorphTopNilpotentPerfection :
   letI := (hg.formalModule hπ).topNilpotentPointModule S
   letI := (hg.formalModule hπ).topNilpotentPointModule T
   ((hg.formalModule hπ).universalCoverReductionEquiv φ
-      (by rw [Algebra.algebraMap_self_apply]; exact (φ.commutes π).trans hT)
+      (by rw [Algebra.algebraMap_self_apply, AlgHomClass.commutes φ, hT]; exact .zero)
       hker hφ hφs).toHomeomorph.trans <|
     (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
       (by rw [hg.map_formalModule_act_uniformizer hπ hT, hq]) (ne_zero_of_natCard_eq_pow hq)

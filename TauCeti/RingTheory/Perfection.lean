@@ -103,7 +103,10 @@ theorem coeffMonoidHom_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
       coeffMonoidHom M (p ^ f) n x ^ p ^ (n * (f - 1)) :=
   (rfl)
 
+-- This has high priority so that `simp` tries it before `coeffMonoidHom_powIndexEquiv_symm`, which
+-- gives a power of the coordinate of index `n * f`.
 /-- At the multiples of `f`, the inverse resampling map returns the given coordinates. -/
+@[simp high]
 theorem coeffMonoidHom_mul_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
     (x : Perfection M (p ^ f)) (n : ℕ) :
     coeffMonoidHom M p (n * f) ((powIndexEquiv hf).symm x) = coeffMonoidHom M (p ^ f) n x := by

@@ -171,15 +171,8 @@ def universalCoverLift {N : Type*} [AddCommMonoid N] [Module A N] [TopologicalSp
     N →L[A] ρ.universalCover a S :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule S
-  let l : N →ₗ[A] ρ.universalCover a S :=
-    Module.End.inverseLimitLift _ (fun n ↦ (f n).toLinearMap) fun n ↦ LinearMap.ext fun x ↦ by
-      simpa only [LinearMap.comp_apply, Module.algebraMap_end_apply,
-        ContinuousLinearMap.coe_coe] using hf n x
-  have hl (x : N) (n : ℕ) : (l x : ℕ → F.TopNilpotentPoint S) n = f n x :=
-    Module.End.coe_inverseLimitLift _ _ x n
-  ⟨l, continuous_universalCover_iff.2 fun n ↦
-    (TopNilpotentPoint.continuous_val.comp (f n).continuous).congr fun x ↦
-      congrArg TopNilpotentPoint.val (hl x n).symm⟩
+  (ContinuousLinearMap.pi f).codRestrict (ρ.universalCover a S) fun x ↦
+    ρ.mem_universalCover.2 fun n ↦ hf n x
 
 @[simp]
 theorem coe_universalCoverLift {N : Type*} [AddCommMonoid N] [Module A N] [TopologicalSpace N]
@@ -189,12 +182,9 @@ theorem coe_universalCoverLift {N : Type*} [AddCommMonoid N] [Module A N] [Topol
     (hf : letI := ρ.isComm
       letI := ρ.topNilpotentPointModule S
       ∀ n x, a • f (n + 1) x = f n x) (x : N) (n : ℕ) :
-    (ρ.universalCoverLift a f hf x : ℕ → F.TopNilpotentPoint S) n = f n x :=
-  letI := ρ.isComm
-  letI := ρ.topNilpotentPointModule S
-  -- The linear map underlying `universalCoverLift` is by definition `inverseLimitLift`.
-  Module.End.coe_inverseLimitLift (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
-    (fun n ↦ (f n).toLinearMap) _ x n
+    (ρ.universalCoverLift a f hf x : ℕ → F.TopNilpotentPoint S) n = f n x := by
+  simp only [universalCoverLift, ContinuousLinearMap.coe_codRestrict_apply,
+    ContinuousLinearMap.pi_apply]
 
 /-- If multiplication by `a` is surjective on the points of the formal module, then every point is
 the zeroth coordinate of a point of the universal cover. -/
