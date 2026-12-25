@@ -302,33 +302,6 @@ theorem continuousOn_normalSpaceTrivialization_coordChangeL
   intro x hx
   exact d₀.coordChangeL f hn d₁ hx
 
-private theorem inducing_normalBundle_mk (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
-    (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E) (x : M) :
-    IsInducing (@TotalSpace.mk M P (fun x => f.isImmersion.NormalSpace x hn) x) := by
-  let d := normalChartData f hn hdim x
-  let e := d.trivialization f hn
-  let c := f.normalSpaceEquivOfComplement hn
-    (d.subset_charts d.mem_baseSet).1 (d.subset_charts d.mem_baseSet).2
-      d.complement (d.invertible x d.mem_baseSet)
-  have hformula : e.toOpenPartialHomeomorph ∘
-      @TotalSpace.mk M P (fun x => f.isImmersion.NormalSpace x hn) x =
-      fun v => (x, c v) := by
-    funext v
-    exact normalSpaceTrivializationOfComplement_apply _ _ _ _ _ _ _ _ _ _ d.mem_baseSet
-  have hind : IsInducing (fun v => (x, c v)) :=
-    (isEmbedding_prodMkRight x).isInducing.comp c.toHomeomorph.isInducing
-  apply isInducing_iff_nhds.mpr
-  intro v
-  rw [e.nhds_eq_comap_inf_principal
-      (e.mem_source.mpr ((d.baseSet_trivialization f hn).symm ▸ d.mem_baseSet)),
-    Filter.comap_inf, Filter.comap_principal, Filter.comap_comap, hformula]
-  have hv : e.toOpenPartialHomeomorph ⟨x, v⟩ = (x, c v) := congrFun hformula v
-  rw [hv, ← hind.nhds_eq_comap]
-  have hpre : @TotalSpace.mk M P (fun x => f.isImmersion.NormalSpace x hn) x ⁻¹' e.source = univ :=
-    eq_univ_of_forall fun w => e.mem_source.mpr
-      ((d.baseSet_trivialization f hn).symm ▸ d.mem_baseSet)
-  rw [hpre, Filter.principal_univ, inf_top_eq]
-
 /-- The intrinsic normal fibre bundle in an arbitrary finite-dimensional ambient manifold.
 Install it locally to select the complementary-coordinate atlas. Its topology is the
 existing quotient topology on intrinsic normal classes. -/
@@ -336,7 +309,7 @@ existing quotient topology on intrinsic normal classes. -/
 def normalSpaceFiberBundle (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
     (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E) :
     FiberBundle P (fun x => f.isImmersion.NormalSpace x hn) where
-  totalSpaceMk_isInducing' := inducing_normalBundle_mk f hn hdim
+  totalSpaceMk_isInducing' x := (f.isClosedEmbedding_normalBundle_mk hn x).isInducing
   trivializationAtlas' := range (f.normalSpaceTrivialization hn hdim)
   trivializationAt' := f.normalSpaceTrivialization hn hdim
   mem_baseSet_trivializationAt' := mem_normalSpaceTrivialization_baseSet f hn hdim
