@@ -315,20 +315,22 @@ private theorem seriesSq_apply (s : ℕ) (F : ℤ → M) (m : ℤ) :
 
 /-- The action on series satisfies the Adem relations. -/
 private theorem isAdemFamily_seriesSq (F : ℤ → M) :
-    IsAdemFamily fun i j ↦ seriesSq i (seriesSq j F) := by
-  rw [isAdemFamily_iff]
+    IsAdemFamily 2 fun i j ↦ seriesSq i (seriesSq j F) := by
+  rw [isAdemFamily_two_iff fun F ↦ funext fun m ↦ ModTwoSteenrodAlgebra.two_nsmul_eq_zero (F m)]
   intro i j hij
   funext m
   let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  have h := isAdemFamily_iff.1 (isAdemFamily_sum_antidiagonal_choose_mul_choose_smul
-    (b := fun e k l ↦ steenrodSq k • steenrodSq l • F (m - (e : ℕ)))
-    (fun e ↦ isAdemFamily_steenrodSq_smul _) m) i j hij
+  have h := (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).1
+    (isAdemFamily_sum_antidiagonal_choose_mul_choose_smul
+      (b := fun e k l ↦ steenrodSq k • steenrodSq l • F (m - (e : ℕ)))
+      (fun e ↦ isAdemFamily_steenrodSq_smul _) m) i j hij
   have h' (i j : ℕ) : seriesSq i (seriesSq j F) m = ∑ ii ∈ antidiagonal i, ∑ jj ∈ antidiagonal j,
       (Ring.choose (m - (ii.1 : ℕ)) ii.1 * Ring.choose (m - (ii.1 : ℕ) - (jj.1 : ℕ)) jj.1) •
         steenrodSq ii.2 • steenrodSq jj.2 • F (m - ((ii.1 + jj.1 : ℕ) : ℤ)) := by
     simp only [seriesSq_apply, smul_sum]
     refine sum_congr rfl fun ii _ ↦ sum_congr rfl fun jj _ ↦ ?_
     rw [smul_comm (steenrodSq ii.2), smul_smul, Nat.cast_add, sub_sub]
+  simp only [Nat.cast_ofNat, Int.reduceSub, one_mul] at h
   simp only [Finset.sum_apply, Pi.smul_apply, h']
   exact h
 
@@ -438,9 +440,9 @@ private theorem sqHom_zero (v : SingerModule M) : sqHom 0 v = v := by
   exact addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by simp [sqHom_single]
 
 private theorem isAdemFamily_sqHom (v : SingerModule M) :
-    IsAdemFamily fun i j ↦ sqHom i (sqHom j v) :=
+    IsAdemFamily 2 fun i j ↦ sqHom i (sqHom j v) :=
   isAdemFamily_iff.2 fun i j hij ↦ toSeries_injective <| by
-    simp only [map_sum, map_nsmul, toSeries_sqHom]
+    simp only [map_sum, map_zsmul, toSeries_sqHom]
     exact isAdemFamily_iff.1 (isAdemFamily_seriesSq (toSeries v)) i j hij
 
 /-- The Singer construction of a module over the mod 2 Steenrod algebra is a module over the mod 2
@@ -459,10 +461,11 @@ private theorem seriesSq_apply_neg_one (s : ℕ) (F : ℤ → M) :
   · rintro ⟨i, k⟩ hik hne
     rw [mem_antidiagonal] at hik
     have hi : i ≠ 0 := fun h ↦ hne (by simp only [Prod.mk.injEq]; lia)
-    obtain ⟨c, hc⟩ := Ring.two_dvd_choose_neg_natCast_sub_one (R := ℤ) hi
+    obtain ⟨c, hc⟩ : (2 : ℤ) ∣ Ring.choose (-1 - (i : ℤ)) i := by
+      simpa only [one_mul, Nat.reduceAdd, Nat.cast_ofNat, neg_sub_comm] using
+        Ring.natCast_dvd_choose_neg_natCast_sub_one (R := ℤ) 1 hi
     dsimp only
-    rw [show (-1 - (i : ℕ) : ℤ) = -(i : ℤ) - 1 by ring, hc, mul_comm, mul_smul,
-      ofNat_zsmul, ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
+    rw [hc, mul_comm, mul_smul, ofNat_zsmul, ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
   · intro h
     exact (h (by simp)).elim
 
