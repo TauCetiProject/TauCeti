@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.Analysis.Convex.CoordinateSimplex
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
@@ -30,7 +31,8 @@ linear form `x ↦ ∑ i, a i * x i` sends Lebesgue measure on the closed positi
 (`TauCeti.volume_setOf_forall_nonneg_and_sum_mul_le`), and so does the region cut out by the
 strict inequality `∑ i, a i * x i < c` for `c > 0`
 (`TauCeti.volume_setOf_forall_nonneg_and_sum_mul_lt`). For unit weights the density is
-`s^(n-1) / (n-1)!` and the region is the simplex of size `c`, of volume `c^n / n!`.
+`s^(n-1) / (n-1)!` and the region is the simplex of size `c`, of volume `c^n / n!`; for `c = 1` it
+is the coordinate simplex, of volume `1 / n!` (`TauCeti.volume_coordinateSimplex`).
 
 The proof tilts Lebesgue measure on the orthant by `exp (-∑ i, x i)`. The tilted measure is the
 product of `n` exponential distributions, so its sum has the Gamma law of shape `n`
@@ -201,6 +203,17 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
   push_cast
   field_simp
   ring
+
+/-- **The volume of the coordinate simplex.** The simplex `{x ∈ [0, ∞)^ι | ∑ i, x i ≤ 1}` has
+volume `1 / n!`, where `n` is the number of elements of `ι`. -/
+@[simp]
+theorem volume_coordinateSimplex (ι : Type*) [Fintype ι] :
+    volume (coordinateSimplex ι) = ((Fintype.card ι).factorial : ℝ≥0∞)⁻¹ := by
+  have h := volume_setOf_forall_nonneg_and_sum_mul_le (ι := ι) (a := fun _ ↦ 1)
+    (fun _ ↦ one_pos) zero_le_one
+  simp only [one_mul, Finset.prod_const_one, mul_one, one_pow, one_div, ← mem_coordinateSimplex,
+    ofPred_mem_eq] at h
+  rw [h, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_natCast]
 
 /-- **The volume of a weighted simplex without its slanted face.** For positive weights `a` and
 `c > 0`, the region `{x ∈ [0, ∞)^ι | ∑ i, a i * x i < c}` has the volume `c^n / (n! ∏ i, a i)` of
