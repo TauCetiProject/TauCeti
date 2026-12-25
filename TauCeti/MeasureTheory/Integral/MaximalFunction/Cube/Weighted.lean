@@ -68,7 +68,12 @@ variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace �
 
 /-- The uncentred maximal function for the sup norm of a function pulled back along the inverse of
 the coordinate map `φ` of `b`, seen as a measurable equivalence, is the pull-back of the uncentred
-cube maximal function. -/
+cube maximal function.
+
+The coordinate map is a variable `φ` with the equation `hφ` rather than the explicit term, so that
+`simp only` can rewrite with this lemma in proofs where `φ` is a `let`-bound local: `simp` does not
+unfold `let` values, so a statement about the explicit term would not match `φ` syntactically. At
+those call sites `hφ` is closed by `rfl`, which holds because `φ` is defined as this term. -/
 private theorem uncenteredMaximalFunction_map_comp_symm (μ : Measure E) (b : OrthonormalBasis ι ℝ E)
     (φ : E ≃ᵐ (ι → ℝ)) (hφ : φ = b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv) {G : Type*}
     [ENorm G] (g : E → G) :
