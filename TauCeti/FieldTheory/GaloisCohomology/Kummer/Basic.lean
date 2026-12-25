@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Connecting
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
+public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -106,8 +107,10 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
   invertible in `K`.
 * `TauCeti.explicitIso_kummerMap`: the explicit and canonical Kummer maps agree under the
   degree-one comparison isomorphism.
-* `TauCeti.resMap_id_kummerMapCanonical`, `TauCeti.resMap_kummerMapCanonical`: the canonical Kummer
-  map is compatible with the power maps `μₙ → μₘ` and with pullback along field extensions.
+* `TauCeti.resMap_kummerCoeffPow_kummerMapCanonical`, `TauCeti.resMap_kummerMapCanonical`: the
+  canonical Kummer map is compatible with the power maps `μₙ → μₘ` and with pullback along field
+  extensions. Both are read off from the explicit Kummer classes by
+  `TauCeti.resMap_kummerMapCanonical_eq_iff`.
 * `TauCeti.explicitMap1_kummerMap`: pullback along an arbitrary field extension carries the
   Kummer class of a unit to the Kummer class of its image, and `TauCeti.explicitMap1_kummerIso` is
   the same statement on power classes.
@@ -470,19 +473,21 @@ of Kummer coefficients. It carries the Kummer class of `a` at level `n` to the K
 `a` at level `m` (`TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`). -/
 def kummerCoeffPow {m : ℕ} (h : m ∣ n) :
     KummerCoeff K n →+[AbsoluteGaloisGroup K] KummerCoeff K m where
-  toFun x := Additive.ofMul ⟨(x.toMul : (SeparableClosure K)ˣ) ^ (n / m), by
-    rw [mem_rootsOfUnity, ← pow_mul, Nat.div_mul_cancel h]
-    exact (mem_rootsOfUnity _ _).1 x.toMul.property⟩
-  map_zero' := Additive.toMul.injective (Subtype.ext (by simp))
-  map_add' x y := Additive.toMul.injective (Subtype.ext (by simp [mul_pow]))
+  __ := (rootsOfUnityPowOfDvd h).toAdditive
   map_smul' g x := Additive.toMul.injective (Subtype.ext (by simp [smul_pow']))
+
+/-- The power map `μₙ → μₘ` of Kummer coefficients is `TauCeti.rootsOfUnityPowOfDvd` on the
+underlying roots of unity. -/
+theorem toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
+    (kummerCoeffPow K h x).toMul = rootsOfUnityPowOfDvd h x.toMul :=
+  (rfl)
 
 /-- The power map `μₙ → μₘ` raises a root of unity to the power `n / m`. -/
 @[simp]
 theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
     ((kummerCoeffPow K h x).toMul : (SeparableClosure K)ˣ) =
-      (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
-  (rfl)
+      (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) := by
+  rw [toMul_kummerCoeffPow, coe_rootsOfUnityPowOfDvd_apply]
 
 variable (K n) in
 /-- For `n ≠ 0` the power map `μₙ → μₙ` is the identity. For `n = 0` it is instead the trivial map,
@@ -490,16 +495,17 @@ because `0 / 0 = 0`. -/
 @[simp]
 theorem kummerCoeffPow_refl [NeZero n] :
     kummerCoeffPow K (dvd_refl n) = DistribMulActionHom.id _ := by
-  refine DistribMulActionHom.ext fun x ↦ Additive.toMul.injective (Subtype.ext (Units.ext ?_))
-  simp [Nat.div_self (NeZero.pos n)]
+  refine DistribMulActionHom.ext fun x ↦ Additive.toMul.injective ?_
+  rw [toMul_kummerCoeffPow, rootsOfUnityPowOfDvd_refl, MonoidHom.id_apply,
+    DistribMulActionHom.id_apply]
 
 /-- The power maps `μₙ → μₘ → μₖ` compose to the power map `μₙ → μₖ`. -/
 @[simp]
 theorem kummerCoeffPow_kummerCoeffPow {m k : ℕ} (hmn : m ∣ n) (hkm : k ∣ m) (x : KummerCoeff K n) :
     kummerCoeffPow K hkm (kummerCoeffPow K hmn x) = kummerCoeffPow K (hkm.trans hmn) x := by
-  refine Additive.toMul.injective (Subtype.ext ?_)
-  rw [coe_toMul_kummerCoeffPow, coe_toMul_kummerCoeffPow, coe_toMul_kummerCoeffPow, ← pow_mul,
-    Nat.div_mul_div hmn hkm]
+  refine Additive.toMul.injective ?_
+  rw [toMul_kummerCoeffPow, toMul_kummerCoeffPow, toMul_kummerCoeffPow,
+    ← rootsOfUnityPowOfDvd_comp hkm hmn, MonoidHom.comp_apply]
 
 /-- The power map `μₙ → μₘ` and the identity of `G_K` form a compatible pair. -/
 theorem kummerCoeffPow_id_smul {m : ℕ} (h : m ∣ n) (g : AbsoluteGaloisGroup K)
@@ -575,23 +581,41 @@ theorem toAdd_kummerMapCanonical (hn : IsUnit (n : K)) (a : Kˣ) :
   rw [ContCohomology.DiscreteShortExact.explicitIso_delta0, explicitIso_kummerMap, kummerMap_apply,
     toAdd_ofAdd, explicitH1IsoContinuousCohomology_hom_apply, AddEquiv.apply_symm_apply]
 
+/-- **Canonical Kummer classes in compatible pairs**: the map on continuous cohomology induced by a
+compatible pair `φ : G_L → G_K`, `f : μₙ(Kˢ) → μₘ(Lˢ)` carries the canonical Kummer class of `a` to
+that of `b` exactly when the explicit pullback along the pair carries the explicit Kummer class of
+`a` to that of `b`. -/
+theorem resMap_kummerMapCanonical_eq_iff {K L : Type u} [Field K] [Field L] {n m : ℕ}
+    (hn : IsUnit (n : K)) (hm : IsUnit (m : L))
+    (φ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K) (f : KummerCoeff K n →+ KummerCoeff L m)
+    (hf : ∀ g x, f (φ g • x) = g • f x) (a : Kˣ) (b : Lˣ) :
+    _root_.ContinuousCohomology.resMap φ
+        (ofDiscreteModulePair (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K)
+          f.toIntLinearMap hf) 1 (kummerMapCanonical K n hn a).toAdd =
+        (kummerMapCanonical L m hm b).toAdd ↔
+      explicitMap1 (AbsoluteGaloisGroup K) (KummerCoeff K n) (AbsoluteGaloisGroup L)
+        (KummerCoeff L m) φ f continuous_of_discreteTopology hf (kummerMap K n hn a).toAdd =
+        (kummerMap L m hm b).toAdd :=
+  -- a chain of equalities rather than `rw`, whose motives are expensive to check here
+  (Eq.congr ((congrArg _ (explicitIso_kummerMap K n hn a)).trans
+    (explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K n)
+      (AbsoluteGaloisGroup L) (KummerCoeff L m) φ f hf _)) (explicitIso_kummerMap L m hm b)).trans
+    (explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup L)
+      (KummerCoeff L m)).injective.eq_iff
+
 variable {K n} in
 /-- **The power map `μₙ → μₘ` changes the level of canonical Kummer classes**: for `m ∣ n`, the map
 it induces on continuous cohomology sends the Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer
 class of `a` in `H¹(G_K, μₘ)`. -/
-theorem resMap_id_kummerMapCanonical (hn : IsUnit (n : K)) {m : ℕ} (h : m ∣ n) (a : Kˣ) :
+theorem resMap_kummerCoeffPow_kummerMapCanonical (hn : IsUnit (n : K)) {m : ℕ} (h : m ∣ n)
+    (a : Kˣ) :
     _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id (AbsoluteGaloisGroup K))
         (ofDiscreteModulePair (ContinuousMonoidHom.id (AbsoluteGaloisGroup K) :
             AbsoluteGaloisGroup K →* AbsoluteGaloisGroup K)
           (kummerCoeffPow K h : KummerCoeff K n →+ KummerCoeff K m).toIntLinearMap
           (kummerCoeffPow_id_smul h)) 1 (kummerMapCanonical K n hn a).toAdd =
       (kummerMapCanonical K m (isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn) a).toAdd := by
-  -- a chain of equalities rather than `rw`, whose motives are expensive to check here
-  refine (congrArg _ (explicitIso_kummerMap K n hn a)).trans <|
-    (explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K n)
-      (AbsoluteGaloisGroup K) (KummerCoeff K m) (ContinuousMonoidHom.id _)
-      (kummerCoeffPow K h : KummerCoeff K n →+ KummerCoeff K m) (kummerCoeffPow_id_smul h)
-      _).trans <| (congrArg _ ?_).trans (explicitIso_kummerMap K m _ _).symm
+  refine (resMap_kummerMapCanonical_eq_iff hn _ _ _ (kummerCoeffPow_id_smul h) a a).2 ?_
   rw [← explicitCoeff1_kummerCoeffPow_kummerMap hn h, explicitCoeff1_eq_explicitMap1]
 
 /-! ### Transport to another coefficient model -/
@@ -940,12 +964,8 @@ theorem resMap_kummerMapCanonical {K L : Type u} [Field K] [Field L] [Algebra K 
         (kummerMapCanonical K n hn a).toAdd =
       (kummerMapCanonical L n (by simpa using hn.map (algebraMap K L))
         (Units.map (algebraMap K L : K →* L) a)).toAdd :=
-  -- a chain of equalities rather than `rw`, whose motives are expensive to check here
-  (congrArg _ (explicitIso_kummerMap K n hn a)).trans <|
-    (explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K n)
-      (AbsoluteGaloisGroup L) (KummerCoeff L n) (absoluteGaloisGroupMap τ)
-      (kummerCoeffBaseChange n τ) (kummerCoeffBaseChange_smul n τ) _).trans <|
-      (congrArg _ (explicitMap1_kummerMap n τ hn a)).trans (explicitIso_kummerMap L n _ _).symm
+  (resMap_kummerMapCanonical_eq_iff hn _ _ _ (kummerCoeffBaseChange_smul n τ) a _).2
+    (explicitMap1_kummerMap n τ hn a)
 
 /-! ### Corestriction along a finite extension, and the norm -/
 

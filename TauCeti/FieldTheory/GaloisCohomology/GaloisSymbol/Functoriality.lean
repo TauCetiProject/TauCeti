@@ -190,7 +190,7 @@ theorem kummerTensorPow_kummerCupProduct (a : Fin h → Kˣ) :
     kummerTensorPow K hmn h h (kummerCupProduct K n hn a) =
       kummerCupProduct K m (isUnit_of_dvd_unit (Nat.cast_dvd_cast hmn) hn) a := by
   rw [kummerTensorPow_def]
-  exact resMap_kummerCupProduct hn _ _ _ _ id (resMap_id_kummerMapCanonical hn hmn) a
+  exact resMap_kummerCupProduct hn _ _ _ _ id (resMap_kummerCoeffPow_kummerMapCanonical hn hmn) a
 
 /-- **The Galois symbol commutes with change of level**: for `m ∣ n` and `x ∈ K_hᴹ(K)`, the change
 of level `Hʰ(G_K, μₙ^{⊗h}) → Hʰ(G_K, μₘ^{⊗h})` carries the Galois symbol of `x` at level `n` to the
@@ -201,7 +201,7 @@ theorem kummerTensorPow_galoisSymbol (x : MilnorK.degree K h) :
       galoisSymbol (isUnit_of_dvd_unit (Nat.cast_dvd_cast hmn) hn) h x := by
   rw [kummerTensorPow_def]
   refine (resMap_galoisSymbol hn _ _ _ _ (RingHom.id K)
-    (resMap_id_kummerMapCanonical hn hmn) x).trans ?_
+    (resMap_kummerCoeffPow_kummerMapCanonical hn hmn) x).trans ?_
   rw [MilnorK.degreeMap_id, LinearMap.id_apply]
 
 /-- **The Galois symbols on `K_hᴹ/n` and `K_hᴹ/m` are compatible** for `m ∣ n`, along the projection

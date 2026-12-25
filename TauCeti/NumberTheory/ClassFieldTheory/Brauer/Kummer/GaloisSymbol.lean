@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
-public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
+public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Symbol
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra

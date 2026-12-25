@@ -122,6 +122,7 @@ theorem kummerTensorBaseChange_self (n h q : ℕ) : kummerTensorBaseChange K K n
 
 variable (K L) in
 /-- **The change of field is compatible with towers** `K → L → M`. -/
+@[reassoc (attr := simp)]
 theorem kummerTensorBaseChange_comp (M : Type u) [Field M] [Algebra K M] [Algebra L M]
     [IsScalarTower K L M] (n h q : ℕ) :
     kummerTensorBaseChange K L n h q ≫ kummerTensorBaseChange L M n h q =
@@ -176,6 +177,7 @@ theorem kummerTensorPow_refl [NeZero n] (h q : ℕ) : kummerTensorPow K (dvd_ref
   resMap_eq_id (fun _ ↦ rfl) (DFunLike.congr_fun (kummerCoeffPow_refl K n)) _ h q
 
 /-- The changes of level from `n` to `m` and from `m` to `k` compose to the one from `n` to `k`. -/
+@[reassoc (attr := simp)]
 theorem kummerTensorPow_comp {k : ℕ} (hkm : k ∣ m) (h q : ℕ) :
     kummerTensorPow K hmn h q ≫ kummerTensorPow K hkm h q =
       kummerTensorPow K (hkm.trans hmn) h q := by
@@ -183,6 +185,7 @@ theorem kummerTensorPow_comp {k : ℕ} (hkm : k ∣ m) (h q : ℕ) :
   exact resMap_congr _ h rfl (AddMonoidHom.ext (kummerCoeffPow_kummerCoeffPow hmn hkm)) q
 
 /-- **Change of level commutes with change of field.** -/
+@[reassoc]
 theorem kummerTensorPow_comp_kummerTensorBaseChange (L : Type u) [Field L] [Algebra K L]
     (h q : ℕ) :
     kummerTensorPow K hmn h q ≫ kummerTensorBaseChange K L m h q =

@@ -319,6 +319,7 @@ theorem resMap_eq_id {φ : G →ₜ* G} {f : M →+ M} (hφ : ∀ g, φ g = g) (
 
 /-- **The induced maps compose**: the composite of the maps of `(φ, f)` and `(ψ, g)` is the map of
 the composite compatible pair `(φ ∘ ψ, g ∘ f)`. -/
+@[reassoc]
 theorem resMap_comp (ψ : J →ₜ* H) (g : N →+ P) (hg : ∀ (z : J) (y : N), g (ψ z • y) = z • g y)
     (n : ℕ) :
     resMap (φ.comp ψ) (g.comp f) (φ.comp_map_smul ψ f g hf hg) h n =
@@ -414,6 +415,7 @@ end Discrete
 `(φ, f')` be compatible pairs, and let `f'` carry the equivariant biadditive map
 `b : M × M → M'` to `b' : N × N → N'` along `f`. Then the maps on cohomology of the two pairs
 commute with those of `M^{⊗2} → M'` and `N^{⊗2} → N'`. -/
+@[reassoc]
 theorem resMap_comp_map_tmulLiftHom {M' N' : Type u} [AddCommGroup M'] [TopologicalSpace M']
     [DiscreteTopology M'] [DistribMulAction G M'] [AddCommGroup N'] [TopologicalSpace N']
     [DiscreteTopology N'] [DistribMulAction H N'] {f' : M' →+ N'}
