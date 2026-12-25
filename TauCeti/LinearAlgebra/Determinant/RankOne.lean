@@ -20,7 +20,7 @@ it says that a rank-one endomorphism has determinant `0` in rank at least two an
 one. The proof evaluates Mathlib's characteristic polynomial of a rank-one matrix,
 `Matrix.charpoly_vecMulVec`, at `-a`.
 
-If every difference `v - f v` lies in the line spanned by a nonzero vector `x`, then
+If every difference `v - f v` lies in the span of a vector `x`, then
 `f x = det(f) • x`. Thus the determinant character is the normal character for the
 action on polynomial functions of an element fixing a hyperplane pointwise.
 
@@ -34,10 +34,12 @@ namespace LinearMap
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
-/-- If an endomorphism is the identity modulo a line, its action on that line is
-multiplication by its determinant. -/
-theorem apply_eq_det_smul_of_sub_mem_span (f : V →ₗ[K] V) {x : V} (hx : x ≠ 0)
+/-- If an endomorphism is the identity modulo the span of a vector, it multiplies that vector by
+its determinant. -/
+theorem apply_eq_det_smul_of_sub_mem_span (f : V →ₗ[K] V) {x : V}
     (hf : ∀ v, v - f v ∈ K ∙ x) : f x = LinearMap.det f • x := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one K hx
   let ψ := φ.comp (f - 1)
   have hfx (v : V) : f v - v = ψ v • x := by

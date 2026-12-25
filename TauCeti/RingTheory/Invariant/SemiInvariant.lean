@@ -14,8 +14,9 @@ import Mathlib.Algebra.Ring.Divisibility.Lemmas
 # Vanishing orders of semi-invariants along a fixed divisor
 
 Suppose an algebra endomorphism `σ` is the identity modulo a principal ideal `(x)` and
-sends the nonzerodivisor `x` to `ζ • x`, where `ζ` is a primitive `e`-th root of unity.
-An element transforming by `ζ ^ a`, with `a < e`, is divisible by `x ^ a`. The inverse normal
+sends `x` to `ζ • x`, where `ζ` is a primitive `e`-th root of unity.
+An element transforming by `ζ ^ a`, with `a < e`, is divisible by `x ^ a`; no regularity of `x`
+is needed. The inverse normal
 character forces divisibility by `x ^ (e - 1)`.
 
 This formulation works directly in an algebra, without choosing polynomial coordinates
@@ -35,44 +36,37 @@ namespace AlgHom
 
 variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
 
-/-- If `σ` is the identity modulo `(x)`, scales the nonzerodivisor `x` by a primitive
-`e`-th root `ζ`, and scales `p` by `ζ ^ a` with `a < e`, then `x ^ a` divides `p`. -/
-theorem pow_dvd_of_apply_eq_pow_smul (σ : A →ₐ[K] A) {x : A} (hx : IsLeftRegular x)
+/-- If `σ` is the identity modulo `(x)`, scales `x` by a primitive `e`-th root `ζ`, and scales `p`
+by `ζ ^ a` with `a < e`, then `x ^ a` divides `p`. The element `x` may be a zero divisor. -/
+theorem pow_dvd_of_apply_eq_pow_smul (σ : A →ₐ[K] A) {x : A}
     {ζ : K} {e a : ℕ} (hζ : IsPrimitiveRoot ζ e) (ha : a < e)
     (hσ : ∀ q, x ∣ q - σ q) (hσx : σ x = ζ • x)
     {p : A} (hp : σ p = ζ ^ a • p) : x ^ a ∣ p := by
-  induction a generalizing p with
+  suffices h : ∀ k ≤ a, x ^ k ∣ p from h a le_rfl
+  intro k
+  induction k with
   | zero => simp
-  | succ a ih =>
-    have he : 0 < e := (Nat.zero_le _).trans_lt ha
-    have hz : ζ ≠ 0 := (hζ.isUnit he.ne').ne_zero
-    have hpow : 1 - ζ ^ (a + 1) ≠ 0 := by
-      rw [sub_ne_zero]
-      exact Ne.symm (((IsPrimitiveRoot.iff he).1 hζ).2 (a + 1) (by omega) ha)
-    have hdvd : x ∣ p := by
-      have h := hσ p
-      have hdiff : p - σ p = (1 - ζ ^ (a + 1)) • p := by
-        rw [hp, sub_smul, one_smul]
-      rw [hdiff] at h
-      simpa [hpow] using dvd_smul_of_dvd (1 - ζ ^ (a + 1))⁻¹ h
-    obtain ⟨q, rfl⟩ := hdvd
-    have hq : σ q = ζ ^ a • q := by
-      apply hx
-      apply smul_right_injective A hz
-      simpa only [map_mul, hσx, smul_mul_assoc, mul_smul_comm, smul_smul, pow_succ']
-        using hp
-    obtain ⟨r, hr⟩ := ih (by omega) hq
-    exact ⟨r, by rw [hr, pow_succ']; ac_rfl⟩
+  | succ k ih =>
+    intro hk
+    obtain ⟨q, rfl⟩ := ih (by omega)
+    obtain ⟨r, hr⟩ := hσ q
+    have hne : ζ ^ k - ζ ^ a ≠ 0 :=
+      sub_ne_zero.2 fun h ↦ by have := hζ.pow_inj (by omega) ha h; omega
+    -- Comparing `σ (x ^ k * q)` with `ζ ^ a • (x ^ k * q)` modulo `x ^ (k + 1)`.
+    have h : (ζ ^ k - ζ ^ a) • (x ^ k * q) = x ^ (k + 1) * ζ ^ k • r := by
+      rw [sub_smul, ← hp, map_mul, map_pow, hσx, smul_pow, smul_mul_assoc, ← smul_sub, ← mul_sub,
+        hr, ← mul_assoc, ← pow_succ, mul_smul_comm]
+    simpa [hne] using dvd_smul_of_dvd (ζ ^ k - ζ ^ a)⁻¹ (Dvd.intro _ h.symm)
 
 /-- An inverse normal character semi-invariant vanishes to order at least `e - 1`
 along the divisor fixed by `σ`. For `e = 0` the exponent is `0` and the statement is trivial. -/
-theorem pow_sub_one_dvd_of_smul_apply_eq (σ : A →ₐ[K] A) {x : A} (hx : IsLeftRegular x)
+theorem pow_sub_one_dvd_of_smul_apply_eq (σ : A →ₐ[K] A) {x : A}
     {ζ : K} {e : ℕ} (hζ : IsPrimitiveRoot ζ e)
     (hσ : ∀ q, x ∣ q - σ q) (hσx : σ x = ζ • x)
     {p : A} (hp : ζ • σ p = p) : x ^ (e - 1) ∣ p := by
   obtain rfl | he := e.eq_zero_or_pos
   · simp
-  apply σ.pow_dvd_of_apply_eq_pow_smul hx hζ (Nat.sub_lt he one_pos) hσ hσx
+  apply σ.pow_dvd_of_apply_eq_pow_smul hζ (Nat.sub_lt he one_pos) hσ hσx
   have hz : ζ ≠ 0 := (hζ.isUnit he.ne').ne_zero
   apply (smul_right_injective A hz)
   have hpow : ζ * ζ ^ (e - 1) = 1 := by

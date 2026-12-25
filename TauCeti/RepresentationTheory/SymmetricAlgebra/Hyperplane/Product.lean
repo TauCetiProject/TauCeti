@@ -130,10 +130,11 @@ theorem sum_card_dual_inertia_sub_one_eq_card_pseudoreflections
   simp only [← Nat.card_eq_fintype_card] at hcard
   exact hcard.symm
 
-/-- For a faithful finite-dimensional representation with group order invertible in `K`,
+/-- For a faithful representation with group order invertible in `K`, on a space that is
+finite-dimensional because its dual has the finite basis `b`,
 the product over distinct reflecting hyperplanes of `ℓ_H^(e_H - 1)`, with `e_H` the order
 of the inertia group of `(ℓ_H)`, divides the Jacobian of any family of invariants. -/
-theorem prod_dual_inertia_sub_one_dvd_jacobian [FiniteDimensional K V]
+theorem prod_dual_inertia_sub_one_dvd_jacobian
     (hG : (Nat.card G : K) ≠ 0) (hρ : Function.Injective ρ)
     {n : Type*} [Fintype n] [DecidableEq n] (b : Module.Basis n K (Module.Dual K V))
     (ℓ : (H : ρ.reflectingHyperplanes) → Module.Dual K V)
@@ -147,6 +148,7 @@ theorem prod_dual_inertia_sub_one_dvd_jacobian [FiniteDimensional K V]
       jacobian b f := by
   classical
   let := ρ.dual.symmetricAlgebraMulSemiringAction
+  have : FiniteDimensional K V := (Module.finite_dual_iff K).1 (.of_basis b)
   have hℓ (H : ρ.reflectingHyperplanes) : ℓ H ≠ 0 := by
     intro hzero
     have hdim := ρ.finrank_quotient_of_mem_reflectingHyperplanes H.property
