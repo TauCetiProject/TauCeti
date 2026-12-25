@@ -146,17 +146,18 @@ theorem iIndepFun.indepFun_of_dependsOn {𝓧 : ι → Type*} [∀ i, Measurable
   have := h.isProbabilityMeasure
   obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
   -- extend a family of coordinates in `U` by the values of `X · ω₀` elsewhere
-  let fill (U : Set ι) (y : ∀ i : U, 𝓧 i) (i : ι) : 𝓧 i :=
-    if hi : i ∈ U then y ⟨i, hi⟩ else X i ω₀
-  have hfill (U : Set ι) : Measurable (fill U) := Measurable.of_eval fun i ↦ by
-    by_cases hi : i ∈ U
-    · simpa [fill, hi] using measurable_pi_apply (⟨i, hi⟩ : U)
-    · simp [fill, hi]
+  let fill (U : Set ι) (y : ∀ i : U, 𝓧 i) : ∀ i, 𝓧 i :=
+    (MeasurableEquiv.piEquivPiSubtypeProd 𝓧 (· ∈ U)).symm (y, fun i ↦ X i ω₀)
+  have hfill (U : Set ι) : Measurable (fill U) :=
+    (MeasurableEquiv.piEquivPiSubtypeProd 𝓧 (· ∈ U)).symm.measurable.comp
+      (measurable_id.prodMk measurable_const)
   -- a function of the coordinates in `U` factors through the restriction to `U`
   have hf' : (fun ω ↦ f (X · ω)) = (f ∘ fill S) ∘ fun ω (i : S) ↦ X i ω :=
-    funext fun ω ↦ hfS fun i hi ↦ by simp [fill, hi]
+    funext fun ω ↦ hfS fun i hi ↦ by
+      simp [fill, hi, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
   have hg' : (fun ω ↦ g (X · ω)) = (g ∘ fill T) ∘ fun ω (i : T) ↦ X i ω :=
-    funext fun ω ↦ hgT fun i hi ↦ by simp [fill, hi]
+    funext fun ω ↦ hgT fun i hi ↦ by
+      simp [fill, hi, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
   rw [hf', hg']
   exact (h.indepFun_set₀ hST hX).comp (hf.comp (hfill S)) (hg.comp (hfill T))
 
