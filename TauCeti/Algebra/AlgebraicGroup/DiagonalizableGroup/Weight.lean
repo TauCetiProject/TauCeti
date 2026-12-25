@@ -95,7 +95,8 @@ specialization to the adjoint representation.
   the `x`-weight submodule by multiplication by its value on `x`; for a commutative group `X`,
   this is the corresponding action of a point of `D(X)`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace`: the matrix coefficients
-  of an `x`-weight vector restrict to multiples of `x`.
+  of an `x`-weight vector restrict to multiples of `x`. For the regular comodule this is
+  `TauCeti.DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_mem_span_single`: every matrix coefficient
   restricts into the span of the occurring weights.
 * `TauCeti.DiagonalizableGroup.exists_finite_subcomodule_weightSpace_ne_bot`: every weight in the
@@ -556,6 +557,15 @@ theorem map_matrixCoefficient_of_mem_weightSpace [CommSemiring R] [AddCommMonoid
   rw [← CoalgHom.matrixCoefficient_corestrict, Comodule.matrixCoefficient_def,
     Comodule.corestrict_coact_apply, hw]
   simp
+
+/-- Under `π`, a vector `c` of weight `x` in the regular comodule becomes the multiple `ε(c) • x` of
+the basis element `x` of `R[X]`, where `ε` is the counit. -/
+theorem map_eq_counit_smul_single_of_mem_weightSpace [CommSemiring R] [AddCommMonoid C]
+    [Module R C] [Coalgebra R C] (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {c : C}
+    (hc : c ∈ weightSpace C π x) :
+    π c = Coalgebra.counit (R := R) c • MonoidAlgebra.single x 1 := by
+  simpa only [Comodule.matrixCoefficient_counit_self] using
+    map_matrixCoefficient_of_mem_weightSpace π hc Coalgebra.counit
 
 /-- Under `π`, every matrix coefficient lies in the span of the weights whose weight spaces are
 nonzero. -/
