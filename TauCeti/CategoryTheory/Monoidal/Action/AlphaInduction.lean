@@ -156,60 +156,6 @@ variable {B M}
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
-/-- The unit of alpha-induction is the inverse action unitor. -/
-@[simp] theorem alphaInductionPlus_ε_val_app (m : M) :
-    (ε (alphaInductionPlus R B M)).val.app m = (λₗ m).inv := by
-  let _ := reverseBraiding B
-  change (ε (Center.ofBraided B ⋙ Center.actionFunctor R B M)).val.app m = _
-  rw [Functor.LaxMonoidal.comp_ε, ModuleFunctor.comp_val,
-    Center.actionFunctor_map_val, Center.ofBraided_ε_f]
-  -- Congruence uses default transparency for the centre-action object wrappers.
-  exact (congrArg (fun f => ((ε (Center.actionFunctor R B M)).val ≫ f).app m)
-    ((curriedAction B M).map_id (𝟙_ B))).trans
-      ((Category.comp_id _).trans (Center.actionFunctor_ε_val_app R m))
-
-/-- The tensorator of alpha-induction is the inverse action associator. -/
-@[simp] theorem alphaInductionPlus_μ_val_app (X Y : B) (m : M) :
-    (μ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).inv := by
-  let _ := reverseBraiding B
-  change (μ (Center.ofBraided B ⋙ Center.actionFunctor R B M) X Y).val.app m = _
-  rw [Functor.LaxMonoidal.comp_μ, ModuleFunctor.comp_val,
-    Center.actionFunctor_map_val, Center.ofBraided_μ_f]
-  -- Congruence uses default transparency for the centre-action object wrappers.
-  exact (congrArg (fun f =>
-    ((μ (Center.actionFunctor R B M)
-      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val ≫ f).app m)
-    ((curriedAction B M).map_id (X ⊗ Y))).trans
-      ((Category.comp_id _).trans
-        (Center.actionFunctor_μ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
-
-/-- The inverse unit of alpha-induction is the action unitor. -/
-@[simp] theorem alphaInductionPlus_η_val_app (m : M) :
-    (η (alphaInductionPlus R B M)).val.app m = (λₗ m).hom := by
-  let _ := reverseBraiding B
-  change (η (Center.ofBraided B ⋙ Center.actionFunctor R B M)).val.app m = _
-  rw [Functor.OplaxMonoidal.comp_η, ModuleFunctor.comp_val,
-    Center.actionFunctor_map_val, Center.ofBraided_η_f]
-  -- Congruence uses default transparency for the centre-action object wrappers.
-  exact (congrArg (fun f => (f ≫ (η (Center.actionFunctor R B M)).val).app m)
-    ((curriedAction B M).map_id (𝟙_ B))).trans
-      ((Category.id_comp _).trans (Center.actionFunctor_η_val_app R m))
-
-/-- The inverse tensorator of alpha-induction is the action associator. -/
-@[simp] theorem alphaInductionPlus_δ_val_app (X Y : B) (m : M) :
-    (δ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).hom := by
-  let _ := reverseBraiding B
-  change (δ (Center.ofBraided B ⋙ Center.actionFunctor R B M) X Y).val.app m = _
-  rw [Functor.OplaxMonoidal.comp_δ, ModuleFunctor.comp_val,
-    Center.actionFunctor_map_val, Center.ofBraided_δ_f]
-  -- Congruence uses default transparency for the centre-action object wrappers.
-  exact (congrArg (fun f =>
-    (f ≫ (δ (Center.actionFunctor R B M)
-      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val).app m)
-    ((curriedAction B M).map_id (X ⊗ Y))).trans
-      ((Category.id_comp _).trans
-        (Center.actionFunctor_δ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
-
 section Minus
 
 variable (B M)
@@ -245,6 +191,7 @@ variable {B M}
 /-- The unit of the negative alpha-induction functor is the inverse action unitor. -/
 @[simp] theorem alphaInductionMinus_ε_val_app (m : M) :
     (ε (alphaInductionMinus R B M)).val.app m = (λₗ m).inv := by
+  -- `comp_ε` applies to the explicit composite and its inferred composition instance.
   change (ε (Center.ofBraided B ⋙ Center.actionFunctor R B M)).val.app m = _
   rw [Functor.LaxMonoidal.comp_ε, ModuleFunctor.comp_val,
     Center.actionFunctor_map_val, Center.ofBraided_ε_f]
@@ -256,6 +203,7 @@ variable {B M}
 /-- The tensorator of the negative alpha-induction functor is the inverse action associator. -/
 @[simp] theorem alphaInductionMinus_μ_val_app (X Y : B) (m : M) :
     (μ (alphaInductionMinus R B M) X Y).val.app m = (αₗ X Y m).inv := by
+  -- `comp_μ` applies to the explicit composite and its inferred composition instance.
   change (μ (Center.ofBraided B ⋙ Center.actionFunctor R B M) X Y).val.app m = _
   rw [Functor.LaxMonoidal.comp_μ, ModuleFunctor.comp_val,
     Center.actionFunctor_map_val, Center.ofBraided_μ_f]
@@ -270,6 +218,7 @@ variable {B M}
 /-- The inverse unit of the negative alpha-induction functor is the action unitor. -/
 @[simp] theorem alphaInductionMinus_η_val_app (m : M) :
     (η (alphaInductionMinus R B M)).val.app m = (λₗ m).hom := by
+  -- `comp_η` applies to the explicit composite and its inferred composition instance.
   change (η (Center.ofBraided B ⋙ Center.actionFunctor R B M)).val.app m = _
   rw [Functor.OplaxMonoidal.comp_η, ModuleFunctor.comp_val,
     Center.actionFunctor_map_val, Center.ofBraided_η_f]
@@ -281,6 +230,7 @@ variable {B M}
 /-- The inverse tensorator of the negative alpha-induction functor is the action associator. -/
 @[simp] theorem alphaInductionMinus_δ_val_app (X Y : B) (m : M) :
     (δ (alphaInductionMinus R B M) X Y).val.app m = (αₗ X Y m).hom := by
+  -- `comp_δ` applies to the explicit composite and its inferred composition instance.
   change (δ (Center.ofBraided B ⋙ Center.actionFunctor R B M) X Y).val.app m = _
   rw [Functor.OplaxMonoidal.comp_δ, ModuleFunctor.comp_val,
     Center.actionFunctor_map_val, Center.ofBraided_δ_f]
@@ -300,6 +250,32 @@ theorem alphaInductionMinus_comp_forget :
     alphaInductionMinus R B M ⋙ ModuleFunctor.forget = curriedAction B M := (rfl)
 
 end Minus
+
+/- The positive characteristic lemmas are the negative ones for the reverse braiding. -/
+
+/-- The unit of alpha-induction is the inverse action unitor. -/
+@[simp] theorem alphaInductionPlus_ε_val_app (m : M) :
+    (ε (alphaInductionPlus R B M)).val.app m = (λₗ m).inv := by
+  let _ := reverseBraiding B
+  exact alphaInductionMinus_ε_val_app (R := R) m
+
+/-- The tensorator of alpha-induction is the inverse action associator. -/
+@[simp] theorem alphaInductionPlus_μ_val_app (X Y : B) (m : M) :
+    (μ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).inv := by
+  let _ := reverseBraiding B
+  exact alphaInductionMinus_μ_val_app (R := R) X Y m
+
+/-- The inverse unit of alpha-induction is the action unitor. -/
+@[simp] theorem alphaInductionPlus_η_val_app (m : M) :
+    (η (alphaInductionPlus R B M)).val.app m = (λₗ m).hom := by
+  let _ := reverseBraiding B
+  exact alphaInductionMinus_η_val_app (R := R) m
+
+/-- The inverse tensorator of alpha-induction is the action associator. -/
+@[simp] theorem alphaInductionPlus_δ_val_app (X Y : B) (m : M) :
+    (δ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).hom := by
+  let _ := reverseBraiding B
+  exact alphaInductionMinus_δ_val_app (R := R) X Y m
 
 end Braided
 
