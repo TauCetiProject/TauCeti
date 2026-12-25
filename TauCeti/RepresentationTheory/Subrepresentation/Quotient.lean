@@ -36,6 +36,7 @@ complement.
   intertwining map.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
+* `Subrepresentation.factor`: the map between the quotients by two nested subrepresentations.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
   the same kernel have equivalent targets, by the first isomorphism theorem.
 -/
@@ -73,6 +74,32 @@ quotient map is the subrepresentation. -/
 theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
+
+/-- **The map between quotients by nested subrepresentations**, sending the class of a vector
+modulo `ρ₁` to its class modulo `ρ₂`: the analogue of `Submodule.factor`, which is the linear map
+underlying it. -/
+def factor {ρ₁ ρ₂ : Subrepresentation ρ} (h : ρ₁.toSubmodule ≤ ρ₂.toSubmodule) :
+    Representation.IntertwiningMap ρ₁.quotient ρ₂.quotient where
+  toLinearMap := Submodule.factor h
+  isIntertwining' g := Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦
+    (congrArg (Submodule.factor h) (ρ₁.quotient_apply_mk g w)).trans (ρ₂.quotient_apply_mk g w).symm
+
+/-- The linear map underlying `Subrepresentation.factor` is `Submodule.factor`. -/
+@[simp]
+lemma toLinearMap_factor {ρ₁ ρ₂ : Subrepresentation ρ} (h : ρ₁.toSubmodule ≤ ρ₂.toSubmodule) :
+    (factor h).toLinearMap = Submodule.factor h := by
+  rfl
+
+/-- `Subrepresentation.factor` sends the class of a vector to its class. -/
+@[simp]
+lemma factor_mk {ρ₁ ρ₂ : Subrepresentation ρ} (h : ρ₁.toSubmodule ≤ ρ₂.toSubmodule) (w : W) :
+    factor h (Submodule.Quotient.mk w) = Submodule.Quotient.mk w := by
+  rfl
+
+/-- The map between quotients by nested subrepresentations is surjective. -/
+theorem factor_surjective {ρ₁ ρ₂ : Subrepresentation ρ} (h : ρ₁.toSubmodule ≤ ρ₂.toSubmodule) :
+    Function.Surjective (factor h) :=
+  Submodule.factor_surjective h
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is
