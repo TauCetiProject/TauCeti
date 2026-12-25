@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import TauCeti.Algebra.HopfAlgebra.DirectLimit
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -47,6 +48,8 @@ this is the presentation of `L⁺G` as a proalgebraic group.
 * `TauCeti.HopfAlgebra.jetHopfAlgebra k H N`: the coordinate Hopf algebra of the jet group of
   level `N`.
 * `TauCeti.HopfAlgebra.jetPointsMulEquiv`: the group isomorphism `J_N G(R) ≃* G(R[X]/(X ^ N))`.
+* `TauCeti.HopfAlgebra.jetCoordinate k H N i`: the functions on the jet group of level `N` given by
+  the `i`-th coefficients of the coordinates.
 * `TauCeti.HopfAlgebra.jetTruncation k H N`: the Hopf algebra map inducing the truncation
   `J_(N+1) G → J_N G`.
 * `TauCeti.HopfAlgebra.jetProjection`: the projection `L⁺G(R) → J_N G(R)`.
@@ -152,6 +155,41 @@ theorem jetPointsMulEquiv_naturality {S : Type*} [CommRing S] [Algebra k S] (φ 
   rw [← hφ] at key
   exact key
 
+variable (k H) in
+/-- The `i`-th **jet coordinate** of `h ∈ H`: the regular function on the jet group of level `N`
+taking a point `g ∈ G(R[X]/(X ^ N))` to the coefficient of `X ^ i` in `g(h)`
+(`ofConv_jetCoordinate`). It is that coefficient of the universal point, and vanishes for
+`N ≤ i`. -/
+noncomputable def jetCoordinate (N i : ℕ) : H →ₗ[k] jetHopfAlgebra k H N :=
+  ((Polynomial.lcoeff (jetHopfAlgebra k H N) i ∘ₗ
+    AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)).restrictScalars k) ∘ₗ
+      (jetPointsMulEquiv k H (jetHopfAlgebra k H N) N (toConv (AlgHom.id k _))).ofConv.toLinearMap
+
+/-- The value of the `i`-th jet coordinate of `h` at a point `g` of the jet group is the `i`-th
+coefficient of `g(h)`. -/
+theorem ofConv_jetCoordinate {N : ℕ} (i : ℕ) (g : WithConv (jetHopfAlgebra k H N →ₐ[k] R)) (h : H) :
+    g.ofConv (jetCoordinate k H N i h) =
+      (AdjoinRoot.modByMonicHom (Polynomial.monic_X_pow N)
+        ((jetPointsMulEquiv k H R N g).ofConv h)).coeff i := by
+  have hg := jetPointsMulEquiv_naturality g.ofConv (N := N) (toConv (AlgHom.id k _))
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv] at hg
+  rw [hg, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, jetCoordinate]
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
+    Polynomial.lcoeff_apply]
+  obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective
+    ((jetPointsMulEquiv k H (jetHopfAlgebra k H N) N (toConv (AlgHom.id k _))).ofConv h)
+  rw [← hq, AdjoinRoot.coe_mapAlgHom, AdjoinRoot.map_mk, AdjoinRoot.coeff_modByMonicHom_mk_X_pow,
+    AdjoinRoot.coeff_modByMonicHom_mk_X_pow]
+  split_ifs <;> simp
+
+/-- The jet coordinates of index at least the level vanish. -/
+theorem jetCoordinate_eq_zero {N i : ℕ} (hi : N ≤ i) : jetCoordinate k H N i = 0 := by
+  ext h
+  obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective
+    ((jetPointsMulEquiv k H (jetHopfAlgebra k H N) N (toConv (AlgHom.id k _))).ofConv h)
+  have := ofConv_jetCoordinate i (toConv (AlgHom.id k (jetHopfAlgebra k H N))) h
+  rwa [← hq, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, ite_eq_right hi.not_gt] at this
+
 end Points
 
 section Truncation
@@ -255,6 +293,18 @@ theorem jetPointsMulEquiv_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R�
     jetPointsMulEquiv k H R N (jetProjection k H R N g) =
       AlgHom.mapValue ((PowerSeries.jet R N).restrictScalars k) g := by
   rw [jetProjection, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+
+/-- The value of the `i`-th jet coordinate of `h` at the `N`-jet of a loop `g`, for `i < N`, is the
+`i`-th coefficient of `g(h)`. -/
+@[simp]
+theorem ofConv_jetProjection_jetCoordinate {N i : ℕ} (hi : i < N) (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (h : H) :
+    (jetProjection k H R N g).ofConv (jetCoordinate k H N i h) =
+      PowerSeries.coeff i (g.ofConv h) := by
+  rw [ofConv_jetCoordinate, jetPointsMulEquiv_jetProjection, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, AlgHom.restrictScalars_apply, PowerSeries.jet_apply,
+    AdjoinRoot.coeff_modByMonicHom_mk_X_pow, ite_eq_left hi, PowerSeries.coeff_trunc,
+    ite_eq_left hi]
 
 /-- The projections are compatible with the truncations `J_(N+1) G → J_N G`. -/
 theorem mapDomain_jetTruncation_jetProjection {N : ℕ} (g : WithConv (H →ₐ[k] R⟦X⟧)) :

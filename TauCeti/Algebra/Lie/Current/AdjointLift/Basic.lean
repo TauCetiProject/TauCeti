@@ -77,6 +77,8 @@ Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
 * `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_loopAdjoint`: the Maurer–Cartan equation.
 * `TauCeti.CurrentAlgebra.isMaurerCartanPair_loopAdjoint`: `(Ad g, dlog g)` is a Maurer–Cartan
   pair for every loop preserving `Φ`.
+* `TauCeti.CurrentAlgebra.loopAdjoint_tmul`: the adjoint action through the coaction of the adjoint
+  comodule.
 * `TauCeti.CurrentAlgebra.loopLift_ofProd`: the formula for the affine action.
 * `TauCeti.CurrentAlgebra.exists_forall_loopAdjoint_mem_orderSubmodule`: the order estimate for the
   adjoint action.
@@ -127,6 +129,19 @@ def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) where
 
 variable {R H}
 
+/-- The coefficients of a current `u ∈ 𝔤⸨t⸩`, as functionals on the cotangent space, are the
+coefficients of the values of the corresponding Laurent-valued tangent vector. -/
+theorem coeff_algEquivSelf_tangentScalarExtensionEquiv (u : C) (n : ℤ) (h : H) :
+    (Bialgebra.CounitAlgebra.algEquivSelf R H R⸨X⸩ (e u h)).coeff n =
+      coeff R 𝔤 n u (Bialgebra.cotangentMap R H h) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul f x =>
+    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, coeff_tmul, mul_comm,
+      ← Algebra.smul_def, HahnSeries.coeff_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
+      mul_comm]
+  | add u v hu hv =>
+    simp only [map_add, add_apply, HahnSeries.coeff_add, LinearMap.add_apply, hu, hv]
+
 /-- The adjoint action of a loop on currents is its adjoint Lie automorphism over `R⸨t⸩`. -/
 theorem loopAdjoint_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
     loopAdjoint R H g u = Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g u :=
@@ -146,6 +161,16 @@ theorem tangentScalarExtensionEquiv_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X
 theorem loopAdjoint_smul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (u : C) :
     loopAdjoint R H g (f • u) = f • loopAdjoint R H g u := by
   rw [loopAdjoint_apply, loopAdjoint_apply, map_smul]
+
+/-- The adjoint action of a loop `g` on a pure tensor is the value at `g` of the coaction of the
+adjoint comodule: if `x ↦ ∑ xⱼ ⊗ hⱼ`, then `Ad g (f ⊗ x) = ∑ f g(hⱼ) ⊗ xⱼ`. -/
+theorem loopAdjoint_tmul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (x : 𝔤) :
+    loopAdjoint R H g (f ⊗ₜ x) = f • Comodule.pointCochain 𝔤 g.ofConv
+      ((Derivation.adjointComodule (R := R) (H := H)).coact x) := by
+  let := Derivation.adjointComodule (R := R) (H := H)
+  rw [loopAdjoint_apply, Derivation.adjointLieEquiv_apply,
+    ← Derivation.adjointComodule_endOfPoint_eq_adjointActionHom, Comodule.endOfPoint_tmul,
+    ← Comodule.pointCochain_apply]
 
 /-- The identity loop acts trivially on currents. -/
 theorem loopAdjoint_one_apply (u : C) : loopAdjoint R H 1 u = u := by
