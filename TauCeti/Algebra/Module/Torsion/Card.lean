@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.GroupTheory.Index.Comap
 
 /-!
 # Counting torsion in a quotient
 
 Let `N` be a submodule of a module `M` over a commutative ring. The class of `x` in `M ⧸ N` is
 killed by `b` exactly when `b • x ∈ N`, so the preimage in `M` of the `b`-torsion of `M ⧸ N` has
-`#N · #(M ⧸ N)[b]` elements. If `N` is killed by `a`, that preimage lies in `M[a b]`, and if `N` is
-the whole `a`-torsion `M[a]` it is equal to `M[a b]`. The case of the ring `ℤ` is also stated for
-subgroups of an additive commutative group.
+`#N · #(M ⧸ N)[b]` elements (`Submodule.natCard_comap_mkQ`). If `N` is killed by `a`, that
+preimage lies in `M[a b]`, and if `N` is the whole `a`-torsion `M[a]` it is equal to `M[a b]`.
+The case of the ring `ℤ` is also stated for subgroups of an additive commutative group.
 
 ## Main results
 
@@ -34,11 +34,6 @@ public section
 namespace Submodule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
-private theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :
-    Nat.card (K.comap N.mkQ) = Nat.card N * Nat.card K :=
-  AddSubgroup.natCard_comap_mk' (H := N.toAddSubgroup) K.toAddSubgroup
 
 /-- If `N` is killed by `a`, an element killed by `b` modulo `N` is killed by `a * b`:
 `#N · #(M ⧸ N)[b] ≤ #M[a b]`. -/
