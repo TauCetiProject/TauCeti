@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
@@ -30,6 +31,8 @@ anodyne.
   deformation retracts are left or right anodyne.
 * `SSet.rightAnodyneExtensions_const_last`: the inclusion of the last vertex of `Δ[n]` is right
   anodyne.
+* `SSet.leftAnodyneExtensions_const_horn_vertex_zero`: the inclusion of the vertex `0` of the horn
+  `Λ[n + 1, 0]` is left anodyne.
 * `SSet.leftAnodyneExtensions_of_retraction_over`: a retract of the source of a trivial fibration,
   over its target, is left anodyne.
 
@@ -90,6 +93,36 @@ theorem rightAnodyneExtensions_const_last (n : ℕ) :
       lift (const (stdSimplex.obj₀Equiv.symm (Fin.last n))) (snd _ _) := by
     ext : 1 <;> simp
   rw [Homotopy.mk'_h, h, stdSimplex.lift_const_last_contractionLast_h, comp_const]
+
+/-- The inclusion of the vertex `0` of the horn `Λ[n + 1, 0]` is left anodyne: the contraction of
+`Δ[n + 1]` onto its vertex `0` preserves the horn. -/
+theorem leftAnodyneExtensions_const_horn_vertex_zero (n : ℕ) :
+    leftAnodyneExtensions (const (horn.vertex.{u} n 0) : Δ[0] ⟶ (Λ[n + 1, 0] : SSet.{u})) := by
+  have hr : Subcomplex.range (Λ[n + 1, 0].ι ▷ Δ[1] ≫ (stdSimplex.contraction.{u} (n + 1)).h) ≤
+      Λ[n + 1, 0] := by
+    rintro ⟨⟨d⟩⟩ _ ⟨⟨x, t⟩, rfl⟩
+    have hx := x.property
+    rw [mem_horn_iff_notMem_range] at hx ⊢
+    obtain ⟨j, hj, hjx⟩ := hx
+    refine ⟨j, hj, ?_⟩
+    rintro ⟨k, hk⟩
+    rw [NatTrans.comp_app_apply, Monoidal.whiskerRight_app, SSet.whiskerRight_app_apply,
+      Subfunctor.ι_app, stdSimplex.contraction_h_app_apply] at hk
+    split_ifs at hk with h
+    · exact hj hk.symm
+    · exact hjx ⟨k, hk⟩
+  refine leftAnodyneExtensions_of_homotopy (r := stdSimplex.isTerminalObj₀.from _)
+    (stdSimplex.isTerminalObj₀.hom_ext _ _) (.mk' (Subcomplex.lift _ hr) ?_ ?_) ?_
+  · rw [← cancel_mono Λ[n + 1, 0].ι]
+    simp
+  · rw [← cancel_mono Λ[n + 1, 0].ι]
+    simp
+  · have h : (const (horn.vertex.{u} n 0) : Δ[0] ⟶ _) ▷ Δ[1] ≫ Λ[n + 1, 0].ι ▷ Δ[1] =
+        lift (const (stdSimplex.obj₀Equiv.symm 0)) (snd _ _) := by
+      ext : 1 <;> simp [← comp_whiskerRight]
+    rw [← cancel_mono Λ[n + 1, 0].ι, Homotopy.mk'_h, Category.assoc, Subcomplex.lift_ι,
+      reassoc_of% h, stdSimplex.lift_const_zero_contraction_h]
+    simp
 
 /-- Let `t : V ⟶ W` be a trivial fibration and `j : U ⟶ V` a map with a retraction `r`. If the
 idempotent `r ≫ j` of `V` lies over `W`, then `j` is left anodyne. In particular (`r = t`), every

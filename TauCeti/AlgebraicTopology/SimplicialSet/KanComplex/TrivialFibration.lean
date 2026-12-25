@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
 import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
 
 /-!
 # The homotopy-group criterion for trivial Kan fibrations
@@ -50,10 +51,7 @@ variable {X : SSet.{u}} [KanComplex X]
 private lemma exists_boundary_homotopy_const_faces {n : ℕ} (a : (∂Δ[n + 1] : SSet) ⟶ X) :
     ∃ (x : X _⦋0⦌) (b : (∂Δ[n + 1] : SSet) ⟶ X), Nonempty (Homotopy b a) ∧
       ∀ j : Fin (n + 2), j ≠ 0 → boundary.ι j ≫ b = const x := by
-  have hΛ : Λ[n + 1, 0] ≤ ∂Δ[n + 1] := by
-    rw [horn_eq_iSup, boundary_eq_iSup]
-    exact iSup_le fun j ↦ le_iSup (fun k : Fin (n + 2) ↦ stdSimplex.face {k}ᶜ) j.val
-  let i := Subcomplex.homOfLE hΛ
+  let i := Subcomplex.homOfLE (horn_le_boundary (0 : Fin (n + 2)))
   obtain ⟨g, hg⟩ := KanComplex.hornFilling (i ≫ a)
   let H := ((stdSimplex.contraction (n + 1)).postcomp g).precomp Λ[n + 1, 0].ι
   let p := stdSimplex.isTerminalObj₀.from X
