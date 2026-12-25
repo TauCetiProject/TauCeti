@@ -64,6 +64,26 @@ theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
   rw [braiding_apply, map_units_zpow, cartanBraiding_apply, zpow_mul, zpow_natCast]
 
+/-- The image `qᵢ` of `v^(dᵢ)` in any field under the coefficient ring is a generic parameter. -/
+theorem isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer (K : Type*) [Field K]
+    [Algebra 𝓡 K] (i : I) :
+    IsGenericQuantumParameter (algebraMap 𝓡 K (parameter : 𝓡) ^ D.symmetrizer i) :=
+  (isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 K)).pow (D.symmetrizer_pos i)
+
+/-- The norms of the powers of a generator are units of the localized coefficient ring. -/
+theorem isUnit_freePairing_braiding [DecidableEq I] (i : I) (n : ℕ) :
+    IsUnit (freePairing (braiding D) (FreeAlgebra.ι 𝓡 i ^ n) (FreeAlgebra.ι 𝓡 i ^ n)) := by
+  rw [freePairing_ι_pow_ι_pow]
+  refine Submonoid.prod_mem (IsUnit.submonoid 𝓡) fun m _ => ?_
+  have hχ : braiding D i i = (parameter : 𝓡) ^ (D.symmetrizer i * 2) := by
+    have he : (D.symmetrizer i : ℤ) * D.cartan i i = ((D.symmetrizer i * 2 : ℕ) : ℤ) := by
+      simp
+    rw [braiding_apply, he, zpow_natCast, Units.val_pow_eq_pow_val]
+  refine isUnit_of_mul_isUnit_left (y := braiding D i i - 1) ?_
+  rw [geom_sum_mul, hχ, ← pow_mul]
+  exact isUnit_parameter_pow_sub_one
+    (Nat.mul_pos (Nat.mul_pos (D.symmetrizer_pos i) two_pos) (Nat.succ_pos m))
+
 variable [DecidableEq I]
 
 local notation "χ₀" => braiding D
