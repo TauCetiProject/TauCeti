@@ -83,6 +83,17 @@ theorem smul_topNilpotentPoint (a : A) (x : F.TopNilpotentPoint S) :
     letI := ρ.topNilpotentPointModule S
     a • x = (ρ.act a).toTopNilpotentPointHom S x := (rfl)
 
+variable (S) in
+/-- Every scalar acts continuously on the convergent points. -/
+theorem continuousConstSMul_topNilpotentPoint :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    ContinuousConstSMul A (F.TopNilpotentPoint S) :=
+  letI := ρ.isComm
+  letI := ρ.topNilpotentPointModule S
+  ⟨fun a ↦ by
+    simpa only [smul_topNilpotentPoint] using (ρ.act a).continuous_toTopNilpotentPointHom⟩
+
 /-- If the series of the scalar `a` becomes `X ^ q` over `S`, then `a` acts on the points over `S`
 by raising the coordinate to the `q`-th power. -/
 theorem val_smul_of_map_act_eq_X_pow {a : A} {q : ℕ}

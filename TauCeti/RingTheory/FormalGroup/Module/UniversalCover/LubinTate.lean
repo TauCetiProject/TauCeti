@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
-import TauCeti.SetTheory.Cardinal.Finite
+public import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -39,6 +39,8 @@ is not compared with that of the perfection.
   cover.
 * `TauCeti.IsLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_smul`: the
   uniformizer acts as the `f`-th power of Frobenius on the perfection.
+* `TauCeti.IsLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover`:
+  the identification is natural in `S → T`.
 
 ## References
 
@@ -88,7 +90,7 @@ def universalCoverHomeomorphTopNilpotentPerfection :
       (by rw [hg.map_formalModule_act_uniformizer hπ hT, hq]) (ne_zero_of_natCard_eq_pow hq)
 
 /-- The homeomorphism is reduction along `φ` followed by the identification over `T`. -/
-private theorem universalCoverHomeomorphTopNilpotentPerfection_apply
+theorem universalCoverHomeomorphTopNilpotentPerfection_apply
     (x : (hg.formalModule hπ).universalCover π S) :
     hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x =
       (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
@@ -133,6 +135,26 @@ theorem coe_universalCoverHomeomorphTopNilpotentPerfection_smul
   let _ := (hg.formalModule hπ).topNilpotentPointModule T
   simp only [universalCoverHomeomorphTopNilpotentPerfection_apply, map_smul,
     FormalModule.coe_universalCoverHomeomorphTopNilpotentPerfection_smul]
+
+/-- The identification with topologically nilpotent elements of the perfection is natural: maps
+`α : S → S'` and `β : T → T'` with `φ' ∘ α = β ∘ φ` induce corresponding maps on the two sides. -/
+theorem coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover
+    {S' T' : Type*} [CommRing S'] [Algebra O S'] [UniformSpace S'] [IsUniformAddGroup S']
+    [CompleteSpace S'] [T2Space S'] [IsTopologicalRing S'] [IsLinearTopology S' S']
+    [CommRing T'] [Algebra O T'] [UniformSpace T'] [IsUniformAddGroup T']
+    [CompleteSpace T'] [T2Space T'] [IsTopologicalRing T'] [IsLinearTopology T' T'] [CharP T' p]
+    (φ' : S' →A[O] T') (hT' : algebraMap O T' π = 0)
+    (hker' : ∀ U ∈ 𝓝 (0 : S'), ∃ n : ℕ,
+      ((RingHom.ker (φ' : S' →+* T') ^ n : Ideal S') : Set S') ⊆ U)
+    (hφ' : IsOpenMap φ') (hφs' : Function.Surjective φ')
+    (α : S →A[O] S') (β : T →A[O] T') (hαβ : φ'.comp α = β.comp φ)
+    (x : (hg.formalModule hπ).universalCover π S) :
+    (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ' hT' hker' hφ' hφs'
+        ((hg.formalModule hπ).mapUniversalCover π α x) : Perfection T' p) =
+      Perfection.map p (β : T →+* T')
+        (hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x) :=
+  ext_coeffMonoidHom_mul (ne_zero_of_natCard_eq_pow hq) fun n ↦ by
+    simpa [coeffMonoidHom_eq_coeff] using DFunLike.congr_fun hαβ _
 
 end IsLubinTateSeries
 

@@ -99,6 +99,8 @@ def universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0) :
   continuous_invFun := continuous_universalCover_iff.2 fun n ↦
     (continuous_coeff (n * f)).comp continuous_subtypeVal
 
+/-- The coordinate of index `n * f` in the perfection is the `n`-th coordinate of the point of the
+universal cover. -/
 @[simp]
 theorem coeff_universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0)
     (x : ρ.universalCover a T) (n : ℕ) :
@@ -107,6 +109,8 @@ theorem coeff_universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0)
   -- The homeomorphism is by definition `toPerfectionPow` followed by the inverse resampling map.
   (coeffMonoidHom_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
 
+/-- The `n`-th coordinate of the point of the universal cover attached to an element of the
+perfection is the coordinate of index `n * f` of that element. -/
 @[simp]
 theorem val_universalCoverHomeomorphTopNilpotentPerfection_symm (hf : f ≠ 0)
     (y : {x : Perfection T p // IsTopologicallyNilpotent x}) (n : ℕ) :
