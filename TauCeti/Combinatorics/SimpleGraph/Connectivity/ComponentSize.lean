@@ -13,9 +13,9 @@ public import Mathlib.Data.Set.Card
 
 The size of the connected component of a vertex `v` of a graph `G` is `G.componentSize v`, the
 number of vertices reachable from `v`, with the convention that it is `0` when the component is
-infinite. It is constant on each component, and positive on a finite graph. On a finite graph, a
-set of vertices reachable from `v` bounds it from below; a finite set containing `v` and closed
-under adjacency bounds it from above.
+infinite. It is constant on each component, and positive when the component is finite. When the
+component is finite, a set of vertices reachable from `v` bounds it from below; a finite set
+containing `v` and closed under adjacency bounds it from above.
 
 ## Main definitions
 
@@ -26,9 +26,9 @@ under adjacency bounds it from above.
 * `SimpleGraph.componentSize_eq_ncard`: the component size counts the vertices reachable from `v`.
 * `SimpleGraph.Reachable.componentSize_eq`: vertices of the same component have the same
   component size.
-* `SimpleGraph.componentSize_pos`: on a finite graph every component size is positive.
-* `SimpleGraph.card_le_componentSize`, `SimpleGraph.componentSize_le_card`: on a finite graph, a
-  bound below by a set of reachable vertices; a bound above by a finite set closed under
+* `SimpleGraph.componentSize_pos`: the size of a finite component is positive.
+* `SimpleGraph.card_le_componentSize`, `SimpleGraph.componentSize_le_card`: a bound below by a set
+  of reachable vertices, when the component is finite; a bound above by a finite set closed under
   adjacency.
 -/
 
@@ -63,17 +63,19 @@ theorem Reachable.componentSize_eq {v w : V} (h : G.Reachable v w) :
     G.componentSize v = G.componentSize w := by
   rw [componentSize, componentSize, ConnectedComponent.eq.2 h]
 
-/-- On a finite graph, the component of every vertex has at least one vertex. -/
+/-- When the component of `v` is finite, it has at least one vertex. -/
 @[simp]
-theorem componentSize_pos [Finite V] {v : V} : 0 < G.componentSize v :=
+theorem componentSize_pos {v : V} [Finite (G.connectedComponentMk v).supp] :
+    0 < G.componentSize v :=
   Nat.card_pos_iff.2 ⟨⟨⟨v, ConnectedComponent.connectedComponentMk_mem⟩⟩, inferInstance⟩
 
-/-- On a finite graph, a set of vertices reachable from `v` has at most `G.componentSize v`
-elements. -/
-theorem card_le_componentSize [Finite V] {v : V} {s : Finset V}
+/-- When the component of `v` is finite, a set of vertices reachable from `v` has at most
+`G.componentSize v` elements. -/
+theorem card_le_componentSize {v : V} [Finite (G.connectedComponentMk v).supp] {s : Finset V}
     (hs : ∀ w ∈ s, G.Reachable v w) : #s ≤ G.componentSize v := by
-  rw [componentSize_eq_ncard, ← Set.ncard_coe_finset]
-  exact Set.ncard_le_ncard hs (Set.toFinite _)
+  rw [componentSize, Nat.card_coe_set_eq, ← Set.ncard_coe_finset]
+  exact Set.ncard_le_ncard (fun w hw ↦ ConnectedComponent.mem_supp_connectedComponentMk_iff.2
+    (hs w hw)) (Set.toFinite _)
 
 /-- A finite set of vertices that contains `v` and every neighbour of each of its vertices
 contains the component of `v`, so it has at least `G.componentSize v` elements. -/

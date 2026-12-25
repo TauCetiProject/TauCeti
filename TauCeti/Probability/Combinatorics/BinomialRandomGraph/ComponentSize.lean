@@ -29,9 +29,8 @@ tail `P(T ≥ k)` of the total progeny of a Galton–Watson process with offspri
 
 ## Main results
 
-* `SimpleGraph.hasLaw_card_discoveries_binomialRandom`: from a state with a waiting vertex, the
-  number of vertices discovered by the current vertex has the law `Bin(n, p)`, where `n` is the
-  number of vertices neither processed nor waiting.
+* `SimpleGraph.hasLaw_card_discoveries_binomialRandom`: the number of vertices discovered by the
+  current vertex has the law `Bin(n, p)`, where `n` is the number of unseen vertices.
 * `SimpleGraph.binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul`:
   the discoveries of the current vertex are independent of the exploration from the next state.
 * `SimpleGraph.binomialRandom_setOf_forall_waiting_nonempty_succ`: the first-step decomposition
@@ -71,20 +70,27 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [LinearOrder V]
 
-/-- **The number of discoveries is binomial.** From a state with a waiting vertex, the current
-vertex of the exploration of `G(V, p)` discovers each of the vertices that are neither processed
-nor waiting independently with probability `p`: the number of discoveries has the law
-`Bin(n, p)`, where `n` is the number of these vertices. -/
-theorem hasLaw_card_discoveries_binomialRandom (p : I) {s : ExplorationState V}
-    (hne : s.waiting.Nonempty) :
-    HasLaw (fun G ↦ #(s.discoveries G)) Bin(#(s.processed ∪ s.waiting)ᶜ, p) G(V, p) := by
+/-- **The number of discoveries is binomial.** The current vertex of the exploration of
+`G(V, p)` discovers each unseen vertex independently with probability `p`: the number of
+discoveries has the law `Bin(n, p)`, where `n` is the number of unseen vertices. -/
+theorem hasLaw_card_discoveries_binomialRandom (p : I) (s : ExplorationState V) :
+    HasLaw (fun G ↦ #(s.discoveries G)) Bin(#s.unseen, p) G(V, p) := by
   classical
-  set w := s.candidates.min' (candidates_eq_waiting hne ▸ hne)
+  rcases s.candidates.eq_empty_or_nonempty with hc | hc
+  · -- Without a candidate every vertex is processed, so nothing is unseen or discovered.
+    have hw : s.waiting = ∅ :=
+      not_nonempty_iff_eq_empty.1 fun h ↦ h.ne_empty (candidates_eq_waiting h ▸ hc)
+    rw [candidates_eq_compl_processed hw, compl_eq_empty_iff] at hc
+    have hu : s.unseen = ∅ := eq_empty_of_forall_notMem fun x hx ↦ by simp [hc] at hx
+    have hd (G : SimpleGraph V) : s.discoveries G = ∅ :=
+      subset_empty.1 (hu ▸ discoveries_subset_unseen G)
+    simp only [hd, hu, card_empty, binomial_zero]
+    exact ⟨aemeasurable_const, by simp⟩
+  set w := s.candidates.min' hc
   have hcur : s.current = {w} := current_eq_singleton_min' _
-  have hw : w ∈ s.waiting := current_subset_waiting hne (hcur ▸ mem_singleton_self w)
-  -- The discoveries are the witnesses, among the undiscovered vertices, of adjacency to `w`.
-  have h := hasLaw_witnessCount (p := p) (s := {w}) (t := ∅) (c := (s.processed ∪ s.waiting)ᶜ)
-    (disjoint_empty_right _) (by simp [hw]) (disjoint_empty_right _)
+  -- The discoveries are the witnesses, among the unseen vertices, of adjacency to `w`.
+  have h := hasLaw_witnessCount (p := p) (s := {w}) (t := ∅) (c := s.unseen)
+    (disjoint_empty_right _) (by simp [hcur]) (disjoint_empty_right _)
   have hq : witnessProbability p #{w} #(∅ : Finset V) = p := by
     ext
     simp
@@ -93,22 +99,18 @@ theorem hasLaw_card_discoveries_binomialRandom (p : I) {s : ExplorationState V}
   simp only [witnessCount_eq_card_filter]
   congr 1
   ext x
-  simp only [mem_discoveries, mem_unseen, hcur, mem_singleton, exists_eq_left, mem_filter,
-    mem_compl, mem_union, isExtensionWitness_def, notMem_empty, not_false_eq_true,
-    forall_eq, true_and, IsEmpty.forall_iff, implies_true, and_true]
-  constructor
-  · rintro ⟨⟨h₁, h₂, -⟩, h₃⟩
-    exact ⟨by tauto, h₃.symm⟩
-  · rintro ⟨h₁, h₂⟩
-    exact ⟨⟨fun h ↦ h₁ (.inl h), fun h ↦ h₁ (.inr h), fun h ↦ h₁ (.inr (h ▸ hw))⟩, h₂.symm⟩
+  simp only [mem_discoveries, hcur, mem_singleton, exists_eq_left, mem_filter,
+    isExtensionWitness_def, notMem_empty, forall_eq, IsEmpty.forall_iff, implies_true, and_true,
+    not_false_eq_true, true_and]
+  exact and_congr_right fun _ ↦ G.adj_comm _ _
 
-/-- **Independence at the first step.** From a state `s` with a waiting vertex `w`, the event that
-`w` discovers the set `N` is independent in `G(V, p)` of the event that the exploration from the
+/-- **Independence at the first step.** From a state `s`, the event that the current vertex
+discovers the set `N` is independent in `G(V, p)` of the event that the exploration from the
 next state `⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ N⟩` keeps a waiting vertex for
 `j` steps. -/
 theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul
-    (p : I) {s : ExplorationState V} (hd : Disjoint s.processed s.waiting)
-    (hne : s.waiting.Nonempty) (N : Finset V) (j : ℕ) :
+    (p : I) {s : ExplorationState V} (hd : Disjoint s.processed s.waiting) (N : Finset V)
+    (j : ℕ) :
     G(V, p) ({G | s.discoveries G = N} ∩ {G | ∀ t < j,
         ((fun s : ExplorationState V ↦ s.step G)^[t]
           ⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ N⟩).waiting.Nonempty}) =
@@ -118,16 +120,14 @@ theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_
   rcases Set.eq_empty_or_nonempty {G : SimpleGraph V | s.discoveries G = N} with hE | ⟨G₀, rfl⟩
   · simp [hE]
   rw [← step_def]
-  set w := s.candidates.min' (candidates_eq_waiting hne ▸ hne)
-  have hcur : s.current = {w} := current_eq_singleton_min' _
-  -- The discoveries are read off the pairs joining `w` to the undiscovered vertices.
-  set S₁ : Set (Sym2 V) := (fun u ↦ s(w, u)) '' ↑((s.processed ∪ s.waiting)ᶜ : Finset V)
+  -- The discoveries are read off the pairs joining the current vertex to the unseen vertices.
+  set S₁ : Set (Sym2 V) := {e | ∃ u ∈ s.current, ∃ x ∈ s.unseen, e = s(u, x)}
   -- The exploration from the next state only reads pairs of unprocessed vertices.
   set S₂ : Set (Sym2 V) := {e | ∀ x ∈ e, x ∉ s.processed ∪ s.current}
   have hS : Disjoint S₁ S₂ := by
     refine Set.disjoint_left.2 ?_
-    rintro _ ⟨u, -, rfl⟩ h
-    exact h w (Sym2.mem_mk_left w u) (by simp [hcur])
+    rintro _ ⟨u, hu, x, -, rfl⟩ h
+    exact h u (Sym2.mem_mk_left u x) (mem_union_right _ hu)
   refine (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint
     (iIndepFun_mem_edgeSet_binomialRandom p) measurable_mem_edgeSet_apply hS) _ _
     (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
@@ -136,12 +136,9 @@ theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_
     simp only [Set.mem_ofPred_eq] at hG ⊢
     rw [← hG]
     ext x
-    simp only [mem_discoveries, hcur, mem_singleton, exists_eq_left]
-    refine and_congr_right fun hx ↦ ?_
-    have hx' : x ∈ (s.processed ∪ s.waiting)ᶜ := by
-      simp only [mem_unseen, hcur, mem_singleton] at hx
-      simp [hx.1, hx.2.1]
-    simpa [← mem_edgeSet] using (hGG' _ ⟨x, hx', rfl⟩).symm
+    simp only [mem_discoveries]
+    refine and_congr_right fun hx ↦ exists_congr fun u ↦ and_congr_right fun hu ↦ ?_
+    simpa [← mem_edgeSet] using (hGG' _ ⟨u, hu, x, hx, rfl⟩).symm
   · intro G G' hGG' hG t ht
     rw [← iterate_step_eq_of_adj_iff (s := s.step G₀) (disjoint_step hd G₀) (G := G)
       (fun x hx y hy ↦ ?_) t]
@@ -178,16 +175,16 @@ theorem binomialRandom_setOf_forall_waiting_nonempty_succ (p : I)
   rw [hunion, measure_iUnion (fun N N' hNN' ↦ ?_) fun N ↦ (Set.toFinite _).measurableSet,
     tsum_fintype]
   · exact sum_congr rfl fun N _ ↦
-      binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul p hd hne N j
+      binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_eq_mul p hd N j
   · exact Set.disjoint_left.2 fun G hG hG' ↦ hNN' (hG.1.symm.trans hG'.1)
 
 /-- Summing a function of the number of discoveries against the law of the discovered set
-integrates it against `Bin(n, p)`, where `n` is the number of undiscovered vertices. -/
-private theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) {s : ExplorationState V}
-    (hne : s.waiting.Nonempty) (g : ℕ → ℝ≥0∞) :
+integrates it against `Bin(n, p)`, where `n` is the number of unseen vertices. -/
+private theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) (s : ExplorationState V)
+    (g : ℕ → ℝ≥0∞) :
     ∑ N : Finset V, G(V, p) {G | s.discoveries G = N} * g #N =
-      ∫⁻ r, g r ∂Bin(#(s.processed ∪ s.waiting)ᶜ, p) := by
-  rw [← (hasLaw_card_discoveries_binomialRandom p hne).lintegral_comp
+      ∫⁻ r, g r ∂Bin(#s.unseen, p) := by
+  rw [← (hasLaw_card_discoveries_binomialRandom p s).lintegral_comp
       Measurable.of_discrete.aemeasurable,
     ← lintegral_map (f := fun N : Finset V ↦ g #N) .of_discrete .of_discrete, lintegral_fintype]
   refine sum_congr rfl fun N _ ↦ ?_
@@ -233,10 +230,12 @@ private theorem binomialRandom_setOf_forall_waiting_nonempty_le (p : I) {m : ℕ
               #(s.processed ∪ s.waiting)ᶜ :=
             card_le_card (compl_subset_compl.2 (processed_union_waiting_subset_step G₀))
           grw [ih (s.step G₀) (disjoint_step hd G₀) (hcN.trans hc), hcard]
-      _ = ∫⁻ r, g r ∂Bin(#(s.processed ∪ s.waiting)ᶜ, p) :=
-          sum_binomialRandom_setOf_discoveries_eq_mul p hne g
-      _ ≤ ∫⁻ r, g r ∂Bin(m, p) :=
-          (stochasticLE_binomial_of_le_trials hc p).lintegral_le .of_discrete hg
+      _ = ∫⁻ r, g r ∂Bin(#s.unseen, p) := sum_binomialRandom_setOf_discoveries_eq_mul p s g
+      _ ≤ ∫⁻ r, g r ∂Bin(m, p) := by
+          have hu : #s.unseen ≤ m := (card_le_card fun x hx ↦ by
+            simp only [mem_unseen] at hx
+            simp [hx.1, hx.2.1]).trans hc
+          exact (stochasticLE_binomial_of_le_trials hu p).lintegral_le .of_discrete hg
 
 omit [LinearOrder V] in
 /-- **Domination of a component of `G(V, p)` by a binomial walk.** For every vertex `v`, every
