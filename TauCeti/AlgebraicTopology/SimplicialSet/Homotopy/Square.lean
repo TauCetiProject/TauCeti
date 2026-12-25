@@ -63,7 +63,7 @@ their components at the point `(a, b)` of `Δ[1] ⊗ Δ[1]` have the same class.
 lemma homMk_vertexComponent_eq_iff (H H' : Homotopy σ σ') (a b : Fin 2) :
     homMk (H.vertexComponent a b) = homMk (H'.vertexComponent a b) ↔
       homMk (H.component (point a b)) = homMk (H'.component (point a b)) :=
-  homMk_eq_homMk_iff_of_edge_eq rfl rfl
+  homMk_eq_homMk_iff_of_edge_eq (H.vertexComponent_edge a b) (H'.vertexComponent_edge a b)
 
 /-- The components of a homotopy of squares commute with the edges `(0, b) ⟶ (1, b)`. -/
 @[reassoc]

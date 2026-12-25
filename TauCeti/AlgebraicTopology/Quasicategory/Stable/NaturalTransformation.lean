@@ -53,6 +53,20 @@ variable {C : SSet.{u}}
 
 /-! ### Natural transformations and the suspension -/
 
+/-- If the edges of a square, one of which is the image under `F` of `f`, are transported along
+object equalities, with `f` transported before applying `F`, then the resulting square commutes
+when the original one does. -/
+private lemma eqToHom_conjugate_map_square {D E : Type*} [Category* D] [Category* E] (F : D ⥤ E)
+    {X X' Y Y' : D} {Z Z' W W' : E} (hX : X = X') (hY : Y = Y') (hZ : Z = Z') (hW : W = W')
+    {f : X' ⟶ Y'} {g : F.obj Y' ⟶ Z'} {f' : F.obj X' ⟶ W'} {g' : W' ⟶ Z'}
+    (h : F.map f ≫ g = f' ≫ g') :
+    F.map (eqToHom hX ≫ f ≫ eqToHom hY.symm) ≫
+        eqToHom (congrArg F.obj hY) ≫ g ≫ eqToHom hZ.symm =
+      (eqToHom (congrArg F.obj hX) ≫ f' ≫ eqToHom hW.symm) ≫
+        eqToHom hW ≫ g' ≫ eqToHom hZ.symm := by
+  subst hX hY hZ hW
+  simpa using h
+
 namespace HomotopyCategory
 
 variable [Quasicategory C] [IsStable C] {o : C _⦋0⦌} (ho : C.IsZeroVertex o)
@@ -87,14 +101,11 @@ theorem suspension_map_comp_suspensionIsoOfIsPushoutSquare_hom {τ τ' : Δ[1] �
   rw [← h₀', ← h₁', h₀, h₁]
   have key := suspension_map_comp_suspensionObjIso_hom ho ((isInitialVertex_toUnder_iff h).2 hτ)
     ((isInitialVertex_toUnder_iff h').2 hτ') hφ
-  have e := (suspension ho).eqToHom_conjugate_map_conjugate (congrArg mk (π_toSlice h).symm)
-    (congrArg mk (π_toSlice h').symm) rfl rfl ((mapHomotopyCategory (slice.π _)).map φ)
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at e
   rw [suspensionIsoOfIsPushoutSquare_def, suspensionIsoOfIsPushoutSquare_def]
   simp only [Iso.trans_hom, eqToIso.hom]
-  exact (congrArg (· ≫ _) e).trans ((TauCeti.eqToHom_conjugate_square _
-    (congrArg (suspension ho).obj (congrArg mk (π_toSlice h').symm))
-    (congrArg mk (π_toUnder h').symm) (congrArg mk (π_toUnder h).symm) _ _ _ _).2 key)
+  exact eqToHom_conjugate_map_square (suspension ho) (congrArg mk (π_toSlice h).symm)
+    (congrArg mk (π_toSlice h').symm) (congrArg mk (π_toUnder h').symm)
+    (congrArg mk (π_toUnder h).symm) key
 
 end HomotopyCategory
 
@@ -156,7 +167,7 @@ private lemma exists_homotopy_outer {p p' : Δ[2] ⊗ Δ[1] ⟶ C} (hp₁ : rect
       ← R.component_edge_eq_of_whiskerRight_comp O _ (R.precomp_h _).symm rfl,
       R.component_edge_eq_of_whiskerRight_comp H₀ _ hR₀ (rectangle.face_one_app_point_one 1).symm]
     exact (T.component_edge_eq_of_whiskerRight_comp H₀ (β_ _ _).hom (T.precomp_h _).symm
-      (w := point 1 1) (by rw [point_def]; rfl)).symm
+      (braiding_hom_app_point 1 1)).symm
 
 /-- **The comparison of the second cofibre with the suspension is natural.** Let `H` be a natural
 transformation between cofibre squares of `f` and `f'`, and `T` a natural transformation between
@@ -200,12 +211,10 @@ theorem suspension_map_comp_suspensionIsoOfAdjacentCofiberSquares_hom (hs : IsCo
       (O.vertexComponent 1 1) hO₁.symm rfl rfl (congrArg HomotopyCategory.mk hz.symm)
       (congrArg HomotopyCategory.mk hz')
   rw [e₀, e₁, suspensionIsoOfAdjacentCofiberSquares_def, suspensionIsoOfAdjacentCofiberSquares_def]
-  have e := (suspension ho).eqToHom_conjugate_map_conjugate (congrArg HomotopyCategory.mk hx.symm)
-    (congrArg HomotopyCategory.mk hx'.symm) rfl rfl (homMk (O.vertexComponent 0 0))
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at e
-  exact (congrArg (· ≫ _) e).trans ((TauCeti.eqToHom_conjugate_square _
-    (congrArg (suspension ho).obj (congrArg HomotopyCategory.mk hx'.symm))
-    (congrArg HomotopyCategory.mk hz'.symm) (congrArg HomotopyCategory.mk hz.symm) _ _ _ _).2 key)
+  simp only [Iso.trans_hom, eqToIso.hom]
+  exact eqToHom_conjugate_map_square (suspension ho) (congrArg HomotopyCategory.mk hx.symm)
+    (congrArg HomotopyCategory.mk hx'.symm) (congrArg HomotopyCategory.mk hz'.symm)
+    (congrArg HomotopyCategory.mk hz.symm) key
 
 end IsCofiberSquare
 

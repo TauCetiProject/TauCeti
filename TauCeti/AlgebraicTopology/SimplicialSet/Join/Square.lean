@@ -7,6 +7,7 @@ module
 
 import Mathlib.AlgebraicTopology.SimplicialSet.HoFunctorMonoidal
 import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
@@ -68,6 +69,8 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
 * `SSet.square.stdSimplexIso_inv_comp_map_const_comp_coconeIso_hom`: the edge of the cocone from the
   vertex `2` of the span to the cone point is the edge of the square from `(0, 1)` to `(1, 1)`.
 * `SSet.square.app_point`: the vertex `(a, b)` of a square is its value at the point `(a, b)`.
+* `SSet.square.braiding_hom_app_point`: interchanging the coordinates sends the point `(a, b)` to
+  `(b, a)`.
 * `SSet.square.inr_comp_coneIso_hom_app_vertex`: the vertices of the base `Λ[2, 2]` of the cone are
   the points `(1, 0)`, `(0, 1)` and `(1, 1)`.
 * `SSet.square.vertex_flip`, `SSet.square.edgeFst_flip_edge`, `SSet.square.edgeSnd_flip_edge`:
@@ -823,6 +826,11 @@ lemma point_def (a b : Fin 2) : point.{u} a b =
     ((stdSimplex.obj₀Equiv.symm a, stdSimplex.obj₀Equiv.symm b) :
       (Δ[1] ⊗ Δ[1] : SSet.{u}) _⦋0⦌) :=
   (rfl)
+
+/-- Interchanging the coordinates of the square sends the point `(a, b)` to `(b, a)`. -/
+lemma braiding_hom_app_point (a b : Fin 2) :
+    (β_ Δ[1] Δ[1]).hom.app _ (point.{u} a b) = point b a := by
+  rw [point_def, point_def, Functor.Monoidal.braiding_hom_app_apply]
 
 /-- The face of `Δ[1]` opposite to the vertex `a.rev` is the vertex `a`. -/
 lemma yonedaEquiv_δ_rev (a : Fin 2) :

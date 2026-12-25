@@ -206,7 +206,7 @@ theorem connectingHom_comp_shift_map (hs : IsCofiberSquare f σ) (hs' : IsCofibe
 -- and `exists_triangle_hom`, typecheck only if the objects of the triangle unfold.
 /-- The **triangle of a cofibre square** `σ` of `f : x ⟶ y`: the triangle
 `x ⟶ y ⟶ cofib f ⟶ x⟦1⟧` in the homotopy category. -/
-@[expose, simps!]
+@[expose, simps! obj₁ obj₂ obj₃ mor₁ mor₂ mor₃]
 noncomputable def triangle (hs : IsCofiberSquare f σ) (h₀ : vertex σ 0 1 = IsStable.zeroVertex C) :
     Triangle C.HomotopyCategory :=
   Triangle.mk (homMk f) (homMk hs.toCofiber) (hs.connectingHom h₀)
@@ -283,14 +283,12 @@ theorem exists_triangle_iso (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f
     (hs.edgeFst_zero_edge.trans hs'.edgeFst_zero_edge.symm) (h₀.trans h₀'.symm)
     hs.isZeroVertex.isTerminalVertex
   let φ := hs.triangleMap hs' h₀ h₀' H
-  have h₁ : φ.hom₁ = 𝟙 _ := by
+  have h₁ : φ.hom₁ = 𝟙 (HomotopyCategory.mk x) := by
     rw [triangleMap_hom₁, homMk_ofEq, hH 0 (hs.vertex_zero_zero.trans hs'.vertex_zero_zero.symm),
       eqToHom_trans, eqToHom_trans, eqToHom_refl]
-    rfl
-  have h₂ : φ.hom₂ = 𝟙 _ := by
+  have h₂ : φ.hom₂ = 𝟙 (HomotopyCategory.mk y) := by
     rw [triangleMap_hom₂, homMk_ofEq, hH 1 (hs.vertex_one_zero.trans hs'.vertex_one_zero.symm),
       eqToHom_trans, eqToHom_trans, eqToHom_refl]
-    rfl
   have : IsIso φ := Triangle.isIso_of_isIsos φ (by rw [h₁]; exact IsIso.id _)
     (by rw [h₂]; exact IsIso.id _) (by rw [triangleMap_hom₃]; exact hi)
   exact ⟨asIso φ, h₁, h₂⟩
@@ -314,8 +312,7 @@ noncomputable def cofiberTriangle (f : C.Edge x y) : Triangle C.HomotopyCategory
 @[simp]
 lemma cofiberTriangle_obj₃ (f : C.Edge x y) : f.cofiberTriangle.obj₃ =
     HomotopyCategory.mk (f.cofiber (IsStable.isZeroVertex_zeroVertex C)) := by
-  rw [f.cofiber_def]
-  rfl
+  rw [cofiberTriangle, IsCofiberSquare.triangle_obj₃, f.cofiber_def]
 
 /-- The second map of the cofibre triangle is the class of the edge to the cofibre. -/
 lemma cofiberTriangle_mor₂ (f : C.Edge x y) : f.cofiberTriangle.mor₂ =
@@ -353,6 +350,9 @@ theorem cofiberTriangle_mor₃ (f : C.Edge x y) (p : Δ[2] ⊗ Δ[1] ⟶ C)
   rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at h
   rw [h, suspensionIsoCofiberToCofiber_def, Iso.trans_inv, eqToIso.inv, Category.assoc,
     Category.assoc, Category.assoc]
+  -- The two sides differ only in the source of the first `eqToHom`. On the right it is
+  -- `f.cofiberTriangle.obj₃`; on the left it is `mk (vertex (f.cofiberSquare _) 1 1)`, to which
+  -- `cofiberTriangle` and `triangle` unfold.
   rfl
 
 /-- **Commutative squares extend to morphisms of cofibre triangles**: if `a` and `b` form a

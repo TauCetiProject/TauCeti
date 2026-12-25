@@ -579,10 +579,11 @@ lemma exists_edge_isIso_homMk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y
     exact (eqToIso (congrArg mk hab)).isIso_hom
   have : IsIso (homMk e) := isIso_of_reflects_iso _ (mapHomotopyCategory r)
   refine ⟨e.map (T.preimage q).ι, ?_, ?_⟩
-  · have hr' : (T.preimage q).ι ≫ q = r ≫ T.ι := rfl
+  · have hr' : (T.preimage q).ι ≫ q = r ≫ T.ι := (T.fromPreimage_ι q).symm
+    have hv : T.ι.app _ (r.app _ a') = q.app _ a :=
+      (ConcreteCategory.congr_hom (congr_app hr' _) a').symm
     refine (Edge.map_map_edge_of_comp_eq e hr').trans ?_
-    rw [Edge.map_comp, Edge.map_edge, he', ← Edge.map_edge, Edge.map_id]
-    rfl
+    rw [Edge.map_comp, Edge.map_edge, he', ← Edge.map_edge, Edge.map_id, hv]
   · exact ((mapHomotopyCategory (T.preimage q).ι).mapIso (asIso (homMk e))).isIso_hom
 
 /-- Vertices of a simplicial set with the same image under a trivial fibration are isomorphic in the

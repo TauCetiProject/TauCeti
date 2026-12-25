@@ -158,6 +158,8 @@ lemma toHom_precomp_eq_iff (H H' : Homotopy f g) (e : L ⟶ K) :
       (((ihomEdgeEquiv _ _).symm H).map ((pre e).app C)).edge := by
     rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ihomEdgeEquiv_symm_apply_edge,
       ← yonedaEquiv_comp, curry_pre_app, precomp_h]
+  rw [toHom_eq_homMk, toHom_eq_homMk, toHom_eq_homMk, toHom_eq_homMk, mapHomotopyCategory_map_homMk,
+    mapHomotopyCategory_map_homMk]
   exact homMk_eq_homMk_iff_of_edge_eq (h H) (h H')
 
 /-- The components of two homotopies at `v` have the same class exactly when evaluation at `v`
@@ -165,8 +167,12 @@ identifies the classes of the homotopies. -/
 lemma homMk_component_eq_iff (H H' : Homotopy f g) (v : K _⦋0⦌) :
     homMk (H.component v) = homMk (H'.component v) ↔
       (mapHomotopyCategory (evalAt v C)).map H.toHom =
-        (mapHomotopyCategory (evalAt v C)).map H'.toHom :=
-  homMk_eq_homMk_iff_of_edge_eq rfl rfl
+        (mapHomotopyCategory (evalAt v C)).map H'.toHom := by
+  rw [toHom_eq_homMk, toHom_eq_homMk, mapHomotopyCategory_map_homMk, mapHomotopyCategory_map_homMk]
+  have h (H : Homotopy f g) :
+      (H.component v).edge = (((ihomEdgeEquiv f g).symm H).map (evalAt v C)).edge :=
+    Edge.ofEq_edge _ (evalAt_app_ihomObj₀Equiv_symm v f) (evalAt_app_ihomObj₀Equiv_symm v g)
+  exact homMk_eq_homMk_iff_of_edge_eq (h H) (h H')
 
 end Homotopy
 
