@@ -315,6 +315,26 @@ theorem permCoxeterSystem_length_eq_card_inversion (σ : Equiv.Perm (Fin n)) :
       Finset.inversions_univ] at hcard
     rw [← hcard, ← ih _ hlen]
 
+/-- Right multiplication by the swap of two ordered positions increases Coxeter length exactly
+when the permutation preserves the order of that pair. -/
+theorem permCoxeterSystem_length_lt_mul_swap_iff {u : Equiv.Perm (Fin n)} {a b : Fin n}
+    (hab : a < b) :
+    (permCoxeterSystem n).length u < (permCoxeterSystem n).length (u * Equiv.swap a b) ↔
+      u a < u b := by
+  rw [permCoxeterSystem_length_eq_card_inversion, permCoxeterSystem_length_eq_card_inversion,
+    Equiv.Perm.coe_mul, ← Finset.inversions_univ, ← Finset.inversions_univ]
+  constructor
+  · intro hlen
+    exact (Finset.notMem_inversions_iff u.injective (Finset.mem_univ a) (Finset.mem_univ b) hab).mp
+      fun hinv => (Finset.card_inversions_comp_swap_lt hinv).not_gt hlen
+  · intro h
+    have hinv : (a, b) ∈ Finset.univ.inversions (u ∘ Equiv.swap a b) := by
+      simp [Finset.mem_inversions, hab, h]
+    have hcomp : (u ∘ Equiv.swap a b) ∘ Equiv.swap a b = u := by
+      funext x
+      simp only [Function.comp_apply, Equiv.swap_apply_self]
+    simpa only [hcomp] using Finset.card_inversions_comp_swap_lt hinv
+
 /-- **Inversions of a rearrangement are a Coxeter length.** If `τ` sorts `s` strictly increasingly,
 the pairs `x < y` inverted by `s ∘ σ`, that is, with `s (σ y) < s (σ x)`, are the inversions of
 `τ⁻¹ * σ`, so their number is the Coxeter length of `τ⁻¹ * σ`. -/

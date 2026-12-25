@@ -844,11 +844,13 @@ theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
 open scoped Finset
 
 /-- The first block of `twoBlockPartition m r` has cardinality `min m r`. -/
+@[simp]
 theorem card_twoBlockPartition_zero (m r : ℕ) :
     #{i : Fin m | twoBlockPartition m r i = 0} = min m r := by
   simpa [twoBlockPartition_apply] using (Fin.card_filter_val_lt (n := m) (m := r))
 
 /-- The second block of `twoBlockPartition m r` contains the remaining indices. -/
+@[simp]
 theorem card_twoBlockPartition_one (m r : ℕ) :
     #{i : Fin m | twoBlockPartition m r i = 1} = m - min m r := by
   simpa [twoBlockPartition_apply] using

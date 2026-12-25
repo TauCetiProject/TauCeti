@@ -103,6 +103,39 @@ theorem levelMatrix_mul_mul_of_mem_fiberSubgroup (f : X → ι) (g : X → κ)
   simp only [mem_filter, mem_univ, true_and, Equiv.Perm.mul_apply,
     mem_fiberSubgroup.mp hp, mem_fiberSubgroup.mp hq]
 
+/-- The level matrix classifies double cosets of the subgroups preserving the target and source
+fibers. -/
+theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (f : X → ι) (g : X → κ)
+    {u v : Equiv.Perm X} :
+    u ∈ DoubleCoset.doubleCoset v (fiberSubgroup g) (fiberSubgroup f) ↔
+      levelMatrix f g u = levelMatrix f g v := by
+  rw [DoubleCoset.mem_doubleCoset]
+  constructor
+  · rintro ⟨p, hp, q, hq, rfl⟩
+    exact levelMatrix_mul_mul_of_mem_fiberSubgroup f g v hp hq
+  · intro h
+    -- Match the fibers of the two pair labellings to construct the source permutation.
+    let labels (w : Equiv.Perm X) (x : X) := (f x, g (w x))
+    have hcard (ij : ι × κ) :
+        Fintype.card {x // labels u x = ij} = Fintype.card {x // labels v x = ij} := by
+      obtain ⟨i, j⟩ := ij
+      simpa only [Fintype.card_subtype, labels, Prod.mk.injEq, ← levelMatrix_apply] using
+        congrFun₂ h i j
+    let e i := Fintype.equivOfCardEq (hcard i)
+    let q : Equiv.Perm X := Equiv.ofFiberEquiv e
+    have hq (x : X) : labels v (q x) = labels u x := Equiv.ofFiberEquiv_map e x
+    -- The remaining permutation preserves the target labels.
+    let p := u * (v * q)⁻¹
+    refine ⟨p, mem_fiberSubgroup.mpr fun x => ?_, q,
+      mem_fiberSubgroup.mpr fun x => congrArg Prod.fst (hq x), ?_⟩
+    · have hx : g ((v * q) ((v * q)⁻¹ x)) = g (u ((v * q)⁻¹ x)) :=
+        congrArg Prod.snd (hq ((v * q)⁻¹ x))
+      rw [Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hx
+      simpa only [p, Equiv.Perm.mul_apply, Equiv.Perm.coe_inv] using hx.symm
+    · rw [mul_assoc]
+      dsimp only [p]
+      rw [inv_mul_cancel_right]
+
 /-- **The row sums of the matrix of a permutation** are the sizes of the level sets of `f`. -/
 @[simp]
 theorem sum_levelMatrix_right [Fintype κ] (f : X → ι) (g : X → κ) (w : Equiv.Perm X) (i : ι) :
@@ -172,34 +205,9 @@ theorem mem_doubleCoset_parabolic_iff_levelMatrix_eq {n : ℕ}
     u ∈ DoubleCoset.doubleCoset v ((permCoxeterSystem n).parabolic (levelParabolicSet g))
       ((permCoxeterSystem n).parabolic (levelParabolicSet f)) ↔
     levelMatrix f g u = levelMatrix f g v := by
-  let J := levelParabolicSet g
-  let K := levelParabolicSet f
-  have hJ : (permCoxeterSystem n).parabolic J = fiberSubgroup g :=
-    parabolic_levelParabolicSet_eq_fiberSubgroup hg
-  have hK : (permCoxeterSystem n).parabolic K = fiberSubgroup f :=
-    parabolic_levelParabolicSet_eq_fiberSubgroup hf
-  have invariant (w : Equiv.Perm (Fin n)) {p q : Equiv.Perm (Fin n)}
-      (hp : p ∈ (permCoxeterSystem n).parabolic J)
-      (hq : q ∈ (permCoxeterSystem n).parabolic K) :
-      levelMatrix f g (p * w * q) = levelMatrix f g w :=
-    levelMatrix_mul_mul_of_mem_fiberSubgroup f g w (hJ ▸ hp) (hK ▸ hq)
-  rw [DoubleCoset.mem_doubleCoset]
-  constructor
-  · rintro ⟨p, hp, q, hq, rfl⟩
-    exact invariant v hp hq
-  · intro h
-    obtain ⟨p, d, q, hp, hq, hd', hd, rfl, -⟩ :=
-      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K u
-    obtain ⟨p', d', q', hp', hq', hd₁', hd₁, rfl, -⟩ :=
-      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K v
-    rw [invariant d hp hq, invariant d' hp' hq'] at h
-    obtain rfl := eq_of_levelMatrix_eq hf hg
-      ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd)
-      ((isMinimalCosetRep_levelParabolicSet_iff hg).mp hd')
-      ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd₁)
-      ((isMinimalCosetRep_levelParabolicSet_iff hg).mp hd₁') h
-    refine ⟨p * p'⁻¹, mul_mem hp (inv_mem hp'), q'⁻¹ * q, mul_mem (inv_mem hq') hq, ?_⟩
-    group
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup hg,
+    parabolic_levelParabolicSet_eq_fiberSubgroup hf,
+    mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq]
 
 section Equiv
 
