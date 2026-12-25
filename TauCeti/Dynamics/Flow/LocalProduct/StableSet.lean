@@ -15,9 +15,10 @@ The local strong stable set `W^s_δ(x)` of a flow `g` (`Flow.localStrongStableSe
 points of the strong stable set `W^s(x)` whose forward orbit stays `δ`-close to that of `x`. So, for
 every `δ > 0` and without any hyperbolicity, `W^s(x)` is the increasing union over the times `t` of
 the sets `g t ⁻¹' W^s_δ(g t x)`, and the weak stable set `W^cs(x)` is the union of the images of
-these sets under the flow. If the local strong stable sets of radius `δ` contract at the exponential
-rate `κ` along the orbit of `x`, as they do for a flow with hyperbolic local product structure, the
-points of `W^s(x)` approach the orbit of `x` at every exponential rate above `-κ`.
+these sets under the flow. If the sets `W^s_δ(g s x)` contract at the exponential rate `κ` for
+arbitrarily large times `s`, as they do for a flow with hyperbolic local product structure, then for
+every `y` in `W^s(x)` the distance `dist (g t y) (g t x)` has an exponential growth rate at most
+`-κ`.
 
 ## Main results
 
@@ -26,8 +27,8 @@ points of `W^s(x)` approach the orbit of `x` at every exponential rate above `-�
   `Flow.strongUnstableSet_eq_iUnion` is the unstable version.
 * `Flow.weakStableSet_eq_iUnion_localWeakStableSet`: the weak stable set as a union of preimages of
   local weak stable sets.
-* `Flow.strongStableSetRateLT_eq_of_contraction`: with contraction at the rate `κ` along the orbit,
-  `W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`.
+* `Flow.strongStableSetRateLT_eq_of_contraction`: with contraction at the rate `κ` at points
+  `g s x` with `s` arbitrarily large, `W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`.
 * `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_strongStableSetRateLT_eq`: for a flow with
   hyperbolic local product structure, the strong stable and unstable sets are the exponential ones.
 -/
@@ -76,8 +77,8 @@ theorem monotone_preimage_localStrongUnstableSet (g : Flow ℝ X) (x : X) (δ : 
   simpa only [coe_reverse_apply, localStrongStableSet_reverse] using
     g.reverse.monotone_preimage_localStrongStableSet x δ
 
-/-- A point of the strong stable set of `x` lies, from some time on, in the local strong stable set
-of radius `δ > 0` of the moving point `g t x`. -/
+/-- If `y` lies in the strong stable set of `x`, then for all large times `t` the point `g t y` lies
+in the local strong stable set of radius `δ > 0` of `g t x`. -/
 theorem eventually_apply_mem_localStrongStableSet (hδ : 0 < δ) (hy : y ∈ g.strongStableSet x) :
     ∀ᶠ t in atTop, g t y ∈ g.localStrongStableSet (g t x) δ := by
   have hlim : Tendsto (fun t : ℝ ↦ dist (g t x) (g t y)) atTop (𝓝 0) :=
@@ -86,8 +87,8 @@ theorem eventually_apply_mem_localStrongStableSet (hδ : 0 < δ) (hy : y ∈ g.s
   filter_upwards [eventually_ge_atTop T] with t ht
   exact (apply_mem_localStrongStableSet_iff t).2 ⟨fun s hs ↦ hT s (ht.trans hs), hlim⟩
 
-/-- A point of the strong unstable set of `x` lies, from some time on, in the local strong unstable
-set of radius `δ > 0` of the point `g (-t) x` moving backwards. -/
+/-- If `y` lies in the strong unstable set of `x`, then for all large times `t` the point `g (-t) y`
+lies in the local strong unstable set of radius `δ > 0` of `g (-t) x`. -/
 theorem eventually_apply_neg_mem_localStrongUnstableSet (hδ : 0 < δ)
     (hy : y ∈ g.strongUnstableSet x) :
     ∀ᶠ t in atTop, g (-t) y ∈ g.localStrongUnstableSet (g (-t) x) δ := by
@@ -143,27 +144,30 @@ theorem weakStableSet_eq_iUnion_localWeakStableSet (g : Flow ℝ X) (hδ : 0 < �
   · have := g.localWeakStableSet_subset_weakStableSet _ δ hy
     rwa [weakStableSet_apply, apply_mem_weakStableSet_iff] at this
 
-/-- If the local strong stable sets of radius `δ > 0` at the points of the orbit of `x` contract at
-the exponential rate `κ`, the points of the strong stable set of `x` approach the orbit of `x` at
-every exponential rate above `-κ`. -/
+/-- If, for arbitrarily large times `s`, the local strong stable set of radius `δ > 0` of `g s x`
+contracts at the exponential rate `κ`, then `W^s(x) ⊆ W^s_{<c}(x)` for every `c > -κ`: for `y` in
+the strong stable set of `x`, the distance `dist (g t y) (g t x)` has an exponential growth rate
+below `c`. -/
 theorem strongStableSet_subset_strongStableSetRateLT_of_contraction {κ C c : ℝ} (hδ : 0 < δ)
-    (hc : -κ < c) (hcon : ∀ s : ℝ, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
+    (hc : -κ < c) (hcon : ∃ᶠ s in atTop, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
       ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSet x ⊆ g.strongStableSetRateLT c x := by
   intro y hy
-  obtain ⟨T, hT⟩ := (eventually_apply_mem_localStrongStableSet hδ hy).exists
+  obtain ⟨T, hcon, hT⟩ :=
+    (hcon.and_eventually (eventually_apply_mem_localStrongStableSet hδ hy)).exists
   refine (apply_mem_strongStableSetRateLT_iff T).1 (mem_strongStableSetRateLT_iff_eventually.2
     ⟨-κ, hc, C * dist (g T x) (g T y), (eventually_ge_atTop 0).mono fun t ht ↦ ?_⟩)
   rw [dist_comm]
-  refine (hcon T hT t ht).trans_eq ?_
+  refine (hcon hT t ht).trans_eq ?_
   rw [← neg_mul]
   ring
 
-/-- If the local strong stable sets of radius `δ > 0` at the points of the orbit of `x` contract at
-the exponential rate `κ`, then for `-κ < c ≤ 0` the points approaching the orbit of `x` at a rate
-below `c` are all the points of the strong stable set of `x`. -/
+/-- If, for arbitrarily large times `s`, the local strong stable set of radius `δ > 0` of `g s x`
+contracts at the exponential rate `κ`, then `W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`: the points `y`
+for which `dist (g t y) (g t x)` has an exponential growth rate below `c` are exactly the points of
+the strong stable set of `x`. -/
 theorem strongStableSetRateLT_eq_of_contraction {κ C c : ℝ} (hδ : 0 < δ) (hκc : -κ < c)
-    (hc : c ≤ 0) (hcon : ∀ s : ℝ, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
+    (hc : c ≤ 0) (hcon : ∃ᶠ s in atTop, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
       ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSetRateLT c x = g.strongStableSet x :=
   (strongStableSetRateLT_subset_strongStableSet hc).antisymm
@@ -176,10 +180,10 @@ namespace TauCeti.HasFlowHyperbolicLocalProductStructure
 variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X}
 
 /-- For a flow with hyperbolic local product structure there is a rate `κ > 0` such that, for every
-`c` with `-κ < c ≤ 0`, the points approaching the orbit of `x` at an exponential rate below `c` are
-all the points of the strong stable set of `x`, and similarly in backward time for the strong
-unstable set. For `c = 0`, these sets are the exponential strong stable and unstable sets. That they
-are increasing unions of preimages of local ones holds for every flow, by
+`c` with `-κ < c ≤ 0`, the points `y` for which `dist (g t y) (g t x)` has an exponential growth
+rate below `c` are exactly the points of the strong stable set of `x`, and similarly in backward
+time for the strong unstable set. For `c = 0`, these sets are the exponential strong stable and
+unstable sets. That they are increasing unions of preimages of local ones holds for every flow, by
 `Flow.strongStableSet_eq_iUnion` and `Flow.strongUnstableSet_eq_iUnion`. -/
 theorem exists_strongStableSetRateLT_eq (h : HasFlowHyperbolicLocalProductStructure g) :
     ∃ κ > (0 : ℝ), ∀ c ∈ Ioc (-κ) 0, ∀ x,
@@ -187,9 +191,11 @@ theorem exists_strongStableSetRateLT_eq (h : HasFlowHyperbolicLocalProductStruct
         g.reverse.strongStableSetRateLT c x = g.strongUnstableSet x := by
   obtain ⟨δ, hδ, κ, hκ, C, -, hs, hu⟩ := h.contraction
   refine ⟨κ, hκ, fun c hc x ↦
-    ⟨Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2 fun _ _ hy ↦ hs hy, ?_⟩⟩
+    ⟨Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2
+      (.of_forall fun _ _ hy ↦ hs hy), ?_⟩⟩
   rw [← Flow.strongStableSet_reverse]
-  refine Flow.strongStableSetRateLT_eq_of_contraction (C := C) hδ hc.1 hc.2 fun s y hy ↦ ?_
+  refine Flow.strongStableSetRateLT_eq_of_contraction (C := C) hδ hc.1 hc.2
+    (.of_forall fun s y hy ↦ ?_)
   rw [Flow.localStrongStableSet_reverse] at hy
   simpa only [Flow.reverse_apply] using hu hy
 

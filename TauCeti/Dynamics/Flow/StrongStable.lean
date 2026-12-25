@@ -34,8 +34,8 @@ These are the flow versions of `TauCeti.stableSet`, `TauCeti.stableSetRateLT` an
 ## Main definitions
 
 * `Flow.strongStableSet g x`, `Flow.strongUnstableSet g x`: the strong stable and unstable sets.
-* `Flow.strongStableSetRateLT g c x`: the points whose distance to the moving point `g t x` has an
-  exponential growth rate below `c`. For `c = 0` it is the exponential strong stable set. The
+* `Flow.strongStableSetRateLT g c x`: the points `y` for which the distance `dist (g t y) (g t x)`
+  has an exponential growth rate below `c`. For `c = 0` it is the exponential strong stable set. The
   unstable version is `g.reverse.strongStableSetRateLT c x`.
 * `Flow.weakStableSet g x`, `Flow.weakUnstableSet g x`: the weak stable and unstable sets.
 * `Flow.stableSetOfSet g Λ`, `Flow.unstableSetOfSet g Λ`: the stable and unstable sets of a set.
@@ -135,8 +135,8 @@ theorem mem_unstableSetOfSet_iff :
 
 /-! ### Exponential rates -/
 
-/-- A point lies in `W^s_{<c}(x)` exactly when, for some `a < c` and some `C`, its distance to the
-moving point `g t x` is at most `C * exp (a * t)` for all large times `t`. -/
+/-- A point `y` lies in `W^s_{<c}(x)` exactly when, for some `a < c` and some `C`,
+`dist (g t y) (g t x) ≤ C * exp (a * t)` for all large times `t`. -/
 theorem mem_strongStableSetRateLT_iff_eventually :
     y ∈ g.strongStableSetRateLT c x ↔
       ∃ a < c, ∃ C : ℝ, ∀ᶠ t in atTop, dist (g t y) (g t x) ≤ C * Real.exp (a * t) := by
@@ -160,8 +160,8 @@ theorem mem_strongStableSetRateLT_iff_eventually :
     calc C * Real.exp (a * t) ≤ Real.exp ((b - a) * t) * Real.exp (a * t) := by gcongr
       _ = Real.exp (b * t) := by rw [← Real.exp_add]; ring_nf
 
-/-- A point lies in `W^s_{<c}(x)` exactly when its distance to the moving point `g t x` is at most
-`C * exp (a * t)` at all times `t ≥ 0`, for some `C > 0` and some `a < c`. -/
+/-- A point `y` lies in `W^s_{<c}(x)` exactly when, for some `a < c` and some `C > 0`,
+`dist (g t y) (g t x) ≤ C * exp (a * t)` at all times `t ≥ 0`. -/
 theorem mem_strongStableSetRateLT_iff_exists :
     y ∈ g.strongStableSetRateLT c x ↔
       ∃ a < c, ∃ C > 0, ∀ t : ℝ, 0 ≤ t → dist (g t y) (g t x) ≤ C * Real.exp (a * t) := by
@@ -400,19 +400,7 @@ theorem weakStableSet_eq_or_disjoint (g : Flow ℝ X) (x y : X) :
     obtain ⟨z, hzx, hzy⟩ := not_disjoint_iff.1 h
     exact (weakStableSet_eq_of_mem hzx).symm.trans (weakStableSet_eq_of_mem hzy)
 
-/-! ### The stable set of an invariant set -/
-
-/-- The strong stable set of a point of an invariant set `Λ` lies in the stable set of `Λ`. -/
-theorem strongStableSet_subset_stableSetOfSet (hΛ : IsInvariant g Λ) (hx : x ∈ Λ) :
-    g.strongStableSet x ⊆ g.stableSetOfSet Λ := fun _ hy ↦
-  squeeze_zero (fun _ ↦ Metric.infDist_nonneg)
-    (fun t ↦ Metric.infDist_le_dist_of_mem (hΛ t hx)) hy
-
-/-- The weak stable set of a point of an invariant set `Λ` lies in the stable set of `Λ`. -/
-theorem weakStableSet_subset_stableSetOfSet (hΛ : IsInvariant g Λ) (hx : x ∈ Λ) :
-    g.weakStableSet x ⊆ g.stableSetOfSet Λ := by
-  rw [weakStableSet_eq_iUnion]
-  exact iUnion_subset fun v ↦ strongStableSet_subset_stableSetOfSet hΛ (hΛ v hx)
+/-! ### The stable set of a set -/
 
 /-- The stable set of any set is invariant under the flow. -/
 theorem isInvariant_stableSetOfSet (g : Flow ℝ X) (Λ : Set X) :
@@ -427,6 +415,20 @@ theorem isInvariant_stableSetOfSet (g : Flow ℝ X) (Λ : Set X) :
 theorem apply_mem_stableSetOfSet_iff (s : ℝ) :
     g s y ∈ g.stableSetOfSet Λ ↔ y ∈ g.stableSetOfSet Λ :=
   (g.isInvariant_stableSetOfSet Λ).flow_apply_mem_iff s
+
+/-- The strong stable set of a point of a forward-invariant set `Λ` lies in the stable set of
+`Λ`. -/
+theorem strongStableSet_subset_stableSetOfSet (hΛ : IsForwardInvariant g Λ) (hx : x ∈ Λ) :
+    g.strongStableSet x ⊆ g.stableSetOfSet Λ := fun _ hy ↦
+  squeeze_zero' (.of_forall fun _ ↦ Metric.infDist_nonneg)
+    ((eventually_ge_atTop 0).mono fun _ ht ↦ Metric.infDist_le_dist_of_mem (hΛ ht hx)) hy
+
+/-- The weak stable set of a point of a forward-invariant set `Λ` lies in the stable set of `Λ`. -/
+theorem weakStableSet_subset_stableSetOfSet (hΛ : IsForwardInvariant g Λ) (hx : x ∈ Λ) :
+    g.weakStableSet x ⊆ g.stableSetOfSet Λ := by
+  rw [weakStableSet, iUnion_subset_iff]
+  rintro v _ ⟨y, hy, rfl⟩
+  exact (apply_mem_stableSetOfSet_iff v).2 (strongStableSet_subset_stableSetOfSet hΛ hx hy)
 
 /-! ### Rest points -/
 
@@ -602,15 +604,17 @@ theorem image_weakUnstableSet (g : Flow ℝ X) (s : ℝ) (x : X) :
     g s '' g.weakUnstableSet x = g.weakUnstableSet x :=
   (g.isInvariant_iff_image_eq _).1 (g.isInvariant_weakUnstableSet x) s
 
-/-- The strong unstable set of a point of an invariant set `Λ` lies in the unstable set of `Λ`. -/
-theorem strongUnstableSet_subset_unstableSetOfSet (hΛ : IsInvariant g Λ) (hx : x ∈ Λ) :
-    g.strongUnstableSet x ⊆ g.unstableSetOfSet Λ :=
-  strongStableSet_subset_stableSetOfSet hΛ.flow_reverse hx
+/-- The strong unstable set of a point of a backward-invariant set `Λ` lies in the unstable set of
+`Λ`. -/
+theorem strongUnstableSet_subset_unstableSetOfSet (hΛ : IsForwardInvariant (fun t ↦ g (-t)) Λ)
+    (hx : x ∈ Λ) : g.strongUnstableSet x ⊆ g.unstableSetOfSet Λ :=
+  strongStableSet_subset_stableSetOfSet (by rwa [coe_reverse]) hx
 
-/-- The weak unstable set of a point of an invariant set `Λ` lies in the unstable set of `Λ`. -/
-theorem weakUnstableSet_subset_unstableSetOfSet (hΛ : IsInvariant g Λ) (hx : x ∈ Λ) :
-    g.weakUnstableSet x ⊆ g.unstableSetOfSet Λ :=
-  weakStableSet_subset_stableSetOfSet hΛ.flow_reverse hx
+/-- The weak unstable set of a point of a backward-invariant set `Λ` lies in the unstable set of
+`Λ`. -/
+theorem weakUnstableSet_subset_unstableSetOfSet (hΛ : IsForwardInvariant (fun t ↦ g (-t)) Λ)
+    (hx : x ∈ Λ) : g.weakUnstableSet x ⊆ g.unstableSetOfSet Λ :=
+  weakStableSet_subset_stableSetOfSet (by rwa [coe_reverse]) hx
 
 /-- The unstable set of any set is invariant under the flow. -/
 theorem isInvariant_unstableSetOfSet (g : Flow ℝ X) (Λ : Set X) :

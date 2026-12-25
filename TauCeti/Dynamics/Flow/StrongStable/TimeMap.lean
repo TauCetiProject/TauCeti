@@ -46,8 +46,9 @@ theorem strongStableSet_subset_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) (
   simpa only [TauCeti.mem_stableSet_iff, Function.comp_def, g.map_nsmul] using
     (mem_strongStableSet_iff.1 hy).comp hlim
 
-/-- The points approaching the orbit of `x` under a flow at a rate below `c` approach it under the
-time-`T` map, `T > 0`, at a rate below `T * c`. -/
+/-- If the distance `dist (g t y) (g t x)` has an exponential growth rate below `c` as `t → ∞`, then
+for `T > 0` the distance of the iterates `(g T)^[n] y` and `(g T)^[n] x` has an exponential growth
+rate below `T * c` as `n → ∞`. -/
 theorem strongStableSetRateLT_subset_stableSetRateLT_timeMap (g : Flow ℝ X) (hT : 0 < T) (c : ℝ)
     (x : X) : g.strongStableSetRateLT c x ⊆ TauCeti.stableSetRateLT (g T) (T * c) x := by
   intro y hy
