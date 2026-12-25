@@ -65,19 +65,22 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le
   have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hy)
   have hR : 0 ≤ R :=
     add_nonneg hr.le (mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)).le
+  -- Each cube indexed by `S` lies in the ball of radius `ρ + 3 R` about `x`.
+  have hcube : ∀ z ∈ S, 𝒟.cube k z ⊆ ball x (ρ + 3 * R) := by
+    intro z hz
+    obtain ⟨y, -, hyb⟩ := hz
+    have hyr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hyb)
+    have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
+    have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
+    refine (𝒟.cube_subset_ball_of_inter_ball_nonempty hz).trans (ball_subset_ball ?_)
+    linarith
   -- The cubes indexed by `S` are disjoint and lie in the ball of radius `ρ + 3 R` about `x`.
   have hratio : (ρ + 3 * R + R) / ρ = 1 + 4 * R / ρ := by field_simp; ring
   have h := hD.encard_le_of_ball_subset_of_subset_ball (f := fun z : 𝒟.centers k ↦ z.val)
     (E := 𝒟.cube k) (S := S) (A := ρ + 3 * R) hρ (by linarith)
     ((𝒟.pairwiseDisjoint_cube k).set_pairwise S) (fun z _ ↦ 𝒟.measurableSet_cube k z)
     (fun z _ ↦ 𝒟.ball_subset_cube k z)
-    (fun _ hz ↦ by
-      obtain ⟨y, -, hyb⟩ := hz
-      have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hyb)
-      have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
-      have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
-      refine (𝒟.cube_subset_ball_of_inter_ball_nonempty hz).trans (ball_subset_ball ?_)
-      linarith)
+    hcube
     (fun _ hz ↦ 𝒟.mem_closedBall_of_cube_inter_ball_nonempty hz)
   rwa [hratio] at h
 
