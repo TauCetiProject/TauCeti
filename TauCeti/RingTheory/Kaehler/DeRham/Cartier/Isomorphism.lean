@@ -9,9 +9,8 @@ public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 
 /-!
@@ -91,51 +90,24 @@ private noncomputable abbrev eulerOp (i : σ) :
     Module.End A (ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :=
   (euler i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero
 
-private theorem commute_extDeriv_eulerOp (i : σ) :
-    Commute (extDeriv A (MvPolynomial σ A)) (eulerOp i) :=
-  LinearMap.ext fun x ↦ (euler i).extDeriv_deRhamLieDeriv _ x
+private theorem dualDerivation_mvPolynomialBasis (i : σ) :
+    (mvPolynomialBasis A σ).dualDerivation i = pderiv i := by
+  classical
+  refine MvPolynomial.derivation_ext fun j ↦ ?_
+  rw [(mvPolynomialBasis A σ).dualDerivation_apply_of_kaehlerD_eq
+    (fun k ↦ (mvPolynomialBasis_apply A σ k).symm), pderiv_X]
+  simp [Pi.single_apply, eq_comm]
 
-section DecidableEq
-
-variable [DecidableEq σ]
-
-private theorem eulerOp_ι_D_X (i j : σ) :
-    eulerOp (A := A) i (ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))) =
-      (if j = i then 1 else 0 : A) • ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j)) := by
-  rw [Derivation.deRhamLieDeriv_ι, Derivation.kaehlerLieDeriv_D, smul_apply, pderiv_X,
-    smul_eq_mul]
-  split_ifs with h
-  · subst h
-    simp
-  · simp [h]
-
-/-- `Lᵢ` multiplies a product of coordinate differentials by the multiplicity of `dX i`. -/
-private theorem eulerOp_prod (i : σ) (l : List σ) :
-    eulerOp (A := A) i ((l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod) =
-      (l.count i : A) •
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, Derivation.deRhamLieDeriv_mul, ih, eulerOp_ι_D_X,
-      List.count_cons]
-    simp only [smul_mul_assoc, mul_smul_comm, ← add_smul, beq_iff_eq]
-    congr 1
-    split_ifs <;> simp [add_comm]
-
-end DecidableEq
+private theorem deRhamLieDeriv_euler (i : σ) :
+    (euler (A := A) i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero =
+      eulerLie (mvPolynomialBasis A σ) X i := by
+  rw [eulerLie_def, dualDerivation_mvPolynomialBasis]
 
 /-! ### The monomial basis and weights -/
 
 section Basis
 
 variable [LinearOrder σ]
-
-private theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
-    mvPolynomialFormBasis A σ x = monomial x.1 (1 : A) •
-      (x.2.sort.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  rw [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort, List.map_map]
-  simp [Function.comp_def]
 
 /-- The weight of the monomial form `X ^ a • dXₛ` in the variable `i`: its eigenvalue for the Lie
 derivative along `X i ∂ᵢ`. -/
@@ -144,12 +116,9 @@ private def weight (x : (σ →₀ ℕ) × Finset σ) (i : σ) : ℕ :=
 
 private theorem eulerOp_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp i (mvPolynomialFormBasis A σ x) = (weight x i : A) • mvPolynomialFormBasis A σ x := by
-  have hcount : x.2.sort.count i = if i ∈ x.2 then 1 else 0 := by
-    split_ifs with h
-    · exact List.count_eq_one_of_mem (Finset.sort_nodup _ _) ((Finset.mem_sort _).mpr h)
-    · exact List.count_eq_zero_of_not_mem (by simpa using h)
-  rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul, eulerOp_prod, smul_apply,
-    smul_eq_mul, X_mul_pderiv_monomial, hcount]
+  rw [mvPolynomialFormBasis_apply, Derivation.deRhamLieDeriv_smul, deRhamLieDeriv_euler,
+    eulerLie_basis (fun k ↦ (mvPolynomialBasis_apply A σ k).symm), smul_apply, smul_eq_mul,
+    X_mul_pderiv_monomial]
   split_ifs <;> simp [weight, *, add_smul, mul_smul, Nat.cast_smul_eq_nsmul]
 
 private theorem eulerOp_pow_formBasis (i : σ) (n : ℕ) (x : (σ →₀ ℕ) × Finset σ) :
@@ -175,28 +144,16 @@ private noncomputable def proj (i : σ) :
   1 - eulerOp i ^ (p - 1)
 
 omit hp in
-private theorem extDeriv_eulerOp_pow_apply (i : σ) (n : ℕ)
-    (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :
-    extDeriv A (MvPolynomial σ A) ((eulerOp i ^ n) z) =
-      (eulerOp i ^ n) (extDeriv A (MvPolynomial σ A) z) :=
-  LinearMap.congr_fun ((commute_extDeriv_eulerOp i).pow_right n).eq z
-
-omit hp in
 private theorem extDeriv_proj (i : σ)
     (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :
     extDeriv A (MvPolynomial σ A) (proj p i z) = proj p i (extDeriv A (MvPolynomial σ A) z) := by
-  simp [proj, extDeriv_eulerOp_pow_apply]
+  simp [proj, extDeriv_deRhamLieDeriv_pow]
 
 /-- On a closed form `z`, `z - proj p i z = Lᵢ ^ (p - 1) z` is exact, by the Cartan formula. -/
 private theorem sub_proj_mem_range {z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]}
     (hz : extDeriv A (MvPolynomial σ A) z = 0) (i : σ) :
     z - proj p i z ∈ LinearMap.range (extDeriv A (MvPolynomial σ A)) := by
-  obtain ⟨n, hn⟩ : ∃ n, p - 1 = n + 1 := ⟨p - 2, by have := hp.out.two_le; omega⟩
-  have hsub : z - proj p i z = (eulerOp i ^ n) (eulerOp i z) := by
-    simp [proj, hn, pow_succ]
-  refine ⟨(eulerOp i ^ n) (contractLeft (euler i).liftKaehlerDifferential z), ?_⟩
-  rw [extDeriv_eulerOp_pow_apply, hsub, Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add, hz,
-    map_zero, add_zero]
+  simpa [proj] using deRhamLieDeriv_pow_sub_one_mem_range (euler i) (p := p) hz
 
 variable [LinearOrder σ]
 
@@ -211,13 +168,8 @@ variable [CharP A p]
 private theorem proj_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
     proj p i (mvPolynomialFormBasis A σ x) =
       if p ∣ weight x i then mvPolynomialFormBasis A σ x else 0 := by
-  -- Fermat's little theorem, transported from `ZMod p` to `A`.
-  have hfermat : (weight x i : A) ^ (p - 1) = if p ∣ weight x i then 0 else 1 := by
-    have h := congrArg (ZMod.castHom (dvd_refl p) A) (ZMod.pow_card_sub_one (weight x i : ZMod p))
-    rw [map_pow, map_natCast] at h
-    rw [h]
-    by_cases hd : p ∣ weight x i <;> simp [hd, ZMod.natCast_eq_zero_iff]
-  rw [proj, LinearMap.sub_apply, one_apply_eq_self, eulerOp_pow_formBasis, hfermat]
+  rw [proj, LinearMap.sub_apply, one_apply_eq_self, eulerOp_pow_formBasis,
+    natCast_pow_sub_one_eq_ite]
   split_ifs <;> simp
 
 private theorem formBasis_repr_proj (i : σ)
@@ -440,29 +392,6 @@ section Cohomology
 
 variable (p : ℕ) [hp : Fact p.Prime] {A σ : Type*} [CommRing A] [CharP A p]
 
-/-- The inverse Cartier operator on a product of coordinate differentials. -/
-private theorem inverseCartier_prod_ι_D_X (l : List σ) :
-    inverseCartier p A (MvPolynomial σ A)
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod =
-      Ideal.Quotient.mk _ (l.map fun j ↦ (⟨_, pow_smul_ι_D_mem_cycles (R := A) (X j) (p - 1)⟩ :
-        (isDGAlgebra A (MvPolynomial σ A)).cycles)).prod := by
-  rw [map_list_prod, map_list_prod, List.map_map, List.map_map]
-  congr 1
-  exact List.map_congr_left fun j _ ↦ inverseCartier_ι_D p A _ (X j)
-
-omit hp [CharP A p] in
-private theorem coe_list_prod_pow_smul_ι_D_X (l : List σ) :
-    (((l.map fun j ↦ (⟨_, pow_smul_ι_D_mem_cycles (R := A) (X j) (p - 1)⟩ :
-        (isDGAlgebra A (MvPolynomial σ A)).cycles)).prod :
-          (isDGAlgebra A (MvPolynomial σ A)).cycles) :
-        ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) =
-      (l.map fun j ↦ (X j : MvPolynomial σ A) ^ (p - 1)).prod •
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    simp only [List.map_cons, List.prod_cons, Subalgebra.coe_mul, ih, smul_mul_smul_comm]
-
 variable [LinearOrder σ]
 
 /-- The inverse Cartier operator sends the monomial form of index `x` to the class of the
@@ -472,20 +401,14 @@ private theorem inverseCartier_formBasis (x : (σ →₀ ℕ) × Finset σ) :
       Ideal.Quotient.mk (isDGAlgebra A (MvPolynomial σ A)).boundaries.asIdeal
         ⟨mvPolynomialFormBasis A σ (cartierIndex p x), (IsDGAlgebra.mem_cycles _).mpr
           (extDeriv_formBasis_of_dvd p (cartierIndex_mem_dvdWeight p x))⟩ := by
-  rw [mvPolynomialFormBasis_eq_smul_prod, Algebra.smul_def, map_mul, inverseCartier_algebraMap,
-    inverseCartier_prod_ι_D_X, ← map_mul]
+  rw [mvPolynomialFormBasis_apply, inverseCartier_smul,
+    inverseCartier_basis (fun k ↦ (mvPolynomialBasis_apply A σ k).symm),
+    inverseCartier_algebraMap, ← map_mul]
   congr 1
   refine Subtype.ext ?_
-  simp only [Subalgebra.coe_mul, coe_list_prod_pow_smul_ι_D_X]
-  rw [mvPolynomialFormBasis_eq_smul_prod, ← Algebra.smul_def, smul_smul]
-  congr 1
-  have hprod : (x.2.sort.map fun j ↦ (X j : MvPolynomial σ A) ^ (p - 1)).prod =
-      ∏ j ∈ x.2, X j ^ (p - 1) := by
-    rw [Finset.prod_eq_multiset_prod, ← Finset.sort_eq x.2 (· ≤ ·), Multiset.map_coe,
-      Multiset.prod_coe]
-  rw [hprod]
-  simp only [cartierIndex, monomial_pow, one_pow, X_pow_eq_monomial, ← monomial_sum_one,
-    monomial_mul_monomial, mul_one]
+  simp only [Subalgebra.coe_mul, cartierForm_def, ← Algebra.smul_def, smul_smul,
+    mvPolynomialFormBasis_apply, cartierIndex, monomial_pow, one_pow, X_pow_eq_monomial,
+    ← monomial_sum_one, monomial_mul_monomial, mul_one]
 
 private theorem linearIndependent_inverseCartier_formBasis :
     LinearIndependent A
@@ -586,9 +509,8 @@ theorem mvPolynomialCohomologyBasis_mem_cohomologyGrading (x : (σ →₀ ℕ) �
     mvPolynomialCohomologyBasis p A σ x ∈
       (isDGAlgebra A (MvPolynomial σ A)).cohomologyGrading x.2.card := by
   rw [mvPolynomialCohomologyBasis_apply]
-  refine inverseCartier_mem_cohomologyGrading p A _ (Submodule.smul_mem _ _ ?_)
-  rw [ExteriorAlgebra.basis_eq_coe_basis _ (⟨x.2, rfl⟩ : Set.powersetCard σ x.2.card)]
-  exact SetLike.coe_mem _
+  exact inverseCartier_mem_cohomologyGrading p A _
+    (Submodule.smul_mem _ _ (ExteriorAlgebra.basis_mem_exteriorPower (mvPolynomialBasis A σ) x.2))
 
 end Cohomology
 
