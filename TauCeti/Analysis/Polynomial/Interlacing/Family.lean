@@ -36,7 +36,10 @@ the matching polynomial.
 
 ## Main results
 
-* `TauCeti.sum_partialSum_update`: a partial sum is the sum of its children.
+* `TauCeti.partialSum_succ_update`, `TauCeti.sum_partialSum_update`: the children of a partial sum
+  as sums over assignments, and a partial sum as the sum of its children.
+* `TauCeti.leadingCoeff_partialSum_pos`, `TauCeti.natDegree_partialSum`: partial sums keep positive
+  leading coefficients and, for members of one degree, that degree.
 * `TauCeti.exists_isRoot_le_of_isInterlacingFamily`: some member of an interlacing family with
   positive leading coefficients has every root at most some root of the sum of all members.
 
@@ -83,13 +86,11 @@ theorem partialSum_of_le (f : (∀ k, S k) → M) {k : ℕ} (hk : m ≤ k) (τ :
   refine absurd (funext fun i ↦ ?_) hne
   exact (mem_filter.1 hσ).2 i (i.isLt.trans_le hk)
 
-/-- A partial sum is the sum of its children: fixing the coordinates below `k` as in `τ` and
-summing over every value of the coordinate `k`. -/
-theorem sum_partialSum_update (f : (∀ k, S k) → M) (k : Fin m) (τ : ∀ k, S k) :
-    ∑ t : S k, partialSum f ((k : ℕ) + 1) (Function.update τ k t) = partialSum f k τ := by
-  rw [partialSum, ← sum_fiberwise _ (fun σ : ∀ k, S k ↦ σ k)]
-  refine sum_congr rfl fun t _ ↦ ?_
-  rw [partialSum, filter_filter]
+/-- A child of a partial sum is the sum of `f σ` over the assignments `σ` that agree with `τ` at
+every coordinate below `k` and take the value `t` at `k`. -/
+theorem partialSum_succ_update (f : (∀ k, S k) → M) (k : Fin m) (τ : ∀ k, S k) (t : S k) :
+    partialSum f ((k : ℕ) + 1) (Function.update τ k t) =
+      ∑ σ with (∀ i : Fin m, (i : ℕ) < k → σ i = τ i) ∧ σ k = t, f σ := by
   refine sum_congr (filter_congr fun σ _ ↦ ⟨fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩, fun ⟨h, hk⟩ i hi ↦ ?_⟩)
     fun _ _ ↦ rfl
   · simpa [Function.update_of_ne (Fin.ne_of_lt hi)] using h i (by omega)
@@ -98,6 +99,13 @@ theorem sum_partialSum_update (f : (∀ k, S k) → M) (k : Fin m) (τ : ∀ k, 
     · simpa [Function.update_of_ne (Fin.ne_of_lt hi)] using h i hi
     · obtain rfl := Fin.ext hi
       simpa using hk
+
+/-- A partial sum is the sum of its children: fixing the coordinates below `k` as in `τ` and
+summing over every value of the coordinate `k`. -/
+theorem sum_partialSum_update (f : (∀ k, S k) → M) (k : Fin m) (τ : ∀ k, S k) :
+    ∑ t : S k, partialSum f ((k : ℕ) + 1) (Function.update τ k t) = partialSum f k τ := by
+  rw [partialSum, ← sum_fiberwise _ (fun σ : ∀ k, S k ↦ σ k)]
+  exact sum_congr rfl fun t _ ↦ by rw [partialSum_succ_update, filter_filter]
 
 end PartialSum
 
@@ -120,6 +128,14 @@ theorem leadingCoeff_partialSum_pos {f : (∀ k, S k) → ℝ[X]}
     (hlc : ∀ σ, 0 < (f σ).leadingCoeff) (k : ℕ) (τ : ∀ k, S k) :
     0 < (partialSum f k τ).leadingCoeff :=
   leadingCoeff_sum_pos ⟨τ, by simp⟩ fun σ _ ↦ hlc σ
+
+/-- Every partial sum of a family of polynomials of one degree with positive leading coefficients
+has that degree. -/
+theorem natDegree_partialSum {f : (∀ k, S k) → ℝ[X]} {n : ℕ} (hdeg : ∀ σ, (f σ).natDegree = n)
+    (hlc : ∀ σ, 0 < (f σ).leadingCoeff) (k : ℕ) (τ : ∀ k, S k) :
+    (partialSum f k τ).natDegree = n := by
+  rw [partialSum, natDegree_sum_of_leadingCoeff_pos fun σ _ ↦ hlc σ, sup_congr rfl fun σ _ ↦ hdeg σ,
+    sup_const ⟨τ, by simp⟩]
 
 /-- **Interlacing families** (Marcus–Spielman–Srivastava, Theorem 4.4). If the members of an
 interlacing family of real polynomials have positive leading coefficients, then some member has
