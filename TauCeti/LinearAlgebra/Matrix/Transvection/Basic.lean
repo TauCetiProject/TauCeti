@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Data.Matrix.Basis
 import TauCeti.RingTheory.Localization.IntegerMultiple
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Rigidity of additive functions of nonsingular matrices
@@ -49,19 +50,22 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
 
+/-- A multiple of an off-diagonal matrix unit has square zero. -/
+theorem single_sq_eq_zero_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
+    (hij : i ≠ j) (c : A) : single i j c ^ 2 = 0 := by
+  rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm]
+
 /-- A multiple of an off-diagonal matrix unit is nilpotent. -/
 theorem isNilpotent_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
     (hij : i ≠ j) (c : A) : IsNilpotent (single i j c) :=
-  ⟨2, by rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm]⟩
+  ⟨2, single_sq_eq_zero_of_ne hij c⟩
 
 /-- **A transvection is the exponential of a multiple of an off-diagonal matrix unit**:
 `exp (c Eᵢⱼ) = 1 + c Eᵢⱼ` for `i ≠ j`. -/
 theorem nilpotentExp_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Ring A]
     [Module ℚ A] {i j : n} (hij : i ≠ j) (c : A) :
-    IsNilpotent.exp (single i j c) = 1 + single i j c := by
-  rw [IsNilpotent.exp_eq_sum (k := 2)
-    (by rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm])]
-  simp [Finset.sum_range_succ]
+    IsNilpotent.exp (single i j c) = 1 + single i j c :=
+  IsNilpotent.exp_eq_one_add_of_sq_eq_zero (single_sq_eq_zero_of_ne hij c)
 
 /-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
 theorem one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}

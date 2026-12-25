@@ -42,6 +42,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
 
 * `IsNilpotent.exp_eq_zero_of_not_isNilpotent`: a non-nilpotent element has exponential `0`.
 * `IsNilpotent.isUnit_exp_iff`: the exponential is a unit exactly at the nilpotent elements.
+* `IsNilpotent.exp_eq_one_add_of_sq_eq_zero`: the exponential of a square-zero element `x` is
+  `1 + x`.
 * `IsNilpotent.unop_exp_op`: the exponential commutes with passage to the opposite ring.
 * `IsNilpotent.exp_mulLeft_apply`, `IsNilpotent.exp_mulRight_apply`: exponentiating multiplication
   by a nilpotent element gives multiplication by its exponential.
@@ -97,6 +99,10 @@ theorem isUnit_exp_iff {x : A} : IsUnit (exp x) ↔ IsNilpotent x := by
   rw [exp_eq_zero_of_not_isNilpotent hx, isUnit_zero_iff] at h
   have := subsingleton_of_zero_eq_one h
   exact Subsingleton.elim x 0 ▸ .zero
+
+/-- The exponential of a square-zero element `x` is `1 + x`. -/
+theorem exp_eq_one_add_of_sq_eq_zero {x : A} (hx : x ^ 2 = 0) : exp x = 1 + x := by
+  simp [exp_eq_sum hx, sum_range_succ]
 
 /-- Taking the exponential in the opposite ring and reading it back in the original ring gives the
 original exponential. Both sides take the junk value `0` at a non-nilpotent element. -/

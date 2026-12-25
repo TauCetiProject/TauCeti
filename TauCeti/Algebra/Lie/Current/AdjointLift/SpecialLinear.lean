@@ -198,18 +198,40 @@ local notation "UK" =>
 
 /-- The action of `SLₙ(K⸨t⸩)` on the enveloping algebra `U(ĝ) / (ι K - a)`, through
 `TauCeti.CurrentAlgebra.loopEnvelopingAut`. -/
-abbrev specialLinearLoopEnvelopingAut :
+def specialLinearLoopEnvelopingAut :
     SpecialLinearGroup (Fin n) K⸨X⸩ →* (UK ≃ₐ[K] UK) :=
   (loopEnvelopingAut hΦ hΦs a).comp (specialLinearLoopEquiv hΦ).toMonoidHom
+
+/-- A matrix acts on the enveloping algebra as the corresponding loop. -/
+@[simp]
+theorem specialLinearLoopEnvelopingAut_apply (g : SpecialLinearGroup (Fin n) K⸨X⸩) :
+    specialLinearLoopEnvelopingAut hΦ hΦs a g =
+      loopEnvelopingAut hΦ hΦs a (specialLinearLoopEquiv hΦ g) :=
+  (rfl)
 
 /-- **The action of `SLₙ(K⸨t⸩)` on the completed enveloping algebra**, through
 `TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut`. The action of each matrix is a homeomorphism
 (`TauCeti.CurrentAlgebra.continuous_loopCompletedEnvelopingAut`,
 `TauCeti.CurrentAlgebra.continuous_loopCompletedEnvelopingAut_symm`) and fixes the centre pointwise
-(`TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center`). -/
-abbrev specialLinearLoopCompletedEnvelopingAut : SpecialLinearGroup (Fin n) K⸨X⸩ →*
+(`TauCeti.CurrentAlgebra.specialLinearLoopCompletedEnvelopingAut_apply_eq_self_of_mem_center`). -/
+def specialLinearLoopCompletedEnvelopingAut : SpecialLinearGroup (Fin n) K⸨X⸩ →*
     (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) :=
   (loopCompletedEnvelopingAut hΦ hΦs a).comp (specialLinearLoopEquiv hΦ).toMonoidHom
+
+/-- A matrix acts on the completed enveloping algebra as the corresponding loop. -/
+@[simp]
+theorem specialLinearLoopCompletedEnvelopingAut_apply (g : SpecialLinearGroup (Fin n) K⸨X⸩) :
+    specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g =
+      loopCompletedEnvelopingAut hΦ hΦs a (specialLinearLoopEquiv hΦ g) :=
+  (rfl)
+
+/-- **`SLₙ(K⸨t⸩)` fixes the centre of the completed enveloping algebra pointwise.** -/
+theorem specialLinearLoopCompletedEnvelopingAut_apply_eq_self_of_mem_center
+    (g : SpecialLinearGroup (Fin n) K⸨X⸩) {z : CompletedEnveloping Φ hΦ hΦs a}
+    (hz : z ∈ Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)) :
+    specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g z = z := by
+  rw [specialLinearLoopCompletedEnvelopingAut_apply,
+    loopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a _ hz]
 
 /-! ### The action on modules with a fixed central character -/
 
@@ -224,7 +246,7 @@ theorem comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm
     χ.comp (Subalgebra.centerCongr
       (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ :=
   Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
-    (fun z ↦ loopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a _
+    (fun z ↦ specialLinearLoopCompletedEnvelopingAut_apply_eq_self_of_mem_center hΦ hΦs a g
       z.property) χ
 
 /-- **The loop group action on discrete modules with a fixed central character.** The group
@@ -234,7 +256,9 @@ abbrev specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩))
       (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
   (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a).discreteCentralCharacterMonoidalLeftAction χ
-    (fun _ ↦ continuous_loopCompletedEnvelopingAut_symm _)
+    (fun _ ↦ by
+      rw [specialLinearLoopCompletedEnvelopingAut_apply]
+      exact continuous_loopCompletedEnvelopingAut_symm _)
     (comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm χ)
 
 /-- **The loop group action on smooth modules with a fixed central character.** The group
@@ -245,8 +269,12 @@ abbrev specialLinearLoopSmoothCentralCharacterMonoidalLeftAction :
       (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
   smoothCentralCharacterMonoidalLeftAction χ (specialLinearLoopEnvelopingAut hΦ hΦs a)
     (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a)
-    (fun _ ↦ loopCompletedEnvelopingAut_toCompletedEnveloping hΦ hΦs a _)
-    (fun _ ↦ continuous_loopCompletedEnvelopingAut_symm _)
+    (fun _ _ ↦ by
+      rw [specialLinearLoopCompletedEnvelopingAut_apply, specialLinearLoopEnvelopingAut_apply,
+        loopCompletedEnvelopingAut_toCompletedEnveloping])
+    (fun _ ↦ by
+      rw [specialLinearLoopCompletedEnvelopingAut_apply]
+      exact continuous_loopCompletedEnvelopingAut_symm _)
     (comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm χ)
 
 /-- Extension to the completion, from smooth to discrete modules with central character `χ`, is
