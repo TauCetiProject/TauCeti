@@ -34,6 +34,7 @@ lemma, the law is not a lattice law.
 
 ## Main results
 
+* `MeasureTheory.Measure.not_isLatticeLaw`: a nonzero measure without atoms is not a lattice law.
 * `MeasureTheory.Measure.norm_charFun_two_pi_div_eq_one_iff`: for `h ≠ 0`, the characteristic
   function has modulus one at `2π/h` iff `P` is carried by some `a + hℤ`.
 * `MeasureTheory.Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one`: a probability law on `ℝ` is
@@ -76,6 +77,15 @@ theorem isLatticeLaw_dirac (b : ℝ) : (dirac b).IsLatticeLaw :=
   ⟨b, 1, one_pos, by
     rw [← mem_ae_iff]
     exact (ae_dirac_iff (countable_range _).measurableSet).2 ⟨0, by simp⟩⟩
+
+/-- A nonzero measure on `ℝ` without atoms is not a lattice law: it gives no mass to any countable
+set. -/
+theorem not_isLatticeLaw {μ : Measure ℝ} [NullSingletonClass μ] (hμ : μ ≠ 0) :
+    ¬ μ.IsLatticeLaw := by
+  rintro ⟨a, h, -, ha⟩
+  refine hμ (measure_univ_eq_zero.1 ?_)
+  rw [← union_compl_self (range fun k : ℤ ↦ a + h * k)]
+  exact measure_union_null ((countable_range _).measure_zero μ) ha
 
 variable {P : Measure ℝ} [IsProbabilityMeasure P]
 
