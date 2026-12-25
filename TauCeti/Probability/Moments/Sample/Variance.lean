@@ -28,6 +28,8 @@ probability measure, and otherwise both sides vanish.
 
 ## Main statements
 
+* `TauCeti.tendsto_sampleVariance_of_tendsto`: the sample variances along a sequence converge
+  once the sample means of the terms and of their squares converge.
 * `TauCeti.integral_sampleVariance`: unbiasedness of the sample variance.
 * `TauCeti.tendsto_sampleVariance_ae`: strong consistency of the sample variance.
 
@@ -48,6 +50,26 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open scoped Topology
 
 namespace TauCeti
+
+section Limits
+
+/-- The factor `n / (n - 1)` relating the sample variance to the mean squared deviation tends
+to `1`. -/
+theorem tendsto_natCast_div_sub_one_atTop :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
+  simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
+
+/-- **Sample variances along a sequence.** If the sample means of `z` and of `z ^ 2` over the
+first `n` terms converge to `a` and `b`, the sample variances of the first `n` terms converge
+to `b - a ^ 2`. -/
+theorem tendsto_sampleVariance_of_tendsto {z : ℕ → ℝ} {a b : ℝ}
+    (h1 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j)) atTop (𝓝 a))
+    (h2 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j ^ 2)) atTop (𝓝 b)) :
+    Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ z j)) atTop (𝓝 (b - a ^ 2)) := by
+  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, one_mul] using
+    tendsto_natCast_div_sub_one_atTop.mul (h2.sub (h1.pow 2))
+
+end Limits
 
 section Probability
 
@@ -108,12 +130,9 @@ theorem tendsto_sampleVariance_ae (Z : ℕ → Ω → ℝ) (hZ : MemLp (Z 0) 2 �
   have h1 := tendsto_finiteMean_ae Z (hZ.integrable one_le_two) hind hident
   have h2 := tendsto_finiteMean_ae (fun i ω ↦ Z i ω ^ 2) hZ.integrable_sq
     (fun i j hij ↦ (hind hij).comp hmeas hmeas) fun i ↦ (hident i).comp hmeas
-  have hfactor : Tendsto (fun R : ℕ ↦ (R : ℝ) / ((R : ℝ) - 1)) atTop (𝓝 1) := by
-    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
   filter_upwards [h1, h2] with ω hω1 hω2
   rw [variance_eq_sub hZ]
-  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, Pi.pow_apply, one_mul] using
-    hfactor.mul (hω2.sub (hω1.pow 2))
+  simpa only [Pi.pow_apply] using tendsto_sampleVariance_of_tendsto (z := (Z · ω)) hω1 hω2
 
 end Probability
 

@@ -31,10 +31,10 @@ means: for an i.i.d. sequence `X` in a real Banach space with law `P`, `∫ ‖x
 mean `m`, and `g` differentiable near `m` with derivative `Dg` continuous at `m`, almost surely
 `n · jackknifeVariance g (X₀, …, X_{n-1}) → Var[Dg(m) X]`. No condition `Dg(m) ≠ 0` is needed;
 when `Dg(m) = 0` the limit is `0`. The proof first establishes the deterministic statement
-for a sequence whose sample means, mean squared norms and sample variances along `Dg(m)`
-converge: the delete-one means are within `(‖M‖ + maxᵢ ‖xᵢ‖)/(n - 1)` of `M`, which is `o(1)`,
-and the mean value inequality replaces `g(Mᵢ) - g(M)` by `Dg(m)(Mᵢ - M)` with a uniformly
-small relative error.
+for a sequence whose sample means, mean squared norms and sample variances along `L`
+converge, for `g` with strict derivative `L` at `m`: the delete-one means are within
+`(‖M‖ + maxᵢ ‖xᵢ‖)/(n - 1)` of `M`, which is `o(1)`, and the strict derivative replaces
+`g(Mᵢ) - g(M)` by `L(Mᵢ - M)` with a uniformly small relative error.
 
 ## Main definitions
 
@@ -79,7 +79,7 @@ theorem deleteOneMean_def (x : Fin n → E) (i : Fin n) :
 
 /-- The delete-one mean of a sample of size one is `0`. -/
 @[simp]
-theorem deleteOneMean_of_fin_one (x : Fin 1 → E) (i : Fin 1) : deleteOneMean x i = 0 := by
+theorem deleteOneMean_fin_one (x : Fin 1 → E) (i : Fin 1) : deleteOneMean x i = 0 := by
   simp [deleteOneMean_def]
 
 /-- For `n ≥ 2`, the delete-one mean `Mᵢ` differs from the sample mean `M` by
@@ -104,8 +104,8 @@ theorem finiteMean_deleteOneMean (hn : n ≠ 1) (x : Fin n → E) :
     rw [← sub_eq_zero, ← sum_sub_distrib]
     simp_rw [deleteOneMean_sub_finiteMean h, ← smul_sum, h0, smul_zero]
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  rw [finiteMean_eq_inv_smul_sum, hsum, sum_const, card_univ, Fintype.card_fin,
-    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ hn0, one_smul]
+  rw [finiteMean_eq_inv_smul_sum, hsum]
+  simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn0]
 
 /-- The *delete-one jackknife variance* `((n - 1)/n) ∑ᵢ (g(Mᵢ) - n⁻¹ ∑ⱼ g(Mⱼ))²` of the
 statistic `g (M)`, where `Mᵢ = deleteOneMean x i`. It is `0` for `n ≤ 1`. -/
@@ -157,12 +157,13 @@ private def jackknifeRemainder {n : ℕ} (g : E → ℝ) (L : E →L[ℝ] ℝ) (
     ℝ :=
   g (deleteOneMean y i) - g (finiteMean ℝ y) - L (deleteOneMean y i - finiteMean ℝ y)
 
-/-- For a sample `y` of size `n ≥ 2` and a continuous linear functional `L`,
-`(n - 1) ∑ᵢ L(Mᵢ - M)²` is the sample variance of `L yᵢ`. -/
-private theorem mul_sum_sq_eq_sampleVariance {n : ℕ} (hn : 2 ≤ n) (L : E →L[ℝ] ℝ)
-    (y : Fin n → E) :
+/-- For a sample `y` and a continuous linear functional `L`, `(n - 1) ∑ᵢ L(Mᵢ - M)²` is the
+sample variance of `L yᵢ`; for `n ≤ 1` both sides are `0`. -/
+private theorem mul_sum_sq_eq_sampleVariance {n : ℕ} (L : E →L[ℝ] ℝ) (y : Fin n → E) :
     ((n : ℝ) - 1) * ∑ i, L (deleteOneMean y i - finiteMean ℝ y) ^ 2 =
       sampleVariance (fun i ↦ L (y i)) := by
+  rcases Nat.lt_or_ge n 2 with h | hn
+  · interval_cases n <;> simp
   have hn' : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
   have hL : L (finiteMean ℝ y) = finiteMean ℝ (fun i ↦ L (y i)) := by
     simp only [finiteMean_eq_inv_smul_sum, map_smul, map_sum]
@@ -173,18 +174,20 @@ private theorem mul_sum_sq_eq_sampleVariance {n : ℕ} (hn : 2 ≤ n) (L : E →
   simp only [hsq]
   field_simp
 
-/-- For a sample `y` of size `n ≥ 2` and a continuous linear functional `L`, `n` times the
-jackknife variance of `g (M)` differs from the sample variance `A` of `L yᵢ` by at most
-`2 √A √B + B`, where `B = (n - 1) ∑ᵢ (rᵢ - n⁻¹ ∑ⱼ rⱼ)²` for the remainders `rᵢ` of the first-order
-expansion. -/
-private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (hn : 2 ≤ n) (g : E → ℝ)
-    (L : E →L[ℝ] ℝ) (y : Fin n → E) :
+/-- For a sample `y` and a continuous linear functional `L`, `n` times the jackknife variance of
+`g (M)` differs from the sample variance `A` of `L yᵢ` by at most `2 √A √B + B`, where
+`B = (n - 1) ∑ᵢ (rᵢ - n⁻¹ ∑ⱼ rⱼ)²` for the remainders `rᵢ` of the first-order expansion; for
+`n ≤ 1` both sides are `0`. -/
+private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (g : E → ℝ) (L : E →L[ℝ] ℝ)
+    (y : Fin n → E) :
     |(n : ℝ) * jackknifeVariance g y - sampleVariance (fun i ↦ L (y i))| ≤
       2 * √(sampleVariance (fun i ↦ L (y i))) *
         √(((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g L y i -
           (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L y j) ^ 2) +
         ((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g L y i -
           (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L y j) ^ 2 := by
+  rcases Nat.lt_or_ge n 2 with h | hn
+  · interval_cases n <;> simp [jackknifeVariance_def]
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
   have hc : (0 : ℝ) ≤ n - 1 := sub_nonneg.2 (by exact_mod_cast (by omega : 1 ≤ n))
   set c : ℝ := n - 1
@@ -193,9 +196,7 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (hn : 2 ≤ n
     (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L y j
   -- The linear terms sum to `0`, so `g(Mᵢ) - mean = aᵢ + bᵢ`.
   have ha : ∑ i, a i = 0 := by
-    rw [← map_sum, sum_sub_distrib, sum_eq_card_smul_finiteMean (R := ℝ) (deleteOneMean y),
-      finiteMean_deleteOneMean (by omega), sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ,
-      sub_self, map_zero]
+    rw [← map_sum, ← finiteMean_deleteOneMean (by omega) y, sum_sub_finiteMean, map_zero]
   have hsum : ∑ j, g (deleteOneMean y j) =
       n * g (finiteMean ℝ y) + ∑ j, jackknifeRemainder g L y j := by
     have ha' : ∑ i, L (deleteOneMean y i - finiteMean ℝ y) = 0 := ha
@@ -208,7 +209,7 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (hn : 2 ≤ n
     simp only [a, b, jackknifeRemainder]
     field_simp
     ring
-  rw [hJ, ← mul_sum_sq_eq_sampleVariance hn L y]
+  rw [hJ, ← mul_sum_sq_eq_sampleVariance L y]
   -- Expand the square and bound the cross term by the Cauchy–Schwarz inequality.
   have hcs : |∑ i, a i * b i| ≤ √(∑ i, a i ^ 2) * √(∑ i, b i ^ 2) := by
     refine abs_le.2 ⟨?_, Real.sum_mul_le_sqrt_mul_sqrt univ a b⟩
@@ -266,55 +267,49 @@ private theorem eventually_norm_deleteOneMean_sub_lt {x : ℕ → E} {m : E}
     _ = _ := by ring
 
 /-- Uniformly over a sample, the delete-one means `Mᵢ` satisfy the first-order expansion
-`g(Mᵢ) = g(M) + Dg(m)(Mᵢ - M)` up to a relative error `ε`, eventually in `n`. -/
-private theorem eventually_abs_jackknifeRemainder_le {g : E → ℝ} {x : ℕ → E} {m : E}
-    (hg : ∀ᶠ y in 𝓝 m, DifferentiableAt ℝ g y) (hgc : ContinuousAt (fderiv ℝ g) m)
+`g(Mᵢ) = g(M) + L(Mᵢ - M)` up to a relative error `ε`, eventually in `n`, when `L` is the strict
+derivative of `g` at the limit `m` of the sample means. -/
+private theorem eventually_abs_jackknifeRemainder_le {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E}
+    {m : E} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ i : Fin n,
-      |jackknifeRemainder g (fderiv ℝ g m) (fun j : Fin n ↦ x j) i| ≤
+      |jackknifeRemainder g L (fun j : Fin n ↦ x j) i| ≤
         ε * ‖deleteOneMean (fun j : Fin n ↦ x j) i - finiteMean ℝ (fun j : Fin n ↦ x j)‖ := by
-  obtain ⟨δ₁, hδ₁, hdiff⟩ := Metric.eventually_nhds_iff_ball.1 hg
-  obtain ⟨δ₂, hδ₂, hcont⟩ := Metric.continuousAt_iff.1 hgc ε hε
-  set δ := min δ₁ δ₂
-  have hδ0 : 0 < δ := lt_min hδ₁ hδ₂
-  -- The mean value inequality on the ball of radius `δ` about `m`.
-  have hmvt {y y' : E} (hy : y ∈ Metric.ball m δ) (hy' : y' ∈ Metric.ball m δ) :
-      ‖g y' - g y - fderiv ℝ g m (y' - y)‖ ≤ ε * ‖y' - y‖ :=
-    (convex_ball m δ).norm_image_sub_le_of_norm_fderiv_le'
-      (fun z hz ↦ hdiff z (Metric.ball_subset_ball (min_le_left _ _) hz))
-      (fun z hz ↦ by
-        rw [← dist_eq_norm]
-        exact (hcont (Metric.ball_subset_ball (min_le_right _ _) hz)).le) hy hy'
+  -- The strict derivative bounds the remainder for pairs of points within `δ` of `(m, m)`.
+  obtain ⟨δ, hδ0, hδ⟩ :=
+    Metric.eventually_nhds_iff_ball.1 ((hasStrictFDerivAt_iff_isLittleO.1 hg).def hε)
   filter_upwards [Metric.tendsto_nhds.1 hmean (δ / 2) (half_pos hδ0),
     eventually_norm_deleteOneMean_sub_lt hmean (half_pos hδ0)] with n hn hb i
-  have hy : finiteMean ℝ (fun j : Fin n ↦ x j) ∈ Metric.ball m δ :=
-    Metric.mem_ball.2 (hn.trans (half_lt_self hδ0))
-  have hy' : deleteOneMean (fun j : Fin n ↦ x j) i ∈ Metric.ball m δ := by
-    refine Metric.mem_ball.2 ((dist_triangle _ (finiteMean ℝ (fun j : Fin n ↦ x j)) m).trans_lt ?_)
+  have hp : (deleteOneMean (fun j : Fin n ↦ x j) i, finiteMean ℝ (fun j : Fin n ↦ x j)) ∈
+      Metric.ball (m, m) δ := by
+    rw [Metric.mem_ball, Prod.dist_eq]
+    refine max_lt ((dist_triangle _ (finiteMean ℝ (fun j : Fin n ↦ x j)) m).trans_lt ?_)
+      (hn.trans (half_lt_self hδ0))
     rw [dist_eq_norm]
     linarith [hb i, Metric.mem_ball.1 hn]
-  simpa only [Real.norm_eq_abs, jackknifeRemainder] using hmvt hy hy'
+  simpa only [Real.norm_eq_abs, jackknifeRemainder] using hδ _ hp
 
-/-- If the sample means and the mean squared norms of `x` converge, the scaled sum
-`(n - 1) ∑ᵢ ‖Mᵢ - M‖²` is eventually bounded. -/
-private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E} {m : E} {s : ℝ}
-    (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
+/-- If the mean squared norms of `x` converge, the scaled sum `(n - 1) ∑ᵢ ‖Mᵢ - M‖²` is
+eventually bounded. -/
+private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E} {s : ℝ}
     (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s)) :
     ∃ K, ∀ᶠ n : ℕ in atTop, ((n : ℝ) - 1) * ∑ i : Fin n,
       ‖deleteOneMean (fun j : Fin n ↦ x j) i - finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 ≤ K := by
-  have hlim : Tendsto (fun n : ℕ ↦ 2 * ((n : ℝ) / ((n : ℝ) - 1)) *
-      (‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 + finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)))
-      atTop (𝓝 (2 * 1 * (‖m‖ ^ 2 + s))) := by
-    have hfactor : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
-      simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
-    exact (hfactor.const_mul 2).mul ((hmean.norm.pow 2).add hsq)
-  refine ⟨2 * 1 * (‖m‖ ^ 2 + s) + 1, ?_⟩
+  have hlim := (tendsto_natCast_div_sub_one_atTop.const_mul 4).mul hsq
+  refine ⟨4 * 1 * s + 1, ?_⟩
   filter_upwards [(tendsto_order.1 hlim).2 _ (lt_add_one _), eventually_ge_atTop 2] with n hn h2
   refine le_trans ?_ hn.le
   have hn1 : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast h2
     linarith
+  -- Jensen's inequality, twice: `‖M‖² ≤ (n⁻¹ ∑ ‖xᵢ‖)² ≤ n⁻¹ ∑ ‖xᵢ‖²`.
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have hM : ‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 ≤
+      finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2) :=
+    (pow_le_pow_left₀ (norm_nonneg _)
+      ((convexOn_norm convex_univ).map_finiteMean_le fun _ ↦ Set.mem_univ _) 2).trans
+      ((convexOn_pow 2).map_finiteMean_le (z := fun j : Fin n ↦ ‖x j‖) fun _ ↦ norm_nonneg _)
   have hterm (i : Fin n) :
       ‖deleteOneMean (fun j : Fin n ↦ x j) i - finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 ≤
         ((n : ℝ) - 1)⁻¹ ^ 2 * (2 * ‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 + 2 * ‖x i‖ ^ 2) := by
@@ -330,25 +325,28 @@ private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E} {m : E} {s : �
           (2 * ‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 + 2 * ‖x i‖ ^ 2) := by
         gcongr with i
         exact hterm i
-    _ = _ := by
+    _ = 2 * ((n : ℝ) / ((n : ℝ) - 1)) * (‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 +
+          finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) := by
         rw [finiteMean_eq_inv_smul_sum (fun j : Fin n ↦ ‖x j‖ ^ 2), smul_eq_mul, Fintype.card_fin,
           ← mul_sum, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
           ← mul_sum]
         field_simp
+    _ ≤ 2 * ((n : ℝ) / ((n : ℝ) - 1)) * (finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2) +
+          finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) := by gcongr
+    _ = _ := by ring
 
-/-- If the sample means and the mean squared norms of `x` converge and `g` is differentiable
-near `m` with `Dg` continuous at `m`, the scaled centred sum of squares
+/-- If the sample means and the mean squared norms of `x` converge and `g` has strict
+derivative `L` at the limit `m` of the sample means, the scaled centred sum of squares
 `(n - 1) ∑ᵢ (rᵢ - n⁻¹ ∑ⱼ rⱼ)²` of the remainders of the first-order expansion at the delete-one
 means tends to `0`. -/
-private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {x : ℕ → E} {m : E} {s : ℝ}
-    (hg : ∀ᶠ y in 𝓝 m, DifferentiableAt ℝ g y) (hgc : ContinuousAt (fderiv ℝ g) m)
+private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E}
+    {m : E} {s : ℝ} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
     (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s)) :
-    Tendsto (fun n : ℕ ↦ ((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g (fderiv ℝ g m)
-      (fun j : Fin n ↦ x j) i - (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g (fderiv ℝ g m)
-        (fun j : Fin n ↦ x j) j) ^ 2) atTop (𝓝 0) := by
-  set r : (n : ℕ) → Fin n → ℝ := fun n ↦ jackknifeRemainder g (fderiv ℝ g m) (fun j ↦ x j)
-  obtain ⟨K, hK⟩ := exists_eventually_sum_sq_norm_le hmean hsq
+    Tendsto (fun n : ℕ ↦ ((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g L (fun j : Fin n ↦ x j) i -
+      (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L (fun j : Fin n ↦ x j) j) ^ 2) atTop (𝓝 0) := by
+  set r : (n : ℕ) → Fin n → ℝ := fun n ↦ jackknifeRemainder g L (fun j ↦ x j)
+  obtain ⟨K, hK⟩ := exists_eventually_sum_sq_norm_le hsq
   obtain ⟨K', hK'0, hKK'⟩ : ∃ K', 0 < K' ∧ K ≤ K' :=
     ⟨|K| + 1, by positivity, (le_abs_self K).trans (lt_add_one _).le⟩
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
@@ -357,7 +355,7 @@ private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {x : ℕ �
     exact ha.trans_le (mul_nonneg this (sum_nonneg fun i _ ↦ sq_nonneg _))
   set ε := √(a / (2 * K')) with hε
   have hε0 : 0 < ε := Real.sqrt_pos.2 (by positivity)
-  filter_upwards [eventually_abs_jackknifeRemainder_le hg hgc hmean hε0, hK,
+  filter_upwards [eventually_abs_jackknifeRemainder_le hg hmean hε0, hK,
     eventually_ge_atTop 1] with n hn hKn h1
   have hn1 : (0 : ℝ) ≤ n - 1 := sub_nonneg.2 (by exact_mod_cast h1)
   calc ((n : ℝ) - 1) * ∑ i, (r n i - (n : ℝ)⁻¹ * ∑ j, r n j) ^ 2
@@ -379,23 +377,21 @@ private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {x : ℕ �
 
 /-- **Consistency of the jackknife variance, deterministic form.** Let `x` be a sequence in a
 real normed space whose sample means converge to `m` and whose mean squared norms converge, and
-let `g` be differentiable near `m` with `Dg` continuous at `m`. If the sample variances of
-`Dg(m) xᵢ` converge to `V`, then `n · jackknifeVariance g (x₀, …, x_{n-1}) → V`. -/
-theorem tendsto_mul_jackknifeVariance_of_tendsto {g : E → ℝ} {x : ℕ → E} {m : E} {s V : ℝ}
-    (hg : ∀ᶠ y in 𝓝 m, DifferentiableAt ℝ g y) (hgc : ContinuousAt (fderiv ℝ g) m)
+let `g` have strict derivative `L` at `m`. If the sample variances of `L xᵢ` converge to `V`, then
+`n · jackknifeVariance g (x₀, …, x_{n-1}) → V`. -/
+theorem tendsto_mul_jackknifeVariance_of_tendsto {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E} {m : E}
+    {s V : ℝ} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
     (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s))
-    (hvar : Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ fderiv ℝ g m (x j))) atTop
-      (𝓝 V)) :
+    (hvar : Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ L (x j))) atTop (𝓝 V)) :
     Tendsto (fun n : ℕ ↦ (n : ℝ) * jackknifeVariance g (fun j : Fin n ↦ x j)) atTop (𝓝 V) := by
-  have hB := tendsto_mul_sum_sq_jackknifeRemainder hg hgc hmean hsq
+  have hB := tendsto_mul_sum_sq_jackknifeRemainder hg hmean hsq
   have hbound := ((hvar.sqrt.const_mul 2).mul hB.sqrt).add hB
   simp only [Real.sqrt_zero, mul_zero, add_zero] at hbound
   have hdiff : Tendsto (fun n : ℕ ↦ (n : ℝ) * jackknifeVariance g (fun j : Fin n ↦ x j) -
-      sampleVariance (fun j : Fin n ↦ fderiv ℝ g m (x j))) atTop (𝓝 0) := by
+      sampleVariance (fun j : Fin n ↦ L (x j))) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hbound
-    filter_upwards [eventually_ge_atTop 2] with n hn
-    exact abs_natCast_mul_jackknifeVariance_sub_le hn g _ _
+    exact Eventually.of_forall fun n ↦ abs_natCast_mul_jackknifeVariance_sub_le g _ _
   simpa using hvar.add hdiff
 
 /-- **Strong consistency of the jackknife variance** (Shao–Tu, Theorem 2.1). Let `X` be an
@@ -425,13 +421,12 @@ theorem tendsto_mul_jackknifeVariance [CompleteSpace E] [MeasurableSpace E] {Ω 
       Fin.sum_univ_eq_sum_range (fun i ↦ s (X i ω))] using hω
   filter_upwards [ae_tendsto_sampleMean_of_iid hiid hint, hsl h2.norm.integrable_sq,
     hsl (hL2.integrable one_le_two), hsl hL2.integrable_sq] with ω h1 hsq hL hLsq
-  refine tendsto_mul_jackknifeVariance_of_tendsto (x := fun i ↦ X i ω) hg hgc
+  refine tendsto_mul_jackknifeVariance_of_tendsto (x := fun i ↦ X i ω)
+    (hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt (hg.mono fun _ h ↦ h.hasFDerivAt) hgc)
     (h1.congr fun n ↦ (hfin ω n).symm) hsq ?_
-  have hfactor : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
-    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
   rw [variance_eq_sub hL2]
-  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, Pi.pow_apply, one_mul] using
-    hfactor.mul (hLsq.sub (hL.pow 2))
+  simpa only [Pi.pow_apply] using
+    tendsto_sampleVariance_of_tendsto (z := fun i ↦ L (X i ω)) hL hLsq
 
 end Consistency
 
