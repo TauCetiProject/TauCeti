@@ -323,6 +323,20 @@ theorem mem_carrier_and_k3EnriquesInvolution_apply_eq_neg_iff
   · rintro ⟨t, ht, rfl⟩
     exact ⟨(h t).mpr ht, t, rfl⟩
 
+/-- The difference between a K3 lattice vector and its image under the Enriques involution
+comes from the anti-invariant lattice. -/
+theorem exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution (c : k3Lattice) :
+    ∃ t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice),
+      k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c := by
+  have hmem : (c : _) - k3EnriquesInvolution c ∈ k3Lattice.carrier :=
+    sub_mem c.property (k3EnriquesInvolution.apply_mem_carrier_iff _ |>.mpr c.property)
+  have heig : k3EnriquesInvolution ((c : _) - k3EnriquesInvolution c) =
+      -((c : _) - k3EnriquesInvolution c) := by
+    simp [map_sub, neg_sub]
+  obtain ⟨t, ht, he⟩ :=
+    (mem_carrier_and_k3EnriquesInvolution_apply_eq_neg_iff _).mp ⟨hmem, heig⟩
+  exact ⟨⟨t, by simpa [orthogonalSum_carrier, smul_carrier] using ht⟩, he⟩
+
 /-- The invariant lattice `S = U(2) ⊕ E₈(-2)` has signature `(1, 0, 9)`. -/
 theorem signature_smul_two_enriquesNumericalLattice :
     ((2 : ℤ) • enriquesNumericalLattice).signature = (1, 0, 9) := by
