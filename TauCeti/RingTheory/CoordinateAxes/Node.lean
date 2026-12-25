@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CoordinateAxes.Basic
-public import TauCeti.RingTheory.Node.BranchSequence
+public import TauCeti.RingTheory.Node.Basic
 
 /-!
 # The coordinate axes in the plane are the node
 
 The coordinate ring `R[x₀, x₁] / (x₀ x₁)` of the coordinate axes in the plane is the nodal algebra
-`TauCeti.NodeAlgebra R 0`. The isomorphism matches the coordinates, and the restrictions of a
-function to the two axes with its restrictions to the two branches of the node.
+`TauCeti.NodeAlgebra R 0`, by an isomorphism that matches the coordinates. It also matches the
+restrictions of a function to the two axes with its restrictions to the two branches of the node:
+see `TauCeti.NodeAlgebra.branchMap_nodeEquiv`.
 -/
 
 public section
@@ -43,16 +44,5 @@ theorem nodeEquiv_coord (i : Fin 2) :
 theorem nodeEquiv_symm_coord (i : Fin 2) :
     (nodeEquiv R).symm (NodeAlgebra.coord 0 i) = coord i := by
   rw [AlgEquiv.symm_apply_eq, nodeEquiv_coord]
-
-/-- The isomorphism with the nodal algebra matches the restrictions to the two axes with the
-restrictions to the two branches. -/
-theorem branchMap_nodeEquiv (z : AxesAlgebra (Fin 2) R) :
-    NodeAlgebra.branchMap R (nodeEquiv R z) =
-      (branchMap (Fin 2) R z 0, branchMap (Fin 2) R z 1) := by
-  have h : (NodeAlgebra.branchMap R).comp (nodeEquiv R : _ →ₐ[R] _) =
-      ((Pi.evalAlgHom R _ 0).prod (Pi.evalAlgHom R _ 1)).comp (branchMap (Fin 2) R) := by
-    ext i : 1
-    fin_cases i <;> simp
-  exact DFunLike.congr_fun h z
 
 end TauCeti.AxesAlgebra

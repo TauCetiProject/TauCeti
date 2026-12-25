@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Node.BranchSequence
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Node.BaseChange
+import TauCeti.RingTheory.Node.Flat
 
 /-!
 # Reduced coordinate algebras of nodes
