@@ -64,16 +64,12 @@ theorem coe_ofNormOneHom_mk_ofInfiniteIdele {μ : InfinitePlace E → ℤ}
     infiniteAdeleToComplex_apply, Φ.completionEmbedding_def, weightToDefault_apply]
   split_ifs
   · rfl
-  · -- at a place outside `Φ`, conjugation inverts the unit `z / |z|`
+  · -- at a place outside `Φ`, conjugation negates the angular frequency
     set z := InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing E) w)
     have hxw : (x : InfiniteAdeleRing E) w ≠ 0 := fun h ↦ by
       simpa [h] using congrArg (· w) x.mul_inv
     have hz : z ≠ 0 := (map_ne_zero _).2 hxw
-    have hu : ‖z / (‖z‖ : ℂ)‖ = 1 := by
-      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
-        div_self (norm_ne_zero_iff.2 hz)]
-    have key : starRingEnd ℂ z / (‖starRingEnd ℂ z‖ : ℂ) = (z / (‖z‖ : ℂ))⁻¹ := by
-      rw [Complex.inv_eq_conj hu, map_div₀, Complex.conj_ofReal, Complex.norm_conj]
-    rw [RingHom.comp_apply, key, inv_zpow, mul_neg, zpow_neg]
+    simpa [mul_neg, z, InfinitePlace.Completion.norm_extensionEmbedding] using
+      (congrArg Units.val (complexUnitsCharacter_map_conj 0 (2 * μ w) (Units.mk0 z hz))).symm
 
 end TauCeti.CMType

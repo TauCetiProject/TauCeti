@@ -753,7 +753,7 @@ end TauCeti
 namespace Circle
 
 /-- A circle-valued homomorphism is trivial as soon as its composite with `Circle.toUnits` is. -/
-theorem toUnits_comp_ne_one {G : Type*} [Group G] {f : G →* Circle} (hf : f ≠ 1) :
+theorem toUnits_comp_ne_one {G : Type*} [MulOneClass G] {f : G →* Circle} (hf : f ≠ 1) :
     toUnits.comp f ≠ 1 := fun h ↦ hf (MonoidHom.ext fun u ↦ Circle.ext (by
   simpa using congrArg Units.val (DFunLike.congr_fun h u)))
 
