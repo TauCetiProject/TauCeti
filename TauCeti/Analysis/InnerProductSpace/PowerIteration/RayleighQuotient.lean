@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PowerIteration.Basic
 public import TauCeti.Analysis.InnerProductSpace.Spectral.RayleighQuotient
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Finset.DenselyOrdered
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.Normed.Operator.PowerIteration
 
 /-!
 # Rayleigh quotients along power iteration
@@ -22,8 +23,12 @@ has modulus at most `ρ ‖λ‖` with `0 ≤ ρ < 1`, and `v` has a nonzero pro
 
 * `ContinuousLinearMap.sq_norm_starProjection_mul_norm_rayleigh_pow_apply_sub_le` gives the
   estimate in terms of the initial vector, including when an iterate vanishes.
-* `ContinuousLinearMap.tendsto_rayleigh_pow_apply` gives convergence under strict dominance
-  when the starting vector has a nonzero component in the eigenspace.
+* `ContinuousLinearMap.tendsto_rayleigh_pow_apply_of_tendsto_smul` gives convergence whenever
+  rescaled iterates converge to a nonzero eigenvector.
+* `ContinuousLinearMap.tendsto_rayleigh_pow_apply_of_semisimple` applies this criterion to
+  a semisimple dominant eigenvalue using `Module.End.exists_tendsto_inv_pow_smul_pow_apply`.
+* `ContinuousLinearMap.tendsto_rayleigh_pow_apply` gives convergence in an orthonormal eigenbasis
+  under strict dominance when the initial projection is nonzero.
 
 For the quadratic error of the Rayleigh quotient for symmetric matrices, see Peter Arbenz,
 *Lecture Notes on Solving Large Scale Eigenvalue Problems*, ETH Zürich (2016),
@@ -38,14 +43,47 @@ open scoped Topology
 namespace ContinuousLinearMap
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [Fintype ι] (T : E →L[𝕜] E) (b : OrthonormalBasis ι 𝕜 E) {d : ι → 𝕜}
+  (T : E →L[𝕜] E)
+
+/-- If some rescaling of the power iterates converges to a nonzero eigenvector of `T` for `λ`,
+then the Rayleigh quotients of the original iterates converge to `λ`. -/
+theorem tendsto_rayleigh_pow_apply_of_tendsto_smul {lam : 𝕜} {u v : E} {a : ℕ → 𝕜}
+    (hu : HasEigenvector (T : E →ₗ[𝕜] E) lam u)
+    (ha : Tendsto (fun k ↦ a k • (T ^ k) v) atTop (𝓝 u)) :
+    Tendsto (fun k : ℕ ↦ T.rayleigh ((T ^ k) v)) atTop (𝓝 lam) := by
+  have h : Tendsto (fun k ↦ T.rayleigh (a k • (T ^ k) v)) atTop (𝓝 (T.rayleigh u)) := by
+    simp only [rayleigh_def]
+    exact (ha.inner ((T.continuous.tendsto u).comp ha)).div (ha.norm.ofReal'.pow 2)
+      (by simpa using hu.2)
+  rw [T.rayleigh_eq_of_mem_eigenspace hu.1 hu.2] at h
+  refine h.congr' ?_
+  filter_upwards [ha.eventually_ne hu.2] with k hk
+  exact T.rayleigh_apply_smul _ (left_ne_zero_of_smul hk)
+
+/-- Let `T` act on a finite-dimensional complex inner product space. Suppose `λ ≠ 0` is
+semisimple and every other eigenvalue has strictly smaller modulus. Then the Rayleigh quotients
+of the power iterates converge to `λ` whenever the initial vector lies outside the sum of the
+other generalized eigenspaces. -/
+theorem tendsto_rayleigh_pow_apply_of_semisimple {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] (T : F →L[ℂ] F) {lam : ℂ}
+    (hlam : lam ≠ 0) (hss : maxGenEigenspace (T : F →ₗ[ℂ] F) lam = eigenspace (T : F →ₗ[ℂ] F) lam)
+    (hlt : ∀ μ, HasEigenvalue (T : F →ₗ[ℂ] F) μ → μ ≠ lam → ‖μ‖ < ‖lam‖)
+    {v : F} (hv : v ∉ ⨆ (μ : ℂ) (_ : μ ≠ lam), maxGenEigenspace (T : F →ₗ[ℂ] F) μ) :
+    Tendsto (fun k : ℕ ↦ T.rayleigh ((T ^ k) v)) atTop (𝓝 lam) := by
+  obtain ⟨u, hu, hne, hlim⟩ :=
+    exists_tendsto_inv_pow_smul_pow_apply (T : F →ₗ[ℂ] F) hlam hss hlt v
+  simp only [← toLinearMap_pow, coe_coe] at hlim
+  exact T.tendsto_rayleigh_pow_apply_of_tendsto_smul ⟨hu, hne.2 hv⟩ hlim
+
+variable [Fintype ι] (b : OrthonormalBasis ι 𝕜 E) {d : ι → 𝕜}
   (hbd : ∀ i, T (b i) = d i • b i) {lam : 𝕜}
   [(eigenspace (T : E →ₗ[𝕜] E) lam).HasOrthogonalProjection]
 
 include hbd
 
-/-- **Squared rate for the Rayleigh quotients of power iterates.** Suppose every eigenvalue
-other than `λ` has modulus at most `ρ ‖λ‖` and lies within distance `c` of `λ`. Writing `P` for the
+/-- **Squared rate for the Rayleigh quotients of power iterates.** Let `T` have an orthonormal
+eigenbasis `b` with `T (b i) = d i • b i`. Suppose every `d i ≠ λ` has modulus at most `ρ ‖λ‖`
+and lies within distance `c` of `λ`. Writing `P` for the
 projection onto the `λ`-eigenspace, the error after `k` steps times `‖P v‖²` is bounded by
 `c ρ^(2k) ‖v - P v‖²`. The estimate holds even if `P v = 0` or `λ = 0`. -/
 theorem sq_norm_starProjection_mul_norm_rayleigh_pow_apply_sub_le {ρ c : ℝ}
@@ -89,29 +127,31 @@ theorem sq_norm_starProjection_mul_norm_rayleigh_pow_apply_sub_le {ρ c : ℝ}
           (mul_nonneg (sq_nonneg _) hright)
     _ ≤ _ := by gcongr; exact Submodule.norm_starProjection_apply_le _ x
 
-/-- If every other eigenvalue has strictly smaller modulus than `λ`, then the Rayleigh
-quotients along power iteration converge to `λ` from any initial vector with a nonzero
-projection onto the `λ`-eigenspace. -/
+/-- Let `T` have an orthonormal eigenbasis. If every eigenvalue other than `λ` has strictly
+smaller modulus than `λ`, then the Rayleigh quotients along power iteration converge to `λ`
+from any initial vector with a nonzero projection onto the `λ`-eigenspace. -/
 theorem tendsto_rayleigh_pow_apply (hlt : ∀ i, d i ≠ lam → ‖d i‖ < ‖lam‖)
     {v : E} (hv : (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection v ≠ 0) :
     Tendsto (fun k : ℕ ↦ T.rayleigh ((T ^ k) v)) atTop (𝓝 lam) := by
-  -- Choose one contraction factor for the finitely many other eigenvalues.
-  obtain ⟨ρ, hρ, hρ1⟩ := (((Set.toFinite {i | d i ≠ lam}).image
-    (fun i ↦ ‖d i‖ / ‖lam‖)).insert 0).exists_between' (Set.finite_singleton 1) (by
-      rintro _ (rfl | ⟨i, hi, rfl⟩) _ rfl
-      · exact one_pos
-      · exact (div_lt_one ((norm_nonneg _).trans_lt (hlt i hi))).2 (hlt i hi))
-  have hbound (i : ι) (hi : d i ≠ lam) : ‖d i‖ ≤ ρ * ‖lam‖ :=
-    ((div_lt_iff₀ ((norm_nonneg _).trans_lt (hlt i hi))).1 (hρ _ (.inr ⟨i, hi, rfl⟩))).le
-  obtain ⟨c, hc⟩ := (Set.finite_range fun i ↦ ‖d i - lam‖).bddAbove
-  set P := (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-    (g := fun k ↦ c * ρ ^ (2 * k) * ‖v - P v‖ ^ 2 / ‖P v‖ ^ 2) (fun k ↦ ?_) ?_)
-  · rw [le_div_iff₀ (by positivity), mul_comm]
-    exact T.sq_norm_starProjection_mul_norm_rayleigh_pow_apply_sub_le b hbd hbound
-      (fun i _ ↦ hc (Set.mem_range_self i)) v k
-  · have h := tendsto_pow_atTop_nhds_zero_of_lt_one (hρ 0 (.inl rfl)).le (hρ1 1 rfl)
-    simpa [mul_comm 2, pow_mul] using
-      (((h.pow 2).const_mul c).mul_const (‖v - P v‖ ^ 2)).div_const (‖P v‖ ^ 2)
+  by_cases hlam : lam = 0
+  · subst lam
+    have hd (i : ι) : d i = 0 := by
+      by_contra hi
+      exact (norm_nonneg _).not_gt (by simpa using hlt i hi)
+    have hT : T = 0 := by
+      apply coe_injective
+      exact b.toBasis.ext fun i ↦ by simp [hbd, hd]
+    simp [hT]
+  refine T.tendsto_rayleigh_pow_apply_of_tendsto_smul (a := fun k ↦ lam⁻¹ ^ k)
+    ⟨Submodule.starProjection_apply_mem _ v, hv⟩ (b.tendsto_iff_forall_repr_tendsto.2 fun i ↦ ?_)
+  simp only [map_smul, PiLp.smul_apply, smul_eq_mul, ← coe_coe (T ^ _), toLinearMap_pow,
+    b.repr_pow_apply_of_eigenbasis (T := (T : E →ₗ[𝕜] E)) hbd,
+    b.repr_starProjection_eigenspace_apply_of_eigenbasis hbd, ← mul_assoc, ← mul_pow]
+  split_ifs with hi
+  · simp [hi, hlam]
+  have hi' : ‖lam⁻¹ * d i‖ < 1 := by
+    rw [norm_mul, norm_inv, ← div_eq_inv_mul, div_lt_one (norm_pos_iff.2 hlam)]
+    exact hlt i hi
+  simpa using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hi').mul_const (b.repr v i)
 
 end ContinuousLinearMap
