@@ -214,6 +214,24 @@ theorem adPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
   rw [adPairing_apply, adPairingForm]
   exact SmoothForm.descendedForm_apply_mfderiv x v
 
+/-- The pairing `κ(η ∧ η')_B` vanishes at a base point `b` if at every point over `b` one of the
+tensorial forms `η`, `η'` vanishes. -/
+theorem adPairing_val_eq_zero {b : B}
+    (h : ∀ x, proj G P x = b →
+      (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x = 0 ∨
+        (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l).val x = 0) :
+    (adPairing κ hκ η η').val b = 0 := by
+  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+  -- Every family of tangent vectors at the base point lifts along the derivative of `π`.
+  refine ContinuousAlternatingMap.ext fun w ↦ ?_
+  choose v hv using fun i ↦
+    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x (w i)
+  rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i) from funext fun i ↦ (hv i).symm,
+    adPairing_apply_mfderiv, SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply', zero_apply]
+  obtain h | h := h x rfl
+  · rw [h, ContinuousAlternatingMap.pairedWedge_zero_left, zero_apply]
+  · rw [h, ContinuousAlternatingMap.pairedWedge_zero_right, zero_apply]
+
 /-- The pairing of two sections `ξ`, `ξ'` of the adjoint bundle is the function
 `κ(ξ, ξ')_B` on the base, taking the value `κ(ξ(x), ξ'(x))` at `π x`. -/
 theorem adPairing_apply_zero_zero (ξ ξ' : adTensorialForms G P IB IG 0)

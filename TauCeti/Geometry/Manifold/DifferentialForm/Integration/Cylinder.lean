@@ -127,7 +127,7 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
   linearity in continuous forms.
 * `TauCeti.rectangleIntegral_add_adjacent_fst`: additivity in the first coordinate;
   `TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn` for a map only `C¹` near the
-  rectangle.
+  rectangle, and `TauCeti.norm_rectangleIntegral_le_add_add` for the norm over three pieces.
 * `TauCeti.rectangleIntegral_comp_prodMap_affine`: reparametrization by an affine function in the
   first coordinate.
 * `TauCeti.rectangleIntegral_add_adjacent_snd`, `TauCeti.rectangleIntegral_comp_prodMap_snd`:
@@ -282,6 +282,25 @@ theorem rectangleIntegral_add_adjacent_fst_of_contMDiffOn {φ : RoughForm I M F 
   exact intervalIntegral.integral_add_adjacent_intervals
     ((h.mono (uIcc_subset_uIcc left_mem_uIcc hc)).intervalIntegrable)
     ((h.mono (uIcc_subset_uIcc hc right_mem_uIcc)).intervalIntegrable)
+
+/-- **The integral over a rectangle cut into three pieces.** For a continuous form `φ` and a map
+`u` which is `C¹` on an open set containing `[[a.1, b.1]] × [[a.2, b.2]]`, the norm of the integral
+over the rectangle is at most the sum of those over the three rectangles into which the lines
+`s = c₁` and `s = c₂`, for `c₁, c₂ ∈ [[a.1, b.1]]`, cut it. -/
+theorem norm_rectangleIntegral_le_add_add {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    {a b : ℝ × ℝ} (hab : [[a.1, b.1]] ×ˢ [[a.2, b.2]] ⊆ U) {c₁ c₂ : ℝ} (hc₁ : c₁ ∈ [[a.1, b.1]])
+    (hc₂ : c₂ ∈ [[a.1, b.1]]) :
+    ‖rectangleIntegral φ u a b‖ ≤ ‖rectangleIntegral φ u a (c₁, b.2)‖ +
+      ‖rectangleIntegral φ u (c₁, a.2) (c₂, b.2)‖ + ‖rectangleIntegral φ u (c₂, a.2) b‖ := by
+  have h := continuousOn_integral_mpullback hφ hU hu hab
+  have hi {x y : ℝ} (hx : x ∈ [[a.1, b.1]]) (hy : y ∈ [[a.1, b.1]]) :=
+    (h.mono (uIcc_subset_uIcc hx hy)).intervalIntegrable (μ := volume)
+  simp only [rectangleIntegral_def]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi left_mem_uIcc hc₁)
+    (hi hc₁ right_mem_uIcc), ← intervalIntegral.integral_add_adjacent_intervals (hi hc₁ hc₂)
+    (hi hc₂ right_mem_uIcc), ← add_assoc]
+  exact norm_add₃_le
 
 /-- Reversing the first coordinate changes the sign of the integral. -/
 theorem rectangleIntegral_comp_prodMap_one_sub {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)

@@ -27,8 +27,10 @@ the order hierarchy:
 * **Lattices and refinement:** unfolding and decidability of the refinement order, the coarsest
   partition (`Finpartition.parts_top`, `Finpartition.eq_top_of_mem_parts`,
   `Finpartition.card_parts_eq_one_iff`), the dichotomy `Finpartition.le_or_disjoint_of_le` for parts
-  of a refinement, and the coarse parent `Finpartition.refinementParent` with its double-sum
-  grouping formula.
+  of a refinement, the parts below a supremum of parts (`Finpartition.filter_le_sup_id_eq`), the
+  fact that a coarse part is determined by the fine parts below it
+  (`Finpartition.injOn_filter_le`), and the coarse parent `Finpartition.refinementParent` with its
+  double-sum grouping formula.
 * **Modular lattices:** refinement relations, monotonicity, and sums/products for
   `Finpartition.bind`; the reconstruction of each coarse part as the supremum of the fine parts
   below it (`Finpartition.sup_filter_le_eq_of_le`, `Finpartition.sup_filter_refinementParent_eq`);
@@ -120,6 +122,29 @@ theorem le_or_disjoint_of_le (h : Q ≤ P) {q p : α} (hq : q ∈ Q.parts) (hp :
   by_cases hp'p : p' = p
   · exact Or.inl (hp'p ▸ hqp')
   · exact Or.inr ((P.disjoint hp' hp hp'p).mono_left hqp')
+
+/-- Under refinement, a part of the finer partition lies below a part of the coarser one as soon as
+the two have a common non-bottom lower bound. -/
+theorem le_of_le_of_le_of_ne_bot (h : Q ≤ P) {q p x : α} (hq : q ∈ Q.parts) (hp : p ∈ P.parts)
+    (hxq : x ≤ q) (hxp : x ≤ p) (hx : x ≠ ⊥) : q ≤ p :=
+  (le_or_disjoint_of_le h hq hp).resolve_right fun hqp => hx (le_bot_iff.1 (hqp hxq hxp))
+
+/-- In a finite partition, the only parts below a supremum of parts are those parts themselves. -/
+theorem filter_le_sup_id_eq (P : Finpartition a) {t : Finset α}
+    [DecidablePred (· ≤ t.sup id)] (ht : t ⊆ P.parts) :
+    {c ∈ P.parts | c ≤ t.sup id} = t := by
+  ext c
+  refine mem_filter.trans ⟨fun ⟨hc, hct⟩ => ?_, fun hc => ⟨ht hc, le_sup (f := id) hc⟩⟩
+  by_contra hc'
+  exact P.ne_bot hc (disjoint_self.1 ((P.supIndep ht hc hc').mono_right hct))
+
+/-- If `P` refines `Q`, then a part of `Q` is determined by the set of parts of `P` below it. -/
+theorem injOn_filter_le [DecidableLE α] (h : P ≤ Q) :
+    Set.InjOn (fun d => {c ∈ P.parts | c ≤ d}) (Q.parts : Set α) := by
+  intro d hd d' hd' hdd'
+  obtain ⟨c, hc, hcd⟩ := exists_le_of_le h hd
+  have hcd' : c ≤ d' := (mem_filter.1 ((Finset.ext_iff.1 hdd' c).1 (mem_filter.2 ⟨hc, hcd⟩))).2
+  exact eq_of_le_of_le_of_ne_bot hd hd' hcd hcd' (P.ne_bot hc)
 
 /-- Distinct parts of a finite partition, viewed as elements of the subtype of parts, are
 disjoint. -/
