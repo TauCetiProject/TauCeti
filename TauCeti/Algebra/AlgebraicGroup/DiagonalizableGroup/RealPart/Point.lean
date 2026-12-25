@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Basic
-import TauCeti.Algebra.Group.Hom.TwistedNorm.Commute
-import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
 # The real part of a semisimple point relative to a torus
@@ -47,17 +45,13 @@ element of the Weyl group commuting with the action of `f`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.inv_mul_mul`: the effect of conjugation by the
   normalizer.
 * `TauCeti.DiagonalizableGroup.realPart_eq_comp_of_conj_mul`: the real parts of two Frobenius-fixed
-  representatives of a class differ by an element of the relative Weyl group.
-* `TauCeti.DiagonalizableGroup.exists_conj_mapDomain_mul_eq`: if `X` is torsion-free, `kˣ` is
-  divisible and `f` is a normalizing point of finite order, then every point `φ(t₀) f` is conjugate
-  under the torus to some `φ(t) f` with `φ(t)` commuting with `f`.
+  representatives conjugate under the normalizer of the torus differ by the action of the
+  conjugating point on the characters.
 
 ## References
 
 * D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
   fields*, arXiv:2311.15300, §5, (5.1), and §6.
-* A. Borel, *Automorphic L-functions*, §6, for representatives of semisimple classes in the coset of
-  a Frobenius.
 -/
 
 public section
@@ -128,7 +122,7 @@ theorem mul_of_pow_eq_one (h : HasRealPart ι q π s ν) (hsf : Commute s f) {m 
     (hf : f ^ m = 1) : HasRealPart ι q π (s * f) ν := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n * m, mul_ne_zero hn hm, t ^ m, ?_, ?_⟩
-  · rw [hsf.mul_pow, pow_mul, ht, mul_comm n m, pow_mul, hf, one_pow, mul_one, map_pow]
+  · rw [hsf.mul_pow, pow_mul, pow_mul', hf, ht, one_pow, mul_one, map_pow]
   · rw [← pointsMulEquiv_apply, map_pow, realPart_pow, pointsMulEquiv_apply, ← hν, mul_comm,
       mul_smul]
 
@@ -191,11 +185,12 @@ theorem HasRealPart.comp_normalizerCharacterHom_eq_self (h : HasRealPart ι q π
   refine HasRealPart.unique (mapDomain_injective_of_surjective π hπ) ?_ h
   simpa [mul_assoc, ← hg.eq] using h.inv_mul_mul g
 
-/-- **The real part of a class is well defined up to the relative Weyl group.** Let `f` be a
-normalizing point of finite order, such as the image of Frobenius, and let `t` and `t'` be torus
-points commuting with `f`. If a normalizing point `g` conjugates `φ(t) f` to `φ(t') f`, then the
-real part of `t'` is that of `t` composed with the action `w` of `g` on the characters. This `w`
-commutes with the action of `f` (`BialgHom.commute_normalizerCharacterHom_of_conj_mul`). -/
+/-- **Real parts of Frobenius-fixed representatives conjugate under the normalizer** differ by the
+action of the conjugating point on the characters. Let `f` be a normalizing point of finite order,
+such as the image of Frobenius, and let `t` and `t'` be torus points commuting with `f`. If a
+normalizing point `g` conjugates `φ(t) f` to `φ(t') f`, then the real part of `t'` is that of `t`
+composed with the action `w` of `g` on the characters. This `w` commutes with the action of `f`
+(`BialgHom.commute_normalizerCharacterHom_of_conj_mul`). -/
 theorem realPart_eq_comp_of_conj_mul {t t' : WithConv (MonoidAlgebra k X →ₐ[k] k)}
     (g f : normalizerPoints π hπ) {m : ℕ} (hm : m ≠ 0) (hf : f ^ m = 1)
     (ht : Commute (mapDomainToNormalizer π hπ t) f)
@@ -215,44 +210,6 @@ theorem realPart_eq_comp_of_conj_mul {t t' : WithConv (MonoidAlgebra k X →ₐ[
   have h' := congrArg Subtype.val h
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_mapDomainToNormalizer] at h'
   rwa [h'] at key
-
-/-- **Frobenius-fixed representatives.** Let `f` be a normalizing point of finite order. If `X` is
-torsion-free and `kˣ` is divisible, for instance when `k` is algebraically closed, then every point
-`φ(t₀) f` is conjugate by a torus point to some `φ(t) f` with `φ(t)` commuting with `f`. -/
-theorem exists_conj_mapDomain_mul_eq [IsMulTorsionFree X] [IsRootableBy kˣ ℕ]
-    (f : normalizerPoints π hπ) {m : ℕ} (hm : m ≠ 0) (hf : f ^ m = 1)
-    (t₀ : WithConv (MonoidAlgebra k X →ₐ[k] k)) :
-    ∃ y t : WithConv (MonoidAlgebra k X →ₐ[k] k),
-      Commute (mapDomain π t) f ∧
-        mapDomain π y * (mapDomain π t₀ * f) * (mapDomain π y)⁻¹ = mapDomain π t * f := by
-  -- `P` sends a character to the torus point it defines, and conjugation by `f` acts through `τ`.
-  let P : (X →* kˣ) →* WithConv (H →ₐ[k] k) :=
-    (mapDomain π).comp (pointsMulEquiv (R := k) (A := k) (G := X)).symm.toMonoidHom
-  let w : X →* X := (normalizerCharacterHom π hπ f⁻¹).toMonoidHom
-  let τ : (X →* kˣ) →* (X →* kˣ) := MonoidHom.compHom' w
-  have hP_apply (χ : X →* kˣ) : P χ = mapDomain π (toConv (point χ)) := by simp [P]
-  have hτ_apply (χ : X →* kˣ) : τ χ = χ.comp w := by ext; simp [τ]
-  have hP (χ : X →* kˣ) : (f : WithConv (H →ₐ[k] k)) * P χ = P (τ χ) * f := by
-    have := inv_mul_mapDomain_mul π hπ f⁻¹ (toConv (point χ))
-    rwa [ofConv_toConv, charOfPoint_point, Subgroup.coe_inv, inv_inv, mul_inv_eq_iff_eq_mul,
-      ← hτ_apply, ← hP_apply, ← hP_apply] at this
-  have hw : normalizerCharacterHom π hπ f⁻¹ ^ m = 1 := by
-    rw [← map_pow, inv_pow, hf, inv_one, map_one]
-  have hτ (n : ℕ) (χ : X →* kˣ) (x : X) :
-      (⇑τ)^[n] χ x = χ ((normalizerCharacterHom π hπ f⁻¹ ^ n) x) := by
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih => simp [Function.iterate_succ_apply', hτ_apply, ih, pow_succ, w]
-  obtain ⟨δ, hδ⟩ := (charOfPoint t₀.ofConv).exists_pow_eq_of_isRootableBy hm
-  obtain ⟨y, hy⟩ := τ.exists_mul_pow_mul_inv_apply_eq_twistedNorm m δ
-  have hfix : τ (τ.twistedNorm m δ) = τ.twistedNorm m δ :=
-    τ.apply_twistedNorm_eq_self (MonoidHom.ext fun x ↦ by rw [hτ, hw, MulAut.one_apply])
-      fun i _ ↦ mul_comm δ ((⇑τ)^[i] δ)
-  have ht₀ : mapDomain π t₀ = P (δ ^ m) := by rw [hδ, hP_apply, point_charOfPoint, toConv_ofConv]
-  refine ⟨toConv (point y), toConv (point (τ.twistedNorm m δ)), ?_, ?_⟩
-  · rw [← hP_apply, commute_iff_eq, hP, hfix]
-  · rw [← hP_apply, ← hP_apply, ht₀, ← hy, mul_assoc, mul_assoc, ← map_inv, hP, map_mul, map_mul,
-      map_inv τ, mul_assoc, mul_assoc]
 
 end Normalizer
 

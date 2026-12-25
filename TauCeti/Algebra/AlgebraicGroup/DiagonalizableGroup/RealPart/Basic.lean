@@ -49,7 +49,7 @@ over a commutative semiring `k`.
 * `TauCeti.DiagonalizableGroup.realPart_pow_pow`: replacing `(q, t)` by `(q ^ d, t ^ d)` does not
   change the real part, so real parts at places of different residue cardinalities can be compared.
 * `TauCeti.DiagonalizableGroup.compactPart_mul_realPoint` and
-  `TauCeti.DiagonalizableGroup.existsUnique_compact_mul_realPoint`: the polar decomposition.
+  `TauCeti.DiagonalizableGroup.existsUnique_toUnits_comp_mul_realPoint`: the polar decomposition.
 * `TauCeti.DiagonalizableGroup.compactPart_toUnits_comp_mul_realPoint` and
   `TauCeti.DiagonalizableGroup.realPart_toUnits_comp_mul_realPoint`: the two factors of
   `c · q ^ ν` are `c` and `ν`.
@@ -258,16 +258,16 @@ theorem compactPart_pow (t : X →* ℂˣ) (n : ℕ) : compactPart (t ^ n) = com
 /-- The compact part is natural in the character group. -/
 @[simp]
 theorem compactPart_comp (t : X →* ℂˣ) (f : Y →* X) :
-    compactPart (t.comp f) = (compactPart t).comp f :=
-  (rfl)
+    compactPart (t.comp f) = (compactPart t).comp f := by
+  ext y
+  simp
 
 /-- The real part of `q ^ ν` is `ν`. -/
 @[simp]
 theorem realPart_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (ν : Additive X →+ ℝ) :
     realPart (.id ℂ) q (realPoint q ν) = ν := by
   refine AddMonoidHom.ext fun x ↦ ?_
-  rw [realPart_apply, RingHom.id_apply, coe_realPoint_apply hq₀, Complex.norm_real,
-    norm_of_nonneg (rpow_nonneg hq₀.le _), logb_rpow hq₀ hq₁, ofMul_toMul]
+  simp [hq₀, hq₁, abs_of_pos (rpow_pos_of_pos hq₀ _)]
 
 /-- The compact part of `q ^ ν` is trivial. -/
 @[simp]
@@ -310,7 +310,7 @@ theorem compactPart_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →* 
 
 /-- **Uniqueness of the polar decomposition**: a complex point of a torus is in exactly one way the
 product of a point with values in the unit circle and a point `q ^ ν`. -/
-theorem existsUnique_compact_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →* ℂˣ) :
+theorem existsUnique_toUnits_comp_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (t : X →* ℂˣ) :
     ∃! p : (X →* Circle) × (Additive X →+ ℝ),
       Circle.toUnits.comp p.1 * realPoint q p.2 = t := by
   refine ⟨(compactPart t, realPart (.id ℂ) q t), compactPart_mul_realPoint hq₀ hq₁ t, ?_⟩

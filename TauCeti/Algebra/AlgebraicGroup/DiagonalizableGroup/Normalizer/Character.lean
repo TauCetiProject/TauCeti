@@ -254,11 +254,14 @@ theorem inv_mul_mapDomain_mul (g : normalizerPoints π hπ)
     · intro x
       simp
     · ext
-  have h := HopfAlgebra.comp_pointConjugationAlgHom_self (g : WithConv (H →ₐ[R] R))⁻¹
-    (BialgHom.mapDomain π t)
-  rw [inv_inv] at h
-  rw [← h, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
-    AlgHom.comp_assoc, normalizerCharacterHom_comp, ← AlgHom.comp_assoc, ht]
+  have hcomp : (t.ofConv.comp π.toAlgHom).comp
+      (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
+        (DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+          (normalizerCharacterHom π hπ g).toMonoidHom)).comp π.toAlgHom := by
+    rw [AlgHom.comp_assoc, normalizerCharacterHom_comp, ← ht, AlgHom.comp_assoc]
+  simpa [BialgHom.mapDomain_apply, hcomp] using
+    (HopfAlgebra.comp_pointConjugationAlgHom_self (g : WithConv (H →ₐ[R] R))⁻¹
+      (BialgHom.mapDomain π t)).symm
 
 /-- Points of the diagonalizable subgroup act trivially on its character group. -/
 @[simp]
