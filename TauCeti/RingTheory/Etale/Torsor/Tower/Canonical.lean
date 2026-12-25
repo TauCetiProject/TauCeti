@@ -183,13 +183,10 @@ theorem groupEquiv_comp_π {i j : T.ι} (h : i ≤ j) :
 /-- A representative becomes totally split over every level whose finite set of indices contains
 its index. -/
 theorem isTotallySplit_level {t : P.τ} {i : T.ι} (h : t ∈ P.indexEquiv i) :
-    Algebra.IsTotallySplit (T.level i) (T.level i ⊗[A] P.rep t) := by
+    Algebra.IsTotallySplit (T.level i) (T.level i ⊗[A] P.rep t) :=
   -- The splitting torsor of `t` maps into level `i` as the tensor factor of index `t`.
-  let f : P.torsor t →ₐ[A] T.level i := (P.levelEquiv i).symm.toAlgHom.comp
+  (P.isTotallySplit t).tensorProduct_of_algHom <| (P.levelEquiv i).symm.toAlgHom.comp
     (singleAlgHom (R := A) (A := fun s : P.indexEquiv i ↦ P.torsor s) ⟨t, h⟩)
-  let := f.toAlgebra
-  have : IsScalarTower A (P.torsor t) (T.level i) := .of_algHom f
-  exact (P.isTotallySplit t).tensorProduct_of_isScalarTower
 
 end FiniteSubsetPresentation
 
@@ -201,19 +198,6 @@ attribute [local instance] piMulSemiringAction
 
 variable {A : Type u} [CommRing A] {τ : Type u} (G : τ → Type u) [∀ t, Group (G t)]
   (P : τ → Type u) [∀ t, CommRing (P t)] [∀ t, _root_.Algebra A (P t)]
-
-/-- If an `A`-algebra `S` becomes totally split over `P t`, then it becomes totally split over the
-singleton level `⨂_{s ∈ {t}} P s`. -/
-private theorem isTotallySplit_singleton (t : τ) (S : Type u) [CommRing S]
-    [_root_.Algebra A S] (hS : Algebra.IsTotallySplit (P t) (P t ⊗[A] S)) :
-    Algebra.IsTotallySplit (⨂[A] s : ({t} : Finset τ), P s)
-      ((⨂[A] s : ({t} : Finset τ), P s) ⊗[A] S) := by
-  classical
-  let incl := singleAlgHom (R := A) (A := fun s : ({t} : Finset τ) ↦ P s)
-    ⟨t, Finset.mem_singleton_self t⟩
-  let := incl.toAlgebra
-  have : IsScalarTower A (P t) (⨂[A] s : ({t} : Finset τ), P s) := .of_algHom incl
-  exact hS.tensorProduct_of_isScalarTower
 
 open scoped Classical in
 variable (A) [∀ t, Finite (G t)] [∀ t, MulSemiringAction (G t) (P t)]
@@ -254,7 +238,8 @@ private noncomputable def ofSplittingFamily
       Algebra.IsFiniteEtaleTorsor.finite (G := ∀ t : F, G t)
     refine Ring.DirectLimit.isFiniteEtaleSplit_of_forall_exists_isTotallySplit fun S _ _ _ _ ↦ ?_
     obtain ⟨t, ht⟩ := hsplit S
-    exact ⟨{t}, isTotallySplit_singleton P t S ht⟩
+    exact ⟨{t}, ht.tensorProduct_of_algHom <|
+      singleAlgHom (R := A) (A := fun s : ({t} : Finset τ) ↦ P s) ⟨t, Finset.mem_singleton_self t⟩⟩
 
 end OfSplittingFamily
 
