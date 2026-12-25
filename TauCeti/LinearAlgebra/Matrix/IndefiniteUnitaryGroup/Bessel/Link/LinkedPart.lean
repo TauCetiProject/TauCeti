@@ -29,8 +29,6 @@ to the part of `γ⁻¹ y` in `X₀`. The *linked part* `X₀^γ = X₀ ∩ Υ_�
   orthogonal to `f` and `γ f`.
 * `TauCeti.besselLinkIsometry_apply_of_frameGram_mulVec_eq_single`: `Υ_γ (y₀ + c_z z⁺) = -(c'/N) z⁺`
   for `y = γ f c` with products `(0, …, 0, c')` with `f`.
-* `TauCeti.exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero`: a vector of `γ f`
-  orthogonal to `f` lies in the span of `f`.
 * `TauCeti.besselLinkedX₀`, `TauCeti.range_besselFramePerpToMiddle`: the linked part of `X₀` is
   the image of `besselFramePerp` in `X₀`.
 * `TauCeti.besselLinkIsometry_zero_one_of_mulVec_eq`: a shared vector `f x = γ f x'` with
@@ -42,8 +40,7 @@ Adapted from `New.Filling.linkedX₀`, `New.Filling.mem_framePerp`,
 `New.Filling.linkIsometry_comp_indexX₀`, `New.Filling.exists_mem_isotropicPerp_comp_eq`,
 `New.Filling.range_framePerpToX₀`, `New.Filling.inv_mulVec_z_eq_of_pairOccursAt` and
 `New.Filling.HasCellRank.linkedX₀_eq_top` (`src/New/Spanning/Unfolding/TermStructure.lean`), and
-`New.Filling.linkIsometry_frameImage_mulVec`, `New.Filling.exists_frameImage_eq_iff` and
-`New.Filling.exists_frameImage_eq_of_frameProducts_mulVec_eq_zero`
+`New.Filling.linkIsometry_frameImage_mulVec` and `New.Filling.exists_frameImage_eq_iff`
 (`src/New/Spanning/Unfolding/Link.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, Copyright
 2026 Anthropic, PBC), which descends from lsernau/grh-lean. The source proves `linkedX₀_eq_top` by
@@ -192,33 +189,6 @@ theorem besselLinkIsometry_apply_of_frameGram_mulVec_eq_single {c : Fin (ϱ + 1)
   congr 1
   funext i
   simp
-
-/-- **A vector of `γ f` orthogonal to `f` lies in the span of `f`.** If `y = γ f c` is orthogonal to
-the frame `f`, then `y = f x` for some `x`. -/
-theorem exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero {c : Fin (ϱ + 1) → K}
-    (hc : frameGram (middleGram N) ((γ : GL (BesselIndex ϱ κ) K) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ c = 0) :
-    ∃ x : Fin (ϱ + 1) → K, besselFrameMatrix *ᵥ x =
-      ((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ
-        (besselFrameMatrix *ᵥ c) := by
-  have hc' : frameGram (middleGram N) ((γ : GL (BesselIndex ϱ κ) K) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ c = Pi.single (Fin.last ϱ) 0 := by
-    rw [hc, Pi.single_zero]
-  -- `Υ_γ` sends `y₀ + c_z z⁺` to `0`, so the part `y₀` of `y` in `X₀` vanishes.
-  have h := besselLinkIsometry_apply_of_frameGram_mulVec_eq_single hpos hc'
-  rw [zero_div, neg_zero,
-    show (Sum.elim (0 : κ → K) fun _ ↦ 0 : κ ⊕ Unit → K) = 0 from Sum.elim_zero_zero,
-    LinearEquiv.map_eq_zero_iff] at h
-  have hX₀ (i : κ) := congrFun h (.inl i)
-  have he := apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hc'
-  refine ⟨fun a ↦ (((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ
-    (besselFrameMatrix *ᵥ c)) (besselFrame a), ?_⟩
-  funext k
-  rcases k with a | (i | ⟨⟩) | a
-  · simp
-  · simpa using (hX₀ i).symm
-  · simp [BesselIndex.z]
-  · simpa using (he a).symm
 
 omit hpos in
 variable (N γ) in
