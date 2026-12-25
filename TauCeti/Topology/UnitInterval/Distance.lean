@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Distances in the unit interval
 
 The largest distance from `s` to a point of the unit interval, the radius of `[0, 1]` about `s`, is
 the larger of `s` and `1 - s` (`unitInterval.iSup_edist`). It is `1` about each of the end points
-(`unitInterval.iSup_edist_zero`, `unitInterval.iSup_edist_one`).
+(`unitInterval.iSup_edist_zero`, `unitInterval.iSup_edist_one`). The unit interval has diameter `1`
+(`unitInterval.diam_univ`).
 -/
 
 public section
@@ -43,5 +45,10 @@ theorem iSup_edist_zero : ⨆ t : I, edist 0 t = 1 := by
 @[simp]
 theorem iSup_edist_one : ⨆ t : I, edist 1 t = 1 := by
   simp [iSup_edist]
+
+/-- The unit interval has diameter `1`. -/
+@[simp]
+theorem diam_univ : Metric.diam (Set.univ : Set I) = 1 := by
+  rw [← isometry_subtypeVal.diam_range, Subtype.range_coe, Real.diam_Icc zero_le_one, sub_zero]
 
 end unitInterval

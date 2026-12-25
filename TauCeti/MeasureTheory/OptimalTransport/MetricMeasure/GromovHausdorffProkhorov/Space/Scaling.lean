@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Scaling
 
 /-!
 # Scaling in the Gromov–Hausdorff–Prokhorov space
@@ -25,6 +26,9 @@ collapses to a point.
 `X` onto `Y` and multiplies distances by `|a|`, then the class of `(X, μ)` scaled by `a` is the
 class of `(Y, μ.map g)`.
 
+The scaled class depends continuously on the factor and the class together. This follows from two
+Lipschitz bounds, one in the class for a fixed factor and one in the factor for a fixed class.
+
 ## Main definitions
 
 * `TauCeti.GHPSpace.scale a p`: the class `p` with distances multiplied by `|a|`.
@@ -39,11 +43,18 @@ class of `(Y, μ.map g)`.
 * `TauCeti.GHPSpace.scale_abs`, `TauCeti.GHPSpace.scale_neg`: only the absolute value of the factor
   matters.
 * `TauCeti.GHPSpace.scale_injective`: scaling by a nonzero factor is injective.
+* `TauCeti.GHPSpace.dist_scale_le`: scaling two classes by `a` multiplies their distance by at most
+  `max |a| 1`.
+* `TauCeti.GHPSpace.dist_scale_scale_le`: scaling one class by `a` and by `b` gives classes at
+  distance at most `|a - b|` times the diameter of the carrier.
+* `TauCeti.GHPSpace.continuous_scale`: scaling is jointly continuous in the factor and the class.
 
 ## References
 
 * See also random-trees-lean v1.0.1, `BGW/MetricMeasure/MeasuredScaling.lean`,
-  `MeasuredGHSpace.scale`, for the scaling by positive factors in another representation.
+  `MeasuredGHSpace.scale`, `MeasuredGHSpace.dist_scale_le` and
+  `MeasuredGHSpace.continuous_scale_joint`, for the scaling by positive factors in another
+  representation, its Lipschitz bound in the class and its joint continuity.
 -/
 
 public section
@@ -181,6 +192,38 @@ theorem scale_scale (a b : ℝ) (p : GHPSpace) : (p.scale a).scale b = p.scale (
 point. -/
 theorem scale_injective {a : ℝ} (ha : a ≠ 0) : Injective (scale a) :=
   LeftInverse.injective (g := scale a⁻¹) fun p ↦ by rw [scale_scale, inv_mul_cancel₀ ha, scale_one]
+
+/-- **Scaling two classes by one factor** multiplies their distance by at most `max |a| 1`. For
+`0 < |a| < 1` the constant cannot be replaced by `|a|`: scaling shrinks the carriers, but not the
+masses that enter the Lévy–Prokhorov term. -/
+theorem dist_scale_le (a : ℝ) (p q : GHPSpace) :
+    dist (p.scale a) (q.scale a) ≤ max |a| 1 * dist p q := by
+  obtain ⟨g, hg, hgd, hgm⟩ := p.exists_surjective_measurePreserving_scale a
+  obtain ⟨h, hh, hhd, hhm⟩ := q.exists_surjective_measurePreserving_scale a
+  rw [dist_def, dist_def, ← hgm.map_eq, ← hhm.map_eq]
+  exact hg.denseRange.ghpDist_map_map_le_max_mul_of_dist_eq_mul hh.denseRange hgm.aemeasurable
+    hhm.aemeasurable hgd hhd (ghpEDist_ne_top (by simp))
+
+/-- **Scaling one class by two factors** `a` and `b` gives classes at distance at most `|a - b|`
+times the diameter of the whole carrier. For the class of `(X, μ)` this is the diameter of `X`, by
+`TauCeti.AreMeasuredIsometric.diam_univ`. -/
+theorem dist_scale_scale_le (a b : ℝ) (p : GHPSpace) :
+    dist (p.scale a) (p.scale b) ≤ |a - b| * Metric.diam (Set.univ : Set p.Rep) := by
+  obtain ⟨g, hg, hgd, hgm⟩ := p.exists_surjective_measurePreserving_scale a
+  obtain ⟨h, hh, hhd, hhm⟩ := p.exists_surjective_measurePreserving_scale b
+  rw [dist_def, ← hgm.map_eq, ← hhm.map_eq]
+  refine (hg.denseRange.ghpDist_map_map_le_abs_sub_mul_diam hh.denseRange hgm.aemeasurable
+    hhm.aemeasurable hgd hhd).trans ?_
+  gcongr ?_ * _
+  exact abs_abs_sub_abs_le a b
+
+/-- The class `p.scale a` depends continuously on the factor `a` and the class `p` together. -/
+@[continuity, fun_prop]
+theorem continuous_scale : Continuous fun z : ℝ × GHPSpace ↦ z.2.scale z.1 := by
+  refine continuous_iff_continuousAt.2 fun ⟨a, p⟩ ↦ tendsto_iff_dist_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ dist_nonneg) (fun z ↦ (dist_triangle _ (p.scale z.1) _).trans
+      (add_le_add (dist_scale_le z.1 z.2 p) (dist_scale_scale_le z.1 a p))) ?_
+  exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
 
 end GHPSpace
 
