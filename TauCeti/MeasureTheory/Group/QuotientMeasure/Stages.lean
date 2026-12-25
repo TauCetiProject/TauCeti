@@ -47,15 +47,7 @@ open scoped ENNReal NNReal
 namespace Subgroup
 
 variable {G : Type*} [Group G] {H₁ H₂ : Subgroup G}
-
-variable [TopologicalSpace G]
-
-/-- For `H₁ ≤ H₂`, the group `H₁` as a subgroup of `H₂` is locally compact if `H₁` is. -/
-private theorem locallyCompactSpace_subgroupOf [LocallyCompactSpace H₁] (h : H₁ ≤ H₂) :
-    LocallyCompactSpace (H₁.subgroupOf H₂) :=
-  (subgroupOfContinuousMulEquivOfLe h).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
-
-variable [IsTopologicalGroup G] [LocallyCompactSpace G] [LocallyCompactSpace H₁]
+  [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [LocallyCompactSpace H₁]
   [LocallyCompactSpace H₂] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
   [BorelSpace G]
   [IsClosed (H₁ : Set G)] [IsClosed (H₂ : Set G)]
