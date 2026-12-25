@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.ValuativeRel.Integer
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The matrix form of an integral model
@@ -136,7 +138,7 @@ a compact group `Γ` on a finite-dimensional vector space `V` over a nonarchimed
 `E` is, in a suitable basis of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])` with
 `n = dim V`: the matrix of every `ρ g` has entries in `𝒪[E]`. The basis is a basis of a stable
 lattice. The inversion of `Γ` need not be continuous: `GL_n(𝒪[E])` has the topology of its matrix
-entries, as `𝒪[E]` is compact. -/
+entries, as the units of `𝒪[E]` are open and inversion is continuous on them. -/
 theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
     ∃ (c : Basis (Fin (finrank E V)) E V) (φ : Γ →ₜ* GL (Fin (finrank E V)) 𝒪[E]),
       ∀ g, (φ g : Matrix _ _ 𝒪[E]).map (algebraMap 𝒪[E] E) = LinearMap.toMatrix c c (ρ g) := by
@@ -144,7 +146,7 @@ theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
   have := IsLattice.free E Λ.lattice
   let b := Module.finBasisOfFinrankEq 𝒪[E] Λ.lattice
     (IsFullLattice.finrank_eq (A := E) (M := Λ.lattice))
-  have hb : Continuous (Λ.toGL b) := Units.isClosedEmbedding_val.continuous_iff.2 <| by
+  have hb : Continuous (Λ.toGL b) := IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <| by
     simpa only [Function.comp_def, GaloisLattice.IntegralModel.coe_toGL_apply] using
       Λ.toContinuousRep.continuous_toMatrix b
   exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, hb⟩, Λ.map_toGL_apply b⟩
