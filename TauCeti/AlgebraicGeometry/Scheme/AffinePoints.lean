@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
+import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 
 /-!
 # Morphisms of schemes from their affine points
@@ -51,6 +52,9 @@ immersion, and uniqueness of those coordinates for any monomorphic chart.
   bijective on points with values in every `R`-algebra is an isomorphism.
 * `AlgebraicGeometry.Scheme.isPullback_of_forall_spec`: a square is a pullback square if every
   compatible pair of affine points has a unique lift.
+* `AlgebraicGeometry.Scheme.isOpenImmersion_and_range_eq_of_forall_spec_existsUnique`: a morphism
+  into an open `U` along which the affine points of `U` lift uniquely is an open immersion with
+  image `U`.
 
 ## References
 
@@ -177,6 +181,29 @@ theorem isIso_of_forall_spec_bijective (f : X ⟶ Y)
     obtain ⟨c, hc⟩ := (h A).surjective a
     exact ⟨c, ⟨hc, hc⟩, fun d hd ↦ (h A).injective (hd.1.trans hc.symm)⟩
   exact hp.isIso_fst_of_isIso
+
+/-- **Open immersions from affine points.** Let `U` be an open of `Y` containing the image of
+`f : X ⟶ Y`. If every affine point `Spec A ⟶ Y` landing in `U` lifts uniquely along `f`, then `f`
+is an open immersion with image `U`. -/
+theorem isOpenImmersion_and_range_eq_of_forall_spec_existsUnique (f : X ⟶ Y) (U : Y.Opens)
+    (hU : Set.range f ⊆ U)
+    (h : ∀ (A : CommRingCat.{u}) (y : Spec A ⟶ Y), Set.range y ⊆ U →
+      ∃! x : Spec A ⟶ X, x ≫ f = y) :
+    IsOpenImmersion f ∧ Set.range f = U := by
+  -- the morphism `X ⟶ U` through which `f` factors is bijective on affine points
+  let g : X ⟶ U := IsOpenImmersion.lift U.ι f (hU.trans U.range_ι.ge)
+  have hg : g ≫ U.ι = f := IsOpenImmersion.lift_fac _ _ _
+  have : IsIso g := isIso_of_forall_spec_bijective g fun A ↦ by
+    rw [Function.bijective_iff_existsUnique]
+    intro y
+    obtain ⟨x, hx, hx'⟩ := h A (y ≫ U.ι) (by
+      rintro _ ⟨z, rfl⟩
+      exact (y z).property)
+    refine ⟨x, (cancel_mono U.ι).1 (by rw [Category.assoc, hg, hx]), fun x' hx'' ↦ hx' _ ?_⟩
+    rw [← hx'', Category.assoc, hg]
+  rw [← hg]
+  refine ⟨inferInstance, ?_⟩
+  rw [Hom.comp_base, TopCat.coe_comp, Set.range_comp, range_eq_univ, Set.image_univ, U.range_ι]
 
 /-- A fan of schemes over `X` is a product if its projections give a bijection on
 points over every `Spec A ⟶ X`. No product is assumed to exist, even for a family
