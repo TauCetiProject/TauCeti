@@ -76,7 +76,9 @@ which its composite has nonzero right trace. -/
 theorem exists_rightTrace_comp_ne_zero {X Y : C} {f : X ⟶ Y} (hf : f ≠ 0) :
     ∃ g : Y ⟶ X, rightTrace (f ≫ g) ≠ 0 := by
   -- Some morphism `a` from a simple object makes `a ≫ f` admit a retraction.
-  obtain ⟨S, _, a, -, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero hf
+  obtain ⟨S, _, a, -, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   refine ⟨retraction (a ≫ f) ≫ a, ?_⟩
   -- Cyclicity moves the simple object around the loop, leaving its nonzero dimension.
   rw [← Category.assoc, rightTrace_comm, ← Category.assoc, IsSplitMono.id, rightTrace_id]

@@ -86,8 +86,7 @@ private theorem exists_toDistr_eq_and_norm_le_of_rieszDeriv (φ : ContDiffBump (
   refine ⟨C, hC, fun u ⟨g, hg, hgn⟩ ↦ ?_⟩
   obtain ⟨v, hv, hvn⟩ := h g u.toDistr fun j ↦ by
     rw [hg]
-    exact (rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock φ
-      u.homogeneousLittlewoodPaleyBlock_rieszDeriv j).symm
+    exact u.homogeneousLittlewoodPaleyBlock_toDistr j
   refine ⟨v, hv, hvn.trans ?_⟩
   rw [mul_assoc, ← norm_rieszDeriv]
   gcongr

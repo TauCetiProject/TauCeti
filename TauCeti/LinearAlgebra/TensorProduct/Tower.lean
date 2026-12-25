@@ -81,6 +81,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
+* `LinearMap.map_mem_of_mem_baseChange`: a map out of `S ⊗[R] M` sends the base change of a
+  submodule `p` into a submodule `q` if it sends `1 ⊗ x` into `q` for every `x` in `p`.
 * `Submodule.map_baseChange_self`, `Submodule.map_baseChange_baseChange`: the base change of a
   submodule along the identity and along a tower `R → K → A`, for arbitrary models of the scalar
   extensions.
@@ -96,6 +98,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `algebraMap S K s • id`, so `lTensor K N f` is a `K`-linear equivalence once `algebraMap S K s`
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
+* `LinearMap.toSpanSingleton_comp_rid_eq_zero_iff`: the `A`-linear map `A ⊗[R] R → M` that sends
+  `1 ⊗ 1` to `x` is zero exactly when `x` is.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -456,6 +460,18 @@ theorem Submodule.one_tmul_mem_baseChange_of_smul_mem {R A M : Type*} [CommSemir
     ← tmul_smul]
   exact tmul_mem_baseChange_of_mem 1 hx
 
+/-- A semilinear map `f` out of `S ⊗[R] M` sends the base change of a submodule `p` into a submodule
+`q` if `f (1 ⊗ₜ x) ∈ q` for every `x ∈ p`. -/
+theorem LinearMap.map_mem_of_mem_baseChange {R S T M N : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [Semiring T] {σ : S →+* T} [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+    [Module T N] (f : S ⊗[R] M →ₛₗ[σ] N) {p : Submodule R M} {q : Submodule T N}
+    (h : ∀ x ∈ p, f (1 ⊗ₜ x) ∈ q) {z : S ⊗[R] M} (hz : z ∈ p.baseChange S) : f z ∈ q := by
+  rw [← Submodule.mem_comap]
+  refine Submodule.baseChange_le_iff_le_comap.mpr (fun x hx ↦ ?_) hz
+  rw [Submodule.mem_comap, TensorProduct.mk_apply, Submodule.restrictScalars_mem,
+    Submodule.mem_comap]
+  exact h x hx
+
 /-- If `e : R ⊗[R] M → M'` sends `1 ⊗ x` to `f x`, it carries the base change of a submodule along
 the identity of `R` onto its image under `f`. -/
 theorem Submodule.map_baseChange_self {R M M' : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -773,6 +789,15 @@ theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type
       (LinearMap.liftBaseChange_tmul ..)
   rw [← he, LinearMap.coe_comp]
   exact (Function.Injective.of_comp_iff' i e.bijective).symm
+
+/-- The `A`-linear map `A ⊗[R] R → M` that sends `1 ⊗ 1` to `x` is zero exactly when `x` is. -/
+@[simp]
+theorem LinearMap.toSpanSingleton_comp_rid_eq_zero_iff {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] {x : M} :
+    LinearMap.toSpanSingleton A M x ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap = 0 ↔
+      x = 0 := by
+  refine ⟨fun h ↦ by simpa using LinearMap.congr_fun h (1 ⊗ₜ 1), fun h ↦ ?_⟩
+  rw [(LinearMap.toSpanSingleton_eq_zero_iff A M).2 h, LinearMap.zero_comp]
 
 namespace TauCeti
 
