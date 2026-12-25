@@ -117,7 +117,7 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
   rw [partitionFunction_def, tsum_eq_zero_iff]
   rintro ⟨t, -⟩
   have hleaf : 0 ∈ t.degrees := by
-    rw [← List.count_pos_iff, ← leafCount_forgetPlane]
+    rw [← List.count_pos_iff, ← leafCount_def, ← leafCount_forgetPlane]
     exact t.forgetPlane.one_le_leafCount
   rw [weight_def]
   exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)

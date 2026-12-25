@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.LeafCount
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 
 /-!
@@ -24,7 +24,6 @@ number of vertices: if `1 ∈ S`, every path is a plane `S`-tree with one leaf.
 
 ## Main definitions
 
-* `TauCeti.PlaneTree.leafCount`: the number of leaves of a plane tree.
 * `TauCeti.PlaneTree.IsSTree S`: the predicate on plane trees of being an `S`-tree.
 * `TauCeti.PlaneTree.sTrees S n m`: the set of unlabelled plane `S`-trees with `n` vertices and `m`
   leaves.
@@ -33,8 +32,8 @@ number of vertices: if `1 ∈ S`, every path is a plane `S`-tree with one leaf.
 
 ## Main results
 
-* `TauCeti.PlaneTree.finite_setOf_size_eq` and `TauCeti.PlaneTree.finite_sTrees`: finitely many
-  plane trees have `n` vertices.
+* `TauCeti.PlaneTree.finite_sTrees`: there are finitely many unlabelled plane `S`-trees with `n`
+  vertices and `m` leaves.
 * `TauCeti.PlaneTree.bijOn_degrees_sTrees`: the depth-first word is a bijection from `sTrees S n m`
   onto `sCodes S n m`. Its inverse is the decoder `List.toPlaneForest`
   (`TauCeti.PlaneTree.exists_mem_sTrees_toPlaneForest_eq`).
@@ -50,47 +49,6 @@ public section
 namespace TauCeti.PlaneTree
 
 variable {α : Type*} {S T : Set ℕ} {n m : ℕ}
-
-/-! ### Leaves -/
-
-/-- The number of leaves of a plane tree: the number of its vertices without children. -/
-def leafCount (t : PlaneTree α) : ℕ :=
-  t.degrees.count 0
-
-/-- The leaves of a tree are the letters `0` of its depth-first word. -/
-theorem leafCount_def (t : PlaneTree α) : t.leafCount = t.degrees.count 0 := by
-  rw [leafCount]
-
-/-- The leaves of a forest are the letters `0` of its depth-first word. -/
-theorem _root_.TauCeti.PlaneForest.count_zero_degrees_eq_sum (f : PlaneForest α) :
-    (PlaneForest.degrees f).count 0 = (f.map leafCount).sum := by
-  induction f with
-  | nil => simp
-  | cons t f ih => simp [ih, leafCount_def]
-
-@[simp] theorem leafCount_leaf (a : α) : (leaf a).leafCount = 1 := by
-  simp [leafCount_def]
-
-/-- The leaves of a tree whose root has children are those of the subtrees of the children. -/
-@[simp] theorem leafCount_node_of_ne_nil (a : α) {ts : PlaneForest α} (h : ts ≠ []) :
-    (node a ts).leafCount = (ts.map leafCount).sum := by
-  rw [leafCount_def, degrees_node, List.count_cons_of_ne (by simpa using h),
-    PlaneForest.count_zero_degrees_eq_sum]
-
-/-- Every plane tree has a leaf. -/
-theorem leafCount_pos (t : PlaneTree α) : 0 < t.leafCount := by
-  rw [leafCount_def, List.count_pos_iff, ← t.isForestCode_degrees.dropLast_append_zero]
-  simp
-
-theorem leafCount_le_size (t : PlaneTree α) : t.leafCount ≤ t.size := by
-  rw [leafCount_def, ← length_degrees]
-  exact List.count_le_length
-
-/-- The internal vertices of a tree with `n` vertices and `m` leaves are `n - m` in number. -/
-theorem countP_ne_zero_degrees_add_leafCount (t : PlaneTree α) :
-    t.degrees.countP (· ≠ 0) + t.leafCount = t.size := by
-  rw [leafCount_def, ← length_degrees, List.length_eq_countP_add_countP (· ≠ 0), List.count]
-  simp [beq_eq_decide]
 
 /-! ### Plane `S`-trees -/
 
@@ -133,11 +91,7 @@ def sTrees (S : Set ℕ) (n m : ℕ) : Set (PlaneTree Unit) :=
     t ∈ sTrees S n m ↔ t.IsSTree S ∧ t.size = n ∧ t.leafCount = m := by
   rw [sTrees, Set.mem_ofPred_eq]
 
-/-- There are finitely many unlabelled plane trees with `n` vertices. -/
-theorem finite_setOf_size_eq (n : ℕ) : {t : PlaneTree Unit | t.size = n}.Finite := by
-  have h : {t : PlaneTree Unit | t.size ≤ n}.Finite := Set.finite_coe_iff.1 (finite_size_le n)
-  exact h.subset <| Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_eq
-
+/-- There are finitely many unlabelled plane `S`-trees with `n` vertices and `m` leaves. -/
 theorem finite_sTrees (S : Set ℕ) (n m : ℕ) : (sTrees S n m).Finite :=
   (finite_setOf_size_eq n).subset fun _ h ↦ (mem_sTrees_iff.1 h).2.1
 

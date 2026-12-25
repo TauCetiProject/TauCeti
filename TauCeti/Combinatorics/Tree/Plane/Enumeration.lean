@@ -49,6 +49,7 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
 * `TauCeti.PlaneTree.finite_size_le`: there are finitely many plane trees with at most `n` vertices.
+* `TauCeti.PlaneTree.finite_setOf_size_eq`: there are finitely many plane trees with `n` vertices.
 * `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: for
   rotation-closed `P`, `n` times the number of forests of `r` trees with `n` vertices whose
   degrees satisfy `P` equals `r` times the number of words `w` of length `n` with `w.sum + r = n`
@@ -122,6 +123,11 @@ instance finite_size_le (n : ℕ) : Finite {t : PlaneTree Unit // t.size ≤ n} 
   rw [h]
   refine (Set.finite_Icc 1 n).biUnion fun k hk ↦ Set.finite_coe_iff.1 ?_
   exact Nat.finite_of_card_ne_zero (card_planeTree_size hk.1 ▸ (Nat.catalan_pos _).ne')
+
+/-- There are finitely many unlabelled plane trees with `n` vertices. -/
+theorem finite_setOf_size_eq (n : ℕ) : {t : PlaneTree Unit | t.size = n}.Finite := by
+  have h : {t : PlaneTree Unit | t.size ≤ n}.Finite := Set.finite_coe_iff.1 (finite_size_le n)
+  exact h.subset <| Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_eq
 
 end TauCeti.PlaneTree
 

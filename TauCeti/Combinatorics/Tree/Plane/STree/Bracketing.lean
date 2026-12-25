@@ -164,6 +164,31 @@ theorem IsSTree.isSBracketing_bracketing {t : PlaneTree α} (h : t.IsSTree S) :
       refine .wrap _ (by simpa using hS.resolve_left hts) (by simpa [List.length_pos_iff]) ?_
       simpa using fun t ht ↦ ih t ht (h t ht)
 
+/-- The bracketings of the trees of a forest are bracketings for the set of all natural numbers. -/
+private theorem forall_mem_map_bracketing_isSBracketing_univ (f : PlaneForest α) :
+    ∀ w ∈ f.map bracketing, w ∈ {w | IsSBracketing Set.univ w} := by
+  simpa using fun t _ ↦ (isSTree_univ t).isSBracketing_bracketing
+
+/-- A tree has an `S`-bracketing exactly when it is an `S`-tree. -/
+@[simp] theorem isSBracketing_bracketing_iff {t : PlaneTree α} :
+    IsSBracketing S t.bracketing ↔ t.IsSTree S := by
+  refine ⟨fun h ↦ ?_, IsSTree.isSBracketing_bracketing⟩
+  induction t with
+  | step a ts ih =>
+    obtain rfl | hts := eq_or_ne ts []
+    · simp [← leaf_def]
+    rw [bracketing_node_of_ne_nil a hts] at h
+    generalize hw : lp :: (ts.map bracketing).flatten ++ [rp] = w at h
+    cases h with
+    | letter => simp at hw
+    | wrap ws hS _ h =>
+      obtain rfl : ts.map bracketing = ws :=
+        isUniquelyDecodable_setOf_isSBracketing Set.univ _ _
+          (forall_mem_map_bracketing_isSBracketing_univ ts) (fun w hw ↦ (h w hw).mono S.subset_univ)
+          (by simpa using hw)
+      exact isSTree_node_iff.2 ⟨.inr (by simpa using hS),
+        fun t ht ↦ ih t ht (h _ (List.mem_map_of_mem ht))⟩
+
 /-- The letters `x` of the bracketing of a tree are its leaves. -/
 @[simp] theorem count_x_bracketing (t : PlaneTree α) : t.bracketing.count x = t.leafCount := by
   induction t with
@@ -197,11 +222,10 @@ theorem bracketing_injective :
     · rfl
     · simp [← leaf_def, bracketing_node_of_ne_nil b hus] at h
     · simp [← leaf_def, bracketing_node_of_ne_nil a hts] at h
-    · have key (vs : PlaneForest Unit) :
-          ∀ w ∈ vs.map bracketing, w ∈ {w | IsSBracketing Set.univ w} := by
-        simpa using fun t _ ↦ (isSTree_univ t).isSBracketing_bracketing
-      rw [bracketing_node_of_ne_nil a hts, bracketing_node_of_ne_nil b hus] at h
-      have h := isUniquelyDecodable_setOf_isSBracketing _ _ _ (key ts) (key us) (by simpa using h)
+    · rw [bracketing_node_of_ne_nil a hts, bracketing_node_of_ne_nil b hus] at h
+      have h := isUniquelyDecodable_setOf_isSBracketing _ _ _
+        (forall_mem_map_bracketing_isSBracketing_univ ts)
+        (forall_mem_map_bracketing_isSBracketing_univ us) (by simpa using h)
       have hlen : ts.length = us.length := by simpa using congrArg List.length h
       congr 1
       refine List.ext_getElem hlen fun i hi hi' ↦ ih _ (List.getElem_mem hi) ?_
@@ -224,12 +248,6 @@ theorem _root_.TauCeti.isSBracketing_iff_exists {w : List BracketLetter} :
       simpa [hS] using fun w hw ↦ (hf w hw).1
   · rintro ⟨t, ht, rfl⟩
     exact ht.isSBracketing_bracketing
-
-/-- An unlabelled tree has an `S`-bracketing exactly when it is an `S`-tree. -/
-@[simp] theorem isSBracketing_bracketing_iff {t : PlaneTree Unit} :
-    IsSBracketing S t.bracketing ↔ t.IsSTree S := by
-  rw [isSBracketing_iff_exists]
-  exact ⟨fun ⟨s, hs, h⟩ ↦ bracketing_injective h ▸ hs, fun h ↦ ⟨t, h, rfl⟩⟩
 
 /-- **Bracketings of plane `S`-trees.** Bracketing is a bijection from the plane `S`-trees with `n`
 vertices and `m` leaves onto the `S`-bracketings with `m` letters `x` in which the number of letters
