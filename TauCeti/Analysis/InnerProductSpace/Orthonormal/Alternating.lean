@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
@@ -189,10 +190,11 @@ theorem apply_vecCons_eq_inner_sum {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddC
   have hL (w : E) : L w = f ![t, w] := by
     rw [MultilinearMap.toLinearMap_apply]
     exact congrArg f (by ext i; fin_cases i <;> rfl)
-  rw [← hL u]
-  conv_lhs => rw [← b.sum_repr' u]
-  simp_rw [map_sum, map_smul, hL]
-  simp [sum_inner, inner_smul_left, mul_comm]
+  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  have h := InnerProductSpace.toDual_symm_eq_sum (LinearMap.toContinuousLinearMap L) b
+  simp only [LinearMap.coe_toContinuousLinearMap', hL] at h
+  rw [← h, InnerProductSpace.toDual_symm_apply, LinearMap.coe_toContinuousLinearMap', hL]
 
 end AlternatingMap
 

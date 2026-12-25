@@ -240,6 +240,22 @@ private theorem integral_inner_clifford_sum_curvatureTensor_eq {ι : Type*} [Fin
 
 include hc hskew hcomp hcov hcl hTs hTpar hT1 hσ hσc hF hR hq
 
+/-- **The energy identity with its curvature term evaluated.** Under the curvature equation,
+`∫ ‖D σ‖² = ∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖² + 2 ∫_M ⟨ds ∧ ι_T F, F⁺⟩ vol`, where `ds = ⟪T, ·⟫`. -/
+private theorem integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm
+    {ds : RoughForm I M ℝ 1} (hds : ∀ x, ds x =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x))) :
+    ∫ x, ‖cov.diracOperator c σ x‖ ^ 2 ∂riemannianVolume I M =
+      ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
+        ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M +
+        2 * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2
+          ((ds.wedge (RoughForm.interior T F.val)) x) ((SmoothForm.selfDualPart o F).val x) •
+            riemannianVolumeForm o x) := by
+  rw [IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor hc hskew hcomp hcov
+      hcl hTs hTpar hT1 hσ hσc fun x ↦ (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex
+        (finCongr (TauCeti.finrank_tangentSpace (I := I) x)),
+    integral_inner_clifford_sum_curvatureTensor_eq hTs o hF hR hq _ hds]
+
 /-- **The integrated energy identity of the unperturbed Seiberg–Witten equations on a product.**
 Let `∇` be a Dirac connection on a Clifford module bundle over an oriented Riemannian four-manifold
 with a parallel unit field `T`, and let `F` be a compactly supported smooth two-form. Let the
@@ -265,10 +281,8 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
       (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) := by
     simpa only [formMetric_inner] using (formMetric I M 1).hasCompactSupport_inner
       (.inl (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
-  rw [IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor hc hskew hcomp hcov
-      hcl hTs hTpar hT1 hσ hσc fun x ↦
-        (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr (n := Module.finrank ℝ E) rfl),
-    integral_inner_clifford_sum_curvatureTensor_eq hTs o hF hR hq _ fun _ ↦ rfl,
+  rw [integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm hc hskew hcomp hcov hcl hTs
+      hTpar hT1 hσ hσc o hF hR hq fun _ ↦ rfl,
     SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT1 hTs
       (fun _ ↦ rfl) hF,
     integralTopForm_smul_riemannianVolumeForm o hι hιc]
@@ -283,10 +297,8 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_z
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
   -- With `D σ = 0`, the curvature term is `-(∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖²) ≤ 0`.
-  have h := IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor hc hskew hcomp
-    hcov hcl hTs hTpar hT1 hσ hσc fun x ↦
-        (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr (n := Module.finrank ℝ E) rfl)
-  rw [integral_inner_clifford_sum_curvatureTensor_eq hTs o hF hR hq _ fun _ ↦ rfl] at h
+  have h := integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm hc hskew hcomp hcov hcl
+    hTs hTpar hT1 hσ hσc o hF hR hq fun _ ↦ rfl
   simp only [hD, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     integral_zero] at h
   have h₁ : 0 ≤ ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M :=

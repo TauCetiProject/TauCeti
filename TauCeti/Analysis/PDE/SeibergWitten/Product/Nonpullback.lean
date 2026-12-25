@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Product.DiracEnergy
 public import TauCeti.Analysis.PDE.SeibergWitten.Product.Torsor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Pairing
-import TauCeti.Geometry.Manifold.Instances.AddCircle.Tangent
+import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
 # No unperturbed Seiberg–Witten solutions on `(ℝ / pℤ) × Y` for nonpullback `Spinᶜ` structures
@@ -51,9 +51,10 @@ with curvature vanishing along `∂ₛ` is assumed to exist.
   `(ℝ / pℤ) × Y`, the first Chern class of the determinant line of a solution is pulled back from
   `Y`.
 * `TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range`: if that class is not pulled
-  back from `Y`, no section satisfying the curvature equation solves the Dirac equation.
+  back from `Y`, no section `σ` satisfying the curvature equation and the curvature identity
+  `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` solves the Dirac equation.
 * `TauCeti.SeibergWitten.exists_equiv_pullback_snd_of_diracOperator_eq_zero`: the `Spinᶜ` structure
-  of a solution is isomorphic to one pulled back from `Y`.
+  of a solution satisfying the same curvature identity is isomorphic to one pulled back from `Y`.
 
 ## References
 
@@ -149,20 +150,6 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
   [IsManifold I ∞ Y] {p : ℝ} [Fact (0 < p)]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space Y] [CompactSpace Y] in
-/-- The unit vector field of the circle factor is smooth. -/
-private theorem contMDiff_of_eq_one_zero
-    {T : Π x : AddCircle p × Y, TangentSpace (𝓘(ℝ).prod I) x}
-    (hT : ∀ x, T x = ((1 : ℝ), (0 : E))) :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞ (T% T) := by
-  have h₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ).tangent ∞
-      (fun x : AddCircle p × Y ↦ (⟨x.1, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) (AddCircle p))) :=
-    AddCircle.contMDiff_totalSpace_mk_iff.2 ⟨contMDiff_fst, contMDiff_const⟩
-  refine (contMDiff_equivTangentBundleProd_symm.comp
-    (h₁.prodMk ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd))).congr fun x ↦ ?_
-  rw [hT]
-  rfl
-
 variable [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
   [IsContMDiffRiemannianBundle (𝓘(ℝ).prod I) ∞ (ℝ × E)
     (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
@@ -229,9 +216,10 @@ attribute [local instance 1100] ModuleCat.instLinear in
 `Y` be closed and path-connected, with `(ℝ / pℤ) × Y` an oriented four-manifold, with a Riemannian
 metric for which the unit field `∂ₛ` of the circle factor is parallel. Let `(U, J_U)` be a Hermitian
 line over `(ℝ / pℤ) × Y`, oriented by `oU` as a complex line, with `∫ f₀ ∧ f₀ ≥ 0` for the real
-curvature form `f₀` of some unitary connection. If a section `σ` of a Clifford module bundle and a
-unitary connection on `U` with real curvature form `F` solve the unperturbed Seiberg–Witten
-equations, as in `TauCeti.SeibergWitten.`
+curvature form `f₀` of some unitary connection. Let `F` be the real curvature form of any unitary
+connection on `U`, `∇` a Dirac connection on a Clifford module bundle and `σ` a smooth section with
+`R(∂ₛ, v) σ = (1 / 2) F(∂ₛ, v) J σ` for the curvature `R` of `∇`. If `σ` and `F` satisfy the
+curvature equation and `D σ = 0`, as in `TauCeti.SeibergWitten.`
 `interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`, then the first Chern class of `U` is
 pulled back from `Y` along the projection, two-torsion included. -/
 theorem uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero
@@ -244,16 +232,22 @@ theorem uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_ze
   open IsHermitianLine in
   uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
     hU oU hJU <| funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero
-      hc hskew hcomp hcov hcl (contMDiff_of_eq_one_zero hT) hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD
+      hc hskew hcomp hcov hcl
+      ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
+        congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
+      hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **No unperturbed Seiberg–Witten solutions for a determinant class that is not pulled back.** Let
 `(U, J_U)` be a Hermitian line over `(ℝ / pℤ) × Y` with `∫ f₀ ∧ f₀ ≥ 0`, as in
 `TauCeti.SeibergWitten.`
 `uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero`, whose first Chern
-class is not pulled back from `Y`. Then for every unitary connection on `U`, a section `σ`
-satisfying the unperturbed curvature equation does not solve the Dirac equation: `D σ` is nonzero at
-some point. -/
+class is not pulled back from `Y`. Let `F` be the real curvature form of any unitary connection on
+`U`, `∇` a Dirac connection on a Clifford module bundle and `σ` a smooth section with
+`R(∂ₛ, v) σ = (1 / 2) F(∂ₛ, v) J σ` for the curvature `R` of `∇`. If `σ` and `F` satisfy the
+unperturbed curvature equation, then `σ` does not solve the Dirac equation of `∇`: `D σ` is nonzero
+at some point. The curvature identity is the only link between `∇` and the connection on `U`, and
+cannot be omitted. -/
 theorem exists_diracOperator_ne_zero_of_notMem_range [PathConnectedSpace Y]
     (h : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
         (oU.eulerClass hU.finrank_eq_two) ∉
@@ -268,12 +262,16 @@ theorem exists_diracOperator_ne_zero_of_notMem_range [PathConnectedSpace Y]
 /-- **The `Spinᶜ` structure of an unperturbed Seiberg–Witten solution is pulled back from `Y`.** Let
 `s` be a `Spinᶜ` structure on a vector bundle `W` over `Y`, and `t` a `Spinᶜ` structure on `pr₂^* W`
 inducing the pulled-back orientation, whose first Chern class is that of the Hermitian line
-`(U, J_U)` with `∫ f₀ ∧ f₀ ≥ 0`. If a section of a Clifford module bundle and a unitary connection
-on `U` solve the unperturbed Seiberg–Witten equations, as in `TauCeti.SeibergWitten.`
+`(U, J_U)` with `∫ f₀ ∧ f₀ ≥ 0`. Let `F` be the real curvature form of any unitary connection on
+`U`, `∇` a Dirac connection on a Clifford module bundle and `σ` a smooth section with
+`R(∂ₛ, v) σ = (1 / 2) F(∂ₛ, v) J σ` for the curvature `R` of `∇`. If `σ` and `F` satisfy the
+curvature equation and `D σ = 0`, as in `TauCeti.SeibergWitten.`
 `interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`, then `t` is isomorphic to the
-pullback of a `Spinᶜ` structure on `W`. For the spinor bundle and the determinant line of `t`
-itself, this says that the unperturbed equations of a structure that is not pulled back have no
-solution. -/
+pullback of a `Spinᶜ` structure on `W`.
+
+Suppose that the spin connection on the spinor bundle of `t` satisfies this curvature identity for
+the determinant line of `t`, which is not proved here. Then the unperturbed equations of a structure
+`t` that is not pulled back have no smooth solution. -/
 theorem exists_equiv_pullback_snd_of_diracOperator_eq_zero [PathConnectedSpace Y]
     {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K] {n : ℕ} [NeZero n]
     {W : Y → Type} [∀ y, NormedAddCommGroup (W y)] [∀ y, InnerProductSpace ℝ (W y)]
@@ -290,7 +288,9 @@ theorem exists_equiv_pullback_snd_of_diracOperator_eq_zero [PathConnectedSpace Y
   have : SecondCountableTopology Y := ChartedSpace.secondCountable_of_sigmaCompact H Y
   SpinCStructure.exists_equiv_pullback_snd_of_interior_eq_zero I s t oW hst hU oU hJU
     (funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero hc hskew hcomp hcov hcl
-      (contMDiff_of_eq_one_zero hT) hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD) ht
+      ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
+        congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
+      hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD) ht
 
 end Product
 

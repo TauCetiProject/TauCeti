@@ -25,6 +25,8 @@ de Rham integration theory.
 
 ## Main results
 
+* `CovariantDerivative.IsHermitianLine.lineCurvatureForm_sub_mem_exactForms`: the curvature forms
+  of any two unitary connections differ by an exact form.
 * `CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_eq`:
   `∫_M f' ∧ ζ = ∫_M f ∧ ζ` for the curvature forms of any two unitary connections.
 * `CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_self_eq`:
@@ -53,11 +55,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ContMDiffCovariantDerivative cov' ∞] {J : Π x : M, V x →L[ℝ] V x} {l : ℕ}
 
 omit [BoundarylessManifold I M] [SigmaCompactSpace M] in
-/-- The curvature forms of two unitary connections on a Hermitian line differ by an exact form, the
-exterior derivative of their difference form. -/
-private theorem sub_mem_exactForms (hL : cov.IsHermitianLine J) (hL' : cov'.IsHermitianLine J)
-    {f f' : SmoothForm I M ℝ 2} (hf : f.val = cov.lineCurvatureForm J)
-    (hf' : f'.val = cov'.lineCurvatureForm J) : f' - f ∈ exactForms I M 2 := by
+/-- **The de Rham class of the curvature form does not depend on the unitary connection**: the
+curvature forms `f` and `f'` of two unitary connections on a Hermitian line differ by an exact form,
+the exterior derivative of their difference form. -/
+theorem lineCurvatureForm_sub_mem_exactForms (hL : cov.IsHermitianLine J)
+    (hL' : cov'.IsHermitianLine J) {f f' : SmoothForm I M ℝ 2}
+    (hf : f.val = cov.lineCurvatureForm J) (hf' : f'.val = cov'.lineCurvatureForm J) :
+    f' - f ∈ exactForms I M 2 := by
   let θ : SmoothForm I M ℝ 1 :=
     ⟨_, (hL'.isSmoothForm_lineDifferenceForm hL).mem_smoothBundleForms⟩
   rw [exactForms_succ]
@@ -77,7 +81,7 @@ theorem integralTopForm_lineCurvatureForm_wedge_eq (hL : cov.IsHermitianLine J)
   let f' : SmoothForm I M ℝ 2 := ⟨_, hL'.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
   let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
   exact integralTopForm_wedge_eq_of_sub_mem_exactForms o
-    (sub_mem_exactForms hL hL' rfl rfl : f' - f ∈ exactForms I M 2) hζ
+    (lineCurvatureForm_sub_mem_exactForms hL hL' rfl rfl : f' - f ∈ exactForms I M 2) hζ
 
 /-- **The self-pairing of the curvature form does not depend on the unitary connection**: on a
 closed oriented four-manifold, the curvature forms `f` and `f'` of two unitary connections on a
@@ -92,6 +96,7 @@ theorem integralTopForm_lineCurvatureForm_wedge_self_eq [CompactSpace M]
   exact integralTopForm_wedge_self_eq_of_sub_mem_exactForms o (φ := f) (ψ := f')
     ((mem_compactlySupportedClosedForms I).2 ⟨by simp [compactlySupportedForms_eq_top],
       (mem_closedForms I _).2 hL.mextDeriv_lineCurvatureForm⟩)
-    (by simp [compactlySupportedForms_eq_top]) (sub_mem_exactForms hL hL' rfl rfl)
+    (by simp [compactlySupportedForms_eq_top])
+    (lineCurvatureForm_sub_mem_exactForms hL hL' rfl rfl)
 
 end CovariantDerivative.IsHermitianLine

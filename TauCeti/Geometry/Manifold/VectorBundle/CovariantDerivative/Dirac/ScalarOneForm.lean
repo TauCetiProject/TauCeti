@@ -70,8 +70,8 @@ each tangent space, the curvature term of the energy identity splits as
 `c(T) ∑ᵢ c(eᵢ) R'(T, eᵢ) σ = c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ + c(T) c(a) J σ`,  `a = ∑ᵢ dθ(T, eᵢ) eᵢ`.
 
 The vector `a` is the metric dual of the contraction `ι_T dθ`. When the curvature of `∇`
-vanishes along `T`, as on a Riemannian product `S¹ × Y` with `T = ∂ₛ`, only the twisting term
-remains, and for every compactly supported smooth section `σ`
+vanishes along `T`, as on a Riemannian product `S¹ × Y` with `T = ∂ₛ` when `V` and `∇` are pulled
+back from `Y`, only the twisting term remains, and for every compactly supported smooth section `σ`
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV + ∫ ⟪σ, c(T) c(a) J σ⟫ dV`
 
@@ -368,7 +368,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
 the hypotheses of
 `IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum`, if the
 curvature `R^∇(T, v) σ` of `∇` vanishes for every `v`, as on a Riemannian product `S¹ × Y` with
-`T = ∂ₛ`, then
+`T = ∂ₛ` when `V` and `∇` are pulled back from `Y`, then
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV + ∫ ⟪σ, c(T) c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ⟫ dV`
 
