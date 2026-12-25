@@ -97,10 +97,8 @@ theorem absNorm_colon_range_eq_finprod_normAbs_pow (A : ι → K) :
   have hsupp : (fun v : HeightOneSpectrum (𝓞 K) ↦
       max (⨆ i, GlobalNumberFields.normAbs (Sum.inl v) (A i)) 1).HasFiniteMulSupport := by
     have hx : (fun o : Option ι ↦ o.elim 1 A) ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
-    refine ((FinitePlace.hasFiniteMulSupport_iSup hx).comp_of_injective
-      FinitePlace.mk_injective).of_eq_one_iff fun v ↦ ?_
-    rw [Function.comp_apply, iSup_option_elim_eq_max, ← hpow,
-      pow_eq_one_iff_of_nonneg (le_max_of_le_right zero_le_one) Module.finrank_pos.ne']
+    simpa only [Function.comp_def, iSup_option_elim_eq_max] using
+      (GlobalNumberFields.hasFiniteMulSupport_iSup_normAbs hx).comp_of_injective Sum.inl_injective
   rw [absNorm_colon_range_eq_finprod, ← FinitePlace.finprod_comp_mk, finprod_pow hsupp]
   exact finprod_congr fun v ↦ (hpow v).symm
 

@@ -17,12 +17,22 @@ ideal `(t)`, a matrix with entries in `A` can only shrink it, and so an element 
 not change it. Over a Dedekind domain, the ideal `𝔟` spanned by a nonzero `v ∈ K²` is invertible,
 which gives a Bézout identity `1 = a₀ v₀ + a₁ v₁` with coefficients in `𝔟⁻¹`.
 
+The inverse of a nonzero `spanFinset A s f` consists of the `x ∈ K` with `x * f i ∈ A` for every
+`i ∈ s`. In particular, the inverse of the fractional ideal spanned by `1` and the `f i` is the
+ideal of common denominators of the `f i`, the colon ideal
+`(1 : Submodule A K).colon (Set.range f)`.
+
 ## Main results
 
 * `FractionalIdeal.spanFinset_smul`: rescaling a family of generators rescales the fractional
   ideal they span.
 * `FractionalIdeal.spanFinset_univ_map_smul`: an element of `GL(ι, A)` does not change the
   fractional ideal spanned by the coordinates of a vector.
+* `FractionalIdeal.mem_inv_spanFinset_iff`: `x` lies in the inverse of a nonzero `spanFinset A s f`
+  exactly when `x * f i ∈ A` for every `i ∈ s`.
+* `FractionalIdeal.coeIdeal_colon_range_eq_inv_spanFinset`: the colon ideal
+  `(1 : Submodule A K).colon (Set.range f)` is the inverse of the fractional ideal spanned by `1`
+  and the `f i`.
 * `FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one`: the Bézout identity over the fractional
   ideal spanned by a nonzero vector of `K²`.
 -/
@@ -85,8 +95,8 @@ theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g :
         rw [smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
     _ ≤ _ := key _ _
 
-/-- An element lies in the inverse of the fractional ideal spanned by a family exactly when its
-product with every member of the family is integral. -/
+/-- If the fractional ideal spanned by the `f i` for `i ∈ s` is nonzero, `x` lies in its inverse
+exactly when `x * f i` lies in `A` for every `i ∈ s`. -/
 theorem mem_inv_spanFinset_iff [IsDomain A] {ι : Type*} {s : Finset ι} {f : ι → K}
     (hf : spanFinset A s f ≠ 0) {x : K} :
     x ∈ (spanFinset A s f)⁻¹ ↔ ∀ i ∈ s, x * f i ∈ (1 : FractionalIdeal A⁰ K) := by
