@@ -53,9 +53,9 @@ embeds in the coordinate ring of two copies of `U⁻ × T × U`, which is the te
 `MvPolynomial.injective_lift_awayRenameInl_awayRenameInr`): both factors are torsion free, hence
 flat, over `ℤ`.
 
-What is not proved here is that the big cell is open in `G_D` with `U⁻ × T × U ≅ Ω`, that is, that
-the localization of `O(G_D)` at the leading weight-block minors is all of the coordinate ring of
-`U⁻ × T × U`.
+That the big cell is moreover open in `G_D`, that is, that the localization of `O(G_D)` at the
+leading weight-block minors is all of the coordinate ring of `U⁻ × T × U`, is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Parametrization`.
 
 ## Main definitions
 
@@ -172,6 +172,21 @@ theorem BigCellCoordinateRing.ringHom_ext {A : Type*} [CommRing A]
   · rintro (γ | i)
     · simpa only [bigCellRootCoordinate_def, RingHom.comp_apply] using hroot γ
     · simpa only [coe_bigCellTorusCoordinate, RingHom.comp_apply] using htorus i
+
+/-- A subring of the coordinate ring of the big cell that contains the root coordinates, the torus
+coordinates and the inverses of the torus coordinates is the whole ring. -/
+theorem BigCellCoordinateRing.subring_eq_top {S : Subring t.BigCellCoordinateRing}
+    (hroot : ∀ γ, t.bigCellRootCoordinate γ ∈ S)
+    (htorus : ∀ i, (t.bigCellTorusCoordinate i : t.BigCellCoordinateRing) ∈ S)
+    (htorus_inv : ∀ i, ((t.bigCellTorusCoordinate i)⁻¹ : t.BigCellCoordinateRingˣ).val ∈ S) :
+    S = ⊤ := by
+  -- Evaluation of the coordinates in `S` is a section of the inclusion of `S`.
+  let g : t.BigCellCoordinateRing →+* S := bigCellCoordinateRingLift (fun γ => ⟨_, hroot γ⟩)
+    fun i => ⟨⟨_, htorus i⟩, ⟨_, htorus_inv i⟩, Subtype.ext (Units.mul_inv _),
+      Subtype.ext (Units.inv_mul _)⟩
+  have hg : S.subtype.comp g = RingHom.id _ :=
+    ringHom_ext (fun γ => by simp [g]) fun i => by simp [g]
+  exact eq_top_iff.mpr fun x _ => (DFunLike.congr_fun hg x).subst (motive := (· ∈ S)) (g x).property
 
 /-- A ring homomorphism out of the coordinate ring of the big cell is the evaluation of the
 coordinates at its values on them. -/
