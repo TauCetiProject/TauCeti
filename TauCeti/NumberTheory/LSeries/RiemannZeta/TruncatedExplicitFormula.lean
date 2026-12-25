@@ -26,7 +26,7 @@ transferred to the real cutoff in
 `TauCeti.exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le` to handle the jump
 directly, avoiding a distance to the nearest prime power and a half-weight convention.
 
-`TauCeti.exists_norm_integral_riemannZeta_perron_div_sub_residue_le` keeps the zeros
+`TauCeti.exists_norm_riemannZetaPerronIntegral_sub_residue_le` keeps the zeros
 through height `T` but integrates up to a safe height `H ∈ [T, T + 1]`. Since `H` may
 exceed `x`, we apply Perron inversion at `T`. The bound
 `TauCeti.norm_riemannZetaPerronIntegral_sub_le` controls the two short vertical segments
@@ -134,7 +134,7 @@ theorem chebyshevPsi_explicitFormula :
             ((Real.log (2 * π) : ℝ) : ℂ) - ((Real.log (1 - x ^ (-2 : ℤ)) / 2 : ℝ) : ℂ))‖ ≤
         C * x * Real.log x ^ 2 / T := by
   obtain ⟨C, hprime⟩ := exists_norm_riemannZetaPerronIntegral_sub_psi_le
-  obtain ⟨D, hD, hcontour⟩ := exists_norm_integral_riemannZeta_perron_div_sub_residue_le
+  obtain ⟨D, hD, hcontour⟩ := exists_norm_riemannZetaPerronIntegral_sub_residue_le
   refine ⟨C + (24 * Real.exp 1 + 4) * D, ?_⟩
   intro x T hT hTx
   have hT₀ : 0 < T := by linarith

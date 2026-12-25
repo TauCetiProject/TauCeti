@@ -61,7 +61,8 @@ Parametrizing by the imaginary part cancels the `i` in the factor `1/(2πi)`. -/
 noncomputable def riemannZetaPerronIntegral (x c T : ℝ) : ℂ :=
   (∫ t in -T..T, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ)
 
-/-- The vertical integral in the normalization used by the residue formula. -/
+/-- Defining equation: `riemannZetaPerronIntegral x c T` is `(2π)⁻¹` times the integral over `-T..T`
+of the zeta Perron integrand on `Re s = c`. -/
 theorem riemannZetaPerronIntegral_def (x c T : ℝ) :
     riemannZetaPerronIntegral x c T =
       (∫ t in -T..T, riemannZetaPerronIntegrand x (c + t * I)) / (2 * π : ℂ) := (rfl)
@@ -71,7 +72,7 @@ theorem riemannZetaPerronIntegral_def (x c T : ℝ) :
     riemannZetaPerronIntegral x c 0 = 0 := by
   simp [riemannZetaPerronIntegral_def]
 
-/-- At cutoff zero the Perron kernel vanishes along the whole segment. -/
+/-- At cutoff `x = 0` the normalized zeta Perron integral is zero, for every abscissa and height. -/
 @[simp] theorem riemannZetaPerronIntegral_zero (c T : ℝ) :
     riemannZetaPerronIntegral 0 c T = 0 := by
   simp [riemannZetaPerronIntegral_def, riemannZetaPerronIntegrand_add_mul_I]
