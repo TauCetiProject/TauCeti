@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
+public import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -55,8 +56,6 @@ total variation of a function and the perimeter of a set are suprema of the pair
   almost everywhere on `Ω`.
 * `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
 * `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
-* `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
-  `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
   `div (e^{−W} φ) = (div φ − DW φ) e^{−W}`.
 * `TauCeti.exists_testFunction_sum_smul_comp_add`: weighting translates of a test vector field
@@ -239,21 +238,6 @@ theorem divergenceCLM_translateTestFunction (hVO : MapsTo (· + h) V Ω) (φ : �
       translateTestFunction hVO (divergenceCLM φ) := by
   ext y
   simp only [divergenceCLM_apply, fderiv_translateTestFunction, translateTestFunction_apply]
-
-/-- **The divergence in Euclidean coordinates**: the trace of the derivative of a map
-`f : ℝⁿ → ℝⁿ` is `∑ⱼ ∂ⱼ fⱼ`, the sum of the derivatives of its coordinates in the coordinate
-directions. -/
-theorem trace_fderiv_eq_sum_fderiv_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {x : EuclideanSpace ℝ ι}
-    (hf : DifferentiableAt ℝ f x) :
-    LinearMap.trace ℝ _ (fderiv ℝ f x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) =
-      ∑ j, fderiv ℝ (fun y ↦ f y j) x (EuclideanSpace.single j 1) := by
-  rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun ι ℝ)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hd : HasFDerivAt (fun y ↦ f y j) ((EuclideanSpace.proj j).comp (fderiv ℝ f x)) x :=
-    (EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hf.hasFDerivAt
-  rw [hd.fderiv]
-  simp [EuclideanSpace.inner_single_left]
 
 open scoped Gradient InnerProductSpace in
 /-- On `Ω`, the divergence of `φ b` is `φ div b + ⟪∇φ, b⟫`. -/

@@ -13,16 +13,16 @@ import TauCeti.Topology.Algebra.Module.Trace
 /-!
 # Integration by parts on a simplex
 
-Let `K` be an `n`-simplex spanning a real inner product space of dimension `n ≥ 2`, with closed
+Let `K` be an `n`-simplex spanning a real inner product space of dimension `n ≥ 1`, with closed
 facets `Fᵢ` and outward unit facet normals `nᵢ`. For a function `φ` and a vector field `u` that are
 `C¹` near the closed simplex,
 
 `∫_K φ div u + ∫_K Dφ(u) = ∑ᵢ ∫_{Fᵢ} φ ⟪u, nᵢ⟫ dHⁿ⁻¹`
 
-(`Affine.Simplex.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv`). This is the divergence
-theorem on the simplex for the field `φ u`. Consequently the moment `∫_K φ div u` depends on `u`
-only through the facet moments of its normal components against `φ` and the moment `∫_K Dφ(u)`
-(`Affine.Simplex.setIntegral_mul_trace_fderiv_congr`).
+(`Affine.Simplex.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv_eq_sum_setIntegral_mul_inner`).
+This is the divergence theorem on the simplex for the field `φ u`. Consequently the moment
+`∫_K φ div u` depends on `u` only through the facet moments of its normal components against `φ`
+and the moment `∫_K Dφ(u)` (`Affine.Simplex.setIntegral_mul_trace_fderiv_congr`).
 -/
 
 public section
@@ -36,11 +36,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {n : ℕ} [NeZero n] (K : Simplex ℝ E n)
 
 /-- **Integration by parts on a simplex.** Let `K` be an `n`-simplex in a real inner product space
-of dimension `n ≥ 2`. For a function `φ` and a vector field `u` that are `C¹` at every point of the
+of dimension `n ≥ 1`. For a function `φ` and a vector field `u` that are `C¹` at every point of the
 closed simplex, the integral of `φ div u` over the closed simplex, plus that of `Dφ(u)`, is the sum
 over the closed facets of the integrals of `φ ⟪u, nᵢ⟫`, with `nᵢ` the outward unit normal. -/
-theorem setIntegral_mul_trace_fderiv_add_setIntegral_fderiv (hrank : finrank ℝ E = n)
-    (hn : 2 ≤ n) {φ : E → ℝ} {u : E → E} (hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 φ x)
+theorem setIntegral_mul_trace_fderiv_add_setIntegral_fderiv_eq_sum_setIntegral_mul_inner
+    (hrank : finrank ℝ E = n) {φ : E → ℝ} {u : E → E}
+    (hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 φ x)
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     (∫ x in K.closedInterior, φ x * LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E)) +
         ∫ x in K.closedInterior, fderiv ℝ φ x (u x) =
@@ -54,7 +55,7 @@ theorem setIntegral_mul_trace_fderiv_add_setIntegral_fderiv (hrank : finrank ℝ
     ContinuousOn.integrableOn_compact hK fun x hx ↦
       (((hφ x hx).continuousAt_fderiv one_ne_zero).clm_apply
         (hu x hx).continuousAt).continuousWithinAt
-  have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hrank hn
+  have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hrank
     (u := fun x ↦ φ x • u x) fun x hx ↦ (hφ x hx).smul (hu x hx)
   simp only [real_inner_smul_left] at hdiv
   rw [← integral_add h₁ h₂, ← hdiv]
@@ -64,7 +65,7 @@ theorem setIntegral_mul_trace_fderiv_add_setIntegral_fderiv (hrank : finrank ℝ
 
 /-- The moment `∫_K φ div u` of the divergence of a `C¹` field `u` on a simplex `K` is determined by
 the moments of the normal components of `u` against `φ` on the facets and by `∫_K Dφ(u)`. -/
-theorem setIntegral_mul_trace_fderiv_congr (hn : 2 ≤ n) {φ : E → ℝ} {u v : E → E}
+theorem setIntegral_mul_trace_fderiv_congr {φ : E → ℝ} {u v : E → E}
     (hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 φ x)
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x)
     (hv : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 v x)
@@ -83,9 +84,11 @@ theorem setIntegral_mul_trace_fderiv_congr (hn : 2 ≤ n) {φ : E → ℝ} {u v 
     simp [Measure.restrict_eq_zero.2 h0]
   have hrank : finrank ℝ E = n := by
     simpa using (K.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.1 hK).symm
-  have h := K.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv hrank hn hφ hu
-  rw [Finset.sum_congr rfl fun i _ ↦ hfacet i,
-    ← K.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv hrank hn hφ hv, hcell] at h
-  exact add_right_cancel h
+  have hu' := K.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv_eq_sum_setIntegral_mul_inner
+    hrank hφ hu
+  have hv' := K.setIntegral_mul_trace_fderiv_add_setIntegral_fderiv_eq_sum_setIntegral_mul_inner
+    hrank hφ hv
+  rw [Finset.sum_congr rfl fun i _ ↦ hfacet i, ← hv', hcell] at hu'
+  exact add_right_cancel hu'
 
 end Affine.Simplex
