@@ -20,8 +20,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.NondegenerateMetric
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -712,8 +710,9 @@ theorem curvatureTensor_basisAt_repr_eq_riemannOfJet (hy : y ∈ (extChartAt I x
     CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := ∞) (k := ∞)
       e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
   have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
-      (CovariantDerivative.leviCivitaConnection I M) :=
-    g.isLeviCivitaConnection_toNondegenerateMetric (by simp)
+      (CovariantDerivative.leviCivitaConnection I M) := by
+    simpa only [g.leviCivitaConnection_def] using
+      g.isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection (by simp)
   have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
   have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=

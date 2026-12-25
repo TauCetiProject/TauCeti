@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
 public import TauCeti.RepresentationTheory.Continuous.Unitary.InvariantForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Reconstruction
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
 # The Petersson product of algebraic modular forms
@@ -156,34 +157,37 @@ theorem isOpen_rightTranslationStabilizer_of_average (π : ContRepresentation �
   dsimp only
   rw [← h₁, ← h₂, hΦJ _ k hkJ]
 
-/-- **The integration formula.** Let `π` be a finite-dimensional, strongly continuous, irreducible
+/-- **The integration formula.** Let `ρ` be a finite-dimensional, strongly continuous, irreducible
 representation of `G_∞` on `W`, of dimension `d`, and `φ` an algebraic modular form of coefficients
-`π`. Let `Φ` be an automorphic function on `G` of the form `Φ(z, g) = L_g(π(z) c)` for a vector `c`
+`ρ`. Let `Φ` be an automorphic function on `G` of the form `Φ(z, g) = L_g(ρ(z) c)` for a vector `c`
 and linear forms `L_g`, such that `g ↦ L_g(φ(g))` has an open right stabiliser. Then for every
 linear form `ℓ` and every level `K`,
 `∫_{Γ_V \ G} Φ φ_ℓ = ℓ(c) / (d [K₀ : K]) · I_{Γ_{V,f},K}(g ↦ L_g(φ(g)))`, where
-`φ_ℓ(z, g) = ℓ(π(z)⁻¹ φ(g))` and `G_∞` has volume one. -/
-theorem integral_mul_adelicFunction_eq_classIntegral (π : ContRepresentation ℂ H W)
-    (hπ : ∀ w, Continuous fun z ↦ π z w) (hi : π.toRepresentation.IsIrreducible)
+`φ_ℓ(z, g) = ℓ(ρ(z)⁻¹ φ(g))` and `G_∞` has volume one. -/
+theorem integral_mul_adelicFunction_eq_classIntegral (ρ : Representation ℂ H W)
+    (hρ : ∀ w, Continuous fun z ↦ ρ z w) (hi : ρ.IsIrreducible)
     (ℓ : W →ₗ[ℂ] ℂ) (c : W)
-    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep π.toRepresentation)}
-    (hφ : φ ∈ V.algebraicModularForms π.toRepresentation) {Φ : G → ℂ}
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularForms ρ) {Φ : G → ℂ}
     (hΦ : V.IsAutomorphicFunction Φ) {L : Gf → W →ₗ[ℂ] ℂ}
-    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (π (infinitePart E 1 g) c))
+    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (ρ (infinitePart E 1 g) c))
     (hL : IsOpen (rightTranslationStabilizer (fun g ↦ L g (φ.val g)) : Set Gf))
     {K : Subgroup Gf} (hK : IsUnitaryLevel K) :
-    ∫ g, Φ g * adelicFunction π.toRepresentation ℓ φ.val g ∂quotHaar =
+    ∫ g, Φ g * adelicFunction ρ ℓ φ.val g ∂quotHaar =
       ℓ c / (finrank ℂ W * K.relIndex K₀) *
         classIntegral V.finiteRationalPoints K fun g ↦ L g (φ.val g) := by
+  obtain ⟨π, rfl⟩ : ∃ π : ContRepresentation ℂ H W, π.toRepresentation = ρ :=
+    ⟨ρ.toContRepresentation, toContRepresentation_toRepresentation ρ⟩
+  simp only [ContRepresentation.toRepresentation_apply] at hρ hΦL
   -- By Schur orthogonality the Haar average of `w ↦ ℓ(w) c` is `ℓ(c) / d` times the identity.
   obtain ⟨a, ha⟩ : ∃ a : ℂ, a = (finrank ℂ W : ℂ)⁻¹ * ℓ c := ⟨_, rfl⟩
   have h_fun : (fun g ↦ L g ((a • LinearMap.id : W →ₗ[ℂ] W) (φ.val g))) =
       a • fun g ↦ L g (φ.val g) := by
     ext g
     simp
-  have h := V.integral_mul_adelicFunction_eq_classIntegral_of_average π hπ π ℓ c
+  have h := V.integral_mul_adelicFunction_eq_classIntegral_of_average π hρ π ℓ c
     (T := a • LinearMap.id) (fun L' w ↦ by
-      rw [π.integral_mul_eq_finrank_inv_mul hπ hi L' ℓ w c]
+      rw [π.integral_mul_eq_finrank_inv_mul hρ hi L' ℓ w c]
       simp only [LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul, ha]) hφ hΦ hΦL
     (by rw [h_fun]; exact Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ (a • ·)) hL) hK
   rw [h, h_fun, classIntegral_smul, smul_eq_mul, ha]
@@ -193,19 +197,19 @@ theorem integral_mul_adelicFunction_eq_classIntegral (π : ContRepresentation �
 `integral_mul_adelicFunction_eq_classIntegral`, if right translation by the level `K` fixes
 `g ↦ L_g(φ(g))`, then `∫_{Γ_V \ G} Φ φ_ℓ = ℓ(c) / (d [K₀ : K]) · S_{Γ_{V,f},K}(g ↦ L_g(φ(g)))`,
 the class sum weighted by the inverse orders of the groups `Γ_{V,f} ∩ g K g⁻¹`. -/
-theorem integral_mul_adelicFunction_eq_doubleCosetClassSum (π : ContRepresentation ℂ H W)
-    (hπ : ∀ w, Continuous fun z ↦ π z w) (hi : π.toRepresentation.IsIrreducible)
+theorem integral_mul_adelicFunction_eq_doubleCosetClassSum (ρ : Representation ℂ H W)
+    (hρ : ∀ w, Continuous fun z ↦ ρ z w) (hi : ρ.IsIrreducible)
     (ℓ : W →ₗ[ℂ] ℂ) (c : W)
-    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep π.toRepresentation)}
-    (hφ : φ ∈ V.algebraicModularForms π.toRepresentation) {Φ : G → ℂ}
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularForms ρ) {Φ : G → ℂ}
     (hΦ : V.IsAutomorphicFunction Φ) {L : Gf → W →ₗ[ℂ] ℂ}
-    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (π (infinitePart E 1 g) c))
+    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (ρ (infinitePart E 1 g) c))
     {K : Subgroup Gf} (hK : IsUnitaryLevel K)
     (hL : K ≤ rightTranslationStabilizer (fun g ↦ L g (φ.val g))) :
-    ∫ g, Φ g * adelicFunction π.toRepresentation ℓ φ.val g ∂quotHaar =
+    ∫ g, Φ g * adelicFunction ρ ℓ φ.val g ∂quotHaar =
       ℓ c / (finrank ℂ W * K.relIndex K₀) *
         doubleCosetClassSum V.finiteRationalPoints K fun g ↦ L g (φ.val g) := by
-  rw [V.integral_mul_adelicFunction_eq_classIntegral π hπ hi ℓ c hφ hΦ hΦL
+  rw [V.integral_mul_adelicFunction_eq_classIntegral ρ hρ hi ℓ c hφ hΦ hΦL
     (Subgroup.isOpen_mono hL hK.isOpen) hK, classIntegral_eq_doubleCosetClassSum hL]
 
 end Linear
@@ -233,7 +237,9 @@ theorem petersson_adelicFunction_eq_classIntegral (π : ContRepresentation ℂ H
   have h_cont : Continuous (adelicFunction π.toRepresentation (innerSL ℂ u).toLinearMap φ.val) :=
     continuous_adelicFunction _ _ (fun w ↦ (innerSL ℂ u).continuous.comp (hπ w))
       (V.isLocallyConstant_val_of_mem_algebraicModularForms _ hφ)
-  have h := V.integral_mul_adelicFunction_eq_classIntegral π hπ hi (innerSL ℂ v).toLinearMap u hφ'
+  have h := V.integral_mul_adelicFunction_eq_classIntegral π.toRepresentation
+    (by simpa only [ContRepresentation.toRepresentation_apply] using hπ) hi
+    (innerSL ℂ v).toLinearMap u hφ'
     ⟨Complex.continuous_conj.comp h_cont,
       fun γ hγ g ↦ congrArg conj (adelicFunction_rationalPoint_mul _ _ φ.property hγ g)⟩
     (L := fun g ↦ (innerSL ℂ (φ.val g)).toLinearMap)

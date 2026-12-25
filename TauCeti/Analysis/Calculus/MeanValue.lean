@@ -37,16 +37,6 @@ import TauCeti.Topology.MetricSpace.Equicontinuity
 on a continuous real path. This supplies the exact per-cell increments used in the
 finite-variation chain rule, without requiring the path itself to be differentiable.
 
-## A directional mean value inequality
-
-The mean value inequality only needs control of the derivative in the direction of the
-chord being estimated, not an operator norm bound. This is useful on lower-dimensional
-simplices, where derivatives are determined only on tangent directions, and when estimating
-a parametrized map in terms of the size of its geometric chord.
-
-The argument follows Mathlib's `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`,
-using its one-variable mean value inequality along the same line segment.
-
 ## Escaping a superlevel set at bounded speed
 
 Let `w` be a differentiable real function on a real normed space whose derivative has norm at
@@ -175,6 +165,10 @@ satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
 `fderivWithin` when `U ∩ C` has unique derivatives in
 `Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact`).
 
+On a compact convex set, a compact family of maps with a jointly continuous family of
+within-derivatives is Lipschitz with a common constant
+(`Convex.exists_forall_lipschitzOnWith_of_hasFDerivWithinAt`).
+
 ## Signs from monotonicity on the real line
 
 A real function continuous on `[x, ∞)`, with nonpositive (negative) derivative on `(x, ∞)` and
@@ -233,6 +227,12 @@ first-order Taylor remainder of a function with `L`-Lipschitz derivative by `L /
 (`TauCeti.abs_sub_sub_apply_le_of_norm_sub_le`), the inequality behind the convergence analysis
 of gradient methods (Y. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018,
 Lemma 1.2.3).
+
+If moreover `‖D x‖ ≤ G`, the linear term may be taken along any direction `z` at the cost
+`G * ‖h - z‖` (`TauCeti.le_add_apply_add_add_of_norm_sub_le`). When `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, this gives the pullback bound along a retraction
+`f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2` of Boumal, Absil and Cartis
+(`TauCeti.le_add_apply_add_mul_sq_of_norm_sub_le`).
 
 ## A polynomial majorant for the derivative
 
@@ -320,37 +320,6 @@ theorem ContinuousOn.exists_deriv_comp_mul_sub_eq {g f f' : ℝ → ℝ} {l u : 
     (mem_Icc.2 ⟨inf_le_left, le_sup_left⟩) (mem_Icc.2 ⟨inf_le_right, le_sup_right⟩)
   obtain ⟨t, ht, rfl⟩ := himage hx
   exact ⟨t, ht, he.symm⟩
-
-namespace Convex
-
-/-- The mean value inequality with a bound only in the direction of the chord. The bound
-is needed only on the segment joining the endpoints. In particular, neither an operator norm
-bound nor a full-dimensional domain is required. Derivatives may be taken over a real or
-complex scalar field. -/
-theorem norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
-    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set E} {f : E → F}
-    {f' : E → E →L[𝕜] F} {x y : E} {C : ℝ} (hs : Convex ℝ s)
-    (hf : ∀ z ∈ s, HasFDerivWithinAt f (f' z) s z)
-    (hbound : ∀ z ∈ segment ℝ x y, ‖f' z (y - x)‖ ≤ C)
-    (hx : x ∈ s) (hy : y ∈ s) : ‖f y - f x‖ ≤ C := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
-  let γ : ℝ → E := AffineMap.lineMap x y
-  have hγ : MapsTo γ (Icc 0 1) s := hs.mapsTo_lineMap hx hy
-  have hd : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt (f ∘ γ) (f' (γ t) (y - x)) (Icc 0 1) t := by
-    intro t ht
-    simpa only [ContinuousLinearMap.coe_restrictScalars'] using
-      ((hf _ (hγ ht)).restrictScalars ℝ).comp_hasDerivWithinAt t
-        AffineMap.hasDerivWithinAt_lineMap hγ
-  have hb : ∀ t ∈ Ico (0 : ℝ) 1, ‖f' (γ t) (y - x)‖ ≤ C := by
-    intro t ht
-    exact hbound _ (lineMap_mem_segment ℝ _ _ (Ico_subset_Icc_self ht))
-  simpa [γ] using norm_image_sub_le_of_norm_deriv_le_segment_01' hd hb
-
-end Convex
 
 namespace UniformEquicontinuousOn
 
@@ -925,6 +894,23 @@ theorem is_const_of_fderivWithin_inter_eq_zero (hs : Convex ℝ s) (hΩ : IsOpen
   -- a locally constant map on a preconnected set is constant
   exact hc.apply_eq_of_eventually_eq hloc hx hy
 
+open scoped NNReal in
+/-- **A common Lipschitz constant for a compact family of maps.** Let `s` be compact and convex
+and `K` a compact set of parameters. If for every `k ∈ K` the map `x ↦ f x k` has derivative
+`D x k` within `s` at every point of `s`, and `(x, k) ↦ D x k` is continuous on `s ×ˢ K`, then the
+maps `x ↦ f x k`, `k ∈ K`, are Lipschitz on `s` with one constant. -/
+theorem exists_forall_lipschitzOnWith_of_hasFDerivWithinAt {Λ : Type*}
+    [TopologicalSpace Λ] {K : Set Λ} (hs : Convex ℝ s) (hsc : IsCompact s)
+    (hK : IsCompact K) {f : E → Λ → G} {D : E → Λ → E →L[𝕜] G}
+    (hf : ∀ k ∈ K, ∀ x ∈ s, HasFDerivWithinAt (fun x ↦ f x k) (D x k) s x)
+    (hD : ContinuousOn (Function.uncurry D) (s ×ˢ K)) :
+    ∃ C : ℝ≥0, ∀ k ∈ K, LipschitzOnWith C (fun x ↦ f x k) s := by
+  obtain ⟨C, hC⟩ := (hsc.prod hK).exists_bound_of_continuousOn hD
+  refine ⟨C.toNNReal, fun k hk ↦ hs.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (hf k hk)
+    fun x hx ↦ ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  exact (hC (x, k) ⟨hx, hk⟩).trans C.le_coe_toNNReal
+
 end Convex
 
 /-- A function `f : 𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`, with zero derivative at every point is constant.
@@ -1306,6 +1292,38 @@ theorem abs_sub_sub_apply_le_of_norm_sub_le {D : E → E →L[ℝ] ℝ}
   simp only [Pi.neg_apply, neg_apply] at hlo
   rw [abs_le]
   constructor <;> linarith
+
+/-- **The descent lemma along a perturbed direction.** Under the hypotheses of
+`TauCeti.le_add_apply_add_of_norm_sub_le`, if moreover `‖D x‖ ≤ G`, then for every `z`,
+`f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖`. -/
+theorem le_add_apply_add_add_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G : ℝ}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hG : ‖D x‖ ≤ G) (z : E) :
+    f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖ := by
+  have hrem : D x h - D x z ≤ G * ‖h - z‖ := by
+    rw [← map_sub]
+    exact (le_abs_self _).trans <| ((D x).le_opNorm _).trans <|
+      mul_le_mul_of_nonneg_right hG (norm_nonneg _)
+  linarith [le_add_apply_add_of_norm_sub_le hf hL]
+
+/-- **The pullback bound from first- and second-order step bounds.** Under the hypotheses of
+`TauCeti.le_add_apply_add_add_of_norm_sub_le` with `0 ≤ L`, if `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, then `f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2`.
+
+With `x` a point of a manifold, `z` a tangent vector and `x + h` the retracted step, this is the
+second-order bound on the pullback of `f` along a retraction of N. Boumal, P.-A. Absil and
+C. Cartis, *Global rates of convergence for nonconvex optimization on manifolds*, IMA J. Numer.
+Anal. 39 (2019), arXiv:1605.08101v2, Lemma 4 and Appendix B, (29)–(32). -/
+theorem le_add_apply_add_mul_sq_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G α β : ℝ} {z : E}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hL0 : 0 ≤ L) (hG : ‖D x‖ ≤ G)
+    (hα : ‖h‖ ≤ α * ‖z‖) (hβ : ‖h - z‖ ≤ β * ‖z‖ ^ 2) :
+    f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2 := by
+  have h₁ : L / 2 * ‖h‖ ^ 2 ≤ L / 2 * (α * ‖z‖) ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hα 2) (by positivity)
+  have h₂ : G * ‖h - z‖ ≤ G * (β * ‖z‖ ^ 2) :=
+    mul_le_mul_of_nonneg_left hβ ((norm_nonneg _).trans hG)
+  linarith [le_add_apply_add_add_of_norm_sub_le hf hL hG z]
 
 /-- **The descent lemma.** If `f` is differentiable at every point of the segment from `x` to
 `x + h` and `‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ L * ‖y - x‖` for every `y` on that segment, then

@@ -13,6 +13,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
@@ -44,9 +45,11 @@ proves that both are smooth; this file computes their derivatives. The first is
 `v ↦ s v - s³ ⟪x, v⟫ x`, where `s = 1 / √(1 + ‖x‖²)`: a multiple `s` of the identity on the
 orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r` times the first.
 
-## The second derivative of the squared norm
+## The derivatives of the squared norm
 
-On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
+On a real inner product space the squared norm `x ↦ ‖x‖²` has derivative `v ↦ 2 ⟪x, v⟫`. Its kernel
+is the orthogonal complement of the line through `x`, and it is a split surjection when `x ≠ 0`; the
+level sets of the squared norm are the spheres centred at `0`. The second derivative is constant,
 `2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
 squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
 For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`.
@@ -74,6 +77,12 @@ identity from which the second derivative of an isometry between two metrics is 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
 * `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
+* `TauCeti.preimage_norm_sq_singleton`: the level set of the squared norm through `x` is the
+  sphere of radius `‖x‖` centred at `0`.
+* `TauCeti.ker_fderiv_norm_sq`: the kernel of the derivative of the squared norm at `x` is the
+  orthogonal complement of the line through `x`.
+* `TauCeti.hasRightInverse_fderiv_norm_sq`: at `x ≠ 0`, the derivative of the squared norm has a
+  continuous linear right inverse.
 * `TauCeti.not_bddAbove_range_norm_fderiv_norm_sq`: on a nontrivial space, the derivative of the
   squared norm is unbounded.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
@@ -152,6 +161,29 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem TauCeti.norm_fderiv_norm_sq (x : E) : ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
   rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
   norm_num
+
+/-- The level set of `y ↦ ‖y‖²` through `x` is the sphere of radius `‖x‖` centred at `0`. -/
+theorem TauCeti.preimage_norm_sq_singleton {V : Type*} [SeminormedAddGroup V] (x : V) :
+    (fun y : V ↦ ‖y‖ ^ 2) ⁻¹' {‖x‖ ^ 2} = Metric.sphere 0 ‖x‖ := by
+  ext y
+  rw [Set.mem_preimage, Set.mem_singleton_iff, mem_sphere_zero_iff_norm,
+    pow_left_inj₀ (norm_nonneg y) (norm_nonneg x) two_ne_zero]
+
+/-- The kernel of the derivative of `y ↦ ‖y‖²` at `x` is the orthogonal complement of the line
+through `x`. -/
+theorem TauCeti.ker_fderiv_norm_sq (x : E) :
+    (fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x).ker = (ℝ ∙ x)ᗮ := by
+  ext v
+  simp [fderiv_norm_sq_apply, Submodule.mem_orthogonal_singleton_iff_inner_right]
+
+/-- At `x ≠ 0`, the derivative of `y ↦ ‖y‖²` has a continuous linear right inverse. -/
+theorem TauCeti.hasRightInverse_fderiv_norm_sq {x : E} (hx : x ≠ 0) :
+    (fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x).HasRightInverse := by
+  refine .of_surjective_of_finiteDimensional fun c ↦ ⟨(c / (2 * ‖x‖ ^ 2)) • x, ?_⟩
+  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  simp only [fderiv_norm_sq_apply, map_smul, smul_apply, innerSL_apply_apply,
+    real_inner_self_eq_norm_sq, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+  field_simp
 
 /-- On a nontrivial real inner product space, the derivative `2 ⟪x, ·⟫` of the squared norm is
 unbounded: its norm `2 ‖x‖` takes every nonnegative value. -/
