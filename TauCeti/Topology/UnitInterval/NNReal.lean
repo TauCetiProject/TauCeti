@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Basic.ENNReal.Basic
 public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The unit interval inside the nonnegative reals
@@ -16,6 +18,9 @@ Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit i
 nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+It sends the left neighbourhoods of a point to those of its image
+(`unitInterval.map_toNNReal_nhdsLT`), so left limits commute with precomposition by it
+(`unitInterval.leftLim_comp_toNNReal`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
@@ -30,8 +35,8 @@ by a nonnegative time, as in
 
 public section
 
-open scoped NNReal ENNReal
-open Set
+open scoped NNReal ENNReal Topology
+open Filter Set
 
 namespace unitInterval
 
@@ -78,6 +83,21 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 /-- The times of the half-line that come from the unit interval are those up to `1`. -/
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
+
+/-- The inclusion of the unit interval into the half-line sends the left neighbourhoods of `t` to
+the left neighbourhoods of its image. -/
+@[simp]
+theorem map_toNNReal_nhdsLT (t : I) : map toNNReal (𝓝[<] t) = 𝓝[<] (toNNReal t) := by
+  have h0 : toNNReal ⊥ = ⊥ := toNNReal_zero
+  rw [isometry_toNNReal.isUniformInducing.isInducing.map_nhdsWithin_eq, ← Ico_bot,
+    toNNReal_continuous.image_Ico_of_strictMono strictMono_toNNReal, h0, Ico_bot]
+
+/-- **The left limit commutes with precomposition by the inclusion of the unit interval into the
+half-line**: `leftLim (x ∘ toNNReal) t = leftLim x (toNNReal t)`, including when the left limit does
+not exist and both sides take the fallback value. -/
+theorem leftLim_comp_toNNReal {E : Type*} [TopologicalSpace E] (x : ℝ≥0 → E) (t : I) :
+    Function.leftLim (x ∘ toNNReal) t = Function.leftLim x (toNNReal t) :=
+  TauCeti.leftLim_eq_of_map_eq (by rw [← map_toNNReal_nhdsLT, map_map]) rfl
 
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=

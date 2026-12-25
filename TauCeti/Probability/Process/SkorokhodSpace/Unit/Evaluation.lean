@@ -23,6 +23,10 @@ the initial time every path is continuous, so evaluation at `0` is continuous ev
 Consequently, J1 convergence of paths gives convergence of their values at the final time and at
 every time where the limit is continuous.
 
+At a time where the path may jump, the smaller of its value and its left limit is still jointly
+lower semicontinuous in the path and the time
+(`TauCeti.CadlagUnit.lowerSemicontinuous_min_leftLim`).
+
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
@@ -81,5 +85,16 @@ exactly when `t` is the final time or the path is continuous at `t`. -/
   rintro (rfl | hf)
   · exact continuous_eval_one.continuousAt
   · exact continuousAt_eval_of_continuousAt hf
+
+/-- For paths valued in a linear order, the smaller of the value and the left limit of a path at a
+time is a jointly lower semicontinuous function of the path and the time. -/
+theorem lowerSemicontinuous_min_leftLim [LinearOrder E] [OrderClosedTopology E] :
+    LowerSemicontinuous
+      fun p : CadlagUnit E × I ↦ min (Function.leftLim p.1 p.2) (p.1 p.2) := by
+  have hcont : Continuous fun p : CadlagUnit E × I ↦
+      (Cadlag.extendUnit p.1, unitInterval.toNNReal p.2) :=
+    Cadlag.continuous_extendUnit.prodMap unitInterval.toNNReal_continuous
+  have h := (Cadlag.lowerSemicontinuous_min_leftLim (E := E)).comp hcont
+  simpa [Function.comp_def] using h
 
 end TauCeti.CadlagUnit
