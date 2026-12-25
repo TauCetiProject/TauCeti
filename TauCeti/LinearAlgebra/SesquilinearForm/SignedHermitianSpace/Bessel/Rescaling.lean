@@ -72,13 +72,13 @@ noncomputable def besselSubgroupRescale :
       (f.rescale c hW hV).besselUnipotent ⋊[(f.rescale c hW hV).besselAction]
         HW'.form.isometryGroup :=
   f.besselSubgroupCongr (f.rescale c hW hV) (LinearEquiv.refl K W) (LinearEquiv.refl K V)
-    c (fun x y ↦ by simp [hW]) (fun x y ↦ by simp [hV]) (by simp) (by simp)
+    c (fun x y ↦ by simp [hV]) (by simp) (by simp)
 
 /-- Simultaneous rescaling is transport by the two identity equivalences. -/
 theorem besselSubgroupRescale_def :
     f.besselSubgroupRescale c hW hV =
       f.besselSubgroupCongr (f.rescale c hW hV) (LinearEquiv.refl K W) (LinearEquiv.refl K V)
-        c (fun x y ↦ by simp [hW]) (fun x y ↦ by simp [hV]) (by simp) (by simp) :=
+        c (fun x y ↦ by simp [hV]) (by simp) (by simp) :=
   (rfl)
 
 variable (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup)
@@ -133,7 +133,7 @@ theorem range_besselEmbedding_rescale :
         (MulEquiv.subgroupCongr
           (HW.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hW)).toMonoidHom) := by
   rw [f.range_besselEmbedding_eq_map (f.rescale c hW hV) (LinearEquiv.refl K W)
-    (LinearEquiv.refl K V) c (fun x y ↦ by simp [hW]) (fun x y ↦ by simp [hV])
+    (LinearEquiv.refl K V) c (fun x y ↦ by simp [hV])
     (by simp) (by simp), LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
     LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
 
@@ -151,7 +151,7 @@ theorem besselSubgroupRescale_one :
     (f.besselSubgroupRescale (HW' := HW) (HV' := HV) 1 (by simp) (by simp)).trans
       ((f.rescale (HW' := HW) (HV' := HV) 1 (by simp) (by simp)).besselSubgroupCongr f
         (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
-        (by simp) (by simp) (by simp) (by simp)) = MulEquiv.refl _ :=
+        (by simp) (by simp) (by simp)) = MulEquiv.refl _ :=
   MulEquiv.ext fun p ↦ by ext <;> simp
 
 /-- Two rescalings followed by identity transport to the product frame act by the product. -/
@@ -166,7 +166,7 @@ theorem besselSubgroupRescale_trans (d : Kˣ)
       ((f.rescale c hW hV).besselSubgroupRescale d hW' hV')).trans
         (((f.rescale c hW hV).rescale d hW' hV').besselSubgroupCongr (f.rescale (d * c) hWdc hVdc)
           (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
-          (by simp) (by simp) (by simp) (by simp)) =
+          (by simp) (by simp) (by simp)) =
       f.besselSubgroupRescale (d * c) hWdc hVdc :=
   MulEquiv.ext fun p ↦ by ext <;> simp
 

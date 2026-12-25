@@ -229,15 +229,13 @@ theorem exists_besselSubgroupEquiv_conj (t : Kˣ) :
   have hi (w : W) : g.val (i w) = i (LinearEquiv.refl K W w) := by simp [g, ψ]
   have hx (k : Fin r) : g.val (f.x k) = d.x k := by simp [g, ψ]
   have he : g.val f.e = d.e := by simp [g, ψ]
-  have hw : ∀ x y, HW.form (LinearEquiv.refl K W x) (LinearEquiv.refl K W y) =
-      ((1 : Kˣ) : K) * HW.form x y := by simp
   have hv : ∀ x y, HV.form (g.val x) (g.val y) = ((1 : Kˣ) : K) * HV.form x y :=
     HV.form.isometryGroup_map_app_eq_one_smul K g
-  let e := f.besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hw hv hi hx
+  let e := f.besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hv hi hx
   refine ⟨g, e.trans (f'.besselDilationEquiv a t), hi, fun p ↦ ?_,
     fun p ↦ ?_⟩
   · rw [MulEquiv.trans_apply, besselEmbedding_besselDilationEquiv,
-      f.besselEmbedding_besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hw hv hi hx]
+      f.besselEmbedding_besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hv hi hx]
     ext <;> simp [MulAut.conj_apply]
   · rw [MulEquiv.trans_apply, besselSubgroupCoordinate_apply, besselDilationEquiv_left,
       ← mul_toAdd_besselCoordinate_besselDilation, besselSubgroupCoordinate_apply]
