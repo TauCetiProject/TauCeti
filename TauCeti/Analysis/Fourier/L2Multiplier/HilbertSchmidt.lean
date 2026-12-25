@@ -31,9 +31,10 @@ for the Fourier multiplier `f ↦ 𝓕⁻ (m • 𝓕 f)`. This file studies the
 If `V` and `m` are square integrable, then `M_V T_m` is a Hilbert–Schmidt operator, of energy
 `dim F · ‖V‖₂² ‖m‖₂²`. For `F = ℂ` it is the integral operator with kernel
 `V(x) (𝓕⁻ m)(x - y)`, whose squared `L²` norm is `‖V‖₂² ‖m‖₂²`. The proof here does not use the
-kernel: for almost every `x` the coordinates of `T_m f (x)` are inner products of `𝓕 f` with
-functions of norm `‖m‖₂`, so Parseval's identity gives `∑ᵢ ‖T_m bᵢ (x)‖² = dim F · ‖m‖₂²` for every
-Hilbert basis `(bᵢ)`, and it remains to integrate against `‖V x‖²`.
+kernel. For each `f ∈ L²(E, F)`, the coordinates of `T_m f (x)` are, for almost every `x`, inner
+products of `𝓕 f` with functions of norm `‖m‖₂`. So for every Hilbert basis `(bᵢ)`, Parseval's
+identity gives `∑ᵢ ‖T_m bᵢ (x)‖² = dim F · ‖m‖₂²` for almost every `x`, and it remains to integrate
+against `‖V x‖²`.
 
 If `V` and `m` only vanish at infinity, then truncating both to balls gives square-integrable
 functions converging to them in `L^∞`, so `M_V T_m` and `T_m M_V` are limits of Hilbert–Schmidt
@@ -107,8 +108,8 @@ private theorem ae_inner_fourierMultiplierCLM_apply (hm : MemLp m 2 volume)
 variable [FiniteDimensional ℂ F]
 
 /-- **Parseval's identity for a Fourier multiplier at a point.** If the symbol `m` is square
-integrable, then `∑ᵢ ‖T_m bᵢ (x)‖² = dim F · ‖m‖₂²` for almost every `x`, for every Hilbert basis
-`(bᵢ)` of `L²(E, F)`. -/
+integrable, then for every Hilbert basis `(bᵢ)` of `L²(E, F)`,
+`∑ᵢ ‖T_m bᵢ (x)‖² = dim F · ‖m‖₂²` for almost every `x`. -/
 theorem ae_tsum_eNorm_sq_fourierMultiplierCLM_apply (hm : MemLp m 2 volume)
     (b : HilbertBasis ι ℂ (Lp F 2 (volume : Measure E))) :
     ∀ᵐ x ∂(volume : Measure E), ∑' i, ‖fourierMultiplierCLM F m (b i) x‖ₑ ^ 2 =

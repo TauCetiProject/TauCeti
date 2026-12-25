@@ -22,8 +22,7 @@ by their symbols on the Fourier side. This file identifies the second as an inve
   `TauCeti.laplacianResolventCLM_mem_graph_freeHamiltonian`: `(c - Δ)⁻¹` is a left and a right
   inverse of `c + 2m H₀`, for `m ≠ 0`.
 * `TauCeti.isResolventAt_freeHamiltonian`: `(-c - H₀)⁻¹ = -2m (2mc - Δ)⁻¹` for `m > 0`.
-* `TauCeti.resolvent_freeHamiltonian_neg`, `TauCeti.resolvent_freeHamiltonian_neg_one`: for
-  `H₀ = -Δ`, `(H₀ + c)⁻¹ = (c - Δ)⁻¹` for `c > 0`, in particular `(H₀ + 1)⁻¹ = (1 - Δ)⁻¹`.
+* `TauCeti.resolvent_freeHamiltonian_neg`: for `H₀ = -Δ`, `(H₀ + c)⁻¹ = (c - Δ)⁻¹` for `c > 0`.
 
 ## References
 
@@ -105,12 +104,5 @@ theorem resolvent_freeHamiltonian_neg (hc : 0 < c) :
   rw [LinearPMap.resolvent_eq_of_isResolventAt (isResolventAt_freeHamiltonian one_half_pos hc)]
   ext1 u
   simp
-
-/-- **The resolvent `(H₀ + 1)⁻¹` of `H₀ = -Δ`** is `(1 - Δ)⁻¹`, the case `c = 1` of
-`TauCeti.resolvent_freeHamiltonian_neg`. -/
-theorem resolvent_freeHamiltonian_neg_one :
-    (freeHamiltonian (E := E) F (1 / 2)).resolvent (-1) =
-      -Lp.laplacianResolventCLM F one_pos := by
-  simpa using resolvent_freeHamiltonian_neg (E := E) (F := F) one_pos
 
 end TauCeti

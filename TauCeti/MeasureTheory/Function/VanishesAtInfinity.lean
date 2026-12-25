@@ -12,9 +12,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # Functions vanishing at infinity almost everywhere
 
-Let `μ` be a measure on a space `E` with a bornology. A function `f` on `E` *vanishes at infinity*
-for `μ` when for every `ε > 0` there is a bounded set outside which `‖f‖ ≤ ε` almost everywhere. In
-a normed space the bounded set can be taken to be a ball. The condition only depends on the class
+Let `μ` be a measure on a space `E` with a bornology. A function `f` from `E` to a topological space
+with a zero *vanishes at infinity* for `μ` when it tends to `0` along the filter
+`cobounded E ⊓ ae μ`. For a normed codomain this says that for every `ε > 0` there is a bounded set
+outside which `‖f‖ ≤ ε` almost everywhere. In a normed space `E` the bounded set can be taken to be
+a ball. The condition only depends on the class
 of `f` modulo null sets; for a continuous function and a measure positive on nonempty open sets
 it says that `f x → 0` as `‖x‖ → ∞`.
 
@@ -53,11 +55,19 @@ namespace MeasureTheory
 
 section Bornology
 
-variable {E F G 𝕜 : Type*} [Bornology E] [MeasurableSpace E] [SeminormedAddCommGroup F]
-  [SeminormedAddCommGroup G] {f g : E → F} {μ : Measure E}
+variable {E F G 𝕜 : Type*} [Bornology E] [MeasurableSpace E] {f g : E → F} {μ : Measure E}
 
-/-- A function `f` **vanishes at infinity** for the measure `μ` when for every `ε > 0` there is a
-bounded set outside which `‖f‖ < ε` almost everywhere. -/
+section Topology
+
+variable [TopologicalSpace F]
+
+section Zero
+
+variable [Zero F]
+
+/-- A function `f` **vanishes at infinity** for the measure `μ` when for every neighbourhood `U` of
+`0` there is a bounded set outside which `f x ∈ U` for almost every `x`. For a normed codomain, this
+says that for every `ε > 0` there is a bounded set outside which `‖f‖ < ε` almost everywhere. -/
 def VanishesAtInfinity (f : E → F) (μ : Measure E) : Prop :=
   Tendsto f (cobounded E ⊓ ae μ) (𝓝 0)
 
@@ -90,27 +100,42 @@ theorem vanishesAtInfinity_of_isBounded {s : Set E} (hs : IsBounded s)
   filter_upwards [mem_inf_of_left (isBounded_def.1 hs), mem_inf_of_right hf] with x hx h
   exact (h hx).symm
 
-theorem VanishesAtInfinity.add (hf : VanishesAtInfinity f μ) (hg : VanishesAtInfinity g μ) :
-    VanishesAtInfinity (f + g) μ := by
-  rw [vanishesAtInfinity_def] at hf hg ⊢
-  simpa [Pi.add_def] using hf.add hg
-
-theorem VanishesAtInfinity.neg (hf : VanishesAtInfinity f μ) : VanishesAtInfinity (-f) μ := by
-  rw [vanishesAtInfinity_def] at hf ⊢
-  simpa [Pi.neg_def] using hf.neg
-
-@[simp]
-theorem vanishesAtInfinity_neg_iff : VanishesAtInfinity (-f) μ ↔ VanishesAtInfinity f μ :=
-  ⟨fun h ↦ neg_neg f ▸ h.neg, .neg⟩
-
-theorem VanishesAtInfinity.sub (hf : VanishesAtInfinity f μ) (hg : VanishesAtInfinity g μ) :
-    VanishesAtInfinity (f - g) μ :=
-  sub_eq_add_neg f g ▸ hf.add hg.neg
-
 theorem VanishesAtInfinity.const_smul [SMulZeroClass 𝕜 F] [ContinuousConstSMul 𝕜 F]
     (hf : VanishesAtInfinity f μ) (c : 𝕜) : VanishesAtInfinity (c • f) μ := by
   rw [vanishesAtInfinity_def] at hf ⊢
   simpa [Pi.smul_def] using hf.const_smul c
+
+end Zero
+
+theorem VanishesAtInfinity.add [AddMonoid F] [ContinuousAdd F] (hf : VanishesAtInfinity f μ) (hg : VanishesAtInfinity g μ) :
+    VanishesAtInfinity (f + g) μ := by
+  rw [vanishesAtInfinity_def] at hf hg ⊢
+  simpa [Pi.add_def] using hf.add hg
+
+section AddGroup
+
+variable [AddGroup F]
+
+theorem VanishesAtInfinity.neg [ContinuousNeg F] (hf : VanishesAtInfinity f μ) :
+    VanishesAtInfinity (-f) μ := by
+  rw [vanishesAtInfinity_def] at hf ⊢
+  simpa [Pi.neg_def] using hf.neg
+
+@[simp]
+theorem vanishesAtInfinity_neg_iff [ContinuousNeg F] :
+    VanishesAtInfinity (-f) μ ↔ VanishesAtInfinity f μ :=
+  ⟨fun h ↦ neg_neg f ▸ h.neg, .neg⟩
+
+theorem VanishesAtInfinity.sub [ContinuousSub F] (hf : VanishesAtInfinity f μ)
+    (hg : VanishesAtInfinity g μ) : VanishesAtInfinity (f - g) μ := by
+  rw [vanishesAtInfinity_def] at hf hg ⊢
+  simpa [Pi.sub_def] using hf.sub hg
+
+end AddGroup
+
+end Topology
+
+variable [SeminormedAddCommGroup F] [SeminormedAddCommGroup G]
 
 /-- A function dominated in norm by one that vanishes at infinity vanishes at infinity. -/
 theorem VanishesAtInfinity.mono {g : E → G} (hf : VanishesAtInfinity f μ)
