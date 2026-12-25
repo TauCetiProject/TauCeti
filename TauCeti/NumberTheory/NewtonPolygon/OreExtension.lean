@@ -462,7 +462,7 @@ theorem supportingValue_addValuation_coeff_mul (hδ : ∀ a, v a + κ ≤ v (δ 
     supportingValue (fun n ↦ v (coeff (P * Q) n)) s =
       supportingValue (fun n ↦ v (coeff P n)) s + supportingValue (fun n ↦ v (coeff Q n)) s := by
   -- At `s = -κ` the identity follows by continuity from the slopes beyond `-κ`.
-  refine supportingValue_eq_add_of_forall_lt ?_ fun τ hτ ↦
+  refine supportingValue_eq_add_of_forall_gt ?_ fun τ hτ ↦
     supportingValue_addValuation_coeff_mul_of_lt hδ (hs.trans_lt hτ) P Q
   simpa only [coeff_toPolynomial] using
     (toPolynomial (P * Q)).finite_setOf_addValuation_coeff_ne_top v
