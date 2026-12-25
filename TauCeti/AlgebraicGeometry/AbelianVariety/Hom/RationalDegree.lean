@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+
+/-!
+# The degree of homomorphisms with rational coefficients
+
+The degree `deg f` of a homomorphism `f : A ⟶ B` of abelian varieties (the rank of `f` if it is an
+isogeny, and zero otherwise) extends to homomorphisms with rational coefficients
+`q ∈ Hom⁰(A, B) = ℚ ⊗ Hom(A, B)`: if `n • q` is the image of an integral homomorphism `g` for a
+nonzero integer `n`, then `deg q = deg g / deg [n]`, where `[n]` is multiplication by `n` on `A`.
+Since `deg [n] = n ^ (2 dim A)` (Milne, Theorem 8.2), this is the classical formula
+`deg q = deg (n q) / n ^ (2 dim A)`; the definition uses `deg [n]` itself, which is nonzero because
+`[n]` is an isogeny. The value does not depend on the choice of `n` and `g`, because the degree is
+multiplicative and two numerators agree after multiplication by a further nonzero integer.
+
+The rational degree `CoefficientHom.degRat` restricts to the degree on integral homomorphisms,
+scales by `deg [n]` under multiplication by an integer `n`, and is multiplicative on composites
+`A ⟶ B ⟶ C` with `dim B ≤ dim A`. On the rational endomorphism algebra `End⁰(A)` it is a
+multiplicative map `AbelianVariety.End.degRat A : End⁰(A) →* ℚ` whose nonzero values are exactly
+its values on units: an element of `End⁰(A)` is a unit if and only if its degree is nonzero. The
+corresponding statement for integral homomorphisms is that a homomorphism becomes an isomorphism
+with rational coefficients exactly when it is an isogeny
+(`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`).
+
+## References
+
+* J. S. Milne, [*Abelian Varieties*, course notes, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf#page=52),
+  for the degree on `End⁰(A)`.
+* J. S. Milne, [*Abelian Varieties*, §8](https://www.jmilne.org/math/xnotes/AVs.pdf#page=12),
+  Theorem 8.2, for `deg [n] = n ^ (2 dim A)`.
+-/
+
+public section
+
+open CategoryTheory TensorProduct
+
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+universe u
+
+variable {K : Type u} [Field K] {A B C : AbelianVariety K}
+
+open scoped Hom
+
+/-- An integral homomorphism becomes an isomorphism with rational coefficients exactly when it is
+an isogeny. -/
+theorem isIso_rat_coefficientFunctor_map_iff_isIsogeny (f : A ⟶ B) :
+    IsIso ((coefficientFunctor ℚ).map f) ↔ IsIsogeny f := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ hf.isIso_coefficientFunctor_map ℚ⟩
+  obtain ⟨n, g, hn, hA, hB⟩ := (isIso_rat_coefficientFunctor_map_iff f).mp h
+  -- One of the two composites `f ≫ g = [n]` and `g ≫ f = [n]` passes through the smaller variety.
+  rcases le_total B.dim A.dim with hdim | hdim
+  · exact ((isIsogeny_comp_iff f g hdim).mp (by rw [hA]; exact isIsogeny_mulBy A hn)).1
+  · exact ((isIsogeny_comp_iff g f hdim).mp (by rw [hB]; exact isIsogeny_mulBy B hn)).2
+
+namespace CoefficientHom
+
+/-- If `m • q` and `n • q` are the images of integral homomorphisms `f` and `g`, then
+`deg f · deg [n] = deg g · deg [m]`. -/
+private lemma deg_mul_deg_mulBy_eq {q : CoefficientHom ℚ A B} {m n : ℤ} {f g : A ⟶ B}
+    (hf : m • q = ofHom ℚ f) (hg : n • q = ofHom ℚ g) :
+    deg f * deg (mulBy A n) = deg g * deg (mulBy A m) := by
+  have h : ofHom ℚ (f ^ n) = ofHom ℚ (g ^ m) := by
+    rw [ofHom_zpow, ofHom_zpow, ← hf, ← hg, smul_comm]
+  -- The two numerators `f ^ n` and `g ^ m` agree after a further nonzero power `k`.
+  obtain ⟨k, hk, hfg⟩ := ofHom_eq_ofHom_iff.mp h
+  have hdeg := congrArg deg hfg
+  rw [← zpow_mul, ← zpow_mul, deg_zpow, deg_zpow, deg_mulBy_mul, deg_mulBy_mul] at hdeg
+  refine Nat.eq_of_mul_eq_mul_left (deg_pos (isIsogeny_mulBy A hk)) ?_
+  linarith
+
+/-- The degree of a homomorphism `q` of abelian varieties with rational coefficients. If `n • q`
+is the image of an integral homomorphism `g` for a nonzero integer `n`, it is `deg g / deg [n]`,
+where `[n]` is multiplication by `n` on the source (`degRat_eq_of_zsmul_eq_ofHom`); this does not
+depend on the choice of `n` and `g`. It extends the degree of integral homomorphisms
+(`degRat_ofHom`). As `deg [n] = n ^ (2 dim A)`, it is the classical `deg (n q) / n ^ (2 dim A)`. -/
+noncomputable def degRat (q : CoefficientHom ℚ A B) : ℚ :=
+  (deg (exists_zsmul_eq_ofHom q).choose_spec.choose : ℚ) /
+    deg (mulBy A (exists_zsmul_eq_ofHom q).choose)
+
+/-- The rational degree of `q` is `deg g / deg [n]` whenever `n • q` is the image of the integral
+homomorphism `g` for a nonzero integer `n`. -/
+theorem degRat_eq_of_zsmul_eq_ofHom {q : CoefficientHom ℚ A B} {n : ℤ} {g : A ⟶ B} (hn : n ≠ 0)
+    (hg : n • q = ofHom ℚ g) : degRat q = deg g / deg (mulBy A n) := by
+  obtain ⟨hm, hf⟩ := (exists_zsmul_eq_ofHom q).choose_spec.choose_spec
+  rw [degRat, div_eq_div_iff (Nat.cast_ne_zero.mpr (deg_pos (isIsogeny_mulBy A hm)).ne')
+    (Nat.cast_ne_zero.mpr (deg_pos (isIsogeny_mulBy A hn)).ne')]
+  exact_mod_cast deg_mul_deg_mulBy_eq hf hg
+
+/-- The rational degree of an integral homomorphism is its degree. -/
+@[simp]
+theorem degRat_ofHom (f : A ⟶ B) : degRat (ofHom ℚ f) = deg f := by
+  rw [degRat_eq_of_zsmul_eq_ofHom one_ne_zero (one_smul ℤ _), mulBy_one,
+    deg_eq_one_of_isIso (𝟙 A), Nat.cast_one, div_one]
+
+/-- The coefficient identity has rational degree one. -/
+@[simp]
+theorem degRat_id (A : AbelianVariety K) : degRat (id ℚ A) = 1 := by
+  rw [← ofHom_id, degRat_ofHom, deg_eq_one_of_isIso (𝟙 A), Nat.cast_one]
+
+/-- The zero rational homomorphism has the degree of the zero homomorphism `1 : A ⟶ B` of the
+pointwise group law. -/
+@[simp]
+theorem degRat_zero (A B : AbelianVariety K) :
+    degRat (0 : CoefficientHom ℚ A B) = deg (1 : A ⟶ B) := by
+  rw [← ofHom_one, degRat_ofHom]
+
+/-- The rational degree is nonnegative. -/
+theorem degRat_nonneg (q : CoefficientHom ℚ A B) : 0 ≤ degRat q := by
+  rw [degRat]
+  positivity
+
+/-- Multiplying by an integer `n` multiplies the rational degree by the degree of `[n]`. -/
+@[simp]
+theorem degRat_zsmul (n : ℤ) (q : CoefficientHom ℚ A B) :
+    degRat (n • q) = deg (mulBy A n) * degRat q := by
+  obtain ⟨m, f, hm, hf⟩ := exists_zsmul_eq_ofHom q
+  have h : m • n • q = ofHom ℚ (f ^ n) := by rw [smul_comm, hf, ofHom_zpow]
+  rw [degRat_eq_of_zsmul_eq_ofHom hm h, degRat_eq_of_zsmul_eq_ofHom hm hf, deg_zpow, Nat.cast_mul,
+    mul_div_assoc]
+
+/-- The rational degree is multiplicative on a composite `A ⟶ B ⟶ C` whose middle variety has
+dimension at most that of the source, in particular on composites of homomorphisms between
+abelian varieties of equal dimension. -/
+theorem degRat_comp (q : CoefficientHom ℚ A B) (r : CoefficientHom ℚ B C) (hdim : B.dim ≤ A.dim) :
+    degRat (comp q r) = degRat q * degRat r := by
+  obtain ⟨m, f, hm, hf⟩ := exists_zsmul_eq_ofHom q
+  obtain ⟨n, g, hn, hg⟩ := exists_zsmul_eq_ofHom r
+  have h : (m * n) • comp q r = ofHom ℚ (f ≫ g) := by
+    rw [← comp_ofHom, ← hf, ← hg]
+    simp only [map_zsmul, LinearMap.smul_apply, smul_smul, mul_comm n m]
+  rw [degRat_eq_of_zsmul_eq_ofHom (mul_ne_zero hm hn) h, degRat_eq_of_zsmul_eq_ofHom hm hf,
+    degRat_eq_of_zsmul_eq_ofHom hn hg, deg_comp f g hdim, deg_mulBy_mul]
+  by_cases hfi : IsIsogeny f
+  · rw [hfi.deg_mulBy_eq n]
+    push_cast
+    exact mul_div_mul_comm _ _ _ _
+  · simp [(deg_eq_zero_iff f).mpr hfi]
+
+end CoefficientHom
+
+namespace End
+
+/-- The degree on the rational endomorphism algebra `End⁰(A) = ℚ ⊗ End A`, a multiplicative map
+extending the degree of endomorphisms (`End.degRat_one_tmul`). An element of `End⁰(A)` is a unit
+exactly when its degree is nonzero (`End.degRat_ne_zero_iff`). -/
+noncomputable def degRat (A : AbelianVariety K) : End0 A →* ℚ where
+  toFun x := CoefficientHom.degRat ((CoefficientHom.endEquiv ℚ A).symm x)
+  map_one' := by rw [CoefficientHom.endEquiv_symm_one, CoefficientHom.degRat_id]
+  map_mul' x y := by
+    rw [CoefficientHom.endEquiv_symm_mul, CoefficientHom.degRat_comp _ _ le_rfl, mul_comm]
+
+/-- The degree on `End⁰(A)` is the rational degree of the corresponding rational
+self-homomorphism. -/
+theorem degRat_apply (x : End0 A) :
+    degRat A x = CoefficientHom.degRat ((CoefficientHom.endEquiv ℚ A).symm x) :=
+  (rfl)
+
+/-- The degree on `End⁰(A)` extends the degree of endomorphisms. -/
+@[simp]
+theorem degRat_one_tmul (f : End A) : degRat A (1 ⊗ₜ f) = deg f.toHom := by
+  rw [degRat_apply, ← End.ofHom_toHom f, CoefficientHom.endEquiv_symm_one_tmul,
+    CoefficientHom.degRat_ofHom, End.toHom_ofHom]
+
+/-- The degree on `End⁰(A)` of an integer `n` is the degree of multiplication by `n`. Together
+with multiplicativity this computes the degree of `n • x = n * x`. -/
+@[simp]
+theorem degRat_intCast (n : ℤ) : degRat A n = deg (mulBy A n) := by
+  rw [← zsmul_one, degRat_apply, map_zsmul, CoefficientHom.degRat_zsmul,
+    CoefficientHom.endEquiv_symm_one, CoefficientHom.degRat_id, mul_one]
+
+/-- An element of the rational endomorphism algebra is a unit exactly when its degree is
+nonzero. -/
+theorem degRat_ne_zero_iff {x : End0 A} : degRat A x ≠ 0 ↔ IsUnit x := by
+  obtain ⟨n, g, hn, hg⟩ :=
+    CoefficientHom.exists_zsmul_eq_ofHom ((CoefficientHom.endEquiv ℚ A).symm x)
+  let u : ℚˣ := Units.mk0 n (Int.cast_ne_zero.mpr hn)
+  -- Clearing the denominator `n` turns `x` into the image of the integral endomorphism `g`.
+  have hx : u • x = Algebra.TensorProduct.includeRight (End.ofHom g) := by
+    rw [← CoefficientHom.endEquiv_ofHom, ← hg, map_zsmul, LinearEquiv.apply_symm_apply,
+      Units.smul_def, Units.val_mk0, Int.cast_smul_eq_zsmul]
+  rw [← isUnit_smul_iff u x, hx, isUnit_includeRight_iff_isIso_coefficientFunctor_map,
+    isIso_rat_coefficientFunctor_map_iff_isIsogeny, degRat_apply,
+    CoefficientHom.degRat_eq_of_zsmul_eq_ofHom hn hg, div_ne_zero_iff, Nat.cast_ne_zero,
+    Nat.cast_ne_zero, ne_eq, deg_eq_zero_iff, not_not,
+    and_iff_left (deg_pos (isIsogeny_mulBy A hn)).ne']
+
+end End
+
+end TauCeti.AlgebraicGeometry.AbelianVariety
