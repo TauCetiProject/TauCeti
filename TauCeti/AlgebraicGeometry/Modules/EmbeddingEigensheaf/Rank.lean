@@ -187,7 +187,7 @@ theorem isTensorFreeAt_iff_forall_embeddingEigenRank_eq {r : ℕ} {x : S} :
   constructor
   · rintro ⟨U, hU, hxU, hb⟩ τ
     obtain ⟨b⟩ := (nonempty_basis_sectionsTensorModule_iff hK hd act U (Fin r)).1 hb τ
-    exact ((E τ).rank_apply_eq_nat_card_of_basis_sections hU hxU b).trans (Nat.card_fin r)
+    exact ((E τ).rank_apply_eq_natCard_of_basis_sections hU hxU b).trans (Nat.card_fin r)
   · intro h
     obtain ⟨U, hU, hxU, -, hb⟩ :=
       FiniteLocallyFreeSheaf.exists_isAffineOpen_basis_sections_pi E (W := ⊤) (x := x) trivial
@@ -246,8 +246,7 @@ theorem HasEmbeddingType.isFiniteLocallyFree (h : HasEmbeddingType hK hd act Φ)
     isFiniteLocallyFree S M := by
   refine isFiniteLocallyFree_of_forall_embeddingEigensheaf hK hd act fun σ ↦ ?_
   by_cases hσ : σ ∈ Φ
-  · have := (h σ).1 hσ
-    exact ⟨isLocallyFree_of_isInvertible _, isFinitePresentation_of_isInvertible _⟩
+  · exact S.isInvertible_le_isFiniteLocallyFree _ ((h σ).1 hσ)
   · exact (Scheme.Modules.isFiniteLocallyFree S).prop_of_isZero ((h σ).2 hσ)
 
 /-- The rank of a sheaf of embedding type `Φ` is the number of elements of `Φ`. -/

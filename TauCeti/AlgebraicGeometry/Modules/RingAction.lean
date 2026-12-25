@@ -32,6 +32,8 @@ direct summand of `M`. The action of `R` pulls back along every morphism of sche
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.tensorToEnd_app_apply`: the action of `Γ(S, ⊤) ⊗[ℤ] R` on `M`
+  restricts to the action of `Γ(S, U) ⊗[ℤ] R` on the sections over `U`.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough.comp_tensorToEnd`: where `R` acts through `χ`, the
   ring `Γ(S, ⊤) ⊗[ℤ] R` acts through `s ⊗ r ↦ s χ(r)`.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough.pullback`: the condition is stable under pullback.
@@ -86,8 +88,8 @@ theorem sectionsAction_apply [Semiring R] (act : R →+* End M) (U : S.Opens) (r
   (rfl)
 
 /-- The action of `Γ(S, U) ⊗[ℤ] R` on the sections over an open `U` of a sheaf of modules with an
-action of `R`: a function on `U` acts by multiplication, and `R` acts through `act`. Over `U = ⊤`,
-`tensorToEnd` is the action of the same ring on the whole sheaf. -/
+action of `R`: a function on `U` acts by multiplication, and `R` acts through `act`. Over `U = ⊤` it
+is the action of `tensorToEnd` on global sections (`tensorToEnd_app_top_apply`). -/
 def sectionsTensorAction [Ring R] (act : R →+* End M) (U : S.Opens) :
     Γ(S, U) ⊗[ℤ] R →ₐ[Γ(S, U)] Module.End Γ(S, U) Γ(M, U) :=
   letI : Module R Γ(M, U) := Module.compHom _ (sectionsAction act U)
@@ -103,6 +105,34 @@ theorem sectionsTensorAction_tmul_apply [Ring R] (act : R →+* End M) (U : S.Op
   haveI : SMulCommClass R Γ(S, U) Γ(M, U) := ⟨fun r s m ↦ (sectionsAction act U r).map_smul s m⟩
   -- The scalar action of `R` in `tensorToModuleEnd_tmul` is `sectionsAction act U` by definition.
   TauCeti.tensorToModuleEnd_tmul s r m
+
+/-- An element `t` of `Γ(S, ⊤) ⊗[ℤ] R` acts on the sections over `U` through its restriction to
+`Γ(S, U) ⊗[ℤ] R`. -/
+theorem tensorToEnd_app_apply [Ring R] (act : R →+* End M) (U : S.Opens) (t : Γ(S, ⊤) ⊗[ℤ] R)
+    (m : Γ(M, U)) :
+    (tensorToEnd act t).asHom.app U m =
+      sectionsTensorAction act U
+        (Algebra.TensorProduct.map (S.presheaf.map U.leTop.op).hom.toIntAlgHom (.id ℤ R) t) m := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app,
+      Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply]
+    exact M.smul_apply _ _
+  | add s t hs ht =>
+    rw [map_add, map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,
+      AddCommGrpCat.hom_add_apply]
+
+/-- On global sections, `sectionsTensorAction` is the action of `Γ(S, ⊤) ⊗[ℤ] R` on the sheaf. -/
+theorem tensorToEnd_app_top_apply [Ring R] (act : R →+* End M) (t : Γ(S, ⊤) ⊗[ℤ] R)
+    (m : Γ(M, ⊤)) :
+    (tensorToEnd act t).asHom.app ⊤ m = sectionsTensorAction act ⊤ t m := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply,
+      sectionsTensorAction_tmul_apply, globalSectionsSmul_app_top_apply]
+  | add s t hs ht =>
+    rw [map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,
+      AddCommGrpCat.hom_add_apply]
 
 /-- The sections over an open `U` of a sheaf of modules with an action of `R`, as a module over
 `Γ(S, U) ⊗[ℤ] R`. It depends on the action `act`, so it is not an instance. -/
