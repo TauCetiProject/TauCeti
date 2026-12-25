@@ -11,11 +11,10 @@ public import TauCeti.RingTheory.MvPowerSeries.GenFun
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Rat.Floor
-import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!
@@ -31,11 +30,11 @@ consists of the lattice points of its relative interior.
 Splitting each coefficient into an integer and a fractional part shows that `M(α)` is covered by the
 translates of the half-open parallelepiped `D(α)`, where `0 ≤ bₖ < 1`, by natural combinations of
 the `αₖ`, and `M⁺(α)` by those of the opposite one `D⁺(α)`, where `0 < bₖ ≤ 1`. If the `αₖ` are
-linearly independent, the translates are disjoint, so they tile `M(α)` and `M⁺(α)`. Both
-parallelepipeds are finite, so in that case the generating functions of `M(α)` and `M⁺(α)` are
-polynomials divided by `∏ₖ (1 - x^(αₖ))`. For any finite family, the map `β ↦ ∑ₖ αₖ - β` exchanges
-`D(α)` and `D⁺(α)`; this symmetry is the source of the reciprocity between a rational cone and its
-interior.
+linearly independent, the translates are disjoint, so they tile `M(α)` and `M⁺(α)`. If the index
+type `ι` of the coordinates is finite, then both parallelepipeds are finite, so for linearly
+independent `αₖ` the generating functions of `M(α)` and `M⁺(α)` are polynomials divided by
+`∏ₖ (1 - x^(αₖ))`. For any finite family, the map `β ↦ ∑ₖ αₖ - β` exchanges `D(α)` and `D⁺(α)`;
+this symmetry is the source of the reciprocity between a rational cone and its interior.
 
 All four sets are instances of `TauCeti.ratCombinations I α`, the vectors of natural numbers that
 are combinations of `α` with rational coefficients in the set `I`, for `I` one of `[0, ∞)`,
@@ -51,12 +50,13 @@ are combinations of `α` with rational coefficients in the set `I`, for `I` one 
 ## Main results
 
 * `TauCeti.finite_fundamentalParallelepiped`, `TauCeti.finite_fundamentalParallelepipedBar`:
-  the parallelepipeds are finite.
+  for vectors with finitely many coordinates, the parallelepipeds are finite.
 * `TauCeti.fundamentalParallelepipedBar_eq_image`: `D⁺(α) = ∑ₖ αₖ - D(α)`.
 * `TauCeti.bijOn_add_fundamentalParallelepiped`,
   `TauCeti.bijOn_add_fundamentalParallelepipedBar`: the tilings, for a linearly independent family.
 * `TauCeti.genFun_simplicialMonoid_mul_prod`, `TauCeti.genFun_simplicialInterior_mul_prod`:
-  the generating functions, with denominators cleared, for a linearly independent family.
+  the generating functions, with denominators cleared, for a linearly independent family of vectors
+  with finitely many coordinates.
 
 ## References
 
@@ -101,15 +101,17 @@ theorem le_sum_of_mem_ratCombinations (hI : I ⊆ Set.Iic 1) (hγ : γ ∈ ratCo
     exact sum_le_sum fun k _ => mul_le_of_le_one_left (Nat.cast_nonneg _) (hI (hb k))
   simpa using Nat.cast_le.1 this
 
-/-- There are finitely many combinations with coefficients at most `1`. -/
+/-- For vectors with finitely many coordinates, if all elements of `I` are at most `1`, then the set
+of combinations with coefficients in `I` is finite. -/
 theorem finite_ratCombinations [Finite ι] (hI : I ⊆ Set.Iic 1) (α : κ → ι → ℕ) :
     (ratCombinations I α).Finite := by
   have := Fintype.ofFinite ι
   classical
   exact (Set.finite_Iic (∑ k, α k)).subset fun _ => le_sum_of_mem_ratCombinations hI
 
-/-- Replacing each coefficient `bₖ ≤ 1` by `1 - bₖ` replaces a combination `γ` by
-`∑ₖ αₖ - γ`. -/
+/-- If `I` is contained in `[0, 1]`, then the vectors `∑ₖ αₖ - β`, for `β` a combination with
+coefficients in `I`, are exactly the combinations with all coefficients `bₖ` satisfying
+`1 - bₖ ∈ I`. -/
 theorem image_sum_sub_ratCombinations (hI : I ⊆ Set.Icc 0 1) (α : κ → ι → ℕ) :
     (fun β => ∑ k, α k - β) '' ratCombinations I α = ratCombinations ((1 - ·) ⁻¹' I) α := by
   have key {I : Set ℚ} (hI : I ⊆ Set.Iic 1) {β : ι → ℕ} (hβ : β ∈ ratCombinations I α) :
@@ -129,9 +131,9 @@ theorem image_sum_sub_ratCombinations (hI : I ⊆ Set.Icc 0 1) (α : κ → ι �
       funext fun i => tsub_tsub_cancel_of_le (le_sum_of_mem_ratCombinations hJ hγ i)⟩
     simpa [Set.preimage_preimage] using key hJ hγ
 
-/-- If every element of `J` is the sum of an element of `I` and a natural number, then every
-combination with coefficients in `J` is the sum of a combination with coefficients in `I` and a
-natural combination of the family. -/
+/-- Let `I` consist of nonnegative rational numbers, and let `J` be exactly the set of sums of an
+element of `I` and a natural number. Then the combinations with coefficients in `J` are exactly the
+sums of a combination with coefficients in `I` and a natural combination of the family. -/
 theorem image_add_ratCombinations (hI : I ⊆ Set.Ici 0)
     (h : (fun p : ℚ × ℕ => p.1 + p.2) '' (I ×ˢ Set.univ) = J) (α : κ → ι → ℕ) :
     (fun p : (ι → ℕ) × (κ → ℕ) => p.1 + ∑ k, p.2 k • α k) ''
@@ -176,8 +178,9 @@ theorem injOn_add_ratCombinations (hα : LinearIndependent ℚ fun k i => (α k 
   exact Prod.ext (funext fun i => by exact_mod_cast (hβ i).trans (hβ' i).symm) rfl
 
 /-- Combinations with nonnegative rational coefficients, multiplied by a common denominator:
-`γ` is a combination with coefficients in `I` exactly when some positive multiple `n • γ` is a
-natural combination `∑ₖ cₖ αₖ` with all `cₖ / n` in `I`. -/
+if `I` consists of nonnegative rational numbers, then `γ` is a combination with coefficients in `I`
+exactly when some positive multiple `n • γ` is a natural combination `∑ₖ cₖ αₖ` with all `cₖ / n`
+in `I`. -/
 theorem mem_ratCombinations_iff_exists_nsmul (hI : I ⊆ Set.Ici 0) :
     γ ∈ ratCombinations I α ↔
       ∃ n : ℕ, 0 < n ∧ ∃ c : κ → ℕ, (∀ k, (c k / n : ℚ) ∈ I) ∧ n • γ = ∑ k, c k • α k := by
@@ -241,7 +244,8 @@ theorem simplicialInterior_eq_ratCombinations (α : κ → ι → ℕ) :
   refine exists_congr fun n => and_congr_right fun hn => exists_congr fun c => ?_
   simp [div_pos_iff_of_pos_right, hn]
 
-theorem simplicialInterior_subset (α : κ → ι → ℕ) :
+/-- The interior of the simplicial monoid is contained in the simplicial monoid. -/
+theorem simplicialInterior_subset_simplicialMonoid (α : κ → ι → ℕ) :
     simplicialInterior α ⊆ simplicialMonoid α := by
   rw [coe_simplicialMonoid, simplicialInterior_eq_ratCombinations]
   exact ratCombinations_mono Set.Ioi_subset_Ici_self
@@ -299,13 +303,13 @@ theorem mem_fundamentalParallelepipedBar :
   Iff.rfl
 
 /-- The half-open parallelepiped is contained in the simplicial monoid. -/
-theorem fundamentalParallelepiped_subset (α : κ → ι → ℕ) :
+theorem fundamentalParallelepiped_subset_simplicialMonoid (α : κ → ι → ℕ) :
     fundamentalParallelepiped α ⊆ simplicialMonoid α := by
   rw [coe_simplicialMonoid]
   exact ratCombinations_mono Set.Ico_subset_Ici_self
 
 /-- The opposite half-open parallelepiped is contained in the interior of the simplicial monoid. -/
-theorem fundamentalParallelepipedBar_subset (α : κ → ι → ℕ) :
+theorem fundamentalParallelepipedBar_subset_simplicialInterior (α : κ → ι → ℕ) :
     fundamentalParallelepipedBar α ⊆ simplicialInterior α := by
   rw [simplicialInterior_eq_ratCombinations]
   exact ratCombinations_mono Set.Ioc_subset_Ioi_self
@@ -320,12 +324,12 @@ theorem sum_mem_fundamentalParallelepipedBar (α : κ → ι → ℕ) :
     ∑ k, α k ∈ fundamentalParallelepipedBar α :=
   mem_fundamentalParallelepipedBar.2 ⟨1, by simp, by simp⟩
 
-/-- The half-open parallelepiped of a finite family is finite. -/
+/-- For vectors with finitely many coordinates, the half-open parallelepiped is finite. -/
 theorem finite_fundamentalParallelepiped [Finite ι] (α : κ → ι → ℕ) :
     (fundamentalParallelepiped α).Finite :=
   finite_ratCombinations (Set.Ico_subset_Iio_self.trans Set.Iio_subset_Iic_self) α
 
-/-- The opposite half-open parallelepiped of a finite family is finite. -/
+/-- For vectors with finitely many coordinates, the opposite half-open parallelepiped is finite. -/
 theorem finite_fundamentalParallelepipedBar [Finite ι] (α : κ → ι → ℕ) :
     (fundamentalParallelepipedBar α).Finite :=
   finite_ratCombinations Set.Ioc_subset_Iic_self α
@@ -335,68 +339,28 @@ Lemma 4.5.12). The family need not be linearly independent. -/
 theorem fundamentalParallelepipedBar_eq_image (α : κ → ι → ℕ) :
     fundamentalParallelepipedBar α =
       (fun β => ∑ k, α k - β) '' fundamentalParallelepiped α := by
-  rw [fundamentalParallelepiped, image_sum_sub_ratCombinations Set.Ico_subset_Icc_self]
-  have h : (fun x : ℚ => 1 - x) ⁻¹' Set.Ico 0 1 = Set.Ioc 0 1 := by
-    ext x
-    simp [and_comm]
-  rw [h, fundamentalParallelepipedBar]
+  rw [fundamentalParallelepiped, image_sum_sub_ratCombinations Set.Ico_subset_Icc_self,
+    Set.preimage_const_sub_Ico, sub_self, sub_zero, fundamentalParallelepipedBar]
 
 /-! ### Tilings by half-open parallelepipeds -/
 
-private theorem image_add_Ico :
-    (fun p : ℚ × ℕ => p.1 + p.2) '' (Set.Ico 0 1 ×ˢ Set.univ) = Set.Ici 0 := by
-  ext x
-  constructor
-  · rintro ⟨⟨y, n⟩, ⟨hy, -⟩, rfl⟩
-    exact add_nonneg hy.1 n.cast_nonneg
-  · intro hx
-    exact ⟨(x - ⌊x⌋₊, ⌊x⌋₊), ⟨⟨sub_nonneg.2 (Nat.floor_le hx),
-      sub_lt_iff_lt_add'.2 (Nat.lt_floor_add_one x)⟩, Set.mem_univ _⟩, sub_add_cancel _ _⟩
-
-private theorem image_add_Ioc :
-    (fun p : ℚ × ℕ => p.1 + p.2) '' (Set.Ioc 0 1 ×ˢ Set.univ) = Set.Ioi 0 := by
-  ext x
-  constructor
-  · rintro ⟨⟨y, n⟩, ⟨hy, -⟩, rfl⟩
-    exact add_pos_of_pos_of_nonneg hy.1 n.cast_nonneg
-  · intro hx
-    obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ceil_pos.2 (Set.mem_Ioi.1 hx)).ne'
-    have h₁ : (n : ℚ) < x := Nat.lt_ceil.1 (by omega)
-    have h₂ : x ≤ n + 1 := by exact_mod_cast Nat.ceil_le.1 hn.le
-    exact ⟨(x - n, n), ⟨⟨sub_pos.2 h₁, sub_le_iff_le_add'.2 h₂⟩, Set.mem_univ _⟩,
-      sub_add_cancel _ _⟩
-
-/-- Sums of an element of `I` and a natural number are pairwise different if any two elements of
-`I` have a difference less than `1`. -/
-private theorem injOn_add_natCast (hI : ∀ x ∈ I, ∀ y ∈ I, x - y < 1) :
-    Set.InjOn (fun p : ℚ × ℕ => p.1 + p.2) (I ×ˢ Set.univ) := by
-  rintro ⟨x, n⟩ ⟨hx, -⟩ ⟨y, m⟩ ⟨hy, -⟩ h
-  dsimp only at h
-  have h₁ : (m : ℚ) < n + 1 := by linarith [hI x hx y hy]
-  have h₂ : (n : ℚ) < m + 1 := by linarith [hI y hy x hx]
-  obtain rfl : n = m := by
-    have : m < n + 1 := by exact_mod_cast h₁
-    have : n < m + 1 := by exact_mod_cast h₂
-    omega
-  simpa using h
-
-/-- Every vector of the simplicial monoid is the sum of a vector of the half-open parallelepiped
-and a natural combination of the family. The family need not be linearly independent. -/
+/-- The sums of a vector of the half-open parallelepiped and a natural combination of the family are
+exactly the vectors of the simplicial monoid. The family need not be linearly independent. -/
 theorem image_add_fundamentalParallelepiped (α : κ → ι → ℕ) :
     (fun p : (ι → ℕ) × (κ → ℕ) => p.1 + ∑ k, p.2 k • α k) ''
       (fundamentalParallelepiped α ×ˢ Set.univ) = simplicialMonoid α := by
   rw [coe_simplicialMonoid]
-  exact image_add_ratCombinations Set.Ico_subset_Ici_self image_add_Ico α
+  exact image_add_ratCombinations Set.Ico_subset_Ici_self image_add_natCast_Ico_prod_univ α
 
-/-- Every vector of the interior of the simplicial monoid is the sum of a vector of the opposite
-half-open parallelepiped and a natural combination of the family. The family need not be linearly
-independent. -/
+/-- The sums of a vector of the opposite half-open parallelepiped and a natural combination of the
+family are exactly the vectors of the interior of the simplicial monoid. The family need not be
+linearly independent. -/
 theorem image_add_fundamentalParallelepipedBar (α : κ → ι → ℕ) :
     (fun p : (ι → ℕ) × (κ → ℕ) => p.1 + ∑ k, p.2 k • α k) ''
       (fundamentalParallelepipedBar α ×ˢ Set.univ) = simplicialInterior α := by
   rw [simplicialInterior_eq_ratCombinations]
   exact image_add_ratCombinations (Set.Ioc_subset_Ioi_self.trans Set.Ioi_subset_Ici_self)
-    image_add_Ioc α
+    image_add_natCast_Ioc_prod_univ α
 
 /-- **The half-open parallelepiped tiles the simplicial monoid** (Stanley, Lemma 4.5.7): for a
 linearly independent family, `(β, a) ↦ β + ∑ₖ aₖ αₖ` is a bijection from `D(α) × ℕ^κ` onto
@@ -406,8 +370,8 @@ theorem bijOn_add_fundamentalParallelepiped
     Set.BijOn (fun p : (ι → ℕ) × (κ → ℕ) => p.1 + ∑ k, p.2 k • α k)
       (fundamentalParallelepiped α ×ˢ Set.univ) (simplicialMonoid α) := by
   rw [← image_add_fundamentalParallelepiped]
-  exact (injOn_add_ratCombinations hα (injOn_add_natCast fun x hx y hy => by
-    linarith [hx.2, hy.1])).bijOn_image
+  exact (injOn_add_ratCombinations hα (injOn_add_natCast (I := Set.Ico (0 : ℚ) 1)
+    fun _ hx _ hy => (sub_le_self _ hy.1).trans_lt hx.2)).bijOn_image
 
 /-- **The opposite half-open parallelepiped tiles the interior of the simplicial monoid** (Stanley,
 Lemma 4.5.7): for a linearly independent family, `(β, a) ↦ β + ∑ₖ aₖ αₖ` is a bijection from
@@ -417,8 +381,8 @@ theorem bijOn_add_fundamentalParallelepipedBar
     Set.BijOn (fun p : (ι → ℕ) × (κ → ℕ) => p.1 + ∑ k, p.2 k • α k)
       (fundamentalParallelepipedBar α ×ˢ Set.univ) (simplicialInterior α) := by
   rw [← image_add_fundamentalParallelepipedBar]
-  exact (injOn_add_ratCombinations hα (injOn_add_natCast fun x hx y hy => by
-    linarith [hx.2, hy.1])).bijOn_image
+  exact (injOn_add_ratCombinations hα (injOn_add_natCast (I := Set.Ioc (0 : ℚ) 1)
+    fun _ hx _ hy => (sub_lt_self _ hy.1).trans_le hx.2)).bijOn_image
 
 /-! ### Generating functions -/
 
@@ -429,7 +393,8 @@ open MvPowerSeries
 variable (R : Type*) [CommRing R] [Finite ι]
 
 /-- **The generating function of a simplicial monoid** (Stanley, Corollary 4.5.8): for a linearly
-independent family, `M(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D(α)} x^β`. -/
+independent family of vectors with finitely many coordinates,
+`M(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D(α)} x^β`. -/
 theorem genFun_simplicialMonoid_mul_prod
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
     genFun R (simplicialMonoid α : Set (ι → ℕ)) *
@@ -440,7 +405,7 @@ theorem genFun_simplicialMonoid_mul_prod
   exact genFun_mul_prod_one_sub_monomial R (bijOn_add_fundamentalParallelepiped hα).injOn
 
 /-- **The generating function of the interior of a simplicial monoid** (Stanley,
-Corollary 4.5.8): for a linearly independent family,
+Corollary 4.5.8): for a linearly independent family of vectors with finitely many coordinates,
 `M⁺(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D⁺(α)} x^β`. -/
 theorem genFun_simplicialInterior_mul_prod
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
