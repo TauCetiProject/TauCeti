@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Pairing
 
 /-!
 # Changing the category of coefficients of singular homology
@@ -84,19 +84,8 @@ theorem _root_.CategoryTheory.NatTrans.singularChainComplexFunctorObjCompMapIso_
         ((singularChainComplexFunctor D).map (τ.app R)).app X =
       (NatTrans.mapHomologicalComplex τ (.down ℕ)).app
           (((singularChainComplexFunctor C).obj R).obj X) ≫
-        (G.singularChainComplexFunctorObjCompMapIso R).hom.app X := by
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ (isColimitOfPreserves F
-    ((TopCat.toSSet.obj X).isColimitChainComplexXCofan R n)).hom_ext fun ⟨σ⟩ ↦ ?_
-  have h (L : C ⥤ D) [L.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) L]
-      {Z : D} (g : _ ⟶ Z) :=
-    (TopCat.toSSet.obj X).map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f_assoc
-      L (R := R) (n := n) σ g
-  refine (h F _).trans ((SSet.ιChainComplex_chainComplexFunctor_map_app_f _ σ).trans ?_)
-  refine Eq.trans ?_ (τ.naturality_assoc ((TopCat.toSSet.obj X).ιChainComplex (R := R) σ)
-    (((G.singularChainComplexFunctorObjCompMapIso R).hom.app X).f n)).symm
-  exact congrArg (τ.app R ≫ ·)
-    ((TopCat.toSSet.obj X).map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f
-      G (R := R) (n := n) σ).symm
+        (G.singularChainComplexFunctorObjCompMapIso R).hom.app X :=
+  SSet.chainComplexFunctorObjCompMapIso_naturality R τ (TopCat.toSSet.obj X)
 
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
 
