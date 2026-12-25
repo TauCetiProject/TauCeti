@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
-import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinTrace
 
 /-!
 # The determinant part of the curvature of a `Spinᶜ` connection
@@ -122,10 +121,9 @@ theorem curvaturePairing_connectionForm_det
         ((detContinuousMonoidHom (realCliffordForm n 0)
           hQ).groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IC(n))) =
       hA'.circleCurvature := by
-  rw [IsConnectionForm.circleCurvature_def]
   have hf := (contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs
   have hβ' := GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle
-  refine .symm ((IsConnectionForm.eq_curvaturePairing_iff _).2 ?_)
+  rw [eq_comm, IsConnectionForm.eq_curvaturePairing_iff]
   -- The weight of `det` is `Im ∘ ι_*` applied to the second component of `spinᶜ(n) ≃ o(n) × u(1)`.
   have hw (ξ : realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) :
       LinearMap.toContinuousLinearMap imCircleLieAlgebra
@@ -147,9 +145,7 @@ theorem curvaturePairing_connectionForm_det
   -- Chained as terms: the model spaces are the Lie algebras only up to unfolding.
   refine Eq.trans ?_ ((congrArg (fun φ ↦ SmoothForm.mpullback _ hf
     (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_snd φ))
-      (hA'.mpullback_proj_curvaturePairing (hβ := hβ') (hL := fun g ξ ↦
-        congrArg (LinearMap.toContinuousLinearMap imCircleLieAlgebra)
-          (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g ξ)))).trans
+      hA'.mpullback_proj_circleCurvature).trans
         (h.symm.trans (SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff hw _)))
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
   refine SmoothForm.mpullback_congr _ _ (funext fun y ↦ ?_) _

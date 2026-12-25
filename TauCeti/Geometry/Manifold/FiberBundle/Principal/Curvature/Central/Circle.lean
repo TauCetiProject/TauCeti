@@ -24,6 +24,14 @@ for this functional.
 * `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`: the real curvature two-form `F` of a
   circle connection, `F_A = i F`.
 
+## Main results
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_proj_circleCurvature`: `F` pulls back to the
+  curvature `F_A`, read in `ℝ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_circleCurvature_iff`: `F` is the unique form with
+  this pullback.
+* `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_circleCurvature`: `F` is closed.
+
 ## References
 
 * J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
@@ -36,6 +44,7 @@ noncomputable section
 
 open Bundle Manifold
 open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle.IsConnectionForm
 
@@ -66,5 +75,29 @@ theorem circleCurvature_def (hA : IsConnectionForm A) :
       (fun g ξ ↦ congrArg (LinearMap.toContinuousLinearMap imCircleLieAlgebra)
         (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g ξ)) :=
   (rfl)
+
+/-- **The curvature two-form of a circle connection pulls back to the curvature**: its pullback to
+the total space is `Im ∘ ι_*` applied to the curvature `F_A`, that is `F_A = i F`. -/
+@[simp]
+theorem mpullback_proj_circleCurvature (hA : IsConnectionForm A) :
+    SmoothForm.mpullback (proj Circle P) (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
+        hA.circleCurvature =
+      SmoothForm.mapCoeff (LinearMap.toContinuousLinearMap imCircleLieAlgebra)
+        (gaugeCurvature (GroupLieAlgebra.bracketCLM (𝓡 1) Circle) A) :=
+  hA.mpullback_proj_curvaturePairing
+
+/-- The curvature two-form of a circle connection is the unique two-form on the base pulling back
+to `Im ∘ ι_*` applied to the curvature `F_A`. -/
+theorem eq_circleCurvature_iff (hA : IsConnectionForm A) {φ : SmoothForm IB B ℝ 2} :
+    φ = hA.circleCurvature ↔
+      SmoothForm.mpullback (proj Circle P)
+          (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1)) φ =
+        SmoothForm.mapCoeff (LinearMap.toContinuousLinearMap imCircleLieAlgebra)
+          (gaugeCurvature (GroupLieAlgebra.bracketCLM (𝓡 1) Circle) A) :=
+  hA.eq_curvaturePairing_iff
+
+/-- **The curvature two-form of a circle connection is closed.** -/
+theorem isClosed_circleCurvature (hA : IsConnectionForm A) : hA.circleCurvature.IsClosed :=
+  hA.isClosed_curvaturePairing
 
 end TauCeti.PrincipalBundle.IsConnectionForm
