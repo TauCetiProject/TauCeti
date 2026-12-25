@@ -97,6 +97,7 @@ private theorem isInducing_mapUniversalCover (hφ : IsOpenMap φ) :
     le_antisymm ((ρ.mapUniversalCover a φ).continuous.tendsto' 0 0 (map_zero _)).le_comap ?_
   refine tendsto_id'.1 <| isEmbedding_val_universalCover.tendsto_nhds_iff.2 <|
     tendsto_pi_nhds.2 fun n U hU ↦ ?_
+  replace hU : U ∈ 𝓝 (0 : S) := by simpa using hU
   obtain ⟨m, V, hV, h⟩ := ρ.exists_val_coe_mem φ hφK haK hK hφ hU
   -- The condition that the `(n + m)`-th coordinate lies in `V` defines a neighbourhood of zero.
   have hW := (TopNilpotentPoint.continuous_val.comp

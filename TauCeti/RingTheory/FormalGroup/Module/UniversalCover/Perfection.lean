@@ -87,9 +87,8 @@ def universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0) :
         coeffMonoidHom_pow_p_pow' (y : Perfection T p) (n * f) f⟩
   left_inv x := universalCover_ext 0 fun n _ ↦
     (coeff_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
-  right_inv y := Subtype.ext <| (powIndexEquiv hf).symm_apply_eq.2 <| extMonoid fun n ↦
-    (ρ.coeffMonoidHom_toPerfectionPow h _ n).trans
-      (coeffMonoidHom_powIndexEquiv hf (y : Perfection T p) n).symm
+  right_inv y := Subtype.ext <| (powIndexEquiv hf).symm_apply_eq.2 <| extMonoid fun n ↦ by
+    rw [coeffMonoidHom_toPerfectionPow, coeffMonoidHom_powIndexEquiv, coeffMonoidHom_eq_coeff]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     simp only [← powIndexHomeomorph_symm_apply]

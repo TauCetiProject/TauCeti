@@ -82,6 +82,15 @@ def universalCover :
   letI := ρ.topNilpotentPointModule S
   (algebraMap A (Module.End A (F.TopNilpotentPoint S)) a).inverseLimit
 
+-- This holds by definition, so the lemmas on `Module.End.inverseLimit` apply below to elements of
+-- `ρ.universalCover a S`.
+/-- The universal cover is the inverse limit of the points along multiplication by `a`. -/
+theorem universalCover_eq_inverseLimit :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    ρ.universalCover a S = (algebraMap A (Module.End A (F.TopNilpotentPoint S)) a).inverseLimit :=
+  (rfl)
+
 variable {a S}
 
 @[simp]
@@ -91,7 +100,7 @@ theorem mem_universalCover {x : ℕ → F.TopNilpotentPoint S} :
     x ∈ ρ.universalCover a S ↔ ∀ n, a • x (n + 1) = x n := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
-  simp only [universalCover, Module.End.mem_inverseLimit, Module.algebraMap_end_apply]
+  simp only [universalCover_eq_inverseLimit, Module.End.mem_inverseLimit, Module.algebraMap_end_apply]
 
 variable {ρ}
 
@@ -369,6 +378,7 @@ theorem mapUniversalCover_id :
   let _ := ρ.topNilpotentPointModule S
   exact ContinuousLinearMap.ext fun x ↦ universalCover_ext 0 fun n _ ↦ by simp
 
+@[simp]
 theorem mapUniversalCover_comp (ψ : T →A[R] U) (φ : S →A[R] T) :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S

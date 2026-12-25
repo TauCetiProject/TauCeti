@@ -110,6 +110,12 @@ theorem ψ_pow_ρ_apply (n : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
 def boxtimesQp : Submodule R (ℕ → M) :=
   Module.End.inverseLimit D.ψ
 
+-- This holds by definition, so the lemmas on `Module.End.inverseLimit` apply below to elements of
+-- `D.boxtimesQp`.
+/-- `M ⊠ ℚ_p` is the inverse limit of `M` along `ψ`. -/
+theorem boxtimesQp_eq_inverseLimit : D.boxtimesQp = Module.End.inverseLimit D.ψ :=
+  (rfl)
+
 @[simp]
 theorem mem_boxtimesQp {x : ℕ → M} : x ∈ D.boxtimesQp ↔ ∀ n, D.ψ (x (n + 1)) = x n :=
   Module.End.mem_inverseLimit
