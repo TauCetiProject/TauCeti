@@ -141,11 +141,9 @@ theorem depolarizing_one : depolarizing n 1 = 1 := by
 @[simp]
 theorem trace_depolarizing (a : CStarMatrix n n ℂ) :
     (ofMatrix.symm (depolarizing n a)).trace = (ofMatrix.symm a).trace := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · rw [trace_eq_zero_of_isEmpty, trace_eq_zero_of_isEmpty]
-  rw [depolarizing_apply, ofMatrix_symm_smul, ofMatrix_symm_one, trace_smul, trace_one,
-    smul_eq_mul, mul_comm, ← mul_assoc,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_mul]
+  rw [depolarizing_def, PositiveLinearMap.toCompletelyPositiveMapOfId_apply,
+    PositiveContinuousLinearMap.coe_toPositiveLinearMap, ofMatrix_symm_smul, ofMatrix_symm_one,
+    trace_smul, trace_one, smul_eq_mul, mul_comm, card_mul_normalizedTrace]
 
 /-- The trace dual of the Kraus family `E_ij / √n` preserves the trace. -/
 theorem trace_krausTraceDual_depolarizingKraus (ρ : Matrix n n ℂ) :
