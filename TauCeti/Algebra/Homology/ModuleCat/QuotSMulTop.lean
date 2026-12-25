@@ -36,8 +36,6 @@ This is the analogue, for complexes of modules over a commutative ring, of
 
 * `HomologicalComplex.moduleCatQuotSMulTop K r`: the complex `K / r K`.
 * `HomologicalComplex.moduleCatToQuotSMulTop K r`: the projection `K ⟶ K / r K`.
-* `HomologicalComplex.moduleCatQuotSMulTopXEquiv K r i`: the term of `K / r K` in degree `i` is
-  `QuotSMulTop r (K.X i)`.
 * `HomologicalComplex.moduleCatQuotSMulTopDesc`: the chain map out of `K / r K` induced by a chain
   map out of `K` killing `r K`.
 * `HomologicalComplex.moduleCatQuotSMulTopMap`: the chain map `K / r K ⟶ L / r L` induced by a
@@ -65,9 +63,11 @@ namespace HomologicalComplex
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{v} R) c) (r : R)
 
+-- Exposed, so that in other modules the terms and differentials of `K / r K` are by definition
+-- the quotients `QuotSMulTop r (K.X i)` and the maps induced on them.
 /-- The reduction `K / r K` of a complex of `R`-modules modulo `r ∈ R`: its terms are
 `QuotSMulTop r (K.X i) = K.X i ⧸ r K.X i`, with the differential induced by that of `K`. -/
-noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
+@[expose] noncomputable def moduleCatQuotSMulTop : HomologicalComplex (ModuleCat.{v} R) c where
   X i := ModuleCat.of R (QuotSMulTop r (K.X i))
   d i j := ModuleCat.ofHom (QuotSMulTop.map r (K.d i j).hom)
   shape i j h := by
@@ -98,28 +98,6 @@ variable (K r) in
 lemma moduleCatToQuotSMulTop_f_surjective (i : ι) :
     Function.Surjective ((K.moduleCatToQuotSMulTop r).f i) :=
   Submodule.mkQ_surjective _
-
-variable (K r) in
-/-- The term in degree `i` of `K / r K` is the quotient `QuotSMulTop r (K.X i)`. -/
-noncomputable def moduleCatQuotSMulTopXEquiv (i : ι) :
-    QuotSMulTop r (K.X i) ≃ₗ[R] (K.moduleCatQuotSMulTop r).X i :=
-  LinearEquiv.refl R _
-
-/-- The identification of the terms of `K / r K` sends the class of `x` to the image of `x` under
-the projection. -/
-@[simp]
-lemma moduleCatQuotSMulTopXEquiv_mk {i : ι} (x : K.X i) :
-    K.moduleCatQuotSMulTopXEquiv r i (Submodule.Quotient.mk x) =
-      (K.moduleCatToQuotSMulTop r).f i x :=
-  (rfl)
-
-variable (K r) in
-/-- Under the identification of the terms, the differential of `K / r K` is the map induced on the
-quotients by the differential of `K`. -/
-lemma moduleCatQuotSMulTop_d_comp_XEquiv (i j : ι) :
-    ((K.moduleCatQuotSMulTop r).d i j).hom ∘ₗ (K.moduleCatQuotSMulTopXEquiv r i).toLinearMap =
-      (K.moduleCatQuotSMulTopXEquiv r j).toLinearMap ∘ₗ QuotSMulTop.map r (K.d i j).hom :=
-  (rfl)
 
 /-- The class of `x` in `K / r K` vanishes iff `x` is a multiple of `r`. -/
 @[simp]

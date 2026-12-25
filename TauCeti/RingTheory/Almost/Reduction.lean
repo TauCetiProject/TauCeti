@@ -116,20 +116,8 @@ theorem isAlmostZero_homology_moduleCatQuotSMulTop_iff (ϖ : V)
     (K : HomologicalComplex (ModuleCat.{v} V) c) (i : ι) :
     S.IsAlmostZero ((K.moduleCatQuotSMulTop ϖ).homology i) ↔
       S.ideal • ker (QuotSMulTop.map ϖ (K.d i (c.next i)).hom) ≤
-        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) := by
-  let e (n : ι) := K.moduleCatQuotSMulTopXEquiv ϖ n
-  have hcomm (m n : ι) : ((K.moduleCatQuotSMulTop ϖ).d m n).hom ∘ₗ (e m).toLinearMap =
-      (e n).toLinearMap ∘ₗ QuotSMulTop.map ϖ (K.d m n).hom :=
-    K.moduleCatQuotSMulTop_d_comp_XEquiv ϖ m n
-  have hrange (m n : ι) : range ((K.moduleCatQuotSMulTop ϖ).d m n).hom =
-      (range (QuotSMulTop.map ϖ (K.d m n).hom)).map (e n).toLinearMap := by
-    rw [← range_comp, ← hcomm, range_comp, LinearEquiv.range, Submodule.map_top]
-  have hcycles (m n : ι) : ker ((K.moduleCatQuotSMulTop ϖ).d m n).hom =
-      (ker (QuotSMulTop.map ϖ (K.d m n).hom)).map (e m).toLinearMap := by
-    rw [← map_comap_eq_of_surjective (f := (e m).toLinearMap) (e m).surjective
-      (ker ((K.moduleCatQuotSMulTop ϖ).d m n).hom), ← ker_comp, hcomm, LinearEquiv.ker_comp]
-  rw [S.isAlmostZero_homology_iff, hrange, hcycles, ← map_smul'',
-    map_le_map_iff_of_injective (f := (e i).toLinearMap) (e i).injective]
+        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) :=
+  S.isAlmostZero_homology_iff (K.moduleCatQuotSMulTop ϖ) i
 
 /-- If the homology in degree `i` of the reduction of `K` modulo `ϖ` is almost zero, then so is that
 of `K`, when the term before is `ϖ`-adically precomplete, the term in degree `i` is `ϖ`-adically
