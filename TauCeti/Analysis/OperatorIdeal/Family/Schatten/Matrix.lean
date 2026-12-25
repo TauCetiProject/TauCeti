@@ -52,6 +52,7 @@ theorem schattenGauge_toEuclideanCLM_diagonal_mul_mul_diagonal {u v : n → 𝕜
 
 /-- The Schatten gauge of a matrix acting on `ℓ²_n` is invariant under a simultaneous permutation
 of the rows and columns. -/
+@[simp]
 theorem schattenGauge_toEuclideanCLM_submatrix_equiv (e : n ≃ n) (A : Matrix n n 𝕜) :
     schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) (A.submatrix e e)) =
       schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) A) :=

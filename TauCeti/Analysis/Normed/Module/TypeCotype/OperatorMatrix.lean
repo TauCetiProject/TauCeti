@@ -11,6 +11,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Matrix.DiscreteHilbert
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Matrix
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Norming
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
@@ -147,18 +148,6 @@ private theorem ofReal_div_pi_le {L : ℝ} {Δ : ℝ≥0∞} (h : ENNReal.ofReal
   rw [ENNReal.ofReal_div_of_pos Real.pi_pos]
   exact ENNReal.div_le_of_le_mul h
 
-/-- The operator norm of `n × n` matrices does not increase under multiplication by contractions
-on both sides. -/
-private theorem norm_toEuclideanCLM_mul_mul_le {n : ℕ} (B A C : Matrix (Fin n) (Fin n) 𝕜)
-    (hB : ‖B‖ ≤ 1) (hC : ‖C‖ ≤ 1) :
-    ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) (B * A * C)‖ ≤
-      ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) A‖ := by
-  simp only [l2_opNorm_toEuclideanCLM]
-  calc ‖B * A * C‖ ≤ ‖B‖ * ‖A‖ * ‖C‖ :=
-        (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _))
-    _ ≤ 1 * ‖A‖ * 1 := by gcongr
-    _ = ‖A‖ := by ring
-
 /-- **Triangular truncation of operator matrices.** For a sign-symmetric unimodular probability
 law and a nonzero moment, the triangular truncation constant `Δₛ` of the operators on `ℓ²_n`, with
 the operator norm, is at least `(log n - 1) / π`. -/
@@ -168,10 +157,10 @@ theorem ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower
   let Φ := (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜)).toAlgEquiv.toLinearMap
   have hΦ : ∀ u v : Fin n → 𝕜, (∀ i, ‖u i‖ = 1) → (∀ j, ‖v j‖ = 1) →
       ∀ A, ‖Φ (diagonal u * A * diagonal v)‖ = ‖Φ A‖ := fun _ _ hu hv A ↦ by
-    simpa only [Φ, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv] using
-      apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le
-        (f := fun A ↦ ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) A‖) norm_toEuclideanCLM_mul_mul_le
-        hu hv A
+    simpa only [Φ, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv,
+      l2_opNorm_toEuclideanCLM] using
+      apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le (f := fun A : Matrix (Fin n) (Fin n) 𝕜 ↦ ‖A‖)
+        (fun _ A _ hB hC ↦ norm_mul_mul_le_of_norm_le_one hB hC A) hu hv A
   have h := enorm_map_of_mul_le_maskConst_mul hν hs Φ hΦ (M := .lower)
     (a := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0) (Mask.allowed_lower_iff.2 fun _ ↦ rfl)
     (hilbertSection n)
