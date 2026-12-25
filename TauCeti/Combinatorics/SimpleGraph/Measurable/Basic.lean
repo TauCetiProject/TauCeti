@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Maps
+public import TauCeti.MeasureTheory.PiSystem
 
 /-!
 # Measurability of individual simple graphs and of relabelling
@@ -167,26 +168,10 @@ theorem measurableSet_of_mem_restrictFinCylinders {s : Set (SimpleGraph ℕ)}
 
 /-- **The window cylinders are a π-system.** Of two cylinders that meet, the one at the longer
 window is contained in the other, because the shorter window is a window of the longer one. -/
-theorem isPiSystem_restrictFinCylinders : IsPiSystem restrictFinCylinders := by
-  -- The ordered case; the general case follows by symmetry.
-  have key : ∀ {m n : ℕ} (_ : m ≤ n) (H : SimpleGraph (Fin m)) (H' : SimpleGraph (Fin n)),
-      ((fun G : SimpleGraph ℕ => G.restrictFin m) ⁻¹' {H} ∩
-          (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'}).Nonempty →
-      (fun G : SimpleGraph ℕ => G.restrictFin m) ⁻¹' {H} ∩
-          (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'} =
-        (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'} := by
-    rintro m n hmn H H' ⟨G₀, hG₀m, hG₀n⟩
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hG₀m hG₀n
-    refine Set.inter_eq_right.2 fun G hG => ?_
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hG ⊢
-    rw [← comap_restrictFin_castLE G hmn, hG, ← hG₀n, comap_restrictFin_castLE, hG₀m]
-  rintro _ ⟨m, H, rfl⟩ _ ⟨n, H', rfl⟩ hne
-  rcases le_total m n with hmn | hnm
-  · rw [key hmn H H' hne]
-    exact ⟨n, H', rfl⟩
-  · rw [Set.inter_comm] at hne ⊢
-    rw [key hnm H' H hne]
-    exact ⟨m, H, rfl⟩
+theorem isPiSystem_restrictFinCylinders : IsPiSystem restrictFinCylinders :=
+  TauCeti.isPiSystem_setOf_preimage_singleton (f := fun n (G : SimpleGraph ℕ) => G.restrictFin n)
+    fun m n hmn G G' h => by
+      rw [← comap_restrictFin_castLE G hmn, h, comap_restrictFin_castLE]
 
 /-- **The window cylinders generate the sigma-algebra on infinite graphs.** Every adjacency
 coordinate is read off the window spanned by the first `max u v + 1` labels, and that window takes

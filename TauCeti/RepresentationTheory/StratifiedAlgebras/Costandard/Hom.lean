@@ -15,7 +15,8 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 
 Suppose both ambient modules
 have essential simple socles and the source ambient module is injective.
-For a weakly lower target, a map nonzero on the source socle is then invertible.
+If the lower set of the target lies in that of the source, a map nonzero on the
+source socle is then invertible.
 For an injective ambient module, endomorphisms of a costandard
 act surjectively on its essential simple socle. This action is faithful exactly when
 every nonzero endomorphism of the costandard is invertible.
@@ -87,12 +88,12 @@ theorem exists_costandard_ambient_extension :
 end
 
 /-- When both ambient modules have essential simple socles and the target label
-is weakly lower, a map nonzero on the source socle is invertible.
+has a smaller or equal lower set, a map nonzero on the source socle is invertible.
 Only the source ambient module must be injective. -/
-theorem isIso_of_costandardLift_comp_ne_zero [Preorder I] [Simple S] [Simple T]
+theorem isIso_of_costandardLift_comp_ne_zero [LE I] [Simple S] [Simple T]
     [Injective (E i)] (h : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, u ≫ f = 0)
     (ej : IsEssentialMono v) (f : costandard E i ⟶ costandard E j)
-    (ei : IsEssentialMono u) (hji : j ≤ i)
+    (ei : IsEssentialMono u) (hji : ∀ k, k ≤ j → k ≤ i)
     (hf : costandardLift E i u h ≫ f ≠ 0) : IsIso f := by
   have := (isEssentialMono_costandardLift i u h ei).mono_of_mono_comp f
     (mono_of_ne_zero_from_simple hf)
@@ -106,8 +107,9 @@ theorem isIso_of_costandardLift_comp_ne_zero [Preorder I] [Simple S] [Simple T]
     rw [← hp, Category.assoc, hg]
     have := ep.mono
     infer_instance)
-  let b := costandardLift E i (costandardι E j ≫ g) (fun _ hk ↦
-    costandardι_comp_comp_eq_zero hji hk g)
+  let b := costandardLift E i (costandardι E j ≫ g) (fun k hk a ↦ by
+    rw [Category.assoc]
+    exact costandardι_comp_eq_zero E j (fun hkj ↦ hk (hji k hkj)) (g ≫ a))
   have hb : b ≫ costandardι E i = costandardι E j ≫ g := costandardLift_ι _ _ _ _
   refine ⟨b, (cancel_mono (costandardι E i)).mp ?_, (cancel_mono (costandardι E j ≫ g)).mp ?_⟩
   · rw [Category.assoc, hb, ← Category.assoc, hg, Category.id_comp]

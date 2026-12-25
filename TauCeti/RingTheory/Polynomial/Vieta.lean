@@ -50,6 +50,8 @@ of `P` with the weights `(-1)^(j-1) v^(m-j)` through `P(v)` and the Lagrange pro
 `∑ (-1)^(j-1) j e_j(s) v^(m-j) = v P'(v) - m P(v)`. This is how first-order equations for the
 coefficients of `P` become equations for `P` along a curve, and, at a root, for its simple roots.
 
+* `Multiset.prod_X_sub_C_coeff_zero`: the constant coefficient of `∏_{t ∈ s} (X - t)` is
+  `(-1)^|s| ∏_{t ∈ s} t`.
 * `Multiset.prod_map_sub_eq_pow_add_sum_esymm`: `∏_{w ∈ s} (v - w) = vᵐ + ∑ (-1)ʲ e_j(s) v^(m-j)`.
 * `Multiset.pow_add_sum_eq_prod_map_sub`: if `c_j = e_j(s)` for `1 ≤ j ≤ m`, then
   `vᵐ + ∑ (-1)ʲ c_j v^(m-j) = ∏_{w ∈ s} (v - w)`.
@@ -166,6 +168,11 @@ end Polynomial
 namespace Multiset
 
 variable {R : Type*} [CommRing R] {s : Multiset R} {v : R} {m : ℕ}
+
+/-- The constant coefficient of `∏_{t ∈ s} (X - t)` is `(-1)^|s| ∏_{t ∈ s} t`. -/
+theorem prod_X_sub_C_coeff_zero (s : Multiset R) :
+    (s.map fun t ↦ Polynomial.X - Polynomial.C t).prod.coeff 0 = (-1) ^ card s * s.prod := by
+  simp [Polynomial.coeff_zero_multiset_prod, Function.comp_def, prod_map_neg]
 
 /-- **Vieta's formula, evaluated.** `∏_{w ∈ s} (v - w) = ∑_{i=0}^{m} (-1)ⁱ eᵢ(s) v^(m-i)`, where
 `m` is the cardinality of `s`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.Algebra.Bialgebra.Primitive
 
 /-!
@@ -124,6 +125,21 @@ theorem coeff_zero_eq_counit :
   rw [← Bialgebra.counitAlgHom_apply, map_pow]
   simp only [Bialgebra.counitAlgHom_apply, SymmetricAlgebra.counit_ι]
   cases n <;> simp
+
+/-- Under the identification `SymmetricAlgebra.equivPolynomial` of the coordinate algebra of `𝔾ₐ`
+with the polynomial algebra, the `n`-th coefficient functional is the coefficient of `Xⁿ`. -/
+theorem coeff_equivPolynomial (n : ℕ) (a : SymmetricAlgebra R R) :
+    (equivPolynomial a).coeff n = coeff R n a := by
+  have h : Polynomial.lcoeff R n ∘ₗ (equivPolynomial (R := R)).toLinearMap = coeff R n :=
+    (monomialBasis R).ext fun m ↦ by simp [Polynomial.coeff_X_pow, eq_comm]
+  exact congr($h a)
+
+/-- **The coefficients of a product in the coordinate algebra of `𝔾ₐ`**: the coefficient of `xⁿ`
+in `a * b` is the sum of the products of the coefficient of `xⁱ` in `a` with the coefficient of
+`xʲ` in `b`, over `i + j = n`. -/
+theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
+    coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
+  simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th

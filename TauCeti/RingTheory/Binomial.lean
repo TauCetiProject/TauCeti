@@ -17,7 +17,6 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Module.Torsion.Field
 -- Proof-only: `ℕ`-scalars associate with multiplication in a nonassociative semiring.
 import Mathlib.GroupTheory.GroupAction.Ring
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Products of generalized binomial coefficients
@@ -573,20 +572,6 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_C] at h
   simpa using h.symm
 
-/-- Generalized binomial coefficients satisfy
-`(r + 1 choose i + 1) (-i) + r (r choose i) = (r choose i + 1)`: the coefficient form of
-integration by parts against `(1 + z)^{r+1} / z`. It is the weighted Pascal identity
-`mul_weighted_choose_add_mul_choose` at `r + 1` with weight `c = -1`. -/
-theorem choose_succ_mul_neg_add_mul_choose (r : R) (i : ℕ) :
-    _root_.Ring.choose (r + 1) (i + 1) * -(i : R) + r * _root_.Ring.choose r i =
-      _root_.Ring.choose r (i + 1) := by
-  have h := mul_weighted_choose_add_mul_choose (r + 1) (-1) i
-  rw [add_sub_cancel_right, add_neg_cancel_right, succ_nsmul, nsmul_eq_mul, neg_one_mul,
-    neg_one_mul] at h
-  -- Natural-number casts commute with everything, so no commutativity of `R` is needed.
-  rw [mul_neg, ← Nat.cast_comm]
-  linear_combination (norm := abel) h
-
 end WeightedPascal
 
 /-! ## The product recursion for multiset coefficients -/
@@ -630,6 +615,13 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
     _root_.Ring.choose x 2 = x * (x - 1) / 2 := by
   rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
   simp [Finset.prod_range_succ]
+  ring
+
+/-- The third binomial coefficient over a field of characteristic zero. -/
+theorem choose_three_right {R : Type*} [Field R] [CharZero R] (x : R) :
+    _root_.Ring.choose x 3 = x * (x - 1) * (x - 2) / 6 := by
+  rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
+  simp [Finset.prod_range_succ, Nat.factorial]
   ring
 
 /-- Over a field of characteristic zero, two steps of the product recursion give
@@ -741,6 +733,15 @@ theorem choose_neg_natCast_sub_one (k i : ℕ) :
   have h₂ : (k : R) + 1 + (i : R) - 1 = ((k + i : ℕ) : R) := by push_cast; abel
   rw [h₁, _root_.Ring.choose_neg, h₂, _root_.Ring.choose_natCast, Units.smul_def,
     Int.coe_negOnePow_natCast, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
+
+/-- The generalized binomial coefficient `(-i - 1 choose i)` is even for `i ≠ 0`: up to sign it is
+the central binomial coefficient `(2 i choose i)`. -/
+theorem two_dvd_choose_neg_natCast_sub_one {i : ℕ} (hi : i ≠ 0) :
+    (2 : R) ∣ _root_.Ring.choose (-(i : R) - 1) i := by
+  have h : (2 : ℤ) ∣ (-1) ^ i * (i.centralBinom : ℤ) :=
+    Dvd.dvd.mul_left (mod_cast Nat.two_dvd_centralBinom_of_one_le (Nat.pos_of_ne_zero hi)) _
+  rw [choose_neg_natCast_sub_one, ← two_mul, ← Nat.centralBinom_eq_two_mul_choose]
+  simpa using map_dvd (Int.castRingHom R) h
 
 /-- Multiplying `(-k - 1 choose i)` by `(-1) ^ i` cancels the upper-negation sign and gives
 `(k + i choose i)`. -/

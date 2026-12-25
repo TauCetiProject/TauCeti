@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Data.Int.Interval
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -17,6 +19,8 @@ public import TauCeti.Algebra.Group.BackwardDiff
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Sequence
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Pochhammer polynomials
@@ -44,6 +48,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `x + 1` times the one of degree `m` at `x`.
 * `TauCeti.mul_descPochhammer_eval`: `x` times the falling factorial of degree `j` at `x` is the
   one of degree `j + 1` plus `j` times the one of degree `j`.
+* `TauCeti.pow_mul_pow_eq_descPochhammer_eval`: if `b a = a b + 1`, then `aⁿ bⁿ` is the falling
+  factorial of degree `n` at `a b`.
 * `TauCeti.descPochhammer_succ_smeval_of_sq_eq_zero`: at a square-zero element `ε`, the falling
   factorial of degree `n + 1` is `(-1) ^ n n! ε`.
 * `TauCeti.factorial_dvd_descPochhammer_eval`: the values of the falling factorial of degree `n`
@@ -110,6 +116,10 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
   vanish when `c` is not a nonpositive integer, and
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
+* `TauCeti.linearIndependent_ascPochhammer`: the polynomials `ascPochhammer R n` are linearly
+  independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite`: over a
+  commutative ring without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all
+  but finitely many `x`.
 * `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
   a point that is not a natural number.
 * `TauCeti.exists_forall_descPochhammer_mul_of_eventually`: a relation `P(k) f(k) = Q(k) g(k)`
@@ -199,6 +209,23 @@ theorem mul_descPochhammer_eval {R : Type*} [Ring R] (j : ℕ) (x : R) :
       exact ih.mul_right ((Commute.refl x).sub_right (Nat.cast_commute n x).symm)
   rw [descPochhammer_succ_eval, mul_sub, h.eq, (Nat.cast_commute j _).eq]
   exact (sub_add_cancel _ _).symm
+
+/-- **Normal ordering.** If `b a = a b + 1`, as for multiplication by a coordinate `a` and the
+derivative `b` with respect to it, then `aⁿ bⁿ` is the falling factorial
+`(a b) (a b - 1) ⋯ (a b - n + 1)` of the Euler operator `a b`. -/
+theorem pow_mul_pow_eq_descPochhammer_eval {R : Type*} [Ring R] {a b : R}
+    (h : b * a = a * b + 1) (n : ℕ) :
+    a ^ n * b ^ n = (descPochhammer R n).eval (a * b) := by
+  -- Moving `a b` past `aⁿ` shifts it by `n`.
+  have key (n : ℕ) : a * b * a ^ n = a ^ n * (a * b + n) := by
+    simpa using Associative.mul_pow_eq_pow_mul_add_nsmul (a := a * b) (x := a) (c := 1)
+      (by rw [mul_assoc, h]) (Commute.one_left a) n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [eq_sub_of_add_eq (mul_descPochhammer_eval n (a * b)).symm, ← ih, ← mul_assoc (a * b), key]
+    simp only [pow_succ a, pow_succ' b, mul_add, add_mul, mul_assoc, (Nat.cast_commute n _).eq]
+    abel
 
 /-- The descending Pochhammer polynomial at a square-zero element keeps only its linear term:
 `ε (ε - 1) ⋯ (ε - n) = (-1) ^ n n! ε`. -/
@@ -471,6 +498,31 @@ theorem ascPochhammer_eval_one_sub_ne_zero {R : Type*} [Ring R] [IsDomain R] {x 
   rw [Ne, ascPochhammer_eval_eq_zero_iff]
   rintro ⟨j, hj, hjx⟩
   exact hx j hj (by rw [hjx]; abel)
+
+/-- The rising factorial polynomials `1, X, X (X + 1), …` are linearly independent. -/
+theorem linearIndependent_ascPochhammer (R : Type*) [Semiring R] [IsRightCancelAdd R] :
+    LinearIndependent R (ascPochhammer R) := by
+  nontriviality R
+  have hmonic (n : ℕ) : (ascPochhammer R n).Monic := by
+    simpa using (monic_ascPochhammer ℕ n).map (Nat.castRingHom R)
+  have hdeg (n : ℕ) : (ascPochhammer R n).degree = n := by
+    have h := (monic_ascPochhammer ℕ n).degree_map (Nat.castRingHom R)
+    rwa [ascPochhammer_map, degree_eq_natDegree (monic_ascPochhammer ℕ n).ne_zero,
+      ascPochhammer_natDegree] at h
+  exact Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff
+    ⟨ascPochhammer R, hdeg⟩ fun n ↦ (hmonic n).symm ▸ isRegular_one.right
+
+/-- A combination `∑ᵢ βᵢ (x)ᵢ` of rising factorials in which not all `βᵢ` vanish is nonzero for all
+but finitely many `x`, over a commutative ring without zero divisors. -/
+theorem eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite {R : Type*} [CommRing R]
+    [NoZeroDivisors R] {s : Finset ℕ} {β : ℕ → R} (hβ : ∃ i ∈ s, β i ≠ 0) :
+    ∀ᶠ x in Filter.cofinite, ∑ i ∈ s, β i * (ascPochhammer R i).eval x ≠ 0 := by
+  obtain ⟨i, hi, h⟩ := hβ
+  have : Nontrivial R := nontrivial_of_ne _ _ h
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  have hp : ∑ i ∈ s, β i • ascPochhammer R i ≠ 0 := fun h0 ↦
+    h (linearIndependent_iff'.1 (linearIndependent_ascPochhammer R) s β h0 i hi)
+  simpa [eval_finsetSum] using eventually_eval_ne_zero_cofinite hp
 
 /-- The falling factorial `c (c - 1) ⋯ (c - k + 1)` does not vanish when `c` is not a natural
 number. -/

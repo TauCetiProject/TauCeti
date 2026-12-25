@@ -37,6 +37,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   `x ^ (m - n) = 1`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
+* `TauCeti.pow_mul_pow_eq_pow_of_pow_eq_one`: in a commutative monoid,
+  `(ζ ^ j * z) ^ n = z ^ n` when `ζ ^ n = 1`.
 * `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: if `a ^ n = a`, then `a ^ (n - 1) = 1`.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
@@ -133,6 +135,11 @@ theorem mul_pow_mul_eq_pow_succ_mul_pow {M : Type*} [CommMonoid M] (a b : M) (n 
     (a * b) ^ n * a = a ^ (n + 1) * b ^ n := by
   simp only [mul_pow, pow_succ]
   ac_rfl
+
+/-- Multiplying by a power of an `n`-th root of unity does not change the `n`-th power. -/
+theorem pow_mul_pow_eq_pow_of_pow_eq_one {M : Type*} [CommMonoid M] {n : ℕ} {ζ : M}
+    (hζ : ζ ^ n = 1) (j : ℕ) (z : M) : (ζ ^ j * z) ^ n = z ^ n := by
+  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul]
 
 /-- If an integer power of an element equals that element, subtracting one from the exponent
 makes the power equal to one. -/

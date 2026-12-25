@@ -28,7 +28,8 @@ linear over the algebra and kills horizontal sections, it vanishes as soon as th
 sections span the module, for instance when the module has a basis of horizontal sections
 (`pCurvature_eq_zero_of_span_eq_top`). For a connection on the algebra itself, it vanishes as soon
 as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - du/u`
-(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`).
+(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`), and in particular for the
+canonical connection `(A, d)` (`pCurvature_moduleConnection`).
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
@@ -121,6 +122,12 @@ theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero
   have h : u * c.pCurvature p D 1 = 0 :=
     hlin ▸ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
   exact LinearMap.ext_ring ((mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp h)
+
+/-- The canonical connection `(A, d)` on the scalar module has vanishing `p`-curvature. -/
+@[simp]
+theorem pCurvature_moduleConnection (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    (KaehlerDifferential.D R A).moduleConnection.pCurvature p D = 0 :=
+  pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p (one_mem _) (by simp) D
 
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 

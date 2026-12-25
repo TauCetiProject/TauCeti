@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Tactic.Ring
 
@@ -62,6 +63,9 @@ difference in a domain is replaced by cancellation of a regular difference.
 * `TauCeti.linearIndependent_algebraMap_comp_algHom`: distinct `R₀`-algebra homomorphisms
   `R →ₐ[R₀] K`, composed with a faithful algebra map `K →+* L` into a domain `L`, are `L`-linearly
   independent.
+* `TauCeti.span_range_mul_monoidHom_apply_eq_top`: dually, for finitely many distinct
+  homomorphisms `fᵢ : G →* L` into a field and nonzero `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+  `g ∈ G` span `L^ι`.
 * `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
@@ -140,6 +144,15 @@ theorem linearIndependent_algebraMap_comp_algHom {R₀ R K L : Type*}
     fun φ ↦ ((algebraMap K L).comp (φ : R →+* K)).toMonoidHom
   exact (linearIndependent_monoidHom R L).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
     FaithfulSMul.algebraMap_injective K L (DFunLike.congr_fun h r)
+
+/-- **Dedekind's independence of characters, dual form.** For finitely many distinct monoid
+homomorphisms `fᵢ : G →* L` into a field and nonzero scalars `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+`g ∈ G` span `L^ι`. -/
+theorem span_range_mul_monoidHom_apply_eq_top {ι G L : Type*} [Finite ι] [MulOneClass G]
+    [Field L] {f : ι → G →* L} (hf : Function.Injective f) {c : ι → L} (hc : ∀ i, c i ≠ 0) :
+    Submodule.span L (Set.range fun (g : G) (i : ι) ↦ c i * f i g) = ⊤ :=
+  span_flip_eq_top_iff_linearIndependent.2 <|
+    ((linearIndependent_monoidHom G L).comp f hf).units_smul fun i ↦ Units.mk0 _ (hc i)
 
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 

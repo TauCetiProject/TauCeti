@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Projective
+public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Support
 public import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme

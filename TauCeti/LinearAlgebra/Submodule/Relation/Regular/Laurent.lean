@@ -24,7 +24,7 @@ is semilinear for the substitution T ↦ T⁻¹.
 
 This gives the linear relation part of the periodic filtration functor in
 W. Crawley-Boevey, *Classification of modules for infinite-dimensional string algebras*,
-§§4, 6–7. We use `TauCeti.laurentEval` and `TauCeti.map_smul_of_map_T_one_smul`
+§§4, 6–7. We use `TauCeti.laurentEval` and `LinearMap.map_smul_of_map_T_one_smul`
 to extend the comparisons from the generator to all Laurent polynomials.
 -/
 
@@ -73,8 +73,8 @@ theorem T_neg_one_smul_relRegular (x : C.RelRegular) :
 noncomputable def relRegularLaurentMap (f : M →ₗ[R] N) (h : C.RelMapsTo D f f) :
     C.RelRegular →ₗ[R[T;T⁻¹]] D.RelRegular where
   toAddHom := (C.relRegularMap D f h).toAddHom
-  map_smul' := map_smul_of_map_T_one_smul (AlgHom.id R R[T;T⁻¹])
-    (C.relRegularMap D f h) (fun x => by simp [relRegularMap_relRegularEquiv])
+  map_smul' := (C.relRegularMap D f h).map_smul_of_map_T_one_smul
+    (AlgHom.id R R[T;T⁻¹]) (fun x => by simp [relRegularMap_relRegularEquiv])
 
 @[simp]
 theorem relRegularLaurentMap_apply (f : M →ₗ[R] N) (h : C.RelMapsTo D f f)
@@ -104,8 +104,8 @@ theorem relRegularLaurentMap_comp {C : Submodule R (M × M)} {D : Submodule R (N
 noncomputable def relProdRegularLaurentEquiv :
     (C.relProd D).RelRegular ≃ₗ[R[T;T⁻¹]] C.RelRegular × D.RelRegular where
   toAddEquiv := (C.relProdRegularEquiv D).toAddEquiv
-  map_smul' := map_smul_of_map_T_one_smul (AlgHom.id R R[T;T⁻¹])
-    (C.relProdRegularEquiv D).toLinearMap (fun x => by
+  map_smul' := (C.relProdRegularEquiv D).toLinearMap.map_smul_of_map_T_one_smul
+    (AlgHom.id R R[T;T⁻¹]) (fun x => by
       apply Prod.ext <;> simp [relProdRegularEquiv_relRegularEquiv])
 
 @[simp]
@@ -120,8 +120,8 @@ theorem relProdRegularLaurentEquiv_symm_apply (x : C.RelRegular × D.RelRegular)
 noncomputable def relInvRegularLaurentEquiv :
     C.relInv.RelRegular ≃ₛₗ[(invert (R := R)).toRingEquiv.toRingHom] C.RelRegular where
   toAddEquiv := C.relInvRegularEquiv.toAddEquiv
-  map_smul' := map_smul_of_map_T_one_smul invert.toAlgHom
-    C.relInvRegularEquiv.toLinearMap (fun x => by
+  map_smul' := C.relInvRegularEquiv.toLinearMap.map_smul_of_map_T_one_smul
+    invert.toAlgHom (fun x => by
       simp only [T_one_smul_relRegular, LinearEquiv.coe_toLinearMap, AlgEquiv.coe_toAlgHom,
         invert_T, T_neg_one_smul_relRegular]
       rw [← C.conj_relRegularEquiv_relInv_eq_symm]
@@ -141,8 +141,8 @@ variable (A : Submodule R (M × N)) (B : Submodule R (N × M))
 noncomputable def relRegularLaurentShift :
     (A.relComp B).RelRegular ≃ₗ[R[T;T⁻¹]] (B.relComp A).RelRegular where
   toAddEquiv := (A.relRegularShift B).toAddEquiv
-  map_smul' := map_smul_of_map_T_one_smul (AlgHom.id R R[T;T⁻¹])
-    (A.relRegularShift B).toLinearMap (fun x => by simp [relRegularShift_relRegularEquiv])
+  map_smul' := (A.relRegularShift B).toLinearMap.map_smul_of_map_T_one_smul
+    (AlgHom.id R R[T;T⁻¹]) (fun x => by simp [relRegularShift_relRegularEquiv])
 
 @[simp]
 theorem relRegularLaurentShift_apply (x : (A.relComp B).RelRegular) :

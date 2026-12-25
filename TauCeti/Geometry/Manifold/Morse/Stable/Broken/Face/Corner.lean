@@ -154,7 +154,7 @@ private theorem exists_arc_left [Countable ι] {x z y : criticalPoints 𝓘(ℝ,
   have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz
   -- Concatenation after the isolated `a` is open on the unbroken trajectories.
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_snd_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense z y) hzy) (map_continuous _)
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense z y) (map_continuous _)
     (hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
     (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _)
     (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense
@@ -191,7 +191,7 @@ private theorem exists_arc_right [Countable ι] {x z y : criticalPoints 𝓘(ℝ
   have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hzy
   -- Concatenation before the isolated `b` is open on the unbroken trajectories.
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_fst_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) (map_continuous _)
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x z) (map_continuous _)
     (hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
     (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _)
     (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense

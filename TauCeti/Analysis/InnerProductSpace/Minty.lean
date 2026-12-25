@@ -32,8 +32,13 @@ evaluating at it forces `a + b = 0`.
 The same maximality argument shows that a maximal monotone set is sequentially closed in
 `E_weak × E`: a limit of points `(x n, u n) ∈ Γ` with `x n` converging weakly and `u n` converging
 in norm lies in `Γ`. This is how the weak sequential cluster points of the proximal-point iterates
-are identified as zeros. Weak convergence of `x` to `z` is convergence of `toWeakSpace ℝ E ∘ x` to
-`toWeakSpace ℝ E z` in Mathlib's weak topology `WeakSpace ℝ E`.
+are identified as zeros. Applied to both sets, the same argument gives a closedness property of
+pairs of maximal monotone sets `Γ`, `Γ'`: if `(x n, u n) ∈ Γ` and `(z n, v n) ∈ Γ'` with `x n`
+and `u n` converging weakly to `x₀` and `u₀`, `z n - x n → 0` and `u n + v n → 0`, then
+`(x₀, u₀) ∈ Γ` and `(x₀, -u₀) ∈ Γ'`. Neither closedness result needs completeness. This
+identifies the weak limits of the Douglas–Rachford shadow sequences. Weak convergence of `x` to
+`z` is convergence of `toWeakSpace ℝ E ∘ x` to `toWeakSpace ℝ E z` in Mathlib's weak topology
+`WeakSpace ℝ E`.
 
 ## Main results
 
@@ -42,12 +47,16 @@ are identified as zeros. Weak convergence of `x` to `z` is convergence of `toWea
 * `TauCeti.maximal_isMonotoneSet_iff`: **Minty's theorem**.
 * `Maximal.mem_of_isMonotoneSet_of_tendsto`: a maximal monotone set is sequentially closed for
   weak convergence in the first and norm convergence in the second coordinate.
+* `Maximal.mem_and_mem_of_isMonotoneSet_of_tendsto`: the closedness property of pairs of maximal
+  monotone sets.
 
 ## References
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017: Proposition 20.38 and
   Theorem 21.1, p. 369.
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 1st ed., CMS Books in Mathematics, Springer, 2011: Corollary 25.5.
 * G. J. Minty, Monotone (nonlinear) operators in Hilbert space, *Duke Math. J.* 29 (1962),
   341–346.
 * S. Simons and C. Zălinescu, A new proof for Rockafellar's characterization of maximal monotone
@@ -94,6 +103,78 @@ theorem _root_.Maximal.mem_of_isMonotoneSet_of_tendsto {E : Type*} [SeminormedAd
   rw [innerₗ_apply_apply]
   exact ge_of_tendsto' (hx'.inner_of_toWeakSpace (hu.sub_const q.2)) fun n ↦ by
     simpa only [innerₗ_apply_apply] using hΓ.prop.nonneg (hmem n) hq
+
+/-- If `x` and `u` satisfy `0 ≤ ⟪x - p.1, u - p.2⟫ + ⟪x - q.1, -u - q.2⟫` for all `p ∈ Γ` and
+`q ∈ Γ'`, with `Γ` and `Γ'` maximal monotone, then `(x, u) ∈ Γ`. -/
+private theorem mem_of_forall_le_inner_add_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {Γ Γ' : Set (E × E)} (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
+    (hΓ' : Maximal (IsMonotoneSet (innerₗ E)) Γ') {x u : E}
+    (h : ∀ p ∈ Γ, ∀ q ∈ Γ', 0 ≤ ⟪x - p.1, u - p.2⟫ + ⟪x - q.1, -u - q.2⟫) :
+    (x, u) ∈ Γ := by
+  refine (maximal_isMonotoneSet_iff_forall_mem.1 hΓ).2 (x, u) fun p hp ↦ ?_
+  rw [innerₗ_apply_apply]
+  by_contra! hneg
+  -- A negative gap against `p` makes every gap of `(x, -u)` against `Γ'` positive, so
+  -- `(x, -u) ∈ Γ'` by maximality; but its gap against itself is zero.
+  have hmem : (x, -u) ∈ Γ' :=
+    (maximal_isMonotoneSet_iff_forall_mem.1 hΓ').2 (x, -u) fun q hq ↦ by
+      rw [innerₗ_apply_apply]
+      linarith [h p hp q hq]
+  have h0 := h p hp _ hmem
+  simp only [sub_self, inner_zero_left, add_zero] at h0
+  linarith
+
+/-- **Weak closedness of a pair of maximal monotone sets** (Bauschke–Combettes, 1st ed., 2011,
+Corollary 25.5): let `Γ` and `Γ'` be maximal monotone in a real inner product space,
+`(x n, u n) ∈ Γ` and `(z n, v n) ∈ Γ'`. If `x n` converges weakly to `x₀`, `u n` converges weakly
+to `u₀`, `z n - x n → 0` and `u n + v n → 0` in norm, then `(x₀, u₀) ∈ Γ` and `(x₀, -u₀) ∈ Γ'`.
+In operator terms, `x₀` is a zero of `Γ + Γ'`. No completeness is needed. -/
+theorem _root_.Maximal.mem_and_mem_of_isMonotoneSet_of_tendsto {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {Γ Γ' : Set (E × E)}
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hΓ' : Maximal (IsMonotoneSet (innerₗ E)) Γ')
+    {x u z v : ℕ → E} {x₀ u₀ : E} (hxu : ∀ n, (x n, u n) ∈ Γ) (hzv : ∀ n, (z n, v n) ∈ Γ')
+    (hx : Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 (toWeakSpace ℝ E x₀)))
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E u₀)))
+    (hzx : Tendsto (fun n ↦ z n - x n) atTop (𝓝 0))
+    (huv : Tendsto (fun n ↦ u n + v n) atTop (𝓝 0)) : (x₀, u₀) ∈ Γ ∧ (x₀, -u₀) ∈ Γ' := by
+  -- The sum of the monotonicity gaps of `(x n, u n)` against `p ∈ Γ` and of `(z n, v n)` against
+  -- `q ∈ Γ'` splits into terms that vanish in the limit and terms that are weakly continuous in
+  -- `(x n, u n)`; its limit is the sum of the gaps of `(x₀, u₀)` against `p` and of `(x₀, -u₀)`
+  -- against `q`, which is therefore nonnegative.
+  have hgap (p : E × E) (hp : p ∈ Γ) (q : E × E) (hq : q ∈ Γ') :
+      0 ≤ ⟪x₀ - p.1, u₀ - p.2⟫ + ⟪x₀ - q.1, -u₀ - q.2⟫ := by
+    have hsplit (n : ℕ) : ⟪x n - p.1, u n - p.2⟫ + ⟪z n - q.1, v n - q.2⟫ =
+        ⟪x n - q.1, u n + v n⟫ + ⟪z n - x n, u n + v n⟫ - ⟪u n + q.2, z n - x n⟫ +
+          ⟪u n, q.1 - p.1⟫ - ⟪x n, p.2 + q.2⟫ + (⟪p.1, p.2⟫ + ⟪q.1, q.2⟫) := by
+      simp only [inner_add_left, inner_add_right, inner_sub_left, inner_sub_right]
+      rw [real_inner_comm (z n) (u n), real_inner_comm (x n) (u n), real_inner_comm q.1 (u n),
+        real_inner_comm p.1 (u n), real_inner_comm (z n) q.2, real_inner_comm (x n) q.2]
+      ring
+    have hx' : Tendsto (fun n ↦ toWeakSpace ℝ E (x n - q.1)) atTop
+        (𝓝 (toWeakSpace ℝ E (x₀ - q.1))) := by
+      simpa only [map_sub] using hx.sub_const (toWeakSpace ℝ E q.1)
+    have hu' : Tendsto (fun n ↦ toWeakSpace ℝ E (u n + q.2)) atTop
+        (𝓝 (toWeakSpace ℝ E (u₀ + q.2))) := by
+      simpa only [map_add] using hu.add_const (toWeakSpace ℝ E q.2)
+    -- The first three terms of the splitting pair a bounded sequence with a null one.
+    have h₁ := hx'.inner_of_toWeakSpace huv
+    have h₂ := hzx.inner (𝕜 := ℝ) huv
+    have h₃ := hu'.inner_of_toWeakSpace hzx
+    -- The next two pair a weakly convergent sequence with a fixed vector.
+    have h₄ := hu.inner_of_toWeakSpace (tendsto_const_nhds (x := q.1 - p.1))
+    have h₅ := hx.inner_of_toWeakSpace (tendsto_const_nhds (x := p.2 + q.2))
+    have hlim := ((((h₁.add h₂).sub h₃).add h₄).sub h₅).add_const (⟪p.1, p.2⟫ + ⟪q.1, q.2⟫)
+    refine le_of_le_of_eq (ge_of_tendsto' hlim fun n ↦ ?_) ?_
+    · rw [← hsplit n]
+      exact add_nonneg (by simpa only [innerₗ_apply_apply] using hΓ.prop.nonneg (hxu n) hp)
+        (by simpa only [innerₗ_apply_apply] using hΓ'.prop.nonneg (hzv n) hq)
+    · simp only [inner_zero_right, add_zero, zero_sub, inner_add_right, inner_sub_left,
+        inner_sub_right, inner_neg_right]
+      rw [real_inner_comm q.1 u₀, real_inner_comm p.1 u₀]
+      ring
+  refine ⟨mem_of_forall_le_inner_add_inner hΓ hΓ' hgap,
+    mem_of_forall_le_inner_add_inner hΓ' hΓ fun q hq p hp ↦ ?_⟩
+  simpa only [neg_neg, add_comm] using hgap p hp q hq
 
 /-- Fenchel–Rockafellar duality for the Fitzpatrick function `f` of a maximal monotone `Γ` and
 `g (y, v) = (‖y‖² + ‖v‖²) / 2`: since `f + g ≥ 0`, some continuous linear functional `φ` on

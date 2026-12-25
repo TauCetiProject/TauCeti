@@ -140,8 +140,8 @@ noncomputable def lift (f : G →+ N) (hf : ∀ x, f (σ x) = (T 1 : LaurentPoly
     LaurentAEval σ →ₗ[LaurentPolynomial ℤ] N where
   toFun x := f ((of σ).symm x)
   map_add' x y := by simp
-  map_smul' := map_smul_of_map_T_one_smul (AlgHom.id ℤ (LaurentPolynomial ℤ))
-    (f.comp (of σ).symm.toAddMonoidHom).toIntLinearMap fun y => by
+  map_smul' := (f.comp (of σ).symm.toAddMonoidHom).toIntLinearMap.map_smul_of_map_T_one_smul
+    (AlgHom.id ℤ (LaurentPolynomial ℤ)) fun y => by
       obtain ⟨z, rfl⟩ := (of σ).surjective y
       simpa using hf z
 
