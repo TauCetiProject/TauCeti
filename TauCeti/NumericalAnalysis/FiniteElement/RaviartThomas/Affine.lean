@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Interpolation
+import TauCeti.Analysis.MvPolynomial.RaviartThomas.Affine
 import TauCeti.Geometry.Euclidean.Volume.Affine
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 
@@ -18,9 +19,9 @@ determinant factor, which cancels by linearity of interpolation.
 
 The pullback preserves the shape space and transports the defining moments.
 Consequently one can estimate the interpolant on a physical cell by interpolating
-on a single reference simplex. The distinction between normal and tangential
-components matters here. Each normal component scales by a height ratio, whereas
-the cell tests transform by the adjoint of the inverse linear part.
+on a single reference simplex. On each facet the normal component scales by a
+ratio of heights. In the cell the adjoint of the inverse linear part transforms
+the vector test field.
 
 ## References
 
@@ -38,49 +39,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {k d : ℕ}
 
 local notation "E" => EuclideanSpace ℝ ι
 local notation "F" => EuclideanSpace ℝ κ
-
-/-- The contravariant affine pullback, omitting the constant determinant factor,
-carries Raviart–Thomas fields to Raviart–Thomas fields of the same order. -/
-theorem AffineEquiv.exists_raviartThomas_pullback (e : E ≃ᵃ[ℝ] F)
-    {v : κ → MvPolynomial κ ℝ} (hv : v ∈ raviartThomas κ ℝ k) :
-    ∃ w ∈ raviartThomas ι ℝ k, ∀ x : E,
-      WithLp.toLp 2 (fun i ↦ polynomialEvalₗ ι (w i) x) =
-        e.linear.symm (WithLp.toLp 2 fun j ↦ polynomialEvalₗ κ (v j) (e x)) := by
-  obtain ⟨p, hp, q, hq, rfl⟩ := mem_raviartThomas.mp hv
-  let P (x : E) : F := WithLp.toLp 2 fun j ↦ polynomialEvalₗ κ (p j) (e x)
-  let Q := polynomialEvalₗ κ q ∘ e
-  have hP (j : κ) : (fun x ↦ P x j) ∈ polynomialsDegLE ι k :=
-    comp_affineMap_mem_polynomialsDegLE ((polynomialEvalₗ_mem_polynomialsDegLE_iff κ k
-      (p j)).mpr (mem_polyFieldsTotalDegreeLE.mp hp j)) e.toAffineMap
-  have hQ : Q ∈ polynomialsDegLE ι k :=
-    comp_affineMap_mem_polynomialsDegLE
-      ((polynomialEvalₗ_mem_polynomialsDegLE_iff κ k q).mpr hq.totalDegree_le) e.toAffineMap
-  -- Translation contributes only a polynomial of degree at most k.
-  have h (i : ι) : (fun x ↦ e.linear.symm (P x) i + e.linear.symm (e 0) i * Q x) ∈
-      polynomialsDegLE ι k := by
-    have hlin := e.linear.symm.toLinearMap.toAffineMap.apply_mem_polynomialsDegLE_one i
-    exact add_mem (by simpa only [one_mul, LinearMap.coe_toAffineMap, Function.comp_def,
-      LinearEquiv.coe_toLinearMap] using comp_mem_polynomialsDegLE hlin hP)
-      ((polynomialsDegLE ι k).smul_mem (e.linear.symm (e 0) i) hQ)
-  choose r hr her using fun i ↦ (mem_polynomialsDegLE_iff ι).mp (h i)
-  obtain ⟨s, hs, hes⟩ := (mem_polynomialsDegLE_iff ι).mp hQ
-  refine ⟨r + xMul s, add_mem (polyFieldsTotalDegreeLE_le_raviartThomas k
-    (mem_polyFieldsTotalDegreeLE.mpr hr)) (xMul_mem_raviartThomas_of_totalDegree_le hs), ?_⟩
-  intro x
-  have he : e x = e.linear x + e 0 := by
-    simpa only [vadd_eq_add, add_zero] using e.map_vadd (0 : E) x
-  have hv : WithLp.toLp 2 (fun j ↦ polynomialEvalₗ κ ((p + xMul q) j) (e x)) =
-      P x + Q x • e x := by
-    ext j
-    simp [P, Q, xMul_apply, mul_comm]
-  rw [hv, map_add, map_smul, he, map_add, LinearEquiv.symm_apply_apply]
-  ext i
-  simp only [Pi.add_apply, map_add, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, her,
-    xMul_apply]
-  have hsx := congrFun hes x
-  simp only [polynomialEvalₗ_apply, map_mul, eval_X] at hsx ⊢
-  rw [hsx]
-  ring
 
 namespace Affine.Simplex
 
@@ -114,7 +72,7 @@ private theorem pullback_facet_moment {u v : F → F}
     have hp (j) : e.toAffineMap (K.points j) = L.points j := by
       rw [← he, map_points, Function.comp_apply]
     have hv : e.linear.symm z ∈ vectorSpan ℝ (range K.points) := by
-      rw [← direction_affineSpan, hK, AffineSubspace.direction_top]
+      rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ E E hK]
       exact Submodule.mem_top
     have hn := K.inner_linear_facetNormal_div_height L e.toAffineMap hp i hv
     simp only [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap,
@@ -170,8 +128,10 @@ private theorem pullback_cell_moment (hE : finrank ℝ E = d)
     simpa only [hdot] using hm
 
 include he in
-/-- **Affine covariance of Raviart–Thomas interpolation.** Interpolate on `L` and
-pull the result back, or pull the continuous field back first and interpolate on `K`.
+/-- **Affine covariance of Raviart–Thomas interpolation.** Let `L` be the image of the
+full-dimensional simplex `K` under the affine equivalence `e` with linear part `J`.
+Pulling back the interpolant of `u` on `L` by `v ↦ (x ↦ J⁻¹ (v (e x)))` gives
+the interpolant of `x ↦ J⁻¹ (u (e x))` on `K`.
 The two polynomial fields agree everywhere, including outside the simplices. -/
 theorem raviartThomasInterpolant_affine_pullback
     (hE : finrank ℝ E = d) (k : ℕ) (u : C(F, F)) (x : E) :
@@ -203,8 +163,10 @@ theorem raviartThomasInterpolant_affine_pullback
       RCLike.inner_apply, conj_trivial] using hm
   · intro q hq
     have hm := K.pullback_cell_moment L e he hE (u := V) (v := u) (k := k)
-      (L.integral_raviartThomasInterpolant_mul volume (L.affineSpan_eq_top hF) k u) q hq
+      (fun r hr ↦ by
+        simpa only [V, v, PiLp.toLp_apply] using
+          L.integral_raviartThomasInterpolant_mul volume (L.affineSpan_eq_top hF) k u r hr) q hq
     simp only [V, ← her] at hm
-    exact hm
+    simpa only [w, ContinuousMap.coe_mk] using hm
 
 end Affine.Simplex

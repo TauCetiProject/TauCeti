@@ -5,85 +5,89 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Euclidean.Volume.Measure
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Affine transport of intrinsic volume
 
-An affine change of variables scales the intrinsic volume of every subset
-of a fixed flat by the same positive factor. In particular, equality of two moments
-on a simplex can be transported without computing a surface Jacobian. The factor is
-the Haar scalar factor of the linear map between the direction spaces.
+On subsets of an affine subspace the volume factor of an affine map is the
+norm determinant of its linear part restricted to the direction of the subspace.
+For an affine equivalence this factor is nonzero, so it cancels when comparing
+two integrals over the same simplex, even in positive codimension.
 -/
 
 public section
 
 open Affine Affine.Simplex MeasureTheory Module Set
-open scoped NNReal
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+variable {E F P Q : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [MetricSpace P] [NormedAddTorsor E P] [MeasurableSpace P] [BorelSpace P]
+  [MetricSpace Q] [NormedAddTorsor F Q] [MeasurableSpace Q] [BorelSpace Q]
 
-/-- An affine equivalence pushes forward intrinsic volume on an affine subspace to
-a positive multiple of intrinsic volume on the image. The same factor works on all
-subsets of the subspace. -/
-theorem AffineEquiv.exists_map_restrict_euclideanHausdorffMeasure_eq_smul
-    (e : E ≃ᵃ[ℝ] F) (T : AffineSubspace ℝ E) :
-    ∃ c : ℝ≥0, 0 < c ∧ ∀ s : Set E, s ⊆ T →
-      (μHE[finrank ℝ T.direction].restrict s).map e =
-        c • μHE[finrank ℝ T.direction].restrict (e '' s) := by
+/-- The intrinsic volume of the affine image of a set in a finite-dimensional
+affine subspace is scaled by the norm determinant along that subspace. -/
+theorem AffineMap.euclideanHausdorffMeasure_image_of_subset (f : P →ᵃ[ℝ] Q)
+    {T : AffineSubspace ℝ P} [FiniteDimensional ℝ T.direction] {s : Set P} (hs : s ⊆ T) :
+    μHE[finrank ℝ T.direction] (f '' s) =
+      ENNReal.ofReal (f.linear.domRestrict T.direction).normDet * μHE[finrank ℝ T.direction] s := by
   rcases isEmpty_or_nonempty T with hT | hT
-  · refine ⟨1, one_pos, fun s hs ↦ ?_⟩
-    simp [eq_empty_of_forall_notMem fun x hx ↦ hT.false ⟨x, hs hx⟩]
-  let q := Classical.choice hT
-  let U := T.direction.map e.linear.toLinearMap
-  let L : T.direction ≃L[ℝ] U := (e.linear.submoduleMap T.direction).toContinuousLinearEquiv
-  let f := fun v : T.direction ↦ ((v +ᵥ q : T) : E)
-  let g := fun w : U ↦ (w : F) + e q
-  have hf : Isometry f := T.isometry_coe_vadd q
-  have hg : Isometry g := by
-    exact Isometry.of_dist_eq fun x y ↦ dist_add_right _ _ _
-  have he : Continuous e := e.toAffineMap.continuous_of_finiteDimensional
-  have hcomp : e ∘ f = g ∘ L := by
-    funext v
-    exact e.map_vadd q v
-  let ν := (volume : Measure T.direction).map L
-  refine ⟨ν.addHaarScalarFactor volume, Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _,
-    fun s hs ↦ ?_⟩
-  have him : f '' (f ⁻¹' s) = s := image_preimage_eq_of_subset (by
-    simpa only [f, T.range_coe_vadd q] using hs)
-  have ht := hf.map_euclideanHausdorffMeasure_restrict (d := finrank ℝ T.direction) (f ⁻¹' s)
-  rw [him, InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at ht
-  have hL : (volume.restrict (f ⁻¹' s)).map L =
-      ν.addHaarScalarFactor volume • volume.restrict (L '' (f ⁻¹' s)) := by
-    rw [← Measure.restrict_smul, ← Measure.isAddLeftInvariant_eq_smul ν volume]
-    have hL : MeasurableEmbedding L := L.toHomeomorph.measurableEmbedding
-    unfold ν
-    rw [hL.restrict_map, L.injective.preimage_image]
-  have hU := hg.map_euclideanHausdorffMeasure_restrict (d := finrank ℝ U) (L '' (f ⁻¹' s))
-  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, ← image_comp, ← hcomp,
-    image_comp, him, ← L.toLinearEquiv.finrank_eq] at hU
-  rw [← ht, Measure.map_map he.measurable hf.continuous.measurable, hcomp,
-    ← Measure.map_map hg.continuous.measurable L.continuous.measurable, hL,
-    Measure.map_smul _ hg.continuous.aemeasurable, hU]
+  · simp [eq_empty_of_forall_notMem fun x hx ↦ hT.false ⟨x, hs hx⟩]
+  have him : (Subtype.val : T → P) '' (Subtype.val ⁻¹' s) = s :=
+    image_preimage_eq_of_subset (by rwa [Subtype.range_coe])
+  have h := (f.comp T.subtype).euclideanHausdorffMeasure_image (Subtype.val ⁻¹' s)
+  rwa [coe_comp, T.coe_subtype, image_comp, him, comp_linear, T.subtype_linear,
+    ← LinearMap.domRestrict, T.euclideanHausdorffMeasure_preimage_coe_of_subset _ hs] at h
+
+variable [FiniteDimensional ℝ E]
+
+/-- Intrinsic volume restricted to an affine image is the pushforward of the
+restricted volume scaled by the norm determinant along the subspace. -/
+theorem AffineMap.euclideanHausdorffMeasure_restrict_image (f : P →ᵃ[ℝ] Q)
+    {T : AffineSubspace ℝ P} {s : Set P} (hs : s ⊆ T) :
+    μHE[finrank ℝ T.direction].restrict (f '' s) =
+      ENNReal.ofReal (f.linear.domRestrict T.direction).normDet •
+        (μHE[finrank ℝ T.direction].restrict s).map f := by
+  have hf := f.continuous_of_finiteDimensional.measurable
+  ext A hA
+  rw [Measure.restrict_apply hA, smul_apply, smul_eq_mul, Measure.map_apply hf hA,
+    Measure.restrict_apply (hf hA), ← image_preimage_inter,
+    f.euclideanHausdorffMeasure_image_of_subset (inter_subset_right.trans hs)]
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- Change of variables for intrinsic volume on a subset of an affine subspace. -/
+theorem AffineEquiv.setIntegral_euclideanHausdorffMeasure_image (e : P ≃ᵃ[ℝ] Q)
+    {T : AffineSubspace ℝ P} {s : Set P} (hs : s ⊆ T) (u : Q → G) :
+    (∫ y in e '' s, u y ∂μHE[finrank ℝ T.direction]) =
+      (e.linear.toLinearMap.domRestrict T.direction).normDet •
+        ∫ x in s, u (e x) ∂μHE[finrank ℝ T.direction] := by
+  have he : MeasurableEmbedding e := (toContinuousAffineEquiv e).toHomeomorph.measurableEmbedding
+  have hm := e.toAffineMap.euclideanHausdorffMeasure_restrict_image hs
+  rw [coe_toAffineMap, linear_toAffineMap] at hm
+  rw [hm, integral_smul_measure, ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _),
+    he.integral_map]
 
 /-- Equality of integrals for intrinsic volume on a simplex is invariant under
 affine change of variables, including for a simplex of positive codimension. -/
-theorem Affine.Simplex.setIntegral_comp_affineEquiv_eq_iff {n : ℕ} (K : Simplex ℝ E n)
-    (e : E ≃ᵃ[ℝ] F) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (u v : F → G) :
+theorem Affine.Simplex.setIntegral_comp_affineEquiv_eq_iff {n : ℕ} (K : Simplex ℝ P n)
+    (e : P ≃ᵃ[ℝ] Q) (u v : Q → G) :
     (∫ x in K.closedInterior, u (e x) ∂μHE[n]) = (∫ x in K.closedInterior, v (e x) ∂μHE[n]) ↔
       (∫ y in e '' K.closedInterior, u y ∂μHE[n]) =
         ∫ y in e '' K.closedInterior, v y ∂μHE[n] := by
-  obtain ⟨c, hc, h⟩ := e.exists_map_restrict_euclideanHausdorffMeasure_eq_smul
-    (affineSpan ℝ (range K.points))
-  have hm := h K.closedInterior closedInterior_subset_affineSpan
-  rw [direction_affineSpan, K.independent.finrank_vectorSpan (Fintype.card_fin _)] at hm
-  have he : MeasurableEmbedding e :=
-    (Homeomorph.mk e.toEquiv e.toAffineMap.continuous_of_finiteDimensional
-      e.symm.toAffineMap.continuous_of_finiteDimensional).measurableEmbedding
-  rw [← he.integral_map u, ← he.integral_map v, hm, integral_smul_nnreal_measure,
-    integral_smul_nnreal_measure, NNReal.smul_def, NNReal.smul_def,
-    smul_right_inj (NNReal.coe_ne_zero.mpr hc.ne')]
+  let T := affineSpan ℝ (range K.points)
+  have hdim : finrank ℝ T.direction = n := by
+    unfold T
+    rw [direction_affineSpan, K.independent.finrank_vectorSpan (Fintype.card_fin _)]
+  have hs : K.closedInterior ⊆ T := closedInterior_subset_affineSpan
+  have hdet : (e.linear.toLinearMap.domRestrict T.direction).normDet ≠ 0 := by
+    apply (LinearMap.normDet_ne_zero_tfae _ |>.out 1 5).mpr
+    intro x y h
+    rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply, LinearEquiv.coe_toLinearMap] at h
+    exact Subtype.ext (e.linear.injective h)
+  have h := e.setIntegral_euclideanHausdorffMeasure_image (G := G) hs
+  rw [hdim] at h
+  rw [h u, h v, smul_right_inj hdet]

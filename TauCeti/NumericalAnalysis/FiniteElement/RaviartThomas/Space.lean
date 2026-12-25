@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.LinearAlgebra.Pi
