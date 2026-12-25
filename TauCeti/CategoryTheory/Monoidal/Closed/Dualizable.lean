@@ -80,10 +80,10 @@ theorem whiskerLeft_ihomTensorStrength_comp_ev (X Y : C) :
 @[reassoc]
 theorem ihomTensorStrength_rightUnitor (X : C) :
     ihomTensorStrength A X (𝟙_ C) ≫ (ihom A).map (ρ_ X).hom = (ρ_ ((ihom A).obj X)).hom := by
-  apply uncurry_injective
-  rw [uncurry_natural_right, uncurry_ihomTensorStrength, uncurry_eq, Category.assoc,
-    rightUnitor_naturality]
-  simp
+  -- The `unmop` of the unit law of the general strength: the unitor of the opposite action is by
+  -- definition the right unitor of `C`.
+  exact congrArg (·.unmop)
+    (MonoidalLeftAction.internalHomTensorStrength_unit (actionRightAdjunction A) X)
 
 /-- The tensor strength by `Y ⊗ Y'` is the tensor strength by `Y` followed by the one by `Y'`. -/
 @[reassoc]
@@ -91,14 +91,11 @@ theorem ihomTensorStrength_associator (X Y Y' : C) :
     ihomTensorStrength A X (Y ⊗ Y') ≫ (ihom A).map (α_ X Y Y').inv =
       (α_ ((ihom A).obj X) Y Y').inv ≫ ihomTensorStrength A X Y ▷ Y' ≫
         ihomTensorStrength A (X ⊗ Y) Y' := by
-  apply uncurry_injective
-  rw [uncurry_natural_right, uncurry_ihomTensorStrength, uncurry_natural_left,
-    uncurry_natural_left, uncurry_ihomTensorStrength, associator_inv_naturality_middle_assoc,
-    ← comp_whiskerRight, whiskerLeft_ihomTensorStrength_comp_ev, comp_whiskerRight,
-    Category.assoc]
-  -- `rw` does not match here: the objects agree only up to `(tensorLeft A).obj B = A ⊗ B`.
-  refine (congrArg _ (associator_inv_naturality_left ((ihom.ev A).app X) Y Y')).trans ?_
-  exact (pentagon_inv_assoc _).symm
+  -- The `unmop` of associativity of the general strength: the tensor product, whiskerings and
+  -- associators of `Cᴹᵒᵖ` and of its action are by definition those of `C` with the factors
+  -- swapped.
+  exact congrArg (·.unmop) (MonoidalLeftAction.internalHomTensorStrength_tensor
+    (actionRightAdjunction A) (mop Y') (mop Y) X)
 
 /-- The tensor strength is an isomorphism when `A` has a left dual `D`. -/
 theorem isIso_ihomTensorStrength_of_exactPairing (D : C) [ExactPairing D A] (X Y : C) :
@@ -140,6 +137,8 @@ theorem pre_app_whiskerRight_comp_ihomTensorStrength {B : C} [Closed B] (f : B �
 theorem ihomTensorStrength_naturality_left {X X' : C} (f : X ⟶ X') (Y : C) :
     (ihom A).map f ▷ Y ≫ ihomTensorStrength A X' Y =
       ihomTensorStrength A X Y ≫ (ihom A).map (f ▷ Y) :=
+  -- The `unmop` of naturality of the general strength: the whiskering `_ ⊵ₗ` of the opposite action
+  -- is by definition `_ ▷ Y`, and `(ihom A ⋙ mopFunctor C).map` unmops to `(ihom A).map`.
   (congrArg (·.unmop) (MonoidalLeftAction.internalHomTensorStrength_naturality
     (actionRightAdjunction A) (mop Y) f)).symm
 
@@ -148,6 +147,8 @@ theorem ihomTensorStrength_naturality_left {X X' : C} (f : X ⟶ X') (Y : C) :
 theorem ihomTensorStrength_naturality_right (X : C) {Y Y' : C} (f : Y ⟶ Y') :
     (ihom A).obj X ◁ f ≫ ihomTensorStrength A X Y' =
       ihomTensorStrength A X Y ≫ (ihom A).map (X ◁ f) :=
+  -- The `unmop` of naturality in the acting object, at `f.mop`: whiskering by it in `Cᴹᵒᵖ` and in
+  -- the action is by definition `_ ◁ f` and `X ◁ f` in `C`.
   (congrArg (·.unmop) (MonoidalLeftAction.internalHomTensorStrength_naturality_left
     (actionRightAdjunction A) f.mop X)).symm
 

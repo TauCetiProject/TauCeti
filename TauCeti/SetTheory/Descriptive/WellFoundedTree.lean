@@ -38,8 +38,10 @@ of the body of a tree on `Bool × ℕ`.
 * `Descriptive.Tree.isClosed_setOf_initialSegment_mem`, `Descriptive.Tree.isClosed_body` and
   `Descriptive.Tree.body_initialSegmentTree`: level sets and bodies are closed, and the body of the
   tree of initial segments of a set is its closure.
-* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`: over a finite alphabet, an antitone
-  sequence of infinite trees has a common infinite branch.
+* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite` and
+  `Descriptive.Tree.nonempty_body_of_infinite`: over a finite alphabet, an antitone sequence of
+  infinite trees has a common infinite branch, and in particular every infinite tree has an
+  infinite branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -186,6 +188,13 @@ theorem nonempty_iInter_body_of_antitone_infinite [Finite A] {T : ℕ → tree A
   have hm : initialSegment f (max e n) ∈ T (max e n) := Set.mem_iInter.1 hf (max e n)
   exact mem_of_prefix (initialSegment_prefix_initialSegment f (le_max_right e n))
     (hanti (le_max_left e n) hm)
+
+/-- **Kőnig's lemma for trees over a finite alphabet.** Every infinite descriptive tree over a
+finite alphabet has an infinite branch. -/
+theorem nonempty_body_of_infinite [Finite A] (hinf : (T : Set (List A)).Infinite) :
+    (body T).Nonempty := by
+  simpa only [Set.iInter_const] using
+    nonempty_iInter_body_of_antitone_infinite (T := fun _ => T) antitone_const fun _ => hinf
 
 /-! ### The tree of initial segments of a set -/
 
