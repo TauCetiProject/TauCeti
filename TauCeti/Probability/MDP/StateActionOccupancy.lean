@@ -81,7 +81,7 @@ theorem stateActionOccupancy_apply (γ : ℝ≥0) (μ : S → ℝ) (π : S → P
 
 /-- At discount `0` the state-action occupancy at a pair `p = (s, a)` is `μ s * π s a`. -/
 @[simp]
-theorem stateActionOccupancy_zero (μ : S → ℝ) (π : S → PMF A) (p : S × A) :
+theorem stateActionOccupancy_zero_discount (μ : S → ℝ) (π : S → PMF A) (p : S × A) :
     M.stateActionOccupancy 0 μ π p = μ p.1 * (π p.1 p.2).toReal := by
   classical
   simp [stateActionOccupancy_apply, MeasureTheory.measureReal_def, Set.indicator_apply,
