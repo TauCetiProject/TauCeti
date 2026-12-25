@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.PositiveDefinite.FejerRiesz
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 
 /-!
 # Symbols of lattice autoregressions
@@ -28,8 +28,8 @@ coefficients `c_0 = 0` and
 `c_h = (b_h + b_{-h} - ∑_s b_{s+h} b_s) / (1 + ∑_s b_s²)` for `h ≠ 0` satisfy
 `|P(u)|² = (1 + ∑_s b_s²) P*(u)`, so every simultaneous autoregression has the spectral density
 of a conditional one. In dimension one the converse holds: by the Fejér–Riesz theorem every
-conditional autoregression whose symbol has no zero has the spectral density of a simultaneous
-autoregression with coefficients supported on positive lags only.
+conditional autoregression with `c_0 = 0` whose symbol has no zero has the spectral density of a
+simultaneous autoregression with coefficients supported on positive lags only.
 
 ## Main definitions
 
@@ -39,11 +39,20 @@ autoregression with coefficients supported on positive lags only.
   autoregression.
 * `TauCeti.Probability.sarSymbol b u`: the symbol `1 - ∑_s b_s e^{i ⟨s, u⟩}` of a simultaneous
   autoregression.
+* `TauCeti.Probability.latticeAutocorrelation b`: the autocorrelation `h ↦ ∑_s b_{s+h} b_s`.
 * `TauCeti.Probability.sarToCar b`: the conditional coefficients of a simultaneous
   autoregression.
 
 ## Main results
 
+* `TauCeti.Probability.latticeAutocorrelation_apply`: the value `∑_s b_{s+h} b_s` of the
+  autocorrelation at `h`; it is symmetric and has value `∑_s b_s²` at `0`.
+* `TauCeti.Probability.latticePairing_add_left`, `TauCeti.Probability.latticePairing_add_right`,
+  `TauCeti.Probability.latticePairing_sub_left`, `TauCeti.Probability.latticePairing_sub_right`:
+  additivity of the pairing.
+* `TauCeti.Probability.continuous_carSymbol`, `TauCeti.Probability.continuous_sarSymbol`:
+  continuity of the symbols; `TauCeti.Probability.conj_sarSymbol`: the conjugate of `P(u)` is
+  `P(-u)`.
 * `TauCeti.Probability.re_sarSymbol`: the real part of `sarSymbol c` is `carSymbol c`.
 * `TauCeti.Probability.sq_norm_sarSymbol`: `|P(u)|²` is the conditional symbol of the
   coefficients `b_h + b_{-h} - ∑_s b_{s+h} b_s`.
@@ -52,8 +61,10 @@ autoregression with coefficients supported on positive lags only.
 * `TauCeti.Probability.sarSymbol_normSq_eq`: the symbol identity
   `|P(u)|² = (1 + ∑_s b_s²) P*(u)` for `b_0 = 0`, with `P*` the symbol of `sarToCar b`.
 * `TauCeti.Probability.integral_exp_latticePairing_mul_I`, `TauCeti.Probability.integral_carSymbol`:
-  over the period cube `(0, 2π]^ι`, every character `u ↦ e^{i ⟨s, u⟩}` with `s ≠ 0` has mean
-  `0`, and `P*` has mean `1 - c_0`.
+  over the frequency cube `[-π, π]^ι`, every character `u ↦ e^{i ⟨s, u⟩}` with `s ≠ 0` has mean
+  `0`, and `P*` has mean `1 - c_0`; the same holds over every period cube `[a, a + 2π]^ι`
+  (`TauCeti.Probability.integral_add_two_pi_exp_latticePairing_mul_I`,
+  `TauCeti.Probability.integral_add_two_pi_carSymbol`).
 * `TauCeti.Probability.carSymbol_pos`: a symbol `P*` with `c_0 = 0` and without zeros is positive.
 * `TauCeti.Probability.exists_polynomial_carSymbol_eq`: in dimension one, every nonnegative
   symbol that is nonzero somewhere is
@@ -79,18 +90,59 @@ namespace TauCeti.Probability
 
 variable {ι : Type*}
 
+/-- The **autocorrelation** of lattice coefficients `b`: the finitely supported function whose
+value at a lag `h` is `∑_s b_{s+h} b_s` (`latticeAutocorrelation_apply`). -/
+noncomputable def latticeAutocorrelation (b : (ι → ℤ) →₀ ℝ) : (ι → ℤ) →₀ ℝ :=
+  b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')
+
+/-- Unfolds `latticeAutocorrelation`. -/
+theorem latticeAutocorrelation_def (b : (ι → ℤ) →₀ ℝ) :
+    latticeAutocorrelation b =
+      b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs') := (rfl)
+
+/-- The autocorrelation of `b` at the lag `h` is `∑_s b_{s+h} b_s`. -/
+theorem latticeAutocorrelation_apply (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) :
+    latticeAutocorrelation b h = b.sum fun s bs ↦ b (s + h) * bs := by
+  classical
+  rw [latticeAutocorrelation_def, Finsupp.sum_comm]
+  simp only [Finsupp.sum_apply, single_apply, eq_sub_iff_add_eq', Finsupp.sum_ite_eq]
+  refine Finsupp.sum_congr fun s _ ↦ ?_
+  split_ifs with hs
+  · rfl
+  · rw [Finsupp.notMem_support_iff.mp hs, zero_mul]
+
+/-- The autocorrelation at lag `0` is the sum of the squared coefficients. -/
+@[simp]
+theorem latticeAutocorrelation_apply_zero (b : (ι → ℤ) →₀ ℝ) :
+    latticeAutocorrelation b 0 = b.sum fun _ bs ↦ bs ^ 2 := by
+  rw [latticeAutocorrelation_apply]
+  exact Finsupp.sum_congr fun s _ ↦ by rw [add_zero, sq]
+
+/-- The autocorrelation is symmetric. -/
+@[simp]
+theorem latticeAutocorrelation_apply_neg (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) :
+    latticeAutocorrelation b (-h) = latticeAutocorrelation b h := by
+  classical
+  simp only [latticeAutocorrelation_def, Finsupp.sum_apply, single_apply]
+  rw [Finsupp.sum_comm]
+  refine Finsupp.sum_congr fun s _ ↦ Finsupp.sum_congr fun s' _ ↦ ?_
+  rw [mul_comm, ← neg_sub, neg_inj]
+
+/-- Reflecting the lattice: `b.mapDomain Neg.neg` takes the value `b (-h)` at `h`. -/
+private theorem mapDomain_neg_apply (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) :
+    b.mapDomain Neg.neg h = b (-h) :=
+  mapDomain_equiv_apply (f := Equiv.neg (ι → ℤ)) b h
+
 /-- The **conditional coefficients of a simultaneous autoregression**,
 `c_h = (b_h + b_{-h} - ∑_s b_{s+h} b_s) / (1 + ∑_s b_s²)` for `h ≠ 0`, and `c_0 = 0`. -/
 noncomputable def sarToCar (b : (ι → ℤ) →₀ ℝ) : (ι → ℤ) →₀ ℝ :=
   (1 + b.sum fun _ bs ↦ bs ^ 2)⁻¹ •
-    ((b + b.mapDomain Neg.neg) -
-      b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')).erase 0
+    ((b + b.mapDomain Neg.neg) - latticeAutocorrelation b).erase 0
 
 /-- Unfolds `sarToCar`. -/
 theorem sarToCar_def (b : (ι → ℤ) →₀ ℝ) :
     sarToCar b = (1 + b.sum fun _ bs ↦ bs ^ 2)⁻¹ •
-      ((b + b.mapDomain Neg.neg) -
-        b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')).erase 0 := (rfl)
+      ((b + b.mapDomain Neg.neg) - latticeAutocorrelation b).erase 0 := (rfl)
 
 /-- The conditional coefficients of a simultaneous autoregression vanish at lag `0`. -/
 @[simp]
@@ -102,35 +154,17 @@ from the sum of the two reflected coefficients and normalizes by `1 + ∑_s b_s�
 theorem sarToCar_apply_of_ne_zero (b : (ι → ℤ) →₀ ℝ) {h : ι → ℤ} (hh : h ≠ 0) :
     sarToCar b h = (b h + b (-h) - b.sum (fun s bs ↦ b (s + h) * bs)) /
       (1 + b.sum fun _ bs ↦ bs ^ 2) := by
-  classical
-  have hneg : (b.mapDomain Neg.neg) h = b (-h) := by
-    simpa using mapDomain_apply_of_injective neg_injective b (-h)
-  rw [sarToCar_def, smul_apply, Finsupp.erase_ne hh, sub_apply, add_apply, hneg, smul_eq_mul,
-    div_eq_inv_mul, Finsupp.sum_comm]
-  simp only [Finsupp.sum_apply, single_apply, eq_sub_iff_add_eq', Finsupp.sum_ite_eq]
-  refine congrArg (_ * ·) (congrArg (_ - ·) (Finsupp.sum_congr fun s _ ↦ ?_))
-  split
-  · rfl
-  · rename_i hs
-    rw [Finsupp.notMem_support_iff.mp hs, zero_mul]
+  rw [sarToCar_def, smul_apply, Finsupp.erase_ne hh, sub_apply, add_apply, mapDomain_neg_apply,
+    latticeAutocorrelation_apply, smul_eq_mul, div_eq_inv_mul]
 
 /-- The conditional coefficients of a simultaneous autoregression are symmetric. -/
 @[simp]
 theorem sarToCar_apply_neg (b : (ι → ℤ) →₀ ℝ) (h : ι → ℤ) : sarToCar b (-h) = sarToCar b h := by
-  classical
-  have hA : ∀ x, (b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')) x =
-      b.sum fun s bs ↦ b.sum fun s' bs' ↦ if x = s - s' then bs * bs' else 0 := fun x ↦ by
-    simp [Finsupp.sum_apply, single_apply]
-  have hneg : (b.mapDomain Neg.neg) h = b (-h) := by
-    simpa using mapDomain_apply_of_injective neg_injective b (-h)
-  have hA' : (b.sum fun s bs ↦ b.sum fun s' bs' ↦ if -h = s - s' then bs * bs' else 0) =
-      b.sum fun s bs ↦ b.sum fun s' bs' ↦ if h = s - s' then bs * bs' else 0 := by
-    rw [Finsupp.sum_comm]
-    refine Finsupp.sum_congr fun s _ ↦ Finsupp.sum_congr fun s' _ ↦ ?_
-    rw [mul_comm, ← neg_sub, neg_inj]
-  simp only [sarToCar_def, smul_apply, erase_apply, neg_eq_zero, FunLike.coe_sub, FunLike.coe_add,
-    Pi.sub_apply, Pi.add_apply, hA, hA', hneg, mapDomain_apply_of_injective neg_injective,
-    add_comm (b (-h))]
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [neg_zero]
+  rw [sarToCar_apply_of_ne_zero b (neg_ne_zero.2 hh), sarToCar_apply_of_ne_zero b hh, neg_neg,
+    ← latticeAutocorrelation_apply, ← latticeAutocorrelation_apply,
+    latticeAutocorrelation_apply_neg, add_comm (b (-h))]
 
 variable [Fintype ι]
 
@@ -172,9 +206,24 @@ theorem latticePairing_neg_right (s : ι → ℤ) (u : ι → ℝ) :
   simp [latticePairing_def]
 
 /-- The pairing is additive in the lattice point. -/
+theorem latticePairing_add_left (s s' : ι → ℤ) (u : ι → ℝ) :
+    latticePairing (s + s') u = latticePairing s u + latticePairing s' u := by
+  simp [latticePairing_def, add_mul, Finset.sum_add_distrib]
+
+/-- The pairing is additive in the frequency. -/
+theorem latticePairing_add_right (s : ι → ℤ) (u v : ι → ℝ) :
+    latticePairing s (u + v) = latticePairing s u + latticePairing s v := by
+  simp [latticePairing_def, mul_add, Finset.sum_add_distrib]
+
+/-- The pairing of a difference of lattice points is the difference of the pairings. -/
 theorem latticePairing_sub_left (s s' : ι → ℤ) (u : ι → ℝ) :
     latticePairing (s - s') u = latticePairing s u - latticePairing s' u := by
   simp [latticePairing_def, sub_mul]
+
+/-- The pairing with a difference of frequencies is the difference of the pairings. -/
+theorem latticePairing_sub_right (s : ι → ℤ) (u v : ι → ℝ) :
+    latticePairing s (u - v) = latticePairing s u - latticePairing s v := by
+  simp [latticePairing_def, mul_sub]
 
 /-- The pairing is continuous in the frequency. -/
 @[fun_prop]
@@ -202,12 +251,14 @@ theorem carSymbol_def (c : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
 theorem carSymbol_zero (u : ι → ℝ) : carSymbol 0 u = 1 := by
   simp [carSymbol_def]
 
-/-- The symbol of a conditional autoregression is even. -/
+/-- The symbol of a conditional autoregression is even in the frequency. -/
 @[simp]
-theorem carSymbol_neg (c : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) : carSymbol c (-u) = carSymbol c u := by
+theorem carSymbol_neg_right (c : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
+    carSymbol c (-u) = carSymbol c u := by
   simp [carSymbol_def]
 
 /-- The symbol of a conditional autoregression is continuous. -/
+@[fun_prop]
 theorem continuous_carSymbol (c : (ι → ℤ) →₀ ℝ) : Continuous (carSymbol c) := by
   have h : carSymbol c = fun u ↦ 1 - ∑ s ∈ c.support, c s * Real.cos (latticePairing s u) :=
     funext fun u ↦ by simp only [carSymbol_def, Finsupp.sum]
@@ -228,6 +279,23 @@ theorem sarSymbol_def (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
 @[simp]
 theorem sarSymbol_zero (u : ι → ℝ) : sarSymbol 0 u = 1 := by
   simp [sarSymbol_def]
+
+/-- The symbol of a simultaneous autoregression is continuous. -/
+@[fun_prop]
+theorem continuous_sarSymbol (b : (ι → ℤ) →₀ ℝ) : Continuous (sarSymbol b) := by
+  have h : sarSymbol b = fun u ↦
+      1 - ∑ s ∈ b.support, (b s : ℂ) * Complex.exp ((latticePairing s u : ℂ) * Complex.I) :=
+    funext fun u ↦ by simp only [sarSymbol_def, Finsupp.sum]
+  rw [h]
+  fun_prop
+
+/-- The complex conjugate of the simultaneous symbol is the symbol at the opposite
+frequency. -/
+theorem conj_sarSymbol (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
+    conj (sarSymbol b u) = sarSymbol b (-u) := by
+  simp only [sarSymbol_def, Finsupp.sum, map_sub, map_one, map_sum, map_mul, Complex.conj_ofReal,
+    ← Complex.exp_conj, Complex.conj_I, latticePairing_neg_right, Complex.ofReal_neg, mul_neg,
+    neg_mul]
 
 /-- The symbol of a simultaneous autoregression as one minus a linear combination of the
 characters `s ↦ e^{i ⟨s, u⟩}`. -/
@@ -253,33 +321,34 @@ theorem carSymbol_eq_one_sub_re_linearCombination (c : (ι → ℤ) →₀ ℝ) 
 the symbol of a conditional autoregression with the coefficients `b_h + b_{-h} - ∑_s b_{s+h} b_s`,
 whose value at lag `0` is `2 b_0 - ∑_s b_s²`. -/
 theorem sq_norm_sarSymbol (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
-    ‖sarSymbol b u‖ ^ 2 = carSymbol ((b + b.mapDomain Neg.neg) -
-      b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')) u := by
+    ‖sarSymbol b u‖ ^ 2 = carSymbol ((b + b.mapDomain Neg.neg) - latticeAutocorrelation b) u := by
   set e : (ι → ℤ) → ℂ := fun s ↦ Complex.exp ((latticePairing s u : ℂ) * Complex.I) with he
-  set L := linearCombination ℝ e with hL
-  have hconj : conj (L b) = L (b.mapDomain Neg.neg) := by
-    have := apply_linearCombination ℝ Complex.conjAe.toLinearMap e b
-    simp only [AlgEquiv.toLinearMap_apply, Complex.conjAe_coe] at this
-    rw [this, hL, linearCombination_mapDomain]
-    congr 2
+  set L := linearCombination ℝ e
+  -- `e (-s) = e s` evaluated at `-u`, so the reflected coefficients give the symbol at `-u`
+  have hneg : sarSymbol b (-u) = 1 - L (b.mapDomain Neg.neg) := by
+    rw [sarSymbol_eq_one_sub_linearCombination, linearCombination_mapDomain]
+    congr 3
     funext s
-    simp [e, ← Complex.exp_conj]
-  have hprod : L b * L (b.mapDomain Neg.neg) =
-      L (b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs')) := by
-    rw [mul_comm, hL, linearCombination_mapDomain]
-    simp only [map_finsuppSum, linearCombination_single]
+    simp only [he, Function.comp_apply, latticePairing_neg_left, latticePairing_neg_right]
+  -- `e s * e (-s') = e (s - s')`, so the product of the two combinations is the autocorrelation
+  have hprod : L b * L (b.mapDomain Neg.neg) = L (latticeAutocorrelation b) := by
+    rw [mul_comm, linearCombination_mapDomain, latticeAutocorrelation_def]
+    simp only [L, map_finsuppSum, linearCombination_single]
     simp only [linearCombination_apply, Finsupp.sum_mul, Finsupp.mul_sum]
     refine Finsupp.sum_congr fun s _ ↦ Finsupp.sum_congr fun s' _ ↦ ?_
-    simp only [Function.comp_apply, e, Complex.real_smul, latticePairing_sub_left,
+    simp only [Function.comp_apply, he, Complex.real_smul, latticePairing_sub_left,
       latticePairing_neg_left, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_neg]
-    rw [mul_mul_mul_comm, ← Complex.exp_add]
-    ring_nf
-  have h : (1 - L b) * (1 - L (b.mapDomain Neg.neg)) =
-      1 - (L b + L (b.mapDomain Neg.neg) - L b * L (b.mapDomain Neg.neg)) := by ring
-  rw [← Complex.normSq_eq_norm_sq, ← Complex.ofReal_re (Complex.normSq _), ← Complex.mul_conj,
-    sarSymbol_eq_one_sub_linearCombination, ← he, ← hL, map_sub, map_one, hconj, h, hprod,
-    carSymbol_eq_one_sub_re_linearCombination, ← he, ← hL, map_sub, map_add, Complex.sub_re,
-    Complex.one_re]
+    rw [mul_mul_mul_comm, ← Complex.exp_add, mul_comm ((b s' : ℝ) : ℂ), ← add_mul, neg_add_eq_sub]
+  have hnormsq : ‖sarSymbol b u‖ ^ 2 = (sarSymbol b u * sarSymbol b (-u)).re := by
+    rw [← conj_sarSymbol, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+  calc ‖sarSymbol b u‖ ^ 2 = ((1 - L b) * (1 - L (b.mapDomain Neg.neg))).re := by
+        rw [hnormsq, hneg, sarSymbol_eq_one_sub_linearCombination]
+    _ = (1 - (L b + L (b.mapDomain Neg.neg) - L b * L (b.mapDomain Neg.neg))).re := by
+        congr 1
+        ring
+    _ = carSymbol ((b + b.mapDomain Neg.neg) - latticeAutocorrelation b) u := by
+        rw [hprod, carSymbol_eq_one_sub_re_linearCombination, map_sub, map_add, Complex.sub_re,
+          Complex.one_re]
 
 /-- **The symbol identity.** For coefficients `b` with `b_0 = 0`, the symbol of the
 simultaneous autoregression satisfies `|P(u)|² = (1 + ∑_s b_s²) P*(u)`, where `P*` is the symbol
@@ -288,46 +357,47 @@ theorem sarSymbol_normSq_eq {b : (ι → ℤ) →₀ ℝ} (hb : b 0 = 0) (u : ι
     ‖sarSymbol b u‖ ^ 2 = (1 + b.sum fun _ bs ↦ bs ^ 2) * carSymbol (sarToCar b) u := by
   classical
   set L := linearCombination ℝ fun s ↦ Complex.exp ((latticePairing s u : ℂ) * Complex.I)
-  set B := b.sum fun _ bs ↦ bs ^ 2 with hB
-  set A := b.sum fun s bs ↦ b.sum fun s' bs' ↦ Finsupp.single (s - s') (bs * bs') with hA
-  set g := (b + b.mapDomain Neg.neg) - A with hg
+  set B := b.sum fun _ bs ↦ bs ^ 2
+  set g := (b + b.mapDomain Neg.neg) - latticeAutocorrelation b with hg
   have hg0 : g 0 = -B := by
-    have h0 : b.mapDomain Neg.neg 0 = b 0 := by
-      simpa using mapDomain_apply_of_injective neg_injective b 0
-    have hA0 : A 0 = B := by
-      simp only [hA, hB, Finsupp.sum_apply, single_apply, eq_comm (a := (0 : ι → ℤ)),
-        sub_eq_zero, Finsupp.sum_ite_eq]
-      refine Finsupp.sum_congr fun i hi ↦ ?_
-      simp only [hi, ↓reduceIte, sq]
-    rw [hg, sub_apply, add_apply, h0, hb, hA0, zero_add, zero_sub]
+    rw [hg, sub_apply, add_apply, mapDomain_neg_apply, neg_zero, hb,
+      latticeAutocorrelation_apply_zero]
+    ring
   have hsplit : L g = L (g.erase 0) + g 0 := by
     conv_lhs => rw [← erase_add_single 0 g]
     simp [L]
   have hB1 : 1 + B ≠ 0 := (add_pos_of_pos_of_nonneg one_pos
     (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).ne'
   have hc : sarToCar b = (1 + B)⁻¹ • g.erase 0 := sarToCar_def b
-  rw [sq_norm_sarSymbol, carSymbol_eq_one_sub_re_linearCombination,
-    carSymbol_eq_one_sub_re_linearCombination, ← hA, ← hg, hc, map_smul, Complex.smul_re, hsplit,
-    Complex.add_re, hg0, Complex.ofReal_re]
-  linear_combination (L (g.erase 0)).re * mul_inv_cancel₀ hB1
+  calc ‖sarSymbol b u‖ ^ 2 = 1 - (L (g.erase 0)).re + B := by
+        rw [sq_norm_sarSymbol, ← hg, carSymbol_eq_one_sub_re_linearCombination, hsplit,
+          Complex.add_re, hg0, Complex.ofReal_re]
+        ring
+    _ = (1 + B) * carSymbol (sarToCar b) u := by
+        rw [carSymbol_eq_one_sub_re_linearCombination, hc, map_smul, Complex.smul_re, smul_eq_mul,
+          mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ hB1, one_mul]
+        simp only [L]
+        ring
 
-/-- Over the period cube `(0, 2π]^ι`, the character `u ↦ e^{i ⟨s, u⟩}` integrates to the
+/-- Over the period cube `[a, a + 2π]^ι`, the character `u ↦ e^{i ⟨s, u⟩}` integrates to the
 volume `(2π)^|ι|` for `s = 0` and to `0` for every other lattice point `s`. -/
-theorem integral_exp_latticePairing_mul_I (s : ι → ℤ) :
-    ∫ u, Complex.exp ((latticePairing s u : ℂ) * Complex.I)
-        ∂(Measure.pi fun _ : ι ↦ volume.restrict (Set.Ioc 0 (2 * Real.pi))) =
+theorem integral_add_two_pi_exp_latticePairing_mul_I (s : ι → ℤ) (a : ℝ) :
+    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi),
+        Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
       if s = 0 then (((2 * Real.pi) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
   classical
-  have h1 : ∀ m : ℤ, ∫ t in Set.Ioc 0 (2 * Real.pi), Complex.exp ((m : ℂ) * t * Complex.I) =
-      if m = 0 then ((2 * Real.pi : ℝ) : ℂ) else 0 := fun m ↦ by
-    rw [← intervalIntegral.integral_of_le Real.two_pi_pos.le]
-    simpa only [zero_add, Complex.ofReal_mul, Complex.ofReal_ofNat] using
-      integral_add_two_pi_cexp_intCast_mul_mul_I m 0
-  have hprod : ∀ u : ι → ℝ, Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
-      ∏ k, Complex.exp ((s k : ℂ) * (u k : ℂ) * Complex.I) := fun u ↦ by
+  have h1 (m : ℤ) : ∫ t in Set.Icc a (a + 2 * Real.pi), Complex.exp ((m : ℂ) * t * Complex.I) =
+      if m = 0 then 2 * (Real.pi : ℂ) else 0 := by
+    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le
+      (le_add_of_nonneg_right Real.two_pi_pos.le)]
+    exact integral_add_two_pi_cexp_intCast_mul_mul_I m a
+  have hprod (u : ι → ℝ) : Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
+      ∏ k, Complex.exp ((s k : ℂ) * (u k : ℂ) * Complex.I) := by
     rw [← Complex.exp_sum, latticePairing_def, Complex.ofReal_sum, Finset.sum_mul]
-    push_cast
-    rfl
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Complex.ofReal_mul, Complex.ofReal_intCast]
+  rw [volume_pi, Measure.restrict_pi_pi]
   simp_rw [hprod]
   rw [integral_fintype_prod_eq_prod
     (f := fun k (t : ℝ) ↦ Complex.exp ((s k : ℂ) * (t : ℂ) * Complex.I))]
@@ -337,13 +407,24 @@ theorem integral_exp_latticePairing_mul_I (s : ι → ℤ) :
   · obtain ⟨k, hk⟩ := Function.ne_iff.1 hs
     exact Finset.prod_eq_zero (Finset.mem_univ k) (ite_eq_right hk)
 
-/-- Over the period cube `(0, 2π]^ι`, the symbol `P*` of coefficients `c` integrates to
+/-- Over the frequency cube `[-π, π]^ι`, the character `u ↦ e^{i ⟨s, u⟩}` integrates to the
+volume `(2π)^|ι|` for `s = 0` and to `0` for every other lattice point `s`. -/
+theorem integral_exp_latticePairing_mul_I (s : ι → ℤ) :
+    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi,
+        Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
+      if s = 0 then (((2 * Real.pi) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
+  have h : -Real.pi + 2 * Real.pi = Real.pi := by ring
+  simpa only [h] using integral_add_two_pi_exp_latticePairing_mul_I s (-Real.pi)
+
+/-- Over the period cube `[a, a + 2π]^ι`, the symbol `P*` of coefficients `c` integrates to
 `(2π)^|ι| (1 - c_0)`: its mean is `1 - c_0`. -/
-theorem integral_carSymbol (c : (ι → ℤ) →₀ ℝ) :
-    ∫ u, carSymbol c u ∂(Measure.pi fun _ : ι ↦ volume.restrict (Set.Ioc 0 (2 * Real.pi))) =
+theorem integral_add_two_pi_carSymbol (c : (ι → ℤ) →₀ ℝ) (a : ℝ) :
+    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi), carSymbol c u =
       (2 * Real.pi) ^ Fintype.card ι * (1 - c 0) := by
   classical
-  set μ := Measure.pi fun _ : ι ↦ volume.restrict (Set.Ioc 0 (2 * Real.pi)) with hμ
+  set μ := volume.restrict (Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi)) with hμ
+  have : IsFiniteMeasure μ :=
+    isFiniteMeasure_restrict.2 (isCompact_univ_pi fun _ ↦ isCompact_Icc).measure_lt_top.ne
   have hint : ∀ s : ι → ℤ,
       Integrable (fun u ↦ Complex.exp ((latticePairing s u : ℂ) * Complex.I)) μ := fun s ↦
     Integrable.of_bound (by fun_prop : Continuous _).aestronglyMeasurable 1
@@ -360,12 +441,20 @@ theorem integral_carSymbol (c : (ι → ℤ) →₀ ℝ) :
   rw [hre]
   simp_rw [hsar, Finsupp.sum]
   rw [integral_finsetSum _ fun s _ ↦ (hint s).const_mul _]
-  simp_rw [integral_const_mul, hμ, integral_exp_latticePairing_mul_I, mul_ite, mul_zero,
+  simp_rw [integral_const_mul, hμ, integral_add_two_pi_exp_latticePairing_mul_I, mul_ite, mul_zero,
     Finset.sum_ite_eq', Finsupp.mem_support_iff]
   rw [sub_apply, single_eq_same]
   split_ifs with h
   · rw [← Complex.ofReal_mul, Complex.ofReal_re, mul_comm]
   · rw [of_not_not h, mul_zero, Complex.zero_re]
+
+/-- Over the frequency cube `[-π, π]^ι`, the symbol `P*` of coefficients `c` integrates to
+`(2π)^|ι| (1 - c_0)`: its mean is `1 - c_0`. -/
+theorem integral_carSymbol (c : (ι → ℤ) →₀ ℝ) :
+    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi, carSymbol c u =
+      (2 * Real.pi) ^ Fintype.card ι * (1 - c 0) := by
+  have h : -Real.pi + 2 * Real.pi = Real.pi := by ring
+  simpa only [h] using integral_add_two_pi_carSymbol c (-Real.pi)
 
 /-- The symbol `P*` of coefficients `c` with `c_0 = 0` and without zeros is positive. -/
 theorem carSymbol_pos {c : (ι → ℤ) →₀ ℝ} (hc0 : c 0 = 0) (hP : ∀ u, carSymbol c u ≠ 0)
@@ -377,7 +466,7 @@ theorem carSymbol_pos {c : (ι → ℤ) →₀ ℝ} (hc0 : c 0 = 0) (hP : ∀ u,
     obtain ⟨v', hv'⟩ := intermediate_value_univ u v (continuous_carSymbol c) ⟨hlt.le, not_lt.1 h⟩
     exact hP _ hv'
   have hle := integral_nonpos
-    (μ := Measure.pi fun _ : ι ↦ volume.restrict (Set.Ioc 0 (2 * Real.pi))) fun v ↦ (hall v).le
+    (μ := volume.restrict (Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi)) fun v ↦ (hall v).le
   rw [integral_carSymbol, hc0, sub_zero, mul_one] at hle
   exact (pow_pos Real.two_pi_pos _).not_ge hle
 
@@ -458,7 +547,7 @@ theorem exists_polynomial_carSymbol_eq {c : (ι → ℤ) →₀ ℝ}
     · rw [coeff_map, Complex.conj_eq_iff_im.2 (Complex.pos_iff.1 hq3).2.symm]
       exact hq3
     · obtain ⟨t, rfl⟩ := Circle.exp_surjective z
-      have h := carSymbol_neg c fun _ ↦ t
+      have h := carSymbol_neg_right c fun _ ↦ t
       rw [Pi.neg_def] at h
       rw [hev, Complex.norm_conj, ← Circle.coe_inv_eq_conj, ← Circle.exp_neg, ← hq4, hsum, hsum,
         ← h]
