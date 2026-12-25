@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Combinatorics.SimpleGraph.FirstEntranceTree
-public import TauCeti.Probability.MarkovChain.FiniteEntrance
 public import TauCeti.Probability.MarkovChain.Reachability
+public import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The first-entrance tree of the random walk
@@ -45,12 +45,14 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [MeasurableSpace V] [MeasurableSingletonClass V] (N : ElectricalNetwork V)
 
 /-- **The walk covers the network.** On a preconnected network, in particular on a connected one,
-the random walk, from any initial law, visits every vertex almost surely. This is
-`ProbabilityTheory.Kernel.ae_forall_exists_apply_eq_of_finite` for the irreducible walk. -/
+the random walk, from any initial law, visits every vertex almost surely. The walk is irreducible,
+so every vertex is recurrent and is in fact visited infinitely often. -/
 theorem ae_forall_exists_apply_eq [Finite V] (hN : N.graph.Preconnected) (ν : Measure V) :
-    ∀ᵐ ω ∂markovChainLaw ν N.walk, ∀ u, ∃ n, ω n = u :=
+    ∀ᵐ ω ∂markovChainLaw ν N.walk, ∀ u, ∃ n, ω n = u := by
   have := N.isIrreducible_walk hN
-  N.walk.ae_forall_exists_apply_eq_of_finite ν
+  exact ae_all_iff.2 fun u =>
+    ((Kernel.isRecurrent_of_finite (κ := N.walk) u).ae_forall_infinite_setOf_eq ν).mono
+      fun _ h => (h u).nonempty
 
 /-- **The first-entrance tree of the walk is a spanning tree.** On a preconnected network, in
 particular on a connected one, the first-entrance tree of the random walk, from any initial law, is

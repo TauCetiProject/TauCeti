@@ -168,14 +168,9 @@ theorem isTree_firstEntranceTree (hcover : ∀ u, ∃ n, ω n = u) :
   set p : V → V := fun u => ω (Nat.find (hcover u) - 1)
   -- The parent map `p` is an arborescence converging to `ω 0`: it fixes `ω 0`, and every other
   -- vertex is first visited after its parent, so iterating `p` reaches `ω 0`.
-  have hp : IsArborescence (ω 0) p := by
-    refine isArborescence_def.2 ⟨by simp [p, (Nat.find_eq_zero (hcover (ω 0))).2 rfl], fun u => ?_⟩
-    induction hτ : Nat.find (hcover u) using Nat.strong_induction_on generalizing u with
-    | _ n ih =>
-      by_cases hu : u = ω 0
-      · exact ⟨0, hu⟩
-      · obtain ⟨k, hk⟩ := ih _ (hτ ▸ find_lt_find hcover hu) (p u) rfl
-        exact ⟨k + 1, by rw [Function.iterate_succ_apply, hk]⟩
+  have hp : IsArborescence (ω 0) p :=
+    isArborescence_of_forall_lt (d := fun u => Nat.find (hcover u))
+      (by simp [p, (Nat.find_eq_zero (hcover (ω 0))).2 rfl]) fun _ hu => find_lt_find hcover hu
   -- The first-entrance tree is the parent graph of `p`.
   convert hp.isTree_parentGraph using 1
   ext a b
