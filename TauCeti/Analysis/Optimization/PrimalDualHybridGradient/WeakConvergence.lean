@@ -26,7 +26,7 @@ The proof is that of the proximal-point algorithm, in the metric of the quadrati
 `‖a‖² / τ + ‖b‖² / σ - 2 ⟪b, K a⟫` (`TauCeti.pdhgNormSq`). It has three parts.
 
 * At every step the squared distance to a saddle point drops by at least the squared length of the
-  step (`TauCeti.pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn`).
+  step (`TauCeti.pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn`, in `Basic.lean`).
 * If `uₙ` converges weakly to `z` and the steps from `uₙ` tend to zero in norm, then `z` is a saddle
   point (`TauCeti.isSaddlePointOn_of_tendsto_pdhgStep_sub`). In the one-step inequality `g` and
   `f⋆` are weakly lower semicontinuous and the other terms converge: the pairing `⟪y, K x⟫` of the
@@ -41,7 +41,6 @@ dual iterates then converge weakly in `X` and in `Y`.
 
 ## Main results
 
-* `TauCeti.pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn`: the distance to a saddle point drops.
 * `TauCeti.isSaddlePointOn_of_tendsto_pdhgStep_sub`: weak limits along vanishing steps are saddle
   points.
 * `TauCeti.pdhg_weakTendsto`: weak convergence of the iterates to a saddle point.
@@ -67,40 +66,6 @@ section InnerProductSpace
 
 variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [NormedAddCommGroup Y]
   [InnerProductSpace ℝ Y] {K : X →L[ℝ] Y} {f : Y → EReal} {g : X → EReal} {τ σ : ℝ}
-
-/-! ### Saddle points -/
-
-/-- `TauCeti.isSaddlePointOn_saddleLagrangian_iff` for closed proper convex `g` and `f⋆`, with the
-saddle inequality between real numbers. -/
-private theorem isSaddlePointOn_iff_toReal (hg : ClosedProperConvex g)
-    (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) {w : X × Y} :
-    IsSaddlePointOn univ univ (saddleLagrangian K f g) w.1 w.2 ↔
-      g w.1 ≠ ⊤ ∧ fenchelConjugate (innerₗ Y) f w.2 ≠ ⊤ ∧
-        ∀ x, g x ≠ ⊤ → ∀ y, fenchelConjugate (innerₗ Y) f y ≠ ⊤ →
-          ⟪y, K w.1⟫ + (g w.1).toReal - (fenchelConjugate (innerₗ Y) f y).toReal ≤
-            ⟪w.2, K x⟫ + (g x).toReal - (fenchelConjugate (innerₗ Y) f w.2).toReal := by
-  have hv : ∃ v, f v ≠ ⊤ :=
-    not_forall.1 ((fenchelConjugate_eq_bot_iff (innerₗ Y)).not.1 (hf.ne_bot 0))
-  rw [isSaddlePointOn_saddleLagrangian_iff K hg.exists_ne_top hv hf.exists_ne_top (hg.ne_bot _)]
-  refine and_congr_right fun h₁ ↦ and_congr_right fun h₂ ↦
-    forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦ ?_
-  rw [saddleLagrangian_eq_coe K h₁ (hg.ne_bot _) hy (hf.ne_bot _),
-    saddleLagrangian_eq_coe K hx (hg.ne_bot _) h₂ (hf.ne_bot _), EReal.coe_le_coe_iff]
-
-/-- If `g` is never `⊥` and `f⋆` is not closed proper convex, then `f⋆` is constantly `⊥` or
-constantly `⊤`, so `L` is constant and every point is a saddle point. -/
-private theorem isSaddlePointOn_of_not_closedProperConvex (K : X →L[ℝ] Y) (hg : ∀ x, g x ≠ ⊥)
-    (hf : ¬ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (a : X) (b : Y) :
-    IsSaddlePointOn univ univ (saddleLagrangian K f g) a b := by
-  intro x _ y _
-  by_cases hv : ∀ v, f v = ⊤
-  · rw [saddleLagrangian_eq_top_of_forall_eq_top K hv (hg x)]
-    exact le_top
-  · obtain ⟨v, hv⟩ := not_forall.1 hv
-    have hy : fenchelConjugate (innerₗ Y) f y = ⊤ :=
-      by_contra fun hy ↦ hf (closedProperConvex_fenchelConjugate_innerₗ hv hy)
-    rw [saddleLagrangian_eq_bot K g a hy]
-    exact bot_le
 
 /-! ### The primal–dual quadratic form -/
 
@@ -168,22 +133,6 @@ variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [Complet
   [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [CompleteSpace Y]
   {K : X →L[ℝ] Y} {f : Y → EReal} {g : X → EReal} {τ σ : ℝ}
 
-/-- **The distance to a saddle point drops at every step.** Let `g` and `f⋆` be closed proper
-convex, `τ, σ > 0` and `w` a saddle point of `L`. In the primal–dual quadratic form `‖·‖²_M`, that
-is `TauCeti.pdhgNormSq K τ σ`, a step from `z` to `z⁺` satisfies
-`‖z⁺ - w‖²_M + ‖z⁺ - z‖²_M ≤ ‖z - w‖²_M`. No bound on `τ σ ‖K‖²` is needed. -/
-theorem pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn (hg : ClosedProperConvex g)
-    (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (hτ : 0 < τ) (hσ : 0 < σ)
-    {w : X × Y} (hw : IsSaddlePointOn univ univ (saddleLagrangian K f g) w.1 w.2) (z : X × Y) :
-    pdhgNormSq K τ σ (pdhgStep K f g τ σ z - w) +
-        pdhgNormSq K τ σ (pdhgStep K f g τ σ z - z) ≤ pdhgNormSq K τ σ (z - w) := by
-  obtain ⟨hx, hy, hw⟩ := (isSaddlePointOn_iff_toReal hg hf).1 hw
-  have h := toReal_apply_pdhgStep_add_le (K := K) hg hf hτ hσ z hx hy
-  have hgap := hw (pdhgStep K f g τ σ z).1 (apply_pdhgStep_fst_ne_top hg hτ z)
-    (pdhgStep K f g τ σ z).2 (fenchelConjugate_pdhgStep_snd_ne_top hf hσ z)
-  rw [Prod.mk.eta] at h
-  linarith
-
 /-- **Weak limits along vanishing steps are saddle points.** Let `g` be closed proper convex, `f`
 arbitrary and `τ, σ > 0`. If `u n` converges weakly to `z` in `X × Y`, and the steps of the
 primal–dual hybrid gradient method from `u n` tend to zero in norm, then `z` is a saddle point of
@@ -196,7 +145,7 @@ theorem isSaddlePointOn_of_tendsto_pdhgStep_sub (hg : ClosedProperConvex g) (hτ
     IsSaddlePointOn univ univ (saddleLagrangian K f g) z.1 z.2 := by
   by_cases hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)
   swap
-  · exact isSaddlePointOn_of_not_closedProperConvex K hg.ne_bot hf _ _
+  · exact isSaddlePointOn_saddleLagrangian_of_not_closedProperConvex K hg.ne_bot hf _ _
   -- The points reached by the steps converge weakly to `z` as well.
   have hv : Tendsto (fun n ↦ toWeakSpace ℝ (X × Y) (pdhgStep K f g τ σ (u n))) atTop
       (𝓝 (toWeakSpace ℝ (X × Y) z)) := by
@@ -235,7 +184,7 @@ theorem isSaddlePointOn_of_tendsto_pdhgStep_sub (hg : ClosedProperConvex g) (hτ
   obtain ⟨y₀, hy₀⟩ := hf.exists_ne_top
   obtain ⟨h₁, h₂⟩ := (EReal.add_ne_top_iff_ne_top₂ (hg.ne_bot _) (hf.ne_bot _)).1
     (ne_top_of_le_ne_top (EReal.coe_ne_top _) (key (x₀, y₀) hx₀ hy₀))
-  refine (isSaddlePointOn_iff_toReal hg hf).2 ⟨h₁, h₂, fun x hx y hy ↦ ?_⟩
+  refine (isSaddlePointOn_saddleLagrangian_iff_toReal hg hf).2 ⟨h₁, h₂, fun x hx y hy ↦ ?_⟩
   have hxy := key (x, y) hx hy
   rw [hcoe h₁ h₂, EReal.coe_le_coe_iff, real_inner_comm y] at hxy
   linarith
