@@ -422,7 +422,7 @@ theorem _root_.Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation [Co
       (o.toHomologicalOrientation hE).fundamentalClass hE := by
   rw [← Diffeomorph.symm_toHomeomorph]
   exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o hk
-    fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm hk
+    fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm
 
 end General
 

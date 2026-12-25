@@ -106,7 +106,7 @@ theorem isOrientationPreservingAt_homeomorph_toBoundarylessModel
   have hsymm : Φ.symm.symm = Φ := rfl
   simpa only [hsymm, Φ, BoundarylessModel.coe_diffeomorph] using
     (o.isOrientationPreservingAt_diffeomorph_symm_toBoundarylessModel
-      (Φ.symm.symm x)).diffeomorph_symm one_ne_zero
+      (Φ.symm.symm x)).diffeomorph_symm
 
 /-- `o.toBoundarylessModel` is the unique orientation of `BoundarylessModel I M` from which
 `(BoundarylessModel.homeomorph I M).symm` preserves orientation at every point. -/

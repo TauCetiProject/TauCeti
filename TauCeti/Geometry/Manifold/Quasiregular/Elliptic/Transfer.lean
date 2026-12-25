@@ -108,7 +108,7 @@ theorem _root_.Diffeomorph.isQuasiregularlyElliptic_iff [CompactSpace N] (Φ : N
     IsQuasiregularlyElliptic oN ↔ IsQuasiregularlyElliptic oP := by
   have : CompactSpace P := Φ.toHomeomorph.compactSpace
   exact ⟨fun h ↦ h.of_isLocalDiffeomorph Φ.isLocalDiffeomorph hΦ, fun h ↦
-    h.of_isLocalDiffeomorph Φ.symm.isLocalDiffeomorph fun z ↦ (hΦ _).diffeomorph_symm one_ne_zero⟩
+    h.of_isLocalDiffeomorph Φ.symm.isLocalDiffeomorph fun z ↦ (hΦ _).diffeomorph_symm⟩
 
 end Transfer
 

@@ -264,7 +264,7 @@ def _root_.Diffeomorph.changeReference (φ : S' ≃ₘ⟮I', I⟯ S)
     Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
   Quotient.congr
     { toFun := fun X ↦ X.precomp φ hφ
-      invFun := fun X ↦ X.precomp φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp))
+      invFun := fun X ↦ X.precomp φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm)
       left_inv := fun X ↦ by
         simp only [precomp_precomp, Diffeomorph.symm_trans_self, precomp_refl]
       right_inv := fun X ↦ by
@@ -285,7 +285,7 @@ theorem _root_.Diffeomorph.changeReference_mk (φ : S' ≃ₘ⟮I', I⟯ S)
 theorem _root_.Diffeomorph.changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
     (Diffeomorph.changeReference.{v} φ hφ).symm =
-      φ.symm.changeReference (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) := by
+      φ.symm.changeReference (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm) := by
   unfold Diffeomorph.changeReference
   -- The inverse of `Quotient.congr e h` is definitionally the congruence of `e.symm`.
   -- In the congruence here, `φ.symm.symm` reduces to `φ`.

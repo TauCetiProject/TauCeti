@@ -301,7 +301,7 @@ theorem isCalibratedImmersion_comp_diffeomorph_iff_of_isOrientationPreservingAt 
       IsCalibratedImmersion g φ f hf hinj o :=
   ⟨fun h ↦ (isCalibratedImmersion_congr (funext fun y ↦ congrArg f (Φ.apply_symm_apply y))).1
     (h.comp_diffeomorph_of_isOrientationPreservingAt Φ.symm o
-      fun y ↦ (ho (Φ.symm y)).diffeomorph_symm (by simp)),
+      fun y ↦ (ho (Φ.symm y)).diffeomorph_symm),
    fun h ↦ h.comp_diffeomorph_of_isOrientationPreservingAt Φ o' ho⟩
 
 end Transport

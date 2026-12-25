@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
-import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -39,10 +39,10 @@ the inverse of a partial diffeomorphism, such as a chart, preserves orientation 
 target where the partial diffeomorphism does (`IsOrientationPreservingAt.partialDiffeomorph_symm`).
 
 The inverse of a diffeomorphism `e` reverses orientations at `y` when `e` reverses them at
-`e.symm y` (`IsOrientationReversingAt.diffeomorph_symm`). This counterpart to the preserving inverse
-lemma applies at every regularity, including `n = 0`, since the invertible forward derivative and
-continuity of the inverse give differentiability there. It supplies the inverse orientation
-condition for reversing changes of reference surface.
+`e.symm y` (`IsOrientationReversingAt.diffeomorph_symm`). Both inverse lemmas apply at every
+regularity, including `n = 0`, since the invertible forward derivative and continuity of the inverse
+give differentiability there. The reversing inverse supplies the inverse orientation condition for
+reversing changes of reference surface.
 
 For orientation lifts whose model orientations correspond under a linear equivalence of the model
 spaces, the chart signs of the lifts compensate the sign of the coordinate Jacobian of an
@@ -535,14 +535,20 @@ theorem IsOrientationPreservingAt.of_comp_right [IsManifold I 1 M] [IsManifold I
       ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
       Equiv.symm_apply_apply, h, Function.comp_apply]
 
-/-- The inverse of a `C^n` diffeomorphism `e`, `n ≠ 0`, preserves orientations at `y` when `e`
-preserves them at `e.symm y`. -/
+/-- The inverse of a `C^n` diffeomorphism `e` preserves orientations at `y` when `e` preserves
+them at `e.symm y`. -/
 theorem IsOrientationPreservingAt.diffeomorph_symm [IsManifold I 1 M] [IsManifold I' 1 M']
     {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι} {n : WithTop ℕ∞}
-    {e : M ≃ₘ^n⟮I, I'⟯ M'} {y : M'} (h : IsOrientationPreservingAt o o' e (e.symm y))
-    (hn : n ≠ 0) : IsOrientationPreservingAt o' o e.symm y := by
-  refine h.of_comp ?_ (e.symm.mdifferentiable hn y)
-  have hid : ⇑e ∘ ⇑e.symm = id := funext e.apply_symm_apply
+    {e : M ≃ₘ^n⟮I, I'⟯ M'} {y : M'} (h : IsOrientationPreservingAt o o' e (e.symm y)) :
+    IsOrientationPreservingAt o' o e.symm y := by
+  have hid : ⇑e ∘ ⇑e.symm = id := Function.RightInverse.comp_eq_id e.apply_symm_apply
+  -- Differentiability of the composite lifts through the invertible forward differential.
+  have himm := IsDiffImmersionAt.of_mfderiv_isInvertible h.isInvertible_mfderiv
+  have hsymm : MDifferentiableAt I' I e.symm y := by
+    refine himm.mdifferentiableAt_iff_comp.mpr ⟨e.symm.continuous.continuousAt, ?_⟩
+    rw [hid]
+    exact mdifferentiableAt_id
+  refine h.of_comp ?_ hsymm
   rw [hid]
   exact isOrientationPreservingAt_id o' y
 
@@ -552,23 +558,8 @@ theorem IsOrientationReversingAt.diffeomorph_symm [IsManifold I 1 M] [IsManifold
     {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι} {n : WithTop ℕ∞}
     {e : M ≃ₘ^n⟮I, I'⟯ M'} {y : M'} (h : IsOrientationReversingAt o o' e (e.symm y)) :
     IsOrientationReversingAt o' o e.symm y := by
-  have hinv := h.isInvertible_mfderiv
-  have he := (mdifferentiableAt_of_isInvertible_mfderiv hinv).hasMFDerivAt
-  obtain ⟨D, hD⟩ := hinv
-  rw [← hD] at he
-  have hid : ⇑e ∘ ⇑e.symm = id := funext e.apply_symm_apply
-  have hcomp : HasMFDerivWithinAt I' I' (⇑e ∘ ⇑e.symm) Set.univ y
-      (ContinuousLinearMap.id ℝ (TangentSpace I' y)) := by
-    rw [hid]
-    exact hasMFDerivWithinAt_id Set.univ y
-  have hsymm : MDifferentiableAt I' I e.symm y :=
-    (hasMFDerivWithinAt_univ.mp (HasMFDerivWithinAt.of_comp_of_leftInverse
-      (L := D.symm.toContinuousLinearMap) he e.symm.continuous.continuousAt.continuousWithinAt
-      hcomp D.left_inv)).mdifferentiableAt
   have hp := (isOrientationPreservingAt_neg_right o o' e (e.symm y)).mpr h
-  refine (isOrientationPreservingAt_neg_left o' o e.symm y).mp (hp.of_comp ?_ hsymm)
-  rw [hid]
-  exact isOrientationPreservingAt_id (-o') y
+  exact (isOrientationPreservingAt_neg_left o' o e.symm y).mp hp.diffeomorph_symm
 
 /-- The inverse of a `C^n` partial diffeomorphism `Φ`, `n ≠ 0`, preserves orientations at a point
 `y` of its target when `Φ` preserves them at `Φ.symm y`. -/
@@ -585,11 +576,11 @@ theorem IsOrientationPreservingAt.partialDiffeomorph_symm [IsManifold I 1 M]
   -- tangent spaces at `y` and `Φ (Φ.symm y)`, which is the identity map.
   exact ContinuousLinearMap.ext fun _ ↦ rfl
 
-/-- If a `C^n` diffeomorphism `φ` of `M`, `n ≠ 0`, preserves an orientation `o` at every point,
-then so does each of its integer powers `φ ^ k`. -/
+/-- If a `C^n` diffeomorphism `φ` of `M` preserves an orientation `o` at every point, then so does
+each of its integer powers `φ ^ k`. -/
 theorem isOrientationPreservingAt_zpow [IsManifold I 1 M] {o : Manifold.Orientation I M ι}
     {n : WithTop ℕ∞} {φ : M ≃ₘ^n⟮I, I⟯ M} (h : ∀ x, IsOrientationPreservingAt o o φ x)
-    (hn : n ≠ 0) (k : ℤ) (x : M) : IsOrientationPreservingAt o o ⇑(φ ^ k) x := by
+    (k : ℤ) (x : M) : IsOrientationPreservingAt o o ⇑(φ ^ k) x := by
   induction k using Int.induction_on generalizing x with
   | zero => exact isOrientationPreservingAt_id o x
   | succ k ih =>
@@ -597,7 +588,7 @@ theorem isOrientationPreservingAt_zpow [IsManifold I 1 M] {o : Manifold.Orientat
     exact (ih (φ x)).comp (h x)
   | pred k ih =>
     rw [zpow_sub_one, Diffeomorph.coe_mul, Diffeomorph.coe_inv]
-    exact (ih _).comp ((h _).diffeomorph_symm hn)
+    exact (ih _).comp ((h _).diffeomorph_symm)
 
 /-- The composition of two orientation-reversing maps preserves orientations at a point. -/
 theorem IsOrientationReversingAt.comp [IsManifold I 1 M] [IsManifold I' 1 M']
@@ -1025,7 +1016,7 @@ variable {ι : Type*} [Fintype ι] {n : ℕ∞ω}
 
 /-- The subgroup of `Cⁿ` self-diffeomorphisms of `M`, for `n ≠ 0`, preserving the orientation `o`
 at every point. -/
-def orientationPreservingSubgroup (hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι) :
+def orientationPreservingSubgroup (_hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι) :
     Subgroup (TauCeti.Diff I M n) where
   carrier := {f | ∀ x, TauCeti.Manifold.Orientation.IsOrientationPreservingAt o o f x}
   mul_mem' {f g} hf hg x := by
@@ -1034,7 +1025,7 @@ def orientationPreservingSubgroup (hn : n ≠ 0) (o : TauCeti.Manifold.Orientati
   one_mem' x := TauCeti.Manifold.Orientation.isOrientationPreservingAt_id o x
   inv_mem' {f} hf y := by
     rw [coe_inv]
-    exact (hf (f.symm y)).diffeomorph_symm hn
+    exact (hf (f.symm y)).diffeomorph_symm
 
 /-- Membership in the orientation-preserving subgroup is preservation of `o` at every point. -/
 @[simp]

@@ -182,11 +182,10 @@ theorem isOrientationPreservingAt_diffeotopyFamily [FiniteDimensional ℝ E] [Is
     (∀ x, o.IsOrientationPreservingAt o φ x) → (∀ x, o.IsOrientationPreservingAt o ψ x) →
       ∀ t x, o.IsOrientationPreservingAt o (diffeotopyFamily φ ψ Φ t) x := by
   intro _ hφ hψ t x
-  have hn₀ : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
   rw [diffeotopyFamily_def, Diffeomorph.coe_mul, Diffeomorph.coe_mul]
-  exact (Manifold.Orientation.isOrientationPreservingAt_zpow hψ hn₀ _ _).comp
+  exact (Manifold.Orientation.isOrientationPreservingAt_zpow hψ _ _).comp
     ((Φ.isOrientationPreservingAt_timeSlice hn o _ _).comp
-      (Manifold.Orientation.isOrientationPreservingAt_zpow hφ hn₀ _ x))
+      (Manifold.Orientation.isOrientationPreservingAt_zpow hφ _ x))
 
 variable [T2Space M] [LocallyCompactSpace M] [IsManifold I n M]
 

@@ -113,7 +113,7 @@ theorem withMetric_neg : (-o).withMetric g = -o.withMetric g :=
 theorem isOrientationPreservingAt_toWithMetric (x : M) :
     IsOrientationPreservingAt o (o.withMetric g) (WithMetric.toWithMetric g) x := by
   rw [← WithMetric.coe_diffeomorph_symm 1]
-  exact (o.isOrientationPreservingAt_diffeomorph g 1 _).diffeomorph_symm one_ne_zero
+  exact (o.isOrientationPreservingAt_diffeomorph g 1 _).diffeomorph_symm
 
 /-- The inverse of the tautological diffeomorphism, from `M` to the copy of `M` carrying `g`,
 preserves orientations. -/

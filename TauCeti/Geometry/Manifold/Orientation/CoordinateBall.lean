@@ -93,7 +93,7 @@ theorem exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpac
       (euclideanSpace n).IsOrientationPreservingAt oE L v := by
     have h := isOrientationPreservingAt_pullback (euclideanSpace n) hΦ hdΦ hcard (Φ.symm v)
     -- `Φ⁻¹` is `L` by definition (`ContinuousLinearEquiv.coe_toDiffeomorph_symm`).
-    exact h.diffeomorph_symm (by simp)
+    exact h.diffeomorph_symm
   obtain ⟨e, he0, he, de, hpres⟩ :=
     exists_isOpenEmbedding_isLocalDiffeomorph_isOrientationPreservingAt oE oM x
   exact ⟨e ∘ L, by simpa using he0, he.comp L.toHomeomorph.isOpenEmbedding,
