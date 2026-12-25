@@ -68,8 +68,9 @@ theorem bijective_smul_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
   -- In relative singular homology `≅ k` the class is a sign.
   refine e.bijective_smul_of_isUnit_apply ?_
   have he : e (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ (m * (m + 1) / 2) :=
-    singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k m
+      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ (m * (m + 1) / 2) := by
+    unfold e
+    exact singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k m
   rw [he]
   exact isUnit_one.neg.pow _
 
@@ -119,8 +120,8 @@ theorem bijective_smul_homologyπ_cubeBoundaryCycle (n : ℕ) :
 `k ≃ₗ[k] Hₙ₊₁(∂Iⁿ⁺²; k)` of normalized cubical homology sending `a` to `a • [∂Iⁿ⁺²]`
 (`TauCeti.cubicalHomologyCubeBoundaryEquiv_apply`), for every ring `k`. -/
 def cubicalHomologyCubeBoundaryEquiv (n : ℕ) :
-    k ≃ₗ[k] ((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (n + 2)).snd).homology
-      (n + 1) :=
+    k ≃ₗ[k] ((normalizedCubicalChainComplex k).obj
+      (_root_.TopCat.of ↥(ULift.down.{u} ⁻¹' Cube.boundary (Fin (n + 2))))).homology (n + 1) :=
   LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _
     (((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (n + 2)).snd).homologyπ (n + 1)
       (cubeBoundaryCycle k (n + 1))))
@@ -129,6 +130,7 @@ def cubicalHomologyCubeBoundaryEquiv (n : ℕ) :
       funext a
       exact LinearMap.toSpanSingleton_apply ..)
 
+@[simp]
 theorem cubicalHomologyCubeBoundaryEquiv_apply (n : ℕ) (a : k) :
     cubicalHomologyCubeBoundaryEquiv k n a =
       a • ((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (n + 2)).snd).homologyπ
