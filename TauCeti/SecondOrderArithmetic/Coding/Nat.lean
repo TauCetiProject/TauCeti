@@ -24,14 +24,15 @@ depend on `RCA₀` arithmetic.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.L2.le_pair_left_nat`,
-  `TauCeti.SecondOrderArithmetic.L2.le_pair_right_nat`, and
+* `TauCeti.SecondOrderArithmetic.L2.left_le_pair_nat`,
+  `TauCeti.SecondOrderArithmetic.L2.right_le_pair_nat`, and
   `TauCeti.SecondOrderArithmetic.L2.pair_inj_nat`: lower bounds and injectivity of quadratic
   pairing on `ℕ` [S, II.2.2].
 * `TauCeti.SecondOrderArithmetic.L2.exists_betaMem_iff_mem_finset`,
   `TauCeti.SecondOrderArithmetic.L2.IsCanonBeta.unique_nat`, and
-  `TauCeti.SecondOrderArithmetic.L2.exists_canonBeta_iff_mem_finset`: existence and uniqueness of
-  canonical Gödel `β`-codes for finite sets of natural numbers [S, II.2.5; DM, 5.5.5].
+  `TauCeti.SecondOrderArithmetic.L2.exists_isCanonBeta_and_betaMem_iff_mem_finset`: existence and
+  uniqueness of canonical Gödel `β`-codes for finite sets of natural numbers
+  [S, II.2.5; DM, 5.5.5].
 * `TauCeti.SecondOrderArithmetic.L2.exists_isSeqCode_of_fin`,
   `TauCeti.SecondOrderArithmetic.L2.IsSeqCode.seqAt_lt_len_nat`,
   `TauCeti.SecondOrderArithmetic.L2.IsSeqCode.seqAt_unique_nat`,
@@ -57,12 +58,12 @@ open scoped TauCeti.SecondOrderArithmetic.L2
 section Pairing
 
 /-- Quadratic pairing on `ℕ` bounds its left argument: `i ≤ L2.pair i j` [S, II.2.2]. -/
-theorem le_pair_left_nat (i j : ℕ) : i ≤ pair i j := by
+theorem left_le_pair_nat (i j : ℕ) : i ≤ pair i j := by
   rw [pair_eq]
   exact Nat.le_add_left i _
 
 /-- Quadratic pairing on `ℕ` bounds its right argument: `j ≤ L2.pair i j` [S, II.2.2]. -/
-theorem le_pair_right_nat (i j : ℕ) : j ≤ pair i j := by
+theorem right_le_pair_nat (i j : ℕ) : j ≤ pair i j := by
   rw [pair_eq]
   nlinarith
 
@@ -127,7 +128,7 @@ theorem IsCanonBeta.unique_nat {c k m n k' m' n' : ℕ}
   exact ⟨hk, hm, hn⟩
 
 /-- Every finite set `S : Finset ℕ` has a canonical Gödel `β`-code `(k, m, n)` [S, II.2.5]. -/
-theorem exists_canonBeta_iff_mem_finset (S : Finset ℕ) :
+theorem exists_isCanonBeta_and_betaMem_iff_mem_finset (S : Finset ℕ) :
     ∃ s k m n : ℕ, IsCanonBeta s k m n ∧ ∀ i : ℕ, BetaMem k m n i ↔ i ∈ S := by
   classical
   let P : ℕ → Prop := fun c =>
@@ -155,7 +156,7 @@ end BetaCoding
 section SequenceCoding
 
 private theorem BetaMem.right_lt_nat {k m n i j : ℕ} (h : BetaMem k m n (pair i j)) : j < k :=
-  lt_of_le_of_lt (le_pair_right_nat i j) ((lt_iff ..).mp h.lt)
+  lt_of_le_of_lt (right_le_pair_nat i j) ((lt_iff ..).mp h.lt)
 
 private theorem IsCanonBeta.betaMem_of_seqAt_nat {s k m n i j : ℕ}
     (hc : IsCanonBeta s k m n) (h : SeqAt s i j) : BetaMem k m n (pair i j) := by
@@ -169,13 +170,13 @@ private theorem IsCanonBeta.betaMem_of_seqAt_nat {s k m n i j : ℕ}
 theorem exists_isSeqCode_of_fin (l : ℕ) (g : Fin l → ℕ) :
     ∃ s : ℕ, IsSeqCode s l ∧ ∀ i j : ℕ, SeqAt s i j ↔ ∃ hi : i < l, j = g ⟨i, hi⟩ := by
   let S : Finset ℕ := Finset.univ.image fun i : Fin l => pair i.val (g i)
-  obtain ⟨s, k, m, n, hcanon, hbeta⟩ := exists_canonBeta_iff_mem_finset S
+  obtain ⟨s, k, m, n, hcanon, hbeta⟩ := exists_isCanonBeta_and_betaMem_iff_mem_finset S
   have hs_eq : s = pair k (pair m n) := ((isCanonBeta_iff ..).mp hcanon).1
-  have hks : k < s + 1 := Nat.lt_succ_of_le (by rw [hs_eq]; exact le_pair_left_nat k _)
+  have hks : k < s + 1 := Nat.lt_succ_of_le (by rw [hs_eq]; exact left_le_pair_nat k _)
   have hms : m < s + 1 := Nat.lt_succ_of_le <|
-    (le_pair_left_nat m n).trans (by rw [hs_eq]; exact le_pair_right_nat k _)
+    (left_le_pair_nat m n).trans (by rw [hs_eq]; exact right_le_pair_nat k _)
   have hns : n < s + 1 := Nat.lt_succ_of_le <|
-    (le_pair_right_nat m n).trans (by rw [hs_eq]; exact le_pair_right_nat k _)
+    (right_le_pair_nat m n).trans (by rw [hs_eq]; exact right_le_pair_nat k _)
   have hseqAt : ∀ i j : ℕ, SeqAt s i j ↔ ∃ hi : i < l, j = g ⟨i, hi⟩ := fun i j => by
     constructor
     · intro h
@@ -232,7 +233,7 @@ theorem IsSeqCode.len_le_nat {s l : ℕ} (hs : IsSeqCode s l) : l ≤ s := by
   · obtain ⟨j, _, hbm, -⟩ := hfun l₀ (by simp)
     have hpk : pair l₀ j < k := (lt_iff ..).mp hbm.lt
     have hks : k < s + 1 := by simpa using hk
-    have hl₀k : l₀ < k := lt_of_le_of_lt (le_pair_left_nat _ _) hpk
+    have hl₀k : l₀ < k := lt_of_le_of_lt (left_le_pair_nat _ _) hpk
     omega
 
 /-- A coded sequence `s` on `ℕ` has a unique length. -/

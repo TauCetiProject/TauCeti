@@ -22,8 +22,9 @@ the same realization under two valuations that agree on its free variables
 is not free does not change the realization
 (`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
 
-`FirstOrder.Language.Term.realize_liftAt_self` and
-`FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
+`FirstOrder.Language.Term.realize_liftAt_self`,
+`FirstOrder.Language.Term.realize_liftAt_one_snoc`, and
+`FirstOrder.Language.Term.realize_liftAt_succ_snoc` simplify the realization of a term lifted past
 trailing bound variables under `Sum.elim` and `Fin.snoc`.
 `FirstOrder.Language.Term.realize_sumElim_relabel_inl`,
 `FirstOrder.Language.Term.realize_sumElim_var_inl`, and
@@ -90,6 +91,15 @@ theorem realize_liftAt_one_snoc {n : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α �
     (t.liftAt 1 n).realize (Sum.elim v (Fin.snoc xs x)) = t.realize (Sum.elim v xs) := by
   rw [liftAt_one_self, realize_relabel, Sum.elim_comp_map, Function.comp_id,
     Fin.snoc_comp_castSucc]
+
+/-- Lifting a term over `α ⊕ Fin n` by `k + 1` at position `n` ignores the newly appended bound
+variable `x` in `Fin.snoc xs x`, reducing to lifting by `k` at `xs`. -/
+@[simp high + 1]
+theorem realize_liftAt_succ_snoc {n k : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M}
+    {xs : Fin (n + k) → M} {x : M} :
+    (t.liftAt (k + 1) n).realize (Sum.elim v (Fin.snoc xs x)) =
+      (t.liftAt k n).realize (Sum.elim v xs) := by
+  rw [realize_liftAt_self (k := k + 1), realize_liftAt_self (k := k), Fin.snoc_comp_castAdd]
 
 /-- Realizing a free-variable substitution `σ` lifted past `γ` bound positions agrees with
 evaluating `σ` under `v` on the left summand and keeping `xs` on the right. -/

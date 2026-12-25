@@ -189,22 +189,26 @@ private theorem exists_binarySeqCode_mem_of_le {T : CodedSet stdModel} (hT : T.I
   exact ⟨s, ((CodedSet.isBinaryTree_iff T).mp hT).2 s t htT hpref, hsBin,
     fun a => (hseqAt a.val _).mpr ⟨a.isLt, rfl⟩⟩
 
+private theorem exists_fin_two_of_isBinarySeqCode {s k : ℕ} (hbin : L2.IsBinarySeqCode s k) :
+    ∃ u : Fin k → Fin 2, ∀ a : Fin k, L2.SeqAt s a.val (u a).val := by
+  have hval : ∀ a : Fin k, ∃ b : Fin 2, L2.SeqAt s a.val b.val := fun a => by
+    obtain ⟨j, hj⟩ := ((L2.isBinarySeqCode_iff ..).mp hbin).1.exists_seqAt
+      ((L2.lt_iff a.val k).mpr a.isLt)
+    rcases hbin.eq_zero_or_one_nat hj with rfl | rfl
+    · exact ⟨0, hj⟩
+    · exact ⟨1, hj⟩
+  exact Classical.axiomOfChoice hval
+
 /-- The standard model `(ℕ, P(ℕ))` satisfies Weak König's Lemma `WKL`. -/
-theorem stdModel_models_WKL : stdModel ⊨ WKL := by
-  rw [stdModel.satisfies_WKL, Model.modelsWKL_iff]
-  intro T hT
+theorem stdModel_models_WKL : stdModel ⊨ WKL :=
+  stdModel.satisfies_WKL.mpr <| (Model.modelsWKL_iff _).mpr fun T hT => by
+  -- Apply König's lemma to the finite levels `α k` of `T`, then encode the branch `g` as `f`.
   rw [CodedSet.isInfiniteBinaryTree_iff] at hT
   let α (k : ℕ) : Type :=
     {u : Fin k → Fin 2 // ∃ s ∈ T, L2.IsBinarySeqCode s k ∧ ∀ a : Fin k, L2.SeqAt s a.val (u a).val}
   have (k : ℕ) : Nonempty (α k) := by
     obtain ⟨s, hsT, hbin⟩ := hT.2 k
-    have hval : ∀ a : Fin k, ∃ b : Fin 2, L2.SeqAt s a.val b.val := fun a => by
-      obtain ⟨j, hj⟩ := ((L2.isBinarySeqCode_iff ..).mp hbin).1.exists_seqAt
-        ((L2.lt_iff a.val k).mpr a.isLt)
-      rcases hbin.eq_zero_or_one_nat hj with rfl | rfl
-      · exact ⟨0, hj⟩
-      · exact ⟨1, hj⟩
-    choose u hu using hval
+    obtain ⟨u, hu⟩ := exists_fin_two_of_isBinarySeqCode hbin
     exact ⟨⟨u, s, hsT, hbin, hu⟩⟩
   let π {i j : ℕ} (hij : i ≤ j) (u : α j) : α i :=
     ⟨fun a => u.val (a.castLE hij), by
@@ -216,13 +220,17 @@ theorem stdModel_models_WKL : stdModel ⊨ WKL := by
     (fun _ _ => Set.toFinite _)
   let fVal (n : ℕ) : ℕ := ((g (n + 1)).val (Fin.last n)).val
   let f : CodedSet stdModel := ⟨{p | ∃ i : ℕ, p = L2.pair i (fVal i)}, mem_sets_stdModel _⟩
-  have hmem_f (p : ℕ) : p ∈ f ↔ ∃ i : ℕ, p = L2.pair i (fVal i) :=
-    (CodedSet.mem_mk _ p).trans Set.mem_ofPred
   refine ⟨f, ?_⟩
-  simp only [CodedSet.isPath_iff, CodedSet.isNatPath_iff, CodedSet.isNatSeq_iff, hmem_f]
-  refine ⟨⟨⟨fun _ ⟨i, hp⟩ => ⟨i, fVal i, hp⟩, fun i => ⟨fVal i, ⟨i, rfl⟩, fun _ ⟨_, hj⟩ => by
-      obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hj; rfl⟩⟩, fun k => ?_⟩, fun i _ ⟨_, hij⟩ => ?_⟩
-  · obtain ⟨s, hsT, hsBin, hsAgree⟩ := (g k).property
+  simp only [CodedSet.isPath_iff, CodedSet.isNatPath_iff, CodedSet.isNatSeq_iff, f,
+    CodedSet.mem_mk, Set.mem_ofPred]
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+  -- Every element of `f` is a pair `(i, fVal i)`.
+  · exact fun _ ⟨i, hp⟩ => ⟨i, fVal i, hp⟩
+  -- `f` is single-valued at every index `i`.
+  · exact fun i => ⟨fVal i, ⟨i, rfl⟩, fun _ ⟨_, hj⟩ => let h := L2.pair_inj_nat.mp hj; h.1 ▸ h.2⟩
+  -- At every level `k`, `f` agrees with the tree node `g k` on indices `< k`.
+  · intro k
+    obtain ⟨s, hsT, hsBin, hsAgree⟩ := (g k).property
     have hsCode := ((L2.isBinarySeqCode_iff ..).mp hsBin).1
     refine ⟨s, hsT, hsCode, fun i j hi => ?_⟩
     have hi' : i < k := by simpa using hi
@@ -237,7 +245,9 @@ theorem stdModel_models_WKL : stdModel ⊨ WKL := by
     · intro hsij
       exact ⟨i, congrArg (L2.pair i)
         ((hsCode.seqAt_unique_nat hsij (hsAgree ⟨i, hi'⟩)).trans (congrArg Fin.val hgi))⟩
-  · obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hij
+  -- Every value of `f` lies in `{0, 1}`.
+  · intro i _ ⟨_, hij⟩
+    obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hij
     have hlt : fVal i < 2 := ((g (i + 1)).val (Fin.last i)).isLt
     simp only [L2.zero_eq, L2.one_eq]
     omega
