@@ -31,6 +31,8 @@ may be given in any form and need be neither compact nor separated.
 
 ## Main results
 
+* `MeasureTheory.Measure.exists_probabilityMeasure_ghpCost_le`: a probability measure on a finite
+  net, at small cost for the metric coupling that glues each point of the net to itself.
 * `MeasureTheory.Measure.exists_probabilityMeasure_ghpEDist_le`: approximation by a probability
   measure on a finite net.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_le`: a uniform bound on the covering numbers at
@@ -58,21 +60,58 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- **Gluing a finite net to its points.** If every point of `X` is within `ε` of the finite set
+`s`, some probability measure on `s` has Gromov–Hausdorff–Prokhorov cost at most `2 * ε` to the
+probability measure `μ`, for the metric coupling of `s` and `X` that glues each point of `s` to
+itself. The set `s` need not be assumed nonempty, and some of its points may receive mass `0`. The
+open sets of `X` need not be measurable. -/
+theorem _root_.MeasureTheory.Measure.exists_probabilityMeasure_ghpCost_le {X : Type*}
+    [PseudoEMetricSpace X] [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+    {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
+    ∃ ν : ProbabilityMeasure s,
+      ghpCost (.of_isometry (T := ((↑) : s → X)) isometry_subtypeVal isometry_id)
+        (ν : Measure s) μ ≤ 2 * ε := by
+  classical
+  obtain ⟨x⟩ := μ.nonempty_of_neZero
+  obtain ⟨x₀, hx₀, -⟩ := hε x
+  let := (IsMetricCoupling.of_isometry (T := ((↑) : s → X)) isometry_subtypeVal
+    isometry_id).pseudoEMetricSpace
+  have : IsProbabilityMeasure (μ.map (Sum.inr : X → s ⊕ X)) :=
+    (Measure.isProbabilityMeasure_map_iff measurable_inr.aemeasurable).2 inferInstance
+  -- The copy of `s` is a finite `ε`-net of the disjoint union.
+  let t : Finset (s ⊕ X) := Finset.univ.image Sum.inl
+  have ht (z : s ⊕ X) : ∃ w ∈ t, edist z w ≤ ε := by
+    rcases z with a | x
+    · exact ⟨.inl a, by simp [t], by simp⟩
+    · obtain ⟨y, hy, hxy⟩ := hε x
+      exact ⟨.inl ⟨y, hy⟩, by simp [t], by simpa [edist_comm] using hxy⟩
+  obtain ⟨ν, hν⟩ :=
+    (μ.map (Sum.inr : X → s ⊕ X)).exists_probabilityMeasure_levyProkhorovEDist_map_le ht
+  -- Move the measure from the copy of `s` back to `s`.
+  let g : t → s := Sum.elim id (fun _ ↦ ⟨x₀, hx₀⟩) ∘ Subtype.val
+  have hg : Measurable g := (measurable_id.sumElim measurable_const).comp measurable_subtypeVal
+  have hgt : Sum.inl ∘ g = (Subtype.val : t → s ⊕ X) := by
+    ext ⟨z, hz⟩
+    obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hz
+    simp [g]
+  refine ⟨ν.map g, ?_⟩
+  rw [ghpCost_def, two_mul, IsMetricCoupling.hausdorffEDist_range_inl_inr,
+    ProbabilityMeasure.toMeasure_map, Measure.map_map measurable_inl hg, hgt]
+  refine add_le_add (max_le (iSup_le fun a ↦ ?_) (iSup_le fun x ↦ ?_)) hν
+  · exact iInf_le_of_le (a : X) (by simp)
+  · obtain ⟨y, hy, hxy⟩ := hε x
+    exact iInf_le_of_le ⟨y, hy⟩ (by simpa [edist_comm] using hxy)
+
 /-- **Finite nets.** If every point of `X` is within `ε` of the finite set `s`, some probability
 measure on `s` is at distance at most `2 * ε` from the probability measure `μ`. The set `s` need not
-be assumed nonempty, and some of its points may receive mass `0`. -/
+be assumed nonempty, and some of its points may receive mass `0`. The open sets of `X` need not be
+measurable. -/
 theorem _root_.MeasureTheory.Measure.exists_probabilityMeasure_ghpEDist_le {X : Type*}
-    [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X)
-    [IsProbabilityMeasure μ] {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
-    ∃ ν : ProbabilityMeasure s, ghpEDist (ν : Measure s) μ ≤ 2 * ε := by
-  obtain ⟨ν, hν⟩ := μ.exists_probabilityMeasure_levyProkhorovEDist_map_le hε
-  refine ⟨ν, (ghpEDist_le_of_isometry isometry_subtypeVal isometry_id
-    measurable_subtypeVal.aemeasurable aemeasurable_id).trans ?_⟩
-  rw [Measure.map_id, two_mul]
-  refine add_le_add (hausdorffEDist_le_of_mem_edist ?_ fun x _ ↦ ?_) hν
-  · exact fun x _ ↦ ⟨x, mem_range_self x, by simp⟩
-  · obtain ⟨y, hy, hxy⟩ := hε x
-    exact ⟨y, ⟨⟨y, hy⟩, rfl⟩, hxy⟩
+    [PseudoEMetricSpace X] [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+    {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
+    ∃ ν : ProbabilityMeasure s, ghpEDist (ν : Measure s) μ ≤ 2 * ε :=
+  (μ.exists_probabilityMeasure_ghpCost_le hε).imp fun ν ↦
+    (ghpEDist_le_ghpCost _ (ν : Measure s) μ).trans
 
 /-- Two spaces with labelled nets of `n` points: if every point is within `r` of the net point with
 its label, and both the distances between net points and the masses of the labels differ by at most

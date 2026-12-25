@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Conj
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.Algebra.Group.Conj
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -14,7 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 Let `V` be a framed hermitian space over a CM field `E`, with Gram matrix `J` and frame `x`. The
 rational points `γ ∈ U(J)(E⁺)` embed in the adelic unitary group by `γ ↦ x⁻¹ γ x`, which does not
-change the characteristic polynomial at any finite place.
+change the characteristic polynomial at any place.
 
 ## Main definitions
 
@@ -25,8 +29,12 @@ change the characteristic polynomial at any finite place.
 
 * `TauCeti.FramedHermitianSpace.charpoly_proj_finiteRationalEmbedding`: at a finite place `w` the
   component of the embedded point `γ` has the characteristic polynomial of `γ`, read over `E_w`.
-* `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: the same for `g⁻¹ γ g` with
-  `g` in the adelic unitary group, where `γ` is embedded by the frame.
+* `TauCeti.FramedHermitianSpace.charpoly_proj_infiniteRationalEmbedding`: the same at an infinite
+  place `w`, with `γ` read over `ℂ` by the embedding of `w`.
+* `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: at a finite place, the same
+  for `g⁻¹ γ g` with `g` in the adelic unitary group, where `γ` is embedded by the frame.
+* `TauCeti.FramedHermitianSpace.preimage_image_conjClassesMk_charpolyPreimage`: `charpolyPreimage S`
+  is a union of conjugacy classes of `U(J)(E⁺)`.
 
 ## Attribution
 
@@ -61,6 +69,31 @@ theorem mem_charpolyPreimage_iff {S : Set E[X]} {γ : unitaryGroupOf V.gram} :
     γ ∈ V.charpolyPreimage S ↔ ((γ : GL ι E) : Matrix ι ι E).charpoly ∈ S :=
   Iff.rfl
 
+/-- Conjugate rational points have the same characteristic polynomial. -/
+theorem charpoly_eq_of_isConj {γ δ : unitaryGroupOf V.gram} (h : IsConj γ δ) :
+    ((δ : GL ι E) : Matrix ι ι E).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly :=
+  Matrix.charpoly_eq_of_isConj
+    (((Units.coeHom _).comp (unitaryGroupOf V.gram).subtype).map_isConj h)
+
+/-- Conjugate rational points lie in `charpolyPreimage S` together. -/
+theorem mem_charpolyPreimage_iff_of_isConj {S : Set E[X]} {γ δ : unitaryGroupOf V.gram}
+    (h : IsConj γ δ) : γ ∈ V.charpolyPreimage S ↔ δ ∈ V.charpolyPreimage S := by
+  rw [mem_charpolyPreimage_iff, mem_charpolyPreimage_iff, V.charpoly_eq_of_isConj h]
+
+/-- `charpolyPreimage S` is a union of conjugacy classes of `U(J)(E⁺)`. -/
+theorem preimage_image_conjClassesMk_charpolyPreimage (S : Set E[X]) :
+    ConjClasses.mk ⁻¹' (ConjClasses.mk '' V.charpolyPreimage S) = V.charpolyPreimage S := by
+  refine (Set.subset_preimage_image _ _).antisymm' ?_
+  rintro δ ⟨γ, hγ, h⟩
+  exact (V.mem_charpolyPreimage_iff_of_isConj (ConjClasses.mk_eq_mk_iff_isConj.1 h)).1 hγ
+
+/-- A representative of a conjugacy class of points of `charpolyPreimage S` lies in
+`charpolyPreimage S`. -/
+theorem out_mem_charpolyPreimage {S : Set E[X]} {c : ConjClasses (unitaryGroupOf V.gram)}
+    (hc : c ∈ ConjClasses.mk '' V.charpolyPreimage S) : Quotient.out c ∈ V.charpolyPreimage S := by
+  rw [← V.preimage_image_conjClassesMk_charpolyPreimage, Set.mem_preimage, ConjClasses.mk_out]
+  exact hc
+
 /-- The component at a finite place `w` of a rational point `γ`, embedded in `G_f`, has the
 characteristic polynomial of `γ`, read over `E_w`. -/
 @[simp]
@@ -71,6 +104,17 @@ theorem charpoly_proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E))
       ((γ : GL ι E) : Matrix ι ι E).charpoly.map (algebraMap E (w.adicCompletion E)) := by
   rw [V.proj_finiteRationalEmbedding, Units.val_mul, Units.val_mul, coe_units_inv,
     charpoly_units_conj', GeneralLinearGroup.val_map_apply, charpoly_map]
+
+/-- The component at an infinite place `w` of a rational point `γ`, embedded in `G_∞(s)`, has the
+characteristic polynomial of `γ`, read over `ℂ` by the embedding of `w`. -/
+theorem charpoly_proj_infiniteRationalEmbedding (w : InfinitePlace E)
+    (γ : unitaryGroupOf V.gram) :
+    ((infiniteAdelicUnitaryGroup.proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) :
+        Matrix ι ι ℂ).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly.map w.embedding := by
+  rw [infiniteAdelicUnitaryGroup.coe_proj, coe_infiniteRationalEmbedding, charpoly_map,
+    Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
+    GeneralLinearGroup.val_map_apply, charpoly_map, Polynomial.map_map,
+    infiniteAdeleToComplex_comp_algebraMap]
 
 /-- At a finite place `w`, the component of `g⁻¹ γ g` for `g ∈ G(s)`, where the rational point `γ`
 is embedded by the frame, has the characteristic polynomial of `γ`, read over `E_w`. -/

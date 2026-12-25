@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RingHom.Pure
 
 /-!
-# Flatness and reducedness from lifts of the local schemes
+# Flatness, reducedness and generalizations from lifts of the local schemes
 
 Let `x` be a point of a scheme `X`. If the canonical morphism `Spec 𝒪_{X, x} ⟶ X` lifts along a
 morphism `p : T ⟶ X`, then the lift sends the closed point to a point `t` over `x`, and the map
@@ -22,6 +23,13 @@ open cover: it is enough that every such point factors through one of a family o
 `p : T ⟶ X` from schemes that are flat, or reduced. The morphisms `p` need not be open immersions
 or flat, and they need not be of finite presentation.
 
+Similarly, a morphism `f : X ⟶ Y` is generalizing if the points of `X` with values in fields lift to
+domains: for every point `x`, every prime `𝔮` of `𝒪_{Y, f x}` should be the kernel of a map to a
+domain `R` over which `Spec κ(x) ⟶ X` lifts to a morphism `Spec R ⟶ X`. The image of the generic
+point of `Spec R` is then a generalization of `x` over the point of `Y` given by `𝔮`. All base
+changes of `f` are generalizing if this holds for every point of `X` with values in a field `k` and
+every local ring `A` over `Y` that maps to `k`, in place of `κ(x)` and `𝒪_{Y, f x}`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.exists_stalkMap_comp_eq_id`: a lift of `Spec 𝒪_{X, x} ⟶ X` along `p`
@@ -30,6 +38,11 @@ or flat, and they need not be of finite presentation.
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p` with `p ≫ f` flat.
 * `AlgebraicGeometry.isReduced_of_forall_exists_fromSpecStalk_lift`: a scheme `X` is reduced if
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p : T ⟶ X` with `T` reduced.
+* `AlgebraicGeometry.Scheme.Hom.generalizingMap_of_forall_exists_lift`: a morphism `f : X ⟶ Y` is
+  generalizing if each `Spec κ(x) ⟶ X` lifts to domains over `𝒪_{Y, f x}` with arbitrary kernel.
+* `AlgebraicGeometry.Scheme.Hom.universally_generalizingMap_of_forall_exists_lift`: every base
+  change of `f : X ⟶ Y` is generalizing if each `Spec k ⟶ X`, for `k` a field, lifts to domains over
+  the local rings `A` over `Y` that map to `k`, with arbitrary kernel below that of `A → k`.
 -/
 
 public section
@@ -86,5 +99,66 @@ theorem isReduced_of_forall_exists_fromSpecStalk_lift
       (Function.LeftInverse.injective (g := ρ.hom) fun a ↦ ?_)
     rw [← CommRingCat.comp_apply, hρ, CommRingCat.id_apply]
   exact isReduced_of_isReduced_stalk X
+
+/-- **Generalizing morphisms from lifts to domains.** A morphism `f : X ⟶ Y` is generalizing if for
+every point `x` of `X` and every prime `𝔮` of `𝒪_{Y, f x}` there are a domain `R` over `𝒪_{Y, f x}`,
+in which the kernel of `𝒪_{Y, f x} → R` is `𝔮`, a map `R → κ(x)`, and a morphism `Spec R ⟶ X` over
+`Y` that restricts to `Spec κ(x) ⟶ X`. -/
+theorem Scheme.Hom.generalizingMap_of_forall_exists_lift (f : X ⟶ Y)
+    (H : ∀ (x : X) (𝔮 : Ideal (Y.presheaf.stalk (f x))) [𝔮.IsPrime],
+      ∃ (R : CommRingCat.{u}) (_ : IsDomain R) (φ : Y.presheaf.stalk (f x) ⟶ R)
+        (ψ : R ⟶ X.residueField x) (p : Spec R ⟶ X), RingHom.ker φ.hom = 𝔮 ∧
+        Spec.map ψ ≫ p = X.fromSpecResidueField x ∧
+        p ≫ f = Spec.map φ ≫ Y.fromSpecStalk (f x)) : GeneralizingMap f := by
+  intro x y hy
+  obtain ⟨𝔮, rfl⟩ : y ∈ Set.range (Y.fromSpecStalk (f x)) := by
+    rw [Scheme.range_fromSpecStalk]
+    exact hy
+  have := 𝔮.isPrime
+  obtain ⟨R, _, φ, ψ, p, hφ, hψ, hp⟩ := H x 𝔮.asIdeal
+  let s : Spec (X.residueField x) := default
+  have hx : p (Spec.map ψ s) = x := by
+    rw [← Scheme.Hom.comp_apply, hψ, Scheme.fromSpecResidueField_apply]
+  let η : Spec R := (⊥ : PrimeSpectrum R)
+  have h : η ⤳ Spec.map ψ s := (PrimeSpectrum.le_iff_specializes _ _).1 bot_le
+  have hη : Spec.map φ η = 𝔮 := PrimeSpectrum.ext <| by
+    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
+      ← RingHom.ker_eq_comap_bot, hφ]
+  refine ⟨p η, (h.map p.continuous).trans (specializes_of_eq hx), ?_⟩
+  rw [← Scheme.Hom.comp_apply, hp, Scheme.Hom.comp_apply, hη]
+
+/-- **Universally generalizing morphisms from lifts to domains.** All base changes of a morphism
+`f : X ⟶ Y` are generalizing if the points of `X` with values in fields lift to domains as follows.
+Let `A` be a local ring with a map `κ` to a field `k`, and let `g : Spec k ⟶ X` and `b : Spec A ⟶ Y`
+be compatible. Then for every prime `𝔮` of `A` in the kernel of `κ` there are a domain `R` over `A`,
+in which the kernel of `A → R` is `𝔮`, a map `R → k` over `A`, and a morphism `Spec R ⟶ X` over `Y`
+that restricts to `g`. -/
+theorem Scheme.Hom.universally_generalizingMap_of_forall_exists_lift (f : X ⟶ Y)
+    (H : ∀ {A : CommRingCat.{u}} [IsLocalRing A] {k : Type u} [Field k] (κ : A ⟶ .of k)
+      (g : Spec (.of k) ⟶ X) (b : Spec A ⟶ Y), g ≫ f = Spec.map κ ≫ b →
+      ∀ (𝔮 : Ideal A) [𝔮.IsPrime], 𝔮 ≤ RingHom.ker κ.hom →
+      ∃ (R : CommRingCat.{u}) (_ : IsDomain R) (φ : A ⟶ R) (ψ : R ⟶ .of k) (p : Spec R ⟶ X),
+        RingHom.ker φ.hom = 𝔮 ∧ φ ≫ ψ = κ ∧ Spec.map ψ ≫ p = g ∧ p ≫ f = Spec.map φ ≫ b) :
+    (topologically GeneralizingMap).universally f := by
+  intro X' Y' i₁ i₂ f' hf
+  refine f'.generalizingMap_of_forall_exists_lift fun x 𝔮 _ ↦ ?_
+  -- the prime `𝔮` lies in the maximal ideal, which is the kernel of `𝒪_{Y', f' x} → κ(f' x)`
+  have h𝔮 : 𝔮 ≤ RingHom.ker (Y'.residue (f' x) ≫ f'.residueFieldMap x).hom := by
+    have h1 : RingHom.ker (Y'.residue (f' x)).hom = maximalIdeal _ :=
+      ker_eq_maximalIdeal _ (Y'.residue_surjective (f' x))
+    rw [CommRingCat.hom_comp, ← RingHom.comap_ker]
+    exact (le_maximalIdeal (Ideal.IsPrime.ne_top ‹_›)).trans
+      (h1.ge.trans (Ideal.ker_le_comap _))
+  have hx : Spec.map (Y'.residue (f' x) ≫ f'.residueFieldMap x) ≫ Y'.fromSpecStalk (f' x) =
+      X'.fromSpecResidueField x ≫ f' := by
+    rw [Spec.map_comp, Category.assoc]
+    exact f'.SpecMap_residueFieldMap_fromSpecResidueField x
+  obtain ⟨R, _, φ, ψ, p, hφ, hψ, hp, hpb⟩ := H (k := X'.residueField x) _
+    (X'.fromSpecResidueField x ≫ i₁) (Y'.fromSpecStalk (f' x) ≫ i₂)
+    (by rw [Category.assoc, ← hf.w, reassoc_of% hx]) 𝔮 h𝔮
+  refine ⟨R, inferInstance, φ, ψ, hf.lift (Spec.map φ ≫ Y'.fromSpecStalk (f' x)) p
+    (by rw [Category.assoc, hpb]), hφ, hf.hom_ext ?_ ?_, hf.lift_fst _ _ _⟩
+  · rw [Category.assoc, hf.lift_fst, ← Spec.map_comp_assoc, hψ, hx]
+  · rw [Category.assoc, hf.lift_snd, hp]
 
 end AlgebraicGeometry

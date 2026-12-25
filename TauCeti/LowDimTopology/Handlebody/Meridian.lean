@@ -27,13 +27,14 @@ here the rectangle `{c + y i : 1 / 2 ≤ y ≤ Y} × [-1, 1]` in the vertical ha
 `c` of the hole, from the wall of the hole to the outer wall, and its boundary is the meridian
 `TauCeti.handlebodyMeridian g k`. The kernel of the map `H₁(∂H; ℤ) → H₁(H; ℤ)` induced by the
 inclusion is spanned by the classes of the `g` meridians
-(`TauCeti.ker_singularHomologyMap_subtypeVal_frontier_handlebody`). This is proved here only for
-the standard handlebody and its meridians `TauCeti.handlebodyMeridian g k`. For a Heegaard
-splitting, transporting it along a parametrization of each handlebody by `TauCeti.handlebody g`
-would show that the attaching curves span the kernel of the map from the first homology of the
-Heegaard surface to that of the handlebody; together with
-`TauCeti.HeegaardSplitting.firstHomologyEquiv`, that transport would present the first homology of
-the manifold as `H₁(Σ) ⧸ ⟨[α_i], [β_j]⟩`.
+(`TauCeti.ker_singularHomologyMap_subtypeVal_frontier_handlebody`), and these classes are linearly
+independent (`TauCeti.linearIndependent_handlebodyMeridian`), so they are a basis of it.
+
+The same holds for a handlebody `A` inside a space, given by a homeomorphism
+`e : A ≃ₜ TauCeti.handlebody g`: the images of the meridians under the parametrization
+`TauCeti.handlebodyFrontierHomeomorph` of the boundary surface of `A` span the kernel on first
+homology (`TauCeti.ker_singularHomologyMap_inclusion_handlebody`). For the two handlebodies of a
+Heegaard splitting they are the attaching curves of a Heegaard diagram.
 
 **Meridional angles.** Seen in the half-plane through the vertical axis of the `k`-th hole, a point
 `(z, s)` of `∂H` sits at distance `‖z - c‖` from the axis and at height `s`. Its meridional angle
@@ -79,8 +80,14 @@ longitudes vanishing in `H`, hence zero.
 * `TauCeti.singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian` and
   `TauCeti.singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_of_ne`: the
   meridional angle about a hole winds once along its meridian and not at all along the others.
+* `TauCeti.handlebodyMeridian_injective`, `TauCeti.pairwise_disjoint_range_handlebodyMeridian`: the
+  meridians are simple closed curves, and those of distinct holes are disjoint.
+* `TauCeti.linearIndependent_handlebodyMeridian`: the classes of the meridians are linearly
+  independent, and so are those of their images under a homeomorphism of the boundary surface
+  (`TauCeti.linearIndependent_homeomorph_comp_handlebodyMeridian`).
 * `TauCeti.ker_singularHomologyMap_subtypeVal_frontier_handlebody`: the meridians span the kernel
   of `H₁(∂H; ℤ) → H₁(H; ℤ)`.
+* `TauCeti.ker_singularHomologyMap_inclusion_handlebody`: the same for a handlebody in a space.
 
 ## References
 
@@ -374,6 +381,19 @@ theorem handlebodyMeridianAngle_handlebodyMeridian (k : Fin g) (θ : AddCircle (
     handlebodyMeridianAngle g k (handlebodyMeridian g k θ) = θ :=
   coe_arg_meridianWeight_meridianPoint k θ
 
+/-- The meridian of a hole is a simple closed curve. -/
+theorem handlebodyMeridian_injective (k : Fin g) : Function.Injective (handlebodyMeridian g k) :=
+  Function.LeftInverse.injective (handlebodyMeridianAngle_handlebodyMeridian k)
+
+/-- The meridians of distinct holes are disjoint: they lie in distinct vertical half-planes. -/
+theorem pairwise_disjoint_range_handlebodyMeridian :
+    Pairwise fun j k : Fin g ↦
+      Disjoint (range (handlebodyMeridian g j)) (range (handlebodyMeridian g k)) := by
+  refine fun j k hjk ↦ disjoint_left.2 ?_
+  rintro _ ⟨θ, rfl⟩ ⟨θ', h⟩
+  refine hjk (injective_holeCenter (congrArg Complex.ofReal ?_))
+  rw [← re_handlebodyMeridian_apply j θ, ← re_handlebodyMeridian_apply k θ', h]
+
 /-! ### The classes of the meridians -/
 
 /-- The meridian disc `{c + y i : 1 / 2 ≤ y ≤ Y} × [-1, 1]` of the `k`-th hole, a rectangle in a
@@ -467,6 +487,36 @@ theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_o
       (TopCat.of {w : ℂ | 0 < w.re}) 0
   rw [← ContinuousMap.singularHomologyMap_comp, hfac, ContinuousMap.singularHomologyMap_comp,
     Subsingleton.elim (singularHomologyMap ℤ 1 a _) 0, map_zero]
+
+/-- **The classes of the meridians are linearly independent** in the first homology of the boundary
+surface of the handlebody: the winding numbers of the meridional angles are dual to them. -/
+theorem linearIndependent_handlebodyMeridian :
+    LinearIndependent ℤ fun k : Fin g ↦
+      singularHomologyMap ℤ 1 (handlebodyMeridian g k) (AddCircle.fundamentalClass (2 * π)) := by
+  have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+  refine Fintype.linearIndependent_iff.2 fun n hn k ↦ ?_
+  have h := congrArg (singularHomologyMap ℤ 1 (handlebodyMeridianAngle g k)) hn
+  rw [map_sum, Finset.sum_eq_single k (fun j _ hjk ↦ by
+      rw [LinearMap.map_smul,
+        singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_of_ne hjk]
+      exact smul_zero _) (by simp),
+    LinearMap.map_smul, singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian,
+    map_zero] at h
+  -- `h` multiplies by the `ℤ`-module structure of homology, which `int_smul_eq_zsmul` identifies
+  -- with the `ℤ`-multiplication of its additive group.
+  have h' := (int_smul_eq_zsmul _ (n k) _).symm.trans h
+  rw [← AddCircle.firstHomologyAddEquiv_symm_apply] at h'
+  exact (AddCircle.firstHomologyAddEquiv (2 * π)).symm.map_eq_zero_iff.1 h'
+
+/-- The images of the meridians under a homeomorphism from the boundary surface of the handlebody
+onto a space `T` have linearly independent classes in the first homology of `T`. -/
+theorem linearIndependent_homeomorph_comp_handlebodyMeridian {T : Type} [TopologicalSpace T]
+    (e : {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)} ≃ₜ T) :
+    LinearIndependent ℤ fun k ↦ singularHomologyMap ℤ 1
+      (e.toContinuousMap.comp (handlebodyMeridian g k)) (AddCircle.fundamentalClass (2 * π)) := by
+  simp only [ContinuousMap.singularHomologyMap_comp]
+  exact linearIndependent_handlebodyMeridian.map_injOn _
+    (Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply).injOn
 
 /-! ### The halves of the boundary surface carry only longitudes -/
 
@@ -1136,5 +1186,41 @@ theorem ker_singularHomologyMap_subtypeVal_frontier_handlebody :
     exact Submodule.sum_mem _ fun k _ ↦ zsmul_mem (Submodule.subset_span (mem_range_self k)) _
   · rintro _ ⟨k, rfl⟩
     exact singularHomologyMap_subtypeVal_handlebodyMeridian_eq_zero k
+
+/-- **The meridians generate the kernel on first homology for a handlebody in a space.** Let
+`e : A ≃ₜ TauCeti.handlebody g` be a homeomorphism from a subset `A` of a space `X`, and let
+`T ⊆ A` correspond to the boundary surface of the standard handlebody. Then the kernel of the map
+`H₁(T; ℤ) → H₁(A; ℤ)` induced by the inclusion is spanned by the classes of the images
+`θ ↦ e⁻¹ (m k θ)` of the `g` meridians `m k = TauCeti.handlebodyMeridian g k` of the standard
+handlebody. -/
+theorem ker_singularHomologyMap_inclusion_handlebody {X : Type} [TopologicalSpace X] {A T : Set X}
+    (hTA : T ⊆ A) (e : A ≃ₜ handlebody g)
+    (hmem : ∀ p : A, (p : X) ∈ T ↔ (e p : ℂ × ℝ) ∈ frontier (handlebody g)) :
+    LinearMap.ker (singularHomologyMap ℤ 1 (ContinuousMap.inclusion hTA)) =
+      Submodule.span ℤ (range fun k ↦
+        singularHomologyMap ℤ 1
+          ((handlebodyFrontierHomeomorph hTA e hmem).toContinuousMap.comp (handlebodyMeridian g k))
+          (AddCircle.fundamentalClass (2 * π))) := by
+  set ι := handlebodyFrontierHomeomorph hTA e hmem
+  have hsurj : Function.Surjective (singularHomologyMap ℤ 1 ι.toContinuousMap) :=
+    Function.RightInverse.surjective ι.singularHomologyMap_apply_symm_apply
+  have hinj : Function.Injective (singularHomologyMap ℤ 1 e.symm.toContinuousMap) :=
+    Function.LeftInverse.injective e.symm.singularHomologyMap_symm_apply_apply
+  -- On the standard boundary surface, the inclusion of `T` into `A` is `e⁻¹`.
+  have hcomp : (ContinuousMap.inclusion hTA).comp ι.toContinuousMap =
+      e.symm.toContinuousMap.comp
+        (ContinuousMap.subtypeVal {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)}) :=
+    ContinuousMap.ext fun y ↦ Subtype.ext (coe_handlebodyFrontierHomeomorph_apply hTA e hmem y)
+  have hker : (LinearMap.ker (singularHomologyMap ℤ 1 (ContinuousMap.inclusion hTA))).comap
+      (singularHomologyMap ℤ 1 ι.toContinuousMap) =
+        LinearMap.ker (singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal
+          {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)})) := by
+    ext y
+    rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker,
+      ← ContinuousMap.singularHomologyMap_comp, hcomp, ContinuousMap.singularHomologyMap_comp,
+      hinj.eq_iff' (map_zero _)]
+  rw [← Submodule.map_comap_eq_of_surjective hsurj (LinearMap.ker _), hker,
+    ker_singularHomologyMap_subtypeVal_frontier_handlebody, Submodule.map_span, ← range_comp]
+  simp only [Function.comp_def, ContinuousMap.singularHomologyMap_comp]
 
 end TauCeti

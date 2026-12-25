@@ -57,9 +57,12 @@ section through the local trivializations of the two charts
 (`VectorBundleCore.inChartCoordinates_eq_localTriv_comp` in
 `TauCeti.Topology.VectorBundle.Coordinates`).
 
-In the trivializations at a point, the coordinate expression of a bilinear fibre map evaluated on
-the coordinates of two fibre vectors is the coordinate of its value on them
-(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂`); for a bilinear fibre map with
+In the trivializations at a point, the coordinate expression of a linear fibre map evaluated on
+the coordinates of a fibre vector is the coordinate of its value on it
+(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt`), and likewise the coordinate
+expression of a bilinear fibre map evaluated on the coordinates of two fibre vectors is the
+coordinate of its value on them (`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂`);
+for a bilinear fibre map with
 values in a fixed space this is its value on the two fibre vectors
 (`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂_eq_apply`). Conversely, the
 Hom-bundle vector with coordinates `T` in these trivializations sends a fibre vector to the vector
@@ -711,6 +714,17 @@ variable {𝕜 B F₁ F₂ F₃ : Type*} [NontriviallyNormedField 𝕜] [Topolog
   [∀ x, TopologicalSpace (E₃ x)] [TopologicalSpace (TotalSpace F₃ E₃)]
   [FiberBundle F₃ E₃] [VectorBundle 𝕜 F₃ E₃]
   [∀ x, IsTopologicalAddGroup (E₃ x)] [∀ x, ContinuousSMul 𝕜 (E₃ x)]
+
+omit [∀ x, IsTopologicalAddGroup (E₃ x)] [∀ x, ContinuousSMul 𝕜 (E₃ x)] in
+/-- Over the base set of the source trivialization at `x₀`, the coordinate expression of a
+linear fibre map, evaluated on the coordinates of a fibre vector, is the coordinate of the value of
+the fibre map on it. -/
+theorem ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt {x₀ x : B}
+    (h₁ : x ∈ (trivializationAt F₁ E₁ x₀).baseSet) (ϕ : E₁ x →L[𝕜] E₂ x) (v : E₁ x) :
+    inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x ϕ
+        ((trivializationAt F₁ E₁ x₀).continuousLinearMapAt 𝕜 x v) =
+      (trivializationAt F₂ E₂ x₀).continuousLinearMapAt 𝕜 x (ϕ v) := by
+  rw [inCoordinates, comp_apply, comp_apply, Trivialization.symmL_continuousLinearMapAt _ h₁]
 
 /-- Over the base sets of the source trivializations at `x₀`, the coordinate expression of a
 bilinear fibre map, evaluated on the coordinates of two fibre vectors, is the coordinate of the
