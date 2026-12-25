@@ -146,10 +146,9 @@ theorem modifiedBlochGroup.not_surjective_ofBlochGroup_zmod_two :
 extended pre-Bloch group. -/
 theorem projExteriorBlochGroup.ofModifiedBlochGroup_bijective_zmod_two :
     Function.Bijective (ofModifiedBlochGroup (ZMod 2)) := by
-  refine ⟨ofModifiedBlochGroup_injective _, fun w => ?_⟩
-  obtain ⟨n, hn⟩ := mem_zmultiples_iff.1 (mem_zmultiples_mk_of_zero_zmod_two w)
-  exact ⟨n • modifiedBlochGroup.cycleClass (ZMod 2)
-    ⟨of ((0 : ZMod 2) : OnePoint (ZMod 2)), projBoundary_of_coe_zero⟩, Subtype.ext (by simp [hn])⟩
+  refine ⟨ofModifiedBlochGroup_injective _, ofModifiedBlochGroup_surjective_of_enatCard_lt_three ?_⟩
+  rw [ENat.card_eq_coe_fintype_card, ZMod.card]
+  norm_num
 
 /-- `ℤ/3 ≃+ B_old(𝔽₂)`, sending `1` to `[0]`, while `B(𝔽₂) = 0`. -/
 noncomputable def projExteriorBlochGroupZModTwoEquiv :
@@ -236,41 +235,6 @@ theorem projExteriorBlochGroupZModFiveEquiv_apply_one :
 
 end ZModFive
 
-/-! ### Fields whose pre-Bloch group is cyclic -/
-
-section Cyclic
-
-variable {F : Type*} [Field F] [IsAddCyclic (preBloch F)]
-
-/-- If `P(F)` is cyclic and `⟨-1⟩ ≠ 0`, the sums of inversion symbols in `B(F)` are the multiples of
-`⟨-1⟩`. -/
-private theorem addSubgroupOf_blochGroup_eq_zmultiples
-    (h : preBlochInvSymbol (-1 : F) ≠ 0) :
-    (preBlochInvSubgroup F).addSubgroupOf (blochGroup F) =
-      zmultiples ⟨preBlochInvSymbol (-1 : F), preBlochInvSymbol_neg_one_mem_blochGroup⟩ := by
-  rw [preBlochInvSubgroup_eq_zmultiples h]
-  ext β
-  simp [mem_addSubgroupOf, mem_zmultiples_iff, Subtype.ext_iff]
-
-private theorem card_modifiedBlochGroup_mul_two (hF : 4 ≤ ENat.card F)
-    (h : preBlochInvSymbol (-1 : F) ≠ 0) :
-    Nat.card (modifiedBlochGroup F) * 2 = Nat.card (blochGroup F) := by
-  rw [← modifiedBlochGroup.card_mul_card_addSubgroupOf (le_trans (by norm_num) hF),
-    addSubgroupOf_blochGroup_eq_zmultiples h, Nat.card_zmultiples, ← addOrderOf_coe,
-    addOrderOf_eq_prime (two_nsmul_preBlochInvSymbol hF _) h]
-
-private theorem card_projExteriorBlochGroup_mul_two [IsCyclic Fˣ] (hF : 4 ≤ ENat.card F)
-    (h : preBlochInvSymbol (-1 : F) ≠ 0) :
-    Nat.card (projExteriorBlochGroup F) * 2 = Nat.card (preBloch F) := by
-  have hc := projExteriorBlochGroup.card_mul_card_addSubgroupOf (F := F)
-    (le_trans (by norm_num) hF)
-  rwa [exteriorBlochGroup_eq_top, card_top,
-    Nat.card_congr (addSubgroupOfEquivOfLe le_top).toEquiv,
-    preBlochInvSubgroup_eq_zmultiples h, Nat.card_zmultiples,
-    addOrderOf_eq_prime (two_nsmul_preBlochInvSymbol hF _) h] at hc
-
-end Cyclic
-
 /-! ### The field with seven elements -/
 
 section ZModSeven
@@ -296,14 +260,14 @@ class `c`, which is the inversion symbol `⟨-1⟩ = 2 • [-1]`. -/
 theorem modifiedBlochGroup.ker_ofBlochGroup_zmod_seven :
     (ofBlochGroup (ZMod 7)).ker =
       zmultiples ⟨blochC (ZMod 7), blochC_mem_blochGroup⟩ := by
-  rw [ker_ofBlochGroup, addSubgroupOf_blochGroup_eq_zmultiples
-    preBlochInvSymbol_neg_one_zmod_seven_ne_zero]
+  rw [ker_ofBlochGroup, preBlochInvSubgroup_addSubgroupOf_eq_zmultiples
+    preBlochInvSymbol_neg_one_zmod_seven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup]
   simp only [preBlochInvSymbol_neg_one_zmod_seven]
 
 /-- `B_new(𝔽₇)` has two elements, while `B(𝔽₇)` has four. -/
 @[simp]
 theorem modifiedBlochGroup.card_zmod_seven : Nat.card (modifiedBlochGroup (ZMod 7)) = 2 := by
-  have h := card_modifiedBlochGroup_mul_two four_le_enatCard_zmod_seven
+  have h := modifiedBlochGroup.card_mul_two four_le_enatCard_zmod_seven
     preBlochInvSymbol_neg_one_zmod_seven_ne_zero
   rw [← Nat.card_congr blochGroupZModSevenEquiv.toEquiv, Nat.card_zmod] at h
   lia
@@ -314,9 +278,9 @@ cyclic. -/
 theorem projExteriorBlochGroup.card_zmod_seven :
     Nat.card (projExteriorBlochGroup (ZMod 7)) = 4 := by
   have : IsCyclic (ZMod 7)ˣ := ZMod.isCyclic_units_prime Nat.prime_seven
-  have h := card_projExteriorBlochGroup_mul_two four_le_enatCard_zmod_seven
+  have h := projExteriorBlochGroup.card_mul_two four_le_enatCard_zmod_seven
     preBlochInvSymbol_neg_one_zmod_seven_ne_zero
-  rw [card_preBloch_zmod_seven] at h
+  rw [exteriorBlochGroup_eq_top, card_top, card_preBloch_zmod_seven] at h
   lia
 
 /-- `B_new(𝔽₇)` has index two in `B_old(𝔽₇)`. -/
@@ -350,14 +314,14 @@ torsion class `c`, which generates `B(𝔽₁₁) ≅ ℤ/6`. -/
 theorem projExteriorBlochGroup.ker_ofBlochGroup_zmod_eleven :
     (ofBlochGroup (ZMod 11)).ker =
       zmultiples (3 • ⟨blochC (ZMod 11), blochC_mem_blochGroup⟩) := by
-  rw [ker_ofBlochGroup, addSubgroupOf_blochGroup_eq_zmultiples
-    preBlochInvSymbol_neg_one_zmod_eleven_ne_zero]
+  rw [ker_ofBlochGroup, preBlochInvSubgroup_addSubgroupOf_eq_zmultiples
+    preBlochInvSymbol_neg_one_zmod_eleven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup]
   exact congrArg _ (Subtype.ext (three_nsmul_blochC four_le_enatCard_zmod_eleven).symm)
 
 /-- `B_new(𝔽₁₁)` has three elements, while `B(𝔽₁₁)` has six. -/
 @[simp]
 theorem modifiedBlochGroup.card_zmod_eleven : Nat.card (modifiedBlochGroup (ZMod 11)) = 3 := by
-  have h := card_modifiedBlochGroup_mul_two four_le_enatCard_zmod_eleven
+  have h := modifiedBlochGroup.card_mul_two four_le_enatCard_zmod_eleven
     preBlochInvSymbol_neg_one_zmod_eleven_ne_zero
   rw [← Nat.card_congr blochGroupZModElevenEquiv.toEquiv, Nat.card_zmod] at h
   lia
@@ -369,9 +333,9 @@ order two. -/
 theorem projExteriorBlochGroup.card_zmod_eleven :
     Nat.card (projExteriorBlochGroup (ZMod 11)) = 6 := by
   have : IsCyclic (ZMod 11)ˣ := ZMod.isCyclic_units_prime Nat.prime_eleven
-  have h := card_projExteriorBlochGroup_mul_two four_le_enatCard_zmod_eleven
+  have h := projExteriorBlochGroup.card_mul_two four_le_enatCard_zmod_eleven
     preBlochInvSymbol_neg_one_zmod_eleven_ne_zero
-  rw [card_preBloch_zmod_eleven] at h
+  rw [exteriorBlochGroup_eq_top, card_top, card_preBloch_zmod_eleven] at h
   lia
 
 /-- `B_new(𝔽₁₁)` has index two in `B_old(𝔽₁₁)`. -/

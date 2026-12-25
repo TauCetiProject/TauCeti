@@ -54,7 +54,8 @@ of the same rank, hence bijective.
   `P ⊗[R] M`. For modules over a ring the condition on `f` says that `r` kills its cokernel.
 * `LinearMap.baseChange_bijective_of_forall_smul_mem_range`: a linear map whose kernel and cokernel
   are killed by `r` becomes bijective after extension of scalars to an algebra in which `r` is
-  invertible.
+  invertible. `AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range` is the
+  case of a homomorphism of abelian groups and a natural number.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -243,3 +244,19 @@ theorem baseChange_bijective_of_forall_smul_mem_range {f : M →ₗ[R] N} {r : R
 end KerRange
 
 end LinearMap
+
+/-- **Homomorphisms whose kernel and cokernel are killed by a natural number.** Let `f : M → N` be a
+homomorphism of abelian groups and let `n` be a natural number with `n • ker f = 0` and
+`n • N ⊆ range f`. Then `f` becomes bijective after extension of scalars from `ℤ` to every ring in
+which `n` is invertible. -/
+theorem AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range
+    {M N : Type*} [AddCommGroup M] [AddCommGroup N] {f : M →+ N} {n : ℕ}
+    (hker : ∀ m, f m = 0 → n • m = 0) (hrange : ∀ y, n • y ∈ f.range)
+    (A : Type*) [Ring A] (hn : IsUnit (n : A)) :
+    Function.Bijective (f.toIntLinearMap.baseChange A) := by
+  refine LinearMap.baseChange_bijective_of_forall_smul_mem_range (r := (n : ℤ))
+    (fun m hm ↦ ?_) (fun y ↦ ?_) A (by simpa using hn)
+  · rw [AddMonoidHom.coe_toIntLinearMap] at hm
+    rw [natCast_zsmul, hker m hm]
+  · obtain ⟨m, hm⟩ := AddMonoidHom.mem_range.1 (hrange y)
+    exact LinearMap.mem_range.2 ⟨m, by rw [AddMonoidHom.coe_toIntLinearMap, hm, natCast_zsmul]⟩

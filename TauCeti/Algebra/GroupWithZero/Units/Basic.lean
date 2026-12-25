@@ -12,11 +12,12 @@ public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.Data.Set.Countable
 public import Mathlib.Data.Set.Finite.Basic
--- `Nat.card` occurs in the statement about a group with zero with two elements below.
+-- `Nat.card` and `ENat.card` occur in the statements about at most two elements below.
 public import Mathlib.SetTheory.Cardinal.Finite
--- Non-public: `Nat.card_units` counts the units of a group with zero, in one proof only.
-import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import Mathlib.SetTheory.Cardinal.NatCard
+-- Non-public: `ENat.three_le_card_of_ne` is used in one proof only.
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Units and powers in groups with zero
@@ -34,9 +35,9 @@ Mathlib splits an integer power as a quotient (`zpow_sub₀`, `zpow_natCast_sub_
 subtracts natural-number exponents (`pow_sub₀`, `inv_pow_sub₀`); this is the corresponding
 statement for the exponents `i` and `n - i` of `a` and `a⁻¹`.
 
-A group with zero with two elements has a trivial unit group: by `Nat.card_units` the units are
-one fewer than the elements, so there is exactly one of them.  This is why a field with two
-elements has no pair of distinct units, hence none of the invariants indexed by such a pair.
+A monoid with zero with fewer than three elements has a trivial unit group, since two distinct
+units and zero would be three elements.  This is why a field with two elements has no pair of
+distinct units, hence none of the invariants indexed by such a pair.
 
 A local ring homomorphism reflects units, and it carries the natural number `n` to `n`; so `n` is
 invertible in the source as soon as it is invertible in the target. For an algebra map of fields
@@ -57,8 +58,9 @@ values `z` and `x` contains those with values `z ^ k * x`.
 
 * `TauCeti.pow_mul_inv_pow_eq_zpow₀`: `a ^ i * a⁻¹ ^ (n - i) = a ^ (2 * i - n)` for `i ≤ n`.
 * `TauCeti.zpow_neg_two_pow_eq_zpow₀`: `(a ^ (-2)) ^ r = a ^ k` when `a ^ (2 * r + k) = 1`.
-* `TauCeti.subsingleton_units_of_natCard_eq_two`: a group with zero with two elements has a
-  trivial unit group.
+* `TauCeti.subsingleton_units_of_enatCard_lt_three`: a monoid with zero with fewer than three
+  elements has a trivial unit group. `TauCeti.subsingleton_units_of_natCard_eq_two` is the case of
+  two elements.
 * `TauCeti.natCard_eq_two_iff_forall_eq_zero_or_eq_one`: a group with zero has two elements
   exactly when each of its elements is `0` or `1`.
 * `TauCeti.isUnit_natCast_of_isUnit_natCast`: a natural number invertible in the target of a
@@ -111,11 +113,21 @@ theorem zpow_neg_two_pow_eq_zpow₀ {G₀ : Type*} [GroupWithZero G₀] {a : G�
   congr 1
   omega
 
-/-- **A group with zero with two elements has a trivial unit group.** Its units are one fewer than
-its elements, by `Nat.card_units`, so there is exactly one of them. -/
-theorem subsingleton_units_of_natCard_eq_two {G₀ : Type*} [GroupWithZero G₀]
-    (h : Nat.card G₀ = 2) : Subsingleton G₀ˣ :=
-  (Nat.card_eq_one_iff_unique.1 (by rw [Nat.card_units G₀, h])).1
+/-- **A monoid with zero with fewer than three elements has a trivial unit group**: two distinct
+units would be, with zero, three distinct elements. -/
+theorem subsingleton_units_of_enatCard_lt_three {M₀ : Type*} [MonoidWithZero M₀]
+    (h : ENat.card M₀ < 3) : Subsingleton M₀ˣ := by
+  nontriviality M₀
+  refine ⟨fun u v ↦ by_contra fun huv ↦ h.not_ge ?_⟩
+  exact ENat.three_le_card_of_ne u.ne_zero.symm v.ne_zero.symm (Units.val_injective.ne huv)
+
+/-- **A monoid with zero with two elements has a trivial unit group.** -/
+theorem subsingleton_units_of_natCard_eq_two {M₀ : Type*} [MonoidWithZero M₀]
+    (h : Nat.card M₀ = 2) : Subsingleton M₀ˣ := by
+  have := Nat.finite_of_card_ne_zero (h.trans_ne two_ne_zero)
+  exact subsingleton_units_of_enatCard_lt_three (by
+    rw [ENat.card_eq_coe_natCard, h]
+    exact_mod_cast Nat.lt_succ_self 2)
 
 /-- **A group with zero has two elements exactly when every element is `0` or `1`.** A nonzero
 element is a unit, and the unit group is trivial (`subsingleton_units_of_natCard_eq_two`). -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.BlochGroup.Exterior
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Comparison
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -73,10 +74,15 @@ six, three and six, and `B(F) → B_old(F)` has kernel and cokernel of order two
   `TauCeti.projExteriorBlochGroup.ofModifiedBlochGroup_injective`: the kernels and images of the
   comparisons.
 * `TauCeti.projExteriorBlochGroup.two_nsmul_mem_range_ofModifiedBlochGroup`: the cokernel of
-  `B_new(F) → B_old(F)` is killed by two, for every field.
-* `TauCeti.projExteriorBlochGroup.baseChange_ofBlochGroup_bijective` and
-  `TauCeti.projExteriorBlochGroup.baseChange_ofModifiedBlochGroup_bijective`: the comparisons are
-  isomorphisms over a ring in which two is invertible.
+  `B_new(F) → B_old(F)` is killed by two, for every field. It vanishes if `|F| < 3`
+  (`TauCeti.projExteriorBlochGroup.ofModifiedBlochGroup_surjective_of_enatCard_lt_three`).
+* `TauCeti.projExteriorBlochGroup.card_mul_two`: $|B_{old}(F)| \cdot 2 = |\tilde{B}(F)|$ if
+  `|F| ≥ 4`, `P(F)` is cyclic and `⟨-1⟩ ≠ 0`.
+* `TauCeti.projExteriorBlochGroup.baseChange_ofModifiedBlochGroup_bijective`: for every field,
+  `B_new(F) → B_old(F)` is an isomorphism after a change of coefficients to a ring in which two is
+  invertible.
+* `TauCeti.projExteriorBlochGroup.baseChange_ofBlochGroup_bijective`: if `|F| ≥ 4`, so is
+  `B(F) → B_old(F)`.
 
 ## References
 
@@ -439,14 +445,18 @@ theorem quotientExteriorBlochGroupEquiv_mk (hF : 3 ≤ ENat.card F) (z : exterio
       ofExteriorBlochGroup F z :=
   QuotientAddGroup.liftEquiv_coe _ _ _ z
 
-/-- If `F` has at least three elements,
-$|B_{old}(F)| \cdot |\tilde{B}(F) \cap H| = |\tilde{B}(F)|$. -/
-theorem card_mul_card_addSubgroupOf (hF : 3 ≤ ENat.card F) :
-    Nat.card (projExteriorBlochGroup F) *
-      Nat.card ((preBlochInvSubgroup F).addSubgroupOf (exteriorBlochGroup F)) =
-        Nat.card (exteriorBlochGroup F) := by
-  rw [← Nat.card_congr (quotientExteriorBlochGroupEquiv hF).toEquiv,
-    ← card_eq_card_quotient_mul_card_addSubgroup]
+/-- Let `F` have at least four elements. If `P(F)` is cyclic and `⟨-1⟩ ≠ 0`, the order of
+$\tilde{B}(F)$ is twice that of $B_{old}(F)$: the kernel of $\tilde{B}(F) \to B_{old}(F)$ is
+`{0, ⟨-1⟩}`. -/
+theorem card_mul_two [IsAddCyclic (preBloch F)] (hF : 4 ≤ ENat.card F)
+    (h : preBlochInvSymbol (-1 : F) ≠ 0) :
+    Nat.card (projExteriorBlochGroup F) * 2 = Nat.card (exteriorBlochGroup F) := by
+  rw [← card_ker_mul_card_of_surjective
+      (ofExteriorBlochGroup_surjective (le_trans (by norm_num) hF)), ker_ofExteriorBlochGroup,
+    preBlochInvSubgroup_addSubgroupOf_eq_zmultiples h
+      (blochGroup_le_exteriorBlochGroup F preBlochInvSymbol_neg_one_mem_blochGroup),
+    Nat.card_zmultiples, addOrderOf_mk,
+    addOrderOf_eq_prime (two_nsmul_preBlochInvSymbol hF _) h, mul_comm]
 
 /-- If the pre-Bloch group of `F` is cyclic, so is `B_old(F)`. -/
 instance [IsAddCyclic (preBloch F)] : IsAddCyclic (projExteriorBlochGroup F) := by
@@ -547,13 +557,6 @@ theorem two_nsmul_mem_range_ofBlochGroup (hF : 3 ≤ ENat.card F) (w : projExter
 
 /-! ### The comparison with the modified Bloch group -/
 
-/-- A field with fewer than three elements has trivial unit group. -/
-private theorem subsingleton_units_of_not_three_le (hF : ¬3 ≤ ENat.card F) : Subsingleton Fˣ :=
-  ⟨fun u v => by
-    by_contra huv
-    exact hF (ENat.three_le_card_of_ne u.ne_zero.symm v.ne_zero.symm
-      (Units.val_injective.ne huv))⟩
-
 /-- The kernel of the boundary of the extended pre-Bloch group, which is `B_new(F)`, is contained in
 the projective exterior Bloch group. -/
 theorem ker_boundary_le_projExteriorBlochGroup :
@@ -565,7 +568,7 @@ theorem ker_boundary_le_projExteriorBlochGroup :
     have h : ofPreBloch F β = w := by
       rw [← modifiedBlochGroup.coe_equivKerBoundary_ofBlochGroup, hβ, AddEquiv.apply_symm_apply]
     exact h ▸ (ofBlochGroup F β).property
-  · have := subsingleton_units_of_not_three_le hF
+  · have := subsingleton_units_of_enatCard_lt_three (not_le.1 hF)
     exact projExteriorBlochGroup_eq_top (F := F) ▸ le_top
 
 variable (F) in
@@ -614,17 +617,23 @@ theorem range_ofModifiedBlochGroup (hF : 3 ≤ ENat.card F) :
     AddMonoidHom.range_eq_top.2 (modifiedBlochGroup.ofBlochGroup_surjective hF),
     AddMonoidHom.range_eq_map]
 
+/-- If `F` has fewer than three elements, the modified Bloch group surjects onto the projective
+exterior Bloch group: the unit group is trivial, so both groups are the whole extended pre-Bloch
+group. -/
+theorem ofModifiedBlochGroup_surjective_of_enatCard_lt_three (hF : ENat.card F < 3) :
+    Function.Surjective (ofModifiedBlochGroup F) := fun w => by
+  have := subsingleton_units_of_enatCard_lt_three hF
+  have hw : extendedPreBloch.boundary F (w : extendedPreBloch F) = 0 := Subsingleton.elim _ _
+  exact ⟨(modifiedBlochGroup.equivKerBoundary F).symm ⟨w, hw⟩, Subtype.ext (by simp)⟩
+
 /-- The cokernel of `B_new(F) → B_old(F)` is killed by two. -/
 theorem two_nsmul_mem_range_ofModifiedBlochGroup (w : projExteriorBlochGroup F) :
     2 • w ∈ (ofModifiedBlochGroup F).range := by
   by_cases hF : 3 ≤ ENat.card F
   · rw [range_ofModifiedBlochGroup hF]
     exact two_nsmul_mem_range_ofBlochGroup hF w
-  · -- The unit group is trivial, so every element is killed by the boundary defining `B_new(F)`.
-    have := subsingleton_units_of_not_three_le hF
-    have hw : extendedPreBloch.boundary F (2 • w : projExteriorBlochGroup F) = 0 :=
-      Subsingleton.elim _ _
-    exact ⟨(modifiedBlochGroup.equivKerBoundary F).symm ⟨_, hw⟩, Subtype.ext (by simp)⟩
+  · exact AddMonoidHom.mem_range.2
+      (ofModifiedBlochGroup_surjective_of_enatCard_lt_three (not_le.1 hF) _)
 
 /-! ### Coefficients in which two is invertible -/
 
@@ -637,24 +646,20 @@ change of coefficients to a ring in which two is invertible, for instance `ℤ[1
 for odd `n`. -/
 theorem baseChange_ofBlochGroup_bijective (hF : 4 ≤ ENat.card F) (h2 : IsUnit (2 : R)) :
     Function.Bijective ((ofBlochGroup F).toIntLinearMap.baseChange R) :=
-  LinearMap.baseChange_bijective_of_forall_smul_mem_range (r := 2)
-    (fun β hβ => Subtype.ext (by
-      rw [AddMonoidHom.coe_toIntLinearMap, ← AddMonoidHom.mem_ker, ker_ofBlochGroup,
-        mem_addSubgroupOf] at hβ
-      exact_mod_cast two_nsmul_eq_zero_of_mem_preBlochInvSubgroup hF hβ))
-    (fun w => by
-      exact_mod_cast two_nsmul_mem_range_ofBlochGroup (le_trans (by norm_num) hF) w)
-    R (by simpa using h2)
+  AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range (n := 2)
+    (fun β hβ => modifiedBlochGroup.two_nsmul_eq_zero_of_ofBlochGroup_eq_zero hF
+      ((map_eq_zero_iff _ (ofModifiedBlochGroup_injective F)).1
+        (by rwa [ofModifiedBlochGroup_ofBlochGroup])))
+    (two_nsmul_mem_range_ofBlochGroup (le_trans (by norm_num) hF)) R (by exact_mod_cast h2)
 
 /-- The comparison `B_new(F) → B_old(F)` is an isomorphism after a change of coefficients to a ring
 in which two is invertible. -/
 theorem baseChange_ofModifiedBlochGroup_bijective (h2 : IsUnit (2 : R)) :
     Function.Bijective ((ofModifiedBlochGroup F).toIntLinearMap.baseChange R) :=
-  LinearMap.baseChange_bijective_of_forall_smul_mem_range (r := 2)
+  AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range (n := 2)
     (fun w hw => by
       rw [(map_eq_zero_iff _ (ofModifiedBlochGroup_injective F)).1 hw, smul_zero])
-    (fun w => by exact_mod_cast two_nsmul_mem_range_ofModifiedBlochGroup w)
-    R (by simpa using h2)
+    two_nsmul_mem_range_ofModifiedBlochGroup R (by exact_mod_cast h2)
 
 end BaseChange
 
