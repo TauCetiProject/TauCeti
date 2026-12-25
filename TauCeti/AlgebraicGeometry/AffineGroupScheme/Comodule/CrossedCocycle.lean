@@ -28,7 +28,8 @@ of `Δ'` is closed exactly when the orbit of its restriction is closed.
 
 If `Δ'` is a group with generators `s i`, then we take for `Δ` the free group on the index type.
 Its crossed cocycles are the tuples of points of `Spec K`, and `g` moves a tuple `x` to the tuple
-`g * x i * (s i • g)⁻¹`. So the orbit of a crossed cocycle `c` is closed exactly when the orbit of
+`(ν g)⁻¹ * x i * (θ (s i) • ν g)`, where `•` is the action `φ`.
+So the orbit of a crossed cocycle `c` is closed exactly when the orbit of
 the tuple of the values `c (s i)` is closed. The orbits are the geometric orbits
 `TauCeti.SchemeAction.orbit`. No finiteness condition is necessary.
 
@@ -74,34 +75,6 @@ variable {k H K : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [Co
   (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶
     HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
 
-/-- The functor of points of an affine group preserves injective maps. -/
-private theorem pointsFunctor_map_injective ⦃S T : CommAlgCat.{u} k⦄ (g : S ⟶ T)
-    (hg : Function.Injective g.hom) :
-    Function.Injective ((HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K)).map g) :=
-  fun a b hab ↦ AlgHom.mapValue_injective hg <|
-    (HopfAlgebra.pointsFunctor_map_eq_mapValue g a).symm.trans
-      (hab.trans (HopfAlgebra.pointsFunctor_map_eq_mapValue g b))
-
-/-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to `p` and `p'`. If
-`p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
-private theorem comp_algSpec_map_eq {A A' : CommAlgCat.{u} k} {t : A ⟶ A'} {p : A ⟶ .of k k}
-    {p' : A' ⟶ .of k k} (h : t ≫ p' = p)
-    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-    {x' : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A']}
-    (hx : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map p.op)
-    (hx' : toUnit 𝐗[k, k] ≫ x' = (algSpec (CommRingCat.of k)).map p'.op) :
-    x' ≫ (algSpec (CommRingCat.of k)).map t.op = x := by
-  -- The structure morphism of `Spec k` has the section `u`, so it can be cancelled.
-  let u : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, k] :=
-    x' ≫ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom (Algebra.ofId k A')).op
-  have hsu : u ≫ toUnit 𝐗[k, k] = 𝟙 _ := toUnit_unique _ _
-  have hm : toUnit 𝐗[k, k] ≫ x' ≫ (algSpec (CommRingCat.of k)).map t.op =
-      toUnit 𝐗[k, k] ≫ x := by
-    rw [hx, ← Category.assoc, hx']
-    exact ((algSpec (CommRingCat.of k)).map_comp _ _).symm.trans
-      (congrArg (fun q : A ⟶ .of k k ↦ (algSpec (CommRingCat.of k)).map q.op) h)
-  simpa only [← Category.assoc, hsu, Category.id_comp] using congrArg (u ≫ ·) hm
-
 /-- **Closed orbits and restriction.** Let `f : Δ →* Δ'` be a surjective homomorphism over `Q`, and
 let `c` be the restriction along `f` of a crossed cocycle `c'` of `Δ'`. Let `x` and `x'` be the
 rational points of the schemes of crossed cocycles that correspond to `c` and `c'`. The gauge orbit
@@ -137,7 +110,8 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
       DFunLike.coe (F := CrossedCocycle ((φ A').comp θ')) (e'.homEquiv (𝟙 A')) (f δ) :=
     congrArg (fun c : CrossedCocycle ((φ A').comp θ) ↦ c δ)
       ((e.homEquiv (Y := A')).apply_symm_apply d₀)
-  have ht' := surjective_of_homEquiv_apply_eq _ φ hφ e e' ht pointsFunctor_map_injective hf
+  have ht' := surjective_of_homEquiv_apply_eq _ φ hφ e e' ht
+    HopfAlgebra.pointsFunctor_map_injective hf
   -- The point of the restriction is the composite with `t`.
   have hct : t ≫ (e'.homEquiv (Y := .of k k)).symm c' = (e.homEquiv (Y := .of k k)).symm c := by
     refine (Equiv.eq_symm_apply _).2 (CrossedCocycle.ext fun δ ↦ ?_)
@@ -146,7 +120,7 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
     exact congrArg (fun c : CrossedCocycle ((φ (.of k k)).comp θ') ↦ c (f δ))
       ((e'.homEquiv (Y := .of k k)).apply_symm_apply c')
   let m : 𝐗[k, A'] ⟶ 𝐗[k, A] := (algSpec (CommRingCat.of k)).map t.op
-  have hxm : x' ≫ m = x := comp_algSpec_map_eq hct hx hx'
+  have hxm : x' ≫ m = x := comp_algSpec_map_eq_of_comp_eq k hct hx hx'
   have : IsModHom 𝐆[k, H] m := ComoduleAlgebra.specModObj_isModHom t.hom <|
     (congrArg (fun q ↦ q.comp t.hom) (ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra
       (gaugeAction _ φ hφ ν θ' e'))).trans <|
@@ -155,6 +129,7 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
           (ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra
             (gaugeAction _ φ hφ ν θ e))).symm
   have : IsClosedImmersion m.left := by
+    -- `t` is `CommAlgCat.ofHom t.hom` up to eta.
     rw [show m.left = Spec.map (CommRingCat.ofHom (t.hom : A →+* A')) from
       algSpec_map_left_ofAlgHom k t.hom]
     exact IsClosedImmersion.spec_of_surjective _ ht'

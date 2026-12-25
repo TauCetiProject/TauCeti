@@ -57,15 +57,6 @@ variable {k : Type u} [CommRing k] {Q : Type v} [Monoid Q] (N : CommAlgCat.{a} k
   (e' : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η')
     fun _ _ f δ n ↦ hφ f (η' δ) n).CorepresentableBy A')
 
-/-- The crossed cocycle of a composite `p ≫ g` has the values of the crossed cocycle of `p`, mapped
-along `g`. -/
-private theorem homEquiv_comp_apply {S T : CommAlgCat.{a} k} (p : A ⟶ S) (g : S ⟶ T) (δ : Δ) :
-    DFunLike.coe (F := CrossedCocycle ((φ T).comp η)) (e.homEquiv (p ≫ g)) δ =
-      N.map g (DFunLike.coe (F := CrossedCocycle ((φ S).comp η)) (e.homEquiv p) δ) :=
-  (congrArg (fun c : CrossedCocycle ((φ T).comp η) ↦ c δ)
-    ((e.homEquiv_comp g p).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _))).trans
-      (CrossedCocycle.map_apply _ _ _ δ)
-
 variable {f : Δ →* Δ'} {t : A ⟶ A'}
   (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle ((φ A').comp η)) (e.homEquiv t) δ =
     DFunLike.coe (F := CrossedCocycle ((φ A').comp η')) (e'.homEquiv (𝟙 A')) (f δ))
@@ -77,9 +68,9 @@ with `t` is the restriction of crossed cocycles along `f`. -/
 theorem homEquiv_comp_apply_of_homEquiv_apply_eq {S : CommAlgCat.{a} k} (p : A' ⟶ S) (δ : Δ) :
     DFunLike.coe (F := CrossedCocycle ((φ S).comp η)) (e.homEquiv (t ≫ p)) δ =
       DFunLike.coe (F := CrossedCocycle ((φ S).comp η')) (e'.homEquiv p) (f δ) := by
-  refine (homEquiv_comp_apply N φ hφ e t p δ).trans ?_
+  refine (homEquiv_comp_apply _ _ _ e t p δ).trans ?_
   refine (congrArg (N.map p) (ht δ)).trans ?_
-  refine (homEquiv_comp_apply N φ hφ e' (𝟙 A') p (f δ)).symm.trans ?_
+  refine (homEquiv_comp_apply _ _ _ e' (𝟙 A') p (f δ)).symm.trans ?_
   rw [Category.id_comp]
 
 /-- **Restriction along a surjective homomorphism is a closed immersion.** Let `t : A ⟶ A'` classify
@@ -95,12 +86,12 @@ theorem surjective_of_homEquiv_apply_eq
   let B : CommAlgCat.{a} k := .of k t.hom.range
   let i : B ⟶ A' := CommAlgCat.ofHom t.hom.range.val
   let r : A ⟶ B := CommAlgCat.ofHom t.hom.rangeRestrict
-  have hri : r ≫ i = t := rfl
+  have hri : r ≫ i = t := CommAlgCat.hom_ext (AlgHom.val_comp_rangeRestrict t.hom)
   have hi : Function.Injective (N.map i) := hN i Subtype.val_injective
   let d : CrossedCocycle ((φ A').comp η') := e'.homEquiv (𝟙 A')
   let b : CrossedCocycle ((φ B).comp η) := e.homEquiv r
   have hb (δ : Δ) : N.map i (b δ) = d (f δ) := by
-    refine (homEquiv_comp_apply N φ hφ e r i δ).symm.trans ?_
+    refine (homEquiv_comp_apply _ _ _ e r i δ).symm.trans ?_
     rw [hri]
     exact ht δ
   choose s hs using hf
@@ -111,7 +102,7 @@ theorem surjective_of_homEquiv_apply_eq
         rw [hbs, d.apply_mul, map_mul, hbs, MonoidHom.comp_apply, MonoidHom.comp_apply, hφ, hbs] }
   let p : A' ⟶ B := (e'.homEquiv (Y := B)).symm c
   have hp : p ≫ i = 𝟙 A' := e'.homEquiv.injective <| CrossedCocycle.ext fun γ ↦ by
-    refine (homEquiv_comp_apply N φ hφ e' p i γ).trans ?_
+    refine (homEquiv_comp_apply _ _ _ e' p i γ).trans ?_
     refine (congrArg (fun c : CrossedCocycle ((φ B).comp η') ↦ N.map i (c γ))
       ((e'.homEquiv (Y := B)).apply_symm_apply c)).trans ?_
     exact hbs γ

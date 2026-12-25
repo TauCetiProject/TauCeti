@@ -267,6 +267,13 @@ lemma subgroupFunctorIncl_app
     (subgroupFunctorIncl (H := H) S hS).app A = GrpCat.ofHom (S A).subtype :=
   (rfl)
 
+/-- The functor of points preserves injective maps of value algebras. -/
+theorem pointsFunctor_map_injective ⦃S T : CommAlgCat.{w} R⦄ (g : S ⟶ T)
+    (hg : Function.Injective g.hom) :
+    Function.Injective ((pointsFunctor (R := R) (H := H)).map g) :=
+  fun a b hab ↦ AlgHom.mapValue_injective hg <|
+    (pointsFunctor_map_eq_mapValue g a).symm.trans (hab.trans (pointsFunctor_map_eq_mapValue g b))
+
 end HopfAlgebra
 
 end TauCeti

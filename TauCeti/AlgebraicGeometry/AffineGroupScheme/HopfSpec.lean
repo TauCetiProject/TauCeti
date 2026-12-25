@@ -40,6 +40,8 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   ordinary spectrum.
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
 * `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
+* `TauCeti.comp_algSpec_map_eq_of_comp_eq`: `algSpec` maps rational points as composition of the
+  corresponding algebra maps does.
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
 * `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
   of this map corresponds to injectivity of the Hopf-algebra morphism.
@@ -198,6 +200,30 @@ lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
         Spec.map (CommRingCat.ofHom f) := by
   rw [AlgebraicGeometry.algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
   rfl
+
+open SemiCartesianMonoidalCategory CartesianMonoidalCategory in
+/-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
+`p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
+lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p : A ⟶ .of R R}
+    {p' : A' ⟶ .of R R} (h : t ≫ p' = p)
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A)}
+    {x' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A')}
+    (hx : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
+      (algSpec (CommRingCat.of R)).map p.op)
+    (hx' : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x' =
+      (algSpec (CommRingCat.of R)).map p'.op) :
+    x' ≫ (algSpec (CommRingCat.of R)).map t.op = x := by
+  -- The structure morphism of `Spec R` has the section `u`, so it can be cancelled.
+  let u : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (algSpec (CommRingCat.of R)).obj (op (.of R R)) :=
+    x' ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (Algebra.ofId R A')).op
+  have hsu : u ≫ toUnit _ = 𝟙 _ := toUnit_unique _ _
+  have hm : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫
+      x' ≫ (algSpec (CommRingCat.of R)).map t.op = toUnit _ ≫ x := by
+    rw [hx, ← Category.assoc, hx']
+    exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
+      (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
+  simpa only [← Category.assoc, hsu, Category.id_comp] using congrArg (u ≫ ·) hm
 
 /-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
 `Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
