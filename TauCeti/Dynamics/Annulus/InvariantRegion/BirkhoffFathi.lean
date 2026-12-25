@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.TwistMap.DeviatesRight
 public import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Dynamics.Annulus.InvariantRegion.HalfOpenAnnulus
 import TauCeti.Dynamics.Annulus.InvariantRegion.Twist
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Order.Hom.OrdConnected
 import TauCeti.Topology.Order.LocalExtr
 
@@ -153,7 +154,8 @@ theorem leftPart_eq_empty : leftPart (Prod.map ((↑) : ℝ → AddCircle ℓ) i
   have hnw' : U ⊆ nonwanderingSet (F.symm.annulusHomeomorphOfLift hd') := by
     rwa [← F.annulusHomeomorphOfLift_symm hd, Homeomorph.nonwanderingSet_symm]
   have hHU' (z : AddCircle ℓ × Y) : F.symm.annulusHomeomorphOfLift hd' z ∈ U ↔ z ∈ U := by
-    rw [← F.annulusHomeomorphOfLift_symm hd, ← hHU, Homeomorph.apply_symm_apply]
+    rw [← F.annulusHomeomorphOfLift_symm hd]
+    exact (F.annulusHomeomorphOfLift hd).toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hHU z
   exact eq_empty_of_mapsTo_interior hd' hnw' hU.isPreconnected
     (F.symm.apply_mem_preimage_prodMap_coe_iff hd' hHU') leftPart_subset
     (hU.isOpen_diff_leftPart hj)
@@ -238,7 +240,8 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
   · -- Otherwise the inverse deviates the verticals to the right.
     refine hreg.exists_continuousMap_eq_setOfPred_lt (deviatesRight_symm_of_strictAnti hj hℓ hd
       hbot hF) hj (symm_apply_add_of_apply_add hd) (fun z ↦ ?_) ?_ hne
-    · rw [← F.annulusHomeomorphOfLift_symm hd, ← hHU', Homeomorph.apply_symm_apply]
+    · rw [← F.annulusHomeomorphOfLift_symm hd]
+      exact (F.annulusHomeomorphOfLift hd).toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hHU' z
     · rwa [← F.annulusHomeomorphOfLift_symm hd, Homeomorph.nonwanderingSet_symm]
 
 /-- **The Birkhoff–Fathi theorem on invariant regions** of the half-open annulus

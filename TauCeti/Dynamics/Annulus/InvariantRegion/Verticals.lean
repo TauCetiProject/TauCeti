@@ -216,6 +216,13 @@ theorem verticalPart_preimage_stripReflection :
   ext p
   simp [mem_verticalPart_iff]
 
+/-- The reflection maps the column at `x` of the reflected region onto the column at `-x`. -/
+@[simp]
+theorem verticalColumn_preimage_stripReflection :
+    verticalColumn (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' verticalColumn U (-x) := by
+  ext p
+  simp [mem_verticalColumn_iff]
+
 variable [OrderBot Y]
 
 private theorem side_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
@@ -225,10 +232,8 @@ private theorem side_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set 
   refine ⟨stripReflection Y '' K, ?_, hK.image _ (stripReflection Y).continuous.continuousOn,
     mem_image_of_mem _ hpK, -t, hS t ht, (t, ⊥), htK, by simp⟩
   rintro _ ⟨q, hq, rfl⟩
-  refine ⟨(hKU hq).1, fun h ↦ (hKU hq).2 ⟨?_, ?_⟩⟩
-  · rw [verticalPart_preimage_stripReflection]
-    exact h.1
-  · simpa using h.2
+  refine ⟨(hKU hq).1, fun h ↦ (hKU hq).2 ?_⟩
+  rwa [verticalColumn_preimage_stripReflection]
 
 private theorem side_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
     (hS : ∀ t ∈ S, -t ∈ S') (hS' : ∀ t ∈ S', -t ∈ S) :
@@ -294,15 +299,27 @@ theorem IsVerticalRegion.preimage_stripReflection (hU : IsVerticalRegion U) :
     rw [leftSide_preimage_stripReflection, rightSide_preimage_stripReflection]
     exact (hU.disjoint_sides (-x)).symm.preimage _
 
-/-! A horizontal translation preserving the region preserves its right and left parts. -/
+/-! A horizontal translation preserving the region preserves its vertical, right and left parts. -/
+
+omit [TopologicalSpace Y] [OrderBot Y] in
+/-- A horizontal translation that preserves the region preserves its vertical part. -/
+theorem mk_add_mem_verticalPart_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) :
+    (p.1 + a, p.2) ∈ verticalPart U ↔ p ∈ verticalPart U :=
+  forall₂_congr fun y _ ↦ hUa (p.1, y)
+
+omit [TopologicalSpace Y] [OrderBot Y] in
+/-- A horizontal translation by `a` that preserves the region maps its column at `x` onto its column
+at `x + a`. -/
+theorem mk_add_mem_verticalColumn_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) :
+    (p.1 + a, p.2) ∈ verticalColumn U (x + a) ↔ p ∈ verticalColumn U x :=
+  and_congr (mk_add_mem_verticalPart_iff hUa) (add_left_inj a)
 
 omit [TopologicalSpace Y] [OrderBot Y] in
 private theorem image_add_diff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
     {K : Set (ℝ × Y)} (hKU : K ⊆ U \ verticalColumn U x) :
     (fun q : ℝ × Y ↦ (q.1 + a, q.2)) '' K ⊆ U \ verticalColumn U (x + a) := by
   rintro _ ⟨q, hq, rfl⟩
-  refine ⟨(hUa q).2 (hKU hq).1, fun h ↦ (hKU hq).2 ⟨fun y hy ↦ ?_, add_right_cancel h.2⟩⟩
-  exact (hUa (q.1, y)).1 (h.1 y hy)
+  exact ⟨(hUa q).2 (hKU hq).1, fun h ↦ (hKU hq).2 ((mk_add_mem_verticalColumn_iff hUa).1 h)⟩
 
 private theorem mk_add_mem_side (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) {S S' : Set ℝ}
     (hS : ∀ t ∈ S, t + a ∈ S') (hp : p ∈ side U x S) : (p.1 + a, p.2) ∈ side U (x + a) S' := by
@@ -313,7 +330,7 @@ private theorem mk_add_mem_side (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U �
 private theorem mk_add_mem_rightPart (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
     (hp : p ∈ rightPart U) : (p.1 + a, p.2) ∈ rightPart U := by
   obtain ⟨hpU, hpV, c, hc, h⟩ := hp
-  refine ⟨(hUa p).2 hpU, fun hV ↦ hpV fun y hy ↦ (hUa (p.1, y)).1 (hV y hy), c + a,
+  refine ⟨(hUa p).2 hpU, fun hV ↦ hpV ((mk_add_mem_verticalPart_iff hUa).1 hV), c + a,
     mk_add_mem_side hUa (fun _ ht ↦ add_lt_add_left ht a) hc, fun x hx ↦ ?_⟩
   have := mk_add_mem_side (S' := Ioi (x - a + a)) hUa (fun _ ht ↦ add_lt_add_left ht a)
     (h (x - a) (by linarith))

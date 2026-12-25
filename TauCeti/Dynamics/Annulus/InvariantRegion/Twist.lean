@@ -9,22 +9,26 @@ public import TauCeti.Dynamics.Annulus.InvariantRegion.Verticals
 public import TauCeti.Dynamics.TwistMap.DeviatesRight
 import Mathlib.Topology.Algebra.Group.Order
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Order.Hom.OrdConnected
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
 # Regions of the strip invariant under a map deviating the verticals
 
-Let `F` be a homeomorphism of the strip `ℝ × Y` that deviates the verticals to the right
-(`TauCeti.DeviatesRight`), and let `U` be a region with separating verticals
-(`TauCeti.IsVerticalRegion`) with `F⁻¹(U) = U`. This file proves the central step of A. Fathi's
-proof of Birkhoff's theorem on invariant regions: `F` maps the right part of `U` into its own
-interior (`TauCeti.DeviatesRight.mapsTo_rightPart_interior`), and `F⁻¹` does the same for the left
-part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). It also proves that if `U` has neither
-a right nor a left part, so that `U` is the region below the graph of a function, then this function
-is upper semicontinuous: a jump would produce a vertical segment of the frontier of `U` all of whose
-images are frontier points, but the images of the neighbouring verticals pass above it
-(`TauCeti.DeviatesRight.eventually_notMem`).
+Let `F` be a homeomorphism of the strip `ℝ × Y`, where `Y` is an interval of `ℝ` with a least
+element, that deviates the verticals to the right (`TauCeti.DeviatesRight`), and let `U` be a region
+with separating verticals (`TauCeti.IsVerticalRegion`) with `F⁻¹(U) = U`. This file proves the
+central step of A. Fathi's proof of Birkhoff's theorem on invariant regions: `F` maps the right part
+of `U` into its own interior (`TauCeti.DeviatesRight.mapsTo_rightPart_interior`), and `F⁻¹` does the
+same for the left part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). It also proves that
+if `U` has neither a right nor a left part, so that `U` is the region below the graph of a function,
+then this function is upper semicontinuous: a jump would produce a vertical segment of the frontier
+of `U` all of whose images are frontier points, but the images of the neighbouring verticals pass
+above it (`TauCeti.DeviatesRight.eventually_notMem`).
+
+As in `TauCeti.Dynamics.Annulus.InvariantRegion.Verticals`, the interval is a linear order `Y` with
+its order topology and an order embedding `j : Y ↪o ℝ` with order-connected range.
 
 ## References
 
@@ -107,17 +111,11 @@ variable (hF : DeviatesRight F) (hU : IsVerticalRegion U) (hj : (range j).OrdCon
   (hFU : ∀ p, F p ∈ U ↔ p ∈ U)
 
 omit [OrderTopology Y] [OrderBot Y] [LinearOrder Y] in
-private theorem symm_apply_mem_iff (hFU : ∀ p, F p ∈ U ↔ p ∈ U) (p : ℝ × Y) :
-    F.symm p ∈ U ↔ p ∈ U := by
-  rw [← hFU, F.apply_symm_apply]
-
-omit [OrderTopology Y] [OrderBot Y] [LinearOrder Y] in
 /-- The reflected region is invariant under the reflected inverse. -/
 private theorem reflected_apply_mem_iff (hFU : ∀ p, F p ∈ U ↔ p ∈ U) (p : ℝ × Y) :
     (stripReflection Y).trans (F.symm.trans (stripReflection Y)) p ∈ stripReflection Y ⁻¹' U ↔
       p ∈ stripReflection Y ⁻¹' U := by
-  rw [mem_preimage, mem_preimage, ← symm_apply_mem_iff hFU (stripReflection Y p)]
-  simp
+  simpa using F.toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hFU (stripReflection Y p)
 
 include hF hU hj hFU
 
@@ -131,7 +129,8 @@ theorem apply_notMem_verticalPart_of_mem_rightPart (hp : p ∈ rightPart U) :
   -- goes to the left from the bottom line, so it cannot enter the right part.
   refine arc_notMem_rightPart hU hj (β := fun y ↦ F.symm ((F p).1, y)) (by fun_prop)
     (hF.strictAnti_fst_symm_apply (F p).1) (hF.snd_symm_apply_bot _) (w := (F p).2)
-    (fun y hy ↦ (symm_apply_mem_iff hFU _).2 (mem_verticalPart_iff.1 hFp y hy)) ?_
+    (fun y hy ↦ (F.toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hFU _).2
+      (mem_verticalPart_iff.1 hFp y hy)) ?_
   simpa using hp
 
 /-- **The left part is not mapped into the vertical part by the inverse**, the mirror image of
@@ -225,9 +224,10 @@ theorem mapsTo_symm_leftPart_interior [NoMaxOrder Y] :
   simpa using h
 
 omit hU in
-/-- **No jump from the left.** Suppose that `U` is the region below a graph, that is, equal to its
-vertical part. If `(x₀, y₀)` is outside `U` and `y₀ < y`, then `(x, y)` is outside `U` for every `x`
-close enough to `x₀` on its left. -/
+/-- **No jump from the left.** Let `F` deviate the verticals to the right, and let `U` be a set with
+`F p ∈ U ↔ p ∈ U` that is the region below a graph, that is, equal to its vertical part. If
+`(x₀, y₀)` is outside `U` and `y₀ < y`, then `(x, y)` is outside `U` for every `x` close enough to
+`x₀` on its left. -/
 theorem eventually_nhdsLT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝[<] x₀, (x, y) ∉ U := by
   have := j.denselyOrdered_of_ordConnected hj
@@ -253,7 +253,9 @@ theorem eventually_nhdsLT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀
 
 omit hU in
 /-- **No jump from the right**, the mirror image of
-`TauCeti.DeviatesRight.eventually_nhdsLT_notMem`. -/
+`TauCeti.DeviatesRight.eventually_nhdsLT_notMem`. Let `F` deviate the verticals to the right, and
+let `U` be a set with `F p ∈ U ↔ p ∈ U` that is equal to its vertical part. If `(x₀, y₀)` is outside
+`U` and `y₀ < y`, then `(x, y)` is outside `U` for every `x` close enough to `x₀` on its right. -/
 theorem eventually_nhdsGT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝[>] x₀, (x, y) ∉ U := by
   have h := hF.symm_conj_stripReflection.eventually_nhdsLT_notMem hj (reflected_apply_mem_iff hFU)
@@ -264,8 +266,9 @@ theorem eventually_nhdsGT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀
   simpa using hx
 
 omit hU in
-/-- **Upper semicontinuity.** If `U` is equal to its vertical part, `(x₀, y₀)` is outside `U` and
-`y₀ < y`, then `(x, y)` is outside `U` for every `x` close enough to `x₀`. -/
+/-- **Upper semicontinuity.** Let `F` deviate the verticals to the right, and let `U` be a set with
+`F p ∈ U ↔ p ∈ U` that is equal to its vertical part. If `(x₀, y₀)` is outside `U` and `y₀ < y`,
+then `(x, y)` is outside `U` for every `x` close enough to `x₀`. -/
 theorem eventually_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝 x₀, (x, y) ∉ U := by
   rw [← nhdsLT_sup_nhdsGE, ← insert_Ioi, nhdsWithin_insert]

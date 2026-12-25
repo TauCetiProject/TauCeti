@@ -21,18 +21,25 @@ arc along which it decreases (`TauCeti.DeviatesRight`). This is the topological 
 A. Fathi's proof of Birkhoff's theorem on invariant regions, for a strip which need not have an
 upper boundary line.
 
+The definition and the results about a given `F` with `TauCeti.DeviatesRight F` are for every linear
+order `Y` with a least element. The two criteria, `TauCeti.deviatesRight_of_strictMono` and
+`TauCeti.deviatesRight_symm_of_strictAnti`, need `Y` to be an interval of `ℝ`: as in
+`TauCeti.Dynamics.Annulus.Sides`, this is a linear order `Y` with its order topology and an order
+embedding `j : Y ↪o ℝ` with order-connected range.
+
 ## Main definitions
 
 * `TauCeti.DeviatesRight F`: `F` deviates the verticals to the right.
 
 ## Main results
 
-* `TauCeti.deviatesRight_of_strictMono`: for a homeomorphism commuting with a nonzero deck
-  translation `(x, y) ↦ (x + ℓ, y)` and preserving the bottom line, the condition on `F⁻¹` follows
-  from the condition on `F`.
-* `TauCeti.deviatesRight_symm_of_strictAnti`: for a homeomorphism `F` commuting with a nonzero deck
-  translation and preserving the bottom line, if the first coordinate decreases along the images of
-  the verticals under `F`, then `F⁻¹` deviates them to the right.
+* `TauCeti.deviatesRight_of_strictMono`: if `Y` is an interval of `ℝ`, then for a homeomorphism
+  commuting with a nonzero deck translation `(x, y) ↦ (x + ℓ, y)` and preserving the bottom line,
+  the condition on `F⁻¹` follows from the condition on `F`.
+* `TauCeti.deviatesRight_symm_of_strictAnti`: if `Y` is an interval of `ℝ`, then for a homeomorphism
+  `F` commuting with a nonzero deck translation and preserving the bottom line, if the first
+  coordinate decreases along the images of the verticals under `F`, then `F⁻¹` deviates them to the
+  right.
 * `TauCeti.DeviatesRight.symm_conj_stripReflection`: conjugating `F⁻¹` by the reflection gives a
   homeomorphism that deviates the verticals to the right again.
 * `TauCeti.DeviatesRight.snd_lt_snd`: where the images of two verticals meet a common vertical, the
@@ -120,9 +127,11 @@ private theorem fst_symm_apply_lt_of_strictMono (hℓ : ℓ ≠ 0)
   refine key t (F.symm (t, y)).2 ht.2 ?_
   rw [← htu, Prod.mk.eta, F.apply_symm_apply]
 
-/-- For a homeomorphism of the strip commuting with a nonzero deck translation and preserving the
+/-- Let `Y` be an interval of `ℝ`, given by an order embedding `j : Y ↪o ℝ` with order-connected
+range. For a homeomorphism of the strip commuting with a nonzero deck translation and preserving the
 bottom line, it suffices that the first coordinate increases along the image of every vertical: then
-it decreases along the images of the verticals under the inverse. -/
+it decreases along the images of the verticals under the inverse, so that the homeomorphism deviates
+the verticals to the right. -/
 theorem deviatesRight_of_strictMono (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
     (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
     (hbot : ∀ x, (F (x, ⊥)).2 = ⊥) (hmono : ∀ x, StrictMono fun y ↦ (F (x, y)).1) :
@@ -150,7 +159,8 @@ theorem deviatesRight_of_strictMono (hj : (range j).OrdConnected) (hℓ : ℓ �
     hg.continuousOn ⟨hle, (hlt y₂ (hy₁.trans hy)).le⟩
   exact (hz.2.trans_lt hy).ne (hinj h)
 
-/-- For a homeomorphism `F` of the strip commuting with a nonzero deck translation and preserving
+/-- Let `Y` be an interval of `ℝ`, given by an order embedding `j : Y ↪o ℝ` with order-connected
+range. For a homeomorphism `F` of the strip commuting with a nonzero deck translation and preserving
 the bottom line, if the first coordinate decreases along the image of every vertical under `F`, then
 `F⁻¹` deviates the verticals to the right. -/
 theorem deviatesRight_symm_of_strictAnti (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)

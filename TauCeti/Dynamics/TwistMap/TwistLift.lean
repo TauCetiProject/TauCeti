@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.TwistMap.DeviatesRight
 public import TauCeti.Topology.Instances.AddCircle.Annulus
-import TauCeti.Dynamics.TwistMap.DeviatesRight
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -43,6 +43,8 @@ the strip is empty.
   `TauCeti.IsTwistLift.image_annulusHomeomorphOfLift_eq_right`). The general facts about
   homeomorphisms of the strip commuting with the deck translation are in
   `TauCeti.Topology.Instances.AddCircle.Annulus`.
+* `TauCeti.IsTwistLift.deviatesRight`: for `ℓ ≠ 0` and `a ≤ b`, a positive twist lift deviates the
+  verticals to the right (`TauCeti.DeviatesRight`).
 * `TauCeti.IsTwistLift.strictAnti_fst_symm_apply`: for `ℓ ≠ 0`, the inverse of a positive twist
   lift twists negatively, and `TauCeti.isTwistLift_symm_iff`: for `ℓ ≠ 0`, a homeomorphism is a
   negative twist lift exactly when its inverse is a positive one.
@@ -134,6 +136,15 @@ theorem snd_symm_apply_of_mem_boundary (hℓ : ℓ ≠ 0) {y : Icc a b}
     (hy : (y : ℝ) = a ∨ (y : ℝ) = b) (x : ℝ) : (F.symm (x, y)).2 = y :=
   snd_symm_apply_of_mapsTo_line hℓ hF.apply_add_period (hF.snd_apply_of_mem_boundary hy) x
 
+/-- For a nonzero period and `a ≤ b`, a positive twist lift deviates the verticals of the strip
+`ℝ × [a, b]` to the right. For a negative twist lift `F`, apply this to `F⁻¹`, which is a positive
+one (`TauCeti.isTwistLift_symm_iff`). -/
+theorem deviatesRight [Fact (a ≤ b)] (hℓ : ℓ ≠ 0) : DeviatesRight F :=
+  deviatesRight_of_strictMono (j := OrderEmbedding.subtype _)
+    (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Icc) hℓ
+    hF.apply_add_period (hF.snd_apply_of_mem_boundary (y := ⊥) (Or.inl (Set.Icc.coe_bot a b)))
+    hF.strictMono_fst_apply
+
 /-- **The inverse of a positive twist lift twists negatively**: for a nonzero period, the first
 coordinate of `F⁻¹` is strictly decreasing on every vertical. Together with the deck and boundary
 properties of `F⁻¹`, this makes `F⁻¹` a negative twist lift (`TauCeti.isTwistLift_symm_iff`). -/
@@ -143,10 +154,7 @@ theorem strictAnti_fst_symm_apply (hℓ : ℓ ≠ 0) (x : ℝ) :
   · intro y
     exact h.elim y
   have : Fact (a ≤ b) := ⟨hy₀.1.trans hy₀.2⟩
-  exact (deviatesRight_of_strictMono (j := OrderEmbedding.subtype _)
-    (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Icc) hℓ
-    hF.apply_add_period (hF.snd_apply_of_mem_boundary (y := ⊥) (Or.inl (Set.Icc.coe_bot a b)))
-    hF.strictMono_fst_apply).strictAnti_fst_symm_apply x
+  exact (hF.deviatesRight hℓ).strictAnti_fst_symm_apply x
 
 /-- Composing a twist lift with a deck translation gives a twist lift. -/
 theorem trans_stripDeck (m : ℤ) : IsTwistLift ℓ (F.trans (stripDeck ℓ m (Icc a b))) where
