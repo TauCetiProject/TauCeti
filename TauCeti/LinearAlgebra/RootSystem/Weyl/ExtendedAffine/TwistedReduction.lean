@@ -106,10 +106,8 @@ theorem corootForm_apply_sub_self_le {ι R M N : Type*} [Fintype ι] [Field R] [
     P.CorootForm ((g.val * P.coweightAffineHom δ) p - p) ((g.val * P.coweightAffineHom δ) p - p) ≤
       P.CorootForm ((g.val * P.coweightAffineHom δ) x - x)
         ((g.val * P.coweightAffineHom δ) x - x) := by
-  -- The coroot form of `P` is by definition the root form of `P.flip`.
-  have hnonneg (y : N) : 0 ≤ P.CorootForm y y := (P.flip.rootForm_self_sum_of_squares y).nonneg
   simpa using apply_vsub_self_le_of_linear_apply_vsub_eq (Q := P.CorootForm.toQuadraticMap)
-    (h := (g.val * P.coweightAffineHom δ).toAffineMap) (by simpa using hnonneg)
+    (h := (g.val * P.coweightAffineHom δ).toAffineMap) (by simpa using P.zero_le_corootForm)
     (fun y ↦ by simpa using corootForm_linear_mul_coweightAffineHom g δ y y) (p := p)
     (by simpa using hp) x
 
@@ -205,7 +203,7 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
       by_contra! h
       rw [hroot, hroot] at hk
       linarith [h.1, h.2]
-    refine ⟨_, hg.conj k hle, ?_⟩
+    refine ⟨_, hg.conj k (by simpa only [σ, MulEquiv.coe_toMonoidHom] using hle), ?_⟩
     simp [σ, mul_assoc]
   -- The coroots and the coroot form are by definition the roots and the root form of `P.flip`.
   obtain ⟨_, ⟨g, hg, rfl⟩, p, hp, hgp⟩ := exists_mem_polyhedron_linear_apply_sub_eq
@@ -237,7 +235,9 @@ theorem exists_isStraight_linear_apply_sub_eq (hδ : δ ∈ b.basedAut) {f : P.e
       ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
         ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p := by
   obtain ⟨g, hfg, hg⟩ := b.exists_twistedReduces_linear_apply_sub_eq hδ f
-  have hσ f := (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le
+  have hσ f : b.extendedAffineLength ((P.conjExtendedAffineWeylGroup δ).toMonoidHom f) ≤
+      b.extendedAffineLength f := by
+    rw [MulEquiv.coe_toMonoidHom, b.extendedAffineLength_conjExtendedAffineWeylGroup hδ]
   exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le hσ hfg,
     hf.of_twistedReduces b.extendedAffineLength_mul_le hσ hfg, hg⟩
 
