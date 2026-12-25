@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
 
 /-!
@@ -17,7 +18,7 @@ sheaf of `e` is the pullback of the relative differentials along `e`:
 `C_e ≅ e^* Ω_{X/R}`.
 
 The statement is proved for any closed immersion `i : Y ⟶ X` whose composite with the structure
-morphism is an isomorphism, so `Y` need not be literally `Spec R`.
+morphism is étale, for instance an isomorphism, so `Y` need not be literally `Spec R`.
 
 For the identity section of a group scheme this identifies the conormal sheaf of the unit with
 the cotangent space `e^* Ω_{G/R}` at the unit. Together with
@@ -27,21 +28,21 @@ the conormal sheaf of the diagonal is `π^* e^* Ω_{G/R}` for the structure morp
 conormal sheaf of the diagonal is `Ω_{G/R}`, this is the description of the differentials of a
 group scheme by invariant differentials; that last identification is not proved here.
 
-The closed subscheme cut out by `e` maps isomorphically to `Spec R`, so it is smooth over `R`
-with vanishing differentials. Its conormal sequence
-`C_e ⟶ e^* Ω_{X/R} ⟶ Ω_{Spec R/R} ⟶ 0`
+The closed subscheme `Z` cut out by `e` maps isomorphically, so étale, to `Spec R`; hence it is
+smooth over `R` with vanishing differentials. Its conormal sequence
+`C_e ⟶ e^* Ω_{X/R} ⟶ Ω_{Z/R} ⟶ 0`
 (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_conormalSequence`) is therefore short exact
 with last term zero, so its first map is an isomorphism. The vanishing of the differentials is
-`TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified`, since an
-isomorphism is formally unramified.
+`TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified`, since an étale
+morphism is formally unramified.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIso_conormalMap`: the conormal map of an ideal sheaf
-  whose closed subscheme maps isomorphically to `Spec R` is an isomorphism.
+  whose closed subscheme is étale over `Spec R` is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_conormalMap`: the conormal map `C_i ⟶ i^* Ω_{X/R}` of a
-  closed immersion `i` (`AlgebraicGeometry.Scheme.Hom.conormalMap`) is an isomorphism for
-  sections.
+  closed immersion `i` (`AlgebraicGeometry.Scheme.Hom.conormalMap`) is an isomorphism when `Y` is
+  étale over `Spec R`, for instance for sections.
 
 ## References
 
@@ -63,10 +64,11 @@ variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
 namespace IdealSheafData
 
-/-- **The conormal map of a section is an isomorphism.** If the closed subscheme cut out by an
-ideal sheaf `I` on `X` maps isomorphically to `Spec R`, as for the ideal sheaf of a section of
-`X ⟶ Spec R`, then the conormal map `I/I² ⟶ i^* Ω_{X/R}` is an isomorphism. -/
-instance isIso_conormalMap (I : X.IdealSheafData) [IsIso (I.subscheme ↘ Spec (.of R))] :
+/-- **The conormal map of an étale closed subscheme is an isomorphism.** If the closed subscheme
+cut out by an ideal sheaf `I` on `X` is étale over `Spec R`, for instance if it maps isomorphically
+to `Spec R` as for the ideal sheaf of a section of `X ⟶ Spec R`, then the conormal map
+`I/I² ⟶ i^* Ω_{X/R}` is an isomorphism. -/
+instance isIso_conormalMap (I : X.IdealSheafData) [Etale (I.subscheme ↘ Spec (.of R))] :
     IsIso (I.conormalMap R) :=
   (I.shortExact_conormalSequence R).isIso_f_iff.mpr
     (TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified R I.subscheme)
@@ -78,12 +80,15 @@ namespace Hom
 variable {Y : Scheme.{u}} (i : Y ⟶ X) [IsClosedImmersion i]
 
 /-- **The conormal sheaf of a section.** Let `i : Y ⟶ X` be a closed immersion such that
-`Y ⟶ X ⟶ Spec R` is an isomorphism, for instance a section of `X ⟶ Spec R` which is a closed
-immersion. Then the conormal map is an isomorphism `C_i ≅ i^* Ω_{X/R}`: the conormal sheaf of `i`
-is the pullback of the relative differentials. -/
-theorem isIso_conormalMap (h : IsIso (i ≫ X ↘ Spec (.of R))) : IsIso (i.conormalMap R) := by
-  have : IsIso (i.ker.subscheme ↘ Spec (.of R)) := by
-    rw [IdealSheafData.over_eq_subschemeι_comp]; exact i.isIso_ker_subschemeι_comp_of_isIso h
+`Y ⟶ X ⟶ Spec R` is étale, for instance an isomorphism as for a section of `X ⟶ Spec R` which is
+a closed immersion. Then the conormal map is an isomorphism `C_i ≅ i^* Ω_{X/R}`: the conormal
+sheaf of `i` is the pullback of the relative differentials. -/
+theorem isIso_conormalMap [Etale (i ≫ X ↘ Spec (.of R))] : IsIso (i.conormalMap R) := by
+  -- `V(ker i) ⟶ Spec R` is `(V(ker i) ≅ Y) ⟶ X ⟶ Spec R`, an isomorphism followed by an étale map.
+  have : Etale (i.ker.subscheme ↘ Spec (.of R)) := by
+    rw [IdealSheafData.over_eq_subschemeι_comp, ← IsIso.inv_hom_id_assoc i.toImage
+      (i.ker.subschemeι ≫ _), ← Category.assoc i.toImage, ← imageι, i.toImage_imageι]
+    infer_instance
   have := i.ker.isIso_conormalMap R
   rw [conormalMap_def]
   -- Every factor but the pulled-back conormal map of the ideal sheaf is an isomorphism; the

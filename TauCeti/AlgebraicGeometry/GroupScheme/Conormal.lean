@@ -82,13 +82,17 @@ def conormalDiagonalIsoPullbackPullbackRelativeDifferentials (R : Type u) [CommR
   have : Flat (X.asOver (Spec (.of R))).hom := inferInstanceAs (Flat (X ↘ Spec (.of R)))
   -- The identity section is a section: its composite with the structure morphism is the
   -- structure morphism of the terminal object `𝟙_ (Over (Spec R))`, the identity.
-  have hη : IsIso (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)) := by
+  have : IsIso (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)) := by
     rw [← OverClass.asOver_hom, Over.w, Over.tensorUnit_hom]
     -- This `𝟙` carries the category instance of the base of `Over`, as for `Flat` above, so
     -- instance search does not find `IsIso`; `IsIso.id` unifies up to that unfolding.
     exact IsIso.id _
+  -- `isIso_conormalMap` reads the structure morphism of the source of `η.left` as that of
+  -- `(X.asOver _).left`, which instance search does not unfold to `X ↘ Spec R`.
+  have : Etale (η[X.asOver (Spec (.of R))].left ≫ (X.asOver (Spec (.of R))).left ↘ Spec (.of R)) :=
+    inferInstanceAs (Etale (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)))
   have : IsIso (η[X.asOver (Spec (.of R))].left.conormalMap R) :=
-    η[X.asOver (Spec (.of R))].left.isIso_conormalMap R hη
+    η[X.asOver (Spec (.of R))].left.isIso_conormalMap R
   -- `(asIso _ :)` is elaborated, like the instance above, in the category of sheaves of modules
   -- containing the source of `conormalMap`, rather than in the `Scheme.Modules` expected here.
   conormalDiagonalIsoPullbackOne (X.asOver (Spec (.of R))) ≪≫
