@@ -46,7 +46,11 @@ the statements for general time sets take a function `f'` with
 `Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))` on `(a, b]`. In a densely ordered time set one can
 take `f' = f.leftLim` for a càdlàg path `f`. The statements in the namespace `BoundedVariationOn`
 are for that case: they assume in addition that the order is dense, that its closed intervals are
-compact and that the measurable sets are the Borel sets, as the Stieltjes measure of a path does.
+compact and that the measurable sets are the Borel sets, as the finite-horizon Stieltjes measure
+`BoundedVariationOn.vectorMeasureIcc` does. On a time set with gaps, the statements for general
+vector measures can be applied to the Stieltjes measure `BoundedVariationOn.stieltjesMeasure` of a
+right-continuous path, whose values on the cells are given by
+`BoundedVariationOn.stieltjesMeasure_Ioc`.
 
 The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a
 grid point. On the real line, this holds as soon as the mesh tends to `0`.
@@ -57,8 +61,8 @@ PR #66272, on limits of sums along grids of a càdlàg path.
 
 ## Main results
 
-* `MeasureTheory.VectorMeasure.integrableOn_Ioc_of_tendsto_atTop_Iio`: integrability of the left
-  values.
+* `MeasureTheory.VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop`: integrability of the
+  left values.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_Ioc` and
   `MeasureTheory.VectorMeasure.tendsto_sum_left_Ioc`: convergence of the sums for a vector measure.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_sub`: convergence of the
@@ -171,20 +175,20 @@ variable [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X] [OpensMeasur
 
 /-- **The left values of a bounded function are integrable** on `(a, b]` against every vector
 measure with finite variation there. -/
-theorem integrableOn_Ioc_of_tendsto_atTop_Iio [SecondCountableTopology X]
+theorem integrableOn_Ioc_of_tendsto_coe_Iio_atTop [SecondCountableTopology X]
     (hμ : μ.variation (Ioc a b) ≠ ∞) (hf : Bornology.IsBounded (f '' Icc a b))
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
     μ.IntegrableOn f' (Ioc a b) := by
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hf
   have hmeas : AEStronglyMeasurable f' (μ.variation.restrict (Ioc a b)) :=
     (aestronglyMeasurable_indicator_iff measurableSet_Ioc).1
-      (TauCeti.isLeftContinuous_indicator_Ioc_of_tendsto_atTop_Iio
+      (TauCeti.isLeftContinuous_indicator_Ioc_of_tendsto_coe_Iio_atTop
         hf').stronglyMeasurable.aestronglyMeasurable
   unfold VectorMeasure.IntegrableOn VectorMeasure.Integrable
   rw [variation_restrict measurableSet_Ioc]
   exact MeasureTheory.IntegrableOn.of_bound hμ.lt_top hmeas C <|
     (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦
-      TauCeti.norm_le_of_tendsto_atTop_Iio hs.1 (hf' s hs)
+      TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hf' s hs)
         fun x hx ↦ hC _ (mem_image_of_mem f ⟨hx.1, hx.2.le.trans hs.2⟩)
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -232,7 +236,7 @@ theorem tendstoUniformlyOn_sum_left_min_Ioc
   have hν : ν.variation = μ.variation.restrict (Ioc a b) := variation_restrict measurableSet_Ioc
   have : IsFiniteMeasure ν.variation := hν ▸ isFiniteMeasure_restrict.2 hμ
   have hmem : ∀ᵐ s ∂ν.variation, s ∈ Ioc a b := hν ▸ ae_restrict_mem measurableSet_Ioc
-  have hint : ν.Integrable f' := integrableOn_Ioc_of_tendsto_atTop_Iio hμ hf hf'
+  have hint : ν.Integrable f' := integrableOn_Ioc_of_tendsto_coe_Iio_atTop hμ hf hf'
   have hstep (k : κ) : ν.Integrable (leftStepSum f (τ k) (n k)) :=
     ⟨(stronglyMeasurable_leftStepSum f (τ k) (n k)).aestronglyMeasurable, .of_bounded
       (hmem.mono fun s hs ↦ norm_leftStepSum_le hC (hτ k) (h₀ k) (hn k) hs)⟩
@@ -295,9 +299,9 @@ bounded variation on `[a, b]`. -/
 theorem integrable_leftLim_vectorMeasureIcc (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
     (hy : IsCadlag y) : (hg.vectorMeasureIcc hab).Integrable y.leftLim := by
   rw [← hg.vectorMeasureIcc_restrict hab]
-  exact VectorMeasure.integrableOn_Ioc_of_tendsto_atTop_Iio (measure_ne_top _ _)
+  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _)
     (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s)
+    fun s _ ↦ hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s)
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {l : Filter κ}
@@ -319,7 +323,7 @@ theorem tendstoUniformlyOn_setIntegral_leftLim_of_tendsto_eVariationOn
     (.of_forall fun k ↦ ((hg k).integrable_leftLim_vectorMeasureIcc hab hy).integrableOn)
     (hh.integrable_leftLim_vectorMeasureIcc hab hy).integrableOn
     (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 fun s hs ↦
-      TauCeti.norm_le_of_tendsto_atTop_Iio hs.1 (hy.tendsto_atTop_Iio_leftLim (.of_dense s))
+      TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s))
         fun x hx ↦ hC _ (mem_image_of_mem y ⟨hx.1, hx.2.le.trans hs.2⟩)⟩)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun k ↦ ?_)
@@ -343,7 +347,7 @@ theorem tendstoUniformlyOn_sum_left_min_sub (hg : BoundedVariationOn g (Icc a b)
       (fun t ↦ ∫ᵛ s in Ioc a t, y.leftLim s ∂[B; hg.vectorMeasureIcc hab]) l (Icc a b) := by
   refine VectorMeasure.tendstoUniformlyOn_sum_left_min_sub (fun c d hac hcd hdb ↦ ?_)
     (measure_ne_top _ _) (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    (fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s)) hτ h₀ hn hfine
+    (fun s _ ↦ hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s)) hτ h₀ hn hfine
   have hc : c ∈ Icc a b := ⟨hac, hcd.trans hdb⟩
   have hd : d ∈ Icc a b := ⟨hac.trans hcd, hdb⟩
   exact hg.vectorMeasureIcc_Ioc hab (hgr c hc) (hgr d hd) hc hd hcd
