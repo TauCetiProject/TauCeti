@@ -35,13 +35,9 @@ orientation API enters, its quarter turn `Complex.rightAngleRotation` being mult
 `I`), and pairing `g z` against `e` and against `e * I` recovers `g z` as `e * z` in the first case
 and as `e * conj z` in the second — the alternative being fixed once, by `f`, and not per point.
 
-That argument is adapted from the proof of
-`TauCeti.exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj` and its `private` scaffolding
-(`real_inner_eq`, `im_conj_mul`, `exists_orthonormal_pair_real_inner_map_eq`,
-`eq_mul_I_or_eq_neg_mul_I`) in
-`TauCeti/Analysis/Complex/Conformal/Poincare/Isometry/Classification.lean`, as merged in
-TauCeti#1502; here the unit radius is relaxed to an arbitrary `r > 0` and the hyperbolic
-hypothesis is replaced by the Euclidean one the argument actually used.
+The classification holds for every real `r`: for `r ≤ 0` the disc is empty and there is nothing to
+prove, so the argument above is needed only for `0 < r`. The converse does assume `0 < r`, which
+puts `0` in the disc, so that agreeing there with one of the two maps forces `g 0 = 0`.
 
 ## Main results
 
