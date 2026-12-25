@@ -37,6 +37,8 @@ almost everywhere the trigonometric polynomial `∑ n ∈ s, mFourier n • mFou
 * `MeasureTheory.Integrable.ae_eq_sum_mFourier_smul_mFourierCoeff`: an integrable function with
   finitely many nonzero Fourier coefficients agrees almost everywhere with a trigonometric
   polynomial.
+* `TauCeti.UnitAddTorus.eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero`: a measurable
+  set whose indicator has no Fourier coefficient off `0` is null or conull.
 * `Continuous.eq_of_mFourierCoeff_eq`: continuous functions with the same Fourier coefficients
   are equal.
 * `TauCeti.UnitAddTorus.coeFn_ae_eq_sum_mFourier_smul_mFourierCoeff`: the same for elements of
@@ -110,6 +112,19 @@ theorem exists_mFourierCoeff_ne_zero
 end Continuous
 
 namespace TauCeti.UnitAddTorus
+
+/-- **Null or conull sets by Fourier series.** A measurable subset of the torus whose indicator
+has zero Fourier coefficient at every nonzero frequency is null or conull: the indicator is then
+almost everywhere constant. -/
+theorem eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero {s : Set (UnitAddTorus d)}
+    (hs : MeasurableSet s)
+    (h : ∀ n : d → ℤ, n ≠ 0 → mFourierCoeff (s.indicator fun _ ↦ (1 : ℂ)) n = 0) :
+    Filter.EventuallyEmptyOrUniv s (ae volume) := by
+  have hae := ((integrable_const (1 : ℂ)).indicator hs).ae_eq_sum_mFourier_smul_mFourierCoeff
+    (s := {0}) fun n hn ↦ h n (Finset.notMem_singleton.1 hn)
+  simp only [Finset.sum_singleton, mFourier_zero, one_apply, one_smul] at hae
+  exact .of_indicator_const (Filter.eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, hae⟩)
+    one_ne_zero
 
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
 -- measures on the circle factors, the volume this scope gives (with the fact that it is a
