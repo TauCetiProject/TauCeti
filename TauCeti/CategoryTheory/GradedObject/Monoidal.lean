@@ -78,9 +78,10 @@ facts about these coproducts which are used to compare homology of tensor produc
   `CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`). The identifications of the
   units of two gradings in degree `0` with `𝟙_ C` agree
   (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_tensorUnit₀_hom`).
-* The tensor product of morphisms and the left unitor of the monoidal category of graded objects are
+* The tensor product of morphisms and the unitors of the monoidal category of graded objects are
   those of the namespace `CategoryTheory.GradedObject.Monoidal`
-  (`CategoryTheory.GradedObject.tensorHom_eq`, `CategoryTheory.GradedObject.leftUnitor_eq`).
+  (`CategoryTheory.GradedObject.tensorHom_eq`, `CategoryTheory.GradedObject.leftUnitor_eq`,
+  `CategoryTheory.GradedObject.rightUnitor_eq`).
 -/
 
 public section
@@ -770,6 +771,11 @@ lemma tensorHom_eq {X₁ X₂ Y₁ Y₂ : GradedObject I C} (f : X₁ ⟶ X₂) 
 /-- The left unitor of the monoidal category of graded objects is
 `GradedObject.Monoidal.leftUnitor`, for which the formulas on summands are stated. -/
 lemma leftUnitor_eq (X : GradedObject I C) : λ_ X = Monoidal.leftUnitor X :=
+  rfl
+
+/-- The right unitor of the monoidal category of graded objects is
+`GradedObject.Monoidal.rightUnitor`, for which the formulas on summands are stated. -/
+lemma rightUnitor_eq (X : GradedObject I C) : ρ_ X = Monoidal.rightUnitor X :=
   rfl
 
 end MonoidalCategory

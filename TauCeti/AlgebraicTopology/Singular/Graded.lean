@@ -26,7 +26,8 @@ is needed.
 * `TauCeti.gradedSingularHomology`: the functor `X ↦ H_*(X; R)`.
 * `TauCeti.gradedSingularHomologyπ`: the map `H_*(X; R) ⟶ H_*(X, A; R)` of a pair.
 * `TauCeti.gradedReducedSingularHomology`, `TauCeti.gradedReducedSingularHomologyMap`: the graded
-  object `H_*(X, x₀; R)` and the maps induced by pointed maps.
+  object `H_*(X, x₀; R)` and the maps induced by pointed maps, functorially
+  (`TauCeti.gradedReducedSingularHomologyMap_id`, `TauCeti.gradedReducedSingularHomologyMap_comp`).
 * `TauCeti.gradedReducedSingularHomologyι`: the inclusion `H_*(X, x₀; R) ⟶ H_*(X; R)`.
 
 ## Main results
@@ -81,6 +82,26 @@ abbrev gradedReducedSingularHomologyMap {X Y : Type w} [TopologicalSpace X] [Top
     gradedReducedSingularHomology R X x₀ ⟶ gradedReducedSingularHomology R Y y₀ :=
   fun n ↦ TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom f)
     (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀})) R n
+
+/-- The identity of a pointed space induces the identity on its reduced homology. -/
+@[simp]
+theorem gradedReducedSingularHomologyMap_id {X : Type w} [TopologicalSpace X] (x₀ : X) :
+    gradedReducedSingularHomologyMap R (ContinuousMap.id X) (ContinuousMap.id_apply x₀) = 𝟙 _ := by
+  funext n
+  rw [GradedObject.categoryOfGradedObjects_id, ← TopPair.singularHomologyMap_id]
+  exact congrArg (TopPair.singularHomologyMap · R n) (TopPair.ofSubsetMap_id _)
+
+/-- The map induced on reduced homology by a composite of pointed maps is the composite of the
+induced maps. -/
+@[reassoc]
+theorem gradedReducedSingularHomologyMap_comp {X Y Z : Type w} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {x₀ : X} {y₀ : Y} {z₀ : Z} (f : C(X, Y))
+    (hf : f x₀ = y₀) (g : C(Y, Z)) (hg : g y₀ = z₀) :
+    gradedReducedSingularHomologyMap R (g.comp f) ((congrArg g hf).trans hg) =
+      gradedReducedSingularHomologyMap R f hf ≫ gradedReducedSingularHomologyMap R g hg := by
+  funext n
+  rw [GradedObject.categoryOfGradedObjects_comp, ← TopPair.singularHomologyMap_comp]
+  exact congrArg (TopPair.singularHomologyMap · R n) (TopPair.ofSubsetMap_comp _ _ _ _ _)
 
 end Preadditive
 
