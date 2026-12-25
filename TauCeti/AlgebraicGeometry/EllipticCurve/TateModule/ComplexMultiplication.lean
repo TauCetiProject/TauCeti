@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Endomorphism
+-- The instance through which the results over formally real fields apply to totally real ones.
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.Imprimitivity
 -- Proof-only: the eigenspace of an operator commuting with a representation.
@@ -26,8 +27,6 @@ import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
--- Proof-only: a totally real number field is formally real.
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The Tate module of a curve with complex multiplication is induced
@@ -38,19 +37,20 @@ to a commutative `ℤ_ℓ`-algebra `L`. Let `H ≤ Gal(K / F)` be the subgroup o
 every endomorphism of `W⁄K`. Informally, for a curve with complex multiplication by an order in `T`
 this is `Gal(K / FT)`; that identification is not proved here.
 
-Suppose that `H` has index two, as happens when `F` is totally real and `W` has geometric complex
-multiplication (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`). An
-anti-self-dual endomorphism `u` satisfies `u² = -deg u`. Suppose also that `L` contains a square
-root `μ` of `-deg u` with `2μ` invertible, as it does when `u ≠ 0` and `L` is an algebraically
-closed field of characteristic zero; if `L` is a field without a square root of `-deg u`, then
-`T_ℓ u` has no eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for `±μ`. The
-automorphisms in `H` commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism outside
-`H` sends `u` to its dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two eigenspaces. Hence
-`V` is induced from the action of `H` on either of them
+Suppose that `H` has index two, as happens when `F` is formally real, for instance a totally real
+number field, and `W` has geometric complex multiplication
+(`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`). An anti-self-dual
+endomorphism `u` satisfies `u² = -deg u`. Suppose also that `L` contains a square root `μ` of
+`-deg u` with `2μ` invertible, as it does when `u ≠ 0` and `L` is an algebraically closed field of
+characteristic zero; if `L` is a field without a square root of `-deg u`, then `T_ℓ u` has no
+eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for `±μ`. The automorphisms in `H`
+commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism outside `H` sends `u` to its
+dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two eigenspaces. Hence `V` is induced from
+the action of `H` on either of them
 (`WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`), and each of them is a
 line when `L` is a field (`WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`). In
-particular, the Galois representation of a CM elliptic curve over a totally real field is induced
-from such an eigenline
+particular, the Galois representation of a CM elliptic curve over a formally real field, such as a
+totally real number field, is induced from such an eigenline
 (`WeierstrassCurve.HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`).
 
 ## Main definitions
@@ -63,7 +63,7 @@ from such an eigenline
 * `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: if `μ` in `L` is a square root of
   `-deg u` and `2μ` is a unit, the `±μ`-eigenspaces of `T_ℓ u` are complementary.
 * `WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`: if moreover `L` is a field and the
-  curve is over a separably closed field, each of them is a line.
+  curve is over a separably closed field in which `ℓ` is invertible, each of them is a line.
 * `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_notMem`: the automorphisms outside
   `H` swap the two eigenspaces.
 * `WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`: when `H` has index
@@ -73,7 +73,7 @@ from such an eigenline
   from an eigenline of `T_ℓ (f - f̂)`, for every endomorphism `f` which is not an integer:
 `WeierstrassCurve.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal`
 * In particular, `V` is induced from such an eigenline for a curve with geometric complex
-  multiplication over a totally real number field:
+  multiplication over a formally real field, such as a totally real number field:
   `WeierstrassCurve.HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`
 
 ## References
@@ -245,8 +245,7 @@ theorem nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation
       (Representation.ind (A := (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toSubmodule)
         (Hom.galoisAction K W).ker.subtype
         (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toRepresentation)) := by
-  obtain ⟨σ, hσ⟩ := SetLike.exists_notMem_of_ne_top (Hom.galoisAction K W).ker
-    fun h ↦ by simp [h] at hH
+  obtain ⟨σ, hσ, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp hH
   -- `σ` swaps the two complementary eigenspaces
   refine Subrepresentation.nonempty_equiv_ind_of_isCompl_map (g := σ) hH _ ?_
   rw [toSubmodule_tateModuleEigenspaceSubrepresentation,
@@ -298,20 +297,21 @@ theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFor
     (Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero) two_ne_zero hu hμ hμ0
 
 variable {W} in
-/-- **The Tate module of a CM elliptic curve over a totally real field is induced from an
-eigenline.** Let `W` be an elliptic curve with geometric complex multiplication over a totally real
-number field `F`, and `L` an algebraically closed field of characteristic zero over `ℤ_ℓ`. The
-automorphisms of the separable closure fixing every geometric endomorphism form a subgroup `H` of
-index two, and there are a geometric endomorphism `f` which is not an integer and a square root `μ`
-of `-deg (f - f̂)` in `L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on `L ⊗ T_ℓ W` is a line
-and `L ⊗ T_ℓ W` is induced from the action of `H` on it. By
+/-- **The Tate module of a CM elliptic curve over a formally real field is induced from an
+eigenline.** Let `W` be an elliptic curve with geometric complex multiplication over a formally real
+field `F`, for instance a totally real number field (`NumberField.IsTotallyReal.isFormallyReal`),
+and `L` an algebraically closed field of characteristic zero over `ℤ_ℓ`. The automorphisms of the
+separable closure fixing every geometric endomorphism form a subgroup `H` of index two, and there
+are a geometric endomorphism `f` which is not an integer and a square root `μ` of `-deg (f - f̂)` in
+`L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on `L ⊗ T_ℓ W` is a line and `L ⊗ T_ℓ W` is
+induced from the action of `H` on it. By
 `WeierstrassCurve.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal`
 any `f` which is not an integer will do. Compare Le Hung, §5, where the character of `H` on the line
 is moreover identified with the realisation of an algebraic Hecke character; that is not proved
 here. -/
 theorem HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation
-    [NumberField F] [NumberField.IsTotallyReal F] [DecidableEq (SeparableClosure F)]
-    [CharZero L] [IsAlgClosed L] (hW : W.HasGeometricCM) :
+    [IsFormallyReal F] [DecidableEq (SeparableClosure F)] [CharZero L] [IsAlgClosed L]
+    (hW : W.HasGeometricCM) :
     (Hom.galoisAction (SeparableClosure F) W).ker.index = 2 ∧
       ∃ f : W.GeometricEnd, f ∉ Set.range ((↑) : ℤ → W.GeometricEnd) ∧
         ∃ μ : L, μ * μ = -((f - f.dual).degree : L) ∧

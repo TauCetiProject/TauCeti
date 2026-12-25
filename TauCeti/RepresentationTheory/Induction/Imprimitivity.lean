@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.Basic
+-- Proof-only: the two cosets of a subgroup of index two.
+import TauCeti.GroupTheory.Index.Two
 -- Proof-only: the inclusion of a subrepresentation is an intertwining map.
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -140,15 +142,11 @@ theorem nonempty_equiv_ind_of_isCompl_map (hH : H.index = 2)
           disjoint_self] at h
       simp [hbot, iSupIndep_def]
     · -- the two cosets are those of `1` and `g`
-      have hne : ((1 : G) : G ⧸ H) ≠ g := by simpa [QuotientGroup.eq] using hg
-      refine (iSupIndep_pair hne fun q ↦ ?_).mpr ?_
-      · induction q using QuotientGroup.induction_on with | H s => ?_
-        simp only [QuotientGroup.eq, mul_one, inv_mem_iff]
-        exact or_iff_not_imp_left.mpr fun hs ↦ (Subgroup.mul_mem_iff_of_index_two hH).mpr
-          (iff_of_false (mt inv_mem_iff.mp hs) hg)
-      · rw [W.map_eq_map_of_mk_eq (g' := 1) (QuotientGroup.out_eq' _),
-          W.map_eq_map_of_mk_eq (g' := g) (QuotientGroup.out_eq' _), hone]
-        exact hW.disjoint
+      refine (iSupIndep_pair (TauCeti.mk_ne_mk_one_of_notMem hg).symm
+        (TauCeti.eq_mk_one_or_eq_mk_of_index_two hH hg)).mpr ?_
+      rw [W.map_eq_map_of_mk_eq (g' := 1) (QuotientGroup.out_eq' _),
+        W.map_eq_map_of_mk_eq (g' := g) (QuotientGroup.out_eq' _), hone]
+      exact hW.disjoint
   · exact hone.ge.trans (le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) 1)
   · exact le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g
 

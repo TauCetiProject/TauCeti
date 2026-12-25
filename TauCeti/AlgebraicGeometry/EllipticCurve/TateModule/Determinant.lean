@@ -19,8 +19,9 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 For an elliptic curve over a field `F`, a separably closed extension `K`, and a prime `ℓ`
 invertible in `K`, the determinant of the action of `Gal(K/F)` on `T_ℓ E` is the `ℓ`-adic
 cyclotomic character. The statement uses `LinearMap.det` and is independent of a basis of the
-Tate module or a generator of `ℤ_ℓ(1)`. For an endomorphism `f` of `E`, the determinant of its
-action on `T_ℓ E` is its degree.
+Tate module or a generator of `ℤ_ℓ(1)`. For an endomorphism of an elliptic curve `E` over a
+separably closed field in which `ℓ` is invertible, the determinant of its action on `T_ℓ E` is its
+degree.
 
 The alternating Weil pairing identifies the determinant with the scalar by which an operator
 multiplies the pairing (`WeierstrassCurve.det_eq_of_tateModuleWeilPairing_eq_smul`). This uses the

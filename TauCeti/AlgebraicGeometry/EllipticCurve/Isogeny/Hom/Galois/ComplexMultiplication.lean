@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomorphism
 -- Proof-only: the dual of an endomorphism is its trace minus itself.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
+-- Proof-only: a subgroup is of index two when products of outside elements lie in it.
+import TauCeti.GroupTheory.Index.Two
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
@@ -48,9 +50,11 @@ these identifications are not formalised here.
   every endomorphism or sends every endomorphism to its dual.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_dual_of_notMem_ker`: an automorphism moving some
   endomorphism sends every endomorphism to its dual.
-* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two` and
-  `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`: the automorphisms fixing
-  every endomorphism form a subgroup of index two.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`: if `K / F` is Galois and some endomorphism
+  has its scalar outside `F`, the automorphisms fixing every endomorphism form a subgroup of index
+  two.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`: the same if `K / F` is
+  Galois, `F` is formally real and some endomorphism is not an integer.
 
 ## References
 
@@ -150,9 +154,9 @@ theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (
   obtain ⟨σ₀, hσ₀⟩ := hf
   have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
     hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
-  refine Subgroup.index_eq_two_iff_exists_notMem_and.mpr ⟨σ₀, hσ₀H, fun σ ↦
-    or_iff_not_imp_right.mpr fun hσ ↦ (mem_ker_galoisAction W).mpr fun g ↦ ?_⟩
-  rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hσ₀H,
+  refine Subgroup.index_eq_two_of_mul_mem
+    (fun σ τ hσ hτ ↦ (mem_ker_galoisAction W).mpr fun g ↦ ?_) hσ₀H
+  rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hτ,
     galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
 
 end CharZero
