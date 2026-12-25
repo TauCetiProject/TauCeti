@@ -266,13 +266,11 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
     have hαp : α ^ p = α * α ^ (p - 1) := by rw [← pow_succ', Nat.sub_add_cancel hp.one_le]
     rw [htrans, hroot, hαp]
     ring
-  have hunit : IsUnit (root (cyclotomic (p * m) ℤ)) :=
-    IsUnit.of_pow_eq_one (root_adjoinRoot_cyclotomic_pow_eq_one ℤ (p * m)) hpm
   have hprim : IsPrimitiveRoot (α ^ (p - 1)) (p ^ (m.factorization p + 1)) :=
     hα.pow_of_coprime _
       (((Nat.coprime_self_sub_left hp.one_le).mpr (Nat.coprime_one_left p)).pow_right _)
   rw [hc, mul_pow, ← neg_sub]
-  exact (associated_unit_mul_left _ _ (hunit.pow _)).trans
+  exact (associated_unit_mul_left _ _ ((isUnit_root_adjoinRoot_cyclotomic ℤ (p * m)).pow _)).trans
     ((Associated.refl _).neg_left.pow_pow.trans hprim.associated_sub_one_pow_totient_prime_pow)
 
 variable (B)

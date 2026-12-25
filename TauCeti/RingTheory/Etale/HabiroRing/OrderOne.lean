@@ -7,16 +7,17 @@ module
 
 public import TauCeti.RingTheory.Etale.HabiroRing
 import Mathlib.Algebra.Regular.Pi
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 
@@ -69,6 +70,8 @@ divisible by `ℓ` to the others.
 
 * `TauCeti.arithmeticHabiroRing.taylorOne_q`, `TauCeti.arithmeticHabiroRing.taylorOne_map`: the
   value at `q`, and naturality in `R`.
+* `TauCeti.arithmeticHabiroRing.taylorOne_ofCycloCompletion`: on the image of the classical Habiro
+  ring, `c` is the Taylor expansion at `q = 1`.
 * `TauCeti.arithmeticHabiroRing.not_injective_taylorOne`: `c` is not injective if a prime is
   invertible in `R` and `R` is nonzero.
 * `TauCeti.arithmeticHabiroRing.isRegular_q_pow_sub_one`: `q ^ n - 1` is a nonzerodivisor.
@@ -129,12 +132,38 @@ theorem constantCoeff_taylorOne (f : arithmeticHabiroRing R) :
       (PowerSeries.constantCoeff ((f : TaylorProduct R) 1)) := by
   simp only [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorOne]
 
+/-- On the image of the classical Habiro ring the completion map is the Taylor expansion at
+`q = 1`. -/
+@[simp]
+theorem taylorOne_ofCycloCompletion (x : CycloCompletion ℤ {n | 0 < n}) :
+    taylorOne R (ofCycloCompletion R x) =
+      CycloCompletion.taylorAt (S := {n | 0 < n}) Nat.one_pos (1 : R) (by simp) x := by
+  -- As a map of `ℤ`-algebras, the isomorphism has the same underlying function by definition.
+  let e : AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) R) →ₐ[ℤ] R :=
+    (adjoinRootCyclotomicOneEquiv R PNat.one_coe).toAlgHom.restrictScalars ℤ
+  have he : e (AdjoinRoot.root (cyclotomic ((1 : ℕ+) : ℕ) R)) = 1 :=
+    adjoinRootCyclotomicOneEquiv_root (R := R) PNat.one_coe
+  have h := CycloCompletion.taylorAt_algHom_apply (S := {n | 0 < n}) (1 : ℕ+).pos
+    (aeval_root_cyclotomic ℤ R ((1 : ℕ+) : ℕ)) e x
+  simp only [he] at h
+  rw [taylorOne, RingHom.comp_apply, taylor_apply, coe_ofCycloCompletion_apply]
+  exact h.symm
+
 /-- The normalization `X = q - 1` of the completion map. -/
 @[simp]
 theorem taylorOne_q : taylorOne R (q R) = 1 + PowerSeries.X := by
-  -- `simp` does not rewrite in the coefficient ring `R[X]/(Φ_m)` with `m = ((1 : ℕ+) : ℕ)`.
-  rw [taylorOne, RingHom.comp_apply, taylor_apply, coe_q_apply, map_add, PowerSeries.map_C,
-    PowerSeries.map_X, RingHom.coe_coe, adjoinRootCyclotomicOneEquiv_root, map_one]
+  rw [← ofCycloCompletion_fromPoly_X, taylorOne_ofCycloCompletion,
+    CycloCompletion.taylorAt_fromPoly]
+  simp [add_comm]
+
+variable (R) in
+private theorem taylorOne_q_sub_one : taylorOne R (q R - 1) = PowerSeries.X := by
+  rw [map_sub, taylorOne_q, map_one, add_sub_cancel_left]
+
+variable (R) in
+private theorem isRegular_taylorOne_q_sub_one : IsRegular (taylorOne R (q R - 1)) := by
+  rw [taylorOne_q_sub_one]
+  exact isRegular_iff_mem_nonZeroDivisors.2 MvPowerSeries.X_mem_nonZeroDivisors
 
 /-- The completion map is natural in the étale `ℤ`-algebra. -/
 @[simp]
@@ -188,7 +217,7 @@ theorem isRegular_q_pow_sub_one [Module.IsTorsionFree ℤ R] {n : ℕ} (hn : n �
   intro m
   have hmn : (m * n : ℕ) ≠ 0 := mul_ne_zero m.ne_zero hn
   simpa using PowerSeries.isRegular_C_add_X_pow_sub_one
-    (by rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow])
+    (root_adjoinRoot_cyclotomic_pow_mul_eq_one R m n)
     ((cyclotomic.monic (m : ℕ) R).isRegular_natCast_adjoinRoot hmn) (dvd_mul_left n _)
 
 end FormallyEtale
@@ -318,16 +347,10 @@ theorem q_sub_one_dvd_iff {f : arithmeticHabiroRing R} :
 read off from the component of order `1`. -/
 theorem q_sub_one_pow_dvd_iff {f : arithmeticHabiroRing R} {k : ℕ} :
     (q R - 1) ^ k ∣ f ↔ PowerSeries.X ^ k ∣ taylorOne R f := by
-  refine ⟨fun h ↦ by simpa using map_dvd (taylorOne R) h, fun h ↦ ?_⟩
-  induction k generalizing f with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨g, rfl⟩ := q_sub_one_dvd_iff.2
-      (PowerSeries.X_dvd_iff.1 ((dvd_pow_self _ k.succ_ne_zero).trans h))
-    rw [pow_succ'] at h ⊢
-    refine mul_dvd_mul_left _ (ih ?_)
-    obtain ⟨c, hc⟩ := h
-    exact ⟨c, PowerSeries.X_mul_cancel (by simpa [mul_assoc] using hc)⟩
+  rw [← taylorOne_q_sub_one]
+  refine ⟨fun h ↦ by simpa only [map_pow] using map_dvd (taylorOne R) h,
+    pow_dvd_of_map_pow_dvd (taylorOne R) (isRegular_taylorOne_q_sub_one R) fun g hg ↦ ?_⟩
+  rwa [taylorOne_q_sub_one, PowerSeries.X_dvd_iff, ← q_sub_one_dvd_iff] at hg
 
 /-- For `R` étale over `ℤ`, the kernel of the completion map consists of the elements which are
 divisible by every power of `q - 1`. -/
@@ -374,44 +397,20 @@ theorem quotientSpanQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.E
   rw [Ideal.quotientMap_mk, quotientSpanQSubOneEquiv_mk, quotientSpanQSubOneEquiv_mk, taylorOne_map,
     PowerSeries.constantCoeff_map]
 
-/-- The ring homomorphism from the `(q - 1)`-adic completion of `H_R` to `R⟦X⟧` which extends the
-completion map. -/
-private noncomputable def completionQSubOneHom :
-    AdicCompletion (span {q R - 1}) (arithmeticHabiroRing R) →+* PowerSeries R :=
-  AdicCompletion.liftOfComplete (J := span {PowerSeries.X}) (taylorOne R) <| by
-    simp [Ideal.map_span]
+private theorem map_taylorOne_span_q_sub_one :
+    (span {q R - 1}).map (taylorOne R) = span {PowerSeries.X} := by
+  rw [Ideal.map_span, Set.image_singleton, taylorOne_q_sub_one]
 
-private theorem completionQSubOneHom_algebraMap (f : arithmeticHabiroRing R) :
-    completionQSubOneHom R (algebraMap _ _ f) = taylorOne R f :=
-  AdicCompletion.liftOfComplete_algebraMap _ _ f
-
-private theorem completionQSubOneHom_bijective : Function.Bijective (completionQSubOneHom R) := by
-  let a : AdicCompletion (span {q R - 1}) (arithmeticHabiroRing R) := algebraMap _ _ (q R - 1)
-  have ha : completionQSubOneHom R a = PowerSeries.X := by
-    rw [completionQSubOneHom_algebraMap, map_sub, taylorOne_q, map_one, add_sub_cancel_left]
-  have hfg : (span {q R - 1}).FG := Submodule.fg_span_singleton _
-  have : IsAdicComplete (span {a}) (AdicCompletion (span {q R - 1}) (arithmeticHabiroRing R)) := by
-    have := AdicCompletion.isAdicComplete_self _ hfg
-    rwa [Ideal.map_span, Set.image_singleton] at this
-  have : IsHausdorff (span {completionQSubOneHom R a}) (PowerSeries R) := by
-    rw [ha]
-    infer_instance
-  refine RingHom.bijective_of_bijective_mod_regular _ (a := a) ?_ (fun x hx ↦ ?_) fun y ↦ ?_
-  · rw [ha]
-    exact isRegular_iff_mem_nonZeroDivisors.2 MvPowerSeries.X_mem_nonZeroDivisors
-  · -- Replace `x` by an element of `H_R` modulo `q - 1`.
-    obtain ⟨f, hf⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg 1 x
-    rw [pow_one, Ideal.map_span, Set.image_singleton, mem_span_singleton] at hf
-    have h : completionQSubOneHom R a ∣ taylorOne R f := by
-      rw [← completionQSubOneHom_algebraMap]
-      simpa using dvd_sub hx (map_dvd (completionQSubOneHom R) hf)
-    rw [ha, PowerSeries.X_dvd_iff, ← q_sub_one_dvd_iff] at h
-    exact (dvd_sub_left (map_dvd (algebraMap _ _) h)).1 hf
+private theorem liftOfComplete_taylorOne_bijective : Function.Bijective
+    (AdicCompletion.liftOfComplete (taylorOne R) (map_taylorOne_span_q_sub_one R).le) := by
+  refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular (taylorOne R)
+    (map_taylorOne_span_q_sub_one R) (isRegular_taylorOne_q_sub_one R) (fun f hf ↦ ?_) fun y ↦ ?_
+  · rwa [taylorOne_q_sub_one, PowerSeries.X_dvd_iff, ← q_sub_one_dvd_iff] at hf
   · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     obtain ⟨f, hf⟩ := constantCoeff_taylorOne_surjective R (PowerSeries.constantCoeff y)
-    refine ⟨algebraMap _ _ f, ?_⟩
-    rw [RingHom.comp_apply, Ideal.Quotient.eq, ha, completionQSubOneHom_algebraMap,
-      mem_span_singleton, PowerSeries.X_dvd_iff, map_sub, sub_eq_zero]
+    refine ⟨f, ?_⟩
+    rw [RingHom.comp_apply, Ideal.Quotient.eq, mem_span_singleton, PowerSeries.X_dvd_iff, map_sub,
+      sub_eq_zero]
     exact hf
 
 /-- **The `(q - 1)`-adic completion of the arithmetic Habiro ring.** For `R` étale over `ℤ`, the
@@ -419,13 +418,13 @@ component of order `1` induces an isomorphism from the `(q - 1)`-adic completion
 `R⟦X⟧`, with `X = q - 1`. -/
 noncomputable def completionQSubOneEquiv :
     AdicCompletion (span {q R - 1}) (arithmeticHabiroRing R) ≃+* PowerSeries R :=
-  .ofBijective (completionQSubOneHom R) (completionQSubOneHom_bijective R)
+  .ofBijective _ (liftOfComplete_taylorOne_bijective R)
 
 /-- On `H_R` the isomorphism is the map `c`. -/
 @[simp]
 theorem completionQSubOneEquiv_algebraMap (f : arithmeticHabiroRing R) :
     completionQSubOneEquiv R (algebraMap _ _ f) = taylorOne R f :=
-  completionQSubOneHom_algebraMap R f
+  AdicCompletion.liftOfComplete_algebraMap (taylorOne R) (map_taylorOne_span_q_sub_one R).le f
 
 /-- The completion map followed by the inverse of the isomorphism is the canonical map from `H_R` to
 its completion. -/
