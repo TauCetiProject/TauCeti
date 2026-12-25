@@ -154,11 +154,14 @@ theorem subst_toMvPowerSeries_toMvPowerSeries {R S : Type*} [CommRing R] [CommRi
     (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
       toMvPowerSeries s (g.subst χ) := by
   have hb := MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hχ
-  rw [toMvPowerSeries_eq_subst, subst, MvPowerSeries.subst_comp_subst_apply
-    (HasSubst.const (HasSubst.X s)) hb, MvPowerSeries.subst_X hb,
-    toMvPowerSeries_eq_subst (f := g.subst χ),
-    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
-    ← toMvPowerSeries_eq_subst, subst]
+  calc (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t)
+      = g.subst (χ.toMvPowerSeries s) := by
+        rw [toMvPowerSeries_eq_subst, subst_def,
+          MvPowerSeries.subst_comp_subst_apply (HasSubst.X s).const hb, MvPowerSeries.subst_X hb,
+          subst_def]
+    _ = toMvPowerSeries s (g.subst χ) := by
+        rw [toMvPowerSeries_eq_subst, toMvPowerSeries_eq_subst,
+          subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s)]
 
 end PowerSeries
 

@@ -43,8 +43,8 @@ This file localizes the single-circle proximity identities, bounds, and radial c
   `ValueDistribution.proximity g ⊤` at `R` when `g` is continuous on a neighbourhood of
   `sphere 0 |R|` (including across interior poles and boundary zeros).
 * `ContinuousOn.continuousOn_proximity_top`: continuity of `ValueDistribution.proximity g ⊤` on a
-  set of radii over whose circles `g` is continuous, such as `[0, R]` for `g` continuous on
-  `closedBall 0 R`.
+  set `s` of nonnegative radii when `g` is continuous on the union of the circles about `0` with
+  radii in `s`, such as `[0, R]` for `g` continuous on `closedBall 0 R`.
 
 ## Implementation notes
 
