@@ -11,12 +11,12 @@ import TauCeti.Analysis.Normed.Operator.Dense
 /-!
 # Weak limits of bounded families from a dense set of test vectors
 
-Let `u i` be vectors of a real inner product space, eventually bounded by `C` along a nontrivial
-filter `l`. If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a dense set `D`,
+Let `u i` be vectors of a real inner product space, eventually bounded by `C` along a filter `l`.
+If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a dense set `D`,
 then they converge for every vector `g`: near `g` lies some `d ∈ D`, and `⟪u i, g - d⟫` is at most
 `C ‖g - d‖` (`TauCeti.abs_inner_sub_inner_le_of_norm_le`). This is
-`TauCeti.exists_tendsto_inner_of_dense`. In a Hilbert space the limit is the inner product with a
-vector `w` of norm at most `C`, by the Fréchet–Riesz theorem
+`TauCeti.exists_tendsto_inner_of_dense`. In a Hilbert space, if `l` is nontrivial, the limit is the
+inner product with a vector `w` of norm at most `C`, by the Fréchet–Riesz theorem
 (`TauCeti.exists_norm_le_forall_tendsto_inner`): the family converges weakly to `w`.
 
 Such limits identify, for instance, the values of weakly continuous representatives of weak
@@ -47,13 +47,15 @@ theorem abs_inner_sub_inner_le_of_norm_le {x g d : H} {C δ : ℝ} (hx : ‖x‖
     (mul_le_mul hx ?_ (norm_nonneg _) ((norm_nonneg _).trans hx))
   rwa [← dist_eq_norm]
 
-/-- If vectors `u i` of a real inner product space are eventually bounded by `C` along a nontrivial
-filter `l`, and `⟪u i, d⟫` converges along `l` for every `d` in a dense set, then `⟪u i, g⟫`
+/-- If vectors `u i` of a real inner product space are eventually bounded by `C` along a filter
+`l`, and `⟪u i, d⟫` converges along `l` for every `d` in a dense set, then `⟪u i, g⟫`
 converges along `l` for every `g`. -/
-theorem exists_tendsto_inner_of_dense {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → H}
-    {C : ℝ} (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set H} (hD : Dense D)
+theorem exists_tendsto_inner_of_dense {ι : Type*} {l : Filter ι} {u : ι → H} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set H} (hD : Dense D)
     (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ ⟪u i, d⟫) l (𝓝 L)) (g : H) :
     ∃ L, Tendsto (fun i ↦ ⟪u i, g⟫) l (𝓝 L) := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
   have hC0 : 0 ≤ C := eventually_const.1 (hC.mono fun _ ↦ (norm_nonneg _).trans)
   refine cauchy_map_iff_exists_tendsto.1 (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩)
   -- Approximate `g` by `d ∈ D`, then use that `⟪u i, d⟫` converges.
