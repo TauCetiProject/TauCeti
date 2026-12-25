@@ -56,20 +56,17 @@ def threeValentAddr : List (List ℕ) := [[], [1], [1, 1], [1], [1, 2], [1], []]
 `mobileAddr`. -/
 theorem contourAddr_mobileTree (i : ℕ) :
     mobileTree.contourAddr i = mobileAddr.getD i [] := by
-  rcases lt_or_ge i 7 with hi | hi
-  · interval_cases i <;> simp [mobileAddr, mobileTree, leaf_def, contourAddr_def]
-  · rw [contourAddr_eq_nil_of_le mobileTree (by simp [mobileTree]; omega)]
-    exact (List.getD_eq_default mobileAddr [] (n := i) (by simp [mobileAddr]; omega)).symm
+  rw [contourAddr_def]
+  congr 1
+  simp [mobileTree, mobileAddr]
 
 /-- At each step of the walk around `threeValentTree`, the address is the corresponding entry of
 `threeValentAddr`. -/
 theorem contourAddr_threeValentTree (i : ℕ) :
     threeValentTree.contourAddr i = threeValentAddr.getD i [] := by
-  rcases lt_or_ge i 7 with hi | hi
-  · interval_cases i <;> simp [threeValentAddr, threeValentTree, leaf_def, contourAddr_def]
-  · rw [contourAddr_eq_nil_of_le threeValentTree (by simp [threeValentTree]; omega)]
-    exact (List.getD_eq_default threeValentAddr [] (n := i)
-      (by simp [threeValentAddr]; omega)).symm
+  rw [contourAddr_def]
+  congr 1
+  simp [threeValentTree, threeValentAddr]
 
 /-- `mobileMap` is the contour map of `mobileTree`. -/
 theorem isContourMap_mobileTree : mobileTree.IsContourMap mobileMap where
@@ -96,28 +93,28 @@ def white (t : PlaneTree Unit) (i : Fin (2 * 3)) : Bool :=
   decide ((t.contourAddr i).length % 2 = 0)
 
 /-- The white darts of `mobileMap` are `0, 2, 4`. -/
-theorem white_mobileMap (i : Fin (2 * 3)) :
+theorem white_mobileTree (i : Fin (2 * 3)) :
     white mobileTree i = ![(true : Bool), false, true, false, true, false] i := by
   rw [white, contourAddr_mobileTree i]
   fin_cases i <;> decide
 
 /-- The white darts of `threeValentMap` are `0, 2, 4`. -/
-theorem white_threeValentMap (i : Fin (2 * 3)) :
+theorem white_threeValentTree (i : Fin (2 * 3)) :
     white threeValentTree i = ![(true : Bool), false, true, false, true, false] i := by
   rw [white, contourAddr_threeValentTree i]
   fin_cases i <;> decide
 
 /-- The mobile `node [leaf, node [leaf]]` with all labels `0` is a labelled mobile map rooted at
 the dart `0`. -/
-theorem isMobileMap_mobileTree : mobileMap.IsMobileMap (white mobileTree) (fun _ ↦ 0) 0 := by
+theorem isMobileMap_mobileMap : mobileMap.IsMobileMap (white mobileTree) (fun _ ↦ 0) 0 := by
   refine ⟨isContourMap_mobileTree.isTree (by norm_num), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro d
     simp only [white]
     rw [isContourMap_mobileTree.contourAddr_σ]
   · intro d
-    rw [white_mobileMap, white_mobileMap]
+    rw [white_mobileTree, white_mobileTree]
     fin_cases d <;> simp [mobileMap, ofFacePerm_α, swap_apply_def]
-  · rw [white_mobileMap]
+  · rw [white_mobileTree]
     decide
   · intro d _
     rfl
@@ -129,33 +126,33 @@ theorem isMobileMap_mobileTree : mobileMap.IsMobileMap (white mobileTree) (fun _
 
 /-- A black vertex of degree `3` whose white neighbours carry the labels `0, 2, 1` in rotation
 order is allowed. -/
-theorem isMobileMap_threeValent_021 :
+theorem isMobileMap_threeValentMap_021 :
     threeValentMap.IsMobileMap (white threeValentTree) ![0, 0, 2, 0, 1, 0] 0 := by
   refine ⟨isContourMap_threeValentTree.isTree (by norm_num), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro d
     simp only [white]
     rw [isContourMap_threeValentTree.contourAddr_σ]
   · intro d
-    rw [white_threeValentMap, white_threeValentMap]
+    rw [white_threeValentTree, white_threeValentTree]
     fin_cases d <;> simp [threeValentMap, ofFacePerm_α, swap_apply_def]
-  · rw [white_threeValentMap]
+  · rw [white_threeValentTree]
     decide
   · intro d hd
-    fin_cases d <;> simp [white_threeValentMap, threeValentMap, ofFacePerm_σ, swap_apply_def]
+    fin_cases d <;> simp [white_threeValentTree, threeValentMap, ofFacePerm_σ, swap_apply_def]
       at hd ⊢
   · intro d hd
-    fin_cases d <;> simp [white_threeValentMap] at hd ⊢
+    fin_cases d <;> simp [white_threeValentTree] at hd ⊢
   · rfl
   · intro d hd
-    fin_cases d <;> simp [white_threeValentMap, threeValentMap, ofFacePerm_α, ofFacePerm_σ,
+    fin_cases d <;> simp [white_threeValentTree, threeValentMap, ofFacePerm_α, ofFacePerm_σ,
       swap_apply_def] at hd ⊢
 
 /-- A black vertex of degree `3` whose white neighbours carry the labels `0, 1, 2` in rotation
 order is not allowed. -/
-theorem not_isMobileMap_threeValent_012 :
+theorem not_isMobileMap_threeValentMap_012 :
     ¬ threeValentMap.IsMobileMap (white threeValentTree) ![0, 0, 1, 0, 2, 0] 0 := by
   intro h
-  have hd := h.sub_one_le 3 (by simp [white_threeValentMap])
+  have hd := h.sub_one_le 3 (by simp [white_threeValentTree])
   simp [threeValentMap, ofFacePerm_α, ofFacePerm_σ, swap_apply_def] at hd
 
 end TauCeti.Examples.Mobile

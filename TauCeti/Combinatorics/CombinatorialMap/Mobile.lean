@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 public import TauCeti.Combinatorics.CombinatorialMap.IsTree
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 
@@ -37,10 +38,13 @@ condition of `TauCeti.CombinatorialMap.IsUnitDrop` for the white corners
 
 * `TauCeti.CombinatorialMap.isMobileMap_transport_iff`: being a labelled mobile is preserved by
   transport along a bijection of the dart types.
+* `TauCeti.CombinatorialMap.IsMobileMap.color_α_eq_not`: the two ends of an edge have opposite
+  colours.
 * `TauCeti.CombinatorialMap.IsMobileMap.color_facePerm`: the face permutation changes the colour.
-* `TauCeti.CombinatorialMap.IsMobileMap.color_eq_of_vertexOf_eq`,
-  `TauCeti.CombinatorialMap.IsMobileMap.apply_eq_of_vertexOf_eq`: the colour and the label of
-  white darts are constant around vertices.
+* `TauCeti.CombinatorialMap.IsMobileMap.label_σ`,
+  `TauCeti.CombinatorialMap.IsMobileMap.color_eq_of_vertexOf_eq`,
+  `TauCeti.CombinatorialMap.IsMobileMap.apply_eq_of_vertexOf_eq`: the label and the colour are
+  constant around vertices.
 * `TauCeti.CombinatorialMap.IsMobileMap.nextVisit_white`: the next white corner after a white
   corner on the contour is that corner advanced by two face steps.
 * `TauCeti.CombinatorialMap.IsMobileMap.sub_one_le_facePerm_facePerm`: the mobile constraint
@@ -51,9 +55,10 @@ condition of `TauCeti.CombinatorialMap.IsUnitDrop` for the white corners
 ## References
 
 * J.-F. Marckert and G. Miermont, *Invariance principles for random bipartite planar maps*,
-  Ann. Probab. 35 (2007), 1642–1705, (8), p. 16.
+  Ann. Probab. 35 (2007), 1642–1705, (8), p. 16 of arXiv:math/0504110v3.
 * S. Janson and S. Ö. Stefánsson, *Scaling limits of random planar maps with a unique large
-  face*, Ann. Probab. 43 (2015), 1045–1081, (2.1), p. 6, for the labels of a mobile.
+  face*, Ann. Probab. 43 (2015), 1045–1081, (2.1), p. 6 of arXiv:1212.5072v2, for the labels of a
+  mobile.
 -/
 
 public section
@@ -64,11 +69,12 @@ namespace CombinatorialMap
 
 variable {D : Type*} [Finite D]
 
-/-- A *labelled mobile map* on a finite dart type: the map is a tree, the function `c` colours the
-vertices of the tree with `true` (white) at the root and `false` (black) at the other colour, and
-the integer labels `ℓ` vanish at the root, are constant around white vertices, vanish on black
-darts, and do not drop by more than `1` from one white neighbour of a black vertex to the next in
-clockwise rotation order. A dart is white when its starting vertex is white. -/
+/-- A *labelled mobile map* on a finite dart type: the map is a tree, the function `c` is a proper
+2-colouring of the vertices, with `true` for white and `false` for black: it is constant around
+each vertex, differs at the two ends of every edge, and is white at the root. The integer labels
+`ℓ` vanish at the root, are constant around white vertices, vanish on black darts, and do not drop
+by more than `1` from one white neighbour of a black vertex to the next in clockwise rotation
+order. A dart is white when its starting vertex is white. -/
 @[mk_iff]
 structure IsMobileMap (T : CombinatorialMap D) (c : D → Bool) (ℓ : D → ℤ) (r : D) : Prop where
   /-- The map is a tree. -/
@@ -101,43 +107,40 @@ namespace IsMobileMap
 
 variable {T : CombinatorialMap D} {c : D → Bool} {ℓ : D → ℤ} {r : D}
 
+/-- The two ends of an edge have opposite colours. -/
+theorem color_α_eq_not (h : IsMobileMap T c ℓ r) (d : D) : c (T.α d) = !c d :=
+  Bool.eq_not.2 (h.color_α d)
+
 /-- The face permutation changes the colour of a dart: it sends a white dart to a black one and a
 black dart to a white one. -/
 theorem color_facePerm (h : IsMobileMap T c ℓ r) (d : D) :
-    c (T.facePerm d) = !c d := by
-  rw [facePerm_apply, h.color_σ, Bool.eq_not]
-  exact h.color_α d
+    c (T.facePerm d) = !c d :=
+  TauCeti.CombinatorialMap.color_facePerm T h.color_σ h.color_α d
 
 /-- Two darts with the same starting vertex have the same colour. -/
 theorem color_eq_of_vertexOf_eq (h : IsMobileMap T c ℓ r) {d d' : D}
-    (hV : T.vertexOf d = T.vertexOf d') : c d = c d' := by
-  obtain ⟨C, hC⟩ := T.comp_σ_eq_self_iff.1 (funext h.color_σ)
-  have h := congrArg C hV
-  rw [← congrFun hC d, ← congrFun hC d']
-  simpa only [Function.comp_apply] using h
+    (hV : T.vertexOf d = T.vertexOf d') : c d = c d' :=
+  (T.vertexOf_eq_vertexOf_iff.1 hV).apply_eq_of_apply_eq h.color_σ
 
-/-- Two darts at the same white vertex have the same label. The second dart is not assumed white:
-its colour follows from the colour of the first dart, and the label is constant along the `σ`-orbit
-of a white dart. -/
+/-- The label is constant around each vertex: a white dart keeps its label under `σ`, while a
+black dart carries the junk label `0`. -/
+theorem label_σ (h : IsMobileMap T c ℓ r) (d : D) : ℓ (T.σ d) = ℓ d := by
+  cases hc : c d with
+  | true => exact h.apply_σ d hc
+  | false =>
+    rw [h.apply_black d hc, h.apply_black (T.σ d) (by rw [h.color_σ, hc])]
+
+/-- Two darts at the same vertex have the same label. -/
 theorem apply_eq_of_vertexOf_eq (h : IsMobileMap T c ℓ r) {d d' : D}
-    (hd : c d = true) (hV : T.vertexOf d = T.vertexOf d') : ℓ d = ℓ d' := by
-  obtain ⟨n, hn⟩ := (T.vertexOf_eq_vertexOf_iff.1 hV).exists_nat_pow_eq
-  have hstep : ∀ k : ℕ, c (T.σ^[k] d) = true ∧ ℓ (T.σ^[k] d) = ℓ d := by
-    intro k
-    induction k with
-    | zero => simp [hd]
-    | succ k ih =>
-      rw [Function.iterate_succ_apply']
-      exact ⟨by rw [h.color_σ]; exact ih.1, by rw [h.apply_σ _ ih.1]; exact ih.2⟩
-  have hn' : T.σ^[n] d = d' := by simpa [Equiv.Perm.coe_pow] using hn
-  rw [← hn']
-  exact (hstep n).2.symm
+    (hV : T.vertexOf d = T.vertexOf d') : ℓ d = ℓ d' :=
+  (T.vertexOf_eq_vertexOf_iff.1 hV).apply_eq_of_apply_eq h.label_σ
 
 /-- **The next white corner of a mobile.** For a white dart `d`, the next white corner of the
-face of `d` is `T.facePerm (T.facePerm d)`: the first face step crosses the edge of `d` to a black
-dart, and the second one turns around the black vertex to a white dart. This includes the
-degenerate case in which `T.facePerm (T.facePerm d) = d`, since a return to `d` at time `2` is
-the next visit to the white corners. -/
+face of `d` is `T.facePerm (T.facePerm d)`: the first face step crosses the edge of `d` and turns
+around the black vertex reached, giving a black dart; the second crosses the edge of that dart and
+turns around the white vertex reached, giving a white dart. This includes the degenerate case in
+which `T.facePerm (T.facePerm d) = d`, since a return to `d` at time `2` is the next visit to the
+white corners. -/
 theorem nextVisit_white (h : IsMobileMap T c ℓ r) (d : D) (hd : c d = true) :
     nextVisit T.facePerm {x | c x = true} d =
       some (T.facePerm (T.facePerm d)) := by
@@ -158,24 +161,26 @@ theorem nextVisit_white (h : IsMobileMap T c ℓ r) (d : D) (hd : c d = true) :
     (x := d) (n := 1) hno
   simpa only [Function.iterate_one] using hiter.symm.trans hstep
 
-/-- The mobile constraint, rewritten along the contour: for a white dart `d`, the label of the
-next white corner `T.facePerm (T.facePerm d)` is at least `ℓ d - 1`. -/
-theorem sub_one_le_facePerm_facePerm (h : IsMobileMap T c ℓ r) (d : D) (hd : c d = true) :
+/-- **The mobile constraint along the contour.** For every dart `d`, the label of
+`T.facePerm (T.facePerm d)` is at least `ℓ d - 1`. For a white dart `d`, this compares consecutive
+white neighbours of a black vertex. -/
+theorem sub_one_le_facePerm_facePerm (h : IsMobileMap T c ℓ r) (d : D) :
     ℓ d - 1 ≤ ℓ (T.facePerm (T.facePerm d)) := by
-  have hblack : c (T.α d) = false := by
-    have hne := h.color_α d
-    rw [hd] at hne
-    cases hc : c (T.α d) <;> simp_all
-  have hwhite : c (T.α (T.σ (T.α d))) = true := by
-    have hσ := h.color_σ (T.α d)
-    have hα := h.color_α (T.σ (T.α d))
-    rw [hσ, hblack] at hα
-    cases hc : c (T.α (T.σ (T.α d))) <;> simp_all
-  have hl := h.sub_one_le (T.α d) hblack
-  simp only [T.α_α] at hl
-  have hσ := h.apply_σ (T.α (T.σ (T.α d))) hwhite
-  rw [facePerm_apply, facePerm_apply, hσ]
-  exact hl
+  cases hd : c d with
+  | true =>
+    have hblack : c (T.α d) = false := by
+      rw [h.color_α_eq_not d, hd]
+      rfl
+    have hl := h.sub_one_le (T.α d) hblack
+    simp only [T.α_α] at hl
+    rw [facePerm_apply, facePerm_apply, h.label_σ (T.α (T.σ (T.α d)))]
+    exact hl
+  | false =>
+    have hblack : c (T.facePerm (T.facePerm d)) = false := by
+      rw [h.color_facePerm, h.color_facePerm, hd]
+      rfl
+    rw [h.apply_black d hd, h.apply_black (T.facePerm (T.facePerm d)) hblack]
+    omega
 
 /-- **The mobile constraint is the unit-drop condition for the white corners.** A labelled
 mobile satisfies the unit-drop condition of `TauCeti.CombinatorialMap.IsUnitDrop` for the set of
@@ -185,7 +190,7 @@ theorem isUnitDrop (h : IsMobileMap T c ℓ r) : T.IsUnitDrop ℓ {d | c d = tru
   intro d hd d' hnext
   rw [h.nextVisit_white d (by simpa using hd)] at hnext
   obtain rfl := Option.some.inj hnext
-  exact h.sub_one_le_facePerm_facePerm d (by simpa using hd)
+  exact h.sub_one_le_facePerm_facePerm d
 
 end IsMobileMap
 
