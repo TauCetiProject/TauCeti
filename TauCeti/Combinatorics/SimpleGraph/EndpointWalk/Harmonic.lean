@@ -107,7 +107,7 @@ private theorem IsAveraging.pow_mul_sub_le (hb : IsAveraging G v₀ P b) {η : �
   | zero => intro _ y hy; simp_all
   | succ k ih =>
     intro hS y hy
-    obtain ⟨y', hy', hyy'⟩ := exists_mem_walkEndpoints_of_mem_succ hy
+    obtain ⟨y', hy', hyy'⟩ := (G.mem_walkEndpoints_succ_iff x).1 hy
     have hy'E := walkEndpoints_subset_walkEndpoints_add hx k hy'
     have hyE := neighborFinset_subset_walkEndpoints_succ hy'E hyy'
     -- The averaging identity at `y'` isolates the term of `y`.
@@ -244,7 +244,7 @@ private theorem harmonic_le_of_mem_walkEndpoints {n : ℕ} {x : V} (hx : x ∈ G
   | zero => intro y hy; simp_all
   | succ k ih =>
     intro y hy
-    obtain ⟨y', hy', hyy'⟩ := exists_mem_walkEndpoints_of_mem_succ hy
+    obtain ⟨y', hy', hyy'⟩ := (G.mem_walkEndpoints_succ_iff x).1 hy
     have hy'E := walkEndpoints_subset_walkEndpoints_add hx k hy'
     calc c (n + (k + 1)) y ≤ ∑ z ∈ G.neighborFinset y', c (n + k + 1) z :=
           single_le_sum (fun z hz ↦ hc0 _ z (neighborFinset_subset_walkEndpoints_succ hy'E hz))
@@ -357,7 +357,7 @@ private theorem rescale_eq (hδ : 0 < δ) {K : ℕ}
     simp [hb_def, hv, hc1]
   | succ n ih =>
     intro v hv
-    obtain ⟨u, hu, -⟩ := exists_mem_walkEndpoints_of_mem_succ hv
+    obtain ⟨u, hu, -⟩ := (G.mem_walkEndpoints_succ_iff v₀).1 hv
     rw [← ih u hu, hb n u hu, sum_congr rfl fun w hw ↦ by
       rw [hconst _ w (neighborFinset_subset_walkEndpoints_succ hu hw) v hv], ← sum_mul, hP1,
       one_mul]

@@ -203,6 +203,10 @@ theorem card_endpointWalk_succ (m : ℕ) (v : V) : Fintype.card (G.EndpointWalk 
 @[simp] theorem walkEndpoints_zero : G.walkEndpoints v₀ 0 = {v₀} := (rfl)
 theorem walkEndpoints_succ (m : ℕ) :
     G.walkEndpoints v₀ (m + 1) = (G.walkEndpoints v₀ m).biUnion fun u ↦ G.neighborFinset u := (rfl)
+/-- The `(m + 1)`-step endpoints are the neighbours of the `m`-step endpoints. -/
+theorem mem_walkEndpoints_succ_iff {m : ℕ} {v : V} :
+    v ∈ G.walkEndpoints v₀ (m + 1) ↔ ∃ u ∈ G.walkEndpoints v₀ m, v ∈ G.neighborFinset u := by
+  rw [walkEndpoints_succ, Finset.mem_biUnion]
 /-- A vertex lies in `walkEndpoints G v₀ m` iff it is reachable by an `m`-step walk from `v₀`. -/
 @[simp] theorem mem_walkEndpoints_iff {m : ℕ} {v : V} :
     v ∈ G.walkEndpoints v₀ m ↔ Nonempty (G.EndpointWalk v₀ m v) := by
@@ -210,7 +214,7 @@ theorem walkEndpoints_succ (m : ℕ) :
   | zero => exact ⟨fun h ↦ Finset.mem_singleton.1 h ▸ ⟨EndpointWalk.zero G _⟩,
       fun ⟨w⟩ ↦ Finset.mem_singleton.2 w.eq_of_zero.symm⟩
   | succ m ih =>
-    simp only [walkEndpoints_succ, Finset.mem_biUnion, mem_neighborFinset]
+    simp only [mem_walkEndpoints_succ_iff, mem_neighborFinset]
     exact ⟨fun ⟨u, hu, huv⟩ ↦ let ⟨p⟩ := ih.1 hu; ⟨p.snoc huv⟩,
       fun ⟨w⟩ ↦ ⟨w (Fin.last m).castSucc, ih.2 ⟨w.init⟩, w.adj_init_last⟩⟩
 instance instNonemptyEndpointWalk (m : ℕ) (u : G.walkEndpoints v₀ m) :
@@ -260,14 +264,8 @@ theorem card_walkEndpoints_one_le_one {f : V → ℕ} (hf : Function.Injective f
 variable {G v₀}
 /-- Every neighbour of an `n`-step endpoint is an `(n + 1)`-step endpoint. -/
 theorem neighborFinset_subset_walkEndpoints_succ {n : ℕ} {u : V} (hu : u ∈ G.walkEndpoints v₀ n) :
-    G.neighborFinset u ⊆ G.walkEndpoints v₀ (n + 1) := by
-  rw [walkEndpoints_succ]
-  exact Finset.subset_biUnion_of_mem (G.neighborFinset ·) hu
-/-- An `(n + 1)`-step endpoint is a neighbour of an `n`-step endpoint. -/
-theorem exists_mem_walkEndpoints_of_mem_succ {n : ℕ} {v : V}
-    (hv : v ∈ G.walkEndpoints v₀ (n + 1)) :
-    ∃ u ∈ G.walkEndpoints v₀ n, v ∈ G.neighborFinset u := by
-  rwa [walkEndpoints_succ, Finset.mem_biUnion] at hv
+    G.neighborFinset u ⊆ G.walkEndpoints v₀ (n + 1) :=
+  fun _ hv ↦ (G.mem_walkEndpoints_succ_iff v₀).2 ⟨u, hu, hv⟩
 /-- **Concatenation of walks.** The `k`-step endpoints from an `n`-step endpoint `x` are
 `(n + k)`-step endpoints. -/
 theorem walkEndpoints_subset_walkEndpoints_add {n : ℕ} {x : V} (hx : x ∈ G.walkEndpoints v₀ n)

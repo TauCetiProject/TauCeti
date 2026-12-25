@@ -42,7 +42,7 @@ theorem mem_walkEndpoints_pathGraph_iff (hN : 2 ≤ N) {x u : Fin N} {k : ℕ} :
     rw [walkEndpoints_zero, mem_singleton, Fin.ext_iff]
     omega
   | succ k ih =>
-    rw [walkEndpoints_succ, mem_biUnion]
+    rw [mem_walkEndpoints_succ_iff]
     simp_rw [ih, mem_neighborFinset, pathGraph_adj]
     constructor
     · rintro ⟨u', ⟨h1, h2, h3⟩, h⟩
@@ -60,7 +60,7 @@ private theorem walkEndpoints_pathGraph_succ_eq_empty (hN : N ≤ 1) (x : Fin N)
     (pathGraph N).walkEndpoints x (k + 1) = ∅ := by
   rw [eq_empty_iff_forall_notMem]
   intro v hv
-  obtain ⟨u, -, hv⟩ := mem_biUnion.1 (walkEndpoints_succ (pathGraph N) x k ▸ hv)
+  obtain ⟨u, -, hv⟩ := (mem_walkEndpoints_succ_iff _ x).1 hv
   rw [mem_neighborFinset, pathGraph_adj] at hv
   have := u.isLt
   have := v.isLt

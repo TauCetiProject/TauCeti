@@ -8,6 +8,7 @@ public import TauCeti.Algebra.TemperleyLieb.PathModel
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Data.Matrix.Block
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Trace.Pi
 /-! # Endpoint-graded path algebras of locally finite graphs
 
@@ -78,12 +79,34 @@ theorem one_eq_sum_blockSingle : (1 : PathAlgebra K G v₀ n) =
   simp only [blockSingle, ← LinearMap.single_apply (R := ℕ)
     (φ := fun t : G.walkEndpoints v₀ n ↦
       Matrix (G.EndpointWalk v₀ n t.val) (G.EndpointWalk v₀ n t.val) K), map_sum]
+/-- The adjoint of a matrix entry swaps its indices and stars its coefficient. -/
+@[simp] theorem star_blockSingle [StarRing K] (t : G.walkEndpoints v₀ n)
+    (p q : G.EndpointWalk v₀ n t.val) (c : K) :
+    star (blockSingle t p q c) = blockSingle t q p (star c) := by
+  simp only [blockSingle_eq_piSingle, Pi.star_single, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_single]
+/-- Matrix entries of the same block with matching middle index multiply like matrix units. -/
+@[simp] theorem blockSingle_mul_blockSingle_same (t : G.walkEndpoints v₀ n)
+    (p q s : G.EndpointWalk v₀ n t.val) (a b : K) :
+    blockSingle t p q a * blockSingle t q s b = blockSingle t p s (a * b) := by
+  simp only [blockSingle_eq_piSingle, ← Pi.single_mul, Matrix.single_mul_single_same]
+/-- Matrix entries of the same block with different middle indices have product `0`. -/
+theorem blockSingle_mul_blockSingle_of_ne (t : G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n t.val) {q q' : G.EndpointWalk v₀ n t.val} (hq : q ≠ q')
+    (s : G.EndpointWalk v₀ n t.val) (a b : K) :
+    blockSingle t p q a * blockSingle t q' s b = 0 := by
+  rw [blockSingle_eq_piSingle, blockSingle_eq_piSingle, ← Pi.single_mul,
+    Matrix.single_mul_single_of_ne _ _ _ _ hq, Pi.single_zero]
+/-- Matrix entries of different blocks have product `0`. -/
+theorem blockSingle_mul_blockSingle_of_block_ne {t t' : G.walkEndpoints v₀ n} (ht : t ≠ t')
+    (p q : G.EndpointWalk v₀ n t.val) (p' q' : G.EndpointWalk v₀ n t'.val) (a b : K) :
+    blockSingle t p q a * blockSingle t' p' q' b = 0 := by
+  rw [blockSingle_eq_piSingle, blockSingle_eq_piSingle, Pi.single_mul_single_of_ne ht]
 /-- A diagonal matrix unit `blockSingle t p p 1` is a projection: `star P * P = P`. -/
 theorem star_blockSingle_mul_self [StarRing K] (t : G.walkEndpoints v₀ n)
     (p : G.EndpointWalk v₀ n t.val) :
     star (blockSingle t p p (1 : K)) * blockSingle t p p 1 = blockSingle t p p 1 := by
-  rw [blockSingle_eq_piSingle, ← Pi.single_star, ← Pi.single_mul, Matrix.star_eq_conjTranspose,
-    Matrix.conjTranspose_single, star_one, Matrix.single_mul_single_same, mul_one]
+  rw [star_blockSingle, star_one, blockSingle_mul_blockSingle_same, mul_one]
 end Semiring
 section CommSemiring
 variable [CommSemiring K] {n : ℕ}
