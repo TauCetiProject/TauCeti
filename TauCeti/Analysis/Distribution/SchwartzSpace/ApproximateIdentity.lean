@@ -11,8 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.MaximalFunction.ApproximateIdentity
-import TauCeti.MeasureTheory.Integral.Radial.Shift
 
 /-!
 # Schwartz kernels at Lebesgue points
