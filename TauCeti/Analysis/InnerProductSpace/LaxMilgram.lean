@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Dual
 
@@ -76,9 +75,11 @@ constructions.
   `𝕜`-linear `H`-forcing solution map and induced operator on `H`, with norm bounds, compactness
   under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
   (positivity for Hermitian forms),
-  kernel characterization `(range j)ᗮ`, nonvanishing and injectivity on normed `H`, and
-  self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`, where
-  the solution map factors as `B♯⁻¹ ∘ j†` (`InnerProductSpace.formSolutionMap_eq_comp_adjoint`).
+  kernel characterization `(range j)ᗮ`, dense range for injective `j` (for the operator, `j` of
+  dense range as well), nonvanishing and injectivity on normed `H`, and self-adjointness,
+  invertibility of `1 + S`, and dense range under diagonal nondegeneracy on a Hilbert space `H`,
+  where the solution map factors as `B♯⁻¹ ∘ j†`
+  (`InnerProductSpace.formSolutionMap_eq_comp_adjoint`).
 
 ## References
 
@@ -671,21 +672,20 @@ theorem denseRange_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
   -- representatives of the functionals `v ↦ ⟪h, j v⟫_𝕜`, whose common orthogonal is
   -- `ker j`.
   let e := continuousLinearEquivOfBilin B hB
-  have hdense : Dense (LinearMap.range ((e : V →L[𝕜] V).toLinearMap ∘ₗ
-      (formSolutionMap B hB j).toLinearMap) : Set V) := by
-    rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+  have hdense : DenseRange ((e : V →L[𝕜] V).comp (formSolutionMap B hB j)) := by
+    rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
+      Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
       Submodule.eq_bot_iff]
     intro w hw
     have hjw : ∀ h, ⟪h, j w⟫_𝕜 = 0 := fun h => by
-      have h0 : ⟪w, e (formSolutionMap B hB j h)⟫_𝕜 = 0 :=
+      have h0 : ⟪w, (e : V →L[𝕜] V).comp (formSolutionMap B hB j) h⟫_𝕜 = 0 :=
         Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self _ h) hw
-      rwa [inner_eq_zero_symm, continuousLinearEquivOfBilin_apply, apply_formSolutionMap] at h0
+      rwa [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, inner_eq_zero_symm,
+        continuousLinearEquivOfBilin_apply, apply_formSolutionMap] at h0
     exact hj (((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w))).trans (map_zero j).symm)
-  have hcomp := e.symm.surjective.denseRange.comp
-    (show DenseRange (e ∘ formSolutionMap B hB j) from hdense) e.symm.continuous
-  have hfun : ⇑e.symm ∘ ⇑e ∘ formSolutionMap B hB j = formSolutionMap B hB j :=
-    funext fun h => e.symm_apply_apply _
-  rwa [hfun] at hcomp
+  have hcomp := e.symm.surjective.denseRange.comp hdense e.symm.continuous
+  rwa [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, ← Function.comp_assoc,
+    e.symm_comp_self, Function.id_comp] at hcomp
 
 /-- `formSolutionOperator` has dense range whenever `j` is injective with dense range, without
 requiring diagonal nondegeneracy, Hermiticity of `B` or completeness of `H`. -/

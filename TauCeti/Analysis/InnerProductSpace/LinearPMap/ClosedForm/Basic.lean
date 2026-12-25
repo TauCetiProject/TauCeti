@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
 
@@ -42,7 +43,8 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   closed (even without completeness of `H`), densely defined (even without completeness of `H`),
   and of compact
   resolvent whenever `j` is a compact operator (all without assuming `q` is Hermitian); the
-  inversion and resolvent statements hold more generally for any scalar shift `z : 𝕜` whose form
+  inversion, resolvent and density statements hold more generally for any scalar shift `z : 𝕜`
+  whose form
   `q + ⟪z • j ·, j ·⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`) has invertible Fréchet--Riesz
   operator, placing `-z` in the resolvent set of `A`;
 * under the same invertibility of a shifted form and when `V` is complete, the vectors
@@ -109,14 +111,14 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.neg_ofReal_mem_continuousResolventSet_closedFormOperator`,
   `ContinuousLinearMap.resolvent_closedFormOperator_neg_ofReal`,
   `ContinuousLinearMap.norm_resolvent_closedFormOperator_neg_ofReal_le`,
-  `ContinuousLinearMap.isClosed_closedFormOperator`,
-  `ContinuousLinearMap.dense_domain_closedFormOperator`, and
+  `ContinuousLinearMap.isClosed_closedFormOperator`, and
   `ContinuousLinearMap.hasCompactResolvent_closedFormOperator`: range, domain/action/left-inverse
-  normal forms (the real cases of the scalar-shift lemmas), resolvent, closedness, density, and
-  compact resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
+  normal forms (the real cases of the scalar-shift lemmas), resolvent, closedness, and compact
+  resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
   Hermitian.
-* `ContinuousLinearMap.dense_preimage_closedFormDomain`: for complete `V` and an invertible scalar
-  shift, the operator domain is a form core.
+* `ContinuousLinearMap.dense_preimage_closedFormDomain` and
+  `ContinuousLinearMap.dense_domain_closedFormOperator`: for complete `V` and an invertible scalar
+  shift, the operator domain is a form core and is dense in `H`.
 * `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `V` and `H` and an invertible
   scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
@@ -851,16 +853,16 @@ theorem dense_preimage_closedFormDomain (j : V →L[𝕜] H) (hj : Function.Inje
         ← range_formSolutionOperator_scalarShiftedForm j q hunit]
       exact LinearMap.mem_range_self _ h
 
-/-- **Dense domain of `closedFormOperator`.** Whenever some real shift
-`shiftedForm j q α` has invertible Fréchet--Riesz operator, `closedFormOperator` is densely defined
-(without assuming Hermiticity or coercivity of `q`). -/
+/-- **Dense domain of `closedFormOperator`.** Whenever some scalar shift
+`scalarShiftedForm j q z` has invertible Fréchet--Riesz operator, `closedFormOperator` is densely
+defined (without assuming Hermiticity or coercivity of `q`, or completeness of `H`). -/
 theorem dense_domain_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
-    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {α : ℝ}
-    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
-    Dense ((closedFormOperator j hj hdense q).domain : Set H) :=
-  (InnerProductSpace.denseRange_formSolutionOperator_of_injective (shiftedForm j q α) hunit
-    hj hdense).mono
-    (Set.range_subset_iff.mpr (formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit))
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    Dense ((closedFormOperator j hj hdense q).domain : Set H) := by
+  rw [domain_closedFormOperator]
+  exact (hdense.dense_image j.continuous (dense_preimage_closedFormDomain j hj q hunit)).mono
+    (Set.image_preimage_subset _ _)
 
 section CompleteTarget
 
@@ -883,18 +885,8 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
   -- `q'`.
   have hunit' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin
       (scalarShiftedForm j q' (starRingEnd 𝕜 z))) := by
-    have hadj : ContinuousLinearMap.adjoint
-        (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)) =
-        InnerProductSpace.continuousLinearMapOfBilin
-          (scalarShiftedForm j q' (starRingEnd 𝕜 z)) := by
-      ext u
-      refine InnerProductSpace.unique_continuousLinearMapOfBilin
-        (B := scalarShiftedForm j q' (starRingEnd 𝕜 z)) (v := u) fun v => ?_
-      rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm,
-        InnerProductSpace.continuousLinearMapOfBilin_apply, ← RCLike.star_def,
-        ← scalarShiftedForm_eq_star j hq]
-      rfl
-    rw [← hadj]
+    rw [← InnerProductSpace.adjoint_continuousLinearMapOfBilin_of_eq_star
+      (scalarShiftedForm_eq_star j hq z)]
     exact ContinuousLinearMap.isUnit_adjoint_iff.2 hunit
   simpa only [map_neg] using
     (isResolventAt_closedFormOperator_neg j hj hdense q' hunit').smul_sub_surjective h

@@ -166,7 +166,7 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
       _ ≤ ‖S₀ f - S i f‖ := Submodule.norm_starProjection_apply_le _ _
   -- The `A i` are uniformly bounded and tend to zero on the dense range of `S₀`.
   have hAall : ∀ u, Tendsto (fun i ↦ A i u) l (𝓝 0) := fun u ↦ by
-    simpa using ContinuousLinearMap.tendsto_apply_of_dense (h₀.denseRange hB) (g := 0)
+    simpa using ContinuousLinearMap.tendsto_apply_of_dense h₀.denseRange (g := 0)
       (Eventually.of_forall hA) (by rintro _ ⟨f, rfl⟩; simpa using hAS f) u
   have hcomp := ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator hA hAall S₀
     (h₀.isCompactOperator hB)
