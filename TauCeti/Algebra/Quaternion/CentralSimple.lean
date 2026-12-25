@@ -15,6 +15,7 @@ import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.LinearCombination
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 import TauCeti.RingTheory.Semisimple.Trace.Form
 
 /-!
@@ -26,6 +27,11 @@ completing the square reduces this case to a symbol with both parameters units, 
 criterion gives either a division algebra or a two-by-two matrix algebra. The two-parameter symbol
 `ℍ[K,a,b]` is the specialization used by the Brauer-valued invariants.
 
+In any characteristic, `ℍ[K,a,b,c] = E ⊕ j E` is also simple when `E = QuadraticAlgebra K a b` is a
+field with nontrivial conjugation `σ` and `c ≠ 0`. A nonzero two-sided ideal contains some
+`p + j q`. If `q = 0` it contains the unit `p`; otherwise it contains `e (p + j q) - (p + j q) e =
+j (σ(e) - e) q` for an `e` with `σ(e) ≠ e`, which is a unit.
+
 Centrality only requires two to be regular: commuting with `i` and `j` forces the imaginary
 coordinates to vanish when either the `j`-square or the discriminant is regular. In particular,
 this applies over integral domains of characteristic different from two.
@@ -34,6 +40,8 @@ this applies over integral domains of characteristic different from two.
 
 * `TauCeti.QuaternionAlgebra.isSimpleRing_of_j_sq_mul_discr_ne_zero`: a quaternion algebra with
   nonzero `j`-square and nonzero discriminant is simple.
+* `TauCeti.QuaternionAlgebra.isSimpleRing_of_starRingEnd_ne_id`: a quaternion algebra with
+  nonzero `j`-square over a quadratic field with nontrivial conjugation is simple.
 * `TauCeti.QuaternionAlgebra.instIsSimpleRing`: quaternion symbol algebras with both parameters
   units are simple.
 * `TauCeti.QuaternionAlgebra.nondegenerate_regularTraceForm_of_j_sq_mul_discr_ne_zero`: in
@@ -103,6 +111,48 @@ theorem nondegenerate_regularTraceForm_of_j_sq_mul_discr_ne_zero [CharZero K] {a
   exact TauCeti.nondegenerate_regularTraceForm
 
 end Field
+
+/-- A quaternion algebra `ℍ[K,a,b,c] = E ⊕ j E` with `c ≠ 0` is simple when
+`E = QuadraticAlgebra K a b` is a field whose conjugation `σ` is not the identity. Unlike
+`TauCeti.QuaternionAlgebra.isSimpleRing_of_j_sq_mul_discr_ne_zero`, this holds in characteristic
+two. -/
+theorem isSimpleRing_of_starRingEnd_ne_id [Field K] {a b c : K}
+    [Fact (∀ r : K, r ^ 2 ≠ a + b * r)]
+    (hσ : starRingEnd (QuadraticAlgebra K a b) ≠ RingHom.id _) (hc : c ≠ 0) :
+    IsSimpleRing ℍ[K,a,b,c] := by
+  refine IsSimpleRing.of_eq_bot_or_eq_top fun I ↦ or_iff_not_imp_left.2 fun hI ↦ ?_
+  obtain ⟨x, hxI, hx0⟩ : ∃ x ∈ I, x ≠ 0 := by
+    by_contra! h
+    exact hI (eq_bot_iff.2 fun x hx ↦ (TwoSidedIdeal.mem_bot _).2 (h x hx))
+  rw [← I.one_mem_iff]
+  set p : QuadraticAlgebra K a b := ⟨x.re, x.imI⟩
+  set q : QuadraticAlgebra K a b := ⟨x.imJ + b * x.imK, -x.imK⟩
+  have hx : x = ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q :=
+    eq_ofQuadraticAlgebra_add_j_mul c x
+  by_cases hq : q = 0
+  · -- `x = p` is a nonzero element of the field `E`, hence a unit.
+    have hp : p ≠ 0 := fun hp ↦ hx0 (by rw [hx, hp, hq]; simp)
+    rw [hx, hq, map_zero, mul_zero, add_zero] at hxI
+    simpa [← map_mul, inv_mul_cancel₀ hp] using I.mul_mem_left (ofQuadraticAlgebra c p⁻¹) _ hxI
+  · -- Some `e ∈ E` has `σ(e) ≠ e`, and `e x - x e = j w` with `w = (σ(e) - e) q ≠ 0`.
+    obtain ⟨e, he⟩ := DFunLike.ne_iff.1 hσ
+    set w := (star e - e) * q
+    have hw : w ≠ 0 := mul_ne_zero (sub_ne_zero.2 he) hq
+    have hcomm : ofQuadraticAlgebra c e * x - x * ofQuadraticAlgebra c e =
+        ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c w := by
+      rw [hx, mul_add, add_mul, ← mul_assoc (ofQuadraticAlgebra c e), ofQuadraticAlgebra_mul_j,
+        mul_assoc, mul_assoc, ← map_mul, ← map_mul, ← map_mul, ← map_mul, mul_comm e p,
+        mul_comm q e]
+      simp only [w, sub_mul, map_sub, mul_sub]
+      abel
+    -- `j w · w⁻¹ j = j j = c`, a unit of `K`.
+    have hmem := I.mul_mem_right _ (ofQuadraticAlgebra c w⁻¹ * ⟨0, 0, 1, 0⟩)
+      (I.sub_mem (I.mul_mem_left (ofQuadraticAlgebra c e) _ hxI)
+        (I.mul_mem_right _ (ofQuadraticAlgebra c e) hxI))
+    rw [hcomm, ← mul_assoc, mul_assoc _ (ofQuadraticAlgebra c w), ← map_mul, mul_inv_cancel₀ hw,
+      j_mul_ofQuadraticAlgebra_mul_j, star_one, map_one, ← Algebra.algebraMap_eq_smul_one] at hmem
+    have h1 := I.mul_mem_left (algebraMap K _ c⁻¹) _ hmem
+    rwa [← map_mul, inv_mul_cancel₀ hc, map_one] at h1
 
 section Centrality
 

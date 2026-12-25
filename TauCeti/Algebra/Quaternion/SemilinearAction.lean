@@ -12,9 +12,9 @@ public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Collinear
 import TauCeti.Algebra.QuadraticAlgebra.Star
+import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
 /-!
 # Right quaternionic modules from semilinear operators
@@ -41,10 +41,10 @@ correspond under the isomorphism `TauCeti.QuaternionAlgebra.normMulEquiv` from `
 to `ℍ[R,a,b,c]` sending `j` to `z j`: the actions agree, and the forms correspond.
 
 When `E` is a field with `σ ≠ id` and `c ≠ 0`, a finite-dimensional `X` of dimension `2 r` over
-`E` is free of rank `r` as a right `B`-module. Vectors `v₁, …, v_r` such that the `v_i` and `L v_i`
-are independent over `E` are chosen one at a time. A nonzero `σ`-semilinear map always moves some
-vector off its own line (`LinearMap.exists_linearIndependent_pair_apply`), and one passes to the
-quotient by the `L`-stable plane spanned by `v` and `L v`.
+`E` is free of rank `r` as a right `B`-module. Then `B` is simple
+(`TauCeti.QuaternionAlgebra.isSimpleRing_of_starRingEnd_ne_id`), and `X` and `Bʳ` both have
+dimension `4 r` over `K`, so they are isomorphic by the classification of modules over a simple
+algebra (`IsSimpleRing.nonempty_linearEquiv_of_finrank_eq`).
 
 This is the linear algebra that turns the second exterior power of a four-dimensional Hermitian
 space, with its conjugate-linear exterior operator, into a skew-Hermitian space over a quaternion
@@ -339,97 +339,16 @@ end QuaternionAlgebra
 
 namespace QuaternionAlgebra
 
-open _root_.QuaternionAlgebra MulOpposite Module Submodule
-
-universe u
+open _root_.QuaternionAlgebra MulOpposite Module
 
 variable {K : Type*} [Field K] {a b c : K} [Fact (∀ r : K, r ^ 2 ≠ a + b * r)]
-
-omit [Fact (∀ r : K, r ^ 2 ≠ a + b * r)] in
-/-- Reindexing the family `x₀, f x₀, v₁, …, v_r, f v₁, …, f v_r` as `w, f ∘ w` for
-`w = (x₀, v₁, …, v_r)` preserves linear independence. -/
-private theorem linearIndependent_sumElim_cons {X : Type*} [AddCommGroup X]
-    [Module (QuadraticAlgebra K a b) X] {f : X → X} {x₀ : X} {r : ℕ} {v : Fin r → X}
-    (h : LinearIndependent (QuadraticAlgebra K a b)
-      (Sum.elim (fun i : Fin 2 ↦ ![x₀, f x₀] i) (Sum.elim v (f ∘ v)))) :
-    LinearIndependent (QuadraticAlgebra K a b)
-      (Sum.elim (Fin.cons x₀ v : Fin (r + 1) → X) (f ∘ Fin.cons x₀ v)) := by
-  let φ : Fin (r + 1) ⊕ Fin (r + 1) → Fin 2 ⊕ (Fin r ⊕ Fin r) :=
-    Sum.elim (Fin.cons (.inl 0) (.inr ∘ .inl)) (Fin.cons (.inl 1) (.inr ∘ .inr))
-  have hφ : Function.Injective φ := by
-    rintro (i | i) (j | j) h <;> cases i using Fin.cases <;> cases j using Fin.cases <;>
-      simp_all [φ]
-  convert h.comp φ hφ using 1
-  ext (i | i) <;> cases i using Fin.cases <;> simp [φ]
-
-/-- If `σ ≠ id` and `c ≠ 0`, then a finite-dimensional `E`-space `X` of dimension `2 r` with a
-`σ`-semilinear `L`, `L ∘ L = c`, has vectors `v₁, …, v_r` such that the `v_i` and the `L v_i`
-are linearly independent over `E`. One finds `v` with `v` and `L v` independent, and passes to the
-quotient by the `L`-stable plane they span. -/
-private theorem exists_linearIndependent_sumElim
-    (hσ : starRingEnd (QuadraticAlgebra K a b) ≠ RingHom.id _) (hc : c ≠ 0) (r : ℕ) :
-    ∀ {X : Type u} [AddCommGroup X] [Module (QuadraticAlgebra K a b) X]
-      [Module.Finite (QuadraticAlgebra K a b) X]
-      (L : X →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X),
-      (∀ x, L (L x) = algebraMap K (QuadraticAlgebra K a b) c • x) →
-      finrank (QuadraticAlgebra K a b) X = 2 * r →
-      ∃ v : Fin r → X, LinearIndependent (QuadraticAlgebra K a b) (Sum.elim v (L ∘ v)) := by
-  induction r with
-  | zero =>
-    intro X _ _ _ L _ _
-    exact ⟨Fin.elim0, linearIndependent_empty_type⟩
-  | succ r ih =>
-    intro X _ _ _ L hL hX
-    have hc' : algebraMap K (QuadraticAlgebra K a b) c ≠ 0 :=
-      (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective _ _)).2 hc
-    have hL0 : L ≠ 0 := by
-      have : Nontrivial X :=
-        Module.nontrivial_of_finrank_pos (R := QuadraticAlgebra K a b) (by omega)
-      obtain ⟨x, hx⟩ := exists_ne (0 : X)
-      rintro rfl
-      have := hL x
-      rw [LinearMap.zero_apply, eq_comm, smul_eq_zero] at this
-      exact hx (this.resolve_left hc')
-    -- A vector `x₀` with `x₀` and `L x₀` independent; the plane `V` they span is `L`-stable.
-    obtain ⟨x₀, hx₀⟩ := LinearMap.exists_linearIndependent_pair_apply hσ
-      (Module.one_lt_rank_of_one_lt_finrank (by omega)) hL0
-    set V := span (QuadraticAlgebra K a b) (Set.range ![x₀, L x₀])
-    have hV : V ≤ V.comap L := by
-      rw [span_le]
-      rintro _ ⟨i, rfl⟩
-      fin_cases i
-      · exact subset_span ⟨1, rfl⟩
-      · simpa [hL] using smul_mem V _ (subset_span ⟨0, rfl⟩)
-    -- Pass to the quotient by `V`, of dimension `2 r`.
-    let L' : (X ⧸ V) →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X ⧸ V := V.mapQ V L hV
-    have hL' (q : X ⧸ V) : L' (L' q) = algebraMap K (QuadraticAlgebra K a b) c • q := by
-      obtain ⟨x, rfl⟩ := V.mkQ_surjective q
-      simp [L', hL]
-    have hQ : finrank (QuadraticAlgebra K a b) (X ⧸ V) = 2 * r := by
-      have h₁ := V.finrank_quotient_add_finrank
-      have h₂ : finrank (QuadraticAlgebra K a b) V = 2 := by
-        simpa using finrank_span_eq_card hx₀
-      omega
-    obtain ⟨w, hw⟩ := ih L' hL' hQ
-    choose v hv using fun i ↦ V.mkQ_surjective (w i)
-    have hg : LinearIndependent (QuadraticAlgebra K a b)
-        (Submodule.Quotient.mk (p := V) ∘ Sum.elim v (L ∘ v)) := by
-      convert hw using 1
-      ext (i | i) <;> simp [← hv, L']
-    have hf : LinearIndependent (QuadraticAlgebra K a b)
-        (fun i : Fin 2 ↦ (⟨![x₀, L x₀] i, subset_span ⟨i, rfl⟩⟩ : V)) :=
-      LinearIndependent.of_comp V.subtype hx₀
-    exact ⟨Fin.cons x₀ v, linearIndependent_sumElim_cons (hf.sumElim_of_quotient _ hg)⟩
-
-variable {X : Type*} [AddCommGroup X] [Module (QuadraticAlgebra K a b) X]
+  {X : Type*} [AddCommGroup X] [Module (QuadraticAlgebra K a b) X]
   [Module.Finite (QuadraticAlgebra K a b) X]
 
 /-- **Freeness of the right quaternionic module.** Let `E = QuadraticAlgebra K a b` be a field
 whose conjugation `σ` is not the identity, and let `L` be a `σ`-semilinear operator on a
 finite-dimensional `E`-space `X` with `L ∘ L = c ≠ 0`. If `X` has dimension `2 r` over `E`, then
-it is a free right `ℍ[K,a,b,c]`-module of rank `r` (`TauCeti.QuaternionAlgebra.rightModule`):
-for vectors `v₁, …, v_r` such that the `v_i` and `L v_i` form an `E`-basis of `X`, every vector
-is uniquely `v₁ β₁ + ⋯ + v_r β_r`. -/
+it is a free right `ℍ[K,a,b,c]`-module of rank `r` (`TauCeti.QuaternionAlgebra.rightModule`). -/
 theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) ≠ RingHom.id _)
     (hc : c ≠ 0) (L : X →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] X)
     (hL : ∀ x, L (L x) = algebraMap K (QuadraticAlgebra K a b) c • x) {r : ℕ}
@@ -437,35 +356,22 @@ theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) �
     letI := rightModule L hL
     Nonempty (Basis (Fin r) ℍ[K,a,b,c]ᵐᵒᵖ X) := by
   let := rightModule L hL
-  obtain ⟨v, hv⟩ := exists_linearIndependent_sumElim hσ hc r L hL hr
-  have hspan : span (QuadraticAlgebra K a b) (Set.range (Sum.elim v (L ∘ v))) = ⊤ :=
-    hv.span_eq_top_of_card_eq_finrank' (by simp [hr, two_mul])
-  refine ⟨Basis.mk (v := v) ?_ ?_⟩
-  · rw [Fintype.linearIndependent_iff]
-    intro g hg i
-    -- In coordinates, `g i = p_i + j q_i` acts on `v i` as `p_i v_i + q_i L v_i`.
-    have hg' : ∑ i, ((⟨(g i).unop.re, (g i).unop.imI⟩ : QuadraticAlgebra K a b) • v i +
-        (⟨(g i).unop.imJ + b * (g i).unop.imK, -(g i).unop.imK⟩ : QuadraticAlgebra K a b) •
-          L (v i)) = 0 := by
-      rw [← hg]
-      exact Finset.sum_congr rfl fun i _ ↦ (rightAction_apply L hL (g i).unop (v i)).symm
-    have h := Fintype.linearIndependent_iff.mp hv
-      (Sum.elim (fun i ↦ ⟨(g i).unop.re, (g i).unop.imI⟩)
-        (fun i ↦ ⟨(g i).unop.imJ + b * (g i).unop.imK, -(g i).unop.imK⟩))
-      (by simpa [Fintype.sum_sum_type, Finset.sum_add_distrib] using hg')
-    have h₁ := h (.inl i)
-    have h₂ := h (.inr i)
-    simp only [Sum.elim_inl, Sum.elim_inr] at h₁ h₂
-    rw [← op_unop (g i), eq_ofQuadraticAlgebra_add_j_mul c (g i).unop, h₁, h₂]
-    simp
-  · intro x _
-    obtain ⟨t, rfl⟩ := (mem_span_range_iff_exists_fun (QuadraticAlgebra K a b)).mp
-      (hspan ▸ mem_top : x ∈ span (QuadraticAlgebra K a b) (Set.range (Sum.elim v (L ∘ v))))
-    rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-    refine sum_mem fun i _ ↦ ?_
-    simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply]
-    rw [← rightAction_op_ofQuadraticAlgebra_add_j_mul L hL, ← rightModule_smul L hL]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
+  -- Regard `X` as a `K`-space through `E`; the right action of `ℍ[K,a,b,c]` is `K`-linear.
+  let : Module K X := Module.compHom X (algebraMap K (QuadraticAlgebra K a b))
+  have : IsScalarTower K (QuadraticAlgebra K a b) X := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower K ℍ[K,a,b,c]ᵐᵒᵖ X := .of_algebraMap_smul fun k x ↦ by
+    rw [MulOpposite.algebraMap_apply, rightModule_smul, ← (ofQuadraticAlgebra c).commutes,
+      rightAction_op_ofQuadraticAlgebra, algebraMap_smul]
+  have : FiniteDimensional K X := Module.Finite.trans (QuadraticAlgebra K a b) X
+  have := isSimpleRing_of_starRingEnd_ne_id hσ hc
+  -- `X` and `ℍ[K,a,b,c]ʳ` both have dimension `4 r` over `K`.
+  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := ℍ[K,a,b,c]ᵐᵒᵖ) K
+    (M := X) (N := Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) (by
+      rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two,
+        finrank_pi_fintype, ← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four]
+      simp
+      ring)
+  exact ⟨.ofEquivFun φ⟩
 
 end QuaternionAlgebra
 
