@@ -687,6 +687,15 @@ private theorem exists_forall_depth_le_exists_apply_eq (e c' : SmoothCollar n k 
   · linarith [show (u : EuclideanHalfSpace 1).val 0 < δ y / 4 from hu]
   · rw [mul_div_cancel₀ _ (hδ y).ne', depthPoint_depth, huz]
 
+/-- If `q` changes at a rate of at most `1` at `t`, then `h ∘ q` changes at `t` at most as fast as
+`h` does at `q t`. -/
+private theorem abs_deriv_comp_le {h q : ℝ → ℝ} {t : ℝ} (hh : DifferentiableAt ℝ h (q t))
+    (hq : DifferentiableAt ℝ q t) (hqd : |deriv q t| ≤ 1) :
+    |deriv (fun t ↦ h (q t)) t| ≤ |deriv h (q t)| := by
+  change |deriv (h ∘ q) t| ≤ _
+  rw [deriv_comp t hh hq, abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg _) hqd
+
 /-- **Matching the depths of two collars.** Let the image of `e` lie in that of `c'`. There are
 positive functions `δ` and `θ` on the boundary and an increasing change of depth `T` such that, for
 every `0 ≤ t < 1`, the points `e (x, δ x T (x, t))` and the points `c' (y, θ y t)` sweep out the
@@ -703,6 +712,7 @@ private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
         (∃ y, c' (y, depthPoint (θ y * t)) = e (x, depthPoint (δ x * T (x, t)))) ∧
         ∃ y, e (y, depthPoint (δ y * T (y, t))) = c' (x, depthPoint (θ x * t)) := by
   let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
   have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
   -- A proper function `w` on the boundary; `θ` will be a function of `w`.
   obtain ⟨w, hw, hw0⟩ :=
@@ -718,11 +728,14 @@ private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
       have := δ.contMDiff.continuous
       have := κ.contMDiff.continuous
       fun_prop) fun x ↦ lt_min (by have := hδ x; positivity) (hκ x)
+  have hhq (x t) := hhm x (q (x, t)) (by linarith [(abs_lt.1 (hqw x t)).1])
   let _ : IsManifold (𝓡 n) k ↥((𝓡∂ (n + 1)).boundary M) := .of_le hkt
-  obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2) hk hr hq
-    (hh.of_le hkt) hh0 (fun x ↦ by have := hδ x; positivity) hr0 hrd hqd fun x t ↦ by
-      have h₂ := hhm x (q (x, t)) (by linarith [(abs_lt.1 (hqw x t)).1])
-      exact ⟨h₂.1.trans (min_le_left _ _), h₂.2.trans (min_le_left _ _)⟩
+  obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2)
+    (h := fun z ↦ h (q z)) hk hr ((hh.of_le hkt).contMDiff.comp hq) (fun z ↦ hh0 (q z))
+    (fun x ↦ by have := hδ x; positivity) hr0 hrd (fun x t ↦ (hhq x t).1.trans (min_le_left _ _))
+    fun x t ↦ (abs_deriv_comp_le (hh.differentiable (by simp) _)
+      ((hq (x, t)).hasDerivAt_deriv_slice_snd hk0).differentiableAt (hqd x t)).trans
+        ((hhq x t).2.trans (min_le_left _ _))
   have hθκ (x) : h (w x) ≤ κ x := (hhm x (w x) (by linarith)).1.trans (min_le_right _ _)
   refine ⟨δ, fun x ↦ h (w x), T, δ.contMDiff.of_le hkt, (hh.of_le hkt).contMDiff.comp hws, hT, hδ,
     hδ2, fun x ↦ hh0 _, fun x ↦ (hθκ x).trans (hκ1 x).le, hTd, fun x t ht ↦ ?_⟩

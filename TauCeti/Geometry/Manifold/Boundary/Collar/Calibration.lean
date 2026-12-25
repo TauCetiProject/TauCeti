@@ -26,18 +26,19 @@ point `y (x, t)` of `c (x, t)` in the second collar. This file contains the anal
 makes the measured depth a new parameter of the segments of `c`, on an interval which does not
 depend on `x`.
 
-Let `r (x, t)` be the unscaled depth and let `θ = h ∘ w` for a function `h` on the line and a proper
-function `w` on `B`; write `q (x, t) = w (y (x, t))`. The equation to solve for `t` is
-`r (x, t) = g h (q (x, t))`, for `|g| ≤ 1`. If `r` increases in `t` at a rate of at least `m x`, `q`
-changes in `t` at a rate of at most `1`, and `h` and its derivative are small compared to `m x` at
-the values of `q (x, ·)`, the difference of the two sides increases in `t`, so the solution
-`t = T (x, g)` is unique, and it is smooth by the inverse function theorem. Rescaling the depth
-provides the bounds on `r` and `q`. The function `h` can be found because `w` is proper
-(`TauCeti.exists_contDiff_forall_le_of_isCompact`).
+Let `r (x, t)` be the unscaled depth and `h (x, t) = θ (y (x, t))`. The equation to solve for `t` is
+`r (x, t) = g h (x, t)`, for `|g| ≤ 1`. If `r` increases in `t` at a rate of at least `m x`, and `h`
+and its derivative in `t` are small compared to `m x`, the difference of the two sides increases in
+`t`, so the solution `t = T (x, g)` is unique, and it is smooth by the inverse function theorem.
+
+The bounds are obtained from a proper function `w` on `B`, with `θ` a function of `w`. Rescaling the
+depth provides the bound on `r`, and makes `q (x, t) = w (y (x, t))` change in `t` at a rate of at
+most `1`. Then `h` is a function of `q`, and this function of a real variable can be chosen small
+and slowly varying because `w` is proper (`TauCeti.exists_contDiff_forall_le_of_isCompact`).
 
 ## Main results
 
-* `TauCeti.exists_contMDiff_depth_solution`: the smooth solution `T` of `r (x, t) = g h (q (x, t))`.
+* `TauCeti.exists_contMDiff_depth_solution`: the smooth solution `T` of `r (x, t) = g h (x, t)`.
 * `TauCeti.exists_contMDiff_depth_normalization`: after rescaling the depth by a positive smooth
   function of `x`, a function with positive derivative in the depth at `0` has derivative bounded
   below on the whole line, up to changing it away from `[-1 / 4, 1 / 4]`.
@@ -111,38 +112,24 @@ private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I k B]
   rw [← sub_eq_zero, ← hft]
   exact ⟨fun h0 ↦ by rw [← hSf (x, g) t, h0], fun h0 ↦ by rw [← h0]; exact hfS (x, g) 0⟩
 
-/-- **Solving for the depth.** Let `r` and `q` be `C^k` functions on `B × ℝ`, `1 ≤ k ≤ ∞`, and `h` a
-positive `C^k` function on the line. Suppose that `r` vanishes on the zero slice and increases in
-`t` at a rate of at least `m x > 0`, that `q` changes in `t` at a rate of at most `1`, and that `h`
-and its derivative are at most `m x / 4` at the values of `q (x, ·)`. Then the equation
-`r (x, t) = g h (q (x, t))` has for `|g| ≤ 1` a unique solution `t = T (x, g)`. The function `T` is
-`C^k`, and for `|g| < 1` it increases in `g`, is nonnegative if `g` is, and satisfies
-`|T (x, g)| ≤ |g| / 4`. -/
+/-- **Solving for the depth.** Let `r` and `h` be `C^k` functions on `B × ℝ`, `1 ≤ k ≤ ∞`, with
+`h > 0`. Suppose that `r` vanishes on the zero slice and increases in `t` at a rate of at least
+`m x > 0`, and that `h` is at most `m x / 4` and changes in `t` at a rate of at most `m x / 4`. Then
+the equation `r (x, t) = g h (x, t)` has for `|g| ≤ 1` a unique solution `t = T (x, g)`. The
+function `T` is `C^k`, and for `|g| < 1` it increases in `g`, is nonnegative if `g` is, and
+satisfies `|T (x, g)| ≤ |g| / 4`. -/
 theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I k B]
-    [BoundarylessManifold I B] {r q : B × ℝ → ℝ} {h : ℝ → ℝ} {m : B → ℝ} (hk : 1 ≤ k)
-    (hr : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k r) (hq : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k q)
-    (hh : ContDiff ℝ k h) (hh0 : ∀ u, 0 < h u) (hm : ∀ x, 0 < m x) (hr0 : ∀ x, r (x, 0) = 0)
-    (hrd : ∀ x t, m x ≤ deriv (fun t ↦ r (x, t)) t)
-    (hqd : ∀ x t, |deriv (fun t ↦ q (x, t)) t| ≤ 1)
-    (hhm : ∀ x t, h (q (x, t)) ≤ m x / 4 ∧ |deriv h (q (x, t))| ≤ m x / 4) :
+    [BoundarylessManifold I B] {r h : B × ℝ → ℝ} {m : B → ℝ} (hk : 1 ≤ k)
+    (hr : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k r) (hh : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k h)
+    (hh0 : ∀ z, 0 < h z) (hm : ∀ x, 0 < m x) (hr0 : ∀ x, r (x, 0) = 0)
+    (hrd : ∀ x t, m x ≤ deriv (fun t ↦ r (x, t)) t) (hhm : ∀ x t, h (x, t) ≤ m x / 4)
+    (hhd : ∀ x t, |deriv (fun t ↦ h (x, t)) t| ≤ m x / 4) :
     ∃ T : B × ℝ → ℝ, ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k T ∧
-      (∀ x g, |g| ≤ 1 → ∀ t, r (x, t) = g * h (q (x, t)) ↔ T (x, g) = t) ∧
+      (∀ x g, |g| ≤ 1 → ∀ t, r (x, t) = g * h (x, t) ↔ T (x, g) = t) ∧
       ∀ x g, |g| < 1 → |T (x, g)| ≤ |g| / 4 ∧ (0 ≤ g → 0 ≤ T (x, g)) ∧
         0 < deriv (fun g ↦ T (x, g)) g := by
   have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
-  have hrd' (x t) : HasDerivAt (fun t ↦ r (x, t)) (deriv (fun t ↦ r (x, t)) t) t :=
-    (hr (x, t)).hasDerivAt_deriv_slice_snd hk0
-  have hhq (x t) : HasDerivAt (fun t ↦ h (q (x, t))) (deriv (fun t ↦ h (q (x, t))) t) t ∧
-      |deriv (fun t ↦ h (q (x, t))) t| ≤ m x / 4 := by
-    have hd : HasDerivAt (fun t ↦ h (q (x, t)))
-        (deriv h (q (x, t)) * deriv (fun t ↦ q (x, t)) t) t :=
-      ((hh.differentiable hk0 _).hasDerivAt).comp t
-        ((hq (x, t)).hasDerivAt_deriv_slice_snd hk0)
-    refine ⟨hd.differentiableAt.hasDerivAt, ?_⟩
-    rw [hd.deriv, abs_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (hqd x t)).trans (hhm x t).2
-  obtain ⟨T, hT, hTiff⟩ := exists_contMDiff_solution (h := fun z ↦ h (q z)) hk hr
-    (hh.contMDiff.comp hq) hm hrd fun x t ↦ (hhq x t).2
+  obtain ⟨T, hT, hTiff⟩ := exists_contMDiff_solution hk hr hh hm hrd hhd
   refine ⟨T, hT, hTiff, fun x g hg ↦ ?_⟩
   have heq := (hTiff x g hg.le _).2 rfl
   refine ⟨?_, fun hg0 ↦ ?_, ?_⟩
@@ -151,17 +138,18 @@ theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I k B]
       (fun t ↦ (hrd x t).trans (le_abs_self _)) (T (x, g)) 0
     rw [hr0, sub_zero, sub_zero, heq, abs_mul, abs_of_pos (hh0 _)] at hmT
     refine le_of_mul_le_mul_left ((hmT.trans
-      (mul_le_mul_of_nonneg_left (hhm x _).1 (abs_nonneg g))).trans_eq ?_) (hm x)
+      (mul_le_mul_of_nonneg_left (hhm x _) (abs_nonneg g))).trans_eq ?_) (hm x)
     ring
   · -- At negative depths `r` is negative.
     by_contra! h0
     have hlt := strictMono_of_deriv_pos (fun t ↦ (hm x).trans_le (hrd x t)) h0
     rw [hr0, heq] at hlt
     exact hlt.not_ge (mul_nonneg hg0 (hh0 _).le)
-  · -- Differentiate `r (x, T (x, g)) = g h (q (x, T (x, g)))`.
-    refine deriv_solution_pos (r := fun t ↦ r (x, t)) (h := fun t ↦ h (q (x, t)))
-      ((hT (x, g)).hasDerivAt_deriv_slice_snd hk0) (hrd' x _) (hhq x _).1 (hh0 _)
-      ((hhq x _).2.trans_lt (by linarith [hrd x (T (x, g)), hm x])) hg ?_
+  · -- Differentiate `r (x, T (x, g)) = g h (x, T (x, g))`.
+    refine deriv_solution_pos (r := fun t ↦ r (x, t)) (h := fun t ↦ h (x, t))
+      ((hT (x, g)).hasDerivAt_deriv_slice_snd hk0) ((hr (x, _)).hasDerivAt_deriv_slice_snd hk0)
+      ((hh (x, _)).hasDerivAt_deriv_slice_snd hk0) (hh0 _)
+      ((hhd x _).trans_lt (by linarith [hrd x (T (x, g)), hm x])) hg ?_
     filter_upwards [continuous_abs.continuousAt.eventually_lt_const hg] with g' hg'
     exact (hTiff x g' hg'.le _).2 rfl
 
