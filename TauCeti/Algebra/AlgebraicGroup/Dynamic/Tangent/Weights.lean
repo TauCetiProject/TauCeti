@@ -14,6 +14,7 @@ import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
 
 /-!
@@ -179,26 +180,19 @@ theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] La
     Derivation.tangentScalarExtensionEquiv x ((Cocharacter.conjugationAlgHom l h).coeff n) =
       Derivation.tangentScalarExtensionEquiv ((l.cocharacterWeightProj
         (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x) h := by
-  induction x using TensorProduct.inductionOn with
+  induction x using TensorProduct.inductionOn_iSup (l.iSup_cocharacterWeightSpace_eq_top
+    (Module.Dual R (Bialgebra.CotangentSpace R H))) with
+  | zero => simp
   | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
-  | tmul c v =>
-    have hv : v ∈ ⨆ m, l.cocharacterWeightSpace
-        (Module.Dual R (Bialgebra.CotangentSpace R H)) m := by
-      rw [l.iSup_cocharacterWeightSpace_eq_top]
-      trivial
-    induction hv using Submodule.iSup_induction' with
-    | mem m v hv =>
-      have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
-        (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
-      apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-      simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
-        TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
-      split_ifs with hnm
-      · rw [hnm, l.cocharacterWeightProj_of_mem hv]
-      · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]
-    | zero => simp
-    | add v w _ _ hv hw =>
-      simp only [TensorProduct.tmul_add, map_add, _root_.add_apply, hv, hw]
+  | tmul m c v hv =>
+    have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
+      (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
+    apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+    simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
+      TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
+    split_ifs with hnm
+    · rw [hnm, l.cocharacterWeightProj_of_mem hv]
+    · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]
 
 /-- The `n`th conjugation coefficients of a `B`-valued tangent vector all vanish exactly when its
 component of weight `n` does. -/

@@ -53,7 +53,7 @@ contains infinite sums such as `Res(q² dX)`, is not treated.
   `{H_a, H_b}(q) = Res(b P_q(a) dX)`.
 * `TauCeti.ProjectiveGeneralLinear.aeval_add_mul_operLieDeriv`: `{H_a, f}` is the first-order
   change of `f` along `δ_a`, for every Laurent polynomial `a`.
-* `TauCeti.ProjectiveGeneralLinear.aeval_operPullback_infinitesimal`: if `a` is a polynomial,
+* `TauCeti.ProjectiveGeneralLinear.aeval_operCoordChange_infinitesimal`: if `a` is a polynomial,
   `e² = 0` and `e a(0) = 0`, this is the change of `f` under the change of coordinate `X + e a`.
 
 ## References
@@ -319,13 +319,13 @@ theorem aeval_add_mul_operLieDeriv {e : S} (he : e ^ 2 = 0) (a : R[T;T⁻¹]) (q
 /-- **`H_a` generates the changes of coordinate along `a ∂_X`**, for a polynomial `a`. Let `e² = 0`
 and `e a(0) = 0`, so that `φ = X + e a` is a formal coordinate. If `q^φ` is the coordinate of the
 pullback of an oper along `φ`, then `f(q^φ) = f(q) + e {H_a, f}(q)`. -/
-theorem aeval_operPullback_infinitesimal {e : S} (he : e ^ 2 = 0) (a : Polynomial R)
+theorem aeval_operCoordChange_infinitesimal {e : S} (he : e ^ 2 = 0) (a : Polynomial R)
     (ha : e * PowerSeries.constantCoeff (a.map (algebraMap R S) : PowerSeries S) = 0) (q : S⸨X⸩)
     (f : MvPolynomial ℤ R) :
-    aeval (operPullback (FormalCoordinate.infinitesimal e he (a.map (algebraMap R S)) ha) q).coeff f
-      = aeval q.coeff f +
+    aeval (operCoordChange (FormalCoordinate.infinitesimal e he (a.map (algebraMap R S)) ha)
+        q).coeff f = aeval q.coeff f +
         e * aeval q.coeff (operPoisson R (operFunctional R (Polynomial.toLaurent a)) f) := by
-  rw [← aeval_add_mul_operLieDeriv he, operPullback_infinitesimal_apply,
+  rw [← aeval_add_mul_operLieDeriv he, operCoordChange_infinitesimal_apply,
     LaurentPolynomial.toLaurentSeries_toLaurent, HahnSeries.mapRingHom_apply,
     HahnSeries.map_ofPowerSeries, Polynomial.polynomial_map_coe]
 

@@ -105,10 +105,9 @@ theorem loopLogDeriv_smul (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R
     rw [smul_smul, ← FormalCoordinate.val_derivativeUnit, Units.mul_inv, one_smul]
   have hσ (f : R⸨X⸩) : D' ((LaurentSeries.substAlgEquivRestrictScalars R φ⁻¹).toAlgHom f) =
       (LaurentSeries.substAlgEquivRestrictScalars R φ⁻¹).toAlgHom (D f) := by
-    simp only [D', D, smul_apply, relativeLaurentSeriesDerivation_apply,
-      AlgEquiv.coe_toAlgHom, LaurentSeries.substAlgEquivRestrictScalars_apply,
-      LaurentSeries.derivative_substAlgEquiv, ← FormalCoordinate.val_derivativeUnit, smul_eq_mul]
-    rw [mul_comm, mul_assoc, Units.mul_inv, mul_one]
+    rw [smul_apply, smul_eq_mul, AlgEquiv.coe_toAlgHom,
+      FormalCoordinate.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars,
+      Units.inv_mul_cancel_left]
   apply (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)).injective
   rw [tangentScalarExtensionEquiv_loopLogDeriv, map_smul, substLieEquiv_apply,
     ← Derivation.mapValue_tangentScalarExtensionEquiv, tangentScalarExtensionEquiv_loopLogDeriv,
