@@ -7,17 +7,21 @@ module
 
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Data.Finset.Update
 public import Mathlib.Logic.Function.DependsOn
 
 /-!
-# Algebraic operations on functions depending on some variables
+# Functions depending on some variables
 
 Mathlib's `DependsOn f s` says that `f x` only depends on the coordinates of `x` in `s`. This file
 records that the predicate is preserved by pointwise operations: a pointwise product (or sum) of a
 function depending on `s` and one depending on `t` depends on `s ∪ t` (`DependsOn.mul`,
 `DependsOn.add`), and a scalar multiple of a function depending on `s` depends on `s`
 (`DependsOn.smul`, `DependsOn.vadd`). It also records that the indicator of the set of points
-agreeing with a fixed point on `s` depends on `s` (`TauCeti.dependsOn_setOf_eqOn_indicator_const`).
+agreeing with a fixed point on `s` depends on `s` (`TauCeti.dependsOn_setOf_eqOn_indicator_const`),
+and that a function depending on a finite set `s` can be evaluated at `x` from the restriction of
+`x` to `s`, by filling in the other coordinates arbitrarily
+(`DependsOn.apply_updateFinset_restrict`).
 -/
 
 public section
@@ -38,6 +42,13 @@ theorem mul [Mul β] (hf : DependsOn f s) (hg : DependsOn g t) : DependsOn (f * 
 `s`. -/]
 theorem smul {M : Type*} [SMul M β] (c : M) (hf : DependsOn f s) : DependsOn (c • f) s :=
   fun _ _ h ↦ congrArg (c • ·) (hf h)
+
+/-- The value at `x` of a function depending on a finite set `s` is unchanged when the coordinates
+of `x` outside `s` are replaced by those of any point `x₀`. So `y ↦ f (updateFinset x₀ s y)` is a
+function on the coordinates in `s` through which `f` factors; it has the bounds of `f`. -/
+theorem apply_updateFinset_restrict [DecidableEq ι] {s : Finset ι} (hf : DependsOn f s)
+    (x₀ x : Π i, α i) : f (Function.updateFinset x₀ s (s.restrict x)) = f x :=
+  hf fun _ hi ↦ dite_eq_left (Finset.mem_coe.1 hi)
 
 end DependsOn
 

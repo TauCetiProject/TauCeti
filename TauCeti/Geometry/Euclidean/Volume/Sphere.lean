@@ -254,14 +254,16 @@ private theorem injOn_smul_ofLp {ψ : W → E} {s : Set W} (hnorm : ∀ w ∈ s,
 
 omit [FiniteDimensional ℝ W] in
 /-- **Cone formula.** Let `ψ : W → E` take values in the unit sphere near a measurable set `s`,
-where `dim W + 1 = dim E`, and let `ψ` be injective on `s` and differentiable on `s` with injective
-derivative. Then the `dim W`-dimensional Hausdorff measure of `ψ '' s` is `dim E` times the
+where `dim W + 1 = dim E`, and let `ψ` be injective on `s` with injective derivative at the points
+of `s`. Then the `dim W`-dimensional Hausdorff measure of `ψ '' s` is `dim E` times the
 volume of the cone `Ioo 0 1 • ψ '' s`. -/
 theorem euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul {ψ : W → E} {s : Set W}
     (hdim : finrank ℝ W + 1 = finrank ℝ E) (hs : MeasurableSet s)
-    (hψ : ∀ w ∈ s, ∀ᶠ y in 𝓝 w, ‖ψ y‖ = 1) (hd : ∀ w ∈ s, DifferentiableAt ℝ ψ w)
+    (hψ : ∀ w ∈ s, ∀ᶠ y in 𝓝 w, ‖ψ y‖ = 1)
     (hinj : ∀ w ∈ s, Injective (fderiv ℝ ψ w)) (hψs : InjOn ψ s) :
     μHE[finrank ℝ W] (ψ '' s) = finrank ℝ E * volume (Ioo (0 : ℝ) 1 • (ψ '' s)) := by
+  have hd (w) (hw : w ∈ s) : DifferentiableAt ℝ ψ w :=
+    differentiableAt_of_fderiv_injective (hinj w hw)
   rcases s.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩
   · simp
   -- A nonempty `s` forces `W` to be finite dimensional: `fderiv ℝ ψ w₀` is injective into `E`.
@@ -279,7 +281,6 @@ theorem euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul {ψ : W �
   let S : Set (WithLp 2 (ℝ × W)) := WithLp.ofLp ⁻¹' (Ioo 0 1 ×ˢ s)
   have hS : MeasurableSet S :=
     (measurableSet_Ioo.prod hs).preimage (WithLp.prod_continuous_ofLp 2 ℝ W).measurable
-  have hΦ : ∀ x ∈ S, HasFDerivAt Φ _ x := fun x hx => hasFDerivAt_smul_ofLp (hd _ hx.2)
   have hJ : ∀ x ∈ S, (fderiv ℝ Φ x).normDet =
       (WithLp.ofLp x).1 ^ k * (fderiv ℝ ψ (WithLp.ofLp x).2).normDet := fun x hx =>
     normDet_fderiv_smul_ofLp (hd _ hx.2) hx.1.1.le (hnorm _ hx.2) (horth _ hx.2)
@@ -300,7 +301,7 @@ theorem euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul {ψ : W �
     rw [(WithLp.linearEquiv 2 ℝ (ℝ × W)).finrank_eq, finrank_prod, finrank_self]
     omega
   have harea := lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hS
-    (fun x hx => (hΦ x hx).differentiableAt) hΦinj hΦs
+    hΦinj hΦs
   have hJψ : Measurable fun w => ENNReal.ofReal (fderiv ℝ ψ w).normDet :=
     (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ ψ)).ennreal_ofReal
   have hpow : Measurable fun t : ℝ => ENNReal.ofReal (t ^ k) :=
@@ -321,7 +322,7 @@ theorem euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul {ψ : W �
       (measurableSet_Ioo.prod hs) hF,
     Measure.volume_eq_prod, ← Measure.prod_restrict, lintegral_prod_mul hpow.aemeasurable
       hJψ.aemeasurable, hone,
-    lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs hd hinj hψs] at harea
+    lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs hinj hψs] at harea
   rw [← harea, ← hdim, ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
 
 /-- The cone formula for a measurable set of the unit sphere that avoids a point `v`, which is
@@ -348,7 +349,7 @@ private theorem euclideanHausdorffMeasure_image_coe_of_forall_ne {v : E} (hv : �
     omega
   have h := euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul (ψ := ψ) hdim
     (hA.preimage hd.continuous.measurable) (fun w _ => Eventually.of_forall hnorm)
-    (fun w _ => hd w) (fun w _ => injective_fderiv_stereoInvFunAux_comp_coe hv w)
+    (fun w _ => injective_fderiv_stereoInvFunAux_comp_coe hv w)
     (Function.LeftInverse.injective (stereo_right_inv hv)).injOn
   rwa [himage, show finrank ℝ (ℝ ∙ v)ᗮ = finrank ℝ E - 1 by omega] at h
 

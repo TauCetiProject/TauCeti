@@ -43,6 +43,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.tanh_pos_iff`, `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh`
   and `Real.contDiff_tanh` — `Real.tanh` is positive exactly on `(0, ∞)`, nonnegative exactly
   on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and smooth.
+* `Real.abs_tanh` — `|tanh x| = tanh |x|`.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
@@ -79,6 +80,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   is `tanh x` and its second derivative is `1 / cosh² x`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
+* `Real.tendsto_cosh_mul_div_cosh_mul_atTop` — `cosh (a * x) / cosh (b * x)` tends to infinity
+  as `x → ∞` when `|b| < |a|`.
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
   `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
   `-2 cosh⁻² s tanh s`.
@@ -174,6 +177,12 @@ theorem tanh_neg_iff {x : ℝ} : tanh x < 0 ↔ x < 0 := by
 @[simp]
 theorem tanh_pos_iff {x : ℝ} : 0 < tanh x ↔ 0 < x := by
   simpa only [tanh_zero] using tanh_strictMono.lt_iff_lt (a := 0) (b := x)
+
+/-- The absolute value of the hyperbolic tangent is the hyperbolic tangent of the absolute value,
+as for `Real.abs_sinh`. -/
+theorem abs_tanh (x : ℝ) : |tanh x| = tanh |x| := by
+  rw [tanh_eq_sinh_div_cosh, abs_div, abs_sinh, abs_of_pos (cosh_pos x), ← cosh_abs,
+    ← tanh_eq_sinh_div_cosh]
 
 /-- The hyperbolic tangent is smooth: it is the quotient of `sinh` by the positive function
 `cosh`. -/
@@ -538,6 +547,22 @@ theorem tendsto_cosh_sub_div_cosh_add_atTop (a : ℝ) :
     field_simp
   rw [heq, ← hg0]
   exact hg.tendsto.comp tendsto_exp_neg_atTop_nhds_zero
+
+open Filter in
+/-- The quotient of hyperbolic cosines tends to infinity for a larger numerator scale in
+absolute value. -/
+theorem tendsto_cosh_mul_div_cosh_mul_atTop {a b : ℝ} (h : |b| < |a|) :
+    Tendsto (fun x ↦ cosh (a * x) / cosh (b * x)) atTop atTop := by
+  refine tendsto_atTop_mono' _ ?_
+    (tendsto_cosh_atTop.comp (tendsto_id.const_mul_atTop (sub_pos.mpr h)))
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+  have habs (t : ℝ) : cosh (t * x) = cosh (|t| * x) := by
+    rw [← cosh_abs, abs_mul, abs_of_nonneg hx]
+  rw [habs a, habs b, le_div_iff₀ (cosh_pos _)]
+  conv_rhs => rw [← sub_add_cancel |a| |b|, add_mul, cosh_add]
+  exact le_add_of_nonneg_right (mul_nonneg
+    (sinh_nonneg_iff.mpr (mul_nonneg (sub_nonneg.mpr h.le) hx))
+    (sinh_nonneg_iff.mpr (mul_nonneg (abs_nonneg _) hx)))
 
 end Real
 
