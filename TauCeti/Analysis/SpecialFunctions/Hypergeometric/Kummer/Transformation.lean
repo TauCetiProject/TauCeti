@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -146,7 +147,7 @@ theorem hasSum_ordinaryHypergeometric_neg_natCast_mul_pow (a : ℂ) {b : ℂ}
       (exp z * regularizedHGFun {a} {b} (-x * z)) := by
   have hcard : ({a} : Multiset ℂ).card ≤ ({b} : Multiset ℂ).card := by simp
   refine (hasSum_regularizedHGFun_neg_natCast_cons_mul_pow hcard x z).congr_fun fun n ↦ ?_
-  rw [mul_comm (n ! : ℂ), ← div_div, ordinaryHypergeometric_div_Gamma_eq hb]
-  rfl
+  rw [mul_comm (n ! : ℂ), ← div_div, ordinaryHypergeometric_div_Gamma_eq hb,
+    regularizedGaussHGFun_eq_regularizedHGFun, Multiset.insert_eq_cons]
 
 end Complex

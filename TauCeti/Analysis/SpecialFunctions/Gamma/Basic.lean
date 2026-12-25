@@ -976,7 +976,7 @@ end Complex
 namespace Complex
 
 open scoped Nat in
-/-- The normalizing factor `Γ(2ℓ + 2) = (2ℓ + 1)!` of the reduced wave. -/
+/-- `Γ(2ℓ + 2) = (2ℓ + 1)!` for every natural number `ℓ`. -/
 theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
     Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
   rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
