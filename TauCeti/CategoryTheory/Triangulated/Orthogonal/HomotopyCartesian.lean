@@ -28,7 +28,9 @@ objects stable under the shift by `1`, and `R` a triangulated subcategory closed
 such that a morphism that is both `P`-local and `Q`-local is `R`-local. Then a square of objects of
 `R` is homotopy cartesian as soon as its horizontal morphisms are `P`-local and its vertical
 morphisms are `Q`-local
-(`CategoryTheory.Pretriangulated.exists_distTriang_of_isLocal`).
+(`CategoryTheory.Pretriangulated.exists_distTriang_of_isLocal`). Conversely, a `Q`-local morphism
+`c` and a `P`-local morphism `d` between objects of `R` are part of such a square
+(`CategoryTheory.Pretriangulated.exists_biprod_lift_distTriang_of_isLocal`).
 
 This is the formal part of descent for a cover by two closed subsets: if completing along `Z₁` is
 the reflection onto `P`, along `Z₂` the reflection onto `Q`, and along `Z₁ ∪ Z₂` the reflection onto
@@ -45,6 +47,26 @@ open Limits Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {P Q R : ObjectProperty C}
 
+/-- **Completing a cospan to a homotopy cartesian square.** Let `P` and `Q` be classes of objects
+stable under the shift by `1`, and `R` a triangulated subcategory closed under isomorphisms. If
+`c : E₁ ⟶ Y` is `Q`-local and `d : E₂ ⟶ Y` is `P`-local, for objects of `R`, then `c` and `d` are
+part of a homotopy cartesian square `a ≫ c = b ≫ d` of objects of `R` with `a` `P`-local and `b`
+`Q`-local. -/
+theorem Pretriangulated.exists_biprod_lift_distTriang_of_isLocal [P.IsStableUnderShiftBy (1 : ℤ)]
+    [Q.IsStableUnderShiftBy (1 : ℤ)] [R.IsTriangulated] [R.IsClosedUnderIsomorphisms]
+    {E₁ E₂ Y : C} (hE₁ : R E₁) (hE₂ : R E₂) (hY : R Y) {c : E₁ ⟶ Y} {d : E₂ ⟶ Y}
+    (hc : Q.isLocal c) (hd : P.isLocal d) :
+    ∃ (E : C) (a : E ⟶ E₁) (b : E ⟶ E₂) (δ : Y ⟶ E⟦(1 : ℤ)⟧),
+      Triangle.mk (biprod.lift a b) (biprod.desc c (-d)) δ ∈ distTriang C ∧
+        R E ∧ P.isLocal a ∧ Q.isLocal b := by
+  obtain ⟨E, k, δ, hT⟩ := distinguished_cocone_triangle₁ (biprod.desc c (-d))
+  have hk : biprod.lift (k ≫ biprod.fst) (k ≫ biprod.snd) = k := by ext <;> simp
+  refine ⟨E, k ≫ biprod.fst, k ≫ biprod.snd, δ, by rwa [hk],
+    ObjectProperty.ext_of_isTriangulatedClosed₁ R _ hT
+      (R.prop_biprod_of_isClosedUnderBinaryProducts hE₁ hE₂) hY,
+    isLocal_comp_biprod_fst hT ?_, isLocal_comp_biprod_snd hT (by simpa using hc)⟩
+  simpa using P.isLocal.comp_mem _ _ hd (P.isLocal_of_isIso (-𝟙 Y))
+
 /-- **Recognition of homotopy cartesian squares.** Let `P` and `Q` be classes of objects stable
 under the shift by `1`, and `R` a triangulated subcategory closed under isomorphisms. Suppose that
 every morphism that is both `P`-local and `Q`-local is `R`-local. Then a commutative square
@@ -57,18 +79,15 @@ theorem Pretriangulated.exists_distTriang_of_isLocal [P.IsStableUnderShiftBy (1 
     (hb : Q.isLocal b) (hc : Q.isLocal c) (hd : P.isLocal d) (h : a ≫ c = b ≫ d) :
     ∃ δ : Y ⟶ E⟦(1 : ℤ)⟧,
       Triangle.mk (biprod.lift a b) (biprod.desc c (-d)) δ ∈ distTriang C := by
-  obtain ⟨K, k, δ, hT⟩ := distinguished_cocone_triangle₁ (biprod.desc c (-d))
-  have hK : R K := ObjectProperty.ext_of_isTriangulatedClosed₁ R _ hT
-    (R.prop_biprod_of_isClosedUnderBinaryProducts hE₁ hE₂) hY
+  obtain ⟨K, a', b', δ, hT, hK, ha', hb'⟩ :=
+    exists_biprod_lift_distTriang_of_isLocal hE₁ hE₂ hY hc hd
   -- The square factors through the fibre `K`, by a morphism `φ` that is `P`-local and `Q`-local.
   obtain ⟨φ, hφ⟩ := Triangle.coyoneda_exact₂ _ hT (biprod.lift a b) (by simp [h])
   dsimp at φ hφ
-  have hfst : P.isLocal (k ≫ biprod.fst) := isLocal_comp_biprod_fst hT (by
-    simpa using P.isLocal.comp_mem _ _ hd (P.isLocal_of_isIso (-𝟙 Y)))
-  have hsnd : Q.isLocal (k ≫ biprod.snd) := isLocal_comp_biprod_snd hT (by simpa using hc)
+  have hφa : φ ≫ a' = a := by simpa using (congrArg (· ≫ biprod.fst) hφ).symm
+  have hφb : φ ≫ b' = b := by simpa using (congrArg (· ≫ biprod.snd) hφ).symm
   have hφR : R.isLocal φ := hPQR _
-    ⟨P.isLocal.of_postcomp _ _ hfst (by rwa [← Category.assoc, ← hφ, biprod.lift_fst]),
-      Q.isLocal.of_postcomp _ _ hsnd (by rwa [← Category.assoc, ← hφ, biprod.lift_snd])⟩
+    ⟨P.isLocal.of_postcomp _ _ ha' (by rwa [hφa]), Q.isLocal.of_postcomp _ _ hb' (by rwa [hφb])⟩
   have := (R.isLocal_iff_isIso φ hE hK).1 hφR
   refine ⟨δ ≫ (inv φ)⟦(1 : ℤ)⟧', ?_⟩
   simpa [← hφ] using distinguished_mk_of_iso₁ hT (asIso φ).symm

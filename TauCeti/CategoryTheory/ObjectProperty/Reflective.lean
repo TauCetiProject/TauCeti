@@ -264,7 +264,8 @@ theorem isLocal_reflector_map_unit_app (X : C) :
   have hLu : (P ⊓ Q).isLocal Lu := by
     refine (P ⊓ Q).isLocal.of_precomp _ _ (hP X) ?_
     have hu : u ≫ (reflectorAdjunction P.ι).unit.app _ =
-        (reflectorAdjunction P.ι).unit.app X ≫ Lu := (reflectorAdjunction P.ι).unit.naturality u
+        (reflectorAdjunction P.ι).unit.app X ≫ Lu :=
+      ((reflectorAdjunction P.ι).unit_naturality u).symm
     exact hu ▸ (P ⊓ Q).isLocal.comp_mem _ _ (hQ X) (hP _)
   -- Its reflection onto `Q` is a local map between such objects, hence an isomorphism.
   refine (isLocal_iff_isIso_comp_ι_map (reflectorAdjunction Q.ι) Lu).2 ?_
@@ -273,7 +274,8 @@ theorem isLocal_reflector_map_unit_app (X : C) :
   refine ((P ⊓ Q).isLocal_iff_isIso _ (hPQ _) (hPQ _)).1 ?_
   refine (P ⊓ Q).isLocal.of_precomp _ _ (hQ _) ?_
   have hn : Lu ≫ (reflectorAdjunction Q.ι).unit.app _ = (reflectorAdjunction Q.ι).unit.app _ ≫
-      (reflector Q.ι ⋙ Q.ι).map Lu := (reflectorAdjunction Q.ι).unit.naturality Lu
+      (reflector Q.ι ⋙ Q.ι).map Lu :=
+    ((reflectorAdjunction Q.ι).unit_naturality Lu).symm
   exact hn ▸ (P ⊓ Q).isLocal.comp_mem _ _ hLu (hQ _)
 
 end Inf

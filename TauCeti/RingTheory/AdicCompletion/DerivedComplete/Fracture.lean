@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
-import TauCeti.CategoryTheory.Preadditive.IsIso
-import TauCeti.CategoryTheory.Triangulated.Biproduct
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.HomotopyCartesian
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Invertible
 
@@ -83,7 +80,7 @@ theorem derivedCompletionAtMap_app_comp_derivedCompletionAtUnit_app
   refine derivedCompletionAt_hom_ext (derivedCompleteAt_mono_of_le_saturation hT _
     (derivedCompleteAt_derivedCompletionAt_obj T _)) ?_
   exact (derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app_assoc hS M _).trans
-    (((derivedCompletionAtUnit T).naturality ((derivedCompletionAtUnit S).app M)).trans
+    (((reflectorAdjunction _).unit_naturality ((derivedCompletionAtUnit S).app M)).symm.trans
       (derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app_assoc hT M _).symm)
 
 variable (S T) in
@@ -130,23 +127,13 @@ theorem exists_derivedCompleteAt_of_isLocal {E₁ E₂ : DerivedCategory (Module
     ∃ (E : DerivedCategory (ModuleCat.{u} A)) (a : E ⟶ E₁) (b : E ⟶ E₂),
       derivedCompleteAt U E ∧ (derivedCompleteAt S).isLocal a ∧ (derivedCompleteAt T).isLocal b ∧
         a ≫ (derivedCompletionAtUnit T).app E₁ = b ≫ d := by
-  obtain ⟨E, k, δ, h⟩ := distinguished_cocone_triangle₁
-    (biprod.desc ((derivedCompletionAtUnit T).app E₁) (-d))
-  have h₀ : k ≫ biprod.desc ((derivedCompletionAtUnit T).app E₁) (-d) = 0 :=
-    comp_distTriang_mor_zero₁₂ _ h
-  refine ⟨E, k ≫ biprod.fst, k ≫ biprod.snd, ?_, isLocal_comp_biprod_fst h ?_,
-    isLocal_comp_biprod_snd h ?_, ?_⟩
-  · exact ObjectProperty.ext_of_isTriangulatedClosed₁ (derivedCompleteAt U) _ h
-      ((derivedCompleteAt U).prop_biprod_of_isClosedUnderBinaryProducts
-        (derivedCompleteAt_mono_of_le_saturation hS _ hE₁)
-        (derivedCompleteAt_mono_of_le_saturation hT _ hE₂))
-      (derivedCompleteAt_mono_of_le_saturation hT _
-        (derivedCompleteAt_derivedCompletionAt_obj T _))
-  · simpa using (derivedCompleteAt S).isLocal.comp_mem _ _ hd
-      (ObjectProperty.isLocal_of_isIso _ (-𝟙 _))
-  · simpa using isLocal_derivedCompletionAtUnit_app T E₁
-  · rw [← sub_eq_zero, ← h₀, biprod.desc_eq]
-    simp [sub_eq_add_neg]
+  obtain ⟨E, a, b, δ, h, hE, ha, hb⟩ := exists_biprod_lift_distTriang_of_isLocal
+    (derivedCompleteAt_mono_of_le_saturation hS _ hE₁)
+    (derivedCompleteAt_mono_of_le_saturation hT _ hE₂)
+    (derivedCompleteAt_mono_of_le_saturation hT _ (derivedCompleteAt_derivedCompletionAt_obj T _))
+    (isLocal_derivedCompletionAtUnit_app T E₁) hd
+  refine ⟨E, a, b, hE, ha, hb, ?_⟩
+  simpa [← sub_eq_add_neg, sub_eq_zero] using comp_distTriang_mor_zero₁₂ _ h
 
 include hU in
 /-- **Gluing morphisms.** Two morphisms from `X` to the derived completions of `N` at `S` and at `T`
@@ -181,7 +168,7 @@ theorem exists_derivedCompletionAt_hom {M N : DerivedCategory (ModuleCat.{u} A)}
   have hn : f₁ ≫ (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj N) =
       (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj M) ≫
         (derivedCompletionAt T).map f₁ :=
-    (derivedCompletionAtUnit T).naturality f₁
+    ((reflectorAdjunction _).unit_naturality f₁).symm
   refine exists_hom_derivedCompletionAt hS hT hU _ _ ?_
   rw [Category.assoc, hn, ← Category.assoc,
     derivedCompletionAtMap_app_comp_derivedCompletionAtUnit_app hS hT, Category.assoc, h,

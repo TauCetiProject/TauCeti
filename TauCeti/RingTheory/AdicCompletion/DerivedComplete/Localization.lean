@@ -99,8 +99,8 @@ this are:
   restriction from the derived completion at `S` to the derived completion at `T`, with its identity
   and composition laws; it exhibits the target as the derived completion at `T` of the source
   (`TauCeti.isLocal_derivedCompletionAtMap_app`).
-* `TauCeti.derivedCompletionAtCompIsoOfLE`: if every element of `T` divides an element of `S`, the
-  derived completion at `T` is unchanged by a previous derived completion at `S`.
+* `TauCeti.derivedCompletionAtCompIsoOfLESaturation`: if every element of `T` divides an element of
+  `S`, the derived completion at `T` is unchanged by a previous derived completion at `S`.
 * `TauCeti.isIso_derivedCompletionAt_map_iff`: the derived completion inverts exactly the maps
   inducing bijections into the derived `S`-complete objects.
 * `Reflective (TauCeti.derivedCompleteAt S).ι`: the derived `S`-complete objects form a
@@ -688,8 +688,8 @@ theorem isIso_derivedCompletionAt_map_iff {M N : DerivedCategory (ModuleCat.{u} 
 /-- If every element of `T` divides an element of `S`, for instance if `T ≤ S`, then the derived
 completion at `T` does not change under a previous derived completion at `S`. The isomorphism is
 inverse to the completion at `T` of the unit of the completion at `S`
-(`TauCeti.derivedCompletionAtCompIsoOfLE_inv_app`). -/
-def derivedCompletionAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid) :
+(`TauCeti.derivedCompletionAtCompIsoOfLESaturation_inv_app`). -/
+def derivedCompletionAtCompIsoOfLESaturation {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid) :
     derivedCompletionAt S ⋙ derivedCompletionAt T ≅ derivedCompletionAt T :=
   let α := Functor.whiskerRight (derivedCompletionAtUnit S) (derivedCompletionAt T)
   have (M : DerivedCategory (ModuleCat.{u} A)) : IsIso (α.app M) :=
@@ -698,14 +698,14 @@ def derivedCompletionAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S.saturation.toS
   have : IsIso α := NatIso.isIso_of_isIso_app α
   (asIso α).symm ≪≫ (derivedCompletionAt T).leftUnitor
 
-/-- The inverse of `derivedCompletionAtCompIsoOfLE` is the completion at `T` of the unit of the
-completion at `S`. -/
+/-- The inverse of `derivedCompletionAtCompIsoOfLESaturation` is the completion at `T` of the unit of
+the completion at `S`. -/
 @[simp]
-theorem derivedCompletionAtCompIsoOfLE_inv_app {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid)
-    (M : DerivedCategory (ModuleCat.{u} A)) :
-    (derivedCompletionAtCompIsoOfLE h).inv.app M =
+theorem derivedCompletionAtCompIsoOfLESaturation_inv_app {T : Submonoid A}
+    (h : T ≤ S.saturation.toSubmonoid) (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedCompletionAtCompIsoOfLESaturation h).inv.app M =
       (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app M) := by
-  simp [derivedCompletionAtCompIsoOfLE]
+  simp [derivedCompletionAtCompIsoOfLESaturation]
 
 /-- Two maps from the derived completion at `S` to a derived `S`-complete object are equal if their
 composites with the unit are. -/
@@ -865,7 +865,7 @@ theorem map_comp_derivedCompletionAtObjIso_hom {N : DerivedCategory (ModuleCat.{
       (derivedCompletionAtObjIso hS hT).hom ≫ (derivedCompletionAt T).map f := by
   rw [derivedCompletionAtObjIso, derivedCompletionAtObjIso]
   exact ObjectProperty.isoOfIsLocal_hom_naturality _ _ _ _ _ _ _ _
-    ((derivedCompletionAtUnit S).naturality f).symm ((derivedCompletionAtUnit T).naturality f).symm
+    ((reflectorAdjunction _).unit_naturality f) ((reflectorAdjunction _).unit_naturality f)
 
 /-- The comparison of the derived completions of `M` at `S` and at `T` is compatible with the
 restrictions from a derived completion at `U`. -/

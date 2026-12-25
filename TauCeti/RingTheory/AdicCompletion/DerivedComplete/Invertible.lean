@@ -205,8 +205,8 @@ theorem derivedCompleteAt.isIso_smul_id_of_mem_span_pair {f t c : A}
     rw [← mul_pow]
     linear_combination -hd
   rw [hr]
-  exact (leftOrthogonal_derivedCompleteAt_iff _ N).1
-    (leftOrthogonal_derivedCompleteAt_powers_iff.2 h) _ ⟨r, rfl⟩
+  exact Linear.isIso_smul_id_of_mem_closure (S := {a * f + b * t}) (by simpa using h)
+    (pow_mem (Submonoid.subset_closure rfl) r)
 
 /-- **Vanishing overlaps.** If an element of the ideal `(f, g)` acts invertibly on `M`, then the
 iterated derived completion of `M` at the powers of `f` and at the powers of `g` vanishes. -/
