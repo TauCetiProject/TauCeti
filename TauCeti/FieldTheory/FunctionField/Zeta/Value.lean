@@ -30,7 +30,7 @@ For the mass `vol(Coh_{0,l})` of the torsion sheaves of degree `l`,
 
 `∑_{l ≥ 0} vol(Coh_{0,l}) tˡ = ∏_{i ≥ 1} Z_F(q ^ (-i) t)`
 
-at every finite `t`, and both sides are finite for `t < 1`. The identity of formal power series is
+at every `t`, and both sides are finite for `t < 1`. The identity of formal power series is
 `TauCeti.hasProd_rescale_zetaSeries`.
 
 ## Main definitions
@@ -85,8 +85,7 @@ theorem zetaValue_eq_evalAt (t : ℝ≥0∞) :
 
 /-- The zeta value is monotone. -/
 theorem zetaValue_mono : Monotone (zetaValue k F) := fun s t h ↦ by
-  rw [zetaValue_def, zetaValue_def]
-  gcongr
+  simpa only [zetaValue_eq_evalAt] using evalAt_mono_right _ h
 
 end Defs
 
@@ -202,15 +201,15 @@ private theorem mk_groupoidEMass_eq_mul (hF : IsFunctionField k F) :
   ring
 
 /-- **The mass of torsion sheaves as a product of zeta values**:
-`∑_{l ≥ 0} vol(Coh_{0,l}) tˡ = ∏_{i ≥ 1} Z_F(q ^ (-i) t)` in `ℝ≥0∞`, for every finite `t`
+`∑_{l ≥ 0} vol(Coh_{0,l}) tˡ = ∏_{i ≥ 1} Z_F(q ^ (-i) t)` in `ℝ≥0∞`, for every `t`
 (Schiffmann, Theorem 4.1). -/
-theorem hasProd_zetaValue (hF : IsFunctionField k F) {t : ℝ≥0∞} (ht : t ≠ ∞) :
+theorem hasProd_zetaValue (hF : IsFunctionField k F) (t : ℝ≥0∞) :
     HasProd (fun i : ℕ ↦ zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 1) * t))
       (∑' l, groupoidEMass (torsionSheafOfDegree k F l).FullSubcategory * t ^ l) := by
   simpa only [zetaValue_eq_evalAt, evalAt_def, coeff_mk, smul_eq_mul] using
     hasProd_evalAt_of_eq_rescale_mul_rescale (ENNReal.inv_natCard_lt_one k)
       (constantCoeff_mk_groupoidEMass hF) (coeff_mk_groupoidEMass_ne_top hF)
-      (mk_groupoidEMass_eq_mul hF) ht
+      (mk_groupoidEMass_eq_mul hF) t
 
 /-- The mass series of torsion sheaves converges for `t < 1`. -/
 theorem tsum_groupoidEMass_torsionSheafOfDegree_mul_pow_ne_top (hF : IsFunctionField k F)
@@ -218,7 +217,7 @@ theorem tsum_groupoidEMass_torsionSheafOfDegree_mul_pow_ne_top (hF : IsFunctionF
     ∑' l, groupoidEMass (torsionSheafOfDegree k F l).FullSubcategory * t ^ l ≠ ∞ := by
   have h := evalAt_ne_top_of_eq_rescale_mul_rescale (ENNReal.inv_natCard_lt_one k)
     (constantCoeff_mk_groupoidEMass hF) (coeff_mk_groupoidEMass_ne_top hF)
-    (mk_groupoidEMass_eq_mul hF) ht.ne_top (by
+    (mk_groupoidEMass_eq_mul hF) (by
       rw [← zetaValue_eq_evalAt]
       refine zetaValue_ne_top hF ?_
       simpa using ENNReal.mul_lt_mul_right (a := (Nat.card k : ℝ≥0∞)⁻¹) (by simp)
@@ -232,7 +231,7 @@ theorem tsum_groupoidEMass_torsionSheafOfDegree_mul_inv_pow (hF : IsFunctionFiel
         ((Nat.card k : ℝ≥0∞)⁻¹ ^ r) ^ l =
       ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 1 + r)) := by
   simp only [pow_add _ (_ + 1) r]
-  exact (hasProd_zetaValue hF (ENNReal.pow_ne_top (by simp [Nat.card_pos.ne']))).tprod_eq.symm
+  exact (hasProd_zetaValue hF _).tprod_eq.symm
 
 /-- The product of the zeta values `Z_F(q ^ (-i))` over `i > r` is finite when `r` is positive. -/
 theorem tprod_zetaValue_inv_pow_ne_top (hF : IsFunctionField k F) {r : ℕ} (hr : r ≠ 0) :

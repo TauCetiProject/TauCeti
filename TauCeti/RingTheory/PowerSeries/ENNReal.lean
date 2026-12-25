@@ -18,14 +18,15 @@ hypothesis, and evaluation at `t` is multiplicative on all of `ℝ≥0∞⟦X⟧
 nonnegative coefficients can thus be evaluated first and shown to be finite afterwards.
 
 The main application is to infinite products. If `F` has constant coefficient one and
-`F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at every finite `t`, and this
+`F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at every `t`, and this
 value is finite as soon as `Z(r t)` is. The corresponding statement for the coefficientwise topology
 is `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`; it says nothing about values.
 
 ## Main results
 
 * `PowerSeries.evalAt_mul_ennreal`: evaluation at a point of `ℝ≥0∞` is multiplicative.
-* `PowerSeries.evalAt_mono`: evaluation is monotone in the coefficients.
+* `PowerSeries.evalAt_mono` and `PowerSeries.evalAt_mono_right`: evaluation is monotone in the
+  coefficients and in the point.
 * `PowerSeries.hasProd_evalAt_of_eq_rescale_mul_rescale`: the infinite product for the values.
 * `PowerSeries.evalAt_ne_top_of_eq_rescale_mul_rescale`: finiteness of the values.
 -/
@@ -53,6 +54,11 @@ theorem evalAt_mono (h : ∀ n, coeff n f ≤ coeff n g) (t : ℝ≥0∞) : f.ev
   simp only [evalAt_def, smul_eq_mul]
   gcongr with n
   exact h n
+
+/-- Evaluation is monotone in the point. -/
+theorem evalAt_mono_right (f : ℝ≥0∞⟦X⟧) : Monotone (f.evalAt : ℝ≥0∞ → ℝ≥0∞) := fun s t h ↦ by
+  simp only [evalAt_def, smul_eq_mul]
+  gcongr
 
 /-- The value of a power series is at least its constant coefficient. -/
 theorem constantCoeff_le_evalAt (f : ℝ≥0∞⟦X⟧) (t : ℝ≥0∞) : constantCoeff f ≤ f.evalAt t := by
@@ -108,11 +114,63 @@ private theorem evalAt_trunc_le (h : F = rescale r Z * rescale r F) (n N : ℕ) 
     gcongr
     simpa only [pow_succ', mul_assoc] using hstep (r ^ N * t)
 
+private theorem coeff_trunc_ne_top (hfin : ∀ n, coeff n F ≠ ∞) (n m : ℕ) :
+    (trunc n F).coeff m ≠ ∞ := by
+  rw [coeff_trunc]
+  split_ifs
+  exacts [hfin m, ENNReal.zero_ne_top]
+
+/-- The scaling equation bounds a finite value of `F` by the partial products: the truncations of
+`F` are at most `b * (1 + rᴺ C)`, with `C` finite. -/
+private theorem evalAt_le_of_prod_le_of_ne_top (hr : r < 1) (hF : constantCoeff F = 1)
+    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F) (ht : t ≠ ∞) {b : ℝ≥0∞}
+    (hb : ∀ N, ∏ i ∈ range N, Z.evalAt (r ^ (i + 1) * t) ≤ b) : F.evalAt t ≤ b := by
+  rw [evalAt_eq_iSup_trunc]
+  refine iSup_le fun n ↦ ?_
+  set C := (trunc n F : ℝ≥0∞⟦X⟧).evalAt t with hC
+  have hCtop : C ≠ ∞ := by
+    rw [hC, evalAt_coe, Polynomial.aeval_eq_sum_range]
+    exact ENNReal.sum_ne_top.mpr fun m _ ↦
+      ENNReal.mul_ne_top (coeff_trunc_ne_top hfin n m) (ENNReal.pow_ne_top ht)
+  have hle (N : ℕ) : C ≤ b * (1 + r ^ N * C) := by
+    refine (evalAt_trunc_le h n N t).trans ?_
+    gcongr
+    · exact hb N
+    · refine (evalAt_mul_le_add _ (pow_le_one₀ zero_le hr.le) t).trans ?_
+      gcongr
+      rw [← hF, ← coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, coeff_trunc]
+      split_ifs <;> simp
+  refine ge_of_tendsto' (f := fun N : ℕ ↦ b * (1 + r ^ N * C)) (x := atTop) ?_ hle
+  have hlim : Tendsto (fun N : ℕ ↦ 1 + r ^ N * C) atTop (𝓝 1) := by
+    simpa using tendsto_const_nhds.add (ENNReal.Tendsto.mul_const
+      (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr) (.inr hCtop))
+  simpa using ENNReal.Tendsto.const_mul hlim (.inl one_ne_zero)
+
+/-- The scaling equation bounds the values of `F` by the partial products. At `t = ∞` the
+truncations of `F` are limits of their values at natural numbers. -/
+private theorem evalAt_le_of_prod_le (hr : r < 1) (hF : constantCoeff F = 1)
+    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F) {b : ℝ≥0∞}
+    (hb : ∀ N, ∏ i ∈ range N, Z.evalAt (r ^ (i + 1) * t) ≤ b) : F.evalAt t ≤ b := by
+  rcases ne_or_eq t ∞ with ht | rfl
+  · exact evalAt_le_of_prod_le_of_ne_top hr hF hfin h ht hb
+  rw [evalAt_eq_iSup_trunc]
+  refine iSup_le fun n ↦ le_of_tendsto'
+    (f := fun m : ℕ ↦ (trunc n F : ℝ≥0∞⟦X⟧).evalAt (m : ℝ≥0∞)) (x := atTop) ?_ fun m ↦ ?_
+  · simp only [evalAt_coe, Polynomial.aeval_eq_sum_range, smul_eq_mul]
+    exact tendsto_finsetSum _ fun i _ ↦ ENNReal.Tendsto.const_mul
+      (((ENNReal.continuous_pow i).tendsto ∞).comp ENNReal.tendsto_nat_nhds_top)
+      (.inr (coeff_trunc_ne_top hfin n i))
+  · refine ((le_iSup _ n).trans_eq (evalAt_eq_iSup_trunc F m).symm).trans <|
+      evalAt_le_of_prod_le_of_ne_top hr hF hfin h (ENNReal.natCast_ne_top m) fun N ↦
+        (prod_le_prod fun i _ ↦ evalAt_mono_right Z ?_).trans (hb N)
+    gcongr
+    exact le_top
+
 /-- **Values of an infinite product from a scaling equation.** If `F` has constant coefficient one
 and finite coefficients, and `F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at
-every finite `t`. Both sides may be infinite. -/
+every `t`. Both sides may be infinite. -/
 theorem hasProd_evalAt_of_eq_rescale_mul_rescale (hr : r < 1) (hF : constantCoeff F = 1)
-    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F) (ht : t ≠ ∞) :
+    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F) (t : ℝ≥0∞) :
     HasProd (fun i : ℕ ↦ Z.evalAt (r ^ (i + 1) * t)) (F.evalAt t) := by
   have hZ : constantCoeff Z = 1 := by simpa [hF] using (congrArg constantCoeff h).symm
   have hone (i : ℕ) : 1 ≤ Z.evalAt (r ^ (i + 1) * t) := hZ ▸ constantCoeff_le_evalAt Z _
@@ -133,35 +191,13 @@ theorem hasProd_evalAt_of_eq_rescale_mul_rescale (hr : r < 1) (hF : constantCoef
       _ ≤ F.evalAt t := by
         rw [hprod N]
         exact le_mul_of_one_le_right' (hF ▸ constantCoeff_le_evalAt F _)
-  · -- The truncations of `F` are bounded by `b * (1 + rᴺ C)`, with `C` finite.
-    rw [evalAt_eq_iSup_trunc]
-    refine iSup_le fun n ↦ ?_
-    set C := (trunc n F : ℝ≥0∞⟦X⟧).evalAt t with hC
-    have hCtop : C ≠ ∞ := by
-      rw [hC, evalAt_coe, Polynomial.aeval_eq_sum_range]
-      refine ENNReal.sum_ne_top.mpr fun m _ ↦ ENNReal.mul_ne_top ?_ (ENNReal.pow_ne_top ht)
-      rw [coeff_trunc]
-      split_ifs
-      exacts [hfin m, ENNReal.zero_ne_top]
-    have hle (N : ℕ) : C ≤ b * (1 + r ^ N * C) := by
-      refine (evalAt_trunc_le h n N t).trans ?_
-      gcongr
-      · exact hb ⟨range N, rfl⟩
-      · refine (evalAt_mul_le_add _ (pow_le_one₀ zero_le hr.le) t).trans ?_
-        gcongr
-        rw [← hF, ← coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, coeff_trunc]
-        split_ifs <;> simp
-    refine ge_of_tendsto' (f := fun N : ℕ ↦ b * (1 + r ^ N * C)) (x := atTop) ?_ hle
-    have hlim : Tendsto (fun N : ℕ ↦ 1 + r ^ N * C) atTop (𝓝 1) := by
-      simpa using tendsto_const_nhds.add (ENNReal.Tendsto.mul_const
-        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr) (.inr hCtop))
-    simpa using ENNReal.Tendsto.const_mul hlim (.inl one_ne_zero)
+  · exact evalAt_le_of_prod_le hr hF hfin h fun N ↦ hb ⟨range N, rfl⟩
 
 /-- **Finiteness of the infinite product.** If `F` has constant coefficient one and finite
 coefficients, and `F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t)` is finite as soon as `Z(r t)`
 is. -/
 theorem evalAt_ne_top_of_eq_rescale_mul_rescale (hr : r < 1) (hF : constantCoeff F = 1)
-    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F) (ht : t ≠ ∞)
+    (hfin : ∀ n, coeff n F ≠ ∞) (h : F = rescale r Z * rescale r F)
     (hZt : Z.evalAt (r * t) ≠ ∞) : F.evalAt t ≠ ∞ := by
   have hZ : constantCoeff Z = 1 := by simpa [hF] using (congrArg constantCoeff h).symm
   lift r to NNReal using hr.ne_top
@@ -178,7 +214,7 @@ theorem evalAt_ne_top_of_eq_rescale_mul_rescale (hr : r < 1) (hF : constantCoeff
     simp
   have hsum := (summable_geometric_of_lt_one r.coe_nonneg hr').mul_right (K : ℝ)
   refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := Real.exp (∑' i : ℕ, (r : ℝ) ^ i * K)))
-    (le_of_tendsto' (hasProd_evalAt_of_eq_rescale_mul_rescale hr hF hfin h ht) fun s ↦ ?_)
+    (le_of_tendsto' (hasProd_evalAt_of_eq_rescale_mul_rescale hr hF hfin h t) fun s ↦ ?_)
   refine (prod_le_prod fun i _ ↦ hfactor i).trans ?_
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
   exact ENNReal.ofReal_le_ofReal ((Real.prod_one_add_le_exp_sum s fun i ↦ by positivity).trans
