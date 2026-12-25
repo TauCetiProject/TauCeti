@@ -155,12 +155,16 @@ open scoped Matrix.Norms.Operator in
 /-- Over any `RCLike` field `𝕜`, there exists a vector `v : BoundedSSYT (N + 1) μ → 𝕜` whose
 translates `schurMatrix μ (blockSucc g) *ᵥ v` for invertible lower triangular `g : GL (Fin N) 𝕜`
 span the entire coordinate space. -/
-theorem exists_cyclic_lowerTriangular {𝕜 : Type*} [RCLike 𝕜] (hμ : μ.colLen 0 ≤ N + 1) :
+theorem exists_cyclic_lowerTriangular {𝕜 : Type*} [RCLike 𝕜] :
     ∃ v : BoundedSSYT (N + 1) μ → 𝕜,
       Submodule.span 𝕜 (Set.range fun g :
         {g : GL (Fin N) 𝕜 // (g : Matrix (Fin N) (Fin N) 𝕜)ᵀ.BlockTriangular id} ↦
         schurMatrix μ (blockSucc (g.val : Matrix (Fin N) (Fin N) 𝕜)) *ᵥ v) = ⊤ := by
   classical
+  -- If the first column is too long, there is no tableau and the coordinate space is zero.
+  by_cases hμ : μ.colLen 0 ≤ N + 1; swap
+  · have := BoundedSSYT.isEmpty_of_lt_colLen (not_le.mp hμ)
+    exact ⟨0, Subsingleton.elim _ _⟩
   -- 1. Reduce spanning to showing that every annihilating covector vanishes.
   obtain ⟨u, hnhds⟩ := exists_lowerTriangular_upperTriangular_nhds 𝕜 N
   let v : BoundedSSYT (N + 1) μ → 𝕜 := schurMatrix μ u *ᵥ evalVector μ hμ 1
