@@ -104,6 +104,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `Matrix.IsHermitian.re_trace_cfc_abs` — the trace norm `Tr |A|` is the sum of the absolute values
+  of the eigenvalues of `A`;
 * `Matrix.IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose` and
   `Matrix.IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose` — the trace of
   `cfc f A * K * cfc g B * Kᴴ` and its real part for rectangular `K`;
@@ -394,6 +396,12 @@ theorem IsHermitian.trace_cfc_eq_sum_eigenvalues₀ (hA : A.IsHermitian) (f : �
     (cfc f A).trace = ∑ i, (f (hA.eigenvalues₀ i) : 𝕜) := by
   rw [hA.trace_cfc]
   exact hA.sum_comp_eigenvalues fun x ↦ (f x : 𝕜)
+
+/-- The trace norm `‖A‖₁ = Tr |A|` of a Hermitian matrix is the sum of the absolute values of its
+eigenvalues. -/
+theorem IsHermitian.re_trace_cfc_abs (hA : A.IsHermitian) :
+    RCLike.re (cfc (fun x : ℝ ↦ |x|) A).trace = ∑ i, |hA.eigenvalues₀ i| := by
+  simp only [hA.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re]
 
 open scoped Matrix.Norms.Frobenius in
 /-- The squared Frobenius norm of `cfc f A` is the sum of the squares of the values of `f` at the

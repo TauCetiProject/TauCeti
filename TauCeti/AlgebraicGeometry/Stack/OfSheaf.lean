@@ -86,6 +86,13 @@ def ofSheaf.objEquiv (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
     (ofSheaf F).toSchPseudofunctor.obj (.mk (op T)) ≃ F.obj.obj (op T) :=
   Pseudofunctor.ofPresheaf.objEquiv (op T)
 
+/-- The identification of the objects of the fibre with sections is the one for the underlying
+presheaf. -/
+lemma ofSheaf.objEquiv_def (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
+    ofSheaf.objEquiv F T = Pseudofunctor.ofPresheaf.objEquiv (op T) := by
+  unfold ofSheaf.objEquiv
+  rfl
+
 /-- Pulling back an object of the stack in setoids of `F` along `f` applies the restriction map
 `F.map f.op`. -/
 @[simp]

@@ -96,7 +96,7 @@ theorem subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one [M.IsQua
     [IsAffineHom (pullback.diagonal (terminal.from X))] [NoetherianSpace X]
     (hX : topologicalKrullDim X ≤ 1) (n : ℕ) (hn : 2 ≤ n) : Subsingleton (Cohomology M n) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  obtain ⟨U, hU, hfin, hcl⟩ := exists_isAffineOpen_finite_compl_subset_closedPoints hX
+  obtain ⟨U, hU, -, hfin, hcl⟩ := exists_isAffineOpen_finite_compl_subset_closedPoints hX
   -- Each point `z` outside `U` has an affine neighbourhood containing no other point outside `U`.
   have hV (z : X) : ∃ V : X.Opens, IsAffineOpen V ∧ (z ∉ U → z ∈ V) ∧
       ∀ y ∈ V, y ∉ U → y = z := by
