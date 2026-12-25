@@ -21,7 +21,7 @@ instance, `S` may be an `a`-adically complete ring with its `a`-adic topology an
 quotient `S/a`.
 
 The reason is that `[a](X) = a X + X² (⋯)`, so multiplication by `a` carries points with coordinate
-in `Kⁿ` to points with coordinate in `Kⁿ⁺¹`. A compatible system `(xₙ)` satisfies
+in `Kⁿ` to points with coordinate in `Kⁿ⁺¹` for `n ≥ 1`. A compatible system `(xₙ)` satisfies
 `xₙ = aᵐ • xₙ₊ₘ`, so it is determined by its reduction. Conversely, if `yₙ ∈ F(S)` are arbitrary
 lifts of a compatible system over `T`, then `aᵐ • yₙ₊ₘ` converges as `m` grows, and the limits form
 a compatible system over `S`.

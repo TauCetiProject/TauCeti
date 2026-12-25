@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -22,7 +21,9 @@ by a scalar `a`, then `a` acts bijectively on the limit.
 * `Module.End.inverseLimit φ`: the submodule of `ℕ → M` of sequences with `φ (xₙ₊₁) = xₙ`.
 * `Module.End.inverseLimitShift φ`: the linear automorphism of the inverse limit forgetting the
   zeroth coordinate, with inverse the coordinatewise action of `φ`.
-* `Module.End.inverseLimitMap`: a linear map intertwining two endomorphisms induces a linear map
+* `Module.End.inverseLimitLift φ`: a compatible family of linear maps to `M` induces a linear map to
+  the inverse limit.
+* `LinearMap.inverseLimitMap`: a linear map intertwining two endomorphisms induces a linear map
   of inverse limits.
 
 ## Main results
@@ -39,12 +40,11 @@ public section
 
 namespace Module.End
 
-variable {R M N P : Type*}
+variable {R M N : Type*}
 
 section Semiring
 
 variable [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-  [AddCommMonoid P] [Module R P]
 
 /-- The inverse limit of `M` along the endomorphism `φ`: the sequences `(xₙ)` in `M` with
 `φ (xₙ₊₁) = xₙ`. -/
@@ -59,7 +59,7 @@ theorem mem_inverseLimit {φ : End R M} {x : ℕ → M} :
     x ∈ φ.inverseLimit ↔ ∀ n, φ (x (n + 1)) = x n :=
   Iff.rfl
 
-variable {φ : End R M} {ψ : End R N} {χ : End R P}
+variable {φ : End R M}
 
 /-- The coordinates of an element of the inverse limit are compatible under `φ`. -/
 @[simp]
@@ -112,27 +112,18 @@ theorem coe_inverseLimitShift_symm (x : φ.inverseLimit) (n : ℕ) :
     (φ.inverseLimitShift.symm x : ℕ → M) n = φ ((x : ℕ → M) n) :=
   (rfl)
 
-/-- A linear map intertwining `φ` and `ψ` acts coordinatewise on the inverse limits. -/
-def inverseLimitMap (f : M →ₗ[R] N) (hf : f ∘ₗ φ = ψ ∘ₗ f) :
-    φ.inverseLimit →ₗ[R] ψ.inverseLimit :=
-  (f.compLeft ℕ).restrict fun x hx n ↦
-    (LinearMap.congr_fun hf (x (n + 1))).symm.trans (congrArg f (hx n))
+variable (φ) in
+/-- The universal property of the inverse limit: linear maps `fₙ : N → M` with `φ ∘ fₙ₊₁ = fₙ` are
+the coordinates of a linear map to the inverse limit, which is unique by
+`Module.End.inverseLimit_ext`. -/
+def inverseLimitLift (f : ℕ → N →ₗ[R] M) (hf : ∀ n, φ ∘ₗ f (n + 1) = f n) :
+    N →ₗ[R] φ.inverseLimit :=
+  (LinearMap.pi f).codRestrict _ fun x ↦ mem_inverseLimit.2 fun n ↦ by
+    simpa using LinearMap.congr_fun (hf n) x
 
 @[simp]
-theorem coe_inverseLimitMap (f : M →ₗ[R] N) (hf : f ∘ₗ φ = ψ ∘ₗ f) (x : φ.inverseLimit) (n : ℕ) :
-    (inverseLimitMap f hf x : ℕ → N) n = f ((x : ℕ → M) n) :=
-  (rfl)
-
-@[simp]
-theorem inverseLimitMap_id :
-    inverseLimitMap (φ := φ) (ψ := φ) LinearMap.id rfl = LinearMap.id :=
-  (rfl)
-
-theorem inverseLimitMap_comp (g : N →ₗ[R] P) (hg : g ∘ₗ ψ = χ ∘ₗ g) (f : M →ₗ[R] N)
-    (hf : f ∘ₗ φ = ψ ∘ₗ f) :
-    inverseLimitMap (φ := φ) (ψ := χ) (g ∘ₗ f)
-      (by rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, hg, LinearMap.comp_assoc]) =
-      inverseLimitMap g hg ∘ₗ inverseLimitMap f hf :=
+theorem coe_inverseLimitLift (f : ℕ → N →ₗ[R] M) (hf : ∀ n, φ ∘ₗ f (n + 1) = f n) (x : N)
+    (n : ℕ) : (φ.inverseLimitLift f hf x : ℕ → M) n = f n x :=
   (rfl)
 
 end Semiring
@@ -151,3 +142,40 @@ theorem bijective_smul_inverseLimit (a : R) :
 end Scalar
 
 end Module.End
+
+namespace LinearMap
+
+open Module.End
+
+variable {R M N P : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P]
+
+-- `f` is bound before `φ` and `ψ` so that dot notation `f.inverseLimitMap` does not pick one of
+-- these, `Module.End` being reducible to `LinearMap`.
+/-- A linear map intertwining `φ` and `ψ` acts coordinatewise on the inverse limits. -/
+def inverseLimitMap (f : M →ₗ[R] N) {φ : Module.End R M} {ψ : Module.End R N}
+    (hf : f ∘ₗ φ = ψ ∘ₗ f) :
+    φ.inverseLimit →ₗ[R] ψ.inverseLimit :=
+  (f.compLeft ℕ).restrict fun x hx ↦ mem_inverseLimit.2 fun n ↦ by
+    simpa [mem_inverseLimit.1 hx n] using (LinearMap.congr_fun hf (x (n + 1))).symm
+
+variable {φ : Module.End R M} {ψ : Module.End R N} {χ : Module.End R P}
+
+@[simp]
+theorem coe_inverseLimitMap (f : M →ₗ[R] N) (hf : f ∘ₗ φ = ψ ∘ₗ f) (x : φ.inverseLimit) (n : ℕ) :
+    (f.inverseLimitMap hf x : ℕ → N) n = f ((x : ℕ → M) n) :=
+  (rfl)
+
+@[simp]
+theorem inverseLimitMap_id :
+    (LinearMap.id.inverseLimitMap rfl : φ.inverseLimit →ₗ[R] φ.inverseLimit) = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext <| funext fun n ↦ by simp
+
+theorem inverseLimitMap_comp (g : N →ₗ[R] P) (hg : g ∘ₗ ψ = χ ∘ₗ g) (f : M →ₗ[R] N)
+    (hf : f ∘ₗ φ = ψ ∘ₗ f) :
+    (g ∘ₗ f).inverseLimitMap (φ := φ) (ψ := χ)
+      (by rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, hg, LinearMap.comp_assoc]) =
+      g.inverseLimitMap hg ∘ₗ f.inverseLimitMap hf :=
+  LinearMap.ext fun x ↦ Subtype.ext <| funext fun n ↦ by simp
+
+end LinearMap

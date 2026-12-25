@@ -23,8 +23,11 @@ The submodule `ρ.idealPointSubmodule I` consists of the points with coordinate 
 In particular, if all elements of `I` are topologically nilpotent, its coordinates range
 over precisely `I`. Formal-module homomorphisms and continuous coefficient algebra maps
 sending the source ideal into the target ideal induce continuous linear maps on ideal points.
-A scalar mapping into `I` carries points with coordinate in `I ^ n` to points with coordinate in
-`I ^ (n + 1)` for `n ≥ 1` (`TauCeti.FormalModule.pow_smul_mem_idealPointSubmodule`).
+If a scalar `a` maps into `I`, then `a ^ m` carries points with coordinate in `I + U` to points with
+coordinate in `I ^ (m + 1) + U`, for every ideal `U`
+(`TauCeti.FormalModule.pow_smul_mem_idealPointSubmodule`). If the series `[a](X)` becomes `X ^ q`
+over `S`, then `a` raises coordinates to the `q`-th power
+(`TauCeti.FormalModule.val_smul_of_map_act_eq_X_pow`).
 A formal-group isomorphism intertwining the scalar actions induces a continuous linear
 equivalence. For a change of coordinate `e`, use
 `ρ.idealPointContinuousLinearEquiv e (ρ.comp_act_conj e) I` with the transported action.
@@ -79,6 +82,16 @@ theorem smul_topNilpotentPoint (a : A) (x : F.TopNilpotentPoint S) :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
     a • x = (ρ.act a).toTopNilpotentPointHom S x := (rfl)
+
+/-- If the series of the scalar `a` becomes `X ^ q` over `S`, then `a` acts on the points over `S`
+by raising the coordinate to the `q`-th power. -/
+theorem val_smul_of_map_act_eq_X_pow {a : A} {q : ℕ}
+    (h : (ρ.act a).toPowerSeries.map (algebraMap R S) = PowerSeries.X ^ q)
+    (x : F.TopNilpotentPoint S) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    (a • x).val = x.val ^ q := by
+  rw [smul_topNilpotentPoint, FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]
 
 /-- The submodule of convergent points whose coordinates belong to `I`. -/
 def idealPointSubmodule (I : Ideal S) :

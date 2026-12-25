@@ -44,6 +44,8 @@ a global instance: use `letI := ρ.isComm` and `letI := ρ.topNilpotentPointModu
 ## Main results
 
 * `TauCeti.FormalModule.bijective_smul_universalCover`: `a` acts bijectively on the universal cover.
+* `TauCeti.FormalModule.coe_invSelf_pow_smul_universalCover`: `a⁻ᵏ` acts on the universal cover by
+  shifting the coordinates by `k`.
 * `TauCeti.FormalModule.universalCoverProj_zero_surjective`: if `a` acts surjectively on `F(S)`,
   the zeroth coordinate, from the universal cover to `F(S)`, is surjective.
 
@@ -78,13 +80,14 @@ def universalCover :
 
 variable {a S}
 
+@[simp]
 theorem mem_universalCover {x : ℕ → F.TopNilpotentPoint S} :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
-    x ∈ ρ.universalCover a S ↔ ∀ n, a • x (n + 1) = x n :=
-  letI := ρ.isComm
-  letI := ρ.topNilpotentPointModule S
-  Module.End.mem_inverseLimit
+    x ∈ ρ.universalCover a S ↔ ∀ n, a • x (n + 1) = x n := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  simp only [universalCover, Module.End.mem_inverseLimit, Module.algebraMap_end_apply]
 
 variable {ρ}
 
@@ -150,11 +153,14 @@ theorem universalCoverProj_zero_surjective
     (h : letI := ρ.isComm
       letI := ρ.topNilpotentPointModule S
       Function.Surjective fun x : F.TopNilpotentPoint S ↦ a • x) :
-    Function.Surjective (ρ.universalCoverProj a S 0) :=
-  letI := ρ.isComm
-  letI := ρ.topNilpotentPointModule S
-  Module.End.inverseLimit_coe_zero_surjective
-    (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a) h
+    Function.Surjective (ρ.universalCoverProj a S 0) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  intro z
+  obtain ⟨x, hx⟩ := Module.End.inverseLimit_coe_zero_surjective
+    (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
+    (by simpa only [Function.Surjective, Module.algebraMap_end_apply] using h) z
+  exact ⟨x, (universalCoverProj_apply 0 x).trans hx⟩
 
 /-! ### The action of `A[1/a]` -/
 
@@ -190,6 +196,41 @@ theorem isScalarTower_universalCoverModule :
   haveI := (ρ.bijective_smul_universalCover a S).isLocalizedModule_id_powers
   IsLocalizedModule.isScalarTower_module (Submonoid.powers a) LinearMap.id
 
+section InvSelf
+
+variable {ρ a S}
+
+/-- The element `a⁻ᵏ` of `A[1/a]` shifts the coordinates of a point of the universal cover
+by `k`. -/
+@[simp]
+theorem coe_invSelf_pow_smul_universalCover (x : ρ.universalCover a S) (n k : ℕ) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := ρ.universalCoverModule a S E
+    (((IsLocalization.Away.invSelf a : E) ^ k • x : ρ.universalCover a S) :
+      ℕ → F.TopNilpotentPoint S) n = (x : ℕ → F.TopNilpotentPoint S) (n + k) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := ρ.universalCoverModule a S E
+  have := ρ.isScalarTower_universalCoverModule a S E
+  have h : a ^ k • ((IsLocalization.Away.invSelf a : E) ^ k • x) = x := by
+    rw [← algebraMap_smul E, smul_smul, map_pow, ← mul_pow, IsLocalization.Away.mul_invSelf,
+      one_pow, one_smul]
+  conv_rhs => rw [← h]
+  rw [Submodule.coe_smul, Pi.smul_apply, pow_smul_universalCover_coe_add]
+
+/-- The element `a⁻¹` of `A[1/a]` shifts the coordinates of a point of the universal cover. -/
+@[simp]
+theorem coe_invSelf_smul_universalCover (x : ρ.universalCover a S) (n : ℕ) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := ρ.universalCoverModule a S E
+    (((IsLocalization.Away.invSelf a : E) • x : ρ.universalCover a S) :
+      ℕ → F.TopNilpotentPoint S) n = (x : ℕ → F.TopNilpotentPoint S) (n + 1) := by
+  simpa only [pow_one] using coe_invSelf_pow_smul_universalCover E x n 1
+
+end InvSelf
+
 /-! ### Functoriality in the coefficients -/
 
 section Coordinatewise
@@ -213,11 +254,11 @@ private def coordinatewise
   letI := τ.isComm
   letI := ρ.topNilpotentPointModule S
   letI := τ.topNilpotentPointModule T
-  { toLinearMap := Module.End.inverseLimitMap g.toLinearMap
-      (LinearMap.ext fun x ↦ map_smul g a x)
+  { toLinearMap := g.toLinearMap.inverseLimitMap <| LinearMap.ext fun x ↦ by
+      simp only [LinearMap.comp_apply, Module.algebraMap_end_apply, map_smul]
     cont := continuous_universalCover_iff.2 fun n ↦ TopNilpotentPoint.continuous_val.comp <|
       (g.cont.comp (ρ.universalCoverProj a S n).cont).congr fun x ↦
-        (Module.End.coe_inverseLimitMap g.toLinearMap _ x n).symm }
+        (LinearMap.coe_inverseLimitMap g.toLinearMap _ x n).symm }
 
 private theorem coe_coordinatewise
     (g : letI := ρ.isComm
@@ -231,7 +272,7 @@ private theorem coe_coordinatewise
   letI := τ.isComm
   letI := ρ.topNilpotentPointModule S
   letI := τ.topNilpotentPointModule T
-  Module.End.coe_inverseLimitMap g.toLinearMap _ x n
+  LinearMap.coe_inverseLimitMap g.toLinearMap _ x n
 
 end Coordinatewise
 
@@ -390,12 +431,61 @@ theorem coe_universalCoverContinuousLinearEquiv (x : ρ.universalCover a S) (n :
       e.toHom.toTopNilpotentPointHom S ((x : ℕ → F.TopNilpotentPoint S) n) :=
   Hom.coe_toUniversalCoverContinuousLinearMap a (⟨e.toHom, he⟩ : ρ.Hom τ) x n
 
-@[simp]
+/-- The inverse equivalence evaluates the inverse formal-group isomorphism. -/
 theorem coe_universalCoverContinuousLinearEquiv_symm (x : τ.universalCover a S) (n : ℕ) :
     ((universalCoverContinuousLinearEquiv a S e he).symm x : ℕ → F.TopNilpotentPoint S) n =
       e.invHom.toTopNilpotentPointHom S ((x : ℕ → G.TopNilpotentPoint S) n) :=
   (Hom.coe_toUniversalCoverContinuousLinearMap a
     (⟨e.symm.toHom, ρ.comp_act_symm e he⟩ : τ.Hom ρ) x n).trans <| by simp only [e.symm_toHom]
+
+variable (ρ) in
+/-- The identity formal-group isomorphism induces the identity on universal covers. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_refl :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    universalCoverContinuousLinearEquiv a S (FormalGroupIso.refl F) (fun _ ↦ by simp) =
+      ContinuousLinearEquiv.refl A (ρ.universalCover a S) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  exact ContinuousLinearEquiv.ext <| funext fun x ↦ universalCover_ext 0 fun n _ ↦ by simp
+
+/-- The inverse intertwining isomorphism induces the inverse equivalence of universal covers. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_symm :
+    letI := ρ.isComm
+    letI := τ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := τ.topNilpotentPointModule S
+    (universalCoverContinuousLinearEquiv a S e he).symm =
+      universalCoverContinuousLinearEquiv a S e.symm (ρ.comp_act_symm e he) := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  exact ContinuousLinearEquiv.ext <| funext fun x ↦ universalCover_ext 0 fun n _ ↦ by
+    simp [coe_universalCoverContinuousLinearEquiv_symm]
+
+/-- The equivalence of universal covers preserves composition of intertwining isomorphisms. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_trans {H : FormalGroup R} {υ : FormalModule A H}
+    (g : FormalGroupIso G H) (hg : ∀ b, g.toHom.comp (τ.act b) = (υ.act b).comp g.toHom) :
+    letI := ρ.isComm
+    letI := τ.isComm
+    letI := υ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := τ.topNilpotentPointModule S
+    letI := υ.topNilpotentPointModule S
+    (universalCoverContinuousLinearEquiv a S e he).trans
+        (universalCoverContinuousLinearEquiv a S g hg) =
+      universalCoverContinuousLinearEquiv a S (e.trans g) (ρ.comp_act_trans e g he hg) := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := υ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  let _ := υ.topNilpotentPointModule S
+  exact ContinuousLinearEquiv.ext <| funext fun x ↦ universalCover_ext 0 fun n _ ↦ by simp
 
 end Equiv
 

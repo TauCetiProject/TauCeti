@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Basic
 
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Evaluation
 
 /-!
 # Homomorphisms on topologically nilpotent points
@@ -18,6 +19,8 @@ complete Hausdorff linearly topologized coefficient algebra `A`. Its value is th
 series `∑ fₙ xⁿ`. Zero constant term ensures that this value is again topologically nilpotent.
 These maps preserve identities and composition and commute with continuous algebra maps.
 Consequently, a formal group isomorphism induces a natural additive equivalence on points.
+A homomorphism whose series becomes `X ^ q` over `A` raises coordinates to the `q`-th power
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`).
 On power-series points, applying a homomorphism also commutes with substitution
 (`TauCeti.FormalGroupHom.applyPoint_substPointHom`).
 
@@ -84,6 +87,16 @@ theorem hasSum_val_toTopNilpotentPointHom (f : FormalGroupHom F G)
   rw [val_toTopNilpotentPointHom]
   simpa only [Algebra.smul_def] using
     PowerSeries.hasSum_eval₂ continuous_of_discreteTopology x.hasEval f.toPowerSeries
+
+/-- If the series of a homomorphism becomes `X ^ q` over `A`, then the homomorphism acts on the
+points over `A` by raising the coordinate to the `q`-th power. -/
+theorem val_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G) {q : ℕ}
+    (h : f.toPowerSeries.map (algebraMap R A) = PowerSeries.X ^ q) (x : F.TopNilpotentPoint A) :
+    (f.toTopNilpotentPointHom A x).val = x.val ^ q := by
+  let _ : UniformSpace R := ⊥
+  rw [val_toTopNilpotentPointHom, ← RingHom.id_comp (algebraMap R A),
+    ← PowerSeries.eval₂_map continuous_id continuous_of_discreteTopology x.hasEval, h,
+    ← Polynomial.coe_X, ← Polynomial.coe_pow, PowerSeries.eval₂_coe, Polynomial.eval₂_X_pow]
 
 @[simp]
 theorem toTopNilpotentPointHom_id :
