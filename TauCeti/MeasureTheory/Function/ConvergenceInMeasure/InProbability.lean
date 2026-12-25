@@ -42,9 +42,10 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
-* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`: if `Y` is bounded in
-  probability and, for every interval `[s, t]` with `s < t`, the events that `X i` and `Y i` lie
-  on opposite sides of it have vanishing measure, then `X i - Y i` tends to `0` in probability
+* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`:
+  for finite measures, if `Y` is bounded in probability and, for every interval `[s, t]` with
+  `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
+  then `X i - Y i` tends to `0` in probability
   (Ghosh's crossing argument).
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
@@ -250,8 +251,8 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
   simp only [Set.mem_ofPred_eq] at hω ⊢
   linarith [norm_le_norm_add_norm_sub' (X i ω) c, dist_eq_norm (X i ω) c]
 
-/-- If `X` is bounded in probability, convergence of `Y` to `c` in probability can be checked
-on the events `‖X i‖ ≤ C` for each fixed `C > 0`. -/
+/-- For finite measures, if `X` is bounded in probability, convergence of `Y` to `c` in probability
+can be checked on the events `‖X i‖ ≤ C` for each fixed `C > 0`. -/
 theorem IsBoundedInProbabilityAlong.tendstoInProbability_of_tendsto_measure_norm_le {E F : Type*}
     [SeminormedAddCommGroup E] [PseudoMetricSpace F] [∀ i, IsFiniteMeasure (μ i)]
     {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} {c : F} (hX : IsBoundedInProbabilityAlong μ X l)
