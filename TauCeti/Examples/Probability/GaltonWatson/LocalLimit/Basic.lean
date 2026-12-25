@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
-public import TauCeti.Probability.GaltonWatson.LocalLimit
+public import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Topology.UnitInterval.Half

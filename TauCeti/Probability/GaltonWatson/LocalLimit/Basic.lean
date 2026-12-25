@@ -39,10 +39,11 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   greatest common divisor of the charged values is the maximal span of the lattice local limit
   theorem.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
+  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
   `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
   `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
   mean of independent offspring numbers read as integers, the form in which the lattice local limit
-  theorems take them.
+  theorems take them, and the span of the steps `ω i - 1`.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan`: the local limit theorem for
   sums of independent offspring numbers of a law charging `0`.
 * `MeasureTheory.Measure.tendsto_sqrt_mul_convolutionPower_offspringSpan`: for critical `ν`,
@@ -106,6 +107,17 @@ theorem hasMaximalSpan_map_natCast_eval_infinitePi [IsProbabilityMeasure ν] (h0
       (f := (Nat.cast : ℕ → ℤ)) .of_discrete).map_eq i
   rw [hlaw]
   exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
+
+/-- For independent offspring numbers `ω i` of a law charging `0` and some `k ≠ 0`, each step
+`ω i - 1` of the walk exploring the trees has maximal span `d = ν.offspringSpan` on `-1 + dℤ`. -/
+theorem hasMaximalSpan_map_sub_one_eval_infinitePi [IsProbabilityMeasure ν] (h0 : ν {0} ≠ 0)
+    (hd : ν.offspringSpan ≠ 0) {ι : Type*} (i : ι) :
+    ((infinitePi fun _ : ι ↦ ν).map fun ω ↦ (ω i : ℤ) - 1).HasMaximalSpan (-1)
+      ν.offspringSpan := by
+  have h := (hasMaximalSpan_map_natCast_eval_infinitePi h0 hd i).map_add_const (-1)
+  rw [map_map (f := fun ω : ι → ℕ ↦ (ω i : ℤ)) .of_discrete
+    ((measurable_of_countable _).comp (measurable_pi_apply i))] at h
+  simpa only [Function.comp_def, ← sub_eq_add_neg, zero_sub] using h
 
 /-- The probability that finitely many numbers, indexed by `s`, of a family of independent numbers
 of law `ν` add up to `k`, with integer values. -/

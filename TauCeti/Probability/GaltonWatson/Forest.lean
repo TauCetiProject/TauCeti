@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
-public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.Probability.GaltonWatson.TotalProgeny
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.GaltonWatson.VertexCount
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.HittingTime
@@ -47,7 +46,8 @@ vertices of a BGW forest.
   walk without first passage.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
-  the first-passage time.
+  the first-passage time. `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_firstHit` writes
+  the first passage with the sums of the steps `x i - 1`.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_lt` and
   `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero`: `r` trees do not have
   `n < r` vertices in total, nor any finite number if `r ≠ 0` and the offspring law does not charge
@@ -57,6 +57,11 @@ vertices of a BGW forest.
   probability that the walk has not reached its end before time `n`.
 * `MeasureTheory.Measure.natCast_mul_bgwForestLaw_sum_vertexCount`: **Kemperman's formula**
   `n P(|F_r| = n) = r P(ξ_1 + ⋯ + ξ_n = n - r)` for a forest `F_r` of `r ≤ n` BGW trees.
+* `MeasureTheory.Measure.modEq_offspringSpan_of_bgwForestLaw_sum_vertexCount_ne_zero`: `r` trees
+  have a total number of vertices congruent to `r` modulo the span of `ν`.
+* `MeasureTheory.Measure.markovChainLaw_gwKernel_totalProgeny_eq_bgwForestLaw`: the number of
+  vertices of `r` trees has the law of the total progeny of the Galton–Watson chain started from `r`
+  individuals.
 
 ## References
 
@@ -195,6 +200,22 @@ theorem bgwForestLaw_sum_vertexCount_eq_hittingAfter (r n : ℕ) :
     obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hw
     exact ⟨f, hf, f.length_degrees.symm⟩
 
+/-- The event of `bgwForestLaw_sum_vertexCount_eq_hittingAfter` written with sums of the steps, the
+form in which the theorems on first passage times of random walks state it: `r` independent BGW
+trees have `n` vertices in total with the probability that the walk `r + ∑ i < s, (x i - 1)` is
+first at `0` at time `s = n`. -/
+theorem bgwForestLaw_sum_vertexCount_eq_firstHit (r n : ℕ) :
+    bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
+      infinitePi (fun _ : ℕ ↦ ν)
+        {x | (∀ s < n, 0 < (r : ℤ) + ∑ i ∈ Finset.range s, ((x i : ℤ) - 1)) ∧
+          (r : ℤ) + ∑ i ∈ Finset.range n, ((x i : ℤ) - 1) = 0} := by
+  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
+  congr 1
+  ext x
+  simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk, forestWalk_eq_sum,
+    Set.mem_ofPred_eq]
+  exact and_congr (forall₂_congr fun j _ ↦ by omega) (by omega)
+
 omit [IsProbabilityMeasure ν] in
 /-- A forest of `r` trees has at least `r` vertices, so it has `n < r` vertices with probability
 `0`. -/
@@ -292,5 +313,36 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
       Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
       ← Nat.cast_sum]
     omega
+
+variable {ν} in
+/-- The number of vertices of `r` independent BGW trees is congruent to `r` modulo the span of the
+offspring law, whenever it is finite. For a span `d = 0`, that is `ν = δ₀`, it is `r`. -/
+theorem modEq_offspringSpan_of_bgwForestLaw_sum_vertexCount_ne_zero {r n : ℕ}
+    (h : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} ≠ 0) :
+    n ≡ r [MOD ν.offspringSpan] := by
+  have hrn : r ≤ n := not_lt.1 (mt (bgwForestLaw_sum_vertexCount_eq_zero_of_lt ν) h)
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [Nat.le_zero.1 hrn]
+  have hK := natCast_mul_bgwForestLaw_sum_vertexCount ν hrn
+  have hpow : ν.convolutionPower n {n - r} ≠ 0 := fun h0 ↦ by
+    simp [h0, hn, h] at hK
+  exact ((Nat.modEq_iff_dvd' hrn).2 (offspringSpan_dvd_of_convolutionPower_ne_zero hpow)).symm
+
+/-- **The total progeny of a Galton–Watson process and the size of a forest.** The Galton–Watson
+chain started from `r` individuals has total progeny `n` with the probability that `r` independent
+BGW trees have `n` vertices in total. -/
+theorem markovChainLaw_gwKernel_totalProgeny_eq_bgwForestLaw (r n : ℕ) :
+    Probability.markovChainLaw (dirac r) ν.gwKernel {x | Probability.totalProgeny x = n} =
+      bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} := by
+  rcases lt_or_ge n r with hr | hr
+  · rw [markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt hr,
+      bgwForestLaw_sum_vertexCount_eq_zero_of_lt ν hr]
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain rfl := Nat.le_zero.1 hr
+    rw [markovChainLaw_dirac_zero_gwKernel_totalProgeny_eq]
+    simp
+  · refine (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)).1 ?_
+    rw [natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hr,
+      natCast_mul_bgwForestLaw_sum_vertexCount ν hr]
 
 end MeasureTheory.Measure
