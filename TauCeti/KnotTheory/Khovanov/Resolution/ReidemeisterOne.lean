@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.Algebra.Homology.ShortComplex.Splitting
 public import TauCeti.KnotTheory.Khovanov.Resolution.AdjoinCircle
 public import TauCeti.KnotTheory.Khovanov.Resolution.Reindex
-public import TauCeti.KnotTheory.Khovanov.Resolution.SaddleCancellation
 public import TauCeti.KnotTheory.Khovanov.Resolution.Skein
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.Planar
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.ResolveCrossing
