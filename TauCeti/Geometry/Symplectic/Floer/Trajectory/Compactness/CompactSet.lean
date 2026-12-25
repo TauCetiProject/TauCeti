@@ -42,11 +42,10 @@ and pointwise in `M`. This is the counterpart for manifolds of
 `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic`
 for a symplectic vector space.
 
-The two `…_of_mapsTo` results listed below apply to solutions with values in a fixed compact set
-`Q ⊆ M`, with `e` injective on `Q` and the structures tame at the points of `Q`. So they do not need
-`M` to be compact, and cover the completion of a Liouville domain. Their cases `Q = M`, for a closed
-manifold, are in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed`. The result for
-doubly periodic data assumes `M` compact and `e` injective on `M`.
+The results listed below apply to solutions with values in a fixed compact set `Q ⊆ M`, with `e`
+injective on `Q` and the structures tame at the points of `Q`. So they do not need `M` to be
+compact, and cover the completion of a Liouville domain. Their cases `Q = M`, for a closed
+manifold, are in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed`.
 
 The translate `z ↦ u(z + (m, n))` of a solution solves the same equation
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`) and has the
@@ -74,9 +73,10 @@ coordinates that move with the neck length.
 
 The results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
 
-* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic`:
-  compactness off finitely many bubbling points on the cylinder, for data invariant under integer
-  translations, with the tameness and boundedness constants as hypotheses.
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic_of_mapsTo`:
+  compactness off finitely many bubbling points for solutions on the cylinder with values in a
+  compact set `Q ⊆ M`, for data invariant under integer translations, with the tameness and
+  boundedness constants on `Q` as hypotheses.
 * `exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo`:
   compactness off finitely many bubbling points for solutions with values in a compact set `Q ⊆ M`
   on bands `σₖ ≤ s ≤ τₖ` with `σₖ → -∞` and `τₖ → ∞`, for `C³` perturbations `K` and structures `J`
@@ -534,45 +534,44 @@ theorem integrableOn_and_setIntegral_prod_le_of_subset (hω : ω.IsNondegenerate
     (hT.prod measurableSet_Ico) fun z hz ↦ floerEnergyDensity_nonneg hω (hJt z hz.1) (hfl z hz.1))
     hsub.eventuallySubset).trans hE⟩
 
-omit [T2Space M] in
-/-- **Floer cylinders in a closed manifold with doubly periodic data converge off finitely many
-bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, let
-`e : M → F` be an injective differentiable map into a normed space, and let `K = K_s ds + K_t dt`
-and `J(z, x)` be invariant under the translations of the domain by the integer points `(m, n)`.
-Let `J(z, x)` and the Hamiltonian vector fields of `K_s` and `K_t`, read in the chart at every
-point, be `C²`, with `J(z, x)` tamed by `ω`, uniformly tame with respect to `e`,
-`c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` at most
-`B`. There is a threshold `δ > 0` with the following property. Let `uₖ : ℝ × ℝ → M` be `C³`
-solutions of the Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)`, of period one in `t` (that
-is, maps on the cylinder `ℝ × S¹`), with integrable Floer energy density over the strip
-`ℝ × [0, 1)` and Floer energy `∫_{ℝ × [0, 1)} ω(∂ₛuₖ - X_{K_s}, ∂ₜuₖ - X_{K_t}) ≤ E₀`. Then there
-are a subsequence `φ`, a finite set `Z` in the strip with `#Z * δ ≤ E₀`, and a map `v` of period
-one in `t`, continuous off the translates `Z + (0, n)` of `Z`, such that along `φ`
+/-- **Floer cylinders with values in a compact set, with doubly periodic data, converge off finitely
+many bubbling points.** Let `ω` be a nondegenerate two-form on a boundaryless Hausdorff manifold
+`M`, let `Q ⊆ M` be compact, let `e : M → F` be a differentiable map into a normed space, injective
+on `Q`, and let `K = K_s ds + K_t dt` and `J(z, x)` be invariant under the translations of the
+domain by the integer points `(m, n)`. Let `J(z, x)` and the Hamiltonian vector fields of `K_s` and
+`K_t`, read in the chart at every point, be `C²`, and at the points `x` of `Q` let `J(z, x)` be
+tamed by `ω`, uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and let the
+pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` be at most `B`. There is a threshold `δ > 0` with the
+following property. Let `uₖ : ℝ × ℝ → M` be `C³` solutions of the Floer equation
+`(du - X_K)^{0,1} = 0` for `J(z, u)` with values in `Q`, of period one in `t` (that is, maps on the
+cylinder `ℝ × S¹`), with integrable Floer energy density over the strip `ℝ × [0, 1)` and Floer
+energy `∫_{ℝ × [0, 1)} ω(∂ₛuₖ - X_{K_s}, ∂ₜuₖ - X_{K_t}) ≤ E₀`. Then there are a subsequence `φ`, a
+finite set `Z` in the strip with `#Z * δ ≤ E₀`, and a map `v` with values in `Q` and of period one
+in `t`, continuous off the translates `Z + (0, n)` of `Z`, such that along `φ`
 
 * every disc about a point of `Z` eventually carries Floer energy at least `δ`;
 * the energy densities are uniformly bounded on every compact set disjoint from the translates
   of `Z`;
 * the solutions converge to `v` off the translates of `Z`, locally uniformly after applying `e`
-  and pointwise in `M`.
-
-No condition is put on the images of the solutions. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic
-    [CompactSpace M] (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
-    (he_inj : Injective e)
+  and pointwise in `M`. -/
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic_of_mapsTo
+    (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) {Q : Set M}
+    (hQ : IsCompact Q) (he_inj : InjOn e Q)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))
     (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
       (univ ×ˢ (extChartAt I α).target))
     (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
       (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
-    (hJc : ∀ z x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hBs : ∀ z x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
-    (hBt : ∀ z x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (hJt : ∀ z, ∀ x ∈ Q, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z, ∀ x ∈ Q, ∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z, ∀ x ∈ Q, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z, ∀ x ∈ Q, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
     (hKsper : ∀ (m n : ℤ) z, Ks (z + ((m : ℝ), (n : ℝ))) = Ks z)
     (hKtper : ∀ (m n : ℤ) z, Kt (z + ((m : ℝ), (n : ℝ))) = Kt z)
     (hJper : ∀ (m n : ℤ) z, J (z + ((m : ℝ), (n : ℝ))) = J z) :
-    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k z, u k z ∈ Q) →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
       (∀ k s t, u k (s, t + 1) = u k (s, t)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
         (ω.perturbedMFDeriv Ks Kt (u k) z).toLinearMap) →
@@ -585,31 +584,28 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_pe
         (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
           ∃ A, ∀ n, ∀ y ∈ C, ω.floerEnergyDensity Ks Kt (u (φ n)) y ≤ A) ∧
         ContinuousOn v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        MapsTo v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} Q ∧
         (∀ s t, v (s, t + 1) = v (s, t)) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have : T2Space M := .of_injective_continuous he_inj
-    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω he
-      isCompact_univ he_inj.injOn hJ hXs hXt (fun z x _ ↦ hJt z x)
+      hQ he_inj hJ hXs hXt hJt
       (fun s t ↦ by simpa using hKsper 0 1 (s, t))
       (fun s t ↦ by simpa using hKtper 0 1 (s, t)) (R := {0})
-      (fun _ _ ↦ ⟨c, hc, B, fun z _ x _ ↦ ⟨hJc z x, hBs z x, hBt z x⟩⟩)
+      (fun _ _ ↦ ⟨c, hc, B, fun z _ x hx ↦ ⟨hJc z x hx, hBs z x hx, hBt z x hx⟩⟩)
       fun m ↦ ⟨0, Finset.mem_singleton_self _, fun z _ ↦ by
         simp [hKsper, hKtper, hJper, Prod.mk_zero_zero]⟩
-  refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
+  refine ⟨δ, hδ, fun u E₀ huQ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
   have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
-    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
+    (fun z _ ↦ hJt z _ (huQ k z)) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
     (fun z _ ↦ hfl k z) (hint k) (hE k)
-  obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, -, h⟩ := hconv
-    (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
-    (fun _ ↦ mapsTo_univ _ _) hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1)
-    fun k ↦ (hband k).2
-  exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, h⟩
+  exact hconv (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+    tendsto_natCast_atTop_atTop (fun k z _ ↦ huQ k z) hu hper (fun k z _ ↦ hfl k z)
+    (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
