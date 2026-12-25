@@ -55,8 +55,9 @@ primality, discrete valuation ring and maximality statements are the cases of th
 of `TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing` for a power series whose constant
 coefficient generates a prime or maximal ideal; they need no Weierstrass preparation.
 
-Identifying the fields `S ⧸ (Φ_{p ^ (j + 1)}(1 + X))` for `O = ℤ` with the cyclotomic fields
-`ℚ_p(ζ_{p ^ (j + 1)})` is not done here.
+The fields `S ⧸ (Φ_{p ^ (j + 1)}(1 + X))` are identified with the cyclotomic fields
+`ℚ_p(ζ_{p ^ (j + 1)})`, for `O = ℤ` in particular, in
+`TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.PadicField`.
 
 ## References
 

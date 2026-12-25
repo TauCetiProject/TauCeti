@@ -52,6 +52,8 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
+* `PowerSeries.frobeniusSubst_frobeniusSubst`: the substitutions for `p` and `q` compose to the one
+  for `p * q`.
 * `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
   `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
@@ -117,6 +119,22 @@ theorem frobeniusSubst_C (c : R) : frobeniusSubst R p (C c) = C c :=
 
 theorem frobeniusSubst_one_add_X : frobeniusSubst R p (1 + X) = (1 + X) ^ p := by
   simp
+
+variable (R) in
+/-- Substituting `(1 + X) ^ 1 - 1 = X` is the identity. -/
+@[simp]
+theorem frobeniusSubst_one : frobeniusSubst R 1 = AlgHom.id R R⟦X⟧ := by
+  ext1 f
+  rw [frobeniusSubst_apply, pow_one, add_sub_cancel_left, ← map_algebraMap_eq_subst_X,
+    Algebra.algebraMap_self, map_id, id_eq, AlgHom.id_apply]
+
+/-- The substitutions `X ↦ (1 + X) ^ p - 1` compose by multiplying the exponents. -/
+theorem frobeniusSubst_frobeniusSubst (q : ℕ) (f : R⟦X⟧) :
+    frobeniusSubst R p (frobeniusSubst R q f) = frobeniusSubst R (p * q) f := by
+  rw [frobeniusSubst_apply q, frobeniusSubst_apply p,
+    subst_comp_subst_apply (hasSubst_one_add_X_pow_sub_one q) (hasSubst_one_add_X_pow_sub_one p),
+    ← frobeniusSubst_apply p, map_sub, map_pow, frobeniusSubst_one_add_X, map_one, ← pow_mul,
+    ← frobeniusSubst_apply]
 
 @[simp]
 theorem constantCoeff_frobeniusSubst (f : R⟦X⟧) :
