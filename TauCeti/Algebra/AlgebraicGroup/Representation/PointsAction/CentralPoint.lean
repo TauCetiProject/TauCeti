@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
@@ -30,8 +29,6 @@ a scalar is central.
 
 * `TauCeti.HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul`: a point that acts on a
   faithful representation by a scalar is central.
-* `TauCeti.HopfAlgebra.IsCentralPoint.basePointsRepresentation_mem_weightSpace`: the points of `G`
-  preserve the weight spaces of a central homomorphism `D(X) → G`.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleHom`: the action of a central point on a comodule, as
   a morphism of comodules.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso`: the action of a central point as a natural
@@ -73,23 +70,6 @@ theorem isCentralPoint_of_endOfPoint_one_tmul_eq_tmul {R H V : Type u} [CommRing
     LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, LinearMap.comp_id]
 
 namespace IsCentralPoint
-
-/-- **The weight spaces of a central diagonalizable group are stable.** If `π` is the coordinate map
-of a central homomorphism `D(X) → G`, then every point `g` of `G` preserves the weight spaces of
-`D(X)` on a representation of `G`. -/
-theorem basePointsRepresentation_mem_weightSpace {R H X M : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommMonoid X] [AddCommMonoid M] [Module R M] [Comodule R H M]
-    {π : H →ₐc[R] MonoidAlgebra R X} (hπ : IsCentralPoint (toConv π.toAlgHom))
-    (g : WithConv (H →ₐ[R] R)) {x : X} {m : M}
-    (hm : m ∈ DiagonalizableGroup.weightSpace M π.toCoalgHom x) :
-    Comodule.basePointsRepresentation M g m ∈
-      DiagonalizableGroup.weightSpace M π.toCoalgHom x := by
-  rw [DiagonalizableGroup.mem_weightSpace_iff_endOfPoint] at hm ⊢
-  -- Over the coordinate ring of `D(X)`, the point `π` commutes with the constant point `g`.
-  have h := congrArg (fun f ↦ Comodule.endOfPoint M f.ofConv (1 ⊗ₜ m))
-    (hπ.commute (AlgHom.mapValue (Algebra.ofId R (MonoidAlgebra R X)) g)).eq
-  simpa only [Comodule.endOfPoint_convMul, LinearMap.comp_apply,
-    Comodule.endOfPoint_mapValue_algebraOfId_tmul, ofConv_toConv, hm] using h
 
 section Comodule
 

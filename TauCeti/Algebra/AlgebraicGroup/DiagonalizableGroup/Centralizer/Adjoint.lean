@@ -128,9 +128,8 @@ theorem isCentralPoint_of_isCentral_kernelHopfIdeal
   -- Relabel the characters by a group in the universe of `k`.
   let i := MonoidAlgebra.mapDomainBialgHom k (Shrink.mulEquiv.symm : X ≃* Shrink.{u} X).toMonoidHom
   have hi : HopfAlgebra.IsCentralPoint (toConv ((i.comp π).comp f.hom).toAlgHom) := by
-    refine (HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ g ↦ ?_
-    simpa [AlgHom.mapValue_apply, AlgHom.comp_assoc] using
-      hπ.commute_mapValue (φ.comp (i : MonoidAlgebra k X →ₐ[k] _)) g
+    have h := hπ.mapValue i.toAlgHom
+    rwa [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, ← BialgHom.comp_assoc] at h
   rw [← centralizerHopfIdeal_eq_bot_iff_isCentralPoint, ← centralizerHopfIdeal_shrink_comp,
     centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH]
   exact Set.subset_empty_iff.mp <|

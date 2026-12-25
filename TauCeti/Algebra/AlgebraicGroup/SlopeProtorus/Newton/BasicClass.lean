@@ -5,9 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Central
+public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
+import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 
 /-!
@@ -16,8 +26,8 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
 extension, `σ` its arithmetic Frobenius, and `G` an affine group over `E`. A class in Kottwitz's
 set `B(G)` is *basic* if the Newton morphism `ν_b : D → G_{Breve E}` of an element `b` of the class
-is central, that is, if it factors through the center of `G`. This does not depend on `b`, and for a
-basic class neither does `ν_b`.
+is central (`TauCeti.HopfAlgebra.IsCentralPoint`), that is, if it factors through the center of `G`.
+This does not depend on `b`, and for a basic class neither does `ν_b`.
 
 For `G` smooth and geometrically connected, `b` is basic exactly when the isocrystal attached to `b`
 and the adjoint representation has only the slope `0`. For `G = GL_n` it is basic exactly when the
@@ -54,7 +64,7 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 
 public section
 
-open CategoryTheory TauCeti.SlopeProtorus ValuativeRel WithConv
+open CategoryTheory ValuativeRel WithConv
 open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion.KottwitzSet
@@ -71,15 +81,23 @@ variable {E H : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 scheme-theoretic center of `G`. -/
 def IsBasic (x : KottwitzSet E H) : Prop :=
   MonoidHom.TwistedConjClasses.lift
-    (fun b ↦ IsCentral (E := E) (L := Breve E) (H := H) (newtonHom b))
+    -- The explicit arguments keep Lean from searching for ring structures on `Breve E`.
+    (fun b : WithConv (H →ₐ[E] Breve E) ↦ HopfAlgebra.IsCentralPoint (R := Breve E)
+      (H := Breve E ⊗[E] H) (toConv (newtonHom b).toAlgHom))
     (fun g b ↦ by
-      rw [newtonHom_mul_mul_mapValue_inv, isCentral_comp_pointConjugationBialgEquiv_iff]) x
+      have h := HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff (R := Breve E)
+        (HopfAlgebra.pointConjugationBialgEquiv (AlgHom.baseChangePointsMulEquiv (K := Breve E) g))
+        (toConv (newtonHom b).toAlgHom)
+      rw [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom,
+        ← newtonHom_mul_mul_mapValue_inv] at h
+      exact propext h) x
 
 /-- The class of `b` is basic exactly when `ν_b` is central. -/
 @[simp]
 theorem isBasic_mk_iff {b : WithConv (H →ₐ[E] Breve E)} :
     IsBasic (.mk _ b : KottwitzSet E H) ↔
-      IsCentral (E := E) (L := Breve E) (H := H) (newtonHom b) :=
+      HopfAlgebra.IsCentralPoint (R := Breve E) (H := Breve E ⊗[E] H)
+        (toConv (newtonHom b).toAlgHom) :=
   iff_of_eq (MonoidHom.TwistedConjClasses.lift_mk ..)
 
 /-- **The class of `b` is basic exactly when `ν_b` factors through the center of `G`**: it kills the
@@ -87,7 +105,8 @@ functions on `G` that vanish on the center. -/
 theorem isBasic_mk_iff_forall_mem_centerDefiningIdeal {b : WithConv (H →ₐ[E] Breve E)} :
     IsBasic (.mk _ b : KottwitzSet E H) ↔
       ∀ x ∈ CommHopfAlgCat.centerDefiningIdeal (.of E H), newtonHom b (1 ⊗ₜ x) = 0 :=
-  isBasic_mk_iff.trans isCentral_iff_forall_mem_centerDefiningIdeal
+  isBasic_mk_iff.trans <|
+    CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal (K := Breve E) (H := H) _
 
 /-- **For a basic class the Newton morphism is an invariant of the class**, and not only its
 conjugacy class. -/
@@ -95,18 +114,25 @@ theorem IsBasic.newtonHom_eq {b b' : WithConv (H →ₐ[E] Breve E)}
     (hb : IsBasic (.mk _ b : KottwitzSet E H))
     (h : (.mk _ b : KottwitzSet E H) = .mk _ b') : newtonHom b = newtonHom b' := by
   obtain ⟨g, rfl⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mp h.symm
-  rw [newtonHom_mul_mul_mapValue_inv,
-    (isBasic_mk_iff.mp hb).comp_pointConjugationBialgEquiv_eq_self]
+  rw [newtonHom_mul_mul_mapValue_inv]
+  refine BialgHom.coe_toAlgHom_injective ?_
+  rw [BialgHom.comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  exact (HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self (R := Breve E)
+    (H := Breve E ⊗[E] H) (isBasic_mk_iff.mp hb) _).symm
 
 variable (E H) in
 /-- The class of the unit element is basic. -/
 theorem isBasic_mk_one : IsBasic (.mk _ 1 : KottwitzSet E H) := by
-  simp
+  -- The Newton morphism of `1` is trivial, and functions vanishing on the center vanish at `1`.
+  refine isBasic_mk_iff_forall_mem_centerDefiningIdeal.mpr fun x hx ↦ ?_
+  rw [newtonHom_one, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
+    TensorProduct.counit_tmul, HopfIdeal.counit_eq_zero _ hx, zero_smul, map_zero]
 
 /-- **Every class is basic if `G` is commutative**, for instance if `G` is a torus. -/
 theorem isBasic_of_isCocomm [Coalgebra.IsCocomm E H] (x : KottwitzSet E H) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  exact isBasic_mk_iff.mpr (isCentral_of_isCocomm _)
+  exact isBasic_mk_iff.mpr <|
+    HopfAlgebra.isCentralPoint_of_isCocomm (R := Breve E) (H := Breve E ⊗[E] H) _
 
 end Definition
 
@@ -119,8 +145,14 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
     {x : KottwitzSet E H} (hx : x.IsBasic) :
     IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f x) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map]
-  exact (isBasic_mk_iff.mp hx).comp_map hf
+  have hfL : Function.Injective
+      (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
+    rw [BialgHom.coe_tensorProduct_map_id]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
+  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (k := Breve E)
+    (K := Breve E ⊗[E] H) (isBasic_mk_iff.mp hx) hfL
+  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, newtonHom_comp_map,
+    ← isBasic_mk_iff, ← AlgHom.TwistedConjClasses.mapDomain_mk] at h
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}
@@ -134,7 +166,7 @@ theorem isBasic_mk_of_slopeSpace_eq_top {H V : Type u} [CommRing H] [HopfAlgebra
       (algebraMap E (Breve E) π) q = ⊤) :
     IsBasic (.mk _ b : KottwitzSet E H) :=
   isBasic_mk_iff.mpr <|
-    isCentral_of_weightSpace_eq_top hV ((weightSpace_newtonHom b hπ V q).trans hq)
+    BialgHom.isCentralPoint_of_weightSpace_eq_top hV ((weightSpace_newtonHom b hπ V q).trans hq)
 
 section Smooth
 
@@ -152,7 +184,8 @@ theorem isBasic_mk_iff_slopeSpace_adjoint_eq_top
     IsBasic (.mk _ b : KottwitzSet E G) ↔
       (Comodule.semilinearEndOfPoint (Module.Dual E (Bialgebra.CotangentSpace E G))
         (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace (algebraMap E (Breve E) π) 0 = ⊤ := by
-  rw [← weightSpace_newtonHom b hπ, isBasic_mk_iff, isCentral_iff_weightSpace_adjoint_eq_top hG]
+  rw [← weightSpace_newtonHom b hπ, isBasic_mk_iff, ofAdd_zero,
+    BialgHom.isCentralPoint_iff_weightSpace_adjoint_eq_top hG]
 
 /-- **Basic classes can be tested modulo a central subgroup.** Let `G` be a smooth geometrically
 connected affine group of finite type over `E`, and let `f` be the coordinate map of a homomorphism
@@ -164,7 +197,7 @@ theorem IsBasic.of_mapDomain (hG : geometricallyConnectedCommHopfAlgProperty E G
     (hx : IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f.hom x)) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
-  exact isBasic_mk_iff.mpr (hx.of_comp_map hG hf)
+  exact isBasic_mk_iff.mpr (BialgHom.isCentralPoint_of_comp_map hG hf hx)
 
 end Smooth
 
@@ -182,7 +215,8 @@ theorem isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top (hπ : Irreduci
       ∃ q, (Comodule.semilinearEndOfPoint (Fin n → E) (frobenius E : Breve E →ₐ[E] Breve E)
         b).slopeSpace (algebraMap E (Breve E) π) q = ⊤ := by
   simp only [← weightSpace_newtonHom b hπ, isBasic_mk_iff,
-    isCentral_iff_exists_weightSpace_standardComodule_eq_top]
+    BialgHom.isCentralPoint_iff_exists_weightSpace_standardComodule_eq_top,
+    Multiplicative.ofAdd.surjective.exists]
 
 /-- **Basic classes of `GL_n` in terms of Newton slopes.** If the `σ`-semilinear map `x ↦ b σ(x)` of
 an invertible matrix `b` over `Breve E` has the Newton slopes `s`, then the class of `b` is basic if

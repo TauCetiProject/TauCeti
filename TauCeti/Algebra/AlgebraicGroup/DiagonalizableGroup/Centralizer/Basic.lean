@@ -487,9 +487,8 @@ theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π)
     intro A g hg
     obtain ⟨t, rfl⟩ : g ∈ (BialgHom.mapDomain (A := A) π).range :=
       HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ A ▸ hg
-    refine (HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ u ↦ ?_
-    simpa only [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv,
-      AlgHom.comp_assoc] using h.commute_mapValue (φ.comp t.ofConv) u
+    rw [BialgHom.mapDomain_apply, ← ofConv_toConv π.toAlgHom, ← AlgHom.mapValue_apply]
+    exact h.mapValue t.ofConv
   · intro hI
     refine CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup (CommHopfAlgCat.of R H) _ hI
       (CommAlgCat.of R (MonoidAlgebra R X)) ?_
