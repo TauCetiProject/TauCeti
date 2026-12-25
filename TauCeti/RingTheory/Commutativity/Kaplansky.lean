@@ -107,20 +107,20 @@ theorem mul_comm_of_commute_pow {D : Type*} [DivisionRing D]
   refine congrArg Subtype.val (mul_comm_of_pow_mem_center (D := L) (fun x ↦ ?_) ⟨u, hu⟩ ⟨v, hv⟩)
   obtain ⟨m, hm, hxu⟩ := h x u
   obtain ⟨n, hn, hxv⟩ := h x v
-  -- `E` is the centralizer of `x ^ (m * n)`. It contains `u` and `v`, hence `L`.
-  let E : Subfield D :=
-    { Subring.centralizer {(x : D) ^ (m * n)} with
-      inv_mem' := fun _ hy ↦ Set.inv_mem_centralizer₀ hy }
-  have hE {y : D} : y ∈ E ↔ Commute ((x : D) ^ (m * n)) y := by
-    -- By construction, the carrier of `E` is `Set.centralizer {x ^ (m * n)}`.
-    change y ∈ Set.centralizer {(x : D) ^ (m * n)} ↔ _
-    rw [Set.mem_centralizer_iff, Set.forall_mem_singleton, commute_iff_eq]
-  have hLE : L ≤ E := Subfield.closure_le.2 <| by
-    rintro y (rfl | rfl)
-    · exact hE.2 (pow_mul (x : D) m n ▸ hxu.pow_left n)
-    · exact hE.2 (pow_mul' (x : D) m n ▸ hxv.pow_left m)
+  -- `x ^ (m * n)` commutes with `u` and `v`, hence with every element of `L`.
+  have hL {y : D} (hy : y ∈ L) : Commute ((x : D) ^ (m * n)) y := by
+    induction hy using Subfield.closure_induction with
+    | mem y hy =>
+      obtain rfl | rfl := hy
+      · exact pow_mul (x : D) m n ▸ hxu.pow_left n
+      · exact pow_mul' (x : D) m n ▸ hxv.pow_left m
+    | one => exact Commute.one_right _
+    | add _ _ _ _ h₁ h₂ => exact h₁.add_right h₂
+    | neg _ _ h₁ => exact h₁.neg_right
+    | inv _ _ h₁ => exact h₁.inv_right₀
+    | mul _ _ _ _ h₁ h₂ => exact h₁.mul_right h₂
   refine ⟨m * n, Nat.mul_pos hm hn, Subring.mem_center_iff.2 fun y ↦ Subtype.ext ?_⟩
   rw [MulMemClass.coe_mul, MulMemClass.coe_mul, SubmonoidClass.coe_pow]
-  exact (hE.1 (hLE y.property)).eq.symm
+  exact (hL y.property).eq.symm
 
 end TauCeti
