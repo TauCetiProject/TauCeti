@@ -47,16 +47,6 @@ theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
       (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
   rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
 
-/-- The right skew derivative at `i` sends `θᵢⁿ⁺¹` to `(1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) θᵢⁿ`. -/
-theorem halfRemoveRight_generator_pow_succ (i : I) (n : ℕ) :
-    halfRemoveRight χ hχ i (halfGenerator χ hχ i ^ (n + 1)) =
-      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, halfRemoveRight_mul_generator, ih, Finset.sum_range_succ' _ (n + 1)]
-    simp [smul_smul, Finset.mul_sum, add_smul, ← pow_succ, ← pow_succ', add_comm]
-
 /-- Pairing with the `n`th power of a simple generator extracts the `n`th coefficient of a
 polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :

@@ -154,8 +154,7 @@ theorem linearIndependent_halfGenerator_of_cartan_eq_neg_one
       (fun n _ => (mem_nonZeroDivisors_of_ne_zero (geom_sum_cartanBraiding_self_ne_zero hj n)).2)
       (fun y => by simpa using halfRemoveRight_t_pow hij y) (fun z y => ?_)
       (by simpa using linearIndependent_t_pow hij hq hj)
-    rw [halfRemoveRight_mul, halfRemoveRight_t_pow hij, zero_mul, add_zero,
-      halfRemoveRight_generator_pow_succ, mul_smul_comm]
+    exact halfRemoveRight_mul_halfGenerator_pow_succ (halfRemoveRight_t_pow hij y) z
   -- Then all the monomials, with the left skew derivative at `i`.
   have h3 : LinearIndependent K fun p : ℕ × ℕ × ℕ => θ i ^ p.1 * (t ^ p.2.2 * θ j ^ p.2.1) := by
     refine linearIndependent_of_lowering (T := (halfRemove χ hχ i).toLinearMap)
@@ -175,9 +174,12 @@ end Independent
 
 section Span
 
-set_option quotPrecheck false in
-local notation "S" =>
+variable (D q i j) in
+/-- The span of the ordered monomials `θᵢ^x t^y θⱼ^z`. -/
+private noncomputable abbrev monomialSpan : Submodule K (Half χ hχ) :=
   Submodule.span K (Set.range fun p : ℕ × ℕ × ℕ => θ i ^ p.1 * t ^ p.2.1 * θ j ^ p.2.2)
+
+local notation "S" => monomialSpan D q i j
 
 private theorem monomial_mem (x y z : ℕ) : θ i ^ x * t ^ y * θ j ^ z ∈ S :=
   Submodule.subset_span ⟨(x, y, z), rfl⟩
