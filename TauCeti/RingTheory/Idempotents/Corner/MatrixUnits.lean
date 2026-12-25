@@ -201,6 +201,14 @@ section Algebra
 variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {E : n → n → R}
   (hE : IsMatrixUnits E)
 
+/-- In the corner coordinates at `b`, each matrix unit `E i j` maps to `Matrix.single i j 1`. -/
+@[simp]
+theorem algEquivMatrixCorner_apply_eq_single_one (b i j : n) :
+    (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
+      (hE.sum_mul_eq_one b) (E i j) = single i j 1 := by
+  simpa only [hE.mul_same] using (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul
+    (A := A) (hE.mul_eq b · · b) (hE.sum_mul_eq_one b) i j
+
 /-- In the corner coordinates determined by matrix units and an index `b`, the lift of a
 scalar matrix is its entrywise image under the algebra map to the diagonal corner. -/
 theorem algEquivMatrixCorner_apply_liftAlgHom (b : n) (M : Matrix n n A) :
@@ -211,13 +219,8 @@ theorem algEquivMatrixCorner_apply_liftAlgHom (b : n) (M : Matrix n n A) :
   | h_zero => simp
   | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
   | h_std_basis i j a =>
-    have hij :
-        (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
-          (hE.sum_mul_eq_one b) (E i j) = single i j 1 := by
-      simpa only [hE.mul_same] using (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul
-        (A := A) (hE.mul_eq b · · b) (hE.sum_mul_eq_one b) i j
-    rw [liftAlgHom_single, map_smul, hij, map_single, smul_single,
-      Algebra.algebraMap_eq_smul_one]
+    rw [liftAlgHom_single, map_smul, hE.algEquivMatrixCorner_apply_eq_single_one, map_single,
+      smul_single, Algebra.algebraMap_eq_smul_one]
 
 /-- **Reconstruction from rank-one corners.** For a complete system of matrix units `E` in an
 `A`-algebra `R` and any index `b`, the map `Mₙ(A) → R`, `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ`, is bijective, hence

@@ -361,7 +361,9 @@ theorem coe_inductionConcatEquiv_tmul {x : QuiverHeckeAlgebra P n} {y : QuiverHe
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (contentConcat P n m β ν z.val).val := by
   rw [inductionConcatEquiv]
-  exact IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a z
+  -- The equivalence uses the ring homomorphism underlying `contentConcat`.
+  refine (IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a z).trans ?_
+  rw [AlgHom.coe_toRingHom]
 
 /-- Induction of `R(β)x ⊠ R(ν)y` sends `a ⊗ (x ⊗ y)` to `a` times the concatenation of `x` and
 `y`. Its priority is above that of `coe_inductionConcatEquiv_tmul`, so `simp` evaluates the
@@ -391,6 +393,8 @@ theorem inductionConcatEquiv_symm_apply {x : QuiverHeckeAlgebra P n}
     (inductionConcatEquiv hx hy hxβ hyν).symm z =
       IsIdempotentElem.Induction.tmul _ _ z.val (spanSingletonGenerator _) := by
   rw [inductionConcatEquiv]
+  -- `exact` unfolds the ring hom coercion in the type of the generator equality, which
+  -- is stated using the algebra hom `contentConcat`.
   exact IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply _ _ _ _ z
 
 /-- **`P(i) ∘ P(j) ≅ P(ij)`.** For sequences `i` of content `β` and `j` of content `ν`, induction
@@ -431,7 +435,9 @@ theorem coe_inductionSequenceEquiv_tmul {i : Fin n → I} {j : Fin m → I}
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (contentConcat P n m β ν x.val).val := by
   rw [inductionSequenceEquiv]
-  exact IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a x
+  -- The equivalence uses the ring homomorphism underlying `contentConcat`.
+  refine (IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a x).trans ?_
+  rw [AlgHom.coe_toRingHom]
 
 /-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. Its priority is above that of
 `coe_inductionSequenceEquiv_tmul`, so `simp` evaluates the generator all the way to `a e(ij)`. -/
@@ -456,6 +462,8 @@ theorem inductionSequenceEquiv_symm_apply {i : Fin n → I} {j : Fin m → I}
     (inductionSequenceEquiv hi hj).symm y =
       IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) := by
   rw [inductionSequenceEquiv]
+  -- `exact` unfolds the ring hom coercion in the type of the generator equality, which
+  -- is stated using the algebra hom `contentConcat`.
   exact IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply _ _ _ _ y
 
 end Projectives

@@ -174,12 +174,11 @@ theorem contentConcat_bijective (hβν : Disjoint β.support ν.support) :
   let b := inductionBimoduleShuffleBasis P β ν W.reducedWord
     (fun u _ ↦ W.isReduced_reducedWord u) (fun u _ ↦ W.wordProd_reducedWord u)
   let g := b.repr (IsIdempotentElem.InductionBimodule.mk z.val)
-  have hz := congrArg (fun x ↦ x.val.val)
-    (b.sum_repr (IsIdempotentElem.InductionBimodule.mk z.val))
-  change (∑ u, g u • b u).val.val = _ at hz
+  have hz : (∑ u, g u • b u).val.val = z.val.val := by
+    simp only [g, b.sum_repr, IsIdempotentElem.InductionBimodule.val_mk,
+      IsIdempotentElem.corner_val_mul]
   dsimp only [b] at hz
-  rw [val_val_sum_smul_inductionBimoduleShuffleBasis, IsIdempotentElem.InductionBimodule.val_mk,
-    IsIdempotentElem.corner_val_mul] at hz
+  rw [val_val_sum_smul_inductionBimoduleShuffleBasis] at hz
   refine ⟨(g oneShuffle).unop, Subtype.ext (Subtype.ext ?_)⟩
   calc
     _ = concatIdempotent P n m β ν *

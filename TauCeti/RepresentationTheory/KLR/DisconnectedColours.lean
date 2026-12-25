@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Data.Finset.Inversions
+import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.Data.Fin.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RepresentationTheory.KLR.Presentation
@@ -107,22 +107,6 @@ private theorem exists_unit_psi_mul_self_mul_e {r : Fin (n - 1)} {l : Fin n → 
   rw [P.t_symm _ _ _ hA]
   simpa only [h₁, h₂] using ht'
 
-/-- Prepending a letter `r` to a word `ω` of `w`, with reduced result, adds to the inversions the
-pair of strands which `w` carries to the positions `r` and `r + 1`. -/
-private theorem inversions_wordProd_cons {r : Fin (n - 1)} {ω : List (Fin (n - 1))}
-    (hω : (permCoxeterSystem n).IsReduced (r :: ω)) :
-    Finset.univ.inversions ((permCoxeterSystem n).wordProd (r :: ω)) =
-      insert (((permCoxeterSystem n).wordProd ω).symm (strand r),
-          ((permCoxeterSystem n).wordProd ω).symm (strandSucc r))
-        (Finset.univ.inversions ((permCoxeterSystem n).wordProd ω)) := by
-  have hdesc := isLeftDescent_permCoxeterSystem_iff.mp hω.isLeftDescent_wordProd_cons
-  simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hdesc ⊢
-  set w := (permCoxeterSystem n).wordProd ω
-  have hab : w.symm (strand r) < w.symm (strandSucc r) := by
-    simpa [Equiv.Perm.inv_def] using hdesc
-  have hcover : strand r ⋖ strandSucc r := Fin.covBy_of_val_add_one_eq (by simp)
-  rw [transposition_eq_swap, w.inversions_swap_mul_of_lt hcover hab, Equiv.Perm.inv_def]
-
 /-- **Crossing words of disconnected colours are invertible.** Let `ω` be a reduced word of `w` and
 `l` a sequence such that `w` only crosses strands of disconnected colours: `A.cartan (l a) (l b)`
 vanishes for every inversion `a < b`, `w b < w a`. Then `ψ_(ωʳᵉᵛ) ψ_ω e(l) = c e(l)` and
@@ -139,7 +123,7 @@ theorem exists_unit_psi_prod_mul_psi_prod_reverse {ω : List (Fin (n - 1))}
   induction ω with
   | nil => exact ⟨1, by simp, by simp⟩
   | cons r ω ih =>
-    have hinversions := inversions_wordProd_cons hω
+    have hinversions := inversions_permCoxeterSystem_wordProd_cons hω
     simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hl hinversions ⊢
     set w := (permCoxeterSystem n).wordProd ω with hw
     have hcartan (a b) (hm : (a, b) ∈ Finset.univ.inversions (transposition r * w)) :
