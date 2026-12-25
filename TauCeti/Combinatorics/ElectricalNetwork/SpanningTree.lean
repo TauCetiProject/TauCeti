@@ -36,11 +36,12 @@ with probability `c(a, z) R(a ↔ z)`. This holds for all `a`, `z`: for `a = z`,
 vertices and on a disconnected network both sides are `0`.
 
 Weighting the spanning trees `T` by `∏_{e ∈ T} c e`, the total weight of the signed crossings of a
-pair `(x, y)` by the paths of `T` from `a` to `z` is `c(x, y)` times the weight of the forests
-rooted at `{a, z}` that join `x` to `a`, minus that of those that join `y` to `a`. Together with the
-expression of the voltage at a vertex through the forests rooted at `{a, z}`, this gives
-Kirchhoff's current theorem: the unit current from `a` to `z` is the expected crossing of the path
-from `a` to `z` in a spanning tree drawn with probability proportional to its weight.
+pair `(x, y)` by the paths of `T` from `a` to `z` is `c(x, y)` times the difference between the
+weight of the forests rooted at `{a, z}` that join `x` to `a` and the weight of those that join `y`
+to `a`. Together with the expression of the voltage at a vertex through the forests rooted at
+`{a, z}`, this gives Kirchhoff's current theorem: the unit current from `a` to `z` is the expected
+crossing of the path from `a` to `z` in a spanning tree drawn with probability proportional to its
+weight.
 
 ## Main results
 
