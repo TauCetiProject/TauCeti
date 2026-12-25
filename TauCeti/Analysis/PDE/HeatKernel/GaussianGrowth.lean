@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 
 /-!
@@ -82,23 +83,6 @@ open scoped ContDiff
 
 variable {g : ℝ → ℝ} {c t : ℝ}
 
-/-- The Gaussian-growth bound on the heat kernel, on the line. -/
-private theorem heatKernel_sub_le_mul_exp_real (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
-    heatKernel t (x - y) ≤
-      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-  have h := heatKernel_sub_le_mul_exp ht hct x y
-  rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-    sq_abs] at h
-
-/-- The Gaussian weight `exp(c y²)` cancels `exp(-c y²)`. -/
-private theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
-    exp (c * y ^ 2) * exp (-c * y ^ 2) = 1 := by
-  rw [← exp_add]; simp
-
-/-- The kernel `y ↦ K_t(x - y)` is continuous in `y`. -/
-private theorem continuous_heatKernel_sub (t x : ℝ) : Continuous fun y : ℝ ↦ heatKernel t (x - y) :=
-  (contDiff_heatKernel (E := ℝ) t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
-
 /-- If `y ↦ exp(-c y²) g(y)` is integrable, then so is `y ↦ exp(-c y²) |g(y)|`. -/
 private theorem integrable_exp_mul_abs (hg : Integrable fun y ↦ exp (-c * y ^ 2) * g y) :
     Integrable fun y ↦ exp (-c * y ^ 2) * |g y| := by
@@ -121,19 +105,11 @@ theorem integrable_heatKernel_sub_mul (hg : Integrable fun y ↦ exp (-c * y ^ 2
   -- `K_t(x - y) g(y) = (K_t(x - y) exp(c y²)) (exp(-c y²) g(y))`, a bounded times an integrable.
   have hK : Continuous fun y : ℝ ↦ heatKernel t (x - y) * exp (c * y ^ 2) :=
     (continuous_heatKernel_sub t x).mul (by fun_prop)
-  refine (hg.bdd_mul (c := (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)))
-    hK.aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)).congr (ae_of_all _ fun y ↦ ?_)
-  · rw [Real.norm_eq_abs, abs_of_nonneg (by positivity [(heatKernel_pos ht (x - y)).le])]
-    calc heatKernel t (x - y) * exp (c * y ^ 2)
-        ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
-            exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) := by
-          gcongr
-          exact heatKernel_sub_le_mul_exp_real ht hct x y
-      _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-          linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
-            exp_mul_sq_mul_exp_neg_mul_sq c y
-  · simp only
-    linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
+  refine (hg.bdd_mul hK.aestronglyMeasurable
+    (ae_of_all _ (norm_heatKernel_sub_mul_exp_le_real ht hct x))).congr
+    (ae_of_all _ fun y ↦ ?_)
+  simp only
+  linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- **The growth bound for the heat flow of data of Gaussian growth.** If `y ↦ exp(-c y²) g(y)` is
 integrable, then for `0 < t` and `4ct < 1`,
