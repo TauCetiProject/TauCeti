@@ -47,10 +47,11 @@ at a simple root of `J'` the coweight `λ` takes the same value as `ρ_J^∨`, a
 positive then this value would be too small for `w` to be shrunken.
 
 **Orientation.** The fundamental alcove `A` lies in the dominant chamber, and He's base alcove is
-`-A`. In `RootPairing.IsShrunken`, which refers to `-A`, the element `t^λ` is the translation by
-`-λ`. The length `RootPairing.Base.extendedAffineLength` refers to `A`. Conjugation by `-1`
-exchanges the two alcoves and fixes `W₀`, so there `t^λ` is the translation by `λ`, as it is for the
-factors `w₁` and `w₂` below.
+`-A`. As in `RootPairing.IsShrunken`, which refers to `-A`, the element `t^λ` is the translation by
+`-λ`. The length `RootPairing.Base.extendedAffineLength` refers to `A`, and the length for `-A` is
+its composite with the conjugation by `-1`
+(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard`). The lengths of
+`w₁` and `w₂` below are those for `-A`.
 
 ## Main definitions
 
@@ -69,8 +70,8 @@ factors `w₁` and `w₂` below.
 * `RootPairing.Base.doubleFlatOfWeyl_rootLE_dominantWeight_parabolicFactorization`: `γ ≥ λ_w^♭♭`.
 * `RootPairing.Base.coweightCoinvariantsMk_dominantWeight_parabolicFactorization`: `γ` and `λ` have
   the same class in the coinvariants of `P^∨ / Q^∨`.
-* `RootPairing.Base.length_parabolicFactorization`: the lengths of `y'⁻¹ z` and `x' y'` add up to
-  that of `σ⁻¹(y) x`.
+* `RootPairing.Base.length_add_length_parabolicFactorization`: the lengths of `y'⁻¹ z` and `x' y'`
+  add up to that of `σ⁻¹(y) x`.
 * `RootPairing.Base.conjWeylGroup_mul_mem_parabolic_of_parabolicTerminalFactor_mem`: the
   `σ`-support of `a` contains that of `σ⁻¹(y) x`.
 
@@ -172,45 +173,69 @@ theorem coweightCoinvariantsMk_dominantWeight_parabolicFactorization
     (b.fundamentalCoweightSum_mem_coweightLattice _)
     (b.dominantWeight_parabolicFactorization_sub_mem_corootSpan σ x y hlam)
 
-/-- **The left factor** `w₁ = x z⁻¹ t^{λ - ρ_J^∨} y'` of `w = x t^λ y`. -/
+/-- **The left factor** `w₁ = x z⁻¹ t^{λ - ρ_J^∨} y'` of `w = x t^λ y`. Here `t^μ` is the
+translation by `-μ`, for the base alcove `-A`. -/
 noncomputable def parabolicFactorLeft {lam : N} (hlam : lam ∈ P.coweightLattice) :
     P.extendedAffineWeylGroup :=
   ⟨P.coweightAffineHom ((x * P.weylGroupFlipEquiv.symm
       (b.parabolicFactorization σ x y lam).right⁻¹ : P.weylGroup) : P.Aut) *
     AffineEquiv.constVAdd R N
-      (lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
+      (-(lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y))) *
     P.coweightAffineHom (P.weylGroupFlipEquiv.symm
       (b.parabolicFactorization σ x y lam).transport : P.weylGroup),
   coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff.mpr
-    (sub_mem hlam (b.fundamentalCoweightSum_mem_coweightLattice _))⟩
+    (neg_mem (sub_mem hlam (b.fundamentalCoweightSum_mem_coweightLattice _)))⟩
 
-/-- **The right factor** `w₂ = y'⁻¹ z t^{ρ_J^∨} y` of `w = x t^λ y`. -/
+/-- **The right factor** `w₂ = y'⁻¹ z t^{ρ_J^∨} y` of `w = x t^λ y`. Here `t^μ` is the
+translation by `-μ`, for the base alcove `-A`. -/
 noncomputable def parabolicFactorRight : P.extendedAffineWeylGroup :=
   ⟨P.coweightAffineHom (P.weylGroupFlipEquiv.symm
       ((b.parabolicFactorization σ x y lam).transport⁻¹ *
         (b.parabolicFactorization σ x y lam).right) : P.weylGroup) *
     AffineEquiv.constVAdd R N
-      (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
+      (-b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
     P.coweightAffineHom y,
   coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff.mpr
-    (b.fundamentalCoweightSum_mem_coweightLattice _)⟩
+    (neg_mem (b.fundamentalCoweightSum_mem_coweightLattice _))⟩
+
+/-- The left factor is `x z⁻¹ t^{λ - ρ_J^∨} y'`, by definition. -/
+theorem coe_parabolicFactorLeft_def {lam : N} (hlam : lam ∈ P.coweightLattice) :
+    (b.parabolicFactorLeft σ x y hlam : N ≃ᵃ[R] N) =
+      P.coweightAffineHom ((x * P.weylGroupFlipEquiv.symm
+        (b.parabolicFactorization σ x y lam).right⁻¹ : P.weylGroup) : P.Aut) *
+      AffineEquiv.constVAdd R N
+        (-(lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y))) *
+      P.coweightAffineHom (P.weylGroupFlipEquiv.symm
+        (b.parabolicFactorization σ x y lam).transport : P.weylGroup) :=
+  (rfl)
+
+/-- The right factor is `y'⁻¹ z t^{ρ_J^∨} y`, by definition. -/
+theorem coe_parabolicFactorRight_def :
+    (b.parabolicFactorRight σ x y lam : N ≃ᵃ[R] N) =
+      P.coweightAffineHom (P.weylGroupFlipEquiv.symm
+        ((b.parabolicFactorization σ x y lam).transport⁻¹ *
+          (b.parabolicFactorization σ x y lam).right) : P.weylGroup) *
+      AffineEquiv.constVAdd R N
+        (-b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
+      P.coweightAffineHom y :=
+  (rfl)
 
 /-- The left factor is `x t^{λ - ρ_J^∨} u` for `u = z⁻¹ y'`, because `z` fixes `λ - ρ_J^∨`. -/
 theorem coe_parabolicFactorLeft {lam : N} (hlam : lam ∈ P.coweightLattice) :
     (b.parabolicFactorLeft σ x y hlam : N ≃ᵃ[R] N) = P.coweightAffineHom x *
       AffineEquiv.constVAdd R N
-        (lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
+        (-(lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y))) *
       P.coweightAffineHom (P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).right⁻¹ *
         (b.parabolicFactorization σ x y lam).transport) : P.weylGroup) := by
   set F := b.parabolicFactorization σ x y lam
-  -- `z⁻¹` fixes `μ = λ - ρ_J^∨`, so it commutes with the translation by `μ`.
+  -- `z⁻¹` fixes `μ = λ - ρ_J^∨`, so it commutes with the translation by `-μ`.
   have hz := inv_smul_eq_iff.mpr F.right_smul.symm
   have hA (g : P.flip.weylGroup) (v : N) :
       P.coweightAffineHom (P.weylGroupFlipEquiv.symm g : P.weylGroup) v = g • v := by
     rw [coweightAffineHom_apply, ← weylGroupFlipEquiv_smul, MulEquiv.apply_symm_apply]
   ext v
-  simp only [parabolicFactorLeft, AffineEquiv.coe_mul, Function.comp_apply, map_mul,
-    Subgroup.coe_mul, hA, AffineEquiv.constVAdd_apply, vadd_eq_add, smul_add, F]
+  simp only [coe_parabolicFactorLeft_def, AffineEquiv.coe_mul, Function.comp_apply, map_mul,
+    Subgroup.coe_mul, hA, AffineEquiv.constVAdd_apply, vadd_eq_add, smul_add, smul_neg, F]
   rw [hz]
 
 /-- The right factor is `u⁻¹ t^{ρ_J^∨} y` for `u = z⁻¹ y'`. -/
@@ -220,19 +245,20 @@ theorem coe_parabolicFactorRight :
         ((b.parabolicFactorization σ x y lam).right⁻¹ *
           (b.parabolicFactorization σ x y lam).transport) : P.weylGroup))⁻¹ *
       AffineEquiv.constVAdd R N
-        (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
+        (-b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) *
       P.coweightAffineHom y := by
-  rw [parabolicFactorRight, ← map_inv, ← Subgroup.coe_inv, ← map_inv, mul_inv_rev, inv_inv]
+  rw [coe_parabolicFactorRight_def, ← map_inv, ← Subgroup.coe_inv, ← map_inv, mul_inv_rev, inv_inv]
 
 /-- **The two factors multiply to `x t^λ y`.** -/
 theorem coe_parabolicFactorLeft_mul_parabolicFactorRight {lam : N}
     (hlam : lam ∈ P.coweightLattice) :
     ((b.parabolicFactorLeft σ x y hlam * b.parabolicFactorRight σ x y lam :
       P.extendedAffineWeylGroup) : N ≃ᵃ[R] N) =
-      P.coweightAffineHom x * AffineEquiv.constVAdd R N lam * P.coweightAffineHom y := by
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y := by
   rw [Subgroup.coe_mul, coe_parabolicFactorLeft, coe_parabolicFactorRight]
   conv_rhs => rw [← sub_add_cancel lam
-    (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)), AffineEquiv.constVAdd_add]
+    (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)), neg_add,
+    AffineEquiv.constVAdd_add]
   simp only [mul_assoc, mul_inv_cancel_left, ← AffineEquiv.mul_def]
 
 omit [P.flip.IsReduced] in
@@ -265,7 +291,7 @@ theorem sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber {lam : N}
   · simpa using h0
 
 /-- The elements `x' y'` and `y'⁻¹ z` multiply to `σ⁻¹(y) x`. -/
-theorem parabolicFactorization_mul :
+theorem parabolicFactorization_left_mul_transport_mul :
     P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).left *
         (b.parabolicFactorization σ x y lam).transport) *
       P.weylGroupFlipEquiv.symm ((b.parabolicFactorization σ x y lam).transport⁻¹ *
@@ -305,24 +331,26 @@ theorem conjWeylGroup_mul_mem_parabolic_of_parabolicTerminalFactor_mem {J : Set 
       g ∈ (weylCoxeterSystem P b).parabolic J := by
     rw [← conjWeylGroup_mem_parabolic_image_iff (δ := σ), hJ, map_inv, MulAut.apply_inv_self]
   rw [parabolicTerminalFactor_def, CoxeterSystem.demazureMul_mem_parabolic_iff, hσ] at ha
-  rw [← b.parabolicFactorization_mul σ x y lam]
+  rw [← b.parabolicFactorization_left_mul_transport_mul σ x y lam]
   exact mul_mem ha.2 ha.1
 
 /-- **The lengths of `x' y'` and `y'⁻¹ z` add up to that of their product `σ⁻¹(y) x`.** -/
-theorem length_parabolicFactorization {lam : N}
+theorem length_add_length_parabolicFactorization {lam : N}
     (hlam : lam ∈ P.coweightLattice) (hdom : lam ∈ dominantChamber P.flip b.flip)
     (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0) :
-    let F := b.parabolicFactorization σ x y lam
-    (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm (F.transport⁻¹ * F.right)) +
-        (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm (F.left * F.transport)) =
+    (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm
+          ((b.parabolicFactorization σ x y lam).transport⁻¹ *
+            (b.parabolicFactorization σ x y lam).right)) +
+        (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm
+          ((b.parabolicFactorization σ x y lam).left *
+            (b.parabolicFactorization σ x y lam).transport)) =
       (weylCoxeterSystem P b).length (b.conjWeylGroup σ⁻¹ y * x) := by
-  intro F
   have hlen (g : P.flip.weylGroup) : (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm g) =
       (weylCoxeterSystem P.flip b.flip).length g := by
     obtain ⟨w, rfl⟩ := P.weylGroupFlipEquiv.surjective g
     rw [MulEquiv.symm_apply_apply, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
       inversions_weylGroupFlipEquiv]
-  rw [hlen, hlen, F.length_add_length
+  rw [hlen, hlen, (b.parabolicFactorization σ x y lam).length_add_length
     (sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber hlam hdom hy)
     ((coweightEquiv_apply_mem_dominantChamber_flip_iff σ.property).mpr
       (b.fundamentalCoweightSum_mem_dominantChamber _)), ← hlen, MulEquiv.symm_apply_apply]
@@ -338,23 +366,35 @@ variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [A
   (b : P.Base) (σ : b.basedAut) (x y : P.weylGroup)
 
 /-- **The factorization of a shrunken element is length additive**: if `t^λ y` is minimal in its
-coset `W₀ t^λ y` and `w = x t^λ y` is shrunken, then `ℓ(w₁ w₂) = ℓ(w₁) + ℓ(w₂)`. The element whose
-shrunkenness is assumed is written with the translation by `-λ`, for the base alcove `-A`; see the
-discussion of the orientation above. -/
+coset `W₀ t^λ y` and `w = x t^λ y` is shrunken, then `ℓ(w₁ w₂) = ℓ(w₁) + ℓ(w₂)`, where `w₁ w₂ = w`
+by `RootPairing.Base.coe_parabolicFactorLeft_mul_parabolicFactorRight`. Here `ℓ` is the length for
+the base alcove `-A`, to which shrunkenness refers; it is `RootPairing.Base.extendedAffineLength`
+after conjugation by `-1`, by
+`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard`. -/
 theorem extendedAffineLength_parabolicFactorLeft_mul_parabolicFactorRight {lam : N}
     (hlam : lam ∈ P.coweightLattice) (hdom : lam ∈ dominantChamber P.flip b.flip)
     (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0)
     (hw : IsShrunken P b (P.coweightAffineHom x * (AffineEquiv.constVAdd R N (-lam) *
       P.coweightAffineHom y))) :
-    b.extendedAffineLength (b.parabolicFactorLeft σ x y hlam * b.parabolicFactorRight σ x y lam) =
-      b.extendedAffineLength (b.parabolicFactorLeft σ x y hlam) +
-        b.extendedAffineLength (b.parabolicFactorRight σ x y lam) := by
+    b.extendedAffineLength (P.conjExtendedAffineWeylGroup (Equiv.neg P)
+        (b.parabolicFactorLeft σ x y hlam * b.parabolicFactorRight σ x y lam)) =
+      b.extendedAffineLength
+          (P.conjExtendedAffineWeylGroup (Equiv.neg P) (b.parabolicFactorLeft σ x y hlam)) +
+        b.extendedAffineLength
+          (P.conjExtendedAffineWeylGroup (Equiv.neg P) (b.parabolicFactorRight σ x y lam)) := by
   classical
   have hμ := sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber hlam hdom hy
   have hρ := b.fundamentalCoweightSum_mem_dominantChamber (R := R)
     ((weylCoxeterSystem P b).leftDescents y)
-  refine b.extendedAffineLength_mul_of_eq_mul (b.coe_parabolicFactorLeft σ x y hlam)
-    (b.coe_parabolicFactorRight σ x y lam) hμ hρ (fun i hi hi0 ↦ ?_) fun i hi hi0 ↦ ?_
+  -- Conjugation by `-1` turns the translations by `-μ` and `-ρ_J^∨` into those by `μ` and `ρ_J^∨`.
+  have hw₁ := coe_conjExtendedAffineWeylGroup_neg_of_eq_mul (b.coe_parabolicFactorLeft σ x y hlam)
+  have hw₂ := b.coe_parabolicFactorRight σ x y lam
+  rw [← map_inv] at hw₂
+  replace hw₂ := coe_conjExtendedAffineWeylGroup_neg_of_eq_mul hw₂
+  rw [neg_neg] at hw₁
+  rw [map_inv, neg_neg] at hw₂
+  rw [map_mul]
+  refine b.extendedAffineLength_mul_of_eq_mul hw₁ hw₂ hμ hρ (fun i hi hi0 ↦ ?_) fun i hi hi0 ↦ ?_
   · -- At a simple root of `J'` the coweight `λ` takes the same value as `ρ_J^∨`, which is too small
     -- for `x` to keep the root positive.
     refine not_isPos_weylGroupToPerm_of_mem_leviRoots (fun j hj hxj ↦ ?_) hi
@@ -377,6 +417,7 @@ theorem extendedAffineLength_parabolicFactorLeft_mul_parabolicFactorRight {lam :
     by_contra h
     exact one_ne_zero (hj (CoxeterSystem.mem_leftDescents.mpr
       ((isLeftDescent_weylCoxeterSystem_iff P b y j).mpr h)))
+
 end Field
 
 end RootPairing.Base

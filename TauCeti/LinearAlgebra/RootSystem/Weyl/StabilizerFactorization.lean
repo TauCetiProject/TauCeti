@@ -108,6 +108,10 @@ theorem weight_def (F : b.StabilizerFactorization w x c) : F.weight = x + F.left
 noncomputable def dominantWeight (F : b.StabilizerFactorization w x c) : M :=
   F.transport⁻¹ • F.weight
 
+/-- The weight `γ` is `t⁻¹ β`, by definition. -/
+theorem dominantWeight_def (F : b.StabilizerFactorization w x c) :
+    F.dominantWeight = F.transport⁻¹ • F.weight := (rfl)
+
 /-- The weight `γ` is dominant. -/
 theorem dominantWeight_mem_dominantChamber (F : b.StabilizerFactorization w x c) :
     F.dominantWeight ∈ dominantChamber P b :=
@@ -237,7 +241,7 @@ theorem length_transport_inv_mul_right (F : b.StabilizerFactorization w x c)
     (F.isMinimalCosetRep_transport_inv hc) F.right_mem, CoxeterSystem.length_inv]
 
 /-- The length of `v t` is `ℓ(v) - ℓ(t)`, for dominant `x` and `c`. -/
-theorem length_left_mul_transport_add (F : b.StabilizerFactorization w x c)
+theorem length_left_mul_transport_add_length_transport (F : b.StabilizerFactorization w x c)
     (hx : x ∈ dominantChamber P b) (hc : c ∈ dominantChamber P b) :
     (weylCoxeterSystem P b).length (F.left * F.transport) +
         (weylCoxeterSystem P b).length F.transport =
@@ -254,7 +258,7 @@ theorem length_add_length
         (weylCoxeterSystem P b).length (F.left * F.transport) =
       (weylCoxeterSystem P b).length w := by
   have h₁ := F.length_transport_inv_mul_right hc
-  have h₂ := F.length_left_mul_transport_add hx hc
+  have h₂ := F.length_left_mul_transport_add_length_transport hx hc
   have h₃ := (weylCoxeterSystem P b).length_mul_of_isMinimalCosetRep F.isMinimalCosetRep_left
     F.right_mem
   rw [F.left_mul_right] at h₃

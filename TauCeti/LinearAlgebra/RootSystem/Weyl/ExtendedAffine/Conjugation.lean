@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Alcove
 
@@ -52,6 +53,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
+* `RootPairing.coe_conjExtendedAffineWeylGroup_neg_of_eq_mul`: `-1` carries `x t_v y`, for `x` and
+  `y` automorphisms of `P`, to `x t_{-v} y`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
   affine Weyl group is periodic under conjugation by an automorphism of finite order.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
@@ -163,6 +166,18 @@ theorem coe_conjExtendedAffineWeylGroup_of_eq_constVAdd (g : P.Aut) {f : P.exten
       AffineEquiv.constVAdd R N (g.coweightEquiv.symm x) := by
   rw [coe_conjExtendedAffineWeylGroup_apply, hf, AffineEquiv.mul_constVAdd_mul_inv,
     linear_coweightAffineHom]
+
+variable {P} in
+/-- **Conjugation by `-1` carries `x t_v y` to `x t_{-v} y`**, for automorphisms `x` and `y` of the
+root pairing. -/
+theorem coe_conjExtendedAffineWeylGroup_neg_of_eq_mul {f : P.extendedAffineWeylGroup} {x y : P.Aut}
+    {v : N} (hf : (f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y) :
+    (P.conjExtendedAffineWeylGroup (Equiv.neg P) f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N (-v) * P.coweightAffineHom y := by
+  rw [coe_conjExtendedAffineWeylGroup_apply, hf, mul_inv_eq_iff_eq_mul]
+  ext z
+  simp [add_comm]
 
 variable {P} in
 /-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element

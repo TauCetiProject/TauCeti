@@ -29,6 +29,10 @@ enough for `x` and `y` (`RootPairing.Base.extendedAffineLength_mul_of_eq_mul`). 
 preserves the length of the affine Weyl group, since it preserves the number of separating affine
 root hyperplanes. Consequently it permutes the simple reflections.
 
+Some authors take the opposite `-A` of the fundamental alcove `A` as the base alcove. The length for
+`-A` is the function `f ↦ ℓ(ι f ι)`, where `ι` is `-1`
+(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard`).
+
 ## References
 
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §2.3.
@@ -152,6 +156,24 @@ theorem extendedAffineLength_eq_ncard (f : P.extendedAffineWeylGroup) {x : N}
   simp only [mem_separatingAffineRoots, coe_extendedAffineWeylGroupMulEquiv_apply,
     AffineEquiv.coe_mul, comp_apply]
   exact and_congr_left fun _ ↦ ((mem_fundamentalAlcove_iff_of_mem hx).mp hωx p.1 p.2).1
+
+/-- **The length for the base alcove `-A`**, opposite to the fundamental alcove `A`, is the length
+after conjugation by `-1`: this is the number of affine root hyperplanes separating `-A` from its
+image under `f`. -/
+theorem extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard
+    (f : P.extendedAffineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b) :
+    b.extendedAffineLength (P.conjExtendedAffineWeylGroup (Equiv.neg P) f) =
+      (P.separatingAffineRoots (-x) ((f : N ≃ᵃ[R] N) (-x))).ncard := by
+  have hval : (P.conjExtendedAffineWeylGroup (Equiv.neg P) f : N ≃ᵃ[R] N) x =
+      -(f : N ≃ᵃ[R] N) (-x) := by
+    rw [coe_conjExtendedAffineWeylGroup_apply, ← map_inv, Equiv.neg_inv]
+    simp
+  -- `αⱼ - k` separates `x` from `-f(-x)` exactly when `-αⱼ - k` separates `-x` from `f(-x)`.
+  rw [b.extendedAffineLength_eq_ncard _ hx, hval, ← ncard_image_of_injective _
+    ((Equiv.neg P).indexEquiv.prodCongr (.refl ℤ)).injective, Equiv.image_eq_preimage_symm]
+  congr 1
+  ext p
+  simp
 
 /-- **The Iwahori–Matsumoto length formula.** Let `f` be an element of the extended affine Weyl
 group with `αⱼ ∘ f = α_{π j} + mⱼ`, and let `nⱼ` be `0` for a positive root `αⱼ` and `-1` for a
