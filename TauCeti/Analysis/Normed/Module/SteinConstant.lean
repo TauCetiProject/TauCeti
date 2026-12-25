@@ -32,7 +32,8 @@ Sample spaces range over `Type`. This includes every finite probability model.
 ## Main definitions
 
 * `TauCeti.SteinBound`: a constant bounds every Stein test of a family.
-* `TauCeti.steinConstant`: the least Stein bound.
+* `TauCeti.steinConstant`: the least Stein bound. It does not increase on reindexed subfamilies
+  (`TauCeti.steinConstant_comp_embedding_le`).
 
 ## References
 
@@ -92,6 +93,22 @@ theorem SteinBound.steinConstant_le (h : SteinBound 𝕜 x C) : steinConstant �
 theorem le_steinConstant_iff {b : ℝ≥0∞} :
     b ≤ steinConstant 𝕜 x ↔ ∀ C, SteinBound 𝕜 x C → b ≤ C :=
   le_sInf_iff
+
+/-- A Stein bound of a family is a Stein bound of every reindexed subfamily. -/
+theorem SteinBound.comp_embedding {κ : Type*} (h : SteinBound 𝕜 x C) (f : κ ↪ ι) :
+    SteinBound 𝕜 (x ∘ f) C :=
+  fun Ω _ μ _ F n i a ha ↦ h Ω μ F n (i.trans f) a ha
+
+/-- Passing to a reindexed subfamily does not increase the Stein constant. -/
+theorem steinConstant_comp_embedding_le {κ : Type*} (f : κ ↪ ι) :
+    steinConstant 𝕜 (x ∘ f) ≤ steinConstant 𝕜 x :=
+  le_steinConstant_iff.2 fun _ hC ↦ (hC.comp_embedding f).steinConstant_le
+
+/-- Reindexing a family along an equivalence does not change its Stein constant. -/
+@[simp] theorem steinConstant_comp_equiv {κ : Type*} (e : κ ≃ ι) :
+    steinConstant 𝕜 (x ∘ e) = steinConstant 𝕜 x := by
+  refine le_antisymm (steinConstant_comp_embedding_le e.toEmbedding) ?_
+  simpa [Function.comp_assoc] using steinConstant_comp_embedding_le (x := x ∘ e) e.symm.toEmbedding
 
 variable [IsBoundedSMul 𝕜 E]
 

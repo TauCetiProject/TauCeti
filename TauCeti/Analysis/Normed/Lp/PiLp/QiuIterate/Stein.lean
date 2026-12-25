@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Coordinates
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -44,21 +45,6 @@ open scoped ENNReal
 namespace TauCeti.QiuIterate
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- The coordinate basis of an iterate is 1-unconditional: changing the signs of the
-coefficients does not change the norm of a finite combination. -/
-theorem norm_sum_units_smul_smul_basis {𝕜 : Type*} [NormedField 𝕜] (n : ℕ)
-    (s : Finset (Index n)) (c : Index n → 𝕜) (ε : Index n → ℤˣ) :
-    ‖∑ k ∈ s, ε k • c k • basis (p := p) (q := q) 𝕜 n k‖ =
-      ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ := by
-  have hs (d : Index n → 𝕜) : ∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k =
-      ∑ k, (if k ∈ s then d k else 0) • basis (p := p) (q := q) 𝕜 n k := by
-    simp [ite_smul, Finset.sum_ite_mem]
-  simp_rw [← smul_assoc, hs, sum_smul_basis]
-  refine norm_leafEquiv_congr fun k ↦ ?_
-  split_ifs
-  · rcases Int.units_eq_one_or (ε k) with h | h <;> simp [h]
-  · rfl
 
 variable (p q) in
 /-- **Stein constants of the coordinates of iterates.** The Stein constant of the coordinate
@@ -136,16 +122,6 @@ private theorem condExp_twoPoint (w : Fin 2 → Fin 2 → 𝕜) (j : Fin 4) :
       simp [h', div_eq_inv_mul, add_comm, mul_add, Algebra.smul_def, map_ofNat]
   · exact condExp_of_stronglyMeasurable le_rfl .of_discrete .of_finite
 
-/-- On the two-point space, a function of constant norm `c` has every nonzero `Lᵖ` norm
-equal to `c`. -/
-private theorem eLpNorm_twoPoint_of_norm_eq {F : Type*} [NormedAddCommGroup F] {f : Fin 2 → F}
-    {c : ℝ} (hf : ∀ ω, ‖f ω‖ = c) {r : ℝ≥0∞} (hr : r ≠ 0) :
-    eLpNorm f r twoPoint = ENNReal.ofReal c := by
-  have hc : 0 ≤ c := hf 0 ▸ norm_nonneg _
-  rw [eLpNorm_congr_norm_ae (g := fun _ : Fin 2 ↦ c) .of_discrete .of_discrete
-    (.of_forall fun ω ↦ by simp [hf ω, abs_of_nonneg hc])]
-  simp [eLpNorm_const _ hr, Real.eNorm_eq_ofReal hc]
-
 /-- The Stein test on the first block: with the rows of `u` interchanged at the second sample
 point, conditioning reproduces Qiu's projection of `u` at both sample points. -/
 private theorem ofReal_norm_qiuProjection_apply_le {C : ℝ≥0∞}
@@ -177,13 +153,17 @@ private theorem ofReal_norm_qiuProjection_apply_le {C : ℝ≥0∞}
     · simp [z, v]
     · simpa [z, v, add_comm] using hswap _ _
   have hlhs : eLpNorm (fun ω ↦ ∑ j, twoPoint[fun ω ↦ y ω (e j) | twoPointFiltration j.val] ω •
-      basis (p := p) (q := q) 𝕜 1 (e j)) 1 twoPoint = ENNReal.ofReal ‖qiuProjection p q 𝕜 u‖ :=
-    eLpNorm_twoPoint_of_norm_eq (fun ω ↦ by
-      simp only [y, e, condExp_twoPoint]
-      rw [← hout ω, ← hsum z ω]) one_ne_zero
+      basis (p := p) (q := q) 𝕜 1 (e j)) 1 twoPoint = ENNReal.ofReal ‖qiuProjection p q 𝕜 u‖ := by
+    rw [eLpNorm_eq_ofReal_of_ae_norm_eq (c := ‖qiuProjection p q 𝕜 u‖) .of_discrete
+      (.of_forall fun ω ↦ ?_) one_ne_zero (IsProbabilityMeasure.ne_zero _), measure_univ,
+      ENNReal.one_rpow, mul_one]
+    simp only [y, e, condExp_twoPoint]
+    rw [← hout ω, ← hsum z ω]
   have hrhs : eLpNorm (fun ω ↦ ∑ j, y ω (e j) • basis (p := p) (q := q) 𝕜 1 (e j)) ∞ twoPoint =
-      ENNReal.ofReal ‖u‖ :=
-    eLpNorm_twoPoint_of_norm_eq (fun ω ↦ by rw [hsum y ω, hin]) ENNReal.top_ne_zero
+      ENNReal.ofReal ‖u‖ := by
+    rw [eLpNorm_eq_ofReal_of_ae_norm_eq (c := ‖u‖) .of_discrete
+      (.of_forall fun ω ↦ by rw [hsum y ω, hin]) ENNReal.top_ne_zero
+      (IsProbabilityMeasure.ne_zero _), measure_univ, ENNReal.one_rpow, mul_one]
   rw [← hlhs, ← hrhs]
   exact (steinBound_iff.mp hC) (Fin 2) twoPoint twoPointFiltration 4 e.toEmbedding
     (fun j ω ↦ y ω (e j)) (fun _ ↦ .of_discrete)
@@ -213,7 +193,7 @@ theorem ofReal_norm_qiuProjection_le_betaRandom {r : ℝ≥0∞} (hr : 1 ≤ r) 
 variable (𝕜) in
 /-- Off the diagonal `p ≠ q`, the optimal upper randomized UMD constant of `ℓ^p_2(ℓ^q_2)` is
 strictly greater than one, at every finite exponent `r ≥ 1`. -/
-theorem one_lt_betaRandom_one (hpq : p ≠ q) {r : ℝ≥0∞} (hr : 1 ≤ r) (hr_top : r ≠ ∞) :
+theorem one_lt_betaRandom_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} (hr : 1 ≤ r) (hr_top : r ≠ ∞) :
     1 < UMD.betaRandom (QiuIterate p q 𝕜 1) true r :=
   (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection hpq)).trans_le
     (ofReal_norm_qiuProjection_le_betaRandom p q hr hr_top)

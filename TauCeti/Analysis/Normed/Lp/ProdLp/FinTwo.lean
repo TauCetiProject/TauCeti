@@ -68,10 +68,17 @@ end lp
 namespace PiLp
 
 /-- The finite `Lᵖ` norm on two coordinates agrees with the binary product norm. -/
-theorem norm_finTwo {E : Fin 2 → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞}
-    (x : PiLp p E) :
+theorem norm_finTwo {E : Fin 2 → Type*} [∀ i, Norm (E i)] {p : ℝ≥0∞} (x : PiLp p E) :
     ‖x‖ = ‖toLp p (x 0, x 1)‖ := by
-  rw [← Equiv.apply_symm_apply Equiv.lpPiLp x, equiv_lpPiLp_norm, lp.norm_finTwo]
-  simp [coe_equiv_lpPiLp_symm]
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · rw [norm_eq_card, Set.Finite.toFinset_ofPred, Finset.natCast_card_filter, Fin.sum_univ_two,
+      WithLp.prod_norm_eq_card]
+    split_ifs <;> simp_all
+  · have hb : BddAbove (Set.range fun i ↦ ‖x i‖) := (Set.finite_range _).bddAbove
+    rw [norm_eq_ciSup, WithLp.prod_norm_eq_sup]
+    exact le_antisymm (ciSup_le fun i ↦ by fin_cases i <;> simp)
+      (sup_le (le_ciSup hb 0) (le_ciSup hb 1))
+  · simp [norm_eq_sum hp, WithLp.prod_norm_eq_add hp, Fin.sum_univ_two]
 
 end PiLp
