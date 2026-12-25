@@ -21,11 +21,11 @@ so this is again a braiding of the monoidal category `C`. It is a symmetry if th
 is one and `χ a b * χ b a = 1`.
 
 The main case is the sign `(-1) ^ (ε a * ε b)` for a parity `ε : Γ →+ ZMod 2`, which is the Koszul
-sign for the grading `G.map ε` by `ZMod 2`. The cohomology of sheaves is a monoidal functor which
-carries the braiding of the convolution product to the flip of graded modules with the Koszul sign.
-After the correction by the parity of the dimension of the support, the signs cancel and the
-functor is braided for the flip without sign. This is why the Satake category is compared with a
-category of representations with its usual symmetry.
+sign for the grading `G.map ε` by `ZMod 2`. Total cohomology on the Satake category is a monoidal
+functor which carries the geometric braiding of the convolution product to the flip of graded
+modules with the Koszul sign. After the correction by the parity of the dimension of the support,
+the signs cancel and the functor is braided for the flip without sign. This is why the Satake
+category is compared with a category of representations with its usual symmetry.
 `TauCeti.MonoidalGrading.functorBraidedOfKoszul` is the general form of the cancellation.
 
 Nothing here requires `2` to be invertible: the degrees are recorded by the projections of a
@@ -519,8 +519,9 @@ theorem braidedCategory_koszulBichar_koszulBichar [i : BraidedCategory C] :
 
 /-- **The correction cancels the Koszul sign.** Suppose that a monoidal functor `F` carries the
 braiding of `C` to the braiding of `D` up to the sign `(-1) ^ (a * b)` on homogeneous components of
-degrees `a` and `b`, as the total cohomology of complexes does with values in modules. Then `F`
-is a braided functor for the braiding of `C` corrected by the same sign. -/
+degrees `a` and `b`. For instance, the functor forgetting the grading does this, from finitely
+supported graded modules with the Koszul-signed braiding to modules with the flip. Then `F` is a
+braided functor for the braiding of `C` corrected by the same sign. -/
 @[instance_reducible]
 def functorBraidedOfKoszul [BraidedCategory C] {D : Type*} [Category* D] [Preadditive D]
     [MonoidalCategory D] [BraidedCategory D] [MonoidalPreadditive D] [Linear R D] (F : C ⥤ D)

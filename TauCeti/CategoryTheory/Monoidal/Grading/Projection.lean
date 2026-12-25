@@ -24,10 +24,11 @@ If idempotents split in `C`, they do exist, and `C` is the direct sum of the ful
 homogeneous objects (`TauCeti.MonoidalGrading.isOrthogonalDecomposition_homogeneous`).
 
 The typical example is a category of sheaves on a space whose connected components are indexed by
-`Γ`, with a convolution product that adds the indices. For the Satake category of a reductive
-group `G` the index group is `π₁(G)`. A homomorphism `φ : Γ →+ Δ` coarsens a grading by `Γ` to a
-grading by `Δ` (`TauCeti.MonoidalGrading.map`). In the example, the parity `π₁(G) →+ ZMod 2` of
-the dimension of the support gives the even and odd summands of a sheaf.
+`Γ`, each sheaf being supported on finitely many components, with a convolution product that adds
+the indices and a unit supported on the component of index `0`. For the Satake category of a
+reductive group `G` the index group is `π₁(G)`. A homomorphism `φ : Γ →+ Δ` coarsens a grading by
+`Γ` to a grading by `Δ` (`TauCeti.MonoidalGrading.map`). In the example, the parity
+`π₁(G) →+ ZMod 2` of the dimension of the support gives the even and odd summands of a sheaf.
 
 ## Main definitions
 
