@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Presheaf.Basic
+public import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 public import TauCeti.CategoryTheory.Comma.Over.CostructuredArrow
 
 /-!
@@ -18,7 +19,8 @@ presheaf `A` with presheaves on `CostructuredArrow yoneda A`, using that `Over X
 `CostructuredArrow F (F.obj X)` for any fully faithful functor `F`, in particular for `yoneda`
 (`CategoryTheory.Functor.FullyFaithful.overEquivCostructuredArrow`).
 Under this equivalence the presheaf `yoneda.obj Y ⟶ yoneda.obj X` induced by an object `Y` of
-`Over X` goes to the representable presheaf `yoneda.obj Y` on `Over X`.
+`Over X` goes to the representable presheaf `yoneda.obj Y` on `Over X`. Hence the functor
+`Over.post yoneda` from `Over X` to presheaves over `yoneda.obj X` is dense.
 
 ## Main definitions
 
@@ -29,6 +31,11 @@ Under this equivalence the presheaf `yoneda.obj Y ⟶ yoneda.obj X` induced by a
 * `CategoryTheory.Over.overYonedaEquivPresheafOverHomEquiv Y F`: the resulting bijection between
   morphisms `yoneda.map Y.hom ⟶ F` over `yoneda.obj X` and morphisms from the representable
   presheaf `yoneda.obj Y` on `Over X`.
+
+## Main results
+
+* `TauCeti.isDense_overPost_yoneda`: every presheaf over `yoneda.obj X` is the colimit of the
+  representable presheaves over it.
 
 ## References
 
@@ -102,6 +109,11 @@ lemma overYonedaEquivPresheafOverYonedaIso_hom_app_app_left (X : C) (Y Z : Over 
   rw [← overYonedaEquivPresheafOverYonedaIso_inv_app_app_val, ← ConcreteCategory.comp_apply,
     ← NatTrans.comp_app, Iso.hom_inv_id_app]
   rfl
+
+/-- Every presheaf over `yoneda.obj X` is the colimit of the representable presheaves over it. -/
+instance isDense_overPost_yoneda (X : C) : (Over.post (X := X) yoneda).IsDense := by
+  rw [← Functor.IsDense.comp_right_iff_of_isEquivalence _ (overYonedaEquivPresheafOver X).functor]
+  exact .of_iso (overYonedaEquivPresheafOverYonedaIso X).symm
 
 /-- Morphisms in `Over (yoneda.obj X)` from `yoneda.obj Y` lying over `yoneda.obj X` through
 `yoneda.map Y.hom` correspond to morphisms from the representable presheaf `yoneda.obj Y` on

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlidingWindow
 
@@ -148,14 +149,6 @@ theorem add_natCast_mul_mem_Icc (a : ℝ) {h : ℝ} (hh : 0 ≤ h) {k N : ℕ} (
     a + k * h ∈ Icc a (a + N * h) :=
   ⟨le_add_of_nonneg_right (by positivity), by gcongr⟩
 
-/-- The cell `[a + k * h, a + (k + 1) * h]`, `k < N`, of a uniform grid of step `h ≥ 0` lies in
-`[a, a + N * h]`. -/
-theorem Icc_add_natCast_mul_subset_Icc (a : ℝ) {h : ℝ} (hh : 0 ≤ h) {k N : ℕ} (hk : k < N) :
-    Icc (a + k * h) (a + (k + 1) * h) ⊆ Icc a (a + N * h) := by
-  have hsucc := add_natCast_mul_mem_Icc a hh hk
-  rw [Nat.cast_succ] at hsucc
-  exact Icc_subset_Icc (add_natCast_mul_mem_Icc a hh hk.le).1 hsucc.2
-
 /-- The last node `a + N * ((b - a) / N)` of the uniform grid of `[a, b]` with `N` cells is `b`. -/
 theorem add_natCast_mul_sub_div_natCast_self (a b : ℝ) {N : ℕ} (hN : 0 < N) :
     a + N * ((b - a) / N) = b := by
@@ -275,7 +268,7 @@ theorem sum_edist_rpow_mul_rpow_one_sub_le_curveAction {h : ℝ} {N : ℕ} (hh :
   rw [curveAction_eq_sum_range]
   refine Finset.sum_le_sum fun k hk ↦ ?_
   have hk := Finset.mem_range.1 hk
-  have hcell := Icc_add_natCast_mul_subset_Icc a hh.le hk
+  have hcell := Icc_add_mul_subset_Icc_add_mul (a := a) (h := h) hk
   have hle : a + k * h ≤ a + (k + 1) * h := by linarith
   have hc0 : ENNReal.ofReal h ≠ 0 := by simpa using hh
   have hdiff : a + k * h - (a + (k + 1) * h) = -h := by ring

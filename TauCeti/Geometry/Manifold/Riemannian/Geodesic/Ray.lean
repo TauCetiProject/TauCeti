@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 
 /-!
 # Rays in complete noncompact Riemannian manifolds

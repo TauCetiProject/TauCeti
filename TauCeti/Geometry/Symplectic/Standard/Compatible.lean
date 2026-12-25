@@ -67,7 +67,7 @@ private lemma stdSymplecticBilin_nondegenerate :
   intro u hu
   have h : ⟪u.1, u.1⟫_ℝ + ⟪u.2, u.2⟫_ℝ = 0 := by
     simpa using hu (-u.2, u.1)
-  have hzero := (add_eq_zero_iff_of_nonneg real_inner_self_nonneg
+  have hzero := (add_eq_zero_iff_of_nonneg_left real_inner_self_nonneg
     real_inner_self_nonneg).mp h
   exact Prod.ext (inner_self_eq_zero.mp hzero.1) (inner_self_eq_zero.mp hzero.2)
 

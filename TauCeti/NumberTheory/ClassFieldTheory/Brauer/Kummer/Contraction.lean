@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 public import TauCeti.RepresentationTheory.Continuous.TopRep.KernelCokernel
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 
 /-!
 # The root contraction `μₙ ⊗ μₙ → μₙ` and its dependence on the root
@@ -25,6 +26,11 @@ the chosen-root coordinate `muNRepEquivZMod ζ hζ` (`kummerContraction_eq_rid_c
 particular it is a linear equivalence (`kummerContractionEquiv`). It is equivariant for the
 diagonal Galois action (`kummerContraction_map_ρ`). It is not multiplication of roots: on the
 generator `g = ζ` it sends `(i • g) ⊗ (j • g)` to `(i j) • g`, written additively.
+
+The same map is needed on the tensor square over `ℤ` of `TauCeti.KummerCoeff F n`, which is the
+coefficient module `μₙ^{⊗2}` of the Galois symbol: there it is `kummerTensorContraction ζ hζ`, and
+`kummerTensorIso ζ hζ` as an isomorphism of discrete Galois modules. The two forms agree on pure
+tensors (`galRepOfModuleEquiv_kummerTensorContraction_tprod`).
 
 The contraction depends on `ζ`. If `ζ ^ k` is another primitive root, then the chosen-root
 coordinate of `ζ` is `k` times that of `ζ ^ k` (`muNRepEquivZMod_eq_mul_muNRepEquivZMod_pow`), and
@@ -45,6 +51,10 @@ the contraction of `ζ ^ 2` is `3` times that of `ζ`.
   primitive root `ζ`, the tensor lift of `kummerCupPairing ζ hζ`.
 * `TauCeti.ClassFieldTheory.kummerContractionEquiv`: the root contraction as a linear
   equivalence `μₙ ⊗ μₙ ≃ μₙ`.
+* `TauCeti.ClassFieldTheory.kummerTensorContraction`: the root contraction `μₙ^{⊗2} ≃+ μₙ` on the
+  tensor square over `ℤ` of `KummerCoeff F n`.
+* `TauCeti.ClassFieldTheory.kummerTensorIso`: the same map as an isomorphism of discrete
+  Galois modules.
 
 ## Main results
 
@@ -55,6 +65,10 @@ the contraction of `ζ ^ 2` is `3` times that of `ζ`.
   `TauCeti.ClassFieldTheory.eq_kummerContraction_of_apply_generator_tmul`: uniqueness, from the
   values on pure tensors or from the single value `ζ ⊗ ζ ↦ ζ`.
 * `TauCeti.ClassFieldTheory.kummerContraction_eq_rid_comp_map`: `c_ζ = rid ∘ (id ⊗ e_ζ)`.
+* `TauCeti.ClassFieldTheory.galRepOfModuleEquiv_kummerTensorContraction_tprod`: the contractions
+  over `ℤ` and over `ℤ/n` agree on pure tensors.
+* `TauCeti.ClassFieldTheory.kummerTensorContraction_smul`: equivariance of the contraction on
+  `μₙ^{⊗2}`.
 * `TauCeti.ClassFieldTheory.natCast_smul_kummerContraction_pow`,
   `TauCeti.ClassFieldTheory.kummerContraction_pow_eq_inv_smul`: the root-change formula for the
   contraction.
@@ -224,6 +238,108 @@ theorem kummerContraction_bijective : Function.Bijective (kummerContraction ζ h
 
 end Contraction
 
+/-! ### The root contraction on the integral tensor square -/
+
+section TensorSquare
+
+open DiagonalTensorPower
+
+variable {K : Type u} [Field K] [NeZero n] (ζ : K) (hζ : IsPrimitiveRoot ζ n)
+
+/-- In `μₙ^{⊗2}`, the tensor `ζ ⊗ c_ζ(x ⊗ y)` is `x ⊗ y`: if `x = ζ ^ i`, both are `i • (ζ ⊗ y)`. -/
+private theorem tmulPairing_generator_kummerCoeffPairing (x y : KummerCoeff K n) :
+    tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
+        ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ))
+        (kummerCoeffPairing (kummerCupPairing ζ hζ) x y) =
+      tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) x y := by
+  obtain ⟨i, rfl⟩ : ∃ i : ℕ,
+      i • (galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ) = x := by
+    refine ⟨(muNRepEquivZMod ζ hζ (galRepOfModuleEquiv (ZMod n) K _ x)).val, ?_⟩
+    rw [← map_nsmul, AddEquiv.symm_apply_eq, ← Nat.cast_smul_eq_nsmul (ZMod n),
+      ZMod.natCast_zmod_val, muNRepEquivZMod_smul_generator]
+  simp only [map_nsmul, smul_apply, kummerCoeffPairing_kummerCupPairing_generator]
+
+/-- **The root contraction** `c_ζ : μₙ^{⊗2} ≃+ μₙ`, `ζ^i ⊗ ζ^j ↦ ζ^(i j)`, of a primitive `n`-th
+root of unity `ζ ∈ K`, on the coefficients `μₙ^{⊗2}` of the Galois symbol: the lift of the pairing
+`kummerCupPairing ζ hζ` read on `KummerCoeff K n`. Its inverse is `y ↦ ζ ⊗ y`. -/
+def kummerTensorContraction :
+    DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2 ≃+ KummerCoeff K n where
+  __ := tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ))
+  invFun := tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
+    ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ))
+  left_inv := DFunLike.congr_fun (f := (tmulPairing _ _ _).comp (tmulLift _)) (g := .id _) <| by
+    ext x
+    rw [AddMonoidHom.comp_apply, tmulLift_tprod, tmulPairing_generator_kummerCoeffPairing,
+      tmulPairing_apply, AddMonoidHom.id_apply]
+    exact congrArg DiagonalTensorPower.tprod (FinVec.etaExpand_eq x)
+  right_inv y := by simp [kummerCoeffPairing_kummerCupPairing_generator]
+
+/-- The root contraction is the lift of the pairing of the root. -/
+theorem kummerTensorContraction_apply
+    (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) :
+    kummerTensorContraction ζ hζ t = tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ)) t :=
+  (rfl)
+
+/-- The root contraction on a pure tensor is the pairing of the root. -/
+@[simp]
+theorem kummerTensorContraction_tprod (x : Fin 2 → KummerCoeff K n) :
+    kummerTensorContraction ζ hζ (tprod x) =
+      kummerCoeffPairing (kummerCupPairing ζ hζ) (x 0) (x 1) := by
+  rw [kummerTensorContraction_apply, tmulLift_tprod]
+
+/-- The inverse of the root contraction sends `y` to `ζ ⊗ y`. -/
+@[simp]
+theorem kummerTensorContraction_symm_apply (y : KummerCoeff K n) :
+    (kummerTensorContraction ζ hζ).symm y =
+      tprod ![(galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ), y] :=
+  tmulPairing_apply _ y
+
+/-- **The two forms of the root contraction agree**: on pure tensors, `kummerTensorContraction ζ hζ`
+is `kummerContraction ζ hζ` under the identification of `KummerCoeff K n` with `muNRep n K`. -/
+theorem galRepOfModuleEquiv_kummerTensorContraction_tprod (x : Fin 2 → KummerCoeff K n) :
+    galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n) (kummerTensorContraction ζ hζ (tprod x)) =
+      kummerContraction ζ hζ (galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n) (x 0) ⊗ₜ
+        galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n) (x 1)) := by
+  rw [kummerContraction_tmul, kummerTensorContraction_tprod, galRepOfModuleEquiv_kummerCoeffPairing]
+
+/-- **The root contraction is equivariant** for the diagonal action of `G_K` on `μₙ^{⊗2}`. -/
+theorem kummerTensorContraction_smul (g : AbsoluteGaloisGroup K)
+    (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) :
+    kummerTensorContraction ζ hζ (g • t) = g • kummerTensorContraction ζ hζ t := by
+  rw [kummerTensorContraction_apply, kummerTensorContraction_apply,
+    tmulLift_smul (kummerCoeffPairing_smul _)]
+
+/-- **The root contraction as an isomorphism of Galois modules** `μₙ^{⊗2} ≅ μₙ`. -/
+def kummerTensorIso :
+    ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) ≅
+      ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K n) :=
+  ofDiscreteModuleIso (kummerTensorContraction ζ hζ).toIntLinearEquiv
+    fun g t ↦ by rw [AddEquiv.coe_toIntLinearEquiv, kummerTensorContraction_smul]
+
+@[simp]
+theorem kummerTensorIso_hom_apply
+    (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) :
+    (kummerTensorIso ζ hζ).hom t = kummerTensorContraction ζ hζ t := by
+  rw [kummerTensorIso, ofDiscreteModuleIso_hom]
+  exact ofDiscreteModuleMap_hom_apply _ _ t
+
+@[simp]
+theorem kummerTensorIso_inv_apply (y : KummerCoeff K n) :
+    (kummerTensorIso ζ hζ).inv y = (kummerTensorContraction ζ hζ).symm y :=
+  ofDiscreteModuleIso_inv_hom_apply _ _ y
+
+/-- The root contraction of Galois modules is the coefficient map `μₙ^{⊗2} → μₙ` of the pairing of
+the root. -/
+theorem kummerTensorIso_hom :
+    (kummerTensorIso ζ hζ).hom =
+      tmulLiftHom (kummerCoeffPairing (kummerCupPairing ζ hζ)) (kummerCoeffPairing_smul _) :=
+  TopRep.hom_ext <| ContIntertwiningMap.ext <| ContinuousLinearMap.ext fun t ↦
+    (kummerTensorIso_hom_apply ζ hζ t).trans <| (kummerTensorContraction_apply ζ hζ t).trans
+      (tmulLiftHom_hom_apply _ _ t).symm
+
+end TensorSquare
+
 /-! ### Changing the root -/
 
 section RootChange
@@ -262,15 +378,14 @@ theorem nsmul_kummerBrauerClass_pow (a b : Fˣ) :
       rw [CategoryTheory.id_apply, CategoryTheory.id_apply, TopRep.natCast_smul_id_apply,
         nsmul_kummerCupPairing_pow_bil hζ hζk]) 1 1 (kummerClass F hn a) (kummerClass F hn b)
   -- The functor `H²(G_F, ·)` is `ℤ/n`-linear, so it sends `(k : ℤ/n) • 𝟙` to `k • 𝟙`.
-  have hk : TauCeti.ContinuousCohomology.coeffMap ((k : ZMod n) • 𝟙 (muNRep n F)) (1 + 1) =
+  have hk : (continuousCohomologyFunctor _ _ (1 + 1)).map ((k : ZMod n) • 𝟙 (muNRep n F)) =
       k • 𝟙 (continuousCohomology (1 + 1) (muNRep n F)) := by
-    rw [← Nat.cast_smul_eq_nsmul (ZMod n), ← TauCeti.ContinuousCohomology.coeffMap_id]
-    exact (TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n)
-      (Field.absoluteGaloisGroup F) (1 + 1)).map_smul _ _
-  rw [TauCeti.ContinuousCohomology.coeffMap_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
+    rw [← Nat.cast_smul_eq_nsmul (ZMod n)]
+    exact ContinuousCohomology.coeffMap_smul_id _ _ _
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
     hk] at hcup
-  simp only [TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,
-    ContinuousLinearMap.id_apply] at hcup
+  simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hcup
   rw [kummerBrauerClass_def, kummerBrauerClass_def, ← map_nsmul, hcup]
 
 /-- **The Kummer-cup Brauer class of `ζ ^ u` is `u⁻¹` times that of `ζ`**: if `l` is an inverse of

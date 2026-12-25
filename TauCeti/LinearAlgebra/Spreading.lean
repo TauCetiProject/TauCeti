@@ -100,14 +100,27 @@ variable {B : Θ → V →ₗ[K] W} {ε : ℝ}
 /-- One step of the greedy choice. If the maps `B s` spread with error `3ε/2` and `F` misses more
 than a share `16 ε` of the dimensions of `W`, then adding some image `range (B s)` to `F`
 multiplies the codimension by at most `1 - 2 dim V / (5 dim W)`. -/
-theorem IsSpread.exists_codim_sup_range_le [FiniteDimensional K V] [FiniteDimensional K W]
-    (h_spread : IsSpread B (3 / 2 * ε)) (F : Submodule K W) (hW : 0 < finrank K W)
+theorem IsSpread.exists_codim_sup_range_le
+    (h_spread : IsSpread B (3 / 2 * ε)) (F : Submodule K W)
     (hF : 16 * ε * finrank K W < (finrank K W - finrank K F : ℝ)) :
     ∃ s : Θ, (finrank K W - finrank K ↥(F ⊔ range (B s)) : ℝ) ≤
       (1 - 2 * finrank K V / (5 * finrank K W)) * (finrank K W - finrank K F) := by
+  -- For `dim W = 0` the hypothesis `hF` would read `0 < -dim F`.
+  have hW' : (0 : ℝ) < finrank K W := by
+    refine (Nat.cast_nonneg _).lt_of_ne fun h0 ↦ ?_
+    rw [← h0, mul_zero, zero_sub, Left.neg_pos_iff] at hF
+    exact hF.not_ge (Nat.cast_nonneg _)
+  have : FiniteDimensional K W := .of_finrank_pos (by exact_mod_cast hW')
   obtain ⟨s, hs⟩ := h_spread F
   refine ⟨s, ?_⟩
-  have hW' : (0 : ℝ) < finrank K W := by exact_mod_cast hW
+  by_cases hV : FiniteDimensional K V
+  swap
+  · -- For `dim V = 0` the bound says that the codimension does not grow.
+    rw [finrank_of_not_finite hV]
+    have hmono : (finrank K F : ℝ) ≤ finrank K ↥(F ⊔ range (B s)) := by
+      exact_mod_cast Submodule.finrank_mono le_sup_left
+    simp only [Nat.cast_zero, mul_zero, zero_div, sub_zero, one_mul]
+    linarith
   set α : ℝ := finrank K F / finrank K W
   have hα : (finrank K F : ℝ) = α * finrank K W := (div_mul_cancel₀ _ hW'.ne').symm
   have hα_le : α ≤ 1 := (div_le_one hW').2 (by exact_mod_cast F.finrank_le)
@@ -128,12 +141,15 @@ theorem IsSpread.exists_codim_sup_range_le [FiniteDimensional K V] [FiniteDimens
 /-- The greedy choice after `l` steps. If the maps `B s : V → W` spread with error `3ε/2`, then the
 span of the images of at most `l` of them misses at most a share
 `max (16 ε) (exp (-l · rate))` of the dimensions of `W`, where `rate = 2 dim V / (5 dim W)`. -/
-theorem IsSpread.exists_card_le_and_codim_le_max [FiniteDimensional K V] [FiniteDimensional K W]
-    (h_spread : IsSpread B (3 / 2 * ε)) (hW : 0 < finrank K W) (l : ℕ) :
+theorem IsSpread.exists_card_le_and_codim_le_max
+    (h_spread : IsSpread B (3 / 2 * ε)) (l : ℕ) :
     ∃ t : Finset Θ, #t ≤ l ∧ (finrank K W - finrank K ↥(⨆ s ∈ t, range (B s)) : ℝ) ≤
       max (16 * ε) (Real.exp (-(l * (2 * finrank K V / (5 * finrank K W))))) * finrank K W := by
   classical
-  have hW' : (0 : ℝ) < finrank K W := by exact_mod_cast hW
+  by_cases hWfin : FiniteDimensional K W
+  swap
+  · exact ⟨∅, by simp, by simp [finrank_of_not_finite hWfin]⟩
+  have hW : (0 : ℝ) ≤ finrank K W := Nat.cast_nonneg _
   set rate : ℝ := 2 * finrank K V / (5 * finrank K W)
   let codim (t : Finset Θ) : ℝ := finrank K W - finrank K ↥(⨆ s ∈ t, range (B s))
   -- Restate the goal through `codim` (the `let` unfolds definitionally), so that the induction
@@ -144,15 +160,15 @@ theorem IsSpread.exists_card_le_and_codim_le_max [FiniteDimensional K V] [Finite
     refine ⟨∅, le_rfl, ?_⟩
     calc codim ∅ ≤ finrank K W := sub_le_self _ (Nat.cast_nonneg _)
       _ ≤ max (16 * ε) (Real.exp (-((0 : ℕ) * rate))) * finrank K W :=
-          le_mul_of_one_le_left hW'.le (le_max_of_le_right (by simp))
+          le_mul_of_one_le_left hW (le_max_of_le_right (by simp))
   | succ l ih =>
     obtain ⟨t, h_card, h_codim⟩ := ih
     obtain h_done | h_more := le_or_gt (codim t) (16 * ε * finrank K W)
     · exact ⟨t, h_card.trans l.le_succ,
-        h_done.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hW'.le)⟩
-    obtain ⟨s, h_step⟩ := h_spread.exists_codim_sup_range_le _ hW h_more
+        h_done.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hW)⟩
+    obtain ⟨s, h_step⟩ := h_spread.exists_codim_sup_range_le _ h_more
     have h_exp : codim t ≤ Real.exp (-(l * rate)) * finrank K W := by
-      rw [max_mul_of_nonneg _ _ hW'.le, le_max_iff] at h_codim
+      rw [max_mul_of_nonneg _ _ hW, le_max_iff] at h_codim
       exact h_codim.resolve_left h_more.not_ge
     refine ⟨insert s t, (card_insert_le s t).trans (by omega), ?_⟩
     have h_insert : ⨆ i ∈ insert s t, range (B i) = (⨆ i ∈ t, range (B i)) ⊔ range (B s) := by
@@ -168,17 +184,20 @@ theorem IsSpread.exists_card_le_and_codim_le_max [FiniteDimensional K V] [Finite
           push_cast
           ring_nf
       _ ≤ max (16 * ε) (Real.exp (-((l + 1 : ℕ) * rate))) * finrank K W :=
-          mul_le_mul_of_nonneg_right (le_max_right _ _) hW'.le
+          mul_le_mul_of_nonneg_right (le_max_right _ _) hW
 
-/-- The first greedy step shows that a spreading family into a nonzero space has
-`2 dim V ≤ 5 dim W`. -/
-private theorem IsSpread.two_mul_finrank_le [FiniteDimensional K V] [FiniteDimensional K W]
-    (h_spread : IsSpread B (3 / 2 * ε)) (hW : 0 < finrank K W) (hε_lt : ε < 1 / 16) :
+/-- The first greedy step shows that a family spreading with error `3ε/2`, where `ε < 1/16`, has
+`2 dim V / (5 dim W) ≤ 1`. For `dim W = 0` the quotient is `0`. -/
+private theorem IsSpread.two_mul_finrank_le
+    (h_spread : IsSpread B (3 / 2 * ε)) (hε_lt : ε < 1 / 16) :
     2 * finrank K V / (5 * finrank K W) ≤ (1 : ℝ) := by
+  rcases (finrank K W).eq_zero_or_pos with h0 | hW
+  · simp [h0]
+  have : FiniteDimensional K W := .of_finrank_pos hW
   have hW' : (0 : ℝ) < finrank K W := by exact_mod_cast hW
   have h_start : 16 * ε * finrank K W < finrank K W - finrank K (⊥ : Submodule K W) := by
     simpa using mul_lt_of_lt_one_left hW' (by linarith : 16 * ε < 1)
-  obtain ⟨s, h_step⟩ := h_spread.exists_codim_sup_range_le ⊥ hW h_start
+  obtain ⟨s, h_step⟩ := h_spread.exists_codim_sup_range_le ⊥ h_start
   have h_codim_nonneg : (0 : ℝ) ≤ finrank K W - finrank K ↥(⊥ ⊔ range (B s)) :=
     sub_nonneg.2 (by exact_mod_cast Submodule.finrank_le _)
   have h_nonneg : (0 : ℝ) ≤ (1 - 2 * finrank K V / (5 * finrank K W)) * finrank K W := by
@@ -187,7 +206,7 @@ private theorem IsSpread.two_mul_finrank_le [FiniteDimensional K V] [FiniteDimen
 
 /-- **Few maps span almost everything** (the case of a nonzero target). -/
 private theorem IsSpread.exists_card_mul_finrank_le_and_le_finrank_biSup_range_of_pos
-    [FiniteDimensional K V] [FiniteDimensional K W] (h_spread : IsSpread B (3 / 2 * ε))
+    (h_spread : IsSpread B (3 / 2 * ε))
     (hV : 0 < finrank K V) (hW : 0 < finrank K W) (hε : 0 < ε) (hε_lt : ε < 1 / 16) :
     ∃ t : Finset Θ,
       #t * finrank K V ≤ 5 / 2 * (1 + Real.log (16 * ε)⁻¹) * finrank K W ∧
@@ -196,7 +215,7 @@ private theorem IsSpread.exists_card_mul_finrank_le_and_le_finrank_biSup_range_o
   -- `1 - rate ≤ exp (-rate)`; stop at the least `l` with `l rate ≥ log (1 / (16 ε))`.
   set rate : ℝ := 2 * finrank K V / (5 * finrank K W) with h_rate
   have h_rate_pos : 0 < rate := by positivity
-  have h_rate_le : rate ≤ 1 := h_spread.two_mul_finrank_le hW hε_lt
+  have h_rate_le : rate ≤ 1 := h_spread.two_mul_finrank_le hε_lt
   have h_log : 0 ≤ Real.log (16 * ε)⁻¹ :=
     Real.log_nonneg ((one_le_inv₀ (by positivity)).2 (by linarith))
   set l : ℕ := ⌈Real.log (16 * ε)⁻¹ / rate⌉₊
@@ -207,7 +226,7 @@ private theorem IsSpread.exists_card_mul_finrank_le_and_le_finrank_biSup_range_o
           exact (Nat.ceil_lt_add_one (by positivity)).le
       _ = rate + Real.log (16 * ε)⁻¹ := by field_simp; ring
       _ ≤ 1 + Real.log (16 * ε)⁻¹ := by gcongr
-  obtain ⟨t, h_card, h_codim⟩ := h_spread.exists_card_le_and_codim_le_max hW l
+  obtain ⟨t, h_card, h_codim⟩ := h_spread.exists_card_le_and_codim_le_max l
   have h_exp : Real.exp (-(l * rate)) ≤ 16 * ε := by
     rwa [← Real.le_log_iff_exp_le (by positivity), _root_.neg_le, ← Real.log_inv]
   rw [max_eq_left h_exp] at h_codim
@@ -231,8 +250,6 @@ theorem IsSpread.exists_card_mul_finrank_le_and_le_finrank_biSup_range
   obtain hW | hW := (Nat.zero_le (finrank K W)).eq_or_lt
   · -- For `dim W = 0` the empty set does.
     refine ⟨∅, ?_, ?_⟩ <;> simp [← hW]
-  have := Module.finite_of_finrank_pos hV
-  have := Module.finite_of_finrank_pos hW
   exact h_spread.exists_card_mul_finrank_le_and_le_finrank_biSup_range_of_pos hV hW hε hε_lt
 
 end TauCeti

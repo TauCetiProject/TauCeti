@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Block
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -26,10 +27,7 @@ pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to `ρ(γ) σ(δ) • (μ ⊗ ν)`
 which preserves the essential supremum when `ρ ≠ 0` and `σ ≠ 0` (`TauCeti.norm_amplifySymbol`).
 
 For `m : ℕ` and counting measure on `Fin m` this is the symbol `M_m(x, i, y, j) = M(x, y)` on
-`Ω × Fin m`. Identifying `L²(μ ⊗ count)` with the Hilbert sum of `m` copies of `L²(μ)`, an
-operator becomes an `m × m` block matrix of operators, and `S_{M_m}` applies `S_M` to every block;
-that identification is not made in this file. For `1 ≤ p ≤ ∞` the **completely bounded `S_p`
-norm** of the Schur multiplier is
+`Ω × Fin m`. For `1 ≤ p ≤ ∞` the **completely bounded `S_p` norm** of the Schur multiplier is
 
 `‖S_M‖_{cb,p} = sup_m ‖S_{M_m}‖_p ∈ [0, ∞]`
 
@@ -46,6 +44,18 @@ As a function of the class of `M`, it is unchanged when `M` is changed on a null
   `TauCeti.schurMultiplierCbNorm_eq_zero_iff`), and
   `‖S_{MN}‖_{cb,p} ≤ ‖S_M‖_{cb,p} ‖S_N‖_{cb,p}` in `[0, ∞]` with no exception
   (`TauCeti.schurMultiplierCbNorm_mul_le`).
+* Identifying `L²(μ ⊗ count)` with the Hilbert sum `L²(μ)^ι` for a finite type `ι`
+  (`TauCeti.SchattenClass.prodCountCompCompₗ`), an operator becomes an `ι × ι` block matrix of
+  operators, and `S_{M_ι}` applies `S_M` to every block
+  (`TauCeti.block_prodCountCompCompₗ_schurMultiplierOperator_amplifySymbol`): it is the
+  amplification `S_M^{(ι)}` (`TauCeti.SchattenClass.amplify`) up to this unitary change of
+  variables (`TauCeti.prodCountCompCompₗ_comp_schurMultiplierOperator_amplifySymbol`). Hence
+  `‖S_{M_ι}‖_p = ‖S_M^{(ι)}‖_p` (`TauCeti.schurMultiplierNorm_amplifySymbol`), the completely
+  bounded norm of the Schur multiplier is that of the map `S_M` on `S₂`,
+  `‖S_M‖_{cb,p} = TauCeti.schattenMapCbNorm p S_M`
+  (`TauCeti.schurMultiplierCbNorm_eq_schattenMapCbNorm`), the levels `m ↦ ‖S_{M_m}‖_p` are
+  nondecreasing (`TauCeti.monotone_schurMultiplierNorm_amplifySymbol`), and
+  `‖S_M‖_p ≤ ‖S_M‖_{cb,p}` (`TauCeti.schurMultiplierNorm_le_schurMultiplierCbNorm`).
 * At `p = 2` the completely bounded norm is the essential supremum of the symbol,
   `‖S_M‖_{cb,2} = ‖M‖_∞` (`TauCeti.schurMultiplierCbNorm_two`), as is the norm
   (`TauCeti.schurMultiplierNorm_two`): at every level `m ≥ 1`, `‖S_{M_m}‖₂ = ‖M_m‖_∞ = ‖M‖_∞`.
@@ -256,5 +266,110 @@ constant symbol `c` has `‖S_c‖_{cb,p} = |c|`. -/
 theorem schurMultiplierCbNorm_smul_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] (c : 𝕜) :
     schurMultiplierCbNorm p (c • (1 : Lp 𝕜 ∞ (μ.prod ν))) = ‖c‖ₑ := by
   rw [schurMultiplierCbNorm_smul, schurMultiplierCbNorm_one, mul_one]
+
+/-! ### Amplified symbols and amplified Schur multipliers -/
+
+section Amplification
+
+open SchattenClass
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+/-- **Blocks of an amplified Schur multiplier.** Under `L²(μ ⊗ count) ≅ L²(μ)^ι`, the `(i, j)`
+block of `S_{M_ι}(A)` is `S_M` applied to the `(i, j)` block of `A`. -/
+theorem block_prodCountCompCompₗ_schurMultiplierOperator_amplifySymbol
+    (M : Lp 𝕜 ∞ (μ.prod ν))
+    (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
+      (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))) (i j : ι) :
+    block i j (prodCountCompCompₗ μ ν ι (schurMultiplierOperator
+        (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) A)) =
+      schurMultiplierOperator M (block i j (prodCountCompCompₗ μ ν ι A)) := by
+  have hqmp : QuasiMeasurePreserving (fun q : α × β ↦ ((q.1, i), (q.2, j))) (μ.prod ν)
+      ((μ.prod (Measure.count : Measure ι)).prod (ν.prod (Measure.count : Measure ι))) :=
+    (quasiMeasurePreserving_prodMk_right_count μ i).prodMap
+      (quasiMeasurePreserving_prodMk_right_count ν j)
+  refine kernel_injective (Lp.ext ?_)
+  filter_upwards [kernel_block_prodCountCompCompₗ (schurMultiplierOperator
+      (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) A) i j,
+    hqmp.ae_eq_comp (kernel_schurMultiplierOperator_ae
+      (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) A),
+    hqmp.ae_eq_comp (coeFn_amplifySymbol (𝕜 := 𝕜) (Measure.count : Measure ι)
+      (Measure.count : Measure ι) M),
+    kernel_schurMultiplierOperator_ae M _, kernel_block_prodCountCompCompₗ A i j]
+    with q h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₄, h₅]
+  simp only [Function.comp_apply] at h₂ h₃
+  rw [h₂, h₃]
+
+/-- **The amplified Schur multiplier is the amplification of the Schur multiplier.** Under
+`L²(μ ⊗ count) ≅ L²(μ)^ι`, the Schur multiplier `S_{M_ι}` of the amplified symbol becomes the
+amplification `S_M^{(ι)}`, `[A_{ij}] ↦ [S_M A_{ij}]`. -/
+theorem prodCountCompCompₗ_comp_schurMultiplierOperator_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    prodCountCompCompₗ μ ν ι ∘ₗ (schurMultiplierOperator
+        (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) :
+        SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
+          (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι))) →ₗ[𝕜] _) =
+      amplify ι (schurMultiplierOperator M :
+        SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) ∘ₗ
+        prodCountCompCompₗ μ ν ι :=
+  LinearMap.ext fun A ↦ ext_block fun i j ↦ by
+    simpa using block_prodCountCompCompₗ_schurMultiplierOperator_amplifySymbol M A i j
+
+/-- **The levels of the completely bounded norm.** `‖S_{M_ι}‖_p = ‖S_M^{(ι)}‖_p`: the Schur
+multiplier of the amplified symbol and the amplification of the Schur multiplier have the same
+`S_p` norm, since they are conjugate under the unitary `L²(μ ⊗ count) ≅ L²(μ)^ι`. -/
+theorem schurMultiplierNorm_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p
+        (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) =
+      schattenMapNorm p (amplify ι (schurMultiplierOperator M : SchattenClass 𝕜 2 (Lp 𝕜 2 ν)
+        (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))) := by
+  have hconj : (schurMultiplierOperator
+        (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) :
+        SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
+          (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι))) →ₗ[𝕜] _) =
+      compCompₗ ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm :
+          (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) →L[𝕜] Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))
+          (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι :
+            Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) ∘ₗ
+        amplify ι (schurMultiplierOperator M :
+          SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) ∘ₗ
+        prodCountCompCompₗ μ ν ι := by
+    rw [← prodCountCompCompₗ_comp_schurMultiplierOperator_amplifySymbol]
+    exact LinearMap.ext fun A ↦ (compCompₗ_symm_prodCountCompCompₗ μ ν ι _).symm
+  rw [schurMultiplierNorm_def, hconj, prodCountCompCompₗ_def]
+  simpa using schattenMapNorm_compCompₗ_comp_comp_compCompₗ (p := p)
+    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm
+    (amplify ι (schurMultiplierOperator M :
+      SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)))
+
+/-- **The completely bounded norm of a Schur multiplier is the completely bounded norm of the
+map `S_M`**: `‖S_M‖_{cb,p} = sup_m ‖S_{M_m}‖_p = sup_m ‖S_M^{(m)}‖_p`. -/
+theorem schurMultiplierCbNorm_eq_schattenMapCbNorm (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierCbNorm p M = schattenMapCbNorm p (schurMultiplierOperator M :
+      SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) := by
+  refine le_antisymm (schurMultiplierCbNorm_le_iff.2 fun m ↦ ?_)
+    (schattenMapCbNorm_le_iff.2 fun m ↦ ?_)
+  · rw [schurMultiplierNorm_amplifySymbol]
+    exact schattenMapNorm_amplify_le_schattenMapCbNorm _
+  · rw [← schurMultiplierNorm_amplifySymbol]
+    exact schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm M m
+
+/-- The levels `m ↦ ‖S_{M_m}‖_p` of the completely bounded norm are nondecreasing. -/
+theorem monotone_schurMultiplierNorm_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    Monotone fun m : ℕ ↦ schurMultiplierNorm p
+      (amplifySymbol (Measure.count : Measure (Fin m)) (Measure.count : Measure (Fin m)) M) := by
+  simp_rw [schurMultiplierNorm_amplifySymbol]
+  exact monotone_schattenMapNorm_amplify _
+
+/-- `‖S_M‖_p ≤ ‖S_M‖_{cb,p}`. -/
+theorem schurMultiplierNorm_le_schurMultiplierCbNorm (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p M ≤ schurMultiplierCbNorm p M := by
+  rw [schurMultiplierCbNorm_eq_schattenMapCbNorm, schurMultiplierNorm_def]
+  exact schattenMapNorm_le_schattenMapCbNorm _
+
+end Amplification
 
 end TauCeti

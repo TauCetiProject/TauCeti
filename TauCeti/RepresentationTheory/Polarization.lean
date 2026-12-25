@@ -260,7 +260,7 @@ theorem apply_asAlgebraHom_left (h : IsPolarization ρ c ψ Φ) (x : MonoidAlgeb
     simp only [asAlgebraHom_single, LinearMap.smul_apply, map_smul, MonoidAlgebra.antipode_single,
       CommSemiring.antipode_eq_id, LinearMap.id_apply, MonoidAlgebra.conjNormalAlgAut_single,
       charTwist_apply, smul_eq_mul, h.apply_left, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      MonoidHom.inv_apply, map_inv, MulAut.conjNormal_apply, map_mul, mul_inv_cancel_comm, inv_inv]
+      inv_apply, map_inv, MulAut.conjNormal_apply, map_mul, mul_inv_cancel_comm, inv_inv]
 
 end IsPolarization
 

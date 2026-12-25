@@ -19,7 +19,9 @@ The maximum of `p` and its conjugate exponent is the conjugate exponent for `1 <
 and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
 `Real.max_conjExponent_of_two_le`). The conjugate exponent is strictly below `2` if `p > 2`
 (`Real.conjExponent_lt_two`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
-(`Real.conjExponent_sub_one`).
+(`Real.conjExponent_sub_one`). For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are
+conjugate (`Real.HolderConjugate.div_two_div_sub_two`); this is the pair that pairs a potential
+in `L^{n/2}` with the square of a function in the critical Sobolev space `L^{2n/(n-2)}`.
 
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
 Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_of_natCast`,
@@ -79,6 +81,11 @@ theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
   rw [inv_eq_one_div]
   apply (eq_div_iff (by linarith : p - 1 ≠ 0)).2
   nlinarith
+
+/-- For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are Hölder conjugate. -/
+theorem Real.HolderConjugate.div_two_div_sub_two {n : ℝ} (hn : 2 < n) :
+    (n / 2).HolderConjugate (n / (n - 2)) :=
+  (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
 
 /-- For `1 < p < ∞` in `ℝ≥0∞`, at least one of `p.toReal` and `p.toReal / (p.toReal - 1)` is at
 least `2`. -/

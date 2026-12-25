@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.CategoryTheory.Action
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
-public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
+public import TauCeti.CategoryTheory.Monoidal.Action.Exact
 public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
@@ -43,7 +43,8 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
   acts by homeomorphisms, and for the smooth modules for a family of left ideals
   (`TauCeti.smoothModules`) when each twist preserves the family up to cofinality. The action
   then restricts to these full subcategories (`MonoidHom.discreteModulesMonoidalLeftAction`,
-  `MonoidHom.smoothModulesMonoidalLeftAction`).
+  `MonoidHom.smoothModulesMonoidalLeftAction`). The action functors on discrete modules are
+  additive and exact.
 * `RingHom.leftLinearRestrictScalars`: restriction of scalars along a ring homomorphism
   intertwining two such actions is equivariant for the twisting actions, with identity lineators.
 
@@ -77,7 +78,7 @@ public section
 
 universe v u
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction
+open CategoryTheory Limits MonoidalCategory MonoidalLeftAction
 
 namespace MonoidHom
 
@@ -386,6 +387,33 @@ lemma discreteModulesMonoidalLeftAction_actionHomRight_hom [TopologicalSpace A]
     letI := a.discreteModulesMonoidalLeftAction ha
     (h ⊴ₗ f).hom = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).map f.hom :=
   (rfl)
+
+/-- The twisting action functors on discrete modules are additive. -/
+instance additive_actionLeft_discreteModulesMonoidalLeftAction [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (c : Discrete H) :
+    letI := a.discreteModulesMonoidalLeftAction.{v} ha
+    (actionLeft (TauCeti.discreteModules.{v} A).FullSubcategory c).Additive :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := a.isStableUnderLeftAction_discreteModules.{v} ha
+  inferInstance
+
+/-- The twisting action functors on discrete modules preserve finite limits. -/
+instance preservesFiniteLimits_actionLeft_discreteModulesMonoidalLeftAction [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (c : Discrete H) :
+    letI := a.discreteModulesMonoidalLeftAction.{v} ha
+    PreservesFiniteLimits (actionLeft (TauCeti.discreteModules.{v} A).FullSubcategory c) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := a.isStableUnderLeftAction_discreteModules.{v} ha
+  inferInstance
+
+/-- The twisting action functors on discrete modules preserve finite colimits. -/
+instance preservesFiniteColimits_actionLeft_discreteModulesMonoidalLeftAction [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (c : Discrete H) :
+    letI := a.discreteModulesMonoidalLeftAction.{v} ha
+    PreservesFiniteColimits (actionLeft (TauCeti.discreteModules.{v} A).FullSubcategory c) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := a.isStableUnderLeftAction_discreteModules.{v} ha
+  inferInstance
 
 /-- The twisting action of `H` on the modules that are smooth for a family `J` of left ideals,
 when each twist preserves the family up to cofinality: the restriction of

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Module.Defs
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Algebra.Order.BigOperators.Dominance
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Fin
@@ -43,6 +44,8 @@ others follow from it by reversing the tuple and by splitting or shifting the co
   `g i ≤ g j` whenever `i ≤ j` and `¬p i`.
 * `Monotone.smul_sum_le_sum_smul_of_monotone`, `Monotone.sum_smul_le_smul_sum_of_monotone`: the
   bounds for the weighted sum of a monotone tuple.
+* `TauCeti.Dominates.sum_smul_le_sum_smul`: pairing with an antitone tuple is monotone for the
+  dominance order.
 -/
 
 public section
@@ -146,5 +149,23 @@ theorem _root_.Monotone.sum_smul_le_smul_sum_of_monotone {x : Fin n → R} {w : 
   have h := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (a := fun i ↦ c - x i)
     (fun i j hij ↦ sub_le_sub_left (hx hij) c) (fun i ↦ sub_nonneg.2 (hc i)) hw
   simpa only [sub_smul, sum_sub_distrib, ← smul_sum, sub_nonneg] using h
+
+/-- **Pairing with an antitone tuple is monotone for the dominance order.** If `a ≼ g`, that is,
+the totals agree and every prefix sum of `a` is at most that of `g`, then
+`∑ i, x i • a i ≤ ∑ i, x i • g i` for every antitone tuple `x`, whose entries may have any sign. -/
+theorem Dominates.sum_smul_le_sum_smul {a g : Fin n → M} (h : Dominates a g) {x : Fin n → R}
+    (hx : Antitone x) : ∑ i, x i • a i ≤ ∑ i, x i • g i := by
+  obtain ⟨hsum, hle⟩ := dominates_iff_forall_prefixSum_le.mp h
+  cases n with
+  | zero => simp
+  | succ n =>
+    -- Subtracting the last entry of `x` makes it nonnegative and keeps the difference of the two
+    -- sides, because the totals agree.
+    have h0 := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg (w := g - a)
+      (fun i j hij ↦ sub_le_sub_right (hx hij) (x (Fin.last n)))
+      (fun i ↦ sub_nonneg.2 (hx (Fin.le_last i)))
+      (fun k ↦ by simpa only [prefixSum_sub, sub_nonneg] using hle k)
+    simpa only [sub_smul, Pi.sub_apply, smul_sub, sum_sub_distrib, ← smul_sum, hsum, sub_nonneg,
+      sub_le_sub_iff_right] using h0
 
 end TauCeti

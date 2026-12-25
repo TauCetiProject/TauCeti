@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.QuotSMulTop
-public import Mathlib.RingTheory.Regular.IsSMulRegular
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.RingTheory.Flat.Extensions
@@ -43,6 +43,8 @@ Tor-vanishing against the quotients `R ⧸ I`, in the form
   on `N ⊗[R] M` for every finite `R`-module `M`.
 * `Module.Flat.isSMulRegular_of_isSMulRegular_quotient`: `y` is a nonzerodivisor on `N`.
 * `Module.Flat.quotSMulTop_of_isSMulRegular_quotient`: `N ⧸ y N` is flat over `R`.
+* `Module.Flat.quotient_ofList_smul_top_of_isWeaklyRegular_quotient`: the quotient of `N` by a
+  sequence that is weakly regular on `N ⧸ 𝔪_R N` is flat over `R`.
 
 ## References
 
@@ -51,7 +53,7 @@ Tor-vanishing against the quotients `R ⧸ I`, in the form
 
 public section
 
-open IsLocalRing TensorProduct Pointwise
+open IsLocalRing RingTheory.Sequence TensorProduct Pointwise
 
 namespace Module.Flat
 
@@ -131,5 +133,28 @@ theorem quotSMulTop_of_isSMulRegular_quotient [Module.Finite S N] [Flat R N] {y 
   rw [f.lTensor_inj_iff_rTensor_inj (R ⧸ I), show ⇑(f.rTensor (R ⧸ I)) = (y • ·) from
     funext fun z ↦ (AlgebraTensorModule.smul_eq_lsmul_rTensor y z).symm]
   exact isSMulRegular_tensorProduct_of_isSMulRegular_quotient hy (R ⧸ I)
+
+/-- **Dividing by a regular sequence on the closed fibre preserves flatness.** Let `R → S` be a
+local homomorphism of Noetherian local rings and `N` a finite `S`-module flat over `R`. If the
+sequence `rs` in `S` is weakly regular on `N ⧸ 𝔪_R N`, then `N ⧸ (rs) N` is flat over `R`. -/
+theorem quotient_ofList_smul_top_of_isWeaklyRegular_quotient [Module.Finite S N] [Flat R N]
+    {rs : List S} (h : IsWeaklyRegular
+      (N ⧸ ((maximalIdeal R).map (algebraMap R S) • ⊤ : Submodule S N)) rs) :
+    Flat R (N ⧸ (Ideal.ofList rs • ⊤ : Submodule S N)) := by
+  induction rs generalizing N with
+  | nil =>
+    exact .of_linearEquiv ((Submodule.quotEquivOfEqBot _ (by simp)).restrictScalars R)
+  | cons y rs ih =>
+    obtain ⟨hy, hrs⟩ := (isWeaklyRegular_cons_iff _ y rs).1 h
+    have := quotSMulTop_of_isSMulRegular_quotient hy
+    let I := (maximalIdeal R).map (algebraMap R S)
+    let e : QuotSMulTop y (N ⧸ (I • ⊤ : Submodule S N)) ≃ₗ[S]
+        QuotSMulTop y N ⧸ (I • ⊤ : Submodule S (QuotSMulTop y N)) :=
+      (QuotSMulTop.congr y ((TensorProduct.quotTensorEquivQuotSMul N I).symm) ≪≫ₗ
+        (QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop y (S ⧸ I) N).symm) ≪≫ₗ
+        TensorProduct.quotTensorEquivQuotSMul _ I
+    have := ih ((e.isWeaklyRegular_congr rs).1 hrs)
+    exact .of_linearEquiv
+      ((Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner N y rs).restrictScalars R)
 
 end Module.Flat
