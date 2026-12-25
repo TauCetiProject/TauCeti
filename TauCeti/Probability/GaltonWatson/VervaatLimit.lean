@@ -8,12 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Path
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
-import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 /-!
 # Scaling limits of Łukasiewicz paths of size-conditioned trees
@@ -73,12 +71,8 @@ theorem TendstoInDistribution.interpolate_lukasiewiczPath_rotate_vervaatIndex {�
       (fun i ω ↦ interpolate (w i ω).length fun k ↦
         (((w i ω).rotate (w i ω).vervaatIndex).lukasiewiczPath k : ℝ) / c i)
       l (vervaat ∘ X) μ P := by
-  have hX' := (ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)).2 hX
-  -- The weak topology is first countable, so the mapping theorem applies along neighbourhoods.
-  have hV := (tendstoInDistribution_comp_iff_tendsto_map h.forall_aemeasurable h.aemeasurable_limit
-    (fun _ ↦ measurable_vervaat.aemeasurable) measurable_vervaat.aemeasurable).2 <|
-      (ProbabilityMeasure.tendsto_map_of_ae_continuousAt tendsto_id
-        (fun _ ↦ measurable_vervaat.aemeasurable) (by simpa using hX')).comp h.tendsto
+  have hV := h.comp_of_ae_continuousAt (fun _ ↦ measurable_vervaat.aemeasurable)
+    ((ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)).2 hX)
   refine .of_tendstoInProbability_dist (fun i ↦ ?_) hV ?_
   · -- For `0 ≤ c i` the rotated path is almost everywhere a measurable function of the path of
     -- `w i`; for `c i ≤ 0` the same holds for the two negated paths.

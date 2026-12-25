@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Restriction
 
-import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
@@ -118,18 +117,13 @@ continuous, their images under the rescaled restriction to `[0, t]` converge wea
 theorem tendsto_iff_tendsto_map_restrictUnit :
     Tendsto P L (𝓝 Q) ↔ ∀ t, 0 < t → (∀ᵐ x : Cadlag E ∂(Q : Measure (Cadlag E)), ContinuousAt x t) →
       Tendsto (fun i ↦ (P i).map (restrictUnit t)) L (𝓝 (Q.map (restrictUnit t))) := by
-  refine ⟨fun h t _ ht ↦ ?_, fun h ↦ ?_⟩
-  · -- The weak topology is first countable, so the mapping theorem applies along `𝓝 Q`.
-    have hQ : Tendsto (fun R : ProbabilityMeasure (Cadlag E) ↦ R.map (restrictUnit t)) (𝓝 Q)
-        (𝓝 (Q.map (restrictUnit t))) :=
-      ProbabilityMeasure.tendsto_map_of_ae_continuousAt tendsto_id
-        (fun _ ↦ (measurable_restrictUnit t).aemeasurable)
-        (ht.mono fun _ hx ↦ continuousAt_restrictUnit hx)
-    exact hQ.comp h
-  · refine Filter.Frequently.cadlag_tendsto_of_tendsto_map_restrictUnit
-      (frequently_atTop.2 fun T ↦ ?_)
-    obtain ⟨t, ht, hTt⟩ := (dense_setOf_ae_continuousAt (Q : Measure (Cadlag E))).exists_gt T
-    exact ⟨t, hTt.le, h t (pos_of_gt hTt) ht⟩
+  refine ⟨fun h t _ ht ↦ ProbabilityMeasure.tendsto_map_of_ae_continuousAt h
+    (fun _ ↦ (measurable_restrictUnit t).aemeasurable)
+    (ht.mono fun _ hx ↦ continuousAt_restrictUnit hx), fun h ↦ ?_⟩
+  refine Filter.Frequently.cadlag_tendsto_of_tendsto_map_restrictUnit
+    (frequently_atTop.2 fun T ↦ ?_)
+  obtain ⟨t, ht, hTt⟩ := (dense_setOf_ae_continuousAt (Q : Measure (Cadlag E))).exists_gt T
+  exact ⟨t, hTt.le, h t (pos_of_gt hTt) ht⟩
 
 end Laws
 
