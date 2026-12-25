@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Semisimple endomorphisms, diagonalization and invariant submodules
@@ -64,24 +65,11 @@ automatic, and neither algebraic closure nor finite dimension is needed; the con
 `Module.End.IsSemisimple.iSup_eigenspace_eq_top` is where both enter. -/
 theorem isSemisimple_of_iSup_eigenspace_eq_top (hf : ⨆ μ : R, f.eigenspace μ = ⊤) :
     f.IsSemisimple := by
-  -- `AEval.mapSubmodule` indexes invariant submodules of `Algebra.lsmul R R M f`, defeq to `f`
-  have hinv (μ : R) : f.eigenspace μ ∈ (Algebra.lsmul R R M f).invtSubmodule :=
-    f.eigenspace_mem_invtSubmodule μ
-  set e := AEval.mapSubmodule R M f
-  have hss (μ : R) : IsSemisimpleModule R[X] (e ⟨f.eigenspace μ, hinv μ⟩) := by
-    refine (AEval.restrict_equiv_mapSubmodule f _ (hinv μ)).isSemisimpleModule_iff.mp ?_
-    -- `f` restricts to the scalar `μ` on its `μ`-eigenspace
-    have : End.IsSemisimple (f.restrict (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp
-        (f.eigenspace_mem_invtSubmodule μ))) := by
-      rw [End.restrict_eigenspace, ← Module.algebraMap_end_eq_smul_id,
-        ← End.isSemisimple_sub_algebraMap_iff (μ := μ), sub_self]
-      exact End.isSemisimple_zero
-    -- the restriction of `Algebra.lsmul R R M f` is defeq to the restriction of `f`
-    exact this
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule' hss ?_
-  rw [eq_top_iff, ← e.map_top, ← e.le_symm_apply, ← Subtype.coe_le_coe]
-  exact hf.ge.trans <| iSup_le fun μ ↦ Subtype.coe_le_coe.2 <| e.le_symm_apply.2 <|
-    le_iSup (fun μ ↦ e ⟨_, hinv μ⟩) μ
+  refine End.isSemisimple_of_iSup_eq_top _ f.eigenspace_mem_invtSubmodule (fun μ ↦ ?_) hf
+  -- `f` restricts to the scalar `μ` on its `μ`-eigenspace
+  rw [End.restrict_eigenspace, ← Module.algebraMap_end_eq_smul_id,
+    ← End.isSemisimple_sub_algebraMap_iff (μ := μ), sub_self]
+  exact End.isSemisimple_zero
 
 open Polynomial in
 /-- Multiplication by a fixed vector `c : ι → K`, the diagonal operator with entries `c i`, is

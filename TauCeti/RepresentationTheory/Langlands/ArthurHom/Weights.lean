@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
@@ -94,17 +95,11 @@ section Field
 variable [Field k] {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W)
   (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
 
-/-- Only finitely many weights occur in a finite-dimensional representation. -/
-theorem finite_setOf_cocharacterWeightSpace_ne_bot :
-    {i | ψ.cocharacter.cocharacterWeightSpace V i ≠ ⊥}.Finite :=
-  WellFoundedGT.finite_ne_bot_of_iSupIndep
-    (ψ.cocharacter.isInternal_cocharacterWeightSpace V).submodule_iSupIndep
-
 /-- The characteristic polynomial of the Langlands homomorphism at `w` is the product over the
 weights `i` of the characteristic polynomials of `(χ w) ^ i • ψ(w)` on the weight spaces. -/
 theorem charpoly_basePointsRepresentation_langlandsHom :
     (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w)).charpoly =
-      ∏ i ∈ (ψ.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset,
+      ∏ i ∈ (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset,
         (((χ w ^ i : kˣ) : k) • (Comodule.basePointsRepresentation (R := k) (H := H) V
           (ψ.weil w)).restrict (ψ.mapsTo_basePointsRepresentation_weil w i)).charpoly := by
   have hf (i : ℤ) : Set.MapsTo
@@ -114,7 +109,7 @@ theorem charpoly_basePointsRepresentation_langlandsHom :
       Submodule.smul_mem _ _ (ψ.mapsTo_basePointsRepresentation_weil w i hv)
   rw [LinearMap.charpoly_eq_prod_charpoly_restrict'
     (ψ.cocharacter.isInternal_cocharacterWeightSpace V)
-    (ψ.finite_setOf_cocharacterWeightSpace_ne_bot V) hf]
+    (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V) hf]
   refine Finset.prod_congr rfl fun i _ ↦ congrArg _ <| LinearMap.ext fun v ↦ Subtype.ext ?_
   exact ψ.basePointsRepresentation_langlandsHom_of_mem χ w v.property
 
@@ -152,7 +147,7 @@ private theorem count_finsum_replicate {B : Type*} [DecidableEq B] {c : ℤ → 
   · simp
   · intro j hj
     simp [Multiset.count_replicate, hc.ne hj]
-  · refine (ψ.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun j hj hb ↦ hj ?_
+  · refine (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun j hj hb ↦ hj ?_
     simp only [Submodule.finrank_eq_zero.mpr hb, Multiset.replicate_zero]
 
 section Iota
