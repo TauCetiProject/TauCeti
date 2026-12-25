@@ -286,24 +286,32 @@ theorem eq_periodIso_hom_iff {g : E.obj.obj d ⟶ E.obj.obj d' ⊗ (D i).sheaf} 
   rw [← cancel_mono ((D i).tensorSheafι (E.obj.obj d')), periodIso_hom_tensorSheafι]
 
 variable {E F} in
+/-- Morphisms `φ : E(d) ⟶ F(b)` and `ψ : E(d + n·i) ⟶ F(b + n·i)` commute with the periods if and
+only if they commute with the inclusions `E(d) ⟶ E(d + n·i)` and `F(b) ⟶ F(b + n·i)`. -/
+theorem comp_periodIso_hom_eq_iff {b b' : σ →₀ ℤ} (g : b ⟶ b')
+    (hb : b' = b + Finsupp.single i (n : ℤ)) {φ : E.obj.obj d ⟶ F.obj.obj b}
+    {ψ : E.obj.obj d' ⟶ F.obj.obj b'} :
+    φ ≫ (F.periodIso i g hb).hom = (E.periodIso i f h).hom ≫ ψ ▷ (D i).sheaf ↔
+      E.obj.map f ≫ ψ = φ ≫ F.obj.map g := by
+  rw [← cancel_mono ((D i).tensorSheafι (F.obj.obj b')), Category.assoc, Category.assoc,
+    periodIso_hom_tensorSheafι, Scheme.IdealSheafData.tensorSheafι_naturality,
+    periodIso_hom_tensorSheafι_assoc, eq_comm]
+
+variable {E F} in
 /-- Morphisms of Iwahori bundles commute with the periods. -/
 @[reassoc]
 theorem periodIso_hom_naturality (φ : E ⟶ F) :
     φ.hom.app d ≫ (F.periodIso i f h).hom =
-      (E.periodIso i f h).hom ≫ φ.hom.app d' ▷ (D i).sheaf := by
-  rw [← cancel_mono ((D i).tensorSheafι (F.obj.obj d')), Category.assoc, Category.assoc,
-    periodIso_hom_tensorSheafι, Scheme.IdealSheafData.tensorSheafι_naturality,
-    periodIso_hom_tensorSheafι_assoc, φ.hom.naturality]
+      (E.periodIso i f h).hom ≫ φ.hom.app d' ▷ (D i).sheaf :=
+  (comp_periodIso_hom_eq_iff i f h f h).mpr (φ.hom.naturality f)
 
 /-- The periods commute with the maps of the chain. -/
 @[reassoc]
 theorem map_periodIso_hom {b b' : σ →₀ ℤ} (g : b ⟶ b') (hb : b' = b + Finsupp.single i (n : ℤ))
     (a : d ⟶ b) (a' : d' ⟶ b') :
     E.obj.map a ≫ (E.periodIso i g hb).hom =
-      (E.periodIso i f h).hom ≫ E.obj.map a' ▷ (D i).sheaf := by
-  rw [← cancel_mono ((D i).tensorSheafι (E.obj.obj b')), Category.assoc, Category.assoc,
-    periodIso_hom_tensorSheafι, Scheme.IdealSheafData.tensorSheafι_naturality,
-    periodIso_hom_tensorSheafι_assoc, E.obj.map_comp_map_eq_map_comp_map]
+      (E.periodIso i f h).hom ≫ E.obj.map a' ▷ (D i).sheaf :=
+  (comp_periodIso_hom_eq_iff i f h g hb).mpr (E.obj.map_comp_map_eq_map_comp_map _ _ _ _)
 
 end Period
 
@@ -365,12 +373,10 @@ private theorem exists_agree (g : E.obj.obj d ⟶ F.obj.obj d) (b : σ →₀ �
       (F.periodIso i f h).inv, (agree_iff_of_comm f ?_).mpr hv⟩⟩
     · obtain ⟨v, hv⟩ := (tensorRight (D i).sheaf).map_surjective
         ((E.periodIso i f h).inv ≫ u ≫ (F.periodIso i f h).hom)
-      refine ⟨v, (agree_iff_of_comm f ?_).mp hu⟩
       rw [Functor.flip_obj_map, curriedTensor_map_app] at hv
-      rw [← E.periodIso_hom_tensorSheafι i f h, Category.assoc,
-        ← Scheme.IdealSheafData.tensorSheafι_naturality, hv]
-      simp
-    · simp [Scheme.IdealSheafData.tensorSheafι_naturality]
+      refine ⟨v, (agree_iff_of_comm f ((comp_periodIso_hom_eq_iff i f h f h).mp ?_)).mp hu⟩
+      rw [hv, Iso.hom_inv_id_assoc]
+    · exact (comp_periodIso_hom_eq_iff i f h f h).mp (by simp)
   refine (hW (homOfLE (inf_le_right : d ⊓ b ≤ b))).mp
     ((hW (homOfLE (inf_le_left : d ⊓ b ≤ d))).mpr ⟨g, fun a c p q r s ↦ ?_⟩)
   rw [Subsingleton.elim p q, Subsingleton.elim r s]

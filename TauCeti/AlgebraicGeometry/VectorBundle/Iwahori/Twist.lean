@@ -382,10 +382,10 @@ private theorem actionLeftIsoShiftNegObj_hom_naturality {E F : IwahoriBundle D n
       ψ ≫ F.obj.map (homOfLE (add_neg_single_le i d'))) :
     L.obj ◁ φ ≫ (actionLeftIsoShiftNegObj e F d').hom =
       (actionLeftIsoShiftNegObj e E d).hom ≫ ψ := by
-  rw [← cancel_mono (F.obj.map (homOfLE (add_neg_single_le i d'))), Category.assoc, Category.assoc,
-    ← h, actionLeftIsoShiftNegObj_hom_map, ← Category.assoc _ _ φ, actionLeftIsoShiftNegObj_hom_map]
-  simp only [BraidedCategory.braiding_naturality_right_assoc, Category.assoc]
-  rw [← Scheme.IdealSheafData.tensorSheafι_naturality, whisker_exchange_assoc]
+  have hp := (comp_periodIso_hom_eq_iff i _ (neg_add_cancel_right d _).symm _
+    (neg_add_cancel_right d' _).symm).mpr h
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hp
+  simp [actionLeftIsoShiftNegObj, hp, whisker_exchange_assoc]
 
 /-- Tensoring with a line bundle `L ≅ 𝒪_X(-Dᵢ)` is the fractional twist by `-n·i`. -/
 def actionLeftIsoShiftNeg : actionLeft (IwahoriBundle D n) L ≅

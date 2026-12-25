@@ -42,8 +42,9 @@ thinness then discharges the equation the preimage has to satisfy.
   every square to a commutative square.
 * `CategoryTheory.Functor.map_comp_map_eq`: a functor out of a thin category sends a composite of
   two morphisms to the image of any morphism between the endpoints.
-* `CategoryTheory.Functor.inv_eq_map_of_hom_eq_map`: for a functor `F` out of a thin category, an
-  isomorphism `F.obj X ≅ F.obj Y` given by a map of `F` has inverse given by a map of `F`.
+* `CategoryTheory.Functor.inv_eq_map_of_hom_eq_map`: for a functor `F` out of a thin category, if
+  an isomorphism `F.obj X ≅ F.obj Y` is the image of a morphism `X ⟶ Y`, then its inverse is the
+  image of any morphism `Y ⟶ X`.
 * `CategoryTheory.Functor.map_eq_id`: a functor out of a thin category sends every endomorphism to
   the identity.
 * `CategoryTheory.Functor.map_apply_eq_self`, `CategoryTheory.Functor.map_map_apply`: the same
