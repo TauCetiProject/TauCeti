@@ -312,9 +312,8 @@ theorem higherOrderEuler_comp_neg_X (a : K) (n : ℕ) :
       (-1) ^ n * (higherOrderEuler K a n).comp (Polynomial.X + C a) := by
   have h := appellPolynomial_rescale_comp_C_mul_X
     (rescale (-1) ((eulerZeroPowerSeries K).binomialPow a)) (-1) n
-  rw [rescale_rescale, neg_one_mul, neg_neg, rescale_one, RingHom.id_apply,
-    rescale_neg_one_binomialPow_eulerZeroPowerSeries, Algebra.algebraMap_self_apply,
-    appellPolynomial_rescale_exp_mul] at h
+  rw [rescale_neg_one_rescale_neg_one, rescale_neg_one_binomialPow_eulerZeroPowerSeries,
+    Algebra.algebraMap_self_apply, appellPolynomial_rescale_exp_mul] at h
   simpa [higherOrderEuler_def] using h
 
 /-- **Euler numbers of order `a`**: the numbers `2ⁿ E_n^{(a)}(a/2)` have the exponential generating
@@ -324,8 +323,7 @@ theorem egf_two_pow_mul_higherOrderEuler_eval (a : K) :
       (egf fun n ↦ (eulerNumber n : K)).binomialPow a := by
   have hG := constantCoeff_eulerZeroPowerSeries K
   have h2 : 2 * ((2⁻¹ : ℚ) • a) = a := by
-    rw [two_mul, ← add_smul]
-    norm_num
+    rw [Algebra.smul_def, ← mul_assoc, ofNat_mul_algebraMap_inv two_ne_zero, one_mul]
   have h := egf_aeval_higherOrderEuler a ((2⁻¹ : ℚ) • a)
   simp only [Polynomial.coe_aeval_eq_eval] at h
   rw [← rescale_egf, h, map_mul, rescale_rescale, mul_comm _ (2 : K), h2,
@@ -339,8 +337,7 @@ theorem egf_two_pow_mul_higherOrderEuler_two_eval_one :
     egf (fun n ↦ 2 ^ n * (higherOrderEuler K 2 n).eval 1) =
       (egf fun n ↦ (eulerNumber n : K)) ^ 2 := by
   have h2 : (2⁻¹ : ℚ) • (2 : K) = 1 := by
-    rw [Algebra.smul_def, ← map_ofNat (algebraMap ℚ K) 2, ← map_mul]
-    norm_num
+    rw [Algebra.smul_def, algebraMap_inv_mul_ofNat two_ne_zero]
   rw [← h2, egf_two_pow_mul_higherOrderEuler_eval, binomialPow_ofNat (by simp)]
 
 end Polynomial

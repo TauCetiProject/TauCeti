@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.Algebra.Module.Rat
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Bernoulli polynomials of higher order
@@ -259,9 +260,8 @@ theorem higherOrderBernoulli_comp_neg_X (a : K) (n : ℕ) :
       (-1) ^ n * (higherOrderBernoulli K a n).comp (Polynomial.X + C a) := by
   have h := appellPolynomial_rescale_comp_C_mul_X
     (rescale (-1) ((bernoulliPowerSeries K).binomialPow a)) (-1) n
-  rw [rescale_rescale, neg_one_mul, neg_neg, rescale_one, RingHom.id_apply,
-    rescale_neg_one_binomialPow_bernoulliPowerSeries, Algebra.algebraMap_self_apply,
-    appellPolynomial_rescale_exp_mul] at h
+  rw [rescale_neg_one_rescale_neg_one, rescale_neg_one_binomialPow_bernoulliPowerSeries,
+    Algebra.algebraMap_self_apply, appellPolynomial_rescale_exp_mul] at h
   simpa [higherOrderBernoulli_def] using h
 
 /-- The **recurrence in the order** of the Bernoulli polynomials of higher order:
