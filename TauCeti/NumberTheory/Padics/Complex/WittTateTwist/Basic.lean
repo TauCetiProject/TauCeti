@@ -22,8 +22,6 @@ import TauCeti.RingTheory.WittVector.ArtinSchreier.TensorModPow
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Padic
-import TauCeti.NumberTheory.Padics.Module
-import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # The Witt Tate twist `W(C♭) ⊗ ℤ/p^m(1)` and its small part
