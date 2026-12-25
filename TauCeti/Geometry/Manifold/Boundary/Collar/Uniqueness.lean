@@ -58,8 +58,9 @@ The motion is a composite of three.
 The last motion is defined by an explicit formula only if the depths of `d` and `d'` agree up to a
 depth which does not depend on the boundary point. For a noncompact boundary this is a condition on
 `θ`: along the segments of `c`, it has to be small and to vary slowly. It is met by a function of a
-proper function on the boundary, and the depth on the segments of `c` is then found by solving an
-equation, both in `TauCeti.Geometry.Manifold.Boundary.Collar.Calibration`.
+proper function on the boundary (`TauCeti.exists_contDiff_forall_le_of_isCompact`), and the depth on
+the segments of `c` is then found by solving an equation
+(`TauCeti.exists_contMDiff_depth_solution`).
 
 The functions on `∂M × [0, 1)` are extended to `∂M × ℝ` to differentiate them at the boundary.
 
@@ -239,14 +240,15 @@ private theorem deriv_interpolation_depthCutoff_pos {F : B × ℝ → ℝ}
     rw [hev.deriv_eq, deriv_id'']
     exact one_pos
 
-omit [T2Space B] [SigmaCompactSpace B] in
+omit [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B] in
 /-- **Changing the depth of a cylinder near the zero slice.** Let `F` be a `C^k` function on
 `B × ℝ`, `1 ≤ k ≤ ∞`, whose slices have positive derivative and satisfy `|F (x, t)| ≤ |t|` for
 `|t| < 3 / 4`. Then there is a diffeotopy of `B × [0, 1)` along the depth segments, fixing the zero
 slice and the points of depth at least `3 / 4`, whose final map sends `(x, t)` to `(x, F (x, t))`
 for `t < 3 / 8`. -/
-private theorem exists_diffeotopy_final_depth_eq {F : B × ℝ → ℝ} (hk : 1 ≤ k)
-    (hF : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k F) (hFt : ∀ x t, |t| < 3 / 4 → |F (x, t)| ≤ |t|)
+private theorem exists_diffeotopy_final_depth_eq [IsManifold I k B] {F : B × ℝ → ℝ}
+    (hk : 1 ≤ k) (hF : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k F)
+    (hFt : ∀ x t, |t| < 3 / 4 → |F (x, t)| ≤ |t|)
     (hFd : ∀ x t, |t| < 3 / 4 → 0 < deriv (fun t ↦ F (x, t)) t) :
     ∃ Λ : Diffeotopy (I.prod (𝓡∂ 1)) k (B × normalIioOpens 1),
       (∀ τ p, (Λ (τ, p)).1 = p.1) ∧
@@ -256,8 +258,6 @@ private theorem exists_diffeotopy_final_depth_eq {F : B × ℝ → ℝ} (hk : 1 
         ((Λ.final p).2 : EuclideanHalfSpace 1).val 0 =
           F (p.1, (p.2 : EuclideanHalfSpace 1).val 0) := by
   have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
-  have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
-  have : IsManifold I k B := .of_le hkt
   have ha : (0 : ℝ) < 3 / 8 := by norm_num
   have ha2 : 2 * (3 / 8 : ℝ) = 3 / 4 := by norm_num
   have hF0 (x : B) : F (x, 0) = 0 := by simpa using hFt x 0 (by norm_num)
@@ -565,12 +565,14 @@ private theorem exists_diffeotopy_final_apply_eq_of_depth_eq {k : ℕ∞} (c c' 
 
 variable {k : ℕ∞} [IsManifold (𝓡∂ (n + 1)) ∞ M]
 
+omit [IsManifold (𝓡∂ (n + 1)) ∞ M] in
 /-- **Changing the depth of a collar by a diffeotopy.** Let the part of depth at most `3 / 4` of the
 collar `c` be closed in `M`, and let `F` be a `C^k` function on `∂M × ℝ` whose slices have positive
 derivative and satisfy `|F (x, t)| ≤ |t|` for `|t| < 3 / 4`. Then a diffeotopy moving points along
 the segments of `c` carries `c` to a collar `d` with `d (x, t) = c (x, F (x, t))` for `t < 3 / 8`.
 -/
-private theorem exists_diffeotopy_final_apply_eq_reparam (c : SmoothCollar n k M)
+private theorem exists_diffeotopy_final_apply_eq_reparam [IsManifold (𝓡∂ (n + 1)) k M]
+    (c : SmoothCollar n k M)
     (hc : IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 4})) (hk : 1 ≤ k)
     {F : ↥((𝓡∂ (n + 1)).boundary M) × ℝ → ℝ} (hF : ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) k F)
     (hFt : ∀ x t, |t| < 3 / 4 → |F (x, t)| ≤ |t|)
@@ -586,7 +588,7 @@ private theorem exists_diffeotopy_final_apply_eq_reparam (c : SmoothCollar n k M
         (p.2 : EuclideanHalfSpace 1).val 0 < 3 / 8 → ∃ s : normalIioOpens 1,
           (s : EuclideanHalfSpace 1).val 0 = F (p.1, (p.2 : EuclideanHalfSpace 1).val 0) ∧
             d p = c (p.1, s) := by
-  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  let _ : IsManifold (𝓡 n) k ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
   obtain ⟨Λ, hΛ₁, hΛ₀, hΛfix, hΛF⟩ := exists_diffeotopy_final_depth_eq hk hF hFt hFd
   obtain ⟨Φ, hΦ, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ hc hΛfix
   let d : SmoothCollar n k M := c.precomp Λ.final Λ.final.isLocalDiffeomorph Λ.final.injective
@@ -716,8 +718,9 @@ private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
       have := δ.contMDiff.continuous
       have := κ.contMDiff.continuous
       fun_prop) fun x ↦ lt_min (by have := hδ x; positivity) (hκ x)
+  let _ : IsManifold (𝓡 n) k ↥((𝓡∂ (n + 1)).boundary M) := .of_le hkt
   obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2) hk hr hq
-    hh hh0 (fun x ↦ by have := hδ x; positivity) hr0 hrd hqd fun x t ↦ by
+    (hh.of_le hkt) hh0 (fun x ↦ by have := hδ x; positivity) hr0 hrd hqd fun x t ↦ by
       have h₂ := hhm x (q (x, t)) (by linarith [(abs_lt.1 (hqw x t)).1])
       exact ⟨h₂.1.trans (min_le_left _ _), h₂.2.trans (min_le_left _ _)⟩
   have hθκ (x) : h (w x) ≤ κ x := (hhm x (w x) (by linarith)).1.trans (min_le_right _ _)

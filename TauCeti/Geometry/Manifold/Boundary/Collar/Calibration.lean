@@ -28,10 +28,11 @@ depend on `x`.
 
 Let `r (x, t)` be the unscaled depth and let `θ = h ∘ w` for a function `h` on the line and a proper
 function `w` on `B`; write `q (x, t) = w (y (x, t))`. The equation to solve for `t` is
-`r (x, t) = g h (q (x, t))`. If `r` increases in `t` at a rate of at least `m x`, and `h` and its
-derivative are small compared to `m x` at the values of `q (x, ·)`, the difference of the two sides
-increases in `t`, so the solution `t = T (x, g)` is unique, and it is smooth by the inverse function
-theorem. The function `h` can be found because `w` is proper
+`r (x, t) = g h (q (x, t))`, for `|g| ≤ 1`. If `r` increases in `t` at a rate of at least `m x`, `q`
+changes in `t` at a rate of at most `1`, and `h` and its derivative are small compared to `m x` at
+the values of `q (x, ·)`, the difference of the two sides increases in `t`, so the solution
+`t = T (x, g)` is unique, and it is smooth by the inverse function theorem. Rescaling the depth
+provides the bounds on `r` and `q`. The function `h` can be found because `w` is proper
 (`TauCeti.exists_contDiff_forall_le_of_isCompact`).
 
 ## Main results
@@ -76,7 +77,7 @@ private theorem deriv_solution_pos {r h T : ℝ → ℝ} {r' h' T' g : ℝ} (hT 
 /-- The equation `r (x, t) = g h (x, t)` has for `|g| ≤ 1` a unique solution `t = T (x, g)`, which
 is a `C^k` function of `(x, g)`, if `r` increases in `t` at a rate of at least `m x > 0` and `h`
 changes in `t` at a rate of at most `m x / 4`. -/
-private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I ∞ B]
+private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I k B]
     [BoundarylessManifold I B] {r h : B × ℝ → ℝ} {m : B → ℝ} (hk : 1 ≤ k)
     (hr : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k r) (hh : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k h)
     (hm : ∀ x, 0 < m x) (hrd : ∀ x t, m x ≤ deriv (fun t ↦ r (x, t)) t)
@@ -85,7 +86,6 @@ private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I ∞ B]
       ∀ x g, |g| ≤ 1 → ∀ t, r (x, t) = g * h (x, t) ↔ T (x, g) = t := by
   have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
   have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
-  have : IsManifold I k B := .of_le hkt
   obtain ⟨ζ, hζ, hζ1, hζ2, -⟩ := exists_contDiff_clamp one_pos
   -- The difference of the two sides, for the parameter `g` replaced by a bounded function of `g`.
   let f (z : (B × ℝ) × ℝ) : ℝ := r (z.1.1, z.2) - ζ z.1.2 * h (z.1.1, z.2)
@@ -112,16 +112,16 @@ private theorem exists_contMDiff_solution [CompleteSpace E] [IsManifold I ∞ B]
   exact ⟨fun h0 ↦ by rw [← hSf (x, g) t, h0], fun h0 ↦ by rw [← h0]; exact hfS (x, g) 0⟩
 
 /-- **Solving for the depth.** Let `r` and `q` be `C^k` functions on `B × ℝ`, `1 ≤ k ≤ ∞`, and `h` a
-positive smooth function on the line. Suppose that `r` vanishes on the zero slice and increases in
+positive `C^k` function on the line. Suppose that `r` vanishes on the zero slice and increases in
 `t` at a rate of at least `m x > 0`, that `q` changes in `t` at a rate of at most `1`, and that `h`
 and its derivative are at most `m x / 4` at the values of `q (x, ·)`. Then the equation
 `r (x, t) = g h (q (x, t))` has for `|g| ≤ 1` a unique solution `t = T (x, g)`. The function `T` is
 `C^k`, and for `|g| < 1` it increases in `g`, is nonnegative if `g` is, and satisfies
 `|T (x, g)| ≤ |g| / 4`. -/
-theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I ∞ B]
+theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I k B]
     [BoundarylessManifold I B] {r q : B × ℝ → ℝ} {h : ℝ → ℝ} {m : B → ℝ} (hk : 1 ≤ k)
     (hr : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k r) (hq : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) k q)
-    (hh : ContDiff ℝ ∞ h) (hh0 : ∀ u, 0 < h u) (hm : ∀ x, 0 < m x) (hr0 : ∀ x, r (x, 0) = 0)
+    (hh : ContDiff ℝ k h) (hh0 : ∀ u, 0 < h u) (hm : ∀ x, 0 < m x) (hr0 : ∀ x, r (x, 0) = 0)
     (hrd : ∀ x t, m x ≤ deriv (fun t ↦ r (x, t)) t)
     (hqd : ∀ x t, |deriv (fun t ↦ q (x, t)) t| ≤ 1)
     (hhm : ∀ x t, h (q (x, t)) ≤ m x / 4 ∧ |deriv h (q (x, t))| ≤ m x / 4) :
@@ -130,20 +130,19 @@ theorem exists_contMDiff_depth_solution [CompleteSpace E] [IsManifold I ∞ B]
       ∀ x g, |g| < 1 → |T (x, g)| ≤ |g| / 4 ∧ (0 ≤ g → 0 ≤ T (x, g)) ∧
         0 < deriv (fun g ↦ T (x, g)) g := by
   have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
-  have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
   have hrd' (x t) : HasDerivAt (fun t ↦ r (x, t)) (deriv (fun t ↦ r (x, t)) t) t :=
     (hr (x, t)).hasDerivAt_deriv_slice_snd hk0
   have hhq (x t) : HasDerivAt (fun t ↦ h (q (x, t))) (deriv (fun t ↦ h (q (x, t))) t) t ∧
       |deriv (fun t ↦ h (q (x, t))) t| ≤ m x / 4 := by
     have hd : HasDerivAt (fun t ↦ h (q (x, t)))
         (deriv h (q (x, t)) * deriv (fun t ↦ q (x, t)) t) t :=
-      ((hh.differentiable (by simp) _).hasDerivAt).comp t
+      ((hh.differentiable hk0 _).hasDerivAt).comp t
         ((hq (x, t)).hasDerivAt_deriv_slice_snd hk0)
     refine ⟨hd.differentiableAt.hasDerivAt, ?_⟩
     rw [hd.deriv, abs_mul]
     exact (mul_le_of_le_one_right (abs_nonneg _) (hqd x t)).trans (hhm x t).2
   obtain ⟨T, hT, hTiff⟩ := exists_contMDiff_solution (h := fun z ↦ h (q z)) hk hr
-    ((hh.of_le hkt).contMDiff.comp hq) hm hrd fun x t ↦ (hhq x t).2
+    (hh.contMDiff.comp hq) hm hrd fun x t ↦ (hhq x t).2
   refine ⟨T, hT, hTiff, fun x g hg ↦ ?_⟩
   have heq := (hTiff x g hg.le _).2 rfl
   refine ⟨?_, fun hg0 ↦ ?_, ?_⟩
