@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Center.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 
 /-!
@@ -25,8 +26,8 @@ generated. This is the finiteness property over the centre that passes to subquo
 
 ## Main definitions
 
-* `TauCeti.SmoothRep.centerActionHom`: the action of the smooth centre on `V`.
-* `TauCeti.SmoothRep.centerImage`: its image `Z_V`.
+* `TauCeti.SmoothRep.centerImage`: the image `Z_V` of the smooth centre under its action
+  `TauCeti.SmoothRep.centerActionHom` on `V`.
 * `TauCeti.SmoothRep.centerImageMap`: the homomorphism `Z_V → Z_W` when every central element that
   vanishes on `V` vanishes on `W`.
 * `TauCeti.SmoothRep.centerInvariants`: the invariants `V^U` as a `Z_V`-submodule.
@@ -40,8 +41,9 @@ generated. This is the finiteness property over the centre that passes to subquo
   small compact open subgroups of invertible pro-order, it passes to quotients.
 * `TauCeti.SmoothRep.isZFinite_of_isAdmissible`: an admissible representation with `Z_V` of finite
   type is Z-finite.
-* `TauCeti.SmoothRep.isZFinite_iff_moduleFinite`: for a trivial group, Z-finite means finitely
-  generated over `A`.
+* `TauCeti.SmoothRep.isZFinite_iff_of_iso`: Z-finiteness is invariant under isomorphism.
+* `TauCeti.SmoothRep.isZFinite_iff_finite_of_isTrivial`: for a trivial representation of a group
+  with a compact open subgroup, Z-finite means finitely generated over `A`.
 
 ## References
 
@@ -61,33 +63,6 @@ namespace SmoothRep
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 
-/-- The action of the smooth centre `Z(G, A)` on a smooth representation `V`, as a homomorphism of
-`A`-algebras to the `A`-linear endomorphisms of `V`. -/
-noncomputable def centerActionHom (V : SmoothRep.{w} A G) :
-    SmoothCenter.{w} A G →ₐ[A] Module.End A V.obj where
-  toFun z := (z.app V).hom.hom.toLinearMap
-  map_one' := by
-    ext x
-    simp [CatCenter.app_one]
-  map_mul' y z := by
-    ext x
-    simp [CatCenter.mul_app']
-  map_zero' := by
-    ext
-    simp [CatCenter.app_zero]
-  map_add' y z := by
-    ext x
-    simp [CatCenter.app_add, add_hom, Rep.add_hom]
-  commutes' a := by
-    ext x
-    simp
-
-/-- The action of a central element `z` on `V` is the component of `z` at `V`. -/
-@[simp]
-theorem centerActionHom_apply (V : SmoothRep.{w} A G) (z : SmoothCenter.{w} A G) (x : V.obj) :
-    V.centerActionHom z x = (z.app V).hom.hom x :=
-  (rfl)
-
 /-- The image `Z_V` of the smooth centre in the `A`-linear endomorphisms of `V`. -/
 noncomputable def centerImage (V : SmoothRep.{w} A G) : Subalgebra A (Module.End A V.obj) :=
   V.centerActionHom.range
@@ -102,11 +77,7 @@ theorem mem_centerImage {V : SmoothRep.{w} A G} {f : Module.End A V.obj} :
 noncomputable instance (V : SmoothRep.{w} A G) : CommRing V.centerImage :=
   { V.centerImage.toRing with
     mul_comm := fun a b ↦ by
-      obtain ⟨y, hy⟩ := mem_centerImage.1 a.property
-      obtain ⟨z, hz⟩ := mem_centerImage.1 b.property
-      refine Subtype.ext ?_
-      simpa only [Subalgebra.coe_mul, hy, hz] using
-        ((Commute.all y z).map V.centerActionHom).eq }
+      exact V.centerActionHom.rangeRestrict_surjective.isMulCommutative.is_comm.comm a b }
 
 section Map
 
@@ -116,10 +87,8 @@ variable {V W : SmoothRep.{w} A G}
 /-- The homomorphism `Z_V → Z_W` sending the action of a central element on `V` to its action on
 `W`, defined when every central element that vanishes on `V` vanishes on `W`. -/
 noncomputable def centerImageMap : V.centerImage →ₐ[A] W.centerImage :=
-  AlgHom.liftOfSurjective
-    (V.centerActionHom.codRestrict V.centerImage fun z ↦ mem_centerImage.2 ⟨z, rfl⟩)
-    (fun a ↦ (mem_centerImage.1 a.property).imp fun _ hz ↦ Subtype.ext hz)
-    (W.centerActionHom.codRestrict W.centerImage fun z ↦ mem_centerImage.2 ⟨z, rfl⟩)
+  AlgHom.liftOfSurjective V.centerActionHom.rangeRestrict
+    V.centerActionHom.rangeRestrict_surjective W.centerActionHom.rangeRestrict
     fun z hz ↦ Subtype.ext (h z (congrArg Subtype.val hz))
 
 /-- `centerImageMap` sends the action of `z` on `V` to the action of `z` on `W`. -/
@@ -130,9 +99,8 @@ theorem coe_centerImageMap (z : SmoothCenter.{w} A G)
   congrArg Subtype.val (AlgHom.liftOfSurjective_apply _ _ _ _ z)
 
 /-- The homomorphism `Z_V → Z_W` is surjective. -/
-theorem centerImageMap_surjective : Function.Surjective (centerImageMap h) := fun b ↦ by
-  obtain ⟨z, hz⟩ := mem_centerImage.1 b.property
-  exact ⟨⟨_, mem_centerImage.2 ⟨z, rfl⟩⟩, Subtype.ext ((coe_centerImageMap h z _).trans hz)⟩
+theorem centerImageMap_surjective : Function.Surjective (centerImageMap h) :=
+  AlgHom.liftOfSurjective_surjective _ _ _ _ W.centerActionHom.rangeRestrict_surjective
 
 /-- An element of `Z_V` and its image in `Z_W` are the actions of one central element. -/
 theorem exists_centerActionHom_eq (a : V.centerImage) :
@@ -158,24 +126,6 @@ theorem hom_centerImageMap_apply (f : W ⟶ V) (a : V.centerImage) (x : W.obj) :
 
 end Map
 
-/-- A central element that vanishes on `V` vanishes on every subrepresentation of `V`. -/
-theorem centerActionHom_eq_zero_of_injective {W V : SmoothRep.{w} A G} (f : W ⟶ V)
-    (hf : Function.Injective f.hom.hom) (z : SmoothCenter.{w} A G)
-    (hz : V.centerActionHom z = 0) : W.centerActionHom z = 0 := by
-  ext x
-  refine hf ?_
-  rw [centerActionHom_apply, ← SmoothCenter.naturality_apply, ← centerActionHom_apply, hz]
-  simp
-
-/-- A central element that vanishes on `V` vanishes on every quotient of `V`. -/
-theorem centerActionHom_eq_zero_of_surjective {V Q : SmoothRep.{w} A G} (f : V ⟶ Q)
-    (hf : Function.Surjective f.hom.hom) (z : SmoothCenter.{w} A G)
-    (hz : V.centerActionHom z = 0) : Q.centerActionHom z = 0 := by
-  ext y
-  obtain ⟨x, rfl⟩ := hf y
-  rw [centerActionHom_apply, SmoothCenter.naturality_apply, ← centerActionHom_apply, hz]
-  simp
-
 /-- The invariants `V^U` of a subgroup `U`, as a module over the image `Z_V` of the smooth
 centre. -/
 noncomputable def centerInvariants (V : SmoothRep.{w} A G) (U : Subgroup G) :
@@ -183,11 +133,12 @@ noncomputable def centerInvariants (V : SmoothRep.{w} A G) (U : Subgroup G) :
   carrier := Representation.invariants (V.obj.ρ.comp U.subtype)
   add_mem' hx hy := add_mem hx hy
   zero_mem' := zero_mem _
-  smul_mem' a x hx g := by
+  smul_mem' a x hx := by
     obtain ⟨z, hz⟩ := mem_centerImage.1 a.property
-    simp only [Subalgebra.smul_def, ← hz, Module.End.smul_def, centerActionHom_apply,
-      MonoidHom.comp_apply, ← (z.app V).hom.hom.isIntertwining]
-    exact congrArg _ (hx g)
+    change (a : Module.End A V.obj) x ∈ Representation.invariants (V.obj.ρ.comp U.subtype)
+    rw [← hz, centerActionHom_apply]
+    exact ((z.app V).hom.hom.res U.subtype).map_invariants_le
+      ⟨x, hx, LinearMap.congr_fun ((z.app V).hom.hom.toLinearMap_res U.subtype) x⟩
 
 /-- The elements of `centerInvariants V U` are the `U`-invariant vectors of `V`. -/
 @[simp]
@@ -198,9 +149,25 @@ theorem mem_centerInvariants {V : SmoothRep.{w} A G} {U : Subgroup G} {x : V.obj
 /-- Morphisms of smooth representations preserve invariants. -/
 theorem hom_mem_centerInvariants {V W : SmoothRep.{w} A G} (f : V ⟶ W) {U : Subgroup G}
     {x : V.obj} (hx : x ∈ V.centerInvariants U) : f.hom.hom x ∈ W.centerInvariants U :=
-  fun g ↦ by
-    rw [MonoidHom.comp_apply, ← f.hom.hom.isIntertwining]
-    exact congrArg _ (hx g)
+  (f.hom.hom.res U.subtype).map_invariants_le
+    ⟨x, hx, LinearMap.congr_fun (f.hom.hom.toLinearMap_res U.subtype) x⟩
+
+/-- If `f : V ⟶ Q` is surjective and every `U`-invariant vector of `Q` lifts to a `U`-invariant
+vector of `V`, then finiteness of `V^U` over `Z_V` gives finiteness of `Q^U` over `Z_Q`. -/
+private theorem finite_centerInvariants_of_surjective {V Q : SmoothRep.{w} A G} (f : V ⟶ Q)
+    (hf : Function.Surjective f.hom.hom) (U : Subgroup G)
+    [Module.Finite V.centerImage (V.centerInvariants U)]
+    (hU : ∀ y ∈ Q.centerInvariants U, ∃ x ∈ V.centerInvariants U, f.hom.hom x = y) :
+    Module.Finite Q.centerImage (Q.centerInvariants U) := by
+  have hker := centerActionHom_eq_zero_of_surjective f hf
+  have : RingHomSurjective (centerImageMap hker).toRingHom := ⟨centerImageMap_surjective hker⟩
+  let j : V.centerInvariants U →ₛₗ[(centerImageMap hker).toRingHom] Q.centerInvariants U :=
+    { toFun x := ⟨f.hom.hom x.val, hom_mem_centerInvariants f x.property⟩
+      map_add' x y := Subtype.ext (map_add f.hom.hom x.val y.val)
+      map_smul' a x := Subtype.ext (centerImageMap_apply_hom hker f a x.val).symm }
+  refine Module.Finite.of_surjective j fun y ↦ ?_
+  obtain ⟨x, hx, hxy⟩ := hU y.val y.property
+  exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
 
 /-- A smooth representation `V` is **Z-finite** when the image `Z_V` of the smooth centre in
 `End_A(V)` is an `A`-algebra of finite type and `V^K` is a finitely generated `Z_V`-module for every
@@ -253,20 +220,30 @@ theorem IsZFinite.of_surjective [IsNoetherianRing A] [SeparatelyContinuousMul G]
   obtain ⟨K', hK', hU, hle⟩ := hG.exists_openSubgroup_subset (K.isOpen.mem_nhds (one_mem K))
   have : CompactSpace (K' : Subgroup G) := isCompact_iff_compactSpace.1 hK'
   have := IsZFinite.finite_invariants (V := V) K' hK'
-  have : RingHomSurjective (centerImageMap hker).toRingHom := ⟨centerImageMap_surjective hker⟩
-  let j : V.centerInvariants K' →ₛₗ[(centerImageMap hker).toRingHom] Q.centerInvariants K' :=
-    { toFun x := ⟨f.hom.hom x.val, hom_mem_centerInvariants f x.property⟩
-      map_add' x y := Subtype.ext (map_add f.hom.hom x.val y.val)
-      map_smul' a x := Subtype.ext (centerImageMap_apply_hom hker f a x.val).symm }
   have : Module.Finite Q.centerImage (Q.centerInvariants K') :=
-    Module.Finite.of_surjective j fun y ↦ by
-      obtain ⟨x, hx⟩ :=
-        invariantsFunctor_map_surjective (K' : Subgroup G) hU f hf ⟨y.val, y.property⟩
-      exact ⟨⟨x.val, x.property⟩, Subtype.ext
-        ((coe_invariantsFunctor_map_hom_apply _ f x).symm.trans (congrArg Subtype.val hx))⟩
+    finite_centerInvariants_of_surjective f hf K' fun y hy ↦ by
+      obtain ⟨x, hx⟩ := invariantsFunctor_map_surjective (K' : Subgroup G) hU f hf ⟨y, hy⟩
+      exact ⟨x.val, x.property,
+        (coe_invariantsFunctor_map_hom_apply _ f x).symm.trans (congrArg Subtype.val hx)⟩
   have hKK' : Q.centerInvariants K ≤ Q.centerInvariants K' :=
     fun y hy g ↦ hy ⟨g.val, hle g.property⟩
   exact Module.Finite.of_injective (Submodule.inclusion hKK') (Submodule.inclusion_injective hKK')
+
+/-- **Z-finiteness is invariant under isomorphism** of smooth representations. -/
+theorem isZFinite_iff_of_iso {V W : SmoothRep.{w} A G} (e : V ≅ W) :
+    V.IsZFinite ↔ W.IsZFinite := by
+  suffices ∀ {V W : SmoothRep.{w} A G}, (V ≅ W) → V.IsZFinite → W.IsZFinite from
+    ⟨this e, this e.symm⟩
+  intro V W e hV
+  have h : ∀ y, e.hom.hom.hom (e.inv.hom.hom y) = y := fun y ↦ congr($(e.inv_hom_id).hom.hom y)
+  have hf : Function.Surjective e.hom.hom.hom := Function.RightInverse.surjective h
+  have hker := centerActionHom_eq_zero_of_surjective e.hom hf
+  have := hV.finiteType
+  refine ⟨Algebra.FiniteType.of_surjective (centerImageMap hker) (centerImageMap_surjective hker),
+    fun K hK ↦ ?_⟩
+  have := hV.finite_invariants K hK
+  exact finite_centerInvariants_of_surjective e.hom hf K fun y hy ↦
+    ⟨e.inv.hom.hom y, hom_mem_centerInvariants e.inv hy, h y⟩
 
 /-- A representation on the zero module is Z-finite. -/
 theorem isZFinite_of_subsingleton (V : SmoothRep.{w} A G) [Subsingleton V.obj] : V.IsZFinite :=
@@ -287,27 +264,30 @@ theorem isZFinite_of_isAdmissible (V : SmoothRep.{w} A G) [V.obj.ρ.IsAdmissible
     Module.Finite.of_surjective e fun x ↦ ⟨⟨x.val, x.property⟩, rfl⟩
   exact Module.Finite.of_restrictScalars_finite A _ _
 
-/-- For a group with one element, every vector is invariant. -/
+/-- On a trivial representation every vector is invariant. -/
 @[simp]
-theorem centerInvariants_eq_top [Subsingleton G] (V : SmoothRep.{w} A G) (U : Subgroup G) :
-    V.centerInvariants U = ⊤ := by
-  refine eq_top_iff.2 fun x _ g ↦ ?_
-  rw [Subsingleton.elim g 1, map_one, one_apply_eq_self]
+theorem centerInvariants_eq_top (V : SmoothRep.{w} A G) [V.obj.ρ.IsTrivial] (U : Subgroup G) :
+    V.centerInvariants U = ⊤ :=
+  eq_top_iff.2 fun x _ g ↦ V.obj.ρ.isTrivial_apply (g : G) x
 
-/-- For a group with one element, a smooth representation is Z-finite exactly when it is a finitely
-generated `A`-module. -/
-theorem isZFinite_iff_moduleFinite [Subsingleton G] (V : SmoothRep.{max u v} A G) :
+/-- A trivial representation of a group with a compact open subgroup is Z-finite exactly when it is
+a finitely generated `A`-module. -/
+theorem isZFinite_iff_finite_of_isTrivial [SeparatelyContinuousMul G]
+    (V : SmoothRep.{max u v} A G) [V.obj.ρ.IsTrivial]
+    (hG : ∃ K : OpenSubgroup G, IsCompact (K : Set G)) :
     V.IsZFinite ↔ Module.Finite A V.obj := by
   have hsurj : Function.Surjective (algebraMap A V.centerImage) := fun a ↦ by
     obtain ⟨z, hz⟩ := mem_centerImage.1 a.property
-    obtain ⟨c, rfl⟩ := (SmoothCenter.algEquivOfSubsingleton (A := A) (G := G)).surjective z
-    exact ⟨c, Subtype.ext (((V.centerActionHom.comp
-      (SmoothCenter.algEquivOfSubsingleton (A := A) (G := G)).toAlgHom).commutes c).symm.trans hz)⟩
+    refine ⟨SmoothCenter.scalar z, Subtype.ext (LinearMap.ext fun x ↦ ?_)⟩
+    change SmoothCenter.scalar z • x = (a : Module.End A V.obj) x
+    rw [← hz, centerActionHom_apply,
+      SmoothCenter.app_apply_of_forall_eq z V fun g ↦ V.obj.ρ.isTrivial_apply g x]
   have : Module.Finite A V.centerImage :=
     Module.Finite.of_surjective (Algebra.linearMap A V.centerImage) hsurj
   constructor
   · intro h
-    have := h.finite_invariants ⊤ (Set.toFinite _).isCompact
+    obtain ⟨K, hK⟩ := hG
+    have := h.finite_invariants K hK
     rw [centerInvariants_eq_top] at this
     have : Module.Finite V.centerImage V.obj := Module.Finite.equiv Submodule.topEquiv
     exact Module.Finite.trans V.centerImage V.obj
@@ -319,7 +299,10 @@ theorem isZFinite_iff_moduleFinite [Subsingleton G] (V : SmoothRep.{max u v} A G
 
 /-- The countable direct sum of trivial `ℚ`-lines of the trivial group is not Z-finite. -/
 example : ¬ (of (Representation.trivial ℚ PUnit.{1} (ℕ →₀ ℚ))).IsZFinite := fun h ↦ by
-  have : Module.Finite ℚ (ℕ →₀ ℚ) := (isZFinite_iff_moduleFinite _).1 h
+  have : (of (Representation.trivial ℚ PUnit.{1} (ℕ →₀ ℚ))).obj.ρ.IsTrivial :=
+    inferInstanceAs (Representation.trivial ℚ PUnit.{1} (ℕ →₀ ℚ)).IsTrivial
+  have : Module.Finite ℚ (ℕ →₀ ℚ) :=
+    (isZFinite_iff_finite_of_isTrivial _ ⟨⊤, (Set.toFinite _).isCompact⟩).1 h
   exact not_finite_iff_infinite.2 inferInstance
     (Module.Finite.finite_basis (Finsupp.basisSingleOne (R := ℚ) (ι := ℕ)))
 
