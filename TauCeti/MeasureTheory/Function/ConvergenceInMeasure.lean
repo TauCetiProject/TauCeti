@@ -147,6 +147,8 @@ with families converging in measure
   theorem, obtained by pairing and unary composition.
 * `MeasureTheory.TendstoInMeasure.congr_of_tendsto_measure_ne`: convergence in measure survives
   changing the functions on events whose measures tend to `0`.
+* `MeasureTheory.tendstoInMeasure_of_measure_ne_le_mul`: a process on `ℝ≥0` whose values at times
+  `a ≤ b` differ with measure at most `(b - a) C` is continuous in measure.
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
@@ -1121,6 +1123,31 @@ theorem TendstoInMeasure.congr_of_tendsto_measure_ne {α ι E : Type*} [Measurab
   fun ε hε ↦ tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
     (.of_forall fun _ ↦ le_rfl) h (h_tendsto ε hε)
     (.of_forall fun i x hx ↦ by rw [not_not.1 hx])
+
+open scoped NNReal in
+/-- **Continuity in measure from a linear bound on changes.** A process `X` indexed by `ℝ≥0` is
+continuous in measure at every time if, for a constant `C ≠ ∞`, its values at times `a ≤ b`
+differ on a set of measure at most `(b - a) C`. No measurability is needed. -/
+theorem tendstoInMeasure_of_measure_ne_le_mul {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [PseudoEMetricSpace E] {X : ℝ≥0 → α → E} {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (h : ∀ a b, a ≤ b → μ {x | X b x ≠ X a x} ≤ ((b - a : ℝ≥0) : ℝ≥0∞) * C) (t : ℝ≥0) :
+    TendstoInMeasure μ X (𝓝 t) (X t) := by
+  refine (tendstoInMeasure_const (X t)).congr_of_tendsto_measure_ne ?_
+  have hle (u : ℝ≥0) : μ {x | X t x ≠ X u x} ≤ edist u t * C := by
+    rw [eDist_nnDist, NNReal.nnDist_eq]
+    rcases le_total u t with hut | htu
+    · refine (h u t hut).trans ?_
+      gcongr
+      exact le_max_right _ _
+    · simp_rw [ne_comm (a := X t _)]
+      refine (h t u htu).trans ?_
+      gcongr
+      exact le_max_left _ _
+  have hlim : Tendsto (fun u : ℝ≥0 ↦ edist u t * C) (𝓝 t) (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const
+      (tendsto_id.edist (tendsto_const_nhds : Tendsto (fun _ : ℝ≥0 ↦ t) (𝓝 t) (𝓝 t)))
+      (Or.inr hC)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle
 
 /-- Convergence to `0` in outer measure of the upper tails is stable under deterministic
 perturbations that tend to `0`: if `d i x ≤ e i x + c i` with `c i → 0`, and
