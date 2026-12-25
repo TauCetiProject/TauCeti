@@ -10,6 +10,8 @@ public import Mathlib.Topology.Category.LightProfinite.AsLimit
 public import TauCeti.Condensed.Light.Free
 public import TauCeti.Condensed.Light.LocallyConstant
 
+import TauCeti.Topology.Category.LightProfinite.AsLimit
+
 /-!
 # Measures on a light profinite set
 
@@ -65,14 +67,12 @@ private lemma fintypeDiagram_map_pr {n m : ℕᵒᵖ} (f : n ⟶ m) (x : S) :
   congrFun (S.proj_comp_transitionMapLE' (leOfHom f.unop)) x
 
 private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m) (hxy : pr m x = pr m y) :
-    pr n x = pr n y := by
-  calc pr n x = _ := (fintypeDiagram_map_pr (homOfLE h).op x).symm
-    _ = _ := congrArg (S.fintypeDiagram.map (homOfLE h).op) hxy
-    _ = pr n y := fintypeDiagram_map_pr (homOfLE h).op y
+    pr n x = pr n y :=
+  LightProfinite.proj_eq_of_le h hxy
 
 /-- The finite quotients of `S` jointly separate its points. -/
 private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, pr n x = pr n y) : x = y :=
-  Concrete.isLimit_ext _ S.asLimit x y fun n ↦ h n.unop
+  LightProfinite.eq_of_forall_proj_eq h
 
 /-- A set of points on which the projection to `S_n` is injective extends to one mapping
 bijectively onto `S_{n+1}`. -/
