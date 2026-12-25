@@ -219,6 +219,12 @@ theorem doubleInr_mul_doubleDiag {r : R} (hr : r ∈ I) (s : R) :
     doubleInr hr * I.doubleDiag s = doubleInr (I.mul_mem_right r s hr) :=
   Subtype.ext (by ext <;> simp)
 
+/-- `(0, r) (0, s) = (0, r s)` in `R ⊕ I`. -/
+@[simp]
+theorem doubleInr_mul_doubleInr {r s : R} (hr : r ∈ I) (hs : s ∈ I) :
+    doubleInr hr * doubleInr hs = doubleInr (I.mul_mem_left r s hs) :=
+  Subtype.ext (by ext <;> simp)
+
 /-- The kernels of the projection and of the addition map multiply to zero:
 `(0, u) (v, -v) = 0`. -/
 @[simp]
@@ -232,6 +238,35 @@ theorem doubleInr_mul_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
 theorem doubleInl_mul_doubleInr {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
     doubleInl hv * doubleInr hu = 0 :=
   Subtype.ext (by ext <;> simp)
+
+/-- `(r, 0)` and `(0, s)` commute in `R ⊕ I` exactly when `r` and `s` commute. -/
+@[simp]
+theorem commute_doubleDiag_doubleInr_iff {r s : R} (hs : s ∈ I) :
+    Commute (I.doubleDiag r) (doubleInr hs) ↔ Commute r s := by
+  simp [commute_double_iff]
+
+/-- `(0, r)` and `(s, 0)` commute in `R ⊕ I` exactly when `r` and `s` commute. -/
+@[simp]
+theorem commute_doubleInr_doubleDiag_iff {r s : R} (hr : r ∈ I) :
+    Commute (doubleInr hr) (I.doubleDiag s) ↔ Commute r s := by
+  simp [commute_double_iff]
+
+/-- `(0, r)` and `(0, s)` commute in `R ⊕ I` exactly when `r` and `s` commute. -/
+@[simp]
+theorem commute_doubleInr_doubleInr_iff {r s : R} (hr : r ∈ I) (hs : s ∈ I) :
+    Commute (doubleInr hr) (doubleInr hs) ↔ Commute r s := by
+  simp [commute_double_iff]
+
+/-- `(0, u)` and `(v, -v)` commute in `R ⊕ I`: both products are zero. -/
+theorem commute_doubleInr_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
+    Commute (doubleInr hu) (doubleInl hv) := by
+  rw [commute_iff_eq, doubleInr_mul_doubleInl, doubleInl_mul_doubleInr]
+
+/-- `1 - (0, v)` is a unit of `R ⊕ I` exactly when `1 - v` is a unit of `R`. -/
+@[simp]
+theorem isUnit_one_sub_doubleInr_iff {v : R} (hv : v ∈ I) :
+    IsUnit (1 - doubleInr hv) ↔ IsUnit (1 - v) := by
+  simp [isUnit_double_iff]
 
 /-- For `v ∈ I`, the diagonal element `(v, 0)` is the sum of `(0, v)` and `(v, -v)`. -/
 theorem doubleInr_add_doubleInl {v : R} (hv : v ∈ I) :

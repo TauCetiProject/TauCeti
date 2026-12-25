@@ -161,8 +161,7 @@ theorem ofKerFst_dennisSteinSymbol_doubleInr_doubleInl_eq_one {u v : R} (hu : u 
 /-- The class of `⟨(0, u), (v, -v)⟩` is trivial, for `u, v ∈ I`. -/
 private theorem ofDouble_doubleInr_doubleInl_eq_one {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
     ofDouble (doubleInr hu) (doubleInl hv) = 1 := by
-  have hab : Commute (doubleInr hu) (doubleInl hv) := by
-    rw [commute_iff_eq, doubleInr_mul_doubleInl, doubleInl_mul_doubleInr]
+  have hab := commute_doubleInr_doubleInl hu hv
   rw [ofDouble_eq hab (by simp) (.inl (doubleFst_doubleInr hu))]
   exact ofKerFst_dennisSteinSymbol_doubleInr_doubleInl_eq_one hu hv hab _
 
@@ -170,29 +169,12 @@ private theorem ofDouble_doubleInr_doubleInl_eq_one {u v : R} (hu : u ∈ I) (hv
 private theorem ofDouble_add_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) {b : I.double}
     (hb : Commute (doubleInr hu) b) (h1 : IsUnit (1 - doubleInr hu * b)) :
     ofDouble (doubleInr hu) (b + doubleInl hv) = ofDouble (doubleInr hu) b := by
-  have hc : Commute (doubleInr hu) (doubleInl hv) := by
-    rw [commute_iff_eq, doubleInr_mul_doubleInl, doubleInl_mul_doubleInr]
+  have hc := commute_doubleInr_doubleInl hu hv
   have hk : I.doubleFst (doubleInr hu) = 0 := doubleFst_doubleInr hu
   rw [← mul_one (ofDouble (doubleInr hu) b), ← ofDouble_doubleInr_doubleInl_eq_one hu hv,
     ofDouble_mul_ofDouble hb hc h1 (by simp) (.inl hk)]
   congr 1
   rw [hb.eq, mul_assoc, doubleInr_mul_doubleInl, mul_zero, sub_zero]
-
-private theorem commute_doubleDiag_doubleInr {r s : R} (hs : s ∈ I) (hrs : Commute r s) :
-    Commute (I.doubleDiag r) (doubleInr hs) := by
-  simpa [commute_double_iff] using hrs
-
-private theorem commute_doubleInr_doubleDiag {r s : R} (hr : r ∈ I) (hrs : Commute r s) :
-    Commute (doubleInr hr) (I.doubleDiag s) := by
-  simpa [commute_double_iff] using hrs
-
-private theorem isUnit_one_sub_doubleDiag_mul_doubleInr {r s : R} (hs : s ∈ I)
-    (hu : IsUnit (1 - r * s)) : IsUnit (1 - I.doubleDiag r * doubleInr hs) := by
-  simpa [isUnit_double_iff] using hu
-
-private theorem isUnit_one_sub_doubleInr_mul_doubleDiag {r s : R} (hr : r ∈ I)
-    (hu : IsUnit (1 - r * s)) : IsUnit (1 - doubleInr hr * I.doubleDiag s) := by
-  simpa [isUnit_double_iff] using hu
 
 variable (I) in
 /-- The **relative Dennis–Stein symbol** `⟨r, s⟩ ∈ K₂(R, I)` of commuting elements `r, s` of `R`
@@ -207,19 +189,18 @@ def dennisSteinSymbol (r s : R) (h : r ∈ I ∨ s ∈ I) (hrs : Commute r s)
     (hu : IsUnit (1 - r * s)) : idealAlgebraicK2 I :=
   open scoped Classical in
   if hs : s ∈ I then
-    ofKerFst I ⟨_, dennisSteinSymbol_mem_kerFst (commute_doubleDiag_doubleInr hs hrs)
-      (isUnit_one_sub_doubleDiag_mul_doubleInr hs hu) (.inr (doubleFst_doubleInr hs))⟩
+    ofKerFst I ⟨_, dennisSteinSymbol_mem_kerFst ((commute_doubleDiag_doubleInr_iff hs).2 hrs)
+      (by simpa using hu) (.inr (doubleFst_doubleInr hs))⟩
   else
     ofKerFst I ⟨_, dennisSteinSymbol_mem_kerFst
-      (commute_doubleInr_doubleDiag (h.resolve_right hs) hrs)
-      (isUnit_one_sub_doubleInr_mul_doubleDiag (h.resolve_right hs) hu)
-      (.inl (doubleFst_doubleInr _))⟩
+      ((commute_doubleInr_doubleDiag_iff (h.resolve_right hs)).2 hrs)
+      (by simpa using hu) (.inl (doubleFst_doubleInr _))⟩
 
 private theorem dennisSteinSymbol_eq_ofDouble_right {r s : R} (hs : s ∈ I) (h : r ∈ I ∨ s ∈ I)
     (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
     dennisSteinSymbol I r s h hrs hu = ofDouble (I.doubleDiag r) (doubleInr hs) := by
-  rw [dennisSteinSymbol, dite_eq_left hs, ofDouble_eq (commute_doubleDiag_doubleInr hs hrs)
-    (isUnit_one_sub_doubleDiag_mul_doubleInr hs hu) (.inr (doubleFst_doubleInr hs))]
+  rw [dennisSteinSymbol, dite_eq_left hs, ofDouble_eq ((commute_doubleDiag_doubleInr_iff hs).2 hrs)
+    (by simpa using hu) (.inr (doubleFst_doubleInr hs))]
 
 /-- The two lifts of a relative pair with both entries in `I` have the same class. -/
 private theorem ofDouble_doubleDiag_doubleInr {r s : R} (hr : r ∈ I) (hs : s ∈ I)
@@ -227,24 +208,25 @@ private theorem ofDouble_doubleDiag_doubleInr {r s : R} (hr : r ∈ I) (hs : s �
     ofDouble (I.doubleDiag r) (doubleInr hs) = ofDouble (doubleInr hr) (I.doubleDiag s) := by
   -- `(r, 0) = (0, r) + (r, -r)` and `(s, 0) = (0, s) + (s, -s)`, and the cross classes vanish.
   have hu' : IsUnit (1 - s * r) := hrs.eq ▸ hu
-  rw [← ofDouble_inv (commute_doubleInr_doubleDiag hs hrs.symm)
-      (isUnit_one_sub_doubleInr_mul_doubleDiag hs hu') (.inl (doubleFst_doubleInr hs)),
+  rw [← ofDouble_inv ((commute_doubleInr_doubleDiag_iff hs).2 hrs.symm)
+      (by simpa using hu') (.inl (doubleFst_doubleInr hs)),
     ← doubleInr_add_doubleInl hr,
-    ofDouble_add_doubleInl hs hr (by simpa [commute_double_iff] using hrs.symm)
-      (by simpa [isUnit_double_iff] using hu'),
-    ofDouble_inv (by simpa [commute_double_iff] using hrs.symm)
-      (by simpa [isUnit_double_iff] using hu') (.inl (doubleFst_doubleInr hs)),
+    ofDouble_add_doubleInl hs hr ((commute_doubleInr_doubleInr_iff hs hr).2 hrs.symm)
+      (by simpa using hu'),
+    ofDouble_inv ((commute_doubleInr_doubleInr_iff hs hr).2 hrs.symm)
+      (by simpa using hu') (.inl (doubleFst_doubleInr hs)),
     ← doubleInr_add_doubleInl hs,
-    ofDouble_add_doubleInl hr hs (by simpa [commute_double_iff] using hrs)
-      (by simpa [isUnit_double_iff] using hu)]
+    ofDouble_add_doubleInl hr hs ((commute_doubleInr_doubleInr_iff hr hs).2 hrs)
+      (by simpa using hu)]
 
 private theorem dennisSteinSymbol_eq_ofDouble_left {r s : R} (hr : r ∈ I) (h : r ∈ I ∨ s ∈ I)
     (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
     dennisSteinSymbol I r s h hrs hu = ofDouble (doubleInr hr) (I.doubleDiag s) := by
   by_cases hs : s ∈ I
   · rw [dennisSteinSymbol_eq_ofDouble_right hs, ofDouble_doubleDiag_doubleInr hr hs hrs hu]
-  · rw [dennisSteinSymbol, dite_eq_right hs, ofDouble_eq (commute_doubleInr_doubleDiag hr hrs)
-      (isUnit_one_sub_doubleInr_mul_doubleDiag hr hu) (.inl (doubleFst_doubleInr hr))]
+  · rw [dennisSteinSymbol, dite_eq_right hs,
+      ofDouble_eq ((commute_doubleInr_doubleDiag_iff hr).2 hrs) (by simpa using hu)
+        (.inl (doubleFst_doubleInr hr))]
 
 private theorem ofDouble_zero_right (a : I.double) : ofDouble a 0 = 1 := by
   rw [ofDouble_eq (Commute.zero_right a) (by simp) (.inr (map_zero _)), ← map_one (ofKerFst I)]
@@ -309,13 +291,13 @@ theorem toAlgebraicK2_dennisSteinSymbol {r s : R} (h : r ∈ I ∨ s ∈ I) (hrs
     toAlgebraicK2 I (dennisSteinSymbol I r s h hrs hu) = TauCeti.dennisSteinSymbol r s hrs hu := by
   by_cases hs : s ∈ I
   · rw [dennisSteinSymbol_eq_ofDouble_right hs,
-      toAlgebraicK2_ofDouble (commute_doubleDiag_doubleInr hs hrs)
-        (isUnit_one_sub_doubleDiag_mul_doubleInr hs hu) (.inr (doubleFst_doubleInr hs))]
+      toAlgebraicK2_ofDouble ((commute_doubleDiag_doubleInr_iff hs).2 hrs)
+        (by simpa using hu) (.inr (doubleFst_doubleInr hs))]
     simp
   · have hr := h.resolve_right hs
     rw [dennisSteinSymbol_eq_ofDouble_left hr,
-      toAlgebraicK2_ofDouble (commute_doubleInr_doubleDiag hr hrs)
-        (isUnit_one_sub_doubleInr_mul_doubleDiag hr hu) (.inl (doubleFst_doubleInr hr))]
+      toAlgebraicK2_ofDouble ((commute_doubleInr_doubleDiag_iff hr).2 hrs)
+        (by simpa using hu) (.inl (doubleFst_doubleInr hr))]
     simp
 
 /-- **The relation D1 for relative symbols**: `⟨r, s⟩⁻¹ = ⟨s, r⟩`. -/
@@ -326,12 +308,12 @@ theorem dennisSteinSymbol_inv {r s : R} (h : r ∈ I ∨ s ∈ I) (hrs : Commute
       dennisSteinSymbol I s r h.symm hrs.symm (hrs.eq ▸ hu) := by
   by_cases hs : s ∈ I
   · rw [dennisSteinSymbol_eq_ofDouble_right hs, dennisSteinSymbol_eq_ofDouble_left hs,
-      ofDouble_inv (commute_doubleDiag_doubleInr hs hrs)
-        (isUnit_one_sub_doubleDiag_mul_doubleInr hs hu) (.inr (doubleFst_doubleInr hs))]
+      ofDouble_inv ((commute_doubleDiag_doubleInr_iff hs).2 hrs)
+        (by simpa using hu) (.inr (doubleFst_doubleInr hs))]
   · have hr := h.resolve_right hs
     rw [dennisSteinSymbol_eq_ofDouble_right hr, dennisSteinSymbol_eq_ofDouble_left hr,
-      ofDouble_inv (commute_doubleInr_doubleDiag hr hrs)
-        (isUnit_one_sub_doubleInr_mul_doubleDiag hr hu) (.inl (doubleFst_doubleInr hr))]
+      ofDouble_inv ((commute_doubleInr_doubleDiag_iff hr).2 hrs)
+        (by simpa using hu) (.inl (doubleFst_doubleInr hr))]
 
 /-- The relation D1 for relative symbols as a product: `⟨r, s⟩ ⟨s, r⟩ = 1`. -/
 theorem dennisSteinSymbol_mul_swap {r s : R} (h : r ∈ I ∨ s ∈ I) (hrs : Commute r s)
@@ -362,22 +344,21 @@ theorem dennisSteinSymbol_mul_dennisSteinSymbol {r s t : R} (h : r ∈ I ∨ s �
     have hk : r * s * t ∈ I := I.mul_mem_right _ _ (I.mul_mem_right _ _ hr)
     rw [dennisSteinSymbol_eq_ofDouble_left hr, dennisSteinSymbol_eq_ofDouble_left hr,
       dennisSteinSymbol_eq_ofDouble_left hr,
-      ofDouble_mul_ofDouble (commute_doubleInr_doubleDiag hr hrs)
-        (commute_doubleInr_doubleDiag hr hrt) (isUnit_one_sub_doubleInr_mul_doubleDiag hr hs)
-        (isUnit_one_sub_doubleInr_mul_doubleDiag hr ht) (.inl (doubleFst_doubleInr hr)),
+      ofDouble_mul_ofDouble ((commute_doubleInr_doubleDiag_iff hr).2 hrs)
+        ((commute_doubleInr_doubleDiag_iff hr).2 hrt) (by simpa using hs)
+        (by simpa using ht) (.inl (doubleFst_doubleInr hr)),
       show I.doubleDiag s + I.doubleDiag t - doubleInr hr * I.doubleDiag s * I.doubleDiag t =
         I.doubleDiag (s + t - r * s * t) + doubleInl hk from Subtype.ext (by ext <;> simp),
-      ofDouble_add_doubleInl hr hk (commute_doubleInr_doubleDiag hr hst)
-        (isUnit_one_sub_doubleInr_mul_doubleDiag hr hu)]
+      ofDouble_add_doubleInl hr hk ((commute_doubleInr_doubleDiag_iff hr).2 hst)
+        (by rwa [doubleInr_mul_doubleDiag, isUnit_one_sub_doubleInr_iff])]
   · -- Lift to `(r, 0)`, `(0, s)` and `(0, t)`, where the relation D2 of the double holds exactly.
     have hst' : s + t - r * s * t ∈ I :=
       I.sub_mem (I.add_mem hs' ht') (I.mul_mem_right _ _ (I.mul_mem_left _ _ hs'))
     rw [dennisSteinSymbol_eq_ofDouble_right hs', dennisSteinSymbol_eq_ofDouble_right ht',
       dennisSteinSymbol_eq_ofDouble_right hst',
-      ofDouble_mul_ofDouble (commute_doubleDiag_doubleInr hs' hrs)
-        (commute_doubleDiag_doubleInr ht' hrt) (isUnit_one_sub_doubleDiag_mul_doubleInr hs' hs)
-        (isUnit_one_sub_doubleDiag_mul_doubleInr ht' ht)
-        (.inr ⟨doubleFst_doubleInr hs', doubleFst_doubleInr ht'⟩)]
+      ofDouble_mul_ofDouble ((commute_doubleDiag_doubleInr_iff hs').2 hrs)
+        ((commute_doubleDiag_doubleInr_iff ht').2 hrt) (by simpa using hs)
+        (by simpa using ht) (.inr ⟨doubleFst_doubleInr hs', doubleFst_doubleInr ht'⟩)]
     congr 1
     exact Subtype.ext (by ext <;> simp)
 
@@ -402,23 +383,20 @@ theorem dennisSteinSymbol_mul_right {r s t : R} (h : r ∈ I ∨ s ∈ I ∨ t �
       dennisSteinSymbol_eq_ofDouble_left (I.mul_mem_right _ _ h),
       dennisSteinSymbol_eq_ofDouble_left (I.mul_mem_left _ _ h), map_mul,
       ← doubleInr_mul_doubleDiag h s, ← doubleDiag_mul_doubleInr t h]
-    exact ofDouble_mul_right (by simpa [commute_double_iff] using hr)
-      (by simpa [commute_double_iff] using ht) (by simpa [isUnit_double_iff] using hu)
-      (by simp) (by simp) (by simp)
+    exact ofDouble_mul_right (by simpa [← map_mul] using hr) (by simpa using ht)
+      (by simpa [← map_mul] using hu) (by simp) (by simp) (by simp)
   · rw [dennisSteinSymbol_eq_ofDouble_right (I.mul_mem_right _ _ h),
       dennisSteinSymbol_eq_ofDouble_left (I.mul_mem_left _ _ h),
       dennisSteinSymbol_eq_ofDouble_right h, ← doubleInr_mul_doubleDiag h t,
       ← doubleDiag_mul_doubleInr r h, map_mul]
-    exact ofDouble_mul_right (by simpa [commute_double_iff] using hr)
-      (by simpa [commute_double_iff] using ht) (by simpa [isUnit_double_iff] using hu)
+    exact ofDouble_mul_right (by simpa using hr) (by simpa using ht) (by simpa using hu)
       (by simp) (by simp) (by simp)
   · rw [dennisSteinSymbol_eq_ofDouble_right (I.mul_mem_left _ _ h),
       dennisSteinSymbol_eq_ofDouble_right h,
       dennisSteinSymbol_eq_ofDouble_left (I.mul_mem_right _ _ h), ← doubleDiag_mul_doubleInr s h,
       map_mul, ← doubleInr_mul_doubleDiag h r]
-    exact ofDouble_mul_right (by simpa [commute_double_iff] using hr)
-      (by simpa [commute_double_iff] using ht) (by simpa [isUnit_double_iff] using hu)
-      (by simp) (by simp) (by simp)
+    exact ofDouble_mul_right (by simpa using hr) (by simpa [← map_mul] using ht)
+      (by simpa using hu) (by simp) (by simp) (by simp)
 
 section Map
 
@@ -448,14 +426,14 @@ theorem map_dennisSteinSymbol (f : R →+* S) (hf : I ≤ comap f J) {r s : R} (
   by_cases hs : s ∈ I
   · rw [dennisSteinSymbol_eq_ofDouble_right hs,
       dennisSteinSymbol_eq_ofDouble_right ((mem_comap f).1 (hf hs)),
-      map_ofDouble f hf (commute_doubleDiag_doubleInr hs hrs)
-        (isUnit_one_sub_doubleDiag_mul_doubleInr hs hu) (.inr (doubleFst_doubleInr hs)),
+      map_ofDouble f hf ((commute_doubleDiag_doubleInr_iff hs).2 hrs)
+        (by simpa using hu) (.inr (doubleFst_doubleInr hs)),
       doubleMap_doubleDiag, doubleMap_doubleInr]
   · have hr := h.resolve_right hs
     rw [dennisSteinSymbol_eq_ofDouble_left hr,
       dennisSteinSymbol_eq_ofDouble_left ((mem_comap f).1 (hf hr)),
-      map_ofDouble f hf (commute_doubleInr_doubleDiag hr hrs)
-        (isUnit_one_sub_doubleInr_mul_doubleDiag hr hu) (.inl (doubleFst_doubleInr hr)),
+      map_ofDouble f hf ((commute_doubleInr_doubleDiag_iff hr).2 hrs)
+        (by simpa using hu) (.inl (doubleFst_doubleInr hr)),
       doubleMap_doubleDiag, doubleMap_doubleInr]
 
 end Map
