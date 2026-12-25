@@ -139,7 +139,8 @@ private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
       MulAut.conj (SemidirectProduct.inl p) y) :
     Matrix.GeneralLinearGroup.map (θ.hom : R →+* R) (pointsMulEquiv d y.left) =
       pointsMulEquiv d p * pointsMulEquiv d y.left * (pointsMulEquiv d p)⁻¹ := by
-  rw [← pointsMulEquiv_points_map_left θ y, h, pointsMulEquiv_conj_inl_left]
+  rw [← pointsMulEquiv_points_map_left θ y, h]
+  exact pointsMulEquiv_conj_inl_left p y
 
 end Trace
 
