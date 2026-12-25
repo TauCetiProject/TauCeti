@@ -351,13 +351,16 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_sharpRemainder_le {p : Symbo
     (α β : List (Fin n)) :
     ∃ C, 0 ≤ C ∧ ∀ i x ξ,
       ‖mixedDeriv α β (p.sharpRemainder (c i) (hc.hasCompactSpatialSupport i) N).coefficient x ξ‖ ≤
-        C * ((1 + ‖x - z i‖ ^ 2) ^ n)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) :=
-  exists_norm_le_mul_one_add_sq_pow_inv_of_lt N β.length
-    (hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp N α β)
-    (hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp (2 * N) α β)
-    (IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le (2 * n) α β hp hc)
-    (fun _ _ ξ hx ↦ hc.mixedDeriv_sharpRemainder_eq N α β hx ξ)
-    fun _ _ ξ hx ↦ hc.mixedDeriv_sharpRemainder_eq (2 * N) α β hx ξ
+        C * ((1 + ‖x - z i‖ ^ 2) ^ n)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
+  obtain ⟨D, -, hD⟩ :=
+    IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le (2 * n) α β hp hc
+  obtain ⟨B, -, hB⟩ := hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp (2 * N) α β
+  exact exists_norm_le_mul_one_add_sq_pow_inv_of_lt N β.length
+    (hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp N α β) ⟨D, fun i x ξ _ ↦ hD i x ξ⟩
+    ⟨B, fun i x ξ hx ↦ by
+      rw [← hc.mixedDeriv_sharpRemainder_eq (2 * N) α β hx ξ]
+      exact hB i x ξ⟩
+    fun _ _ ξ hx ↦ hc.mixedDeriv_sharpRemainder_eq N α β hx ξ
 
 end Sharp
 
@@ -366,18 +369,6 @@ end Sharp
 section Composition
 
 variable [CompleteSpace V] [CompleteSpace W] [CompleteSpace U]
-
-/-- The lattice piece `χ(x - j) a(x, ξ)` of a symbol `a`, cut off by the integer translate of the
-bump `χ = TauCeti.latticeBump n` centred at the lattice point `j ∈ ℤⁿ`. -/
-private def latticePiece (a : Symbol n V W m) (j : Fin n → ℤ) : Symbol n V W m :=
-  smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a
-
-omit [CompleteSpace V] [CompleteSpace W] [CompleteSpace U] in
-/-- The lattice pieces of a uniform symbol `a` form a ball family centred at the lattice points,
-with radius `√n`. -/
-private theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :
-    IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n (latticePiece a) :=
-  isBallFamily_smulLeft_latticeBump ha
 
 omit [CompleteSpace V] in
 /-- The quantization of `p # (χ(· - j) a)` is `Op(p)` applied to `χ(· - j) Op(a) u`. -/
@@ -391,7 +382,7 @@ private theorem quantizeSchwartzValue_sharp_latticePiece (p : Symbol n W U m')
   rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue]
   congr 1
   ext y
-  simp [latticePiece, quantizeSchwartzValue_smulLeft,
+  simp [latticePiece_def, quantizeSchwartzValue_smulLeft,
     SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_latticeBump_sub j),
     quantizeUniformCLM_apply]
 
@@ -450,7 +441,7 @@ private theorem hasSum_coefficient_sharpTerm_latticePiece (p : Symbol n W U m')
       ((p.sharpTerm b k).coefficient q) := by
   obtain ⟨x, ξ⟩ := q
   simp only [coefficient_sharpTerm]
-  exact (hasSum_sum fun w _ ↦ (hasSum_mixedDeriv_smulLeft_latticeBump b (List.ofFn w) [] x ξ).mapL
+  exact (hasSum_sum fun w _ ↦ (hasSum_mixedDeriv_latticePiece b (List.ofFn w) [] x ξ).mapL
     (ContinuousLinearMap.compL ℂ V W U
       (mixedDeriv [] (List.ofFn w) p.coefficient x ξ))).const_smul _
 

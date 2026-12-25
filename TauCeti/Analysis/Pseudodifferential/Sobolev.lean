@@ -244,14 +244,7 @@ private theorem HasCompactSpatialSupport.norm_fourier_compSubConstCLM_sliceSchwa
     (ha : a.HasCompactSpatialSupport) (z ξ η : CoordinateSpace n) :
     ‖𝓕 ((ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)) η‖ =
       ‖𝓕 (fun y ↦ a.coefficient (y, ξ)) η‖ := by
-  have h := congrFun (VectorFourier.fourierIntegral_comp_add_right 𝐞 volume
-    (innerₗ (CoordinateSpace n)) (fun y ↦ a.coefficient (y, ξ)) z) η
-  have hg : ⇑((ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)) =
-      (fun y ↦ a.coefficient (y, ξ)) ∘ fun y ↦ y + z := by
-    ext1 y
-    simp
-  rw [SchwartzMap.fourier_coe, hg]
-  exact (congrArg norm h).trans (Circle.norm_smul _ _)
+  rw [SchwartzMap.fourier_compSubConstCLM_apply, Circle.norm_smul, ha.fourier_sliceSchwartz]
 
 /-- The Schwartz seminorms of the position slices of a symbol vanishing outside a compact set `K`,
 translated so that a point `z` moves to the origin, grow at most like `⟨ξ⟩ ^ m`. The constant is
