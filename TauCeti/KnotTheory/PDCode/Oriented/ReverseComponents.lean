@@ -233,8 +233,6 @@ theorem four_dvd_writhe_reverseComponents_sub (hD : D.toPDCode.IsPlanar) :
   have hwritheR := (D.reverseComponents S).writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
   refine ⟨(D.negativeCrossingCount / 2 : ℤ) -
     ((D.reverseComponents S).negativeCrossingCount / 2 : ℤ), ?_⟩
-  have hdivD := Nat.mod_add_div D.negativeCrossingCount 2
-  have hdivR := Nat.mod_add_div (D.reverseComponents S).negativeCrossingCount 2
   omega
 
 /-- **Planar codes: the mixed signs have an even sum.** In a planar code, the sum of the signs of
