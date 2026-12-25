@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.ScalarElectrodynamics.Variation
+import TauCeti.Analysis.Complex.Inner
 
 /-!
 # The Noether identity of scalar electrodynamics
@@ -33,6 +34,8 @@ noncomputable section
 open scoped Manifold ContDiff ComplexConjugate RealInnerProductSpace
 
 namespace TauCeti.ScalarGauge
+
+open Maxwell
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
@@ -62,14 +65,14 @@ theorem gaugeTranspose_green (ε : C^∞⟮J, M; ℝ⟯) (x : M) :
     rw [Derivation.leibniz]
     simp
   have hs : (generator e φ d ε).2 x = ε x • (-(Complex.I * e) * φ x) := by
-    simp [generator_snd, Complex.real_smul]
+    simp [Complex.real_smul]
     ring
   simp only [generator_fst, hs, real_inner_smul_right, gaugeTranspose, h,
     Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
 
 /-- Complex form of the transpose with the two conjugate scalar slots explicit. -/
-theorem gaugeTranspose_complex (x : M) :
+theorem ofReal_gaugeTranspose (x : M) :
     (gaugeTranspose e d φ B u x : ℂ) =
       -((∑ i, d i (B i) x : ℝ) : ℂ) - Complex.I * e * φ x * conj (u x) +
         Complex.I * e * conj (φ x) * u x := by
@@ -81,18 +84,19 @@ end Transpose
 variable {d} (hc : ∀ i j, Commute (d i : Module.End ℝ C^∞⟮J, M; ℝ⟯) (d j))
 
 include hc in
-/-- The charged source accounts for the whole divergence of the connection equation. -/
-theorem divergence_gaugeEuler (x : M) :
+/-- For commuting directions, the divergence of the connection Euler expression equals the
+real pairing of the scalar Euler expression with the phase rotation `-ie φ`, off shell. -/
+theorem sum_deriv_gaugeEuler (x : M) :
     ∑ i, d i (gaugeEuler e d g A φ i) x =
       2 * ⟪scalarEuler e d g A φ V x, -(Complex.I * e) * φ x⟫ := by
-  have hm : (∑ i, d i (∑ j, d j (flux d g A j i)) x) = 0 := by
-    have h := sum_deriv_div_flux g A hc 1
+  have hm : (∑ i, d i (∑ j, d j (raisedFieldStrength d g A j i)) x) = 0 := by
+    have h := sum_deriv_sum_deriv_mul_raisedFieldStrength g A hc 1
     simpa [Finset.sum_apply] using congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x) h
   have ho : ⟪φ x, -(Complex.I * e) * φ x⟫ = 0 := by
-    simp [Complex.inner, Complex.mul_re, Complex.mul_im]
-    ring
+    rw [Complex.real_inner_mul_self_right]
+    simp
   have h (i : ι) : d i (gaugeEuler e d g A φ i) x =
-      d i (∑ j, d j (flux d g A j i)) x + g i * d i (source e (d i) (A i) φ) x := by
+      d i (∑ j, d j (raisedFieldStrength d g A j i)) x + g i * d i (source e (d i) (A i) φ) x := by
     rw [gaugeEuler_def, map_add, Derivation.map_smul]
     simp
   simp only [h, Finset.sum_add_distrib, hm, zero_add, deriv_source, scalarEuler_apply,
@@ -106,7 +110,7 @@ of the given Lagrangian uses the radial differentiability in `hasDerivAt_lagrang
 theorem gaugeTranspose_euler :
     gaugeTranspose e d φ (gaugeEuler e d g A φ) (scalarEuler e d g A φ V) = 0 := by
   funext x
-  rw [gaugeTranspose, divergence_gaugeEuler e g A φ V hc, neg_add_cancel, Pi.zero_apply]
+  rw [gaugeTranspose, sum_deriv_gaugeEuler e g A φ V hc, neg_add_cancel, Pi.zero_apply]
 
 include hc in
 /-- **Noether identity for scalar electrodynamics** in the paired complex-field convention. -/
@@ -114,21 +118,21 @@ theorem noether_identity (x : M) :
     -((∑ i, d i (gaugeEuler e d g A φ i) x : ℝ) : ℂ) -
         Complex.I * e * φ x * conj (scalarEuler e d g A φ V x) +
         Complex.I * e * conj (φ x) * scalarEuler e d g A φ V x = 0 := by
-  rw [← gaugeTranspose_complex, gaugeTranspose_euler e g A φ V hc]
+  rw [← ofReal_gaugeTranspose, gaugeTranspose_euler e g A φ V hc]
   simp
 
 variable (d) (ε : C^∞⟮J, M; ℝ⟯)
 
 /-- The scalar contributions to the gauge current cancel, leaving the divergence of
 `ε Fʲⁱ`. This step does not commute derivatives. -/
-theorem boundary_generator (i : ι) :
+theorem mul_gaugeEuler_add_boundaryCurrent_generator (i : ι) :
     ε * gaugeEuler e d g A φ i +
-        boundary e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i =
-      ∑ j, d j (ε * flux d g A j i) := by
-  rw [gaugeEuler_def, boundary_def, pairing_generator, mul_add, mul_smul_comm, smul_neg]
-  have h (j : ι) : d j (ε * flux d g A j i) =
-      ε * d j (flux d g A j i) - flux d g A i j * d j ε := by
-    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, flux_swap d g A i j, neg_mul,
+        boundaryCurrent e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i =
+      ∑ j, d j (ε * raisedFieldStrength d g A j i) := by
+  rw [gaugeEuler_def, boundaryCurrent_def, pairing_generator, mul_add, mul_smul_comm, smul_neg]
+  have h (j : ι) : d j (ε * raisedFieldStrength d g A j i) =
+      ε * d j (raisedFieldStrength d g A j i) - raisedFieldStrength d g A i j * d j ε := by
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, raisedFieldStrength_swap d g A i j, neg_mul,
       sub_eq_add_neg]
   simp only [h, generator_fst, Finset.sum_sub_distrib, Finset.mul_sum]
   abel
@@ -136,8 +140,9 @@ theorem boundary_generator (i : ι) :
 variable {d}
 
 include hc in
-/-- The derivative of the full density in an infinitesimal gauge direction vanishes,
-pointwise and for every parameter, without a field equation or boundary condition. -/
+/-- For commuting directions and `V x` differentiable at `‖φ x‖²`, the derivative of the density
+along any infinitesimal gauge transformation vanishes at `x`, without a field equation or
+boundary condition. -/
 theorem hasDerivAt_lagrangian_generator (x : M)
     (hV : DifferentiableAt ℝ (V x) (‖φ x‖ ^ 2)) :
     HasDerivAt (fun t : ℝ ↦ lagrangian e d g (A + t • (generator e φ d ε).1)
@@ -147,11 +152,12 @@ theorem hasDerivAt_lagrangian_generator (x : M)
   rw [gaugeTranspose_green, gaugeTranspose_euler e g A φ V hc, Pi.zero_apply, mul_zero,
     zero_add, ← Finset.sum_add_distrib] at h
   have hz (i : ι) : d i (ε * gaugeEuler e d g A φ i) x +
-      d i (boundary e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i) x =
-        d i (∑ j, d j (ε * flux d g A j i)) x := by
-    rw [← boundary_generator e d g A φ ε i, map_add]
-    rfl
-  have hs := congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x) (sum_deriv_div_flux g A hc ε)
+      d i (boundaryCurrent e d g A φ (generator e φ d ε).1 (generator e φ d ε).2 i) x =
+        d i (∑ j, d j (ε * raisedFieldStrength d g A j i)) x := by
+    rw [← mul_gaugeEuler_add_boundaryCurrent_generator e d g A φ ε i, map_add,
+      ContMDiffMap.coe_add, Pi.add_apply]
+  have hs := congrArg (fun f : C^∞⟮J, M; ℝ⟯ ↦ f x)
+    (sum_deriv_sum_deriv_mul_raisedFieldStrength g A hc ε)
   simp only [ContMDiffMap.coe_sum, Finset.sum_apply] at hs
   simp_rw [hz, hs] at h
   exact h

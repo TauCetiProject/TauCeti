@@ -14,7 +14,7 @@ import Mathlib.Logic.Function.Const
 
 The kernel here is that of the infinitesimal generator at a fixed configuration.
 When the directions span densely at each point, its parameters are locally constant
-and annihilate the charged field. On a connected domain this leaves all constants
+and satisfy `e ε φ = 0`. On a connected domain this leaves all constants
 at the zero field or at zero coupling, and just zero otherwise. Compact support
 on a connected noncompact domain rules out nonzero constants in every case.
 
@@ -34,7 +34,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] {ι : Type*}
 
-
 variable (e : ℝ) (φ : C^∞⟮J, M; 𝓘(ℝ, ℂ), ℂ⟯) (ε : C^∞⟮J, M; ℝ⟯)
 
 /-- The two components of the stabilizer condition, including the zero-coupling case. -/
@@ -43,20 +42,22 @@ theorem generator_eq_zero_iff (d : ι → Derivation ℝ C^∞⟮J, M; ℝ⟯ C^
       (∀ i, d i ε = 0) ∧ (e = 0 ∨ ∀ x, (ε x : ℂ) * φ x = 0) := by
   constructor
   · intro h
-    refine ⟨fun i ↦ (generator_fst e φ d ε i).symm.trans (by rw [h]; rfl), ?_⟩
+    refine ⟨fun i ↦ (generator_fst e φ d ε i).symm.trans
+      (by rw [h, Prod.fst_zero, Pi.zero_apply]), ?_⟩
     refine or_iff_not_imp_left.mpr fun he x ↦ ?_
-    have hx : (generator e φ d ε).2 x = 0 := by rw [h]; rfl
-    simpa [generator_snd, he] using hx
+    have hx : (generator e φ d ε).2 x = 0 := by
+      rw [h, Prod.snd_zero, ContMDiffMap.coe_zero, Pi.zero_apply]
+    simpa [he] using hx
   · rintro ⟨h, hφ⟩
     apply Prod.ext
     · exact funext fun i ↦ (generator_fst e φ d ε i).trans (h i)
     · apply ContMDiffMap.ext
       intro x
       rcases hφ with rfl | hφ
-      · simp [generator_snd]
+      · simp
       · simp only [generator_snd, ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_mul,
-          Pi.mul_apply, ContMDiffMap.ofReal_apply, hφ x, mul_zero]
-        rfl
+          Pi.mul_apply, ContMDiffMap.ofReal_apply, hφ x, mul_zero, Prod.snd_zero,
+          ContMDiffMap.coe_zero, Pi.zero_apply]
 
 variable [IsManifold J ∞ M]
   (X : ι → Cₛ^∞⟮J; E, (TangentSpace J : M → Type _)⟯)
@@ -64,7 +65,7 @@ variable [IsManifold J ∞ M]
 
 include hX in
 /-- On a possibly disconnected base, the stabilizer consists of locally constant
-parameters annihilating the charged scalar field. -/
+parameters satisfying `e ε φ = 0`. At zero coupling the condition on the field is vacuous. -/
 theorem generator_eq_zero_iff_isLocallyConstant :
     generator e φ (fun i ↦ vectorFieldDerivation (X i)) ε = 0 ↔
       IsLocallyConstant ε ∧ (e = 0 ∨ ∀ x, (ε x : ℂ) * φ x = 0) := by
@@ -82,7 +83,7 @@ theorem generator_eq_zero_iff_isLocallyConstant :
   · intro h i
     ext x
     rw [ContMDiffSection.vectorFieldDerivation_apply_apply, h.mvfderiv_eq_zero]
-    rfl
+    simp
 
 include hX in
 /-- The stabilizer on a preconnected domain consists of the constants `c` with
