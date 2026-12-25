@@ -63,8 +63,8 @@ private theorem adelicHeisenbergDatum_matrix_trace (s' : n' → ℤˣ)
       (infiniteAdeleAddChar E (algebraMap E _ W.j * ⅟2 * (Z.1ᴴ *
         diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1).trace) : ℂ) *
       (finiteAdeleAddChar E (algebraMap E _ W.j * ⅟2 * (Z.2ᴴ * X.2).trace) : ℂ) := by
-  have hi := invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap E (InfiniteAdeleRing E)))
-  have hf := invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap E 𝔸ᶠ[E]))
+  have hi := (map_invOf_ofNat (algebraMap E (InfiniteAdeleRing E)) 2).symm
+  have hf := (map_invOf_ofNat (algebraMap E 𝔸ᶠ[E]) 2).symm
   rw [adelicHeisenbergDatum_apply, adelicUncurry_apply, adelicUncurry_apply, diagonal_pairSigns]
   simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, kronecker_mulVec_vec,
     Matrix.one_mul, star_vec_dotProduct_vec, div_eq_mul_inv, map_mul, hi, hf, invOf_eq_inv]
