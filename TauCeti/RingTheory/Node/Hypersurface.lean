@@ -69,7 +69,7 @@ namespace Algebra.Presentation
 
 variable {R : Type u} {S : Type v} {ι : Type w} {σ : Type t} [CommRing R] [CommRing S]
   [Algebra R S] [Algebra.EssFiniteType R S]
-  [Algebra.FormallyUnramified R (S ⧸ fittingIdeal S Ω[S⁄R] 1)] [Finite ι] [Finite σ]
+  [Algebra.FormallyUnramified R (S ⧸ fittingIdeal S Ω[S⁄R] 1)] [Finite σ]
 
 /-- **A nodal relative curve is locally a hypersurface in a smooth relative surface.** Let `S`
 have a presentation `P` over `R` with one more generator than relations, and suppose that the
@@ -85,6 +85,9 @@ theorem exists_hypersurface_localizationAway_of_formallyUnramified [Nonempty σ]
       (_ : IsStandardSmoothOfRelativeDimension 2 R W) (_ : Module.Basis (Fin 2) W Ω[W⁄R])
       (f : W) (a : S), a ∉ q ∧ Nonempty ((W ⧸ Ideal.span {f}) ≃ₐ[R] Localization.Away a) := by
   classical
+  obtain _ | _ := (finite_or_infinite ι).symm
+  · rw [Nat.card_eq_zero_of_infinite] at hP
+    omega
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite σ
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hP
