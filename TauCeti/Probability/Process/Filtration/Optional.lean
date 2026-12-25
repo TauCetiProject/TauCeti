@@ -43,12 +43,23 @@ finite-dimensional real normed spaces with their Borel σ-algebra) is optional, 
 adapted càdlàg process in an arbitrary pseudometrizable space is strongly optional. No section
 theorem is asserted here.
 
+For a second-countable linearly ordered time index with the order topology, an optional set `B` and
+a stopping time `τ`, the event that `τ` is finite and `(τ ω, ω) ∈ B` is known at `τ`
+(`MeasureTheory.IsStoppingTime.measurableSet_snd_stochGraph_inter`).
+
 ## References
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential*, Chapter IV, Theorem 64, optional
   and predictable sigma algebras.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Chapter 1, §1, progressive measurability of right-continuous adapted processes.
+
+## Provenance
+
+The statement of `MeasureTheory.IsStoppingTime.measurableSet_snd_stochGraph_inter` is that of the
+declaration of the same name in brownian-motion (https://github.com/RemyDegenne/brownian-motion),
+commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/GeneralTheory/Optional.lean` by Rémy Degenne.
 -/
 
 public section
@@ -249,6 +260,29 @@ theorem measurableSet_optional_stochGraph_inter (hτ : IsStoppingTime F τ) {A :
 theorem measurableSet_optional_stochGraph (hτ : IsStoppingTime F τ) :
     MeasurableSet[F.optional] (stochGraph τ) := by
   simpa using hτ.measurableSet_optional_stochGraph_inter (A := univ) MeasurableSet.univ
+
+omit [OrderBot ι] in
+/-- For an optional set `B` and a stopping time `τ`, the projection on `Ω` of the part of the graph
+of `τ` in `B`, that is the event that `τ` is finite and `(τ ω, ω) ∈ B`, is known at `τ`. -/
+theorem measurableSet_snd_stochGraph_inter (hτ : IsStoppingTime F τ) {B : Set (ι × Ω)}
+    (hB : MeasurableSet[F.optional] B) :
+    MeasurableSet[hτ.measurableSpace] (Prod.snd '' (stochGraph τ ∩ B)) := by
+  cases isEmpty_or_nonempty ι with
+  | inl _ =>
+    rw [B.eq_empty_of_isEmpty, inter_empty, image_empty]
+    exact @MeasurableSet.empty _ hτ.measurableSpace
+  | inr _ =>
+    borelize ι
+    -- `ω ↦ (τ ω, ω)` is measurable from `F_τ` to the optional σ-algebra, since composing it with an
+    -- adapted càdlàg process gives the stopped value of the process
+    have hg : Measurable[hτ.measurableSpace, F.optional] fun ω ↦ ((τ ω).untopA, ω) :=
+      Measurable.of_le_map <| F.optional_le_iff.mpr fun X hX hc _ hs ↦
+        measurable_stoppedValue (hX.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
+          fun ω ↦ (hc ω).isRightContinuous) hτ hs
+    convert (hτ.measurable (measurableSet_Iio (a := ⊤))).inter (hg hB) using 1
+    rw [snd_image_stochGraph_inter]
+    ext ω
+    cases h : τ ω <;> simp [h]
 
 end MeasureTheory.IsStoppingTime
 
