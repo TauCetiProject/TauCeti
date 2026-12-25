@@ -23,11 +23,13 @@ Let `X` be a scheme over a ring `R`. Flatness over `R` of the stalks of a module
 inherited by the left term of a short exact sequence of quasi-coherent sheaves
 (`AlgebraicGeometry.Scheme.Modules.flat_stalk_left_of_shortExact`), and by direct images along
 affine morphisms (`AlgebraicGeometry.Scheme.Modules.flat_stalk_pushforward_of_isAffineHom`). Both
-follow from the corresponding statements for sections over affine opens. If `γ` is an affine section
-of a morphism `Z ⟶ S` and `L` is a flat module sheaf on `S`, then `γ_* L` is flat over `S`
-(`AlgebraicGeometry.Scheme.Modules.flat_sections_pushforward_of_comp_eq_id`).
+follow from the corresponding statements for sections over affine opens.
 
-Over an arbitrary base `S`, a short exact sequence of quasi-coherent sheaves on `X` whose last term
+Over an arbitrary base `S`, the direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a flat
+module sheaf on `Y` is flat over `S` if `Y` is
+(`AlgebraicGeometry.Scheme.Modules.flat_sections_pushforward_of_isAffineHom`).
+
+Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term
 is flat over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
 (`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback_of_flat_X₃`).
 -/
@@ -80,35 +82,33 @@ theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.o
   have := Module.Flat.of_linearEquiv (pushforwardSectionsBaseLinearEquiv R f M U)
   exact flat_stalk_of_flat_sections R _ hU ⟨y, hyU⟩
 
-/-- Let `γ` be a section of a morphism `π : Z ⟶ S` that is affine, for instance any section of a
-separated `π`, and let `L` be a module sheaf on `S` with flat sections over every affine open. Then
-`γ_* L` is flat over `S`: over an affine open `U` of `Z` lying over an affine open `W` of `S`, its
-sections are flat over `Γ(S, W)`. -/
-theorem flat_sections_pushforward_of_comp_eq_id {Z S : Scheme.{u}} {γ : S ⟶ Z} [IsAffineHom γ]
-    {π : Z ⟶ S} (hγ : γ ≫ π = 𝟙 S) {L : S.Modules}
-    (hL : ∀ V : S.affineOpens, Module.Flat Γ(S, V.val) Γ(L, V.val)) (W : S.affineOpens)
+/-- Let `γ : Y ⟶ Z` be an affine morphism and `π : Z ⟶ S` a morphism such that `Y` is flat over `S`,
+and let `L` be a module sheaf on `Y` with flat sections over every affine open. Then `γ_* L` is flat
+over `S`: over an affine open `U` of `Z` lying over an affine open `W` of `S`, its sections are flat
+over `Γ(S, W)`. This applies in particular to a section `γ` of a separated morphism `π`. -/
+theorem flat_sections_pushforward_of_isAffineHom {Y Z S : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ]
+    {π : Z ⟶ S} [Flat (γ ≫ π)] {L : Y.Modules}
+    (hL : ∀ V : Y.affineOpens, Module.Flat Γ(Y, V.val) Γ(L, V.val)) (W : S.affineOpens)
     (U : Z.affineOpens) (e : U.val ≤ π ⁻¹ᵁ W.val) :
     letI : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) :=
       Module.compHom _ (π.appLE W U e).hom
     Module.Flat Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := by
   have hV : IsAffineOpen (γ ⁻¹ᵁ U.val) := U.property.preimage γ
-  have hVW : γ ⁻¹ᵁ U.val ≤ 𝟙 S ⁻¹ᵁ W.val :=
-    (γ.preimage_mono e).trans_eq (by rw [← Scheme.Hom.comp_preimage, hγ])
+  have hVW : γ ⁻¹ᵁ U.val ≤ (γ ≫ π) ⁻¹ᵁ W.val := γ.preimage_mono e
   let : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := Module.compHom _ (π.appLE W U e).hom
-  let : Algebra Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) := ((𝟙 S : S ⟶ S).appLE W _ hVW).hom.toAlgebra
-  let : Module Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) :=
-    inferInstanceAs (Module Γ(S, γ ⁻¹ᵁ U.val) Γ(L, γ ⁻¹ᵁ U.val))
+  let : Algebra Γ(S, W.val) Γ(Y, γ ⁻¹ᵁ U.val) := ((γ ≫ π).appLE W _ hVW).hom.toAlgebra
+  let : Module Γ(Y, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) :=
+    inferInstanceAs (Module Γ(Y, γ ⁻¹ᵁ U.val) Γ(L, γ ⁻¹ᵁ U.val))
   -- `Γ(S, W)` acts on `Γ(γ_* L, U) = Γ(L, γ⁻¹ U)` by restriction of functions to `γ⁻¹ U`.
-  have : IsScalarTower Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) := by
+  have : IsScalarTower Γ(S, W.val) Γ(Y, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) := by
     refine .of_algebraMap_smul fun r m ↦ ?_
-    have h : (𝟙 S : S ⟶ S).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
+    have h : (γ ≫ π).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
       rw [γ.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
-      simp only [hγ]
     rw [RingHom.algebraMap_toAlgebra, h, CommRingCat.comp_apply]
     exact (TauCeti.AlgebraicGeometry.pushforward_obj_smul γ L _ m).symm
-  have : Module.Flat Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) := (𝟙 S : S ⟶ S).flat_appLE W.property hV hVW
-  have : Module.Flat Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) := hL ⟨_, hV⟩
-  exact Module.Flat.trans Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) _
+  have : Module.Flat Γ(S, W.val) Γ(Y, γ ⁻¹ᵁ U.val) := (γ ≫ π).flat_appLE W.property hV hVW
+  have : Module.Flat Γ(Y, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) := hL ⟨_, hV⟩
+  exact Module.Flat.trans Γ(S, W.val) Γ(Y, γ ⁻¹ᵁ U.val) _
 
 section BaseChange
 

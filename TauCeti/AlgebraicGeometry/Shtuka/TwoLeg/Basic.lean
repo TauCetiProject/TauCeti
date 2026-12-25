@@ -94,9 +94,12 @@ structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (
 
 namespace TwoLegShtuka
 
+attribute [simp] rank₀ rank₁
+
 variable {ha : Nat.card k = p ^ a} {pole zero : S ⟶ Over.mk f} {r : ℕ}
 
 /-- The bundle `E₂` of a two-leg shtuka of rank `r` has rank `r`. -/
+@[simp]
 theorem rank₂ (E : TwoLegShtuka ha pole zero r) (z : ↥(pullback S.hom f)) : E.E₂.rank z = r := by
   rw [← FiniteLocallyFreeSheaf.rank_eq_of_iso
     ((ObjectProperty.ι _).mapIso E.frobeniusIso), FiniteLocallyFreeSheaf.rank_pullback_apply]

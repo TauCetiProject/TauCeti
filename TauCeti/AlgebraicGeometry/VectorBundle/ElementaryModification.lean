@@ -111,12 +111,15 @@ theorem IsElementaryModification.pullback [IsAffineHom γ] {π : Z ⟶ S} {π' :
   have : M.IsQuasicoherent := (isQuasicoherent Z).prop_of_iso
     ((kernelIsKernel q).conePointUniqueUpToIso hS.fIsKernel)
     (inferInstanceAs (kernel q).IsQuasicoherent)
+  have : Flat (γ ≫ π) := by
+    rw [hγ]
+    infer_instance
   have hL' (V : S.affineOpens) : Module.Flat Γ(S, V.val) Γ(L, V.val) :=
     have := (L.isFiniteLocallyFree_iff_forall_isAffineOpen.mp ⟨inferInstance, inferInstance⟩ _
       V.property).2
     inferInstance
   have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS
-    (flat_sections_pushforward_of_comp_eq_id hγ hL')
+    (flat_sections_pushforward_of_isAffineHom hL')
   -- The square formed by the two sections is cartesian, so `g'^* γ_* L ≅ γ'_* g^* L`.
   have Hγ : IsPullback g γ' γ g' := (IsPullback.of_right
     (by simpa only [hγ, hγ'] using IsPullback.id_horiz g) w H.flip).flip
