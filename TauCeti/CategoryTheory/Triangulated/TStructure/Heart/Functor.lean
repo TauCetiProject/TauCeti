@@ -69,8 +69,8 @@ noncomputable abbrev heartFunctor : t₁.heart.FullSubcategory ⥤ t₂.heart.Fu
 
 variable [T.CommShift ℤ] [T.IsTriangulated]
 
-/-- **The functor on hearts induced by a t-exact functor is its restriction.** The inverse is
-characterised by `heartFunctorCompιIso_inv_app`. -/
+/-- **The functor on hearts induced by a t-exact functor is its restriction.** The components are
+the canonical morphisms, see `heartFunctorCompιIso_hom_app` and `heartFunctorCompιIso_inv_app`. -/
 noncomputable def heartFunctorCompιIso [T.TExact t₁ t₂] :
     T.heartFunctor t₁ t₂ ⋙ t₂.heart.ι ≅ t₁.heart.ι ⋙ T :=
   -- This is `heartιCompHomologyZeroIso` whiskered along the lift of `t₁.heart.ι ⋙ T` to the heart
@@ -93,26 +93,34 @@ lemma heartFunctorCompιIso_inv_app [T.TExact t₁ t₂] (X : t₁.heart.FullSub
   exact t₂.heartιCompHomologyZeroIso_inv_app_hom
     ⟨T.obj X.obj, (t₂.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
 
+/-- The components of `heartFunctorCompιIso` are the canonical morphisms `H⁰ (T X) ⟶ T X`. -/
+@[simp]
+lemma heartFunctorCompιIso_hom_app [T.TExact t₁ t₂] (X : t₁.heart.FullSubcategory) :
+    haveI := T.isGE_obj t₁ t₂ X.obj 0
+    (T.heartFunctorCompιIso t₁ t₂).hom.app X = t₂.fromHomologyZero (T.obj X.obj) := by
+  have := T.isLE_obj t₁ t₂ X.obj 0
+  have := T.isGE_obj t₁ t₂ X.obj 0
+  exact t₂.heartιCompHomologyZeroIso_hom_app_hom
+    ⟨T.obj X.obj, (t₂.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
+
 section RightTExact
 
-variable [T.RightTExact t₁ t₂] [CategoryTheory.IsTriangulated D]
+variable [T.RightTExact t₁ t₂]
 
 /-- If `T` is right t-exact, then `H⁰ ∘ T` inverts `K ⟶ τ^{≥ 0} K`. -/
-instance isIso_homologyZero_map_map_truncGEπ_app (K : C) :
+instance isIso_homologyZero_map_map_truncGEπ_app [CategoryTheory.IsTriangulated D] (K : C) :
     IsIso (t₂.homologyZero.map (T.map ((t₁.truncGEπ 0).app K))) :=
-  have := t₁.isLE_truncLT_obj K 0 (-1)
-  have : IsIso ((t₂.truncGE 0).map (T.map ((t₁.truncGEπ 0).app K))) :=
-    t₂.isIso₂_truncGE_map_of_isLE _
-      (T.map_distinguished _ (t₁.triangleLTGE_distinguished 0 K)) (-1) 0 rfl
-      (T.isLE_obj t₁ t₂ ((t₁.truncLT 0).obj K) (-1))
-  t₂.isIso_homologyZero_map_of_isIso_truncGE_map (T.map ((t₁.truncGEπ 0).app K))
+  t₂.isIso_homologyZero_map_of_isIso_truncGE_map _
 
 /-- If `T` is right t-exact, then `H⁰ ∘ T` inverts `K ⟶ H⁰ K` for `K ≤ 0`. -/
 instance isIso_homologyZero_map_map_toHomologyZero (K : C) [t₁.IsLE K 0] :
     IsIso (t₂.homologyZero.map (T.map (t₁.toHomologyZero K))) := by
-  have h := congr_arg (fun f ↦ t₂.homologyZero.map (T.map f)) (t₁.truncLEι_app_toHomologyZero K)
+  have h := congr_arg (fun f ↦ (t₂.truncGE 0).map (T.map f)) (t₁.truncLEι_app_toHomologyZero K)
   simp only [Functor.map_comp] at h
-  exact IsIso.of_isIso_fac_left h
+  have : IsIso ((t₂.truncGE 0).map (T.map (t₁.toHomologyZero K))) := IsIso.of_isIso_fac_left h
+  have := T.isLE_obj t₁ t₂ K 0
+  have := T.isLE_obj t₁ t₂ (t₁.homologyZero.obj K).obj 0
+  exact t₂.isIso_homologyZero_map_of_isIso_truncGE_map_of_isLE _
 
 /-- **For `T` right t-exact, `H⁰ (T K) ≅ pT (H⁰ K)`, naturally in `K ≤ 0`** ([BBD][bbd-1982],
 1.3.17 (ii)). It is induced by the canonical morphism `K ⟶ H⁰ K`. -/
@@ -133,7 +141,8 @@ lemma homologyZeroCompIsoOfRightTExact_hom_app (K : (t₁.le 0).FullSubcategory)
 
 /-- **The functor on hearts induced by a right t-exact functor is right exact**
 ([BBD][bbd-1982], 1.3.17 (i)). -/
-instance preservesFiniteColimits_heartFunctor [CategoryTheory.IsTriangulated C] :
+instance preservesFiniteColimits_heartFunctor [CategoryTheory.IsTriangulated C]
+    [CategoryTheory.IsTriangulated D] :
     PreservesFiniteColimits (T.heartFunctor t₁ t₂) := by
   refine ((T.heartFunctor t₁ t₂).preservesFiniteColimits_tfae.out 1 4).1 fun S hS ↦ ?_
   let := t₁.hasHeartFullSubcategory
@@ -151,26 +160,21 @@ section LeftTExact
 variable [T.LeftTExact t₁ t₂]
 
 /-- If `T` is left t-exact, then `H⁰ ∘ T` inverts `τ^{≤ 0} K ⟶ K`. -/
-instance isIso_homologyZero_map_map_truncLEι_app [CategoryTheory.IsTriangulated D] (K : C) :
+instance isIso_homologyZero_map_map_truncLEι_app (K : C) :
     IsIso (t₂.homologyZero.map (T.map ((t₁.truncLEι 0).app K))) :=
-  have := t₁.isGE_truncGT_obj K 0 1
-  have : IsIso ((t₂.truncLE 0).map (T.map ((t₁.truncLEι 0).app K))) :=
-    t₂.isIso₁_truncLE_map_of_isGE _
-      (T.map_distinguished _ (t₁.triangleLEGT_distinguished 0 K)) 0 1 rfl
-      (T.isGE_obj t₁ t₂ ((t₁.truncGT 0).obj K) 1)
-  t₂.isIso_homologyZero_map_of_isIso_truncLE_map (T.map ((t₁.truncLEι 0).app K))
+  t₂.isIso_homologyZero_map_of_isIso_truncLE_map _
 
 /-- If `T` is left t-exact, then `H⁰ ∘ T` inverts `H⁰ K ⟶ K` for `K ≥ 0`. -/
-instance isIso_homologyZero_map_map_fromHomologyZero [CategoryTheory.IsTriangulated D] (K : C)
-    [t₁.IsGE K 0] :
+instance isIso_homologyZero_map_map_fromHomologyZero (K : C) [t₁.IsGE K 0] :
     IsIso (t₂.homologyZero.map (T.map (t₁.fromHomologyZero K))) := by
-  have h := congr_arg (fun f ↦ t₂.homologyZero.map (T.map f)) (t₁.truncGEπ_app_fromHomologyZero K)
+  have h := congr_arg (fun f ↦ (t₂.truncLE 0).map (T.map f)) (t₁.truncGEπ_app_fromHomologyZero K)
   simp only [← Category.assoc, Functor.map_comp] at h
-  exact IsIso.of_isIso_fac_left h
+  have : IsIso ((t₂.truncLE 0).map (T.map (t₁.fromHomologyZero K))) := IsIso.of_isIso_fac_left h
+  exact t₂.isIso_homologyZero_map_of_isIso_truncLE_map _
 
 /-- **For `T` left t-exact, `pT (H⁰ K) ≅ H⁰ (T K)`, naturally in `K ≥ 0`** ([BBD][bbd-1982],
 1.3.17 (ii)). It is induced by the canonical morphism `H⁰ K ⟶ K`. -/
-noncomputable def homologyZeroCompIsoOfLeftTExact [CategoryTheory.IsTriangulated D] :
+noncomputable def homologyZeroCompIsoOfLeftTExact :
     (t₁.ge 0).ι ⋙ t₁.homologyZero ⋙ T.heartFunctor t₁ t₂ ≅
       (t₁.ge 0).ι ⋙ T ⋙ t₂.homologyZero :=
   NatIso.ofComponents (fun K ↦ (asIso (t₂.homologyZero.map (T.map (t₁.fromHomologyZero K.obj))) :))
@@ -180,8 +184,7 @@ noncomputable def homologyZeroCompIsoOfLeftTExact [CategoryTheory.IsTriangulated
 
 /-- The comparison is `H⁰ ∘ T` applied to the canonical morphism `H⁰ K ⟶ K`. -/
 @[simp]
-lemma homologyZeroCompIsoOfLeftTExact_hom_app [CategoryTheory.IsTriangulated D]
-    (K : (t₁.ge 0).FullSubcategory) :
+lemma homologyZeroCompIsoOfLeftTExact_hom_app (K : (t₁.ge 0).FullSubcategory) :
     (T.homologyZeroCompIsoOfLeftTExact t₁ t₂).hom.app K =
       t₂.homologyZero.map (T.map (t₁.fromHomologyZero K.obj)) :=
   (rfl)
@@ -208,7 +211,6 @@ section Comp
 
 variable (T₁ : C ⥤ D) (T₂ : D ⥤ E) [T₁.CommShift ℤ] [T₁.IsTriangulated]
   [T₂.CommShift ℤ] [T₂.IsTriangulated] (t₁ : TStructure C) (t₂ : TStructure D) (t₃ : TStructure E)
-  [CategoryTheory.IsTriangulated E]
 
 /-- **For right t-exact functors, `p(T₁ ⋙ T₂) ≅ pT₁ ⋙ pT₂`** ([BBD][bbd-1982], 1.3.17 (iv)). It is
 induced by the canonical morphism `T₁ X ⟶ H⁰ (T₁ X)`. -/

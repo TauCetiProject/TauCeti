@@ -139,6 +139,17 @@ lemma isIso_homologyZero_map_of_isIso_truncLE_map {X Y : C} (f : X ⟶ Y)
   rw [isIso_homologyZero_map_iff, Functor.comp_map]
   infer_instance
 
+/-- `t.homologyZero` inverts every morphism of objects `≤ 0` which `t.truncGE 0` inverts. Unlike
+`isIso_homologyZero_map_of_isIso_truncGE_map`, this does not need the octahedral axiom. -/
+lemma isIso_homologyZero_map_of_isIso_truncGE_map_of_isLE {X Y : C} (f : X ⟶ Y) [t.IsLE X 0]
+    [t.IsLE Y 0] [IsIso ((t.truncGE 0).map f)] : IsIso (t.homologyZero.map f) := by
+  have e : (t.truncLE 0).map f =
+      (t.truncLEι 0).app X ≫ f ≫ inv ((t.truncLEι 0).app Y) := by
+    rw [← Category.assoc, IsIso.eq_comp_inv]
+    exact (t.truncLEι 0).naturality f
+  rw [isIso_homologyZero_map_iff, Functor.comp_map, e, Functor.map_comp, Functor.map_comp]
+  infer_instance
+
 instance isIso_homologyZero_map_truncLEι_app (X : C) :
     IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) := by
   -- Mathlib's instance for `IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X))` assumes the
@@ -180,7 +191,7 @@ noncomputable def heartιCompHomologyZeroIso :
 
 /-- The identification with the identity on the heart is induced by the truncation maps,
 transported along the underlying-object equality for zeroth cohomology. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) :
     (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
       eqToHom (t.homologyZero_obj_obj X.obj) ≫
@@ -283,6 +294,29 @@ instance isIso_fromHomologyZero (Y : C) [t.IsLE Y 0] [t.IsGE Y 0] :
     IsIso (t.fromHomologyZero Y) := by
   dsimp only [fromHomologyZero]
   infer_instance
+
+/-- On an object of the heart, the canonical morphisms `X ⟶ H⁰ X` and `H⁰ X ⟶ X` compose to the
+identity of `X`. -/
+@[reassoc (attr := simp)]
+lemma toHomologyZero_fromHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] :
+    t.toHomologyZero X ≫ t.fromHomologyZero X = 𝟙 X := by
+  simp [toHomologyZero, fromHomologyZero]
+
+/-- On an object of the heart, the canonical morphisms `H⁰ X ⟶ X` and `X ⟶ H⁰ X` compose to the
+identity of `H⁰ X`. -/
+@[reassoc (attr := simp)]
+lemma fromHomologyZero_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] :
+    t.fromHomologyZero X ≫ t.toHomologyZero X = 𝟙 (t.homologyZero.obj X).obj := by
+  simp [toHomologyZero, fromHomologyZero]
+
+/-- On the heart, `heartιCompHomologyZeroIso` is given by the canonical morphism `H⁰ X ⟶ X`. -/
+@[simp]
+lemma heartιCompHomologyZeroIso_hom_app_hom (X : t.heart.FullSubcategory) :
+    (t.heartιCompHomologyZeroIso.hom.app X).hom = t.fromHomologyZero X.obj := by
+  rw [← cancel_epi (t.toHomologyZero X.obj), t.toHomologyZero_fromHomologyZero,
+    ← t.heartιCompHomologyZeroIso_inv_app_hom]
+  have h := congr_arg InducedCategory.Hom.hom (t.heartιCompHomologyZeroIso.inv_hom_id_app X)
+  exact h
 
 /-- **The universal property of `H⁰ Y ⟶ Y`** for `Y ≥ 0`: composition with it is a bijection from
 the morphisms `A ⟶ H⁰ Y` in the heart to the morphisms `A ⟶ Y` in the ambient category. -/

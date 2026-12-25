@@ -33,7 +33,8 @@ triangulated functors: `L` is right t-exact if and only if `R` is left t-exact.
 * `CategoryTheory.Functor.RightTExact.comp`, `CategoryTheory.Functor.LeftTExact.comp`,
   `CategoryTheory.Functor.TExact.comp`: composites of t-exact functors.
 * `CategoryTheory.Adjunction.rightTExact_iff_leftTExact`: the criterion for an adjunction.
-* `TauCeti.rightTExact_shiftFunctor`, `TauCeti.leftTExact_shiftFunctor`: the shift `⟦n⟧` is
+* `CategoryTheory.Triangulated.TStructure.rightTExact_shiftFunctor`,
+  `CategoryTheory.Triangulated.TStructure.leftTExact_shiftFunctor`: the shift `⟦n⟧` is
   right t-exact for `0 ≤ n` and left t-exact for `n ≤ 0`.
 
 ## References
@@ -52,34 +53,67 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive 
   [∀ (n : ℤ), (shiftFunctor C n).Additive] [∀ (n : ℤ), (shiftFunctor D n).Additive]
   [Pretriangulated C] [Pretriangulated D]
   (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated] (t₁ : TStructure C) (t₂ : TStructure D)
-  [F.TExact t₁ t₂] (n : ℤ)
+  (n : ℤ)
 
-/-- A t-exact functor sends `τ^{≤ n} X ⟶ X` to a morphism which `τ^{≤ n}` inverts. -/
-instance isIso_truncLE_map_map_truncLEι_app (X : C) :
+/-- A left t-exact functor sends `τ^{≤ n} X ⟶ X` to a morphism which `τ^{≤ n}` inverts. -/
+instance isIso_truncLE_map_map_truncLEι_app [F.LeftTExact t₁ t₂] (X : C) :
     IsIso ((t₂.truncLE n).map (F.map ((t₁.truncLEι n).app X))) := by
-  have : t₂.IsLE (F.obj ((t₁.truncLE n).obj X)) n := F.isLE_obj t₁ t₂ _ n
-  let e : (t₂.truncLE n).obj (F.obj ((t₁.truncLE n).obj X)) ≅ F.obj ((t₁.truncLE n).obj X) :=
-    asIso ((t₂.truncLEι n).app _)
-  let T := F.mapTriangle.obj ((t₁.triangleLEGE n (n + 1) rfl).obj X)
-  refine (t₂.isIso_truncLE_map_iff _ n (n + 1) rfl).2 ⟨T.obj₃, T.mor₂, T.mor₃ ≫ e.inv⟦1⟧', ?_,
-    F.isGE_obj t₁ t₂ ((t₁.truncGE (n + 1)).obj X) (n + 1)⟩
-  exact isomorphic_distinguished T
-    (F.map_distinguished _ (t₁.triangleLEGE_distinguished n (n + 1) rfl X)) _
-    (Triangle.isoMk _ _ e (Iso.refl _) (Iso.refl _) (by simp [T, e]) (by simp)
-      (by simp [← Functor.map_comp]))
+  have hT := F.map_distinguished _ (t₁.triangleLEGT_distinguished n X)
+  have : t₁.IsGE ((t₁.truncGT n).obj X) (n + 1) := t₁.isGE_truncGT_obj X n (n + 1)
+  have : t₂.IsGE (F.obj ((t₁.truncGT n).obj X)) (n + 1) := F.isGE_obj t₁ t₂ _ (n + 1)
+  -- `τ^{≤ n} (F X) ⟶ F X` factors through `F (τ^{≤ n} X)`, as the third term is `≥ n + 1`.
+  obtain ⟨k, hk⟩ := Triangle.coyoneda_exact₂ _ hT ((t₂.truncLEι n).app (F.obj X))
+    (t₂.zero_of_isLE_of_isGE _ n (n + 1) (by lia) inferInstance (by dsimp; infer_instance))
+  dsimp at k hk
+  refine ⟨t₂.liftTruncLE k n, t₂.to_truncLE_obj_ext ?_, t₂.to_truncLE_obj_ext (by simp [← hk])⟩
+  -- The difference of the two morphisms factors through the shift of the third term by `-1`.
+  have h : ((t₂.truncLE n).map (F.map ((t₁.truncLEι n).app X)) ≫ k -
+      (show (t₂.truncLE n).obj (F.obj ((t₁.truncLE n).obj X)) ⟶ F.obj ((t₁.truncLE n).obj X) from
+        (t₂.truncLEι n).app (F.obj ((t₁.truncLE n).obj X)))) ≫
+        F.map ((t₁.truncLEι n).app X) = 0 := by
+    simp [← hk]
+  obtain ⟨l, hl⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) _ h
+  have : t₂.IsGE ((F.obj ((t₁.truncGT n).obj X))⟦(-1 : ℤ)⟧) (n + 2) :=
+    t₂.isGE_shift _ (n + 1) (-1) (n + 2) (by lia)
+  have hl0 : l = 0 :=
+    t₂.zero_of_isLE_of_isGE _ n (n + 2) (by lia) inferInstance (by dsimp; infer_instance)
+  rw [hl0, zero_comp, sub_eq_zero] at hl
+  simpa using hl
 
-/-- A t-exact functor sends `X ⟶ τ^{≥ n} X` to a morphism which `τ^{≥ n}` inverts. -/
-instance isIso_truncGE_map_map_truncGEπ_app (X : C) :
+/-- A right t-exact functor sends `X ⟶ τ^{≥ n} X` to a morphism which `τ^{≥ n}` inverts. -/
+instance isIso_truncGE_map_map_truncGEπ_app [F.RightTExact t₁ t₂] (X : C) :
     IsIso ((t₂.truncGE n).map (F.map ((t₁.truncGEπ n).app X))) := by
-  have : t₂.IsGE (F.obj ((t₁.truncGE n).obj X)) n := F.isGE_obj t₁ t₂ _ n
-  let e : F.obj ((t₁.truncGE n).obj X) ≅ (t₂.truncGE n).obj (F.obj ((t₁.truncGE n).obj X)) :=
-    asIso ((t₂.truncGEπ n).app _)
-  let T := F.mapTriangle.obj ((t₁.triangleLEGE (n - 1) n (by lia)).obj X)
-  refine (t₂.isIso_truncGE_map_iff _ (n - 1) n (by lia)).2 ⟨T.obj₁, T.mor₁, e.inv ≫ T.mor₃, ?_,
-    F.isLE_obj t₁ t₂ ((t₁.truncLE (n - 1)).obj X) (n - 1)⟩
-  exact isomorphic_distinguished T
-    (F.map_distinguished _ (t₁.triangleLEGE_distinguished (n - 1) n (by lia) X)) _
-    (Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) e.symm (by simp) (by simp [T, e]) (by simp))
+  have hT := F.map_distinguished _ (t₁.triangleLTGE_distinguished n X)
+  have : t₁.IsLE ((t₁.truncLT n).obj X) (n - 1) := inferInstance
+  have : t₂.IsLE (F.obj ((t₁.truncLT n).obj X)) (n - 1) := F.isLE_obj t₁ t₂ _ (n - 1)
+  -- `F X ⟶ τ^{≥ n} (F X)` factors through `F (τ^{≥ n} X)`, as the first term is `≤ n - 1`.
+  obtain ⟨k, hk⟩ := Triangle.yoneda_exact₂ _ hT ((t₂.truncGEπ n).app (F.obj X))
+    (t₂.zero_of_isLE_of_isGE _ (n - 1) n (by lia) (by dsimp; infer_instance) inferInstance)
+  dsimp at k hk
+  have nat : F.map ((t₁.truncGEπ n).app X) ≫ (t₂.truncGEπ n).app (F.obj ((t₁.truncGE n).obj X)) =
+      (t₂.truncGEπ n).app (F.obj X) ≫ (t₂.truncGE n).map (F.map ((t₁.truncGEπ n).app X)) :=
+    (t₂.truncGEπ n).naturality (F.map ((t₁.truncGEπ n).app X))
+  refine ⟨t₂.descTruncGE k n, t₂.from_truncGE_obj_ext ?_, t₂.from_truncGE_obj_ext ?_⟩
+  · dsimp only [Functor.id_obj] at nat ⊢
+    rw [← reassoc_of% nat, t₂.π_descTruncGE, ← hk, Category.comp_id]
+  -- The difference of the two morphisms factors through the shift of the first term by `1`.
+  have h : F.map ((t₁.truncGEπ n).app X) ≫
+      (k ≫ (t₂.truncGE n).map (F.map ((t₁.truncGEπ n).app X)) -
+        (show F.obj ((t₁.truncGE n).obj X) ⟶ (t₂.truncGE n).obj (F.obj ((t₁.truncGE n).obj X)) from
+          (t₂.truncGEπ n).app (F.obj ((t₁.truncGE n).obj X)))) =
+        0 := by
+    rw [Preadditive.comp_sub, ← Category.assoc, ← hk, sub_eq_zero]
+    exact nat.symm
+  obtain ⟨l, hl⟩ := Triangle.yoneda_exact₃ _ hT _ h
+  have : t₂.IsLE ((F.obj ((t₁.truncLT n).obj X))⟦(1 : ℤ)⟧) (n - 2) :=
+    t₂.isLE_shift _ (n - 1) 1 (n - 2) (by lia)
+  have hl0 : l = 0 :=
+    t₂.zero_of_isLE_of_isGE _ (n - 2) n (by lia) (by dsimp; infer_instance) inferInstance
+  rw [hl0, comp_zero, sub_eq_zero] at hl
+  erw [t₂.π_descTruncGE_assoc, Category.comp_id]
+  exact hl
+
+variable [F.TExact t₁ t₂]
 
 /-- **t-exact functors commute with `τ^{≤ n}`.** The isomorphism is characterised by
 `truncLECompIso_hom_app_truncLEι_app`. -/
@@ -198,7 +232,9 @@ lemma rightTExact_iff_leftTExact [R.CommShift ℤ] [R.IsTriangulated] :
 
 end CategoryTheory.Adjunction
 
-namespace TauCeti
+namespace CategoryTheory.Triangulated.TStructure
+
+open TauCeti
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ (n : ℤ), (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C) {n : ℤ}
@@ -225,4 +261,4 @@ lemma leftTExact_shiftFunctor (hn : n ≤ 0) :
     have := t.isGE_shift X 0 n (-n)
     t.isGE_of_ge _ 0 (-n)
 
-end TauCeti
+end CategoryTheory.Triangulated.TStructure
