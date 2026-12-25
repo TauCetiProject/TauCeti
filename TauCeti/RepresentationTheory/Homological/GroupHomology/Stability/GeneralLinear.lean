@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RingTheory.StableRange
+import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.ColumnRowFixing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
-import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 import TauCeti.RingTheory.StableRange.Commutative
@@ -42,15 +42,20 @@ rings of stable range at most `r`, one shows in the stable range:
 * `G^(P∪Q,P∪Q) → G^(P,Q)` is an isomorphism on `H_b`. Injectivity holds always, by a retraction.
 * `G^(T∪{c},T∪{c}) → G^(T,T)` is onto, respectively injective, on `H_b`.
 
-Degree `0` is trivial, and degree `1` follows from the stability theorems of Bass and Vaserstein for
-the abelianization of `GL_n(R)`. For `b ≥ 2` the group `G^(P,Q)` acts on a complex of unimodular
-frames (`TauCeti.columnRowFixingFrameSystem`) which is exact in the stable range, and transitively
-on the frames of each length, with stabilisers in the same family of groups. All the faces of a
-standard frame induce the same map on homology, so the complexes obtained by applying `H_j`,
-`j < b`, have differentials which are alternately zero and stabilization maps; these complexes are
-exact by induction. Dimension shifting (`TauCeti.groupHomology.epi_map_d_one_zero`) then shows
-that the stabiliser `G^(P∪{a},Q)` of a frame with one column has the same `H_b` as `G^(P,Q)`. Rows
-are treated as columns are, by transposition, which exchanges `R` with the opposite ring.
+Degree `0` is trivial. In degree `1` the second statement follows from the stability theorems of
+Bass and Vaserstein for the abelianization of `GL_n(R)`, and the first holds because, with two free
+coordinates, the matrices `1 + x e_a*` in `G^(P,Q)` are products of commutators
+(`TauCeti.abelianizationMap_columnRowFixingSubgroup_insert_surjective`). For `b ≥ 2` the group
+`G^(P,Q)` acts on a complex of unimodular frames (`TauCeti.columnRowFixingFrameSystem`) which is
+exact in the stable range, and transitively on the frames of each length, with stabilisers in the
+same family of groups. All the faces of a standard frame induce the same map on homology, so the
+complexes obtained by applying `H_j`, `j < b`, have differentials which are alternately zero and
+stabilization maps; these complexes are exact by induction. Dimension shifting then compares `H_b`
+of `G^(P,Q)` with `H_b` of the stabiliser `G^(P∪{a},Q)` of a frame with one column: the map induced
+by the inclusion is onto by `TauCeti.groupHomology.epi_map_d_one_zero`, and in the linear case
+`P = Q` it is injective, one step further into the stable range, by
+`TauCeti.groupHomology.mono_map_d_one_zero`. Rows are treated as columns are, by transposition,
+which exchanges `R` with the opposite ring.
 
 ## Main results
 
@@ -168,14 +173,6 @@ private theorem IsFrameIndex.notMem (hc : IsFrameIndex P Q c (p + 1)) (hp : p �
 
 variable [Finite ι]
 
-/-- Adding a coordinate to `T` leaves one coordinate less outside. -/
-private theorem ncard_compl_insert {T : Set ι} {a : ι} (ha : a ∉ T) :
-    (insert a T)ᶜ.ncard + 1 = Tᶜ.ncard := by
-  have h₁ := Set.ncard_add_ncard_compl T
-  have h₂ := Set.ncard_add_ncard_compl (insert a T)
-  rw [Set.ncard_insert_of_notMem ha] at h₂
-  omega
-
 /-- There are frame indices of every length allowed by the number of free coordinates. -/
 private theorem exists_isFrameIndex {q : ℕ} {a : ι} (ha : a ∉ P)
     (hq : q ≤ (insert a (P ∪ Q))ᶜ.ncard + 1) :
@@ -213,11 +210,13 @@ private theorem IsFrameIndex.ncard_compl (hc : IsFrameIndex P Q c p) (hp : 1 ≤
     (P ∪ c '' Set.Iio p ∪ Q)ᶜ.ncard + p = (insert (c 0) (P ∪ Q))ᶜ.ncard + 1 := by
   induction p, hp using Nat.le_induction with
   | base =>
-    change (P ∪ c '' Set.Iio (0 + 1) ∪ Q)ᶜ.ncard + 1 = _
-    rw [image_Iio_succ]
+    have h := image_Iio_succ P Q c 0
+    rw [zero_add] at h
+    rw [h]
     simp
   | succ p hp ih =>
-    rw [image_Iio_succ, ← ih (hc.mono p.le_succ), ← ncard_compl_insert (hc.notMem (by omega))]
+    rw [image_Iio_succ, ← ih (hc.mono p.le_succ),
+      ← Set.ncard_compl_insert_add_one (hc.notMem (by omega))]
     omega
 
 end FrameIndex
@@ -293,7 +292,8 @@ private theorem frameGroup_succ_le (P Q : Set ι) (c : ℕ → ι) (p : ℕ) :
 /-- The standard frame of a frame index, as a point of the frame complex. -/
 private def frame (R : Type u) [Ring R] (hc : IsFrameIndex P Q c p) :
     (columnRowFixingFrameSystem R P Q (c 0)).carrier p :=
-  ⟨basedFrame R c p, basedFrame_mem_carrier hc.injOn hc.notMem_left hc.notMem_right⟩
+  ⟨basedFrame R c p, basedFrame_mem_columnRowFixingFrameSystem_carrier hc.injOn
+    hc.notMem_left hc.notMem_right⟩
 
 /-- The matrix underlying the standard frame. -/
 private theorem coe_frame (hc : IsFrameIndex P Q c p) :
@@ -304,9 +304,10 @@ private theorem coe_frame (hc : IsFrameIndex P Q c p) :
 private def stabilizerFrameEquiv (hc : IsFrameIndex P Q c p) :
     stabilizer (columnRowFixingSubgroup R P Q) (frame R hc) ≃*
       columnRowFixingSubgroup R (P ∪ c '' Set.Iio p) Q where
-  toFun g := ⟨g, (mem_stabilizer_columnRowFixingFrameSystem_iff (coe_frame hc)).1 g.property⟩
+  toFun g := ⟨g,
+    (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).1 g.property⟩
   invFun g := ⟨⟨g, columnRowFixingSubgroup_le Set.subset_union_left subset_rfl g.property⟩,
-    (mem_stabilizer_columnRowFixingFrameSystem_iff (coe_frame hc)).2 g.property⟩
+    (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).2 g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -318,7 +319,8 @@ private theorem range_inclusion_le (hc : IsFrameIndex P Q c p) {S : Subgroup (GL
     (Subgroup.inclusion hS).range ≤
       stabilizer (columnRowFixingSubgroup R P Q) (frame R hc) := by
   rintro _ ⟨g, rfl⟩
-  exact (mem_stabilizer_columnRowFixingFrameSystem_iff (coe_frame hc)).2 (hS' g.property)
+  exact (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).2
+    (hS' g.property)
 
 /-- The map from the homology of `frameGroup R P Q c p` to that of `G^(P,Q)` with coefficients in
 the frames with `p` columns, given by the standard frame. -/
@@ -340,6 +342,7 @@ private theorem epi_frameMap (hc : IsFrameIndex P Q c p)
       (P := P ∪ c '' Set.Iio p) (Q := Q))) b)) :
     Epi (frameMap (R := R) k hc b) := by
   rw [frameMap, epi_fixedPointMap_iff]
+  -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
   exact (mapTriv_iff_of_mulEquiv (MulEquiv.refl _) (stabilizerFrameEquiv hc)
     (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).1.2 h
 
@@ -347,6 +350,7 @@ private theorem epi_frameMap (hc : IsFrameIndex P Q c p)
 private theorem mono_frameMap (hc : IsFrameIndex P Q c p) :
     Mono (frameMap (R := R) k hc b) := by
   rw [frameMap, mono_fixedPointMap_iff]
+  -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
   exact (mapTriv_iff_of_mulEquiv (MulEquiv.refl _) (stabilizerFrameEquiv hc)
     (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).2.2
     (mono_square k _ _ b)
@@ -373,7 +377,8 @@ private theorem frameMap_comp_map_d (hc : IsFrameIndex P Q c (p + 1))
         (functor k _ b).map ((columnRowFixingFrameSystem R P Q (c 0)).faceHom k i) =
       mapTriv k (Subgroup.inclusion (frameGroup_succ_le P Q c p)) b ≫
         frameMap (R := R) k hc' b := by
-    obtain ⟨h, hh, hcomm⟩ := exists_face_eq_smul_face_last (frame R hc) hBA hBP i
+    obtain ⟨h, hh, hcomm⟩ :=
+      exists_columnRowFixingFrameSystem_face_eq_smul_face_last (frame R hc) hBA hBP i
     rw [hlast] at hh
     rw [frameMap, frameMap, map_comp_fixedPointMap]
     refine fixedPointMap_comp_map _ _ _ _ _ h (by simp [hh]) (fun g ↦ ?_) b
@@ -381,7 +386,8 @@ private theorem frameMap_comp_map_d (hc : IsFrameIndex P Q c (p + 1))
     have := hcomm (Subgroup.inclusion (frameGroup_le P Q c (p + 1)) g)
       (mul_basedFrame_eq_self_iff.2 fun j hj i ↦ hg.1 _ (.inl (.inr ⟨j, hj, rfl⟩)) i) ?_
     · rw [mul_assoc, ← this.eq, inv_mul_cancel_left]
-      rfl
+      -- both sides are `g`, included in `G^(P,Q)` in one step or in two
+      exact Subtype.ext (by simp)
     · ext j i
       rw [Matrix.mul_apply, ← congrFun₂ (Matrix.mul_one B) j i, Matrix.mul_apply]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -418,7 +424,7 @@ private theorem exact_row (hp : p ≠ 0) (hc : IsFrameIndex P Q c (p + 2))
     have : Mono (mapTriv k (Subgroup.inclusion (frameGroup_succ_le (R := R) P Q c p)) b) :=
       h.mono_insert (hc₁.notMem hp) (image_Iio_succ P Q c p) (by
         rw [image_Iio_succ] at hb
-        have := ncard_compl_insert (hc₁.notMem hp)
+        have := Set.ncard_compl_insert_add_one (hc₁.notMem hp)
         omega)
     obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective _).1 hΦ x
     have hy : y = 0 := (ModuleCat.mono_iff_injective _).1 (mono_comp (mapTriv k (Subgroup.inclusion
@@ -483,6 +489,7 @@ private theorem map_d_one_zero_iff (hc : IsFrameIndex P Q c 1)
     rw [map_comp_fixedPointMap]
     refine fixedPointMap_comp_map _ _ _ _ _ 1 ?_ (fun g ↦ by simp) b
     simp [ColumnSystem.d_hom_single, x₀]
+  -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
   have hd := mapTriv_iff_of_mulEquiv (k := k) (f := (stabilizer G x₁).subtype)
     (f' := Subgroup.inclusion
       (columnRowFixingSubgroup_le (R := R) (Set.subset_insert (c 0) P) (subset_rfl (a := Q))))
@@ -600,92 +607,8 @@ private theorem mapTriv_squareGroup_iff {n m : Type} [Fintype n] [DecidableEq n]
       Epi (mapTriv k (Subgroup.inclusion (squareGroup_le (R := R) h)) b)) ∧
     (Mono (mapTriv k (g.extendGL R) b) ↔
       Mono (mapTriv k (Subgroup.inclusion (squareGroup_le (R := R) h)) b)) :=
-  mapTriv_iff_of_mulEquiv (extendGLEquivColumnRowFixingSubgroup _ hg)
-    (extendGLEquivColumnRowFixingSubgroup _ hf) (fun u ↦ Subtype.ext (by simp)) b
-
-/-! ### Degree one -/
-
-/-- The matrix `1 + x e_j*`, for a column `x` vanishing on `Q` and `j ∉ P`, as an element of
-`G^(P,Q)`. -/
-private def addColumn {j : ι} (hj : j ∉ P) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0) (hxj : x j = 0) :
-    columnRowFixingSubgroup R P Q :=
-  ⟨oneSubVecMulVecGL (-1) x (-Pi.single j 1) (by simp [hxj]), mem_columnRowFixingSubgroup_iff.2
-    ⟨fun l hl i ↦ by simp [vecMulVec_apply, ne_of_mem_of_not_mem hl hj],
-      fun i hi l ↦ by simp [vecMulVec_apply, hx i hi]⟩⟩
-
-/-- The matrix underlying `addColumn`. -/
-private theorem coe_addColumn {j : ι} (hj : j ∉ P) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0)
-    (hxj : x j = 0) : ((addColumn hj x hx hxj : GL ι R) : Matrix ι ι R) =
-      1 + vecMulVec x (Pi.single j 1) := by
-  simp [addColumn, sub_eq_add_neg]
-
-/-- The matrices `1 + x e_j*` multiply by adding the columns `x`. -/
-private theorem addColumn_mul_addColumn {j : ι} (hj : j ∉ P) {x y z : ι → R}
-    (hx : ∀ i ∈ Q, x i = 0) (hy : ∀ i ∈ Q, y i = 0) (hz : ∀ i ∈ Q, z i = 0) (hxj : x j = 0)
-    (hyj : y j = 0) (hzj : z j = 0) (h : x + y = z) :
-    addColumn hj x hx hxj * addColumn hj y hy hyj = addColumn hj z hz hzj := by
-  refine Subtype.ext (Units.ext ?_)
-  simp only [Subgroup.coe_mul, Units.val_mul, coe_addColumn, ← h, add_vecMulVec]
-  simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hyj, add_assoc, add_comm]
-
-/-- If the column `x` also vanishes at a free coordinate `l`, then `1 + x e_a*` is the commutator of
-`1 + x e_l*` and `1 + e_l e_a*`. -/
-private theorem abelianization_of_addColumn_eq_one {a l : ι} (ha : a ∈ Q \ P)
-    (hl : l ∈ Pᶜ ∩ Qᶜ) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0) (hxl : x l = 0) :
-    Group.Abelianization.of (addColumn ha.2 x hx (hx a ha.1)) = 1 := by
-  have hla : a ≠ l := ne_of_mem_of_not_mem ha.1 hl.2
-  have hlQ : ∀ i ∈ Q, (Pi.single l 1 : ι → R) i = 0 := fun i hi ↦
-    Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hl.2) _
-  have h : addColumn ha.2 x hx (hx a ha.1) *
-      (addColumn ha.2 _ hlQ (hlQ a ha.1) * addColumn hl.1 x hx hxl) =
-        addColumn hl.1 x hx hxl * addColumn ha.2 _ hlQ (hlQ a ha.1) := by
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Subgroup.coe_mul, Units.val_mul, coe_addColumn]
-    simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hla, hx a ha.1]
-    abel
-  have := congrArg Group.Abelianization.of h
-  rwa [map_mul, map_mul, map_mul, mul_comm (Group.Abelianization.of (addColumn hl.1 x hx hxl)),
-    mul_eq_right] at this
-
-/-- With two free coordinates, fixing one more column `a ∈ Q \ P` induces a surjection on
-abelianizations. For `g ∈ G^(P,Q)` and `x = e_a - g e_a`, the product `(1 + x e_a*) g` fixes `e_a`,
-and `1 + x e_a*` is a product of two commutators, as `x` is the sum of two columns each vanishing at
-a free coordinate. -/
-private theorem abelianizationMap_insert_surjective {a : ι} (ha : a ∈ Q \ P)
-    (h : 2 ≤ (P ∪ Q)ᶜ.ncard) :
-    Function.Surjective (Group.Abelianization.map (Subgroup.inclusion
-      (columnRowFixingSubgroup_le (R := R) (Set.subset_insert a P) (subset_rfl (a := Q))))) := by
-  intro y
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ y
-  obtain ⟨f, hf, f', hf', hff'⟩ := Set.one_lt_ncard_iff_nontrivial.1 h
-  rw [Set.compl_union] at hf hf'
-  have hg := mem_columnRowFixingSubgroup_iff.1 g.property
-  let x : ι → R := fun i ↦ (1 : Matrix ι ι R) i a - ((g : GL ι R) : Matrix ι ι R) i a
-  have hx (i) (hi : i ∈ Q) : x i = 0 := by simp [x, hg.2 i hi]
-  have hfQ : ∀ i ∈ Q, (Pi.single f (x f) : ι → R) i = 0 := fun i hi ↦
-    Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hf.2) _
-  have hxQ : ∀ i ∈ Q, (x - Pi.single f (x f) : ι → R) i = 0 := fun i hi ↦ by
-    simp [hx i hi, hfQ i hi]
-  have ht : addColumn ha.2 _ hfQ (hfQ a ha.1) * addColumn ha.2 _ hxQ (hxQ a ha.1) =
-      addColumn ha.2 x hx (hx a ha.1) :=
-    addColumn_mul_addColumn _ _ _ _ _ _ _ (add_sub_cancel _ _)
-  have h1 : Group.Abelianization.of (addColumn ha.2 x hx (hx a ha.1)) = 1 := by
-    rw [← ht, map_mul, abelianization_of_addColumn_eq_one ha hf' _ hfQ
-      (Pi.single_eq_of_ne hff'.symm _), abelianization_of_addColumn_eq_one ha hf _ hxQ (by simp),
-      mul_one]
-  -- the product `(1 + x e_a*) g` fixes `e_a`
-  have hgt : ((addColumn ha.2 x hx (hx a ha.1) * g : columnRowFixingSubgroup R P Q) : GL ι R) ∈
-      columnRowFixingSubgroup R (insert a P) Q := by
-    have h2 := mem_columnRowFixingSubgroup_iff.1 (addColumn ha.2 x hx (hx a ha.1) * g).property
-    refine mem_columnRowFixingSubgroup_iff.2 ⟨?_, h2.2⟩
-    rintro l (rfl | hl) i
-    · have hga : ((g : GL ι R) : Matrix ι ι R) l l = 1 := by simp [hg.2 l ha.1 l]
-      rw [Subgroup.coe_mul, Units.val_mul, coe_addColumn]
-      simp [add_mul, vecMulVec_mul, vecMulVec_apply, hga, x]
-    · exact h2.1 l hl i
-  refine ⟨Group.Abelianization.of ⟨_, hgt⟩, ?_⟩
-  rw [Group.Abelianization.map_of]
-  exact (map_mul Group.Abelianization.of _ g).trans (by rw [h1, one_mul]; rfl)
+  mapTriv_iff_of_mulEquiv ((g.trans f).extendGLEquivColumnRowFixingSubgroup hg)
+    (f.extendGLEquivColumnRowFixingSubgroup hf) (fun u ↦ Subtype.ext (by simp)) b
 
 /-! ### The induction -/
 
@@ -696,7 +619,8 @@ private theorem isEpiStep_of_forall (hR : HasStableRangeLE R r) (hr : r ≤ e + 
   match b with
   | 0 => exact (isIso_mapTriv_zero _).epi_of_iso
   | 1 =>
-    exact epi_map_one_of_surjective _ _ (abelianizationMap_insert_surjective ha (by omega))
+    exact epi_map_one_of_surjective _ _
+      (abelianizationMap_columnRowFixingSubgroup_insert_surjective ha.1 (by omega))
       (bijective_toRes _).surjective
   | q + 2 =>
     have hins : insert a (P ∪ Q) = P ∪ Q := Set.insert_eq_of_mem (.inr ha.1)
@@ -706,7 +630,8 @@ private theorem isEpiStep_of_forall (hR : HasStableRangeLE R r) (hr : r ≤ e + 
         ((columnRowFixingFrameSystem R P Q (c 0)).carrier p) := by
       cases p with
       | zero => exact ⟨fun x y ↦ ⟨1, Subtype.ext (Subsingleton.elim _ _)⟩⟩
-      | succ p => exact hR.isPretransitive_columnRowFixingFrameSystem_succ ha (by omega)
+      | succ p =>
+        exact hR.isPretransitive_columnRowFixingFrameSystem_succ_of_mem_sdiff ha (by omega)
     have := htrans 1 (by omega)
     exact (map_d_one_zero_iff (hc.mono (by omega)) _).1.1
       (epi_map_d_columnRowFixingFrameSystem hc h htrans
@@ -722,24 +647,21 @@ private theorem mapTriv_one_insert (hR : HasStableRangeLE R r) {T T' : Set ι} {
       ((Set.subset_insert c T).trans_eq hT.symm))) 1)) := by
   subst hT
   classical
-  have hcard : Fintype.card ↥(insert c T)ᶜ + 1 = Tᶜ.ncard := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, ncard_compl_insert hc]
-  let f : ↥(insert c T)ᶜ ⊕ Unit ↪ ι := ⟨Sum.elim Subtype.val fun _ ↦ c,
-    Subtype.val_injective.sumElim (Function.injective_of_subsingleton _)
-      fun x _ h ↦ x.property (.inl h)⟩
-  have hf : Set.range f = Tᶜ := by
+  have hcard : Fintype.card ↥Tᶜ = Tᶜ.ncard := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+  have hcard' : Fintype.card ↥(insert c T)ᶜ + 1 = Tᶜ.ncard := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_compl_insert_add_one hc]
+  let g : ↥(insert c T)ᶜ ↪ ↥Tᶜ :=
+    Set.embeddingOfSubset _ _ (Set.compl_subset_compl.2 (Set.subset_insert c T))
+  have hg : Set.range (g.trans (.subtype (· ∈ Tᶜ))) = (insert c T)ᶜ := by
     ext x
-    by_cases hx : x = c <;> simp [f, hx, hc]
-  have hg : Set.range (Function.Embedding.inl.trans f) = (insert c T)ᶜ := by
-    ext x
-    simp [f]
-  have hsurj := abelianizationMap_extendGL_inl_surjective (n := ↥(insert c T)ᶜ) (k := Unit)
-    hR (by omega) (by rw [Fintype.card_sum, Fintype.card_unit]; omega)
-  have h := mapTriv_squareGroup_iff (k := k) (R := R) f Function.Embedding.inl hf hg
+    simp [g]
+  have hsurj := abelianizationMap_extendGL_surjective hR g (by omega) (by omega)
+  have h := mapTriv_squareGroup_iff (k := k) (R := R) (.subtype (· ∈ Tᶜ)) g Subtype.range_coe hg
     (Set.subset_insert c T) 1
   exact ⟨h.1.1 (epi_map_one_of_surjective _ _ hsurj (bijective_toRes _).surjective),
     fun h₁ h₂ ↦ h.2.1 (mono_map_one_of_bijective _ _
-      ⟨abelianizationMap_extendGL_inl_injective hR (by omega), hsurj⟩ (bijective_toRes _))⟩
+      ⟨abelianizationMap_extendGL_injective hR g (by omega), hsurj⟩ (bijective_toRes _))⟩
 
 /-- In degree `b ≥ 2`, the inclusion `G^(T∪{a},T) → G^(T,T)` of the stabiliser of `e_a`, `a ∉ T`, is
 onto on homology in the stable range, from the stability statements in lower degree. -/
@@ -748,11 +670,12 @@ private theorem epi_insert_left (hR : HasStableRangeLE R r) (hr : r ≤ e + 1) (
     (hT : 2 * b + e ≤ Tᶜ.ncard) :
     Epi (mapTriv k (Subgroup.inclusion (columnRowFixingSubgroup_le (R := R)
       (Set.subset_insert a T) (subset_rfl (a := T)))) b) := by
-  have hcard := ncard_compl_insert ha
+  have hcard := Set.ncard_compl_insert_add_one ha
   obtain ⟨c, rfl, hc⟩ := exists_isFrameIndex (P := T) (Q := T) (q := b + 2) ha
     (by rw [Set.union_self]; omega)
   have htrans (p : ℕ) (hp : p + r ≤ Tᶜ.ncard) :=
-    hR.isPretransitive_columnRowFixingFrameSystem (a := c 0) hp
+    hR.isPretransitive_columnRowFixingFrameSystem (P := T) (Q := T) (a := c 0)
+      (by rwa [Set.union_self])
   have := htrans 1 (by omega)
   exact (map_d_one_zero_iff (hc.mono (by omega)) b).1.1
     (epi_map_d_columnRowFixingFrameSystem hc h (fun p hp ↦ htrans p (by omega))
@@ -769,11 +692,12 @@ private theorem mono_insert_left (hR : HasStableRangeLE R r) (hr : r ≤ e + 1) 
     (hT : 2 * b + e + 1 ≤ Tᶜ.ncard) :
     Mono (mapTriv k (Subgroup.inclusion (columnRowFixingSubgroup_le (R := R)
       (Set.subset_insert a T) (subset_rfl (a := T)))) b) := by
-  have hcard := ncard_compl_insert ha
+  have hcard := Set.ncard_compl_insert_add_one ha
   obtain ⟨c, rfl, hc⟩ := exists_isFrameIndex (P := T) (Q := T) (q := b + 3) ha
     (by rw [Set.union_self]; omega)
   have htrans (p : ℕ) (hp : p + r ≤ Tᶜ.ncard) :=
-    hR.isPretransitive_columnRowFixingFrameSystem (a := c 0) hp
+    hR.isPretransitive_columnRowFixingFrameSystem (P := T) (Q := T) (a := c 0)
+      (by rwa [Set.union_self])
   have := htrans 1 (by omega)
   have := htrans 2 (by omega)
   have hc₂ : IsFrameIndex T T c 2 := hc.mono (by omega)
@@ -809,7 +733,7 @@ private theorem isStableAt_of_forall (hR : HasStableRangeLE R r) (hr : r ≤ e +
       columnRowFixingSubgroup_le hT.ge ((Set.subset_insert a T).trans_eq hT.symm)
     refine ⟨hsq, fun {ι _ _ T T' a} ha hT hb ↦ ?_, fun {ι _ _ T T' a} ha hT hb ↦ ?_⟩
     all_goals
-      have hcard := ncard_compl_insert ha
+      have hcard := Set.ncard_compl_insert_add_one ha
       rw [← mapTriv_inclusion_comp (hle hT)
         (columnRowFixingSubgroup_le (R := R) (Set.subset_insert a T) (subset_rfl (a := T)))]
     · have h₁ : Epi (mapTriv k (Subgroup.inclusion (hle hT)) (q + 2)) := by
@@ -846,8 +770,8 @@ private theorem mapTriv_extendGL_succ (h : IsStableAt k R e b) (g : n ↪ m)
     Nat.card_eq_fintype_card] at hcard
   obtain ⟨c, hc⟩ := Set.ncard_eq_one.1 (by omega : (Set.range g)ᶜ.ncard = 1)
   have hg : Set.range (g.trans (.refl m)) = (insert c ∅)ᶜ := by
-    rw [insert_empty_eq, ← hc, compl_compl]
-    rfl
+    rw [insert_empty_eq, ← hc, compl_compl, Function.Embedding.coe_trans,
+      Function.Embedding.coe_refl, Function.id_comp]
   have hu : (∅ : Set m)ᶜ.ncard = Fintype.card n + 1 := by
     rw [Set.compl_empty, Set.ncard_univ, Nat.card_eq_fintype_card, hnm]
   have hi := mapTriv_squareGroup_iff (k := k) (R := R) (.refl m) g
@@ -887,8 +811,10 @@ private theorem mapTriv_extendGL_of_isStableAt (h : IsStableAt k R e b) (g : n �
     have h₂ := mapTriv_extendGL_succ h (Function.Embedding.subtype (· ≠ c)) hm
     have hg : mapTriv k (g.extendGL R) b = mapTriv k (g'.extendGL R) b ≫
         mapTriv k ((Function.Embedding.subtype (· ≠ c)).extendGL R) b := by
-      rw [map_trivial_comp_map, ← g'.extendGL_trans]
-      rfl
+      -- `g'` is `g` with its values in the subtype, by definition
+      have hgg : g = g'.trans (Function.Embedding.subtype (· ≠ c)) :=
+        Function.Embedding.ext fun _ ↦ rfl
+      rw [map_trivial_comp_map, ← g'.extendGL_trans, ← hgg]
     rw [hg]
     refine ⟨fun hb ↦ ?_, fun hb ↦ ?_⟩
     · have := h₁.1 hb

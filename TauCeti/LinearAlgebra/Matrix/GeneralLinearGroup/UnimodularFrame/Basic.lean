@@ -48,7 +48,8 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
   exactly when some functional vanishing on the columns of `A` takes the value `1` at `v`; the
   introduction form is `TauCeti.of_vecCons_mem_unimodularFrames`.
 * `TauCeti.isUnimodularList_ofFn_col_iff`: the frames are the matrices whose columns form a
-  unimodular list, in the module of columns over the opposite ring.
+  unimodular list, in the module of columns over the opposite ring;
+  `TauCeti.isUnimodularList_ofFn_append_col_iff` is the form for the columns of a matrix `(A, u)`.
 * `TauCeti.mem_unimodularFrames_mulOpposite_iff`: the frames over the opposite ring are the
   transposes of the matrices with a right inverse.
 * `TauCeti.frameFace_comp_frameFace`: the semi-simplicial identities between the faces.
@@ -143,11 +144,12 @@ theorem submatrix_one_mem_unimodularFrames {f : k → n} (hf : Function.Injectiv
 /-- **Completing a standard frame.** A matrix `A` completes the standard frame `(e_(f a))_a` of an
 injective `f` to a frame exactly when `A` has a left inverse whose columns indexed by the values
 of `f` vanish. -/
-theorem fromCols_submatrix_one_mem_unimodularFrames_iff [Finite k] [Finite l]
+theorem fromCols_submatrix_one_mem_unimodularFrames_iff [Finite k]
     {A : Matrix n k R} {f : l → n} (hf : Function.Injective f) :
     fromCols A ((1 : Matrix n n R).submatrix id f) ∈ unimodularFrames R n (k ⊕ l) ↔
       ∃ B : Matrix k n R, B * A = 1 ∧ ∀ j a, B j (f a) = 0 := by
   have := Fintype.ofFinite k
+  have := Finite.of_injective f hf
   have := Fintype.ofFinite l
   refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix Sum.inl id, ?_, fun j a ↦ ?_⟩, fun ⟨B, hBA, hB⟩ ↦
     ⟨fromRows B ((1 : Matrix n n R).submatrix f id - A.submatrix f id * B), ?_⟩⟩
@@ -209,6 +211,21 @@ theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
       have := congrFun hb' j
       rw [vecMul_apply, col_submatrix_eq_comp, Function.comp_id, Pi.zero_apply] at this
       rw [hg, this, MulOpposite.op_zero]
+
+omit [DecidableEq n] in
+/-- The columns of `A` followed by those of `u` form a unimodular list, over the opposite ring,
+exactly when the matrix `(A, u)` is a unimodular frame. -/
+theorem isUnimodularList_ofFn_append_col_iff {p q : ℕ} {A : Matrix n (Fin p) R}
+    {u : Matrix n (Fin q) R} :
+    IsUnimodularList Rᵐᵒᵖ (List.ofFn (Fin.append A.col u.col)) ↔
+      fromCols A u ∈ unimodularFrames R n (Fin p ⊕ Fin q) := by
+  have h : Fin.append A.col u.col =
+      ((fromCols A u).submatrix id finSumFinEquiv.symm).col := by
+    ext j i
+    cases j using Fin.addCases <;> simp
+  rw [h, isUnimodularList_ofFn_col_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ submatrix_mem_unimodularFrames h (Equiv.injective _)⟩
+  simpa using submatrix_mem_unimodularFrames h (finSumFinEquiv (m := p) (n := q)).injective
 
 omit [DecidableEq n] in
 /-- Row frames are the column frames over the opposite ring: a matrix over `Rᵐᵒᵖ` is a unimodular

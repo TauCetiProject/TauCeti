@@ -244,6 +244,7 @@ theorem fixedPointMap_def (f : H →* G) (x : X) (hx : f.range ≤ stabilizer G 
 theorem fixedPointMap_subtype (x : X) (n : ℕ) :
     fixedPointMap k (stabilizer G x).subtype x (Subgroup.range_subtype _).le n =
       map (stabilizer G x).subtype (stabilizerSingleHom k G x) n := by
+  -- `codRestrict` only changes the proof component of an element of the stabilizer
   have hid : (stabilizer G x).subtype.codRestrict (stabilizer G x) (fun h ↦ h.property) =
       MonoidHom.id _ := MonoidHom.ext fun _ ↦ rfl
   have h : map ((stabilizer G x).subtype.codRestrict (stabilizer G x) fun h ↦ h.property)
@@ -351,6 +352,8 @@ theorem mono_map_stabilizerSingleHom (x : X) (n : ℕ) :
   have : IsSplitMono F := isSplitMono_toRepRes_orbitInclusion k x
   let i := mapIso (A := Rep.trivial k (stabilizer G x') k) (B := Rep.trivial k (stabilizer G x) k)
     (MulEquiv.subgroupCongr h.symm) (LinearEquiv.refl k k) (fun _ ↦ by ext; simp) n
+  -- the two homomorphisms of groups agree by definition, and the last `rfl` unfolds the coefficient
+  -- map of `mapIso`, which is the identity of `k`
   have hi : map (Subgroup.inclusion h.ge) (isIntertwiningMap_trivial k _).toRes n = i.hom :=
     map_congr rfl (by ext; simp; rfl) n
   have hm := mono_comp (map (stabilizer G x').subtype (stabilizerSingleHom k G x') n)

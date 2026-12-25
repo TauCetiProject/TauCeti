@@ -48,6 +48,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
 * `MonoidHom.resFunctor_id`: restriction along the identity is the identity functor.
 * `Representation.isTrivial_comp`: the restriction of a trivial representation along a
   homomorphism of monoids is trivial; in particular `Rep.res f A` is trivial when `A` is.
+* `Rep.isTrivial_of_injective`: a representation embedded in the restriction of a trivial one is
+  trivial.
 * `Representation.invariants_le_invariants_comp`: an invariant vector remains invariant under
   restriction along any homomorphism of groups.
 * `Representation.isIntertwiningMap_conj`: the action of a group element intertwines the
@@ -203,6 +205,14 @@ theorem isIntertwiningMap_res_res {K : Type uK} {L : Type uL} [Monoid K] [Monoid
     (Rep.res f₁ (Rep.res f₂ N)).ρ.IsIntertwiningMap ((Rep.res g₂ N).ρ.comp g₁)
       (LinearMap.id : N.V →ₗ[R] N.V) :=
   ⟨fun k v ↦ congr(N.ρ ($hfg.symm k) v)⟩
+
+/-- A representation embedded in the restriction of a trivial one along a homomorphism of monoids is
+trivial. -/
+theorem isTrivial_of_injective {R : Type u} [Ring R] {A : Rep.{uV} R G} {B : Rep.{uV} R H}
+    [B.IsTrivial] {f : G →* H} (φ : A ⟶ Rep.res f B) (hφ : Function.Injective φ.hom) :
+    A.IsTrivial :=
+  ⟨fun g ↦ LinearMap.ext fun a ↦ hφ ((Rep.hom_comm_apply φ g a).trans
+    (Representation.isTrivial_apply B.ρ (f g) (φ.hom a)))⟩
 
 end Rep
 

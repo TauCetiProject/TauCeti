@@ -214,12 +214,6 @@ theorem H1AddEquivOfIsTrivial_map {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.I
     simpa using H1AddEquivOfIsTrivial_single B (f h) (φ.hom a)
   | add t t' ht ht' => rw [map_add, map_add, map_add, ht, ht', map_add]
 
-/-- A representation embedded in the restriction of a trivial one is trivial. -/
-private theorem isTrivial_of_injective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
-    (φ : A ⟶ Rep.res f B) (hφ : Function.Injective φ.hom) : A.IsTrivial :=
-  ⟨fun h ↦ LinearMap.ext fun a ↦ hφ ((Rep.hom_comm_apply φ h a).trans
-    (Representation.isTrivial_apply B.ρ (f h) (φ.hom a)))⟩
-
 /-- With trivial coefficients, a homomorphism inducing a surjection on abelianizations and a
 surjective coefficient map induce a surjection on first homology. -/
 theorem epi_map_one_of_surjective {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.IsTrivial]
@@ -238,7 +232,7 @@ would not be enough, since it need not survive tensoring with the coefficients. 
 theorem mono_map_one_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
     (φ : A ⟶ Rep.res f B) (hf : Function.Bijective (Group.Abelianization.map f))
     (hφ : Function.Bijective φ.hom) : Mono (map f φ 1) := by
-  have := isTrivial_of_injective f φ hφ.injective
+  have := Rep.isTrivial_of_injective φ hφ.injective
   refine (ModuleCat.mono_iff_injective _).2 fun x y h ↦ (H1AddEquivOfIsTrivial A).injective ?_
   let e := TensorProduct.congr
     (LinearEquiv.ofBijective (AddMonoidHom.toIntLinearMap
@@ -251,7 +245,7 @@ theorem mono_map_one_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
 degree zero, for every homomorphism of groups. -/
 theorem isIso_map_zero_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
     (φ : A ⟶ Rep.res f B) (hφ : Function.Bijective φ.hom) : IsIso (map f φ 0) := by
-  have := isTrivial_of_injective f φ hφ.injective
+  have := Rep.isTrivial_of_injective φ hφ.injective
   have : IsIso φ.toModuleCatHom := (ConcreteCategory.isIso_iff_bijective _).2 hφ
   have h := H0π_comp_map f φ
   rw [← H0IsoOfIsTrivial_inv_eq_π, ← H0IsoOfIsTrivial_inv_eq_π, Iso.inv_comp_eq] at h

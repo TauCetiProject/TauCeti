@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 
 /-!

@@ -18,18 +18,18 @@ import TauCeti.LinearAlgebra.Unimodular.List.Acyclic
 Let `R` be a ring, `ι` a finite set of coordinates and `P`, `Q` subsets of `ι`. The group `G^(P,Q)`
 (`TauCeti.columnRowFixingSubgroup`) consists of the matrices in `GL ι R` fixing the columns `e_j`,
 `j ∈ P`, and the rows `e_i*`, `i ∈ Q`. This file studies the complex of unimodular frames through
-which van der Kallen computes its homology. For a base coordinate `a ∉ P` it consists of the frames
+which van der Kallen computes its homology. For a base coordinate `a` it consists of the frames
 which complete the columns `e_i`, `i ∈ P \ Q`, to a frame, and whose vectors have the same
 coordinates as `e_a` in `Q`. Two cases matter:
 
-* the **linear** case `P = Q`, of the frames of the free module on the coordinates
-  outside `Q`;
+* the **linear** case `a ∉ Q \ P`, of frames whose vectors vanish on `Q`; for `P = Q` these are the
+  frames of the free module on the coordinates outside `Q`;
 * the **affine** case `a ∈ Q \ P`, of frames whose vectors have coordinate `1` in `a`.
 
 Over a ring of Bass stable range at most `r` (`TauCeti.HasStableRangeLE R r`), with
 `N = |(P ∪ Q)ᶜ|` free coordinates, the complex is exact in the degrees `p` with `p + r ≤ N`, and
-`G^(P,Q)` acts transitively on the frames with `p` columns for `p + r ≤ N` in the linear case and
-for `p + r ≤ N + 1` in the affine case.
+`G^(P,Q)` acts transitively on the frames with `p` columns for `p + r ≤ N`, and in the affine case
+for `p + r ≤ N + 1`. The transporters may be taken in the elementary subgroup.
 
 In both cases the frames `(e_(c 0), e_(c 0) + e_(c 1), …, e_(c 0) + e_(c (p-1)))`, for `c 0 = a` and
 `c 1, c 2, …` distinct free coordinates, serve as standard frames. The stabiliser of such a frame is
@@ -38,9 +38,8 @@ one column less, and its other faces are translates of the last one by elements 
 the matrices supported on the remaining coordinates. In the homology of the complex, all the faces
 of a standard frame therefore induce the same map.
 
-The case `P = ∅`, `Q = {a}` is the system `TauCeti.rowFixingAffineFrameSystem` of
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Affine`, where the transporters are
-moreover elementary matrices.
+The case `P = ∅`, `Q = {a}` is that of the affine frames, those of `TauCeti.affineFrameSystem`, with
+the action of the whole group fixing the row `a`, translations included.
 
 ## Main definitions
 
@@ -51,10 +50,14 @@ moreover elementary matrices.
 
 * `TauCeti.HasStableRangeLE.columnRowFixingFrameSystem_chainComplex_exactAt`: exactness.
 * `TauCeti.HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem`,
-  `TauCeti.HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem_succ`: transitivity in the
-  linear and in the affine case.
-* `TauCeti.mem_stabilizer_columnRowFixingFrameSystem_iff`: the stabiliser of a based frame.
-* `TauCeti.exists_face_eq_smul_face_last`: the faces of a frame are translates of its last face.
+  `TauCeti.HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem_succ_of_mem_sdiff`:
+  transitivity, and its larger range in the affine case.
+* `TauCeti.HasStableRangeLE.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem`,
+  and its form with the suffix `_succ_of_mem_sdiff`: the same with elementary transporters.
+* `TauCeti.mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame`: the stabiliser of a
+  based frame.
+* `TauCeti.exists_columnRowFixingFrameSystem_face_eq_smul_face_last`: the faces of a frame are
+  translates of its last face.
 
 ## References
 
@@ -169,19 +172,13 @@ theorem HasStableRangeLE.columnRowFixingFrameSystem_chainComplex_exactAt
     · obtain ⟨t, rfl⟩ := hfPQ i hi
       exact h t
     · exact Subtype.property _
-  have h₁ : Fin.append A.col ((1 : Matrix ι ι R).submatrix id f).col =
-      ((fromCols A ((1 : Matrix ι ι R).submatrix id f)).submatrix id finSumFinEquiv.symm).col := by
-    ext j i
-    cases j using Fin.addCases <;> simp
-  have h₂ : List.ofFn (Fin.append A.col ((1 : Matrix ι ι R).submatrix id f).col) ∈
+  have h₁ : List.ofFn (Fin.append A.col ((1 : Matrix ι ι R).submatrix id f).col) ∈
       {l | IsUnimodularList Rᵐᵒᵖ l} ↔ ∃ B : Matrix (Fin s) ι R, B * A = 1 ∧
         ∀ j, ∀ i ∈ P \ Q, B j i = 0 := by
     simp only [← hf']
-    rw [Set.mem_ofPred_eq, h₁, isUnimodularList_ofFn_col_iff,
-      ← fromCols_submatrix_one_mem_unimodularFrames_iff hf]
-    refine ⟨fun h ↦ ?_, fun h ↦ submatrix_mem_unimodularFrames h (Equiv.injective _)⟩
-    simpa using submatrix_mem_unimodularFrames h (finSumFinEquiv (m := s)).injective
-  refine (and_congr_right' h₂).trans (and_comm.trans ?_)
+    rw [Set.mem_ofPred_eq, isUnimodularList_ofFn_append_col_iff,
+      fromCols_submatrix_one_mem_unimodularFrames_iff hf]
+  refine (and_congr_right' h₁).trans (and_comm.trans ?_)
   have hA : (∀ v ∈ List.ofFn A.col, v ∈ {v : ι → R | ∀ i : ↥Q, v (e (.inr i)) =
       Pᶜ.indicator ((1 : Matrix ι ι R).col a) i}) ↔
         ∀ i ∈ Q, ∀ j, A i j = Pᶜ.indicator ((1 : Matrix ι ι R).col a) i := by
@@ -229,9 +226,10 @@ theorem exists_mul_basedFrame_eq_one {c : ℕ → ι} (hc : Set.InjOn c (Set.Iio
   let b : Fin (p + 1) → ι → R := Fin.cons (Pi.single (c 0) 1 - ∑ l : Fin p, Pi.single (c (l + 1)) 1)
     fun l ↦ Pi.single (c (l + 1)) 1
   refine ⟨of b, ?_, fun j i hi ↦ ?_⟩
-  · ext i j
-    rw [Matrix.mul_apply']
-    change b i ⬝ᵥ (fun x ↦ basedFrame R c (p + 1) x j) = _
+  · -- the rows of the matrix `of b` are the vectors `b i`
+    have hb (i) : of b i = b i := rfl
+    ext i j
+    rw [Matrix.mul_apply', hb]
     cases i using Fin.cases <;> cases j using Fin.cases <;>
       simp only [b, Fin.cons_zero, Fin.cons_succ, sub_dotProduct, sum_dotProduct,
         single_one_dotProduct, basedFrame_apply] <;>
@@ -240,13 +238,13 @@ theorem exists_mul_basedFrame_eq_one {c : ℕ → ι} (hc : Set.InjOn c (Set.Iio
     have h (l : Fin p) : i ≠ c (l + 1) := hi _ (by simp)
     cases j using Fin.cases <;> simp [b, h0, h]
 
-/-- A matrix fixes the columns of the based frame on `c` exactly when it fixes the standard columns
-`e_(c j)`. -/
-theorem mul_basedFrame_eq_self_iff {c : ℕ → ι} {g : GL ι R} :
-    (g : Matrix ι ι R) * basedFrame R c p = basedFrame R c p ↔
-      ∀ j < p, ∀ i, (g : Matrix ι ι R) i (c j) = (1 : Matrix ι ι R) i (c j) := by
-  have h (i : ι) (j : Fin p) : ((g : Matrix ι ι R) * basedFrame R c p) i j =
-      (g : Matrix ι ι R) i (c 0) + if (j : ℕ) = 0 then 0 else (g : Matrix ι ι R) i (c j) := by
+/-- A matrix, invertible or not, fixes the columns of the based frame on `c` exactly when it fixes
+the standard columns `e_(c j)`. -/
+theorem mul_basedFrame_eq_self_iff {c : ℕ → ι} {M : Matrix ι ι R} :
+    M * basedFrame R c p = basedFrame R c p ↔
+      ∀ j < p, ∀ i, M i (c j) = (1 : Matrix ι ι R) i (c j) := by
+  have h (i : ι) (j : Fin p) : (M * basedFrame R c p) i j =
+      M i (c 0) + if (j : ℕ) = 0 then 0 else M i (c j) := by
     split_ifs with hj <;> simp [Matrix.mul_apply, basedFrame_apply, hj,
       mul_add, Finset.sum_add_distrib, Pi.single_apply]
   have h1 (i l : ι) : (Pi.single l 1 : ι → R) i = (1 : Matrix ι ι R) i l := by
@@ -262,7 +260,7 @@ theorem mul_basedFrame_eq_self_iff {c : ℕ → ι} {g : GL ι R} :
 
 /-- The based frame on `c` is one of the frames on which `G^(P,Q)` acts, when `c 0 ∉ P` and the
 other coordinates `c j` are free. -/
-theorem basedFrame_mem_carrier {c : ℕ → ι} (hc : Set.InjOn c (Set.Iio p))
+theorem basedFrame_mem_columnRowFixingFrameSystem_carrier {c : ℕ → ι} (hc : Set.InjOn c (Set.Iio p))
     (hP : ∀ j < p, c j ∉ P) (hQ : ∀ j < p, j ≠ 0 → c j ∉ Q) :
     basedFrame R c p ∈ (columnRowFixingFrameSystem R P Q (c 0)).carrier p := by
   obtain ⟨B, hB, hBc⟩ := exists_mul_basedFrame_eq_one (R := R) hc
@@ -276,7 +274,7 @@ theorem basedFrame_mem_carrier {c : ℕ → ι} (hc : Set.InjOn c (Set.Iio p))
   · rw [h1, Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi (hQ j j.isLt hj)), add_zero]
 
 /-- The stabiliser in `G^(P,Q)` of the based frame on `c` is `G^(P ∪ {c 0, …, c (p - 1)}, Q)`. -/
-theorem mem_stabilizer_columnRowFixingFrameSystem_iff
+theorem mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame
     {x : (columnRowFixingFrameSystem R P Q a).carrier p} {c : ℕ → ι}
     (hx : (x : Matrix ι (Fin p) R) = basedFrame R c p)
     {g : columnRowFixingSubgroup R P Q} :
@@ -292,17 +290,18 @@ theorem mem_stabilizer_columnRowFixingFrameSystem_iff
 
 /-! ### Transitivity -/
 
-/-- A family of frames is a single orbit when every member is moved to the same matrix. -/
-private theorem isPretransitive_of_forall_exists_coe_smul_eq (M : Matrix ι (Fin p) R)
+/-- If elementary matrices in `G^(P,Q)` move all the frames with `p` columns to the same matrix,
+they act transitively on them. -/
+private theorem exists_elementarySubgroup_smul_eq_of_forall (M : Matrix ι (Fin p) R)
     (h : ∀ A : (columnRowFixingFrameSystem R P Q a).carrier p,
-      ∃ g : columnRowFixingSubgroup R P Q,
-        ((g • A : (columnRowFixingFrameSystem R P Q a).carrier p) : Matrix ι (Fin p) R) = M) :
-    MulAction.IsPretransitive (columnRowFixingSubgroup R P Q)
-      ((columnRowFixingFrameSystem R P Q a).carrier p) := by
-  refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨g, hg⟩ := h x
-  obtain ⟨g', hg'⟩ := h y
-  exact ⟨g'⁻¹ * g, by rw [mul_smul, inv_smul_eq_iff]; exact Subtype.ext (hg.trans hg'.symm)⟩
+      ∃ g : columnRowFixingSubgroup R P Q, (g : GL ι R) ∈ elementarySubgroup ι R ∧
+        ((g • A : (columnRowFixingFrameSystem R P Q a).carrier p) : Matrix ι (Fin p) R) = M)
+    (A A' : (columnRowFixingFrameSystem R P Q a).carrier p) :
+    ∃ g : columnRowFixingSubgroup R P Q, (g : GL ι R) ∈ elementarySubgroup ι R ∧ g • A = A' := by
+  obtain ⟨g, hg, h₁⟩ := h A
+  obtain ⟨g', hg', h₂⟩ := h A'
+  exact ⟨g'⁻¹ * g, mul_mem (inv_mem hg') hg, by
+    rw [mul_smul, inv_smul_eq_iff]; exact Subtype.ext (h₁.trans h₂.symm)⟩
 
 omit [DecidableEq ι] in
 /-- The two forms of the bound on the number `p` of columns used below: there are `p` distinct
@@ -316,26 +315,11 @@ private theorem nonempty_embedding_compl {S : Set ι} (hp : p + r ≤ Sᶜ.ncard
   rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   omega
 
-/-- **Transitivity, linear case.** Over a ring of Bass stable range at most `r`, the square group
-`G^(Q,Q)` acts transitively on its frames with `p` columns, as soon as `p + r ≤ |Qᶜ|`. -/
-theorem HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem
-    (hR : HasStableRangeLE R r) (hp : p + r ≤ Qᶜ.ncard) :
-    MulAction.IsPretransitive (columnRowFixingSubgroup R Q Q)
-      ((columnRowFixingFrameSystem R Q Q a).carrier p) := by
-  obtain ⟨⟨f⟩, hcard⟩ := nonempty_embedding_compl hp
-  refine isPretransitive_of_forall_exists_coe_smul_eq
-    ((1 : Matrix ι ι R).submatrix id fun j ↦ (f j : ι)) fun ⟨A, ⟨B, hBA, hB⟩, hA⟩ ↦ ?_
-  obtain ⟨g, hg, h⟩ := hR.exists_mem_inf_columnRowFixingSubgroup_mul_eq_submatrix_one
-    (subset_rfl (a := Q)) (Subtype.val_injective.comp f.injective) (fun j ↦ (f j).property)
-    hcard hBA hB fun q hq j ↦ by
-      rw [hA q hq, Set.indicator_of_notMem (Set.notMem_compl_iff.2 hq)]
-  exact ⟨⟨g, hg.2⟩, h⟩
-
 /-- In the affine case `a ∈ Q \ P`, the translation `1 - (v - e_a) e_a*` in `G^(P,Q)` moves the
-first column `v` of a frame to `e_a`. -/
-private theorem exists_smul_col_zero_eq (ha : a ∈ Q \ P)
-    (A : (columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :
-    ∃ g : columnRowFixingSubgroup R P Q, ∀ i,
+first column `v` of a frame to `e_a`. It is elementary, as a unipotent matrix of rank one. -/
+private theorem exists_smul_col_zero_eq (hR : HasStableRangeLE R r) (hr : r + 1 ≤ Fintype.card ι)
+    (ha : a ∈ Q \ P) (A : (columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :
+    ∃ g : columnRowFixingSubgroup R P Q, (g : GL ι R) ∈ elementarySubgroup ι R ∧ ∀ i,
       ((g • A : (columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :
         Matrix ι (Fin (p + 1)) R) i 0 = (1 : Matrix ι ι R) i a := by
   obtain ⟨A, hA'⟩ := A
@@ -343,13 +327,15 @@ private theorem exists_smul_col_zero_eq (ha : a ∈ Q \ P)
     (hA'.2 i hi j).trans (indicator_compl_col_one ha.2 i)
   let u : ι → R := fun i ↦ A i 0 - (1 : Matrix ι ι R) i a
   have hu (i) (hi : i ∈ Q) : u i = 0 := by simp [u, hA i hi]
-  let h : GL ι R := oneSubVecMulVecGL (-1) u (Pi.single a 1) (by simp [hu a ha.1])
-  have hh : h ∈ columnRowFixingSubgroup R P Q := mem_columnRowFixingSubgroup_iff.2
-    ⟨fun j hj i ↦ by simp [h, vecMulVec_apply, ne_of_mem_of_not_mem hj ha.2],
-      fun i hi j ↦ by simp [h, vecMulVec_apply, hu i hi]⟩
-  refine ⟨⟨h, hh⟩, fun i ↦ ?_⟩
+  refine ⟨⟨oneSubVecMulVecGL (-1) u (Pi.single a 1) (by simp [hu a ha.1]),
+    oneSubVecMulVecGL_mem_columnRowFixingSubgroup _ hu fun j hj ↦
+      Pi.single_eq_of_ne (ne_of_mem_of_not_mem hj ha.2) _⟩,
+    hR.oneSubVecMulVecGL_mem_elementarySubgroup hr
+      (TauCeti.Module.isUnimodular_pi_iff.2 ⟨Pi.single a 1, by simp [Pi.single_apply]⟩)
+      (by simp [hu a ha.1]),
+    fun i ↦ ?_⟩
   have h0 : A a 0 = 1 := by simp [hA a ha.1]
-  simp [h, Matrix.sub_mul, vecMulVec_mul, vecMulVec_apply, h0, u]
+  simp [Matrix.sub_mul, vecMulVec_mul, vecMulVec_apply, h0, u]
 
 /-- The differences of the columns of a frame `A` with its first column have a left inverse whose
 columns indexed by `P ∪ Q` vanish: rows of a left inverse of `A`, with the columns indexed by `Q`
@@ -358,42 +344,39 @@ private theorem exists_mul_sub_col_zero_eq_one {A : Matrix ι (Fin (p + 1)) R}
     (hA : A ∈ (columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :
     ∃ B : Matrix (Fin p) ι R, B * of (fun i (j : Fin p) ↦ A i j.succ - A i 0) = 1 ∧
       ∀ j, ∀ i ∈ P ∪ Q, B j i = 0 := by
-  classical
   obtain ⟨⟨B, hBA, hB⟩, hAQ⟩ := hA
   have hBA' (i j) : ∑ x, B i x * A x j = (1 : Matrix (Fin (p + 1)) (Fin (p + 1)) R) i j := by
     rw [← hBA, Matrix.mul_apply]
-  refine ⟨of fun j i ↦ if i ∈ Q then 0 else B j.succ i, ?_, fun j i hi ↦ ?_⟩
+  refine (exists_mul_eq_one_diff_iff (P := P ∪ Q) (Q := Q) fun i hi j ↦ ?_).1
+    ⟨B.submatrix Fin.succ id, ?_, fun j i hi ↦ hB _ i (hi.1.resolve_right hi.2)⟩
+  · rw [of_apply, hAQ i hi.2, hAQ i hi.2, sub_self]
   · ext j l
-    have h (x : ι) : (if x ∈ Q then 0 else B j.succ x) * (A x l.succ - A x 0) =
-        B j.succ x * A x l.succ - B j.succ x * A x 0 := by
-      split_ifs with hx
-      · rw [zero_mul, hAQ x hx, hAQ x hx, sub_self]
-      · rw [mul_sub]
-    simp [Matrix.mul_apply, h, hBA', Matrix.one_apply, -ite_mul]
-  · by_cases hiQ : i ∈ Q
-    · simp [hiQ]
-    · simp [hiQ, hB _ i (hi.resolve_right hiQ)]
+    simp [Matrix.mul_apply, mul_sub, Finset.sum_sub_distrib, hBA', Matrix.one_apply]
 
-/-- **Transitivity, affine case.** Over a ring of Bass stable range at most `r`, the group `G^(P,Q)`
-acts transitively on its frames with `p + 1` columns based at a coordinate `a ∈ Q \ P`, as soon as
-`p + r ≤ |(P ∪ Q)ᶜ|`. Compared with the linear case the frames may be longer by one column, which a
-translation moves to `e_a`. -/
-theorem HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem_succ
-    (hR : HasStableRangeLE R r) (ha : a ∈ Q \ P) (hp : p + r ≤ (P ∪ Q)ᶜ.ncard) :
-    MulAction.IsPretransitive (columnRowFixingSubgroup R P Q)
-      ((columnRowFixingFrameSystem R P Q a).carrier (p + 1)) := by
+/-- **Transitivity, affine case, with elementary transporters.** Over a ring of Bass stable range at
+most `r`, any two frames with `p + 1` columns based at a coordinate `a ∈ Q \ P` are exchanged by an
+elementary matrix in `G^(P,Q)`, as soon as `p + r ≤ |(P ∪ Q)ᶜ|`. The frames may be longer by one
+column than in the general case, since a translation moves the first column to `e_a`. -/
+theorem
+    HasStableRangeLE.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem_succ_of_mem_sdiff
+    (hR : HasStableRangeLE R r) (ha : a ∈ Q \ P) (hp : p + r ≤ (P ∪ Q)ᶜ.ncard)
+    (A A' : (columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :
+    ∃ g : columnRowFixingSubgroup R P Q, (g : GL ι R) ∈ elementarySubgroup ι R ∧ g • A = A' := by
   obtain ⟨⟨f⟩, hcard⟩ := nonempty_embedding_compl hp
-  refine isPretransitive_of_forall_exists_coe_smul_eq (of fun i ↦ vecCons ((1 : Matrix ι ι R) i a)
-    fun j ↦ (1 : Matrix ι ι R) i a + (1 : Matrix ι ι R) i (f j)) fun A ↦ ?_
-  obtain ⟨g₀, hg₀⟩ := exists_smul_col_zero_eq ha A
+  have hPQ : 0 < (P ∪ Q).ncard := (Set.ncard_pos (Set.toFinite _)).2 ⟨a, .inr ha.1⟩
+  refine exists_elementarySubgroup_smul_eq_of_forall
+    (of fun i ↦ vecCons ((1 : Matrix ι ι R) i a)
+      fun j ↦ (1 : Matrix ι ι R) i a + (1 : Matrix ι ι R) i (f j)) (fun A ↦ ?_) A A'
+  obtain ⟨g₀, hg₀E, hg₀⟩ := exists_smul_col_zero_eq hR (by omega) ha A
   obtain ⟨A', hA'⟩ : ∃ A', A' = g₀ • A := ⟨_, rfl⟩
   rw [← hA'] at hg₀
-  -- the differences with the first column `e_a` vanish on `Q`, so the linear case applies to them
+  -- the differences with the first column `e_a` vanish on `Q`, as in the case `a ∉ Q \ P`
   obtain ⟨B, hBC, hB⟩ := exists_mul_sub_col_zero_eq_one A'.property
   obtain ⟨g, hg, h⟩ := hR.exists_mem_inf_columnRowFixingSubgroup_mul_eq_submatrix_one
     (Set.subset_union_right (s := P) (t := Q)) (Subtype.val_injective.comp f.injective)
     (fun j ↦ (f j).property) hcard hBC hB fun q hq j ↦ by simp [A'.property.2 q hq]
-  refine ⟨⟨g, columnRowFixingSubgroup_le Set.subset_union_left subset_rfl hg.2⟩ * g₀, ?_⟩
+  refine ⟨⟨g, columnRowFixingSubgroup_le Set.subset_union_left subset_rfl hg.2⟩ * g₀,
+    mul_mem hg.1 hg₀E, ?_⟩
   rw [mul_smul, ← hA']
   have h0 (i) : ∑ x, (g : Matrix ι ι R) i x * A'.val x 0 = (1 : Matrix ι ι R) i a := by
     simp [hg₀, Matrix.one_apply, (mem_columnRowFixingSubgroup_iff.1 hg.2).1 a (.inr ha.1)]
@@ -406,6 +389,57 @@ theorem HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem_succ
     simp only [Matrix.mul_apply, of_apply, mul_sub, Finset.sum_sub_distrib, h0, submatrix_apply,
       sub_eq_iff_eq_add'] at this
     exact this
+
+/-- **Transitivity, with elementary transporters.** Over a ring of Bass stable range at most `r`,
+any two of the frames with `p` columns on which `G^(P,Q)` acts, based at any coordinate `a`, are
+exchanged by an elementary matrix in `G^(P,Q)`, as soon as `p + r ≤ |(P ∪ Q)ᶜ|`. -/
+theorem HasStableRangeLE.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem
+    (hR : HasStableRangeLE R r) (hp : p + r ≤ (P ∪ Q)ᶜ.ncard)
+    (A A' : (columnRowFixingFrameSystem R P Q a).carrier p) :
+    ∃ g : columnRowFixingSubgroup R P Q, (g : GL ι R) ∈ elementarySubgroup ι R ∧ g • A = A' := by
+  by_cases ha : a ∈ Q \ P
+  · cases p with
+    | zero => exact ⟨1, one_mem _, Subtype.ext (Subsingleton.elim _ _)⟩
+    | succ p =>
+      exact hR.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem_succ_of_mem_sdiff
+        ha (by omega) A A'
+  -- if `a ∉ Q \ P`, the frames lie in the submodule of the vectors vanishing on `Q`
+  obtain ⟨⟨f⟩, hcard⟩ := nonempty_embedding_compl hp
+  refine exists_elementarySubgroup_smul_eq_of_forall
+    ((1 : Matrix ι ι R).submatrix id fun j ↦ (f j : ι)) (fun ⟨A, ⟨B, hBA, hB⟩, hA⟩ ↦ ?_) A A'
+  have hAQ (q) (hq : q ∈ Q) (j) : A q j = 0 := by
+    rw [hA q hq]
+    by_cases hqP : q ∈ P
+    · exact Set.indicator_of_notMem (Set.notMem_compl_iff.2 hqP) _
+    · rw [Set.indicator_of_mem hqP, col_apply,
+        Matrix.one_apply_ne (ne_of_mem_of_not_mem (show q ∈ Q \ P from ⟨hq, hqP⟩) ha)]
+  obtain ⟨B', hBA', hB'⟩ := (exists_mul_eq_one_diff_iff (P := P ∪ Q) (Q := Q)
+    fun i hi j ↦ hAQ i hi.2 j).1 ⟨B, hBA, fun j i hi ↦ hB j i (hi.1.resolve_right hi.2)⟩
+  obtain ⟨g, hg, h⟩ := hR.exists_mem_inf_columnRowFixingSubgroup_mul_eq_submatrix_one
+    (Set.subset_union_right (s := P) (t := Q)) (Subtype.val_injective.comp f.injective)
+    (fun j ↦ (f j).property) hcard hBA' hB' hAQ
+  exact ⟨⟨g, columnRowFixingSubgroup_le Set.subset_union_left subset_rfl hg.2⟩, hg.1, h⟩
+
+/-- **Transitivity.** Over a ring of Bass stable range at most `r`, the group `G^(P,Q)` acts
+transitively on its frames with `p` columns, based at any coordinate `a`, as soon as
+`p + r ≤ |(P ∪ Q)ᶜ|`. -/
+theorem HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem
+    (hR : HasStableRangeLE R r) (hp : p + r ≤ (P ∪ Q)ᶜ.ncard) :
+    MulAction.IsPretransitive (columnRowFixingSubgroup R P Q)
+      ((columnRowFixingFrameSystem R P Q a).carrier p) :=
+  ⟨fun A A' ↦ (hR.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem hp A A').imp
+    fun _ ↦ And.right⟩
+
+/-- **Transitivity, affine case.** Over a ring of Bass stable range at most `r`, the group `G^(P,Q)`
+acts transitively on its frames with `p + 1` columns based at a coordinate `a ∈ Q \ P`, as soon as
+`p + r ≤ |(P ∪ Q)ᶜ|`: the frames may be longer by one column than in the general case. -/
+theorem HasStableRangeLE.isPretransitive_columnRowFixingFrameSystem_succ_of_mem_sdiff
+    (hR : HasStableRangeLE R r) (ha : a ∈ Q \ P) (hp : p + r ≤ (P ∪ Q)ᶜ.ncard) :
+    MulAction.IsPretransitive (columnRowFixingSubgroup R P Q)
+      ((columnRowFixingFrameSystem R P Q a).carrier (p + 1)) :=
+  ⟨fun A A' ↦
+    (hR.exists_elementarySubgroup_smul_eq_columnRowFixingFrameSystem_succ_of_mem_sdiff
+      ha hp A A').imp fun _ ↦ And.right⟩
 
 /-! ### The faces of a frame -/
 
@@ -455,20 +489,18 @@ private theorem exists_face_castSucc_eq_smul_face_succ
       (1 : Matrix (Fin (p + 1)) (Fin (p + 1)) R) i j := by
     rw [← hBA, Matrix.mul_apply, dotProduct]
   have hA := A.property.2
-  let u : ι → R := fun x ↦ A.val x i.succ - A.val x i.castSucc
+  let u : ι → R := (fun x ↦ A.val x i.succ) - fun x ↦ A.val x i.castSucc
   let w : ι → R := B i.succ - B i.castSucc
   have hne : i.castSucc ≠ i.succ := Fin.castSucc_lt_succ.ne
   have hwA (j) : w ⬝ᵥ (fun x ↦ A.val x j) = (1 : Matrix (Fin (p + 1)) (Fin (p + 1)) R) i.succ j -
       (1 : Matrix (Fin (p + 1)) (Fin (p + 1)) R) i.castSucc j := by
     rw [sub_dotProduct, hBA', hBA']
   have hwu : w ⬝ᵥ u = ((1 : Rˣ) : R) + 1 := by
-    have : u = (fun x ↦ A.val x i.succ) - fun x ↦ A.val x i.castSucc := rfl
-    rw [this, dotProduct_sub, hwA, hwA]
+    rw [dotProduct_sub, hwA, hwA]
     simp [hne, hne.symm]
   let s : GL ι R := oneSubVecMulVecGL 1 u w hwu
-  have hs : s ∈ columnRowFixingSubgroup R P Q := mem_columnRowFixingSubgroup_iff.2
-    ⟨fun j hj i ↦ by simp [s, w, vecMulVec_apply, hB _ j hj],
-      fun i hi j ↦ by simp [s, u, vecMulVec_apply, hA i hi]⟩
+  have hs : s ∈ columnRowFixingSubgroup R P Q := oneSubVecMulVecGL_mem_columnRowFixingSubgroup _
+    (fun i hi ↦ by simp [u, hA i hi]) fun j hj ↦ by simp [w, hB _ j hj]
   refine ⟨⟨s, hs⟩, ?_, fun g hgA hBg ↦ ?_⟩
   · refine Subtype.ext (Matrix.ext fun x j ↦ ?_)
     have hsA (j) : ((s : Matrix ι ι R) * A.val) x j = A.val x j - u x *
@@ -485,7 +517,7 @@ private theorem exists_face_castSucc_eq_smul_face_succ
       have H (j : Fin (p + 1)) :
           ((g : GL ι R) : Matrix ι ι R) *ᵥ (fun x ↦ A.val x j) = fun x ↦ A.val x j :=
         funext fun x ↦ congrFun₂ hgA x j
-      exact (mulVec_sub _ _ _).trans (congrArg₂ _ (H _) (H _))
+      rw [mulVec_sub, H, H]
     have hwg : w ᵥ* ((g : GL ι R) : Matrix ι ι R) = w :=
       (sub_vecMul _ _ _).trans (congrArg₂ _ (congrFun hBg _) (congrFun hBg _))
     simp [s, Matrix.sub_mul, Matrix.mul_sub, vecMulVec_mul, mul_vecMulVec, hgu, hwg]
@@ -493,7 +525,7 @@ private theorem exists_face_castSucc_eq_smul_face_succ
 /-- **All faces of a frame are translates of its last face.** Let `A` be a frame with left inverse
 `B` vanishing on `P`. Every face of `A` is the translate of the last face by an element of `G^(P,Q)`
 commuting with all the elements that fix the columns of `A` and the rows of `B`. -/
-theorem exists_face_eq_smul_face_last
+theorem exists_columnRowFixingFrameSystem_face_eq_smul_face_last
     (A : (columnRowFixingFrameSystem R P Q a).carrier (p + 1))
     {B : Matrix (Fin (p + 1)) ι R} (hBA : B * (A : Matrix ι (Fin (p + 1)) R) = 1)
     (hB : ∀ j, ∀ i ∈ P, B j i = 0) (i : Fin (p + 1)) :
