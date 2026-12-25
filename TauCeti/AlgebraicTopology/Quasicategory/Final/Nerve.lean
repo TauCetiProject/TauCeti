@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
 import Mathlib.CategoryTheory.Adjunction.Comma
+import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 
 /-!
 # Finality for maps of nerves
@@ -58,6 +60,14 @@ theorem isFinal_nerveMap_iff (F : C ⥤ D) :
     obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective y
     have := h x
     exact IsWeaklyContractible.of_iso (F.nerveCommaIso x)
+
+/-- The opposite of a map of nerves is final exactly when the nerve of the opposite functor is. -/
+theorem isFinal_opFunctor_map_nerveMap_iff (F : C ⥤ D) :
+    SSet.IsFinal (opFunctor.map (nerveMap F)) ↔ SSet.IsFinal (nerveMap F.op) := by
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms
+      (MorphismProperty.rlp_of_isIso _ (nerve.opIso C).hom),
+    ← nerve.opIso_hom_naturality,
+    isFinal_postcomp_iff_of_rlp_monomorphisms (MorphismProperty.rlp_of_isIso _ _)]
 
 /-- The nerve of a right adjoint is final. Its structured arrow categories admit initial
 objects, given by components of the unit. -/

@@ -34,43 +34,6 @@ open CategoryTheory Simplicial
 
 namespace SSet
 
-/-- An edge whose underlying simplex is constant is an equivalence. -/
-private lemma Edge.isEquivalence_of_edge_eq_const {X : SSet.{u}} {x y : X _⦋0⦌} (e : Edge x y)
-    (z : X _⦋0⦌) (he : e.edge = yonedaEquiv (const z : Δ[1] ⟶ X)) : e.IsEquivalence := by
-  have hz : yonedaEquiv (const z : Δ[1] ⟶ X) = (Edge.id z).edge := by
-    simp [σ_zero_eq_yonedaEquiv_const]
-  rw [hz] at he
-  obtain rfl : x = z := by rw [← e.src_eq, he, (Edge.id z).src_eq]
-  obtain rfl : y = x := by rw [← e.tgt_eq, he, (Edge.id x).tgt_eq]
-  rw [Edge.ext he]
-  exact isEquivalence_id _
-
-namespace coslice
-
-variable {B : SSet.{u}} (b : B _⦋0⦌)
-
-/-- The vertex of the coslice `B_{b/}` given by the degenerate edge at `b`. -/
-private noncomputable def idVertex : (coslice (const b : Δ[0] ⟶ B)) _⦋0⦌ :=
-  objEquiv.symm ⟨const b, by simp⟩
-
-private lemma objEquiv_idVertex : (objEquiv (idVertex b)).val = const b := by
-  simp [idVertex]
-
-private lemma homEquiv_const_idVertex :
-    (homEquiv (const (idVertex b) : Δ[0] ⟶ coslice (const b : Δ[0] ⟶ B))).val = const b := by
-  have h : (homEquiv (yonedaEquiv.symm (idVertex b))).val = const b :=
-    (congrArg Subtype.val (objEquiv_apply (idVertex b))).symm.trans (objEquiv_idVertex b)
-  rwa [yonedaEquiv_symm_zero] at h
-
-/-- The degenerate edge at `b` is an initial vertex of `B_{b/}`. -/
-private lemma isInitialVertex_idVertex [Quasicategory B] :
-    (coslice (const b : Δ[0] ⟶ B)).IsInitialVertex (idVertex b) := by
-  rw [← isColimit_iff, isColimit_iff_isEquivalence_edge _ (stdSimplex.obj₀Equiv.symm 0)]
-  refine Edge.isEquivalence_of_edge_eq_const _ b ?_
-  rw [edge_edge, objEquiv_idVertex, comp_const, comp_const]
-
-end coslice
-
 namespace comma
 
 variable {A B C : SSet.{u}} {i : A ⟶ B} {b : B _⦋0⦌} {F : A ⟶ C}
@@ -92,11 +55,17 @@ theorem isLimit_pointwiseCone_of_isFinal_op [Quasicategory B] [Quasicategory C]
   have hτ {Y : SSet.{u}} (f : Y ⟶ coslice (const b : Δ[0] ⟶ B)) :
       join.map (𝟙 Δ[0]) f ≫ τ = (coslice.homEquiv f).val := by
     rw [← coslice.homEquiv_comp_coe, Category.comp_id]
+  -- The identity of `b` is an initial vertex of `B_{b/}`, so `c` is a limit cone.
   have hc : slice.IsLimit _ c := by
-    rw [(coslice.isInitialVertex_idVertex b).isLimit_iff_isEquivalence_edge]
-    refine Edge.isEquivalence_of_edge_eq_const _ (G.app _ b) ?_
-    rw [slice.edge_edge, hcτ, reassoc_of% hτ, coslice.homEquiv_const_idVertex, const_comp,
-      comp_const]
+    obtain ⟨x, hx⟩ := coslice.exists_isColimit_const b
+    rw [((coslice.isColimit_iff _).1 hx).isLimit_iff_isEquivalence_edge]
+    have hxe := (coslice.isColimit_iff_isEquivalence_edge x (stdSimplex.obj₀Equiv.symm 0)).1 hx
+    refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (hxe.map G)
+    rw [Edge.map_edge, slice.edge_edge, coslice.edge_edge, hcτ, reassoc_of% hτ,
+      coslice.objEquiv_apply,
+      stdSimplex.isTerminalObj₀.hom_ext (const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 Δ[0]),
+      join.map_id, Category.id_comp, yonedaEquiv_symm_zero, ← Category.assoc]
+    simp only [yonedaEquiv_comp]
   have w : toCoslice i b ≫ (coslice.π (const b : Δ[0] ⟶ B) ≫ G) ≫ 𝟙 C = π i b ≫ F := by
     rw [Category.comp_id, ← (isPullback i b).w_assoc, h]
   have e : (slice.map (toCoslice i b) (𝟙 C) w).app _ c = pointwiseCone i b G h := by
