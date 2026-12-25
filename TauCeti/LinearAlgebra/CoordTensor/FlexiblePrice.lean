@@ -48,10 +48,11 @@ through the product formula.
 * `TauCeti.IsFlexiblePrice.entrySize_le`: the entry bound `e_v(T) ≤ F(T)`.
 * `TauCeti.IsFlexiblePrice.apply_of_coeff_eq_prod`: a simple tensor `⊗_s u_s` has the value
   `Σ_s log₂ max_i v(u_s(i))`.
-* `TauCeti.IsFlexiblePrice.apply_eq_entrySize`: a tensor with all legs at one site has the value
-  `e_v(T)`.
+* `TauCeti.IsFlexiblePrice.apply_eq_entrySize_of_subsingleton`: a tensor with all legs at one
+  site has the value `e_v(T)`.
 * `TauCeti.IsFlexiblePrice.mono_of_trivial`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
-  `TauCeti.IsFlexiblePrice.nonneg_of_trivial`, `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial`:
+  `TauCeti.IsFlexiblePrice.nonneg_of_trivial`,
+  `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial_of_subsingleton`:
   the case of the trivial absolute value.
 
 ## References
@@ -150,7 +151,7 @@ theorem apply_eq_of_coeff_eq_mul_prod (S : Finset X) (T : CoordTensor K S) {c : 
 theorem apply_of_coeff_eq_prod (S : Finset X) (T : CoordTensor K S) (u : ∀ s, Fin (T.dim s) → K)
     (hu : ∀ s, u s ≠ 0) (hT : ∀ x, T.coeff x = ∏ s, u s (x s)) :
     F S T = ((∑ s, Real.logb 2 (⨆ i, v (u s i)) : ℝ) : WithBot ℝ) := by
-  choose i hi0 hsup using fun s => v.exists_ne_zero_and_apply_eq_iSup (hu s)
+  choose i hi0 hsup using fun s => v.exists_ne_zero_and_apply_eq_ciSup (hu s)
   have hc : ∏ s, u s (i s) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun s _ => hi0 s
   have hiv (s : S) (j) : v (u s j) ≤ v (u s (i s)) :=
     hsup s ▸ Finite.le_ciSup (fun j => v (u s j)) j
@@ -162,7 +163,7 @@ theorem apply_of_coeff_eq_prod (S : Finset X) (T : CoordTensor K S) (u : ∀ s, 
 
 /-- A tensor with all legs at one site, that is a tensor on a set of at most one site, has the
 value `e_v(T) = log₂ max_x v(T_x)`. -/
-theorem apply_eq_entrySize (S : Finset X) [Subsingleton S] (T : CoordTensor K S) :
+theorem apply_eq_entrySize_of_subsingleton (S : Finset X) [Subsingleton S] (T : CoordTensor K S) :
     F S T = T.entrySize v := by
   by_cases hT : T.coeff = 0
   · rw [entrySize_of_coeff_eq_zero hT, hF.eq_bot_iff]
@@ -210,9 +211,9 @@ theorem nonneg_of_trivial (hF : IsFlexiblePrice AbsoluteValue.trivial F) {S : Fi
 omit hF in
 /-- For the trivial absolute value, a flexible price vanishes on nonzero tensors with all legs at
 one site. -/
-theorem apply_eq_zero_of_trivial (hF : IsFlexiblePrice AbsoluteValue.trivial F) {S : Finset X}
-    [Subsingleton S] {T : CoordTensor K S} (hT : T.coeff ≠ 0) : F S T = 0 :=
-  (hF.apply_eq_entrySize S T).trans (entrySize_trivial hT)
+theorem apply_eq_zero_of_trivial_of_subsingleton (hF : IsFlexiblePrice AbsoluteValue.trivial F)
+    {S : Finset X} [Subsingleton S] {T : CoordTensor K S} (hT : T.coeff ≠ 0) : F S T = 0 :=
+  (hF.apply_eq_entrySize_of_subsingleton S T).trans (entrySize_trivial hT)
 
 end Trivial
 

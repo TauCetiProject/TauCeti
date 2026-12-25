@@ -31,7 +31,7 @@ costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizi
 (`AbsoluteValue.exists_pos_forall_apply_div_le`).
 
 The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
-(`AbsoluteValue.exists_ne_zero_and_apply_eq_iSup`).
+(`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`).
 -/
 
 public section
@@ -127,7 +127,7 @@ theorem exists_pos_forall_apply_div_le {ρ T : Type*} [Finite ρ]
 
 /-- The largest absolute value of a member of a finite nonzero family is attained at a nonzero
 member. -/
-theorem exists_ne_zero_and_apply_eq_iSup {ι R S : Type*} [Finite ι] [Semiring R] [Semiring S]
+theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring R] [Semiring S]
     [ConditionallyCompleteLinearOrder S] (v : AbsoluteValue R S) {f : ι → R} (hf : f ≠ 0) :
     ∃ i, f i ≠ 0 ∧ v (f i) = ⨆ j, v (f j) := by
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hf

@@ -41,6 +41,8 @@ prices are monotone.
   transitive for a nonarchimedean absolute value.
 * `TauCeti.CoordTensor.isIntegralRestriction_trivial_iff`: for the trivial absolute value,
   integral restrictions are all restrictions.
+* `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq`: reading the coordinates of `T` through
+  maps of indices gives an integral restriction of `T`.
 * `TauCeti.CoordTensor.isIntegralRestriction_coeff_smul_one`: every entry of `T`, as a scalar
   tensor, is an integral restriction of `T`.
 * `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq_mul_prod`: `c` times a simple tensor with
@@ -85,12 +87,22 @@ theorem IsIntegralRestriction.restrictLE (h : IsIntegralRestriction v U T) : U.r
   let ⟨A, _, hA⟩ := h
   restrictLE_iff.mpr ⟨A, hA⟩
 
+/-- Reading the coordinates of `T` through maps `f p` of the indices of each party gives an integral
+restriction of `T`. -/
+theorem isIntegralRestriction_of_coeff_eq [Nontrivial R] (v : AbsoluteValue R ℝ)
+    (f : ∀ p, Fin (U.dim p) → Fin (T.dim p)) (h : ∀ x, U.coeff x = T.coeff fun p => f p (x p)) :
+    IsIntegralRestriction v U T := by
+  refine ⟨fun p => (1 : Matrix (Fin (T.dim p)) (Fin (T.dim p)) R).submatrix (f p) id,
+    fun p i j => ?_, funext fun x => ?_⟩
+  · simp only [submatrix_apply, Matrix.one_apply]
+    split_ifs <;> simp
+  · rw [kroneckerPi_submatrix, kroneckerPi_one]
+    simp [h, mulVec, dotProduct, Matrix.one_apply]
+
 /-- Every tensor is an integral restriction of itself. -/
 theorem IsIntegralRestriction.refl [Nontrivial R] (v : AbsoluteValue R ℝ) (T : CoordTensor R ι) :
-    IsIntegralRestriction v T T := by
-  refine ⟨fun _ => 1, fun p i j => ?_, by rw [kroneckerPi_one, one_mulVec]⟩
-  simp only [Matrix.one_apply]
-  split_ifs <;> simp
+    IsIntegralRestriction v T T :=
+  isIntegralRestriction_of_coeff_eq v (fun _ i => i) fun _ => rfl
 
 /-- For a nonarchimedean absolute value, integral restriction is transitive. -/
 theorem IsIntegralRestriction.trans (hv : IsNonarchimedean v)
@@ -118,13 +130,8 @@ restriction of `T`. -/
 theorem isIntegralRestriction_coeff_smul_one [Nontrivial R] (v : AbsoluteValue R ℝ)
     (T : CoordTensor R ι) (x : ∀ p, Fin (T.dim p)) :
     IsIntegralRestriction v ⟨(1 : CoordTensor R ι).dim, T.coeff x • (1 : CoordTensor R ι).coeff⟩
-      T := by
-  refine ⟨fun p => (1 : Matrix (Fin (T.dim p)) (Fin (T.dim p)) R).submatrix (fun _ => x p) id,
-    fun p i j => ?_, funext fun y => ?_⟩
-  · simp only [submatrix_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  · rw [kroneckerPi_submatrix, kroneckerPi_one]
-    simp [mulVec, dotProduct, Matrix.one_apply]
+      T :=
+  isIntegralRestriction_of_coeff_eq v (fun p _ => x p) fun _ => by simp
 
 /-- If `T_x = c · ∏_p u_p(x_p)` with every `v(u_p(i)) ≤ 1`, then `T` is an integral restriction
 of the scalar tensor `c`. -/
@@ -184,7 +191,7 @@ absolute value. -/
 theorem exists_entrySize_eq (hT : T.coeff ≠ 0) :
     ∃ x, T.coeff x ≠ 0 ∧ (∀ y, v (T.coeff y) ≤ v (T.coeff x)) ∧
       T.entrySize v = ((Real.logb 2 (v (T.coeff x)) : ℝ) : WithBot ℝ) := by
-  obtain ⟨x, hx, hxs⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  obtain ⟨x, hx, hxs⟩ := v.exists_ne_zero_and_apply_eq_ciSup hT
   exact ⟨x, hx, fun y => hxs ▸ Finite.le_ciSup (fun y => v (T.coeff y)) y,
     by rw [entrySize_of_coeff_ne_zero hT, hxs]⟩
 
@@ -230,8 +237,8 @@ theorem entrySize_mul (T U : CoordTensor R ι) :
   by_cases hU : U.coeff = 0
   · have : (T * U).coeff = 0 := funext fun z => by simp [coeff_mul, hU]
     simp [entrySize_of_coeff_eq_zero this, entrySize_of_coeff_eq_zero hU]
-  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
-  obtain ⟨y, hy, hyU⟩ := v.exists_ne_zero_and_apply_eq_iSup hU
+  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_ciSup hT
+  obtain ⟨y, hy, hyU⟩ := v.exists_ne_zero_and_apply_eq_ciSup hU
   have hT' : 0 < ⨆ x, v (T.coeff x) := hxT ▸ v.pos hx
   have hU' : 0 < ⨆ y, v (U.coeff y) := hyU ▸ v.pos hy
   have hTU : (T * U).coeff ≠ 0 := fun h => (mul_pos hT' hU').ne (by rw [← key, h]; simp)
@@ -248,7 +255,7 @@ theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
   have key : ⨆ x, v ((⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff x) =
       v c * ⨆ x, v (T.coeff x) := by
     simp [Real.mul_iSup_of_nonneg (v.nonneg c)]
-  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_iSup hT
+  obtain ⟨x, hx, hxT⟩ := v.exists_ne_zero_and_apply_eq_ciSup hT
   have hT' : 0 < ⨆ x, v (T.coeff x) := hxT ▸ v.pos hx
   have hcT : (⟨T.dim, c • T.coeff⟩ : CoordTensor R ι).coeff ≠ 0 := fun h =>
     (mul_pos (v.pos hc) hT').ne (by rw [← key, h]; simp)
