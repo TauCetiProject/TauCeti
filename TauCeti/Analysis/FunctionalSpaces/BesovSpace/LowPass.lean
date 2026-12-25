@@ -10,7 +10,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.MeasureTheory.Function.Lp.Norm
 

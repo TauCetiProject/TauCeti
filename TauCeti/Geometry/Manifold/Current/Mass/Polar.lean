@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Current.Mass.VectorDensity
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.Analysis.Distribution.AELeOfIntegral.ContMDiff
-import TauCeti.Analysis.Normed.Operator.DenseRange
+import TauCeti.Analysis.Normed.Operator.Dense.Range
 import TauCeti.Geometry.Manifold.Current.Mass.DenseTests
 import TauCeti.Geometry.Manifold.Current.Mass.Domination
 import TauCeti.Geometry.Manifold.Current.SmulLeft
@@ -102,14 +102,13 @@ private theorem ae_abs_sub_le (hT : T.HasLocallyFiniteMass) {s s' : TestForm I M
     ∀ᵐ x ∂T.massMeasure, |u x - u' x| ≤ ‖TestForm.formEquiv (s - s') x‖ := by
   refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I (hu.sub hu').locallyIntegrable
     ((s - s').integrable_norm_formEquiv _).locallyIntegrable fun g hg hgc ↦ ?_
-  let G : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
+  obtain ⟨G, rfl⟩ : ∃ G : C^∞⟮I, M; ℝ⟯, ⇑G = g := ⟨⟨g, hg⟩, ContMDiffMap.coeFn_mk g hg⟩
   have hint {v : M → ℝ} (hv : Integrable v T.massMeasure) :
-      Integrable (fun x ↦ g x * v x) T.massMeasure :=
+      Integrable (fun x ↦ G x * v x) T.massMeasure :=
     hv.locallyIntegrable.integrable_smul_left_of_hasCompactSupport hg.continuous hgc
-  have hG : ∫ x, g x * (u x - u' x) ∂T.massMeasure = T (BundleTest.smulLeftCLM G (s - s')) := by
+  have hG : ∫ x, G x * (u x - u' x) ∂T.massMeasure = T (BundleTest.smulLeftCLM G (s - s')) := by
     simp only [mul_sub]
-    rw [integral_sub (hint hu) (hint hu'), map_sub, map_sub, h G hgc, h' G hgc,
-      ContMDiffMap.coeFn_mk]
+    rw [integral_sub (hint hu) (hint hu'), map_sub, map_sub, h G hgc, h' G hgc]
   have hbound := abs_apply_le_integral_massMeasure hT (BundleTest.smulLeftCLM G (s - s'))
   simp only [TestForm.norm_formEquiv_smulLeftCLM] at hbound
   exact (congrArg abs hG).trans_le hbound
@@ -157,7 +156,7 @@ private theorem exists_density (hT : T.HasLocallyFiniteMass) :
   have h₁ := hTu s 1
   rw [BundleTest.smulLeftCLM_one, ContinuousLinearMap.id_apply] at h₁
   rw [h₁, ← integral_congr_ae hs]
-  exact integral_congr_ae (.of_forall fun x ↦ one_mul _)
+  simp only [ContMDiffMap.coe_one, Pi.one_apply, one_mul]
 
 end Existence
 
@@ -174,6 +173,12 @@ def polarDensity (T : Current I M k) (x : M) :
     have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
     (exists_density hT).choose x
   else 0
+
+/-- The polar density is zero by convention when `T` does not have locally finite mass. -/
+@[simp]
+theorem polarDensity_of_not_hasLocallyFiniteMass (hT : ¬T.HasLocallyFiniteMass) :
+    T.polarDensity = 0 :=
+  funext fun _ ↦ dite_eq_right hT
 
 private theorem polarDensity_spec (hT : T.HasLocallyFiniteMass) :
     (∀ᵐ x ∂T.massMeasure, ‖T.polarDensity x‖ ≤ 1) ∧ ∀ s : TestForm I M k,
@@ -194,16 +199,7 @@ theorem apply_eq_integral_polarDensity (hT : T.HasLocallyFiniteMass) (s : TestFo
 theorem isLocallyIntegrableMultivector_polarDensity (T : Current I M k) :
     IsLocallyIntegrableMultivector T.massMeasure T.polarDensity := by
   by_cases hT : T.HasLocallyFiniteMass
-  · refine ⟨fun s ↦ ((polarDensity_spec hT).2 s).1, fun {K} hK ↦ ?_⟩
-    calc ∫⁻ x in K, ‖T.polarDensity x‖ₑ ∂T.massMeasure
-        ≤ ∫⁻ _ in K, 1 ∂T.massMeasure := by
-          refine lintegral_mono_ae (ae_restrict_of_ae ?_)
-          filter_upwards [(polarDensity_spec hT).1] with x hx
-          rw [← ofReal_norm]
-          exact ENNReal.ofReal_le_one.2 hx
-      _ < ⊤ := by
-          rw [setLIntegral_one]
-          exact hK.measure_lt_top
+  · exact .of_ae_norm_le (fun s ↦ ((polarDensity_spec hT).2 s).1) (polarDensity_spec hT).1
   · refine ⟨fun s ↦ ?_, fun _ ↦ ?_⟩ <;> simp [massMeasure_of_not_hasLocallyFiniteMass hT]
 
 /-- **Polar decomposition.** A current of locally finite mass is the current of its mass measure and
@@ -222,7 +218,7 @@ theorem ae_norm_polarDensity_eq_one (T : Current I M k) :
   · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
   have h := massMeasure_ofMultivector T.isLocallyIntegrableMultivector_polarDensity
   rw [ofMultivector_polarDensity hT] at h
-  have hm := IsLocallyIntegrableMultivector.aemeasurable_enorm
+  have hm := aemeasurable_enorm_multivector
     T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply
   have h₁ := (withDensity_eq_iff_of_sigmaFinite (μ := T.massMeasure) hm
     aemeasurable_const).1 (h.symm.trans withDensity_one.symm)
@@ -240,13 +236,30 @@ theorem ae_eq_polarDensity {σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [�
   refine hσ.ae_eq_of_forall_integral_eq T.isLocallyIntegrableMultivector_polarDensity fun s ↦ ?_
   rw [← apply_eq_integral_polarDensity hT, ← ofMultivector_apply hσ, h]
 
-variable {ν : Measure M} [IsLocallyFiniteMeasure ν]
+variable {ν : Measure M}
   {σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)}
+
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [T2Space M] [BorelSpace M]
+  [I.Boundaryless] [SecondCountableTopology M] in
+/-- A measure with a locally integrable field of `k`-vectors of norm one is locally finite. -/
+private theorem isLocallyFiniteMeasure_of_ae_norm_eq_one
+    (hσ : IsLocallyIntegrableMultivector ν σ) (h₁ : ∀ᵐ x ∂ν, ‖σ x‖ = 1) :
+    IsLocallyFiniteMeasure ν := by
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
+    have h : ∫⁻ x in K, ‖σ x‖ₑ ∂ν = ν K := by
+      rw [← setLIntegral_one]
+      refine lintegral_congr_ae (ae_restrict_of_ae (h₁.mono fun x hx ↦ ?_))
+      dsimp only
+      rw [← ofReal_norm, hx, ENNReal.ofReal_one]
+    exact h ▸ hσ.setLIntegral_enorm_lt_top hK⟩
+  infer_instance
 
 /-- If `σ` has norm one almost everywhere for `ν`, then `ν` is the mass measure of the current
 `σ ν`. -/
 theorem massMeasure_ofMultivector_of_ae_norm_eq_one (hσ : IsLocallyIntegrableMultivector ν σ)
     (h₁ : ∀ᵐ x ∂ν, ‖σ x‖ = 1) : (ofMultivector ν σ hσ).massMeasure = ν := by
+  have := isLocallyFiniteMeasure_of_ae_norm_eq_one hσ h₁
   have h : (fun x ↦ ‖σ x‖ₑ) =ᵐ[ν] 1 := by
     filter_upwards [h₁] with x hx
     rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]

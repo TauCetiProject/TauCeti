@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Continuity of the comass of a continuous form
@@ -30,15 +31,6 @@ depends continuously on `y` in a fixed normed space.
 public section
 
 open Bundle Filter Set Topology
-
-/-- A strict inequality survives multiplication by a power of a factor close to one. -/
-private theorem exists_one_lt_mul_pow_lt {a b : ℝ} (hab : a < b) (n : ℕ) :
-    ∃ r : ℝ, 1 < r ∧ a * r ^ n < b := by
-  have h : Tendsto (fun r : ℝ ↦ a * r ^ n) (𝓝[>] 1) (𝓝 a) := by
-    have h : Continuous fun r : ℝ ↦ a * r ^ n := by fun_prop
-    simpa using (h.tendsto 1).mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hr, hr₁⟩ := ((h.eventually (gt_mem_nhds hab)).and self_mem_nhdsWithin).exists
-  exact ⟨r, hr₁, hr⟩
 
 variable {B F G ι : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [Fintype ι]
@@ -87,13 +79,15 @@ theorem ContinuousAt.norm_continuousAlternatingMap {α : ∀ x, V x [⋀^ι]→L
       e.symmL_continuousLinearMapAt hx]
   have hlim : Tendsto (fun y ↦ ‖β y‖) (𝓝 x) (𝓝 ‖α x‖) := hβx ▸ hβ.norm
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · obtain ⟨r, hr, har⟩ := exists_one_lt_mul_pow_lt ha (Fintype.card ι)
+  · obtain ⟨r, hr, har⟩ := TauCeti.exists_one_lt_pow_mul_lt ha (Fintype.card ι)
+    rw [mul_comm] at har
     filter_upwards [hlim.eventually (lt_mem_nhds har),
       eventually_norm_symmL_trivializationAt_comp_self_lt F V x hr] with y hy hyr
     have : a * r ^ Fintype.card ι < ‖α y‖ * r ^ Fintype.card ι :=
       hy.trans_le (hβα.trans (by gcongr))
     exact lt_of_mul_lt_mul_right this (by positivity)
-  · obtain ⟨r, hr, hbr⟩ := exists_one_lt_mul_pow_lt hb (Fintype.card ι)
+  · obtain ⟨r, hr, hbr⟩ := TauCeti.exists_one_lt_pow_mul_lt hb (Fintype.card ι)
+    rw [mul_comm] at hbr
     filter_upwards [(hlim.mul_const (r ^ Fintype.card ι)).eventually (gt_mem_nhds hbr),
       eventually_norm_symmL_trivializationAt_self_comp_lt F V x hr,
       e.open_baseSet.mem_nhds hx] with y hy hyr hye

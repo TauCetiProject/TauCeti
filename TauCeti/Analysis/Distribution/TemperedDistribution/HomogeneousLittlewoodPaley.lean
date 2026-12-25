@@ -21,7 +21,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm

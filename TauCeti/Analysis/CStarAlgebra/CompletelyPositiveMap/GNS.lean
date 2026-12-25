@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Contractive GNS implementers of completely positive maps

@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Measure.LevelSetCover
 /-!
 # Domination of a current by its mass measure
 
-Let `T` be a current of locally finite mass on a manifold with a continuous Riemannian metric, and
-let `‖T‖` be its mass measure (`TauCeti.Current.massMeasure`). Then `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for
-every test form `s`, where `‖s x‖` is the comass of the form of `s` at `x`. So `T` is bounded for
-the `L¹(‖T‖)` seminorm of the comass, which is what makes its polar density exist.
+Let `T` be a current of locally finite mass on a σ-compact Hausdorff manifold with a continuous
+Riemannian metric, and let `‖T‖` be its mass measure (`TauCeti.Current.massMeasure`). Then
+`|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for every test form `s`, where `‖s x‖` is the comass of the form of `s`
+at `x`. So `T` is bounded for the `L¹(‖T‖)` seminorm of the comass, which is what makes its polar
+density exist.
 
 The comass of `s` is continuous since the metric is. The support of `s` is covered by finitely many
 open sets on which the comass is at most a constant, the sum of these constants times the measures
@@ -96,8 +97,9 @@ private theorem enorm_apply_le_sum_localMass_mul (s : TestForm I M k) {N : ℕ} 
 
 variable [MeasurableSpace M] [BorelSpace M]
 
-/-- **Domination by the mass measure.** For a current `T` of locally finite mass on a manifold with
-a continuous Riemannian metric, `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for every test form `s`. -/
+/-- **Domination by the mass measure.** For a current `T` of locally finite mass on a σ-compact
+Hausdorff manifold with a continuous Riemannian metric, `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for
+every test form `s`. -/
 theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
     ‖T s‖ₑ ≤ ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure := by
   let g (x : M) : ℝ≥0 := ‖TestForm.formEquiv s x‖₊

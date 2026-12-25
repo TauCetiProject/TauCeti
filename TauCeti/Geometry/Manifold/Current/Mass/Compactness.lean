@@ -182,13 +182,13 @@ theorem continuous_of_forall_isCompact [T2Space M] {t : TestForm I M k →ₗ[�
   -- Cut off by a smooth function which is one on `K`.
   obtain ⟨ρ, hρ, hone, hρc, -, hρ₁⟩ :=
     K.isCompact.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
-  let χ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
-  obtain ⟨C, hC⟩ := ht (tsupport ρ) hρc
+  obtain ⟨χ, rfl⟩ : ∃ χ : C^∞⟮I, M; ℝ⟯, ⇑χ = ρ := ⟨⟨ρ, hρ⟩, ContMDiffMap.coeFn_mk ρ hρ⟩
+  obtain ⟨C, hC⟩ := ht (tsupport χ) hρc
   have hcont : Continuous (t ∘ₗ (BundleTest.smulLeftCLM χ).toLinearMap) := by
     refine continuous_of_abs_apply_le (C := C) fun s hs ↦
       hC _ ((BundleTest.tsupport_smulLeftCLM_subset χ s).trans inter_subset_left) fun x ↦ ?_
     rw [ContinuousLinearMap.coe_coe, TestForm.norm_formEquiv_smulLeftCLM,
-      abs_of_nonneg (show 0 ≤ χ x from (hρ₁ x).1)]
+      abs_of_nonneg (hρ₁ x).1]
     exact (mul_le_of_le_one_left (norm_nonneg (TestForm.formEquiv s x)) (hρ₁ x).2).trans (hs x)
   refine continuous_comp_of_smulLeftCLM_eq (BundleTest.continuous_ofSupportedIn K) hcont
     fun s ↦ BundleTest.ext fun x ↦ (BundleTest.smulLeftCLM_apply χ _ x).trans ?_

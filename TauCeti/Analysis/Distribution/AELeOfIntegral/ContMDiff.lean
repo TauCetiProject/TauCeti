@@ -220,7 +220,7 @@ theorem exists_integrable_forall_eq_integral_mul [IsLocallyFiniteMeasure μ] {v 
   refine ⟨K.indicator w, hint, ?_, hw⟩
   refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I hint.locallyIntegrable
     hvint.locallyIntegrable fun g hg _ ↦ ?_
-  let G : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
+  obtain ⟨G, rfl⟩ : ∃ G : C^∞⟮I, M; ℝ⟯, ⇑G = g := ⟨⟨g, hg⟩, ContMDiffMap.coeFn_mk g hg⟩
   exact (congrArg abs (hw G)).symm.trans_le (hℓ G)
 
 end TauCeti

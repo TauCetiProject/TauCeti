@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Semigroups.GrowthBound
 import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Semigroups.SchemeBounds
 
 /-!

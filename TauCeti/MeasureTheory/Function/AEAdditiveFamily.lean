@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import TauCeti.Analysis.Normed.Operator.DenseRange
+import TauCeti.Analysis.Normed.Operator.Dense.Range
 
 /-!
 # Almost-everywhere additive families as dual-valued functions
@@ -30,7 +30,8 @@ in the dual of `X`.
   normed spaces `W s`: countably many functions, almost everywhere additive and bounded by the norms
   of a dense additive family of vectors, are the values of a field of functionals on `W s`.
 * `TauCeti.aemeasurable_enorm_of_denseRange`: the norm of a field of functionals is measurable if
-  its values on countably many fields of vectors with dense values are.
+  its values on countably many fields of vectors with dense values, and the norms of these vectors,
+  are.
 
 For the second statement, a countable dense additive subgroup of `X` gives a single null set
 off which `x ↦ g x s` is additive and bounded on that subgroup. There it extends by continuity to
