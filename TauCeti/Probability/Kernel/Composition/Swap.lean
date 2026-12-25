@@ -17,15 +17,20 @@ on `Ω × V`, the kernel coordinate first, which is the order some product semig
 
 Everything Mathlib proves about `⊗ₘ` transports across the swap, and this file records the
 transported statements that are awkward to reconstruct at each use: the mass of a measurable
-rectangle, the integral of a general function, the second marginal of a Markov composition, and
-— for a nonempty standard Borel kernel target — the converse, that *every* finite measure on
-`Ω × V` is such a composition of its second marginal and its conditional kernel.
+rectangle, the integral of a general function, the monotonicity in the measure and the kernel, the
+homogeneity in the measure, the second marginal of a Markov composition, and — for a nonempty
+standard Borel kernel target — the converse, that *every* finite measure on `Ω × V` is such a
+composition of its second marginal and its conditional kernel.
 
 ## Main declarations
 
 * `MeasureTheory.Measure.swapCompProd`: the measure `(μ ⊗ₘ κ).map Prod.swap` on `Ω × V`, with
   `MeasureTheory.Measure.swapCompProd_prod` and `MeasureTheory.Measure.lintegral_swapCompProd`
   evaluating it.
+* `AEMeasurable.lintegral_swapCompProd`: the inner integrals of the iterated integral are almost
+  everywhere measurable for the base measure.
+* `MeasureTheory.Measure.swapCompProd_mono`, `MeasureTheory.Measure.swapCompProd_smul_left`:
+  monotonicity in the base measure and the kernel, and homogeneity in the base measure.
 * `MeasureTheory.Measure.swapCompProd_snd_condKernel`: every finite measure whose first
   coordinate is nonempty standard Borel is the `swapCompProd` of its second marginal and its
   conditional kernel, by disintegration.
@@ -76,6 +81,48 @@ theorem lintegral_swapCompProd (μ : Measure V) [SFinite μ] (κ : Kernel V Ω)
     Kernel.lintegral_compProd₀ (f := fun z => f z.swap) _ _ _
       (hf.comp_measurable measurable_swap)]
   simp
+
+/-- If `f` is almost everywhere measurable for an assembled measure, then its integral over the
+kernel fibre is almost everywhere measurable for the base measure. -/
+theorem _root_.AEMeasurable.lintegral_swapCompProd {μ : Measure V} [SFinite μ] {κ : Kernel V Ω}
+    [IsSFiniteKernel κ] {f : Ω × V → ℝ≥0∞} (hf : AEMeasurable f (μ.swapCompProd κ)) :
+    AEMeasurable (fun q ↦ ∫⁻ p, f (p, q) ∂κ q) μ := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  rw [swapCompProd_def] at hfg
+  refine ⟨fun q ↦ ∫⁻ p, g (p, q) ∂κ q,
+    (hg.comp measurable_swap).lintegral_kernel_prod_right', ?_⟩
+  filter_upwards [ae_ae_of_ae_compProd (ae_of_ae_map measurable_swap.aemeasurable hfg)] with q hq
+  exact lintegral_congr_ae hq
+
+/-- The assembled measure is monotone in the base measure and in the kernel. Only the larger base
+measure and the larger kernel have to be s-finite. -/
+theorem swapCompProd_mono {μ ν : Measure V} [SFinite ν] {κ η : Kernel V Ω} [IsSFiniteKernel η]
+    (hμν : μ ≤ ν) (hκη : ∀ᵐ q ∂μ, κ q ≤ η q) : μ.swapCompProd κ ≤ ν.swapCompProd η := by
+  have : SFinite μ := sfinite_of_absolutelyContinuous hμν.absolutelyContinuous
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [swapCompProd_def, hκ, Measure.zero_le]
+  refine Measure.le_iff.2 fun C hC ↦ ?_
+  rw [swapCompProd_def, swapCompProd_def, map_apply measurable_swap hC,
+    map_apply measurable_swap hC, compProd_apply (measurable_swap hC),
+    compProd_apply (measurable_swap hC)]
+  exact (lintegral_mono_ae (hκη.mono fun q hq ↦ hq _)).trans (lintegral_mono' hμν le_rfl)
+
+/-- Scaling the base measure scales the assembled measure. No finiteness is needed: if `μ` or `κ`
+is not s-finite, then both sides are `0`. -/
+theorem swapCompProd_smul_left (c : ℝ≥0∞) (μ : Measure V) (κ : Kernel V Ω) :
+    (c • μ).swapCompProd κ = c • μ.swapCompProd κ := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [swapCompProd_def, hκ]
+  by_cases hμ : SFinite μ
+  · rw [swapCompProd_def, swapCompProd_def, compProd_smul_left,
+      Measure.map_smul _ measurable_swap.aemeasurable]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [swapCompProd_def]
+  have hcμ : ¬ SFinite (c • μ) := fun _ ↦ hμ <|
+    sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_smul hc)
+  simp [swapCompProd_def, hμ, hcμ]
 
 /-- The second marginal of an assembled measure is the measure it was assembled from. -/
 @[simp]

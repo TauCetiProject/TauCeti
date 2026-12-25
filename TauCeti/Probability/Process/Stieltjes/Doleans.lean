@@ -44,7 +44,7 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   `MeasureTheory.Measure.doleansMeasureOfMono_smul_left`,
   `MeasureTheory.Measure.doleansMeasureOfMono_const_mul`: the Doléans measure is monotone in `P` and
   in `dA`, if the larger measure on `Ω` is s-finite and the larger family of Stieltjes measures is
-  measurable. It is multiplied by `c` when `P` is, for `c < ∞`, or when `A` is, for `c ≥ 0`.
+  measurable. It is multiplied by `c` when `P` is, or when `A` is, for `c ≥ 0`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`.
@@ -143,13 +143,8 @@ theorem lintegral_doleansMeasureOfMono {f : ι × Ω → ℝ≥0∞}
 theorem _root_.AEMeasurable.lintegral_stieltjesMeasureOfMono {f : ι × Ω → ℝ≥0∞}
     (hf : AEMeasurable f (P.doleansMeasureOfMono A)) :
     AEMeasurable (fun ω ↦ ∫⁻ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
-  obtain ⟨g, hg, hfg⟩ := hf
-  rw [doleansMeasureOfMono_def] at hfg
-  simp only [← stieltjesKernelOfMono_apply hA]
-  refine ⟨fun ω ↦ ∫⁻ t, g (t, ω) ∂stieltjesKernelOfMono A ω,
-    (hg.comp measurable_swap).lintegral_kernel_prod_right', ?_⟩
-  filter_upwards [ae_ae_of_ae_compProd (ae_of_ae_map measurable_swap.aemeasurable hfg)] with ω hω
-  exact lintegral_congr_ae hω
+  rw [doleansMeasureOfMono] at hf
+  simpa only [stieltjesKernelOfMono_apply hA] using hf.lintegral_swapCompProd
 
 /-- The Doléans measure of a measurable set is the expectation of the Stieltjes measures of its
 sections. -/
@@ -188,28 +183,15 @@ theorem doleansMeasureOfMono_mono {Q : Measure Ω} [SFinite Q]
     (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) (hPQ : P ≤ Q)
     (hAB : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A · ω) ≤ stieltjesMeasureOfMono (B · ω)) :
     P.doleansMeasureOfMono A ≤ Q.doleansMeasureOfMono B := by
-  by_cases hP : SFinite P
-  swap
-  · simp [hP, Measure.zero_le]
+  refine swapCompProd_mono hPQ (hAB.mono fun ω hω ↦ ?_)
   by_cases hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
-  swap
-  · simp [hA, Measure.zero_le]
-  refine Measure.le_iff.2 fun C hC ↦ ?_
-  rw [doleansMeasureOfMono_apply hA hC, doleansMeasureOfMono_apply hB hC]
-  exact (lintegral_mono_ae (hAB.mono fun ω hω ↦ hω _)).trans (lintegral_mono' hPQ le_rfl)
+  · rwa [stieltjesKernelOfMono_apply hA, stieltjesKernelOfMono_apply hB]
+  · simp [stieltjesKernelOfMono_of_not_measurable hA, Measure.zero_le]
 
-/-- The Doléans measure for `c P` is `c` times that for `P`, for `c < ∞`. -/
-theorem doleansMeasureOfMono_smul_left {c : ℝ≥0∞} (hc : c ≠ ∞) (P : Measure Ω) (A : ι → Ω → ℝ) :
-    (c • P).doleansMeasureOfMono A = c • P.doleansMeasureOfMono A := by
-  by_cases hP : SFinite P
-  · rw [doleansMeasureOfMono_def, doleansMeasureOfMono_def, compProd_smul_left,
-      Measure.map_smul _ measurable_swap.aemeasurable]
-  rcases eq_or_ne c 0 with rfl | hc0
-  · simp [doleansMeasureOfMono_def]
-  have hcP : ¬ SFinite (c • P) := fun h ↦ hP <| by
-    rw [← one_smul ℝ≥0∞ P, ← ENNReal.inv_mul_cancel hc0 hc, mul_smul]
-    infer_instance
-  simp [hP, hcP]
+/-- The Doléans measure for `c P` is `c` times that for `P`. -/
+theorem doleansMeasureOfMono_smul_left (c : ℝ≥0∞) (P : Measure Ω) (A : ι → Ω → ℝ) :
+    (c • P).doleansMeasureOfMono A = c • P.doleansMeasureOfMono A :=
+  swapCompProd_smul_left c P _
 
 /-- The Doléans measure of `c A` is `c` times that of `A`, for `c ≥ 0`. -/
 theorem doleansMeasureOfMono_const_mul {c : ℝ} (hc : 0 ≤ c) (P : Measure Ω) (A : ι → Ω → ℝ) :

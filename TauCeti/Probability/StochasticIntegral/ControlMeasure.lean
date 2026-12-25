@@ -176,8 +176,8 @@ theorem controlMeasure_const_mul {c : ℝ} (hc : 0 ≤ c) :
   have h_left : leftValue (fun t ω ↦ c * A t ω) τ = ENNReal.ofReal c • leftValue A τ :=
     funext fun ω ↦ leftValue_const_mul hc
   rw [controlMeasure_def, controlMeasure_def, h_left, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
-    doleansMeasureOfMono_const_mul hc, doleansMeasureOfMono_smul_left ENNReal.ofReal_ne_top,
-    smul_smul, ← sq, restrict_smul]
+    doleansMeasureOfMono_const_mul hc, doleansMeasureOfMono_smul_left, smul_smul, ← sq,
+    restrict_smul]
 
 variable [CompactIccSpace ι] [SFinite P]
 
