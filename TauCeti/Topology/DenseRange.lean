@@ -10,7 +10,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 /-!
 # Dense range under homeomorphisms and product maps
 
-Density of the range of a map is unchanged by composing with a homeomorphism. A product map into a
+Density of the range of a map is unchanged by composing with a homeomorphism, or by precomposing
+with a surjection. A product map into a
 product of nonempty spaces has dense range exactly when both factors do; this is the converse of
 Mathlib's `DenseRange.prodMap`.
 
@@ -18,6 +19,8 @@ Mathlib's `DenseRange.prodMap`.
 
 * `HomeomorphClass.denseRange_comp_iff`: `e ∘ f` has dense range exactly when `f` has, for a
   homeomorphism `e`.
+* `Function.Surjective.denseRange_comp_iff`: `f ∘ e` has dense range exactly when `f` has, for a
+  surjection `e`.
 * `denseRange_prodMap_iff`: `Prod.map f g` has dense range exactly when `f` and `g` have.
 -/
 
@@ -29,6 +32,12 @@ theorem HomeomorphClass.denseRange_comp_iff {X Y Z F : Type*} [TopologicalSpace 
     DenseRange (e ∘ f) ↔ DenseRange f := by
   rw [DenseRange, DenseRange, Set.range_comp, ← Homeomorph.coe_ofClass,
     (Homeomorph.ofClass e).isDenseEmbedding.dense_image]
+
+/-- Precomposing with a surjection `e` does not change the range: `f ∘ e` has dense range exactly
+when `f` has. -/
+theorem Function.Surjective.denseRange_comp_iff {X Y Z : Type*} [TopologicalSpace Z] {e : X → Y}
+    (he : Function.Surjective e) (f : Y → Z) : DenseRange (f ∘ e) ↔ DenseRange f := by
+  rw [DenseRange, DenseRange, he.range_comp]
 
 /-- A product map into a product of nonempty spaces has dense range exactly when both factors
 have. -/

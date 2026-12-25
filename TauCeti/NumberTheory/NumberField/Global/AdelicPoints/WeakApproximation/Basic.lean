@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
+import TauCeti.Data.Finset.Pi
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.DenseRange
 
@@ -193,19 +194,8 @@ theorem HasWeakApproximation.mono {Sinf' : Finset (InfinitePlace K)}
     (hinf : Sinf' ⊆ Sinf) (hf : Sf' ⊆ Sf) : HasWeakApproximation R K H Sinf' Sf' := by
   rw [hasWeakApproximation_iff_denseRange_pi] at h ⊢
   -- Forgetting the components at the places outside `S'` is continuous and surjective.
-  let π (w : InfinitePlace K) := WithConv (H →ₐ[K] w.Completion)
-  -- `restrict₂ ∘ restrict` is restriction to `S'`; unfolding `Finset.restrict` and
-  -- `Subtype.restrict` identifies it with the surjection `Subtype.surjective_restrict`.
-  have hrinf : Function.Surjective (Finset.restrict₂ (π := π) hinf) := by
-    refine .of_comp (g := Finset.restrict (π := π) Sinf) ?_
-    have := Subtype.surjective_restrict (β := π) (· ∈ Sinf')
-    unfold Subtype.restrict at this
-    rwa [Finset.restrict₂_comp_restrict, Finset.restrict_def]
-  have hrf : Function.Surjective (Finset.restrict₂ (π := LocalPoints R K H) hf) := by
-    refine .of_comp (g := Finset.restrict (π := LocalPoints R K H) Sf) ?_
-    have := Subtype.surjective_restrict (β := LocalPoints R K H) (· ∈ Sf')
-    unfold Subtype.restrict at this
-    rwa [Finset.restrict₂_comp_restrict, Finset.restrict_def]
+  have hrinf := Finset.restrict₂_surjective (π := fun w ↦ WithConv (H →ₐ[K] w.Completion)) hinf
+  have hrf := Finset.restrict₂_surjective (π := LocalPoints R K H) hf
   exact (hrinf.prodMap hrf).denseRange.comp h
     ((Finset.continuous_restrict₂ hinf).prodMap (Finset.continuous_restrict₂ hf))
 
@@ -267,8 +257,8 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
       Prod.map_apply]
   -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
   -- product.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e, he, DenseRange,
-    AffineGroup.Product.pointsMulEquiv.surjective.range_comp, ← DenseRange, denseRange_prodMap_iff,
+  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e, he,
+    AffineGroup.Product.pointsMulEquiv.surjective.denseRange_comp_iff, denseRange_prodMap_iff,
     hasWeakApproximation_def, hasWeakApproximation_def]
 
 end TauCeti.AdelicPoints

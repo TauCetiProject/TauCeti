@@ -35,6 +35,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 * `Finset.restrict₂_pair_injective`: a function on a finite set is determined by its
   restrictions to two subsets that cover it.
 * `Finset.restrict₂_union_ext`: a function on `s ∪ t` is determined by its restrictions.
+* `Finset.restrict₂_surjective`: restriction to a smaller finite set is surjective when every
+  fibre is nonempty.
 * `Finset.preimage_singleton_restrict_union_eq_inter`: restriction fibers over a union intersect.
 * `Finset.restrict₂_extendByZero₂` and `Finset.extendByZero₂_restrict₂`: extension by zero and
   restriction are inverse on the functions vanishing off `s`.
@@ -87,6 +89,14 @@ theorem restrict₂_union_ext [DecidableEq ι] {f g : ∀ i : (s ∪ t : Finset 
     (hs : restrict₂ subset_union_left f = restrict₂ subset_union_left g)
     (ht : restrict₂ subset_union_right f = restrict₂ subset_union_right g) : f = g :=
   restrict₂_pair_injective subset_union_left subset_union_right subset_rfl (Prod.ext hs ht)
+
+/-- Restriction to a smaller finite set is surjective when every fibre `π i` is nonempty: extend a
+function on `s` by arbitrary values outside `s`. -/
+theorem restrict₂_surjective [∀ i, Nonempty (π i)] (hst : s ⊆ t) :
+    Function.Surjective (restrict₂ (π := π) hst) := by
+  classical
+  exact fun f ↦ ⟨fun i ↦ if h : i.val ∈ s then f ⟨i, h⟩ else Classical.arbitrary _,
+    funext fun i ↦ by simp [restrict₂]⟩
 
 section ExtendByZero
 
