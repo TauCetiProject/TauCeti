@@ -247,20 +247,23 @@ algebraic representation `ρ`, where `g` is read as a matrix in bases of the two
 identity of one parameter and two bases, this is the independence of the basis. -/
 def Iso.algebraicComp (f : Iso D D') :
     Iso ((ofLinear D b).algebraicComp M) ((ofLinear D' b').algebraicComp M) :=
+  -- The two parameters with values in `GLₙ` are conjugate, so this is `algebraicCompConjIso`.
+  let c := (ofLinear D b).algebraicCompConjIso
+    (generalLinearToPoint n (LinearEquiv.toMatrixGL b b' f.toLinearEquiv)) M
+  have hc : c.toLinearEquiv.toLinearMap =
+      matrixAction M (LinearEquiv.toMatrixGL b b' f.toLinearEquiv) :=
+    LinearMap.ext fun m ↦ by
+      rw [LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
+        GroupWeilDeligneParameter.algebraicCompConjIso_apply, matrixAction_apply]
   Iso.ofBijective
     { toLinearMap := matrixAction M (LinearEquiv.toMatrixGL b b' f.toLinearEquiv)
       isIntertwining' w := by
-        rw [ofLinear_algebraicComp_r, ofLinear_algebraicComp_r, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, ← map_mul, ← map_mul]
-        refine congrArg (matrixAction M) (Units.ext ?_)
-        rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom,
-          LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' (f.comp_r w)]
+        rw [GroupWeilDeligneParameter.ofLinear_eq_conj_of_iso f b b', ← hc]
+        exact c.comp_r w
       comp_N := by
-        rw [ofLinear_algebraicComp_N, ofLinear_algebraicComp_N, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp]
-        exact matrixAction_mul_matrixDifferential_of_mul_eq M
-          (LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' f.comp_N) }
-    ((Module.End.isUnit_iff _).1 ((Group.isUnit _).map (matrixAction M)))
+        rw [GroupWeilDeligneParameter.ofLinear_eq_conj_of_iso f b b', ← hc]
+        exact c.comp_N }
+    (by simpa [← hc] using c.toLinearEquiv.bijective)
 
 variable (M) in
 /-- The isomorphism of composites given by an isomorphism `g` of parameters is `ρ(g)`. -/
