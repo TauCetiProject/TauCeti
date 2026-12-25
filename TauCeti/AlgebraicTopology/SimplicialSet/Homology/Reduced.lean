@@ -73,7 +73,7 @@ def augmentedChainComplexFunctor : C ⥤ SSet.{w} ⥤ ChainComplex C ℕ where
           Category.comp_id] }
   map φ :=
     { app X := ChainComplex.augmentMap (X.d_comp_constCochain (𝟙 _)) (X.d_comp_constCochain (𝟙 _))
-        (((chainComplexFunctor C).map φ).app X) φ (by simp)
+        (((chainComplexFunctor C).map φ).app X) φ (by simp [constCochain_comp])
       naturality X Y f := by
         simp only [ChainComplex.augmentMap_comp, NatTrans.naturality, Category.comp_id,
           Category.id_comp] }

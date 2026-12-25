@@ -163,7 +163,7 @@ lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
   simp [Fin.sum_univ_two]
 
 /-- Composing a constant zero-cochain with a morphism composes its value with the morphism. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma constCochain_comp {N : C} (K : SSet.{w}) (e : R ⟶ M) (φ : M ⟶ N) :
     K.constCochain e ≫ φ = K.constCochain (e ≫ φ) := by
   ext x
