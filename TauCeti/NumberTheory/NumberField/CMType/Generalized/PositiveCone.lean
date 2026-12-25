@@ -36,7 +36,7 @@ such `a` determines the type `{τ | Im τ(a) > 0}`. For a CM field `E` these are
 `conj a = -a`. Every cone of a CM number field is nonempty
 (`TauCeti.GeneralizedCMType.positiveImaginaryCone_nonempty`): by weak approximation at the infinite
 places there is `b ∈ E` with `Im τ(b) > 0` for every `τ` in the type, and `b - conj b` lies in the
-cone. Thus every CM type of a CM field is the type of some purely imaginary element.
+cone. Thus every CM type of a CM number field is the type of some purely imaginary element.
 
 ## Main definitions
 
@@ -54,12 +54,13 @@ cone. Thus every CM type of a CM field is the type of some purely imaginary elem
 * `TauCeti.GeneralizedCMType.positiveImaginaryCone_starRingAut_smul`: the cone of the conjugate
   type is the negative of the cone.
 * `TauCeti.GeneralizedCMType.pairwise_disjoint_positiveImaginaryCone`: the cones of different types
-  are disjoint, and `TauCeti.GeneralizedCMType.exists_mem_positiveImaginaryCone_iff`: they cover
-  the elements whose images are nonzero and purely imaginary.
+  are disjoint, and `TauCeti.GeneralizedCMType.exists_mem_positiveImaginaryCone_iff`: when there
+  are finitely many complex embeddings, they cover the elements whose images are nonzero and
+  purely imaginary.
 * `TauCeti.GeneralizedCMType.mem_positiveImaginaryCone_iff_complexConj_eq_neg`,
   `TauCeti.GeneralizedCMType.exists_mem_positiveImaginaryCone_iff_complexConj_eq_neg`: on a CM
-  field the cones are described through complex conjugation, and they partition the nonzero
-  elements with `conj a = -a`.
+  field the cones are described through complex conjugation, and when there are finitely many
+  complex embeddings they partition the nonzero elements with `conj a = -a`.
 * `TauCeti.GeneralizedCMType.positiveImaginaryCone_nonempty`: every cone of a CM number field is
   nonempty.
 
