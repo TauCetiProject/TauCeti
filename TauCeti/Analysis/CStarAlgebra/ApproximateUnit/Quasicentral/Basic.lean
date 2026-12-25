@@ -180,12 +180,14 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] (I : TwoSidedIdeal A) [hI : IsClo
 
 /-- Along any eventually norm-bounded left approximate unit of a closed two-sided ideal `I`, the
 commutators `e * a - a * e` converge weakly to `0` in `A` for every `a : A`. -/
-theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} [l.NeBot] {C : ℝ}
+theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} {C : ℝ}
     (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
     (hl : ∀ x : I.toNonUnitalStarSubalgebra, Tendsto (· * x) l (𝓝 x)) (a : A) :
     Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
         toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
       l (𝓝 (toWeakSpace ℂ A 0)) := by
+  obtain rfl | _ := l.eq_or_neBot
+  · exact tendsto_bot
   let := CStarAlgebra.spectralOrder A
   have := CStarAlgebra.spectralOrderedRing A
   let S := I.toNonUnitalStarSubalgebra
@@ -232,7 +234,6 @@ theorem tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit [PartialOr
     Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
         toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
       l (𝓝 (toWeakSpace ℂ A 0)) :=
-  have := hl.neBot
   I.tendsto_toWeakSpace_commutator hl.eventually_norm hl.tendsto_mul_right a
 
 end WeakConvergence
