@@ -10,7 +10,6 @@ public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Cyclic
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.FieldTheory.Galois.Cyclic
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Standard-block endomorphisms as a crossed product

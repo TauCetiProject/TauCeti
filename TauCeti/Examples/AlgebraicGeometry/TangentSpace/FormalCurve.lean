@@ -22,8 +22,9 @@ Computations with the span of the derivatives of formal curves, over a field `k`
   derivative of a formal curve: a formal curve in the node lies on one of the axes. So the
   derivatives of formal curves do not form a subspace, and curve-spanned does not mean that each
   tangent vector is the derivative of a formal curve.
-* At the origin of the surface `x ^ 2 + x * y * z = 0` the curve span is the plane `x = 0`, which is
-  not the whole tangent space. So the curve span can be too small on a reduced scheme as well.
+* At the origin of the surface `x ^ 2 + x * y * z = 0` the curve span is the plane `x = 0`. The
+  tangent space has dimension three and the curve span has dimension two. So the curve span can be
+  too small on a reduced scheme as well.
 
 ## References
 
@@ -135,6 +136,37 @@ theorem dual_ext_coord {h0 : MvPolynomial.aeval (0 : σ → k) f = 0}
   (origin h0).dual_ext_kernelPointDifferential
     (Ideal.span {f}).adjoin_range_quotient_mk_X_eq_top (Set.forall_mem_range.mpr h)
 
+/-- If every vector `w ε` with coordinates in `k[ε]` satisfies the equation of a hypersurface, that
+is, if the equation has no constant and no linear terms, then the differentials at the origin of the
+coordinate functions are linearly independent. -/
+theorem linearIndependent_kernelPointDifferential_coord
+    (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
+    (hf : ∀ w : σ → k, MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) f = 0) :
+    LinearIndependent k fun i ↦ (origin h0).kernelPointDifferential (coord f i) := by
+  classical
+  refine linearIndependent_iff'.mpr fun s c hc i his ↦ by_contra fun hi ↦ ?_
+  simp only [← map_smul, ← map_sum] at hc
+  refine AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (solution _ (hf (Pi.single i 1)))
+    (fun a ↦ ?_) ?_ hc
+  · have hg : (TrivSqZeroExt.fstHom k k k).comp (solution _ (hf (Pi.single i 1))) = origin h0 :=
+      eq_origin h0 fun j ↦ by simp
+    rw [← hg, AlgHom.comp_apply, TrivSqZeroExt.fstHom_apply]
+  · simpa [map_sum, map_smul, Pi.single_apply, his] using hi
+
+/-- If every vector `w ε` with coordinates in `k[ε]` satisfies the equation of a hypersurface in
+affine `n`-space, the tangent space of the hypersurface at the origin has dimension `n`. -/
+theorem finrank_dual_origin [Fintype σ] (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
+    (hf : ∀ w : σ → k, MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) f = 0) :
+    Module.finrank k (Module.Dual k (ZariskiCotangentSpace (Spec (.of (HypersurfaceRing f)))
+      (origin h0).kernelPoint)) = Fintype.card σ := by
+  have hspan : Submodule.span k
+      (Set.range fun i ↦ (origin h0).kernelPointDifferential (coord f i)) = ⊤ := by
+    by_contra h
+    obtain ⟨v, hv, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr h)
+    exact hv (dual_ext_coord fun i ↦ hle (Submodule.subset_span (Set.mem_range_self i)))
+  rw [Subspace.dual_finrank_eq, Module.finrank_eq_card_basis
+    (.mk (linearIndependent_kernelPointDifferential_coord h0 hf) hspan.ge)]
+
 end Hypersurface
 
 /-! ### The node -/
@@ -213,6 +245,15 @@ noncomputable abbrev surface : MvPolynomial (Fin 3) k :=
 noncomputable abbrev surfaceOrigin : HypersurfaceRing (surface k) →ₐ[k] k :=
   origin (by simp)
 
+/-- The equation of the surface is the product of `x` and `x + y * z`. -/
+theorem surface_eq_mul : surface k = MvPolynomial.X 0 *
+    (MvPolynomial.X 0 + MvPolynomial.X 1 * MvPolynomial.X 2) := by ring
+
+/-- On the surface the product of the functions `x` and `x + y * z` is zero. -/
+theorem coord_mul_eq_zero_surface :
+    coord (surface k) 0 * (coord _ 0 + coord _ 1 * coord _ 2) = 0 := by
+  simp only [← map_mul, ← map_add, ← surface_eq_mul, Ideal.Quotient.mk_singleton_self]
+
 /-- The derivative of a formal curve through the origin of the surface has first coordinate zero:
 such a curve satisfies `x = 0` or `x = -(y * z)`, and `y * z` has no linear term. -/
 private theorem apply_eq_zero_of_mem_formalCurveDerivatives_surface
@@ -223,9 +264,7 @@ private theorem apply_eq_zero_of_mem_formalCurveDerivatives_surface
     v ((surfaceOrigin k).kernelPointDifferential (coord _ 0)) = 0 := by
   obtain ⟨φ, hφ0, hφ⟩ := mem_formalCurveDerivatives_kernelPoint_iff.mp hv
   have h : φ (coord _ 0) * (φ (coord _ 0) + φ (coord _ 1) * φ (coord _ 2)) = 0 := by
-    have h := congrArg φ (Ideal.Quotient.mk_singleton_self (surface k))
-    simp only [map_add, map_mul, map_pow, map_zero] at h
-    linear_combination h
+    rw [← map_mul, ← map_add, ← map_mul, coord_mul_eq_zero_surface, map_zero]
   rw [hφ]
   rcases mul_eq_zero.mp h with h | h
   · rw [h, map_zero]
@@ -253,22 +292,49 @@ theorem mem_formalCurveSpan_surface_iff
     (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₁))
     (Submodule.smul_mem _ _ (formalCurveDerivatives_subset_formalCurveSpan he₂))
 
+/-- Every vector `w ε` satisfies the equation of the surface. -/
+private theorem aeval_inr_surface (w : Fin 3 → k) :
+    MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) (surface k) = 0 := by
+  simp only [map_add, map_mul, MvPolynomial.aeval_X, pow_two, TrivSqZeroExt.inr_mul_inr,
+    zero_mul, add_zero]
+
+/-- The function `x` on the surface has a nonzero differential at the origin. -/
+theorem kernelPointDifferential_coord_surface_ne_zero :
+    (surfaceOrigin k).kernelPointDifferential (coord _ 0) ≠ 0 :=
+  (linearIndependent_kernelPointDifferential_coord _ (aeval_inr_surface k)).ne_zero 0
+
+/-- The tangent space at the origin of the surface has dimension three. -/
+theorem finrank_dual_surface :
+    Module.finrank k (Module.Dual k
+      (ZariskiCotangentSpace (Spec (.of (HypersurfaceRing (surface k))))
+        (surfaceOrigin k).kernelPoint)) = 3 :=
+  finrank_dual_origin _ (aeval_inr_surface k)
+
 /-- The surface `x ^ 2 + x * y * z = 0` is not curve-spanned at the origin. -/
 theorem formalCurveSpan_surface_ne_top :
     formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
-      (surfaceOrigin k).kernelPoint ≠ ⊤ := by
-  intro h
-  -- `x ↦ ε`, `y ↦ 0`, `z ↦ 0` is a first-order curve on which `x` does not vanish.
-  have hε : MvPolynomial.aeval (Pi.single 0 DualNumber.eps : Fin 3 → DualNumber k)
-      (surface k) = 0 := by simp [pow_two]
-  have hg : (TrivSqZeroExt.fstHom k k k).comp (solution _ hε) = surfaceOrigin k :=
-    eq_origin _ fun j ↦ by fin_cases j <;> simp
-  have hx : (surfaceOrigin k).kernelPointDifferential (coord _ 0) ≠ 0 :=
-    AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (solution _ hε)
-      (fun a ↦ by rw [← hg, AlgHom.comp_apply, TrivSqZeroExt.fstHom_apply])
-      (by simp)
-  refine hx ((Module.forall_dual_apply_eq_zero_iff k _).mp fun v ↦ ?_)
-  exact (mem_formalCurveSpan_surface_iff k).mp (h ▸ Submodule.mem_top)
+      (surfaceOrigin k).kernelPoint ≠ ⊤ := fun h ↦
+  kernelPointDifferential_coord_surface_ne_zero k <|
+    (Module.forall_dual_apply_eq_zero_iff k _).mp fun _ ↦
+      (mem_formalCurveSpan_surface_iff k).mp (h ▸ Submodule.mem_top)
+
+/-- The curve span at the origin of the surface has dimension two. -/
+theorem finrank_formalCurveSpan_surface :
+    Module.finrank k (formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
+      (surfaceOrigin k).kernelPoint) = 2 := by
+  have hx := kernelPointDifferential_coord_surface_ne_zero k
+  have hker : formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
+      (surfaceOrigin k).kernelPoint = LinearMap.ker (Module.Dual.eval k _
+        ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) :=
+    Submodule.ext fun v ↦ mem_formalCurveSpan_surface_iff k
+  have : FiniteDimensional k (Module.Dual k (ZariskiCotangentSpace
+      (Spec (.of (HypersurfaceRing (surface k)))) (surfaceOrigin k).kernelPoint)) :=
+    .of_finrank_pos (by rw [finrank_dual_surface]; exact three_pos)
+  have h := Module.Dual.finrank_ker_add_one_of_ne_zero
+    ((Module.eval_apply_eq_zero_iff k _).not.mpr hx)
+  rw [finrank_dual_surface] at h
+  rw [hker]
+  omega
 
 end Surface
 

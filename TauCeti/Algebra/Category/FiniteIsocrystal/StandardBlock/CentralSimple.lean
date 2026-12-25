@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Central.Defs
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 import TauCeti.FieldTheory.Galois.Cyclic
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The endomorphism algebra of `D(s, r)` is central simple
