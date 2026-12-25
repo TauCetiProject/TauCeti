@@ -38,9 +38,9 @@ before they are specialized.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_pow`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_pow`: `(Eᵢ^(1))ⁿ = [n]! Eᵢ^(n)` and
   `(Fᵢ^(1))ⁿ = [n]! Fᵢ^(n)` in `U_R`, with `[n]!` in the parameter `v^dᵢ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_of_algebraMap_T_eq_one`,
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_sq_of_algebraMap_T_eq_one`:
-  the squares at `v = 1`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_pow_of_algebraMap_T_eq_one`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_pow_of_algebraMap_T_eq_one`:
+  `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` and `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` if `v^dᵢ = 1`, in particular at `v = 1`.
 
 ## References
 
@@ -207,7 +207,9 @@ theorem specializedDividedE_one_pow (i : ι) (n : ℕ) :
         (laurentQuantumFactorial n)) • specializedDividedE D R i n := by
   rw [specializedDividedE_def, specializedDividedE_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_one_pow_laurentParameter D i _ n))
+  congr 1
+  ext
+  rw [Subalgebra.coe_pow, Subalgebra.coe_smul, quantumDividedPower_one_pow_laurentParameter]
 
 /-- `(Fᵢ^(1))ⁿ = [n]! Fᵢ^(n)` in `U_R`, with the quantum factorial in the parameter `v^dᵢ`. -/
 theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
@@ -216,25 +218,25 @@ theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
         (laurentQuantumFactorial n)) • specializedDividedF D R i n := by
   rw [specializedDividedF_def, specializedDividedF_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_one_pow_laurentParameter D i _ n))
+  congr 1
+  ext
+  rw [Subalgebra.coe_pow, Subalgebra.coe_smul, quantumDividedPower_one_pow_laurentParameter]
 
-/-- At `v = 1` the square of `Eᵢ^(1)` is `2 Eᵢ^(2)`. So `Eᵢ^(2)` is `(Eᵢ^(1))² / 2` if `2` is
-invertible in `R`. -/
-theorem specializedDividedE_one_sq_of_algebraMap_T_eq_one
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
-    specializedDividedE D R i 1 ^ 2 = (2 : R) • specializedDividedE D R i 2 := by
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` in `U_R`. So
+`Eᵢ^(n)` is `(Eᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedE_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedE D R i 1 ^ n = (n.factorial : R) • specializedDividedE D R i n := by
   rw [specializedDividedE_one_pow,
-    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR, Nat.factorial_two,
-    Nat.cast_ofNat]
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
 
-/-- At `v = 1` the square of `Fᵢ^(1)` is `2 Fᵢ^(2)`. So `Fᵢ^(2)` is `(Fᵢ^(1))² / 2` if `2` is
-invertible in `R`. -/
-theorem specializedDividedF_one_sq_of_algebraMap_T_eq_one
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
-    specializedDividedF D R i 1 ^ 2 = (2 : R) • specializedDividedF D R i 2 := by
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` in `U_R`. So
+`Fᵢ^(n)` is `(Fᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedF_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedF D R i 1 ^ n = (n.factorial : R) • specializedDividedF D R i n := by
   rw [specializedDividedF_one_pow,
-    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR, Nat.factorial_two,
-    Nat.cast_ofNat]
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
 
 end QuantizedEnvelopingAlgebra
 

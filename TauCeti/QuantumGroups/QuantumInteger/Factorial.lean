@@ -61,7 +61,7 @@ specializes to `n!` at `v = 1`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
   `v^d` in a commutative ring over `ℤ[v, v⁻¹]`, which is zero if `v^(2d) = -1`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
-  `[n]!` in the parameter `v^d` is `n!` if `v = 1`.
+  `[n]!` in the parameter `v^d` is `n!` if `v^d = 1`.
 
 ## References
 
@@ -581,17 +581,16 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero {d : ℕ}
     rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
   linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
 
-/-- If `v = 1` in `R`, then `[n]!` in every parameter `v^d` is `n!` in `R`. -/
-theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d n : ℕ) :
+/-- If `v^d = 1` in `R`, then `[n]!` in the parameter `v^d` is `n!` in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one {d : ℕ}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T d) = 1) (n : ℕ) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) =
       n.factorial := by
-  have h := DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
-    (genericUnit ℤ ^ d)) (laurentQuantumFactorial n)
-  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R) (genericUnit ℤ) = 1 :=
-    Units.ext ((congrArg (algebraMap ℤ[T;T⁻¹] R) (genericUnit_val ℤ)).trans hR)
-  refine h.trans ?_
-  rw [map_pow, hu, one_pow, laurentEval_one_laurentQuantumFactorial]
+  have hu : Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (genericUnit ℤ ^ d) = 1 := by
+    ext
+    rw [Units.coe_map, ← zpow_natCast, genericUnit_zpow_val, MonoidHom.coe_ofClass, hR,
+      Units.val_one]
+  rw [RingHom.map_laurentEval, hu, laurentEval_one_laurentQuantumFactorial]
 
 end AlgebraMap
 

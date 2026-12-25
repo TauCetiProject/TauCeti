@@ -174,22 +174,23 @@ private theorem quantumFactorial_mul_powerCoeff_mem_range (hv : IsGenericQuantum
         have hle : integralFormNegative D K ≤
             (negativeHalf D v).range.restrictScalars ℤ[T;T⁻¹] := by
           rw [integralFormNegative_le_iff]
-          exact fun j m => ⟨quantumDividedPower (v ^ D.symmetrizer j) (θ j) m, by simp⟩
-        exact hle ha
-      obtain ⟨x, rfl⟩ := ha'
+          exact fun j m => (Subalgebra.mem_restrictScalars _).2
+            ⟨quantumDividedPower (v ^ D.symmetrizer j) (θ j) m, by simp⟩
+        exact (Subalgebra.mem_restrictScalars _).1 (hle ha)
+      obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).1 ha'
       have ht' := ht
       rw [integralFormTorus_eq_map] at ht'
-      obtain ⟨s, -, rfl⟩ := ht'
+      obtain ⟨s, -, hs⟩ := ht'
+      rw [AlgHom.coe_toRingHom, AlgHom.restrictScalars_apply] at hs
+      subst hs
       obtain ⟨a₁, h₁⟩ := counitAlgHom_mem_range_of_mem_integralForm
         (integralFormNegative_le_integralForm D K ha)
       obtain ⟨a₂, h₂⟩ := counitAlgHom_mem_range_of_mem_integralForm
         (integralFormTorus_le_integralForm D ht)
       obtain ⟨a₃, h₃⟩ := hz n
       refine ⟨a₁ * (a₂ * a₃), ?_⟩
-      have h := powerCoeff_mul hv i n x s z
-      refine Eq.trans ?_ (congrArg (quantumFactorial (v ^ D.symmetrizer i) n * ·) h.symm)
-      rw [map_mul, map_mul, h₁, h₂, h₃]
-      exact ((mul_left_comm _ _ _).trans (congrArg _ (mul_left_comm _ _ _))).symm
+      rw [powerCoeff_mul, map_mul, map_mul, h₁, h₂, h₃]
+      ring
     | add b₁ _ b₂ _ h₁ h₂ => rw [mul_add, map_add, mul_add]; exact add_mem h₁ h₂
   | add x₁ _ x₂ _ h₁ h₂ => rw [map_add, mul_add]; exact add_mem h₁ h₂
 
@@ -219,22 +220,32 @@ variable (D) (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 local notation "𝕂" => FractionRing ℤ[T;T⁻¹]
 local notation "hv" => isGenericQuantumParameter_laurentParameter 𝕂
 
+private theorem smul_powerCoeff_mem_range (i : ι) (n : ℕ) (x : integralForm D 𝕂) :
+    (quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n • powerCoeff hv i n)
+      ((integralForm D 𝕂).val.toLinearMap x) ∈ LinearMap.range (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) := by
+  obtain ⟨a, ha⟩ := quantumFactorial_mul_powerCoeff_mem_range hv i n x.property
+  exact ⟨a, by rw [Algebra.linearMap_apply, ha, LinearMap.smul_apply, smul_eq_mul,
+    AlgHom.toLinearMap_apply, Subalgebra.coe_val]⟩
+
 /-- The form `[n]! cₙ` on `U_A`. -/
 private noncomputable def integralPowerCoeff (i : ι) (n : ℕ) :
     integralForm D 𝕂 →ₗ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
   LinearMap.restrictScalarsRange (integralForm D 𝕂).val.toLinearMap
     (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _)
     (quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n • powerCoeff hv i n)
-    fun x => quantumFactorial_mul_powerCoeff_mem_range hv i n x.property
+    (smul_powerCoeff_mem_range D i n)
 
 private theorem algebraMap_integralPowerCoeff (i : ι) (n : ℕ) (x : integralForm D 𝕂) :
     algebraMap ℤ[T;T⁻¹] 𝕂 (integralPowerCoeff D i n x) =
       quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n *
-        powerCoeff hv i n (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) :=
-  LinearMap.restrictScalarsRange_apply (integralForm D 𝕂).val.toLinearMap
-    (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _)
-    (quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n • powerCoeff hv i n)
-    (fun x => quantumFactorial_mul_powerCoeff_mem_range hv i n x.property) x
+        powerCoeff hv i n (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) := by
+  have h := LinearMap.restrictScalarsRange_apply (integralForm D 𝕂).val.toLinearMap
+    (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _) _
+    (smul_powerCoeff_mem_range D i n) x
+  rw [Algebra.linearMap_apply, LinearMap.smul_apply, smul_eq_mul, AlgHom.toLinearMap_apply,
+    Subalgebra.coe_val] at h
+  rw [integralPowerCoeff]
+  exact h
 
 /-- The base change of the form `[n]! cₙ` to `U_R`. -/
 private noncomputable def specializedPowerCoeff (i : ι) (n : ℕ) :

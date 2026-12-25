@@ -258,11 +258,12 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
-  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (genericUnit ℤ ^ d)) p).trans (congrArg (fun u => laurentEval (R := ℤ) u p) (Units.ext ?_))
-  rw [map_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    laurentParameter_def]
-  exact congrArg (· ^ d) (congrArg (algebraMap ℤ[T;T⁻¹] K) (genericUnit_val ℤ))
+  have hu : Units.map (algebraMap ℤ[T;T⁻¹] K : ℤ[T;T⁻¹] →* K) (genericUnit ℤ) =
+      laurentParameterUnit K := by
+    ext
+    rw [Units.coe_map, genericUnit_val, val_laurentParameterUnit, laurentParameter_def,
+      MonoidHom.coe_ofClass]
+  rw [RingHom.map_laurentEval, map_pow, hu]
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
