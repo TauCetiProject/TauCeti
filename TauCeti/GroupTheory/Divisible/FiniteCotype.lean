@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Module.Torsion.Powers
 import TauCeti.GroupTheory.Divisible.Classification
 import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PruferQuotient
 
 /-!
@@ -28,7 +29,7 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
   subgroup of `A`.
 * `IsAddPGroup.finite_quotient_maxDivisible`: the quotient of `A` by its maximal divisible
   subgroup is finite.
-* `IsAddPGroup.exists_addEquiv_padicQuotientSum_prod_quotient`: `A` is isomorphic to
+* `IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient`: `A` is isomorphic to
   `(ℚ_p/ℤ_p) ^ r` times this finite quotient, where `r` is the dimension over `ZMod p` of the
   `p`-torsion of the maximal divisible subgroup.
 -/
@@ -88,8 +89,8 @@ theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible [NeZero p]
     refine ⟨⟨a • p ^ M • y, nsmul_mem (AddMonoidHom.mem_range.mpr ⟨y, rfl⟩) a⟩, Subtype.ext ?_⟩
     simp only [AddSubmonoidClass.coe_nsmul, nsmulAddMonoidHom_apply, smul_smul]
     rw [← mul_assoc, ← ha, ← pow_succ']
-  have htop : primaryComponent D p = ⊤ := eq_top_iff.mpr fun x _ ↦
-    mem_primaryComponent.mpr <| (hA x.val).imp fun _ hk ↦ Subtype.ext hk
+  have htop : primaryComponent D p = ⊤ :=
+    isAddPGroup_iff_primaryComponent_eq_top.mp (hA.to_addSubgroup D)
   have h := isDivisible_primaryComponent_of_surjective_prime_nsmul p hsurj
   rw [htop] at h
   simpa only [← AddMonoidHom.range_eq_map, D.range_subtype] using h.map D.subtype
@@ -119,7 +120,7 @@ theorem _root_.IsAddPGroup.finite_quotient_maxDivisible [NeZero p] (hA : IsAddPG
 of `maxDivisible A`. The second component of the isomorphism is the quotient map. So its first
 factor is the maximal divisible subgroup. The `ZMod p`-module structure on the `p`-torsion is
 unique; `AddSubgroup.torsionBy.zmodModule` supplies it. -/
-theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientSum_prod_quotient [Fact p.Prime]
+theorem _root_.IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient [Fact p.Prime]
     (hA : IsAddPGroup p A) [Finite A[p]] [Module (ZMod p) (maxDivisible A)[p]] :
     ∃ e : A ≃+ (Fin (Module.finrank (ZMod p) (maxDivisible A)[p]) →
         ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) × A ⧸ maxDivisible A,
