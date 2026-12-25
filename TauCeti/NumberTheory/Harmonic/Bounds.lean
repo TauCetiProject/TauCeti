@@ -172,15 +172,15 @@ theorem log_add_mul_sub_log_le_mul_sum_range_inv {a d : ℝ} (ha : 0 < a) (hd : 
     rw [sum_range_succ, mul_add]
     linarith
 
-/-- The sum of the reciprocals of the first `n` odd numbers is at most `(3 + log n) / 2`:
-the first term is `1`, and each later term `1/(2 i + 1)` is below `1/(2 i)`, so the sum is at most
-`1 + H_{n-1}/2`, where `H_{n-1} ≤ 1 + log n`. This is the upper companion of
-`TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv` for `a = 1`, `d = 2`. -/
+/-- The sum of the reciprocals of the first `n` odd numbers is at most `(3 + log n) / 2`.
+This is the upper companion of `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv` for `a = 1`,
+`d = 2`. -/
 theorem sum_range_inv_two_mul_add_one_le (n : ℕ) :
     ∑ i ∈ range n, ((2 * i + 1 : ℝ))⁻¹ ≤ (3 + Real.log n) / 2 := by
   rcases n with _ | m
   · norm_num
-  -- Bound the terms after the first by half the harmonic sum `H_m`.
+  -- The first term is `1`; each later term `1/(2 i + 1)` is below `1/(2 i)`, so the remaining
+  -- terms are at most half the harmonic sum `H_m`, and `H_m ≤ 1 + log m`.
   have hterm : ∑ i ∈ range m, ((2 * (i + 1 : ℕ) + 1 : ℝ))⁻¹ ≤ (harmonic m : ℝ) / 2 := by
     rw [harmonic, Rat.cast_sum, sum_div]
     refine sum_le_sum fun i _ ↦ ?_
