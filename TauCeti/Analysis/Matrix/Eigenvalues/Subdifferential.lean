@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.SupportFunction
 public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.Convex.Subdifferential.SupportFunction
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.Eigenvalues.Variational
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.DotProduct
@@ -71,7 +72,7 @@ theorem isCompact_setOf_coe_eq_vecMulVec_self_star :
     have hw : Continuous fun w : EuclideanSpace 𝕜 n ↦ w.ofLp := PiLp.continuous_ofLp 2 _
     exact hw.matrix_vecMulVec hw.star
   have hnorm (w : EuclideanSpace 𝕜 n) : star w.ofLp ⬝ᵥ w.ofLp = 1 ↔ ‖w‖ = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K]
+    rw [EuclideanSpace.star_dotProduct_self_eq_norm_sq]
     norm_cast
     exact pow_eq_one_iff_of_nonneg (norm_nonneg w) two_ne_zero
   convert (isCompact_sphere (0 : EuclideanSpace 𝕜 n) 1).image hφ using 1
