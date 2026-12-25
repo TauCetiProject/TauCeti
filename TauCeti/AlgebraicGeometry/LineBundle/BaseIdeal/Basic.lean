@@ -30,7 +30,8 @@ A section of a line bundle has a zero scheme whose ideal sheaf is the image of e
 the section on the dual bundle (`InvertibleSheaf.evaluationEquiv`). The zero scheme is unchanged
 by transport along a line-bundle isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by
 multiplication by a global unit
-(`InvertibleSheaf.zeroIdealSheaf_units_smul`). On an integral scheme, two sections have the
+(`InvertibleSheaf.zeroIdealSheaf_units_smul`). This also holds for a unit of the base ring
+(`InvertibleSheaf.zeroIdealSheaf_base_smul`). On an integral scheme, two sections have the
 same zero scheme exactly when they differ by a global unit
 (`InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_iff`). The base ideal of a family of sections
 is the sum of their zero ideals. It defines the scheme-theoretic base locus used as the centre
@@ -128,6 +129,14 @@ theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
     L.zeroIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroIdealSheaf s := by
   simpa only [unitsGlobalSectionsMulEquivAut_apply_hom, globalSectionsSmul_app_top_apply] using
     L.zeroIdealSheaf_hom_app (unitsGlobalSectionsMulEquivAut L.obj u).asIso s
+
+/-- Multiplying a section by a unit of the base ring does not change its zero scheme. -/
+theorem zeroIdealSheaf_base_smul {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+    {a : R} (ha : IsUnit a) (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf (a • s) = L.zeroIdealSheaf s := by
+  rw [base_smul_globalSections]
+  simpa only [Units.coe_map, RingHom.coe_toMonoidHom, IsUnit.unit_spec] using
+    L.zeroIdealSheaf_units_smul (Units.map (baseRingToGlobalSections R X).toMonoidHom ha.unit) s
 
 /-- The base ideal of a family of sections is the sum of their zero ideal sheaves. -/
 def baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) : X.IdealSheafData :=
