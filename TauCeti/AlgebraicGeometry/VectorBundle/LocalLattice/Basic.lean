@@ -263,6 +263,12 @@ theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
       E.sectionsToGenericFiber U s :=
   by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]
 
+@[simp] theorem genericStalkEquiv_symm_sectionsToGenericFiber (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    E.genericStalkEquiv.symm (E.sectionsToGenericFiber U s) =
+      E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s := by
+  rw [← E.genericStalkEquiv_germ, LinearEquiv.symm_apply_apply]
+
 /-- The generic stalk identification intertwines the stalk and generic fiber maps. -/
 theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
     ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =

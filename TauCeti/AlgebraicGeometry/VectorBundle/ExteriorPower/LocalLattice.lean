@@ -55,6 +55,15 @@ def exteriorPowerGenericFiberEquiv (n : ℕ) :
     Function.comp_def]
   simp only [genericStalkEquiv_germ]
 
+/-- The inverse comparison sends the wedge of generic values to the generic value
+of the wedge of the sections. -/
+@[simp] theorem exteriorPowerGenericFiberEquiv_symm_sectionsToGenericFiber
+    (n : ℕ) (U : X.Opens) [Nonempty U] (s : Fin n → Γ(E.obj, U)) :
+    (E.exteriorPowerGenericFiberEquiv n).symm
+        (_root_.exteriorPower.ιMulti X.functionField n (fun i ↦ E.sectionsToGenericFiber U (s i))) =
+      ((exteriorPower X n).obj E).sectionsToGenericFiber U (E.exteriorPowerMk n U s) := by
+  rw [LinearEquiv.symm_apply_eq, exteriorPowerGenericFiberEquiv_sectionsToGenericFiber]
+
 /-- Express naturality at the generic point over the function field. The stalk of the
 structure sheaf there is definitionally the function field. -/
 private theorem exteriorPower_generic_stalk_naturality {E F : FiniteLocallyFreeSheaf X}
@@ -107,6 +116,17 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
   congr 1
   funext i
   exact (E.stalkToGenericFiber_germ x U hx (s i)).symm
+
+/-- The inverse comparison sends a wedge of stalk vectors into the generic fiber
+through the stalk of the exterior power. -/
+@[simp] theorem exteriorPowerGenericFiberEquiv_symm_stalkToGenericFiber (n : ℕ) (x : X)
+    (v : Fin n → E.obj.presheaf.stalk x) :
+    (E.exteriorPowerGenericFiberEquiv n).symm
+        (_root_.exteriorPower.ιMulti X.functionField n (fun i ↦ E.stalkToGenericFiber x (v i))) =
+      ((exteriorPower X n).obj E).stalkToGenericFiber x
+        ((E.exteriorPowerStalkEquiv x n).symm
+          (_root_.exteriorPower.ιMulti (X.presheaf.stalk x) n v)) := by
+  rw [LinearEquiv.symm_apply_eq, exteriorPowerGenericFiberEquiv_stalkToGenericFiber]
 
 /-- The local lattice of an exterior power is spanned by wedges of local vectors. -/
 theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
