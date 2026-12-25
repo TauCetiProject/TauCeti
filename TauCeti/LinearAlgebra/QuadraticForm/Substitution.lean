@@ -158,8 +158,7 @@ model `L` of the rational function field `K(T)`, then for every field extension 
 theorem represents_aeval_of_isFractionRing {σ : Type*} [Finite σ] (Q : QuadraticForm K (ι → K))
     (L : Type*) [CommRing L] [Algebra K L] [Algebra (MvPolynomial σ K) L]
     [IsScalarTower K (MvPolynomial σ K) L] [IsFractionRing (MvPolynomial σ K) L]
-    {h : MvPolynomial σ K}
-    (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial σ K) L h)
+    {h : MvPolynomial σ K} (hv : (extendScalars L Q).Represents (algebraMap (MvPolynomial σ K) L h))
     (E : Type*) [Field E] [Algebra K E] (x : σ → E) :
     (extendScalars E Q).Represents (MvPolynomial.aeval x h) := by
   let e := Finite.equivFin σ
@@ -171,7 +170,7 @@ theorem represents_aeval_of_isFractionRing {σ : Type*} [Finite σ] (Q : Quadrat
     (IsFractionRing.injective R (FractionRing R)).comp
       ((MvPolynomial.map_injective _ (algebraMap K E).injective).comp
         (MvPolynomial.rename_injective e e.injective))
-  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hf hv
+  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hf ((represents_iff _ _).1 hv)
   have key := represents_eval_of_fractionRing (extendScalars E Q)
     (h := MvPolynomial.map (algebraMap K E) (MvPolynomial.rename e h))
     ⟨w, by rw [extendScalars_extendScalars, hw]; simp [f, R]⟩ (x ∘ e.symm)
@@ -186,8 +185,7 @@ field `K(T)`, then `h(x)` is a value of `Q` for every `x ∈ K^σ`. This is
 theorem represents_eval_of_isFractionRing {σ : Type*} [Finite σ] (Q : QuadraticForm K (ι → K))
     (L : Type*) [CommRing L] [Algebra K L] [Algebra (MvPolynomial σ K) L]
     [IsScalarTower K (MvPolynomial σ K) L] [IsFractionRing (MvPolynomial σ K) L]
-    {h : MvPolynomial σ K}
-    (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial σ K) L h)
+    {h : MvPolynomial σ K} (hv : (extendScalars L Q).Represents (algebraMap (MvPolynomial σ K) L h))
     (x : σ → K) : Q.Represents (MvPolynomial.eval x h) := by
   simpa only [extendScalars_self, MvPolynomial.aeval_eq_eval] using
     represents_aeval_of_isFractionRing Q L hv K x
@@ -202,8 +200,8 @@ theorem represents_aeval_div_aeval_of_isFractionRing {σ : Type*} [Finite σ]
     (Q : QuadraticForm K (ι → K)) (L : Type*) [Field L] [Algebra K L] [Algebra (MvPolynomial σ K) L]
     [IsScalarTower K (MvPolynomial σ K) L] [IsFractionRing (MvPolynomial σ K) L]
     {g k : MvPolynomial σ K}
-    (hv : ∃ v : ι → L, extendScalars L Q v =
-      algebraMap (MvPolynomial σ K) L g / algebraMap (MvPolynomial σ K) L k)
+    (hv : (extendScalars L Q).Represents
+      (algebraMap (MvPolynomial σ K) L g / algebraMap (MvPolynomial σ K) L k))
     (E : Type*) [Field E] [Algebra K E] (x : σ → E) :
     (extendScalars E Q).Represents (MvPolynomial.aeval x g / MvPolynomial.aeval x k) := by
   rcases eq_or_ne (MvPolynomial.aeval x k) 0 with hk | hk
@@ -213,11 +211,10 @@ theorem represents_aeval_div_aeval_of_isFractionRing {σ : Type*} [Finite σ]
     rw [Ne, IsFractionRing.to_map_eq_zero_iff]
     rintro rfl
     exact hk (map_zero _)
-  have hgk := represents_aeval_of_isFractionRing Q L (h := g * k) ((represents_iff _ _).1 (by
-    convert ((represents_iff _ _).2 hv).smul_mul_self
-      (algebraMap (MvPolynomial σ K) L k) using 1
+  have hgk := represents_aeval_of_isFractionRing Q L (h := g * k) (by
+    convert hv.smul_mul_self (algebraMap (MvPolynomial σ K) L k) using 1
     rw [smul_eq_mul, map_mul]
-    field_simp)) E x
+    field_simp) E x
   rw [← represents_mul_sq_iff _ _ (Units.mk0 _ hk), Units.val_mk0]
   convert hgk using 1
   rw [map_mul]
@@ -233,8 +230,8 @@ theorem represents_eval_div_eval_of_isFractionRing {σ : Type*} [Finite σ]
     (Q : QuadraticForm K (ι → K)) (L : Type*) [Field L] [Algebra K L] [Algebra (MvPolynomial σ K) L]
     [IsScalarTower K (MvPolynomial σ K) L] [IsFractionRing (MvPolynomial σ K) L]
     {g k : MvPolynomial σ K}
-    (hv : ∃ v : ι → L, extendScalars L Q v =
-      algebraMap (MvPolynomial σ K) L g / algebraMap (MvPolynomial σ K) L k)
+    (hv : (extendScalars L Q).Represents
+      (algebraMap (MvPolynomial σ K) L g / algebraMap (MvPolynomial σ K) L k))
     (x : σ → K) : Q.Represents (MvPolynomial.eval x g / MvPolynomial.eval x k) := by
   simpa only [extendScalars_self, MvPolynomial.aeval_eq_eval] using
     represents_aeval_div_aeval_of_isFractionRing Q L hv K x
@@ -248,8 +245,8 @@ theorem represents_extendScalars_of_isFractionRing {κ : Type*} [Fintype κ] [De
     {Q : QuadraticForm K (ι → K)} {ψ : QuadraticForm K (κ → K)} (L : Type*) [CommRing L]
     [Algebra K L] [Algebra (MvPolynomial κ K) L] [IsScalarTower K (MvPolynomial κ K) L]
     [IsFractionRing (MvPolynomial κ K) L]
-    (hψ : ∃ v : ι → L, extendScalars L Q v = algebraMap (MvPolynomial κ K) L
-      (extendScalars (MvPolynomial κ K) ψ MvPolynomial.X))
+    (hψ : (extendScalars L Q).Represents
+      (algebraMap (MvPolynomial κ K) L (extendScalars (MvPolynomial κ K) ψ MvPolynomial.X)))
     (E : Type*) [Field E] [Algebra K E] (y : κ → E) :
     (extendScalars E Q).Represents (extendScalars E ψ y) := by
   have key := represents_aeval_of_isFractionRing Q L hψ E y
