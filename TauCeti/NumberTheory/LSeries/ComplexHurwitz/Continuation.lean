@@ -134,8 +134,20 @@ private noncomputable def hurwitzTaylorCoeff (k : ℕ) (c : ℂ) : ℂ :=
   (-1) ^ k * aeval c (Polynomial.bernoulli k) / (k ! : ℂ)
 
 private theorem differentiable_hurwitzTaylorCoeff (k : ℕ) :
-    Differentiable ℂ (hurwitzTaylorCoeff k) := fun c ↦
-  ((Polynomial.hasDerivAt_aeval _ c).differentiableAt.const_mul _).div_const _
+    Differentiable ℂ (hurwitzTaylorCoeff k) := by
+  intro c
+  unfold hurwitzTaylorCoeff
+  exact ((Polynomial.hasDerivAt_aeval _ c).differentiableAt.const_mul _).div_const _
+
+/-- For every `N` and `t`, `c ↦ hurwitzKernelRemainder N c t` is entire. -/
+private theorem differentiable_hurwitzKernelRemainder_left (N : ℕ) (t : ℂ) :
+    Differentiable ℂ (fun c ↦ hurwitzKernelRemainder N c t) := by
+  cases N with
+  | zero =>
+    simp only [hurwitzKernelRemainder_zero]
+    exact fun c ↦ (hasDerivAt_hurwitzKernel_left c t).differentiableAt
+  | succ N =>
+    exact fun c ↦ (hasDerivAt_hurwitzKernelRemainder_left N c t).differentiableAt
 
 /-- The subtracted lower integral `∫₀¹ t ^ (s - 2) R_N(c, t) dt` of the Hurwitz kernel remainder
 after `N` Taylor terms. It converges absolutely and is jointly analytic on
@@ -208,6 +220,7 @@ theorem integrableOn_hurwitzLowerIntegrand {N : ℕ} {s : ℂ} (hs : (1 : ℝ) -
 theorem analyticOnNhd_hurwitzLowerIntegral (N : ℕ) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ hurwitzLowerIntegral N p.1 p.2)
       {p : ℂ × ℂ | (1 : ℝ) - N < p.1.re} := by
+  simp_rw [hurwitzLowerIntegral_def]
   have hopen : IsOpen {p : ℂ × ℂ | (1 : ℝ) - N < p.1.re} :=
     isOpen_lt continuous_const (continuous_re.comp continuous_fst)
   refine analyticOnNhd_integral_of_dominated hopen
@@ -216,20 +229,10 @@ theorem analyticOnNhd_hurwitzLowerIntegral (N : ℕ) :
       (fun hK hKs ↦ exists_integrableOn_Ioc_norm_hurwitzLowerIntegrand_le N hK hKs)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht p _
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.1.ne'
-  have hlt : ‖(t : ℂ)‖ < 2 * Real.pi := by
-    rw [norm_real, Real.norm_of_nonneg ht.1.le]
-    linarith [ht.2, Real.pi_gt_three]
   have hpow : DifferentiableAt ℂ (fun q : ℂ × ℂ ↦ (t : ℂ) ^ (q.1 - 2)) p :=
     (differentiableAt_fst.sub_const 2).const_cpow (Or.inl ht0)
-  have hker : DifferentiableAt ℂ (fun q : ℂ × ℂ ↦ hurwitzKernel q.2 t) p :=
-    (analyticAt_hurwitzKernel (p := (p.2, (t : ℂ))) hlt).differentiableAt.comp p
-      (differentiableAt_snd.prodMk (differentiableAt_const _))
-  have hsum : DifferentiableAt ℂ (fun q : ℂ × ℂ ↦
-      ∑ k ∈ Finset.range N, (-1) ^ k * aeval q.2 (bernoulli k) / k ! * (t : ℂ) ^ k) p :=
-    DifferentiableAt.fun_sum fun k _ ↦
-      ((differentiable_hurwitzTaylorCoeff k p.2).comp p differentiableAt_snd).mul_const _
-  have hrem : DifferentiableAt ℂ (fun q : ℂ × ℂ ↦ hurwitzKernelRemainder N q.2 t) p := by
-    simpa only [hurwitzKernelRemainder_def] using hker.fun_sub hsum
+  have hrem : DifferentiableAt ℂ (fun q : ℂ × ℂ ↦ hurwitzKernelRemainder N q.2 t) p :=
+    (differentiable_hurwitzKernelRemainder_left N t p.2).comp p differentiableAt_snd
   exact (hpow.mul hrem).differentiableWithinAt
 
 /-! ### The upper tail integral -/
@@ -303,6 +306,7 @@ theorem integrableOn_hurwitzUpperIntegrand (s : ℂ) {c : ℂ} (hc : 0 < c.re) :
 theorem analyticOnNhd_hurwitzUpperIntegral :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ hurwitzUpperIntegral p.1 p.2)
       {p : ℂ × ℂ | 0 < p.2.re} := by
+  simp_rw [hurwitzUpperIntegral_def]
   have hopen : IsOpen {p : ℂ × ℂ | 0 < p.2.re} :=
     isOpen_lt continuous_const (continuous_re.comp continuous_snd)
   refine analyticOnNhd_integral_of_dominated hopen
@@ -348,6 +352,7 @@ private theorem hurwitzClearedApprox_one (M : ℕ) (c : ℂ) :
 private theorem analyticOnNhd_hurwitzClearedApprox (M : ℕ) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ hurwitzClearedApprox M p.1 p.2)
       {p : ℂ × ℂ | -(M : ℝ) < p.1.re ∧ 0 < p.2.re} := by
+  simp_rw [hurwitzClearedApprox]
   intro p hp
   have hG : AnalyticAt ℂ (fun q : ℂ × ℂ ↦ (Gamma q.1)⁻¹) p :=
     (differentiable_one_div_Gamma.analyticAt p.1).comp analyticAt_fst
@@ -497,13 +502,13 @@ theorem complexHurwitzZeta_def (s c : ℂ) :
 /-- At `s = 1` the pole-cleared Hurwitz zeta function takes the value `1`, reflecting the simple
 pole of residue `1`. -/
 @[simp]
-theorem complexHurwitzZetaCleared_one_left (c : ℂ) : complexHurwitzZetaCleared 1 c = 1 :=
-  hurwitzClearedApprox_one _ c
+theorem complexHurwitzZetaCleared_one_left (c : ℂ) : complexHurwitzZetaCleared 1 c = 1 := by
+  rw [complexHurwitzZetaCleared, hurwitzClearedApprox_one]
 
 /-- Away from `s = 1`, `(s - 1) ζ_H(s, c)` equals the pole-cleared continuation. -/
 theorem sub_one_mul_complexHurwitzZeta {s : ℂ} (hs : s ≠ 1) (c : ℂ) :
-    (s - 1) * complexHurwitzZeta s c = complexHurwitzZetaCleared s c :=
-  mul_div_cancel₀ _ (sub_ne_zero.2 hs)
+    (s - 1) * complexHurwitzZeta s c = complexHurwitzZetaCleared s c := by
+  rw [complexHurwitzZeta_def, mul_div_cancel₀ _ (sub_ne_zero.2 hs)]
 
 /-- For every `M` with `-M < re s`, the pole-cleared continuation is given by the `M`-step
 subtracted integral representation. -/
@@ -513,8 +518,10 @@ theorem complexHurwitzZetaCleared_eq {M : ℕ} {s : ℂ} (hM : -(M : ℝ) < s.re
         (Gamma s)⁻¹ * (hurwitzLowerIntegral (M + 1) s c + hurwitzUpperIntegral s c) +
         ∑ m ∈ Finset.range M,
           (-1) ^ (m + 1) * aeval c (Polynomial.bernoulli (m + 1)) / ((m + 1)! : ℂ) *
-            ((ascPochhammer ℂ m).eval s * (Gamma (s + (m + 1 : ℕ)))⁻¹)) :=
-  hurwitzClearedApprox_eq_of_lt (neg_reSubIndex_lt_re s) hM c
+            ((ascPochhammer ℂ m).eval s * (Gamma (s + (m + 1 : ℕ)))⁻¹)) := by
+  rw [complexHurwitzZetaCleared, hurwitzClearedApprox_eq_of_lt (neg_reSubIndex_lt_re s) hM c,
+    hurwitzClearedApprox]
+  simp only [hurwitzTaylorCoeff]
 
 /-- Joint analyticity of `TauCeti.complexHurwitzZetaCleared` on `ℂ × {0 < re c}`. -/
 theorem analyticOnNhd_complexHurwitzZetaCleared :
@@ -529,6 +536,7 @@ theorem analyticOnNhd_complexHurwitzZetaCleared :
     ⟨neg_reSubIndex_lt_re p₀.1, hp₀⟩
   refine (analyticOnNhd_hurwitzClearedApprox M p₀ hp₀M).congr ?_
   filter_upwards [hopen.mem_nhds hp₀M] with p hp
+  rw [complexHurwitzZetaCleared]
   exact (hurwitzClearedApprox_eq_of_lt (neg_reSubIndex_lt_re p.1) hp.1 p.2).symm
 
 /-- Joint differentiability of `TauCeti.complexHurwitzZetaCleared` on `ℂ × {0 < re c}`. -/
@@ -546,9 +554,11 @@ theorem differentiable_complexHurwitzZetaCleared_left {c : ℂ} (hc : 0 < c.re) 
 /-- Joint analyticity of `TauCeti.complexHurwitzZeta` on `{s ≠ 1} × {0 < re c}`. -/
 theorem analyticOnNhd_complexHurwitzZeta :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ complexHurwitzZeta p.1 p.2)
-      {p : ℂ × ℂ | p.1 ≠ 1 ∧ 0 < p.2.re} := fun p hp ↦
-  (analyticOnNhd_complexHurwitzZetaCleared p hp.2).div (analyticAt_fst.sub analyticAt_const)
-    (sub_ne_zero.2 hp.1)
+      {p : ℂ × ℂ | p.1 ≠ 1 ∧ 0 < p.2.re} := by
+  simp_rw [complexHurwitzZeta_def]
+  exact fun p hp ↦
+    (analyticOnNhd_complexHurwitzZetaCleared p hp.2).div (analyticAt_fst.sub analyticAt_const)
+      (sub_ne_zero.2 hp.1)
 
 /-- Joint differentiability of `TauCeti.complexHurwitzZeta` on `{s ≠ 1} × {0 < re c}`. -/
 theorem differentiableOn_complexHurwitzZeta :
