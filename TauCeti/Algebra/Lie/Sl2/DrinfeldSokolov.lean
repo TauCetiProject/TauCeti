@@ -66,7 +66,7 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
-* `IsSl2Triple.existsUnique_expGauge_eq_add_sum_tmul` and
+* `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul` and
   `TauCeti.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`: the normal form
   `δ + f + ∑ i, q i ⊗ p i` in coordinates for a basis `p` of `ker (ad e)`, with unique
   coefficients `q i`.
@@ -201,7 +201,7 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
 every connection `δ + a` with `a - f` of nonnegative weight there are exactly one `x` of weight at
 least `2` and one family `q` of elements of `B` such that the exponential gauge transformation of
 `x` carries `δ + a` to `δ + f + ∑ i, q i ⊗ p i`. -/
-theorem existsUnique_expGauge_eq_add_sum_tmul (t : IsSl2Triple h e f) {B : Type*}
+theorem existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul (t : IsSl2Triple h e f) {B : Type*}
     [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
     {ι : Type*} [Fintype ι] (p : Module.Basis ι K (ad K 𝔤 e).ker) :
@@ -465,7 +465,7 @@ theorem existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul
         1 ⊗ₜ f + ∑ i, xq.2 i ⊗ₜ (p i : 𝔤) := by
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
-  exact t.existsUnique_expGauge_eq_add_sum_tmul δ ha p
+  exact t.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul δ ha p
 
 variable {B : Type*} [CommRing B] [Algebra K B]
 

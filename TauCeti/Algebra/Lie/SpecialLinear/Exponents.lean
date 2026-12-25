@@ -29,8 +29,8 @@ the number of positive roots.
 
 ## Main results
 
-* `TauCeti.exponents_specialLinear`: the exponents of `sl (Fin (r + 1)) K` are those of the Dynkin
-  type `A_r`, namely `1, 2, …, r`.
+* `IsSl2Triple.exponents_specialLinear`: the exponents of `sl (Fin (r + 1)) K` are those of the
+  Dynkin type `A_r`, namely `1, 2, …, r`.
 
 ## References
 
@@ -41,7 +41,9 @@ public section
 
 open LieAlgebra LieAlgebra.IsKilling LieAlgebra.SpecialLinear
 
-namespace TauCeti
+open TauCeti
+
+namespace IsSl2Triple
 
 variable {r : ℕ} {K : Type*} [Field K] [CharZero K]
 
@@ -54,15 +56,12 @@ theorem exponents_specialLinear {b : (rootSystem (specialLinearDiagonalCartan r 
       specialLinearDiagonalCartan r K) : sl (Fin (r + 1)) K) e f) :
     t.exponents = (DynkinType.A r).exponents := by
   refine (t.eq_exponents_iff.2 ⟨by simp [Coxeter.aExponents_def], fun j hj ↦ ?_⟩).symm
+  have h (n : ℕ) : n + 1 - j =
+      Multiset.countP (j ≤ ·) (((List.range n).map (· + 1) : List ℕ) : Multiset ℕ) := by
+    induction n with
+    | zero => simp; omega
+    | succ n ih => grind [List.range_succ, Multiset.coe_countP]
   rw [b.natCard_height_eq_natCard_height (specialLinearPositiveBase r K),
-    natCard_height_specialLinearPositiveBase hj, DynkinType.exponents_A, Coxeter.aExponents_def,
-    ← Multiset.map_coe, Multiset.coe_range, Multiset.countP_map, ← Finset.range_val,
-    ← Finset.filter_val, Finset.card_val]
-  have h : (Finset.range r).filter (fun i ↦ j ≤ i + 1) = Finset.Ico (j - 1) r := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-    omega
-  rw [h, Nat.card_Ico]
-  omega
+    natCard_height_specialLinearPositiveBase hj, DynkinType.exponents_A, Coxeter.aExponents_def, h]
 
-end TauCeti
+end IsSl2Triple

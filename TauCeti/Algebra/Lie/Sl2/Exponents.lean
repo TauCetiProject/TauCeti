@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Sl2.HighestWeight.Multiset
+public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 import TauCeti.Algebra.Lie.Weights.Dimension
@@ -44,7 +44,7 @@ Drinfeld–Sokolov normal form
 
 The exponents are also attached to a Dynkin type, as the explicit lists
 `TauCeti.DynkinType.exponents`. For type `A` the agreement of the two is
-`TauCeti.exponents_specialLinear`; it is not proved here for the other types.
+`IsSl2Triple.exponents_specialLinear`; it is not proved here for the other types.
 
 ## Main definitions
 
@@ -98,6 +98,15 @@ noncomputable def exponents
     Multiset ℕ :=
   (t.highestWeights K L).map (· / 2)
 
+variable (b) in
+/-- The dimension of the principal degree `k ≥ 1`, with the eigenvalue `2k` cast from `ℕ` as in
+`IsSl2Triple.count_highestWeights_add_finrank_eigenspace`. -/
+private theorem finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul {k : ℕ} (hk : 1 ≤ k) :
+    finrank K ((ad K L ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace
+      ((2 * k : ℕ) : K)) = Nat.card {γ : H.root // b.height γ = k} := by
+  have h : ((2 * k : ℕ) : K) = ((2 * k : ℤ) : K) := by norm_cast
+  rw [h, TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul b (by omega)]
+
 variable (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
 
 include t
@@ -142,27 +151,23 @@ theorem count_exponents_add_natCard_height {k : ℕ} (hk : 1 ≤ k) :
     t.exponents.count k + Nat.card {γ : H.root // b.height γ = (k + 1 : ℕ)} =
       Nat.card {γ : H.root // b.height γ = k} := by
   have h := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := L) (2 * k)
-  rw [t.count_highestWeights_two_mul, ← ad_eq_toEnd] at h
-  rw [← TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul b (by omega),
-    ← TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul b (by omega)]
-  have h1 : ((2 * (k + 1 : ℕ) : ℤ) : K) = (2 * k + 2 : ℕ) := by push_cast; ring
-  have h2 : ((2 * k : ℤ) : K) = (2 * k : ℕ) := by push_cast; rfl
-  rw [h1, h2, h]
+  rwa [t.count_highestWeights_two_mul, ← ad_eq_toEnd, ← mul_add_one,
+    finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b hk,
+    finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b (by omega)] at h
 
 /-- **The exponents are positive.** The degree-zero part of `ker (ad e)` vanishes, because `ad e`
 maps `H`, of dimension the number of simple roots, onto the span of the simple root spaces. -/
 theorem zero_notMem_exponents : 0 ∉ t.exponents := by
+  -- the principal degree `1` has dimension the number of simple roots, which is `dim H`
+  have hsimple := finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b le_rfl
+  simp only [Nat.cast_one, b.height_eq_one_iff] at hsimple
+  rw [mul_one, Nat.card_eq_fintype_card, ← finrank_eq_card_basis b.toWeightBasis,
+    Subspace.dual_finrank_eq] at hsimple
+  have hcount := t.count_highestWeights_two_mul 0
+  rw [mul_zero] at hcount
   have h := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := L) 0
-  have hsimple : Nat.card {γ : H.root // b.height γ = 1} = finrank K H := by
-    simp only [b.height_eq_one_iff]
-    rw [← Subspace.dual_finrank_eq, finrank_eq_card_basis b.toWeightBasis,
-      Nat.card_eq_fintype_card, Fintype.card_coe]
-  have h2 := TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul b one_ne_zero
-  rw [hsimple] at h2
-  rw [← mul_zero 2, t.count_highestWeights_two_mul, ← ad_eq_toEnd, mul_zero, Nat.cast_zero,
+  rw [hcount, ← ad_eq_toEnd, zero_add, Nat.cast_zero,
     TauCeti.eigenspace_ad_twoWeylVector_flip_zero, LieSubalgebra.finrank_toSubmodule] at h
-  have h1 : ((2 * 1 : ℤ) : K) = (0 + 2 : ℕ) := by norm_num
-  rw [h1] at h2
   rw [← Multiset.count_eq_zero]
   omega
 
@@ -265,9 +270,9 @@ theorem sum_exponents : t.exponents.sum = (TauCeti.posRoots (rootSystem H) b).nc
 `2 dᵢ + 1` is the dimension of the irreducible `sl₂`-module of highest weight `2 dᵢ`. -/
 theorem sum_map_two_mul_add_one_exponents :
     (t.exponents.map (2 * · + 1)).sum = finrank K L := by
-  rw [Multiset.sum_map_add, Multiset.sum_map_mul_left, Multiset.map_id', t.sum_exponents,
-    Multiset.map_const', Multiset.sum_replicate, smul_eq_mul, mul_one, t.card_exponents,
-    TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b, add_comm]
+  rw [TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b, ← t.sum_exponents,
+    ← t.card_exponents, Multiset.sum_map_add, Multiset.sum_map_mul_left, add_comm]
+  simp
 
 /-! ### The smallest and the largest exponent -/
 
@@ -364,7 +369,6 @@ theorem ker_ad_e_le_positiveNilradical :
     Multiset.mem_map_of_mem d (Finset.mem_univ_val i)
   refine Submodule.mem_iSup_of_mem (2 * d i : ℤ) (Submodule.mem_iSup_of_mem (by omega) ?_)
   rw [Module.End.mem_eigenspace_iff, ad_apply, hp]
-  push_cast
-  rfl
+  norm_cast
 
 end IsSl2Triple
