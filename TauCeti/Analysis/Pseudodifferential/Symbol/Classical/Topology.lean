@@ -41,6 +41,8 @@ Such a symbol lies in every class `S^{m'}`, with seminorms bounded by those of `
 * `TauCeti.ClassicalSymbol.continuous_iff`: a family of classical symbols is continuous exactly
   when all its homogeneous terms and all its remainders are continuous families;
   `TauCeti.ClassicalSymbol.continuous_iff_of_cutoff`: the remainders for one cutoff suffice.
+* `TauCeti.ClassicalSymbol.continuous_of_isSmoothing_of_coefficient_eq`: a continuous family of
+  classical symbols which are all smoothing is continuous in the classical symbols of every order.
 * `TauCeti.ClassicalSymbol.ofHomogeneousCLM`: the classical symbol `χ(ξ) a(x, ξ)` of a
   homogeneous symbol `a` depends continuously on `a`, and is a continuous right inverse of the
   principal symbol (`TauCeti.ClassicalSymbol.principalCLM_comp_ofHomogeneousCLM`).
@@ -272,6 +274,23 @@ theorem continuous_iff_of_cutoff (χ : FrequencyCutoff (CoordinateSpace n)) :
   simp_rw [remainder_eq_remainder_add_sum_cutoffSymbolSubCLM χ N _ χ']
   exact (h.2 N).add (continuous_finsetSum _ fun j _ =>
     (cutoffSymbolSubCLM (m - N) χ χ').continuous.comp (h.1 j))
+
+/-- **Continuous families of smoothing symbols are continuous in every order.** If a continuous
+family `x ↦ a x` of classical symbols of order `m` consists of smoothing symbols, then the family
+is also continuous in the classical symbols of every other order `m'`. The homogeneous terms of the
+`a x` vanish, so `a x` is its own remainder after any number `N` of terms, which depends
+continuously on `x` in the symbols of order `m - N`. -/
+theorem continuous_of_isSmoothing_of_coefficient_eq (hf : Continuous f)
+    (hfs : ∀ x, (f x).toSymbol.IsSmoothing) {g : X → ClassicalSymbol n V W m'}
+    (hg : ∀ x, (g x).toSymbol.coefficient = (f x).toSymbol.coefficient) : Continuous g := by
+  have hf0 (x : X) := (isSmoothing_toSymbol_iff _).1 (hfs x)
+  have hg0 (x : X) := (isSmoothing_toSymbol_iff _).1 ((hfs x).of_coefficient_eq (hg x))
+  refine (continuous_iff_of_cutoff default).2 ⟨fun j ↦ ?_, fun N ↦ ?_⟩
+  · simpa only [hg0] using continuous_const
+  · have hK : m - (⌈m - m' + N⌉₊ : ℕ) ≤ m' - N := by linarith [Nat.le_ceil (m - m' + N)]
+    refine ((Symbol.continuous_inclusion hK).comp
+      (continuous_remainder default _ |>.comp hf)).congr fun x ↦ Symbol.ext <| funext fun p ↦ ?_
+    simp [hf0, hg0, hg]
 
 end Families
 

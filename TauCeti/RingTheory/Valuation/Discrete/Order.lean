@@ -27,9 +27,11 @@ quotient laws are stated on division rings; valuation-subring results are stated
 When the value group is all of `ℤᵐ⁰ˣ`, for instance for a valuation onto `ℤᵐ⁰`, its generator
 below `1` is `exp (-1)`, so uniformizers are the elements of order one; the valuation need not
 attain `exp (-1)` for this. A valuation from a division ring that attains `exp (-1)` is onto
-`ℤᵐ⁰`, as `exp (-1)` generates `ℤᵐ⁰ˣ`. The underlying facts about monoid-with-zero homomorphisms
-are in `TauCeti.Algebra.GroupWithZero.Range`. The facts about surjective valuations that do not
-involve the order are in `TauCeti.RingTheory.Valuation.Surjective` and the files it points to.
+`ℤᵐ⁰`, as `exp (-1)` generates `ℤᵐ⁰ˣ`; so such a valuation is onto exactly when some unit has order
+one (`Valuation.surjective_iff_exists_ord_eq_one`). The underlying facts about monoid-with-zero
+homomorphisms are in `TauCeti.Algebra.GroupWithZero.Range`. The facts about surjective valuations
+that do not involve the order are in `TauCeti.RingTheory.Valuation.Surjective` and the files it
+points to.
 As `WithZero.log 0 = 0`, the order has the junk value `ord_v f = 0` whenever `v f = 0`.
 On a division ring, `v f = 0` is equivalent to `f = 0`; hypotheses excluding zero are
 included where necessary.
@@ -384,6 +386,15 @@ theorem surjective_of_map_eq_exp_neg_one (v : _root_.Valuation F ℤᵐ⁰) {t :
     (ht : v t = WithZero.exp (-1)) : Function.Surjective v :=
   (v : F →*₀ ℤᵐ⁰).surjective_of_mem_range_of_zpowers_eq_top ⟨t, ht⟩
     TauCeti.zpowers_mk0_exp_neg_one_eq_top
+
+/-- A `ℤᵐ⁰`-valued valuation on a division ring is surjective exactly when some unit has order
+one. -/
+theorem surjective_iff_exists_ord_eq_one (v : _root_.Valuation F ℤᵐ⁰) :
+    Function.Surjective v ↔ ∃ t : Fˣ, ord v (t : F) = 1 := by
+  refine ⟨fun hv ↦ ?_, fun ⟨t, ht⟩ ↦ v.surjective_of_map_eq_exp_neg_one
+    ((v.ord_eq_iff_valuation_eq_exp_neg (v.ne_zero_iff.2 t.ne_zero)).1 ht)⟩
+  obtain ⟨t, ht⟩ := v.ord_surjective hv 1
+  exact ⟨.mk0 t (v.ne_zero_iff.1 (v.valuation_ne_zero_of_ord_ne_zero (by simp [ht]))), ht⟩
 
 end DivisionRing
 
