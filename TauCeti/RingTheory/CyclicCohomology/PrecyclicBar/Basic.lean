@@ -254,9 +254,12 @@ def barContraction : Homotopy (𝟙 (precyclicBar R A).barComplex) 0 :=
 variable {R A}
 
 /-- The contraction of the bar complex inserts the unit in front of a pure tensor. -/
+-- The types of the linear map are given as terms of the precyclic module, to which `simp` rewrites
+-- the terms of the bar complex.
 @[simp]
 lemma barContraction_hom_tprod (n : ℕ) (a : Fin (n + 1) → A) :
-    ((barContraction R A).hom n (n + 1)).hom (tprod R a) = tprod R (Fin.cons (1 : A) a) := by
+    ModuleCat.Hom.hom (A := (precyclicBar R A).obj n) (B := (precyclicBar R A).obj (n + 1))
+      ((barContraction R A).hom n (n + 1)) (tprod R a) = tprod R (Fin.cons (1 : A) a) := by
   rw [barContraction, Homotopy.mkChainComplex_hom_succ]
   exact (desc_tprod _ a).trans (barContraction_apply ..)
 

@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Algebra.CyclicQuotient
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Algebra.PPowerCommutator.Basic
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Matrix traces and the commutator submodule
@@ -124,13 +126,7 @@ diagonal position `(r, r)`, by a sum of commutators. -/
 theorem sub_single_trace_mem_commutatorSubmodule [Semiring k] [Module k A]
     [DecidableEq n] (r : n) (a : Matrix n n A) :
     a - single r r a.trace ∈ commutatorSubmodule k (Matrix n n A) := by
-  have h : a - single r r a.trace = ∑ i, ∑ j,
-      (single i j (a i j) - if i = j then single r r (a i j) else 0) := by
-    have hr : single r r a.trace = ∑ i, single r r (a i i) :=
-      map_sum (singleAddMonoidHom (α := A) r r) (fun i ↦ a i i) Finset.univ
-    simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, hr]
-    rw [← matrix_eq_sum_single a]
-  rw [h]
+  rw [sub_single_trace_eq_sum_sum]
   refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
   -- Off-diagonal matrix units and differences of diagonal ones are commutators.
   by_cases hij : i = j
@@ -160,15 +156,10 @@ associative, ring `A` and a nonempty finite index type, the trace induces an iso
 noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
     cyclicQuotient k (Matrix n n A) ≃ₗ[k] cyclicQuotient k A :=
   .ofBijective (cyclicQuotientMatrixTrace k A n) (by
-    classical
-    refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
-    · obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-      rw [cyclicQuotientMatrixTrace_mk, Submodule.Quotient.mk_eq_zero] at hc
-      rwa [Submodule.Quotient.mk_eq_zero, commutatorSubmodule_matrix_eq_comap_traceLinearMap,
-        Submodule.mem_comap, traceLinearMap_apply]
-    · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-      let r := Classical.arbitrary n
-      exact ⟨Submodule.Quotient.mk (single r r x), by simp⟩)
+    rw [cyclicQuotientMatrixTrace]
+    exact ⟨(Submodule.mapQ_injective_iff ..).2
+        (commutatorSubmodule_matrix_eq_comap_traceLinearMap k).ge,
+      Submodule.mapQ_surjective _ _ _ _ trace_surjective⟩)
 
 /-- `cyclicQuotientMatrixEquiv` is the map `cyclicQuotientMatrixTrace` induced by the trace. -/
 @[simp]

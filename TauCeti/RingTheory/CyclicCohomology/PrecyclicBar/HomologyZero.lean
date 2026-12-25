@@ -109,15 +109,12 @@ lemma homologyZeroEquiv_homologyMap {B : Type v} [NonUnitalRing B] [Module R B]
     homologyZeroEquiv R B ((HomologicalComplex.homologyMap
         (PrecyclicObject.hochschildComplexMap f) 0).hom y) = φ (homologyZeroEquiv R A y) := by
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ y
-  have h₁ := congr(($(HomologicalComplex.homologyπ_naturality
-    (PrecyclicObject.hochschildComplexMap f) 0)).hom z)
-  have h₂ := congr(($(HomologicalComplex.cyclesMap_i
-    (PrecyclicObject.hochschildComplexMap f) 0)).hom z)
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply] at h₁ h₂
   obtain ⟨x, hx⟩ := (TensorPower.oneEquiv R A).symm.surjective
     (((precyclicBar R A).hochschildComplex.iCycles 0).hom z)
   rw [TensorPower.oneEquiv_symm_apply] at hx
-  simp [h₁, h₂, h, ← hx]
+  rw [HomologicalComplex.moduleCat_homologyMap_homologyπ, homologyZeroEquiv_homologyπ,
+    homologyZeroEquiv_homologyπ, HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, ← hx]
+  simp [h]
 
 /-- The identification of Hochschild homology in degree zero with the cyclic quotient is natural in
 homomorphisms of nonunital algebras. -/
