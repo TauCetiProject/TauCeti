@@ -27,6 +27,9 @@ homogeneous elements of a supercommutative algebra changes when its factors are 
 
 * `Equiv.Perm.koszulSign σ d`: the product of the signs `(-1) ^ (d (σ i) * d (σ j))` over the
   inversions `(i, j)` of `σ`.
+* `Equiv.Perm.reindexKoszulSign σ d`: for a permutation of an arbitrary finite linear order, the
+  sign of moving the factor in each slot `i`, of degree `d i`, to the slot `σ i`: the product of
+  the signs `(-1) ^ (d i * d j)` over the inversions `(i, j)` of `σ`.
 
 ## Main results
 
@@ -48,6 +51,17 @@ homogeneous elements of a supercommutative algebra changes when its factors are 
 * `Equiv.Perm.koszulSign_eq_sign_blockPerm`: for degrees in `ℕ`, the Koszul sign is the sign of
   the permutation `Equiv.Perm.blockPerm σ d` reordering consecutive blocks of sizes `d i`, so a
   letter of degree `k` behaves like a block of `k` odd letters.
+* `Equiv.Perm.reindexKoszulSign_eq_prod_prod_Ioi`: the reindexing sign as a product over the
+  increasing pairs of slots.
+* `Equiv.Perm.reindexKoszulSign_mul`: the cocycle law of the reindexing sign, which makes the
+  Koszul-signed permutation of tensor factors an action.
+* `Equiv.Perm.reindexKoszulSign_update_add_one_mul`: raising the degree of one factor by one
+  changes the reindexing sign by the signs of the factors it is moved past; this is what makes
+  the signed permutation of tensor factors commute with the Koszul-signed tensor differential.
+* `Equiv.Perm.reindexKoszulSign_eq_koszulSign`: on `Fin n`, the reindexing sign is the Koszul sign
+  of the letters relabelled along `σ`. The product form, the cocycle law, the triviality on even
+  letters and the independence of the degree ring are proved for the reindexing sign and carried
+  over to the Koszul sign by this comparison.
 
 ## References
 
@@ -76,6 +90,128 @@ theorem koszulSign_def (σ : Perm (Fin n)) (d : Fin n → ι) :
 theorem koszulSign_one (d : Fin n → ι) : koszulSign 1 d = 1 := by
   simp [koszulSign_def]
 
+section Reindex
+
+variable {α : Type*} [LinearOrder α] [Fintype α]
+
+/-- The Koszul sign of moving tensor factors along a permutation `σ` of a finite linear order of
+slots: the factor in the slot `i` has degree `d i` and moves to the slot `σ i`. Every pair of
+slots `i < j` with `σ j < σ i` exchanges its two factors once, at the cost of the sign
+`(-1) ^ (d i * d j)`. Unlike `Equiv.Perm.koszulSign`, which is stated for `Fin n` and indexes the
+degrees by the letters listed in the order of `σ`, the degrees here are indexed by the slots the
+factors start in (`Equiv.Perm.reindexKoszulSign_eq_koszulSign`). -/
+def reindexKoszulSign (σ : Perm α) (d : α → ι) : ℤˣ :=
+  ∏ p ∈ univ.inversions σ, (-1) ^ (d p.1 * d p.2)
+
+theorem reindexKoszulSign_def (σ : Perm α) (d : α → ι) :
+    σ.reindexKoszulSign d = ∏ p ∈ univ.inversions σ, (-1) ^ (d p.1 * d p.2) := (rfl)
+
+/-- The reindexing sign as a double product over all pairs of slots. -/
+theorem reindexKoszulSign_eq_prod_prod (σ : Perm α) (d : α → ι) :
+    σ.reindexKoszulSign d =
+      ∏ i, ∏ j, if i < j ∧ σ j < σ i then (-1) ^ (d i * d j) else 1 :=
+  prod_univ_inversions σ fun a b ↦ (-1) ^ (d a * d b)
+
+@[simp]
+theorem reindexKoszulSign_one (d : α → ι) : reindexKoszulSign (1 : Perm α) d = 1 := by
+  rw [reindexKoszulSign_eq_prod_prod]
+  exact prod_eq_one fun i _ ↦ prod_eq_one fun j _ ↦
+    ite_eq_right_iff.2 fun h ↦ (lt_asymm h.1 (by simpa using h.2)).elim
+
+/-- The reindexing sign as a product over the increasing pairs of slots. -/
+theorem reindexKoszulSign_eq_prod_prod_Ioi [LocallyFiniteOrderTop α] (σ : Perm α) (d : α → ι) :
+    σ.reindexKoszulSign d =
+      ∏ i, ∏ j ∈ Ioi i, if σ i < σ j then 1 else (-1) ^ (d i * d j) := by
+  rw [reindexKoszulSign_eq_prod_prod]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [← filter_lt_eq_Ioi, prod_filter]
+  refine prod_congr rfl fun j _ ↦ ?_
+  have := σ.injective.ne (a₁ := i) (a₂ := j)
+  grind
+
+/-- **The reindexing sign is a cocycle.** Moving the factors along `τ` and then along `σ` costs
+the sign of `τ` for the original degrees times the sign of `σ` for the degrees after the first
+move. -/
+theorem reindexKoszulSign_mul (σ τ : Perm α) (d : α → ι) :
+    (σ * τ).reindexKoszulSign d = τ.reindexKoszulSign d * σ.reindexKoszulSign (d ∘ τ.symm) := by
+  let _ : LocallyFiniteOrderTop α := .ofIci α (fun a ↦ univ.filter (a ≤ ·)) fun _ _ ↦ by simp
+  -- Symmetrize the factors of the sign of `σ`, so that they can be reindexed along `τ`.
+  set g : α → α → ℤˣ := fun a b ↦
+    if (a < b ↔ σ a < σ b) then 1 else (-1) ^ (d (τ.symm a) * d (τ.symm b)) with hg
+  have hgsymm (a b : α) : g a b = g b a := by
+    have := σ.injective.ne (a₁ := a) (a₂ := b)
+    simp only [hg, mul_comm (d (τ.symm a))]
+    grind
+  have hσ : σ.reindexKoszulSign (d ∘ τ.symm) = ∏ i, ∏ j ∈ Ioi i, g (τ i) (τ j) := by
+    rw [TauCeti.prod_prod_Ioi_comp_perm g τ hgsymm, reindexKoszulSign_eq_prod_prod_Ioi]
+    exact prod_congr rfl fun i _ ↦ prod_congr rfl fun j hj ↦ by simp [hg, (mem_Ioi.mp hj)]
+  rw [hσ, reindexKoszulSign_eq_prod_prod_Ioi, reindexKoszulSign_eq_prod_prod_Ioi,
+    ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun j _ ↦ ?_
+  simp only [hg, Perm.coe_mul, Function.comp_apply, Equiv.symm_apply_apply]
+  by_cases h₁ : τ i < τ j <;> by_cases h₂ : σ (τ i) < σ (τ j) <;> simp [h₁, h₂]
+
+/-- When every factor is even, the reindexing sign is trivial. -/
+theorem reindexKoszulSign_eq_one (σ : Perm α) {d : α → ι}
+    (hd : ∀ i, (-1 : ℤˣ) ^ d i = 1) : σ.reindexKoszulSign d = 1 := by
+  rw [reindexKoszulSign_def]
+  exact prod_eq_one fun p _ ↦ by rw [uzpow_mul, hd, one_uzpow]
+
+/-- The reindexing sign of integer degrees `d` only depends on their images in a Koszul-signed
+degree ring `R`; for `R = ZMod 2`, it is the reindexing sign of their parities. -/
+theorem reindexKoszulSign_intCast {R : Type*} [CommRing R] [Module R (Additive ℤˣ)]
+    (σ : Perm α) (d : α → ℤ) :
+    σ.reindexKoszulSign (fun i ↦ (d i : R)) = σ.reindexKoszulSign d := by
+  simp only [reindexKoszulSign_def, ← Int.cast_mul, uzpow_intCast]
+
+/-- On `Fin n`, the reindexing sign of `σ` is the Koszul sign of `σ` for the letters relabelled
+along `σ`: listing the letters in the order of `σ` puts the factor of the slot `i` at the position
+`σ i`. -/
+theorem reindexKoszulSign_eq_koszulSign (σ : Perm (Fin n)) (d : Fin n → ι) :
+    σ.reindexKoszulSign d = σ.koszulSign (d ∘ σ.symm) := by
+  simp [reindexKoszulSign_def, koszulSign_def]
+
+/-- **Raising one degree.** If the factor in the slot `i` has its degree raised by one, the
+reindexing sign of `σ`, corrected by the signs of the factors preceding `i`, becomes the original
+reindexing sign corrected by the signs of the factors that `σ` places before `σ i`. -/
+theorem reindexKoszulSign_update_add_one_mul (σ : Perm α) (d : α → ι) (i : α) :
+    σ.reindexKoszulSign (Function.update d i (d i + 1)) * ∏ j with j < i, (-1) ^ d j =
+      σ.reindexKoszulSign d * ∏ j with σ j < σ i, (-1) ^ d j := by
+  classical
+  -- Factor the sign of each inversion: a pair through `i` picks up the sign of its other slot.
+  have hpair (a b : α) :
+      (if a < b ∧ σ b < σ a then
+        (-1 : ℤˣ) ^ (Function.update d i (d i + 1) a * Function.update d i (d i + 1) b) else 1) =
+      (if a < b ∧ σ b < σ a then (-1) ^ (d a * d b) else 1) *
+        ((if a = i then (if i < b ∧ σ b < σ i then (-1) ^ d b else 1) else 1) *
+          (if b = i then (if a < i ∧ σ i < σ a then (-1) ^ d a else 1) else 1)) := by
+    by_cases h : a < b ∧ σ b < σ a
+    · rcases eq_or_ne a i with rfl | ha
+      · simp [h, h.1.ne', add_mul, uzpow_add]
+      rcases eq_or_ne b i with rfl | hb
+      · simp [h, ha, mul_add, uzpow_add]
+      · simp [h, ha, hb]
+    · rcases eq_or_ne a i with rfl | ha
+      · simp [h]
+      rcases eq_or_ne b i with rfl | hb
+      · simp [h]
+      · simp [h, ha, hb]
+  simp only [reindexKoszulSign_eq_prod_prod, hpair, prod_mul_distrib, prod_ite_eq', mem_univ,
+    ite_true, prod_ite_irrel, prod_const_one, mul_assoc, prod_filter]
+  congr 1
+  rw [← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun j _ ↦ ?_
+  rcases lt_trichotomy j i with hji | rfl | hij
+  · rcases lt_or_gt_of_ne (σ.injective.ne hji.ne) with hσ | hσ
+    · simp [hji, hσ, hji.not_gt, hσ.not_gt]
+    · simp [hji, hσ, hji.not_gt, hσ.not_gt]
+  · simp
+  · simp [hij, hij.not_gt]
+
+end Reindex
+
 /-- **Insertion of a first letter.** Listing the letter `j` first and the remaining letters in the
 order of `π` costs the Koszul sign of `π` on the remaining letters, times the signs of moving the
 letter `j` past each letter `i < j`. -/
@@ -90,12 +226,8 @@ theorem koszulSign_consFin (j : Fin (n + 1)) (π : Perm (Fin n)) (d : Fin (n + 1
 theorem koszulSign_eq_prod_prod_Ioi (σ : Perm (Fin n)) (d : Fin n → ι) :
     σ.koszulSign d =
       ∏ i, ∏ j ∈ Ioi i, if σ i < σ j then 1 else (-1) ^ (d (σ i) * d (σ j)) := by
-  rw [koszulSign_def, prod_univ_inversions (w := fun a b => (-1) ^ (d (σ a) * d (σ b)))]
-  refine prod_congr rfl fun i _ => ?_
-  rw [← filter_lt_eq_Ioi, prod_filter]
-  refine prod_congr rfl fun j _ => ?_
-  have := σ.injective.ne (a₁ := i) (a₂ := j)
-  grind
+  simpa [reindexKoszulSign_eq_koszulSign, Function.comp_assoc] using
+    σ.reindexKoszulSign_eq_prod_prod_Ioi (d ∘ σ)
 
 /-- Exchanging two adjacent letters costs the sign `(-1) ^ (d i.castSucc * d i.succ)`: the only
 inversion of the adjacent transposition is the exchanged pair. -/
@@ -110,23 +242,8 @@ sign of `σ`, times the Koszul sign of `τ` acting on the letters already listed
 `σ`. This is the consistency of the signed permutation action on words of graded letters. -/
 theorem koszulSign_mul (σ τ : Perm (Fin n)) (d : Fin n → ι) :
     (σ * τ).koszulSign d = σ.koszulSign d * τ.koszulSign (d ∘ σ) := by
-  -- Symmetrize the factors of the Koszul sign of `σ`, so that they can be reindexed along `τ`.
-  set g : Fin n → Fin n → ℤˣ := fun a b =>
-    if (a < b ↔ σ a < σ b) then 1 else (-1) ^ (d (σ a) * d (σ b)) with hg
-  have hgsymm (a b : Fin n) : g a b = g b a := by
-    have := σ.injective.ne (a₁ := a) (a₂ := b)
-    simp only [hg, mul_comm (d (σ a))]
-    grind
-  have hσ : σ.koszulSign d = ∏ i, ∏ j ∈ Ioi i, g (τ i) (τ j) := by
-    rw [TauCeti.prod_prod_Ioi_comp_perm g τ hgsymm, koszulSign_eq_prod_prod_Ioi]
-    exact prod_congr rfl fun i _ => prod_congr rfl fun j hj => by simp [hg, (mem_Ioi.mp hj)]
-  rw [hσ, koszulSign_eq_prod_prod_Ioi, koszulSign_eq_prod_prod_Ioi, ← prod_mul_distrib]
-  refine prod_congr rfl fun i _ => ?_
-  rw [← prod_mul_distrib]
-  refine prod_congr rfl fun j _ => ?_
-  simp only [hg, Perm.coe_mul, Function.comp_apply]
-  by_cases h₁ : τ i < τ j <;> by_cases h₂ : σ (τ i) < σ (τ j) <;>
-    simp [h₁, h₂]
+  simpa [reindexKoszulSign_eq_koszulSign, Function.comp_def, Perm.mul_def, mul_comm] using
+    reindexKoszulSign_mul σ τ (d ∘ σ ∘ τ)
 
 /-- The Koszul sign of the inverse permutation, acting on the letters listed in the order of
 `σ`, is the Koszul sign of `σ`. -/
@@ -146,8 +263,8 @@ theorem koszulSign_eq_sign (σ : Perm (Fin n)) {d : Fin n → ι}
 /-- When every letter is even, the Koszul sign is trivial. -/
 theorem koszulSign_eq_one (σ : Perm (Fin n)) {d : Fin n → ι}
     (hd : ∀ i, (-1 : ℤˣ) ^ d i = 1) : σ.koszulSign d = 1 := by
-  rw [koszulSign_def]
-  exact prod_eq_one fun p _ => by rw [uzpow_mul, hd, one_uzpow]
+  simpa [reindexKoszulSign_eq_koszulSign, Function.comp_assoc] using
+    σ.reindexKoszulSign_eq_one (d := d ∘ σ) fun i ↦ hd (σ i)
 
 /-- For degrees in `ℕ`, the Koszul sign of `σ` is the sign of the permutation reordering
 consecutive blocks of sizes `d i` in the order of `σ`: a letter of degree `k` exchanges like a
@@ -161,6 +278,7 @@ ring `R`; for `R = ZMod 2`, it is the Koszul sign of their parities. -/
 theorem koszulSign_intCast {R : Type*} [CommRing R] [Module R (Additive ℤˣ)]
     (σ : Perm (Fin n)) (d : Fin n → ℤ) :
     σ.koszulSign (fun i ↦ (d i : R)) = σ.koszulSign d := by
-  simp only [koszulSign_def, ← Int.cast_mul, uzpow_intCast]
+  simpa [reindexKoszulSign_eq_koszulSign, Function.comp_def] using
+    σ.reindexKoszulSign_intCast (R := R) (d ∘ σ)
 
 end Equiv.Perm
