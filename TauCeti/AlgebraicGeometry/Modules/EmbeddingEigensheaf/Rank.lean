@@ -119,12 +119,9 @@ theorem embeddingEigensheafπ_app_sectionsTensorAction (σ : L →+* K) (U : S.O
   induction t using TensorProduct.inductionOn with
   | tmul s ℓ =>
     have h := congrArg (fun f ↦ f.app U m) (act_comp_embeddingEigensheafπ hK hd act σ ℓ)
-    simp only [Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app] at h
+    simp only [Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app_apply] at h
     rw [sectionsTensorAction_tmul_apply, Hom.app_smul, h, embeddingEval_tmul, mul_smul,
       embeddingRingHom_apply_eq_map_embeddingGlobalSection]
-    -- `smul_apply` evaluates the underlying additive map, which is by definition the evaluation of
-    -- the morphism of `Ab` in the goal.
-    exact congrArg (s • ·) (Scheme.Modules.smul_apply _ _)
   | add s t hs ht => rw [map_add, LinearMap.add_apply, map_add, hs, ht, map_add, add_smul]
 
 /-- The sections of `M` over an open `U` have a basis over `Γ(S, U) ⊗ 𝓞 L` indexed by `ι` if and

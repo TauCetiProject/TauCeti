@@ -374,8 +374,7 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
     have h := congrArg (fun g ↦ g.app U s)
       (actsThrough_iff.1 (actsThrough_embeddingEigensheafι hK hd act σ) ℓ)
     simp only [Hom.comp_app, ConcreteCategory.comp_apply] at h
-    rw [h, ← Hom.app_smul, globalSectionsSmul_app]
-    exact congrArg ((embeddingEigensheafι hK hd act σ).app U) (Scheme.Modules.smul_apply _ _)
+    rw [h, ← Hom.app_smul, globalSectionsSmul_app_apply]
   · intro h
     refine ⟨(embeddingEigensheafπ hK hd act σ).app U m, ?_⟩
     let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra

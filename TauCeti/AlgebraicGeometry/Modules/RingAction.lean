@@ -117,12 +117,9 @@ theorem tensorToEnd_app_apply [Ring R] (act : R →+* End M) (U : S.Opens) (t : 
         (Algebra.TensorProduct.map (S.presheaf.map U.leTop.op).hom.toIntAlgHom (.id ℤ R) t) m := by
   induction t using TensorProduct.inductionOn with
   | tmul s r =>
-    rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app,
-      Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply, RingHom.toIntAlgHom_apply,
-      AlgHom.id_apply]
-    -- `smul_apply` evaluates the underlying additive map, which is by definition the evaluation of
-    -- the morphism of `Ab` in the goal.
-    exact M.smul_apply _ _
+    rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply,
+      globalSectionsSmul_app_apply, Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply,
+      RingHom.toIntAlgHom_apply, AlgHom.id_apply]
   | add s t hs ht =>
     rw [map_add, map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,
       AddCommGrpCat.hom_add_apply]
@@ -261,8 +258,7 @@ theorem tensorToEnd_app_apply_of_forall_app_eq_smul [Ring R] {act : R →+* End 
   induction t using TensorProduct.inductionOn with
   | tmul s r =>
     rw [tensorToEnd_tmul_asHom, he, Hom.comp_app, ConcreteCategory.comp_apply, hm,
-      globalSectionsSmul_app, map_mul, mul_smul]
-    exact M.smul_apply _ _
+      globalSectionsSmul_app_apply, map_mul, mul_smul]
   | add s t hs ht =>
     rw [map_add, map_add, map_add, End.add_asHom, add_smul, ← hs, ← ht, Hom.add_app,
       AddCommGrpCat.hom_add_apply]
