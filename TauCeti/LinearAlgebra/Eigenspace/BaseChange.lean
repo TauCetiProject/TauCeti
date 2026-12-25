@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -14,19 +15,40 @@ public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 An eigenspace is the kernel of a scalar translate of an endomorphism. Flat extension of scalars
 therefore carries it to the eigenspace at the image of its eigenvalue. This allows a spanning
 family of eigenspaces over a larger field to descend when its eigenvalues lie in the ground field.
+It also carries a decomposition into eigenspaces to one
+(`Module.End.isInternal_eigenspace_baseChange`).
 -/
 
 public section
 
 namespace Module.End
 
-variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [Module.Flat R A]
+open scoped TensorProduct
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module R M]
+
+/-- If `x` is in the eigenspace of `f` at `μ`, then `a ⊗ x` is in the eigenspace of the extension of
+`f` at the image of `μ`. Flatness is not needed. -/
+theorem tmul_mem_eigenspace_baseChange {f : End R M} {μ : R} {x : M} (hx : x ∈ f.eigenspace μ)
+    (a : A) : a ⊗ₜ[R] x ∈ eigenspace (f.baseChange A) (algebraMap R A μ) := by
+  rw [mem_eigenspace_iff] at hx ⊢
+  rw [LinearMap.baseChange_tmul, hx, algebraMap_smul, TensorProduct.tmul_smul]
+
+variable [Module.Flat R A]
 
 /-- Flat extension of scalars commutes with the eigenspace at a specified eigenvalue. -/
 theorem eigenspace_baseChange_of_flat (f : End R M) (μ : R) :
     eigenspace (f.baseChange A) (algebraMap R A μ) = (f.eigenspace μ).baseChange A := by
   rw [eigenspace_def, eigenspace_def, ← LinearMap.ker_baseChange_of_flat]
   simp
+
+variable (A) in
+/-- **Decompositions into eigenspaces after flat extension of scalars.** If the eigenspaces of `f`
+at a family of eigenvalues decompose `M`, then the eigenspaces of the extension of `f` at their
+images decompose `A ⊗ M`. -/
+theorem isInternal_eigenspace_baseChange {ι : Type*} [DecidableEq ι] {f : End R M} {μ : ι → R}
+    (h : DirectSum.IsInternal fun i ↦ f.eigenspace (μ i)) :
+    DirectSum.IsInternal fun i ↦ eigenspace (f.baseChange A) (algebraMap R A (μ i)) := by
+  simpa only [eigenspace_baseChange_of_flat] using DirectSum.IsInternal.baseChange (S := A) _ h
 
 end Module.End

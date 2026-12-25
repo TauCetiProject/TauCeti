@@ -142,17 +142,9 @@ theorem gradedPullback_mem_baseChange [Algebra ℚ K] (σ : B →ₐ[K] B') (v :
     {p : Submodule K 𝔤} (hp : ∀ x ∈ p, ⁅ρ, x⁆ ∈ p) {z : B ⊗[K] 𝔤} (hz : z ∈ p.baseChange B) :
     gradedPullback hρ σ v z ∈ p.baseChange B' := by
   have hgraded : p = ⨆ j : ℤ, p ⊓ (ad K 𝔤 ρ).eigenspace (j : K) := by
-    -- The eigenvalues are rational, so this may be checked over the field `ℚ`.
-    let := Module.compHom 𝔤 (algebraMap ℚ K)
-    have : IsScalarTower ℚ K 𝔤 := .of_algebraMap_smul fun _ _ ↦ rfl
-    have heig (j : ℤ) : Module.End.eigenspace ((ad K 𝔤 ρ).restrictScalars ℚ) (j : ℚ) =
-        ((ad K 𝔤 ρ).eigenspace (j : K)).restrictScalars ℚ := by
-      ext x
-      simp [Int.cast_smul_eq_zsmul]
-    apply Submodule.restrictScalars_injective ℚ K 𝔤
-    simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf,
-      hρ.submodule_iSup_eq_top] using (p.restrictScalars ℚ).inf_iSup_iInf_eigenspace
-        (f := fun _ : Unit ↦ (ad K 𝔤 ρ).restrictScalars ℚ) (fun _ ↦ hp) fun (j : ℤ) _ ↦ (j : ℚ)
+    -- The eigenvalues lie in the field `ℚ`.
+    simpa only [map_intCast, hρ.submodule_iSup_eq_top, inf_top_eq] using
+      p.inf_iSup_eigenspace_algebraMap (f := ad K 𝔤 ρ) hp fun j : ℤ ↦ (j : ℚ)
   rw [Submodule.baseChange_eq_span] at hz
   induction hz using Submodule.span_induction with
   | zero => simp only [map_zero, zero_mem]

@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.Submodule.EqOn
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -242,9 +241,8 @@ variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A] 
 theorem tmul_mem_eigenspace_ad_one_tmul {j : ℤ} {x : L}
     (hx : x ∈ (ad R L h).eigenspace (j : R)) (a : A) :
     a ⊗ₜ x ∈ (ad A (A ⊗[R] L) (1 ⊗ₜ h)).eigenspace (j : A) := by
-  rw [End.mem_eigenspace_iff, ad_apply] at hx ⊢
-  rw [ExtendScalars.bracket_tmul, one_mul, hx, ← map_intCast (algebraMap R A), algebraMap_smul,
-    TensorProduct.tmul_smul]
+  rw [ad_eq_toEnd, LieModule.toEnd_baseChange, ← map_intCast (algebraMap R A), ← ad_eq_toEnd]
+  exact End.tmul_mem_eigenspace_baseChange hx a
 
 variable (A) in
 /-- **The integer eigenspaces after extension of scalars.** If the integer eigenspaces of `ad h`
@@ -252,9 +250,8 @@ decompose `L`, then those of `ad (1 ⊗ h)` decompose `A ⊗ L`, for every flat 
 theorem isInternal_eigenspace_ad_one_tmul [Module.Flat R A]
     (hh : DirectSum.IsInternal fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) :
     DirectSum.IsInternal fun j : ℤ ↦ (ad A (A ⊗[R] L) (1 ⊗ₜ h)).eigenspace (j : A) := by
-  convert DirectSum.IsInternal.baseChange (S := A) _ hh using 2 with j
-  rw [ad_eq_toEnd, LieModule.toEnd_baseChange, ← map_intCast (algebraMap R A),
-    Module.End.eigenspace_baseChange_of_flat, ad_eq_toEnd]
+  simpa only [ad_eq_toEnd, LieModule.toEnd_baseChange, map_intCast] using
+    End.isInternal_eigenspace_baseChange A hh
 
 variable [Module.Flat R A] (hh : DirectSum.IsInternal fun j : ℤ ↦ (ad R L h).eigenspace (j : R))
 

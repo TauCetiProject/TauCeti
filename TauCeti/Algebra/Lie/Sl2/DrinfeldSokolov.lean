@@ -138,7 +138,8 @@ theorem expGauge_smul_one_tmul_e (t : IsSl2Triple h e f) {B : Type*} [CommRing B
     (hw : w ∈ (ad K 𝔤 e).ker.baseChange B) :
     (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ e) (1 ⊗ₜ f + w - s • 1 ⊗ₜ h) =
       1 ⊗ₜ f + w - (δ s - s ^ 2) • 1 ⊗ₜ e := by
-  have hew : ⁅(1 : B) ⊗ₜ[K] e, w⁆ = 0 := ExtendScalars.mem_baseChange_ker_ad_iff.1 hw
+  have hew : ⁅(1 : B) ⊗ₜ[K] e, w⁆ = 0 :=
+    ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
   have hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ e)) :=
     t.isNilpotent_ad_of_mem_baseChange_layer two_pos (Submodule.smul_mem _ _
       (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two))

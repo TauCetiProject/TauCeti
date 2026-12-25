@@ -27,8 +27,8 @@ submodules that need not be Lie submodules also pass to the base change.
   coefficient algebras is semilinear.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
-* `LieAlgebra.ExtendScalars.mem_baseChange_ker_ad_iff`: over a flat extension of scalars the
-  centralizer of `1 ⊗ₜ x` is the extension of the kernel of `ad x`.
+* `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
+  kernel of the action of `1 ⊗ₜ x` is the extension of the kernel of the action of `x`.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 
@@ -92,13 +92,15 @@ theorem ad_pow_tmul {S R A L : Type*} [CommRing S] [CommRing R] [CommRing A] [Al
       (a ^ m * b) ⊗ₜ[R] ((LieAlgebra.ad R L u ^ m) v) :=
   toEnd_pow_tmul a b u v m
 
-/-- **Centralizers of `1 ⊗ x` after a flat extension of scalars.** The elements of `A ⊗ L` that
-commute with `1 ⊗ x` are those of the extension of the kernel of `ad x`. -/
-theorem mem_baseChange_ker_ad_iff {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Module.Flat R A] [LieRing L] [LieAlgebra R L] {x : L} {z : A ⊗[R] L} :
-    z ∈ (LieAlgebra.ad R L x).ker.baseChange A ↔ ⁅(1 : A) ⊗ₜ[R] x, z⁆ = 0 := by
-  rw [← LinearMap.ker_baseChange_of_flat, LieAlgebra.ad_eq_toEnd, ← LieModule.toEnd_baseChange,
-    LinearMap.mem_ker, LieModule.toEnd_apply_apply]
+/-- **The kernel of `1 ⊗ x` after a flat extension of scalars.** The elements of `A ⊗ M` that are
+annihilated by `1 ⊗ x` are those of the extension of the kernel of `x` on `M`. For `M = L` they form
+the centralizer of `1 ⊗ x`. -/
+theorem mem_baseChange_ker_toEnd_iff {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Module.Flat R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {x : L} {z : A ⊗[R] M} :
+    z ∈ (LieModule.toEnd R L M x).ker.baseChange A ↔ ⁅(1 : A) ⊗ₜ[R] x, z⁆ = 0 := by
+  rw [← LinearMap.ker_baseChange_of_flat, ← LieModule.toEnd_baseChange, LinearMap.mem_ker,
+    LieModule.toEnd_apply_apply]
 
 end LieAlgebra.ExtendScalars
 

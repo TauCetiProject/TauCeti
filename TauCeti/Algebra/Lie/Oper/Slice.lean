@@ -156,8 +156,10 @@ theorem operPullback_operPullback {δ' : Derivation K B' B'} {δ'' : Derivation 
     t.operPullback hρ τ w δ'' (t.operPullback hρ σ v δ' q) =
       t.operPullback hρ (τ.comp σ) (Units.map (τ : B' →* B'') v * w) δ'' q := by
   have hS : δ''.schwarzian (Units.map (τ : B' →* B'') v * w) =
-      (w : B'') ^ 2 * τ (δ'.schwarzian v) + δ''.schwarzian w :=
-    δ'.schwarzian_map_mul δ'' (σ := (τ : B' →+* B'')) hτ v
+      (w : B'') ^ 2 * τ (δ'.schwarzian v) + δ''.schwarzian w := by
+    simpa only [AlgHom.toRingHom_toMonoidHom, RingHom.coe_coe] using
+      δ'.schwarzian_map_mul δ'' (σ := (τ : B' →+* B''))
+        (by simpa only [RingHom.coe_coe] using hτ) v
   simp only [operPullback_def, map_sub, gradedPullback_smul, gradedPullback_gradedPullback,
     t.gradedPullback_one_tmul_e, hS, map_mul, map_invOf_two, Units.val_mul, Units.coe_map,
     MonoidHom.coe_ofClass]
@@ -173,8 +175,9 @@ theorem map_operPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C']
     (hg' : ∀ b, ε (g' b) = g' (δ' b)) (q : B ⊗[K] 𝔤) :
     ExtendScalars.map g' LieHom.id (t.operPullback hρ σ v δ' q) =
       t.operPullback hρ τ (Units.map (g' : B' →* C') v) ε (ExtendScalars.map g LieHom.id q) := by
-  have hS : g' (δ'.schwarzian v) = ε.schwarzian (Units.map (g' : B' →* C') v) :=
-    δ'.map_schwarzian ε (σ := (g' : B' →+* C')) (fun b ↦ (hg' b).symm) v
+  have hS : g' (δ'.schwarzian v) = ε.schwarzian (Units.map (g' : B' →* C') v) := by
+    simpa only [AlgHom.toRingHom_toMonoidHom, RingHom.coe_coe] using
+      δ'.map_schwarzian ε (σ := (g' : B' →+* C')) (fun b ↦ by simp only [RingHom.coe_coe, hg']) v
   simp only [operPullback_def, map_sub, ExtendScalars.map_smulₛₗ, map_gradedPullback hρ hg,
     ExtendScalars.map_apply_tmul, map_mul, map_invOf_two, hS, map_one, LieHom.id_apply,
     Units.coe_map, MonoidHom.coe_ofClass]
