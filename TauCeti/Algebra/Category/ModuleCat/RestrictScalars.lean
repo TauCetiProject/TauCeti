@@ -72,6 +72,7 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   of their restrictions of scalars along `algebraMap R S`.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
   `Aᵐᵒᵖᵐᵒᵖ`-module `Aᵐᵒᵖ` to the regular module `A`.
+* `RingHom.restrictScalarsIsoOfUnit`: the natural comparison induced by an intertwining unit.
 * `RingHom.restrictScalarsIsoOfAddEquiv`: an equivariant additive isomorphism, as an isomorphism
   out of a module with restricted scalars.
 * `AlgHom.moduleEndRestrictScalarsAlgEquiv`: restriction of scalars along a surjective algebra
@@ -79,6 +80,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 
 ## Main results
 
+* `ModuleCat.restrictScalars.smul_smul` combines a restricted action and an original action
+  into one action on the original module.
 * `RingHom.finite_restrictScalars_iff` and `RingHom.isFG_restrictScalars_iff`: finite generation
   is invariant under restriction of scalars along a surjective ring homomorphism.
 * `RingHom.full_restrictScalars_of_forall_exists_isUnit`: restriction of scalars along `f : R →+* S`
@@ -285,6 +288,12 @@ theorem projective_restrictScalars_iff (e : R ≃+* S) (M : ModuleCat.{v} S) :
 end RingEquiv
 
 namespace ModuleCat
+
+/-- Acting first by a restricted scalar and then by an original scalar multiplies their
+images in the original ring, with the outer scalar on the left. -/
+theorem restrictScalars.smul_smul (f : R →+* S) {M : ModuleCat.{v} S} (a : S) (b : R) (x : M) :
+    a • (show M from b • (show (restrictScalars f).obj M from x)) = (a * f b) • x := by
+  rw [restrictScalars.smul_def' f (M := M), mul_smul]
 
 /-- A scalar killed by `f : R →+* S` acts by zero on every `S`-module with scalars restricted
 along `f`. -/
@@ -550,6 +559,90 @@ isomorphism. -/
 theorem restrictScalarsIsoOfAddEquiv_inv_apply (w : W) :
     (f.restrictScalarsIsoOfAddEquiv g hg).inv w = g.symm w :=
   (rfl)
+
+section Unit
+
+open ModuleCat
+
+variable (g' : B →+* A) (u : Aˣ)
+
+/-- An intertwining unit acts naturally on modules, comparing the two restrictions. -/
+noncomputable def restrictScalarsIsoOfUnit (hu : ∀ a, ↑u * f a = g' a * ↑u) :
+    restrictScalars.{v} f ≅ restrictScalars g' :=
+  NatIso.ofComponents (fun M =>
+    f.restrictScalarsIsoOfAddEquiv (Z := M) (W := (restrictScalars g').obj M)
+      (DistribMulAction.toAddEquiv M u) fun a x => by
+        -- The target action is pulled back along g', and u acts by its value.
+        change (u : A) • f a • x = g' a • (u : A) • x
+        rw [← mul_smul, hu, mul_smul])
+    (fun {M N} p => by
+      apply ConcreteCategory.hom_ext
+      intro x
+      simp only [ModuleCat.comp_apply, restrictScalars.map_apply]
+      -- Restriction preserves the carriers of both additive equivalences.
+      erw [f.restrictScalarsIsoOfAddEquiv_hom_apply, f.restrictScalarsIsoOfAddEquiv_hom_apply]
+      -- Both additive equivalences act by the value of u on the original modules.
+      erw [DistribMulAction.toAddEquiv_apply, DistribMulAction.toAddEquiv_apply,
+        Units.smul_def, Units.smul_def]
+      exact (p.hom.map_smul (u : A) x).symm)
+
+variable (hu : ∀ a, ↑u * f a = g' a * ↑u)
+
+@[simp↓]
+theorem restrictScalarsIsoOfUnit_hom_app_apply (M : ModuleCat A) (x : M) :
+    (f.restrictScalarsIsoOfUnit g' u hu).hom.app M x = (u : A) • x := by
+  simp only [restrictScalarsIsoOfUnit, NatIso.ofComponents_hom_app]
+  -- Reduce the restricted carrier to M to match the additive equivalence.
+  erw [restrictScalarsIsoOfAddEquiv_hom_apply, DistribMulAction.toAddEquiv_apply,
+    Units.smul_def _ x]
+
+@[simp↓]
+theorem restrictScalarsIsoOfUnit_inv_app_apply (M : ModuleCat A) (x : M) :
+    (f.restrictScalarsIsoOfUnit g' u hu).inv.app M x = (↑u⁻¹ : A) • x := by
+  simp only [restrictScalarsIsoOfUnit, NatIso.ofComponents_inv_app]
+  -- Reduce the restricted carrier to M to match the inverse additive equivalence.
+  erw [restrictScalarsIsoOfAddEquiv_inv_apply, DistribMulAction.toAddEquiv_symm_apply,
+    Units.smul_def _ x]
+
+/-- The identity unit induces the identity comparison. -/
+@[simp]
+theorem restrictScalarsIsoOfUnit_one :
+    f.restrictScalarsIsoOfUnit.{v} f 1 (by simp) = Iso.refl _ := by
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  -- The restricted source has the same carrier as M.
+  erw [restrictScalarsIsoOfUnit_hom_app_apply]
+  exact one_smul A (show M from x)
+
+/-- Successive comparisons act by the product in reverse order. -/
+theorem restrictScalarsIsoOfUnit_trans (k : B →+* A) (w : Aˣ)
+    (hw : ∀ a, ↑w * g' a = k a * ↑w) :
+    f.restrictScalarsIsoOfUnit.{v} g' u hu ≪≫ g'.restrictScalarsIsoOfUnit k w hw =
+      f.restrictScalarsIsoOfUnit k (w * u)
+        (by intro a; rw [Units.val_mul, mul_assoc, hu, ← mul_assoc, hw, mul_assoc]) := by
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  simp only [Iso.trans_hom, NatTrans.comp_app, ModuleCat.comp_apply]
+  -- All three restrictions have underlying carrier M.
+  erw [restrictScalarsIsoOfUnit_hom_app_apply, restrictScalarsIsoOfUnit_hom_app_apply,
+    restrictScalarsIsoOfUnit_hom_app_apply]
+  exact (mul_smul (w : A) (u : A) (show M from x)).symm
+
+/-- The inverse comparison acts by the inverse intertwining unit. -/
+theorem restrictScalarsIsoOfUnit_symm :
+    (f.restrictScalarsIsoOfUnit.{v} g' u hu).symm =
+      g'.restrictScalarsIsoOfUnit f u⁻¹ (fun a => SemiconjBy.units_inv_symm_left (hu a)) := by
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  -- Both restricted modules have the underlying carrier of M.
+  rw [Iso.symm_hom]
+  exact (f.restrictScalarsIsoOfUnit_inv_app_apply g' u hu M x).trans
+    (g'.restrictScalarsIsoOfUnit_hom_app_apply f u⁻¹ _ M x).symm
+
+end Unit
 
 end RingHom
 
