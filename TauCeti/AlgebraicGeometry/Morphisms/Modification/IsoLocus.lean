@@ -15,8 +15,10 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Normalization.Normal
+import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -67,6 +69,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   it is finite.
 * `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
   each centre point of a normal surface has dimension two.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_centre_coheight_eq_one`: from an irreducible
+  Noetherian source, only finitely many points of codimension one lie over the centre.
 
 ## References
 
@@ -240,5 +244,21 @@ lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsR
     (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim y).trans hY))
     (f.two_le_coheight_of_mem_centre hy)
   rw [h2, WithBot.coe_ofNat]
+
+/-- **A modification lies over its centre at only finitely many points of codimension one.** For a
+modification `f : X ⟶ Y` from an irreducible scheme with Noetherian underlying space, the points of
+codimension one of `X` over the centre of `f` are finitely many: they lie outside the preimage of
+the iso locus, a nonempty open since it contains the generic point. Over a normal surface these are
+the generic points of the curves contracted by `f`, together with finitely many closed points. -/
+theorem Scheme.Hom.finite_setOf_mem_centre_coheight_eq_one {X Y : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
+    {x ∈ f ⁻¹' f.centre | coheight x = 1}.Finite := by
+  have := f.irreducibleSpace_of_isDominant
+  have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
+  have : Nonempty (f ⁻¹ᵁ f.isoLocus) := ⟨⟨genericPoint X, f.mem_preimage.mpr
+    (f.genericPoint_eq_of_isDominant ▸ Scheme.genericPoint_mem f.isoLocus)⟩⟩
+  exact ((CodimensionOnePoint.finite_setOfPred_notMem (f ⁻¹ᵁ f.isoLocus)).image
+    Subtype.val).subset fun x ⟨hx, h1⟩ ↦
+      ⟨⟨x, h1⟩, fun h ↦ f.mem_isoLocus_iff_notMem_centre.mp (f.mem_preimage.mp h) hx, rfl⟩
 
 end AlgebraicGeometry
