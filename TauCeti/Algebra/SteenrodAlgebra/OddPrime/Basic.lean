@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.Algebra.Module.ZMod.CompatibleSMul
 
 /-!
 # The Steenrod algebra at an odd prime
@@ -51,6 +53,8 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
 * `TauCeti.OddPrimeSteenrodAlgebra.reducedPower_mul_reducedPower`,
   `TauCeti.OddPrimeSteenrodAlgebra.reducedPower_succ_mul_bockstein_mul_reducedPower`: the Adem
   relations.
+* `TauCeti.OddPrimeSteenrodAlgebra.sum_antidiagonal_choose_smul_reducedPower_smul_eq`: the Adem
+  relations with arbitrary parameters, on the elements of a module.
 * `TauCeti.OddPrimeSteenrodAlgebra.adjoin_bockstein_reducedPower`: `β` and the `P^i` generate the
   algebra.
 
@@ -174,7 +178,7 @@ theorem isAdemFamily_reducedPower_mul_bockstein_mul_reducedPower_sub [Fact p.Pri
       (bockstein * reducedPower i * reducedPower j : OddPrimeSteenrodAlgebra p) := by
     simpa only [AddMonoidHom.coe_mulLeft, mul_assoc] using
       isAdemFamily_reducedPower_mul_reducedPower.map (AddMonoidHom.mulLeft bockstein)
-  exact (h.succ_sub_succ_iff (b := fun i j ↦ reducedPower i * bockstein * reducedPower j)).2
+  exact (h.succ_sub_succ_iff fun i j ↦ reducedPower i * bockstein * reducedPower j).2
     fun _ _ ↦ reducedPower_succ_mul_bockstein_mul_reducedPower
 
 /-- `P^1 P^j = (j + 1) P^(j + 1)`. In particular `P^1 P^1 = 2 P^2`. -/
@@ -217,7 +221,7 @@ noncomputable def lift (b : B) (T : ℕ → B) (hb : b * b = 0) (hT₀ : T 0 = 1
     · simp [hT₀]
     · simp [hb]
     · simpa using isAdemFamily_iff.1 hT _ _ h
-    · simpa using (hT'.succ_sub_succ_iff (b := fun i j ↦ T i * b * T j)).1 hbT _ _ h⟩
+    · simpa using (hT'.succ_sub_succ_iff fun i j ↦ T i * b * T j).1 hbT _ _ h⟩
 
 variable (b : B) (T : ℕ → B) (hb : b * b = 0) (hT₀ : T 0 = 1)
   (hT : IsAdemFamily p fun i j ↦ T i * T j)
@@ -264,14 +268,7 @@ variable [Fact p.Prime]
 /-- The augmentation of the mod `p` Steenrod algebra, which sends `β` and `P^i` for `i > 0`
 to `0`. -/
 noncomputable def counit : OddPrimeSteenrodAlgebra p →ₐ[ZMod p] ZMod p :=
-  lift 0 (fun i ↦ if i = 0 then 1 else 0) (by simp) (by simp)
-    (isAdemFamily_iff.2 fun i j h ↦ by
-      have hj : j ≠ 0 := by rintro rfl; simp at h
-      simp only [hj, ite_false, mul_zero]
-      refine (sum_eq_zero fun c hc ↦ ?_).symm
-      have := Nat.div_le_self i p
-      rw [mem_range] at hc
-      simp [show i + j - c ≠ 0 by lia])
+  lift 0 (fun i ↦ if i = 0 then 1 else 0) (by simp) (by simp) (isAdemFamily_ite_mul_ite p (ZMod p))
     (isAdemFamily_iff.2 fun i j _ ↦ by simp)
 
 @[simp]
@@ -295,10 +292,9 @@ variable {M N : Type*} [AddCommGroup M] [Module (OddPrimeSteenrodAlgebra p) M] [
 
 variable (p) in
 /-- Every module over the mod `p` Steenrod algebra is killed by `p`. -/
-protected theorem nsmul_eq_zero (x : M) : p • x = 0 := by
-  rw [← Nat.cast_smul_eq_nsmul (OddPrimeSteenrodAlgebra p),
-    ← map_natCast (algebraMap (ZMod p) (OddPrimeSteenrodAlgebra p)), ZMod.natCast_self, map_zero,
-    zero_smul]
+protected theorem nsmul_eq_zero (x : M) : p • x = 0 :=
+  Module.nsmul_eq_zero_of_natCast_eq_zero (A := OddPrimeSteenrodAlgebra p)
+    (by simpa using ZModModule.char_nsmul_eq_zero p (1 : OddPrimeSteenrodAlgebra p)) x
 
 /-- `β β x = 0`. -/
 @[simp]
@@ -326,6 +322,23 @@ theorem isAdemFamily_reducedPower_smul_bockstein_smul_sub [Fact p.Prime] (x : M)
     isAdemFamily_reducedPower_mul_bockstein_mul_reducedPower_sub.map
       ((smulAddHom (OddPrimeSteenrodAlgebra p) M).flip x)
 
+/-- **The Adem relations with arbitrary parameters**, on an element `x` of a module: for `n s : ℕ`
+and `r : ℤ`,
+`∑_{k + l = n} (-1)^l (r - (p - 1) l choose s - k) P^k P^l x =
+  ∑_{k + l = n} (-1)^k (r - (p - 1) l choose s - p l) P^k P^l x`,
+where binomial coefficients with a negative lower argument are zero. -/
+theorem sum_antidiagonal_choose_smul_reducedPower_smul_eq [Fact p.Prime] (n s : ℕ) (r : ℤ) (x : M) :
+    ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then
+        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s - kl.1) else 0) •
+          (reducedPower kl.1 : OddPrimeSteenrodAlgebra p) •
+            (reducedPower kl.2 : OddPrimeSteenrodAlgebra p) • x =
+      ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
+        (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) •
+          (reducedPower kl.1 : OddPrimeSteenrodAlgebra p) •
+            (reducedPower kl.2 : OddPrimeSteenrodAlgebra p) • x :=
+  let _ : Module (ZMod p) M := AddCommGroup.zmodModule (OddPrimeSteenrodAlgebra.nsmul_eq_zero p)
+  (isAdemFamily_reducedPower_smul x).sum_antidiagonal_choose_smul_eq n s r
+
 /-- An additive map between modules over the mod `p` Steenrod algebra which commutes with the
 Bockstein and the reduced powers is linear. -/
 noncomputable def linearMapOfOperations (f : M →+ N)
@@ -335,18 +348,8 @@ noncomputable def linearMapOfOperations (f : M →+ N)
       (reducedPower i : OddPrimeSteenrodAlgebra p) • f x) :
     M →ₗ[OddPrimeSteenrodAlgebra p] N where
   __ := f
-  map_smul' a x := by
-    have ha : a ∈ Algebra.adjoin (ZMod p) (insert bockstein (Set.range reducedPower)) := by
-      simp [adjoin_bockstein_reducedPower]
-    induction ha using Algebra.adjoin_induction generalizing x with
-    | mem a ha =>
-      obtain rfl | ⟨i, rfl⟩ := ha
-      exacts [hβ x, hP i x]
-    | algebraMap c =>
-      obtain ⟨n, rfl⟩ := ZMod.intCast_surjective c
-      simp [Int.cast_smul_eq_zsmul]
-    | add a b _ _ ha hb => simp_all [add_smul]
-    | mul a b _ _ ha hb => simp_all [mul_smul]
+  map_smul' := f.map_smul_of_adjoin_zmod_eq_top adjoin_bockstein_reducedPower
+    (Set.forall_mem_insert.2 ⟨hβ, Set.forall_mem_range.2 hP⟩)
 
 @[simp]
 theorem linearMapOfOperations_apply (f : M →+ N)

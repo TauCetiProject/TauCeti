@@ -9,6 +9,8 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
+import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.Algebra.Module.ZMod.CompatibleSMul
 import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
@@ -160,13 +162,7 @@ theorem adjoin_range_steenrodSq : Algebra.adjoin (ZMod 2) (Set.range steenrodSq)
 
 /-- The augmentation of the mod 2 Steenrod algebra, which sends `Sq^i` to `0` for `i > 0`. -/
 noncomputable def counit : ModTwoSteenrodAlgebra →ₐ[ZMod 2] ZMod 2 :=
-  lift (fun i ↦ if i = 0 then 1 else 0) (by simp) <|
-    (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).2 fun i j h ↦ by
-    have hj : j ≠ 0 := by lia
-    simp only [hj, ite_false, mul_zero]
-    refine (sum_eq_zero fun c hc ↦ ?_).symm
-    rw [mem_range] at hc
-    simp [show i + j - c ≠ 0 by lia]
+  lift (fun i ↦ if i = 0 then 1 else 0) (by simp) (isAdemFamily_ite_mul_ite 2 (ZMod 2))
 
 @[simp]
 theorem counit_steenrodSq (i : ℕ) : counit (steenrodSq i) = if i = 0 then 1 else 0 :=
@@ -181,11 +177,9 @@ variable {M N : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCom
   [Module ModTwoSteenrodAlgebra N]
 
 /-- Every module over the mod 2 Steenrod algebra is killed by `2`. -/
-protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 := by
-  have h : (2 : ModTwoSteenrodAlgebra) = 0 := by
-    rw [← map_ofNat (algebraMap (ZMod 2) ModTwoSteenrodAlgebra) 2,
-      (CharTwo.two_eq_zero : (OfNat.ofNat 2 : ZMod 2) = 0), map_zero]
-  rw [← Nat.cast_smul_eq_nsmul ModTwoSteenrodAlgebra, Nat.cast_ofNat, h, zero_smul]
+protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
+  Module.nsmul_eq_zero_of_natCast_eq_zero (A := ModTwoSteenrodAlgebra)
+    (by simpa using ZModModule.char_nsmul_eq_zero 2 (1 : ModTwoSteenrodAlgebra)) x
 
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :
@@ -212,17 +206,8 @@ Steenrod squares is linear. -/
 noncomputable def linearMapOfSteenrodSq (f : M →+ N)
     (hf : ∀ i x, f (steenrodSq i • x) = steenrodSq i • f x) : M →ₗ[ModTwoSteenrodAlgebra] N where
   __ := f
-  map_smul' a x := by
-    have ha : a ∈ Algebra.adjoin (ZMod 2) (Set.range steenrodSq) := by
-      simp [adjoin_range_steenrodSq]
-    induction ha using Algebra.adjoin_induction generalizing x with
-    | mem a ha => obtain ⟨i, rfl⟩ := ha; exact hf i x
-    | algebraMap c =>
-      obtain rfl | rfl : c = 0 ∨ c = 1 := by decide +revert
-      · simp
-      · simp
-    | add a b _ _ ha hb => simp_all [add_smul]
-    | mul a b _ _ ha hb => simp_all [mul_smul]
+  map_smul' := f.map_smul_of_adjoin_zmod_eq_top adjoin_range_steenrodSq
+    (Set.forall_mem_range.2 hf)
 
 @[simp]
 theorem linearMapOfSteenrodSq_apply (f : M →+ N)

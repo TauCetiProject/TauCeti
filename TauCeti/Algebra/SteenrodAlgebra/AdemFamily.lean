@@ -15,6 +15,7 @@ import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # Families satisfying the Adem relations
@@ -109,6 +110,18 @@ theorem sub (ha : IsAdemFamily p a) (hb : IsAdemFamily p b) :
 
 end IsAdemFamily
 
+/-- The family with the value `1` at `(0, 0)` and `0` elsewhere is an Adem family. It is the family
+of products of the values of the augmentation of a Steenrod algebra. -/
+theorem isAdemFamily_ite_mul_ite (p : ℕ) (R : Type*) [NonAssocRing R] :
+    IsAdemFamily p fun i j ↦ (if i = 0 then 1 else 0) * (if j = 0 then 1 else 0 : R) :=
+  fun i j h ↦ by
+    have hj : j ≠ 0 := by rintro rfl; simp at h
+    simp only [hj, ite_false, mul_zero]
+    refine (sum_eq_zero fun c hc ↦ ?_).symm
+    have := Nat.div_le_self i p
+    rw [mem_range] at hc
+    simp [show i + j - c ≠ 0 by lia]
+
 variable {p : ℕ}
 
 /-- Pascal's rule for the coefficients of the Adem relations, summed over the relation: the
@@ -168,7 +181,7 @@ let `b` be any family, in the place of `β P^i P^j` and `P^i β P^j`. The differ
 `b (i + 1) j - a (i + 1) j` form an Adem family if and only if `b` satisfies the usual form of the
 second Adem relation, which expresses `P^(i + 1) β P^j` for `i + 1 ≤ p j`. -/
 theorem IsAdemFamily.succ_sub_succ_iff {p : ℕ} [Fact p.Prime] {M : Type*} [AddCommGroup M]
-    [Module (ZMod p) M] {a b : ℕ → ℕ → M} (ha : IsAdemFamily p a) :
+    [Module (ZMod p) M] {a : ℕ → ℕ → M} (ha : IsAdemFamily p a) (b : ℕ → ℕ → M) :
     IsAdemFamily p (fun i j ↦ b (i + 1) j - a (i + 1) j) ↔ ∀ i j, i < p * j →
       b (i + 1) j = ∑ c ∈ range ((i + 1) / p + 1), ((-1 : ℤ) ^ (i + 1 + c) *
           ((p - 1) * (j - c)).choose (i + 1 - p * c)) • a (i + 1 + j - c) c +
@@ -280,8 +293,7 @@ private theorem IsDicksonInvariant.sum_antidiagonal_choose_smul_eq {a : ℕ → 
   have hu1 : u * (1 + X ^ p) = 1 + X := by
     have h := binomialSeries_nat (A := ZMod p) (R := ℤ) p
     rw [add_pow_char, one_pow] at h
-    rw [← h, hu, ← binomialSeries_add, sub_add_cancel]
-    simpa using binomialSeries_nat (A := ZMod p) (R := ℤ) 1
+    rw [← h, hu, ← binomialSeries_add, sub_add_cancel, binomialSeries_one]
   have hpow (l : ℕ) : binomialSeries (ZMod p) r * u ^ l =
       binomialSeries (ZMod p) (r - (p - 1) * l : ℤ) := by
     induction l with
