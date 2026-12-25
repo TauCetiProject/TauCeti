@@ -203,6 +203,18 @@ theorem singularCohomologyMap_cohomologyClass
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, hf]
   exact kronecker_cohomologyClass o' ψ hy
 
+include φ hx in
+/-- **A local orientation has a dual class in its own degree.** A local orientation `z` of `M` at
+`x`, in a degree `d` equal to the dimension of the model of a chart at `x`, pairs to one with some
+integral local cohomology class: `TauCeti.LocalOrientation.cohomologyClass`, read in degree `d`. -/
+theorem exists_singularKronecker_eq_one {d : ℕ} (hd : finrank ℝ E = d)
+    (z : LocalOrientation M x d) :
+    ∃ ℓ : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) d,
+      ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularKronecker ℤ d ℓ).hom z.val = 1 := by
+  subst hd
+  exact ⟨cohomologyClass z φ hx, kronecker_cohomologyClass z φ hx⟩
+
 end TauCeti.LocalOrientation
 
 namespace Orientation

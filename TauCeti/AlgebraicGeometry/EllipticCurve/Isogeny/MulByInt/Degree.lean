@@ -26,6 +26,7 @@ its index as `n²` by way of the intermediate tower `F(Φₙ/ΨSqₙ) ⊆ F(x) �
   does not vanish at the generic point, and
   `TauCeti.Isogeny.degree_mulByIntIsogenyOfNeZero` for every `n ≠ 0`, that hypothesis being
   discharged from nonsingularity.
+* `TauCeti.Isogeny.degree_mulByIntIsogenyOfNeZero_natCast_pow`: `deg [n ^ k] = n ^ (2k)`.
 
 ## References
 
@@ -79,6 +80,13 @@ nonsingularity as in `mulByIntIsogenyOfNeZero`. -/
 theorem degree_mulByIntIsogenyOfNeZero [W.IsElliptic] {n : ℤ} (hn : n ≠ 0) :
     (mulByIntIsogenyOfNeZero W hn).degree = n.natAbs ^ 2 :=
   degree_mulByIntIsogeny W _
+
+/-- **`deg [n ^ k] = n ^ (2k)`** for a natural number `n`, the form in which multiplication by a
+power of the characteristic enters. -/
+theorem degree_mulByIntIsogenyOfNeZero_natCast_pow [W.IsElliptic] {n k : ℕ}
+    (hn : (n : ℤ) ^ k ≠ 0) :
+    (mulByIntIsogenyOfNeZero W hn).degree = n ^ (2 * k) := by
+  rw [degree_mulByIntIsogenyOfNeZero, Int.natAbs_pow, Int.natAbs_natCast, ← pow_mul, mul_comm]
 
 end TauCeti.Isogeny
 

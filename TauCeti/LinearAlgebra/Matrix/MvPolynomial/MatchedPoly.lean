@@ -42,9 +42,12 @@ exchange identity between products of determinants.
 * `Matrix.mvPolynomialSubst_one_mvPolynomialMinor`,
   `TauCeti.familyMvPolynomialSubst_one_variableMinor`: substituting `X ↦ X * B` multiplies a minor
   in the columns `c` by the minor of `B` on `c`, when the columns `c` of `B` vanish off `c`.
+* `TauCeti.pairedDetProd`: the product `∏ τ, ∏ k, det (η τ k * y_τ)`, the second factor of the
+  matched polynomial.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
-* `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_matchedPoly`,
-  `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
+* `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_pairedDetProd`,
+  `TauCeti.aeval_pairedDetProd`, `TauCeti.map_matchedPoly`, `TauCeti.aeval_matchedPoly`:
+  coefficient maps and evaluation.
 * `TauCeti.matchedPoly_smul`: scaling every `η τ k` by `w` multiplies `matchedPoly` by
   `∏ τ, (w ^ card p) ^ card (ι τ)`.
 * `TauCeti.map_matchedPoly_of_map_blocks`: the image of `matchedPoly` under an endomorphism that
@@ -203,6 +206,47 @@ theorem familyMvPolynomialSubst_one_variableMinor [Fintype N] [DecidableEq N] [F
   rw [variableMinor_def, familyMvPolynomialSubst_rename, Pi.one_apply,
     mvPolynomialSubst_one_mvPolynomialMinor (B τ) i c hB, map_smul]
 
+section Paired
+
+variable [Fintype m] [Fintype p] [DecidableEq p] [Fintype Φ] {ι : Φ → Type*} [∀ τ, Fintype (ι τ)]
+
+/-- The paired determinant product `∏ τ, ∏ k, det (η τ k * y_τ)`, where `y_τ` is the `m × p`
+block of the variable matrix in block `τ` in the rows `i` and the columns `i'`. -/
+noncomputable def pairedDetProd (i : m → N) (i' : p → L) (η : (τ : Φ) → ι τ → Matrix p m R) :
+    MvPolynomial (Φ × N × L) R :=
+  ∏ τ : Φ, ∏ k : ι τ, ((η τ k).map C * of fun a b ↦ X (τ, i a, i' b)).det
+
+/-- Unfolding lemma for `TauCeti.pairedDetProd`. -/
+theorem pairedDetProd_def (i : m → N) (i' : p → L) (η : (τ : Φ) → ι τ → Matrix p m R) :
+    pairedDetProd i i' η =
+      ∏ τ : Φ, ∏ k : ι τ, ((η τ k).map C * of fun a b ↦ X (τ, i a, i' b)).det :=
+  (rfl)
+
+/-- Mapping coefficients of `pairedDetProd i i' η` along a ring homomorphism `φ` maps each matrix
+`η τ k` entrywise by `φ`. -/
+@[simp]
+theorem map_pairedDetProd {S : Type*} [CommRing S] (φ : R →+* S) (i : m → N) (i' : p → L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) :
+    MvPolynomial.map φ (pairedDetProd i i' η) = pairedDetProd i i' fun τ k ↦ (η τ k).map φ := by
+  have hX (τ : Φ) : (of fun a b ↦ (X (τ, i a, i' b) : MvPolynomial _ R)).map
+      (MvPolynomial.map φ) = of fun a b ↦ X (τ, i a, i' b) := by ext; simp
+  simp only [pairedDetProd_def, map_prod, RingHom.map_det, RingHom.mapMatrix_apply,
+    Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, map_C]
+
+/-- Evaluating `pairedDetProd i i' η` at a family of matrices `Y` over an `R`-algebra `S` gives
+`∏ τ, ∏ k, det (η τ k * Y_τ)`, with `Y_τ` the submatrix of `Y τ` in the rows `i` and the
+columns `i'`. -/
+theorem aeval_pairedDetProd {S : Type*} [CommRing S] [Algebra R S] (i : m → N) (i' : p → L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) (Y : Φ → Matrix N L S) :
+    aeval (fun v : Φ × N × L ↦ Y v.1 v.2.1 v.2.2) (pairedDetProd i i' η) =
+      ∏ τ : Φ, ∏ k : ι τ, ((η τ k).map (algebraMap R S) * (Y τ).submatrix i i').det := by
+  have hX (τ : Φ) : (of fun a b ↦ (X (τ, i a, i' b) : MvPolynomial _ R)).map
+      (aeval fun v ↦ Y v.1 v.2.1 v.2.2) = (Y τ).submatrix i i' := by ext; simp
+  simp only [pairedDetProd_def, map_prod, AlgHom.map_det, AlgHom.mapMatrix_apply,
+    Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, aeval_C]
+
+end Paired
+
 section Matched
 
 variable [Fintype N] [Fintype l] [DecidableEq l] [Fintype m] [Fintype p] [DecidableEq p]
@@ -216,7 +260,7 @@ variable [Fintype N] [Fintype l] [DecidableEq l] [Fintype m] [Fintype p] [Decida
 subtraction in the exponent is truncated; it is exact when `2 * card l ≤ card N`. -/
 noncomputable def matchedPoly : MvPolynomial (Φ × N × L) R :=
   (∏ τ : Φ, variableMinor τ (j ∘ inr) (f ∘ inr) ^ (card (ι τ) + card N - 2 * card l)) *
-    ∏ τ : Φ, ∏ k : ι τ, ((η τ k).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det
+    pairedDetProd (j ∘ inl) (f ∘ inl) η
 
 /-- Unfolding lemma for `TauCeti.matchedPoly`. -/
 theorem matchedPoly_def :
@@ -225,15 +269,21 @@ theorem matchedPoly_def :
         ∏ τ : Φ, ∏ k : ι τ, ((η τ k).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det :=
   (rfl)
 
+/-- The matched polynomial is the product of the powers of the minors `det (y⁻_τ)` with the
+paired determinant product of the blocks `y_τ`. -/
+theorem matchedPoly_eq_mul_pairedDetProd :
+    matchedPoly j f η =
+      (∏ τ : Φ, variableMinor τ (j ∘ inr) (f ∘ inr) ^ (card (ι τ) + card N - 2 * card l)) *
+        pairedDetProd (j ∘ inl) (f ∘ inl) η :=
+  (rfl)
+
 /-- Mapping coefficients of `matchedPoly j f η` along a ring homomorphism `φ` maps each matrix
 `η τ k` entrywise by `φ`. -/
 @[simp]
 theorem map_matchedPoly {S : Type*} [CommRing S] (φ : R →+* S) :
     MvPolynomial.map φ (matchedPoly j f η) = matchedPoly j f fun τ k ↦ (η τ k).map φ := by
-  have hX (τ : Φ) : (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map
-      (MvPolynomial.map φ) = of fun a b ↦ X (τ, j (inl a), f (inl b)) := by ext; simp
-  simp only [matchedPoly_def, map_mul, map_prod, map_pow, map_variableMinor, RingHom.map_det,
-    RingHom.mapMatrix_apply, Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, map_C]
+  simp only [matchedPoly_eq_mul_pairedDetProd, map_mul, map_prod, map_pow, map_variableMinor,
+    map_pairedDetProd]
 
 /-- Evaluating `matchedPoly j f η` at a family of matrices `Y` over an `R`-algebra `S` replaces
 each variable matrix `X_τ` by `Y τ`. -/
@@ -242,10 +292,8 @@ theorem aeval_matchedPoly {S : Type*} [CommRing S] [Algebra R S] (Y : Φ → Mat
       (∏ τ : Φ, ((Y τ).submatrix (j ∘ inr) (f ∘ inr)).det ^ (card (ι τ) + card N - 2 * card l)) *
         ∏ τ : Φ, ∏ k : ι τ,
           ((η τ k).map (algebraMap R S) * (Y τ).submatrix (j ∘ inl) (f ∘ inl)).det := by
-  have hX (τ : Φ) : (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map
-      (aeval fun v ↦ Y v.1 v.2.1 v.2.2) = (Y τ).submatrix (j ∘ inl) (f ∘ inl) := by ext; simp
-  simp only [matchedPoly_def, map_mul, map_prod, map_pow, aeval_variableMinor, AlgHom.map_det,
-    AlgHom.mapMatrix_apply, Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, aeval_C]
+  rw [matchedPoly_eq_mul_pairedDetProd, map_mul, aeval_pairedDetProd]
+  simp only [map_prod, map_pow, aeval_variableMinor]
 
 /-- Scaling every matrix `η τ k` by `w` multiplies `matchedPoly j f η` by
 `∏ τ, (w ^ card p) ^ card (ι τ)`, as each factor depending on `η` is a `p × p` determinant. -/

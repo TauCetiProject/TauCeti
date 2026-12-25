@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
-# Testing a spherical Hecke character
+# Testing a character of the spherical Hecke algebra
 
 The spherical Hecke algebra at `K` acts through a prescribed character if the fixed space
 is nonzero and every operator acts on the entire fixed space as the prescribed scalar.
-When the double cosets are finite unions of left cosets, it suffices to test the indicators
-of double cosets. For the right action by kernels this test uses inversion of the argument
-of the Hecke function.
+When every double coset is a finite union of left cosets,
+`Representation.hasSphericalCharacter_iff_doubleCosetOperator` reduces the test to the
+double coset operators. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
+right as the scalar `χ f` for every Hecke function `f`
+(`Representation.hasSphericalCharacter_iff_rightAction`).
 -/
 
 public section
@@ -32,55 +33,45 @@ section Semiring
 variable {A V W : Type*} [CommSemiring A] [AddCommMonoid V] [Module A V]
   [AddCommMonoid W] [Module A W]
 
-/-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
-theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext [FiniteStabilizerOrbits G (G ⧸ K)]
-    {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}
-    (h : ∀ g : G, p (indicatorDoubleCoset K A g) = q (indicatorDoubleCoset K A g)) :
-    p = q := by
-  ext f
-  have hfin : Function.HasFiniteSupport fun d : DoubleCoset.Quotient (K : Set G) K ↦
-      f d.out • indicatorDoubleCoset K A d.out :=
-    (Subgroup.isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction).2.subset
-      fun _ hd hz ↦ hd (by simp [hz])
-  rw [eq_finsum_smul_indicatorDoubleCoset f, map_finsum p hfin, map_finsum q hfin]
-  exact finsum_congr fun d ↦ by rw [map_smul, map_smul, h]
-
 namespace Representation
 
 variable (π : Representation A G V) (K) (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
 
 /-- The fixed space at `K` is nonzero and the Hecke algebra acts on it through `χ`. -/
-structure HasSphericalHeckeCharacter : Prop where
+structure HasSphericalCharacter : Prop where
   /-- There are nonzero fixed vectors. -/
   nontrivial : Nontrivial (weightSpace (π.comp K.subtype) 1)
   /-- Every fixed vector transforms by the character. -/
   heckeAction_apply : ∀ (f : K.HeckeFunctionAlgebra A) (v : ↥(weightSpace (π.comp K.subtype) 1)),
     π.heckeAction K f v = χ f • v
 
-theorem hasSphericalHeckeCharacter_iff :
-    π.HasSphericalHeckeCharacter K χ ↔
+/-- The condition in terms of the operators `π.heckeOp K f` on fixed vectors in `V`. -/
+theorem hasSphericalCharacter_iff :
+    π.HasSphericalCharacter K χ ↔
       Nontrivial (weightSpace (π.comp K.subtype) 1) ∧
         ∀ (f : K.HeckeFunctionAlgebra A) (v : V), v ∈ weightSpace (π.comp K.subtype) 1 →
           π.heckeOp K f v = χ f • v := by
   refine ⟨fun h ↦ ⟨h.nontrivial, fun f v hv ↦ ?_⟩, fun h ↦ ⟨h.1, fun f v ↦ ?_⟩⟩
   · simpa only [coe_heckeAction_apply, Submodule.coe_smul_of_tower] using
       congrArg Subtype.val (h.heckeAction_apply f ⟨v, hv⟩)
-  · exact Subtype.ext ((π.coe_heckeAction_apply K f v).trans (h.2 f v v.property))
+  · apply Subtype.ext
+    rw [coe_heckeAction_apply, Submodule.coe_smul]
+    exact h.2 f v v.property
 
 variable {π K χ} {σ : Representation A G W}
 
 /-- Uniqueness holds whenever the action of the coefficients on the fixed space is faithful. -/
-theorem HasSphericalHeckeCharacter.unique
+theorem HasSphericalCharacter.unique
     [FaithfulSMul A ↥(weightSpace (π.comp K.subtype) 1)]
-    (h : π.HasSphericalHeckeCharacter K χ) {ψ : K.HeckeFunctionAlgebra A →ₐ[A] A}
-    (h' : π.HasSphericalHeckeCharacter K ψ) : χ = ψ :=
+    (h : π.HasSphericalCharacter K χ) {ψ : K.HeckeFunctionAlgebra A →ₐ[A] A}
+    (h' : π.HasSphericalCharacter K ψ) : χ = ψ :=
   AlgHom.ext fun f ↦ eq_of_smul_eq_smul fun v : ↥(weightSpace (π.comp K.subtype) 1) ↦
     (h.heckeAction_apply f v).symm.trans (h'.heckeAction_apply f v)
 
 /-- Transport the character through an equivalence of representations. -/
-theorem HasSphericalHeckeCharacter.map (h : π.HasSphericalHeckeCharacter K χ)
-    (e : π.Equiv σ) : σ.HasSphericalHeckeCharacter K χ := by
-  rw [hasSphericalHeckeCharacter_iff] at h ⊢
+theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
+    (e : π.Equiv σ) : σ.HasSphericalCharacter K χ := by
+  rw [hasSphericalCharacter_iff] at h ⊢
   have he (v : V) : e v ∈ weightSpace (σ.comp K.subtype) 1 ↔
       v ∈ weightSpace (π.comp K.subtype) 1 := by
     simpa only [Equiv.res_apply] using
@@ -91,37 +82,40 @@ theorem HasSphericalHeckeCharacter.map (h : π.HasSphericalHeckeCharacter K χ)
   intro f w hw
   obtain ⟨x, rfl⟩ := EquivLike.surjective e w
   have heq := heckeOperator_apply_map (ρ := π) (ρ' := σ)
-    f.isHeckeFunction.finite_support e.toLinearEquiv.toLinearMap
+    f.isHeckeFunction.finite_support e.toIntertwiningMap.toLinearMap
     (fun g _ ↦ IntertwiningMap.isIntertwining π σ e.toIntertwiningMap g) x
   rw [π.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
     σ.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
     hc f x ((he x).mp hw), map_smul] at heq
+  simp only [IntertwiningMap.toLinearMap_apply, Equiv.coe_toIntertwiningMap] at heq
   exact heq.symm
 
-theorem Equiv.hasSphericalHeckeCharacter_iff (e : π.Equiv σ) :
-    π.HasSphericalHeckeCharacter K χ ↔ σ.HasSphericalHeckeCharacter K χ :=
+/-- Isomorphic representations have the same characters of the spherical Hecke algebra. -/
+theorem Equiv.hasSphericalCharacter_iff (e : π.Equiv σ) :
+    π.HasSphericalCharacter K χ ↔ σ.HasSphericalCharacter K χ :=
   ⟨fun h ↦ h.map e, fun h ↦ h.map e.symm⟩
 
 variable (π K χ) [FiniteStabilizerOrbits G (G ⧸ K)]
 
-/-- Testing all double coset operators suffices to determine the action on the fixed space. -/
-theorem hasSphericalHeckeCharacter_iff_doubleCosetOperator :
-    π.HasSphericalHeckeCharacter K χ ↔
+/-- The character is `χ` iff the fixed space is nonzero and each double coset operator
+`[K g K]` acts there by the scalar `χ (indicatorDoubleCoset K A g)`. -/
+theorem hasSphericalCharacter_iff_doubleCosetOperator :
+    π.HasSphericalCharacter K χ ↔
       Nontrivial (weightSpace (π.comp K.subtype) 1) ∧
         ∀ (g : G) (v : V), v ∈ weightSpace (π.comp K.subtype) 1 →
           π.doubleCosetOperator K g v = χ (indicatorDoubleCoset K A g) • v := by
   have he (g : G) (v : ↥(weightSpace (π.comp K.subtype) 1)) :
       (π.heckeAction K (indicatorDoubleCoset K A g) v : V) = π.doubleCosetOperator K g v := by
-    rw [coe_heckeAction_apply, ← π.heckeOperator_apply_eq_heckeOp
-      (indicatorDoubleCoset K A g).isHeckeFunction.finite_support, coe_indicatorDoubleCoset,
-      doubleCosetOperator_def]
+    rw [coe_heckeAction_apply, heckeOp_indicatorDoubleCoset]
   refine ⟨fun h ↦ ⟨h.nontrivial, fun g v hv ↦ ?_⟩, fun h ↦ ⟨h.1, fun f v ↦ ?_⟩⟩
-  · rw [← he g ⟨v, hv⟩, h.heckeAction_apply]
-    rfl
+  · rw [← he g ⟨v, hv⟩, h.heckeAction_apply, Submodule.coe_smul]
   · have H : (LinearMap.applyₗ v) ∘ₗ (π.heckeAction K).toLinearMap =
         χ.toLinearMap.smulRight v :=
-      linearMap_ext fun g ↦ Subtype.ext ((he g v).trans (h.2 g v v.property))
-    exact LinearMap.congr_fun H f
+      linearMap_ext fun g ↦ Subtype.ext (by
+        simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply,
+          LinearMap.smulRight_apply, Submodule.coe_smul]
+        exact (he g v).trans (h.2 g v v.property))
+    simpa using LinearMap.congr_fun H f
 
 end Representation
 
@@ -133,15 +127,15 @@ variable {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
   (π : Representation A G V) (K) (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
   [FiniteStabilizerOrbits G (G ⧸ K)]
 
-/-- For the right action of the level Hecke algebra, the kernel is attached to
-`x ↦ f x⁻¹` when the scalar is `χ f`. -/
-theorem hasSphericalHeckeCharacter_iff_level :
-    π.HasSphericalHeckeCharacter K χ ↔
+/-- The character is `χ` iff the fixed space is nonzero and, for every Hecke function
+`f`, the kernel of `x ↦ f x⁻¹` acts on the right on that space by the scalar `χ f`. -/
+theorem hasSphericalCharacter_iff_rightAction :
+    π.HasSphericalCharacter K χ ↔
       Nontrivial (invariants (π.comp K.subtype)) ∧
         ∀ (f : K.HeckeFunctionAlgebra A) (v : invariants (π.comp K.subtype)),
           (HeckeAlgebraLevel.rightAction π
             (MulOpposite.op (toLevelAlgEquiv K A (compInv K A f))) v : V) = χ f • (v : V) := by
-  simp only [hasSphericalHeckeCharacter_iff, weightSpace_one,
+  simp only [hasSphericalCharacter_iff, weightSpace_one,
     coe_rightAction_toLevelAlgEquiv_compInv]
   exact and_congr_right fun _ ↦ ⟨fun h f v ↦ h f _ v.property, fun h f v hv ↦ h f ⟨v, hv⟩⟩
 

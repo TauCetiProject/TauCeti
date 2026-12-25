@@ -13,6 +13,7 @@ public import TauCeti.Statistics.Learning.Risk.Basic
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.Logic.Equiv.Bool
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -32,6 +33,7 @@ complexity `⊥`, and a supremum that is unbounded above contributes `⊤`.
 * `TauCeti.empiricalRademacherComplexity_of_isEmpty`, `_of_unique`, `_of_sample_empty`: the
   empty class has complexity `⊥`; a one-member class, and a nonempty class on the empty sample,
   have complexity `0`.
+* `TauCeti.empiricalRademacherComplexity_neg`: negating the class does not change its complexity.
 * `TauCeti.sum_iSup_add_sum_labelSign_mul_le`, `TauCeti.sum_iSup_sum_labelSign_mul_le`: the
   comparison principle for Rademacher sums, with and without an offset. If each coordinate of one
   family of vectors has increments bounded by the absolute increments of the same coordinate of
@@ -113,6 +115,16 @@ theorem empiricalRademacherComplexity_of_unique [Unique T] (f : T → Z → ℝ)
 theorem empiricalRademacherComplexity_of_sample_empty [Nonempty T] (f : T → Z → ℝ)
     (z : Fin 0 → Z) : empiricalRademacherComplexity f z = 0 := by
   simp [empiricalRademacherComplexity_def]
+
+/-- Negating the class does not change its empirical Rademacher complexity: the sign vectors `σ`
+and `!σ` have opposite Rademacher sums. -/
+@[simp]
+theorem empiricalRademacherComplexity_neg (f : T → Z → ℝ) (z : Fin n → Z) :
+    empiricalRademacherComplexity (fun t w ↦ -f t w) z = empiricalRademacherComplexity f z := by
+  simp only [empiricalRademacherComplexity_def]
+  congr 1
+  refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ Equiv.boolNot) _ _ fun σ ↦ ?_
+  simp [labelSign_not]
 
 /-! ### Contraction -/
 
