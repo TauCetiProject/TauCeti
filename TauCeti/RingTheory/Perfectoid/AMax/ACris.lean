@@ -406,8 +406,8 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
 
 /-- The comparison from the canonical crystalline ring to the maximal ring of the chart `e`. -/
-noncomputable def ACris.toAMax : ACris p R →ₐ[WittVector p (PreTilt R p)] AMax p e :=
-  (Perfectoid.toAMax p e).comp (ACris.presentation p he).toAlgHom
+noncomputable def ACris.toAMax : ACris p R →+* AMax p e :=
+  (Perfectoid.toAMax p e).toRingHom.comp (ACris.presentation p he).toRingHom
 
 /-- The comparison is the principal comparison after the presentation equivalence. -/
 theorem ACris.toAMax_def (x : ACris p R) :
@@ -418,8 +418,8 @@ theorem ACris.toAMax_def (x : ACris p R) :
 @[simp]
 theorem ACris.toAMax_algebraMap (w : WittVector p (PreTilt R p)) :
     ACris.toAMax p he (algebraMap (WittVector p (PreTilt R p)) (ACris p R) w) =
-      algebraMap (WittVector p (PreTilt R p)) (AMax p e) w :=
-  (ACris.toAMax p he).commutes w
+      algebraMap (WittVector p (PreTilt R p)) (AMax p e) w := by
+  rw [ACris.toAMax_def, (ACris.presentation p he).commutes, (Perfectoid.toAMax p e).commutes]
 
 /-- The comparison from the canonical rational crystalline plus ring to the maximal plus ring. -/
 noncomputable def BCrisPlus.toBMaxPlus : BCrisPlus p R →+* BMaxPlus p e :=

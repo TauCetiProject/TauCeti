@@ -97,7 +97,7 @@ local notation "φB" => BCrisPlus.wittFrobenius p (R := R)
 noncomputable def aMaxFrobeniusEqLocusEquiv :
     (φA).eqLocus (RingHom.id (ACris p R)) ≃+*
       (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
-  (ACris.toAMax p he).toRingHom.eqLocusIdEquivOfFactor (frobeniusToACris p he)
+  (ACris.toAMax p he).eqLocusIdEquivOfFactor (frobeniusToACris p he)
     (RingHom.ext (toAMax_frobeniusToACris p he))
     (RingHom.ext (frobeniusToACris_toAMax p he))
 
@@ -117,9 +117,9 @@ theorem coe_aMaxFrobeniusEqLocusEquiv_symm_apply
 
 /-- `A_max^{φ=1} = ACris.toAMax(A_cris^{φ=1})`. -/
 theorem map_aCrisFrobeniusEqLocus_toAMax :
-    ((φA).eqLocus (RingHom.id (ACris p R))).map (ACris.toAMax p he : ACris p R →+* AMax p e) =
+    ((φA).eqLocus (RingHom.id (ACris p R))).map (ACris.toAMax p he) =
       (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
-  (ACris.toAMax p he).toRingHom.map_eqLocus_id_eq_of_factor (frobeniusToACris p he)
+  (ACris.toAMax p he).map_eqLocus_id_eq_of_factor (frobeniusToACris p he)
     (RingHom.ext (toAMax_frobeniusToACris p he))
     (RingHom.ext (frobeniusToACris_toAMax p he))
 
