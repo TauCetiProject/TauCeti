@@ -76,6 +76,7 @@ theorem mem_peirceSpace {c y : J} {μ : R} : y ∈ peirceSpace R c μ ↔ c * y 
   Module.End.mem_eigenspace_iff
 
 /-- The Peirce spaces of `1 - c` are those of `c` at the complementary eigenvalues. -/
+@[simp]
 theorem peirceSpace_one_sub {R J : Type*} [CommRing R] [NonAssocCommRing J] [Module R J]
     [SMulCommClass R J J] (c : J) (μ : R) :
     peirceSpace R (1 - c) μ = peirceSpace R c (1 - μ) := by
@@ -479,8 +480,8 @@ section Subalgebra
 variable {c : J} (hc : IsIdempotentElem c)
 
 variable (R) in
-/-- The Peirce `1`-space of an idempotent `c` as a subalgebra. It does not contain the unit
-of the ambient algebra, if there is one, but it has the unit `c` of its own. -/
+/-- The Peirce `1`-space of an idempotent `c` as a subalgebra. It has `c` as its unit, and
+contains the unit of the ambient algebra, if there is one, only when `c` is that unit. -/
 def peirceOneSubalgebra : NonUnitalSubalgebra R J :=
   (peirceSpace R c 1).toNonUnitalSubalgebra fun _ _ hx hy ↦
     mul_mem_peirceSpace_of_mem_one hc.eq hx hy
@@ -511,9 +512,13 @@ instance : NonAssocCommRing (peirceOneSubalgebra R hc) where
 @[simp]
 theorem coe_one_peirceOneSubalgebra : ((1 : peirceOneSubalgebra R hc) : J) = c := (rfl)
 
-/-- The Peirce subalgebra of an idempotent in a Noetherian module is finitely generated. -/
-instance [IsNoetherian R J] : Module.Finite R (peirceOneSubalgebra R hc) :=
-  inferInstanceAs (Module.Finite R (peirceSpace R c 1))
+/-- The Peirce subalgebra of an idempotent in a finitely generated module is finitely generated:
+its underlying submodule is the range of the projection `peirceOne`. -/
+instance [Module.Finite R J] : Module.Finite R (peirceOneSubalgebra R hc) :=
+  have : Module.Finite R (peirceOneSubalgebra R hc).toSubmodule := by
+    rw [toSubmodule_peirceOneSubalgebra, ← range_peirceOne hc.eq]
+    exact Module.Finite.range (peirceOne R c)
+  Module.Finite.equiv (peirceOneSubalgebra R hc).toSubmoduleEquiv
 
 end Subalgebra
 

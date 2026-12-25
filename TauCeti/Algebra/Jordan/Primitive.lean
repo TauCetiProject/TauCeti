@@ -76,11 +76,14 @@ theorem IsPrimitiveIdempotent.peirceSpace_one_eq_span (K : Type*) [Field K] [IsR
     (A := peirceOneSubalgebra K hci) fun f hf ↦ by
       have hcf := (mem_peirceOneSubalgebra hci).mp f.property
       have hf' : IsIdempotentElem (f : J) := congrArg Subtype.val hf.eq
-      exact (hc.eq_zero_or_eq hf' hcf ((mul_comm _ _).trans hcf)).imp Subtype.ext Subtype.ext
+      exact (hc.eq_zero_or_eq hf' hcf ((mul_comm _ _).trans hcf)).imp Subtype.ext
+        fun h ↦ Subtype.ext (h.trans (coe_one_peirceOneSubalgebra hci).symm)
   refine le_antisymm (fun y hy ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
   · rw [← toSubmodule_peirceOneSubalgebra hci, NonUnitalSubalgebra.mem_toSubmodule] at hy
     obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp (htop.ge (Submodule.mem_top (x := ⟨y, hy⟩)))
-    exact Submodule.mem_span_singleton.mpr ⟨t, congrArg Subtype.val ht⟩
+    exact Submodule.mem_span_singleton.mpr ⟨t, by
+      simpa only [NonUnitalSubalgebra.coe_smul, coe_one_peirceOneSubalgebra] using
+        congrArg Subtype.val ht⟩
   · simpa only [mem_peirceSpace, one_smul] using hci.eq
 
 namespace Jordan
