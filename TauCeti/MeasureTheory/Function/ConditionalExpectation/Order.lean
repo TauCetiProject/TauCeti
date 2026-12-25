@@ -17,6 +17,10 @@ This applies to terminal densities, including conditioning at a bounded stopping
 If nonnegative functions `D N` have integrals tending to `0`, then by Markov's inequality almost
 everywhere some conditional expectation `μ[D N | m]` is below any given `ε > 0`
 (`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`).
+
+An `m`-measurable real function `f` satisfies `f ≤ μ[g | m]` almost everywhere as soon as its
+integral over every `m`-measurable set of finite measure is at most that of `g`
+(`MeasureTheory.ae_le_condExp_of_forall_setIntegral_le`).
 -/
 
 public section
@@ -65,5 +69,19 @@ theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableS
   have h0 : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ 0 :=
     ge_of_tendsto' (by simpa using hD.div_const ε) hbound
   exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
+
+/-- If `f` is measurable for a sub-σ-algebra `m`, and its integral over every `m`-measurable set of
+finite measure is at most the integral of `g`, then `f ≤ μ[g | m]` almost everywhere. -/
+theorem ae_le_condExp_of_forall_setIntegral_le {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f g : Ω → ℝ}
+    (hfm : StronglyMeasurable[m] f) (hf : Integrable f μ) (hg : Integrable g μ)
+    (h : ∀ s, MeasurableSet[m] s → μ s < ⊤ → ∫ ω in s, f ω ∂μ ≤ ∫ ω in s, g ω ∂μ) :
+    f ≤ᵐ[μ] μ[g | m] := by
+  refine ae_le_of_ae_le_trim (hm := hm) (ae_le_of_forall_setIntegral_le (hf.trim hm hfm)
+    (integrable_condExp.trim hm stronglyMeasurable_condExp) fun s hs hμs ↦ ?_)
+  rw [trim_measurableSet_eq hm hs] at hμs
+  rw [← setIntegral_trim hm hfm hs, ← setIntegral_trim hm stronglyMeasurable_condExp hs,
+    setIntegral_condExp hm hg hs]
+  exact h s hs hμs
 
 end MeasureTheory
