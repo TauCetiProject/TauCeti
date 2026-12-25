@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.UnitSum
 public import TauCeti.Analysis.InnerProductSpace.Parseval
-public import TauCeti.Probability.IndependentSeries.ItoNisio
 public import TauCeti.Probability.IndependentSeries.RandomSigns
 
 /-!
@@ -23,10 +22,10 @@ needs all scalar limits to come from one `E`-valued random vector.
   almost surely.
 * The series itself diverges at every outcome where all signs are `±1`: by Pythagoras its
   `n`-th partial sum has norm `√n` (`Orthonormal.not_tendsto_sum_range_smul`).
-* Consequently no almost everywhere strongly measurable random vector `S` has the property that
-  `L (∑ i < n, ε i • v i) → L S` almost surely for every `L`, although each functional separately
-  has an almost sure scalar limit. By the Itô–Nisio theorem such an `S` would be an almost sure
-  norm limit of the partial sums.
+* No function `S : Ω → E` has the property that `L (∑ i < n, ε i • v i) → L S` almost surely
+  for every `L`, although each functional separately has an almost sure scalar limit. The
+  coordinate tests already contradict Bessel's inequality. This obstruction needs neither
+  independence of the signs nor measurability of `S`.
 
 ## Main results
 
@@ -64,37 +63,24 @@ theorem ae_exists_tendsto_apply_sum_rademacher_smul [SeminormedAddCommGroup E]
   simpa only [map_sum, map_smul, smul_eq_mul, mul_comm (ε _ _)] using
     (ae_exists_tendsto_sum_mul_rademacher_iff ε hind hε fun i ↦ L (v i)).2 hsum
 
-/-- **No common limit for the scalar tests.** For independent random signs `ε i` with the
-Rademacher law and an orthonormal sequence `v`, every scalar test `L (∑ i < n, ε i • v i)`
-converges almost surely (`ae_exists_tendsto_apply_sum_rademacher_smul`), yet no almost everywhere
-strongly measurable random vector `S` satisfies `L (∑ i < n, ε i • v i) → L S` almost surely for
-every continuous linear functional `L`. Hence the Itô–Nisio theorem
-(`ProbabilityTheory.iIndepFun.ae_tendsto_partialSum_iff_dual_ae_tendsto`) cannot drop the
-requirement that the scalar limits are the evaluations of one random vector. -/
-theorem not_forall_ae_tendsto_apply_sum_rademacher_smul [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (ε : ℕ → Ω → ℝ) (hind : iIndepFun ε μ)
+/-- **No common limit for the scalar tests.** For random signs `ε i` with the Rademacher law
+and an orthonormal sequence `v`, no function `S : Ω → E` is a common almost sure limit of all
+continuous linear tests of the partial sums. Neither independence nor measurability of `S` is
+needed. For independent signs every scalar test nevertheless converges almost surely
+(`ae_exists_tendsto_apply_sum_rademacher_smul`), showing why the Itô–Nisio theorem requires the
+scalar limits to be evaluations of one random vector. -/
+theorem not_forall_ae_tendsto_apply_sum_rademacher_smul [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (ε : ℕ → Ω → ℝ)
     (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) {v : ℕ → E} (hv : Orthonormal ℝ v)
-    {S : Ω → E} (hS : AEStronglyMeasurable S μ) :
+    (S : Ω → E) :
     ¬∀ L : StrongDual ℝ E,
       ∀ᵐ ω ∂μ, Tendsto (fun n ↦ L (∑ i ∈ range n, ε i ω • v i)) atTop (𝓝 (L (S ω))) := by
-  borelize E
-  have := hind.isProbabilityMeasure
+  have := (hε 0).isProbabilityMeasure
   intro h
-  let Z (i : ℕ) (ω : Ω) : E := ε i ω • v i
-  have hcont (i : ℕ) : Continuous fun x : ℝ ↦ x • v i := continuous_id.smul continuous_const
-  have hZind : iIndepFun Z μ := hind.comp (fun i x ↦ x • v i) fun i ↦ (hcont i).measurable
-  have hZ (i : ℕ) : AEStronglyMeasurable (Z i) μ :=
-    (hcont i).comp_aestronglyMeasurable (hε i).aemeasurable.aestronglyMeasurable
-  have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -ε i ω) (ε i) μ μ :=
-    (HasLaw.fun_comp (Y := fun x : ℝ ↦ -x)
-      ⟨measurable_neg.aemeasurable, rademacherMeasure_map_neg⟩ (hε i)).identDistrib (hε i)
-  have hsymm (i : ℕ) : IdentDistrib (fun ω ↦ -Z i ω) (Z i) μ μ := by
-    simpa only [Function.comp_def, neg_smul] using (hneg i).comp (hcont i).measurable
-  have hlim := (hZind.ae_tendsto_partialSum_iff_dual_ae_tendsto hZ hsymm hS).2
-    (by simpa only [partialSum_apply] using h)
+  have hcoord := ae_all_iff.2 fun k ↦ h (innerSL ℝ (v k))
   have hsign : ∀ᵐ ω ∂μ, ∀ i, ‖ε i ω‖ = 1 :=
     ae_all_iff.2 fun i ↦ (hε i).ae_norm_eq_one_of_rademacherMeasure
-  obtain ⟨ω, hω, hω'⟩ := (hlim.and hsign).exists
-  exact hv.not_tendsto_sum_range_smul hω' (S ω) (by simpa only [partialSum_apply] using hω)
+  obtain ⟨ω, hω, hω'⟩ := (hcoord.and hsign).exists
+  exact hv.not_forall_tendsto_inner_sum_range_smul hω' (S ω) hω
 
 end TauCeti.Probability

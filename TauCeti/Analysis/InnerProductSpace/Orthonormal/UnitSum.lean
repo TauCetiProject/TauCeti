@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Subspace
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Unimodular combinations of an orthonormal family
@@ -14,7 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 By Pythagoras, a combination `∑ i ∈ s, c i • v i` of members of an orthonormal family with
 coefficients of norm one has norm `√(#s)` (`Orthonormal.norm_sum_smul_eq_sqrt_card`). Along an
 orthonormal sequence the partial sums of `∑ c i • v i` therefore have norm `√n` and do not
-converge (`Orthonormal.not_tendsto_sum_range_smul`), whatever the unimodular coefficients are.
+converge even against all coordinate tests
+(`Orthonormal.not_forall_tendsto_inner_sum_range_smul`), whatever the unimodular coefficients are.
 For instance, independent random signs along an orthonormal sequence give a random series whose
 every scalar test converges almost surely although the series itself diverges.
 -/
@@ -38,15 +38,31 @@ theorem norm_sum_smul_eq_sqrt_card (hv : Orthonormal 𝕜 v) {c : ι → 𝕜} {
   simp only [LinearIsometry.toSpanSingleton_apply, hs] at h
   rw [← h, Real.sqrt_sq (norm_nonneg _)]
 
+/-- Unimodular partial sums along an orthonormal sequence cannot converge against all
+coordinate tests to the coordinates of one vector. In particular, they cannot converge weakly. -/
+theorem not_forall_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v)
+    {c : ℕ → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (x : E) :
+    ¬∀ k, Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
+      (𝓝 (inner 𝕜 (v k) x)) := by
+  intro h
+  have heq (k : ℕ) : inner 𝕜 (v k) x = c k := by
+    have hk : Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
+        (𝓝 (c k)) := by
+      apply tendsto_const_nhds.congr'
+      filter_upwards [eventually_gt_atTop k] with n hn
+      exact (hv.inner_right_sum c (mem_range.mpr hn)).symm
+    exact tendsto_nhds_unique (h k) hk
+  have hzero := (hv.inner_products_summable x).tendsto_atTop_zero
+  simp_rw [heq, hc, one_pow] at hzero
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hzero)
+
 /-- Along an orthonormal sequence, the partial sums of a series with coefficients of norm one
 have norms `√n` and therefore do not converge. -/
 theorem not_tendsto_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v) {c : ℕ → 𝕜}
     (hc : ∀ i, ‖c i‖ = 1) (x : E) :
     ¬Tendsto (fun n ↦ ∑ i ∈ range n, c i • v i) atTop (𝓝 x) := by
   intro hx
-  have hnorm : Tendsto (fun n : ℕ ↦ ‖∑ i ∈ range n, c i • v i‖) atTop atTop := by
-    simp_rw [hv.norm_sum_smul_eq_sqrt_card fun i _ ↦ hc i, card_range]
-    exact Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  exact not_isBoundedUnder_of_tendsto_atTop hnorm hx.norm.isBoundedUnder_le
+  exact hv.not_forall_tendsto_inner_sum_range_smul hc x fun k ↦
+    ((innerSL 𝕜 (v k)).continuous.tendsto x).comp hx
 
 end Orthonormal
