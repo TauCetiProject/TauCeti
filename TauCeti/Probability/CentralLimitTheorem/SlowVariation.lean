@@ -152,7 +152,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_gaussianReal_of
       (∑ i ∈ Finset.range n, X i ω - n * P[X 0]) / √(n * Real.log n)) atTop id (fun _ ↦ P)
       (gaussianReal 0 c) := by
   have hX0 : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  have hcentred := hX0.tendsto_rpow_mul_measureReal_map_sub_const (α := 2)
+  have hcentred := hX0.tendsto_rpow_mul_measureReal_map_sub_const two_pos
     (by simpa using htail) P[X 0]
   -- `n log (a n) / a n² = log (a n) / log n → 1 / 2` for `a n = √(n log n)`.
   have haw : Tendsto (fun n : ℕ ↦ n * Real.log √(n * Real.log n) / √(n * Real.log n) ^ 2) atTop

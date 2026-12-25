@@ -16,7 +16,8 @@ An integrable absolute moment of positive order `α` makes the corresponding nor
 vanish. Consequently, adding a random variable with that moment preserves any finite limit of
 `x ^ α * μ.real {ω | x < X ω}`, without an independence assumption. Reflection gives the
 left-tail version. The convolution corollaries express the same fact for measures on the real
-line. The tail constant of `|X|` is also that of `|X - m|`, for every real exponent.
+line. For a finite measure and a positive exponent, the tail constant of `|X|` is
+also that of `|X - m|`.
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -156,53 +157,23 @@ theorem tendsto_rpow_mul_measureReal_add_lt_neg [IsFiniteMeasure μ] {X Y : Ω �
       (by simpa only [lt_neg, neg_neg] using hX)
       (by simpa only [abs_neg] using hY)
 
-/-- **Tail constants under translation.** The law of `X - m` has the tail constant of `|X|`, for
-every exponent `α`: if `x ^ α * μ {|X| > x} → C`, then the same holds for the tails of the law of
-`X - m`. The measure may be infinite. -/
-theorem _root_.AEMeasurable.tendsto_rpow_mul_measureReal_map_sub_const {X : Ω → ℝ}
-    (hX : AEMeasurable X μ) {α C : ℝ}
+/-- **Tail constants under translation.** For a finite measure, the law of `X - m` has the tail
+constant of `|X|`, for every exponent `α > 0`: if `x ^ α * μ {|X| > x} → C`, then the same holds
+for the tails of the law of `X - m`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_measureReal_map_sub_const [IsFiniteMeasure μ]
+    {X : Ω → ℝ} (hX : AEMeasurable X μ) {α C : ℝ} (hα : 0 < α)
     (htail : Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω|}) atTop (𝓝 C)) (m : ℝ) :
     Tendsto (fun x : ℝ ↦ x ^ α * (μ.map fun ω ↦ X ω - m).real {y | x < |y|}) atTop (𝓝 C) := by
-  have hmap (x : ℝ) : (μ.map fun ω ↦ X ω - m) {y | x < |y|} = μ {ω | x < |X ω - m|} := by
-    rw [Measure.map_apply_of_aemeasurable (hX.sub_const m)
-      (measurableSet_lt (by fun_prop) (by fun_prop)), preimage_ofPred_eq]
-  have hlow (x : ℝ) : {ω | x + |m| < |X ω|} ⊆ {ω | x < |X ω - m|} := fun ω hω ↦ by
-    simp only [mem_ofPred_eq] at hω ⊢
-    linarith [abs_sub_abs_le_abs_sub (X ω) m]
-  simp only [measureReal_def, hmap]
-  by_cases hfin : ∃ x₀, μ {ω | x₀ < |X ω|} ≠ ⊤
-  · -- A shift of the level does not change the tail constant.
-    have hshift (s : ℝ) : Tendsto (fun x ↦ x ^ α * μ.real {ω | x + s < |X ω|}) atTop (𝓝 C) := by
-      have hratio : Tendsto (fun x : ℝ ↦ (1 + s / x)⁻¹ ^ α) atTop (𝓝 1) := by
-        simpa using (((tendsto_const_nhds (x := s)).div_atTop tendsto_id).const_add 1).inv₀
-          (by simp) |>.rpow_const (p := α) (.inl (by simp))
-      have h := hratio.mul (htail.comp (tendsto_atTop_add_const_right _ s tendsto_id))
-      rw [one_mul] at h
-      refine h.congr' ?_
-      filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop (-s)] with x hx hxs
-      have hpos : 0 < x + s := by linarith
-      simp only [Function.comp_apply, id_eq]
-      rw [← mul_assoc, ← mul_rpow (inv_nonneg.2 (by rw [one_add_div hx.ne']; positivity)) hpos.le]
-      congr 2
-      field_simp
-    obtain ⟨x₀, hx₀⟩ := hfin
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hshift |m|) (hshift (-|m|)) ?_ ?_ <;>
-    filter_upwards [eventually_ge_atTop 0, eventually_ge_atTop (x₀ + |m|)] with x hx hxx
-    all_goals
-      have hsub : {ω | x < |X ω - m|} ⊆ {ω | x + -|m| < |X ω|} := fun ω hω ↦ by
-        simp only [mem_ofPred_eq] at hω ⊢
-        linarith [abs_sub (X ω) m]
-      have hne : μ {ω | x + -|m| < |X ω|} ≠ ⊤ := measure_ne_top_of_subset (fun ω hω ↦ by
-        simp only [mem_ofPred_eq] at hω ⊢
-        linarith) hx₀
-      refine mul_le_mul_of_nonneg_left ?_ (rpow_nonneg hx _)
-    · exact measureReal_mono (hlow x) (measure_ne_top_of_subset hsub hne)
-    · exact measureReal_mono hsub hne
-  · -- Otherwise all tails have infinite measure and real measure `0`.
-    push Not at hfin
-    have hinf (x : ℝ) : μ {ω | x < |X ω - m|} = ⊤ :=
-      top_unique ((hfin _).ge.trans (measure_mono (hlow x)))
-    simpa only [measureReal_def, hfin, hinf] using htail
+  -- `|X - m|` is `|X|` plus a perturbation bounded by `|m|`.
+  have hY : Integrable (fun ω ↦ |(|X ω - m| - |X ω|)| ^ α) μ := by
+    refine .of_bound (by fun_prop) (|m| ^ α) (.of_forall fun ω ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    refine rpow_le_rpow (abs_nonneg _) ?_ hα.le
+    simpa only [sub_sub_cancel_left, abs_neg] using abs_abs_sub_abs_le_abs_sub (X ω - m) (X ω)
+  refine (tendsto_rpow_mul_measureReal_add_gt hα htail hY).congr fun x ↦ ?_
+  rw [measureReal_def, measureReal_def, Measure.map_apply_of_aemeasurable (hX.sub_const m)
+    (measurableSet_lt (by fun_prop) (by fun_prop)), preimage_ofPred_eq]
+  simp only [add_sub_cancel]
 
 end TauCeti
 

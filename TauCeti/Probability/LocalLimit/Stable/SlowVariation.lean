@@ -171,7 +171,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_sq_mul_
   have hX0 : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
     (measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hident 0).aemeasurable_fst
   have hlog := (Tendsto.truncSecondMoment_div_log (by
-    simpa using hX0.tendsto_rpow_mul_measureReal_map_sub_const (α := 2) (by simpa using htail)
+    simpa using hX0.tendsto_rpow_mul_measureReal_map_sub_const two_pos (by simpa using htail)
       (∫ ω, (X 0 ω : ℝ) ∂P)) :
     Tendsto (fun x ↦ truncSecondMoment (P.map fun ω ↦ (X 0 ω : ℝ) - ∫ ω, (X 0 ω : ℝ) ∂P) x /
       Real.log x) atTop (𝓝 (2 * v)))

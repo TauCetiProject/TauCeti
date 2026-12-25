@@ -119,8 +119,13 @@ example (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) symmetricPareto P) {�
   have h1 := tendstoInDistribution_symmetricPareto hindep hX
   have heq := tendstoInDistribution_unique _ (h0.congr (fun n ↦ .of_forall fun ω ↦ by
     simp only [Real.sqrt_mul n.cast_nonneg, div_eq_mul_inv, mul_inv, mul_assoc]) .rfl) h1
-  have hvar := congrArg (fun ν : Measure ℝ ↦ ν {0}) heq
+  -- The limit `Z * 0` has an atom at `0`, and `N(0, 1)` has none.
+  have hZ : (P'.map fun ω ↦ Z ω * 0) {0} = 1 := by
+    simp only [mul_zero, Measure.map_const, measure_univ, one_smul,
+      Measure.dirac_apply_of_mem (mem_singleton (0 : ℝ))]
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  simp at hvar
+  have hG : gaussianReal 0 1 {0} = 0 := measure_singleton 0
+  rw [Measure.map_id] at heq
+  exact one_ne_zero (hZ.symm.trans ((congrArg (· {0}) heq).trans hG))
 
 end TauCeti.Examples.SlowVariationCLT

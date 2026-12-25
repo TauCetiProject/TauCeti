@@ -105,8 +105,9 @@ private theorem norm_charFun_sub_add_le [IsFiniteMeasure μ] (hμ : Integrable (
     ring
   · rw [← integral_const_mul]
     refine norm_integral_le_of_norm_le (hμ.abs.const_mul _).integrableOn (.of_forall fun x ↦ ?_)
-    simpa [mul_comm I, sub_sub, mul_assoc, abs_mul] using
-      norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (t * x) 1
+    have h := norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (t * x) 1
+    rwa [inv_one, one_smul, ofReal_one, mul_one, mul_comm I, ofReal_mul, sub_sub, abs_mul,
+      ← mul_assoc] at h
 
 /-- **The characteristic function near the origin.** Let `μ` be a finite measure on `ℝ` whose
 truncated second moment `L₀` is slowly varying, with characteristic function `φ` and first moment
@@ -126,7 +127,9 @@ theorem tendsto_charFun_sub_div_truncSecondMoment [IsFiniteMeasure μ]
       (tendsto_tail_div_truncSecondMoment hL one_lt_two)).congr' ?_
     filter_upwards [eventually_ge_atTop 0] with x hx
     rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun y ↦ abs_nonneg y) (by fun_prop)]
-    simp [show (2 - 1 : ℝ) = 1 by norm_num, truncSecondMoment_nonneg, hx]
+    simp only [Function.comp_apply, show (2 - 1 : ℝ) = 1 by norm_num, Real.rpow_one,
+      ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_ofReal hx,
+      ENNReal.toReal_ofReal (truncSecondMoment_nonneg _ _)]
   have h3 := (tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment hL
     (p := 3) (by norm_num)).comp hr
   have hbound := (h3.const_mul (1 / 6)).add ((htail.comp hr).const_mul 2)
