@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.Restriction
 import TauCeti.Algebra.Lie.Weights.Eigenvector
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.Span.Triangular

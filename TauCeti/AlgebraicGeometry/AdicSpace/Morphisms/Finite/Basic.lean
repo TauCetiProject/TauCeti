@@ -166,21 +166,13 @@ private theorem IsFinite.exists_isCompact_preimage {f : X ⟶ Y} (hf : IsFinite 
   exact (hg.isCompact_preimage_of_isOpen (W.isOpen.preimage V.inclusion'.hom.continuous)
     hWc).image ((Opens.map f.hom.base).obj V).inclusion'.hom.continuous
 
-/-- **Finite morphisms are quasi-compact**: the quasi-compact opens lying in a neighbourhood
-supplied by the definition form a basis of the target, and their preimages are quasi-compact. -/
-theorem IsFinite.quasiCompact {f : X ⟶ Y} (hf : IsFinite f) : QuasiCompact f := by
-  choose V hV hpre using hf.exists_isCompact_preimage
-  refine (quasiCompact_iff_isSpectralMap f).mpr <| isSpectralMap_of_isTopologicalBasis
-    (B := {W | ∃ (W' : Opens Y.obj) (y : Y.obj), (W' : Set Y.obj) = W ∧ W' ≤ V y ∧ IsCompact W})
-    (isTopologicalBasis_of_isOpen_of_nhds ?_ fun y u hy hu ↦ ?_) f.hom.base.hom.continuous ?_
-  · rintro _ ⟨W, -, rfl, -⟩
-    exact W.isOpen
-  · obtain ⟨W, hWa, hyW, hWu⟩ := Opens.isBasis_iff_nbhd.mp
-      (isBasis_affinoidOpens Y.property.isLocallyAffinoid) (U := ⟨u, hu⟩ ⊓ V y) ⟨hy, hV y⟩
-    exact ⟨W, ⟨W, y, rfl, hWu.trans inf_le_right, isCompact_of_mem_affinoidOpens hWa⟩, hyW,
-      hWu.trans inf_le_left⟩
-  · rintro _ ⟨W, y, rfl, hWV, hW⟩
-    exact hpre y W hWV hW
+/-- **Finite morphisms are quasi-compact**: the preimage of a quasi-compact open lying in a
+neighbourhood supplied by the definition is quasi-compact, and open affinoid subspaces are
+quasi-compact and form a basis of the target. -/
+theorem IsFinite.quasiCompact {f : X ⟶ Y} (hf : IsFinite f) : QuasiCompact f :=
+  quasiCompact_of_isBasis_of_forall_exists (isBasis_affinoidOpens Y.property.isLocallyAffinoid)
+    fun y ↦ (hf.exists_isCompact_preimage y).imp fun _ ⟨hyV, hpre⟩ ↦
+      ⟨hyV, fun W hW hWV ↦ hpre W hWV (isCompact_of_mem_affinoidOpens hW)⟩
 
 /-- **Finite morphisms are of weakly finite type**: they are locally of finite type and
 quasi-compact. -/

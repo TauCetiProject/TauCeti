@@ -108,6 +108,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   fixed vector.
 * `Representation.character_baseChange`: the character of a base-changed representation is the
   image of the character.
+* `Representation.character_baseChange_eq_algebraMap_trace`: the same for a finite free module over
+  a commutative ring.
 * `FDRep.character_baseChange`: the same for the scalar extension of an object of `FDRep`.
 * `TauCeti.ClassFunction.ofFDRep_baseChange`: the same as class functions, the coefficients changed
   along `algebraMap K L`.
@@ -609,6 +611,15 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 namespace Representation
 
+/-- The character of the base change of a representation on a finite free module over a commutative
+ring is the image of the trace. Over a field see `Representation.character_baseChange`, which needs
+no finiteness. -/
+theorem character_baseChange_eq_algebraMap_trace {R A M G : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Monoid G]
+    (ρ : Representation R G M) (g : G) :
+    (baseChange A ρ).character g = algebraMap R A (LinearMap.trace R M (ρ g)) := by
+  rw [character, baseChange_apply, LinearMap.trace_baseChange]
+
 /-- **The character is unchanged by base change**, read through the structure map: the character of
 `L ⊗[K] V` at `g` is the image in `L` of the character of `V` at `g`, because the trace of a
 base-changed endomorphism is the image of its trace. -/
@@ -617,7 +628,7 @@ theorem character_baseChange {G : Type*} [Monoid G]
     (ρ : Representation K G V) (g : G) :
     (baseChange L ρ).character g = algebraMap K L (ρ.character g) := by
   by_cases hV : FiniteDimensional K V
-  · simp [character, baseChange_apply, LinearMap.trace_baseChange]
+  · exact character_baseChange_eq_algebraMap_trace ρ g
   · -- Both traces are `0`: `L ⊗[K] V` is finite-dimensional over `L` only if `V` is over `K`.
     have hL : ¬ FiniteDimensional L (L ⊗[K] V) := fun h => hV (by
       have h' := Module.rank_lt_aleph0_iff.2 h

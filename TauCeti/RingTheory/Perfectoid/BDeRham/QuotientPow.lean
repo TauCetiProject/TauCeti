@@ -44,6 +44,8 @@ its Fontaine kernel.
   `TauCeti.fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv`: naturality with respect to a
   ring homomorphism `f : R →+* S`, acting through `bDeRhamPlusMap p f` and
   `fontaineThickeningMap p n f`.
+* `TauCeti.bDeRhamPlusQuotientPowMapₐ`: the homomorphism of `ℚ_p`-algebras between the quotients
+  induced by `f : R →+* S`, functorial in `f`.
 * `TauCeti.evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow`: elements congruent modulo the
   `n`-th power of Fontaine's kernel agree in the `n`-th Fontaine thickening.
 
@@ -132,6 +134,33 @@ theorem ker_fontaineThetaBDeRhamPlus_pow_le_comap (n : ℕ) (f : R →+* S) :
   rw [Ideal.mem_comap, RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap,
     RingHom.mem_ker.mp hx, map_zero]
 
+/-- The homomorphism `B_dR⁺(R) ⧸ (ker θ) ^ n → B_dR⁺(S) ⧸ (ker θ) ^ n` of `ℚ_p`-algebras induced by
+`bDeRhamPlusMap p f` for `f : R →+* S`. -/
+noncomputable def bDeRhamPlusQuotientPowMapₐ (n : ℕ) (f : R →+* S) :
+    (BDeRhamPlus R p ⧸ RingHom.ker (fontaineThetaBDeRhamPlus R p) ^ n) →ₐ[ℚ_[p]]
+      BDeRhamPlus S p ⧸ RingHom.ker (fontaineThetaBDeRhamPlus S p) ^ n :=
+  Ideal.quotientMapₐ _ (bDeRhamPlusMapₐ p f) <| by
+    rw [coe_bDeRhamPlusMapₐ]
+    exact ker_fontaineThetaBDeRhamPlus_pow_le_comap p n f
+
+@[simp]
+theorem bDeRhamPlusQuotientPowMapₐ_mk (n : ℕ) (f : R →+* S) (x : BDeRhamPlus R p) :
+    bDeRhamPlusQuotientPowMapₐ p n f (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (bDeRhamPlusMap p f x) := by
+  simp [bDeRhamPlusQuotientPowMapₐ, Ideal.quotientMapₐ]
+
+@[simp]
+theorem bDeRhamPlusQuotientPowMapₐ_id (n : ℕ) :
+    bDeRhamPlusQuotientPowMapₐ p n (RingHom.id R) = AlgHom.id ℚ_[p] _ :=
+  AlgHom.ext <| Ideal.Quotient.mk_surjective.forall.mpr fun x ↦ by simp
+
+/-- `bDeRhamPlusQuotientPowMapₐ` respects composition. -/
+theorem bDeRhamPlusQuotientPowMapₐ_comp {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
+    [IsAdicComplete (span {(p : T)}) T] (n : ℕ) (g : S →+* T) (f : R →+* S) :
+    bDeRhamPlusQuotientPowMapₐ p n (g.comp f) =
+      (bDeRhamPlusQuotientPowMapₐ p n g).comp (bDeRhamPlusQuotientPowMapₐ p n f) :=
+  AlgHom.ext <| Ideal.Quotient.mk_surjective.forall.mpr fun x ↦ by simp [bDeRhamPlusMap_comp]
+
 /-- `bDeRhamPlusQuotientPowAlgEquiv` is natural in `R`: for `f : R →+* S`, it intertwines the map
 of quotients induced by `bDeRhamPlusMap p f` with `fontaineThickeningMap p n f`. -/
 theorem fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv
@@ -140,8 +169,7 @@ theorem fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv
     (z : BDeRhamPlus R p ⧸ RingHom.ker (fontaineThetaBDeRhamPlus R p) ^ n) :
     fontaineThickeningMap p n f (bDeRhamPlusQuotientPowAlgEquiv R p hfgR n z) =
       bDeRhamPlusQuotientPowAlgEquiv S p hfgS n
-        (Ideal.quotientMap _ (bDeRhamPlusMap p f)
-          (ker_fontaineThetaBDeRhamPlus_pow_le_comap p n f) z) := by
+        (bDeRhamPlusQuotientPowMapₐ p n f z) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   simp [evalₐ_bDeRhamPlusMap]
 
