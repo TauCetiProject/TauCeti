@@ -18,26 +18,25 @@ source form through the valuation ring `ι.integers`. The **integral ramified so
 the ramified source forms that are integral at *every* pair, i.e. that lie in the integral source
 forms for the embedding of each pair.
 
-Being integral at every pair is exactly what makes the images of these forms under the normalised
-Poincaré translates integral vectors of the target lattice; so this is the source lattice carried
-to the target. Integrality at every pair is closed under subtraction and integer multiples, and the
-ramified condition is `ℂ`-linear, so these forms form a `ℤ`-submodule of the source forms, whose
-underlying set is the spanning source of the short-form argument.
+Integrality at every pair is closed under subtraction and integer multiples, and the ramified
+condition is `ℂ`-linear, so these forms form a `ℤ`-submodule of the source forms. They are intended
+as the source of the normalised Poincaré translates in the short-form argument; the integrality of
+their images and the spanning statement are separate results, not proved here.
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.integralRamified`: the `ℤ`-submodule of the ramified
-  source forms that are integral at every pair.
+* `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms`: the `ℤ`-submodule of the
+  ramified source forms that are integral at every pair.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.mem_integralRamified_iff`: membership is ramification
-  together with integrality at every pair.
-* `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceForms_of_mem_integralRamified`,
-  `TauCeti.OneSidedBound.AdmissibleData.mem_integralSourceForms_of_mem_integralRamified`: the two
-  consequences of membership.
-* `TauCeti.OneSidedBound.AdmissibleData.integralRamified_le`: they are contained in the ramified
-  source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_integralRamifiedSourceForms_iff`: membership is
+  ramification together with integrality at every pair.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceForms_of_mem_integralRamifiedSourceForms`,
+  `TauCeti.OneSidedBound.AdmissibleData.mem_integralSourceForms_of_mem_integralRamifiedSourceForms`:
+  the two consequences of membership.
+* `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms_le`: they are contained in the
+  ramified source forms.
 
 ## Provenance
 
@@ -63,14 +62,15 @@ every pair `ι`, that is, that lie in the integral source forms for the prime-ad
 `ι.iso : ℂ →+* PadicAlgCl ι.prime` of each pair. Integrality at every pair is a `ℤ`-linear
 condition and the ramified forms are a `ℂ`-subspace, so these form a `ℤ`-submodule of the source
 forms. -/
-noncomputable def integralRamified : Submodule ℤ D.sourceForms :=
+noncomputable def integralRamifiedSourceForms : Submodule ℤ D.sourceForms :=
   D.ramifiedSourceForms.restrictScalars ℤ ⊓
     ⨅ ι : PrimePadicIso, (D.integralSourceForms ι.prime ι.iso.toRingHom).restrictScalars ℤ
 
 /-- A source form is an integral ramified form exactly when it is ramified and integral at every
 pair. -/
-theorem mem_integralRamified_iff {φ : D.sourceForms} :
-    φ ∈ D.integralRamified ↔
+@[simp]
+theorem mem_integralRamifiedSourceForms_iff {φ : D.sourceForms} :
+    φ ∈ D.integralRamifiedSourceForms ↔
       φ ∈ D.ramifiedSourceForms ∧
         ∀ ι : PrimePadicIso, φ ∈ D.integralSourceForms ι.prime ι.iso.toRingHom :=
   Submodule.mem_inf.trans
@@ -79,24 +79,26 @@ theorem mem_integralRamified_iff {φ : D.sourceForms} :
         (forall_congr' fun _ ↦ Submodule.restrictScalars_mem ℤ _ _)))
 
 /-- An integral ramified form is ramified. -/
-theorem mem_ramifiedSourceForms_of_mem_integralRamified {φ : D.sourceForms}
-    (hφ : φ ∈ D.integralRamified) : φ ∈ D.ramifiedSourceForms :=
-  ((D.mem_integralRamified_iff).mp hφ).1
+theorem mem_ramifiedSourceForms_of_mem_integralRamifiedSourceForms {φ : D.sourceForms}
+    (hφ : φ ∈ D.integralRamifiedSourceForms) : φ ∈ D.ramifiedSourceForms :=
+  ((D.mem_integralRamifiedSourceForms_iff).mp hφ).1
 
 /-- An integral ramified form is integral at every pair. -/
-theorem mem_integralSourceForms_of_mem_integralRamified {φ : D.sourceForms}
-    (hφ : φ ∈ D.integralRamified) (ι : PrimePadicIso) :
+theorem mem_integralSourceForms_of_mem_integralRamifiedSourceForms {φ : D.sourceForms}
+    (hφ : φ ∈ D.integralRamifiedSourceForms) (ι : PrimePadicIso) :
     φ ∈ D.integralSourceForms ι.prime ι.iso.toRingHom :=
-  ((D.mem_integralRamified_iff).mp hφ).2 ι
+  ((D.mem_integralRamifiedSourceForms_iff).mp hφ).2 ι
 
 /-- A ramified form that is integral at every pair is an integral ramified form. -/
-theorem mem_integralRamified_of_forall {φ : D.sourceForms} (hram : φ ∈ D.ramifiedSourceForms)
+theorem mem_integralRamifiedSourceForms_of_forall {φ : D.sourceForms}
+    (hram : φ ∈ D.ramifiedSourceForms)
     (hint : ∀ ι : PrimePadicIso, φ ∈ D.integralSourceForms ι.prime ι.iso.toRingHom) :
-    φ ∈ D.integralRamified :=
-  (D.mem_integralRamified_iff).mpr ⟨hram, hint⟩
+    φ ∈ D.integralRamifiedSourceForms :=
+  (D.mem_integralRamifiedSourceForms_iff).mpr ⟨hram, hint⟩
 
 /-- The integral ramified source forms are contained in the ramified source forms. -/
-theorem integralRamified_le : D.integralRamified ≤ D.ramifiedSourceForms.restrictScalars ℤ :=
+theorem integralRamifiedSourceForms_le :
+    D.integralRamifiedSourceForms ≤ D.ramifiedSourceForms.restrictScalars ℤ :=
   inf_le_left
 
 end TauCeti.OneSidedBound.AdmissibleData
