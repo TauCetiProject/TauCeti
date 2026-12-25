@@ -72,6 +72,8 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
   `Q` after the flag-order reindexing.
 * `TauCeti.isPerfPair_toBilin'_JAntidiag` and `TauCeti.isAlt_toBilin'_JAntidiag`: the antidiagonal
   form is a perfect pairing, and it is alternating.
+* `TauCeti.toMatrix_toBilin'_JAntidiag_reindex`: a reindexing of the standard basis is a
+  symplectic basis for the antidiagonal form, with Gram matrix `Matrix.J`.
 * `TauCeti.toBilin'_JAntidiag_mul_mul`: rescaling the coordinates of the two arguments changes the
   antidiagonal form only through the products of the scalars at `k` and `2m - 1 - k`.
 * `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
@@ -263,6 +265,15 @@ theorem toBilin'_JAntidiag_apply (x y : Fin (m + m) → R) :
 /-- The antidiagonal form is alternating, over every commutative ring. -/
 theorem isAlt_toBilin'_JAntidiag : (toBilin' (JAntidiag m R)).IsAlt := fun x ↦ by
   simp [toBilin'_JAntidiag_apply, mul_comm]
+
+/-- **A symplectic basis for the antidiagonal form.** In the standard basis reindexed so that
+`inl i` is `f_i = e_(2m-1-i)` and `inr i` is `u_i = e_i`, the antidiagonal form has Gram matrix
+`Matrix.J`: `Q(f_i, u_i) = -1`. -/
+theorem toMatrix_toBilin'_JAntidiag_reindex :
+    (toBilin' (JAntidiag m R)).toMatrix ((Pi.basisFun R (Fin (m + m))).reindex
+      ((Equiv.sumComm _ _).trans (antidiagEquiv m)).symm) = J (Fin m) R := by
+  ext (i | i) (j | j) <;>
+    simp [LinearMap.BilinForm.toMatrix_apply, J, Matrix.one_apply, Fin.rev_eq_iff]
 
 variable {R} in
 /-- **Rescaling the coordinates of the antidiagonal form.** Since `Q` pairs `e_k` only with

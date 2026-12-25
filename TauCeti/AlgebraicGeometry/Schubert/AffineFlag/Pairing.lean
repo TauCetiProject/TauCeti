@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 public import TauCeti.RingTheory.Grassmannian.Isotropic
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 
 /-!
 # Orthogonality conditions on transition schemes
@@ -53,6 +54,8 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   pairing conditions keeps the family of points.
 * `TauCeti.AlgebraicGeometry.pairingScheme_hom_ext`: a morphism into the pairing scheme is
   determined by its structure map and its projections to the Grassmannians.
+* `TauCeti.AlgebraicGeometry.isIso_pairingSchemeι_of_forall`: if the pairing conditions hold on
+  every family compatible with the transitions, forgetting them is an isomorphism.
 
 ## References
 
@@ -286,5 +289,23 @@ theorem pairingSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
   apply toSchemeHom_injective
   rw [toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_map,
     toSchemeHom_pairingSchemeHomEquiv_apply, ← Category.assoc, h]
+
+/-- **Pairing conditions that always hold.** If, over every `R`-algebra `A`, every family of
+points compatible with the transitions satisfies all the pairing conditions, then forgetting them
+is an isomorphism from the pairing scheme to the transition scheme. -/
+theorem isIso_pairingSchemeι_of_forall
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (N : ∀ i, G(q i, A ⊗[R] M; A)),
+      (∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule) →
+        ∀ b, ∀ x ∈ (N (u b)).toSubmodule, ∀ y ∈ (N (v b)).toSubmodule,
+          (ω b).baseChange A x y = 0) :
+    IsIso (pairingSchemeι R M q s t α u v ω) := by
+  have : Mono (pairingSchemeι R M q s t α u v ω) := Over.mono_of_mono_left _
+  refine Over.Hom.isIso_of_bijective _ fun A _ _ ↦
+    ⟨fun _ _ hfg ↦ (cancel_mono _).mp hfg, fun f ↦ ?_⟩
+  -- the family of `f` satisfies the pairing conditions, so it is a point of the pairing scheme
+  let N := transitionSchemeHomEquiv f
+  refine ⟨pairingSchemeHomEquiv.symm ⟨N.val, N.property, h A N.val N.property⟩,
+    transitionSchemeHomEquiv.injective (Subtype.ext ?_)⟩
+  rw [transitionSchemeHomEquiv_comp_pairingSchemeι, Equiv.apply_symm_apply]
 
 end TauCeti.AlgebraicGeometry

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 /-!
 # Points on `k`-algebras are points of the base change to `k`
@@ -25,6 +26,8 @@ points functor of `Y_k` over `k`.
 
 * `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
   bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
+* `CategoryTheory.Over.Hom.isIso_of_bijective`: a morphism over `Spec R` that is bijective on
+  points with values in `R`-algebras is an isomorphism.
 -/
 
 public section
@@ -110,5 +113,28 @@ theorem isIso_pullback_map_of_bijective {X Y : Over (Spec (CommRingCat.of R))} (
   -- `f` acts on points by composition: `algPointsFunctor_map_app_apply`
   exact (NatTrans.isIso_app_iff_of_iso (yoneda.map f) e.op).mp
     ((ConcreteCategory.isIso_iff_bijective _).mpr (h A))
+
+/-- **Isomorphisms are detected on points over `R`-algebras.** A morphism `f : X ⟶ Y` over `Spec R`
+that is bijective on points with values in every `R`-algebra is an isomorphism. -/
+theorem isIso_of_bijective {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A],
+      Function.Bijective (fun x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X ↦
+        x ≫ f)) :
+    IsIso f := by
+  -- every affine point of `X` or `Y` lies over `Spec R` for some `R`-algebra structure
+  suffices IsIso ((Over.forget _).map f) from isIso_of_reflects_iso f (Over.forget _)
+  refine Scheme.isIso_of_forall_spec_bijective f.left fun B ↦ ⟨fun a a' haa' ↦ ?_, fun b ↦ ?_⟩
+  · revert a'
+    induction a using Scheme.affinePointOver_induction X.hom with
+    | over A a ha =>
+      intro a' (haa' : a ≫ f.left = a' ≫ f.left)
+      have ha' : a' ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
+        rw [← Over.w f, ← Category.assoc, ← haa', Category.assoc, Over.w f, ha]
+      exact congrArg Over.Hom.left ((h A).injective (a₁ := Over.homMk a ha)
+        (a₂ := Over.homMk a' ha') (Over.OverMorphism.ext haa'))
+  · induction b using Scheme.affinePointOver_induction Y.hom with
+    | over A b hb =>
+      obtain ⟨x, hx⟩ := (h A).surjective (Over.homMk b hb)
+      exact ⟨x.left, congrArg Over.Hom.left hx⟩
 
 end CategoryTheory.Over.Hom
