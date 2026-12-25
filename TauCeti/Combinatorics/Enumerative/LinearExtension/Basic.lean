@@ -22,6 +22,11 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
 
+## Main results
+
+* `TauCeti.LinExt.comp_val_injective`: for an injective labelling `γ` of `P`, a linear extension
+  `w` is determined by its label word `γ ∘ w`.
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, 2nd ed., Cambridge University Press, 2012,
@@ -55,6 +60,13 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
   have hnle : ¬ w.val b ≤ w.val a := fun hle =>
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
+
+/-- **Label words determine linear extensions**: for an injective labelling `γ : P → L`, distinct
+linear extensions `w` have distinct label words `γ ∘ w`. So, by `Nat.card_range_of_injective`, the
+label words of the linear extensions of `P` are as many as the linear extensions. -/
+theorem comp_val_injective [Preorder P] {L : Type*} {γ : P → L} (hγ : Function.Injective γ) :
+    Function.Injective fun w : LinExt P n => γ ∘ w.val :=
+  hγ.comp_left.comp (DFunLike.coe_injective.comp Subtype.val_injective)
 
 end LinExt
 
