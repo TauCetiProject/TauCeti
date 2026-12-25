@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
@@ -26,8 +27,8 @@ metabolic quadratic space of dimension `2n` over a finite field, the dimension o
 intersection of a fixed and a uniformly random maximal isotropic subspace has an explicit law.
 The definitions work in every characteristic. In characteristic two the vanishing of `Q` on `W`
 is part of the definition: polar self-orthogonality alone does not imply it
-(`TauCeti.orthogonal_polarBilin_span_eq_self_binaryQuadraticForm_zero`), whereas when `2` is
-invertible it does (`QuadraticMap.isMaxIsotropic_iff_orthogonal_polarBilin_eq`).
+(`TauCeti.orthogonal_polarBilin_span_eq_self_binaryQuadraticForm_zero`), whereas when doubling
+is injective it does (`QuadraticMap.isMaxIsotropic_iff_orthogonal_polarBilin_eq`).
 
 ## Main definitions
 
@@ -119,16 +120,16 @@ theorem IsMaxIsotropic.maximal (hW : Q.IsMaxIsotropic W) : Maximal Q.IsTotallyIs
     _ ≤ LinearMap.BilinForm.orthogonal Q.polarBilin W := LinearMap.BilinForm.orthogonal_le hle
     _ = W := hW.orthogonal_polarBilin_eq
 
-/-- When `2` is invertible, a submodule is maximal isotropic exactly when it equals its polar
-orthogonal complement: polar self-orthogonality already forces `Q` to vanish on it. -/
-theorem isMaxIsotropic_iff_orthogonal_polarBilin_eq [Invertible (2 : R)] :
+/-- When doubling is injective, a submodule is maximal isotropic exactly when it equals its
+polar orthogonal complement: polar self-orthogonality already forces `Q` to vanish on it. -/
+theorem isMaxIsotropic_iff_orthogonal_polarBilin_eq (h2 : IsSMulRegular R (2 : R)) :
     Q.IsMaxIsotropic W ↔ LinearMap.BilinForm.orthogonal Q.polarBilin W = W := by
   refine ⟨IsMaxIsotropic.orthogonal_polarBilin_eq,
     fun h ↦ ⟨isTotallyIsotropic_iff.mpr fun v hv ↦ ?_, h⟩⟩
   have hv' : v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin W := h.symm ▸ hv
-  have hpolar : polar Q v v = 0 := LinearMap.BilinForm.mem_orthogonal_iff.mp hv' v hv
-  rw [polar_self, two_nsmul, ← two_mul] at hpolar
-  rw [← invOf_mul_cancel_left (2 : R) (Q v), hpolar, mul_zero]
+  apply h2.right_eq_zero_of_smul
+  rw [ofNat_smul_eq_nsmul, ← polar_self]
+  exact LinearMap.BilinForm.mem_orthogonal_iff.mp hv' v hv
 
 /-- The set of maximal isotropic submodules of a quadratic form. -/
 def maxIsotropicSubspaces (Q : QuadraticForm R M) : Set (Submodule R M) :=

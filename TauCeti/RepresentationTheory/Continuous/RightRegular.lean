@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # The right regular representation on vector-valued `Lᵖ`
@@ -18,7 +19,9 @@ measure `μ`. This single construction unifies compact-group Peter–Weyl theory
 `(haarProb G).rightRegular`) with discrete group von Neumann algebras (where
 `(Measure.count : Measure Γ).rightRegular` generates the commutant `R(Γ) = L(Γ)'`).
 
-We prove unitarity and `star` on `L²(G, E)` (`isUnitary_rightRegular`, `star_rightRegular`), strong
+We prove unitarity and `star` on `L²(G, E)` (`isUnitary_rightRegular`, `star_rightRegular`), the
+matrix coefficients `⟪w, ρ g z⟫ = ∫ x, z (x * g) * conj (w x)` of square integrable scalar
+functions (`inner_toLp_rightRegular_toLp`), strong
 continuity (`continuous_rightRegular_apply`), commutativity with `leftRegular` for bi-invariant
 measures (`commute_leftRegular_rightRegular`), and the action on continuous functions, singleton
 indicators, and the point-mass Hilbert basis (`rightRegular_toLp`,
@@ -27,8 +30,8 @@ indicators, and the point-mass Hilbert basis (`rightRegular_toLp`,
 
 public section
 
-open MeasureTheory
-open scoped ENNReal
+open MeasureTheory ComplexConjugate
+open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory.Measure
 
@@ -97,6 +100,15 @@ theorem star_rightRegular {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] 
     [CompleteSpace E] (g : G) :
     star (μ.rightRegular 𝕜 E 2 g) = μ.rightRegular 𝕜 E 2 g⁻¹ :=
   (isUnitary_rightRegular μ).star_eq_inv g
+
+/-- The `L²` inner product of `w` with the right translate of `z` by `g`, for square integrable
+scalar functions `w` and `z`: `⟪w, ρ g z⟫ = ∫ x, z (x * g) * conj (w x)`. -/
+theorem inner_toLp_rightRegular_toLp {𝕜 : Type*} [RCLike 𝕜] {w z : G → 𝕜} (hw : MemLp w 2 μ)
+    (hz : MemLp z 2 μ) (g : G) :
+    ⟪hw.toLp w, μ.rightRegular 𝕜 𝕜 2 g (hz.toLp z)⟫_𝕜 = ∫ x, z (x * g) * conj (w x) ∂μ := by
+  rw [rightRegular_apply, Lp.toLp_compMeasurePreserving,
+    L2.toLp_inner_of_ae_eq hw (MemLp.coeFn_toLp _)]
+  exact integral_congr_ae (.of_forall fun x ↦ by simp [RCLike.inner_apply])
 
 /-- **The right regular representation is strongly continuous** for `p < ∞` and a locally finite
 measure that is inner regular with respect to compact sets on sets of finite measure: every orbit

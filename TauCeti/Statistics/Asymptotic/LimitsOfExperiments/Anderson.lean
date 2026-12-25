@@ -54,10 +54,8 @@ and the covariance matrix may be degenerate. -/
 theorem lintegral_multivariateGaussian_le_lintegral_add (S : Matrix ι ι ℝ)
     (ℓ : EuclideanSpace ℝ ι → ℝ≥0∞) (hℓ : Measurable ℓ) (hsymm : ∀ x, ℓ (-x) = ℓ x)
     (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c}) (a : EuclideanSpace ℝ ι) :
-    ∫⁻ x, ℓ x ∂(multivariateGaussian 0 S) ≤ ∫⁻ x, ℓ (a + x) ∂(multivariateGaussian 0 S) := by
-  have : (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).IsNegInvariant :=
-    ⟨IsGaussian.map_neg_eq_self _ (by rw [integral_id_multivariateGaussian])⟩
-  exact (convex_univ.quasiconvexOn_of_convex_le hconv).lintegral_le_lintegral_add hℓ hsymm
+    ∫⁻ x, ℓ x ∂(multivariateGaussian 0 S) ≤ ∫⁻ x, ℓ (a + x) ∂(multivariateGaussian 0 S) :=
+  (convex_univ.quasiconvexOn_of_convex_le hconv).lintegral_le_lintegral_add hℓ hsymm
     (fun _ hθ₀ hθ₁ ↦ hasPrekopaLeindler_multivariateGaussian 0 S hθ₀ hθ₁) a
 
 /-- **Anderson's lemma.** For a measurable bowl-shaped loss `ℓ`, that is one whose sublevel sets

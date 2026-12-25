@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Anderson
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -62,8 +63,8 @@ theorem integral_gaussianReal_comp_mul_mul_add_lt (hfe : f.Even) (hfm : Monotone
   have hfq := hfe.quasiconvexOn_univ hfm
   have hfmeas : Measurable f := measurable_of_Iic fun r ↦ by
     simpa only [mem_univ, true_and] using! (hfq r).ordConnected.measurableSet
-  have hmap : (gaussianReal 0 1).map (w * ·) = gaussianReal 0 (.mk (w ^ 2) (sq_nonneg w)) := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+  have hmap : (gaussianReal 0 1).map (w * ·) = gaussianReal 0 (.mk (w ^ 2) (sq_nonneg w)) :=
+    gaussianReal_zero_one_map_const_mul w rfl
   have hne : ∀ᵐ y ∂gaussianReal 0 (.mk (w ^ 2) (sq_nonneg w)), h + c • y ≠ 0 := by
     have hc₀ : c ≠ 0 := by positivity
     rcases eq_or_ne w 0 with rfl | hw
@@ -72,7 +73,7 @@ theorem integral_gaussianReal_comp_mul_mul_add_lt (hfe : f.Even) (hfm : Monotone
     · have := nullSingletonClass_gaussianReal (μ := 0) (v := .mk (w ^ 2) (sq_nonneg w))
         (by simpa [← NNReal.coe_ne_zero] using hw)
       filter_upwards [compl_mem_ae_iff.2 (measure_singleton (-h / c))] with y hy h₀
-      refine hy ((eq_div_iff hc₀).2 ?_)
+      refine Set.mem_compl_singleton_iff.1 hy ((eq_div_iff hc₀).2 ?_)
       rw [smul_eq_mul] at h₀
       linarith
   have hmeas₁ : Measurable fun y ↦ f (h + y) := by fun_prop

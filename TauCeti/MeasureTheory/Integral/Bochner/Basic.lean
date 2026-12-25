@@ -67,6 +67,8 @@ for set and probability integrals.
 * `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
   integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
   integrability assumption.
+* `TauCeti.integral_add_of_integral_eq_zero`: adding an integrable function with integral zero does
+  not change a Bochner integral, whether or not the other summand is integrable.
 
 ## Finite averages and weighted double sums
 
@@ -117,6 +119,8 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral` reads the lower integral of
+  `‖g‖ₑ ^ n` as `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`.
 * `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
   `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
@@ -171,6 +175,9 @@ for set and probability integrals.
 * `exists_mem_sub_div_lt_of_sub_lt_integral`: if `f ≤ M` on a probability space has integral
   within `δ` of `M`, then every set `B` of positive mass contains a point where `f` exceeds
   `M - δ / μ B`.
+* `mul_one_sub_le_integral_of_measureReal_le` is Markov's inequality in lower-tail form: a
+  nonnegative integrable function that is at most `t ≥ 0` with probability at most `q` has
+  integral at least `t * (1 - q)`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sub_pow_smul`: recovers
   `AEStronglyMeasurable f (μ.restrict (Set.Ioi y))` from integrability of
   `t ↦ (t - y) ^ m • f t` on `(y, ∞)`.
@@ -862,6 +869,22 @@ theorem exists_mem_sub_div_lt_of_sub_lt_integral {Ω : Type*} [MeasurableSpace �
   have hdiv : δ / μ.real L ≤ δ / μ.real B := div_le_div_of_nonneg_left hδ0 hpB hLB
   linarith
 
+/-- **Markov's inequality from a lower-tail bound.** On a probability space, if a nonnegative
+integrable `M` is at most `t ≥ 0` with probability at most `q`, then `t * (1 - q) ≤ ∫ M`. No
+measurability of `M` is needed. -/
+theorem mul_one_sub_le_integral_of_measureReal_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {M : Ω → ℝ} {t q : ℝ} (hM0 : 0 ≤ᵐ[μ] M)
+    (hint : Integrable M μ) (ht : 0 ≤ t) (hq : μ.real {x | M x ≤ t} ≤ q) :
+    t * (1 - q) ≤ ∫ x, M x ∂μ := by
+  -- Every point lies in `{M ≤ t}` or in `{t ≤ M}`, so the latter has probability at least `1 - q`.
+  have hge : 1 - q ≤ μ.real {x | t ≤ M x} := by
+    have h := measureReal_union_le (μ := μ) {x | M x ≤ t} {x | t ≤ M x}
+    rw [show {x | M x ≤ t} ∪ {x | t ≤ M x} = Set.univ from
+      Set.eq_univ_of_forall fun x ↦ le_total (M x) t, probReal_univ] at h
+    linarith
+  calc t * (1 - q) ≤ t * μ.real {x | t ≤ M x} := mul_le_mul_of_nonneg_left hge ht
+    _ ≤ ∫ x, M x ∂μ := mul_meas_ge_le_integral_of_nonneg hM0 hint t
+
 /-- The positive part of the integral of a real-valued function is at most the integral of its
 pointwise positive part. No integrability or pointwise sign assumption on `f` is needed. -/
 theorem ofReal_integral_le_lintegral_ofReal {Ω : Type*} [MeasurableSpace Ω]
@@ -1028,14 +1051,23 @@ theorem ofReal_integral_add_ofReal_integral_le {Ω : Type*} [MeasurableSpace Ω]
     · rw [integral_undef hG]
       simp
 
+/-- For an integrable `n`-th power of the norm of `g`, the lower Lebesgue integral of `‖g‖ₑ ^ n`
+equals `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`. -/
+theorem _root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral {Ω E : Type*}
+    [MeasurableSpace Ω] [SeminormedAddGroup E] {ν : Measure Ω} {n : ℕ} {g : Ω → E}
+    (hg : Integrable (fun x ↦ ‖g x‖ ^ n) ν) :
+    ∫⁻ x, ‖g x‖ₑ ^ n ∂ν = ENNReal.ofReal (∫ x, ‖g x‖ ^ n ∂ν) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hg (.of_forall fun _ ↦ by positivity)]
+  exact lintegral_congr fun _ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
 /-- The set integral of `‖f‖²`, read in `ℝ≥0∞`, is the lower integral of `‖f‖ₑ ^ 2`. -/
 theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Measure X}
     [SeminormedAddGroup V] {f : X → V} {S : Set X}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) S μ) :
     ENNReal.ofReal (∫ x in S, ‖f x‖ ^ 2 ∂μ) = ∫⁻ x in S, ‖f x‖ₑ ^ (2 : ℝ) ∂μ := by
-  rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+  simpa only [ENNReal.rpow_two] using
+    (_root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral
+      (ν := μ.restrict S) (n := 2) hf).symm
 
 /-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
 lower integral of `‖f‖ₑ * ofReal g`. -/
@@ -1315,6 +1347,15 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
     (by fun_prop : Continuous fun t : ℝ ↦ (t - y) ^ m).aestronglyMeasurable
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
+
+/-- Adding an integrable function with integral zero does not change an integral, whether or not
+the other summand is integrable. -/
+theorem integral_add_of_integral_eq_zero {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g h : α → E} (hh : Integrable h μ)
+    (h0 : ∫ x, h x ∂μ = 0) : ∫ x, (g x + h x) ∂μ = ∫ x, g x ∂μ := by
+  by_cases hg : Integrable g μ
+  · rw [integral_add hg hh, h0, add_zero]
+  · rw [integral_undef hg, integral_undef (mt (integrable_add_iff_integrable_left' hh).mp hg)]
 
 end TauCeti
 

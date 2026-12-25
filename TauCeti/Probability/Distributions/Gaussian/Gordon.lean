@@ -10,11 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Topology.Order.Lattice
 import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Product
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Interpolation
 import TauCeti.Probability.StochasticOrder.Integral
 
@@ -66,8 +66,8 @@ derivative of `f` is bounded by
 
 For the expectations, the tail inequality for all real `τ` says that `Z = minᵤ maxₜ x (u, t)` is
 stochastically larger under `N(0, T)` than under `N(0, S)`, which orders its expectations
-(`MeasureTheory.Integrable.integral_le_integral_of_forall_measureReal_le`); `Z` is integrable, as
-`|Z x| ≤ ‖x‖`.
+(`MeasureTheory.Integrable.integral_le_integral_of_forall_measureReal_le`); `Z` is integrable
+because finite maxima and minima preserve integrability.
 
 ## References
 
@@ -201,18 +201,9 @@ theorem gordon_integral [DecidableEq κ] [DecidableEq ι] [Nonempty κ] [Nonempt
         ∂multivariateGaussian 0 T := by
   set Z : EuclideanSpace ℝ (κ × ι) → ℝ := fun x ↦ Finset.univ.inf' Finset.univ_nonempty
     (fun u ↦ Finset.univ.sup' Finset.univ_nonempty fun t ↦ x (u, t))
-  have hZ : Continuous Z :=
-    Continuous.finset_inf'_apply _ fun u _ ↦ Continuous.finset_sup'_apply _ fun t _ ↦ by fun_prop
-  -- The min–max is integrable, since it is bounded by the norm.
-  have hint (A : Matrix (κ × ι) (κ × ι) ℝ) : Integrable Z (multivariateGaussian 0 A) := by
-    refine IsGaussian.integrable_id.norm.mono' hZ.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-    obtain ⟨u₀⟩ := ‹Nonempty κ›
-    obtain ⟨t₀⟩ := ‹Nonempty ι›
-    rw [Real.norm_eq_abs, abs_le]
-    refine ⟨Finset.le_inf' _ _ fun u _ ↦ ?_, (Finset.inf'_le _ (Finset.mem_univ u₀)).trans
-      (Finset.sup'_le _ _ fun t _ ↦ (le_abs_self _).trans (PiLp.norm_apply_le x (u₀, t)))⟩
-    exact (neg_le.1 ((neg_le_abs _).trans (PiLp.norm_apply_le x (u, t₀)))).trans
-      (Finset.le_sup' (fun t ↦ x (u, t)) (Finset.mem_univ t₀))
+  have hint (A : Matrix (κ × ι) (κ × ι) ℝ) : Integrable Z (multivariateGaussian 0 A) :=
+    integrable_finset_inf' _ fun u _ ↦ integrable_finset_sup' _ fun t _ ↦
+      IsGaussian.integrable_id.eval_piLp (u, t)
   refine (hint S).integral_le_integral_of_forall_measureReal_le (hint T) fun τ ↦ ?_
   -- The event of Gordon's inequality is `{τ ≤ Z}`.
   have hA : {x : EuclideanSpace ℝ (κ × ι) | τ ≤ Z x} = {x | ∀ u, ∃ t, τ ≤ x (u, t)} := by

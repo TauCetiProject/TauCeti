@@ -10,6 +10,7 @@ public import Mathlib.Probability.Decision.BayesEstimator
 public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Probability.Decision.Risk.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 
 /-!
 # Admissible, Bayes, and minimax rules
@@ -102,13 +103,9 @@ theorem IsBayesRule.isAdmissibleRisk_of_continuous [TopologicalSpace Θ]
   rw [isAdmissibleRisk_iff]
   rintro ⟨δ', hle, θ, hlt⟩
   obtain ⟨hint, hc'⟩ := hdom δ' hle
-  have hs : 0 < π (Function.support fun t ↦ R δ t - R δ' t) := by
-    exact (isOpen_ne_fun (hc.sub hc') continuous_const).measure_pos π
-      ⟨θ, sub_ne_zero.mpr hlt.ne'⟩
-  have hpos := (integral_pos_iff_support_of_nonneg (fun t ↦ sub_nonneg.mpr (hle t))
-    (hδ.integrable.sub hint)).2 hs
-  rw [integral_sub hδ.integrable hint] at hpos
-  exact (not_lt_of_ge (hδ.integral_le δ' hint)) (sub_pos.mp hpos)
+  have hs : π {t | R δ' t < R δ t} ≠ 0 := (isOpen_lt hc' hc).measure_ne_zero π ⟨θ, hlt⟩
+  exact (hδ.integral_le δ' hint).not_gt <| integral_strict_mono_of_ae_le_of_frequently_ae_lt hint
+    hδ.integrable (.of_forall hle) (frequently_ae_iff.2 hs)
 
 /-- If a Bayes rule's average risk under a probability prior is an upper bound on all its risks,
 the rule is minimax. That average risk also bounds the Bayes risk under every probability prior

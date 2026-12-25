@@ -37,6 +37,8 @@ The band `TauCeti.band` and its trigonometric polynomials `TauCeti.bandTrigPoly`
   absolutely summable coefficients, the grid average `n'⁻¹ ∑_{l < n'} e^{2πikl/n'} w(x - 2πl/n')`
   is the sum of the aliases `c_{k + rn'}(w) e^{i(k + rn')x}` over `r ∈ ℤ`, and differs from
   `cₖ(w) e^{ikx}` by at most `∑_{r ≠ 0} |c_{k + rn'}(w)|`.
+* `TauCeti.norm_exp_sub_gridAverage_div_fourierCoeffOn_le`: the resulting aliasing error of a
+  single frequency, after division by `cₖ(w)`.
 * `TauCeti.norm_sub_nfftApprox_le`: the aliasing error bound of the window method.
 
 ## References

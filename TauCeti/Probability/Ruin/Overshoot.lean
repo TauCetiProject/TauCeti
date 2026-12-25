@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Ruin.Basic
 public import TauCeti.Probability.Ruin.ExponentialMartingale
 public import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.Probability.Ruin.AdjustmentCoefficient
 import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.StoppedValue
@@ -216,13 +217,10 @@ theorem ruinProb_lt_exp (hY : ∀ i, Measurable (Y i)) (hind : iIndepFun Y P)
   have hg (ω : Ω) (hω : ω ∈ s) : 1 < g ω :=
     one_lt_exp_iff.2 (mul_pos hR (sub_pos.2 (lt_stoppedValue_ruinTime hω)))
   have hgi : IntegrableOn g s P := Integrable.of_integral_ne_zero (h ▸ (exp_pos _).ne')
-  have hlt : 0 < ∫ ω in s, (g ω - 1) ∂P := by
-    rw [setIntegral_pos_iff_support_of_nonneg_ae
-      ((ae_restrict_iff' hs).2 (ae_of_all _ fun ω hω ↦ sub_nonneg.2 (hg ω hω).le))
-      (hgi.sub (integrableOn_const (measure_ne_top P s)))]
-    rwa [Set.inter_eq_right.2 fun ω hω ↦ Function.mem_support.2 (sub_ne_zero.2 (hg ω hω).ne')]
-  rw [integral_sub hgi (integrableOn_const (measure_ne_top P s)), h, setIntegral_const,
-    smul_eq_mul, mul_one, sub_pos] at hlt
+  have : NeZero (P.restrict s) := ⟨mt Measure.restrict_eq_zero.1 hpos.ne'⟩
+  have hlt := integral_strict_mono_ae (integrableOn_const (measure_ne_top P s)) hgi
+    ((ae_restrict_iff' hs).2 (ae_of_all _ hg))
+  rw [h, setIntegral_const, smul_eq_mul, mul_one] at hlt
   rw [← ENNReal.ofReal_toReal (measure_ne_top P s)]
   exact (ENNReal.ofReal_lt_ofReal_iff (exp_pos _)).2 hlt
 

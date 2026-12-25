@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -87,11 +88,8 @@ theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) {θ : ℝ} (hθ�
   have hmap : MeasurePreserving (fun x ↦ m + √v * x) (stdGaussian ℝ) (gaussianReal m v) := by
     refine ⟨by fun_prop, ?_⟩
     have hv : NNReal.mk (√v ^ 2) (sq_nonneg _) = v := NNReal.eq (by simp)
-    calc (stdGaussian ℝ).map (fun x ↦ m + √v * x)
-      _ = ((stdGaussian ℝ).map (√v * ·)).map (m + ·) :=
-        (Measure.map_map (by fun_prop) (by fun_prop)).symm
-      _ = (gaussianReal 0 v).map (m + ·) := by rw [map_const_mul_stdGaussian_real, hv]
-      _ = gaussianReal m v := by rw [gaussianReal_map_const_add, zero_add]
+    rw [stdGaussian_real, gaussianReal_map_const_add_const_mul]
+    simp only [mul_zero, add_zero, mul_one, hv]
   refine (hasPrekopaLeindler_stdGaussian ℝ hθ₀ hθ₁).map _ hmap fun x y ↦ ?_
   simp only [smul_eq_mul]
   ring
@@ -102,10 +100,8 @@ covariance matrix may be degenerate. -/
 theorem multivariateGaussian_preimage_add_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (S : Matrix ι ι ℝ) {C : Set (EuclideanSpace ℝ ι)} (hC : MeasurableSet C)
     (hCc : Convex ℝ C) (hneg : ∀ x ∈ C, -x ∈ C) (a : EuclideanSpace ℝ ι) :
-    multivariateGaussian 0 S ((a + ·) ⁻¹' C) ≤ multivariateGaussian 0 S C := by
-  have : (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).IsNegInvariant :=
-    ⟨IsGaussian.map_neg_eq_self _ (by rw [integral_id_multivariateGaussian])⟩
-  exact hCc.measure_preimage_add_le
+    multivariateGaussian 0 S ((a + ·) ⁻¹' C) ≤ multivariateGaussian 0 S C :=
+  hCc.measure_preimage_add_le
     (fun _ hθ₀ hθ₁ ↦ hasPrekopaLeindler_multivariateGaussian 0 S hθ₀ hθ₁) hC hneg a
 
 end TauCeti.Probability

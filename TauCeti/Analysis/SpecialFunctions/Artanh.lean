@@ -66,7 +66,6 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
   `(0, 1)`.
 * `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`; and
   `Real.tanh_sq_lt_sq`, the strict form `tanh² x < x²` for `x ≠ 0`.
-* `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.strictAntiOn_tanh_div` — the slope `tanh x / x` is strictly decreasing on `(0, ∞)`, and
   `Real.tanh_mul_sq_lt` — so `tanh² (c x) < c² tanh² x` for `c > 1` and `x ≠ 0`.
 * `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
@@ -393,16 +392,6 @@ theorem _root_.Real.tanh_sq_lt_sq {x : ℝ} (hx : x ≠ 0) : Real.tanh x ^ 2 < x
   rw [Real.artanh_tanh] at h
   rw [← sq_abs (Real.tanh x), Real.abs_tanh, ← sq_abs x]
   exact pow_lt_pow_left₀ h hx₀.le two_ne_zero
-
-/-- The lower bound `x² / (1 + x²) ≤ tanh² x`, from `x² ≤ sinh² x`. -/
-theorem _root_.Real.sq_div_one_add_sq_le_tanh_sq (x : ℝ) :
-    x ^ 2 / (1 + x ^ 2) ≤ Real.tanh x ^ 2 := by
-  have h : x ^ 2 ≤ Real.sinh x ^ 2 := by
-    rw [← sq_abs x, ← sq_abs (Real.sinh x), Real.abs_sinh]
-    exact pow_le_pow_left₀ (abs_nonneg x) (Real.self_le_sinh_iff.2 (abs_nonneg x)) 2
-  rw [Real.tanh_eq_sinh_div_cosh, div_pow, Real.cosh_sq',
-    div_le_div_iff₀ (by positivity) (by positivity)]
-  linarith
 
 /-- For `0 ≤ u`, `(1 - u) e^u ≤ (1 + u) e^{-u}`: this is `sinh u ≤ u cosh u`, that is
 `Real.tanh_le_self`. -/

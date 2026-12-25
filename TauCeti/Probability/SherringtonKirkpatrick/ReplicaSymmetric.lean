@@ -32,7 +32,8 @@ counts the solutions. No moment of `κ` is assumed, and `β` may have either sig
 ## Main definitions
 
 * `TauCeti.SherringtonKirkpatrick.rsMap β κ q`: the right side `E tanh² (β z √q + h)`.
-* `TauCeti.SherringtonKirkpatrick.rsOverlap β κ`: the largest solution in `[0, 1]`.
+* `TauCeti.SherringtonKirkpatrick.rsOverlap β κ`: the supremum of the solutions in `[0, 1]`. For a
+  probability measure `κ` it is itself a solution, and the largest one.
 
 ## Main results
 
@@ -73,8 +74,9 @@ Gaussian variable and the field `h` has law `κ`, independently of `z`. -/
 def rsMap (β : ℝ) (κ : Measure ℝ) (q : ℝ) : ℝ :=
   ∫ h, ∫ z, tanh (β * z * √q + h) ^ 2 ∂gaussianReal 0 1 ∂κ
 
-/-- The replica-symmetric overlap: the largest solution in `[0, 1]` of the replica-symmetric
-equation `q = E tanh² (β z √q + h)`. -/
+/-- The replica-symmetric overlap: the supremum of the solutions in `[0, 1]` of the
+replica-symmetric equation `q = E tanh² (β z √q + h)`. If the law `κ` of the field is a probability
+measure, it is itself a solution (`rsMap_rsOverlap`), and the largest one (`le_rsOverlap`). -/
 def rsOverlap (β : ℝ) (κ : Measure ℝ) : ℝ :=
   sSup {q ∈ Icc (0 : ℝ) 1 | q = rsMap β κ q}
 
@@ -106,9 +108,19 @@ theorem rsMap_nonneg (β : ℝ) (κ : Measure ℝ) (q : ℝ) : 0 ≤ rsMap β κ
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
 
 /-- `rsMap` as one integral over the pair of the field and the Gaussian variable. -/
-theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] (q : ℝ) :
+theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) [SFinite κ] (q : ℝ) :
     rsMap β κ q = ∫ p, tanh (β * p.2 * √q + p.1) ^ 2 ∂κ.prod (gaussianReal 0 1) := by
-  rw [rsMap_def, integral_prod _ (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)]
+  rw [rsMap_def]
+  by_cases h : Integrable (fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2)
+      (κ.prod (gaussianReal 0 1))
+  · rw [integral_prod _ h]
+  -- For a nonnegative integrand, both sides are `0` if it is not integrable.
+  have hmeas : Measurable fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2 :=
+    (continuous_tanh.measurable.comp (by fun_prop)).pow_const 2
+  rw [integral_undef h, integral_undef fun h' ↦ h ?_]
+  refine (integrable_prod_iff hmeas.aestronglyMeasurable).2
+    ⟨.of_forall fun x ↦ AEMeasurable.integrable_tanh_pow (by fun_prop) 2, ?_⟩
+  simpa only [norm_pow, norm_eq_abs, sq_abs] using h'
 
 theorem rsMap_lt_one (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] (q : ℝ) :
     rsMap β κ q < 1 := by
@@ -194,7 +206,7 @@ theorem rsMap_rsOverlap (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] 
     isCompact_Icc.inter_right (isClosed_eq continuous_id hcont)
   obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hcont.continuousOn zero_le_one
     fun q _ ↦ ⟨rsMap_nonneg β κ q, (rsMap_lt_one β κ q).le⟩
-  exact (hcompact.sSup_mem ⟨q, hq, hfix.symm⟩).2.symm
+  exact (hcompact.sSup_mem ⟨q, hq, hfix.eq.symm⟩).2.symm
 
 theorem rsOverlap_mem_Ico (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] :
     rsOverlap β κ ∈ Ico 0 1 :=
@@ -225,7 +237,7 @@ theorem rsMap_dirac_zero_lt_self (hβ : |β| ≤ 1) (hq : 0 < q) : rsMap β (.di
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
   have hlt : ∀ᵐ z ∂gaussianReal 0 1, tanh (β * z * √q) ^ 2 < q * z ^ 2 := by
     filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with z hz
-    have hz : z ≠ 0 := hz
+    have hz : z ≠ 0 := mem_compl_singleton_iff.1 hz
     rcases eq_or_ne β 0 with rfl | hβ₀
     · simpa using (by positivity : 0 < q * z ^ 2)
     · refine (tanh_sq_lt_sq (by positivity)).trans_le ?_
@@ -280,7 +292,7 @@ theorem rsOverlap_pos_iff [IsProbabilityMeasure κ] :
       obtain ⟨q, hq, hlt⟩ := exists_lt_rsMap_dirac_zero (h.resolve_left (· rfl))
       obtain ⟨q', hq', hfix⟩ := exists_mem_Icc_isFixedPt (continuous_rsMap β _).continuousOn hq.2.le
         hlt.le (rsMap_lt_one β _ 1).le
-      exact (hq.1.trans_le hq'.1).trans_le (le_rsOverlap hfix)
+      exact (hq.1.trans_le hq'.1).trans_le (le_rsOverlap hfix.eq)
     · refine (rsOverlap_mem_Ico β κ).1.lt_of_ne fun h₀ ↦ hκ ?_
       rw [← rsMap_zero_eq_zero_iff (β := β), h₀, rsMap_rsOverlap]
 

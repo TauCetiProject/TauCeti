@@ -105,7 +105,7 @@ theorem QuasiconvexOn.integrable_smul_add (hfc : QuasiconvexOn ℝ univ f) (hf :
   have hint' := hint.sub (integrable_const (f 0))
   have : Integrable (fun y ↦ f (a • v + y) - f 0) ν :=
     (lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
-      (.of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le hfe _))).1
+      (.of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le_apply hfe _))).1
       (ne_top_of_le_ne_top hint'.lintegral_lt_top.ne h)
   exact (this.add (integrable_const (f 0))).congr (.of_forall fun y ↦ sub_add_cancel _ _)
 
@@ -120,7 +120,7 @@ theorem QuasiconvexOn.integral_smul_add_le (hfc : QuasiconvexOn ℝ univ f) (hf 
   have h := hfc.lintegral_ofReal_sub_smul_add_le hf hfe hν hab v
   have hinta := hfc.integrable_smul_add hf hfe hν hab hint
   have hnonneg (c : ℝ) : 0 ≤ᵐ[ν] fun y ↦ f (c • v + y) - f 0 :=
-    .of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le hfe _)
+    .of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le_apply hfe _)
   have hsub {c : ℝ} (hc : Integrable (fun y ↦ f (c • v + y)) ν) :
       ∫⁻ y, ENNReal.ofReal (f (c • v + y) - f 0) ∂ν =
         ENNReal.ofReal (∫ y, f (c • v + y) ∂ν - ∫ _, f 0 ∂ν) := by
@@ -159,7 +159,7 @@ theorem QuasiconvexOn.integral_add_smul_lt [MeasurableConstSMul ℝ F] [NeZero �
   have hmeas : Measurable fun y ↦ v + c • y := (measurable_const_smul c).const_add v
   have hintc : Integrable (fun y ↦ f (v + c • y)) ν :=
     integrable_of_le_of_le (hf.comp hmeas).aestronglyMeasurable
-      (.of_forall fun y ↦ hfc.apply_zero_le hfe _) (hlt.mono fun _ ↦ le_of_lt)
+      (.of_forall fun y ↦ hfc.apply_zero_le_apply hfe _) (hlt.mono fun _ ↦ le_of_lt)
       (integrable_const _) hint'
   rcases le_or_gt 0 K with hK | hK
   · calc ∫ y, f (v + c • y) ∂ν < K * ∫ y, f (c⁻¹ • v + y) ∂ν := by
@@ -175,7 +175,7 @@ theorem QuasiconvexOn.integral_add_smul_lt [MeasurableConstSMul ℝ F] [NeZero �
       rw [one_smul] at h
       nlinarith
     obtain ⟨y, hy⟩ := hv.exists
-    have hneg₀ : f 0 < 0 := (hfc.apply_zero_le hfe _).trans_lt (hneg _ hy)
+    have hneg₀ : f 0 < 0 := (hfc.apply_zero_le_apply hfe _).trans_lt (hneg _ hy)
     have hneg' (y : F) : f y < 0 := by
       rcases eq_or_ne y 0 with rfl | hy
       exacts [hneg₀, hneg y hy]

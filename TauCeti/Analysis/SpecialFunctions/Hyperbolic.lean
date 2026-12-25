@@ -50,6 +50,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
   because that derivative is at most `1`.
+* `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
@@ -80,6 +81,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   is `tanh x` and its second derivative is `1 / cosh² x`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
+* `Real.tendsto_cosh_mul_div_cosh_mul_atTop` — `cosh (a * x) / cosh (b * x)` tends to infinity
+  as `x → ∞` when `|b| < |a|`.
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
   `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
   `-2 cosh⁻² s tanh s`.
@@ -103,6 +106,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
 * `Real.sinh_le_mul_exp_sq_div_six` — `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`. It bounds the
@@ -247,6 +251,14 @@ theorem hasDerivAt_inv_cosh (x : ℝ) :
   rw [tanh_eq_sinh_div_cosh]
   field_simp
 
+/-- The hyperbolic tangent of half a number in terms of the exponential:
+`tanh (x / 2) = (exp x - 1) / (exp x + 1)`. -/
+theorem tanh_half (x : ℝ) : tanh (x / 2) = (exp x - 1) / (exp x + 1) := by
+  have h : exp x = exp (x / 2) * exp (x / 2) := by rw [← exp_add, add_halves]
+  have := exp_pos (x / 2)
+  rw [tanh_eq, exp_neg, h]
+  field_simp
+
 /-- The hyperbolic tangent tends to `1` at `+∞`. -/
 theorem tendsto_tanh_atTop : Filter.Tendsto tanh Filter.atTop (nhds 1) := by
   -- Divide numerator and denominator of `tanh x = (exp x - exp (-x)) / (exp x + exp (-x))` by
@@ -371,6 +383,15 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+/-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
+theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by
+  -- `t / (1 + t)` is increasing, and `x² ≤ sinh² x`.
+  have h : x ^ 2 ≤ sinh x ^ 2 := by
+    rw [← sq_abs x, ← sq_abs (sinh x), abs_sinh]
+    exact pow_le_pow_left₀ (abs_nonneg x) (self_le_sinh_iff.2 (abs_nonneg x)) 2
+  rw [tanh_eq_sinh_div_cosh, div_pow, cosh_sq', div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
 
 /-- `sinh u / u ≥ 1` for `u ≠ 0`. -/
 theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
@@ -545,6 +566,22 @@ theorem tendsto_cosh_sub_div_cosh_add_atTop (a : ℝ) :
     field_simp
   rw [heq, ← hg0]
   exact hg.tendsto.comp tendsto_exp_neg_atTop_nhds_zero
+
+open Filter in
+/-- The quotient of hyperbolic cosines tends to infinity for a larger numerator scale in
+absolute value. -/
+theorem tendsto_cosh_mul_div_cosh_mul_atTop {a b : ℝ} (h : |b| < |a|) :
+    Tendsto (fun x ↦ cosh (a * x) / cosh (b * x)) atTop atTop := by
+  refine tendsto_atTop_mono' _ ?_
+    (tendsto_cosh_atTop.comp (tendsto_id.const_mul_atTop (sub_pos.mpr h)))
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+  have habs (t : ℝ) : cosh (t * x) = cosh (|t| * x) := by
+    rw [← cosh_abs, abs_mul, abs_of_nonneg hx]
+  rw [habs a, habs b, le_div_iff₀ (cosh_pos _)]
+  conv_rhs => rw [← sub_add_cancel |a| |b|, add_mul, cosh_add]
+  exact le_add_of_nonneg_right (mul_nonneg
+    (sinh_nonneg_iff.mpr (mul_nonneg (sub_nonneg.mpr h.le) hx))
+    (sinh_nonneg_iff.mpr (mul_nonneg (abs_nonneg _) hx)))
 
 end Real
 

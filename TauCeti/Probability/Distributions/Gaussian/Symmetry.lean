@@ -124,6 +124,12 @@ open scoped NNReal ENNReal
 instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsNegInvariant :=
   ⟨by simp [Measure.neg_def]⟩
 
+/-- Every centered multivariate Gaussian law is invariant under negation, also for a degenerate
+covariance matrix. -/
+instance isNegInvariant_multivariateGaussian_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Matrix ι ι ℝ) : (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).IsNegInvariant :=
+  ⟨IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩
+
 /-- A nondegenerate centered real Gaussian law assigns measure `2⁻¹` to `(0, ∞)`. -/
 @[simp] theorem gaussianReal_zero_Ioi_zero {v : ℝ≥0} (hv : v ≠ 0) :
     gaussianReal 0 v (Ioi 0) = 2⁻¹ :=

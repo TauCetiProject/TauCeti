@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
 public import TauCeti.LinearAlgebra.Span.Flag
 
@@ -37,6 +38,9 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   spaces `M F_{<j}` (the flag `TauCeti.spanFlag` of the columns of `M f`), `M A` and `I_γ`.
 * `TauCeti.mem_besselFlagSpan`, `TauCeti.finrank_besselFlagSpan`: the vectors of `M F_{<j}` and
   `dim M F_{<j} = j`; `TauCeti.mem_besselCommonIsotropic`: the vectors of `I_γ`.
+* `TauCeti.besselIsotropicSpan_one_eq_splitIsotropicFrameSpan`: the space `A` is the span
+  `TauCeti.splitIsotropicFrameSpan` of the hyperbolic vectors `e_a` that the links of isometries
+  are defined with.
 * `TauCeti.besselFlagSpan_mul`, `TauCeti.besselFlagSpan_eq_map`: `(M M') F_{<j}` is the image under
   `M` of `M' F_{<j}`, and `M F_{<j}` is the image of `F_{<j}`.
 * `TauCeti.map_mulVecLin_besselFlagSpan_one_of_mem_besselS`,
@@ -109,6 +113,19 @@ theorem mem_besselIsotropicSpan {M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ 
   have h (a : Fin (ϱ + 1)) : ϱ ≤ (a : ℕ) ↔ a = Fin.last ϱ := by
     rw [← Fin.last_le_iff, Fin.le_def, Fin.val_last]
   simp only [mem_besselFlagSpan, h, forall_eq]
+
+/-- The standard isotropic space `A = ⟨e₀, …, e_{ϱ-1}⟩` is the space of the vectors whose middle
+and last blocks vanish. -/
+theorem besselIsotropicSpan_one_eq_splitIsotropicFrameSpan :
+    besselIsotropicSpan (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) =
+      splitIsotropicFrameSpan K ϱ (κ ⊕ Unit) := by
+  ext y
+  simp only [mem_besselIsotropicSpan, one_mulVec, mem_splitIsotropicFrameSpan_iff]
+  constructor
+  · rintro ⟨x, hx, rfl⟩ ((i | i) | i) <;> simp [hx]
+  · intro hy
+    refine ⟨Fin.snoc (fun a ↦ y (.inl a)) 0, by simp, ?_⟩
+    ext (a | (i | i) | a) <;> simp [hy]
 
 /-- The common isotropic space `I_γ = A ∩ γ A`. -/
 def besselCommonIsotropic (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
