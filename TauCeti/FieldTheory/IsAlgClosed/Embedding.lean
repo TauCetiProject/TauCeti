@@ -25,9 +25,9 @@ gives the existence results:
   `R`.
 
 Either construction can send a prescribed element `α ∈ E` transcendental over the commutative
-base ring to any prescribed element `z ∈ Ω` transcendental over that ring. Over a countable field
-`k`, an element `α ∈ E` algebraic over `k` can likewise be sent to any root in `Ω` of its minimal
-polynomial, when `Ω` is uncountable with `#E ≤ #Ω`.
+base ring to any prescribed element `z ∈ Ω` transcendental over that ring. Over a field `k`, an
+element `α ∈ E` algebraic over `k` can likewise be sent to any root in `Ω` of its minimal
+polynomial, when `E` is a field with `trdeg k E ≤ trdeg k Ω`.
 
 The cardinality result imported from
 `TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis` says that over a countable
@@ -47,8 +47,8 @@ of cardinality at most the continuum.
   isomorphisms from transcendence degrees over a commutative ring with faithful actions.
 * `Transcendental.exists_algHom_apply_eq`, `Transcendental.exists_algEquiv_apply_eq`: the same,
   sending a transcendental element to a prescribed transcendental element.
-* `IsAlgebraic.exists_algHom_apply_eq`: over a countable field, an algebraic element sent to a
-  prescribed root of its minimal polynomial.
+* `IsAlgebraic.exists_algHom_apply_eq`: over a field, an algebraic element sent to a prescribed
+  root of its minimal polynomial.
 * `TauCeti.IsAlgClosed.exists_ringEquiv_extend`: Steinitz extension of injective embeddings of a
   countable commutative ring into two uncountable algebraically closed fields of the same
   cardinality.
@@ -241,27 +241,29 @@ end Transcendental
 
 namespace IsAlgebraic
 
-/-- Let `k` be a countable field, `E` a field over `k` and `Ω` an uncountable algebraically closed
-field over `k` with `#E ≤ #Ω`. For `α ∈ E` algebraic over `k` and a root `z ∈ Ω` of its minimal
+/-- Let `E` and `Ω` be fields over a field `k`, with `Ω` algebraically closed and
+`trdeg k E ≤ trdeg k Ω`. For `α ∈ E` algebraic over `k` and a root `z ∈ Ω` of its minimal
 polynomial over `k`, some `k`-algebra homomorphism `E →ₐ[k] Ω` sends `α` to `z`. -/
-theorem exists_algHom_apply_eq {k : Type*} {E : Type u} {Ω : Type v} [Field k] [Countable k]
-    [Field E] [Algebra k E] [Field Ω] [Algebra k Ω] [IsAlgClosed Ω] {α : E} {z : Ω}
-    (hα : IsAlgebraic k α) (hz : Polynomial.aeval z (minpoly k α) = 0) (hΩ : ℵ₀ < #Ω)
-    (h : Cardinal.lift.{v} #E ≤ Cardinal.lift.{u} #Ω) : ∃ φ : E →ₐ[k] Ω, φ α = z := by
-  -- First send `α` to `z` on the countable algebraic closure of `k` in `E`, then extend.
+theorem exists_algHom_apply_eq {k : Type*} {E : Type u} {Ω : Type v} [Field k] [Field E]
+    [Algebra k E] [Field Ω] [Algebra k Ω] [IsAlgClosed Ω] {α : E} {z : Ω}
+    (hα : IsAlgebraic k α) (hz : Polynomial.aeval z (minpoly k α) = 0)
+    (h : Cardinal.lift.{v} (trdeg k E) ≤ Cardinal.lift.{u} (trdeg k Ω)) :
+    ∃ φ : E →ₐ[k] Ω, φ α = z := by
+  -- First send `α` to `z` on the algebraic closure `A` of `k` in `E`, then extend over `A`.
   let A := algebraicClosure k E
   have hαA : α ∈ A := mem_algebraicClosure_iff.mpr hα
   obtain ⟨σ, hσ⟩ : z ∈ Set.range fun σ : A →ₐ[k] Ω ↦ σ ⟨α, hαA⟩ := by
     rw [Algebra.IsAlgebraic.range_eval_eq_rootSet_minpoly, IntermediateField.minpoly_eq,
       Polynomial.mem_rootSet]
     exact ⟨minpoly.ne_zero hα.isIntegral, hz⟩
-  obtain ⟨ψ, -, hψ⟩ := TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le hΩ
-    (f := (A.val : A →+* E)) (φ := (σ : A →+* Ω)) A.val.injective σ.injective h
-  have hψA (a : A) : ψ a = σ a := by
-    simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, IntermediateField.coe_val] using
-      RingHom.congr_fun hψ a
-  refine ⟨{ ψ with commutes' := fun c ↦ ?_ }, ?_⟩
-  · simpa [IntermediateField.coe_algebraMap_apply] using hψA (algebraMap k A c)
-  · simpa [hσ] using hψA ⟨α, hαA⟩
+  let : Algebra A Ω := σ.toRingHom.toAlgebra
+  have : IsScalarTower k A Ω := IsScalarTower.of_algebraMap_eq fun c ↦ (σ.commutes c).symm
+  -- `A` is algebraic over `k`, so it has the same transcendence degrees as `k`.
+  obtain ⟨φ, -⟩ := TauCeti.IsAlgClosed.exists_algHom_injective_of_lift_trdeg_le (R := A)
+    (E := E) (Ω := Ω) (by
+      rwa [TauCeti.trdeg_eq_of_isAlgebraic_base (R := k) (A := E),
+        TauCeti.trdeg_eq_of_isAlgebraic_base (R := k) (A := Ω)])
+  refine ⟨φ.restrictScalars k, ?_⟩
+  simpa [RingHom.algebraMap_toAlgebra, hσ] using φ.commutes ⟨α, hαA⟩
 
 end IsAlgebraic
