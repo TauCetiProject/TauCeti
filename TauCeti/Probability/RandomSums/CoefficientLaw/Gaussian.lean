@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+
+/-!
+# Linear combinations of standard Gaussian coefficients
+
+Over either real or complex scalars, a linear combination of independent standard Gaussian
+coefficients has the law of a single coefficient scaled by the Euclidean norm of its weights.
+This law identity allows Gaussian arrays to be summed along either coordinate before taking
+random norms. The proof uses the real Gaussian linear-form law
+`TauCeti.Probability.map_dotProduct_pi_gaussianReal` and the real-projection characterization
+of `MeasureTheory.Measure.IsStandardGaussianLaw`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §8.6.a, proof of Proposition 8.6.3, pp. 236–237.
+-/
+
+public noncomputable section
+
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped ENNReal NNReal
+
+namespace MeasureTheory.Measure
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
+/-- A linear combination of independent standard Gaussian coefficients has the law of one
+coefficient multiplied by the Euclidean norm of its weights, including zero weights and
+empty index types. -/
+theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
+    {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) (a : κ → 𝕜) :
+    (Measure.pi fun _ : κ ↦ ν).map (fun z ↦ ∑ j, a j * z j) =
+      ν.map (fun w ↦ (‖WithLp.toLp 2 a‖ : 𝕜) * w) := by
+  have := hν.isProbabilityMeasure
+  -- It suffices to compare the real projections along every `b`.
+  refine ext_of_map_re_mul fun b ↦ ?_
+  set c : 𝕜 := (‖WithLp.toLp 2 a‖ : 𝕜)
+  rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  have hR : ν.map ((fun z ↦ RCLike.re (b * z)) ∘ fun w ↦ c * w) =
+      gaussianReal 0 (‖b * c‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
+    simpa [Function.comp_def, mul_assoc] using isStandardGaussianLaw_iff.1 hν (b * c)
+  -- The real projection of the sum is the sum of the independent real Gaussian projections
+  -- `re (b * a j * z j)` of the coordinates.
+  have hcoord : (Measure.pi fun _ : κ ↦ ν).map (fun z j ↦ RCLike.re (b * a j * z j)) =
+      Measure.pi fun j ↦ gaussianReal 0 (‖b * a j‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
+    rw [Measure.pi_map_pi (f := fun j w ↦ RCLike.re (b * a j * w)) fun _ ↦ by fun_prop]
+    exact congrArg Measure.pi (funext fun j ↦ isStandardGaussianLaw_iff.1 hν (b * a j))
+  have hsum : (fun z : κ → 𝕜 ↦ RCLike.re (b * ∑ j, a j * z j)) =
+      (fun w : κ → ℝ ↦ (fun _ ↦ (1 : ℝ)) ⬝ᵥ w) ∘ fun z j ↦ RCLike.re (b * a j * z j) := by
+    funext z
+    simp [Finset.mul_sum, dotProduct, mul_assoc]
+  rw [Function.comp_def, hsum, ← Measure.map_map (by fun_prop) (by fun_prop), hcoord,
+    map_dotProduct_pi_gaussianReal, hR]
+  -- The variances add up to the squared Euclidean norm of `b • a`.
+  congr 1
+  · simp
+  · simp only [nnNorm_one, one_pow, mul_one]
+    rw [← Finset.sum_div]
+    congr 1
+    ext
+    have hc : ‖c‖ = ‖WithLp.toLp 2 a‖ := by simp [c]
+    push_cast
+    rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
+    simp [norm_mul, mul_pow, Finset.mul_sum]
+
+end MeasureTheory.Measure
