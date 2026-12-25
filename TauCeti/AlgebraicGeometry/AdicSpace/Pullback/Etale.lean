@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.FiniteEtale
 
 /-!

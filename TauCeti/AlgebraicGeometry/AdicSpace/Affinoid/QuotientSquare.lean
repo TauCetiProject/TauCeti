@@ -75,12 +75,8 @@ private theorem quotientKer_of_isQuotientMapping
   let ue : (A₁ ⧸ K) ≃ᵤ A₂ :=
     ⟨e.toEquiv, uniformContinuous_addMonoidHom_of_continuous φ.continuous_toRingHom,
       uniformContinuous_addMonoidHom_of_continuous ψ.continuous_toRingHom⟩
-  have hplus : (S₁.quotient K).plus.map (e : _ →+* _) = S₂.plus := Subring.ext fun b ↦
-    ⟨by rintro ⟨x, hx, rfl⟩; exact φ.map_mem_plus x hx,
-      fun hb ↦ ⟨ψ.toRingHom b, ψ.map_mem_plus b hb,
-        hq.quotientLift_toRingHom_quotientKerInverse b⟩⟩
-  have hSK := (isSheafyForEveryPresentation_iff_of_ringEquiv e φ.continuous_toRingHom
-    ψ.continuous_toRingHom hplus).mpr hS₂
+  have hSK := hS₂.of_comp_eq_id_of_comp_eq_id ψ φ hq.quotientLift_comp_quotientKerInverse
+    hq.quotientKerInverse_comp_quotientLift
   refine ⟨hSK,
     { hom := comapOfPair hS₂ hSK ψ, inv := comapOfPair hSK hS₂ φ
       hom_inv_id := by
@@ -265,19 +261,12 @@ theorem exists_ofPair_quotient_rational_square (S : Pair A)
     (W : Opens (ofPair S hS).obj) {z : (ofPair S hS).obj} (hz : z ∈ W) :
     Nonempty (OfPairQuotientRationalSquare S hS J hSJ W z) := by
   -- Choose a rational open `O ≤ W` around `z` and apply `exists_ofPair_quotient_open_square`
-  let W_spa : Opens (spa S.plus) := ⟨(ofPairHomeomorph S hS).symm ⁻¹' (W : Set (ofPair S hS).obj),
-    W.isOpen.preimage (ofPairHomeomorph S hS).symm.continuous⟩
-  have hz_spa : ofPairHomeomorph S hS z ∈ W_spa := Set.mem_preimage.mpr (by simpa using hz)
-  obtain ⟨R₀, hR₀, hzR₀, hR₀W⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_spaRationalOpens S.plus) hz_spa
-  obtain ⟨F, s, hF, rfl⟩ := mem_spaRationalOpens_iff_exists_spaBasicOpen.mp hR₀
+  obtain ⟨F, s, hF, hzF, hFW⟩ := exists_mem_spaBasicOpen_subset_opens hS hz
   let O : Opens (ofPair S hS).obj :=
     ⟨ofPairHomeomorph S hS ⁻¹' (spaBasicOpen S.plus F s : Set (spa S.plus)),
       (spaBasicOpen S.plus F s).isOpen.preimage (ofPairHomeomorph S hS).continuous⟩
-  have hOW : O ≤ W := fun y hy ↦ by
-    have hy' : (ofPairHomeomorph S hS).symm (ofPairHomeomorph S hS y) ∈ (W : Set _) := hR₀W hy
-    rwa [(ofPairHomeomorph S hS).symm_apply_apply] at hy'
   obtain ⟨sq⟩ := exists_ofPair_quotient_open_square S hS J hSJ F s hF
-  exact ⟨{ openSet := O, mem := hzR₀, le := hOW, square := sq }⟩
+  exact ⟨{ openSet := O, mem := hzF, le := hFW, square := sq }⟩
 
 namespace OfPairQuotientOpenSquare
 
