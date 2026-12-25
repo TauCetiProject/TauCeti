@@ -31,6 +31,8 @@ inside each ambient general linear group.
 * `TauCeti.HopfAlgebra.Point.jordanDecomposition`: the ordered pair of the two parts.
 * `TauCeti.HopfAlgebra.Point.jordanDecomposition_spec`: the defining properties of the ordered
   decomposition.
+* `TauCeti.HopfAlgebra.Point.isUnipotentPoint_unipotentPart`: the unipotent part is a unipotent
+  point.
 * `TauCeti.HopfAlgebra.Point.isSemisimple_isUnipotent_unique`: uniqueness of a commuting
   semisimple-unipotent factorization.
 * `TauCeti.HopfAlgebra.Point.eq_jordanDecomposition_iff`: characterization of the canonical
@@ -254,6 +256,12 @@ theorem isSemisimple_isUnipotent_unique (g s u : WithConv (H →ₐ[k] K))
     intro M
     exact (h_unique M).2
 
+/-- The unipotent part of a point is a unipotent point. -/
+@[simp]
+theorem isUnipotentPoint_unipotentPart (g : WithConv (H →ₐ[k] K)) :
+    IsUnipotentPoint (unipotentPart k H K g) :=
+  (isUnipotentPoint_def _).2 (isUnipotent_pointsAction_unipotentPart k H K g)
+
 /-- The canonical point-level Jordan decomposition has the defining semisimple, unipotent,
 commutation, and product properties. -/
 theorem jordanDecomposition_spec (g : WithConv (H →ₐ[k] K)) :
@@ -267,9 +275,7 @@ theorem jordanDecomposition_spec (g : WithConv (H →ₐ[k] K)) :
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro M
     exact isSemisimple_pointsAction_semisimplePart k H K g M
-  · rw [isUnipotentPoint_def]
-    intro M
-    exact isUnipotent_pointsAction_unipotentPart k H K g M
+  · exact isUnipotentPoint_unipotentPart k H K g
   · exact commute_semisimplePart_unipotentPart k H K g
   · exact (semisimplePart_mul_unipotentPart k H K g).symm
 
@@ -336,10 +342,8 @@ theorem isUnipotentPoint_iff_unipotentPart_eq_self (g : WithConv (H →ₐ[k] K)
   constructor
   · exact unipotentPart_eq_self k H K
   · intro hg
-    rw [isUnipotentPoint_def]
-    intro M
     rw [← hg]
-    exact isUnipotent_pointsAction_unipotentPart k H K g M
+    exact isUnipotentPoint_unipotentPart k H K g
 
 /-- A point is unipotent exactly when its semisimple part is the identity. -/
 theorem isUnipotentPoint_iff_semisimplePart_eq_one (g : WithConv (H →ₐ[k] K)) :
