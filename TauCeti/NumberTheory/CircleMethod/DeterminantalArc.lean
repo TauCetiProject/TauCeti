@@ -9,11 +9,12 @@ public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.CircleMethod.HankelArc
+public import TauCeti.RingTheory.FittingIdeal.Matrix
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Rank.Closed
+import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Nullstellensatz
 
@@ -51,8 +52,9 @@ The boundary stages are explicit. When `L ≤ 2 m`, the matrix `H_m` has at most
 no nonzero `(m + 1)`-minors and `D_m` is the whole affine space
 (`TauCeti.hankelDeterminantalIdeal_eq_bot`); this includes every stage `m ≥ L`, where `H_m` has no
 rows. At `m = 0` the minors are the coordinates themselves, so `D_0` is the origin
-(`TauCeti.hankelDeterminantalIdeal_zero`). Nesting is stated for the reduced arcs
-`TauCeti.hankelArcIdeal` only, not for the determinantal ideals.
+(`TauCeti.hankelDeterminantalIdeal_zero`). The determinantal ideals themselves are nested
+(`TauCeti.hankelDeterminantalIdeal_antitone`), so nesting of the reduced arcs follows by taking
+radicals.
 
 Over a field with continuous ring operations and closed points, such as `ℂ`, the arcs are also
 closed in the usual topology (`TauCeti.isClosed_hankelArc`).
@@ -191,6 +193,42 @@ theorem hankelDeterminantalIdeal_zero :
       (fun _ ↦ ⟨i, by omega⟩) id using 1
     simp [det_unique]
 
+variable (R L m)
+
+/-- The determinantal ideal is the ideal of size-`m + 1` minors of the Hankel column space. -/
+theorem hankelDeterminantalIdeal_eq_minorsIdeal : hankelDeterminantalIdeal R L m =
+    (LinearMap.range (frequencyHankelMatrix L m (X (R := R))).mulVecLin).minorsIdeal (m + 1) := by
+  apply le_antisymm
+  · exact hankelDeterminantalIdeal_le_iff.mpr (Matrix.det_submatrix_mem_minorsIdeal_range _)
+  · rw [Matrix.minorsIdeal_range_eq_span_det_submatrix, Ideal.span_le, Set.range_subset_iff]
+    exact fun rc ↦ det_submatrix_mem_hankelDeterminantalIdeal rc.1 rc.2
+
+variable {R} {S : Type*} [CommRing S] in
+/-- Specializing the frequency coordinates specializes the whole ideal of minors. -/
+theorem map_hankelDeterminantalIdeal_eq_minorsIdeal (φ : MvPolynomial (Fin L) R →+* S) :
+    (hankelDeterminantalIdeal R L m).map φ =
+      (LinearMap.range (frequencyHankelMatrix L m (φ ∘ X)).mulVecLin).minorsIdeal (m + 1) := by
+  rw [hankelDeterminantalIdeal_eq_minorsIdeal, ← Matrix.minorsIdeal_range_map_mulVecLin,
+    frequencyHankelMatrix_map]
+
+/-- The determinantal ideals decrease with the level, even over a nonreduced base. -/
+theorem hankelDeterminantalIdeal_antitone : Antitone (hankelDeterminantalIdeal R L) := by
+  refine antitone_nat_of_succ_le fun n ↦ ?_
+  let A := MvPolynomial (Fin L) R
+  let drop : (Fin (L - n) → A) →ₗ[A] (Fin (L - (n + 1)) → A) :=
+    LinearMap.pi fun i ↦ LinearMap.proj ⟨i.val + 1, by omega⟩
+  -- The tail columns of the next matrix drop the first row of the current columns.
+  have htail : Fin.tail (frequencyHankelMatrix L (n + 1) (X (R := R))).col =
+      drop ∘ (frequencyHankelMatrix L n X).col := by
+    funext j i
+    rw [Function.comp_apply]
+    simp [drop, Fin.tail, Matrix.col, ← add_assoc, add_right_comm]
+  simp only [hankelDeterminantalIdeal_eq_minorsIdeal, Matrix.range_mulVecLin]
+  rw [Fin.range_fin_succ, Submodule.span_insert, sup_comm]
+  rw [htail, Set.range_comp, ← Submodule.map_span]
+  exact (Submodule.minorsIdeal_sup_span_singleton_succ_le _ _ _).trans
+    (Submodule.minorsIdeal_map_le _ _ _)
+
 end Ideal
 
 /-! ### Points and base change of the determinantal scheme -/
@@ -318,21 +356,8 @@ variable {R L m}
 is, `A_m` is a closed subscheme of `A_(m')` for `m ≤ m'`. This holds over every commutative
 ring. -/
 theorem hankelArcIdeal_antitone : Antitone (hankelArcIdeal R L) := fun m m' h ↦ by
-  -- At each prime containing the determinantal ideal of level `m`, the images of the coordinates
-  -- in the fraction field of the quotient form a vector of the arc `A_m`, hence of `A_(m')`.
   rw [hankelArcIdeal_def, hankelArcIdeal_def]
-  refine Ideal.radical_le_radical_iff.mpr ?_
-  rw [Ideal.radical_eq_sInf]
-  refine le_sInf fun p ⟨hp, hprime⟩ ↦ ?_
-  -- Read the prime `p` as the kernel of a homomorphism to a field.
-  let F := FractionRing (MvPolynomial (Fin L) R ⧸ p)
-  let ψ := (algebraMap (MvPolynomial (Fin L) R ⧸ p) F).comp (Ideal.Quotient.mk p)
-  have hker : RingHom.ker ψ = p := by
-    rw [← RingHom.comap_ker, (RingHom.injective_iff_ker_eq_bot _).mp
-      (IsFractionRing.injective _ F), ← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
-  rw [← hker] at hp ⊢
-  exact (hankelDeterminantalIdeal_le_ker_iff_mem_hankelArc ψ).mpr
-    (hankelArc_mono L h ((hankelDeterminantalIdeal_le_ker_iff_mem_hankelArc ψ).mp hp))
+  exact Ideal.radical_mono (hankelDeterminantalIdeal_antitone R L h)
 
 variable (R L) in
 /-- **The first reduced arc is the origin.** Over a reduced ring, the ideal of `A_0` is generated
