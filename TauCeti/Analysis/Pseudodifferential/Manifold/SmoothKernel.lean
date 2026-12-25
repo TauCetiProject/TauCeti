@@ -39,11 +39,13 @@ operator itself (`TauCeti.smoothKernelOperator`).
   kernel is properly supported: its outputs are supported in the first projection of the support
   of the kernel, and it only sees its input on the second projection. No smoothness and no density
   are needed here.
-* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`: **an operator
-  with a smooth compactly supported kernel has order `-∞`.** In a chart `e`, with cutoffs `φ` and
-  `ψ`, its compression is the Euclidean integral operator with kernel
+* `TauCeti.IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral`:
+  **a properly supported operator with a smooth kernel has order `-∞`.** In a chart `e`, with
+  cutoffs `φ` and `ψ`, its compression is the Euclidean integral operator with kernel
   `φ(x) ψ(y) ρ(y) K(e⁻¹ x, e⁻¹ y)`, a smooth compactly supported function on `ℝⁿ × ℝⁿ`, so it is
   the quantization of the smoothing symbol `TauCeti.Symbol.ofKernel` of that kernel.
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`: in particular, an
+  operator with a smooth compactly supported kernel has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral_smul`: the
   rank-one operators `u ↦ (∫ g u dμ) f`, with smooth compactly supported `f` and `g`, have
   order `-∞`.
@@ -228,17 +230,20 @@ private theorem integral_mul_complexCutoffPullback {c : OpenPartialHomeomorph M 
 
 include hμ
 
-/-- **Operators with smooth kernels have order `-∞`.** Let `μ` be a measure on `M` with a smooth
-density `ρ` in every chart `e` of the maximal atlas, in the sense that
+/-- **Properly supported operators with smooth kernels have order `-∞`.** Let `μ` be a measure on
+`M` with a smooth density `ρ` in every chart `e` of the maximal atlas, in the sense that
 `∫ f dμ = ∫_{e.target} ρ(y) f(e⁻¹ y) dy` for continuous compactly supported functions `f`
-supported in the chart source. If `K` is a smooth compactly supported function on `M × M` and
-`P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth `u`, then `P` is an operator of order `-∞`. -/
-theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
+supported in the chart source. If `P` is properly supported and `K` is a smooth function on `M × M`
+with `P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth compactly supported `u`, then `P` is an
+operator of order `-∞`. The kernel need not have compact support. -/
+theorem IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral
     (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
-    (hKc : HasCompactSupport K) (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) :
+    (hPs : IsProperlySupported P)
+    (hP : ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      ∀ x, P u x = ∫ y, K (x, y) * u y ∂μ) :
     P ∈ smoothingPseudodifferentialOperators := by
   refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).2
-    ⟨isProperlySupported_of_forall_apply_eq_integral hKc hP, fun e he φ ψ ↦ ?_⟩
+    ⟨hPs, fun e he φ ψ ↦ ?_⟩
   obtain ⟨ρ, hρ, hint⟩ := hμ e he
   -- The compression is the integral operator with kernel `φ(x) ψ(y) ρ(y) K(e⁻¹ x, e⁻¹ y)`.
   refine ⟨Symbol.ofKernel (fun p ↦ (((φ p.1 * (ψ p.2 * ρ p.2) : ℝ) : ℂ) *
@@ -247,12 +252,25 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
     (hasCompactSupport_chartKernel φ ψ ρ).smul_right, Symbol.isSmoothing_ofKernel _ _,
     fun u x ↦ ?_⟩
   rw [Symbol.quantizeSchwartzValue_ofKernel, OpenPartialHomeomorph.complexChartCompression_apply,
-    hP, integral_mul_complexCutoffPullback he hint hK.continuous, Complex.real_smul,
+    hP _ (OpenPartialHomeomorph.hasCompactSupport_complexCutoffPullback he ψ _),
+    integral_mul_complexCutoffPullback he hint hK.continuous, Complex.real_smul,
     ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun w ↦ ?_)
   simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, ContMDiffMap.coe_ofContDiff]
   push_cast
   ring
+
+/-- **Operators with smooth compactly supported kernels have order `-∞`.** Let `μ` be a measure on
+`M` with smooth chart densities, as in
+`TauCeti.IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral`.
+If `K` is a smooth compactly supported function on `M × M` and `P u (x) = ∫ K(x, y) u(y) dμ(y)` for
+every smooth `u`, then `P` is an operator of order `-∞`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
+    (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
+    (hKc : HasCompactSupport K) (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) :
+    P ∈ smoothingPseudodifferentialOperators :=
+  IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral hμ hK
+    (isProperlySupported_of_forall_apply_eq_integral hKc hP) fun u _ ↦ hP u
 
 /-- **Rank-one operators with smooth compactly supported factors have order `-∞`.** For a measure
 `μ` with smooth chart densities as in
