@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Basic
+import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Extension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.LocalFrames
 
@@ -44,18 +45,6 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {S A B X : TopCat.{u}} {
   {i : A ⟶ X} {j : B ⟶ X} {E : FiniteRankAtlas 𝕜 A} {F : FiniteRankAtlas 𝕜 B}
   {φ : E.pullback m.hom ≅ F.pullback g.hom}
 
-/-- A dependent function on the source of an injective map extends to its target. -/
-private theorem exists_forall_apply_eq {α β : Type*} {f : α → β} (hf : f.Injective)
-    {T : β → Type*} [∀ b, Nonempty (T b)] (t : ∀ a, T (f a)) :
-    ∃ t' : ∀ b, T b, ∀ a, t' (f a) = t a := by
-  have h (b : β) : ∃ x : T b, ∀ a, f a = b → t a ≍ x := by
-    by_cases hb : ∃ a, f a = b
-    · obtain ⟨a, rfl⟩ := hb
-      exact ⟨t a, fun a' ha ↦ by rw [hf ha]⟩
-    · exact ⟨Classical.arbitrary _, fun a ha ↦ (hb ⟨a, ha⟩).elim⟩
-  choose t' ht using h
-  exact ⟨t', fun a ↦ (eq_of_heq (ht _ a rfl)).symm⟩
-
 /-- The fibres of the clutched bundle: a family `V` of coordinate spaces over the corner, with
 identifications of its fibres with those of `E` and `F` that differ by `φ` over the attaching
 space. -/
@@ -75,12 +64,13 @@ private theorem nonempty_fiberData (sq : IsPushout m g i j) (hm : Function.Injec
   let r : C(X, ℕ) := sq.continuousMapDesc rE rF hs
   have hi (a : A) : E.rank a = r (i a) := (sq.continuousMapDesc_inl rE rF hs a).symm
   have hj (b : B) : F.rank b = r (j b) := (sq.continuousMapDesc_inr rE rF hs b).symm
-  have (a : A) : Nonempty (E.Fiber a ≃L[𝕜] (Fin (r (i a)) → 𝕜)) :=
-    ⟨FiniteRankBundleCore.rankCongr 𝕜 (hi a)⟩
   -- Over the attaching space, the identification of `E` is prescribed by that of `F`.
-  obtain ⟨e, he⟩ := exists_forall_apply_eq hm (T := fun a ↦ E.Fiber a ≃L[𝕜] (Fin (r (i a)) → 𝕜))
-    fun s ↦ (φ.finiteRankAtlasFiberEquiv s).trans <| FiniteRankBundleCore.rankCongr 𝕜 <|
+  let e₀ (s : S) : E.Fiber (m s) ≃L[𝕜] (Fin (r (i (m s))) → 𝕜) :=
+    (φ.finiteRankAtlasFiberEquiv s).trans <| FiniteRankBundleCore.rankCongr 𝕜 <|
       (hj (g s)).trans (congrArg r (sq.w_apply s).symm)
+  let e := hm.piExtend (G := fun a ↦ E.Fiber a ≃L[𝕜] (Fin (r (i a)) → 𝕜)) e₀
+    fun a ↦ FiniteRankBundleCore.rankCongr 𝕜 (hi a)
+  have he (s : S) : e (m s) = e₀ s := hm.piExtend_apply ..
   refine ⟨⟨r, e, fun b ↦ FiniteRankBundleCore.rankCongr 𝕜 (hj b), fun s v ↦ ?_⟩⟩
   have hV {x y : X} (h : x = y) (h' : F.rank (g s) = r x) (h'' : F.rank (g s) = r y)
       (w : F.Fiber (g s)) :
@@ -199,9 +189,7 @@ private noncomputable def localFrames (V : FiberData i j φ) (sq : IsPushout m g
     refine (congrArg₂ (fun S T ↦ (ContinuousLinearMap.inverse T).comp S)
       ((P z).isInvertible x x.property.1).choose_spec
       ((P w).isInvertible x x.property.2).choose_spec).symm.trans ?_
-    rw [ContinuousLinearMap.inverse_equiv]
-    -- The composite of the operators is by definition the operator of the composite equivalence.
-    rfl
+    rw [ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.comp_coe]
 
 private theorem localFrames_frame_apply (V : FiberData i j φ) (sq : IsPushout m g i j)
     (P : ∀ z, FrameAt V z) (z : X) (x : (P z).U) (v : Fin (P z).n → 𝕜) :
@@ -227,9 +215,10 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
     (F.continuousOn_mk_chartSymmCLM b₀).comp (f := fun b ↦ (b, Pi.single k 1)) (by fun_prop)
       fun b hb ↦ ⟨hb, mem_univ _⟩
   -- Over the attaching space, the frame of `E` corresponding to the chart of `F`.
-  obtain ⟨α₀, hα₀⟩ := exists_forall_apply_eq hm.injective
-    (T := fun a ↦ (Fin (F.rank b₀) → 𝕜) →L[𝕜] E.Fiber a)
-    fun s ↦ (φ.inv.fiberCLM s).comp (F.chartSymmCLM b₀ (g s))
+  let α₀ := hm.injective.piExtend (G := fun a ↦ (Fin (F.rank b₀) → 𝕜) →L[𝕜] E.Fiber a)
+    (fun s ↦ (φ.inv.fiberCLM s).comp (F.chartSymmCLM b₀ (g s))) 0
+  have hα₀ (s : S) : α₀ (m s) = (φ.inv.fiberCLM s).comp (F.chartSymmCLM b₀ (g s)) :=
+    hm.injective.piExtend_apply ..
   have hα₀c (k) : ContinuousOn (fun a ↦
       (⟨a, α₀ a (Pi.single k 1)⟩ : TotalSpace Unit E.Fiber)) (m '' (g ⁻¹' K)) := by
     rw [hm.isInducing.continuousOn_image_iff]
@@ -258,13 +247,13 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
   · rw [mem_ofPred_eq, hαs s hs]
     have hF := isInvertible_chartSymmCLM (hKU (interior_subset hs))
     exact ContinuousLinearMap.IsInvertible.comp
-      ⟨φ.symm.finiteRankAtlasFiberEquiv s, φ.symm.coe_finiteRankAtlasFiberEquiv s⟩ hF
+      ⟨(φ.finiteRankAtlasFiberEquiv s).symm, φ.coe_finiteRankAtlasFiberEquiv_symm s⟩ hF
   · rintro ⟨s', hs', h⟩
     exact hs' (hm.injective h ▸ hs)
   · have hφ (w : (F.pullback g.hom).Fiber s) :
         φ.hom.fiberMap s (φ.inv.fiberMap s w) = w := by
-      simpa only [Iso.finiteRankAtlasFiberEquiv_symm, Iso.finiteRankAtlasFiberEquiv_apply,
-        Iso.symm_hom] using (φ.finiteRankAtlasFiberEquiv s).apply_symm_apply w
+      simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
+        using (φ.finiteRankAtlasFiberEquiv s).apply_symm_apply w
     rw [hαs s hs]
     exact (congrArg (φ.hom.fiberMap s) (φ.inv.fiberCLM_apply s _)).trans (hφ _)
 

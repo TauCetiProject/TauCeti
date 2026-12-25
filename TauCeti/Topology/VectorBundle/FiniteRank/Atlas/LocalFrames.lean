@@ -87,8 +87,7 @@ private theorem transition_apply {n : ℕ} {z w : {x // F.rank x = n}} {x : X}
     F.transition z w x v = FiniteRankBundleCore.rankCongr 𝕜 w.property ((F.frame w ⟨x, hw⟩).symm
       (F.frame z ⟨x, hz⟩ (FiniteRankBundleCore.rankCongr 𝕜 z.property.symm v))) := by
   rw [transition, dite_eq_left ⟨hz, hw⟩]
-  -- Both sides are the composite of the four equivalences, applied to `v`.
-  rfl
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply]
 
 /-- The vector-bundle core of the frames at the points of rank `n`. -/
 noncomputable def stratumCharts (n : ℕ) : VectorBundleCore 𝕜 {x // F.rank x = n} (Fin n → 𝕜)
@@ -186,12 +185,14 @@ noncomputable def pullbackIso {Z : Type w'} [TopologicalSpace Z] (p : C(Z, X))
     refine ⟨fun y ↦ (E.chartCLM y₀ y).comp
       (((ε y).symm : V (p y) →L[𝕜] E.Fiber y).comp (F.frameAt (p y₀) (p y))),
       (continuousAt_chartCLM_comp_iff (b := id) continuousAt_id).2 fun k ↦ ?_, ?_⟩
-    · refine (hU.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨y₀, hy₀⟩)).1
+    · have hv (y : p ⁻¹' F.domain (p y₀)) (v : Fin (F.rank (p y₀)) → 𝕜) :
+          ((ε y).symm : V (p y) →L[𝕜] E.Fiber y).comp (F.frameAt (p y₀) (p y)) v =
+            (ε y).symm (F.frame (p y₀) ⟨p y, y.property⟩ v) := by
+        rw [F.frameAt_of_mem y.property, ContinuousLinearMap.comp_apply,
+          ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
+      refine (hU.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨y₀, hy₀⟩)).1
         ((h (p y₀) k).continuousAt.congr (.of_forall fun y ↦ ?_))
-      simp only [Function.comp_apply]
-      rw [F.frameAt_of_mem y.property]
-      -- Both sides are the composite of `F.frame` and `(ε y).symm`, applied to a basis vector.
-      rfl
+      exact congrArg (TotalSpace.mk y.val) (hv y _).symm
     · filter_upwards [hU.mem_nhds hy₀] with y hy
       rw [chartCLM_pullback, F.frameAt_of_mem hy]
       ext1 v

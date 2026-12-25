@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -253,9 +254,7 @@ theorem continuousAt_inverse_comp [Finite ι]
   have := Fintype.ofFinite κ
   refine (hψ'.clm_comp ((continuousAt_chartCLM_comp_iff hb).2 hφ)).congr ?_
   filter_upwards [hb.preimage_mem_nhds hU] with y hy
-  have hc := isInvertible_chartCLM hy
-  rw [hc.inverse_comp_of_left, ContinuousLinearMap.comp_assoc,
-    ← ContinuousLinearMap.comp_assoc _ _ (φ y), hc.inverse_comp_self, ContinuousLinearMap.id_comp]
+  exact (isInvertible_chartCLM hy).inverse_comp_comp_comp _ _
 
 /-- Let `φ` be a family of operators from a coordinate space to the fibres of a bundle that sends
 the basis vectors to continuous sections. The points over which `φ` is invertible form an open
@@ -271,19 +270,8 @@ theorem isOpen_setOf_isInvertible {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber 
   have hT₀ : (T x₀).IsInvertible := (isInvertible_chartCLM (A.mem_chartBaseSet_self x₀)).comp h₀
   have hT : ContinuousAt T x₀ := (continuousAt_chartCLM_comp_iff (b := id) continuousAt_id).2
     fun i ↦ (hφ i).continuousAt
-  have hev : ∀ᶠ x in 𝓝 x₀, (T x).IsInvertible := by
-    by_cases h : (T x₀).inverse = 0
-    · -- The coordinate spaces are zero.
-      have h₁ := hT₀.inverse_comp_self
-      have h₂ := hT₀.self_comp_inverse
-      rw [h, ContinuousLinearMap.zero_comp] at h₁
-      rw [h, ContinuousLinearMap.comp_zero] at h₂
-      refine .of_forall fun x ↦ .of_inverse (g := 0) ?_ ?_
-      · rw [ContinuousLinearMap.comp_zero, h₂]
-      · rw [ContinuousLinearMap.zero_comp, h₁]
-    · filter_upwards [(hT.pi_clm_inverse hT₀.bijective).eventually_ne h] with x hx
-      by_contra hn
-      exact hx (ContinuousLinearMap.inverse_of_not_isInvertible hn)
+  have hev : ∀ᶠ x in 𝓝 x₀, (T x).IsInvertible :=
+    hT₀.eventually_of_tendsto_inverse (hT.pi_clm_inverse hT₀.bijective)
   filter_upwards [hev, (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀)]
     with x hx hxU
   have hi := isInvertible_chartCLM hxU

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 
 /-!
@@ -92,10 +93,7 @@ theorem continuousOn_inverse_comp_of_isPushout (sq : IsPushout m g i j) {V : X �
       (ψ := fun y ↦ ((e y).symm : V (p y) →L[𝕜] C.Fiber y).comp (f' (p y)))
       (fun k ↦ (hf k).continuousAt hn) (fun k ↦ (hf' k).continuousAt hn)
       ((he y).comp (hinv _ hy))).congr (.of_forall fun y ↦ ?_)
-    beta_reduce
-    rw [(he y).inverse_comp_of_left, ContinuousLinearMap.comp_assoc,
-      ← ContinuousLinearMap.comp_assoc _ _ (f (p y)), (he y).inverse_comp_self,
-      ContinuousLinearMap.id_comp]
+    exact (he y).inverse_comp_comp_comp _ _
   refine ((TopCat.isQuotientMap_sumElim_of_isPushout sq).continuousOn_isOpen_iff hU).2
     fun p hp ↦ ContinuousAt.continuousWithinAt ?_
   rcases p with a | b
@@ -172,6 +170,34 @@ variable {E E' E'' : FiniteRankAtlas 𝕜 A} {F F' F'' : FiniteRankAtlas 𝕜 B}
   {φ : E.pullback m.hom ≅ F.pullback g.hom} {φ' : E'.pullback m.hom ≅ F'.pullback g.hom}
   {φ'' : E''.pullback m.hom ≅ F''.pullback g.hom}
 
+/-- The two pullbacks of a bundle over the corner of a commutative square to the attaching space
+are isomorphic, by the identity on every fibre. -/
+def pullbackIsoOfCommSq (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) :
+    (D.pullback i.hom).pullback m.hom ≅ (D.pullback j.hom).pullback g.hom :=
+  eqToIso (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) h)
+
+/-- A vector of the pullback of a bundle along the first way round a commutative square is the same
+vector of the bundle as its image under `pullbackIsoOfCommSq`. -/
+theorem mk_fiberMap_pullbackIsoOfCommSq_hom (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) (s : S)
+    (v : D.Fiber (i (m s))) :
+    (⟨j (g s), (pullbackIsoOfCommSq h D).hom.fiberMap s v⟩ : TotalSpace Unit D.Fiber) =
+      ⟨i (m s), v⟩ := by
+  have key {f f' : S ⟶ X} (hf : f = f') (v : D.Fiber (f s)) :
+      (⟨f' s, (eqToHom (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) hf)).fiberMap s v⟩ :
+        TotalSpace Unit D.Fiber) = ⟨f s, v⟩ := by
+    subst hf
+    rw [eqToHom_refl, fiberMap_id]
+    exact congrArg (TotalSpace.mk (f s)) (LinearMap.id_apply v)
+  exact key h v
+
+/-- If isomorphisms `α` and `β` carry `φ` to `φ'`, then their inverses carry `φ'` to `φ`. -/
+theorem pullbackMap_inv_comp_eq_comp_pullbackMap_inv (α : E ≅ E') (β : F ≅ F')
+    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
+    pullbackMap m.hom α.inv ≫ φ.hom = φ'.hom ≫ pullbackMap g.hom β.inv := by
+  have h' : φ.hom = pullbackMap m.hom α.hom ≫ φ'.hom ≫ pullbackMap g.hom β.inv := by
+    rw [reassoc_of% h, ← pullbackMap_comp, β.hom_inv_id, pullbackMap_id, Category.comp_id]
+  rw [h', ← Category.assoc, ← pullbackMap_comp, α.inv_hom_id, pullbackMap_id, Category.id_comp]
+
 variable (i j φ) in
 /-- Let `S ⟶ A` and `S ⟶ B` be the two attaching maps of a commutative square with corner `X`. A
 *clutching* of a bundle `E` over `A` and a bundle `F` over `B` along an isomorphism `φ` of their
@@ -200,11 +226,11 @@ theorem fiberMap_inl_eq (G : Clutching i j φ) (s : S) {v : G.bundle.Fiber (i (m
   have hv := G.condition s (G.inl.hom.fiberMap (m s) v)
   have hl (v : (G.bundle.pullback i.hom).Fiber (m s)) :
       G.inl.inv.fiberMap (m s) (G.inl.hom.fiberMap (m s) v) = v := by
-    simpa only [Iso.finiteRankAtlasFiberEquiv_symm, Iso.finiteRankAtlasFiberEquiv_apply,
-      Iso.symm_hom] using (G.inl.finiteRankAtlasFiberEquiv (m s)).symm_apply_apply v
+    simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
+      using (G.inl.finiteRankAtlasFiberEquiv (m s)).symm_apply_apply v
   have hr (w : F.Fiber (g s)) : G.inr.hom.fiberMap (g s) (G.inr.inv.fiberMap (g s) w) = w := by
-    simpa only [Iso.finiteRankAtlasFiberEquiv_symm, Iso.finiteRankAtlasFiberEquiv_apply,
-      Iso.symm_hom] using (G.inr.finiteRankAtlasFiberEquiv (g s)).apply_symm_apply w
+    simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
+      using (G.inr.finiteRankAtlasFiberEquiv (g s)).apply_symm_apply w
   have hv' := congrArg (TotalSpace.mk (F := Unit) (E := G.bundle.Fiber) (i (m s))) (hl v)
   obtain rfl := (TotalSpace.mk_inj (E := G.bundle.Fiber)).1 (h.symm.trans (hv'.symm.trans hv))
   exact (hr _).symm
@@ -261,7 +287,7 @@ theorem eq_map {u : G.bundle ⟶ G'.bundle}
   (eq_map _ _ _ _ _ _ (by simp) (by simp)).symm
 
 /-- Clutching is compatible with composition. -/
-theorem map_comp_map (α' : E' ⟶ E'') (β' : F' ⟶ F'')
+@[reassoc (attr := simp)] theorem map_comp_map (α' : E' ⟶ E'') (β' : F' ⟶ F'')
     (h' : pullbackMap m.hom α' ≫ φ''.hom = φ'.hom ≫ pullbackMap g.hom β') :
     map sq G G' α β h ≫ map sq G' G'' α' β' h' =
       map sq G G'' (α ≫ α') (β ≫ β') (by
@@ -274,29 +300,22 @@ section Iso
 
 variable (sq : IsPushout m g i j) (G : Clutching i j φ) (G' : Clutching i j φ')
 
-/-- If isomorphisms `α` and `β` carry `φ` to `φ'`, then their inverses carry `φ'` to `φ`. -/
-theorem pullbackMap_inv_comp (α : E ≅ E') (β : F ≅ F')
-    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
-    pullbackMap m.hom α.inv ≫ φ.hom = φ'.hom ≫ pullbackMap g.hom β.inv := by
-  have h' : φ.hom = pullbackMap m.hom α.hom ≫ φ'.hom ≫ pullbackMap g.hom β.inv := by
-    rw [reassoc_of% h, ← pullbackMap_comp, β.hom_inv_id, pullbackMap_id, Category.comp_id]
-  rw [h', ← Category.assoc, ← pullbackMap_comp, α.inv_hom_id, pullbackMap_id, Category.id_comp]
-
 /-- **Changes of trivialization.** Isomorphisms `α : E ≅ E'` and `β : F ≅ F'` that carry the
 clutching isomorphism `φ` to `φ'` induce an isomorphism of the clutched bundles. -/
 noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
     (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
     G.bundle ≅ G'.bundle where
   hom := map sq G G' α.hom β.hom h
-  inv := map sq G' G α.inv β.inv (pullbackMap_inv_comp α β h)
-  hom_inv_id := by simp [map_comp_map]
-  inv_hom_id := by simp [map_comp_map]
+  inv := map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h)
+  hom_inv_id := by simp
+  inv_hom_id := by simp
 
 @[simp] theorem mapIso_hom (α : E ≅ E') (β : F ≅ F') (h) :
     (mapIso sq G G' α β h).hom = map sq G G' α.hom β.hom h := (rfl)
 
 @[simp] theorem mapIso_inv (α : E ≅ E') (β : F ≅ F') (h) :
-    (mapIso sq G G' α β h).inv = map sq G' G α.inv β.inv (pullbackMap_inv_comp α β h) := (rfl)
+    (mapIso sq G G' α β h).inv =
+      map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h) := (rfl)
 
 /-- **Uniqueness of clutching.** Two clutchings of the same bundles along the same isomorphism are
 isomorphic, compatibly with their identifications with `E` and `F`. -/
@@ -319,33 +338,15 @@ end Iso
 
 section OfBundle
 
-/-- The two pullbacks of a bundle over the corner of a commutative square to the attaching space
-are isomorphic, by the identity on every fibre. -/
-def squareIso (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) :
-    (D.pullback i.hom).pullback m.hom ≅ (D.pullback j.hom).pullback g.hom :=
-  eqToIso (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) h)
-
-/-- A vector of the pullback of a bundle along the first way round a commutative square is the same
-vector of the bundle as its image under `squareIso`. -/
-theorem mk_fiberMap_squareIso_hom (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) (s : S)
-    (v : D.Fiber (i (m s))) :
-    (⟨j (g s), (squareIso h D).hom.fiberMap s v⟩ : TotalSpace Unit D.Fiber) = ⟨i (m s), v⟩ := by
-  have key {f f' : S ⟶ X} (hf : f = f') (v : D.Fiber (f s)) :
-      (⟨f' s, (eqToHom (congrArg (fun f : S ⟶ X ↦ D.pullback f.hom) hf)).fiberMap s v⟩ :
-        TotalSpace Unit D.Fiber) = ⟨f s, v⟩ := by
-    subst hf
-    -- `eqToHom rfl` is by definition the identity.
-    rfl
-  exact key h v
-
 /-- Every bundle over the corner of a commutative square is clutched from its pullbacks to the two
 sides. -/
 @[expose, simps]
-def ofBundle (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) : Clutching i j (squareIso h D) where
+def ofBundle (h : m ≫ i = g ≫ j) (D : FiniteRankAtlas 𝕜 X) :
+    Clutching i j (pullbackIsoOfCommSq h D) where
   bundle := D
   inl := Iso.refl _
   inr := Iso.refl _
-  condition s v := (mk_fiberMap_squareIso_hom h D s v).symm
+  condition s v := (mk_fiberMap_pullbackIsoOfCommSq_hom h D s v).symm
 
 end OfBundle
 

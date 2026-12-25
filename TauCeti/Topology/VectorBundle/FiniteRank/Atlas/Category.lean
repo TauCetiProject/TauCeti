@@ -213,8 +213,14 @@ def finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) : A.Fiber x ≃L[𝕜] D.Fib
 @[simp] theorem coe_finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) :
     (e.finiteRankAtlasFiberEquiv x : A.Fiber x →L[𝕜] D.Fiber x) = e.hom.fiberCLM x := (rfl)
 
+@[simp] theorem finiteRankAtlasFiberEquiv_symm_apply (e : A ≅ D) (x : X) (v : D.Fiber x) :
+    (e.finiteRankAtlasFiberEquiv x).symm v = e.inv.fiberMap x v := (rfl)
+
+@[simp] theorem coe_finiteRankAtlasFiberEquiv_symm (e : A ≅ D) (x : X) :
+    ((e.finiteRankAtlasFiberEquiv x).symm : D.Fiber x →L[𝕜] A.Fiber x) = e.inv.fiberCLM x := (rfl)
+
 @[simp] theorem finiteRankAtlasFiberEquiv_symm (e : A ≅ D) (x : X) :
-    (e.finiteRankAtlasFiberEquiv x).symm = e.symm.finiteRankAtlasFiberEquiv x := (rfl)
+    e.symm.finiteRankAtlasFiberEquiv x = (e.finiteRankAtlasFiberEquiv x).symm := (rfl)
 
 end CategoryTheory.Iso
 
