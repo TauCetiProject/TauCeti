@@ -64,6 +64,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   to `n`, in any ring.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+* `TauCeti.one_sub_sq_mul_sum_succ_mul_pow`, `TauCeti.one_sub_pow_three_mul_sum_succ_sq_mul_pow`:
+  closed forms of the weighted geometric sums `∑_{i < n} (i + 1) xⁱ` and `∑_{i < n} (i + 1)² xⁱ`,
+  multiplied by `(1 - x) ^ 2` and `(1 - x) ^ 3` respectively, in any commutative ring.
 
 * `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
   `t` of any semiring.
@@ -311,5 +314,26 @@ theorem mul_pow_sub_one_dvd_pow_sub_one {R : Type*} [CommRing R] {c x : R} {m l 
     (hc : c ∣ ∑ i ∈ range l, x ^ i) (hu : IsUnit (∑ i ∈ range m, x ^ i)) :
     c * (x ^ m - 1) ∣ x ^ l - 1 := by
   simpa only [geom_sum_mul] using mul_dvd_mul hc (hu.mul_left_dvd.mpr (dvd_refl (x - 1)))
+
+/-! ### Weighted geometric sums -/
+
+/-- The derivative of the geometric sum, in closed form, in any commutative ring:
+`(1 - x) ^ 2 * ∑_{i < n} (i + 1) xⁱ = 1 - (n + 1) xⁿ + n x^{n+1}`. -/
+theorem one_sub_sq_mul_sum_succ_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range n, ((i : R) + 1) * x ^ i =
+      1 - (n + 1) * x ^ n + n * x ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
+
+/-- The sum `∑_{i < n} (i + 1)² xⁱ` in closed form, in any commutative ring:
+`(1 - x) ^ 3` times it is `1 + x - (n + 1)² xⁿ + (2n² + 2n - 1) x^{n+1} - n² x^{n+2}`. -/
+theorem one_sub_pow_three_mul_sum_succ_sq_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 3 * ∑ i ∈ range n, ((i : R) + 1) ^ 2 * x ^ i =
+      1 + x - (n + 1) ^ 2 * x ^ n + (2 * n ^ 2 + 2 * n - 1) * x ^ (n + 1) -
+        n ^ 2 * x ^ (n + 2) := by
+  induction n with
+  | zero => rw [range_zero, sum_empty]; push_cast; ring
+  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
 
 end TauCeti

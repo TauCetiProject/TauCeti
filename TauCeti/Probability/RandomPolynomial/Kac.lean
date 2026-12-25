@@ -8,11 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
-import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.Order.Ring.GeomSum
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Kac's zero intensity
@@ -69,24 +70,6 @@ theorem kacIntensity_def (n : ℕ) (t : ℝ) :
 
 /-! ### Closed forms of the sums -/
 
-/-- The derivative of the geometric sum, in closed form:
-`(1 − s)² ∑_{i < n} (i + 1) sⁱ = 1 − (n + 1) sⁿ + n s^{n+1}`. -/
-private theorem one_sub_sq_mul_sum_succ_mul_pow (s : ℝ) (n : ℕ) :
-    (1 - s) ^ 2 * ∑ i ∈ range n, ((i : ℝ) + 1) * s ^ i =
-      1 - (n + 1) * s ^ n + n * s ^ (n + 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
-
-/-- `(1 − s)³ ∑_{i < n} (i + 1)² sⁱ`, in closed form. -/
-private theorem one_sub_pow_three_mul_sum_succ_sq_mul_pow (s : ℝ) (n : ℕ) :
-    (1 - s) ^ 3 * ∑ i ∈ range n, ((i : ℝ) + 1) ^ 2 * s ^ i =
-      1 + s - (n + 1) ^ 2 * s ^ n + (2 * n ^ 2 + 2 * n - 1) * s ^ (n + 1) -
-        n ^ 2 * s ^ (n + 2) := by
-  induction n with
-  | zero => ring
-  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
-
 /-- The polynomial identity behind Kac's intensity: with `A = ∑_{i ≤ n} sⁱ`,
 `D = ∑_{i < n} (i + 1) sⁱ` and `E = ∑_{i < n} (i + 1)² sⁱ`,
 `(1 − s)² (A E − s D²) = A² − (n + 1)² sⁿ`. -/
@@ -95,7 +78,7 @@ private theorem one_sub_sq_mul_gram_eq (s : ℝ) (n : ℕ) :
         s * (∑ i ∈ range n, ((i : ℝ) + 1) * s ^ i) ^ 2) =
       (∑ i ∈ range (n + 1), s ^ i) ^ 2 - ((n : ℝ) + 1) ^ 2 * s ^ n := by
   have hA : (1 - s) * ∑ i ∈ range (n + 1), s ^ i = 1 - s * s ^ n := by
-    rw [← neg_sub, neg_mul, mul_comm, geom_sum_mul]; ring
+    rw [mul_neg_geom_sum, pow_succ']
   have hD := one_sub_sq_mul_sum_succ_mul_pow s n
   have hE := one_sub_pow_three_mul_sum_succ_sq_mul_pow s n
   rcases eq_or_ne s 1 with rfl | hs
@@ -147,11 +130,6 @@ private theorem dotProduct_deriv_deriv (t : ℝ) :
   simp only [CharP.cast_eq_zero, zero_mul, add_zero, Nat.add_sub_cancel]
   exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
 
-/-- The geometric sum `∑_{i ≤ n} t^{2i}` is positive. -/
-private theorem sum_sq_pow_pos (t : ℝ) : 0 < ∑ i ∈ range (n + 1), (t ^ 2) ^ i := by
-  rw [sum_range_succ']
-  simpa using add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun i _ ↦ by positivity) one_pos
-
 /-- The Gram expression of the monomials with identity covariance satisfies
 `(1 − t²)² · zeroGram = q(v,v)² − (n + 1)² t^{2n}`. -/
 private theorem one_sub_sq_mul_zeroGram_one_pow (t : ℝ) :
@@ -187,10 +165,10 @@ identity covariance is Kac's intensity. -/
 theorem zeroIntensity_one_pow_eq_kacIntensity {t : ℝ} (ht : t ^ 2 ≠ 1) :
     (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).zeroIntensity (fun i t ↦ t ^ (i : ℕ)) t =
       kacIntensity n t := by
-  have hA := sum_sq_pow_pos (n := n) t
+  have hA : 0 < ∑ i ∈ range (n + 1), (t ^ 2) ^ i := geom_sum_pos (sq_nonneg t) n.succ_ne_zero
   have hs : 1 - t ^ 2 ≠ 0 := sub_ne_zero.mpr ht.symm
   have hgeom : 1 - t ^ (2 * n + 2) = (1 - t ^ 2) * ∑ i ∈ range (n + 1), (t ^ 2) ^ i := by
-    linear_combination geom_sum_mul (t ^ 2) (n + 1)
+    rw [mul_neg_geom_sum, ← pow_mul, mul_add_one]
   have hG := one_sub_sq_mul_zeroGram_one_pow (n := n) t
   rw [zeroIntensity_def, dotProduct_pow_pow, kacIntensity, mul_comm Real.pi, ← div_div, hgeom,
     pow_mul]
@@ -215,6 +193,11 @@ theorem kacIntensity_one {t : ℝ} (ht : t ^ 2 ≠ 1) :
     field_simp
     ring
   rw [kacIntensity, key, Real.sqrt_sq (by positivity), div_div, mul_comm]
+
+/-- In degree zero, Kac's intensity vanishes identically: a nonzero constant has no zeros. -/
+@[simp]
+theorem kacIntensity_zero (t : ℝ) : kacIntensity 0 t = 0 := by
+  simp [kacIntensity]
 
 /-- Kac's intensity is nonnegative. -/
 theorem kacIntensity_nonneg (n : ℕ) (t : ℝ) : 0 ≤ kacIntensity n t :=
@@ -265,7 +248,7 @@ theorem kacIntensity_le (n : ℕ) (t : ℝ) : kacIntensity n t ≤ n / Real.pi :
   refine (zeroIntensity_le _ _ _).trans ?_
   gcongr
   rw [dotProduct_pow_pow, dotProduct_deriv_deriv]
-  have hA := sum_sq_pow_pos (n := n) t
+  have hA : 0 < ∑ i ∈ range (n + 1), (t ^ 2) ^ i := geom_sum_pos (sq_nonneg t) n.succ_ne_zero
   refine Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩
   rw [div_le_iff₀ hA]
   calc ∑ i ∈ range n, ((i : ℝ) + 1) ^ 2 * (t ^ 2) ^ i

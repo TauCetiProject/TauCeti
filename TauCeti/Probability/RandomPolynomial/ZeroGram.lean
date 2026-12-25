@@ -18,8 +18,9 @@ For a linear combination of differentiable functions with random coefficients of
 `S`, the value and derivative at `t` have covariance matrix `Vᵀ * S * V`, where
 `V = TauCeti.valueDerivMatrix φ t`. The Gram expression in the Edelman–Kostlan zero density
 tests whether this pair is nondegenerate, even when `S` is singular. Divided by `π` times the
-variance `q(v,v)` of the value, its square root is the Edelman–Kostlan zero intensity, the
-expected number of zeros per unit length.
+variance `q(v,v)` of the value, its square root is the Edelman–Kostlan zero intensity; when the
+coefficient vector is centred Gaussian with covariance `S`, this is the expected number of zeros
+per unit length.
 
 ## Main results
 
@@ -125,16 +126,12 @@ theorem PosDef.zeroGram_pos_iff (hS : S.PosDef) (φ : ι → ℝ → ℝ) (t : �
     0 < S.zeroGram φ t ↔ Function.Injective (valueDerivMatrix φ t).mulVec := by
   rw [← hS.posSemidef.posDef_transpose_mul_mul_valueDerivMatrix_iff,
     ← conjTranspose_eq_transpose_of_trivial]
-  refine ⟨fun h ↦ ?_, hS.conjTranspose_mul_mul_same⟩
-  intro x y hxy
-  by_contra hne
-  have := h.dotProduct_mulVec_pos (sub_ne_zero.mpr hne)
-  rw [← mulVec_mulVec, mulVec_sub, hxy, sub_self, mulVec_zero, dotProduct_zero] at this
-  exact this.false
+  exact ⟨fun h _ _ hxy ↦ h.mulVec_injective (by simp only [← mulVec_mulVec, hxy]),
+    hS.conjTranspose_mul_mul_same⟩
 
 /-- The Edelman–Kostlan zero intensity `√(zeroGram S φ t) / (π q(v,v))` of the random function
-`t ↦ ∑ i, a i * φ i t` whose coefficient vector `a` has covariance `S`; here `v = (φ i t)ᵢ` and
-`q(x,y) = x ⬝ᵥ S *ᵥ y`. Where `q(v,v) = 0` its value is `0`. -/
+`t ↦ ∑ i, a i * φ i t` whose coefficient vector `a` is centred Gaussian with covariance `S`;
+here `v = (φ i t)ᵢ` and `q(x,y) = x ⬝ᵥ S *ᵥ y`. Where `q(v,v) = 0` its value is `0`. -/
 def zeroIntensity (S : Matrix ι ι ℝ) (φ : ι → ℝ → ℝ) (t : ℝ) : ℝ :=
   √(S.zeroGram φ t) / (Real.pi * ((φ · t) ⬝ᵥ S *ᵥ (φ · t)))
 
