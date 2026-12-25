@@ -46,6 +46,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `nonempty_homotopy_signedContinuationHom_of_contMDiff`: the continuation morphisms along the two
   ends of a smooth family of diffeomorphisms are chain homotopic.
+* `homologyMap_signedContinuationHom_eq_of_contMDiff`: they induce the same map on Morse homology
+  with coefficients in any ring.
 * `nonempty_homotopy_signedContinuationHom_trans_final`: the continuation morphisms along `Θ` and
   along `Θ` followed by the final map of a diffeotopy are chain homotopic.
 * `nonempty_homotopy_signedContinuationHom_final_id`: the continuation morphism of `(f, X)` along
@@ -118,6 +120,24 @@ theorem nonempty_homotopy_signedContinuationHom_of_contMDiff
     (Diffeomorph.contMDiff_symm_family hG (by simp)) (fun l ↦ (G l).symm_apply_apply)
     (fun l ↦ (G l).apply_symm_apply) hedge (by rw [hG0]) (by rw [hG1]) 𝔬₀ 𝔬₁⟩
 
+/-- **The ends of a smooth family induce the same map on integral Morse homology.** Under the
+hypotheses of `nonempty_homotopy_signedContinuationHom_of_contMDiff`, the integral continuation
+morphisms along `Θ₀ = H 0` and `Θ₁ = H 1` induce the same map on Morse homology with coefficients in
+`R`, in every degree. -/
+theorem homologyMap_signedContinuationHom_eq_of_contMDiff {H : ℝ → M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+    (hH : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ fun p : ℝ × M ↦ H p.1 p.2)
+    (hH0 : H 0 = Θ₀) (hH1 : H 1 = Θ₁) (hΘ₀ : IsMorseSmalePair hX₀ (hX₁.mpullback Θ₀))
+    (hΘ₁ : IsMorseSmalePair hX₀ (hX₁.mpullback Θ₁)) (n : ℕ) :
+    HomologicalComplex.homologyMap
+        (signedContinuationHom h₀ h₁
+          (hΘ₀.signedMorseBoundary_comp_signedContinuationMap h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ (R := R))) n =
+      HomologicalComplex.homologyMap
+        (signedContinuationHom h₀ h₁
+          (hΘ₁.signedMorseBoundary_comp_signedContinuationMap h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ (R := R))) n :=
+  let ⟨K⟩ := nonempty_homotopy_signedContinuationHom_of_contMDiff h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R hH hH0
+    hH1 hΘ₀ hΘ₁
+  K.homologyMap_eq n
+
 /-- **Isotopic diffeomorphisms have chain homotopic continuation morphisms.** Let `X₀` and `X₁` be
 Morse–Smale pseudo-gradients adapted to Morse functions on a compact boundaryless manifold `M`,
 `Θ` a diffeomorphism of `M` and `Φ` a diffeotopy of `M` with final map `φ`. If the pairs
@@ -160,10 +180,12 @@ theorem nonempty_homotopy_signedContinuationHom_final_id {f : M → ℝ}
         (hΦ.signedMorseBoundary_comp_signedContinuationMap h h hf hf 𝔬 𝔬 (R := R)))
       (𝟙 (h.signedMorseComplex 𝔬 hf R))) := by
   have hrefl : IsMorseSmalePair hX (hX.mpullback (Diffeomorph.refl 𝓘(ℝ, E) M ∞)) :=
-    (isMorseSmalePair_mpullback_iff hX _).2 fun _ _ _ hy ↦
-      isMorseSmalePair_iff.1 ((isMorseSmalePair_self_iff hX).2 h) hy
+    (isMorseSmaleMap_diffeomorph_iff hX _).1 (by
+      rw [Diffeomorph.coe_refl]
+      exact isMorseSmaleMap_id_iff.2 ((isMorseSmalePair_self_iff hX).2 h))
   have hid := h.signedContinuationHom_eq_id_of_coe_eq_flow hf 𝔬
-    (Ψ := Diffeomorph.refl 𝓘(ℝ, E) M ∞) (t := 0) (funext fun x ↦ (hX.flow.map_zero_apply x).symm)
+    (Ψ := Diffeomorph.refl 𝓘(ℝ, E) M ∞) (t := 0)
+    (funext fun x ↦ by rw [Diffeomorph.coe_refl, id, hX.flow.map_zero_apply])
     (hrefl.signedMorseBoundary_comp_signedContinuationMap h h hf hf 𝔬 𝔬 (R := R))
   obtain ⟨K⟩ := nonempty_homotopy_signedContinuationHom_trans_final h h hf hf 𝔬 𝔬 R Φ hrefl hΦ
   exact ⟨K.symm.trans (.ofEq hid)⟩

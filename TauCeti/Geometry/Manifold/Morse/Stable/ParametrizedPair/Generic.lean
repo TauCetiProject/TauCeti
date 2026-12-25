@@ -294,8 +294,10 @@ theorem exists_diffeomorph_isParametrizedMorseSmalePair {N : Type*} [Topological
   have hp1 : IsMorseSmalePair hX₀ (hY.mpullback ((H 1).trans (S 1))) := hG1.symm ▸ h1
   have hd (z : ℝ × M) : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E)
       (uncurry fun l ↦ ⇑((H l).trans (S l))) z := hG.mdifferentiable (by simp) z
+  have hSH' : IsParametrizedMorseSmaleMap hX₀ hY fun l ↦ ⇑((H l).trans (S l)) := by
+    simpa only [Diffeomorph.coe_trans, Function.comp_def] using hSH
   refine ⟨fun l ↦ (H l).trans (S l), hG, hG0, hG1, ?_, ?_⟩
-  · exact IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair hSH
+  · exact IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair hSH'
       ((isMorseSmaleMap_diffeomorph_iff hY ((H 0).trans (S 0))).2 hp0)
       ((isMorseSmaleMap_diffeomorph_iff hY ((H 1).trans (S 1))).2 hp1) fun z _ ↦ hd z
   · refine hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top (fun z _ ↦ hd z)
