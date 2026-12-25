@@ -35,7 +35,8 @@ ideal because iterated Frobenius on the residue field is injective.
   maximal ideal.
 * `IsLocalRing.charP_residueField_iff`: for a prime `p`, the residue field has characteristic `p`
   exactly when `p` lies in the maximal ideal.
-* `IsLocalRing.ringChar_residueField_of_prime_ringChar`: a local ring of prime characteristic
+* `IsLocalRing.charP_residueField_of_charP`,
+  `IsLocalRing.ringChar_residueField_of_prime_ringChar`: a local ring of prime characteristic
   has a residue field of the same characteristic.
 * `IsLocalRing.residue_eq_of_pow_eq`: in a local ring of residue exponential characteristic `p`,
   elements with equal `p^k`-th powers have equal residues.
@@ -97,12 +98,17 @@ theorem charP_residueField_iff {R : Type*} [CommRing R] [IsLocalRing R] {p : ℕ
     CharP (ResidueField R) p ↔ (p : R) ∈ maximalIdeal R := by
   rw [CharP.charP_iff_prime_eq_zero hp, ← map_natCast (residue R), residue_eq_zero_iff]
 
+/-- The residue field of a local ring of prime characteristic `p` has characteristic `p`. -/
+instance charP_residueField_of_charP {R : Type*} [CommRing R] [IsLocalRing R] (p : ℕ)
+    [Fact p.Prime] [CharP R p] : CharP (ResidueField R) p :=
+  (charP_residueField_iff Fact.out).2 (by simp)
+
 /-- A local ring of prime characteristic has a residue field of the same characteristic. -/
 theorem ringChar_residueField_of_prime_ringChar {R : Type*} [CommRing R]
     [IsLocalRing R] (h : (ringChar R).Prime) :
     ringChar (IsLocalRing.ResidueField R) = ringChar R :=
-  ((Nat.dvd_prime h).1 (CharP.dvd_of_ringHom (IsLocalRing.residue R) _ _)).resolve_left
-    CharP.ringChar_ne_one
+  have : Fact (ringChar R).Prime := ⟨h⟩
+  ringChar.eq _ _
 
 /-- In a local ring whose residue field has exponential characteristic `p`, elements with equal
 `p ^ k`-th powers have equal residues modulo the maximal ideal. -/
