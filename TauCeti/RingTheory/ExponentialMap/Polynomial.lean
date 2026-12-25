@@ -81,6 +81,7 @@ theorem apply_eq_aeval (φ : ExponentialMap R R[X]) (g : R[X]) : φ g = aeval (�
   rw [aeval_algHom_apply, aeval_X_left_apply]
 
 /-- An exponential map on `R[X]` over `R` is determined by the image of the variable. -/
+@[ext high]
 theorem ext_X {φ ψ : ExponentialMap R R[X]} (h : φ X = ψ X) : φ = ψ :=
   ext fun g ↦ by rw [apply_eq_aeval, h, ← apply_eq_aeval]
 
@@ -276,7 +277,7 @@ theorem apply_X_eq : φ X = C X + ((φ X).map constantCoeff).map C := by
     exact eq_C_of_natDegree_eq_zero (φ.natDegree_coeff_X hn)
 
 /-- Over a reduced ring, the value `f(t)` of `φ x` at `x = 0` is an additive polynomial. -/
-theorem aeval_map_constantCoeff_apply_X :
+theorem aeval_C_X_add_Y_map_constantCoeff_apply_X :
     aeval (C X + Y : R[X][Y]) ((φ X).map constantCoeff) =
       C ((φ X).map constantCoeff) + ((φ X).map constantCoeff).map C := by
   refine aeval_C_X_add_Y_eq_iff.2 ⟨by simp, fun a b ha hb ↦ ?_⟩
@@ -289,7 +290,7 @@ theorem aeval_map_constantCoeff_apply_X :
 /-- **Every exponential map on `R[X]` over a reduced ring `R` is `x ↦ x + f(t)` for an additive
 `f`**, namely for the value `f(t)` of `φ x` at `x = 0`. -/
 theorem ofAdditive_map_constantCoeff :
-    ofAdditive ((φ X).map constantCoeff) φ.aeval_map_constantCoeff_apply_X = φ :=
+    ofAdditive ((φ X).map constantCoeff) φ.aeval_C_X_add_Y_map_constantCoeff_apply_X = φ :=
   ext_X (by rw [ofAdditive_X, ← apply_X_eq])
 
 variable (R) in
@@ -297,7 +298,7 @@ variable (R) in
 reduced: `φ` corresponds to the value of `φ x` at `x = 0`, and `f` to `x ↦ x + f(t)`. -/
 noncomputable def equivAdditivePolynomial :
     ExponentialMap R R[X] ≃ {f : R[X] // aeval (C X + Y : R[X][Y]) f = C f + f.map C} where
-  toFun φ := ⟨(φ X).map constantCoeff, φ.aeval_map_constantCoeff_apply_X⟩
+  toFun φ := ⟨(φ X).map constantCoeff, φ.aeval_C_X_add_Y_map_constantCoeff_apply_X⟩
   invFun f := ofAdditive f.val f.property
   left_inv φ := φ.ofAdditive_map_constantCoeff
   right_inv f := Subtype.ext (map_constantCoeff_ofAdditive_X f.val f.property)
@@ -317,14 +318,15 @@ theorem equivAdditivePolynomial_symm_apply
 exponential map on `R[X]` over `R` is of the form `x ↦ x + c t`. -/
 theorem exists_apply_X_eq_of_hasUniqueDiv [HasUniqueDiv R] : ∃ c : R, φ X = C X + C (C c) * Y := by
   refine ⟨((φ X).map constantCoeff).coeff 1, ?_⟩
-  rw [φ.apply_X_eq, aeval_C_X_add_Y_eq_iff_eq_C_mul_X.1 φ.aeval_map_constantCoeff_apply_X]
+  rw [φ.apply_X_eq, aeval_C_X_add_Y_eq_iff_eq_C_mul_X.1 φ.aeval_C_X_add_Y_map_constantCoeff_apply_X]
   simp
 
 /-- Over a reduced ring in which a prime `p` is zero, every exponential map on `R[X]` over `R` is
 of the form `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`. -/
 theorem exists_apply_X_eq_of_prime (p : ℕ) [Fact p.Prime] (hp : (p : R) = 0) :
     ∃ f ∈ Submodule.span R (Set.range fun i ↦ (X : R[X]) ^ p ^ i), φ X = C X + f.map C :=
-  ⟨_, (aeval_C_X_add_Y_eq_iff_mem_span p hp).1 φ.aeval_map_constantCoeff_apply_X, φ.apply_X_eq⟩
+  ⟨_, (aeval_C_X_add_Y_eq_iff_mem_span p hp).1 φ.aeval_C_X_add_Y_map_constantCoeff_apply_X,
+    φ.apply_X_eq⟩
 
 end Classification
 
