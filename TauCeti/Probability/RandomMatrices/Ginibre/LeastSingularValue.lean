@@ -8,10 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.RowMajor
-import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Matrix.RowMajor.L2OpNorm
 import TauCeti.Probability.Distributions.Chi.Gaussian
-import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
 
 /-!
@@ -29,9 +26,6 @@ and `s_min` is `LinearMap.minimalStretch`, the last of the `n` singular values.
 
 ## Main results
 
-* `TauCeti.Probability.integrable_minimalStretch_toMatrix`: the smallest singular value of
-  a real or complex matrix is integrable for every Gaussian law of the matrix, of any mean and
-  covariance.
 * `TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch`:
   `E ‖h‖ - E ‖g‖ ≤ E s_min(G)`, for all `m` and all `n ≥ 1`.
 * `TauCeti.Probability.sqrt_sub_sqrt_le_integral_minimalStretch`: `√m - √n ≤ E s_min(G)`, and
@@ -62,18 +56,6 @@ open EuclideanSpace MeasureTheory Metric ProbabilityTheory
 namespace TauCeti.Probability
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-
-open scoped Matrix.Norms.L2Operator in
-/-- The smallest singular value of a real or complex matrix with jointly Gaussian entries, of any
-mean and covariance, is integrable. -/
-theorem integrable_minimalStretch_toMatrix {𝕜 : Type*} [RCLike 𝕜]
-    {μ : Measure (EuclideanSpace 𝕜 (m × n))} [IsGaussian μ] :
-    Integrable (fun x ↦ (toMatrix x).toEuclideanLin.minimalStretch) μ := by
-  have hiso := Matrix.isometry_toEuclideanLin_trans_toContinuousLinearMap (𝕜 := 𝕜) (m := m) (n := n)
-  simpa only [Function.comp_def, LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap] using
-    IsGaussian.integrable_of_lipschitzWith (μ := μ)
-      ((LinearMap.lipschitzWith_minimalStretch.comp hiso.lipschitzWith).comp
-        lipschitzWith_toMatrix_l2_opNorm)
 
 /-- **Smallest singular value of a Gaussian matrix**, Gaussian-mean form (Davidson–Szarek, proof of
 Theorem II.13). For `n ≥ 1`, every `m` and an `m × n` matrix `G` with independent standard Gaussian

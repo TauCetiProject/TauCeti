@@ -45,7 +45,8 @@ unit vectors therefore assume `Nontrivial E`.
 * `LinearMap.minimalStretch_le_norm`, `LinearMap.minimalStretch_eq_norm_iff`: `ℓ(A) ≤ ‖A‖`, with
   equality if and only if `A = 0` or `A` is conformal.
 * `LinearMap.minimalStretch_pos_iff`: `0 < ℓ(A)` if and only if `A` is injective;
-  `LinearMap.minimalStretch_eq_zero_of_not_injective`: `ℓ(A) = 0` when `A` is not injective.
+  `LinearMap.minimalStretch_eq_zero_of_not_injective`: `ℓ(A) = 0` when `A` is not injective;
+  `LinearMap.minimalStretch_eq_zero_of_finrank_lt`: `ℓ(A) = 0` when `dim F < dim E`.
 * `LinearMap.minimalStretch_mul_norm_symm`: `ℓ(A) ‖A⁻¹‖ = 1` for a linear equivalence `A`.
 * `LinearMap.minimalStretch_mul_le_minimalStretch_comp`: `ℓ(B) ℓ(A) ≤ ℓ(B ∘ A)`.
 * `LinearMap.minimalStretch_pow_le_normDet`: `ℓ(A)ⁿ ≤ normDet(A)`; the upper bound
@@ -194,6 +195,11 @@ theorem minimalStretch_eq_zero_of_not_injective (A : E →ₗ[𝕜] F)
     (h : ¬ Function.Injective A) : A.minimalStretch = 0 := by
   nontriviality E
   exact le_antisymm (not_lt.1 (mt A.minimalStretch_pos_iff.1 h)) A.minimalStretch_nonneg
+
+/-- A linear map into a space of smaller dimension has minimal stretch `0`. -/
+theorem minimalStretch_eq_zero_of_finrank_lt (A : E →ₗ[𝕜] F) (h : finrank 𝕜 F < finrank 𝕜 E) :
+    A.minimalStretch = 0 :=
+  A.minimalStretch_eq_zero_of_not_injective fun hA ↦ (finrank_le_finrank_of_injective hA).not_gt h
 
 /-- On a nonzero space, the minimal stretch of a linear equivalence is the reciprocal of the
 operator norm of its inverse: `ℓ(A) ‖A⁻¹‖ = 1`. -/

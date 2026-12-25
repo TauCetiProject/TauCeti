@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.LeastSingularValue
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.RowMajor.MinimalStretch
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
@@ -72,10 +73,8 @@ example [IsEmpty n] [Nonempty m] :
 
 /-- A real or complex matrix with fewer rows than columns has smallest singular value `0`. -/
 example {𝕜 : Type*} [RCLike 𝕜] [DecidableEq n] (h : Fintype.card m < Fintype.card n)
-    (A : Matrix m n 𝕜) : A.toEuclideanLin.minimalStretch = 0 := by
-  rw [LinearMap.minimalStretch_def, finrank_euclideanSpace]
-  exact LinearMap.singularValues_of_finrank_le_right _
-    (by simpa using Nat.le_sub_one_of_lt h)
+    (A : Matrix m n 𝕜) : A.toEuclideanLin.minimalStretch = 0 :=
+  A.toEuclideanLin.minimalStretch_eq_zero_of_finrank_lt (by simpa using h)
 
 open scoped Matrix.Norms.L2Operator in
 /-- For an `n × n` Gaussian matrix, `E s_min(G) ≤ E ‖G‖ ≤ 2√n`. -/
@@ -83,8 +82,9 @@ example [DecidableEq n] :
     ∫ x, (toMatrix x).toEuclideanLin.minimalStretch ∂stdGaussian (EuclideanSpace ℝ (n × n)) ≤
         ∫ x, ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (n × n)) ∧
       ∫ x, ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (n × n)) ≤ 2 * √(Fintype.card n) := by
-  refine ⟨integral_mono integrable_minimalStretch_toMatrix integrable_l2_opNorm_toMatrix
-    fun x ↦ ?_, integral_l2_opNorm_toMatrix_le.trans_eq (two_mul _).symm⟩
+  refine ⟨integral_mono IsGaussian.integrable_fun_id.minimalStretch_toMatrix
+    integrable_l2_opNorm_toMatrix fun x ↦ ?_,
+    integral_l2_opNorm_toMatrix_le.trans_eq (two_mul _).symm⟩
   rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
   exact LinearMap.minimalStretch_le_norm _
 
