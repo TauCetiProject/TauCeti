@@ -44,13 +44,13 @@ the multiplicity `m_λ` of a restricted root `λ` is the number of roots of `ℂ
 `λ`.
 
 The proof identifies `A ⊗ 𝔤_μ` with the joint eigenspace in `A ⊗[K] L` of the operators
-`ad (1 ⊗ X)`, `X ∈ 𝔞`, by testing both coordinatewise in a basis of `A` over `K`. This joint
-eigenspace is stable under
-`H.baseChange A`, which is abelian, so it is the sum of its intersections with the root spaces.
-On the root space of `α` the operator `ad (1 ⊗ X)` is multiplication by `α (1 ⊗ X)`
-(`LieAlgebra.IsKilling.lie_eq_smul_of_mem_rootSpace`), so that intersection is the whole root space
-or zero according as `α` restricts to `μ` or not. Root spaces of nonzero roots are lines
-(`LieAlgebra.IsKilling.finrank_rootSpace_eq_one`).
+`ad (1 ⊗ X)`, `X ∈ 𝔞`: `𝔤_μ` is the common kernel of the operators `ad X - μ(X)`, and tensoring
+with `A` preserves common kernels (`TensorProduct.forall_lTensor_eq_zero_iff_mem_range`). This
+joint eigenspace is stable under `H.baseChange A`, which is abelian, so it is the sum of its
+intersections with the root spaces. On the root space of `α` the operator `ad (1 ⊗ X)` is
+multiplication by `α (1 ⊗ X)` (`LieSubalgebra.lie_one_tmul_eq_smul_of_mem_rootSpace`), so that
+intersection is the whole root space or zero according as `α` restricts to `μ` or not. Root
+spaces of nonzero roots are lines (`LieAlgebra.IsKilling.finrank_rootSpace_eq_one`).
 
 ## Main results
 
@@ -63,8 +63,8 @@ or zero according as `α` restricts to `μ` or not. Root spaces of nonzero roots
 * `Submodule.restrictedRootSpace_ne_bot_iff`: `𝔤_μ ≠ 0` exactly when some root restricts to `μ`.
 * `Submodule.exists_restrictedRootSpace_ne_bot_forall_apply_eq`: if the restricted root spaces span
   `L`, every root restricts to some `μ` with `𝔤_μ ≠ 0`.
-* `LieEquiv.IsCartanInvolution.exists_forall_apply_includeRightBaseChange_eq`: for a Cartan
-  involution, every root of `ℂ ⊗ H` restricts to `0` or to a restricted root of `𝔞`.
+* `LieEquiv.IsCartanInvolution.exists_eq_zero_or_mem_restrictedRoots_forall_apply_eq`: for a
+  Cartan involution, every root of `ℂ ⊗ H` restricts to `0` or to a restricted root of `𝔞`.
 
 ## References
 
@@ -80,33 +80,28 @@ namespace Submodule
 section CommRing
 
 variable {R L : Type*} (A : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A]
-  [Algebra R A] [Module.Free R A] {𝔞 : Submodule R L}
+  [Algebra R A] [Module.Projective R A] {𝔞 : Submodule R L}
 
 /-- **Extension of scalars of a restricted root space.** For a subspace `𝔞` of a Lie algebra `L`
-over `R`, a free `R`-algebra `A` and `μ ∈ 𝔞*`, the extension of scalars `A ⊗ 𝔤_μ` of the restricted
-root space is the joint eigenspace in `A ⊗[R] L` of the operators `ad (1 ⊗ X)`, `X ∈ 𝔞`, with
-eigenvalues `μ(X)`. -/
+over `R`, an `R`-algebra `A` projective as an `R`-module and `μ ∈ 𝔞*`, the extension of scalars
+`A ⊗ 𝔤_μ` of the restricted root space is the joint eigenspace in `A ⊗[R] L` of the operators
+`ad (1 ⊗ X)`, `X ∈ 𝔞`, with eigenvalues `μ(X)`. -/
 theorem mem_baseChange_restrictedRootSpace_iff {μ : Dual R 𝔞} {z : A ⊗[R] L} :
     z ∈ (𝔞.restrictedRootSpace μ).baseChange A ↔
       ∀ X : 𝔞, ⁅(1 : A) ⊗ₜ[R] (X : L), z⁆ = algebraMap R A (μ X) • z := by
-  classical
-  let b := Module.Free.chooseBasis R A
   -- `⁅1 ⊗ X, z⁆ - μ(X) z` is the extension of scalars of `ad X - μ(X)` applied to `z`.
-  have key (X : 𝔞) : ⁅(1 : A) ⊗ₜ[R] (X : L), z⁆ - algebraMap R A (μ X) • z =
-      (ad R L (X : L) - μ X • LinearMap.id).lTensor A z := by
+  have key (X : 𝔞) : (ad R L (X : L) - μ X • 1).lTensor A z =
+      ⁅(1 : A) ⊗ₜ[R] (X : L), z⁆ - algebraMap R A (μ X) • z := by
     have hX : (ad R L (X : L)).lTensor A z = ⁅(1 : A) ⊗ₜ[R] (X : L), z⁆ := by
       induction z using TensorProduct.inductionOn with
       | tmul a x => simp [LieAlgebra.ExtendScalars.bracket_tmul]
       | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
-    rw [LinearMap.lTensor_sub, LinearMap.lTensor_smul, LinearMap.lTensor_id, LinearMap.sub_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, algebraMap_smul, hX]
-  -- Test both conditions coordinatewise in a basis of `A` over `R`.
-  rw [baseChange, LinearMap.mem_range]
-  simp only [LinearMap.baseChange_eq_lTensor]
-  rw [← LinearMap.mem_range, b.mem_range_lTensor_subtype_iff]
-  simp_rw [← sub_eq_zero (a := ⁅_, z⁆), key, b.lTensor_eq_zero_iff_forall_equivFinsuppOfBasisLeft,
-    mem_restrictedRootSpace]
-  simp [sub_eq_zero, forall_comm (α := Module.Free.ChooseBasisIndex R A)]
+    simp [hX, Module.End.one_eq_id]
+  -- `𝔤_μ` is the common kernel of the `ad X - μ(X)`, and `A ⊗ -` preserves common kernels.
+  simp_rw [← sub_eq_zero (a := ⁅_, z⁆), ← key]
+  simp_rw [forall_lTensor_eq_zero_iff_mem_range, restrictedRootSpace_eq_iInf,
+    Module.End.eigenspace_def]
+  simp only [baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor]
 
 end CommRing
 
@@ -115,16 +110,6 @@ section Cartan
 variable {K L : Type*} (A : Type*) [Field K] [Field A] [Algebra K A] [PerfectField A] [LieRing L]
   [LieAlgebra K L] [IsKilling K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
   [IsTriangularizable A (H.baseChange A) (A ⊗[K] L)] {𝔞 : Submodule K L}
-
-/-- On the root space of `α`, the operator `ad (1 ⊗ X)`, `X ∈ 𝔞 ⊆ H`, is multiplication by
-`α (1 ⊗ X)`. -/
-private theorem lie_tmul_eq_smul_of_mem_rootSpace (h𝔞 : 𝔞 ≤ H.toSubmodule)
-    {α : H.baseChange A → A} {x : A ⊗[K] L} (hx : x ∈ rootSpace (H.baseChange A) α) (X : 𝔞) :
-    ⁅(1 : A) ⊗ₜ[K] (X : L), x⁆ = α (H.includeRightBaseChange A ⟨X, h𝔞 X.property⟩) • x := by
-  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
-  have : IsKilling A (A ⊗[K] L) := (TauCeti.isKilling_baseChange_iff K A L).mpr inferInstance
-  rw [← IsKilling.lie_eq_smul_of_mem_rootSpace hx, LieSubalgebra.coe_bracket_of_module,
-    LieSubalgebra.coe_includeRightBaseChange_apply]
 
 /-- **`A ⊗ 𝔤_μ` is the sum of the root spaces of the roots restricting to `μ`.** Let `H` be a
 Cartan subalgebra of a finite-dimensional Lie algebra `L` with nondegenerate Killing form over a
@@ -143,7 +128,7 @@ theorem baseChange_restrictedRootSpace_eq_iSup_rootSpace (h𝔞 : 𝔞 ≤ H.toS
   refine le_antisymm ?_ (iSup₂_le fun α hα x hx ↦
     (mem_baseChange_restrictedRootSpace_iff A).mpr fun X ↦ ?_)
   swap
-  · rw [lie_tmul_eq_smul_of_mem_rootSpace A H h𝔞 hx X, hα X]
+  · rw [LieSubalgebra.lie_one_tmul_eq_smul_of_mem_rootSpace A H hx ⟨X, h𝔞 X.property⟩, hα X]
   -- `A ⊗ 𝔤_μ` is stable under the abelian `H.baseChange A`, so it is the sum of its intersections
   -- with the root spaces.
   let V : LieSubmodule A (H.baseChange A) (A ⊗[K] L) :=
@@ -172,7 +157,7 @@ theorem baseChange_restrictedRootSpace_eq_iSup_rootSpace (h𝔞 : 𝔞 ≤ H.toS
     by_contra hx0
     refine hX (smul_left_injective A hx0 ?_)
     dsimp only
-    rw [← lie_tmul_eq_smul_of_mem_rootSpace A H h𝔞 hxχ X]
+    rw [← LieSubalgebra.lie_one_tmul_eq_smul_of_mem_rootSpace A H hxχ ⟨X, h𝔞 X.property⟩]
     exact (mem_baseChange_restrictedRootSpace_iff A).mp hxV X
   rw [hx0]
   exact zero_mem _
@@ -218,7 +203,7 @@ theorem finrank_restrictedRootSpace_eq_card [CharZero K] (h𝔞 : 𝔞 ≤ H.toS
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   -- A root restricting to `μ ≠ 0` is nonzero, so its root space is a line.
   have hα : α.val.IsNonZero := fun h ↦ hμ <| LinearMap.ext fun X ↦
-    (algebraMap K A).injective <| by simpa [← α.property X] using congrFun h _
+    (algebraMap K A).injective <| by simpa [← α.property X] using congrFun h.eq _
   rw [Function.comp_apply, LieSubmodule.finrank_toSubmodule,
     IsKilling.finrank_rootSpace_eq_one _ hα]
 
@@ -266,7 +251,7 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {
 a subspace of the `-1`-eigenspace `𝔭` of `θ`. Every root `α` of `ℂ ⊗ H` on `ℂ ⊗[ℝ] L` is real on
 `𝔞`: there is `μ ∈ 𝔞*` with `α (1 ⊗ X) = μ(X)` for all `X ∈ 𝔞`, and `μ` is `0` or a restricted
 root. -/
-theorem IsCartanInvolution.exists_forall_apply_includeRightBaseChange_eq
+theorem IsCartanInvolution.exists_eq_zero_or_mem_restrictedRoots_forall_apply_eq
     (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP) (H : LieSubalgebra ℝ L)
     [H.IsCartanSubalgebra] (h𝔞H : 𝔞 ≤ H.toSubmodule)
     (α : Weight ℂ (H.baseChange ℂ) (ℂ ⊗[ℝ] L)) :
