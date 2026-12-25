@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.IndexNormal
+import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.GroupTheory.Finiteness
@@ -69,16 +70,12 @@ namespace Subgroup
 index. -/]
 theorem finite_Ici {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
     (Set.Ici H).Finite := by
-  -- A subgroup that contains `H` is the preimage of its image in the finite set `G ⧸ H`.
-  have h (K : Subgroup G) (hK : H ≤ K) (g : G) :
-      (g : G ⧸ H) ∈ (QuotientGroup.mk '' K : Set (G ⧸ H)) ↔ g ∈ K := by
-    rw [← Set.mem_preimage, QuotientGroup.preimage_image_mk]
-    simp [K.mul_mem_cancel_right (hK (SetLike.coe_mem _))]
-  refine .of_finite_image (f := fun K : Subgroup G ↦ (QuotientGroup.mk '' K : Set (G ⧸ H)))
-    (Set.toFinite _) fun K hK L hL hKL ↦ ?_
-  ext g
-  rw [← h K hK, ← h L hL]
-  exact Set.ext_iff.1 hKL g
+  -- The subgroups that contain `H` correspond to the blocks of the finite set `G ⧸ H` that contain
+  -- the coset `H`.
+  have : Finite (Set.Ici (MulAction.stabilizer G ((1 : G) : G ⧸ H))) :=
+    .of_equiv _ (MulAction.block_stabilizerOrderIso G ((1 : G) : G ⧸ H)).toEquiv
+  rw [MulAction.stabilizer_quotient] at this
+  exact Set.toFinite _
 
 section Finiteness
 

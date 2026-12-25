@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Filtration
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.End.ReduceModIdeal
 
@@ -19,7 +18,7 @@ If `T ^ n = 1`, the geometric sum of `T` annihilates the image of `T - 1`. When 
 identity modulo an ideal `I`, `n - (1 + T + ⋯ + T ^ (n - 1))` raises the `I`-adic filtration.
 On the image of `T - 1` this endomorphism is multiplication by `n`, so if `n` is invertible,
 the image belongs to every step of the filtration. Consequently a linear map to an adically
-separated module is invariant under `T`, and on a quotient `M / IᵐM` such a `T` is the identity.
+separated module is invariant under `T`.
 
 ## References
 
@@ -68,17 +67,6 @@ theorem sub_mem_pow_smul_top_of_pow_eq_one (I : Ideal R) (T : Module.End R M) {n
     have hmem := hmap (Submodule.mem_map_of_mem hk)
     rw [hDy] at hmem
     exact (Submodule.smul_mem_iff_of_isUnit _ hn).mp hmem
-
-/-- An endomorphism of `M / IᵐM` of invertible period that is the identity modulo `I` is the
-identity. -/
-theorem eq_one_of_pow_eq_one_of_sub_mem_smul_top (I : Ideal R) {m n : ℕ}
-    {T : Module.End R (M ⧸ (I ^ m • ⊤ : Submodule R M))} (hn : IsUnit (n : R)) (hper : T ^ n = 1)
-    (hmod : ∀ x, T x - x ∈ I • (⊤ : Submodule R (M ⧸ (I ^ m • ⊤ : Submodule R M)))) : T = 1 := by
-  have h : I ^ m • (⊤ : Submodule R (M ⧸ (I ^ m • ⊤ : Submodule R M))) ≤ ⊥ :=
-    Submodule.smul_le.2 fun r hr x _ ↦ by
-      simpa using Module.isTorsionBySet_quotient_ideal_smul M (I ^ m) (x := x) (a := ⟨r, hr⟩)
-  refine LinearMap.ext fun x ↦ sub_eq_zero.1 ?_
-  simpa using h (by simpa using sub_mem_pow_smul_top_of_pow_eq_one I T hn hper hmod x m)
 
 /-- A linear map to an `I`-adically separated module is invariant under an endomorphism of
 invertible period that is the identity modulo `I`. -/

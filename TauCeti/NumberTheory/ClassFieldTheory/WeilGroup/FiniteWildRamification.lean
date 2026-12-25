@@ -71,10 +71,10 @@ variable {R Q H A : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRing R
   {β : Q →* MulAut (WithConv (H →ₐ[R] A))} {η : WeilGroup K →* Q} {c : CrossedCocycle (β.comp η)}
 
 /-- **Langlands parameters have finite wild ramification.** Let the residue characteristic of `K` be
-invertible in the noetherian `I`-adic ring `R`. For a crossed cocycle `c` of `W_K` with values in
-the `A`-points of a Hopf algebra `H` of finite type over `R`, for an action through a homomorphism
-`η` with open kernel, the wild cutoff is open in wild inertia exactly when `x ↦ c x h` is
-FG-continuous on wild inertia for each `h : H`. -/
+invertible in the noetherian `I`-adic ring `R` with `I` in the Jacobson radical. For a crossed
+cocycle `c` of `W_K` with values in the `A`-points of a Hopf algebra `H` of finite type over `R`,
+for an action through a homomorphism `η` with open kernel, the wild cutoff is open in wild inertia
+exactly when `x ↦ c x h` is FG-continuous on wild inertia for each `h : H`. -/
 theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgContinuous
     (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) (hp : IsUnit (ringChar 𝓀[K] : R))
     (hη : IsOpen (η.ker : Set (WeilGroup K))) :
@@ -87,9 +87,11 @@ theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgCont
     (isCompact_comap_wildInertiaSubgroup K) (hasUnitProOrder_comap_wildInertiaSubgroup K hp)
     (by simpa [Subgroup.coe_subgroupOf] using hη.preimage continuous_subtypeVal)
 
-/-- A Langlands parameter, that is, a crossed cocycle of `W_K` with values in the points of a Hopf
-algebra of finite type, takes finitely many values on wild inertia if it is continuous there and the
-residue characteristic is invertible in the coefficient ring. -/
+/-- Let the residue characteristic of `K` be invertible in the noetherian `I`-adic ring `R` with `I`
+in the Jacobson radical. Let `c` be a crossed cocycle of `W_K` with values in the `A`-points of a
+Hopf algebra `H` of finite type over `R`, for an action through a homomorphism `η` with open kernel.
+If `x ↦ c x h` is FG-continuous on wild inertia for each `h : H`, then `c` takes finitely many
+values on wild inertia. -/
 theorem finite_image_comap_wildInertiaSubgroup_of_forall_fgContinuous (hI : IsAdic I)
     (hIj : I ≤ Ring.jacobson R) (hp : IsUnit (ringChar 𝓀[K] : R))
     (hη : IsOpen (η.ker : Set (WeilGroup K)))

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.GroupTheory.Index.Bounded
 import TauCeti.RepresentationTheory.RestrictScalars
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.Filtration.FinitePeriod
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 
@@ -31,7 +32,7 @@ is as follows. An FG-continuous orbit spans a finitely generated `R`-module `V` 
 `I`-adically continuously. Let `N` be the kernel of the action on `V / IV`. If `x ∈ N`, then `x`
 acts on `V / IⁿV` with finite period dividing the index of an open normal subgroup, so invertible in
 `R`. An endomorphism of `V / IⁿV` of invertible period that is the identity modulo `I` is the
-identity (`Module.End.eq_one_of_pow_eq_one_of_sub_mem_smul_top`). So `N` acts trivially on `V`, and
+identity (`Module.End.comp_eq_of_pow_eq_one_of_sub_mem_smul_top`). So `N` acts trivially on `V`, and
 `N` is open.
 
 The hypothesis on the pro-order cannot be omitted: `ℤ_ℓ` acts continuously and faithfully on `ℤ_ℓ²`
@@ -81,12 +82,14 @@ theorem isSmooth_of_forall_isSmooth_quotientSMulTop [TopologicalSpace P] [IsHaus
     hP.isUnit_index_openNormalSubgroup ⟨⟨N n, (hρ n).isOpen_ker⟩, inferInstance⟩
   -- An element `x` of `N 1` lies in every `N n`: on `V / I ^ n V` it acts by an automorphism of
   -- period invertible in `R` that is the identity modulo `I`.
-  have hle (n : ℕ) : N 1 ≤ N n := fun x hx ↦
-    MonoidHom.mem_ker.2 <| Module.End.eq_one_of_pow_eq_one_of_sub_mem_smul_top I (hu n)
-      (by rw [← map_pow]; exact MonoidHom.mem_ker.1 ((N n).pow_index_mem x))
-      ((Submodule.mkQ_surjective _).forall.2 fun v ↦ by
-        have hv : ρ x v - v ∈ I • (⊤ : Submodule R V) := by simpa using hN.1 hx v
-        simpa using Submodule.smul_top_le_comap_smul_top I (Submodule.mkQ _) hv)
+  have hle (n : ℕ) : N 1 ≤ N n := fun x hx ↦ by
+    have := isAdicComplete_quotient_pow_smul_top I V n
+    simpa [N, MonoidHom.mem_ker, Module.End.one_eq_id] using
+      Module.End.comp_eq_of_pow_eq_one_of_sub_mem_smul_top I (ρ.quotientSMulTop (I ^ n) x) (hu n)
+        (by rw [← map_pow]; exact MonoidHom.mem_ker.1 ((N n).pow_index_mem x))
+        ((Submodule.mkQ_surjective _).forall.2 fun v ↦ by
+          have hv : ρ x v - v ∈ I • (⊤ : Submodule R V) := by simpa using hN.1 hx v
+          simpa using Submodule.smul_top_le_comap_smul_top I (Submodule.mkQ _) hv) .id
   refine ⟨fun v ↦ ?_⟩
   -- The stabilizer of `v` is the intersection of the open stabilizers `S n` of `v` modulo `I ^ n`.
   -- They contain `N 1`, which has finite index, so there are only finitely many of them.
@@ -151,8 +154,9 @@ theorem isSmooth_of_forall_fgContinuous (hI : IsAdic I) (hIj : I ≤ Ring.jacobs
   ext
   simp
 
-/-- For a compact group `P` of invertible pro-order, a representation is smooth exactly when all its
-orbit maps are FG-continuous. -/
+/-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let `P` be a compact
+group whose pro-order is invertible in `R`. A representation of `P` is smooth exactly when all its
+orbit maps are FG-continuous over `R`. -/
 theorem isSmooth_iff_forall_fgContinuous [SeparatelyContinuousMul P] [CompactSpace P]
     (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) (hP : HasUnitProOrder R P) :
     IsSmooth ρ ↔ ∀ m, FGContinuous R (ρ · m) :=

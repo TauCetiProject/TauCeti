@@ -80,8 +80,10 @@ variable {R P H V A : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRing
   [TopologicalSpace P] [Semiring H] [Bialgebra R H] [AddCommGroup V]
   [Module R V] [Comodule R H V] [CommRing A] [Algebra R A] {I : Ideal R}
 
-/-- A continuous homomorphism from a group `P`, whose pro-order is invertible in `R`, to the
-`A`-points of a bialgebra `H` acts smoothly on the scalar extension to `A` of every `H`-comodule. -/
+/-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, let `H` be an
+`R`-bialgebra, and let `P` be a group whose pro-order is invertible in `R`. A homomorphism `φ` from
+`P` to the `A`-points of `H` such that `x ↦ φ x h` is FG-continuous for each `h : H` acts smoothly
+on the scalar extension to `A` of every `H`-comodule. -/
 theorem isSmooth_pointsRepresentation_comp (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) {φ : P →* WithConv (H →ₐ[R] A)}
     (hφ : ∀ h, FGContinuous R fun x ↦ (φ x).ofConv h) :

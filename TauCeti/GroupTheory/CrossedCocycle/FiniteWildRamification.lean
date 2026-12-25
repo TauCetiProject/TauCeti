@@ -55,9 +55,10 @@ variable {R Γ Q H A : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRin
   {c : CrossedCocycle (β.comp η)} {P : Subgroup Γ}
 
 /-- **Finite wild ramification.** Let `c` be a crossed cocycle with values in the `A`-points of a
-Hopf algebra `H` of finite type over a noetherian `I`-adic ring `R`, for an action through `η`. Let
-`P` be a subgroup such that `P ⊓ ker η` is open in `P` and has invertible pro-order in `R`. If
-`x ↦ c x h` is FG-continuous on `P` for each `h : H`, then the wild cutoff of `c` is open in `P`.
+Hopf algebra `H` of finite type over a noetherian `I`-adic ring `R` with `I` in the Jacobson
+radical, for an action through `η`. Let `P` be a subgroup such that `P ⊓ ker η` is open in `P` and
+has invertible pro-order in `R`. If `x ↦ c x h` is FG-continuous on `P` for each `h : H`, then the
+wild cutoff of `c` is open in `P`.
 
 If `P` is compact with invertible pro-order, so is `P ⊓ ker η`
 (`TauCeti.HasUnitProOrder.of_isOpen`). -/
@@ -70,9 +71,11 @@ theorem isOpen_wildCutoff_subgroupOf_of_forall_fgContinuous (hI : IsAdic I)
     MonoidHom.isOpen_ker_of_forall_fgContinuous hI hIj hP fun h ↦ by
       simpa using (hc h).comp continuous_subtypeVal
 
-/-- For a compact subgroup `P` whose pro-order is invertible in `R`, such that `P ⊓ ker η` is open
-in `P`, the wild cutoff of a crossed cocycle is open in `P` exactly when the cocycle is continuous
-on `P`, that is, when `x ↦ c x h` is FG-continuous on `P` for each `h : H`. -/
+/-- Let `c` be a crossed cocycle with values in the `A`-points of a Hopf algebra `H` of finite type
+over a noetherian `I`-adic ring `R` with `I` in the Jacobson radical, for an action through `η`. Let
+`P` be a compact subgroup whose pro-order is invertible in `R`, such that `P ⊓ ker η` is open in
+`P`. The wild cutoff of `c` is open in `P` exactly when `c` is continuous on `P`, that is, when
+`x ↦ c x h` is FG-continuous on `P` for each `h : H`. -/
 theorem isOpen_wildCutoff_subgroupOf_iff_forall_fgContinuous [SeparatelyContinuousMul P]
     (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) (hPc : IsCompact (P : Set Γ))
     (hP : HasUnitProOrder R P) (hη : IsOpen (η.ker.subgroupOf P : Set P)) :
