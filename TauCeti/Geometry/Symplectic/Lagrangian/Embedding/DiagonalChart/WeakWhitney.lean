@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
-public import TauCeti.Geometry.Manifold.VectorBundle.SupportedSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.ContMDiffMap
 import TauCeti.Geometry.Diffeomorphism.Open
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
@@ -67,26 +67,6 @@ equal to the identity outside a compact set `K`
 diffeomorphism of the compact manifold `M` are diffeomorphisms
 (`Diffeomorph.isOpen_range_toContMDiffMap`), so the domains of the charts are open.
 
-**Fixed compact support.** The last part of the file extends both charts to a fixed compact
-support `K`: the diffeomorphisms fixing `Kᶜ` pointwise carry the weak Whitney topology of
-`TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport`, the supported sections into `T*M`
-are `Set.supportedSections` for the cotangent bundle, bundled as `Set.SupportedSection` with zero
-section `Set.zeroSupportedSection`, and the chart and its inverse are continuous near the identity
-and near the zero section (`Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
-`Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`). The inverse chart sends the zero
-supported section to the identity (`Diffeomorph.diagonalChartSymmFixing_zero`). The chart of a
-supported diffeomorphism takes values in `Set.SupportedSection` for the cotangent bundle and hence
-lies over the identity of `M` (`Set.supportedSection_proj`), agreeing eventually with
-`Diffeomorph.diagonalChart`
-(`Diffeomorph.eventually_diagonalChartFixing_val`, `Diffeomorph.diagonalChartFixing_val`,
-`Diffeomorph.diagonalChartFixing_eq_zero`), and the support-stage charts are inverse near the
-identity and near the zero section
-(`Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
-`Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`). The inverse chart also has
-the value and non-member lemmas `Diffeomorph.coe_diagonalChartSymmFixing` and
-`Diffeomorph.diagonalChartSymmFixing_eq_one`, and the chart sends the identity to the zero
-supported section (`Diffeomorph.diagonalChartFixing_one`).
-
 **Consequences.** For every `C^∞` map `k` close to the identity, the graph of `k` is the image of
 the graph of a one-form lying in any prescribed neighbourhood of the zero section
 (`Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_and_mem`). For a compact set `K`
@@ -121,6 +101,27 @@ the diffeomorphisms equal to the identity outside `K`
 (`ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact`). For compact `M` the continuity of
 the charts on their domains is the case `K = M`.
 
+**Fixed compact support.** For a manifold `M` that need not be compact, the last part of the file
+bundles both charts on a fixed compact support `K`: the diffeomorphisms fixing `Kᶜ` pointwise
+carry the weak Whitney topology of `TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport`,
+the supported sections into `T*M` are `Set.supportedSections` for the cotangent bundle, bundled as
+`Set.SupportedSection` with zero section `Set.zeroSupportedSection`, and the chart and its inverse
+are continuous near the identity and near the zero section
+(`Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
+`Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`). The inverse chart sends the zero
+supported section to the identity (`Diffeomorph.diagonalChartSymmFixing_zero`). The chart of a
+supported diffeomorphism takes values in `Set.SupportedSection` for the cotangent bundle and hence
+lies over the identity of `M` (`Set.supportedSection_proj`), agreeing eventually with
+`Diffeomorph.diagonalChart`
+(`Diffeomorph.eventually_coe_diagonalChartFixing`, `Diffeomorph.coe_diagonalChartFixing`,
+`Diffeomorph.diagonalChartFixing_eq_zero`), and the support-stage charts are inverse near the
+identity and near the zero section
+(`Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
+`Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`). The inverse chart also has
+the value and non-member lemmas `Diffeomorph.coe_diagonalChartSymmFixing` and
+`Diffeomorph.diagonalChartSymmFixing_eq_one`, and the chart sends the identity to the zero
+supported section (`Diffeomorph.diagonalChartFixing_one`).
+
 ## Main results
 
 * `Diffeomorph.eventually_continuousAt_diagonalChart`: the chart is continuous near the identity.
@@ -132,11 +133,12 @@ the charts on their domains is the case `K = M`.
   `s α` under `φ⁻¹` is the graph of a diffeomorphism.
 * `Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
   `Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`: with a fixed compact support
-  `K`, the charts on diffeomorphisms fixing `Kᶜ` and on supported sections into `T*M` are
-  continuous near the identity and near the zero section.
+  `K` and `M` not necessarily compact, the charts on diffeomorphisms fixing `Kᶜ` and on supported
+  sections into `T*M` are continuous near the identity and near the zero section.
 * `Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
   `Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`: with a fixed compact
-  support `K`, the support-stage charts are inverse near the identity and near the zero section.
+  support `K` and `M` not necessarily compact, the support-stage charts are inverse near the
+  identity and near the zero section.
 * `Diffeomorph.eventually_continuousWithinAt_diagonalChart_of_isCompact`,
   `Diffeomorph.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact`: for `M` not
   necessarily compact, the chart and its inverse are continuous on the maps supported in a compact
@@ -994,15 +996,6 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
 
 section SupportStage
 
-local notation "SupportedCotangentSection" K =>
-  Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K
-
-local notation "supportedCotangentSections" K =>
-  Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K
-
-local notation "zeroSupportedCotangentSection" K =>
-  Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- **The support-stage Weinstein chart on a fixed compact support.** A diffeomorphism of `M`
 fixing `Kᶜ` pointwise is read as a supported section `M → T*M`: its value is the diagonal chart
@@ -1012,17 +1005,19 @@ Only its values near the identity are meaningful
 (`eventually_continuousAt_diagonalChartFixing`). -/
 noncomputable def diagonalChartFixing (K : Set M)
     (k : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
-    SupportedCotangentSection K :=
-  Function.extend Subtype.val id (fun _ ↦ zeroSupportedCotangentSection K)
+    Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K :=
+  Function.extend Subtype.val id
+    (fun _ ↦ Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K)
     (φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- On a diffeomorphism whose diagonal chart is supported in `K`, the underlying map of the
 support-stage chart is the diagonal chart. -/
 @[simp]
-theorem diagonalChartFixing_val {K : Set M} {k : fixingSubgroup (I := I) (n := ∞) Kᶜ}
+theorem coe_diagonalChartFixing {K : Set M} {k : fixingSubgroup (I := I) (n := ∞) Kᶜ}
     (h : φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-      supportedCotangentSections K) :
+      Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) :
     (φ.diagonalChartFixing K k).val =
       φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap := by
   rw [diagonalChartFixing, Function.extend_val_apply h]
@@ -1034,8 +1029,10 @@ the zero supported section. -/
 @[simp]
 theorem diagonalChartFixing_eq_zero {K : Set M} {k : fixingSubgroup (I := I) (n := ∞) Kᶜ}
     (h : φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∉
-      supportedCotangentSections K) :
-    φ.diagonalChartFixing K k = zeroSupportedCotangentSection K := by
+      Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) :
+    φ.diagonalChartFixing K k =
+      Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
   rw [diagonalChartFixing, Function.extend_val_apply' h]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
@@ -1046,24 +1043,25 @@ theorem diagonalChartFixing_one
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (K : Set M) :
     φ.diagonalChartFixing K 1 =
-      zeroSupportedCotangentSection K := by
+      Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
   have h1 : ((1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) : M ≃ₘ⟮I, I⟯ M).toContMDiffMap =
       ContMDiffMap.id := by
     rw [Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
   have hmem : φ.diagonalChart
       ((1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-      supportedCotangentSections K := by
-    rw [h1, φ.diagonalChart_id hφ₀, ← Set.zeroSupportedSection_val]
-    exact (zeroSupportedCotangentSection K).property
+      Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
+    rw [h1, φ.diagonalChart_id hφ₀, ← Set.coe_zeroSupportedSection]
+    exact (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K).property
   apply Subtype.ext
-  rw [φ.diagonalChartFixing_val hmem, h1, φ.diagonalChart_id hφ₀, Set.zeroSupportedSection_val]
+  rw [φ.coe_diagonalChartFixing hmem, h1, φ.diagonalChart_id hφ₀, Set.coe_zeroSupportedSection]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- **The inverse support-stage chart.** A supported section `S : M → T*M` supported in `K` and
 near the zero section is read as a diffeomorphism fixing `Kᶜ` pointwise; only its values near the
 zero section are meaningful (`eventually_continuousAt_diagonalChartSymmFixing`). -/
 noncomputable def diagonalChartSymmFixing (K : Set M)
-    (S : SupportedCotangentSection K) :
+    (S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) :
     fixingSubgroup (I := I) (n := ∞) Kᶜ :=
   Function.extend Subtype.val id (fun _ ↦ (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ))
     (φ.diagonalChartSymm S.val)
@@ -1073,7 +1071,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 support-stage chart is the identity. -/
 @[simp]
 theorem diagonalChartSymmFixing_eq_one {K : Set M}
-    (S : SupportedCotangentSection K)
+    (S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K)
     (h : φ.diagonalChartSymm S.val ∉ fixingSubgroup (I := I) (n := ∞) Kᶜ) :
     φ.diagonalChartSymmFixing K S = 1 := by
   rw [diagonalChartSymmFixing, Function.extend_val_apply' h]
@@ -1083,7 +1081,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 of the inverse support-stage chart is the inverse diagonal chart. -/
 @[simp]
 theorem coe_diagonalChartSymmFixing {K : Set M}
-    (S : SupportedCotangentSection K)
+    (S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K)
     (h : φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ) :
     (φ.diagonalChartSymmFixing K S : M ≃ₘ⟮I, I⟯ M) =
       φ.diagonalChartSymm S.val := by
@@ -1097,11 +1095,17 @@ theorem diagonalChartSymmFixing_zero
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (K : Set M) :
-    φ.diagonalChartSymmFixing K (zeroSupportedCotangentSection K) = 1 := by
-  have hzero : φ.diagonalChartSymm (zeroSupportedCotangentSection K).val =
+    φ.diagonalChartSymmFixing K
+      (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) = 1 := by
+  have hzero : φ.diagonalChartSymm
+      (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K).val =
       Diffeomorph.refl I M ∞ := by
-    rw [Set.zeroSupportedSection_val, φ.diagonalChartSymm_zero hφ₀]
-  have hm : φ.diagonalChartSymm (zeroSupportedCotangentSection K).val ∈
+    rw [Set.coe_zeroSupportedSection, φ.diagonalChartSymm_zero hφ₀]
+  have hm : φ.diagonalChartSymm
+      (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K).val ∈
       fixingSubgroup (I := I) (n := ∞) Kᶜ := by
     rw [hzero, ← Diffeomorph.one_def]
     exact one_mem _
@@ -1110,15 +1114,17 @@ theorem diagonalChartSymmFixing_zero
 
 omit [CompactSpace M] in
 /-- Near the identity, the diagonal chart of a supported diffeomorphism is supported in `K`. -/
-private theorem eventually_mem_supportedCotangentSections_diagonalChart
+private theorem eventually_mem_supportedSections_diagonalChart
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set M} (hK : IsCompact K) :
     ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
       φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-        supportedCotangentSections K := by
+        Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
   refine eventually_nhds_one_fixingSubgroup_of_eventually (I := I) (n := ∞) (s := Kᶜ)
-    (P := fun m ↦ φ.diagonalChart m ∈ supportedCotangentSections K) ?_
+    (P := fun m ↦ φ.diagonalChart m ∈
+      Set.supportedSections I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) ?_
   filter_upwards [φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK]
     with k hk
   obtain ⟨_, _, hgr, hsupp⟩ := hk
@@ -1129,15 +1135,15 @@ omit [CompactSpace M] in
 /-- **The support-stage chart agrees eventually with the diagonal chart.** Near the identity, the
 diagonal chart of a supported diffeomorphism is supported, so the support-stage chart and the
 diagonal chart have the same underlying map. -/
-theorem eventually_diagonalChartFixing_val
+theorem eventually_coe_diagonalChartFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set M} (hK : IsCompact K) :
     ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
       (φ.diagonalChartFixing K k).val =
         φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap := by
-  filter_upwards [φ.eventually_mem_supportedCotangentSections_diagonalChart hφ₀ hK] with k hk
-  exact φ.diagonalChartFixing_val hk
+  filter_upwards [φ.eventually_mem_supportedSections_diagonalChart hφ₀ hK] with k hk
+  exact φ.coe_diagonalChartFixing hk
 
 omit [CompactSpace M] in
 /-- **The support-stage chart is continuous near the identity.** For a compact `K` and a chart
@@ -1160,8 +1166,8 @@ theorem eventually_continuousAt_diagonalChartFixing
   have hsupp : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
       ∀ᶠ k' : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 k,
         φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-          supportedCotangentSections K :=
-    (φ.eventually_mem_supportedCotangentSections_diagonalChart hφ₀ hK).eventually_nhds
+          Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K :=
+    (φ.eventually_mem_supportedSections_diagonalChart hφ₀ hK).eventually_nhds
   filter_upwards [hcont, hsupp] with k hk_cont hk_supp
   refine (Topology.IsInducing.subtypeVal.continuousAt_iff).2 ?_
   have heq : (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
@@ -1169,7 +1175,7 @@ theorem eventually_continuousAt_diagonalChartFixing
       (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
         φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) := by
     filter_upwards [hk_supp] with k' hk'
-    exact φ.diagonalChartFixing_val hk'
+    exact φ.coe_diagonalChartFixing hk'
   have hamb : ContinuousAt (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
       φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) k :=
     hk_cont.tendsto.comp (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) (s := Kᶜ) k)
@@ -1182,10 +1188,10 @@ theorem eventually_mem_fixingSubgroup_diagonalChartSymm
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set M} (hK : IsCompact K) :
-    ∀ᶠ S : SupportedCotangentSection K in
-      𝓝 (zeroSupportedCotangentSection K),
+    ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
       φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ := by
-  refine eventually_nhds_supportedSections_of_eventually (I := I) (K := K)
+  refine eventually_nhds_zeroSupportedSection_of_eventually (I := I) (K := K)
     (P := fun S ↦ φ.diagonalChartSymm S ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ) ?_
   filter_upwards [φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK]
     with S hS
@@ -1199,16 +1205,17 @@ theorem eventually_continuousAt_diagonalChartSymmFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set M} (hK : IsCompact K) :
-    ∀ᶠ S : SupportedCotangentSection K in
-      𝓝 (zeroSupportedCotangentSection K),
+    ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
       ContinuousAt (φ.diagonalChartSymmFixing K) S := by
-  have hcont' : ∀ᶠ S : SupportedCotangentSection K in
-      𝓝 (zeroSupportedCotangentSection K),
+  have hcont' : ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
       ContinuousWithinAt (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
         {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
           ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ)
             (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x} S.val := by
-    refine eventually_nhds_supportedSections_of_eventually ?_
+    refine eventually_nhds_zeroSupportedSection_of_eventually ?_
     exact φ.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact hφ₀ hK
   filter_upwards [hcont',
       (φ.eventually_mem_fixingSubgroup_diagonalChartSymm hφ₀ hK).eventually_nhds]
@@ -1216,15 +1223,18 @@ theorem eventually_continuousAt_diagonalChartSymmFixing
   rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).isInducing
     |>.continuousAt_iff]
   simp only [Function.comp_def]
-  have hEq : (fun T : SupportedCotangentSection K ↦
+  have hEq : (fun T : Set.SupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K ↦
       ((φ.diagonalChartSymmFixing K T : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
         M ≃ₘ⟮I, I⟯ M).toContMDiffMap) =ᶠ[𝓝 S]
-      (fun T : SupportedCotangentSection K ↦
+      (fun T : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K ↦
         (φ.diagonalChartSymm T.val).toContMDiffMap) := by
     filter_upwards [hS_fix] with T hT
     rw [φ.coe_diagonalChartSymmFixing (K := K) T hT]
-  have hcont_at_S : ContinuousAt (fun T : SupportedCotangentSection K ↦
-      (φ.diagonalChartSymm T.val).toContMDiffMap) S :=
+  have hcont_at_S : ContinuousAt
+      (fun T : Set.SupportedSection I (E →L[ℝ] ℝ) ∞
+          (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K ↦
+        (φ.diagonalChartSymm T.val).toContMDiffMap) S :=
     hS_cont.tendsto.comp
       (tendsto_nhdsWithin_iff.2
         ⟨continuousAt_subtypeVal,
@@ -1244,7 +1254,7 @@ theorem eventually_diagonalChartSymmFixing_diagonalChartFixing
         (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap :=
     eventually_nhds_one_fixingSubgroup_of_eventually (I := I) (n := ∞) (s := Kᶜ)
       (φ.eventually_diagonalChartSymm_diagonalChart_of_isCompact hφ₀ hK)
-  filter_upwards [hsymm, φ.eventually_diagonalChartFixing_val hφ₀ hK] with k hk hval
+  filter_upwards [hsymm, φ.eventually_coe_diagonalChartFixing hφ₀ hK] with k hk hval
   have hk' : φ.diagonalChartSymm (φ.diagonalChartFixing K k).val =
       (k : M ≃ₘ⟮I, I⟯ M) := by
     apply toContMDiffMap_injective
@@ -1265,11 +1275,12 @@ theorem eventually_diagonalChartFixing_diagonalChartSymmFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     {K : Set M} (hK : IsCompact K) :
-    ∀ᶠ S : SupportedCotangentSection K in
-      𝓝 (zeroSupportedCotangentSection K),
+    ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
       φ.diagonalChartFixing K (φ.diagonalChartSymmFixing K S) = S := by
-  have hround : ∀ᶠ S : SupportedCotangentSection K in
-      𝓝 (zeroSupportedCotangentSection K),
+  have hround : ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+      𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
       φ.diagonalChart (φ.diagonalChartSymm S.val).toContMDiffMap = S.val := by
     have h : ∀ᶠ S in 𝓝[{S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
         ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ)
@@ -1279,11 +1290,12 @@ theorem eventually_diagonalChartFixing_diagonalChartSymmFixing
         (∀ y, (S y).proj = y) →
           φ.diagonalChart (φ.diagonalChartSymm S).toContMDiffMap = S := by
       exact φ.eventually_diagonalChart_diagonalChartSymm_of_isCompact hφ₀ hK
-    have h' : ∀ᶠ S : SupportedCotangentSection K in
-        𝓝 (zeroSupportedCotangentSection K),
+    have h' : ∀ᶠ S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞
+        (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K in
+        𝓝 (Set.zeroSupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K),
         (∀ y, (S.val y).proj = y) →
           φ.diagonalChart (φ.diagonalChartSymm S.val).toContMDiffMap = S.val :=
-      eventually_nhds_supportedSections_of_eventually h
+      eventually_nhds_zeroSupportedSection_of_eventually h
     filter_upwards [h'] with S hS
     exact hS fun y ↦ Set.supportedSection_proj S y
   filter_upwards [φ.eventually_mem_fixingSubgroup_diagonalChartSymm hφ₀ hK, hround]
@@ -1294,10 +1306,10 @@ theorem eventually_diagonalChartFixing_diagonalChartSymmFixing
     (φ.coe_diagonalChartSymmFixing (K := K) S hfix).symm
   have hsupp : φ.diagonalChart ((φ.diagonalChartSymmFixing K S :
         fixingSubgroup (I := I) (n := ∞) Kᶜ) : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-      supportedCotangentSections K := by
+      Set.supportedSections I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
     rw [← hsymm, hround]
     exact S.property
-  rw [φ.diagonalChartFixing_val hsupp, ← hsymm]
+  rw [φ.coe_diagonalChartFixing hsupp, ← hsymm]
   exact hround
 
 end SupportStage
