@@ -11,9 +11,10 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Intertwiner
 /-!
 # Recognition of zero-inclusive triples in the special linear Lie algebra
 
-The dimensions of the steps of the weight filtration on the standard module determine a
-zero-inclusive triple in `sl(n, K)` up to inner conjugacy. The standard-module intertwiner is
-an invertible matrix, and its conjugation on trace-zero matrices is inner.
+Let `K` be an algebraically closed field of characteristic zero. The dimensions of the steps
+of the weight filtration on the standard module determine a zero-inclusive triple in `sl(n, K)`
+up to inner conjugacy. The standard-module intertwiner is an invertible matrix, and its
+conjugation on trace-zero matrices is inner.
 
 ## References
 
