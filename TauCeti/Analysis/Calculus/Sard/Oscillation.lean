@@ -12,10 +12,11 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 /-!
 # Null images of sets with a small oscillation modulus
 
-Let `E` and `F` be finite-dimensional real normed spaces of dimensions `m` and `d ≥ 1`. A bounded
+Let `E` and `F` be finite-dimensional real normed spaces of dimensions `m` and `d ≥ 1`. A
 subset `A` of `E` has null image under a map `f : E → F` if `f` has a uniform little-o modulus of
 order `r` on `A`, that is `‖f y - f x‖ = o(‖y - x‖ ^ r)` uniformly for `x, y ∈ A`, and `m ≤ r * d`.
-The proof partitions a containing ball into small Borel pieces, applies
+The proof writes `A` as a countable union of bounded sets, partitions a ball containing such a set
+into small Borel pieces, applies
 `HolderOnWith.hausdorffMeasure_image_le` on each, and lets the Hölder constant tend to zero. The
 Hausdorff measures `μH[m]` on `E` and `μH[d]` on `F` are additive Haar measures, which is where the
 dimensions enter. Neither the set nor its image needs to be measurable.
@@ -38,11 +39,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F]
   [MeasurableSpace F] [BorelSpace F]
 
-/-- A bounded subset of a finite-dimensional real normed space `E`, on which `f` has a uniform
+/-- A subset of a finite-dimensional real normed space `E`, on which `f` has a uniform
 little-o modulus of order `r`, has null image in a nontrivial finite-dimensional space `F` as soon
 as `finrank ℝ E ≤ r * finrank ℝ F`. The set need not be measurable. -/
 theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarMeasure]
-    {r : ℕ} {A : Set E} {f : E → F} (hA : Bornology.IsBounded A)
+    {r : ℕ} {A : Set E} {f : E → F}
     (hr : finrank ℝ E ≤ r * finrank ℝ F)
     (hosc : ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
       ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
@@ -52,6 +53,14 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
   rcases Nat.eq_zero_or_pos r with rfl | hr0
   · have : Subsingleton E := Module.finrank_zero_iff.mp (by simpa using hr)
     exact (Set.Subsingleton.image f (fun a _ b _ ↦ Subsingleton.elim a b)).measure_zero ν
+  -- Cutting `A` with the balls of integer radius reduces to a bounded set.
+  wlog hA : Bornology.IsBounded A generalizing A with hbdd
+  · have hU : A = ⋃ n : ℕ, A ∩ Metric.closedBall 0 n := by
+      rw [← inter_iUnion, Metric.iUnion_closedBall_nat, inter_univ]
+    rw [hU, image_iUnion, measure_iUnion_null_iff]
+    exact fun n ↦ hbdd (fun ε hε ↦ (hosc ε hε).imp fun δ hδ ↦
+      ⟨hδ.1, fun x hx y hy ↦ hδ.2 x hx.1 y hy.1⟩)
+      (Metric.isBounded_closedBall.subset inter_subset_right)
   apply Measure.absolutelyContinuous_isAddHaarMeasure ν (μH[finrank ℝ F] : Measure F)
   obtain ⟨R, -, hAR⟩ := hA.exists_pos_norm_le
   let B : Set E := Metric.closedBall 0 R
