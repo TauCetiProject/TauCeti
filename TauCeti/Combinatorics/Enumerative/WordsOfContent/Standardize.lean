@@ -67,9 +67,11 @@ theorem bijOn_standardize_wordsOfContent {M : Multiset α} (hM : M.card = n) :
   have hw {w : Fin n → α} (h : w ∈ wordsOfContent n (univ.val.map g)) :
       g ∘ Tuple.standardize w = w := by
     obtain ⟨τ, rfl⟩ := Function.exists_perm_of_map_univ_eq (mem_wordsOfContent.1 h)
-    have := Tuple.unique_monotone (f := g) (σ := τ * (Tuple.standardize (g ∘ τ))⁻¹) (τ := 1)
-      (Tuple.monotone_comp_standardize_inv (g ∘ τ)) hg
-    exact funext fun i ↦ by simpa using (congrFun this (Tuple.standardize (g ∘ τ) i)).symm
+    -- Sorting `g ∘ τ` gives back the weakly increasing word `g`.
+    have hsort : (g ∘ τ) ∘ ⇑(Tuple.standardize (g ∘ τ))⁻¹ = g := by
+      rw [Tuple.standardize_def, inv_inv, Tuple.comp_perm_comp_sort_eq_comp_sort,
+        Tuple.sort_eq_refl_iff_monotone.2 hg, Equiv.coe_refl, Function.comp_id]
+    rwa [Equiv.Perm.inv_def, Equiv.comp_symm_eq, eq_comm] at hsort
   refine ⟨fun w h ↦ ?_, fun w h w' h' heq ↦ ?_, fun σ hσ ↦ ⟨g ∘ σ, ?_, ?_⟩⟩
   · exact (standardize_comp_eq_self_iff_descentSet_subset hg).1 (by rw [hw h])
   · rw [← hw h, heq, hw h']

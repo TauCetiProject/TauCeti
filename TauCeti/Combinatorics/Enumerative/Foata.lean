@@ -198,6 +198,11 @@ theorem foata_perm (l : List α) : (foata l).Perm l := by
     rw [foata_append_singleton]
     exact (foataStep_perm _ a).trans (ih.append_right [a])
 
+/-- The Foata map does not change the multiset of letters of a word. -/
+@[simp]
+theorem coe_foata (l : List α) : (foata l : Multiset α) = l :=
+  Multiset.coe_eq_coe.2 (foata_perm l)
+
 @[simp]
 theorem length_foata (l : List α) : (foata l).length = l.length :=
   (foata_perm l).length_eq

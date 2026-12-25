@@ -59,8 +59,7 @@ variable {α : Type*} [LinearOrder α] {n : ℕ}
 /-- The Foata map rearranges the letters of a word. -/
 theorem foata_mem_wordsOfContent {w : Fin n → α} {M : Multiset α} :
     foata w ∈ wordsOfContent n M ↔ w ∈ wordsOfContent n M := by
-  rw [mem_wordsOfContent, mem_wordsOfContent, Fin.univ_val_map, Fin.univ_val_map, ofFn_foata,
-    Multiset.coe_eq_coe.2 (List.foata_perm _)]
+  simp
 
 /-- **The Foata map is a bijection of the words with given letters.** -/
 theorem bijOn_foata_wordsOfContent (n : ℕ) (M : Multiset α) :

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Nat.Choose.Multinomial
+public import TauCeti.Data.Multiset.Fintype
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.Data.Nat.Choose.Multinomial
 
@@ -77,7 +78,7 @@ theorem wordsOfContent_nonempty_iff : (wordsOfContent n M).Nonempty ↔ M.card =
 /-- Permuting the positions does not change the content of a word. -/
 theorem comp_perm_mem_wordsOfContent {w : Fin n → α} (σ : Equiv.Perm (Fin n)) :
     w ∘ σ ∈ wordsOfContent n M ↔ w ∈ wordsOfContent n M := by
-  rw [mem_wordsOfContent, mem_wordsOfContent, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  simp
 
 /-- The words of length `n` with a given content of size `n` are counted by the multinomial
 coefficient of the multiplicities of the letters. -/
