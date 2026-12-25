@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
+import TauCeti.Geometry.Lie.Exponential.Units.Basic
 
 /-!
 # The real part of a point of a torus and its polar decomposition
@@ -182,17 +183,16 @@ section Polar
 
 variable {q : ℝ}
 
-/-- The point `q ^ ν` of the torus over `ℂ` attached to a real cocharacter `ν`, with value
-`exp (log q · ν(x))` at a character `x`. For `q > 0` this is `q ^ ν(x)`
-(`TauCeti.DiagonalizableGroup.coe_realPoint_apply`). -/
+/-- The point `q ^ ν` of the torus over `ℂ` attached to a real cocharacter `ν`: the composite of `ν`
+with the one-parameter subgroup `r ↦ exp (r · log q)` of `ℂˣ`. For `q > 0` its value at a character
+`x` is `q ^ ν(x)` (`TauCeti.DiagonalizableGroup.coe_realPoint_apply`). -/
 noncomputable def realPoint (q : ℝ) (ν : Additive X →+ ℝ) : X →* ℂˣ :=
-  ((Complex.ofRealHom : ℝ →* ℂ).comp Real.expMonoidHom).toHomUnits.comp
-    (AddMonoidHom.toMultiplicativeRight (log q • ν))
+  (expUnitHom (log q : ℂ)).toMonoidHom.comp (AddMonoidHom.toMultiplicativeRight ν)
 
 @[simp]
 theorem coe_realPoint_apply (hq : 0 < q) (ν : Additive X →+ ℝ) (x : X) :
     (realPoint q ν x : ℂ) = ((q ^ ν (.ofMul x) : ℝ) : ℂ) := by
-  simp [realPoint, rpow_def_of_pos hq, Real.expMonoidHom]
+  simp [realPoint, coe_expUnitHom_complex, -expUnitHom_apply, rpow_def_of_pos hq, mul_comm]
 
 @[simp]
 theorem realPoint_zero (q : ℝ) : realPoint q (0 : Additive X →+ ℝ) = 1 := by
@@ -214,7 +214,7 @@ theorem realPoint_neg (q : ℝ) (ν : Additive X →+ ℝ) : realPoint q (-ν) =
 theorem realPoint_nsmul (q : ℝ) (n : ℕ) (ν : Additive X →+ ℝ) :
     realPoint q (n • ν) = realPoint q ν ^ n := by
   ext x
-  simp [realPoint, ← Complex.exp_natCast_mul, mul_left_comm]
+  simp [realPoint, -nsmul_eq_mul]
 
 /-- The point `q ^ ν` is natural in the character group. -/
 @[simp]
@@ -274,7 +274,7 @@ theorem realPart_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1) (ν : Additive X �
 theorem compactPart_realPoint (q : ℝ) (ν : Additive X →+ ℝ) :
     compactPart (realPoint q ν) = 1 := by
   ext x
-  simp [realPoint, Complex.norm_exp]
+  simp [realPoint, coe_expUnitHom_complex, -expUnitHom_apply, Complex.norm_exp]
 
 /-- The inclusion of the unit circle has real part `0`. By naturality, so has every point with
 values in the unit circle. -/
