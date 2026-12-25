@@ -52,6 +52,8 @@ Rado is an additional condition on the decorated graph associated with such a gr
 * `TauCeti.DecoratedGraph.Request.isRealizedBy_scale_iff`: a vertex realizes a request with
   rescaled incoming labels in a scaled graph exactly when it realizes the original request, up to
   a correspondingly rescaled unit, in the original graph.
+* `TauCeti.DecoratedGraph.Request.isRealizedBy_ofLabelTwoEq_scale_iff`: the same comparison solved
+  for an arbitrary request in the scaled graph.
 * `TauCeti.DecoratedGraph.IsRadoUpToScaling.isWeaklyRado`: a graph that is Rado up to scaling is
   weakly Rado.
 * `TauCeti.DecoratedGraph.not_isWeaklyRado_of_label_eq_zero`: a graph with a finite vertex into
@@ -197,12 +199,15 @@ theorem Request.scaleInc_congr {Φ : DecoratedGraph ℓ L V level} {S : Finset V
   funext s
   rw [h s s.property]
 
+/-- Rescaling the incoming labels of a request `r` by the trivial units leaves `r` unchanged. -/
 @[simp]
 theorem Request.scaleInc_one {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
     (r : Request Φ S) : r.scaleInc 1 = r := by
   cases r
   simp [scaleInc, ZMod.cast_one (pow_dvd_pow ℓ (min_le_left _ _))]
 
+/-- Rescaling the incoming labels of a request `r` by `δ` and then by `γ` is rescaling them by
+`γ * δ`. -/
 @[simp]
 theorem Request.scaleInc_scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
     (r : Request Φ S) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
@@ -231,6 +236,7 @@ def Request.ofLabelTwoEq {Φ Ψ : DecoratedGraph ℓ L V level} {S : Finset V} (
     rw [h]
     exact r.reciprocity h2 s
 
+/-- Transporting a request `r` along `rfl` leaves `r` unchanged. -/
 @[simp]
 theorem Request.ofLabelTwoEq_rfl {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
     (r : Request Φ S) : r.ofLabelTwoEq rfl = r :=
@@ -243,6 +249,15 @@ request. -/
 theorem Request.ofLabelTwoEq_ofLabelTwoEq {Φ Ψ Θ : DecoratedGraph ℓ L V level} {S : Finset V}
     (r : Request Φ S) (h : Ψ.labelTwo = Φ.labelTwo) (h' : Θ.labelTwo = Ψ.labelTwo) :
     (r.ofLabelTwoEq h).ofLabelTwoEq h' = r.ofLabelTwoEq (h'.trans h) :=
+  rfl
+
+/-- Rescaling the incoming labels of a request `r` by `γ` commutes with transporting `r` to a graph
+`Ψ` with the same labels out of `v_ℓ(2)`. -/
+@[simp]
+theorem Request.scaleInc_ofLabelTwoEq {Φ Ψ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) (h : Ψ.labelTwo = Φ.labelTwo)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
+    (r.ofLabelTwoEq h).scaleInc γ = (r.scaleInc γ).ofLabelTwoEq h :=
   rfl
 
 namespace Request
@@ -266,20 +281,25 @@ def restrict (r : Request Φ T) (h : S ⊆ T) : Request Φ S where
   cast_fromTwo_eq_one_iff := r.cast_fromTwo_eq_one_iff
   reciprocity h2 s := r.reciprocity h2 ⟨s, h s.property⟩
 
+/-- Restricting a request `r` along `Finset.Subset.rfl` leaves `r` unchanged. -/
 @[simp]
 theorem restrict_rfl (r : Request Φ S) : r.restrict Finset.Subset.rfl = r :=
   rfl
 
+/-- Restricting a request `r` from `U` to `T` and then to `S` is restricting it from `U` to `S`. -/
 @[simp]
 theorem restrict_restrict {U : Finset V} (r : Request Φ U) (hTU : T ⊆ U) (hST : S ⊆ T) :
     (r.restrict hTU).restrict hST = r.restrict (hST.trans hTU) :=
   rfl
 
+/-- Restricting a request `r` to a subset `S` commutes with rescaling its incoming labels by `γ`. -/
 @[simp]
 theorem restrict_scaleInc (r : Request Φ T) (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) (h : S ⊆ T) :
     (r.scaleInc γ).restrict h = (r.restrict h).scaleInc γ :=
   rfl
 
+/-- Restricting a request `r` to a subset `S` commutes with transporting it to a graph `Ψ` with the
+same labels out of `v_ℓ(2)`. -/
 @[simp]
 theorem restrict_ofLabelTwoEq {Ψ : DecoratedGraph ℓ L V level} (r : Request Φ T)
     (e : Ψ.labelTwo = Φ.labelTwo) (h : S ⊆ T) :
@@ -400,6 +420,30 @@ theorem Request.isRealizedBy_scale_iff {Φ : DecoratedGraph ℓ L V level} {S : 
     exact ⟨h.notMem, hl, scale_gen Φ γ ▸ h.cast_gen_eq,
       scale_labelOne Φ γ ▸ h.cast_labelOne_eq, scale_labelTwo Φ γ ▸ h.cast_labelTwo_eq,
       fun s ↦ (hout s).2 (h.cast_label_out_eq s), fun s ↦ (hinc s).2 (h.cast_label_inc_eq s)⟩
+
+/-- Equal requests `r` and `r'` have the same realizers. The units `γ` and `γ'` are compared by
+`HEq` because their types depend on the requests. -/
+theorem Request.isRealizedBy_congr {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    {r r' : Request Φ S} (h : r = r') {v : V}
+    {γ : (ZMod (ℓ ^ r.n))ˣ} {γ' : (ZMod (ℓ ^ r'.n))ˣ} (hγ : γ ≍ γ') :
+    r.IsRealizedBy v γ ↔ r'.IsRealizedBy v γ' := by
+  subst h
+  rw [eq_of_heq hγ]
+
+/-- A vertex `v` of the requested level realizes the request `r` in `Φ.scale γ`, up to `γ'`, exactly
+when it realizes in `Φ`, up to `γ_v⁻¹ γ'`, the request `r` with its incoming labels rescaled by
+`γ⁻¹`. This is
+`TauCeti.DecoratedGraph.Request.isRealizedBy_scale_iff` solved for the request in `Φ.scale γ`. -/
+theorem Request.isRealizedBy_ofLabelTwoEq_scale_iff {Φ : DecoratedGraph ℓ L V level}
+    {S : Finset V} (r : Request Φ S)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) {v : V} (hl : level v = r.n)
+    (γ' : (ZMod (ℓ ^ r.n))ˣ) :
+    (r.ofLabelTwoEq (Φ.scale_labelTwo γ)).IsRealizedBy v γ' ↔
+      (r.scaleInc γ⁻¹).IsRealizedBy v
+        (ZMod.unitsMap (pow_dvd_pow ℓ hl.ge) (γ v)⁻¹ * γ') := by
+  have h : r = (r.scaleInc γ⁻¹).scaleInc γ := by simp
+  exact (isRealizedBy_congr (congrArg (·.ofLabelTwoEq (Φ.scale_labelTwo γ)) h) HEq.rfl).trans
+    ((r.scaleInc γ⁻¹).isRealizedBy_scale_iff γ hl γ')
 
 /-- **A graph that is Rado up to scaling is weakly Rado** (one half of Koymans–Pagano,
 Propositions 2.5 and 3.7). If `Φ.scale γ` realizes a request with its incoming labels multiplied

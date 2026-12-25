@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.Rado
-import Mathlib.Data.ZMod.Units
 
 /-!
 # Weakly Rado decorated graphs are Rado up to scaling
@@ -47,33 +46,6 @@ namespace DecoratedGraph
 
 variable {ℓ : ℕ} [hℓ : Fact ℓ.Prime] {L : LogNormalization ℓ} {V : Type*} {level : V → ℕ}
   {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
-
-namespace Request
-
-/-! ### Realizing a request in a scaled graph -/
-
-/-- Equal requests have the same realizers. The two units are compared by `HEq` because their
-types depend on the requests. -/
-private theorem isRealizedBy_congr {r r' : Request Φ S} (h : r = r') {v : V}
-    {γ : (ZMod (ℓ ^ r.n))ˣ} {γ' : (ZMod (ℓ ^ r'.n))ˣ} (hγ : γ ≍ γ') :
-    r.IsRealizedBy v γ ↔ r'.IsRealizedBy v γ' := by
-  subst h
-  rw [eq_of_heq hγ]
-
-/-- A vertex `v` of the requested level realizes the request `r` in `Φ.scale γ`, up to `γ'`, exactly
-when it realizes in `Φ`, up to `γ_v⁻¹ γ'`, the request `r` with its incoming labels rescaled by
-`γ⁻¹`. This is
-`TauCeti.DecoratedGraph.Request.isRealizedBy_scale_iff` solved for the request in `Φ.scale γ`. -/
-private theorem isRealizedBy_ofLabelTwoEq_scale_iff (r : Request Φ S)
-    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) {v : V} (hl : level v = r.n) (γ' : (ZMod (ℓ ^ r.n))ˣ) :
-    (r.ofLabelTwoEq (Φ.scale_labelTwo γ)).IsRealizedBy v γ' ↔
-      (r.scaleInc γ⁻¹).IsRealizedBy v
-        (ZMod.unitsMap (pow_dvd_pow ℓ hl.ge) (γ v)⁻¹ * γ') := by
-  have h : r = (r.scaleInc γ⁻¹).scaleInc γ := by simp
-  exact (isRealizedBy_congr (congrArg (·.ofLabelTwoEq (Φ.scale_labelTwo γ)) h) HEq.rfl).trans
-    ((r.scaleInc γ⁻¹).isRealizedBy_scale_iff γ hl γ')
-
-end Request
 
 /-! ### Requests have infinitely many realizers -/
 
