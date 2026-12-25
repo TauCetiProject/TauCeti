@@ -12,6 +12,8 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Contour.ConnectorLimit
 
 /-!
 # Shifting a vertical line of integration without singularities
@@ -30,6 +32,9 @@ lie in any complex normed space.
 ## Main results
 
 * `TauCeti.Contour.integral_vertical_eq_of_differentiableOn`: the vertical line shift.
+* `TauCeti.Contour.integral_vertical_eq_of_norm_le_inv_one_add_sq`: the vertical line shift for
+  functions bounded by a multiple of `(1 + (Im z)²)⁻¹` on the strip, which supplies the
+  integrability and the vanishing of the connectors.
 -/
 
 public section
@@ -82,5 +87,30 @@ theorem integral_vertical_eq_of_differentiableOn {E : Type*} [NormedAddCommGroup
       ((hhor.mono_left atBot_le_cocompact).comp tendsto_neg_atTop_atBot)
   have hEq := tendsto_nhds_unique hlim hlim'
   rwa [smul_eq_zero, or_iff_right I_ne_zero, sub_eq_zero] at hEq
+
+/-- **Shifting a vertical line of integration under an inverse-square bound.** Let `F : ℂ → E` be
+continuous on the closed strip `d ≤ Re z ≤ c`, complex differentiable on the open strip, and
+bounded there by `‖F z‖ ≤ B (1 + (Im z)²)⁻¹`. Then `∫_ℝ F(c + iy) dy = ∫_ℝ F(d + iy) dy`. -/
+theorem integral_vertical_eq_of_norm_le_inv_one_add_sq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} {c d B : ℝ} (hdc : d ≤ c)
+    (hFc : ContinuousOn F {z : ℂ | d ≤ z.re ∧ z.re ≤ c})
+    (hFd : DifferentiableOn ℂ F {z : ℂ | d < z.re ∧ z.re < c})
+    (hB : ∀ z : ℂ, d ≤ z.re → z.re ≤ c → ‖F z‖ ≤ B * (1 + z.im ^ 2)⁻¹) :
+    ∫ y : ℝ, F (c + y * I) = ∫ y : ℝ, F (d + y * I) := by
+  have hint {τ : ℝ} (h₁ : d ≤ τ) (h₂ : τ ≤ c) : Integrable fun y : ℝ ↦ F (τ + y * I) := by
+    refine (integrable_inv_one_add_sq.const_mul B).mono' ?_ (.of_forall fun y ↦ ?_)
+    · exact (hFc.comp_continuous (by fun_prop) fun y ↦ by simp [h₁, h₂]).aestronglyMeasurable
+    · simpa using hB (τ + y * I) (by simpa using h₁) (by simpa using h₂)
+  refine integral_vertical_eq_of_differentiableOn hdc hFc hFd (hint hdc le_rfl) (hint le_rfl hdc)
+    (tendsto_intervalIntegral_horizontal ?_)
+  -- The bound `B (1 + T²)⁻¹` tends to `0` as `|T| → ∞`, uniformly across the strip.
+  have hT : Tendsto (fun T : ℝ ↦ B * (1 + T ^ 2)⁻¹) (cocompact ℝ) (𝓝 0) := by
+    have h := (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_left _ 1
+      ((tendsto_pow_atTop two_ne_zero).comp (tendsto_norm_cocompact_atTop (E := ℝ))))).const_mul B
+    simpa [Function.comp_def, Real.norm_eq_abs, sq_abs] using h
+  refine squeeze_zero_norm' (mem_prod_principal.mpr (univ_mem' fun T σ hσ ↦ ?_))
+    (hT.comp tendsto_fst)
+  rw [uIcc_of_le hdc] at hσ
+  simpa using hB (σ + T * I) (by simpa using hσ.1) (by simpa using hσ.2)
 
 end TauCeti.Contour
