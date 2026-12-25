@@ -44,14 +44,16 @@ All are in the namespace `MeasureTheory.Measure`.
 
 * `integral_stratifiedEstimator`: the estimate is unbiased, without independence.
 * `variance_stratifiedEstimator`: its variance is `∑_h ω_h² σ_h² / n_h`.
-* `variance_stratifiedEstimator_of_factorsThrough`: an observable that is constant on each stratum
-  is estimated without error.
+* `variance_stratifiedEstimator_of_factorsThrough`: the variance is zero for an observable that is
+  constant on each stratum.
 * `sum_stratumWeight`: the weights of the strata of a finite measure sum to its total mass.
 * `variance_eq_sum_stratumWeight_mul_add`: the variance of `f` is the sum of the parts within and
   between the strata.
-* `variance_stratifiedEstimator_of_proportional`,
-  `variance_stratifiedEstimator_le_of_proportional`: proportional allocation never loses against
-  plain sampling, and the exact gain.
+* `variance_stratifiedEstimator_of_proportional`: the variance `(1/N) ∑_h ω_h σ_h²` of proportional
+  allocation.
+* `variance_div_sub_variance_stratifiedEstimator_of_proportional`: its exact gain
+  `(1/N) ∑_h ω_h (μ_h - μ)²` over plain sampling.
+* `variance_stratifiedEstimator_le_of_proportional`: it never loses against plain sampling.
 * `sq_sum_le_variance_stratifiedEstimator`, `variance_stratifiedEstimator_eq_sq_sum_iff`: Neyman's
   lower bound, attained exactly when `n_h ∑_k ω_k σ_k = N ω_h σ_h` for every `h`. A stratum may be
   left without points if `ω_h σ_h = 0`.
@@ -193,23 +195,20 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
       ∑ h, Q.stratumWeight s h ^ 2 * Var[f; Q[|s ⁻¹' {h}]] / n h := by
   set c : ι → ℝ := fun h ↦ Q.stratumWeight s h * (n h : ℝ)⁻¹ with hc
   have hsum : Q.stratifiedEstimator s f n X =
-      ∑ k ∈ univ.sigma fun h ↦ range (n h), fun ω ↦ c k.1 * f (X (k.1, k.2) ω) := by
+      fun ω ↦ ∑ k ∈ univ.sigma fun h ↦ range (n h), c k.1 * f (X (k.1, k.2) ω) := by
     ext ω
-    simp only [stratifiedEstimator_eq_sum_range, Finset.sum_apply, sum_sigma, hc, ← mul_sum,
-      mul_assoc]
+    simp only [stratifiedEstimator_eq_sum_range, sum_sigma, hc, ← mul_sum, mul_assoc]
   have hfm (h : ι) : AEMeasurable f Q[|s ⁻¹' {h}] :=
     hf.aemeasurable.mono_ac cond_absolutelyContinuous
-  have hfX (k : ι × ℕ) (hk : k.2 < n k.1) : AEMeasurable (fun x ↦ c k.1 * f x) (P.map (X k)) := by
-    rw [(hX k hk).map_eq]
-    exact (hfm k.1).const_mul _
-  rw [hsum, IndepFun.variance_sum
-    (fun k hk ↦ (memLp_comp_stratum (k := (k.1, k.2)) hf hX (by simpa using hk)).const_mul _)
+  have hfX (k : ι × ℕ) (hk : k.2 < n k.1) : AEMeasurable f (P.map (X k)) :=
+    (hX k hk).map_eq ▸ hfm k.1
+  rw [hsum, TauCeti.Probability.variance_weighted_coordinate_sum (fun k : (_ : ι) × ℕ ↦ c k.1)
+    (fun k hk ↦ memLp_comp_stratum (k := (k.1, k.2)) hf hX (by simpa using hk))
     fun k hk l hl hkl ↦ ?_, sum_sigma]
   · refine Finset.sum_congr rfl fun h _ ↦ ?_
     have hval (j : ℕ) (hj : j ∈ range (n h)) :
-        Var[fun ω ↦ c h * f (X (h, j) ω); P] = c h ^ 2 * Var[f; Q[|s ⁻¹' {h}]] := by
-      rw [variance_const_mul, ← (hX (h, j) (mem_range.1 hj)).variance_comp (hfm h),
-        Function.comp_def]
+        c h ^ 2 * Var[fun ω ↦ f (X (h, j) ω); P] = c h ^ 2 * Var[f; Q[|s ⁻¹' {h}]] := by
+      rw [← (hX (h, j) (mem_range.1 hj)).variance_comp (hfm h), Function.comp_def]
     rw [Finset.sum_congr rfl hval, sum_const, card_range, nsmul_eq_mul, hc]
     rcases eq_or_ne (n h) 0 with h0 | h0
     · simp [h0]
@@ -221,8 +220,9 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
       (hX (k.1, k.2) hk').aemeasurable (hX (l.1, l.2) hl').aemeasurable
       (hfX (k.1, k.2) hk') (hfX (l.1, l.2) hl')
 
-/-- An observable that is constant on each stratum is estimated without error, whether or not the
-points are independent. -/
+/-- For an observable that is constant on each stratum the estimate has variance zero, whether or
+not the points are independent. It may still be biased, if a stratum of nonzero weight receives no
+point. -/
 theorem variance_stratifiedEstimator_of_factorsThrough {g : ι → ℝ}
     (hf : AEMeasurable (fun x ↦ g (s x)) Q)
     (hX : ∀ k : ι × ℕ, k.2 < n k.1 → HasLaw (X k) Q[|s ⁻¹' {k.1}] P) :

@@ -87,7 +87,6 @@ theorem integral_variance_stratifiedEstimator_halves
     ∫ ω, (uniformMeasure 0 1).stratifiedEstimator half id (fun _ ↦ 1) X ω ∂P = 1 / 2 ∧
       Var[(uniformMeasure 0 1).stratifiedEstimator half id (fun _ ↦ 1) X; P] = 1 / 96 ∧
       Var[id; uniformMeasure 0 1] / 2 = 1 / 24 := by
-  have := isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ)
   refine ⟨?_, ?_, ?_⟩
   · rw [integral_stratifiedEstimator measurableSet_half
       ((memLp_id_uniformMeasure 2).integrable one_le_two) (by simp) hX]
@@ -138,12 +137,10 @@ The whole interval is the only stratum and receives two points of the uniform la
 
 private theorem uniformMeasure_cond_const (h : Unit) :
     (uniformMeasure 0 1)[|(fun _ : ℝ ↦ ()) ⁻¹' {h}] = uniformMeasure 0 1 := by
-  have := isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ)
   simp
 
 private theorem stratumWeight_const (h : Unit) :
     (uniformMeasure 0 1).stratumWeight (fun _ ↦ ()) h = 1 := by
-  have := isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ)
   simp [stratumWeight_def]
 
 /-- **The variance formula needs independent points**: if the two points in the interval are the
@@ -183,14 +180,12 @@ theorem variance_stratifiedEstimator_reflected_point {U : Ω → ℝ}
   · rw [uniformMeasure_cond_const]
     by_cases hk : k.2 = 0
     · simpa [hk] using hU
-    · have h1 : HasLaw (fun x : ℝ ↦ 1 + -1 * x) (uniformMeasure 0 1) (uniformMeasure 0 1) :=
-        ⟨by fun_prop, by rw [uniformMeasure_map_affine_neg 0 1 1 (by norm_num)]; norm_num⟩
-      simpa [hk, Function.comp_def, sub_eq_add_neg] using h1.comp hU
+    · simpa [hk, sub_eq_add_neg] using hU.affine_neg_uniformMeasure 1 (s := -1) (by norm_num)
   · have h1 : (uniformMeasure 0 1).stratifiedEstimator (fun _ ↦ ()) id (fun _ ↦ 2)
         (fun k ω ↦ if k.2 = 0 then U ω else 1 - U ω) = fun _ ↦ 1 / 2 := by
       ext ω
       simp [stratifiedEstimator_eq_sum_range, stratumWeight_const, Finset.sum_range_succ]
-    have := hU.isProbabilityMeasure_iff.2 (isProbabilityMeasure_uniformMeasure (zero_lt_one' ℝ))
+    have := hU.isProbabilityMeasure_iff.2 inferInstance
     rw [h1]
     simp [variance_eq_integral aemeasurable_const]
   · simp only [uniformMeasure_cond_const, stratumWeight_const,

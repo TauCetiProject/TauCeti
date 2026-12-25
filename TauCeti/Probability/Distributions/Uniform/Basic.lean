@@ -61,7 +61,7 @@ probability-normalized statements use `a < b`.
 * `variance_id_uniformMeasure` — the variance is `(b - a) ^ 2 / 12`;
 * `integrableExpSet_id_uniformMeasure` — every exponential moment exists, for every pair of
   endpoints;
-* `memLp_id_uniformMeasure` — the identity has finite moments of every order;
+* `memLp_id_uniformMeasure` — the identity is in every `L^p`, `∞` included;
 * `mgf_id_uniformMeasure_zero` and `mgf_id_uniformMeasure` — the moment generating function, split
   at the removable singularity `t = 0`;
 * `mgf_id_uniformMeasure_pos` — the mgf is strictly positive, which is what makes the cgf's
@@ -97,7 +97,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -369,10 +369,11 @@ theorem integrableExpSet_id_uniformMeasure {a b : ℝ} :
   exact integrable_exp_mul_of_mem_Icc measurable_id.aemeasurable
     (ae_mem_Ioc_uniformMeasure.mono fun _ h => Set.Ioc_subset_Icc_self h)
 
-/-- The identity has finite moments of every order under the uniform law, for every pair of
+/-- The identity is in `L^p` of the uniform law for every `p`, `∞` included, and every pair of
 endpoints. -/
-theorem memLp_id_uniformMeasure {a b : ℝ} (p : ℝ≥0) : MemLp id p (uniformMeasure a b) :=
-  memLp_of_mem_interior_integrableExpSet (by simp) p
+theorem memLp_id_uniformMeasure {a b : ℝ} (p : ℝ≥0∞) : MemLp id p (uniformMeasure a b) :=
+  memLp_of_bounded (ae_mem_Ioc_uniformMeasure.mono fun _ h ↦ Set.Ioc_subset_Icc_self h)
+    aestronglyMeasurable_id p
 
 /-- The moment generating function of the uniform law at `0` is `1`.
 
