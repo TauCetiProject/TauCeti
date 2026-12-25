@@ -15,44 +15,11 @@ For a subrepresentation `U` of `V`, the kernel of `V_G → (V/U)_G` is the image
 `V_G`. The surjection `Subrepresentation.toCoinvariantsKer` allows one to push multiplicities
 on `U` directly to this kernel. Its own kernel measures the relations from the ambient
 representation, which can be larger than the relations within `U`.
-
-In terms of exact sequences `U → V → W → 0` of representations, this says that taking coinvariants
-is right exact (`Representation.IntertwiningMap.exact_coinvariantsMap`).
 -/
 
 public section
 
 open Representation
-
-namespace Representation.IntertwiningMap
-
-variable {k G U V W : Type*} [CommRing k] [Monoid G] [AddCommGroup U] [Module k U] [AddCommGroup V]
-  [Module k V] [AddCommGroup W] [Module k W] {ρU : Representation k G U} {ρV : Representation k G V}
-  {ρW : Representation k G W} {f : ρV.IntertwiningMap ρW}
-
-/-- A surjective map of representations is surjective on coinvariants. -/
-theorem coinvariantsMap_surjective (hf : Function.Surjective f) :
-    Function.Surjective (Coinvariants.map ρV ρW f) := fun c ↦ by
-  obtain ⟨w, rfl⟩ := Coinvariants.mk_surjective _ c
-  obtain ⟨v, rfl⟩ := hf w
-  exact ⟨Coinvariants.mk _ v, Coinvariants.map_mk ..⟩
-
-/-- **Taking coinvariants is right exact**: if `U → V → W → 0` is exact, then so is
-`U_G → V_G → W_G`. The last map is surjective by
-`Representation.IntertwiningMap.coinvariantsMap_surjective`. -/
-theorem exact_coinvariantsMap {i : ρU.IntertwiningMap ρV} (hif : Function.Exact i f)
-    (hf : Function.Surjective f) :
-    Function.Exact (Coinvariants.map ρU ρV i) (Coinvariants.map ρV ρW f) := by
-  have hmap : Coinvariants.map ρU ρV i ∘ₗ Coinvariants.mk ρU =
-      Coinvariants.mk ρV ∘ₗ i.toLinearMap :=
-    LinearMap.ext fun v ↦ Coinvariants.map_mk ..
-  have hker : LinearMap.ker f.toLinearMap = LinearMap.range i.toLinearMap :=
-    LinearMap.exact_iff.mp hif
-  rw [LinearMap.exact_iff, ker_coinvariantsMap_of_surjective _ hf, hker, ← LinearMap.range_comp,
-    ← hmap, LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top.mpr (Coinvariants.mk_surjective _))]
-
-end Representation.IntertwiningMap
 
 namespace Subrepresentation
 

@@ -25,7 +25,7 @@ for the sign action of `ℤ/2` on `ℤ`, the coinvariants are `ℤ/2`.
 ## Main results
 
 * `Representation.IsPermutation.isAddTorsionFree_coinvariants`: the coinvariants of a permutation
-  representation have no torsion beyond that of `k`.
+  representation are torsion-free if `k` is.
 -/
 
 public section
@@ -36,21 +36,31 @@ namespace Representation
 
 variable (k G X : Type*) [CommRing k] [Group G] [MulAction G X]
 
+/-- The orbit-sum map `k[X] → k[X/G]` induces a bijection on the coinvariants of `k[X]`. -/
+private theorem bijective_lift_mapDomainLinearMap :
+    Function.Bijective (Coinvariants.lift (ofMulAction k G X)
+      (mapDomainLinearMap k k (Quotient.mk (orbitRel G X)))
+      fun g ↦ LinearMap.ext (mapDomainLinearMap_orbitRel_mk_ofMulAction g)) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ c
+    rwa [Coinvariants.lift_mk, ← LinearMap.mem_ker, ← coinvariantsKer_ofMulAction_eq_ker,
+      ← Coinvariants.mk_eq_zero] at hc
+  · obtain ⟨v, rfl⟩ := mapDomain_surjective Quotient.mk_surjective y
+    exact ⟨Coinvariants.mk _ v, Coinvariants.lift_mk ..⟩
+
 /-- **The coinvariants of a permutation representation** are free on the orbits. The class of a
 point goes to its orbit. -/
 noncomputable def ofMulActionCoinvariantsEquiv :
     Coinvariants (ofMulAction k G X) ≃ₗ[k] k[orbitRel.Quotient G X] :=
-  Submodule.quotEquivOfEq _ _ coinvariantsKer_ofMulAction_eq_ker ≪≫ₗ
-    (mapDomainLinearMap k k (Quotient.mk (orbitRel G X))).quotKerEquivOfSurjective
-      (mapDomain_surjective Quotient.mk_surjective)
+  .ofBijective _ (bijective_lift_mapDomainLinearMap k G X)
 
 variable {k G X}
 
 @[simp]
 theorem ofMulActionCoinvariantsEquiv_mk (v : k[X]) :
     ofMulActionCoinvariantsEquiv k G X (Coinvariants.mk _ v) =
-      mapDomainLinearMap k k (Quotient.mk (orbitRel G X)) v :=
-  (rfl)
+      mapDomainLinearMap k k (Quotient.mk (orbitRel G X)) v := by
+  rw [ofMulActionCoinvariantsEquiv, LinearEquiv.ofBijective_apply, Coinvariants.lift_mk]
 
 @[simp]
 theorem ofMulActionCoinvariantsEquiv_symm_single (x : X) (r : k) :

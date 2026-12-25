@@ -66,6 +66,8 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.IntertwiningMap.coinvariantsMap_surjective` and
+  `Representation.IntertwiningMap.exact_coinvariantsMap`: taking coinvariants is right exact.
 * `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
   the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
@@ -240,6 +242,28 @@ theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Func
   simp only [Coinvariants.mk, ← h, Submodule.comap_map_eq, Submodule.map_sup,
     Submodule.mkQ_map_self, bot_sup_eq]
   rfl
+
+/-- A surjective map of representations is surjective on coinvariants. -/
+theorem coinvariantsMap_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f) :
+    Function.Surjective (Coinvariants.map ρ σ f) := fun c ↦ by
+  obtain ⟨w, rfl⟩ := Coinvariants.mk_surjective _ c
+  obtain ⟨v, rfl⟩ := hf w
+  exact ⟨Coinvariants.mk _ v, Coinvariants.map_mk ..⟩
+
+/-- **Taking coinvariants is right exact**: if `U → V → W → 0` is exact, then so is
+`U_G → V_G → W_G`. The last map is surjective by
+`Representation.IntertwiningMap.coinvariantsMap_surjective`. -/
+theorem exact_coinvariantsMap {U : Type*} [AddCommGroup U] [Module k U] {τ : Representation k G U}
+    {i : IntertwiningMap τ ρ} {f : IntertwiningMap ρ σ} (hif : Function.Exact i f)
+    (hf : Function.Surjective f) :
+    Function.Exact (Coinvariants.map τ ρ i) (Coinvariants.map ρ σ f) := by
+  have hmap : Coinvariants.map τ ρ i ∘ₗ Coinvariants.mk τ = Coinvariants.mk ρ ∘ₗ i.toLinearMap :=
+    LinearMap.ext fun v ↦ Coinvariants.map_mk ..
+  have hker : LinearMap.ker f.toLinearMap = LinearMap.range i.toLinearMap :=
+    LinearMap.exact_iff.mp hif
+  rw [LinearMap.exact_iff, ker_coinvariantsMap_of_surjective _ hf, hker, ← LinearMap.range_comp,
+    ← hmap, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr (Coinvariants.mk_surjective _))]
 
 end IntertwiningMap
 

@@ -34,7 +34,8 @@ class of `μ`. A nonempty component coset is a principal homogeneous space under
 A compatible pair `G → H`, `f : A → B` maps component cosets to component cosets. If the source is
 nonempty, the map is surjective exactly when `A^τ → B^τ` is surjective. For a surjection `f` with
 kernel `L` and an endomorphism `τ` with finite orbits, this holds if the coinvariants of `L` are
-torsion-free, as they are for a permutation module `L`.
+torsion-free (`LinearMap.restrictFixed_surjective_of_isAddTorsionFree`), as they are for a
+permutation module `L` over `ℤ`.
 
 ## Main definitions
 
@@ -52,8 +53,6 @@ torsion-free, as they are for a permutation module `L`.
   the elements `g` with `κ (g⁻¹ * b * σ g) = m`.
 * `MonoidHom.map_componentCoset_le`, `MonoidHom.map_componentCoset_eq_iff`: functoriality, and the
   criterion for surjectivity.
-* `MonoidHom.map_componentCoset_eq_of_isAddTorsionFree`: surjectivity for a kernel with torsion-free
-  coinvariants.
 
 ## References
 
@@ -221,20 +220,6 @@ theorem map_componentCoset_eq_iff (hf : f ∘ₗ τ = υ ∘ₗ f) (hb : f (κ b
   rw [hsurj, ← hdir, ← hdir']
   exact ⟨fun h ↦ h ▸ le_rfl, fun h ↦ AffineSubspace.eq_of_direction_eq_of_nonempty_of_le
     ((AffineSubspace.direction_le hle).antisymm h) hmap hle⟩
-
-/-- **Lifting component cosets along a central extension.** Let `L → A → B → 0` be exact and
-compatible with the endomorphisms `c`, `τ` and `υ`, let the kernel of `L → A` be torsion, let every
-element of `A` be periodic under `τ`, and let the coinvariants `L ⧸ (c - 1) L` be torsion-free.
-Then a nonempty component coset in `A` maps onto its image component coset in `B`. -/
-theorem map_componentCoset_eq_of_isAddTorsionFree (hf : f ∘ₗ τ = υ ∘ₗ f)
-    (hb : f (κ b).toAdd = (κ' b').toAdd) (h : (κ.componentCoset τ m b : Set A).Nonempty)
-    {L : Type*} [AddCommGroup L] [Module R L] {i : L →ₗ[R] A} {c : L →ₗ[R] L} (hc : i ∘ₗ c = τ ∘ₗ i)
-    (hi : ∀ z, i z = 0 → IsOfFinAddOrder z) (hif : Function.Exact i f)
-    (hs : Function.Surjective f) (hτ : ∀ x, x ∈ Function.periodicPts τ)
-    [IsAddTorsionFree (L ⧸ LinearMap.range (c - LinearMap.id))] :
-    (κ.componentCoset τ m b).map f.toAffineMap = κ'.componentCoset υ (f m) b' :=
-  (map_componentCoset_eq_iff hf hb h).mpr
-    (f.restrictFixed_surjective_of_isAddTorsionFree hf hc hi hif hs hτ)
 
 end Map
 

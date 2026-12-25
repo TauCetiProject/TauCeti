@@ -46,8 +46,8 @@ of the representatives of these elements in `G(L)`.
   of `κ b` in `(π₁)_Γ` is `x^♯`.
 * `RootPairing.componentCoset_weylGroup_smul`: the component coset only depends on the Weyl orbit of
   `x`.
-* `RootPairing.extendedAffineWeylGroupToCoinvariants_comp_subtype_conj`: the Kottwitz homomorphism
-  of `N ⋊ W` with values in `(π₁)_I` is equivariant for `Γ`.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
+  the Kottwitz homomorphism of `N ⋊ W` with values in `(π₁)_I` is equivariant for `Γ`.
 * `RootPairing.nonempty_componentCoset_extendedAffineWeylGroup_iff`: the component coset of
   `w : N ⋊ W` with translation part `y` is nonempty exactly when `y^♯ = x^♯`.
 
@@ -146,14 +146,14 @@ variable (μ I)
 
 /-- **The Kottwitz homomorphism of `N ⋊ W` is equivariant**: with values in the coinvariants of a
 normal subgroup `I` of `Γ`, it intertwines the action of `Γ` on `N ⋊ W` by conjugation with the
-action on `(π₁)_I`. This is the hypothesis under which twisted conjugation translates component
-cosets (`MonoidHom.componentCoset_mul_mul_inv_map`). -/
-theorem extendedAffineWeylGroupToCoinvariants_comp_subtype_conj (γ : Γ)
+action on `(π₁)_I`. Read from right to left, this is the hypothesis under which twisted conjugation
+translates component cosets (`MonoidHom.componentCoset_mul_mul_inv_map`). -/
+theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants (γ : Γ)
     (f : P.extendedAffineWeylGroup) :
-    (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype)
-        (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd =
-      P.fundamentalGroupCoinvariantsRepresentation μ I γ
-        (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype) f).toAdd := by
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ
+        (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype) f).toAdd =
+      (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype)
+        (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
     toAdd_ofAdd, toAdd_ofAdd, fundamentalGroupCoinvariantsRepresentation_hodgeSharp,
     conjExtendedAffineWeylGroup_apply_zero, ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply,

@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.FixedSubmodule.Intertwining
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.IsPermutation
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
-import TauCeti.RepresentationTheory.Coinvariants.Quotient
 import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 
@@ -45,16 +44,7 @@ public section
 
 namespace Representation
 
-variable {k Γ L V W : Type*} [CommRing k] [Group Γ] [AddCommGroup L] [AddCommGroup V]
-  [AddCommGroup W]
-
-/-- The map on the coinvariants of a normal subgroup commutes with the action of the group. -/
-theorem IntertwiningMap.coinvariantsMap_res_comp_toCoinvariants [Module k V] [Module k W]
-    {ρ : Representation k Γ V} {ρ' : Representation k Γ W} (f : ρ.IntertwiningMap ρ')
-    (I : Subgroup Γ) [I.Normal] (γ : Γ) :
-    Coinvariants.map _ _ (f.res I.subtype) ∘ₗ ρ.toCoinvariants I γ =
-      ρ'.toCoinvariants I γ ∘ₗ Coinvariants.map _ _ (f.res I.subtype) :=
-  Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [f.isIntertwining]
+variable {Γ L V W : Type*} [Group Γ] [AddCommGroup L] [AddCommGroup V] [AddCommGroup W]
 
 /-- **Lifting Frobenius-fixed classes in inertia coinvariants.** Let `0 → L → V → W → 0` be an exact
 sequence of integral smooth representations of a compact group `Γ`, let `I` be a compact normal

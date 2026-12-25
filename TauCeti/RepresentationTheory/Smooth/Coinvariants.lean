@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.RepresentationTheory.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -116,10 +117,9 @@ theorem Coinvariants.ker_compMap_subtype_of_dense_zpowers [IsSmooth ρ]
     (hg : Dense (Subgroup.zpowers (g : G ⧸ S) : Set (G ⧸ S))) :
     LinearMap.ker (compMap ρ S.subtype h) = LinearMap.range (ofNormal ρ S h g - LinearMap.id) := by
   subst h
-  have hq := (ρ.quotientToCoinvariants S).coinvariantsKer_comp_of_surjective
-    (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
-  rw [ker_compMap_subtype, ofNormal_rfl]
-  exact hq.trans (coinvariantsKer_eq_range_of_dense_zpowers _ hg)
+  rw [ker_compMap_subtype, ofNormal_rfl, ← (ρ.toCoinvariants S).ofQuotient_comp_mk' S,
+    coinvariantsKer_comp_of_surjective _ _ (QuotientGroup.mk'_surjective S),
+    coinvariantsKer_eq_range_of_dense_zpowers _ hg, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
 end Representation
 

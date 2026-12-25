@@ -22,7 +22,8 @@ import TauCeti.RepresentationTheory.Cyclic.ComponentCoset
   `ℤ/2`.
 * The component maps for the second projection `ℤ² → ℤ` and the reduction `ℤ → ℤ/2`, both with
   trivial action, are surjective. For the sum `ℤ² → ℤ`, where `τ` exchanges the coordinates, the
-  component map has image `2ℤ`: here `τ` acts on the kernel by the sign, with coinvariants `ℤ/2`.
+  component map is not surjective, since `1` is not in its image. Here `τ` acts on the kernel by the
+  sign, with coinvariants `ℤ/2`.
 -/
 
 open Representation RootPairing

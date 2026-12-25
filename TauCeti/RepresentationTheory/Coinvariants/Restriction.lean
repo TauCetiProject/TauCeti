@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
@@ -37,6 +38,8 @@ restriction of `ρ` by a theorem.
 
 * `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
   kernel of the action of `G` on `V_S`.
+* `Representation.IntertwiningMap.coinvariantsMap_res_comp_toCoinvariants`: the map `V_S → W_S`
+  induced by an intertwining map commutes with the action of `G`.
 -/
 
 public section
@@ -121,9 +124,21 @@ coinvariant kernel of the action of `G` on `V_S`. -/
 theorem ker_compMap_subtype :
     LinearMap.ker (compMap ρ S.subtype h) = ker (ofNormal ρ S h) := by
   subst h
-  rw [ker_compMap, ofNormal_rfl]
-  exact (ρ.toCoinvariantsMkQ S).map_coinvariantsKer_of_surjective (mk_surjective _)
+  rw [ker_compMap, ofNormal_rfl,
+    ← (ρ.toCoinvariantsMkQ S).map_coinvariantsKer_of_surjective (mk_surjective _)]
 
 end Normal
 
 end Representation.Coinvariants
+
+namespace Representation.IntertwiningMap
+
+/-- The map on the coinvariants of a normal subgroup commutes with the action of the group. -/
+theorem coinvariantsMap_res_comp_toCoinvariants {k G V W : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} (f : ρ.IntertwiningMap σ) (S : Subgroup G) [S.Normal] (g : G) :
+    Coinvariants.map _ _ (f.res S.subtype) ∘ₗ ρ.toCoinvariants S g =
+      σ.toCoinvariants S g ∘ₗ Coinvariants.map _ _ (f.res S.subtype) :=
+  Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [f.isIntertwining]
+
+end Representation.IntertwiningMap
