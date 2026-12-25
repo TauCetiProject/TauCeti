@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
+import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -32,7 +34,10 @@ topological vector space. If `f` and `g` have disjoint supports, then `P ↦ f P
 into the classical pseudodifferential operators of every order `m'`
 (`TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint`).
 Being defined by compressions with compactly supported cutoffs, the topology does not control the
-supports of the kernels of a family of operators.
+supports of the kernels of a family of operators. If `n ≠ 0`, the chart compression symbols
+determine the operator, and the topology is Hausdorff
+(`TauCeti.classicalPseudodifferentialOperators.instT2Space`): two points of `M` lie in the source of
+one chart of the maximal atlas, so the compressions also see the off-diagonal parts of an operator.
 
 ## Automatic continuity
 
@@ -62,6 +67,9 @@ continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any
 
 * `TauCeti.classicalPseudodifferentialOperators.continuous_iff`: a family of operators is continuous
   exactly when all its chart compression symbols are.
+* `TauCeti.classicalPseudodifferentialOperators.eq_zero_of_forall_chartCompressionSymbol_eq_zero`
+  and `TauCeti.classicalPseudodifferentialOperators.instT2Space`: if `n ≠ 0`, an operator is
+  determined by its chart compression symbols, and the topology is Hausdorff.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply`: the
   automatic continuity of linear maps from Fréchet spaces.
 * `OpenPartialHomeomorph.chartQuantizationCLM`: the chart quantization as a continuous linear map.
@@ -147,6 +155,20 @@ instance instLocallyConvexSpace :
   .iInf fun e ↦ .iInf fun he ↦ .iInf fun φ ↦ .iInf fun ψ ↦
     .induced ((e.chartCompressionSymbol he φ ψ).restrictScalars ℝ)
 
+/-- The uniform structure of the additive group of the classical pseudodifferential operators of
+order `m`. -/
+instance instUniformSpace :
+    UniformSpace (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  IsTopologicalAddGroup.rightUniformSpace _
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  isUniformAddGroup_of_addCommGroup
+
+instance instPolynormableSpace :
+    PolynormableSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  (polynormableSpace_iff_locallyConvexSpace ℂ _).2 (locallyConvexSpace_RCLike_iff.2 inferInstance)
+
 variable {X : Type*} [TopologicalSpace X]
 
 /-- **Continuous families of pseudodifferential operators.** A family of classical
@@ -167,6 +189,78 @@ theorem continuous_chartCompressionSymbol {e : OpenPartialHomeomorph M (Coordina
   continuous_iff.1 continuous_id e he φ ψ
 
 end Topology
+
+/-! ### The Hausdorff property -/
+
+section Separation
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n]
+
+/-- **The chart compression symbols determine the operator.** On a manifold modelled on `ℝⁿ`,
+`n ≠ 0`, a classical pseudodifferential operator all of whose chart compression symbols vanish is
+zero. Each piece `ρ P τ` between cutoffs in two charts splits into pieces `φᵢ P ψᵢ` in single
+charts, and these are chart quantizations of compression symbols. Since `P` is properly supported,
+`P u` at a point only depends on `u` on a compact set, where finitely many chart cutoffs add up
+to `1`. -/
+theorem eq_zero_of_forall_chartCompressionSymbol_eq_zero
+    {P : classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (hP : ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)), e.chartCompressionSymbol he φ ψ P = 0) :
+    P = 0 := by
+  -- Every piece `ρ P τ` between cutoffs in charts vanishes.
+  have hloc {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+      (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (τ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he ρ 1) ∘ₗ P.val ∘ₗ
+        LinearMap.mulLeft ℂ (e'.complexCutoffPullback he' τ 1) = 0 := by
+    obtain ⟨ι, _, e'', he'', φ, ψ, h⟩ :=
+      exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft he ρ he' τ
+    obtain ⟨φ', hφ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) φ
+    obtain ⟨ψ', hψ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ
+    rw [h P.val]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [← (e'' i).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he'' i)
+      (quantizeSchwartzValue_chartCompressionSymbol (he'' i) (φ i) (ψ i) P) (hφ' i) (hψ' i),
+      hP, chartQuantization_zero]
+  refine Subtype.ext (LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ ?_)
+  -- `P u` at `x` only depends on `u` on a compact set `K`; chart cutoffs `ρₖ` add up to `1` at `x`
+  -- and chart cutoffs `τₗ` add up to `1` on `K`.
+  obtain ⟨K, hK, hPK⟩ := (mem_classicalPseudodifferentialOperators_iff.1 P.property).1
+    |>.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
+  obtain ⟨N, c, ρ, hρ⟩ := (isCompact_singleton (x := x)).exists_sum_cutoffPullback_eq_one
+    (E := CoordinateSpace n)
+  obtain ⟨N', c', τ, hτ⟩ := hK.exists_sum_cutoffPullback_eq_one (E := CoordinateSpace n)
+  have hu : EqOn ((∑ l, (chartAt (CoordinateSpace n) (c' l)).complexCutoffPullback
+      (IsManifold.chart_mem_maximalAtlas (c' l)) (τ l) 1 * u :
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)) u K := fun y hy ↦ by
+    simp [complexCutoffPullback_one_apply, ← Finset.sum_mul, ← Complex.ofReal_sum, hτ y hy]
+  have hx : ∑ k, (chartAt (CoordinateSpace n) (c k)).complexCutoffPullback
+      (IsManifold.chart_mem_maximalAtlas (c k)) (ρ k) 1 x = 1 := by
+    simp [complexCutoffPullback_one_apply, ← Complex.ofReal_sum, hρ x rfl]
+  rw [← hPK _ _ hu rfl, ← one_mul (P.val _ x), ← hx, Finset.sum_mul, map_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  simp only [ContMDiffMap.coe_sum, Finset.sum_apply, Finset.mul_sum]
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  simpa using congr($(hloc (IsManifold.chart_mem_maximalAtlas (c k)) (ρ k)
+    (IsManifold.chart_mem_maximalAtlas (c' l)) (τ l)) u x)
+
+/-- On a manifold modelled on `ℝⁿ`, `n ≠ 0`, the topology of the classical pseudodifferential
+operators of order `m` is Hausdorff: distinct operators differ in some chart compression symbol. -/
+instance instT2Space : T2Space (classicalPseudodifferentialOperators (n := n) (M := M) m) where
+  t2 P Q hPQ := by
+    obtain ⟨e, he, φ, ψ, h⟩ : ∃ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+        (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+        (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+        e.chartCompressionSymbol he φ ψ P ≠ e.chartCompressionSymbol he φ ψ Q := by
+      by_contra! h
+      exact hPQ (sub_eq_zero.1 (eq_zero_of_forall_chartCompressionSymbol_eq_zero
+        fun e he φ ψ ↦ by rw [map_sub, h, sub_self]))
+    exact separated_by_continuous (continuous_chartCompressionSymbol he φ ψ) h
+
+end Separation
 
 /-! ### Automatic continuity of linear maps from Fréchet spaces -/
 
@@ -292,12 +386,8 @@ theorem continuous_chartHomogeneousSymbol_classicalPrincipalSymbol
     coe_classicalPrincipalSymbolLinearMap_apply]
   by_cases hy : θ y = 0
   · -- The compression vanishes at `y`, and with it its symbol and principal symbol.
-    obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he θ θ' P).toSymbol.exists_norm_coefficient_le {y}
-      isCompact_singleton
     rw [ClassicalSymbol.coefficient_principal_eq_zero_of_forall _
-      (eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-        (Symbol.continuous_coefficient_slice _ y) (hC y rfl) fun u _ ↦ by simp [hy]),
-      hy, Complex.ofReal_zero, zero_mul]
+      (coefficient_chartCompressionSymbol_eq_zero he θ θ' P hy), hy, Complex.ofReal_zero, zero_mul]
     exact (zero_smul ℂ _).symm
   · have hyt : y ∈ tsupport θ := subset_tsupport _ hy
     have h := coefficient_principal_eq_classicalPrincipalSymbol P.property he θ θ'

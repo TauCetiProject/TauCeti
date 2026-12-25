@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Equicontinuity and separately continuous bilinear maps on barrelled spaces
@@ -48,6 +51,9 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
   bounded subset of the weak-star dual is equicontinuous.
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
+* `LinearMap.continuous_uncurry_of_injective`: a bilinear map `B` between Fréchet spaces is
+  continuous as soon as `g (B x y)` is continuous in `x` and in `y`, for one injective continuous
+  map `g` into a Hausdorff space.
 * `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a barrelled space and a topological vector space, with values in a locally convex
   (polynormable) space, is hypocontinuous.
@@ -166,6 +172,31 @@ theorem continuous_uncurry_of_barrelledSpace (B : E →ₗ[𝕜] F →ₗ[𝕜] 
 end LinearMap
 
 end FirstCountable
+
+section Frechet
+
+variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
+  [FirstCountableTopology E] [T0Space E] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
+  [FirstCountableTopology F] [T0Space F] [ContinuousSMul 𝕜 F]
+  [AddCommGroup G] [Module 𝕜 G] [UniformSpace G] [IsUniformAddGroup G] [CompleteSpace G]
+  [FirstCountableTopology G] [PolynormableSpace 𝕜 G] [TopologicalSpace X] [T2Space X]
+
+/-- **Joint continuity of bilinear maps, tested through an injective continuous map.** Let
+`B : E × F → G` be a bilinear map between Fréchet spaces (`E` and `F` need not be locally convex)
+and `g : G → X` an injective continuous map into a Hausdorff space. If `g (B x y)` is continuous in
+`x` and in `y` separately, then `B` is jointly continuous: it is separately continuous by the closed
+graph theorem (`LinearMap.continuous_of_injective_comp_eq`), and `E` is barrelled. -/
+theorem LinearMap.continuous_uncurry_of_injective (B : E →ₗ[𝕜] F →ₗ[𝕜] G) {g : G → X}
+    (hg : Continuous g) (hg_inj : Function.Injective g) (h₁ : ∀ y, Continuous fun x ↦ g (B x y))
+    (h₂ : ∀ x, Continuous fun y ↦ g (B x y)) : Continuous fun z : E × F ↦ B z.1 z.2 := by
+  have : BaireSpace E := TauCeti.baireSpace_of_complete_isUniformAddGroup
+  exact B.continuous_uncurry_of_barrelledSpace
+    (fun y ↦ (B.flip y).continuous_of_injective_comp_eq (h₁ y) hg hg_inj fun _ ↦ rfl)
+    fun x ↦ (B x).continuous_of_injective_comp_eq (h₂ x) hg hg_inj fun _ ↦ rfl
+
+end Frechet
 
 section Hypocontinuity
 
