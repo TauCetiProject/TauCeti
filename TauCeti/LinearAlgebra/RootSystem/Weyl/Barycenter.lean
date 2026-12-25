@@ -26,9 +26,9 @@ Over a linearly ordered field it follows that `0` lies in the convex hull of eve
 `π(t) ∈ t · Conv(W λ)`, gives the unscaled containment `π(t) ∈ Conv(W λ)` for `0 ≤ t ≤ 1`; see
 `TauCeti/RepresentationTheory/LSPath/ConvexHull.lean`.
 
-The spanning hypothesis is what makes the barycentre vanish. For a root pairing whose coroots do
-not span, such as one of a reductive group with a nontrivial centre, a nonzero weight `x` killed
-by every coroot is fixed by `W`, its orbit is `{x}`, and `0` is not in its convex hull.
+Without the spanning hypothesis, a nonzero weight killed by every coroot has a singleton
+orbit whose convex hull misses zero. For a root, the sum over the Weyl group still vanishes
+when the weight module has no 2-torsion, since the root and its negative have the same sum.
 
 ## Main results
 
@@ -36,6 +36,8 @@ by every coroot is fixed by `W`, its orbit is `{x}`, and `0` is not in its conve
   every reflection is `0`.
 * `RootPairing.eq_zero_of_forall_weylGroup_smul_eq_self`: a weight of a root system fixed by the
   Weyl group is `0`.
+* `RootPairing.sum_weylGroup_smul_root_eq_zero` gives vanishing for roots without a spanning
+  hypothesis.
 * `RootPairing.sum_weylGroup_smul_mem_corootKer`: for a root pairing with finite Weyl group over a
   ring without zero divisors in which `2 ≠ 0`, the sum of the Weyl translates of a weight is killed
   by every coroot.
@@ -68,8 +70,8 @@ theorem sum_weylGroup_smul_mem_corootKer [CommRing R] [NeZero (2 : R)] [NoZeroDi
   mem_corootKer.mpr fun i ↦
     TauCeti.ofIdx_smul_eq_self_iff.mp (TauCeti.smul_sum_smul (weylGroup.ofIdx P i) x)
 
-/-- The sum over the Weyl group of the translates of a root is zero if the weight
-module has no 2-torsion. Reflection in that root negates the sum. -/
+/-- For a finite Weyl group and a weight module without 2-torsion, the sum of the Weyl
+translates of a root, counted with multiplicity, is zero. The coroots need not span. -/
 theorem sum_weylGroup_smul_root_eq_zero [CommRing R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
     [Fintype P.weylGroup] (h₂ : IsSMulRegular M (2 : R)) (i : ι) :

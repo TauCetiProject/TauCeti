@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.Triple.SpincAdmissibility
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -86,8 +87,9 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
 * `gradingShift_add_of_mem_triplyPeriodicDomains` and
   `IsTriangleDomain.gradingShift_add_of_mem_doublyPeriodicDomains`: the effect of periodic
   domains.
-* `IsTriangleDomain.gradingShift_zsmul_one_add`: adding copies of the whole surface does not
-  change the shift on a singly pointed triple of genus `n`.
+* `gradingShift_zsmul_one_add`: adding copies of the whole surface does not change the shift when
+  the Euler characteristic matches the number of basepoints, for instance on a singly pointed
+  triple of genus `n`.
 * `IsTriangleDomain.gradingShift_eq_of_sub_mem`: the shift is the same for triangle domains in one
   class, and `IsTriangleDomain.sub_sub_eq_of_sub_mem_of_maslovIndex_eq_zero`: the triangle map is
   homogeneous on each class.
@@ -338,20 +340,23 @@ theorem IsTriangleDomain.gradingShift_add_of_mem_doublyPeriodicDomains
     hBC.eulerMeasure_add_two_mul_eq_zero h₂, hAC.eulerMeasure_add_two_mul_eq_zero h₃]
   ring
 
-/-- On a singly pointed triple whose regions have the Euler characteristics of a closed surface of
-genus `n`, adding `k` copies of the whole surface to a triangle domain does not change its grading
-shift: the Maslov index rises by `2 k` and the basepoint multiplicity by `k`. -/
-theorem IsTriangleDomain.gradingShift_zsmul_one_add
-    (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointAC =
-      2 - 2 * (n : ℤ))
-    (hz : Fintype.card Basepoint = 1) (hE : T.IsTriangleDomain x y w E) (k : ℤ) :
+/-- On a triple with `b` basepoints and `∑ χ(R) - #(α ∩ β) - #(β ∩ γ) - #(α ∩ γ) + 2 n = 2 b`,
+adding `k` copies of the whole surface to a domain does not change its grading shift: the Maslov
+index rises by `2 b k` and the total basepoint multiplicity by `b k`. For one basepoint the
+hypothesis says that the regions have the Euler characteristics of a closed surface of
+genus `n`. -/
+theorem gradingShift_zsmul_one_add
+    (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointAC +
+      2 * (n : ℤ) = 2 * Fintype.card Basepoint) (k : ℤ) :
     T.gradingShift χ grAB grBC grAC x y w (k • 1 + E) =
       T.gradingShift χ grAB grBC grAC x y w E := by
-  have hk : ∑ z, (((k • 1 : Region → ℤ)) (T.basepoint z) : ℚ) = k := by
-    simp [hz]
-  rw [gradingShift_def, gradingShift_def, hE.maslovIndex_zsmul_one_add hχ k,
+  have hk : ∑ z, (((k • 1 : Region → ℤ)) (T.basepoint z) : ℚ) = Fintype.card Basepoint * k := by
+    simp
+  have hχ' : ∑ r, (χ r : ℚ) - Fintype.card PointAB - Fintype.card PointBC -
+      Fintype.card PointAC + 2 * n = 2 * Fintype.card Basepoint := by exact_mod_cast hχ
+  rw [gradingShift_def, gradingShift_def, maslovIndex_zsmul_one_add_eq_add_mul, eulerMeasure_one,
     sum_add_apply_basepoint, hk]
-  ring
+  linear_combination (k : ℚ) * hχ'
 
 /-- **The grading shift of a class.** For Maslov gradings of the three diagrams, two triangle
 domains `E` with corners `x`, `y`, `w` and `E'` with corners `x'`, `y'`, `w'` have the same grading

@@ -33,6 +33,8 @@ faithful, so it is what turns a spanning set of weights into a closed immersion 
 
 ## Main results
 
+* `TauCeti.SplitTorus.prod_ofAdd_single_eq_weightCharacter`: a weight character is the product of
+  the powers of the coordinate characters given by its exponent vector.
 * `TauCeti.SplitTorus.apply_weightCharacter`: evaluation of a weight character under an
   arbitrary multiplicative character.
 * `TauCeti.SplitTorus.charOfPoint_weightCharacter`: the value of a weight character at a point.
@@ -76,6 +78,12 @@ theorem weightCharacter_def (μ : σ → ℤ) :
 theorem weightCharacter_coe (f : σ →₀ ℤ) :
     weightCharacter ⇑f = Multiplicative.ofAdd f := by
   rw [weightCharacter, Finsupp.equivFunOnFinite_symm_coe]
+
+/-- The product of the powers `x_j ^ μ j` of the coordinate characters of the split torus is the
+character with exponent vector `μ`. -/
+theorem prod_ofAdd_single_eq_weightCharacter (μ : σ → ℤ) :
+    ∏ j, Multiplicative.ofAdd (Finsupp.single j (μ j)) = weightCharacter μ := by
+  rw [weightCharacter, Finsupp.equivFunOnFinite_symm_eq_sum, ofAdd_sum]
 
 @[simp]
 theorem toAdd_weightCharacter (μ : σ → ℤ) (j : σ) :

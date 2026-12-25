@@ -40,9 +40,9 @@ form `ω` is closed, `ker δ_ω*` contains `(g, 0)` for every closed function `g
 (`TauCeti.SeibergWitten.mk_zero_mem_ker_complexDeformationFormalAdjoint`): `δ₀*(g, 0) = -dg = 0`,
 and `J′(g, 0) = (0, (√2 / 2) g ω)` is a closed self-dual form. These are the hypotheses `hC`, `hCJ`
 and `hg` on the complement `C` of the Kähler calibration of the complex orientation of `δ_ω`
-(`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`, in
-`TauCeti.SeibergWitten`), so for symplectic `ω` the calibration holds with `C = ker δ_ω*`, the
-cokernel model given by the Hodge decomposition
+(`isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`, in
+`TauCeti.SeibergWitten`, for `T = δ_ω`), so for symplectic `ω` the calibration holds with
+`C = ker δ_ω*`, the cokernel model given by the Hodge decomposition
 (`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_ker_symm_tmul`). The
 remaining hypotheses fix the frames: the ranks `2 k` of `ker δ_ω` and `2 c + 2` of `ker δ_ω*`,
 and the families `a`, `u` and the functional `φ`.
@@ -191,7 +191,7 @@ and let `g` be a closed function, so that `(g, 0) ∈ ker δ_ω*`; put `η = (�
 family `u` of `c` vectors of `ker δ_ω*`, and a functional `φ` positive on
 `(g, 0) ∧ (0, η) ∧ u₀ ∧ J′ u₀ ∧ ⋯`, the element `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ` of the determinant line lies
 in the complex orientation of `δ_ω`. This is
-`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul` with its
+`isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem` for `T = δ_ω`, with its
 complement hypotheses discharged. -/
 theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_ker_symm_tmul
     (hω : (J.kahlerTwoForm hJo.inner_apply_apply).IsClosed) {k c : ℕ}
@@ -228,7 +228,8 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
           (isComplexLinearMap_complexDeformationOperator o J hJo
             ).apply_apply_eq_zero_of_apply_eq_zero hx).complexRealFrame a ∘ Fin.cast hK) ⊗ₜ
               φ)) :=
-  isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul o J hJo
+  isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem o J hJo
+    (isComplexLinearMap_complexDeformationOperator o J hJo)
     (isCompl_range_complexDeformationOperator_ker_complexDeformationFormalAdjoint o J hJo)
     (fun _ hp ↦ (isComplexLinearMap_complexDeformationFormalAdjoint o J hJo
       ).apply_apply_eq_zero_of_apply_eq_zero hp)

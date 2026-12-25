@@ -41,6 +41,9 @@ antipodal chart `w ↦ -sphereBall v (-w)` on nonzero coordinates. -/
 def sphereBall (v : sphere (0 : F) 1) (w : EuclideanSpace ℝ (Fin n)) : sphere (0 : F) 1 :=
   (stereographic' n v).symm ((2 : ℝ) • w)
 
+theorem sphereBall_apply (v : sphere (0 : F) 1) (w : EuclideanSpace ℝ (Fin n)) :
+    sphereBall v w = (stereographic' n v).symm ((2 : ℝ) • w) := (rfl)
+
 /-- The coordinates of a point of the ball `sphereBall v`, in the ambient space. -/
 private theorem coe_sphereBall (v : sphere (0 : F) 1) (w : EuclideanSpace ℝ (Fin n)) :
     (sphereBall v w : F) = (4 * ‖w‖ ^ 2 + 4)⁻¹ • ((8 : ℝ) •

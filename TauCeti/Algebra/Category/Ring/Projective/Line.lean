@@ -52,6 +52,9 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `affinePt_mem_inftyChart_iff`, `eq_affinePt_of_snd_eq_mul` (a point with chosen row
   `(u, u * x)` is `affinePt x`), and its mapped form
   `map_eq_affinePt_of_snd_eq_mul`.
+* `TauCeti.projLine.basePt`: the constant point `affinePt 0` as a natural transformation from the
+  constant functor `PUnit` to `h ⋙ projLine`, with `basePt_app_apply` and its restriction
+  `whiskerLeft_basePt`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -74,7 +77,7 @@ the proof of `New.Variety.isProperOver_projLinePow` in
 `src/Lib/Cohomology/ProjectiveLine/ChernClass.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6`, which descends from `grh-lean`; `eq_affinePt_of_snd_eq_mul` and
 `map_eq_affinePt_of_snd_eq_mul` are adapted from `New.Variety.affinePt_eq_map` in the same
-`ChernClass.lean`.
+`ChernClass.lean`. `basePt` is adapted from `New.Variety.projLine.basePt` in that file (Apache 2.0).
 -/
 
 public section
@@ -419,6 +422,31 @@ theorem map_eq_affinePt_of_snd_eq_mul (f : B ⟶ B') {q : projLine.obj B} {x : B
   refine (Units.mul_right_inj (rowUnit f q)).mp ?_
   rw [← mul_assoc, ← fst_unimodularRow_map, ← snd_unimodularRow_map]
   exact hx
+
+/-- The constant base point `affinePt 0` of `projLine`, as a section of `h ⋙ projLine` for a
+ring-valued functor `h : E ⥤ CommRingCat`. -/
+def basePt {E : Type*} [Category* E] (h : E ⥤ CommRingCat.{u}) :
+    (Functor.const E).obj PUnit.{u + 1} ⟶ h ⋙ projLine where
+  app _ := TypeCat.ofHom fun _ ↦ affinePt 0
+  naturality _ _ f := by
+    ext
+    -- both sides evaluate the constant map `_ ↦ affinePt 0`, the right one after `h.map f`
+    change affinePt 0 = projLine.map (h.map f) (affinePt 0)
+    exact ((map_affinePt _ _).trans (congrArg _ (map_zero _))).symm
+
+/-- Evaluation of `TauCeti.projLine.basePt`. -/
+@[simp]
+theorem basePt_app_apply {E : Type*} [Category* E] (h : E ⥤ CommRingCat.{u}) (e : E)
+    (x : PUnit.{u + 1}) :
+    (show PUnit.{u + 1} ⟶ projLine.obj (h.obj e) from (basePt h).app e) x = affinePt 0 := by
+  rfl
+
+/-- Restricting `TauCeti.projLine.basePt` along `ψ : E' ⥤ E` gives the base point of `ψ ⋙ h`. -/
+@[simp]
+theorem whiskerLeft_basePt {E E' : Type*} [Category* E] [Category* E'] (ψ : E' ⥤ E)
+    (h : E ⥤ CommRingCat.{u}) : ψ.whiskerLeft (basePt h) = basePt (ψ ⋙ h) := by
+  ext e x
+  exact (basePt_app_apply h (ψ.obj e) x).trans (basePt_app_apply (ψ ⋙ h) e x).symm
 
 /-- For any ring-valued functor `g : C ⥤ CommRingCat.{u}`, any point `q ∈ (g ⋙ projLine).obj A`,
 and any proper ideal `m ≠ ⊤` of `g.obj A`, there is `a ∉ m` such that `q` maps into the whiskered

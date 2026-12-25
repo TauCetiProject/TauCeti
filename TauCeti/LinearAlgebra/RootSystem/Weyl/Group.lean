@@ -64,6 +64,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   `RootPairing.weylGroup.mul_ofIdx_mul_ofIdx_cancel_right` says `w sᵢ sᵢ = w`.
 * `RootPairing.weylGroup.ofIdx_ne_one` says a simple reflection is not the identity over a
   ring with no zero divisors in which `2 ≠ 0`.
+* `RootPairing.apply_weylGroup_smul_of_forall_apply_root_eq_zero` gives Weyl invariance of a linear
+  map that vanishes on the roots.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span, and `RootPairing.weylGroup.mk_rootSpan_smul` that the Weyl group acts
   trivially on the weights modulo the root span.
@@ -458,13 +460,12 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
 
 variable {P} in
 /-- A linear map vanishing on the roots takes the same value throughout each Weyl orbit. -/
-theorem weylGroup.map_smul_of_forall_root_eq_zero {A : Type*} [AddCommGroup A] [Module R A]
+theorem apply_weylGroup_smul_of_forall_apply_root_eq_zero {A : Type*} [AddCommGroup A] [Module R A]
     (g : M →ₗ[R] A) (hg : ∀ i, g (P.root i) = 0) (w : P.weylGroup) (x : M) :
     g (w • x) = g x := by
   have hk : P.rootSpan R ≤ LinearMap.ker g :=
     Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ hg i)
-  have he : g (w • x - x) = 0 := hk (weylGroup.smul_sub_mem_rootSpan w x)
-  rwa [map_sub, sub_eq_zero] at he
+  exact LinearMap.sub_mem_ker_iff.mp (hk (weylGroup.smul_sub_mem_rootSpan w x))
 
 variable {P} in
 /-- **The Weyl group acts trivially on the quotient of the weight space by the root span.** -/
@@ -478,9 +479,9 @@ variable {P} in
 pair to the same value with it. -/
 theorem weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip {z : N}
     (hz : z ∈ P.flip.corootKer) (w : P.weylGroup) (x : M) :
-    P.toLinearMap (w • x) z = P.toLinearMap x z := by
-  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← map_sub]
-  exact toLinearMap_apply_eq_zero_of_mem_rootSpan hz (weylGroup.smul_sub_mem_rootSpan w x)
+    P.toLinearMap (w • x) z = P.toLinearMap x z :=
+  apply_weylGroup_smul_of_forall_apply_root_eq_zero (P.toLinearMap.flip z)
+    (mem_corootKer.mp hz) w x
 
 variable {P} in
 /-- **A set of weights stable under the reflections is stable under the Weyl group**: if every
