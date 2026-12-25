@@ -506,7 +506,6 @@ theorem exists_analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul {r : �
   rw [← UpperHalfPlane.orderTop_laurentQExpansion hf] at hk
   refine ⟨k, le_trans (WithTop.coe_le_coe.mpr ?_) hk⟩
   have hN : (1 : ℤ) ≤ N := by exact_mod_cast NeZero.one_le
-  push_cast
   nlinarith
 
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/
