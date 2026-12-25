@@ -72,18 +72,20 @@ theorem isAmbientStable_openHalfSpace :
 
 variable {w : C(F, ℝ≥0)}
 
+omit [FiniteDimensional ℝ E] in
+private theorem measurableEmbedding_subtypeVal_openHalfSpace (e : E) :
+    MeasurableEmbedding (Subtype.val : openHalfSpace e → E) :=
+  .subtypeVal (openHalfSpace e).isOpen.measurableSet
+
 omit [FiniteDimensional ℝ F] in
 /-- The inverse-square weighted mass over the half-space. -/
-private theorem ambientTestWeightMass_openHalfSpace (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊) {ζ : F → ℝ}
-    (hζ : Measurable (ζ ∘ L)) :
+private theorem ambientTestWeightMass_openHalfSpace (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊)
+    (ζ : F → ℝ) :
     ambientTestWeightMass (L ∘ (Subtype.val : openHalfSpace e → E))
         (riemannianVolume 𝓘(ℝ, E) (openHalfSpace e)) w ζ =
       ∫⁻ x in openHalfSpace e, (‖⟪e, x⟫_ℝ‖ₑ⁻¹) ^ 2 * ENNReal.ofReal (ζ (L x) ^ 2) := by
-  have hm : Measurable fun x : E ↦ (‖⟪e, x⟫_ℝ‖ₑ⁻¹) ^ 2 * ENNReal.ofReal (ζ (L x) ^ 2) :=
-    ((continuous_const.inner continuous_id).measurable.eNorm.inv.pow_const 2).mul
-      (hζ.pow_const 2).ennreal_ofReal
-  rw [ambientTestWeightMass_def, ← riemannianVolume_eq_volume,
-    ← riemannianVolume_map_subtypeVal, lintegral_map hm measurable_subtypeVal]
+  rw [ambientTestWeightMass_def, ← riemannianVolume_eq_volume, ← riemannianVolume_map_subtypeVal,
+    (measurableEmbedding_subtypeVal_openHalfSpace e).lintegral_map]
   simp only [Function.comp_apply, hw, eNorm_eq_nnNorm]
 
 /-- **Tests vanishing on the boundary.** Let `e` be a unit vector and let the weight be the
@@ -105,8 +107,7 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
   have hu : ContDiff ℝ 1 (ζ ∘ L) :=
     (ζ.contMDiff.contDiff.of_le (mod_cast le_top)).comp L.contDiff
   have hc : HasCompactSupport (ζ ∘ L) := hζ.comp_isClosedEmbedding L.isometry.isClosedEmbedding
-  have hemb : MeasurableEmbedding (Subtype.val : openHalfSpace e → E) :=
-    .subtypeVal (openHalfSpace e).isOpen.measurableSet
+  have hemb := measurableEmbedding_subtypeVal_openHalfSpace e
   have hG : Integrable (fun x ↦ ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2) (volume : Measure E) :=
     (hu.continuous_fderiv one_ne_zero).integrable_norm_sq_of_hasCompactSupport (hc.fderiv ℝ)
   have hvol : (riemannianVolume 𝓘(ℝ, E) (openHalfSpace e)).map (Subtype.val : openHalfSpace e → E) =
@@ -115,7 +116,7 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
   have hgrad (x : openHalfSpace e) :
       ‖mgradient 𝓘(ℝ, E) (ζ ∘ L ∘ (Subtype.val : openHalfSpace e → E)) x‖ ^ 2 =
         ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2 :=
-    congrArg (· ^ 2) (norm_mgradient_comp_subtypeVal _ (ζ ∘ L) x)
+    congrArg (· ^ 2) (norm_mgradient_comp_subtypeVal_eq_norm_fderiv _ (ζ ∘ L) x)
   have hint : ∫ x : openHalfSpace e, ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2
       ∂riemannianVolume 𝓘(ℝ, E) (openHalfSpace e) =
         ∫ x in openHalfSpace e, ‖fderiv ℝ (ζ ∘ L) x‖ ^ 2 := by
@@ -132,7 +133,7 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
     rw [hvol]
     exact hG.restrict
   · simp only [hgrad]
-    rw [ambientTestWeightMass_openHalfSpace L hw hu.continuous.measurable, hint]
+    rw [ambientTestWeightMass_openHalfSpace L hw, hint]
     refine le_of_eq_of_le ?_ (hu.ofReal_mul_setLIntegral_inv_enorm_inner_sq_mul_sq_le
       (μ := volume) hc he h0)
     rw [← ENNReal.ofReal_coe_nnreal]
@@ -140,16 +141,16 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
 
 omit [FiniteDimensional ℝ F] in
 /-- **Tests not vanishing on the boundary.** For the weight `w (L x) = |⟪e, x⟫|`, `e ≠ 0`,
-a continuous test that is not zero at the image of a point of the hyperplane `⟪e, x⟫ = 0`
-has infinite inverse-square weighted mass over the half-space. -/
+a test that is continuous and not zero at the image of a point of the hyperplane `⟪e, x⟫ = 0` has
+infinite inverse-square weighted mass over the half-space. -/
 theorem ambientTestWeightMass_openHalfSpace_eq_top (he : e ≠ 0)
-    (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊) {ζ : F → ℝ} (hζ : Continuous ζ) {x₀ : E}
-    (hx₀ : ⟪e, x₀⟫_ℝ = 0) (h0 : ζ (L x₀) ≠ 0) :
+    (hw : ∀ x, w (L x) = ‖⟪e, x⟫_ℝ‖₊) {ζ : F → ℝ} {x₀ : E}
+    (hx₀ : ⟪e, x₀⟫_ℝ = 0) (hζ : ContinuousAt ζ (L x₀)) (h0 : ζ (L x₀) ≠ 0) :
     ambientTestWeightMass (L ∘ (Subtype.val : openHalfSpace e → E))
       (riemannianVolume 𝓘(ℝ, E) (openHalfSpace e)) w ζ = ⊤ := by
-  rw [ambientTestWeightMass_openHalfSpace L hw (hζ.comp L.continuous).measurable]
+  rw [ambientTestWeightMass_openHalfSpace L hw]
   exact setLIntegral_inv_enorm_inner_sq_mul_sq_eq_top he hx₀ (u := ζ ∘ L)
-    (hζ.comp L.continuous).continuousAt h0
+    (hζ.comp L.continuous.continuousAt) h0
 
 /-- **Half-spaces are not strictly stable** with the weight `w (L x) = |⟪e, x⟫|`, `e ≠ 0`. For a
 unit vector `e` this weight is the distance to the boundary along the half-space. -/
@@ -161,8 +162,8 @@ theorem not_isAmbientStrictlyStable_openHalfSpace (he : e ≠ 0)
   obtain ⟨χ, hχ, h1⟩ :=
     (isCompact_singleton (x := (0 : F))).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, F)
   refine h.ambientTestWeightMass_ne_top ∇₀ χ hχ ?_
-  refine ambientTestWeightMass_openHalfSpace_eq_top L he hw χ.contMDiff.continuous
-    (inner_zero_right e) ?_
+  refine ambientTestWeightMass_openHalfSpace_eq_top L he hw (inner_zero_right e)
+    χ.contMDiff.continuous.continuousAt ?_
   rw [L.map_zero]
   exact (h1.self_of_nhdsSet 0 rfl).trans_ne one_ne_zero
 

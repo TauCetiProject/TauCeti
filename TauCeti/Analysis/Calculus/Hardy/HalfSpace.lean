@@ -10,12 +10,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
-import TauCeti.Analysis.Calculus.FDeriv.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.Calculus.LineDeriv.Divergence
+import TauCeti.Analysis.Calculus.Hardy.VectorField
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -27,17 +24,17 @@ supported real `C¹` function `u` on `E` that vanishes on the hyperplane `⟪e, 
 `¼ ∫_H u² / ⟪e, x⟫² ≤ ∫_H ‖Du‖²`. On `H`, `⟪e, x⟫` is the distance to the hyperplane. The values of
 `u` on the hyperplane matter: if `u` is not zero at one of its points, the left side is infinite.
 
-For the proof, `u²` cut off along `H` is still `C¹`, since `u²` and its derivative vanish on the
-hyperplane. Integrating its derivative along the field `F(x) = -½ (⟪e, x⟫ + δ)⁻¹ e`, `δ > 0`, by
-parts, and using `div F - ‖F‖² = ¼ (⟪e, x⟫ + δ)⁻²`, gives the inequality with the weight
-`(⟪e, x⟫ + δ)⁻²`. Then `δ` tends to `0`.
+The proof applies the vector field form of Hardy's inequality on `H`
+(`ContDiff.setIntegral_hardy_vectorField_le`) to the field `F(x) = -½ (⟪e, x⟫ + δ)⁻¹ e`, `δ > 0`.
+Since `div F - ‖F‖² = ¼ (⟪e, x⟫ + δ)⁻²`, this is the inequality with the weight `(⟪e, x⟫ + δ)⁻²`.
+Then `δ` tends to `0`.
 
 ## Main results
 
 * `ContDiff.ofReal_mul_setLIntegral_inv_enorm_inner_sq_mul_sq_le`: the inequality for integrals
   with values in `[0, ∞]`.
-* `ContDiff.integrableOn_sq_div_inner_sq` and `ContDiff.hardy_inner_sq_openHalfSpace`: the weighted
-  square is integrable, and the inequality for real integrals.
+* `ContDiff.integrableOn_sq_div_inner_sq` and `ContDiff.hardy_inner_sq_openHalfSpace_le`: the
+  weighted square is integrable, and the inequality for real integrals.
 * `TauCeti.setLIntegral_inv_enorm_inner_sq_mul_sq_eq_top`: the weighted integral is infinite when
   `u` is continuous and not zero at a point of the hyperplane.
 
@@ -69,12 +66,6 @@ omit [FiniteDimensional ℝ E] in
 private theorem measurableSet_openHalfSpace (e : E) : MeasurableSet (openHalfSpace e : Set E) :=
   (openHalfSpace e).isOpen.measurableSet
 
-/-- The two forms of the inverse-square weight. -/
-private theorem ofReal_inv_sq_mul {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    ENNReal.ofReal ((a ^ 2)⁻¹ * b) = ‖a‖ₑ⁻¹ ^ 2 * ENNReal.ofReal b := by
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_pow ha.le, ENNReal.inv_pow, Real.eNorm_eq_ofReal ha.le]
-
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The field `F(x) = -½ (⟪e, x⟫ + δ)⁻¹ e` is `C¹` where `⟪e, x⟫ + δ ≠ 0`, and there
 `div F = ½ (⟪e, x⟫ + δ)⁻²`. -/
@@ -94,113 +85,40 @@ private theorem contDiffAt_trace_hyperplaneField (he : ‖e‖ = 1) {δ : ℝ} {
   simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, he, smul_eq_mul]
   ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If the `C¹` function `u` vanishes on the hyperplane `⟪e, x⟫ = 0`, then `u²` cut off along the
-half-space is `C¹`, with derivative `2 u Du` on the half-space and `0` off it. -/
-private theorem contDiff_fderiv_indicator_halfSpace_sq (hu : ContDiff ℝ 1 u)
-    (h0 : ∀ x, ⟪e, x⟫_ℝ = 0 → u x = 0) :
-    ContDiff ℝ 1 ((openHalfSpace e : Set E).indicator fun x ↦ u x ^ 2) ∧
-      ∀ x, fderiv ℝ ((openHalfSpace e : Set E).indicator fun x ↦ u x ^ 2) x =
-        (openHalfSpace e : Set E).indicator (fun x ↦ (2 * u x) • fderiv ℝ u x) x := by
-  have hu₂ : ContDiff ℝ 1 fun x ↦ u x ^ 2 := hu.pow 2
-  have hd : (fderiv ℝ fun y ↦ u y ^ 2) = fun x ↦ (2 * u x) • fderiv ℝ u x := funext fun x ↦ by
-    rw [((hu.differentiable one_ne_zero x).hasFDerivAt.pow 2).fderiv]
-    simp
-  have hfr (x : E) (hx : x ∈ frontier (openHalfSpace e : Set E)) : u x = 0 := by
-    rw [coe_openHalfSpace] at hx
-    exact h0 x
-      (frontier_lt_subset_eq continuous_const (continuous_const.inner continuous_id) hx).symm
-  have h₀ (x : E) (hx : x ∈ frontier (openHalfSpace e : Set E)) : u x ^ 2 = 0 := by
-    rw [hfr x hx, zero_pow two_ne_zero]
-  have h₁ (x : E) (hx : x ∈ frontier (openHalfSpace e : Set E)) :
-      fderiv ℝ (fun y ↦ u y ^ 2) x = 0 := by
-    simp only [hd, hfr x hx, mul_zero, zero_smul]
-  refine ⟨hu₂.indicator_of_fderiv_eq_zero h₀ h₁, fun x ↦ ?_⟩
-  rw [((hu₂.differentiable one_ne_zero).hasFDerivAt_indicator h₀ h₁ x).fderiv, hd]
-
-omit [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- The integral of `div F` against a function `w` whose support avoids `⟪e, x⟫ + δ = 0`, for the
-field `F(x) = -½ (⟪e, x⟫ + δ)⁻¹ e`. -/
-private theorem integral_trace_hyperplaneField_mul (he : ‖e‖ = 1) {δ : ℝ} {w : E → ℝ}
-    (hw : ∀ x ∈ tsupport w, ⟪e, x⟫_ℝ + δ ≠ 0) :
-    ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y : E ↦
-      (-(1 / 2) * (innerSL ℝ e y + δ)⁻¹) • e) x : E →ₗ[ℝ] E) * w x ∂μ =
-        1 / 2 * ∫ x, ((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ • w x ∂μ := by
-  rw [← integral_const_mul]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  beta_reduce
-  by_cases hx : x ∈ tsupport w
-  · rw [(contDiffAt_trace_hyperplaneField he (hw x hx)).2, mul_assoc, smul_eq_mul]
-  · rw [image_eq_zero_of_notMem_tsupport hx, mul_zero, smul_zero, mul_zero]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The pointwise bound `-⟨F, D(u²)⟩ ≤ ‖Du‖² + ‖F‖² u²` on a set `H`, for the field
-`F(x) = -½ (⟪e, x⟫ + δ)⁻¹ e`. -/
-private theorem neg_smul_indicator_apply_le (he : ‖e‖ = 1) (H : Set E) (δ : ℝ) (x : E) :
-    -((-(1 / 2) * (⟪e, x⟫_ℝ + δ)⁻¹) •
-        H.indicator (fun x ↦ (2 * u x) • fderiv ℝ u x) x e) ≤
-      H.indicator (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) x +
-        1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ • H.indicator (fun x ↦ u x ^ 2) x) := by
-  by_cases hx : x ∈ H
-  · have h1 : fderiv ℝ u x e ^ 2 ≤ ‖fderiv ℝ u x‖ ^ 2 := by
-      rw [← sq_abs, ← Real.norm_eq_abs]
-      gcongr
-      simpa [he] using (fderiv ℝ u x).le_opNorm e
-    rw [indicator_of_mem hx, indicator_of_mem hx, indicator_of_mem hx, ← inv_pow]
-    simp only [smul_apply, smul_eq_mul]
-    nlinarith [sq_nonneg (fderiv ℝ u x e - 1 / 2 * (⟪e, x⟫_ℝ + δ)⁻¹ * u x)]
-  · rw [indicator_of_notMem hx, indicator_of_notMem hx, indicator_of_notMem hx]
-    simp
-
 /-- Hardy's inequality on the half-space with the weight `(⟪e, x⟫ + δ)⁻²`, `δ > 0`. -/
 private theorem hardy_inner_add_sq_halfSpace (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
     (he : ‖e‖ = 1) (h0 : ∀ x, ⟪e, x⟫_ℝ = 0 → u x = 0) {δ : ℝ} (hδ : 0 < δ) :
     ∫⁻ x in openHalfSpace e, ENNReal.ofReal (1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2)) ∂μ ≤
       ENNReal.ofReal (∫ x in openHalfSpace e, ‖fderiv ℝ u x‖ ^ 2 ∂μ) := by
-  obtain ⟨hw, hdw⟩ := contDiff_fderiv_indicator_halfSpace_sq hu h0
-  set H : Set E := (openHalfSpace e : Set E) with hH
-  set w : E → ℝ := H.indicator fun x ↦ u x ^ 2 with hw_def
-  have hHm : MeasurableSet H := measurableSet_openHalfSpace e
-  have hcont : Continuous fun x : E ↦ ⟪e, x⟫_ℝ := continuous_const.inner continuous_id
-  have hwc : HasCompactSupport w := hc.mono (support_indicator.trans_subset
-    (inter_subset_right.trans fun x hx hx0 ↦ hx (by simp [hx0])))
-  have hpos (x : E) (hx : x ∈ tsupport w) : 0 < ⟪e, x⟫_ℝ + δ := by
-    rw [hw_def, hH, coe_openHalfSpace] at hx
-    exact add_pos_of_nonneg_of_pos (closure_lt_subset_le continuous_const hcont
-      (closure_mono support_indicator_subset hx)) hδ
-  have ha : ContinuousOn (fun x : E ↦ (⟪e, x⟫_ℝ + δ)⁻¹) (tsupport w) :=
-    (hcont.add continuous_const).continuousOn.inv₀ fun x hx ↦ (hpos x hx).ne'
-  -- Integration by parts of the derivative of `w` along the field.
-  have hibp := integral_fderiv_apply_eq_neg_integral_trace_mul (μ := μ) hw hwc
-    fun x hx ↦ (contDiffAt_trace_hyperplaneField he (hpos x hx).ne').1
-  simp only [map_smul] at hibp
-  have hi₁ : Integrable (fun x ↦ (-(1 / 2) * (⟪e, x⟫_ℝ + δ)⁻¹) • fderiv ℝ w x e) μ :=
-    ((hw.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_smul_of_continuousOn
-      (hwc.fderiv_apply ℝ e) (tsupport_fderiv_apply_subset ℝ e)
-      (continuousOn_const.mul ha)
-  have hi₂ : Integrable (fun x ↦ ((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ • w x) μ :=
-    hw.continuous.integrable_smul_of_continuousOn hwc subset_rfl
-      ((ha.pow 2).congr fun x _ ↦ (inv_pow _ _).symm)
-  have hi₃ : Integrable (H.indicator fun x ↦ ‖fderiv ℝ u x‖ ^ 2) μ :=
-    ((hu.continuous_fderiv one_ne_zero).integrable_norm_sq_of_hasCompactSupport
-      (hc.fderiv ℝ)).indicator hHm
-  rw [integral_trace_hyperplaneField_mul he fun x hx ↦ (hpos x hx).ne'] at hibp
-  simp only [innerSL_apply_apply] at hibp
-  have hmono := integral_mono hi₁.neg (hi₃.add (hi₂.const_mul (1 / 4))) fun x ↦ by
-    simpa only [Pi.neg_apply, Pi.add_apply, hdw] using neg_smul_indicator_apply_le he H δ x
-  simp only [Pi.neg_apply, Pi.add_apply] at hmono
-  rw [integral_neg, integral_add hi₃ (hi₂.const_mul _), integral_const_mul,
-    integral_indicator hHm] at hmono
-  have hL (x : E) (hx : x ∈ H) : 1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ • w x) =
-      1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2) := by
-    rw [hw_def, indicator_of_mem hx, smul_eq_mul]
-  have hLi : IntegrableOn (fun x ↦ 1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2)) H μ :=
-    (hi₂.const_mul (1 / 4)).integrableOn.congr_fun hL hHm
-  rw [← ofReal_integral_eq_lintegral_ofReal hLi (.of_forall fun x ↦ by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← setIntegral_congr_fun hHm hL, setIntegral_eq_integral_of_forall_compl_eq_zero
-    fun x hx ↦ by rw [hw_def, indicator_of_notMem hx, smul_zero, mul_zero], integral_const_mul]
-  linarith
+  have hHm := measurableSet_openHalfSpace e
+  have hpos (x : E) (hx : x ∈ closure (openHalfSpace e : Set E)) : ⟪e, x⟫_ℝ + δ ≠ 0 :=
+    (add_pos_of_nonneg_of_pos (closure_openHalfSpace_subset e hx) hδ).ne'
+  have h := hu.setIntegral_hardy_vectorField_le (μ := μ) hc hHm
+    (fun x hx ↦ h0 x (frontier_openHalfSpace_subset e hx))
+    fun x hx ↦ (contDiffAt_trace_hyperplaneField he (hpos x hx.2)).1
+  -- The potential of the field is `div F - ‖F‖² = ¼ (⟪e, x⟫ + δ)⁻²`.
+  have hV : EqOn (fun x ↦ (LinearMap.trace ℝ E (fderiv ℝ (fun y : E ↦
+      (-(1 / 2) * (innerSL ℝ e y + δ)⁻¹) • e) x : E →ₗ[ℝ] E) -
+        ‖(-(1 / 2) * (innerSL ℝ e x + δ)⁻¹) • e‖ ^ 2) * u x ^ 2)
+      (fun x ↦ 1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2)) (openHalfSpace e : Set E) := by
+    intro x hx
+    beta_reduce
+    rw [(contDiffAt_trace_hyperplaneField he (hpos x (subset_closure hx))).2, norm_smul, he,
+      mul_one, Real.norm_eq_abs, sq_abs, innerSL_apply_apply, ← inv_pow]
+    ring
+  rw [setIntegral_congr_fun hHm hV] at h
+  have hcont : ContinuousOn (fun x : E ↦ 1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2))
+      (tsupport u ∩ closure (openHalfSpace e : Set E)) := by
+    refine continuousOn_const.mul (.mul (.inv₀ (by fun_prop) ?_) (hu.continuous.pow 2).continuousOn)
+    exact fun x hx ↦ pow_ne_zero 2 (hpos x hx.2)
+  have hi : IntegrableOn (fun x : E ↦ 1 / 4 * (((⟪e, x⟫_ℝ + δ) ^ 2)⁻¹ * u x ^ 2))
+      (openHalfSpace e) μ :=
+    (hcont.integrableOn_compact (hc.isCompact.inter_right isClosed_closure)).of_forall_sdiff_eq_zero
+      hHm fun x hx ↦ by
+        have hx' : x ∉ tsupport u := fun h ↦ hx.2 ⟨h, subset_closure hx.1⟩
+        simp [image_eq_zero_of_notMem_tsupport hx']
+  rw [← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun x ↦ by positivity)]
+  exact ENNReal.ofReal_le_ofReal h
 
 /-- **Hardy's inequality on a half-space**, as an inequality in `[0, ∞]`. Let `e` be a unit vector
 and `u` a compactly supported real `C¹` function vanishing on the hyperplane `⟪e, x⟫ = 0`. Then
@@ -226,7 +144,8 @@ theorem ContDiff.ofReal_mul_setLIntegral_inv_enorm_inner_sq_mul_sq_le (hu : Cont
         (𝓝 (ENNReal.ofReal (1 / 4 * (((⟪e, x⟫_ℝ + 0) ^ 2)⁻¹ * u x ^ 2)))) :=
       ENNReal.tendsto_ofReal ((((tendsto_const_nhds.add tendsto_one_div_add_atTop_nhds_zero_nat).pow
         2).inv₀ (by simpa using hx.ne')).mul_const _ |>.const_mul _)
-    rw [hlim.liminf_eq, add_zero, ENNReal.ofReal_mul (by norm_num), ofReal_inv_sq_mul hx]
+    rw [hlim.liminf_eq, add_zero, ENNReal.ofReal_mul (by norm_num),
+      ofReal_inv_pow_mul_eq_inv_enorm_pow_mul hx]
   · obtain ⟨k, hk⟩ := ha.exists
     exact hk.trans (hardy_inner_add_sq_halfSpace hu hc he h0 (by positivity))
 
@@ -236,7 +155,7 @@ private theorem setLIntegral_ofReal_sq_div_inner_sq :
     ∫⁻ x in openHalfSpace e, ENNReal.ofReal (u x ^ 2 / ⟪e, x⟫_ℝ ^ 2) ∂μ =
       ∫⁻ x in openHalfSpace e, ‖⟪e, x⟫_ℝ‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (u x ^ 2) ∂μ := by
   refine setLIntegral_congr_fun (measurableSet_openHalfSpace e) fun x hx ↦ ?_
-  rw [div_eq_inv_mul, ofReal_inv_sq_mul (mem_openHalfSpace.1 hx)]
+  rw [div_eq_inv_mul, ofReal_inv_pow_mul_eq_inv_enorm_pow_mul (mem_openHalfSpace.1 hx)]
 
 omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- Normalizing `e ≠ 0` multiplies `⟪e, x⟫` by `‖e‖⁻¹`, which can be moved to `u`. -/
@@ -276,7 +195,7 @@ theorem ContDiff.integrableOn_sq_div_inner_sq (hu : ContDiff ℝ 1 u) (hc : HasC
 /-- **Hardy's inequality on a half-space.** Let `e` be a unit vector and `u` a compactly supported
 real `C¹` function vanishing on the hyperplane `⟪e, x⟫ = 0`. Then `¼ ∫ u² / ⟪e, x⟫² ≤ ∫ ‖Du‖²` for
 the integrals over the half-space `⟪e, x⟫ > 0`. The measure can be any additive Haar measure. -/
-theorem ContDiff.hardy_inner_sq_openHalfSpace (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
+theorem ContDiff.hardy_inner_sq_openHalfSpace_le (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
     (he : ‖e‖ = 1) (h0 : ∀ x, ⟪e, x⟫_ℝ = 0 → u x = 0) :
     1 / 4 * ∫ x in openHalfSpace e, u x ^ 2 / ⟪e, x⟫_ℝ ^ 2 ∂μ ≤
       ∫ x in openHalfSpace e, ‖fderiv ℝ u x‖ ^ 2 ∂μ := by
@@ -291,13 +210,6 @@ theorem ContDiff.hardy_inner_sq_openHalfSpace (hu : ContDiff ℝ 1 u) (hc : HasC
 
 namespace TauCeti
 
-/-- `∫_0^c t⁻² dt = ∞`. -/
-private theorem lintegral_Ioo_inv_enorm_sq {c : ℝ} (hc : 0 < c) :
-    ∫⁻ t in Ioo 0 c, (‖t‖ₑ⁻¹) ^ 2 = ∞ := by
-  rw [← lintegral_Ioo_inv_pow_eq_top one_le_two hc]
-  refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-  simpa using (ofReal_inv_sq_mul ht.1 1).symm
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The slab part of the averaging argument: if `x` lies in the ball of radius `r / 2` about `x₀`
 and `-(r / 2) < ⟪e, x⟫ < 0`, the integral of `⟪e, ·⟫⁻²` along the segment from `x` to
@@ -307,7 +219,7 @@ private theorem lintegral_Ioo_indicator_inv_enorm_inner_sq (he : ‖e‖ = 1) {x
     ∫⁻ s in Ioo 0 (r / 2), ((openHalfSpace e : Set E) ∩ Metric.ball x₀ r).indicator
       (fun x ↦ ‖⟪e, x⟫_ℝ‖ₑ⁻¹ ^ 2) (x + s • e) = ∞ := by
   set a := ⟪e, x⟫_ℝ with ha
-  rw [eq_top_iff, ← lintegral_Ioo_inv_enorm_sq (show 0 < r / 2 + a by linarith),
+  rw [eq_top_iff, ← lintegral_Ioo_inv_enorm_pow_eq_top one_le_two (show 0 < r / 2 + a by linarith),
     ← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioo,
     ← lintegral_add_right_eq_self _ a]
   refine lintegral_mono fun s ↦ ?_

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Ambient
 
 In a compact ambient manifold the constant function `1` is a compactly supported test. Its gradient
 vanishes, so stability forces `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`, where the first integral has values in
-`[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_le_zero`). A hypersurface with
+`[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_nonpos`). A hypersurface with
 `∫ |A|² + ∫ Ric(ν, ν) > 0`, for real integrals, is not stable
 (`CovariantDerivative.not_isAmbientStable_of_integral_pos`). No integrability is assumed: the real
 integral of a function that is not integrable is `0`.
@@ -44,7 +44,7 @@ variable {E H M V G N : Type*}
 
 /-- In a compact ambient manifold, stability tested by the constant `1` gives
 `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`. -/
-theorem IsAmbientStable.energy_one_add_ricci_le_zero (h : IsAmbientStable (I := I) cov f μ) :
+theorem IsAmbientStable.energy_one_add_ricci_nonpos (h : IsAmbientStable (I := I) cov f μ) :
     (ambientTestSecondFundamentalEnergy (I := I) cov f μ (fun _ ↦ 1) : EReal) +
       (↑(∫ x, cov.normalRicciTrace (I := I) f x ∂μ) : EReal) ≤ 0 := by
   have h₁ := (isAmbientStable_iff_add_ricci cov).1 h
@@ -60,7 +60,7 @@ theorem not_isAmbientStable_of_integral_pos
       ∫ x, cov.normalRicciTrace (I := I) f x ∂μ) :
     ¬ IsAmbientStable (I := I) cov f μ := by
   intro h
-  have h₁ := h.energy_one_add_ricci_le_zero cov
+  have h₁ := h.energy_one_add_ricci_nonpos cov
   by_cases hA : Integrable (immersionSecondFundamentalFormNormSq (I := I) cov f) μ
   · rw [coe_ambientTestSecondFundamentalEnergy_eq_integral cov (by simpa using hA)] at h₁
     simp only [one_pow, mul_one] at h₁
