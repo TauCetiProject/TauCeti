@@ -299,8 +299,7 @@ theorem isUniformlyGenericArc_noCollision :
   have him : (1 + u.re / 2) * Real.sin α = u.im / 2 * Real.cos α := by
     obtain ⟨i, j, hij, h⟩ := isAntiStokes_iff_im_eq_zero.1 hst
     have he : cexp (-(α * I)) = Real.cos α - Real.sin α * I := by
-      rw [← neg_mul, exp_mul_I, Complex.cos_neg, Complex.sin_neg, ofReal_cos, ofReal_sin]
-      ring
+      rw [← neg_mul, ← Complex.cos_sub_sin_I, ofReal_cos, ofReal_sin]
     fin_cases i <;> fin_cases j <;> simp [he, -ofReal_cos, -ofReal_sin] at hij h <;> linarith
   have hnorm : u.re ^ 2 + u.im ^ 2 < 1 := by
     rw [sq, sq, ← normSq_apply, ← Complex.sq_norm]
