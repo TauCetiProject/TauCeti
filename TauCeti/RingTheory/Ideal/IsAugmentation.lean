@@ -42,7 +42,6 @@ envelopes.
 
 ## Main declarations
 
-* `AlgHom.dvd_iff_of_ker_eq_span`: for a principal kernel, `t ∣ x` iff `ε x = 0`.
 * `AlgHom.mk_ker_comp_algebraMap_surjective`: scalars represent every class modulo the kernel.
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
@@ -380,14 +379,6 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
     a • x - χ a • x ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   rw [← algebraMap_smul A (χ a) x, ← sub_smul]
   exact Submodule.smul_mem_smul (by simp) Submodule.mem_top
-
-variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
-
-include h in
-/-- Divisibility by a generator of the augmentation ideal detects vanishing. -/
-theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
-  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker,
-    AlgHom.coe_toRingHom]
 
 end CommRing
 

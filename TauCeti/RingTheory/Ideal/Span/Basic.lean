@@ -66,6 +66,12 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
 
 public section
 
+/-- A generator of a principal kernel divides precisely the elements sent to zero. -/
+theorem RingHom.dvd_iff_of_ker_eq_span {A S : Type*} [CommSemiring A] [Semiring S]
+    (f : A →+* S) {t : A} (h : RingHom.ker f = Ideal.span {t}) (x : A) :
+    t ∣ x ↔ f x = 0 := by
+  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker]
+
 namespace Ideal
 
 /-- Let `α` and `β` be ring homomorphisms `D → A` with a common right inverse `s`, for example the

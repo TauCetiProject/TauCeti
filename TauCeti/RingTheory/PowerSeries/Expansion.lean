@@ -91,7 +91,8 @@ theorem expansionOfKer_parameter : expansionOfKer ε h ht t = X := by
 theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
     f = expansionOfKer ε h ht := by
   apply AlgHom.toRingHom_injective
-  apply hom_ext_of_ker_eq_span ε h (J := Ideal.span {(X : R⟦X⟧)})
+  apply RingHom.ext_of_surjective_mk_comp (R := R) (t := t)
+      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective) (J := Ideal.span {(X : R⟦X⟧)})
   · exact f.comp_algebraMap.trans (ε.expansionOfKer h ht).comp_algebraMap.symm
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact Ideal.mem_span_singleton.mpr (dvd_of_eq (expansionOfKer_parameter ε h ht).symm)
@@ -124,6 +125,15 @@ theorem completionEquivOfKer_of (x : A) :
     completionEquivOfKer ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       expansionOfKer ε h ht x := by
   rw [completionEquivOfKer, AlgEquiv.ofCommutes_apply, completionRingEquiv_of]
+
+@[simp] theorem completionEquivOfKer_symm_expansionOfKer (x : A) :
+    (ε.completionEquivOfKer h ht).symm (ε.expansionOfKer h ht x) =
+      AdicCompletion.of (Ideal.span {t}) A x := by
+  rw [AlgEquiv.symm_apply_eq, completionEquivOfKer_of]
+
+@[simp] theorem completionEquivOfKer_symm_X :
+    (ε.completionEquivOfKer h ht).symm X = AdicCompletion.of (Ideal.span {t}) A t := by
+  rw [AlgEquiv.symm_apply_eq, completionEquivOfKer_of, expansionOfKer_parameter]
 
 /-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
 expressed in the polynomial basis. -/
@@ -167,7 +177,8 @@ theorem expansionOfKer_apply_eq_rescale_map {S B : Type*} [CommRing S] [CommRing
     expansionOfKer δ h' hu (f x) = rescale q (PowerSeries.map φ (expansionOfKer ε h ht x)) := by
   have he : (expansionOfKer δ h' hu).toRingHom.comp f =
       (rescale q).comp ((PowerSeries.map φ).comp (expansionOfKer ε h ht).toRingHom) := by
-    apply hom_ext_of_ker_eq_span ε h (J := Ideal.span {(X : S⟦X⟧)})
+    apply RingHom.ext_of_surjective_mk_comp (R := R) (t := t)
+      (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective) (J := Ideal.span {(X : S⟦X⟧)})
     · ext r : 1
       have hr := DFunLike.congr_fun hc r
       simp only [RingHom.comp_apply] at hr
