@@ -323,11 +323,12 @@ theorem pow_seven_le_card : (ϱ + 1) ^ 7 ≤ Fintype.card κ :=
     ((Nat.pow_le_pow_left (by omega) 9).trans (Nat.le_mul_of_pos_left _ (by norm_num)))).trans
     S.pow_le_card
 
-/-- For `a ≤ ϱ`, the number `(M v(ϖ)/2π)^{2(ϱ - a)}/N = κ_v^{2(ϱ - a)}/N`
+/-- For `a ≤ ϱ`, the number `(M |ϖ|_v/2π)^{2(ϱ - a)}/N = κ_v^{2(ϱ - a)}/N`
 (`TauCeti.SecondMoment.Filling.frameScaleSq_eq_kappa`), the square of the scale of the `a`-th
-frame vector at the infinite place `v`. The even exponent makes it independent of the CM type
-used to read off `κ_v`. For `a > ϱ` the natural subtraction `ϱ - a` is `0`, so the value
-is `1/N`. -/
+frame vector at the infinite place `v`. Here `|ϖ|_v = v ϖ` is the absolute value of `ϖ` at the
+infinite place `v`, so that `|κ_v| = M |ϖ|_v/2π`. The even exponent makes the value independent
+of the CM type used to read off `κ_v`. For `a > ϱ` the natural subtraction `ϱ - a` is `0`, so the
+value is `1/N`. -/
 noncomputable def frameScaleSq (v : InfinitePlace E) (a : ℕ) : ℝ :=
   (S.M * v (S.ϖ : E) / (2 * Real.pi)) ^ (2 * (ϱ - a)) / S.N
 
@@ -349,14 +350,9 @@ theorem frameScaleSq_eq_kappa (Φ : CMType E) (v : InfinitePlace E) (a : ℕ) :
 
 /-- The square of a frame scale is positive. -/
 theorem frameScaleSq_pos (v : InfinitePlace E) (a : ℕ) : 0 < S.frameScaleSq v a := by
-  have hϖ : (S.ϖ : E) ≠ 0 :=
-    algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) S.differentIdeal_eq
-  have hv : 0 < v (S.ϖ : E) := InfinitePlace.pos_iff.mpr hϖ
-  have hM : 0 < (S.M : ℝ) := by
-    exact_mod_cast Nat.mul_pos (S.prime_p 0).pos (S.prime_p 1).pos
-  have hN : 0 < (S.N : ℝ) := by exact_mod_cast S.prime_N.pos
-  rw [frameScaleSq]
-  positivity
+  obtain ⟨Φ⟩ := (inferInstance : Nonempty (CMType E))
+  rw [S.frameScaleSq_eq_kappa Φ]
+  exact div_pos ((even_two_mul _).pow_pos (S.kappa_ne_zero Φ v)) (Nat.cast_pos.mpr S.prime_N.pos)
 
 /-- The weighted product `Λ = ∏_v ∏_{a = 0}^{ϱ} (κ_v^{2(ϱ - a)}/N)^{k + 2(ϱ - a)}` of the frame
 scale squares over the infinite places and the `ϱ + 1` frame vectors, where `k = #κ`. -/
