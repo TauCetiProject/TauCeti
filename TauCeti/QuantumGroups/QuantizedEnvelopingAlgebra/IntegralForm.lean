@@ -61,6 +61,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
+* `integralFormPositiveEquivNegative`: the isomorphism `U_A^+ ≃ U_A^-` given by the Chevalley
+  involution.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -570,6 +572,32 @@ theorem map_chevalleyInvolution_integralFormNegative :
       ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
         AlgHom.id ℤ[T;T⁻¹] _ := AlgHom.ext fun x => by simp
   rw [← map_chevalleyInvolution_integralFormPositive, Subalgebra.map_map, h, Subalgebra.map_id]
+
+variable (D K) in
+/-- The isomorphism from `U_A^+` onto `U_A^-` given by the Chevalley involution. -/
+noncomputable def integralFormPositiveEquivNegative :
+    integralFormPositive D K ≃ₐ[ℤ[T;T⁻¹]] integralFormNegative D K :=
+  (((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ (by
+      rw [AlgEquiv.toAlgHom_restrictScalars, map_chevalleyInvolution_integralFormPositive]))
+
+/-- The isomorphism `U_A^+ ≃ U_A^-` is the Chevalley involution on underlying elements. -/
+@[simp]
+theorem coe_integralFormPositiveEquivNegative (x : integralFormPositive D K) :
+    (integralFormPositiveEquivNegative D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x := by
+  rw [integralFormPositiveEquivNegative, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, AlgEquiv.restrictScalars_apply]
+
+/-- The inverse isomorphism `U_A^- ≃ U_A^+` is the Chevalley involution on underlying elements. -/
+@[simp]
+theorem coe_integralFormPositiveEquivNegative_symm (x : integralFormNegative D K) :
+    ((integralFormPositiveEquivNegative D K).symm x :
+        QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x := by
+  obtain ⟨y, rfl⟩ := (integralFormPositiveEquivNegative D K).surjective x
+  rw [AlgEquiv.symm_apply_apply, coe_integralFormPositiveEquivNegative,
+    chevalleyInvolution_chevalleyInvolution]
 
 /-- An element of `f` has image in `U_A^-` under `negativeHalf` exactly when it has image in `U_A^+`
 under `positiveHalf`. -/
