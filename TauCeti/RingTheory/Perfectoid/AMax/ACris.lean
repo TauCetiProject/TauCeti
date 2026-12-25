@@ -456,20 +456,37 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
 
 /-- The comparison from the canonical crystalline ring to the maximal ring of the chart `e`. -/
-noncomputable def ACris.toAMax : ACris p R →+* AMax p e :=
-  (Perfectoid.toAMax p e).toRingHom.comp (ACris.presentation p he).toRingHom
+noncomputable def ACris.toAMax : ACris p R →ₐ[WittVector p (PreTilt R p)] AMax p e :=
+  (Perfectoid.toAMax p e).comp (ACris.presentation p he).toAlgHom
 
 /-- The comparison is the principal comparison after the presentation equivalence. -/
 theorem ACris.toAMax_def (x : ACris p R) :
     ACris.toAMax p he x = Perfectoid.toAMax p e (ACris.presentation p he x) :=
   (rfl)
 
-/-- The comparison to the maximal ring fixes the image of the Witt vectors. -/
 @[simp]
-theorem ACris.toAMax_algebraMap (w : WittVector p (PreTilt R p)) :
-    ACris.toAMax p he (algebraMap (WittVector p (PreTilt R p)) (ACris p R) w) =
-      algebraMap (WittVector p (PreTilt R p)) (AMax p e) w := by
-  rw [ACris.toAMax_def, (ACris.presentation p he).commutes, (Perfectoid.toAMax p e).commutes]
+theorem ACris.toAMax_algebraMap_padicInt (a : ℤ_[p]) :
+    ACris.toAMax p he (algebraMap ℤ_[p] (ACris p R) a) = algebraMap ℤ_[p] (AMax p e) a :=
+  ((ACris.toAMax p he).restrictScalars ℤ_[p]).commutes a
+
+/-- On the uncompleted envelope the comparison is the principal inclusion in the chart. -/
+@[simp]
+theorem ACris.toAMax_of (x : periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) :
+    ACris.toAMax p he (algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p)))
+      (ACris p R) x) = algebraMap (AMaxPre p e) (AMax p e)
+        (toAMaxPre p e (periodPDEnvelopeOfIdeal.presentation p he x)) := by
+  rw [ACris.toAMax_def, ACris.presentation_of, Perfectoid.toAMax_of]
+
+/-- The comparison is determined by its values on the uncompleted envelope. -/
+theorem ACris.toAMax_unique (g : ACris p R →+* AMax p e)
+    (hg : ∀ x, g (algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p)))
+      (ACris p R) x) = algebraMap (AMaxPre p e) (AMax p e)
+        (toAMaxPre p e (periodPDEnvelopeOfIdeal.presentation p he x))) :
+    g = (ACris.toAMax p he).toRingHom := by
+  apply AdicCompletion.ringHom_ext (J := span {(p : AMax p e)}) (Submodule.fg_span_singleton _)
+  · simp
+  · simp
+  exact RingHom.ext fun x ↦ (hg x).trans (ACris.toAMax_of p he x).symm
 
 /-- The comparison from the canonical rational crystalline plus ring to the maximal plus ring. -/
 noncomputable def BCrisPlus.toBMaxPlus : BCrisPlus p R →+* BMaxPlus p e :=
@@ -488,13 +505,20 @@ theorem BCrisPlus.toBMaxPlus_algebraMap (x : ACris p R) :
   rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_algebraMap,
     Perfectoid.toBMaxPlus_algebraMap, ACris.toAMax_def]
 
+@[simp]
+theorem BCrisPlus.toBMaxPlus_invSelf :
+    BCrisPlus.toBMaxPlus p he (IsLocalization.Away.invSelf (S := BCrisPlus p R) (p : ACris p R)) =
+      IsLocalization.Away.invSelf (p : AMax p e) := by
+  rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_apply,
+    Localization.awayNatCastMap_invSelf, Perfectoid.toBMaxPlus_invSelf]
+
 /-- When `xi p e` generates `ker θ`, transport the factorization of `AMax.frobenius` through
 `toAMax` along the inverse of `ACris.presentation` to get a map from `AMax p e` to `ACris p R`. -/
 noncomputable def frobeniusToACris : AMax p e →+* ACris p R :=
   (ACris.presentation p he).symm.toRingHom.comp (frobeniusToACrisPrincipal p e)
 
-/-- On the dense image of the maximal pre-ring, Frobenius is given by the inverse
-presentation of the uncompleted envelope followed by completion. -/
+/-- On `AMaxPre p e`, `frobeniusToACris` is `frobeniusToACrisPre` followed by the inverse
+presentation of the uncompleted envelope and the map to its completion. -/
 @[simp]
 theorem frobeniusToACris_of (y : AMaxPre p e) :
     frobeniusToACris p he (algebraMap (AMaxPre p e) (AMax p e) y) =
@@ -559,9 +583,8 @@ theorem presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
   refine RingHom.congr_fun
     (f := (BCrisPlus.presentation p he).toRingHom.comp (frobeniusToBCrisPlus p he))
     (g := frobeniusToBCrisPlusPrincipal p e) ?_ x
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p e))
-  ext y
-  simp
+  rw [BCrisPlus.presentation_toRingHom, frobeniusToBCrisPlus, ← Localization.awayNatCastMap_comp]
+  exact congrArg (Localization.awayNatCastMap p) (RingHom.ext (presentation_frobeniusToACris p he))
 
 /-- The rational comparison back to the maximal ring recovers its Frobenius. -/
 @[simp]

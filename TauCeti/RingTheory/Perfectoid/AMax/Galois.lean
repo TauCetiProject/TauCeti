@@ -138,6 +138,40 @@ theorem frobeniusToBCrisPlusPrincipal_mapMonoidHom (g : G) (y : BMaxPlus p ε) :
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε))
     (RingHom.ext fun a ↦ by simp [frobeniusToACrisPrincipal_mapMonoidHom hker])
 
+/-- The canonical integral comparison is equivariant. -/
+@[simp]
+theorem ACris.toAMax_galoisAction (g : G) (x : ACris p O) :
+    ACris.toAMax p hker (ACris.galoisAction p O g x) =
+      AMax.mapMonoidHom (smul_xi_mem_span_pair hker) g (ACris.toAMax p hker x) := by
+  rw [ACris.toAMax_def, ACris.presentation_galoisAction, Perfectoid.toAMax_galoisAction,
+    ACris.toAMax_def]
+
+/-- The canonical rational comparison is equivariant. -/
+@[simp]
+theorem BCrisPlus.toBMaxPlus_galoisAction (g : G) (x : BCrisPlus p O) :
+    BCrisPlus.toBMaxPlus p hker (BCrisPlus.galoisAction p O g x) =
+      BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g (BCrisPlus.toBMaxPlus p hker x) := by
+  rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_galoisAction,
+    Perfectoid.toBMaxPlus_galoisAction, BCrisPlus.toBMaxPlus_def]
+
+/-- The Frobenius factorization through the canonical integral ring is equivariant. -/
+@[simp]
+theorem frobeniusToACris_mapMonoidHom (g : G) (y : AMax p ε) :
+    frobeniusToACris p hker (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
+      ACris.galoisAction p O g (frobeniusToACris p hker y) := by
+  apply (ACris.presentation p hker).injective
+  rw [presentation_frobeniusToACris, ACris.presentation_galoisAction,
+    presentation_frobeniusToACris, frobeniusToACrisPrincipal_mapMonoidHom hker]
+
+/-- The Frobenius factorization through the canonical rational plus ring is equivariant. -/
+@[simp]
+theorem frobeniusToBCrisPlus_mapMonoidHom (g : G) (y : BMaxPlus p ε) :
+    frobeniusToBCrisPlus p hker (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
+      BCrisPlus.galoisAction p O g (frobeniusToBCrisPlus p hker y) := by
+  apply (BCrisPlus.presentation p hker).injective
+  rw [presentation_frobeniusToBCrisPlus, BCrisPlus.presentation_galoisAction,
+    presentation_frobeniusToBCrisPlus, frobeniusToBCrisPlusPrincipal_mapMonoidHom hker]
+
 end Comparison
 
 end Perfectoid

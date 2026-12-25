@@ -240,4 +240,82 @@ theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p
 
 end BCrisPlus.Principal
 
+namespace BCrisPlus
+
+variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
+  (ι : _root_.WittVector p k →+* R)
+
+/-- The map from the unramified coefficient field to the canonical crystalline plus ring
+obtained by inverting p in the integral coefficient map. -/
+def unramifiedConstants : K(p, k) →+* BCrisPlus p R :=
+  IsLocalization.Away.lift (p : _root_.WittVector p k)
+    (g := (algebraMap (ACris p R) (BCrisPlus p R)).comp
+      (ACris.unramifiedConstants p ι))
+    (by
+      rw [RingHom.comp_apply, map_natCast]
+      exact IsLocalization.Away.algebraMap_isUnit _)
+
+@[simp]
+theorem unramifiedConstants_algebraMap (x : _root_.WittVector p k) :
+    unramifiedConstants p ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
+      algebraMap (ACris p R) (BCrisPlus p R)
+        (ACris.unramifiedConstants p ι x) :=
+  IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
+
+/-- The coefficient map respects the canonical rational p-adic scalars. -/
+@[simp]
+theorem unramifiedConstants_padicMap (q : ℚ_[p]) :
+    unramifiedConstants p ι (TauCeti.WittVector.FractionRing.padicMap p k q) =
+      algebraMap ℚ_[p] (BCrisPlus p R) q := by
+  have h : (unramifiedConstants p ι).comp (TauCeti.WittVector.FractionRing.padicMap p k) =
+      algebraMap ℚ_[p] (BCrisPlus p R) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
+    apply RingHom.ext
+    intro z
+    simp only [RingHom.comp_apply]
+    rw [PadicInt.algebraMap_apply,
+      TauCeti.WittVector.FractionRing.padicMap_coe, unramifiedConstants_algebraMap,
+      ACris.unramifiedConstants_padicConstants, ← PadicInt.algebraMap_apply,
+      ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
+      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p R)]
+  exact DFunLike.congr_fun h q
+
+/-- Localized Frobenius acts on the unramified field by its canonical automorphism. -/
+@[simp]
+theorem wittFrobenius_unramifiedConstants (x : K(p, k)) :
+    wittFrobenius p (unramifiedConstants p ι x) =
+      unramifiedConstants p ι (φ(p, k) x) := by
+  have h : (wittFrobenius p).comp (unramifiedConstants p ι) =
+      (unramifiedConstants p ι).comp φ(p, k) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
+    apply RingHom.ext
+    intro w
+    simp only [RingHom.comp_apply, _root_.WittVector.FractionRing.frobenius_algebraMap,
+      unramifiedConstants_algebraMap, wittFrobenius_algebraMap,
+      ACris.wittFrobenius_unramifiedConstants]
+  exact DFunLike.congr_fun h x
+
+/-- Rational coefficients are natural in the untilt. -/
+@[simp]
+theorem map_unramifiedConstants (f : R →+* S) (x : K(p, k)) :
+    map p f (unramifiedConstants p ι x) = unramifiedConstants p (f.comp ι) x := by
+  refine RingHom.congr_fun (f := (map p f).comp (unramifiedConstants p ι))
+    (g := unramifiedConstants p (f.comp ι)) ?_ x
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
+  ext w
+  simp [ACris.map_unramifiedConstants]
+
+/-- Every principal presentation preserves the unramified coefficient field. -/
+@[simp]
+theorem presentation_unramifiedConstants {ξ : _root_.WittVector p (PreTilt R p)}
+    (hξ : RingHom.ker (_root_.WittVector.fontaineTheta R p) = span {ξ}) (x : K(p, k)) :
+    presentation p hξ (unramifiedConstants p ι x) = Principal.unramifiedConstants p ξ ι x := by
+  refine RingHom.congr_fun (f := (presentation p hξ).toRingHom.comp (unramifiedConstants p ι))
+    (g := Principal.unramifiedConstants p ξ ι) ?_ x
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
+  ext w
+  simp
+
+end BCrisPlus
+
 end TauCeti.Perfectoid

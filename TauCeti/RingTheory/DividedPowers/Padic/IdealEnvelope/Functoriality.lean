@@ -25,6 +25,9 @@ Frobenius need not preserve a Fontaine kernel. We also complete maps that carry 
 source ideal into the larger divided-power ideal of the target envelope. This yields
 a Frobenius action commuting with the maps above when the base maps commute.
 
+Maps killing the ideal extend uniquely to the completed envelope when the target is
+p-adically complete and p is regular on it. This gives Fontaine's map on `A_cris`.
+
 See J.-M. Fontaine, *Le corps des périodes p-adiques*, §§2.2–2.3, and O. Brinon
 and B. Conrad, *CMI summer school notes on p-adic Hodge theory*, §9.1.
 -/
@@ -132,8 +135,8 @@ section Augmentation
 variable {T : Type*} [CommRing T] [IsAdicComplete (span {(p : T)}) T]
   (f : A →+* T) (hf : I ≤ RingHom.ker f) (hp : IsRegular (p : T))
 
-/-- Extend a map killing the ideal by mapping to the completed envelope of the zero ideal
-and augmenting its presentation by zero. -/
+/-- The extension of `f : A →+* T` killing `I` to a map from the completed divided-power
+envelope of `I` to the p-adically complete ring `T` with p regular. See `augment_algebraMap`. -/
 def augment : Dhat →+* T :=
   letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
   ((RingHom.id T).augmentPeriodPDEnvelopeCompletion (ξ := 0) rfl hp).comp
@@ -147,6 +150,19 @@ theorem augment_algebraMap (a : A) : augment p f hf hp (algebraMap A Dhat a) = f
   simp [augment, IsScalarTower.algebraMap_apply T (periodPDEnvelope p T 0)
     (periodPDEnvelopeCompletion p T 0)]
 
+/-- The augmentation is determined by its values on the base ring. -/
+theorem augment_unique (g : Dhat →+* T) (hg : ∀ a, g (algebraMap A Dhat a) = f a) :
+    g = augment p f hf hp := by
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hp.left
+  exact fun a ↦ (hg a).trans (augment_algebraMap p f hf hp a).symm
+
+/-- A surjective base map induces a surjective augmentation. -/
+theorem augment_surjective (hs : Function.Surjective f) :
+    Function.Surjective (augment p f hf hp) := by
+  intro t
+  obtain ⟨a, rfl⟩ := hs t
+  exact ⟨algebraMap A Dhat a, augment_algebraMap p f hf hp a⟩
+
 /-- The augmentation agrees with the principal augmentation in every presentation. -/
 theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :
     f.augmentPeriodPDEnvelopeCompletion
@@ -155,7 +171,7 @@ theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :
   refine RingHom.congr_fun (f := (f.augmentPeriodPDEnvelopeCompletion
     (RingHom.mem_ker.mp (hf (I.span_singleton_le_iff_mem.mp h.ge))) hp).comp
       (presentation p h).toRingHom) (g := augment p f hf hp) ?_ x
-  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hp.left
+  apply augment_unique
   simp [IsScalarTower.algebraMap_apply A (periodPDEnvelope p A ξ)
     (periodPDEnvelopeCompletion p A ξ)]
 

@@ -19,7 +19,8 @@ import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 The integral crystalline period ring is the ordinary p-adic completion of the
 divided-power envelope of Fontaine's kernel ideal. Its rational plus ring is obtained by
 inverting p. A map of untilts induces maps of both carriers. A generator of the kernel
-gives principal presentations of the two rings.
+gives principal presentations of the two rings. Witt Frobenius acts on both carriers.
+When p is regular on the untilt, `ACris.theta` extends Fontaine's map to the integral ring.
 
 ## References
 
@@ -268,6 +269,18 @@ theorem presentation_algebraMap (hξ : (fontaineKernel R) = span {ξ}) (x : ACri
       algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ) (ACris.presentation p hξ x) :=
   IsLocalization.algEquivOfAlgEquiv_eq _ x
 
+/-- The rational presentation is the localization of the integral presentation at p. -/
+theorem presentation_toRingHom (hξ : (fontaineKernel R) = span {ξ}) :
+    (presentation p hξ).toRingHom =
+      Localization.awayNatCastMap p (ACris.presentation p hξ).toRingHom := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
+  ext x
+  simp
+
+theorem presentation_apply (hξ : (fontaineKernel R) = span {ξ}) (x : BCrisPlus p R) :
+    presentation p hξ x = Localization.awayNatCastMap p (ACris.presentation p hξ).toRingHom x :=
+  RingHom.congr_fun (presentation_toRingHom p hξ) x
+
 @[simp]
 theorem presentation_symm_algebraMap (hξ : (fontaineKernel R) = span {ξ})
     (x : ACris.Principal p ξ) :
@@ -331,13 +344,9 @@ theorem presentation_wittFrobenius (hξ : (fontaineKernel R) = span {ξ}) (x : B
     presentation p hξ (wittFrobenius p x) =
       Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ)
         (presentation p hξ x) := by
-  suffices h : (presentation p hξ).toRingHom.comp (wittFrobenius (R := R) p) =
-      (Localization.awayNatCastMap p
-        (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ)).comp
-          (presentation p hξ).toRingHom from RingHom.congr_fun h x
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-  ext y
-  simp [Localization.awayNatCastMap_algebraMap]
+  rw [presentation_apply, presentation_apply]
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  exact RingHom.ext (ACris.presentation_wittFrobenius p hξ)
 
 @[simp]
 theorem map_algebraMap_padic (f : R →+* S) (a : ℚ_[p]) :
@@ -584,6 +593,16 @@ theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
     theta p hp (algebraMap (W R) (ACris p R) x) = (θ R) x :=
   periodPDEnvelopeOfIdeal.Completion.augment_algebraMap p (θ R) le_rfl hp x
 
+/-- Fontaine's map determines its extension to the crystalline ring. -/
+theorem theta_unique (hp : IsRegular (p : R)) (g : ACris p R →+* R)
+    (hg : ∀ a, g (algebraMap (W R) (ACris p R) a) = (θ R) a) : g = theta p hp :=
+  periodPDEnvelopeOfIdeal.Completion.augment_unique p (θ R) le_rfl hp g hg
+
+/-- Surjectivity of Fontaine's map passes to the crystalline ring. -/
+theorem theta_surjective (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R)) :
+    Function.Surjective (theta p hp) :=
+  periodPDEnvelopeOfIdeal.Completion.augment_surjective p (θ R) le_rfl hp hs
+
 /-- The canonical augmentation agrees with every principal presentation. -/
 @[simp]
 theorem theta_presentation (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
@@ -602,12 +621,7 @@ end ACris
 theorem BCrisPlus.presentation_algebraMap_padic (hξ : (fontaineKernel R) = span {ξ}) (a : ℚ_[p]) :
     presentation p hξ (algebraMap ℚ_[p] (BCrisPlus p R) a) =
       algebraMap ℚ_[p] (BCrisPlus.Principal p ξ) a := by
-  have h : (presentation p hξ).toRingHom =
-      Localization.awayNatCastMap p (ACris.presentation p hξ).toRingHom := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-    ext x
-    simp
-  refine (RingHom.congr_fun h _).trans ?_
+  rw [presentation_apply]
   exact Localization.awayNatCastMap_algebraMap_of_isLocalization (R := ℤ_[p]) p
     (ACris.presentation p hξ).toRingHom (ACris.presentation_algebraMap_padicInt p hξ) a
 
@@ -615,11 +629,8 @@ theorem BCrisPlus.presentation_algebraMap_padic (hξ : (fontaineKernel R) = span
 theorem BCrisPlus.presentation_map (hξ : (fontaineKernel R) = span {ξ})
     (hη : (fontaineKernel S) = span {η}) (f : R →+* S) (x : BCrisPlus p R) :
     presentation p hη (map p f x) = Principal.map p hξ hη f (presentation p hξ x) := by
-  refine RingHom.congr_fun
-    (f := (presentation p hη).toRingHom.comp (map p f))
-    (g := (Principal.map p hξ hη f).comp (presentation p hξ).toRingHom) ?_ x
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-  ext y
-  simp [ACris.presentation_map p hξ hη]
+  rw [presentation_apply, presentation_apply]
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  exact RingHom.ext (ACris.presentation_map p hξ hη f)
 
 end TauCeti.Perfectoid

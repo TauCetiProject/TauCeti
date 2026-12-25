@@ -19,7 +19,7 @@ are the respective Frobenius maps. Thus `RingHom.eqLocusIdEquivOfFactor` identif
 integral and rational Frobenius-fixed subrings without assuming injectivity.
 
 The `Away` section works with principal presentations over any perfect ring `S` of
-characteristic `p` and any `ε : S`. For any element `t : Localization.Away (p : Dhat)`
+characteristic `p` and any `ε : S`. For any element `t` of the principal presentation of `B_cris⁺`
 whose Frobenius image becomes a unit in `Localization.Away t`, the Frobenius factorization
 and Frobenius endomorphisms extend
 uniquely to `Localization.Away t` and `Localization.Away (toBMaxPlus p ε t)` compatibly with
@@ -96,7 +96,7 @@ local notation "φB" => BCrisPlus.wittFrobenius p (R := R)
 noncomputable def aMaxFrobeniusEqLocusEquiv :
     (φA).eqLocus (RingHom.id (ACris p R)) ≃+*
       (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
-  (ACris.toAMax p he).eqLocusIdEquivOfFactor (frobeniusToACris p he)
+  (ACris.toAMax p he).toRingHom.eqLocusIdEquivOfFactor (frobeniusToACris p he)
     (RingHom.ext (toAMax_frobeniusToACris p he))
     (RingHom.ext (frobeniusToACris_toAMax p he))
 
@@ -116,9 +116,9 @@ theorem coe_aMaxFrobeniusEqLocusEquiv_symm_apply
 
 /-- `A_max^{φ=1} = ACris.toAMax(A_cris^{φ=1})`. -/
 theorem map_aCrisFrobeniusEqLocus_toAMax :
-    ((φA).eqLocus (RingHom.id (ACris p R))).map (ACris.toAMax p he) =
+    ((φA).eqLocus (RingHom.id (ACris p R))).map (ACris.toAMax p he).toRingHom =
       (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
-  (ACris.toAMax p he).map_eqLocus_id_eq_of_factor (frobeniusToACris p he)
+  (ACris.toAMax p he).toRingHom.map_eqLocus_id_eq_of_factor (frobeniusToACris p he)
     (RingHom.ext (toAMax_frobeniusToACris p he))
     (RingHom.ext (frobeniusToACris_toAMax p he))
 
@@ -184,7 +184,8 @@ noncomputable def bCrisAwayFrobenius (t : Localization.Away (p : Dhat))
   IsLocalization.Away.lift t
     (g := (algebraMap BPrin (Localization.Away t)).comp φBPrin) ht
 
-/-- `bCrisAwayFrobenius` extends `φBPrin` along `algebraMap`. -/
+/-- `bCrisAwayFrobenius` extends the localized Witt Frobenius on the principal
+presentation of `A_cris[1/p]` along `algebraMap`. -/
 @[simp]
 theorem bCrisAwayFrobenius_algebraMap (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BPrin (Localization.Away t) (φBPrin t))) (y : BPrin) :

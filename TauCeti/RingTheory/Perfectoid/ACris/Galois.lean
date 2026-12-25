@@ -21,14 +21,14 @@ The canonical action on `ACris` preserves divided powers and fixes the unramifie
 when the action fixes the Cohen inclusion. Each principal presentation intertwines the actions.
 
 A monoid acting by ring endomorphisms on a p-adically complete untilt acts on its
-principal presentations of the integral and rational crystalline plus rings. In
+integral and rational crystalline plus rings and their principal presentations. In
 particular one can use the action on the valuation ring of a completed algebraic
 closure, without an embedding of the base field into the completed algebraic
 closure of the p-adics.
 
 The actions commute with Witt Frobenius and are natural for equivariant maps of
 untilts, including the identity with different choices of Fontaine kernel generator.
-The rational action is also packaged as a monoid homomorphism to ring endomorphisms
+The principal rational action is also packaged as a monoid homomorphism to ring endomorphisms
 (`TauCeti.Perfectoid.BCrisPlus.Principal.galoisRingEnd`) and as a `ℚ_p`-linear `MulSemiringAction`
 (`TauCeti.Perfectoid.BCrisPlus.Principal.mulSemiringAction`,
 `TauCeti.Perfectoid.BCrisPlus.Principal.smulCommClass_padic`).
@@ -286,6 +286,52 @@ theorem galoisAction_unramifiedConstants (g : G) (hg : ∀ x, g • ι x = ι x)
 end Constants
 
 end TauCeti.Perfectoid.ACris
+
+namespace TauCeti.Perfectoid.BCrisPlus
+
+variable {ξ : _root_.WittVector p (PreTilt R p)}
+
+variable {G H : Type*} [Monoid G] [Monoid H] [MulSemiringAction G R] [MulSemiringAction H S]
+
+local notation "ρ" => _root_.MulSemiringAction.toRingHom G R
+
+variable (R) in
+/-- The induced action on the rational crystalline plus ring. -/
+def galoisAction : G →* (BCrisPlus p R →ₐ[ℚ_[p]] BCrisPlus p R) :=
+  TauCeti.MulSemiringAction.mapAlgEnd G (map p) (map_id p) (map_comp p)
+    (fun g ↦ map_algebraMap_padic p (ρ g))
+
+theorem galoisAction_apply (g : G) (x : BCrisPlus p R) :
+    galoisAction p R g x = map p (ρ g) x :=
+  TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
+
+@[simp]
+theorem galoisAction_algebraMap (g : G) (x : ACris p R) :
+    galoisAction p R g (algebraMap (ACris p R) (BCrisPlus p R) x) =
+      algebraMap (ACris p R) (BCrisPlus p R) (ACris.galoisAction p R g x) := by
+  rw [galoisAction_apply, map_algebraMap, ACris.galoisAction_apply]
+
+/-- The induced action commutes with Witt Frobenius. -/
+theorem galoisAction_wittFrobenius (g : G) (x : BCrisPlus p R) :
+    galoisAction p R g (wittFrobenius p x) = wittFrobenius p (galoisAction p R g x) := by
+  rw [galoisAction_apply, galoisAction_apply, map_wittFrobenius]
+
+/-- Principal presentations intertwine the actions even when the generator moves. -/
+@[simp]
+theorem presentation_galoisAction (hξ : kerθ R = Ideal.span {ξ}) (g : G) (x : BCrisPlus p R) :
+    presentation p hξ (galoisAction p R g x) =
+      Principal.galoisAction hξ g (presentation p hξ x) := by
+  rw [galoisAction_apply, presentation_map p hξ hξ, Principal.galoisAction_apply]
+
+/-- Equivariance passes to rational plus rings, including for restriction of actions. -/
+theorem map_galoisAction (f : R →+* S) (g : G) (k : H)
+    (hf : ∀ x, f (g • x) = k • f x) (x : BCrisPlus p R) :
+    map p f (galoisAction p R g x) = galoisAction p S k (map p f x) := by
+  have h : f.comp (ρ g) = (_root_.MulSemiringAction.toRingHom H S k).comp f := RingHom.ext hf
+  rw [galoisAction_apply, galoisAction_apply, ← RingHom.comp_apply, ← map_comp, h,
+    map_comp, RingHom.comp_apply]
+
+end TauCeti.Perfectoid.BCrisPlus
 
 namespace TauCeti.Perfectoid
 
