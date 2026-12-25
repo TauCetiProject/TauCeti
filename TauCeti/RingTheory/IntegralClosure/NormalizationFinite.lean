@@ -70,8 +70,8 @@ can supply the hypothesis.
 
 Multiplication by `a` is written as `LinearMap.range (LinearMap.lsmul A M a)` throughout rather
 than as a pointwise scalar action on submodules. That keeps every statement inside the plain
-`Submodule` API, and the compatibility of the two readings is confined to `Length.lean`, where
-`TauCeti.map_lsmul_eq_smul` is the single bridge.
+`Submodule` API, and the two descriptions agree by `Submodule.map_lsmul_eq_smul` in
+`TauCeti/Algebra/Module/Submodule/Pointwise.lean`.
 
 Krull–Akizuki is stated for an abstract `C` with `[IsIntegralClosure C A L]`, following Mathlib's
 convention for `IsIntegralClosure.isNoetherianRing`, with the `integralClosure A L` form derived

@@ -100,11 +100,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 
 /-- Finitely many components, along a basis of `F`, control the local regularity of all
 components. -/
-theorem chartComponent_of_basis (hP : IsLocalRegularity P) {ι : Type*} [Finite ι]
+theorem chartComponent_of_basis (hP : IsLocalRegularity P) {ι : Type*}
     (b : Module.Basis ι ℝ F) (T : BundleTest I F V →L_c[ℝ] ℝ) {y : E} (hy : y ∈ c.target)
     (h : ∀ i, P _ (t.chartComponent c hc hct T (b i)) y) (v : F) :
     P _ (t.chartComponent c hc hct T v) y := by
-  have := Fintype.ofFinite ι
+  have := FiniteDimensional.fintypeBasisIndex b
   rw [chartComponent_eq_sum _ _ _ _ b]
   exact hP.sum hy fun i _ ↦ hP.smul _ (h i)
 

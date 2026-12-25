@@ -352,7 +352,7 @@ variable {S : Set ℕ} {pr : ℕ → Φ → Φ} {ϖ : K} {l : ℕ → ℕ → K}
 omit [Fact p.Prime] [NormedAlgebra ℚ_[p] K] in
 /-- Substituting integral `Z` without constant term into `F(ϖ z)` preserves the normal form
 factorization. -/
-theorem HasNormalForm.exists_subst_eq_mul_exp [IsUltrametricDist K] (hp : 1 < p)
+theorem HasNormalForm.exists_subst_eq_mul_exp [IsUltrametricDist K]
     (hF : HasNormalForm p S pr ϖ l F) {τ : Type*} {Z : Φ × c → MvPowerSeries τ K}
     (hZ_int : ∀ x d, ‖coeff d (Z x)‖ ≤ 1) (hZ : ∀ x, constantCoeff (Z x) = 0) :
     ∃ W : MvPowerSeries τ K, (∀ d, ‖coeff d W‖ ≤ 1) ∧
@@ -365,22 +365,22 @@ theorem HasNormalForm.exists_subst_eq_mul_exp [IsUltrametricDist K] (hp : 1 < p)
     rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) hsub]
     simp only [Pi.smul_apply', subst_smul hsub, subst_X hsub]
   refine ⟨W.subst Z, fun d ↦ ?_, ?_⟩
-  · refine MvPowerSeries.norm_coeff_subst_le hsub W d zero_le_one fun m ↦ ?_
+  · refine MvPowerSeries.norm_coeff_subst_le hsub W d fun m ↦ ?_
     rw [norm_mul]
     have hprod : ‖coeff d (m.prod fun x k ↦ Z x ^ k)‖ ≤ 1 := by
       have h1 := MvPowerSeries.norm_coeff_prod_le_prod_pow (s := fun _ : τ ↦ (1 : ℝ))
         (fun _ ↦ zero_le_one) (S := m.support) (f := fun x ↦ Z x ^ m x) (fun x _ t ↦ by
-          simpa [Finsupp.prod] using MvPowerSeries.norm_coeff_pow_le_prod_pow
-            (s := fun _ : τ ↦ (1 : ℝ)) (fun _ ↦ zero_le_one)
-            (fun u ↦ by simpa [Finsupp.prod] using hZ_int x u) (m x) t) d
+          simpa [Finsupp.prod] using MvPowerSeries.norm_coeff_pow_le_one (hZ_int x) (m x) t) d
       simpa [Finsupp.prod] using h1
     exact (mul_le_mul (hW_int m) hprod (norm_nonneg _) zero_le_one).trans_eq (mul_one 1)
   · rw [h_rescale, hW, subst_mul hsub]
     congr 1
     have h0 : constantCoeff ((ϖ ^ (p + 1) / p) •
         (couplingSum p S pr l : MvPowerSeries (Φ × c) K)) = 0 := by
+      obtain rfl | hp := eq_or_ne p 0
+      · simp
       rw [← coeff_zero_eq_constantCoeff, coeff_smul, coeff_zero_eq_constantCoeff,
-        constantCoeff_couplingSum (Nat.ne_zero_of_lt hp), mul_zero]
+        constantCoeff_couplingSum hp, mul_zero]
     have hcomp := subst_comp_subst_apply
       (PowerSeries.HasSubst.of_constantCoeff_zero h0).const hsub (PowerSeries.exp K)
     simpa only [PowerSeries.subst, Function.const_apply, subst_smul hsub] using hcomp
@@ -398,7 +398,7 @@ theorem HasNormalForm.rescale [IsUltrametricDist K] (hp : 1 < p)
     congr! with x; simp [Z, smul_smul, mul_comm]
   rw [hasNormalForm_iff, h_subst, ← rescale_couplingSum hp,
     rescale_eq_subst _ (couplingSum p S pr l)]
-  refine hF.exists_subst_eq_mul_exp hp (fun x d ↦ ?_) (fun x ↦ by simp [Z])
+  refine hF.exists_subst_eq_mul_exp (fun x d ↦ ?_) (fun x ↦ by simp [Z])
   simp only [Z, coeff_smul, coeff_X]
   split_ifs <;> simp [hα]
 
@@ -441,7 +441,7 @@ theorem HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm p S pr ϖ l F)
   have hΞ0 : constantCoeff Ξ = 0 :=
     constantCoeff_subst_eq_zero (hasSubst_of_constantCoeff_zero hZ) hZ
       (constantCoeff_couplingSum (Nat.ne_zero_of_lt hp))
-  obtain ⟨W, hW_int, hW⟩ := hF.exists_subst_eq_mul_exp hp hZ_int hZ
+  obtain ⟨W, hW_int, hW⟩ := hF.exists_subst_eq_mul_exp hZ_int hZ
   rw [hW]
   have h1 := MvPowerSeries.norm_coeff_mul_mul_prod_le (c := fun _ : τ ↦ (1 : ℝ))
     (fun _ ↦ zero_le_one) (f := W) (g := (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • Ξ))
