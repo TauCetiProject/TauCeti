@@ -56,17 +56,17 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
-  {P : Measure Ω} {f : E → Ω → ℝ} {T : Set E} {C α η : ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {C α η : ℝ}
 
-/-- **Canonical closeness under a logarithmic modulus.** If a field `f` satisfies
-`E (f s − f t)² ≤ C |log ‖s − t‖|^{−1−α}` for `s, t ∈ T` with `‖s − t‖ < η`, where `α > −1` and
-`η > 0`, then two points of `T` at distance at most
+/-- **Canonical closeness under a logarithmic modulus.** If a field `f` indexed by a pseudometric
+space satisfies `E (f s − f t)² ≤ C |log dist(s, t)|^{−1−α}` for `s, t ∈ T` with
+`dist(s, t) < η`, where `α > −1` and `η > 0`, then two points of `T` at distance at most
 `min (min η 1 / 2) (exp (−(max C 1 / ε²)^{1/(1+α)}))` are at canonical distance at most `ε`. -/
-theorem canonicalDist_le_of_logModulus (hα : -1 < α) (hη : 0 < η)
+theorem canonicalDist_le_of_logModulus {X : Type*} [PseudoMetricSpace X] {f : X → Ω → ℝ}
+    {T : Set X} (hα : -1 < α) (hη : 0 < η)
     (hmod : ∀ s ∈ T, ∀ t ∈ T, dist s t < η →
       ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤ C * |Real.log (dist s t)| ^ (-1 - α))
-    {ε : ℝ} (hε : 0 < ε) {s t : E} (hs : s ∈ T) (ht : t ∈ T)
+    {ε : ℝ} (hε : 0 < ε) {s t : X} (hs : s ∈ T) (ht : t ∈ T)
     (hst : dist s t ≤ min (min η 1 / 2) (Real.exp (-(max C 1 / ε ^ 2) ^ (1 + α)⁻¹))) :
     canonicalDist f P s t ≤ ε := by
   -- Work with `max C 1 > 0`, for which the modulus still holds.
@@ -133,7 +133,8 @@ private theorem sqrt_log_le_of_le_pow {N n : ℕ} {R r η L : ℝ} (hR : 0 ≤ R
     _ ≤ √(n * Real.log (1 + 4 * R / η)) + √(n * L) := Real.sqrt_add_le_add_sqrt _ _
     _ = √(n * Real.log (1 + 4 * R / η)) + √n * √L := by rw [Real.sqrt_mul (Nat.cast_nonneg n) L]
 
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → Ω → ℝ} {T : Set E}
 
 /-- **The entropy estimate under a logarithmic modulus.** If a field `f` satisfies
 `E (f s − f t)² ≤ C |log ‖s − t‖|^{−1−α}` for `s, t` in a bounded set `T` with `‖s − t‖ < η`,
