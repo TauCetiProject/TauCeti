@@ -9,13 +9,12 @@ public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
-# Holomorphic coefficients of monic modular differential equations
+# Monic coefficients of modular differential equations
 
 A modular linear differential equation `W f⁽ˢ⁾ + ∑ₗ hₗ f⁽ˡ⁾ = 0` whose leading coefficient `W`
 is a holomorphic function on `ℍ` becomes monic after dividing by `W`. This file treats the
@@ -25,13 +24,12 @@ The quotient `h / W` of two functions on `ℍ` is defined as the meromorphic nor
 quotient of their extensions to `ℂ`. For holomorphic `W` and `h`, it equals `h / W` off the zeros
 of `W` and takes the limiting value at a removable zero. If moreover `W` divides `h` locally at each
 zero of `W`, the quotient is holomorphic on `ℍ` and `W * (h / W) = h` everywhere; when `W` is not
-identically zero, it is the only holomorphic function with this property. If, in addition,
-`W` and `h` transform
-under a subgroup `Γ` of `SL₂(ℤ)` in weights `k` and `k + w` with a common multiplier `c γ` (for
-instance the determinant of a representation of `Γ`), and the quotient is bounded at every cusp, it
-is a modular form of weight `w` on `Γ`. In an application to a modular covariant equation of
-order `s`, one may choose `w = 2 * (s - l)`. This file assumes the corresponding transformation
-laws; it does not derive them from Serre derivatives or from the rank of a solution space.
+identically zero, it is the only holomorphic function with this property. A common multiplier
+for the weight-`k` and weight-`(k + w)` transformations of `W` and `h` gives a weight-`w`
+transformation of the normal-form quotient, even at poles. For these laws on a subgroup
+`Γ ≤ SL₂(ℤ)`, local analytic divisibility on `ℍ` and boundedness at every cusp give a modular
+form of weight `w` on `Γ`. For a modular covariant equation of order `s`, one may choose
+`w = 2 * (s - l)`, given the corresponding transformation laws.
 
 The monic operator `f⁽ˢ⁾ + ∑ₗ bₗ f⁽ˡ⁾`, evaluated on a given jet, vanishes wherever `W ≠ 0` once
 the cofactor identity holds, and hence on all of `ℍ` when it is continuous and `W` is a nonzero
@@ -45,12 +43,12 @@ holomorphic function.
 
 ## Main results
 
-* `TauCeti.meromorphicOn_monicCoefficient`: the totalized quotient is meromorphic on `ℍ`.
+* `TauCeti.meromorphicNFOn_monicCoefficient`: the totalized quotient is meromorphic in
+  normal form on `ℍ`.
 * `TauCeti.meromorphicOrderAt_monicCoefficient`: for holomorphic inputs, its order equals the
   order of the raw quotient.
-* `TauCeti.monicCoefficient_slash_eq`: for holomorphic `W` and `h`, with `h = W * q` near each
-  zero of `W` for a germ `q` analytic there, common-multiplier laws give weight-`w` invariance
-  without assuming a cusp bound.
+* `TauCeti.monicCoefficient_slash_eq`: for holomorphic `W` and `h`, common-multiplier laws give
+  weight-`w` invariance of the normal-form quotient, including when it has poles.
 * `TauCeti.mdifferentiable_monicCoefficient`: for holomorphic `W` and `h`, local divisibility makes
   the quotient holomorphic.
 * `TauCeti.mul_monicCoefficient`: for holomorphic `W` and `h`, the quotient times `W` is `h` at
@@ -122,15 +120,15 @@ private lemma meromorphicOn_div (hW : MDiff W) (hh : MDiff h) :
     fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW hz
   exact hh'.meromorphicOn.div hW'.meromorphicOn
 
-/-- The normal-form quotient is meromorphic on the upper half-plane, even when its inputs
-are not holomorphic. This includes the zero normal form chosen for a non-meromorphic quotient. -/
-theorem meromorphicOn_monicCoefficient (W h : ℍ → ℂ) :
-    MeromorphicOn (monicCoefficient W h ∘ ofComplex) upperHalfPlaneSet := by
-  refine (meromorphicNFOn_toMeromorphicNFOn
-    ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet).meromorphicOn.congr ?_
-    isOpen_upperHalfPlaneSet
+/-- The totalized quotient is meromorphic in normal form on the upper half-plane for any
+inputs. This includes the zero normal form when the raw quotient is not meromorphic. -/
+theorem meromorphicNFOn_monicCoefficient (W h : ℍ → ℂ) :
+    MeromorphicNFOn (monicCoefficient W h ∘ ofComplex) upperHalfPlaneSet := by
   intro z hz
-  simp only [comp_apply, monicCoefficient_apply, ofComplex_apply_of_im_pos hz]
+  refine (meromorphicNFAt_congr ?_).mp
+    (meromorphicNFOn_toMeromorphicNFOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet hz)
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hz] with u hu
+  simp only [comp_apply, monicCoefficient_apply, ofComplex_apply_of_im_pos hu]
 
 /-- For holomorphic inputs, normalizing the quotient preserves its meromorphic order at
 any point of the upper half-plane. -/
@@ -205,41 +203,85 @@ theorem eq_monicCoefficient_of_mul_eq {b : ℍ → ℂ} (hW : MDiff W) (hb : MDi
   · exact (hτ₀ (congrFun hzero τ₀)).elim
   · exact sub_eq_zero.mp hzero
 
-/-- Let `W` and `h` be holomorphic on `ℍ`, with `h = W * q` near each zero `τ` of `W` for a
-germ `q` analytic at `τ`. If `W ∣[k] γ = c • W` and `h ∣[k + w] γ = c • h`, then the
-normal-form quotient is invariant in weight `w` under `γ`. No cusp bound is required. -/
+/-- The slash action preserves the meromorphic normal form on the upper half-plane. -/
+private theorem meromorphicNFAt_SL_slash {f : ℍ → ℂ}
+    (hf : MeromorphicNFOn (f ∘ ofComplex) upperHalfPlaneSet) (w : ℤ)
+    (γ : SL(2, ℤ)) (τ : ℍ) : MeromorphicNFAt ((f ∣[w] γ) ∘ ofComplex) (τ : ℂ) := by
+  let g := Matrix.SpecialLinearGroup.mapGL ℝ γ
+  let m (z : ℂ) : ℂ := ↑(g • ofComplex z)
+  have hm : AnalyticAt ℂ m (τ : ℂ) := τ.analyticAt_smul (g := g) (by
+    rw [← Matrix.GeneralLinearGroup.val_det_apply, Matrix.SpecialLinearGroup.det_mapGL]
+    exact zero_lt_one)
+  have hfm : MeromorphicNFAt (f ∘ ofComplex) (m τ) := by
+    simpa only [m, ofComplex_apply] using hf (g • τ).im_pos
+  have hfactor := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+    (UpperHalfPlane.mdifferentiable_denom_zpow g (-w)) τ.im_pos
+  have heq : (f ∣[w] γ) ∘ ofComplex =
+      ((f ∘ ofComplex) ∘ m) * ((fun z : ℍ ↦ denom g z ^ (-w)) ∘ ofComplex) := by
+    funext z
+    simp only [comp_apply, ModularForm.SL_slash_apply, Pi.mul_apply, m, ofComplex_apply,
+      MulAction.compHom_smul_def, g, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
+  rw [heq]
+  exact (meromorphicNFAt_mul_iff_left hfactor
+    (by simpa only [comp_apply, ofComplex_apply] using zpow_ne_zero (-w) (denom_ne_zero g τ))).2
+      (hfm.comp_analyticAt hm)
+
+/-- The common multiplier cancels at any point where the denominator and its slash are nonzero. -/
+private theorem monicCoefficient_slash_eq_at {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
+    (hW : MDiff W) (hh : MDiff h) (hc : c ≠ 0)
+    (hWslash : W ∣[k] γ = c • W) (hhslash : h ∣[k + w] γ = c • h)
+    {τ : ℍ} (hWτ : W τ ≠ 0) :
+    (monicCoefficient W h ∣[w] γ) τ = monicCoefficient W h τ := by
+  let b := monicCoefficient W h
+  have hWγ : (W ∣[k] γ) τ ≠ 0 := by
+    rw [congrFun hWslash τ, Pi.smul_apply, smul_eq_mul]
+    exact mul_ne_zero hc hWτ
+  have hWγτ : W (γ • τ) ≠ 0 := by
+    intro hzero
+    exact hWγ (by rw [ModularForm.SL_slash_apply, hzero, zero_mul])
+  apply mul_left_cancel₀ hWγ
+  calc
+    (W ∣[k] γ) τ * (b ∣[w] γ) τ = ((W * b) ∣[k + w] γ) τ :=
+      congrFun (mul_slash_SL2 k w γ W b).symm τ
+    _ = (h ∣[k + w] γ) τ := by
+      simp only [ModularForm.SL_slash_apply, Pi.mul_apply, b]
+      rw [mul_monicCoefficient hW hh (fun hzero ↦ (hWγτ hzero).elim)]
+    _ = (W ∣[k] γ) τ * b τ := by
+      simp only [hhslash, hWslash, Pi.smul_apply, smul_eq_mul, mul_assoc, b]
+      rw [mul_monicCoefficient hW hh (fun hzero ↦ (hWτ hzero).elim)]
+
+/-- Let `W` and `h` be holomorphic on `ℍ`. If `W ∣[k] γ = c • W` and
+`h ∣[k + w] γ = c • h`, then the normal-form quotient is invariant in weight `w` under `γ`,
+including at its poles. -/
 theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
     (hW : MDiff W) (hh : MDiff h)
-    (hdiv : ∀ τ : ℍ, W τ = 0 → ∃ q : ℂ → ℂ, AnalyticAt ℂ q τ ∧
-      ∀ᶠ z in 𝓝 (τ : ℂ), W (ofComplex z) * q z = h (ofComplex z))
     (hWslash : W ∣[k] γ = c • W) (hhslash : h ∣[k + w] γ = c • h) :
     monicCoefficient W h ∣[w] γ = monicCoefficient W h := by
-  set b := monicCoefficient W h with hb_def
-  have hb : MDiff b := mdifferentiable_monicCoefficient hW hh hdiv
-  have hWb : W * b = h := funext fun τ ↦ mul_monicCoefficient hW hh fun hτ ↦ by
-    obtain ⟨q, -, hWq⟩ := hdiv τ hτ
-    simpa [hτ] using hWq.self_of_nhds.symm
-  have hbγ : MDiff (b ∣[w] γ) := by
-    rw [ModularForm.SL_slash]
-    exact hb.slash w _
-  have hWγ : MDiff (W ∣[k] γ) := by
-    rw [ModularForm.SL_slash]
-    exact hW.slash k _
-  have hprod : (W ∣[k] γ) * (b ∣[w] γ) = (W ∣[k] γ) * b := by
-    calc (W ∣[k] γ) * (b ∣[w] γ) = (W * b) ∣[k + w] γ :=
-        (mul_slash_SL2 k w γ W b).symm
-      _ = (W ∣[k] γ) * b := by
-        rw [hWb, hhslash, hWslash, smul_mul_assoc, hWb]
-  have hmul : (W ∣[k] γ) * ((b ∣[w] γ) - b) = 0 := by
-    rw [mul_sub, hprod, sub_self]
-  rcases (UpperHalfPlane.mul_eq_zero_iff hWγ (hbγ.sub hb)).mp hmul with hzero | hzero
-  · have hW0 : W = 0 := (SlashAction.slash_eq_zero_iff k γ W).mp hzero
-    have hf : (h ∘ ofComplex) / (W ∘ ofComplex) = fun _ ↦ 0 := funext fun z ↦ by simp [hW0]
-    have hb0 : b = 0 := funext fun τ ↦ by
-      simp only [hb_def, monicCoefficient_apply, hf,
-        toMeromorphicNFOn_eq_self.2 analyticOnNhd_const.meromorphicNFOn, Pi.zero_apply]
-    rw [hb0, SlashAction.zero_slash]
-  · exact sub_eq_zero.mp hzero
+  by_cases hW0 : W = 0
+  · have hraw : (h ∘ ofComplex) / (W ∘ ofComplex) = fun _ ↦ 0 :=
+      funext fun z ↦ by simp [hW0]
+    have hquot : monicCoefficient W h = 0 := funext fun τ ↦ by
+      simp only [monicCoefficient_apply, hraw, Pi.zero_apply,
+        toMeromorphicNFOn_eq_self.2 analyticOnNhd_const.meromorphicNFOn]
+    rw [hquot, SlashAction.zero_slash]
+  have hc : c ≠ 0 := fun hc ↦ hW0 ((SlashAction.slash_eq_zero_iff k γ W).mp (by
+    simpa only [hc, zero_smul] using hWslash))
+  funext τ
+  have hWne : ∀ᶠ z in 𝓝[≠] (τ : ℂ), W (ofComplex z) ≠ 0 := by
+    refine (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW τ.im_pos
+      |>.eventually_eq_zero_or_eventually_ne_zero).resolve_left ?_
+    intro hz
+    have hcoe : Tendsto ((↑) : ℍ → ℂ) (𝓝 τ) (𝓝 (τ : ℂ)) := continuous_coe.continuousAt
+    have hzero : ∀ᶠ σ in 𝓝 τ, W σ = 0 := by
+      simpa only [comp_apply, ofComplex_apply, Pi.zero_apply] using hcoe.eventually hz
+    exact hW0 (UpperHalfPlane.eq_zero_of_frequently hW
+      (hzero.filter_mono nhdsWithin_le_nhds).frequently)
+  have hnf := meromorphicNFOn_monicCoefficient W h
+  have heq := (MeromorphicNFAt.eventuallyEq_nhdsNE_iff_eventuallyEq_nhds
+    (meromorphicNFAt_SL_slash hnf w γ τ) (hnf τ.im_pos)).mp ?_
+  · simpa only [comp_apply, ofComplex_apply] using heq.self_of_nhds
+  · filter_upwards [hWne] with z hz
+    exact monicCoefficient_slash_eq_at hW hh hc hWslash hhslash hz
 
 /-- **Holomorphic monic coefficients are modular forms.** Let `W` and `h` be holomorphic on `ℍ`,
 with `h = W * q` near each zero `τ` of `W` for a germ `q` analytic at `τ`. Suppose that `W` and `h`
@@ -258,7 +300,7 @@ theorem exists_modularForm_coe_eq_monicCoefficient {Γ : Subgroup SL(2, ℤ)} {k
   set b := monicCoefficient W h
   have hb : MDiff b := mdifferentiable_monicCoefficient hW hh hdiv
   have hslash : ∀ γ ∈ Γ, b ∣[w] γ = b :=
-    fun γ hγ ↦ monicCoefficient_slash_eq hW hh hdiv (hWΓ γ hγ) (hhΓ γ hγ)
+    fun γ hγ ↦ monicCoefficient_slash_eq hW hh (hWΓ γ hγ) (hhΓ γ hγ)
   refine ⟨{ toFun := b
             slash_action_eq' := ?_
             holo' := hb
@@ -294,11 +336,8 @@ theorem ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero
   have hfreq : ∃ᶠ σ in 𝓝 τ, W σ ≠ 0 := by
     by_contra hnf
     rw [not_frequently] at hnf
-    have hW0 : W = fun _ ↦ 0 :=
-      TauCeti.UpperHalfPlane.eq_of_eventuallyEq
-        (fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW hz)
-        (fun _ hz ↦ TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex mdifferentiable_const hz)
-        (hnf.mono fun σ hσ ↦ not_not.1 hσ)
+    have hW0 : W = 0 := UpperHalfPlane.eq_zero_of_frequently hW
+      ((hnf.mono fun _ hσ ↦ not_not.1 hσ).filter_mono nhdsWithin_le_nhds).frequently
     exact hτ₀ (congrFun hW0 τ₀)
   exact tendsto_nhds_unique_of_frequently_eq (hL.tendsto τ) tendsto_const_nhds
     (hfreq.mono fun σ hσ ↦ monicSerreOperator_eq_zero_of_ne_zero (hcof σ) (hb · σ) hσ)
