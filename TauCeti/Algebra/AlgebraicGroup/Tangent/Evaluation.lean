@@ -10,45 +10,64 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 /-!
 # Evaluating derivations at the identity
 
-Let `f` realize a coordinate algebra in a function algebra `S`, with
-evaluation `p` at the identity. Restrict a derivation of `S` to the
-coordinates and evaluate it at the identity. The result is an algebraic
-tangent vector. This is used to compare analytic and algebraic tangent
-spaces in AutomorphicFormsOnReductiveGroups §5.1.
+For a coordinate map `f : A →ₐ[k] S`, restrict a derivation of `S` along `f`
+and apply a linear map on its values that carries the action of a coordinate
+to multiplication by its value at the identity. The result is a tangent vector
+at the counit of `A`.
+
+For instance, take `S` to be an algebra of smooth functions on a Lie group.
+A derivation with values in `S` can be evaluated at the identity. A point
+derivation there can instead be used directly, with the identity on its values.
+This gives the comparison map from analytic to algebraic tangent vectors.
 -/
 
 public noncomputable section
 
-namespace TauCeti.Bialgebra
+open TauCeti.Bialgebra
 
-variable {k A S B : Type*} [CommSemiring k] [CommSemiring A] [_root_.Bialgebra k A]
-  [CommSemiring S] [Algebra k S] [Semiring B] [Algebra k B] (f : A →ₐ[k] S)
-  (p : S →ₐ[k] B) (hp : ∀ a, p (f a) = algebraMap k B (Coalgebra.counit (R := k) a))
+namespace AlgHom
 
-local notation "C" => CounitAlgebra k A B
+variable {k A S B M : Type*} [CommSemiring k] [CommSemiring A] [Bialgebra k A]
+  [CommSemiring S] [Algebra k S] [Semiring B] [Algebra k B] [AddCommMonoid M]
+  [Module k M] [Module S M] [SMulCommClass k S M]
+  (f : A →ₐ[k] S) (q : M →ₗ[k] B)
+  (hq : ∀ a m, q (f a • m) = Coalgebra.counit (R := k) a • q m)
 
-/-- Restrict derivations along the given coordinate map, then evaluate at the identity.
-The resulting linear map takes values in the algebraic tangent space. -/
-def tangentAtCounit : Derivation k S S →ₗ[k] Derivation k A C :=
-  letI : Algebra A S := f.toAlgebra
-  letI : IsScalarTower k A S := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  let q : S →ₗ[A] C :=
-    { toFun := fun x ↦ (CounitAlgebra.algEquivSelf k A B).symm (p x)
-      map_add' x y := by rw [map_add, map_add]
-      map_smul' := by
-        intro a x
-        apply (CounitAlgebra.algEquivSelf k A B).injective
-        rw [RingHom.id_apply, CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply,
-          AlgEquiv.apply_symm_apply, Algebra.smul_def, map_mul]
-        exact congrArg (· * p x) (hp a) }
-  (q.compDer (R := k)).restrictScalars k ∘ₗ
-    (Derivation.compAlgebraMapL k A S S).restrictScalars k
+/-- Restrict derivations along `f` and evaluate their values via `q`. The compatibility
+`hq` makes the result an algebraic tangent vector at the identity. -/
+def tangentAtCounit : Derivation k S M →ₗ[k] Derivation k A (CounitAlgebra k A B) where
+  toFun D := {
+    toLinearMap := (CounitAlgebra.algEquivSelf k A B).symm.toLinearMap ∘ₗ q ∘ₗ
+      (D : S →ₗ[k] M) ∘ₗ f.toLinearMap
+    map_one_eq_zero' := by
+      simp only [LinearMap.comp_apply, Derivation.coeFn_coe,
+        AlgHom.toLinearMap_apply, map_one, Derivation.map_one_eq_zero, map_zero]
+    leibniz' a b := by
+      apply (CounitAlgebra.algEquivSelf k A B).injective
+      simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
+        AlgHom.toLinearMap_apply, map_mul, Derivation.leibniz, map_add, hq,
+        CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply]
+      simp only [Algebra.smul_def] }
+  map_add' D E := by
+    apply Derivation.ext
+    intro a
+    simp only [Derivation.mk_coe, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+      Derivation.coeFn_coe, add_apply, map_add]
+  map_smul' c D := by
+    apply Derivation.ext
+    intro a
+    simp only [Derivation.mk_coe, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+      Derivation.coeFn_coe, RingHom.id_apply, smul_apply, map_smul]
 
-/-- Evaluate the tangent vector using the canonical equivalence on its coefficients.
-Use this as a rewrite before simplifying the equivalence away. -/
-theorem tangentAtCounit_apply (D : Derivation k S S) (a : A) :
-    CounitAlgebra.algEquivSelf k A B (tangentAtCounit f p hp D a) = p (D (f a)) := by
-  unfold tangentAtCounit
-  exact (CounitAlgebra.algEquivSelf k A B).apply_symm_apply _
+@[simp]
+theorem tangentAtCounit_apply (D : Derivation k S M) (a : A) :
+    f.tangentAtCounit q hq D a = (CounitAlgebra.algEquivSelf k A B).symm (q (D (f a))) :=
+  (rfl)
 
-end TauCeti.Bialgebra
+/-- Read the value in the original coefficient algebra. Use this as a rewrite before
+simplifying, since `CounitAlgebra.algEquivSelf_apply` already simplifies the outer map. -/
+theorem algEquivSelf_tangentAtCounit_apply (D : Derivation k S M) (a : A) :
+    CounitAlgebra.algEquivSelf k A B (f.tangentAtCounit q hq D a) = q (D (f a)) := by
+  rw [tangentAtCounit_apply, AlgEquiv.apply_symm_apply]
+
+end AlgHom
