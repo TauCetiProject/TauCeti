@@ -38,8 +38,8 @@ example : IsSolvablyClosed (AlgebraicClosure ℚ) := inferInstance
 /-- The maximal solvable extension of `ℚ` is solvably closed. -/
 example : IsSolvablyClosed (solvableClosure ℚ (AlgebraicClosure ℚ)) := inferInstance
 
-/-- **No abelian extension of `ℚ` contains a cube root of `2`**: such an extension would make
-`ℚ(∛2)` a Galois extension of degree `3`, but the splitting field of `X³ - 2` has degree `6`. -/
+/-- **In any extension `E` of `ℚ`, no element of the maximal abelian extension of `ℚ` in `E` is a
+cube root of `2`.** -/
 theorem pow_three_ne_two_of_mem_maximalAbelianExtension_rat {E : Type*} [Field E] [Algebra ℚ E]
     {y : E} (hy : y ∈ maximalAbelianExtension ℚ E) : y ^ 3 ≠ 2 := fun h ↦ by
   -- Prefer the algebra structure of the intermediate field to `DivisionRing.toRatAlgebra`.
@@ -50,6 +50,7 @@ theorem pow_three_ne_two_of_mem_maximalAbelianExtension_rat {E : Type*} [Field E
     rw [h, ← map_ofNat (algebraMap ℚ E) 2]
     exact isIntegral_algebraMap
   have : FiniteDimensional ℚ ℚ⟮y⟯ := adjoin.finiteDimensional hy
+  -- `ℚ(y)` is a Galois extension of degree `3`, but the splitting field of `X³ - 2` has degree `6`.
   have hcard := natCard_gal_minpoly_eq_finrank (AdjoinSimple.gen ℚ y)
     (adjoin_adjoinSimple_gen_eq_top y)
   rw [minpoly_gen, adjoin.finrank hy, minpoly_eq_X_pow_three_sub_two h,

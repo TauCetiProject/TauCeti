@@ -54,8 +54,8 @@ are solvable but need not be radical.
   exactly when its Galois group is solvable.
 * `TauCeti.maximalAbelianExtension_le_solvableClosure`: the maximal abelian extension lies in the
   solvable closure.
-* `TauCeti.solvableClosure_solvableClosure_eq_bot`: in a normal extension, the solvable closure has
-  no nontrivial finite solvable Galois extension.
+* `TauCeti.solvableClosure_solvableClosure_eq_bot`: in a normal extension `E/F`, the solvable
+  closure has no nontrivial finite solvable Galois extension inside `E`.
 * `TauCeti.map_solvableClosure_le`, `TauCeti.map_solvableClosure_algEquiv`: embeddings of
   extensions map the solvable closure into the solvable closure, and isomorphisms map it onto the
   solvable closure.
@@ -101,6 +101,18 @@ instance isGalois_solvableClosure : IsGalois F (solvableClosure F E) := by
 
 variable {F E}
 
+/-- A subextension that is `F`-isomorphic to a finite solvable Galois extension of `F` lies in the
+solvable closure. -/
+private theorem le_solvableClosure_of_algEquiv {L : Type*} [Field L] [Algebra F L]
+    [FiniteDimensional F L] [IsGalois F L] [Group.IsSolvable Gal(L/F)] {K : IntermediateField F E}
+    (e : L ≃ₐ[F] K) : K ≤ solvableClosure F E := by
+  have : IsGalois F K := .of_algEquiv e
+  have : FiniteDimensional F K := e.toLinearEquiv.finiteDimensional
+  have : Group.IsSolvable Gal(K/F) := e.autCongr.isSolvable_congr.mp inferInstance
+  rw [solvableClosure_def]
+  exact le_iSup (fun L : {L : FiniteGaloisIntermediateField F E // Group.IsSolvable Gal(L/F)} ↦
+    (L : FiniteGaloisIntermediateField F E).toIntermediateField) ⟨.mk K, ‹_›⟩
+
 /-- **A Galois subextension with solvable Galois group, finite or not, lies in the solvable
 closure.** -/
 theorem _root_.IntermediateField.le_solvableClosure (L : IntermediateField F E)
@@ -111,15 +123,7 @@ theorem _root_.IntermediateField.le_solvableClosure (L : IntermediateField F E)
     FiniteGaloisIntermediateField.subset_adjoin F {(⟨x, hx⟩ : L)} rfl
   have : Group.IsSolvable Gal(M/F) :=
     Group.isSolvable_of_surjective (AlgEquiv.restrictNormalHom_surjective (K₁ := M) L)
-  let e := liftAlgEquiv M.toIntermediateField
-  have : IsGalois F (lift M.toIntermediateField) := .of_algEquiv e
-  have : FiniteDimensional F (lift M.toIntermediateField) := e.toLinearEquiv.finiteDimensional
-  have : Group.IsSolvable Gal(lift M.toIntermediateField/F) :=
-    e.autCongr.isSolvable_congr.mp inferInstance
-  rw [solvableClosure_def]
-  exact le_iSup (fun L : {L : FiniteGaloisIntermediateField F E // Group.IsSolvable Gal(L/F)} ↦
-    (L : FiniteGaloisIntermediateField F E).toIntermediateField)
-      ⟨.mk (lift M.toIntermediateField), ‹_›⟩ ((mem_lift _).mpr hxM)
+  exact le_solvableClosure_of_algEquiv (liftAlgEquiv M.toIntermediateField) ((mem_lift _).mpr hxM)
 
 /-- An element lies in the solvable closure exactly when it lies in some finite Galois
 subextension with solvable Galois group. -/
@@ -179,11 +183,7 @@ theorem map_solvableClosure_le {K : Type*} [Field K] [Algebra F K] (i : E →ₐ
     (solvableClosure F E).map i ≤ solvableClosure F K := by
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
-  let e := L.toIntermediateField.equivMap i
-  have : IsGalois F (L.toIntermediateField.map i) := .of_algEquiv e
-  have : Group.IsSolvable Gal(L.toIntermediateField.map i/F) :=
-    e.autCongr.isSolvable_congr.mp inferInstance
-  exact (L.toIntermediateField.map i).le_solvableClosure ⟨x, hxL, rfl⟩
+  exact le_solvableClosure_of_algEquiv (L.toIntermediateField.equivMap i) ⟨x, hxL, rfl⟩
 
 /-- An `F`-isomorphism from `E` to `K` maps the solvable closure of `F` in `E` onto the solvable
 closure of `F` in `K`. -/
@@ -254,13 +254,16 @@ private theorem mem_solvableClosure_of_mem [Normal F E]
   have : IsGalois F T := IsGalois.of_fixedField_normal_subgroup A
   have : IsGalois F (lift T) := .of_algEquiv (liftAlgEquiv T)
   have : FiniteDimensional F (lift T) := (liftAlgEquiv T).toLinearEquiv.finiteDimensional
+  -- `T` is by definition the fixed field of the image of `Gal(E/S)` in `Gal(L/F)`.
+  have hT : lift T = fixedField S.fixingSubgroup ⊓ L :=
+    (InfiniteGalois.restrict_fixedField S.fixingSubgroup L).symm
   have hTS : lift T ≤ S := fun y hy ↦ by
     have hysep : IsSeparable F y := le_separableClosure F E (lift T) hy
-    rw [← InfiniteGalois.restrict_fixedField S.fixingSubgroup L] at hy
+    rw [hT] at hy
     obtain ⟨z, rfl⟩ := mem_range_algebraMap_of_isSeparable_of_fixed (hysep.tower_top S) fun σ ↦
-      (mem_fixedField_iff _ _).mp hy.1 _ ((fixingSubgroupEquiv S).symm σ).property
+      (mem_fixedField_iff _ _).mp (mem_inf.mp hy).1 _ ((fixingSubgroupEquiv S).symm σ).property
     exact z.property
-  have hT : Group.IsSolvable Gal(T/F) :=
+  have : Group.IsSolvable Gal(T/F) :=
     (liftAlgEquiv T).autCongr.isSolvable_congr.mpr (le_solvableClosure_iff.mp hTS)
   have : Group.IsSolvable Gal(L/F) :=
     Group.isSolvable_of_ker_le_range A.subtype (AlgEquiv.restrictNormalHom T) <| by
@@ -288,10 +291,7 @@ theorem map_solvableClosure {K : Type*} [Field K] [Algebra F K] [IsSolvablyClose
   obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
   -- `L` embeds in `E`, and its image `f(L)` is mapped to `L` because `L/F` is normal.
   obtain ⟨f⟩ := IsSolvablyClosed.nonempty_algHom F L E
-  have : IsGalois F f.fieldRange := .of_algEquiv f.equivFieldRange
-  have : Group.IsSolvable Gal(f.fieldRange/F) :=
-    f.equivFieldRange.autCongr.isSolvable_congr.mp inferInstance
-  refine map_mono i f.fieldRange.le_solvableClosure ?_
+  refine map_mono i (le_solvableClosure_of_algEquiv f.equivFieldRange) ?_
   rwa [AlgHom.map_fieldRange, AlgHom.fieldRange_of_normal]
 
 /-- **The solvable closure in a solvably closed extension is solvably closed.** -/
