@@ -11,8 +11,9 @@ public import Mathlib.Combinatorics.Matroid.Rank.Finite
 public import Mathlib.Order.Copy
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.KrullDimension
 public import Mathlib.Order.ModularLattice
-
+import TauCeti.Order.Grade.Height
 
 /-!
 # The lattice of flats of a matroid
@@ -64,6 +65,8 @@ its lattice of flats.
   by one, and strict inclusion of flats of finite rank strictly raises the rank.
 * `Matroid.Flat.instGradeMinOrder`: for a matroid of finite rank, the rank grades the lattice of
   flats.
+* `Matroid.Flat.eRk_eq_height`, `Matroid.Flat.eRk_orderIso_apply`: for a matroid of finite rank,
+  the rank of a flat is its height, so order isomorphisms of lattices of flats preserve rank.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
@@ -443,6 +446,21 @@ lemma natCast_grade [M.RankFinite] (F : M.Flat) : (grade ℕ F : ℕ∞) = M.eRk
 /-- For a matroid of finite rank, the rank of the matroid is the grade of the top flat. -/
 lemma eRank_eq_grade_top [M.RankFinite] : M.eRank = grade ℕ (⊤ : M.Flat) := by
   rw [natCast_grade, coe_top, eRk_ground]
+
+/-- For a matroid of finite rank, the rank of a flat is its height in the lattice of flats. -/
+lemma eRk_eq_height [M.RankFinite] (F : M.Flat) : M.eRk F = Order.height F := by
+  rw [← natCast_grade, TauCeti.grade_eq_height]
+
+/-- An order isomorphism between the lattices of flats of two matroids of finite rank preserves
+the rank of every flat. -/
+lemma eRk_orderIso_apply {β : Type*} {N : Matroid β} [M.RankFinite] [N.RankFinite]
+    (e : M.Flat ≃o N.Flat) (F : M.Flat) : N.eRk (e F) = M.eRk F := by
+  rw [eRk_eq_height, eRk_eq_height, Order.height_orderIso]
+
+/-- Matroids of finite rank with isomorphic lattices of flats have the same rank. -/
+lemma eRank_eq_of_orderIso {β : Type*} {N : Matroid β} [M.RankFinite] [N.RankFinite]
+    (e : M.Flat ≃o N.Flat) : M.eRank = N.eRank := by
+  rw [← eRk_ground, ← eRk_ground, ← coe_top, ← coe_top, ← eRk_orderIso_apply e, map_top]
 
 /-! ### Finiteness -/
 

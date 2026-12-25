@@ -38,6 +38,8 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 * `Matroid.IsFlat.contract_loopless`: a contraction by a flat has no loops.
 * `Matroid.Flat.iccOrderIso`: the order isomorphism between `[F, G]` and the lattice of flats of
   `(M ↾ G) ／ F`.
+* `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
+  below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
@@ -129,6 +131,53 @@ def iccOrderIso (hFG : F ≤ G) : Icc F G ≃o ((M ↾ (G : Set α)) ／ (F : Se
 @[simp] lemma coe_iccOrderIso_symm (hFG : F ≤ G)
     (X : ((M ↾ (G : Set α)) ／ (F : Set α)).Flat) :
     (((iccOrderIso hFG).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
+
+/-- The flats of `M` contained in a flat `G` are the flats of the restriction `M ↾ G`. -/
+def iicOrderIso (G : M.Flat) : Iic G ≃o (M ↾ (G : Set α)).Flat where
+  toFun H := ⟨(H : M.Flat), G.isFlat.isFlat_restrict_iff.2 ⟨H.val.isFlat, H.property⟩⟩
+  invFun X := ⟨⟨X, (G.isFlat.isFlat_restrict_iff.1 X.isFlat).1⟩,
+    mem_Iic.2 <| SetLike.coe_subset_coe.1 (G.isFlat.isFlat_restrict_iff.1 X.isFlat).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp] lemma coe_iicOrderIso (G : M.Flat) (H : Iic G) :
+    (iicOrderIso G H : Set α) = ((H : M.Flat) : Set α) := (rfl)
+
+@[simp] lemma coe_iicOrderIso_symm (G : M.Flat) (X : (M ↾ (G : Set α)).Flat) :
+    (((iicOrderIso G).symm X : M.Flat) : Set α) = X := (rfl)
+
+/-- The flats of `M` containing a flat `F` are identified with the flats of the contraction
+`M ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. -/
+def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
+  toFun H := ⟨((H : M.Flat) : Set α) \ F, by
+    rw [isFlat_contract_iff F.coe_subset_ground, sdiff_union_of_subset H.property]
+    exact ⟨H.val.isFlat, disjoint_sdiff_left⟩⟩
+  invFun X := ⟨⟨X ∪ F, ((isFlat_contract_iff F.coe_subset_ground).1 X.isFlat).1⟩,
+    mem_Ici.2 <| SetLike.coe_subset_coe.1 subset_union_right⟩
+  left_inv H := Subtype.ext <| SetLike.coe_injective <| sdiff_union_of_subset H.property
+  right_inv X := SetLike.coe_injective <| union_sdiff_right.trans
+    ((isFlat_contract_iff F.coe_subset_ground).1 X.isFlat).2.sdiff_eq_left
+  map_rel_iff' {H H'} := by
+    simp only [Equiv.coe_fn_mk, ← SetLike.coe_subset_coe, coe_mk]
+    refine ⟨fun h x hx ↦ ?_, sdiff_subset_sdiff_left⟩
+    by_cases hxF : x ∈ (F : Set α)
+    · exact H'.property hxF
+    · exact (h ⟨hx, hxF⟩).1
+
+@[simp] lemma coe_iciOrderIso (F : M.Flat) (H : Ici F) :
+    (iciOrderIso F H : Set α) = ((H : M.Flat) : Set α) \ F := (rfl)
+
+@[simp] lemma coe_iciOrderIso_symm (F : M.Flat) (X : (M ／ (F : Set α)).Flat) :
+    (((iciOrderIso F).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
+
+/-- Contracting a flat other than the flat of loops makes a finite ground set smaller. -/
+lemma ncard_ground_contract_lt [M.Finite] (hF : ⊥ < F) :
+    (M ／ (F : Set α)).E.ncard < M.E.ncard := by
+  refine ncard_lt_ncard ?_ M.ground_finite
+  rw [contract_ground]
+  exact F.coe_subset_ground.sdiff_ssubset_of_nonempty
+    (nonempty_of_ssubset' (SetLike.coe_ssubset_coe.2 hF))
 
 /-- The rank of `H \ F` in the interval minor `(M ↾ G) ／ F` plus the rank of `F` is the rank
 of `H`. -/

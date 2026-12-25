@@ -17,6 +17,8 @@ independent and the spanning sets through it.
 ## Main declarations
 
 * `Matroid.toNat_eRk_le_card`: the rank of a finite set is at most its cardinality.
+* `Matroid.toNat_eRk_mono`: in a matroid of finite rank, the rank read as a natural number is
+  monotone.
 * `Matroid.toNat_eRk_le_toNat_eRank`: in a matroid of finite rank, the rank of a set is at most
   the rank of the matroid.
 * `Matroid.toNat_eRk_le_toNat_eRk_add_card_sdiff`: adding the elements of a finite set `B` outside
@@ -40,6 +42,12 @@ lemma toNat_eRk_le_card (A : Finset α) : (M.eRk A).toNat ≤ A.card := by
   have h := M.eRk_le_encard A
   rw [Set.encard_coe_eq_coe_finsetCard] at h
   simpa using ENat.toNat_le_toNat h (ENat.natCast_ne_top _)
+
+/-- In a matroid of finite rank, a subset has at most the rank of the larger set, as natural
+numbers. -/
+lemma toNat_eRk_mono [M.RankFinite] {X Y : Set α} (h : X ⊆ Y) :
+    (M.eRk X).toNat ≤ (M.eRk Y).toNat :=
+  ENat.toNat_le_toNat (M.eRk_mono h) (eRk_ne_top_iff.2 (M.isRkFinite_set Y))
 
 /-- In a matroid of finite rank, the rank of a set is at most the rank of the matroid. -/
 lemma toNat_eRk_le_toNat_eRank [M.RankFinite] (X : Set α) : (M.eRk X).toNat ≤ M.eRank.toNat :=
