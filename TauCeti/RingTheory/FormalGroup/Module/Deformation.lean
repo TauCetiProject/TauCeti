@@ -141,8 +141,14 @@ theorem markingHom_ofHom (L : FormalModuleLaw O A)
     (e : FormalModule.Hom (L.map π).formalModule L₀.formalModule)
     (he : IsUnit (PowerSeries.coeff 1 e.toPowerSeries)) :
     (ofHom L e he).markingHom = (law_ofHom L e he).symm ▸ e := by
-  apply FormalModule.Hom.ext
-  exact (markingHom_toPowerSeries _).trans (marking_ofHom_toPowerSeries L e he)
+  -- The cast is along an equation of laws, so it does not change the underlying series.
+  have cast_toPowerSeries (L' : FormalModuleLaw O A) (h : L = L') :
+      (h ▸ e : FormalModule.Hom (L'.map π).formalModule L₀.formalModule).toPowerSeries =
+        e.toPowerSeries := by
+    subst h
+    rfl
+  exact FormalModule.Hom.ext <| (markingHom_toPowerSeries _).trans <|
+    (marking_ofHom_toPowerSeries L e he).trans (cast_toPowerSeries _ (law_ofHom L e he).symm).symm
 
 /-- A marked lift is recovered from its law and its marking as a homomorphism. -/
 @[simp]
