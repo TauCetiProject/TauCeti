@@ -273,7 +273,7 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       SpecMap_comp_standardChainSchemeHomOfRows_left π ((Algebra.ofId K A).restrictScalars O)
         nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff ha
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
   -- the coordinates of the given point, and an invertible entry in each of its rows
   have ⟨c, hc⟩ := Classical.skolem.1 hUc
   obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs hc (hU 0)

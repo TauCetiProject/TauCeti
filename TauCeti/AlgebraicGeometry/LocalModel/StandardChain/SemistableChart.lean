@@ -98,7 +98,7 @@ public section
 universe u
 
 open CategoryTheory _root_.AlgebraicGeometry TensorProduct
-open Module.Grassmannian (chartι)
+open Module.Grassmannian (chartι ofColumns toSchemeHom)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -240,6 +240,32 @@ theorem standardChainChartRow_pivot (hκ : IsStandardChainPivot s κ) (i : Fin r
   rw [hκ.apply_eq_of_mem_cIco ht] at h
   exact Grid.right_notMem_cIco _ _ (h.symm ▸ ht)
 
+/-- Every universal row has an entry `1`, whether or not `κ` is a pivot family. -/
+private theorem exists_standardChainChartRow_eq_one (i : Fin r) :
+    ∃ t, standardChainChartRow π s κ i (κ t) = 1 := by
+  have hself (t : Fin r) : standardChainChartRow π s κ (s (κ t)) (κ t) = 1 := by
+    simp [standardChainChartRow]
+  -- move back along the cycle, using the transitions with `c_i = 1`
+  induction i using Fin.finRotate_induction (s (κ i)) with
+  | self => exact ⟨_, hself _⟩
+  | step i _ ih =>
+    by_cases hi : s (κ i) = i
+    · exact ⟨i, by simpa only [hi] using hself i⟩
+    · obtain ⟨t, ht⟩ := ih
+      refine ⟨t, ?_⟩
+      by_cases hit : i = s (κ t)
+      · exact hit ▸ hself t
+      · have := mul_standardChainRow_finRotate s (standardChainChartCoeff π s κ)
+          (standardChainChartEntry π s κ) i (κ t)
+        rwa [← standardChainChartRow_def, ht, standardChainChartCoeff_of_ne π hi,
+          ite_eq_right hit, one_mul, one_mul, eq_comm] at this
+
+/-- The entries of a universal row generate the unit ideal. -/
+theorem span_range_standardChainChartRow_eq_top (i : Fin r) :
+    Ideal.span (Set.range (standardChainChartRow π s κ i)) = ⊤ :=
+  have ⟨t, ht⟩ := exists_standardChainChartRow_eq_one π i
+  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ t, rfl⟩) (ht ▸ isUnit_one)
+
 variable {π} {a : Fin r → Fin h} {A : Type*} [CommRing A] [Algebra O A]
 
 /-- The universal rows satisfy the equations of the chain. -/
@@ -254,27 +280,11 @@ theorem algebraMap_standardChainDiag_mul_standardChainChartRow
 theorem StandardChainChartRing.algHom_ext {f g : StandardChainChartRing π s κ →ₐ[O] A}
     (hfg : ∀ i k, f (standardChainChartRow π s κ i k) = g (standardChainChartRow π s κ i k)) :
     f = g := by
-  -- every row has an entry `1`: move back along the cycle, using the transitions with `c_i = 1`
-  have hone (i : Fin r) : ∃ t, standardChainChartRow π s κ i (κ t) = 1 := by
-    have hself (t : Fin r) : standardChainChartRow π s κ (s (κ t)) (κ t) = 1 := by
-      simp [standardChainChartRow]
-    induction i using Fin.finRotate_induction (s (κ i)) with
-    | self => exact ⟨_, hself _⟩
-    | step i _ ih =>
-      by_cases hi : s (κ i) = i
-      · exact ⟨i, by simpa only [hi] using hself i⟩
-      · obtain ⟨t, ht⟩ := ih
-        refine ⟨t, ?_⟩
-        by_cases hit : i = s (κ t)
-        · exact hit ▸ hself t
-        · have := mul_standardChainRow_finRotate s (standardChainChartCoeff π s κ)
-            (standardChainChartEntry π s κ) i (κ t)
-          rwa [← standardChainChartRow_def, ht, standardChainChartCoeff_of_ne π hi,
-            ite_eq_right hit, one_mul, one_mul, eq_comm] at this
-  -- so the `i`th transition expresses `c_i` in terms of `π` and the `i`th row
+  -- every row has an entry `1`, so the `i`th transition expresses `c_i` in terms of `π` and the
+  -- `i`th row
   have hc (i : Fin r) :
       f (standardChainChartCoeff π s κ i) = g (standardChainChartCoeff π s κ i) := by
-    obtain ⟨t, ht⟩ := hone (finRotate r i)
+    obtain ⟨t, ht⟩ := exists_standardChainChartRow_eq_one π (s := s) (κ := κ) (finRotate r i)
     have := mul_standardChainRow_finRotate s (standardChainChartCoeff π s κ)
       (standardChainChartEntry π s κ) i (κ t)
     rw [← standardChainChartRow_def, ht, mul_one, prod_standardChainChartCoeff] at this
@@ -355,9 +365,32 @@ noncomputable def standardChainChart (hs : ∀ i k, k ∈ standardChainStep a i 
     Over.mk (Spec.map (CommRingCat.ofHom (S := StandardChainChartRing π s κ) (algebraMap O _))) ⟶
       standardChainScheme O π 1 a :=
   standardChainSchemeHomOfRows π (standardChainChartRow π s κ)
+    -- this step holds for every `κ`; the chart depends on `hκ` so that the open immersion
+    -- `isOpenImmersion_standardChainChart_left` can be an instance
     (fun i ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
       (standardChainChartRow_pivot π hκ i ▸ isUnit_one))
     fun i ↦ ⟨_, algebraMap_standardChainDiag_mul_standardChainChartRow hs i⟩
+
+/-- The chart is the point given by the universal rows. -/
+theorem standardChainChart_def (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    (hκ : IsStandardChainPivot s κ) :
+    standardChainChart π hs hκ = standardChainSchemeHomOfRows π (standardChainChartRow π s κ)
+      (span_range_standardChainChartRow_eq_top π)
+      fun i ↦ ⟨_, algebraMap_standardChainDiag_mul_standardChainChartRow hs i⟩ :=
+  (rfl)
+
+/-- The `i`th projection of the chart classifies the kernel of the linear form with coefficients the
+`i`th universal row. -/
+@[reassoc (attr := simp)]
+theorem standardChainChart_left_π (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+    (hκ : IsStandardChainPivot s κ) (i : Fin r) :
+    (standardChainChart π hs hκ).left ≫
+        transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+          (standardChainTransition O π a) i =
+      toSchemeHom (ofColumns O (fun k _ ↦ standardChainChartRow π s κ i k)
+        (Submodule.span_range_eq_top_iff_of_unique.2
+          (span_range_standardChainChartRow_eq_top π i))) := by
+  rw [standardChainChart_def, standardChainSchemeHomOfRows_left_π]
 
 /-- An `A`-valued point of the chart is the point of the incidence scheme given by the images of the
 universal rows. -/
@@ -369,7 +402,7 @@ theorem SpecMap_comp_standardChainChart_left {A : Type u} [CommRing A] [Algebra 
     Spec.map (CommRingCat.ofHom (f : StandardChainChartRing π s κ →+* A)) ≫
         (standardChainChart π hs hκ).left =
       (standardChainSchemeHomOfRows π (a := a) U hU hc).left := by
-  rw [standardChainChart]
+  rw [standardChainChart_def]
   exact SpecMap_comp_standardChainSchemeHomOfRows_left π f hf
 
 variable (a κ) in
@@ -411,7 +444,7 @@ private theorem isOpenImmersion_and_range_standardChainChart_left [NeZero r]
   refine Scheme.isOpenImmersion_and_range_eq_of_forall_spec_existsUnique _ _ ?_ fun A y ↦ ?_
   · rw [range_subset_standardChainPivotOpen_iff]
     intro i
-    rw [standardChainChart, range_standardChainSchemeHomOfRows_left_π_subset_iff,
+    rw [standardChainChart_def, range_standardChainSchemeHomOfRows_left_π_subset_iff,
       standardChainChartRow_pivot π hκ]
     exact isUnit_one
   induction y using Scheme.affinePointOver_induction (standardChainScheme O π 1 a).hom with
@@ -598,7 +631,7 @@ theorem isRegular_standardChainScheme_one_left {a : Fin r → Fin h} (ha : Stric
     have : IsRegular (Spec (.of O)) := inferInstance
     exact .of_isOpenImmersion (standardChainScheme O π 1 a).hom
   have : NeZero r := ⟨hr.ne'⟩
-  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff ha
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
   refine ⟨fun x ↦ ?_⟩
   obtain ⟨κ, hκ, hx⟩ := exists_mem_standardChainPivotOpen π hs x
   rw [← opensRange_standardChainChart_left π hs hκ] at hx

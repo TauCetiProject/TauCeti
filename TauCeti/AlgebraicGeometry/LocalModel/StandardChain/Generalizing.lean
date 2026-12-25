@@ -229,7 +229,7 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
     exact ⟨R, _, inferInstance, inferInstance, _, _, .of_algebraMap_eq' rfl, f, nofun,
       hf, hker, nofun, nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff ha
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
   choose C hC using hc
   obtain ⟨R, _, _, _, _, f, T, hf, hker, hT, hTr, hfT⟩ :=
     exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := algebraMap O A π) h𝔮

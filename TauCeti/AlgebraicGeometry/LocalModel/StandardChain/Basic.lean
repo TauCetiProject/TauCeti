@@ -76,7 +76,7 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   `TauCeti.AlgebraicGeometry.mem_standardChainStep_last`: the basis vectors rescaled by a
   transition.
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`,
-  `TauCeti.AlgebraicGeometry.exists_forall_mem_standardChainStep_iff`: every basis vector is
+  `TauCeti.AlgebraicGeometry.exists_forall_mem_standardChainStep_iff_eq`: every basis vector is
   rescaled by exactly one transition of the period.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
   period compose to multiplication by `π`.
@@ -88,7 +88,7 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   coordinate maps from `π Λ_{a 0}` to `Λ_{a i}`.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeπ_standardChainTransition`: for a chain of
   period one, the incidence scheme is the Grassmannian.
-* `TauCeti.AlgebraicGeometry.isIso_standardChainScheme_zero_hom`: for the empty chain, the
+* `TauCeti.AlgebraicGeometry.isIso_standardChainScheme_fin_zero_hom`: for the empty chain, the
   incidence scheme is the base.
 
 ## References
@@ -183,7 +183,7 @@ theorem existsUnique_mem_standardChainStep [NeZero r] {a : Fin r → Fin h} (ha 
 
 /-- The steps of a standard lattice chain are the fibres of a function `s`: the basis vector `k` is
 rescaled by the transition `s k` only. -/
-theorem exists_forall_mem_standardChainStep_iff [NeZero r] {a : Fin r → Fin h}
+theorem exists_forall_mem_standardChainStep_iff_eq [NeZero r] {a : Fin r → Fin h}
     (ha : StrictMono a) : ∃ s : Fin h → Fin r, ∀ i k, k ∈ standardChainStep a i ↔ i = s k := by
   choose s hs using existsUnique_mem_standardChainStep ha
   exact ⟨s, fun i k ↦ ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩⟩
@@ -369,7 +369,7 @@ instance isIso_transitionSchemeπ_standardChainTransition (q : ℕ) (a : Fin 1 �
 
 /-- **The empty chain gives the base.** For a chain without lattices, the incidence scheme is
 `Spec R`. -/
-instance isIso_standardChainScheme_zero_hom (q : ℕ) (a : Fin 0 → Fin h) :
+instance isIso_standardChainScheme_fin_zero_hom (q : ℕ) (a : Fin 0 → Fin h) :
     IsIso (standardChainScheme R π q a).hom := by
   refine Scheme.isIso_of_forall_spec_bijective _ fun A ↦
     ⟨fun f g hfg ↦ transitionScheme_hom_ext hfg finZeroElim, fun y ↦ ?_⟩

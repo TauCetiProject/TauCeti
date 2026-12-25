@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 import TauCeti.RingTheory.Flat.NonZeroDivisors
-import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
@@ -29,37 +28,6 @@ open _root_.MvPolynomial
 
 variable {R σ : Type*} [CommRing R] [Fintype σ] {ϖ : R}
 
-/-- Modulo a coordinate, the block is a polynomial ring over `R ⧸ (ϖ)`. -/
-private theorem isRegularRing_quotient_coordinate
-    [IsRegularRing (R ⧸ Ideal.span {ϖ})] (i : σ) :
-    IsRegularRing (PolystableBlock R σ ϖ ⧸ Ideal.span
-      {(Ideal.Quotient.mk _ (X i) : PolystableBlock R σ ϖ)}) := by
-  let I : Ideal (MvPolynomial σ R) := Ideal.span (X '' {i})
-  let J : Ideal (MvPolynomial σ R) := Ideal.span {C ϖ}
-  have hprod : ∏ i : σ, (X i : MvPolynomial σ R) ∈ I := by
-    simpa [I, Ideal.mem_span_singleton] using Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
-  have hsup : Ideal.span {∏ i : σ, (X i : MvPolynomial σ R) - C ϖ} ⊔ I = I ⊔ J := by
-    rw [sup_comm]
-    refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_) <;>
-      rw [Ideal.span_singleton_le_iff_mem]
-    · exact sub_mem (Ideal.mem_sup_left hprod)
-        (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
-    · exact (Submodule.sub_mem_iff_right _ (Ideal.mem_sup_left hprod)).1
-        (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
-  have hI : I.map (Ideal.Quotient.mk (Ideal.span {∏ i : σ, (X i : MvPolynomial σ R) - C ϖ})) =
-      Ideal.span {Ideal.Quotient.mk _ (X i)} := by
-    rw [Ideal.map_span, Set.image_singleton, Set.image_singleton]
-  let e : (MvPolynomial σ R ⧸ I) ≃ₐ[R] _ := quotientSpanXImageEquiv R {i}
-  have hJ : (Ideal.span {ϖ}).map (C : R →+* MvPolynomial {j // j ∉ ({i} : Set σ)} R) =
-      (J.map (Ideal.Quotient.mk I)).map (e : _ →+* _) := by
-    simp only [J, Ideal.map_span, Set.image_singleton]
-    congr 2
-    exact (e.commutes ϖ).symm
-  exact .of_ringEquiv <| (quotientEquivQuotientMvPolynomial (Ideal.span {ϖ})).toRingEquiv.trans <|
-    (Ideal.quotientEquiv _ _ e.toRingEquiv hJ).symm.trans <|
-    (DoubleQuot.quotQuotEquivQuotSup I J).trans <| (Ideal.quotEquivOfEq hsup.symm).trans <|
-    (DoubleQuot.quotQuotEquivQuotSup _ I).symm.trans <| Ideal.quotEquivOfEq hI
-
 /-- **Regularity of a semistable block.** If `R` and `R ⧸ (ϖ)` are regular and `ϖ` is a
 nonzerodivisor, then the block `R[X_i] / (∏ X_i - ϖ)` in at least one variable is regular. -/
 theorem isRegularRing [Nonempty σ] [IsRegularRing R] [IsRegularRing (R ⧸ Ideal.span {ϖ})]
@@ -69,7 +37,11 @@ theorem isRegularRing [Nonempty σ] [IsRegularRing R] [IsRegularRing (R ⧸ Idea
   by_cases hQ : ∃ i, Ideal.Quotient.mk _ (X i) ∈ Q
   · -- the quotient by a coordinate in `Q` is a polynomial ring over `R ⧸ (ϖ)`
     obtain ⟨i, hi⟩ := hQ
-    have := isRegularRing_quotient_coordinate (ϖ := ϖ) i
+    have : IsRegularRing (PolystableBlock R σ ϖ ⧸
+        Ideal.span {(Ideal.Quotient.mk _ (X i) : PolystableBlock R σ ϖ)}) := by
+      have e := quotientSpanXImageEquiv (ϖ := ϖ) (Set.singleton_nonempty i)
+      rw [Set.image_singleton] at e
+      exact .of_ringEquiv e.symm.toRingEquiv
     refine IsRegularLocalRing.localization_of_isRegularRing_quotient ?_ Q hi
     -- the coordinate divides `ϖ`, which is a nonzerodivisor because the block is flat over `R`
     obtain ⟨z, hz⟩ : Ideal.Quotient.mk _ (X i) ∣ algebraMap R (PolystableBlock R σ ϖ) ϖ :=
