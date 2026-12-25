@@ -32,6 +32,13 @@ least energy of a potential equal to `1` at `a` and `0` at `z`, and `v / R(a ↔
 potential attaining it. It is the variational description of effective resistance from which
 monotonicity in the conductances follows.
 
+Rescaling a potential `f` with `f a ≠ f z` to the values `1` and `0` turns Dirichlet's principle
+into the resistance estimate `(f a - f z) ^ 2 ≤ R(a ↔ z) * E(f)`. For a potential `d` vanishing on
+a set `B` and at `z`, Green's identity bounds `E(d)` by the maximum of `|d|` times the total
+current `∑ y ∉ B, |(L d) y|`; applied at a vertex where `|d|` is largest, the two estimates bound
+`d` by the effective resistances to `z` times that total current. These are the a priori estimates
+behind the convergence of discrete Dirichlet problems on graphs approximating a fractal.
+
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.dirichletEnergy`: the Dirichlet energy
@@ -64,6 +71,12 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.isLeast_dirichletEnergy`: **Dirichlet's principle**, the least energy
   of a potential equal to `1` at `a` and `0` at `z` is `1 / R(a ↔ z)`.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_inv_effResistance_iff`: the minimizer is unique.
+* `TauCeti.ElectricalNetwork.sq_sub_le_effResistance_mul_dirichletEnergy`: the resistance
+  estimate `(f a - f z) ^ 2 ≤ R(a ↔ z) * E(f)`.
+* `TauCeti.ElectricalNetwork.abs_le_mul_sum_abs_laplacian_mulVec` and
+  `TauCeti.ElectricalNetwork.dirichletEnergy_le_mul_sq_sum_abs_laplacian_mulVec`: a potential
+  vanishing on a set `B` and at `z` is bounded, in maximum norm and in energy, by the currents it
+  sends out of the vertices outside `B` and the effective resistances to `z`.
 
 ## References
 
@@ -71,6 +84,10 @@ monotonicity in the conductances follows.
   Mathematical Society, 2017, Exercise 9.9 (a).
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
   §2.4 and Exercise 2.13.
+* J. Kigami, *Analysis on fractals*, Cambridge University Press, 2001, §2.3, for the resistance
+  estimate.
+* R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208,
+  p. 1203, for the resistance estimate and its use on the Sierpiński gasket.
 -/
 
 public section
@@ -242,6 +259,22 @@ theorem dirichletEnergy_add (f g : V → ℝ) :
     sum_add_distrib, ← mul_sum]
   ring
 
+/-- The energy of a potential `d` vanishing on a finite set `B` is at most a bound `M` for `|d|`
+outside `B` times the total current `∑ y ∉ B, |(L d) y|` it sends out of the vertices outside
+`B`. -/
+theorem dirichletEnergy_le_mul_sum_abs_laplacian_mulVec {B : Finset V} {d : V → ℝ}
+    (hd : ∀ y ∈ B, d y = 0) {M : ℝ} (hM : ∀ y ∉ B, |d y| ≤ M) :
+    N.dirichletEnergy d ≤ M * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y| := by
+  -- In `E(d) = ∑ y, d y * (L d) y` the terms at the vertices of `B` vanish.
+  rw [dirichletEnergy_eq_dotProduct, dotProduct, ← sum_compl_add_sum B,
+    sum_eq_zero (s := B) fun y hy => by simp [hd y hy], add_zero, mul_sum]
+  refine sum_le_sum fun y hy => ?_
+  calc d y * (N.laplacian *ᵥ d) y ≤ |d y| * |(N.laplacian *ᵥ d) y| := by
+        rw [← abs_mul]
+        exact le_abs_self _
+    _ ≤ M * |(N.laplacian *ᵥ d) y| :=
+      mul_le_mul_of_nonneg_right (hM y (mem_compl.1 hy)) (abs_nonneg _)
+
 end Laplacian
 
 /-! ### Harmonic potentials minimize the energy -/
@@ -343,6 +376,70 @@ theorem dirichletEnergy_eq_inv_effResistance_iff (hN : N.graph.Preconnected) (ha
   -- The difference `f - u` vanishes at `a`, so it is constant exactly when it vanishes.
   refine ⟨fun h => funext fun x => (h x a).trans ?_, fun h x y => by rw [h]; simp⟩
   simpa [sub_eq_zero] using hf (Set.mem_insert a {z})
+
+/-! ### Resistance estimates -/
+
+/-- **The resistance estimate**: on a preconnected network, the values of a potential `f` at two
+vertices differ by at most the square root of their effective resistance times the energy of `f`,
+`(f a - f z) ^ 2 ≤ R(a ↔ z) * E(f)`. The voltage of a unit current from `a` to `z` attains
+equality, by `TauCeti.ElectricalNetwork.dirichletEnergy_voltage`. -/
+theorem sq_sub_le_effResistance_mul_dirichletEnergy (hN : N.graph.Preconnected) (f : V → ℝ)
+    (a z : V) : (f a - f z) ^ 2 ≤ N.effResistance a z * N.dirichletEnergy f := by
+  rcases eq_or_ne (f a) (f z) with h | h
+  · rw [h, sub_self, sq, zero_mul]
+    exact mul_nonneg (N.effResistance_nonneg a z) (N.dirichletEnergy_nonneg f)
+  have ha : a ≠ z := fun haz => h (congrArg f haz)
+  have hd : f a - f z ≠ 0 := sub_ne_zero.2 h
+  have hR := N.effResistance_pos hN ha
+  -- The potential `(f - f z) / (f a - f z)` is `1` at `a` and `0` at `z`, and has energy
+  -- `E(f) / (f a - f z) ^ 2`, which is at least `1 / R(a ↔ z)` by Dirichlet's principle.
+  have hle := (N.isLeast_dirichletEnergy hN ha).2
+    ⟨(f a - f z)⁻¹ • fun x => f x + -f z, ⟨by simp [← sub_eq_add_neg, hd], by simp⟩, rfl⟩
+  rw [dirichletEnergy_smul, dirichletEnergy_add_const, inv_pow, inv_mul_eq_div,
+    le_div_iff₀ (by positivity)] at hle
+  exact (inv_mul_le_iff₀ hR).1 hle
+
+/-- **A maximum-norm estimate for potentials vanishing on a set.** On a preconnected network, let
+`d` vanish on a finite set `B` and at a vertex `z`, and let every vertex outside `B` have effective
+resistance at most `ρ` to `z`. Then `|d x| ≤ ρ * ∑ y ∉ B, |(L d) y|` at every vertex `x`: a
+potential sending small currents out of the vertices outside `B` is small. -/
+theorem abs_le_mul_sum_abs_laplacian_mulVec (hN : N.graph.Preconnected) {B : Finset V}
+    {d : V → ℝ} (hd : ∀ y ∈ B, d y = 0) (hz : d z = 0) {ρ : ℝ}
+    (hρ : ∀ y ∉ B, N.effResistance y z ≤ ρ) (x : V) :
+    |d x| ≤ ρ * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y| := by
+  have : Nonempty V := ⟨z⟩
+  -- Bound `|d|` at a vertex `x₀` where it is largest. If `d x₀ ≠ 0` then `x₀ ∉ B`, and
+  -- `|d x₀| ^ 2 ≤ R(x₀ ↔ z) * E(d) ≤ ρ * |d x₀| * ∑ y ∉ B, |(L d) y|`.
+  obtain ⟨x₀, hx₀⟩ := Finite.exists_max fun y => |d y|
+  refine (hx₀ x).trans ?_
+  rcases (abs_nonneg (d x₀)).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_sum]
+    exact sum_nonneg fun y hy => mul_nonneg
+      ((N.effResistance_nonneg y z).trans (hρ y (mem_compl.1 hy))) (abs_nonneg _)
+  have hx₀B : x₀ ∉ B := fun hx₀B => hpos.ne' (by rw [hd x₀ hx₀B, abs_zero])
+  have key : |d x₀| * |d x₀| ≤ |d x₀| * (ρ * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) := by
+    calc |d x₀| * |d x₀| = (d x₀ - d z) ^ 2 := by rw [hz, sub_zero, ← sq, sq_abs]
+      _ ≤ N.effResistance x₀ z * N.dirichletEnergy d :=
+        N.sq_sub_le_effResistance_mul_dirichletEnergy hN d x₀ z
+      _ ≤ ρ * (|d x₀| * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) :=
+        mul_le_mul (hρ x₀ hx₀B)
+          (N.dirichletEnergy_le_mul_sum_abs_laplacian_mulVec hd fun y _ => hx₀ y)
+          (N.dirichletEnergy_nonneg d) ((N.effResistance_nonneg x₀ z).trans (hρ x₀ hx₀B))
+      _ = |d x₀| * (ρ * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) := by ring
+  exact le_of_mul_le_mul_left key hpos
+
+/-- **An energy estimate for potentials vanishing on a set.** On a preconnected network, let `d`
+vanish on a finite set `B` and at a vertex `z`, and let every vertex outside `B` have effective
+resistance at most `ρ` to `z`. Then `E(d) ≤ ρ * (∑ y ∉ B, |(L d) y|) ^ 2`. -/
+theorem dirichletEnergy_le_mul_sq_sum_abs_laplacian_mulVec (hN : N.graph.Preconnected)
+    {B : Finset V} {d : V → ℝ} (hd : ∀ y ∈ B, d y = 0) (hz : d z = 0) {ρ : ℝ}
+    (hρ : ∀ y ∉ B, N.effResistance y z ≤ ρ) :
+    N.dirichletEnergy d ≤ ρ * (∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) ^ 2 := by
+  calc N.dirichletEnergy d
+      ≤ (ρ * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) * ∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y| :=
+        N.dirichletEnergy_le_mul_sum_abs_laplacian_mulVec hd
+          fun y _ => N.abs_le_mul_sum_abs_laplacian_mulVec hN hd hz hρ y
+    _ = ρ * (∑ y ∈ Bᶜ, |(N.laplacian *ᵥ d) y|) ^ 2 := by ring
 
 end Voltage
 
