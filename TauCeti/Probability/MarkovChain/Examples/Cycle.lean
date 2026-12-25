@@ -14,6 +14,7 @@ public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -385,22 +386,14 @@ theorem meanHittingTime_dirac_cycleKernel (x y : Fin n) :
 /-- From the uniform law, the finite cycle has mean hitting time `(n - 1) / 2` to every state. -/
 theorem meanHittingTime_uniformOn_cycleKernel (y : Fin n) :
     (cycleKernel n).meanHittingTime (uniformOn Set.univ) {y} = ENNReal.ofReal ((n - 1) / 2) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   have hsum : ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = n * (n - 1) / 2 := by
     rw [show ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = ∑ k : Fin n, ((k.val : ℕ) : ℝ) from
       (Equiv.subLeft y).sum_comp fun k : Fin n => ((k.val : ℕ) : ℝ),
-      Fin.sum_univ_eq_sum_range fun k => (k : ℝ), ← Nat.cast_sum, Finset.sum_range_id,
-      Nat.cast_div (Nat.even_mul_pred_self n).two_dvd two_ne_zero, Nat.cast_mul,
-      Nat.cast_pred (NeZero.pos n), Nat.cast_ofNat]
-  have hterm (x : Fin n) : (uniformOn Set.univ) {x} *
-      (cycleKernel n).meanHittingTime (Measure.dirac x) {y} =
-        ENNReal.ofReal ((n : ℝ)⁻¹ * ((y - x).val : ℕ)) := by
-    rw [meanHittingTime_dirac_cycleKernel, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
-    simp [uniformOn_univ]
-  rw [Kernel.meanHittingTime_eq_sum, Finset.sum_congr rfl fun x _ => hterm x,
-    ← ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ← Finset.mul_sum, hsum]
+      Fin.sum_univ_eq_sum_range fun k => (k : ℝ), Finset.sum_range_natCast]
+  rw [Kernel.meanHittingTime_uniformOn_univ fun x => meanHittingTime_dirac_cycleKernel n x y,
+    Fintype.card_fin, hsum]
   congr 1
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   field_simp
 
 /-- Every state of the finite cycle is positive recurrent. -/

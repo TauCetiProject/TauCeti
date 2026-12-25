@@ -35,8 +35,6 @@ and `y`.
 
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq`: `E_x τ_y = (Z y y - Z x y) / π(y)`.
 * `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`.
-* `ProbabilityTheory.Kernel.Invariant.forall_meanHittingTime_ne_top_iff`: every `E_π τ_x` is finite
-  exactly when the chain is irreducible.
 * `ProbabilityTheory.Kernel.sum_mul_meanHittingTime_eq_trace`: `∑ y, π(y) E_x τ_y = trace Z`.
 * `ProbabilityTheory.Kernel.meanHittingTime_cycle`: the cycle identity of a reversible chain.
 
@@ -127,9 +125,7 @@ particular it is finite. -/
 theorem meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
     κ.meanHittingTime π {x} = ENNReal.ofReal (κ.fundamentalMatrix π x x / π.real {x}) := by
   rw [← toReal_meanHittingTime_stationary_eq hπ, ENNReal.ofReal_toReal]
-  rw [meanHittingTime_eq_sum]
-  exact ENNReal.sum_ne_top.2 fun y _ => ENNReal.mul_ne_top (measure_ne_top _ _)
-    (meanHittingTime_dirac_ne_top (fun z => exists_pos_pow_apply_singleton z x) y)
+  exact hπ.forall_meanHittingTime_ne_top_iff.2 inferInstance x
 
 /-- The diagonal entries of the fundamental matrix of an irreducible chain on a finite state space
 are nonnegative: `Z x x = π(x) E_π τ_x`. -/
@@ -188,25 +184,5 @@ theorem meanHittingTime_cycle [Finite S] (hπ : κ.IsReversible π) (a b c : S) 
     linear_combination hπ.measureReal_mul_fundamentalMatrix x y
   simp only [sub_div, hsymm a b, hsymm b c, hsymm c a]
   ring
-
-omit [Fintype S] [DecidableEq S] [IsIrreducible Measure.count κ] in
-/-- A Markov chain on a finite state space with stationary law `π` is irreducible exactly when every
-mean hitting time `E_π τ_x` from stationarity is finite. -/
-theorem Invariant.forall_meanHittingTime_ne_top_iff [Finite S] (hπ : κ.Invariant π) :
-    (∀ x, κ.meanHittingTime π {x} ≠ ⊤) ↔ IsIrreducible Measure.count κ := by
-  classical
-  have := Fintype.ofFinite S
-  refine ⟨fun h => ?_, fun _ x => by
-    rw [meanHittingTime_stationary_eq hπ]; exact ENNReal.ofReal_ne_top⟩
-  rw [isIrreducible_count_iff_forall_reaches]
-  by_contra! hred
-  obtain ⟨x, y, hxy⟩ := hred
-  by_cases hx : π {x} = 0
-  · exact h x (meanHittingTime_eq_top_of_forall_pow_comp_eq_zero (IsProbabilityMeasure.ne_zero π)
-      (measurableSet_singleton x) fun n => by rw [hπ.pow_comp, hx])
-  · refine h y (top_le_iff.1 ?_)
-    rw [meanHittingTime_eq_sum]
-    refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ x))
-    rw [meanHittingTime_dirac_eq_top_of_not_reaches hxy, ENNReal.mul_top hx]
 
 end ProbabilityTheory.Kernel

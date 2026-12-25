@@ -13,6 +13,7 @@ public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Kernel.Invariance
@@ -459,30 +460,23 @@ theorem meanHittingTime_dirac_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (x y : 
 theorem meanHittingTime_uniformOn_cycleWalk {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
     (cycleWalk n p).meanHittingTime (uniformOn Set.univ) {y} =
       ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 3) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   have hrange (m : ℕ) : ∑ k ∈ Finset.range m, (k * (n - k) : ℝ) =
       m * (m - 1) * (3 * n - 2 * m + 1) / 6 := by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+    simp only [mul_sub, ← sq, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    rw [Finset.sum_range_natCast, Finset.sum_range_natCast_sq]
+    ring
   have hsum : ∑ x : ZMod n, (((x - y).val * (n - (x - y).val) : ℕ) : ℝ) =
       n * ((n : ℝ) ^ 2 - 1) / 6 := by
     rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ ((k * (n - k) : ℕ) : ℝ)),
       Finset.sum_congr rfl fun k hk ↦ by
         rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le], hrange]
     ring
-  have hterm (x : ZMod n) : uniformOn Set.univ {x} *
-      (cycleStep n p).meanHittingTime (Measure.dirac x) {y} =
-        ENNReal.ofReal ((n : ℝ)⁻¹ * ((x - y).val * (n - (x - y).val) : ℕ)) := by
-    rw [meanHittingTime_dirac_cycleStep hp, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
-    simp [uniformOn_univ]
   simp only [cycleWalk_eq_lazyKernel]
   rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
-    Kernel.meanHittingTime_eq_sum, Finset.sum_congr rfl fun x _ ↦ hterm x,
-    ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ← Finset.mul_sum, hsum,
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+    Kernel.meanHittingTime_uniformOn_univ fun x ↦ meanHittingTime_dirac_cycleStep hp x y,
+    ZMod.card, hsum, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
   congr 1
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   field_simp
   ring
 

@@ -52,7 +52,10 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   average of the means from fixed states, `E_ν τ_A = ∫⁻ x, E_x τ_A ∂ν`;
   `ProbabilityTheory.Kernel.meanHittingTime_eq_tsum` and
   `ProbabilityTheory.Kernel.meanHittingTime_eq_sum` are its forms on countable and finite state
-  spaces.
+  spaces;
+  `ProbabilityTheory.Kernel.meanHittingTime_uniformOn_univ`: if every `E_x τ_A` is a natural
+  number `f x`, the mean hitting time from the uniform law on a finite state space is the average
+  of the `f x`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_mem`: `E_x τ_A = 0` for `x ∈ A`;
   `ProbabilityTheory.Kernel.meanHittingTime_empty`: `E_ν τ_∅ = ⊤` for `ν ≠ 0`.
 * `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_one` and
@@ -182,6 +185,26 @@ theorem meanHittingTime_eq_sum [Fintype S] [MeasurableSingletonClass S] (ν : Me
     (A : Set S) :
     κ.meanHittingTime ν A = ∑ x, ν {x} * κ.meanHittingTime (Measure.dirac x) A := by
   rw [meanHittingTime_eq_tsum, tsum_fintype]
+
+/-- **Hitting from the uniform law.** On a finite state space with measurable singletons, if the
+mean hitting time of `A` from every state `x` is the natural number `f x`, then the mean hitting
+time of `A` from the uniform law on all states is the average `(#S)⁻¹ * ∑ x, f x`. -/
+theorem meanHittingTime_uniformOn_univ [Fintype S] [MeasurableSingletonClass S] {f : S → ℕ}
+    (hf : ∀ x, κ.meanHittingTime (Measure.dirac x) A = (f x : ℕ)) :
+    κ.meanHittingTime (uniformOn Set.univ) A =
+      ENNReal.ofReal ((Fintype.card S : ℝ)⁻¹ * ∑ x, (f x : ℝ)) := by
+  rw [meanHittingTime_eq_sum]
+  simp_rw [hf]
+  rcases isEmpty_or_nonempty S with hS | hS
+  · simp
+  · have hpos : (0 : ℝ) < Fintype.card S := Nat.cast_pos.2 Fintype.card_pos
+    have hterm (x : S) : uniformOn (Set.univ : Set S) {x} * ((f x : ℕ) : ℝ≥0∞) =
+        ENNReal.ofReal ((Fintype.card S : ℝ)⁻¹ * (f x : ℝ)) := by
+      rw [uniformOn_univ, Measure.count_singleton, ENNReal.div_eq_inv_mul, mul_one,
+        ENNReal.ofReal_mul (inv_nonneg.2 hpos.le), ENNReal.ofReal_inv_of_pos hpos,
+        ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+    rw [Finset.sum_congr rfl fun x _ => hterm x,
+      ← ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ← Finset.mul_sum]
 
 /-- A hitting time that is infinite with positive probability has infinite mean. -/
 theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : MeasurableSet A)
