@@ -123,7 +123,7 @@ theorem forms_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.res
     (i : Fin 2) : (F.specialize σ h).forms i = MvPolynomial.map σ (F.forms i) :=
   (rfl)
 
-/-- Specialization of a homogeneous lift commutes with evaluation on integral vectors. -/
+/-- Specialization of a normalized lift commutes with evaluation on integral vectors. -/
 @[simp]
 theorem eval_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.resultant ≠ 0)
     (y : Fin 2 → R) :
@@ -339,6 +339,7 @@ theorem forms_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
   (rfl)
 
 /-- The resultant of the composite of two good integral lifts is a unit. -/
+@[simp]
 theorem isUnit_resultant_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
     (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) :
     IsUnit (F.comp G hF hG).resultant :=
@@ -354,6 +355,8 @@ theorem specialize_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R
   ext i : 2
   exact F.map_comp_forms G σ _ _ i
 
+/-- The special fiber of a composite of lifts with unit resultant is the composite of
+their special fibers. -/
 @[simp]
 theorem specialFiber_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
     (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) :
@@ -421,23 +424,31 @@ theorem exists_unit_smul_of_smul_genericFiber_eq (F G : NormalizedLift R d)
   simpa only [Units.smul_def, AddMonoidAlgebra.coeff_smul, Pi.smul_apply, smul_apply,
     smul_eq_mul, y] using (congrFun hu (i, m)).symm
 
-/-- Normalized lifts representing the same map have equal degrees and differ by an integral
-unit. -/
-theorem degree_eq_and_exists_unit_smul_of_mk_genericFiber_eq (F : NormalizedLift R d)
-    {e : ℕ} (G : NormalizedLift R e)
-    (h : RationalMap.mk (F.genericFiber K) = RationalMap.mk (G.genericFiber K)) :
-    d = e ∧ ∃ u : Rˣ, ∀ i, G.forms i = (u : R) • F.forms i := by
-  have he : d = e := by simpa using congrArg RationalMap.degree h
-  subst e
-  obtain ⟨c, hc⟩ := RationalMap.mk_eq_mk_iff.mp h
-  exact ⟨rfl, F.exists_unit_smul_of_smul_genericFiber_eq G hc⟩
+/-- Two normalized lifts represent the same map exactly when their degrees agree and
+their forms differ by an integral unit. -/
+theorem mk_genericFiber_eq_iff (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e) :
+    RationalMap.mk (F.genericFiber K) = RationalMap.mk (G.genericFiber K) ↔
+      d = e ∧ ∃ u : Rˣ, ∀ i, G.forms i = (u : R) • F.forms i := by
+  constructor
+  · intro h
+    have he : d = e := by simpa using congrArg RationalMap.degree h
+    subst e
+    obtain ⟨c, hc⟩ := RationalMap.mk_eq_mk_iff.mp h
+    exact ⟨rfl, F.exists_unit_smul_of_smul_genericFiber_eq G hc⟩
+  · rintro ⟨rfl, u, hu⟩
+    refine RationalMap.mk_eq_mk_iff.mpr ⟨Units.map (algebraMap R K) u, ?_⟩
+    ext i : 2
+    simp only [HomogeneousLift.forms_smul, Pi.smul_apply, forms_genericFiber, hu,
+      smul_eq_C_mul, map_mul, MvPolynomial.map_C, Units.coe_map]
+    rfl
 
 /-- Two normalized lifts representing the same map have resultants that are units
 simultaneously. -/
-theorem isUnit_resultant_iff_of_mk_eq (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
+theorem isUnit_resultant_iff_of_mk_genericFiber_eq (F : NormalizedLift R d) {e : ℕ}
+    (G : NormalizedLift R e)
     (h : RationalMap.mk (F.genericFiber K) = RationalMap.mk (G.genericFiber K)) :
     IsUnit F.resultant ↔ IsUnit G.resultant := by
-  obtain ⟨rfl, u, hu⟩ := F.degree_eq_and_exists_unit_smul_of_mk_genericFiber_eq G h
+  obtain ⟨rfl, u, hu⟩ := (F.mk_genericFiber_eq_iff G).mp h
   rw [G.resultant_def, hu 0, hu 1, binaryResultant_smul_smul, ← F.resultant_def]
   exact ⟨fun h ↦ (u.isUnit.pow _).mul h, isUnit_of_mul_isUnit_right⟩
 
@@ -458,6 +469,8 @@ theorem _root_.Matrix.GeneralLinearGroup.genericFiber_toNormalizedLift (γ : GL 
       HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map (algebraMap R K) γ) :=
   γ.specialize_toNormalizedLift _ _
 
+/-- The generic fiber of a composite of lifts with unit resultant is the composite of
+their generic fibers. -/
 @[simp]
 theorem genericFiber_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
     (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) :
@@ -470,7 +483,7 @@ theorem mk_specialFiber_eq_of_mk_genericFiber_eq (F : NormalizedLift R d) {e : �
     (hF : IsUnit F.resultant) (hG : IsUnit G.resultant)
     (h : RationalMap.mk (F.genericFiber K) = RationalMap.mk (G.genericFiber K)) :
     RationalMap.mk (F.specialFiber hF) = RationalMap.mk (G.specialFiber hG) := by
-  obtain ⟨rfl, u, hu⟩ := F.degree_eq_and_exists_unit_smul_of_mk_genericFiber_eq G h
+  obtain ⟨rfl, u, hu⟩ := (F.mk_genericFiber_eq_iff G).mp h
   refine RationalMap.mk_eq_mk_iff.mpr ⟨Units.map (residue R) u, ?_⟩
   ext i : 2
   simp [hu, smul_eq_C_mul]
@@ -482,10 +495,14 @@ namespace RationalMap
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 variable (R) in
-/-- A rational map has good reduction if it admits a normalized integral lift with unit
-resultant. -/
-def HasGoodReduction (f : RationalMap K) : Prop :=
-  ∃ (d : ℕ) (F : NormalizedLift R d), mk (F.genericFiber K) = f ∧ IsUnit F.resultant
+/-- A rational map over the fraction field of a local ring has good reduction if it
+admits a normalized integral lift whose resultant has nonzero residue. -/
+def HasGoodReduction [IsLocalRing R] (f : RationalMap K) : Prop :=
+  ∃ (d : ℕ) (F : NormalizedLift R d), mk (F.genericFiber K) = f ∧ residue R F.resultant ≠ 0
+
+section Local
+
+variable [IsLocalRing R]
 
 /-- Good reduction is witnessed by a normalized integral lift of the map's degree. -/
 theorem hasGoodReduction_iff {f : RationalMap K} :
@@ -495,9 +512,9 @@ theorem hasGoodReduction_iff {f : RationalMap K} :
   · rintro ⟨d, F, hF, hu⟩
     have hd : d = f.degree := by simpa using congrArg degree hF
     subst d
-    exact ⟨F, hF, hu⟩
+    exact ⟨F, hF, (residue_ne_zero_iff_isUnit _).mp hu⟩
   · rintro ⟨F, hF, hu⟩
-    exact ⟨f.degree, F, hF, hu⟩
+    exact ⟨f.degree, F, hF, (residue_ne_zero_iff_isUnit _).mpr hu⟩
 
 /-- A normalized integral lift yields good reduction exactly when its resultant is a unit. -/
 @[simp↓]
@@ -505,13 +522,16 @@ theorem hasGoodReduction_mk_iff {d : ℕ} (F : NormalizedLift R d) :
     HasGoodReduction R (mk (F.genericFiber K)) ↔ IsUnit F.resultant := by
   constructor
   · rintro ⟨e, G, hG, hu⟩
-    exact (F.isUnit_resultant_iff_of_mk_eq G hG.symm).2 hu
-  · exact fun h ↦ ⟨d, F, rfl, h⟩
+    exact (F.isUnit_resultant_iff_of_mk_genericFiber_eq G hG.symm).2
+      ((residue_ne_zero_iff_isUnit _).mp hu)
+  · exact fun h ↦ ⟨d, F, rfl, (residue_ne_zero_iff_isUnit _).mpr h⟩
+
+end Local
 
 /-! ### Existence of normalized lifts -/
 
 /-- Every rational map over the fraction field of a valuation ring has a normalized integral
-lift. Divide all coefficients by a nonzero coefficient of largest valuation. -/
+lift. -/
 theorem exists_normalizedLift [IsDomain R] [ValuationRing R] (f : RationalMap K) :
     ∃ F : NormalizedLift R f.degree, mk (F.genericFiber K) = f := by
   obtain ⟨G, hG⟩ := f.exists_mk_eq
@@ -575,7 +595,8 @@ variable [IsLocalRing R]
 normalized integral lift with unit resultant. -/
 noncomputable def HasGoodReduction.reduction {f : RationalMap K} (h : HasGoodReduction R f) :
     RationalMap (ResidueField R) :=
-  mk (h.choose_spec.choose.specialFiber h.choose_spec.choose_spec.2)
+  mk (h.choose_spec.choose.specialFiber
+    ((residue_ne_zero_iff_isUnit _).mp h.choose_spec.choose_spec.2))
 
 /-- Good reduction preserves degree. -/
 @[simp]
@@ -589,27 +610,41 @@ theorem HasGoodReduction.reduction_eq_mk {f : RationalMap K} (h : HasGoodReducti
     (hu : IsUnit F.resultant) :
     h.reduction = mk (F.specialFiber hu) :=
   h.choose_spec.choose.mk_specialFiber_eq_of_mk_genericFiber_eq F
-    h.choose_spec.choose_spec.2 hu (h.choose_spec.choose_spec.1.trans hF.symm)
+    ((residue_ne_zero_iff_isUnit _).mp h.choose_spec.choose_spec.2) hu
+    (h.choose_spec.choose_spec.1.trans hF.symm)
 
+-- This simp rule fires before simplification of the generic fiber of a composite.
 /-- The reduction of a map presented by a normalized integral lift is the class of its
-special fiber. This simp rule fires before simplification of the generic fiber of a composite. -/
+special fiber. -/
 @[simp↓]
 theorem HasGoodReduction.reduction_mk {d : ℕ} (F : NormalizedLift R d)
     (h : HasGoodReduction R (mk (F.genericFiber K))) :
     h.reduction = mk (F.specialFiber ((hasGoodReduction_mk_iff F).mp h)) :=
   h.reduction_eq_mk F rfl ((hasGoodReduction_mk_iff F).mp h)
 
-/-- A constant map at a vector with a unit coordinate reduces to the constant map
+/-- The constant map at an integral vector with nonzero residue has good reduction. -/
+@[simp]
+theorem hasGoodReduction_mk_ofConst (y : Fin 2 → R)
+    {hK : algebraMap R K ∘ y ≠ 0} (hy : residue R ∘ y ≠ 0) :
+    HasGoodReduction R (mk (HomogeneousLift.ofConst (algebraMap R K ∘ y) hK)) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
+  have hi : IsUnit (y i) := (residue_ne_zero_iff_isUnit _).mp hi
+  rw [← NormalizedLift.genericFiber_ofConst y hi, hasGoodReduction_mk_iff]
+  simp
+
+/-- A constant map at an integral vector with nonzero residue reduces to the constant map
 at the residue of that vector. -/
-theorem reduction_mk_ofConst (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
-    (h : HasGoodReduction R (mk (HomogeneousLift.ofConst (algebraMap R K ∘ y)
-      hi.algebraMap_comp_ne_zero))) :
-    h.reduction = mk (HomogeneousLift.ofConst (residue R ∘ y) hi.residue_comp_ne_zero) := by
+@[simp]
+theorem HasGoodReduction.reduction_mk_ofConst (y : Fin 2 → R)
+    {hK : algebraMap R K ∘ y ≠ 0} (hy : residue R ∘ y ≠ 0)
+    (h : HasGoodReduction R (mk (HomogeneousLift.ofConst (algebraMap R K ∘ y) hK))) :
+    h.reduction = mk (HomogeneousLift.ofConst (residue R ∘ y) hy) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
+  have hi : IsUnit (y i) := (residue_ne_zero_iff_isUnit _).mp hi
   have hu : IsUnit (NormalizedLift.ofConst y hi).resultant := by simp
   rw [h.reduction_eq_mk (NormalizedLift.ofConst y hi) (by simp) hu]
   simp
 
-omit [IsLocalRing R] in
 /-- A polynomial with integral coefficients has good reduction exactly when its leading
 coefficient is a unit or its degree is zero. -/
 @[simp]
@@ -661,9 +696,10 @@ theorem hasGoodReduction_one : HasGoodReduction R (1 : RationalMap K) := by
 /-- Good reduction is closed under composition. -/
 theorem HasGoodReduction.mul {f g : RationalMap K} (hf : HasGoodReduction R f)
     (hg : HasGoodReduction R g) : HasGoodReduction R (f * g) := by
-  obtain ⟨d, F, hF, hu⟩ := hf
-  obtain ⟨e, G, hG, hv⟩ := hg
-  refine ⟨d * e, F.comp G hu hv, ?_, F.isUnit_resultant_comp G hu hv⟩
+  obtain ⟨F, hF, hu⟩ := hasGoodReduction_iff.mp hf
+  obtain ⟨G, hG, hv⟩ := hasGoodReduction_iff.mp hg
+  refine ⟨f.degree * g.degree, F.comp G hu hv, ?_,
+    (residue_ne_zero_iff_isUnit _).mpr (F.isUnit_resultant_comp G hu hv)⟩
   simp [hF, hG]
 
 /-- Reduction of a composite of maps with good reduction is the composite of their reductions. -/
@@ -671,10 +707,8 @@ theorem HasGoodReduction.mul {f g : RationalMap K} (hf : HasGoodReduction R f)
 theorem HasGoodReduction.reduction_mul {f g : RationalMap K} (hf : HasGoodReduction R f)
     (hg : HasGoodReduction R g) :
     (hf.mul hg).reduction = hf.reduction * hg.reduction := by
-  have hf' := hf
-  have hg' := hg
-  obtain ⟨d, F, hF, hu⟩ := hf'
-  obtain ⟨e, G, hG, hv⟩ := hg'
+  obtain ⟨F, hF, hu⟩ := hasGoodReduction_iff.mp hf
+  obtain ⟨G, hG, hv⟩ := hasGoodReduction_iff.mp hg
   rw [HasGoodReduction.reduction_eq_mk _ (F.comp G hu hv) (by simp [hF, hG])
     (F.isUnit_resultant_comp G hu hv),
     HasGoodReduction.reduction_eq_mk hf F hF hu, HasGoodReduction.reduction_eq_mk hg G hG hv]
@@ -682,7 +716,8 @@ theorem HasGoodReduction.reduction_mul {f g : RationalMap K} (hf : HasGoodReduct
 
 /-- The identity reduces to the identity. -/
 @[simp]
-theorem reduction_one : (hasGoodReduction_one (R := R) (K := K)).reduction = 1 := by
+theorem HasGoodReduction.reduction_one :
+    (hasGoodReduction_one (R := R) (K := K)).reduction = 1 := by
   simpa using (Matrix.GeneralLinearGroup.reduction_mk_ofGL (1 : GL (Fin 2) R)
     (Matrix.GeneralLinearGroup.hasGoodReduction (K := K) (1 : GL (Fin 2) R)))
 
@@ -712,16 +747,16 @@ theorem HasGoodReduction.reduction_toEnd [IsDomain R] [ValuationRing R] {f : Rat
       toEnd h.reduction (Projectivization.reduction R P) := by
   obtain ⟨y, i, hi, rfl⟩ :=
     Projectivization.exists_isUnit_mk_algebraMap_comp_eq (R := R) P
-  obtain ⟨d, F, hF, hu⟩ := h
+  obtain ⟨F, hF, hu⟩ := hasGoodReduction_iff.mp h
   let z : Fin 2 → R := fun j ↦ (F.forms j).eval y
   have hgen : (F.genericFiber K).eval (algebraMap R K ∘ y) = algebraMap R K ∘ z :=
     F.eval_genericFiber y
   have hres : (F.specialFiber hu).eval (residue R ∘ y) = residue R ∘ z :=
     F.eval_specialFiber hu y
   obtain ⟨j, hj'⟩ : ∃ j, IsUnit (z j) := F.exists_isUnit_eval hu hi
-  have hred := HasGoodReduction.reduction_eq_mk
-    (show HasGoodReduction R f from ⟨d, F, hF, hu⟩) F hF hu
-  rw [hred, ← hF, toEnd_mk, Projectivization.reduction_mk_of_eq _ hj' hgen.symm,
+  have hred := h.reduction_eq_mk F hF hu
+  conv_lhs => rw [← hF, toEnd_mk]
+  rw [hred, Projectivization.reduction_mk_of_eq _ hj' hgen.symm,
     Projectivization.reduction_mk hi, toEnd_mk]
   congr 1
   exact hres.symm
