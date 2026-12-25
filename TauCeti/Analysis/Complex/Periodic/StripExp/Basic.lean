@@ -127,18 +127,11 @@ theorem stripExp_eq_iff {p q : ℝ × ℝ} :
 theorem stripExp_add_int (p : ℝ × ℝ) (k : ℤ) : stripExp (p + ((k : ℝ), 0)) = stripExp p :=
   stripExp_eq_iff.2 ⟨k, rfl⟩
 
-/-- A point of `ℝ × ℝ` with given nonzero image under the exponential covering. -/
-private def invStripExp (w : ℂ) : ℝ × ℝ :=
-  ((Periodic.invQParam 1 w).re, (Periodic.invQParam 1 w).im)
-
-private theorem stripExp_invStripExp {w : ℂ} (hw : w ≠ 0) :
-    stripExp (invStripExp w) = w := by
-  simp only [stripExp, invStripExp, re_add_im]
-  exact_mod_cast Periodic.qParam_right_inv one_ne_zero hw
-
 /-- Every nonzero complex number is in the image of the exponential covering. -/
-theorem exists_stripExp_eq {w : ℂ} (hw : w ≠ 0) : ∃ p, stripExp p = w :=
-  ⟨_, stripExp_invStripExp hw⟩
+theorem exists_stripExp_eq {w : ℂ} (hw : w ≠ 0) : ∃ p, stripExp p = w := by
+  refine ⟨((Periodic.invQParam 1 w).re, (Periodic.invQParam 1 w).im), ?_⟩
+  simp only [stripExp, re_add_im]
+  exact_mod_cast Periodic.qParam_right_inv one_ne_zero hw
 
 /-- The differential of the exponential covering is invertible at every point. -/
 theorem isInvertible_fderiv_stripExp (p : ℝ × ℝ) : (fderiv ℝ stripExp p).IsInvertible := by
@@ -164,21 +157,25 @@ theorem isLocalDiffeomorph_stripExp {n : WithTop ℕ∞} (hn : 1 ≤ n) :
 /-! ### Descending deck-equivariant maps to the plane -/
 
 /-- The map of the plane fixing the origin and given by `g` through the exponential covering. -/
-private def stripExpDescent (g : ℝ × ℝ → ℝ × ℝ) (w : ℂ) : ℂ :=
-  open Classical in if w = 0 then 0 else stripExp (g (invStripExp w))
+private def stripExpDescent (g : ℝ × ℝ → ℝ × ℝ) : ℂ → ℂ :=
+  extend stripExp (stripExp ∘ g) id
+
+private theorem stripExpDescent_zero (g : ℝ × ℝ → ℝ × ℝ) : stripExpDescent g 0 = 0 :=
+  extend_apply' _ _ _ fun ⟨p, hp⟩ ↦ stripExp_ne_zero p hp
 
 private theorem stripExpDescent_stripExp {g : ℝ × ℝ → ℝ × ℝ}
     (hg : ∀ (p : ℝ × ℝ) (k : ℤ), g (p + ((k : ℝ), 0)) = g p + ((k : ℝ), 0)) (p : ℝ × ℝ) :
     stripExpDescent g (stripExp p) = stripExp (g p) := by
-  obtain ⟨k, hk⟩ := stripExp_eq_iff.1 (stripExp_invStripExp (stripExp_ne_zero p))
-  rw [stripExpDescent, ite_eq_right (stripExp_ne_zero p), hk, hg, stripExp_add_int]
+  refine FactorsThrough.extend_apply (fun p q h ↦ ?_) id p
+  obtain ⟨k, rfl⟩ := stripExp_eq_iff.1 h
+  rw [comp_apply, comp_apply, hg, stripExp_add_int]
 
 private theorem stripExpDescent_eq_self {g : ℝ × ℝ → ℝ × ℝ}
     (hg : ∀ (p : ℝ × ℝ) (k : ℤ), g (p + ((k : ℝ), 0)) = g p + ((k : ℝ), 0)) {b : ℝ}
     (hb : ∀ p : ℝ × ℝ, b ≤ p.2 → g p = p) {w : ℂ} (hw : ‖w‖ ≤ Real.exp (-(2 * π * b))) :
     stripExpDescent g w = w := by
   rcases eq_or_ne w 0 with rfl | hw0
-  · simp [stripExpDescent]
+  · simp only [stripExpDescent_zero]
   obtain ⟨p, rfl⟩ := exists_stripExp_eq hw0
   rw [stripExpDescent_stripExp hg, hb p (norm_stripExp_le_exp_iff.1 hw)]
 
@@ -219,7 +216,7 @@ theorem exists_diffeomorph_stripExp_eq {n : WithTop ℕ∞} (hn : 1 ≤ n)
       (h₂ : ∀ (p : ℝ × ℝ) (k : ℤ), g₂ (p + ((k : ℝ), 0)) = g₂ p + ((k : ℝ), 0))
       (h : ∀ p, g₁ (g₂ p) = p) (w : ℂ) : stripExpDescent g₁ (stripExpDescent g₂ w) = w := by
     rcases eq_or_ne w 0 with rfl | hw
-    · simp [stripExpDescent]
+    · simp only [stripExpDescent_zero]
     obtain ⟨p, rfl⟩ := exists_stripExp_eq hw
     rw [stripExpDescent_stripExp h₂, stripExpDescent_stripExp h₁, h]
   exact ⟨{ toFun := stripExpDescent g
