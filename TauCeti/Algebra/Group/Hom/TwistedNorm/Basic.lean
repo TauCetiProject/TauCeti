@@ -30,6 +30,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
 * `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
+* `MonoidHom.twistedNorm_eq_pow_of_apply_eq_self`: `N_n(δ) = δ ^ n` when `τ` fixes `δ`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
@@ -247,6 +248,12 @@ twisted norm of length `m`. -/
 theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
     τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r :=
   τ.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (by rw [iterate_twistedNorm, hδ]) r
+
+/-- The twisted norm of an element fixed by the endomorphism is its ordinary power. -/
+theorem twistedNorm_eq_pow_of_apply_eq_self (τ : M →* M) {δ : M} (hδ : τ δ = δ) (n : ℕ) :
+    τ.twistedNorm n δ = δ ^ n := by
+  simpa only [one_mul, twistedNorm_succ, twistedNorm_zero, map_one, mul_one] using
+    τ.twistedNorm_mul_eq_pow (m := 1) (by rwa [Function.iterate_one]) n
 
 /-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
 length `n`. -/
