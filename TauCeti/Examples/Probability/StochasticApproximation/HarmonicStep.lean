@@ -11,8 +11,7 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.Probability.StochasticApproximation.IterateAverage
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.NumberTheory.Harmonic.Basic
-import TauCeti.Probability.Martingale.Difference.Series
-import TauCeti.Probability.Martingale.QuadraticSums
+import TauCeti.Probability.Martingale.Difference.Hilbert
 
 /-!
 # Averaging fails to help at the harmonic steps `1 / (a (t + 1))`
@@ -137,26 +136,6 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {x �
   {a c : ℝ} {xstar : E} {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   {ℱ : Filtration ℕ m₀} {σ2 : ℝ}
 
-/-- With a common second moment `σ²`, a weighted sum of martingale differences has second moment
-`σ² ∑_{i < t} (w i)²`. -/
-private theorem integral_norm_sq_sum_range_smul
-    (hξ : ∀ t, StronglyMeasurable[ℱ (t + 1)] (ξ t)) (hξ₂ : ∀ t, MemLp (ξ t) 2 P)
-    (hcond : ∀ t, P[ξ t | ℱ t] =ᵐ[P] 0) (hσ : ∀ t, ∫ ω, ‖ξ t ω‖ ^ 2 ∂P = σ2) (w : ℕ → ℝ)
-    (t : ℕ) :
-    ∫ ω, ‖∑ i ∈ range t, w i • ξ i ω‖ ^ 2 ∂P = σ2 * ∑ i ∈ range t, w i ^ 2 := by
-  -- The partial sums of the noise form a martingale, and `w i • ξ i` is its `i`-th increment
-  -- weighted by the deterministic height `w i`.
-  have hM := TauCeti.MeasureTheory.martingale_sum_range hξ
-    (fun i ↦ (hξ₂ i).integrable one_le_two) hcond
-  have h := hM.integral_norm_sq_sum_bilin_sub (ContinuousLinearMap.lsmul ℝ ℝ) (τ := id) (n := t)
-    (v := fun i _ ↦ w i) monotoneOn_id (fun _ _ ↦ aestronglyMeasurable_const)
-    (fun i _ ↦ by simpa [sum_range_succ_sub_sum, Pi.smul_def] using (hξ₂ i).const_smul (w i))
-  simp only [id, sum_range_succ_sub_sum, ContinuousLinearMap.lsmul_apply] at h
-  rw [h, mul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp_rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, hσ, mul_comm]
-
 /-- **The second moment of the averaged iterate at the harmonic steps.** For the steps `c / (t + 1)`
 with `c a = 1`, the vector field `R θ = a • (θ - x⋆)` and square-integrable martingale-difference
 noise with `∫ ‖ξ i‖² = σ²`, the scaled averaged error has second moment
@@ -170,9 +149,10 @@ theorem integral_norm_sq_sqrt_smul_averagedIterate_sub (hca : c * a = 1)
       c ^ 2 * σ2 * (2 - harmonic t / t) := by
   have htpos : (0 : ℝ) < t := Nat.cast_pos.2 (Nat.pos_of_ne_zero ht)
   simp_rw [sqrt_smul_averagedIterate_sub_eq_sum_smul hca hx]
-  rw [integral_norm_sq_sum_range_smul hξ hξ₂ hcond hσ]
-  simp_rw [mul_pow, neg_sq, div_pow, Real.sq_sqrt htpos.le]
-  rw [← mul_sum]
+  rw [TauCeti.MeasureTheory.integral_norm_sq_sum_range_smul_of_condExp_eq_zero hξ
+    (fun i ↦ (hξ₂ i).integrable one_le_two) hξ₂ hcond]
+  simp_rw [hσ, mul_pow, neg_sq, div_pow, Real.sq_sqrt htpos.le]
+  rw [← sum_mul, ← mul_sum]
   have hsq : ∑ i ∈ range t, ((harmonic t : ℝ) - harmonic i) ^ 2 = 2 * t - harmonic t := by
     exact_mod_cast congrArg (Rat.cast (K := ℝ)) (TauCeti.sum_range_harmonic_sub_harmonic_sq t)
   rw [hsq]
