@@ -47,6 +47,8 @@ probability formula.
   and `TauCeti.ElectricalNetwork.weight_mul_escapeProb`, its form with conductances.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_sub_hitBefore`: the escape probability from a vertex of
   `A` is the current leaving it under the equilibrium potential.
+* `TauCeti.ElectricalNetwork.exists_reachable_of_escapeProb_pos`: a vertex with a positive escape
+  probability to `B` can reach `B`.
 * `TauCeti.ElectricalNetwork.escapeProb_eq`: on a preconnected network with `a ≠ z`,
   `P_a(τ_z < τ_a⁺) = (c a * R(a ↔ z))⁻¹`.
 * `TauCeti.ElectricalNetwork.escapeProb_le_of_cond_le`: raising conductances without changing the
@@ -153,6 +155,34 @@ theorem sum_cond_mul_sub_hitBefore (hAB : Disjoint A B) (hx : x ∈ A) :
   -- A vertex `y` with `c x y > 0` is `x` or a neighbour of `x ∈ A`, so it reaches `A ∪ B`.
   rw [← hitBefore_add_hitBefore hAB ⟨x, Or.inl hx, (N.reachable_of_cond_pos hc).symm⟩,
     add_sub_cancel_left]
+
+/-- If the walk from `x` can enter `B` before it returns to `x`, then `x` can reach `B`. -/
+theorem exists_reachable_of_escapeProb_pos (h : 0 < N.escapeProb {x} B x) :
+    ∃ b ∈ B, N.graph.Reachable x b := by
+  classical
+  by_contra! hB
+  have hx : x ∉ B := fun hx => hB x hx .rfl
+  rcases (N.weight_nonneg x).eq_or_lt with hw | hw
+  · -- At a vertex of weight zero the walk stays.
+    rw [escapeProb_eq_sum hx, N.walk_apply_of_weight_eq_zero hw.symm] at h
+    refine h.ne' (Finset.sum_eq_zero fun y _ => ?_)
+    rcases eq_or_ne y x with rfl | hy
+    · rw [hitBefore_eq_zero_of_mem rfl, mul_zero]
+    · simp [measureReal_def, hy.symm]
+  -- Otherwise the equilibrium potential is `1` at the neighbours of `x`, and no current leaves `x`.
+  have h1 (y : V) (hxy : N.graph.Reachable x y) : N.hitBefore {x} B y = 1 := by
+    refine N.apply_eq_of_eqOn_of_harmonicAt (B := {x} ∪ B) (g := fun _ => 1) y
+      ⟨x, .inl rfl, hxy.symm⟩ ?_ (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv)
+      fun v _ _ => N.harmonicAt_const _ _
+    rintro v ⟨rfl | hv, hyv⟩
+    · exact hitBefore_eq_one_of_mem_of_notMem rfl hx
+    · exact absurd (hxy.trans hyv) (hB v hv)
+  have hsum := sum_cond_mul_sub_hitBefore (N := N) (Set.disjoint_singleton_left.2 hx) rfl
+  rw [Finset.sum_eq_zero fun y _ => ?_] at hsum
+  · exact (mul_pos hw h).ne hsum
+  · rcases (N.nonneg x y).eq_or_lt with hc | hc
+    · rw [← hc, zero_mul]
+    · rw [h1 x .rfl, h1 y (N.reachable_of_cond_pos hc), sub_self, mul_zero]
 
 section Voltage
 

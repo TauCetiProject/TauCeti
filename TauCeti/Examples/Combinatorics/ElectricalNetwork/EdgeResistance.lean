@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EdgeResistance
+public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
 
 /-!
@@ -105,6 +106,14 @@ theorem inv_add_inv_eq_effResistance_complete {x y : V} (hxy : x ≠ y) :
   rw [effResistance_complete hxy, weight_complete, weight_complete]
   simp [complete_cond, hxy]
   ring
+
+/-- On the complete graph with `n` vertices, unit conductances and no loops, the walk from `x`
+enters `y ≠ x` before it returns with probability `n / (2 (n - 1))`. -/
+theorem escapeProb_complete [MeasurableSpace V] [MeasurableSingletonClass V] {x y : V}
+    (hxy : x ≠ y) :
+    (complete V).escapeProb {x} {y} x = Fintype.card V / (2 * (Fintype.card V - 1)) := by
+  rw [escapeProb_eq preconnected_complete hxy, weight_complete, effResistance_complete hxy,
+    ← mul_div_assoc, inv_div, mul_comm _ (2 : ℝ)]
 
 end Complete
 
