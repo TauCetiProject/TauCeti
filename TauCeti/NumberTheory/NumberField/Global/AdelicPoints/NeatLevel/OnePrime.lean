@@ -39,7 +39,8 @@ tested.
 For `GLₙ` this is Serre's lemma: the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` with `N ⊆ p ^ e R` is
 neat (`TauCeti.AdelicPoints.isNeatLevel_comap_principalLevel`), and it is even adelically neat, in
 the common-local-torsion sense of Pink and Lan, on every set of places containing `v`
-(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`). This covers the principal
+(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`). Here `p` may be zero in
+`K`, in which case `K(N)` is trivial. This covers the principal
 congruence subgroup of level a natural number `m ≥ 3` on every set of places containing a place
 above each prime factor of `m`
 (`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast`). Level three is
