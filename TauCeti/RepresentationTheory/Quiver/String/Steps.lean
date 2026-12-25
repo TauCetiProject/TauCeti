@@ -255,6 +255,7 @@ private theorem walk_of_segment (h : Segment (Symmetrify.of.mapPath p) x y) : Wa
   | cons p e ih =>
     rw [Prefunctor.mapPath_cons, ← Path.comp_toPath_eq_cons, segment_comp_iff] at h
     obtain ⟨_, hp, he⟩ := h
+    -- Symmetrify.of.map e reduces to e.toPos, the positive arrow used by Step.
     exact .cons (ih hp) (Or.inl he)
 
 /-- A directed path can be read between two cuts precisely when it occurs there

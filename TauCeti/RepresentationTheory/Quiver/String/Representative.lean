@@ -85,6 +85,7 @@ string module of `p`. -/
 theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
     Nonempty ((mk p).StringModule hm hle ≃ₗ[pathAlgebra k Q ⧸ I]
       PathAlgebra.StringModule hm hle p.property) :=
+  -- The class module unfolds to the chosen representative’s module with its quotient action.
   PathAlgebra.StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle
     (mk_surjective (mk p)).choose_spec
 
@@ -92,6 +93,7 @@ theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
 @[simp]
 theorem finrank_stringModule (s : StringClass I) :
     Module.finrank k (s.StringModule hm hle) = s.length + 1 := by
+  -- The class module inherits the chosen representative’s underlying k-module definitionally.
   refine (PathAlgebra.finrank_stringModule hm hle (mk_surjective s).choose.property).trans ?_
   rw [← length_mk, (mk_surjective s).choose_spec]
 

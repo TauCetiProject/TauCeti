@@ -62,6 +62,7 @@ private theorem projections [Fintype Q] :
   complete := by
     refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.sum_apply, one_apply_eq_self]
+    -- Symmetrify Q unfolds to Q. Retype the vertex to match the index of Finset.univ : Finset Q.
     rw [Finset.sum_eq_single_of_mem (show Q from x.vertex) (Finset.mem_univ _)]
     · rw [project_single, ite_eq_left rfl]
     · intro j _ hj
