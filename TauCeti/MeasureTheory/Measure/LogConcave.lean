@@ -325,6 +325,15 @@ theorem HasLogConcaveDensity.fst [SFinite σ] {η : Measure (E × F)}
   exact ⟨_, hf.lintegral_prod_right', hfc.lintegral_prod_right hσ hf,
     fst_withDensity_prod hf.aemeasurable⟩
 
+/-- A measure with a log-concave density relative to `ρ` has the Prékopa–Leindler property at
+each weight in `[0, 1]` at which `ρ` has it. For a Haar measure `ρ` this is every such weight, by
+`hasPrekopaLeindler_of_isAddHaarMeasure`, so the consequences of Prékopa–Leindler, such as Borell's
+lemma, are available for log-concave measures. -/
+theorem HasLogConcaveDensity.hasPrekopaLeindler (hμ : μ.HasLogConcaveDensity ρ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (hρ : ρ.HasPrekopaLeindler θ) : μ.HasPrekopaLeindler θ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  exact hρ.withDensity hθ₀ hθ₁ hf hfc
+
 /-- Translation preserves the existence of a log-concave density over a
 translation-invariant reference measure. -/
 theorem HasLogConcaveDensity.map_add_right [MeasurableAdd E]
