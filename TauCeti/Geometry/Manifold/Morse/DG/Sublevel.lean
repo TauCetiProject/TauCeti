@@ -92,6 +92,8 @@ isomorphic (`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplexIs
 
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplex_shortExact`: the strict
   sublevel complex, the DG Morse complex and the superlevel complex form a short exact sequence.
+* `TauCeti.IsAdaptedPseudoGradient.isIso_dgMorseStrictSublevelShortComplex_g`: the projection onto
+  the superlevel complex is an isomorphism when no critical value is below `b`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainShortComplex_shortExact`: the
   strict superlevel cochain complex, the DG Morse cochain complex and the sublevel cochain complex
   form a short exact sequence.
@@ -245,11 +247,38 @@ theorem dgMorseStrictSublevelShortComplex_g (𝓕 : DGLocalSystem Y y₀ R) :
         𝓕.isDGRightModule :=
   (rfl)
 
+/-- The projection of the DG Morse complex onto its superlevel complex at `b` restricts a family on
+the critical points to those at or above `b`. -/
+theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelShortComplex_g_f_apply
+    (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) (u : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).X k)
+    (x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}) :
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k
+        (((hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).g.f k).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} → 𝓕) x =
+      (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k u :
+        criticalPoints 𝓘(ℝ, E) f → 𝓕) x := by
+  rw [dgMorseStrictSublevelShortComplex_g]
+  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ _ k u) x).trans ?_
+  exact ContinuationCocycle.continuationMap_toRestrict_apply _ _ _ _ _ _
+
 /-- **The strict sublevel, the whole and the superlevel DG Morse complexes form a short exact
 sequence** `0 → 𝓕 ⊗ ⟨Crit f ∩ {f < b}⟩ → 𝓕 ⊗ ⟨Crit f⟩ → 𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩ → 0`. -/
 theorem dgMorseStrictSublevelShortComplex_shortExact (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).ShortExact :=
   TwistingCocycle.actionShortComplex_shortExact _ _ _ _
+
+/-- When no critical value is below `b`, the projection of the DG Morse complex onto its superlevel
+complex at `b` is an isomorphism. -/
+theorem isIso_dgMorseStrictSublevelShortComplex_g
+    (h : ∀ x : criticalPoints 𝓘(ℝ, E) f, b ≤ f x) (𝓕 : DGLocalSystem Y y₀ R) :
+    IsIso (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).g := by
+  have : IsEmpty {x : criticalPoints 𝓘(ℝ, E) f | f x < b} := ⟨fun x ↦ (h x).not_gt x.property⟩
+  rw [(hX.dgMorseStrictSublevelShortComplex_shortExact hf hdense hθ hc S b 𝓕).isIso_g_iff,
+    dgMorseStrictSublevelShortComplex_X₁, Limits.IsZero.iff_id_eq_zero]
+  ext k u
+  -- The families on the empty set of critical points below `b` are all equal.
+  exact (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k).injective
+    (Subtype.ext (Subsingleton.elim _ _))
 
 end Complexes
 
