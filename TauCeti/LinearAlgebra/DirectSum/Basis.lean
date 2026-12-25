@@ -21,6 +21,11 @@ homogeneous component of that vector's degree (`Module.Basis.repr_decompose_appl
 homogeneous piece is spanned by the basis vectors of its degree
 (`Module.Basis.eq_span_image_fiber_of_mem`), and a homogeneous component keeps exactly the
 coordinates of its degree (`Module.Basis.repr_decompose_apply`).
+
+In an internal direct sum `M = ⨁ i, A i`, Mathlib's `DirectSum.IsInternal.collectedBasis` collects
+bases of the summands into a basis of `M`. Every basis of `M` indexed by a sigma type whose
+`⟨i, j⟩`-th vector lies in `A i` arises in this way from unique bases of the summands
+(`DirectSum.IsInternal.collectedBasisEquiv`).
 -/
 
 public section
@@ -96,3 +101,41 @@ theorem repr_decompose_apply (c : Basis κ R M) {deg : κ → ι}
     exact Finsupp.notMem_support_iff.1 fun hk => h (hx hk)
 
 end Module.Basis
+
+namespace DirectSum.IsInternal
+
+variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
+  {A : ι → Submodule R M} {α : ι → Type*}
+
+/-- **Bases adapted to an internal direct sum.** For an internal direct sum `M = ⨁ i, A i`,
+families of bases of the summands `A i` correspond to the bases of `M` whose `⟨i, j⟩`-th vector
+lies in `A i`. The basis of `M` is Mathlib's `DirectSum.IsInternal.collectedBasis`. -/
+noncomputable def collectedBasisEquiv (hA : IsInternal A) :
+    (∀ i, Module.Basis (α i) R (A i)) ≃
+      {b : Module.Basis (Σ i, α i) R M // ∀ x, b x ∈ A x.1} where
+  toFun v := ⟨hA.collectedBasis v, hA.collectedBasis_mem v⟩
+  invFun b i := .mk (v := fun j ↦ ⟨b.val ⟨i, j⟩, b.property ⟨i, j⟩⟩)
+    (.of_comp (A i).subtype (b.val.linearIndependent.comp _ sigma_mk_injective)) (by
+      let := hA.chooseDecomposition
+      rw [← Submodule.map_le_map_iff_of_injective (A i).injective_subtype, Submodule.map_span,
+        Submodule.map_subtype_top]
+      refine (b.val.eq_span_image_fiber_of_mem b.property i).le.trans (Submodule.span_mono ?_)
+      rintro _ ⟨⟨i, j⟩, rfl, rfl⟩
+      exact ⟨_, ⟨j, rfl⟩, rfl⟩)
+  left_inv v := by ext i j; simp
+  right_inv b := by ext x; simp
+
+@[simp]
+theorem coe_collectedBasisEquiv_apply (hA : IsInternal A)
+    (v : ∀ i, Module.Basis (α i) R (A i)) :
+    (hA.collectedBasisEquiv v : Module.Basis (Σ i, α i) R M) = hA.collectedBasis v := (rfl)
+
+/-- The basis of the summand `A i` obtained from an adapted basis `b` of `M` consists of the
+vectors `b ⟨i, j⟩`. -/
+@[simp]
+theorem coe_collectedBasisEquiv_symm_apply (hA : IsInternal A)
+    (b : {b : Module.Basis (Σ i, α i) R M // ∀ x, b x ∈ A x.1}) (i : ι) (j : α i) :
+    (hA.collectedBasisEquiv.symm b i j : M) = b.val ⟨i, j⟩ := by
+  simp [collectedBasisEquiv]
+
+end DirectSum.IsInternal
