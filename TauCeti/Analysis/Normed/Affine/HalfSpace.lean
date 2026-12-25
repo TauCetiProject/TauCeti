@@ -29,8 +29,20 @@ The half-spaces include the models of manifolds with boundary, Mathlib's `𝓡�
 `{y | 0 ≤ y 0}`. Simplices in a chart which are neighbourhoods relative to the range of the model
 are the local pieces of a smooth triangulation at a boundary point.
 
+The file also defines the reflection `TauCeti.hyperplaneReflectionAlong ℓ v c` in the boundary
+hyperplane `ℓ = c` along a transverse vector `v` with `ℓ v = 1`, the map
+`y ↦ y - (2 * (ℓ y - c)) • v`. It exchanges the two sides of the hyperplane and fixes the
+hyperplane pointwise. It needs no inner product: for the reflection in a hyperplane of a real
+inner product space orthogonal to its normal vector, see `TauCeti.hyperplaneReflection`. For a
+general norm it is not an isometry, but it is Lipschitz with constant `1 + 2 * (‖ℓ‖ * ‖v‖)`.
+
 ## Main results
 
+* `TauCeti.hyperplaneReflectionAlong`: the reflection in the hyperplane `ℓ = c` along `v`, with
+  `TauCeti.apply_hyperplaneReflectionAlong` (it reverses `ℓ` about `c`),
+  `TauCeti.hyperplaneReflectionAlong_hyperplaneReflectionAlong` (it is an involution),
+  `TauCeti.hyperplaneReflectionAlong_of_eq` (it fixes the hyperplane) and
+  `TauCeti.norm_hyperplaneReflectionAlong_sub_le` (its Lipschitz bound).
 * `TauCeti.exists_convexHull_affineBasis_mem_nhdsWithin_setOf_le`: every point of the closed
   half-space `{y | c ≤ ℓ y}` has, inside any neighbourhood, a full-dimensional simplex contained
   in the half-space which is a neighbourhood of the point within the half-space.
@@ -41,6 +53,62 @@ public section
 open Set Filter Topology Module
 
 namespace TauCeti
+
+section Reflection
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : E →L[ℝ] ℝ} {v : E} {c : ℝ}
+
+/-- The reflection `y ↦ y - (2 * (ℓ y - c)) • v` in the hyperplane `ℓ = c` along `v`. When
+`ℓ v = 1` it is an involution which fixes the hyperplane pointwise and exchanges the two sides of
+the closed half-space `{y | c ≤ ℓ y}`. -/
+def hyperplaneReflectionAlong (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (y : E) : E :=
+  y - (2 * (ℓ y - c)) • v
+
+theorem hyperplaneReflectionAlong_apply (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (y : E) :
+    hyperplaneReflectionAlong ℓ v c y = y - (2 * (ℓ y - c)) • v :=
+  (rfl)
+
+/-- The reflection in the hyperplane `ℓ = c` along `v` reverses `ℓ` about `c`. -/
+@[simp]
+theorem apply_hyperplaneReflectionAlong (hv : ℓ v = 1) (y : E) :
+    ℓ (hyperplaneReflectionAlong ℓ v c y) = 2 * c - ℓ y := by
+  simp only [hyperplaneReflectionAlong_apply, map_sub, map_smul, hv, smul_eq_mul]
+  ring
+
+/-- The reflection in the hyperplane `ℓ = c` along `v` is an involution. -/
+@[simp]
+theorem hyperplaneReflectionAlong_hyperplaneReflectionAlong (hv : ℓ v = 1) (y : E) :
+    hyperplaneReflectionAlong ℓ v c (hyperplaneReflectionAlong ℓ v c y) = y := by
+  simp only [hyperplaneReflectionAlong_apply, map_sub, map_smul, hv, smul_eq_mul]
+  module
+
+theorem continuous_hyperplaneReflectionAlong :
+    Continuous (hyperplaneReflectionAlong ℓ v c) :=
+  continuous_id.sub ((continuous_const.mul (ℓ.continuous.sub continuous_const)).smul
+    continuous_const)
+
+/-- The reflection in the hyperplane `ℓ = c` fixes the points of the hyperplane. -/
+theorem hyperplaneReflectionAlong_of_eq {y : E} (hy : ℓ y = c) :
+    hyperplaneReflectionAlong ℓ v c y = y := by
+  simp [hyperplaneReflectionAlong_apply, hy]
+
+/-- The reflection in the hyperplane `ℓ = c` along `v` is Lipschitz with constant
+`1 + 2 * (‖ℓ‖ * ‖v‖)`. -/
+theorem norm_hyperplaneReflectionAlong_sub_le (y z : E) :
+    ‖hyperplaneReflectionAlong ℓ v c y - hyperplaneReflectionAlong ℓ v c z‖ ≤
+      (1 + 2 * (‖ℓ‖ * ‖v‖)) * ‖y - z‖ := by
+  have he : hyperplaneReflectionAlong ℓ v c y - hyperplaneReflectionAlong ℓ v c z =
+      (y - z) - (2 * ℓ (y - z)) • v := by
+    simp only [hyperplaneReflectionAlong_apply, map_sub]
+    module
+  rw [he]
+  calc ‖(y - z) - (2 * ℓ (y - z)) • v‖ ≤ ‖y - z‖ + 2 * ‖ℓ (y - z)‖ * ‖v‖ := by
+        refine (norm_sub_le _ _).trans ?_
+        rw [norm_smul, norm_mul, Real.norm_two]
+    _ ≤ ‖y - z‖ + 2 * (‖ℓ‖ * ‖y - z‖) * ‖v‖ := by gcongr; exact ℓ.le_opNorm _
+    _ = (1 + 2 * (‖ℓ‖ * ‖v‖)) * ‖y - z‖ := by ring
+
+end Reflection
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 

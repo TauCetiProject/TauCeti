@@ -208,6 +208,11 @@ theorem natCard_nsmul_eq_zero {A : Rep.{u} R G} {n : ℤ} (x : tateCohomology A 
   rw [← Subgroup.index_bot, ← res_comp_cor_apply,
     (ModuleCat.subsingleton_of_isZero hbot).elim (res A ⊥ n x) 0, map_zero]
 
+/-- A Tate cohomology class killed by a natural number prime to the order of the group is zero. -/
+theorem eq_zero_of_nsmul_eq_zero_of_coprime {A : Rep.{u} R G} {n : ℤ} {m : ℕ}
+    (hm : m.Coprime (Nat.card G)) {x : tateCohomology A n} (hx : m • x = 0) : x = 0 :=
+  (nsmul_eq_zero_iff_of_coprime hm).1 ⟨hx, natCard_nsmul_eq_zero x⟩
+
 /-- **Tate cohomology vanishes in every degree if the order of the group is invertible in the
 coefficient ring**, since it is killed by `Nat.card G`. -/
 theorem subsingleton_tateCohomology_of_isUnit_natCard {A : Rep.{u} R G}

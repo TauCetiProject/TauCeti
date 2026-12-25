@@ -143,7 +143,7 @@ theorem mk_eq_mk_iff {x y : ↥(liouvilleSkeleton Z)ᶜ} :
   · rintro x y ⟨t, ht⟩
     exact ⟨-t, by rw [← ht, flowOf_neg_flowOf hZ (hc.mem_flowDomain _ _)]⟩
   · rintro x y z ⟨t, ht⟩ ⟨t', ht'⟩
-    exact ⟨t' + t, by rw [← hc.flowOf_flowOf hZ, ht, ht']⟩
+    exact ⟨t' + t, by rw [← flowOf_flowOf hZ hc, ht, ht']⟩
 
 /-- **The projection to the ideal contact boundary is an open quotient map.** -/
 theorem isOpenQuotientMap_mk [CompleteSpace E] : IsOpenQuotientMap (mk (Z := Z)) := by
@@ -252,7 +252,7 @@ noncomputable def idealBoundaryHomeomorph : S ≃ₜ IdealContactBoundary Z :=
     simp only [Setoid.ker_def, r, ContinuousMap.coe_mk]
     refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun hxy ↦ ⟨hσ.crossingTime y + -hσ.crossingTime x, ?_⟩⟩
     · simp only [← hσ.projection_flowOf hZ1 hc x (ht ▸ y.property), ht]
-    · rw [← hc.flowOf_flowOf hZ1, hσ.flowOf_neg_crossingTime hZ1 hc, hxy,
+    · rw [← flowOf_flowOf hZ1 hc, hσ.flowOf_neg_crossingTime hZ1 hc, hxy,
         hσ.flowOf_crossingTime_projection]
   ((Homeomorph.Quotient.congrRight hrel).trans hσr.homeomorph).symm
 

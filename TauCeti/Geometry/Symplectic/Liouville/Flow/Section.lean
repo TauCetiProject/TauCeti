@@ -182,7 +182,7 @@ theorem injective_flowOf_comp : Injective fun p : ℝ × S ↦ flowOf Z p.1 (ι 
   by_contra hne
   refine hσ.notMem_liouvilleSkeleton s (mem_liouvilleSkeleton_of_flowOf_eq hZ
     (hc.mem_flowDomain (-t' + t) _) ?_ fun h0 ↦ hne ?_)
-  · rw [← hc.flowOf_flowOf hZ, hp, hc.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
+  · rw [← flowOf_flowOf hZ hc, hp, flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]
   · rw [neg_add_eq_zero.1 h0]
 
 include hσ hZ hc in
@@ -215,7 +215,7 @@ theorem projection_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
     (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
     hσ.projection ⟨flowOf Z t x, hx⟩ = hσ.projection x :=
   hσ.projection_eq_iff.2 ⟨t + hσ.crossingTime x, by
-    rw [← hc.flowOf_flowOf hZ, hσ.flowOf_crossingTime_projection]⟩
+    rw [← flowOf_flowOf hZ hc, hσ.flowOf_crossingTime_projection]⟩
 
 include hZ hc in
 /-- **The crossing time grows at unit speed along the flow**: `c(ψₜ(x)) = c(x) + t`. -/
@@ -223,7 +223,7 @@ theorem crossingTime_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
     (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
     hσ.crossingTime ⟨flowOf Z t x, hx⟩ = hσ.crossingTime x + t :=
   ((hσ.flowOf_eq_iff hZ hc (s := hσ.projection x)).1 (by
-    rw [add_comm, ← hc.flowOf_flowOf hZ, hσ.flowOf_crossingTime_projection])).1
+    rw [add_comm, ← flowOf_flowOf hZ hc, hσ.flowOf_crossingTime_projection])).1
 
 include hZ hc in
 /-- The crossing time of a point of the section is `0`. -/
@@ -283,7 +283,8 @@ theorem crossingTime_eq_liouvilleBoundaryTime {ω : SmoothTwoForm I M}
     (x : ↥(liouvilleSkeleton Z)ᶜ) : hσ.crossingTime x = liouvilleBoundaryTime Z W x := by
   have := hσ.finiteDimensional
   conv_rhs => rw [← hσ.flowOf_crossingTime_projection x]
-  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZα (hιW (mem_range_self _))]
+  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZα (h.isCompleteVectorField hZα)
+    (hιW (mem_range_self _))]
 
 include hσ hZ hc in
 /-- **A Liouville graph over a section is a section**: if `ι` is a section and `f` is a smooth
@@ -305,8 +306,8 @@ theorem liouvilleGraph {f : S → ℝ} (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞
   · -- The graph meets the same trajectories as `ι`, at the same parameters.
     refine (existsUnique_congr fun s ↦ ⟨fun ⟨t, ht⟩ ↦ ⟨t - Real.log (f s), ?_⟩, fun ⟨t, ht⟩ ↦
       ⟨t + Real.log (f s), ?_⟩⟩).1 (hσ.existsUnique_flowOf_eq hx)
-    · rw [liouvilleGraph_apply, hc.flowOf_flowOf hZ1, sub_add_cancel, ht]
-    · rwa [liouvilleGraph_apply, hc.flowOf_flowOf hZ1] at ht
+    · rw [liouvilleGraph_apply, flowOf_flowOf hZ1 hc, sub_add_cancel, ht]
+    · rwa [liouvilleGraph_apply, flowOf_flowOf hZ1 hc] at ht
 
 /-- **The transition factor from a section to a Liouville graph over it is the function**: a smooth
 positive function is recovered from its Liouville graph. -/
