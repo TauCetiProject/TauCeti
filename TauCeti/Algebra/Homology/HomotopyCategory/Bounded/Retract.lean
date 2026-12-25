@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 import Mathlib.CategoryTheory.Preadditive.Mat
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 import TauCeti.Algebra.Homology.HomotopyCategory.SingleFunctors
-import TauCeti.CategoryTheory.Idempotents.FunctorExtension
-import TauCeti.CategoryTheory.Idempotents.Karoubi
 import TauCeti.CategoryTheory.Triangulated.ShiftExtension
 
 /-!
@@ -35,7 +33,7 @@ nonzero morphisms in `K(D)` between objects placed in different degrees.
   essential image of `Kᵇ(C) ⥤ K(D)` is stable under retracts.
 * `CategoryTheory.Functor.retractClosure_essImage_mapHomotopyCategoryBounded_eq_top`: if every
   object of `D` is a retract of an object in the image of `F`, then every object of `Kᵇ(D)` is a
-  retract of an object in the image of `Kᵇ(C)`.
+  retract of an object in the image of `Kᵇ(C)`. This needs no biproducts.
 
 ## References
 
@@ -46,7 +44,7 @@ nonzero morphisms in `K(D)` between objects placed in different degrees.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated CategoryTheory.Idempotents
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 
 namespace CategoryTheory.Functor
 
@@ -173,45 +171,39 @@ instance isStableUnderRetracts_essImage_mapHomotopyCategoryBounded_comp_ι
       ⟨K, ⟨α K ≪≫ (J.mapHomotopyCategory (.up ℤ)).mapIso e⟩⟩
     exact ⟨L, ⟨(J.mapHomotopyCategory (.up ℤ)).preimageIso ((α L).symm ≪≫ e')⟩⟩
 
-/-- The case of `retractClosure_essImage_mapHomotopyCategoryBounded_eq_top` in which the homotopy
-category of `D` is pretriangulated. -/
-private lemma retractClosure_essImage_mapHomotopyCategoryBounded_of_hasBinaryBiproducts
-    [Preadditive C] [Preadditive D] [HasZeroObject C] [HasBinaryBiproducts C]
-    [HasBinaryBiproducts D] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
-    (hF : F.essImage.retractClosure = ⊤) :
-    F.mapHomotopyCategoryBounded.essImage.retractClosure = ⊤ := by
-  have : HasZeroObject D := ⟨_, F.map_isZero (isZero_zero C)⟩
-  refine top_le_iff.1 fun K _ ↦ ?_
-  obtain ⟨K, rfl⟩ := TauCeti.HomotopyCategory.Bounded.quotient_obj_surjective K
-  -- The retract closure is a triangulated subcategory, so it suffices to treat single objects.
-  refine TauCeti.HomotopyCategory.Bounded.prop_quotient_obj _ K fun n ↦ ?_
-  obtain ⟨X, ⟨r⟩⟩ := F.prop_retractClosure_essImage_iff.1 (hF.ge (K.obj.X n) trivial)
-  exact (prop_retractClosure_essImage_iff _).2
-    ⟨_, ⟨(r.map (TauCeti.HomotopyCategory.Bounded.singleFunctor D 0)).trans
-      ((F.mapHomotopyCategoryBoundedSingleFunctorIso 0).app X).symm.retract⟩⟩
-
 /-- **Density of a functor passes to bounded homotopy categories.** Let `F : C ⥤ D` be a fully
-faithful additive functor, where `C` has a zero object and binary biproducts, such that every object
-of `D` is a retract of an object `F.obj X`. Then every object of `Kᵇ(D)` is a retract of the image
-of an object of `Kᵇ(C)`. -/
+faithful additive functor, where `C` has a zero object, such that every object of `D` is a retract
+of an object `F.obj X`. Then every object of `Kᵇ(D)` is a retract of the image of an object of
+`Kᵇ(C)`. -/
 theorem retractClosure_essImage_mapHomotopyCategoryBounded_eq_top [Preadditive C] [Preadditive D]
-    [HasZeroObject C] [HasBinaryBiproducts C] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
+    [HasZeroObject C] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
     (hF : F.essImage.retractClosure = ⊤) :
     F.mapHomotopyCategoryBounded.essImage.retractClosure = ⊤ := by
-  -- The idempotent completion of `D` is that of `C`, so it has binary biproducts.
-  let J := toKaroubi D
-  have hFF := FullyFaithful.ofFullyFaithful F
-  have : HasBinaryProducts (Karoubi D) :=
-    Adjunction.hasLimitsOfShape_of_equivalence (hFF.karoubiEquivalence hF).inverse
-  have : HasBinaryBiproducts (Karoubi D) := .of_hasBinaryProducts
-  have hJ : (F ⋙ J).essImage.retractClosure = ⊤ := by
-    rw [← hFF.essImage_functorExtension₂, ← essSurj_iff_essImage_eq_top,
-      hFF.essSurj_functorExtension₂_iff, hF]
   refine top_le_iff.1 fun K _ ↦ (prop_retractClosure_essImage_iff _).2 ?_
-  obtain ⟨L, ⟨r⟩⟩ := (prop_retractClosure_essImage_iff _).1
-    ((F ⋙ J).retractClosure_essImage_mapHomotopyCategoryBounded_of_hasBinaryBiproducts hJ |>.ge
-      (J.mapHomotopyCategoryBounded.obj K) trivial)
-  exact ⟨L, ⟨(FullyFaithful.ofFullyFaithful J.mapHomotopyCategoryBounded).preimageRetract
-    (r.trans ((mapHomotopyCategoryBoundedCompIso (Iso.refl (F ⋙ J))).symm.app L).retract)⟩⟩
+  obtain ⟨K, rfl⟩ := TauCeti.HomotopyCategory.Bounded.quotient_obj_surjective K
+  obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X D K.obj).1 K.property
+  -- Every term of `K` is a retract of some `F.obj X`, where `X = 0` outside `s`.
+  have hX (n : ℤ) : ∃ X : C, Nonempty (Retract (K.obj.X n) (F.obj X)) ∧ (n ∉ s → IsZero X) := by
+    by_cases hn : n ∈ s
+    · obtain ⟨X, hX⟩ := F.prop_retractClosure_essImage_iff.1 (hF.ge (K.obj.X n) trivial)
+      exact ⟨X, hX, fun h ↦ (h hn).elim⟩
+    · exact ⟨_, ⟨.ofIso ((hs n hn).iso (F.map_isZero (isZero_zero C)))⟩, fun _ ↦ isZero_zero C⟩
+  choose X r hX using hX
+  replace r (n : ℤ) := (r n).some
+  -- With the differentials of `K` transported along these retracts, `K` is a retract of a complex
+  -- over `C`.
+  let L : CochainComplex C ℤ :=
+    { X
+      d i j := F.preimage ((r i).r ≫ K.obj.d i j ≫ (r j).i)
+      shape i j h := F.map_injective (by simp [K.obj.shape i j h])
+      d_comp_d' i j k _ _ := F.map_injective (by simp) }
+  have hL : CochainComplex.bounded C L :=
+    (CochainComplex.bounded_iff_exists_finset_isZero_X C L).2 ⟨s, hX⟩
+  let ρ : Retract K ⟨_, F.bounded_mapHomologicalComplex hL⟩ :=
+    { i := ObjectProperty.homMk { f n := (r n).i }
+      r := ObjectProperty.homMk { f n := (r n).r } }
+  exact ⟨(TauCeti.HomotopyCategory.Bounded.quotient C).obj ⟨L, hL⟩,
+    ⟨(ρ.map (TauCeti.HomotopyCategory.Bounded.quotient D)).trans
+      (F.mapHomotopyCategoryBoundedQuotientObjIso ⟨L, hL⟩).symm.retract⟩⟩
 
 end CategoryTheory.Functor

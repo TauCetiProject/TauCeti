@@ -80,7 +80,7 @@ theorem prop_restrictedCompletion_iff (P : Karoubi A) : F.restrictedCompletion P
 instance : F.restrictedCompletion.IsClosedUnderIsomorphisms :=
   inferInstanceAs (SplitK0.classSubcategory _).IsClosedUnderIsomorphisms
 
-instance [HasZeroObject A] : F.restrictedCompletion.ContainsZero :=
+instance [HasZeroObject (Karoubi A)] : F.restrictedCompletion.ContainsZero :=
   inferInstanceAs (SplitK0.classSubcategory _).ContainsZero
 
 instance : F.restrictedCompletion.IsClosedUnderBinaryProducts :=
