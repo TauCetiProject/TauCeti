@@ -68,8 +68,7 @@ results assume `[I.Boundaryless] [IsManifold I 1 X]`; a Riemann surface is the c
   the value and a continuity criterion along a local graph.
 * `TauCeti.RiemannSurface.LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn`:
   its projection to the base is a covering map when `ρ` is positive and local factors exist around
-  every point; the Riemann surface case (`I = 𝓘(ℂ)`) is
-  `LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn_riemannSurface`.
+  every point.
 * `TauCeti.RiemannSurface.IsHolomorphicFactorOn.of_continuous_section`: a continuous section of the
   covering gives a global factor.
 -/
@@ -406,11 +405,17 @@ theorem continuousAt_of_eventually_value_eq [I.Boundaryless] [IsManifold I 1 X] 
     ContinuousAt Γ t := by
   have hΓ' : ContinuousAt (fun s => (sectionGraphData I ρ).proj (Γ s)) t := by
     simpa only [sectionGraphData_proj] using hΓ
+  have hval' : ∀ᶠ s in 𝓝 t, (sectionGraphData I ρ).value (Γ s) =
+      f ((sectionGraphData I ρ).proj (Γ s)) := by
+    simpa only [sectionGraphData_proj, sectionGraphData_value] using hval
   have hcont : @ContinuousAt Y (LocalFactorSpace I ρ) _ (sectionGraphData I ρ).topology Γ t :=
     (sectionGraphData I ρ).continuousAt_of_eventually_value_eq (f := f) hΓ' (by
       intro g W hg hxW hfg
       rw [sectionGraphData_isSection] at hg
-      exact hf.eventuallyEq_of_eq hρ hg ht hxW hfg) hval
+      have hxW' : proj (Γ t) ∈ W := by simpa only [sectionGraphData_proj] using hxW
+      have hfg' : f (proj (Γ t)) = g (proj (Γ t)) := by
+        simpa only [sectionGraphData_proj] using hfg
+      simpa only [sectionGraphData_proj] using hf.eventuallyEq_of_eq hρ hg ht hxW' hfg') hval'
   exact hcont
 
 /-- **Runs along a unit multiple of a local factor.** A map `Γ` into `LocalFactorSpace I ρ` which
@@ -426,9 +431,13 @@ theorem exists_circle_eventually_value_eq {Y : Type*} [TopologicalSpace Y]
   have hf' : IsHolomorphicFactorOn I ρ (fun y => c • f y) V := hf.circle_smul c
   have hf'D : (sectionGraphData I ρ).IsSection (fun y => c • f y) V := by
     rwa [sectionGraphData_isSection]
-  have hval_t : value (Γ t) = (fun y => c • f y) (proj (Γ t)) := hc
+  have hval_t : (sectionGraphData I ρ).value (Γ t) =
+      (fun y => c • f y) ((sectionGraphData I ρ).proj (Γ t)) := by
+    simpa only [sectionGraphData_proj, sectionGraphData_value] using hc
+  have ht' : (sectionGraphData I ρ).proj (Γ t) ∈ V := by
+    simpa only [sectionGraphData_proj] using ht
   have henv := (sectionGraphData I ρ).eventually_value_eq_of_continuousAt (Γ := Γ) (t := t)
-    hΓ hf'D ht hval_t
+    hΓ hf'D ht' hval_t
   filter_upwards [henv] with s hs
   simpa only [sectionGraphData_proj, sectionGraphData_value] using hs
 
@@ -436,13 +445,16 @@ theorem exists_circle_eventually_value_eq {Y : Type*} [TopologicalSpace Y]
 factor of `ρ`, the value of a point of `LocalFactorSpace I ρ` depends continuously on it. -/
 theorem continuous_value_of_forall_exists_isHolomorphicFactorOn
     (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn I ρ f V) :
-    Continuous (value (I := I) (ρ := ρ)) :=
-  (sectionGraphData I ρ).continuous_value
+    Continuous (value (I := I) (ρ := ρ)) := by
+  have h := (sectionGraphData I ρ).continuous_value
     (by
       intro f V x hf e he
       rw [sectionGraphData_isSection] at hf
-      exact exists_value_eq_smul_of_proj_mem hf x.property he)
+      have he' : proj e = x.val := by simpa only [sectionGraphData_proj] using he
+      have htrans := exists_value_eq_smul_of_proj_mem hf x.property he'
+      simpa only [sectionGraphData_value] using htrans)
     (by simpa only [sectionGraphData_isSection] using hloc)
+  simpa only [sectionGraphData_value] using h
 
 /-- **The covering space of local factors.** Let `ρ` be a positive modulus on a complex manifold
 with model `I` and suppose every point has a neighbourhood carrying a local holomorphic factor of
@@ -465,7 +477,9 @@ theorem isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn [I.Boundaryles
     (by
       intro f V x hf e he
       rw [sectionGraphData_isSection] at hf
-      exact exists_value_eq_smul_of_proj_mem hf x.property he)
+      have he' : proj e = x.val := by simpa only [sectionGraphData_proj] using he
+      have htrans := exists_value_eq_smul_of_proj_mem hf x.property he'
+      simpa only [sectionGraphData_value] using htrans)
     (by simpa only [sectionGraphData_isSection] using hloc)
   simpa only [sectionGraphData_proj] using hcov
 
@@ -500,33 +514,6 @@ theorem of_continuous_section
     rw [Function.comp_apply, LocalFactorSpace.norm_value, hxproj]
 
 end IsHolomorphicFactorOn
-
-/-! ### Riemann surfaces
-
-For a Riemann surface the base model is `I = 𝓘(ℂ)`; the following corollaries record the main
-results in that specialization.
--/
-
-section RiemannSurface
-
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] {ρ : X → ℝ}
-
-/-- **The covering space of local factors on a Riemann surface.** This is the case `I = 𝓘(ℂ)` of
-`LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn`. -/
-theorem LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn_riemannSurface
-    [IsManifold 𝓘(ℂ) 1 X] (hρ : ∀ x, 0 < ρ x)
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn 𝓘(ℂ) ρ f V) :
-    IsCoveringMap (LocalFactorSpace.proj (I := 𝓘(ℂ)) (ρ := ρ)) :=
-  LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn (I := 𝓘(ℂ)) hρ hloc
-
-/-- **The value is continuous on a Riemann surface.** This is the case `I = 𝓘(ℂ)` of
-`LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn`. -/
-theorem LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn_riemannSurface
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn 𝓘(ℂ) ρ f V) :
-    Continuous (LocalFactorSpace.value (I := 𝓘(ℂ)) (ρ := ρ)) :=
-  LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn (I := 𝓘(ℂ)) hloc
-
-end RiemannSurface
 
 end TauCeti.RiemannSurface
 

@@ -112,15 +112,6 @@ theorem IsPrimitiveOn.mono (hg : IsPrimitiveOn φ g U) (hV : IsOpen V) (hVU : V 
     IsPrimitiveOn φ g V :=
   ⟨hV, hg.mdifferentiableOn.mono hVU, fun y hy ↦ hg.mextDeriv_eq y (hVU hy)⟩
 
-/-- A primitive can be replaced by a function agreeing with it on its domain. -/
-theorem IsPrimitiveOn.congr (hg : IsPrimitiveOn φ g U) (hgh : Set.EqOn g h U) :
-    IsPrimitiveOn φ h U := by
-  refine ⟨hg.isOpen, hg.mdifferentiableOn.congr fun y hy ↦ (hgh hy).symm, fun y hy ↦ ?_⟩
-  rw [← hg.mextDeriv_eq y hy]
-  refine mextDeriv_ofFunction_eq_of_eventuallyEq_add_const (I := I) (c := 0) ?_
-  filter_upwards [hg.isOpen.mem_nhds hy] with z hz
-  rw [hgh hz, add_zero]
-
 theorem IsPrimitiveOn.add_const (hg : IsPrimitiveOn φ g U) (c : F) :
     IsPrimitiveOn φ (fun y ↦ g y + c) U := by
   refine ⟨hg.isOpen, hg.mdifferentiableOn.add mdifferentiableOn_const, fun y hy ↦ ?_⟩
@@ -389,13 +380,6 @@ private theorem primitiveCover_rigid [IsManifold I 1 M] {f g : M → F} {V W : S
     (hfg : f x = g x) : f =ᶠ[𝓝 x] g := by
   simpa [hfg] using hf.eventuallyEq_add_const hg hxV hxW
 
-omit [NormedSpace ℝ F] in
-private theorem primitiveCover_free {y : F} {g₁ g₂ : Multiplicative F}
-    (h : g₁ • y = g₂ • y) : g₁ = g₂ := by
-  have h' : Multiplicative.toAdd g₁ + y = Multiplicative.toAdd g₂ + y := by
-    simpa only [← toAdd_vadd, vadd_eq_add] using h
-  exact Multiplicative.toAdd.injective (add_right_cancel h')
-
 @[simp]
 theorem proj_graph (y : M) : proj φ (graph φ g y) = y := (rfl)
 
@@ -482,7 +466,10 @@ theorem continuousAt_of_eventually_value_eq [IsManifold I 1 M] {X : Type*} [Topo
   exact (sectionGraphData φ).continuousAt_of_eventually_value_eq (f := g) hΓ' (by
     intro h W hW hxW hfg
     rw [sectionGraphData_isSection] at hW
-    exact primitiveCover_rigid hg hW ht hxW hfg) hval'
+    have hxW' : proj φ (Γ t) ∈ W := by simpa only [sectionGraphData_proj] using hxW
+    have hfg' : g (proj φ (Γ t)) = h (proj φ (Γ t)) := by
+      simpa only [sectionGraphData_proj] using hfg
+    simpa only [sectionGraphData_proj] using primitiveCover_rigid hg hW ht hxW' hfg') hval'
 
 variable (φ) in
 /-- Translation of the value by `c`, as a map of `PrimitiveSpace φ` over `M`. -/
@@ -567,31 +554,35 @@ theorem value_sub_value_eq_of_isPreconnected {X : Type*} [TopologicalSpace X]
 covering map when every point lies in an open set carrying a primitive of `φ`. Over an open set `U`
 carrying a primitive `g`, the sheets are the graphs of the translates `g + c`. -/
 theorem isCoveringMap_proj_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
-    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : IsCoveringMap (proj φ) :=
-  (sectionGraphData φ).isCoveringMap_proj
+    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : IsCoveringMap (proj φ) := by
+  have hcov := (sectionGraphData φ).isCoveringMap_proj
     (fun hf hg hxV hxW hfg => by
       rw [sectionGraphData_isSection] at hf hg
       exact primitiveCover_rigid hf hg hxV hxW hfg)
     (by
       intro _f _V _hf _x _hx g₁ g₂ h
-      exact primitiveCover_free h)
+      exact Multiplicative.toAdd.injective (vadd_right_cancel _ h))
     (by
       intro f _V x _hf e _he
+      rw [sectionGraphData_value]
       exact (MulAction.exists_smul_eq (Multiplicative F) (f x.val) (value φ e)).imp
         fun _ h => h.symm)
     (by simpa only [sectionGraphData_isSection] using hφ)
+  simpa only [sectionGraphData_proj] using hcov
 
 /-- **The value is continuous.** When `φ` has a primitive near every point, the value of an element
 of `PrimitiveSpace φ` depends continuously on it: on the graph of a primitive `g`, an open set, the
 value is `g` of the point. -/
 theorem continuous_value_of_forall_exists_isPrimitiveOn
-    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : Continuous (value φ) :=
-  (sectionGraphData φ).continuous_value
+    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : Continuous (value φ) := by
+  have h := (sectionGraphData φ).continuous_value
     (by
       intro f _V x _hf e _he
+      rw [sectionGraphData_value]
       exact (MulAction.exists_smul_eq (Multiplicative F) (f x.val) (value φ e)).imp
         fun _ h => h.symm)
     (by simpa only [sectionGraphData_isSection] using hφ)
+  simpa only [sectionGraphData_value] using h
 
 /-- When `M` is Hausdorff and `φ` has a primitive near every point, `PrimitiveSpace φ` is
 Hausdorff. -/
