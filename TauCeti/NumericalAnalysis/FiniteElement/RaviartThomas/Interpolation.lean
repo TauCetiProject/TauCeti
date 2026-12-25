@@ -95,7 +95,7 @@ private theorem momentData_finrank_le (hK : affineSpan ℝ (Set.range K.points) 
 private def facetMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
     {f : EuclideanSpace ℝ ι → ℝ} (hf : IntegrableOn f S.closedInterior μHE[d]) (k : ℕ) :
     (LinearMap.ker (S.tracePullback k)).dualAnnihilator := by
-  refine ⟨(polynomialMoment hf).domRestrict _,
+  refine ⟨(S.polynomialMoment hf).domRestrict _,
     (Submodule.mem_dualAnnihilator _).2 fun q hq ↦ ?_⟩
   have he := LinearMap.mem_ker.mp hq
   have hz : Set.EqOn (polynomialEvalₗ ι q) 0 S.closedInterior := by
@@ -114,7 +114,7 @@ private theorem facetMoment_apply {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
     {f : EuclideanSpace ℝ ι → ℝ} (hf : IntegrableOn f S.closedInterior μHE[d]) (k : ℕ)
     (q : restrictTotalDegree ι ℝ k) :
     (facetMoment hf k).val q = ∫ x in S.closedInterior, f x * polynomialEvalₗ ι q x ∂μHE[d] :=
-  polynomialMoment_apply hf q
+  S.polynomialMoment_apply hf q
 
 private theorem integrable_normalComp (v : ι → MvPolynomial ι ℝ) (i : Fin (d + 1)) :
     IntegrableOn (normalComp v (K.facetNormal i)) (K.faceOpposite i).closedInterior
@@ -135,19 +135,20 @@ private theorem integrable_component (q : MvPolynomial ι ℝ) :
 
 private def momentMap (k : ℕ) : raviartThomas ι ℝ k →ₗ[ℝ] K.MomentData k where
   toFun v := (fun i ↦ facetMoment (K.integrable_normalComp v i) k,
-    fun l ↦ (polynomialMoment (K.integrable_component μ (v.val l))).domRestrict _)
+    fun l ↦ (K.polynomialMoment (K.integrable_component μ (v.val l))).domRestrict _)
   map_add' v w := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
     · simp only [facetMoment_apply, Prod.fst_add, Pi.add_apply, Submodule.coe_add,
         LinearMap.add_apply, normalComp_add, add_mul]
-      exact integral_add (integrableOn_mul_polynomialEvalₗ (K.integrable_normalComp v i) q)
-        (integrableOn_mul_polynomialEvalₗ (K.integrable_normalComp w i) q)
+      exact integral_add
+        ((K.faceOpposite i).integrableOn_mul_polynomialEvalₗ (K.integrable_normalComp v i) q)
+        ((K.faceOpposite i).integrableOn_mul_polynomialEvalₗ (K.integrable_normalComp w i) q)
     · simp only [LinearMap.domRestrict_apply, polynomialMoment_apply, Prod.snd_add, Pi.add_apply,
         Submodule.coe_add, map_add, LinearMap.add_apply, add_mul]
       exact integral_add
-        (integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) q)
-        (integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (w.val l)) q)
+        (K.integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) q)
+        (K.integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (w.val l)) q)
   map_smul' a v := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_) <;>
@@ -162,7 +163,7 @@ private theorem momentMap_fst_apply (v : raviartThomas ι ℝ k) (i : Fin (d + 1
 private theorem momentMap_snd_apply (v : raviartThomas ι ℝ k) (l : ι) (q : totalDegreeLT ι ℝ k) :
     (K.momentMap μ k v).2 l q = ∫ x in K.closedInterior,
       polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι q x ∂μ :=
-  polynomialMoment_apply (K.integrable_component μ (v.val l)) q
+  K.polynomialMoment_apply (K.integrable_component μ (v.val l)) q
 
 variable [μ.IsOpenPosMeasure]
 
@@ -176,7 +177,7 @@ private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = 
       (congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) hv)
   · intro w hw
     rw [integral_finsetSum _ fun l _ ↦
-      integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) (w l)]
+      K.integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) (w l)]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
     let q : totalDegreeLT ι ℝ k := ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩
     exact (K.momentMap_snd_apply μ v l q).symm.trans
@@ -210,14 +211,14 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
           ∑ l, polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι (w l) x ∂μ) =
         ∫ x in K.closedInterior, ∑ l, f l x * polynomialEvalₗ ι (w l) x ∂μ := by
   let b : K.MomentData k :=
-    (fun i ↦ facetMoment (hg i) k, fun l ↦ (polynomialMoment (hf l)).domRestrict _)
+    (fun i ↦ facetMoment (hg i) k, fun l ↦ (K.polynomialMoment (hf l)).domRestrict _)
   -- Each projection of the product evaluates to the corresponding defining integral.
   have hb₁ (i : Fin (d + 1)) (q : restrictTotalDegree ι ℝ k) : (b.1 i).val q =
       ∫ x in (K.faceOpposite i).closedInterior, g i x * polynomialEvalₗ ι q x ∂μHE[d - 1] :=
     facetMoment_apply (hg i) k q
   have hb₂ (l : ι) (q : totalDegreeLT ι ℝ k) :
       b.2 l q = ∫ x in K.closedInterior, f l x * polynomialEvalₗ ι q x ∂μ :=
-    polynomialMoment_apply (hf l) q
+    K.polynomialMoment_apply (hf l) q
   refine (existsUnique_congr ?_).mp ((K.momentMap_bijective μ hK k).existsUnique b)
   intro v
   constructor
@@ -225,8 +226,8 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
     refine ⟨fun i q hq ↦ ?_, fun w hw ↦ ?_⟩
     · rw [← K.momentMap_fst_apply μ v i ⟨q, hq⟩, h, hb₁]
     rw [integral_finsetSum _ fun l _ ↦
-        integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) (w l),
-      integral_finsetSum _ fun l _ ↦ integrableOn_mul_polynomialEvalₗ (hf l) (w l)]
+        K.integrableOn_mul_polynomialEvalₗ (K.integrable_component μ (v.val l)) (w l),
+      integral_finsetSum _ fun l _ ↦ K.integrableOn_mul_polynomialEvalₗ (hf l) (w l)]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [← K.momentMap_snd_apply μ v l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩, h, hb₂]
   · rintro ⟨hF, hC⟩

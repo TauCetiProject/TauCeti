@@ -78,7 +78,7 @@ theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :
 
 section Moment
 
-variable {K} {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
+variable {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
 
 /-- The product of a function integrable on a closed simplex with a polynomial is integrable
 there, for any measure. -/
@@ -95,13 +95,13 @@ noncomputable def polynomialMoment (hf : IntegrableOn f K.closedInterior μ) :
   toFun q := ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ
   map_add' q r := by
     simp only [map_add, Pi.add_apply, mul_add]
-    exact integral_add (integrableOn_mul_polynomialEvalₗ hf q)
-      (integrableOn_mul_polynomialEvalₗ hf r)
+    exact integral_add (K.integrableOn_mul_polynomialEvalₗ hf q)
+      (K.integrableOn_mul_polynomialEvalₗ hf r)
   map_smul' a q := by
     simp [mul_left_comm, integral_const_mul]
 
 theorem polynomialMoment_apply (hf : IntegrableOn f K.closedInterior μ) (q : MvPolynomial ι ℝ) :
-    polynomialMoment hf q = ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ := (rfl)
+    K.polynomialMoment hf q = ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ := (rfl)
 
 end Moment
 

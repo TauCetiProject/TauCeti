@@ -243,7 +243,7 @@ theorem existsUnique_isSipgSolution (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
     ∃! u, M.IsSipgSolution k η f u := by
   -- The load is linear in the test function, since `f` is integrable against polynomials.
   let ℓ : M.CellPolynomials →ₗ[ℝ] ℝ :=
-    ∑ i, (Affine.Simplex.polynomialMoment (hf i)).comp (LinearMap.proj i)
+    ∑ i, ((M.cell i).polynomialMoment (hf i)).comp (LinearMap.proj i)
   have hℓ (v : M.CellPolynomials) :
       ℓ v = ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x := by
     simp only [ℓ, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
