@@ -22,8 +22,8 @@ namespace Representation
 
 variable {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 
-/-- The weight space for a unit-valued character is the weight-one space after twisting
-by the inverse character. -/
+/-- The χ-weight space is the weight space for the trivial character, that is, the
+fixed vectors, after twisting by the inverse character χ⁻¹. -/
 theorem weightSpace_coe_eq_weightSpace_charTwist_inv (ρ : Representation k G V) (χ : G →* kˣ) :
     ρ.weightSpace ((Units.coeHom k).comp χ) = (ρ.charTwist χ⁻¹).weightSpace 1 := by
   ext x

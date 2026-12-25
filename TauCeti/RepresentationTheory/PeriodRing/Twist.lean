@@ -13,6 +13,10 @@ import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 /-!
 # Twists of period invariants and admissibility by scalar characters
 
+Twisting by a character `χ : Γ →* Fˣ` scales the diagonal period action at `g` by `χ g`.
+The χ-weight space is therefore the space of period invariants of the twist by `χ⁻¹`.
+Neither identity requires a period unit.
+
 If `χ : G → F` admits a period unit `u ∈ Bˣ` (`g • u = χ(g) · u`, e.g. Fontaine's cyclotomic
 period `t ∈ B_crisˣ`) and `σ g v = χ g • ρ g v`, multiplication by `u⁻¹` intertwines the diagonal
 actions on `B ⊗[F] V`, induces `D_B(ρ) ≃ₗ[E] D_B(σ)` (`periodInvariantsTwist`), and preserves
@@ -21,6 +25,8 @@ bijectivity of Fontaine's comparison map. Scalar-character representations with 
 
 ## Main definitions and results
 
+* `Representation.periodAction_charTwist`,
+  `Representation.weightSpace_periodRepresentation_eq_periodInvariants_charTwist_inv`
 * `Representation.periodAction_smul_of_twist`, `Representation.periodAction_smul_inv_of_twist`,
   `Representation.periodInvariantsTwist`, `Representation.coe_periodInvariantsTwist`,
   `Representation.coe_periodInvariantsTwist_symm`

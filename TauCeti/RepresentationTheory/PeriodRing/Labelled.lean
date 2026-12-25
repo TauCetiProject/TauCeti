@@ -53,7 +53,10 @@ def labelledPeriodSpace : Submodule C (C ⊗[E] V) :=
     (((ρ.restrictScalars F).periodRepresentation C).weightSpace
       ((Units.coeHom F).comp χ) : Set (C ⊗[F] V)))
 
-/-- The description by invariants still takes place before projection. -/
+/-- The labelled period space for χ is the C-span of the images in `C ⊗[E] V` of the
+period invariants of the twist by χ⁻¹. Take these invariants in `C ⊗[F] V` before
+projecting to the label. For Hodge–Tate weight m this is the twist by −m, since
+HT(χ_cyc) = +1. -/
 theorem labelledPeriodSpace_eq_span_periodInvariants_charTwist_inv :
     ρ.labelledPeriodSpace C χ = Submodule.span C (mapOfCompatibleSMul E F C C V ''
       (((ρ.restrictScalars F).charTwist χ⁻¹).periodInvariants C F : Set (C ⊗[F] V))) := by
