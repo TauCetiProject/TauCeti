@@ -87,29 +87,39 @@ instance (A : C) : (braidedCentralizer A).IsMonoidal where
     simp [braiding_tensor_left_hom, braiding_tensor_right_hom, ← comp_whiskerRight_assoc, hX,
       ← whiskerLeft_comp_assoc, hY]
 
-/-- A retract of an object centralizing `A` centralizes `A`, since the double braiding is
-natural. In particular the centralizer is closed under isomorphisms. -/
+/-- A retract of an object centralizing `A` centralizes `A`. In particular the centralizer is
+closed under isomorphisms. -/
 instance (A : C) : (braidedCentralizer A).IsStableUnderRetracts where
   of_retract {X Y} r h := by
     rw [braidedCentralizer_iff] at h ⊢
     rw [← whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight A r.retract, h,
       Category.id_comp, ← comp_whiskerRight, r.retract, id_whiskerRight]
 
-/-- If `X` centralizes `A`, then so does any right dual `X'` of `X`. The braidings
-`(β_ X' A).hom` and `(β_ A X').inv` both describe the braiding of `A` with `X'` through the
-evaluation `X' ⊗ X ⟶ 𝟙_ C`, by the hexagon identities, and these descriptions agree once
-`(β_ X A).hom = (β_ A X).inv`. -/
+omit [BraidedCategory C] in
+/-- The inverse of `tensorRightHomEquiv`, written out: whisker with `Y` and evaluate `Y' ⊗ Y`. -/
+private theorem tensorRightHomEquiv_symm_apply {X Y Y' Z : C} [ExactPairing Y Y']
+    (f : X ⟶ Z ⊗ Y') :
+    (tensorRightHomEquiv X Y Y' Z).symm f = f ▷ Y ≫ (α_ _ _ _).hom ≫ Z ◁ ε_ Y Y' ≫ (ρ_ Z).hom :=
+  rfl
+
+/-- If `X` centralizes `A`, then so does any right dual `X'` of `X`. -/
 theorem braidedCentralizer_of_exactPairing {A X X' : C} [ExactPairing X X']
     (h : braidedCentralizer A X) : braidedCentralizer A X' := by
   rw [braidedCentralizer_iff, Iso.comp_hom_eq_id] at h ⊢
-  -- compare both braidings after transposing `X'` to the evaluation against `X`
+  -- The braidings `(β_ X' A).hom` and `(β_ A X').inv` both describe the braiding of `A` with `X'`
+  -- through the evaluation `X' ⊗ X ⟶ 𝟙_ C`, by the hexagon identities, and these descriptions
+  -- agree once `(β_ X A).hom = (β_ A X).inv`. So compare both after transposing `X'` to the
+  -- evaluation against `X` and precomposing with the invertible `X' ◁ (β_ X A).hom`.
   apply (tensorRightHomEquiv (X' ⊗ A) X X' A).symm.injective
-  rw [← cancel_epi ((α_ X' X A).hom ≫ X' ◁ (β_ X A).hom ≫ (α_ X' A X).inv)]
-  simp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk, Category.assoc]
+  rw [← cancel_epi ((α_ X' X A).hom ≫ X' ◁ (β_ X A).hom ≫ (α_ X' A X).inv),
+    tensorRightHomEquiv_symm_apply, tensorRightHomEquiv_symm_apply]
+  simp only [Category.assoc]
   conv_rhs => rw [h]
-  rw [← braiding_tensor_left_hom_assoc, ← braiding_tensor_right_inv_assoc,
-    ← braiding_naturality_left_assoc, ← braiding_inv_naturality_left_assoc,
-    braiding_tensorUnit_left, braiding_inv_tensorUnit_right]
+  -- by the hexagon identities, both sides braid `X' ⊗ X` past `A` and then evaluate
+  rw [← braiding_tensor_left_hom_assoc, ← braiding_tensor_right_inv_assoc]
+  -- by naturality, both sides evaluate and then braid `𝟙_ C` past `A`
+  rw [← braiding_naturality_left_assoc, ← braiding_inv_naturality_left_assoc]
+  simp [braiding_tensorUnit_left, braiding_inv_tensorUnit_right]
 
 /-- The two members of an exact pairing centralize the same objects. -/
 theorem braidedCentralizer_iff_of_exactPairing {A X X' : C} [ExactPairing X X'] :
@@ -137,6 +147,7 @@ instance (A : C) [(tensorRight A).PreservesEpimorphisms] :
 
 /-- A faithful braided functor preserves and reflects centralizing: `F.obj X` centralizes
 `F.obj A` if and only if `X` centralizes `A`. -/
+@[simp]
 theorem _root_.CategoryTheory.Functor.braidedCentralizer_obj_iff {D : Type*} [Category* D]
     [MonoidalCategory D] [BraidedCategory D] (F : C ⥤ D) [F.Braided] [F.Faithful] {A X : C} :
     braidedCentralizer (F.obj A) (F.obj X) ↔ braidedCentralizer A X := by
@@ -207,6 +218,7 @@ theorem braidedCentralizer_le {A : C} (hA : P A) :
 
 /-- The centralizer of a single object is the centralizer of the property satisfied exactly by
 that object. -/
+@[simp]
 theorem braidedCentralizer_singleton (A : C) :
     (singleton A).braidedCentralizer = TauCeti.braidedCentralizer A := by
   ext X
