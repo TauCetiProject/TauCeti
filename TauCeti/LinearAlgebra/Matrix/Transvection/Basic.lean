@@ -50,16 +50,6 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
 
-/-- A multiple of an off-diagonal matrix unit has square zero. -/
-theorem single_sq_eq_zero_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
-    (hij : i ≠ j) (c : A) : single i j c ^ 2 = 0 := by
-  rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm]
-
-/-- A multiple of an off-diagonal matrix unit is nilpotent. -/
-theorem isNilpotent_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
-    (hij : i ≠ j) (c : A) : IsNilpotent (single i j c) :=
-  ⟨2, single_sq_eq_zero_of_ne hij c⟩
-
 /-- **A transvection is the exponential of a multiple of an off-diagonal matrix unit**:
 `exp (c Eᵢⱼ) = 1 + c Eᵢⱼ` for `i ≠ j`. -/
 theorem nilpotentExp_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Ring A]

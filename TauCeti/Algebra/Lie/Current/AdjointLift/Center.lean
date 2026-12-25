@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Completion
 public import TauCeti.Algebra.Lie.Current.InnerAutomorphism
-import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Current.AdjointLift.Unipotent
 import TauCeti.LinearAlgebra.End.Exp
 

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.Extension.Basic
 public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 
 import Mathlib.Logic.Equiv.Prod
-import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Maps between residue central extensions

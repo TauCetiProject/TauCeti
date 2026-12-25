@@ -56,10 +56,6 @@ For an ideal, adjoint nilpotence also passes back to the ambient Lie algebra
   central, so adding a central element does not change the adjoint action
   (`TauCeti.LieAlgebra.ad_add_of_mem_center_left`) or ad-nilpotence
   (`TauCeti.LieAlgebra.isNilpotent_ad_add_iff_of_mem_center_left`).
-* `LieHom.isNilpotent_ad_of_ker_le_center`: ad-nilpotence lifts along a Lie homomorphism with
-  central kernel.
-* `TauCeti.LieAlgebra.restrictScalars_ad`: the adjoint action is compatible with restriction of
-  scalars.
 * `TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero`: elements with vanishing bracket have commuting
   adjoint actions.
 * `TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`: an element commuting with `x` preserves
@@ -194,25 +190,6 @@ theorem isNilpotent_ad_add_iff_of_mem_center_left {z : L} (hz : z ∈ center R L
 theorem isNilpotent_ad_add_iff_of_mem_center_right (y : L) {z : L} (hz : z ∈ center R L) :
     IsNilpotent (ad R L (y + z)) ↔ IsNilpotent (ad R L y) := by
   rw [ad_add_of_mem_center_right y hz]
-
-/-- **Adjoint nilpotence lifts along central extensions.** If the kernel of a Lie homomorphism `f`
-is central and `f x` is ad-nilpotent, then `x` is ad-nilpotent. Surjectivity of `f` is not
-needed. -/
-theorem _root_.LieHom.isNilpotent_ad_of_ker_le_center {L' : Type*} [LieRing L'] [LieAlgebra R L']
-    (f : L →ₗ⁅R⁆ L') (hf : f.ker ≤ center R L) {x : L} (hx : IsNilpotent (ad R L' (f x))) :
-    IsNilpotent (ad R L x) := by
-  obtain ⟨n, hn⟩ := hx
-  refine ⟨n + 1, LinearMap.ext fun y ↦ ?_⟩
-  rw [pow_succ', mul_apply_eq_comp, ad_apply]
-  exact (LieModule.mem_maxTrivSubmodule R L L _).1
-    (hf (by rw [LieHom.mem_ker, f.map_ad_pow, hn, LinearMap.zero_apply])) x
-
-/-- Restricting the scalars of the adjoint action of `x` over `S` gives its adjoint action
-over `R`. -/
-@[simp]
-theorem restrictScalars_ad {S : Type*} [CommRing S] [LieAlgebra S L]
-    [LinearMap.CompatibleSMul L L R S] (x : L) : (ad S L x).restrictScalars R = ad R L x :=
-  LinearMap.ext fun y ↦ by simp
 
 /-- Elements whose bracket vanishes have commuting adjoint actions. -/
 theorem commute_ad_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
