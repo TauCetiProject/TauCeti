@@ -197,6 +197,17 @@ theorem memLp_top_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4)
   exact (memLp_iff_eLpNorm_of_pos (by simp)).2
     ((hK 1 one_pos ⟨u, hu⟩).trans_lt ENNReal.ofReal_lt_top)
 
+/-- A quantity bounded by `K R^s a` for every `R > 0`, with `s > 0`, is zero. -/
+private theorem eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K a s : ℝ} (hs : 0 < s)
+    (h : ∀ R : ℝ, 0 < R → x ≤ ENNReal.ofReal (K * R ^ s * a)) : x = 0 := by
+  have hlim : Tendsto (fun R : ℝ ↦ ENNReal.ofReal (K * R ^ s * a)) (𝓝[>] 0) (𝓝 0) := by
+    have h₁ := (Real.continuous_rpow_const hs.le).tendsto 0
+    rw [Real.zero_rpow hs.ne'] at h₁
+    have h₂ := ENNReal.tendsto_ofReal ((h₁.const_mul K).mul_const a)
+    rw [mul_zero, zero_mul, ENNReal.ofReal_zero] at h₂
+    exact h₂.mono_left nhdsWithin_le_nhds
+  exact nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono h))
+
 /-- **The Gagliardo–Nirenberg inequality on the domain of `-Δ`.** In dimension `d < 4` there is a
 constant `C` with `‖u‖∞ ≤ C ‖u‖₂^(1 - d/4) ‖Δu‖₂^(d/4)`. In dimension three the exponents are `1/4`
 and `3/4`. -/
@@ -208,7 +219,6 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
   obtain ⟨K, hK₀, hK⟩ := exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian (E := E) (F := F) hd
   set d : ℝ := (finrank ℝ E : ℝ)
   have hd₀ : 0 ≤ d := Nat.cast_nonneg _
-  have hπ : 0 < 4 * Real.pi ^ 2 := by positivity
   refine ⟨K * (1 + (4 * Real.pi ^ 2)⁻¹), by positivity, fun u ↦ ?_⟩
   set a := ‖(u : Lp F 2 (volume : Measure E))‖
   set b := ‖freeHamiltonian F (1 / 2) u‖
@@ -232,15 +242,8 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
       have : 0 ≤ K * (4 * Real.pi ^ 2)⁻¹ * a := by positivity
       linarith
     · -- If `Δu = 0`, let `R` tend to zero.
-      have hlim : Tendsto (fun R : ℝ ↦ ENNReal.ofReal (K * R ^ (d / 2) * a)) (𝓝[>] 0) (𝓝 0) := by
-        have h₁ : Tendsto (fun R : ℝ ↦ R ^ (d / 2)) (𝓝 0) (𝓝 0) := by
-          have := (Real.continuous_rpow_const (q := d / 2) (by positivity)).tendsto 0
-          rwa [Real.zero_rpow (by positivity)] at this
-        have h₂ := ENNReal.tendsto_ofReal ((h₁.const_mul K).mul_const a)
-        rw [mul_zero, zero_mul, ENNReal.ofReal_zero] at h₂
-        exact h₂.mono_left nhdsWithin_le_nhds
-      refine (ge_of_tendsto hlim ?_).trans zero_le
-      filter_upwards [self_mem_nhdsWithin] with R hR
+      refine (eq_zero_of_forall_le_ofReal_mul_rpow (half_pos h₀) (K := K) (a := a)
+        fun R hR ↦ ?_).trans_le zero_le
       have := hK R hR u
       rwa [show ‖freeHamiltonian F (1 / 2) u‖ = 0 from hb.symm, zero_div, add_zero] at this
   -- Otherwise take `R² = ‖Δu‖₂ / ‖u‖₂`.

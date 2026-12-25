@@ -24,6 +24,8 @@ form a core. This covers potentials on `ℝ³` with an `L²` singularity.
 
 ## Main results
 
+* `TauCeti.exists_isRelativelyBounded_maximalMultiplication_freeHamiltonian`: the bound of `‖V u‖₂`
+  for `V ∈ L²`, with a free parameter.
 * `TauCeti.exists_isRelativelyBounded_maximalMultiplication_add_freeHamiltonian`: multiplication
   by `V₂ + V_b` is `(-Δ)`-bounded with an arbitrarily small constant in front of `‖Δu‖₂`.
 * `TauCeti.mem_domain_schrodingerOperator_add_iff_memSobolev`: the domain of `-Δ + V₂ + V_b` is
@@ -47,8 +49,8 @@ noncomputable section
 
 namespace TauCeti
 
-open Filter InnerProductSpace Laplacian LinearPMap MeasureTheory Module Set TemperedDistribution
-  Topology TopologicalSpace
+open Filter InnerProductSpace Laplacian _root_.LinearPMap MeasureTheory Module Set
+  TemperedDistribution Topology TopologicalSpace
 open scoped ContDiff Distributions ENNReal FourierTransform SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -68,6 +70,37 @@ private theorem exists_pos_mul_rpow_div_le {d : ℝ} (hd : d < 4) (K : ℝ) {ε 
   rw [neg_sub, Real.rpow_sub hR, Real.rpow_ofNat]
   field_simp
 
+/-- **The relative bound of a square integrable potential.** In dimension `d < 4` there is a
+constant `K` with `‖V u‖₂ ≤ ‖V‖₂ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for all `V ∈ L²`, `R > 0` and
+`u ∈ H²(E; F)`. -/
+theorem exists_isRelativelyBounded_maximalMultiplication_freeHamiltonian (hd : finrank ℝ E < 4) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ V : E → ℂ, MemLp V 2 volume → ∀ R : ℝ, 0 < R →
+      (Lp.maximalMultiplication (E := F) 2 volume V).IsRelativelyBounded (freeHamiltonian F (1 / 2))
+        ((eLpNorm V 2 volume).toReal * K * R ^ ((finrank ℝ E : ℝ) / 2))
+        ((eLpNorm V 2 volume).toReal * K * R ^ ((finrank ℝ E : ℝ) / 2) /
+          (4 * Real.pi ^ 2 * R ^ 2)) := by
+  obtain ⟨K, hK₀, hK⟩ := exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian (E := E) (F := F) hd
+  refine ⟨K, hK₀, fun V hV R hR ↦ ?_⟩
+  have hmem {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F (1 / 2)).domain) :
+      MemLp (fun x ↦ V x • u x) 2 volume :=
+    hV.smul (memLp_top_of_mem_domain_freeHamiltonian hd hu)
+  refine ⟨fun u hu ↦ Lp.mem_domain_maximalMultiplication.2 (hmem hu), fun u ↦ ?_⟩
+  set b := ‖freeHamiltonian F (1 / 2) u‖
+  set B : ℝ := K * R ^ ((finrank ℝ E : ℝ) / 2) *
+    (‖(u : Lp F 2 (volume : Measure E))‖ + b / (4 * Real.pi ^ 2 * R ^ 2))
+  have hB : 0 ≤ B := by positivity
+  rw [Lp.maximalMultiplication_apply (hmem u.property), Lp.norm_toLp]
+  calc (eLpNorm (fun x ↦ V x • (u : Lp F 2 (volume : Measure E)) x) 2 volume).toReal
+      ≤ (eLpNorm V 2 volume * ENNReal.ofReal B).toReal := by
+        refine ENNReal.toReal_mono (ENNReal.mul_ne_top hV.eLpNorm_ne_top ENNReal.ofReal_ne_top) ?_
+        refine (eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top 2 (Lp.aestronglyMeasurable _)).trans ?_
+        gcongr
+        exact hK R hR u
+    _ = _ := by
+        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hB]
+        simp only [B]
+        ring
+
 /-- **Relative bound zero for square integrable potentials.** In dimension less than four,
 multiplication by `V₂ ∈ L²` is relatively bounded with respect to `-Δ`, with an arbitrarily small
 constant in front of `‖Δu‖₂`. -/
@@ -75,47 +108,11 @@ private theorem exists_isRelativelyBounded_maximalMultiplication_of_memLp_two
     (hd : finrank ℝ E < 4) (h₂ : MemLp V₂ 2 volume) {ε : ℝ} (hε : 0 < ε) :
     ∃ a : ℝ, 0 ≤ a ∧ (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
       fun x ↦ (V₂ x : ℂ)).IsRelativelyBounded (freeHamiltonian F (1 / 2)) a ε := by
-  obtain ⟨K, hK₀, hK⟩ := exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian (E := E) (F := F) hd
-  set N : ℝ := (eLpNorm (fun x ↦ (V₂ x : ℂ)) 2 volume).toReal
-  have hV : MemLp (fun x ↦ (V₂ x : ℂ)) 2 volume := h₂.ofReal
+  obtain ⟨K, hK₀, hK⟩ :=
+    exists_isRelativelyBounded_maximalMultiplication_freeHamiltonian (E := E) (F := F) hd
   obtain ⟨R, hR, hRε⟩ := exists_pos_mul_rpow_div_le (d := finrank ℝ E) (by exact_mod_cast hd)
-    (N * K) hε
-  have hN : 0 ≤ N := ENNReal.toReal_nonneg
-  have hmem {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F (1 / 2)).domain) :
-      MemLp (fun x ↦ (V₂ x : ℂ) • u x) 2 volume :=
-    hV.smul (memLp_top_of_mem_domain_freeHamiltonian hd hu)
-  refine ⟨N * K * R ^ ((finrank ℝ E : ℝ) / 2), by positivity,
-    fun u hu ↦ Lp.mem_domain_maximalMultiplication.2 (hmem hu), fun u ↦ ?_⟩
-  set b := ‖freeHamiltonian F (1 / 2) u‖
-  set B : ℝ := K * R ^ ((finrank ℝ E : ℝ) / 2) *
-    (‖(u : Lp F 2 (volume : Measure E))‖ + b / (4 * Real.pi ^ 2 * R ^ 2))
-  have hB : 0 ≤ B := by positivity
-  rw [Lp.maximalMultiplication_apply (hmem u.property), Lp.norm_toLp]
-  calc (eLpNorm (fun x ↦ (V₂ x : ℂ) • (u : Lp F 2 (volume : Measure E)) x) 2 volume).toReal
-      ≤ (eLpNorm (fun x ↦ (V₂ x : ℂ)) 2 volume * ENNReal.ofReal B).toReal := by
-        refine ENNReal.toReal_mono (ENNReal.mul_ne_top hV.eLpNorm_ne_top ENNReal.ofReal_ne_top) ?_
-        refine (eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top 2 (Lp.aestronglyMeasurable _)).trans ?_
-        gcongr
-        exact hK R hR u
-    _ = N * B := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hB]
-    _ = N * K * R ^ ((finrank ℝ E : ℝ) / 2) * ‖(u : Lp F 2 (volume : Measure E))‖ +
-          N * K * R ^ ((finrank ℝ E : ℝ) / 2) / (4 * Real.pi ^ 2 * R ^ 2) * b := by
-        simp only [B]
-        ring
-    _ ≤ _ := by gcongr
-
-omit [CompleteSpace F] in
-/-- Multiplication by an essentially bounded function is relatively bounded with respect to every
-operator, with constant zero in front of the norm of the image. -/
-private theorem exists_isRelativelyBounded_maximalMultiplication_of_memLp_top
-    (hb : MemLp Vb ∞ volume) (A : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)) :
-    ∃ a : ℝ, 0 ≤ a ∧ (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
-      fun x ↦ (Vb x : ℂ)).IsRelativelyBounded A a 0 := by
-  have hV : MemLp (fun x ↦ (Vb x : ℂ)) ∞ volume := hb.ofReal
-  refine ⟨_, norm_nonneg (Lp.multiplicationOperator (E := F) (p := 2) (hV.toLp _)), ?_⟩
-  rw [← Lp.maximalMultiplication_congr_ae hV.coeFn_toLp,
-    Lp.maximalMultiplication_coeFn_eq_multiplicationOperator]
-  exact ContinuousLinearMap.isRelativelyBounded_toPMap _ le_top
+    ((eLpNorm (fun x ↦ (V₂ x : ℂ)) 2 volume).toReal * K) hε
+  exact ⟨_, by positivity, (hK _ h₂.ofReal R hR).mono le_rfl hRε⟩
 
 /-- **Relative bound zero for potentials in `L² + L^∞`.** In dimension less than four,
 multiplication by `V₂ + V_b` with `V₂ ∈ L²` and `V_b ∈ L^∞` is relatively bounded with respect to
@@ -127,8 +124,13 @@ theorem exists_isRelativelyBounded_maximalMultiplication_add_freeHamiltonian
       fun x ↦ ((V₂ + Vb) x : ℂ)).IsRelativelyBounded (freeHamiltonian F (1 / 2)) a ε := by
   obtain ⟨a, ha, h⟩ :=
     exists_isRelativelyBounded_maximalMultiplication_of_memLp_two (F := F) hd h₂ hε
-  obtain ⟨a', ha', h'⟩ := exists_isRelativelyBounded_maximalMultiplication_of_memLp_top (F := F) hb
-    (freeHamiltonian F (1 / 2))
+  -- Multiplication by `V_b` is the restriction of a bounded operator.
+  have hb' : MemLp (fun x ↦ (Vb x : ℂ)) ∞ volume := hb.ofReal
+  have h' := ContinuousLinearMap.isRelativelyBounded_toPMap
+    (Lp.multiplicationOperator (E := F) (p := 2) (hb'.toLp _))
+    (A := freeHamiltonian (E := E) F (1 / 2)) le_top
+  rw [← Lp.maximalMultiplication_coeFn_eq_multiplicationOperator,
+    Lp.maximalMultiplication_congr_ae hb'.coeFn_toLp] at h'
   have hadd := h.add h'
   rw [add_zero] at hadd
   have hle := Lp.le_maximalMultiplication_add (E := F) (p := 2) (μ := (volume : Measure E))
@@ -137,7 +139,8 @@ theorem exists_isRelativelyBounded_maximalMultiplication_add_freeHamiltonian
     ext x
     simp
   rw [hV] at hle
-  refine ⟨a + a', add_nonneg ha ha', hadd.domain_le.trans hle.1, fun u ↦ ?_⟩
+  refine ⟨a + ‖Lp.multiplicationOperator (E := F) (p := 2) (hb'.toLp _)‖, by positivity,
+    hadd.domain_le.trans hle.1, fun u ↦ ?_⟩
   -- The sum of the two multiplication operators is a restriction of multiplication by the sum.
   rw [← hle.2 (x := ⟨u, hadd.domain_le u.property⟩) (y := ⟨u, _⟩) rfl]
   exact hadd.norm_apply_le u
@@ -162,18 +165,16 @@ theorem mem_domain_schrodingerOperator_add_iff_memSobolev (hd : finrank ℝ E < 
   rw [domain_schrodingerOperator_add hd h₂ hb,
     mem_domain_freeHamiltonian_iff_memSobolev (by norm_num)]
 
-omit [CompleteSpace F] in
-/-- Multiplication by a real function is symmetric. -/
-private theorem isFormalAdjoint_maximalMultiplication_ofReal (V : E → ℝ) :
+/-- Multiplication by the real potential `V₂ + V_b` is symmetric. -/
+private theorem isFormalAdjoint_maximalMultiplication_add (h₂ : MemLp V₂ 2 volume)
+    (hb : MemLp Vb ∞ volume) :
     (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
-      fun x ↦ (V x : ℂ)).IsFormalAdjoint
-      (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ (V x : ℂ)) := by
-  have h := Lp.isFormalAdjoint_maximalMultiplication (E := F) (μ := (volume : Measure E))
-    fun x ↦ (V x : ℂ)
-  have hV : (star fun x ↦ (V x : ℂ)) = fun x ↦ (V x : ℂ) := by
-    ext x
-    exact Complex.conj_ofReal _
-  rwa [hV] at h
+      fun x ↦ ((V₂ + Vb) x : ℂ)).IsFormalAdjoint
+      (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ ((V₂ + Vb) x : ℂ)) :=
+  (Lp.isSelfAdjoint_maximalMultiplication
+    (Complex.continuous_ofReal.comp_aestronglyMeasurable
+      (h₂.aestronglyMeasurable.add hb.aestronglyMeasurable))
+    (.of_forall fun _ ↦ Complex.conj_ofReal _)).isFormalAdjoint
 
 /-- **Schrödinger operators with potentials in `L² + L^∞` are self-adjoint** on `H²`, in dimension
 less than four. -/
@@ -183,7 +184,7 @@ theorem isSelfAdjoint_schrodingerOperator_add (hd : finrank ℝ E < 4) (h₂ : M
     (F := F) hd h₂ hb one_half_pos
   rw [schrodingerOperator_def]
   exact (isSelfAdjoint_freeHamiltonian _).add_of_isRelativelyBounded
-    (isFormalAdjoint_maximalMultiplication_ofReal _) h one_half_lt_one
+    (isFormalAdjoint_maximalMultiplication_add h₂ hb) h one_half_lt_one
 
 /-- **The graph norms of `-Δ + V₂ + V_b` and of `-Δ` are equivalent**, for `V₂ ∈ L²` and
 `V_b ∈ L^∞` in dimension less than four: each operator is relatively bounded with respect to the
@@ -221,7 +222,7 @@ theorem exists_mul_norm_sq_le_re_inner_schrodingerOperator_add (hd : finrank ℝ
   rw [schrodingerOperator_def]
   refine IsSelfAdjoint.ofReal_mem_continuousResolventSet_add_of_isRelativelyBounded
     (isSelfAdjoint_freeHamiltonian _)
-    (isFormalAdjoint_maximalMultiplication_ofReal _) h ha one_half_pos.le one_half_lt_one
+    (isFormalAdjoint_maximalMultiplication_add h₂ hb) h ha one_half_pos.le one_half_lt_one
     (fun u ↦ by
       rw [zero_mul]
       exact re_inner_freeHamiltonian_self_nonneg (by norm_num) u) hlt
@@ -238,7 +239,7 @@ theorem hasCore_schrodingerOperator_add (hd : finrank ℝ E < 4) (h₂ : MemLp V
     (F := F) hd h₂ hb one_half_pos
   rw [schrodingerOperator_def]
   exact (isSelfAdjoint_freeHamiltonian _).hasCore_add_of_isRelativelyBounded
-    (isFormalAdjoint_maximalMultiplication_ofReal _) h one_half_lt_one hS
+    (isFormalAdjoint_maximalMultiplication_add h₂ hb) h one_half_lt_one hS
 
 /-- **Test functions form a core for `-Δ + V₂ + V_b`**, for `V₂ ∈ L²` and `V_b ∈ L^∞` in dimension
 less than four. -/
@@ -262,7 +263,7 @@ private theorem coeFn_schrodingerOperator_ambientToLp {V : E → ℝ} (φ : 𝓓
     (hφ : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ ∈ (schrodingerOperator F V).domain) :
     schrodingerOperator F V ⟨_, hφ⟩ =ᵐ[volume] fun x ↦ -(Δ (φ : E → F)) x + (V x : ℂ) • φ x := by
   have hdom := (mem_domain_schrodingerOperator_iff.1 hφ).1
-  set f : 𝓢(E, F) := TestFunction.toSchwartzMapCLM ℝ φ with hf_def
+  set f : 𝓢(E, F) := TestFunction.toSchwartzMapCLM ℝ φ
   have hf : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ = f.toLp 2 volume :=
     TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM φ
   have hfφ : (f : E → F) = φ := TestFunction.coe_toSchwartzMapCLM (𝕜 := ℝ) φ
