@@ -133,6 +133,7 @@ theorem pointsMulEquiv_mapDomain {G : Type*} [Semiring G] [_root_.Bialgebra R G]
   exact (BialgHom.mapDomain_mapValue_apply φ (algEquivSelf R H B).toAlgHom g).symm
 
 /-- Reading coefficient-valued points as counit-valued points commutes with changing the domain. -/
+@[simp]
 theorem mapDomain_pointsMulEquiv_symm_apply {G : Type*} [Semiring G] [_root_.Bialgebra R G]
     (φ : G →ₐc[R] H) (f : WithConv (H →ₐ[R] B)) :
     BialgHom.mapDomain (A := CounitAlgebra R G B) φ ((pointsMulEquiv R H B).symm f) =

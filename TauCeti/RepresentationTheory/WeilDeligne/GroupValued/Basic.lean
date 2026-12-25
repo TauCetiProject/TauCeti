@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 
@@ -150,8 +149,12 @@ a morphism between the composites. -/
 def algebraicCompMap (f : Comodule.Hom E H M M') :
     WeilDeligneParameter.Hom (D.algebraicComp M) (D.algebraicComp M') where
   toLinearMap := f.toLinearMap
-  isIntertwining' w := LinearMap.ext fun m ↦ f.map_basePointsRepresentation (D.φ w) m
-  comp_N := LinearMap.ext fun m ↦ f.map_differential D.N m
+  isIntertwining' w := LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_r, algebraicComp_r]
+    exact f.map_basePointsRepresentation (D.φ w) m
+  comp_N := LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_N, algebraicComp_N]
+    exact f.map_differential D.N m
 
 @[simp]
 theorem algebraicCompMap_apply (f : Comodule.Hom E H M M') (m : M) :
@@ -213,75 +216,6 @@ theorem algebraicComp_dual :
 
 end Comp
 
-/-! ### Conjugation -/
-
-section Conj
-
-variable (D : GroupWeilDeligneParameter E W H deg q)
-
-/-- The **conjugate** `(g φ g⁻¹, Ad(g) N)` of a parameter by a point `g` of the group. -/
-def conj (g : WithConv (H →ₐ[E] E)) : GroupWeilDeligneParameter E W H deg q where
-  φ := (MulAut.conj g : WithConv (H →ₐ[E] E) →* WithConv (H →ₐ[E] E)).comp D.φ
-  isOpen_ker := Subgroup.isOpen_mono
-    ((D.φ.ker_le_comap _).trans (MonoidHom.comap_ker _ _).le) D.isOpen_ker
-  N := Derivation.adDerivation E ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm g) D.N
-  exists_iterate_N := by
-    have h := exists_iterate_leftInvariantDerivation_eq_zero_pointConjugation g D.N
-      D.exists_iterate_N
-    rwa [derivationComp_pointConjugationBialgEquiv,
-      Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
-      Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm] at h
-  adDerivation_N w := by
-    simp only [← Derivation.adRepresentation_apply, ← mul_apply_eq_comp, ← map_mul,
-      MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, inv_mul_cancel_right]
-    rw [map_mul, map_mul, mul_apply_eq_comp, Derivation.adRepresentation_apply _ D.N,
-      D.adDerivation_N, map_smul]
-
-@[simp]
-theorem conj_φ (g : WithConv (H →ₐ[E] E)) (w : W) : (D.conj g).φ w = g * D.φ w * g⁻¹ :=
-  MulAut.conj_apply g (D.φ w)
-
-@[simp]
-theorem conj_N (g : WithConv (H →ₐ[E] E)) :
-    (D.conj g).N =
-      Derivation.adDerivation E ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm g) D.N :=
-  (rfl)
-
-@[simp]
-theorem conj_one : D.conj 1 = D :=
-  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by
-    rw [conj_N, map_one, ← Derivation.adRepresentation_apply, map_one, one_apply_eq_self]
-
-theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).conj g :=
-  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
-    simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
-
-/-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
-the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
-by `g`. -/
-def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGroup M] [Module E M]
-    [Comodule E H M] [FiniteDimensional E M] :
-    WeilDeligneParameter.Iso (D.algebraicComp M) ((D.conj g).algebraicComp M) :=
-  WeilDeligneParameter.Iso.ofBijective
-    { toLinearMap := basePointsRepresentation M g
-      isIntertwining' w := by
-        rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
-      comp_N := by
-        rw [algebraicComp_N, algebraicComp_N, conj_N,
-          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
-    ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
-
-@[simp]
-theorem algebraicCompConjIso_apply (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGroup M]
-    [Module E M] [Comodule E H M] [FiniteDimensional E M] (m : M) :
-    D.algebraicCompConjIso g M m = basePointsRepresentation M g m :=
-  congrFun (WeilDeligneParameter.Iso.coe_ofBijective _ _) m
-
-end Conj
-
 /-! ### Morphisms of groups -/
 
 section Map
@@ -326,14 +260,6 @@ theorem map_map (f' : H'' →ₐc[E] H') : (D.map f).map f' = D.map (f.comp f') 
     (DFunLike.congr_fun (BialgHom.mapDomain_comp f f') (D.φ w)).symm) <| by
     rw [map_N, map_N, map_N, derivationComp_comp, LinearMap.comp_apply]
 
-/-- The image of a conjugate is the conjugate of the image. -/
-theorem map_conj (g : WithConv (H →ₐ[E] E)) :
-    (D.conj g).map f = (D.map f).conj (BialgHom.mapDomain f g) :=
-  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
-    rw [map_φ, conj_φ, conj_φ, map_φ, map_mul, map_mul, map_inv]) <| by
-    rw [map_N, conj_N, derivationComp_adDerivation,
-      Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, conj_N, map_N]
-
 /-- **Composition is associative**: the composite of the image of `D` under `G → G'` with a
 representation of `G'` is the composite of `D` with the representation restricted to `G`. -/
 theorem map_algebraicComp_eq_algebraicComp_corestrict (M : Type*) [AddCommGroup M]
@@ -346,6 +272,74 @@ theorem map_algebraicComp_eq_algebraicComp_corestrict (M : Type*) [AddCommGroup 
   · rw [algebraicComp_N, algebraicComp_N, map_N, differential_corestrict]
 
 end Map
+
+/-! ### Conjugation -/
+
+section Conj
+
+variable (D : GroupWeilDeligneParameter E W H deg q)
+
+/-- The **conjugate** `(g φ g⁻¹, Ad(g) N)` of a parameter by a point `g` of the group: its image
+under the inner automorphism given by `g`. -/
+def conj (g : WithConv (H →ₐ[E] E)) : GroupWeilDeligneParameter E W H deg q :=
+  D.map (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
+
+@[simp]
+theorem conj_φ (g : WithConv (H →ₐ[E] E)) (w : W) : (D.conj g).φ w = g * D.φ w * g⁻¹ := by
+  rw [conj, map_φ, HopfAlgebra.mapDomain_pointConjugationBialgEquiv, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
+
+@[simp]
+theorem conj_N (g : WithConv (H →ₐ[E] E)) :
+    (D.conj g).N =
+      Derivation.adDerivation E ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm g) D.N := by
+  rw [conj, map_N, derivationComp_pointConjugationBialgEquiv,
+    Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+
+@[simp]
+theorem conj_one : D.conj 1 = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by
+    rw [conj_N, map_one, ← Derivation.adRepresentation_apply, map_one, one_apply_eq_self]
+
+theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).conj g :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
+    simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
+
+/-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
+the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
+by `g`. -/
+def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGroup M] [Module E M]
+    [Comodule E H M] [FiniteDimensional E M] :
+    WeilDeligneParameter.Iso (D.algebraicComp M) ((D.conj g).algebraicComp M) :=
+  WeilDeligneParameter.Iso.ofBijective
+    { toLinearMap := basePointsRepresentation M g
+      isIntertwining' w := by
+        rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
+      comp_N := by
+        rw [algebraicComp_N, algebraicComp_N, conj_N,
+          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
+          map_one, mul_one] }
+    ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
+
+@[simp]
+theorem algebraicCompConjIso_apply (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGroup M]
+    [Module E M] [Comodule E H M] [FiniteDimensional E M] (m : M) :
+    D.algebraicCompConjIso g M m = basePointsRepresentation M g m :=
+  congrFun (WeilDeligneParameter.Iso.coe_ofBijective _ _) m
+
+/-- The image of a conjugate is the conjugate of the image. -/
+theorem map_conj {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H)
+    (g : WithConv (H →ₐ[E] E)) :
+    (D.conj g).map f = (D.map f).conj (BialgHom.mapDomain f g) :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    rw [map_φ, conj_φ, conj_φ, map_φ, map_mul, map_mul, map_inv]) <| by
+    rw [map_N, conj_N, derivationComp_adDerivation,
+      Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, conj_N, map_N]
+
+end Conj
 
 end GroupWeilDeligneParameter
 

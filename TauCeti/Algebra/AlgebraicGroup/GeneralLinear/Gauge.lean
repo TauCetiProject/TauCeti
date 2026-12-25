@@ -56,7 +56,6 @@ theorem tangentMatrix_pointGauge (g : WithConv (coordinateHopfAlgebra R n →ₐ
       D.matrixGauge (pointsMulEquiv n g) (tangentMatrix n A) := by
   rw [Derivation.pointGauge_def, map_sub, tangentMatrix_adDerivation,
     tangentMatrix_pointRightLogDeriv, Derivation.matrixGauge_eq_conj_sub_matrixRightLogDeriv,
-    counitPointsMulEquiv_eq_pointsMulEquiv,
-    ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue, MulEquiv.apply_symm_apply]
+    counitPointsMulEquiv_pointsMulEquiv_symm]
 
 end TauCeti.GeneralLinear

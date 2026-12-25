@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
-import TauCeti.Algebra.Lie.Sl2.Lefschetz
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.TensorProduct
 import TauCeti.LinearAlgebra.End.JordanChain.Sl2
-import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 
 /-!
 # The monodromy filtration of a tensor product
@@ -22,11 +20,11 @@ the monodromy filtrations:
 
 `M_a(N ⊗ 1 + 1 ⊗ N') = ∑_b M_b(N) ⊗ M_(a - b)(N')`
 
-(Deligne, *Weil II*, (1.6.9)). The proof goes through `𝔰𝔩₂`. If the lowering element `f` of a triple
-`(h, e, f)` acts on a finite-dimensional module as `N`, then `N ^ k` maps the eigenspace of `h` at
-`k` isomorphically onto the eigenspace at `-k`, so the monodromy filtration of `N` is the filtration
-by the eigenvalues of `h`, `TauCeti.weightFiltration`, which is compatible with tensor products. By
-the Jacobson–Morozov theorem for `𝔤𝔩(V)` every nilpotent `N` arises in this way.
+(Deligne, *Weil II*, (1.6.9)). The proof goes through `𝔰𝔩₂`. If the lowering element of a triple
+`(h, e, f)` acts on a finite-dimensional module as `N`, then the monodromy filtration of `N` is the
+filtration by the eigenvalues of `h` (`TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`),
+which is compatible with tensor products. By the Jacobson–Morozov theorem for `𝔤𝔩(V)` every
+nilpotent `N` arises in this way.
 
 Characteristic zero is necessary: in characteristic `2`, for `N = N'` a Jordan block of length two,
 `N ⊗ 1 + 1 ⊗ N'` has square `2 N ⊗ N' = 0`, so its monodromy filtration vanishes in degree `-2`,
@@ -34,8 +32,6 @@ while `M_(-1)(N) ⊗ M_(-1)(N') ≠ 0`.
 
 ## Main results
 
-* `TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`: the monodromy filtration of the lowering
-  operator of a triple is the weight filtration of its neutral element.
 * `Module.End.monodromyFiltration_rTensor_add_lTensor`: the monodromy filtration of
   `N ⊗ 1 + 1 ⊗ N'`.
 
@@ -50,36 +46,6 @@ open Module LieModule
 open scoped TensorProduct
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-namespace TauCeti.IsSl2TripleOrZero
-
-variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
-  {h e f : L}
-
-/-- **The monodromy filtration is the weight filtration.** If the lowering element `f` of a
-zero-inclusive `𝔰𝔩₂` triple acts on `M` as `N`, then the step `a` of the monodromy filtration of `N`
-is the sum of the eigenspaces of the neutral element `h` at the integers `j ≤ a`. -/
-theorem monodromyFiltration_toEnd_f (t : IsSl2TripleOrZero h e f) :
-    (toEnd K L M f).monodromyFiltration = weightFiltration K h M := by
-  have t' := t.map (toEnd K L M)
-  have hbij (j : ℕ) := Sl2.bijOn_f_pow_eigenspace t'.lie_h_e_nsmul t'.lie_h_f_nsmul t'.lie_e_f j
-  have hgr : (toEnd K L M f).IsMonodromyGrading 0
-      fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K) := by
-    refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-      ((toEnd K L M h).eigenspaces_iSupIndep.comp Int.cast_injective)
-      t.iSup_eigenspace_toEnd_intCast_eq_top, fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
-    · rintro _ ⟨x, hx, rfl⟩
-      simpa using t.lie_mem_eigenspace_sub_two hx
-    · rw [← SetLike.coe_subset_coe, Submodule.map_coe]
-      simpa using (hbij j).image_eq.ge
-    · rw [Submodule.disjoint_def]
-      intro x hx hx0
-      exact (hbij j).injOn (by simpa using hx) (zero_mem _) (by simpa using hx0)
-  funext a
-  rw [hgr.monodromyFiltration_eq_biSup_le, zero_add, weightFiltration_def]
-
-end TauCeti.IsSl2TripleOrZero
 
 namespace Module.End
 

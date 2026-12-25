@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Pure
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Surjective
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorGenerator
 
@@ -168,6 +168,7 @@ private theorem exists_fgComoduleCat_hom_bijective (M : Type u) [AddCommGroup M]
     ∃ (Y : FGComoduleCat.{u, v, u} E H) (f : Comodule.Hom E H Y M), Function.Bijective f ∧
       matrixCoefficientSubalgebra (R := E) (C := H) (M := Y) =
         matrixCoefficientSubalgebra (R := E) (C := H) (M := M) :=
+  -- The object `.of M` is `M` with its coaction, by definition (`FGComoduleCat.of_coact`).
   ⟨.of (R := E) (C := H) M, Comodule.Hom.id (R := E) (C := H) (M := M), Function.bijective_id, rfl⟩
 
 /-- The composite with a finite direct sum is pure of weight `0` if those with the summands are. -/
@@ -182,23 +183,13 @@ private theorem isPure_algebraicComp_biproduct {ι : Type} [Finite ι]
   exact (FGComoduleCat.sum_apply _ _ _).symm.trans
     (ConcreteCategory.congr_hom (biproduct.total (f := F)) x)
 
-/-- For a linearly reductive group, purity of weight `0` passes to subquotients of representations,
-because these are direct summands. -/
-private theorem isPure_algebraicComp_of_mono_of_epi
-    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} E H) {X Z Y : FGComoduleCat.{u, v, u} E H}
-    (i : Z ⟶ X) (p : Z ⟶ Y) [Mono i] [Epi p]
-    (hX : (D.algebraicComp X).IsPure 0) : (D.algebraicComp Y).IsPure 0 := by
-  obtain ⟨⟨s, hs⟩⟩ := (FGComoduleCat.isSplitMono_of_isCompletelyReducible
-    hH.isCompletelyReducible i).exists_splitMono
-  obtain ⟨σ⟩ := (ShortComplex.kernelSequence p).nonempty_splitting_of_isCompletelyReducible
-    (kernelSequence_shortExact p) hH.isCompletelyReducible
-  let t : Y ⟶ Z := σ.s
-  have ht : t ≫ p = 𝟙 Y := σ.s_g
-  have hid : (t ≫ i) ≫ s ≫ p = 𝟙 Y := by rw [Category.assoc, reassoc_of% hs, ht]
+/-- Purity of weight `0` passes to retracts of representations. -/
+private theorem isPure_algebraicComp_of_retract {X Y : FGComoduleCat.{u, v, u} E H}
+    (r : Retract Y X) (hX : (D.algebraicComp X).IsPure 0) : (D.algebraicComp Y).IsPure 0 := by
   refine WeilDeligneParameter.isPure_of_sum_comp_eq_id (ι := Unit) (fun _ ↦ hX)
-    (fun _ ↦ D.algebraicCompMap (s ≫ p).hom) (fun _ ↦ D.algebraicCompMap (t ≫ i).hom) fun x ↦ ?_
+    (fun _ ↦ D.algebraicCompMap r.r.hom) (fun _ ↦ D.algebraicCompMap r.i.hom) fun x ↦ ?_
   rw [Fintype.sum_unique, algebraicCompMap_apply, algebraicCompMap_apply]
-  exact ConcreteCategory.congr_hom hid x
+  exact ConcreteCategory.congr_hom r.retract x
 
 /-- **Closed immersions of linearly reductive groups reflect purity.** Let `G → G'` be a closed
 immersion of affine groups, given by a surjective map `f` of coordinate algebras, and let `G` be
@@ -208,12 +199,13 @@ theorem isPure_map_iff_of_surjective {H' : Type*} [CommRing H'] [HopfAlgebra E H
     (hf : Function.Surjective f) : (D.map f).IsPure ↔ D.IsPure := by
   refine ⟨fun h M _ _ _ _ ↦ ?_, fun h ↦ h.map f⟩
   obtain ⟨Y, g, hg, -⟩ := exists_fgComoduleCat_hom_bijective (E := E) (H := H) M
-  -- Every representation of `G` is a subquotient of a restricted representation `X` of `G'`.
-  obtain ⟨X, Z, i, p, hi, hp⟩ := f.toCoalgHom.exists_mono_epi_of_surjective hf Y
-  refine (isPure_algebraicComp_iff_of_bijective g hg).1
-    (isPure_algebraicComp_of_mono_of_epi hH i p ?_)
+  -- Every representation of `G` is a direct summand of a restricted representation `X` of `G'`.
+  obtain ⟨X, ⟨r⟩⟩ := f.toCoalgHom.exists_retract_corestrict_of_isLinearlyReductive hf hH Y
+  refine (isPure_algebraicComp_iff_of_bijective g hg).1 (isPure_algebraicComp_of_retract r ?_)
   have hX := h X
   rw [D.map_algebraicComp_eq_algebraicComp_corestrict f X] at hX
+  -- The object `(FGComoduleCat.corestrict f).obj X` is `X` with the coaction `Corestrict`, by
+  -- definition (`FGComoduleCat.corestrict_obj_coact`).
   exact hX
 
 end LinearlyReductive
@@ -260,8 +252,8 @@ powers. -/
 private theorem isPure_algebraicComp_tensorPow (hq : 1 < q) {X : FGComoduleCat.{u, u, u} E H}
     (hX : (D.algebraicComp X).IsPure 0) (n : ℕ) : (D.algebraicComp (tensorPow X n :)).IsPure 0 := by
   induction n with
-  | zero => exact isPure_algebraicComp_tensorUnit hq
-  | succ n ih => exact isPure_algebraicComp_tensorObj hX ih
+  | zero => rw [tensorPow_zero]; exact isPure_algebraicComp_tensorUnit hq
+  | succ n ih => rw [tensorPow_succ]; exact isPure_algebraicComp_tensorObj hX ih
 
 /-- Let `G` be linearly reductive and let `X` be a representation whose matrix coefficients generate
 the coordinate algebra. If the composite with `X` is pure of weight `0`, then so is the composite
@@ -274,7 +266,9 @@ private theorem isPure_algebraicComp_of_matrixCoefficientSubalgebra_eq_top
     (D.algebraicComp Y).IsPure 0 := by
   obtain ⟨ι, _, r, Z, i, p, hi, hp⟩ :=
     FGComoduleCat.exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top htop Y
-  exact isPure_algebraicComp_of_mono_of_epi hH i p
+  obtain ⟨s⟩ :=
+    FGComoduleCat.nonempty_retract_of_isCompletelyReducible hH.isCompletelyReducible i p
+  exact isPure_algebraicComp_of_retract s
     (isPure_algebraicComp_biproduct fun j ↦ isPure_algebraicComp_tensorPow hq hX (r j))
 
 /-- **Purity is tested on one faithful representation.** Let `G` be linearly reductive, let

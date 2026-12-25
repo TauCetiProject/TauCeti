@@ -241,9 +241,7 @@ theorem tangentMatrix_adDerivation_apply_diagonalTorusPoints
         ((Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R n) B).symm
           (diagonalTorusPoints s)) =
       Matrix.GeneralLinearGroup.diagonal fun a => SplitTorus.pointsMulEquiv s (ULift.up a) := by
-    rw [counitPointsMulEquiv_eq_pointsMulEquiv,
-      ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue, MulEquiv.apply_symm_apply,
-      pointsMulEquiv_diagonalTorusPoints]
+    rw [counitPointsMulEquiv_pointsMulEquiv_symm, pointsMulEquiv_diagonalTorusPoints]
     congr 1
     funext a
     exact diagonalTorusCoordinates_apply _ a

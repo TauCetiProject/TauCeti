@@ -59,7 +59,9 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   filtration `a ↦ monodromyFiltration N (a - c)`.
 * `Module.End.exp_smul_apply_sub_mem_monodromyFiltration`: for a nilpotent `N`, the unipotent
   endomorphism `exp (c N)` acts trivially on the graded pieces of the monodromy filtration.
-* `Module.End.monodromyFiltration_neg`: `N` and `-N` have the same monodromy filtration.
+* `Module.End.monodromyFiltration_mul_of_isUnit_of_commute`: the monodromy filtration is unchanged
+  when `N` is multiplied by a unit commuting with it, for instance by `-1`
+  (`Module.End.monodromyFiltration_neg`).
 * `Module.End.monodromyFiltration_conj`, `Module.End.monodromyFiltration_smul` and
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
@@ -223,6 +225,19 @@ theorem map_monodromyFiltration_le_of_comp_eq [AddCommMonoid W] [Module R W] {N 
   refine N'.ker_pow_inf_range_pow_le_monodromyFiltration_of_eq rfl
     ⟨?_, f y, pow_apply_of_comp_eq hf j y⟩
   rw [SetLike.mem_coe, LinearMap.mem_ker, pow_apply_of_comp_eq hf, LinearMap.mem_ker.1 hx, map_zero]
+
+/-- The monodromy filtration is unchanged when `N` is multiplied by a unit commuting with it. -/
+theorem monodromyFiltration_mul_of_isUnit_of_commute {u : Module.End R V} (hu : IsUnit u)
+    (h : Commute u N) : (u * N).monodromyFiltration = N.monodromyFiltration := by
+  have hpow (k : ℕ) := (Module.End.isUnit_iff _).1 (hu.pow k)
+  have hker (k : ℕ) : LinearMap.ker ((u * N) ^ k) = LinearMap.ker (N ^ k) := by
+    rw [h.mul_pow, mul_eq_comp, LinearMap.ker_comp_of_ker_eq_bot _
+      (LinearMap.ker_eq_bot_of_injective (hpow k).1)]
+  have hrange (k : ℕ) : LinearMap.range ((u * N) ^ k) = LinearMap.range (N ^ k) := by
+    rw [h.mul_pow, (h.pow_pow k k).eq, mul_eq_comp, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 (hpow k).2)]
+  funext a
+  simp only [monodromyFiltration_def, hker, hrange]
 
 /-- The monodromy filtration of a componentwise product of endomorphisms is the product of the
 monodromy filtrations of the factors. -/
@@ -490,9 +505,9 @@ variable [Semifield K] [AddCommMonoid V] [Module K V] (N : Module.End K V)
 @[simp]
 theorem monodromyFiltration_smul {c : K} (hc : c ≠ 0) :
     (c • N).monodromyFiltration = N.monodromyFiltration := by
-  funext a
-  simp only [monodromyFiltration_def, smul_pow, LinearMap.ker_smul _ _ (pow_ne_zero _ hc),
-    LinearMap.range_smul _ _ (pow_ne_zero _ hc)]
+  rw [Algebra.smul_def]
+  exact N.monodromyFiltration_mul_of_isUnit_of_commute ((IsUnit.mk0 c hc).map _)
+    (Algebra.commute_algebraMap_left c N)
 
 /-- An automorphism `e` rescaling `N` by a nonzero scalar, `e N e⁻¹ = c N`, preserves each step
 of the monodromy filtration. For instance a Frobenius `F` with `N F = q F N` preserves it. -/
@@ -510,14 +525,8 @@ variable [Ring R] [AddCommGroup V] [Module R V] (N : Module.End R V)
 /-- An endomorphism and its negative have the same monodromy filtration. -/
 @[simp]
 theorem monodromyFiltration_neg : (-N).monodromyFiltration = N.monodromyFiltration := by
-  have hpow (k : ℕ) : (-N) ^ k = N ^ k ∨ (-N) ^ k = -N ^ k :=
-    (Nat.even_or_odd k).imp (·.neg_pow N) (·.neg_pow N)
-  have hker (k : ℕ) : LinearMap.ker ((-N) ^ k) = LinearMap.ker (N ^ k) := by
-    rcases hpow k with h | h <;> simp [h]
-  have hrange (k : ℕ) : LinearMap.range ((-N) ^ k) = LinearMap.range (N ^ k) := by
-    rcases hpow k with h | h <;> simp [h]
-  funext a
-  simp only [monodromyFiltration_def, hker, hrange]
+  simpa using N.monodromyFiltration_mul_of_isUnit_of_commute isUnit_one.neg
+    (Commute.neg_one_left N)
 
 end Neg
 
