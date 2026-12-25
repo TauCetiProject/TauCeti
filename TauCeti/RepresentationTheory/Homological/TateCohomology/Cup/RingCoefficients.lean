@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedComm
 public import TauCeti.RepresentationTheory.Rep.Trivial
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
 
 /-!
 # The Tate cohomology ring of an algebra with trivial action
@@ -26,6 +27,10 @@ and multiplication of `R` is unital and associative. For commutative `R` it is g
 (`TauCeti.TateCohomology.cupMul_comm`); in particular, when moreover `2` is a unit of `R`, a class
 of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 
+An isomorphism `e : G ≃* H` of finite groups, paired with the identity of `R`, induces maps
+`Ĥʳ(G, R) → Ĥʳ(H, R)` which preserve the unit and the products
+(`TauCeti.TateCohomology.map_trivialOne`, `TauCeti.TateCohomology.map_cupMul`).
+
 ## Main definitions
 
 * `TauCeti.TateCohomology.cupMul`: the product `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)`.
@@ -39,6 +44,7 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
   `x y = (-1)^(p q) y x`.
 * `TauCeti.TateCohomology.cupMul_self_eq_zero`: if `2` is a unit of `R`, then `x x = 0` for `x`
   of odd degree.
+* `TauCeti.TateCohomology.map_cupMul`: the product is natural along isomorphisms of groups.
 
 ## References
 
@@ -111,6 +117,39 @@ theorem cupMul_assoc {p q s r₁ r₂ r : ℤ} (h₁ : p + q = r₁) (h₂ : q +
   rw [cupMul_apply, cupMul_apply, cup_map_left, ← ModuleCat.comp_apply, ← Functor.map_comp,
     Rep.whiskerRight_trivialMul_trivialMul, Functor.map_comp, ModuleCat.comp_apply, cup_assoc,
     Functor.map_comp, ModuleCat.comp_apply, ← cup_map_right, cupMul_apply, cupMul_apply]
+
+section ChangeOfGroup
+
+variable {H : Type u} [Group H] [Fintype H]
+
+/-- An isomorphism of finite groups, paired with the identity of `R`, preserves the unit
+`1 ∈ Ĥ⁰`. -/
+@[simp]
+theorem map_trivialOne (e : G ≃* H) :
+    TateCohomology.map e (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes 0
+      (trivialOne R) = trivialOne R := by
+  rw [trivialOne_def, trivialOne_def, H0π_comp_map_apply]
+  refine congrArg (H0π _) (Subtype.ext ((mapInvariants_apply_coe _ _ _).trans ?_))
+  exact LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap
+    (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H))) (1 : R)
+
+/-- **`cupMul` is natural along isomorphisms of finite groups**: an isomorphism `e : G ≃* H`,
+paired with the identity of `R`, carries `x y` to the product of the images of `x` and `y`. -/
+@[simp]
+theorem map_cupMul (e : G ≃* H) {p q r : ℤ} (h : p + q = r)
+    (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
+    TateCohomology.map e (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r
+        (cupMul R p q r h x y) =
+      cupMul R p q r h
+        (TateCohomology.map e (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes p x)
+        (TateCohomology.map e
+          (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes q y) := by
+  have hR := Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)
+  rw [cupMul_apply, cupMul_apply, ← map_cup_toRes hR hR, ← ModuleCat.comp_apply,
+    ← ModuleCat.comp_apply, tateCohomologyFunctor_map_comp_map_toRes (hR.tensor hR) hR
+      (Rep.trivialMul k G R) (Rep.trivialMul k H R) (TensorProduct.ext' fun a b ↦ by simp)]
+
+end ChangeOfGroup
 
 section CommRing
 

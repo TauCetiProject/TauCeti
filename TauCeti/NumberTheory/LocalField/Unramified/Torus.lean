@@ -53,15 +53,6 @@ namespace UnramifiedSplittingField
 
 variable (L : T.UnramifiedSplittingField)
 
-instance finite : Module.Finite k L.field.val := by
-  rw [← FiniteUnramifiedSubextension.unramifiedExtension_finrank k (AlgebraicClosure k) L.field]
-  infer_instance
-
-theorem le_maximalUnramifiedExtension :
-    L.field.val ≤ maximalUnramifiedExtension k (AlgebraicClosure k) := by
-  rw [← FiniteUnramifiedSubextension.unramifiedExtension_finrank k (AlgebraicClosure k) L.field]
-  exact unramifiedExtension_le_maximalUnramifiedExtension k (AlgebraicClosure k) _
-
 /-- A finite unramified splitting field witnesses unramifiedness. -/
 theorem isUnramified (L : T.UnramifiedSplittingField) : T.IsUnramified :=
   ⟨L⟩
@@ -93,16 +84,10 @@ theorem isUnramified_iff :
       splitTorusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) T.obj) := by
   constructor
   · rintro ⟨L⟩
-    exact ⟨L.field.val, inferInstance, L.le_maximalUnramifiedExtension, L.split⟩
+    exact ⟨L.field.val, inferInstance, L.field.le_maximalUnramifiedExtension, L.split⟩
   · rintro ⟨L, hL, hle, hs⟩
-    let _ := finiteIntermediateFieldValuativeRel k (AlgebraicClosure k) L
-    let _ := finiteIntermediateFieldTopology k (AlgebraicClosure k) L
-    have := finiteIntermediateField_isNonarchimedeanLocalField k (AlgebraicClosure k) L
-    have := finiteIntermediateField_valuativeExtension k (AlgebraicClosure k) L
-    have := L.le_maximalUnramifiedExtension_iff.mp hle
-    have hun : IsFiniteUnramifiedSubextension k (AlgebraicClosure k) L :=
-      (isFiniteUnramifiedSubextension_iff_exists_eq_unramifiedExtension k _ _).mpr
-        ⟨⟨Module.finrank k L, Module.finrank_pos⟩, L.eq_unramifiedExtension_finrank⟩
+    have hun := (isFiniteUnramifiedSubextension_iff_le_maximalUnramifiedExtension
+      k (AlgebraicClosure k) L).mpr ⟨hL, hle⟩
     exact (⟨⟨L, hun⟩, hs⟩ : T.UnramifiedSplittingField).isUnramified
 
 /-- A split torus is unramified. -/

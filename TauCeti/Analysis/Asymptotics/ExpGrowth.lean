@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 
 /-!
 # Exponential growth: products with an exactly growing factor, and growth along `k * n`
@@ -228,9 +229,7 @@ private theorem le_log_div_eventually_of_le_exp_mul
           exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hgap, hcoef]))
       _ ≤ ENNReal.ofReal (Real.exp (-|K|)) * (ENNReal.ofReal (Real.exp |K|) * f t) := by
           grw [hnet, natFloor_le_exp_abs_mul hf ht.le]
-      _ = f t := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
-            neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one, one_mul]
+      _ = f t := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
   apply (EReal.le_div_iff_mul_le (EReal.coe_pos.2 ht) (EReal.coe_ne_top t)).2
   simpa only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, EReal.coe_mul,
     mul_comm (c : EReal)] using ENNReal.log_monotone hexp

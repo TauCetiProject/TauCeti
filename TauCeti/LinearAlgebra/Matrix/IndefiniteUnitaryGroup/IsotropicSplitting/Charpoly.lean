@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Radical
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical.Charpoly
 
 /-!
 # Characteristic polynomials on the stabiliser of an isotropic frame
@@ -17,10 +19,10 @@ keeps the isotropic subspace `W` spanned by the columns of `k`.
 
 * If `p` is nonempty, `W` is a nonzero isotropic subspace, so the characteristic polynomial of `g`
   is not irreducible.
-* If moreover `g` lies in the unitary group of `A`, then `g` also keeps the orthogonal `W^⊥` of
-  `W`, the kernel of `kᴴ A`. For a unipotent element `u = n(c, b)`, `u - 1` maps every vector
-  into `W^⊥` and maps `W^⊥` into `W`, and `u` fixes `W` pointwise, so `g n(c, b)` and `g` have
-  the same characteristic polynomial.
+* If moreover `g` lies in the unitary group of `A`, then for a unipotent element `n(c, b)`, which
+  lies in the unipotent radical of `k`
+  (`TauCeti.IsotropicSplitting.mem_unipotentRadical_iff_exists_unipotent`), `g n(c, b)` and `g`
+  have the same characteristic polynomial (`Matrix.charpoly_mul_eq_of_mem_unipotentRadical`).
 
 ## Main results
 
@@ -70,44 +72,22 @@ theorem not_irreducible_charpoly [Nonempty p] {g : Matrix n n K} {a : Matrix p p
   · rintro _ ⟨x, rfl⟩
     exact ⟨a *ᵥ x, by simp [mulVec_mulVec, hk]⟩
 
-/-- The unipotent element `n(c, b)` moves a vector `x` with `kᴴ A x = 0` by `k (cᴴ A₀ w)`, where
-`w` is the core coordinate of `x`. -/
-private theorem unipotent_mulVec_sub [Invertible (2 : K)] {j : Kˣ} (hj : star (j : K) = -j)
-    (c : Matrix n₀ p K) (b : Matrix p p K) {x : n → K} (hx : D.lCoord *ᵥ x = 0) :
-    ((D.unipotent hj c b : GL n K) : Matrix n n K) *ᵥ x - x =
-      D.k *ᵥ ((cᴴ * A₀ * D.ιCoord) *ᵥ x) := by
-  simp only [val_unipotent, sub_mulVec, add_mulVec, one_mulVec, ← mulVec_mulVec, hx,
-    mulVec_zero, Matrix.mul_assoc]
-  abel
-
 /-- **A unipotent element does not change the characteristic polynomial on the stabiliser of an
 isotropic frame.** For `g` in the unitary group of `A` with `g k = k a`, and a unipotent element
-`n(c, b)` of the splitting, `g n(c, b)` and `g` have the same characteristic polynomial. -/
+`n(c, b)` of the splitting, `g n(c, b)` and `g` have the same characteristic polynomial: the case
+of `Matrix.charpoly_mul_eq_of_mem_unipotentRadical` for the radical of the frame `k`. -/
 theorem charpoly_mul_unipotent [Invertible (2 : K)] {j : Kˣ} (hj : star (j : K) = -j)
     (g : unitaryGroupOf A) {a : Matrix p p K}
     (hk : ((g : GL n K) : Matrix n n K) * D.k = D.k * a) (c : Matrix n₀ p K) (b : Matrix p p K) :
     (((g : GL n K) : Matrix n n K) * ((D.unipotent hj c b : GL n K) : Matrix n n K)).charpoly =
       ((g : GL n K) : Matrix n n K).charpoly := by
-  -- `a` is a unit `t`, and `kᴴ A` is moved by `g` to `(t⁻¹)ᴴ kᴴ A` and fixed by `n(c, b)`.
-  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hk
-  have hlg := D.lCoord_mul_of_mul_k g t hk
-  have hul := D.lCoord_mul_of_mul_k (D.unipotent hj c b) 1 (by simp)
-  simp only [Units.val_one, inv_one, conjTranspose_one, Matrix.one_mul] at hul
-  set G := ((g : GL n K) : Matrix n n K)
-  set U := ((D.unipotent hj c b : GL n K) : Matrix n n K)
-  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin G, mulVecLin_mul]
-  refine LinearMap.charpoly_comp_eq_charpoly (W := LinearMap.range D.k.mulVecLin)
-    (W' := LinearMap.ker D.lCoord.mulVecLin) ?_ ?_ ?_ ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨(t : Matrix p p K) *ᵥ x, by simp [G, mulVec_mulVec, hk]⟩
-  · intro x hx
-    simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_comap, mulVecLin_apply] at hx ⊢
-    rw [mulVec_mulVec, hlg, ← mulVec_mulVec, hx, mulVec_zero]
-  · intro x
-    simp [mulVec_sub, mulVec_mulVec, hul]
-  · intro x hx
-    exact ⟨_, (D.unipotent_mulVec_sub hj c b hx).symm⟩
-  · rintro _ ⟨x, rfl⟩
-    simp [U, mulVec_mulVec]
+  rw [charpoly_mul_comm]
+  refine charpoly_mul_eq_of_mem_unipotentRadical
+    ((isUnit_iff_isUnit_det _).1 D.isUnit)
+    ((D.mem_unipotentRadical_iff_exists_unipotent hj).2 ⟨c, b, rfl⟩) g.property fun v hv ↦ ?_
+  -- `g k = k a`, so `g` keeps the span of the columns of `k`.
+  rw [← range_mulVecLin] at hv ⊢
+  obtain ⟨x, rfl⟩ := hv
+  exact ⟨a *ᵥ x, by simp [mulVec_mulVec, hk]⟩
 
 end TauCeti.IsotropicSplitting
