@@ -402,6 +402,15 @@ theorem orbitProj_surjective [Nonempty E] :
   induction x using Quotient.inductionOn with
   | h a => exact ⟨mk G (Classical.arbitrary E) a, rfl⟩
 
+/-- When `E` has at most one point, a class `⟦e, a⟧` is determined by the orbit of its label. -/
+theorem orbitProj_injective [Subsingleton E] :
+    Function.Injective (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) := by
+  intro x y h
+  induction x using ind with | h e a
+  induction y using ind with | h e' a'
+  obtain ⟨g, hg⟩ := Quotient.exact h
+  exact mk_eq_mk_iff.2 ⟨g, Subsingleton.elim _ _, hg⟩
+
 /-- The class map `(e, a) ↦ ⟦e, a⟧` onto the balanced product is continuous. -/
 theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
     Continuous fun p : E × A ↦ mk G p.1 p.2 :=

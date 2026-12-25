@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 
 /-!
 # Orbitwise decomposition of balanced products
@@ -16,10 +16,17 @@ disjoint union of `E ×_G o.orbit`, indexed by the label orbits `o`. This holds 
 for discrete labels. The comparison includes each orbit's labels into `A` and keeps the point
 of `E` fixed. It commutes with every invariant projection
 from `E`, so it decomposes associated covering spaces over their base, not just their total
-spaces. Neither freeness, transitivity, nor continuity of the actions is needed.
+spaces. This decomposition needs neither freeness, transitivity, nor continuity of the actions.
 
 The algebraic construction uses Mathlib's `MulAction.selfEquivSigmaOrbits'` and Tau Ceti's
 `MulAction.orbitRelQuotientSigmaEquiv` and `MulAction.orbitRelQuotientCongr`.
+
+If the labels are discrete and `G` acts on `E` by homeomorphisms, each orbit can be
+replaced by one label `a` and its stabilizer `G_a`: the map `G_a\E → E ×_G A`, `[e] ↦ [e, a]`, is
+an open embedding onto the classes with label in the orbit of `a`
+(`TauCeti.BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap`), and a family
+`a_i` with one label in each orbit gives a homeomorphism `⊔_i G_{a_i}\E ≃ E ×_G A`
+(`TauCeti.BalancedProduct.stabilizerHomeomorph`).
 -/
 
 public section
@@ -176,5 +183,89 @@ theorem proj_orbitHomeomorph [TopologicalSpace E] [TopologicalSpace A]
     proj A hq (orbitHomeomorph hopen ⟨o, z⟩) = proj o.orbit hq z := by
   rw [orbitHomeomorph_apply]
   exact proj_mapRight hq _ _ z
+
+/-! ### One label in each orbit -/
+
+/-- The classes `[e, a]` with fixed label `a` are the classes lying over the orbit of `a`. -/
+theorem range_orbitRelQuotientStabilizerMap (a : A) :
+    Set.range (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) =
+      orbitProj ⁻¹' {Quotient.mk (MulAction.orbitRel G A) a} := by
+  ext z
+  induction z using ind with
+  | h e b =>
+    rw [Set.mem_preimage, orbitProj_mk, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨x, h⟩
+      induction x using Quotient.inductionOn with
+      | h e' =>
+        rw [TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk] at h
+        simpa using congrArg orbitProj h.symm
+    · intro h
+      obtain ⟨g, rfl⟩ := Quotient.exact h
+      exact ⟨Quotient.mk'' (g⁻¹ • e),
+        (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk _ _).trans (mk_smul_right g e a).symm⟩
+
+section Stabilizer
+
+variable [TopologicalSpace E] [TopologicalSpace A] [DiscreteTopology A] [ContinuousConstSMul G E]
+
+/-- **Classes with a fixed label.** For discrete labels, `[e] ↦ [e, a]` is an open embedding of the
+orbit space of the stabilizer of `a` into the balanced product. -/
+theorem isOpenEmbedding_orbitRelQuotientStabilizerMap (a : A) :
+    IsOpenEmbedding (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) := by
+  have : ContinuousConstSMul G A := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  -- On representatives the map is `e ↦ [e, a]`, the open map `e ↦ (e, a)` followed by a projection.
+  have hcomp : TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a ∘
+      Quotient.mk (MulAction.orbitRel (MulAction.stabilizer G a) E) = fun e ↦ mk G e a :=
+    funext (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk a)
+  have hopen : IsOpenMap fun e : E ↦ (e, a) := fun U hU ↦ by
+    simpa [Set.prod_singleton] using hU.prod (isOpen_discrete {a})
+  refine .of_continuous_injective_isOpenMap (isQuotientMap_quotient_mk'.continuous_iff.2 ?_)
+    (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective a)
+    (IsOpenMap.of_comp continuous_quot_mk Quot.mk_surjective ?_)
+  · exact hcomp ▸ continuous_mk.comp (.prodMk_left a)
+  · exact hcomp ▸ isOpenMap_quotient_mk'_mul.comp hopen
+
+/-- **The decomposition of a balanced product by stabilizers.** For discrete labels and a family of
+labels `a i`, one in each orbit, the map `[e] ↦ [e, a i]` is a homeomorphism from the disjoint union
+of the orbit spaces of the stabilizers of the `a i` onto the balanced product. -/
+noncomputable def stabilizerHomeomorph {ι : Type*} (a : ι → A)
+    (ha : Function.Bijective fun i ↦ Quotient.mk (MulAction.orbitRel G A) (a i)) :
+    (Σ i, MulAction.orbitRel.Quotient (MulAction.stabilizer G (a i)) E) ≃ₜ BalancedProduct G E A :=
+  Equiv.toHomeomorphOfContinuousOpen
+    (.ofBijective (fun x ↦ TauCeti.MulAction.orbitRelQuotientStabilizerMap (a x.1) x.2) <| by
+      have hproj (i) (x : MulAction.orbitRel.Quotient (MulAction.stabilizer G (a i)) E) :
+          orbitProj (TauCeti.MulAction.orbitRelQuotientStabilizerMap (a i) x) =
+            Quotient.mk (MulAction.orbitRel G A) (a i) :=
+        (range_orbitRelQuotientStabilizerMap (a i)).le ⟨x, rfl⟩
+      constructor
+      · rintro ⟨i, x⟩ ⟨j, y⟩ h
+        obtain rfl : i = j :=
+          ha.1 ((hproj i x).symm.trans ((congrArg orbitProj h).trans (hproj j y)))
+        exact congrArg _ (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective _ h)
+      · intro z
+        obtain ⟨i, hi⟩ := ha.2 (orbitProj z)
+        obtain ⟨x, hx⟩ := (range_orbitRelQuotientStabilizerMap (a i)).ge hi.symm
+        exact ⟨⟨i, x⟩, hx⟩)
+    (continuous_sigma fun i ↦ (isOpenEmbedding_orbitRelQuotientStabilizerMap (a i)).continuous)
+    (isOpenMap_sigma.2 fun i ↦ (isOpenEmbedding_orbitRelQuotientStabilizerMap (a i)).isOpenMap)
+
+/-- On the summand of `i` the decomposition attaches the label `a i`. -/
+theorem stabilizerHomeomorph_apply {ι : Type*} (a : ι → A)
+    (ha : Function.Bijective fun i ↦ Quotient.mk (MulAction.orbitRel G A) (a i)) (i : ι)
+    (x : MulAction.orbitRel.Quotient (MulAction.stabilizer G (a i)) E) :
+    stabilizerHomeomorph a ha ⟨i, x⟩ =
+      TauCeti.MulAction.orbitRelQuotientStabilizerMap (a i) x :=
+  (rfl)
+
+/-- On representatives, the decomposition sends the class of `e` in the summand of `i` to
+`[e, a i]`. -/
+@[simp]
+theorem stabilizerHomeomorph_mk {ι : Type*} (a : ι → A)
+    (ha : Function.Bijective fun i ↦ Quotient.mk (MulAction.orbitRel G A) (a i)) (i : ι) (e : E) :
+    stabilizerHomeomorph a ha ⟨i, Quotient.mk _ e⟩ = mk G e (a i) :=
+  TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk (a i) e
+
+end Stabilizer
 
 end TauCeti.BalancedProduct

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import Mathlib.Topology.Algebra.ProperAction.Basic
 
 /-!
 # Topological orbit-stabilizer for transitive actions
@@ -25,6 +26,12 @@ continuously on a Hausdorff Baire space, for instance a locally compact one: by 
 theorem for group actions (`isOpenMap_smul_of_sigmaCompact`) the orbit map is open, and so is the
 map it induces on the quotient. Then the orbit map `g ↦ g • b` is an open quotient map.
 
+A set `X` with an action of a topological group `G` and no given topology carries the *orbit
+topology* `TauCeti.orbitTopology G X`, the finest topology for which all orbit maps `g ↦ g • x` are
+continuous. The orbit maps are then also open and the action is continuous. When the action is
+transitive this is the quotient topology of `G ⧸ stabilizer G x`, for every `x`, and it is the only
+topology on `X` for which some orbit map is a quotient map.
+
 ## Main results
 
 * `TauCeti.continuous_quotientStabilizerEquiv` proves continuity of the algebraic
@@ -39,6 +46,15 @@ map it induces on the quotient. Then the orbit map `g ↦ g • b` is an open qu
   group acting continuously on a Hausdorff Baire space, with the same laws.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
+* `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
+* `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
+  quotient maps onto `X` with the orbit topology.
+* `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
+  is the orbit topology.
+* `TauCeti.continuousSMul_orbitTopology`: a topological group acts continuously for the orbit
+  topology.
+* `TauCeti.t2Space_orbitTopology`: for a transitive action the orbit topology is Hausdorff when
+  the stabilizer of a point is closed.
 
 ## References
 
@@ -149,5 +165,98 @@ theorem isOpenQuotientMap_smul_of_sigmaCompact (b : X) :
     isOpenMap_smul_of_sigmaCompact b⟩
 
 end SigmaCompact
+
+/-! ### The orbit topology -/
+
+section OrbitTopology
+
+open Topology
+
+variable (G X : Type*) [Group G] [TopologicalSpace G] [MulAction G X]
+
+/-- The **orbit topology** on a set `X` with an action of a topological group `G`: the finest
+topology for which the orbit maps `g ↦ g • x` are continuous. For a transitive action it is the
+quotient topology along any one orbit map (`TauCeti.isOpenQuotientMap_smul_orbitTopology`). -/
+@[instance_reducible]
+def orbitTopology : TopologicalSpace X :=
+  ⨆ x : X, .coinduced (fun g : G ↦ g • x) inferInstance
+
+variable {G X}
+
+/-- A set is open for the orbit topology exactly when its preimage under each orbit map is open. -/
+theorem isOpen_orbitTopology_iff {s : Set X} :
+    IsOpen[orbitTopology G X] s ↔ ∀ x : X, IsOpen ((fun g : G ↦ g • x) ⁻¹' s) := by
+  rw [orbitTopology, isOpen_iSup_iff]
+  exact forall_congr' fun x ↦ isOpen_coinduced
+
+/-- A map out of `X` with the orbit topology is continuous exactly when its composite with each
+orbit map is. -/
+theorem continuous_orbitTopology_iff {Y : Type*} [TopologicalSpace Y] {f : X → Y} :
+    Continuous[orbitTopology G X, _] f ↔ ∀ x : X, Continuous fun g : G ↦ f (g • x) := by
+  rw [orbitTopology, continuous_iSup_dom]
+  exact forall_congr' fun x ↦ continuous_coinduced_dom
+
+/-- The orbit maps are continuous for the orbit topology. -/
+theorem continuous_smul_orbitTopology (x : X) :
+    Continuous[_, orbitTopology G X] fun g : G ↦ g • x :=
+  continuous_iff_coinduced_le.2 (le_iSup (fun x : X ↦
+    TopologicalSpace.coinduced (fun g : G ↦ g • x) inferInstance) x)
+
+/-- The orbit maps are open for the orbit topology. -/
+theorem isOpenMap_smul_orbitTopology [SeparatelyContinuousMul G] (x : X) :
+    @IsOpenMap G X _ (orbitTopology G X) fun g : G ↦ g • x := by
+  intro U hU
+  refine isOpen_orbitTopology_iff.2 fun y ↦ ?_
+  -- The preimage of `U • x` under the orbit map of `y` is a union of right translates of `U`.
+  have h : (fun g : G ↦ g • y) ⁻¹' ((fun g : G ↦ g • x) '' U) =
+      ⋃ k : {k : G // k • x = y}, (· * (k : G)) ⁻¹' U := by
+    ext g
+    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, Subtype.exists, exists_prop]
+    constructor
+    · rintro ⟨u, hu, hux⟩
+      exact ⟨g⁻¹ * u, by rw [mul_smul, hux, inv_smul_smul], by rwa [mul_inv_cancel_left]⟩
+    · rintro ⟨k, rfl, hk⟩
+      exact ⟨g * k, hk, mul_smul g k x⟩
+  rw [h]
+  exact isOpen_iUnion fun k ↦ hU.preimage (continuous_mul_const (k : G))
+
+/-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
+theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]
+    (x : X) : @IsOpenQuotientMap G X _ (orbitTopology G X) fun g : G ↦ g • x :=
+  let _ := orbitTopology G X
+  ⟨exists_smul_eq G x, continuous_smul_orbitTopology x, isOpenMap_smul_orbitTopology x⟩
+
+/-- A topology for which one orbit map is a quotient map is the orbit topology. -/
+theorem _root_.Topology.IsQuotientMap.eq_orbitTopology [SeparatelyContinuousMul G]
+    [t : TopologicalSpace X] {x : X} (hx : IsQuotientMap fun g : G ↦ g • x) :
+    t = orbitTopology G X := by
+  have : IsPretransitive G X := (isPretransitive_iff_base x).2 hx.surjective
+  rw [hx.eq_coinduced]
+  let _ := orbitTopology G X
+  exact (isOpenQuotientMap_smul_orbitTopology x).isQuotientMap.eq_coinduced.symm
+
+/-- A topological group acts continuously for the orbit topology. -/
+theorem continuousSMul_orbitTopology [ContinuousMul G] :
+    @ContinuousSMul G X _ _ (orbitTopology G X) := by
+  let _ := orbitTopology G X
+  refine ⟨continuous_iff_continuousAt.2 fun ⟨g, x⟩ ↦ ?_⟩
+  -- Near `(g, x)` the action is the image of the multiplication under the open map `id × (· • x)`.
+  have h : 𝓝 (g, x) ≤ Filter.map (Prod.map id fun k : G ↦ k • x) (𝓝 (g, 1)) := by
+    simpa using (IsOpenMap.id.prodMap (isOpenMap_smul_orbitTopology x)).nhds_le (g, (1 : G))
+  refine Filter.Tendsto.mono_left (Filter.tendsto_map'_iff.2 ?_) h
+  have hc : Continuous fun p : G × G ↦ (p.1 * p.2) • x :=
+    (continuous_smul_orbitTopology x).comp continuous_mul
+  simpa [Function.comp_def, mul_smul] using hc.tendsto (g, 1)
+
+/-- For a transitive action the orbit topology is Hausdorff when the stabilizer of some point is
+closed. -/
+theorem t2Space_orbitTopology [IsTopologicalGroup G] [IsPretransitive G X] (x : X)
+    (hx : IsClosed (stabilizer G x : Set G)) : @T2Space X (orbitTopology G X) := by
+  let _ := orbitTopology G X
+  exact ((isOpenQuotientMap_smul_orbitTopology x).isQuotientMap.quotientGroupHomeomorph
+    (H := stabilizer G x) fun a b ↦ by
+      rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]).t2Space
+
+end OrbitTopology
 
 end TauCeti
