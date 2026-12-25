@@ -48,6 +48,10 @@ ideal `(p)` of `ℤ`. For prime `p` the map to the completion is semilinear alon
 * `TauCeti.tateModuleLevelδ_eq`: if `g y = x` and `f z = pⁿ y`, the class of `x` goes to the class
   of `z`.
 * `TauCeti.tateModuleLevelδ_transition`: multiplication by `p` on torsion corresponds to reduction.
+* `TauCeti.surjective_tateModuleLevelδ`, `TauCeti.surjective_tateModuleδ`: when multiplication
+  by `p` is surjective on `M₂`, each level map and the map to the completion are surjective.
+* `TauCeti.exact_levelMap_tateModuleLevelδ`: the kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁`
+  is the image of `M₂[pⁿ]`.
 * `TauCeti.bijective_tateModuleLevelδ`: each level map is bijective when multiplication by `p` is
   bijective on `M₂`.
 * `TauCeti.tateModuleδ_smul`: for prime `p`, the map to the completion sends `a • x` to
@@ -62,6 +66,12 @@ open scoped Pointwise TensorProduct
 
 namespace TauCeti
 
+/-- `(p)ⁿ N = pⁿ N` for a natural number `p` and a submodule `N`: the identification of the
+levels of the `p`-adic filtration with the submodules `pⁿ N`. -/
+theorem ideal_span_natCast_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (p n : ℕ) (N : Submodule R M) : Ideal.span {(p : R)} ^ n • N = ((p ^ n : ℕ) : R) • N := by
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, Nat.cast_pow]
+
 section Level
 
 variable (p : ℕ) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
@@ -72,18 +82,15 @@ with the target written as the `n`-th level of the `p`-adic completion of `M₁`
 def tateModuleLevelδ (n : ℕ) :
     TateModuleLevel p M₃ n →+ M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁) :=
   -- `(p)ⁿ M₁ = pⁿ M₁`
-  (Submodule.quotEquivOfEq _ _ (by
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-        Nat.cast_pow])).toAddMonoidHom.comp
+  (Submodule.quotEquivOfEq _ _ (ideal_span_natCast_pow_smul p n ⊤).symm).toAddMonoidHom.comp
     (torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg).toAddMonoidHom
 
 /-- The level map is the connecting map `TauCeti.torsionByδ` for `pⁿ`, followed by the
 identification of `M₁ ⧸ pⁿM₁` with `M₁ ⧸ (p)ⁿM₁`. -/
 theorem coe_tateModuleLevelδ (n : ℕ) :
     ⇑(tateModuleLevelδ p hfg hf hg n) =
-      Submodule.quotEquivOfEq _ _ ((Submodule.ideal_span_singleton_smul _ _).symm.trans
-        (congrArg (· • ⊤) ((congrArg (fun r : ℤ ↦ Ideal.span {r}) (Nat.cast_pow p n)).trans
-          (Ideal.span_singleton_pow _ n).symm))) ∘ torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg := by
+      Submodule.quotEquivOfEq _ _ (ideal_span_natCast_pow_smul p n ⊤).symm ∘
+        torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg := by
   simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe,
     LinearEquiv.coe_toLinearMap]
 
@@ -110,18 +117,37 @@ theorem tateModuleLevelδ_transition (n : ℕ) (x : TateModuleLevel p M₃ (n + 
     tateModuleLevelδ_eq p hfg hf hg _ (by simp [hy]) hz']
   simp [factorPow]
 
+/-- When multiplication by `p` is surjective on `M₂`, each level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁` is
+surjective. -/
+theorem surjective_tateModuleLevelδ (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) (n : ℕ) :
+    Surjective (tateModuleLevelδ p hfg hf hg n) := by
+  have hn : Surjective fun x : M₂ ↦ ((p ^ n : ℕ) : ℤ) • x := by
+    rw [Nat.cast_pow, ← smul_iterate]
+    exact hp.iterate n
+  -- the level map is `torsionByδ`, which is surjective, followed by an isomorphism
+  rw [coe_tateModuleLevelδ]
+  exact (LinearEquiv.surjective _).comp (surjective_torsionByδ hfg hf hg hn)
+
+/-- **Exactness at `M₃[pⁿ]`.** The kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁` is the image
+of `M₂[pⁿ]`: this is `TauCeti.exact_torsionByMap_torsionByδ`. -/
+theorem exact_levelMap_tateModuleLevelδ (n : ℕ) :
+    Exact (TateModule.levelMap (p := p) g.toAddMonoidHom n) (tateModuleLevelδ p hfg hf hg n) := by
+  -- the level map is `torsionByδ` followed by an isomorphism, and `levelMap` is `torsionByMap`
+  rw [coe_tateModuleLevelδ, TateModule.coe_levelMap_eq_torsionByMap]
+  exact (exact_torsionByMap_torsionByδ hfg hf hg).comp_injective _ (LinearEquiv.injective _)
+    (map_zero _)
+
 /-- When multiplication by `p` is bijective on `M₂`, each level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁` is
 bijective. -/
 theorem bijective_tateModuleLevelδ (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x) (n : ℕ) :
     Bijective (tateModuleLevelδ p hfg hf hg n) := by
-  have hn : Bijective fun x : M₂ ↦ ((p ^ n : ℕ) : ℤ) • x := by
+  refine ⟨?_, surjective_tateModuleLevelδ p hfg hf hg hp.2 n⟩
+  have hn : Injective fun x : M₂ ↦ ((p ^ n : ℕ) : ℤ) • x := by
     rw [Nat.cast_pow, ← smul_iterate]
-    exact hp.iterate n
-  -- the connecting map is the connecting isomorphism `torsionByδEquiv`
-  have he : ⇑(torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg) = torsionByδEquiv _ hfg hf hg hn :=
-    funext fun x ↦ (torsionByδEquiv_apply hfg hf hg hn x).symm
-  simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe, he]
-  exact (LinearEquiv.bijective _).comp (LinearEquiv.bijective _)
+    exact hp.1.iterate n
+  -- the level map is `torsionByδ`, which is injective, followed by an isomorphism
+  rw [coe_tateModuleLevelδ]
+  exact (LinearEquiv.injective _).comp (injective_torsionByδ hfg hf hg hn)
 
 /-- The map from the `p`-adic Tate module of `M₃` to the `p`-adic completion of `M₁`, assembled
 from the level maps. -/
@@ -143,18 +169,48 @@ theorem tateModuleδ_apply_val (x : TateModule p M₃) (n : ℕ) :
   -- `AdicCompletion.eval_lift_apply`, through the definition by `AdicCompletion.lift`
   (rfl)
 
+/-- **Surjectivity onto the completion.** If multiplication by `p` is surjective on `M₂`, every
+element of the `p`-adic completion of `M₁` comes from the Tate module of `M₃`. -/
+theorem surjective_tateModuleδ (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
+    Surjective (tateModuleδ p hfg hf hg) := by
+  intro c
+  have hsurj := surjective_tateModuleLevelδ p hfg hf hg hp
+  -- A point of level `n` over `c` lifts to a point of level `n + 1` over `c`: correct any
+  -- preimage of `c` by the image of a `p`-th root of the defect, which lies in `M₂[pⁿ⁺¹]`.
+  have step (n : ℕ) (x : TateModuleLevel p M₃ n) (hx : tateModuleLevelδ p hfg hf hg n x = c.val n) :
+      ∃ x', tateModuleLevelδ p hfg hf hg (n + 1) x' = c.val (n + 1) ∧
+        tateModuleTransition p M₃ n x' = x := by
+    obtain ⟨x', hx'⟩ := hsurj (n + 1) (c.val (n + 1))
+    obtain ⟨y, hy⟩ := (exact_levelMap_tateModuleLevelδ p hfg hf hg n
+      (tateModuleTransition p M₃ n x' - x)).1 <| by
+        rw [map_sub, tateModuleLevelδ_transition, hx', hx, c.property n.le_succ, sub_self]
+    obtain ⟨y', hy'⟩ := hp y
+    have hy'' : p • y' = (y : M₂) := by rwa [← natCast_zsmul]
+    let z : TateModuleLevel p M₂ (n + 1) := ⟨y', AddSubgroup.torsionBy.nsmul_iff.mpr <| by
+      rw [pow_succ', mul_nsmul, hy'']
+      simpa using congrArg Subtype.val (AddSubgroup.torsionBy.nsmul y)⟩
+    refine ⟨x' - TateModule.levelMap g.toAddMonoidHom (n + 1) z, ?_, ?_⟩
+    · rw [map_sub, hx', (exact_levelMap_tateModuleLevelδ p hfg hf hg (n + 1) _).2 ⟨z, rfl⟩,
+        sub_zero]
+    · rw [map_sub, ← TateModule.levelMap_tateModuleTransition,
+        show tateModuleTransition p M₂ n z = y from
+          Subtype.ext ((tateModuleTransition_apply p M₂ n z).trans hy''), hy, sub_sub_cancel]
+  choose step hstep using step
+  obtain ⟨x₀, hx₀⟩ := hsurj 0 (c.val 0)
+  -- Starting from a preimage at level `0`, lift one level at a time.
+  let s (n : ℕ) : {x : TateModuleLevel p M₃ n // tateModuleLevelδ p hfg hf hg n x = c.val n} :=
+    Nat.rec ⟨x₀, hx₀⟩ (fun n s ↦ ⟨step n s.val s.property, (hstep n s.val s.property).1⟩) n
+  exact ⟨TateModule.mk (fun n ↦ (s n).val) fun n ↦ (hstep n (s n).val (s n).property).2,
+    AdicCompletion.ext fun n ↦ by
+      rw [tateModuleδ_apply_val, TateModule.proj_mk]; exact (s n).property⟩
+
 /-- When multiplication by `p` is bijective on `M₂`, the map from the Tate module of `M₃` to the
 `p`-adic completion of `M₁` is bijective. -/
 theorem bijective_tateModuleδ (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x) :
     Bijective (tateModuleδ p hfg hf hg) := by
   have hb := bijective_tateModuleLevelδ p hfg hf hg hp
-  refine ⟨fun x y hxy ↦ TateModule.ext fun n ↦ (hb n).1 ?_, fun c ↦ ?_⟩
-  · simpa using congrArg (fun z : AdicCompletion _ M₁ ↦ z.val n) hxy
-  · choose u hu using fun n ↦ (hb n).2 (c.val n)
-    refine ⟨TateModule.mk u fun n ↦ (hb n).1 ?_, AdicCompletion.ext fun n ↦ ?_⟩
-    · rw [tateModuleLevelδ_transition, hu, hu]
-      exact c.property n.le_succ
-    · rw [tateModuleδ_apply_val, TateModule.proj_mk, hu]
+  refine ⟨fun x y hxy ↦ TateModule.ext fun n ↦ (hb n).1 ?_, surjective_tateModuleδ p hfg hf hg hp.2⟩
+  simpa using congrArg (fun z : AdicCompletion _ M₁ ↦ z.val n) hxy
 
 /-- **The Tate module of a cokernel.** When multiplication by `p` is bijective on `M₂`, the
 `p`-adic Tate module of `M₃` is the `p`-adic completion `lim M₁ ⧸ pⁿM₁` of `M₁`: a compatible

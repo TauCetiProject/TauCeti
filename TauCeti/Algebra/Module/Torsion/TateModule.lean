@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Algebra.Module.Torsion.Map
+public import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
 
@@ -235,6 +235,14 @@ theorem levelMap_apply (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A n) :
     (levelMap f n x : B) = f x :=
   (rfl)
 
+/-- The map induced on a torsion level is `TauCeti.torsionByMap` for `pⁿ`. Mathlib defines
+`AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`, so the level `A[pⁿ]`
+and the `ℤ`-submodule `Submodule.torsionBy ℤ A pⁿ` have the same elements, and both maps apply `f`
+to them. -/
+theorem coe_levelMap_eq_torsionByMap (f : A →+ B) (n : ℕ) :
+    ⇑(levelMap (p := p) f n) = ⇑(torsionByMap ((p ^ n : ℕ) : ℤ) f.toIntLinearMap) :=
+  funext fun x ↦ Subtype.ext (coe_torsionByMap_apply ((p ^ n : ℕ) : ℤ) f.toIntLinearMap x).symm
+
 /-- The maps induced on torsion levels commute with the transition maps. -/
 theorem levelMap_tateModuleTransition (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A (n + 1)) :
     levelMap f n (tateModuleTransition p A n x) =
@@ -303,16 +311,8 @@ variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 is exact. -/
 theorem exact_levelMap (hfg : Function.Exact f g) (hf : Function.Injective f) (n : ℕ) :
     Function.Exact (levelMap (p := p) f n) (levelMap (p := p) g n) := by
-  intro x
-  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
-    (g := g.toIntLinearMap) hfg hf x
-  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
-    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
-  simp only [Set.mem_range, Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
-  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
-  -- Both existential binders therefore have the same carrier. After the application lemmas
-  -- above, their predicates differ only by the coercions of that carrier to `A`.
-  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
+  rw [coe_levelMap_eq_torsionByMap, coe_levelMap_eq_torsionByMap]
+  exact exact_torsionByMap (f := f.toIntLinearMap) (g := g.toIntLinearMap) hfg hf
 
 /-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
 Injectivity of the first map is `map_injective_of_injective`. -/
