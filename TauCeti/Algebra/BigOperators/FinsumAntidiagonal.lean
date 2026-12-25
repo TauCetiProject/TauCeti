@@ -32,6 +32,11 @@ quantum group pass from its components to their sum.
 * `Function.HasFiniteSupport.finsum_mul_finsum_eq_finsum_sum_antidiagonal`: the product of the sums
   of `F` and `G` is the sum of their Cauchy products.
 * `TauCeti.finsum_ite_le_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
+* `Function.HasFiniteSupport.ite_le_tsub`: the shift by `κ` of a finitely supported family is
+  finitely supported.
+* `TauCeti.finsum_eq_of_telescope`: if `a ν` is `b ν - b (ν - κ) + c (ν - κ)` for a finitely
+  supported `b`, where the terms at `ν - κ` are omitted unless `κ ≤ ν`, then `a` and `c` have the
+  same sum. No condition on the supports of `a` and `c` is needed.
 * `Finset.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
 -/
 
@@ -85,6 +90,39 @@ theorem TauCeti.finsum_ite_le_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
     fun ν hν => ite_eq_right fun h => hν ⟨ν - κ, tsub_add_cancel_of_le h⟩]
   exact finsum_congr fun ν => by simp only [le_add_self, ite_true, add_tsub_cancel_right]
 
+/-- The shift by `κ` of a finitely supported family is finitely supported. -/
+theorem Function.HasFiniteSupport.ite_le_tsub [Zero E] {F : A → E} (hF : F.HasFiniteSupport)
+    (κ : A) : (fun ν => if κ ≤ ν then F (ν - κ) else 0).HasFiniteSupport := by
+  refine (Set.Finite.image (· + κ) hF).subset fun ν hν => ?_
+  rw [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hν
+  obtain ⟨hκ, hν⟩ := hν
+  exact ⟨_, hν, tsub_add_cancel_of_le hκ⟩
+
+omit [DecidableLE A] in
+/-- Let `b` be finitely supported. If `a ν = b ν` unless `κ ≤ ν`, and
+`a (ν + κ) = b (ν + κ) - b ν + c ν` for every `ν`, then `a` and `c` have the same sum. -/
+theorem TauCeti.finsum_eq_of_telescope [AddCommGroup E] {a b c : A → E} (κ : A)
+    (hb : b.HasFiniteSupport) (h₀ : ∀ ν, ¬ κ ≤ ν → a ν = b ν)
+    (h₁ : ∀ ν, a (ν + κ) = b (ν + κ) - b ν + c ν) : ∑ᶠ ν, a ν = ∑ᶠ ν, c ν := by
+  classical
+  -- If the support of `c` is infinite, then so is that of `a`, and both sums are zero.
+  by_cases hc : c.HasFiniteSupport
+  swap
+  · have ha : ¬ a.HasFiniteSupport := fun ha => hc <|
+      (((ha.union hb).preimage (add_left_injective κ).injOn).union hb).subset fun ν hν => by
+        by_contra h
+        simp only [Set.mem_union, Set.mem_preimage, Function.mem_support, not_or, not_not] at h
+        exact hν (by simpa [h.1.1, h.1.2, h.2] using (h₁ ν).symm)
+    rw [finsum_of_not_hasFiniteSupport ha, finsum_of_not_hasFiniteSupport hc]
+  have hab (ν : A) : a ν =
+      b ν - (if κ ≤ ν then b (ν - κ) else 0) + if κ ≤ ν then c (ν - κ) else 0 := by
+    split_ifs with h
+    · simpa only [tsub_add_cancel_of_le h] using h₁ (ν - κ)
+    · rw [h₀ ν h, sub_zero, add_zero]
+  rw [finsum_congr hab, finsum_add_distrib ((hb.union (hb.ite_le_tsub κ)).subset
+      (Function.support_sub _ _)) (hc.ite_le_tsub κ), finsum_sub_distrib hb (hb.ite_le_tsub κ),
+    finsum_ite_le_tsub, finsum_ite_le_tsub, sub_self, zero_add]
+
 /-- If `F ν` satisfies `∑ⱼ F (ν - κ j) x j = ∑ⱼ y j F (ν - κ j)` for every `ν`, where `j` runs over
 the indices with `κ j ≤ ν`, then the sum of `F` intertwines `∑ⱼ x j` and `∑ⱼ y j`. No condition on
 the support of `F` is needed, since `∑ᶠ ν, F ν = 0` when it is infinite. -/
@@ -98,11 +136,8 @@ theorem Finset.finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocS
   swap
   · rw [finsum_of_not_hasFiniteSupport hF, zero_mul, mul_zero]
   have hfin (f : A → E) (hf : Function.support f ⊆ Function.support F) (j : σ) :
-      (fun ν => if κ j ≤ ν then f (ν - κ j) else 0).HasFiniteSupport := by
-    refine (Set.Finite.image (· + κ j) hF).subset fun ν hν => ?_
-    rw [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hν
-    obtain ⟨hj, hν⟩ := hν
-    exact ⟨_, hf hν, tsub_add_cancel_of_le hj⟩
+      (fun ν => if κ j ≤ ν then f (ν - κ j) else 0).HasFiniteSupport :=
+    Function.HasFiniteSupport.ite_le_tsub (hF.subset hf) (κ j)
   have h' := finsum_congr h
   rw [finsum_sum_comm _ _ fun j _ => hfin (fun ν => F ν * x j)
       (fun ν hν => left_ne_zero_of_mul hν) j,
