@@ -361,6 +361,18 @@ theorem coe_factorialIndex_three :
     Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
   norm_num
 
+/-- `(-1) ^ 4 P_4 = Φ₁⁴ Φ₂² Φ₃ Φ₄`: the index `factorialIndex R 4` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_four :
+    (factorialIndex R 4 : R[X]) =
+      cyclotomic 1 R ^ 4 * (cyclotomic 2 R ^ 2 * (cyclotomic 3 R * cyclotomic 4 R)) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 4 = {1, 2, 3, 4} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3, 4} : Finset ℕ)),
+    Finset.prod_insert (by decide : (2 : ℕ) ∉ ({3, 4} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (3 : ℕ) ≠ 4)]
+  norm_num
+
 /-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
 theorem associated_factorialIndex (N : ℕ) :
     Associated (factorialIndex R N : R[X]) (factorialPoly R N) := by
