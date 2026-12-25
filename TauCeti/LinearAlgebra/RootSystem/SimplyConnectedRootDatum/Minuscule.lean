@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Minuscule
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Bounds
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.HighestRoot
 -- The finite certificate evaluates the coroot table.
@@ -22,8 +23,10 @@ shows that the minuscule fundamental weights of every Dynkin type are those of t
 
 ## Main results
 
-* `TauCeti.DynkinType.isMinuscule_iff`: `t.IsMinuscule k` holds exactly when the fundamental
-  weight `ωₖ` of the simply connected root datum of type `t` is minuscule.
+* `TauCeti.DynkinType.isMinuscule_single_iff`: the fundamental weight `ωₖ` of the simply connected
+  root datum of type `t` is minuscule (`RootPairing.IsMinuscule`) exactly when `t.IsMinuscule k`.
+* `TauCeti.DynkinType.isMinuscule_iff_forall_abs_coroot_le_one`: the same condition on the
+  coordinates of the coroots.
 
 ## References
 
@@ -190,12 +193,13 @@ theorem isMinuscule_iff_forall_abs_coroot_le_one {t : DynkinType} (ht : t.Valid)
     simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_coroot]
     exact iff_of_false (not_isMinuscule_G2 k) (not_forall_abs_coroot_G2 k)
 
-/-- **The minuscule fundamental weights**: `t.IsMinuscule k` holds exactly when the fundamental
-weight `ωₖ` pairs with every coroot to `-1`, `0` or `1`. -/
-theorem isMinuscule_iff {t : DynkinType} (ht : t.Valid) {k : Fin t.rank} :
-    t.IsMinuscule k ↔
-      ∀ j, |(t.simplyConnectedRootDatum ht).coroot' j (Pi.single k 1)| ≤ 1 := by
-  simp only [isMinuscule_iff_forall_abs_coroot_le_one ht, coroot'_simplyConnectedRootDatum_apply,
-    single_dotProduct, one_mul]
+/-- **The minuscule fundamental weights**: the fundamental weight `ωₖ` of the simply connected root
+datum of type `t` is minuscule exactly when `k` is one of the nodes listed in
+`TauCeti.DynkinType.IsMinuscule`. -/
+@[simp]
+theorem isMinuscule_single_iff {t : DynkinType} (ht : t.Valid) {k : Fin t.rank} :
+    (t.simplyConnectedRootDatum ht).IsMinuscule (Pi.single k 1) ↔ t.IsMinuscule k := by
+  simp only [RootPairing.isMinuscule_iff, isMinuscule_iff_forall_abs_coroot_le_one ht,
+    coroot'_simplyConnectedRootDatum_apply, single_dotProduct, one_mul]
 
 end TauCeti.DynkinType
