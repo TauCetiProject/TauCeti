@@ -31,6 +31,8 @@ differentials: `{φ ∘ ψ, X} = {φ, X}(ψ) (ψ')² + {ψ, X}`.
 * `TauCeti.FormalCoordinate.schwarzian_eq`: the formula in terms of the derivatives of `φ`.
 * `TauCeti.FormalCoordinate.schwarzian_mul`, `TauCeti.FormalCoordinate.schwarzian_inv`: the
   Schwarzians of a composite and of an inverse.
+* `TauCeti.FormalCoordinate.schwarzian_eq_zero_of_three_eq_zero`: the Schwarzian vanishes in
+  characteristic three.
 * `TauCeti.FormalCoordinate.schwarzian_infinitesimal`: the Schwarzian of `X + e a`, `e² = 0`, is
   `e a'''`.
 
@@ -124,6 +126,20 @@ theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
   rw [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, ← PowerSeries.coe_derivative,
     ← PowerSeries.coe_derivative, toPowerSeries_homothety]
   simp
+
+/-- In characteristic three every Schwarzian vanishes: a third derivative is divisible by `6`. -/
+theorem schwarzian_eq_zero_of_three_eq_zero (h3 : (3 : R) = 0) (φ : FormalCoordinate R) :
+    φ.schwarzian = 0 := by
+  have h : (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)^[3] φ.toPowerSeries = 0 := by
+    ext n
+    obtain ⟨k, hk⟩ := (show 3 ∣ Nat.factorial 3 by decide).trans
+      (Nat.factorial_dvd_ascFactorial (n + 1) 3)
+    rw [PowerSeries.coeff_iterate_derivative, hk, Nat.cast_mul, Nat.cast_ofNat, h3]
+    simp
+  rw [schwarzian_eq, h3, zero_mul, map_zero, zero_mul, sub_zero]
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
+    ← PowerSeries.coe_derivative] at h ⊢
+  rw [h, PowerSeries.coe_zero, mul_zero]
 
 /-- The Schwarzian of the infinitesimal coordinate change `X + e a`, `e² = 0`, is `e a'''`. -/
 @[simp]

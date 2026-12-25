@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+
+import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Multiplication of Laurent series
 
-A coefficient of a product is a finite convolution over the interval determined by lower
-order bounds on its factors. This form of the coefficient formula is useful when the bounds
-are specified in advance, rather than extracted from the supports.
+A coefficient of a product is a finite convolution over the interval determined by lower order
+bounds on its factors; it is also the sum of the convolution over all exponents. The first form of
+the coefficient formula is useful when the bounds are specified in advance, rather than extracted
+from the supports.
 
 Over a reduced semiring, the order of a power of a nonzero Laurent series is the exponent
 times its integer order. In particular, a power greater than one strictly lowers a negative
@@ -58,6 +62,24 @@ theorem coeff_mul_eq_sum {R : Type*} [NonUnitalNonAssocSemiring R] {f g : R⸨X�
     obtain ⟨_, _, hij⟩ := Finset.mem_antidiagonal.mp hij
     have hj : n - i = j := by omega
     simp [hj]
+
+/-- The coefficients of a product of Laurent series, as sums over all exponents. Only finitely many
+terms are nonzero, so the family is summable for every topology on the coefficient ring. -/
+theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (n : ℤ) :
+    HasSum (fun i ↦ f.coeff i * g.coeff (n - i)) ((f * g).coeff n) := by
+  have hbound (h : R⸨X⸩) : ∃ M : ℤ, (M : WithTop ℤ) ≤ h.orderTop := by
+    by_cases h0 : h = 0
+    · exact ⟨0, by simp [h0]⟩
+    · exact ⟨h.order, (HahnSeries.order_eq_orderTop_of_ne_zero h0).le⟩
+  obtain ⟨M, hM⟩ := hbound f
+  obtain ⟨N, hN⟩ := hbound g
+  rw [coeff_mul_eq_sum hM hN]
+  refine hasSum_sum_of_ne_finset_zero fun i hi ↦ ?_
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hi
+  rcases hi with hi | hi
+  · rw [HahnSeries.le_orderTop_iff_forall.mp hM i (by exact_mod_cast hi), zero_mul]
+  · rw [HahnSeries.le_orderTop_iff_forall.mp hN (n - i) (by exact_mod_cast (by omega)), mul_zero]
 
 end LaurentSeries
 
