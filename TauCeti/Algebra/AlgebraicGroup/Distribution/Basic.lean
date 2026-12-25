@@ -349,6 +349,52 @@ theorem toConv_comp_mem_distributions (f : A →ₐ[R] B)
   mem_distributions_iff.2 fun x hx ↦
     mem_distributions_iff.1 hμ (f x) (f.apply_mem_augmentationIdeal_pow hf hx)
 
+/-- Push-forward along a counit-preserving algebra map on distributions of arbitrary order. -/
+noncomputable def distributionLinearMap (f : A →ₐ[R] B)
+    (hε : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A) :
+    distributionAlgebra R B →ₗ[R] distributionAlgebra R A :=
+  ((WithConv.linearEquiv R (Module.Dual R A)).symm.toLinearMap.comp
+    (f.toLinearMap.dualMap.comp
+      ((WithConv.linearEquiv R (Module.Dual R B)).toLinearMap.comp
+        (distributionAlgebra R B).val.toLinearMap))).codRestrict
+    (distributionAlgebra R A).toSubmodule fun μ ↦ by
+      obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.mp μ.property
+      exact mem_distributionAlgebra_iff.mpr ⟨n, f.toConv_comp_mem_distributions hε hn⟩
+
+@[simp]
+theorem ofConv_distributionLinearMap_apply (f : A →ₐ[R] B)
+    (hε : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A)
+    (μ : distributionAlgebra R B) (a : A) :
+    (f.distributionLinearMap hε μ).val.ofConv a = μ.val.ofConv (f a) := by
+  -- The restriction uses the underlying submodule of the distribution subalgebra.
+  dsimp only [distributionLinearMap]
+  erw [LinearMap.codRestrict_apply]
+  simp
+
+/-- Push-forward along a counit-preserving algebra map preserves the order filtration. -/
+theorem distributionLinearMap_mem_distributions (f : A →ₐ[R] B)
+    (hε : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A)
+    {n : ℕ} {μ : distributionAlgebra R B} (hμ : μ.val ∈ distributions R B n) :
+    (f.distributionLinearMap hε μ).val ∈ distributions R A n := by
+  have hm : (f.distributionLinearMap hε μ).val = toConv (μ.val.ofConv ∘ₗ f.toLinearMap) :=
+    ofConv_injective (LinearMap.ext (f.ofConv_distributionLinearMap_apply hε μ))
+  exact hm.symm ▸ f.toConv_comp_mem_distributions hε hμ
+
+/-- Push-forward along the identity algebra map is the identity. -/
+@[simp]
+theorem distributionLinearMap_id :
+    (AlgHom.id R A).distributionLinearMap (by simp) = LinearMap.id :=
+  LinearMap.ext fun _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ by simp
+
+/-- Push-forward along counit-preserving algebra maps respects composition. -/
+theorem distributionLinearMap_comp {C : Type*} [CommRing C] [Bialgebra R C]
+    (g : B →ₐ[R] C) (f : A →ₐ[R] B)
+    (hg : (Bialgebra.counitAlgHom R C).comp g = Bialgebra.counitAlgHom R B)
+    (hf : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A) :
+    (g.comp f).distributionLinearMap (by rw [← AlgHom.comp_assoc, hg, hf]) =
+      (f.distributionLinearMap hf).comp (g.distributionLinearMap hg) :=
+  LinearMap.ext fun _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ by simp
+
 end AlgHom
 
 namespace BialgHom
@@ -390,6 +436,14 @@ theorem ofConv_distributionAlgebraMap_apply (f : A →ₐc[R] B) (μ : distribut
     (f.distributionAlgebraMap μ : ConvolutionDual R A).ofConv a =
       (μ : ConvolutionDual R B).ofConv (f a) := by
   simp [distributionAlgebraMap]
+
+/-- For a bialgebra map, linear push-forward is the underlying linear map of algebra
+push-forward. -/
+@[simp]
+theorem distributionLinearMap_toAlgHom (f : A →ₐc[R] B) :
+    (f : A →ₐ[R] B).distributionLinearMap f.counitAlgHom_comp =
+      f.distributionAlgebraMap.toLinearMap :=
+  LinearMap.ext fun _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ by simp
 
 /-- The push-forward along `f` preserves the order filtration. -/
 theorem distributionAlgebraMap_mem_distributions (f : A →ₐc[R] B) {n : ℕ}
