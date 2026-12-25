@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CommonDeterminant
+import TauCeti.Topology.Algebra.Group.Units.Real
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Connected.Pi
@@ -118,31 +119,6 @@ theorem mem_connectedComponent_commonDeterminantSubgroup_iff
     (mem_connectedComponent_pi_iff_det_mul_pos.2 hgh)
   rwa [hΦx, hΦx] at this
 
-/-- **The common-determinant subgroup of `ι → GL(n, ℝ)` has exactly two connected components** for
-nonempty `ι` and `n`: the tuples of positive and those of negative common determinant. -/
-theorem natCard_connectedComponents_commonDeterminantSubgroup_real [Nonempty ι] [Nonempty n] :
-    Nat.card (ConnectedComponents (commonDeterminantSubgroup ι (R := ℝ) (n := n))) = 2 := by
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
-  obtain ⟨r, hr⟩ := det_surjective (n := n) (R := ℝ) (-1)
-  let s : commonDeterminantSubgroup ι (R := ℝ) (n := n) :=
-    ⟨fun _ ↦ r, mem_commonDeterminantSubgroup_iff.2 fun _ _ ↦ rfl⟩
-  refine Nat.card_eq_two_iff.2 ⟨(1 : commonDeterminantSubgroup ι (R := ℝ) (n := n)), s, ?_,
-    Set.eq_univ_of_forall fun c ↦ ?_⟩
-  · rw [Ne, ConnectedComponents.coe_eq_coe', mem_connectedComponent_commonDeterminantSubgroup_iff]
-    intro h
-    have := h i₀
-    norm_num [s, hr] at this
-  obtain ⟨g, rfl⟩ := ConnectedComponents.surjective_coe c
-  have hg := mem_commonDeterminantSubgroup_iff.1 g.property i₀
-  rw [Set.mem_insert_iff, Set.mem_singleton_iff, ConnectedComponents.coe_eq_coe',
-    ConnectedComponents.coe_eq_coe', mem_connectedComponent_commonDeterminantSubgroup_iff,
-    mem_connectedComponent_commonDeterminantSubgroup_iff]
-  rcases (det (g.val i₀)).ne_zero.lt_or_gt with h | h
-  · refine Or.inr fun i ↦ ?_
-    simpa [s, hr, ← hg i] using h
-  · refine Or.inl fun i ↦ ?_
-    simpa [← hg i] using h
-
 /-! ### Split real algebras -/
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [Algebra ℝ A]
@@ -176,26 +152,24 @@ theorem mem_connectedComponent_detScalarEqLocus_iff (e : A ≃A[ℝ] (ι → ℝ
     y ∈ connectedComponent x ↔ 0 < (x.val.2 : ℝ) * (y.val.2 : ℝ) := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · -- For `ι` empty, `A` is the zero ring, and `(g, t) ↦ t` identifies the pairs with `ℝˣ`, whose
-    -- components we read off in `GL(1, ℝ)` through `t ↦ diag(t)` and its inverse `det`.
+    -- identity component is the subgroup of positive units.
     have : Subsingleton A := e.injective.subsingleton
-    let f : GL Unit ℝ → (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
-        ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ)) := fun g ↦
-      ⟨(1, det g), Subsingleton.elim _ _⟩
-    have hf : Continuous f :=
-      continuous_induced_rng.2 (continuous_const.prodMk GeneralLinearGroup.continuous_det)
-    have hd : Continuous fun z : (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
-        ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ)) ↦
-        GeneralLinearGroup.diagonal fun _ : Unit ↦ z.val.2 :=
-      TauCeti.continuous_diagGL.comp
-        (continuous_pi fun _ ↦ continuous_snd.comp continuous_subtypeVal)
-    have hfd (z : (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
-        ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ))) :
-        f (GeneralLinearGroup.diagonal fun _ : Unit ↦ z.val.2) = z :=
-      Subtype.ext (Prod.ext (Subsingleton.elim _ _) (by simp [f]))
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · simpa using mem_connectedComponent_iff_det_mul_pos.1 (hd.mapsTo_connectedComponent x h)
-    · rw [← hfd x, ← hfd y]
-      exact hf.mapsTo_connectedComponent _ (mem_connectedComponent_iff_det_mul_pos.2 (by simpa))
+    have hU (u v : ℝˣ) : v ∈ connectedComponent u ↔ 0 < (u : ℝ) * v := by
+      rw [← mul_one u, ← smul_connectedComponent, Set.mem_smul_set_iff_inv_smul_mem, mul_one]
+      change u⁻¹ * v ∈ Subgroup.connectedComponentOfOne ℝˣ ↔ _
+      rw [Units.connectedComponentOfOne_real, Units.mem_posSubgroup, Units.val_mul,
+        Units.val_inv_eq_inv_val, mul_pos_iff, mul_pos_iff, inv_pos, inv_lt_zero]
+    let f : ℝˣ → (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
+        ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ)) := fun t ↦
+      ⟨(1, t), Subsingleton.elim _ _⟩
+    have hf : Continuous f := continuous_induced_rng.2 (continuous_const.prodMk continuous_id)
+    have hfx (z : (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
+        ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ))) : f z.val.2 = z :=
+      Subtype.ext (Prod.ext (Subsingleton.elim _ _) rfl)
+    refine ⟨fun h ↦ (hU _ _).1 ?_, fun h ↦ ?_⟩
+    · exact (continuous_snd.comp continuous_subtypeVal).mapsTo_connectedComponent x h
+    · rw [← hfx x, ← hfx y]
+      exact hf.mapsTo_connectedComponent _ ((hU _ _).2 h)
   rw [← (Homeomorph.ofClass (detScalarContinuousMulEquivCommonDeterminant (n := n) e)).injective
       |>.mem_set_image,
     Homeomorph.image_connectedComponent, mem_connectedComponent_commonDeterminantSubgroup_iff]
@@ -225,5 +199,16 @@ theorem natCard_connectedComponents_detScalarEqLocus [Nonempty n] (e : A ≃A[�
   rcases x.val.2.ne_zero.lt_or_gt with h | h
   · exact Or.inr (by simpa [s] using h)
   · exact Or.inl (by simpa [s] using h)
+
+/-! ### The common-determinant subgroup, counted -/
+
+/-- **The common-determinant subgroup of `ι → GL(n, ℝ)` has exactly two connected components** for
+nonempty `ι` and `n`: the tuples of positive and those of negative common determinant. This is
+`natCard_connectedComponents_detScalarEqLocus` for the identity splitting of `ι → ℝ`. -/
+theorem natCard_connectedComponents_commonDeterminantSubgroup_real [Nonempty ι] [Nonempty n] :
+    Nat.card (ConnectedComponents (commonDeterminantSubgroup ι (R := ℝ) (n := n))) = 2 :=
+  (Nat.card_congr (Homeomorph.ofClass (detScalarContinuousMulEquivCommonDeterminant (n := n)
+    (ContinuousAlgEquiv.refl ℝ (ι → ℝ)))).connectedComponentsCongr.toEquiv).symm.trans
+    (natCard_connectedComponents_detScalarEqLocus (.refl ℝ (ι → ℝ)))
 
 end Matrix.GeneralLinearGroup
