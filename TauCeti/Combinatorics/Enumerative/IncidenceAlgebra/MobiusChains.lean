@@ -30,6 +30,10 @@ entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 
 * `TauCeti.sum_chainsBetween_eq_sum_Ico`: a sum over the chains from `a` to `b ≠ a` splits
   according to the predecessor `y ∈ [a, b)` of `b`, as sums over the chains from `a` to `y`.
+* `TauCeti.sum_chainsBetween_eq_sum_Ioo`: for `a ≤ b`, a sum over the chains from `a` to `b` is a
+  sum over the chains in the open interval `(a, b)`, with `a` and `b` added to each.
+* `TauCeti.altChains_eq_sum_Ioo`: for `a < b`, `altChains a b` is the alternating sum over the
+  chains in the open interval `(a, b)`, including the empty chain.
 * `TauCeti.altChains_eq_mu`: Philip Hall's theorem, `altChains a b = mu ℤ a b`.
 * `TauCeti.flagF_eq_card_chainsBetween`: the flag f-vector counts the chains from `⊥` to `⊤` with a
   given set of grades strictly between.
@@ -205,6 +209,56 @@ theorem sum_chainsBetween_eq_sum_Ico {M : Type*} [AddCommMonoid M] {a b : P} (ha
   · exact mem_filter.2 ⟨insert_mem_chainsBetween hyb hD, chainPred_insert hyb hD⟩
   · exact insert_erase (mem_chainsBetween.1 (mem_filter.1 hC).1).2.2.2
   · rw [insert_erase (mem_chainsBetween.1 (mem_filter.1 hC).1).2.2.2]
+
+/-- *Decomposition of chains by their interior*: for `a ≤ b`, a chain from `a` to `b` is a chain
+in the open interval `(a, b)` with `a` and `b` added, in exactly one way. So a sum over the chains
+from `a` to `b` is the sum, over the chains `D` in `(a, b)`, of the values at `D` with `a` and `b`
+added. -/
+theorem sum_chainsBetween_eq_sum_Ioo {M : Type*} [AddCommMonoid M] {a b : P} (hab : a ≤ b)
+    [DecidablePred fun D : Finset P => IsChain (· ≤ ·) (D : Set P)] (f : Finset P → M) :
+    ∑ C ∈ chainsBetween a b, f C =
+      ∑ D ∈ (Ioo a b).powerset.filter fun D : Finset P => IsChain (· ≤ ·) (D : Set P),
+        f (insert a (insert b D)) := by
+  have key {C : Finset P} (hC : C ∈ chainsBetween a b) :
+      insert a (insert b ((C.erase a).erase b)) = C := by
+    obtain ⟨-, -, ha, hb⟩ := mem_chainsBetween.1 hC
+    grind
+  refine sum_nbij' (fun C => (C.erase a).erase b) (fun D => insert a (insert b D))
+    (fun C hC => ?_) (fun D hD => ?_) (fun C hC => key hC) (fun D hD => ?_)
+    (fun C hC => by rw [key hC])
+  · obtain ⟨hsub, hch, -, -⟩ := mem_chainsBetween.1 hC
+    refine mem_filter.2 ⟨mem_powerset.2 ?_,
+      hch.mono (coe_subset.2 ((erase_subset _ _).trans (erase_subset _ _)))⟩
+    simpa only [Icc_erase_left, Ioc_erase_right] using
+      erase_subset_erase b (erase_subset_erase a hsub)
+  · obtain ⟨hD, hch⟩ := mem_filter.1 hD
+    have hbD : insert b D ⊆ Icc a b :=
+      insert_subset (right_mem_Icc.2 hab) ((mem_powerset.1 hD).trans Ioo_subset_Icc_self)
+    refine mem_chainsBetween.2
+      ⟨insert_subset (left_mem_Icc.2 hab) hbD, ?_, by simp, by simp⟩
+    rw [coe_insert, coe_insert]
+    refine (hch.insert fun x hx _ => Or.inr ?_).insert fun x hx _ => Or.inl ?_
+    · exact (mem_Icc.1 (hbD (mem_insert_of_mem hx))).2
+    · exact (mem_Icc.1 (hbD (by simpa using hx))).1
+  · have hD' := (mem_filter.1 hD).1
+    have : a ∉ D := notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
+    have : b ∉ D := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
+    grind
+
+/-- For `a < b`, the alternating sum over the chains from `a` to `b` is the alternating sum over
+the chains in the open interval `(a, b)`, the empty chain included with sign `-1`. -/
+theorem altChains_eq_sum_Ioo {a b : P} (hab : a < b)
+    [DecidablePred fun D : Finset P => IsChain (· ≤ ·) (D : Set P)] :
+    altChains a b =
+      ∑ D ∈ (Ioo a b).powerset.filter fun D : Finset P => IsChain (· ≤ ·) (D : Set P),
+        (-1 : ℤ) ^ (#D + 1) := by
+  rw [altChains_def, sum_chainsBetween_eq_sum_Ioo hab.le]
+  refine sum_congr rfl fun D hD => ?_
+  have hD' := (mem_filter.1 hD).1
+  have hb := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
+  have ha : a ∉ insert b D := by
+    simpa [hab.ne] using notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
+  rw [card_insert_of_notMem ha, card_insert_of_notMem hb, Nat.add_sub_cancel]
 
 private theorem altChains_eq_neg_sum {a b : P} (hab : a ≠ b) :
     altChains a b = -∑ y ∈ Ico a b, altChains a y := by

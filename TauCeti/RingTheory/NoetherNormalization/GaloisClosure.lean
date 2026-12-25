@@ -47,6 +47,8 @@ maps out of `B` that agree on `A`
 
 ## Main results
 
+* `TauCeti.IsNoetherNormalization.GaloisClosure.evalForms_comp_b`: the forms take the image of a
+  tuple `b σ` under a `k`-algebra map `v` to the values `v (f (X j))`.
 * `TauCeti.IsNoetherNormalization.nonempty_galoisClosure`: in characteristic zero, every Noether
   normalization has a Galois closure.
 
@@ -158,6 +160,14 @@ attribute [instance] IsNoetherNormalization.GaloisClosure.group
   IsNoetherNormalization.GaloisClosure.finiteG
   IsNoetherNormalization.GaloisClosure.commRingB
   IsNoetherNormalization.GaloisClosure.algebraB
+
+/-- The forms take the tuple `v ∘ Γ.b σ` to the images `v (Γ.f (X j))` of the variables. -/
+theorem IsNoetherNormalization.GaloisClosure.evalForms_comp_b.{u, w} {k κ ι A : Type*} {L : Type u}
+    [CommRing k] [Fintype ι] [CommRing L] [Algebra k L] {Λ : κ → ι → k} {g : ι → L}
+    (Γ : IsNoetherNormalization.GaloisClosure.{u, w} k Λ g) [CommRing A] [Algebra k A]
+    (v : Γ.B →ₐ[k] A) (σ : Γ.G) : evalForms Λ (v ∘ Γ.b σ) = fun j ↦ v (Γ.f (X j)) := by
+  ext j
+  rw [evalForms_comp, Function.comp_apply, evalForms_apply, Γ.eval_forms]
 
 /-- Every Noether normalization `Λ` of a finite tuple `g` over a field `k` of characteristic zero
 admits a Galois closure (`TauCeti.IsNoetherNormalization.GaloisClosure`). -/

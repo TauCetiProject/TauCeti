@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Interval
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Order.Chain
@@ -14,10 +15,10 @@ import TauCeti.Order.Interval.Finset.Basic
 /-!
 # Symmetry of the flag h-vector of an Eulerian poset
 
-A finite bounded poset `P` graded by `ℕ` is *Eulerian* if `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all
-`s ≤ t`, where `ρ = grade ℕ`. Let `n = ρ(⊤)` be its rank. We prove that the flag h-vector of an
-Eulerian poset is invariant under complementation of sets of grades in `{1, …, n - 1}`
-(`TauCeti.flagH_compl`).
+A finite bounded poset `P` graded by `ℕ` is *Eulerian* (`TauCeti.IsEulerian`) if
+`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ = grade ℕ`. Let `n = ρ(⊤)` be its
+rank. We prove that the flag h-vector of an Eulerian poset is invariant under complementation of
+sets of grades in `{1, …, n - 1}` (`TauCeti.IsEulerian.flagH_compl`).
 
 The proof counts chains. Fix a chain `C` from `a` to `b`. If the Eulerian condition holds in
 `[a, b]`, then the alternating sum `∑ (-1) ^ (#D - 1)` over the chains `D ⊇ C` from `a` to `b` is
@@ -31,9 +32,9 @@ these relations say that the flag h-vector is symmetric.
 
 * `TauCeti.sum_chainsBetween_superset_neg_one_pow`: the alternating sum over the chains that
   contain a given chain.
-* `TauCeti.sum_Icc_neg_one_pow_mul_flagF`: the relations between the entries of the flag f-vector
-  of an Eulerian poset.
-* `TauCeti.flagH_compl`: the flag h-vector of an Eulerian poset is symmetric.
+* `TauCeti.IsEulerian.sum_Icc_neg_one_pow_mul_flagF`: the relations between the entries of the flag
+  f-vector of an Eulerian poset.
+* `TauCeti.IsEulerian.flagH_compl`: the flag h-vector of an Eulerian poset is symmetric.
 
 ## References
 
@@ -41,7 +42,7 @@ these relations say that the flag h-vector is symmetric.
 * M. M. Bayer and L. J. Billera, *Generalized Dehn–Sommerville relations for polytopes, spheres and
   Eulerian partially ordered sets*, Invent. Math. 79 (1985), 143–157, for linear relations between
   the entries of the flag f-vector.
-* The statement of `TauCeti.flagH_compl` is adapted from `flagH_sdiff_eq` in
+* The statement of `TauCeti.IsEulerian.flagH_compl` is adapted from `flagH_sdiff_eq` in
   `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant). The proof there
@@ -208,12 +209,10 @@ private theorem card_chainsBetween_subset {D : Finset P} (hD : D ∈ chainsBetwe
     exact hT (inter_subset_inter_right (image_subset_image hCD))
 
 /-- **Linear relations between the entries of the flag f-vector of an Eulerian poset.** Let `P` be
-an Eulerian poset of rank `n`, that is, `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where
-`ρ = grade ℕ` and `n = ρ(⊤)`. Then for every `T ⊆ {1, …, n - 1}`, the sum of
+an Eulerian poset of rank `n = grade ℕ ⊤`. Then for every `T ⊆ {1, …, n - 1}`, the sum of
 `(-1) ^ (n - 1 - #V) * flagF P V` over the sets `V` with `T ⊆ V ⊆ {1, …, n - 1}` is `flagF P T`. -/
-theorem sum_Icc_neg_one_pow_mul_flagF
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
-    {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
+theorem IsEulerian.sum_Icc_neg_one_pow_mul_flagF (hP : IsEulerian P) {T : Finset ℕ}
+    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     ∑ V ∈ Icc T (Ioo 0 (grade ℕ (⊤ : P))),
       (-1 : ℤ) ^ #(Ioo 0 (grade ℕ (⊤ : P)) \ V) * flagF P V = flagF P T := by
   classical
@@ -237,20 +236,19 @@ theorem sum_Icc_neg_one_pow_mul_flagF
         sum_comm' fun D C => by simp only [mem_filter]; tauto
     _ = ∑ C ∈ chainsBetween (⊥ : P) ⊤ with C.image (grade ℕ) ∩ Ioo 0 n = T, 1 := by
         refine sum_congr rfl fun C hC => ?_
-        rw [← mul_sum, sum_chainsBetween_superset_neg_one_pow (fun s t _ hst _ => hP s t hst)
+        rw [← mul_sum, sum_chainsBetween_superset_neg_one_pow (fun _ _ _ hst _ => hP.mu_eq ℤ hst)
           (mem_filter.1 hC).1, grade_bot, bot_eq_zero, Nat.sub_zero, ← hn, ← mul_pow]
         simp
     _ = flagF P T := by rw [flagF_eq_card_chainsBetween hT, card_eq_sum_ones]; simp [hn]
 
 /-- **Symmetry of the flag h-vector of an Eulerian poset.** Let `P` be an Eulerian poset of rank
-`n`, that is, `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ = grade ℕ` and `n = ρ(⊤)`.
-Then `flagH P ({1, …, n - 1} \ S) = flagH P S` for every `S ⊆ {1, …, n - 1}`. -/
-theorem flagH_compl (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
-    {S : Finset ℕ} (hS : S ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
+`n = grade ℕ ⊤`. Then `flagH P ({1, …, n - 1} \ S) = flagH P S` for every `S ⊆ {1, …, n - 1}`. -/
+theorem IsEulerian.flagH_compl (hP : IsEulerian P) {S : Finset ℕ}
+    (hS : S ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     flagH P (Ioo 0 (grade ℕ (⊤ : P)) \ S) = flagH P S := by
   refine (flagH_eq_of_forall_flagF_eq_sum P
     (fun U => flagH P (Ioo 0 (grade ℕ (⊤ : P)) \ U)) fun T hTS => ?_).symm
-  rw [← sum_Icc_neg_one_pow_mul_flagF hP (hTS.trans hS)]
+  rw [← hP.sum_Icc_neg_one_pow_mul_flagF (hTS.trans hS)]
   set N := Ioo 0 (grade ℕ (⊤ : P))
   -- Exchange the sums over `U ⊆ T` and `V ⊆ N \ U`; the sum over `U ⊆ T \ V` of the signs vanishes
   -- unless `T ⊆ V`.

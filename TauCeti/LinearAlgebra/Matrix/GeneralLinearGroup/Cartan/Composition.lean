@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+public import TauCeti.Algebra.Order.BigOperators.Majorization.Monotone
+public import TauCeti.LinearAlgebra.Matrix.Compound
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.Valuation.Compound
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+
+/-!
+# Cartan exponents of a composition
+
+For invertible matrices over the fraction field of a discrete valuation ring, the sum of the
+smallest `k` Cartan exponents is the minimum order of vanishing of the size-`k` minors.
+The Cauchy–Binet formula thus gives superadditivity of these lower partial sums under
+multiplication. The determinant gives equality of the total sums.
+
+Consequently, in the dominance order on coweights of the general linear group, the type of
+a composite of modifications is bounded by the sum of their types. The ascending order of
+`cartanExponents` means that partial sums of the smallest exponents have the reverse inequality.
+This applies equally to negative exponents (modifications with poles).
+
+We use the factorization `exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map`
+and the compound matrix representation of minors, via `Matrix.compound_mul`.
+The summed bound is the local general linear group case of the bound on convolution
+of modifications in Fargues–Scholze, *Geometrization of the local Langlands correspondence*,
+§VI.9.
+-/
+
+public section
+
+open TauCeti Matrix Finset IsDedekindDomain.HeightOneSpectrum
+open scoped WithZero
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
+
+private theorem forall_valuation_compound_diagonal_le_iff {ϖ : R} {π : Kˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} (ha : Monotone a) {k : ℕ} (hk : k ≤ n)
+    (c : ℤᵐ⁰) :
+    (∀ S T, (IsDiscreteValuationRing.maximalIdeal R).valuation K
+      ((Matrix.diagonal fun i ↦ (π : K) ^ a i).compound k S T) ≤ c) ↔
+      WithZero.exp (-prefixSum k a) ≤ c := by
+  classical
+  simp only [Matrix.compound_diagonal]
+  have hv : (IsDiscreteValuationRing.maximalIdeal R).valuation K (π : K) =
+      WithZero.exp (-1 : ℤ) := by
+    rw [← hπ, valuation_of_algebraMap, intValuation_singleton _ hϖ.ne_zero]
+    exact hϖ.maximalIdeal_eq
+  have hval (S : Set.powersetCard (Fin n) k) :
+      (IsDiscreteValuationRing.maximalIdeal R).valuation K
+        (∏ i ∈ (S : Finset (Fin n)), (π : K) ^ a i) =
+        WithZero.exp (-(∑ i ∈ (S : Finset (Fin n)), a i)) := by
+    rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit _ π.isUnit, map_zpow₀, hv, ← WithZero.exp_zsmul]
+    congr 1
+    simp
+  constructor
+  · intro h
+    let S : Set.powersetCard (Fin n) k := ⟨univ.filter (fun i : Fin n ↦ i.val < k),
+      Fin.card_filter_val_lt.trans (min_eq_right hk)⟩
+    have hs := h S S
+    rw [Matrix.diagonal_apply_eq, hval] at hs
+    simpa [S, prefixSum_def] using hs
+  · intro hc S T
+    by_cases h : S = T
+    · subst T
+      rw [Matrix.diagonal_apply_eq, hval]
+      refine le_trans (WithZero.exp_le_exp.mpr (neg_le_neg ?_)) hc
+      have hneg : Antitone (fun i ↦ -a i) := fun i j hij ↦ neg_le_neg (ha hij)
+      have hs := hneg.sum_le_prefixSum (S : Finset (Fin n))
+      simpa [S.property, prefixSum_def, Finset.sum_neg_distrib] using hs
+    · simp [Matrix.diagonal_apply_ne _ h, zero_le]
+
+/-- The largest multiplicative valuation of a size-`k` minor is the exponential of the
+negative sum of the smallest `k` Cartan exponents. Equivalently, every size-`k` minor
+has valuation at most `c` exactly when that exponential is at most `c`. -/
+theorem forall_valuation_compound_le_iff (g : GL (Fin n) K) {k : ℕ} (hk : k ≤ n) (c : ℤᵐ⁰) :
+    (∀ S T, (IsDiscreteValuationRing.maximalIdeal R).valuation K
+      ((g : Matrix (Fin n) (Fin n) K).compound k S T) ≤ c) ↔
+      WithZero.exp (-prefixSum k (g.cartanExponents R)) ≤ c := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
+  let D := GeneralLinearGroup.diagonal (fun i ↦ π ^ g.cartanExponents R i)
+  have hd : D.val = Matrix.diagonal (fun i ↦ (π : K) ^ g.cartanExponents R i) := by
+    simp [D, GeneralLinearGroup.coe_diagonal_apply, Units.val_zpow_eq_zpow_val]
+  have hg' : g.val = x.val.map (algebraMap R K) * D.val * y.val.map (algebraMap R K) := by
+    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply, D] using congrArg Units.val hg
+  have hD' : D.val =
+      (x⁻¹).val.map (algebraMap R K) * g.val * (y⁻¹).val.map (algebraMap R K) := by
+    have eq : D = map (algebraMap R K) x⁻¹ * g * map (algebraMap R K) y⁻¹ := by
+      rw [hg, map_inv, map_inv]
+      dsimp only [D]
+      group
+    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using congrArg Units.val eq
+  let v := (IsDiscreteValuationRing.maximalIdeal R).valuation K
+  have integral (X : Matrix (Fin n) (Fin n) R) (S T : Set.powersetCard (Fin n) k) :
+      v ((X.map (algebraMap R K)).compound k S T) ≤ 1 := by
+    rw [Matrix.compound_map, Matrix.map_apply]
+    exact valuation_le_one _ _
+  -- Integral basis changes in either direction preserve a uniform bound on the minors.
+  have bound (X Y : Matrix (Fin n) (Fin n) R) (M : Matrix (Fin n) (Fin n) K)
+      (hM : ∀ S T, v (M.compound k S T) ≤ c) (S T : Set.powersetCard (Fin n) k) :
+      v ((X.map (algebraMap R K) * M * Y.map (algebraMap R K)).compound k S T) ≤ c := by
+    simpa only [one_mul, mul_one] using Matrix.valuation_compound_mul_le _ _ v
+      (fun S T ↦ Matrix.valuation_compound_mul_le _ _ v (integral X) hM S T)
+      (integral Y) S T
+  rw [← forall_valuation_compound_diagonal_le_iff hϖ hπ (monotone_cartanExponents g) hk c, ← hd]
+  exact ⟨fun h S T ↦ hD' ▸ bound (x⁻¹).val (y⁻¹).val g.val h S T,
+    fun h S T ↦ hg' ▸ bound x.val y.val D.val h S T⟩
+
+/-- The sum of the smallest `k` Cartan exponents is superadditive under multiplication.
+For `g * h` it is at least the sum of the corresponding partial sums for `g` and `h`. -/
+theorem add_prefixSum_cartanExponents_le_mul (g h : GL (Fin n) K) (k : ℕ) :
+    prefixSum k (g.cartanExponents R) + prefixSum k (h.cartanExponents R) ≤
+      prefixSum k ((g * h).cartanExponents R) := by
+  suffices H : ∀ l ≤ n,
+      prefixSum l (g.cartanExponents R) + prefixSum l (h.cartanExponents R) ≤
+        prefixSum l ((g * h).cartanExponents R) by
+    obtain hk | hk := le_total k n
+    · exact H k hk
+    · simpa only [prefixSum_of_le hk, prefixSum_of_le (le_refl n)] using H n le_rfl
+  intro l hl
+  have hg := (forall_valuation_compound_le_iff (R := R) g hl _).2 le_rfl
+  have hh := (forall_valuation_compound_le_iff (R := R) h hl _).2 le_rfl
+  have hgh := (forall_valuation_compound_le_iff (R := R) (g * h) hl _).1
+    (Matrix.valuation_compound_mul_le g.val h.val
+      ((IsDiscreteValuationRing.maximalIdeal R).valuation K) hg hh)
+  rw [← WithZero.exp_add, WithZero.exp_le_exp] at hgh
+  omega
+
+/-- The determinant has order of vanishing equal to the sum of all the Cartan exponents. -/
+theorem valuation_det_eq_exp_neg_sum_cartanExponents (g : GL (Fin n) K) :
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K (g : Matrix (Fin n) (Fin n) K).det =
+      WithZero.exp (-∑ i, g.cartanExponents R i) := by
+  let S : Set.powersetCard (Fin n) n := ⟨univ, by simp⟩
+  have h (c : ℤᵐ⁰) := forall_valuation_compound_le_iff (R := R) g (k := n) le_rfl c
+  simp only [Matrix.compound_eq_det_of_card_eq (Fintype.card_fin n).symm,
+    prefixSum_of_le le_rfl] at h
+  exact le_antisymm ((h _).mpr le_rfl S S) ((h _).mp fun _ _ ↦ le_rfl)
+
+/-- The total Cartan exponent, which is the determinant order, is additive under composition. -/
+theorem sum_cartanExponents_mul (g h : GL (Fin n) K) :
+    ∑ i, (g * h).cartanExponents R i =
+      (∑ i, g.cartanExponents R i) + ∑ i, h.cartanExponents R i := by
+  have hv := valuation_det_eq_exp_neg_sum_cartanExponents (R := R) (g * h)
+  rw [Units.val_mul, Matrix.det_mul, map_mul, valuation_det_eq_exp_neg_sum_cartanExponents,
+    valuation_det_eq_exp_neg_sum_cartanExponents, ← WithZero.exp_add, WithZero.exp_inj] at hv
+  omega
+
+/-- The Cartan exponents of a composition are majorized by the sum of the Cartan exponents
+of its factors. This asserts dominance of the summed bound, including equality of the
+determinant components. -/
+theorem majorizes_cartanExponents_mul (g h : GL (Fin n) K) :
+    Majorizes ((g * h).cartanExponents R) (g.cartanExponents R + h.cartanExponents R) := by
+  have hmono : Monotone (g.cartanExponents R + h.cartanExponents R) :=
+    (monotone_cartanExponents g).add (monotone_cartanExponents h)
+  refine (majorizes_iff_prefixSum_of_monotone (monotone_cartanExponents (g * h)) hmono).mpr
+    ⟨fun k ↦ ?_, ?_⟩
+  · rw [prefixSum_add]
+    exact add_prefixSum_cartanExponents_le_mul g h k
+  · simpa only [Pi.add_apply, Finset.sum_add_distrib] using sum_cartanExponents_mul (R := R) g h
+
+/-- A chain of modifications whose individual Cartan exponents are majorized by the given
+monotone bounds has composite Cartan exponents majorized by the sum of those bounds.
+The list records matrices in multiplication order, and the empty chain has bound zero. -/
+theorem majorizes_cartanExponents_list_prod {gs : List (GL (Fin n) K)}
+    {bounds : List (Fin n → ℤ)}
+    (h : List.Forall₂ (fun g μ ↦ Monotone μ ∧ Majorizes (g.cartanExponents R) μ)
+      gs bounds) :
+    Majorizes (gs.prod.cartanExponents R) bounds.sum := by
+  suffices Monotone bounds.sum ∧ Majorizes (gs.prod.cartanExponents R) bounds.sum from this.2
+  induction h with
+  | nil => simp [Monotone]
+  | @cons g μ gs bounds h htail ih =>
+    rw [List.sum_cons, List.prod_cons]
+    exact ⟨h.1.add ih.1, (majorizes_cartanExponents_mul g gs.prod).trans
+      (h.2.add_of_monotone ih.2 h.1 ih.1)⟩
+
+end Matrix.GeneralLinearGroup
