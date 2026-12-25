@@ -33,7 +33,7 @@ namespace HahnSeries
 variable {Γ R : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
 
 /-- A constant series `C r` divides a Hahn series exactly when `r` divides each coefficient. -/
-theorem C_dvd_iff_dvd_coeff [Semiring R] {r : R} {x : HahnSeries Γ R} :
+theorem C_dvd_iff_dvd_coeff [Semiring R] (r : R) (x : HahnSeries Γ R) :
     C r ∣ x ↔ ∀ g, r ∣ x.coeff g := by
   classical
   refine ⟨?_, fun h ↦ ?_⟩

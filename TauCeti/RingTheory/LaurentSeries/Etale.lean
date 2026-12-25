@@ -106,4 +106,5 @@ theorem map_mem_range_C_of_formallyUnramified [Algebra.FormallyUnramified S T] (
   -- The coefficient of `Y ^ m` in `(1 + Y) ^ m a = a` is `a = 0`.
   simpa [hu, PowerSeries.coeff_mul_C, PowerSeries.coeff_C, hm, PowerSeries.coeff_one_add_X_pow]
     using (congrArg (PowerSeries.coeff m) hfix).symm
+
 end RingHom
