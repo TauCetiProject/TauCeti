@@ -81,8 +81,8 @@ point of a Hamiltonian space at which the form is nondegenerate, with `ν = μ x
 and `ζ` lies in the coadjoint isotropy algebra `𝔤_ν`, then `Ad_k ζ - ζ` lies in the isotropy
 algebra `𝔤_x`. -/
 theorem adjointContinuousLinearMap_sub_mem_isotropy_of_mem_principalPoints
-    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M) {k : G}
-    (hk : k ∈ stabilizer G x) {ζ : GroupLieAlgebra I G}
+    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate)
+    (hx : x ∈ principalPoints G M) {k : G} (hk : k ∈ stabilizer G x) {ζ : GroupLieAlgebra I G}
     (hζ : ζ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)) :
     adjointContinuousLinearMap (I := I) k ζ - ζ ∈
       (InfinitesimalAction.fundamental I G I' M).isotropy x := by
@@ -144,7 +144,8 @@ point of a Hamiltonian space at which the form is nondegenerate, and suppose tha
 stabilizer `G_ν` of `ν = μ x` is connected, as it is for a compact connected group. Then `Ad_k`
 preserves the isotropy algebra `𝔤_x` for every `k` in `G_ν`. -/
 theorem adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints
-    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M)
+    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate)
+    (hx : x ∈ principalPoints G M)
     (hconn : IsPreconnected ((coadjointRepresentation ℝ I G).stabilizer (μ x) : Set G)) {k : G}
     (hk : k ∈ (coadjointRepresentation ℝ I G).stabilizer (μ x)) {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
