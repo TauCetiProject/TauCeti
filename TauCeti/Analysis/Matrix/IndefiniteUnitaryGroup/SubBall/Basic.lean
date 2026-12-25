@@ -341,7 +341,8 @@ theorem hasSignature_inrCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card
   have hsum : ∑ i, star ((E x : Fin 1 ⊕ q → 𝕜) (Sum.inr i)) * (E y : Fin 1 ⊕ q → 𝕜) (Sum.inr i) =
       ∑ k, star (x (Sum.inr k)) * y (Sum.inr k) := by
     rw [← Finset.sum_subset s.subset_univ fun i _ hi ↦ by
-      rw [mem_inrCoordinateSubspace_iff.1 (E y).property i hi, mul_zero], ← Finset.sum_coe_sort s, ← e.sum_comp]
+      rw [mem_inrCoordinateSubspace_iff.1 (E y).property i hi, mul_zero],
+      ← Finset.sum_coe_sort s, ← e.sum_comp]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [E, inrCoordinateSubspaceEquiv]
   rw [LinearMap.domRestrict₁₂_apply, indefiniteForm_apply_eq_sum, indefiniteForm_apply_eq_sum, hsum]
   -- By definition `E` keeps the coordinate of index `Sum.inl 0`.
