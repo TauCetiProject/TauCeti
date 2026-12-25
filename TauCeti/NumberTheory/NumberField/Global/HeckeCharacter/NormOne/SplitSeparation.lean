@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Bas
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
-import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicValues
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
@@ -106,8 +105,7 @@ theorem HasWeightTamePart.apply_ideleDivConj_ofAdicCompletion_ne_one
           ∏ v, extensionEmbedding v (v.ideleInfiniteCoord y.val : v.Completion) ^ e' v := by
     intro y hy
     rw [coe_circleNormOneAutomorphicCharacter_apply, h.apply_of_toFiniteIdele_eq_one y hy,
-      normOneWeightCharacter_def, GlobalNumberFields.normOneWeightCharacter_apply, Circle.coe_prod]
-    simp only [Circle.coe_zpow, coe_normOneCircleCoord, e']
+      normOneWeightCharacter_def, GlobalNumberFields.coe_normOneWeightCharacter_apply_eq_prod]
   -- A power of the value at `x / conj x`, which is `1`, is the monomial of some `γ ∈ Eˣ` such that
   -- `x ^ N / γ` is a unit at every finite place.
   obtain ⟨N, hN, hγ⟩ := exists_pow_finitePart_ofNormOne_eq_prod hν he'

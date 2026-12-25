@@ -101,8 +101,7 @@ variable {N : Type*} [AddCommGroup N] [Module k N] [LieRingModule L N] [LieModul
 theorem _root_.LieModuleEquiv.hasInfinitesimalWeight_iff (e : M ≃ₗ⁅k,L⁆ N) :
     HasInfinitesimalWeight b M ζ μ ↔ HasInfinitesimalWeight b N ζ μ := by
   simp only [TauCeti.hasInfinitesimalWeight_iff]
-  exact ⟨fun h ↦ h.of_surjective e.toLieModuleHom e.surjective,
-    fun h ↦ h.of_injective e.toLieModuleHom e.injective⟩
+  exact e.hasInfinitesimalCharacter_iff
 
 variable (b M) in
 /-- Over an algebraically closed field a module has an infinitesimal weight if and only if
