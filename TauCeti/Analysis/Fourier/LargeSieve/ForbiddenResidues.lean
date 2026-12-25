@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Nat.Squarefree
 import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.ChineseRemainder
@@ -42,6 +44,9 @@ count the primes of an arithmetic progression in an interval (the Brun–Titchma
   squarefree modulus, displayed above.
 * `TauCeti.norm_sum_sq_div_totient_le_sum_units`: its case of one forbidden class modulo each
   prime, `|S(0)| ^ 2 / φ(q) ≤ ∑_{u ∈ (ZMod q)ˣ} |S(u)| ^ 2`.
+
+* `TauCeti.sum_mul_prod_card_div_mul_norm_sum_sq_le_sum_range`: the weighted lower bound
+  over reduced fractions for arbitrary forbidden sets.
 
 ## Implementation notes
 
@@ -264,12 +269,35 @@ theorem norm_sum_sq_div_totient_le_sum_units {q : ℕ} [NeZero q] (a : ℤ → �
       ∑ u : (ZMod q)ˣ, ‖∑ m ∈ s, a m * stdAddChar ((u : ZMod q) * (m : ZMod q))‖ ^ 2 := by
   refine le_of_eq_of_le ?_ (prod_card_div_mul_norm_sum_sq_le_sum_units a s hq (fun p ↦ {r p})
     fun p hp m hm hmr ↦ ha p hp m hm (mem_singleton.mp hmr))
-  have hφ : (φ q : ℝ) = ∏ p ∈ q.primeFactors, ((p : ℝ) - 1) := by
-    rw [Nat.totient_eq_prod_primeFactors_sub_one hq, Nat.cast_prod]
-    exact prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
-  simp only [card_singleton, Nat.cast_one, prod_div_distrib, prod_const_one, hφ]
+  simp only [card_singleton, Nat.cast_one, prod_div_distrib, prod_const_one,
+    Nat.cast_totient_eq_prod_primeFactors_sub_one hq]
   ring
 
 end Squarefree
+
+/-- Montgomery's inequality summed with nonnegative weights. Only squarefree denominators
+contribute on the left, while the right includes every reduced fraction up to cutoff `Q`. -/
+theorem sum_mul_prod_card_div_mul_norm_sum_sq_le_sum_range {Q : ℕ} (w : ℕ → ℝ)
+    (hw : ∀ q ∈ Icc 1 Q, 0 ≤ w q) (a : ℤ → ℂ) (s : Finset ℤ)
+    (Ω : (p : ℕ) → Finset (ZMod p))
+    (ha : ∀ p : ℕ, p.Prime → p ≤ Q → ∀ m ∈ s, (m : ZMod p) ∈ Ω p → a m = 0) :
+    (∑ q ∈ Icc 1 Q with Squarefree q,
+      w q * ∏ p ∈ q.primeFactors, (#(Ω p) : ℝ) / (p - #(Ω p))) * ‖∑ m ∈ s, a m‖ ^ 2 ≤
+      ∑ q ∈ range Q, w (q + 1) *
+        ∑ u : (ZMod (q + 1))ˣ, ‖∑ m ∈ s, a m *
+          (Real.fourierChar ((m : ℝ) *
+            (((u : ZMod (q + 1)).val : ℝ) / (q + 1 : ℕ))) : ℂ)‖ ^ 2 := by
+  rw [sum_filter, sum_Icc_one_eq_sum_range, sum_mul]
+  refine sum_le_sum fun q hq ↦ ?_
+  have hQ : q + 1 ≤ Q := mem_range.mp hq
+  have hwq := hw (q + 1) (mem_Icc.mpr ⟨Nat.succ_pos _, hQ⟩)
+  split_ifs with hsq
+  · have hlocal := prod_card_div_mul_norm_sum_sq_le_sum_units a s hsq Ω fun p hp ↦
+      ha p (Nat.prime_of_mem_primeFactors hp) ((Nat.le_of_mem_primeFactors hp).trans hQ)
+    simp_rw [ZMod.stdAddChar_mul_intCast] at hlocal
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left hlocal hwq
+  · rw [zero_mul]
+    positivity
 
 end TauCeti

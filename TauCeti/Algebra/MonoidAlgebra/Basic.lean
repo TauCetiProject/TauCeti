@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.MonoidAlgebra.Basic
@@ -120,6 +121,9 @@ none of the further theory built on it.
   (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
 * `MonoidAlgebra.prod_single_piMulSingle` and `AddMonoidAlgebra.prod_single_piSingle`: over a finite
   product of commutative monoids, a monomial is the product of the monomials at its coordinates.
+* `MonoidAlgebra.support_coeff_pow_subset` and `AddMonoidAlgebra.support_coeff_pow_subset`: the
+  support of the `m`-th power of an element supported on `S` lies in the `m`-fold product `S ^ m`
+  (resp. the `m`-fold sum `m • S`).
 
 ## References
 
@@ -855,6 +859,26 @@ theorem prod_single_piMulSingle {R ι : Type*} {M : ι → Type*} [CommSemiring 
   rw [prod_single, Finset.prod_const_one, Finset.univ_prod_mulSingle]
 
 end MonoidAlgebra
+
+open scoped Pointwise in
+/-- If `x ∈ R[M]` is supported on a set `S`, then `x ^ m` is supported on the `m`-fold product
+`S ^ m`. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.support_coeff_pow_subset
+/-- If `x ∈ R[M]` is supported on a set `S` of an additive monoid, then `x ^ m` is supported on the
+`m`-fold sum `m • S`. -/]
+theorem _root_.MonoidAlgebra.support_coeff_pow_subset {R M : Type*} [Semiring R] [Monoid M]
+    {x : MonoidAlgebra R M} {S : Set M} (hx : (x.coeff.support : Set M) ⊆ S) (m : ℕ) :
+    ((x ^ m).coeff.support : Set M) ⊆ S ^ m := by
+  classical
+  induction m with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    exact (Finset.coe_subset.2 MonoidAlgebra.support_coeff_one_subset).trans (by simp)
+  | succ m ih =>
+    rw [pow_succ, pow_succ]
+    refine (Finset.coe_subset.2 (MonoidAlgebra.support_coeff_mul_subset _ _)).trans ?_
+    rw [Finset.coe_mul]
+    exact Set.mul_subset_mul ih hx
 
 /-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
 theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F : Type*}

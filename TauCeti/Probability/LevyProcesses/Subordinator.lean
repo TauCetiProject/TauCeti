@@ -12,23 +12,26 @@ import TauCeti.Probability.Process.MonotoneAE
 /-!
 # Lévy processes with nondecreasing paths
 
-Let `X` be a Lévy process in law whose law at time `1` has the triplet `T = (b, σ², ν)`, and
-suppose that
+Let `X` be a Lévy process whose law at time `1` has the triplet `T = (b, σ², ν)`. Almost every path
+of `X` is nondecreasing if and only if
 
 * `σ² = 0`;
 * `ν` is carried by `[0, ∞)`;
 * `ν` integrates `min 1 x`;
 * `b - ∫_{(0, 1]} x dν ≥ 0`.
 
-These four conditions pass to the triplet `t • T` of the law of `X t`, so every `X t` is almost
-surely nonnegative (`TauCeti.HasLevyTriplet.measure_Iio_zero_eq_zero`). Applied to the increments,
-which are stationary, this gives `X s ≤ X t` almost surely for each pair `s ≤ t`. For a Lévy
-process, whose paths are almost surely càdlàg, right continuity then makes almost every path
-nondecreasing (`TauCeti.Probability.ae_monotone_of_ae_le_of_isRightContinuous`). A Lévy process
-with nondecreasing paths is a **subordinator**.
+A Lévy process with nondecreasing paths is a **subordinator**.
 
-The four conditions are also necessary for nondecreasing paths; that converse is not proved here.
-Right continuity cannot be dropped: under the uniform law on `[0, 1]`, the process `1{u = t}` of
+If the paths are nondecreasing, then `X 1 ≥ X 0 = 0` almost surely, and the four conditions hold
+because they characterise the laws on `[0, ∞)`
+(`TauCeti.HasLevyTriplet.measure_Iio_zero_eq_zero_iff`).
+
+Conversely, the four conditions pass to the triplet `t • T` of the law of `X t`, so every `X t` is
+almost surely nonnegative. Applied to the increments, which are stationary, this gives `X s ≤ X t`
+almost surely for each pair `s ≤ t`; up to here `X` may be any Lévy process in law. The paths of a
+Lévy process are almost surely càdlàg, and right continuity then makes almost every path
+nondecreasing (`TauCeti.Probability.ae_monotone_of_ae_le_of_isRightContinuous`). Right continuity
+cannot be dropped: under the uniform law on `[0, 1]`, the process `1{u = t}` of
 `TauCeti.exists_isLevyProcessInLaw_forall_not_isRightContinuous` is a Lévy process in law whose
 laws are all `δ₀`, with triplet `(0, 0, 0)`, but almost none of its paths is monotone.
 
@@ -38,8 +41,12 @@ laws are all `δ₀`, with triplet `(0, 0, 0)`, but almost none of its paths is 
   each `X t` does not charge `(-∞, 0)`.
 * `TauCeti.IsLevyProcessInLaw.ae_le_of_le`: under the four conditions, `X s ≤ X t` almost surely
   for `s ≤ t`.
+* `TauCeti.IsLevyProcessInLaw.forall_ae_le_iff`: a Lévy process in law satisfies `X s ≤ X t`
+  almost surely for each pair `s ≤ t` if and only if the triplet satisfies the four conditions.
 * `TauCeti.IsLevyProcess.ae_monotone`: under the four conditions, almost every path of a Lévy
   process is nondecreasing.
+* `TauCeti.IsLevyProcess.ae_monotone_iff`: almost every path of a Lévy process is nondecreasing if
+  and only if the triplet satisfies the four conditions.
 
 ## References
 
@@ -101,5 +108,32 @@ theorem IsLevyProcess.ae_monotone (hX : IsLevyProcess X P)
   Probability.ae_monotone_of_ae_le_of_isRightContinuous
     (fun _ _ hst ↦ hX.ae_le_of_le hT hσ hν hint hb hst)
     (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
+
+/-- **The subordinator conditions for a Lévy process in law.** Let `X` be a Lévy process in law and
+`(b, σ², ν)` the triplet of the law of `X 1`. Then `X s ≤ X t` almost surely for each pair of times
+`s ≤ t` if and only if `σ² = 0`, `ν` is carried by `[0, ∞)` and integrates `min 1 x`, and
+`b - ∫_{(0, 1]} x dν ≥ 0`. The exceptional event may depend on `s` and `t`; see
+`TauCeti.IsLevyProcess.ae_monotone_iff` for the paths. -/
+theorem IsLevyProcessInLaw.forall_ae_le_iff (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) :
+    (∀ s t, s ≤ t → ∀ᵐ ω ∂P, X s ω ≤ X t ω) ↔ T.gaussVar = 0 ∧ (∀ᵐ x ∂T.levyMeasure, 0 ≤ x) ∧
+      Integrable (fun x ↦ min 1 x) T.levyMeasure ∧
+      0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure := by
+  refine ⟨fun h ↦ hT.measure_Iio_zero_eq_zero_iff.1 ?_,
+    fun ⟨hσ, hν, hint, hb⟩ _ _ hst ↦ hX.ae_le_of_le hT hσ hν hint hb hst⟩
+  rw [Measure.map_apply (hX.measurable 1) measurableSet_Iio, measure_eq_zero_iff_ae_notMem]
+  filter_upwards [h 0 1 zero_le_one, hX.ae_eval_zero] with ω h01 h0
+  rwa [mem_preimage, notMem_Iio, ← h0]
+
+/-- **Characterisation of subordinators.** Let `X` be a Lévy process and `(b, σ², ν)` the triplet of
+the law of `X 1`. Almost every path of `X` is nondecreasing if and only if `σ² = 0`, `ν` is carried
+by `[0, ∞)` and integrates `min 1 x`, and `b - ∫_{(0, 1]} x dν ≥ 0`. -/
+theorem IsLevyProcess.ae_monotone_iff (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) :
+    (∀ᵐ ω ∂P, Monotone fun t ↦ X t ω) ↔ T.gaussVar = 0 ∧ (∀ᵐ x ∂T.levyMeasure, 0 ≤ x) ∧
+      Integrable (fun x ↦ min 1 x) T.levyMeasure ∧
+      0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure :=
+  ⟨fun h ↦ (hX.forall_ae_le_iff hT).1 fun _ _ hst ↦ h.mono fun _ hω ↦ hω hst,
+    fun ⟨hσ, hν, hint, hb⟩ ↦ hX.ae_monotone hT hσ hν hint hb⟩
 
 end TauCeti

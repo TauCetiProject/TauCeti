@@ -10,15 +10,19 @@ public import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Simplex
+import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.MeasureTheory.Integral.Simplex
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # The divergence theorem on a simplex
 
-Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n ≥ 2`, with
+Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n ≥ 1`, with
 closed facets `Fᵢ` (the closed faces opposite the vertices `vᵢ`) and outward unit facet normals
 `nᵢ` (`Affine.Simplex.facetNormal`). For every vector field `u` that is `C¹` near the closed
 simplex,
@@ -31,7 +35,9 @@ with the integral on the left over the closed simplex, where `div u = tr (Du)` a
 parts on a cell behind the degrees of freedom of Raviart–Thomas elements and the conformity of
 finite element spaces in `H(div)`.
 
-The proof applies the divergence theorem of a convex set
+In dimension one the facets are the endpoints and `μHE[0]` is counting measure, so the result
+follows from the fundamental theorem of calculus along the segment. In dimension at least two
+the proof applies the divergence theorem of a convex set
 (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`) to the open cell, after
 replacing `u` by a compactly supported field equal to it near the closed simplex. The frontier of
 the open cell is the union of the closed facets (`Affine.Simplex.frontier_interior_closedInterior`),
@@ -44,7 +50,7 @@ outer normal there is `nᵢ`.
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
-  2021, §14.2 (the degrees of freedom of Raviart–Thomas elements, which rest on this formula).
+  2021, §14.2, Definition 14.10, p. 164 (the degrees of freedom of Raviart–Thomas elements).
 * F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, Cambridge University
   Press, 2012, Theorem 15.9 (De Giorgi's structure theorem, through which the formula is proved).
 -/
@@ -100,15 +106,11 @@ private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E
     at hxC
   exact (hxC j).lt_of_ne fun h => hxc j hj ⟨hxi, h.symm⟩
 
-/-- **The divergence theorem on a simplex.** Let `K` be an `n`-simplex in a real inner product
-space of dimension `n ≥ 2`. For every vector field `u` that is `C¹` at every point of the closed
-simplex, the integral of `div u = tr (Du)` over the closed simplex is the sum over the vertices
-`vᵢ` of the flux of `u` through the closed facet opposite `vᵢ`, against its outward unit normal
-`nᵢ` and the `(n - 1)`-dimensional Hausdorff measure:
-
-`∫_K div u = ∑ᵢ ∫_{Fᵢ} ⟪u, nᵢ⟫ dHⁿ⁻¹`. -/
-theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
-    {u : E → E} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
+/-- The divergence theorem on a simplex in dimension `n ≥ 2`, from the divergence theorem on the
+open cell as a convex set. -/
+private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le
+    (hrank : finrank ℝ E = n) (hn : 2 ≤ n) {u : E → E}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[n - 1] := by
   have hK := K.affineSpan_eq_top hrank
@@ -147,5 +149,71 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
   rw [hx hxF, (hφu x (K.closedInterior_faceOpposite_subset_closedInterior i hxF)).eq_of_nhds]
 
 end DivergenceTheorem
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+variable [MeasurableSpace F] [BorelSpace F]
+
+/-- The divergence theorem on a segment, from the fundamental theorem of calculus. -/
+private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_eq_one [FiniteDimensional ℝ F]
+    (K : Simplex ℝ F 1) (hF : finrank ℝ F = 1) {u : F → F}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
+    ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) =
+      ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[0] := by
+  set d := dist (K.points 0) (K.points 1) with hd_def
+  have hd : d ≠ 0 := (dist_pos.2 (K.independent.injective.ne zero_ne_one)).ne'
+  set v := K.points 1 - K.points 0 with hv_def
+  have hvd : ‖v‖ = d := (dist_eq_norm' _ _).symm
+  -- In dimension one, `A v = (tr A) v`, so `tr A = ⟪v, A v⟫ / d ^ 2`.
+  have htr (A : F →ₗ[ℝ] F) : LinearMap.trace ℝ F A = (d ^ 2)⁻¹ * ⟪v, A v⟫ := by
+    have hA : A v = LinearMap.trace ℝ F A • v :=
+      LinearMap.congr_fun (LinearMap.eq_trace_smul_one_of_finrank_eq_one hF A) v
+    rw [hA, real_inner_smul_right, real_inner_self_eq_norm_sq, hvd,
+      mul_comm (LinearMap.trace ℝ F A), inv_mul_cancel_left₀ (pow_ne_zero 2 hd)]
+  -- `u` is `C¹` along the segment `t ↦ v₀ + t • v`, `t ∈ [0, 1]`.
+  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ContDiffAt ℝ 1 u (K.points 0 + t • v) :=
+    hu _ (K.closedInterior_eq_image_add_smul_sub ▸ mem_image_of_mem _ ht)
+  have hcont : ContinuousOn (fun t : ℝ ↦ fderiv ℝ u (K.points 0 + t • v) v) (Icc 0 1) :=
+    fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ K.points 0 + t • v)
+      ((hseg t ht).fderiv_right (m := 0) le_rfl).continuousAt (by fun_prop)).clm_apply
+      continuousAt_const |>.continuousWithinAt
+  -- The fundamental theorem of calculus along the segment, paired with `v`.
+  have hftc : ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (K.points 0 + t • v) v⟫ =
+      ⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫ := by
+    rw [← inner_sub_right, sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) hseg]
+    exact (innerSL ℝ v).intervalIntegral_comp_comm (hcont.intervalIntegrable_of_Icc zero_le_one)
+  -- The facet normals are `v / d` at `v₁` and `-v / d` at `v₀`.
+  have hnormal (i : Fin 2) : K.facetNormal i = d⁻¹ • (K.points i.rev - K.points i) := by
+    rw [facetNormal_def, height_eq_dist, altitudeFoot_eq_point_rev, vsub_eq_sub]
+  rw [K.setIntegral_closedInterior_eq_dist_smul_intervalIntegral hF, ← hd_def,
+    Fin.sum_univ_two]
+  conv_rhs => simp [faceOpposite_point_eq_point_rev, hnormal]
+  simp_rw [htr, ContinuousLinearMap.coe_coe]
+  rw [intervalIntegral.integral_const_mul, hftc,
+    ← neg_sub (K.points 1), ← hv_def, smul_neg]
+  -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`, as `d (d²)⁻¹ = d⁻¹`
+  have hdd : d * (d ^ 2)⁻¹ = d⁻¹ := by field_simp
+  simp only [smul_eq_mul, inner_neg_right, real_inner_smul_right, real_inner_comm v]
+  linear_combination (⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫) * hdd
+
+/-- **The divergence theorem on a simplex.** Let `K` be a simplex of dimension `d ≥ 1` in a real
+inner product space `F` of dimension `d`. For a vector field `u` that is `C¹` at every point of the
+closed simplex, the integral of `div u = tr (Du)` over the closed simplex is the sum over the
+vertices `vᵢ` of the flux of `u` through the closed facet opposite `vᵢ`, against
+`(d - 1)`-dimensional Hausdorff measure, with the outward unit normal `νᵢ = K.facetNormal i`:
+
+`∫_K div u = ∑ᵢ ∫_{Fᵢ} ⟪u, νᵢ⟫ dHᵈ⁻¹`.
+
+For `d = 1` the facets are the two endpoints, `H⁰` is counting measure, and this is the
+fundamental theorem of calculus. -/
+theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner [FiniteDimensional ℝ F] {d : ℕ} [NeZero d]
+    (K : Simplex ℝ F d) (hF : finrank ℝ F = d) {u : F → F}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
+    ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) =
+      ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[d - 1] := by
+  obtain _ | _ | n := d
+  · exact absurd rfl (NeZero.ne 0)
+  · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_eq_one hF hu
+  · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le hF (by omega) hu
 
 end Affine.Simplex

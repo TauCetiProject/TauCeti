@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.ThetaLift.UpOperator
 import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.InformationTheory.Coding.CharacterSum
 
 /-!
@@ -81,8 +82,8 @@ theorem norm_apply_directDatum_le_of_norm_columnModes_le {p : ℕ} [Fact p.Prime
     (hB : ∀ w : I → P → ZMod p, ‖L (fun T ↦ ψ (∑ v : P, (T.col l ⬝ᵥ w) v))‖ ≤ B) :
     ‖L (directDatum K l i)‖ ≤ (p : ℝ) ^ (Fintype.card P * Fintype.card I) * B := by
   classical
-  let e : (P → ZMod p) →+ ZMod p := ∑ v : P, Pi.evalAddMonoidHom (fun _ : P ↦ ZMod p) v
-  have he (x : P → ZMod p) : e x = ∑ v : P, x v := by simp [e]
+  let e : (P → ZMod p) →+ ZMod p := Fintype.sumAddMonoidHom
+  have he (x : P → ZMod p) : e x = ∑ v : P, x v := Fintype.sumAddMonoidHom_apply x
   -- A nonzero frequency is detected by testing in any one coordinate on which it is nonzero.
   have hprim : (ψ.compAddMonoidHom e).IsPrimitive := by
     intro x hx

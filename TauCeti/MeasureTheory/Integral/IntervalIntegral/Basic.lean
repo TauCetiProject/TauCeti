@@ -30,7 +30,9 @@ not belong to any particular application.
   integral, without integrability or completeness assumptions.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
-  integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
+  integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions;
+  `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul`: additivity over the `n`
+  adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
@@ -74,6 +76,8 @@ not belong to any particular application.
   `T⁻¹ ∫₀ᵀ c dt` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le`: for `a ≤ b` and a measure vanishing
   on singletons, the integral over `a..b` is the integral over `Ioo a b`.
+* `TauCeti.intervalIntegral.integral_eq_integral_of_support_subset_Icc`: for a measure vanishing
+  on singletons, the integral of a function supported in `Icc a b` is its integral over `a..b`.
 * `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
   on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
@@ -225,6 +229,17 @@ theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [Nor
     ∫ x in Icc a b, f x ∂μ = ∫ x in a..b, f x ∂μ :=
   integral_Icc_eq_integral_Ioc.trans (intervalIntegral.integral_of_le hab).symm
 
+/-- For a measure for which points are null, the interval integral over `a..b` of a function
+supported in `[a, b]` is its integral over the whole line. -/
+theorem integral_eq_integral_of_support_subset_Icc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [NullSingletonClass μ] {f : ℝ → E} {a b : ℝ}
+    (h : Function.support f ⊆ Icc a b) : ∫ x in a..b, f x ∂μ = ∫ x, f x ∂μ := by
+  rcases le_or_gt a b with hab | hab
+  · rw [← integral_Icc_eq_intervalIntegral hab]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero (Function.support_subset_iff'.1 h)
+  · rw [Icc_eq_empty hab.not_ge, subset_empty_iff, Function.support_eq_empty_iff] at h
+    simp [h]
+
 open Filter in
 /-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
 is eventually zero at positive infinity. -/
@@ -289,6 +304,17 @@ theorem sum_integral_adjacent_intervals_Ico_int {E : Type*} [NormedAddCommGroup 
     (a := fun k : ℕ => τ (a + k)) fun k hk => by
       simpa [Nat.cast_add, add_assoc] using hint (a + k) (Finset.mem_Ico.mpr (by omega))
   simpa [Nat.cast_add, add_assoc, hm] using hsum
+
+/-- Interval integrals add over the `n` adjacent panels `[a + i h, a + (i + 1) h]` of width `h`,
+which run from `a` to `a + n h`. No sign condition on `h` is needed. -/
+theorem sum_integral_adjacent_intervals_add_mul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} {f : ℝ → E} {a h : ℝ} {n : ℕ}
+    (hint : ∀ i < n, IntervalIntegrable f μ (a + i * h) (a + (i + 1) * h)) :
+    ∑ i ∈ Finset.range n, ∫ x in a + i * h..a + (i + 1) * h, f x ∂μ =
+      ∫ x in a..a + n * h, f x ∂μ := by
+  have hsum := _root_.intervalIntegral.sum_integral_adjacent_intervals (μ := μ)
+    (a := fun i : ℕ ↦ a + i * h) (n := n) (by exact_mod_cast hint)
+  simpa only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_add, Nat.cast_one] using hsum
 
 /-- The primitive `t ↦ ∫ x in a..t, f x ∂μ` of a function that is almost everywhere nonnegative and
 interval integrable on `[a, b]` is nondecreasing on `[a, b]`. -/

@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.Fin.Rev
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -39,8 +39,9 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
 * `TauCeti.gradedStringSign`: the sign assignment on `Fin s`, `-1` on the first `⌊(s + 1) / 2⌋`
   indices and `1` on the rest, with `TauCeti.gradedStringSign_eq_neg_one_iff`,
   `TauCeti.gradedStringSign_eq_one_iff`, `TauCeti.gradedStringSign_eq_neg_one_of_eq_rev`,
-  `TauCeti.gradedStringSign_mul_rev`, `TauCeti.gradedStringSign_rev_eq_neg`, and
-  `TauCeti.card_filter_gradedStringSign_eq_neg_one`.
+  `TauCeti.gradedStringSign_mul_rev`, `TauCeti.gradedStringSign_rev_eq_neg`,
+  `TauCeti.card_filter_gradedStringSign_eq_neg_one` and, with `+1` on a definite block,
+  `TauCeti.card_filter_sumElim_gradedStringSign_eq_neg_one`.
 * `TauCeti.gradedStringFrame`, `TauCeti.gradedFrame`: explicit frames diagonalizing the string
   block and the full graded Gram matrix `TauCeti.gradedGram X s N`, with block/entry lemmas
   `TauCeti.gradedFrame_eq_fromBlocks`, `TauCeti.gradedFrame_inl_inl`, `TauCeti.gradedFrame_inl_inr`,
@@ -134,6 +135,15 @@ theorem card_filter_gradedStringSign_eq_neg_one (s : ℕ) :
     simp
   rw [hset, Fin.card_filter_val_lt]
   omega
+
+/-- On a definite block `X` followed by a string of length `s`, the signs `+1` on `X` and
+`gradedStringSign s` on the string take the value `-1` exactly `⌊(s + 1) / 2⌋` times. -/
+theorem card_filter_sumElim_gradedStringSign_eq_neg_one (X : Type*) [Fintype X] (s : ℕ) :
+    (Finset.univ.filter fun i : X ⊕ Fin s ↦
+      Sum.elim (1 : X → ℤˣ) (gradedStringSign s) i = -1).card = (s + 1) / 2 := by
+  rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
+    Fintype.sum_sum_type]
+  simp
 
 end Signs
 
@@ -354,10 +364,8 @@ theorem exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul {X : 
           (gradedFrame X s t r).submatrix id e = diagonal (fun i ↦ (ε i : R)) := by
   -- The explicit frame gives the canonical signs `σ`; a permutation `e` rearranges them into `ε`.
   let σ : X ⊕ Fin s → ℤˣ := Sum.elim (fun _ ↦ 1) (gradedStringSign s)
-  have hσ_neg : (Finset.univ.filter fun i ↦ σ i = -1).card = (s + 1) / 2 := by
-    rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
-      Fintype.sum_sum_type]
-    simp [σ]
+  have hσ_neg : (Finset.univ.filter fun i ↦ σ i = -1).card = (s + 1) / 2 :=
+    card_filter_sumElim_gradedStringSign_eq_neg_one X s
   obtain ⟨e, he⟩ := Function.exists_perm_of_card_filter_eq_neg_one (hε.trans hσ_neg.symm)
   refine ⟨e, (isUnit_submatrix_equiv (Equiv.refl _) e).2 (isUnit_gradedFrame ht hr), ?_⟩
   rw [conjTranspose_submatrix_id_mul_mul_submatrix_id,

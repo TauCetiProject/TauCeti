@@ -7,8 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Finset.Card
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Dual
@@ -132,6 +133,13 @@ theorem highestVector_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* 
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
     φ ∘ highestVector R hμ l = highestVector S hμ l := by
   simp only [highestVector_def, ← prodEvalVector_map, highestArray_map]
+
+/-- The highest vector is real. -/
+@[simp]
+theorem star_highestVector {R : Type*} [CommRing R] [StarRing R]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
+    star (highestVector R hμ l) = highestVector R hμ l := by
+  rw [← starRingEnd_comp_eq_star, highestVector_map]
 
 /-- For `l τ` with distinct entries, `v⁺_l` is the pure tensor of the evaluation vectors of the
 permutation matrices of `highestPerm (l τ)`. -/

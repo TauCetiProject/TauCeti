@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.IwasawaLog
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
+import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
 
 /-!
@@ -27,17 +29,21 @@ Write `x = ω(x) u` with `ω(x)` the root of unity `TauCeti.padicUnitsSection p 
 logarithmic coordinate of `x` in the decomposition
 `TauCeti.padicIntUnitsEquivZModUnitsProd p : ℤ_pˣ ≃ₜ* (ℤ/qℤ)ˣ × ℤ_p`
 (`TauCeti.padicUnitLog_eq_mul_padicIntUnitsEquivZModUnitsProd_snd`).
-The properties below follow from this decomposition.
+The same exponent `m` gives the admissible pair `(m, 0)` for the Iwasawa logarithm on `ℚ_p`,
+so its restriction to units agrees with `padicUnitLog`.
 
 ## Main declarations
 
 * `TauCeti.padicUnitLog p`: the logarithm `ℤ_pˣ → ℚ_p`, with its series form
   `TauCeti.padicUnitLog_eq_tsum`.
+* `TauCeti.localIwasawaLog_eq_padicUnitLog`: agreement with the Iwasawa logarithm on units.
 * `TauCeti.padicUnitLogHom p`: the same map as a continuous homomorphism
   `ℤ_pˣ →ₜ* Multiplicative ℚ_p`, from the multiplicative to the additive group.
 * `TauCeti.padicUnitLog_eq_zero_iff`: the logarithm vanishes exactly on the roots of unity.
 * `TauCeti.padicUnitLog_eq_log`: on `1 + qℤ_p` the unit logarithm is the logarithm series
   itself; for odd `p` this is every `x ≡ 1 mod p` (`TauCeti.padicUnitLog_eq_log_of_ne_two`).
+* `TauCeti.norm_padicUnitLog_of_mem`: on `1 + qℤ_p`, the norm of the logarithm of `x`
+  equals the distance from `x` to one.
 * `TauCeti.range_padicUnitLog`: the image is the disc `qℤ_p = {y : ‖y‖ ≤ ‖q‖}`, that is `pℤ_p`
   for odd `p` (`TauCeti.range_padicUnitLog_of_ne_two`) and `4ℤ_2` for `p = 2`
   (`TauCeti.range_padicUnitLog_two`).
@@ -119,6 +125,13 @@ private theorem norm_coe_pow_sub_one_lt_one (x : ℤ_[p]ˣ) :
   push_cast at h
   exact h.trans_lt (zpow_lt_one_of_neg₀ (by exact_mod_cast hp.out.one_lt)
     (by simpa using padicUnitsDepth_pos p))
+
+/-- On p-adic units the normalized field logarithm is the unit logarithm. -/
+theorem localIwasawaLog_eq_padicUnitLog (x : ℤ_[p]ˣ) :
+    localIwasawaLog p ℚ_[p] (x : ℤ_[p]) = padicUnitLog p x := by
+  have hn : 0 < 2 * (p - 1) := Nat.mul_pos two_pos (Nat.sub_pos_of_lt hp.out.one_lt)
+  rw [localIwasawaLog_eq (m := 0) hn, neg_zero, zpow_zero, mul_one, padicUnitLog_def]
+  simpa only [neg_zero, zpow_zero, mul_one] using norm_coe_pow_sub_one_lt_one x
 
 /-- **The series form of the unit logarithm**:
 `padicUnitLog p x = m⁻¹ ∑_{n ≥ 0} (-1) ^ n (x ^ m - 1) ^ (n + 1) / (n + 1)`, `m = 2 (p - 1)`. -/
@@ -202,6 +215,13 @@ theorem padicUnitLog_eq_log {x : ℤ_[p]ˣ} (hx : x ∈ unitsPrincipal p (padicU
     padicUnitLog p x = log ((x : ℤ_[p]) : ℚ_[p]) := by
   rw [padicUnitLog_eq_log_inv_padicUnitsSection_mul, unitsToZModPow_eq_one_iff.mpr hx, map_one,
     inv_one, one_mul]
+
+/-- On `1 + qℤ_p` the unit logarithm preserves distance from the identity. -/
+theorem norm_padicUnitLog_of_mem {x : ℤ_[p]ˣ} (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) :
+    ‖padicUnitLog p x‖ = ‖(x : ℤ_[p]) - 1‖ := by
+  rw [padicUnitLog_eq_log hx, norm_log_of_norm_sub_one_lt
+    (norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hx),
+    PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one]
 
 /-- For odd `p`, the unit logarithm of every `x ≡ 1 mod p` is the logarithm series at `x`. -/
 theorem padicUnitLog_eq_log_of_ne_two (hp₂ : p ≠ 2) {x : ℤ_[p]ˣ}

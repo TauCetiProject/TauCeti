@@ -149,7 +149,7 @@ theorem isCompact_preimage_orbitRel_mk_inter_criticalPoints [CompactSpace G] [Co
 map, let `K : 𝔤* → 𝔤` be `Ad`-equivariant, and let the Riemannian metric be preserved by `G`.
 Then every stratum of `f = ‖μ‖²`, the stable set of the critical points of `f` at which `μ` lies in
 a coadjoint orbit `O`, is `G`-invariant: `g • x` lies in it exactly when `x` does. -/
-theorem smul_mem_negGradientStableSet_iff [I'.Boundaryless] [T2Space M]
+theorem smul_mem_negGradientStableSet_iff [T2Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I' x)]
     [IsContMDiffRiemannianBundle I' 1 E' (fun x : M ↦ TangentSpace I' x)]
     (h : σ.IsEquivariantMomentMap μ) (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
