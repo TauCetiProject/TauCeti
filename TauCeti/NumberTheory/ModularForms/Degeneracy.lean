@@ -878,12 +878,6 @@ end Slash
 
 section Descent
 
-/-- Slashing by a fixed matrix can be cancelled: it is a group action, so slashing by `A⁻¹`
-undoes it. -/
-private lemma slash_left_cancel (k : ℤ) (A : GL (Fin 2) ℝ) {f g : ℍ → ℂ}
-    (h : f ∣[k] A = g ∣[k] A) : f = g := by
-  simpa [← SlashAction.slash_mul] using congrArg (· ∣[k] A⁻¹) h
-
 /-- **Eigenvalue descent**, the converse of `ModularForm.coe_levelRaise_slash_eq_smul`. If the
 level-raise of `f` is an eigenvector of the slash by `γ` with eigenvalue `z`, then `f` itself is
 an eigenvector of the slash by the conjugate matrix `conjScale d γ`, with the same eigenvalue.
@@ -897,9 +891,9 @@ lemma slash_conjScale_eq_smul_of_slash_scaleGL [NeZero d] (f : ℍ → ℂ) (γ 
     (hf : (f ∣[k] scaleGL d) ∣[k] mapGL ℝ γ = z • (f ∣[k] scaleGL d)) :
     f ∣[k] mapGL ℝ (conjScale d γ c hc) = z • f := by
   rw [slash_scaleGL_slash_mapGL f γ hc] at hf
-  refine slash_left_cancel k (scaleGL d) ?_
-  rw [hf, _root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
-    ContinuousAlgEquiv.refl_apply]
+  refine SlashAction.slash_injective k (scaleGL d) ?_
+  simpa only [_root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
+    ContinuousAlgEquiv.refl_apply] using hf
 
 /-- **Holomorphy descent.** If `τ ↦ f (d τ)` is holomorphic on `ℍ`, then so is `f`. This is
 `UpperHalfPlane.mdifferentiable_comp_smul_iff` — holomorphy is invariant under any

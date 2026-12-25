@@ -191,6 +191,12 @@ lemma _root_.CuspForm.mcast_apply {a b : ℤ} {Γ Γ' : Subgroup (GL (Fin 2) ℝ
 
 namespace SlashAction
 
+/-- Slashing by a fixed element of a group is injective. -/
+theorem slash_injective {β G A : Type*} [Group G] [AddMonoid A] [SlashAction β G A]
+    (k : β) (g : G) : Function.Injective fun a : A ↦ a ∣[k] g := by
+  intro a b h
+  simpa [← SlashAction.slash_mul] using congrArg (· ∣[k] g⁻¹) h
+
 /-- **Slashing a `H₁`-invariant element depends only on the right coset.** If `H₁ x = H₁ y`
 then `f ∣[k] x = f ∣[k] y`, because `y = (y x⁻¹) x` with `y x⁻¹ ∈ H₁` and the slash by that
 factor is trivial on `f`.
@@ -207,6 +213,17 @@ lemma slash_eq_of_rightCoset_eq {β H A : Type*} [Group H] [AddMonoid A] [SlashA
     _ = f ∣[k] y := by rw [inv_mul_cancel_right]
 
 end SlashAction
+
+namespace TauCeti
+
+/-- The weight-`k` slash of a constant linear combination. -/
+theorem sum_smul_slash {ι : Type*} [Fintype ι] (c : ι → ℂ) (f : ι → ℍ → ℂ)
+    (k : ℤ) (γ : SL(2, ℤ)) :
+    (∑ j, c j • f j) ∣[k] γ = ∑ j, c j • f j ∣[k] γ := by
+  rw [SlashAction.sum_slash]
+  exact Finset.sum_congr rfl fun j _ ↦ ModularForm.SL_smul_slash _ _ _ _
+
+end TauCeti
 
 namespace TauCeti.ModularForm
 
