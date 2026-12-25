@@ -86,7 +86,7 @@ theorem gluingUnit_eq_one_iff :
   simp [gluingUnit_eq_one_iff]
 
 /-- Comparison units multiply under composition of identifications. -/
-theorem gluingUnit_trans {N : Z.Modules} [SheafOfModules.isInvertible Z N]
+@[simp] theorem gluingUnit_trans {N : Z.Modules} [SheafOfModules.isInvertible Z N]
     (a' : (pullback f).obj M ≅ (pullback f).obj N)
     (b' : (pullback g).obj M ≅ (pullback g).obj N) :
     h.gluingUnit (a ≪≫ a') (b ≪≫ b') = h.gluingUnit a b * h.gluingUnit a' b' := by
@@ -95,6 +95,13 @@ theorem gluingUnit_trans {N : Z.Modules} [SheafOfModules.isInvertible Z N]
   simp only [Functor.comp_obj]
   rw [h.gluingUnit_spec_assoc a' b', ← globalSectionsSmul_naturality,
     h.gluingUnit_spec_assoc a b]
+
+/-- Reversing both local identifications inverts the comparison unit. -/
+@[simp] theorem gluingUnit_symm [SheafOfModules.isInvertible Z L] :
+    h.gluingUnit a.symm b.symm = (h.gluingUnit a b)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_right
+  rw [← h.gluingUnit_trans a b a.symm b.symm]
+  simp
 
 /-- After rescaling by `x` and `y`, the residual discrepancy is `z` precisely when
 multiplying `z` by the ratio of the two rescalings recovers the original unit. -/
