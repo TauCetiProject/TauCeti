@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Order.LoopCancellation
-import Mathlib.Topology.Subpath
-import TauCeti.Topology.Order.Interval.Gap
+import TauCeti.Topology.Path.Basic
 import TauCeti.Topology.UnitInterval.Collapse
 
 /-!
@@ -23,8 +22,8 @@ The self-intersections are cut out as follows. By `TauCeti.exists_isClosed_foral
 a closed set `A` of parameters, containing `0` and `1`, such that the path takes equal values at
 two distinct points of `A` exactly when no point of `A` lies strictly between them. A monotone map
 `q` of the unit interval onto itself that collapses the intervals between consecutive points of `A`
-(`TauCeti.exists_collapsing`) then identifies two points of `A` exactly when the path does. So the
-path, restricted to `A`, descends along `q` to an injective path.
+(`IsClosed.exists_collapsing_gaps`) then identifies two points of `A` exactly when the path does. So
+the path, restricted to `A`, descends along `q` to an injective path.
 
 ## Main declarations
 
@@ -34,8 +33,6 @@ path, restricted to `A`, descends along `q` to an injective path.
   range of every path is closed.
 * `Path.exists_injective_path_range_subset_of_loopDeletion`: the general form, for a path that
   permits loop deletion.
-* `Path.isClosedEmbedding_of_isClosed_range`: in a space in which the range of every path is closed,
-  an injective path is a closed embedding.
 
 ## References
 
@@ -49,16 +46,6 @@ public section
 open Filter Function Set Topology unitInterval
 
 variable {X : Type*} [TopologicalSpace X] {x y : X}
-
-/-- If the range of every path in `X` is closed, a continuous map from the unit interval to `X`
-carries closed intervals to closed sets. -/
-theorem Continuous.isClosed_image_Icc_of_isClosed_range
-    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {f : I → X} (hf : Continuous f)
-    (s t : I) : IsClosed (f '' Icc s t) := by
-  rcases le_or_gt s t with hst | hst
-  · let γ : Path (f 0) (f 1) := ⟨⟨f, hf⟩, rfl, rfl⟩
-    exact γ.range_subpath_of_le s t hst ▸ hX _ _ (γ.subpath s t)
-  · simp [Icc_eq_empty_of_lt hst]
 
 /-- If the range of every path in `X` is closed, every continuous map from the unit interval to `X`
 permits loop deletion: if it takes equal values at points arbitrarily close to `s` from the right
@@ -80,48 +67,6 @@ theorem Continuous.eq_of_frequently_nhdsGE_prod_nhdsLE_of_isClosed_range
 
 namespace Path
 
-/-- If the range of every path in `X` is closed, an injective path in `X` is a closed embedding of
-the unit interval. In a Hausdorff space this is `Continuous.isClosedEmbedding`. -/
-theorem isClosedEmbedding_of_isClosed_range
-    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {γ : Path x y} (hγ : Injective γ) :
-    IsClosedEmbedding γ := by
-  refine ⟨⟨⟨le_antisymm γ.continuous.le_induced ?_⟩, hγ⟩, hX _ _ γ⟩
-  rw [OrderTopology.topology_eq_generate_intervals (X := I)]
-  refine le_generateFrom ?_
-  -- An open ray is the preimage of the complement of the image of the complementary closed ray.
-  have key (s t : I) : IsOpen[.induced γ ‹_›] (Icc s t)ᶜ :=
-    ⟨_, (γ.continuous.isClosed_image_Icc_of_isClosed_range hX s t).isOpen_compl, by
-      rw [preimage_compl, hγ.preimage_image]⟩
-  rintro _ ⟨a, rfl | rfl⟩
-  · simpa [Icc_bot] using key ⊥ a
-  · simpa [Icc_top] using key a ⊤
-
-/-- The gaps of a closed set `A` of parameters containing `0` and `1` can be collapsed if their
-closures are pairwise disjoint and `A` has a third point: a continuous self-map of the unit interval
-fixing the ends maps `A` onto the whole interval and identifies two points of `A` exactly when no
-point of `A` lies strictly between them. -/
-private theorem exists_collapsing_gaps {A : Set I} (hA : IsClosed A) (h0 : 0 ∈ A) (h1 : 1 ∈ A)
-    (hd : {p : I × I | p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2 ∧ Ioo p.1 p.2 ∩ A = ∅}.PairwiseDisjoint
-      fun p ↦ Icc p.1 p.2) (hne : (Ioo 0 1 ∩ A).Nonempty) :
-    ∃ q : I → I, Continuous q ∧ q 0 = 0 ∧ q 1 = 1 ∧ SurjOn q A univ ∧
-      ∀ s ∈ A, ∀ t ∈ A, s < t → (q s = q t ↔ Ioo s t ∩ A = ∅) := by
-  obtain ⟨q, hq, -, hq0, hq1, hqi⟩ := TauCeti.exists_collapsing
-    ((pairwise_subtype_iff_pairwise_set _ _).2 hd)
-    fun ⟨⟨s, t⟩, hs, ht, hst, hgap⟩ ⟨hs0, ht1⟩ ↦ hne.ne_empty (by
-      simpa [show s = 0 from hs0, show t = 1 from ht1] using hgap)
-  refine ⟨q, hq.continuous, hq0, hq1, fun z _ ↦ ?_, fun s hs t ht hst ↦
-    (hqi s t hst).trans ⟨?_, fun h ↦ ⟨⟨(s, t), hs, ht, hst, h⟩, le_rfl, le_rfl⟩⟩⟩
-  · -- A point outside `A` has the same image as the left end of the gap containing it.
-    obtain ⟨w, rfl⟩ := hq.surjective z
-    by_cases hwA : w ∈ A
-    · exact ⟨w, hwA, rfl⟩
-    obtain ⟨s, hs, t, ht, -, -, hw, hst⟩ := hA.exists_gap_of_mem_Icc h0 h1 w.property
-    have hsw : s < w := hw.1.lt_of_ne fun h ↦ hwA (h ▸ hs)
-    refine ⟨s, hs, (hqi s w hsw).2 ⟨⟨(s, t), hs, ht, hsw.trans_le hw.2, ?_⟩, le_rfl, hw.2⟩⟩
-    exact eq_empty_iff_forall_notMem.2 fun z hz ↦ (hst z hz.2).elim hz.1.1.not_ge hz.1.2.not_ge
-  · rintro ⟨⟨⟨u, v⟩, hu, hv, huv, h⟩, hus, htv⟩
-    exact subset_empty_iff.1 <| (inter_subset_inter_left _ (Ioo_subset_Ioo hus htv)).trans h.subset
-
 /-- **A path contains an arc**, general form. Suppose that a path between distinct points permits
 loop deletion: if `s < t` and the path takes equal values at points arbitrarily close to `s` from
 the right and to `t` from the left, then it takes equal values at `s` and `t`. Then there is an
@@ -130,7 +75,7 @@ theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
     (hγ : ∀ s t, s < t → (∃ᶠ p in 𝓝[≥] s ×ˢ 𝓝[≤] t, γ p.1 = γ p.2) → γ s = γ t) (hxy : x ≠ y) :
     ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ := by
   obtain ⟨A, hA, h0, h1, hloop⟩ := TauCeti.exists_isClosed_forall_eq_iff hγ
-  obtain ⟨q, hq, hq0, hq1, hsurj, hqA⟩ := exists_collapsing_gaps hA h0 h1
+  obtain ⟨q, hq, -, hq0, hq1, hsurj, hqA⟩ := hA.exists_collapsing_gaps h0 h1
     (TauCeti.pairwiseDisjoint_Icc_of_forall_eq_iff hloop)
     (ne_empty_iff_nonempty.1 fun h ↦ hxy <| by simpa using (hloop 0 h0 1 h1 zero_lt_one).2 h)
   -- On `A` the collapsing map identifies the same points as the path.
@@ -142,7 +87,7 @@ theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
         hloop t t.property s s.property h]
   -- Since `A` is compact, the path restricted to `A` descends along the collapsing map.
   have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
-  let p : C(A, I) := ⟨fun s ↦ q s, hq.comp continuous_subtypeVal⟩
+  let p : C(A, I) := ⟨fun s ↦ q s, hq.continuous.comp continuous_subtypeVal⟩
   have hp : Surjective p := fun z ↦ (hsurj (mem_univ z)).elim fun s hs ↦ ⟨⟨s, hs.1⟩, hs.2⟩
   let γA : C(A, X) := ⟨fun s ↦ γ s, by fun_prop⟩
   have hpγ : FactorsThrough γA p := fun s t h ↦ (hiff s t).1 h

@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Order.Zorn
-import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Order.Interval.Gap
 
 /-!
@@ -65,40 +64,6 @@ section Chain
 variable {α : Type*} [CompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α]
   [OrderTopology α]
 
-/-- The gaps of the intersection of a chain of closed sets are approximated from inside by gaps of
-members of the chain. -/
-private theorem exists_gap_of_isChain {c : Set (Set α)} (hc : IsChain (· ⊆ ·) c)
-    (hne : c.Nonempty) (hcl : ∀ A ∈ c, IsClosed A) {s t : α} (hs : s ∈ ⋂₀ c) (ht : t ∈ ⋂₀ c)
-    (hst : s < t) (hgap : Ioo s t ∩ ⋂₀ c = ∅) {U V : Set α} (hU : U ∈ 𝓝[≥] s) (hV : V ∈ 𝓝[≤] t) :
-    ∃ A ∈ c, ∃ s' ∈ A ∩ U, ∃ t' ∈ A ∩ V, s' < t' ∧ Ioo s' t' ∩ A = ∅ := by
-  obtain ⟨u, ⟨hsu, hut⟩, hU⟩ := (mem_nhdsGE_iff_exists_mem_Ioc_Ico_subset hst).1 hU
-  obtain ⟨v, ⟨-, hvt⟩, hV⟩ := (mem_nhdsLE_iff_exists_mem_Ico_Ioc_subset hst).1 hV
-  obtain ⟨x, hsx, hxu⟩ := exists_between hsu
-  obtain ⟨y, hy, hyt⟩ := exists_between (max_lt (hxu.trans_le hut) hvt)
-  obtain ⟨hxy, hvy⟩ := max_lt_iff.1 hy
-  -- By compactness some member of the chain misses the whole of `[x, y] ⊆ (s, t)`.
-  obtain ⟨_, ⟨A, hA, rfl⟩, hAxy⟩ := (isCompact_Icc (a := x) (b := y)).elim_directedOn_cover
-    (compl '' c) (forall_mem_image.2 fun A hA ↦ (hcl A hA).isOpen_compl)
-    (by
-      rw [← compl_sInter, subset_compl_iff_disjoint_right, disjoint_iff_inter_eq_empty]
-      exact subset_empty_iff.1 <| (inter_subset_inter_left _ <|
-        Icc_subset_Ioo hsx hyt).trans hgap.subset)
-    (by
-      rintro _ ⟨A, hA, rfl⟩ _ ⟨B, hB, rfl⟩
-      rcases hc.total hA hB with h | h
-      · exact ⟨_, mem_image_of_mem _ hA, Subset.rfl, compl_subset_compl.2 h⟩
-      · exact ⟨_, mem_image_of_mem _ hB, compl_subset_compl.2 h, Subset.rfl⟩)
-    (hne.image _)
-  -- The gap of this member around `x` starts in `[s, x)` and ends in `(y, t]`.
-  obtain ⟨s', hs', t', ht', hss', htt', ⟨hs'x, hxt'⟩, hz⟩ :=
-    (hcl A hA).exists_gap_of_mem_Icc (hs A hA) (ht A hA) ⟨hsx.le, (hxy.trans hyt).le⟩
-  have hs'x : s' < x := hs'x.lt_of_ne fun h ↦ hAxy ⟨h.ge, h.trans_le hxy.le⟩ hs'
-  have hyt' : y < t' := lt_of_not_ge fun h ↦ hAxy ⟨hxt', h⟩ ht'
-  refine ⟨A, hA, s', ⟨hs', hU ⟨hss', hs'x.trans hxu⟩⟩, t', ⟨ht', hV ⟨hvy.trans hyt', htt'⟩⟩,
-    hs'x.trans_le hxt', ?_⟩
-  exact eq_empty_iff_forall_notMem.2 fun z hz' ↦
-    (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge
-
 /-- **Maximal loop cancellation.** Let `f` be a map, continuous or not, from a complete, densely
 ordered linear order, and suppose that `f` permits loop deletion: if `s < t` and `f` takes equal
 values at points arbitrarily close to `s` from the right and to `t` from the left, then
@@ -112,18 +77,16 @@ theorem exists_isClosed_forall_eq_iff {X : Type*} {f : α → X}
   -- Take a minimal closed set containing both ends all of whose gaps are loops.
   let S : Set (Set α) := {A | IsClosed A ∧ ⊥ ∈ A ∧ ⊤ ∈ A ∧
     ∀ s ∈ A, ∀ t ∈ A, s < t → Ioo s t ∩ A = ∅ → f s = f t}
-  have huniv : univ ∈ S := by
-    refine ⟨isClosed_univ, mem_univ _, mem_univ _, fun s _ t _ hst h ↦ ?_⟩
-    exact ((nonempty_Ioo.2 hst).ne_empty (by simpa using h)).elim
-  obtain ⟨A, -, hA⟩ := zorn_superset_nonempty S (fun c hcS hc hne ↦ by
+  obtain ⟨A, hA⟩ := zorn_superset S fun c hcS hc ↦ by
     refine ⟨⋂₀ c, ⟨isClosed_sInter fun A hA ↦ (hcS hA).1, fun A hA ↦ (hcS hA).2.1,
       fun A hA ↦ (hcS hA).2.2.1, fun s hs t ht hst hgap ↦ hf s t hst ?_⟩,
       fun A hA ↦ sInter_subset_of_mem hA⟩
     refine frequently_iff.2 fun hW ↦ ?_
     obtain ⟨U, hU, V, hV, hUV⟩ := mem_prod_iff.1 hW
+    have hdir : DirectedOn (· ⊇ ·) c := IsChain.directedOn hc.symm
     obtain ⟨A, hA, s', hs', t', ht', hst', hgap'⟩ :=
-      exists_gap_of_isChain hc hne (fun A hA ↦ (hcS hA).1) hs ht hst hgap hU hV
-    exact ⟨(s', t'), hUV ⟨hs'.2, ht'.2⟩, (hcS hA).2.2.2 s' hs'.1 t' ht'.1 hst' hgap'⟩) univ huniv
+      hdir.exists_gap_of_sInter (fun A hA ↦ (hcS hA).1) hs ht hst hgap hU hV
+    exact ⟨(s', t'), hUV ⟨hs'.2, ht'.2⟩, (hcS hA).2.2.2 s' hs'.1 t' ht'.1 hst' hgap'⟩
   obtain ⟨hcl, hbot, htop, hloop⟩ := hA.prop
   refine ⟨A, hcl, hbot, htop, fun s hs t ht hst ↦ ⟨fun hfst ↦ ?_, hloop s hs t ht hst⟩⟩
   -- Cutting out one more loop of `f` gives another such set, so it changes nothing.
