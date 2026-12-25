@@ -56,6 +56,9 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorSectionEquiv`: its sections are the
   morphisms into the torsor, and `IsTorsor.toTorsorMulActionSheafSectionEquiv` identifies them
   equivariantly with the sections of `uliftYonedaMulActionSheaf`.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorMulActionSheafHomEquiv`: the equivariant
+  morphisms from a torsor of points to the sheaf of points of an object with an action of `G` are
+  the equivariant morphisms in `C`.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorHomEquiv`: morphisms of these sheaf
   torsors are the equivariant morphisms.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.isIso_of_isModHom`: equivariant morphisms of
@@ -384,24 +387,59 @@ lemma toTorsorMulActionSheafSectionEquiv_smul {T : Cᵒᵖ}
   simp only [toTorsorMulActionSheafSectionEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
     uliftYonedaMulActionSheafSectionEquiv_smul, toTorsorSectionEquiv_smul]
 
+/-- The equivariant morphisms from the torsor of points of `X` to the sheaf of points of an object
+`Y` with an action of `G` are the `G`-equivariant morphisms `X ⟶ Y`. -/
+noncomputable def toTorsorMulActionSheafHomEquiv :
+    {F : (toTorsor.{w} h).sheaf ⟶ (J.uliftYonedaMulActionSheaf.{w} G Y).sheaf //
+      ∀ (U : Cᵒᵖ) (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj U) (x : h.toTorsor.sheaf.obj.obj U),
+        F.hom.app U (g • x) = g • F.hom.app U x} ≃ {f : X ⟶ Y // IsModHom G.X f} where
+  toFun F := ⟨J.fullyFaithfulUliftYoneda.preimage F.val, (TauCeti.isModHom_iff_map_smul _).2
+    fun T g x ↦ (down_hom_app_up_eq_comp_preimage F.val (g • x)).symm.trans <|
+      (congrArg ULift.down
+        (F.property (op T) ((uliftYonedaGrpObjEquiv G (op T)).symm g) (ULift.up x))).trans
+          (congrArg (g • ·) (down_hom_app_up_eq_comp_preimage F.val x))⟩
+  invFun f :=
+    haveI := f.property
+    ⟨J.uliftYoneda.map f.val, fun _ _ x ↦ congrArg ULift.up (IsModHom.map_smul f.val _ x.down)⟩
+  left_inv F := Subtype.ext (J.fullyFaithfulUliftYoneda.map_preimage F.val)
+  right_inv f := Subtype.ext (J.fullyFaithfulUliftYoneda.{w}.preimage_map f.val)
+
+/-- The equivariant morphism of sheaves of points coming from an equivariant morphism `f` acts on
+sections by composition with `f`. -/
+@[simp]
+lemma uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_apply
+    (f : {f : X ⟶ Y // IsModHom G.X f}) {T : Cᵒᵖ} (x : (toTorsor.{w} h).sheaf.obj.obj T) :
+    uliftYonedaMulActionSheafSectionEquiv G Y T
+        (((toTorsorMulActionSheafHomEquiv.{w} h).symm f).val.hom.app T x) =
+      h.toTorsorSectionEquiv T x ≫ f.val :=
+  (rfl)
+
+/-- An equivariant morphism `F` of sheaves of points acts on sections by composition with the
+equivariant morphism `toTorsorMulActionSheafHomEquiv h F` it comes from. -/
+lemma uliftYonedaMulActionSheafSectionEquiv_val_hom_app
+    (F : {F : (toTorsor.{w} h).sheaf ⟶ (J.uliftYonedaMulActionSheaf.{w} G Y).sheaf //
+      ∀ (U : Cᵒᵖ) (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj U) (x : h.toTorsor.sheaf.obj.obj U),
+        F.hom.app U (g • x) = g • F.hom.app U x}) {T : Cᵒᵖ}
+    (x : (toTorsor.{w} h).sheaf.obj.obj T) :
+    uliftYonedaMulActionSheafSectionEquiv G Y T (F.val.hom.app T x) =
+      h.toTorsorSectionEquiv T x ≫ (toTorsorMulActionSheafHomEquiv h F).val := by
+  rw [← uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_apply,
+    Equiv.symm_apply_apply]
+
 variable (h' : J.IsTorsor G Y)
 
 /-- Morphisms between the torsors of points of two torsors `X` and `Y` under `G` are the
 `G`-equivariant morphisms `X ⟶ Y`. -/
 noncomputable def toTorsorHomEquiv :
     (toTorsor.{w} h ⟶ h'.toTorsor) ≃ {f : X ⟶ Y // IsModHom G.X f} where
-  toFun F := ⟨J.fullyFaithfulUliftYoneda.preimage F.hom, (TauCeti.isModHom_iff_map_smul _).2
-    fun T g x ↦ (down_hom_app_up_eq_comp_preimage F.hom (g • x)).symm.trans <|
-      (congrArg ULift.down
-        (F.map_smul (op T) ((uliftYonedaGrpObjEquiv G (op T)).symm g) (ULift.up x))).trans
-          (congrArg (g • ·) (down_hom_app_up_eq_comp_preimage F.hom x))⟩
-  invFun f :=
-    haveI := f.property
-    ⟨J.uliftYoneda.map f.val, fun T g x ↦ congrArg ULift.up (IsModHom.map_smul f.val _ x.down)⟩
+  toFun F := (toTorsorMulActionSheafHomEquiv.{w} h) ⟨F.hom, F.map_smul⟩
+  invFun f := ⟨((toTorsorMulActionSheafHomEquiv.{w} h).symm f).val,
+    ((toTorsorMulActionSheafHomEquiv.{w} h).symm f).property⟩
   left_inv F := by
     ext1
-    exact J.fullyFaithfulUliftYoneda.map_preimage F.hom
-  right_inv f := Subtype.ext (J.fullyFaithfulUliftYoneda.{w}.preimage_map f.val)
+    exact congrArg Subtype.val
+      ((toTorsorMulActionSheafHomEquiv.{w} h).symm_apply_apply ⟨F.hom, F.map_smul⟩)
+  right_inv f := (toTorsorMulActionSheafHomEquiv.{w} h).apply_symm_apply f
 
 /-- The morphism of torsors of points coming from an equivariant morphism `f` acts on sections
 by composition with `f`. -/
@@ -418,7 +456,9 @@ lemma toTorsorSectionEquiv_hom_app (F : toTorsor.{w} h ⟶ h'.toTorsor) {T : C�
     (x : (toTorsor.{w} h).sheaf.obj.obj T) :
     h'.toTorsorSectionEquiv T (F.hom.hom.app T x) =
       h.toTorsorSectionEquiv T x ≫ (toTorsorHomEquiv h h' F).val :=
-  down_hom_app_up_eq_comp_preimage F.hom (h.toTorsorSectionEquiv T x)
+  -- By definition `h'.toTorsorSectionEquiv` is `uliftYonedaMulActionSheafSectionEquiv G Y`, and
+  -- `toTorsorHomEquiv` is `toTorsorMulActionSheafHomEquiv` on the underlying morphism of sheaves.
+  uliftYonedaMulActionSheafSectionEquiv_val_hom_app h ⟨F.hom, F.map_smul⟩ x
 
 /-- A `G`-equivariant morphism of torsors under `G` is an isomorphism. -/
 lemma isIso_of_isModHom (h : J.IsTorsor G X) (h' : J.IsTorsor G Y) (f : X ⟶ Y)
