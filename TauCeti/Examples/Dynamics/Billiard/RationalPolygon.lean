@@ -12,6 +12,7 @@ import Mathlib.Geometry.Euclidean.Triangle
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.Complex.Rectangle
+import TauCeti.LinearAlgebra.Complex.AffineIndependent
 
 /-!
 # Checks for the angle criterion on polygonal tables
@@ -44,23 +45,9 @@ open PolygonalTable
 
 /-! ### Triangles with vertices `0`, `1` and `z` -/
 
-private theorem affineIndependent_zero_one {z : ℂ} (hz : z.im ≠ 0) :
-    AffineIndependent ℝ ![(0 : ℂ), 1, z] := by
-  rw [affineIndependent_iff_not_collinear_set, collinear_iff_of_mem (mem_insert 0 _)]
-  rintro ⟨v, hv⟩
-  obtain ⟨r, hr⟩ := hv 1 (by simp)
-  obtain ⟨r', hr'⟩ := hv z (by simp)
-  simp only [vadd_eq_add, add_zero, Complex.real_smul] at hr hr'
-  have hr₁ : r * v.im = 0 := by simpa using (congrArg Complex.im hr).symm
-  have hr₀ : r ≠ 0 := by
-    rintro rfl
-    simp at hr
-  apply hz
-  rw [hr', Complex.im_ofReal_mul, (mul_eq_zero.1 hr₁).resolve_left hr₀, mul_zero]
-
 /-- The triangle with vertices `0`, `1` and `z`, for `z` not real. -/
 def triangle (z : ℂ) (hz : z.im ≠ 0) : Affine.Triangle ℝ ℂ :=
-  ⟨![0, 1, z], affineIndependent_zero_one hz⟩
+  ⟨![0, 1, z], affineIndependent_zero_one_iff.2 hz⟩
 
 /-- The vertices of `triangle z hz` are `0`, `1` and `z`. -/
 theorem triangle_points {z : ℂ} (hz : z.im ≠ 0) : (triangle z hz).points = ![0, 1, z] :=

@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.ReflectionGroup
 
-import Mathlib.Analysis.Complex.Angle
+import TauCeti.Analysis.Complex.Angle
 
 /-!
 # Rational polygons through their interior angles
@@ -41,9 +41,9 @@ of `π`.
 * `TauCeti.PolygonalTable.finite_reflectionGroup_ofSimplePolygon_iff_interiorAngle`: **the angle
   criterion for simple polygons**.
 * `TauCeti.PolygonalTable.natCard_reflectionGroup_ofSimplePolygon_of_interiorAngle` and
-  `TauCeti.PolygonalTable.nonempty_mulEquiv_dihedralGroup_of_interiorAngle`: the reflection group
-  of a simple polygon with interior angles `q_v π`, `q_v` rational, is the dihedral group of order
-  `2N`, with `N` the least common multiple of the denominators of the `q_v`.
+  `nonempty_mulEquiv_dihedralGroup_reflectionGroup_ofSimplePolygon_of_interiorAngle`:
+  the reflection group of a simple polygon with interior angles `q_v π`, `q_v` rational, is the
+  dihedral group of order `2N`, with `N` the least common multiple of the denominators of the `q_v`.
 * `TauCeti.PolygonalTable.natCard_reflectionGroup_ofSimplePolygon_of_angle`: the same order from the
   unoriented angles at the vertices.
 * `TauCeti.PolygonalTable.finite_reflectionGroup_ofSimplePolygon_toSimplePolygon_iff` and
@@ -65,22 +65,6 @@ open Complex Real EuclideanGeometry
 namespace TauCeti.PolygonalTable
 
 /-! ### Turning angles and interior angles -/
-
-/-- The difference of the arguments of `u` and `-w` is the angle between `u` and `w`, up to sign and
-up to an odd multiple of `π`. -/
-private theorem exists_arg_sub_arg_neg_eq {u w : ℂ} (hu : u ≠ 0) (hw : w ≠ 0) :
-    ∃ k : ℤ, arg u - arg (-w) = InnerProductGeometry.angle u w + (2 * k + 1) * π ∨
-      arg u - arg (-w) = -InnerProductGeometry.angle u w + (2 * k + 1) * π := by
-  have h : ((arg u - arg (-w) : ℝ) : Real.Angle) = ((arg (u / w) - π : ℝ) : Real.Angle) := by
-    rw [Real.Angle.coe_sub, Real.Angle.coe_sub, arg_neg_coe_angle hw, arg_div_coe_angle hu hw,
-      sub_add_eq_sub_sub]
-  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 h
-  refine ⟨k - 1, ?_⟩
-  rw [angle_eq_abs_arg hu hw]
-  push_cast
-  rcases abs_choice (arg (u / w)) with h | h <;> rw [h]
-  · exact .inl (by linarith)
-  · exact .inr (by linarith)
 
 /-- **At a vertex of a table the boundary turns by the interior angle**, up to sign and up to an odd
 multiple of `π`: here `s` is a side, starting at the vertex, and the argument of the previous side
@@ -206,18 +190,15 @@ theorem natCard_reflectionGroup_ofSimplePolygon_of_interiorAngle (p : SimplePoly
   congr 1
   simp only [hrq]
   -- Rotating the index does not change the least common multiple.
-  refine Nat.dvd_antisymm (Finset.lcm_dvd fun j _ ↦ Finset.dvd_lcm (f := fun j ↦ (q j).den)
-    (Finset.mem_univ _)) (Finset.lcm_dvd fun j _ ↦ ?_)
-  have h := Finset.dvd_lcm (f := fun j ↦ (q (finRotate _ j)).den)
-    (Finset.mem_univ ((finRotate p.numVertices).symm j))
-  simpa only [Equiv.apply_symm_apply] using h
+  exact (Finset.lcm_image (f := fun j ↦ (q j).den) Finset.univ).symm.trans
+    (by rw [Finset.image_univ_equiv])
 
 /-- **The reflection group of a rational simple polygon is dihedral.** If the interior angle at
 every vertex `j` of a simple polygon is `q_j π`, with `q_j` rational, then the reflection group of
 the table bounded by the polygon is the dihedral group of order `2N`, where `N` is the least common
 multiple of the denominators of the `q_j`. -/
-theorem nonempty_mulEquiv_dihedralGroup_of_interiorAngle (p : SimplePolygon ℝ ℂ)
-    (q : Fin p.numVertices → ℚ)
+theorem nonempty_mulEquiv_dihedralGroup_reflectionGroup_ofSimplePolygon_of_interiorAngle
+    (p : SimplePolygon ℝ ℂ) (q : Fin p.numVertices → ℚ)
     (hq : ∀ j, (ofSimplePolygon p).interiorAngle (p.toPolygon j) = q j * π) :
     Nonempty ((ofSimplePolygon p).reflectionGroup ≃*
       DihedralGroup (Finset.univ.lcm fun j ↦ (q j).den)) := by
