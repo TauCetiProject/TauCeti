@@ -42,8 +42,6 @@ arithmetic constraints with a conflict driven search using cylindrical algebraic
   `TauCeti.Delineation.orderEmbOfFin_roots_toFinset_eq_iff`: order and equality of indexed root
   expressions are those of their positions.
 * `TauCeti.Delineation.exists_forall_compare_eq`: comparison patterns lift along the base.
-* `TauCeti.Delineation.sectionSet_rootOrderEmb`: the graph of an indexed root expression is a
-  section.
 * `TauCeti.Delineation.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet`: a region cut out by
   comparisons with indexed root expressions is a union of sections and sectors.
 * `TauCeti.Delineation.setOf_mem_Ioo_eq` and its variants for the other intervals: the explicit
@@ -114,13 +112,6 @@ theorem setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
     fun c ↦ Φ fun k b ↦ c (D.rootOrderEmb k b)
 
 /-! ### Regions between indexed root expressions -/
-
-/-- The section at the position of an indexed root expression is its graph. -/
-theorem sectionSet_rootOrderEmb {k : ι} (b : Fin #(D.rootIndices k)) :
-    sectionSet D.root (D.rootOrderEmb k b) = {z : X × ℝ |
-      (P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b = z.2} := by
-  ext z
-  simp only [Set.mem_ofPred_eq, mem_sectionSet, D.orderEmbOfFin_roots_toFinset]
 
 /-- The points strictly between two indexed root expressions form the sections strictly between
 their positions and the sectors above the lower position and below the upper one. -/
