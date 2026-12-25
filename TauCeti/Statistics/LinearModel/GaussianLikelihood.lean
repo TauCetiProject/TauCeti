@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Matrix.Scatter
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 
 /-!
@@ -24,6 +25,14 @@ of a mean `m` and a covariance matrix `C`, where `n` is the sample size and the 
 and the inequality `log det S + d ≤ log det C + tr (S * C⁻¹)` then shows that, when the scatter
 matrix is positive definite, `L` has the unique minimizer `(a, A / n)` over all means and all
 positive definite covariance matrices: the maximum likelihood estimator of a Gaussian sample.
+
+For a sample split into groups, the fibres of a map `g : ι → κ`, with a mean `m k` per group and
+a common covariance `C` (the model of linear discriminant analysis), the negative log-likelihood is
+the sum `∑ₖ L(x|ₖ, m k, C)` over the groups. At the group sample means it is the negative
+log-likelihood, with mean `0`, of the sample centred at those means, whose scatter matrix is the
+within-group scatter matrix `A = ∑ₖ A_k`. The single-sample result applied to this centred sample
+shows that, when `A` is positive definite, the minimizer is formed by the group sample means and
+the pooled covariance estimate `A / n`.
 
 The quadratic form `Matrix.euclideanQuadForm` is in
 `TauCeti/Analysis/Matrix/EuclideanLin/QuadraticForm.lean`, and the scatter matrix
@@ -41,11 +50,20 @@ The quadratic form `Matrix.euclideanQuadForm` is in
 * `TauCeti.gaussianNegLogLikelihood_finiteMean_le`: the Gaussian negative log-likelihood is
   minimal at the sample mean and the scatter matrix divided by the sample size.
 * `TauCeti.gaussianNegLogLikelihood_finiteMean_eq_iff`: the minimizer is unique.
+* `TauCeti.sum_gaussianNegLogLikelihood_fiber`: the negative log-likelihood of grouped samples
+  with a common covariance is that of the sample centred at the group means.
+* `TauCeti.sum_gaussianNegLogLikelihood_fiber_finiteMean_le`,
+  `TauCeti.sum_gaussianNegLogLikelihood_fiber_finiteMean_eq_iff`: with a common covariance, the
+  maximum likelihood estimator is formed by the group sample means and the pooled covariance
+  estimate, the within-group scatter matrix divided by the sample size, and it is unique up to the
+  means of empty groups.
 
 ## References
 
 * T. W. Anderson, *An Introduction to Multivariate Statistical Analysis*, 3rd ed., Wiley, 2003,
   Lemma 3.2.1, Lemma 3.2.2 and Theorem 3.2.1, pp. 68-70.
+* C. M. Bishop, *Pattern Recognition and Machine Learning*, Springer, 2006, §4.2.2,
+  (4.78)-(4.80), p. 202 (the common covariance of two Gaussian classes).
 
 Adapted from B. Braams, `lean-CKSD` (https://github.com/bjbraams/lean-CKSD).
 -/
@@ -152,5 +170,119 @@ theorem gaussianNegLogLikelihood_finiteMean_eq_iff (x : ι → EuclideanSpace �
         gaussianNegLogLikelihood x m C ↔
       m = finiteMean ℝ x ∧ C = (Fintype.card ι : ℝ)⁻¹ • scatterMatrix x :=
   (gaussianNegLogLikelihood_aux x hS m hC).2
+
+/-! ### Grouped samples with a common covariance -/
+
+section Grouped
+
+open Finset
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- **The likelihood of grouped samples.** For a sample split into groups, the fibres of a map
+`g`, the Gaussian negative log-likelihoods of the groups with means `m k` and a common covariance
+matrix `C` add up to the negative log-likelihood, with mean `0`, of the sample `xᵢ - m_{g i}`
+centred at those means. -/
+theorem sum_gaussianNegLogLikelihood_fiber (g : ι → κ) (x : ι → EuclideanSpace ℝ d)
+    (m : κ → EuclideanSpace ℝ d) (C : Matrix d d ℝ) :
+    ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C =
+      gaussianNegLogLikelihood (fun i ↦ x i - m (g i)) 0 C := by
+  have hcard : ∑ k, (Fintype.card {i // g i = k} : ℝ) = Fintype.card ι := by
+    simpa using Fintype.sum_fiberwise g fun _ ↦ (1 : ℝ)
+  have hq : ∑ k, ∑ i : {i // g i = k}, euclideanQuadForm C⁻¹ (x i - m k) =
+      ∑ i, euclideanQuadForm C⁻¹ (x i - m (g i)) :=
+    sum_fiberwise_apply g fun i k ↦ euclideanQuadForm C⁻¹ (x i - m k)
+  simp only [gaussianNegLogLikelihood_def, sub_zero]
+  rw [← hcard, ← hq]
+  simp only [sum_add_distrib, sum_div, sum_mul]
+
+/-- The comparison behind the Gaussian maximum likelihood estimator with a common covariance:
+the sample centred at its group means has mean `0` and the within-group scatter matrix as its
+scatter matrix, so the estimator of a single Gaussian sample applies to it, and moving the group
+means away from the group sample means only adds nonnegative terms. -/
+private theorem sum_gaussianNegLogLikelihood_fiber_aux (g : ι → κ) (x : ι → EuclideanSpace ℝ d)
+    (hS : (∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i).PosDef)
+    (m : κ → EuclideanSpace ℝ d) {C : Matrix d d ℝ} (hC : C.PosDef) :
+    ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i)
+        (finiteMean ℝ fun i : {i // g i = k} ↦ x i)
+        ((Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i) ≤
+      ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C ∧
+    (∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i)
+        (finiteMean ℝ fun i : {i // g i = k} ↦ x i)
+        ((Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i) =
+      ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C ↔
+    (∀ i, m (g i) = finiteMean ℝ fun j : {j // g j = g i} ↦ x j) ∧
+      C = (Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i) := by
+  -- `a k` is the sample mean of group `k`, `y` the sample centred at its group means
+  let a : κ → EuclideanSpace ℝ d := fun k ↦ finiteMean ℝ fun i : {i // g i = k} ↦ x i
+  have hyS : (scatterMatrix fun i ↦ x i - a (g i)).PosDef := by
+    rwa [scatterMatrix_sub_finiteMean_fiber]
+  have hle := gaussianNegLogLikelihood_finiteMean_le _ hyS 0 hC
+  have heq := gaussianNegLogLikelihood_finiteMean_eq_iff _ hyS 0 hC
+  rw [finiteMean_sub_finiteMean_fiber, scatterMatrix_sub_finiteMean_fiber,
+    ← sum_gaussianNegLogLikelihood_fiber g x a C,
+    ← sum_gaussianNegLogLikelihood_fiber g x a] at hle heq
+  -- moving the group means `m k` away from `a k` adds the nonnegative terms `r k`
+  let r : κ → ℝ := fun k ↦
+    Fintype.card {i // g i = k} / 2 * euclideanQuadForm C⁻¹ (a k - m k)
+  have hr0 (k : κ) : 0 ≤ r k :=
+    mul_nonneg (by positivity) (hC.inv.posSemidef.euclideanQuadForm_nonneg _)
+  have hsplit : ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C =
+      ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (a k) C + ∑ k, r k := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [gaussianNegLogLikelihood_eq, gaussianNegLogLikelihood_eq, sub_self,
+      euclideanQuadForm_zero_right]
+    ring
+  -- the terms `r k` vanish exactly when every nonempty group has `m k = a k`
+  have hr (k : κ) : r k = 0 ↔ (Nonempty {i // g i = k} → m k = a k) := by
+    simp only [r, mul_eq_zero, div_eq_zero_iff, Nat.cast_eq_zero, Fintype.card_eq_zero_iff,
+      OfNat.ofNat_ne_zero, or_false, hC.inv.euclideanQuadForm_eq_zero_iff, sub_eq_zero]
+    rw [← not_nonempty_iff, or_iff_not_imp_left, not_not]
+    exact ⟨fun h hne ↦ (h hne).symm, fun h hne ↦ (h hne).symm⟩
+  have hR : ∑ k, r k = 0 ↔ ∀ i, m (g i) = a (g i) := by
+    simp only [sum_eq_zero_iff_of_nonneg fun k _ ↦ hr0 k, mem_univ, true_implies, hr]
+    exact ⟨fun h i ↦ h (g i) ⟨⟨i, rfl⟩⟩, fun h k ⟨i⟩ ↦ i.property ▸ h i⟩
+  have hR0 : 0 ≤ ∑ k, r k := sum_nonneg fun k _ ↦ hr0 k
+  rw [hsplit, ← hR]
+  refine ⟨le_add_of_le_of_nonneg hle hR0, ⟨fun h ↦ ?_, fun ⟨h0, hC'⟩ ↦ ?_⟩⟩
+  · have h0 : ∑ k, r k = 0 := le_antisymm (by linarith) hR0
+    exact ⟨h0, (heq.1 (by linarith)).2⟩
+  · rw [h0, add_zero]
+    exact heq.2 ⟨rfl, hC'⟩
+
+/-- **The Gaussian maximum likelihood estimator with a common covariance.** For a sample split
+into groups, the fibres of a map `g`, whose within-group scatter matrix `A`, the sum of the
+scatter matrices of the groups, is positive definite, the sum of the Gaussian negative
+log-likelihoods of the groups is minimized, over all group means `m k` and all positive definite
+common covariance matrices `C`, at the group sample means and the pooled covariance estimate
+`A / n`, where `n` is the sample size. -/
+theorem sum_gaussianNegLogLikelihood_fiber_finiteMean_le (g : ι → κ)
+    (x : ι → EuclideanSpace ℝ d) (hS : (∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i).PosDef)
+    (m : κ → EuclideanSpace ℝ d) {C : Matrix d d ℝ} (hC : C.PosDef) :
+    ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i)
+        (finiteMean ℝ fun i : {i // g i = k} ↦ x i)
+        ((Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i) ≤
+      ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C :=
+  (sum_gaussianNegLogLikelihood_fiber_aux g x hS m hC).1
+
+/-- **Uniqueness of the Gaussian maximum likelihood estimator with a common covariance.** For a
+sample split into groups, the fibres of a map `g`, whose within-group scatter matrix `A` is
+positive definite, the sum of the Gaussian negative log-likelihoods of the groups at group means
+`m k` and a positive definite common covariance matrix `C` equals its minimum exactly when `C` is
+the pooled covariance estimate `A / n` and the mean of every nonempty group is its sample mean;
+the mean of an empty group is arbitrary, since it does not enter the likelihood. -/
+theorem sum_gaussianNegLogLikelihood_fiber_finiteMean_eq_iff (g : ι → κ)
+    (x : ι → EuclideanSpace ℝ d) (hS : (∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i).PosDef)
+    (m : κ → EuclideanSpace ℝ d) {C : Matrix d d ℝ} (hC : C.PosDef) :
+    ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i)
+        (finiteMean ℝ fun i : {i // g i = k} ↦ x i)
+        ((Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i) =
+      ∑ k, gaussianNegLogLikelihood (fun i : {i // g i = k} ↦ x i) (m k) C ↔
+    (∀ i, m (g i) = finiteMean ℝ fun j : {j // g j = g i} ↦ x j) ∧
+      C = (Fintype.card ι : ℝ)⁻¹ • ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i :=
+  (sum_gaussianNegLogLikelihood_fiber_aux g x hS m hC).2
+
+end Grouped
 
 end TauCeti
