@@ -23,7 +23,8 @@ of the coefficient algebra.
 Two formal module laws lie in the same orbit exactly when they are isomorphic formal modules:
 `φ • L = L'` precisely when the series of `φ` is a homomorphism of formal `A`-modules from `L` to
 `L'` (`TauCeti.FormalModuleLaw.smul_eq_iff_exists_hom`). In particular the stabilizer of `L` is
-its group of automorphisms as a formal `A`-module, written as coordinates. Formal module laws
+its group of automorphisms as a formal `A`-module, written as coordinates
+(`TauCeti.FormalModuleLaw.mem_stabilizer_iff_exists_hom`). Formal module laws
 and this action are the setting of the deformation theory of formal modules, in which the special
 fibre of a lift is marked by a coordinate change over the residue ring.
 
@@ -43,6 +44,8 @@ fibre of a lift is marked by a coordinate change over the residue ring.
 * `TauCeti.FormalModuleLaw.map_smul`: changing coordinates commutes with base change.
 * `TauCeti.FormalModuleLaw.smul_eq_iff_exists_hom`: `φ • L = L'` exactly when `φ` underlies a
   homomorphism of formal modules from `L` to `L'`.
+* `TauCeti.FormalModuleLaw.mem_stabilizer_iff_exists_hom`: the stabilizer of `L` consists of its
+  automorphisms as a formal module.
 
 ## References
 
@@ -185,6 +188,13 @@ instance instMulActionFormalCoordinate : MulAction (FormalCoordinate R) (FormalM
   one_smul L := smul_eq_iff_exists_hom.mpr ⟨FormalModule.Hom.id L.formalModule, by simp⟩
   mul_smul φ ψ L := smul_eq_iff_exists_hom.mpr
     ⟨(smulHom φ (ψ • L)).comp (smulHom ψ L), by simp⟩
+
+/-- The stabilizer of `L` consists of its automorphisms as a formal `A`-module: `φ` fixes `L`
+exactly when the series of `φ` underlies an endomorphism of formal modules of `L`. -/
+theorem mem_stabilizer_iff_exists_hom {φ : FormalCoordinate R} {L : FormalModuleLaw A R} :
+    φ ∈ MulAction.stabilizer (FormalCoordinate R) L ↔
+      ∃ e : FormalModule.Hom L.formalModule L.formalModule, e.toPowerSeries = φ.toPowerSeries :=
+  MulAction.mem_stabilizer_iff.trans smul_eq_iff_exists_hom
 
 /-- Changing coordinates commutes with base change: for `f : R →ₐ[A] S`, the base change of
 `φ • L` is the base change of `φ` acting on the base change of `L`. -/
