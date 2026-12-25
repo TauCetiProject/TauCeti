@@ -84,10 +84,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
 
 The comparison for tensor products is the equivalence of unbundled representations
 `Representation.baseChangeTprodEquiv`, from which the bundled comparisons are built. Scalar
-extension keeps an intertwining map surjective, and keeps a pair `φ, ψ` exact when `ψ` is
-surjective, for every coefficient algebra. If moreover `φ` is injective, then `A ⊗ φ` is
-injective as soon as the target of `ψ` is flat; there the flatness is asked of the module, not of
-the algebra.
+extension keeps a pair `φ, ψ` of intertwining maps exact when `ψ` is surjective, for every
+coefficient algebra. If moreover `φ` is injective, then `A ⊗ φ` is injective as soon as the target
+of `ψ` is flat; there the flatness is asked of the module, not of the algebra.
 
 ## Main declarations
 
@@ -132,11 +131,10 @@ the algebra.
 * `Representation.IntertwiningMap.baseChange`: base change transports an intertwining map.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
-* `Representation.IntertwiningMap.baseChange_surjective`,
-  `Representation.IntertwiningMap.baseChange_exact_of_exact` and
+* `Representation.IntertwiningMap.baseChange_exact_of_exact` and
   `Representation.IntertwiningMap.baseChange_injective_of_exact`: base change preserves
-  surjectivity, exactness of a pair with surjective second map, and injectivity of the first map
-  of such a pair when the target of the second is flat.
+  exactness of a pair with surjective second map, and injectivity of the first map of such a pair
+  when the target of the second is flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
@@ -828,13 +826,6 @@ theorem baseChange_bijective_of_comp_eq_smul
     (hs : IsUnit (algebraMap R A s)) :
     Function.Bijective (f.baseChange A) :=
   LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
-
-/-- **Base change of a surjective intertwining map is surjective**: if `f` is
-surjective, then `A ⊗ f` is surjective. This is `LinearMap.baseChange_surjective`
-read on the base-changed intertwining map itself. -/
-theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f)
-    (A : Type*) [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) :=
-  LinearMap.baseChange_surjective A hf
 
 end Representation.IntertwiningMap
 
