@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspCriterion
+import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm.Criterion
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.Product
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 import Mathlib.LinearAlgebra.Matrix.Block

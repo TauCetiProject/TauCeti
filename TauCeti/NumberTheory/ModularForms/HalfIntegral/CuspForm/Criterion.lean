@@ -66,21 +66,6 @@ variable {k : ℕ} {Γ : Subgroup SL(2, ℤ)}
 
 /-! ### The action of `Γ₀(4)` on the square -/
 
-/-- For `γ ∈ Γ₁(4)` and `Γ ⊇ Γ₁(4)`, the square of a form of weight `k + 1/2` on `Γ` changes sign
-under `-γ` in the odd weight `2k + 1`. -/
-private theorem mul_self_slash_neg (hΓ : Gamma1 4 ≤ Γ) (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ Gamma1 4) : (⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] (-γ) = -(⇑f * ⇑f) := by
-  ext z
-  have h := congrFun (mul_slash_of_mem_Gamma1 f f (hΓ hγ) hγ) z
-  have hodd : Odd (-(k + k + 1 : ℤ)) := ⟨-(k : ℤ) - 1, by ring⟩
-  rw [SL_slash_apply] at h ⊢
-  have hd : denom ((-γ : SL(2, ℤ)) : GL (Fin 2) ℝ) z = -denom (γ : GL (Fin 2) ℝ) z := by
-    rw [ModularGroup.denom_apply, ModularGroup.denom_apply]
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Int.cast_neg]
-    ring
-  rw [ModularGroup.SL_neg_smul, hd, hodd.neg_zpow, Pi.neg_apply, ← h]
-  ring
-
 /-- For `γ ∈ Γ₀(4)` and `Γ ⊇ Γ₁(4)`, the square `F = f²` of a form of weight `k + 1/2` on `Γ`
 satisfies `F ∣ γ = ±F`, so `F ∣ (γ A)` vanishes at `i∞` exactly when `F ∣ A` does. -/
 private theorem isZeroAtImInfty_mul_self_slash_mul_iff (hΓ : Gamma1 4 ≤ Γ)
@@ -90,7 +75,9 @@ private theorem isZeroAtImInfty_mul_self_slash_mul_iff (hΓ : Gamma1 4 ≤ Γ)
   rw [SlashAction.slash_mul]
   rcases mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four hγ with h | h
   · rw [mul_slash_of_mem_Gamma1 f f (hΓ h) h]
-  · rw [← neg_neg γ, mul_self_slash_neg hΓ f h, SlashAction.neg_slash, isZeroAtImInfty_neg_iff]
+  · rw [← neg_neg γ, TauCeti.ModularForm.SL_slash_neg, mul_slash_of_mem_Gamma1 f f (hΓ h) h,
+      (show Odd (k + k + 1 : ℤ) from ⟨k, by ring⟩).neg_one_zpow, neg_one_smul,
+      SlashAction.neg_slash, isZeroAtImInfty_neg_iff]
 
 /-! ### The irregular cusp `1/2` -/
 
@@ -115,10 +102,7 @@ theorem isZeroAtImInfty_of_emod_four_eq_two (hΓ : Gamma1 4 ≤ Γ) (f : HalfInt
     refine ⟨A * -ModularGroup.T * A⁻¹, Subgroup.mem_inf.mpr ⟨hΓ h, h⟩, ?_⟩
     have h1 := ModularGroup.mapGL_T_zpow_eq_upperRightHom (S := ℝ) 1
     rw [zpow_one, Int.cast_one] at h1
-    have hn : mapGL ℝ (-ModularGroup.T) = -mapGL ℝ ModularGroup.T := by
-      ext i j
-      simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    rw [← h1, ← hn, ← map_inv, ← map_mul, ← map_mul]
+    rw [← h1, ← Matrix.SpecialLinearGroup.mapGL_neg, ← map_inv, ← map_mul, ← map_mul]
   have hper : (2 : ℝ) ∈ (ConjAct.toConjAct (mapGL ℝ A)⁻¹ •
       ((Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ))).strictPeriods := by
     rw [Subgroup.mem_strictPeriods_iff]
@@ -224,9 +208,7 @@ the cusp `0`, both vanish: the cusp `1/2` imposes no condition
 theorem isCuspForm_iff_coeff_zero_frickeOperator (hΓ₁ : Gamma1 4 ≤ Γ) (hΓ : Γ ≤ Gamma0 4)
     (hW : ∀ γ (hγ : γ ∈ Γ), frickeConjSL ⟨γ, hΓ hγ⟩ ∈ Γ) {f : HalfIntegralForm k Γ} :
     IsCuspForm f ↔ coeff f 0 = 0 ∧ coeff (frickeOperator hΓ hW f) 0 = 0 := by
-  have hT : ModularGroup.T ∈ Γ := hΓ₁ <| by
-    rw [Gamma1_mem]
-    refine ⟨?_, ?_, ?_⟩ <;> simp [ModularGroup.T]
+  have hT : ModularGroup.T ∈ Γ := hΓ₁ (by simpa only [zpow_one] using T_zpow_mem_Gamma1 4 1)
   refine ⟨fun hf ↦ ⟨hf.coeff_zero hT, ?_⟩, fun ⟨hinf, h0⟩ ↦ ?_⟩
   · exact ((isCuspForm_frickeOperator_iff hΓ hW).mpr hf).coeff_zero hT
   have hfinf : IsZeroAtImInfty f := by
