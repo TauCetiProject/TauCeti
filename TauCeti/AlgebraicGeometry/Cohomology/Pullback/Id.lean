@@ -66,16 +66,16 @@ lemma toSheafPullbackComparison_id (M : X.Modules) :
   rw [Functor.conjugateEquiv_sheafPullbackId'_hom (u₀ := Opens.map (𝟙 X : X ⟶ X).base)
     (Opens.mapId _) AddCommGrpCat.{u} (Opens.grothendieckTopology X)] at hab
   simp only [Adjunction.id_unit, NatTrans.id_app, Category.id_comp] at hab
-  have hmod := unit_conjugateEquiv .id (pullbackPushforwardAdjunction (𝟙 X))
-    (pullbackId X).hom M
-  simp only [conjugateEquiv_pullbackId_hom, Adjunction.id_unit, NatTrans.id_app,
-    Category.id_comp] at hmod
   have hunit : (pullbackPushforwardAdjunction (𝟙 X)).unit.app M =
       (pushforwardId X).inv.app M ≫ (pushforward (𝟙 X)).map ((pullbackId X).inv.app M) := by
-    refine Eq.trans ?_
-      (congrArg (· ≫ (pushforward (𝟙 X)).map ((pullbackId X).inv.app M)) hmod).symm
-    rw [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id]
-    exact (Category.comp_id _).symm
+    have h := unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app (rfl : 𝟙 X = 𝟙 X) M
+    simp only [pushforwardCongr_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
+      Category.comp_id] at h
+    -- `(pushforwardId X).hom.app _` has source `(pushforward (𝟙 X)).obj _` only up to unfolding, so
+    -- `Category.id_comp` is applied as a term.
+    replace h := (congrArg (_ ≫ ·) (Category.id_comp ((pushforwardId X).hom.app _))).symm.trans h
+    rw [← cancel_mono ((pushforwardId X).hom.app _), h, Category.assoc,
+      (pushforwardId X).hom.naturality, Iso.inv_hom_id_app_assoc, Functor.id_map]
   rw [← reassoc_of% hab, hunit, Functor.map_comp]
   -- Both identifications of pushforwards along `𝟙 X` restrict sections along `U = U`.
   congr 1
@@ -101,24 +101,14 @@ theorem cohomologyPullback_id_apply (M : X.Modules) (n : ℕ) (x : Cohomology M 
       cohomologyMap ((Scheme.Modules.pullbackId X).inv.app M) n x := by
   let τ := Functor.sheafPullbackId' (u₀ := Opens.map (𝟙 X : X ⟶ X).base)
     (Opens.mapId _) AddCommGrpCat.{u} (Opens.grothendieckTopology X)
-  let c := ((Opens.map (𝟙 X : X ⟶ X).base).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
-    (Opens.grothendieckTopology X) (Opens.grothendieckTopology X)
-    (AddCommGrpCat.of (ULift ℤ))).inv
-  -- On the constant sheaf `ℤ`, the identification `τ` inverts the comparison `c` used by the
-  -- pullback of sheaf cohomology.
-  have hc : c ≫ τ.hom.app _ = 𝟙 _ := by
-    refine (congrArg (c ≫ ·) (Functor.sheafPullbackId'_hom_app_constantSheaf
-      (u₀ := Opens.map (𝟙 X : X ⟶ X).base) (Opens.mapId _) AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (AddCommGrpCat.of (ULift ℤ)))).trans ?_
-    rw [← Functor.sheafPullbackConstantSheafIso_hom]
-    exact Iso.inv_hom_id _
-  -- Hence the abelian inverse image along `𝟙 X` acts on cohomology through `τ⁻¹`.
-  have key := CategoryTheory.Sheaf.H.map_app_pullback _ c τ.hom (G := (toSheaf X).obj M) (n := n) x
-  rw [hc] at key
-  replace key := key.trans (CategoryTheory.Sheaf.H.pullback_id_apply _ _ x)
-  have hx : CategoryTheory.Sheaf.H.pullback _ c ((toSheaf X).obj M) n x =
+  -- The abelian inverse image along `𝟙 X` acts on cohomology through `τ⁻¹`.
+  have hx : CategoryTheory.Sheaf.H.pullback _
+      ((Opens.map (𝟙 X : X ⟶ X).base).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology X)
+        (AddCommGrpCat.of (ULift ℤ))).inv ((toSheaf X).obj M) n x =
       CategoryTheory.Sheaf.H.map (τ.inv.app ((toSheaf X).obj M)) n x := by
-    refine Eq.trans ?_ (congrArg _ key)
+    refine Eq.trans ?_ (congrArg _ (CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback
+      (u₀ := Opens.map (𝟙 X : X ⟶ X).base) (Opens.mapId _) ((toSheaf X).obj M) n x))
     rw [← CategoryTheory.Sheaf.H.map_comp_apply, Iso.hom_inv_id_app,
       CategoryTheory.Sheaf.H.map_id_apply]
   rw [cohomologyPullback_apply, hx]
