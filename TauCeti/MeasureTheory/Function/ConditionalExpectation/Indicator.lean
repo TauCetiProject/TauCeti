@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# Integrating conditional probabilities
+# Conditional expectations on conditioning events
+
+On a conditioning event where an integrable function is already measurable for the conditioning
+σ-algebra, its conditional expectation is the function itself
+(`MeasureTheory.condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator`).
 
 On a finite measure space, integrating the conditional expectation of an event's
 indicator over a conditioning event recovers the mass of their intersection.
@@ -30,6 +35,10 @@ squared norm of a function almost everywhere strongly measurable for the conditi
 integrates to a bound on the second moment of that function over the event.
 If the bound is integrable, then the function is square integrable over the event.
 
+In an arbitrary measure space, the conditional expectation of a function pasted from two integrable
+functions along a conditioning event is pasted from their conditional expectations
+(`MeasureTheory.condExp_piecewise`).
+
 ## Provenance
 
 The statement of `TauCeti.lintegral_indicator_sq_le_of_condExp_mul_le` is adapted from
@@ -43,6 +52,18 @@ public section
 
 open MeasureTheory Set
 open scoped ENNReal
+
+/-- Let `A` be an event of `𝓖` such that the restriction of an integrable function `f` to `A` is
+almost everywhere strongly `𝓖`-measurable. Then the conditional expectation of `f` given `𝓖` is
+almost everywhere equal to `f` on `A`. -/
+theorem MeasureTheory.condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator {Ω E : Type*}
+    {𝓖 mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hm : 𝓖 ≤ mΩ) [SigmaFinite (μ.trim hm)] {f : Ω → E} (hf : Integrable f μ)
+    {A : Set Ω} (hA : MeasurableSet[𝓖] A) (hfA : AEStronglyMeasurable[𝓖] (A.indicator f) μ) :
+    μ[f | 𝓖] =ᵐ[μ.restrict A] f := by
+  rw [ae_eq_restrict_iff_indicator_ae_eq (hm _ hA)]
+  exact (condExp_indicator hf hA).symm.trans
+    (condExp_of_aestronglyMeasurable' hm hfA (hf.indicator (hm _ hA)))
 
 namespace TauCeti
 
@@ -93,6 +114,22 @@ theorem _root_.MeasureTheory.NullMeasurableSet.condExp_indicator_of_aestronglyMe
   rw [h_smul]
   exact condExp_smul_of_aestronglyMeasurable_right
     ((integrableOn_const hμA).integrable_indicator₀ hA) (h_smul ▸ hζA.integrable_indicator₀ hA) hζ
+
+omit [IsFiniteMeasure μ] in
+/-- The conditional expectation of a function pasted from `f` and `g` along an `m`-measurable set
+is pasted from the conditional expectations of `f` and `g`. -/
+theorem _root_.MeasureTheory.condExp_piecewise
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f g : Ω → E} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)] (hf : Integrable f μ)
+    (hg : Integrable g μ) (hS : MeasurableSet[m] S) :
+    μ[S.piecewise f g | m] =ᵐ[μ] S.piecewise (μ[f | m]) (μ[g | m]) := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp only [condExp_of_not_le hm]
+    exact ae_of_all _ fun ω ↦ by simp [Set.piecewise]
+  simp only [← Set.indicator_add_compl_eq_piecewise]
+  exact (condExp_add (hf.indicator (hm _ hS)) (hg.indicator (hm _ hS.compl)) m).trans
+    ((condExp_indicator hf hS).add (condExp_indicator hg hS.compl))
 
 section SecondMoment
 

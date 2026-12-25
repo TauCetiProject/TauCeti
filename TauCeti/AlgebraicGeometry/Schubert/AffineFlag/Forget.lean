@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -39,6 +40,8 @@ proper.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isClosedImmersion_flagGrassmannianProductMap_left`: reindexing the
+  ambient products along a surjective `e`, which only repeats factors, is a closed immersion.
 * `TauCeti.AlgebraicGeometry.comap_flagIncidence_le`: forgetting steps preserves the incidence
   equations.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
@@ -46,6 +49,10 @@ proper.
 * `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and
   `IsBaseChange.flagSchemeHom_comp_flagSchemeForget` describe how forgetting steps commutes
   with composition and base change.
+* `TauCeti.AlgebraicGeometry.isProper_transitionScheme_hom`: the transition schemes of a finite
+  module are proper over the base.
+* `TauCeti.AlgebraicGeometry.isIso_flagSchemeForget`: forgetting along a surjective `e`, which only
+  repeats steps, is an isomorphism.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
   proper over the base.
 
@@ -99,6 +106,40 @@ theorem flagGrassmannianProductMap_comp {l : ℕ} (e : Fin m → Fin n) (e' : Fi
     (by simp : _ = flagGrassmannianProductπ R M q (e (e' i))).trans
       (flagGrassmannianProductMap_π R M q (e ∘ e') i).symm
 
+/-- The product of the Grassmannians of a module is separated over the base. -/
+instance isSeparated_flagGrassmannianProduct_hom :
+    IsSeparated (flagGrassmannianProduct R M q).hom := by
+  rw [flagGrassmannianProduct_def]
+  -- Instance search cannot unify the class `@IsSeparated` with a `MorphismProperty Scheme`
+  -- metavariable, so the closure instance is supplied by name.
+  have := Over.isClosedUnderFiniteProducts @IsSeparated (X := Spec (.of R))
+  exact (MorphismProperty.overObj @IsSeparated).prop_product fun i ↦
+    inferInstanceAs (IsSeparated (toSpec R M (q i)))
+
+/-- **Repeating factors is a closed immersion.** If `e` is surjective, reindexing the ambient
+product along `e`, which only repeats factors, is a closed immersion. -/
+theorem isClosedImmersion_flagGrassmannianProductMap_left {e : Fin m → Fin n}
+    (he : Function.Surjective e) :
+    IsClosedImmersion (flagGrassmannianProductMap R M q e).left := by
+  -- projecting to one factor in each fibre of `e` is a retraction, and the target is separated
+  have h (j : Fin n) : ∃ p : (flagGrassmannianProduct R M (q ∘ e)).left ⟶ scheme R M (q j),
+      p ≫ toSpec R M (q j) = (flagGrassmannianProduct R M (q ∘ e)).hom ∧
+        (flagGrassmannianProductMap R M q e).left ≫ p = flagGrassmannianProductπ R M q j := by
+    obtain ⟨i, rfl⟩ := he j
+    exact ⟨flagGrassmannianProductπ R M (q ∘ e) i, flagGrassmannianProductπ_toSpec R M (q ∘ e) i,
+      flagGrassmannianProductMap_π R M q e i⟩
+  choose p hp hmap using h
+  let ρ := flagGrassmannianProductLift R M q p hp
+  have hρ : flagGrassmannianProductMap R M q e ≫ ρ = 𝟙 _ :=
+    flagGrassmannianProduct_hom_ext R M q fun j ↦ by simp [ρ, hmap]
+  have hsep : IsSeparated ρ.left := by
+    have : IsSeparated (ρ.left ≫ (flagGrassmannianProduct R M q).hom) := by
+      rw [Over.w]
+      infer_instance
+    exact IsSeparated.of_comp _ (flagGrassmannianProduct R M q).hom
+  exact Scheme.Hom.isClosedImmersion_of_comp_eq_id _ (f := ρ.left)
+    (by rw [← Over.comp_left, hρ, Over.id_left])
+
 variable {R M q}
 variable {A : Type u} [CommRing A] [Algebra R A]
 
@@ -126,7 +167,7 @@ theorem comap_flagIncidence_le {e : Fin m → Fin n} (he : Monotone e) :
       (flagIncidence R M (q ∘ e)).comap (g ≫ flagGrassmannianProductMap R M q e).left ≤
         (flagIncidence R M q).comap g.left := by
     rw [comap_flagIncidence, comap_flagIncidence]
-    refine fun U ↦ Ideal.map_mono (Ideal.map_mono ?_)
+    refine Scheme.IdealSheafData.ofIdealTop_mono (Ideal.map_mono ?_)
     simp only [flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductMap]
     refine iSup₂_le fun i j ↦ iSup_le fun hij ↦ ?_
     rcases (he hij.le).lt_or_eq with h | h
@@ -190,6 +231,36 @@ theorem flagSchemeForget_comp {l : ℕ} {e : Fin m → Fin n} (he : Monotone e) 
   exact flagScheme_hom_ext (by simp) fun i ↦ (by simp : _ = flagSchemeπ R M q (e (e' i))).trans
     (flagSchemeForget_π R M q (he.comp he') i).symm
 
+/-- **Repeated steps can be forgotten.** If `e` is surjective, so that every step is kept and some
+may be repeated, the forgetful morphism along `e` is an isomorphism. -/
+theorem isIso_flagSchemeForget {e : Fin m → Fin n} (he : Monotone e) (h : Function.Surjective e) :
+    IsIso (flagSchemeForget R M q he) := by
+  -- Forgetting the repetitions, along a section `s` of `e`, gives the inverse.
+  obtain ⟨s, hs⟩ := h.hasRightInverse
+  have hs' : Monotone s := Function.monotone_of_rightInverse he hs
+  -- The composite forgets along `e ∘ s = id`. Its ranks `(q ∘ e) ∘ s` and `q ∘ (e ∘ s)` agree by
+  -- unfolding `Function.comp`.
+  have hid (f : Fin n → Fin n) (hf : Monotone f) (h : f = id) :
+      IsIso (flagSchemeForget R M q hf) := by
+    subst h
+    rw [flagSchemeForget_id]
+    infer_instance
+  have hcomp : IsIso (flagSchemeForget R M q he ≫ flagSchemeForget R M (q ∘ e) hs') := by
+    rw [flagSchemeForget_comp]
+    exact hid _ _ hs.comp_eq_id
+  -- The step `i` of a flag of ranks `q ∘ e` is its step `s (e i)`, which has the same rank.
+  have hmono : Mono (flagSchemeForget R M (q ∘ e) hs') := ⟨fun f g hfg ↦ by
+    ext1
+    refine flagScheme_hom_ext (by simp) fun i ↦ ?_
+    have hi := congrArg (fun k ↦ k.left ≫ flagSchemeπ R M ((q ∘ e) ∘ s) (e i)) hfg
+    simp only [Over.comp_left, Category.assoc, flagSchemeForget_π] at hi
+    rw [← flagSchemeπ_comp_eqToHom R M (q ∘ e) (congrArg q (hs (e i))), reassoc_of% hi]⟩
+  refine ⟨flagSchemeForget R M (q ∘ e) hs' ≫
+    inv (flagSchemeForget R M q he ≫ flagSchemeForget R M (q ∘ e) hs'), ?_, ?_⟩
+  · rw [← Category.assoc, IsIso.hom_inv_id]
+  · rw [← cancel_mono (flagSchemeForget R M (q ∘ e) hs')]
+    simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id, Category.id_comp]
+
 variable {R M q}
 
 -- Simplify the composite before `Algebra.algebraMap_self` changes the domain over the identity.
@@ -228,10 +299,17 @@ instance isProper_flagGrassmannianProduct_hom [Module.Finite R M] :
   exact (MorphismProperty.overObj @IsProper).prop_product fun i ↦
     inferInstanceAs (IsProper (toSpec R M (q i)))
 
+/-- The transition scheme of a finite module is proper over the base: it is a closed subscheme of a
+finite product of proper Grassmannians. -/
+instance isProper_transitionScheme_hom [Module.Finite R M] {ι : Type*} {s t : ι → Fin n}
+    {α : ι → Module.End R M} : IsProper (transitionScheme R M q s t α).hom := by
+  rw [← Over.w (transitionSchemeι R M q s t α)]
+  infer_instance
+
 /-- **The flag scheme of a finite module is proper** over the base: it is a closed subscheme of
 a finite product of proper Grassmannians. -/
 instance isProper_flagScheme_hom [Module.Finite R M] : IsProper (flagScheme R M q).hom := by
-  rw [← Over.w (flagSchemeι R M q)]
+  rw [flagScheme_def]
   infer_instance
 
 /-- The forgetful morphisms of flag schemes of a finite module are proper. -/

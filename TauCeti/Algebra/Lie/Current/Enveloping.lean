@@ -60,8 +60,9 @@ than to `K`.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_residuePairing`: the commutator relations of the
-  currents, with the central term written as a residue.
+* `TauCeti.CurrentAlgebra.ι_ofProd_mul_sub_mul_residuePairing`,
+  `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_residuePairing`: the commutator relations of the
+  currents in `U(ĝ)` and at a fixed central value, with the central term written as a residue.
 * `TauCeti.CurrentAlgebra.envelopingι_single_tmul_mul_sub_mul`: the commutator relations of the
   modes `x ⊗ tᵐ`.
 * `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_envelopingι_mul_sub_mul`,
@@ -125,6 +126,17 @@ theorem commute_envelopingι_of_isLieAbelian (hL : IsLieAbelian L)
         twoCochainOfBilinear_apply_apply, LinearEquiv.apply_symm_apply]
       simp [LieAlgebra.ExtendScalars.bracket_tmul, hL.trivial, residuePairing_tmul,
         mul_left_comm a, hxy]
+
+/-- **The commutator relations of the currents in `U(ĝ)`**: `[u, v] = ⁅u, v⁆ + Res(u dv) K`. -/
+theorem ι_ofProd_mul_sub_mul_residuePairing (u v : C) :
+    UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0)) *
+          UniversalEnvelopingAlgebra.ι R (ofProd c (v, 0)) -
+        UniversalEnvelopingAlgebra.ι R (ofProd c (v, 0)) *
+          UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0)) =
+      UniversalEnvelopingAlgebra.ι R (ofProd c (⁅u, v⁆, 0)) +
+        residuePairing R L Φ u v • UniversalEnvelopingAlgebra.ι R (centralElement c) := by
+  rw [ofTwoCocycle.ι_ofProd_mul_sub_mul, twoCocycleOfBilinear_coe,
+    twoCochainOfBilinear_apply_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The commutator relations of the currents.** In `U(ĝ) / (ι K - a)`, the currents satisfy
 `[u, v] = ⁅u, v⁆ + a Res(u dv)`. -/

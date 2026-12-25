@@ -15,6 +15,7 @@ public import TauCeti.Probability.Process.RunningMax
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -52,6 +53,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
 * `MeasureTheory.Submartingale.mul_measure_exists_mem_le_le_setIntegral_of_countable`,
   `MeasureTheory.Submartingale.mul_measure_exists_mem_lt_le_setIntegral_posPart_of_countable`: the
   event-refined inequalities over a countable set of times.
+* `MeasureTheory.Martingale.mul_measure_exists_mem_le_norm_sub_condExp_le_eLpNorm_sub` and
+  `MeasureTheory.Martingale.mul_measure_exists_mem_le_norm_le_eLpNorm` bound the approximation
+  error and the martingale norm over a countable set of times by terminal L¹ norms.
 * `MeasureTheory.Submartingale.ae_biSup_ofReal_lt_top`,
   `MeasureTheory.Martingale.ae_biSup_eNorm_lt_top`: almost sure finiteness of the supremum over a
   countable set of times `≤ T`.
@@ -185,30 +189,16 @@ theorem mul_measure_exists_mem_le_le_setIntegral_of_countable [IsFiniteMeasure �
     {S : Set ι} (hS : S.Countable) {T : ι} (hST : ∀ t ∈ S, t ≤ T) :
     ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω} ≤
       ENNReal.ofReal (∫ ω in {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω}, f T ω ∂μ) := by
-  classical
-  have := hS.to_subtype
-  let A : Finset S → Set Ω := fun F ↦ {ω | ∃ t ∈ F, (ε : ℝ) ≤ f t ω}
-  have hdir : Directed (· ⊆ ·) A := fun F G ↦ ⟨F ∪ G,
-    fun _ ⟨t, ht, h⟩ ↦ ⟨t, Finset.mem_union_left _ ht, h⟩,
-    fun _ ⟨t, ht, h⟩ ↦ ⟨t, Finset.mem_union_right _ ht, h⟩⟩
-  have hUnion : (⋃ F, A F) = {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω} := by
-    simpa only [A, ← exists_prop, Set.ofPred_exists, iUnion_subtype] using
-      (Set.iUnion_eq_iUnion_finset (fun t : S ↦ {ω | (ε : ℝ) ≤ f t ω})).symm
-  rw [← hUnion, hdir.measure_iUnion, ENNReal.mul_iSup]
-  apply iSup_le
-  intro F
-  have hbound := hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε
-    (F := F.map (Function.Embedding.subtype _)) (T := T) (by
-      intro t ht
-      obtain ⟨⟨t, htS⟩, _, rfl⟩ := Finset.mem_map.1 ht
-      exact hST t htS)
-  have hset : {ω | ∃ t ∈ F.map (Function.Embedding.subtype _), (ε : ℝ) ≤ f t ω} = A F := by
-    ext ω
-    simp [A]
-  rw [hset] at hbound
-  refine hbound.trans (ENNReal.ofReal_le_ofReal (setIntegral_mono_set
-    (hf.integrable T).integrableOn (Eventually.of_forall (fun _ ↦ hnonneg T _)) ?_))
-  exact Eventually.of_forall (subset_iUnion A F)
+  refine TauCeti.mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω})
+    (fun _ _ h _ ⟨t, ht, hεt⟩ ↦ ⟨t, h ht, hεt⟩) hS ?_ fun F hF ↦ ?_
+  · ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    exact ⟨fun ⟨t, ht, hεt⟩ ↦ ⟨⟨{t}, by simpa using ht⟩, t, by simp, hεt⟩,
+      fun ⟨F, t, ht, hεt⟩ ↦ ⟨t, F.property ht, hεt⟩⟩
+  · refine (hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε fun t ht ↦ hST t (hF ht)).trans
+      (ENNReal.ofReal_le_ofReal (setIntegral_mono_set (hf.integrable T).integrableOn
+        (Eventually.of_forall fun _ ↦ hnonneg T _) (Eventually.of_forall ?_)))
+    exact fun _ ⟨t, ht, hεt⟩ ↦ ⟨t, hF ht, hεt⟩
 
 /-- The event-refined Doob inequality also holds for strict crossings on a countable set. -/
 theorem mul_measure_exists_mem_lt_le_setIntegral_of_countable [IsFiniteMeasure μ]
@@ -608,6 +598,36 @@ theorem submartingale_norm [Preorder ι] {ℱ : Filtration ι mΩ}
     fun t ↦ (hM.integrable t).norm⟩
   filter_upwards [norm_condExp_le (m := ℱ s) (M t), hM.condExp_ae_eq hst] with ω h₁ h₂
   simpa only [h₂] using h₁
+
+/-- **Maximal inequality for approximation by conditional expectations.**
+On a countable set of times up to `T`, the L¹ error of approximating `M T` by `g` controls
+the measure of the event that the error reaches `ε`. The variable `g` need not be measurable
+at time `T`. Taking `g = 0` gives the weak maximal inequality for the norm. -/
+theorem mul_measure_exists_mem_le_norm_sub_condExp_le_eLpNorm_sub
+    [LinearOrder ι] [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
+    (hM : Martingale M ℱ μ) {S : Set ι} {T : ι}
+    (hS : S.Countable) (hST : ∀ t ∈ S, t ≤ T) {g : Ω → E} (hg : Integrable g μ) (ε : ℝ≥0) :
+    ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ ‖M t ω - μ[g | ℱ t] ω‖} ≤ eLpNorm (M T - g) 1 μ := by
+  have hN := hM.sub (martingale_condExp g ℱ μ)
+  have hterm : M T - μ[g | ℱ T] =ᵐ[μ] μ[M T - g | ℱ T] :=
+    ((hM.condExp_ae_eq (le_refl T)).symm.sub EventuallyEq.rfl).trans
+      (condExp_sub (hM.integrable T) hg (ℱ T)).symm
+  refine (hN.submartingale_norm.mul_measure_exists_mem_le_le_setIntegral_of_countable
+    (fun _ _ ↦ norm_nonneg _) ε hS hST).trans ?_
+  refine (ENNReal.ofReal_le_ofReal (setIntegral_le_integral (hN.integrable T).norm
+    (.of_forall fun _ ↦ norm_nonneg _))).trans ?_
+  rw [ofReal_integral_norm_eq_lintegral_eNorm (hN.integrable T),
+    ← eLpNorm_one_eq_lintegral_eNorm (hN.integrable T).aestronglyMeasurable]
+  exact (eLpNorm_congr_ae hterm).le.trans (eLpNorm_condExp_le_eLpNorm _ le_rfl)
+
+/-- **Doob's weak maximal inequality for the norm on a countable set of times.**
+The terminal L¹ norm controls the measure of paths reaching `ε` at any sampled time up to `T`. -/
+theorem mul_measure_exists_mem_le_norm_le_eLpNorm [LinearOrder ι] [IsFiniteMeasure μ]
+    {ℱ : Filtration ι mΩ} {M : ι → Ω → E} (hM : Martingale M ℱ μ) {S : Set ι} {T : ι}
+    (hS : S.Countable) (hST : ∀ t ∈ S, t ≤ T) (ε : ℝ≥0) :
+    ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ ‖M t ω‖} ≤ eLpNorm (M T) 1 μ := by
+  simpa only [condExp_zero, Pi.zero_apply, sub_zero] using
+    hM.mul_measure_exists_mem_le_norm_sub_condExp_le_eLpNorm_sub hS hST (integrable_zero _ _ _) ε
 
 /-- **Almost sure finiteness of the supremum of a martingale's extended norm on a countable set.**
 Requires no `MemLp` assumption beyond martingale integrability. -/

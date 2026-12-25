@@ -53,15 +53,7 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   let B : Set (ι → InfiniteAdeleRing E) :=
     Set.pi univ fun _ ↦ Set.pi univ fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) R
-  have hB : IsCompact B := by
-    apply isCompact_univ_pi
-    intro _
-    apply isCompact_univ_pi
-    intro w
-    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).preimage_closedBall
-      (0 : w.Completion) R, map_zero]
-    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).isClosedEmbedding
-      |>.isCompact_preimage (isCompact_closedBall (0 : ℂ) R)
+  have hB : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E R
   let C : Set (ι → 𝔸ᶠ[E]) := Set.pi univ fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
   have hC : IsCompact C := isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
   apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact

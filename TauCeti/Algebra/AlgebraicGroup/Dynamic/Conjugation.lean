@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Conjugate cocharacters and the Levi subgroups of a dynamic parabolic
@@ -38,7 +41,17 @@ over a commutative base ring.
 
 ## Main declarations
 
-* `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point.
+* `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point. It is the
+  cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
+* `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
+  points. It extends over the origin for `g` in `P(λ)`
+  (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
+* `BialgHom.mem_unipotent_and_conjCocharacter_eq_iff`: for cocharacters `μ` and `ν`, the rational
+  points of `U(μ)` conjugating `μ` to `ν` are the values at the origin of the extensions of
+  `ν(T) μ(T)⁻¹`. Such a point sends a vector of weight `i` for `μ` to its component of weight `i`
+  for `ν` (`BialgHom.basePointsRepresentation_eq_cocharacterWeightProj_conjCocharacter`).
+* `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff`: a unique rational point of `U(μ)`
+  conjugates `μ` to `ν` exactly when `ν(T) μ(T)⁻¹` has no negative coefficients.
 * `BialgHom.conj_mem_parabolic_conjCocharacter_iff`,
   `BialgHom.conj_mem_levi_conjCocharacter_iff` and
   `BialgHom.conj_mem_unipotent_conjCocharacter_iff`: the dynamic subgroups of a conjugate
@@ -57,7 +70,8 @@ over a commutative base ring.
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
 * `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
-  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`. By
+  `BialgHom.exists_subset_levi_conjCocharacter_tfae`, a point of `U(λ)` is enough.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
@@ -65,11 +79,14 @@ over a commutative base ring.
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
+* J. S. Milne, *Algebraic Groups*, corrected printing (2022), Theorem 25.12(c), for conjugacy of
+  cocharacters by a rational point of the unipotent subgroup.
 -/
 
 public section
 
 open WithConv TauCeti TauCeti.Cocharacter
+open scoped TensorProduct
 
 namespace BialgHom
 
@@ -124,6 +141,31 @@ theorem genericPoint_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
       AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial A)) g * genericPoint A l *
         (AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial A)) g)⁻¹ := by
   rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_conjCocharacter]
+
+/-- Over the base ring, the generic point of the conjugate cocharacter is the conjugate of `λ(T)` by
+the constant point `g`. -/
+theorem genericPoint_self_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
+    genericPoint R (l.conjCocharacter g) =
+      constPoint R g * genericPoint R l * (constPoint R g)⁻¹ := by
+  rw [genericPoint_conjCocharacter, ← constPoint_mapValue_ofId, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- A rational point conjugates `λ` to itself exactly when it lies in the Levi subgroup `Z(λ)`. -/
+theorem conjCocharacter_eq_self_iff (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) : l.conjCocharacter g = l ↔ g ∈ levi R l := by
+  rw [← genericPoint_injective.eq_iff, genericPoint_self_conjCocharacter, mem_levi_iff,
+    conjugate_apply, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
+
+/-- The ratio of the generic points of `gλg⁻¹` and `λ` is a constant times a conjugate:
+`g λ(T) g⁻¹ λ(T)⁻¹ = g (λ(T) g⁻¹ λ(T)⁻¹)`. -/
+theorem genericPoint_conjCocharacter_mul_inv (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
+    genericPoint A (l.conjCocharacter g) * (genericPoint A l)⁻¹ =
+      constPoint A (AlgHom.mapValue (H := H) (Algebra.ofId R A) g) *
+        conjugate A l (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
+  rw [genericPoint_conjCocharacter, conjugate_apply, map_inv, constPoint_mapValue_ofId]
+  simp only [mul_assoc]
 
 /-- **The dynamic parabolic of a conjugate cocharacter** is the conjugate parabolic:
 `P(gλg⁻¹) = gP(λ)g⁻¹`. -/
@@ -229,6 +271,104 @@ theorem unipotent_conjCocharacter_of_mem_parabolic (l : H →ₐc[R] LaurentPoly
     fun h => (mem_unipotent_conjCocharacter_iff l p x).mpr ?_⟩
   simpa only [inv_inv] using conj_mem_unipotent (inv_mem hq) h
 
+/-- For a rational point `p` of `P(λ)`, the ratio `(pλp⁻¹)(T) λ(T)⁻¹` of generic points extends over
+the origin: it comes from `p` times the extension of `λ(T) p⁻¹ λ(T)⁻¹`. -/
+theorem ofPolyPoint_constPolyPoint_mul_extend_inv (l : H →ₐc[R] LaurentPolynomial R)
+    (p : parabolic R l) :
+    ofPolyPoint R (constPolyPoint R p.val * extend R l p⁻¹) =
+      genericPoint R (l.conjCocharacter p) * (genericPoint R l)⁻¹ := by
+  rw [genericPoint_conjCocharacter_mul_inv]
+  simp only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, map_mul,
+    ofPolyPoint_constPolyPoint, ofPolyPoint_extend, InvMemClass.coe_inv]
+
+/-- If the ratio `ν(T) μ(T)⁻¹` extends over the origin, its value there conjugates `μ` to `ν`. -/
+private theorem conjCocharacter_evalZeroPoint_of_ofPolyPoint_eq
+    (μ : H →ₐc[R] LaurentPolynomial R) {ν : H →ₐc[R] LaurentPolynomial R}
+    {F : WithConv (H →ₐ[R] Polynomial R)}
+    (hF : ofPolyPoint R F = genericPoint R ν * (genericPoint R μ)⁻¹) :
+    μ.conjCocharacter (evalZeroPoint R F) = ν := by
+  apply genericPoint_injective
+  rw [genericPoint_conjCocharacter, mul_inv_eq_iff_eq_mul]
+  set u := AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial R)) (evalZeroPoint R F)
+  -- Both `u μ(T)` and `ν(T) u` send a vector `w` of weight `i` for `μ` to `Tⁱ ⊗ p(w)`, with `p` the
+  -- projection to weight `i` for `ν`.
+  have hl {i : ℤ} {w : H} (hw : w ∈ μ.cocharacterWeightSpace H i) :
+      Comodule.endOfPoint H (u * genericPoint R μ).ofConv (1 ⊗ₜ[R] w) =
+        LaurentPolynomial.T i ⊗ₜ[R] ν.cocharacterWeightProj H i w := by
+    simp only [u, Comodule.endOfPoint_convMul, LinearMap.comp_apply, one_mul,
+      μ.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace _ hw,
+      Comodule.endOfPoint_mapValue_algebraOfId_tmul,
+      μ.basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace hF hw]
+  have hr {i : ℤ} {w : H} (hw : w ∈ μ.cocharacterWeightSpace H i) :
+      Comodule.endOfPoint H (genericPoint R ν * u).ofConv (1 ⊗ₜ[R] w) =
+        LaurentPolynomial.T i ⊗ₜ[R] ν.cocharacterWeightProj H i w := by
+    simp only [u, Comodule.endOfPoint_convMul, LinearMap.comp_apply, one_mul,
+      Comodule.endOfPoint_mapValue_algebraOfId_tmul,
+      μ.basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace hF hw,
+      ν.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace _
+        (ν.cocharacterWeightProj_mem i w)]
+  -- The regular representation separates points, and the weight vectors span it.
+  refine WithConv.ofConv_injective
+    (Comodule.eq_of_endOfPoint_eq_of_matrixCoefficientSubalgebra_eq_top _ _
+      (LinearMap.ext_one_tmul fun x ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top)
+  let ι : H →ₗ[R] LaurentPolynomial R ⊗[R] H := TensorProduct.mk R _ H 1
+  exact DFunLike.congr_fun (Submodule.hom_ext_of_iSup_eq_top
+    (μ.iSup_cocharacterWeightSpace_eq_top H)
+    (f := (Comodule.endOfPoint H (u * genericPoint R μ).ofConv).restrictScalars R ∘ₗ ι)
+    (g := (Comodule.endOfPoint H (genericPoint R ν * u).ofConv).restrictScalars R ∘ₗ ι)
+    fun i w hw ↦ (hl hw).trans (hr hw).symm) x
+
+/-- **The unipotent points conjugating `μ` to `ν`.** They are the values at the origin of the
+extensions of `ν(T) μ(T)⁻¹` to a point over `R[X]`. -/
+theorem mem_unipotent_and_conjCocharacter_eq_iff (μ ν : H →ₐc[R] LaurentPolynomial R)
+    {u : WithConv (H →ₐ[R] R)} :
+    u ∈ unipotent R μ ∧ μ.conjCocharacter u = ν ↔
+      ∃ F : WithConv (H →ₐ[R] Polynomial R),
+        ofPolyPoint R F = genericPoint R ν * (genericPoint R μ)⁻¹ ∧ evalZeroPoint R F = u := by
+  constructor
+  · rintro ⟨hu, rfl⟩
+    obtain ⟨hp, hl⟩ := mem_unipotent_iff.mp hu
+    refine ⟨_, μ.ofPolyPoint_constPolyPoint_mul_extend_inv ⟨u, hp⟩, ?_⟩
+    rw [map_mul, ← limit_apply]
+    simp [hl]
+  · rintro ⟨F, hF, rfl⟩
+    have hconj := μ.conjCocharacter_evalZeroPoint_of_ofPolyPoint_eq hF
+    set u := evalZeroPoint R F
+    have hratio : ofPolyPoint R F = constPoint R u * conjugate R μ u⁻¹ := by
+      rw [hF, ← hconj, genericPoint_conjCocharacter_mul_inv]
+      simp only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+    -- The conjugate of `u⁻¹` along `μ` is `u⁻¹ F`, whose own value at the origin is `1`.
+    have hext : ofPolyPoint R (constPolyPoint R u⁻¹ * F) = conjugate R μ u⁻¹ := by
+      simp only [map_mul, map_inv, ofPolyPoint_constPolyPoint, hratio, inv_mul_cancel_left]
+    refine ⟨inv_mem_iff.mp (mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hext, ?_⟩), hconj⟩
+    rw [limit_apply, extend_unique hext, map_mul, evalZeroPoint_constPolyPoint, inv_mul_cancel]
+
+/-- A rational point `u` of `U(μ)` sends a vector of weight `i` for `μ` to its component of
+weight `i` for the conjugate `uμu⁻¹`. -/
+theorem basePointsRepresentation_eq_cocharacterWeightProj_conjCocharacter
+    (μ : H →ₐc[R] LaurentPolynomial R) {u : WithConv (H →ₐ[R] R)} (hu : u ∈ unipotent R μ)
+    {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
+    {i : ℤ} {v : V} (hv : v ∈ μ.cocharacterWeightSpace V i) :
+    Comodule.basePointsRepresentation V u v =
+      (μ.conjCocharacter u).cocharacterWeightProj V i v := by
+  obtain ⟨F, hF, rfl⟩ := (μ.mem_unipotent_and_conjCocharacter_eq_iff _).mp ⟨hu, rfl⟩
+  exact μ.basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace hF hv
+
+/-- **Existence and uniqueness of the unipotent conjugator.** A unique point of `U(μ)` conjugates
+`μ` to `ν` exactly when `ν(T) μ(T)⁻¹` has no negative coefficients. -/
+theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff (μ ν : H →ₐc[R] LaurentPolynomial R) :
+    (∃! u, u ∈ unipotent R μ ∧ μ.conjCocharacter u = ν) ↔
+      ∀ x : H, ∀ n : ℤ, n < 0 →
+        ((genericPoint R ν * (genericPoint R μ)⁻¹).ofConv x).coeff n = 0 := by
+  simp only [mem_unipotent_and_conjCocharacter_eq_iff, ← exists_ofPolyPoint_eq_iff]
+  constructor
+  · rintro ⟨_, ⟨F, hF, _⟩, _⟩
+    exact ⟨F, hF⟩
+  · rintro ⟨F, hF⟩
+    refine ⟨_, ⟨F, hF, rfl⟩, ?_⟩
+    rintro _ ⟨G, hG, rfl⟩
+    rw [ofPolyPoint_injective R (hG.trans hF.symm)]
+
 /-- The rational points of `P(gλg⁻¹)`, for a rational point `g`, are the `x` with `g⁻¹ x g` in
 `P(λ)`. -/
 theorem mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPolynomial R}
@@ -243,27 +383,41 @@ theorem mem_levi_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPo
     x ∈ levi R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ levi R l := by
   rw [mem_levi_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
-/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
-of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+/-- For a set `S` of rational points of `P(λ)`, the following are equivalent: `S` lies in a Levi
+subgroup `Z(pλp⁻¹)`, for a rational point `p` of `P(λ)`; the limit map of `P(λ)` agrees on `S` with
+conjugation by a rational point of `U(λ)`; it agrees on `S` with conjugation by a rational point of
 `P(λ)`. -/
-theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+theorem exists_subset_levi_conjCocharacter_tfae {l : H →ₐc[R] LaurentPolynomial R}
     {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
-    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
-      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ := by
-  constructor
-  · rintro ⟨p, hp, hle⟩
-    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹,
-      mul_mem (levi_le_parabolic (limit_mem_levi _)) (inv_mem hp), fun x hx ↦ ?_⟩
+    [∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p),
+      ∃ u ∈ unipotent R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = u * x * u⁻¹,
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹].TFAE := by
+  tfae_have 1 → 2 := by
+    rintro ⟨p, hp, hle⟩
+    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹, by simpa using inv_mem (mul_limit_inv_mem_unipotent hp),
+      fun x hx ↦ ?_⟩
     have hy := mem_levi_conjCocharacter_iff_inv_mul_mul_mem.mp (hle hx)
     have hxy : (⟨x, hS hx⟩ : parabolic R l) =
         ⟨p, hp⟩ * ⟨p⁻¹ * x * p, levi_le_parabolic hy⟩ * ⟨p, hp⟩⁻¹ :=
       Subtype.ext (by simp [mul_assoc])
     rw [hxy, map_mul, map_mul, map_inv, limit_of_mem_levi hy]
     group
-  · rintro ⟨q, hq, h⟩
+  tfae_have 2 → 3 := fun ⟨u, hu, h⟩ ↦ ⟨u, unipotent_le_parabolic hu, h⟩
+  tfae_have 3 → 1 := by
+    rintro ⟨q, hq, h⟩
     refine ⟨q⁻¹, inv_mem hq, fun x hx ↦ ?_⟩
     rw [SetLike.mem_coe, mem_levi_conjCocharacter_iff_inv_mul_mul_mem, inv_inv, ← h x hx]
     exact limit_mem_levi _
+  tfae_finish
+
+/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
+of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+`P(λ)`. -/
+theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
+    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ :=
+  (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
 
 end Points
 

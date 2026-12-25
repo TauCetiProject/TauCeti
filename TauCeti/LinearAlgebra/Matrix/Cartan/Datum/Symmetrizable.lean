@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 
 /-!
 # Symmetrizable matrix data of Cartan data
@@ -61,6 +62,13 @@ lemma toSymmetrizableDatum_cartan : D.toSymmetrizableDatum.cartan = D.cartan := 
 @[simp]
 lemma toSymmetrizableDatum_symmetrizer :
     D.toSymmetrizableDatum.symmetrizer = D.symmetrizer := (rfl)
+
+/-- Two distinct vertices of the diagram with the same colour have zero Cartan entry. -/
+theorem cartan_apply_eq_zero_of_color_eq {α : Type*} (C : (diagramGraph D.cartan).Coloring α)
+    {i j : ι} (hij : i ≠ j) (hC : C i = C j) : D.cartan i j = 0 := by
+  revert C
+  rw [← D.toSymmetrizableDatum_cartan]
+  exact fun C hC => D.toSymmetrizableDatum.cartan_apply_eq_zero_of_color_eq C hij hC
 
 /-- Pairing an integral combination of simple roots with `κ(ν) = Σ νⱼ dⱼ hⱼ` agrees with the
 symmetrized Cartan bilinear form on `(μ, ν)`. -/
