@@ -36,16 +36,18 @@ the nonnegative orthant as cone it is the classical
 `log (max_i (g i / f i) / min_i (g i / f i))`, that is `TauCeti.hilbertProjectiveDist f g`
 (`PointedCone.nonneg_hilbertProjectiveDist_eq_ofReal`).
 
-**Birkhoff's contraction theorem** (`PointedCone.birkhoff_contraction`) says that a linear map `T`
-sending a cone `C₁` into a cone `C₂` without lines, whose images of nonzero elements of `C₁` lie
-within Hilbert distance `Δ` of one another, contracts the distance by `tanh (Δ / 4)`. It is proved
-in the order form of Liverani, which uses no topology: if `a • f ≤ g ≤ b • f` with `a > 0` and
-`f ∈ C₁`, then `a' • T f ≤ T g ≤ b' • T f` with `a' > 0` and
-`log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`. The proof applies the order bound to the two
-elements `g - a • f` and `b • f - g` of `C₁`, which reduces the claim to the two-dimensional
-cross-ratio inequality `TauCeti.log_birkhoff_cross_ratio_le`. Taking infima gives the metric form
-`PointedCone.hilbertProjectiveDist_map_le`. Cones of this kind, such as cones of positive functions
-with a bounded logarithmic derivative, are how the spectral gap of a positive transfer operator is
+**Birkhoff's contraction theorem** (`PointedCone.hilbertProjectiveDist_map_le`) says that a linear
+map `T` sending a cone `C₁` into a cone `C₂` without lines, whose images of nonzero elements of `C₁`
+lie within Hilbert distance `Δ` of one another, contracts the distance by `tanh (Δ / 4)`. It is
+proved from the order form of Liverani (`PointedCone.birkhoff_contraction`), which uses no
+topology: if the images of nonzero elements of `C₁` admit comparisons `a • T f ≤ T g ≤ b • T f`
+with `a > 0` and `log (b / a) ≤ Δ`, and if `a • f ≤ g ≤ b • f` with `a > 0` and `f ∈ C₁`, then
+`a' • T f ≤ T g ≤ b' • T f` with `a' > 0` and `log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`.
+The proof applies the order bound to the two elements `g - a • f` and `b • f - g` of `C₁`, which
+reduces the claim to the two-dimensional cross-ratio inequality
+`TauCeti.log_birkhoff_cross_ratio_le`, in the form `TauCeti.log_birkhoff_div_le_tanh_mul_log`.
+Taking infima gives the metric form. Cones of this kind, such as cones of positive functions with
+a bounded logarithmic derivative, are how the spectral gap of a positive transfer operator is
 proved.
 
 ## Main definitions
@@ -198,21 +200,6 @@ theorem hilbertProjectiveDist_smul_right {c : ℝ} (hc : 0 < c) (C : PointedCone
     C.hilbertProjectiveDist f (c • g) = C.hilbertProjectiveDist f g := by
   rw [hilbertProjectiveDist_comm, hilbertProjectiveDist_smul_left hc, hilbertProjectiveDist_comm]
 
-/-- In a cone without lines, `a • f ≤ g ≤ a • f` forces `g = a • f`. -/
-theorem eq_smul_of_sub_mem_of_sub_mem (hCs : (C : ConvexCone ℝ V).Salient) {a : ℝ}
-    (h₁ : g - a • f ∈ C) (h₂ : a • f - g ∈ C) : g = a • f := by
-  by_contra hne
-  exact hCs _ h₁ (sub_ne_zero.2 hne) (by rwa [neg_sub])
-
-/-- In a cone without lines, `a • f ≤ g ≤ b • f` with `f ∈ C ∖ {0}` forces `a ≤ b`: the lower
-constant of a comparison never exceeds the upper one. -/
-theorem le_of_sub_mem_of_sub_mem (hCs : (C : ConvexCone ℝ V).Salient) (hf : f ∈ C)
-    (hf₀ : f ≠ 0) {a b : ℝ} (h₁ : g - a • f ∈ C) (h₂ : b • f - g ∈ C) : a ≤ b := by
-  have h : (b - a) • f ∈ C := by
-    convert C.add_mem h₁ h₂ using 1
-    module
-  exact sub_nonneg.1 (ConvexCone.Salient.nonneg_of_smul_mem hCs hf hf₀ h)
-
 /-- In a closed cone without lines, the infimum defining Hilbert's projective metric between
 comparable vectors is attained: some comparison `a • f ≤ g ≤ b • f` with `0 < a ≤ b` has
 `log (b / a)` equal to the distance. -/
@@ -226,7 +213,7 @@ theorem exists_eq_hilbertProjectiveDist [TopologicalSpace V] [ContinuousSub V]
   swap
   · -- if `f ∉ C ∖ {0}`, then `g = a₀ • f`, and `a = b = a₀` attains the distance `0`
     have hg : g = a₀ • f := by
-      refine eq_smul_of_sub_mem_of_sub_mem hCs hga₀ ?_
+      refine hCs.eq_of_sub_mem_of_sub_mem hga₀ ?_
       rcases hab₀.lt_or_eq with hlt | rfl
       · have hfC : f ∈ C := by
           have := C.smul_mem (inv_pos.2 (sub_pos.2 hlt)).le (C.add_mem hga₀ hgb₀)
@@ -244,7 +231,7 @@ theorem exists_eq_hilbertProjectiveDist [TopologicalSpace V] [ContinuousSub V]
   set B := {b : ℝ | b • f - g ∈ C}
   have hAc : IsClosed A := hC.preimage (continuous_const.sub (continuous_id.smul continuous_const))
   have hBc : IsClosed B := hC.preimage ((continuous_id.smul continuous_const).sub continuous_const)
-  have hAB : ∀ a ∈ A, ∀ b ∈ B, a ≤ b := fun a ha b hb ↦ le_of_sub_mem_of_sub_mem hCs hf hf₀ ha hb
+  have hAB : ∀ a ∈ A, ∀ b ∈ B, a ≤ b := fun a ha b hb ↦ hCs.le_of_sub_mem_of_sub_mem hf hf₀ ha hb
   have hAbdd : BddAbove A := ⟨b₀, fun a ha ↦ hAB a ha b₀ hgb₀⟩
   have hBbdd : BddBelow B := ⟨a₀, fun b hb ↦ hAB a₀ hga₀ b hb⟩
   have hαA : sSup A ∈ A := hAc.csSup_mem ⟨a₀, hga₀⟩ hAbdd
@@ -268,7 +255,7 @@ theorem hilbertProjectiveDist_eq_zero_iff [TopologicalSpace V] [ContinuousSub V]
     rw [h0, eq_comm, ENNReal.ofReal_eq_zero,
       log_nonpos_iff (div_pos (ha.trans_le hab) ha).le, div_le_one ha] at hd
     obtain rfl := le_antisymm hab hd
-    exact ⟨a, ha, eq_smul_of_sub_mem_of_sub_mem hCs hga hgb⟩
+    exact ⟨a, ha, hCs.eq_of_sub_mem_of_sub_mem hga hgb⟩
   · rintro ⟨c, hc, rfl⟩
     rw [hilbertProjectiveDist_smul_right hc, hilbertProjectiveDist_self]
 
@@ -314,27 +301,6 @@ theorem nonneg_hilbertProjectiveDist_eq_ofReal {ι : Type*} [Finite ι] {x y : �
 
 /-! ### Birkhoff's contraction theorem -/
 
-/-- The scalar core of Birkhoff's theorem: for `0 < a ≤ b`, `0 < α ≤ β` and `log (β / α) ≤ Δ`,
-the constants `a' = (b + β * a) / (1 + β)` and `b' = (b + α * a) / (1 + α)` satisfy
-`log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`. This is the two-dimensional cross-ratio inequality
-`TauCeti.log_birkhoff_cross_ratio_le` for `R = b / a` and `l = exp (Δ / 2)`. -/
-private theorem log_div_le_tanh_mul_log {a b α β Δ : ℝ} (ha : 0 < a) (hab : a ≤ b)
-    (hα : 0 < α) (hαβ : α ≤ β) (hl : log (β / α) ≤ Δ) :
-    log ((b + α * a) / (1 + α) / ((b + β * a) / (1 + β))) ≤ tanh (Δ / 4) * log (b / a) := by
-  have hβ : 0 < β := hα.trans_le hαβ
-  have hΔ₀ : 0 ≤ Δ := (log_nonneg ((one_le_div hα).2 hαβ)).trans hl
-  have hβα : 1 * β ≤ exp (Δ / 2) ^ 2 * (α * 1) := by
-    rw [sq, ← exp_add, add_halves, one_mul, mul_one, ← div_le_iff₀ hα,
-      ← log_le_iff_le_exp (div_pos hβ hα)]
-    exact hl
-  have key := TauCeti.log_birkhoff_cross_ratio_le zero_le_one hα.le hβ.le
-    ((one_le_div ha).2 hab) (one_le_exp (by linarith)) hβα
-  rw [← tanh_half, div_div, show (2 : ℝ) * 2 = 4 by norm_num] at key
-  have : 0 < 1 + α := by linarith
-  have : 0 < 1 + β := by linarith
-  convert key using 2
-  field_simp
-
 /-- The main step of Birkhoff's theorem, in the target cone: if `a • F ≤ G ≤ b • F` and the
 differences `U = G - a • F` and `V = b • F - G` satisfy `α • U ≤ V ≤ β • U` with
 `0 < α ≤ β` and `log (β / α) ≤ Δ`, then `a' • F ≤ G ≤ b' • F` with
@@ -349,7 +315,7 @@ private theorem exists_comparison_of_comparison_sub {C₂ : PointedCone ℝ W} {
   have hα₁ : 0 < 1 + α := by linarith
   have hβ₁ : 0 < 1 + β := by linarith
   refine ⟨(b + β * a) / (1 + β), (b + α * a) / (1 + α), div_pos (by nlinarith) hβ₁, ?_, ?_,
-    log_div_le_tanh_mul_log ha hab hα hαβ hl⟩
+    TauCeti.log_birkhoff_div_le_tanh_mul_log ha hab hα hαβ hl⟩
   · -- `G - a' • F = (1 + β)⁻¹ • (β • U - V)`
     have : G - ((b + β * a) / (1 + β)) • F = (1 + β)⁻¹ • (β • (G - a • F) - (b • F - G)) := by
       rw [eq_inv_smul_iff₀ hβ₁.ne', smul_sub, smul_smul, mul_div_cancel₀ _ hβ₁.ne']
@@ -369,9 +335,12 @@ nonzero elements of `C₁` satisfy `a • T f ≤ T g ≤ b • T f` for some `a
 `log (b / a) ≤ Δ`. If `a • f ≤ g ≤ b • f` with `f ∈ C₁` and `a > 0`, then
 `a' • T f ≤ T g ≤ b' • T f` for some `a' > 0` with `log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`.
 
-When `T` sends nonzero elements of `C₁` to nonzero elements, the hypothesis on `T` is the bound
-`Δ` on the Hilbert diameter of the image of `C₁ ∖ {0}`; the zero map satisfies it for every `Δ`.
-No topology is involved. -/
+The hypothesis on `T` implies that the image of `C₁ ∖ {0}` has Hilbert diameter at most `Δ`, but
+it asks for a comparison attaining the bound. Conversely, a Hilbert-diameter bound strictly below
+`Δ` implies it (`PointedCone.hilbertProjectiveDist_lt_iff`), and so does a bound of `Δ` when `C₂`
+is closed in a topological vector space (`PointedCone.exists_eq_hilbertProjectiveDist`); the
+metric form of the theorem is `PointedCone.hilbertProjectiveDist_map_le`. The zero map satisfies
+the hypothesis for every `Δ`. No topology is involved. -/
 theorem birkhoff_contraction {C₁ : PointedCone ℝ V} {C₂ : PointedCone ℝ W}
     (hC₂ : (C₂ : ConvexCone ℝ W).Salient) (T : V →ₗ[ℝ] W) (hT : ∀ f ∈ C₁, T f ∈ C₂) {Δ : ℝ}
     (hΔ : ∀ f ∈ C₁, ∀ g ∈ C₁, f ≠ 0 → g ≠ 0 → ∃ a b : ℝ, 0 < a ∧
@@ -395,11 +364,11 @@ theorem birkhoff_contraction {C₁ : PointedCone ℝ V} {C₂ : PointedCone ℝ 
       by simp [hf₀, hg₀], ?_⟩
     rw [div_one, log_exp]
   -- otherwise `a ≤ b`, and `0 ≤ Δ` by the order bound for the pair `(f, f)`
-  have hab : a ≤ b := le_of_sub_mem_of_sub_mem hC₂ hTf hf₀ hTu hTv
+  have hab : a ≤ b := hC₂.le_of_sub_mem_of_sub_mem hTf hf₀ hTu hTv
   have hΔ₀ : 0 ≤ Δ := by
     have hf' : f ≠ 0 := fun h ↦ hf₀ (by rw [h, map_zero])
     obtain ⟨a₀, b₀, ha₀, h₁, h₂, hl⟩ := hΔ f hf f hf hf' hf'
-    exact (log_nonneg ((one_le_div ha₀).2 (le_of_sub_mem_of_sub_mem hC₂ hTf hf₀ h₁ h₂))).trans hl
+    exact (log_nonneg ((one_le_div ha₀).2 (hC₂.le_of_sub_mem_of_sub_mem hTf hf₀ h₁ h₂))).trans hl
   have hR : 0 ≤ tanh (Δ / 4) * log (b / a) :=
     mul_nonneg (tanh_nonneg_iff.2 (by linarith)) (log_nonneg ((one_le_div ha).2 hab))
   -- the degenerate cases `T g = a • T f` and `T g = b • T f`
@@ -416,7 +385,7 @@ theorem birkhoff_contraction {C₁ : PointedCone ℝ V} {C₂ : PointedCone ℝ 
     (fun h ↦ hv₀ (by rw [← map_smul, ← map_sub, h, map_zero]))
   simp only [map_sub, map_smul] at h₁ h₂
   exact exists_comparison_of_comparison_sub ha hab hα
-    (le_of_sub_mem_of_sub_mem hC₂ (by simpa using hTu) hu₀ h₁ h₂) hl h₁ h₂
+    (hC₂.le_of_sub_mem_of_sub_mem (by simpa using hTu) hu₀ h₁ h₂) hl h₁ h₂
 
 /-- Taking infima in the order form of Birkhoff's theorem: for `0 < Δ`, under the order bound
 `Δ` on the images of nonzero elements, `T` contracts the Hilbert distance from `f ∈ C₁` with
@@ -436,7 +405,7 @@ private theorem hilbertProjectiveDist_map_le_of_order_bound {C₁ : PointedCone 
   rw [ENNReal.div_le_iff_le_mul (Or.inl htanh) (Or.inl ENNReal.ofReal_ne_top),
     ← ENNReal.ofReal_mul (log_nonneg ((one_le_div ha).2 hab))]
   obtain ⟨a', b', ha', h₁, h₂, hl⟩ := birkhoff_contraction hC₂ T hT hΔ hf ha hga hgb
-  refine (hilbertProjectiveDist_le ha' (le_of_sub_mem_of_sub_mem hC₂ (hT f hf) hTf h₁ h₂) h₁
+  refine (hilbertProjectiveDist_le ha' (hC₂.le_of_sub_mem_of_sub_mem (hT f hf) hTf h₁ h₂) h₁
     h₂).trans (ENNReal.ofReal_le_ofReal ?_)
   rwa [mul_comm]
 
