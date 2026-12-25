@@ -40,8 +40,6 @@ pairing is bijective on it in all complementary degrees:
 ## Main results
 
 * `TauCeti.bijective_poincarePairing`: **Poincaré duality**, `H^k_dR(M) ≃ (H^l_c(M))^*`.
-* `TauCeti.poincarePairing_extendByZeroTop`: the pairing on `M` with an extension by zero from an
-  open subset `U` is the pairing on `U` with the restriction.
 * `TauCeti.deRhamCohomology.map_subtypeVal_eq_zero_of_forall_poincarePairing_mk_eq_zero`: a class
   whose pairings with the forms supported in `U` vanish restricts to zero on `U`.
 
@@ -133,28 +131,6 @@ theorem bijective_poincarePairing (o : Manifold.Orientation I M (Fin (k + l))) :
     fun x ↦ by
       rw [Diffeomorph.coe_ofTop]
       exact o.isOrientationPreservingAt_restrict ⊤ x).mp h
-
-/-- **The Poincaré pairing intertwines restriction and extension by zero into the manifold.** For an
-open subset `U` of an oriented boundaryless manifold `M` of dimension `k + l`, a de Rham class `x`
-on `M` and a compactly supported class `y` on `U`, `⟨x, ext y⟩_M = ⟨x|_U, y⟩_U` for the orientation
-restricted to `U`. -/
-theorem poincarePairing_extendByZeroTop (o : Manifold.Orientation I M (Fin (k + l))) (U : Opens M)
-    [SigmaCompactSpace U] (x : deRhamCohomology I M k)
-    (y : compactlySupportedDeRhamCohomology I U l) :
-    poincarePairing I M o x (compactlySupportedDeRhamCohomology.extendByZeroTop U l y) =
-      poincarePairing I U (o.restrict U)
-        (deRhamCohomology.map ((↑) : U → M) contMDiff_subtypeVal k x) y := by
-  -- Pass to the open subset `⊤`, identified with `M` by the diffeomorphism `Φ`.
-  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
-  have hval : Φ ∘ Opens.inclusion (le_top : U ≤ ⊤) = Subtype.val :=
-    funext fun _ ↦ Diffeomorph.ofTop_apply _
-  rw [← poincarePairing_map_map (o.restrict ⊤) o Φ fun x ↦ by
-      rw [Diffeomorph.coe_ofTop]
-      exact o.isOrientationPreservingAt_restrict ⊤ x,
-    ← compactlySupportedDeRhamCohomology.equivOfDiffeomorph_apply,
-    compactlySupportedDeRhamCohomology.equivOfDiffeomorph_extendByZeroTop,
-    poincarePairing_extendByZero, deRhamCohomology.map_map]
-  simp only [hval]
 
 /-- **Classes orthogonal to an open subset restrict to zero.** On an oriented boundaryless
 manifold, a de Rham class whose Poincaré pairing with every compactly supported closed form

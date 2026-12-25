@@ -81,8 +81,7 @@ private theorem integralTopFormWedgeₗ_eq_zero (o : Manifold.Orientation I M (F
     · have hψ : ((cotangentTestEquiv I M).symm s : SmoothForm I M ℝ 1).val x = 0 :=
         ContinuousAlternatingMap.ext fun v ↦ by
           rw [show v = fun _ ↦ v 0 from funext fun i ↦ congrArg v (Subsingleton.elim i 0),
-            cotangentTestEquiv_symm_apply_apply, hs x hx]
-          rfl
+            cotangentTestEquiv_symm_apply_apply, hs x hx, zero_apply, zero_apply]
       rw [hψ, ContinuousAlternatingMap.pairedWedge_zero_right]
   rw [integralTopFormWedgeₗ_apply, ← SmoothForm.coe_wedge]
   exact (congrArg (integralTopForm o) (funext h)).trans (integralTopForm_zero o)
@@ -122,12 +121,10 @@ theorem exists_continuousLinearMap_eq_finsum_integralTopForm_wedge
       (fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
       (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x).open_baseSet⟩) fun _ ↦ subset_rfl
-    have hstage := (BundleTest.continuous_iff_continuous_comp
-      (LinearMap.id : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) →ₗ[ℝ] _)).1
-        continuous_id K
     have hℓ (i : ι) : Continuous fun σ ↦
         ℓ i (BundleTest.ofCompactlySupported I _ _ (ofSupportedIn K σ)) :=
-      ((continuous_integralTopForm_wedge_cotangentTestEquiv_symm o (β i)).comp hstage).congr
+      ((continuous_integralTopForm_wedge_cotangentTestEquiv_symm o (β i)).comp
+        (BundleTest.continuous_ofSupportedIn K)).congr
         fun _ ↦ (integralTopFormWedgeₗ_apply o (β i) _).symm
     refine (continuous_finsetSum (hβ K K.isCompact).toFinset fun i _ ↦
       (hℓ i).smul (continuous_const (y := v i))).congr fun σ ↦ ?_
@@ -178,15 +175,19 @@ theorem continuous_seminorm (o : Manifold.Orientation I M (Fin (k + 1)))
     (p : Seminorm ℝ (compactlySupportedDeRhamCohomology I M 1)) :
     letI := quotientTopology I M
     Continuous p := by
-  -- The identity is a continuous linear map to `H¹_c(M)` with the topology `t` defined by `p`.
+  -- The identity is a continuous linear map to `H¹_c(M)` with the topology `t` defined by `p`, so
+  -- the quotient topology is finer than `t`.
   let q : SeminormFamily ℝ (compactlySupportedDeRhamCohomology I M 1) Unit := fun _ ↦ p
   let t := q.moduleFilterBasis.topology
   have hq : WithSeminorms q := ⟨rfl⟩
   have := hq.isTopologicalAddGroup
   have := hq.continuousSMul
   have := hq.toLocallyConvexSpace
-  exact @Continuous.comp _ _ _ (quotientTopology I M) t _ id p (hq.continuous_seminorm ())
-    (continuous_linearMap_of_locallyConvexSpace o LinearMap.id)
+  have hid := continuous_linearMap_of_locallyConvexSpace o
+    (LinearMap.id (R := ℝ) (M := compactlySupportedDeRhamCohomology I M 1))
+  rw [LinearMap.id_coe] at hid
+  have hle : quotientTopology I M ≤ t := continuous_id_iff_le.1 hid
+  exact continuous_le_dom hle (hq.continuous_seminorm ())
 
 end compactlySupportedDeRhamCohomology
 

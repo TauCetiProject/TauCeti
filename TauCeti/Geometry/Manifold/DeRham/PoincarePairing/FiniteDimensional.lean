@@ -51,6 +51,11 @@ supported symplectic isotopy.
   manifold, `H^l_c(M)` is finite-dimensional when `H^k_dR(M)` is, for `k + l = dim M`.
 * `TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`: the classes of the
   compactly supported closed forms supported in a compact set lie in a finite-dimensional subspace.
+* `TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn`: the span of the classes of the
+  forms supported in a set `K`, finite-dimensional for compact `K`
+  (`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`) and exhausting
+  `H^l_c(M)` along a compact exhaustion
+  (`TauCeti.compactlySupportedDeRhamCohomology.iSup_spanSupportedIn`).
 * `TauCeti.compactlySupportedDeRhamCohomology.rank_le_aleph0`: on a `σ`-compact manifold, the
   dimension of `H^l_c(M)` is countable.
 
@@ -138,6 +143,43 @@ theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ)
   rw [compactlySupportedClosedForms.coe_coe_mpullback]
   exact (RoughForm.tsupport_mpullback_subset_preimage hπ.continuous _).trans (preimage_mono hφ)
 
+variable (I) in
+/-- The subspace of `H^l_c(M)` spanned by the classes of the compactly supported closed `l`-forms
+supported in `K`. For a compact exhaustion `K n` of `M`, these subspaces form an exhaustive
+increasing filtration of `H^l_c(M)` by finite-dimensional subspaces. -/
+def spanSupportedIn (l : ℕ) (K : Set M) :
+    Submodule ℝ (compactlySupportedDeRhamCohomology I M l) :=
+  Submodule.span ℝ (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K})
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of a compactly supported closed form supported in `K` lies in
+`spanSupportedIn I l K`. -/
+theorem mk_mem_spanSupportedIn {K : Set M} {φ : compactlySupportedClosedForms I M l}
+    (hφ : _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K) :
+    mk I l φ ∈ spanSupportedIn I l K :=
+  Submodule.subset_span ⟨φ, hφ, rfl⟩
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- The span of the classes supported in `K` grows with `K`. -/
+theorem spanSupportedIn_mono : Monotone (spanSupportedIn I l : Set M → _) := fun _ _ hKK' ↦
+  Submodule.span_mono (image_mono fun _ hφ ↦ hφ.trans hKK')
+
+/-- **The classes supported in a compact set span a finite-dimensional subspace.** -/
+theorem finiteDimensional_spanSupportedIn {K : Set M} (hK : IsCompact K) :
+    FiniteDimensional ℝ (spanSupportedIn I l K) := by
+  obtain ⟨V, hV, hVK⟩ := exists_finiteDimensional_mk_mem (I := I) hK l
+  exact Submodule.finiteDimensional_of_le
+    (Submodule.span_le.2 (by rintro _ ⟨φ, hφ, rfl⟩; exact hVK φ hφ))
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- Every class of `H^l_c(M)` is supported in some member of a compact exhaustion. -/
+theorem iSup_spanSupportedIn (K : CompactExhaustion M) :
+    ⨆ n, spanSupportedIn I l (K n) = ⊤ := top_unique fun c _ ↦ by
+  obtain ⟨φ, rfl⟩ := mk_surjective I l c
+  obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact
+    ((mem_compactlySupportedForms I).1 ((mem_compactlySupportedClosedForms I).1 φ.property).1)
+  exact Submodule.mem_iSup_of_mem n (mk_mem_spanSupportedIn hn)
+
 variable (I M) in
 /-- **Compactly supported cohomology has countable dimension.** On a boundaryless Hausdorff
 `σ`-compact manifold, orientable or not, `H^l_c(M)` is the union of the finite-dimensional subspaces
@@ -147,16 +189,14 @@ theorem rank_le_aleph0 [SigmaCompactSpace M] (l : ℕ) :
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   let K := CompactExhaustion.choice M
-  choose V hV hVK using fun n ↦ exists_finiteDimensional_mk_mem (I := I) (K.isCompact n) l
-  choose S hS using fun n ↦ Module.Finite.iff_fg.1 (hV n)
-  -- The union of finite spanning sets of the `V n` is countable and spans `H^l_c(M)`.
+  choose S hS using fun n ↦
+    Module.Finite.iff_fg.1 (finiteDimensional_spanSupportedIn (I := I) (l := l) (K.isCompact n))
+  -- The union of finite spanning sets of the `spanSupportedIn I l (K n)` is countable and spans
+  -- `H^l_c(M)`.
   have htop : Submodule.span ℝ (⋃ n, (S n : Set (compactlySupportedDeRhamCohomology I M l))) =
-      ⊤ := top_unique fun c _ ↦ by
-    obtain ⟨φ, rfl⟩ := mk_surjective I l c
-    obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact
-      ((mem_compactlySupportedForms I).1 ((mem_compactlySupportedClosedForms I).1 φ.property).1)
-    rw [Submodule.span_iUnion]
-    exact Submodule.mem_iSup_of_mem n (hS n ▸ hVK n φ hn)
+      ⊤ := by
+    rw [Submodule.span_iUnion, ← iSup_spanSupportedIn K]
+    exact iSup_congr hS
   rw [← rank_top, ← htop]
   exact (rank_span_le _).trans
     (Cardinal.mk_le_aleph0_iff.2 (countable_iUnion fun n ↦ (S n).countable_toSet).to_subtype)

@@ -26,12 +26,13 @@ compact set.
 
 Let `K 0 ⊆ K 1 ⊆ ⋯` be a compact exhaustion of `M`. The classes of the forms supported in `K n` span
 a finite-dimensional subspace `V n`
-(`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`), and the `V n`
-exhaust `H^l_c(M)`. Take a basis `b` adapted to this filtration
-(`TauCeti.exists_basis_level_of_iSup_eq_top`). By Poincaré duality the coordinate of `b i` is the
-pairing with a class of `H^k_dR(M)`. If `b i` has level greater than `n + 1`, its coordinate
-vanishes on `V (n + 1)`, so this class restricts to zero on the interior of `K (n + 1)`, by Poincaré
-duality there, and it has a representative `β i` which vanishes on `K n`
+(`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`), and the `V n`
+exhaust `H^l_c(M)` (`TauCeti.compactlySupportedDeRhamCohomology.iSup_spanSupportedIn`). Take a
+basis `b` adapted to this filtration (`TauCeti.exists_basis_level_of_iSup_eq_top`). By Poincaré
+duality the coordinate of `b i` is the pairing with a class of `H^k_dR(M)`. If `b i` has level
+greater than `n + 1`, its coordinate vanishes on `V (n + 1)`, so this class restricts to zero on the
+interior of `K (n + 1)`, by Poincaré duality there, and it has a representative `β i` which vanishes
+on `K n`
 (`TauCeti.deRhamCohomology.exists_mk_eq_and_eventually_eq_zero`).
 
 ## Main results
@@ -61,27 +62,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace compactlySupportedDeRhamCohomology
 
-variable (I) in
-/-- The classes in `H^l_c(M)` of the compactly supported closed forms supported in `K`. -/
-private def spanSupportedIn (l : ℕ) (K : Set M) :
-    Submodule ℝ (compactlySupportedDeRhamCohomology I M l) :=
-  Submodule.span ℝ (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K})
-
-omit [I.Boundaryless] [SigmaCompactSpace M] [FiniteDimensional ℝ E] [T2Space M] in
-private theorem mk_mem_spanSupportedIn {K : Set M} {φ : compactlySupportedClosedForms I M l}
-    (hφ : _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K) :
-    mk I l φ ∈ spanSupportedIn I l K :=
-  Submodule.subset_span ⟨φ, hφ, rfl⟩
-
-omit [I.Boundaryless] [SigmaCompactSpace M] [FiniteDimensional ℝ E] [T2Space M] in
-/-- Every class is supported in some member of a compact exhaustion. -/
-private theorem iSup_spanSupportedIn (K : CompactExhaustion M) :
-    ⨆ n, spanSupportedIn I l (K n) = ⊤ := top_unique fun c _ ↦ by
-  obtain ⟨φ, rfl⟩ := mk_surjective I l c
-  obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact
-    ((mem_compactlySupportedForms I).1 ((mem_compactlySupportedClosedForms I).1 φ.property).1)
-  exact Submodule.mem_iSup_of_mem n (mk_mem_spanSupportedIn hn)
-
 /-- **A locally finite Poincaré dual basis.** On an oriented boundaryless Hausdorff σ-compact
 manifold of dimension `k + l`, compact or not, `H^l_c(M)` has a basis `b` whose coordinates are the
 Poincaré pairings with closed `k`-forms `β i`, of which only finitely many are nonzero somewhere on
@@ -97,8 +77,7 @@ theorem exists_basis_poincarePairing_locallyFinite
   -- A basis adapted to the filtration by the classes supported in a compact exhaustion.
   let K := CompactExhaustion.choice M
   let V (n : ℕ) := spanSupportedIn I l (K n)
-  have hV : Monotone V := fun m n hmn ↦
-    Submodule.span_mono (image_mono fun φ hφ ↦ hφ.trans (K.subset hmn))
+  have hV : Monotone V := fun _ _ hmn ↦ spanSupportedIn_mono (K.subset hmn)
   obtain ⟨s, b, p, hbV⟩ := exists_basis_level_of_iSup_eq_top V hV (iSup_spanSupportedIn K)
   -- The coordinate of a basis vector of level greater than `n + 1` is the pairing with a closed
   -- form vanishing on `K n`.
@@ -129,13 +108,12 @@ theorem exists_basis_poincarePairing_locallyFinite
   -- A compact set lies in some `K n`, and the basis vectors of level at most `n + 1` are linearly
   -- independent vectors of the finite-dimensional space `V (n + 1)`.
   obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hL
-  obtain ⟨W, hW, hWK⟩ := exists_finiteDimensional_mk_mem (I := I) (K.isCompact (n + 1)) l
-  have hVW : V (n + 1) ≤ W := Submodule.span_le.2 (by rintro _ ⟨φ, hφ, rfl⟩; exact hWK φ hφ)
+  have : FiniteDimensional ℝ (V (n + 1)) := finiteDimensional_spanSupportedIn (K.isCompact (n + 1))
   have hfin : {i | p i ≤ n + 1}.Finite := by
-    have hmem (i : {i | p i ≤ n + 1}) : b i ∈ W :=
-      hVW (hbV (n + 1) ▸ Submodule.subset_span ⟨i, i.property, rfl⟩)
-    exact (LinearIndependent.of_comp (v := fun i : {i | p i ≤ n + 1} ↦ (⟨b i, hmem i⟩ : W))
-      W.subtype (b.linearIndependent.comp _ Subtype.val_injective)).finite
+    have hmem (i : {i | p i ≤ n + 1}) : b i ∈ V (n + 1) :=
+      hbV (n + 1) ▸ Submodule.subset_span ⟨i, i.property, rfl⟩
+    exact (LinearIndependent.of_comp (v := fun i : {i | p i ≤ n + 1} ↦ (⟨b i, hmem i⟩ : V (n + 1)))
+      (V (n + 1)).subtype (b.linearIndependent.comp _ Subtype.val_injective)).finite
   refine hfin.subset fun i ⟨x, hx, hi⟩ ↦ ?_
   by_contra h
   exact hi (hβK i n (not_le.1 h) x (hn hx))

@@ -53,7 +53,7 @@ general `H¹_c(M)` has countable dimension, and its topology is the finest local
 (`TauCeti.compactlySupportedDeRhamCohomology.continuous_seminorm`, for the symplectic orientation of
 `M`). So a neighbourhood of `0` is obtained by bounding each of the countably many coordinates
 separately, and products of flows for sufficiently small times stay in a given neighbourhood of the
-identity (`MonoidHom.isOpenMap_of_forall_exists_path`).
+identity (`MonoidHom.isOpenMap_of_forall_exists_lift`).
 
 ## Main results
 
@@ -230,9 +230,10 @@ theorem exists_continuous_compactEndpointFlux_eq_ofAdd_smul
   · rw [compactEndpointFlux_apply _ hK (hΦK c) (hΦ c) rfl
       (Diffeotopy.fluxForm_mem_compactlySupportedForms _ σ.val hK (hΦK c)),
       Diffeotopy.compactFlux_def, ← map_smul]
-    congr 3
-    exact Subtype.ext ((Diffeotopy.fluxForm_globalFlowDiffeotopy hX hc c).trans
-      (congrArg _ hXα))
+    refine congrArg (fun φ : compactlySupportedClosedForms J M 1 ↦ Multiplicative.ofAdd
+      (QuotientAddGroup.mk (s := compactFluxGroup σ) (compactlySupportedDeRhamCohomology.mk J 1 φ)))
+      (Subtype.ext ?_)
+    exact (Diffeotopy.fluxForm_globalFlowDiffeotopy hX hc c).trans (congrArg _ hXα)
 
 /-- **The compactly supported endpoint flux is open.** Let `σ` be a symplectic form on a Hausdorff
 σ-compact boundaryless finite-dimensional manifold `M`, which need not be compact. The compactly
@@ -252,7 +253,7 @@ theorem isOpenMap_compactEndpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.va
         (by omega)
       exact continuous_of_const fun x y ↦ by rw [Subsingleton.elim x y]
     · exact compactlySupportedDeRhamCohomology.continuous_seminorm (hσ.orientation hk) p
-  exact MonoidHom.isOpenMap_of_forall_exists_path hsem
+  exact MonoidHom.isOpenMap_of_forall_exists_lift hsem
     (compactlySupportedDeRhamCohomology.rank_le_aleph0 J M 1) (compactEndpointFlux σ)
     (QuotientAddGroup.mk' (compactFluxGroup σ)) QuotientAddGroup.isOpenMap_coe fun a ↦
       (exists_continuous_compactEndpointFlux_eq_ofAdd_smul hσ a).imp fun _ h ↦

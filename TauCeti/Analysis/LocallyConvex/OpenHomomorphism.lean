@@ -11,8 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.Topology.Algebra.Group.Neighborhood
-import Mathlib.Topology.Algebra.InfiniteSum.Order
-import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
 /-!
 # Open homomorphisms onto quotients of spaces of countable dimension
@@ -21,8 +20,8 @@ Let `H` be a real vector space of countable dimension with a topology for which 
 continuous, for instance its finest locally convex topology, and let `q : H → A` be an open
 homomorphism onto a topological group. This file gives a criterion for a homomorphism `f : G → A`
 from a topological group, not necessarily commutative, to be open: it is enough that for every
-`h ∈ H` the line `c ↦ q (c h)` lifts along `f` to a path `ψ : ℝ → G`, continuous at `0`, with
-`ψ 0 = 1` (`MonoidHom.isOpenMap_of_forall_exists_path`). No finite-dimensionality of `H` is assumed,
+`h ∈ H` the line `c ↦ q (c h)` lifts along `f` to a map `ψ : ℝ → G`, continuous at `0`, with
+`ψ 0 = 1` (`MonoidHom.isOpenMap_of_forall_exists_lift`). No finite-dimensionality of `H` is assumed,
 and the lifts of different lines need not be compatible with each other.
 
 Let `b₀, b₁, …` be a basis of `H`, and let `U` be a neighbourhood of `1` in `G`. Choose
@@ -30,36 +29,18 @@ neighbourhoods `W 0 ⊆ U` and `W (n + 1) * W (n + 1) ⊆ W n` of `1`, so that
 `W 1 * W 2 * ⋯ * W n ⊆ U` for every `n`. The lift `ψₙ` of the line through `bₙ` satisfies
 `ψₙ c ∈ W (n + 1)` for `|c| < εₙ`. So every `x = ∑ₙ cₙ bₙ` with `|cₙ| < εₙ` for all `n` satisfies
 `q x = f (ψ₀ c₀ * ψ₁ c₁ * ⋯) ∈ f U`, and these `x` contain the open unit ball of the seminorm
-`x ↦ ∑ₙ |cₙ| / εₙ`.
+`x ↦ ∑ₙ |cₙ| / εₙ` (`Module.Basis.exists_seminorm_forall_mul_abs_repr_le`).
 
 ## Main results
 
-* `Seminorm.exists_forall_mul_abs_repr_le`: seminorms bounding the coordinates of a basis with
-  prescribed weights.
-* `MonoidHom.isOpenMap_of_forall_exists_path`: the criterion for openness.
+* `MonoidHom.isOpenMap_of_forall_exists_lift`: the criterion for openness.
 -/
 
 public section
 
 open Filter Topology Set
 
-/-- For a basis `b` of a real vector space, of any cardinality, and weights `w i ≥ 0`, there is a
-seminorm `p` which bounds each weighted coordinate: `w i * |b.repr x i| ≤ p x`. -/
-theorem Seminorm.exists_forall_mul_abs_repr_le {ι H : Type*} [AddCommGroup H] [Module ℝ H]
-    (b : Module.Basis ι ℝ H) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
-    ∃ p : Seminorm ℝ H, ∀ x i, w i * |b.repr x i| ≤ p x := by
-  have hsum (x : H) : Summable fun i ↦ w i * |b.repr x i| :=
-    summable_of_hasFiniteSupport ((b.repr x).hasFiniteSupport.subset fun i hi h ↦ hi (by simp [h]))
-  refine ⟨Seminorm.of (fun x ↦ ∑' i, w i * |b.repr x i|) (fun x y ↦ ?_) fun a x ↦ ?_,
-    fun x i ↦ (hsum x).le_tsum i fun j _ ↦ mul_nonneg (hw j) (abs_nonneg _)⟩
-  · rw [← (hsum x).tsum_add (hsum y)]
-    refine (hsum (x + y)).tsum_le_tsum (fun i ↦ ?_) ((hsum x).add (hsum y))
-    rw [map_add, add_apply, ← mul_add]
-    exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (hw i)
-  · rw [Real.norm_eq_abs, ← tsum_mul_left]
-    simp only [map_smul, smul_apply, smul_eq_mul, abs_mul, mul_left_comm]
-
-/-- The induction step of `MonoidHom.isOpenMap_of_forall_exists_path`. Let `W n` be subsets of `G`
+/-- The induction step of `MonoidHom.isOpenMap_of_forall_exists_lift`. Let `W n` be subsets of `G`
 containing `1` with `W (n + 1) * W (n + 1) ⊆ W n`, let `b` be a basis whose indices are numbered by
 `e`, and let `ψ i` lift the line through `b i`, with `ψ i c ∈ W (e i + 1)` for `|c| < ε i`. If all
 coordinates of `x` satisfy `|b.repr x i| < ε i`, and only those with `n ≤ e i < n + m` are nonzero,
@@ -105,9 +86,10 @@ private theorem MonoidHom.exists_mem_and_eq_ofAdd_of_forall_abs_repr_lt {G A H �
 /-- **A criterion for a homomorphism to be open.** Let `H` be a real vector space of countable
 dimension with a topology for which every seminorm is continuous, let `q : H → A` be an open
 homomorphism to a topological additive group, and let `f : G → A` be a homomorphism from a
-topological group. If for every `h : H` there is a path `ψ` in `G`, continuous at `0`, with
-`ψ 0 = 1` and `f (ψ c) = q (c • h)` for all `c`, then `f` is open. -/
-theorem MonoidHom.isOpenMap_of_forall_exists_path {G A H : Type*} [Group G] [TopologicalSpace G]
+topological group. If for every `h : H` the line `c ↦ q (c • h)` lifts along `f` to a map
+`ψ : ℝ → G`, continuous at `0`, with `ψ 0 = 1` and `f (ψ c) = q (c • h)` for all `c`, then `f` is
+open. -/
+theorem MonoidHom.isOpenMap_of_forall_exists_lift {G A H : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [AddCommGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A]
     [AddCommGroup H] [Module ℝ H] [TopologicalSpace H]
     (hH : ∀ p : Seminorm ℝ H, Continuous p) (hdim : Module.rank ℝ H ≤ Cardinal.aleph0)
@@ -137,12 +119,13 @@ theorem MonoidHom.isOpenMap_of_forall_exists_path {G A H : Type*} [Group G] [Top
       ((hψc i).preimage_mem_nhds (by rw [hψ₀]; exact (W (e i + 1)).property))
     exact ⟨ε, hε, fun c hc ↦ h (by simpa using hc)⟩
   choose ε hε hεW using hε
-  obtain ⟨p, hp⟩ := Seminorm.exists_forall_mul_abs_repr_le b fun i ↦ (inv_pos.2 (hε i)).le
+  obtain ⟨p, hp⟩ := b.exists_seminorm_forall_mul_abs_repr_le fun i ↦ (inv_pos.2 (hε i)).le
   -- The open unit ball of `p` is a neighbourhood of `0` which `q` maps into `f (f ⁻¹' U)`.
   have hball : {x | p x < 1} ∈ 𝓝 (0 : H) :=
     (isOpen_lt (hH p) continuous_const).mem_nhds (by simp)
-  have hqball := (isOpenMap_ofAdd.comp hq).image_mem_nhds hball
-  refine mem_of_superset (by simpa using hqball) ?_
+  have hqball : (fun x ↦ Multiplicative.ofAdd (q x)) '' {x | p x < 1} ∈ 𝓝 (1 : Multiplicative A) :=
+    by simpa using (isOpenMap_ofAdd.comp hq).image_mem_nhds hball
+  refine mem_of_superset hqball ?_
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨g, hg, hfg⟩ := MonoidHom.exists_mem_and_eq_ofAdd_of_forall_abs_repr_lt
     (q := q) (W := fun n ↦ (W n).val) (fun n ↦ mem_of_mem_nhds (W n).property) hW b he hψf hε hεW
