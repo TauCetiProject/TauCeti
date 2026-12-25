@@ -35,9 +35,6 @@ setup `(V, V)` nothing is inverted beyond the isomorphisms, and `toAlmost` is an
 All almost vanishing statements about almost modules, such as the almost acyclicity of
 `O⁺` on perfectoid spaces, are statements in this category.
 
-An almost module on which each `ε ∈ m` acts as zero is zero, and a morphism with an inverse up to
-each `ε ∈ m` is an isomorphism.
-
 ## Main definitions
 
 * `TauCeti.Almost.Module`: the category of almost `V`-modules for a basic setup `S`.
@@ -217,48 +214,6 @@ theorem isZero_of_ideal_eq_bot (hS : S.ideal = ⊥) (X : Module S) : IsZero X :=
   simp
 
 /-! ### The universal property -/
-
-section
-
-variable {S}
-
-/-- An almost module on which every element of the ideal of the setup acts as zero is zero. -/
-theorem isZero_of_forall_smul_id_eq_zero {K : Module S}
-    (h : ∀ ε ∈ S.ideal, ε • 𝟙 K = 0) : IsZero K := by
-  let M := (toAlmost S).objPreimage K
-  let e : (toAlmost S).obj M ≅ K := (toAlmost S).objObjPreimageIso K
-  refine IsZero.of_iso ((isZero_toAlmost_obj_iff S M).2 ?_) e.symm
-  have hM : ∀ ε ∈ S.ideal, S.IsAlmostZero (LinearMap.range (ε • 𝟙 M : M ⟶ M).hom) := by
-    intro ε hε
-    rw [← toAlmost_map_eq_zero_iff, CategoryTheory.Functor.map_smul, CategoryTheory.Functor.map_id,
-      ← cancel_mono e.hom, zero_comp, Linear.smul_comp, Category.id_comp,
-      ← Category.comp_id e.hom, ← Linear.comp_smul, h ε hε, comp_zero]
-  refine BasicSetup.isAlmostZero_iff.2 fun ε hε x ↦ ?_
-  refine S.mul_induction_on hε (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
-  · have := BasicSetup.isAlmostZero_iff.1 (hM b hb) a ha ⟨b • x, x, rfl⟩
-    rw [mul_smul]
-    exact congrArg Subtype.val this
-  · rw [add_smul, ha, hb, add_zero]
-
-/-- A morphism of almost modules which has, for every `ε` in the ideal of the setup, an inverse up
-to multiplication by `ε`, is an isomorphism. -/
-theorem isIso_of_forall_exists_comp_eq_smul_id {X Y : Module S} (f : X ⟶ Y)
-    (h : ∀ ε ∈ S.ideal, ∃ g : Y ⟶ X, f ≫ g = ε • 𝟙 X ∧ g ≫ f = ε • 𝟙 Y) : IsIso f := by
-  have : Mono f := by
-    refine Preadditive.mono_of_isZero_kernel f (isZero_of_forall_smul_id_eq_zero fun ε hε ↦ ?_)
-    obtain ⟨g, hg, -⟩ := h ε hε
-    rw [← cancel_mono (kernel.ι f), zero_comp, Linear.smul_comp, Category.id_comp,
-      ← Category.comp_id (kernel.ι f), ← Linear.comp_smul, ← hg, kernel.condition_assoc,
-      zero_comp]
-  have : Epi f := by
-    refine Preadditive.epi_of_isZero_cokernel f (isZero_of_forall_smul_id_eq_zero fun ε hε ↦ ?_)
-    obtain ⟨g, -, hg⟩ := h ε hε
-    rw [← cancel_epi (cokernel.π f), comp_zero, Linear.comp_smul, Category.comp_id,
-      ← Category.id_comp (cokernel.π f), ← Linear.smul_comp, ← hg, Category.assoc,
-      cokernel.condition, comp_zero]
-  exact isIso_of_mono_of_epi f
-
-end
 
 section lift
 

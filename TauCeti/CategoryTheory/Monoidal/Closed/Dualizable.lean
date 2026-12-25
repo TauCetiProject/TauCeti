@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Closed.Unit
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
+import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 
 /-!
 # Tensoring an internal hom in closed monoidal categories
@@ -18,15 +19,17 @@ In a monoidal category there is a natural morphism `[A, X] ⊗ Y ⟶ [A, X ⊗ Y
 `A`. For `X = 𝟙_ C` it is the dual-tensor comparison `TauCeti.dualTensorIhom`, up to the left
 unitor, so its invertibility makes `[A, 𝟙_ C]` a left dual of `A`.
 
+It is an isomorphism when `A` has a left dual.
+
 In a preadditive monoidal category, a finite decomposition `∑ i, u i ≫ v i` of an endomorphism of
 `A` through the unit gives a morphism in the opposite direction whose composites with the
-comparison are induced by that endomorphism. For the identity of `A` this inverts the comparison.
+comparison are induced by that endomorphism.
 
 ## Main definitions
 
 * `CategoryTheory.MonoidalClosed.ihomTensorStrength`: the tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]`.
-* `CategoryTheory.MonoidalClosed.ihomTensorPseudoInverse`: the morphism in the opposite direction
-  given by maps `u i : A ⟶ 𝟙_ C` and `v i : 𝟙_ C ⟶ A`.
+* `CategoryTheory.MonoidalClosed.ihomTensorToTensorIhom`: the morphism
+  `[A, X ⊗ Y] ⟶ [A, X] ⊗ Y` given by maps `u i : A ⟶ 𝟙_ C` and `v i : 𝟙_ C ⟶ A`.
 -/
 
 public section
@@ -62,7 +65,64 @@ theorem uncurry_ihomTensorStrength (X Y : C) :
   have h := MonoidalLeftAction.internalHomTensorStrength_eval (actionRightAdjunction A) (mop Y) X
   rw [internalHomEval_actionRightAdjunction, internalHomEval_actionRightAdjunction] at h
   rw [uncurry_eq]
+  -- The whiskerings and the associator of the opposite action are by definition `A ◁ _`,
+  -- `_ ▷ Y` and `(α_ _ _ _).inv`, and `ihomTensorStrength` is the `unmop` of the general strength.
   exact h
+
+/-- Evaluating after the tensor strength evaluates the internal hom and tensors with `Y`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_ihomTensorStrength_comp_ev (X Y : C) :
+    A ◁ ihomTensorStrength A X Y ≫ (ihom.ev A).app (X ⊗ Y) =
+      (α_ A ((ihom A).obj X) Y).inv ≫ (ihom.ev A).app X ▷ Y := by
+  rw [← uncurry_eq, uncurry_ihomTensorStrength]
+
+/-- The tensor strength by the unit is the right unitor. -/
+@[reassoc]
+theorem ihomTensorStrength_rightUnitor (X : C) :
+    ihomTensorStrength A X (𝟙_ C) ≫ (ihom A).map (ρ_ X).hom = (ρ_ ((ihom A).obj X)).hom := by
+  apply uncurry_injective
+  rw [uncurry_natural_right, uncurry_ihomTensorStrength, uncurry_eq, Category.assoc,
+    rightUnitor_naturality]
+  simp
+
+/-- The tensor strength by `Y ⊗ Y'` is the tensor strength by `Y` followed by the one by `Y'`. -/
+@[reassoc]
+theorem ihomTensorStrength_associator (X Y Y' : C) :
+    ihomTensorStrength A X (Y ⊗ Y') ≫ (ihom A).map (α_ X Y Y').inv =
+      (α_ ((ihom A).obj X) Y Y').inv ≫ ihomTensorStrength A X Y ▷ Y' ≫
+        ihomTensorStrength A (X ⊗ Y) Y' := by
+  apply uncurry_injective
+  rw [uncurry_natural_right, uncurry_ihomTensorStrength, uncurry_natural_left,
+    uncurry_natural_left, uncurry_ihomTensorStrength, associator_inv_naturality_middle_assoc,
+    ← comp_whiskerRight, whiskerLeft_ihomTensorStrength_comp_ev, comp_whiskerRight,
+    Category.assoc]
+  -- `rw` does not match here: the objects agree only up to `(tensorLeft A).obj B = A ⊗ B`.
+  refine (congrArg _ (associator_inv_naturality_left ((ihom.ev A).app X) Y Y')).trans ?_
+  exact (pentagon_inv_assoc _).symm
+
+/-- The tensor strength is an isomorphism when `A` has a left dual `D`. -/
+theorem isIso_ihomTensorStrength_of_exactPairing (D : C) [ExactPairing D A] (X Y : C) :
+    IsIso (ihomTensorStrength A X Y) := by
+  -- `[A, -]` is tensoring with `D`.
+  let θ (Z : C) : D ⊗ Z ≅ (ihom A).obj Z := (TauCeti.ihomIsoTensorLeft D A).symm.app Z
+  have hθ (Z : C) : uncurry (θ Z).hom = (α_ A D Z).inv ≫ ε_ D A ▷ Z ≫ (λ_ Z).hom := by
+    rw [uncurry_eq]
+    exact TauCeti.whiskerLeft_ihomIsoTensorLeft_inv_app_comp_ev Z
+  have h : (θ X).hom ▷ Y ≫ ihomTensorStrength A X Y =
+      (α_ D X Y).hom ≫ (θ (X ⊗ Y)).hom := by
+    apply uncurry_injective
+    rw [uncurry_natural_left, uncurry_ihomTensorStrength, associator_inv_naturality_middle_assoc,
+      ← comp_whiskerRight, ← uncurry_eq, uncurry_natural_left, hθ, hθ]
+    monoidal
+  have h' : ihomTensorStrength A X Y =
+      inv ((θ X).hom ▷ Y) ≫ (α_ D X Y).hom ≫ (θ (X ⊗ Y)).hom := by
+    rw [← h, IsIso.inv_hom_id_assoc]
+  rw [h']
+  infer_instance
+
+instance isIso_ihomTensorStrength_of_hasLeftDual [HasLeftDual A] (X Y : C) :
+    IsIso (ihomTensorStrength A X Y) :=
+  isIso_ihomTensorStrength_of_exactPairing A (ᘁA) X Y
 
 /-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is natural in the closed object. -/
 @[reassoc]
@@ -79,22 +139,17 @@ theorem pre_app_whiskerRight_comp_ihomTensorStrength {B : C} [Closed B] (f : B �
 @[reassoc]
 theorem ihomTensorStrength_naturality_left {X X' : C} (f : X ⟶ X') (Y : C) :
     (ihom A).map f ▷ Y ≫ ihomTensorStrength A X' Y =
-      ihomTensorStrength A X Y ≫ (ihom A).map (f ▷ Y) := by
-  apply uncurry_injective
-  rw [uncurry_natural_left, uncurry_ihomTensorStrength, uncurry_natural_right,
-    uncurry_ihomTensorStrength, associator_inv_naturality_middle_assoc, ← comp_whiskerRight,
-    ihom.ev_naturality, comp_whiskerRight, Category.assoc]
+      ihomTensorStrength A X Y ≫ (ihom A).map (f ▷ Y) :=
+  (congrArg (·.unmop) (MonoidalLeftAction.internalHomTensorStrength_naturality
+    (actionRightAdjunction A) (mop Y) f)).symm
 
 /-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is natural in `Y`. -/
 @[reassoc]
 theorem ihomTensorStrength_naturality_right (X : C) {Y Y' : C} (f : Y ⟶ Y') :
     (ihom A).obj X ◁ f ≫ ihomTensorStrength A X Y' =
-      ihomTensorStrength A X Y ≫ (ihom A).map (X ◁ f) := by
-  apply uncurry_injective
-  rw [uncurry_natural_left, uncurry_ihomTensorStrength, uncurry_natural_right,
-    uncurry_ihomTensorStrength, associator_inv_naturality_right_assoc, whisker_exchange,
-    Category.assoc]
-  simp only [Functor.id_obj]
+      ihomTensorStrength A X Y ≫ (ihom A).map (X ◁ f) :=
+  (congrArg (·.unmop) (MonoidalLeftAction.internalHomTensorStrength_naturality_left
+    (actionRightAdjunction A) f.mop X)).symm
 
 /-- The dual-tensor comparison is the tensor strength at the unit, followed by the left unitor. -/
 theorem dualTensorIhom_app_eq_ihomTensorStrength_comp (Z : C) :
@@ -115,53 +170,44 @@ theorem ihomTensorStrength_unit [Closed (𝟙_ C)] (X Y : C) :
     leftUnitor_naturality, unitIsoSelf_hom, comp_whiskerRight, leftUnitor_tensor_hom,
     Category.assoc, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
 
-section PseudoInverse
+section ToTensorIhom
 
 variable {A : C} [Closed A] [Closed (𝟙_ C)] {ι : Type*} [Fintype ι]
 
 /-- The morphism `[A, X ⊗ Y] ⟶ [A, X] ⊗ Y` given by morphisms `u i : A ⟶ 𝟙_ C` and
 `v i : 𝟙_ C ⟶ A`: restrict along `v i`, identify `[𝟙, X ⊗ Y]` with `[𝟙, X] ⊗ Y`, and restrict
 along `u i`. -/
-noncomputable def ihomTensorPseudoInverse [Preadditive C] (u : ι → (A ⟶ 𝟙_ C))
+noncomputable def ihomTensorToTensorIhom [Preadditive C] (u : ι → (A ⟶ 𝟙_ C))
     (v : ι → (𝟙_ C ⟶ A)) (X Y : C) : (ihom A).obj (X ⊗ Y) ⟶ (ihom A).obj X ⊗ Y :=
   ∑ i, (pre (v i)).app (X ⊗ Y) ≫ (unitIsoSelf (X := X ⊗ Y)).hom ≫
     (unitIsoSelf (X := X)).inv ▷ Y ≫ (pre (u i)).app X ▷ Y
 
 variable [Preadditive C] [MonoidalPreadditive C]
 
-/-- The tensor strength followed by the pseudo-inverse is restriction along `∑ i, u i ≫ v i`. -/
-theorem ihomTensorStrength_comp_ihomTensorPseudoInverse (u : ι → (A ⟶ 𝟙_ C)) (v : ι → (𝟙_ C ⟶ A))
+/-- Tensor strength, then `ihomTensorToTensorIhom`, is restriction along `∑ i, u i ≫ v i`. -/
+theorem ihomTensorStrength_comp_ihomTensorToTensorIhom (u : ι → (A ⟶ 𝟙_ C)) (v : ι → (𝟙_ C ⟶ A))
     (X Y : C) :
-    ihomTensorStrength A X Y ≫ ihomTensorPseudoInverse u v X Y =
+    ihomTensorStrength A X Y ≫ ihomTensorToTensorIhom u v X Y =
       (pre (∑ i, u i ≫ v i)).app X ▷ Y := by
-  rw [ihomTensorPseudoInverse, pre_app_sum, sum_whiskerRight, Preadditive.comp_sum]
+  rw [ihomTensorToTensorIhom, pre_app_sum, sum_whiskerRight, Preadditive.comp_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← pre_app_whiskerRight_comp_ihomTensorStrength_assoc, ihomTensorStrength_unit,
     Category.assoc, Iso.inv_hom_id_assoc, ← comp_whiskerRight_assoc,
     ← comp_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id, pre_map,
     NatTrans.comp_app, comp_whiskerRight]
 
-/-- The pseudo-inverse followed by the tensor strength is restriction along `∑ i, u i ≫ v i`. -/
-theorem ihomTensorPseudoInverse_comp_ihomTensorStrength (u : ι → (A ⟶ 𝟙_ C)) (v : ι → (𝟙_ C ⟶ A))
+/-- `ihomTensorToTensorIhom`, then tensor strength, is restriction along `∑ i, u i ≫ v i`. -/
+theorem ihomTensorToTensorIhom_comp_ihomTensorStrength (u : ι → (A ⟶ 𝟙_ C)) (v : ι → (𝟙_ C ⟶ A))
     (X Y : C) :
-    ihomTensorPseudoInverse u v X Y ≫ ihomTensorStrength A X Y =
+    ihomTensorToTensorIhom u v X Y ≫ ihomTensorStrength A X Y =
       (pre (∑ i, u i ≫ v i)).app (X ⊗ Y) := by
-  rw [ihomTensorPseudoInverse, pre_app_sum, Preadditive.sum_comp]
+  rw [ihomTensorToTensorIhom, pre_app_sum, Preadditive.sum_comp]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Category.assoc, Category.assoc, Category.assoc,
     pre_app_whiskerRight_comp_ihomTensorStrength, ihomTensorStrength_unit, Category.assoc,
     ← comp_whiskerRight_assoc, Iso.inv_hom_id, id_whiskerRight, Category.id_comp,
     Iso.hom_inv_id_assoc, pre_map, NatTrans.comp_app]
 
-/-- If the identity of `A` factors through a finite sum of copies of the unit, then
-`[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is an isomorphism. -/
-theorem isIso_ihomTensorStrength_of_sum_eq_id (u : ι → (A ⟶ 𝟙_ C)) (v : ι → (𝟙_ C ⟶ A))
-    (h : ∑ i, u i ≫ v i = 𝟙 A) (X Y : C) : IsIso (ihomTensorStrength A X Y) :=
-  ⟨ihomTensorPseudoInverse u v X Y,
-    by rw [ihomTensorStrength_comp_ihomTensorPseudoInverse, h, pre_id, NatTrans.id_app,
-      id_whiskerRight],
-    by rw [ihomTensorPseudoInverse_comp_ihomTensorStrength, h, pre_id, NatTrans.id_app]⟩
-
-end PseudoInverse
+end ToTensorIhom
 
 end CategoryTheory.MonoidalClosed

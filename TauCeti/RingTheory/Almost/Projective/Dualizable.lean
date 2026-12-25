@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.CategoryTheory.Monoidal.Closed.Dualizable
 public import TauCeti.RingTheory.Almost.Closed
 public import TauCeti.RingTheory.Almost.Projective.Basic
+import TauCeti.RingTheory.Almost.Hom
 
 /-!
 # Almost finite projective almost modules are dualizable
@@ -72,12 +73,12 @@ theorem exists_sum_comp_eq_smul_id (h : S.IsAlmostFiniteProjective N) {ε : V} (
 /-- For `P` almost finite projective, `alHom(P, X) ⊗ Y ⟶ alHom(P, X ⊗ Y)` is an isomorphism. -/
 theorem isIso_ihomTensorStrength (h : S.IsAlmostFiniteProjective N) (X Y : Module S) :
     IsIso (ihomTensorStrength ((Module.toAlmost S).obj (ModuleCat.of V N)) X Y) := by
-  refine Module.isIso_of_forall_exists_comp_eq_smul_id _ fun ε hε ↦ ?_
+  refine Module.isIso_of_forall_exists_comp_eq_smul_id S _ fun ε hε ↦ ?_
   obtain ⟨n, u, v, huv⟩ := h.exists_sum_comp_eq_smul_id hε
-  refine ⟨ihomTensorPseudoInverse u v X Y, ?_, ?_⟩
-  · rw [ihomTensorStrength_comp_ihomTensorPseudoInverse, huv, pre_app_smul, pre_id, NatTrans.id_app,
+  refine ⟨ihomTensorToTensorIhom u v X Y, ?_, ?_⟩
+  · rw [ihomTensorStrength_comp_ihomTensorToTensorIhom, huv, pre_app_smul, pre_id, NatTrans.id_app,
       MonoidalLinear.smul_whiskerRight, id_whiskerRight]
-  · rw [ihomTensorPseudoInverse_comp_ihomTensorStrength, huv, pre_app_smul, pre_id, NatTrans.id_app]
+  · rw [ihomTensorToTensorIhom_comp_ihomTensorStrength, huv, pre_app_smul, pre_id, NatTrans.id_app]
 
 /-- For `P` almost finite projective, the dual-tensor comparison `alHom(P, V) ⊗ Z ⟶ alHom(P, Z)`
 is an isomorphism. -/
@@ -142,8 +143,8 @@ theorem hasLeftDual_exact (h : S.IsAlmostFiniteProjective N) :
   (rfl)
 
 /-- An almost finite projective almost module has a right dual. The body is exposed so that the
-right dual is `alHom(P, V)` by definition. -/
--- `expose`: downstream files need the right dual to be `alHom(P, V)` by definition.
+right dual and its pairing are those of the braided swap of `exactPairing` by definition. -/
+-- `expose`: `hasRightDual_exact` needs the body to state its type.
 @[instance_reducible, expose]
 noncomputable def hasRightDual (h : S.IsAlmostFiniteProjective N) :
     HasRightDual ((Module.toAlmost S).obj (ModuleCat.of V N)) :=
@@ -155,6 +156,14 @@ noncomputable def hasRightDual (h : S.IsAlmostFiniteProjective N) :
 theorem hasRightDual_rightDual (h : S.IsAlmostFiniteProjective N) :
     h.hasRightDual.rightDual =
       (ihom ((Module.toAlmost S).obj (ModuleCat.of V N))).obj (𝟙_ (Module S)) :=
+  (rfl)
+
+/-- The pairing of the right dual given by `hasRightDual` is `exactPairing` with its two factors
+swapped by the braiding. -/
+theorem hasRightDual_exact (h : S.IsAlmostFiniteProjective N) :
+    h.hasRightDual.exact =
+      letI := h.exactPairing
+      BraidedCategory.exactPairing_swap _ _ :=
   (rfl)
 
 end BasicSetup.IsAlmostFiniteProjective
