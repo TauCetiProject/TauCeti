@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Outer powering on the derived subgroup of `Uₙ(R)` in small rank
@@ -103,16 +104,6 @@ private theorem blockDiagonalPart_mul_apply_eq_zero [CharP R 2] (hn : n ≤ 7)
   · rw [decide_eq_decide] at h
     rw [zero_add, hX.apply_eq_zero (by omega)]
 
-/-- A matrix vanishing outside the off-diagonal block `{i < 4} × {4 ≤ j}` squares to zero. -/
-private theorem mul_self_eq_zero_of_apply_eq_zero {Y : Matrix (Fin n) (Fin n) R}
-    (hY : ∀ i j : Fin n, ¬((i : ℕ) < 4 ∧ 4 ≤ (j : ℕ)) → Y i j = 0) : Y * Y = 0 := by
-  ext i j
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  by_cases hk : (k : ℕ) < 4
-  · rw [hY i k (by omega), zero_mul]
-  · rw [hY k j (by omega), mul_zero]
-
 /-- **Inversion is conjugation on `U^2` in characteristic two, up to size seven.** Over a ring of
 characteristic two, every element `Q` of the derived subgroup `U^2` of `Uₙ₊₁(R)` with `n ≤ 6` is
 conjugate to `Q⁻¹` inside `U^2`. -/
@@ -146,12 +137,15 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
   have hDD : D * D = 1 := Subtype.ext <| Subtype.ext <| Units.ext <| by
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
     rw [hDX, hinv (blockDiagonalPart_mul_self_eq_zero (by omega) hX)]
+  -- `D * Q - 1` is supported on the off-diagonal block, so it squares to zero.
+  have hoff : (K + X + K * X).StrictBlockTriangular (fun i ↦ decide (4 ≤ (i : ℕ))) :=
+    fun i j hij ↦ blockDiagonalPart_mul_apply_eq_zero (by omega) hX fun h ↦ by
+      simp [Bool.le_iff_imp, h.2, h.1.not_ge] at hij
   have hDQ : D * Q * (D * Q) = 1 := Subtype.ext <| Subtype.ext <| Units.ext <| by
     have hDQX : (1 + K) * (1 + X) = 1 + (K + X + K * X) := by
       noncomm_ring
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
-    rw [hDX, hQX, hDQX, hinv (mul_self_eq_zero_of_apply_eq_zero fun i j hij ↦
-      blockDiagonalPart_mul_apply_eq_zero (by omega) hX hij)]
+    rw [hDX, hQX, hDQX, hinv (hoff.mul_eq_zero hoff)]
   -- So `Q = D * (D * Q)` is a product of two involutions, and `D` conjugates it to its inverse.
   refine isConj_iff.2 ⟨D, ?_⟩
   rw [inv_eq_of_mul_eq_one_right hDD, eq_inv_iff_mul_eq_one, ← hDQ]
