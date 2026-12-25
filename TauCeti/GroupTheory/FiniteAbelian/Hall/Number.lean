@@ -102,6 +102,52 @@ theorem card_eq_mul_of_hallNumber_ne_zero {G A B : Type*} [AddCommGroup G] [AddG
   rw [H.card_eq_card_quotient_mul_card_addSubgroup, Nat.card_congr e.toEquiv,
     Nat.card_congr f.toEquiv]
 
+open Classical in
+/-- With a trivial quotient type `A`, the only candidate subgroup is `⊤`, so the Hall number is
+`1` if `G ≃+ B` and `0` otherwise. -/
+theorem hallNumber_of_subsingleton_left (G A B : Type*) [AddCommGroup G] [AddGroup A]
+    [AddGroup B] [Subsingleton A] :
+    hallNumber G A B = if Nonempty (G ≃+ B) then 1 else 0 := by
+  have : Unique A := uniqueOfSubsingleton 0
+  have hQ (H : AddSubgroup G) : Nonempty ((G ⧸ H) ≃+ A) ↔ H = ⊤ := by
+    rw [← QuotientAddGroup.subsingleton_iff]
+    refine ⟨fun ⟨e⟩ ↦ e.toEquiv.subsingleton, fun h ↦ ?_⟩
+    have : Unique (G ⧸ H) := uniqueOfSubsingleton 0
+    exact ⟨AddEquiv.ofUnique⟩
+  rw [hallNumber_def]
+  simp_rw [hQ]
+  split_ifs with hB
+  · obtain ⟨e⟩ := hB
+    refine Nat.card_eq_one_iff_exists.2 ⟨⟨⊤, rfl, ⟨AddSubgroup.topEquiv.trans e⟩⟩, ?_⟩
+    rintro ⟨H, rfl, -⟩
+    rfl
+  · have : IsEmpty {H : AddSubgroup G // H = ⊤ ∧ Nonempty (H ≃+ B)} :=
+      ⟨fun ⟨_, rfl, ⟨e⟩⟩ ↦ hB ⟨AddSubgroup.topEquiv.symm.trans e⟩⟩
+    exact Nat.card_of_isEmpty
+
+open Classical in
+/-- With a trivial subgroup type `B`, the only candidate subgroup is `⊥`, so the Hall number is
+`1` if `G ≃+ A` and `0` otherwise. Here `G` may be infinite, so this does not follow from
+`TauCeti.hallNumber_comm`. -/
+theorem hallNumber_of_subsingleton_right (G A B : Type*) [AddCommGroup G] [AddGroup A]
+    [AddGroup B] [Subsingleton B] :
+    hallNumber G A B = if Nonempty (G ≃+ A) then 1 else 0 := by
+  have : Unique B := uniqueOfSubsingleton 0
+  have hS (H : AddSubgroup G) : Nonempty (H ≃+ B) ↔ H = ⊥ := by
+    refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨AddEquiv.ofUnique⟩⟩
+    have := e.toEquiv.subsingleton
+    exact H.eq_bot_of_subsingleton
+  rw [hallNumber_def]
+  simp_rw [hS]
+  split_ifs with hA
+  · obtain ⟨e⟩ := hA
+    refine Nat.card_eq_one_iff_exists.2 ⟨⟨⊥, ⟨QuotientAddGroup.quotientBot.trans e⟩, rfl⟩, ?_⟩
+    rintro ⟨H, -, rfl⟩
+    rfl
+  · have : IsEmpty {H : AddSubgroup G // Nonempty ((G ⧸ H) ≃+ A) ∧ H = ⊥} :=
+      ⟨fun ⟨_, ⟨e⟩, h⟩ ↦ hA (by subst h; exact ⟨QuotientAddGroup.quotientBot.symm.trans e⟩)⟩
+    exact Nat.card_of_isEmpty
+
 /-- Hall numbers only depend on the isomorphism types of the three groups. -/
 theorem hallNumber_congr {G G' A A' B B' : Type*} [AddCommGroup G] [AddCommGroup G']
     [AddGroup A] [AddGroup A'] [AddGroup B] [AddGroup B'] (e : G ≃+ G')
@@ -220,6 +266,32 @@ theorem hallCoeff_def (p : ℕ) (lam mu nu : FinAbPGroupClass) :
 theorem hallCoeff_comm (p : ℕ) [NeZero p] (lam mu nu : FinAbPGroupClass) :
     hallCoeff p lam mu nu = hallCoeff p lam nu mu :=
   hallNumber_comm _ _ _
+
+/-- `G^λ_{μν}(p)` vanishes unless `|λ| = |μ| + |ν|`: a subgroup of type `ν` and cotype `μ` in
+`A_λ` forces `p ^ |λ| = p ^ |μ| * p ^ |ν|`. -/
+theorem fst_eq_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p) {lam mu nu : FinAbPGroupClass}
+    (h : hallCoeff p lam mu nu ≠ 0) : lam.1 = mu.1 + nu.1 :=
+  Nat.pow_right_injective hp <| by
+    rw [hallCoeff_def] at h
+    have hcard := card_eq_mul_of_hallNumber_ne_zero h
+    rwa [FinAbPGroupClass.card_toGroup, FinAbPGroupClass.card_toGroup,
+      FinAbPGroupClass.card_toGroup, ← pow_add] at hcard
+
+/-- The Hall coefficient with trivial cotype: the only subgroup of `A_λ` with trivial quotient
+is `A_λ` itself, so `G^λ_{∅ν}(p)` is `1` if `λ = ν` and `0` otherwise. -/
+@[simp]
+theorem hallCoeff_zero_left {p : ℕ} (hp : 1 < p) (lam nu : FinAbPGroupClass) :
+    hallCoeff p lam 0 nu = if lam = nu then 1 else 0 := by
+  simp only [hallCoeff_def, hallNumber_of_subsingleton_left,
+    FinAbPGroupClass.nonempty_addEquiv_toGroup_iff hp]
+
+/-- The Hall coefficient with trivial type: the only trivial subgroup of `A_λ` has quotient `A_λ`,
+so `G^λ_{μ∅}(p)` is `1` if `λ = μ` and `0` otherwise. -/
+@[simp]
+theorem hallCoeff_zero_right {p : ℕ} (hp : 1 < p) (lam mu : FinAbPGroupClass) :
+    hallCoeff p lam mu 0 = if lam = mu then 1 else 0 := by
+  have : NeZero p := ⟨by omega⟩
+  rw [hallCoeff_comm, hallCoeff_zero_left hp]
 
 open Classical in
 /-- Sorting by type: the Hall number of a commutative group `Q` with respect to the
