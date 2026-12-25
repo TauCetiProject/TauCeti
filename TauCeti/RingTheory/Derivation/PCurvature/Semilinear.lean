@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Frobenius
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The `p`-curvature of a flat connection as a Frobenius-semilinear map
@@ -21,7 +22,7 @@ vanishes exactly when `(∇_{∂_i}) ^ p = 0` for every dual derivation `∂_i`.
 
 * `TauCeti.ModuleConnection.IsFlat.pCurvatureSemilinear`: the `p`-curvature of a flat connection
   as a Frobenius-semilinear map.
-* `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_zero_of_span_eq_top`: vanishing of the
+* `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_zero_of_span_derivation_eq_top`: vanishing of the
   `p`-curvature is detected on a spanning set of derivations.
 * `TauCeti.ModuleConnection.IsFlat.forall_pCurvature_eq_zero_iff`: the criterion in coordinates.
 
@@ -56,7 +57,7 @@ theorem IsFlat.pCurvatureSemilinear_apply (hc : c.IsFlat) (p : ℕ) [ExpChar A p
 
 /-- The `p`-curvature of a flat connection vanishes if it vanishes along derivations that span
 all derivations over `A`. -/
-theorem IsFlat.pCurvature_eq_zero_of_span_eq_top (hc : c.IsFlat) (p : ℕ) [ExpChar A p]
+theorem IsFlat.pCurvature_eq_zero_of_span_derivation_eq_top (hc : c.IsFlat) (p : ℕ) [ExpChar A p]
     {s : Set (Derivation R A A)} (hs : Submodule.span A s = ⊤)
     (h : ∀ D ∈ s, c.pCurvature p D = 0) (D : Derivation R A A) : c.pCurvature p D = 0 := by
   have h0 : hc.pCurvatureSemilinear p = 0 := LinearMap.ext_on hs fun E hE ↦ by simpa using h E hE
@@ -71,23 +72,14 @@ theorem IsFlat.forall_pCurvature_eq_zero_iff {ι : Type*} {b : Module.Basis ι A
   classical
   simp only [← pCurvature_dualDerivation_restrictScalars c hs]
   refine ⟨fun h i ↦ by rw [h, LinearMap.restrictScalars_zero], fun h D ↦ LinearMap.ext fun m ↦ ?_⟩
-  -- Only finitely many `ds_i` occur in `∇ m`; derivations killing these `s_i` also kill `m`.
-  have key (t : M ⊗[A] Ω[A⁄R]) : ∃ J : Finset ι, ∀ E : Derivation R A A, (∀ j ∈ J, E (s j) = 0) →
-      E.liftKaehlerDifferential.lTensor M t = 0 := by
-    induction t with
-    | add x y hx hy =>
-      obtain ⟨⟨J, hJ⟩, K, hK⟩ := hx, hy
-      exact ⟨J ∪ K, fun E hE ↦ by rw [map_add, hJ E (by grind), hK E (by grind), add_zero]⟩
-    | tmul n ω =>
-      refine ⟨(b.repr ω).support, fun E hE ↦ ?_⟩
-      rw [LinearMap.lTensor_tmul, ← b.linearCombination_repr ω, Finsupp.linearCombination_apply,
-        Finsupp.sum, map_sum, Finset.sum_eq_zero fun j hj ↦ by simp [← hs, hE j hj], tmul_zero]
-  obtain ⟨J, hJ⟩ := key (c m)
+  obtain ⟨f, hf⟩ := TensorProduct.eq_repr_basis_right b (c m)
+  let J := f.support
   let E := D - ∑ i ∈ J, D (s i) • b.dualDerivation i
   have hE : ∀ j ∈ J, E (s j) = 0 := fun j hj ↦ by
     simp [E, Module.Basis.dualDerivation_apply_of_kaehlerD_eq hs, hj]
   have hz (F : Derivation R A A) (hF : ∀ j ∈ J, F (s j) = 0) : c.evalDerivation F m = 0 := by
-    rw [evalDerivation_apply, hJ F hF, map_zero]
+    rw [evalDerivation_apply, ← hf, Finsupp.sum, map_sum,
+      Finset.sum_eq_zero fun j hj ↦ by simp [← hs, hF j hj], map_zero]
   have h0 (i : ι) : hc.pCurvatureSemilinear p (b.dualDerivation i) = 0 :=
     LinearMap.restrictScalars_injective R (h i)
   have hD : c.pCurvature p D = c.pCurvature p E := by
