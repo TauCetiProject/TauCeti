@@ -133,7 +133,8 @@ theorem tendsto_cuspFunction_modularWronskian_div_prefactors {s : ℕ} (k : ℤ)
     rw [hq hslit, mul_div_cancel_left₀ _
       (Finset.prod_ne_zero_iff.mpr fun i _ ↦
         cuspPrefactor_ne_zero (n i) (r i) (Complex.slitPlane_ne_zero hslit))]
-  have hcont := (analyticAt_serreWronskianCuspGerm k n r v fun i ↦ ((hasShiftedCuspGerm_iff _ _ _ _).mp (hF i)).1).continuousAt
+  have hcont := (analyticAt_serreWronskianCuspGerm k n r v fun i ↦
+    ((hasShiftedCuspGerm_iff _ _ _ _).mp (hF i)).1).continuousAt
   have htend := hcont.tendsto
   rw [serreWronskianCuspGerm_apply_zero] at htend
   exact htend.mono_left nhdsWithin_le_nhds |>.congr' heq'.symm
