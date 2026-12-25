@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
@@ -255,12 +255,9 @@ theorem hasLaplace_iff_hasImproperLaplace_and_integrableOn :
 /-- If the improper Laplace integral of `f` converges at `s₀`, its primitive
 `t ↦ ∫₀^t e^{-s₀u} f(u) du` is bounded on `[0, ∞)`. -/
 theorem HasImproperLaplace.exists_norm_primitive_le (h : HasImproperLaplace f s₀ F) :
-    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C := by
-  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
-    ((h.tendsto.isBigO_one ℝ).isBigO_principal_Ici_of_continuousOn
-      (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀)
-      continuousOn_const (by simp))
-  exact ⟨C, fun t ht ↦ by simpa using hC t ht⟩
+    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C :=
+  (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul
+    s₀).exists_forall_ge_norm_le_of_tendsto h.tendsto
 
 /-- **The fundamental representation, under a growth bound.** If `f` is locally integrable on
 `[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` satisfies `‖φ(t)‖ ≤ C e^{σt}` for

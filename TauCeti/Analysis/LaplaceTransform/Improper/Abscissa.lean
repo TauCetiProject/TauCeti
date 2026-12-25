@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The abscissae of convergence of a Laplace integral
@@ -70,6 +71,11 @@ def laplaceAbscissaOfConv [CompleteSpace E] (f : ℝ → E) : EReal :=
 
 variable [CompleteSpace E]
 
+/-- The defining formula of `TauCeti.laplaceAbscissaOfConv`. -/
+theorem laplaceAbscissaOfConv_def (f : ℝ → E) :
+    laplaceAbscissaOfConv f = sInf (Real.toEReal '' {x : ℝ | ImproperLaplaceConvergent f x}) :=
+  (rfl)
+
 /-- `σ_c(f) < a` exactly when the Laplace integral converges at some real `x < a`. -/
 theorem laplaceAbscissaOfConv_lt_iff :
     laplaceAbscissaOfConv f < a ↔ ∃ x : ℝ, ImproperLaplaceConvergent f x ∧ (x : EReal) < a := by
@@ -111,6 +117,12 @@ infimum of the real `x` at which `t ↦ e^{-xt} f(t)` is integrable on `(0, ∞)
 is no such `x` and `⊥` when every real `x` is one. -/
 def laplaceAbscissaOfAbsConv (f : ℝ → E) : EReal :=
   sInf (Real.toEReal '' {x : ℝ | IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • f t) (Ioi 0)})
+
+/-- The defining formula of `TauCeti.laplaceAbscissaOfAbsConv`. -/
+theorem laplaceAbscissaOfAbsConv_def (f : ℝ → E) :
+    laplaceAbscissaOfAbsConv f = sInf (Real.toEReal ''
+      {x : ℝ | IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • f t) (Ioi 0)}) :=
+  (rfl)
 
 /-- `σ_a(f) < a` exactly when the Laplace integral converges absolutely at some real `x < a`. -/
 theorem laplaceAbscissaOfAbsConv_lt_iff :
@@ -165,20 +177,18 @@ theorem ImproperLaplaceConvergent.integrableOn_of_nonneg {f : ℝ → ℝ}
   obtain ⟨F, hF⟩ := improperLaplaceConvergent_iff.mp h
   have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • (f t : ℂ) = ((Real.exp (-x * t) * f t : ℝ) : ℂ) := by
     simp
-  refine integrableOn_Ioi_of_intervalIntegral_norm_tendsto ‖F‖ 0 (fun T ↦ ?_) tendsto_id
-    (hF.tendsto.norm.congr' ?_)
-  · rcases le_total T 0 with hT | hT
-    · simp [Ioc_eq_empty_of_le hT]
-    · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
-        (hF.locallyIntegrableOn.intervalIntegrable_cexp_neg_mul_smul _ hT)
-  · filter_upwards [eventually_ge_atTop 0] with T hT
-    have hnonneg : ∀ᵐ t ∂volume.restrict (Ioc 0 T), 0 ≤ Real.exp (-x * t) * f t :=
-      (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hf).mono fun t ht ↦
-        mul_nonneg (Real.exp_nonneg _) ht
-    simp only [hreal, intervalIntegral.integral_ofReal, norm_real, id_eq]
-    rw [intervalIntegral.integral_of_le hT, intervalIntegral.integral_of_le hT,
-      Real.norm_of_nonneg (integral_nonneg_of_ae hnonneg)]
-    exact integral_congr_ae (hnonneg.mono fun t ht ↦ (Real.norm_of_nonneg ht).symm)
+  have hloc := hF.locallyIntegrableOn.continuousOn_smul isClosed_Ici.isLocallyClosed
+    (by fun_prop : ContinuousOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t)) (Ici 0))
+  refine integrableOn_Ioi_of_intervalIntegral_norm_tendsto ‖F‖ 0
+    (fun T ↦ hloc.integrableOn_Ioc_of_Ici T) tendsto_id (hF.tendsto.norm.congr' ?_)
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  have hnonneg : ∀ᵐ t ∂volume.restrict (Ioc 0 T), 0 ≤ Real.exp (-x * t) * f t :=
+    (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hf).mono fun t ht ↦
+      mul_nonneg (Real.exp_nonneg _) ht
+  simp only [hreal, intervalIntegral.integral_ofReal, norm_real]
+  rw [intervalIntegral.integral_of_le hT, intervalIntegral.integral_of_le hT,
+    Real.norm_of_nonneg (integral_nonneg_of_ae hnonneg)]
+  exact integral_congr_ae (hnonneg.mono fun t ht ↦ (Real.norm_of_nonneg ht).symm)
 
 /-- **Comparison of the abscissae**: `σ_c(f) = σ_a(f)` for a real function that is nonnegative
 almost everywhere on `(0, ∞)`. -/
