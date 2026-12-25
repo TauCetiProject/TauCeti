@@ -166,9 +166,15 @@ lemma derivedSectionsWithSupportι_app_fac (K : CochainComplex X.Modules ℤ) :
           ((HomotopyCategory.quotient _ _).obj K) :=
     ((globalSectionsBaseFunctor R X).rightDerivedFunctorUnith.naturality _).symm
   rw [derivedSectionsWithSupportι_app, derivedSectionsWithSupportIso_eq, reassoc_of% h₁,
-    ← Functor.map_comp, supportedDerivedι_app_fac, h₂, ← Functor.map_comp_assoc]
-  -- The comparison `Γ(H_Z(K)) ≅ (H_Z ⋙ Γ)(K)` and `Functor.mapHomologicalComplexIdIso` have
-  -- identity components, so what remains is the termwise inclusion by definition.
-  rfl
+    ← Functor.map_comp, supportedDerivedι_app_fac, h₂, ← Functor.map_comp_assoc,
+    Functor.mapHomotopyCategoryCompIso_inv_app_quotient_obj, Functor.mapHomotopyCategory_map,
+    ← Functor.map_comp]
+  refine congrArg (fun f ↦ Qh.map ((HomotopyCategory.quotient _ _).map f) ≫ _)
+    (HomologicalComplex.hom_ext _ _ fun n ↦ ?_)
+  simp only [Functor.mapHomologicalComplexCompIso_inv_app_f, HomologicalComplex.comp_f,
+    Functor.mapHomologicalComplex_map_f, NatTrans.mapHomologicalComplex_app_f,
+    Functor.mapHomologicalComplexIdIso_hom_app_f, Iso.refl_inv, NatTrans.id_app,
+    Functor.whiskerRight_app, Functor.id_obj]
+  exact (Category.id_comp _).trans (congrArg _ (Category.comp_id _))
 
 end AlgebraicGeometry.Scheme.Modules

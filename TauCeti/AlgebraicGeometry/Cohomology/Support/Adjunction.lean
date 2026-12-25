@@ -348,6 +348,33 @@ lemma restrictToClosedDerivedπ_app_Q_obj (K : CochainComplex X.Modules ℤ) :
             (restrictToClosedFunctor Z).mapDerivedCategoryFactors.inv.app K := by
   rw [restrictToClosedDerivedπ, NatTrans.comp_app, NatTrans.mapDerivedCategory_app_Q_obj]
 
+/-- On the class of a complex `K`, the projection `E ⟶ E_Z` is induced by the degreewise
+projection `K ⟶ K_Z`: followed by the identification of the derived `(-)_Z` on `K` with the
+class of `K_Z`, it is the image of that projection in `D(𝒪_X)`. -/
+@[reassoc]
+lemma restrictToClosedDerivedπ_app_Qh_obj_fac (K : CochainComplex X.Modules ℤ) :
+    (restrictToClosedDerivedπ Z).app
+        (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj K)) ≫
+      (restrictToClosedFunctor Z).mapDerivedCategoryFactorsh.hom.app
+        ((HomotopyCategory.quotient _ _).obj K) =
+    DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
+      ((Functor.mapHomologicalComplexIdIso _ _).inv.app K ≫
+        (NatTrans.mapHomologicalComplex (restrictToClosedπ Z) _).app K)) := by
+  have h := (restrictToClosedDerivedπ Z).naturality
+    ((DerivedCategory.quotientCompQhIso X.Modules).hom.app K)
+  dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h
+  rw [Functor.mapDerivedCategoryFactorsh_hom_app, ← reassoc_of% h,
+    restrictToClosedDerivedπ_app_Q_obj]
+  have hid : (Functor.mapDerivedCategoryIdIso X.Modules).inv.app (DerivedCategory.Q.obj K) ≫
+      (𝟭 X.Modules).mapDerivedCategoryFactors.hom.app K =
+      DerivedCategory.Q.map ((Functor.mapHomologicalComplexIdIso X.Modules _).inv.app K) := by
+    rw [← Iso.app_inv, Iso.inv_comp_eq, Iso.app_hom, Functor.mapDerivedCategoryIdIso_hom_app,
+      Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
+    exact (Category.comp_id _).symm.trans (congrArg _ (DerivedCategory.Q.map_id _).symm)
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc, reassoc_of% hid]
+  rw [← Functor.map_comp_assoc]
+  simp [Functor.mapHomotopyCategoryFactors_inv_app]
+
 /-- On a complex `K` whose restriction to the complement of `Z` is zero in the derived category,
 the projection `K ⟶ K_Z` is a quasi-isomorphism: it is the cokernel of the degreewise
 monomorphism `j_! (K|_U) ⟶ K`, whose source is then zero in the derived category. -/
@@ -414,36 +441,13 @@ lemma supportedDerivedι_app_fac (K : CochainComplex X.Modules ℤ) :
       DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
         ((NatTrans.mapHomologicalComplex (supportedSubsheafι Z) _).app K ≫
           (Functor.mapHomologicalComplexIdIso _ _).hom.app K)) := by
-  have hπ (N : CochainComplex X.Modules ℤ) :
-      (restrictToClosedDerivedπ Z).app
-          (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj N)) ≫
-        (restrictToClosedFunctor Z).mapDerivedCategoryFactorsh.hom.app
-          ((HomotopyCategory.quotient _ _).obj N) =
-      DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
-        ((Functor.mapHomologicalComplexIdIso _ _).inv.app N ≫
-          (NatTrans.mapHomologicalComplex (restrictToClosedπ Z) _).app N)) := by
-    have h := (restrictToClosedDerivedπ Z).naturality
-      ((DerivedCategory.quotientCompQhIso X.Modules).hom.app N)
-    dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h
-    rw [Functor.mapDerivedCategoryFactorsh_hom_app, ← reassoc_of% h,
-      restrictToClosedDerivedπ_app_Q_obj]
-    have hid : (Functor.mapDerivedCategoryIdIso X.Modules).inv.app (DerivedCategory.Q.obj N) ≫
-        (𝟭 X.Modules).mapDerivedCategoryFactors.hom.app N =
-        DerivedCategory.Q.map ((Functor.mapHomologicalComplexIdIso X.Modules _).inv.app N) := by
-      rw [← Iso.app_inv, Iso.inv_comp_eq, Iso.app_hom, Functor.mapDerivedCategoryIdIso_hom_app,
-        Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
-      exact (Category.comp_id _).symm.trans (congrArg _ (DerivedCategory.Q.map_id _).symm)
-    simp only [Category.assoc, Iso.inv_hom_id_app_assoc, reassoc_of% hid]
-    rw [← Functor.map_comp_assoc]
-    simp [Functor.mapHomotopyCategoryFactors_inv_app]
   have h₁ := (restrictToClosedDerivedπ Z).naturality
     ((supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
       ((HomotopyCategory.quotient _ _).obj K))
   dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h₁
   rw [supportedDerivedι_app, reassoc_of% h₁, restrictToClosedDerivedAdjunction,
     Adjunction.mapDerivedCategoryAdjunction_counit_fac_app]
-  refine ((reassoc_of% (hπ (((supportedSubsheafFunctor Z).mapHomologicalComplex _).obj K)))
-    _).trans ?_
+  refine (restrictToClosedDerivedπ_app_Qh_obj_fac_assoc Z _ _).trans ?_
   rw [Adjunction.mapHomotopyCategory_counit_app, ← Functor.map_comp, ← Functor.map_comp]
   congr 2
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
