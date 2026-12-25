@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 import TauCeti.Algebra.Homology.Embedding.MapExtend
+import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 
 /-!
 # Exact functors and classes of cocycles of projective resolutions
@@ -112,20 +113,6 @@ private lemma mapComparison_comp_map {n m : ℕ} (f : R.complex.X n ⟶ Y) (h₁
 end Cochain
 
 section Derived
-
-/-- After precomposition with the resolution, the class of a cocycle is the image in the derived
-category of the morphism of complexes that the cocycle defines. -/
-lemma Q_map_π'_comp_extMk_hom [HasExt.{w} C] [HasDerivedCategory.{w'} C] {n : ℕ}
-    (f : R.complex.X n ⟶ Y) (m : ℕ) (hm : n + 1 = m) (hf : R.complex.d m n ≫ f = 0) :
-    (DerivedCategory.Q.map R.π' ≫ (DerivedCategory.singleFunctorIsoCompQ C 0).inv.app X) ≫
-        (R.extMk f m hm hf).hom =
-      ShiftedHom.map (Cocycle.equivHomShift.symm
-          (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) (by simp) (-m)
-            (by lia) (by simpa [cochainComplex_d _ _ _ _ _ rfl rfl]))) DerivedCategory.Q ≫
-        ((DerivedCategory.singleFunctorIsoCompQ C 0).inv.app Y)⟦(n : ℤ)⟧' := by
-  rw [extMk_hom]
-  simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, Category.assoc, Iso.inv_hom_id_app_assoc]
-  exact IsIso.hom_inv_id_assoc _ _
 
 variable (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 

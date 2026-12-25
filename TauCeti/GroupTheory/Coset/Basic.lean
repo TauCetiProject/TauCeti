@@ -46,6 +46,8 @@ isomorphism of groups, and under translation:
 * `Subgroup.mk_out_mul_map_out_bijective`: for an injective `c : G →* G'`, the products
   `r.out * c s.out` of chosen representatives of `G' ⧸ c.range` and of `G ⧸ H` form a transversal
   of `H.map c`;
+* `Subgroup.mk_lift_bijective`: for a homomorphism `f : G →* G'` with `H = f⁻¹(H')`, elements `u q`
+  of `G` such that `f (u q)` represents `q ∈ G' ⧸ H'` form a transversal of `H` in `G`;
 * `Subgroup.mk_mulEquiv_out_bijective`: an isomorphism `e : G ≃* G'` carrying `H` onto `H'` carries
   the chosen representatives of `G ⧸ H` to a transversal of `H'` in `G'`;
 * `QuotientGroup.apply_out_mk`: a function invariant under right multiplication by `H` takes the
@@ -493,18 +495,31 @@ theorem sum_twisted_eq_card_nsmul {G : Type*} [Group G] [Fintype G] (H : Subgrou
   rw [← eCoset.sum_comp, Fintype.sum_prod_type_right]
   simp only [hinv, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
 
+/-- **Lifts of a transversal form a transversal.** Let `f : G →* G'` be a homomorphism and `H` the
+preimage under `f` of a subgroup `H'` of `G'`. If `f (u q)` represents `q` for every coset `q` of
+`H'`, then the elements `u q` represent each coset of `H` exactly once. Neither subgroup need be
+normal. -/
+@[to_additive]
+theorem mk_lift_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgroup G} {H' : Subgroup G'}
+    (f : G →* G') (hf : ∀ g, f g ∈ H' ↔ g ∈ H) {u : G' ⧸ H' → G}
+    (hu : ∀ q, ((f (u q) : G') : G' ⧸ H') = q) :
+    Function.Bijective fun q ↦ (u q : G ⧸ H) := by
+  -- `a` and `b` lie in the same left coset of `H` if and only if `f a` and `f b` lie in the same
+  -- left coset of `H'`.
+  have hmk (a b : G) : ((f a : G') : G' ⧸ H') = f b ↔ (a : G ⧸ H) = b := by
+    simp [QuotientGroup.eq, ← hf]
+  refine ⟨fun q q' h ↦ by simpa [hu] using (hmk _ _).2 h, fun x ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+  exact ⟨f a, (hmk _ _).1 (hu _)⟩
+
 /-- **An isomorphism carries a transversal to a transversal.** If `e : G ≃* G'` carries `H`
 onto `H'`, then the images under `e` of the chosen representatives of the cosets of `H` represent
 each coset of `H'` exactly once. Neither subgroup need be normal. -/
 @[to_additive]
 theorem mk_mulEquiv_out_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgroup G}
     {H' : Subgroup G'} (e : G ≃* G') (he : ∀ g, e g ∈ H' ↔ g ∈ H) :
-    Function.Bijective fun q : G ⧸ H ↦ ((e q.out : G') : G' ⧸ H') := by
-  -- `e` carries "same left coset of `H`" to "same left coset of `H'`".
-  have hmk : ∀ a b : G, ((e a : G') : G' ⧸ H') = e b ↔ (a : G ⧸ H) = b := by
-    simp [QuotientGroup.eq, ← he]
-  exact ⟨fun q q' h ↦ by simpa using (hmk _ _).1 h,
-    fun q' ↦ ⟨e.symm q'.out, by simpa using (hmk _ (e.symm q'.out)).2 (QuotientGroup.out_eq' _)⟩⟩
+    Function.Bijective fun q : G ⧸ H ↦ ((e q.out : G') : G' ⧸ H') :=
+  mk_lift_bijective (e.symm : G' →* G) (fun g ↦ by simp [← he]) fun q ↦ by simp
 
 /-- **Transversals multiply along an injective homomorphism.** For an injective homomorphism
 `c : G →* G'` and a subgroup `H ≤ G`, the products `r.out * c s.out` of the chosen

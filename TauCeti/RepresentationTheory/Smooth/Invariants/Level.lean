@@ -88,6 +88,7 @@ theorem coe_levelInvariantsFunctor_map_hom_apply {V W : SmoothRep.{u} A G} (f : 
   (rfl)
 
 /-- The element `φ x` of `Q` acts on `V^{ker φ}` as `x` acts on `V`. -/
+@[simp]
 theorem coe_levelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{u} A G) (x : (U : Subgroup G))
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ (φ x) v) =
@@ -137,23 +138,15 @@ theorem levelInvariantsFunctor_hom_ext {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
 noncomputable def levelInvariantsLift {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
     (f : M →ₗ[A] V.obj) (hf : ∀ (x : (U : Subgroup G)) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m)) :
     M ⟶ (levelInvariantsFunctor A φ hφ).obj V :=
-  let f' : M →ₗ[A] (levelInvariantsFunctor A φ hφ).obj V :=
-    f.codRestrict (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-      (φ : (U : Subgroup G) →* Q).ker.subtype)) fun m x ↦ by
-        have hx : φ (x : (U : Subgroup G)) = 1 := x.property
-        exact (hf x m).symm.trans (by rw [hx, map_one, one_apply_eq_self])
-  Rep.ofHom (σ := ((levelInvariantsFunctor A φ hφ).obj V).ρ) ⟨f', fun q ↦ by
-    obtain ⟨x, rfl⟩ := hφ.surjective q
-    refine LinearMap.ext fun m ↦ levelInvariantsFunctor_obj_ext (V := V) ?_
-    exact (hf x m).trans
-      (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V x (f' m)).symm⟩
+  Rep.resKerInvariantsHomEquiv (φ : (U : Subgroup G) →* Q) hφ.surjective M
+    (Rep.res (U : Subgroup G).subtype V.obj) (Rep.ofHom ⟨f, fun x ↦ LinearMap.ext (hf x)⟩)
 
 /-- The lift `levelInvariantsLift` of `f` has the same values as `f`. -/
 @[simp]
 theorem coe_levelInvariantsLift_hom_apply {M : Rep.{u} A Q} {V : SmoothRep.{u} A G}
     (f : M →ₗ[A] V.obj) (hf : ∀ (x : (U : Subgroup G)) (m : M), f (M.ρ (φ x) m) = V.obj.ρ x (f m))
     (m : M) : Subtype.val ((levelInvariantsLift A φ hφ f hf).hom m) = f m :=
-  (rfl)
+  Rep.coe_resKerInvariantsHomEquiv_apply_hom_apply (φ : (U : Subgroup G) →* Q) hφ.surjective _ m
 
 /-- A `U`-invariant vector `v` of `V`, as the morphism from the trivial representation of `Q` to
 `V^{ker φ}` that sends `1` to `v`. -/
@@ -278,6 +271,14 @@ section Trivial
 
 variable (W : Type u) [AddCommGroup W] [Module A W]
 
+/-- For the trivial representation of `G` on `W`, the lift of the identity of `W` does not change
+the vector of `W`. -/
+private theorem coe_levelInvariantsLift_id_hom_apply (w : W) :
+    Subtype.val ((levelInvariantsLift A φ hφ (M := Rep.trivial A Q W) (V := of (trivial A G W))
+      (LinearMap.id : W →ₗ[A] W) fun _ _ ↦ rfl).hom w) = w :=
+  coe_levelInvariantsLift_hom_apply A φ hφ (M := Rep.trivial A Q W) (V := of (trivial A G W))
+    (LinearMap.id : W →ₗ[A] W) (fun _ _ ↦ rfl) w
+
 /-- For the trivial representation of `G` on `W`, all of `W` is invariant under `ker φ`, and `Q`
 acts trivially on it. -/
 noncomputable def levelInvariantsTrivialIso :
@@ -291,14 +292,16 @@ noncomputable def levelInvariantsTrivialIso :
         exact LinearMap.ext fun v ↦
           coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ (of (trivial A G W)) x v⟩
   -- Neither map changes the underlying vector of `W`.
-  hom_inv_id := Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun _ ↦ rfl))
-  inv_hom_id := levelInvariantsFunctor_hom_ext fun _ ↦ rfl
+  hom_inv_id := Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun w ↦
+    coe_levelInvariantsLift_id_hom_apply A φ hφ W w))
+  inv_hom_id := levelInvariantsFunctor_hom_ext fun v ↦
+    coe_levelInvariantsLift_id_hom_apply A φ hφ W (Subtype.val v)
 
 /-- The isomorphism `levelInvariantsTrivialIso` does not change the vector of `W`. -/
 @[simp]
 theorem coe_levelInvariantsTrivialIso_hom_hom_apply (w : W) :
     Subtype.val ((levelInvariantsTrivialIso A φ hφ W).hom.hom w) = w :=
-  (rfl)
+  coe_levelInvariantsLift_id_hom_apply A φ hφ W w
 
 /-- The inverse of `levelInvariantsTrivialIso` does not change the vector of `W`. -/
 @[simp]
@@ -333,6 +336,16 @@ variable {Q' : Type u} [Group Q'] [TopologicalSpace Q']
   {φ' : (U' : Subgroup G) →ₜ* Q'} (hφ' : IsOpenQuotientMap φ')
   (hU : (U' : Subgroup G) ≤ U) (f : Q' →* Q) (hf : ∀ x, f (φ' x) = φ (Subgroup.inclusion hU x))
 
+include hf in
+/-- The inclusion of `V^{ker φ}` in `V` intertwines the action of `φ' x`, through `f`, with that of
+`x ∈ U'`. -/
+private theorem subtype_levelInvariants_res_ρ_apply (V : SmoothRep.{u} A G) (x : (U' : Subgroup G))
+    (v : (levelInvariantsFunctor A φ hφ).obj V) :
+    Subtype.val ((Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)).ρ (φ' x) v) =
+      V.obj.ρ (x : G) (Subtype.val v) :=
+  (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q v)) (hf x)).trans
+    (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v)
+
 /-- The inclusion `V^{ker φ} ⊆ V^{ker φ'}`, for `U' ≤ U` and quotients `φ : U → Q` and
 `φ' : U' → Q'` with a homomorphism `f : Q' →* Q` such that `f ∘ φ' = φ` on `U'`. It is a natural
 map of representations of `Q'`. -/
@@ -340,18 +353,22 @@ noncomputable def levelInvariantsInclusion :
     levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor f ⟶ levelInvariantsFunctor A φ' hφ' where
   app V := levelInvariantsLift A φ' hφ' (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V))
     (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-      (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype fun x v ↦
-        (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q v))
-          (hf x)).trans (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v)
+      (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype
+        (subtype_levelInvariants_res_ρ_apply hφ hU f hf V)
   -- Both composites apply the underlying map of the morphism to a vector.
-  naturality _ _ _ := levelInvariantsFunctor_hom_ext fun _ ↦ rfl
+  naturality _ _ g := levelInvariantsFunctor_hom_ext fun v ↦
+    (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ _).trans
+      (congrArg g.hom.hom (coe_levelInvariantsLift_hom_apply A φ' hφ' _ _ v)).symm
 
 /-- The inclusion `levelInvariantsInclusion` does not change the vector of `V`. It is not a `simp`
 lemma, since `simp` rewrites the functor objects in the type of its left-hand side. -/
 theorem coe_levelInvariantsInclusion_app_hom_apply (V : SmoothRep.{u} A G)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     Subtype.val (((levelInvariantsInclusion hφ hφ' hU f hf).app V).hom v) = Subtype.val v :=
-  (rfl)
+  coe_levelInvariantsLift_hom_apply A φ' hφ'
+    (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V)) (invariants ((V.obj.ρ.comp
+      (U : Subgroup G).subtype).comp (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype
+        (subtype_levelInvariants_res_ρ_apply hφ hU f hf V) v
 
 end Inclusion
 
@@ -384,9 +401,11 @@ noncomputable def levelInvariantsIso :
       naturality _ _ _ := rfl }
   inv := levelInvariantsInclusion hφ hφ' hU S.subtype hS
   -- Neither map changes the underlying vector of `V`.
-  hom_inv_id := NatTrans.ext (funext fun _ ↦ levelInvariantsFunctor_hom_ext fun _ ↦ rfl)
+  hom_inv_id := NatTrans.ext (funext fun V ↦ levelInvariantsFunctor_hom_ext fun _ ↦
+    coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V _)
   inv_hom_id := NatTrans.ext (funext fun V ↦ Rep.hom_ext (IntertwiningMap.ext
-    (LinearMap.ext fun _ ↦ levelInvariantsFunctor_obj_ext (φ := φ) (hφ := hφ) (V := V) rfl)))
+    (LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (φ := φ) (hφ := hφ) (V := V)
+      (coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU S.subtype hS V v))))
 
 /-- The isomorphism `levelInvariantsIso` does not change the vector of `V`. It is not a `simp`
 lemma, since `simp` rewrites the functor objects in the type of its left-hand side. -/

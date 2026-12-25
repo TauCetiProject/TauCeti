@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Ext
-public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
+public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Level
 public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Finiteness

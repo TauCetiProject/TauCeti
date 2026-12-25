@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Ext
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Restriction and corestriction for `Ext` groups out of `A[G ⧸ U]`
@@ -90,23 +92,6 @@ variable {S : Subgroup Q} {φ' : (U' : Subgroup G) →ₜ* S} (hφ' : IsOpenQuot
   (hU : (U' : Subgroup G) ≤ U) (hS : ∀ x, (φ' x : Q) = φ (Subgroup.inclusion hU x))
   (hU' : ∀ x : (U : Subgroup G), φ x ∈ S → (x : G) ∈ U')
 
-include hS hU' in
-/-- `φ` induces a bijection `U ⧸ U' ≃ Q ⧸ S`, so lifts of representatives of `Q ⧸ S` to `U`
-represent `U ⧸ U'`. -/
-private theorem bijective_mk_of_lift {u : Q ⧸ S → (U : Subgroup G)} (hu : ∀ q, φ (u q) = q.out) :
-    Function.Bijective fun q ↦ (u q : (U : Subgroup G) ⧸ (U' : Subgroup G).subgroupOf U) := by
-  refine ⟨fun q q' h ↦ ?_, fun x ↦ ?_⟩
-  · have h' : ((u q)⁻¹ * u q' : (U : Subgroup G)) ∈ (U' : Subgroup G).subgroupOf U :=
-      QuotientGroup.eq.1 h
-    have hmem : φ ((u q)⁻¹ * u q') ∈ S := hS ⟨_, h'⟩ ▸ (φ' ⟨_, h'⟩).property
-    rw [map_mul, map_inv, hu, hu] at hmem
-    rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q']
-    exact QuotientGroup.eq.2 hmem
-  · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    refine ⟨(φ x : Q ⧸ S), QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 (hU' _ ?_))⟩
-    rw [map_mul, map_inv, hu]
-    exact QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
-
 /-- The relative norm of a vector of `V^{ker φ}` for `S ≤ Q` is the sum of its translates by lifts
 of representatives of `Q ⧸ S`. -/
 private theorem coe_relNorm_levelInvariants [Fintype (Q ⧸ S)] {V : SmoothRep.{u} A G}
@@ -138,7 +123,8 @@ private theorem cosetTransfer_single_one_eq_sum [Fintype (Q ⧸ S)]
       (Subgroup.mem_subgroupOf.1 x.property))
   have h := relNorm_apply_eq_sum_of_bijective (H := (U' : Subgroup G).subgroupOf U)
     (ρ := (ofMulAction A G (G ⧸ (U' : Subgroup G))).comp (U : Subgroup G).subtype) u
-    (bijective_mk_of_lift hU hS hU' hu)
+    (Subgroup.mk_lift_bijective (φ : (U : Subgroup G) →* Q) (fun x ↦
+      ⟨hU' x, fun h ↦ hS ⟨x, h⟩ ▸ (φ' ⟨x, h⟩).property⟩) fun q ↦ by simp [hu])
     (x := MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A)) hc
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply] at h
   rw [← h]

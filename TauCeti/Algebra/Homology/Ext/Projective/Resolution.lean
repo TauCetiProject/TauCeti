@@ -54,6 +54,8 @@ dimension of `X` by `n`.
 
 ## Main results
 
+* `CategoryTheory.ProjectiveResolution.Q_map_π'_comp_extMk_hom`: in the derived category, the class
+  `extMk f` is given by the morphism of complexes `R ⟶ Y[n]` that the cocycle `f` defines.
 * `CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_extMk`: the comparison
   `Extⁿ(X, Y) ≅ Hⁿ(Hom(R, Y))` sends `extMk f` to the class of `f`, up to a sign depending only on
   `n`.
@@ -79,9 +81,30 @@ namespace CategoryTheory.ProjectiveResolution
 
 open CategoryTheory.Abelian
 
-universe w v u t
+universe w w' v u t
 
 open Limits HomologicalComplex CochainComplex.HomComplex
+
+section DerivedCategory
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- After precomposition with the resolution, the class of a cocycle is the image in the derived
+category of the morphism of complexes that the cocycle defines. -/
+theorem Q_map_π'_comp_extMk_hom [HasExt.{w} C] [HasDerivedCategory.{w'} C] {X Y : C}
+    (R : ProjectiveResolution X) {n : ℕ} (f : R.complex.X n ⟶ Y) (m : ℕ) (hm : n + 1 = m)
+    (hf : R.complex.d m n ≫ f = 0) :
+    (DerivedCategory.Q.map R.π' ≫ (DerivedCategory.singleFunctorIsoCompQ C 0).inv.app X) ≫
+        (R.extMk f m hm hf).hom =
+      ShiftedHom.map (Cocycle.equivHomShift.symm
+          (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) (by simp) (-m)
+            (by lia) (by simpa [cochainComplex_d _ _ _ _ _ rfl rfl]))) DerivedCategory.Q ≫
+        ((DerivedCategory.singleFunctorIsoCompQ C 0).inv.app Y)⟦(n : ℤ)⟧' := by
+  rw [extMk_hom]
+  simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, Category.assoc, Iso.inv_hom_id_app_assoc]
+  exact IsIso.hom_inv_id_assoc _ _
+
+end DerivedCategory
 
 section Comparison
 
