@@ -24,16 +24,12 @@ problem exhibits `𝒫'` as the quotient `𝒫/H` when
 These are the conditions recorded by `ModuliProblem.KatzMazurQuotientData`. The universal property
 of `𝒫/H` among moduli problems is not part of the definition.
 
-The action of `H` is **free** (`ModuliProblem.ActsFreely`) when a `𝒫`-structure on an elliptic curve
-over a nonempty base is fixed only by the identity. The restriction to nonempty bases is necessary:
-over the empty base a moduli problem such as `[Γ(N)]` has exactly one structure, which every element
-fixes. Freeness in this sense says that `H` acts on every representing scheme `𝒫_{E/S}` with trivial
-inertia groups (`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
+If the action of `H` is free (`ModuliProblem.ActsFreely`), then `H` acts on every representing
+scheme `𝒫_{E/S}` with trivial inertia groups
+(`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.ActsFreely ρ`: the action `ρ` on a moduli problem is
-  free.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData P P' H`: data exhibiting `𝒫'` as
   the quotient of `𝒫` by an action of `H`.
 
@@ -61,23 +57,6 @@ variable {B : Scheme.{u}} {P P' : ModuliProblem B} {H : Type w}
 section Monoid
 
 variable [Monoid H]
-
-/-- An action of a group `H` on a moduli problem `𝒫` is **free** when a `𝒫`-structure on an object
-of `Ell/B` with nonempty base is fixed only by the identity of `H`. -/
-def ActsFreely (ρ : H →* Aut P) : Prop :=
-  ∀ ⦃X : EllObj B⦄, Nonempty X.base → ∀ (h : H) (α : P.obj (op X)),
-    (ρ h).asIso.hom.app (op X) α = α → h = 1
-
-/-- The defining condition of `ActsFreely`. -/
-theorem actsFreely_iff {ρ : H →* Aut P} : ActsFreely ρ ↔ ∀ ⦃X : EllObj B⦄, Nonempty X.base →
-    ∀ (h : H) (α : P.obj (op X)), (ρ h).asIso.hom.app (op X) α = α → h = 1 :=
-  Iff.rfl
-
-/-- The restriction of a free action along an injective homomorphism, for instance to a subgroup, is
-free. -/
-theorem ActsFreely.comp {ρ : H →* Aut P} (hρ : ActsFreely ρ) {K : Type*} [Monoid K]
-    {f : K →* H} (hf : Function.Injective f) : ActsFreely (ρ.comp f) :=
-  fun _ hX k α hk ↦ hf ((hρ hX (f k) α hk).trans (map_one f).symm)
 
 variable (P P' H) in
 /-- Data exhibiting the moduli problem `𝒫'` as the **quotient `𝒫/H`** of `𝒫` by an action of `H`, in
@@ -161,7 +140,8 @@ theorem ActsFreely.inertia_schemeAction_eq_bot [Group H] {ρ : H →* Aut P}
   let t : Over.mk ((D.rep X).left.fromSpecResidueField x ≫ (D.rep X).hom) ⟶ D.rep X :=
     Over.homMk ((D.rep X).left.fromSpecResidueField x)
   have ht : t ≫ D.mapRep D (ρ h).asIso.hom X = t := Over.OverMorphism.ext hh
-  refine hρ (X := X.baseChangeFunctor.obj (Over.mk _)) ?_ h ((D.representableBy X).homEquiv t) ?_
+  refine actsFreely_iff.mp hρ (X := X.baseChangeFunctor.obj (Over.mk _)) ?_ h
+    ((D.representableBy X).homEquiv t) ?_
   · simp only [EllObj.baseChangeFunctor_obj_base, Over.mk_left]
     infer_instance
   · rw [← RelRepData.homEquiv_comp_mapRep, ht]

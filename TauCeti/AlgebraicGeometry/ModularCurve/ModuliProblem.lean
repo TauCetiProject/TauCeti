@@ -44,6 +44,11 @@ identity fixes a level structure on `E/S` (`ModuliProblem.IsRigid`). Rigidity pa
 problem with a morphism to a rigid one (`IsRigid.of_hom`), in particular to simultaneous problems,
 and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_representableBy`).
 
+An action of a group `H` on `𝒫` is **free** (`ModuliProblem.ActsFreely`) when a `𝒫`-structure on an
+elliptic curve over a nonempty base is fixed only by the identity of `H`. The restriction to
+nonempty bases is necessary: over the empty base a moduli problem such as the full level problem
+`[Γ(N)]` has exactly one structure, which every element fixes.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem B`: moduli problems over `Ell/B`.
@@ -57,6 +62,8 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.HasProperty`: a property of morphisms of
   schemes holds for every representing morphism.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ActsFreely ρ`: the action `ρ` of a group on a moduli
+  problem is free.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isoTensorUnitOfUnique`: a moduli problem with exactly
   one level structure on every object is the trivial problem `[Γ(1)]`.
 
@@ -353,6 +360,29 @@ theorem isRigid_iff : P.IsRigid ↔ ∀ ⦃X : EllObj B⦄ (σ : X ⟶ X), σ.ba
   Iff.rfl
 
 variable {P Q}
+
+section ActsFreely
+
+variable {H : Type*} [Monoid H]
+
+/-- An action of a group `H` on a moduli problem `𝒫` is **free** when a `𝒫`-structure on an object
+of `Ell/B` with nonempty base is fixed only by the identity of `H`. -/
+def ActsFreely (ρ : H →* Aut P) : Prop :=
+  ∀ ⦃X : EllObj B⦄, Nonempty X.base → ∀ (h : H) (α : P.obj (op X)),
+    (ρ h).asIso.hom.app (op X) α = α → h = 1
+
+/-- The defining condition of `ActsFreely`. -/
+theorem actsFreely_iff {ρ : H →* Aut P} : ActsFreely ρ ↔ ∀ ⦃X : EllObj B⦄, Nonempty X.base →
+    ∀ (h : H) (α : P.obj (op X)), (ρ h).asIso.hom.app (op X) α = α → h = 1 :=
+  Iff.rfl
+
+/-- The restriction of a free action along an injective homomorphism, for instance to a subgroup, is
+free. -/
+theorem ActsFreely.comp {ρ : H →* Aut P} (hρ : ActsFreely ρ) {K : Type*} [Monoid K]
+    {f : K →* H} (hf : Function.Injective f) : ActsFreely (ρ.comp f) :=
+  fun _ hX k α hk ↦ hf ((hρ hX (f k) α hk).trans (map_one f).symm)
+
+end ActsFreely
 
 /-- A moduli problem with a morphism to a rigid moduli problem is rigid. -/
 theorem IsRigid.of_hom (φ : P ⟶ Q) (hQ : Q.IsRigid) : P.IsRigid :=

@@ -145,7 +145,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `z ↦ (0, z)`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_naiveLevelAction_hom_app_eq_self` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaNaiveAction_hom_app_eq_self`: the actions
-  are free over a nonempty base.
+  are free over a nonempty base; for `[Γ(N)]` this is
+  `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaNaiveAction`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveAction_hom_app_apply`: the
   structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
@@ -171,7 +172,9 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   morphisms of `[Γ₁(N)]` and `[Γ(N)]` inherit the properties of `E[N]` stable under base change
   and composition and holding for open immersions.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_basicOpen_ι`:
-  properties of the representing morphisms of `[Γ(N)]` can be checked where `N` is invertible.
+  let `W` be a property of morphisms which respects isomorphisms, is stable under composition and
+  holds for the inclusions of basic open sets. Then `[Γ(N)]` has the property `W` over `Ell/B`, for
+  every `B`, if its representing morphisms over the bases on which `N` is invertible have it.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`: for
   `N ≠ 0`, `[Γ(N)]` is affine over `Ell/B` over every `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneNaiveRelRepData` and
@@ -583,6 +586,10 @@ theorem eq_one_of_gammaNaiveAction_hom_app_eq_self {X : EllObj B} [Nonempty X.ba
   -- and the adjugate transpose is an involution in size two
   rw [← MulOpposite.unop_eq_one_iff,
     ← adjugateTranspose_adjugateTranspose (Fintype.card_fin 2) g.unop, hρ, map_one]
+
+/-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
+theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) :=
+  actsFreely_iff.mpr fun _ _ _ _ ↦ eq_one_of_gammaNaiveAction_hom_app_eq_self
 
 variable (B) in
 /-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of

@@ -52,10 +52,6 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {N : ℕ}
 
-/-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
-theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) :=
-  actsFreely_iff.mpr fun _ _ _ _ ↦ eq_one_of_gammaNaiveAction_hom_app_eq_self
-
 variable [NeZero N] (H : Subgroup (GL (Fin 2) (ZMod N)))
 
 variable (B) in
