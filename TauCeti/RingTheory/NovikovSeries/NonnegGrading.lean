@@ -114,6 +114,12 @@ theorem nonnegGradeProj_eq_self_iff {f : H → ι} {i : ι} {a : Λ₀} :
   rw [← Subtype.coe_inj, coe_nonnegGradeProj]
   exact gradeProj_eq_self_of_mem_gradeBy (mem_nonnegGradeBy_iff.mp h)
 
+/-- Projection to degree `i` vanishes on every other homogeneous piece. -/
+theorem nonnegGradeProj_eq_zero_of_mem_nonnegGradeBy {f : H → ι} {i j : ι} (hij : j ≠ i)
+    {a : Λ₀} (ha : a ∈ nonnegGradeBy R N f j) : nonnegGradeProj R N f i a = 0 := by
+  rw [← Subtype.coe_inj, coe_nonnegGradeProj, Subring.coe_zero]
+  exact gradeProj_eq_zero_of_mem_gradeBy hij (mem_nonnegGradeBy_iff.mp ha)
+
 /-- Projection does not decrease the period bound. -/
 theorem nonnegGradeProj_mem_periodIdeal (f : H → ι) (i : ι) {C : ℝ} {a : Λ₀}
     (ha : a ∈ periodIdeal R N C) : nonnegGradeProj R N f i a ∈ periodIdeal R N C := by
@@ -134,7 +140,9 @@ theorem forall_nonnegGradeProj_mem_periodIdeal_iff (f : H → ι) {C : ℝ} {a :
 theorem hasSum_nonnegGradeProj (f : H → ι) (a : Λ₀) :
     HasSum (fun i => nonnegGradeProj R N f i a) a := by
   refine (Topology.IsInducing.subtypeVal.hasSum_iff (g := (nonnegSubring R N).subtype) _ _).mp ?_
-  exact hasSum_gradeProj f (a : Λ)
+  rw [Subring.subtype_apply]
+  refine (hasSum_gradeProj f (a : Λ)).congr_fun fun i => ?_
+  rw [Function.comp_apply, Subring.subtype_apply, coe_nonnegGradeProj]
 
 /-- Uniqueness of convergent homogeneous expansions within the nonnegative ring. -/
 theorem hasSum_iff_eq_nonnegGradeProj {f : H → ι} {b : ι → Λ₀}
@@ -144,8 +152,8 @@ theorem hasSum_iff_eq_nonnegGradeProj {f : H → ι} {b : ι → Λ₀}
     hasSum_iff_eq_gradeProj (b := (nonnegSubring R N).subtype ∘ b) (f := f)
       (fun i => mem_nonnegGradeBy_iff.mp (hb i))]
   refine forall_congr' fun i => ?_
-  rw [← Subtype.coe_inj, coe_nonnegGradeProj]
-  exact Iff.rfl
+  rw [Function.comp_apply, Subring.subtype_apply, Subring.subtype_apply, ← Subtype.coe_inj,
+    coe_nonnegGradeProj]
 
 end Projections
 
@@ -186,6 +194,45 @@ theorem mem_nonnegGradeFiltration {i : ι} {n : ℕ} {x : nonnegGradeBy R N f i}
     x ∈ nonnegGradeFiltration R N f i n ↔ (x : Λ₀) ∈ periodIdeal R N n := by
   rw [nonnegGradeFiltration, Submodule.mem_comap, Submodule.restrictScalars_mem,
     Submodule.subtype_apply]
+
+/-- Each closed homogeneous piece is complete and separated for the period filtration. -/
+theorem isCompleteFiltration_nonnegGradeFiltration (i : ι) :
+    IsCompleteFiltration (nonnegGradeFiltration R N f i) where
+  antitone m n h x hx := by
+    simp only [mem_nonnegGradeFiltration, mem_periodIdeal] at hx ⊢
+    exact antitone_periodFiltration (Nat.cast_le.mpr h) hx
+  eq_zero_of_forall_mem x hx := by
+    apply Subtype.ext
+    apply Subtype.ext
+    rw [Submodule.coe_zero, Subring.coe_zero]
+    apply eq_zero_of_forall_mem_periodFiltration
+    intro C
+    obtain ⟨n, hn⟩ := exists_nat_gt C
+    exact antitone_periodFiltration hn.le (mem_periodIdeal.mp ((mem_nonnegGradeFiltration f).mp
+      (hx n)))
+  exists_limit x hx := by
+    let u : ℕ → Λ := fun n => (x n : Λ₀)
+    have htail (n m : ℕ) (hm : n ≤ m) : u m - u n ∈ periodFiltration R N n := by
+      induction m, hm using Nat.le_induction with
+      | base => simp
+      | succ m hm ih =>
+        rw [← sub_add_sub_cancel (u (m + 1)) (u m) (u n)]
+        refine add_mem (antitone_periodFiltration (Nat.cast_le.mpr hm) ?_) ih
+        simpa only [mem_nonnegGradeFiltration, mem_periodIdeal, Submodule.coe_sub,
+          AddSubgroupClass.coe_sub, u] using hx m
+    have hu : CauchySeq u := by
+      refine hasBasis_uniformity.cauchySeq_iff'.mpr fun C _ => ?_
+      obtain ⟨n, hn⟩ := exists_nat_gt C
+      exact ⟨n, fun m hm => antitone_periodFiltration hn.le (sub_mem_comm_iff.mp (htail n m hm))⟩
+    obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hu
+    have hclosed := isClosed_nonnegSubring.isClosedEmbedding_subtypeVal.isClosedMap _
+      (isClosed_nonnegGradeBy (R := R) (N := N) f i)
+    obtain ⟨a, ha, rfl⟩ := hclosed.mem_of_tendsto hL
+      (Eventually.of_forall fun n => ⟨(x n : Λ₀), (x n).property, rfl⟩)
+    refine ⟨⟨a, ha⟩, fun n => ?_⟩
+    rw [mem_nonnegGradeFiltration, mem_periodIdeal, Submodule.coe_sub, AddSubgroupClass.coe_sub]
+    exact (isClosed_periodFiltration n).mem_of_tendsto (hL.sub_const (u n))
+      (eventually_atTop.2 ⟨n, htail n⟩)
 
 /-- A family of homogeneous pieces belongs to the energy completion exactly when
 its underlying series are summable in the nonnegative ring. -/
@@ -276,17 +323,12 @@ theorem coe_nonnegGradeMul_tmul {i j : ι} (a : nonnegGradeBy R N δ i)
 
 variable [DecidableEq ι]
 
-/-- The canonical algebra map from the external direct sum is injective. -/
-theorem injective_coeAlgHom_nonnegGradeBy :
-    Function.Injective (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) :=
-  (iSupIndep_nonnegGradeBy δ).dfinsupp_lsum_injective
-
 /-- The graded subalgebra consists exactly of series meeting finitely many degrees. -/
 theorem mem_range_coeAlgHom_nonnegGradeBy_iff {a : Λ₀} :
     a ∈ (DirectSum.coeAlgHom (nonnegGradeBy R N δ)).range ↔
       (δ '' (a : Λ).support).Finite := by
-  rw [← mem_iSup_nonnegGradeBy_iff_finite, Submodule.iSup_eq_toSubmodule_range]
-  exact Iff.rfl
+  rw [← mem_iSup_nonnegGradeBy_iff_finite, Submodule.iSup_eq_toSubmodule_range,
+    Subalgebra.mem_toSubmodule]
 
 /-- The graded subalgebra is dense in the period topology. -/
 theorem denseRange_coeAlgHom_nonnegGradeBy :
@@ -315,6 +357,13 @@ theorem nonnegGradeEquiv_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) :
   exact hasSum_sum_of_ne_finset_zero fun i hi => by
     rw [DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
 
+/-- The canonical algebra map from the external direct sum is injective. -/
+theorem coeAlgHom_nonnegGradeBy_injective :
+    Function.Injective (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := by
+  intro x y h
+  apply FilteredDirectSum.inclusion_injective (nonnegGradeFiltration R N δ)
+  rw [← nonnegGradeEquiv_coeAlgHom, ← nonnegGradeEquiv_coeAlgHom, h]
+
 /-- Projection of a finite homogeneous sum recovers its indicated coordinate. -/
 @[simp]
 theorem nonnegGradeProj_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) (i : ι) :
@@ -330,8 +379,8 @@ variable (R N) in
 def nonnegGradedUniformSpace : UniformSpace (⨁ i, nonnegGradeBy R N δ i) :=
   UniformSpace.comap (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) inferInstance
 
-/-- Two finite families agree below a period cutoff precisely when they do so
-in every degree. The same cutoff is used in all degrees. -/
+/-- The energy uniformity on the direct sum has a basis of entourages given by pairs
+whose difference lies in `periodIdeal R N C` in every degree for a common real cutoff `C`. -/
 theorem hasBasis_nonnegGradedUniformSpace :
     (@uniformity _ (nonnegGradedUniformSpace R N δ)).HasBasis (fun _ : ℝ => True)
       fun C => {p | ∀ i, (p.2 i : Λ₀) - (p.1 i : Λ₀) ∈ periodIdeal R N C} := by
@@ -342,12 +391,12 @@ theorem hasBasis_nonnegGradedUniformSpace :
     rw [← forall_nonnegGradeProj_mem_periodIdeal_iff δ]
     simp only [map_sub, nonnegGradeProj_coeAlgHom]
   simp only [heq]
-  simp only [mem_periodIdeal]
-  exact (hasBasis_uniformity.comap (Prod.map (Subtype.val : Λ₀ → Λ) Subtype.val)).comap
-    (Prod.map (DirectSum.coeAlgHom (nonnegGradeBy R N δ))
-      (DirectSum.coeAlgHom (nonnegGradeBy R N δ)))
+  simp only [mem_periodIdeal, AddSubgroupClass.coe_sub]
+  rw [nonnegGradedUniformSpace, uniformity_comap, uniformity_subtype]
+  -- The two preimages evaluate the sum in the subring and then coerce it to the full ring.
+  exact (hasBasis_uniformity.comap _).comap _
 
-/-- The graded algebra embeds uniformly in the nonnegative ring. -/
+/-- The canonical algebra map induces the energy uniformity on the graded direct sum. -/
 theorem isUniformInducing_coeAlgHom_nonnegGradeBy :
     @IsUniformInducing _ _ (nonnegGradedUniformSpace R N δ) _
       (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) :=
@@ -399,7 +448,7 @@ variable {G : Type*} [AddGroup G] {E : G →+ ℝ} [Nontrivial R] [AddMonoid ι]
 
 /-- For group exponents over a nontrivial ground ring the dense graded subalgebra
 is the whole ring exactly for zero period or finite degree image. -/
-theorem surjective_coeAlgHom_nonnegGradeBy_iff :
+theorem coeAlgHom_nonnegGradeBy_surjective_iff :
     Function.Surjective (DirectSum.coeAlgHom (nonnegGradeBy R E δ)) ↔
       E = 0 ∨ (range δ).Finite := by
   rw [← forall_finite_image_support_iff_eq_zero_or_finite_range (R := R)]
