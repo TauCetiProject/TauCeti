@@ -34,6 +34,10 @@ component of `g · v` of weight `n + j`. The parabolic is the locus where the co
 * `BialgHom.mapsTo_baseChange_weightFiltration_of_mem_parabolic` and
   `BialgHom.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi`: preservation on every
   representation.
+* `BialgHom.map_weightFiltration_basePointsRepresentation_of_mem_parabolic`: a rational point of the
+  parabolic maps each step of the filtration onto itself.
+* `BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_mem_unipotent`: the dynamic unipotent
+  subgroup acts trivially on the graded pieces of the weight filtration.
 * `BialgHom.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_weightFiltration` and
   `BialgHom.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_cocharacterWeightSpace`:
   what preservation on a single representation says about its matrix coefficients.
@@ -124,6 +128,26 @@ theorem mapsTo_baseChange_weightFiltration_of_mem_parabolic (hg : g ∈ paraboli
   rw [Set.mem_Ici] at hn hj
   omega
 
+/-- Every rational point of the dynamic parabolic maps each step of the weight filtration onto
+itself. -/
+theorem map_weightFiltration_basePointsRepresentation_of_mem_parabolic
+    {g : WithConv (H →ₐ[R] R)} (hg : g ∈ parabolic R l) (a : ℤ) :
+    (l.weightFiltration V a).map (Comodule.basePointsRepresentation V g) =
+      l.weightFiltration V a := by
+  have hmem {g : WithConv (H →ₐ[R] R)} (hg : g ∈ parabolic R l) {v : V}
+      (hv : v ∈ l.weightFiltration V a) :
+      Comodule.basePointsRepresentation V g v ∈ l.weightFiltration V a := by
+    rw [Comodule.basePointsRepresentation_apply]
+    -- The isomorphism `R ⊗ V ≃ V` maps the scalar extension of the step into the step.
+    have hlid : (l.weightFiltration V a).baseChange R ≤
+        (l.weightFiltration V a).comap (TensorProduct.lid R V).toLinearMap := by
+      rw [Submodule.baseChange_le_iff_le_comap]
+      exact fun w hw ↦ by simpa using hw
+    exact hlid (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hg a
+      (Submodule.tmul_mem_baseChange_of_mem 1 hv))
+  exact le_antisymm (Submodule.map_le_iff_le_comap.mpr fun v hv ↦ hmem hg hv) fun v hv ↦
+    ⟨_, hmem (inv_mem hg) hv, Representation.self_inv_apply _ g v⟩
+
 /-- Every point of the dynamic Levi preserves each weight space after extension to its value
 algebra. -/
 theorem mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi (hg : g ∈ levi A l) (a : ℤ) :
@@ -135,6 +159,38 @@ theorem mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi (hg : g ∈ levi A 
   · rwa [iSup_singleton] at h
   · rw [Set.mem_singleton_iff] at hn hj
     omega
+
+variable {V} in
+/-- **Points of the dynamic unipotent subgroup act trivially on the graded pieces of the weight
+filtration.** On the scalar extension of the filtration step at `a`, a point `g` of `U(l)` does
+not change the component of weight `a`. -/
+theorem baseChange_cocharacterWeightProj_endOfPoint_of_mem_unipotent (hg : g ∈ unipotent A l)
+    {a : ℤ} {x : A ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange A) :
+    (l.cocharacterWeightProj V a).baseChange A (Comodule.endOfPoint V g.ofConv x) =
+      (l.cocharacterWeightProj V a).baseChange A x := by
+  obtain ⟨hgP, hg1⟩ := mem_unipotent_iff.mp hg
+  suffices h : (l.weightFiltration V a).baseChange A ≤
+      LinearMap.eqLocus ((l.cocharacterWeightProj V a).baseChange A ∘ₗ
+        Comodule.endOfPoint V g.ofConv) ((l.cocharacterWeightProj V a).baseChange A) from h hx
+  rw [Submodule.baseChange_le_iff_le_comap, weightFiltration_def]
+  refine iSup₂_le fun n hn v hv ↦ ?_
+  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    LinearMap.mem_eqLocus, LinearMap.comp_apply, LinearMap.baseChange_tmul]
+  rcases hn.eq_or_lt with rfl | hlt
+  · -- In weight `a`, the constant coefficient of the conjugate is the limit, which is trivial.
+    have h0 (h : H) : ((conjugate A l g).ofConv h).coeff 0 =
+        (Algebra.linearMap R A ∘ₗ Coalgebra.counit) h := by
+      rw [← limit_apply_eq_coeff_conjugate ⟨g, hgP⟩, hg1, AlgHom.convOne_apply,
+        LinearMap.comp_apply, Algebra.linearMap_apply]
+    have h := l.baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq h0 hv
+    rw [add_zero, LinearMap.lTensor_comp_apply, Comodule.lTensor_counit_coact] at h
+    simpa [l.cocharacterWeightProj_of_mem hv] using h
+  · -- In higher weights, the coefficients of negative degree vanish.
+    have h := l.baseChange_cocharacterWeightProj_endOfPoint_eq_zero_of_coeff_conjugate_eq_zero
+      (fun h ↦ mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hgP h (a - n)
+        (sub_neg.mpr hlt)) hv
+    rw [add_sub_cancel] at h
+    rw [h, l.cocharacterWeightProj_of_mem_of_ne hlt.ne hv, TensorProduct.tmul_zero]
 
 end Preservation
 

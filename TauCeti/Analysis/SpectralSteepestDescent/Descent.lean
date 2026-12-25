@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.MeanValue
+public import TauCeti.Analysis.Calculus.MeanValue.DescentDirection
 public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 
 /-!
@@ -20,19 +20,23 @@ is then the nuclear seminorm `‖G‖₁` (`TauCeti.norm_fderiv_eq_nuclear`, fro
 the steepest-descent direction is the canonical polar factor `U_G`, which is a contraction with
 `⟪G, U_G⟫ = ‖G‖₁`.
 
-This file combines that duality with the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz`.
-If the derivative of `f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`,
-then any step `D` with operator norm at most `ρ` that captures a fraction `κ` of the nuclear
-seminorm, `κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
+This file combines that duality with the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz`,
+in its form for one step along a direction of bounded norm and guaranteed slope
+(`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). If the derivative of
+`f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`, then any step `D`
+with operator norm at most `ρ` that captures a fraction `κ` of the nuclear seminorm,
+`κ ‖G‖₁ ≤ ⟪G, D⟫`, satisfies the explicit upper bound
 
 `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`
 
-for every step size `η ≥ 0` (`TauCeti.spectral_descent`). For the polar factor, `κ = ρ = 1`
-(`TauCeti.spectral_descent_polarFactor`), and for `L > 0` the step size `η = ‖G‖₁ / L` gives a
-decrease of at least `‖G‖₁² / (2 L)` (`TauCeti.spectral_descent_polarFactor_nuclear_div`).
-Approximations of the polar factor enter `TauCeti.spectral_descent` through their constants `κ`
-and `ρ`. For the five-step direction `TauCeti.muonDirection 5 G` of the Muon optimizer, when every
-nonzero singular value of `G` is at least `‖G‖_F / 270`, these are `κ = 17/25` and `ρ = 5/4`
+for every step size `η ≥ 0` (`TauCeti.spectral_descent`). This is a decrease of `f` whenever the
+linear gain `η κ ‖G‖₁` exceeds the quadratic penalty `(L / 2) η² ρ²`. For the polar factor,
+`κ = ρ = 1` (`TauCeti.spectral_descent_polarFactor`), and the step size `η = ‖G‖₁ / L` gives a
+decrease of at least `‖G‖₁² / (2 L)` (`TauCeti.spectral_descent_polarFactor_nuclear_div`), where
+both the step and the claimed decrease are `0` if `L = 0`. Approximations of the polar factor enter
+`TauCeti.spectral_descent` through their constants `κ` and `ρ`. For the five-step direction
+`TauCeti.muonDirection 5 G` of the Muon optimizer, when every nonzero singular value of `G` is at
+least `‖G‖_F / 270`, these are `κ = 17/25` and `ρ = 5/4`
 (`TauCeti.spectral_descent_muonDirection_five`).
 
 ## References
@@ -77,21 +81,8 @@ theorem spectral_descent {D : E →ₗ[ℝ] F} {κ ρ : ℝ} (hη : 0 ≤ η) (h
       ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
     f (W - η • LinearMap.toContinuousLinearMap D) ≤
       f W - η * κ * nuclear ℝ E F G + L / 2 * η ^ 2 * ρ ^ 2 := by
-  rw [sub_eq_add_neg] at hf hL ⊢
-  refine (le_add_fderiv_add_of_lipschitz hf hL).trans ?_
-  have hderiv : fderiv ℝ f W (-(η • LinearMap.toContinuousLinearMap D)) =
-      -(η * LinearMap.traceInner G D) := by
-    rw [map_neg, map_smul, hG, LinearMap.coe_toContinuousLinearMap, smul_eq_mul]
-  have hnorm : ‖-(η • LinearMap.toContinuousLinearMap D)‖ ≤ η * ρ := by
-    rw [norm_neg, norm_smul, Real.norm_of_nonneg hη, ← opNorm_apply]
-    exact mul_le_mul_of_nonneg_left hD hη
-  have hsq : ‖-(η • LinearMap.toContinuousLinearMap D)‖ ^ 2 ≤ η ^ 2 * ρ ^ 2 := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  rw [hderiv]
-  have h₁ : η * (κ * nuclear ℝ E F G) ≤ η * LinearMap.traceInner G D :=
-    mul_le_mul_of_nonneg_left hκ hη
-  have h₂ := mul_le_mul_of_nonneg_left hsq (div_nonneg hL₀ zero_le_two)
+  have h := apply_sub_smul_le_of_le_fderiv_apply (c := κ * nuclear ℝ E F G) (ρ := ρ) hη hL₀
+    (by rwa [← opNorm_apply]) (by rwa [hG, LinearMap.coe_toContinuousLinearMap]) hf hL
   linarith
 
 /-- **Steepest descent along the polar factor.** Let `G` be the gradient of `f` at `W` for the
@@ -112,9 +103,10 @@ theorem spectral_descent_polarFactor (hη : 0 ≤ η) (hL₀ : 0 ≤ L)
   simpa using spectral_descent hη hL₀ hG G.opNorm_polarFactor_le_one hκ hf hL
 
 /-- **Steepest descent with step size `‖G‖₁ / L`.** Let `G` be the gradient of `f` at `W` for the
-trace pairing, let `L > 0`, and let the derivative of `f` be `L`-Lipschitz along the segment from
-`W` to `W - (‖G‖₁ / L) U_G`. Then this step decreases `f` by at least `‖G‖₁² / (2 L)`. -/
-theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 < L)
+trace pairing, and let the derivative of `f` be `L`-Lipschitz, with `L ≥ 0`, along the segment
+from `W` to `W - (‖G‖₁ / L) U_G`. Then this step decreases `f` by at least `‖G‖₁² / (2 L)`. When
+`L = 0`, both the step and the claimed decrease are `0`. -/
+theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 ≤ L)
     (hG : ∀ Z : E →L[ℝ] F,
       fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F))
     (hf : ∀ y ∈ segment ℝ W
@@ -125,12 +117,13 @@ theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 < L)
       ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
     f (W - (nuclear ℝ E F G / L) • LinearMap.toContinuousLinearMap G.polarFactor) ≤
       f W - nuclear ℝ E F G ^ 2 / (2 * L) := by
-  have h := spectral_descent_polarFactor (div_nonneg (apply_nonneg _ G) hL₀.le) hL₀.le hG hf hL
-  have hcalc : f W - nuclear ℝ E F G / L * nuclear ℝ E F G + L / 2 * (nuclear ℝ E F G / L) ^ 2 =
-      f W - nuclear ℝ E F G ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  exact h.trans hcalc.le
+  have hU : ‖LinearMap.toContinuousLinearMap G.polarFactor‖ ≤ 1 := by
+    rw [← opNorm_apply]
+    exact G.opNorm_polarFactor_le_one
+  have hc : nuclear ℝ E F G ≤ fderiv ℝ f W (LinearMap.toContinuousLinearMap G.polarFactor) := by
+    rw [hG, LinearMap.coe_toContinuousLinearMap, G.traceInner_polarFactor]
+  simpa using apply_sub_div_smul_le_of_le_fderiv_apply hL₀ (apply_nonneg _ G) hU hc
+    (by simpa using hf) (by simpa using hL)
 
 /-- **Steepest descent along the five-step Muon direction.** Let `G` be the gradient of `f` at `W`
 for the trace pairing, with every nonzero singular value of `G` at least `‖G‖_F / 270`, and let

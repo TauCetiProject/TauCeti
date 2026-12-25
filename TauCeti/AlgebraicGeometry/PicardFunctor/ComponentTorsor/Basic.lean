@@ -120,6 +120,18 @@ def picardComponentRepresentableBy (d : ℤ) [HasPicardComponent f d] :
     (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy (picardComponent f d) :=
   Functor.representableBy _
 
+-- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas below.
+/-- The class of a constant `T`-point `T ⟶ S ⟶ Picᵈ_{X/S}` is the restriction to `T` of the
+class of the global point. -/
+theorem picardComponentRepresentableBy_homEquiv_toUnit_comp_val {d : ℤ} [HasPicardComponent f d]
+    {T : Over S} (c : 𝟙_ (Over S) ⟶ picardComponent f d) :
+    ((picardComponentRepresentableBy f d).homEquiv (toUnit T ≫ c)).val =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map (Over.mkIdTerminal.from T).op
+        ((picardComponentRepresentableBy f d).homEquiv c).val := by
+  have hT : Over.mkIdTerminal.from T = toUnit T := Over.mkIdTerminal.hom_ext _ _
+  rw [(picardComponentRepresentableBy f d).homEquiv_comp, hT]
+  simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+
 section PicardScheme
 
 variable (d : ℤ) [HasPicardScheme f] [HasPicardComponent f d]
@@ -208,7 +220,7 @@ private lemma picardComponentRepresentableBy_homEquiv_comp_add_val {T : Over S}
   rw [(picardComponentRepresentableBy f d').homEquiv_comp, picardComponentAdd,
     Equiv.apply_symm_apply, (picardComponentRepresentableBy f d).homEquiv_comp,
     (picardComponentRepresentableBy f e).homEquiv_comp]
-  exact ((relativePicardFppfSheaf f).obj.map g.op).hom.map_add _ _
+  exact relativePicardFppfSheaf_forget_map_add f g.op _ _
 
 /-- The sum under `picardComponentAdd` of a section `x` of `Picᵈ_{X/S}` and a section `y` of
 `Picᵉ_{X/S}` represents the sum of their classes, that is, the tensor product of line-bundle
@@ -356,6 +368,16 @@ theorem picardComponentRepresentableBy_homEquiv_inv_val {T : Over S}
     rw [← picardComponentRepresentableBy_homEquiv_mul_val, inv_mul_cancel,
       picardComponentRepresentableBy_homEquiv_one_val])
 
+/-- The `n`-th power of a section of `Pic⁰_{X/S}` represents `n` times its class, that is, the
+`n`-th tensor power of the line-bundle class. -/
+theorem picardComponentRepresentableBy_homEquiv_zpow_val {T : Over S}
+    (φ : T ⟶ picardComponent f 0) (n : ℤ) :
+    ((picardComponentRepresentableBy f 0).homEquiv (φ ^ n)).val =
+      n • ((picardComponentRepresentableBy f 0).homEquiv φ).val := by
+  simp only [picardComponentRepresentableBy_homEquiv_val, ← picardComponentZeroHomMulEquiv_apply,
+    map_zpow]
+  exact map_zsmul _ _ _
+
 /-! ### The action of `Pic⁰` on `Picᵈ` -/
 
 variable (d : ℤ) [HasPicardComponent f d]
@@ -365,13 +387,18 @@ addition `Pic⁰_{X/S} ×_S Picᵈ_{X/S} ⟶ Picᵈ_{X/S}`, since `0 + d = d`. -
 def picardComponentSMul : picardComponent f 0 ⊗ picardComponent f d ⟶ picardComponent f d :=
   picardComponentAdd f 0 d d (zero_add d)
 
+/-- Tensor action is component addition with zero as the first degree. -/
+theorem picardComponentSMul_eq_add :
+    picardComponentSMul f d = picardComponentAdd f 0 d d (zero_add d) := (rfl)
+
 /-- `Pic⁰_{X/S}` acts on `Picᵈ_{X/S}` through `picardComponentSMul`. -/
 instance : ModObj (picardComponent f 0) (picardComponent f d) where
   smul := picardComponentSMul f d
   one_smul := by
     refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
     simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso, leftUnitor_hom,
-      picardComponentSMul, picardComponentRepresentableBy_homEquiv_comp_add_val, whiskerRight_fst,
+      picardComponentSMul_eq_add, picardComponentRepresentableBy_homEquiv_comp_add_val,
+      whiskerRight_fst,
       whiskerRight_snd]
     rw [toUnit_unique (fst _ _) (toUnit _), ← Hom.one_def,
       picardComponentRepresentableBy_homEquiv_one_val, zero_add]
@@ -390,6 +417,12 @@ instance : ModObj (picardComponent f 0) (picardComponent f d) where
           rw [Hom.mul_def, ← comp_lift, lift_fst_snd, Category.comp_id],
       picardComponentRepresentableBy_homEquiv_mul_val, add_assoc]
 
+/-- The point action is obtained by pairing the points and applying the component action map. -/
+theorem picardComponent_smul_def {T : Over S} (m : T ⟶ picardComponent f 0)
+    (x : T ⟶ picardComponent f d) :
+    m • x = lift m x ≫ picardComponentSMul f d :=
+  (rfl)
+
 /-- The action of a section `m` of `Pic⁰_{X/S}` on a section `x` of `Picᵈ_{X/S}` represents the
 sum of their classes, that is, the tensor product of line-bundle classes. -/
 theorem picardComponentRepresentableBy_homEquiv_smul_val {T : Over S}
@@ -397,8 +430,8 @@ theorem picardComponentRepresentableBy_homEquiv_smul_val {T : Over S}
     ((picardComponentRepresentableBy f d).homEquiv (m • x)).val =
       ((picardComponentRepresentableBy f 0).homEquiv m).val +
         ((picardComponentRepresentableBy f d).homEquiv x).val := by
-  rw [Hom.smul_def]
-  exact picardComponentRepresentableBy_homEquiv_add_val f 0 d d (zero_add d) m x
+  rw [picardComponent_smul_def, picardComponentSMul_eq_add,
+    picardComponentRepresentableBy_homEquiv_add_val]
 
 /-- **`Pic⁰_{X/S}` acts simply transitively on `Picᵈ_{X/S}`**: the morphism
 `(m, x) ↦ (m • x, x)` from `Pic⁰ ×_S Picᵈ` to `Picᵈ ×_S Picᵈ` is an isomorphism, since two

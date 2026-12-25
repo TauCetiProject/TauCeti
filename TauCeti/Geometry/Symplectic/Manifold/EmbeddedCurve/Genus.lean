@@ -33,9 +33,10 @@ curves by their classes.
   `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul`,
   whose sign `ε` is the one of positivity of intersections.
-  Fixing the sign `+`, which needs the local comparison of the orientations of `Σ`, of `N_C` and of
-  `X` through the tube, is not done here. The sign does not matter for the absolute value, so
-  `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
+  Fixing the sign `+` for the complex orientation of `X`, which needs the local comparison of the
+  orientations of `Σ`, of `N_C` and of `X` through the tube, is done in
+  `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`. The sign does not matter for
+  the absolute value, so `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.abs_intersectionForm_homologyClass_self`), and `A` has
   square zero exactly when the normal Chern number vanishes
   (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_zero_iff`).
@@ -46,7 +47,9 @@ curves by their classes.
 * **The adjunction formula up to sign.** With `κ = -c₁(TX, J)`, the canonical class, the two
   identities give `2 g - 2 = ±(A · A) + κ · A`, for every orientation of `X`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`); the sign `+` is the
-  adjunction formula. What does not depend on the sign holds as stated:
+  adjunction formula, which holds for the complex orientation of `X`
+  (`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`). What does not depend on the
+  sign holds as stated:
   - the index `d(A) = A · A - κ · A` of the class of an embedded curve is even
     (`TauCeti.EmbeddedPseudoholomorphicCurve.`
     `even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass`);

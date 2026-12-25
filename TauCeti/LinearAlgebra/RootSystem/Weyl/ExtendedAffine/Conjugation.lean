@@ -35,13 +35,22 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 ## Main definitions
 
+* `RootPairing.conjExtendedAffineWeylGroup`: the action of the automorphisms of `P` on the
+  extended affine Weyl group by conjugation.
 * `RootPairing.Base.conjFundamentalAlcoveStabilizer`: the action of the based automorphisms on
   `Ω` by conjugation.
 
 ## Main results
 
+* `RootPairing.coweightAffineHom_mem_extendedAffineWeylGroup`: the extended affine Weyl group
+  contains the Weyl group, acting on the coweight space.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
+* `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
+  `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
+  translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
+* `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
+  affine Weyl group is periodic under conjugation by an automorphism of finite order.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
   automorphisms maps a set into itself, then each maps it onto itself.
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
@@ -70,6 +79,16 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N)
 
+variable {P} in
+/-- **The extended affine Weyl group contains the Weyl group**, acting on the coweight space through
+`RootPairing.coweightAffineHom`. -/
+theorem coweightAffineHom_mem_extendedAffineWeylGroup {w : P.Aut} (hw : w ∈ P.weylGroup) :
+    P.coweightAffineHom w ∈ P.extendedAffineWeylGroup := by
+  refine (Subgroup.closure_le (K := P.extendedAffineWeylGroup.comap P.coweightAffineHom)).2 ?_ hw
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, Subgroup.mem_comap, coweightAffineHom_reflection]
+  exact P.toAffineEquiv_mem_extendedAffineWeylGroup (Subgroup.subset_closure ⟨i, rfl⟩)
+
 /-! ### Automorphisms normalize the extended affine Weyl group -/
 
 /-- **The automorphisms of a root pairing normalize the extended affine Weyl group** `P∨ ⋊ W`:
@@ -89,6 +108,59 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
     simp only [AffineEquiv.coe_mul, Function.comp_apply, ← map_inv, coweightAffineHom_apply,
       map_zero]
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
+
+/-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
+conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through
+`RootPairing.coweightAffineHom`. For the root datum of an unramified reductive group, the action
+of Frobenius on the Iwahori–Weyl group is of this form. -/
+noncomputable def conjExtendedAffineWeylGroup : P.Aut →* MulAut P.extendedAffineWeylGroup :=
+  P.extendedAffineWeylGroup.normalizerMonoidHom.comp
+    (P.coweightAffineHom.codRestrict _ fun g ↦
+      P.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup ⟨g, rfl⟩)
+
+/-- An automorphism `g` acts on the extended affine Weyl group by `f ↦ g f g⁻¹`. -/
+@[simp]
+theorem coe_conjExtendedAffineWeylGroup_apply (g : P.Aut) (f : P.extendedAffineWeylGroup) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom g * f * (P.coweightAffineHom g)⁻¹ :=
+  (rfl)
+
+/-- The element `g f g⁻¹` acts on `g x` as `f` acts on `x`, followed by `g`. -/
+theorem conjExtendedAffineWeylGroup_apply_coweightEquiv_symm (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) (x : N) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) (g.coweightEquiv.symm x) =
+      g.coweightEquiv.symm (f.val x) := by
+  simp only [coe_conjExtendedAffineWeylGroup_apply, ← coweightAffineHom_apply,
+    AffineEquiv.coe_mul, Function.comp_apply, AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]
+
+/-- The translation part of `g f g⁻¹` is the image under `g` of the translation part of `f`. As a
+`simp` lemma it applies before the action is unfolded. -/
+@[simp↓]
+theorem conjExtendedAffineWeylGroup_apply_zero (g : P.Aut) (f : P.extendedAffineWeylGroup) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) 0 = g.coweightEquiv.symm (f.val 0) := by
+  simpa using P.conjExtendedAffineWeylGroup_apply_coweightEquiv_symm g f 0
+
+variable {P} in
+/-- An automorphism `g` carries the translation by `x` to the translation by `g x`. -/
+theorem coe_conjExtendedAffineWeylGroup_of_eq_constVAdd (g : P.Aut) {f : P.extendedAffineWeylGroup}
+    {x : N} (hf : f.val = AffineEquiv.constVAdd R N x) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) =
+      AffineEquiv.constVAdd R N (g.coweightEquiv.symm x) := by
+  rw [coe_conjExtendedAffineWeylGroup_apply, hf, AffineEquiv.mul_constVAdd_mul_inv,
+    linear_coweightAffineHom]
+
+variable {P} in
+/-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element
+of the extended affine Weyl group is periodic under `σ`. -/
+theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {g : P.Aut} (hg : IsOfFinOrder g)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (f : P.extendedAffineWeylGroup) :
+    f ∈ Function.periodicPts σ := by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hg
+  have hsmul : ⇑σ = (P.conjExtendedAffineWeylGroup g • ·) :=
+    funext fun f ↦ (hσ f).trans (MulAut.smul_def _ f).symm
+  refine Function.mk_mem_periodicPts hn ?_
+  rw [hsmul, MulAction.isPeriodicPt_smul_iff, ← map_pow, h, map_one, one_smul]
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/
@@ -189,6 +261,8 @@ theorem fundamentalAlcoveStabilizerToQuotient_conjFundamentalAlcoveStabilizer (�
       .ofAdd (P.coweightQuotientHom δ (P.fundamentalAlcoveStabilizerToQuotient b ω).toAdd) := by
   simp only [fundamentalAlcoveStabilizerToQuotient_apply, toAdd_ofAdd, coweightQuotientHom_mk,
     Base.conjFundamentalAlcoveStabilizer_apply_zero]
+  refine congrArg Multiplicative.ofAdd (congrArg Submodule.Quotient.mk (Subtype.ext ?_))
+  rw [coe_coweightLatticeHom_apply]
 
 end Alcove
 

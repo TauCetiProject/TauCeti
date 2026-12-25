@@ -601,30 +601,19 @@ theorem IsReversible.mixingTime_le_ceil_inv_absSpectralGap_mul (hrev : κ.IsReve
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
   have hm : 0 < ⨅ x, π.real {x} := Finite.lt_ciInf_iff.2 hrev.invariant.measureReal_singleton_pos
   set m := ⨅ x, π.real {x}
-  set b := Real.log m⁻¹ / 2 + Real.log (2 * ε)⁻¹
-  set T := ⌈κ.absSpectralGap⁻¹ * b⌉₊
-  refine mixingTime_le_of_tvToStationary_le
-    ((hrev.tvToStationary_le_one_sub_absSpectralGap_pow_div T).trans ?_)
-  -- `(1 - γ⋆) ^ T ≤ exp (-γ⋆ T) ≤ exp (-b) = 2 ε √π_min`.
-  have hbT : b ≤ κ.absSpectralGap * T := (inv_mul_le_iff₀ hγ).1 (Nat.le_ceil _)
-  have h1 : (1 - κ.absSpectralGap) ^ T ≤ Real.exp (-b) := by
-    calc (1 - κ.absSpectralGap) ^ T ≤ Real.exp (-κ.absSpectralGap) ^ T :=
-          pow_le_pow_left₀ (sub_nonneg.2 absSpectralGap_le_one)
-            (by linarith [Real.add_one_le_exp (-κ.absSpectralGap)]) T
-      _ = Real.exp (-(κ.absSpectralGap * T)) := by
-          rw [← Real.exp_natCast_mul]
-          ring_nf
-      _ ≤ Real.exp (-b) := Real.exp_le_exp.2 (by linarith)
-  have h2 : Real.exp (-b) = √m * (2 * ε) := by
-    have hsqrt : Real.exp (Real.log m / 2) = √m := by
-      rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hm, div_eq_mul_one_div]
-    rw [show -b = Real.log m / 2 + Real.log (2 * ε) by simp only [b, Real.log_inv]; ring,
-      Real.exp_add, hsqrt, Real.exp_log (by positivity)]
-  calc (1 - κ.absSpectralGap) ^ T / (2 * √m) ≤ √m * (2 * ε) / (2 * √m) := by
-        gcongr
-        exact h1.trans h2.le
-    _ = ε := by
-        field_simp [(Real.sqrt_pos.2 hm).ne']
+  -- `(1 - γ⋆) ^ t ≤ exp (-γ⋆ t)`.
+  have h := mixingTime_le_ceil_log_sub_log_div (C := (2 * √m)⁻¹) hγ hε fun t ↦
+    (hrev.tvToStationary_le_one_sub_absSpectralGap_pow_div t).trans <| by
+      rw [div_eq_inv_mul, mul_comm κ.absSpectralGap, ← mul_neg, Real.exp_natCast_mul]
+      gcongr
+      · exact sub_nonneg.2 absSpectralGap_le_one
+      · exact Real.one_sub_le_exp_neg _
+  have hlog : (Real.log (2 * √m)⁻¹ - Real.log ε) / κ.absSpectralGap =
+      κ.absSpectralGap⁻¹ * (Real.log m⁻¹ / 2 + Real.log (2 * ε)⁻¹) := by
+    rw [Real.log_inv, Real.log_inv, Real.log_inv, Real.log_mul two_ne_zero (by positivity),
+      Real.log_mul two_ne_zero hε.ne', Real.log_sqrt hm.le]
+    ring
+  rwa [hlog] at h
 
 /-- For `ε > 0`, the spectral upper bound on the mixing time also gives
 `t_mix(ε) ≤ ⌊t_rel log (1 / (ε π_min))⌋₊`, where `t_rel = γ⋆⁻¹`, `π_min = ⨅ x, π {x}` and `⌊·⌋₊` is
