@@ -23,7 +23,8 @@ for their mixture. For a countable label `ξ`, concavity of `negMulLog` gives
 reverse inequality up to the bounded error `binEntropy a = negMulLog a + negMulLog (1 - a)`.
 More generally, for a Markov kernel `κ` and a probability measure `ρ` on its parameter space,
 Jensen's inequality for `negMulLog` shows that a measurable countable label has at least the
-average entropy `∫⁻ s, H_{κ s}(ξ) ∂ρ` under the mixture `κ ∘ₘ ρ`.
+average entropy `∫⁻ s, H_{κ s}(ξ) ∂ρ` under the mixture `κ ∘ₘ ρ`. In particular a mixture of
+injective images of one measure on a countable discrete space has at least its entropy.
 
 ## Main results
 
@@ -33,6 +34,8 @@ average entropy `∫⁻ s, H_{κ s}(ξ) ∂ρ` under the mixture `κ ∘ₘ ρ`.
   `H_m(ξ) ≤ a H_μ(ξ) + (1 - a) H_ν(ξ) + binEntropy a`.
 * `TauCeti.lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp`:
   `∫⁻ s, H_{κ s}(ξ) ∂ρ ≤ H_{κ ∘ₘ ρ}(ξ)`.
+* `TauCeti.countablePartitionEntropy_le_countablePartitionEntropy_comp_of_injective`:
+  `H(τ) ≤ H(κ ∘ₘ ρ)` when every `κ s` is the image of `τ` under an injection.
 
 ## References
 
@@ -150,5 +153,23 @@ theorem lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp {S
   rw [← ofReal_integral_eq_lintegral_ofReal hgi (.of_forall fun s ↦ (hg s).1), hmix]
   exact ENNReal.ofReal_le_ofReal (concaveOn_negMulLog.le_map_integral
     continuous_negMulLog.continuousOn isClosed_Ici (.of_forall fun s ↦ (hmem s).1) hfi hgi)
+
+/-- **Mixtures of injective images.** A mixture `κ ∘ₘ ρ` of injective images `κ s = τ.map (e s)`
+of a measure `τ` on a countable discrete space has at least the entropy of `τ`, since each `κ s`
+has the entropy of `τ`. -/
+theorem countablePartitionEntropy_le_countablePartitionEntropy_comp_of_injective {S N N' : Type*}
+    [MeasurableSpace S] [MeasurableSpace N] [Countable N] [MeasurableSingletonClass N]
+    [MeasurableSpace N'] [Countable N'] [MeasurableSingletonClass N'] (τ : Measure N)
+    (ρ : Measure S) [IsProbabilityMeasure ρ] (κ : Kernel S N') [IsMarkovKernel κ]
+    {e : S → N → N'} (he : ∀ s, Function.Injective (e s)) (hκ : ∀ s, κ s = τ.map (e s)) :
+    countablePartitionEntropy τ id ≤ countablePartitionEntropy (κ ∘ₘ ρ) id := by
+  have htr (s : S) : countablePartitionEntropy (κ s) id = countablePartitionEntropy τ id := by
+    rw [hκ, ← countablePartitionEntropy_comp_of_measurePreserving
+      ((measurable_of_countable (e s)).measurePreserving τ) measurable_id]
+    exact countablePartitionEntropy_comp_of_injective id (he s)
+  calc
+    _ = ∫⁻ s, countablePartitionEntropy (κ s) id ∂ρ := by
+      simp only [htr, lintegral_const, measure_univ, mul_one]
+    _ ≤ _ := lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp ρ κ measurable_id
 
 end TauCeti

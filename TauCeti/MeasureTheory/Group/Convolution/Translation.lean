@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
-import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Translations of convolution laws
@@ -20,8 +19,7 @@ also transports a common scaling of the summands.
 
 Adding an independent `ν`-distributed summand to `f y`, with `y` drawn from `μ`, gives the
 convolution of the law of `f` with `ν`: `Measure.bind_map_add_eq_conv`, generated from its
-multiplicative form `Measure.bind_map_mul_eq_mconv`. Translating on the right instead gives the
-convolution of `ν` with the law of `f`: `Measure.bind_map_mul_const_eq_mconv`.
+multiplicative form `Measure.bind_map_mul_eq_mconv`.
 -/
 
 public section
@@ -78,25 +76,19 @@ convolution of the pushforward `μ.map f` with `ν`. -/
 theorem bind_map_mul_eq_mconv {β : Type*} [MeasurableSpace β] (μ : Measure β) (ν : Measure M)
     [SFinite ν] {f : β → M} (hf : Measurable f) :
     μ.bind (fun y ↦ ν.map (f y * ·)) = μ.map f ∗ₘ ν := by
-  rw [← map_uncurry_prod_eq_bind_map μ ν (f := fun y x ↦ f y * x) (by fun_prop), mconv]
-  conv_rhs => rw [← map_id (μ := ν), map_prod_map _ _ hf measurable_id,
-    map_map measurable_mul (by fun_prop)]
-  -- Both maps send `(y, x)` to `f y * x`.
-  rfl
-
-/-- Drawing `y` from `μ` and then translating `ν` on the right by `f y` gives the multiplicative
-convolution of `ν` with the pushforward `μ.map f`. -/
-@[to_additive
-  /-- Drawing `y` from `μ` and then translating `ν` by `f y` on the right gives the convolution of
-  `ν` with the pushforward `μ.map f`. -/]
-theorem bind_map_mul_const_eq_mconv {β : Type*} [MeasurableSpace β] (μ : Measure β)
-    (ν : Measure M) [SFinite μ] [SFinite ν] {f : β → M} (hf : Measurable f) :
-    μ.bind (fun y ↦ ν.map (· * f y)) = ν ∗ₘ μ.map f := by
-  rw [← map_uncurry_prod_eq_bind_map μ ν (f := fun y x ↦ x * f y) (by fun_prop), mconv]
-  conv_rhs => rw [← map_id (μ := ν), map_prod_map _ _ measurable_id hf, ← prod_swap,
-    map_map (by fun_prop) measurable_swap, map_map measurable_mul (by fun_prop)]
-  -- Both maps send `(y, x)` to `x * f y`.
-  rfl
+  have hpre (s : Set M) (y : β) :
+      (f y * ·) ⁻¹' s = Prod.mk (f y) ⁻¹' ((fun p : M × M ↦ p.1 * p.2) ⁻¹' s) := by
+    simp only [Set.preimage_preimage]
+  have hm : Measurable fun y ↦ ν.map (f y * ·) := by
+    refine measurable_of_measurable_coe _ fun s hs ↦ ?_
+    simp_rw [map_apply (measurable_const_mul _) hs, hpre]
+    exact (measurable_measure_prodMk_left (measurable_mul hs)).comp hf
+  ext s hs
+  rw [bind_apply hs hm.aemeasurable, mconv, map_apply measurable_mul hs,
+    prod_apply (measurable_mul hs),
+    lintegral_map (measurable_measure_prodMk_left (measurable_mul hs)) hf]
+  refine lintegral_congr fun y ↦ ?_
+  rw [map_apply (measurable_const_mul _) hs, hpre]
 
 end Monoid
 

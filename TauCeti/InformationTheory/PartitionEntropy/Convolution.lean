@@ -9,7 +9,7 @@ public import TauCeti.InformationTheory.PartitionEntropy
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
-import TauCeti.MeasureTheory.Group.Convolution.Translation
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.MarkovChain.RandomWalk
 
 /-!
@@ -31,14 +31,11 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
 * `MeasureTheory.Measure.monotone_countablePartitionEntropy_mconvolutionPower` deduces that
   the entropies of the convolution powers of a probability measure or the zero measure are
   nondecreasing.
-* `MeasureTheory.Measure.countablePartitionEntropy_le_countablePartitionEntropy_mconv_right`
-  gives `H(μ) ≤ H(μ ∗ₘ ν)` on a right-cancellative monoid, for a probability measure `ν`.
 * `MeasureTheory.Measure.countablePartitionEntropy_mconv_mconv_add_le_add` is the
   Kaimanovich–Vershik inequality `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)` for probability
-  measures on a cancellative monoid, and
+  measures on a left-cancellative monoid, and
   `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_add_add_le_add` its form
-  `H(μ^{*(l+m+n)}) + H(μ^{*m}) ≤ H(μ^{*(l+m)}) + H(μ^{*(m+n)})` for convolution powers, which
-  needs only left cancellation.
+  `H(μ^{*(l+m+n)}) + H(μ^{*m}) ≤ H(μ^{*(l+m)}) + H(μ^{*(m+n)})` for convolution powers.
 * `MeasureTheory.Measure.antitone_countablePartitionEntropy_mconvolutionPower_succ_sub`: the case
   `l = n = 1` says that `n ↦ H(μ^{*n})` is concave, so the increments
   `H(μ^{*(n+1)}) - H(μ^{*n})` are nonincreasing.
@@ -50,9 +47,10 @@ For walks on groups, subadditivity and monotonicity underlie the limit formula f
 entropy, the second one taking care of steps of infinite entropy, and concavity shows that the
 entropy increments of the walk converge to the Avez entropy.
 
-The Kaimanovich–Vershik inequality is proved from the general bound
-`TauCeti.countablePartitionEntropy_pair_add_le_add_of_comp_eq`: for independent `A`, `B`, `C`,
-the labels `(A, BC)` and `(AB, C)` both determine `ABC`, and together they determine `(A, B, C)`.
+The Kaimanovich–Vershik inequality is proved with conditional entropies, without cancelling
+`H(α)`, which may be infinite: for independent `A`, `B`, `C`, left cancellation gives
+`H(ABC) + H(AB | ABC) = H(AB) + H(C)` and `H(BC) + H(B | BC) = H(B) + H(C)`, and
+`H(B | BC) = H(AB | A, ABC) ≤ H(AB | ABC)`.
 Earlier formalizations of the inequality for finitely supported laws on additive groups are
 `entropyRV_add_add_sub_le` in google-deepmind/formal-papers-2024 (`arxiv/2404.02244`) and
 `finiteEntropy_convolution_increment_le` in the ExactOverlaps development vendored in
@@ -122,23 +120,6 @@ theorem countablePartitionEntropy_mconvolutionPower_add_le (μ : Measure M)
   rw [mconvolutionPower_add]
   exact countablePartitionEntropy_mconv_le_add _ _
 
-/-- A mixture `κ ∘ₘ ν` of injective images `κ h = ρ.map (e h)` of a measure `ρ` on a countable
-discrete space has at least the entropy of `ρ`, since each `κ h` has the entropy of `ρ`. -/
-private theorem countablePartitionEntropy_le_countablePartitionEntropy_comp_of_injective
-    {N Y : Type*} [MeasurableSpace N] [Countable N] [MeasurableSingletonClass N]
-    [MeasurableSpace Y] (ρ : Measure N) (ν : Measure Y) [IsProbabilityMeasure ν]
-    (κ : Kernel Y N) [IsMarkovKernel κ] {e : Y → N → N} (he : ∀ h, Function.Injective (e h))
-    (hκ : ∀ h, κ h = ρ.map (e h)) :
-    countablePartitionEntropy ρ id ≤ countablePartitionEntropy (κ ∘ₘ ν) id := by
-  have htr (h : Y) : countablePartitionEntropy (κ h) id = countablePartitionEntropy ρ id := by
-    rw [hκ, ← countablePartitionEntropy_comp_of_measurePreserving
-      ((measurable_of_countable (e h)).measurePreserving ρ) measurable_id]
-    exact countablePartitionEntropy_comp_of_injective id (he h)
-  calc
-    _ = ∫⁻ h, countablePartitionEntropy (κ h) id ∂ν := by
-      simp only [htr, lintegral_const, measure_univ, mul_one]
-    _ ≤ _ := lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp ν κ measurable_id
-
 /-- On a countable discrete left-cancellative monoid, convolving on the left with a probability
 measure does not decrease entropy: `H(ν) ≤ H(μ ∗ₘ ν)` when `ν` is a probability measure or the
 zero measure. -/
@@ -173,113 +154,110 @@ theorem monotone_countablePartitionEntropy_mconvolutionPower [IsLeftCancelMul M]
   rw [mconvolutionPower_succ']
   exact countablePartitionEntropy_le_countablePartitionEntropy_mconv_left _ _
 
-/-- On a countable discrete right-cancellative monoid, convolving on the right with a probability
-measure does not decrease entropy: `H(μ) ≤ H(μ ∗ₘ ν)` when `μ` is a probability measure or the
-zero measure. -/
-@[to_additive
-  /-- On a countable discrete right-cancellative additive monoid, convolving on the right with a
-  probability measure does not decrease entropy: `H(μ) ≤ H(μ ∗ ν)` when `μ` is a probability
-  measure or the zero measure. -/]
-theorem countablePartitionEntropy_le_countablePartitionEntropy_mconv_right [IsRightCancelMul M]
-    (μ ν : Measure M) [IsZeroOrProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    countablePartitionEntropy μ id ≤ countablePartitionEntropy (μ ∗ₘ ν) id := by
-  obtain rfl | _ := eq_zero_or_isProbabilityMeasure μ
-  · simp
-  -- `μ ∗ₘ ν` is the mixture over `h ∼ ν` of the right translates `μ.map (· * h)` of `μ`, which
-  -- all have the entropy of `μ` since right multiplication is injective.
-  let κ : ProbabilityTheory.Kernel M M := .ofFunOfCountable fun h ↦ μ.map (· * h)
-  -- `κ` is a local abbreviation, so its values unfold by `rfl`.
-  have hκ (h : M) : κ h = μ.map (· * h) := rfl
-  have : ProbabilityTheory.IsMarkovKernel κ := ⟨fun h ↦ by
-    rw [hκ]
-    exact (isProbabilityMeasure_map_iff (measurable_mul_const h).aemeasurable).2 inferInstance⟩
-  have hbind := bind_map_mul_const_eq_mconv ν μ measurable_id
-  simp only [id_eq, map_id] at hbind
-  rw [← hbind, ← show ⇑κ = fun h ↦ μ.map (· * h) from funext hκ]
-  exact countablePartitionEntropy_le_countablePartitionEntropy_comp_of_injective μ ν κ
-    mul_left_injective hκ
-
-/-- The Kaimanovich–Vershik inequality before cancelling `H(α)` and `H(γ)`, on a left-cancellative
-monoid: `H(α) + H(β) + H(γ) + H(α ∗ₘ β ∗ₘ γ) ≤ (H(α) + H(β ∗ₘ γ)) + (H(α ∗ₘ β) + H(γ))`. -/
+/-- On a left-cancellative monoid, the entropy of a convolution of two probability measures plus
+the conditional entropy of the first factor given the product is the sum of their entropies:
+`H(ρ ∗ₘ σ) + H(X | XY) = H(ρ) + H(σ)` for independent `X ∼ ρ`, `Y ∼ σ`. -/
 @[to_additive]
-private theorem add_countablePartitionEntropy_mconv_mconv_le [IsLeftCancelMul M]
+private theorem countablePartitionEntropy_mconv_add_conditionalPartitionEntropy
+    [IsLeftCancelMul M] (ρ σ : Measure M) [IsProbabilityMeasure ρ] [IsProbabilityMeasure σ] :
+    countablePartitionEntropy (ρ ∗ₘ σ) id +
+        conditionalPartitionEntropy (ρ.prod σ) Prod.fst (fun p ↦ p.1 * p.2) =
+      countablePartitionEntropy ρ id + countablePartitionEntropy σ id := by
+  -- The pair `(X, XY)` determines `(X, Y)` by left cancellation.
+  rw [countablePartitionEntropy_mconv_eq, ← countablePartitionEntropy_pair_eq_add measurable_fst,
+    ← countablePartitionEntropy_prod_id]
+  refine countablePartitionEntropy_comp_of_injective (e := fun p : M × M ↦ (p.1, p.1 * p.2)) id ?_
+  rintro ⟨x, y⟩ ⟨x', y'⟩ h
+  simp only [Prod.mk.injEq] at h
+  obtain ⟨rfl, h⟩ := h
+  rw [mul_left_cancel h]
+
+/-- On a left-cancellative monoid, `H(B | BC) ≤ H(AB | ABC)` for independent `A ∼ α`, `B ∼ β`,
+`C ∼ γ`: conditioning `AB` given `ABC` also on `A` gives `H(B | BC)`, and conditioning on more
+does not increase entropy. -/
+@[to_additive]
+private theorem conditionalPartitionEntropy_prod_le_mconv_prod [IsLeftCancelMul M]
     (α β γ : Measure M) [IsProbabilityMeasure α] [IsProbabilityMeasure β]
     [IsProbabilityMeasure γ] :
-    countablePartitionEntropy α id + countablePartitionEntropy β id +
-        countablePartitionEntropy γ id + countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id ≤
-      countablePartitionEntropy α id + countablePartitionEntropy (β ∗ₘ γ) id +
-        (countablePartitionEntropy (α ∗ₘ β) id + countablePartitionEntropy γ id) := by
-  -- Under `P = (α × β) × γ`, the labels `S = (a, bc)` and `T = (ab, c)` both determine `abc`,
-  -- and together they determine `(a, b, c)` by left cancellation.
-  set P := (α.prod β).prod γ
-  let S : (M × M) × M → M × M := fun x ↦ (x.1.1, x.1.2 * x.2)
-  let T : (M × M) × M → M × M := fun x ↦ (x.1.1 * x.1.2, x.2)
-  have hmul (ρ σ : Measure M) :
-      MeasurePreserving (fun p : M × M ↦ p.1 * p.2) (ρ.prod σ) (ρ ∗ₘ σ) := by
-    rw [mconv]
-    exact measurable_mul.measurePreserving _
-  have hS : MeasurePreserving S P (α.prod (β ∗ₘ γ)) :=
-    ((MeasurePreserving.id α).prod (hmul β γ)).comp (measurePreserving_prodAssoc α β γ)
-  have hT : MeasurePreserving T P ((α ∗ₘ β).prod γ) :=
-    (hmul α β).prod (MeasurePreserving.id γ)
-  have hfg : (fun p : M × M ↦ p.1 * p.2) ∘ S = (fun p : M × M ↦ p.1 * p.2) ∘ T := by
-    funext x
-    simp [S, T, mul_assoc]
-  have hinj : Function.Injective fun x : (M × M) × M ↦ (S x, T x) := by
-    rintro ⟨⟨a, b⟩, c⟩ ⟨⟨a', b'⟩, c'⟩ h
-    simp only [S, T, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, -⟩, h, rfl⟩ := h
-    rw [mul_left_cancel h]
-  have hST : countablePartitionEntropy P (fun x ↦ (S x, T x)) =
-      countablePartitionEntropy α id + countablePartitionEntropy β id +
-        countablePartitionEntropy γ id := by
-    rw [← countablePartitionEntropy_prod_id, ← countablePartitionEntropy_prod_id]
-    exact countablePartitionEntropy_comp_of_injective (e := fun x ↦ (S x, T x)) id hinj
-  have hR : countablePartitionEntropy P ((fun p : M × M ↦ p.1 * p.2) ∘ S) =
-      countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id := by
-    rw [countablePartitionEntropy_comp_of_measurePreserving hS measurable_mul,
-      countablePartitionEntropy_mconv_eq]
-  rw [← hST, ← hR, ← countablePartitionEntropy_prod_id, ← countablePartitionEntropy_prod_id,
-    ← countablePartitionEntropy_comp_of_measurePreserving hS measurable_id,
-    ← countablePartitionEntropy_comp_of_measurePreserving hT measurable_id]
-  exact countablePartitionEntropy_pair_add_le_add_of_comp_eq hS.measurable hT.measurable hfg
+    conditionalPartitionEntropy (β.prod γ) Prod.fst (fun p ↦ p.1 * p.2) ≤
+      conditionalPartitionEntropy ((α ∗ₘ β).prod γ) Prod.fst (fun p ↦ p.1 * p.2) := by
+  -- Realize `(α ∗ₘ β) × γ` as the law of `(AB, C)` under `Q = α × (β × γ)`.
+  set Q := α.prod (β.prod γ)
+  set K := conditionalPartitionEntropy (β.prod γ) Prod.fst (fun p ↦ p.1 * p.2)
+  let T : M × (M × M) → M × M := fun x ↦ (x.1 * x.2.1, x.2.2)
+  have hT : MeasurePreserving T Q ((α ∗ₘ β).prod γ) := by
+    refine ((measurable_mul.measurePreserving (α.prod β)).prod (MeasurePreserving.id γ)).comp
+      (measurePreserving_prodAssoc α β γ).symm
+  have hu : Measurable (Prod.fst ∘ T) := measurable_of_countable _
+  have hv : Measurable ((fun p : M × M ↦ p.1 * p.2) ∘ T) := measurable_of_countable _
+  rw [← conditionalPartitionEntropy_comp_of_measurePreserving hT measurable_fst measurable_mul]
+  refine le_trans ?_ (conditionalPartitionEntropy_le_comp _ (measurable_fst.prodMk hv) Prod.snd)
+  -- Given `A = a`, the pair `(AB, ABC)` is `(aB, aBC)`, which has the conditional entropy `K`.
+  have hatom (a : M) : Q (Prod.fst ⁻¹' {a}) * K =
+      Q (Prod.fst ⁻¹' {a}) * conditionalPartitionEntropy Q[|Prod.fst ⁻¹' {a}] (Prod.fst ∘ T)
+        ((fun p : M × M ↦ p.1 * p.2) ∘ T) := by
+    rcases eq_or_ne (α {a}) 0 with h0 | h0
+    · simp [Q, ← Set.prod_univ, prod_prod, h0]
+    have hcond : Q[|Prod.fst ⁻¹' {a}] = (β.prod γ).map (Prod.mk a) := by
+      rw [ProbabilityTheory.cond, ← Set.prod_univ, ← restrict_prod_eq_prod_univ,
+        restrict_singleton, prod_smul_left, prod_prod, measure_univ, mul_one, smul_smul,
+        ENNReal.inv_mul_cancel h0 (measure_ne_top _ _), one_smul, dirac_prod]
+    rw [hcond, ← conditionalPartitionEntropy_comp_of_measurePreserving
+      (measurable_prodMk_left.measurePreserving (β.prod γ)) hu hv]
+    -- `T (a, p) = (a * p.1, p.2)` by definition of the local `T`.
+    have h1 : Prod.fst ∘ T ∘ Prod.mk a = (a * ·) ∘ (Prod.fst : M × M → M) := rfl
+    have h2 : (fun p : M × M ↦ p.1 * p.2) ∘ T ∘ Prod.mk a =
+        (a * ·) ∘ fun p : M × M ↦ p.1 * p.2 := by
+      funext p
+      exact mul_assoc a p.1 p.2
+    -- Left multiplication by `a` is injective, so it changes no atom of either label.
+    rw [Function.comp_assoc, Function.comp_assoc, h1, h2,
+      conditionalPartitionEntropy_comp_right_of_injective _ _ (mul_right_injective a)]
+    simp only [K, conditionalPartitionEntropy_eq_tsum_cond _ measurable_mul,
+      countablePartitionEntropy_comp_of_injective _ (mul_right_injective a)]
+  rw [conditionalPartitionEntropy_pair_eq_tsum_cond _ measurable_fst hv, ← tsum_congr hatom,
+    ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ measurable_fst,
+    measure_univ, one_mul]
 
-/-- The Kaimanovich–Vershik inequality on a left-cancellative monoid, when `H(α) < ∞`:
-`H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)`. -/
-@[to_additive]
-private theorem countablePartitionEntropy_mconv_mconv_add_le_add_of_ne_top [IsLeftCancelMul M]
-    (α β γ : Measure M) [IsProbabilityMeasure α] [IsProbabilityMeasure β]
-    [IsProbabilityMeasure γ] (hα : countablePartitionEntropy α id ≠ ⊤) :
-    countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id + countablePartitionEntropy β id ≤
-      countablePartitionEntropy (α ∗ₘ β) id + countablePartitionEntropy (β ∗ₘ γ) id := by
-  -- An infinite outer entropy makes the right side infinite.
-  by_cases hγ : countablePartitionEntropy γ id = ⊤
-  · have := countablePartitionEntropy_le_countablePartitionEntropy_mconv_left β γ
-    simp [top_le_iff.1 (hγ ▸ this)]
-  -- Otherwise cancel the finite entropies of `α` and `γ`.
-  rw [← ENNReal.add_le_add_iff_left (ENNReal.add_ne_top.2 ⟨hα, hγ⟩)]
-  calc _ = countablePartitionEntropy α id + countablePartitionEntropy β id +
-        countablePartitionEntropy γ id + countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id := by ring
-    _ ≤ _ := add_countablePartitionEntropy_mconv_mconv_le α β γ
-    _ = _ := by ring
-
-/-- **The Kaimanovich–Vershik inequality.** On a countable discrete cancellative monoid, the
+/-- **The Kaimanovich–Vershik inequality.** On a countable discrete left-cancellative monoid, the
 entropies of convolutions of three probability measures satisfy
 `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)`, with values in `[0, ∞]`. For random variables
 this is `H(ABC) + H(B) ≤ H(AB) + H(BC)` for independent `A`, `B`, `C`. -/
 @[to_additive
-  /-- **The Kaimanovich–Vershik inequality.** On a countable discrete cancellative additive monoid,
-  the entropies of convolutions of three probability measures satisfy
+  /-- **The Kaimanovich–Vershik inequality.** On a countable discrete left-cancellative additive
+  monoid, the entropies of convolutions of three probability measures satisfy
   `H(α ∗ β ∗ γ) + H(β) ≤ H(α ∗ β) + H(β ∗ γ)`, with values in `[0, ∞]`. -/]
-theorem countablePartitionEntropy_mconv_mconv_add_le_add [IsCancelMul M] (α β γ : Measure M)
+theorem countablePartitionEntropy_mconv_mconv_add_le_add [IsLeftCancelMul M] (α β γ : Measure M)
     [IsProbabilityMeasure α] [IsProbabilityMeasure β] [IsProbabilityMeasure γ] :
     countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id + countablePartitionEntropy β id ≤
       countablePartitionEntropy (α ∗ₘ β) id + countablePartitionEntropy (β ∗ₘ γ) id := by
-  -- An infinite entropy of `α` makes the right side infinite.
-  by_cases hα : countablePartitionEntropy α id = ⊤
-  · have := countablePartitionEntropy_le_countablePartitionEntropy_mconv_right α β
-    simp [top_le_iff.1 (hα ▸ this)]
-  exact countablePartitionEntropy_mconv_mconv_add_le_add_of_ne_top α β γ hα
+  -- An infinite entropy of `β` or of `γ` makes the right side infinite.
+  by_cases hβ : countablePartitionEntropy β id = ⊤
+  · have := countablePartitionEntropy_le_countablePartitionEntropy_mconv_left α β
+    simp [top_le_iff.1 (hβ ▸ this)]
+  by_cases hγ : countablePartitionEntropy γ id = ⊤
+  · have := countablePartitionEntropy_le_countablePartitionEntropy_mconv_left β γ
+    simp [top_le_iff.1 (hγ ▸ this)]
+  -- Write `K = H(B | BC)`, so that `H(BC) + K = H(B) + H(C)`, and similarly
+  -- `H(ABC) + H(AB | ABC) = H(AB) + H(C)` with `K ≤ H(AB | ABC)`. Then cancel `H(C) + K < ∞`.
+  have h₁ := countablePartitionEntropy_mconv_add_conditionalPartitionEntropy (α ∗ₘ β) γ
+  rw [mconv_assoc] at h₁
+  have h₂ := countablePartitionEntropy_mconv_add_conditionalPartitionEntropy β γ
+  have hK := conditionalPartitionEntropy_prod_le_mconv_prod α β γ
+  set K := conditionalPartitionEntropy (β.prod γ) Prod.fst (fun p ↦ p.1 * p.2)
+  set K' := conditionalPartitionEntropy ((α ∗ₘ β).prod γ) Prod.fst (fun p ↦ p.1 * p.2)
+  have hKtop : countablePartitionEntropy γ id + K ≠ ⊤ := by
+    refine ENNReal.add_ne_top.2 ⟨hγ, ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hβ, hγ⟩) ?_⟩
+    rw [← h₂]
+    exact le_add_self
+  rw [← ENNReal.add_le_add_iff_right hKtop]
+  calc _ = countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id + K +
+        (countablePartitionEntropy β id + countablePartitionEntropy γ id) := by ring
+    _ ≤ countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id + K' +
+        (countablePartitionEntropy β id + countablePartitionEntropy γ id) := by gcongr
+    _ = countablePartitionEntropy (α ∗ₘ β) id + countablePartitionEntropy γ id +
+        (countablePartitionEntropy (β ∗ₘ γ) id + K) := by rw [h₁, h₂]
+    _ = _ := by ring
 
 /-- On a countable discrete monoid, the convolution powers of a probability measure (or the zero
 measure) of finite entropy have finite entropy. -/
@@ -314,20 +292,9 @@ theorem countablePartitionEntropy_mconvolutionPower_add_add_le_add [IsLeftCancel
   · have h0 (k : ℕ) : countablePartitionEntropy ((0 : Measure M).mconvolutionPower k) id = 0 := by
       cases k <;> simp
     simp [h0]
-  by_cases hμ : countablePartitionEntropy μ id = ⊤
-  · -- If `H(μ) = ∞`, then `H(μ^{*(l+m)}) = ∞` unless `l = m = 0`, when both sides agree.
-    rcases Nat.eq_zero_or_pos (l + m) with hlm | hlm
-    · obtain ⟨rfl, rfl⟩ : l = 0 ∧ m = 0 := by omega
-      simp [add_comm]
-    have h1 : countablePartitionEntropy (μ.mconvolutionPower 1) id ≤
-        countablePartitionEntropy (μ.mconvolutionPower (l + m)) id :=
-      monotone_countablePartitionEntropy_mconvolutionPower μ hlm
-    rw [mconvolutionPower_one, hμ, top_le_iff] at h1
-    simp [h1]
   rw [mconvolutionPower_add μ (l + m), mconvolutionPower_add μ l, mconvolutionPower_add μ m,
     mconv_assoc]
-  exact countablePartitionEntropy_mconv_mconv_add_le_add_of_ne_top _ _ _
-    (countablePartitionEntropy_mconvolutionPower_ne_top μ hμ l)
+  exact countablePartitionEntropy_mconv_mconv_add_le_add _ _ _
 
 /-- On a countable discrete left-cancellative monoid, the entropy increments
 `H(μ^{*(n+1)}) - H(μ^{*n})` of the convolution powers of a probability measure (or the zero
