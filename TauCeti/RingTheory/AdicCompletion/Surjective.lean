@@ -203,7 +203,7 @@ theorem LinearMap.le_range_of_le_range_sup_smul {R A B : Type*} [CommRing R] [Ad
     exact neg_mem (Submodule.smul_mono le_rfl le_sup_right hw)
   intro y hy
   obtain ⟨a, ha⟩ := hf' ⟨y, Submodule.mem_sup_right hy⟩
-  exact ⟨a, congrArg Subtype.val ha⟩
+  exact ⟨a, (LinearMap.codRestrict_apply P f a).symm.trans (congrArg Subtype.val ha)⟩
 
 namespace IsLocalRing
 

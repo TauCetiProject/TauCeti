@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.ModuleCat.Annihilated
 public import TauCeti.RingTheory.Almost.BasicSetup
 
@@ -117,14 +117,14 @@ theorem isAlmostZero_shortComplex_homology_iff (T : ShortComplex (ModuleCat.{v} 
   rw [T.moduleCatHomologyIso.toLinearEquiv.isAlmostZero_iff S, S.isAlmostZero_iff,
     Submodule.smul_le]
   refine ⟨fun h r hr x hx ↦ ?_, fun h r hr q ↦ ?_⟩
-  · have hq := h r hr (Submodule.Quotient.mk ⟨x, hx⟩)
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hq
-    obtain ⟨y, hy⟩ := hq
-    exact ⟨y, congrArg Subtype.val hy⟩
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    obtain ⟨y, hy⟩ := h r hr x hx
-    exact ⟨y, Subtype.ext hy⟩
+  · have hq := h r hr (T.moduleCatLeftHomologyData.π.hom ⟨x, hx⟩)
+    rw [← map_smul, ← map_zero T.moduleCatLeftHomologyData.π.hom,
+      T.moduleCatLeftHomologyData_π_hom_eq_iff] at hq
+    simpa using hq
+  · obtain ⟨⟨x, hx⟩, rfl⟩ := T.moduleCatLeftHomologyData_π_hom_surjective q
+    rw [← map_smul, ← map_zero T.moduleCatLeftHomologyData.π.hom,
+      T.moduleCatLeftHomologyData_π_hom_eq_iff]
+    simpa using h r hr x hx
 
 /-- The homology in degree `i` of a complex of modules is almost zero iff the ideal of the setup
 multiplies the cycles into the boundaries. -/
