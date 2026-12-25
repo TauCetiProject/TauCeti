@@ -235,11 +235,11 @@ def ofInjective : LieAlgebroid I F₁ V₁ :=
       simp only [LinearMap.mk₂_apply, h, ContMDiffSection.clmApply_add]
       exact A.bracket_bracket _ _ _
     bracket_smul_apply a b f x := hφ x <| by
-      simp only [LinearMap.mk₂_apply]
-      rw [← ContMDiffSection.clmApply_apply, h, ContMDiffSection.clmApply_smul,
-        A.bracket_smul_apply, map_add, map_smul, map_smul,
-        ← ContMDiffSection.clmApply_apply φ (br a b), h]
-      simp }
+      have hfb := congr($(h a (f • b)) x)
+      have hb := congr($(h a b) x)
+      simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_smul,
+        A.bracket_smul_apply] at hfb hb
+      simp [hfb, hb] }
 
 @[simp]
 theorem ofInjective_anchor_apply (x : M) (v : V₁ x) :
@@ -264,13 +264,16 @@ theorem ofInjectiveHom_toBundleMap : (A.ofInjectiveHom φ hφ br h).toBundleMap 
 
 /-- **Uniqueness of the induced structure.** A Lie algebroid structure on `V₁` for which a
 fibrewise injective bundle map `φ : V₁ → V₂` underlies a morphism to `A` is the structure that
-`φ` induces with its own bracket. -/
+`φ` induces. -/
 theorem eq_ofInjective_of_toBundleMap_eq {B : LieAlgebroid I F₁ V₁} (ψ : B.Hom A)
-    (hψ : ψ.toBundleMap = φ) :
-    B = A.ofInjective φ hφ (fun a b ↦ B.bracket a b) (fun a b ↦ hψ ▸ ψ.clmApply_bracket a b) :=
-  LieAlgebroid.ext (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by
-    rw [ofInjective_anchor_apply, ← hψ, ψ.anchor_toBundleMap]) (LinearMap.ext fun _ ↦
-      LinearMap.ext fun _ ↦ rfl)
+    (hψ : ψ.toBundleMap = φ) : B = A.ofInjective φ hφ br h := by
+  subst hψ
+  refine LieAlgebroid.ext (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp)
+    (LinearMap.ext fun a ↦ LinearMap.ext fun b ↦ ContMDiffSection.ext fun x ↦ hφ x ?_)
+  have hB := congr($(ψ.clmApply_bracket a b) x)
+  have hbr := congr($(h a b) x)
+  simp only [ContMDiffSection.clmApply_apply] at hB hbr
+  rw [ofInjective_bracket, hB, hbr]
 
 end OfInjective
 

@@ -208,17 +208,11 @@ theorem eq_toLieAlgebroid_of_toBundleMap_eq :
     letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
     letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
     ∀ {B : LieAlgebroid I (ι → ℝ) (fun x ↦ W x)} (φ : B.Hom A),
-      φ.toBundleMap = hW.hasLocalContMDiffSubbundleFrames.inclusionHom → B = hW.toLieAlgebroid := by
-  let := subbundleTopology F (F' := ι → ℝ) W
-  let := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
-  let := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
-  intro B φ hφ
-  refine LieAlgebroid.ext (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
-    (LinearMap.ext fun a ↦ LinearMap.ext fun b ↦
-      hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective ?_)
-  · rw [toLieAlgebroid_anchor_apply, ← φ.anchor_toBundleMap, hφ,
-      HasLocalContMDiffSubbundleFrames.inclusionHom_apply, Submodule.subtypeL_apply]
-  · rw [clmApply_inclusionHom_toLieAlgebroid_bracket, ← hφ, φ.clmApply_bracket]
+      φ.toBundleMap = hW.hasLocalContMDiffSubbundleFrames.inclusionHom → B = hW.toLieAlgebroid :=
+  letI := subbundleTopology F (F' := ι → ℝ) W
+  letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
+  letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
+  fun φ hφ ↦ A.eq_ofInjective_of_toBundleMap_eq _ _ _ _ φ hφ
 
 end IsSubalgebroid
 

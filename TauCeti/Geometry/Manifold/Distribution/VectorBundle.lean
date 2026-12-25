@@ -174,6 +174,9 @@ theorem hasLocalContMDiffSubbundleFrames (hD : IsContMDiffDistribution I n k D) 
 its total space being that of a subspace of the tangent bundle. Its trivializations are those of
 the `C^n` local frames of `D` (`TauCeti.HasLocalContMDiffSubbundleFrames.fiberBundle`). Use this
 definition as a local instance, which chooses a local frame at every point. -/
+-- Exposed so that `hD.fiberBundle` unfolds to `hD.hasLocalContMDiffSubbundleFrames.fiberBundle` in
+-- other modules: the wrappers over `HasLocalContMDiffSubbundleFrames` (`inclusionHom`,
+-- `mkSection`, `TauCeti.LieAlgebroid.ofDistribution`) only type-check through this unfolding.
 @[expose, instance_reducible]
 def fiberBundle (hD : IsContMDiffDistribution I n k D) :
     FiberBundle (Fin k → 𝕜) fun x ↦ D x :=
