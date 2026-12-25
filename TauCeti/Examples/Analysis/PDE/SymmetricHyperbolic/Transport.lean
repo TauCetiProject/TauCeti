@@ -17,6 +17,7 @@ import Mathlib.Algebra.Order.Star.Real
 Transport `∂ₜu + a ∂ₓu = 0` with constant speed `a` on the line, as the system
 `transportSystem a` (`A⁰ = 1`, `A¹ = a`, `B = 0`), with its coefficients as simp lemmas.
 
+* It is symmetric hyperbolic with constant `1` (`isSymmetricHyperbolic_transportSystem`).
 * Its speeds are exactly the `c ≥ |a|` (`isPropagationSpeed_transportSystem_iff`).
 * For `u₀` of class `C¹`, `u(t, x) = u₀(x − a t)` (`transportSolution`, built on
   `constantVelocityTransportSolution`) is a classical solution with zero source
@@ -47,6 +48,11 @@ noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
 @[simp] theorem transportSystem_B (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     (transportSystem a).B t x = 0 := by
   rw [transportSystem]
+
+/-- Transport with speed `a` is symmetric hyperbolic with constant `1`. -/
+theorem isSymmetricHyperbolic_transportSystem (a : ℝ) :
+    (transportSystem a).IsSymmetricHyperbolic 1 := by
+  simp [LinearSystem.isSymmetricHyperbolic_iff, isSymm_one.smul a]
 
 /-- The speeds of transport with speed `a` are exactly the numbers `c ≥ |a|`. -/
 theorem isPropagationSpeed_transportSystem_iff (a c : ℝ) :

@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Analysis.Calculus.TangentCone.Prod
-import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
@@ -17,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The energy identity for linear symmetric hyperbolic systems
@@ -29,7 +28,8 @@ quadratic forms `⟪A⁰u, u⟫` and `⟪Aʲu, u⟫` satisfy the pointwise ident
 
 where `L u` is the differential expression `LinearSystem.apply` and `⟪v, w⟫ = v ⬝ᵥ w`.
 
-* `LinearSystem.energyMatrix S t x` is the matrix `K`;
+* `LinearSystem.energyMatrix S t x` is the matrix `K`, jointly continuous when `A⁰`, `Aʲ` are
+  `C¹` and `B` is continuous (`LinearSystem.continuous_energyMatrix`);
 * `LinearSystem.energy_identity` is the identity at a point where `A⁰` is differentiable in
   `t`, `Aʲ` is differentiable in `x`, the unknown is differentiable in `t` and in `x`, and
   `A⁰`, `Aʲ` are symmetric;
@@ -78,6 +78,17 @@ theorem LinearSystem.energyMatrix_def (S : LinearSystem n N) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
     S.energyMatrix t x = matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x - (S.B t x)ᵀ := by
   rw [LinearSystem.energyMatrix]
+
+/-- The energy matrix is jointly continuous when `A⁰` and the `Aʲ` are jointly `C¹` and `B` is
+jointly continuous. -/
+theorem LinearSystem.continuous_energyMatrix (S : LinearSystem n N)
+    (hA0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
+    (hA : ∀ j, ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A j p.1 p.2))
+    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
+    Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.energyMatrix p.1 p.2 := by
+  simp only [LinearSystem.energyMatrix_def]
+  exact (((continuous_matDt hA0).add (continuous_finsetSum _ fun j _ ↦
+    continuous_matDx (hA j) j)).sub hB).sub hB.matrix_transpose
 
 /-- **The energy identity** at a point:
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪L u, u⟫`, where `L u = S.apply u` and
@@ -159,8 +170,7 @@ private noncomputable def energyDensityDeriv (S : LinearSystem n N)
 private theorem continuousOn_timeDeriv (hu : S.IsClassicalSolution F T u) (hT : 0 < T) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeDeriv u T p.1 p.2)
       (Icc 0 T ×ˢ univ) :=
-  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
-    le_rfl).clm_apply continuousOn_const
+  hu.continuousOn_fderivWithin_uncurry_apply hT (1, 0)
 
 private theorem hasDerivAt_timeDeriv (hu : S.IsClassicalSolution F T u) {t : ℝ}
     (ht : t ∈ Ioo 0 T) (x : EuclideanSpace ℝ (Fin n)) :
@@ -173,18 +183,13 @@ private theorem continuousOn_energyDensityDeriv (hu : S.IsClassicalSolution F T 
     (hA0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ energyDensityDeriv S u T p.1 p.2)
       (Icc 0 T ×ˢ univ) := by
-  have hdot : Continuous fun q : (Fin N → ℝ) × (Fin N → ℝ) ↦ q.1 ⬝ᵥ q.2 :=
-    continuous_fst.dotProduct continuous_snd
-  have hmv : Continuous fun q : Matrix (Fin N) (Fin N) ℝ × (Fin N → ℝ) ↦ q.1 *ᵥ q.2 :=
-    continuous_fst.matrix_mulVec continuous_snd
   have hv := continuousOn_timeDeriv hu hT
   have hw : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ u p.1 p.2) (Icc 0 T ×ˢ univ) :=
     hu.contDiffOn.continuousOn
   have hM := hA0.continuous.continuousOn (s := Icc 0 T ×ˢ univ)
   have hM' := (continuous_matDt hA0).continuousOn (s := Icc 0 T ×ˢ univ)
-  exact ((hdot.comp_continuousOn (hv.prodMk (hmv.comp_continuousOn (hM.prodMk hw)))).add
-    (hdot.comp_continuousOn (hw.prodMk (hmv.comp_continuousOn (hM'.prodMk hw))))).add
-    (hdot.comp_continuousOn (hw.prodMk (hmv.comp_continuousOn (hM.prodMk hv))))
+  exact ((hv.dotProduct (hM.matrix_mulVec hw)).add (hw.dotProduct (hM'.matrix_mulVec hw))).add
+    (hw.dotProduct (hM.matrix_mulVec hv))
 
 private theorem hasDerivAt_energyDensity (hu : S.IsClassicalSolution F T u) {t : ℝ}
     (ht : t ∈ Ioo 0 T)
@@ -257,13 +262,8 @@ theorem LinearSystem.continuousOn_integral_dotProduct_A0 (S : LinearSystem n N)
     (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
     (hR : ∀ t ∈ Icc 0 T, ∀ x, R < ‖x‖ → u t x = 0) :
     ContinuousOn (fun t ↦ ∫ x, u t x ⬝ᵥ (S.A0 t x *ᵥ u t x)) (Icc 0 T) := by
-  have hdot : Continuous fun q : (Fin N → ℝ) × (Fin N → ℝ) ↦ q.1 ⬝ᵥ q.2 :=
-    continuous_fst.dotProduct continuous_snd
-  have hmv : Continuous fun q : Matrix (Fin N) (Fin N) ℝ × (Fin N → ℝ) ↦ q.1 *ᵥ q.2 :=
-    continuous_fst.matrix_mulVec continuous_snd
   refine continuousOn_integral_of_compact_support (isCompact_closedBall 0 R)
-    (hdot.comp_continuousOn (hu.prodMk
-      (hmv.comp_continuousOn (hA0.continuousOn.prodMk hu)))) fun t x ht hx ↦ ?_
+    (hu.dotProduct (hA0.continuousOn.matrix_mulVec hu)) fun t x ht hx ↦ ?_
   simp [hR t ht x (by simpa using hx)]
 
 /-- **Derivative of the energy.** For a classical solution `u` on `[0, T]` vanishing outside the
