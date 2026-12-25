@@ -170,13 +170,29 @@ def policy : Policy (Fin 2) :=
   Policy.deterministic 0 (fun n h ↦ nextArm (h ⟨n, mem_Iic.2 le_rfl⟩))
     fun _ ↦ measurable_nextArm.comp (measurable_pi_apply _)
 
+/-- The policy plays arm `0` in round `0`. -/
+@[simp]
+theorem policy_first : policy.first = Measure.dirac 0 := by
+  rw [policy, Policy.deterministic_first]
+
+/-- In round `n + 1` the policy plays `nextArm` of the arm and reward of round `n`. -/
+@[simp]
+theorem policy_next (n : ℕ) :
+    policy.next n =
+      Kernel.deterministic (fun h : Iic n → Fin 2 × ℝ ↦ nextArm (h ⟨n, mem_Iic.2 le_rfl⟩))
+        (measurable_nextArm.comp (measurable_pi_apply _)) := by
+  rw [policy, Policy.deterministic_next]
+
+/-- The policy plays arm `0` in round `0` and the arm `nextArm (ω n)` in round `n + 1`. -/
+theorem playsIn_policy :
+    policy.PlaysIn fun t ω ↦ Nat.casesOn t {0} fun n ↦ {nextArm (ω n)} :=
+  Policy.deterministic_playsIn (fun _ ↦ rfl) fun n ω ↦ by simp
+
 /-- Almost surely the policy plays arm `0` in round `0` and the arm `nextArm (ω t)` in round
 `t + 1`. -/
 theorem ae_arm_policy :
     ∀ᵐ ω ∂banditLaw ν policy, (ω 0).1 = 0 ∧ ∀ t, (ω (t + 1)).1 = nextArm (ω t) := by
-  have h := ae_forall_mem_of_playsIn (fun _ ↦ rewardKernel ν) (π := policy)
-    (S := fun t ω ↦ Nat.casesOn t {0} fun n ↦ {nextArm (ω n)})
-    (Policy.deterministic_playsIn (fun _ ↦ rfl) fun n ω ↦ by simp)
+  have h := ae_forall_mem_of_playsIn (fun _ ↦ rewardKernel ν) playsIn_policy
   rw [banditLaw_def]
   filter_upwards [h] with ω hω
   exact ⟨hω 0, fun t ↦ hω (t + 1)⟩
