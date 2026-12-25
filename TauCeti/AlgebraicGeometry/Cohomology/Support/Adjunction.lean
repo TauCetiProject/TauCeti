@@ -403,6 +403,59 @@ lemma supportedDerivedι_app (N : DerivedCategory X.Modules) :
       (restrictToClosedDerivedAdjunction Z).counit.app N := by
   simp [supportedDerivedι]
 
+/-- On the class of a complex `K`, the natural map `RH_Z(K) ⟶ K` is induced by the termwise
+inclusion `H_Z(K) ⟶ K`: precomposed with the comparison `H_Z(K) ⟶ RH_Z(K)`, it is the image of
+that inclusion in `D(𝒪_X)`. -/
+@[reassoc]
+lemma supportedDerivedι_app_fac (K : CochainComplex X.Modules ℤ) :
+    (supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
+        ((HomotopyCategory.quotient _ _).obj K) ≫
+      (supportedDerivedι Z).app (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj K)) =
+      DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
+        ((NatTrans.mapHomologicalComplex (supportedSubsheafι Z) _).app K ≫
+          (Functor.mapHomologicalComplexIdIso _ _).hom.app K)) := by
+  have hπ (N : CochainComplex X.Modules ℤ) :
+      (restrictToClosedDerivedπ Z).app
+          (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj N)) ≫
+        (restrictToClosedFunctor Z).mapDerivedCategoryFactorsh.hom.app
+          ((HomotopyCategory.quotient _ _).obj N) =
+      DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
+        ((Functor.mapHomologicalComplexIdIso _ _).inv.app N ≫
+          (NatTrans.mapHomologicalComplex (restrictToClosedπ Z) _).app N)) := by
+    have h := (restrictToClosedDerivedπ Z).naturality
+      ((DerivedCategory.quotientCompQhIso X.Modules).hom.app N)
+    dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h
+    rw [Functor.mapDerivedCategoryFactorsh_hom_app, ← reassoc_of% h,
+      restrictToClosedDerivedπ_app_Q_obj]
+    have hid : (Functor.mapDerivedCategoryIdIso X.Modules).inv.app (DerivedCategory.Q.obj N) ≫
+        (𝟭 X.Modules).mapDerivedCategoryFactors.hom.app N =
+        DerivedCategory.Q.map ((Functor.mapHomologicalComplexIdIso X.Modules _).inv.app N) := by
+      rw [← Iso.app_inv, Iso.inv_comp_eq, Iso.app_hom, Functor.mapDerivedCategoryIdIso_hom_app,
+        Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
+      exact (Category.comp_id _).symm.trans (congrArg _ (DerivedCategory.Q.map_id _).symm)
+    simp only [Category.assoc, Iso.inv_hom_id_app_assoc, reassoc_of% hid]
+    rw [← Functor.map_comp_assoc]
+    have hL : ((restrictToClosedFunctor Z).mapHomotopyCategoryFactors (.up ℤ)).inv.app N =
+        𝟙 _ := rfl
+    simp [hL]
+  have h₁ := (restrictToClosedDerivedπ Z).naturality
+    ((supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
+      ((HomotopyCategory.quotient _ _).obj K))
+  dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h₁
+  rw [supportedDerivedι_app, reassoc_of% h₁, restrictToClosedDerivedAdjunction,
+    Adjunction.mapDerivedCategoryAdjunction_counit_fac_app]
+  refine ((reassoc_of% (hπ (((supportedSubsheafFunctor Z).mapHomologicalComplex _).obj K)))
+    _).trans ?_
+  rw [Adjunction.mapHomotopyCategory_counit_app, ← Functor.map_comp, ← Functor.map_comp]
+  congr 2
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+    Adjunction.mapHomologicalComplex_counit_app_f]
+  -- The components of `Functor.mapHomologicalComplexIdIso` are identities by definition.
+  exact (Category.id_comp _).trans
+    ((restrictToClosedπ_app_comp_restrictToClosedAdjunction_counit_app Z (K.X n)).trans
+      (Category.comp_id _).symm)
+
 /-- **`RH_Z` is right adjoint to the inclusion of the objects supported in `Z`.** For an object
 `E` of `D(𝒪_X)` whose restriction to the complement of `Z` is zero, morphisms `E ⟶ RH_Z(N)` are
 morphisms `E ⟶ N`, by composition with the natural map `RH_Z(N) ⟶ N`

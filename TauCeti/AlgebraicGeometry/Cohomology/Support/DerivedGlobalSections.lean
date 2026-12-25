@@ -132,4 +132,43 @@ lemma derivedSectionsWithSupportι_app (K : DerivedCategory X.Modules) :
         (derivedGlobalSections R X).map ((supportedDerivedι Z).app K) := by
   simp [derivedSectionsWithSupportι]
 
+/-- On the class of a complex `K`, the natural map `RΓ_Z(X, K) ⟶ RΓ(X, K)` is induced by the
+inclusion `Γ_Z(X, -) ⟶ Γ(X, -)`, applied termwise: precomposed with the comparison
+`Γ_Z(X, K) ⟶ RΓ_Z(X, K)`, it is that inclusion followed by the comparison `Γ(X, K) ⟶ RΓ(X, K)`. -/
+@[reassoc]
+lemma derivedSectionsWithSupportι_app_fac (K : CochainComplex X.Modules ℤ) :
+    (sectionsWithSupportBaseFunctor R Z).rightDerivedFunctorUnith.app
+        ((HomotopyCategory.quotient _ _).obj K) ≫
+      (derivedSectionsWithSupportι R Z).app (Qh.obj ((HomotopyCategory.quotient _ _).obj K)) =
+      Qh.map ((HomotopyCategory.quotient _ _).map
+          ((NatTrans.mapHomologicalComplex
+            (Functor.whiskerRight (supportedSubsheafι Z) (globalSectionsBaseFunctor R X)) _).app
+              K)) ≫
+        (globalSectionsBaseFunctor R X).rightDerivedFunctorUnith.app
+          ((HomotopyCategory.quotient _ _).obj K) := by
+  have h₁ := (supportedSubsheafFunctor Z).comp_rightDerivedFunctorCompIso_hom_app
+    (globalSectionsBaseFunctor R X)
+    (fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction (restrictToClosedAdjunction Z) I)
+    ((HomotopyCategory.quotient _ _).obj K)
+  rw [← Functor.rightDerivedFunctorCompIsoOfAdjunction_eq _ _ (restrictToClosedAdjunction Z)]
+    at h₁
+  have h₂ : (globalSectionsBaseFunctor R X).rightDerivedFunctorUnith.app
+        (((supportedSubsheafFunctor Z).mapHomotopyCategory (.up ℤ)).obj
+          ((HomotopyCategory.quotient _ _).obj K)) ≫
+      (derivedGlobalSections R X).map (Qh.map ((HomotopyCategory.quotient _ _).map
+        ((NatTrans.mapHomologicalComplex (supportedSubsheafι Z) _).app K ≫
+          (Functor.mapHomologicalComplexIdIso _ _).hom.app K))) =
+      Qh.map (((globalSectionsBaseFunctor R X).mapHomotopyCategory (.up ℤ)).map
+        ((HomotopyCategory.quotient _ _).map
+          ((NatTrans.mapHomologicalComplex (supportedSubsheafι Z) _).app K ≫
+            (Functor.mapHomologicalComplexIdIso _ _).hom.app K))) ≫
+        (globalSectionsBaseFunctor R X).rightDerivedFunctorUnith.app
+          ((HomotopyCategory.quotient _ _).obj K) :=
+    ((globalSectionsBaseFunctor R X).rightDerivedFunctorUnith.naturality _).symm
+  rw [derivedSectionsWithSupportι_app, derivedSectionsWithSupportIso_eq, reassoc_of% h₁,
+    ← Functor.map_comp, supportedDerivedι_app_fac, h₂, ← Functor.map_comp_assoc]
+  -- The comparison `Γ(H_Z(K)) ≅ (H_Z ⋙ Γ)(K)` and `Functor.mapHomologicalComplexIdIso` have
+  -- identity components, so what remains is the termwise inclusion by definition.
+  rfl
+
 end AlgebraicGeometry.Scheme.Modules
