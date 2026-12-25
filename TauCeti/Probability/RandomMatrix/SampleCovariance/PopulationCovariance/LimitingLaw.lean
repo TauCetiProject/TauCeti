@@ -14,13 +14,14 @@ import TauCeti.Analysis.Matrix.SampleCovariance.Rank
 import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Truncation
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein
-import TauCeti.Probability.RandomMatrix.PopulationCovariance.DeterministicEquivalent
+import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.DeterministicEquivalent
 import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
@@ -185,7 +186,7 @@ private lemma ae_tendsto_spectralMeasure_sampleCovariance_mul_of_norm_le {a : �
   have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t :=
     ae_nonneg_of_tendsto_spectralMeasure (.of_forall hT) hν
   refine ProbabilityMeasure.ae_tendsto_of_ae_tendsto_resolventTransform fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
+  have hz0 : z ≠ 0 := Complex.ne_zero_of_im_pos hz
   set m := resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) z with hm
   have hs := isSilversteinSolution_generalizedMarchenkoPastur hν₀ hy hz
   have hsz := hs.im_mul_nonneg hν₀
@@ -205,8 +206,8 @@ private lemma ae_tendsto_spectralMeasure_sampleCovariance_mul_of_norm_le {a : �
     refine ((tendsto_integral_inv_one_add_ofReal_mul_const hν hz hsz
       (.of_forall fun n ↦ (hT n).ae_mem_Ici_spectralMeasure)).const_mul (-z⁻¹)).congr
         fun n ↦ ?_
-    rw [← (hT n).normalizedTrace_resolventDeterministicEquivalent hz hsz, Fintype.card_fin]
-  filter_upwards [ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent
+    rw [← (hT n).inv_mul_trace_resolventDeterministicEquivalent hz hsz, Fintype.card_fin]
+  filter_upwards [ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent
     (B := fun _ ↦ 1) hx hindep hmean hvar (.of_forall hA) (.of_forall fun n ↦ l2_opNorm_one_le)
     hν hp hy hz hs] with ω hω
   refine (zero_add m ▸ hω.add hQ).congr fun n ↦ ?_

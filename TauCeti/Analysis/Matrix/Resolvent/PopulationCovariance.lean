@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.Resolvent.Companion
 public import TauCeti.Analysis.Matrix.SampleCovariance.SelfConsistency
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # The resolvent of a sample covariance matrix with a population covariance
@@ -42,7 +43,7 @@ deterministic, and independent of `yₖ`, while `s_Y` is random.
   error bound.
 * `Matrix.norm_trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_le`: the
   resulting quantitative deterministic equivalent.
-* `Matrix.PosSemidef.normalizedTrace_resolventDeterministicEquivalent`: the normalized trace of `Q`
+* `Matrix.PosSemidef.inv_mul_trace_resolventDeterministicEquivalent`: the normalized trace of `Q`
   as an integral against the spectral measure of `T`.
 * `Matrix.PosSemidef.norm_resolventDeterministicEquivalent_le`: `‖Q‖ ≤ 1 / Im z` for positive
   semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`.
@@ -80,8 +81,6 @@ theorem resolventDeterministicEquivalent_def (T : Matrix p p ℂ) (s z : ℂ) :
 
 variable {T : Matrix p p ℂ} {s s' z : ℂ}
 
-private lemma ne_zero_of_im_pos (hz : 0 < z.im) : z ≠ 0 := fun h ↦ by simp [h] at hz
-
 /-- The spectral form of `-z • (1 + s • T)` for a Hermitian matrix `T`. -/
 private lemma neg_smul_one_add_smul_eq (hT : T.IsHermitian) (s z : ℂ) :
     -z • (1 + s • T) = Unitary.conjStarAlgAut ℂ _ hT.eigenvectorUnitary
@@ -99,7 +98,7 @@ theorem PosSemidef.isUnit_neg_smul_one_add_smul (hT : T.PosSemidef) (hz : 0 < z.
   rw [neg_smul_one_add_smul_eq hT.isHermitian]
   refine IsUnit.map _ ((isUnit_iff_isUnit_det _).2 ?_)
   rw [det_diagonal, isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
-  exact fun j _ ↦ mul_ne_zero (neg_ne_zero.2 (ne_zero_of_im_pos hz))
+  exact fun j _ ↦ mul_ne_zero (neg_ne_zero.2 (Complex.ne_zero_of_im_pos hz))
     (Complex.one_add_ofReal_mul_ne_zero hz hs (hT.eigenvalues_nonneg j))
 
 /-- For positive semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`, the deterministic equivalent
@@ -115,7 +114,7 @@ private lemma PosSemidef.resolventDeterministicEquivalent_eq (hT : T.PosSemidef)
     hT.isHermitian.eigenvectorUnitary), ← diagonal_one]
   congr 2
   ext j
-  exact mul_inv_cancel₀ (mul_ne_zero (neg_ne_zero.2 (ne_zero_of_im_pos hz))
+  exact mul_inv_cancel₀ (mul_ne_zero (neg_ne_zero.2 (Complex.ne_zero_of_im_pos hz))
     (Complex.one_add_ofReal_mul_ne_zero hz hs (hT.eigenvalues_nonneg j)))
 
 /-- For positive semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`, the deterministic equivalent
@@ -126,13 +125,13 @@ theorem PosSemidef.norm_resolventDeterministicEquivalent_le (hT : T.PosSemidef) 
     ← Unitary.coe_star, CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul,
     l2_opNorm_diagonal]
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦ ?_
-  have hz0 := norm_pos_iff.2 (ne_zero_of_im_pos hz)
+  have hz0 := norm_pos_iff.2 (Complex.ne_zero_of_im_pos hz)
   rw [mul_inv, norm_mul, norm_inv, norm_neg, inv_mul_le_iff₀ hz0, ← div_eq_mul_inv]
   exact Complex.norm_inv_one_add_ofReal_mul_le hz hs (hT.eigenvalues_nonneg j)
 
 /-- The normalized trace of the deterministic equivalent `(-z • (1 + s • T))⁻¹` is `-z⁻¹` times the
 integral of `(1 + t s)⁻¹` against the empirical spectral measure of `T`. -/
-theorem PosSemidef.normalizedTrace_resolventDeterministicEquivalent [Nonempty p]
+theorem PosSemidef.inv_mul_trace_resolventDeterministicEquivalent [Nonempty p]
     (hT : T.PosSemidef) (hz : 0 < z.im) (hs : 0 ≤ (z * s).im) :
     (Fintype.card p : ℂ)⁻¹ * (resolventDeterministicEquivalent T s z).trace =
       -z⁻¹ * ∫ t, (1 + (t : ℂ) * s)⁻¹

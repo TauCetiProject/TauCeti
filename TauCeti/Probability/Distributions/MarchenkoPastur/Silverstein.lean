@@ -10,6 +10,7 @@ import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
@@ -279,7 +280,7 @@ theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure
       have hr : r = 0 := by simpa [hz.ne'] using him
       simp [hr, eq_sub_iff_add_eq] at h
     refine ⟨hm', ?_⟩
-    have hm0 : m ≠ 0 := fun h0 ↦ by simp [h0] at hm'
+    have hm0 : m ≠ 0 := Complex.ne_zero_of_im_pos hm'
     rw [integral_inv_one_add_eq hm'] at h
     apply mul_left_cancel₀ hm0
     linear_combination h + mul_inv_cancel₀ hm0
@@ -597,7 +598,7 @@ theorem isSilversteinSolution_marchenkoPasturCompanion (hz : 0 < z.im) :
   isSilversteinSolution_dirac_one_iff.2
     ⟨im_marchenkoPasturCompanion_pos hz,
       marchenkoPasturCompanion_quadratic_eq_zero_of_notMem_image_support
-        (Complex.notMem_image_ofReal_of_im_ne_zero hz.ne') fun h ↦ by simp [h] at hz⟩
+        (Complex.notMem_image_ofReal_of_im_ne_zero hz.ne') (Complex.ne_zero_of_im_pos hz)⟩
 
 /-- For `ν = δ₁` and `z` in the upper half-plane, the unique solution of Silverstein's equation is
 the companion transform `y m_{MP_y}(z) - (1 - y) z⁻¹` of the Marchenko–Pastur law. -/

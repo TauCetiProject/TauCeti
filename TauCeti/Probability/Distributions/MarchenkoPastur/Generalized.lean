@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.MarchenkoPastur.FreeMulConv
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -43,9 +44,10 @@ This compactness argument proves
   `[1 / k, k]`, which have finite second moment;
 * stability: approximate solutions for `νₙ → ν` and `yₙ → y` converge to the solution for `ν`, `y`.
 
-For the approximating laws the generalized Marchenko–Pastur law is the free multiplicative
-convolution `MP_y ⊠ ν`. The solutions satisfy `z s(z) → -1` along the imaginary axis, so these laws
-are tight, and their limit is the law of `ν`.
+For the compactly supported approximating laws `νₖ`, the generalized Marchenko–Pastur law is the
+free multiplicative convolution `MP_y ⊠ νₖ`. The solution `s` for `ν` satisfies `z s(z) → -1` along
+the imaginary axis, so the laws `MP_y ⊠ νₖ` are tight, and their limit is the generalized
+Marchenko–Pastur law of `ν`.
 
 ## Main definitions
 
@@ -404,7 +406,7 @@ theorem generalizedMarchenkoPastur_dirac_one (hy : y ≠ 0) :
 theorem generalizedMarchenkoPastur_dirac_zero (hy : y ≠ 0) :
     generalizedMarchenkoPastur y (Measure.dirac 0) = (Measure.dirac 0).toProbabilityMeasure := by
   refine (eq_generalizedMarchenkoPastur (by simp) hy fun z hz ↦ ?_).symm
-  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
+  have hz0 : z ≠ 0 := Complex.ne_zero_of_im_pos hz
   have h : (y : ℂ) * resolventTransform (Measure.dirac (0 : ℝ)) z - (1 - (y : ℝ)) * z⁻¹ =
       -z⁻¹ := by
     rw [resolventTransform_dirac, Complex.resolvent_real_eq_inv, ofReal_zero, zero_sub, inv_neg]

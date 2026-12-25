@@ -17,9 +17,9 @@ the quadratic form of an independent Hermitian resolvent concentrates about its 
 
 This estimate controls the replacement of quadratic forms by normalized traces in resolvent
 self-consistency arguments. The case of the columns of a sample covariance matrix is in
-`TauCeti.Probability.RandomMatrix.PopulationCovariance.Concentration`. The spectral parameter can
-be in either open half-plane; no independence of real and imaginary parts within a complex
-coordinate is assumed.
+`TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Concentration`. The
+spectral parameter can be in either open half-plane; no independence of real and imaginary parts
+within a complex coordinate is assumed.
 
 ## References
 

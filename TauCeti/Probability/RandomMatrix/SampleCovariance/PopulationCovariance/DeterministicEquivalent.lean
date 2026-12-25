@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Matrix.Resolvent.PopulationCovariance
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Generalized
 public import TauCeti.Probability.Moments.HansonWright
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Probability.Moments.BoundedApproximation
 import TauCeti.Probability.RandomMatrix.Frobenius
-import TauCeti.Probability.RandomMatrix.PopulationCovariance.Concentration
+import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Concentration
 
 /-!
 # Deterministic equivalents of sample covariance resolvents
@@ -38,10 +39,10 @@ entries by bounded ones gives it for all i.i.d. entries of finite variance.
 
 In the namespace `TauCeti.Probability`:
 
-* `ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF`: the
+* `ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF`: the
   deterministic equivalent for directionally sub-Gaussian entries with any coupling of the matrices
   of different sizes.
-* `ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent`: the deterministic
+* `ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent`: the deterministic
   equivalent for the corners of an i.i.d. array of finite variance.
 
 ## References
@@ -134,10 +135,10 @@ private lemma silverstein_error_eq {m n : ℕ} [NeZero m] (hn : n ≠ 0)
         (((m : ℝ≥0) / n : ℝ≥0) - 1 - z * companionTransform Y z) =
       z * ((n : ℂ)⁻¹ * (1 * ((sampleCovariance Y - z • 1)⁻¹ -
         resolventDeterministicEquivalent T (companionTransform Y z) z)).trace) := by
-  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
+  have hz0 : z ≠ 0 := Complex.ne_zero_of_im_pos hz
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne m)
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have h := hT.normalizedTrace_resolventDeterministicEquivalent hz
+  have h := hT.inv_mul_trace_resolventDeterministicEquivalent hz
     (im_mul_companionTransform_nonneg Y hz)
   have hs := companionTransform_def Y z
   simp only [Fintype.card_fin] at h hs
@@ -212,7 +213,7 @@ that the spectral measures of the population covariances `Tₙ = Aₙ Aₙᴴ` t
 let `s` be the solution of Silverstein's equation for `ν`, `y` and `z`. Then almost surely
 `p⁻¹ tr (Bₙ (Rₙ - (-z • (1 + s • Tₙ))⁻¹)) → 0`, where `Rₙ` is the resolvent at `z` of the sample
 covariance of `Aₙ Xₙ`. The matrices of different sizes may have any coupling. -/
-theorem ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF
+theorem ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF
     {X : (n : ℕ) → Ω → Matrix (Fin (p n)) (Fin n) ℂ} {K : ℝ≥0}
     (hind : ∀ n, iIndepFun (fun ij : Fin (p n) × Fin n ↦ fun ω ↦ X n ω ij.1 ij.2) P)
     (hX : ∀ n i j (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X n ω i j).re) (‖u‖₊ ^ 2 * K) P)
@@ -264,7 +265,7 @@ section FiniteVariance
 
 /-- Changing the data `X` into `X'` changes the normalized traces `m⁻¹ tr (B R)` of the resolvents
 for `A X` by at most a constant times the root mean square of the entries of `X - X'`. -/
-private lemma norm_normalizedTrace_mul_sub_le {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
+private lemma norm_inv_mul_trace_mul_sub_le {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     {A B : Matrix (Fin m) (Fin m) ℂ} (X X' : Matrix (Fin m) (Fin n) ℂ) {a b c : ℝ} (hA : ‖A‖ ≤ a)
     (hB : ‖B‖ ≤ b) (hz : z.im ≠ 0) (hc : ∑ i, ∑ j, ‖X i j - X' i j‖ ^ 2 ≤ c * (m * n)) :
     ‖(m : ℂ)⁻¹ * (B * ((sampleCovariance (A * X) - z • 1)⁻¹ -
@@ -322,7 +323,7 @@ private lemma ae_eventually_sum_sum_norm_sq_sub_le (hx : ∀ ij, HasLaw (x ij) �
 
 /-- The deterministic equivalent for the array `f(x)`, where `f` is bounded, `f(x)` is centered and
 has unit second moment. -/
-private lemma ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent_of_bounded_comp
+private lemma ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent_of_bounded_comp
     (hx : ∀ ij, HasLaw (x ij) μ P) (hindep : iIndepFun x P) {f : ℂ → ℂ} (hf : Measurable f) {C : ℝ}
     (hC : ∀ w, ‖f w‖ ≤ C) (hmean : ∫ w, f w ∂μ = 0) (hvar : ∫ w, ‖f w‖ ^ 2 ∂μ = 1)
     (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a) (hB : ∀ᶠ n in atTop, ‖B n‖ ≤ b)
@@ -334,7 +335,7 @@ private lemma ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalen
       Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ f (x (i, j) ω)) - z • 1)⁻¹ -
         resolventDeterministicEquivalent (A n * (A n)ᴴ) s z)).trace) atTop (𝓝 0) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  exact ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF
+  exact ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent_of_hasSubgaussianMGF
     (X := fun n ω ↦ Matrix.of fun (i : Fin (p n)) (l : Fin n) ↦ f (x (i, l) ω))
     (K := C.toNNReal ^ 2)
     (fun n ↦ (hindep.comp (fun _ ↦ f) fun _ ↦ hf).precomp
@@ -354,7 +355,7 @@ equation for `ν`, `y` and `z`. Then almost surely `p⁻¹ tr (Bₙ (Rₙ - (-z 
 where `Rₙ` is the resolvent at `z` of the sample covariance of `Aₙ Xₙ`. The entries need no
 regularity beyond the second moment; real entries are the case where the common law is carried by
 the real line. -/
-theorem ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent
+theorem ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent
     (hx : ∀ ij, HasLaw (x ij) μ P) (hindep : iIndepFun x P) (hmean : ∫ w, w ∂μ = 0)
     (hvar : ∫ w, ‖w‖ ^ 2 ∂μ = 1) (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a) (hB : ∀ᶠ n in atTop, ‖B n‖ ≤ b)
     (hν : Tendsto (fun n ↦ (A n * (A n)ᴴ).spectralMeasure
@@ -377,7 +378,7 @@ theorem ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent
   have hsub (j : ℕ) := ae_eventually_sum_sum_norm_sq_sub_le hx hindep h2 (hf (k j)).1 (hC j) hp hy
     (hk j)
   have hbdd (j : ℕ) :=
-    ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent_of_bounded_comp hx
+    ae_tendsto_inv_mul_trace_mul_sub_resolventDeterministicEquivalent_of_bounded_comp hx
     hindep (hf (k j)).1 (hC j) (hf (k j)).2.2.1 (hf (k j)).2.2.2 hA hB hν hp hy hz hs
   filter_upwards [ae_all_iff.2 hsub, ae_all_iff.2 hbdd] with ω h₁ h₂
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
@@ -392,7 +393,7 @@ theorem ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent
   filter_upwards [h₁ j, Metric.tendsto_nhds.1 (h₂ j) (ε / 2) (half_pos hε), hA, hB,
     eventually_gt_atTop 0] with n hn₁ hn₂ hAn hBn hn
   rw [dist_zero_right] at hn₂ ⊢
-  have h := norm_normalizedTrace_mul_sub_le (NeZero.ne (p n)) hn.ne'
+  have h := norm_inv_mul_trace_mul_sub_le (NeZero.ne (p n)) hn.ne'
     (Matrix.of fun (i : Fin (p n)) (l : Fin n) ↦ x (i, l) ω)
     (Matrix.of fun (i : Fin (p n)) (l : Fin n) ↦ f (k j) (x (i, l) ω)) hAn hBn hz.ne' hn₁
   refine lt_of_eq_of_lt (congrArg norm ?_) ((norm_add_le _ _).trans_lt

@@ -11,8 +11,8 @@ public import TauCeti.Probability.RandomMatrix.SampleCovariance.ZeroMass
 import TauCeti.Analysis.Matrix.SampleCovariance.SelfConsistency
 import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.RandomMatrix.PopulationCovariance.Concentration
-import TauCeti.Probability.RandomMatrix.PopulationCovariance.LimitingLaw
+import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Concentration
+import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.LimitingLaw
 import TauCeti.Probability.RandomMatrix.SampleCovariance.ExpectedSpectralMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProductMeasure

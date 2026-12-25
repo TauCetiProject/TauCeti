@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
 # Truncating the singular values of a matrix
@@ -47,29 +48,6 @@ private lemma ite_sqrt_div_mul_mul {τ : ℝ} (hτ : 0 ≤ τ) (t : ℝ) :
     rw [mul_right_comm, Real.mul_self_sqrt (by positivity), div_mul_cancel₀ _ ht.ne',
       min_eq_right (not_le.1 h).le]
 
-/-- Multiplying `A` on the left by a real function of `A Aᴴ`, written in the eigenbasis of `A Aᴴ`,
-changes the eigenvalues `t` of `A Aᴴ` into `g(t) t g(t)`. -/
-private lemma conjStarAlgAut_diagonal_mul_mul_conjTranspose (A : Matrix n m 𝕜) (g : ℝ → ℝ) :
-    let hT := isHermitian_mul_conjTranspose_self A
-    let φ := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) hT.eigenvectorUnitary
-    let G := φ (diagonal fun i ↦ (g (hT.eigenvalues i) : 𝕜))
-    (G * A) * (G * A)ᴴ = φ (diagonal fun i ↦
-      ((g (hT.eigenvalues i) * hT.eigenvalues i * g (hT.eigenvalues i) : ℝ) : 𝕜)) := by
-  intro hT φ G
-  have hφ : φ (diagonal fun i ↦ (hT.eigenvalues i : 𝕜)) = A * Aᴴ := hT.spectral_theorem.symm
-  have hstar : Gᴴ = G := by
-    rw [← star_eq_conjTranspose, ← map_star, star_eq_conjTranspose, diagonal_conjTranspose]
-    congr 2
-    ext i
-    simp
-  calc (G * A) * (G * A)ᴴ = G * (A * Aᴴ) * G := by
-        rw [conjTranspose_mul, hstar]
-        simp only [Matrix.mul_assoc]
-    _ = G * φ (diagonal fun i ↦ (hT.eigenvalues i : 𝕜)) * G := by rw [hφ]
-    _ = _ := by
-      rw [← map_mul, ← map_mul, diagonal_mul_diagonal, diagonal_mul_diagonal]
-      simp only [RCLike.ofReal_mul]
-
 /-- **Truncation of the singular values.** For a rectangular matrix `A` and `τ ≥ 0` there is a
 matrix `A'` with `‖A'‖² ≤ τ` such that the spectral measure of `A' A'ᴴ` is the image of that of
 `A Aᴴ` under `t ↦ min t τ`, and such that the rank of `A - A'` is at most the number of eigenvalues
@@ -82,24 +60,27 @@ theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min [DecidableEq m] [Nonemp
       ((A - A').rank : ℝ) ≤ Fintype.card n * ((A * Aᴴ).spectralMeasure
         (isHermitian_mul_conjTranspose_self A) : Measure ℝ).real (Set.Ioi τ) := by
   have hT : (A * Aᴴ).PosSemidef := posSemidef_self_mul_conjTranspose A
+  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ (A * Aᴴ)) :=
+    (A * Aᴴ).finite_real_spectrum.continuousOn f
+  have hsa : IsSelfAdjoint (A * Aᴴ) := hT.isHermitian.isSelfAdjoint
   set e := hT.isHermitian.eigenvalues
-  let φ := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) hT.isHermitian.eigenvectorUnitary
-  -- The matrix `G` with the eigenvalues `g(t)` in the eigenbasis of `A Aᴴ`.
+  -- Multiply `A` by the function `g` of `A Aᴴ`, for which `g(t) t g(t) = min t τ`.
   let g (t : ℝ) : ℝ := if t ≤ τ then 1 else √(τ / t)
-  let G := φ (diagonal fun i ↦ (g (e i) : 𝕜))
-  have hG : (G * A) * (G * A)ᴴ = φ (diagonal fun i ↦ ((min (e i) τ : ℝ) : 𝕜)) := by
-    refine (conjStarAlgAut_diagonal_mul_mul_conjTranspose A g).trans ?_
-    simp only [g, ite_sqrt_div_mul_mul hτ, φ, e]
-  refine ⟨G * A, ?_, ?_, ?_⟩
-  · rw [sq, ← l2_opNorm_mul_conjTranspose_self, hG, Unitary.conjStarAlgAut_apply,
-      ← Unitary.coe_star, CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul]
-    refine l2_opNorm_diagonal_le hτ fun i ↦ ?_
-    rw [RCLike.norm_ofReal, abs_of_nonneg (le_min (hT.eigenvalues_nonneg i) hτ)]
+  have hG : (cfc g (A * Aᴴ) * A) * (cfc g (A * Aᴴ) * A)ᴴ = cfc (fun t ↦ min t τ) (A * Aᴴ) := by
+    have hstar : (cfc g (A * Aᴴ))ᴴ = cfc g (A * Aᴴ) := IsSelfAdjoint.cfc.isHermitian.eq
+    rw [conjTranspose_mul, hstar, ← Matrix.mul_assoc, Matrix.mul_assoc _ A, hT.isHermitian.cfc_mul,
+      ← cfc_mul _ _ _ (hc _) (hc _)]
+    simp only [g, ite_sqrt_div_mul_mul hτ]
+  refine ⟨cfc g (A * Aᴴ) * A, ?_, ?_, ?_⟩
+  · rw [sq, ← l2_opNorm_mul_conjTranspose_self, hG]
+    let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
+    refine norm_cfc_le hτ fun t ht ↦ ?_
+    obtain ⟨i, rfl⟩ := hT.isHermitian.spectrum_real_eq_range_eigenvalues ▸ ht
+    rw [Real.norm_of_nonneg (le_min (hT.eigenvalues_nonneg i) hτ)]
     exact min_le_right _ _
-  · have hchar : (G * A * (G * A)ᴴ).charpoly =
+  · have hchar : (cfc g (A * Aᴴ) * A * (cfc g (A * Aᴴ) * A)ᴴ).charpoly =
         (diagonal fun i ↦ ((min (e i) τ : ℝ) : 𝕜)).charpoly := by
-      rw [hG, Unitary.conjStarAlgAut_apply, charpoly_mul_comm, ← Matrix.mul_assoc]
-      simp
+      rw [hG, hT.isHermitian.charpoly_cfc_eq, charpoly_diagonal]
     rw [spectralMeasure_eq_of_charpoly_eq _ (isHermitian_diagonal_of_self_adjoint _
       (by ext i; simp)) hchar, spectralMeasure_diagonal, spectralMeasure_def,
       map_empiricalMeasureOfFintype (by fun_prop)]
@@ -110,19 +91,19 @@ theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min [DecidableEq m] [Nonemp
         Fintype.card_subtype]
       exact congrArg _ (Finset.card_equiv (Fintype.equivOfCardEq (Fintype.card_fin _))
         (by simp [e, IsHermitian.eigenvalues]))
-    rw [hcard]
-    have hdiff : A - G * A = φ (diagonal fun i ↦ (1 - g (e i) : 𝕜)) * A := by
-      have h1 : (diagonal fun i ↦ (1 - g (e i) : 𝕜)) = 1 - diagonal fun i ↦ (g (e i) : 𝕜) := by
-        rw [← diagonal_one, diagonal_sub]
-      rw [h1, map_sub, map_one, Matrix.sub_mul, Matrix.one_mul]
-    have hrank : (A - G * A).rank ≤ Fintype.card {i // (1 - g (e i) : 𝕜) ≠ 0} := by
+    have hdiff : A - cfc g (A * Aᴴ) * A = cfc (fun t ↦ 1 - g t) (A * Aᴴ) * A := by
+      rw [cfc_sub _ _ _ (hc _) (hc _), cfc_const_one ℝ _ hsa, Matrix.sub_mul, Matrix.one_mul]
+    -- The rank of a function of `A Aᴴ` is the number of eigenvalues at which it is nonzero.
+    have hrank : (A - cfc g (A * Aᴴ) * A).rank ≤
+        Fintype.card {i // ((1 - g (e i) : ℝ) : 𝕜) ≠ 0} := by
       classical
-      rw [hdiff, ← rank_diagonal, Unitary.conjStarAlgAut_apply]
-      exact (rank_mul_le_left _ _).trans ((rank_mul_le_left _ _).trans (rank_mul_le_right _ _))
-    -- For `e i ≤ τ` the factor `g (e i)` is one.
+      rw [hdiff, hT.isHermitian.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply]
+      exact (rank_mul_le_left _ _).trans ((rank_mul_le_left _ _).trans
+        ((rank_mul_le_right _ _).trans_eq (rank_diagonal _)))
+    rw [hcard]
+    -- For an eigenvalue at most `τ` the factor `g` is one.
     refine Nat.cast_le.2 (hrank.trans (Fintype.card_subtype_mono _ _ fun i hi ↦ ?_))
     by_contra h
-    have hle : e i ≤ τ := not_lt.1 h
-    exact hi (by simp [g, hle])
+    exact hi (by simp [g, not_lt.1 h])
 
 end Matrix

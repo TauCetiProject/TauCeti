@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Analysis.Matrix.Resolvent.SampleCovariance
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Companion covariance resolvents
@@ -226,7 +227,7 @@ theorem im_mul_companionTransform_nonneg (Y : Matrix p n ℂ) {z : ℂ} (hz : 0 
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [companionTransform_def]
   have hS := posSemidef_sampleCovariance Y
-  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
+  have hz0 : z ≠ 0 := Complex.ne_zero_of_im_pos hz
   have h : z * companionTransform Y z = (((Fintype.card n : ℝ)⁻¹ : ℝ) : ℂ) *
       (∑ j, z * ((hS.isHermitian.eigenvalues j : ℂ) - z)⁻¹ -
         ((Fintype.card n - Fintype.card p : ℝ) : ℂ)) := by
