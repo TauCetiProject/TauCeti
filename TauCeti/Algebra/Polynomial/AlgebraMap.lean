@@ -33,6 +33,9 @@ splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
 and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
 (`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
 polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
+A polynomial congruent to `C t` modulo `(X - C a) ^ N` evaluates at `x` to an element
+that acts by the scalar `t` on a right factor killed by `(x - algebraMap R B a) ^ N`
+(`Polynomial.aeval_mul_eq_of_sub_pow_mul_eq_zero`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a

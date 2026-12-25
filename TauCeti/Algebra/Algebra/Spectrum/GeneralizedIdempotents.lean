@@ -12,11 +12,14 @@ import TauCeti.Algebra.Polynomial.AlgebraMap
 /-!
 # Polynomial recovery of generalized weight idempotents
 
-Suppose each member of a family of right factors is killed by a power of a corresponding
-linear polynomial in an element of an algebra. When a chosen root differs from each other root
-by a unit, coprime ideals give polynomials acting as the identity on the factors of one weight
-and as zero on the others. Applying this in each coordinate recovers the joint weight factors
-when they sum to one. The algebra may be noncommutative.
+Suppose each right factor is killed in each coordinate by the corresponding shifted power.
+Given a selector polynomial in each coordinate, congruent to one modulo the chosen weight's
+power and to zero modulo the other powers, the product of their evaluations recovers the
+chosen joint weight factor when the factors sum to one. The algebra may be noncommutative.
+
+When each other root differs from the chosen root by a unit,
+`Polynomial.exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd` in
+`TauCeti.Algebra.Polynomial.RingDivision` supplies the coordinate selectors.
 
 This is the polynomial projection argument used for cyclotomic Hecke weight spaces in
 Brundan and Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda algebras*,
