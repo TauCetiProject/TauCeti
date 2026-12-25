@@ -169,7 +169,7 @@ theorem exists_memLp_iteratedFDeriv_and_semiclassicalSobolevNorm_sub_le (k : ℕ
     have hmemb (j : Fin 4) : MemLp (iteratedFDeriv ℝ i fun z ↦ b.coord j ((⇑y - ⇑x) z)) 2 volume :=
       (hb j).2 ▸ (hcoord j).1
     refine ⟨b.memLp_iteratedFDeriv_of_memLp_coord hgi hmemb,
-      (b.lpNorm_iteratedFDeriv_le_sum hgi hmemb one_le_two).trans ?_⟩
+      (b.lpNorm_iteratedFDeriv_le_sum hgi one_le_two).trans ?_⟩
     calc ∑ j, ‖b j‖ * lpNorm (iteratedFDeriv ℝ i fun z ↦ b.coord j ((⇑y - ⇑x) z)) 2 volume
         ≤ ∑ _j : Fin 4, ‖S‖ * ‖F‖ := Finset.sum_le_sum fun j _ ↦ by
           rw [(hb j).1, one_mul, (hb j).2]
