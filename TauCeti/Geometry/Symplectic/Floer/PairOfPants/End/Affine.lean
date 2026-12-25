@@ -24,8 +24,10 @@ the asymptotic analysis of their ends.
 
 * `TauCeti.Floer.endRegion q T` is the part `s > T` of the end of the puncture `q`, in real
   coordinates: the points off the centre of `q` whose positive longitudinal coordinate exceeds `T`
-  (`TauCeti.Floer.mem_endRegion`). It is open (`TauCeti.Floer.isOpen_endRegion`) and contains the
-  part `s > T` of the positive end chart (`TauCeti.Floer.positiveEndChart_mem_endRegion`).
+  (`TauCeti.Floer.mem_endRegion`), which for `T ≥ 0` are all the points beyond the height `T`
+  (`TauCeti.Floer.mem_endRegion_of_lt_fst_positiveEndCoord`). It is open
+  (`TauCeti.Floer.isOpen_endRegion`) and contains the part `s > T` of the positive end chart
+  (`TauCeti.Floer.positiveEndChart_mem_endRegion`).
 * Read through `A⁻¹`, the part `s > T` of the end of `q` moved by `A(w) = c + a w` lies off the
   moved centre `c + a c_q` (`TauCeti.Floer.equivRealProdCLM_symm_ne_add_mul_endCenter`) and is
   covered by the moved end chart `A ∘ φ'_q`
@@ -100,6 +102,13 @@ theorem isOpen_endRegion (q : Puncture) (T : ℝ) : IsOpen (endRegion q T) :=
     obtain ⟨hc, hT⟩ := mem_endRegion.1 hz
     exact (equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hc).and
       (continuousAt_const.eventually_lt (continuousAt_fst_positiveEndCoord q hc) hT)
+
+/-- Beyond a nonnegative height `T` of the end `q`, every point lies in the part `s > T` of that
+end: a positive height keeps it off the centre. -/
+theorem mem_endRegion_of_lt_fst_positiveEndCoord {q : Puncture} {T : ℝ} (hT : 0 ≤ T)
+    {z : ℝ × ℝ} (hz : T < (positiveEndCoord q z).1) : z ∈ endRegion q T :=
+  mem_endRegion.2 ⟨q.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (by rw [← fst_positiveEndCoord]; exact hT.trans_lt hz), hz⟩
 
 /-- The positive end chart of `q` sends the part `s > T` of the half-plane into the part `s > T`
 of the end of `q`. -/

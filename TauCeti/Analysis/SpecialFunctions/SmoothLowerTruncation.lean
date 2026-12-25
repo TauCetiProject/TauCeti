@@ -27,6 +27,8 @@ them.
   the threshold between `a` and `b`.
 * `TauCeti.smoothLowerTruncation_lt_iff`, `TauCeti.smoothLowerTruncation_eq_iff`: above `b` its
   sublevel sets and levels are those of the identity.
+* `TauCeti.exists_contDiff_clamp`: a smooth function which is the identity on `[b, c]`, constant
+  on `[d, ∞)` and greater than `a`, for `a < b < c < d`.
 -/
 
 public section
@@ -154,5 +156,26 @@ theorem smoothLowerTruncation_eq_iff {a b c s : ℝ} (hab : a < b) (hc : b ≤ c
   · rw [smoothLowerTruncation_of_right_le hab hs]
   · exact ⟨fun h ↦ absurd h ((smoothLowerTruncation_lt_of_lt hab hs).trans_le hc).ne,
       fun h ↦ absurd h (hs.trans_le hc).ne⟩
+
+/-- **A smooth clamp.** For `a < b < c < d` there is a smooth function which is the identity on
+`[b, c]`, the constant `d` on `[d, ∞)` and greater than `a` everywhere: two smooth lower
+truncations, one from below between `a` and `b` and one from above at `d`. -/
+theorem exists_contDiff_clamp {a b c d : ℝ} (hab : a < b) (hbc : b < c) (hcd : c < d) {n : ℕ∞} :
+    ∃ p : ℝ → ℝ, ContDiff ℝ n p ∧ (∀ s, a < p s) ∧ (∀ s ∈ Icc b c, p s = s) ∧
+      ∀ s, d ≤ s → p s = d := by
+  obtain ⟨a', haa', ha'b⟩ := exists_between hab
+  refine ⟨fun s ↦ smoothLowerTruncation d c (smoothLowerTruncation a' b s),
+    (contDiff_smoothLowerTruncation _ _).comp (contDiff_smoothLowerTruncation _ _), fun s ↦ ?_,
+    fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · exact haa'.trans_le ((le_min (ha'b.trans (hbc.trans hcd)).le
+      (le_smoothLowerTruncation ha'b.le s)).trans (smoothLowerTruncation_mem_uIcc d c _).1)
+  · dsimp only
+    rw [smoothLowerTruncation_of_right_le ha'b hs.1, smoothLowerTruncation_of_one_le_div]
+    rw [one_le_div_of_neg (by linarith)]
+    linarith [hs.2]
+  · dsimp only
+    rw [smoothLowerTruncation_of_right_le ha'b ((hbc.trans hcd).le.trans hs),
+      smoothLowerTruncation_of_div_nonpos]
+    exact div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
 
 end TauCeti
