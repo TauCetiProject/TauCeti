@@ -45,18 +45,21 @@ theorem Antitone.prod_univ_eq_prod_image {r : ℕ} {d : Fin r → α} (hd : Anti
     simp only [le_iff_lt_or_eq, eq_comm]
   have h := hd.sortedGE_ofFn.prod_countP_sub_eq_prod_count fun a t ↦ F a (#{i | a ≤ d i} - t)
   rw [← (finCongr (List.length_ofFn (f := d))).symm.prod_comp] at h
-  calc ∏ k, F (d k) k = _ := prod_congr rfl fun k _ ↦ ?_
-    _ = _ := h
-    _ = _ := ?_
-  · have hk : (k : ℕ) < #{i | d k ≤ d i} :=
-      (Fin.lt_card_filter_univ_iff_apply_of_imp _ fun i j hij hi ↦ hi.trans (hd hij)).2 le_rfl
-    simp only [finCongr_symm, finCongr_apply, Fin.getElem_fin, Fin.val_cast, List.getElem_ofFn,
-      Fin.eta, List.countP_ofFn, decide_eq_true_eq]
-    rw [Nat.sub_sub_self hk.le]
-  · refine prod_congr (by ext; simp) fun a _ ↦ ?_
-    rw [List.count_ofFn, ← prod_range_reflect]
-    refine prod_congr rfl fun j hj ↦ ?_
-    rw [mem_range] at hj
-    rw [hle]
-    congr 1
-    omega
+  simp only [finCongr_symm, finCongr_apply, Fin.getElem_fin, Fin.val_cast, List.getElem_ofFn,
+    Fin.eta, List.countP_ofFn, decide_eq_true_eq, List.count_ofFn] at h
+  calc ∏ k, F (d k) k
+      = ∏ k, F (d k) (#{i | d k ≤ d i} - (#{i | d k ≤ d i} - k)) := by
+        refine prod_congr rfl fun k _ ↦ ?_
+        have hk : (k : ℕ) < #{i | d k ≤ d i} :=
+          (Fin.lt_card_filter_univ_iff_apply_of_imp _ fun i j hij hi ↦ hi.trans (hd hij)).2 le_rfl
+        rw [Nat.sub_sub_self hk.le]
+    _ = ∏ a ∈ (List.ofFn d).toFinset, ∏ j ∈ range #{i | d i = a},
+          F a (#{i | a ≤ d i} - (j + 1)) := h
+    _ = ∏ a ∈ univ.image d, ∏ j ∈ range #{i | d i = a}, F a (#{i | a < d i} + j) := by
+        refine prod_congr (by ext; simp) fun a _ ↦ ?_
+        rw [← prod_range_reflect]
+        refine prod_congr rfl fun j hj ↦ ?_
+        rw [mem_range] at hj
+        rw [hle]
+        congr 1
+        omega

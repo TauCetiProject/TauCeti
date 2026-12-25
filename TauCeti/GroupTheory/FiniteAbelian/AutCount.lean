@@ -95,11 +95,17 @@ theorem natCard_injective_pi_zmod [Finite X] (hp : p.Prime) {r : ℕ} (e : Fin r
   have := Fact.mk hp
   have hlin : Nat.card {f : (∀ i, ZMod (p ^ e i)) →+ X // Injective f} =
       Nat.card {φ : (∀ i, ZMod (p ^ e i)) →ₗ[ℤ] X // Injective φ} :=
-    Nat.card_congr ((addMonoidHomLequivInt ℤ).toEquiv.subtypeEquiv fun _ ↦ Iff.rfl)
+    Nat.card_congr ((addMonoidHomLequivInt ℤ).toEquiv.subtypeEquiv fun f ↦ by
+      rw [LinearEquiv.coe_toEquiv, addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap])
+  -- By definition, `AddSubgroup.torsionBy` is the additive subgroup of `Submodule.torsionBy`.
+  have htors (n : ℕ) : Nat.card (AddSubgroup.torsionBy X (p ^ n : ℕ)) =
+      Nat.card (Submodule.torsionBy ℤ X ((p : ℤ) ^ n)) := by
+    rw [Nat.cast_pow]
+    exact Nat.card_congr (.refl _)
   rw [hlin, (piZModPowEquiv p e).toIntLinearEquiv.natCard_injective_congr (.refl ℤ X),
     natCard_injective_pi_quotient_span_singleton_pow_of_antitone
       (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hp.ne_zero)) e he]
-  simp [he0, Int.card_ideal_quot]
+  simp only [htors, ne_eq, he0, not_false_eq_true, filter_true, Int.card_ideal_quot]
 
 namespace FinAbPGroupClass
 

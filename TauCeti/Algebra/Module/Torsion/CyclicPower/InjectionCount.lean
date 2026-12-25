@@ -58,6 +58,12 @@ and the number of choices of `x` does not depend on `g`. In the opposite order i
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Theorem 1.10.7 and its proof.
 * C. J. Hillar, D. L. Rhea, *Automorphisms of finite abelian groups*, Amer. Math. Monthly 114
   (2007), Theorem 4.1, for the case `R = ℤ`.
+* C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0), directory
+  `EnumerativeCombinatorics/FiniteFieldMatrix`: an earlier formalization of the count of
+  injective linear maps over a principal ideal domain, by the same route of placing the summands in
+  order of decreasing exponent, is `EnumerativeCombinatorics.card_injective_pi` in
+  `InjectiveLinearMapCount.lean`.
 -/
 
 public section

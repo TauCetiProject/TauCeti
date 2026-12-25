@@ -43,6 +43,12 @@ where `(q; q)_m = (1 - q) (1 - q ^ 2) ⋯ (1 - q ^ m)`. For example `e = (2, 1)`
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Chapter II, (1.6).
 * C. J. Hillar, D. L. Rhea, *Automorphisms of finite abelian groups*, Amer. Math. Monthly 114
   (2007), Theorem 4.1, for the case `R = ℤ`.
+* C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0), directory
+  `EnumerativeCombinatorics/FiniteFieldMatrix`: earlier formalizations of the two forms of
+  the count for `R = K[X]` are `EnumerativeCombinatorics.centralizerCount_eq_prod` and
+  `EnumerativeCombinatorics.inv_centralizerCount_eq` in `CentralizerCount.lean`, deduced as here
+  from a count of injective linear maps, in `InjectiveLinearMapCount.lean`.
 -/
 
 public section
@@ -116,17 +122,21 @@ theorem natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_mul_prod_qPoch
         Q ^ (∑ i, min (k + 1) (e i) - (j + 1))) : ℕ) : K) =
       (Q : K) ^ (#{i | e i = k + 1} * ∑ i, min (k + 1) (e i)) *
         qPochhammer (Q : K)⁻¹ (Q : K)⁻¹ #{i | e i = k + 1} := by
-    rw [mul_comm #_, pow_mul, qPochhammer_self, ← card_range #{i | e i = k + 1}, ← prod_const,
-      card_range, ← prod_mul_distrib, Nat.cast_prod]
-    refine prod_congr rfl fun j hj ↦ ?_
-    have hle : j + 1 ≤ ∑ i, min (k + 1) (e i) := by
-      have hsum := sum_min_add_one univ e k
-      have hsub : #{i | e i = k + 1} ≤ #{i | k < e i} :=
-        card_le_card (monotone_filter_right _ fun i _ hi ↦ by omega)
-      rw [mem_range] at hj
-      omega
-    rw [Nat.cast_sub (Nat.pow_le_pow_right hQ (Nat.sub_le _ _)), Nat.cast_pow, Nat.cast_pow,
-      mul_sub, mul_one, inv_pow, ← div_eq_mul_inv, pow_sub₀ _ hK hle, div_eq_mul_inv]
+    calc _ = ∏ j ∈ range #{i | e i = k + 1},
+          (Q : K) ^ (∑ i, min (k + 1) (e i)) * (1 - (Q : K)⁻¹ ^ (j + 1)) := by
+          rw [Nat.cast_prod]
+          refine prod_congr rfl fun j hj ↦ ?_
+          have hle : j + 1 ≤ ∑ i, min (k + 1) (e i) := by
+            have hsum := sum_min_add_one univ e k
+            have hsub : #{i | e i = k + 1} ≤ #{i | k < e i} :=
+              card_le_card (monotone_filter_right _ fun i _ hi ↦ by omega)
+            rw [mem_range] at hj
+            omega
+          rw [Nat.cast_sub (Nat.pow_le_pow_right hQ (Nat.sub_le _ _))]
+          push_cast
+          rw [pow_sub₀ _ hK hle]
+          ring
+      _ = _ := by rw [← pow_card_mul_prod, card_range, qPochhammer_self, ← pow_mul']
   -- Both exponents are the sum of the pairwise minima of the exponents.
   have hexp : ∑ k ∈ range N, #{i | e i = k + 1} * ∑ i, min (k + 1) (e i) =
       ∑ k ∈ range N, #{i | k < e i} ^ 2 := by
