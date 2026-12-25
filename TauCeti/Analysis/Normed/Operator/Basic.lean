@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.Seminorm.Net
 
 /-!
 # Basic facts about bounded operators
@@ -755,42 +756,35 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
     (hlow : ∀ v ∈ t, 1 - δ < ‖T v‖) (hup : ∀ v ∈ t, ‖T v‖ < 1 + δ)
     (hδ1 : δ ≤ 1 / 6) :
     (∀ v, (1 - 3 * δ) * ‖v‖ ≤ ‖T v‖) ∧ ∀ v, ‖T v‖ ≤ (1 + 3 * δ) * ‖v‖ := by
-  -- on a trivial space both bounds hold for any `δ`; otherwise the net forces `0 ≤ δ`
+  -- On a trivial space both bounds hold for any `δ`; otherwise the net forces `0 ≤ δ`.
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨fun v ↦ by rw [Subsingleton.elim v 0]; simp, fun v ↦ by rw [Subsingleton.elim v 0]; simp⟩
   obtain ⟨x, hx⟩ := exists_ne (0 : V)
   have hδ : 0 ≤ δ := by
     obtain ⟨v, -, hwv⟩ := hnear ((‖x‖⁻¹ : 𝕜) • x) (norm_smul_inv_norm hx)
     exact (norm_nonneg _).trans hwv.le
-  -- Propagate the upper bound to the unit sphere, and then bound `‖T‖`.
-  have hTnorm : ‖T‖ ≤ 1 + 3 * δ := by
-    have hbound : ‖T‖ ≤ 1 + δ + ‖T‖ * δ := by
-      refine T.opNorm_le_of_unit_norm (by positivity) fun w hw ↦ ?_
-      obtain ⟨v, hv, hwv⟩ := hnear w hw
-      calc ‖T w‖ = ‖T v + T (w - v)‖ := by rw [map_sub, add_sub_cancel]
-        _ ≤ ‖T v‖ + ‖T (w - v)‖ := norm_add_le _ _
-        _ ≤ (1 + δ) + ‖T‖ * δ := by
-          gcongr
-          · exact (hup v hv).le
-          · exact (T.le_opNorm _).trans (by gcongr)
-    nlinarith [norm_nonneg T]
-  -- The lower bound on the unit sphere.
-  have hsphere : ∀ w : V, ‖w‖ = 1 → 1 - 3 * δ ≤ ‖T w‖ := by
-    intro w hw
-    obtain ⟨v, hv, hwv⟩ := hnear w hw
-    have hTwv : ‖T (w - v)‖ ≤ (1 + 3 * δ) * δ :=
-      (T.le_opNorm _).trans (mul_le_mul hTnorm hwv.le (norm_nonneg _) (by positivity))
-    have : ‖T v‖ ≤ ‖T w‖ + ‖T (w - v)‖ := by
-      calc ‖T v‖ = ‖T w - T (w - v)‖ := by rw [map_sub, sub_sub_cancel]
-        _ ≤ ‖T w‖ + ‖T (w - v)‖ := norm_sub_le _ _
-    nlinarith [hlow v hv]
-  refine ⟨fun v ↦ ?_, fun v ↦ (T.le_opNorm v).trans (by gcongr)⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hTv : ‖T v‖ = ‖v‖ * ‖T ((‖v‖⁻¹ : 𝕜) • v)‖ := by
-    simp [norm_smul, hv]
-  rw [hTv, mul_comm]
-  exact mul_le_mul_of_nonneg_left (hsphere _ (norm_smul_inv_norm hv)) (norm_nonneg v)
+  lift δ to NNReal using hδ
+  -- Apply the net bounds for seminorms to the seminorm `p v = ‖T v‖`.
+  let p : Seminorm 𝕜 V := (normSeminorm 𝕜 F).comp T.toLinearMap
+  have hp (v : V) : p v = ‖T v‖ := by simp [p]
+  have hC (v : V) : p v ≤ ‖T‖ * ‖v‖ := hp v ▸ T.le_opNorm v
+  have hN : Metric.IsCover δ (Metric.sphere (0 : V) 1) t := fun w hw ↦ by
+    obtain ⟨v, hv, hwv⟩ := hnear w (mem_sphere_zero_iff_norm.1 hw)
+    refine ⟨v, hv, ?_⟩
+    simpa [edist_dist, dist_eq_norm, ← NNReal.coe_le_coe] using hwv.le
+  have hδ' : δ < 1 := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_one]
+    linarith
+  have ha : ∀ v ∈ t, p v ≤ 1 + δ := fun v hv ↦ (hp v).trans_le (hup v hv).le
+  have hb : ∀ v ∈ t, 1 - δ ≤ p v := fun v hv ↦ (hlow v hv).le.trans_eq (hp v).symm
+  have hK : (1 + δ : ℝ) / (1 - δ) ≤ 1 + 3 * δ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [δ.coe_nonneg]
+  refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩ <;> rw [← hp v]
+  · refine le_trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
+      (p.mul_norm_le_apply_of_isCover_sphere hC hN hδ' ha hb v)
+    nlinarith [mul_le_mul_of_nonneg_left hK δ.coe_nonneg, δ.coe_nonneg]
+  · exact (p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ' ha v).trans (by gcongr)
 
 end Net
 
