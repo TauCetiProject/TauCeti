@@ -44,8 +44,10 @@ the QR factorization is continuous up to phases (`TauCeti.exists_phase_tendsto_o
 * `Matrix.diagonalPowConj`: the matrices `M k`, given by their entries
   (`Matrix.diagonalPowConj_apply`). If no entry of `d` vanishes, `M k = D ^ k * L * (D ^ k)⁻¹`
   (`Matrix.diagonalPowConj_eq_mul_mul_inv`).
-* `Matrix.IsLowerTriangular.diagonal_pow_mul`, `Matrix.IsLowerTriangular.tendsto_diagonalPowConj`:
-  for `L` lower triangular, `D ^ k * L = M k * D ^ k`, and `M k` tends to the diagonal part of `L`.
+* `Matrix.IsLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul`,
+  `Matrix.IsLowerTriangular.tendsto_diagonalPowConj`: for `L` lower triangular and `d` with no
+  vanishing entry except possibly the last, `D ^ k * L = M k * D ^ k`; if moreover the moduli of
+  the entries of `d` decrease strictly, `M k` tends to the diagonal part of `L`.
 * `TauCeti.IsQRIteration.isUpperTriangular_conjTranspose_accumulatedQ_mul`: `(P k)ᴴ * (X * M k)` is
   upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`. This step is
   algebraic and holds over any commutative star domain, with no ordering of the entries of `d`.
@@ -79,7 +81,7 @@ variable [DecidableEq n]
 For `D = diagonal d` nonsingular it is `D ^ k * L * (D ^ k)⁻¹`; see
 `Matrix.diagonalPowConj_eq_mul_mul_inv`. If `L` is lower triangular, then it
 satisfies `D ^ k * L = diagonalPowConj d L k * D ^ k` even when the last entry of `d` is `0`; see
-`Matrix.IsLowerTriangular.diagonal_pow_mul`. -/
+`Matrix.IsLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul`. -/
 def diagonalPowConj [Field K] (d : n → K) (L : Matrix n n K) (k : ℕ) : Matrix n n K :=
   of fun i j ↦ if i = j then L i j else (d i / d j) ^ k * L i j
 
@@ -105,7 +107,7 @@ theorem diagonalPowConj_zero [Field K] (d : n → K) (L : Matrix n n K) :
 
 /-- If no entry of `d` vanishes, then `D ^ k * L = diagonalPowConj d L k * D ^ k` for
 `D = diagonal d` and every matrix `L`. For `L` lower triangular the last entry of `d` may vanish;
-see `Matrix.IsLowerTriangular.diagonal_pow_mul`. -/
+see `Matrix.IsLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul`. -/
 theorem diagonal_pow_mul_eq_diagonalPowConj_mul [Fintype n] [Field K] {d : n → K}
     (hd : ∀ i, d i ≠ 0) (L : Matrix n n K) (k : ℕ) :
     diagonal d ^ k * L = diagonalPowConj d L k * diagonal d ^ k := by
@@ -132,8 +134,9 @@ variable [LinearOrder n]
 
 /-- If `L` is lower triangular and the entries of `d`, except possibly the one at the largest
 index, are nonzero, then `D ^ k * L = diagonalPowConj d L k * D ^ k` for `D = diagonal d`. -/
-theorem IsLowerTriangular.diagonal_pow_mul [Fintype n] [Field K] {L : Matrix n n K}
-    (hL : L.IsLowerTriangular) {d : n → K} (hd : ∀ j, ¬ IsMax j → d j ≠ 0) (k : ℕ) :
+theorem IsLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul [Fintype n] [Field K]
+    {L : Matrix n n K} (hL : L.IsLowerTriangular) {d : n → K} (hd : ∀ j, ¬ IsMax j → d j ≠ 0)
+    (k : ℕ) :
     diagonal d ^ k * L = diagonalPowConj d L k * diagonal d ^ k := by
   ext i j
   simp only [diagonal_pow, diagonal_mul, mul_diagonal, diagonalPowConj_apply, Pi.pow_apply]
@@ -175,7 +178,7 @@ possibly the one at the largest index, are nonzero, and let `X⁻¹ = L * Y` wit
 triangular. If `D ^ k * L = M * D ^ k`, then `V = (P k)ᴴ * (X * M)`, the matrix with
 `P k * V = X * M`, is upper triangular, since `V * (D ^ k * Y)` is the accumulated triangular
 factor. Over a field, one such `M` for lower triangular `L` is `Matrix.diagonalPowConj d L k`; see
-`Matrix.IsLowerTriangular.diagonal_pow_mul`. -/
+`Matrix.IsLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul`. -/
 theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIteration A B Q R)
     {d : n → α} (hd : ∀ j, ¬ IsMax j → d j ≠ 0) {X : Matrix n n α} (hX : IsUnit X.det)
     (hA : A = X * diagonal d * X⁻¹) {L Y : Matrix n n α} (hY : Y.IsUpperTriangular)
@@ -245,7 +248,8 @@ theorem exists_tendsto_accumulatedQ_mul_diagonal (h : IsQRIteration A B Q R) {d 
       (Unitary.mul_star_self_of_mem (h.accumulatedQ_mem_unitary k)), Matrix.one_mul]
   obtain ⟨s, hs, hsU, -⟩ := exists_phase_tendsto_of_tendsto_mul h.accumulatedQ_mem_unitary
     (fun k ↦ h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd0 (isUnit_iff_ne_zero.mpr hX) hA
-      hLU.isUpperTriangular hLU.mul_eq.symm (hLU.isLowerTriangular.diagonal_pow_mul hd0 k))
+      hLU.isUpperTriangular hLU.mul_eq.symm
+      (hLU.isLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul hd0 k))
     hU hT hTd hlim
   exact ⟨s, hs, hsU⟩
 
