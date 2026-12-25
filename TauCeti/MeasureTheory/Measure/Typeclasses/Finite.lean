@@ -40,6 +40,8 @@ of some fixed radius centred in that set have finite mass, in particular under a
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top`: a measure on a
+  pseudometric space that is finite on the balls of some fixed radius is locally finite.
 * `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
@@ -189,6 +191,19 @@ theorem measure_Ici_lt_top [OrderTop α] : μ (Ici a) < ∞ := by
   exact measure_Icc_lt_top
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+open Metric
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- A measure that is finite on the balls of some fixed radius `r > 0` is locally finite. -/
+theorem isLocallyFiniteMeasure_of_forall_measure_ball_ne_top {r : ℝ} (hr : 0 < r)
+    (hfin : ∀ x : X, μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ :=
+  ⟨fun x => ⟨ball x r, ball_mem_nhds x hr, (hfin x).lt_top⟩⟩
+
+end MeasureTheory.Measure
 
 namespace CompactExhaustion
 
