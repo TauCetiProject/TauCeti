@@ -589,7 +589,7 @@ private theorem isGibbsMeasure_of_mapClusterPt (hT : Continuous T) (hspec : HasW
       SetRel.IsSeparated (dynEntourage T {p | dist p.1 p.2 ≤ 2 * (2 * ρ)} n) (E : Set X) ∧
         Real.exp (n * P) ≤ 2 * c * ∑ y ∈ E, Real.exp (birkhoffSum T φ n y) := by
     obtain ⟨E, hE, hlt⟩ := exists_isSeparated_of_lt_pressureNetSum (T := T) (φ := φ) (n := n)
-      (ε := 2 * (2 * ρ)) (a := Real.exp (n * P) / (2 * c)) <| by
+      (ε := 2 * (2 * ρ)) (a := Real.exp (n * P) / (2 * c)) (by positivity) <| by
         refine lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2
           (show _ < Real.exp (n * P) / c by gcongr; linarith)) ?_
         rw [ENNReal.ofReal_div_of_pos hc₀]

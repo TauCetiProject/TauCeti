@@ -54,20 +54,17 @@ theorem sum_exp_birkhoffSum_le_of_isSeparated {ε a : ℝ} (ha : 0 ≤ a) {n : �
   rwa [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.exp_nonneg _,
     ENNReal.ofReal_le_ofReal_iff ha] at this
 
-/-- If the pressure sum at the scale `ε` exceeds `a`, some `(n, ε)`-separated set has a sum
+/-- If the pressure sum at the scale `ε ≥ 0` exceeds `a`, some `(n, ε)`-separated set has a sum
 exceeding `a`. -/
-theorem exists_isSeparated_of_lt_pressureNetSum {ε a : ℝ} {n : ℕ}
+theorem exists_isSeparated_of_lt_pressureNetSum {ε a : ℝ} (hε : 0 ≤ ε) {n : ℕ}
     (h : ENNReal.ofReal a < pressureNetSum T φ {p | dist p.1 p.2 ≤ ε} n) :
     ∃ s : Finset X, SetRel.IsSeparated (dynEntourage T {p | dist p.1 p.2 ≤ ε} n) (s : Set X) ∧
       a < ∑ x ∈ s, Real.exp (birkhoffSum T φ n x) := by
+  have : SetRel.IsRefl {p : X × X | dist p.1 p.2 ≤ ε} := ⟨fun _ ↦ by simpa using hε⟩
   obtain ⟨s, hs, hlt⟩ := exists_isDynNetIn_of_lt_pressureNetSum h
-  refine ⟨s, fun x hx y hy hne hxy ↦ ?_, ?_⟩
-  · have hxy' := mem_dynEntourage.1 hxy
-    refine Set.disjoint_left.1 (hs.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 hxy))
-      (SetRel.mem_ball.2 (SetRel.mem_inv.2 (mem_dynEntourage.2 fun k hk ↦ ?_)))
-    simpa using dist_nonneg.trans (hxy' k hk)
-  · rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.exp_nonneg _] at hlt
-    exact (ENNReal.ofReal_lt_ofReal_iff'.1 hlt).1
+  refine ⟨s, hs.isSeparated, ?_⟩
+  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.exp_nonneg _] at hlt
+  exact (ENNReal.ofReal_lt_ofReal_iff'.1 hlt).1
 
 /-- Suppose that `S_n φ` varies by at most `K` between points whose orbits stay `ρ`-close for `n`
 steps. Then the sum of `exp (S_n φ)` over a `(n, 2 ρ)`-separated subset of `F` is at most `exp K`
