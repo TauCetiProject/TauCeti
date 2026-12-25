@@ -44,6 +44,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 * `FiniteRankAtlas.continuousAt_mk_iff`: continuity into the total space, read in a chart.
 * `FiniteRankAtlas.continuous_totalSpaceMap_iff`: the local matrix criterion for bundle maps, and
   `FiniteRankAtlas.Hom.exists_continuousAt_chartCLM_comp`, its form for atlas morphisms.
+* `FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`: the points where a morphism is bijective on the
+  fibre form an open set.
 
 ## References
 
@@ -130,6 +132,13 @@ theorem chartSymmCLM_of_rank_eq {z x : X} (h : A.rank x = A.rank z) :
   rw [chartSymmCLM_of_rank_eq h, chartCLM_of_rank_eq h, ← hc, ← hs]
   exact (congrArg _ ((A.stratumFiberEquiv h).apply_symm_apply _)).trans
     (Trivialization.continuousLinearMapAt_symmL _ hmem v)
+
+/-- Over the chart domain, the chart coordinates are bijective on the fibre. -/
+theorem bijective_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z) :
+    Function.Bijective (A.chartCLM z x) :=
+  Function.bijective_iff_has_inverse.2 ⟨A.chartSymmCLM z x,
+    DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hx),
+    DFunLike.congr_fun (chartCLM_comp_chartSymmCLM hx)⟩
 
 /-! ### Continuity in charts -/
 
@@ -254,6 +263,21 @@ theorem Hom.exists_continuousAt_chartCLM_comp (f : A ⟶ D) (z : X) :
       ∀ᶠ x in 𝓝 z, (D.chartCLM z x).comp (f.fiberCLM x) = (T x).comp (A.chartCLM z x) :=
   continuous_totalSpaceMap_iff.1
     (f.continuous_totalSpaceMap.congr fun p ↦ by rw [Hom.fiberCLM_apply]) z
+
+/-- The points over which an atlas morphism is bijective on the fibre form an open set. -/
+theorem isOpen_setOf_bijective_fiberMap (f : A ⟶ D) :
+    IsOpen {x | Function.Bijective (f.fiberMap x)} := by
+  refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
+  obtain ⟨T, hT, hev⟩ := f.exists_continuousAt_chartCLM_comp z
+  -- Over the chart domains at `z`, the fibre map is bijective exactly when its matrix is.
+  have h : ∀ᶠ x in 𝓝 z, Function.Bijective (T x) ↔ Function.Bijective (f.fiberMap x) := by
+    filter_upwards [hev, (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z),
+      (D.isOpen_chartBaseSet z).mem_nhds (D.mem_chartBaseSet_self z)] with x hx hA hD
+    rw [← (bijective_chartCLM hA).of_comp_iff, ← ContinuousLinearMap.coe_comp, ← hx,
+      ContinuousLinearMap.coe_comp, (bijective_chartCLM hD).of_comp_iff', ← f.coe_fiberCLM,
+      ContinuousLinearMap.coe_coe]
+  filter_upwards [h, hT.eventually_isInvertible_pi_clm (h.self_of_nhds.2 hz)] with x hx hTx
+  exact hx.1 hTx.bijective
 
 /-- The isomorphism of atlases with the continuous linear fibre isomorphisms `e x`, when these form
 a continuous map of total spaces. Continuity of the inverse is automatic. This is the variable-rank

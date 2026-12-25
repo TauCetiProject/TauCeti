@@ -56,7 +56,7 @@ relative group of the restriction functor
 ## Main results
 
 * `TauCeti.RelativeTopologicalKZero.homotopySubgroup_eq_bot`,
-  `TauCeti.RelativeTopologicalKZero.mk_injective`: for a closed subspace of a compact Hausdorff
+  `TauCeti.RelativeTopologicalKZero.mk_injective`: for a closed subspace of a paracompact Hausdorff
   space, homotopy imposes no further relation.
 * `TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`: excision.
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
@@ -82,26 +82,28 @@ open FiniteRankAtlas
 
 universe u u' v
 
-variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
-  {Y : Set X}
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [T2Space X] {Y : Set X}
 
 /-! ### Homotopies do not change stable classes -/
 
-/-- For a closed subspace `Y` of a compact Hausdorff space, the homotopy relations already hold in
-the relative group of the restriction functor. -/
-theorem homotopySubgroup_eq_bot (hY : IsClosed Y) : homotopySubgroup (𝕜 := 𝕜) Y = ⊥ := by
+/-- For a closed subspace `Y` of a paracompact Hausdorff space, the homotopy relations already hold
+in the relative group of the restriction functor. -/
+theorem homotopySubgroup_eq_bot [ParacompactSpace X] (hY : IsClosed Y) :
+    homotopySubgroup (𝕜 := 𝕜) Y = ⊥ := by
   refine eq_bot_iff.2 (homotopySubgroup_le_iff.2 fun A D σ₀ σ₁ h ↦ ?_)
   obtain ⟨γ, rfl⟩ := exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic hY h
   rw [AddSubgroup.mem_bot, RelativeK0.of_trans, RelativeK0.of_mapIso, zero_add, sub_self]
 
-/-- For a closed subspace `Y` of a compact Hausdorff space, the relative group of the restriction
-functor maps injectively to `K(X, Y)`. -/
-theorem mk_injective (hY : IsClosed Y) :
+/-- For a closed subspace `Y` of a paracompact Hausdorff space, the relative group of the
+restriction functor maps injectively to `K(X, Y)`. -/
+theorem mk_injective [ParacompactSpace X] (hY : IsClosed Y) :
     Function.Injective (mk : RelativeK0.{max u v} (restrictFunctor 𝕜 X Y) → _) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   rwa [mk_eq_zero_iff, homotopySubgroup_eq_bot hY, AddSubgroup.mem_bot] at hz
 
 /-! ### Excision -/
+
+variable [CompactSpace X]
 
 section Excision
 
