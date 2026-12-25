@@ -42,6 +42,8 @@ topologies; the description used here needs no choice.
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
 * `TauCeti.ClassFieldTheory.exists_openSubgroup_forall_iff_inertia`: a property holds on an open
   subgroup of `W_K` exactly when it holds on an open subgroup of `I_K`.
+* `TauCeti.ClassFieldTheory.continuous_iff_continuous_comp_inertiaToWeil`: a homomorphism from
+  `W_K` is continuous exactly when its restriction to inertia is continuous.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
@@ -160,6 +162,14 @@ theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
     t = instTopologicalSpaceWeilGroup K :=
   hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
+
+variable {K} in
+/-- **A homomorphism from the local Weil group is continuous exactly when its restriction to
+inertia is continuous.** -/
+theorem continuous_iff_continuous_comp_inertiaToWeil {M : Type*} [MulOneClass M]
+    [TopologicalSpace M] [ContinuousConstSMul M M] (ψ : WeilGroup K →* M) :
+    Continuous ψ ↔ Continuous (ψ.comp (inertiaToWeil K)) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 

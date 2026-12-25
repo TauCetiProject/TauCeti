@@ -28,9 +28,9 @@ open TauCeti Derivation
 
 attribute [local instance] adjointComodule
 
-universe u
+universe u v w
 
-variable {R H K : Type u} [CommRing R] [CommRing H] [CommRing K]
+variable {R : Type u} {H : Type v} {K : Type w} [CommRing R] [CommRing H] [CommRing K]
   [HopfAlgebra R H] [HopfAlgebra R K]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -50,10 +50,9 @@ def dualCotangentComoduleHom :
   refine (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint
     _ _ _).mpr fun A g ↦ LinearMap.ext fun x ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor,
-    adjointComodule_endOfPoint_eq_adjointActionHom,
-    adjointComodule_endOfPoint_corestrict_eq_adjointActionHom φ]
-  simpa only [hom_adjointAction, mapDomain_apply] using
-    φ.lTensor_dualCotangentMap_adjointAction A g x
+    Comodule.endOfPoint_corestrict φ]
+  simpa only [mapDomain_apply, WithConv.ofConv_toConv] using
+    φ.lTensor_dualCotangentMap_endOfPoint g x
 
 @[simp]
 theorem toLinearMap_dualCotangentComoduleHom :

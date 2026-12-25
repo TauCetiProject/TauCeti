@@ -65,6 +65,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   number with nonzero cast is prime to it.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
+* `TauCeti.subsingleton_or_charP_of_natCast_eq_zero`: a ring in which a prime `p` vanishes is the
+  zero ring or has characteristic `p`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
 * `TauCeti.sum_pow_expChar_pow_of_ringHom`: `(∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k` in a
@@ -154,6 +156,12 @@ theorem ringChar_pow_dvd_iff_le_factorization (R : Type*) [NonAssocSemiring R] [
     rcases eq_or_ne k 0 with rfl | hk
     · simp
     · simp [zero_pow hk, hn, hk]
+
+/-- A ring in which a prime `p` vanishes is either the zero ring or has characteristic `p`. -/
+theorem subsingleton_or_charP_of_natCast_eq_zero {R : Type*} [NonAssocSemiring R] {p : ℕ}
+    (hp : p.Prime) (h : (p : R) = 0) : Subsingleton R ∨ CharP R p :=
+  (subsingleton_or_nontrivial R).imp_right fun (_ : Nontrivial R) ↦
+    (CharP.charP_iff_prime_eq_zero hp).mpr h
 
 /-- A nontrivial ring receiving a ring map from a ring of prime characteristic `p` has
 characteristic `p`: the image of `p` vanishes, and only the characteristic can vanish among the
