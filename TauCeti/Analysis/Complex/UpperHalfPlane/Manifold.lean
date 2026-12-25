@@ -53,6 +53,8 @@ roots `aᵢ` are holomorphic.
   canonical complex-chart differentiability for normed-space targets, without completeness.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — analyticity of the canonical extension
   for complete normed-space targets.
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos` — analyticity of a complex germ
+  restricted to `ℍ` and extended by `ofComplex` at a point with positive imaginary part.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
 * `TauCeti.UpperHalfPlane.mdifferentiable_coeff_prod_X_sub_C` — the coefficients of
@@ -201,6 +203,17 @@ lemma analyticAt_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     {w : ℂ} (hw : 0 < w.im) : AnalyticAt ℂ (f ∘ ofComplex) w :=
   (TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex.mp hf).analyticAt
     (isOpen_upperHalfPlaneSet.mem_nhds hw)
+
+/-- Restricting an analytic complex germ to `ℍ` and extending it by `ofComplex` preserves
+analyticity at a point with positive imaginary part. -/
+lemma analyticAt_comp_ofComplex_of_im_pos {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] (y : ℂ → E) {z : ℂ}
+    (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
+    AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) (ofComplex z : ℂ) := by
+  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
+    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
+  have hf : AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) z := hy.congr he.symm
+  simpa only [ofComplex_apply_of_im_pos hz] using hf
 
 /-- The zeros of a nonzero holomorphic function's complex extension do not accumulate at
 any point of the upper half-plane. -/

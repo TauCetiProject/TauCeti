@@ -80,6 +80,8 @@ the ergodic pointwise, `Lᵖ`, `L¹`, and visiting-frequency theorems.
   `Ergodic.tendsto_integral_norm_birkhoffAverage_sub_average`, and
   `Ergodic.tendsto_integral_norm_birkhoffAverage_sub_integral` — `Lᵖ` and `L¹` ergodic
   convergence for ergodic maps.
+* `Ergodic.tendsto_cesaro_measureReal_inter` — the Cesàro means of the correlations
+  `μ(D ∩ T⁻ⁿ B)` of an ergodic map tend to `μ(D) μ(B)`.
 * `Ergodic.ae_tendsto_card_filter_iterate_mem_div` and
   `Ergodic.ae_tendsto_card_filter_iterate_mem_div_of_isProbabilityMeasure` — almost-everywhere
   convergence of orbit visiting frequencies.
@@ -529,6 +531,39 @@ theorem tendsto_integral_norm_birkhoffAverage_sub_integral [IsProbabilityMeasure
     (hT : Ergodic T μ) {f : Ω → E} (hf : Integrable f μ) :
     Tendsto (fun n ↦ ∫ x, ‖birkhoffAverage ℝ T f n x - ∫ y, f y ∂μ‖ ∂μ) atTop (𝓝 0) := by
   simpa only [average_eq_integral] using hT.tendsto_integral_norm_birkhoffAverage_sub_average hf
+
+/-- **Cesàro means of correlations of an ergodic map.** For an ergodic map `T` of a probability
+space `(Ω, μ)`, the Cesàro means of the correlations `μ(D ∩ T⁻ⁿ B)` of a set `D` with a measurable
+set `B` tend to `μ(D) μ(B)`. -/
+theorem tendsto_cesaro_measureReal_inter [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+    {B : Set Ω} (hB : MeasurableSet B) (D : Set Ω) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (D ∩ T^[n] ⁻¹' B)) atTop
+      (𝓝 (μ.real D * μ.real B)) := by
+  set g : Ω → ℝ := B.indicator 1 with hg
+  have hgi : Integrable g μ := (integrable_const (1 : ℝ)).indicator hB
+  have hgn (n : ℕ) : Integrable (fun x ↦ g (T^[n] x)) μ :=
+    (hT.toMeasurePreserving.iterate n).integrable_comp_of_integrable hgi
+  have hint : ∫ x, g x ∂μ = μ.real B := integral_indicator_one hB
+  -- The means are integrals over `D` of Birkhoff averages of the indicator of `B`.
+  have hmean (N : ℕ) : (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (D ∩ T^[n] ⁻¹' B) =
+      ∫ x in D, birkhoffAverage ℝ T g N x ∂μ := by
+    simp only [birkhoffAverage, birkhoffSum, smul_eq_mul]
+    rw [integral_const_mul, integral_finsetSum _ fun n _ ↦ (hgn n).integrableOn]
+    congr 1
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [hg, ← Set.indicator_comp_right, Pi.one_comp]
+    rw [setIntegral_indicator ((hT.measurable.iterate n) hB)]
+    simp
+  have havg (N : ℕ) : Integrable (birkhoffAverage ℝ T g N) μ :=
+    (integrable_finsetSum _ fun n _ ↦ hgn n).const_mul _
+  simp_rw [hmean]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
+    (hT.tendsto_integral_norm_birkhoffAverage_sub_integral hgi)
+  have hsub : μ.real D * μ.real B = ∫ _ in D, (∫ x, g x ∂μ) ∂μ := by simp [hint]
+  rw [hsub, ← integral_sub (havg N).integrableOn (integrable_const _)]
+  exact (norm_integral_le_integral_norm _).trans (setIntegral_le_integral
+    ((havg N).sub (integrable_const _)).norm (.of_forall fun _ ↦ norm_nonneg _))
 
 /-- **Ergodic visiting frequencies (finite measure).** For an ergodic map `T` on a finite measure
 space `(Ω, μ)` and a null-measurable set `s`, the fraction of the first `n` orbit points landing in

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Mod
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.AlgebraicGeometry.AffineSpace.Ring
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Scaling
 public import TauCeti.AlgebraicGeometry.RelativeSpec.UniversalProperty
@@ -46,9 +46,10 @@ available).
   graded algebras induce equivariant morphisms;
 * `TauCeti.AlgebraicGeometry.gradedRelativeSpecVertex`: the vertex, characterized on points by
   `relativeSpecHomIso_hom_app_app_comp_gradedRelativeSpecVertex`;
-* `TauCeti.AlgebraicGeometry.lift_zero_comp_gradedRelativeSpecSMul`: `0 • t` is the vertex;
-* `TauCeti.AlgebraicGeometry.lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul`:
-  the vertex is fixed by the action;
+* `TauCeti.AlgebraicGeometry.zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex`: `0 • t` is the
+  vertex, for a point `t`;
+* `TauCeti.AlgebraicGeometry.smul_toUnit_comp_gradedRelativeSpecVertex`: the vertex is fixed by the
+  action;
 * `TauCeti.AlgebraicGeometry.gradedRelativeSpecVertex_comp_relativeSpec_map`: morphisms of
   graded algebras preserve vertices.
 
@@ -213,10 +214,11 @@ open scoped CommRingObj in
 /-- **Contracting by zero gives the vertex.** For every point `t : T ⟶ Spec_X (⨁ₙ Aₙ)`, the
 point `0 • t` factors through the vertex. -/
 @[simp]
-theorem lift_zero_comp_gradedRelativeSpecSMul {T : Over X}
+theorem zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex {T : Over X}
     (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj
       ((relativeSpec X).obj (op (toQuasicoherentAlgebra.obj A)))) :
-    lift 0 t ≫ gradedRelativeSpecSMul A = toUnit T ≫ gradedRelativeSpecVertex A := by
+    (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) • t = toUnit T ≫ gradedRelativeSpecVertex A := by
+  rw [Hom.smul_def, smul_gradedRelativeSpec]
   apply relativeSpecHomIso_hom_app_app_injective
   have h : AffineSpace.homAsOverEquiv T (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) .unit = 0 := by
     rw [← AffineSpace.homAsOverRingEquiv_apply, map_zero, Pi.zero_apply]
@@ -224,12 +226,13 @@ theorem lift_zero_comp_gradedRelativeSpecSMul {T : Over X}
     relativeSpecHomIso_hom_app_app_comp_gradedRelativeSpecVertex]
   exact scaleHom_zero A _ _
 
-/-- **The vertex is fixed by the contraction.** -/
+/-- **The vertex is fixed by the contraction**: `a • v = v` for the point
+`v : T ⟶ X ⟶ Spec_X (⨁ₙ Aₙ)` through the vertex. -/
 @[simp]
-theorem lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul {T : Over X}
+theorem smul_toUnit_comp_gradedRelativeSpecVertex {T : Over X}
     (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
-    lift a (toUnit T ≫ gradedRelativeSpecVertex A) ≫ gradedRelativeSpecSMul A =
-      toUnit T ≫ gradedRelativeSpecVertex A := by
+    a • (toUnit T ≫ gradedRelativeSpecVertex A) = toUnit T ≫ gradedRelativeSpecVertex A := by
+  rw [Hom.smul_def, smul_gradedRelativeSpec]
   apply relativeSpecHomIso_hom_app_app_injective
   rw [relativeSpecHomIso_hom_app_app_lift_comp_gradedRelativeSpecSMul,
     relativeSpecHomIso_hom_app_app_comp_gradedRelativeSpecVertex]

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # The Dennis–Stein presentation group of a commutative ring
@@ -28,8 +29,8 @@ convention where `⟨r, s⟩` is defined when `1 - r * s` (rather than `1 + r * 
 `K₂(A)`, which is an isomorphism for fields and for commutative local rings.
 
 In D2 the third pair is admissible because
-`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`, and in D3 all three pairs are
-admissible together since `A` is commutative.
+`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)` (`Commute.one_sub_mul_add_sub`), and in
+D3 all three pairs are admissible together since `A` is commutative.
 
 To avoid carrying admissibility proofs around, `TauCeti.DennisSteinGroup.symbol r s` is defined
 for every pair and is `0` when `(r, s)` is not admissible. With this convention D1 and D3 hold
@@ -148,16 +149,11 @@ theorem symbol_add_symbol_swap (r s : A) : symbol r s + symbol s r = 0 := by
 theorem symbol_swap (r s : A) : symbol s r = -symbol r s :=
   eq_neg_of_add_eq_zero_right (symbol_add_symbol_swap r s)
 
-/-- The identity behind D2: `1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`. -/
-private theorem one_sub_mul_add_sub (r s t : A) :
-    1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t) := by
-  ring
-
 /-- **D2**: `⟨r, s⟩ + ⟨r, t⟩ = ⟨r, s + t - r * s * t⟩` when `(r, s)` and `(r, t)` are admissible. -/
 theorem symbol_add_symbol {r s t : A} (hs : IsUnit (1 - r * s)) (ht : IsUnit (1 - r * t)) :
     symbol r s + symbol r t = symbol r (s + t - r * s * t) := by
   have h : IsUnit (1 - r * (s + t - r * s * t)) := by
-    rw [one_sub_mul_add_sub]
+    rw [(Commute.all r s).one_sub_mul_add_sub]
     exact hs.mul ht
   rw [← mk_eq_symbol' hs, ← mk_eq_symbol' ht, ← mk_eq_symbol' h, ← sub_eq_zero]
   exact mk_eq_zero_of_mem (Or.inr (Or.inl ⟨r, s, t, hs, ht, h, rfl⟩))

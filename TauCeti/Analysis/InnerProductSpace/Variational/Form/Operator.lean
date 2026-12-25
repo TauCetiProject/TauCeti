@@ -273,25 +273,8 @@ theorem isSelfAdjoint_formOperator (hB : IsCoercive B) (hJ : DenseRange J)
   have hS := ContinuousLinearMap.isSelfAdjoint_inverse_toPMap_top _
     (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2
       (hB.isSymmetric_formSolutionOperator J hsymm)) (hB.formSolutionOperator_injective hJ)
-  have hT : IsSelfAdjoint ((-c) • (1 : H →L[ℝ] H)) :=
-    (IsSelfAdjoint.all (-c)).smul (IsSelfAdjoint.one _)
-  have heq : hB.formOperator J c =
-      (((-c) • (1 : H →L[ℝ] H) : H →L[ℝ] H) : H →ₗ[ℝ] H) +ᵥ
-        ((hB.formSolutionOperator J : H →ₗ[ℝ] H).toPMap ⊤).inverse := by
-    have hcoe : (((-c) • (1 : H →L[ℝ] H) : H →L[ℝ] H) : H →ₗ[ℝ] H) =
-        -c • LinearMap.id := by
-      simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
-        Module.End.one_eq_id]
-    rw [hcoe]
-    -- Use the public evaluation API: the imported scalar-shift definition is opaque.
-    have hA : hB.formOperator J c =
-        subScalar ((hB.formSolutionOperator J : H →ₗ[ℝ] H).toPMap ⊤).inverse c := by
-      rw [formOperator_def, formGenerator_def, neg_neg]
-    refine LinearPMap.ext (by simp [hA]) fun x hf hg ↦ ?_
-    rw [LinearPMap.congr_fun hA hf (by simpa only [subScalar_domain, vadd_domain] using hg)]
-    simp [subScalar_apply, LinearPMap.vadd_apply, sub_eq_neg_add]
-  rw [heq]
-  exact LinearPMap.isSelfAdjoint_perturb_bounded hS hT
+  rw [formOperator_def, formGenerator_def, neg_neg]
+  simpa using hS.subScalar_ofReal c
 
 /-- **The spectrum of the form operator.** If `B(u, v) = Q(u, v) + c ⟪J u, J v⟫` and `J` is
 compact with dense range, `μ` lies in the spectrum of the form operator exactly when

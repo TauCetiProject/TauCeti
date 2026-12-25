@@ -103,7 +103,7 @@ theorem prod_absNorm_pow_finrank_le_height_squareClassMap (s : SquareClassGroup 
     exact ⟨hS hw, by rw [hram w hw]; exact odd_one⟩
   rw [height_eq_prod, IsFractionRing.finrank_eq A K B L]
   refine le_of_eq_of_le ?_ (Finset.prod_le_prod_of_subset_of_one_le hsub fun w _ _ ↦
-    (NumberField.HeightOneSpectrum.one_lt_absNorm w).le)
+    (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top).le)
   -- Group the primes above `S` by the prime of `A` below them.
   rw [← Finset.prod_pow, ← Finset.prod_fiberwise_of_maps_to (s := hW.toFinset) (t := S)
     (g := HeightOneSpectrum.under A) fun w hw ↦ by
@@ -138,7 +138,7 @@ theorem height_pow_finrank_le_mul_height_squareClassMap (T : Finset (HeightOneSp
   -- Split the odd support of `s` into its primes in `T` and the unramified rest.
   have hT' : ∏ v ∈ S with v ∈ T, Ideal.absNorm v.asIdeal ≤ ∏ v ∈ T, Ideal.absNorm v.asIdeal :=
     Finset.prod_le_prod_of_subset_of_one_le (fun v hv ↦ (Finset.mem_filter.mp hv).2)
-      fun v _ _ ↦ (NumberField.HeightOneSpectrum.one_lt_absNorm v).le
+      fun v _ _ ↦ (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).le
   have hrest := prod_absNorm_pow_finrank_le_height_squareClassMap (L := L) (B := B) s
     (S := S.filter (· ∉ T)) (fun v hv ↦ by
       rw [Finset.coe_filter] at hv

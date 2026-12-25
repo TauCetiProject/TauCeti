@@ -114,7 +114,7 @@ theorem lsCupLength_realProjectiveSpace_zmod_two :
   · simp
   have := Module.nontrivial_of_finrank_pos (R := ZMod 2)
     ((finrank_modTwoCohomology (N := N) hN).symm ▸ Nat.one_pos)
-  obtain ⟨a, ha⟩ := exists_ne (0 : ModTwoCohomology N 1)
+  obtain ⟨a, ha⟩ := exists_ne (0 : RealProjectiveSpace.ModTwoCohomology N 1)
   exact natCast_le_lsCupLength_of_singularCohomologyPow_ne_zero one_ne_zero a (mul_one N)
     (singularCohomologyPow_ne_zero ((span_singleton_eq_top_iff hN).2 ha) le_rfl)
 

@@ -29,11 +29,14 @@ Dropping the first entries of a tuple corresponds to `List.drop` on its list of 
 Inserting an entry commutes with dropping the first or last entry away from the insertion
 (`Fin.tail_insertNth_succ`, `Fin.init_insertNth_castSucc`) and with contracting two adjacent
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
-`Fin.contractNth_succ_castSucc_insertNth_castSucc`).
-A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left and ends on the right steps from left to right, and does so exactly once if it never
-steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
-entry chosen relative to the set of the earlier ones.
+`Fin.contractNth_succ_castSucc_insertNth_castSucc`). A deletion commutes with an insertion in
+another position, and for an associative operation two contractions of adjacent entries commute.
+A tuple of length three is determined by its three entries. Two injective tuples of length at least
+three have a common position at which they avoid two given values
+(`Function.Injective.exists_ne_and_ne`). A tuple in a sum type that starts on the left and ends on
+the right steps from left to right, and does so exactly once if it never steps back from right to
+left. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
+set of the earlier ones.
 
 ## Main results
 
@@ -112,6 +115,10 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.removeNth_succ_cons`: deleting an entry of `Fin.cons x a` other than the first deletes
   the corresponding entry of `a`.
 * `Fin.removeNth_comp`: deleting an entry commutes with applying a function to every entry.
+* `Fin.removeNth_succAbove_insertNth`: deleting entry `j` after inserting at `j.succAbove i` is
+  inserting at `i` after deleting entry `i.predAbove j`.
+* `Fin.contractNth_contractNth`: for an associative operation, two contractions of adjacent
+  entries commute, up to reindexing.
 * `Fin.insertNth_one_ne_zero`: inserting the entry `1` gives a nonzero tuple.
 * `Fin.injective_apply_zero_one_two`: a tuple of length three is determined by its entries.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
@@ -733,6 +740,16 @@ theorem injective_apply_zero_one_two {α : Type*} :
   | 1 => exact h.2.1
   | 2 => exact h.2.2
 
+/-- For two injective tuples `s` and `t` of length at least three and two values `a` and `b`, some
+position holds an entry of `s` other than `a` and an entry of `t` other than `b`. -/
+theorem _root_.Function.Injective.exists_ne_and_ne {α β : Type*} {n : ℕ} {s : Fin n → α}
+    {t : Fin n → β} (hs : Function.Injective s) (ht : Function.Injective t) (hn : 2 < n) (a : α)
+    (b : β) : ∃ i, s i ≠ a ∧ t i ≠ b := by
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨i, hia, hib⟩ :=
+    exists_ne_and_ne_of_two_lt (Function.invFun s a) (Function.invFun t b) hn
+  exact ⟨i, fun h ↦ hia (h ▸ (Function.leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (Function.leftInverse_invFun ht i).symm)⟩
 
 /-- If deleting the entry at `q` leaves an injective tuple, two positions other than `q` holding
 the same entry are equal. -/
@@ -953,6 +970,29 @@ theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → 
   funext i
   exact (insertNth_comp_val_apply j.castSucc i.castSucc x g).trans
     (insertNth_comp_val_apply j i x g).symm
+
+/-- Deleting entry `j` after inserting `a` at `j.succAbove i` is inserting `a` at `i` after deleting
+entry `i.predAbove j`. -/
+theorem removeNth_succAbove_insertNth (j : Fin (n + 2)) (i : Fin (n + 1)) (a : α)
+    (x : Fin (n + 1) → α) :
+    j.removeNth ((j.succAbove i).insertNth (α := fun _ ↦ α) a x) =
+      i.insertNth a ((i.predAbove j).removeNth x) := by
+  symm
+  rw [insertNth_eq_iff]
+  refine ⟨by simp [removeNth_apply], funext fun k ↦ ?_⟩
+  simp only [removeNth_apply]
+  rw [← succAbove_succAbove_succAbove_predAbove j i k, insertNth_apply_succAbove]
+
+/-- For an associative operation, contracting adjacent entries at `i ≤ j` in either order gives the
+same tuple. For `i = j` this is associativity, applied to the entries `i`, `i + 1` and `i + 2`. -/
+theorem contractNth_contractNth {op : α → α → α} [Std.Associative op] {i j : Fin (n + 1)}
+    (h : i ≤ j) (x : Fin (n + 3) → α) :
+    contractNth j.castSucc op (contractNth i.castSucc.castSucc op x) =
+      contractNth i.castSucc op (contractNth j.succ.castSucc op x) := by
+  funext k
+  rw [le_def] at h
+  simp only [contractNth, val_castSucc, val_succ]
+  split_ifs <;> first | omega | rfl | (rw [Std.Associative.assoc (op := op)]; rfl)
 
 variable (op : α → α → α)
 

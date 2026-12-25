@@ -39,6 +39,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   finite-dimensional submodule is `G`-finite.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
+* `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
+  vectors lie in a common finite-dimensional subrepresentation.
 * `Representation.IsGFinite.add`, `Representation.IsGFinite.smul`, `Representation.IsGFinite.zero`:
   the `G`-finite vectors are closed under the linear operations.
 * `Representation.IsGFinite.apply` and `Representation.apply_mem_gFiniteSubmodule`: the `G`-finite
@@ -100,6 +102,28 @@ theorem isGFinite_iff_exists_subrepresentation (v : V) :
   refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, by rwa [toSubmodule_cyclicSubrepresentation],
     mem_cyclicSubrepresentation_self v⟩,
     fun ⟨W, _, hvW⟩ => IsGFinite.of_forall_apply_mem fun g => W.apply_mem_toSubmodule g hvW⟩
+
+variable {ρ} in
+/-- Finitely many `G`-finite vectors lie in a common finite-dimensional subrepresentation. -/
+theorem exists_finiteDimensional_subrepresentation_of_finset (s : Finset V)
+    (hs : ∀ v ∈ s, ρ.IsGFinite v) :
+    ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ ∀ v ∈ s, v ∈ W := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨⊥, ?_, by simp⟩
+    rw [Subrepresentation.toSubmodule_bot]
+    infer_instance
+  | insert v s _ ih =>
+    obtain ⟨W, hW, hsW⟩ := ih fun w hw ↦ hs w (Finset.mem_insert_of_mem hw)
+    obtain ⟨W', hW', hvW'⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1
+      (hs v (Finset.mem_insert_self v s))
+    refine ⟨W' ⊔ W, ?_, fun w hw ↦ ?_⟩
+    · rw [Subrepresentation.toSubmodule_sup]
+      infer_instance
+    · obtain rfl | hw := Finset.mem_insert.1 hw
+      · exact (le_sup_left : W' ≤ W' ⊔ W) hvW'
+      · exact (le_sup_right : W ≤ W' ⊔ W) (hsW w hw)
 
 variable {ρ σ}
 

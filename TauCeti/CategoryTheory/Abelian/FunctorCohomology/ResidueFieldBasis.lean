@@ -17,7 +17,10 @@ Let `A` be a commutative ring, `g : D ⥤ TestRingOver A` and `F : D ⥤ AddComm
 `A`-algebra `c`, write `ℤ[h_c]` for the free abelian functor on `Hom(c, -)`, and for a prime `P` of
 `c` write `κ(P)` for its residue field, again a test `A`-algebra (it is algebraically closed). Let
 `LC` be the functor of locally constant `Λ`-valued functions on the prime spectrum, and
-`θ i ∈ TotalExt (LC ∘ g, F)`.
+`θ i ∈ TotalExt (LC ∘ g, F)`. The coefficients `F` and `Λ` may live in any universe at least that
+of the rings of `TestRingOver A`; `ℤ[h_c]` is then `Hom(c, -)` lifted to that universe
+(`uliftCoyoneda`). This leaves room for coefficients built from the category of test algebras
+itself, which lives one universe higher than its rings.
 
 If the classes of `TotalExt (ℤ[h_c] ∘ g, F)` are *detected at points*, that is the set of primes
 `P` at which a class `x` restricts to `0` over `κ(P)` is open and is all of `Spec c` only for
@@ -46,7 +49,7 @@ public section
 
 open CategoryTheory Abelian Opposite DirectSum
 
-universe t t' u v u' v' uI
+universe t t' u v w u' v' uI
 
 namespace TauCeti.TestRingOver
 
@@ -54,19 +57,21 @@ variable {A : Type u} [CommRing A]
 
 section LerayHirsch
 
-variable {D : Type u'} [Category.{v'} D] (g : D ⥤ TestRingOver.{v} A) (F : D ⥤ AddCommGrpCat.{v})
-  {Λ : Type v} [AddCommGroup Λ] [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})]
-  [HasExt.{t'} (D ⥤ AddCommGrpCat.{v})] {I : Type uI}
+variable {D : Type u'} [Category.{v'} D] (g : D ⥤ TestRingOver.{v} A)
+  (F : D ⥤ AddCommGrpCat.{max v w}) {Λ : Type w} [AddCommGroup Λ]
+  [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})]
+  [HasExt.{t'} (D ⥤ AddCommGrpCat.{max v w})] {I : Type uI}
   (θ : I → TotalExt.{t'} (g ⋙ locallyConstant Λ) F)
 
 /-- `ℤ[h_c]`, the free abelian functor on `Hom(c, -)`. -/
-local notation "ℤh[" c "]" => coyoneda.obj (op c) ⋙ AddCommGrpCat.free
+local notation "ℤh[" c "]" => uliftCoyoneda.obj (op c) ⋙ AddCommGrpCat.free
 
 /-- Restriction `ℤ[h_{κ(P)}] ⟶ ℤ[h_c]` along `c ⟶ κ(P)`. -/
 local notation "ρ[" c ", " P "]" =>
-  Functor.whiskerRight (coyoneda.map (Quiver.Hom.op (toResidueField c P))) AddCommGrpCat.free
+  Functor.whiskerRight (uliftCoyoneda.map (Quiver.Hom.op (toResidueField c P)))
+    AddCommGrpCat.free
 
-omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})] in
+omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
 /-- Restriction to the residue fields, read on a total class through its components. -/
 private theorem comp_mk₀_eq_zero_iff {c : TestRingOver.{v} A} (P : PrimeSpectrum c.obj)
     (x : TotalExt.{t'} (g ⋙ ℤh[c]) F) :
@@ -82,7 +87,7 @@ private noncomputable def lhLC (c : TestRingOver.{v} A) :
     (⨁ _ : I, LocallyConstant (PrimeSpectrum c.obj) Λ) →+ TotalExt.{t'} (g ⋙ ℤh[c]) F :=
   (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]).comp
     (DirectSum.map fun _ ↦
-      ((Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv.{t}
+      ((Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).totalExtAddEquiv.{t}
         (locallyConstant Λ)).toAddMonoidHom)
 
 /-- `lhLC` is bijective exactly when the Leray–Hirsch map at `ℤ[h_c]` is. -/
@@ -101,7 +106,7 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
         (DirectSum.map (fun _ ↦
           FunLike.evalAddMonoidHom (LocallyConstant (PrimeSpectrum c.obj) Λ) P) m)) := by
   have h := congrArg (· (DirectSum.map (fun _ ↦
-    ((Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv.{t}
+    ((Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).totalExtAddEquiv.{t}
       (locallyConstant Λ)).toAddMonoidHom) m))
     (TotalExt.lerayHirsch_comp_mk₀ ((Functor.whiskeringLeft D _ _).obj g) θ ρ[c, P])
   simp only [AddMonoidHom.comp_apply] at h
@@ -110,13 +115,14 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
   congr 1
   refine DFinsupp.ext fun i ↦ ?_
   simp only [DirectSum.map_apply, AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  rw [(Functor.CorepresentableBy.coyoneda (op c)).mk₀_comp_totalExtAddEquiv _
-    (Functor.CorepresentableBy.coyoneda _)]
+  rw [(Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).mk₀_comp_totalExtAddEquiv _
+    (Functor.CorepresentableBy.uliftCoyoneda.{w} _)]
   congr 1
-  refine (congrArg (fun f ↦ (locallyConstant Λ).map f (m i)) (Category.comp_id _)).trans ?_
+  rw [Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv, Equiv.symm_apply_apply,
+    Category.comp_id]
   exact locallyConstant_map_toResidueField Λ c P (m i)
 
-omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})] in
+omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
 /-- If restriction to the residue fields has open zero sets on `Extⁿ` for every `n`, it has open
 zero sets on total classes. -/
 private theorem isOpen_setOf_comp_mk₀_eq_zero {c : TestRingOver.{v} A}

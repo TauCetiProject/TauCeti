@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
 
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -16,7 +18,9 @@ import TauCeti.RingTheory.Flat.Pi
 A commutative square whose horizontal maps are isomorphisms transports flatness after
 localizing the targets at corresponding submonoids
 (`RingHom.flat_localization_comp_iff_of_ringEquiv`). Applied at corresponding primes, this lets
-symmetry arguments reduce flatness of a morphism to flatness at one point.
+symmetry arguments reduce flatness of a morphism to flatness at one point. A map out of a
+localization is flat if and only if its restriction to the original ring is
+(`RingHom.flat_comp_algebraMap_iff_of_isLocalization`).
 
 The file also states the equational criterion for flatness for a ring homomorphism
 `g : A →+* B`, without an `Algebra A B` instance
@@ -32,6 +36,9 @@ A map into a finite product is flat iff each of its components is (`TauCeti.flat
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
 the product module is `TauCeti.flat_pi_iff_module`.
 
+A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
+(`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
+
 ## References
 
 * [Stacks: Equational criterion for flatness](https://stacks.math.columbia.edu/tag/00HK)
@@ -42,6 +49,13 @@ public section
 namespace RingHom
 
 variable {R S R' S' : Type*} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+
+/-- A ring homomorphism out of a localization `S` of `R` is flat if and only if its restriction to
+`R` is. -/
+theorem flat_comp_algebraMap_iff_of_isLocalization [Algebra R S] (M : Submonoid R)
+    [IsLocalization M S] {g : S →+* R'} : (g.comp (algebraMap R S)).Flat ↔ g.Flat := by
+  algebraize [g, g.comp (algebraMap R S)]
+  exact (Module.flat_iff_of_isLocalization S M R').symm
 
 /-- A commutative square `eS ∘ f = g ∘ eR` whose horizontal maps are ring isomorphisms
 transports flatness after localizing the targets at corresponding submonoids: if `M.map eS = M'`,
@@ -144,3 +158,13 @@ theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type
   exact (flat_pi_iff_module f).mpr inferInstance
 
 end TauCeti
+
+/-- Let `S` act on a flat `A`-module `M` through a flat ring homomorphism `g : S →+* A`. Then `M`
+is flat over `S`. This is `Module.Flat.trans` without an `Algebra S A` instance. -/
+theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A] (g : S →+* A)
+    (hg : g.Flat) [AddCommMonoid M] [Module A M] [mS : Module S M] [Module.Flat A M]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x) : Module.Flat S M := by
+  let : Algebra S A := g.toAlgebra
+  have : Module.Flat S A := hg
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  exact .trans S A M

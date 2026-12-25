@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
+public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Generator.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 
@@ -23,7 +22,7 @@ group satisfies Tate's successive-generator condition on the cyclotomic tower.
 For `p = 2` the starting level must be at least one, in accordance with the
 torsion-free principal unit subgroup `1 + 4ℤ₂`. For odd `p` any starting level is
 allowed. This supplies the arithmetic generator used in the normalized-trace
-estimate of `TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level`.
+estimate of `TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level.Basic`.
 
 ## References
 
@@ -46,10 +45,7 @@ power of the logarithmic generator. -/
 theorem exists_successive_generator (n : ℕ) (hn : padicUnitsDepth p ≤ n + 1) :
     ∃ σ : Ω ≃ₐ[ℚ_[p]] Ω,
       localCyclotomicCharacter p ℚ_[p] σ = padicUnitsGenerator p ^ p ^ (n + 1 - padicUnitsDepth p) ∧
-      ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
-          compatibleCyclotomicRoot p Ω (n + k) ∧
-        (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
-          compatibleCyclotomicRoot p Ω (n + k + 1) := by
+      IsSuccessiveGenerator p n σ := by
   let d := n + 1 - padicUnitsDepth p
   obtain ⟨σ, hσ⟩ : ∃ σ : Ω ≃ₐ[ℚ_[p]] Ω,
       localCyclotomicCharacter p ℚ_[p] σ = padicUnitsGenerator p ^ p ^ d :=
