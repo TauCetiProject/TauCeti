@@ -61,6 +61,8 @@ theorem of_projective_tensorProduct_of_retraction {R S M : Type*} [CommSemiring 
     LinearMap.lTensor_rTensor_comm, h]
   simp [hr]
 
+section
+
 variable {R S P : Type*} [Semiring R] [Semiring S] [Module R S] [IsScalarTower R S S]
   [AddCommMonoid P] [Module S P] [Module R P] [IsScalarTower R S P]
 
@@ -95,6 +97,22 @@ theorem of_surjective_smul [Projective R P]
         obtain ⟨r, rfl⟩ := h s
         simpa only [RingHom.id_apply, smul_assoc, one_smul] using i.map_smul r x }
   exact ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
+
+end
+
+/-- A module restricted along a surjective semiring homomorphism is projective over the
+codomain whenever it is projective over the domain. Neither semiring need be commutative. -/
+theorem of_compHom_surjective {R S M : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module S M] (f : R →+* S) (hf : Function.Surjective f)
+    (h : letI := Module.compHom M f; Module.Projective R M) : Module.Projective S M := by
+  let _ : Module R S := Module.compHom S f
+  let _ : Module R M := Module.compHom M f
+  let _ : IsScalarTower R S S := ⟨fun r x y => mul_assoc (f r) x y⟩
+  let _ : IsScalarTower R S M := ⟨fun r x y => mul_smul (f r) x y⟩
+  apply of_surjective_smul (R := R)
+  intro s
+  obtain ⟨r, rfl⟩ := hf s
+  exact ⟨r, mul_one (f r)⟩
 
 end Module.Projective
 

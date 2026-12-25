@@ -207,6 +207,24 @@ theorem finalBlockMap_contentIdempotent_mul_concatIdempotent (γ : I →₀ ℕ)
     ← (commute_initialBlockMap_finalBlockMap P Λ n m _ _).eq, mul_assoc,
     ((isIdempotentElem_contentIdempotent ν).map (finalBlockMap P Λ n m)).eq]
 
+/-- The block projection `e(β,ν)` commutes with every element placed on the initial strands. -/
+theorem commute_concatIdempotent_initialBlockMap (w : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    Commute (concatIdempotent P Λ n m β ν) (initialBlockMap P Λ n (n + m) (by omega) w) := by
+  rw [concatIdempotent_def]
+  exact (((isMulCentral_mkAlgHom_contentIdempotent β).comm w).map _).mul_left
+    (commute_initialBlockMap_finalBlockMap P Λ n m w _).symm
+
+/-- The block projection `e(β,ν)` absorbs the initial-block image of the content projection
+`e(β)`. -/
+@[simp]
+theorem concatIdempotent_mul_mkAlgHom_blockMap_contentIdempotent :
+    concatIdempotent P Λ n m β ν *
+        mkAlgHom (blockMap P 0 n (n + m) (by omega) (contentIdempotent β)) =
+      concatIdempotent P Λ n m β ν := by
+  rw [← initialBlockMap_mkAlgHom (by omega),
+    (commute_concatIdempotent_initialBlockMap P Λ n m β ν _).eq, concatIdempotent_def,
+    ← mul_assoc, ← map_mul, (isIdempotentElem_mkAlgHom_contentIdempotent β).eq]
+
 /-- Cut down by the total-content projection, the initial-block action of `b ∈ R^Λ(β)` is the
 initial-block image of `b` times the block projection `e(β,ν)`. -/
 theorem mkAlgHom_contentIdempotent_mul_val_contentInitialBlockMap
