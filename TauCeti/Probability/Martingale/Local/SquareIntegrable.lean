@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.LocalProperty
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty.Path
@@ -246,15 +246,13 @@ theorem exists_isLocalizingSequence_norm_le_add
     simp only [Pi.inf_apply, hmin]
     exact hω.min fun m n hmn ↦ Function.hittingAfter_set_antitone _ ⊥
       (Ici_subset_Ici.2 (by exact_mod_cast hmn))
-  · have hstage : stopIndicator (τ n ⊓ σ n) X = stopIndicator (σ n) (stopIndicator (τ n) X) := by
-      rw [stopIndicator_stopIndicator, inf_comm]
-    refine ⟨?_, ?_, ?_⟩
-    · exact hstage ▸ (hZ n).1.stopIndicator (hprog n)
-        (ae_of_all _ fun ω ↦ ((hZ n).2 ω).isRightContinuous) (hσ n)
-    · exact hstage ▸ isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag _ (hZ n).2 _ (hσ n)
-    · filter_upwards [hcad, hcov, hlim] with ω hc h₁ h₂ t
-      exact norm_stopIndicator_le_add_of_le_leastGE n.cast_nonneg hc h₁ h₂
-        ((hmin n ω).trans_le (min_le_right _ _)) t
+  · have hstage := isStable_iff_stopIndicator.1 (ℱ.isStable_martingale_isCadlag (P := μ))
+      _ (hZ n) _ (hσ n)
+    rw [stopIndicator_stopIndicator, inf_comm] at hstage
+    refine ⟨hstage.1, hstage.2, ?_⟩
+    filter_upwards [hcad, hcov, hlim] with ω hc h₁ h₂ t
+    exact norm_stopIndicator_le_add_of_le_leastGE n.cast_nonneg hc h₁ h₂
+      ((hmin n ω).trans_le (min_le_right _ _)) t
 
 /-- Under the usual conditions, a local martingale with càdlàg stages whose jumps are almost surely
 bounded in norm by a random variable in `L²` is a locally square-integrable martingale. -/
