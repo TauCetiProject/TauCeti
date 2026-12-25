@@ -19,7 +19,6 @@ import TauCeti.Algebra.Module.Torsion.IdealPower
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.Ideal.Dual
 
 /-!
@@ -149,29 +148,6 @@ private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
 private abbrev ofElem (a : I) : ModuleCat.of A A ⟶ .of A I :=
   ModuleCat.ofHom (LinearMap.toSpanSingleton A I a)
 
-/-- For `I` finitely generated and projective, the image of cohomology with coefficients in `I` in
-cohomology with coefficients in `A` lies in `I Hⁿ(A ⊗ P)`. -/
-private lemma map_subtype_mem_smul_top [Module.Finite A I] [Module.Projective A I] {n : ℤ}
-    (y : (P.homologyCoefficients n).obj (.of A I)) :
-    (P.homologyCoefficients n).map (ModuleCat.ofHom I.subtype) y ∈
-      I • (⊤ : Submodule A ((P.homologyCoefficients n).obj (.of A A))) := by
-  obtain ⟨m, b, φ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := I)
-  have hι : ModuleCat.ofHom I.subtype = ∑ i, (b i : A) • ModuleCat.ofHom (φ i) := by
-    ext x : 2
-    simpa [mul_comm] using congrArg Subtype.val (hb x).symm
-  rw [hι, Functor.map_sum]
-  simp only [Functor.map_smul, ModuleCat.hom_sum, ModuleCat.hom_smul, LinearMap.sum_apply,
-    LinearMap.smul_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (b i).property Submodule.mem_top
-
-/-- If the composite `u ≫ v` is multiplication by `c`, so is the composite of the induced maps on
-cohomology with coefficients. -/
-private lemma homologyCoefficients_map_map_eq_smul {X Y : ModuleCat.{u} A} {u : X ⟶ Y} {v : Y ⟶ X}
-    {c : A} (h : u ≫ v = c • 𝟙 X) {n : ℤ} (y : (P.homologyCoefficients n).obj X) :
-    (P.homologyCoefficients n).map v ((P.homologyCoefficients n).map u y) = c • y := by
-  rw [← ModuleCat.comp_apply, ← Functor.map_comp, h,
-    CochainComplex.homologyCoefficients_map_smul_id]
-
 /-- For `I` invertible, a class with coefficients in `A` killed by `I` vanishes if cohomology with
 coefficients in `I` embeds in cohomology with coefficients in `A`. -/
 private lemma eq_zero_of_forall_smul_homologyCoefficients_eq_zero [Module.Invertible A I] {n : ℤ}
@@ -180,15 +156,15 @@ private lemma eq_zero_of_forall_smul_homologyCoefficients_eq_zero [Module.Invert
   let H := P.homologyCoefficients n
   -- The class of `a ⊗ x` with coefficients in `I` vanishes, as its image is `a • x`.
   have h0 (a : I) : H.map (ofElem a) x = 0 := h <| by
-    rw [homologyCoefficients_map_map_eq_smul (c := (a : A)) (by ext; simp) x, hx a a.property,
-      map_zero]
+    rw [CochainComplex.homologyCoefficients_map_map_eq_smul (c := (a : A)) (by ext; simp) x,
+      hx a a.property, map_zero]
   -- The values `φ a` generate the unit ideal.
   have h3 (t : Module.Dual A I ⊗[A] I) : contractLeft A I t • x = 0 := by
     induction t with
     | add s t hs ht => rw [map_add, add_smul, hs, ht, add_zero]
     | tmul φ a =>
-      rw [contractLeft_apply, ← homologyCoefficients_map_map_eq_smul (u := ofElem a)
-        (v := ModuleCat.ofHom φ) (by ext; simp) x, h0 a, map_zero]
+      rw [contractLeft_apply, ← CochainComplex.homologyCoefficients_map_map_eq_smul
+        (u := ofElem a) (v := ModuleCat.ofHom φ) (by ext; simp) x, h0 a, map_zero]
   obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := A) (M := I)).2 1
   simpa [ht] using h3 t
 
@@ -231,7 +207,7 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
     have := (hc n).of_le le_sup_right |>.subsingleton_of_smul_top_eq_top hI <|
       top_unique fun x _ ↦ by
         obtain ⟨y, rfl⟩ := (P.exact_homologyCoefficients hP hS n x).1 (Subsingleton.elim _ _)
-        exact map_subtype_mem_smul_top y
+        exact CochainComplex.homologyCoefficients_map_subtype_mem_smul_top y
     exact ModuleCat.isZero_of_subsingleton _
   refine ⟨hzero, fun x hx ↦ ?_, fun m x hx ↦ ?_⟩
   · exact eq_zero_of_forall_smul_homologyCoefficients_eq_zero
@@ -249,7 +225,7 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
       rw [map_smul]
       exact h₂ m _ (by rw [← map_smul]; exact h0 _ hx)
     rw [← hy]
-    exact map_subtype_mem_smul_top y
+    exact CochainComplex.homologyCoefficients_map_subtype_mem_smul_top y
 
 end Complex
 

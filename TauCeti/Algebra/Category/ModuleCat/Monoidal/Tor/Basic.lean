@@ -220,12 +220,7 @@ private lemma shortExact_tensorResolutionShortComplex (P : ProjectiveResolution 
     (tensorResolutionShortComplex P S).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
   have : Module.Flat A (P.complex.X n) := Module.Flat.of_projective
-  refine .mk' (Module.Flat.rTensor_shortComplex_exact _ S hS.exact) ?_ ?_
-  · rw [ModuleCat.mono_iff_injective]
-    exact Module.Flat.rTensor_preserves_injective_linearMap _
-      ((ModuleCat.mono_iff_injective _).1 hS.mono_f)
-  · rw [ModuleCat.epi_iff_surjective]
-    exact LinearMap.rTensor_surjective _ ((ModuleCat.epi_iff_surjective _).1 hS.epi_g)
+  exact hS.map_of_exact (tensorRight (P.complex.X n))
 
 /-- `Tor_{n+1}(X, M)` vanishes exactly when `X ⊗ P` is exact in degree `n + 1`. -/
 private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u} A) (n : ℕ) :
