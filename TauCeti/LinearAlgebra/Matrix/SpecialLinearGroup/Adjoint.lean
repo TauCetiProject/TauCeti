@@ -73,13 +73,15 @@ theorem eq_ker_traceLinearMap_of_conj_mem {F : Type*} [Field F] (h2 : (2 : F) �
   have hD {a b c : F} (h : !![a, b; c, -a] ∈ V) : !![c, -(2 * a) - c; 0, -c] ∈ V := by
     convert V.sub_mem (hU _ h) h using 1
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-    ring
+    fin_cases i <;> fin_cases j <;>
+      simp only [mul_fin_two, Matrix.sub_apply, of_apply, cons_val, Fin.zero_eta, Fin.mk_one] <;>
+      ring
   have hD' {a b c : F} (h : !![a, b; c, -a] ∈ V) : !![-b, 0; 2 * a - b, b] ∈ V := by
     convert V.sub_mem (hU' _ h) h using 1
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-    ring
+    fin_cases i <;> fin_cases j <;>
+      simp only [mul_fin_two, Matrix.sub_apply, of_apply, cons_val, Fin.zero_eta, Fin.mk_one] <;>
+      ring
   have hE : !![0, 1; 0, 0] ∈ V := by
     have key {r : F} (hr : r ≠ 0) (h : !![0, r; 0, 0] ∈ V) : !![0, 1; 0, 0] ∈ V := by
       simpa [hr] using V.smul_mem r⁻¹ h

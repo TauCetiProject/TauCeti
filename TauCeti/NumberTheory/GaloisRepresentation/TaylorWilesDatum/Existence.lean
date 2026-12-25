@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.FiniteGaloisIntermediateField
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 public import TauCeti.RepresentationTheory.OfGL
-import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.Chebotarev.Selection
 import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
@@ -25,6 +24,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 import TauCeti.RepresentationTheory.Homological.ContCohomology.UnipotentDetection
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Existence of Taylor–Wiles data detecting a space of classes
@@ -217,9 +217,8 @@ theorem TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero [Module k M]
           explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x = 0) → x = 0 := by
   classical
   -- Exclude the places in `S` and those above `p`.
-  have hP : {v : HeightOneSpectrum (𝓞 F) | (p : 𝓞 F) ∈ v.asIdeal}.Finite := by
-    simpa [Ideal.dvd_span_singleton] using
-      Ideal.finite_factors (I := Ideal.span {(p : 𝓞 F)}) (by simp [NeZero.ne p])
+  have hP : {v : HeightOneSpectrum (𝓞 F) | (p : 𝓞 F) ∈ v.asIdeal}.Finite :=
+    finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 (NeZero.ne p))
   have hE {v : HeightOneSpectrum (𝓞 F)} (hv : v ∉ hS.toFinset ∪ hP.toFinset) :
       v ∉ S ∧ (p : 𝓞 F) ∉ v.asIdeal := by
     simpa [not_or] using hv

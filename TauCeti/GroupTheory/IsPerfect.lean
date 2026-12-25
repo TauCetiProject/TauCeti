@@ -133,7 +133,7 @@ onto the image of `π`. -/
 theorem MonoidHom.map_ker_eq_range_of_isPerfect {G H C : Type*} [Group G] [Group H]
     [CommMonoid C] (π : G →* H) [Group.IsPerfect π.range] (χ : G →* C) :
     χ.ker.map π = π.range := by
-  refine le_antisymm (Subgroup.map_le_range _ _) ?_
-  rw [← Subgroup.commutator_eq_self (H := π.range), MonoidHom.range_eq_map,
-    ← Subgroup.map_commutator, ← MonoidHom.ker_toHomUnits]
-  exact Subgroup.map_mono (Group.Abelianization.commutator_le_ker _)
+  refine le_antisymm (Subgroup.map_le_range _ _)
+    ((Group.IsPerfect.le_map_commutator le_rfl).trans (Subgroup.map_mono ?_))
+  rw [← MonoidHom.ker_toHomUnits]
+  exact Group.Abelianization.commutator_le_ker _
