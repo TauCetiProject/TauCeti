@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.LatticePath.RightDownGrid
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
 import TauCeti.Combinatorics.NonintersectingPaths.Avoiding
 import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
-import TauCeti.Data.Finset.Inversions
 
 /-!
 # Stanley's determinant for paths with right and down steps
@@ -19,13 +18,14 @@ In the grid `TauCeti.RightDownGrid` of right and down steps, weight a right step
 `x_j` and a down step by `1` (`TauCeti.RightDownGrid.stepWeight`). The paths from `u` to `v` have
 total weight `h(v.x - u.x; u.y, v.y)` (`TauCeti.intervalHsymm`), so the path matrix with sources
 `a i` and sinks `b j` is the matrix of these complete homogeneous polynomials
-(`TauCeti.RightDownGrid.pathMatrix_stepWeight_apply`).
+(`TauCeti.RightDownGrid.pathMatrix_stepWeight`).
 
 If the sources and the sinks both move weakly right and weakly up as `i` grows, a family of paths
 from `a (σ i)` to `b i` with `σ ≠ 1` is never vertex-disjoint: for an inversion `i < k`,
 `σ k < σ i`, the path of index `k` starts weakly left of and below the path of index `i` and ends
 weakly right of and above it, so the two meet
-(`TauCeti.RightDownGrid.not_isVertexDisjoint_of_monotone`).
+(`TauCeti.RightDownGrid.not_isVertexDisjoint_of_monotone`, a case of
+`TauCeti.Quiver.not_isVertexDisjoint_of_crossing`).
 
 **Stanley's determinant.** When only the identity type admits vertex-disjoint families, the
 Lindström–Gessel–Viennot lemma identifies the total weight of the vertex-disjoint families of paths
@@ -49,6 +49,14 @@ They are the families of type `w⁻¹` here.
   CRC Press (2015), Section 10.13: Corollary 10.13.2 and Theorem 10.13.3.
 * I. M. Gessel and X. Viennot, *Binomial determinants, paths, and hook length formulae*, Adv.
   Math. 58 (1985), 300–321.
+* [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, copyright (c) 2026 Colin Defant):
+  `disjointWeight_eq_det` is `EnumerativeCombinatorics.nonintersectingWeight_eq_det` in
+  `EnumerativeCombinatorics/LatticePath/LindstromGesselViennot.lean`, and
+  `not_isVertexDisjoint_of_monotone` corresponds to
+  `EnumerativeCombinatorics.nonintersectingNPaths_comp_perm_eq_empty` in
+  `EnumerativeCombinatorics/LatticePath/CrossingPaths.lean`, which treats sources at a common height
+  and sinks at height `0`.
 -/
 
 public section
@@ -69,6 +77,16 @@ theorem pathMatrix_stepWeight_apply (R : Type*) [CommSemiring R] (a : ι → Rig
       intervalHsymm R ((b j).x - (a i).x) (a i).y (b j).y := by
   rw [pathMatrix_apply, finsum_path_weight]
 
+/-- With the step weights `stepWeight`, the path matrix is the matrix of the complete homogeneous
+polynomials `h((b j).x - (a i).x; (a i).y, (b j).y)`. -/
+@[simp]
+theorem pathMatrix_stepWeight (R : Type*) [CommSemiring R] (a : ι → RightDownGrid)
+    (b : κ → RightDownGrid) :
+    pathMatrix (stepWeight R) a b =
+      Matrix.of fun i j ↦ intervalHsymm R ((b j).x - (a i).x) (a i).y (b j).y := by
+  ext1 i j
+  rw [pathMatrix_stepWeight_apply, Matrix.of_apply]
+
 /-- **Monotone endpoints admit only the identity type.** If the sources `a i` and the sinks `b i`
 both move weakly right and weakly up as `i` grows, then for a permutation `σ ≠ 1` no family of
 paths from `a (σ i)` to `b i` is vertex-disjoint. -/
@@ -76,14 +94,12 @@ theorem not_isVertexDisjoint_of_monotone [LinearOrder ι] [Finite ι] {a b : ι 
     (hax : Monotone fun i ↦ (a i).x) (hay : Monotone fun i ↦ (a i).y)
     (hbx : Monotone fun i ↦ (b i).x) (hby : Monotone fun i ↦ (b i).y) {σ : Equiv.Perm ι}
     (hσ : σ ≠ 1) (P : ∀ i, Path (a (σ i)) (b i)) : ¬IsVertexDisjoint P := by
-  intro hP
-  -- An adjacent inversion `i ⋖ k`, `σ k < σ i`: the path `P k` starts weakly left of and below
-  -- the start of `P i` and ends weakly right of and above its end.
-  obtain ⟨i, k, hik, hσ'⟩ := exists_covBy_inversion_of_not_monotone (f := σ)
-    fun h ↦ hσ (Equiv.Perm.eq_one_of_monotone h)
-  obtain ⟨z, hzk, hzi⟩ := exists_mem_vertices_of_crossing (P k) (P i) (hax hσ'.le) (hay hσ'.le)
-    (hbx hik.lt.le) (hby hik.lt.le)
-  exact (isVertexDisjoint_iff P).1 hP hik.ne hzi hzk
+  refine not_isVertexDisjoint_of_crossing (fun s t hst i k hik p q ↦ ?_) hσ P
+  -- `q` starts weakly left of and below the start of `p`, and ends weakly right of and above its
+  -- end.
+  obtain ⟨z, hzq, hzp⟩ :=
+    exists_mem_vertices_of_crossing q p (hax hst.le) (hay hst.le) (hbx hik.le) (hby hik.le)
+  exact ⟨z, hzp, hzq⟩
 
 variable (R : Type*) [CommRing R]
 
@@ -96,10 +112,7 @@ theorem disjointWeight_eq_det [Fintype ι] [DecidableEq ι] (a b : ι → RightD
     (h : ∀ σ : Equiv.Perm ι, σ ≠ 1 → ∀ P : ∀ i, Path (a (σ i)) (b i), ¬IsVertexDisjoint P) :
     disjointWeight (stepWeight R) a b =
       (Matrix.of fun i j ↦ intervalHsymm R ((b j).x - (a i).x) (a i).y (b j).y).det := by
-  rw [← det_pathMatrix_eq_disjointWeight _ _ _ h]
-  congr 1
-  ext i j
-  rw [pathMatrix_stepWeight_apply, Matrix.of_apply]
+  rw [← det_pathMatrix_eq_disjointWeight _ _ _ h, pathMatrix_stepWeight]
 
 /-- **Stanley's determinant for monotone endpoints.** If the sources `a i` and the sinks `b i`
 both move weakly right and weakly up as `i` grows, the vertex-disjoint families of paths from `a i`
