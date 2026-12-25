@@ -18,6 +18,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 
 /-!
@@ -166,7 +167,7 @@ theorem isBasic_mk_of_slopeSpace_eq_top {H V : Type u} [CommRing H] [HopfAlgebra
       (algebraMap E (Breve E) π) q = ⊤) :
     IsBasic (.mk _ b : KottwitzSet E H) :=
   isBasic_mk_iff.mpr <|
-    BialgHom.isCentralPoint_of_weightSpace_eq_top hV ((weightSpace_newtonHom b hπ V q).trans hq)
+    BialgHom.isCentralPoint_of_weightSpace_eq_top _ hV ((weightSpace_newtonHom b hπ V q).trans hq)
 
 section Smooth
 
@@ -185,7 +186,7 @@ theorem isBasic_mk_iff_slopeSpace_adjoint_eq_top
       (Comodule.semilinearEndOfPoint (Module.Dual E (Bialgebra.CotangentSpace E G))
         (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace (algebraMap E (Breve E) π) 0 = ⊤ := by
   rw [← weightSpace_newtonHom b hπ, isBasic_mk_iff, ofAdd_zero,
-    BialgHom.isCentralPoint_iff_weightSpace_adjoint_eq_top hG]
+    BialgHom.isCentralPoint_iff_weightSpace_adjoint_eq_top _ hG]
 
 /-- **Basic classes can be tested modulo a central subgroup.** Let `G` be a smooth geometrically
 connected affine group of finite type over `E`, and let `f` be the coordinate map of a homomorphism
@@ -197,7 +198,7 @@ theorem IsBasic.of_mapDomain (hG : geometricallyConnectedCommHopfAlgProperty E G
     (hx : IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f.hom x)) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
-  exact isBasic_mk_iff.mpr (BialgHom.isCentralPoint_of_comp_map hG hf hx)
+  exact isBasic_mk_iff.mpr (BialgHom.isCentralPoint_of_comp_map _ hG hf hx)
 
 end Smooth
 

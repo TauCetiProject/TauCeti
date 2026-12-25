@@ -35,8 +35,8 @@ finite type. For example, `D(X)` may be the protorus with character group `ℚ`.
   `D(X)` is `G` if and only if `D(X)` has no nontrivial adjoint weights.
 * `BialgHom.isCentralPoint_iff_nontrivialAdjointWeights_eq_empty`: the same criterion for the
   coordinate map to be a central point of `G`.
-* `BialgHom.isCentralPoint_of_isCentral_kernelHopfIdeal`: a homomorphism `D(X) → G` is central if
-  its composite with a homomorphism `G → G'` with central kernel is.
+* `BialgHom.isCentralPoint_of_comp`: a homomorphism `D(X) → G` is central if its composite with a
+  homomorphism `G → G'` with central kernel is.
 
 ## References
 
@@ -82,7 +82,7 @@ theorem lieSubalgebra_centralizerHopfIdeal_eq_top_iff (π : H →ₐc[R] MonoidA
 
 /-- **A central homomorphism from a diagonalizable group acts trivially on the Lie algebra.** The
 base is any commutative ring, and `G` need not be smooth or connected. -/
-theorem nontrivialAdjointWeights_eq_empty_of_isCentralPoint {π : H →ₐc[R] MonoidAlgebra R X}
+theorem nontrivialAdjointWeights_eq_empty_of_isCentralPoint (π : H →ₐc[R] MonoidAlgebra R X)
     (hπ : HopfAlgebra.IsCentralPoint (toConv π.toAlgHom)) :
     Derivation.nontrivialAdjointWeights π = ∅ := by
   rw [← lieSubalgebra_centralizerHopfIdeal_eq_top_iff,
@@ -119,10 +119,10 @@ theorem isCentralPoint_iff_nontrivialAdjointWeights_eq_empty
 central kernel, with coordinate morphism `f`, where `G` is smooth and geometrically connected. A
 homomorphism `D(X) → G` is central as soon as the composite `D(X) → G → G'` is. The kernel may be
 non-reduced, and `G → G'` need not be surjective. -/
-theorem isCentralPoint_of_isCentral_kernelHopfIdeal
+theorem isCentralPoint_of_comp (π : H →ₐc[k] MonoidAlgebra k X)
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) {K : _root_.CommHopfAlgCat.{u} k}
     [Module.Finite k (Bialgebra.CotangentSpace k K)] {f : K ⟶ H.obj}
-    (hf : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) {π : H →ₐc[k] MonoidAlgebra k X}
+    (hf : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral)
     (hπ : HopfAlgebra.IsCentralPoint (toConv (π.comp f.hom).toAlgHom)) :
     HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
   -- Relabel the characters by a group in the universe of `k`.
@@ -134,6 +134,6 @@ theorem isCentralPoint_of_isCentral_kernelHopfIdeal
     centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH]
   exact Set.subset_empty_iff.mp <|
     (CommHopfAlgCat.nontrivialAdjointWeights_subset_comp_of_isCentral_kernel f hf (i.comp π)).trans
-      (nontrivialAdjointWeights_eq_empty_of_isCentralPoint hi).subset
+      (nontrivialAdjointWeights_eq_empty_of_isCentralPoint _ hi).subset
 
 end BialgHom
