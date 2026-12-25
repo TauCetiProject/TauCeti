@@ -106,8 +106,7 @@ private noncomputable def rskMap {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   let Q : StandardYoungTableau ν := (StandardYoungTableau.latticeWordEquiv ν).symm
     ⟨p.2, isLatticeWord_robinsonSchensted_snd w, fun i => by
       rw [← length_getD_robinsonSchensted_fst w]
-      rw [← YoungDiagram.getD_rowLens, ← hshape, map_length_castRows]
-      exact (getD_map p.1 [] (n := i) length).symm⟩
+      exact (List.rowLen_tableauShape p.1 hp i).symm⟩
   have hμ : YoungDiagram.ofPartition μ = ν := YoungDiagram.ofPartition_toPartition hcard
   exact ⟨μ, castStandardYoungTableau hμ.symm P, castStandardYoungTableau hμ.symm Q⟩
 
@@ -234,5 +233,13 @@ theorem rowLens_ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     _ = _ := by
       have h := congrArg (map length) (map_val_toRows_rsk_apply σ)
       simpa only [List.map_map, Function.comp_def, List.length_map] using h
+
+/-- The diagram of the tableaux in `rsk n σ` is the shape of the insertion tableau of the word of
+`σ`. -/
+theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    YoungDiagram.ofPartition (TauCeti.rsk n σ).1 =
+      (robinsonSchensted (List.ofFn σ)).1.tableauShape (isTableauRows_robinsonSchensted_fst _) :=
+  YoungDiagram.equivListRowLens.injective <| Subtype.ext <|
+    (rowLens_ofPartition_rsk_apply σ).trans (rowLens_tableauShape _ _).symm
 
 end Equiv.Perm
