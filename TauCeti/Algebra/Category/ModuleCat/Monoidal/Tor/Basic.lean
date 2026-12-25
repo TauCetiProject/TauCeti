@@ -212,7 +212,8 @@ private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u
   rw [isZero_Tor_iff P, ← HomologicalComplex.exactAt_iff_isZero_homology,
     HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
-  simp only [HomologicalComplex.tensorCoefficients_obj, HomologicalComplex.shortComplexFunctor'_obj_X₁,
+  simp only [HomologicalComplex.tensorCoefficients_obj,
+    HomologicalComplex.shortComplexFunctor'_obj_X₁,
     HomologicalComplex.shortComplexFunctor'_obj_X₂, HomologicalComplex.shortComplexFunctor'_obj_f,
     HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_X,
     Functor.mapHomologicalComplex_obj_d, curriedTensor_obj_obj, curriedTensor_obj_map,
@@ -312,7 +313,8 @@ private lemma mono_homologyMap_zero_iff (P : ProjectiveResolution M) :
     Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
       Function.Injective (S.f.hom.rTensor M) := by
   let e (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).homology 0 ⟶ X ⊗ M :=
-    (P.complex.tensorCoefficients.obj X).homologyι 0 ≫ P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
+    (P.complex.tensorCoefficients.obj X).homologyι 0 ≫
+      P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
   have he (X : ModuleCat.{u} A) : IsIso (e X) := by
     have : IsIso ((P.complex.tensorCoefficients.obj X).homologyι 0) :=
       (ChainComplex.isoHomologyι₀ (P.complex.tensorCoefficients.obj X)).isIso_hom
@@ -433,13 +435,15 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
     ← HomologicalComplex.exactAt_iff_isZero_homology]
   -- Restricting scalars in `M ⊗[B] (B ⊗[A] Q)` gives `M ⊗[A] Q`, and restriction of scalars is
   -- exact and faithful, so it neither creates nor destroys exactness.
-  let e : ((restrictScalars.{u} f).mapHomologicalComplex _).obj (Q'.complex.tensorCoefficients.obj M) ≅
+  let e : ((restrictScalars.{u} f).mapHomologicalComplex _).obj
+      (Q'.complex.tensorCoefficients.obj M) ≅
       Q.complex.tensorCoefficients.obj ((restrictScalars f).obj M) :=
     HomologicalComplex.Hom.isoOfComponents
       (fun k ↦ (extendScalarsCompTensorLeftIso f M).app (Q.complex.X k))
       fun i j _ ↦ ((extendScalarsCompTensorLeftIso f M).hom.naturality (Q.complex.d i j)).symm
   have hR : (((restrictScalars.{u} f).mapHomologicalComplex _).obj
-      (Q'.complex.tensorCoefficients.obj M)).ExactAt n ↔ (Q'.complex.tensorCoefficients.obj M).ExactAt n :=
+      (Q'.complex.tensorCoefficients.obj M)).ExactAt n ↔
+        (Q'.complex.tensorCoefficients.obj M).ExactAt n :=
     ((Q'.complex.tensorCoefficients.obj M).sc n).exact_map_iff_of_faithful (restrictScalars.{u} f)
   rw [← hR]
   exact ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
