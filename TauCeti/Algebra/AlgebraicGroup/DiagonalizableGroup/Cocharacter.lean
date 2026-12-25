@@ -49,6 +49,7 @@ public section
 
 open WithConv
 
+-- Not `@[simp]`: `DiagonalizableGroup.pointsMulEquiv_apply` simplifies the left-hand side.
 /-- The isomorphism from `𝔾ₘ` to the diagonalizable group with character group `ℤ` sends a unit `u`
 to the point with character `n ↦ u ^ n`. -/
 theorem TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.BaseChange
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Geometry.Hodge.Decomposition
-public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The Hodge decomposition of a representation of the Deligne torus

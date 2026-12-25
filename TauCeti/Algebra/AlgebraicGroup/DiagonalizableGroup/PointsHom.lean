@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Homomorphisms from a diagonalizable group over an extension, on points
