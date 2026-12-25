@@ -17,7 +17,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Summable
   converge absolutely and locally uniformly. Grouped in opposite pairs, they nevertheless
   multiply to the convergent product of the factors `1 - z ^ 2 / n ^ 2`.
 * The zeros `1, 2, 4, 8, …` have genus zero, since `∑ 2 ^ -n = 2`, and the variable genera
-  `p n = n` are admissible for them too.
+  `p n = n` are admissible for them too; their tail bounds `2 ^ -(n + 1)` sum from `N` to
+  `2 ^ -N`.
 -/
 
 public section
@@ -99,5 +100,11 @@ zeros tending to infinity. -/
 example (R : ℝ) : Summable fun n : ℕ ↦ (R / ‖(2 : ℂ) ^ n‖) ^ (n + 1) := by
   refine summable_div_norm_pow_succ_of_tendsto ?_ R
   simpa using tendsto_pow_atTop_atTop_of_one_lt (r := (2 : ℝ)) one_lt_two
+
+/-- With ratio at most `1 / 2`, the tail bound `2 ^ -(n + 1)` of the variable genera sums from
+`n = N` to `2 ^ -N`; indexed from one, the tail from `N` sums to `2 ^ (1 - N)`. -/
+example (N : ℕ) : ∑' n : ℕ, (1 / 2 : ℝ) ^ (N + n + 1) = (1 / 2) ^ N := by
+  simp_rw [pow_add, pow_one, tsum_mul_right, tsum_mul_left, tsum_geometric_two]
+  ring
 
 end TauCeti.CanonicalProductGenusExamples
