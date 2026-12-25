@@ -17,9 +17,10 @@ in `R`, points of the torus being families `x : K → Rˣ`. For an integer weigh
 
 * `f` is **non-degenerate** (`TauCeti.LaurentRing.IsBKKNondegenerate f`) if for no nonzero weight
   `ν` the initial system has a common zero on the torus. Over an algebraically closed field, a
-  non-degenerate system has only finitely many common zeros on the torus, and Bernstein's bound on
-  their number by the mixed volume of the Newton polytopes is attained exactly for non-degenerate
-  systems of nonzero equations whose Newton polytopes have nonzero mixed volume.
+  non-degenerate system has only finitely many common zeros on the torus. For as many nonzero
+  equations as variables, Bernstein's theorem bounds the number of isolated common zeros on the
+  torus, counted with multiplicity, by the mixed volume of the Newton polytopes; when that mixed
+  volume is nonzero, equality holds if and only if the system is non-degenerate.
 * `f` is **properly non-degenerate** (`TauCeti.LaurentRing.IsProperlyNondegenerate f`) if for
   every finite set `J` of indices and every nonzero weight `ν` for which the lower face for `ν` of
   the Minkowski sum `∑_{j ∈ J} NP(f j)` of the Newton polytopes has dimension less than `#J`, the
@@ -142,6 +143,16 @@ def IsProperlyNondegenerate (f : ι → LaurentRing R K) : Prop :=
       J.card →
     ¬∃ x : K → Rˣ, ∀ j ∈ J, aeval x (initialForm ν (f j)) = 0
 
+/-- Unfolds `IsProperlyNondegenerate` to its defining condition on the lower faces of the
+Minkowski sums of the Newton polytopes. -/
+theorem isProperlyNondegenerate_def :
+    IsProperlyNondegenerate f ↔
+      ∀ (J : Finset ι) (ν : K → ℤ), ν ≠ 0 →
+        finrank ℝ (vectorSpan ℝ (lowerFace ν (∑ j ∈ J, AddMonoidAlgebra.newtonPolytope (f j)))) <
+          J.card →
+        ¬∃ x : K → Rˣ, ∀ j ∈ J, aeval x (initialForm ν (f j)) = 0 :=
+  Iff.rfl
+
 /-- Proper non-degeneracy in terms of the initial forms alone: the lower face of the Minkowski sum
 of the Newton polytopes is the Minkowski sum of the Newton polytopes of the initial forms. -/
 theorem isProperlyNondegenerate_iff :
@@ -152,6 +163,21 @@ theorem isProperlyNondegenerate_iff :
         ¬∃ x : K → Rˣ, ∀ j ∈ J, aeval x (initialForm ν (f j)) = 0 := by
   refine forall_congr' fun J ↦ forall_congr' fun ν ↦ ?_
   rw [lowerFace_finsetSum_newtonPolytope]
+
+/-- Proper non-degeneracy passes to subsystems: if `f` is properly non-degenerate, so is `f ∘ e` for
+an injective reindexing `e`. -/
+theorem IsProperlyNondegenerate.comp (hf : IsProperlyNondegenerate f) {e : ι' → ι}
+    (he : Function.Injective e) : IsProperlyNondegenerate (f ∘ e) := by
+  intro J ν hν hdim ⟨x, hx⟩
+  refine hf (J.map ⟨e, he⟩) ν hν ?_ ⟨x, ?_⟩
+  · rwa [Finset.sum_map, Finset.card_map]
+  · simpa using hx
+
+/-- Proper non-degeneracy does not depend on the order of the equations. -/
+theorem isProperlyNondegenerate_comp_equiv (e : ι' ≃ ι) :
+    IsProperlyNondegenerate (f ∘ e) ↔ IsProperlyNondegenerate f :=
+  ⟨fun h ↦ by simpa [Function.comp_def] using h.comp e.symm.injective,
+    fun h ↦ h.comp e.injective⟩
 
 /-- **Proper non-degeneracy implies non-degeneracy** when there are at least as many equations as
 variables, or when the Minkowski sum of the Newton polytopes of all the equations has dimension
@@ -179,16 +205,12 @@ private theorem mem_support_X_sub_single_iff {i : K} {c : Rˣ} {β : K →₀ �
     β ∈ (X i - single 0 (c : R) : LaurentRing R K).coeff.support ↔
       β = Finsupp.single i 1 ∨ β = 0 := by
   classical
-  have hne : Finsupp.single i (1 : ℤ) ≠ 0 := Finsupp.single_ne_zero.2 one_ne_zero
-  rw [Finsupp.mem_support_iff, X_def, coeff_sub, coeff_single, coeff_single, sub_apply,
-    Finsupp.single_apply, Finsupp.single_apply]
-  by_cases h1 : Finsupp.single i 1 = β
-  · subst h1
-    simp
-  by_cases h0 : (0 : K →₀ ℤ) = β
-  · subst h0
-    simp [hne.symm]
-  · simp [Ne.symm h1, Ne.symm h0]
+  have hcoeff : (X i - single 0 (c : R) : LaurentRing R K).coeff =
+      Finsupp.single (Finsupp.single i 1) 1 + Finsupp.single 0 (-(c : R)) := by
+    rw [X_def, coeff_sub, coeff_single, coeff_single, sub_eq_add_neg, ← Finsupp.single_neg]
+  rw [hcoeff, Finsupp.support_single_add_single (Finsupp.single_ne_zero.2 one_ne_zero) one_ne_zero
+    (neg_ne_zero.2 c.ne_zero)]
+  simp
 
 /-- For a weight `ν` with `ν_i ≠ 0`, the initial form of `x_i - c` is a monomial, so it vanishes
 at no point of the torus. -/
@@ -217,14 +239,31 @@ theorem isBKKNondegenerate_X_sub_single (c : K → Rˣ) :
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
   exact aeval_initialForm_X_sub_single_ne_zero hi (c i) x (hx i)
 
+/-- The Minkowski sum `∑_{j ∈ J} [0, e_j]` of the Newton polytopes of the `x_j - c_j`, `j ∈ J`, lies
+in the span of the `e_j`, `j ∈ J`. -/
+private theorem sum_newtonPolytope_X_sub_single_subset_span [DecidableEq K] (J : Finset K)
+    (c : K → Rˣ) :
+    ∑ j ∈ J, AddMonoidAlgebra.newtonPolytope (X j - single 0 (c j : R) : LaurentRing R K) ⊆
+      Submodule.span ℝ (Set.range fun j : J ↦ (Pi.single (j : K) 1 : K → ℝ)) := by
+  intro y hy
+  obtain ⟨g, hg, rfl⟩ := (Set.mem_finsetSum _ _ _).1 hy
+  refine Submodule.sum_mem _ fun j hj ↦ ?_
+  have hgj := hg hj
+  rw [AddMonoidAlgebra.newtonPolytope_def] at hgj
+  refine convexHull_min ?_ (Submodule.convex _) hgj
+  rintro _ ⟨β, hβ, rfl⟩
+  rcases mem_support_X_sub_single_iff.1 hβ with rfl | rfl
+  · simpa using Submodule.subset_span (s := Set.range fun j : J ↦ (Pi.single (j : K) 1 : K → ℝ))
+      ⟨⟨j, hj⟩, rfl⟩
+  · simp
+
 /-- The Minkowski sum `∑_{j ∈ J} [0, e_j]` of the Newton polytopes of the `x_j - c_j`, `j ∈ J`,
-contains `0` and every `e_j`, so its dimension is at least `#J`. -/
-private theorem card_le_finrank_vectorSpan_sum_newtonPolytope_X_sub_single [Finite K]
-    (J : Finset K) (c : K → Rˣ) :
+contains `0` and every `e_j` and lies in their span, so its dimension is `#J`. -/
+private theorem card_le_finrank_vectorSpan_sum_newtonPolytope_X_sub_single (J : Finset K)
+    (c : K → Rˣ) :
     J.card ≤ finrank ℝ (vectorSpan ℝ
       (∑ j ∈ J, AddMonoidAlgebra.newtonPolytope (X j - single 0 (c j : R) : LaurentRing R K))) := by
   classical
-  have := Fintype.ofFinite K
   have h0 (j : K) : (0 : K → ℝ) ∈
       AddMonoidAlgebra.newtonPolytope (X j - single 0 (c j : R) : LaurentRing R K) := by
     simpa using AddMonoidAlgebra.latticePoint_mem_newtonPolytope
@@ -247,11 +286,17 @@ private theorem card_le_finrank_vectorSpan_sum_newtonPolytope_X_sub_single [Fini
         (fun l ↦ if l = j then (Pi.single j 1 : K → ℝ) else 0)
         fun l _ ↦ by split_ifs with hl <;> [exact hl ▸ he j; exact h0 l]
     simpa using vsub_mem_vectorSpan ℝ hmem hzero
-  have hli : LinearIndependent ℝ fun j : J ↦ (Pi.single (j : K) 1 : K → ℝ) := by
-    simpa [Function.comp_def] using
-      (Pi.basisFun ℝ K).linearIndependent.comp _ Subtype.val_injective
-  have hcard := Submodule.finrank_mono hspan
-  rwa [finrank_span_eq_card hli, Fintype.card_coe] at hcard
+  have hli : LinearIndependent ℝ fun j : J ↦ (Pi.single (j : K) 1 : K → ℝ) :=
+    (Pi.linearIndependent_single_one K ℝ).comp _ Subtype.val_injective
+  -- Conversely the sum lies in the span of the `e_j`, `j ∈ J`.
+  have hle : vectorSpan ℝ (∑ j ∈ J,
+      AddMonoidAlgebra.newtonPolytope (X j - single 0 (c j : R) : LaurentRing R K)) ≤
+        Submodule.span ℝ (Set.range fun j : J ↦ (Pi.single (j : K) 1 : K → ℝ)) := by
+    rw [vectorSpan_def, Submodule.span_le]
+    rintro _ ⟨a, ha, b, hb, rfl⟩
+    exact Submodule.sub_mem _ (sum_newtonPolytope_X_sub_single_subset_span J c ha)
+      (sum_newtonPolytope_X_sub_single_subset_span J c hb)
+  rw [le_antisymm hle hspan, finrank_span_eq_card hli, Fintype.card_coe]
 
 /-- The system `x_i - c_i`, `i ∈ K`, is properly non-degenerate: for a weight vanishing on a set
 `J` of variables, the lower face of `∑_{j ∈ J} [0, e_j]` is that whole cube, of dimension `#J`, and

@@ -110,19 +110,11 @@ theorem toExposed_convexHull (A : Set E) :
     refine convexHull_mono ?_ (hext.convexHull_inter_subset subset_rfl ⟨hx.1, hx⟩)
     rintro y ⟨hyA, hy⟩
     exact ⟨hyA, fun z hz ↦ hy.2 z (subset_convexHull 𝕜 A hz)⟩
-  · -- Every point of `A` lies below the common value of `l` on the maximizers.
-    rcases (l.toExposed A).eq_empty_or_nonempty with he | ⟨a, ha, hamax⟩
-    · simp [he]
-    have hlin : IsLinearMap 𝕜 (l : E → 𝕜) := ⟨map_add l, map_smul l⟩
-    have hhull : convexHull 𝕜 A ⊆ {y | l y ≤ l a} :=
-      convexHull_min (fun y hy ↦ hamax y hy) (convex_halfSpace_le hlin _)
-    have hface : convexHull 𝕜 (l.toExposed A) ⊆ {y | l y = l a} :=
-      convexHull_min (fun y (hy : y ∈ l.toExposed A) ↦ le_antisymm (hamax y hy.1) (hy.2 a ha))
-        (convex_hyperplane hlin _)
-    intro x hx
-    refine ⟨convexHull_mono (fun y (hy : y ∈ l.toExposed A) ↦ hy.1) hx, fun y hy ↦ ?_⟩
-    rw [hface hx]
-    exact hhull hy
+  · -- The maximizers on the hull form a convex set containing the maximizers on `A`.
+    refine convexHull_min (fun y hy ↦ ⟨subset_convexHull 𝕜 A hy.1, fun z hz ↦ ?_⟩)
+      (ContinuousLinearMap.toExposed.isExposed.convex (convex_convexHull 𝕜 A))
+    exact convexHull_min (fun w hw ↦ hy.2 w hw)
+      (convex_halfSpace_le ⟨map_add l, map_smul l⟩ (l y)) hz
 
 end LinearOrderedRing
 
