@@ -343,6 +343,7 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
         (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
       rw [gaugeScalar_sq]
 
+omit [DecidableEq ι] in
 /-- Splitting a continuous four-term vector identity commutes with its period integral. -/
 private theorem integral_add_add_smul_sub_smul {H1 H2 V1 V2 : ℝ → ι → ℂ}
     (hH1 : Continuous H1) (hH2 : Continuous H2) (hV1 : Continuous V1)
@@ -351,9 +352,12 @@ private theorem integral_add_add_smul_sub_smul {H1 H2 V1 V2 : ℝ → ι → ℂ
         α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x =
       ∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x := by
   rw [intervalIntegral.integral_sub
+    (f := fun x ↦ H2 x + V2 x + α • V1 x) (g := fun x ↦ β • H1 x)
     (((hH2.add hV2).add (hV1.const_smul α)).intervalIntegrable 0 w)
     ((hH1.const_smul β).intervalIntegrable 0 w),
-    intervalIntegral.integral_add ((hH2.add hV2).intervalIntegrable 0 w)
+    intervalIntegral.integral_add
+      (f := fun x ↦ H2 x + V2 x) (g := fun x ↦ α • V1 x)
+      ((hH2.add hV2).intervalIntegrable 0 w)
       ((hV1.const_smul α).intervalIntegrable 0 w),
     intervalIntegral.integral_add (hH2.intervalIntegrable 0 w) (hV2.intervalIntegrable 0 w),
     intervalIntegral.integral_smul, intervalIntegral.integral_smul]
@@ -426,7 +430,7 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
     Pi.smul_apply, smul_eq_mul] at hzero' ⊢
   have hz := congrFun hzero' i
   dsimp [V1, V2, B] at hz
-  simp only [Pi.zero_apply] at hz ⊢
+  simp only [Pi.zero_apply, Complex.real_smul] at hz ⊢
   linear_combination hz +
     (2 * (Real.pi : ℂ) * (k : ℂ) / (y : ℂ) *
       (modeMatrix w A n *ᵥ ∫ x in (0 : ℝ)..w,
