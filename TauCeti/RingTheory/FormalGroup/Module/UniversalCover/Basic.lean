@@ -91,8 +91,11 @@ theorem mem_universalCover {x : ℕ → F.TopNilpotentPoint S} :
 
 variable {ρ}
 
+-- The next two lemmas have high priority so that `simp` tries them before `smul_topNilpotentPoint`,
+-- which rewrites every scalar multiple of a point.
 /-- Multiplication by `a` carries each coordinate of a point of the universal cover to the
 preceding one. -/
+@[simp high]
 theorem smul_universalCover_coe_succ (x : ρ.universalCover a S) (n : ℕ) :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
@@ -100,6 +103,7 @@ theorem smul_universalCover_coe_succ (x : ρ.universalCover a S) (n : ℕ) :
   ρ.mem_universalCover.1 x.property n
 
 /-- Multiplication by `a ^ k` carries the coordinate of index `n + k` to that of index `n`. -/
+@[simp high]
 theorem pow_smul_universalCover_coe_add (x : ρ.universalCover a S) (n k : ℕ) :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S

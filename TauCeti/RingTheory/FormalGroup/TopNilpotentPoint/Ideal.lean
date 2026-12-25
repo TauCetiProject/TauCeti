@@ -175,9 +175,10 @@ theorem val_toTopNilpotentPointHom_mem_mul_sup (f : FormalGroupHom F G) {K J U :
   let _ : ContinuousSMul R A := DiscreteTopology.instContinuousSMul R A
   obtain ⟨c, hc⟩ :=
     PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul x.hasEval f.toPowerSeries 2
-  rw [PowerSeries.aeval_trunc, Finset.sum_range_succ, Finset.sum_range_one,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, f.zero_constantCoeff, zero_smul, zero_add,
-    pow_one, Algebra.smul_def] at hc
+  replace hc : PowerSeries.aeval x.hasEval f.toPowerSeries =
+      algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) * x.val + x.val ^ 2 * c := by
+    simpa [PowerSeries.aeval_trunc, Finset.sum_range_succ, f.zero_constantCoeff,
+      Algebra.smul_def] using hc
   have hmul {b : A} (hb : b ∈ K ⊔ U) : b * x.val ∈ K * J ⊔ U := by
     refine (Ideal.sup_mul _ _ _).le.trans (sup_le ?_ (Ideal.mul_le_left.trans le_sup_right))
       (Ideal.mul_mem_mul hb hx)

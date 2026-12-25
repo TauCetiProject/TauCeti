@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FormalGroup.UniversalCover.Basic
+public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
@@ -110,18 +110,19 @@ private theorem mapUniversalCover_surjective (hφ : IsOpenMap φ) (hφs : Functi
   let z (n : ℕ) : F.TopNilpotentPoint S := ⟨b n, hlift _ _ (hb n)⟩
   have hz (n : ℕ) : ρ.mapTopNilpotentPoint φ (z n) = (y : ℕ → F.TopNilpotentPoint T) n :=
     TopNilpotentPoint.ext <| by simpa using hb n
+  -- Reduction of coordinates is the coordinate of a linear map of points.
+  have hred (w : F.TopNilpotentPoint S) : φ w.val = (ρ.mapTopNilpotentPoint φ w).val := by simp
   -- The approximations `aᵐ • zₙ₊ₘ` to the `n`-th coordinate reduce to `yₙ` for every `m`.
   let t (n m : ℕ) : F.TopNilpotentPoint S := a ^ m • z (n + m)
   have ht (n m : ℕ) : φ (t n m).val = ((y : ℕ → F.TopNilpotentPoint T) n).val := by
-    rw [← TopNilpotentPoint.val_map F, ← ρ.mapTopNilpotentPoint_apply, map_smul, hz,
-      pow_smul_universalCover_coe_add]
+    simp only [t, hred, map_smul, hz, pow_smul_universalCover_coe_add]
   have hstep (n m : ℕ) : (t n (m + 1)).val - (t n m).val ∈ RingHom.ker (φ : S →+* T) ^ (m + 1) := by
     refine F.val_sub_val_mem_of_sub_mem_idealPointSubgroup ?_
     have hmem : a • z (n + m + 1) - z (n + m) ∈
         ρ.idealPointSubmodule (RingHom.ker (φ : S →+* T) ⊔ ⊥) := by
-      rw [sup_bot_eq, mem_idealPointSubmodule, RingHom.mem_ker, RingHom.coe_coe,
-        ← TopNilpotentPoint.val_map F, ← ρ.mapTopNilpotentPoint_apply, map_sub,
-        map_smul, hz, hz, smul_universalCover_coe_succ, sub_self, TopNilpotentPoint.val_zero]
+      rw [sup_bot_eq, mem_idealPointSubmodule, RingHom.mem_ker, RingHom.coe_coe, hred]
+      simp only [map_sub, map_smul, hz, smul_universalCover_coe_succ, sub_self,
+        TopNilpotentPoint.val_zero]
     have h := ρ.pow_smul_mem_idealPointSubmodule (RingHom.mem_ker.2 ha) ⊥ m hmem
     rw [sup_bot_eq, smul_sub, smul_smul, ← pow_succ] at h
     exact (F.mem_idealPointSubgroup _ _).2 ((ρ.mem_idealPointSubmodule _ _).1 h)
