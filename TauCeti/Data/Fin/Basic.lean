@@ -109,7 +109,7 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   consecutive entries.
 * `TauCeti.twoBlockPartition`, `TauCeti.twoBlockPartition_apply`,
   `TauCeti.card_twoBlockPartition_zero`, and `TauCeti.card_twoBlockPartition_one`: the two-block
-  ranking of `Fin m` into sizes `r` and `m - r`.
+  ranking of `Fin m` into blocks of sizes `min m r` and `m - r`.
 * `Fin.exists_succ_lt_lt_castSucc`: a `Fin` family in a linear order that starts above a level,
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
@@ -849,12 +849,11 @@ theorem card_twoBlockPartition_zero (m r : ℕ) :
     #{i : Fin m | twoBlockPartition m r i = 0} = min m r := by
   simpa [twoBlockPartition_apply] using (Fin.card_filter_val_lt (n := m) (m := r))
 
-/-- The second block of `twoBlockPartition m r` contains the remaining indices. -/
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r`. -/
 @[simp]
 theorem card_twoBlockPartition_one (m r : ℕ) :
-    #{i : Fin m | twoBlockPartition m r i = 1} = m - min m r := by
-  simpa [twoBlockPartition_apply] using
-    (Fin.card_filter_le_val m r).trans (Nat.sub_eq_sub_min m r)
+    #{i : Fin m | twoBlockPartition m r i = 1} = m - r := by
+  simpa [twoBlockPartition_apply] using Fin.card_filter_le_val m r
 
 end TauCeti
 

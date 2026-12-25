@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Perm.LevelMatrix
+public import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.Data.Fin.PrefixCount
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.Data.Fin.PrefixCount
 
 For two cuts of the same ordered set of strands, count the strands from the final source
 block that end in the initial target block. This count classifies the double cosets of the two
-block parabolics. Each count in the admissible interval has a unique distinguished representative.
+block parabolics, as a case of the classification of double cosets of block parabolics by level
+matrices. Each count in the admissible interval has a unique distinguished representative.
 The count used in the Mackey filtration of quiver Hecke algebras is weakly increasing in Bruhat
 order, so deleting letters from a reduced crossing word cannot increase it.
 
@@ -28,6 +30,22 @@ order, so deleting letters from a reduced crossing word cannot increase it.
 public section
 
 open Finset TauCeti
+
+namespace TauCeti
+
+/-- The level matrix classifies double cosets of the parabolics of two monotone labellings. -/
+theorem mem_doubleCoset_parabolic_iff_levelMatrix_eq {n : ℕ}
+    {ι κ : Type*} [PartialOrder ι] [DecidableEq ι] [PartialOrder κ] [DecidableEq κ]
+    {f : Fin n → ι} {g : Fin n → κ} (hf : Monotone f) (hg : Monotone g)
+    {u v : Equiv.Perm (Fin n)} :
+    u ∈ DoubleCoset.doubleCoset v ((permCoxeterSystem n).parabolic (levelParabolicSet g))
+      ((permCoxeterSystem n).parabolic (levelParabolicSet f)) ↔
+    levelMatrix f g u = levelMatrix f g v := by
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup hg,
+    parabolic_levelParabolicSet_eq_fiberSubgroup hf,
+    mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq]
+
+end TauCeti
 
 namespace Equiv.Perm
 
@@ -47,11 +65,9 @@ theorem finalToInitialCount_def (w : Perm (Fin n)) (source target : ℕ) :
 positions. -/
 @[simp]
 theorem finalToInitialCount_one (source target : ℕ) :
-    (1 : Perm (Fin n)).finalToInitialCount source target = min n target - min n source := by
-  rw [finalToInitialCount_def]
-  change #{x : Fin n | source ≤ (x : ℕ) ∧ (x : ℕ) < target} = _
-  rw [Fin.card_filter_le_val_lt]
-  omega
+    (1 : Perm (Fin n)).finalToInitialCount source target = min n target - source := by
+  simp only [finalToInitialCount_def, one_apply]
+  exact Fin.card_filter_le_val_lt n source target
 
 private theorem finalToInitialCount_le_mul_swap {w : Perm (Fin n)} {i j : Fin n}
     (hij : i < j) (hw : w i < w j) (source target : ℕ) :
@@ -124,14 +140,26 @@ theorem levelMatrix_twoBlockPartition_apply_one_zero (w : Perm (Fin n))
   rw [levelMatrix_apply, finalToInitialCount_def]
   simp [twoBlockPartition_apply]
 
+/-- The row and column sums of the two-block level matrix. -/
+private theorem levelMatrix_twoBlockPartition_marginals (w : Perm (Fin n)) (source target : ℕ) :
+    let M := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w
+    M 0 0 + M 0 1 = min n source ∧ M 1 0 + M 1 1 = n - source ∧
+      M 0 0 + M 1 0 = min n target ∧ M 0 1 + M 1 1 = n - target := by
+  have hrow := sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w
+  have hcol := sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) w
+  simp only [Fin.sum_univ_two] at hrow hcol
+  exact ⟨(hrow 0).trans (card_twoBlockPartition_zero n source),
+    (hrow 1).trans (card_twoBlockPartition_one n source),
+    (hcol 0).trans (card_twoBlockPartition_zero n target),
+    (hcol 1).trans (card_twoBlockPartition_one n target)⟩
+
 /-- Inverting the permutation and exchanging the cuts preserves the count after adding
 the size of the corresponding initial source block. -/
 theorem finalToInitialCount_inv (w : Perm (Fin n)) (source target : ℕ) :
     w⁻¹.finalToInitialCount target source + min n target =
       w.finalToInitialCount source target + min n source := by
-  have hrow := sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w 0
-  have hcol := sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) w 0
-  rw [Fin.sum_univ_two, card_twoBlockPartition_zero] at hrow hcol
+  have h := levelMatrix_twoBlockPartition_marginals w source target
+  dsimp only at h
   rw [← levelMatrix_twoBlockPartition_apply_one_zero, levelMatrix_inv, Matrix.transpose_apply,
     ← levelMatrix_twoBlockPartition_apply_one_zero w]
   omega
@@ -174,29 +202,13 @@ private theorem levelMatrix_twoBlockPartition_eq_iff {source target : ℕ} {u v 
     simpa only [levelMatrix_twoBlockPartition_apply_one_zero] using
       congrArg (fun M : Matrix (Fin 2) (Fin 2) ℕ => M 1 0) h
   · intro h
-    let U := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) u
-    let V := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) v
-    have h10 : U 1 0 = V 1 0 := by
-      simpa only [U, V, levelMatrix_twoBlockPartition_apply_one_zero] using h
-    have hrow (i : Fin 2) : U i 0 + U i 1 = V i 0 + V i 1 := by
-      simpa only [Fin.sum_univ_two, U, V] using
-        (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) u i).trans
-          (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) v i).symm
-    have hcol (j : Fin 2) : U 0 j + U 1 j = V 0 j + V 1 j := by
-      simpa only [Fin.sum_univ_two, U, V] using
-        (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) u j).trans
-          (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) v j).symm
-    have h00 : U 0 0 = V 0 0 := by
-      have := hcol 0
-      omega
-    have h11 : U 1 1 = V 1 1 := by
-      have := hrow 1
-      omega
-    have h01 : U 0 1 = V 0 1 := by
-      have := hrow 0
-      omega
+    have hu := levelMatrix_twoBlockPartition_marginals u source target
+    have hv := levelMatrix_twoBlockPartition_marginals v source target
+    rw [← levelMatrix_twoBlockPartition_apply_one_zero,
+      ← levelMatrix_twoBlockPartition_apply_one_zero] at h
+    dsimp only at hu hv
     refine Matrix.ext fun i j => ?_
-    fin_cases i <;> fin_cases j <;> first | exact h00 | exact h01 | exact h10 | exact h11
+    fin_cases i <;> fin_cases j <;> dsimp only [Fin.zero_eta, Fin.mk_one] <;> omega
 
 /-- The final-to-initial strand count classifies double cosets of two-block parabolics. -/
 theorem mem_doubleCoset_parabolic_iff_finalToInitialCount_eq {u v : Perm (Fin n)}
@@ -213,27 +225,17 @@ theorem mem_doubleCoset_parabolic_iff_finalToInitialCount_eq {u v : Perm (Fin n)
 positions and the smaller of the source final and target initial block sizes. -/
 theorem finalToInitialCount_mem_Icc (w : Perm (Fin n)) (source target : ℕ) :
     w.finalToInitialCount source target ∈
-      Set.Icc (min n target - min n source) (min (n - min n source) (min n target)) := by
-  let M := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w
-  have hrow₀ : M 0 0 + M 0 1 = min n source := by
-    simpa only [Fin.sum_univ_two, card_twoBlockPartition_zero, M] using
-      sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w 0
-  have hrow₁ : M 1 0 + M 1 1 = n - min n source := by
-    simpa only [Fin.sum_univ_two, card_twoBlockPartition_one, M] using
-      sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w 1
-  have hcol₀ : M 0 0 + M 1 0 = min n target := by
-    simpa only [Fin.sum_univ_two, card_twoBlockPartition_zero, M] using
-      sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) w 0
-  have hcount : M 1 0 = w.finalToInitialCount source target :=
-    levelMatrix_twoBlockPartition_apply_one_zero w source target
-  rw [Set.mem_Icc, ← hcount]
-  exact ⟨by omega, le_min (by omega) (by omega)⟩
+      Set.Icc (min n target - source) (min (n - source) (min n target)) := by
+  have h := levelMatrix_twoBlockPartition_marginals w source target
+  dsimp only at h
+  rw [Set.mem_Icc, ← levelMatrix_twoBlockPartition_apply_one_zero, le_min_iff]
+  omega
 
 /-- Each feasible strand count is realized by a unique distinguished double-coset
 representative. The lower bound is the excess of target initial positions over source
 initial positions, and the upper bound is the smaller of the two interacting block sizes. -/
 theorem existsUnique_isMinimalCosetRep_finalToInitialCount (source target c : ℕ)
-    (hc : c ∈ Set.Icc (min n target - min n source) (min (n - min n source) (min n target))) :
+    (hc : c ∈ Set.Icc (min n target - source) (min (n - source) (min n target))) :
     ∃! w : Perm (Fin n),
       (permCoxeterSystem n).IsMinimalCosetRep
         (levelParabolicSet fun x => source ≤ (x : ℕ)) w ∧

@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
-public import TauCeti.GroupTheory.Perm.Parabolic
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -21,7 +21,9 @@ import TauCeti.Order.Prod
 Let `f : X → ι` and `g : X → κ` be two labellings of a finite type. A permutation `w` of `X` has a
 matrix of natural numbers `TauCeti.levelMatrix f g w`, whose entry at `(i, j)` is the number of
 points `x` of the level set `f = i` that `w` sends into the level set `g = j`. Its row sums are the
-sizes of the level sets of `f` and its column sums are the sizes of the level sets of `g`.
+sizes of the level sets of `f` and its column sums are the sizes of the level sets of `g`. Two
+permutations have the same matrix exactly when they lie in the same double coset of the subgroups
+preserving `g` and `f`.
 
 When `X` is linearly ordered and the labellings are monotone, so that their level sets are
 consecutive blocks, every matrix of natural numbers with these row and column sums is the matrix of
@@ -48,6 +50,10 @@ classical passage from a matrix of natural numbers to a permutation, described i
 * `TauCeti.sum_levelMatrix_right`, `TauCeti.sum_levelMatrix_left`: the row and column sums.
 * `TauCeti.levelMatrix_inv`: the transpose of `levelMatrix f g w` is `levelMatrix g f w⁻¹`, the
   matrix of `w⁻¹` with the two labellings exchanged.
+* `TauCeti.levelMatrix_mul_mul_of_mem_fiberSubgroup`: the matrix is unchanged by permutations
+  preserving `g` on the left and permutations preserving `f` on the right.
+* `TauCeti.mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq`: the matrix classifies the double
+  cosets of these two subgroups.
 * `TauCeti.levelMatrix_permCongr`: relabelling the points.
 * `TauCeti.eq_of_levelMatrix_eq`: such a permutation is determined by its matrix, for label types
   that need not be finite.
@@ -160,9 +166,11 @@ theorem levelMatrix_permCongr {Y : Type*} [Fintype Y] (e : Y ≃ X) (f : X → �
 
 end Matrix
 
-section Unique
+section Equiv
 
 variable {X ι κ : Type*} [LinearOrder X]
+
+section Unique
 
 variable [Fintype X] [PartialOrder ι] [DecidableEq ι] [PartialOrder κ] [DecidableEq κ]
   {f : X → ι} {g : X → κ}
@@ -196,22 +204,6 @@ theorem eq_of_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {w w' : Equiv.P
     congrArg (fun q => (ofLex q).2) (congrFun hlex x)
 
 end Unique
-
-/-- The level matrix classifies double cosets of the parabolics of two monotone labellings. -/
-theorem mem_doubleCoset_parabolic_iff_levelMatrix_eq {n : ℕ}
-    {ι κ : Type*} [PartialOrder ι] [DecidableEq ι] [PartialOrder κ] [DecidableEq κ]
-    {f : Fin n → ι} {g : Fin n → κ} (hf : Monotone f) (hg : Monotone g)
-    {u v : Equiv.Perm (Fin n)} :
-    u ∈ DoubleCoset.doubleCoset v ((permCoxeterSystem n).parabolic (levelParabolicSet g))
-      ((permCoxeterSystem n).parabolic (levelParabolicSet f)) ↔
-    levelMatrix f g u = levelMatrix f g v := by
-  rw [parabolic_levelParabolicSet_eq_fiberSubgroup hg,
-    parabolic_levelParabolicSet_eq_fiberSubgroup hf,
-    mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq]
-
-section Equiv
-
-variable {X ι κ : Type*} [LinearOrder X]
 
 /-- Every matrix of natural numbers whose row sums are the sizes of the level sets of a monotone `f`
 and whose column sums are the sizes of the level sets of a monotone `g` is the matrix of a
