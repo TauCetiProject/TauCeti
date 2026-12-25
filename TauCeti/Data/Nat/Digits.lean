@@ -150,8 +150,8 @@ theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
   simpa using sum_digits_add_mul hj 0
 
 /-- The digit sum of `r + b ^ t * q`, for `r < b ^ t`, is the digit sum of `r` plus that of
-`q`: the base-`b` digits of `r + b ^ t * q` are those of `r`, padded to length `t`, followed by
-those of `q`. -/
+`q`. When `1 < b` and `0 < q`, the base-`b` digits of `r + b ^ t * q` are those of `r`,
+padded to length `t`, followed by those of `q`. -/
 theorem sum_digits_add_pow_mul {b t r : ℕ} (hr : r < b ^ t) (q : ℕ) :
     (digits b (r + b ^ t * q)).sum = (digits b r).sum + (digits b q).sum := by
   induction t generalizing r with

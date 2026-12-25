@@ -193,8 +193,9 @@ theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le {p t j Q : ℕ} 
       (p : ℤ) ^ t * (((p : ℤ) - 1) * multiplicity p (p ^ t * Q)!) by ring, h1, h2, hj']
   nlinarith [mul_le_mul_of_nonneg_left hmono' hP]
 
-/-- **Consecutive vertices** `N_t = pᵗ Q` and `N_{t+1} = p^(t+1) ⌊Q / p⌋` lie on a line of slope
-`-(pᵗ - 1) / ((p - 1) pᵗ)` through the points `(N, -v_p(N!))`:
+/-- For `N_t = pᵗ Q` and `N_{t+1} = p^(t+1) ⌊Q / p⌋`, the two possibly coincident points
+`(N, -v_p(N!))` at these indices lie on the same line of slope `-(pᵗ - 1) / ((p - 1) pᵗ)`.
+Equivalently,
 `(p - 1) pᵗ (v_p(N_t!) - v_p(N_{t+1}!)) = (pᵗ - 1) (N_t - N_{t+1})`. -/
 theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_eq {p : ℕ} (hp : p.Prime)
     (t Q : ℕ) :

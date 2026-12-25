@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Sequence.FiniteSlopeMultiset
-public import TauCeti.Data.Rat.NumDenDvd
 public import TauCeti.NumberTheory.NewtonPolygon.Basic
 public import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.Analysis.Convex.Sequence.Rationality
@@ -331,9 +330,9 @@ theorem newtonSlopes_eq_replicate_of_forall_eq (hv : ∀ x, v x = ⊤ → x = 0)
 
 variable {f v} in
 /-- If the valuation takes integer values on nonzero elements, then for every rational `q` the
-denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`: the face of
-slope `q` joins two coefficient points with integer heights, and its width is that
-multiplicity. For `f = 0` both sides vanish. -/
+denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`. If `q` occurs,
+its face joins two coefficient points with integer heights and has positive width equal to
+the multiplicity. Otherwise the count is zero, including when `f = 0`. -/
 theorem den_dvd_count_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
     (q : ℚ) : q.den ∣ (f.newtonSlopes v).count (q : ℝ) := by
   have hv := AddValuation.eq_zero_of_eq_top_of_forall_ne_zero hint

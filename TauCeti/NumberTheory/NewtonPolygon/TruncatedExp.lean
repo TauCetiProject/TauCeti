@@ -6,11 +6,13 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
+public import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 import TauCeti.Data.Nat.Factorial.Prime
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.NumberTheory.NewtonPolygon.Mul
 import TauCeti.NumberTheory.Padics.LogGauge
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # Newton polygons of the truncated exponential and Schur's theorem
@@ -33,9 +35,6 @@ of `eₙ` are among those of `eₙ`, and their number is the degree of `g` since
 
 ## Main results
 
-* `PowerSeries.coeff_trunc_exp`, `PowerSeries.natDegree_trunc_exp`: over a `ℚ`-algebra the
-  coefficient of `xʲ` in `eₙ` is `1 / j!` for `j ≤ n` and `0` otherwise, and over a nontrivial
-  `ℚ`-algebra `eₙ` has degree `n`.
 * `PowerSeries.exists_eq_of_mem_newtonSlopes_trunc_exp`: if `pᵏ ∣ n`, every `p`-adic Newton
   slope of `eₙ` is `-(pᵗ - 1) / ((p - 1) pᵗ)` for some `t ≥ k`.
 * `PowerSeries.dvd_natDegree_of_dvd_trunc_exp`: `n` divides the degree of every factor of `eₙ`
@@ -61,51 +60,9 @@ open scoped Nat
 
 namespace PowerSeries
 
-/-- The coefficients of the truncated exponential `1 + x + ⋯ + xⁿ / n!`: the coefficient of `xʲ`
-is `1 / j!` for `j ≤ n` and `0` for `j > n`. -/
-theorem coeff_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] (n j : ℕ) :
-    (trunc (n + 1) (exp A)).coeff j = if j ≤ n then algebraMap ℚ A (1 / j !) else 0 := by
-  simp [coeff_trunc, coeff_exp]
-
-/-- Over a nontrivial `ℚ`-algebra, the truncated exponential `1 + x + ⋯ + xⁿ / n!` has degree
-`n`. -/
-theorem natDegree_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] [Nontrivial A] (n : ℕ) :
-    (trunc (n + 1) (exp A)).natDegree = n := by
-  refine natDegree_eq_of_le_of_coeff_ne_zero
-    (natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_) ?_
-  · rw [coeff_trunc_exp, ite_eq_right (by exact_mod_cast hj.not_ge)]
-  · rw [coeff_trunc_exp, ite_eq_left le_rfl, _root_.map_ne_zero]
-    exact one_div_ne_zero (Nat.cast_ne_zero.2 n.factorial_ne_zero)
-
-/-- For `p > 0`, the rational number `-(pᵗ - 1) / ((p - 1) pᵗ)` has a denominator divisible by
-`pᵗ`, since `pᵗ - 1` is prime to `pᵗ`. For `p = 1` the number is `0`. -/
-private theorem pow_dvd_den_slope {p : ℕ} (hp : 0 < p) (t : ℕ) :
-    p ^ t ∣ (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t))).den := by
-  rcases (by omega : p = 1 ∨ 1 < p) with rfl | hp1
-  · simp
-  generalize hq : -(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)) = q
-  have hD : ((p : ℚ) - 1) * p ^ t ≠ 0 := by
-    have : (1 : ℚ) < p := by exact_mod_cast hp1
-    positivity
-  have hqD : q * (((p : ℚ) - 1) * p ^ t) = -((p : ℚ) ^ t - 1) := by
-    rw [← hq, neg_mul, div_mul_cancel₀ _ hD]
-  have h : ((p : ℚ) ^ t - 1) * q.den = -q.num * (((p : ℚ) - 1) * p ^ t) := by
-    linear_combination (-(((p : ℚ) - 1) * p ^ t)) * Rat.mul_den_eq_num q + (q.den : ℚ) * hqD
-  have hZ : ((p : ℤ) ^ t - 1) * q.den = -q.num * (((p : ℤ) - 1) * p ^ t) := by
-    exact_mod_cast h
-  have hdvd : (p : ℤ) ^ t ∣ ((p : ℤ) ^ t - 1) * q.den := ⟨-q.num * ((p : ℤ) - 1), by rw [hZ]; ring⟩
-  have hcop : IsCoprime ((p : ℤ) ^ t) ((p : ℤ) ^ t - 1) := ⟨1, -1, by ring⟩
-  exact_mod_cast hcop.dvd_of_dvd_mul_left hdvd
-
 section Slopes
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- The `p`-adic valuation on `ℚ` is the restriction of `padicRealValuation p`. -/
-private theorem comap_padicRealValuation_apply (x : ℚ) :
-    (padicRealValuation p).comap (algebraMap ℚ ℚ_[p]) x = padicRealValuation p (x : ℚ_[p]) :=
-  -- `AddValuation.comap` is `Valuation.comap`, which evaluates by definition.
-  (rfl)
 
 /-- The coefficient of `xʲ`, `j ≤ n`, in the truncated exponential has `p`-adic valuation
 `-v_p(j!)`. -/
@@ -286,7 +243,7 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
       exact exists_int_padicRealValuation (by exact_mod_cast hx))
     (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)))
   push_cast at hden
-  exact (pow_dvd_pow p hkt).trans ((pow_dvd_den_slope hp.pos t).trans hden)
+  exact (pow_dvd_pow p hkt).trans ((Rat.pow_dvd_den_neg_pow_sub_one_div hp.pos t).trans hden)
 
 /-- **Degrees of factors of the truncated exponential**: if `pᵏ` divides `n`, then `pᵏ` divides
 the degree of every factor of `1 + x + ⋯ + xⁿ / n!` in `ℚ[X]`. The number `p` need not be
