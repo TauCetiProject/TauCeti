@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.Chamber
 
 /-!
@@ -28,9 +29,9 @@ When every `d_β` is prime to `ℓ`, so that `ℓ_β = ℓ`, the largest of the 
 with the highest coroot `θ_s^∨`, and the alcove is cut out by the simple coroots and
 `⟨y, θ_s^∨⟩ < ℓ` (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`). When every `d_β`
 divides `ℓ`, so that `ℓ_β d_β = ℓ`, the largest of the `d_β ⟨y, β^∨⟩` is `d_θ ⟨y, θ^∨⟩`, since
-`d_β β^∨` is the image of `β` under a linear map (`RootPairing.IsSymmetrizer.exists_linearMap`),
-and the alcove is cut out by the simple coroots and `d_θ ⟨y, θ^∨⟩ < ℓ`
-(`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`).
+`d_β β^∨` is the image of `β` under a linear isomorphism
+(`RootPairing.IsSymmetrizer.exists_linearEquiv`), and the alcove is cut out by the simple coroots
+and `d_θ ⟨y, θ^∨⟩ < ℓ` (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`).
 
 For a symmetrizer normalized so that `d_θ` is the lacing number `m`, `m` divides `ℓ` exactly in the
 second case, and these are the two conditions defining `RootPairing.Base.levelAlcove`. So
@@ -107,8 +108,9 @@ theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {
     (H _ b.isPos_highestRoot).2⟩, fun ⟨hy, hθ⟩ j hj ↦ ⟨?_, ?_⟩⟩
   · exact coroot'_pos_of_mem_posRoots P b ((mem_openDominantChamber P b y).mpr hy)
       ((mem_posRoots P b j).mpr hj)
-  · obtain ⟨ψ, hψ⟩ := hd.exists_linearMap b
-    exact (b.mul_coroot'_le_mul_coroot'_highestRoot (d := fun i ↦ (d i : K)) hψ
+  · obtain ⟨ψ, hψ, -⟩ := hd.exists_linearEquiv
+    exact (b.mul_coroot'_le_mul_coroot'_highestRoot (ψ := ψ.toLinearMap)
+      (d := fun i ↦ (d i : K)) hψ
       (fun i _ ↦ Nat.cast_nonneg _) (fun i hi ↦ (hy i hi).le) j).trans_lt hθ
 
 end RootPairing

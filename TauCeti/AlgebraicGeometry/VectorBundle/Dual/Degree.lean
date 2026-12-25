@@ -93,7 +93,7 @@ theorem vectorBundleDegree_dual_eq_add_eulerCharBelow_cokernel [X.IsCurveOver k]
   exact congrArg _ (eulerCharBelow_cokernel_pre_hom_app k
     (Scheme.IsCurveOver.coheight_le_one (k := k)) φ.hom hr
     (finite_setOf_nontrivial_stalk_cokernel (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-      φ.hom (hr _)) 1)
+      φ.hom fun x _ ↦ hr x) 1)
 
 /-- **The degree of the dual of a vector bundle.** On a proper integral curve over `k`, possibly
 singular, the dual `E^∨ = 𝓗om(E, 𝒪_X)` of a vector bundle `E` of constant rank has degree

@@ -127,6 +127,10 @@ instance : Preadditive (FiniteRankAtlas 𝕜 X) where
 @[simp] theorem fiberMap_zsmul (n : ℤ) (f : A ⟶ D) (x : X) :
     (n • f).fiberMap x = n • f.fiberMap x := (rfl)
 
+@[simp] theorem fiberMap_sum {J : Type*} (s : Finset J) (f : J → (A ⟶ D)) (x : X) :
+    (∑ j ∈ s, f j).fiberMap x = ∑ j ∈ s, (f j).fiberMap x :=
+  map_sum (AddMonoidHom.mk' (fun g : A ⟶ D ↦ g.fiberMap x) fun f g ↦ fiberMap_add f g x) f s
+
 @[simp] theorem fiberCLM_zero (x : X) :
     Hom.fiberCLM (0 : A ⟶ D) x = 0 := by
   ext; simp
@@ -150,6 +154,10 @@ instance : Preadditive (FiniteRankAtlas 𝕜 X) where
 @[simp] theorem fiberCLM_zsmul (n : ℤ) (f : A ⟶ D) (x : X) :
     Hom.fiberCLM (n • f) x = n • f.fiberCLM x := by
   ext; simp
+
+@[simp] theorem fiberCLM_sum {J : Type*} (s : Finset J) (f : J → (A ⟶ D)) (x : X) :
+    Hom.fiberCLM (∑ j ∈ s, f j) x = ∑ j ∈ s, (f j).fiberCLM x :=
+  map_sum (AddMonoidHom.mk' (fun g : A ⟶ D ↦ g.fiberCLM x) fun f g ↦ fiberCLM_add f g x) f s
 
 /-- Evaluation on a fibre preserves the addition of bundle morphisms. -/
 instance (x : X) : (fiberFunctor (𝕜 := 𝕜) x).Additive where

@@ -5,14 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import TauCeti.Combinatorics.Enumerative.Macdonald.AttackCharacteristic
+public import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Finite parking polynomials
 
 This file defines finite-alphabet parking polynomials using Dyck area sequences,
-decreasing vertical labels, and ordered attacks. It also proves the size-one
+decreasing vertical labels, and ordered attacks. The parking words on one Dyck
+path are counted by the characteristic function of the attacks of the path, with
+a corner of weight zero for each pair of successive north steps
+(`sum_wordParking_eq_attackCharacteristic`). It follows that the parking
+polynomial is symmetric (`parkingPolynomial_isSymmetric`), homogeneous
+(`parkingPolynomial_isHomogeneous`) and stable in the alphabet
+(`aeval_snoc_zero_parkingPolynomial`). The file also proves the size-one
 formula identifying the parking polynomial with the sum of the alphabet
 variables.
 
@@ -215,6 +222,145 @@ theorem parkingPolynomial_one (m : ℕ) :
         (fun i : Fin m ↦ (MvPolynomial.X i : ParkingPoly m)))
   simpa [parkingPolynomial, dyckArea_fin_one, wordParking_fin_one,
     wordDinv_fin_one, area_fin_one, Fin.prod_univ_one] using hlabels
+
+/-! ### Attack sets of area sequences -/
+
+section AttackSet
+
+variable {n m : ℕ} (a : Fin n → Fin n)
+
+open Classical in
+/-- The finite set of ordered attacks between the rows of an area sequence. -/
+def attackSet : Finset (Fin n × Fin n) :=
+  {e | attack a e.1 e.2}
+
+@[simp]
+theorem mem_attackSet {e : Fin n × Fin n} : e ∈ attackSet a ↔ attack a e.1 e.2 := by
+  simp [attackSet]
+
+/-- The pairs of successive rows of an area sequence whose north steps lie in the same column:
+those along which the area increases by one. -/
+def columnSet : Finset (Fin n × Fin n) :=
+  {e | e.2.val = e.1.val + 1 ∧ (a e.2).val = (a e.1).val + 1}
+
+@[simp]
+theorem mem_columnSet {e : Fin n × Fin n} :
+    e ∈ columnSet a ↔ e.2.val = e.1.val + 1 ∧ (a e.2).val = (a e.1).val + 1 := by
+  simp [columnSet]
+
+/-- The attacks of an area sequence are interval-closed when the rows are read by increasing area,
+and from the bottom up within one area. -/
+theorem isAttackSet_attackSet : IsAttackSet (fun i ↦ toLex (a i, i)) (attackSet a) where
+  lt i j h := by
+    simp only [mem_attackSet, attack_iff, Prod.Lex.toLex_lt_toLex] at h ⊢
+    omega
+  mem_of_le i j i' j' h h₁ h₂ h₃ := by
+    simp only [mem_attackSet, attack_iff, Prod.Lex.toLex_lt_toLex, Prod.Lex.toLex_le_toLex] at *
+    omega
+
+/-- Adding to the attacks of an area sequence a pair of successive rows in the same column leaves
+them interval-closed. -/
+theorem isAttackSet_insert_attackSet {c : Fin n × Fin n} (hc : c ∈ columnSet a) :
+    IsAttackSet (fun i ↦ toLex (a i, i)) (insert c (attackSet a)) where
+  lt i j h := by
+    rcases Finset.mem_insert.mp h with rfl | h
+    · simp only [mem_columnSet, Prod.Lex.toLex_lt_toLex] at hc ⊢
+      omega
+    · exact (isAttackSet_attackSet a).lt h
+  mem_of_le i j i' j' h h₁ h₂ h₃ := by
+    rcases Finset.mem_insert.mp h with rfl | h
+    · have hne : i' = j' → a i' = a j' := congrArg a
+      simp only [Finset.mem_insert, Prod.mk.injEq, mem_attackSet, mem_columnSet, attack_iff,
+        Prod.Lex.toLex_lt_toLex, Prod.Lex.toLex_le_toLex] at *
+      omega
+    · exact Finset.mem_insert_of_mem ((isAttackSet_attackSet a).mem_of_le h h₁ h₂ h₃)
+
+/-- Successive rows in the same column do not attack each other. -/
+theorem disjoint_columnSet_attackSet : Disjoint (columnSet a) (attackSet a) := by
+  refine Finset.disjoint_left.mpr fun c hc hc' ↦ ?_
+  simp only [mem_columnSet, mem_attackSet, attack_iff] at hc hc'
+  omega
+
+/-- The dinv of a word is its number of inversions along the attacks. -/
+theorem wordDinv_eq_attackInv (w : Fin n → Fin m) : wordDinv a w = attackInv (attackSet a) w := by
+  classical
+  rw [wordDinv_eq_card, attackInv_def]
+  congr 1
+  ext e
+  simp
+
+variable {a} in
+/-- A parking word is a word whose labels decrease along successive rows in the same column. -/
+theorem wordParking_iff_forall_mem_columnSet (ha : ∀ i, (a i).val ≤ i.val) (w : Fin n → Fin m) :
+    wordParking a w ↔ ∀ c ∈ columnSet a, w c.2 < w c.1 := by
+  simp only [wordParking_iff, mem_columnSet, Prod.forall, and_imp]
+  refine forall_congr' fun i ↦ forall_congr' fun j ↦ forall_congr' fun hij ↦
+    imp_congr_left ?_
+  have hi := ha i
+  have hj := ha j
+  omega
+
+open Classical in
+variable {a} in
+/-- The parking words on one Dyck path, weighted by dinv, are counted by the characteristic
+function of its attacks, with a corner of weight zero for each pair of successive rows in the same
+column. -/
+theorem sum_wordParking_eq_attackCharacteristic {R : Type*} [CommSemiring R]
+    (ha : ∀ i, (a i).val ≤ i.val) (r : R) :
+    (∑ w : Fin n → Fin m with wordParking a w,
+      MvPolynomial.C (r ^ wordDinv a w) * ∏ i, MvPolynomial.X (w i)) =
+        attackCharacteristic m (attackSet a) (columnSet a) 0 r := by
+  rw [attackCharacteristic_zero]
+  simp only [wordParking_iff_forall_mem_columnSet ha, wordDinv_eq_attackInv]
+
+/-- The characteristic function of the attacks of an area sequence is symmetric, for all weights of
+the pairs of successive rows in the same column. -/
+theorem attackCharacteristic_attackSet_isSymmetric {R : Type*} [CommRing R]
+    (wt : Fin n × Fin n → R) (r : R) :
+    (attackCharacteristic m (attackSet a) (columnSet a) wt r).IsSymmetric :=
+  attackCharacteristic_isSymmetric (isAttackSet_attackSet a)
+    (fun _ _ h ↦ congrArg Prod.snd (toLex.injective h))
+    (fun _ ↦ isAttackSet_insert_attackSet a) (disjoint_columnSet_attackSet a) wt r
+
+end AttackSet
+
+/-! ### Symmetry, homogeneity and stability -/
+
+open Classical in
+/-- The parking polynomial as a sum over Dyck paths of characteristic functions of attack sets,
+weighted by area. -/
+theorem parkingPolynomial_eq_sum_attackCharacteristic (n m : ℕ) :
+    parkingPolynomial n m = ∑ a : Fin n → Fin n with DyckArea a,
+      MvPolynomial.C (t ^ area a) * attackCharacteristic m (attackSet a) (columnSet a) 0 q := by
+  rw [parkingPolynomial_eq_sum]
+  refine Finset.sum_congr rfl fun a ha ↦ ?_
+  rw [← sum_wordParking_eq_attackCharacteristic (Finset.mem_filter.mp ha).2.1, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [mul_comm (q ^ _), MvPolynomial.C_mul, mul_assoc]
+
+/-- **The parking polynomial is symmetric** in the variables of the alphabet. -/
+theorem parkingPolynomial_isSymmetric (n m : ℕ) : (parkingPolynomial n m).IsSymmetric := by
+  classical
+  rw [parkingPolynomial_eq_sum_attackCharacteristic]
+  exact (MvPolynomial.symmetricSubalgebra (Fin m) Coefficients).sum_mem fun a _ ↦
+    (MvPolynomial.IsSymmetric.C _).mul (attackCharacteristic_attackSet_isSymmetric a 0 q)
+
+/-- The parking polynomial of size `n` is homogeneous of degree `n`. -/
+theorem parkingPolynomial_isHomogeneous (n m : ℕ) : (parkingPolynomial n m).IsHomogeneous n := by
+  classical
+  rw [parkingPolynomial_eq_sum_attackCharacteristic]
+  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun a _ ↦ ?_
+  simpa using (attackCharacteristic_isHomogeneous (m := m) (attackSet a) (columnSet a) 0 q).C_mul
+    (t ^ area a)
+
+/-- The parking polynomials are stable: setting the last of `m + 1` variables to zero gives the
+parking polynomial in `m` variables. -/
+theorem aeval_snoc_zero_parkingPolynomial (n m : ℕ) :
+    MvPolynomial.aeval (Fin.snoc (MvPolynomial.X : Fin m → ParkingPoly m) 0)
+      (parkingPolynomial n (m + 1)) = parkingPolynomial n m := by
+  classical
+  simp only [parkingPolynomial_eq_sum_attackCharacteristic, map_sum, map_mul,
+    aeval_snoc_zero_attackCharacteristic, MvPolynomial.algHom_C, MvPolynomial.algebraMap_eq]
 
 end
 

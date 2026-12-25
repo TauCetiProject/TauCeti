@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
-import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.HittingTime
@@ -47,6 +47,13 @@ vertices of a BGW forest.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time.
+* `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_lt` and
+  `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero`: `r` trees do not have
+  `n < r` vertices in total, nor any finite number if `r ≠ 0` and the offspring law does not charge
+  `0`.
+* `MeasureTheory.Measure.bgwForestLaw_setOf_le_sum_vertexCount` and
+  `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount`: there are at least `n` vertices with the
+  probability that the walk has not reached its end before time `n`.
 * `MeasureTheory.Measure.natCast_mul_bgwForestLaw_sum_vertexCount`: **Kemperman's formula**
   `n P(|F_r| = n) = r P(ξ_1 + ⋯ + ξ_n = n - r)` for a forest `F_r` of `r ≤ n` BGW trees.
 
@@ -187,6 +194,61 @@ theorem bgwForestLaw_sum_vertexCount_eq_hittingAfter (r n : ℕ) :
     obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hw
     exact ⟨f, hf, f.length_degrees.symm⟩
 
+omit [IsProbabilityMeasure ν] in
+/-- A forest of `r` trees has at least `r` vertices, so it has `n < r` vertices with probability
+`0`. -/
+theorem bgwForestLaw_sum_vertexCount_eq_zero_of_lt {r n : ℕ} (hr : n < r) :
+    bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+  refine (congrArg _ (Set.eq_empty_of_forall_notMem fun F hF ↦ ?_)).trans measure_empty
+  have hle : (r : ℕ∞) ≤ ∑ i, (F i).vertexCount := by
+    simpa using Finset.card_nsmul_le_sum Finset.univ (fun i ↦ (F i).vertexCount) 1
+      fun i _ ↦ (F i).one_le_vertexCount
+  rw [hF.out, Nat.cast_le] at hle
+  omega
+
+variable {ν} in
+/-- Finite trees have leaves, so a forest of `r ≠ 0` independent BGW trees has `n` vertices with
+probability `0` when the offspring law does not charge `0`. For `r = 0` the forest is empty, and
+has `0` vertices. -/
+theorem bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero (h0 : ν {0} = 0) {r : ℕ} (hr : r ≠ 0)
+    (n : ℕ) : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+  let i : Fin r := ⟨0, Nat.pos_of_ne_zero hr⟩
+  have hae : ∀ᵐ T ∂bgwLaw ν, ∀ m : ℕ, T.vertexCount ≠ (m : ℕ∞) := ae_all_iff.2 fun m ↦ by
+    simpa [ae_iff] using bgwLaw_vertexCount_eq_zero_of_apply_zero h0 m
+  have hF : ∀ᵐ F ∂bgwForestLaw ν r, ∀ m : ℕ, (F i).vertexCount ≠ (m : ℕ∞) := by
+    rw [bgwForestLaw_def]
+    exact (measurePreserving_eval (fun _ ↦ bgwLaw ν) i).quasiMeasurePreserving.ae hae
+  refine measure_eq_zero_iff_ae_notMem.2 (hF.mono fun F hF hn ↦ ?_)
+  -- The first tree is finite, as it has at most `n` vertices.
+  have hle : (F i).vertexCount ≤ n :=
+    (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans_eq hn
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top (ENat.natCast_ne_top n) hle)
+  exact hF m hm.symm
+
+/-- `r` independent BGW trees have at least `n` vertices in total, possibly infinitely many, with
+the probability that the walk with steps `x i - 1` stays above `-r` before time `n`. -/
+theorem bgwForestLaw_setOf_le_sum_vertexCount (r n : ℕ) :
+    bgwForestLaw ν r {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ j < n, -(r : ℤ) < forestWalk x j} := by
+  convert bgwForestLaw_degrees_mem ν r {o | ∀ w, o = some w → n ≤ w.length} using 2
+  · ext F
+    have hsum : ∑ i, (F i).vertexCount = ((List.ofFn F).map vertexCount).sum := by
+      simp [List.map_ofFn, List.sum_ofFn]
+    have hle (a : ℕ∞) : (n : ℕ∞) ≤ a ↔ ∀ m : ℕ, a = m → n ≤ m := by
+      induction a using ENat.recTopCoe <;> simp
+    simp only [Set.mem_ofPred_eq, hle, hsum, List.sum_map_vertexCount_eq_natCast_iff]
+    simp
+  · ext x
+    rw [Set.mem_ofPred_eq, ← natCast_le_hittingAfter_forestWalk_iff]
+    refine ⟨fun hx w hw ↦ ?_, fun hx ↦ ?_⟩
+    · rw [hittingAfter_forestWalk_eq_length hw] at hx
+      exact WithTop.coe_le_coe.1 hx
+    · rcases h : firstPassageWord r x with _ | w
+      · rw [hittingAfter_forestWalk_eq_top_iff.2 h]
+        exact le_top
+      · rw [hittingAfter_forestWalk_eq_length h]
+        exact WithTop.coe_le_coe.2 (hx w h)
+
 /-- The number of vertices of the BGW tree has the law of the first time at which the walk with
 steps `x i - 1` equals `-1`. -/
 theorem bgwLaw_vertexCount_eq_hittingAfter (n : ℕ) :
@@ -195,6 +257,14 @@ theorem bgwLaw_vertexCount_eq_hittingAfter (n : ℕ) :
   rw [← bgwForestLaw_one_preimage]
   simpa using bgwForestLaw_sum_vertexCount_eq_hittingAfter ν 1 n
 
+/-- The BGW tree has at least `n` vertices, possibly infinitely many, with the probability that the
+walk with steps `x i - 1` is nonnegative before time `n`. -/
+theorem bgwLaw_setOf_le_vertexCount (n : ℕ) :
+    bgwLaw ν {T | (n : ℕ∞) ≤ T.vertexCount} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ j < n, 0 ≤ forestWalk x j} := by
+  rw [← bgwForestLaw_one_preimage]
+  simpa [neg_lt_iff_pos_add, Int.lt_add_one_iff] using bgwForestLaw_setOf_le_sum_vertexCount ν 1 n
+
 /-- **Kemperman's formula for forests.** For `r ≤ n`, `n` times the probability that `r` independent
 BGW trees have `n` vertices in total is `r` times the probability that `n` independent offspring
 numbers add up to `n - r`. -/
@@ -202,24 +272,14 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * ν.convolutionPower n {n - r} := by
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hstep : Measurable fun k : ℕ ↦ (k : ℤ) - 1 := measurable_of_countable _
-  have hhit := Probability.natCast_mul_measure_firstHit_eq (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
-    (hiid.comp hstep).iIndepFun (fun i ↦ (hiid.comp hstep).identDistrib i 0)
-    (fun i ↦ ae_of_all _ fun x ↦ by omega) r n
-  have hsum := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
-  rw [Finset.card_range] at hsum
-  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
-  convert hhit using 3
-  · ext x
-    simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk, forestWalk_eq_sum,
-      Set.mem_ofPred_eq]
-    exact and_congr (forall₂_congr fun j _ ↦ by omega) (by omega)
-  · rw [← hsum.map_eq, map_apply_of_aemeasurable hsum.aemeasurable (measurableSet_singleton _)]
-    congr 1
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
-      Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
-      ← Nat.cast_sum]
-    omega
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hrn
+  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter, Nat.add_sub_cancel_left,
+    ← Probability.natCast_mul_measure_firstHit_eq_convolutionPower hiid.iIndepFun hiid.hasLaw]
+  congr 2
+  ext x
+  simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk, forestWalk_eq_sum,
+    Set.mem_ofPred_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    mul_one, ← Nat.cast_sum]
+  exact and_congr (forall₂_congr fun j _ ↦ by omega) (by omega)
 
 end MeasureTheory.Measure
