@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.PiTensorProduct.DirectSum
-public import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # The total-degree decomposition of a finite tensor product
@@ -23,9 +22,6 @@ The construction distributes the tensor product over the direct sums using Mathl
 `PiTensorProduct.ofDirectSumEquiv`, then collects multidegrees with the same sum. It needs no
 flatness hypothesis: the inclusions of the homogeneous pieces are split. For an empty family,
 the empty tensor product is concentrated in degree zero; the same construction covers this case.
-A linear map out of the tensor product is determined by its values on pure tensors of homogeneous
-factors (`TauCeti.PiTensorProduct.linearMap_ext_tprod_of_mem`); this combines
-`PiTensorProduct.ext` with `MultilinearMap.ext_of_decomposition`.
 -/
 
 public section
@@ -74,17 +70,5 @@ noncomputable instance totalDegreePieceDecomposition :
   have h := hQ.iSup_fiber fun p ↦ ∑ i, p i
   rw [hQeq] at h
   simpa only [← totalDegreePiece_eq_iSup] using h.chooseDecomposition
-
-omit [Fintype ι] [AddCommMonoid A] in
-/-- Two linear maps out of a finite tensor product of decomposed modules are equal as soon as they
-agree on the pure tensors of homogeneous factors. -/
-theorem linearMap_ext_tprod_of_mem [Finite ι] {N : Type*} [AddCommMonoid N] [Module R N]
-    {f g : (⨂[R] i, M i) →ₗ[R] N}
-    (h : ∀ (p : ι → A) (m : ∀ i, M i), (∀ i, m i ∈ ℳ i (p i)) →
-      f (_root_.PiTensorProduct.tprod R m) = g (_root_.PiTensorProduct.tprod R m)) :
-    f = g :=
-  _root_.PiTensorProduct.ext <| MultilinearMap.ext_of_decomposition (𝒜 := ℳ) fun m hm ↦ by
-    choose p hp using hm
-    exact h p m hp
 
 end TauCeti.PiTensorProduct

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.GroupTheory.Perm.KoszulSign
-public import TauCeti.LinearAlgebra.PiTensorProduct.Decomposition
 public import TauCeti.LinearAlgebra.PiTensorProduct.SignedDifferential
 
 /-!
@@ -122,7 +122,8 @@ theorem koszulReindex_tprod_of_even (σ : Equiv.Perm ι) {p : ι → ℤ} {x : �
 /-- The Koszul-signed reindexing along the identity permutation is the identity. -/
 @[simp]
 theorem koszulReindex_one : koszulReindex G (1 : Equiv.Perm ι) = LinearMap.id := by
-  refine linearMap_ext_tprod_of_mem (ℳ := fun _ : ι ↦ G.piece) fun p x hx ↦ ?_
+  refine InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+  have hx (i : ι) : ((q i).2 : M) ∈ G.piece (q i).1 := (q i).2.property
   rw [koszulReindex_tprod_of_mem G 1 hx, Equiv.Perm.reindexKoszulSign_one, one_smul]
   simp [Equiv.Perm.one_def]
 
@@ -130,9 +131,10 @@ theorem koszulReindex_one : koszulReindex G (1 : Equiv.Perm ι) = LinearMap.id :
 `σ * τ` is reindexing along `τ` and then along `σ`. -/
 theorem koszulReindex_mul (σ τ : Equiv.Perm ι) :
     koszulReindex G (σ * τ) = koszulReindex G σ ∘ₗ koszulReindex G τ := by
-  refine linearMap_ext_tprod_of_mem (ℳ := fun _ : ι ↦ G.piece) fun p x hx ↦ ?_
+  refine InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+  have hx (i : ι) : ((q i).2 : M) ∈ G.piece (q i).1 := (q i).2.property
   rw [LinearMap.comp_apply, koszulReindex_tprod_of_mem G τ hx, map_zsmul_unit,
-    koszulReindex_tprod_of_mem G σ (p := p ∘ τ.symm) fun i ↦ hx (τ.symm i),
+    koszulReindex_tprod_of_mem G σ (p := (fun i ↦ (q i).1) ∘ τ.symm) fun i ↦ hx (τ.symm i),
     koszulReindex_tprod_of_mem G (σ * τ) hx, Equiv.Perm.reindexKoszulSign_mul, smul_smul,
     mul_comm]
   simp [Equiv.Perm.mul_def]
@@ -159,8 +161,9 @@ theorem koszulReindex_comp_map {N : Type*} [AddCommGroup N] [Module R N]
     (hf : ∀ i, LinearMap.IsHomogeneous (f i) G.piece H.piece 0) (σ : Equiv.Perm ι) :
     koszulReindex H σ ∘ₗ _root_.PiTensorProduct.map f =
       _root_.PiTensorProduct.map (fun i ↦ f (σ.symm i)) ∘ₗ koszulReindex G σ := by
-  refine linearMap_ext_tprod_of_mem (ℳ := fun _ : ι ↦ G.piece) fun p x hx ↦ ?_
-  have hfx (i : ι) : f i (x i) ∈ H.piece (p i) := by
+  refine InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+  have hx (i : ι) : ((q i).2 : M) ∈ G.piece (q i).1 := (q i).2.property
+  have hfx (i : ι) : f i (q i).2 ∈ H.piece (q i).1 := by
     simpa only [add_zero] using (hf i).map_mem (hx i)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, _root_.PiTensorProduct.map_tprod,
     koszulReindex_tprod_of_mem H σ hfx, koszulReindex_tprod_of_mem G σ hx, map_zsmul_unit,
@@ -169,10 +172,11 @@ theorem koszulReindex_comp_map {N : Type*} [AddCommGroup N] [Module R N]
 /-- When `M` is killed by two, the Koszul-signed reindexing is the unsigned reindexing. -/
 theorem koszulReindex_eq_reindex (hM : ∀ x : M, x + x = 0) (σ : Equiv.Perm ι) :
     koszulReindex G σ = (_root_.PiTensorProduct.reindex R (fun _ : ι ↦ M) σ).toLinearMap := by
-  refine linearMap_ext_tprod_of_mem (ℳ := fun _ : ι ↦ G.piece) fun p x hx ↦ ?_
+  refine InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+  have hx (i : ι) : ((q i).2 : M) ∈ G.piece (q i).1 := (q i).2.property
   rw [koszulReindex_tprod_of_mem G σ hx, LinearEquiv.coe_toLinearMap,
     _root_.PiTensorProduct.reindex_tprod]
-  rcases Int.units_eq_one_or (σ.reindexKoszulSign p) with h | h
+  rcases Int.units_eq_one_or (σ.reindexKoszulSign fun i ↦ (q i).1) with h | h
   · rw [h, one_smul]
   -- A sign `-1` needs an inversion, so there is a slot, and that slot kills twice every tensor.
   obtain ⟨i⟩ : Nonempty ι := by
@@ -180,7 +184,7 @@ theorem koszulReindex_eq_reindex (hM : ∀ x : M, x + x = 0) (σ : Equiv.Perm ι
     rw [not_nonempty_iff] at hne
     simp [Equiv.Perm.reindexKoszulSign_def] at h
   have h2 := _root_.PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero
-    (_root_.PiTensorProduct.tprod R fun i ↦ x (σ.symm i)) i (r := (2 : R))
+    (_root_.PiTensorProduct.tprod R fun i ↦ ((q (σ.symm i)).2 : M)) i (r := (2 : R))
     fun m ↦ by rw [two_smul, hM]
   rw [h, Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_smul R, h2]
 
@@ -191,7 +195,11 @@ theorem signedDifferential_comp_koszulReindex (d : Module.End R M)
     signedDifferential (fun _ : ι ↦ G) (fun _ ↦ d) ∘ₗ koszulReindex G σ =
       koszulReindex G σ ∘ₗ signedDifferential (fun _ : ι ↦ G) (fun _ ↦ d) := by
   classical
-  refine linearMap_ext_tprod_of_mem (ℳ := fun _ : ι ↦ G.piece) fun p x hx ↦ ?_
+  refine InternalGrading.piTensorProduct_ext (fun _ ↦ G) fun q ↦ ?_
+  set p : ι → ℤ := fun i ↦ (q i).1
+  set x : ι → M := fun i ↦ (q i).2
+  have hx (i : ι) : x i ∈ G.piece (p i) := (q i).2.property
+  clear_value p x
   have hdx (i : ι) : d (x i) ∈ G.piece (p i + 1) := hd.map_mem (hx i)
   -- Differentiating the slot `i` raises the degree of that slot by one.
   have hux (i j : ι) : Function.update x i (d (x i)) j ∈
