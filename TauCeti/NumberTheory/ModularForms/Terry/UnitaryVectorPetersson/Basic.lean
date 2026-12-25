@@ -363,35 +363,38 @@ def atStrictWidthInfty (Γ : Subgroup SL(2, ℤ)) : Filter ℍ :=
 
 /-- Vanishing uniformly on one strict-width period at every cusp.  The subsequent translation
 argument for a finite-index subgroup promotes this strip limit to the unrestricted `atImInfty`
-limit; it is not built into the definition. No integrability hypothesis is hidden here.
-The finite-index instance deliberately restricts this predicate to subgroups of positive
-strict width, excluding the vacuous zero-width limit. It need not occur in the predicate body. -/
-@[expose, nolint unusedArguments]
-def VanishesAtEveryCusp (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] (k : ℤ) (F : ℍ → V) : Prop :=
-  ∀ γ : SL(2, ℤ), Tendsto (weightSlash k γ F) (atStrictWidthInfty Γ) (𝓝 0)
+limit; it is not built into the definition. No integrability hypothesis is hidden here. The
+strict-level positivity condition excludes the vacuous zero-width strip limit. -/
+@[expose]
+def VanishesAtEveryCusp (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (F : ℍ → V) : Prop :=
+  0 < Γ.strictLevel ∧
+    ∀ γ : SL(2, ℤ), Tendsto (weightSlash k γ F) (atStrictWidthInfty Γ) (𝓝 0)
 
 namespace VanishesAtEveryCusp
 
-variable {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {k : ℤ} {F G : ℍ → V}
+variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F G : ℍ → V}
 
-theorem zero : VanishesAtEveryCusp Γ k (0 : ℍ → V) := by
+theorem zero [Γ.FiniteIndex] : VanishesAtEveryCusp Γ k (0 : ℍ → V) := by
+  refine ⟨Γ.strictLevel_pos, ?_⟩
   intro γ
   rw [weightSlash_zero]
   exact tendsto_const_nhds
 
 theorem add (hF : VanishesAtEveryCusp Γ k F) (hG : VanishesAtEveryCusp Γ k G) :
     VanishesAtEveryCusp Γ k (F + G) := by
+  refine ⟨hF.1, ?_⟩
   intro γ
   rw [weightSlash_add]
   change Tendsto (fun x ↦ weightSlash k γ F x + weightSlash k γ G x) _ _
-  simpa using (hF γ).add (hG γ)
+  simpa using (hF.2 γ).add (hG.2 γ)
 
 theorem smul (hF : VanishesAtEveryCusp Γ k F) (c : ℂ) :
     VanishesAtEveryCusp Γ k (c • F) := by
+  refine ⟨hF.1, ?_⟩
   intro γ
   rw [weightSlash_smul]
   change Tendsto (fun x ↦ c • weightSlash k γ F x) _ _
-  simpa using ((tendsto_const_nhds : Tendsto (fun _ : ℍ ↦ c) _ (𝓝 c)).smul (hF γ))
+  simpa using ((tendsto_const_nhds : Tendsto (fun _ : ℍ ↦ c) _ (𝓝 c)).smul (hF.2 γ))
 
 theorem neg (hF : VanishesAtEveryCusp Γ k F) : VanishesAtEveryCusp Γ k (-F) := by
   simpa only [neg_one_smul] using hF.smul (-1 : ℂ)
@@ -445,6 +448,7 @@ def ofCuspForm (f : CuspForm (Γ.map (mapGL ℝ)) k) :
     simpa [UpperHalfPlane.denom, InvariantHermitianData.standardScalar,
       InvariantHermitianData.action] using hcov
   vanishes := by
+    refine ⟨Γ.strictLevel_pos, ?_⟩
     intro σ
     have heq : weightSlash k σ (⇑f) = (⇑f ∣[k] σ) := by
       funext τ

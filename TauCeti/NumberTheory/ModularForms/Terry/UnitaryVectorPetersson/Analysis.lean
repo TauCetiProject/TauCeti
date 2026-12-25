@@ -210,7 +210,7 @@ theorem tendsto_weightSlash_atImInfty [FiniteDimensional ℂ V]
     (H : InvariantHermitianData Γ V) (k : ℤ) (F : ActualCuspFunction H k)
     (σ : SL(2, ℤ)) : Tendsto (weightSlash k σ F) atImInfty (𝓝 0) := by
   obtain ⟨K, hK, hbound⟩ := F.exists_weightSlash_strictLevel_zsmul_norm_bound H k
-  have hstrip := F.vanishes σ
+  have hstrip := F.vanishes.2 σ
   rw [Metric.tendsto_nhds] at hstrip ⊢
   intro ε hε
   have hsmall := eventually_inf_principal.mp (hstrip (ε / K) (div_pos hε hK))
@@ -242,7 +242,8 @@ def restrict {Γ' : Subgroup SL(2, ℤ)} [Γ'.FiniteIndex]
       (UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ : ℂ) ^ k •
         H.action (⟨γ, hle γ.property⟩ : Γ) (F τ)
     exact F.automorphic (⟨γ, hle γ.property⟩ : Γ) τ
-  vanishes σ := (F.tendsto_weightSlash_atImInfty H k σ).mono_left inf_le_left
+  vanishes := ⟨Γ'.strictLevel_pos, fun σ ↦
+    (F.tendsto_weightSlash_atImInfty H k σ).mono_left inf_le_left⟩
 
 @[simp]
 theorem coe_restrict {Γ' : Subgroup SL(2, ℤ)} [Γ'.FiniteIndex]
@@ -270,7 +271,8 @@ def transport [FiniteDimensional ℂ V]
       (UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ : ℂ) ^ k •
         (H.transport P).action γ (P (F τ))
     rw [F.transform H k γ τ, map_smul, H.transport_action_apply]
-  vanishes σ := by
+  vanishes := by
+    refine ⟨Γ.strictLevel_pos, fun σ ↦ ?_⟩
     let Pc : V →L[ℂ] W := ⟨P.toLinearMap, P.toLinearMap.continuous_of_finiteDimensional⟩
     have heq : weightSlash k σ (fun τ ↦ P (F τ)) =
         fun τ ↦ Pc (weightSlash k σ F τ) := by
@@ -282,7 +284,7 @@ def transport [FiniteDimensional ℂ V]
     rw [heq]
     have hPc : Tendsto Pc (𝓝 (0 : V)) (𝓝 (0 : W)) := by
       simpa only [map_zero] using Pc.continuous.tendsto (0 : V)
-    exact hPc.comp (F.vanishes σ)
+    exact hPc.comp (F.vanishes.2 σ)
 
 @[simp]
 theorem coe_transport [FiniteDimensional ℂ V]
