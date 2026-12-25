@@ -67,10 +67,11 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
       ∫⁻ x in {x | t < 𝒟.dyadicMaximalFunction ν f x}, ‖f x‖ₑ ∂ν := by
   -- `B k` is the union of the cubes of level `k` on which the average exceeds `t`.
   let B (k : ℤ) : Set X := {x | t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν}
+  have hBmem {k x} : x ∈ B k ↔ t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν := Iff.rfl
   have hB {k l : ℤ} (hlk : l ≤ k) {x y : X} (hy : y ∈ 𝒟.cube k (𝒟.centerOf k x)) :
       y ∈ B l ↔ x ∈ B l := by
-    change t < _ ↔ t < _
-    rw [← 𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.cube_centerOf_subset_cube_centerOf hlk x hy)]
+    rw [hBmem, hBmem,
+      ← 𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.cube_centerOf_subset_cube_centerOf hlk x hy)]
   -- `D N n` is the union of the maximal ones among the cubes of level at least `-N`, at level
   -- `n - N`.
   let D (N : ℕ) : ℕ → Set X := disjointed fun n : ℕ ↦ B (n - N)
@@ -98,7 +99,8 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
       _ = ∫⁻ x in ⋃ n : ℕ, B (n - N), ‖f x‖ₑ ∂ν := by
           rw [← hunion, lintegral_iUnion (hDmeas N) (disjoint_disjointed _)]
       _ ≤ _ := lintegral_mono_set <| iUnion_subset fun n x hx ↦
-          lt_of_lt_of_le hx (𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf _ x))
+          mem_ofPred.2 <| (hBmem.1 hx).trans_le <|
+            𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf _ x)
   -- The levels at least `-N` exhaust all levels as `N → ∞`.
   have hmono : Monotone fun N : ℕ ↦ ⋃ n : ℕ, B (n - N) :=
     monotone_nat_of_le_succ fun N ↦ iUnion_subset fun n ↦
@@ -107,9 +109,7 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
     intro x hx
     rw [mem_ofPred_eq, 𝒟.dyadicMaximalFunction_eq_iSup_centerOf] at hx
     obtain ⟨k, hk⟩ := lt_iSup_iff.1 hx
-    refine mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, ?_⟩
-    rw [Int.toNat_sub_toNat_neg]
-    exact hk
+    exact mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, by rwa [Int.toNat_sub_toNat_neg, hBmem]⟩
   calc t * ν {x | t < 𝒟.dyadicMaximalFunction ν f x}
       ≤ t * ν (⋃ N : ℕ, ⋃ n : ℕ, B (n - N)) := by gcongr
     _ = ⨆ N : ℕ, t * ν (⋃ n : ℕ, B (n - N)) := by rw [hmono.measure_iUnion, ENNReal.mul_iSup]
@@ -131,8 +131,9 @@ theorem rpow_mul_measure_lt_dyadicMaximalFunction_le (𝒟 : DyadicSystem X μ) 
   -- By Jensen's inequality, `t < M_𝒟 f x` implies `t ^ p < M_𝒟 (‖f‖ₑ ^ p) x`.
   have hsub : {x | t < 𝒟.dyadicMaximalFunction ν f x} ⊆
       {x | t ^ p < 𝒟.dyadicMaximalFunction ν (fun y ↦ ‖f y‖ₑ ^ p) x} := fun x hx ↦ by
-    obtain ⟨k, z, hxz, hlt⟩ := (𝒟.lt_dyadicMaximalFunction_iff ν).1 hx
-    refine (𝒟.lt_dyadicMaximalFunction_iff ν).2 ⟨k, z, hxz, ?_⟩
+    rw [mem_ofPred_eq, 𝒟.lt_dyadicMaximalFunction_iff] at hx ⊢
+    obtain ⟨k, z, hxz, hlt⟩ := hx
+    refine ⟨k, z, hxz, ?_⟩
     simpa only [eNorm_eq_self] using
       (ENNReal.rpow_lt_rpow hlt (one_pos.trans_le hp)).trans_le (rpow_laverage_le_laverage_rpow hp)
   calc t ^ p * ν {x | t < 𝒟.dyadicMaximalFunction ν f x}
@@ -140,24 +141,6 @@ theorem rpow_mul_measure_lt_dyadicMaximalFunction_le (𝒟 : DyadicSystem X μ) 
     _ ≤ ∫⁻ x, ‖f x‖ₑ ^ p ∂ν := by
       simpa only [eNorm_eq_self] using
         𝒟.mul_measure_lt_dyadicMaximalFunction_le ν (fun y ↦ ‖f y‖ₑ ^ p) (t ^ p)
-
-/-- Every `f : X → F` admits a measurable minorant `v ≤ ‖f ·‖ₑ` with the same dyadic maximal
-function. The measure `ν` need not be s-finite, since there are only countably many cubes. -/
-private theorem exists_measurable_le_dyadicMaximalFunction_eq (𝒟 : DyadicSystem X μ)
-    (ν : Measure X) (f : X → F) :
-    ∃ v : X → ℝ≥0∞, Measurable v ∧ (∀ x, v x ≤ ‖f x‖ₑ) ∧
-      𝒟.dyadicMaximalFunction ν v = 𝒟.dyadicMaximalFunction ν f := by
-  have (k : ℤ) := (𝒟.countable_centers k).to_subtype
-  choose g hgm hgle hg using fun q : Σ k, 𝒟.centers k ↦
-    exists_measurable_le_lintegral_eq (ν.restrict (𝒟.cube q.1 q.2)) fun x ↦ ‖f x‖ₑ
-  have hle (x : X) : ⨆ q, g q x ≤ ‖f x‖ₑ := iSup_le fun q ↦ hgle q x
-  refine ⟨fun x ↦ ⨆ q, g q x, .iSup hgm, hle, funext fun x ↦ le_antisymm
-    (𝒟.dyadicMaximalFunction_mono_ae ν (.of_forall fun y ↦ by simpa using hle y))
-    (𝒟.dyadicMaximalFunction_le ν fun k z hx ↦ ?_)⟩
-  refine le_trans ?_ (𝒟.setLAverage_le_dyadicMaximalFunction ν _ hx)
-  rw [setLAverage_eq, setLAverage_eq, hg ⟨k, z⟩]
-  gcongr with y
-  exact le_iSup (fun q ↦ g q y) ⟨k, z⟩
 
 /-- **The strong type `(p, p)` bound for the dyadic maximal function of a dyadic system.** For
 `1 < p < ∞`, every measure `ν` and every `f : X → F`,
