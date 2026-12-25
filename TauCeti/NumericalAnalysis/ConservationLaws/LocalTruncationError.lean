@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.NumericalAnalysis.ConservationLaws.OrderBarrier
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.Deriv.CompMul
+import TauCeti.Analysis.Calculus.Deriv.Stencil
 import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.Analysis.PDE.ConservationLaws.ClassicalSolution
 
 /-!
 # The local truncation error of a conservative scheme
@@ -37,11 +41,14 @@ with an integer CFL number (`TauCeti.affine_of_hhlBeta_eq_zero`).
 ## Implementation notes
 
 The defect is a `C³` function of `Δx` vanishing at `0`, so by Taylor's theorem it suffices that its
-first two derivatives vanish at `Δx = 0`. The first-order terms cancel by consistency and the
-equation. In the second-order terms, the time derivative `∂ₜ²u = ∂ₓ(f'(u)² ∂ₓu)` of a classical
-solution and the conservation form of `H`, which makes the second derivative of `H` at a constant
-state a difference of two second derivatives of `F` at the same point, leave only the
-antisymmetric part of the second derivative of `F`, which vanishes.
+first two derivatives vanish at `Δx = 0`; the derivatives of the flux terms along the stencil
+come from `TauCeti.hasDerivAt_comp_pi_const_add_mul` and
+`TauCeti.hasDerivAt_fderiv_comp_pi_const_add_mul`. The first-order terms cancel by consistency and
+the equation. In the second-order terms, the time derivative `∂ₜ²u = ∂ₓ(f'(u)² ∂ₓu)` of a classical
+solution (`TauCeti.deriv_deriv_time_eq_of_conservationLaw`) and the conservation form of `H`, which
+makes the second derivative of `H` at a constant state a difference of two second derivatives of
+`F` at the same point, leave only the antisymmetric part of the second derivative of `F`, which
+vanishes.
 
 ## References
 
@@ -58,105 +65,6 @@ open Filter Set Topology Asymptotics
 namespace TauCeti
 
 variable {p q : ℕ} {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ} {f : ℝ → ℝ}
-
-/-- A classical solution `U (t, x)` of `∂ₜU + f'(U) ∂ₓU = 0` satisfies `∂ₜ²U = ∂ₓ(f'(U)² ∂ₓU)`,
-written out as `∂ₜ²U = 2 f'(U) f''(U) (∂ₓU)² + f'(U)² ∂ₓ²U`. -/
-private theorem deriv_deriv_eq_of_transport (hf : ContDiff ℝ 2 f) {U : ℝ × ℝ → ℝ}
-    (hU : ContDiff ℝ 2 U)
-    (hsol : ∀ t x, deriv (fun s ↦ U (s, x)) t + deriv f (U (t, x)) * deriv (fun y ↦ U (t, y)) x = 0)
-    (t x : ℝ) :
-    deriv (deriv fun s ↦ U (s, x)) t =
-      2 * deriv f (U (t, x)) * deriv (deriv f) (U (t, x)) * deriv (fun y ↦ U (t, y)) x ^ 2 +
-        deriv f (U (t, x)) ^ 2 * deriv (deriv fun y ↦ U (t, y)) x := by
-  have hU1 : Differentiable ℝ U := hU.differentiable (by norm_num)
-  have hDU : Differentiable ℝ (fderiv ℝ U) :=
-    (hU.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)
-  have hf' (v : ℝ) : HasDerivAt (deriv f) (deriv (deriv f) v) v :=
-    (((contDiff_succ_iff_deriv (n := 1)).1 hf).2.2.differentiable (by norm_num) v).hasDerivAt
-  -- the partial derivatives in time and space as derivatives of `U`
-  have hpt (s y : ℝ) : HasDerivAt (fun r : ℝ ↦ (r, y)) ((1 : ℝ), (0 : ℝ)) s :=
-    HasDerivAt.prodMk (hasDerivAt_id' s) (hasDerivAt_const s y)
-  have hpx (s y : ℝ) : HasDerivAt (fun r : ℝ ↦ (s, r)) ((0 : ℝ), (1 : ℝ)) y :=
-    HasDerivAt.prodMk (hasDerivAt_const y s) (hasDerivAt_id' y)
-  have ht (s y : ℝ) : HasDerivAt (fun r ↦ U (r, y)) (fderiv ℝ U (s, y) (1, 0)) s :=
-    (hU1 (s, y)).hasFDerivAt.comp_hasDerivAt s (hpt s y)
-  have hx (s y : ℝ) : HasDerivAt (fun r ↦ U (s, r)) (fderiv ℝ U (s, y) (0, 1)) y :=
-    (hU1 (s, y)).hasFDerivAt.comp_hasDerivAt y (hpx s y)
-  have htt (e : ℝ × ℝ) : HasDerivAt (fun r ↦ fderiv ℝ U (r, x) e)
-      (fderiv ℝ (fderiv ℝ U) (t, x) (1, 0) e) t := by
-    have h := (hDU (t, x)).hasFDerivAt.comp_hasDerivAt t (hpt t x)
-    simpa using h.clm_apply (hasDerivAt_const t e)
-  have hxx (e : ℝ × ℝ) : HasDerivAt (fun y ↦ fderiv ℝ U (t, y) e)
-      (fderiv ℝ (fderiv ℝ U) (t, x) (0, 1) e) x := by
-    have h := (hDU (t, x)).hasFDerivAt.comp_hasDerivAt x (hpx t x)
-    simpa using h.clm_apply (hasDerivAt_const x e)
-  -- the equation, with the time derivative solved for
-  have hsol' (s y : ℝ) :
-      fderiv ℝ U (s, y) (1, 0) = -(deriv f (U (s, y)) * fderiv ℝ U (s, y) (0, 1)) := by
-    rw [← (ht s y).deriv, ← (hx s y).deriv]
-    linarith [hsol s y]
-  -- differentiate the equation in time
-  have hdt : HasDerivAt (fun r ↦ -(deriv f (U (r, x)) * fderiv ℝ U (r, x) (0, 1)))
-      (-(deriv (deriv f) (U (t, x)) * fderiv ℝ U (t, x) (1, 0) * fderiv ℝ U (t, x) (0, 1) +
-        deriv f (U (t, x)) * fderiv ℝ (fderiv ℝ U) (t, x) (1, 0) (0, 1))) t :=
-    (((hf' _).comp t (ht t x)).mul (htt (0, 1))).neg
-  have hdx : HasDerivAt (fun y ↦ -(deriv f (U (t, y)) * fderiv ℝ U (t, y) (0, 1)))
-      (-(deriv (deriv f) (U (t, x)) * fderiv ℝ U (t, x) (0, 1) * fderiv ℝ U (t, x) (0, 1) +
-        deriv f (U (t, x)) * fderiv ℝ (fderiv ℝ U) (t, x) (0, 1) (0, 1))) x :=
-    (((hf' _).comp x (hx t x)).mul (hxx (0, 1))).neg
-  -- the mixed partial derivative, computed by differentiating the equation in space
-  have hmixed : fderiv ℝ (fderiv ℝ U) (t, x) (0, 1) (1, 0) =
-      -(deriv (deriv f) (U (t, x)) * fderiv ℝ U (t, x) (0, 1) * fderiv ℝ U (t, x) (0, 1) +
-        deriv f (U (t, x)) * fderiv ℝ (fderiv ℝ U) (t, x) (0, 1) (0, 1)) := by
-    refine (hxx (1, 0)).unique ?_
-    rwa [show (fun y ↦ fderiv ℝ U (t, y) (1, 0)) = _ from funext fun y ↦ hsol' t y]
-  have hw : deriv (fun s ↦ U (s, x)) = fun r ↦ -(deriv f (U (r, x)) * fderiv ℝ U (r, x) (0, 1)) :=
-    funext fun r ↦ (ht r x).deriv.trans (hsol' r x)
-  have hv : deriv (fun y ↦ U (t, y)) = fun y ↦ fderiv ℝ U (t, y) (0, 1) :=
-    funext fun y ↦ (hx t y).deriv
-  -- the mixed partial derivatives agree
-  rw [hw, hdt.deriv, hv, (hxx (0, 1)).deriv,
-    hU.contDiffAt.isSymmSndFDerivAt (by simp) (1, 0) (0, 1), hmixed, hsol']
-  ring
-
-/-- The derivative of `s ↦ φ (a + b s)`. -/
-private theorem hasDerivAt_comp_const_add_mul {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (a b s : ℝ) :
-    HasDerivAt (fun s ↦ φ (a + b * s)) (b * deriv φ (a + b * s)) s := by
-  have h := (hφ (a + b * s)).hasDerivAt.comp s (((hasDerivAt_id' s).const_mul b).const_add a)
-  rw [mul_one, mul_comm] at h
-  exact h
-
-/-- Derivatives of `s ↦ Φ (v (x + oᵢ s))ᵢ`: the first derivative everywhere, and the derivative of
-the first derivative at `s = 0`, which is `D²Φ (v' x • o, v' x • o) + DΦ (v'' x • o²)` at the
-constant state `v x`. -/
-private theorem hasDerivAt_comp_stencil {ι : Type*} [Fintype ι] {Φ : (ι → ℝ) → ℝ}
-    (hΦ : ContDiff ℝ 2 Φ) {v : ℝ → ℝ} (hv : ContDiff ℝ 2 v) (x : ℝ) (o : ι → ℝ) :
-    (∀ s, HasDerivAt (fun s ↦ Φ fun i ↦ v (x + o i * s))
-      (fderiv ℝ Φ (fun i ↦ v (x + o i * s)) fun i ↦ o i * deriv v (x + o i * s)) s) ∧
-    HasDerivAt (fun s ↦ fderiv ℝ Φ (fun i ↦ v (x + o i * s)) fun i ↦ o i * deriv v (x + o i * s))
-      (fderiv ℝ (fderiv ℝ Φ) (fun _ ↦ v x) (deriv v x • o) (deriv v x • o) +
-        fderiv ℝ Φ (fun _ ↦ v x) (deriv (deriv v) x • fun i ↦ o i ^ 2)) 0 := by
-  have hv' : Differentiable ℝ (deriv v) :=
-    ((contDiff_succ_iff_deriv (n := 1)).1 hv).2.2.differentiable (by norm_num)
-  have hc (s : ℝ) : HasDerivAt (fun s ↦ fun i ↦ v (x + o i * s))
-      (fun i ↦ o i * deriv v (x + o i * s)) s :=
-    hasDerivAt_pi.2 fun i ↦
-      hasDerivAt_comp_const_add_mul (hv.differentiable (by norm_num)) x (o i) s
-  have hc' : HasDerivAt (fun s ↦ fun i ↦ o i * deriv v (x + o i * s))
-      (deriv (deriv v) x • fun i ↦ o i ^ 2) 0 :=
-    hasDerivAt_pi.2 fun i ↦ by
-      convert (hasDerivAt_comp_const_add_mul hv' x (o i) 0).const_mul (o i) using 1
-      simp only [Pi.smul_apply, smul_eq_mul, mul_zero, add_zero]
-      ring
-  refine ⟨fun s ↦ (hΦ.differentiable (by norm_num) _).hasFDerivAt.comp_hasDerivAt s (hc s), ?_⟩
-  have hD := ((hΦ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)
-    _).hasFDerivAt.comp_hasDerivAt 0 (hc 0)
-  have h := hD.clm_apply hc'
-  have h0 : (fun i ↦ v (x + o i * 0)) = fun _ ↦ v x := by simp
-  have h1 : (fun i ↦ o i * deriv v (x + o i * 0)) = deriv v x • o := by
-    funext i
-    simp [mul_comm]
-  simpa only [Function.comp_def, h0, h1] using h
 
 /-- The scheme map on the samples `v (x + (i - p - 1) Δx)` of a function `v` at the stencil points
 is `v x - μ (F (v (x + (i - p) Δx))ᵢ - F (v (x + (i - p - 1) Δx))ᵢ)`. -/
@@ -187,33 +95,43 @@ private theorem deriv_defect (hF : ContDiff ℝ 2 F) {u : ℝ → ℝ → ℝ}
             fderiv ℝ F (fun _ ↦ u t x) (deriv (deriv (u t)) x • fun i ↦ e i ^ 2))) + C := by
   have hv : ContDiff ℝ 2 (u t) := hu.comp (contDiff_const.prodMk contDiff_id)
   have hw : ContDiff ℝ 2 (fun s ↦ u s x) := hu.comp (contDiff_id.prodMk contDiff_const)
-  obtain ⟨ho1, ho2⟩ := hasDerivAt_comp_stencil hF hv x o
-  obtain ⟨he1, he2⟩ := hasDerivAt_comp_stencil hF hv x e
+  have hv1 : Differentiable ℝ (u t) := hv.differentiable (by norm_num)
+  have hF1 : Differentiable ℝ F := hF.differentiable (by norm_num)
   have hg1 (s : ℝ) : HasDerivAt (fun s ↦ u (t + μ * s) x - u t x +
         μ * ((F fun i ↦ u t (x + o i * s)) - F fun i ↦ u t (x + e i * s)) + s ^ 2 / 2 * C)
       (μ * deriv (fun s ↦ u s x) (t + μ * s) +
-        μ * ((fderiv ℝ F (fun i ↦ u t (x + o i * s)) fun i ↦ o i * deriv (u t) (x + o i * s)) -
-          fderiv ℝ F (fun i ↦ u t (x + e i * s)) fun i ↦ e i * deriv (u t) (x + e i * s)) +
+        μ * ((fderiv ℝ F (fun i ↦ u t (x + o i * s)) fun i ↦ o i • deriv (u t) (x + o i * s)) -
+          fderiv ℝ F (fun i ↦ u t (x + e i * s)) fun i ↦ e i • deriv (u t) (x + e i * s)) +
         s * C) s := by
-    have h := (((hasDerivAt_comp_const_add_mul (hw.differentiable (by norm_num)) t μ s).sub_const
-      (u t x)).add (((ho1 s).sub (he1 s)).const_mul μ)).add
-        (((hasDerivAt_pow 2 s).div_const 2).mul_const C)
+    have hw1 := (hw.differentiable (by norm_num) (t + μ * s)).hasDerivAt.comp_const_add_mul
+    have ho1 := hasDerivAt_comp_pi_const_add_mul (x := x) (o := o) (s := s) (hF1 _) fun _ ↦ hv1 _
+    have he1 := hasDerivAt_comp_pi_const_add_mul (x := x) (o := e) (s := s) (hF1 _) fun _ ↦ hv1 _
+    have h := ((hw1.sub_const (u t x)).add ((ho1.sub he1).const_mul μ)).add
+      (((hasDerivAt_pow 2 s).div_const 2).mul_const C)
     convert h using 1
+    simp only [smul_eq_mul]
     ring
-  have hw2 : Differentiable ℝ (deriv fun s ↦ u s x) :=
-    ((contDiff_succ_iff_deriv (n := 1)).1 hw).2.2.differentiable (by norm_num)
   have h0 (a : Fin (p + q + 1) → ℝ) : (fun i ↦ u t (x + a i * 0)) = fun _ ↦ u t x := by simp
   have h1 (a : Fin (p + q + 1) → ℝ) :
-      (fun i ↦ a i * deriv (u t) (x + a i * 0)) = deriv (u t) x • a := by
+      (fun i ↦ a i • deriv (u t) (x + a i * 0)) = deriv (u t) x • a := by
+    funext i
+    simp [mul_comm]
+  have h1' (a : Fin (p + q + 1) → ℝ) : (fun i ↦ a i • deriv (u t) x) = deriv (u t) x • a := by
+    funext i
+    simp [mul_comm]
+  have h2 (a : Fin (p + q + 1) → ℝ) :
+      (fun i ↦ a i ^ 2 • deriv (deriv (u t)) x) = deriv (deriv (u t)) x • fun i ↦ a i ^ 2 := by
     funext i
     simp [mul_comm]
   refine ⟨by rw [(hg1 0).deriv, h0, h0, h1, h1]; simp, ?_⟩
   rw [show deriv _ = _ from funext fun s ↦ (hg1 s).deriv]
-  have h := (((hasDerivAt_comp_const_add_mul hw2 t μ 0).const_mul μ).add
-    ((ho2.sub he2).const_mul μ)).add
-    ((hasDerivAt_id' 0).mul_const C)
+  have hd2 (a : Fin (p + q + 1) → ℝ) := hasDerivAt_fderiv_comp_pi_const_add_mul (o := a)
+    hF.contDiffAt (.of_forall hv1) (hv.differentiable_deriv_two x)
+  have h := (((((hw.differentiable_deriv_two (t + μ * 0)).hasDerivAt.comp_const_add_mul).const_mul
+    μ).add (((hd2 o).sub (hd2 e)).const_mul μ)).add ((hasDerivAt_id' 0).mul_const C))
+  rw [h1', h1', h2, h2] at h
   convert h.deriv using 1
-  simp only [mul_zero, add_zero, one_mul]
+  simp only [mul_zero, add_zero, one_mul, smul_eq_mul]
 
 /-- The derivative of `y ↦ β(v y) v'(y)`, which is `∂ₓ(β(u) ∂ₓu)` for `v = u t`, in terms of the
 first two derivatives of the flux `F` at the constant state `v x`. -/
@@ -225,8 +143,6 @@ private theorem deriv_hhlBeta_comp_mul_deriv (hF : ContDiff ℝ 2 F) (hcons : Is
         μ ^ 2 * (2 * deriv f (v x) * (deriv (deriv f) (v x) * deriv v x))) * deriv v x +
       (-(μ * fderiv ℝ F (fun _ ↦ v x) fun i ↦ 2 * ((i : ℝ) - p) - 1) -
         μ ^ 2 * deriv f (v x) ^ 2) * deriv (deriv v) x := by
-  have hd {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) (y : ℝ) : HasDerivAt (deriv φ) (deriv (deriv φ) y) y :=
-    (((contDiff_succ_iff_deriv (n := 1)).1 hφ).2.2.differentiable (by norm_num) y).hasDerivAt
   have hβ : (fun y ↦ hhlBeta p q F μ f (v y) * deriv v y) =
       fun y ↦ (-(μ * fderiv ℝ F (fun _ ↦ v y) fun i ↦ 2 * ((i : ℝ) - p) - 1) -
         μ ^ 2 * deriv f (v y) ^ 2) * deriv v y :=
@@ -238,10 +154,11 @@ private theorem deriv_hhlBeta_comp_mul_deriv (hF : ContDiff ℝ 2 F) (hcons : Is
     _).hasFDerivAt.comp_hasDerivAt x hconst
   have hDFW := hDF.clm_apply (hasDerivAt_const x fun i : Fin (p + q + 1) ↦ 2 * ((i : ℝ) - p) - 1)
   rw [map_zero, add_zero] at hDFW
-  have hfv := (hd (hcons.contDiff hF) (v x)).comp x (hv.differentiable (by norm_num) x).hasDerivAt
+  have hfv := ((hcons.contDiff hF).differentiable_deriv_two (v x)).hasDerivAt.comp x
+    (hv.differentiable (by norm_num) x).hasDerivAt
   rw [hβ]
   refine ((((hDFW.const_mul μ).neg.sub ((hfv.pow 2).const_mul (μ ^ 2))).mul
-    (hd hv x)).deriv).trans ?_
+    (hv.differentiable_deriv_two x).hasDerivAt).deriv).trans ?_
   norm_num
 
 /-- **Harten–Hyman–Lax, the defect.** Let `F` be a `C³` numerical flux of stencil `(p, q)`
@@ -297,7 +214,7 @@ theorem isBigO_hhl_defect (hF : ContDiff ℝ 3 F) (hcons : IsConsistentFlux F f)
     have hPDE : deriv (deriv fun s ↦ u s x) t =
         2 * deriv f (u t x) * deriv (deriv f) (u t x) * deriv (u t) x ^ 2 +
           deriv f (u t x) ^ 2 * deriv (deriv (u t)) x :=
-      deriv_deriv_eq_of_transport (U := Function.uncurry u)
+      deriv_deriv_time_eq_of_conservationLaw (U := Function.uncurry u)
         ((hcons.contDiff hF).of_le (by norm_num)) (hu.of_le (by norm_num)) hsol t x
     rw [hd2, hPDE, hC,
       deriv_hhlBeta_comp_mul_deriv (hF.of_le (by norm_num)) hcons (hv.of_le (by norm_num)), ho2,

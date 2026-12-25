@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Analysis.Calculus.FDeriv.Monotone
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -161,8 +162,10 @@ theorem IsConsistentFlux.hasDerivAt {ι : Type*} [Finite ι] {F : (ι → ℝ) �
   rwa [heq] at h
 
 /-- If a numerical flux `F` consistent with `f` is of class `C^n`, then so is `f`. -/
-theorem IsConsistentFlux.contDiff {ι : Type*} [Fintype ι] {F : (ι → ℝ) → ℝ}
-    (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞} (hF : ContDiff ℝ n F) : ContDiff ℝ n f := by
+theorem IsConsistentFlux.contDiff {𝕜 E G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [Fintype ι]
+    {F : (ι → E) → G} {f : E → G} (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞}
+    (hF : ContDiff 𝕜 n F) : ContDiff 𝕜 n f := by
   have heq : (fun v ↦ F fun _ : ι ↦ v) = f := funext (isConsistentFlux_iff.1 hcons)
   exact heq ▸ hF.comp (contDiff_pi.2 fun _ ↦ contDiff_id)
 
@@ -180,13 +183,10 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
     ∑ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) *
       fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) = -(μ * deriv f u) := by
   -- The sum is the derivative applied to the vector of offsets.
-  have h : ∀ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) *
-      fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) =
-        fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i ((i : ℝ) - (p + 1))) := fun i ↦ by
-    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
-  rw [Finset.sum_congr rfl fun i _ ↦ h i, ← map_sum,
-    Finset.univ_sum_single (fun i : Fin (p + q + 2) ↦ (i : ℝ) - (p + 1)),
-    fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
+  have h := (fderiv ℝ (schemeMap p q F μ) fun _ ↦ u).apply_eq_sum_smul_single
+    fun i : Fin (p + q + 2) ↦ (i : ℝ) - (p + 1)
+  simp only [smul_eq_mul] at h
+  rw [← h, fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
   simp only [Fin.val_succ, Fin.val_castSucc]
   push_cast
   -- the offsets of the two flux arguments differ by `1` in every slot
@@ -203,13 +203,10 @@ theorem hhlBeta_eq_fderiv {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
     hhlBeta p q F μ f u =
       -(μ * fderiv ℝ F (fun _ ↦ u) fun i ↦ 2 * ((i : ℝ) - p) - 1) - μ ^ 2 * deriv f u ^ 2 := by
   -- The sum is the derivative applied to the vector of squared offsets.
-  have h : ∀ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) ^ 2 *
-      fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) =
-        fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i (((i : ℝ) - (p + 1)) ^ 2)) :=
-    fun i ↦ by rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
-  rw [hhlBeta_def, Finset.sum_congr rfl fun i _ ↦ h i, ← map_sum,
-    Finset.univ_sum_single (fun i : Fin (p + q + 2) ↦ ((i : ℝ) - (p + 1)) ^ 2),
-    fderiv_schemeMap_const_apply hF]
+  have h := (fderiv ℝ (schemeMap p q F μ) fun _ ↦ u).apply_eq_sum_smul_single
+    fun i : Fin (p + q + 2) ↦ ((i : ℝ) - (p + 1)) ^ 2
+  simp only [smul_eq_mul] at h
+  rw [hhlBeta_def, ← h, fderiv_schemeMap_const_apply hF]
   simp only [Fin.val_succ, Fin.val_castSucc]
   push_cast
   -- the squared offsets of the two flux arguments differ by `2 (i - p) - 1` in slot `i`
