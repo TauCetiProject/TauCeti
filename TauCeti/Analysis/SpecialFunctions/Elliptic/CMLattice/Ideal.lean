@@ -44,6 +44,10 @@ a lattice stable under `ω` can have a larger multiplier order, and then it lies
 These are the forms in which the theory of the theta functions of CM elliptic curves walks through
 the class group, along chains of isogenies between CM lattices in the classes `𝒞, 𝔤𝒞, 𝔤²𝒞, …`.
 
+The file also describes the ring of integers of a quadratic field of discriminant `-d`,
+`d ≡ 3 mod 4`: its image under any complex embedding is `ℤ + ℤ ω`
+(`TauCeti.exists_map_ringOfIntegers_eq_iff_cmOmega`).
+
 ## References
 
 * J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, Chapter II, §1.
@@ -62,6 +66,27 @@ public section
 noncomputable section
 
 open TauCeti TauCeti.QuadraticOrder TauCeti.GlobalNumberFields TauCeti.BinaryQuadraticForm
+
+/-! ### The ring of integers in the basis `(1, ω)` -/
+
+/-- **The image of `𝓞 K` is `ℤ + ℤ ω`.** Under any complex embedding `φ` of a quadratic field `K`
+of discriminant `-d` with `d ≡ 3 mod 4`, a complex number is the image of an algebraic integer
+exactly when it is `m + n ω` for integers `m, n`, where `ω = (1 + √-d) / 2`. -/
+theorem TauCeti.exists_map_ringOfIntegers_eq_iff_cmOmega {K : Type*} [Field K] [NumberField K]
+    {d : ℕ} (hK : Module.finrank ℚ K = 2) (hD : NumberField.discr K = -(d : ℤ)) (hd : d % 4 = 3)
+    (φ : K →+* ℂ) (z : ℂ) :
+    (∃ x : NumberField.RingOfIntegers K, φ x = z) ↔ ∃ m n : ℤ, z = m + n * cmOmega d := by
+  have hτ : (cmPoint (NumberField.discr K) (by omega) : ℂ) = cmOmega d + 1 := by
+    rw [coe_cmPoint_of_emod_four_eq_one _ (by omega), cmOmega_def, hD]
+    push_cast
+    rw [neg_neg]
+    ring
+  rw [exists_map_ringOfIntegers_eq_iff hK (by omega) φ z, hτ]
+  constructor
+  · rintro ⟨n, m, rfl⟩
+    exact ⟨m + n, n, by push_cast; ring⟩
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨n, m - n, by push_cast; ring⟩
 
 namespace PeriodPair
 

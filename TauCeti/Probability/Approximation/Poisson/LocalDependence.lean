@@ -5,16 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
-public import Mathlib.Probability.ConditionalProbability
-public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.Distributions.Poisson.Stein.Basic
+public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
@@ -23,30 +17,19 @@ import TauCeti.Probability.Distributions.PoissonBinomial.Count
 A family of indicators indexed by a finite type `ι` is described by its joint law, a probability
 measure `ξ` on `ι → Bool`. This file bounds the total variation distance between the law of the
 number of indicators that are `true` and the Poisson law with the same mean, by the Chen-Stein
-method for dependency neighbourhoods. The reduction of such a bound to the mean of the Poisson
-Stein operator, and the expression of the count-weighted mean through the conditional laws given
-each success, serve the coupling bounds as well.
+method for dependency neighbourhoods.
 
 Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
 `[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bound holds as
 written there.
 
-## Main definitions
-
-* `TauCeti.Probability.occurrences x`: the number of `i` with `x i = true`.
-* `TauCeti.Probability.intensity ξ`: the sum over `i` of the probability that `x i = true`.
+The number of occurrences `TauCeti.Probability.occurrences`, the intensity
+`TauCeti.Probability.intensity` and the Chen-Stein reduction
+`TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` are in
+`TauCeti.Probability.Approximation.Poisson.ChenStein`.
 
 ## Main statements
 
-* `TauCeti.Probability.integral_occurrences`: the mean of `occurrences` under `ξ` is the
-  intensity of `ξ`.
-* `TauCeti.Probability.integral_occurrences_smul_eq_sum_integral_cond`: weighting `ξ` by the
-  count is summing the conditional laws given each success, weighted by its probability.
-* `TauCeti.Probability.map_occurrences_eq_dirac_zero`: at intensity `0`, the count is `0`
-  almost surely.
-* `TauCeti.Probability.tvDist_le_of_integral_stein_le`: a bound on the mean of the Poisson Stein
-  operator `λ f(W + 1) - W f(W)` for every Stein solution `f` bounds the total variation distance
-  of the count from the Poisson law.
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
 * `TauCeti.Probability.tvDist_poissonBinomialMeasure_le`: the bound of Barbour and Hall for
@@ -54,12 +37,11 @@ written there.
 
 ## Implementation notes
 
-For `A ⊆ ℕ` and the Stein solution `f = TauCeti.Probability.poissonSteinSolution λ A`, the
-difference `ξ(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`. With `Wᵢ` the count without the
+By the Chen-Stein reduction it suffices to bound `E[λ f(W + 1) - W f(W)]` for the functions `f`
+that are Lipschitz with the Stein factor as constant. With `Wᵢ` the count without the
 `i`-th indicator and `Vᵢ` the count outside `N i`, each summand of this expectation splits as
 `pᵢ (f(W + 1) - f(Wᵢ + 1)) + (pᵢ - xᵢ) (f(Wᵢ + 1) - f(Vᵢ + 1)) + (pᵢ - xᵢ) f(Vᵢ + 1)`. The last
-term has mean `0` by the independence, and the Lipschitz bound
-`TauCeti.Probability.abs_poissonSteinSolution_sub_le` bounds the other two.
+term has mean `0` by the independence, and the Lipschitz bound on `f` bounds the other two.
 
 ## References
 
@@ -77,125 +59,6 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The number of indicators of `x : ι → Bool` that are `true`. -/
-def occurrences (x : ι → Bool) : ℕ :=
-  (Finset.univ.filter fun i ↦ x i = true).card
-
-/-- The intensity of a law `ξ` of a family of indicators: the sum over `i` of the probability
-that the `i`-th indicator is `true`. It is the mean of `occurrences` under `ξ`
-(`TauCeti.Probability.integral_occurrences`). -/
-noncomputable def intensity (ξ : Measure (ι → Bool)) : ℝ≥0 :=
-  ∑ i, (ξ.real {x | x i = true}).toNNReal
-
-/-- The defining formula of `occurrences`. -/
-theorem occurrences_def (x : ι → Bool) :
-    occurrences x = (Finset.univ.filter fun i ↦ x i = true).card :=
-  (rfl)
-
-/-- The defining formula of `intensity`. -/
-theorem intensity_def (ξ : Measure (ι → Bool)) :
-    intensity ξ = ∑ i, (ξ.real {x | x i = true}).toNNReal :=
-  (rfl)
-
-/-- The number of occurrences is the sum of the indicators. -/
-theorem occurrences_eq_sum_toNat (x : ι → Bool) : occurrences x = ∑ i, (x i).toNat := by
-  rw [occurrences_def, Finset.card_filter]
-  exact Finset.sum_congr rfl fun i _ ↦ by cases x i <;> rfl
-
-/-- Setting the indicators in `s` to `false` lowers the count by the number of indicators in `s`
-that are `true`. -/
-theorem occurrences_ite_add_sum_toNat [DecidableEq ι] (s : Finset ι) (x : ι → Bool) :
-    occurrences (fun j ↦ if j ∈ s then false else x j) + ∑ j ∈ s, (x j).toNat =
-      occurrences x := by
-  rw [occurrences_eq_sum_toNat, occurrences_eq_sum_toNat, ← Fintype.sum_ite_mem s,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : j ∈ s <;> simp [hj]
-
-/-- The intensity as a real number is the sum of the probabilities of the indicators. -/
-theorem coe_intensity (ξ : Measure (ι → Bool)) :
-    (intensity ξ : ℝ) = ∑ i, ξ.real {x | x i = true} := by
-  simp [intensity_def, Real.coe_toNNReal _ measureReal_nonneg]
-
-omit [Fintype ι] in
-/-- The mean of an indicator is its probability. -/
-theorem integral_toNat_apply (ξ : Measure (ι → Bool)) (i : ι) :
-    ∫ x, ((x i).toNat : ℝ) ∂ξ = ξ.real {x | x i = true} := by
-  rw [← integral_indicator_one (measurableSet_eq_fun (measurable_pi_apply i) measurable_const)]
-  congr 1
-  funext x
-  cases h : x i <;> simp [h]
-
-omit [Fintype ι] in
-/-- The mean of the product of two indicators is the probability that both are `true`. -/
-theorem integral_toNat_mul_toNat_apply (ξ : Measure (ι → Bool)) (i j : ι) :
-    ∫ x, ((x i).toNat : ℝ) * (x j).toNat ∂ξ = ξ.real {x | x i = true ∧ x j = true} := by
-  rw [Set.ofPred_and, ← integral_indicator_one
-    ((measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
-      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))]
-  congr 1
-  funext x
-  cases h : x i <;> cases h' : x j <;> simp [h, h']
-
-/-- The mean of the number of occurrences is the intensity. -/
-theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
-    ∫ x, (occurrences x : ℝ) ∂ξ = intensity ξ := by
-  simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum]
-  rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
-  exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
-
-/-- Weighting a finite measure by the number of occurrences amounts to summing over the
-conditional laws given each success, weighted by the mass of that success:
-`E[W g] = ∑ᵢ pᵢ E[g | xᵢ = true]`. -/
-theorem integral_occurrences_smul_eq_sum_integral_cond {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] (g : (ι → Bool) → E) :
-    ∫ x, (occurrences x : ℝ) • g x ∂ξ =
-      ∑ i, ξ.real {x | x i = true} • ∫ x, g x ∂ξ[|{x | x i = true}] := by
-  simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum, Finset.sum_smul]
-  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := ξ.toNNReal_smul_integral_cond_eq_setIntegral {x | x i = true} g (measure_ne_top _ _)
-  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def] at h
-  rw [h, ← integral_indicator (Set.toFinite _).measurableSet]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  cases hx : x i <;> simp [hx]
-
-/-- At intensity `0`, no indicator is `true` almost surely, so the law of the number of
-occurrences is the Dirac mass at `0`. -/
-theorem map_occurrences_eq_dirac_zero {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
-    (h : intensity ξ = 0) : ξ.map occurrences = Measure.dirac 0 := by
-  have hp : ∀ i, ξ {x | x i = true} = 0 := fun i ↦ by
-    have hi := Finset.sum_eq_zero_iff.1 ((intensity_def ξ).symm.trans h) i (Finset.mem_univ i)
-    rw [Real.toNNReal_eq_zero] at hi
-    exact (measureReal_eq_zero_iff).1 (le_antisymm hi measureReal_nonneg)
-  have hae : ∀ᵐ x ∂ξ, occurrences x = 0 := by
-    filter_upwards [ae_all_iff.2 fun i ↦ measure_eq_zero_iff_ae_notMem.1 (hp i)] with x hx
-    rw [occurrences_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    exact fun i _ ↦ hx i
-  rw [Measure.map_congr (g := fun _ ↦ 0) hae, Measure.map_const, measure_univ, one_smul]
-
-/-- **The Chen-Stein reduction** for counts of indicators. If at positive intensity `λ` the
-mean of the Poisson Stein operator `λ f(W + 1) - W f(W)` is at most
-`(1 - e^(-λ)) / λ · b` for the Stein solution `f` of every event, then the law of the count is
-within `2 (1 - e^(-λ)) / λ · b` of `Po(λ)`. At intensity `0` both sides are `0`. -/
-theorem tvDist_le_of_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
-    {b : ℝ} (hstein : 0 < intensity ξ → ∀ A : Set ℕ,
-      ∫ x, ((intensity ξ : ℝ) * poissonSteinSolution (intensity ξ) A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤
-          (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * b) :
-    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
-      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * b := by
-  rcases eq_zero_or_pos (intensity ξ) with h0 | hr
-  · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-  rw [mul_assoc]
-  refine (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ ?_
-  have h := hstein hr A
-  simp_rw [poissonSteinSolution_stein hr, ← Set.indicator_comp_right, Pi.one_comp] at h
-  rw [integral_sub .of_finite .of_finite, integral_indicator_one (hA.preimage
-    (measurable_of_finite _)), integral_const, probReal_univ, one_smul] at h
-  rw [map_measureReal_apply (measurable_of_finite _) hA, add_comm]
-  exact sub_le_iff_le_add.mp h
 
 /-- The pointwise form of the Chen-Stein decomposition for one index `i ∈ N`. With `W` the count,
 `Wᵢ` the count without `i` and `V` the count outside `N`, the summand
@@ -304,17 +167,8 @@ private theorem abs_integral_stein_le [DecidableEq ι] {ξ : Measure (ι → Boo
     |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
       D * (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
         ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  have hpt : ∀ x : ι → Bool, (intensity ξ : ℝ) * f (occurrences x + 1) -
-      occurrences x * f (occurrences x) = ∑ i, (ξ.real {x | x i = true} *
-        f (occurrences x + 1) - (x i).toNat * f (occurrences x)) := fun x ↦ by
-    have hc : (occurrences x : ℝ) = ∑ i, ((x i).toNat : ℝ) := by
-      rw [occurrences_eq_sum_toNat, Nat.cast_sum]
-    rw [coe_intensity, hc, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  rw [integral_congr_ae (.of_forall hpt), integral_finsetSum _ fun _ _ ↦ .of_finite]
-  have hsum := fun i ↦ abs_integral_stein_summand_le (N := N i)
-    (by rw [Finset.insert_eq_of_mem (hN i)]; exact hind i) hf
-  refine (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_sum fun i _ ↦ hsum i).trans_eq ?_)
+  refine (abs_integral_stein_le_sum fun i ↦ abs_integral_stein_summand_le (N := N i)
+    (by rw [Finset.insert_eq_of_mem (hN i)]; exact hind i) hf).trans_eq ?_
   rw [← Finset.mul_sum, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -334,8 +188,7 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
           ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) :=
-  tvDist_le_of_integral_stein_le ξ fun _ A ↦ (le_abs_self _).trans
-    (abs_integral_stein_le hN hind (abs_poissonSteinSolution_sub_le (intensity ξ) A))
+  tvDist_le_of_abs_integral_stein_le ξ fun _ hf ↦ abs_integral_stein_le hN hind hf
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within

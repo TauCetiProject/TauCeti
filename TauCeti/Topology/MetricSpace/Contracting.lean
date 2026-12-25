@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Contracting
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
-# Fixed points of families of contractions
+# Fixed points of contractions on sets and of families of contractions
 
 For a uniformly contracting family on a nonempty complete metric space,
 `TauCeti.fixedPointMap` sends each parameter to the unique fixed point of its slice.
@@ -28,6 +30,20 @@ fixed points of the maps `F a` depend continuously on `a`
 `ContractingWith.dist_le_of_fixedPoint`. Mathlib's `ContractingWith.fixedPoint_lipschitz_in_map`
 compares the fixed points of two contractions of a complete space; here the maps are restricted to
 `s` and the family is indexed by a topological space.
+
+The Banach fixed-point theorem also holds for a map that contracts on a set it sends into a
+complete subset of that set. If `f` is
+`K`-Lipschitz on `s` with `K < 1` and sends a nonempty set `s` into a complete set `t ⊆ s`, then
+`f` has exactly one fixed point in `s`, it lies in `t`, and the iterates of `f` from every point
+of `s` converge to it (`LipschitzOnWith.exists_unique_isFixedPt_of_mapsTo`). Mathlib's
+`ContractingWith.exists_fixedPoint'` asks for the contraction on a complete invariant set. It
+gives a fixed point in that set and the convergence of the iterates from one given point of the
+set, and it does not state uniqueness. Here `s` need not be complete: it may be a closed
+ball of an incomplete space, with `t` its intersection with a compact set. Uniqueness on `s` is
+`LipschitzOnWith.eq_of_isFixedPt`. The convergence, with the estimate
+`dist (f^[n] x) z ≤ K ^ n * dist x z`, holds for any fixed point `z` of an invariant set on which
+`f` contracts (`LipschitzOnWith.dist_iterate_le_of_isFixedPt`,
+`LipschitzOnWith.tendsto_iterate_of_isFixedPt`).
 -/
 
 public section
@@ -65,6 +81,14 @@ theorem eq_fixedPointMap_iff {t : P} {x : X} :
   exact (hc t).fixedPoint_unique h
 
 end FixedPointMap
+
+/-- If every slice is contracting with constant `0`, then every slice is constant, and its fixed
+point is its value at any point. -/
+theorem fixedPointMap_eq_apply_of_contractingWith_zero {P X : Type*} [MetricSpace X]
+    [Nonempty X] [CompleteSpace X] {Φ : P × X → X} (hc : ∀ t, ContractingWith 0 fun x ↦ Φ (t, x))
+    (t : P) (x : X) : fixedPointMap Φ hc t = Φ (t, x) :=
+  ((eq_fixedPointMap_iff Φ hc).mpr
+    ((LipschitzWith.zero_iff _).mp (hc t).toLipschitzWith _ _)).symm
 
 /-- **Fixed points of a Lipschitz family of contractions.** Let `T r`, for `r ∈ S`, send a complete
 nonempty set `s` into itself, with `dist (T r x) (T r y) ≤ K * dist x y` on `s` for a common
@@ -126,3 +150,52 @@ theorem continuousOn_of_forall_contractingWith {α X : Type*} [TopologicalSpace 
     (eventually_nhdsWithin_of_forall hdist) hlim)
 
 end TauCeti
+
+namespace LipschitzOnWith
+
+open Function
+
+variable {X : Type*} {f : X → X} {K : ℝ≥0} {s t : Set X}
+
+/-- A map that contracts on a set has at most one fixed point in that set. -/
+theorem eq_of_isFixedPt [MetricSpace X] (hf : LipschitzOnWith K f s) (hK : K < 1) {x y : X}
+    (hx : x ∈ s) (hy : y ∈ s) (hfx : IsFixedPt f x) (hfy : IsFixedPt f y) : x = y := by
+  have h := hf.dist_le_mul x hx y hy
+  rw [hfx.eq, hfy.eq] at h
+  have hK' : (K : ℝ) < 1 := NNReal.coe_lt_one.2 hK
+  exact dist_le_zero.1 (by nlinarith [dist_nonneg (x := x) (y := y)])
+
+/-- If `f` is `K`-Lipschitz on a set that it maps into itself, then the `n`-th iterate of a point
+`x` of the set is within `K ^ n * dist x z` of any fixed point `z` in the set. No bound on `K` is
+assumed. -/
+theorem dist_iterate_le_of_isFixedPt [PseudoMetricSpace X] (hf : LipschitzOnWith K f s)
+    (hsf : MapsTo f s s) {x z : X} (hx : x ∈ s) (hz : z ∈ s) (hfz : IsFixedPt f z) (n : ℕ) :
+    dist (f^[n] x) z ≤ K ^ n * dist x z := by
+  simpa only [(hfz.iterate n).eq, NNReal.coe_pow] using (hf.iterate hsf n).dist_le_mul x hx z hz
+
+/-- If `f` contracts on a set that it maps into itself, then its iterates from every point of
+the set converge to any fixed point of `f` in the set. -/
+theorem tendsto_iterate_of_isFixedPt [PseudoMetricSpace X] (hf : LipschitzOnWith K f s)
+    (hK : K < 1) (hsf : MapsTo f s s) {x z : X} (hx : x ∈ s) (hz : z ∈ s) (hfz : IsFixedPt f z) :
+    Tendsto (fun n ↦ f^[n] x) atTop (𝓝 z) := by
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
+    (hf.dist_iterate_le_of_isFixedPt hsf hx hz hfz) ?_)
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one K.coe_nonneg
+    (NNReal.coe_lt_one.2 hK)).mul_const (dist x z)
+
+/-- **Banach fixed-point theorem for a contraction of a set into a complete subset.** If `f` is
+`K`-Lipschitz on a nonempty set `s` with `K < 1` and maps `s` into a complete set `t ⊆ s`, then
+`f` has a fixed point `z ∈ t`, it is the only fixed point of `f` in `s`, and the iterates of `f`
+from every point of `s` converge to `z`. The set `s` itself need not be complete. -/
+theorem exists_unique_isFixedPt_of_mapsTo [MetricSpace X] (hf : LipschitzOnWith K f s)
+    (hK : K < 1) (hsf : MapsTo f s t) (hts : t ⊆ s) (ht : IsComplete t) (hs : s.Nonempty) :
+    ∃ z ∈ t, IsFixedPt f z ∧ (∀ y ∈ s, IsFixedPt f y → y = z) ∧
+      ∀ x ∈ s, Tendsto (fun n ↦ f^[n] x) atTop (𝓝 z) := by
+  obtain ⟨x, hx⟩ := hs
+  have htt : MapsTo f t t := hsf.mono_left hts
+  have hc : ContractingWith K (htt.restrict f t t) := ⟨hK, (hf.mono hts).mapsToRestrict htt⟩
+  obtain ⟨z, hz, hfz, -⟩ := hc.exists_fixedPoint' ht htt (hsf hx) (edist_ne_top _ _)
+  exact ⟨z, hz, hfz, fun y hy hfy ↦ hf.eq_of_isFixedPt hK hy (hts hz) hfy hfz,
+    fun y hy ↦ hf.tendsto_iterate_of_isFixedPt hK (hsf.mono_right hts) hy (hts hz) hfz⟩
+
+end LipschitzOnWith

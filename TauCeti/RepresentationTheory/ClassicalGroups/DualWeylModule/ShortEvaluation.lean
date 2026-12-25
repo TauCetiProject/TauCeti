@@ -51,11 +51,7 @@ theorem star_evalVector_dotProduct_gramMatrix_mulVec {𝕜 : Type*} [RCLike 𝕜
       ∏ j : Fin (μ.rowLen 0), (gram 𝕜 fun i : Fin (μ.colLen j) ↦ toLp 2
         (fun a : Fin N ↦
           x a (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ) i))).det := by
-  have hstar : star (evalVector μ hμ x) = evalVector μ hμ (x.map (starRingEnd 𝕜)) := by
-    rw [evalVector_map]
-    -- Star on a function is pointwise application of `starRingEnd`.
-    rfl
-  rw [hstar, ← weylKernel_eq_dotProduct_gramMatrix_mulVec, weylKernel_def]
+  rw [star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel, weylKernel_def]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← det_transpose]
   apply congrArg Matrix.det
