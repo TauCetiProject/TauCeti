@@ -190,6 +190,7 @@ theorem integral_ust [DecidableRel N.graph.Adj] {E : Type*} [NormedAddCommGroup 
   rw [N.ust_real_singleton_of_notMem hT, zero_smul]
 
 /-- The weighted uniform spanning tree is the zero measure exactly on a disconnected network. -/
+@[simp]
 theorem ust_eq_zero_iff : N.ust = 0 ↔ ¬N.graph.Connected := by
   refine ⟨fun h hN => ?_, N.ust_eq_zero_of_not_connected⟩
   have := N.isProbabilityMeasure_ust hN
