@@ -40,7 +40,7 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
 * `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
-  by adding their parameters (`TauCeti.oneAddSmulUnit_mul`).
+  by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`).
 * `TauCeti.one_add_smul_mul_one_add_smul_of_mul_self_eq_zero`: for scalars `s` and `t` of square
   zero, exchanging the factors of `(1 + s • X) * (1 + t • Y)` costs the factor
   `1 + (s * t) • (X * Y - Y * X)`.
@@ -163,7 +163,7 @@ theorem oneAddSmulUnit_zero : oneAddSmulUnit he (0 : A) = 1 := by
   simp
 
 /-- Multiplication adds the parameters in reverse order, as in composition of left actions. -/
-theorem oneAddSmulUnit_mul (b c : A) :
+theorem oneAddSmulUnit_mul_oneAddSmulUnit (b c : A) :
     oneAddSmulUnit he c * oneAddSmulUnit he b = oneAddSmulUnit he (b + c) := by
   apply Units.ext
   have hadd : e • (b + c) = e • b + e • c := by
@@ -175,7 +175,7 @@ theorem oneAddSmulUnit_mul (b c : A) :
 @[simp]
 theorem oneAddSmulUnit_neg (b : A) : oneAddSmulUnit he (-b) = (oneAddSmulUnit he b)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
-  rw [oneAddSmulUnit_mul, add_neg_cancel, oneAddSmulUnit_zero]
+  rw [oneAddSmulUnit_mul_oneAddSmulUnit, add_neg_cancel, oneAddSmulUnit_zero]
 
 end
 

@@ -67,7 +67,7 @@ theorem firstOrderRestrictionInnerIso_trans {F : derivationLieAlgebra K B} (b c 
     firstOrderRestrictionInnerIso.{w} he b h ≪≫ firstOrderRestrictionInnerIso he c k =
       firstOrderRestrictionInnerIso he (b + c) (by rw [k, h, map_add, add_assoc]) := by
   simp only [firstOrderRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_trans,
-    oneAddSmulUnit_mul]
+    oneAddSmulUnit_mul_oneAddSmulUnit]
 
 /-- Reversing the comparison negates the witness. -/
 theorem firstOrderRestrictionInnerIso_symm (b : B) (h : E = D + innerDerivation K b) :
@@ -115,7 +115,7 @@ theorem firstOrderInverseRestrictionInnerIso_trans {F : derivationLieAlgebra K B
         firstOrderInverseRestrictionInnerIso he c k =
       firstOrderInverseRestrictionInnerIso he (b + c) (by rw [k, h, map_add, add_assoc]) := by
   simp only [firstOrderInverseRestrictionInnerIso, RingHom.restrictScalarsIsoOfUnit_trans,
-    oneAddSmulUnit_mul, neg_add]
+    oneAddSmulUnit_mul_oneAddSmulUnit, neg_add]
 
 /-- Reversing the comparison negates the witness. -/
 theorem firstOrderInverseRestrictionInnerIso_symm (b : B) (h : E = D + innerDerivation K b) :
