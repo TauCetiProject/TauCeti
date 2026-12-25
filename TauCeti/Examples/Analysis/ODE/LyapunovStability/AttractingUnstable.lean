@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.ODE.Logistic
+import TauCeti.Topology.Circle.Normalize
 
 /-!
 # An attracting equilibrium that is not stable
@@ -189,9 +190,6 @@ private lemma tendsto_angle (ζ₀ : ℂ) : Tendsto (angle ζ₀) atTop (𝓝 1)
 private noncomputable def solution (z : ℂ) (t : ℝ) : ℂ :=
   radius ‖z‖ t * angle (z / ‖z‖) t
 
-private lemma norm_div_norm {z : ℂ} (hz : z ≠ 0) : ‖z / ‖z‖‖ = 1 := by
-  rw [norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.mpr hz)]
-
 private lemma solution_ne_zero {z : ℂ} (hz : z ≠ 0) {t : ℝ} (ht : 0 ≤ t) : solution z t ≠ 0 := by
   have hr := radius_pos (norm_pos_iff.mpr hz) ht
   have hζ := norm_angle (z / ‖z‖) t
@@ -202,7 +200,8 @@ private lemma solution_mem_forwardSolutions {z : ℂ} (hz : z ≠ 0) :
     solution z ∈ forwardSolutions circleField z := by
   refine mem_forwardSolutions_iff.mpr ⟨?_, fun t ht ↦ ?_⟩
   · have hn : ((‖z‖ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hz)
-    simp only [solution, radius_zero (norm_nonneg z), angle_zero (norm_div_norm hz)]
+    simp only [solution, radius_zero (norm_nonneg z),
+      angle_zero (coe_circleDirection hz ▸ Circle.norm_coe _)]
     field_simp
   · have ht : 0 ≤ t := ht
     have hr := radius_pos (norm_pos_iff.mpr hz) ht
