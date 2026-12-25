@@ -8,8 +8,8 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 public import TauCeti.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 
 /-!
 # Transposing conditional expectation under integral pairings
@@ -20,8 +20,8 @@ pairings are integrable (`TauCeti.integral_bilin_condExp_right_eq_left`).
 
 On a finite measure space this gives the transpose identity for the operators on Bochner spaces at
 conjugate exponents (`TauCeti.integral_bilin_condExpLpCLM`). Scalar multiplication gives
-`∫ φ • E g = ∫ E φ • g` (`TauCeti.integral_smul_condExpLpCLM`), and evaluation gives the transpose
-under the pairing between vector-valued and dual-valued Bochner spaces
+`∫ φ • μ[g | m] = ∫ μ[φ | m] • g` (`TauCeti.integral_smul_condExpLpCLM`), and evaluation gives the
+transpose under the pairing between vector-valued and dual-valued Bochner spaces
 (`TauCeti.bochnerDualMap_condExpLpCLM`). This includes the endpoint exponents and does not require
 reflexivity of the fibre. Finite linear combinations of conditional differences can therefore be
 transposed without identifying the whole continuous dual of a Bochner space.
@@ -45,34 +45,6 @@ namespace TauCeti
 
 variable {Ω : Type*} {m m0 : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- **Conditional expectation is its own transpose** under integral pairings: for a continuous
-bilinear map `B` and integrable `f` and `g` for which both mixed pairings are integrable,
-`∫ B f μ[g | m] = ∫ B μ[f | m] g`. -/
-theorem integral_bilin_condExp_right_eq_left {E F G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] (B : E →L[ℝ] F →L[ℝ] G) {f : Ω → E} {g : Ω → F}
-    (hf : Integrable f μ) (hg : Integrable g μ)
-    (hfg : Integrable (fun ω ↦ B (f ω) (μ[g | m] ω)) μ)
-    (hgf : Integrable (fun ω ↦ B (μ[f | m] ω) (g ω)) μ) :
-    ∫ ω, B (f ω) (μ[g | m] ω) ∂μ = ∫ ω, B (μ[f | m] ω) (g ω) ∂μ := by
-  by_cases hG : CompleteSpace G
-  swap
-  · simp only [integral_of_not_completeSpace hG]
-  -- Without a σ-finite sub-σ-algebra both conditional expectations are zero.
-  by_cases hm : m ≤ m0
-  swap
-  · simp [condExp_of_not_le hm]
-  by_cases hσ : SigmaFinite (μ.trim hm)
-  swap
-  · simp [condExp_of_not_sigmaFinite hm hσ]
-  -- Otherwise both pairings have conditional expectation `B μ[f | m] μ[g | m]`.
-  rw [← integral_condExp hm, ← integral_condExp hm (f := fun ω ↦ B (μ[f | m] ω) (g ω))]
-  exact integral_congr_ae
-    ((condExp_bilin_of_aestronglyMeasurable_right B
-      stronglyMeasurable_condExp.aestronglyMeasurable hfg hf).trans
-    (condExp_bilin_of_aestronglyMeasurable_left B
-      stronglyMeasurable_condExp.aestronglyMeasurable hgf hg).symm)
-
 section Bilinear
 
 variable {𝕜 𝕜' E F G : Type*} [RCLike 𝕜] [RCLike 𝕜']
@@ -83,7 +55,7 @@ variable {𝕜 𝕜' E F G : Type*} [RCLike 𝕜] [RCLike 𝕜']
 
 /-- **Conditional expectation is its own transpose.** On a finite measure space, for
 `f ∈ Lᵖ(μ; E)` and `g ∈ L^q(μ; F)` at conjugate exponents, including the endpoints, and a continuous
-bilinear map `B`, `∫ B f (E g) = ∫ B (E f) g`. -/
+bilinear map `B`, `∫ B f μ[g | m] = ∫ B μ[f | m] g`. -/
 theorem integral_bilin_condExpLpCLM (B : E →L[ℝ] F →L[ℝ] G) (f : Lp E p μ) (g : Lp F q μ) :
     ∫ x, B (f x) (condExpLpCLM 𝕜' q m μ g x) ∂μ =
       ∫ x, B (condExpLpCLM 𝕜 p m μ f x) (g x) ∂μ := by
@@ -102,7 +74,7 @@ theorem integral_bilin_condExpLpCLM (B : E →L[ℝ] F →L[ℝ] G) (f : Lp E p 
           simp only [hx])
 
 /-- **Scalar pairing.** On a finite measure space, for a scalar class `φ ∈ Lᵖ(μ; 𝕜)` and
-`g ∈ L^q(μ; F)` at conjugate exponents, `∫ φ • E g = ∫ E φ • g`. -/
+`g ∈ L^q(μ; F)` at conjugate exponents, `∫ φ • μ[g | m] = ∫ μ[φ | m] • g`. -/
 theorem integral_smul_condExpLpCLM [NormedSpace 𝕜 F] (φ : Lp 𝕜 p μ) (g : Lp F q μ) :
     ∫ x, φ x • condExpLpCLM 𝕜' q m μ g x ∂μ = ∫ x, condExpLpCLM 𝕜 p m μ φ x • g x ∂μ := by
   simpa only [ContinuousLinearMap.lsmul_apply] using

@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Duality
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.L1Space.Finite
 
 /-!
