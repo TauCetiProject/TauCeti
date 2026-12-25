@@ -36,6 +36,9 @@ the invertible factor `g.leadingCoeff * r`. This contradicts the choice of `i`.
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, §1.3, Theorem 6, p. 20.
 * For a prior formalization of the statement see Bastiaan Braams, lean-POLY, revision
   `41d413c`, `POLY/Composition/Engstrom.lean`. The proof here uses direct coefficient descent.
+* For the descent of an outer component over a nonconstant inner one see also Schinzel, §1.4,
+  Lemma 2, pp. 25–27, and in the same revision of lean-POLY `POLY/Composition/Descent.lean`, a prior
+  formalization for outer components of degree one.
 -/
 
 public section

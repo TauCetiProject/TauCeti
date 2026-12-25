@@ -37,10 +37,10 @@ homogeneity, `D_m(k X, k ^ 2 a) = k ^ m D_m(X, a)`.
 ## References
 
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
-  its Applications 77, Cambridge University Press, 2000, §1.4, Lemma 2, p. 26.
+  its Applications 77, Cambridge University Press, 2000, §1.4, Lemma 2, pp. 25–27.
 * B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
-  `POLY/Composition/Descent.lean`, is a prior formalization, which finds the parameter in the same
-  way.
+  `POLY/Composition/DicksonFactor.lean`, is a prior formalization of the descent for an inner
+  translation. It also finds the translation and the parameter from the three highest coefficients.
 -/
 
 public section

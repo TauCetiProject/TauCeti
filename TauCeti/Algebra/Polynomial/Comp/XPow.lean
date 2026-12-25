@@ -30,6 +30,16 @@ for `n` nonzero in the field.
 * `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq`: the solutions of `G ∘ X ^ n = X ^ n ∘ B`.
 * `Polynomial.exists_eq_comp_X_pow_comp_of_map_eq`: a polynomial over a field `F` that is `X ^ n` up
   to linear maps over a larger field is so over `F`.
+
+## References
+
+* A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
+  its Applications 77, Cambridge University Press, 2000, §1.4, Theorem 8, p. 24, and
+  Lemma 2, pp. 25–27.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), files
+  `POLY/Composition/Descent.lean` and `POLY/Composition/RittSecond.lean`, is a prior formalization
+  of the descent of powers up to linear maps, as a step in the descent of the first normal form of
+  Ritt's second theorem. It also descends the inner translation first and then the outer linear map.
 -/
 
 public section

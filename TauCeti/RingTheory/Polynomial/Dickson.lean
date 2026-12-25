@@ -71,6 +71,10 @@ on homogeneous polynomials of degree `n`.
   *Introduction to Modular Forms*, Springer, 1976.
 * A. Popa and D. Zagier, *An elementary proof of the Eichler–Selberg trace formula*,
   J. Reine Angew. Math. **762** (2020), 105–122, arXiv:1711.00327.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), files
+  `POLY/Composition/Descent.lean` and `POLY/Composition/DicksonFactor.lean`, is a prior
+  formalization, for the first kind, of the homogeneity as an identity of polynomials, the degree
+  and the two coefficients below the leading one.
 -/
 
 public section

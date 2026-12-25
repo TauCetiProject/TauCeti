@@ -26,6 +26,15 @@ defined over `F`.
 
 * `Polynomial.exists_map_eq_of_map_eq_comp_X_add_C`: inner translations descend.
 * `Polynomial.exists_map_eq_of_map_eq_comp_comp_X_add_C`: they descend through an outer polynomial.
+
+## References
+
+* A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
+  its Applications 77, Cambridge University Press, 2000, §1.4, Lemma 2, pp. 25–27.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+  `POLY/Composition/Descent.lean`, is a prior formalization of the descent of inner translations,
+  for the power `X ^ n` below an outer polynomial of degree one. It finds the translation from the
+  two highest coefficients in the same way.
 -/
 
 public section

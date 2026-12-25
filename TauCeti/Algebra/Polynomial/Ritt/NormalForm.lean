@@ -61,12 +61,12 @@ other linear maps are then outer factors of composites over `F`.
   its Applications 77, Cambridge University Press, 2000, §1.4, Lemmas 1 and 2, pp. 24–27, and
   Theorem 8, p. 24.
 * B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), files
-  `POLY/Composition/RittSecond.lean` and `POLY/Composition/Descent.lean`, is a prior formalization
-  of the normal forms, their sufficiency and their descent. The definition `IsRittSolution` is the
-  one given there. The descent there also works over `F` directly, and brings linear outer factors,
-  inner translations and the parameter of the Dickson polynomials down to `F` in the same way. In
-  the first normal form it descends `P` as well, where the proof here solves
-  `G ∘ X ^ n = X ^ n ∘ B` over `F`.
+  `POLY/Composition/RittSecond.lean`, `POLY/Composition/Descent.lean` and
+  `POLY/Composition/DicksonFactor.lean`, is a prior formalization of the normal forms, their
+  sufficiency and their descent. The definition `IsRittSolution` is the one given there. The descent
+  there also works over `F` directly, and brings linear outer factors, inner translations and the
+  parameter of the Dickson polynomials down to `F` in the same way. In the first normal form it
+  descends `P` as well, where the proof here solves `G ∘ X ^ n = X ^ n ∘ B` over `F`.
 -/
 
 public section

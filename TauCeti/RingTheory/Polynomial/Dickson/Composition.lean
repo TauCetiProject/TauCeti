@@ -33,6 +33,9 @@ This too comes from an identity of Lucas sequences, `TauCeti.two_mul_lucasU_succ
   2nd ed., Cambridge University Press, 1997, Chapter 7, §2.
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
   its Applications 77, Cambridge University Press, 2000, §1.4.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+  `POLY/Composition/Dickson.lean`, is a prior formalization of the composition law. The proof here
+  uses Lucas sequences instead.
 -/
 
 public section
