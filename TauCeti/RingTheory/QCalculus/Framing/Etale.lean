@@ -152,10 +152,8 @@ theorem constantCoeff_qDeriv {b : Module.Basis ι R Ω[R⁄A]}
     simp [J, Ideal.map_span]
   -- The constant coefficient factors through the quotient by `X`.
   let ψ : (R⟦X⟧ ⧸ J.map (algebraMap A⟦X⟧ R⟦X⟧)) →ₐ[R] R :=
-    Ideal.Quotient.liftₐ _ (constantCoeffAlgHom R) fun g hg ↦ by
-      rwa [hJ, ← ker_constantCoeffAlgHom (A := R)] at hg
-  have hψ (g : R⟦X⟧) : ψ (Ideal.Quotient.mk _ g) = constantCoeff g :=
-    (Ideal.Quotient.liftₐ_apply ..).trans (constantCoeffAlgHom_apply g)
+    ((Ideal.quotientEquivAlgOfEq R hJ).trans (quotientSpanXAlgEquiv R R)).toAlgHom
+  have hψ (g : R⟦X⟧) : ψ (Ideal.Quotient.mk _ g) = constantCoeff g := by simp [ψ]
   -- The reduction of `∇_i` modulo `X`, as a derivation of `R`.
   let δ : Derivation A R R :=
     ψ.toLinearMap.compDer (((F.reducedDeriv J hq i).restrictScalars A).compAlgebraMap R)
@@ -170,8 +168,7 @@ theorem constantCoeff_qDeriv {b : Module.Basis ι R Ω[R⁄A]}
   -- `f` and its constant coefficient agree modulo `X`, so their reduced derivatives agree.
   have hf : Ideal.Quotient.mk (J.map (algebraMap A⟦X⟧ R⟦X⟧)) f =
       Ideal.Quotient.mk _ (C (constantCoeff f)) := by
-    rw [Ideal.Quotient.eq, hJ, Ideal.mem_span_singleton, X_dvd_iff]
-    simp
+    rw [hJ, mk_span_X_eq_iff, constantCoeff_C]
   rw [← key, hδ, ← hψ, ← hψ, ← F.reducedDeriv_mk hq, ← F.reducedDeriv_mk hq, hf]
 
 end Reduction
