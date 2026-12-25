@@ -29,7 +29,7 @@ identification of loops with matrices
 (`TauCeti.SpecialLinear.pointsMulEquiv_positiveLoopToLoop_app`), and it is injective
 (`TauCeti.SpecialLinear.positiveLoopMatrixHom_injective`).
 
-The congruence subgroup `Matrix.SpecialLinearGroup.congruenceLoopSubgroup R ι N` of
+The congruence subgroup `TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R ι N` of
 `SL_ι(R⸨t⸩)`, for any finite index type `ι`, is the image under the coefficient inclusion of the
 matrices of `SL_ι(R⟦t⟧)` congruent to `1` modulo `t ^ N`; its matrix-level API is in
 `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.LaurentSeries`. For `ι = Fin n` it is
@@ -43,7 +43,7 @@ in `K_N(R)` exactly when its matrix lies in it
 * `TauCeti.SpecialLinear.positiveLoopMatrixHom k R n`: the injective homomorphism
   `L⁺SLₙ(R) → SLₙ(R⸨t⸩)`.
 * `TauCeti.SpecialLinear.congruenceLoopEquiv k R n N`: the isomorphism of `K_N(R)` with
-  `Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N`.
+  `TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N`.
 
 ## References
 
@@ -140,13 +140,13 @@ variable (k : Type u) [CommRing k] (R : Type w) [CommRing R] [Algebra k R] (n : 
 
 /-- **The congruence subgroups of the positive loop group as Laurent matrices.** The image of the
 congruence subgroup `K_N(R)` of `L⁺SLₙ(R)` under `positiveLoopMatrixHom` is
-`Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N`, whatever the base ring `k`. -/
+`TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N`, whatever the base ring `k`. -/
 theorem map_positiveLoopMatrixHom_congruenceSubgroup (N : ℕ) :
     (HopfAlgebra.congruenceSubgroup k (coordinateHopfAlgebra k n)
         (Ideal.span {(X : R⟦X⟧) ^ N})).map (positiveLoopMatrixHom k R n) =
-      Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N := by
+      TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N := by
   rw [positiveLoopMatrixHom, ← Subgroup.map_map, map_congruenceSubgroup,
-    Matrix.SpecialLinearGroup.congruenceLoopSubgroup_def]
+    TauCeti.SpecialLinearGroup.congruenceLoopSubgroup_def]
 
 variable {k R n} in
 /-- A positive loop of `SLₙ` lies in the congruence subgroup `K_N(R)` exactly when its matrix lies
@@ -154,18 +154,18 @@ in the congruence subgroup of `SLₙ(R⸨t⸩)`. -/
 @[simp]
 theorem positiveLoopMatrixHom_mem_congruenceLoopSubgroup_iff {N : ℕ}
     {g : WithConv (coordinateHopfAlgebra k n →ₐ[k] R⟦X⟧)} :
-    positiveLoopMatrixHom k R n g ∈ Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N ↔
+    positiveLoopMatrixHom k R n g ∈ TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N ↔
       g ∈ HopfAlgebra.congruenceSubgroup k (coordinateHopfAlgebra k n)
         (Ideal.span {(X : R⟦X⟧) ^ N}) := by
   rw [← map_positiveLoopMatrixHom_congruenceSubgroup k R n N,
     Subgroup.mem_map_iff_mem (positiveLoopMatrixHom_injective k R n)]
 
 /-- The congruence subgroup `K_N(R)` of the positive loop group of `SLₙ` is isomorphic to its
-image `Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N` in `SLₙ(R⸨t⸩)`, by
+image `TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N` in `SLₙ(R⸨t⸩)`, by
 `positiveLoopMatrixHom`. -/
 noncomputable def congruenceLoopEquiv (N : ℕ) :
     HopfAlgebra.congruenceSubgroup k (coordinateHopfAlgebra k n) (Ideal.span {(X : R⟦X⟧) ^ N}) ≃*
-      Matrix.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N :=
+      TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R (Fin n) N :=
   (Subgroup.equivMapOfInjective _ _ (positiveLoopMatrixHom_injective k R n)).trans
     (MulEquiv.subgroupCongr (map_positiveLoopMatrixHom_congruenceSubgroup k R n N))
 

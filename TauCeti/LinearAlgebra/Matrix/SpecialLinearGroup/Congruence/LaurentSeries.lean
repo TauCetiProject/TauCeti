@@ -14,25 +14,25 @@ import TauCeti.RingTheory.LaurentSeries.Lattice
 # Congruence subgroups of `SL_ι` over Laurent series
 
 For a commutative ring `R` and a finite index type `ι`, the congruence subgroup
-`Matrix.SpecialLinearGroup.congruenceLoopSubgroup R ι N` of `SL_ι(R⸨t⸩)` is the image under the
+`TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R ι N` of `SL_ι(R⸨t⸩)` is the image under the
 coefficient inclusion `R⟦t⟧ → R⸨t⸩` of the matrices of `SL_ι(R⟦t⟧)` congruent to `1` modulo
 `t ^ N`. These are the congruence subgroups `K_N(R)` of the loop group of `SL_ι`, inside the group
 `SL_ι(R⸨t⸩)` of its loops; they form a decreasing family `ℕ → Subgroup SL_ι(R⸨t⸩)` of subgroups
 of the group itself.
 
 Concretely, a Laurent matrix `M` lies in `K_N(R)` exactly when every coefficient of `M - 1` of
-degree below `N` vanishes (`Matrix.SpecialLinearGroup.mem_congruenceLoopSubgroup_iff`): the
+degree below `N` vanishes (`TauCeti.SpecialLinearGroup.mem_congruenceLoopSubgroup_iff`): the
 entries of `M` are power series, and `M ≡ 1` modulo `t ^ N`. For `N = 0` this is the group
-`SL_ι(R⟦t⟧)` of positive loops (`Matrix.SpecialLinearGroup.congruenceLoopSubgroup_zero`). The
-family decreases with `N` (`Matrix.SpecialLinearGroup.congruenceLoopSubgroup_antitone`) and has
-trivial intersection (`Matrix.SpecialLinearGroup.iInf_congruenceLoopSubgroup`).
+`SL_ι(R⟦t⟧)` of positive loops (`TauCeti.SpecialLinearGroup.congruenceLoopSubgroup_zero`). The
+family decreases with `N` (`TauCeti.SpecialLinearGroup.congruenceLoopSubgroup_antitone`) and has
+trivial intersection (`TauCeti.SpecialLinearGroup.iInf_congruenceLoopSubgroup`).
 
 The comparison with the congruence subgroups of the positive loop group of `SLₙ`, defined through
 its coordinate Hopf algebra, is in `TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear`.
 
 ## Main definitions
 
-* `Matrix.SpecialLinearGroup.congruenceLoopSubgroup R ι N`: the congruence subgroup `K_N(R)` as a
+* `TauCeti.SpecialLinearGroup.congruenceLoopSubgroup R ι N`: the congruence subgroup `K_N(R)` as a
   subgroup of `SL_ι(R⸨t⸩)`.
 
 ## References
@@ -47,7 +47,7 @@ open PowerSeries LaurentSeries
 
 universe w
 
-namespace Matrix.SpecialLinearGroup
+namespace TauCeti.SpecialLinearGroup
 
 variable (R : Type w) [CommRing R] (ι : Type*) [Fintype ι] [DecidableEq ι]
 
@@ -143,4 +143,4 @@ theorem iInf_congruenceLoopSubgroup : ⨅ N : ℕ, congruenceLoopSubgroup R ι N
   rw [HahnSeries.coeff_zero]
   exact mem_congruenceLoopSubgroup_iff.1 (Subgroup.mem_iInf.1 hM (m.toNat + 1)) i j m (by omega)
 
-end Matrix.SpecialLinearGroup
+end TauCeti.SpecialLinearGroup
