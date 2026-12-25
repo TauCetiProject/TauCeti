@@ -21,8 +21,8 @@ of the matrices.
 
 ## Main results
 
-* `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le`: the bound for a permutation without fixed
-  points.
+* `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne`: the bound for a permutation
+  without fixed points.
 * `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero`: the bound for every
   permutation when the matrices have trace zero.
 -/
@@ -34,13 +34,14 @@ open scoped Matrix.Norms.Frobenius
 
 namespace Matrix
 
-variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [RCLike 𝕜]
+variable {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [SeminormedCommRing R] [NormOneClass R]
 
 /-- **The trace of a permutation of tensor factors without fixed points against `⨂ᵢ A i`** is at
 most the product of the Frobenius norms of the matrices `A i`. -/
-theorem norm_trace_factorPermHom_mul_kroneckerPi_le {σ : Perm ι} (hσ : ∀ i, σ i ≠ i)
-    (A : ι → Matrix κ κ 𝕜) :
-    ‖(factorPermHom κ 𝕜 σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
+theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne {σ : Perm ι}
+    (hσ : ∀ i, σ i ≠ i) (A : ι → Matrix κ κ R) :
+    ‖(factorPermHom κ R σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
   classical
   have hσ' (i : ι) : σ⁻¹ i ≠ i := fun h ↦ hσ i (Perm.inv_eq_iff_eq.1 h).symm
   -- the product of the norms factorizes over the cycles
@@ -49,7 +50,8 @@ theorem norm_trace_factorPermHom_mul_kroneckerPi_le {σ : Perm ι} (hσ : ∀ i,
         ‖A ((σ⁻¹ ^ (t : ℕ)) ω.out)‖).prod := by
     rw [← σ⁻¹.orbitElemEquiv.prod_comp, Fintype.prod_sigma]
     simp only [List.prod_ofFn, Perm.orbitElemEquiv_apply]
-  rw [← inv_inv σ, trace_factorPermHom_inv_mul_kroneckerPi, norm_prod, hprod]
+  rw [← inv_inv σ, trace_factorPermHom_inv_mul_kroneckerPi, hprod]
+  refine (Finset.norm_prod_le _ _).trans ?_
   gcongr with ω
   refine (norm_trace_list_prod_le_prod_frobenius_norm ?_).trans_eq
     (by simp [List.map_ofFn, Function.comp_def])
@@ -62,12 +64,12 @@ theorem norm_trace_factorPermHom_mul_kroneckerPi_le {σ : Perm ι} (hσ : ∀ i,
 /-- For matrices with trace zero, the trace of any permutation of tensor factors against `⨂ᵢ A i` is
 at most the product of the Frobenius norms of the matrices `A i`. -/
 theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero (σ : Perm ι)
-    {A : ι → Matrix κ κ 𝕜} (hA : ∀ i, (A i).trace = 0) :
-    ‖(factorPermHom κ 𝕜 σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
+    {A : ι → Matrix κ κ R} (hA : ∀ i, (A i).trace = 0) :
+    ‖(factorPermHom κ R σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
   by_cases hσ : ∃ i, σ i = i
   · obtain ⟨i, hi⟩ := hσ
     rw [trace_factorPermHom_mul_kroneckerPi_eq_zero hi (hA i), norm_zero]
     positivity
-  · exact norm_trace_factorPermHom_mul_kroneckerPi_le (not_exists.1 hσ) A
+  · exact norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne (not_exists.1 hσ) A
 
 end Matrix

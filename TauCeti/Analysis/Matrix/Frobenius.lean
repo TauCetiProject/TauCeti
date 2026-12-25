@@ -953,19 +953,14 @@ Frobenius norms of the factors, over any seminormed ring. For a single matrix th
 `n × n` identity matrix has trace `n` and Frobenius norm `√n`. -/
 theorem norm_trace_list_prod_le_prod_frobenius_norm {R : Type*} [SeminormedRing R] [DecidableEq n]
     {l : List (Matrix n n R)} (hl : 2 ≤ l.length) : ‖l.prod.trace‖ ≤ (l.map norm).prod := by
-  have h (A : Matrix n n R) (l : List (Matrix n n R)) :
-      ‖(A :: l).prod‖ ≤ ((A :: l).map norm).prod := by
-    induction l generalizing A with
-    | nil => simp
-    | cons B l ih =>
-      rw [List.prod_cons, List.map_cons, List.prod_cons (a := ‖A‖)]
-      exact (frobenius_norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (ih B) (norm_nonneg A))
+  let : SeminormedRing (Matrix n n R) :=
+    { frobeniusSeminormedAddCommGroup, Matrix.instRing with norm_mul_le := frobenius_norm_mul_le }
   match l with
   | [] | [_] => simp at hl
   | A :: B :: l =>
     rw [List.prod_cons, List.map_cons, List.prod_cons (a := ‖A‖)]
     exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans
-      (mul_le_mul_of_nonneg_left (h B l) (norm_nonneg A))
+      (mul_le_mul_of_nonneg_left (List.norm_prod_le' (List.cons_ne_nil B l)) (norm_nonneg A))
 
 end Matrix
 

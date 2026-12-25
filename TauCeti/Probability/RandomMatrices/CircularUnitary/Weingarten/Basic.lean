@@ -51,7 +51,7 @@ zero, in particular in characteristic zero, it always has a generalized inverse 
   function is invariant under relabelling the points.
 * `TauCeti.commute_weingarten`, `TauCeti.coeff_weingarten_eq_of_isConj`: the Weingarten function is
   central, that is, a class function.
-* `TauCeti.sum_coeff_weingarten`: its values sum to `1 / (x (x + 1) ⋯ (x + d - 1))`.
+* `TauCeti.sum_coeff_weingarten_mul_prod_eq_one`: its values sum to `1 / (x (x + 1) ⋯ (x + d - 1))`.
 * `TauCeti.sum_norm_coeff_weingarten_mul_pow_le`, `TauCeti.norm_coeff_weingarten_le`: bounds for a
   large parameter.
 * `TauCeti.norm_pow_mul_coeff_weingarten_one_sub_one_le`: `x ^ d Wg(1) = 1 + O(x⁻²)`.
@@ -160,7 +160,7 @@ theorem orbitCountSum_mul_weingarten_mul_orbitCountSum {x : R} (h : IsUnit (orbi
 
 /-- The sum of the values of the Weingarten function is the inverse of the rising factorial
 `x (x + 1) ⋯ (x + |α| - 1)`. -/
-theorem sum_coeff_weingarten {x : R} (h : IsUnit (orbitCountSum α x)) :
+theorem sum_coeff_weingarten_mul_prod_eq_one {x : R} (h : IsUnit (orbitCountSum α x)) :
     (∑ σ, (weingarten α x).coeff σ) * ∏ j ∈ range (Fintype.card α), (x + j) = 1 := by
   have h1 := congrArg (augmentation R (Perm α)) (weingarten_mul_orbitCountSum h)
   simpa [augmentation_eq_sum_coeff_of_fintype R (weingarten α x),
@@ -389,7 +389,7 @@ theorem norm_pow_mul_coeff_weingarten_one_sub_one_le {x : 𝕜}
   set d := Fintype.card α with hd
   rcases Nat.eq_zero_or_pos d with h0 | hpos
   · have := Fintype.card_eq_zero_iff.1 (hd ▸ h0)
-    have h := sum_coeff_weingarten (α := α) (x := x)
+    have h := sum_coeff_weingarten_mul_prod_eq_one (α := α) (x := x)
       (isUnit_orbitCountSum (by
         rw [← hd, h0]
         simpa using neg_one_lt_zero.trans_le (norm_nonneg x)))
@@ -457,8 +457,7 @@ theorem weingarten_fin_two {x : K} (hx : x ≠ 0) (hx1 : x ^ 2 ≠ 1) :
     weingarten (Fin 2) x =
       single 1 (x ^ 2 - 1)⁻¹ - single (swap 0 1) (x * (x ^ 2 - 1))⁻¹ := by
   have hs : orbitCount (swap (0 : Fin 2) 1) = 1 := by
-    simpa using orbitCount_mul_swap_add_one (τ := (1 : Perm (Fin 2))) (p := 1) (a := 0) rfl
-      (by simp)
+    simpa using orbitCount_swap_add_one (zero_ne_one : (0 : Fin 2) ≠ 1)
   have h2 : x ^ 2 - 1 ≠ 0 := sub_ne_zero.2 hx1
   refine (eq_weingarten_of_mul_eq_one ?_).symm
   rw [orbitCountSum_def, Perm.sum_univ_fin_two, hs, orbitCount_one]

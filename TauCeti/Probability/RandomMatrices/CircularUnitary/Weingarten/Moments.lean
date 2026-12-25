@@ -45,7 +45,7 @@ centring `A` and `B`, a permutation contributes at most the product of the Frobe
 * `TauCeti.integral_trace_mul_unitaryGroup_conj`,
   `TauCeti.integral_norm_sq_trace_mul_unitaryGroup_conj_sub`: the mean and the variance of
   `tr (A U B U⋆)`.
-* `TauCeti.integral_norm_pow_trace_mul_unitaryGroup_conj_le`,
+* `TauCeti.integral_norm_pow_trace_mul_unitaryGroup_conj_le_of_trace_eq_zero`,
   `TauCeti.exists_integral_norm_pow_trace_mul_unitaryGroup_conj_sub_le`: bounds for its centred
   moments.
 
@@ -230,17 +230,25 @@ private theorem trace_centred_mul_conj_centred (U : unitaryGroup κ ℂ) (A B : 
   ring
 
 /-- **The variance of `tr (A U B U⋆)`** for deterministic `n × n` matrices `A` and `B` and a Haar
-distributed unitary matrix `U`, with `n ≥ 2`. The norm is the Frobenius norm, and the mean is
-`tr A tr B / n`. -/
-theorem integral_norm_sq_trace_mul_unitaryGroup_conj_sub (hn : 2 ≤ Fintype.card κ)
-    (A B : Matrix κ κ ℂ) :
+distributed unitary matrix `U`. The norm is the Frobenius norm, and the mean is `tr A tr B / n`. For
+`n ≤ 1` the statistic is constant, and both sides are zero. -/
+theorem integral_norm_sq_trace_mul_unitaryGroup_conj_sub (A B : Matrix κ κ ℂ) :
     ∫ U : unitaryGroup κ ℂ, ‖(A * (U.val * B * star U.val)).trace -
         A.trace * B.trace / Fintype.card κ‖ ^ 2 ∂haarProb (unitaryGroup κ ℂ) =
       (‖A‖ ^ 2 - ‖A.trace‖ ^ 2 / Fintype.card κ) * (‖B‖ ^ 2 - ‖B.trace‖ ^ 2 / Fintype.card κ) /
         ((Fintype.card κ : ℝ) ^ 2 - 1) := by
   simp only [← trace_centred_mul_conj_centred, ← frobenius_norm_sq_sub_normalizedTraceCLM_smul_one]
-  exact integral_norm_sq_trace_of_trace_eq_zero hn (trace_sub_normalizedTraceCLM_smul_one A)
-    (trace_sub_normalizedTraceCLM_smul_one B)
+  rcases le_or_gt 2 (Fintype.card κ) with hn | hn
+  · exact integral_norm_sq_trace_of_trace_eq_zero hn (trace_sub_normalizedTraceCLM_smul_one A)
+      (trace_sub_normalizedTraceCLM_smul_one B)
+  · -- a matrix with at most one row is scalar, so centring it gives zero
+    have : Subsingleton κ := Fintype.card_le_one_iff_subsingleton.1 (Nat.le_of_lt_succ hn)
+    have hA : A - normalizedTraceCLM A • 1 = 0 := by
+      ext i j
+      have : Unique κ := uniqueOfSubsingleton i
+      simp [Subsingleton.elim j i, trace, Subsingleton.elim default i]
+    rw [hA]
+    simp
 
 omit [DecidableEq ι] in
 /-- Doubling the index set turns the expectation of an even power of a modulus into a mixed
@@ -258,8 +266,8 @@ private theorem prod_trace_elim_conjTranspose (U : unitaryGroup κ ℂ) (A B : M
 /-- **Moments of `tr (A U B U⋆)` for matrices with trace zero.** For `n ≥ 4 d` and a Haar
 distributed `n × n` unitary matrix `U`, the expectation of `|tr (A U B U⋆)| ^ (2 d)` is at most
 `4 ^ d (2 d)! ^ 2 (‖A‖ ‖B‖ / n) ^ (2 d)`, with the Frobenius norm. -/
-theorem integral_norm_pow_trace_mul_unitaryGroup_conj_le {d : ℕ} (hn : 4 * d ≤ Fintype.card κ)
-    {A B : Matrix κ κ ℂ} (hA : A.trace = 0) (hB : B.trace = 0) :
+theorem integral_norm_pow_trace_mul_unitaryGroup_conj_le_of_trace_eq_zero {d : ℕ}
+    (hn : 4 * d ≤ Fintype.card κ) {A B : Matrix κ κ ℂ} (hA : A.trace = 0) (hB : B.trace = 0) :
     ∫ U : unitaryGroup κ ℂ, ‖(A * (U.val * B * star U.val)).trace‖ ^ (2 * d)
         ∂haarProb (unitaryGroup κ ℂ) ≤
       4 ^ d * ((2 * d).factorial : ℝ) ^ 2 * (‖A‖ * ‖B‖ / Fintype.card κ) ^ (2 * d) := by
@@ -324,7 +332,7 @@ theorem exists_integral_norm_pow_trace_mul_unitaryGroup_conj_sub_le (d : ℕ) :
   · simp [Matrix.trace, hd0.ne']
   simp only [← trace_centred_mul_conj_centred]
   rcases le_or_gt (4 * d) (Fintype.card κ) with hd | hd
-  · refine (integral_norm_pow_trace_mul_unitaryGroup_conj_le hd
+  · refine (integral_norm_pow_trace_mul_unitaryGroup_conj_le_of_trace_eq_zero hd
       (trace_sub_normalizedTraceCLM_smul_one A) (trace_sub_normalizedTraceCLM_smul_one B)).trans ?_
     gcongr
     · exact le_max_left _ _
