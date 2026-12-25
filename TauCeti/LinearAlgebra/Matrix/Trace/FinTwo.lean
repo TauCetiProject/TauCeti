@@ -116,8 +116,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   `Matrix.disjoint_setOf_trace_eq_zero_det_eq_zero_ne_zero`: over a linearly ordered commutative
   ring, the punctured nilpotent cone `{Y | tr Y = 0, det Y = 0, Y ≠ 0}` is the disjoint union of
   the half with `Y₀₁ ≥ 0 ≥ Y₁₀` and the half with `Y₀₁ ≤ 0 ≤ Y₁₀`.
-* `Matrix.mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two`: over a field, a
-  `2 × 2` matrix with nonzero trace and a scalar square is scalar.
+* `Matrix.mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two`: over a commutative
+  ring without zero divisors, a `2 × 2` matrix with nonzero trace and a scalar square is scalar.
 * `Matrix.mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two`: in characteristic two, a
   `2 × 2` matrix with nonzero trace and a scalar `2 ^ n`-th power is scalar.
 * `Matrix.trace_ne_zero_or_sub_ne_zero_of_det_eq_one_fin_two`: a determinant-one matrix is not
@@ -460,6 +460,24 @@ theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
   rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
   simp [sub_mul, ← sq, hsq]
 
+/-- A `2 × 2` matrix with nonzero trace whose square is scalar is itself scalar: if
+`A ^ 2 = c • 1`, Cayley–Hamilton gives `trace A • A = (c + det A) • 1`. -/
+theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
+    [NoZeroDivisors R] {A : Matrix (Fin 2) (Fin 2) R} (htr : A.trace ≠ 0)
+    (hA : A ^ 2 ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  obtain ⟨c, hc⟩ := hA
+  have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) R) := by
+    rw [← hc, scalar_apply, smul_one_eq_diagonal]
+  have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) R) := by
+    rw [add_smul, ← hc', sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
+  have h00 : A.trace * A 0 0 = (c + A.det) * (1 : Matrix (Fin 2) (Fin 2) R) 0 0 :=
+    Matrix.ext_iff.mpr hA' 0 0
+  simp only [one_apply_eq, mul_one] at h00
+  refine ⟨A 0 0, ?_⟩
+  rw [scalar_apply, ← smul_one_eq_diagonal]
+  rw [← smul_right_inj htr]
+  rw [smul_smul, h00, hA']
+
 end CommRing
 
 section Field
@@ -467,20 +485,6 @@ section Field
 open Polynomial
 
 variable {K : Type*} [Field K]
-
-/-- A `2 × 2` matrix with nonzero trace whose square is scalar is itself scalar: if
-`A ^ 2 = c • 1`, Cayley–Hamilton gives `trace A • A = (c + det A) • 1`. -/
-theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
-    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0)
-    (hA : A ^ 2 ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
-  obtain ⟨c, hc⟩ := hA
-  have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) K) := by
-    rw [← hc, scalar_apply, smul_one_eq_diagonal]
-  have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) K) := by
-    rw [add_smul, ← hc', sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
-  refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
-  rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
-    one_smul]
 
 /-- **Eigenvalues of ratio `q` through `A ^ 2 - s`.** A `2 × 2` matrix `A` over a field with
 `det A = q s`, where `q ≠ 0` and `s ≠ 0`, has characteristic polynomial `(X - a) (X - q a)` for

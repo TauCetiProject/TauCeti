@@ -90,19 +90,20 @@ theorem mk_ne_one_of_trace_eq_zero (h2 : (2 : R) ≠ 0)
   -- The trace of the scalar `u` is `2 * u`, so `2 = 0` since `u` is a unit.
   exact h2 (by simpa using h)
 
-end CommRing
-
-variable {K : Type*} [Field K] {g : GL (Fin 2) K}
-
-/-- **A lift of a nontrivial involution of `PGL(2, K)` is traceless.** If `g ^ 2 = c • 1` and
-`trace g ≠ 0`, Cayley–Hamilton exhibits `g` as the scalar `(c + det g) / trace g`. -/
-theorem trace_eq_zero_of_mk_sq_eq_one (hsq : mk g ^ 2 = 1) (hne : mk g ≠ 1) :
-    (g : Matrix (Fin 2) (Fin 2) K).trace = 0 := by
+/-- **A lift of a nontrivial involution of `PGL(2, R)` is traceless.** If `g ^ 2 = c • 1` and
+`trace g ≠ 0`, Cayley–Hamilton and cancellation show that `g` is scalar. -/
+theorem trace_eq_zero_of_mk_sq_eq_one [NoZeroDivisors R]
+    (hsq : mk g ^ 2 = 1) (hne : mk g ≠ 1) :
+    (g : Matrix (Fin 2) (Fin 2) R).trace = 0 := by
   rw [← map_pow, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar,
     Units.val_pow_eq_pow_val] at hsq
   by_contra htr
   exact hne (mk_eq_one.2 (GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.2
     (mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two htr hsq)))
+
+end CommRing
+
+variable {K : Type*} [Field K] {g : GL (Fin 2) K}
 
 /-- When `2 ≠ 0`, the class of an invertible `2 × 2` matrix in `PGL(2, K)` has order two exactly
 when the matrix is traceless. -/

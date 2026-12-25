@@ -154,7 +154,7 @@ theorem isMulCommutative_centralizer_of_notMem_range_scalar
 open _root_.Subgroup in
 /-- In a self-centralizing subgroup of GL₂, each nonscalar element has the
 whole subgroup as its centralizer. -/
-theorem centralizer_singleton_eq_GL_fin_two_of_mem_of_notMem_center
+theorem centralizer_singleton_eq_of_mem_of_notMem_center_GL_fin_two
     {C : Subgroup (GL (Fin 2) R)} {x : GL (Fin 2) R}
     (hC : centralizer (C : Set (GL (Fin 2) R)) = C) (hx : x ∈ C)
     (hne : x ∉ center (GL (Fin 2) R)) : centralizer {x} = C := by

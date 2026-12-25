@@ -254,6 +254,13 @@ theorem normalizer_diagonalTorus_eq_monomialGL :
   ext g
   exact mem_normalizer_diagonalTorus_iff_exists
 
+variable (k n) in
+/-- The diagonal torus has index `n!` in its normalizer when the unit group is nontrivial. -/
+theorem relIndex_diagonalTorus_normalizer :
+    (diagonalTorus k n).relIndex (Subgroup.normalizer (diagonalTorus k n)) = n.factorial := by
+  let _ : Nontrivial k := Units.val_injective.nontrivial
+  rw [normalizer_diagonalTorus_eq_monomialGL, relIndex_diagonalTorus_monomialGL]
+
 end Normalizer
 
 section DivisionSemiring
@@ -279,13 +286,6 @@ section Field
 variable (k) [Field k]
 
 /-! ### Rank two: the split Cartan subgroups `C_s` and `C_s⁺` -/
-
-/-- Over a field with more than two elements the split Cartan has
-index two in its normalizer. -/
-theorem relIndex_diagonalTorus_normalizer_two [Nontrivial kˣ] :
-    (diagonalTorus k 2).relIndex (Subgroup.normalizer (diagonalTorus k 2)) = 2 := by
-  rw [normalizer_diagonalTorus_eq_monomialGL, relIndex_diagonalTorus_monomialGL,
-    Nat.factorial_two]
 
 /-- **The index of the split Cartan subgroup** `C_s` of `GL₂(𝔽_q)` is `q(q + 1)`. -/
 theorem index_diagonalTorus_two [Finite k] :
