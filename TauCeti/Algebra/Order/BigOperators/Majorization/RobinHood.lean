@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
 import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Robin Hood transfers and sums of majorized vectors
@@ -44,6 +46,8 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
   vectors on an arbitrary finite index type.
 * `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
   majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
+* `TauCeti.robinHood_mem_segment`: over a linearly ordered field, such a transfer lies in the
+  segment between the vector and its swap of the two coordinates.
 * `TauCeti.Majorizes.exists_eq_add`, `TauCeti.Majorizes.exists_eq_sum`: a vector majorized by a
   sum is a sum of vectors majorized by the summands.
 
@@ -134,14 +138,20 @@ theorem smul_add_smul_comp_swap {R : Type*} [Ring R] [Module R M] {a b : R} (hab
     (x : ι → M) (i j : ι) :
     a • x + b • (x ∘ Equiv.swap i j) = robinHood x i j (b • (x i - x j)) := by
   obtain rfl : a = 1 - b := eq_sub_of_add_eq hab
-  ext k
-  rcases eq_or_ne i j with rfl | hij
-  · simp [sub_smul]
-  rcases eq_or_ne k i with rfl | hki
-  · simp [hij, sub_smul, smul_sub, sub_add]
-  rcases eq_or_ne k j with rfl | hkj
-  · simp [hij, sub_smul, smul_sub, sub_add_eq_add_sub, add_sub_assoc]
-  · simp [hki, hkj, Equiv.swap_apply_of_ne_of_ne, sub_smul]
+  rw [sub_smul, one_smul, sub_add, ← smul_sub, sub_comp_swap_eq_single_sub_single, smul_sub,
+    ← Pi.single_smul, ← Pi.single_smul, ← sub_add, robinHood_def]
+
+/-- Over a linearly ordered field, every Robin Hood transfer of `x` from the coordinate `i` to a
+coordinate `j` with no larger value lies in the segment between `x` and the vector with the
+coordinates `i` and `j` swapped. -/
+theorem robinHood_mem_segment {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {x : ι → R} {i j : ι} {δ : R} (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
+    robinHood x i j δ ∈ segment R x (x ∘ Equiv.swap i j) := by
+  have hd : 0 ≤ x i - x j := hδ.trans hδ'
+  have hab : 1 - δ / (x i - x j) + δ / (x i - x j) = 1 := sub_add_cancel _ _
+  refine ⟨_, _, sub_nonneg.2 (div_le_one_of_le₀ hδ' hd), div_nonneg hδ hd, hab, ?_⟩
+  rw [smul_add_smul_comp_swap hab, smul_eq_mul,
+    div_mul_cancel_of_imp fun h ↦ hδ.antisymm' (h ▸ hδ')]
 
 /-- Transfers between the same two coordinates add up. -/
 theorem robinHood_add_add (x y : ι → M) (i j : ι) (δ ε : M) :

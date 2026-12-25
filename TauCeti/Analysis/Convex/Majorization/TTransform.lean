@@ -133,10 +133,9 @@ larger value is the action of a T-transform. -/
 theorem exists_isTTransform_mulVec_eq_robinHood [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     [Fintype ι] {x : ι → R} {i j : ι} {δ : R} (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
     ∃ T : Matrix ι ι R, T.IsTTransform ∧ T *ᵥ x = TauCeti.robinHood x i j δ := by
-  have hd : 0 ≤ x i - x j := hδ.trans hδ'
-  have hab : 1 - δ / (x i - x j) + δ / (x i - x j) = 1 := sub_add_cancel _ _
-  refine ⟨_, ⟨i, j, _, _, sub_nonneg.2 (div_le_one_of_le₀ hδ' hd), div_nonneg hδ hd, hab, rfl⟩, ?_⟩
-  rw [smul_one_add_smul_swap_mulVec hab, div_mul_cancel_of_imp fun h ↦ hδ.antisymm' (h ▸ hδ')]
+  obtain ⟨a, b, ha, hb, hab, h⟩ := TauCeti.robinHood_mem_segment hδ hδ'
+  refine ⟨_, ⟨i, j, a, b, ha, hb, hab, rfl⟩, ?_⟩
+  rw [← h, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, swap_mulVec]
 
 end Matrix
 

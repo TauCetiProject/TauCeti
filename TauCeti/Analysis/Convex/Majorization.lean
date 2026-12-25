@@ -197,15 +197,11 @@ variable {ι : Type*} [DecidableEq ι]
 /-- **Convex sets are closed under Robin Hood transfers.** If a convex set contains `x` and the
 tuple obtained from `x` by swapping the coordinates `i` and `j`, then it contains every Robin Hood
 transfer of `δ` from `i` to `j` with `0 ≤ δ ≤ x i - x j`. -/
-theorem _root_.Convex.robinHood_mem {K : Set (ι → ℝ)} (hK : Convex ℝ K) {x : ι → ℝ} {i j : ι}
-    {δ : ℝ} (hx : x ∈ K) (hswap : x ∘ Equiv.swap i j ∈ K) (hδ : 0 ≤ δ)
-    (hδ' : δ ≤ x i - x j) : robinHood x i j δ ∈ K := by
-  -- `robinHood x i j δ` is a convex combination of `x` and of `x` with `x i` and `x j` swapped.
-  have hd : 0 ≤ x i - x j := hδ.trans hδ'
-  have hab : 1 - δ / (x i - x j) + δ / (x i - x j) = 1 := sub_add_cancel _ _
-  have hmem := hK hx hswap (sub_nonneg.2 (div_le_one_of_le₀ hδ' hd)) (div_nonneg hδ hd) hab
-  rwa [smul_add_smul_comp_swap hab, smul_eq_mul,
-    div_mul_cancel_of_imp fun h ↦ hδ.antisymm' (h ▸ hδ')] at hmem
+theorem _root_.Convex.robinHood_mem {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {K : Set (ι → R)} (hK : Convex R K) {x : ι → R} {i j : ι} {δ : R} (hx : x ∈ K)
+    (hswap : x ∘ Equiv.swap i j ∈ K) (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
+    robinHood x i j δ ∈ K :=
+  hK.segment_subset hx hswap (robinHood_mem_segment hδ hδ')
 
 end RobinHood
 
