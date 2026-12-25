@@ -38,7 +38,8 @@ map `u ∘ φ`.
   `J = J(φ(ζ), u(φ(ζ)))`. Since `φ` is holomorphic, the linearized operator of the read data is
   `(a - b J)` times the operator on `U` at `φ(ζ)`
   (`TauCeti.SymplecticForm.floerLinearizationCoeff_perturbationPullback`), and
-  `(a + b J)(a - b J) = r²`.
+  `(a + b J)(a - b J) = r²`. The computation applies to every operator `∂s + J ∂t + C`
+  (`TauCeti.ConformalBandChart.firstOrderJetCoeff_comp_transferCoeff`).
 * **Fredholm property and index.** Multiplication by the rotation `r⁻¹ (a + b J)` of the chart
   (`TauCeti.ConformalBandChart.rotation`) is invertible, with inverse multiplication by the rotation
   `r⁻¹ (a - b J)` of `-J`, both bounded when `J` is bounded along `u`. So if `u` solves
@@ -165,6 +166,38 @@ theorem memLp_rotation {μ : Measure (ℝ × ℝ)} {L : ℝ × ℝ → AlmostCom
       (hdφ.snd.aestronglyMeasurable.smul hL))) (1 + B)
     (ae_of_all _ fun ζ ↦ (Φ.norm_rotation_le L ζ).trans (by linarith [hB ζ]))
 
+/-- **A first-order operator read along a conformal band chart.** The coefficient field on conformal
+jets of an operator `∂s + L ∂t + C` whose leading coefficient is the almost complex structure
+`L = L(ζ)`, at the point `w = φ(ζ)` where the weight `ρ` is positive, composed with the jet
+coefficient of the transfer with the cutoff `1`, is the rotation `r⁻¹ (a + b L)` of the chart
+composed with the coefficient field on jets of `∂s + L ∂t + (a - b L) C`. Here
+`(a, b) = dφ(ζ)(1, 0)` and `r` is the conformal scale of the chart. -/
+theorem firstOrderJetCoeff_comp_transferCoeff {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
+    (hρ : 0 < ρ (Φ.chart ζ)) (L : ℝ × ℝ → AlmostComplexStructure V) (C : V →L[ℝ] V) :
+    (firstOrderJetCoeff (L ζ).toLinearMap.toContinuousLinearMap ((√(ρ (Φ.chart ζ)))⁻¹ • C)).comp
+        (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) =
+      (Φ.rotation L ζ).comp (firstOrderJetCoeff (L ζ).toLinearMap.toContinuousLinearMap
+        ((fderiv ℝ Φ.chart ζ (1, 0)).1 • C - (fderiv ℝ Φ.chart ζ (1, 0)).2 •
+          (L ζ).toLinearMap.toContinuousLinearMap.comp C)) := by
+  have hr := Φ.scale_pos ζ
+  have hs : 0 < √(ρ (Φ.chart ζ)) := Real.sqrt_pos.2 hρ
+  -- The Jacobian of the chart is `a² + b² = r²`.
+  have hdet := Φ.sq_scale ζ
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, rotation_apply, firstOrderJetCoeff_apply,
+    transferCoeff_apply, smul_apply, sub_apply, fderiv_const_apply, zero_apply, mul_zero,
+    zero_smul, zero_add, mul_one, map_smul, LinearMap.coe_toContinuousLinearMap', smul_smul,
+    one_mul]
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
+  set r := Φ.scale ζ
+  -- With `L² = -1`, the zeroth-order term is `(a + b L) (a - b L) C = (a² + b²) C = r² C`, the
+  -- weight factor cancels, and `r⁻¹ r² = r`.
+  simp only [map_add, map_sub, map_smul, (L ζ).apply_apply]
+  match_scalars <;> field_simp [hs.ne']
+  · linear_combination hdet
+  · ring
+
 end ConformalBandChart
 
 namespace SymplecticForm
@@ -198,31 +231,12 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
         (ω.floerJetCoeff (fun ζ' y ↦ (J (Φ.chart ζ') y).toLinearMap.toContinuousLinearMap)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart) ζ) := by
-  rw [rotation_def]
-  have hr := Φ.scale_pos ζ
-  have hs : 0 < √(ρ (Φ.chart ζ)) := Real.sqrt_pos.2 hρ
-  -- The Jacobian of the chart is `a² + b² = r²`.
-  have hdet := Φ.sq_scale ζ
   -- The zeroth-order part of the read operator is `(a - b J) C`.
   have hC := ω.floerLinearizationCoeff_perturbationPullback (J := J)
     (Φ.differentiable_chart ζ) (Φ.isComplexLinearMap_fderiv_chart ζ) hu hKs hKt hXs hXt hF
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, floerJetCoeff_apply, hC]
-  simp only [stdComplexLineReal_eq, floerConformalJetCoeff_apply, transferCoeff_apply,
-    Function.comp_apply, smul_apply, sub_apply,
-    ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.id_apply,
-    fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add, mul_one, map_smul,
-    LinearMap.coe_toContinuousLinearMap', smul_smul, one_mul]
-  set L := J (Φ.chart ζ) (u (Φ.chart ζ))
-  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
-  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
-  set r := Φ.scale ζ
-  -- With `J² = -1`, the zeroth-order term is `(a + b J) (a - b J) C = (a² + b²) C = r² C`, the
-  -- weight factor cancels, and `r⁻¹ r² = r`.
-  simp only [map_add, map_sub, map_smul, L.apply_apply]
-  match_scalars <;> field_simp [hs.ne']
-  · linear_combination hdet
-  · ring
+  rw [floerConformalJetCoeff_def, floerJetCoeff_def, hC, stdComplexLineReal_eq]
+  exact Φ.firstOrderJetCoeff_comp_transferCoeff hρ
+    (fun ζ' ↦ J (Φ.chart ζ') (u (Φ.chart ζ'))) _
 
 /-- **Read along a conformal band chart, the coefficient field does not depend on the weight.**
 The weight `ρ` enters the coefficient field on conformal jets only through the factor
