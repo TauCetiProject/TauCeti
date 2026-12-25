@@ -13,6 +13,7 @@ import Mathlib.Algebra.FiveLemma
 import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -73,6 +74,8 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
 ## Main results
 
 * `LinearMap.liftBaseChange_injective_of_isBaseChange`: injectivity of `S ⊗[R] M₁ → N₁`.
+* `AlgHom.rTensor_toLinearMap_injective`: an injective algebra homomorphism `A → B` induces an
+  injection `A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`.
 * `LinearMap.injective_liftBaseChange_snd_ker_coprod`: injectivity of the comparison from
   compatible pairs to the second factor.
 * `LinearMap.surjective_liftBaseChange_snd_ker_coprod`: surjectivity of that comparison.
@@ -176,6 +179,23 @@ theorem IsBaseChange.of_left_exact_of_surjective [Module.Flat R M₃]
     (LinearMap.lTensor_injective_of_exact_of_flat g surj₁ f inj₁ exact₁ S) exact₂ inj₂
 
 end LeftExact
+
+/-- An injective homomorphism `σ : A → B` of `R`-algebras induces an injection
+`A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`. This holds if `V` is flat over `R`, and also
+for every `V` if `A` is a field. -/
+theorem AlgHom.rTensor_toLinearMap_injective {R A B V : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [CommSemiring B] [Algebra R B] [AddCommMonoid V] [Module R V]
+    [Module.Flat A (A ⊗[R] V)] {σ : A →ₐ[R] B} (hσ : Function.Injective σ) :
+    Function.Injective (σ.toLinearMap.rTensor V) := by
+  let := σ.toRingHom.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq' σ.comp_algebraMap.symm
+  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).2 hσ
+  have hσ' : IsScalarTower.toAlgHom R A B = σ := AlgHom.ext fun _ ↦ rfl
+  convert (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B V).injective.comp
+    (Module.Flat.tensorProduct_mk_injective (R := A) (S := B) (M := A ⊗[R] V)) using 1
+  funext x
+  rw [Function.comp_apply, TensorProduct.mk_apply,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul, hσ']
 
 namespace LinearMap
 

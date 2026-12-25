@@ -34,11 +34,15 @@ the field.
 * `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
   map with injective differential is a local integral curve of a related field is itself a local
   integral curve; `IsMIntegralCurve.of_comp_of_injective_mfderiv` is its global form.
+* `IsMIntegralCurve.map_comp_neg_of_mfderiv_eq_neg`: a map whose differential carries `V` to `-W`
+  sends reversed integral curves of `V` to integral curves of `W`.
 * `IsMIntegralCurveOn.congr`: being an integral curve on a set only depends on the values of the
   curve on that set, and `IsMIntegralCurveOn.of_forall_mem_nhdsWithin`: it is a local property of
   the set.
 * `IsMIntegralCurveOn.union_of_isClosed`: integral curves on two closed sets of times glue to an
   integral curve on their union.
+* `IsMIntegralCurveOn.comp_add_Ioi_sub` translates a solution on an open forward ray by
+  shifting the endpoint of the ray.
 * `IsMIntegralCurveOn.comp_neg`: running an integral curve of `v` on `s` backwards gives an
   integral curve of `-v` on `-s`.
 * `isMIntegralCurve_const_iff`: a constant curve is an integral curve exactly at a zero of the
@@ -147,6 +151,13 @@ theorem of_forall_mem_nhdsWithin {V : (x : M) → TangentSpace I x} {γ : ℝ �
   obtain ⟨u, hu, htu, hγ⟩ := h t ht
   exact (hγ t htu).mono_of_mem_nhdsWithin hu
 
+/-- Translating time by `b` moves the endpoint of an open forward ray from `a` to `a - b`. -/
+theorem comp_add_Ioi_sub {v : (x : M) → TangentSpace I x} {γ : ℝ → M} {a : ℝ}
+    (hγ : IsMIntegralCurveOn γ v (Ioi a)) (b : ℝ) :
+    IsMIntegralCurveOn (γ ∘ (· + b)) v (Ioi (a - b)) := by
+  rw [← preimage_add_const_Ioi]
+  exact hγ.comp_add b
+
 /-- **Time reversal on a set of times.** Running an integral curve of `v` on `s` backwards gives
 an integral curve of `-v` on `-s`. -/
 theorem comp_neg {V : (x : M) → TangentSpace I x} {γ : ℝ → M} {s : Set ℝ}
@@ -247,6 +258,22 @@ theorem IsMIntegralCurve.of_comp_of_injective_mfderiv {E' : Type*} [NormedAddCom
   isMIntegralCurve_iff_isMIntegralCurveAt.2 fun t₀ ↦
     IsMIntegralCurveAt.of_comp_of_injective_mfderiv (.of_forall hγ) (.of_forall hf)
       (.of_forall hVW) (h.isMIntegralCurveAt t₀)
+
+/-- **Reversed integral curves through a map carrying `V` to `-W`.** Let `γ` be an integral curve
+of `V`. If `f` is differentiable along `γ` and its differential sends `V` to `-W` there, then the
+curve `t ↦ f (γ (-t))` is an integral curve of `W`. -/
+theorem IsMIntegralCurve.map_comp_neg_of_mfderiv_eq_neg {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x} {γ : ℝ → M}
+    (hf : ∀ t, MDifferentiableAt I I' f (γ t))
+    (hVW : ∀ t, mfderiv I I' f (γ t) (V (γ t)) = -W (f (γ t)))
+    (hγ : IsMIntegralCurve γ V) : IsMIntegralCurve (fun t ↦ f (γ (-t))) W := by
+  have hγ' := hγ.comp_neg
+  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ' ⊢
+  exact hγ'.map_of_mfderiv_eq (fun t _ ↦ hf (-t))
+    (fun t _ ↦ by rw [Pi.neg_apply, map_neg, hVW, neg_neg])
 
 namespace TauCeti
 

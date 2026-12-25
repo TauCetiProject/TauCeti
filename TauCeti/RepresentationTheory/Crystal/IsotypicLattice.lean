@@ -1,0 +1,458 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.LinearAlgebra.End.TensorProduct
+import TauCeti.LinearAlgebra.Matrix.Module.Submodule
+import TauCeti.LinearAlgebra.Matrix.Residue.Basic
+
+/-!
+# Lattices stable under raising and lowering operators split into isotypic parts
+
+Let `O` be a local ring with maximal ideal `𝔪` and `K` a commutative `O`-algebra, for example a
+field. Let `V_λ` be `K`-modules with lowering operators `Fₖ` and raising operators `Eₖ`, and let
+`H_λ` be `K`-modules, on which the operators do not act. We determine the `O`-submodules `L` of
+`M = ⨁ V_λ ⊗ H_λ` that are stable under the operators and graded by weights.
+
+The hypothesis on `V_λ` is that it has a basis `β_λ` like a crystal basis with a single highest
+element. The members of `β_λ` have weights, and `Eₖ` changes the weights by a rule that depends only
+on `k`. A distinguished member `u_λ` is the only one of its weight, and every member lies in the
+`O`-span of the words in the `Fₖ` applied to `u_λ`. For every other member `b` there are `k` and
+`b'` such that, among the members `c` with the weight of `b`, the coefficient of `Eₖ c` at `b'` is
+`1` modulo `𝔪` for `c = b` and `0` modulo `𝔪` for `c ≠ b`. Every vector is killed by all long enough
+words in the `Eₖ`. Finally, the weights of the `u_λ` for different `λ` are different.
+
+Let `T_λ ⊆ H_λ` consist of the `h` with `u_λ ⊗ h ∈ L`. The main theorem says that an element of `M`
+lies in `L` if and only if all its coefficients with respect to the `β_λ` lie in the `T_λ`. In
+other words, `L = ⨁ L_λ ⊗ T_λ`, where `L_λ` is the `O`-span of `β_λ`. Neither the `H_λ` nor the
+index set of the direct sum needs to be finite, and `L` needs to be neither free nor spanning.
+
+For integrable modules over a quantized enveloping algebra, with `V_λ` the irreducible module of
+highest weight `λ` and Kashiwara's operators as `Fₖ` and `Eₖ`, this is the main step in the
+uniqueness of crystal bases.
+
+## Main definitions
+
+* `TauCeti.IsRaisingBasis`: the hypothesis on `β_λ`.
+* `TauCeti.isotypicMap`: the operator on `⨁ V_λ ⊗ H_λ` given by operators on the `V_λ`.
+* `TauCeti.isotypicCoord`: the coefficients in `H_λ` of an element of `⨁ V_λ ⊗ H_λ`.
+* `TauCeti.isotypicWeightSpace`: the elements of a given weight.
+* `TauCeti.multiplicityLattice`: the submodule `T_λ`.
+
+## Main results
+
+* `TauCeti.isotypicCoord_ext`: an element of `⨁ V_λ ⊗ H_λ` is determined by its coefficients.
+* `TauCeti.iSup_wordKer_isotypicMap_eq_top`: locally nilpotent operators on the `V_λ` give locally
+  nilpotent operators on `⨁ V_λ ⊗ H_λ`.
+* `TauCeti.isotypicCoord_mem_of_forall_isotypicMap`: if the coefficients of all `Eₖ x` lie in a
+  submodule, so do those of `x` at members that the `Eₖ` detect modulo `𝔪`.
+* `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: an element whose coefficients lie
+  in the `T_λ` lies in `L`.
+* `TauCeti.mem_iff_forall_isotypicCoord_mem`: an element lies in `L` if and only if its
+  coefficients lie in the `T_λ`.
+
+## References
+
+* M. Kashiwara, *On crystal bases*, in: Representations of groups (Banff, 1994), CMS Conf. Proc. 16,
+  1995, §4.
+-/
+
+public section
+
+open Module IsLocalRing DirectSum TensorProduct
+
+namespace TauCeti
+
+section Definitions
+
+variable {Λ κ X K : Type*} [CommSemiring K] {V H : Λ → Type*}
+  [∀ l, AddCommMonoid (V l)] [∀ l, Module K (V l)] [∀ l, AddCommMonoid (H l)] [∀ l, Module K (H l)]
+  {ι : Λ → Type*}
+
+/-- Operators on the spaces `V_λ` act on `⨁ V_λ ⊗ H_λ` through the left factors. -/
+noncomputable def isotypicMap (H : Λ → Type*) [∀ l, AddCommMonoid (H l)] [∀ l, Module K (H l)]
+    (g : ∀ l, End K (V l)) : End K (⨁ l, V l ⊗[K] H l) :=
+  DirectSum.lmap fun l => (g l).rTensor (H l)
+
+@[simp]
+theorem isotypicMap_apply (g : ∀ l, End K (V l)) (x : ⨁ l, V l ⊗[K] H l) (l : Λ) :
+    isotypicMap H g x l = (g l).rTensor (H l) (x l) := by
+  rw [isotypicMap, DirectSum.lmap_apply]
+
+@[simp]
+theorem isotypicMap_one : isotypicMap H (fun l => (1 : End K (V l))) = 1 :=
+  LinearMap.ext fun x => DFinsupp.ext fun l => by
+    rw [isotypicMap_apply]
+    -- `1` in the endomorphism ring is the identity map
+    exact LinearMap.rTensor_id_apply (H l) (V l) (x l)
+
+theorem isotypicMap_mul (g g' : ∀ l, End K (V l)) :
+    isotypicMap H (fun l => g l * g' l) = isotypicMap H g * isotypicMap H g' :=
+  LinearMap.ext fun x => DFinsupp.ext fun l => by
+    simp only [mul_apply_eq_comp, isotypicMap_apply, LinearMap.rTensor_mul]
+
+/-- A word in the operators on `⨁ V_λ ⊗ H_λ` is given by the words in the operators on the
+`V_λ`. -/
+theorem prod_map_isotypicMap (g : ∀ l, κ → End K (V l)) (w : List κ) :
+    (w.map fun k => isotypicMap H fun l => g l k).prod =
+      isotypicMap H fun l => (w.map (g l)).prod := by
+  induction w with
+  | nil => simp
+  | cons k w ih => simp only [List.map_cons, List.prod_cons, ih, isotypicMap_mul]
+
+@[simp]
+theorem isotypicMap_lof_tmul [DecidableEq Λ] (g : ∀ l, End K (V l)) (l : Λ) (v : V l) (h : H l) :
+    isotypicMap H g (lof K Λ (fun l => V l ⊗[K] H l) l (v ⊗ₜ h)) =
+      lof K Λ (fun l => V l ⊗[K] H l) l (g l v ⊗ₜ h) := by
+  rw [isotypicMap, DirectSum.lmap_lof, LinearMap.rTensor_tmul]
+
+/-- Words in the operators act on `⨁ V_λ ⊗ H_λ` through the left factors. -/
+theorem prod_isotypicMap_lof_tmul [DecidableEq Λ] (g : ∀ l, κ → End K (V l)) (w : List κ) (l : Λ)
+    (v : V l) (h : H l) :
+    (w.map fun k => isotypicMap H fun l => g l k).prod
+        (lof K Λ (fun l => V l ⊗[K] H l) l (v ⊗ₜ h)) =
+      lof K Λ (fun l => V l ⊗[K] H l) l ((w.map (g l)).prod v ⊗ₜ h) := by
+  rw [prod_map_isotypicMap, isotypicMap_lof_tmul]
+
+open scoped Classical in
+/-- The coefficient in `H_λ` of an element of `⨁ V_λ ⊗ H_λ` at a member of a basis of `V_λ`. -/
+noncomputable def isotypicCoord (β : ∀ l, Basis (ι l) K (V l)) (l : Λ) (j : ι l) :
+    (⨁ l, V l ⊗[K] H l) →ₗ[K] H l :=
+  FunLike.evalLinearMap K (ι l →₀ H l) j ∘ₗ (equivFinsuppOfBasisLeft (β l)).toLinearMap ∘ₗ
+    DirectSum.component K Λ (fun l => V l ⊗[K] H l) l
+
+theorem isotypicCoord_apply (β : ∀ l, Basis (ι l) K (V l)) (l : Λ) (j : ι l)
+    (x : ⨁ l, V l ⊗[K] H l) :
+    isotypicCoord β l j x = TensorProduct.lid K (H l) (((β l).coord j).rTensor (H l) (x l)) := by
+  classical
+  -- the left side is a coefficient of `equivFinsuppOfBasisLeft` by definition
+  exact equivFinsuppOfBasisLeft_apply (β l) (x l) j
+
+/-- The coefficients are those of Mathlib's `TensorProduct.equivFinsuppOfBasisLeft`. -/
+theorem isotypicCoord_eq_equivFinsuppOfBasisLeft (β : ∀ l, Basis (ι l) K (V l)) (l : Λ)
+    [DecidableEq (ι l)] (j : ι l) (x : ⨁ l, V l ⊗[K] H l) :
+    isotypicCoord β l j x = equivFinsuppOfBasisLeft (β l) (x l) j := by
+  rw [isotypicCoord_apply, equivFinsuppOfBasisLeft_apply]
+
+@[simp]
+theorem isotypicCoord_lof_tmul_self [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l)) (l : Λ)
+    (j : ι l) (v : V l) (h : H l) :
+    isotypicCoord β l j (lof K Λ (fun l => V l ⊗[K] H l) l (v ⊗ₜ h)) = (β l).repr v j • h := by
+  classical
+  rw [isotypicCoord_eq_equivFinsuppOfBasisLeft, DirectSum.lof_eq_of, DirectSum.of_eq_same,
+    equivFinsuppOfBasisLeft_apply_tmul_apply]
+
+@[simp]
+theorem isotypicCoord_lof_of_ne [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l)) {l l' : Λ}
+    (hl : l' ≠ l) (j : ι l) (z : V l' ⊗[K] H l') :
+    isotypicCoord β l j (lof K Λ (fun l => V l ⊗[K] H l) l' z) = 0 := by
+  simp [isotypicCoord_apply, DirectSum.lof_eq_of, DirectSum.of_apply, hl]
+
+/-- An element of `⨁ V_λ ⊗ H_λ` is determined by its coefficients. -/
+theorem isotypicCoord_ext (β : ∀ l, Basis (ι l) K (V l)) {x y : ⨁ l, V l ⊗[K] H l}
+    (h : ∀ l j, isotypicCoord β l j x = isotypicCoord β l j y) : x = y := by
+  classical
+  refine DFinsupp.ext fun l => (equivFinsuppOfBasisLeft (β l)).injective (Finsupp.ext fun j => ?_)
+  rw [← isotypicCoord_eq_equivFinsuppOfBasisLeft, ← isotypicCoord_eq_equivFinsuppOfBasisLeft]
+  exact h l j
+
+/-- An element of `⨁ V_λ ⊗ H_λ` has only finitely many nonzero coefficients at `V_λ`. -/
+theorem finite_setOf_isotypicCoord_ne_zero (β : ∀ l, Basis (ι l) K (V l)) (l : Λ)
+    (x : ⨁ l, V l ⊗[K] H l) : {j | isotypicCoord β l j x ≠ 0}.Finite := by
+  classical
+  simp only [isotypicCoord_eq_equivFinsuppOfBasisLeft]
+  exact Finsupp.hasFiniteSupport _
+
+/-- The part of `x` at `V_λ` as a sum over a finite set `s` outside which the coefficients of `x`
+at `V_λ` vanish. -/
+theorem component_eq_sum_tmul_isotypicCoord (β : ∀ l, Basis (ι l) K (V l)) {l : Λ}
+    {s : Finset (ι l)} {x : ⨁ l, V l ⊗[K] H l} (hs : ∀ m ∉ s, isotypicCoord β l m x = 0) :
+    x l = ∑ m ∈ s, β l m ⊗ₜ isotypicCoord β l m x := by
+  classical
+  simp only [isotypicCoord_eq_equivFinsuppOfBasisLeft] at hs ⊢
+  have hsupp : (equivFinsuppOfBasisLeft (β l) (x l)).support ⊆ s :=
+    Finset.coe_subset.mp (Finsupp.support_subset_iff.mpr fun m hm => hs m (by simpa using hm))
+  rw [← Finsupp.sum_of_support_subset _ hsupp (fun m n => β l m ⊗ₜ n) (by simp),
+    ← equivFinsuppOfBasisLeft_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- The elements of `⨁ V_λ ⊗ H_λ` of weight `μ`, for weights `wt` of the members of bases of the
+`V_λ`: all coefficients at members of another weight vanish. -/
+noncomputable def isotypicWeightSpace (H : Λ → Type*) [∀ l, AddCommMonoid (H l)]
+    [∀ l, Module K (H l)] (β : ∀ l, Basis (ι l) K (V l)) (wt : ∀ l, ι l → X) (μ : X) :
+    Submodule K (⨁ l, V l ⊗[K] H l) :=
+  ⨅ (l) (j) (_ : wt l j ≠ μ), LinearMap.ker (isotypicCoord β l j)
+
+theorem mem_isotypicWeightSpace_iff {β : ∀ l, Basis (ι l) K (V l)} {wt : ∀ l, ι l → X} {μ : X}
+    {x : ⨁ l, V l ⊗[K] H l} : x ∈ isotypicWeightSpace H β wt μ ↔
+      ∀ l j, wt l j ≠ μ → isotypicCoord β l j x = 0 := by
+  simp [isotypicWeightSpace, Submodule.mem_iInf]
+
+/-- An element of `⨁ V_λ ⊗ H_λ` lies in an additive submonoid if all its terms do. -/
+theorem mem_of_forall_lof_tmul_isotypicCoord_mem [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l))
+    {A : AddSubmonoid (⨁ l, V l ⊗[K] H l)} {x : ⨁ l, V l ⊗[K] H l}
+    (h : ∀ l j, lof K Λ (fun l => V l ⊗[K] H l) l (β l j ⊗ₜ isotypicCoord β l j x) ∈ A) :
+    x ∈ A := by
+  classical
+  rw [← DirectSum.sum_support_of x]
+  refine sum_mem fun l _ => ?_
+  rw [← DirectSum.lof_eq_of K, component_eq_sum_tmul_isotypicCoord β
+    (s := (finite_setOf_isotypicCoord_ne_zero β l x).toFinset) (fun m hm => by simpa using hm),
+    map_sum]
+  exact sum_mem fun j _ => h l j
+
+/-- The coefficients of the image of `x` under an operator, as sums over a finite set `s` outside
+which the coefficients of `x` at `V_λ` vanish. -/
+theorem isotypicCoord_isotypicMap {β : ∀ l, Basis (ι l) K (V l)} (g : ∀ l, End K (V l)) (l : Λ)
+    (j : ι l) {s : Finset (ι l)} {x : ⨁ l, V l ⊗[K] H l}
+    (hs : ∀ m ∉ s, isotypicCoord β l m x = 0) :
+    isotypicCoord β l j (isotypicMap H g x) =
+      ∑ m ∈ s, (β l).repr (g l (β l m)) j • isotypicCoord β l m x := by
+  rw [isotypicCoord_apply, isotypicMap_apply, component_eq_sum_tmul_isotypicCoord β hs]
+  simp only [map_sum, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Basis.coord_apply]
+
+/-- An operator that changes the weights of the bases of the `V_λ` by the rule `σ` maps elements of
+weight `μ` to elements of weight `σ μ`. -/
+theorem isotypicMap_mem_isotypicWeightSpace {β : ∀ l, Basis (ι l) K (V l)} {wt : ∀ l, ι l → X}
+    {g : ∀ l, End K (V l)} {σ : X → X}
+    (hg : ∀ l j m, (β l).repr (g l (β l j)) m ≠ 0 → wt l m = σ (wt l j)) {μ : X}
+    {x : ⨁ l, V l ⊗[K] H l} (hx : x ∈ isotypicWeightSpace H β wt μ) :
+    isotypicMap H g x ∈ isotypicWeightSpace H β wt (σ μ) := by
+  rw [mem_isotypicWeightSpace_iff] at hx ⊢
+  intro l j hj
+  rw [isotypicCoord_isotypicMap (s := (finite_setOf_isotypicCoord_ne_zero β l x).toFinset) _ l j
+    fun m hm => by simpa using hm]
+  refine Finset.sum_eq_zero fun m hm => ?_
+  have hm : wt l m = μ := by_contra fun h0 => (by simpa using hm : _ ≠ _) (hx l m h0)
+  rw [show (β l).repr (g l (β l m)) j = 0 from not_not.mp fun h0 =>
+    hj (hm ▸ hg l m j h0), zero_smul]
+
+/-- If a family of operators on every `V_λ` is locally nilpotent, then so is the family of operators
+on `⨁ V_λ ⊗ H_λ`. -/
+theorem iSup_wordKer_isotypicMap_eq_top {g : ∀ l, κ → End K (V l)}
+    (hg : ∀ l, ⨆ d, End.wordKer (g l) d = ⊤) :
+    ⨆ d, End.wordKer (fun k => isotypicMap H fun l => g l k) d = ⊤ := by
+  classical
+  refine Submodule.eq_top_iff'.2 fun x => ?_
+  induction x using DirectSum.induction_on with
+  | zero => exact zero_mem _
+  | add x y hx hy => exact add_mem hx hy
+  | of l z =>
+    -- `H_λ ⊗ V_λ → ⨁ V_λ ⊗ H_λ` intertwines the operators `1 ⊗ g` with those on the direct sum.
+    let φ : H l ⊗[K] V l →ₗ[K] ⨁ l, V l ⊗[K] H l :=
+      lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ (TensorProduct.comm K (H l) (V l)).toLinearMap
+    have hφ (k : κ) : φ ∘ₗ (g l k).lTensor (H l) = isotypicMap H (fun l => g l k) ∘ₗ φ :=
+      TensorProduct.ext' fun h v => by simp [φ]
+    have hz : TensorProduct.comm K (V l) (H l) z ∈
+        ⨆ d, End.wordKer (fun k => (g l k).lTensor (H l)) d := by
+      rw [End.iSup_wordKer_lTensor_eq_top (H l) (hg l)]
+      exact Submodule.mem_top
+    have h := Submodule.mem_map_of_mem (f := φ) hz
+    rw [Submodule.map_iSup] at h
+    simpa [φ, DirectSum.lof_eq_of] using iSup_mono (End.map_wordKer_le hφ) h
+
+end Definitions
+
+section Lattice
+
+variable {κ X K O : Type*} [CommRing K] [CommRing O] [IsLocalRing O] [Algebra O K]
+
+/-- The condition on a basis `β` of `V` with a distinguished member `u`, for lowering operators `Fₖ`
+and raising operators `Eₖ`. It is not required that the `Eₖ` kill `u`. The members of `β` have
+weights `wt`, and `Eₖ` maps weight `μ` to weight `shift k μ`. The example is a basis
+of the crystal lattice of the irreducible module `V(λ)` that consists of weight vectors and lifts
+its crystal basis, for Kashiwara's operators. -/
+structure IsRaisingBasis (O : Type*) [CommRing O] [IsLocalRing O] [Algebra O K]
+    {V ι : Type*} [AddCommGroup V] [Module K V] [Module O V] (F E : κ → End K V)
+    (shift : κ → X → X) (β : Basis ι K V) (wt : ι → X) (u : ι) : Prop where
+  /-- `u` is the only member of its weight. -/
+  eq_of_wt_eq (j : ι) : wt j = wt u → j = u
+  /-- The operator `Eₖ` changes weights by `shift k`. -/
+  wt_eq_shift (k : κ) (j m : ι) : β.repr (E k (β j)) m ≠ 0 → wt m = shift k (wt j)
+  /-- The raising operators are locally nilpotent: every vector is killed by all long enough words
+  in them. -/
+  iSup_wordKer_eq_top : ⨆ d, End.wordKer E d = ⊤
+  /-- Every member of the basis lies in the `O`-span of the words in the lowering operators applied
+  to `u`. -/
+  mem_span (j : ι) : β j ∈ Submodule.span O (Set.range fun w : List κ => (w.map F).prod (β u))
+  /-- Every other member `b` is detected modulo `𝔪` by a coefficient of a raising operator: among
+  the members of the weight of `b`, the coefficient is `1` modulo `𝔪` at `b` and `0` modulo `𝔪` at
+  the others. -/
+  exists_repr_eq_single_add (j : ι) : j ≠ u → ∃ k j', ∀ m, wt m = wt j →
+    ∃ a ∈ maximalIdeal O, β.repr (E k (β m)) j' = Finsupp.single j (1 : K) m + algebraMap O K a
+
+variable {Λ : Type*} {V H : Λ → Type*} {ι : Λ → Type*}
+  [∀ l, AddCommGroup (V l)] [∀ l, Module K (V l)] [∀ l, Module O (V l)]
+  [∀ l, IsScalarTower O K (V l)]
+  [∀ l, AddCommGroup (H l)] [∀ l, Module K (H l)] [∀ l, Module O (H l)]
+  [∀ l, IsScalarTower O K (H l)]
+  {F E : ∀ l, κ → End K (V l)} {shift : κ → X → X} {β : ∀ l, Basis (ι l) K (V l)}
+  {wt : ∀ l, ι l → X} {u : ∀ l, ι l}
+  {L : Submodule O (⨁ l, V l ⊗[K] H l)}
+
+/-- The submodule `T_λ` of the `h ∈ H_λ` with `u_λ ⊗ h ∈ L`. -/
+noncomputable def multiplicityLattice [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l))
+    (u : ∀ l, ι l) (L : Submodule O (⨁ l, V l ⊗[K] H l)) (l : Λ) : Submodule O (H l) :=
+  L.comap ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
+    TensorProduct.mk K (V l) (H l) (β l (u l))).restrictScalars O)
+
+omit [IsLocalRing O] in
+@[simp]
+theorem mem_multiplicityLattice_iff [DecidableEq Λ] {l : Λ} {h : H l} :
+    h ∈ multiplicityLattice β u L l ↔
+      lof K Λ (fun l => V l ⊗[K] H l) l (β l (u l) ⊗ₜ h) ∈ L :=
+  Iff.rfl
+
+omit [IsLocalRing O] in
+/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
+`u_λ`, and that `L` is stable under the `Fₖ`. If all coefficients of an element lie in the `T_λ`,
+then it lies in `L`. -/
+theorem mem_of_forall_isotypicCoord_mem_multiplicityLattice [DecidableEq Λ]
+    (hβ : ∀ l j, β l j ∈
+      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) {x : ⨁ l, V l ⊗[K] H l}
+    (hx : ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l) : x ∈ L := by
+  refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := L.toAddSubmonoid) fun l j => ?_
+  -- It suffices to treat `Fₖ₁ ⋯ Fₖₙ u_λ ⊗ h` with `h ∈ T_λ`.
+  generalize isotypicCoord β l j x = h, hx l j = hh
+  have hword (w : List κ) :
+      lof K Λ (fun l => V l ⊗[K] H l) l ((w.map (F l)).prod (β l (u l)) ⊗ₜ h) ∈ L := by
+    induction w with
+    | nil => simpa using hh
+    | cons k w ih => simpa [mul_apply_eq_comp] using hF k _ ih
+  let φ : V l →ₗ[O] ⨁ l, V l ⊗[K] H l := ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
+    (TensorProduct.mk K (V l) (H l)).flip h)).restrictScalars O
+  have hle : Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))) ≤
+      L.comap φ := Submodule.span_le.mpr (by rintro _ ⟨w, rfl⟩; exact hword w)
+  exact hle (hβ l j)
+
+omit [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
+/-- Let `x` have weight `μ`, and suppose that every member of `β_λ` of weight `μ` is detected modulo
+`𝔪` by a coefficient of some `Eₖ`. If the coefficients of all `Eₖ x` at `V_λ` lie in `T`, then so do
+those of `x`. -/
+theorem isotypicCoord_mem_of_forall_isotypicMap {l : Λ} {T : Submodule O (H l)} {μ : X}
+    (hdet : ∀ i, wt l i = μ → ∃ k j', ∀ m, wt l m = μ → ∃ a ∈ maximalIdeal O,
+      (β l).repr (E l k (β l m)) j' = Finsupp.single i (1 : K) m + algebraMap O K a)
+    {x : ⨁ l, V l ⊗[K] H l} (hx : x ∈ isotypicWeightSpace H β wt μ)
+    (hT : ∀ k j, isotypicCoord β l j (isotypicMap H (fun l => E l k) x) ∈ T) (j : ι l) :
+    isotypicCoord β l j x ∈ T := by
+  classical
+  rw [mem_isotypicWeightSpace_iff] at hx
+  by_cases hj : isotypicCoord β l j x = 0
+  · rw [hj]; exact zero_mem _
+  -- The nonzero coefficients satisfy a finite linear system whose matrix is `1` modulo `𝔪`.
+  let s := (finite_setOf_isotypicCoord_ne_zero β l x).toFinset
+  have hs {m : ι l} : m ∈ s ↔ isotypicCoord β l m x ≠ 0 := by simp [s]
+  have hsμ {m : ι l} (hm : m ∈ s) : wt l m = μ := by_contra fun h0 => hs.mp hm (hx l m h0)
+  have key (i : s) : ∃ k j', ∀ m : s, ∃ a ∈ maximalIdeal O,
+      (β l).repr (E l k (β l m)) j' = Finsupp.single i.val (1 : K) m.val + algebraMap O K a := by
+    obtain ⟨k, j', h⟩ := hdet i (hsμ i.property)
+    exact ⟨k, j', fun m => h m (hsμ m.property)⟩
+  choose k j' a ha hrepr using key
+  refine Matrix.mem_of_forall_sum_smul_mem (N := T)
+    (A := Matrix.of fun i m => (1 : Matrix s s O) i m + a i m)
+    (Matrix.isUnit_det_of_forall_sub_one_apply_mem fun i m => ?_)
+    (y := fun m : s => isotypicCoord β l m x) (fun i => ?_) ⟨j, hs.mpr hj⟩
+  · simpa using ha i m
+  · have h := hT (k i) (j' i)
+    rw [isotypicCoord_isotypicMap (s := s) _ l (j' i) fun m hm => not_not.mp (mt hs.mpr hm),
+      ← Finset.sum_coe_sort] at h
+    convert h using 1
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [hrepr i m, ← algebraMap_smul K, Matrix.of_apply, map_add, Matrix.one_apply]
+    congr 2
+    rcases eq_or_ne i m with rfl | him
+    · simp
+    · simp [him, Finsupp.single_eq_of_ne (Subtype.coe_injective.ne him.symm)]
+
+section Raising
+
+variable (hβ : ∀ l, IsRaisingBasis O (F l) (E l) shift (β l) (wt l) (u l))
+include hβ
+
+/-- The coefficients of an element of `L` of weight `μ` that is killed by all words of length
+`n` in the raising operators lie in the `T_λ`. -/
+private theorem isotypicCoord_mem_of_mem_wordKer [DecidableEq Λ]
+    (hwt : Function.Injective fun l => wt l (u l))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
+    (hE : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => E l k) x ∈ L) (n : ℕ) :
+    ∀ μ, ∀ x ∈ L, x ∈ isotypicWeightSpace H β wt μ →
+      x ∈ End.wordKer (fun k => isotypicMap H fun l => E l k) n →
+      ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l := by
+  induction n with
+  | zero =>
+    intro μ x _ _ h0 l j
+    rw [show x = 0 by simpa using h0, map_zero]
+    exact zero_mem _
+  | succ n ih =>
+    intro μ x hxL hxμ h0 l j
+    have hlow {l : Λ} (hl : wt l (u l) ≠ μ) (j : ι l) :
+        isotypicCoord β l j x ∈ multiplicityLattice β u L l :=
+      isotypicCoord_mem_of_forall_isotypicMap (E := E) (fun i hi => by
+          obtain ⟨k, j', h⟩ := (hβ l).exists_repr_eq_single_add i fun h => hl (h ▸ hi)
+          exact ⟨k, j', fun m hm => h m (hm.trans hi.symm)⟩) hxμ
+        (fun k => ih _ _ (hE k x hxL)
+          (isotypicMap_mem_isotypicWeightSpace (fun l => (hβ l).wt_eq_shift k) hxμ)
+          ((End.mem_wordKer_succ _).mp h0 k) l) j
+    by_cases hl : wt l (u l) = μ
+    swap
+    · exact hlow hl j
+    have hzero {j : ι l} (hj : j ≠ u l) : isotypicCoord β l j x = 0 :=
+      mem_isotypicWeightSpace_iff.mp hxμ l j
+        fun h => hj ((hβ l).eq_of_wt_eq j (h.trans hl.symm))
+    by_cases hj : j = u l
+    swap
+    · rw [hzero hj]
+      exact zero_mem _
+    subst hj
+    -- Subtract from `x` the part at `u_λ`; the rest lies in `L` by the first case.
+    set t := isotypicCoord β l (u l) x with ht
+    have hrest : x - lof K Λ (fun l => V l ⊗[K] H l) l (β l (u l) ⊗ₜ t) ∈ L := by
+      refine mem_of_forall_isotypicCoord_mem_multiplicityLattice (fun l => (hβ l).mem_span) hF
+        fun l' j' => ?_
+      rw [map_sub]
+      rcases eq_or_ne l l' with rfl | hne
+      · rw [isotypicCoord_lof_tmul_self, Basis.repr_self]
+        rcases eq_or_ne j' (u l) with rfl | hj'
+        · rw [Finsupp.single_eq_same, one_smul, ← ht, sub_self]
+          exact zero_mem _
+        · rw [Finsupp.single_eq_of_ne hj', zero_smul, sub_zero, hzero hj']
+          exact zero_mem _
+      · rw [isotypicCoord_lof_of_ne β hne, sub_zero]
+        exact hlow (fun h => hne (hwt (hl.trans h.symm))) j'
+    rw [mem_multiplicityLattice_iff]
+    simpa using sub_mem hxL hrest
+
+/-- **Stable lattices split into isotypic parts.** Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that
+is stable under the raising and lowering operators and is the sum of its weight parts. Suppose that
+the weights of the `u_λ` for different `λ` are different. Then an element lies in `L` if and only
+if its coefficients with respect to the bases of the `V_λ` lie in the submodules
+`T_λ = {h | u_λ ⊗ h ∈ L}`. -/
+theorem mem_iff_forall_isotypicCoord_mem [DecidableEq Λ]
+    (hwt : Function.Injective fun l => wt l (u l))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
+    (hE : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => E l k) x ∈ L)
+    (hL : L ≤ ⨆ μ, L ⊓ (isotypicWeightSpace H β wt μ).restrictScalars O)
+    {x : ⨁ l, V l ⊗[K] H l} :
+    x ∈ L ↔ ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l := by
+  refine ⟨fun hx l j => ?_,
+    mem_of_forall_isotypicCoord_mem_multiplicityLattice (fun l => (hβ l).mem_span) hF⟩
+  have hle : ⨆ μ, L ⊓ (isotypicWeightSpace H β wt μ).restrictScalars O ≤
+      (multiplicityLattice β u L l).comap ((isotypicCoord β l j).restrictScalars O) :=
+    iSup_le fun μ y hy => by
+      obtain ⟨n, hn⟩ := (End.iSup_wordKer_eq_top_iff _).mp
+        (iSup_wordKer_isotypicMap_eq_top fun l => (hβ l).iSup_wordKer_eq_top) y
+      exact isotypicCoord_mem_of_mem_wordKer hβ hwt hF hE n μ y hy.left hy.right hn l j
+  exact hle (hL hx)
+
+end Raising
+
+end Lattice
+
+end TauCeti

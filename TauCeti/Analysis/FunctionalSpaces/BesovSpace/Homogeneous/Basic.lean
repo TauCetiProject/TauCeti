@@ -111,6 +111,9 @@ low-frequency blocks sum in `L^∞`
   `TauCeti.HomogeneousBesovSpace` namespace: a tempered distribution whose blocks are `Lᵖ`
   functions with weighted norms bounded by a sequence `b ∈ ℓ^q(ℤ)` is an element of
   `\dot B^s_{p,q}` of seminorm at most `‖b‖`.
+* `exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq`, in the same
+  namespace: if the weighted norms of these `Lᵖ` functions are summable, the distribution is an
+  element of `\dot B^s_{p,1}` whose seminorm is their sum.
 * `TauCeti.HomogeneousBesovSpace.exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico`: `Lᵖ`
   functions whose weighted norms are bounded by window sums of the weighted block norms of
   `u ∈ \dot B^s_{p,q}` form, once weighted, an `ℓ^q` sequence of norm at most a constant times
@@ -285,7 +288,7 @@ theorem MemHomogeneousBesov.of_lt_of_lt {u : 𝓢'(E, F)} {s₀ s₁ : ℝ} {q�
   set ε := min (s - s₀) (s₁ - s)
   have hε : 0 < ε := lt_min (sub_pos.2 hs₀) (sub_pos.2 hs₁)
   refine (memHomogeneousBesov_iff_memℓp hf).2 (Memℓp.of_norm_le_geometric_natAbs (C := max K₀ K₁)
-    (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hε))
+    (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hε))
     (fun j ↦ ?_) hq)
   -- The geometric factor is `(2^{-ε})^{|j|} = 2^{-ε |j|}`.
   rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
@@ -372,7 +375,7 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
   have hr1 : (2 : ℝ) ^ (-s) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hs)
   have h₂ : Memℓp ({j : ℤ | j ≤ 0}.indicator
       ((fun i : ℕ ↦ B * ((2 : ℝ) ^ (-s)) ^ i) ∘ fun j ↦ (-j).toNat)) q :=
-    (Memℓp.of_norm_le_geometric hr hr1 (C := |B|) (fun i ↦ by
+    (Memℓp.of_norm_le_geometric hr1 (C := |B|) (fun i ↦ by
       rw [norm_mul, Real.norm_eq_abs, norm_pow, Real.norm_of_nonneg hr]) hq).indicator_comp
       fun a ha b hb h ↦ by
       simp only [Set.mem_ofPred_eq] at ha hb h
@@ -507,9 +510,11 @@ variable (F) in
 /-- The **homogeneous Besov space** `\dot B^s_{p,q}` built from the Littlewood–Paley partition of
 the bump function `φ`: the tempered distributions `u` whose weighted homogeneous blocks
 `2^{js} Pⱼ u`, `j ∈ ℤ`, are `Lᵖ` functions forming an `ℓ^q` sequence. An element stores both `u`
-and this sequence, which determine each other. For `1 ≤ q` it is a seminormed space with
-`‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with spectrum
-at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
+and this sequence. The distribution `u` determines the sequence, while the sequence determines `u`
+only modulo distributions with spectrum at the origin
+(`TauCeti.HomogeneousBesovSpace.weightedBlocks_eq_zero_iff`). For `1 ≤ q` it is a seminormed space
+with `‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with
+spectrum at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
 structure HomogeneousBesovSpace (φ : ContDiffBump (0 : E)) (s : ℝ) (p q : ℝ≥0∞)
     [Fact (1 ≤ p)] where
   /-- The underlying tempered distribution. -/
@@ -870,6 +875,23 @@ theorem exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq {u :
     simp only [coe_block, MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace, hg j]
   rw [norm_weightedBlocks_apply, hj]
   exact (hb j).trans (Real.le_norm_self _)
+
+/-- **Membership in `\dot B^s_{p,1}`.** If the homogeneous blocks `Pⱼ u` of a tempered distribution
+are `Lᵖ` functions `gⱼ` with `∑ⱼ 2^{js} ‖gⱼ‖_p < ∞`, then `u` is an element of `\dot B^s_{p,1}`, and
+this sum is its seminorm. -/
+theorem exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq {u : 𝓢'(E, F)}
+    {g : ℤ → Lp F p (volume : Measure E)}
+    (hg : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j)
+    (hsum : Summable fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖g j‖) :
+    ∃ v : HomogeneousBesovSpace F φ s p 1, v.toDistr = u ∧
+      ‖v‖ = ∑' j : ℤ, (2 : ℝ) ^ (s * j) * ‖g j‖ := by
+  have hu : u.MemHomogeneousBesov φ s p 1 := (memHomogeneousBesov_iff_memℓp hg).2 <|
+    (memℓp_gen_iff (by simp)).2 (by simpa using hsum.norm)
+  refine ⟨hu.toHomogeneousBesovSpace, hu.toDistr_toHomogeneousBesovSpace, ?_⟩
+  have hb (j : ℤ) : hu.toHomogeneousBesovSpace.block j = g j :=
+    Lp.toTemperedDistribution_injective <| by
+      simp only [coe_block, MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace, hg j]
+  simp [norm_eq_tsum_rpow ENNReal.one_ne_top, hb]
 
 /-- **Window sums of weighted blocks.** Let `u ∈ \dot B^s_{p,q}`. If the weighted norms
 `2^{jr} ‖fⱼ‖_p` of a sequence of `Lᵖ` functions are at most `K` times the window sums

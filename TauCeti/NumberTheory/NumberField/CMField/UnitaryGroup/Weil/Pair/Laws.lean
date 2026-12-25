@@ -44,6 +44,8 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
 * `TauCeti.WeilData.pairWeilRep_projOn`: `ω_{a,b}(g, h)` commutes with `P^A` when `g_f` and `h_f`
   are integral on `A`.
 * `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_eq_self`: levels of finite data.
+* `TauCeti.WeilData.pairWeilRep_ofFinite_eq_smul_of_projOn_eq`: for `k, k′ ∈ K₀` equal to `1`
+  outside `S ∪ conj S` and `P^S f = f`, `ω_{a,b}((1, k), (1, k′)) f = a(det k′) b(det k)⁻¹ · f`.
 
 ## Attribution
 
@@ -54,6 +56,11 @@ Ported from `New.pairWeil_integrated`, `New.pairWeil_integrated_fin`,
 descends from https://github.com/lsernau/grh-lean). There the weights are a class `HasWeight` of
 the characters, with a tame part; here they are a hypothesis on the ideles with trivial finite
 part, which is all that the real points see.
+
+`TauCeti.WeilData.pairWeilRep_ofFinite_eq_smul_of_projOn_eq` is ported from
+`New.pairWeil_eq_smul_of_projOn_eq` in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f`, Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 -/
 
 public section
@@ -246,6 +253,28 @@ theorem pairWeilRep_projOn {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E)
       W.projOn (pairSigns s' s) A (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smul,
     W.dataWeilRep_projOn h₄ h₇ (finitePart_onHom_mem_integralOn hg hh) f]
+
+/-- **Integral pairs on the image of a vacuum projection.** Let `k ∈ K₀ ⊆ G_f(n)` and
+`k′ ∈ K₀ ⊆ G_f(n′)` be equal to `1` outside `S ∪ conj S`, and `P^S f = f`. Then, for the finite
+points `g = (1, k)` and `h = (1, k′)`, `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ · f`. -/
+theorem pairWeilRep_ofFinite_eq_smul_of_projOn_eq {S : Set (HeightOneSpectrum (𝓞 E))}
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
+    (hkS : k ∈ finiteAdelicUnitaryGroup.supportedOn E n
+      (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))
+    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n')
+    (hk'S : k' ∈ finiteAdelicUnitaryGroup.supportedOn E n'
+      (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))
+    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn _ S f = f) :
+    W.pairWeilRep s s' a b h₄ h₇
+        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') f =
+      (pairCharacter s s' a b
+        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') : ℂ) • f := by
+  rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite,
+    W.dataWeilRep_ofFinite_eq_self h₄ h₇
+      (adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
+        (by rwa [adelicUnitaryGroup.finitePart_ofFinite])
+        (by rwa [adelicUnitaryGroup.finitePart_ofFinite]))
+      (adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk') hf]
 
 end WeilData
 

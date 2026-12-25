@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.RingTheory.RingHom.EssFiniteType
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Residue fields of schemes and their behaviour under base change
@@ -43,8 +44,12 @@ give residue-field generators even after restricting the source to an open subsc
   is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
   separably closed field is separably closed.
+* `AlgebraicGeometry.Spec.finite_residueField`: the residue fields of the spectrum of a finite ring
+  are finite.
 * `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
+* `AlgebraicGeometry.Spec.exists_forall_specMap_apply_eq`: each point of the spectrum of a
+  `k`-algebra is the image of a geometric point given by a homomorphism of `k`-algebras.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
   along a surjective morphism after an extension of algebraically closed fields.
 * `AlgebraicGeometry.Scheme.Hom.surjective_of_geometricPoint_lifts`: a morphism is surjective if
@@ -92,6 +97,9 @@ give residue-field generators even after restricting the source to an open subsc
   `x` generate the residue field `κ(x)` as a field.
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`: a morphism
   through which the point `Spec κ(x) ⟶ X` factors induces an isomorphism on residue fields.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField`: conversely, a morphism
+  inducing an isomorphism of residue fields at `x` lifts the point `Spec κ(f x) ⟶ Y`, for instance
+  a morphism surjective on stalks at every point of its image.
 
 The residue field map `f.residueFieldMap x` has source `κ(f x)`. When `f x` is known to equal a
 point `y` only propositionally, for instance when `f` is an automorphism fixing `x`, it is
@@ -145,6 +153,13 @@ field itself (`AlgebraicGeometry.Scheme.Spec.residueFieldIsoOfField`). -/
 instance Spec.isSepClosed_residueField {K : Type u} [Field K] [IsSepClosed K]
     (s : Spec (.of K)) : IsSepClosed ((Spec (.of K)).residueField s) :=
   IsSepClosed.of_ringEquiv (Scheme.Spec.residueFieldIsoOfField s).symm.commRingCatIsoToRingEquiv
+
+/-- Every residue field of the spectrum of a finite ring is finite. -/
+instance Spec.finite_residueField (R : CommRingCat.{u}) [Finite R] (x : Spec R) :
+    Finite ((Spec R).residueField x) :=
+  have := x.isPrime
+  have : Finite (R ⧸ x.asIdeal) := .of_surjective _ Ideal.Quotient.mk_surjective
+  .of_equiv _ (Scheme.Spec.residueFieldIso R x).commRingCatIsoToRingEquiv.symm.toEquiv
 
 /-- For a field `k` and the point `s` of `Spec k`, the residue field `κ(s)` carries a `k`-algebra
 structure under which it is finite-dimensional over `k` and the morphism `Spec κ(s) ⟶ Spec k` of
@@ -430,6 +445,22 @@ theorem Scheme.range_fromSpecAlgebraicClosure (X : Scheme.{u}) (x : X) :
     Set.range (X.fromSpecAlgebraicClosure x) = {x} :=
   Set.range_eq_singleton (X.fromSpecAlgebraicClosure_apply x)
 
+/-- **Geometric points of the spectrum of an algebra.** Each point `P` of the spectrum of a
+`k`-algebra `B` is the image of the spectrum of an algebraically closed `k`-algebra `E` under a
+homomorphism `B →ₐ[k] E`. Unlike `Scheme.fromSpecAlgebraicClosure`, this keeps the `k`-algebra
+structure. -/
+theorem Spec.exists_forall_specMap_apply_eq (k : Type*) {B : Type u} [CommRing k] [CommRing B]
+    [Algebra k B] (P : Spec (.of B)) :
+    ∃ (E : Type u) (_ : Field E) (_ : IsAlgClosed E) (_ : Algebra k E) (φ : B →ₐ[k] E),
+      ∀ z : Spec (.of E), Spec.map (CommRingCat.ofHom φ.toRingHom) z = P := by
+  have := P.isPrime
+  let i := IsScalarTower.toAlgHom k P.asIdeal.ResidueField (AlgebraicClosure P.asIdeal.ResidueField)
+  refine ⟨_, inferInstance, inferInstance, inferInstance,
+    i.comp (IsScalarTower.toAlgHom k B P.asIdeal.ResidueField), fun z ↦ PrimeSpectrum.ext ?_⟩
+  rw [Spec.map_apply, CommRingCat.hom_ofHom, Subsingleton.elim (α := PrimeSpectrum _) z ⊥,
+    PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot,
+    AlgHom.toRingHom_eq_coe, Ideal.ker_residueEmbedding_comp]
+
 /-- **Geometric points lift along surjective morphisms** after an extension of fields: for a
 surjective `g : T ⟶ S` and a point `x : Spec Ω ⟶ S`, there are an algebraically closed extension
 `Ω'` of `Ω` and a geometric point `y : Spec Ω' ⟶ T` over `Spec Ω' ⟶ Spec Ω ⟶ S`. Here `Ω'` is an
@@ -474,6 +505,19 @@ instance Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks {X Y : Scheme.{u
   (ConcreteCategory.isIso_iff_bijective _).mpr
     ((f.residueDegree_eq_one_iff x).mp
       (f.residueDegree_eq_one_of_surjectiveOnStalks x))
+
+/-- A morphism inducing an isomorphism of residue fields at `x` lifts the inclusion
+`Spec κ(y) ⟶ Y` of the point `y = f x`. This holds at every point for a morphism surjective on
+stalks, for instance a preimmersion
+(`AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks`). It is the converse
+of `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`. -/
+theorem Scheme.Hom.exists_comp_eq_fromSpecResidueField {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {x : X} {y : Y} (h : f x = y) [IsIso (f.residueFieldMap x)] :
+    ∃ s : Spec (Y.residueField y) ⟶ X, s ≫ f = Y.fromSpecResidueField y := by
+  subst h
+  refine ⟨Spec.map (inv (f.residueFieldMap x)) ≫ X.fromSpecResidueField x, ?_⟩
+  rw [Category.assoc, ← f.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc,
+    IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
 
 /-- If a composite preserves the residue field at a point, the second morphism preserves
 the residue field at the image point. In particular, this cancels an open immersion from

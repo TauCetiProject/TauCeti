@@ -9,7 +9,10 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
 /-!
-# Precomposing an internal Hom with an isomorphism, an epimorphism, an equality or zero
+# Precomposition on internal Homs
+
+This file collects basic properties of precomposition `MonoidalClosed.pre` on internal Homs: its
+effect on isomorphisms, commutative squares, epimorphisms, equalities and zero morphisms.
 
 `MonoidalClosed.isIso_pre` states that precomposition by an isomorphism of objects is an
 isomorphism of internal Hom functors, and `MonoidalClosed.mono_pre_app` that, in a braided
@@ -28,8 +31,11 @@ Mathlib's isomorphism instance `CategoryTheory.conjugateEquiv_iso` specialized t
 
 * `MonoidalClosed.isIso_pre`, whose components are isomorphisms by
   `NatIso.isIso_app_of_isIso`;
+* `MonoidalClosed.pre_app_comm`: a commutative square of closed objects induces a commutative
+  square of internal Homs;
 * `Iso.ihomCongrLeft` transports internal Hom functors along an isomorphism between
   closed objects, even when the ambient category is not closed.
+* `Iso.ihomCongrLeft_hom_app_comp_ev` shows that this transport preserves evaluation.
 * `MonoidalClosed.mono_pre_app`;
 * `MonoidalClosed.pre_eqToHom_app`: precomposition with the transport along an equality of
   objects is the transport along the induced equality of internal Homs.
@@ -58,6 +64,13 @@ instance MonoidalClosed.isIso_pre {A B : C} (f : A ⟶ B) [IsIso f] [Closed A] [
   rw [MonoidalClosed.pre]
   infer_instance
 
+/-- A commutative square `f ≫ r = l ≫ g` of closed objects induces, by precomposition, a commutative
+square of internal Homs into any object `A`. -/
+lemma MonoidalClosed.pre_app_comm {X₀ X₁ X₂ X : C} [Closed X₀] [Closed X₁] [Closed X₂] [Closed X]
+    {f : X₀ ⟶ X₁} {l : X₀ ⟶ X₂} {r : X₁ ⟶ X} {g : X₂ ⟶ X} (h : f ≫ r = l ≫ g) (A : C) :
+    (pre g).app A ≫ (pre l).app A = (pre r).app A ≫ (pre f).app A := by
+  rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← pre_map, ← pre_map, h]
+
 namespace Iso
 
 open MonoidalClosed
@@ -78,6 +91,14 @@ theorem ihomCongrLeft_hom (e : A ≅ B) : e.ihomCongrLeft.hom = pre e.inv := by
 @[simp]
 theorem ihomCongrLeft_inv (e : A ≅ B) : e.ihomCongrLeft.inv = pre e.hom := by
   rw [ihomCongrLeft, conjugateIsoEquiv_apply_inv, Functor.mapIso_inv, symm_inv, pre]
+
+/-- Transporting a closed object and its internal Hom along an isomorphism preserves
+evaluation at any target. -/
+@[reassoc]
+theorem ihomCongrLeft_hom_app_comp_ev (e : A ≅ B) (Z : C) :
+    (e.hom ⊗ₘ e.ihomCongrLeft.hom.app Z) ≫ (ihom.ev B).app Z = (ihom.ev A).app Z := by
+  rw [ihomCongrLeft_hom, tensorHom_def_assoc, id_tensor_pre_app_comp_ev,
+    ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
 
 /-- Transport along the identity acts trivially on internal Homs. -/
 @[simp]

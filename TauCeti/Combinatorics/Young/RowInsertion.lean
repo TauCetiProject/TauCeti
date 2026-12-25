@@ -17,7 +17,9 @@ semistandard tableaux with weakly increasing rows and strictly increasing column
 
 `TauCeti.rowBump` performs this local step on a list over any linearly ordered alphabet.
 Its split characterization specifies both the changed row and the bumped letter. It preserves
-weak row order and the combined content of the row and the travelling letter.
+weak row order and the combined content of the row and the travelling letter. In a weakly
+increasing row the letter enters at the position given by the number of entries at most it
+(`TauCeti.rowBump_of_sortedLE`).
 
 Reverse insertion replaces the rightmost entry strictly smaller than the incoming letter.
 This is the same operation on the reversed row over the order-dual alphabet.
@@ -163,6 +165,23 @@ theorem exists_set_of_rowBump_snd_eq_some {x y : α} {row : List α}
   refine ⟨before.length, by simp, by simp, by simp, fun i hi => ?_, hxy⟩
   rw [List.getElem_append_left hi]
   exact hle _ (List.getElem_mem _)
+
+/-- The column of a bump: in a weakly increasing row with exactly `c` entries at most `x`, the
+letter `x` enters at position `c`. It replaces and bumps the entry at that position, or is appended
+when the row has only `c` entries. -/
+theorem rowBump_of_sortedLE (x : α) {row : List α} (hrow : row.SortedLE) :
+    rowBump x row =
+      (row.take (row.countP (· ≤ x)) ++ x :: row.drop (row.countP (· ≤ x) + 1),
+        row[row.countP (· ≤ x)]?) := by
+  induction row with
+  | nil => simp
+  | cons y row ih =>
+    obtain ⟨hhead, htail⟩ := List.sortedLE_cons.mp hrow
+    rcases lt_or_ge x y with hxy | hxy
+    · have hcount : row.countP (· ≤ x) = 0 :=
+        List.countP_eq_zero.mpr fun z hz => by simpa using hxy.trans_le (hhead z hz)
+      simp [rowBump_cons_of_lt row hxy, hcount, hxy]
+    · simp [rowBump_cons_of_le row hxy, ih htail, hxy]
 
 /-- Row insertion conserves the letters: the changed row together with the bumped letter
 has the content of the original row together with the inserted letter. -/

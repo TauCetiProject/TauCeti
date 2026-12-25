@@ -81,7 +81,6 @@ private theorem HasWeakLineDerivOn.contDiffOn_clm_apply_deriv_Ioo {Ω : Set ℝ}
   have hC := (h.absolutelyContinuousOnInterval hu' hv hae
     hab.le).clm_apply_eq_add_intervalIntegral hab.le (hΦ.mono hsub)
     (h.ae_hasDerivAt (hv.mono Ioo_subset_Icc_self) hae hab.le)
-    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2 hgi)
   -- Hence `Φ u` is almost everywhere a constant plus the primitive of `g`.
   have hprim := ((hasWeakLineDerivOn_const (μ := volume) (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (v := 1)
     (Φ a (v a))).add (hasWeakLineDerivOn_intervalIntegral_left hgi)).congr_ae_deriv

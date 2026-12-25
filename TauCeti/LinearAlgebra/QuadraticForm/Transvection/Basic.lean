@@ -478,21 +478,21 @@ theorem transvectionHom_injective (hu : Q u = 0) (hu₀ : Q.polarBilin u ≠ 0) 
     Function.Injective (transvectionHom Q hu) :=
   transvectionHom_injective_of_isUnit hu (exists_isUnit_polar_of_polarBilin_ne_zero hu₀)
 
-/-- In dimension at least three, a vector outside the polar radical has an orthogonal vector
-outside its span. For an isotropic vector, this gives a nontrivial transvection parameter. -/
+/-- In dimension at least three, every vector has an orthogonal vector outside its span. For an
+isotropic vector outside the polar radical, this gives a nontrivial transvection parameter. -/
 theorem exists_polar_eq_zero_not_mem_span_of_finrank_ge_three
-    (Q : QuadraticForm K V) (hpolar : Q.polarBilin u ≠ 0)
-    (hdim : 3 ≤ Module.finrank K V) : ∃ w : V, polar Q u w = 0 ∧ w ∉ K ∙ u := by
+    (Q : QuadraticForm K V) (u : V) (hdim : 3 ≤ Module.finrank K V) :
+    ∃ w : V, polar Q u w = 0 ∧ w ∉ K ∙ u := by
   have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-  have hu₀ : u ≠ 0 := by
-    rintro rfl
-    exact hpolar (by ext; simp)
-  have hdimker := Module.Dual.finrank_ker_add_one_of_ne_zero hpolar
+  -- The kernel of `polar Q u` has codimension at most one, and `K ∙ u` has dimension at most one.
+  have hdimker := LinearMap.finrank_range_add_finrank_ker (Q.polarBilin u)
+  have hrange := Submodule.finrank_le (LinearMap.range (Q.polarBilin u))
+  have hspan := finrank_span_le_card (R := K) ({u} : Set V)
+  rw [Module.finrank_self] at hrange
+  rw [Set.toFinset_singleton, Finset.card_singleton] at hspan
   have hex : ∃ w ∈ LinearMap.ker (Q.polarBilin u), w ∉ K ∙ u := by
     by_contra! h
-    have hle : LinearMap.ker (Q.polarBilin u) ≤ K ∙ u := h
-    have hbound := Submodule.finrank_mono hle
-    rw [finrank_span_singleton hu₀] at hbound
+    have hbound := Submodule.finrank_mono (show LinearMap.ker (Q.polarBilin u) ≤ K ∙ u from h)
     omega
   obtain ⟨w, huw, hw⟩ := hex
   exact ⟨w, by simpa only [LinearMap.mem_ker, polarBilin_apply_apply] using huw, hw⟩
