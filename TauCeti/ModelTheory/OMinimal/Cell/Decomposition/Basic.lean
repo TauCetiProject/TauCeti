@@ -19,11 +19,13 @@ Let `S` be an o-minimal structure on `R`. A *cell decomposition* of `Rⁿ⁺¹` 
 `Rⁿ`; the decomposition of `R⁰` is `{R⁰}`. So the cells of a decomposition are arranged in cylinders
 over the cells of the decomposition one dimension below.
 
-Cell decompositions of `Rⁿ⁺¹` are built from those of `Rⁿ` by choosing a *definable stack* over each
-cell `C`: finitely many continuous definable functions `θ₀ < ⋯ < θₖ₋₁` on `C`. The cells of the
-new decomposition that lie over `C` are the `k` graphs of the `θᵢ` and the `k + 1` bands they cut
-out: those between consecutive graphs, the one below `θ₀` and the one above `θₖ₋₁`. For `k = 0` the
-only band is the whole cylinder over `C`.
+A *definable stack* over `C ⊆ Rⁿ` consists of finitely many continuous definable functions
+`θ₀ < ⋯ < θₖ₋₁` on `C`. Its `k` graphs cut the cylinder over `C` into `k + 1` bands: those between
+consecutive graphs, the one below `θ₀` and the one above `θₖ₋₁`. For `k = 0` the only band is the
+whole cylinder. If `R` is a nonempty dense linear order without endpoints, then the graphs and bands
+of definable stacks, one over each cell of a decomposition of `Rⁿ`, form a decomposition of `Rⁿ⁺¹`
+(`TauCeti.OMinimalStructure.IsCellDecomposition.biUnion_stackCells`). The cell decomposition
+theorem is proved by constructing decompositions in this way.
 
 ## Main definitions
 
@@ -126,7 +128,7 @@ theorem image_tail {𝒟 : Set (Set (Fin (n + 1) → R))} (h : S.IsCellDecomposi
 end IsCellDecomposition
 
 /-- `S.IsDefinableStack C θ` says that `θ₀, …, θₖ₋₁` are continuous definable functions on `C ⊆ Rⁿ`
-with `θ₀ < ⋯ < θₖ₋₁` at each point of `C`. The cells `TauCeti.stackCells` over `C` are their
+with `θ₀ < ⋯ < θₖ₋₁` at each point of `C`. The members of `TauCeti.stackCells` over `C` are their
 `k` graphs and the `k + 1` bands these cut out: those between consecutive graphs, the one below `θ₀`
 and the one above `θₖ₋₁` (the whole cylinder over `C` when `k = 0`). -/
 structure IsDefinableStack (S : OMinimalStructure R) (C : Set (Fin n → R))

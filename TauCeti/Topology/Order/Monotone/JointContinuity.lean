@@ -12,9 +12,10 @@ public import Mathlib.Topology.Order.Basic
 # Joint continuity of functions monotone in one variable
 
 A function of two variables that is continuous in each variable separately need not be continuous.
-It is continuous if it is moreover monotone in a variable ranging over a linear order: near `(t, x)`
-the value `f s y` is squeezed between `f s₁ y` and `f s₂ y` for fixed `s₁ < t < s₂`, and these are
-continuous in `y`. Only continuity of `f s` for `s` arbitrarily near `t` on each side is needed.
+With values in a linear order, it is continuous if it is moreover monotone in a variable ranging
+over a linear order in which every point is a limit from both sides: near `(t, x)` the value `f s y`
+is squeezed between `f s₁ y` and `f s₂ y` for fixed `s₁ < t < s₂`, and these are continuous in `y`.
+Only continuity of `f s` for `s` arbitrarily near `t` on each side is needed.
 
 ## Main results
 

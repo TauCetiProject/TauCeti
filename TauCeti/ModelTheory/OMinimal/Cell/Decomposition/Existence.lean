@@ -41,8 +41,9 @@ nowhere dense set.
 * `TauCeti.OMinimalStructure.exists_ncard_le`: uniform finiteness.
 * `TauCeti.OMinimalStructure.Definable.isNowhereDense_iff`,
   `TauCeti.OMinimalStructure.Definable.isNowhereDense_frontier`,
-  `TauCeti.OMinimalStructure.DefinableFunOn.isNowhereDense_setOf_not_continuousAt`: small
-  definable sets are nowhere dense.
+  `TauCeti.OMinimalStructure.DefinableFunOn.isNowhereDense_setOf_not_continuousAt`: a definable set
+  is nowhere dense exactly when its interior is empty, and the frontier of a definable set and the
+  points of `A` at which a function definable on `A` is discontinuous are nowhere dense.
 
 ## Proof outline
 
@@ -56,14 +57,14 @@ generic `x` and all but finitely many `t`, a definable condition on `(t, x)` doe
 `x` varies a little. This gives in turn:
 
 * for a definable `Y ⊆ Rⁿ⁺¹` with finite fibres, the number of points in the fibre is locally
-  constant off a nowhere dense set, hence constant on open cells, and by induction on the dimension
-  of cells it is bounded;
+  constant off a nowhere dense set, hence constant on the open cells of a decomposition that
+  partitions this set, and by induction on the dimension of cells it is bounded;
 * `Y` is then the union of the graphs of definable stacks over a decomposition of `Rⁿ`, and applying
   this to the fibrewise frontiers of given sets decomposes `Rⁿ⁺¹`;
 * a definable function on `Rⁿ⁺¹` is continuous at some point of every nonempty open set, since at a
-  generic point it is separately continuous and monotone in coordinate `0`, hence it is continuous
-  on the open cells of a decomposition, and on the other cells one uses the induction hypothesis in
-  a coordinate chart.
+  generic point it is separately continuous, and monotone or antitone in coordinate `0`. Hence it is
+  continuous on the open cells of a decomposition that partitions its set of continuity points, and
+  on the other cells one uses the induction hypothesis in a coordinate chart.
 
 ## References
 
@@ -131,8 +132,8 @@ private theorem Definable.exists_cut [Nonempty R] {J : Set (Fin (n + 1) → R)}
 variable [TopologicalSpace R] [OrderTopology R] [DenselyOrdered R] [NoMaxOrder R]
 
 /-- Let `A` be an infinite definable subset of the line, and call `u` a *start* if `A` contains all
-points above and near `u`. On some open interval each point lies above a start, and each earlier
-point that lies above a start belongs to `A`. -/
+points above and near `u`. Each point `t` of some nonempty open interval lies above a start, and
+each point `s ≤ t` that lies above a start belongs to `A`. -/
 private theorem Definable.exists_Ioo_first {A : Set R} (hA : S.Definable 1 {x | x 0 ∈ A})
     (hinf : A.Infinite) :
     ∃ d e, d < e ∧ ∀ t ∈ Ioo d e, (∃ s < t, ∀ᶠ u in 𝓝[>] s, u ∈ A) ∧
@@ -348,7 +349,7 @@ omit [NoMinOrder R] [Nonempty R] in
 /-- Let `F x` be a finite subset of the line for each point `x` of a topological space. Suppose that
 for `t` off a finite set `B`, the set `F x` has no point above `t` for `x` near `a` if `F a` has
 none, and that for all but finitely many `s`, `F x` has one point in `(t, s]` for `x` near `a` if
-`F a` has one. Then `F x` has as many points above `t` as `F a`, for `x` near `a`. -/
+`F a` has one. Then for `t ∉ B`, `F x` has as many points above `t` as `F a`, for `x` near `a`. -/
 private theorem eventually_encard_inter_Ioi_eq {X : Type*} [TopologicalSpace X] {F : X → Set R}
     {a : X} (hfin : (F a).Finite) {B : Set R} (hB : B.Finite)
     (h₀ : ∀ t ∉ B, F a ∩ Ioi t = ∅ → ∀ᶠ x in 𝓝 a, F x ∩ Ioi t = ∅)
@@ -565,8 +566,8 @@ private theorem Definable.exists_isDefinableStack (hI : S.HasDecompositions n)
       exact disjoint_left.1 hCY hx
 
 omit [Nonempty R] [NoMinOrder R] [NoMaxOrder R] in
-/-- If a stack passes through the frontier of each fibre of a definable set `A`, then the fibre of a
-cell of the stack is contained in the fibre of `A` or disjoint from it. -/
+/-- If a stack passes through the frontier of the fibre over `x` of a definable set `A`, then the
+fibre over `x` of a cell of the stack is contained in the fibre of `A` or disjoint from it. -/
 private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
     {θ : Fin k → (Fin n → R) → R} {E : Set (Fin (n + 1) → R)}
     (hE : E ∈ stackCells C fun i => C.domRestrict (θ i)) {A : Set (Fin (n + 1) → R)}
@@ -599,8 +600,8 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
           fun h => disjoint_left.2 h
 
 omit [Nonempty R] [NoMinOrder R] [NoMaxOrder R] in
-/-- If a stack over `C` passes through the frontier of each fibre of a definable set `A`, then a
-cell of the stack that meets `A` over each point of `C` is contained in `A`. -/
+/-- If a stack over `C` passes through the frontiers of the fibres of a definable set `A` over the
+points of `C`, then a cell of the stack that meets `A` over each point of `C` is contained in `A`. -/
 private theorem subset_of_forall_inter_nonempty {C : Set (Fin n → R)} {k : ℕ}
     {θ : Fin k → (Fin n → R) → R} {E : Set (Fin (n + 1) → R)}
     (hE : E ∈ stackCells C fun i => C.domRestrict (θ i)) {A : Set (Fin (n + 1) → R)}
