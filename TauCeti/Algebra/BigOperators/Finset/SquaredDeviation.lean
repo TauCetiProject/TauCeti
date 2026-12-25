@@ -19,11 +19,10 @@ import TauCeti.Algebra.BigOperators.Field
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
 and on a nonempty set only the mean does. Each squared deviation is bounded by the total
-`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). For weights with nonzero sum, over any
-field, `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero` completes the square around the weighted mean. For
-nonnegative weights in a linearly ordered field the remaining term is nonnegative
-(`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`). Both are specialized to points `t i` of weight one
-and one further point `m` of weight `w`.
+`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). Completing the square with arbitrary
+weights (`Finset.sum_mul_sub_sq_eq_of_sum_ne_zero`) and the sign of the remaining term
+(`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`) are specialized to points `t i` of weight one and
+one further point `m` of weight `w`.
 -/
 
 public section
@@ -49,34 +48,6 @@ theorem sum_sq_sub_mean {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t
   have hscaled := congrArg ((s.card : R) * ·) h
   simp only [mul_add, ← mul_assoc, mul_inv_cancel₀ hcard, one_mul] at hscaled
   rw [hscaled, add_comm]
-
-/-- **Completing the square with arbitrary weights.** If the weights `w i`, `i ∈ s`, have nonzero
-sum, the weighted squared deviations of the points `t i` from `c` add up to the total weight times
-the squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
-theorem sum_mul_sub_sq_eq_of_sum_ne_zero {ι R : Type*} [Field R] (s : Finset ι) {w : ι → R}
-    (hw : ∑ i ∈ s, w i ≠ 0) (t : ι → R) (c : R) :
-    ∑ i ∈ s, w i * (t i - c) ^ 2 =
-      (∑ i ∈ s, w i) * (c - (∑ i ∈ s, w i * t i) / ∑ i ∈ s, w i) ^ 2 +
-        (∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i) := by
-  have h : ∑ i ∈ s, w i * (t i - c) ^ 2 =
-      ∑ i ∈ s, w i * t i ^ 2 - 2 * c * ∑ i ∈ s, w i * t i + (∑ i ∈ s, w i) * c ^ 2 := by
-    rw [mul_sum, sum_mul, ← sum_sub_distrib, ← sum_add_distrib]
-    exact sum_congr rfl fun i _ ↦ by ring
-  rw [h]
-  field_simp
-  ring
-
-/-- For nonnegative weights the term free of `c` in `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero` is
-nonnegative, over any linearly ordered field. If the weights sum to zero, the quotient is zero by
-convention. -/
-theorem sum_mul_sq_sub_sq_sum_mul_div_nonneg {ι R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] (s : Finset ι) {w : ι → R} (hw : ∀ i ∈ s, 0 ≤ w i) (t : ι → R) :
-    0 ≤ ∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i := by
-  have hterm (i : ι) : w i * t i ^ 2 = (w i * t i) ^ 2 / w i := by
-    rw [mul_pow, sq (w i), mul_div_right_comm, mul_self_div_self]
-  simp only [hterm]
-  rw [sum_sq_div_sub_sq_sum_div s fun i _ hi ↦ by rw [hi, zero_mul]]
-  exact sum_nonneg fun i hi ↦ div_nonneg (sq_nonneg _) (hw i hi)
 
 /-- **Completing the square with a weighted point.** If `w + card s ≠ 0`, the squared deviations
 from `c` of the points `t i`, `i ∈ s`, and of a point `m` of weight `w` add up to `w + card s` times
