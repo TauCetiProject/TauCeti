@@ -107,8 +107,8 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
   discrete values, for instance a character, is continuous exactly when it kills the kernel of some
   projection.
-* `TauCeti.LaurentCoordinateAlgebra.tendsto_aeval_proj_lift`: the lift is the limit of the polynomial
-  substitutions in the stages.
+* `TauCeti.LaurentCoordinateAlgebra.tendsto_aeval_proj_lift`: the lift is the limit of the
+  polynomial substitutions in the stages.
 * `TauCeti.LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem`: modulo a closed ideal containing the
   prescribed values of low index, the lift is a polynomial substitution in a single stage.
 * `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are

@@ -83,8 +83,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
-* `PowerSeries.exists_algebraicIndependent_coeff_pow`: for `n` invertible in `K`, the `n`-th power of
-  some power series over an extension field has algebraically independent coefficients over `K`.
+* `PowerSeries.exists_algebraicIndependent_coeff_pow`: for `n` invertible in `K`, the `n`-th
+  power of some power series over an extension field has algebraically independent coefficients
+  over `K`.
 * `PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`: if `R` has
   characteristic `p` and the constant coefficient of `v ∈ R⟦t⟧` is `b ^ p - b`, then `v` is
   `w ^ p - w` for some `w` with constant coefficient `b`. Hence

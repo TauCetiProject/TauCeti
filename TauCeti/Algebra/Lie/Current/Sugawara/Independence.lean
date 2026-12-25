@@ -193,9 +193,9 @@ private theorem exists_algHom_symbol_sugawaraRepr {F : Type*} [CommRing F] [Alge
   have hdual : ∑ i, algebraMap K F (killingForm K L v (Module.finBasis K L i)) *
       algebraMap K F (killingForm K L v (killingDualBasis (Module.finBasis K L) i)) =
         algebraMap K F (killingForm K L v v) := by
-    have h := congrArg (killingForm K L v) (LinearMap.BilinForm.sum_apply_smul_dualBasis
-      (LieAlgebra.IsKilling.killingForm_nondegenerate K L) (Module.finBasis K L) v)
-    simp only [map_sum, map_smul, smul_eq_mul] at h
+    have h := LinearMap.sum_apply_smul_apply_dualBasis (killingForm K L)
+      (LieAlgebra.IsKilling.killingForm_nondegenerate K L) (Module.finBasis K L) v v
+    simp only [smul_eq_mul] at h
     simpa only [← map_mul, ← map_sum] using congrArg (algebraMap K F) h
   have hterm (m : ℤ) (hm : m ∈ Finset.Ico (min (n + 1 - N) 0) (N : ℤ)) :
       ∑ i, SymmetricAlgebra.lift ψ (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
@@ -328,13 +328,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
-
-omit [FiniteDimensional K L] in
-/-- At the critical level of a nontrivial Lie algebra with nondegenerate Killing form the
-characteristic is not two, since `κ_L = 2 a Φ`. -/
-private theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
-    (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
-  ⟨fun h2 ↦ (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (by simp [← h, h2])⟩
 
 /-- At the critical level the modes `S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_sugawaraMode_mem_of_mem_nhds (h : (2 * a) • Φ = killingForm K L)
