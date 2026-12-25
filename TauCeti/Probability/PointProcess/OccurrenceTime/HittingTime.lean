@@ -50,6 +50,7 @@ theorem toReal_occurrenceGap_countingPathMeasure (h : IsRightContinuous N) (n : 
         ((Function.hittingAfter N (Ici n) 0).untopA : ℝ) := by
   have hf : (countingPathMeasure N).occurrenceTime n ≠ ∞ := by
     rw [occurrenceTime_countingPathMeasure, h.pathOccurrenceTime_eq_hittingAfter]
+    -- By definition, `∞ : ℝ≥0∞` is `⊤ : WithTop ℝ≥0`.
     exact hfin
   have he (i : ℕ) (hi : i ≤ n) : ((countingPathMeasure N).occurrenceTime i).toReal =
       ((Function.hittingAfter N (Ici (i + 1)) 0).untopA : ℝ) := by

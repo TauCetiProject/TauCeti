@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Poisson.JumpTimes
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.Process.HittingTime.Monotone
@@ -33,33 +32,6 @@ namespace TauCeti.Probability.IsFilteredPoissonProcess
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {α : ℝ≥0} {M : ℝ≥0 → Ω → ℕ} {P : Measure Ω}
-
-/-- On a past event where the count is `k`, the future count is distributed as `k` plus
-a Poisson increment. The formula also applies to null events. -/
-theorem measureReal_inter_eval_mem
-    (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P) {s t : ℝ≥0} (hst : s ≤ t)
-    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) {k : ℕ} (hk : ∀ ω ∈ A, M s ω = k)
-    (S : Set ℕ) :
-    P.real (A ∩ M t ⁻¹' S) =
-      P.real A * (poissonMeasure (α * (t - s))).real {j | k + j ∈ S} := by
-  let X := (fun ω ↦ (M t ω : ℝ)) - (fun ω ↦ (M s ω : ℝ))
-  let B := (fun x : ℝ ↦ ⌊x + k⌋₊) ⁻¹' S
-  have hB : MeasurableSet B := (measurable_id.add_const (k : ℝ)).nat_floor .of_discrete
-  have he : A ∩ M t ⁻¹' S = A ∩ X ⁻¹' B := by
-    ext ω
-    by_cases hω : ω ∈ A
-    · simp [X, B, hω, hk ω hω]
-    · simp [hω]
-  have hi := (Indep_iff _ _ _).mp (h.indep_sub hst).symm A (X ⁻¹' B) hA ⟨B, hB, rfl⟩
-  have hmap : P.real (X ⁻¹' B) = (poissonMeasure (α * (t - s))).real {j | k + j ∈ S} := by
-    rw [← map_measureReal_apply ((h.measurable t).sub (h.measurable s)) hB,
-      (h.hasLaw_sub hst).map_eq, map_measureReal_apply (by fun_prop) hB]
-    congr 1
-    ext j
-    simp [B, ← Nat.cast_add, add_comm j k]
-  rw [he, ← hmap]
-  simp only [measureReal_def, hi, ENNReal.toReal_mul]
-
 variable {a b : ℕ → ℝ≥0}
 
 /-- Counts recording the first `k` completed windows and the empty gaps through `a k`. -/
