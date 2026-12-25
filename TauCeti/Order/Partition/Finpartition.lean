@@ -40,9 +40,11 @@ the order hierarchy:
   refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
   `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
   (`Finpartition.parts_restrict_of_forall_le_or_disjoint`,
-  `Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
-  with its refinement criterion `Finpartition.le_splitPartition_iff`, and the common refinement of
-  finitely many cuts relative to any ambient element (`Finpartition.exists_forall_le_or_disjoint`).
+  `Finpartition.parts_restrict_of_disjoint_sup`), products and sums over the partitions with a
+  given part (`Finpartition.prod_filter_mem_parts_erase`), the two-piece cut
+  `Finpartition.splitPartition` with its refinement criterion `Finpartition.le_splitPartition_iff`,
+  and the common refinement of finitely many cuts relative to any ambient element
+  (`Finpartition.exists_forall_le_or_disjoint`).
 * **Set partitions:** the partition `Finpartition.ofFibers` into fibres of a map to a finite type,
   the associated `Finpartition.indexedPartition`, covering and uniqueness of parts
   (`Finpartition.sUnion_parts`, `Finpartition.existsUnique_mem_set`), and refinement relations
@@ -373,6 +375,26 @@ theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : 
   apply Finpartition.ext
   rw [parts_restrict_of_disjoint_sup hmem hab.symm ((sup_comm b a).trans hc), extend_parts,
     Finset.erase_insert (fun h => hb (hab.symm.eq_bot_of_le (P.le h)))]
+
+/-- **Deleting a part**: if `a = b ⊔ c` with `b ≠ ⊥` and `b` disjoint from `c`, then the partitions
+of `a` that have `b` as a part correspond to the partitions of `c`, by deleting `b`. Hence the
+product of a function of the remaining parts over the former is its product over the latter. -/
+@[to_additive /-- **Deleting a part**: if `a = b ⊔ c` with `b ≠ ⊥` and `b` disjoint from `c`, then
+the partitions of `a` that have `b` as a part correspond to the partitions of `c`, by deleting `b`.
+Hence the sum of a function of the remaining parts over the former is its sum over the latter. -/]
+theorem prod_filter_mem_parts_erase {M : Type*} [CommMonoid M] {b c : α}
+    [Fintype (Finpartition a)] [Fintype (Finpartition c)] (hb : b ≠ ⊥) (hbc : Disjoint b c)
+    (hsup : b ⊔ c = a) (f : Finset α → M) :
+    ∏ P : Finpartition a with b ∈ P.parts, f (P.parts.erase b) =
+      ∏ P : Finpartition c, f P.parts := by
+  have hsup' : c ⊔ b = a := (sup_comm c b).trans hsup
+  refine prod_nbij' (fun P => P.restrict (hsup ▸ le_sup_right))
+    (fun P => P.extend hb hbc.symm hsup') (by simp) (by simp) (fun P hP => ?_)
+    (fun P _ => restrict_extend P hb hbc.symm hsup') fun P hP => ?_
+  · have hP := (mem_filter.1 hP).2
+    ext1
+    rw [extend_parts, parts_restrict_of_disjoint_sup hP hbc hsup, insert_erase hP]
+  · rw [parts_restrict_of_disjoint_sup (mem_filter.1 hP).2 hbc hsup]
 
 end DistribLattice
 
