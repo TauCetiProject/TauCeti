@@ -18,6 +18,7 @@ congruence is membership of the difference in the ideal.
 ## Main results
 
 * `SModEq.ideal_smul_top_iff_sub_mem`: `x ≡ y [SMOD I • ⊤] ↔ x - y ∈ I`.
+* `SModEq.span_singleton_pow_smul_top_iff_dvd`: `x ≡ y [SMOD (a) ^ n • ⊤] ↔ a ^ n ∣ x - y`.
 * `TauCeti.exists_mem_ideal_dvd_mul_pow_add`: if `d ∣ τ * ∏ b ∈ Finset.range (v + 1), f b` and
   `f (b + 1) - c ∈ I` for all `b < v`, then there exists `r ∈ I` with `d ∣ τ * f 0 * (c ^ v + r)`.
 * `TauCeti.exists_mul_pow_add_mul_eq_mul`: principal-divisor form of
@@ -42,6 +43,12 @@ variable {A : Type*} [CommRing A]
 theorem ideal_smul_top_iff_sub_mem {I : Ideal A} {x y : A} :
     x ≡ y [SMOD I • (⊤ : Submodule A A)] ↔ x - y ∈ I := by
   rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+
+/-- Congruence modulo `(a) ^ n • ⊤` in a commutative ring is divisibility of the difference by
+`a ^ n`. This is the form in which `a`-adic completeness of `A` is used. -/
+theorem span_singleton_pow_smul_top_iff_dvd {a x y : A} {n : ℕ} :
+    x ≡ y [SMOD (Ideal.span {a} ^ n • ⊤ : Submodule A A)] ↔ a ^ n ∣ x - y := by
+  rw [ideal_smul_top_iff_sub_mem, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
 
 end SModEq
 
