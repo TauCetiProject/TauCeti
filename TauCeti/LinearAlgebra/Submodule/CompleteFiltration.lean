@@ -228,6 +228,59 @@ theorem IsCompleteFiltration.restrictScalars {S : Type*} [Ring S] [Module S M] [
   eq_zero_of_forall_mem := hF.eq_zero_of_forall_mem
   exists_limit := hF.exists_limit
 
+
+section Graded
+
+variable {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
+  {F : ℕ → Submodule R M} {G : ℕ → Submodule S N}
+  (hG : Antitone G) (f : M →ₛₗ[σ] N)
+
+include hG in
+/-- Injectivity on the initial quotient and each graded piece detects membership
+in every filtration step. -/
+theorem comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1)) (n : ℕ) :
+    (G n).comap f ≤ F n := by
+  induction n with
+  | zero => exact h0
+  | succ n ih =>
+    intro x hx
+    exact hi n x (ih (hG (Nat.le_succ n) hx)) hx
+
+end Graded
+
+section Scalar
+
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+  {J : ℕ → Submodule A V} (hJ : Antitone J)
+  (B : Module.End A V)
+
+include hJ in
+/-- Acting by scalars on the successive quotients preserves the filtration. -/
+theorem le_comap_of_scalar (c : ℕ → A)
+    (hB : ∀ n, ∀ x ∈ J n, B x - c n • x ∈ J (n + 1)) (n : ℕ) : J n ≤ (J n).comap B := by
+  intro x hx
+  have h := hJ (Nat.le_succ n) (hB n x hx)
+  exact (Submodule.sub_mem_iff_left _ ((J n).smul_mem (c n) hx)).mp h
+
+variable (c : ℕ → Aˣ) (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1))
+
+include hB in
+/-- A unit on the graded piece reflects membership in the next step. -/
+theorem mem_succ_of_unit_scalar (n : ℕ) (x : V) (hx : x ∈ J n)
+    (he : B x ∈ J (n + 1)) : x ∈ J (n + 1) := by
+  have h := (Submodule.sub_mem_iff_right _ he).mp (hB n x hx)
+  simpa [smul_smul] using (J (n + 1)).smul_mem (↑(c n)⁻¹ : A) h
+
+include hB in
+/-- Multiplication by the inverse scalar lifts each class on a successive quotient. -/
+theorem exists_sub_mem_of_unit_scalar (n : ℕ) (y : V) (hy : y ∈ J n) :
+    ∃ x ∈ J n, B x - y ∈ J (n + 1) := by
+  have h := (J n).smul_mem (↑(c n)⁻¹ : A) hy
+  exact ⟨_, h, by simpa [smul_smul] using hB n _ h⟩
+
+end Scalar
+
 end TauCeti
 
 namespace Module.End
@@ -238,11 +291,8 @@ variable {F : ℕ → Submodule R M} {T : Module.End R M}
 `u ∈ F k`.  No completeness is needed. -/
 theorem mem_of_one_add_apply_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
     (hT : ∀ n, (F n).map T ≤ F (n + 1)) {u : M} {k : ℕ} (hu : (1 + T) u ∈ F k) : u ∈ F k := by
-  induction k with
-  | zero => simp [hF0]
-  | succ k ih =>
-    have huk : u ∈ F k := ih (hanti (Nat.le_succ k) hu)
-    simpa using sub_mem hu (hT k ⟨u, huk, rfl⟩)
+  exact TauCeti.comap_le_of_graded hanti (1 + T) (by simp [hF0])
+    (fun n x hx he ↦ by simpa using sub_mem he (hT n ⟨x, hx, rfl⟩)) k hu
 
 /-- **The inverse of `1 + T` is the sum of the geometric series.**  If `T` raises a decreasing
 filtration with `F 0 = ⊤` and `1 + T` is invertible, then on `y ∈ F m` the inverse of `1 + T`
