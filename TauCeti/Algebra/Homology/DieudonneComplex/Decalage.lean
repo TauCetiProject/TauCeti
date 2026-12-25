@@ -57,27 +57,22 @@ variable {p : ℕ} {M N K : DieudonneComplex.{u} p}
 variable (M) in
 /-- The normalized décalage `E_p(M)` of a `p`-torsion-free Dieudonné complex `M`, with the
 Frobenius of `M`. -/
-@[expose, simps toCochainComplex]
-noncomputable def decalage : DieudonneComplex.{u} p where
-  toCochainComplex := normalizedDecalage M.toCochainComplex p hM
-  F n := AddCommGrpCat.ofHom ((decalageAddSubgroup M.toCochainComplex p n).subtype) ≫
-    (M.toNormalizedDecalage hM).f n
-  d_F n x := by
-    -- `d_E (F x) = F (d x) = F (p • d_E x)`, since `α_F` is a cochain map.
-    refine (ConcreteCategory.congr_hom ((M.toNormalizedDecalage hM).comm n (n + 1)) x.val).trans ?_
-    refine (congrArg ((M.toNormalizedDecalage hM).f (n + 1)).hom
-      (smul_normalizedDecalage_d hM n (n + 1) x).symm).trans ?_
-    exact map_nsmul _ _ _
+@[expose, simps! toCochainComplex]
+noncomputable def decalage : DieudonneComplex.{u} p :=
+  ofNormalizedDecalage (normalizedDecalage M.toCochainComplex p hM)
+    (isSMulRegular_normalizedDecalage hM)
+    (normalizedDecalageMap hM (isSMulRegular_normalizedDecalage hM) (M.toNormalizedDecalage hM))
 
 /-- The Frobenius of `E_p(M)` is the restriction of the Frobenius of `M`. -/
 @[simp]
 lemma decalage_F_apply {n : ℤ} (x : (M.decalage hM).X n) :
     Subtype.val (((M.decalage hM).F n).hom x) = (M.F n).hom x.val :=
-  toNormalizedDecalage_f_apply M hM n x.val
+  (congrArg Subtype.val (normalizedDecalageMap_f_apply hM _ _ n x)).trans
+    (toNormalizedDecalage_f_apply M hM n x.val)
 
 /-- The normalized décalage of a `p`-torsion-free Dieudonné complex is `p`-torsion-free. -/
-lemma isSMulRegular_decalage (n : ℤ) : IsSMulRegular ((M.decalage hM).X n) p := fun _ _ h ↦
-  Subtype.ext (hM n (congrArg Subtype.val h))
+lemma isSMulRegular_decalage (n : ℤ) : IsSMulRegular ((M.decalage hM).X n) p :=
+  isSMulRegular_normalizedDecalage hM n
 
 variable (M) in
 /-- The Frobenius of a `p`-torsion-free Dieudonné complex `M` as a morphism of Dieudonné complexes
@@ -86,8 +81,9 @@ noncomputable def toDecalage : M ⟶ M.decalage hM where
   hom := M.toNormalizedDecalage hM
   comm_F _ := by
     ext x
-    refine congrArg ((M.toNormalizedDecalage hM).f _).hom ?_
-    exact (toNormalizedDecalage_f_apply M hM _ x).symm
+    refine Subtype.ext ((toNormalizedDecalage_f_apply M hM _ _).trans ?_)
+    refine Eq.trans ?_ (decalage_F_apply hM _).symm
+    exact congrArg (M.F _).hom (toNormalizedDecalage_f_apply M hM _ x).symm
 
 @[simp]
 lemma toDecalage_hom : (M.toDecalage hM).hom = M.toNormalizedDecalage hM :=
@@ -139,11 +135,8 @@ lemma toDecalage_naturality (f : M ⟶ N) :
 /-- The morphism `E_p(α_F) : E_p(M) ⟶ E_p(E_p(M))` is `α_F` for `E_p(M)`. -/
 lemma decalageMap_toDecalage :
     decalageMap hM (isSMulRegular_decalage hM) (M.toDecalage hM) =
-      (M.decalage hM).toDecalage (isSMulRegular_decalage hM) := by
-  ext n x
-  refine Subtype.ext ?_
-  refine (normalizedDecalageMap_f_apply hM _ _ n x).trans ?_
-  exact (toDecalage_f_val hM x).trans (toDecalage_f_apply _ x).symm
+      (M.decalage hM).toDecalage (isSMulRegular_decalage hM) :=
+  hom_ext (toNormalizedDecalage_ofNormalizedDecalage _ _ _).symm
 
 /-- A `p`-torsion-free Dieudonné complex is saturated iff `α_F : M ⟶ E_p(M)` is an isomorphism of
 Dieudonné complexes. -/

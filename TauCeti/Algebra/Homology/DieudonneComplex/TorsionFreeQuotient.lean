@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
-public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.Algebra.Group.Primary.Basic
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
 
 /-!
@@ -51,30 +51,20 @@ namespace DieudonneComplex
 
 variable {p : ℕ} (M : DieudonneComplex.{u} p)
 
-/-- The subgroup of elements of `M.X n` killed by a power of `p`. -/
-private def pTorsion (n : ℤ) : AddSubgroup (M.X n) :=
-  (Submodule.torsion' ℤ (M.X n) (Submonoid.powers p)).toAddSubgroup
-
-private lemma mem_pTorsion_iff {n : ℤ} {x : M.X n} : x ∈ M.pTorsion n ↔ ∃ r : ℕ, p ^ r • x = 0 := by
-  simp [pTorsion, Submonoid.mem_powers_iff, Submonoid.smul_def]
-
-private lemma pTorsion_le_comap {M N : DieudonneComplex.{u} p} {m n : ℤ} (f : M.X m →+ N.X n) :
-    M.pTorsion m ≤ (N.pTorsion n).comap f := fun x hx ↦ by
-  obtain ⟨r, hr⟩ := M.mem_pTorsion_iff.1 hx
-  exact N.mem_pTorsion_iff.2 ⟨r, by rw [← map_nsmul, hr, map_zero]⟩
-
 /-- The largest `p`-torsion-free quotient `M / M[p^∞]` of a Dieudonné complex `M`: the quotient
 by the elements killed by a power of `p`. -/
 noncomputable def torsionFreeQuotient : DieudonneComplex.{u} p where
-  X n := AddCommGrpCat.of (M.X n ⧸ M.pTorsion n)
-  d i j := AddCommGrpCat.ofHom (QuotientAddGroup.map _ _ (M.d i j).hom (pTorsion_le_comap _))
+  X n := AddCommGrpCat.of (M.X n ⧸ AddCommGroup.primaryComponent (M.X n) p)
+  d i j := AddCommGrpCat.ofHom <| QuotientAddGroup.map _ _ (M.d i j).hom <|
+    AddSubgroup.map_le_iff_le_comap.1 ((M.d i j).hom.map_primaryComponent_le p)
   shape i j h := by
     ext x
     simp [M.shape i j h]
   d_comp_d' i j k _ _ := by
     ext x
     simp
-  F n := AddCommGrpCat.ofHom (QuotientAddGroup.map _ _ (M.F n).hom (pTorsion_le_comap _))
+  F n := AddCommGrpCat.ofHom <| QuotientAddGroup.map _ _ (M.F n).hom <|
+    AddSubgroup.map_le_iff_le_comap.1 ((M.F n).hom.map_primaryComponent_le p)
   d_F _ x := by
     induction x using QuotientAddGroup.induction_on with
     | H x => exact congrArg (QuotientAddGroup.mk' _) (M.d_F _ x)
@@ -96,7 +86,7 @@ lemma toTorsionFreeQuotient_f_surjective (n : ℤ) :
 @[simp]
 lemma toTorsionFreeQuotient_f_apply_eq_zero_iff {n : ℤ} {x : M.X n} :
     (M.toTorsionFreeQuotient.hom.f n).hom x = 0 ↔ ∃ r : ℕ, p ^ r • x = 0 :=
-  (QuotientAddGroup.eq_zero_iff x).trans M.mem_pTorsion_iff
+  (QuotientAddGroup.eq_zero_iff x).trans AddCommGroup.mem_primaryComponent
 
 /-- The quotient `M / M[p^∞]` is `p`-torsion-free. -/
 lemma isSMulRegular_torsionFreeQuotient (n : ℤ) :
@@ -132,15 +122,17 @@ section Desc
 variable {N : DieudonneComplex.{u} p} (hN : ∀ n, IsSMulRegular (N.X n) p) (f : M ⟶ N)
 
 include hN in
-private lemma pTorsion_le_ker (n : ℤ) : M.pTorsion n ≤ (f.hom.f n).hom.ker := fun x hx ↦ by
-  obtain ⟨r, hr⟩ := M.mem_pTorsion_iff.1 hx
+private lemma primaryComponent_le_ker (n : ℤ) :
+    AddCommGroup.primaryComponent (M.X n) p ≤ (f.hom.f n).hom.ker := fun x hx ↦ by
+  obtain ⟨r, hr⟩ := AddCommGroup.mem_primaryComponent.1 hx
   exact ((hN n).pow r).right_eq_zero_of_smul (by rw [← map_nsmul, hr, map_zero])
 
 /-- The morphism `M / M[p^∞] ⟶ N` induced by a morphism `f : M ⟶ N` to a `p`-torsion-free
 Dieudonné complex. -/
 noncomputable def torsionFreeQuotientDesc : M.torsionFreeQuotient ⟶ N where
   hom :=
-    { f n := AddCommGrpCat.ofHom (QuotientAddGroup.lift _ (f.hom.f n).hom (pTorsion_le_ker hN f n))
+    { f n := AddCommGrpCat.ofHom <|
+        QuotientAddGroup.lift _ (f.hom.f n).hom (primaryComponent_le_ker hN f n)
       comm' i j _ := by
         ext y
         obtain ⟨x, rfl⟩ := M.toTorsionFreeQuotient_f_surjective i y
