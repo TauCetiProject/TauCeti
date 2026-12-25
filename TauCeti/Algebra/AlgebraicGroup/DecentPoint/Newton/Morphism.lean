@@ -26,8 +26,9 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
 ## Main results
 
 * `TauCeti.IsDecentPoint.character_one_comp_eq`: `l = r ν_b`.
-* `TauCeti.IsDecentPoint.character_one_comp_eq_newtonHom`: `l = r ν_b` over the completed maximal
-  unramified extension of a nonarchimedean local field, where `ν_b` exists for every `b`.
+* `TauCeti.IsDecentPoint.character_one_comp_eq_maxUnramifiedCompletion_newtonHom`: `l = r ν_b` over
+  the completed maximal unramified extension of a nonarchimedean local field, where `ν_b` exists for
+  every `b`.
 * `TauCeti.IsDecentPoint.mapValue_lid_cocharacterCentralizerHom`: the element `(r ν_b)(π)` of
   `J_b(E)` is the norm of `b`.
 
@@ -120,10 +121,11 @@ open MaxUnramifiedCompletion
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : Type*} [Semiring H] [HopfAlgebra E H]
 
-/-- **The cocharacter of a decent point is `r ν_b`.** Let `b ∈ G(Breve E)` be decent of period `r`
-with cocharacter `l`, for the Frobenius and a uniformizer `π` of `E`. Then `r ν_b` is the composite
+/-- **The cocharacter of a decent point over `Breve E` is `r ν_b`**, for the Newton morphism `ν_b`
+of `TauCeti.MaxUnramifiedCompletion.newtonHom`. Let `b ∈ G(Breve E)` be decent of period `r` with
+cocharacter `l`, for the Frobenius and a uniformizer `π` of `E`. Then `r ν_b` is the composite
 of the character `D → 𝔾ₘ` of slope `1` with `l`. -/
-theorem character_one_comp_eq_newtonHom {π : 𝒪[E]} (hπ : Irreducible π)
+theorem character_one_comp_eq_maxUnramifiedCompletion_newtonHom {π : 𝒪[E]} (hπ : Irreducible π)
     {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
     {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ}
     {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
