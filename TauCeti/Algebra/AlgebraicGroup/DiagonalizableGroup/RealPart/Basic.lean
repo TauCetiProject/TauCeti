@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 
 /-!
 # The real part of a point of a torus and its polar decomposition
@@ -225,16 +226,13 @@ theorem realPoint_comp (q : ℝ) (ν : Additive X →+ ℝ) (f : Y →* X) :
 /-- The **compact part** `x ↦ t x / |t x|` of a complex point `t` of a torus. -/
 noncomputable def compactPart (t : X →* ℂˣ) : X →* Circle :=
   -- `Circle` is by definition the submonoid `Submonoid.unitSphere ℂ`.
-  MonoidHom.codRestrict
-    { toFun x := (t x : ℂ) / ‖(t x : ℂ)‖
-      map_one' := by simp
-      map_mul' x y := by simp [mul_div_mul_comm] }
+  ((Units.coeHom ℂ).comp (complexAngularCharacter.toMonoidHom.comp t)).codRestrict
     (Submonoid.unitSphere ℂ) fun x ↦ mem_sphere_zero_iff_norm.mpr (by simp)
 
 @[simp]
 theorem coe_compactPart_apply (t : X →* ℂˣ) (x : X) :
     (compactPart t x : ℂ) = t x / ‖(t x : ℂ)‖ :=
-  (rfl)
+  coe_complexAngularCharacter_apply (t x)
 
 @[simp]
 theorem compactPart_one : compactPart (1 : X →* ℂˣ) = 1 := by
