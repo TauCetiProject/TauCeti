@@ -99,7 +99,7 @@ private theorem exists_littlewoodPaleyBlock_fourierMultiplierCLM_eq_and_le
   refine ⟨C, hC0, fun {g W} hg hgW {p} _ {u} f hf ↦ ?_⟩
   choose f' hf' hle using fun j ↦ hC hg hgW j u (f j) (hf j)
   refine ⟨f', fun j ↦ ?_, fun j ↦ ?_⟩
-  · rw [littlewoodPaleyBlock_fourierMultiplierCLM_comm φ hg, hf' j]
+  · rw [littlewoodPaleyBlock_fourierMultiplierCLM_comm, hf' j]
   · calc 2 ^ ((s - m) * j) * ‖f' j‖ ≤ 2 ^ ((s - m) * j) * (C * W * 2 ^ (m * j) * ‖f j‖) := by
           gcongr
           exact hle j

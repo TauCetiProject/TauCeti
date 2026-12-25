@@ -45,6 +45,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_laurentQuantumInteger`: the value at a unit `q` of a field with
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
+* `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
+  power `v^d` of the parameter `v` of `K`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -262,6 +264,18 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+
+variable (K) in
+/-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the
+parameter `v` of `K`. -/
+theorem algebraMap_laurentEval_T (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K (laurentEval ((isUnit_T (R := ℤ) d).unit) p) =
+      laurentEval (laurentParameterUnit K ^ d) p := by
+  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom : ℤ[T;T⁻¹] →* K)
+      (isUnit_T (R := ℤ) d).unit = laurentParameterUnit K ^ d := Units.ext (by simp)
+  rw [← hu, ← comp_laurentEval, AlgHom.comp_apply, RingHom.toIntAlgHom_apply]
+  -- The two sides differ in the `ℤ`-algebra structure of `ℤ[T;T⁻¹]`, which is unique.
+  congr!
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
