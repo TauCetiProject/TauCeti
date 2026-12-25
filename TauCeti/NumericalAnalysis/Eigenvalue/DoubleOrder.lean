@@ -357,11 +357,17 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
     refine ((by simpa using h0.mul_const _ :
       Tendsto (fun i ↦ (|lam k| * ‖S i - S₀‖) ^ 2 * _) l (𝓝 0)).eventually_lt_const
         (by norm_num : (0 : ℝ) < 1 / 2)).mono fun _ h ↦ h.le
+  -- Norm convergence of the solution operators gives convergence at each `f`.
+  have hT (f : H) : Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion (S₀ f))) :=
+    ((ContinuousLinearMap.apply ℝ H f).continuous.tendsto _).comp
+      (tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv))
   -- The Galerkin approximations of `u₀, …, u_{k₀-1}` converge to them.
   have hlim : Tendsto (fun i ↦ fun j : Fin (Nat.find hex) ↦ S i (lam j • P.inclusion (u j))) l
-      (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦
-    P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hα hcoer hS₀ hS hconv
-      (heq j (j.isLt.trans_le hk₀).le)
+      (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦ by
+    have hj := heq j (j.isLt.trans_le hk₀).le
+    refine P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS hj ?_
+    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer hj] using
+      hT (lam j • P.inclusion (u j))
   have huE : Orthonormal ℝ fun j : Fin (k + 1 - Nat.find hex) ↦
       P.inclusion (u (Nat.find hex + j)) :=
     hu.comp (fun j : Fin (k + 1 - Nat.find hex) ↦
