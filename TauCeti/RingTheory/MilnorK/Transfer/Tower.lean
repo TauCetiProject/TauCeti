@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
@@ -57,6 +58,8 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `TauCeti.MilnorK.towerTransfer_singleton_degreeMap_algebraMap`: `N_l` for `l` empty, `l = a :: l'`
   and `l = [a]`.
 * `TauCeti.MilnorK.towerTransfer_degreeMap_algebraMap`: `N_l(res x) = [E : F] x`.
+* `TauCeti.MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap`: if `m` is prime to `[E : F]`,
+  a class of `K_nᴹ(F)` that becomes divisible by `m` in `K_nᴹ(E)` is divisible by `m`.
 * `TauCeti.MilnorK.towerTransfer_degreeZeroEquiv`, `TauCeti.MilnorK.towerTransfer_degreeOneEquiv`:
   `N_l` is multiplication by `[E : F]` in degree zero and the field norm in degree one.
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
@@ -174,6 +177,25 @@ theorem towerTransfer_degreeMap_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) {n
     have h' := adjoin_list_cons_eq_top_iff.1 h
     rw [towerTransfer_cons h h', ← degreeMap_algebraMap_degreeMap_algebraMap F⟮a⟯, ih h', map_nsmul,
       simpleTransfer_degreeMap_algebraMap, smul_smul, mul_comm, finrank_mul_finrank]
+
+omit [FiniteDimensional F E] in
+/-- **Descent of divisibility through a coprime degree.** If `m` is prime to `[E : F]` and the image
+of `x ∈ K_nᴹ(F)` in `K_nᴹ(E)` is divisible by `m`, then `x` is divisible by `m`. If `E / F` is
+infinite then `finrank F E = 0`, so the hypothesis forces `m = 1`. -/
+theorem exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap {m n : ℕ} (hm : m.Coprime (finrank F E))
+    {x : degree F n} {y : degree E n} (h : m • y = degreeMap (algebraMap F E) n x) :
+    ∃ z : degree F n, m • z = x := by
+  by_cases hfin : FiniteDimensional F E
+  swap
+  · rw [finrank_of_not_finite hfin, Nat.coprime_zero_right] at hm
+    exact ⟨x, by rw [hm, one_smul]⟩
+  obtain ⟨s, hs⟩ := fg_top F E
+  have hl : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  -- The transfer of `y` satisfies `m N(y) = [E : F] x`.
+  have key := congrArg (towerTransfer hl n) h
+  rw [map_nsmul, towerTransfer_degreeMap_algebraMap] at key
+  obtain ⟨z, -, hz⟩ := (nsmul_eq_nsmul_iff_of_coprime' hm).1 key
+  exact ⟨z, hz.symm⟩
 
 /-- **The tower transfer in degree zero** is multiplication by `[E : F]` on `K_0ᴹ = ℤ`. -/
 @[simp]
