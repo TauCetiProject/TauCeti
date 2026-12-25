@@ -9,6 +9,8 @@ public import TauCeti.InformationTheory.PartitionEntropy.Convolution
 public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.Analysis.Subadditive
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The Avez entropy of a random walk
@@ -154,14 +156,13 @@ theorem avezEntropy_eq_zero_of_finite [Finite M] (μ : Measure M) [IsZeroOrProba
     μ.avezEntropy = 0 := by
   cases nonempty_fintype M
   set C := ENNReal.ofReal (Real.log (Fintype.card M))
-  have hle (n : ℕ) : 0 < n → μ.avezEntropy ≤ C * (n : ℝ≥0∞)⁻¹ := fun hn ↦
+  have hle (n : ℕ) : 0 < n → μ.avezEntropy ≤ C / n := fun hn ↦
     (μ.avezEntropy_le_div hn).trans <| ENNReal.div_le_div_right
       (countablePartitionEntropy_le_ofReal_log_card measurable_id Finset.univ
         fun _ ↦ Finset.mem_univ _) _
-  have hlim : Tendsto (fun n : ℕ ↦ C * (n : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero
-      (Or.inr ENNReal.ofReal_ne_top)
-  exact nonpos_iff_eq_zero.1 <| ge_of_tendsto hlim <| eventually_atTop.2 ⟨1, hle⟩
+  exact nonpos_iff_eq_zero.1 <| ge_of_tendsto
+    (ENNReal.tendsto_const_div_atTop_nhds_zero_nat ENNReal.ofReal_ne_top) <|
+    eventually_atTop.2 ⟨1, hle⟩
 
 end Finite
 

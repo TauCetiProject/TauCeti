@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Prod
-public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Group.Measure
@@ -28,9 +27,7 @@ file draws the consequences that averaging arguments over such a group use.
   right translates are again left-invariant with the same mass, and hence inversion-invariant.
   These are instances.
 * Convolving `μ` with any probability measure, on either side, gives back `μ`; in particular every
-  convolution power `μ^{*n}` with `n ≥ 1` is `μ`. The uniform measure `uniformOn univ` on a group
-  is left-invariant (an instance), so on a finite group a random walk with uniform steps has the
-  uniform law at every positive time.
+  convolution power `μ^{*n}` with `n ≥ 1` is `μ`.
 * A measurable surjective homomorphism onto a measurable group carries a left-invariant
   probability measure on its source to the left-invariant probability measure on its target.
 * On a compact group there is exactly one right-invariant probability measure, so a measurable
@@ -62,8 +59,6 @@ file draws the consequences that averaging arguments over such a group use.
   `MeasureTheory.Measure.mconv_eq_left_of_isMulRightInvariant`: `ν ∗ₘ μ = μ` and `μ ∗ₘ ν = μ`.
 * `MeasureTheory.Measure.mconvolutionPower_eq_self_of_isMulLeftInvariant`: `μ^{*n} = μ` for
   `n ≠ 0`.
-* `MeasureTheory.Measure.isMulLeftInvariant_uniformOn_univ`: the uniform measure on a group is
-  left-invariant.
 * `MonoidHom.measurePreserving_of_isProbabilityMeasure`: surjective measurable homomorphisms are
   measure-preserving.
 * `MeasureTheory.Measure.map_eq_of_isMulRightInvariant`,
@@ -123,23 +118,6 @@ theorem mconvolutionPower_eq_self_of_isMulLeftInvariant (μ : Measure M) [IsProb
   rw [mconvolutionPower_succ, mconv_eq_right_of_isMulLeftInvariant]
 
 end Monoid
-
-section Group
-
-variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
-
-/-- The uniform measure `uniformOn univ` on a group is left-invariant. It is the counting measure
-scaled by the inverse of the order of the group, which is the zero measure when the group is
-infinite. -/
-@[to_additive /-- The uniform measure `uniformOn univ` on an additive group is left-invariant. It
-is the counting measure scaled by the inverse of the order of the group, which is the zero measure
-when the group is infinite. -/]
-instance isMulLeftInvariant_uniformOn_univ :
-    (ProbabilityTheory.uniformOn (Set.univ : Set G)).IsMulLeftInvariant := by
-  rw [ProbabilityTheory.uniformOn, ProbabilityTheory.cond, restrict_univ]
-  infer_instance
-
-end Group
 
 end Measure
 
