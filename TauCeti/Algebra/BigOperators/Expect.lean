@@ -20,6 +20,7 @@ the real numbers, or completeness:
 * `Finset.prod_expect` and `TauCeti.prod_expect`: a product of finite expectations equals the
   expectation of the products over choice functions (the normalized forms of Mathlib's
   `Finset.prod_sum` and `Fintype.prod_sum`).
+* `TauCeti.inv_mul_sum_eq_expect`: the normalization `n⁻¹ ∑ i` over `Fin n` is the average `𝔼 i`.
 * `TauCeti.expect_prod_type`: the expectation over `α × β` is the iterated expectation.
 * `TauCeti.expect_eq_expect_expect_funSplitAt`: the expectation over functions `α → β` is the
   iterated expectation over the restrictions to `{j // j ≠ i}` and the values at `i`.
@@ -45,6 +46,12 @@ theorem Finset.prod_expect {α : Type*} {κ : α → Type*} {N : Type*}
     Nat.cast_prod, Finset.prod_inv_distrib]
 
 namespace TauCeti
+
+/-- In a semifield of characteristic zero, the normalization `n⁻¹ ∑ i` over `Fin n` is the average
+`𝔼 i`. -/
+theorem inv_mul_sum_eq_expect {K : Type*} [Semifield K] [CharZero K] {n : ℕ} (x : Fin n → K) :
+    (n : K)⁻¹ * ∑ i, x i = 𝔼 i, x i := by
+  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, inv_mul_eq_div]
 
 /-- The expectation over a product of finite types is the iterated expectation. -/
 theorem expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]

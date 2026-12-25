@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
@@ -47,7 +48,10 @@ this holds pointwise along any map (`TauCeti.mpullback_wedgePow_apply`).
 A product map `Prod.map f g` pulls a form pulled back from either factor back through the
 corresponding component (`TauCeti.SmoothForm.mpullback_prodMap_mpullback_fst`,
 `TauCeti.SmoothForm.mpullback_prodMap_mpullback_snd`), and so the wedge of two such forms
-(`TauCeti.SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd`). On a frame whose first vectors
+(`TauCeti.SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd`). The pullback of a two-form
+along any map `f : M × M' → M''` reads its values on horizontal or vertical vectors through the
+slices of `f` (`TauCeti.SmoothForm.eval₂_mpullback_prod_left`,
+`TauCeti.SmoothForm.eval₂_mpullback_prod_right`). On a frame whose first vectors
 are tangent to the first factor and whose last vectors are tangent to the second, the wedge of a
 form pulled back from each factor is the product of their values
 (`TauCeti.SmoothForm.wedge_mpullback_fst_snd_apply_append`). Pullback along a smooth map
@@ -395,6 +399,12 @@ theorem mpullback_eq_of_forall_apply_eq (hf : ContMDiff I I' ∞ f) {φ ψ : Smo
   Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [mpullback_apply, mpullback_apply, h x])
 
+/-- The value at `x` of the pullback of a zero-form is its value at the image of `x`. -/
+theorem mpullback_apply_zero (f : M → M') (hf : ContMDiff I I' ∞ f) (φ : SmoothForm I' M' F 0)
+    (x : M) : (mpullback f hf φ).val x 0 = φ.val (f x) 0 := by
+  rw [mpullback_apply]
+  exact congrArg _ (Subsingleton.elim _ _)
+
 /-- Evaluation of the smooth pullback of a one-form on a tangent vector `v`: it is the form
 evaluated on the image of `v` under the differential. -/
 theorem mpullback_apply_one (f : M → M') (hf : ContMDiff I I' ∞ f)
@@ -561,6 +571,30 @@ theorem mpullback_mpullback (f : M → M') (g : M' → M'') (hf : ContMDiff I I'
     (hg : ContMDiff I' I'' ∞ g) (β : SmoothForm I'' M'' F k) :
     mpullback f hf (mpullback g hg β) = mpullback (g ∘ f) (hg.comp hf) β :=
   (LinearMap.congr_fun (mpullback_comp f g hf hg) β).symm
+
+/-- The pullback of a two-form along a map `f : M × M' → M''`, evaluated on two horizontal vectors
+`(v, 0)` and `(w, 0)` at `p`, is the form evaluated on the images of `v` and `w` under the
+differential of the slice `x ↦ f (x, p.2)`. -/
+theorem eval₂_mpullback_prod_left (f : M × M' → M'') (hf : ContMDiff (I.prod I') I'' ∞ f)
+    (φ : SmoothForm I'' M'' F 2) (p : M × M') (v w : TangentSpace I p.1) :
+    SmoothBundleForm.eval₂ (mpullback f hf φ) p (v, 0) (w, 0) =
+      SmoothBundleForm.eval₂ φ (f p) (mfderiv I I'' (fun x ↦ f (x, p.2)) p.1 v)
+        (mfderiv I I'' (fun x ↦ f (x, p.2)) p.1 w) := by
+  have hd (u : TangentSpace I p.1) := MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq
+    (hf.mdifferentiable (by simp) p) .rfl u
+  exact (eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd v) (hd w))
+
+/-- The pullback of a two-form along a map `f : M × M' → M''`, evaluated on two vertical vectors
+`(0, v)` and `(0, w)` at `p`, is the form evaluated on the images of `v` and `w` under the
+differential of the slice `y ↦ f (p.1, y)`. -/
+theorem eval₂_mpullback_prod_right (f : M × M' → M'') (hf : ContMDiff (I.prod I') I'' ∞ f)
+    (φ : SmoothForm I'' M'' F 2) (p : M × M') (v w : TangentSpace I' p.2) :
+    SmoothBundleForm.eval₂ (mpullback f hf φ) p (0, v) (0, w) =
+      SmoothBundleForm.eval₂ φ (f p) (mfderiv I' I'' (fun y ↦ f (p.1, y)) p.2 v)
+        (mfderiv I' I'' (fun y ↦ f (p.1, y)) p.2 w) := by
+  have hd (u : TangentSpace I' p.2) := MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
+    (f := Function.curry f) (hf.mdifferentiable (by simp) p) u
+  exact (eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd v) (hd w))
 
 variable {E''' H''' M''' : Type*} [NormedAddCommGroup E'''] [NormedSpace ℝ E''']
   [TopologicalSpace H'''] [TopologicalSpace M'''] [ChartedSpace H''' M''']

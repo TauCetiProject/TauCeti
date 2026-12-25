@@ -25,6 +25,12 @@ namespace TauCeti
 
 open Function
 
+/-- An infinite-order element has at most one integer exponent giving a prescribed value. -/
+theorem subsingleton_zpow_eq_of_not_isOfFinOrder {G : Type*} [Group G] {u : G}
+    (hu : ¬ IsOfFinOrder u) (c : G) : Subsingleton {m : ℤ // u ^ m = c} :=
+  ⟨fun i j ↦ Subtype.ext (injective_zpow_iff_not_isOfFinOrder.mpr hu
+    (i.property.trans j.property.symm))⟩
+
 /-- If `u` has infinite order, there is an exponent function `k : G → ℤ` with
 `k (x * u) = k x + 1` for every `x`. -/
 theorem exists_apply_mul_eq_add_one_of_not_isOfFinOrder {G : Type*} [Group G] {u : G}

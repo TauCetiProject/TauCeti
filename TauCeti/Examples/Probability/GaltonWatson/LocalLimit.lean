@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit
 public import TauCeti.Probability.GaltonWatson.VertexCount
-public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Topology.UnitInterval.Half
 
@@ -88,17 +88,7 @@ example : Tendsto (fun j : ℕ ↦ ((j + 1 : ℕ) : ℝ) ^ (3 / 2 : ℝ) * (cata
 
 /-! ### Binary offspring -/
 
-/-- The offspring law `½ δ₀ + ½ δ₂`. -/
-noncomputable abbrev binary : Measure ℕ := bernoulliMeasure 0 2 half
-
-theorem offspringMean_binary : binary.offspringMean = 1 := by
-  simp [bernoulliMeasure_def, ENNReal.smul_def, ENNReal.inv_mul_cancel]
-
-theorem offspringSpan_binary : binary.offspringSpan = 2 := by
-  refine Nat.dvd_antisymm (offspringSpan_dvd (by simp)) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_)
-  by_contra h
-  exact hk (by simp [show (0 : ℕ) ≠ k by rintro rfl; simp at h,
-    show (2 : ℕ) ≠ k by rintro rfl; simp at h])
+open GaltonWatsonConditionedTree (binary offspringMean_binary offspringSpan_binary)
 
 theorem variance_binary : Var[fun k : ℕ ↦ (k : ℝ); binary] = 1 := by
   rw [variance_eq_integral .of_discrete, integral_bernoulliMeasure, integral_bernoulliMeasure]
