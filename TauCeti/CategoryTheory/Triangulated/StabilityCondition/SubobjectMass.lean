@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
-import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
 
@@ -58,38 +57,12 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Limits Pretriangulated Triangulated ObjectProperty Set
+open CategoryTheory Limits Pretriangulated Triangulated Set
 
 universe w
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- A step `Eₖ` of a filtration of `E` is the first term of a triangle `Eₖ ⟶ E ⟶ B` where `B` is an
-iterated extension of the factors `Aᵢ` with `k ≤ i`. -/
-private theorem HNFiltration.extensionProduct_singleton_obj [IsTriangulated C]
-    {P : ℝ → ObjectProperty C} {E : C} (F : HNFiltration P E) (k : Fin (F.n + 1))
-    (Q : ObjectProperty C) [Q.ContainsZero] [Q.IsClosedUnderIsomorphisms] [Q.IsTriangulatedClosed₂]
-    (hQ : ∀ i : Fin F.n, k ≤ i.castSucc → Q (F.factor i)) :
-    extensionProduct (.singleton (F.obj k)) Q E := by
-  have step (i : Fin (F.n + 1)) (hi : k ≤ i) :
-      extensionProduct (.singleton (F.obj k)) Q (F.obj i) := by
-    induction i using Fin.induction with
-    | zero =>
-      obtain rfl := Fin.le_zero_iff.1 hi
-      exact le_extensionProduct_left Q _ ((singleton_iff _ _).2 rfl)
-    | succ i ih =>
-      obtain rfl | hi := hi.eq_or_lt
-      · exact le_extensionProduct_left Q _ ((singleton_iff _ _).2 rfl)
-      have hki := Fin.le_castSucc_iff.2 hi
-      -- Append the factor `Aᵢ` to the quotient by the octahedral axiom.
-      obtain ⟨g, δ, hT⟩ := F.exists_distTriang i
-      have h : extensionProduct (extensionProduct (.singleton (F.obj k)) Q) Q (F.obj i.succ) :=
-        ⟨_, _, _, _, _, hT, ih hki, hQ i hki⟩
-      rw [extensionProduct_assoc] at h
-      exact monotone_extensionProduct_right _
-        (extensionProduct_le_of_isTriangulatedClosed₂ le_rfl le_rfl) _ h
-  exact (extensionProduct _ Q).prop_of_iso F.isoTop (step _ (Fin.le_last k))
 
 variable [EssentiallySmall.{w} C]
 
@@ -97,35 +70,27 @@ namespace PreStabilityCondition
 
 variable {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v)
 
-/-- The central charge `z` of an object of the slice `P(φ)` has real part `|z| · cos (πφ)` and
-imaginary part `|z| · sin (πφ)`. -/
-private theorem re_Z_im_Z_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) :
-    (σ.Z (v (TriangulatedK0.of A))).re =
-        ‖σ.Z (v (TriangulatedK0.of A))‖ * Real.cos (Real.pi * φ) ∧
-      (σ.Z (v (TriangulatedK0.of A))).im =
-        ‖σ.Z (v (TriangulatedK0.of A))‖ * Real.sin (Real.pi * φ) :=
-  ⟨by simpa using σ.re_exp_mul_Z_of_mem (φ := 0) hA,
-    by simpa using σ.im_exp_mul_Z_of_mem (φ := 0) hA⟩
+/-- An object with phases in `[t - 1/2, t + 1/2]` has central charge `z` with
+`Re (exp (-iπt) z) ≥ 0`. -/
+private theorem re_exp_mul_Z_nonneg_of_interval {I : Set ℝ} {A : C} (hA : σ.slicing.interval I A)
+    (t : ℝ) (hI : I ⊆ Icc (t - 1 / 2) (t + 1 / 2)) :
+    0 ≤ (Complex.exp (((-(Real.pi * t) : ℝ) : ℂ) * Complex.I) *
+      σ.Z (v (TriangulatedK0.of A))).re := by
+  simpa [← div_eq_mul_inv] using
+    σ.cos_mul_mass_le_re_exp_mul_Z (η := 1 / 2) (by norm_num) (σ.slicing.interval_mono hI _ hA)
 
 /-- An object with phases in `(1/2, 1]` has central charge with nonpositive real part. -/
 private theorem re_Z_nonpos_of_interval {A : C} (hA : σ.slicing.interval (Ioc (1 / 2) 1) A) :
     (σ.Z (v (TriangulatedK0.of A))).re ≤ 0 := by
-  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hA
-  rw [F.map_map_of_eq_sum_factor, Complex.re_sum]
-  refine Finset.sum_nonpos fun i _ ↦ ?_
-  rw [(σ.re_Z_im_Z_of_mem (F.mem_factor i)).1]
-  exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) (Real.cos_nonpos_of_pi_div_two_le_of_le
-    (by nlinarith [Real.pi_pos, (hF i).1]) (by nlinarith [Real.pi_pos, (hF i).2]))
+  simpa [Complex.exp_neg] using σ.re_exp_mul_Z_nonneg_of_interval hA 1
+    fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 /-- An object with phases in `(0, 1]` has central charge with nonnegative imaginary part. -/
 private theorem im_Z_nonneg_of_interval {A : C} (hA : σ.slicing.interval (Ioc 0 1) A) :
     0 ≤ (σ.Z (v (TriangulatedK0.of A))).im := by
-  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hA
-  rw [F.map_map_of_eq_sum_factor, Complex.im_sum]
-  refine Finset.sum_nonneg fun i _ ↦ ?_
-  rw [(σ.re_Z_im_Z_of_mem (F.mem_factor i)).2]
-  exact mul_nonneg (norm_nonneg _) (Real.sin_nonneg_of_nonneg_of_le_pi
-    (by nlinarith [Real.pi_pos, (hF i).1]) (by nlinarith [Real.pi_pos, (hF i).2]))
+  simpa [Complex.exp_neg, ← div_eq_mul_inv, Complex.exp_pi_div_two_mul_I] using
+    σ.re_exp_mul_Z_nonneg_of_interval hA (1 / 2)
+      fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 /-- For the central charge `z` of an object of a slice `P(φ)` of the heart, `|z| ≤ |Re z| + Im z`,
 where `Re z ≤ 0` for `φ > 1/2` and `Re z ≥ 0` for `φ ≤ 1/2`. -/
@@ -140,9 +105,9 @@ private theorem norm_Z_le_of_mem {φ : ℝ} {A : C} (hφ : φ ∈ Ioc 0 1) (hA :
       (σ.slicing.P_le_interval (I := Ioc (1 / 2) 1) ⟨h, hφ.2⟩ _ hA))]
     linarith
   · have hre : 0 ≤ (σ.Z (v (TriangulatedK0.of A))).re := by
-      rw [(σ.re_Z_im_Z_of_mem hA).1]
-      exact mul_nonneg (norm_nonneg _) (Real.cos_nonneg_of_neg_pi_div_two_le_of_le
-        (by nlinarith [Real.pi_pos, hφ.1]) (by nlinarith [Real.pi_pos, not_lt.1 h]))
+      simpa using σ.re_exp_mul_Z_nonneg_of_interval
+        (σ.slicing.P_le_interval (mem_singleton φ) _ hA) 0
+        (by rintro _ rfl; constructor <;> linarith [hφ.1])
     simp [abs_of_nonneg hre]
 
 variable [IsTriangulated C]
@@ -219,14 +184,7 @@ theorem mass_le_re_Z_add_three_mul_mass {X Y : (σ.slicing.tStructure 0).heart.F
   have : Mono g := mono_of_mono_fac hg
   -- The quotient `A' / A` has phases in `(1/2, 1]`, as a quotient of `A'`.
   have hQ : σ.slicing.interval (Ioc (1 / 2) 1) (cokernel g).obj := by
-    by_cases hQ : IsZero (cokernel g)
-    · exact (σ.slicing.interval _).prop_of_isZero (t.heart.ι.map_isZero hQ)
-    have hQ' := mt t.heart.ι.isZero_of_isZero_obj hQ
-    have hA'₀ : ¬ IsZero A'.obj := fun h ↦
-      hQ ((t.heart.ι.isZero_of_isZero_obj h).of_epi (cokernel.π g))
-    exact (σ.slicing.interval_Ioc_iff hQ').2 ⟨((σ.slicing.interval_Ioc_iff hA'₀).1 hA').1.trans_le
-      (σ.slicing.phiMinus_le_phiMinus_of_epi (cokernel.π g) hQ),
-      by simpa using ((σ.slicing.interval_Ioc_iff hQ').1 (σ.slicing.interval_Ioc_obj _)).2⟩
+    simpa using σ.slicing.interval_Ioc_of_epi (cokernel.π g) (by simpa using hA')
   have hgZ := congrArg Complex.re (hK g)
   have hfZ := congrArg Complex.im (hK f)
   have hfQ := σ.im_Z_nonneg_of_interval (by simpa using σ.slicing.interval_Ioc_obj (cokernel f))
