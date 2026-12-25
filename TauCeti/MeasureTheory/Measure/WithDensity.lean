@@ -42,7 +42,8 @@ extended by zero off a null-measurable set weights the restriction to that set
 (`MeasureTheory.withDensity_indicator₀`).
 A measure restricted to a measurable set and then weighted still lives on that set.
 
-The topological support of a weighted measure is also computed: an almost-everywhere nonzero
+The topological support of a weighted measure is also computed: it is the support of the reference
+measure restricted to the set where the density does not vanish, an almost-everywhere nonzero
 density preserves it, and, when the reference measure is positive on nonempty open sets, a density
 positive on an open set and zero off its closure gives that closure as support. A measure is
 absolutely continuous with respect to itself weighted by an almost-everywhere positive density, and
@@ -80,6 +81,8 @@ requiring the reference measure itself to be sigma-finite.
   constant Jacobian factor.
 * `MeasureTheory.Measure.rnDeriv_map_affine`: the Radon–Nikodym derivative of an affine image is
   obtained by the same substitution and Jacobian factor.
+* `MeasureTheory.Measure.support_withDensity`: a measure with a density has the support of the
+  reference measure restricted to the set where the density does not vanish.
 * `MeasureTheory.Measure.support_withDensity_eq`: weighting a measure by an almost-everywhere
   nonzero density preserves its topological support.
 * `MeasureTheory.Measure.support_withDensity_eq_closure_of_subset`: for a measure positive on
@@ -273,6 +276,16 @@ theorem support_withDensity_eq {X : Type*} [TopologicalSpace X] [MeasurableSpace
     (μ.withDensity f).support = μ.support :=
   Set.Subset.antisymm (withDensity_absolutelyContinuous μ f).support_mono
     (withDensity_absolutelyContinuous' hf hf_ne_zero).support_mono
+
+/-- The topological support of a measure with a density is the support of the restriction of the
+reference measure to the set where the density does not vanish. -/
+theorem support_withDensity {X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
+    {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    (μ.withDensity f).support = (μ.restrict {x | f x ≠ 0}).support := by
+  have h : ae (μ.withDensity f) = ae (μ.restrict {x | f x ≠ 0}) :=
+    Filter.ext fun s ↦ ae_withDensity_iff_ae_restrict' (p := (· ∈ s)) hf
+  exact (ae_le_iff_absolutelyContinuous.1 h.le).support_mono.antisymm
+    (ae_le_iff_absolutelyContinuous.1 h.ge).support_mono
 
 /-- If a measurable density is positive on an open set and zero off its closure, then its weighted
 measure has topological support equal to that closure, provided the reference measure is positive
