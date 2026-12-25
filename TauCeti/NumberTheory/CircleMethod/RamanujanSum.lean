@@ -39,13 +39,15 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
   the additive character `ZMod.toCircle`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
+* `TauCeti.ramanujanSum_of_squarefree`, `TauCeti.norm_ramanujanSum_of_squarefree`: for squarefree
+  `q` and `d = gcd(n, q)`, the sum is `μ(q/d) φ(d)` and its absolute value is `φ(d)`.
 * `TauCeti.ramanujanSum_prime_pow_succ`, `TauCeti.ramanujanSum_prime`,
   `TauCeti.ramanujanSum_prime_pow_eq_zero`: the values at prime powers; `c_p(n)` is `p - 1` or
   `-1` according as `p ∣ n`, and `c_{p^k}(n) = 0` for `k ≥ 2` and `p ∤ n`.
 * `TauCeti.norm_ramanujanSum_le`, `TauCeti.norm_ramanujanSum_le_totient`: `|c_q(n)| ≤ gcd(n, q)`
   and `|c_q(n)| ≤ φ(q)`.
 
-The sum is over `Finset.range q`, so `c_0(n) = 0`; every statement holds for all `q : ℕ`.
+The sum is over `Finset.range q`, so `c_0(n) = 0`. Both norm bounds include this case.
 
 ## References
 
@@ -254,6 +256,42 @@ theorem ramanujanSum_one_right (q : ℕ) : ramanujanSum q 1 = μ q :=
 theorem ramanujanSum_one_left (n : ℤ) : ramanujanSum 1 n = 1 := by
   simp [ramanujanSum_of_gcd_eq_one (Int.gcd_one_right n)]
 
+/-! ### Squarefree moduli
+
+For squarefree `q`, the two factors `gcd(n, q)` and `q / gcd(n, q)` separate the primes
+dividing `n` from those coprime to it. This is the case relevant to a series weighted
+by `μ(q)`, since every other modulus has zero weight. The formula includes `q = 1`
+and allows negative arguments and zero.
+-/
+
+/-- For a squarefree modulus `q`, the part of `q` dividing `n` contributes its totient and
+the coprime part contributes its Möbius value. -/
+theorem ramanujanSum_of_squarefree {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ramanujanSum q n = (μ (q / Int.gcd n q) : ℂ) * (Int.gcd n q).totient := by
+  have hd : Int.gcd n q ∣ q := Int.natCast_dvd_natCast.mp (Int.gcd_dvd_right n q)
+  have hc : (q / Int.gcd n q).Coprime n.natAbs := by
+    rw [Int.gcd_def, Int.natAbs_natCast, Nat.gcd_comm]
+    exact Nat.coprime_div_gcd_of_squarefree hq
+  have hg : Int.gcd n (q / Int.gcd n q : ℕ) = 1 := by
+    rw [Int.gcd_def, Int.natAbs_natCast]
+    exact hc.symm.gcd_eq_one
+  have hcop := hc.of_dvd_right (Int.gcd_dvd_natAbs_left n q)
+  calc
+    ramanujanSum q n = ramanujanSum ((q / Int.gcd n q) * Int.gcd n q) n :=
+      congrArg (ramanujanSum · n) (Nat.div_mul_cancel hd).symm
+    _ = _ := by
+      rw [ramanujanSum_mul hcop, ramanujanSum_of_gcd_eq_one hg,
+        ramanujanSum_congr (Int.modEq_zero_iff_dvd.mpr (Int.gcd_dvd_left n q)),
+        ramanujanSum_zero_right]
+
+/-- For squarefree `q`, the absolute value of `c_q(n)` is exactly `φ(gcd(n, q))`. -/
+theorem norm_ramanujanSum_of_squarefree {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ‖ramanujanSum q n‖ = (Int.gcd n q).totient := by
+  have hs := hq.squarefree_of_dvd (Nat.div_dvd_of_dvd (Nat.gcd_dvd_right n.natAbs q))
+  rw [ramanujanSum_of_squarefree hq, norm_mul, Complex.norm_natCast, Complex.norm_intCast]
+  simp only [Int.gcd_def, Int.natAbs_natCast, ← Int.cast_abs,
+    ArithmeticFunction.abs_moebius_eq_one_of_squarefree hs, Int.cast_one, one_mul]
+
 /-! ### Prime powers -/
 
 /-- `c_{p^{k+1}}(n) = p^{k+1} · 1_{p^{k+1} ∣ n} - p^k · 1_{p^k ∣ n}`. -/
@@ -343,6 +381,21 @@ example : ramanujanSum 2 1 = -1 := by
 example : ramanujanSum 6 0 = 2 := by
   rw [ramanujanSum_zero_right, show Nat.totient 6 = 2 by decide]
   norm_num
+
+-- For squarefree q the exact norm gives the first step in the chain of totient bounds.
+example {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ‖ramanujanSum q n‖ = (Int.gcd n q).totient ∧ (Int.gcd n q).totient ≤ q.totient := by
+  have h := norm_ramanujanSum_of_squarefree hq n
+  refine ⟨h, ?_⟩
+  exact_mod_cast h.ge.trans (norm_ramanujanSum_le_totient q n)
+
+-- At modulus 6 the factor at 2 contributes -1 and the factor at 3 contributes 2.
+example : ramanujanSum 6 3 = -2 := by
+  have h6 : Squarefree 6 := (Nat.squarefree_mul_iff (m := 2) (n := 3)).mpr
+    ⟨by decide, Nat.prime_two.squarefree, Nat.prime_three.squarefree⟩
+  rw [ramanujanSum_of_squarefree h6]
+  norm_num [Int.gcd_def, Nat.totient_prime Nat.prime_three,
+    ArithmeticFunction.moebius_apply_prime Nat.prime_two]
 
 example : ramanujanSum 4 2 = -2 := by
   rw [show (4 : ℕ) = 2 ^ (1 + 1) by norm_num, ramanujanSum_prime_pow_succ Nat.prime_two]
