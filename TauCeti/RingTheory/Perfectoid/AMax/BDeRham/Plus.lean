@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 
@@ -43,6 +45,7 @@ of `B⁺_max` is divisible by `ξ ^ n` if and only if its image in `B_dR⁺` is.
   `TauCeti.Perfectoid.BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff`,
   `TauCeti.Perfectoid.BMaxPlus.eq_toBDeRhamPlus`: injectivity, divisibility by powers of `ξ`, and
   uniqueness.
+* `TauCeti.Perfectoid.BMaxPlus.isRegular_toBDeRhamPlus_xi`: `ξ` is regular in `B_dR⁺`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus`: every element of `B_dR⁺` is
   congruent modulo `ξ ^ n` to the image of an element of `B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.isDomain`: `B⁺_max` is an integral domain if `B_dR⁺` is.
@@ -225,6 +228,16 @@ theorem toBDeRhamPlus_injective : Function.Injective (toBDeRhamPlus p hξ hker) 
     exact dvd_zero _
 
 include hξ hker in
+/-- If `ξ = xi p ε` is regular modulo `p` and generates the kernel of `θ`, then the image of `ξ` in
+`B_dR⁺` is a regular element. -/
+theorem isRegular_toBDeRhamPlus_xi : IsRegular (TauCeti.toBDeRhamPlus A p (xi p ε)) := by
+  have h := (isRegular_iff_mem_nonZeroDivisors.mpr
+    (algebraMap_xi_mem_nonZeroDivisors p ε hξ)).adicCompletion
+  rw [← toBDeRhamPlus_algebraMap p hξ hker,
+    ← TauCeti.isRegular_map_iff (bDeRhamPlusEquiv p hξ hker), bDeRhamPlusEquiv_toBDeRhamPlus]
+  exact h
+
+include hξ hker in
 /-- Let `ξ = xi p ε` be regular modulo `p` and generate the kernel of `θ`. If `B_dR⁺` is a domain,
 then so is `B⁺_max`. -/
 theorem isDomain [IsDomain (BDeRhamPlus A p)] : IsDomain (BMaxPlus p ε) :=
@@ -245,18 +258,11 @@ theorem exists_xi_pow_dvd_sub_toBDeRhamPlus (n : ℕ) (b : BDeRhamPlus A p) :
     ker_fontaineThetaBDeRhamPlus_pow_eq_map A p hfg]
   exact hx
 
-include hker in
-/-- `B_dR⁺` is separated for the kernel of `θ`. -/
-private theorem isHausdorff_bDeRhamPlus :
-    IsHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus A p)) (BDeRhamPlus A p) :=
-  (isAdicComplete_bDeRhamPlus_of_fg A p
-    (fg_ker_fontaineThetaInvertP A p (hker ▸ Submodule.fg_span_singleton _))).toIsHausdorff
-
 /-- The map `B⁺_max → B_dR⁺` is the only ring homomorphism extending `W(A♭) → B_dR⁺`. -/
 theorem eq_toBDeRhamPlus {g : BMaxPlus p ε →+* BDeRhamPlus A p}
     (hg : ∀ a, g (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
       TauCeti.toBDeRhamPlus A p a) : g = toBDeRhamPlus p hξ hker := by
-  have := isHausdorff_bDeRhamPlus p hker
+  have := TauCeti.isHausdorff_bDeRhamPlus A p hker
   exact ringHom_ext_of_isHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus A p))
     (by simp [hg, PreTilt.fontaineTheta_xi_eq_zero_of_ker hker]) fun a ↦ by
       rw [hg, toBDeRhamPlus_algebraMap]
@@ -281,7 +287,7 @@ theorem bDeRhamPlusMap_toBDeRhamPlus {A' : Type*} [CommRing A'] [Fact ¬IsUnit (
       span {(p : WittVector p (PreTilt A' p)), xi p ε'}) (y : BMaxPlus p ε) :
     bDeRhamPlusMap p σ (toBDeRhamPlus p hξ hker y) =
       toBDeRhamPlus p hξ' hker' (map (WittVector.map (PreTilt.map p σ)) hσ y) := by
-  have := isHausdorff_bDeRhamPlus p hker'
+  have := TauCeti.isHausdorff_bDeRhamPlus A' p hker'
   exact RingHom.congr_fun (ringHom_ext_of_isHausdorff
     (RingHom.ker (fontaineThetaBDeRhamPlus A' p))
     (g₁ := (bDeRhamPlusMap p σ).comp (toBDeRhamPlus p hξ hker))
