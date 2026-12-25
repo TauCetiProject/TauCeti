@@ -207,6 +207,13 @@ theorem realAddVal_eq_ratCast_iff {x : puiseuxField K} {q : ℚ} :
   rw [realAddVal_apply, ← WithTop.map_coe ((↑) : ℚ → ℝ) q]
   exact (WithTop.map_injective Rat.cast_injective).eq_iff
 
+/-- The real valuation of `x` is at least the rational number `q` exactly when the order of `x` is
+at least `q`. -/
+theorem ratCast_le_realAddVal_iff {x : puiseuxField K} {q : ℚ} :
+    ((q : ℝ) : WithTop ℝ) ≤ realAddVal K x ↔ (q : WithTop ℚ) ≤ addVal K x := by
+  rw [realAddVal_apply, ← WithTop.map_coe ((↑) : ℚ → ℝ) q]
+  exact WithTop.map_le_map_iff _ Rat.cast_le
+
 /-- `WithTop.untop₀` of the real valuation is the real cast of `WithTop.untop₀` of the order, for
 every Puiseux series including zero. -/
 @[simp]
