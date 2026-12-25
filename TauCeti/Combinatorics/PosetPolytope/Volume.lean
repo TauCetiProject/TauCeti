@@ -9,11 +9,11 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Combinatorics.PosetPolytope.Transfer
 import Mathlib.Data.Fintype.Perm
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -39,13 +39,13 @@ volume is the number `e(P)` of linear extensions divided by `(card P)!`
 (`TauCeti.volume_Icc_inter_setOf_monotone`).
 
 On the sorting cell of any listing `e` of a finite partial order, Stanley's transfer map
-(`TauCeti.transfer`) agrees with a linear map of determinant one: at each `x` it subtracts the value
-at the last element below `x` in the listing `e`
-(`TauCeti.exists_det_eq_one_eqOn_transfer_sortingCell`). So transfer is piecewise linear and
-unimodular on the cells covering the unit cube, in particular on those covering the order
-polytope. Since transfer is injective and maps the order
-polytope onto the chain polytope, the images of the cells overlap only in null sets and the chain
-polytope has the same volume as the order polytope (`TauCeti.volume_chainPolytope`).
+(`TauCeti.transfer`) agrees with a linear map of determinant one
+(`TauCeti.exists_det_eq_one_eqOn_transfer_sortingCell`); the proof uses the map that subtracts, at
+each `x`, the value at the last element below `x` in the listing `e`. So transfer is piecewise
+linear and unimodular on the cells covering the unit cube, in particular on those covering the
+order polytope. Since transfer is injective and maps the order polytope onto the chain polytope,
+the images of the cells overlap only in null sets and the chain polytope has the same volume as
+the order polytope (`TauCeti.volume_chainPolytope`).
 
 ## References
 
@@ -167,12 +167,13 @@ theorem volume_sortingCell [Fintype ι] (e : ι ≃ Fin n) :
 
 /-- **Transfer is linear and unimodular on a sorting cell.** On the sorting cell of any listing
 `e` of a finite partial order `P`, Stanley's transfer map agrees with a linear map of determinant
-one. At each `x` this map subtracts the value at the last element below `x` in the listing `e`, and
-nothing at a minimal element; its matrix is unitriangular in the order of any linear extension of
-`P`. -/
+one. -/
 theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [PartialOrder P] (e : P ≃ Fin n) :
     ∃ L : (P → ℝ) →ₗ[ℝ] P → ℝ, LinearMap.det L = 1 ∧ EqOn transfer L (sortingCell e) := by
   classical
+  -- The map subtracts, at each `x`, the value at the last element below `x` in the listing `e`,
+  -- and nothing at a minimal element; its matrix is unitriangular in the order of any linear
+  -- extension of `P`.
   let : Fintype P := .ofEquiv _ e.symm
   -- A linear extension `e₀` of `P`, in whose order the matrix will be triangular.
   obtain ⟨e₀, he₀, -⟩ :=
@@ -191,16 +192,12 @@ theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [PartialOrder P]
   choose q hq hq_none using hq
   let N : Matrix P P ℝ := .of fun x y ↦ if q x = some y then 1 else 0
   refine ⟨(1 - N).mulVecLin, ?_, fun f hf ↦ funext fun x ↦ ?_⟩
-  · -- Listed in the order of `e₀`, the matrix `1 - N` is unitriangular.
-    rw [Matrix.det_mulVecLin, ← Matrix.det_reindex_self e₀,
-      Matrix.det_of_isLowerTriangular _ fun i j hij ↦ ?_]
-    · refine Finset.prod_eq_one fun i _ ↦ ?_
-      have : q (e₀.symm i) ≠ some (e₀.symm i) := fun h ↦ (hq _ _ h).1.false
-      simp [N, Matrix.sub_apply, this]
-    · have hji : j ≠ i := (OrderDual.toDual_lt_toDual.1 hij).ne'
-      have : q (e₀.symm i) ≠ some (e₀.symm j) := fun h ↦
-        (hse (hq _ _ h).1).not_gt (by simpa using hij)
-      simp [N, Matrix.sub_apply, e₀.symm.injective.ne hji.symm, this]
+  · -- Listed in the order of `e₀`, the matrix `1 - N` is lower unitriangular.
+    rw [Matrix.det_mulVecLin]
+    refine (Matrix.blockUnitriangular_iff_forall_le (b := OrderDual.toDual ∘ e₀)).2
+      (fun i j hij ↦ ?_) |>.det_eq_one
+    have : q i ≠ some j := fun h ↦ (hse (hq _ _ h).1).not_ge (by simpa using hij)
+    simp [N, Matrix.sub_apply, this]
   · rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, transfer_apply,
       Matrix.mulVec, dotProduct]
     congr 1
