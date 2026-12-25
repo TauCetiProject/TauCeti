@@ -223,7 +223,7 @@ theorem map_val_comap_val_treeWords (M : ℕ) :
     Language.map (Fin.val : Fin M → ℕ) (Language.comap Fin.val treeWords) =
       {w | w ∈ treeWords ∧ ∀ a ∈ w, a < M} := by
   rw [Language.map_comap, Fin.range_val]
-  rfl
+  exact Set.ext fun _ ↦ Iff.rfl
 
 /-- A word `w` has a rotation by some `i < |w|` that is a product of tree words exactly when its
 height is negative. The bound on `i` excludes the empty word, which is a product of tree words of

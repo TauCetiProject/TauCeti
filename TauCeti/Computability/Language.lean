@@ -98,6 +98,7 @@ theorem map_le_iff_le_comap {f : α → β} {l : Language α} {m : Language β} 
 in the range of `f`. -/
 theorem map_comap (f : α → β) (l : Language β) :
     map f (comap f l) = l ⊓ {w | ∀ a ∈ w, a ∈ Set.range f} :=
-  Set.image_preimage_eq_inter_range.trans (by rw [Set.range_list_map])
+  (Set.image_preimage_eq_inter_range.trans (by rw [Set.range_list_map])).trans <|
+    Set.ext fun _ ↦ Iff.rfl
 
 end Language
