@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 
 /-!
@@ -22,8 +24,14 @@ be an element of `D`. A vector `m` of a comodule `V` with coaction `ρ` is semi-
 * `LinearMap.semiInvariants`: the submodule of the semi-invariant vectors.
 * `LinearMap.semiInvariants_id` and `LinearMap.semiInvariants_corestrict`: the comparisons with
   group-like weight spaces before and after corestriction.
+* `LinearMap.semiInvariants_corestrict_eq_comp`: the semi-invariants of a corestricted comodule.
+* `LinearMap.semiInvariants_one_eq_fixedSubcomodule`: along a coalgebra morphism, the
+  semi-invariants of weight one are the fixed vectors of the corestricted comodule.
+* `Module.Basis.equivFun_symm_mem_semiInvariants_iff`: semi-invariance in terms of the coefficient
+  matrix of a basis.
 * `TauCeti.Comodule.Hom.map_mem_semiInvariants`: morphisms of comodules preserve semi-invariant
-  vectors.
+  vectors, and `TauCeti.Comodule.Hom.map_mem_semiInvariants_iff`: they reflect them if they
+  stay injective after the tensor product with `D`.
 -/
 
 public section
@@ -73,6 +81,48 @@ theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : Grou
   rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
     Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
 
+/-- The semi-invariant vectors of a comodule corestricted along `φ` are the semi-invariant vectors
+along the composite with `φ`. -/
+theorem semiInvariants_corestrict_eq_comp {E : Type*} [AddCommMonoid E] [Module R E]
+    [Coalgebra R D] (φ : C →ₗc[R] D) (h : D →ₗ[R] E) (e : E) (V : Type*) [AddCommMonoid V]
+    [Module R V] [Comodule R C V] :
+    letI : Comodule R D V := Comodule.Corestrict φ
+    h.semiInvariants e V = (h ∘ₗ φ.toLinearMap).semiInvariants e V := by
+  let _ : Comodule R D V := Comodule.Corestrict φ
+  ext m
+  rw [mem_semiInvariants, mem_semiInvariants, Comodule.corestrict_coact,
+    Comodule.corestrictCoact_eq_lTensor, LinearMap.lTensor_comp, LinearMap.comp_apply,
+    LinearMap.comp_apply]
+
+/-- For a morphism of coalgebras `f`, the vectors which are semi-invariant along `f` of weight one
+are the fixed vectors of the corestricted comodule. -/
+theorem semiInvariants_one_eq_fixedSubcomodule [Coalgebra R D] [One D] (f : C →ₗc[R] D)
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V] :
+    letI : Comodule R D V := Comodule.Corestrict f
+    f.toLinearMap.semiInvariants 1 V = (fixedSubcomodule R D V).toSubmodule := by
+  let _ : Comodule R D V := Comodule.Corestrict f
+  ext m
+  rw [mem_semiInvariants, Subcomodule.mem_toSubmodule, mem_fixedSubcomodule,
+    Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+
+/-- In coordinates, a vector is semi-invariant of weight `g` along `f` exactly when the image under
+`f` of the coefficient matrix takes its coordinate vector `x` to `x • g`. -/
+theorem _root_.Module.Basis.equivFun_symm_mem_semiInvariants_iff {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι R V) (x : ι → R) :
+    b.equivFun.symm x ∈ f.semiInvariants g V ↔
+      ∀ i, ∑ j, x j • f (coefficientMatrix (C := C) b i j) = x i • g := by
+  classical
+  have h (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
+      (f.lTensor V (coact (R := R) (C := C) (b.equivFun.symm x))) i =
+        ∑ j, x j • f (coefficientMatrix (C := C) b i j) := by
+    simp [Module.Basis.equivFun_symm_apply, coact_basis_eq_sum_coefficientMatrix,
+      Finsupp.single_apply]
+  rw [mem_semiInvariants, ← (TensorProduct.equivFinsuppOfBasisLeft b).injective.eq_iff,
+    DFunLike.ext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [h, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, ← b.equivFun_apply,
+    LinearEquiv.apply_symm_apply]
+
 end LinearMap
 
 namespace TauCeti.Comodule.Hom
@@ -86,5 +136,15 @@ theorem map_mem_semiInvariants (i : Hom R C V W) {m : V} (hm : m ∈ f.semiInvar
     i m ∈ f.semiInvariants g W :=
   LinearMap.mem_semiInvariants.mpr
     (i.lTensor_coact_apply_eq_tmul (LinearMap.mem_semiInvariants.mp hm))
+
+/-- A morphism of comodules `i` reflects semi-invariant vectors of weight in `D` if it stays
+injective after the tensor product with `D`, for example if it has a linear retraction. -/
+theorem map_mem_semiInvariants_iff (i : Hom R C V W)
+    (hi : Function.Injective (i.toLinearMap.rTensor D)) {m : V} :
+    i m ∈ f.semiInvariants g W ↔ m ∈ f.semiInvariants g V := by
+  refine ⟨fun hm ↦ LinearMap.mem_semiInvariants.mpr (hi ?_), i.map_mem_semiInvariants⟩
+  have h := LinearMap.mem_semiInvariants.mp hm
+  rwa [← i.map_coact_apply, ← LinearMap.rTensor_def, ← LinearMap.comp_apply (f.lTensor W),
+    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply] at h
 
 end TauCeti.Comodule.Hom

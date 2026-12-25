@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
@@ -41,6 +42,8 @@ structural fact relating that subalgebra to the tensor product of representation
   product `c_{φ, m} · c_{ψ, n}`.
 * `Module.Basis.tensor_coact_basis_tmul_basis`: the diagonal coaction of a tensor product of
   basis vectors, in terms of the two coefficient matrices.
+* `TauCeti.Comodule.coefficientMatrix_tensorProduct`: the coefficient matrix of a tensor product is
+  the Kronecker product of the coefficient matrices.
 * `TauCeti.Comodule.matrixCoefficientSet_mul_subset`: a product of a coefficient of `M` and a
   coefficient of `N` is a coefficient of `M ⊗[R] N`.
 * `TauCeti.Comodule.matrixCoefficientSubmodule_mul_le`: the coefficient submodules multiply
@@ -59,7 +62,7 @@ comodules; see Sweedler, *Hopf Algebras*, Chapter 2. It builds on the tensor-pro
 
 public section
 
-open scoped TensorProduct Pointwise
+open scoped TensorProduct Pointwise Kronecker
 open TensorProduct
 
 namespace TauCeti
@@ -107,6 +110,20 @@ theorem matrixCoefficient_tensor (φ : M →ₗ[R] R) (ψ : N →ₗ[R] R) (m : 
     (TensorProduct.dualDistrib R M N (φ ⊗ₜ[R] ψ)) (m ⊗ₜ[R] n)
   rw [matrixCoefficient_externalTensor] at h
   simpa using h
+
+/-- The coefficient matrix of a tensor product of comodules, in the tensor product of two bases, is
+the Kronecker product of the two coefficient matrices. -/
+@[simp]
+theorem coefficientMatrix_tensorProduct {ι κ : Type*} (b : Module.Basis ι R M)
+    (b' : Module.Basis κ R N) :
+    coefficientMatrix (C := C) (b.tensorProduct b') =
+      coefficientMatrix (C := C) b ⊗ₖ coefficientMatrix (C := C) b' := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  have h : (b.tensorProduct b').coord (i, j) =
+      TensorProduct.dualDistrib R M N (b.coord i ⊗ₜ[R] b'.coord j) :=
+    TensorProduct.ext' fun m n ↦ by simp [Module.Basis.tensorProduct_repr_tmul_apply, mul_comm]
+  rw [Matrix.kroneckerMap_apply, coefficientMatrix_apply, coefficientMatrix_apply,
+    coefficientMatrix_apply, h, Module.Basis.tensorProduct_apply, matrixCoefficient_tensor]
 
 /-- The product of a matrix coefficient of `M` and a matrix coefficient of `N` is a matrix
 coefficient of the tensor product `M ⊗[R] N`, realized on the product functional and the
