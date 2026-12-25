@@ -21,7 +21,7 @@ agrees with the sampled function at each node for positive `N`. Its continuous F
 coefficients are the weighted discrete coefficients on the band and vanish outside it.
 For a positive grid size and a continuous input with summable Fourier coefficients, each
 discrete coefficient is the sum of the continuous coefficients over one residue class
-modulo `2N`. The discrete coefficients themselves are periodic modulo `2N`.
+modulo `2N`.
 
 The interpolant `TauCeti.trigInterp` of
 `TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Band` uses instead the half-open band
