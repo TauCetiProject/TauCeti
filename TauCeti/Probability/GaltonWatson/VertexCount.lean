@@ -11,7 +11,7 @@ public import TauCeti.Probability.GaltonWatson.Tree
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Probability.Distributions.Geometric
 import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.GaltonWatson.Forest
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
@@ -121,13 +121,8 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
     (hn : 1 ≤ n) :
     (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
       ν.convolutionPower n {n - 1} := by
-  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi,
-    ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-    map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton _)]
-  congr 1
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-  omega
+  rw [← bgwForestLaw_one_preimage]
+  simpa using natCast_mul_bgwForestLaw_sum_vertexCount ν hn
 
 /-- **Kemperman's formula**, for real-valued probabilities: for `n ≥ 1`, `n P(|T| = n)` is the
 probability that `n` independent offspring numbers add up to `n - 1`. -/
