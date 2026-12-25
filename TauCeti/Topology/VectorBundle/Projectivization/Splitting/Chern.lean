@@ -113,10 +113,7 @@ theorem IsOrthogonalLineSplitting.totalChernClass_eq_prod {n : ℕ}
       ∏ i, (1 + DirectSum.of _ 1 ((hL.hasLocalSubbundleFrames i).totalChernClass 1)) := by
   obtain hB | hB := isEmpty_or_nonempty B
   · have : IsEmpty (TopCat.of B) := hB
-    have (i : ℕ) : Subsingleton ((TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) :=
-      ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty _ _ _ _ _)
-    exact DFinsupp.ext fun i ↦ Subsingleton.elim _ _
+    exact Subsingleton.elim _ _
   induction n generalizing F E V with
   | zero => simpa using totalChernClass_eq_one_of_finrank_eq_zero hL.eq_finrank.symm
   | succ n ih =>

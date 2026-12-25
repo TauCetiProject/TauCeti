@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Total
 public import TauCeti.Topology.VectorBundle.Subbundle.Map
 public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
-import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # The Stiefel–Whitney class of a subbundle
@@ -167,23 +166,8 @@ theorem totalStiefelWhitneyClass_eq_mul_orthogonal (hW : HasLocalSubbundleFrames
   have : Fact (finrank ℝ V = finrank ℝ ((Fin n → ℝ) × (Fin m → ℝ))) :=
     ⟨by simp [(Fact.out : finrank ℝ V = finrank ℝ F), m, hn]⟩
   -- The bundle `E` is isomorphic to the direct sum by `(v, w) ↦ v + w`.
-  let D := HermitianSum ℝ (fun x ↦ W x) fun x ↦ (W x)ᗮ
-  have (x : B) : FiniteDimensional ℝ (D x) :=
-    VectorBundle.finiteDimensional ℝ ((Fin n → ℝ) × (Fin m → ℝ)) D x
-  let Φ (x : B) : D x ≃L[ℝ] E x := ((HermitianSum.toProd x).trans
-    ((W x).prodEquivOfIsCompl _ (W x).isCompl_orthogonal)).toContinuousLinearEquiv
-  have hdiag := (FiberBundle.Prod.isInducing_diag (Fin n → ℝ) (fun x ↦ W x) (Fin m → ℝ)
-    fun x ↦ (W x)ᗮ).continuous
-  -- `HermitianSum.toProd` is the identity of a fibre, so the components of `v.snd` are its
-  -- components as a pair.
-  have hΦ' (v : TotalSpace ((Fin n → ℝ) × (Fin m → ℝ)) D) :
-      Φ v.proj v.snd = (v.snd.1 : E v.proj) + v.snd.2 :=
-    (W v.proj).coe_prodEquivOfIsCompl' _ (W v.proj).isCompl_orthogonal _
-  have hΦ : Continuous fun v : TotalSpace ((Fin n → ℝ) × (Fin m → ℝ)) D ↦
-      TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
-    simp only [hΦ']
-    exact (hemb.continuous.comp (continuous_fst.comp hdiag)).add_totalSpace ℝ
-      (hemb'.continuous.comp (continuous_snd.comp hdiag))
+  obtain ⟨Φ, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl
+    (fun x ↦ (W x).isCompl_orthogonal) hemb.continuous hemb'.continuous
   rw [← totalStiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ]
   exact totalStiefelWhitneyClass_hermitianSum
 

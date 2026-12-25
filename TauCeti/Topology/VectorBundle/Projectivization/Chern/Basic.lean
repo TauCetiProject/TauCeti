@@ -227,10 +227,7 @@ theorem chernRelation_projHom_complexLineClass :
   rcases Nat.eq_zero_or_pos (finrank ℂ F) with hF | hF
   · have : IsEmpty (TopCat.of (TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V))) :=
       isEmpty_totalSpace_of_finrank_eq_zero hF
-    have (i : ℕ) : Subsingleton (evenH(TopCat.of (TotalSpace (ℙ ℂ V)
-        (ProjectiveBundle ℂ F E V))) i) :=
-      ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty _ _ _ _ _)
-    exact DFinsupp.ext fun i ↦ Subsingleton.elim _ _
+    exact Subsingleton.elim _ _
   obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF.ne'
   rw [chernRelation_def, hN, sum_range_eq_zero_iff _ _ _
     (by rw [chernClass_zero]; exact (TopCat.of B).one_evenSingularCohomology.symm)]
