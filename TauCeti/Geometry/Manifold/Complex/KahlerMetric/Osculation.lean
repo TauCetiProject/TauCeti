@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
 public import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm
-import TauCeti.Analysis.Complex.HermitianOsculation
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.AlgebraTower
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Complex.HermitianOsculation
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
@@ -303,8 +304,7 @@ theorem mextDeriv_fundamentalForm_apply_mfderiv (he : e ∈ IsManifold.maximalAt
       ((hsm.of_le (by simp)).mpullback_form hψℝ (by simp)).contMDiffWithinAt).contDiffAt univ_mem
         |>.differentiableAt one_ne_zero
   have hd := g.hasFDerivAt_coordinateForm_apply (g.differentiableAt_coordinateForm_symm he hw)
-  have hφv (u v : E) : HasFDerivAt (𝕜 := ℝ) (fun y ↦ φ y ![u, v])
-      ((A.flip (Complex.I • u)).flip v) w := by
+  have hφA (t u v : E) : fderiv ℝ φ w t ![u, v] = A t (Complex.I • u) v := by
     have heq : (fun y ↦ φ y ![u, v]) =ᶠ[𝓝 w]
         fun y ↦ g.coordinateForm e.symm y (Complex.I • u) v := by
       filter_upwards [e.open_target.mem_nhds hw] with y hy
@@ -314,28 +314,18 @@ theorem mextDeriv_fundamentalForm_apply_mfderiv (he : e ∈ IsManifold.maximalAt
       refine (mpullback_apply_pair e.symm _ y u v).trans ?_
       refine (g.fundamentalForm_apply_eq_inner_I_smul hg _ _).trans ?_
       exact congrArg (fun a ↦ g.inner (e.symm y) a _) hs.symm
-    exact (hd (Complex.I • u) v).congr_of_eventuallyEq heq
+    rw [← fderiv_continuousAlternatingMap_apply_const_apply hφ,
+      ((hd (Complex.I • u) v).congr_of_eventuallyEq heq).fderiv]
+    rfl
   have h := DFunLike.congr_fun
     (mpullback_mextDeriv_at (hψℝ.of_le (by simp)) (hsm.of_le (by simp))) (![x, y, z] : Fin 3 → E)
   refine ((mpullback_apply e.symm _ w (![x, y, z] : Fin 3 → E)).symm.trans h).trans ?_
   refine (DFunLike.congr_fun (mextDeriv_eq_extDeriv φ w) (![x, y, z] : Fin 3 → E)).trans ?_
-  have h₀ : Fin.removeNth 0 (![x, y, z] : Fin 3 → E) = ![y, z] := by
-    ext i; fin_cases i <;> rfl
-  have h₁ : Fin.removeNth 1 (![x, y, z] : Fin 3 → E) = ![x, z] := by
-    ext i; fin_cases i <;> rfl
-  have h₂ : Fin.removeNth 2 (![x, y, z] : Fin 3 → E) = ![x, y] := by
-    ext i; fin_cases i <;> rfl
-  refine (extDeriv_apply hφ (![x, y, z] : Fin 3 → E)).trans ?_
-  rw [Fin.sum_univ_three, h₀, h₁, h₂, (hφv y z).fderiv, (hφv x z).fderiv, (hφv x y).fderiv]
+  refine (extDeriv_apply_triple w x y z).trans ?_
+  rw [hφA, hφA, hφA]
   have ha := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • z) x).1
   have hb := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • x) z).2
   rw [smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, neg_apply] at hb
-  have hsum (a b c : ℝ) : (-1 : ℤ) ^ ((0 : Fin 3) : ℕ) • a + (-1 : ℤ) ^ ((1 : Fin 3) : ℕ) • b +
-      (-1 : ℤ) ^ ((2 : Fin 3) : ℕ) • c = a - b + c := by
-    simp [sub_eq_add_neg]
-  refine (hsum _ _ _).trans ?_
-  -- The derivatives in `hφv` are `A` with its last two arguments fixed.
-  change A x (Complex.I • y) z - A y (Complex.I • x) z + A z (Complex.I • x) y = _
   linarith
 
 /-- **`dω = 0` at a point, in a holomorphic chart.** Let `A` be the first derivative at `w` of the
@@ -405,9 +395,6 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
         e.symm =ᶠ[𝓝 0] (fun w ↦ e₀.symm (w - (2⁻¹ : ℂ) • Γ w w)) ∧
         g.coordinateForm e.symm 0 = g.coordinateForm e₀.symm 0 ∧
         fderiv ℝ (g.coordinateForm e.symm) 0 = 0 := by
-  have hsmooth {e : OpenPartialHomeomorph M E} (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
-      {w : E} (hw : w ∈ e.target) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e.symm w :=
-    contMDiffAt_symm_real he hw
   let G := g.coordinateForm e₀.symm 0
   have hA := (g.differentiableAt_coordinateForm_symm he₀ h₀).hasFDerivAt
   have hAs := fun x u v ↦ (g.derivative_coordinateForm_symmetries hg he₀ h₀ x u v).1
@@ -417,8 +404,7 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
     ((contMDiffAt_symm_of_mem_maximalAtlas he₀ h₀).mdifferentiableAt (by simp))
   have hG : ∀ v, v ≠ 0 → 0 < G v v := fun v hv ↦ g.coordinateForm_apply_self_pos
     ((e₀.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (mem_maximalAtlas_real he₀) h₀).mfderivToContinuousLinearEquiv
-        (by simp)).injective hv
+      (mem_maximalAtlas_real he₀) h₀).mfderivToContinuousLinearEquiv (by simp)).injective hv
   obtain ⟨Γ, hΓ⟩ := exists_apply_apply_eq_half_add hG hGI hAI
   have hΓs : ∀ u v, Γ u v = Γ v u :=
     (forall_apply_comm_iff_cyclic_sum_eq_zero hGs hG hGI hAs hAI hΓ).2
@@ -436,8 +422,8 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
     have hmem : ∀ᶠ w in 𝓝 (0 : E), φ w ∈ e₀.target :=
       (hφ 0).continuousAt.eventually_mem (by rw [hφ0]; exact e₀.open_target.mem_nhds h₀)
     filter_upwards [heq.coordinateForm g, hmem] with w hw hφw
-    rw [hw, g.coordinateForm_comp_apply ((hsmooth he₀ hφw).mdifferentiableAt (by simp))
-      ((hφ w).restrictScalars ℝ)]
+    rw [hw, g.coordinateForm_comp_apply
+      ((contMDiffAt_symm_real he₀ hφw).mdifferentiableAt (by simp)) ((hφ w).restrictScalars ℝ)]
     rfl
   refine ⟨Γ, hΓs, hΓ, e, he, h0, heq, ?_, ?_⟩
   · ext u v
