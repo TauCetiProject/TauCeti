@@ -147,6 +147,11 @@ section Iso
 variable {P : ObjectProperty C} {X Y Y' : C} {f : X ⟶ Y} {f' : X ⟶ Y'} (hf : P.isLocal f)
   (hf' : P.isLocal f') (hY : P Y) (hY' : P Y')
 
+/-- Composing a `P`-local morphism `f` with the factorization of `g` through `f` gives `g`. -/
+@[reassoc (attr := simp)]
+theorem isLocal.comp_homEquiv_symm_apply (g : X ⟶ Y') : f ≫ (hf.homEquiv Y' hY').symm g = g :=
+  (hf.homEquiv Y' hY').apply_symm_apply g
+
 /-- **Uniqueness of the target of a local morphism.** Two `P`-local morphisms `f : X ⟶ Y` and
 `f' : X ⟶ Y'` to objects satisfying `P` have isomorphic targets. The isomorphism is compatible with
 `f` and `f'` (`CategoryTheory.ObjectProperty.comp_isoOfIsLocal_hom`), and it is the only one, since
@@ -154,25 +159,28 @@ variable {P : ObjectProperty C} {X Y Y' : C} {f : X ⟶ Y} {f' : X ⟶ Y'} (hf :
 noncomputable def isoOfIsLocal : Y ≅ Y' where
   hom := (hf.homEquiv Y' hY').symm f'
   inv := (hf'.homEquiv Y hY).symm f
-  hom_inv_id := (hf.homEquiv Y hY).injective (by
-    simp only [isLocal.homEquiv_apply, Category.comp_id]
-    rw [← Category.assoc, ← hf.homEquiv_apply Y' hY', Equiv.apply_symm_apply,
-      ← hf'.homEquiv_apply Y hY, Equiv.apply_symm_apply])
-  inv_hom_id := (hf'.homEquiv Y' hY').injective (by
-    simp only [isLocal.homEquiv_apply, Category.comp_id]
-    rw [← Category.assoc, ← hf'.homEquiv_apply Y hY, Equiv.apply_symm_apply,
-      ← hf.homEquiv_apply Y' hY', Equiv.apply_symm_apply])
+  hom_inv_id := (hf.homEquiv Y hY).injective (by simp)
+  inv_hom_id := (hf'.homEquiv Y' hY').injective (by simp)
 
 /-- The isomorphism between the targets of two local morphisms sends the first to the second. -/
 @[reassoc (attr := simp)]
-theorem comp_isoOfIsLocal_hom : f ≫ (isoOfIsLocal hf hf' hY hY').hom = f' :=
-  (hf.homEquiv Y' hY').apply_symm_apply f'
+theorem comp_isoOfIsLocal_hom : f ≫ (isoOfIsLocal hf hf' hY hY').hom = f' := by
+  simp [isoOfIsLocal]
 
 /-- The inverse of the isomorphism between the targets of two local morphisms sends the second to
 the first. -/
 @[reassoc (attr := simp)]
-theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f :=
-  (hf'.homEquiv Y hY).apply_symm_apply f
+theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f := by
+  simp [isoOfIsLocal]
+
+/-- The isomorphism between the targets of two local morphisms is natural: morphisms `v : Y ⟶ Z` and
+`v' : Y' ⟶ Z'` over the same morphism `u` of the sources commute with the isomorphisms. -/
+@[reassoc]
+theorem isoOfIsLocal_hom_naturality {W Z Z' : C} {g : W ⟶ Z} {g' : W ⟶ Z'} (hg : P.isLocal g)
+    (hg' : P.isLocal g') (hZ : P Z) (hZ' : P Z') {u : X ⟶ W} {v : Y ⟶ Z} {v' : Y' ⟶ Z'}
+    (h : f ≫ v = u ≫ g) (h' : f' ≫ v' = u ≫ g') :
+    v ≫ (isoOfIsLocal hg hg' hZ hZ').hom = (isoOfIsLocal hf hf' hY hY').hom ≫ v' :=
+  (hf Z' hZ').1 (by simp [reassoc_of% h, h'])
 
 end Iso
 

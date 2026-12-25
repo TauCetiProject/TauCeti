@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Localization.Bousfield
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Localization.Saturation
 import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Homotopy
@@ -503,9 +504,7 @@ theorem derivedCompleteAt_mono_of_le_saturation {T : Submonoid A}
     (h : T ≤ S.saturation.toSubmonoid) : derivedCompleteAt.{w} T ≤ derivedCompleteAt S :=
   fun M hM ↦ (derivedCompleteAt_iff S M).2 fun n φ ↦
     hM.singleFunctor_hom_eq_zero_of_bijective_smul (fun t ht ↦ by
-      obtain ⟨s, hs, hts⟩ := Submonoid.mem_saturation_iff_exists_dvd.1 (h ht)
-      have hu : IsUnit (algebraMap A (Localization S) t) :=
-        isUnit_of_dvd_unit (map_dvd _ hts) (IsLocalization.map_units _ (⟨s, hs⟩ : S))
+      have hu := (IsLocalization.mem_saturation_iff_isUnit_algebraMap S (Localization S)).1 (h ht)
       simpa only [Algebra.smul_def] using IsUnit.isUnit_iff_mulLeft_bijective.1 hu) n φ
 
 /-- Derived completeness at a multiplicative subset implies derived completeness at every larger
@@ -716,49 +715,19 @@ theorem derivedCompletionAt_hom_ext {M N : DerivedCategory (ModuleCat.{u} A)}
     f = g :=
   (hN.bijective_derivedCompletionAtUnit_app_comp M).1 hfg
 
-section ObjIso
-
-variable {T : Submonoid A} {M : DerivedCategory (ModuleCat.{u} A)}
-  (hS : derivedCompleteAt T ((derivedCompletionAt S).obj M))
-  (hT : derivedCompleteAt S ((derivedCompletionAt T).obj M))
-
-/-- If the derived completion of `M` at `S` is derived complete at `T` and conversely, then the two
-derived completions of `M` agree. By `TauCeti.derivedCompletionAt_hom_ext`, this is the only
-isomorphism compatible with the units
-(`TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`). -/
-def derivedCompletionAtObjIso : (derivedCompletionAt S).obj M ≅ (derivedCompletionAt T).obj M :=
-  -- Both units are local for the objects that are derived complete at `S` and at `T`.
-  ObjectProperty.isoOfIsLocal (P := derivedCompleteAt S ⊓ derivedCompleteAt T)
-    (fun N hN ↦ isLocal_derivedCompletionAtUnit_app S M N hN.1)
-    (fun N hN ↦ isLocal_derivedCompletionAtUnit_app T M N hN.2)
-    ⟨derivedCompleteAt_derivedCompletionAt_obj S M, hS⟩
-    ⟨hT, derivedCompleteAt_derivedCompletionAt_obj T M⟩
-
-/-- The comparison of two derived completions of `M` sends the unit of the first to the unit of the
-second. -/
-@[reassoc (attr := simp)]
-theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom :
-    (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtObjIso hS hT).hom =
-      (derivedCompletionAtUnit T).app M := by
-  rw [derivedCompletionAtObjIso]
-  -- Not a rewrite: the source of the unit is stated as `(𝟭 _).obj M`, which is `M` by definition.
-  exact ObjectProperty.comp_isoOfIsLocal_hom ..
-
-/-- The inverse of the comparison of two derived completions of `M` sends the unit of the second to
-the unit of the first. -/
-@[reassoc (attr := simp)]
-theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_inv :
-    (derivedCompletionAtUnit T).app M ≫ (derivedCompletionAtObjIso hS hT).inv =
-      (derivedCompletionAtUnit S).app M := by
-  rw [derivedCompletionAtObjIso]
-  -- As for `derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`.
-  exact ObjectProperty.comp_isoOfIsLocal_inv ..
-
-end ObjIso
-
 section Restriction
 
 variable {T U : Submonoid A} (h : T ≤ S.saturation.toSubmonoid) (h' : U ≤ T.saturation.toSubmonoid)
+
+include h in
+/-- If every element of `T` divides an element of `S`, there is a unique natural map from the derived
+completion at `S` to the derived completion at `T` that is compatible with the units. -/
+private theorem existsUnique_derivedCompletionAtMap :
+    ∃! φ : derivedCompletionAt.{w} S ⟶ derivedCompletionAt T,
+      derivedCompletionAtUnit S ≫ φ = derivedCompletionAtUnit T :=
+  ObjectProperty.existsUnique_natTrans_of_isLocal (isLocal_derivedCompletionAtUnit_app S)
+    (fun M ↦ derivedCompleteAt_mono_of_le_saturation h _
+      (derivedCompleteAt_derivedCompletionAt_obj T M)) _
 
 /-- **Restriction between derived completions.** If every element of `T` divides an element of `S`,
 then derived completeness at `T` implies derived completeness at `S`, and this is the resulting map
@@ -766,9 +735,7 @@ from the derived completion at `S` to the derived completion at `T`. It is the o
 compatible with the units (`TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app`,
 `TauCeti.derivedCompletionAt_hom_ext`). -/
 def derivedCompletionAtMap : derivedCompletionAt.{w} S ⟶ derivedCompletionAt T :=
-  (ObjectProperty.existsUnique_natTrans_of_isLocal (isLocal_derivedCompletionAtUnit_app S)
-    (fun M ↦ derivedCompleteAt_mono_of_le_saturation h _
-      (derivedCompleteAt_derivedCompletionAt_obj T M)) (derivedCompletionAtUnit T)).choose
+  (existsUnique_derivedCompletionAtMap h).choose
 
 /-- The restriction between derived completions is compatible with the units. -/
 @[reassoc (attr := simp)]
@@ -776,9 +743,7 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app
     (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtMap h).app M =
       (derivedCompletionAtUnit T).app M :=
-  congr_app (ObjectProperty.existsUnique_natTrans_of_isLocal
-    (isLocal_derivedCompletionAtUnit_app S) (fun M ↦ derivedCompleteAt_mono_of_le_saturation h _
-      (derivedCompleteAt_derivedCompletionAt_obj T M)) (derivedCompletionAtUnit T)).choose_spec.1 M
+  congr_app (existsUnique_derivedCompletionAtMap h).choose_spec.1 M
 
 /-- The restriction from the derived completion at `S` to itself is the identity. -/
 @[simp]
@@ -817,6 +782,67 @@ theorem isLocal_derivedCompletionAtMap_app (M : DerivedCategory (ModuleCat.{u} A
   exact isLocal_derivedCompletionAtUnit_app T M
 
 end Restriction
+
+section ObjIso
+
+variable {T : Submonoid A} {M : DerivedCategory (ModuleCat.{u} A)}
+  (hS : derivedCompleteAt T ((derivedCompletionAt S).obj M))
+  (hT : derivedCompleteAt S ((derivedCompletionAt T).obj M))
+
+/-- If the derived completion of `M` at `S` is derived complete at `T` and conversely, then the two
+derived completions of `M` agree. By `TauCeti.derivedCompletionAt_hom_ext`, this is the only
+isomorphism compatible with the units
+(`TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`). -/
+def derivedCompletionAtObjIso : (derivedCompletionAt S).obj M ≅ (derivedCompletionAt T).obj M :=
+  -- Both units are local for the objects that are derived complete at `S` and at `T`.
+  ObjectProperty.isoOfIsLocal (P := derivedCompleteAt S ⊓ derivedCompleteAt T)
+    (fun N hN ↦ isLocal_derivedCompletionAtUnit_app S M N hN.1)
+    (fun N hN ↦ isLocal_derivedCompletionAtUnit_app T M N hN.2)
+    ⟨derivedCompleteAt_derivedCompletionAt_obj S M, hS⟩
+    ⟨hT, derivedCompleteAt_derivedCompletionAt_obj T M⟩
+
+/-- The comparison of two derived completions of `M` sends the unit of the first to the unit of the
+second. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom :
+    (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtObjIso hS hT).hom =
+      (derivedCompletionAtUnit T).app M := by
+  rw [derivedCompletionAtObjIso]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 _).obj M`, which is `M` by definition.
+  exact ObjectProperty.comp_isoOfIsLocal_hom ..
+
+/-- The inverse of the comparison of two derived completions of `M` sends the unit of the second to
+the unit of the first. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_inv :
+    (derivedCompletionAtUnit T).app M ≫ (derivedCompletionAtObjIso hS hT).inv =
+      (derivedCompletionAtUnit S).app M := by
+  rw [derivedCompletionAtObjIso]
+  -- As for `derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`.
+  exact ObjectProperty.comp_isoOfIsLocal_inv ..
+
+/-- The comparison of two derived completions is natural. -/
+@[reassoc]
+theorem map_comp_derivedCompletionAtObjIso_hom {N : DerivedCategory (ModuleCat.{u} A)}
+    (hS' : derivedCompleteAt T ((derivedCompletionAt S).obj N))
+    (hT' : derivedCompleteAt S ((derivedCompletionAt T).obj N)) (f : M ⟶ N) :
+    (derivedCompletionAt S).map f ≫ (derivedCompletionAtObjIso hS' hT').hom =
+      (derivedCompletionAtObjIso hS hT).hom ≫ (derivedCompletionAt T).map f := by
+  rw [derivedCompletionAtObjIso, derivedCompletionAtObjIso]
+  exact ObjectProperty.isoOfIsLocal_hom_naturality _ _ _ _ _ _ _ _
+    ((derivedCompletionAtUnit S).naturality f).symm ((derivedCompletionAtUnit T).naturality f).symm
+
+/-- The comparison of the derived completions of `M` at `S` and at `T` is compatible with the
+restrictions from a derived completion at `U`. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtMap_app_comp_derivedCompletionAtObjIso_hom {U : Submonoid A}
+    (h : S ≤ U.saturation.toSubmonoid) (h' : T ≤ U.saturation.toSubmonoid) :
+    (derivedCompletionAtMap h).app M ≫ (derivedCompletionAtObjIso hS hT).hom =
+      (derivedCompletionAtMap h').app M :=
+  derivedCompletionAt_hom_ext (derivedCompleteAt_mono_of_le_saturation h' _
+    (derivedCompleteAt_derivedCompletionAt_obj T M)) (by simp)
+
+end ObjIso
 
 section Recognition
 

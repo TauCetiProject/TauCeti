@@ -233,9 +233,8 @@ theorem coprime_cycloAdjIndex_prime_pow_mul {p : ℕ} (hp : p.Prime) {m n : ℕ}
     (hn : ¬p ∣ n) (hmn : m ≠ n) (i j : ℕ) :
     p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ j * n)) := by
   -- The parts prime to `p` of two equal orders agree.
-  have key {a b : ℕ} (h : p ^ a * m = p ^ b * n) : m = n := Nat.dvd_antisymm
-    (((hp.coprime_iff_not_dvd.2 hm).symm.pow_right b).dvd_of_dvd_mul_left (h ▸ dvd_mul_left m _))
-    (((hp.coprime_iff_not_dvd.2 hn).symm.pow_right a).dvd_of_dvd_mul_left (h ▸ dvd_mul_left n _))
+  have key {a b : ℕ} (h : p ^ a * m = p ^ b * n) : m = n := by
+    rw [← Nat.ordCompl_pow_mul_of_not_dvd a hp hm, h, Nat.ordCompl_pow_mul_of_not_dvd b hp hn]
   rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ j * n) with h | h | h
   · exact absurd (key (cycloAdjIndex_eq_zero_iff.1 h)) hmn
   · simp [h]
