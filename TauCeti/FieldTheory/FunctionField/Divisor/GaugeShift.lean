@@ -35,24 +35,18 @@ theorem principal_det_rightFactorGaugeRatFunc (B : Matrix n n K) {a : n → K}
           (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
         (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint
           (Place.adicOfIrreducible (irreducible_X (R := K))) := by
-  let f (j : n) : (RatFunc K)ˣ := Units.mk0 (algebraMap K[X] (RatFunc K) (X - C (a j)))
-    (RatFunc.algebraMap_ne_zero (irreducible_X_sub_C (a j)).ne_zero)
+  let f (j : n) := RatFunc.polyUnit (X - C (a j)) (X_sub_C_ne_zero _)
   have hunit : Units.mk0 (rightFactorGaugeRatFunc B).det (det_rightFactorGaugeRatFunc_ne_zero B) =
       (Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero) ^ (-(Fintype.card n : ℤ)) *
         ∏ j : n, f j := by
     apply Units.ext
     simp [det_rightFactorGaugeRatFunc, hB, map_prod, f, inv_pow]
   have hprod : Divisor.principal (IsFunctionField.ratFunc K) (∏ j : n, f j) =
-      ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) := by
-    rw [← Divisor.principalHom_ofMul, ofMul_prod, map_sum]
-    simp_rw [Divisor.principalHom_ofMul]
-  have hsum : ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) =
       (∑ j : n, AlgebraicGeometry.WeilDivisor.ofPoint
           (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
         (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint (Place.infty K) := by
-    simp_rw [f, Divisor.principal_irreducible (irreducible_X_sub_C _), natDegree_X_sub_C,
-      one_nsmul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← natCast_zsmul]
-  rw [hunit, Divisor.principal_mul, Divisor.principal_zpow, hprod, hsum,
+    simpa [f] using Divisor.principal_prod_polyUnit_X_sub_C_zpow Finset.univ a (fun _ ↦ 1)
+  rw [hunit, Divisor.principal_mul, Divisor.principal_zpow, hprod,
     Divisor.principal_X, neg_smul, smul_sub]
   abel
 

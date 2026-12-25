@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Invariant submodules under scalar extension
@@ -23,12 +24,10 @@ public section
 theorem Submodule.baseChange_mem_invtSubmodule {A B P : Type*} [CommSemiring A] [Semiring B]
     [Algebra A B] [AddCommMonoid P] [Module A P] (N : Submodule A P)
     {s : Module.End A P} (hN : N ∈ Module.End.invtSubmodule s) :
-    N.baseChange B ∈ Module.End.invtSubmodule (s.baseChange B) := by
-  rw [Submodule.baseChange_eq_span, Module.End.mem_invtSubmodule, Submodule.span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  simp only [SetLike.mem_coe, Submodule.mem_comap, TensorProduct.mk_apply,
-    LinearMap.baseChange_tmul]
-  exact Submodule.subset_span ⟨s x, hN hx, rfl⟩
+    N.baseChange B ∈ Module.End.invtSubmodule (s.baseChange B) :=
+  (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mpr fun _ hx ↦
+    Submodule.baseChange_apply_mem_baseChange
+      ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mp hN) hx
 
 /-- Scalar extension preserves invariance of the kernel of a quotient map. -/
 theorem Submodule.ker_baseChange_mkQ_mem_invtSubmodule {A B P : Type*} [CommRing A] [Ring B]

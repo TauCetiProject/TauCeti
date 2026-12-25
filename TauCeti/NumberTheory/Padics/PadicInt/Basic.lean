@@ -61,6 +61,12 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   is not discrete, as a ring or as the group `Multiplicative ℤ_[p]`.
 * `PadicInt.perfectSpace`: more strongly, `ℤ_p` has no isolated point, being an open subset of the
   nontrivially normed field `ℚ_p`.
+* `PadicInt.isOpen_span_pow`: the ideals `pⁿ ℤ_p` are open, being powers of the maximal
+  ideal.
+* `PadicInt.p_mem_jacobson`: `p` lies in the Jacobson radical of the local ring `ℤ_p`.
+* `PadicInt.exists_mem_powers_mem_jacobson`: hence some power of `p` lies in that radical, the
+  hypothesis on the powers of `p` of `TauCeti.t2Space_latticeTopology` and
+  `TauCeti.isModuleTopology_latticeTopology`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
@@ -126,6 +132,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `Padic.norm_natCast_eq_zpow`: the `p`-adic norm of a positive integer `m` is `p ^ (-v_p(m))`.
   `Padic.norm_natCast_eq_rpow` expresses the same formula as a real power using
   `Real.rpow_intCast`.
+* `Padic.norm_two_eq_one`: at an odd prime, `2` has norm one in `ℚ_p`.
 * `Padic.norm_ratCast_le_zpow_neg_iff`: a rational number `q` satisfies `‖q‖ ≤ p ^ (-N)` exactly
   when `q = 0` or `N ≤ v_p(q)`.
 * `Padic.norm_ratCast_eq_one_iff`: a rational number `q` has `‖q‖ = 1` exactly when `q ≠ 0` and
@@ -223,6 +230,25 @@ normed field `ℚ_[p]`, which has none. -/
 instance perfectSpace : PerfectSpace ℤ_[p] :=
   (isOpenEmbedding_coe (p := p)).isEmbedding.preperfect_range.1
     isOpenEmbedding_coe.isOpen_range.preperfect
+
+/-- The ideal `pⁿ ℤ_p` is open: it is the `n`-th power of the maximal ideal `p ℤ_p`, which is
+open by Mathlib's `IsLocalRing.isOpen_maximalIdeal_pow`. -/
+theorem isOpen_span_pow (n : ℕ) : IsOpen (Ideal.span {(p : ℤ_[p]) ^ n} : Set ℤ_[p]) := by
+  rw [← Ideal.span_singleton_pow, ← maximalIdeal_eq_span_p]
+  exact IsLocalRing.isOpen_maximalIdeal_pow ℤ_[p] n
+
+/-- `p` is a nonunit of the local ring `ℤ_p`, so it lies in its Jacobson radical. -/
+theorem p_mem_jacobson : (p : ℤ_[p]) ∈ Ring.jacobson ℤ_[p] := by
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+  exact p_nonunit
+
+variable (p) in
+/-- Some power of `p`, namely `p` itself, lies in the Jacobson radical of `ℤ_p`. This is the
+hypothesis on `S = {pⁿ}` in `TauCeti.t2Space_latticeTopology` and
+`TauCeti.isModuleTopology_latticeTopology`. -/
+theorem exists_mem_powers_mem_jacobson :
+    ∃ s ∈ Submonoid.powers (p : ℤ_[p]), s ∈ Ring.jacobson ℤ_[p] :=
+  ⟨p, Submonoid.mem_powers _, p_mem_jacobson⟩
 
 /-- On `ι × ℕ` with `ι` finite, the weights `‖p‖ ^ j * C` tend to zero along the cofinite
 filter. -/
@@ -641,6 +667,11 @@ theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
     ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
   rw [norm_natCast_eq_zpow hm, ← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast]
 
+/-- At an odd prime `p`, the element `2` of `ℚ_p` has norm one. -/
+theorem norm_two_eq_one (hp : p ≠ 2) : ‖(2 : ℚ_[p])‖ = 1 := by
+  exact_mod_cast (norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
+    ((Nat.coprime_primes Fact.out Nat.prime_two).mpr hp)
+
 /-- A rational number `q` lies in the closed ball of radius `p ^ (-N)` about `0` in `ℚ_[p]`
 exactly when `q = 0` or `N ≤ v_p(q)`. The case `q = 0` is separate because Mathlib's totalized
 `padicValRat p 0` is `0`. -/
@@ -765,12 +796,8 @@ open Filter Topology
 
 /-- The `p`-adic integers are profinite. -/
 instance padicInt (p : ℕ) [Fact p.Prime] : IsProfiniteRing ℤ_[p] := by
-  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-  have h_span (n : ℕ) : ((Ideal.span {(p : ℤ_[p]) ^ n} : Ideal ℤ_[p]) : Set ℤ_[p]) ∈ 𝓝 0 := by
-    refine mem_of_superset (Metric.ball_mem_nhds 0 (zpow_pos hp (-n : ℤ))) fun y hy ↦ ?_
-    rw [Metric.mem_ball, dist_zero_right] at hy
-    rw [SetLike.mem_coe, ← PadicInt.norm_le_pow_iff_mem_span_pow]
-    exact hy.le
+  have h_span (n : ℕ) : ((Ideal.span {(p : ℤ_[p]) ^ n} : Ideal ℤ_[p]) : Set ℤ_[p]) ∈ 𝓝 0 :=
+    (PadicInt.isOpen_span_pow n).mem_nhds (zero_mem _)
   refine of_compactSpace (fun M hM ↦ ?_) fun z hz ↦ ?_
   · obtain ⟨n, u, hu, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hM p (Fact.out : p.Prime).ne_one
     have h_unit : IsUnit (u : ℤ_[p]) := PadicInt.isUnit_natCast_iff.mpr hu

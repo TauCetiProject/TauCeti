@@ -8,17 +8,16 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 
 /-!
-# Lowering the regularity of a diffeomorphism
+# Changing the regularity of a diffeomorphism
 
 A diffeomorphism can be viewed at a weaker differentiability order, with the same
-forward and inverse maps.
+forward and inverse maps (`Diffeomorph.ofLE`). At the weakest order, `0`, every homeomorphism is a
+diffeomorphism (`Homeomorph.toDiffeomorphZero`).
 -/
 
 public section
 
 open scoped ContDiff Manifold
-
-namespace Diffeomorph
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -28,6 +27,28 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {m n : ℕ∞ω}
+
+namespace Homeomorph
+
+variable (I J) in
+/-- At regularity `0`, a homeomorphism is a diffeomorphism, for any atlases on the two spaces. -/
+def toDiffeomorphZero (h : M ≃ₜ N) : M ≃ₘ^0⟮I, J⟯ N where
+  toEquiv := h.toEquiv
+  contMDiff_toFun := contMDiff_zero_iff.2 h.continuous
+  contMDiff_invFun := contMDiff_zero_iff.2 h.symm.continuous
+
+/-- A homeomorphism viewed as a `C^0` diffeomorphism has the same underlying function. -/
+@[simp]
+theorem coe_toDiffeomorphZero (h : M ≃ₜ N) : ⇑(h.toDiffeomorphZero I J) = h := (rfl)
+
+/-- Viewing a homeomorphism as a `C^0` diffeomorphism commutes with taking inverses. -/
+@[simp]
+theorem toDiffeomorphZero_symm (h : M ≃ₜ N) :
+    (h.toDiffeomorphZero I J).symm = h.symm.toDiffeomorphZero J I := (rfl)
+
+end Homeomorph
+
+namespace Diffeomorph
 
 /-- A `C^n` diffeomorphism as a `C^m` diffeomorphism for `m ≤ n`. -/
 def ofLE (e : M ≃ₘ^n⟮I, J⟯ N) (h : m ≤ n) : M ≃ₘ^m⟮I, J⟯ N where

@@ -192,7 +192,7 @@ theorem kahanStep_add_of_radix_le_three (h : F.IsRoundToNearest rnd) (hβ : F.ra
     (he : rnd (x + p.2) = 0 ∨ F.exponent (rnd (x + p.2)) ≤ F.exponent p.1) :
     (kahanStep rnd p x).1 + (kahanStep rnd p x).2 = p.1 + rnd (x + p.2) := by
   refine kahanStep_add_of_sub_mem_numbers h hs ?_
-  have hd := h.round_add_sub_mem_numbers hβ hs (h.mem_numbers (x + p.2)) he
+  have hd := h.round_add_sub_mem_numbers hβ hs (h.mem_numbers (x + p.2)) (.inr he)
   rw [kahanStep_fst, ← neg_sub, F.neg_mem_numbers_iff]
   exact hd
 

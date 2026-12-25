@@ -131,20 +131,16 @@ private theorem restrictGrpIso_hom_left :
   rw [restrictGrpIso, Iso.symm_hom, Iso.app_inv,
     Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
 
-/-- The canonical morphism `G ×_X Spec Γ(X, V) ⟶ G ×_X Spec Γ(X, U)` over the restriction
-`Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
-private noncomputable abbrev restrictHom :
-    Limits.pullback G.hom hV.fromSpec ⟶ Limits.pullback G.hom hU.fromSpec :=
-  pullback.map _ _ _ _ (𝟙 _) (Spec.map (X.presheaf.map (homOfLE h).op)) (𝟙 _) (by simp)
-    (by rw [Category.comp_id, hU.map_fromSpec])
-
 private theorem restrictGrpIso_hom_left_pbFst :
-    (restrictGrpIso G hU hV h).hom.hom.hom.left ≫ pbFst _ _ = restrictHom G hU hV h := by
+    (restrictGrpIso G hU hV h).hom.hom.hom.left ≫ pbFst _ _ =
+      G.hom.pullbackFromSpecMap hU hV h := by
   apply pullback.hom_ext
   -- the iterated base change is identified with a fibre product only up to unfolding `mapGrp`
-  · erw [pullback.lift_fst, Category.comp_id, Category.assoc, pbFst, restrictGrpIso_hom_left]
+  · refine Eq.trans ?_ (Scheme.Hom.pullbackFromSpecMap_fst G.hom hU hV h).symm
+    erw [Category.assoc, pbFst, restrictGrpIso_hom_left]
     exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ G
-  · erw [pullback.lift_snd, Category.assoc, pbFst, pullback.condition, restrictGrpIso_hom_left]
+  · refine Eq.trans ?_ (Scheme.Hom.pullbackFromSpecMap_snd G.hom hU hV h).symm
+    erw [Category.assoc, pbFst, pullback.condition, restrictGrpIso_hom_left]
     exact Over.pullbackCompIsoOfEq_inv_app_left_snd_assoc _ G _
 
 /-- The isomorphism of Hopf spectra underlying `affineOpenRestrictBialgEquiv`. -/
@@ -170,9 +166,10 @@ private theorem restrictHopfSpecIso_hom_left_includeRight [IsAffineHom G.hom] :
       specIncludeRight (X.presheaf.map (homOfLE h).op)
         (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤)) =
       (CommRingCat.globalSectionsSpecIso Γ(X, V)
-          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
-        (CommRingCat.globalSectionsSpecIso Γ(X, U)
-          (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left := by
+          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫
+        G.hom.pullbackFromSpecMap hU hV h ≫
+          (CommRingCat.globalSectionsSpecIso Γ(X, U)
+            (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left := by
   rw [specIncludeRight_eq]
   simp only [restrictHopfSpecIso, Iso.trans_hom, Grp.comp', Mon.comp_hom', Over.comp_left,
     Category.assoc]
@@ -227,8 +224,7 @@ theorem affineOpenRestrictBialgEquiv_one_tmul [IsAffineHom G.hom]
     (x : Γ(Limits.pullback G.hom hU.fromSpec, ⊤)) :
     letI := Scheme.restrictionAlgebra h
     affineOpenRestrictBialgEquiv G hU hV h (1 ⊗ₜ x) =
-      (pullback.map _ _ _ _ (𝟙 _) (Spec.map (X.presheaf.map (homOfLE h).op)) (𝟙 _) (by simp)
-        (by rw [Category.comp_id, hU.map_fromSpec])).appTop x := by
+      (G.hom.pullbackFromSpecMap hU hV h).appTop x := by
   let := Scheme.restrictionAlgebra h
   -- compare the two ring maps `Γ(G_U, ⊤) ⟶ Γ(G_V, ⊤)` after applying `Spec`
   have key : Spec.map (CommRingCat.ofHom
@@ -236,18 +232,18 @@ theorem affineOpenRestrictBialgEquiv_one_tmul [IsAffineHom G.hom]
         (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight :
           Γ(Limits.pullback G.hom hU.fromSpec, ⊤) →ₐ[Γ(X, U)]
             Γ(X, V) ⊗[Γ(X, U)] Γ(Limits.pullback G.hom hU.fromSpec, ⊤))))) =
-      Spec.map (restrictHom G hU hV h).appTop := by
+      Spec.map (G.hom.pullbackFromSpecMap hU hV h).appTop := by
     rw [CommRingCat.ofHom_comp, Spec.map_comp]
-    have h₁ : (Limits.pullback G.hom hV.fromSpec).isoSpec.inv ≫ restrictHom G hU hV h ≫
+    have h₁ : (Limits.pullback G.hom hV.fromSpec).isoSpec.inv ≫ G.hom.pullbackFromSpecMap hU hV h ≫
         (Limits.pullback G.hom hU.fromSpec).isoSpec.hom =
-          Spec.map (restrictHom G hU hV h).appTop := by
+          Spec.map (G.hom.pullbackFromSpecMap hU hV h).appTop := by
       rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
     have h₂ : (CommRingCat.globalSectionsSpecIso Γ(X, V)
-          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
-        (CommRingCat.globalSectionsSpecIso Γ(X, U)
+          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫
+          G.hom.pullbackFromSpecMap hU hV h ≫ (CommRingCat.globalSectionsSpecIso Γ(X, U)
           (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left =
         (Limits.pullback G.hom hV.fromSpec).isoSpec.inv ≫
-          restrictHom G hU hV h ≫ (Limits.pullback G.hom hU.fromSpec).isoSpec.hom := by
+          G.hom.pullbackFromSpecMap hU hV h ≫ (Limits.pullback G.hom hU.fromSpec).isoSpec.hom := by
       -- the Hopf spectrum of `Γ(G_U, ⊤)` is `Spec Γ(G_U, ⊤)` only up to unfolding `hopfSpec`
       erw [CommRingCat.globalSectionsSpecIso_inv_left, CommRingCat.globalSectionsSpecIso_hom_left]
       rfl
@@ -266,24 +262,7 @@ theorem affineOpenRestrictBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv [Is
     affineOpenRestrictBialgEquiv G hU hV h (1 ⊗ₜ G.hom.pushforwardSectionsLinearEquiv hU s) =
       G.hom.pushforwardSectionsLinearEquiv hV
         (G.hom.pushforwardStructureAlgebra.X.presheaf.map (homOfLE h).op s) := by
-  have hfst : restrictHom G hU hV h ≫ pullback.fst G.hom hU.fromSpec =
-      pullback.fst G.hom hV.fromSpec := by
-    simp
-  have key : (pullback.fst G.hom hU.fromSpec).appLE (G.hom ⁻¹ᵁ U) ⊤
-      (Scheme.Hom.isPullback_pullbackFst_fromSpec G.hom hU).toCommSq.top_le_preimage_preimage ≫
-        (restrictHom G hU hV h).appTop =
-      G.left.presheaf.map (homOfLE (G.hom.preimage_mono h)).op ≫
-        (pullback.fst G.hom hV.fromSpec).appLE (G.hom ⁻¹ᵁ V) ⊤
-          (Scheme.Hom.isPullback_pullbackFst_fromSpec G.hom
-            hV).toCommSq.top_le_preimage_preimage := by
-    have e : (restrictHom G hU hV h).appTop =
-        (restrictHom G hU hV h).appLE ⊤ ⊤ (Scheme.Hom.preimage_top _).ge := by
-      simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
-    rw [Scheme.Hom.map_appLE, e, Scheme.Hom.appLE_comp_appLE]
-    -- replace `restrictHom ≫ pullback.fst` by `pullback.fst`; the inclusion proof is carried along
-    simp only [hfst]
-  rw [affineOpenRestrictBialgEquiv_one_tmul, Scheme.Hom.pushforwardSectionsLinearEquiv_apply,
-    Scheme.Hom.pushforwardSectionsLinearEquiv_apply]
-  exact ConcreteCategory.congr_hom key s
+  rw [affineOpenRestrictBialgEquiv_one_tmul]
+  exact G.hom.pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv hU hV h s
 
 end CategoryTheory.Over

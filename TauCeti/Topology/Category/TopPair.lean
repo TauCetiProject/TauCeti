@@ -154,13 +154,18 @@ lemma isIso_ofSubset_map_of_eq_univ (h : B = Set.univ) : IsIso (ofSubset B).map 
     (h ▸ isOpen_univ : IsOpen B).isOpenEmbedding_subtypeVal.isOpenMap
   exact ⟨⟨y, h ▸ Set.mem_univ y⟩, rfl⟩
 
+/-- A map of pairs carries the subspace of its source, the range of its embedding, into the subspace
+of its target. -/
+lemma mapsTo_range_map {P Q : TopPair.{u}} (f : P ⟶ Q) :
+    Set.MapsTo (Hom.fst f) (Set.range P.map) (Set.range Q.map) := by
+  rintro _ ⟨s, rfl⟩
+  exact ⟨Hom.snd f s, Hom.w_apply f s⟩
+
 /-- The subspace of a pair is the range of its embedding, so a map of pairs `f : P ⟶ (X, B)`
 sends it into `B`. -/
 lemma mapsTo_range_map_of_hom {P : TopPair.{u}} (f : P ⟶ ofSubset B) :
-    Set.MapsTo (Hom.fst f) (Set.range P.map) B := by
-  rintro _ ⟨s, rfl⟩
-  rw [← Hom.w_apply f s]
-  exact (Hom.snd f s).property
+    Set.MapsTo (Hom.fst f) (Set.range P.map) B :=
+  (mapsTo_range_map f).mono_right range_ofSubset_map.subset
 
 /-- A continuous map `g : X ⟶ Y` carrying `B` into `B'` induces a map of pairs
 `(X, B) ⟶ (Y, B')`. -/
