@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 
 /-!
@@ -37,6 +38,10 @@ valuations on `A_inf = W(𝒪_F)`.
   Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for `i ∈ s`, and vanish off `s`.
 * `WittVector.pow_dvd_sub_iff_forall_teichmullerCoeff_eq` : two Witt vectors are congruent
   modulo `p ^ (n + 1)` exactly when their first `n + 1` Teichmüller coordinates agree.
+* `WittVector.map_teichmullerCoeff` : Teichmüller coordinates are natural in the ring.
+* `WittVector.p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff`,
+  `WittVector.p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff` : divisibility by `p ^ 2`
+  of `[a] - [b] + p x` and of `[a] x - [b] y + p z`, in Teichmüller coordinates.
 * `WittVector.teichmullerCoeff_teichmuller_mul` : `[c] x` has Teichmüller coordinates `c xₙ`.
 * `WittVector.teichmullerCoeff_injective` : a Witt vector is determined by its Teichmüller
   coordinates.
@@ -104,6 +109,12 @@ theorem teichmullerCoeff_zero (x : 𝕎 R) : x.teichmullerCoeff 0 = x.coeff 0 :=
 @[simp]
 theorem zero_teichmullerCoeff (n : ℕ) : (0 : 𝕎 R).teichmullerCoeff n = 0 := by
   simp [teichmullerCoeff]
+
+/-- Teichmüller coordinates are natural in the perfect ring. -/
+@[simp]
+theorem map_teichmullerCoeff {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (f : R →+* S)
+    (x : 𝕎 R) (n : ℕ) : (map f x).teichmullerCoeff n = f (x.teichmullerCoeff n) := by
+  rw [teichmullerCoeff_eq_iff, map_coeff, ← map_pow, teichmullerCoeff_pow]
 
 /-- The Teichmüller coordinates of a finite Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for
 `i ∈ s`, and vanish off `s`. -/
@@ -239,6 +250,40 @@ theorem p_mem_nonZeroDivisors : (p : 𝕎 R) ∈ (𝕎 R)⁰ :=
 /-- Over a perfect ring of characteristic `p`, `p` is regular in `𝕎 R`. -/
 theorem isRegular_natCast : IsRegular (p : 𝕎 R) :=
   isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors
+
+/-- **Two-term congruences modulo `p ^ 2`.** Over a perfect ring, `p ^ 2` divides
+`[a] - [b] + p x` exactly when `a = b` and `x₀ = 0`. -/
+theorem p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff {a b : R} {x : 𝕎 R} :
+    (p : 𝕎 R) ^ 2 ∣ teichmuller p a - teichmuller p b + p * x ↔ a = b ∧ x.coeff 0 = 0 := by
+  have hx : (p : 𝕎 R) ^ 2 ∣ p * x ↔ x.coeff 0 = 0 := by
+    rw [pow_two, dvd_cancel_left_mem_nonZeroDivisors p_mem_nonZeroDivisors,
+      ← Ideal.mem_span_singleton, mem_span_p_iff_coeff_zero_eq_zero]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain rfl : a = b := by
+      have := (dvd_pow_self (p : 𝕎 R) two_ne_zero).trans h
+      rw [dvd_add_left (dvd_mul_right _ _), ← pow_one (p : 𝕎 R), ← zero_add 1,
+        pow_dvd_sub_iff_forall_teichmullerCoeff_eq] at this
+      simpa using this 0 le_rfl
+    exact ⟨rfl, hx.mp (by simpa using h)⟩
+  · rintro ⟨rfl, h⟩
+    simpa using hx.mpr h
+
+/-- `p ^ 2` divides `[a] x - [b] y + p z` exactly when `a x₀ = b y₀` and
+`a x₁ - b y₁ + z₀ = 0`, where `xₙ`, `yₙ`, `zₙ` are the Teichmüller coordinates. -/
+theorem p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff {a b : R} {x y z : 𝕎 R} :
+    (p : 𝕎 R) ^ 2 ∣ teichmuller p a * x - teichmuller p b * y + p * z ↔
+      a * x.teichmullerCoeff 0 = b * y.teichmullerCoeff 0 ∧
+        a * x.teichmullerCoeff 1 - b * y.teichmullerCoeff 1 + z.teichmullerCoeff 0 = 0 := by
+  obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul x
+  obtain ⟨t, ht, ht'⟩ := exists_eq_teichmuller_add_natCast_mul y
+  have h : teichmuller p a * x - teichmuller p b * y + p * z =
+      teichmuller p (a * x.teichmullerCoeff 0) - teichmuller p (b * y.teichmullerCoeff 0) +
+        p * (teichmuller p a * s - teichmuller p b * t + z) := by
+    rw [map_mul, map_mul]
+    linear_combination teichmuller p a * hs - teichmuller p b * ht
+  rw [h, p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff, ← hs' 0, ← ht' 0]
+  simp only [teichmullerCoeff_zero, ← constantCoeff_apply, map_add, map_sub, map_mul]
+  simp only [constantCoeff_apply, teichmuller_coeff_zero]
 
 /-- **Ring homomorphisms out of `𝕎 R` are determined on Teichmüller representatives**: two ring
 homomorphisms from the Witt vectors of a perfect ring of characteristic `p` to a `p`-adically

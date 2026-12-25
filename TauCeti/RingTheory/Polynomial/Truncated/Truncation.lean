@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 

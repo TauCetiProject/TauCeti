@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Corner
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Basic
 import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Closure
@@ -25,10 +25,9 @@ Latour cell is the single half-trajectory that stays at `r`. For a critical poin
 trajectory `a` from `x` to `r` followed by the stay at `r` is the point `a ⋆ u` of the boundary
 `∂Ū(x)` of the Latour cell of `x` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`). When `a`
 itself breaks, `a ⋆ u` is a corner of `∂Ū(x)`. This file shows that `∂Ū(x)` is locally collared at
-`a ⋆ u`, in the sense of M. Brown's collaring theorem (`TauCeti.IsLocallyCollaredAt`), as soon as
-the boundary `∂L(x, r)` of the trajectory space is locally collared at `a`, in every index (in the
-namespace `IsMorseSmale`,
-`isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt`).
+`a ⋆ u`, in the sense of M. Brown's collaring theorem (`TauCeti.IsLocallyCollaredAt`), in every
+index and however often `a` breaks (in the namespace `IsMorseSmale`,
+`isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`).
 
 Near `a ⋆ u`, the Latour cell is the product of the trajectory space `L(x, r)` with an interval.
 
@@ -45,27 +44,19 @@ Near `a ⋆ u`, the Latour cell is the product of the trajectory space `L(x, r)`
   `L(x, r) × [f r, c j)` into `Ū(x)`.
 * **The boundary in the chart.** A stopped trajectory is broken exactly when the trajectory is
   broken or it stops at `r`. So in the chart, `∂Ū(x)` is the boundary `∂L(x, r) × [f r, c j) ∪
-  L(x, r) × {f r}` of a product, which is locally collared at `(a, f r)` as soon as `∂L(x, r)` is
-  locally collared at `a` (`TauCeti.IsLocallyCollaredAt.subtypeVal_prod_univ_union_univ_prod`).
+  L(x, r) × {f r}` of a product, which is locally collared at `(a, f r)` because `∂L(x, r)` is
+  locally collared at `a` (`IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary` and
+  `TauCeti.IsLocallyCollaredAt.subtypeVal_prod_univ_union_univ_prod`).
 
-The boundary of a trajectory space is locally collared at its once-broken trajectories in every
-index (`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`), so `∂Ū(x)` is
-locally collared at the half-trajectories that break once on the way to a sink and stop there (in
-the namespace `IsMorseSmale`,
-`isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior`).
-These are the corners of the index-two Latour cells, and the local collars there complete the
-collar of their boundaries (`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo`).
+In index two these are all the corners of the Latour cells, and the local collars there complete
+the collar of their boundaries (`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt`:
-  the boundary of a Latour cell is locally collared at a broken trajectory into a sink followed by
-  the stay there, if the boundary of the trajectory space is locally collared at that trajectory.
-* `isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the
-  boundary of a Latour cell is locally collared at a once-broken trajectory into a sink followed by
-  the stay there.
+* `isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`: the boundary of a Latour
+  cell is locally collared at a broken trajectory into a sink followed by the stay there.
 
 ## References
 
@@ -543,19 +534,17 @@ private theorem exists_isOpenEmbedding_morseStopRecord [Countable ι]
 include h hf hc in
 /-- **The boundary of a Latour cell is locally collared at a broken trajectory into a sink.** Let
 `r` be a critical point of index `0`, `a` a broken trajectory from `x` to `r`, and `u` the point of
-the Latour cell of `r`. If the boundary `∂L(x, r)` of the trajectory space is locally collared at
-`a`, in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`), then the boundary `∂Ū(x)` of the
-Latour cell of `x` is locally collared at the corner `a ⋆ u`, the half-trajectory that follows `a`
-and stops at `r`: it has an open neighbourhood `U` in `∂Ū(x)` with a collar, an open embedding
-`U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only at depth `0`.
-Near the corner, stopping the broken trajectories into `r` at the levels just above `f r`
-identifies `Ū(x)` with the product of `L(x, r)` and an interval. -/
-theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt
+the Latour cell of `r`. Then the boundary `∂Ū(x)` of the Latour cell of `x` is locally collared, in
+the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`), at the corner `a ⋆ u`, the half-trajectory
+that follows `a` and stops at `r`: it has an open neighbourhood `U` in `∂Ū(x)` with a collar, an
+open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only
+at depth `0`. Near the corner, stopping the broken trajectories into `r` at the levels just above
+`f r` identifies `Ū(x)` with the product of `L(x, r)`, whose boundary is locally collared at `a`,
+and an interval. -/
+theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero
     [Countable ι] (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     {x r : criticalPoints 𝓘(ℝ, E) f} (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0)
     {a : hX.morseBrokenTrajectorySpace c x r} (ha : a ∈ hX.morseBrokenTrajectorySpaceBoundary c x r)
-    (H : IsLocallyCollaredAt (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c x r →
-      hX.morseBrokenTrajectorySpace c x r) ⟨a, ha⟩)
     (u : hX.morseLatourCell c r) :
     IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
       ⟨hX.morseLatourCellComp hc x r (a, u),
@@ -582,35 +571,15 @@ theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of
       fun y hy ↦ by nlinarith [s.property.2, hgap' y hy]).2, ← hs0]
     tauto
   -- There it is locally collared at `(a, 0)`, the boundary of `∂L(x, r)` being collared at `a`.
-  have hcol := H.subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
-    (isLocallyCollaredAt_iff.2 (isLocallyCollared_iff.1
-      isCollared_subtypeVal_singleton_zero.isLocallyCollared _))
+  have hcol := ((h.isLocallyCollared_morseBrokenTrajectorySpaceBoundary hf hc
+    hdense).isLocallyCollaredAt ⟨a, ha⟩).subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
+    (isCollared_subtypeVal_singleton_zero.isLocallyCollared.isLocallyCollaredAt _)
   -- The chart sends `(a, 0)` to the corner `a ⋆ u`.
   have hw : Ψ (a, ⟨0, by norm_num⟩) = hX.morseLatourCellComp hc x r (a, u) := by
     refine Subtype.ext ((hΨ_apply _).trans ((congrArg (hX.morseStopRecord c x r a) ?_).trans
       (coe_morseLatourCellComp_eq_morseStopRecord hf hc hr (hdense x r) a u).symm))
     simp
   exact hcol.subtypeVal_of_preimage hpre.symm hw hΨ
-
-include h hf hc in
-/-- **The boundary of a Latour cell is locally collared at a once-broken trajectory into a sink.**
-Let `r` be a critical point of index `0`, `a` a trajectory from `x` to `r` broken exactly once, and
-`u` the point of the Latour cell of `r`. Then the boundary `∂Ū(x)` of the Latour cell of `x` is
-locally collared at the corner `a ⋆ u`, in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`),
-in every index: the boundary of the trajectory space is locally collared at `a`
-(`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`). -/
-theorem isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior
-    [Countable ι] (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {x r : criticalPoints 𝓘(ℝ, E) f} (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0)
-    {a : hX.morseBrokenTrajectorySpaceBoundary c x r}
-    (ha : a ∈ hX.morseBrokenTrajectorySpaceFaceInterior hc x r) (u : hX.morseLatourCell c r) :
-    IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
-      ⟨hX.morseLatourCellComp hc x r (a, u),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x r) _⟩ :=
-  h.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt hf
-    hc hdense hr a.property
-    (isLocallyCollaredAt_iff.2
-      (h.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior hf hc hdense ha)) u
 
 end IsMorseSmale
 

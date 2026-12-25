@@ -14,7 +14,7 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Combinatorics.Young.Rect.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
