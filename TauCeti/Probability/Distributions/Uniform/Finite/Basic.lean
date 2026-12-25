@@ -31,6 +31,10 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
 * `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
   every point.
+* `TauCeti.Probability.uniformOn_toReal`: the uniform law on any set `S` gives an event `T` the mass
+  `|S ∩ T| / |S|`; `TauCeti.Probability.uniformOn_compl_self`: it gives `Sᶜ` zero mass.
+* `TauCeti.Probability.uniformOn_univ_real`: the uniform law on a type gives a set its proportion
+  of the points (zero on an infinite type).
 * `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
@@ -168,6 +172,33 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   rw [uniformOn_univ]
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+/-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
+the cardinality of the sampling set. This also covers the zero measure when the sampling set is
+empty or infinite, where both sides vanish. -/
+theorem uniformOn_toReal (S T : Set α) :
+    (uniformOn S T).toReal =
+      (Nat.card {x : α // x ∈ S ∩ T} : ℝ) /
+        (Nat.card {x : α // x ∈ S} : ℝ) := by
+  rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+  rcases S.finite_or_infinite with hS | hS
+  · simp [uniformOn, cond_apply hS.measurableSet, Measure.count_apply_finite _ hS,
+      Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
+      div_eq_inv_mul]
+  · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
+
+/-- The uniform measure on a set gives its complement zero mass. -/
+@[simp]
+theorem uniformOn_compl_self (S : Set α) : uniformOn S Sᶜ = 0 := by
+  rw [← measureReal_eq_zero_iff, measureReal_def, uniformOn_toReal]
+  simp
+
+/-- The real-valued mass of a set under the uniform measure on a whole type is its proportion of
+the points: the case `S = univ` of `TauCeti.Probability.uniformOn_toReal`. When the type is
+infinite both sides vanish. -/
+theorem uniformOn_univ_real (A : Set α) :
+    (uniformOn (Set.univ : Set α)).real A = A.ncard / Nat.card α := by
+  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_coe_set_eq, Nat.card_univ]
 
 /-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
 @[simp]
