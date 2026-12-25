@@ -5,19 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 import Mathlib.Algebra.Module.Rat
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
-# The Deligne homomorphism of a CM type on points
+# The Deligne homomorphism of a CM type
 
 For a CM type `Φ` on `E`, its complex scalar map `ℂ → ℝ ⊗[ℚ] E` induces the homomorphism from
 the Deligne torus to the real extension of `Res_{E/ℚ} 𝔾ₘ`. On points over a real algebra `R`
 the target is `(R ⊗[ℚ] E)ˣ`. Over a complex algebra the `φ`-coordinate is the first Deligne
 coordinate for `φ ∈ Φ` and the second for `φ ∉ Φ`. Thus the associated cocharacter has exponent
 one at precisely the embeddings in the type and zero elsewhere.
+
+These maps on points are natural in `R`, so by the Yoneda lemma they come from a homomorphism of
+real algebraic groups `h_Φ : S → (Res_{E/ℚ} 𝔾ₘ)_ℝ`. It is the homomorphism of the CM torus attached
+to `(E, Φ)`.
+
+## Main declarations
+
+* `TauCeti.CMType.delignePoints`: the homomorphism `h_Φ` on the points over a real algebra.
+* `TauCeti.CMType.liftEquiv_delignePoints`: its coordinates over a complex algebra.
+* `TauCeti.CMType.deligneHom`: the homomorphism `h_Φ` of algebraic groups, as a map of coordinate
+  Hopf algebras.
+* `TauCeti.CMType.multiplicativeGroupPoints_mapDomain_deligneHom`: on points `deligneHom` is
+  `delignePoints`.
 
 ## References
 
@@ -26,8 +41,9 @@ one at precisely the embeddings in the type and zero elsewhere.
 
 public section
 
-open scoped TensorProduct
-open Algebra.TensorProduct
+open scoped TensorProduct LaurentPolynomial
+open Algebra.TensorProduct CategoryTheory WithConv
+open TauCeti.Algebra.WeilRestriction
 
 namespace TauCeti.CMType
 
@@ -129,5 +145,90 @@ theorem liftEquiv_delignePoints_mu (φ : E →+* ℂ) [Decidable (φ ∈ Φ)] (z
         (Φ.delignePoints R (DeligneTorus.mu R z) : R ⊗[ℚ] E) =
       if φ ∈ Φ then (z : R) else 1 := by
   simp only [Φ.liftEquiv_delignePoints, DeligneTorus.complexSplitting_mu, Units.val_one]
+
+/-! ### The homomorphism of algebraic groups -/
+
+section Hom
+
+variable {E : Type} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduced E] (Φ : CMType E)
+
+/-- The homomorphism `h_Φ` on points, with values in the points of the real extension of the
+coordinate algebra of `Res_{E/ℚ} 𝔾ₘ`. -/
+private noncomputable def restrictionPoints (R : Type*) [CommRing R] [Algebra ℝ R] [Algebra ℚ R] :
+    WithConv (DeligneTorus.S →ₐ[ℝ] R) →*
+      WithConv (ℝ ⊗[ℚ] Algebra.WeilRestriction ℚ E E[T;T⁻¹] →ₐ[ℝ] R) :=
+  AlgHom.baseChangePointsMulEquiv.toMonoidHom.comp <|
+    (multiplicativeGroupPoints ℚ E R).symm.toMonoidHom.comp <|
+      (Units.map (Algebra.TensorProduct.comm ℚ R E : R ⊗[ℚ] E →* E ⊗[ℚ] R)).comp
+        (Φ.delignePoints R)
+
+private theorem multiplicativeGroupPoints_restrictionPoints (R : Type*) [CommRing R] [Algebra ℝ R]
+    [Algebra ℚ R] (f : WithConv (DeligneTorus.S →ₐ[ℝ] R)) :
+    multiplicativeGroupPoints ℚ E R
+        (AlgHom.baseChangePointsMulEquiv.symm (Φ.restrictionPoints R f)) =
+      Units.map (Algebra.TensorProduct.comm ℚ R E : R ⊗[ℚ] E →* E ⊗[ℚ] R)
+        (Φ.delignePoints R f) := by
+  simp [restrictionPoints]
+
+private theorem restrictionPoints_mapValue {R R' : Type*} [CommRing R] [Algebra ℝ R] [Algebra ℚ R]
+    [CommRing R'] [Algebra ℝ R'] [Algebra ℚ R'] (g : R →ₐ[ℝ] R')
+    (f : WithConv (DeligneTorus.S →ₐ[ℝ] R)) :
+    Φ.restrictionPoints R' (AlgHom.mapValue g f) =
+      AlgHom.mapValue g (Φ.restrictionPoints R f) := by
+  apply AlgHom.baseChangePointsMulEquiv.symm.injective
+  apply (multiplicativeGroupPoints ℚ E R').injective
+  have h := multiplicativeGroupPoints_naturality (g.restrictScalars ℚ)
+    (AlgHom.baseChangePointsMulEquiv.symm (Φ.restrictionPoints R f))
+  have hg : AlgHom.baseChangePointsMulEquiv.symm (AlgHom.mapValue g (Φ.restrictionPoints R f)) =
+      toConv ((g.restrictScalars ℚ).comp
+        (AlgHom.baseChangePointsMulEquiv.symm (Φ.restrictionPoints R f)).ofConv) :=
+    WithConv.ofConv_injective <| AlgHom.ext fun x ↦ by simp
+  rw [multiplicativeGroupPoints_restrictionPoints, delignePoints_mapValue, hg, h,
+    multiplicativeGroupPoints_restrictionPoints]
+  exact Units.ext <| Algebra.TensorProduct.comm_comp_map_apply (g.restrictScalars ℚ)
+    (AlgHom.id ℚ E) (Φ.delignePoints R f : R ⊗[ℚ] E)
+
+/-- The homomorphisms `restrictionPoints` as a map of group functors on real algebras. -/
+private noncomputable def restrictionPointsMap :
+    HopfAlgebra.pointsFunctor.{0, 0, 0} (R := ℝ) (H := CommHopfAlgCat.of ℝ DeligneTorus.S) ⟶
+      HopfAlgebra.pointsFunctor (R := ℝ) (H := CommHopfAlgCat.baseChange (K := ℝ)
+        (.of ℚ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]))) where
+  app A := GrpCat.ofHom (letI := Algebra.compHom A (algebraMap ℚ ℝ); Φ.restrictionPoints A)
+  naturality A B g := by
+    let := Algebra.compHom A (algebraMap ℚ ℝ)
+    let := Algebra.compHom B (algebraMap ℚ ℝ)
+    apply GrpCat.ext
+    intro (x : HopfAlgebra.points (R := ℝ) (H := DeligneTorus.S) A)
+    exact Φ.restrictionPoints_mapValue g.hom x
+
+/-- **The Deligne homomorphism `h_Φ : S → (Res_{E/ℚ} 𝔾ₘ)_ℝ` of a CM type `Φ` on `E`**, as a map of
+coordinate Hopf algebras. On points it is `TauCeti.CMType.delignePoints`, by
+`TauCeti.CMType.multiplicativeGroupPoints_mapDomain_deligneHom`. -/
+noncomputable def deligneHom :
+    CommHopfAlgCat.baseChange (K := ℝ) (.of ℚ (Algebra.WeilRestriction ℚ E E[T;T⁻¹])) ⟶
+      CommHopfAlgCat.of ℝ DeligneTorus.S :=
+  CommHopfAlgCat.homOfPointsMap Φ.restrictionPointsMap
+
+private theorem mapDomain_deligneHom {R : Type*} [CommRing R] [Algebra ℝ R] [Algebra ℚ R]
+    (f : WithConv (DeligneTorus.S →ₐ[ℝ] R)) :
+    BialgHom.mapDomain Φ.deligneHom.hom f = Φ.restrictionPoints R f := by
+  let := Algebra.compHom DeligneTorus.S (algebraMap ℚ ℝ)
+  -- a map of points functors is determined by its value at the generic point
+  refine (CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app Φ.restrictionPointsMap
+    (CommAlgCat.of ℝ R) f).trans <|
+      (Φ.restrictionPoints_mapValue f.ofConv (toConv (AlgHom.id ℝ _))).symm.trans ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
+/-- **The Deligne homomorphism `h_Φ` on points.** For a real algebra `R`, the point `h_Φ(f)` of
+`Res_{E/ℚ} 𝔾ₘ` over `R` has the unit `delignePoints Φ R f` of `R ⊗[ℚ] E`. -/
+theorem multiplicativeGroupPoints_mapDomain_deligneHom {R : Type*} [CommRing R] [Algebra ℝ R]
+    [Algebra ℚ R] (f : WithConv (DeligneTorus.S →ₐ[ℝ] R)) :
+    multiplicativeGroupPoints ℚ E R
+        (AlgHom.baseChangePointsMulEquiv.symm (BialgHom.mapDomain Φ.deligneHom.hom f)) =
+      Units.map (Algebra.TensorProduct.comm ℚ R E : R ⊗[ℚ] E →* E ⊗[ℚ] R)
+        (Φ.delignePoints R f) := by
+  rw [mapDomain_deligneHom, multiplicativeGroupPoints_restrictionPoints]
+
+end Hom
 
 end TauCeti.CMType

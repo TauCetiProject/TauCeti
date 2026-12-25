@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
+public import TauCeti.NumberTheory.NumberField.CMType.DeligneTorus.Basic
+import TauCeti.RingTheory.Etale.Reduced
+
+/-!
+# The cocharacter of a CM type
+
+Let `Φ` be a CM type on a finite reduced `ℚ`-algebra `E`, such as a finite product of CM fields. The
+homomorphism `h_Φ` from the Deligne torus to `Res_{E/ℚ} 𝔾ₘ` gives the cocharacter
+`μ_Φ(z) = h_Φ(z, 1)` of `Res_{E/ℚ} 𝔾ₘ` over `ℂ`.
+
+The characters of `Res_{E/ℚ} 𝔾ₘ` over `ℂ` are the free abelian group on the characters `χ_φ`, for
+the embeddings `φ : E → ℂ`. The cocharacter `μ_Φ` pairs with `χ_φ` to one if `φ ∈ Φ` and to zero
+if not. An automorphism `σ` of `ℂ` carries `χ_φ` to `χ_{σ ∘ φ}`, so it fixes `μ_Φ` exactly when it
+preserves `Φ`.
+
+## Main declarations
+
+* `TauCeti.CMType.cocharacter`: the cocharacter `μ_Φ`.
+* `TauCeti.CMType.cocharacter_multiplicativeGroupCharacter`: its values on the characters `χ_φ`.
+* `TauCeti.CMType.cocharacter_injective`: `Φ` is determined by `μ_Φ`.
+* `TauCeti.CMType.scalarConjCocharacter_cocharacter_eq_self_iff`: an automorphism of `ℂ` fixes
+  `μ_Φ` if and only if it preserves `Φ`.
+
+## References
+
+* J. S. Milne, *Introduction to Shimura varieties*, §12, Example 12.4(b).
+-/
+
+public section
+
+open CategoryTheory TensorProduct WithConv
+open scoped LaurentPolynomial
+open TauCeti.Algebra.WeilRestriction TauCeti.CommHopfAlgCat
+
+namespace TauCeti.CMType
+
+variable {E : Type} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduced E] (Φ : CMType E)
+
+/-- **The cocharacter `μ_Φ(z) = h_Φ(z, 1)` of a CM type**, a cocharacter of `Res_{E/ℚ} 𝔾ₘ`
+over `ℂ`. -/
+noncomputable def cocharacter :
+    ℂ ⊗[ℚ] Algebra.WeilRestriction ℚ E E[T;T⁻¹] →ₐc[ℂ] ℂ[T;T⁻¹] :=
+  ((baseChangeTowerIso (E := ℝ) ℚ ℂ (.of ℚ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]))).inv ≫
+    DeligneTorus.cocharacter Φ.deligneHom).hom
+
+/-- The cocharacter `μ_Φ` is that of the Deligne homomorphism `h_Φ`, transported along the
+comparison of the two ways to extend `Res_{E/ℚ} 𝔾ₘ` to `ℂ`. -/
+theorem ofHom_cocharacter :
+    CommHopfAlgCat.ofHom Φ.cocharacter =
+      (baseChangeTowerIso (E := ℝ) ℚ ℂ (.of ℚ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]))).inv ≫
+        DeligneTorus.cocharacter Φ.deligneHom :=
+  (rfl)
+
+/-- On the coordinate algebra over `ℚ`, the cocharacter `μ_Φ` is that of `h_Φ`. -/
+theorem cocharacter_one_tmul (x : Algebra.WeilRestriction ℚ E E[T;T⁻¹]) :
+    Φ.cocharacter (1 ⊗ₜ x) = (DeligneTorus.cocharacter Φ.deligneHom).hom (1 ⊗ₜ (1 ⊗ₜ x)) := by
+  rw [cocharacter, CommHopfAlgCat.comp_apply, baseChangeTowerIso_inv_apply]
+
+/-- The restriction of `μ_Φ` to the coordinate algebra over `ℚ` is the point `h_Φ(T, 1)` over the
+Laurent polynomials. -/
+private theorem toConv_liftEquiv_symm_cocharacter {z : ℂ[T;T⁻¹]ˣ} (hz : (z : ℂ[T;T⁻¹]) = .T 1) :
+    toConv ((AlgHom.liftEquiv ℚ ℂ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]) ℂ[T;T⁻¹]).symm
+        Φ.cocharacter.toAlgHom) =
+      AlgHom.baseChangePointsMulEquiv.symm
+        (BialgHom.mapDomain Φ.deligneHom.hom (DeligneTorus.mu ℂ[T;T⁻¹] z)) := by
+  have hid : laurentEval (R := ℂ) z = AlgHom.id ℂ ℂ[T;T⁻¹] := by
+    ext
+    simp [hz]
+  refine WithConv.ofConv_injective <| AlgHom.ext fun x ↦ ?_
+  have hx := DeligneTorus.laurentEval_cocharacter_one_tmul Φ.deligneHom z (1 ⊗ₜ x)
+  rw [hid, AlgHom.id_apply, ← cocharacter_one_tmul] at hx
+  rw [ofConv_toConv, AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom, hx,
+    AlgHom.baseChangePointsMulEquiv_symm_apply]
+  exact (BialgHom.mapDomain_apply_apply _ _ _).symm
+
+/-- **The values of the cocharacter of a CM type.** The cocharacter `μ_Φ` pairs with the character
+`χ_φ` of `Res_{E/ℚ} 𝔾ₘ` attached to an embedding `φ : E → ℂ` to one if `φ ∈ Φ` and to zero
+otherwise. -/
+@[simp]
+theorem cocharacter_multiplicativeGroupCharacter (φ : E →+* ℂ) [Decidable (φ ∈ Φ)] :
+    Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val =
+      if φ ∈ Φ then .T 1 else 1 := by
+  let z : ℂ[T;T⁻¹]ˣ := (LaurentPolynomial.isUnit_T 1).unit
+  have h := apply_multiplicativeGroupCharacter φ.toRatAlgHom
+    ((AlgHom.liftEquiv ℚ ℂ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]) ℂ[T;T⁻¹]).symm
+      Φ.cocharacter.toAlgHom)
+  rw [Φ.toConv_liftEquiv_symm_cocharacter (z := z) (IsUnit.unit_spec _),
+    multiplicativeGroupPoints_mapDomain_deligneHom, Equiv.apply_symm_apply,
+    BialgHom.coe_toAlgHom] at h
+  refine h.trans <| Eq.trans ?_ (Φ.liftEquiv_delignePoints_mu (R := ℂ[T;T⁻¹]) φ z)
+  rw [Units.coe_map, MonoidHom.coe_ofClass]
+  generalize (Φ.delignePoints ℂ[T;T⁻¹] (DeligneTorus.mu ℂ[T;T⁻¹] z) : ℂ[T;T⁻¹] ⊗[ℚ] E) = y
+  induction y with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul b w => simp [mul_comm]
+
+private theorem T_one_ne_one : (.T 1 : ℂ[T;T⁻¹]) ≠ 1 := by
+  rw [LaurentPolynomial.T, AddMonoidAlgebra.one_def, Ne,
+    AddMonoidAlgebra.single_left_inj one_ne_zero]
+  exact one_ne_zero
+
+/-- An embedding `φ` lies in `Φ` if and only if `μ_Φ` pairs with `χ_φ` to one. -/
+theorem cocharacter_multiplicativeGroupCharacter_eq_T_one_iff {φ : E →+* ℂ} :
+    Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val = .T 1 ↔ φ ∈ Φ := by
+  classical
+  rw [cocharacter_multiplicativeGroupCharacter, ite_eq_left_iff]
+  exact ⟨fun h ↦ by_contra fun hφ ↦ T_one_ne_one (h hφ).symm, fun h hφ ↦ absurd h hφ⟩
+
+/-- **A CM type is determined by its cocharacter.** -/
+theorem cocharacter_injective : Function.Injective (cocharacter : CMType E → _) :=
+  fun Φ Ψ h ↦ CMType.ext fun φ ↦ by
+    rw [← cocharacter_multiplicativeGroupCharacter_eq_T_one_iff, h,
+      cocharacter_multiplicativeGroupCharacter_eq_T_one_iff]
+
+/-- The value of the transport of `μ_Φ` by an automorphism `σ` of `ℂ` on the character
+`χ_{σ ∘ φ}` is the value of `μ_Φ` on `χ_φ`. -/
+theorem scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter (σ : ℂ ≃ₐ[ℚ] ℂ)
+    (φ : E →+* ℂ) :
+    Φ.cocharacter.scalarConjCocharacter σ
+        (multiplicativeGroupCharacter (K := ℚ) ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom).val =
+      Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val := by
+  classical
+  have hσ : ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom = σ • φ.toRatAlgHom := AlgHom.ext fun _ ↦ by simp
+  rw [hσ, ← smul_multiplicativeGroupCharacter, ScalarAut.val_smul,
+    BialgHom.scalarConjCocharacter_smul, cocharacter_multiplicativeGroupCharacter]
+  split_ifs
+  · rw [LaurentPolynomial.T, AddMonoidAlgebra.mapRingEquiv_single, map_one]
+  · exact map_one _
+
+/-- **An automorphism `σ` of `ℂ` fixes the cocharacter `μ_Φ` if and only if `σΦ = Φ`.** -/
+theorem scalarConjCocharacter_cocharacter_eq_self_iff (σ : ℂ ≃ₐ[ℚ] ℂ) :
+    Φ.cocharacter.scalarConjCocharacter σ = Φ.cocharacter ↔
+      ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ ∈ Φ ↔ φ ∈ Φ := by
+  classical
+  have : Algebra.Etale ℚ E :=
+    algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
+  have key := Φ.scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter σ
+  constructor
+  · intro hσ φ
+    have hφ := key φ
+    rw [hσ] at hφ
+    rw [← cocharacter_multiplicativeGroupCharacter_eq_T_one_iff, hφ,
+      cocharacter_multiplicativeGroupCharacter_eq_T_one_iff]
+  · intro hσ
+    refine BialgHom.coe_toAlgHom_injective <| algHom_ext_multiplicativeGroupCharacter fun τ ↦ ?_
+    obtain ⟨φ, rfl⟩ : ∃ φ : E →+* ℂ, ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom = τ :=
+      ⟨(σ.symm : ℂ →+* ℂ).comp τ, by ext; simp⟩
+    rw [BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, key]
+    simp only [cocharacter_multiplicativeGroupCharacter, hσ]
+
+end TauCeti.CMType

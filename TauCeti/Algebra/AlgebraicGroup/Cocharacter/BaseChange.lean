@@ -135,6 +135,19 @@ theorem scalarConjCocharacter_one_tmul (h : H) :
   simpa [scalarConjCocharacter] using
     AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l (1 ⊗ₜ h))
 
+/-- **The transported cocharacter is equivariant.** Its value at the image of `x` under `σ` is
+obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
+theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
+    l.scalarConjCocharacter σ (σ • x) =
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) := by
+  induction x with
+  | add x y hx hy => simp only [TauCeti.ScalarAut.smul_add_tensor, map_add, hx, hy]
+  | tmul s h =>
+    have hs (c : S) : c ⊗ₜ[R] h = c • (1 ⊗ₜ[R] h) := by simp [TensorProduct.smul_tmul']
+    rw [TauCeti.ScalarAut.smul_tmul, hs, hs s, map_smul, map_smul, scalarConjCocharacter_one_tmul]
+    ext n
+    simp
+
 /-- The identity automorphism fixes every cocharacter. -/
 @[simp]
 theorem scalarConjCocharacter_one : l.scalarConjCocharacter 1 = l := by
