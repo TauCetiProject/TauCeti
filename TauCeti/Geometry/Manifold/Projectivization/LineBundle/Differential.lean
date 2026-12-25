@@ -20,7 +20,8 @@ A family `p : κ → MvPolynomial (Fin (n + 1)) 𝕜` of homogeneous polynomials
 is a global section `Projectivization.homogeneousSumSection d p` of the split bundle `⨁ₗ 𝒪(d l)` on
 projective space `ℙ 𝕜 (Fin (n + 1) → 𝕜)`: in the frame of the standard affine open `U_j` its
 coordinates are the chart equations `eval (affineChart j ·) (dehomogenize j (p l))`, and it is
-analytic (`Projectivization.contMDiff_homogeneousSumSection`).
+analytic (`Projectivization.contMDiff_homogeneousSumSection`, in
+`TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sum`).
 
 The *projective differential* `Projectivization.projectiveDifferential d p x` is the intrinsic
 linearization of this section at `x` (`TauCeti.sectionLinearization`), a continuous linear map
@@ -31,9 +32,10 @@ differential of the chart equations of `p` in that chart, read in the frame of `
 the chart equations in two charts differ by the transitions `(x i / x j) ^ d l` of the summands
 (`Projectivization.mfderiv_eval_dehomogenize_affineChart_apply_eq_twistTransition_mul`).
 
-On the cone, the projective differential is the cone Jacobian: along the image `mfderivMk v w` of
-a vector `w` of `𝕜ⁿ⁺¹`, its row `l` is the row `l` of `J_p(v) w`, divided by `v j ^ d l` in the
-frame of the chart `j` (`Projectivization.projectiveDifferential_mfderivMk_apply`,
+At a common zero `[v]` of the family, the projective differential is the cone Jacobian: along the
+image `mfderivMk v w` of a vector `w` of `𝕜ⁿ⁺¹`, its row `l` is the row `l` of `J_p(v) w`, divided
+by `v j ^ d l` in the frame of the chart `j`
+(`Projectivization.projectiveDifferential_mfderivMk_apply`,
 `Projectivization.twistTransition_mul_projectiveDifferential_mfderivMk`). Hence its kernel is the
 image of the kernel of the cone Jacobian, and it is onto exactly when the cone Jacobian has full
 rank at one, equivalently any, representative.
@@ -47,8 +49,6 @@ identifies the normal space of `s` with the fibre of `⨁ₗ 𝒪(d l)`.
 
 ## Main declarations
 
-* `Projectivization.homogeneousSumSection d p`: the section of `⨁ₗ 𝒪(d l)` defined by `p`.
-* `Projectivization.contMDiff_homogeneousSumSection`: it is an analytic section.
 * `Projectivization.projectiveDifferential d p x`: the projective differential at `x`.
 * `Projectivization.projectiveDifferential_apply`: it is the differential of the chart equations
   in the preferred chart at `x`.
@@ -84,87 +84,7 @@ namespace Projectivization
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ} {κ : Type*} [Fintype κ]
 
-/-- The section of `⨁ₗ 𝒪(d l)` defined by a family of polynomials. -/
-def homogeneousSumSection (d : κ → ℕ) (p : κ → MvPolynomial (Fin (n + 1)) 𝕜)
-    (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) : (twistSumCore (𝕜 := 𝕜) fun l ↦ (d l : ℤ)).Fiber x :=
-  fun l ↦ homogeneousSection (d l) (p l) x
-
 variable {d : κ → ℕ} {p : κ → MvPolynomial (Fin (n + 1)) 𝕜}
-
-/-- The component `l` of `homogeneousSumSection d p` is the section of `𝒪(d l)` defined by
-`p l`. -/
-@[simp]
-theorem homogeneousSumSection_apply (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) (l : κ) :
-    homogeneousSumSection d p x l = homogeneousSection (d l) (p l) x :=
-  (rfl)
-
-/-- On the standard affine open `U_j`, the coordinates of `homogeneousSumSection d p` in the
-frame of the chart `j` are the chart equations of `p` in that chart. -/
-theorem twistSumCore_localTriv_homogeneousSumSection (hp : ∀ l, (p l).IsHomogeneous (d l))
-    {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)} (hx : x ∈ affineOpen j) :
-    ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j ⟨x, homogeneousSumSection d p x⟩).2 =
-      fun l ↦ eval (affineChart j x) (TauCeti.dehomogenize j (p l)) := by
-  funext l
-  rw [twistSumCore_localTriv_apply_snd, homogeneousSumSection_apply, twistSumCore_indexAt,
-    ← twistCore_indexAt (d l : ℤ)]
-  exact homogeneousSection_coord (hp l) hx
-
-/-- In homogeneous coordinates, the coordinate `l` of `homogeneousSumSection d p` at `[v]` in the
-frame of the chart `j` is `p l (v) / v j ^ d l`. -/
-theorem twistSumCore_localTriv_homogeneousSumSection_mk (hp : ∀ l, (p l).IsHomogeneous (d l))
-    (j : Fin (n + 1)) {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
-    ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
-        ⟨mk 𝕜 v hv, homogeneousSumSection d p (mk 𝕜 v hv)⟩).2 =
-      fun l ↦ eval v (p l) / v j ^ d l := by
-  funext l
-  rw [twistSumCore_localTriv_apply_snd, homogeneousSumSection_apply, twistSumCore_indexAt,
-    ← twistCore_indexAt (d l : ℤ)]
-  exact twistTransition_mul_homogeneousSection_mk (hp l) j hv
-
-/-- The chart equations of a polynomial family in the chart `j` are `C^r` on its domain. -/
-theorem contMDiffOn_eval_dehomogenize_affineChart (p : κ → MvPolynomial (Fin (n + 1)) 𝕜)
-    (j : Fin (n + 1)) (r : ℕ∞ω) :
-    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, κ → 𝕜) r
-      (fun w ↦ fun l ↦ eval (affineChart j w) (TauCeti.dehomogenize j (p l))) (affineOpen j) :=
-  ((contDiff_pi.2 fun l ↦ (AnalyticOnNhd.eval_continuousLinearMap
-    (ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) (TauCeti.dehomogenize j (p l))).contDiff).contMDiff
-      |>.comp_contMDiffOn (contMDiffOn_affineChart j r) :)
-
-/-- Near a point of the chart `j`, the coordinates of `homogeneousSumSection d p` in the frame of
-the chart `j` are the chart equations. -/
-theorem eventuallyEq_twistSumCore_localTriv_homogeneousSumSection
-    (hp : ∀ l, (p l).IsHomogeneous (d l)) {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
-    (hx : x ∈ affineOpen j) :
-    (fun y ↦ ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
-        ⟨y, homogeneousSumSection d p y⟩).2) =ᶠ[𝓝 x]
-      fun y ↦ fun l ↦ eval (affineChart j y) (TauCeti.dehomogenize j (p l)) := by
-  filter_upwards [(isOpen_affineOpen j).mem_nhds hx] with y hy
-  exact twistSumCore_localTriv_homogeneousSumSection hp hy
-
-/-- **Homogeneous families are global sections of `⨁ₗ 𝒪(d l)`.** -/
-theorem contMDiff_homogeneousSumSection (hp : ∀ l, (p l).IsHomogeneous (d l)) (r : ℕ∞ω) :
-    ContMDiff 𝓘(𝕜, Fin n → 𝕜) (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, κ → 𝕜)) r
-      (fun x ↦ TotalSpace.mk' (κ → 𝕜) (E := (twistSumCore fun l ↦ (d l : ℤ)).Fiber) x
-        (homogeneousSumSection d p x)) := by
-  intro x
-  set j := (twistSumCore (𝕜 := 𝕜) (n := n) fun l ↦ (d l : ℤ)).indexAt x
-  have hx : x ∈ affineOpen j := mem_affineOpen_twistSumCore_indexAt _ x
-  have : MemTrivializationAtlas
-      ((twistSumCore (𝕜 := 𝕜) (n := n) fun l ↦ (d l : ℤ)).localTriv j) := ⟨⟨j, rfl⟩⟩
-  rw [((twistSumCore _).localTriv j).contMDiffAt_section_iff
-    (by rwa [twistSumCore_localTriv_baseSet])]
-  exact ((contMDiffOn_eval_dehomogenize_affineChart p j r).contMDiffAt
-    ((isOpen_affineOpen j).mem_nhds hx)).congr_of_eventuallyEq
-      (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx)
-
-/-- The section `homogeneousSumSection d p` vanishes at `[v]` exactly when `v` is a common zero
-of the family `p`. -/
-@[simp]
-theorem homogeneousSumSection_mk_eq_zero_iff (hp : ∀ l, (p l).IsHomogeneous (d l))
-    {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
-    homogeneousSumSection d p (mk 𝕜 v hv) = 0 ↔ ∀ l, eval v (p l) = 0 := by
-  refine (funext_iff (f := (homogeneousSumSection d p (mk 𝕜 v hv) : κ → 𝕜)) (g := 0)).trans ?_
-  exact forall_congr' fun l ↦ homogeneousSection_mk_eq_zero_iff (hp l) v hv
 
 variable (d p) in
 /-- **The projective differential** of a family `p` of homogeneous polynomials of degrees `d` at
@@ -191,7 +111,7 @@ private theorem mdifferentiableAt_twistSumCore_localTriv_homogeneousSumSection
     MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, κ → 𝕜)
       (fun y ↦ ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
         ⟨y, homogeneousSumSection d p y⟩).2) x :=
-  (((contMDiffOn_eval_dehomogenize_affineChart p j 1).contMDiffAt
+  (((TauCeti.contMDiffOn_eval_dehomogenize_affineChart p j 1).contMDiffAt
     ((isOpen_affineOpen j).mem_nhds hx)).mdifferentiableAt one_ne_zero).congr_of_eventuallyEq
       (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx)
 
@@ -319,7 +239,7 @@ theorem twistTransition_mul_projectiveDifferential_mfderivMk
   rw [projectiveDifferential_mfderivMk_apply hp hv hzero, twistTransition_mk, zpow_natCast,
     div_pow, div_mul_div_comm, mul_comm (v _ ^ d l), mul_div_mul_right _ _ (pow_ne_zero _ ha)]
 
-/-- **The radial direction is killed.** The projective differential at a common zero `[v]`
+/-- **Vanishing along cone vectors.** The projective differential at a common zero `[v]`
 vanishes on the image of a cone vector `w` exactly when `w` lies in the kernel of the cone
 Jacobian `J_p(v)`. -/
 theorem projectiveDifferential_mfderivMk_eq_zero_iff (hp : ∀ l, (p l).IsHomogeneous (d l))
