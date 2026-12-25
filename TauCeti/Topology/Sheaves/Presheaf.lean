@@ -25,6 +25,8 @@ any functor out of a thin category.
 
 ## Main results
 
+* `TopCat.Presheaf.app_comp_map_eq_map_comp_app`: a morphism to a direct image commutes
+  with restriction to compatible source and target opens.
 * `TopCat.Presheaf.pullbackPushforwardAdjunction_unit_app_app_comp_map`: the adjunction unit
   followed by restriction is the pointwise pullback colimit map.
 * `TopCat.Presheaf.isCompatible_of_forall_exists_map_eq`: a family of sections, any two of which are
