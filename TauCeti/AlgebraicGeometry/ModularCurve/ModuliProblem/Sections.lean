@@ -183,7 +183,9 @@ theorem ofCartesianFamilyRelRepData_representableBy (X : EllObj B) :
 theorem ofCartesianFamilyEquiv_universal_comp_map (X : EllObj B) :
     (ofCartesianFamilyEquiv hπ _ ((ofCartesianFamilyRelRepData hπ).universal X)).val ≫
       F.map (X.baseChangeFunctorHom ((ofCartesianFamilyRelRepData hπ).rep X)) = 𝟙 (F.obj X) := by
-  rw [← RelRepData.representableBy_homEquiv_id]
+  rw [← RelRepData.representableBy_homEquiv_id, ofCartesianFamilyRelRepData_representableBy]
+  -- `rw` fails here, as `(ofCartesianFamilyRelRepData hπ).rep X` is `Over.mk (π X)` only by
+  -- definition of `ofCartesianFamilyRelRepData`
   exact ofCartesianFamilyRepresentableBy_homEquiv_comp_map hπ (𝟙 (Over.mk (π X)))
 
 /-- A morphism `φ` from a relatively representable moduli problem `𝒫` to the moduli problem of

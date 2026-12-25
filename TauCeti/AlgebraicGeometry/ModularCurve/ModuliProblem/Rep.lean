@@ -90,9 +90,8 @@ private theorem pair_classify (g : Z ⟶ X) (α : P.obj (op Z)) :
     (P.map (D.classify g α).op (D.universal X),
       (⟨D.classify g α ≫ X.baseChangeFunctorHom (D.rep X)⟩ : ULift.{u + 1} (Z ⟶ X))) =
         (α, ⟨g⟩) := by
-  rw [← Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
-  exact (D.tensorRepresentableBy_homEquiv _ _).symm.trans
-    ((D.pairRepresentableBy X).homEquiv.apply_symm_apply (α, ⟨g⟩))
+  rw [← Functor.RepresentableBy.uliftYoneda_homEquiv_apply, ← tensorRepresentableBy_homEquiv,
+    classify, pairRepresentableBy, Equiv.apply_symm_apply]
 
 /-- The arrow classifying `α` along `g` lifts `g`. -/
 @[reassoc (attr := simp)]
@@ -113,15 +112,6 @@ theorem hom_ext_universal {a b : Z ⟶ X.baseChangeFunctor.obj (D.rep X)}
     (h' : P.map a.op (D.universal X) = P.map b.op (D.universal X)) : a = b :=
   (D.pairRepresentableBy X).homEquiv.injective <| by
     rw [pairRepresentableBy, tensorRepresentableBy_homEquiv, tensorRepresentableBy_homEquiv, h', h]
-
-/-- Base change along `t : T ⟶ D.rep X` pulls the universal structure back to the structure
-classified by `t`. -/
-theorem map_baseChangeFunctor_map_universal {T : Over X.base} (t : T ⟶ D.rep X) :
-    P.map (X.baseChangeFunctor.map t).op (D.universal X) = (D.representableBy X).homEquiv t := by
-  rw [(D.representableBy X).homEquiv_eq, representableBy_homEquiv_id, fibre_map]
-  -- both sides are now the same, up to the types of values of the fibre, which are those of the
-  -- moduli problem by definition of `fibre`
-  rfl
 
 /-! ### Functoriality in the object of `Ell/B` -/
 
@@ -230,6 +220,7 @@ noncomputable def mapRep (D : P.RelRepData) (D' : P'.RelRepData) (φ : P ⟶ P')
 theorem homEquiv_mapRep (φ : P ⟶ P') (X : EllObj B) :
     (D'.representableBy X).homEquiv (mapRep D D' φ X) = φ.app _ (D.universal X) := by
   rw [mapRep, Functor.RepresentableBy.homEquiv_homOfNatTrans, representableBy_homEquiv_id]
+  -- `rw` fails here, as the values of `P.fibre X` are those of `P` only by definition of `fibre`
   exact fibreMap_app_apply φ X _ _
 
 /-- Composing with `mapRep φ` applies `φ` to the structure classified by a point. -/
@@ -238,6 +229,7 @@ theorem homEquiv_comp_mapRep (φ : P ⟶ P') (X : EllObj B) {T : Over X.base} (t
     (D'.representableBy X).homEquiv (t ≫ mapRep D D' φ X) =
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) := by
   rw [mapRep, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans]
+  -- `rw` fails here, as the values of `P.fibre X` are those of `P` only by definition of `fibre`
   exact fibreMap_app_apply φ X _ _
 
 /-- Base change along `mapRep φ` pulls the universal `𝒫'`-structure back to the image under `φ` of
@@ -382,14 +374,8 @@ theorem repAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllO
 @[simp]
 theorem repAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.repAction ρ X h).asIso.inv = mapRep D D (ρ h).asIso.inv X := by
-  -- By definition of `repAction`, the element `h` acts by the automorphism attached to `σ`. Its
-  -- components are those of `ρ h`, by definition of whiskering, and it is an automorphism of
-  -- `P.fibre X` by definition of `fibre`, so that the lemmas on `mapAut` do not rewrite here.
-  let σ : Aut (P.fibre X) :=
-    ((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P (ρ h)
-  refine (D.representableBy X).homEquiv.injective ?_
-  rw [homEquiv_mapRep, ← representableBy_homEquiv_id]
-  exact (D.representableBy X).homEquiv_autMulEquiv_inv σ
+  rw [← cancel_epi (D.repAction ρ X h).asIso.hom, Iso.hom_inv_id, repAction_asIso_hom,
+    mapRep_comp_mapRep, Iso.hom_inv_id, mapRep_id]
 
 /-- The action of `H` on the scheme underlying `𝒫_{E/S}` induced by an action of `H` on the moduli
 problem `𝒫`: the action `repAction`, forgetting the base. -/

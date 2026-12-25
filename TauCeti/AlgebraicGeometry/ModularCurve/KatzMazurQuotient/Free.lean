@@ -174,6 +174,8 @@ noncomputable def freeQuotientπ : P ⟶ freeQuotient hD hρ :=
       (projection_quotientToBase ρ X _))
     fun X Y f ↦ by
       rw [ofCartesianFamilyRelRepData_repBaseChange]
+      -- `rw` fails here, as the scheme underlying `(freeQuotientRelRepData hD hρ).rep X` is the
+      -- quotient only by definition
       exact (InvariantQuotient.projection_map _ _ _ _).symm
 
 /-- The projection `𝒫 ⟶ 𝒫/H` induces the quotient projections of the representing schemes. -/

@@ -192,6 +192,15 @@ theorem representableBy_homEquiv_id (X : EllObj B) :
     (D.representableBy X).homEquiv (𝟙 (D.rep X)) = D.universal X :=
   (rfl)
 
+/-- Base change along `t : T ⟶ D.rep X` pulls the universal structure back to the structure
+classified by `t`. -/
+theorem map_baseChangeFunctor_map_universal {T : Over X.base} (t : T ⟶ D.rep X) :
+    P.map (X.baseChangeFunctor.map t).op (D.universal X) = (D.representableBy X).homEquiv t := by
+  rw [(D.representableBy X).homEquiv_eq, representableBy_homEquiv_id, fibre_map]
+  -- both sides are now the same, up to the types of values of the fibre, which are those of the
+  -- moduli problem by definition of `fibre`
+  rfl
+
 /-- Along an arrow `f : X ⟶ Y` of `Ell/B`, the base change of the representing scheme over `Y`
 along `f.base` represents the fibre of the problem over `X`. -/
 noncomputable def representableByPullback (f : X ⟶ Y) :
