@@ -559,6 +559,16 @@ theorem coefficient_latticePiece (a : Symbol n V W m) (j : Fin n → ℤ)
       latticeBump n (p.1 - latticePoint j) • a.coefficient p :=
   coefficient_smulLeft_ofReal _ a p
 
+/-- Applying a continuous real-linear map `Φ` to the values of a symbol commutes with taking its
+lattice piece at `j`, since the cutoff `χ(x - j)` is real. -/
+@[simp]
+theorem map_latticePiece {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    (a : Symbol n V W m) (j : Fin n → ℤ) : (a.latticePiece j).map Φ = (a.map Φ).latticePiece j := by
+  ext1
+  funext p
+  simp only [coefficient_map, coefficient_latticePiece, map_smul]
+
 /-- The lattice pieces `χ(x - j) a(x, ξ)` of a uniform symbol `a` form a ball family centred at
 the lattice points, with radius `√n`. -/
 theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :

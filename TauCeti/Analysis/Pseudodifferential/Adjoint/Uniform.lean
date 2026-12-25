@@ -575,9 +575,7 @@ theorem IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq
       ((isBallFamily_latticePiece (ha.map adjointRealCLM)).hasCompactSpatialSupport j) := by
     rw [adjoint_eq_ofRight]
     congr 1
-    ext1
-    funext q
-    simp only [coefficient_map, coefficient_latticePiece, map_smul]
+    exact map_latticePiece _ a j
   refine isUniformAsymptoticSum_iff.2 fun N ↦ ?_
   -- The remainders of the pieces decay away from their lattice points, so their series converges
   -- to a uniform symbol of order `m - N`.
