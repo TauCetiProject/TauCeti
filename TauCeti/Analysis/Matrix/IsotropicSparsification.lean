@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Matrix.BarrierPotential
+import TauCeti.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.QR
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
-# Linear-size reweighting of vectors in isotropic position
+# Linear-size reweighting of vectors
 
 Let `v₁, …, v_m` be vectors in `ℝⁿ` in isotropic position, `∑ᵢ vᵢ vᵢᵀ = I`. For every `d > 1`,
 Batson, Spielman and Srivastava find weights `sᵢ ≥ 0`, at most `⌈d n⌉` of them nonzero, with
@@ -28,10 +32,21 @@ the barriers are `l_Q = Q - n √d > 0` and `u_Q = n / ε_U + Q δ_U`, and `u_Q 
 the accumulated weights by `l_Q` gives the theorem. For `dn` not an integer the source runs `dn`
 steps; the count here is `⌈d n⌉`.
 
+Isotropic position is a normalization, not a restriction. For arbitrary vectors with
+`M = ∑ᵢ vᵢ vᵢᵀ` there are weights `sᵢ ≥ 0`, at most `⌈d rank M⌉` of them nonzero, with
+`M ≤ ∑ᵢ sᵢ vᵢ vᵢᵀ ≤ κ_d M` (`Matrix.exists_sparse_weights`). Let the matrix `A` with rows `vᵢ` have
+rank `r`. Then `A = Q R`, where `Q` has `r` orthonormal columns and `R` has `r` rows. The rows of
+`Q` are in isotropic position in `ℝʳ`, and passing from `B` to `Rᵀ B R` turns the bounds for them
+into the bounds for the `vᵢ`. Batson, Spielman and Srivastava make this reduction for the edge
+vectors of a graph, multiplying by the square root of the pseudoinverse of `M`. With an orthonormal
+basis of the column space of `A` instead, no spectral decomposition of `M` is needed.
+
 ## References
 
 * J. Batson, D. A. Spielman, N. Srivastava, *Twice-Ramanujan sparsifiers*, SIAM J. Comput. 41
-  (2012), 1704–1721, Theorem 3.1 and its proof.
+  (2012), 1704–1721, Theorem 3.1 and its proof, and the proof of Theorem 1.1 for the reduction to
+  isotropic position; in the preprint arXiv:0808.0163v3, Theorem 3.1 (p. 5), its proof (p. 15) and
+  the proof of Theorem 1.1 (pp. 5–6).
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, 2019, Theorem 33.3.1.
 -/
 
@@ -117,5 +132,48 @@ theorem exists_sparse_weights_isotropic {m : Type*} [Fintype m] {v : m → n →
           smul_le_smul_of_nonneg_left (le_iff.mpr hU.posSemidef) hlQ'
       _ = (uQ / lQ) • 1 := by rw [smul_smul, div_eq_inv_mul]
       _ ≤ δU ^ 2 • 1 := smul_le_smul_of_nonneg_right hratio zero_le_one
+
+open Finset in
+/-- **Linear-size reweighting of arbitrary vectors.** For every finite family `v : m → n → ℝ` and
+every `d > 1` there are weights `sᵢ ≥ 0`, at most `⌈d r⌉` of them nonzero, where `r` is the rank of
+`∑ᵢ vᵢ vᵢᵀ`, with `∑ᵢ vᵢ vᵢᵀ ≤ ∑ᵢ sᵢ vᵢ vᵢᵀ ≤ κ_d • ∑ᵢ vᵢ vᵢᵀ` in the Loewner order, where
+`κ_d = (d + 1 + 2 √d) / (d + 1 - 2 √d)`. -/
+theorem exists_sparse_weights {m n : Type*} [Fintype m] [Finite n] (v : m → n → ℝ) {d : ℝ}
+    (hd : 1 < d) :
+    ∃ s : m → ℝ, (∀ i, 0 ≤ s i) ∧
+      #{i | s i ≠ 0} ≤ ⌈d * (∑ i, vecMulVec (v i) (v i)).rank⌉₊ ∧
+      ∑ i, vecMulVec (v i) (v i) ≤ ∑ i, s i • vecMulVec (v i) (v i) ∧
+      ∑ i, s i • vecMulVec (v i) (v i) ≤
+        ((d + 1 + 2 * √d) / (d + 1 - 2 * √d)) • ∑ i, vecMulVec (v i) (v i) := by
+  classical
+  -- Factor the matrix with rows `v i` as `Q * R`, where `Q` has orthonormal columns and as many
+  -- columns as the rank.
+  obtain ⟨L, C, hLC⟩ := (of v).exists_eq_mul_fin_rank
+  obtain ⟨⟨Q, S⟩, ⟨hQS, -⟩, -⟩ := existsUnique_isReducedQR L
+    ((rank_left_factor_eq (Fintype.card_fin _).symm hLC).trans (Fintype.card_fin _))
+  set R := S * C
+  have hvR : of v = Q * R := hLC.trans (by rw [hQS.eq_mul, Matrix.mul_assoc])
+  -- Every weighted sum for the `v i` is the congruence by `R` of the one for the rows of `Q`.
+  have hsum (s : m → ℝ) : ∑ i, s i • vecMulVec (v i) (v i) =
+      Rᴴ * (∑ i, s i • vecMulVec (Q i) (Q i)) * R := by
+    have hv (i : m) : v i = (Q * R) i := funext fun j ↦ by rw [← hvR, of_apply]
+    simp only [hv, sum_smul_vecMulVec, transpose_mul, conjTranspose_eq_transpose_of_trivial,
+      Matrix.mul_assoc]
+  have hQ : ∑ i, vecMulVec (Q i) (Q i) = 1 := by
+    simpa only [one_smul, diagonal_one, Matrix.mul_one, ← conjTranspose_eq_transpose_of_trivial,
+      hQS.conjTranspose_mul_self_eq_one] using sum_smul_vecMulVec (fun _ ↦ 1) Q Q
+  have hone : ∑ i, vecMulVec (v i) (v i) = Rᴴ * (1 : Matrix _ _ ℝ) * R := by
+    simpa only [Pi.one_apply, one_smul, hQ] using hsum 1
+  have hrank : (of v).rank ≤ (∑ i, vecMulVec (v i) (v i)).rank := by
+    rw [hone, Matrix.mul_one, rank_conjTranspose_mul_self]
+    exact (congrArg rank hvR).trans_le (rank_mul_le_right Q R)
+  obtain ⟨s, hs, hcard, hl, hu⟩ := exists_sparse_weights_isotropic hQ hd
+  refine ⟨s, hs, hcard.trans ?_, ?_, ?_⟩
+  · rw [Fintype.card_fin]
+    gcongr
+  · rw [hsum, hone]
+    exact conjTranspose_mul_mul_le_conjTranspose_mul_mul R hl
+  · rw [hsum, hone, ← Matrix.smul_mul, ← Matrix.mul_smul]
+    exact conjTranspose_mul_mul_le_conjTranspose_mul_mul R hu
 
 end Matrix
