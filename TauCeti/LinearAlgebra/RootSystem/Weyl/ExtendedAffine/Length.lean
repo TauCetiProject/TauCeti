@@ -28,9 +28,11 @@ Consequently it permutes the simple reflections.
 
 The length is subadditive (`RootPairing.Base.extendedAffineLength_mul_le`) and invariant under
 conjugation by the based automorphisms
-(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup`). Left multiplication by the
-reflection in a wall lowers the length by one when the wall separates the fundamental alcove from
-its image (`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul_add_one`).
+(`RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup`), which permute the affine
+simple reflections (`RootPairing.Base.conjExtendedAffineWeylGroup_extendedAffineSimple`). Left
+multiplication by the reflection in a wall lowers the length by one when the wall separates the
+fundamental alcove from its image
+(`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul_add_one`).
 
 ## References
 
@@ -323,6 +325,21 @@ theorem extendedAffineSimple_mul_extendedAffineSimple_cancel_right (k : Option b
     (f : P.extendedAffineWeylGroup) :
     f * b.extendedAffineSimple k * b.extendedAffineSimple k = f := by
   rw [mul_assoc, extendedAffineSimple_mul_self, mul_one]
+
+omit [Archimedean R] in
+/-- **Conjugation by a based automorphism `δ` permutes the affine simple reflections** as `δ`
+permutes the affine nodes: it fixes the reflection at the affine node `none` and carries the
+reflection in the simple root `αᵢ` to the one in `α_{δ i}`. -/
+@[simp]
+theorem conjExtendedAffineWeylGroup_extendedAffineSimple {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) :
+    P.conjExtendedAffineWeylGroup δ (b.extendedAffineSimple k) =
+      b.extendedAffineSimple (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) := by
+  refine Subtype.ext ?_
+  rcases k with _ | i
+  · simp [coweightAffineHom_mul_affineCoreflection_mul_inv,
+      b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
+  · simp [← affineCoreflection_zero, coweightAffineHom_mul_affineCoreflection_mul_inv]
 
 /-- An affine simple reflection has length one. -/
 @[simp]

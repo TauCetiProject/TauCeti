@@ -46,6 +46,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   contains the Weyl group, acting on the coweight space.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
+* `RootPairing.coweightAffineHom_mul_affineCoreflection_mul_inv`: an automorphism `g` conjugates the
+  affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
@@ -111,6 +113,14 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
     simp only [AffineEquiv.coe_mul, Function.comp_apply, ← map_inv, coweightAffineHom_apply,
       map_zero]
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
+
+/-- **An automorphism `g` conjugates the affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.** -/
+theorem coweightAffineHom_mul_affineCoreflection_mul_inv (g : P.Aut) (i : ι) (c : R) :
+    P.coweightAffineHom g * P.affineCoreflection i c * (P.coweightAffineHom g)⁻¹ =
+      P.affineCoreflection (g.indexEquiv i) c := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext x
+  simp [affineCoreflection_apply_eq_sub, Equiv.root'_coweightEquiv_symm_apply]
 
 /-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
 conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through
