@@ -11,7 +11,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Estimation.HuberScore
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -38,12 +40,14 @@ measure of the form `(1 - ε) Φ + ε H₀` with `H₀` symmetric and carried by
 (`TauCeti.exists_contamination_huberLeastFavorableMeasure`), and `ψₖ` is its score
 `-(log g₀)'` (`TauCeti.hasDerivAt_log_huberLeastFavorableDensity`).
 
-Together, `TauCeti.huber_minimax` and `TauCeti.huber_minimax_le_of_absolutelyContinuous` establish
-Huber's saddle-point property for the asymptotic variance functional
-`V(ψ, G) = ∫ ψ² dG / (∫ ψ' dG)²`: at `ψ = ψₖ`, `G₀` maximizes `∫ ψₖ² dG / G((-k, k))²` over all
-contaminations `G = (1 - ε) Φ + ε H`, attaining `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`, while at `G = G₀`,
-every locally absolutely continuous score `ψ ∈ L²(G₀)` with `∫ ψ' dG₀ ≠ 0` has
-`∫ ψ² dG₀ / (∫ ψ' dG₀)² ≥ (∫ ψₖ² dG₀)⁻¹`.
+Together, `TauCeti.huber_minimax`, `TauCeti.huber_asymptoticVariance_leastFavorable`, and
+`TauCeti.huber_minimax_le_of_absolutelyContinuous` establish Huber's saddle-point property for the
+asymptotic variance functional `V(ψ, G) = ∫ ψ² dG / (∫ ψ' dG)²`: at `ψ = ψₖ`, `G₀` maximizes
+`∫ ψₖ² dG / G((-k, k))²` over all contaminations `G = (1 - ε) Φ + ε H` (`TauCeti.huber_minimax`);
+at `G = G₀`, this value equals `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`
+(`TauCeti.huber_asymptoticVariance_leastFavorable`); and every locally absolutely continuous score
+`ψ ∈ L²(G₀)` with `∫ ψ' dG₀ ≠ 0` has `∫ ψ² dG₀ / (∫ ψ' dG₀)² ≥ (∫ ψₖ² dG₀)⁻¹`
+(`TauCeti.huber_minimax_le_of_absolutelyContinuous`).
 
 ## Main definitions
 
@@ -60,9 +64,11 @@ every locally absolutely continuous score `ψ ∈ L²(G₀)` with `∫ ψ' dG₀
 * `TauCeti.exists_contamination_huberLeastFavorableMeasure`: `G₀ = (1 - ε) Φ + ε H₀` for a
   symmetric probability measure `H₀` with `H₀ (Icc (-k) k) = 0`.
 * `TauCeti.integral_deriv_huberLeastFavorableMeasure`: integration by parts `∫ ψ' dG₀ = ∫ ψ ψₖ dG₀`.
+* `TauCeti.integral_deriv_huberScore_huberLeastFavorableMeasure`: `∫ ψₖ' dG₀ = G₀((-k, k))`.
 * `TauCeti.integral_sq_huberScore_huberLeastFavorableMeasure`: `∫ ψₖ² dG₀ = G₀((-k, k))`.
+* `TauCeti.huber_asymptoticVariance_leastFavorable`: `V(ψₖ, G₀) = (∫ ψₖ² dG₀)⁻¹`.
 * `TauCeti.huber_minimax`: upper half of the saddle point,
-  `V(ψₖ, (1 - ε) Φ + ε H) ≤ V(ψₖ, G₀) = (∫ ψₖ² dG₀)⁻¹`.
+  `V(ψₖ, (1 - ε) Φ + ε H) ≤ V(ψₖ, G₀)`.
 * `TauCeti.huber_minimax_le_of_absolutelyContinuous`: lower half of the saddle point,
   `(∫ ψₖ² dG₀)⁻¹ ≤ ∫ ψ² dG₀ / (∫ ψ' dG₀)²`.
 
@@ -127,8 +133,7 @@ theorem huberLeastFavorableDensity_neg (ε k x : ℝ) :
     huberLeastFavorableDensity ε k (-x) = huberLeastFavorableDensity ε k x := by
   simp only [huberLeastFavorableDensity, abs_neg]
   split_ifs
-  · congr 1
-    simp [gaussianPDFReal]
+  · rw [Probability.gaussianPDFReal_zero_neg 1 x]
   · rfl
 
 /-- For `ε < 1`, the Huber least favourable density is strictly positive everywhere. -/
@@ -162,8 +167,8 @@ theorem huberLeastFavorableMeasure_of_one_le {ε : ℝ} (hε : 1 ≤ ε) (k : �
     · exact mul_nonneg (gaussianPDFReal_nonneg 0 1 k) (Real.exp_nonneg _)
   simp [h0]
 
-/-- The negative Huber log-density potential `F(x) = -x²/2` for `|x| ≤ k` and `k²/2 - k |x|` for
-`|x| > k`. -/
+/-- The logarithm of Huber's least favourable density up to an additive constant: `F(x) = -x²/2`
+for `|x| ≤ k` and `k²/2 - k |x|` for `|x| > k`. -/
 private def huberPotential (k x : ℝ) : ℝ :=
   if |x| ≤ k then -x ^ 2 / 2 else k ^ 2 / 2 - k * |x|
 
@@ -172,9 +177,9 @@ private theorem huberLeastFavorableDensity_eq_mul_exp (ε k x : ℝ) :
       (1 - ε) * (√(2 * π))⁻¹ * Real.exp (huberPotential k x) := by
   unfold huberLeastFavorableDensity huberPotential
   split_ifs
-  · simp [gaussianPDFReal, mul_assoc, neg_div]
-  · simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
-    rw [mul_assoc ((√(2 * π))⁻¹), ← Real.exp_add, ← mul_assoc (1 - ε)]
+  · rw [Probability.gaussianPDFReal_zero_one, mul_assoc, neg_div]
+  · rw [Probability.gaussianPDFReal_zero_one, mul_assoc ((√(2 * π))⁻¹), ← Real.exp_add,
+      ← mul_assoc (1 - ε)]
     congr 2
     ring
 
@@ -266,34 +271,39 @@ theorem huberLeastFavorableMeasure_map_neg (ε k : ℝ) :
 
 /-- Integration against Huber's least favourable measure equals Lebesgue integration weighted by
 `huberLeastFavorableDensity ε k` for `ε ≤ 1`. -/
-theorem integral_huberLeastFavorableMeasure {ε : ℝ} (hε : ε ≤ 1) (k : ℝ) (f : ℝ → ℝ) :
+theorem integral_huberLeastFavorableMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ε : ℝ} (hε : ε ≤ 1) (k : ℝ) (f : ℝ → E) :
     ∫ x, f x ∂huberLeastFavorableMeasure ε k =
-      ∫ x, f x * huberLeastFavorableDensity ε k x := by
-  rw [huberLeastFavorableMeasure_def, integral_withDensity_eq_integral_toReal_smul
-    (measurable_huberLeastFavorableDensity ε k).ennreal_ofReal
-    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [ENNReal.toReal_ofReal (huberLeastFavorableDensity_nonneg hε k x), smul_eq_mul, mul_comm]
+      ∫ x, huberLeastFavorableDensity ε k x • f x := by
+  rw [huberLeastFavorableMeasure_def]
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (measurable_huberLeastFavorableDensity ε k).aemeasurable
+    (.of_forall (huberLeastFavorableDensity_nonneg hε k)) f
+
+/-- A function is integrable against Huber's least favourable measure if and only if its scalar
+product with `huberLeastFavorableDensity ε k` is Lebesgue integrable, for `ε ≤ 1`. -/
+theorem integrable_huberLeastFavorableMeasure_iff {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ε : ℝ} (hε : ε ≤ 1) (k : ℝ) {f : ℝ → E} :
+    Integrable f (huberLeastFavorableMeasure ε k) ↔
+      Integrable (fun x ↦ huberLeastFavorableDensity ε k x • f x) := by
+  rw [huberLeastFavorableMeasure_def]
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+    (measurable_huberLeastFavorableDensity ε k).aemeasurable
+    (.of_forall (huberLeastFavorableDensity_nonneg hε k))
 
 /-- On `(-k, k)`, the mass of Huber's least favourable measure equals `(1 - ε)` times the standard
 Gaussian mass of `(-k, k)`. -/
 theorem measureReal_Ioo_huberLeastFavorableMeasure {ε : ℝ} (hε : ε ≤ 1) (k : ℝ) :
     (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) =
       (1 - ε) * (gaussianReal 0 1).real (Ioo (-k) k) := by
-  rw [huberLeastFavorableMeasure_def, measureReal_def,
-    withDensity_apply _ measurableSet_Ioo]
-  have hcongr : ∫⁻ x in Ioo (-k) k, ENNReal.ofReal (huberLeastFavorableDensity ε k x) =
-      ENNReal.ofReal (1 - ε) * ∫⁻ x in Ioo (-k) k, ENNReal.ofReal (gaussianPDFReal 0 1 x) := by
-    rw [← lintegral_const_mul _ (measurable_gaussianPDFReal 0 1).ennreal_ofReal]
-    refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    rw [huberLeastFavorableDensity_of_abs_le (abs_le.2 ⟨hx.1.le, hx.2.le⟩),
-      ENNReal.ofReal_mul (sub_nonneg.2 hε)]
-  rw [hcongr, ENNReal.toReal_mul, ENNReal.toReal_ofReal (sub_nonneg.2 hε)]
-  congr 1
-  rw [measureReal_def, gaussianReal_of_var_ne_zero 0 one_ne_zero,
-    withDensity_apply _ measurableSet_Ioo]
-  simp [gaussianPDF_def]
+  rw [huberLeastFavorableMeasure_def,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (.of_forall (huberLeastFavorableDensity_nonneg hε k))
+      measurableSet_Ioo.nullMeasurableSet
+      (measurable_huberLeastFavorableDensity ε k).aemeasurable,
+    setIntegral_congr_fun measurableSet_Ioo fun x hx ↦
+      huberLeastFavorableDensity_of_abs_le (abs_le.2 ⟨hx.1.le, hx.2.le⟩),
+    integral_const_mul, ← Probability.measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero]
 
 /-- For `ε < 1` and `k > 0`, Huber's least favourable measure gives strictly positive mass to
 `(-k, k)`. -/
@@ -331,18 +341,9 @@ theorem integrable_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) 
     IntegrableOn.congr_fun ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hk) k).const_mul _)
       (huberLeastFavorableDensity_eqOn_Ioi ε hk).symm measurableSet_Ioi
   have hIio : IntegrableOn (huberLeastFavorableDensity ε k) (Iio (-k)) := by
-    have heq : EqOn (huberLeastFavorableDensity ε k)
-        (fun x ↦ (1 - ε) * gaussianPDFReal 0 1 k * Real.exp (k ^ 2) * Real.exp (k * x))
-        (Iio (-k)) := fun x (hx : x < -k) ↦ by
-      have hxneg : x < 0 := hx.trans (neg_lt_zero.2 hk)
-      rw [huberLeastFavorableDensity_of_lt_abs (by rw [abs_of_neg hxneg]; linarith),
-        abs_of_neg hxneg]
-      dsimp only
-      rw [show k ^ 2 - k * -x = k ^ 2 + k * x by ring, Real.exp_add]
-      ring
-    exact IntegrableOn.congr_fun
-      (((integrableOn_exp_mul_Iic hk (-k)).mono_set Iio_subset_Iic_self).const_mul _)
-      heq.symm measurableSet_Iio
+    have h := ((Measure.measurePreserving_neg volume).integrableOn_comp_preimage
+      (Homeomorph.neg ℝ).measurableEmbedding).2 hIoi
+    simpa [Function.comp_def, huberLeastFavorableDensity_neg] using h
   have hIcc : IntegrableOn (huberLeastFavorableDensity ε k) (Icc (-k) k) :=
     (continuous_huberLeastFavorableDensity ε hk.le).continuousOn.integrableOn_Icc
   have hIic : IntegrableOn (huberLeastFavorableDensity ε k) (Iic k) := by
@@ -389,12 +390,9 @@ theorem integral_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) :
 /-- For `k > 0`, Huber's least favourable measure is finite. -/
 theorem isFiniteMeasure_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 < k) :
     IsFiniteMeasure (huberLeastFavorableMeasure ε k) := by
-  constructor
-  rw [huberLeastFavorableMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-  refine lt_of_le_of_lt (lintegral_mono fun x ↦ ?_)
+  rw [huberLeastFavorableMeasure_def]
+  exact isFiniteMeasure_withDensity_ofReal
     (integrable_huberLeastFavorableDensity ε hk).hasFiniteIntegral
-  rw [Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal (le_abs_self _)
 
 /-- The Huber calibration equation with `k > 0` forces `ε ∈ (0, 1)`. -/
 theorem mem_Ioo_of_huber_cutoff_eq {ε k : ℝ} (hk : 0 < k)
@@ -424,9 +422,7 @@ private theorem hasDerivAt_huberCutoffFn {k : ℝ} (hk : 0 < k) :
     have h1 := (Probability.hasDerivAt_cdf_gaussianReal 0 one_ne_zero (-k)).comp k
       (hasDerivAt_neg k)
     refine h1.congr_deriv ?_
-    rw [mul_neg_one]
-    congr 1
-    simp [gaussianPDFReal]
+    rw [mul_neg_one, Probability.gaussianPDFReal_zero_neg 1 k]
   have hdiv : HasDerivAt (fun t ↦ 2 * gaussianPDFReal 0 1 t / t)
       ((2 * (-k * gaussianPDFReal 0 1 k) * k - 2 * gaussianPDFReal 0 1 k * 1) / k ^ 2) k :=
     (hφ.const_mul 2).fun_div (hasDerivAt_id k) hk.ne'
@@ -461,10 +457,7 @@ private theorem tendsto_huberCutoffFn_atTop :
       rw [Real.norm_eq_abs, abs_of_pos (div_pos (mul_pos zero_lt_two
         (gaussianPDFReal_pos 0 1 k one_ne_zero)) hk)]
       gcongr
-      rw [gaussianPDFReal]
-      simpa using mul_le_of_le_one_right (by positivity)
-        (Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _))
-          (by positivity)))
+      simpa using Probability.gaussianPDFReal_le 0 1 k
     · simpa using tendsto_const_nhds.div_atTop tendsto_id
   have h2 : Tendsto (fun k ↦ 2 * cdf (gaussianReal 0 1) (-k)) atTop (𝓝 0) := by
     simpa using ((tendsto_cdf_atBot (gaussianReal 0 1)).comp tendsto_neg_atTop_atBot).const_mul 2
@@ -500,20 +493,16 @@ theorem isProbabilityMeasure_huberLeastFavorableMeasure {ε k : ℝ} (hk : 0 < k
     (hkeq : 2 * gaussianPDFReal 0 1 k / k - 2 * cdf (gaussianReal 0 1) (-k) = ε / (1 - ε)) :
     IsProbabilityMeasure (huberLeastFavorableMeasure ε k) := by
   have hε := mem_Ioo_of_huber_cutoff_eq hk hkeq
-  constructor
-  rw [huberLeastFavorableMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (integrable_huberLeastFavorableDensity ε hk)
-      (.of_forall (huberLeastFavorableDensity_nonneg hε.2.le k)),
-    integral_huberLeastFavorableDensity ε hk]
-  have h1 :
-      (1 - ε) * (1 - 2 * cdf (gaussianReal 0 1) (-k) + 2 * gaussianPDFReal 0 1 k / k) = 1 := by
-    have hne : 1 - ε ≠ 0 := (sub_pos.2 hε.2).ne'
-    have : 1 - 2 * cdf (gaussianReal 0 1) (-k) + 2 * gaussianPDFReal 0 1 k / k =
-        1 + ε / (1 - ε) := by linarith
-    rw [this]
-    field_simp
-    ring
-  rw [h1, ENNReal.ofReal_one]
+  rw [huberLeastFavorableMeasure_def]
+  refine TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (.of_forall (huberLeastFavorableDensity_nonneg hε.2.le k)) ?_
+  rw [integral_huberLeastFavorableDensity ε hk]
+  have hne : 1 - ε ≠ 0 := (sub_pos.2 hε.2).ne'
+  have : 1 - 2 * cdf (gaussianReal 0 1) (-k) + 2 * gaussianPDFReal 0 1 k / k =
+      1 + ε / (1 - ε) := by linarith
+  rw [this]
+  field_simp
+  ring
 
 /-- The contaminating density `h₀` realizing `G₀ = (1 - ε) Φ + ε H₀`. -/
 private def huberContaminationDensity (ε k x : ℝ) : ℝ :=
@@ -526,12 +515,25 @@ private theorem huberContaminationDensity_nonneg {ε : ℝ} (hε : ε ∈ Ioo 0 
   split_ifs
   · exact le_rfl
   · refine mul_nonneg (div_nonneg (sub_pos.2 hε.2).le hε.1.le) (sub_nonneg.2 ?_)
-    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
-    rw [mul_assoc, ← Real.exp_add]
+    rw [Probability.gaussianPDFReal_zero_one, Probability.gaussianPDFReal_zero_one,
+      mul_assoc, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
     have : 0 ≤ (|x| - k) ^ 2 / 2 := by positivity
     have hx2 : |x| ^ 2 = x ^ 2 := sq_abs x
     linarith
+
+private theorem measurable_huberContaminationDensity (ε k : ℝ) :
+    Measurable (huberContaminationDensity ε k) :=
+  Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const) measurable_const
+    (by fun_prop)
+
+private theorem huberContaminationDensity_neg (ε k x : ℝ) :
+    huberContaminationDensity ε k (-x) = huberContaminationDensity ε k x := by
+  unfold huberContaminationDensity
+  rw [abs_neg]
+  split_ifs
+  · rfl
+  · rw [Probability.gaussianPDFReal_zero_neg 1 x]
 
 private theorem huberLeastFavorableMeasure_eq_add_contamination {ε : ℝ} (hε : ε ∈ Ioo 0 1)
     (k : ℝ) :
@@ -539,9 +541,6 @@ private theorem huberLeastFavorableMeasure_eq_add_contamination {ε : ℝ} (hε 
       ENNReal.ofReal (1 - ε) • gaussianReal 0 1 +
         ENNReal.ofReal ε • volume.withDensity fun x ↦
           ENNReal.ofReal (huberContaminationDensity ε k x) := by
-  have hh₀_meas : Measurable (huberContaminationDensity ε k) :=
-    Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const) measurable_const
-      (by fun_prop)
   have hh₀_eq : ∀ x, huberLeastFavorableDensity ε k x =
       (1 - ε) * gaussianPDFReal 0 1 x + ε * huberContaminationDensity ε k x := fun x ↦ by
     unfold huberContaminationDensity huberLeastFavorableDensity
@@ -553,7 +552,7 @@ private theorem huberLeastFavorableMeasure_eq_add_contamination {ε : ℝ} (hε 
   ext s hs
   simp only [add_apply, smul_apply, smul_eq_mul, withDensity_apply _ hs, gaussianPDF_def]
   rw [← lintegral_const_mul _ (measurable_gaussianPDFReal 0 1).ennreal_ofReal,
-    ← lintegral_const_mul _ hh₀_meas.ennreal_ofReal,
+    ← lintegral_const_mul _ (measurable_huberContaminationDensity ε k).ennreal_ofReal,
     ← lintegral_add_left ((measurable_gaussianPDFReal 0 1).ennreal_ofReal.const_mul _)]
   refine setLIntegral_congr_fun hs fun x _ ↦ ?_
   rw [hh₀_eq x, ENNReal.ofReal_add (mul_nonneg (sub_pos.2 hε.2).le (gaussianPDFReal_nonneg 0 1 x))
@@ -572,9 +571,6 @@ theorem exists_contamination_huberLeastFavorableMeasure {ε k : ℝ} (hk : 0 < k
   have hε := mem_Ioo_of_huber_cutoff_eq hk hkeq
   let H₀ : Measure ℝ := volume.withDensity fun x ↦ ENNReal.ofReal (huberContaminationDensity ε k x)
   have hdecomp := huberLeastFavorableMeasure_eq_add_contamination hε k
-  have hh₀_meas : Measurable (huberContaminationDensity ε k) :=
-    Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const) measurable_const
-      (by fun_prop)
   have hH₀_prob : IsProbabilityMeasure H₀ := by
     have := isProbabilityMeasure_huberLeastFavorableMeasure hk hkeq
     have h1 := congrArg (fun μ : Measure ℝ ↦ μ univ) hdecomp
@@ -587,17 +583,9 @@ theorem exists_contamination_huberLeastFavorableMeasure {ε k : ℝ} (hk : 0 < k
       exact (ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 (h1.symm.trans hsum.symm)
     exact (ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 hε.1).ne' ENNReal.ofReal_ne_top).1 hmul
   have hH₀_symm : H₀.map Neg.neg = H₀ := by
-    have heven : ∀ x, huberContaminationDensity ε k (-x) = huberContaminationDensity ε k x := by
-      intro x
-      unfold huberContaminationDensity
-      rw [abs_neg]
-      split_ifs
-      · rfl
-      · congr 2
-        simp [gaussianPDFReal]
     have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).withDensity_comp
-      hh₀_meas.ennreal_ofReal.aemeasurable).map_eq
-    simpa [H₀, Function.comp_def, heven] using h
+      (measurable_huberContaminationDensity ε k).ennreal_ofReal.aemeasurable).map_eq
+    simpa [H₀, Function.comp_def, huberContaminationDensity_neg] using h
   have hH₀_zero : H₀ (Icc (-k) k) = 0 := by
     rw [withDensity_apply _ measurableSet_Icc]
     refine (setLIntegral_congr_fun measurableSet_Icc (g := 0) fun x hx ↦ ?_).trans lintegral_zero
@@ -617,43 +605,54 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
   rcases le_or_gt 1 ε with hε | hε
   · simp [huberLeastFavorableMeasure_of_one_le hε]
   set g₀ := huberLeastFavorableDensity ε k
-  have hg₀_deriv : deriv g₀ = fun x ↦ -huberScore k x * g₀ x :=
-    funext fun x ↦ (hasDerivAt_huberLeastFavorableDensity ε hk x).deriv
+  have hg₀_deriv : ∀ x, HasDerivAt g₀ (-huberScore k x * g₀ x) x :=
+    hasDerivAt_huberLeastFavorableDensity ε hk
   have hg₀_ac : ∀ a b, AbsolutelyContinuousOnInterval g₀ a b := fun a b ↦ by
     have hcont : Continuous (deriv g₀) := by
-      rw [hg₀_deriv]
+      have : deriv g₀ = fun x ↦ -huberScore k x * g₀ x := funext fun x ↦ (hg₀_deriv x).deriv
+      rw [this]
       exact (continuous_huberScore k).neg.mul (continuous_huberLeastFavorableDensity ε hk)
-    exact (contDiff_one_iff_deriv.2 ⟨fun x ↦
-      (hasDerivAt_huberLeastFavorableDensity ε hk x).differentiableAt,
-      hcont⟩).contDiffOn.absolutelyContinuousOnInterval
-  have htoInt {f : ℝ → ℝ} :
-      Integrable f (huberLeastFavorableMeasure ε k) ↔ Integrable (fun x ↦ f x * g₀ x) := by
-    rw [huberLeastFavorableMeasure_def, integrable_withDensity_iff_integrable_smul'
-      (measurable_huberLeastFavorableDensity ε k).ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    refine integrable_congr (.of_forall fun x ↦ ?_)
-    dsimp only
-    rw [ENNReal.toReal_ofReal (huberLeastFavorableDensity_nonneg hε.le k x), smul_eq_mul, mul_comm]
-  have hψcont : Continuous ψ := continuous_iff_continuousAt.2 fun x ↦
-    (hψac (x - 1) (x + 1)).continuousOn.continuousAt
-      (by rw [uIcc_of_le (by linarith)]; exact Icc_mem_nhds (by linarith) (by linarith))
-  have hψg : Integrable (fun x ↦ ψ x * g₀ x) := htoInt.1 hψ
-  have hψ'g : Integrable (fun x ↦ deriv ψ x * g₀ x) := htoInt.1 hψ'
-  have hψg' : Integrable (fun x ↦ ψ x * deriv g₀ x) := by
-    refine (hψg.norm.const_mul k).mono'
-      (hψcont.aestronglyMeasurable.mul (by
-        rw [hg₀_deriv]
-        exact ((continuous_huberScore k).neg.mul
-          (continuous_huberLeastFavorableDensity ε hk)).aestronglyMeasurable))
+    exact (contDiff_one_iff_deriv.2
+      ⟨fun x ↦ (hg₀_deriv x).differentiableAt, hcont⟩).contDiffOn.absolutelyContinuousOnInterval
+  have hψ_deriv : ∀ᵐ t, HasDerivAt ψ (deriv ψ t) t := by
+    have hall : ∀ᵐ t, ∀ n : ℕ, t ∈ uIcc (-(n : ℝ)) n → DifferentiableAt ℝ ψ t :=
+      ae_all_iff.2 fun n ↦ (hψac (-n) n).ae_differentiableAt
+    filter_upwards [hall] with t ht
+    obtain ⟨n, hn⟩ := exists_nat_ge |t|
+    exact (ht n (by rw [uIcc_of_le (neg_le_self n.cast_nonneg)]; exact abs_le.1 hn)).hasDerivAt
+  have hψcont : Continuous ψ := continuousOn_univ.1
+    ((locallyAbsolutelyContinuousOn_iff.2 fun a b _ ↦ hψac a b).continuousOn ordConnected_univ)
+  have hg₀ψ : Integrable (fun x ↦ g₀ x * ψ x) := by
+    simpa only [smul_eq_mul] using (integrable_huberLeastFavorableMeasure_iff hε.le k).1 hψ
+  have hg₀ψ' : Integrable (fun x ↦ g₀ x * deriv ψ x) := by
+    simpa only [smul_eq_mul] using (integrable_huberLeastFavorableMeasure_iff hε.le k).1 hψ'
+  have hg₀'ψ : Integrable (fun x ↦ (-huberScore k x * g₀ x) * ψ x) := by
+    refine (hg₀ψ.norm.const_mul k).mono'
+      ((((continuous_huberScore k).neg.mul
+        (continuous_huberLeastFavorableDensity ε hk)).mul hψcont).aestronglyMeasurable)
       (.of_forall fun x ↦ ?_)
-    rw [hg₀_deriv, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, abs_neg,
-      ← mul_assoc, mul_comm |ψ x| |huberScore k x|, mul_assoc, ← abs_mul]
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, abs_neg, mul_assoc, ← abs_mul]
     exact mul_le_mul_of_nonneg_right (abs_huberScore_le hk x) (abs_nonneg _)
-  have hibp := integral_mul_deriv_eq_neg_integral_deriv_mul hψac hg₀_ac hψg hψg' hψ'g
-  rw [integral_huberLeastFavorableMeasure hε.le, integral_huberLeastFavorableMeasure hε.le,
-    show ∫ x, ψ x * huberScore k x * g₀ x = -∫ x, ψ x * deriv g₀ x by
-      rw [← integral_neg]; refine integral_congr_ae (.of_forall fun x ↦ ?_); rw [hg₀_deriv]; ring,
-    hibp, neg_neg]
+  have hibp := integral_mul_deriv_eq_neg_integral_deriv_mul hg₀_ac hψac
+    (.of_forall hg₀_deriv) hψ_deriv hg₀ψ hg₀ψ' hg₀'ψ
+  rw [integral_huberLeastFavorableMeasure hε.le, integral_huberLeastFavorableMeasure hε.le]
+  simp only [smul_eq_mul]
+  rw [hibp, ← integral_neg]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  ring
+
+private theorem deriv_huberScore_ae_huberLeastFavorableMeasure (ε k : ℝ) :
+    deriv (huberScore k) =ᵐ[huberLeastFavorableMeasure ε k] (Ioo (-k) k).indicator 1 := by
+  rw [huberLeastFavorableMeasure_def]
+  exact (deriv_huberScore_ae k volume).filter_mono (withDensity_absolutelyContinuous _ _).ae_le
+
+/-- The integral of the derivative of the Huber score against Huber's least favourable measure
+equals `G₀((-k, k))`. -/
+theorem integral_deriv_huberScore_huberLeastFavorableMeasure (ε k : ℝ) :
+    ∫ x, deriv (huberScore k) x ∂huberLeastFavorableMeasure ε k =
+      (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) := by
+  rw [integral_congr_ae (deriv_huberScore_ae_huberLeastFavorableMeasure ε k),
+    integral_indicator_one measurableSet_Ioo]
 
 /-- **Fisher information identity for Huber's least favourable measure.** For every `k ≥ 0`,
 `∫ ψₖ² dG₀ = G₀((-k, k))`. -/
@@ -664,41 +663,17 @@ theorem integral_sq_huberScore_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (
   · simp [huberScore_def]
   have : IsFiniteMeasure (huberLeastFavorableMeasure ε k) :=
     isFiniteMeasure_huberLeastFavorableMeasure ε hkpos
-  have hac : ∀ a b, AbsolutelyContinuousOnInterval (huberScore k) a b := fun a b ↦ by
-    have hlip : LipschitzWith 1 (huberScore k) := by
-      have h : (huberScore k) = fun x ↦ max (-k) (min k (id x)) :=
-        funext fun x ↦ huberScore_def k x
-      rw [h]
-      simpa using (LipschitzWith.const (-k)).max ((LipschitzWith.const k).min .id)
-    exact hlip.lipschitzOnWith.absolutelyContinuousOnInterval
-  have hderiv : deriv (huberScore k) =ᵐ[huberLeastFavorableMeasure ε k]
-      (Ioo (-k) k).indicator (1 : ℝ → ℝ) := by
-    have hnull : huberLeastFavorableMeasure ε k ({-k, k} : Set ℝ) = 0 :=
-      withDensity_absolutelyContinuous _ _ (Set.Finite.measure_zero (by simp) volume)
-    filter_upwards [compl_mem_ae_iff.2 (by simpa using hnull)] with x hx
-    simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at hx
-    rcases lt_or_gt_of_ne hx.1 with hlt | hgt
-    · rw [indicator_of_notMem (by simp only [mem_Ioo, not_and_or]; exact Or.inl (not_lt.2 hlt.le))]
-      exact ((hasDerivAt_const x (-k)).congr_of_eventuallyEq
-        (Filter.eventually_of_mem (Iio_mem_nhds hlt) fun y hy ↦ huberScore_of_le_neg hy.le)).deriv
-    · rcases lt_or_gt_of_ne hx.2 with hlt' | hgt'
-      · rw [indicator_of_mem (show x ∈ Ioo (-k) k from ⟨hgt, hlt'⟩), Pi.one_apply]
-        exact ((hasDerivAt_id x).congr_of_eventuallyEq
-          (Filter.eventually_of_mem (Ioo_mem_nhds hgt hlt') fun y hy ↦
-            huberScore_of_abs_le (abs_le.2 ⟨hy.1.le, hy.2.le⟩))).deriv
-      · rw [indicator_of_notMem
-          (by simp only [mem_Ioo, not_and_or]; exact Or.inr (not_lt.2 hgt'.le))]
-        exact ((hasDerivAt_const x k).congr_of_eventuallyEq
-          (Filter.eventually_of_mem (Ioi_mem_nhds hgt') fun y hy ↦
-            huberScore_of_ge hk hy.le)).deriv
+  have hac : ∀ a b, AbsolutelyContinuousOnInterval (huberScore k) a b := fun _ _ ↦
+    (lipschitzWith_huberScore k).lipschitzOnWith.absolutelyContinuousOnInterval
   have hψ : Integrable (huberScore k) (huberLeastFavorableMeasure ε k) :=
     Integrable.of_bound (continuous_huberScore k).aestronglyMeasurable k
       (.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using abs_huberScore_le hk x)
   have hψ' : Integrable (deriv (huberScore k)) (huberLeastFavorableMeasure ε k) :=
-    ((integrable_const (1 : ℝ)).indicator measurableSet_Ioo).congr hderiv.symm
+    ((integrable_const (1 : ℝ)).indicator measurableSet_Ioo).congr
+      (deriv_huberScore_ae_huberLeastFavorableMeasure ε k).symm
   have hibp := integral_deriv_huberLeastFavorableMeasure ε hk hac hψ hψ'
   simp_rw [sq]
-  rw [← hibp, integral_congr_ae hderiv, integral_indicator_one measurableSet_Ioo]
+  rw [← hibp, integral_deriv_huberScore_huberLeastFavorableMeasure]
 
 /-- At Huber's least favourable law, the asymptotic variance `∫ ψₖ² dG₀ / G₀((-k, k))²` equals
 `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`. -/
@@ -756,7 +731,8 @@ private theorem integral_sq_huberScore_le_leastFavorable {ε k : ℝ} (hk : 0 < 
 `2 φ(k) / k - 2 Φ(-k) = ε / (1 - ε)` with `k > 0`, for every contaminating probability measure
 `H` (in particular every symmetric contamination `H`), the Huber asymptotic variance functional
 `V(ψₖ, G) = ∫ ψₖ² dG / G((-k, k))²` at `G = (1 - ε) Φ + ε H` is at most its value at Huber's
-least favourable distribution `G₀`, which equals `(∫ ψₖ² dG₀)⁻¹`. -/
+least favourable distribution `G₀` (which equals `(∫ ψₖ² dG₀)⁻¹` by
+`TauCeti.huber_asymptoticVariance_leastFavorable`). -/
 theorem huber_minimax {ε k : ℝ} (hk : 0 < k)
     (hkeq : 2 * gaussianPDFReal 0 1 k / k - 2 * cdf (gaussianReal 0 1) (-k) = ε / (1 - ε))
     (H : Measure ℝ) [IsProbabilityMeasure H] :
@@ -822,9 +798,8 @@ theorem huber_minimax_le_of_absolutelyContinuous (ε k : ℝ) {ψ : ℝ → ℝ}
     exact div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)
   · have : IsFiniteMeasure (huberLeastFavorableMeasure ε k) :=
       isFiniteMeasure_huberLeastFavorableMeasure ε hkpos
-    have hψcont : Continuous ψ := continuous_iff_continuousAt.2 fun x ↦
-      (hψac (x - 1) (x + 1)).continuousOn.continuousAt
-        (by rw [uIcc_of_le (by linarith)]; exact Icc_mem_nhds (by linarith) (by linarith))
+    have hψcont : Continuous ψ := continuousOn_univ.1
+      ((locallyAbsolutelyContinuousOn_iff.2 fun a b _ ↦ hψac a b).continuousOn ordConnected_univ)
     have hψL2 : MemLp ψ 2 (huberLeastFavorableMeasure ε k) :=
       (memLp_two_iff_integrable_sq hψcont.aestronglyMeasurable).2 hψ2
     have hψkL2 : MemLp (huberScore k) 2 (huberLeastFavorableMeasure ε k) :=

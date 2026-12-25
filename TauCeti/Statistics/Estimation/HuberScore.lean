@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Algebra.Order.Group.MinMax
 
 /-!
@@ -21,6 +23,11 @@ Huber's location M-estimator (van der Vaart, *Asymptotic Statistics*, Examples 5
 ## Main results
 
 * `TauCeti.abs_huberScore_le`: for `k ≥ 0`, `|ψₖ(x)| ≤ k`.
+* `TauCeti.lipschitzWith_huberScore`: `ψₖ` is 1-Lipschitz.
+* `TauCeti.hasDerivAt_huberScore_of_abs_lt`, `TauCeti.hasDerivAt_huberScore_of_lt_abs`,
+  `TauCeti.deriv_huberScore`, and `TauCeti.deriv_huberScore_ae`: `ψₖ` has derivative `1` on
+  `(-k, k)` and `0` outside `[-k, k]`, so its derivative agrees with `(Ioo (-k) k).indicator 1`
+  away from `±k` and almost everywhere under any measure giving zero mass to singletons.
 * `TauCeti.sub_huberScore_mul_huberScore_sub_nonneg`: for `|y| ≤ k`,
   `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, the variational inequality of `ψₖ(x)` as the nearest point of
   `[-k, k]` to `x`.
@@ -31,6 +38,8 @@ The definition and its basic bounds are adapted from the project `lean-CKSD`
 -/
 
 public section
+
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -68,6 +77,51 @@ theorem continuous_huberScore (k : ℝ) : Continuous (huberScore k) := by
 @[fun_prop]
 theorem measurable_huberScore (k : ℝ) : Measurable (huberScore k) :=
   (continuous_huberScore k).measurable
+
+/-- The Huber score is 1-Lipschitz. -/
+theorem lipschitzWith_huberScore (k : ℝ) : LipschitzWith 1 (huberScore k) := by
+  have h : huberScore k = fun x ↦ max (-k) (min k (id x)) := funext (huberScore_def k)
+  rw [h]
+  simpa using (LipschitzWith.const (-k)).max ((LipschitzWith.const k).min .id)
+
+/-- On `(-k, k)`, the Huber score has derivative `1`. -/
+theorem hasDerivAt_huberScore_of_abs_lt {k x : ℝ} (hx : |x| < k) :
+    HasDerivAt (huberScore k) 1 x :=
+  (hasDerivAt_id x).congr_of_eventuallyEq <|
+    Filter.eventually_of_mem (Ioo_mem_nhds (abs_lt.1 hx).1 (abs_lt.1 hx).2) fun _ hy ↦
+      huberScore_of_abs_le (abs_le.2 ⟨hy.1.le, hy.2.le⟩)
+
+/-- Outside `[-k, k]`, the Huber score has derivative `0`. -/
+theorem hasDerivAt_huberScore_of_lt_abs {k x : ℝ} (hx : k < |x|) :
+    HasDerivAt (huberScore k) 0 x := by
+  rcases lt_or_ge k 0 with hk | hk
+  · have hconst : huberScore k = fun _ ↦ -k := funext fun y ↦ by
+      rw [huberScore_def, max_eq_left ((min_le_left k y).trans (by linarith))]
+    rw [hconst]
+    exact hasDerivAt_const x (-k)
+  · rcases lt_abs.1 hx with hgt | hlt
+    · exact (hasDerivAt_const x k).congr_of_eventuallyEq <|
+        Filter.eventually_of_mem (Ioi_mem_nhds hgt) fun _ hy ↦ huberScore_of_ge hk hy.le
+    · exact (hasDerivAt_const x (-k)).congr_of_eventuallyEq <|
+        Filter.eventually_of_mem (Iio_mem_nhds (by linarith : x < -k)) fun _ hy ↦
+          huberScore_of_le_neg hy.le
+
+/-- Away from `±k`, the derivative of the Huber score equals the indicator of `(-k, k)`. -/
+theorem deriv_huberScore {k x : ℝ} (hx : |x| ≠ k) :
+    deriv (huberScore k) x = (Ioo (-k) k).indicator 1 x := by
+  rcases lt_or_gt_of_ne hx with hlt | hgt
+  · rw [indicator_of_mem (abs_lt.1 hlt), Pi.one_apply]
+    exact (hasDerivAt_huberScore_of_abs_lt hlt).deriv
+  · rw [indicator_of_notMem fun h ↦ hgt.not_gt (abs_lt.2 h)]
+    exact (hasDerivAt_huberScore_of_lt_abs hgt).deriv
+
+/-- For any measure `μ` on `ℝ` giving zero mass to singletons, the derivative of the Huber score
+agrees `μ`-almost everywhere with the indicator of `(-k, k)`. -/
+theorem deriv_huberScore_ae (k : ℝ) (μ : Measure ℝ) [NullSingletonClass μ] :
+    deriv (huberScore k) =ᵐ[μ] (Ioo (-k) k).indicator 1 := by
+  filter_upwards [μ.ae_ne (-k), μ.ae_ne k] with x h1 h2
+  exact deriv_huberScore fun h ↦ by
+    rcases eq_or_eq_neg_of_abs_eq h with rfl | rfl <;> contradiction
 
 /-- The variational inequality of the clipping: for every `y` with `|y| ≤ k`,
 `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, that is, `ψₖ(x)` is the nearest point of `[-k, k]` to `x`. -/
