@@ -55,6 +55,8 @@ a common location and scale has exactly the parent law.
 * `TauCeti.Probability.integral_Iic_cauchyPDFReal` — the integral of the Cauchy density over a left
   half-line;
 * `TauCeti.Probability.cdf_cauchyMeasure_of_scale_ne_zero` — the Cauchy cdf at nonzero scale;
+* `TauCeti.Probability.cauchyMeasure_closedBall` — the mass of an interval centred at the location
+  parameter;
 * `TauCeti.Probability.cdf_cauchyMeasure_zero_scale` — the cdf of the zero-scale Dirac law;
 * `TauCeti.Probability.not_integrable_id_cauchyMeasure` — a nondegenerate Cauchy law has no first
   moment;
@@ -190,6 +192,21 @@ theorem cdf_cauchyMeasure_of_scale_ne_zero (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ
   rw [MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ (cauchyPDF_pos x₀ hγ y).le)
     nullMeasurableSet_Iic (measurable_cauchyPDFReal x₀ γ).aemeasurable]
   exact integral_Iic_cauchyPDFReal x₀ hγ x
+
+/-- A nondegenerate Cauchy law of location `x₀` and scale `γ` gives the interval `[x₀ - r, x₀ + r]`
+the mass `(2 / π) arctan (r / γ)`. For `r < 0` both sides are `0`. -/
+theorem cauchyMeasure_closedBall (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (r : ℝ) :
+    cauchyMeasure x₀ γ (Metric.closedBall x₀ r) =
+      ENNReal.ofReal (2 / Real.pi * Real.arctan (r / γ)) := by
+  have : NullSingletonClass (cauchyMeasure x₀ γ) := by
+    rw [cauchyMeasure_of_scale_ne_zero x₀ hγ]
+    infer_instance
+  rw [Real.closedBall_eq_Icc, ← measure_congr Ioc_ae_eq_Icc, ← measure_cdf (cauchyMeasure x₀ γ),
+    StieltjesFunction.measure_Ioc, cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ,
+    cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  congr 1
+  rw [add_sub_cancel_left, sub_sub_cancel_left, neg_div, Real.arctan_neg]
+  ring
 
 /-- **The cumulative distribution function at zero scale.** Mathlib totalizes the Cauchy family
 by setting `cauchyMeasure x₀ 0 = Measure.dirac x₀`. -/

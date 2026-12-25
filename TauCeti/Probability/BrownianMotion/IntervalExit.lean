@@ -10,7 +10,7 @@ public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.WithBot
-import TauCeti.Probability.BrownianMotion.LevelHit
+import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Martingale.ContinuousStopping
