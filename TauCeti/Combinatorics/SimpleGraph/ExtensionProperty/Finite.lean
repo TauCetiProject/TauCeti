@@ -23,7 +23,7 @@ outside the family realising any adjacency pattern compatible with the repetitio
 (`SimpleGraph.HasExtensionPropertyUpTo.exists_adj_iff`); with full extension the family may be any
 finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`). Placing vertices one at a
 time, every graph on at most `d + 1` vertices is then an induced subgraph
-(`SimpleGraph.nonempty_embedding_of_card_le_succ`).
+(`SimpleGraph.HasExtensionPropertyUpTo.nonempty_embedding`).
 
 ## References
 
@@ -132,7 +132,7 @@ theorem HasExtensionProperty.exists_adj_iff {G : SimpleGraph V} (hG : G.HasExten
 open Finset in
 /-- **Small graphs embed in existentially closed graphs.** If `G` has the extension property up
 to `n`, then every graph on at most `n + 1` vertices is an induced subgraph of `G`. -/
-theorem nonempty_embedding_of_card_le_succ {G : SimpleGraph V} {n : ℕ}
+theorem HasExtensionPropertyUpTo.nonempty_embedding {G : SimpleGraph V} {n : ℕ}
     (hG : G.HasExtensionPropertyUpTo n) {W : Type*} [Finite W] (H : SimpleGraph W)
     (hW : Nat.card W ≤ n + 1) :
     Nonempty (H ↪g G) := by

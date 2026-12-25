@@ -21,8 +21,8 @@ of `A` and to no vertex of `B` exactly when `η(z - ·)` takes the value `1` on 
 Weil's bound shows that every such pattern of quadratic characters on at most `n` points is
 realized once `q > n² 4^(n - 1)` (`TauCeti.exists_notMem_forall_quadraticChar_sub_eq`), so the
 Paley graph is then `n`-existentially closed. Placing vertices one at a time
-(`SimpleGraph.nonempty_embedding_of_card_le_succ`), every graph on at most `n + 1` vertices is an
-induced subgraph of the Paley graph.
+(`SimpleGraph.HasExtensionPropertyUpTo.nonempty_embedding`), every graph on at most `n + 1`
+vertices is an induced subgraph of the Paley graph.
 
 The threshold `n² 4^(n - 1)` uses natural-number subtraction, so it is `0` for `n = 0`.
 
@@ -31,6 +31,8 @@ The threshold `n² 4^(n - 1)` uses natural-number subtraction, so it is `0` for 
 * `TauCeti.exists_adj_forall_of_card_le`: for `q ≡ 1 (mod 4)` and `q > n² 4^(n - 1)`, disjoint
   sets `A`, `B` of vertices with `#A + #B ≤ n` have a vertex outside `A ∪ B` adjacent to every
   vertex of `A` and to no vertex of `B`.
+* `TauCeti.hasExtensionPropertyUpTo_paleyGraph`: the same result, stated as
+  `SimpleGraph.HasExtensionPropertyUpTo`.
 * `TauCeti.nonempty_embedding_paleyGraph`: under the same hypotheses, every graph on at most
   `n + 1` vertices is an induced subgraph of the Paley graph.
 
@@ -78,6 +80,14 @@ theorem exists_adj_forall_of_card_le (hF : Nat.card F % 4 = 1) {n : ℕ}
   · rw [paleyGraph_adj_iff_quadraticChar_eq_one hsq, hzε b (mem_union_right A hb)]
     simp [disjoint_right.mp hAB hb]
 
+/-- Let `F` be a finite field with `q ≡ 1 (mod 4)` elements and `q > n² 4^(n - 1)`. The Paley graph
+of `F` has the extension property up to `n`. This is `TauCeti.exists_adj_forall_of_card_le` in
+terms of `SimpleGraph.HasExtensionPropertyUpTo`. -/
+theorem hasExtensionPropertyUpTo_paleyGraph (hF : Nat.card F % 4 = 1) {n : ℕ}
+    (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) : (paleyGraph F).HasExtensionPropertyUpTo n :=
+  (hasExtensionPropertyUpTo_def _ _).mpr fun A B hAB hcard ↦
+    (exists_adj_forall_of_card_le hF hn A B hAB hcard).imp fun _ hz ↦ hz.2
+
 /-- **Small graphs are induced subgraphs of Paley graphs.** Let `F` be a finite field with
 `q ≡ 1 (mod 4)` elements and `q > n² 4^(n - 1)`. Every graph on at most `n + 1` vertices is an
 induced subgraph of the Paley graph of `F`. -/
@@ -85,7 +95,6 @@ theorem nonempty_embedding_paleyGraph (hF : Nat.card F % 4 = 1) {n : ℕ}
     (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) {W : Type*} [Finite W] (H : SimpleGraph W)
     (hW : Nat.card W ≤ n + 1) :
     Nonempty (H ↪g paleyGraph F) :=
-  nonempty_embedding_of_card_le_succ ((hasExtensionPropertyUpTo_def _ _).mpr fun A B hAB hcard ↦
-    (exists_adj_forall_of_card_le hF hn A B hAB hcard).imp fun _ hz ↦ hz.2) H hW
+  (hasExtensionPropertyUpTo_paleyGraph hF hn).nonempty_embedding H hW
 
 end TauCeti
