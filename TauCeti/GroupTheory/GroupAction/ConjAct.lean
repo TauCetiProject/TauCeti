@@ -66,7 +66,6 @@ value of `ρ`.
 * `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
   `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
-* `ConjAct.smul_toConjAct_smul`: conjugation is compatible with an action by endomorphisms.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
@@ -124,14 +123,6 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
     (Quotient.mk'' x : MulAction.orbitRel.Quotient (ConjAct G) G) = Quotient.mk'' y ↔
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
-
-/-- Conjugation is compatible with an action by endomorphisms:
-`g • (b * x * b⁻¹) = (g • b) * (g • x) * (g • b)⁻¹`. -/
-theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
-    (g : M) (b x : B) :
-    g • (((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • x) =
-      ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) (g • b) • (g • x) := by
-  simp only [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul, smul_mul', smul_inv']
 
 namespace MonoidHom
 

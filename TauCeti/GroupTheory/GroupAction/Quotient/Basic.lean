@@ -54,7 +54,6 @@ subgroups carries `L` into `L'`.
   range of an equivariant homomorphism. The subgroup need not be normal.
 * `QuotientGroup.smulDistribClass`: this action is compatible with left multiplication:
   `m • (b • x) = (m • b) • (m • x)` for `x : B ⧸ H`.
-* `QuotientGroup.mk_one_mem_fixedPoints`: the base coset `[1]` of `B ⧸ H` is fixed by `M`.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
@@ -147,12 +146,6 @@ instance QuotientGroup.smulDistribClass {H : Subgroup B} [MulAction.QuotientActi
   smul_distrib_smul m b x := by
     obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
     simp only [MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
-
-/-- The base coset `[1]` of `B ⧸ H` is fixed by a monoid `M` that acts on `B` by endomorphisms and
-on the left cosets `B ⧸ H`. -/
-theorem QuotientGroup.mk_one_mem_fixedPoints {H : Subgroup B} [MulAction.QuotientAction M H] :
-    ((1 : B) : B ⧸ H) ∈ MulAction.fixedPoints M (B ⧸ H) := fun m ↦ by
-  rw [MulAction.Quotient.smul_mk, smul_one]
 
 end QuotientAction
 
