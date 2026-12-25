@@ -168,8 +168,13 @@ reconstruction `TauCeti.FSymbols.Model.smulReindexReconstruction` of the model o
 F-symbols are `g • P.reindex σ`. -/
 @[expose]
 def smulReindexEquivalence :
-    Model P.toPreFSymbols ≌ Model (g • P.reindex σ).toPreFSymbols :=
-  (smulReindexReconstruction σ g).symm.trans (changeEquivalence _ _)
+    Model P.toPreFSymbols ≌ Model (g • P.reindex σ).toPreFSymbols where
+  functor := (smulReindexReconstruction σ g).inverse ⋙ changeFunctor _ _
+  inverse := changeFunctor _ _ ⋙ (smulReindexReconstruction σ g).functor
+  unitIso := (smulReindexReconstruction σ g).counitIso.symm
+  counitIso := (changeFunctor _ _).isoWhiskerLeft
+    (Functor.isoWhiskerRight (smulReindexReconstruction σ g).unitIso.symm (changeFunctor _ _))
+  functor_unitIso_comp := (smulReindexReconstruction σ g).symm.functor_unitIso_comp
 
 /-- The functor of the relabel-and-gauge equivalence is the inverse of the reconstruction, followed
 by the functor keeping graded bases and matrices. -/
@@ -182,6 +187,38 @@ applies the reconstruction functor. -/
 theorem smulReindexEquivalence_inverse :
     (smulReindexEquivalence (P := P) σ g).inverse =
       changeFunctor _ _ ⋙ (smulReindexReconstruction σ g).functor := (rfl)
+
+/-- The unit of the relabel-and-gauge equivalence is the inverse of the counit of the
+reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_unit_app (X : Model P.toPreFSymbols) :
+    (smulReindexEquivalence σ g).unit.app X = (smulReindexReconstruction σ g).counitInv.app X :=
+  (rfl)
+
+/-- The inverse of the unit of the relabel-and-gauge equivalence is the counit of the
+reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_unitInv_app (X : Model P.toPreFSymbols) :
+    (smulReindexEquivalence σ g).unitInv.app X = (smulReindexReconstruction σ g).counit.app X :=
+  (rfl)
+
+/-- The counit of the relabel-and-gauge equivalence is the inverse of the unit of the
+reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_counit_app (Y : Model (g • P.reindex σ).toPreFSymbols) :
+    (smulReindexEquivalence σ g).counit.app Y =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).unitInv.app
+        ((changeFunctor _ _).obj Y)) :=
+  (rfl)
+
+/-- The inverse of the counit of the relabel-and-gauge equivalence is the unit of the
+reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_counitInv_app (Y : Model (g • P.reindex σ).toPreFSymbols) :
+    (smulReindexEquivalence σ g).counitInv.app Y =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).unit.app
+        ((changeFunctor _ _).obj Y)) :=
+  (rfl)
 
 instance : (smulReindexEquivalence (P := P) σ g).functor.Linear R := by
   rw [smulReindexEquivalence_functor]
