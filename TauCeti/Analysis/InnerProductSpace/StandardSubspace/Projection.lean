@@ -12,9 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Complex.Modulus
 # The projection difference of a standard real subspace
 
 For a standard real subspace `K` admitting orthogonal projection, the difference of the projections
-onto `K` and `iK` is injective. In a Hilbert space this condition characterizes standardness.
-Both the modulus of the difference and the regularizer formed from the average of the
-projections have dense range.
+onto `K` and `iK` is injective. In a Hilbert space both the modulus of the difference and the
+regularizer formed from the average of the projections have dense range.
 
 ## References
 
@@ -47,17 +46,6 @@ public theorem injective_starProjection_sub_starProjection_mulI :
 end
 
 variable [CompleteSpace H]
-
-/-- In a Hilbert space, injectivity of the projection difference characterizes standardness. -/
-public theorem _root_.ClosedSubmodule.injective_starProjection_sub_starProjection_mulI_iff
-    (K : ClosedSubmodule ℝ H) :
-    Function.Injective (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection) ↔
-      K ⊓ K.mulI = ⊥ ∧ K ⊔ K.mulI = ⊤ := by
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-    Submodule.ker_starProjection_sub_starProjection, sup_eq_bot_iff]
-  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot,
-    toSubmodule_inj, inf_orthogonal]
-  rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
 
 /-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
 public theorem denseRange_complexLinearPart_starProjection_mul_one_sub :

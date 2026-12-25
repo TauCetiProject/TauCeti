@@ -129,6 +129,11 @@ public theorem map_add_apply (s t : ℝ) (v : H) : U (s + t) v = U s (U t v) := 
   simp only [h.apply_eq_borelCalculus, ContinuousLinearMap.borelPhase_add, map_mul,
     mul_apply_eq_comp]
 
+/-- Reversing modular time gives the inverse unitary. -/
+public theorem symm_eq (t : ℝ) : (U t).symm = U (-t) := by
+  ext v
+  rw [LinearIsometryEquiv.symm_apply_eq, ← h.map_add_apply, add_neg_cancel, h.map_zero_apply]
+
 /-- Each vector has a continuous orbit under modular time. -/
 public theorem continuous_apply (v : H) : Continuous (fun t => U t v) := by
   let := h.isSelfAdjoint.isStarNormal
@@ -196,6 +201,21 @@ public theorem modularGroup_apply (t : ℝ) (v : H) :
 @[simp] public theorem modularGroup_add_apply (s t : ℝ) (v : H) :
     S.modularGroup (s + t) v = S.modularGroup s (S.modularGroup t v) :=
   S.isBoundedModularData.map_add_apply s t v
+
+/-- The inverse of the modular unitary at time `t` is the unitary at time `-t`. -/
+@[simp] public theorem modularGroup_symm (t : ℝ) :
+    (S.modularGroup t).symm = S.modularGroup (-t) :=
+  S.isBoundedModularData.symm_eq t
+
+/-- Modular evolution for time `-t` undoes evolution for time `t`. -/
+@[simp] public theorem modularGroup_neg_apply_modularGroup (t : ℝ) (v : H) :
+    S.modularGroup (-t) (S.modularGroup t v) = v := by
+  rw [← S.modularGroup_symm, LinearIsometryEquiv.symm_apply_apply]
+
+/-- Modular evolution for time `t` undoes evolution for time `-t`. -/
+@[simp] public theorem modularGroup_apply_modularGroup_neg (t : ℝ) (v : H) :
+    S.modularGroup t (S.modularGroup (-t) v) = v := by
+  rw [← S.modularGroup_symm, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The modular group is strongly continuous. -/
 public theorem continuous_modularGroup_apply (v : H) : Continuous (fun t => S.modularGroup t v) :=

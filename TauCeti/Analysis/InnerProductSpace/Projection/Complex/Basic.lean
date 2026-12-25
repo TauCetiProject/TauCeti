@@ -20,6 +20,7 @@ projection `p`. Its imaginary translate `iK` then has an orthogonal projection `
 conjugating `p` by multiplication by `i`. The complex-linear part
 of `p` is `(p + q) / 2` and its conjugate-linear part is `(p - q) / 2`. Thus the two parts give
 the bounded operators used in modular theory before any standardness assumptions on `K`.
+In a Hilbert space, `p - q` is injective exactly when `K` is standard.
 
 ## References
 
@@ -187,6 +188,17 @@ theorem injective_projectionSum_iff :
     restrictScalars_projectionSum, ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
     Submodule.ker_starProjection_add_starProjection]
   simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot, toSubmodule_inj]
+
+/-- In a Hilbert space, injectivity of the projection difference characterizes standardness. -/
+theorem injective_starProjection_sub_starProjection_mulI_iff [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    Function.Injective (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection) ↔
+      K ⊓ K.mulI = ⊥ ∧ K ⊔ K.mulI = ⊤ := by
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    Submodule.ker_starProjection_sub_starProjection, sup_eq_bot_iff]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot,
+    toSubmodule_inj, inf_orthogonal]
+  rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
 
 /-- Density of the complex span excludes the eigenvalue zero. -/
 theorem injective_projectionSum (hc : K ⊔ K.mulI = ⊤) :
