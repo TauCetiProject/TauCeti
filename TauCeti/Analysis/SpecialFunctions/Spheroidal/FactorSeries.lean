@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Data.Nat.Choose.Cast
 
 /-!
 # The power series solutions of the spheroidal factor equation
@@ -190,16 +191,12 @@ theorem norm_factorCoeff_le {K : ℕ} (hm : m ≤ K) (hK : ‖lam‖ + 2 * ‖c2
             nlinarith [mul_le_mul hmK hmK m.cast_nonneg K.cast_nonneg,
               mul_le_mul_of_nonneg_left hmK (k.cast_nonneg (α := ℝ))]
         _ = ((k : ℝ) + 1) * (k + 2) * ((k + 2 + K).choose K : ℝ) := by
-            have step (i : ℕ) :
-                ((i : ℝ) + 1 + K) * ((i + K).choose K : ℝ) =
-                  ((i + 1 + K).choose K : ℝ) * (i + 1) := by
-              have h := Nat.add_one_mul_choose_eq (i + K) i
-              rw [Nat.choose_symm_add, add_right_comm, Nat.choose_symm_add] at h
-              exact_mod_cast h
-            have h1 := step k
-            have h2 := step (k + 1)
-            push_cast at h2
-            linear_combination (k + 2 + K : ℝ) * h1 + ((k : ℝ) + 1) * h2
+            have hk := Nat.le_add_right k K
+            have h := Nat.cast_choose_add_two_div_cast_choose (K := ℝ) hk
+            rw [div_eq_div_iff (Nat.cast_ne_zero.mpr (Nat.choose_ne_zero hk)) (by positivity),
+              add_right_comm k K 2, Nat.choose_symm_add, Nat.choose_symm_add] at h
+            push_cast at h
+            linear_combination -h
 
 /-! ### The power series -/
 
