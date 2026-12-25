@@ -48,7 +48,13 @@ weights reducing to `χ`
 In the `n`-th root stage, `B` is a module over the block with parameter `ϖ ^ n`, whose coordinates
 are `t_i = X_i ^ n`. A weight `χ` of `B` is the weight `n⁻¹ χ` of the torus of the base, so the
 weights of `B` form the lattice `n⁻¹ L`, for `L` the character lattice of the base, and the
-character group of the root stage is `n⁻¹ L / L`.
+character group of the root stage is `n⁻¹ L / L`. Accordingly, the root map sends the normalized
+monomial of a weight `χ` of the base to that of `n • χ`
+(`TauCeti.PolystableBlock.rootMap_weightMonomial`), the reduction modulo `n` is onto
+(`TauCeti.PolystableBlock.Weight.toCharacter_surjective`), and its kernel consists of the
+multiples `n • ψ`, the weights of the base
+(`TauCeti.PolystableBlock.Weight.toCharacter_eq_zero_iff`), so the weights reducing to a
+character form one coset of them (`TauCeti.PolystableBlock.Weight.toCharacter_eq_toCharacter_iff`).
 
 ## References
 
@@ -80,6 +86,11 @@ abbrev Weight : Type _ :=
 noncomputable def coordinateWeight (i : σ) : Weight σ :=
   QuotientAddGroup.mk (Finsupp.single i (1 : ℤ))
 
+/-- The weight of `X_i` is the class of the `i`-th standard basis vector. -/
+theorem coordinateWeight_def (i : σ) :
+    coordinateWeight σ i = QuotientAddGroup.mk ⇑(Finsupp.single i (1 : ℤ)) :=
+  (rfl)
+
 variable {σ}
 
 /-- The weight of the monomial `X ^ d` is the class of its exponent vector. -/
@@ -101,6 +112,50 @@ def toCharacter (n : ℕ) : Weight σ →+ Character σ n :=
 theorem toCharacter_mk (n : ℕ) (v : σ → ℤ) :
     toCharacter n (v : Weight σ) = QuotientAddGroup.mk fun i ↦ (v i : ZMod n) :=
   DiagonalQuotient.map_mk _ v
+
+/-- The weight of the coordinate `X_i` reduces modulo `n` to its character. -/
+@[simp]
+theorem toCharacter_coordinateWeight (n : ℕ) (i : σ) :
+    toCharacter n (coordinateWeight σ i) = characterWeight σ n i := by
+  rw [coordinateWeight_def, toCharacter_mk, characterWeight_def]
+  congr 1
+  ext j
+  by_cases h : i = j <;> simp [h]
+
+/-- The reduction modulo `n` is onto: every character of the `n`-th root stage is the reduction
+of a weight. -/
+theorem toCharacter_surjective (n : ℕ) : Function.Surjective (toCharacter (σ := σ) n) := by
+  intro χ
+  induction χ using QuotientAddGroup.induction_on with | H v =>
+  choose w hw using fun i ↦ ZMod.intCast_surjective (v i)
+  exact ⟨(w : Weight σ), by rw [toCharacter_mk]; simp_rw [hw]⟩
+
+/-- **The kernel of the reduction modulo `n`.** A weight reduces to the trivial character exactly
+when it is `n` times a weight, that is, when it is a weight of the base of the `n`-th root
+stage. -/
+theorem toCharacter_eq_zero_iff {n : ℕ} {χ : Weight σ} :
+    toCharacter n χ = 0 ↔ ∃ ψ : Weight σ, χ = n • ψ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction χ using QuotientAddGroup.induction_on with | H v =>
+    rw [toCharacter_mk, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range] at h
+    obtain ⟨c, hc⟩ := h
+    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective c
+    choose w hw using fun i ↦
+      (ZMod.intCast_eq_intCast_iff_dvd_sub k (v i) n).1 (congrFun hc i)
+    refine ⟨(w : Weight σ), ?_⟩
+    rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_iff_sub_mem, AddMonoidHom.mem_range]
+    exact ⟨k, funext fun i ↦ by simp; linarith [hw i]⟩
+  · rintro ⟨ψ, rfl⟩
+    induction ψ using QuotientAddGroup.induction_on with | H v =>
+    rw [← QuotientAddGroup.mk_nsmul, toCharacter_mk, QuotientAddGroup.eq_zero_iff]
+    exact ⟨0, funext fun i ↦ by simp⟩
+
+/-- **The fibres of the reduction modulo `n`.** Two weights have the same reduction exactly when
+they differ by `n` times a weight: the weights reducing to a character form a coset of the
+multiples of `n`. -/
+theorem toCharacter_eq_toCharacter_iff {n : ℕ} {χ ψ : Weight σ} :
+    toCharacter n χ = toCharacter n ψ ↔ ∃ φ : Weight σ, χ - ψ = n • φ := by
+  rw [← sub_eq_zero, ← map_sub, toCharacter_eq_zero_iff]
 
 /-- The weight of a monomial reduces modulo `n` to its character. -/
 theorem toCharacter_weight_coordinateWeight (n : ℕ) (d : σ →₀ ℕ) :
@@ -189,6 +244,18 @@ theorem exponent_add_exponent_neg (χ : Weight σ) :
   zify
   simpa using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep_neg χ) i
 
+/-- The normalized exponent of `n • χ` is `n` times the normalized exponent of `χ`. -/
+theorem exponent_nsmul (n : ℕ) (χ : Weight σ) : (n • χ).exponent = n • χ.exponent := by
+  obtain ⟨i, hi⟩ := exists_exponent_eq_zero χ
+  exact exponent_eq_iff.2 ⟨by rw [map_nsmul, weight_exponent], i, by simp [hi]⟩
+
+/-- In at least two coordinates, the normalized exponent of the weight of `X_i` is the exponent
+vector of `X_i`. -/
+theorem exponent_coordinateWeight [Nontrivial σ] (i : σ) :
+    (coordinateWeight σ i).exponent = Finsupp.single i 1 := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  exact exponent_eq_iff.2 ⟨by rw [Finsupp.weight_single, one_smul], j, Finsupp.single_eq_of_ne hj⟩
+
 variable (σ) in
 /-- The weights correspond to the exponent vectors with some zero entry, through their normalized
 exponents. -/
@@ -229,6 +296,21 @@ theorem weightMonomial_def (χ : Weight σ) :
 @[simp]
 theorem weightMonomial_zero : weightMonomial ϖ (0 : Weight σ) = 1 := by
   simp [weightMonomial_def]
+
+/-- In at least two coordinates, the normalized monomial of the weight of `X_i` is the class
+of `X_i`. -/
+@[simp]
+theorem weightMonomial_coordinateWeight [Nontrivial σ] (i : σ) :
+    weightMonomial ϖ (coordinateWeight σ i) = (π ϖ) (X i) := by
+  rw [weightMonomial_def, Weight.exponent_coordinateWeight, X]
+
+/-- **Normalized monomials and the root map.** The root map sends the normalized monomial of `χ`
+in the block with parameter `ϖ ^ n` to the normalized monomial of `n • χ` in the block with
+parameter `ϖ`: the weight `χ` of the base is the weight `n • χ` of the root stage. -/
+@[simp]
+theorem rootMap_weightMonomial (n : ℕ) (χ : Weight σ) :
+    rootMap n ϖ (weightMonomial (ϖ ^ n) χ) = weightMonomial ϖ (n • χ) := by
+  rw [weightMonomial_def, rootMap_mk, expand_monomial, weightMonomial_def, Weight.exponent_nsmul]
 
 /-- **Reduction to normalized monomials.** In the block, `c X ^ d` is `c ϖ ^ (min_i d i)` times
 the normalized monomial of the weight of `d`. -/

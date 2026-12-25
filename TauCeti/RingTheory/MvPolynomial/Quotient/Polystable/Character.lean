@@ -87,6 +87,11 @@ abbrev Character : Type _ :=
 noncomputable def characterWeight (i : σ) : Character σ n :=
   QuotientAddGroup.mk (Finsupp.single i (1 : ZMod n))
 
+/-- The character of `X_i` is the class of the `i`-th standard basis vector. -/
+theorem characterWeight_def (i : σ) :
+    characterWeight σ n i = QuotientAddGroup.mk ⇑(Finsupp.single i (1 : ZMod n)) :=
+  (rfl)
+
 variable {σ n}
 
 /-- The character of the monomial `X ^ d` is the class of its exponent vector reduced
