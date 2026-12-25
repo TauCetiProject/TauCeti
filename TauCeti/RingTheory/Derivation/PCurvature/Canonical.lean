@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 
 Let `K → A` be a ring homomorphism whose image is killed by `KaehlerDifferential.D R A`. In
 exponential characteristic `p`, the canonical connection on `A ⊗[K] N` has vanishing `p`-curvature,
-because its horizontal sections `1 ⊗ n` span `A ⊗[K] N`. Taking `K = TauCeti.frobeniusImage R A p`,
-on which every derivation vanishes (`TauCeti.apply_eq_zero_of_mem_frobeniusImage`), this is the
-connection which Cartier descent attaches to a `frobeniusImage R A p`-module; that `N` is recovered
-as its horizontal sections is not proved here.
+because its horizontal sections `1 ⊗ n` span `A ⊗[K] N`. When `p` is prime (so `(p : A) = 0`), one
+may take
+`K = TauCeti.frobeniusImage R A p`, on which every derivation vanishes
+(`TauCeti.apply_eq_zero_of_mem_frobeniusImage`); this is the connection which Cartier descent
+attaches to a `frobeniusImage R A p`-module; that `N` is recovered as its horizontal sections is
+not proved here.
 
 ## Main results
 

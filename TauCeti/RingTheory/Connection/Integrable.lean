@@ -44,8 +44,6 @@ has curvature `dx ∧ dy ≠ 0`, yet every derivation of `A` maps `x` and `y` in
 * `TauCeti.ModuleConnection.evalCurvature_apply`: Katz's formula
   `F_∇(D, E) = ⁅∇_D, ∇_E⁆ - ∇_⁅D, E⁆`.
 * `TauCeti.ModuleConnection.IsIntegrable.isFlat`: an integrable connection is flat in bracket form.
-* `TauCeti.ModuleConnection.isIntegrable_of_span_eq_top`: spanning horizontal sections force
-  integrability.
 * `TauCeti.ModuleConnection.isFlat_of_span_eq_top`: spanning horizontal sections force flatness.
 * `TauCeti.ModuleConnection.isIntegrable_iff_forall_evalCurvature_eq_zero`: for projective `Ω`,
   the curvature vanishes as soon as it vanishes on every pair of derivations.
@@ -160,17 +158,6 @@ theorem IsIntegrable.evalCurvature_eq_zero
 theorem IsIntegrable.isFlat (hc : c.IsIntegrable (KaehlerDeRham.isExtDeriv_extDeriv R A)) :
     c.IsFlat :=
   isFlat_iff_forall_evalCurvature_eq_zero.mpr hc.evalCurvature_eq_zero
-
-/-- A connection whose horizontal sections span the module is integrable. -/
-theorem isIntegrable_of_span_eq_top {R A Ω M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup Ω] [Module A Ω] [Module R Ω] [IsScalarTower R A Ω]
-    [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
-    {d : Derivation R A Ω} {c : ModuleConnection d M}
-    {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω} (hD : d.IsExtDeriv D)
-    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsIntegrable hD :=
-  (isIntegrable_iff c hD).mpr <| LinearMap.congr_fun
-    (show c.curvature hD = 0 from LinearMap.ext_on h fun m hm ↦ by
-      rw [c.curvature_apply, hm, map_zero, map_zero, LinearMap.zero_apply])
 
 /-- A connection whose horizontal sections span the module is flat. -/
 theorem isFlat_of_span_eq_top (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsFlat :=
