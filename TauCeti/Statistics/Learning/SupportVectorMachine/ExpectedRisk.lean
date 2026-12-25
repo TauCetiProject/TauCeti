@@ -8,10 +8,11 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Analysis.InnerProductSpace.HardMargin
 
--- Proof-only: measurability of the inner product, Tonelli's theorem on finite sums, and the
--- uniqueness of the hard-margin solution.
+-- Proof-only: measurability of the inner product, coordinatewise almost-everywhere statements
+-- and the leave-one-out integral over product measures, and the uniqueness of the hard-margin
+-- solution.
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Statistics.Learning.SupportVectorMachine.HardMargin
 
 /-!
@@ -41,9 +42,9 @@ single label `c` occurs, every solution for the `m ≥ 1` remaining points is so
 `1 ≤ c * b`, which also classifies the point left out correctly. So at most `#marginSet p` points
 are misclassified when left out. Probabilistically, the point left out and the remaining points of
 a sample of `m + 1` points are independent with laws `D` and `Measure.pi fun _ ↦ D`
-(`MeasureTheory.measurePreserving_piFinSuccAbove`), so by Tonelli's theorem the expected number of
-misclassified points left out is `m + 1` times the expected risk of the classifier learned from
-`m` points.
+(`MeasureTheory.measurePreserving_piFinSuccAbove`), so by Tonelli's theorem
+(`TauCeti.lintegral_sum_removeNth`) the expected number of misclassified points left out is
+`m + 1` times the expected risk of the classifier learned from `m` points.
 
 ## Main definitions
 
@@ -120,8 +121,7 @@ theorem card_filter_removeNth_le_card_marginSet {m : ℕ} (hm : m ≠ 0)
     -- `Fin.removeNth i S` is `S ∘ i.succAbove` by definition.
     have hpT : IsHardMarginSolution (fun j ↦ (Fin.removeNth i S j).1)
         (fun j ↦ (Fin.removeNth i S j).2) p :=
-      hp.comp (Fin.succAbove_right_injective (p := i)) fun k hk ↦
-        Fin.exists_succAbove_eq fun hki ↦ hni (hki ▸ hk)
+      hp.comp fun k hk ↦ Fin.exists_succAbove_eq fun hki ↦ hni (hki ▸ hk)
     have hAT := hA (Fin.removeNth i S) (fun j ↦ hy _) ⟨p, hpT.mem_hardFeasible⟩
     rw [← hpT.unique hAT hw] at hi
     linarith [mem_hardFeasible.1 hp.mem_hardFeasible i, hi.2]
@@ -164,33 +164,20 @@ theorem lintegral_card_filter_removeNth_eq (D : Measure (E × ℝ)) [SigmaFinite
   -- the point.
   set B : Set ((E × ℝ) × (Fin m → E × ℝ)) := {q | q.1.2 * (⟪(A q.2).1, q.1.1⟫ + (A q.2).2) ≤ 0}
   have hBs : MeasurableSet B := measurableSet_le (by fun_prop) measurable_const
-  have hB : Measurable (B.indicator (1 : (E × ℝ) × (Fin m → E × ℝ) → ℝ≥0∞)) :=
-    measurable_one.indicator hBs
-  set e := fun i ↦ MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) ↦ E × ℝ) i
   have hcount (S : Fin (m + 1) → E × ℝ) :
       (#{i | (S i).2 * (⟪(A (Fin.removeNth i S)).1, (S i).1⟫ + (A (Fin.removeNth i S)).2) ≤ 0} :
-        ℝ≥0∞) = ∑ i, B.indicator 1 (e i S) := by
+        ℝ≥0∞) = ∑ i, B.indicator 1 (S i, Fin.removeNth i S) := by
     rw [natCast_card_filter]
     refine sum_congr rfl fun i _ ↦ ?_
-    simp [e, B, Set.indicator_apply]
-  -- Leaving out the `i`-th point splits the sample into a point and a sample of `m` points,
-  -- independent with laws `D` and `Measure.pi fun _ ↦ D`.
-  have hi (i : Fin (m + 1)) : ∫⁻ S, B.indicator 1 (e i S) ∂Measure.pi (fun _ ↦ D) =
-      ∫⁻ T, misclassRisk D (A T) ∂Measure.pi (fun _ : Fin m ↦ D) := by
-    rw [(measurePreserving_piFinSuccAbove (fun _ ↦ D) i).lintegral_comp hB,
-      lintegral_prod_symm' _ hB]
-    refine lintegral_congr fun T ↦ ?_
-    -- `misclassRisk D (A T)` is the `D`-mass of the slice of `B` at `T`.
-    calc ∫⁻ z, B.indicator 1 (z, T) ∂D = ∫⁻ z, ((·, T) ⁻¹' B).indicator 1 z ∂D :=
-          lintegral_congr fun z ↦ by rw [← Set.indicator_comp_right (·, T), Pi.one_comp]
-      _ = misclassRisk D (A T) := lintegral_indicator_one (hBs.preimage measurable_prodMk_right)
+    simp [B, Set.indicator_apply]
   simp_rw [hcount]
-  rw [lintegral_finsetSum (f := fun i S ↦ B.indicator 1 (e i S)) _
-    fun i _ ↦ hB.comp (e i).measurable]
-  simp_rw [hi]
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  rfl
+  rw [lintegral_sum_removeNth D (measurable_one.indicator hBs)]
+  congr 1
+  refine lintegral_congr fun T ↦ ?_
+  -- `misclassRisk D (A T)` is the `D`-mass of the slice of `B` at `T`.
+  calc ∫⁻ z, B.indicator 1 (z, T) ∂D = ∫⁻ z, ((·, T) ⁻¹' B).indicator 1 z ∂D :=
+        lintegral_congr fun z ↦ by rw [← Set.indicator_comp_right (·, T), Pi.one_comp]
+    _ = misclassRisk D (A T) := lintegral_indicator_one (hBs.preimage measurable_prodMk_right)
 
 /-- **The leave-one-out bound for the hard-margin support vector machine.** Let `D` be a σ-finite
 measure on labelled points whose labels are `±1` almost everywhere, let `m ≥ 1`, and let almost
@@ -211,8 +198,7 @@ theorem lintegral_misclassRisk_le {D : Measure (E × ℝ)} [SigmaFinite D]
       (∫⁻ S, (#(marginSet (fun i ↦ (S i).1) (fun i ↦ (S i).2) (A (m + 1) S)) : ℝ≥0∞)
         ∂Measure.pi (fun _ : Fin (m + 1) ↦ D)) / (m + 1) := by
   have hy : ∀ᵐ S ∂Measure.pi (fun _ : Fin (m + 1) ↦ D), ∀ i, (S i).2 = 1 ∨ (S i).2 = -1 :=
-    ae_all_iff.2 fun i ↦
-      (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin (m + 1) ↦ D) (i := i)).eventually hD
+    Measure.ae_pi_of_ae fun _ ↦ hD
   rw [ENNReal.le_div_iff_mul_le (by simp) (by simp), mul_comm,
     ← lintegral_card_filter_removeNth_eq D hAm]
   refine lintegral_mono_ae ?_

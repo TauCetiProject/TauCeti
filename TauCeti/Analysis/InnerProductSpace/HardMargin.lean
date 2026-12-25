@@ -255,16 +255,20 @@ theorem isHardMarginSolution_iff_exists_isMarginMultiplier (x : ι → E) (y : �
   ⟨fun h ↦ h.exists_isMarginMultiplier, fun ⟨_, hα⟩ ↦ hα.isHardMarginSolution hp⟩
 
 /-- **Discarding points off the margin.** If `p` solves the hard-margin problem for the family
-`x`, `y`, it also solves it for every subfamily `x ∘ e`, `y ∘ e`, `e` injective, that keeps the
-margin of `p`. The labels are arbitrary real numbers. -/
+`x`, `y`, it also solves it for every reindexed family `x ∘ e`, `y ∘ e` whose index map `e`
+reaches every point on the margin of `p`. The labels are arbitrary real numbers. -/
 theorem IsHardMarginSolution.comp {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
     (hp : IsHardMarginSolution x y p) {κ : Type*} {e : κ → ι}
-    (he : Function.Injective e) (hm : ∀ i ∈ marginSet x y p, i ∈ Set.range e) :
+    (hm : ∀ i ∈ marginSet x y p, i ∈ Set.range e) :
     IsHardMarginSolution (x ∘ e) (y ∘ e) p := by
-  have : Fintype κ := have := Finite.of_injective e he; Fintype.ofFinite κ
+  have : Fintype (Set.range e) := Fintype.ofFinite _
   obtain ⟨α, hα⟩ := hp.exists_isMarginMultiplier
-  refine (hα.comp he fun i hi ↦ ?_).isHardMarginSolution fun k ↦ hp.1 (e k)
-  by_contra h
-  exact hi (hm i (hα.2.1 i h))
+  -- First restrict to the subfamily indexed by `Set.range e`, along the injective inclusion.
+  have hr : IsHardMarginSolution (x ∘ ((↑) : Set.range e → ι)) (y ∘ (↑)) p := by
+    refine (hα.comp Subtype.val_injective fun i hi ↦ ?_).isHardMarginSolution fun k ↦ hp.1 k
+    by_contra h
+    exact hi (by simpa using hm i (hα.2.1 i h))
+  -- Feasibility for `x ∘ e`, `y ∘ e` depends only on `Set.range e`.
+  exact ⟨fun k ↦ hp.1 (e k), fun q hq ↦ hr.2 q (by rintro ⟨_, k, rfl⟩; exact hq k)⟩
 
 end TauCeti

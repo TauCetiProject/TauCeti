@@ -80,6 +80,8 @@ summing these bounds controls the difference of the product integrals.
   or all coordinates of a product measure.
 * `TauCeti.integral_pi_comp_perm`: a function invariant under a permutation of the coordinates
   has the same integral under the product measure and under the product of the permuted factors.
+* `TauCeti.lintegral_sum_removeNth`: summing a function of one point and the other points of a
+  tuple of `m + 1` independent points multiplies its lower integral by `m + 1`.
 * `TauCeti.ae_slice_pi_eq_zero`: for a binary kernel whose second-variable slices are a.e.
   integrable with integral zero, fixing one coordinate and integrating another against
   `Measure.pi μ` yields an a.e. integrable function with integral zero.
@@ -615,6 +617,23 @@ theorem integral_pi_comp_perm {ι β E : Type*} [Fintype ι] [MeasurableSpace β
   congr 1
   funext i
   exact (Equiv.piCongrLeft_apply_apply (fun _ ↦ β) σ x i).symm
+
+/-- **Leaving out each coordinate in turn.** For a σ-finite measure `μ` and a measurable `f` of a
+point and a tuple of `m` points, summing `f` over the ways to split a tuple of `m + 1` independent
+`μ`-points into one point and the other `m` multiplies its lower integral by `m + 1`. -/
+theorem lintegral_sum_removeNth {X : Type*} [MeasurableSpace X] (μ : Measure X) [SigmaFinite μ]
+    {m : ℕ} {f : X × (Fin m → X) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ S, ∑ i, f (S i, Fin.removeNth i S) ∂Measure.pi (fun _ : Fin (m + 1) ↦ μ) =
+      (m + 1) * ∫⁻ T, ∫⁻ z, f (z, T) ∂μ ∂Measure.pi (fun _ : Fin m ↦ μ) := by
+  -- `MeasurableEquiv.piFinSuccAbove _ i` sends `S` to `(S i, Fin.removeNth i S)` by definition.
+  have hi (i : Fin (m + 1)) : ∫⁻ S, f (S i, Fin.removeNth i S) ∂Measure.pi (fun _ ↦ μ) =
+      ∫⁻ T, ∫⁻ z, f (z, T) ∂μ ∂Measure.pi (fun _ : Fin m ↦ μ) := by
+    rw [← lintegral_prod_symm' _ hf,
+      ← (measurePreserving_piFinSuccAbove (fun _ ↦ μ) i).lintegral_comp hf]
+    rfl
+  rw [lintegral_finsetSum (f := fun i S ↦ f (S i, Fin.removeNth i S)) _ fun i _ ↦
+    hf.comp (MeasurableEquiv.piFinSuccAbove (fun _ ↦ X) i).measurable]
+  simp [hi]
 
 section Replacement
 
