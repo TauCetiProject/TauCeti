@@ -84,9 +84,7 @@ theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : Grou
     letI : Comodule R D V := Comodule.Corestrict f
     f.toLinearMap.semiInvariants g.val V = g.weightSpace (M := V) := by
   let _ : Comodule R D V := Comodule.Corestrict f
-  ext m
-  rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
-    Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+  rw [← semiInvariants_id, ← semiInvariants_comp, id_comp]
 
 end LinearMap
 
