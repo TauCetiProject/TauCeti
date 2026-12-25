@@ -98,6 +98,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
+* `MeasureTheory.integral_integral_Ioi_comp_add`: the product of two integrals over `(0, ∞)` as an
+  iterated integral in the difference of the two variables.
 * `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_norm` and
   `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
@@ -1042,6 +1044,36 @@ theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
   convolution_comp_neg_apply_zero _ f g
 
 end Reflection
+
+section HalfLine
+
+open Set
+
+variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E'] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- The product of two integrals over `(0, ∞)`, in the difference `u = s - r` of the two variables:
+`∫ u, ∫_{r > 0, u + r > 0} L (f r) (g (u + r)) dr du = L (∫_{r > 0} f r dr) (∫_{s > 0} g s ds)`.
+(Compare `MeasureTheory.integral_posConvolution`, which uses the sum `r + s`.) -/
+theorem integral_integral_Ioi_comp_add (L : E →L[ℝ] E' →L[ℝ] F) {f : ℝ → E} {g : ℝ → E'}
+    (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) :
+    ∫ u, ∫ r in Ioi (max 0 (-u)), L (f r) (g (u + r)) =
+      L (∫ r in Ioi 0, f r) (∫ s in Ioi 0, g s) := by
+  have h := integral_convolution (μ := volume) (ν := volume) L
+    ((integrable_indicator_iff measurableSet_Ioi).2 hf).comp_neg
+    ((integrable_indicator_iff measurableSet_Ioi).2 hg)
+  rw [integral_neg_eq_self fun r ↦ (Ioi (0 : ℝ)).indicator f r,
+    integral_indicator measurableSet_Ioi, integral_indicator measurableSet_Ioi] at h
+  rw [← h]
+  refine (integral_congr_ae (.of_forall fun u ↦ ?_)).symm
+  simp only [convolution_def]
+  rw [← integral_neg_eq_self, ← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  by_cases hr : 0 < r <;> by_cases hu : 0 < u + r <;>
+    simp [hr, hu, neg_lt_iff_pos_add']
+
+end HalfLine
 
 section Prod
 

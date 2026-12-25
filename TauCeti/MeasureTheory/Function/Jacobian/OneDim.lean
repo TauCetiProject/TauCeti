@@ -47,7 +47,8 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 (`MeasureTheory.setLIntegral_Ioo_ofReal_mul_comp_sq`), and the decreasing affine substitution
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
-in polar coordinates.
+in polar coordinates. In Bochner integrals, the substitution `p = r (r + u)` turns `dr` into
+`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_mul_add`).
 
 The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
 space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
@@ -165,6 +166,38 @@ theorem setLIntegral_Ioo_comp_sub_mul_div {a b c : ℝ} (ha : 0 < a) (hb : 0 < b
   · congr 1
     field_simp
     ring
+
+/-- **The substitution `p = r (r + u)`**, which maps the half-line where `r > 0` and `r + u > 0`
+onto `(0, ∞)`: `∫_{r > 0, r + u > 0} g (r (r + u)) dr = ∫_0^∞ g(p) / √(u² + 4p) dp`. -/
+theorem setIntegral_Ioi_comp_mul_add (g : ℝ → F) (u : ℝ) :
+    ∫ r in Ioi (max 0 (-u)), g (r * (r + u)) = ∫ p in Ioi 0, (√(u ^ 2 + 4 * p))⁻¹ • g p := by
+  have hmem {r : ℝ} (hr : r ∈ Ioi (max 0 (-u))) : 0 < r ∧ 0 < r + u := by
+    obtain ⟨h₁, h₂⟩ := max_lt_iff.1 (mem_Ioi.1 hr)
+    exact ⟨h₁, by linarith⟩
+  have himage : (fun r : ℝ ↦ r * (r + u)) '' Ioi (max 0 (-u)) = Ioi 0 := by
+    ext p
+    constructor
+    · rintro ⟨r, hr, rfl⟩
+      exact mul_pos (hmem hr).1 (hmem hr).2
+    · intro (hp : 0 < p)
+      have hu : |u| < √(u ^ 2 + 4 * p) := Real.lt_sqrt_of_sq_lt (by rw [sq_abs]; linarith)
+      have hsq : √(u ^ 2 + 4 * p) ^ 2 = u ^ 2 + 4 * p := Real.sq_sqrt (by positivity)
+      obtain ⟨h₁, h₂⟩ := abs_lt.1 hu
+      exact ⟨(√(u ^ 2 + 4 * p) - u) / 2, max_lt (by linarith) (by linarith),
+        by linear_combination hsq / 4⟩
+  have hinj : InjOn (fun r : ℝ ↦ r * (r + u)) (Ioi (max 0 (-u))) := by
+    intro r hr s hs h
+    have h' : (r - s) * (r + (s + u)) = 0 := by linear_combination h
+    rcases mul_eq_zero.1 h' with h' | h'
+    · exact sub_eq_zero.1 h'
+    · linarith [(hmem hr).1, (hmem hs).2]
+  rw [← himage, integral_image_eq_integral_abs_deriv_smul (f' := fun r ↦ r + u + r)
+    measurableSet_Ioi (fun r _ ↦ ?_) hinj]
+  · refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+    have hpos : 0 < r + u + r := by linarith [(hmem hr).1, (hmem hr).2]
+    rw [show u ^ 2 + 4 * (r * (r + u)) = (r + u + r) ^ 2 by ring, Real.sqrt_sq hpos.le,
+      abs_of_pos hpos, smul_inv_smul₀ hpos.ne']
+  · simpa using ((hasDerivAt_id' r).fun_mul ((hasDerivAt_id' r).add_const u)).hasDerivWithinAt
 
 end MeasureTheory
 
