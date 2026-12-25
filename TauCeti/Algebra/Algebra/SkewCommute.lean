@@ -12,20 +12,34 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
-# Moving an element past a power, with an additional term
+# Moving an element past a product or a power
 
-Let `x * u = a • (u * x) + y` in an algebra, where `y * u = b • (u * y)`. This file computes
-`x * u ^ (n + 1)`. An example is a skew derivation `x` and multiplication `u` by an element, as
-operators. For `y = 0` the formula is `TauCeti.mul_pow_of_mul_eq_smul_mul`.
+If `x` moves past `u` and past `v` in an algebra with scalar factors, then it moves past `u * v`
+with the product of the factors. For the powers of one element this is
+`TauCeti.mul_pow_of_mul_eq_smul_mul`.
+
+There is also a formula for a power with an additional term. Let `x * u = a • (u * x) + y`, where
+`y * u = b • (u * y)`. This file computes `x * u ^ (n + 1)`. An example is a skew derivation `x` and
+multiplication `u` by an element, as operators. For `y = 0` the formula is again
+`TauCeti.mul_pow_of_mul_eq_smul_mul`.
 
 ## Main results
 
+* `TauCeti.mul_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` and `x * v = d • (v * x)` imply
+  `x * (u * v) = (c * d) • (u * v * x)`.
 * `TauCeti.mul_pow_succ_of_mul_eq_smul_mul_add`: the formula for `x * u ^ (n + 1)`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If `x * u = c • (u * x)` and `x * v = d • (v * x)` in an `R`-algebra, then
+`x * (u * v) = (c * d) • (u * v * x)`. -/
+theorem mul_mul_of_mul_eq_smul_mul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {c d : R} {x u v : A} (hu : x * u = c • (u * x)) (hv : x * v = d • (v * x)) :
+    x * (u * v) = (c * d) • (u * v * x) := by
+  rw [← mul_assoc, hu, smul_mul_assoc, mul_assoc u x v, hv, mul_smul_comm, smul_smul, mul_assoc]
 
 /-- If `x * u = a • (u * x) + y` and `y * u = b • (u * y)` in an `R`-algebra, then
 `x * u ^ (n + 1) = a ^ (n + 1) • (u ^ (n + 1) * x) + (∑ k ≤ n, a ^ k * b ^ (n - k)) • (u ^ n * y)`.

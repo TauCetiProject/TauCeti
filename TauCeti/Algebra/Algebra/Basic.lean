@@ -16,7 +16,6 @@ import Mathlib.Tactic.Module
 
 Let `A` be an `R`-algebra over a commutative semiring `R`. If two elements satisfy a
 scalar-commutation law `x * u = c • (u * x)`, then `x` moves past `u ^ n` with factor `c ^ n`.
-For two elements that `x` moves past, the factors multiply.
 When `c = r ^ 2`, induction gives `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`.
 
 A monoid acting on `A` multiplicatively and commuting with the scalars of `R`, for instance by
@@ -31,8 +30,6 @@ An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a 
 * `RingHom.toModule_algebraMap`: `algebraMap R A` induces the given `R`-module structure on `A`.
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
-* `TauCeti.mul_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` and `x * v = d • (v * x)` imply
-  `x * (u * v) = (c * d) • (u * v * x)`.
 * `TauCeti.pow_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x ^ n * u = c ^ n • (u * x ^ n)`.
 * `TauCeti.mul_pow_of_mul_eq_sq_smul_mul`: `x * u = r ^ 2 • (u * x)` implies
@@ -60,12 +57,6 @@ theorem mul_pow_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x))
     x * u ^ n = c ^ n • (u ^ n * x) := by
   have hxu : SemiconjBy x u (c • u) := by rw [SemiconjBy, smul_mul_assoc, h]
   simpa only [smul_pow, smul_mul_assoc] using (hxu.pow_right n).eq
-
-/-- If `x * u = c • (u * x)` and `x * v = d • (v * x)` in an `R`-algebra, then
-`x * (u * v) = (c * d) • (u * v * x)`. -/
-theorem mul_mul_of_mul_eq_smul_mul {c d : R} {x u v : A} (hu : x * u = c • (u * x))
-    (hv : x * v = d • (v * x)) : x * (u * v) = (c * d) • (u * v * x) := by
-  rw [← mul_assoc, hu, smul_mul_assoc, mul_assoc u x v, hv, mul_smul_comm, smul_smul, mul_assoc]
 
 /-- If `x * u = c • (u * x)` in an `R`-algebra, then `x ^ n * u = c ^ n • (u * x ^ n)`. -/
 theorem pow_mul_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x)) (n : ℕ) :

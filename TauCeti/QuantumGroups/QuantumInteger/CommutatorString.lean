@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Algebra.SkewCommute
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
@@ -42,10 +42,10 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   Leibniz rules for commutators with a twisted commutator.
 * `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q ≠ 0` is a
   multiple of the string in the parameter `q⁻¹`.
+* `TauCeti.neg_one_pow_mul_zpow_neg_mul_neg_pow`: `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1` for `u ≠ 0`. With
+  `u = q` this cancels the factor in `TauCeti.unop_qCommString_op_eq_smul` when it is `(-1)ⁿ q⁻ⁿ`.
 * `TauCeti.quantumDividedPower_mul_eq_sum_qCommString`: `z^(c) w` as a sum of the products
   `sₜ z^(c-t)`, for `[c]_q! ≠ 0`.
-* `TauCeti.neg_one_pow_mul_zpow_neg_mul_neg_pow`: the scalar identity `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1`
-  that cancels such a multiple.
 * `TauCeti.exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero`: for `A` acting on `M`, if
   `qCommString q a z w N = 0` and `[N]_q! ≠ 0`, then `w` maps vectors killed by a power of `z` to
   vectors killed by a power of `z`. In a quantized enveloping algebra, the quantum Serre relation
@@ -473,8 +473,8 @@ theorem unop_qCommString_op (q : K) (a : ℤ) (z w : A) (r : ℕ) :
   simp [qCommString_def, ← op_quantumDividedPower, mul_assoc]
 
 open MulOpposite in
-/-- Reading a `q`-commutator string backwards gives, up to the factor `(-1)^r q^(r(a + r - 1))`,
-the string in the parameter `q⁻¹`. -/
+/-- For `q ≠ 0`, reading a `q`-commutator string backwards gives, up to the factor
+`(-1)^r q^(r(a + r - 1))`, the string in the parameter `q⁻¹`. -/
 theorem unop_qCommString_op_eq_smul {q : K} (hq : q ≠ 0) (a : ℤ) (z w : A) (r : ℕ) :
     unop (qCommString q a (op z) (op w) r) =
       ((-1 : K) ^ r * q ^ ((r : ℤ) * (a + r - 1))) • qCommString q⁻¹ a z w r := by
