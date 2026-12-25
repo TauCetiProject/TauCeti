@@ -102,7 +102,8 @@ private theorem card_bipartiteBelow_subset (hn : 0 < n) (hS : {σ | σ ∈ K ∧
       (↑(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) : Set (Finset ι)) =
         {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n} := by
     ext σ
-    simp only [Finset.mem_coe, Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    simp only [Finset.mem_coe, Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset,
+      Set.mem_ofPred_eq]
     tauto
   rw [← Set.ncard_coe_finset, hbelow]
   exact ncard_subfaces_of_card_succ hn hτK hτc
