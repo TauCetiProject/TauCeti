@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The central character of an irreducible smooth representation
@@ -32,6 +33,8 @@ admissibility is assumed.
 * `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: a group
   mapping continuously into the centre, such as the scalar matrices in `GL n F`, acts on an
   irreducible smooth representation through a unique character, and this character is smooth.
+* `IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth_of_separableSpace`:
+  the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
   itself.
 * `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
@@ -86,6 +89,18 @@ theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth
     fun ω' h' ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
   exact (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h
     (z := ⟨f z, hf z⟩) (h'.2 z)).symm
+
+/-- **The central character along a homomorphism into the centre of a separable group.** Let `G` be
+a separable group with separately continuous multiplication, let `k` be an uncountable
+algebraically closed field, and let `f : Z → G` be a continuous homomorphism with central values.
+Then `Z` acts on an irreducible smooth representation of `G` through a unique character, and this
+character is smooth. -/
+theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth_of_separableSpace
+    [SeparatelyContinuousMul G] [TopologicalSpace.SeparableSpace G] {Z : Type*} [Group Z]
+    [TopologicalSpace Z] (f : Z →ₜ* G) (hf : ∀ z, f z ∈ Subgroup.center G) :
+    ∃! ω : Z →* kˣ, IsSmoothCharacter ω ∧ ∀ (z : Z) (v : V), ρ (f z) v = ω z • v :=
+  existsUnique_character_of_forall_mem_center_of_isSmooth
+    (fun _ ↦ QuotientGroup.countable_of_isOpen) f hf
 
 /-- **The central character of an irreducible smooth representation.** Let every open subgroup of
 `G` have countable index, and let `k` be an uncountable algebraically closed field. The centre of

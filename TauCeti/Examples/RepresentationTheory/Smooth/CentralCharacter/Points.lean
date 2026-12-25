@@ -13,10 +13,12 @@ import TauCeti.Analysis.Complex.Cardinality
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
-# Central characters over local fields and finite adeles
+# Schur's lemma and central characters over local fields and finite adeles
 
 The general results on the points of an algebraic group, for complex representations of `G(F)` with
 `F` a nonarchimedean local field and of `G(𝔸_{K,f})` with `K` a number field. The hypothesis on the
@@ -38,6 +40,12 @@ section LocalField
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {H : _root_.CommHopfAlgCat.{u} F} [Algebra.FiniteType F H]
+
+/-- **Schur's lemma for the points of an algebraic group.** Every intertwining endomorphism of an
+irreducible smooth complex representation of `G(F)` is a scalar. -/
+example (ρ : Representation ℂ (WithConv (H →ₐ[F] F)) V) [ρ.IsIrreducible] [ρ.IsSmooth] :
+    Function.Bijective (algebraMap ℂ (IntertwiningMap ρ ρ)) :=
+  algebraMap_intertwiningMap_bijective_of_isSmooth_of_separableSpace
 
 /-- An irreducible smooth complex representation of `G(F)` has a smooth central character on
 `Z(F)`. -/
