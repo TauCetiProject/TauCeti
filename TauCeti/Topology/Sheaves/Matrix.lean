@@ -20,18 +20,13 @@ In local frames a map of difference modules from the source with connection matr
 to the target with connection matrix `A` is a horizontal matrix `G`, meaning that
 `A * G|W = σ(G) * B`. Here `σ` pulls sections on `U` back to an open `W` inside `U`.
 The matrices glue on a cover `V` of `U`. The equation can be checked on a separate cover
-of `W`, whose charts lie in one chart of `V` and map into another under the shift.
+of `W`. Each test chart lies in a chart of `V`, and the shift restricted to that test
+chart factors through restriction to another chart of `V` via a specified ring map.
 -/
 
 public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TopologicalSpace.Opens
-
-/-- A morphism of rings preserves rectangular matrix multiplication entrywise. -/
-theorem RingCat.map_matrix_mul {R S : RingCat} (f : R ⟶ S) {m n l : Type*} [Fintype n]
-    (A : Matrix m n R) (B : Matrix n l R) :
-    (A * B).map f = A.map f * B.map f :=
-  Matrix.map_mul (f := f.hom)
 
 namespace TopCat.Sheaf
 
@@ -94,11 +89,13 @@ theorem isUnit_matrix_iff_of_cover (A : Matrix m m (R.obj.obj (op U))) :
   refine ⟨⟨A, B, ?_, ?_⟩, rfl⟩
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    rw [RingCat.map_matrix_mul, hB, Matrix.map_one _ (map_zero _) (map_one _)]
+    erw [Matrix.map_mul (f := (R.obj.map (j i).op).hom)]
+    rw [hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.mul_val_inv (h i)
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    rw [RingCat.map_matrix_mul, hB, Matrix.map_one _ (map_zero _) (map_one _)]
+    erw [Matrix.map_mul (f := (R.obj.map (j i).op).hom)]
+    rw [hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.val_inv_mul (h i)
 
 end
@@ -112,9 +109,10 @@ variable [Fintype m] [Fintype n] {κ : Type*} {W : Opens X}
   (hn : ∀ k, σ ≫ R.obj.map (jW k).op = R.obj.map (j (b k)).op ≫ ρ k)
 
 include hW hn in
-/-- The horizontal equation on `W` can be checked on any cover subordinate to the original
-charts and their inverse images under the shift. -/
-theorem matrix_mul_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op W)))
+/-- The horizontal equation on `W` can be checked on the cover `W'` if each `W' k` lies in
+`V (a k)` and the shift followed by restriction to `W' k` factors through restriction to
+`V (b k)` via the given ring map `ρ k`. -/
+theorem mul_map_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op W)))
     (B : Matrix n n (R.obj.obj (op W))) (G : Matrix m n (R.obj.obj (op U))) :
     A * G.map (R.obj.map w.op) = G.map σ * B ↔
       ∀ k, A.map (R.obj.map (jW k).op) *
@@ -130,15 +128,19 @@ theorem matrix_mul_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op W)))
     Matrix.ext fun i l ↦ ConcreteCategory.congr_hom (hn k) (G i l)
   constructor
   · intro he k
-    rw [← left, ← right, ← RingCat.map_matrix_mul, ← RingCat.map_matrix_mul, he]
+    rw [← left, ← right]
+    erw [← Matrix.map_mul (f := (R.obj.map (jW k).op).hom),
+      ← Matrix.map_mul (f := (R.obj.map (jW k).op).hom), he]
   · intro he
     apply R.matrix_ext_of_cover W' jW hW
     intro k
-    rw [RingCat.map_matrix_mul, RingCat.map_matrix_mul, left, right, he]
+    erw [Matrix.map_mul (f := (R.obj.map (jW k).op).hom),
+      Matrix.map_mul (f := (R.obj.map (jW k).op).hom)]
+    rw [left, right, he]
 
 include hc hW hn in
 /-- Rectangular solutions of `A * G|W = σ(G) * B` agreeing on overlaps glue uniquely. -/
-theorem existsUnique_matrix_mul_eq_map_mul_of_cover (A : Matrix m m (R.obj.obj (op W)))
+theorem existsUnique_mul_map_eq_map_mul_of_cover (A : Matrix m m (R.obj.obj (op W)))
     (B : Matrix n n (R.obj.obj (op W)))
     (G : ∀ i, Matrix m n (R.obj.obj (op (V i))))
     (hG : ∀ i k, (G i).map (R.obj.map (infLELeft (V i) (V k)).op) =
@@ -149,14 +151,14 @@ theorem existsUnique_matrix_mul_eq_map_mul_of_cover (A : Matrix m m (R.obj.obj (
       ∀ i, H.map (R.obj.map (j i).op) = G i := by
   obtain ⟨H, hH, huniq⟩ := R.existsUnique_matrix_of_cover V j hc G hG
   refine ⟨H, ⟨?_, hH⟩, fun K hK ↦ huniq K hK.2⟩
-  apply (R.matrix_mul_eq_map_mul_iff_of_cover V j W' jW hW w a b r σ ρ hn A B H).mpr
+  apply (R.mul_map_eq_map_mul_iff_of_cover V j W' jW hW w a b r σ ρ hn A B H).mpr
   intro i
   rw [hH, hH, he]
 
 include hc hW hn in
 /-- Invertible solutions of `A * G|W = σ(G) * B` glue uniquely when the forward matrices
 agree on overlaps. -/
-theorem existsUnique_isUnit_matrix_and_mul_eq_map_mul_of_cover [DecidableEq m]
+theorem existsUnique_isUnit_and_mul_map_eq_map_mul_of_cover [DecidableEq m]
     (A B : Matrix m m (R.obj.obj (op W)))
     (G : ∀ i, Matrix m m (R.obj.obj (op (V i))))
     (hG : ∀ i k, (G i).map (R.obj.map (infLELeft (V i) (V k)).op) =
@@ -167,7 +169,7 @@ theorem existsUnique_isUnit_matrix_and_mul_eq_map_mul_of_cover [DecidableEq m]
     ∃! H : Matrix m m (R.obj.obj (op U)), IsUnit H ∧ A * H.map (R.obj.map w.op) = H.map σ * B ∧
       ∀ i, H.map (R.obj.map (j i).op) = G i := by
   obtain ⟨H, hH, huniq⟩ :=
-    R.existsUnique_matrix_mul_eq_map_mul_of_cover V j hc W' jW hW w a b r σ ρ hn A B G hG he
+    R.existsUnique_mul_map_eq_map_mul_of_cover V j hc W' jW hW w a b r σ ρ hn A B G hG he
   refine ⟨H, ⟨?_, hH⟩, fun K hK ↦ huniq K hK.2⟩
   exact (R.isUnit_matrix_iff_of_cover V j hc H).mpr fun i ↦ (hH.2 i).symm ▸ hu i
 
