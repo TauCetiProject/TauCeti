@@ -251,7 +251,7 @@ private theorem add_chartPushforward_graphStructure_eq_zero_iff (x₀ : X) (y₀
 
 /-- In the preferred charts, the coordinate equation of the graph in the product chart at
 `(x₀, y₀)` is the coordinate equation of `u` in the chart at `y₀`. -/
-private theorem isWeakCauchyRiemannOn_chartAt_graph_iff [CompleteSpace E] (x₀ : X) (y₀ : M) :
+private theorem isWeakCauchyRiemannOn_chartAt_graph_iff (x₀ : X) (y₀ : M) :
     IsWeakCauchyRiemannOn p ((chartAt ℂ x₀).target ∩ (chartAt ℂ x₀).symm ⁻¹'
         (s ∩ (fun x ↦ (x, u x)) ⁻¹' (chartAt (ModelProd ℂ H) (x₀, y₀)).source))
       ((ContMDiffAlmostComplexStructureFamily.const (IP := 𝓘(ℝ, ℂ)) (P := X)
