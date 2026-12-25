@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -22,7 +23,7 @@ import Mathlib.Tactic.Module
 This file collects general results about `iteratedDeriv`:
 
 * `Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero` propagates vanishing down a derivative tower
-  on an interval when all its members vanish at a common point.
+  on a convex set when all its members vanish at a common point.
 * `TauCeti.iteratedDeriv_iteratedDeriv`: iterated derivatives compose additively.
 * `TauCeti.iteratedDeriv_eqOn_of_derivative_tower`: in a finite sequence of functions linked by
   ordinary derivatives on an open set, the iterated derivatives of the initial function agree
@@ -69,12 +70,12 @@ public section
 
 open scoped ContDiff Topology
 
-/-- If one of the functions in a chain of derivatives on an interval vanishes identically and all
+/-- If one of the functions in a chain of derivatives on a convex set vanishes identically and all
 earlier members vanish at one point, then the first one vanishes identically. -/
-theorem Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : ℕ → ℝ → E} {s : Set ℝ} (hs : Convex ℝ s)
+theorem Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F : ℕ → 𝕜 → E} {s : Set 𝕜} (hs : Convex ℝ s)
     {n : ℕ} (hF : ∀ k < n, ∀ t ∈ s, HasDerivWithinAt (F k) (F (k + 1) t) s t)
-    {a : ℝ} (ha : a ∈ s) (h0 : ∀ k < n, F k a = 0)
+    {a : 𝕜} (ha : a ∈ s) (h0 : ∀ k < n, F k a = 0)
     (hn : Set.EqOn (F n) 0 s) : Set.EqOn (F 0) 0 s := by
   induction n with
   | zero => exact hn

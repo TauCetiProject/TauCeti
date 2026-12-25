@@ -96,8 +96,8 @@ private theorem charFun_eq_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x 
   · rw [hadd, NNReal.coe_ofNat, mul_div_cancel₀ _ two_ne_zero]
     exact (norm_sub_le _ _).trans (add_le_add (norm_iteratedDeriv_charFun_le (hLp hν n) t)
       (norm_iteratedDeriv_charFun_le (hLp hμ n) t))
-  · have hsq := sq_integral_norm_pow_succ_le (f := id)
-      ((habs hν n).add_measure (habs hμ n)) ((habs hν (n + 2)).add_measure (habs hμ (n + 2)))
+  · have hsq := ((habs hν n).add_measure (habs hμ n)).sq_integral_norm_pow_succ_le (f := id)
+      ((habs hν (n + 2)).add_measure (habs hμ (n + 2)))
     simp only [id, Real.norm_eq_abs] at hsq
     linarith
   · refine top_le_iff.1 (h.ge.trans ?_)

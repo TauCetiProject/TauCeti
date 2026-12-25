@@ -39,7 +39,7 @@ first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
-For arbitrary measures, `MeasureTheory.sq_integral_norm_pow_succ_le` gives log-convexity of
+For any measure, `MeasureTheory.Integrable.sq_integral_norm_pow_succ_le` gives log-convexity of
 consecutive absolute moments.
 -/
 
@@ -186,10 +186,6 @@ theorem integral_norm_pow_le_sqrt_integral_norm_pow_two_mul {Ω E : Type*} [Meas
   simp only [pow_mul'] at hf ⊢
   exact le_of_abs_le (hf.abs_integral_le_sqrt_integral_sq hμ)
 
-end MeasureTheory.Integrable
-
-namespace MeasureTheory
-
 /-- **Log-convexity of absolute moments.** If the moments of `‖f‖` of orders `n` and `n + 2` are
 finite, then `(∫ ‖f‖ ^ (n + 1)) ^ 2 ≤ (∫ ‖f‖ ^ n) * ∫ ‖f‖ ^ (n + 2)`. -/
 theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
@@ -208,4 +204,4 @@ theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [Normed
   simpa only [hmul, hsq] using TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
     (hmem hn) (hmem hn2)
 
-end MeasureTheory
+end MeasureTheory.Integrable

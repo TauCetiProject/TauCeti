@@ -20,7 +20,7 @@ moment of order `2 n` is the moment of order `n` of `μ`. This turns a Stieltjes
 
 ## Main results
 
-* `TauCeti.integrable_sqrt_pow` transfers integrability of a single power to the same power
+* `MeasureTheory.Integrable.sqrt_pow` transfers integrability of a single power to the same power
   of the square root for a finite measure.
 * `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization_iff`,
   `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization`: `x ^ n` is integrable against the
@@ -45,7 +45,7 @@ public section
 open MeasureTheory
 
 /-- For a finite measure, integrability of `x ^ n` implies integrability of `√x ^ n`. -/
-theorem TauCeti.integrable_sqrt_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {n : ℕ}
+theorem MeasureTheory.Integrable.sqrt_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {n : ℕ}
     (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) : Integrable (fun x ↦ √x ^ n) μ := by
   refine ((integrable_const (1 : ℝ)).add hn.norm).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
   have h0 : 0 ≤ √x := Real.sqrt_nonneg x
@@ -75,7 +75,7 @@ with a finite moment of order `n`. -/
 theorem integrable_pow_sqrtSymmetrization [IsFiniteMeasure μ] {n : ℕ}
     (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) :
     Integrable (fun x : ℝ ↦ x ^ n) μ.sqrtSymmetrization :=
-  (integrable_pow_sqrtSymmetrization_iff n).2 (TauCeti.integrable_sqrt_pow hn)
+  (integrable_pow_sqrtSymmetrization_iff n).2 hn.sqrt_pow
 
 /-- The moments of the square-root symmetrization, in terms of those of `√x`: the moment of
 order `n` is `(1 + (-1) ^ n) / 2 * ∫ √x ^ n ∂μ`. If `√x ^ n` is not integrable, both sides are
