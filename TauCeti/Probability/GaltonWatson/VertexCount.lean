@@ -14,7 +14,6 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.TotalProgeny
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
