@@ -20,9 +20,9 @@ normalizer of the diagonal torus. The equations `(x₀₀ x₀₁)^{2^a} = 0` an
 describe its preimage `H_a` under the `a`-th power of the Frobenius endomorphism.
 
 The irreducible representations of `H_a` have the highest weights `0, 1, 2, …`, each once, as for
-`SL₂`. So the highest weights do not distinguish `H_a` from `SL₂`. The invariants of the tensor powers of `V` do:
-for `n = 6 * 2 ^ a - 2`, the group scheme `H_a` is the stabilizer of a vector of `V^{⊗ n}`, and so
-it has more invariants in `V^{⊗ n}` than `SL₂`. For `a = 0` the vector is
+`SL₂`. So the highest weights do not distinguish `H_a` from `SL₂`. The invariants of the tensor
+powers of `V` do: for `n = 6 * 2 ^ a - 2`, the group scheme `H_a` is the stabilizer of a vector of
+`V^{⊗ n}`, and so it has more invariants in `V^{⊗ n}` than `SL₂`. For `a = 0` the vector is
 `e₀ ⊗ e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₁ ⊗ e₀ ⊗ e₀`. The vector for `a + 1` comes from the vector for `a` by
 `TauCeti.SpecialLinear.exists_mem_semiInvariants_iff_comp_frobeniusBialgHom`.
 

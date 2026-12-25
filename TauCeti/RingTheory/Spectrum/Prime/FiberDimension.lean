@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
@@ -147,15 +148,13 @@ theorem Submodule.finrank_le_finrank_baseChange_of_flat_quotient {R M : Type*} [
     have := Module.Finite.iff_fg.mpr h
     exact .equiv (Submodule.toBaseChange.toLinearEquiv S N).symm
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank (R := R) (M := N) le_rfl
-  have hinj : Function.Injective (N.toBaseChange K) :=
-    (N.subtype.baseChange K).injective_rangeRestrict_iff.mpr <|
-      LinearMap.lTensor_injective_of_exact_of_flat N.mkQ N.mkQ_surjective _ N.injective_subtype
-        (LinearMap.exact_subtype_mkQ N) K
+  have hinj : Function.Injective (N.subtype.lTensor K) :=
+    LinearMap.lTensor_injective_of_exact_of_flat N.mkQ N.mkQ_surjective _ N.injective_subtype
+      (LinearMap.exact_subtype_mkQ N) K
   calc finrank R N ≤ finrank S (S ⊗[R] N) := by
         simpa using (Flat.linearIndependent_one_tmul (S := S) hv).fintype_card_le_finrank
     _ ≤ (⊤ : Submodule S (S ⊗[R] N)).spanFinrank :=
       Cardinal.toNat_le_toNat rank_le_spanRank (spanRank_finite_iff_fg.mpr Finite.fg_top)
     _ = finrank K (K ⊗[S] (S ⊗[R] N)) := spanFinrank_top_eq_finrank_tensorProduct _ K
     _ = finrank K (K ⊗[R] N) := (AlgebraTensorModule.cancelBaseChange R S K K N).finrank_eq
-    _ = finrank K (N.baseChange K) :=
-      (LinearEquiv.ofBijective _ ⟨hinj, N.toBaseChange_surjective K⟩).finrank_eq
+    _ = finrank K (N.baseChange K) := (N.baseChangeEquivOfInjective hinj).finrank_eq

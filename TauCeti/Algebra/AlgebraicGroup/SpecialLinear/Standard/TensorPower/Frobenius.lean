@@ -106,8 +106,8 @@ private noncomputable def twistBasis :
 private theorem coefficientMatrix_twistBasis :
     Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (twistBasis R) =
       (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (stdBasis R)).map (· ^ 2) := by
-  -- The Frobenius twist is the same module with the coaction `Comodule.Corestrict`, by definition of
-  -- `FGComoduleCat.corestrict`.
+  -- The Frobenius twist is the same module with the coaction `Comodule.Corestrict`, by definition
+  -- of `FGComoduleCat.corestrict`.
   refine (Comodule.coefficientMatrix_corestrict (stdBasis R)
     (frobeniusBialgHom R 2 2).toCoalgHom).trans ?_
   ext i j : 2
@@ -122,7 +122,8 @@ private theorem exists_hom_twist_cube_isSplitMono :
       IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
   let b := stdBasis R
   -- The tensor product in `FGComoduleCat` is `⊗[R]` with the coaction `Comodule.tensor`, by
-  -- definition. So the morphism of comodules `f` is a morphism between the objects of the statement.
+  -- definition. So the morphism of comodules `f` is a morphism between the objects of the
+  -- statement.
   let f : Comodule.Hom R (coordinateHopfAlgebra R 2)
       (standardRep R 2 ⊗[R] (frobeniusTwist R 2 2).obj (standardRep R 2))
       (standardRep R 2 ⊗[R] (standardRep R 2 ⊗[R] standardRep R 2)) :=
