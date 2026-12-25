@@ -27,8 +27,8 @@ embedding, so it acts on the datum of the lift through the pair character `χ`, 
 arrow, `L = 0` and the law is trivial). At every place of `𝔪` at which `u` reduces to `1`, so does
 `k'`.
 
-For the lower chain (row `0` of the triangle `false`) this says that the lifts move with the
-integral points of the level of the twist `ξ`, those reducing to `1` at the places of `ξ`.
+For the triangle `false` this says that the lifts move with the integral points of the level of
+the twist `ξ`, those reducing to `1` at the places of `ξ`; the lower chain is its row `0`.
 
 ## Main results
 
@@ -36,8 +36,9 @@ integral points of the level of the twist `ξ`, those reducing to `1` at the pla
   `R(k) ∘ L = χ(u, k) • L ∘ R(u)` for integral points whose reductions intertwine the embedding.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_triangleLift_eq_smul`: integral
   points move through the lift, keeping their level at the places of the triangle modulus.
-* `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_triangleLift_false_zero_eq_smul`:
-  the lifts of the lower chain move with the integral points of the level of `ξ`.
+* `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_triangleLift_false_eq_smul`:
+  the lifts of the triangle `false`, among them the lower chain, move with the integral points of
+  the level of `ξ`.
 
 ## Provenance
 
@@ -47,7 +48,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean), split into the
 law of a given intertwining pair and the existence of the pair. The level statement at the places
 of the modulus and the lower-chain statement
-`exists_toRepresentation_triangleLift_false_zero_eq_smul` have no counterpart there and are new.
+`exists_toRepresentation_triangleLift_false_eq_smul` have no counterpart there and are new.
 -/
 
 public section
@@ -165,28 +166,29 @@ theorem exists_toRepresentation_triangleLift_eq_smul {m : ℕ} {z : Bool} {i n :
     rw [Subtype.coe_eta, hk']
     exact f.coe_extendGL_mul_submatrix_one red
 
-/-- **The lifts of the lower chain move with integral points of the level of the twist.** For the
-lift `L` from the node `(0, n)` to `(0, n + 1)` of the triangle `false` and every integral point `k`
-at `(0, n)` reducing to `1` at the places of the modulus of `ξ`, there are such a point `k'` at
-`(0, n + 1)` and a scalar `c` of modulus `1` with `R(k') ∘ L = c • L ∘ R(k)`. -/
-theorem exists_toRepresentation_triangleLift_false_zero_eq_smul {m n : ℕ} {υ : U →ₜ* Circle}
+/-- **The lifts of the triangle `false` move with integral points of the level of the twist.** For
+the lift `L` from the node `(i, n)` to `(i, n + 1)` of the triangle `false` and every integral point
+`k` at `(i, n)` reducing to `1` at the places of the modulus of `ξ`, there are such a point `k'` at
+`(i, n + 1)` and a scalar `c` of modulus `1` with `R(k') ∘ L = c • L ∘ R(k)`. The lower chain is
+the row `i = 0`. -/
+theorem exists_toRepresentation_triangleLift_false_eq_smul {m i n : ℕ} {υ : U →ₜ* Circle}
     {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true (n + 0) r x = 1}
-    {θ : W.spaceOfData (pairSigns (D.gridSign false 0 0 (n + 1)) (D.gridSign false 0 0 n)) →L[ℂ] ℂ}
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true (n + i) r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign false i 0 (n + 1)) (D.gridSign false i 0 n)) →L[ℂ] ℂ}
     {hθ : ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 n).hom
-        (D.gridSpace W 0 false 0 (n + 1))).rationalVectors θ}
+      ((D.gridSpace W i false 0 n).hom
+        (D.gridSpace W i false 0 (n + 1))).rationalVectors θ}
     {k : finiteAdelicUnitaryGroup E (D.GridIndex false 0 n)}
     (hk : k ∈ residueLevel E (D.GridIndex false 0 n) (fun w : ξ.modulus ↦ w.val) ⊥) :
     ∃ k' ∈ residueLevel E (D.GridIndex false 0 (n + 1)) (fun w : ξ.modulus ↦ w.val) ⊥,
-      ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ F : TriangleForm W T false 0 n,
-        ((D.gridSpace W 0 false 0 (n + 1)).formsOfType (T.μ false 0 (n + 1))
-            (T.e false 0 (n + 1))).toRepresentation k'
-            (triangleLift h₄ h₇ W T false 0 n υ ξ hχ hθ F) =
-          c • triangleLift h₄ h₇ W T false 0 n υ ξ hχ hθ
-            (((D.gridSpace W 0 false 0 n).formsOfType (T.μ false 0 n)
-              (T.e false 0 n)).toRepresentation k F) := by
+      ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ F : TriangleForm W T false i n,
+        ((D.gridSpace W i false 0 (n + 1)).formsOfType (T.μ false i (n + 1))
+            (T.e false i (n + 1))).toRepresentation k'
+            (triangleLift h₄ h₇ W T false i n υ ξ hχ hθ F) =
+          c • triangleLift h₄ h₇ W T false i n υ ξ hχ hθ
+            (((D.gridSpace W i false 0 n).formsOfType (T.μ false i n)
+              (T.e false i n)).toRepresentation k F) := by
   classical
   obtain ⟨hk₀, hkH⟩ := mem_residueLevel_iff.1 hk
   obtain ⟨k', c, hc, hlev, hF⟩ :=
