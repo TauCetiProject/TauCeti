@@ -10,17 +10,19 @@ public import TauCeti.CategoryTheory.Linear.ScalarExtension.MapScalars
 /-!
 # Base change cancellation and linearization along a form
 
-Let `C₀` be an `R`-linear category, `k` an `R`-algebra and `C = k ⊗[R] C₀` the extension of
-scalars `LinearScalarExtension (algebraMap R k) C₀`. Let `φ : k →+* E` be a ring homomorphism
-and `φ' = φ ∘ algebraMap R k`. The change of coefficients
+Let `C₀` be an `R`-linear category, `ρ : R →+* k` a ring homomorphism and `C = k ⊗[R] C₀` the
+extension of scalars `LinearScalarExtension ρ C₀`. Let `φ : k →+* E` be a ring homomorphism and
+`φ' = φ ∘ ρ`. The change of coefficients
 `TauCeti.LinearScalarExtension.mapScalars C₀ φ hφ : C ⥤ E ⊗[R] C₀` is `φ`-semilinear.
 
-The main case is `E = k` and `φ = ψ` an `R`-algebra endomorphism of `k`, for instance the
-Frobenius `FiniteField.frobeniusAlgEquiv (ZMod p) k p` of a perfect field `k` of characteristic
-`p`. Then `φ' = algebraMap R k` (`AlgHom.comp_algebraMap`), and `Fr_{C₀} = mapScalars C₀ ψ _` is
-the `ψ`-semilinear endofunctor of `C` which fixes the morphisms of `C₀` and applies `ψ` to
-scalars. When `ψ` is an automorphism it is a self-equivalence with the specified inverse
-`mapScalars C₀ ψ⁻¹ _`.
+The main case is `ρ = algebraMap R k` for an `R`-algebra `k`, `E = k` and `φ = ψ` an `R`-algebra
+endomorphism of `k`, for instance the Frobenius `FiniteField.frobeniusAlgEquiv (ZMod p) k p` of a
+perfect field `k` of characteristic `p`. Then `φ' = algebraMap R k` (`AlgHom.comp_algebraMap`),
+and `Fr_{C₀} = mapScalars C₀ ψ _` is the `ψ`-semilinear endofunctor of `C` which fixes the
+morphisms of `C₀` and applies `ψ` to scalars. When `ψ` is an automorphism it is a
+self-equivalence with the specified inverse `mapScalars C₀ ψ⁻¹ _`. For `R = k` and `ρ = ψ` an
+endomorphism of `k`, `C` is itself the twist `C₀^(ψ)`, and base change cancellation below is the
+equivalence of iterated twists `(C₀^(ψ))^(ψ') ≌ C₀^(ψ' ∘ ψ)`.
 
 * **Base change cancellation.** The extension of scalars `LinearScalarExtension φ C` of `C`
   along `φ` is identified with `E ⊗[R] C₀` by the `E`-linear equivalence
@@ -67,15 +69,15 @@ universe w w' w'' v₁ v₂ u₁ u₂
 
 namespace TauCeti.LinearScalarExtension
 
-variable {R : Type w} [CommSemiring R] {k : Type w'} [CommRing k] [Algebra R k]
+variable {R : Type w} [CommSemiring R] {k : Type w'} [CommRing k] {ρ : R →+* k}
   {E : Type w''} [CommRing E] {C₀ : Type u₁} [Category.{v₁} C₀] [Preadditive C₀] [Linear R C₀]
 
 section Linearize
 
-variable {φ : k →+* E} {φ' : R →+* E} (hφ : φ.comp (algebraMap R k) = φ')
+variable {φ : k →+* E} {φ' : R →+* E} (hφ : φ.comp ρ = φ')
   {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear E D]
-  (F : LinearScalarExtension (algebraMap R k) C₀ ⥤ D) [F.Additive]
-  (hF : ∀ {X Y : LinearScalarExtension (algebraMap R k) C₀} (a : k) (t : X ⟶ Y),
+  (F : LinearScalarExtension ρ C₀ ⥤ D) [F.Additive]
+  (hF : ∀ {X Y : LinearScalarExtension ρ C₀} (a : k) (t : X ⟶ Y),
     F.map (a • t) = φ a • F.map t)
 
 /-- The **linearization** along the form `C₀` of a `φ`-semilinear additive functor `F` out of
@@ -84,7 +86,7 @@ It is the unique `E`-linear functor `L` with `mapScalars C₀ φ hφ ⋙ L ≅ F
 (`TauCeti.LinearScalarExtension.linearizeUnique`), and for a ring isomorphism `φ` it is
 `mapScalars C₀ φ⁻¹ _ ⋙ F` (`TauCeti.LinearScalarExtension.linearizeIsoOfRingEquiv`). -/
 @[expose] def linearize : LinearScalarExtension φ' C₀ ⥤ D :=
-  lift (incl (algebraMap R k) C₀ ⋙ F) fun r f ↦ by
+  lift (incl ρ C₀ ⋙ F) fun r f ↦ by
     rw [Functor.comp_map, Functor.comp_map, incl_map_smul, hF, ← hφ, RingHom.comp_apply]
 
 @[simp]
@@ -94,14 +96,14 @@ theorem linearize_obj (X : LinearScalarExtension φ' C₀) :
 
 @[simp]
 theorem linearize_map_tmul {X Y : C₀} (a : E) (f : X ⟶ Y) :
-    (linearize hφ F hF).map (tmul (φ := φ') a f) = a • F.map (tmul (φ := algebraMap R k) 1 f) :=
+    (linearize hφ F hF).map (tmul (φ := φ') a f) = a • F.map (tmul (φ := ρ) 1 f) :=
   lift_map_tmul _ _ a f
 
 instance : (linearize hφ F hF).Additive :=
-  inferInstanceAs (lift (incl (algebraMap R k) C₀ ⋙ F) _).Additive
+  inferInstanceAs (lift (incl ρ C₀ ⋙ F) _).Additive
 
 instance : (linearize hφ F hF).Linear E :=
-  inferInstanceAs ((lift (incl (algebraMap R k) C₀ ⋙ F) _).Linear E)
+  inferInstanceAs ((lift (incl ρ C₀ ⋙ F) _).Linear E)
 
 /-- The linearization recovers `F` after the semilinear change of coefficients
 `mapScalars C₀ φ hφ`. -/
@@ -117,12 +119,12 @@ def mapScalarsCompLinearizeIso : mapScalars C₀ φ hφ ⋙ linearize hφ F hF �
       t
 
 @[simp]
-theorem mapScalarsCompLinearizeIso_hom_app (X : LinearScalarExtension (algebraMap R k) C₀) :
+theorem mapScalarsCompLinearizeIso_hom_app (X : LinearScalarExtension ρ C₀) :
     (mapScalarsCompLinearizeIso hφ F hF).hom.app X = 𝟙 _ :=
   (rfl)
 
 @[simp]
-theorem mapScalarsCompLinearizeIso_inv_app (X : LinearScalarExtension (algebraMap R k) C₀) :
+theorem mapScalarsCompLinearizeIso_inv_app (X : LinearScalarExtension ρ C₀) :
     (mapScalarsCompLinearizeIso hφ F hF).inv.app X = 𝟙 _ :=
   (rfl)
 
@@ -143,6 +145,9 @@ theorem linearizeUnique_hom_app (L : LinearScalarExtension φ' C₀ ⥤ D) [L.Ad
     Functor.whiskerRight_app, Iso.symm_hom, inclCompMapScalarsIso_inv_app,
     Functor.associator_hom_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     Category.id_comp]
+  -- the goal is `L.map (𝟙 ((incl φ' C₀).obj X.obj)) ≫ α.hom.app ((incl ρ C₀).obj X.obj) = _`,
+  -- whose composite only typechecks because `incl_obj` and `mapScalars_obj` hold by definition:
+  -- `simp` cannot rewrite these objects inside the composite, so `L.map_id` is applied by hand
   exact (congrArg (· ≫ α.hom.app (mk X.obj)) (L.map_id _)).trans (Category.id_comp _)
 
 /-- The inverse of `linearizeUnique hφ F hF L α` is the inverse of `α` on the objects of `C₀`. -/
@@ -155,17 +160,19 @@ theorem linearizeUnique_inv_app (L : LinearScalarExtension φ' C₀ ⥤ D) [L.Ad
     Functor.whiskerRight_app, Iso.symm_inv, inclCompMapScalarsIso_hom_app,
     Functor.associator_inv_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
     Category.comp_id]
+  -- as in `linearizeUnique_hom_app`, the objects of the composite agree only by definition, so
+  -- `L.map_id` is applied by hand
   exact (congrArg (α.inv.app (mk X.obj) ≫ ·) (L.map_id _)).trans (Category.comp_id _)
 
 end Linearize
 
 section CancelBaseChange
 
-variable {φ : k →+* E} {φ' : R →+* E} (hφ : φ.comp (algebraMap R k) = φ')
+variable {φ : k →+* E} {φ' : R →+* E} (hφ : φ.comp ρ = φ')
 
 /-- The composite of the functor and the inverse of
 `TauCeti.LinearScalarExtension.cancelBaseChange` fixes a pure tensor `b ⊗ t`. -/
-theorem linearize_map_lift_map_tmul {X Y : LinearScalarExtension (algebraMap R k) C₀}
+private theorem linearize_map_lift_map_tmul {X Y : LinearScalarExtension ρ C₀}
     (b : E) (t : X ⟶ Y) :
     (linearize hφ (incl φ _) incl_map_smul).map
       ((lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)).map (tmul b t)) = tmul b t := by
@@ -182,7 +189,7 @@ theorem linearize_map_lift_map_tmul {X Y : LinearScalarExtension (algebraMap R k
 
 /-- The composite of the inverse and the functor of
 `TauCeti.LinearScalarExtension.cancelBaseChange` fixes a pure tensor `a ⊗ f`. -/
-theorem lift_map_linearize_map_tmul {X Y : C₀} (a : E) (f : X ⟶ Y) :
+private theorem lift_map_linearize_map_tmul {X Y : C₀} (a : E) (f : X ⟶ Y) :
     (lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)).map
       ((linearize hφ (incl φ _) incl_map_smul).map (tmul (φ := φ') a f)) = tmul a f := by
   have h : (lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)).map
@@ -202,26 +209,28 @@ tautological functor `C ⥤ LinearScalarExtension φ C`, sending `a ⊗ f` to `a
 Under this equivalence the tautological functor becomes `mapScalars C₀ φ hφ`
 (`TauCeti.LinearScalarExtension.inclCompCancelBaseChangeFunctorIso`). -/
 @[expose] def cancelBaseChange :
-    LinearScalarExtension φ (LinearScalarExtension (algebraMap R k) C₀) ≌
+    LinearScalarExtension φ (LinearScalarExtension ρ C₀) ≌
       LinearScalarExtension φ' C₀ where
   functor := lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)
   inverse := linearize hφ (incl φ _) incl_map_smul
   -- the components of the unit and the counit are identities
   unitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦
     naturality_of_tmul (F := 𝟭 _) (G := lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _) ⋙
-      linearize hφ (incl φ _) incl_map_smul) (fun _ ↦ 𝟙 _) (fun b t ↦ (Category.comp_id _).trans
-        ((linearize_map_lift_map_tmul hφ b t).symm.trans (Category.id_comp _).symm)) t
+      linearize hφ (incl φ _) incl_map_smul) (fun _ ↦ 𝟙 _) (fun b t ↦ by
+        exact (Category.comp_id _).trans
+          ((linearize_map_lift_map_tmul hφ b t).symm.trans (Category.id_comp _).symm)) t
   counitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦
     naturality_of_tmul (F := linearize hφ (incl φ _) incl_map_smul ⋙
       lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)) (G := 𝟭 _) (fun _ ↦ 𝟙 _)
-      (fun a f ↦ (Category.comp_id _).trans
-        ((lift_map_linearize_map_tmul hφ a f).trans (Category.id_comp _).symm)) t
+      (fun a f ↦ by
+        exact (Category.comp_id _).trans
+          ((lift_map_linearize_map_tmul hφ a f).trans (Category.id_comp _).symm)) t
   functor_unitIso_comp X := (Category.comp_id _).trans
     ((lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)).map_id X)
 
 @[simp]
 theorem cancelBaseChange_functor_obj
-    (X : LinearScalarExtension φ (LinearScalarExtension (algebraMap R k) C₀)) :
+    (X : LinearScalarExtension φ (LinearScalarExtension ρ C₀)) :
     (cancelBaseChange C₀ hφ).functor.obj X = mk X.obj.obj :=
   (rfl)
 
@@ -232,7 +241,7 @@ theorem cancelBaseChange_inverse_obj (X : LinearScalarExtension φ' C₀) :
 
 /-- The functor of `cancelBaseChange` sends `b ⊗ t` to `b • mapScalars C₀ φ hφ t`. -/
 @[simp]
-theorem cancelBaseChange_functor_map_tmul {X Y : LinearScalarExtension (algebraMap R k) C₀}
+theorem cancelBaseChange_functor_map_tmul {X Y : LinearScalarExtension ρ C₀}
     (b : E) (t : X ⟶ Y) :
     (cancelBaseChange C₀ hφ).functor.map (tmul b t) = b • (mapScalars C₀ φ hφ).map t :=
   lift_map_tmul (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _) b t
@@ -249,21 +258,15 @@ instance : (cancelBaseChange C₀ hφ).functor.Additive :=
 instance : (cancelBaseChange C₀ hφ).functor.Linear E :=
   inferInstanceAs ((lift (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _)).Linear E)
 
-instance : (cancelBaseChange C₀ hφ).inverse.Additive :=
-  inferInstanceAs (linearize hφ (incl φ _) incl_map_smul).Additive
-
-instance : (cancelBaseChange C₀ hφ).inverse.Linear E :=
-  inferInstanceAs ((linearize hφ (incl φ _) incl_map_smul).Linear E)
-
 @[simp]
 theorem cancelBaseChange_unitIso_hom_app
-    (X : LinearScalarExtension φ (LinearScalarExtension (algebraMap R k) C₀)) :
+    (X : LinearScalarExtension φ (LinearScalarExtension ρ C₀)) :
     (cancelBaseChange C₀ hφ).unitIso.hom.app X = 𝟙 _ :=
   (rfl)
 
 @[simp]
 theorem cancelBaseChange_unitIso_inv_app
-    (X : LinearScalarExtension φ (LinearScalarExtension (algebraMap R k) C₀)) :
+    (X : LinearScalarExtension φ (LinearScalarExtension ρ C₀)) :
     (cancelBaseChange C₀ hφ).unitIso.inv.app X = 𝟙 _ :=
   (rfl)
 
@@ -285,13 +288,13 @@ def inclCompCancelBaseChangeFunctorIso :
 
 @[simp]
 theorem inclCompCancelBaseChangeFunctorIso_hom_app
-    (X : LinearScalarExtension (algebraMap R k) C₀) :
+    (X : LinearScalarExtension ρ C₀) :
     (inclCompCancelBaseChangeFunctorIso (C₀ := C₀) hφ).hom.app X = 𝟙 _ :=
   inclCompLiftIso_hom_app (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _) X
 
 @[simp]
 theorem inclCompCancelBaseChangeFunctorIso_inv_app
-    (X : LinearScalarExtension (algebraMap R k) C₀) :
+    (X : LinearScalarExtension ρ C₀) :
     (inclCompCancelBaseChangeFunctorIso (C₀ := C₀) hφ).inv.app X = 𝟙 _ :=
   inclCompLiftIso_inv_app (mapScalars C₀ φ hφ) (mapScalars_map_smul _ _) X
 
@@ -300,40 +303,55 @@ end CancelBaseChange
 section LinearizeRingEquiv
 
 variable {φ' : R →+* E} {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear E D]
-  (e : k ≃+* E) (he : (e : k →+* E).comp (algebraMap R k) = φ')
-  (F : LinearScalarExtension (algebraMap R k) C₀ ⥤ D) [F.Additive]
-  (hF : ∀ {X Y : LinearScalarExtension (algebraMap R k) C₀} (a : k) (t : X ⟶ Y),
+  (e : k ≃+* E) (he : (e : k →+* E).comp ρ = φ')
+  (F : LinearScalarExtension ρ C₀ ⥤ D) [F.Additive]
+  (hF : ∀ {X Y : LinearScalarExtension ρ C₀} (a : k) (t : X ⟶ Y),
     F.map (a • t) = (e : k →+* E) a • F.map t)
+
+omit [F.Additive] in
+include hF in
+/-- For a ring isomorphism `e : k ≃+* E` and an `e`-semilinear functor `F`, the functor
+`mapScalars C₀ e⁻¹ _ ⋙ F` is `E`-linear. -/
+private theorem linear_mapScalars_symm_comp :
+    (mapScalars (φ := φ') C₀ (e.symm : E →+* k)
+      (by rw [← he, ← RingHom.comp_assoc, RingEquiv.symm_comp, RingHom.id_comp]) ⋙ F).Linear E where
+  map_smul t a := by
+    rw [Functor.comp_map, Functor.comp_map, mapScalars_map_smul, hF]
+    exact congrArg (· • _) (e.apply_symm_apply a)
 
 /-- For a ring isomorphism `e : k ≃+* E`, the linearization of an `e`-semilinear functor `F` is
 `mapScalars C₀ e⁻¹ _ ⋙ F`: the inverse of `e` is applied on the source. For an `R`-algebra
-automorphism `ψ` of `k`, this is `Fr_{C₀}⁻¹ ⋙ F`. -/
+automorphism `ψ` of `k`, this is `Fr_{C₀}⁻¹ ⋙ F`. It is the uniqueness of the linearization,
+`TauCeti.LinearScalarExtension.linearizeUnique`, applied to the isomorphism
+`mapScalars C₀ e _ ⋙ mapScalars C₀ e⁻¹ _ ⋙ F ≅ F` given by `mapScalarsEquiv C₀ e he`. -/
 def linearizeIsoOfRingEquiv :
     linearize he F hF ≅
       mapScalars C₀ (e.symm : E →+* k)
         (by rw [← he, ← RingHom.comp_assoc, RingEquiv.symm_comp, RingHom.id_comp]) ⋙ F :=
-  have he' : (e.symm : E →+* k).comp φ' = algebraMap R k := by
+  have he' : (e.symm : E →+* k).comp φ' = ρ := by
     rw [← he, ← RingHom.comp_assoc, RingEquiv.symm_comp, RingHom.id_comp]
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦
-    naturality_of_tmul (F := linearize he F hF) (G := mapScalars C₀ (e.symm : E →+* k) he' ⋙ F)
-      (fun _ ↦ 𝟙 _) (fun a f ↦ by
-        -- the components are identities: both functors send `a ⊗ f` to `a • F (1 ⊗ f)`
-        refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
-        have h := hF (e.symm a) (tmul (φ := algebraMap R k) 1 f)
-        have hea : (e : k →+* E) (e.symm a) = a := e.apply_symm_apply a
-        rw [smul_tmul', mul_one, hea] at h
-        rw [linearize_map_tmul, ← h]
-        exact (congrArg F.map (mapScalars_map_tmul (e.symm : E →+* k) he' a f)).symm) t
+  haveI := linear_mapScalars_symm_comp e he F hF
+  (linearizeUnique he F hF (mapScalars C₀ (e.symm : E →+* k) he' ⋙ F)
+    ((mapScalarsEquiv C₀ e he).funInvIdAssoc F)).symm
 
 @[simp]
 theorem linearizeIsoOfRingEquiv_hom_app (X : LinearScalarExtension φ' C₀) :
-    (linearizeIsoOfRingEquiv e he F hF).hom.app X = 𝟙 _ :=
-  (rfl)
+    (linearizeIsoOfRingEquiv e he F hF).hom.app X = 𝟙 _ := by
+  have := linear_mapScalars_symm_comp e he F hF
+  refine (linearizeUnique_inv_app he F hF _ _ X).trans ?_
+  simp only [Equivalence.funInvIdAssoc_inv_app, Equivalence.unit, mapScalarsEquiv_unitIso_hom_app]
+  -- `F.map_id` is stated at `F.obj (mk X.obj)`, which is the target only by definition
+  exact F.map_id _
 
 @[simp]
 theorem linearizeIsoOfRingEquiv_inv_app (X : LinearScalarExtension φ' C₀) :
-    (linearizeIsoOfRingEquiv e he F hF).inv.app X = 𝟙 _ :=
-  (rfl)
+    (linearizeIsoOfRingEquiv e he F hF).inv.app X = 𝟙 _ := by
+  have := linear_mapScalars_symm_comp e he F hF
+  refine (linearizeUnique_hom_app he F hF _ _ X).trans ?_
+  simp only [Equivalence.funInvIdAssoc_hom_app, Equivalence.unitInv,
+    mapScalarsEquiv_unitIso_inv_app]
+  -- `F.map_id` is stated at `F.obj (mk X.obj)`, which is the target only by definition
+  exact F.map_id _
 
 end LinearizeRingEquiv
 

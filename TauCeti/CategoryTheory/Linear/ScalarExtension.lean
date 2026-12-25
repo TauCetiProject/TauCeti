@@ -126,6 +126,13 @@ def tmul {X Y : C} (a : E) (f : X ⟶ Y) : (mk X : LinearScalarExtension φ C) �
   letI := φ.toAlgebra
   LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f
 
+/-- The pure tensor `a ⊗ f` is the pure tensor of the linear tensor product
+`TauCeti.LinearTensor k (SingleObj E) C` of `a`, as a morphism of `SingleObj E`, and `f`. -/
+theorem tmul_def {X Y : C} (a : E) (f : X ⟶ Y) :
+    letI := φ.toAlgebra
+    tmul (φ := φ) a f = LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f :=
+  (rfl)
+
 /-- Pure tensors compose by the product of the scalars and the composite of the morphisms. -/
 @[reassoc (attr := simp)]
 theorem tmul_comp_tmul {X Y Z : C} (a b : E) (f : X ⟶ Y) (g : Y ⟶ Z) :
