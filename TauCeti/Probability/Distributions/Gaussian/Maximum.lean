@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -26,7 +27,7 @@ import TauCeti.Probability.Distributions.Relations
 Let `g₁, …, gₘ` be independent standard Gaussian random variables. Their largest absolute value
 grows like `√(log m)` in expectation. This file proves the lower bound
 
-`√(log m) / 32 ≤ 𝔼 max_j |g_j|`
+`√(log m) / 2 ≤ 𝔼 max_j |g_j|`
 
 (`TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_abs`), and in particular the bound
 `(1 / 100) √(log m)`. The constant is not optimal.
@@ -35,19 +36,16 @@ Lower bounds of this kind measure the average norm on the Euclidean sphere of a 
 normed space that has many unit vectors of large norm, which is the input to the logarithmic
 dimension bound in Dvoretzky's theorem.
 
-The proof uses a single level `s = √(log m) / 4`. Each `|g_j|` exceeds `s` with probability at
-least `p = φ(s + 1)`, where `φ` is the standard Gaussian density
-(`TauCeti.Probability.mul_gaussianPDFReal_add_le_measureReal_Ioi_gaussianReal`), and
-`m p ≥ 1 / 7` by the choice of `s`. By independence the maximum is at most `s` with probability
-`(1 - p) ^ m ≤ exp (-m p) ≤ 7 / 8`
-(`ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp`), so Markov's inequality
-(`TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le`) gives `𝔼 max_j |g_j| ≥ s / 8`.
+For `log m ≥ 2`, the lower Gaussian tail bound at `s = √(log m)` makes the expected
+number of absolute coordinates above `s` at least `3/4`. Independence then gives probability
+at least `1/2` of exceeding `s`, so the expectation is at least `s/2`. For `log m ≤ 2`,
+the mean modulus of one Gaussian coordinate suffices.
 
 For the coordinates of the standard Gaussian on `EuclideanSpace ℝ ι`, the file also bounds the
 expected maximum without absolute values: it is at least `1 / √π` for two or more coordinates
 (`TauCeti.Probability.inv_sqrt_pi_le_integral_sup'_stdGaussian`, an equality for two), and at least
 `√(log m) / 110` (`TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian`). The latter
-combines `√(log m) / 32 ≤ 𝔼 max_j |g_j|` with `𝔼 max_j |g_j| ≤ 2 𝔼 max_j g_j + 𝔼 |g_1|`, which
+combines `√(log m) / 2 ≤ 𝔼 max_j |g_j|` with `𝔼 max_j |g_j| ≤ 2 𝔼 max_j g_j + 𝔼 |g_1|`, which
 holds because `max_j (-g_j)` has the same law as `max_j g_j`.
 
 The location of the maximum is uniform: each coordinate of the standard Gaussian on
@@ -72,73 +70,111 @@ namespace TauCeti.Probability
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fintype ι] [Nonempty ι] {P : Measure Ω}
   {g : ι → Ω → ℝ}
 
-/-- At the level `s = √(log m) / 4`, the standard Gaussian density at `s + 1` is at least
-`1 / (7 m)`. -/
-private theorem one_div_seven_le_mul_gaussianPDFReal {m : ℝ} (hm : 1 ≤ m) :
-    1 / 7 ≤ m * gaussianPDFReal 0 1 (√(Real.log m) / 4 + 1) := by
-  set s := √(Real.log m) / 4 with hs
-  have hs2 : s ^ 2 = Real.log m / 16 := by
-    rw [hs, div_pow, Real.sq_sqrt (Real.log_nonneg hm)]
-    norm_num
-  -- `(s + 1) ^ 2 / 2 ≤ s ^ 2 + 1 ≤ log m + 1`, so the density is at least `e⁻¹ / (√(2π) m)`.
-  have hexp : rexp (-1) / m ≤ rexp (-((s + 1) ^ 2 / 2)) := by
-    rw [div_eq_mul_inv, ← Real.exp_log (zero_lt_one.trans_le hm), ← Real.exp_neg,
-      ← Real.exp_add, Real.exp_le_exp]
-    nlinarith [Real.log_nonneg hm, sq_nonneg (s - 1)]
-  have hπ : √(2 * π) ≤ 2.51 := by
-    rw [Real.sqrt_le_left (by norm_num)]
-    nlinarith [Real.pi_lt_d2]
-  have hc : 1 / 7 ≤ (√(2 * π))⁻¹ * rexp (-1) := by
-    rw [Real.exp_neg, ← mul_inv, one_div]
-    refine inv_anti₀ (by positivity) ?_
-    nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1, Real.sqrt_nonneg (2 * π)]
-  calc 1 / 7 ≤ (√(2 * π))⁻¹ * rexp (-1) := hc
-    _ = m * ((√(2 * π))⁻¹ * (rexp (-1) / m)) := by field_simp
-    _ ≤ m * gaussianPDFReal 0 1 (s + 1) := by
-      rw [gaussianPDFReal_zero_one]
-      gcongr
+/-- A density bound at the level `√(log m)` used for the maximum estimate. -/
+private theorem three_div_four_mul_sqrt_log_le_mul_gaussianPDFReal {m : ℝ} (hm : 0 < m)
+    (hlog : 2 ≤ Real.log m) :
+    3 / 4 * √(Real.log m) ≤ m * gaussianPDFReal 0 1 √(Real.log m) := by
+  let s := √(Real.log m)
+  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
+  have hs2 : s ^ 2 = Real.log m := Real.sq_sqrt (by linarith)
+  have hs14 : 1.4 ≤ s := by nlinarith
+  have hexp : (3 / 4 : ℝ) * √(2 * π) * s ≤ Real.exp (s ^ 2 / 2) := by
+    have hπ : √(2 * π) ≤ 2.51 := by
+      rw [Real.sqrt_le_left (by norm_num)]
+      nlinarith [Real.pi_lt_d2]
+    have he : Real.exp 1 * (s ^ 2 / 2) ≤ Real.exp (s ^ 2 / 2) := by
+      calc Real.exp 1 * (s ^ 2 / 2) ≤ Real.exp 1 * Real.exp (s ^ 2 / 2 - 1) := by
+            gcongr
+            linarith [Real.add_one_le_exp (s ^ 2 / 2 - 1)]
+        _ = Real.exp (s ^ 2 / 2) := by
+            rw [← Real.exp_add]
+            congr 1
+            ring
+    have hquad : (0.7 : ℝ) * s ≤ s ^ 2 / 2 := by nlinarith
+    have he1 := mul_le_mul_of_nonneg_left hquad (Real.exp_pos 1).le
+    nlinarith [he1, Real.exp_one_gt_d9, mul_le_mul_of_nonneg_right hπ hs0]
+  have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
+    rw [gaussianPDFReal_zero_one, ← Real.exp_log hm, ← hs2]
+    rw [mul_left_comm, ← Real.exp_add]
+    rw [show s ^ 2 + -(s ^ 2 / 2) = s ^ 2 / 2 by ring]
+    ring
+  rw [hcancel]
+  exact (le_div_iff₀ (by positivity)).2 (by nlinarith [hexp])
 
-/-- The maximum of the absolute values of `m` independent standard Gaussian random variables is
-at most `√(log m) / 4` with probability at most `7 / 8`. -/
-theorem measureReal_sup'_abs_le_sqrt_log_card_div_four_le (hindep : iIndepFun g P)
-    (hlaw : ∀ i, HasLaw (g i) (gaussianReal 0 1) P) :
-    P.real {ω | Finset.univ.sup' Finset.univ_nonempty (fun i => |g i ω|) ≤
-      √(Real.log (Fintype.card ι)) / 4} ≤ 7 / 8 := by
-  set m : ℝ := (Fintype.card ι : ℝ) with hm
-  set s : ℝ := √(Real.log m) / 4
-  set p : ℝ := gaussianPDFReal 0 1 (s + 1)
-  have hmp : 1 / 7 ≤ m * p :=
-    one_div_seven_le_mul_gaussianPDFReal (by rw [hm]; exact_mod_cast Fintype.card_pos)
-  have hp : p ≤ ((gaussianReal 0 1).map fun x => |x|).real (Ioi s) :=
-    gaussianPDFReal_add_one_le_measureReal_map_abs_Ioi (by positivity)
-  have h7 : rexp (-(1 / 7)) ≤ 7 / 8 := by
-    rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
-    linarith [Real.add_one_le_exp (1 / 7 : ℝ)]
-  -- The absolute values `|g i|` are independent with a common law, so the maximum is at most `s`
-  -- with probability at most `exp (-m p)`.
-  calc _ ≤ rexp (-(m * ((gaussianReal 0 1).map fun x => |x|).real (Ioi s))) :=
-        (hindep.comp (fun _ => abs) fun _ => measurable_abs).measureReal_setOf_max_le_iid_le_exp
-          (fun i => (hasLaw_map measurable_abs.aemeasurable).comp (hlaw i)) s
-    _ ≤ rexp (-(m * p)) := by gcongr
-    _ ≤ 7 / 8 := (Real.exp_le_exp.2 (neg_le_neg hmp)).trans h7
+/-- At the level `s = √(log m)` with `log m ≥ 2`, the expected number of absolute
+Gaussian coordinates exceeding `s` is at least `3 / 4`. -/
+private theorem three_div_four_le_mul_measureReal_abs_tail {m : ℝ} (hm : 0 < m)
+    (hlog : 2 ≤ Real.log m) :
+    3 / 4 ≤ m * ((gaussianReal 0 1).map abs).real (Ioi √(Real.log m)) := by
+  let s := √(Real.log m)
+  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
+  have hs2 : s ^ 2 = Real.log m := Real.sq_sqrt (by linarith)
+  have hs14 : 1.4 ≤ s := by nlinarith
+  have htail : ((gaussianReal 0 1).map abs).real (Ioi s) =
+      2 * (1 - cdf (gaussianReal 0 1) s) := by
+    rw [map_measureReal_apply measurable_abs measurableSet_Ioi]
+    have heq : abs ⁻¹' Ioi s = Iio (-s) ∪ Ioi s := by
+      ext x
+      simp only [mem_preimage, mem_Ioi, mem_union, mem_Iio, lt_abs]
+      grind
+    rw [heq, measureReal_union (by
+      apply Set.disjoint_left.2; intro x hx hy; simp only [mem_Iio, mem_Ioi] at hx hy; linarith)
+      measurableSet_Ioi]
+    have hneg : (gaussianReal 0 1).real (Iio (-s)) = (gaussianReal 0 1).real (Ioi s) :=
+      congrArg ENNReal.toReal ((gaussianReal 0 1).measure_Iio_neg_eq_measure_Ioi s)
+    rw [hneg, Measure.measureReal_Ioi_eq_one_sub_cdf]
+    ring
+  have hlow := gaussianPDFReal_div_two_mul_le_one_sub_cdf (r := s) (by linarith)
+  have hdensity := three_div_four_mul_sqrt_log_le_mul_gaussianPDFReal hm hlog
+  rw [htail]
+  have hlow' : gaussianPDFReal 0 1 s ≤ 2 * s * (1 - cdf (gaussianReal 0 1) s) := by
+    have := (div_le_iff₀ (by linarith : 0 < 2 * s)).1 hlow
+    nlinarith
+  have hM := mul_le_mul_of_nonneg_left hlow' hm.le
+  nlinarith [hdensity]
 
 /-- The expected maximum of the absolute values of `m` independent standard Gaussian random
-variables is at least `√(log m) / 32`. -/
+variables is at least `√(log m) / 2`. -/
 theorem sqrt_log_card_div_le_integral_sup'_abs (hindep : iIndepFun g P)
     (hlaw : ∀ i, HasLaw (g i) (gaussianReal 0 1) P) :
-    √(Real.log (Fintype.card ι)) / 32 ≤
+    √(Real.log (Fintype.card ι)) / 2 ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i => |g i ω|) ∂P := by
   have _ : IsProbabilityMeasure P := (hlaw (Classical.arbitrary ι)).isProbabilityMeasure
-  set s : ℝ := √(Real.log (Fintype.card ι)) / 4 with hs
+  let s := √(Real.log (Fintype.card ι))
   set M : Ω → ℝ := fun ω => Finset.univ.sup' Finset.univ_nonempty fun i => |g i ω|
   have hM0 : ∀ ω, 0 ≤ M ω := fun ω => (abs_nonneg _).trans
     (Finset.le_sup' (fun i => |g i ω|) (Finset.mem_univ (Classical.arbitrary ι)))
-  -- Markov's inequality for the integrable, nonnegative maximum.
   have hint : Integrable M P := integrable_finset_sup' _ fun i _ =>
     ((hlaw i).integrable IsGaussian.integrable_id).abs
-  calc √(Real.log (Fintype.card ι)) / 32 = s * (1 - 7 / 8) := by rw [hs]; ring
-    _ ≤ ∫ ω, M ω ∂P := MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (ae_of_all _ hM0)
-      hint (by positivity) (measureReal_sup'_abs_le_sqrt_log_card_div_four_le hindep hlaw)
+  by_cases hlog : Real.log (Fintype.card ι) ≤ 2
+  · have hs2 : s ^ 2 ≤ 2 := (Real.sq_sqrt (by positivity)).trans_le hlog
+    have hπ : (3 / 4 : ℝ) ≤ √(2 / π) := by
+      rw [Real.le_sqrt (by norm_num) (by positivity)]
+      rw [le_div_iff₀ Real.pi_pos]
+      nlinarith [Real.pi_lt_d2]
+    have hmean : √(2 / π) ≤ ∫ ω, M ω ∂P := by
+      have h := (hlaw (Classical.arbitrary ι)).integral_comp (f := abs) (by fun_prop)
+      rw [integral_abs_gaussianReal] at h
+      simp only [NNReal.coe_one, mul_one] at h
+      rw [← h]
+      exact integral_mono ((hlaw _).integrable IsGaussian.integrable_id).abs hint
+        fun ω ↦ Finset.le_sup' (fun i ↦ |g i ω|) (Finset.mem_univ _)
+    have hs0 : 0 ≤ s := Real.sqrt_nonneg _
+    nlinarith
+  · have hmp := three_div_four_le_mul_measureReal_abs_tail
+      (by exact_mod_cast Fintype.card_pos (α := ι)) (le_of_not_ge hlog)
+    have hprob : P.real {ω | M ω ≤ s} ≤ 1 / 2 := by
+      calc _ ≤ Real.exp (-((Fintype.card ι : ℝ) *
+            ((gaussianReal 0 1).map abs).real (Ioi s))) :=
+          (hindep.comp (fun _ ↦ abs) fun _ ↦ measurable_abs).measureReal_setOf_max_le_iid_le_exp
+            (fun i ↦ (hasLaw_map measurable_abs.aemeasurable).comp (hlaw i)) s
+        _ ≤ Real.exp (-(3 / 4)) := Real.exp_le_exp.2 (by linarith)
+        _ ≤ 1 / 2 := by
+          rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
+          nlinarith [Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 4)]
+    have h := MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (ae_of_all _ hM0)
+      hint (by positivity : 0 ≤ s) hprob
+    linarith
 
 end TauCeti.Probability
 
@@ -262,6 +298,8 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
         ∂stdGaussian (EuclideanSpace ℝ ι) := by
     rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
       (Continuous.aestronglyMeasurable (by fun_prop))]
+    apply le_trans (b := √(Real.log (Fintype.card ι)) / 2)
+    · nlinarith [Real.sqrt_nonneg (Real.log (Fintype.card ι))]
     exact sqrt_log_card_div_le_integral_sup'_abs
       (iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id)
       (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).hasLaw)

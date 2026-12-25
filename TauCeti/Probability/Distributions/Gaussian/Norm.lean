@@ -278,7 +278,9 @@ theorem mul_sqrt_log_card_div_le_integral_seminorm_sum_smul_gaussianReal
   calc c * √(Real.log (Fintype.card ι)) / 32
       = c * (√(Real.log (Fintype.card ι)) / 32) := mul_div_assoc _ _ _
     _ ≤ c * ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω|) ∂P :=
-        mul_le_mul_of_nonneg_left (sqrt_log_card_div_le_integral_sup'_abs hindep hlaw) hc
+        mul_le_mul_of_nonneg_left ((by nlinarith [Real.sqrt_nonneg (Real.log (Fintype.card ι))] :
+          √(Real.log (Fintype.card ι)) / 32 ≤ √(Real.log (Fintype.card ι)) / 2).trans
+          (sqrt_log_card_div_le_integral_sup'_abs hindep hlaw)) hc
     _ = ∫ ω, c * Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω|) ∂P :=
         (integral_const_mul c _).symm
     _ ≤ ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω| * p (v i)) ∂P := by
