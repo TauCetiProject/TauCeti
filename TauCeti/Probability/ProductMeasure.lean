@@ -13,6 +13,7 @@ public import TauCeti.Topology.Instances.CantorSpace
 -- and dependent extension along an injection are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Logic.Function.Extend
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
@@ -60,6 +61,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure.
+* `TauCeti.lintegral_infinitePi_comp_equiv`: reindexing a product by an equivalence preserves
+  lower integrals even when the factor measures vary by coordinate.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_absolutelyContinuous_infinitePi`: infinite products whose factors agree
   outside a finite set and are absolutely continuous on it are absolutely continuous.
@@ -323,6 +326,26 @@ theorem infinitePi_setOf_forall_eq {ι κ : Type*} [Fintype κ] {X : ι → Type
     simp [Set.mem_pi, ht]
   rw [hset, infinitePi_pi', Finset.prod_map]
   exact Finset.prod_congr rfl fun a _ ↦ congrArg (P (e a)) (ht a)
+
+/-- Reindexing a product by an equivalence preserves lower integrals, even for
+nonprobability measures and functions without a measurability assumption. -/
+theorem lintegral_infinitePi_comp_equiv {α β X : Type*} [MeasurableSpace X]
+    (μ : β → Measure X) (e : α ≃ β) (f : (α → X) → ℝ≥0∞) :
+    ∫⁻ ω, f (ω ∘ e) ∂(Measure.infinitePi μ) =
+      ∫⁻ ω, f ω ∂(Measure.infinitePi fun a ↦ μ (e a)) := by
+  by_cases h : ∀ b, IsProbabilityMeasure (μ b)
+  · have he : MeasurableEmbedding (fun ω : β → X ↦ ω ∘ e) :=
+      MeasurableEquiv.coe_arrowCongr'_symm_refl (β := X) e ▸
+        (MeasurableEquiv.arrowCongr' e.symm (.refl X)).measurableEmbedding
+    have hp := @measurePreserving_infinitePi_comp_of_injective α β (fun _ ↦ X) _
+      μ h e e.injective
+    exact hp.lintegral_comp_emb he f
+  · have h' : ¬∀ a, IsProbabilityMeasure (μ (e a)) := by
+      intro hp
+      exact h (e.surjective.forall.mpr hp)
+    rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h,
+      MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h']
+    simp
 
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]
