@@ -86,4 +86,13 @@ theorem surjective_iff_forall_isUnit_of_apply_eq_smul (hg : ∀ i, g (b i) = w i
   simp_rw [b.mem_range_iff_of_apply_eq_smul b' hg]
   exact ⟨fun h i => isUnit_of_dvd_one (by simpa using h (b' i) i), fun h _ i => (h i).dvd⟩
 
+/-- The `i`-th coordinate of the `n`-th iterate of a diagonal map is the
+original coordinate multiplied by the `n`-th power of the corresponding weight. -/
+theorem repr_iterate_apply_of_apply_eq_smul {f : M →ₗ[R] M}
+    (hf : ∀ i, f (b i) = w i • b i) (x : M) (i : ι) (n : ℕ) :
+    b.repr (f^[n] x) i = w i ^ n * b.repr x i := by
+  have h : Function.Semiconj (fun y ↦ b.repr y i) f (w i * ·) :=
+    fun y ↦ b.repr_apply_eq_mul_of_apply_eq_smul b hf y i
+  exact (h.iterate_right n x).trans (mul_left_iterate_apply _ _)
+
 end Module.Basis
