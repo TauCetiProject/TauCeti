@@ -70,9 +70,8 @@ namespace TauCeti
 variable {Ω : Type*} [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
   {f : Ω → ℝ≥0∞}
 
-/-- Monotone convergence after composition with a continuous map: the integral of a lower
-semicontinuous `F` is the supremum of the integrals of bounded continuous test functions below
-it. -/
+/-- For `F` lower semicontinuous and `g` continuous, the integral of `F ∘ g` is the supremum
+over `n` of the integrals of `lscApprox F n ∘ g`. -/
 theorem lintegral_comp_eq_iSup_lintegral_lscApprox {Z : Type*} [PseudoMetricSpace Z]
     {F : Z → ℝ≥0∞} (hF : LowerSemicontinuous F) {g : Ω → Z} (hg : Continuous g)
     (μ : Measure Ω) :
