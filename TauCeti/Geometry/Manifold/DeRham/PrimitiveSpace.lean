@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Period
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
 public import Mathlib.Topology.Covering.Deck
 public import TauCeti.Topology.Covering.Clopen
+import TauCeti.Topology.Covering.Factorization
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -29,6 +30,12 @@ projections of all points of one component
 (`TauCeti.PrimitiveSpace.range_periodHom_eq_of_mem_connectedComponent`). Each component covers a
 connected manifold, so there the periods do not depend on the base point
 (`TauCeti.range_periodHom_eq`).
+
+A covering local diffeomorphism `p : X → M` on which the pulled-back form has a global primitive
+`h` maps to the space of local primitives by `x ↦ (p x, h x)`; this map is continuous
+(`TauCeti.PrimitiveSpace.continuous_graph_of_isPrimitiveOn_mpullback`) and a covering map
+(`TauCeti.PrimitiveSpace.isCoveringMap_graph_of_isPrimitiveOn_mpullback`), so for preconnected `X`
+its image is a connected component (`IsCoveringMap.range_eq_connectedComponent`).
 
 ## References
 
@@ -331,3 +338,28 @@ theorem range_periodHom_eq [ConnectedSpace M] (hφ : IsSmoothForm I 1 φ)
   rwa [PrimitiveSpace.proj_graph] at h
 
 end TauCeti
+
+/-! ### Maps from covers carrying a global primitive -/
+
+namespace TauCeti.PrimitiveSpace
+
+variable {E H M F E' H' X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 1}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace X] [ChartedSpace H' X] {n : WithTop ℕ∞} {p : X → M} {h : X → F}
+
+/-- **A cover carrying a global primitive covers the space of local primitives.** If `p : X → M`
+is a covering map and a `C^n` local diffeomorphism (`n ≠ 0`), and `h` is a primitive of the
+pullback `p^* φ` of a closed `C¹` `1`-form `φ` on all of `X`, then `x ↦ (p x, h x)` is a covering
+map onto its image in `PrimitiveSpace φ`. -/
+theorem isCoveringMap_graph_of_isPrimitiveOn_mpullback [CompleteSpace F] [FiniteDimensional ℝ E]
+    [T2Space M] [IsManifold I ∞ M] (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
+    (hpc : IsCoveringMap p) (hp : IsLocalDiffeomorph I' I n p) (hn : n ≠ 0)
+    (hh : IsPrimitiveOn (mpullback I' I p φ) h univ) :
+    IsCoveringMap fun x ↦ graph φ (fun _ ↦ h x) (p x) :=
+  have := locallyPathConnectedSpace hφ hclosed
+  hpc.of_comp_eq (isCoveringMap_proj le_rfl hφ hclosed)
+    (continuous_graph_of_isPrimitiveOn_mpullback hp hn hh) (funext fun _ ↦ proj_graph _)
+
+end TauCeti.PrimitiveSpace

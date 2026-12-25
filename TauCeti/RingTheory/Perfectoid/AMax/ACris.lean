@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
+public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.AMax
 
 import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
@@ -58,6 +60,13 @@ Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B
   `TauCeti.Perfectoid.frobenius_toBMaxPlus`,
   `TauCeti.Perfectoid.range_frobenius_subset_range_toBMaxPlus`: rationalized comparison
   `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
+* `TauCeti.Perfectoid.frobeniusToACris_algebraMap_padicInt`,
+  `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padicInt`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap_padicInt`: the comparison maps and Frobenius
+  factorizations fix `ℤ_p`.
+* `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padic`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap_padic`: for an untilt `O`, the maps
+  `B⁺_cris → B⁺_max` and `B⁺_max → B⁺_cris` fix `ℚ_p`.
 * `TauCeti.Perfectoid.toAMaxPre_mapPeriodPDEnvelope`,
   `TauCeti.Perfectoid.toAMax_mapPeriodPDEnvelopeCompletion`: naturality of `toAMaxPre` and `toAMax`
   in ring homomorphisms `σ : W(S) →+* W(S')` with `ξ' ∣ σ ξ`.
@@ -377,6 +386,61 @@ theorem range_frobenius_subset_range_toBMaxPlus :
     Set.range (BMaxPlus.frobenius p ε) ⊆ Set.range (toBMaxPlus p ε) := by
   rintro _ ⟨y, rfl⟩
   exact ⟨frobeniusToBCrisPlus p ε y, toBMaxPlus_frobeniusToBCrisPlus p ε y⟩
+
+/-- `frobeniusToACris` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem frobeniusToACris_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToACris p ε (algebraMap ℤ_[p] (AMax p ε) a) = algebraMap ℤ_[p] Dhat a :=
+  RingHom.congr_fun (PadicInt.ringHom_eq_of_isHausdorff
+    ((frobeniusToACris p ε).comp (algebraMap ℤ_[p] (AMax p ε))) (algebraMap ℤ_[p] Dhat)) a
+
+/-- `toBMaxPlus` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem toBMaxPlus_algebraMap_padicInt (a : ℤ_[p]) :
+    toBMaxPlus p ε (algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a) =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] Dhat (Localization.Away (p : Dhat)),
+    toBMaxPlus_algebraMap, IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) Dhat,
+    AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
+    ← IsScalarTower.algebraMap_apply]
+
+/-- `frobeniusToBCrisPlus` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToBCrisPlus p ε (algebraMap ℤ_[p] (BMaxPlus p ε) a) =
+      algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (AMax p ε) (BMaxPlus p ε),
+    frobeniusToBCrisPlus_algebraMap, frobeniusToACris_algebraMap_padicInt,
+    ← IsScalarTower.algebraMap_apply]
+
+section Untilt
+
+open scoped ACris
+
+variable {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
+
+/-- The comparison map `B⁺_cris → B⁺_max` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem toBMaxPlus_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
+    toBMaxPlus p ε (algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c) =
+      algebraMap ℚ_[p] (BMaxPlus p ε) c :=
+  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := toBMaxPlus p ε, commutes' := toBMaxPlus_algebraMap_padicInt p ε } :
+      BCrisPlus p (xi p ε) →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
+
+/-- The Frobenius factorization `B⁺_max → B⁺_cris` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
+    frobeniusToBCrisPlus p ε (algebraMap ℚ_[p] (BMaxPlus p ε) c) =
+      algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c :=
+  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := frobeniusToBCrisPlus p ε,
+      commutes' := frobeniusToBCrisPlus_algebraMap_padicInt p ε } :
+      BMaxPlus p ε →ₐ[ℤ_[p]] BCrisPlus p (xi p ε)).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
+
+end Untilt
 
 section Naturality
 
