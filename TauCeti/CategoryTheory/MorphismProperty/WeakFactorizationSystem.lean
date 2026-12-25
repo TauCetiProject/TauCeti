@@ -29,7 +29,7 @@ under retracts, then it consists of the retracts of the left parts of the chosen
 (`FactorizationData.retracts_ofHoms_p`).
 
 Hence a weak factorization system `(L, R)` is determined by any choice of factorizations
-(`IsWeakFactorizationSystem.retracts_ofHoms_i` and `IsWeakFactorizationSystem.retracts_ofHoms_p`).
+(`FactorizationData.retracts_ofHoms_i_of_wfs` and `FactorizationData.retracts_ofHoms_p_of_wfs`).
 For a functorial factorization `h`, these apply to `h.factorizationData`. In particular, a
 functorial factorization realizes at most one weak factorization system
 (`IsWeakFactorizationSystem.eq_and_eq_of_hasFactorization_inf`).
@@ -90,19 +90,17 @@ lemma retracts_ofHoms_p [R.IsStableUnderRetracts] (h : FactorizationData L R) (h
 
 end FactorizationData
 
-namespace IsWeakFactorizationSystem
-
 variable (L R : MorphismProperty C) [IsWeakFactorizationSystem L R]
 
 include R in
 /-- The left class of a weak factorization system is stable under retracts. -/
-lemma isStableUnderRetracts_left : L.IsStableUnderRetracts := by
+lemma isStableUnderRetracts_left_of_wfs : L.IsStableUnderRetracts := by
   rw [← llp_eq_of_wfs L R]
   infer_instance
 
-include L in
 /-- The right class of a weak factorization system is stable under retracts. -/
-lemma isStableUnderRetracts_right : R.IsStableUnderRetracts := by
+lemma isStableUnderRetracts_right_of_wfs (R L : MorphismProperty C)
+    [IsWeakFactorizationSystem L R] : R.IsStableUnderRetracts := by
   rw [← rlp_eq_of_wfs L R]
   infer_instance
 
@@ -112,17 +110,19 @@ variable {L R}
 
 /-- The left class of a weak factorization system consists of the retracts of the left parts of any
 chosen factorizations. -/
-lemma retracts_ofHoms_i (h : FactorizationData L R) :
+lemma FactorizationData.retracts_ofHoms_i_of_wfs (h : FactorizationData L R) :
     (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).i).retracts = L := by
-  have := isStableUnderRetracts_left L R
+  have := isStableUnderRetracts_left_of_wfs L R
   exact h.retracts_ofHoms_i (llp_eq_of_wfs L R).ge
 
 /-- The right class of a weak factorization system consists of the retracts of the right parts of
 any chosen factorizations. -/
-lemma retracts_ofHoms_p (h : FactorizationData L R) :
+lemma FactorizationData.retracts_ofHoms_p_of_wfs (h : FactorizationData L R) :
     (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).p).retracts = R := by
-  have := isStableUnderRetracts_right L R
+  have := isStableUnderRetracts_right_of_wfs R L
   exact h.retracts_ofHoms_p (rlp_eq_of_wfs L R).ge
+
+namespace IsWeakFactorizationSystem
 
 /-- If every morphism has a factorization which is suitable for both of the weak factorization
 systems `(L, R)` and `(L', R')`, then these are equal. In particular, a functorial factorization
@@ -135,10 +135,14 @@ theorem eq_and_eq_of_hasFactorization_inf {L' R' : MorphismProperty C}
     { Z := (h f).Z, i := (h f).i, p := (h f).p, hi := (h f).hi.1, hp := (h f).hp.1 }
   let h₂ : FactorizationData L' R' := fun f ↦
     { Z := (h f).Z, i := (h f).i, p := (h f).p, hi := (h f).hi.2, hp := (h f).hp.2 }
-  exact ⟨(retracts_ofHoms_i h₁).symm.trans (retracts_ofHoms_i h₂),
-    (retracts_ofHoms_p h₁).symm.trans (retracts_ofHoms_p h₂)⟩
+  exact ⟨h₁.retracts_ofHoms_i_of_wfs.symm.trans h₂.retracts_ofHoms_i_of_wfs,
+    h₁.retracts_ofHoms_p_of_wfs.symm.trans h₂.retracts_ofHoms_p_of_wfs⟩
+
+end IsWeakFactorizationSystem
 
 end Uniqueness
+
+namespace IsWeakFactorizationSystem
 
 /-- A weak factorization system `(L, R)` on `C` induces the weak factorization system
 `(R.op, L.op)` on `Cᵒᵖ`. -/
@@ -149,8 +153,8 @@ instance op : IsWeakFactorizationSystem R.op L.op where
 /-- A weak factorization system on `C` induces one on `Over X`, whose classes are created by the
 forgetful functor. -/
 instance over (X : C) : IsWeakFactorizationSystem (L.over (X := X)) R.over := by
-  have := isStableUnderRetracts_left L R
-  have := isStableUnderRetracts_right L R
+  have := isStableUnderRetracts_left_of_wfs L R
+  have := isStableUnderRetracts_right_of_wfs R L
   exact mk' _ _ fun i p hi hp ↦
     have := hasLiftingProperty_of_wfs i.left p.left hi hp
     HasLiftingProperty.over i p
@@ -158,8 +162,8 @@ instance over (X : C) : IsWeakFactorizationSystem (L.over (X := X)) R.over := by
 /-- A weak factorization system on `C` induces one on `Under X`, whose classes are created by the
 forgetful functor. -/
 instance under (X : C) : IsWeakFactorizationSystem (L.under (X := X)) R.under := by
-  have := isStableUnderRetracts_left L R
-  have := isStableUnderRetracts_right L R
+  have := isStableUnderRetracts_left_of_wfs L R
+  have := isStableUnderRetracts_right_of_wfs R L
   exact mk' _ _ fun i p hi hp ↦
     have := hasLiftingProperty_of_wfs i.right p.right hi hp
     HasLiftingProperty.under i p
@@ -167,10 +171,10 @@ instance under (X : C) : IsWeakFactorizationSystem (L.under (X := X)) R.under :=
 /-- Weak factorization systems on `C` and `D` induce one on `C × D`. -/
 instance prod {D : Type u'} [Category.{v'} D] (L' R' : MorphismProperty D)
     [IsWeakFactorizationSystem L' R'] : IsWeakFactorizationSystem (L.prod L') (R.prod R') := by
-  have := isStableUnderRetracts_left L R
-  have := isStableUnderRetracts_right L R
-  have := isStableUnderRetracts_left L' R'
-  have := isStableUnderRetracts_right L' R'
+  have := isStableUnderRetracts_left_of_wfs L R
+  have := isStableUnderRetracts_right_of_wfs R L
+  have := isStableUnderRetracts_left_of_wfs L' R'
+  have := isStableUnderRetracts_right_of_wfs R' L'
   exact mk' _ _ fun i p hi hp ↦
     have := hasLiftingProperty_of_wfs i.1 p.1 hi.1 hp.1
     have := hasLiftingProperty_of_wfs i.2 p.2 hi.2 hp.2
@@ -180,8 +184,8 @@ instance prod {D : Type u'} [Category.{v'} D] (L' R' : MorphismProperty D)
 instance pi {J : Type w} {D : J → Type u'} [∀ j, Category.{v'} (D j)]
     (L R : ∀ j, MorphismProperty (D j)) [∀ j, IsWeakFactorizationSystem (L j) (R j)] :
     IsWeakFactorizationSystem (MorphismProperty.pi L) (MorphismProperty.pi R) := by
-  have (j : J) := isStableUnderRetracts_left (L j) (R j)
-  have (j : J) := isStableUnderRetracts_right (L j) (R j)
+  have (j : J) := isStableUnderRetracts_left_of_wfs (L j) (R j)
+  have (j : J) := isStableUnderRetracts_right_of_wfs (R j) (L j)
   exact mk' _ _ fun i p hi hp ↦
     have (j : J) := hasLiftingProperty_of_wfs (i j) (p j) (hi j) (hp j)
     HasLiftingProperty.pi i p
