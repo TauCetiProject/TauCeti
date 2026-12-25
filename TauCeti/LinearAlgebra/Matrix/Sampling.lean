@@ -25,7 +25,8 @@ namespace TauCeti.Matrix
 /-- A subset samples the sum of a function in proportion to its size if the averaging matrix
 is the only term of a decomposition of the identity that can contribute to their pairing.
 Using the indicator as a row vector avoids requiring the matrices to be symmetric. -/
-theorem sum_eq_of_disjoint_dual_support {K X ι : Type*} [Field K] [Fintype X] [DecidableEq X]
+theorem sum_eq_card_div_card_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero
+    {K X ι : Type*} [Field K] [Fintype X] [DecidableEq X]
     [Fintype ι] {E : ι → Matrix X X K} {i₀ : ι} (hsum : ∑ i, E i = 1)
     (havg : E i₀ = averaging K X) {Y : Finset X} {g : X → K}
     (h : ∀ i ≠ i₀, (Y : Set X).indicator 1 ᵥ* E i = 0 ∨ E i *ᵥ g = 0) :
