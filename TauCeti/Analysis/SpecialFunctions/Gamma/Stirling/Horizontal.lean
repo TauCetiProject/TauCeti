@@ -68,11 +68,18 @@ private theorem inv_Gamma_reflection_eventually (a : ℂ) {b : ℝ} (hb : b < 0)
   filter_upwards [(tendsto_id.const_mul_atTop (neg_pos.mpr hb)).eventually
     (eventually_gt_atTop (a.re - 1))] with t ht
   have h : 0 < (1 - (a + b * (t : ℂ))).re := by
-    simp at ht ⊢
+    simp only [id_eq] at ht
+    simp only [sub_re, one_re, add_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
     linarith
   rw [← inv_Gamma_mul_inv_Gamma_one_sub, ofReal_neg,
     show 1 - a + -((b : ℝ) : ℂ) * t = 1 - (a + b * (t : ℂ)) by ring,
     mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos h), mul_one]
+
+private theorem stirlingExponent_reflection (a : ℂ) (b t : ℝ) :
+    -b * t * Real.log t + -b * (Real.log (-b) - 1) * t + ((1 - a).re - 1 / 2) * Real.log t =
+      -(b * t * Real.log t + b * (Real.log b - 1) * t + (a.re - 1 / 2) * Real.log t) := by
+  rw [Real.log_neg_eq_log, sub_re, one_re]
+  ring
 
 /-- Two-sided horizontal Stirling estimate for a nonzero signed slope. Only the
 negative direction requires a nonreal shift to avoid the poles. -/
@@ -87,8 +94,8 @@ theorem isTheta_Gamma_add_mul_ofReal {a : ℂ} {b : ℝ} (hb : b ≠ 0) (ha : b 
     · filter_upwards [inv_Gamma_reflection_eventually a h] with t ht
       rw [← ht, inv_inv]
     · filter_upwards with t
-      simp [← Real.exp_neg]
-      ring_nf
+      simp only [one_mul, stirlingExponent_reflection, Real.exp_neg, inv_inv,
+        Real.norm_eq_abs, Real.abs_exp]
   · exact isTheta_Gamma_add_mul_ofReal_of_pos a h
 
 /-- Upper bound on reciprocal Gamma along either horizontal direction, including
@@ -102,8 +109,7 @@ theorem isBigO_inv_Gamma_add_mul_ofReal (a : ℂ) {b : ℝ} (hb : b ≠ 0) :
       (isTheta_Gamma_add_mul_ofReal_of_pos (1 - a) (neg_pos.mpr h)).1
     refine hr.congr' (inv_Gamma_reflection_eventually a h).symm ?_
     filter_upwards with t
-    simp
-    ring_nf
+    simp only [one_mul, stirlingExponent_reflection]
   · simpa only [Real.exp_neg] using (isTheta_Gamma_add_mul_ofReal_of_pos a h).inv.1
 
 end Complex

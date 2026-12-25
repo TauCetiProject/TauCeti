@@ -23,10 +23,12 @@ arguments `a + b t` with complex shifts and signed real slopes. For a horizontal
 `s = -t + η i`, absorb the height into the shifts. For instance `Γ(u + β s)` contributes
 `(u + β η i, -β)`. Multiplicities are retained and denominator poles are allowed.
 
-In the notation of Paris–Kaminski, *Asymptotics and Mellin–Barnes Integrals*, §2.4,
-Lemma 2.5 (Rule 2), the net slope is `-κ`. When it vanishes, the weighted logarithms
-of the absolute slopes determine the radius. The exponential factor here is `exp(w t)`,
-so the balanced condition is `Re w < log ρ` for the leftward loop with kernel `z^(-s)`.
+For the leftward loop with kernel `z^(-s)` in Paris–Kaminski, *Asymptotics and
+Mellin–Barnes Integrals*, §2.4, Lemma 2.5 (Rule 2), the net slope is `-κ`. Write
+`ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}` for the reciprocal of Paris–Kaminski's `h`.
+Then `log ρ` is the sum of `b log |b|` over denominator slopes minus the corresponding
+sum over numerator slopes. Thus when `κ = 0`, the hypothesis `hd` for the exponential
+factor `exp(w t)` reads `Re w < log ρ`.
 -/
 
 public section
