@@ -22,10 +22,19 @@ phases above `a` and at most `a`, is the decomposition needed for the t-structur
 Only this decomposition uses the octahedral axiom, through associativity of the extension
 product.
 
+For two slicings `s` and `t` with bounds on the phases of `s` against those of `t`, a nonzero object
+`E` of `s.P φ` whose largest `t`-phase exceeds `a` gives a nonzero object `A` with `t`-phases above
+`a` and `s`-phases at most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). The proof
+takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above `a`; the
+statement does not record this. This is the comparison step in Bridgeland's Lemma 6.4 and in Bayer's
+Lemma 2.9.
+
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, §3, the paragraph
-  before Lemma 3.4 and Lemma 3.4.
+  before Lemma 3.4 and Lemma 3.4, and the proof of Lemma 6.4.
+* Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
+  Math. Ann. 375 (2019), the proof of Lemma 2.9.
 -/
 
 public section
@@ -286,6 +295,41 @@ theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
   intro i Y g hY
   obtain ⟨H, hH⟩ := s.interval_iff.mp hY
   exact s.rightOrthogonal_of_phase_lt H (fun j ↦ h _ (hF i) _ (hH j)) g (F.mem_factor i)
+
+/-- Let `E` be a nonzero object of the slice `s.P φ`, and suppose that its largest phase `φ⁺_t(E)`
+for a second slicing `t` exceeds `a`. If the slices `s.P χ` with `φ < χ ≤ b` have `t`-phases above
+`a - 1`, and the objects with `t`-phases in `(a, φ⁺_t(E)]` have `s`-phases at most `b`, then some
+nonzero object `A` has all its `t`-phases in `(a, φ⁺_t(E)]` and all its `s`-phases at most `φ`. The
+proof takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above
+`a`, but the statement does not record this, nor any map from `A` to `E`. -/
+theorem exists_interval_Ioc_of_lt_phiPlus (t : Slicing C) {φ a b : ℝ} (hE : s.P φ E)
+    (hE₀ : ¬ IsZero E) (ha : a < t.phiPlus E)
+    (hs : ∀ χ ∈ Ioc φ b, s.P χ ≤ t.interval (Ioi (a - 1)))
+    (ht : t.interval (Ioc a (t.phiPlus E)) ≤ s.interval (Iic b)) :
+    ∃ A, ¬ IsZero A ∧ t.interval (Ioc a (t.phiPlus E)) A ∧ s.interval (Iic φ) A := by
+  let F := t.hnFiltration E
+  have := NeZero.of_pos (F.n_pos hE₀)
+  -- the step `A = Eₖ` collects the factors of `t`-phase greater than `a`
+  obtain ⟨k, hk⟩ := F.exists_castSucc_lt_iff_lt_phase a
+  have hk₀ : 0 < (k : ℕ) := Fin.lt_def.1 ((hk 0).2 (by rwa [← t.phiPlus_eq_phase F]))
+  have hA : t.interval (Ioc a (t.phiPlus E)) (F.obj k) :=
+    -- the factor `i` of `F.truncate k` is the factor `Fin.castLE _ i` of `F`, of index `i < k`
+    (t.interval_iff_forall_phase_mem (F.truncate k)).2 fun i ↦
+      ⟨(hk _).1 (Fin.lt_def.2 i.isLt), (t.phase_mem_Icc F _).2⟩
+  have hA₀ : ¬ IsZero (F.obj k) := t.not_isZero_of_n_pos (F.truncate k) (by simpa using hk₀)
+  refine ⟨F.obj k, hA₀, hA, (s.interval_iff_of_ordConnected hA₀).2 ?_⟩
+  suffices h : s.phiPlus (F.obj k) ≤ φ from ⟨(s.phiMinus_le_phiPlus _).trans h, h⟩
+  by_contra! hχ
+  -- a nonzero map `f : B ⟶ A` from `B ∈ s.P χ`, `χ > φ`, vanishes in `E ∈ s.P φ`, but
+  -- postcomposition with `A ⟶ E` is injective on maps out of `B`, whose `t`-phases exceed those
+  -- of the later factors shifted by `-1`
+  obtain ⟨B, f, hB, hf⟩ := (s.isGreatest_phiPlus hA₀).1
+  have hBt := hs _ ⟨hχ, (s.phiMinus_mem_and_phiPlus_mem hA₀ (ht _ hA)).2⟩ B hB
+  refine hf (t.comp_ι_injective_of_leftOrthogonal F k (fun l hl X g hX ↦ ?_) ?_)
+  · refine t.hom_eq_zero_of_interval (fun x hx y hy ↦ ?_) hBt (by rwa [t.interval_singleton]) g
+    rw [mem_singleton_iff] at hy
+    linarith [not_lt.1 (mt (hk l).2 (not_lt.2 hl)), mem_Ioi.1 hx]
+  · simpa using s.hom_eq_zero hχ hB hE (f ≫ F.ι k)
 
 /-- Cutting an interval along an upper set `U` of phases gives the extension product of its
 parts inside and outside `U`, in that order. In particular, taking the whole line gives a
