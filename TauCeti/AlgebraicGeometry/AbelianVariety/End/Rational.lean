@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 
 /-!
 # Endomorphisms up to isogeny over the rationals in dimension one
@@ -31,7 +30,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 has dimension one over `ℚ`. -/
 theorem finrank_end0_of_dim_eq_one (A : AbelianVariety ℚ) (hA : A.dim = 1) :
     Module.finrank ℚ (End0 A) = 1 := by
-  have : Nontrivial (End0 A) := nontrivial_end0 (A := A) (fun h ↦ one_ne_zero (hA.symm.trans h))
   let : DivisionRing (End0 A) := (isSimple_of_dim_eq_one hA).divisionRingEnd0
   apply Nat.dvd_one.mp
   have h := finrank_dvd_finrank_tangentSpace A (AlgHom.id ℚ (End0 A))

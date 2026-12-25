@@ -29,12 +29,8 @@ denominator: some nonzero integer `n` makes `n • α` and `n • β` integral e
 `b`, and `a ≫ f = f ≫ b`. The condition does not depend on the denominator up to torsion: for
 every other choice of `n`, `a` and `b`, the integral homomorphisms `a ≫ f` and `f ≫ b` agree
 after raising to a nonzero integer power, so their quotient is torsion in the pointwise
-homomorphism group. That group is torsion-free in every characteristic (Milne, Lemma 12.2),
-but what is proved here is only that it has no torsion of order nonzero in `K`
-(`AbelianVariety.Hom.zpow_left_injective`). In characteristic zero this gives `a ≫ f = f ≫ b`
-for every choice. In characteristic `p` the nonzero exponent given by
-`CoefficientHom.Intertwines.exists_zpow_comp_eq` may be divisible by `p`, so this file
-concludes `a ≫ f = f ≫ b` only after raising to such a power.
+homomorphism group. That group is torsion-free in every characteristic
+(`AbelianVariety.Hom.zpow_left_injective`), so `a ≫ f = f ≫ b` for every choice.
 The excluded denominator `n = 0` would make every homomorphism equivariant.
 
 ## Main declarations
@@ -44,7 +40,7 @@ The excluded denominator `n = 0` would make every homomorphism equivariant.
 * `CoefficientHom.intertwines_ofHom_iff`: rational intertwining of a native homomorphism is
   integral intertwining with a common nonzero denominator.
 * `CoefficientHom.Intertwines.exists_zpow_comp_eq`: independence of the chosen denominator, up
-  to torsion; `CoefficientHom.Intertwines.comp_eq` removes the torsion in characteristic zero.
+  to torsion; `CoefficientHom.Intertwines.comp_eq` removes the torsion.
 * `CoefficientHom.IsEquivariant.comp` and `CoefficientHom.IsEquivariant.inverse`: equivariance
   is preserved by composition and by inverses of rational isomorphisms.
 * `CoefficientHom.isEquivariant_of_adjoin_eq_top`: equivariance on generators suffices.
@@ -186,10 +182,10 @@ lemma Intertwines.exists_zpow_comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
     ∃ m : ℤ, m ≠ 0 ∧ (a ≫ f) ^ m = (f ≫ b) ^ m :=
   ofHom_eq_ofHom_iff.mp (h.ofHom_comp_eq ha hb)
 
-/-- In characteristic zero, if a native homomorphism `f` rationally intertwines `α` and `β`, then
-for every integer `n` with `n • α` and `n • β` the images of integral endomorphisms `a` and `b`,
-the integral homomorphisms satisfy `a ≫ f = f ≫ b`. -/
-lemma Intertwines.comp_eq [CharZero K] {f : A ⟶ B} {α : End0 A} {β : End0 B}
+/-- If a native homomorphism `f` rationally intertwines `α` and `β`, then for every integer `n`
+with `n • α` and `n • β` the images of integral endomorphisms `a` and `b`, the integral
+homomorphisms satisfy `a ≫ f = f ≫ b`. -/
+lemma Intertwines.comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
     (h : Intertwines (ofHom ℚ f) α β) {n : ℤ} {a : A ⟶ A} {b : B ⟶ B}
     (ha : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α) (hb : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom b = n • β) :
     a ≫ f = f ≫ b :=
