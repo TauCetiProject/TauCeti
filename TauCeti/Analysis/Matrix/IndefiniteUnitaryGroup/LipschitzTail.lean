@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 
 /-!
 # Ball-measure and inverse-norm tail bounds from functions Lipschitz at the identity
@@ -64,16 +65,6 @@ section SmallBall
 variable {𝕜 n S E : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
   [MeasurableSpace S] [SeminormedAddCommGroup E] {J : Matrix n n 𝕜}
 
-/-- If `F : S → E` stays within `2⁻¹` of a vector `v` with `1 ≤ ‖v‖` on a set `A`, then
-`1 ≤ 4 * ‖F s‖ ^ 2` on `A`, so `ν A ≤ ∫ s, 4 * ‖F s‖ ^ 2 ∂ν`. -/
-private theorem measure_le_integral_norm_sq_of_norm_sub_le (ν : Measure S) {F : S → E} {v : E}
-    (hv : 1 ≤ ‖v‖) (hint : Integrable (fun s ↦ ‖F s‖ ^ 2) ν) {A : Set S}
-    (hA : ∀ s ∈ A, ‖F s - v‖ ≤ 2⁻¹) :
-    ν A ≤ ENNReal.ofReal (∫ s, 4 * ‖F s‖ ^ 2 ∂ν) := by
-  refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s hs ↦ ?_
-  have hhalf : (2 : ℝ)⁻¹ ≤ ‖F s‖ := by linarith [norm_le_norm_add_norm_sub (F s) v, hA s hs]
-  nlinarith
-
 /-- A Lipschitz constant at `1` is nonnegative when `n` is nonempty: test the estimate at `-1`. -/
 private theorem nonneg_of_norm_sub_le [Nonempty n] {f : unitaryGroupOf J → E} {M : ℝ}
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖) :
@@ -96,11 +87,21 @@ theorem measure_setOf_norm_sub_one_le_le_integral_norm_sq (ν : Measure S) (j : 
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν) :
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ (2 * M)⁻¹} ≤
       ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
-  refine measure_le_integral_norm_sq_of_norm_sub_le ν hf1 hint fun s hs ↦ ?_
-  rcases le_or_gt M 0 with hM | hM
-  · exact (hlip (j s)).trans <|
-      (mul_nonpos_of_nonpos_of_nonneg hM (norm_nonneg _)).trans (by norm_num)
-  · exact (hlip (j s)).trans <| (mul_le_mul_of_nonneg_left hs hM.le).trans_eq (by field_simp)
+  have hsub : {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ (2 * M)⁻¹} ⊆
+      {s | (2 : ℝ)⁻¹ ≤ ‖f (j s)‖} := by
+    intro s hs
+    have hdist : ‖f (j s) - f 1‖ ≤ 2⁻¹ := by
+      rcases le_or_gt M 0 with hM | hM
+      · exact (hlip (j s)).trans <|
+          (mul_nonpos_of_nonpos_of_nonneg hM (norm_nonneg _)).trans (by norm_num)
+      · exact (hlip (j s)).trans <| (mul_le_mul_of_nonneg_left hs hM.le).trans_eq (by field_simp)
+    rw [Set.mem_ofPred_eq]
+    linarith [norm_le_norm_add_norm_sub (f (j s)) (f 1)]
+  refine (measure_mono hsub).trans <| (TauCeti.meas_ge_le_integral_pow_div_pow
+    (Y := fun s ↦ ‖f (j s)‖) 2 hint (.of_forall fun _ ↦ sq_nonneg _) (by norm_num)).trans_eq ?_
+  rw [integral_const_mul]
+  congr 1
+  ring
 
 /-- Deduce the inverse-norm tail bound weighted by `(∫ t, ‖f (j t)‖ ^ 2 ∂ν)⁻¹` from a radius-`2`
 ball bound and an unweighted inverse-norm integral bound. The ball bound is only required when
@@ -191,8 +192,16 @@ private theorem measure_setOf_norm_le_le_mul_integral_norm_sq_of_measure_le
       · simp [finrank_zero_of_subsingleton]
       · simp [hM.antisymm (nonneg_of_norm_sub_le hlip)]
     rw [hfactor, ENNReal.ofReal_one, one_mul]
-    exact measure_le_integral_norm_sq_of_norm_sub_le ν hf1 hint fun s _ ↦ (hlip (j s)).trans <|
-      (mul_nonpos_of_nonpos_of_nonneg hM (norm_nonneg _)).trans (by norm_num)
+    -- As `M ≤ 0`, the Lipschitz estimate also holds with the constant `(2 * (|R| + 1))⁻¹`, whose
+    -- small ball has radius `|R| + 1` and so contains the radius-`R` ball.
+    refine (measure_mono fun s hs ↦ ?_).trans
+      (measure_setOf_norm_sub_one_le_le_integral_norm_sq ν j (M := (2 * (|R| + 1))⁻¹) hf1
+        (fun g ↦ (hlip g).trans <|
+          mul_le_mul_of_nonneg_right (hM.trans (by positivity)) (norm_nonneg _)) hint)
+    rw [Set.mem_ofPred_eq] at hs ⊢
+    rw [show (2 * (2 * (|R| + 1))⁻¹)⁻¹ = |R| + 1 by field_simp]
+    exact (norm_sub_le _ _).trans
+      (add_le_add (hs.trans (le_abs_self R)) Matrix.l2_opNorm_one_le)
   · have h := hcov (inv_pos.2 (by positivity : 0 < 2 * M))
     rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at h
     exact h.trans (mul_le_mul_right
