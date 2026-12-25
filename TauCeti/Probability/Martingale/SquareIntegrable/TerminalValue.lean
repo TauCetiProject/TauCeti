@@ -29,6 +29,8 @@ are measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.toL2`: the terminal value `X_∞`, as a linear isometry from `ℳ²(E)` to
   `L²(P; E)`.
 * `TauCeti.SquareIntegrable.tendsto_evalL2`: `X_t` tends to `X_∞` in `L²` as `t → ∞`.
+* `TauCeti.SquareIntegrable.toL2_ae_eq_of_ae_tendsto`: if `X_t` converges almost surely as `t → ∞`,
+  then `X_∞` is the limit.
 * `TauCeti.SquareIntegrable.condExp_toL2`: `E[X_∞ | 𝓕_t] = X_t`, for a finite measure.
 * `TauCeti.SquareIntegrable.aestronglyMeasurable_toL2`: `X_∞` is measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.inner_eq_integral_inner_toL2`: `⟪X, Y⟫ = E⟪X_∞, Y_∞⟫`.
@@ -84,6 +86,14 @@ def toL2 : SquareIntegrable E P 𝓕 →ₗᵢ[ℝ] Lp E 2 P where
 theorem tendsto_evalL2 (X : SquareIntegrable E P 𝓕) :
     Tendsto (fun t ↦ evalL2 E P 𝓕 t X) atTop (𝓝 (toL2 E P 𝓕 X)) :=
   X.tendsto_limUnder_evalL2
+
+/-- If the paths of a square-integrable martingale converge almost surely to `Z` as `t → ∞`, then
+its terminal value is `Z`. -/
+theorem toL2_ae_eq_of_ae_tendsto (X : SquareIntegrable E P 𝓕) {Z : Ω → E}
+    (h : ∀ᵐ ω ∂P, Tendsto (X · ω) atTop (𝓝 (Z ω))) : toL2 E P 𝓕 X =ᵐ[P] Z := by
+  obtain ⟨u, hu, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp X.tendsto_evalL2).exists_seq_tendsto_ae'
+  filter_upwards [h, hlim, ae_all_iff.2 fun n ↦ coeFn_evalL2 (u n) X] with ω hZ hω hX
+  exact tendsto_nhds_unique hω ((hZ.comp hu).congr fun n ↦ (hX n).symm)
 
 /-- When the index has a last time, the terminal value is the last value. -/
 theorem toL2_eq_evalL2_top [OrderTop ι] (X : SquareIntegrable E P 𝓕) :

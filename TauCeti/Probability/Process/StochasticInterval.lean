@@ -27,7 +27,8 @@ Each interval is a difference of two of the rays `[[ρ, ∞[[ = {ρ ≤ t}` and 
 (`MeasureTheory.stochIco_eq_diff` and its siblings), which reduces measurability questions to the
 rays. The projection on `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`.
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. The graphs of two random
+times are disjoint iff the times are equal only where they are infinite.
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -199,6 +200,14 @@ theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
     exact ⟨h₁.symm.trans h₂, t, h₂⟩
   · rintro ⟨hστ, t, ht⟩
     exact ⟨t, ht.trans hστ.symm, ht⟩
+
+/-- The graphs of two random times are disjoint iff the random times are equal only where they are
+infinite. -/
+theorem disjoint_stochGraph_iff :
+    Disjoint (stochGraph σ) (stochGraph τ) ↔ ∀ ω, σ ω = τ ω → τ ω = ⊤ := by
+  rw [disjoint_iff_inter_eq_empty, ← image_eq_empty (f := Prod.snd),
+    snd_image_stochGraph_inter_stochGraph, eq_empty_iff_forall_notMem]
+  simp
 
 /-- The graph of the restriction `τ_A` of `τ` to an event `A` (equal to `τ` on `A` and to `⊤`
 elsewhere) is the part of the graph of `τ` over `A`. -/
