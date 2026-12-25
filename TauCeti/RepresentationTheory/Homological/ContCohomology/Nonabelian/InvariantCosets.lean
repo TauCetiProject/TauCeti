@@ -406,8 +406,9 @@ theorem orbitConnecting_smul (t : FixedPoints.subgroup G B) (x : orbitFixedPoint
 /-- **The `G`-fixed points of the orbit of a fixed point `x₀`, modulo `Bᴳ`**, are in bijection
 with the kernel of `H¹(G, A) → H¹(G, B)`, for `A` embedded in `B` as the stabilizer of `x₀`. The
 orbit of `x = φ b • x₀` goes to the class of the cocycle `g ↦ b⁻¹ * g • b`
-(`TauCeti.NonabelianH1.orbitConnecting_eq_mk`). For a normal subgroup, the analogous bijection is
-`TauCeti.NonabelianH1.IsGroupExtension.orbitRelQuotientEquiv`. -/
+(`TauCeti.NonabelianH1.orbitConnecting_eq_mk`). For a normal subgroup with quotient `C`, the next
+step of the sequence is `TauCeti.NonabelianH1.IsGroupExtension.orbitRelQuotientEquiv`: `H¹(G, A)`
+modulo `Cᴳ` is in bijection with the kernel of `H¹(G, B) → H¹(G, C)`. -/
 noncomputable def orbitConnectingEquiv :
     letI : MulAction (FixedPoints.subgroup G B) (orbitFixedPoints G φ x₀) :=
       orbitFixedPointsSubgroupMulAction hφ
