@@ -24,24 +24,25 @@ root of `1 - ζ = exp (-c ζ)`. We show that this equation has a positive root e
 
 Conditioned to die out, the process is Galton–Watson with Poisson offspring of mean `c q`
 (`MeasureTheory.Measure.IsGaltonWatson.cond_extinct_poissonMeasure`). This dual mean is
-subcritical, `c q < 1`, unless `c = 1`, and `c` and `c q` have the same Cramér rate
-`λ - 1 - log λ` (the rate of the Poisson law of mean `λ` at `1`), since
-`c q e^(-c q) = c e^(-c)`.
+subcritical, `c q < 1`, unless `c = 1`; for `c > 1` this is the Poisson case of the general
+`MeasureTheory.Measure.deriv_pgf_extinctionProb_lt_one`, since the generating function has slope
+`c q` at `q`. Moreover `c` and `c q` have the same Cramér rate `λ - 1 - log λ` (the rate of the
+Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
 
 ## Main results
 
-* `MeasureTheory.Measure.offspringMean_poissonMeasure`: the mean of `Po(c)` is `c`.
-* `MeasureTheory.Measure.exp_mul_extinctionProb_poissonMeasure_sub_one`: `exp (c (q - 1)) = q`.
-* `MeasureTheory.Measure.extinctionProb_poissonMeasure_eq_one_iff`,
-  `MeasureTheory.Measure.extinctionProb_poissonMeasure_lt_one_iff`: `q = 1` if and only if
+* `TauCeti.Probability.offspringMean_poissonMeasure`: the mean of `Po(c)` is `c`.
+* `TauCeti.Probability.exp_mul_extinctionProb_poissonMeasure_sub_one`: `exp (c (q - 1)) = q`.
+* `TauCeti.Probability.extinctionProb_poissonMeasure_eq_one_iff`,
+  `TauCeti.Probability.extinctionProb_poissonMeasure_lt_one_iff`: `q = 1` if and only if
   `c ≤ 1`, and `q < 1` if and only if `1 < c`.
-* `MeasureTheory.Measure.pos_and_one_sub_eq_exp_neg_mul_iff`: `ζ > 0` solves
+* `TauCeti.Probability.pos_and_one_sub_eq_exp_neg_mul_iff`: `ζ > 0` solves
   `1 - ζ = exp (-c ζ)` if and only if `1 < c` and `ζ = 1 - q`;
-  `MeasureTheory.Measure.existsUnique_pos_one_sub_eq_exp_neg_mul`: for `c > 1` the equation has a
+  `TauCeti.Probability.existsUnique_pos_one_sub_eq_exp_neg_mul`: for `c > 1` the equation has a
   unique positive root.
-* `MeasureTheory.Measure.mul_extinctionProb_poissonMeasure_lt_one_iff`: `c q < 1` if and only if
+* `TauCeti.Probability.mul_extinctionProb_poissonMeasure_lt_one_iff`: `c q < 1` if and only if
   `c ≠ 1`.
-* `MeasureTheory.Measure.mul_extinctionProb_poissonMeasure_sub_one_sub_log`: the rates agree,
+* `TauCeti.Probability.mul_extinctionProb_poissonMeasure_sub_one_sub_log`: the rates agree,
   `c q - 1 - log (c q) = c - 1 - log c`.
 
 ## References
@@ -57,10 +58,10 @@ public section
 
 noncomputable section
 
-open ProbabilityTheory TauCeti.Probability Real
+open MeasureTheory MeasureTheory.Measure ProbabilityTheory Real
 open scoped NNReal
 
-namespace MeasureTheory.Measure
+namespace TauCeti.Probability
 
 variable (c : ℝ≥0)
 
@@ -68,13 +69,6 @@ variable (c : ℝ≥0)
 @[simp]
 theorem offspringMean_poissonMeasure : (poissonMeasure c).offspringMean = c := by
   rw [offspringMean_def, lintegral_natCast_poissonMeasure]
-
-/-- A Poisson law is never the point mass at `1`: it charges `0`. -/
-private theorem poissonMeasure_singleton_one_ne_one : poissonMeasure c {1} ≠ 1 := by
-  intro h
-  have h0 : poissonMeasure c {0} = 0 :=
-    measure_mono_null (by simp) ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 h)
-  exact (poissonMeasure_singleton_ne_zero_iff c 0).2 (Or.inr rfl) h0
 
 /-- The extinction probability `q` of Poisson offspring of mean `c` solves
 `exp (c (q - 1)) = q`. -/
@@ -92,7 +86,7 @@ if `c ≤ 1`. -/
 theorem extinctionProb_poissonMeasure_eq_one_iff :
     (poissonMeasure c).extinctionProb = 1 ↔ c ≤ 1 := by
   rw [extinctionProb_eq_one_iff, offspringMean_poissonMeasure, ENNReal.coe_le_one_iff]
-  exact and_iff_left (poissonMeasure_singleton_one_ne_one c)
+  exact and_iff_left (poissonMeasure_singleton_ne_one c one_ne_zero)
 
 /-- A Galton–Watson process with Poisson offspring of mean `c` survives with positive probability
 if and only if `1 < c`. -/
@@ -114,15 +108,16 @@ theorem pos_and_one_sub_eq_exp_neg_mul_iff {ζ : ℝ} :
     have hs1 : 1 - ζ < 1 := by linarith
     have hpgf : pgf id (poissonMeasure c) (1 - ζ) = 1 - ζ := by
       rw [pgf_poissonMeasure, sub_sub_cancel_left, mul_neg, hζ]
-    have hq := eq_extinctionProb_of_pgf_eq_self (poissonMeasure_singleton_one_ne_one c)
+    have hq := eq_extinctionProb_of_pgf_eq_self (poissonMeasure_singleton_ne_one c one_ne_zero)
       (hζ ▸ (exp_pos _).le) hs1 hpgf
     exact ⟨(extinctionProb_poissonMeasure_lt_one_iff c).1 (hq ▸ hs1), by linarith⟩
   · rintro ⟨hc, rfl⟩
     refine ⟨sub_pos.2 ((extinctionProb_poissonMeasure_lt_one_iff c).2 hc), ?_⟩
     rw [sub_sub_cancel, ← mul_neg, neg_sub, hfix]
 
-/-- For `c > 1`, the equation `1 - ζ = exp (-c ζ)` has exactly one positive root, the survival
-probability `1 - q` of the Galton–Watson process with Poisson offspring of mean `c`. -/
+/-- For `c > 1`, the equation `1 - ζ = exp (-c ζ)` has exactly one positive root. By
+`pos_and_one_sub_eq_exp_neg_mul_iff` it is the survival probability `1 - q` of the Galton–Watson
+process with Poisson offspring of mean `c`. -/
 theorem existsUnique_pos_one_sub_eq_exp_neg_mul {c : ℝ≥0} (hc : 1 < c) :
     ∃! ζ : ℝ, 0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) :=
   ⟨1 - (poissonMeasure c).extinctionProb, (pos_and_one_sub_eq_exp_neg_mul_iff c).2 ⟨hc, rfl⟩,
@@ -139,21 +134,14 @@ theorem mul_extinctionProb_poissonMeasure_lt_one_iff :
   rcases hc.lt_or_gt with hc | hc
   · rw [(extinctionProb_poissonMeasure_eq_one_iff c).2 hc.le, mul_one]
     exact_mod_cast hc
-  have hq1 := (extinctionProb_poissonMeasure_lt_one_iff c).2 hc
-  have hfix := exp_mul_extinctionProb_poissonMeasure_sub_one c
-  have hc0 : (0 : ℝ) < c := by exact_mod_cast zero_lt_one.trans hc
-  generalize (poissonMeasure c).extinctionProb = q at hq1 hfix ⊢
-  -- With `u = c (1 - q) > 0`, `q e^u = 1` gives `c q (e^u - 1) = c - c q = u < e^u - 1`.
-  have hu : 0 < c * (1 - q) := mul_pos hc0 (by linarith)
-  have hqu : q * exp (c * (1 - q)) = 1 :=
-    calc q * exp (c * (1 - q)) = exp (c * (q - 1)) * exp (c * (1 - q)) := by rw [hfix]
-      _ = 1 := by rw [← exp_add, show c * (q - 1) + c * (1 - q) = 0 by ring, exp_zero]
-  have hexp := add_one_lt_exp hu.ne'
-  have hdual : c * q * (exp (c * (1 - q)) - 1) = c * (1 - q) := by
-    linear_combination (c : ℝ) * hqu
-  by_contra! h
-  have := le_mul_of_one_le_left (sub_pos.2 (by linarith : 1 < exp (c * (1 - q)))).le h
-  linarith
+  -- `c q` is the slope of the generating function `s ↦ exp (c (s - 1))` at its fixed point `q`
+  have hd : HasDerivAt (pgf id (poissonMeasure c)) (c * (poissonMeasure c).extinctionProb)
+      (poissonMeasure c).extinctionProb := by
+    rw [funext (pgf_poissonMeasure c)]
+    convert (((hasDerivAt_id' _).sub_const 1).const_mul (c : ℝ)).exp using 1
+    rw [exp_mul_extinctionProb_poissonMeasure_sub_one, mul_one, mul_comm]
+  exact hd.deriv ▸ deriv_pgf_extinctionProb_lt_one (poissonMeasure_singleton_ne_one c one_ne_zero)
+    ((extinctionProb_poissonMeasure_lt_one_iff c).2 hc)
 
 /-- **Conjugate rates.** For Poisson offspring of mean `c` with extinction probability `q`, the
 Cramér rate `λ - 1 - log λ` takes the same value at `λ = c q` as at `λ = c`. -/
@@ -171,4 +159,4 @@ theorem mul_extinctionProb_poissonMeasure_sub_one_sub_log :
   rw [log_mul hc hq0.ne', hlog]
   ring
 
-end MeasureTheory.Measure
+end TauCeti.Probability
