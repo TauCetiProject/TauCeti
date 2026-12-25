@@ -88,14 +88,15 @@ private theorem complex_tracePolys {ζ : ℂ} (hn : 0 < n) (hζ : ζ ^ n = 1)
 private theorem norm_markoffHurwitzForm_le_twenty {y : Fin 3 → ℝ} (hy : ∀ i, |y i| ≤ 2) :
     ‖markoffHurwitzForm 1 (Complex.ofRealHom ∘ y)‖ ≤ 20 := by
   have h (i : Fin 3) : ‖(y i : ℂ)‖ ≤ 2 := by simpa using hy i
-  simp only [markoffHurwitzForm_def, Fin.sum_univ_three, Fin.prod_univ_three, one_mul,
-    comp_apply, Complex.ofRealHom_eq_coe]
+  simp only [markoffHurwitzForm_def, one_mul, comp_apply, Complex.ofRealHom_eq_coe]
   refine (norm_sub_le _ _).trans ?_
-  refine (add_le_add ((norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _))
-    le_rfl).trans ?_
-  simp only [norm_pow, norm_mul]
   calc
-    _ ≤ (2 ^ 2 + 2 ^ 2 + 2 ^ 2) + 2 * 2 * (2 : ℝ) := by gcongr <;> apply h
+    _ ≤ (∑ i, ‖(y i : ℂ) ^ 2‖) + ‖∏ i, (y i : ℂ)‖ := by
+      gcongr
+      exact norm_sum_le _ _
+    _ ≤ (∑ _ : Fin 3, (2 : ℝ) ^ 2) + ∏ _ : Fin 3, (2 : ℝ) := by
+      simp only [norm_pow, norm_prod]
+      gcongr <;> apply h
     _ = 20 := by norm_num
 
 /-- The Markoff relation on the three polynomial traces. -/
