@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.Lp.BoundedConvergence
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.VectorSobolevEmbedding
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
