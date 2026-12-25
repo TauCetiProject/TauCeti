@@ -243,9 +243,8 @@ theorem BruhatLE.eq_of_length_le (h : cs.BruhatLE u w) (hlen : ℓ w ≤ ℓ u) 
   exact hlen.not_gt (h.length_lt_of_ne hne)
 
 /-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
-theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w := by
-  by_contra hne
-  exact absurd ((h₁.length_lt_of_ne hne).trans (h₂.length_lt_of_ne (Ne.symm hne))) (lt_irrefl _)
+theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w :=
+  h₁.eq_of_length_le h₂.length_le
 
 /-- The Bruhat order is invariant under inversion. -/
 theorem BruhatLE.inv (h : cs.BruhatLE u w) : cs.BruhatLE u⁻¹ w⁻¹ :=
@@ -300,9 +299,8 @@ theorem bruhatLE_iff_bruhatStep_of_length_eq_add_one {u w : W} (h : ℓ w = ℓ 
   rcases ((cs.bruhatLE_iff_reflTransGen).mp huw).cases_tail with rfl | ⟨v, huv, hvw⟩
   · omega
   obtain rfl : u = v := by
-    by_contra hne
-    have h₁ := ((cs.bruhatLE_iff_reflTransGen).mpr huv).length_lt_of_ne hne
-    have h₂ := hvw.length_lt
+    apply ((cs.bruhatLE_iff_reflTransGen).mpr huv).eq_of_length_le
+    have := hvw.length_lt
     omega
   exact hvw
 

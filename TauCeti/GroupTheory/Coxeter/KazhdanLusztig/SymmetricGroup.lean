@@ -98,12 +98,6 @@ local macro "decide_perm_word" : tactic =>
       isRightDescent_permCoxeterSystem_succ_iff,
       descendingSubwords] <;> decide))
 
-private theorem pPolynomial_one_revPerm_three :
-    (permCoxeterSystem 3).pPolynomial 1 Fin.revPerm = 1 := by
-  rw [← simple_zero_mul_simple_one_mul_simple_zero]
-  apply CoxeterSystem.pPolynomial_one_simple_mul_simple_mul_simple
-  rw [simple_zero_mul_simple_one_mul_simple_zero, length_revPerm_three]
-
 /-- All Kazhdan–Lusztig polynomials on comparable pairs in the symmetric group on three
 letters are one. -/
 theorem pPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
@@ -116,11 +110,8 @@ theorem pPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
   have hrev : cs.length Fin.revPerm = 3 := length_revPerm_three
   rw [hrev] at hv
   have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
-  have heq : v = Fin.revPerm := by
-    by_contra hne
-    have hlt : cs.length v < cs.length Fin.revPerm := (hlong.bruhatLE v).length_lt_of_ne hne
-    omega
-  rw [hu, heq, pPolynomial_one_revPerm_three]
+  rw [hu]
+  exact cs.pPolynomial_one_eq_one_of_length_le_three hv
 
 /-- All inverse Kazhdan–Lusztig polynomials on comparable pairs in the symmetric group on
 three letters are one. -/
@@ -234,21 +225,9 @@ private theorem pPolynomial_2134_4213 :
     right
     rw [Nat.even_iff]
     decide_perm_word)
-  -- Use the recurrence once more for the length-three Coxeter element 3142.
   rw [(cs₄).pPolynomial_eq_of_isRightDescent hv, hw, hu', ite_eq_left hu, hsum,
-    hle.pPolynomial_eq_one_of_length_sub_le_two (by decide_perm_word)]
-  have hv' : (cs₄).IsRightDescent (π₄ [1, 2, 0]) 0 := by decide_perm_word
-  have hw' : π₄ [1, 2, 0] * (cs₄).simple 0 = π₄ [1, 2] := by decide_perm_word
-  have hred' : (cs₄).IsReduced [1, 2] := by decide_perm_word
-  have hzero : (cs₄).pPolynomial ((cs₄).simple 0) (π₄ [1, 2]) = 0 := by
-    rw [CoxeterSystem.pPolynomial_eq_zero_iff, CoxeterSystem.bruhatLE_wordProd_iff_mem _ hred']
-    decide_perm_word
-  have hs' : descendingSubwords (m := 3) [1, 2] 0 = [] := by decide_perm_word
-  have hsum' := descentSum_eq_zero hred' 1 (π₄ [1, 2, 0]) 0 (by simp [hs'])
-  have hsmall := ((cs₄).one_bruhatLE (π₄ [1, 2])).pPolynomial_eq_one_of_length_sub_le_two
-    (by decide_perm_word)
-  rw [(cs₄).pPolynomial_eq_of_isRightDescent hv', hw',
-    ite_eq_right ((cs₄).not_isRightDescent_one 0), one_mul, hzero, hsum', hsmall]
+    hle.pPolynomial_eq_one_of_length_sub_le_two (by decide_perm_word),
+    (cs₄).pPolynomial_one_eq_one_of_length_le_three (by decide_perm_word)]
   simp
 
 end TauCeti
