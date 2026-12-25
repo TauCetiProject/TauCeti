@@ -139,7 +139,7 @@ theorem kummerTensorBaseChange_kummerCupProduct (a : Fin h → Kˣ) :
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   rw [kummerTensorBaseChange_eq_resMap n h h τ]
   exact resMap_kummerCupProduct hn _ (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-    (kummerCoeffBaseChange_smul n τ) _ (resMap_kummerMapCanonical τ hn) a
+    (kummerCoeffBaseChange_smul n τ) _ (resMap_kummerCoeffBaseChange_kummerMapCanonical τ hn) a
 
 /-- **The Galois symbol commutes with extension of the field**: for an extension `L/K` and
 `x ∈ K_hᴹ(K)`, the change of field `Hʰ(G_K, μₙ^{⊗h}) → Hʰ(G_L, μₙ^{⊗h})` carries `h_K x` to the
@@ -152,7 +152,7 @@ theorem kummerTensorBaseChange_galoisSymbol (x : MilnorK.degree K h) :
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   rw [kummerTensorBaseChange_eq_resMap n h h τ]
   exact resMap_galoisSymbol hn _ (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-    (kummerCoeffBaseChange_smul n τ) _ (resMap_kummerMapCanonical τ hn) x
+    (kummerCoeffBaseChange_smul n τ) _ (resMap_kummerCoeffBaseChange_kummerMapCanonical τ hn) x
 
 /-- **The Galois symbol on `K_hᴹ/n` commutes with extension of the field.** -/
 @[simp]

@@ -16,8 +16,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Connecting
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
-public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The Kummer map `Kˣ → H¹(G_K, μₙ)` and the Kummer isomorphism
@@ -101,16 +102,18 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
 * `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
+* `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
+  `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
   invertible in `K`.
 * `TauCeti.explicitIso_kummerMap`: the explicit and canonical Kummer maps agree under the
   degree-one comparison isomorphism.
-* `TauCeti.resMap_kummerCoeffPow_kummerMapCanonical`, `TauCeti.resMap_kummerMapCanonical`: the
-  canonical Kummer map is compatible with the power maps `μₙ → μₘ` and with pullback along field
-  extensions. Both are read off from the explicit Kummer classes by
-  `TauCeti.resMap_kummerMapCanonical_eq_iff`.
+* `TauCeti.resMap_kummerCoeffPow_kummerMapCanonical`,
+  `TauCeti.resMap_kummerCoeffBaseChange_kummerMapCanonical`: the canonical Kummer map is compatible
+  with the power maps `μₙ → μₘ` and with pullback along field extensions. Both are read off from the
+  explicit Kummer classes by `TauCeti.resMap_kummerMapCanonical_eq_iff`.
 * `TauCeti.explicitMap1_kummerMap`: pullback along an arbitrary field extension carries the
   Kummer class of a unit to the Kummer class of its image, and `TauCeti.explicitMap1_kummerIso` is
   the same statement on power classes.
@@ -473,39 +476,35 @@ of Kummer coefficients. It carries the Kummer class of `a` at level `n` to the K
 `a` at level `m` (`TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`). -/
 def kummerCoeffPow {m : ℕ} (h : m ∣ n) :
     KummerCoeff K n →+[AbsoluteGaloisGroup K] KummerCoeff K m where
-  __ := (rootsOfUnityPowOfDvd h).toAdditive
+  toAddMonoidHom := (rootsOfUnityPowOfDvd h).toAdditive
   map_smul' g x := Additive.toMul.injective (Subtype.ext (by simp [smul_pow']))
-
-/-- The power map `μₙ → μₘ` of Kummer coefficients is `TauCeti.rootsOfUnityPowOfDvd` on the
-underlying roots of unity. -/
-theorem toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
-    (kummerCoeffPow K h x).toMul = rootsOfUnityPowOfDvd h x.toMul :=
-  (rfl)
 
 /-- The power map `μₙ → μₘ` raises a root of unity to the power `n / m`. -/
 @[simp]
 theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
     ((kummerCoeffPow K h x).toMul : (SeparableClosure K)ˣ) =
-      (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) := by
-  rw [toMul_kummerCoeffPow, coe_rootsOfUnityPowOfDvd_apply]
+      (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
+  coe_rootsOfUnityPowOfDvd_apply h x.toMul
 
-variable (K n) in
-/-- For `n ≠ 0` the power map `μₙ → μₙ` is the identity. For `n = 0` it is instead the trivial map,
-because `0 / 0 = 0`. -/
+/-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
 @[simp]
-theorem kummerCoeffPow_refl [NeZero n] :
-    kummerCoeffPow K (dvd_refl n) = DistribMulActionHom.id _ := by
-  refine DistribMulActionHom.ext fun x ↦ Additive.toMul.injective ?_
-  rw [toMul_kummerCoeffPow, rootsOfUnityPowOfDvd_refl, MonoidHom.id_apply,
-    DistribMulActionHom.id_apply]
+theorem kummerCoeffPow_self [NeZero n] (x : KummerCoeff K n) :
+    kummerCoeffPow K dvd_rfl x = x :=
+  congrArg Additive.ofMul (DFunLike.congr_fun rootsOfUnityPowOfDvd_refl x.toMul)
 
-/-- The power maps `μₙ → μₘ → μₖ` compose to the power map `μₙ → μₖ`. -/
+/-- The power maps compose: `μₙ → μₘ → μₗ` is the power map `μₙ → μₗ`. -/
 @[simp]
-theorem kummerCoeffPow_kummerCoeffPow {m k : ℕ} (hmn : m ∣ n) (hkm : k ∣ m) (x : KummerCoeff K n) :
-    kummerCoeffPow K hkm (kummerCoeffPow K hmn x) = kummerCoeffPow K (hkm.trans hmn) x := by
-  refine Additive.toMul.injective ?_
-  rw [toMul_kummerCoeffPow, toMul_kummerCoeffPow, toMul_kummerCoeffPow,
-    ← rootsOfUnityPowOfDvd_comp hkm hmn, MonoidHom.comp_apply]
+theorem kummerCoeffPow_kummerCoeffPow {l m : ℕ} (hlm : l ∣ m) (hmn : m ∣ n)
+    (x : KummerCoeff K n) :
+    kummerCoeffPow K hlm (kummerCoeffPow K hmn x) = kummerCoeffPow K (hlm.trans hmn) x :=
+  congrArg Additive.ofMul (DFunLike.congr_fun (rootsOfUnityPowOfDvd_comp hlm hmn) x.toMul)
+
+/-- **The power map `μₙ → μₘ` is surjective** for `m ∣ n` and `n ≠ 0`; it is not necessary that `n`
+is invertible in `K`. -/
+theorem kummerCoeffPow_surjective [NeZero n] {m : ℕ} (h : m ∣ n) :
+    Function.Surjective (kummerCoeffPow K h) := fun x => by
+  obtain ⟨y, hy⟩ := rootsOfUnityPowOfDvd_surjective (SeparableClosure K) h x.toMul
+  exact ⟨Additive.ofMul y, congrArg Additive.ofMul hy⟩
 
 /-- The power map `μₙ → μₘ` and the identity of `G_K` form a compatible pair. -/
 theorem kummerCoeffPow_id_smul {m : ℕ} (h : m ∣ n) (g : AbsoluteGaloisGroup K)
@@ -954,7 +953,8 @@ end BaseChange
 /-- **The canonical Kummer map is natural for pullback along a field extension** `L/K`: the map of
 continuous cohomology induced by `τ : Kˢ → Lˢ` carries the Kummer class of `a ∈ Kˣ` to the Kummer
 class of the image of `a` in `Lˣ`. -/
-theorem resMap_kummerMapCanonical {K L : Type u} [Field K] [Field L] [Algebra K L] {n : ℕ}
+theorem resMap_kummerCoeffBaseChange_kummerMapCanonical {K L : Type u} [Field K] [Field L]
+    [Algebra K L] {n : ℕ}
     (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (hn : IsUnit (n : K)) (a : Kˣ) :
     -- the codomain of the coercion is written out: leaving it to unification is very slow
     _root_.ContinuousCohomology.resMap (absoluteGaloisGroupMap τ)
