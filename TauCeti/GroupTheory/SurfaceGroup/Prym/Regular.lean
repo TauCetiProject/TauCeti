@@ -8,8 +8,7 @@ module
 public import TauCeti.GroupTheory.SurfaceGroup.Prym.Deck
 public import TauCeti.RepresentationTheory.FreeOfBasis
 public import TauCeti.RepresentationTheory.Rep.Free
-import Mathlib.GroupTheory.SemidirectProduct
-import TauCeti.Algebra.Group.Action.End
+import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 import TauCeti.GroupTheory.SurfaceGroup.Free
 
 /-!
@@ -151,11 +150,11 @@ section Existence
 variable {R} (ha : ∀ i, φ (a g 2 i) = 1) (hb : ∀ i, φ (b g 2 i) = 1)
   (u : Fin g ⊕ Fin g → G → R)
 
-/-- The homomorphism to `(G → R) ⋊ G` sending `aᵢ` and `bᵢ` to the translations by `u (inl i)`
-and `u (inr i)` and `pⱼ` to `φ pⱼ`. Its values on `ker φ` are translations, and give the compact
+/-- The homomorphism to the wreath product `(G → R) ⋊ G` sending `aᵢ` and `bᵢ` to the translations
+by `u (inl i)` and `u (inr i)` and `pⱼ` to `φ pⱼ`. Its values on `ker φ` are translations, and give the compact
 character extending `u`. -/
 private noncomputable def handleLift :
-    Orientable g 2 →* (G → Multiplicative R) ⋊[mulAutArrow] G :=
+    Orientable g 2 →* PermutationWreathProduct (Multiplicative R) G G :=
   lift (fun i ↦ .inl (Multiplicative.ofAdd ∘ u (.inl i)))
     (fun i ↦ .inl (Multiplicative.ofAdd ∘ u (.inr i))) (fun j ↦ .inr (φ (peripheral g 2 j))) <| by
     rw [orientableWord_of_commute fun i ↦ (Commute.all _ _).map SemidirectProduct.inl]
@@ -176,10 +175,9 @@ private theorem handleLift_conj_left (y : Orientable g 2) {k : Orientable g 2} (
   have hk : (handleLift φ ha hb u k).right = 1 := by
     rw [handleLift_right, MonoidHom.mem_ker.1 hk]
   funext c
-  simp only [map_mul, map_inv (handleLift φ ha hb u), SemidirectProduct.mul_left,
-    SemidirectProduct.mul_right, SemidirectProduct.inv_left, SemidirectProduct.inv_right, hk,
-    mul_one, handleLift_right, mulAutArrow_apply_apply_eq_apply_inv_smul, smul_eq_mul,
-    Pi.mul_apply, Pi.inv_apply, inv_inv, inv_mul_cancel_comm]
+  simp only [map_mul, map_inv (handleLift φ ha hb u), PermutationWreathProduct.mul_left,
+    PermutationWreathProduct.inv_left, SemidirectProduct.mul_right, SemidirectProduct.inv_right,
+    hk, mul_one, handleLift_right, smul_eq_mul, inv_inv, inv_mul_cancel_comm]
 
 /-- The character of `ker φ` extending `u`: the value at the sheet `1` of the translation part. -/
 private noncomputable def handleCharacter : φ.kerCharacters R :=
@@ -187,9 +185,8 @@ private noncomputable def handleCharacter : φ.kerCharacters R :=
     { toFun := fun x ↦ (handleLift φ ha hb u x).left 1
       map_one' := by simp
       map_mul' := fun x y ↦ by
-        simp only [Subgroup.coe_mul, map_mul, SemidirectProduct.mul_left,
-          handleLift_right φ ha hb u x, MonoidHom.mem_ker.1 x.property, map_one,
-          MulAut.one_apply, Pi.mul_apply] }
+        rw [Subgroup.coe_mul, map_mul, PermutationWreathProduct.mul_left, handleLift_right,
+          MonoidHom.mem_ker.1 x.property, inv_one, one_smul] }
 
 private theorem handleCharacter_apply (x : φ.ker) :
     handleCharacter φ ha hb u (Additive.ofMul x) =
