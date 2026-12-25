@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
@@ -144,29 +145,18 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     choose v hv hvw using hw
     obtain rfl : w = fun i ↦ j (v i) := funext fun i ↦ (hvw i).symm
     -- Finitely many vectors `v i` of the projective module `F` factor through a finite free
-    -- module `T`: `v i = B (A (v i))`, where `T` is spanned by the coordinates of the `v i` in a
-    -- free module of which `F` is a direct summand.
-    classical
-    obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
-    let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
-    let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
+    -- module: `v i = B (A (v i))`, where `B ∘ A` is an endomorphism of `F` through `Rⁿ`.
+    obtain ⟨n, A, B, hBA'⟩ :=
+      (Fintype.linearCombination R v).exists_comp_comp_eq_self_of_projective
     have hBA (i : Fin p) : B (A (v i)) = v i := by
-      have h := congr($hσ (v i))
-      rw [LinearMap.comp_apply, LinearMap.id_apply,
-        Finsupp.linearCombination_apply_of_mem_supported R (s := J)
-          ((Finsupp.mem_supported R _).2 fun a ha ↦
-            Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ha⟩))] at h
-      refine Eq.trans ?_ h
-      simpa [B, A, Fintype.linearCombination_apply] using
-        Finset.sum_coe_sort J fun a ↦ σ (v i) a • a
-    have hj' := TensorProduct.isBaseChange R (J → R) S
-    let B' : S ⊗[R] (J → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
-    have hB' (t : J → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
+      simpa [Fintype.linearCombination_apply_single] using LinearMap.congr_fun hBA' (Pi.single i 1)
+    have hj' := TensorProduct.isBaseChange R (Fin n → R) S
+    let B' : S ⊗[R] (Fin n → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
+    have hB' (t : Fin n → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
     have hdet : (Matrix.of fun i k ↦ g k (j (v i))).det ∈
-        (Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A))).minorsIdeal p := by
+        (Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A))).minorsIdeal p := by
       have hmem (i : Fin p) : (1 : S) ⊗ₜ[R] A (v i) ∈
-          Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A)) :=
+          Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A)) :=
         Submodule.subset_span ⟨A (v i), Submodule.mem_map_of_mem (hv i), rfl⟩
       have := Submodule.det_mem_minorsIdeal (fun k ↦ g k ∘ₗ B') hmem
       simpa [hB', hBA] using this

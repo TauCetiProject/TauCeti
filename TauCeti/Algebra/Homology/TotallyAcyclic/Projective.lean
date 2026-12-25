@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Basic
 public import Mathlib.RingTheory.Finiteness.Projective
-public import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
 # Projective coefficients for complete resolutions
@@ -19,9 +19,10 @@ identifying finite projectives as relative injectives among Gorenstein-projectiv
 
 The dual exactness in `CochainComplex.IsTotallyAcyclic` tests only the regular module. A
 projective module `Q` is a retract of a free module `Q →₀ A`, and since the terms of the complex
-are finitely generated, a map from a term to `Q →₀ A` lands in the functions supported on a finite
-set (`LinearMap.exists_finset_support_subset`), a finite power of the regular module. No
-self-injectivity or commutativity assumption is needed. Taking the coefficient ring to be `Rᵐᵒᵖ`
+are finitely generated, a map from a term to `Q` is fixed by an endomorphism of `Q` factoring
+through a finite power of the regular module
+(`LinearMap.exists_comp_comp_eq_self_of_projective`). No self-injectivity or commutativity
+assumption is needed. Taking the coefficient ring to be `Rᵐᵒᵖ`
 gives the statements for right `R`-modules.
 
 ## References
@@ -51,35 +52,26 @@ module `Q`, even over a noncommutative ring. -/
 theorem exact_hom_projective (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k) :
     Function.Exact (fun f : P.X k →ₗ[A] Q => f.comp (P.d j k).hom)
       (fun f : P.X j →ₗ[A] Q => f.comp (P.d i j).hom) := by
-  classical
-  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective A Q›
   have := hP.finite j
   intro f
   constructor
   · intro hf
-    -- As `Pʲ` is finitely generated, `s ∘ f` takes values in functions supported on a finite `T`.
-    obtain ⟨T, hT⟩ := (s ∘ₗ f).exists_finset_support_subset
-    -- Extend each coordinate in `T` along the differential, then map back to the retract `Q`.
-    have hcoord (t : Q) : ∃ g : P.X k →ₗ[A] A,
-        g.comp (P.d j k).hom = (FunLike.evalLinearMap _ _ t).comp (s.comp f) := by
+    -- As `Pʲ` is finitely generated, `f` is fixed by an endomorphism `Q → Aⁿ → Q`.
+    obtain ⟨n, b, a, hab⟩ := f.exists_comp_comp_eq_self_of_projective
+    -- Extend each coordinate of `b ∘ f` along the differential, then map back along `a`.
+    have hcoord (l : Fin n) : ∃ g : P.X k →ₗ[A] A,
+        g.comp (P.d j k).hom = (LinearMap.proj l).comp (b.comp f) := by
       apply (hP.exact_dual i j k hij hjk _).mp
       ext y
       have hy := LinearMap.congr_fun hf y
       simp only [LinearMap.comp_apply, LinearMap.zero_apply] at hy
       simp [hy]
     choose g hg using hcoord
-    refine ⟨Finsupp.linearCombination A id ∘ₗ ∑ t ∈ T, Finsupp.lsingle t ∘ₗ g t, ?_⟩
-    have heq : (∑ t ∈ T, Finsupp.lsingle t ∘ₗ g t) ∘ₗ (P.d j k).hom = s ∘ₗ f := by
-      ext y : 1
-      have hsum := Finsupp.sum_of_support_subset (s (f y)) (hT y) Finsupp.single (by simp)
-      rw [Finsupp.sum_single] at hsum
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hsum, LinearMap.sum_apply]
-      refine Finset.sum_congr rfl fun t _ ↦ ?_
-      have := LinearMap.congr_fun (hg t) y
-      simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply] at this
-      simp [this]
+    refine ⟨a ∘ₗ LinearMap.pi g, ?_⟩
+    have heq : LinearMap.pi g ∘ₗ (P.d j k).hom = b ∘ₗ f :=
+      LinearMap.ext fun y ↦ funext fun l ↦ by simpa using LinearMap.congr_fun (hg l) y
     dsimp only
-    rw [LinearMap.comp_assoc, heq, ← LinearMap.comp_assoc, hs, LinearMap.id_comp]
+    rw [LinearMap.comp_assoc, heq, ← LinearMap.comp_assoc, hab]
   · rintro ⟨g, rfl⟩
     ext x
     have hz := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (P.d_comp_d i j k)) x
