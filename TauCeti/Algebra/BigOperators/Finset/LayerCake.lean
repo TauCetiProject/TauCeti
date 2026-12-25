@@ -95,11 +95,7 @@ variable {ι κ : Type*} (s : Finset ι) (k : ι → ℕ)
 `j < K` the indices with `j < kᵢ` gives `∑_{i ∈ s} kᵢ`. -/
 theorem sum_range_card_filter_lt {K : ℕ} (hK : ∀ i ∈ s, k i ≤ K) :
     ∑ j ∈ range K, #{i ∈ s | j < k i} = ∑ i ∈ s, k i := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun i hi => ?_
-  rw [← card_filter, show {j ∈ range K | j < k i} = range (k i) by
-    ext j; simp only [mem_filter, mem_range]; have := hK i hi; omega, card_range]
+  simpa using (sum_mul_sum_range_eq (R := ℕ) s (fun _ ↦ 1) hK fun _ ↦ 1).symm
 
 /-- **Layer-cake counting for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
 counting at each level `j` with `a < j ≤ b` the indices with `j ≤ wᵢ` gives `∑_{i ∈ s} (wᵢ - a)`. -/
@@ -117,11 +113,8 @@ theorem sum_sum_min_eq_sum_card_filter_mul_card_filter (t : Finset κ) (l : κ �
     (hK : ∀ i ∈ s, ∀ j ∈ t, min (k i) (l j) ≤ K) :
     (∑ i ∈ s, ∑ j ∈ t, min (k i) (l j)) =
       ∑ a ∈ range K, #{i ∈ s | a < k i} * #{j ∈ t | a < l j} := by
-  have h (x : ι × κ) (hx : x ∈ s ×ˢ t) : min (k x.1) (l x.2) ≤ K :=
-    hK _ (mem_product.mp hx).1 _ (mem_product.mp hx).2
-  rw [← sum_product', ← sum_range_card_filter_lt (s ×ˢ t) (fun x => min (k x.1) (l x.2)) h]
-  refine sum_congr rfl fun a _ => ?_
-  simp only [lt_min_iff, filter_product (fun i => a < k i) (fun j => a < l j), card_product]
+  simpa using
+    sum_sum_mul_sum_range_min_eq (R := ℕ) s t (fun _ ↦ 1) (fun _ ↦ 1) hK fun _ ↦ 1
 
 /-- **Layer-cake counting for pairs.** If every `kᵢ` with `i ∈ s` is at most `K`, the sum of
 pairwise minima equals the sum over levels `j < K` of the squared counts above `j`. -/
