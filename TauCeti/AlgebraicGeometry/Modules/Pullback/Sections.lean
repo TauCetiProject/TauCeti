@@ -28,6 +28,10 @@ multiplicative on sections of algebras. Under the same identification, the morph
 of a pulled-back global section is the pullback of the morphism `𝒪_X ⟶ M` of the section
 (`Scheme.Modules.unitHomEquivTop_symm_pullbackSections`), so the pullback of a free generator is a
 free generator (`Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE`).
+For a module `N` on `Y`, the adjunct
+`g^* 𝒪_X ⟶ N` of the morphism `𝒪_X ⟶ g_* N` of a global section of `g_* N` is the morphism
+`𝒪_Y ⟶ N` of the same section of `N`
+(`Scheme.Hom.pullbackPushforwardAdjunction_homEquiv_symm_unitHomEquivTop_symm`).
 Along the inclusion `U.ι` of an open, pulling back sections over `U` is a bijection onto the global
 sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). More generally, along
 an open immersion the comparison of restriction with pullback sends a restricted section to the
@@ -814,3 +818,52 @@ lemma pullbackCompIsoId_hom_app_pullbackSectionsLE {X Y : Scheme.{u}} {f : X ⟶
     (Scheme.Hom.pullbackSections_id M U s)
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The adjunct `g^* 𝒪_X ⟶ N` of the morphism `𝒪_X ⟶ g_* N` of a global section `s` of `g_* N` is
+the morphism `𝒪_Y ⟶ N` of `s` as a global section of `N`, under the identification
+`g^* 𝒪_X ≅ 𝒪_Y`. -/
+theorem pullbackPushforwardAdjunction_homEquiv_symm_unitHomEquivTop_symm {X Y : Scheme.{u}}
+    (g : Y ⟶ X) (N : Y.Modules) (s : Γ(N, ⊤)) :
+    ((pullbackPushforwardAdjunction g).homEquiv _ _).symm
+        (((pushforward g).obj N).unitHomEquivTop.symm s) =
+      (pullbackObjUnitIso g).hom ≫ N.unitHomEquivTop.symm s := by
+  let adj := pullbackPushforwardAdjunction g
+  let M := (pushforward g).obj N
+  let t := N.unitHomEquivTop.symm s
+  -- The global section `s`, and the family of sections of `t`, as sections of `g_* N`.
+  let s' : Γ(M, ⊤) := s
+  let σ : M.sections :=
+    SheafOfModules.pushforwardSections g.toRingCatSheafHom (N.unitHomEquiv t)
+  have hN : N.sectionsEquivTop (N.unitHomEquiv t) = s := calc
+    _ = N.unitHomEquivTop t := (N.unitHomEquivTop_eq_sectionsEquivTop t).symm
+    _ = s := N.unitHomEquivTop.apply_symm_apply s
+  -- Pushforward evaluates a section at the preimage, and the preimage of `⊤` is `⊤`.
+  have htop : σ.val (op ⊤) = (N.unitHomEquiv t).val (op ⊤) :=
+    SheafOfModules.pushforwardSections_coe g.toRingCatSheafHom (N.unitHomEquiv t) (op ⊤)
+  have hσ : M.sectionsEquivTop σ = N.sectionsEquivTop (N.unitHomEquiv t) :=
+    (M.sectionsEquivTop_apply σ).trans (htop.trans (N.sectionsEquivTop_apply _).symm)
+  -- The composite `𝒪_X ⟶ g_* 𝒪_Y ⟶ g_* N` of the unit map and `g_* t` is the morphism of `s`.
+  have ht : M.unitHomEquivTop (SheafOfModules.unitToPushforwardObjUnit g.toRingCatSheafHom ≫
+      (pushforward g).map t) = s' := calc
+    _ = M.sectionsEquivTop (M.unitHomEquiv
+          (SheafOfModules.unitToPushforwardObjUnit g.toRingCatSheafHom ≫ (pushforward g).map t)) :=
+      M.unitHomEquivTop_eq_sectionsEquivTop _
+    _ = M.sectionsEquivTop σ :=
+      congrArg M.sectionsEquivTop
+        (SheafOfModules.pushforwardSections_unitHomEquiv g.toRingCatSheafHom t).symm
+    _ = s' := hσ.trans hN
+  calc (adj.homEquiv _ _).symm (M.unitHomEquivTop.symm s')
+    _ = (adj.homEquiv _ _).symm (SheafOfModules.unitToPushforwardObjUnit g.toRingCatSheafHom ≫
+          (pushforward g).map t) :=
+      congrArg (adj.homEquiv _ _).symm (M.unitHomEquivTop.symm_apply_eq.mpr ht.symm)
+    _ = (adj.homEquiv _ _).symm
+          (adj.homEquiv _ _ (pullbackObjUnitIso g).hom ≫ (pushforward g).map t) :=
+      congrArg (fun k ↦ (adj.homEquiv _ _).symm (k ≫ (pushforward g).map t))
+        (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g).symm
+    _ = (adj.homEquiv _ _).symm (adj.homEquiv _ _ ((pullbackObjUnitIso g).hom ≫ t)) :=
+      congrArg (adj.homEquiv _ _).symm (adj.homEquiv_naturality_right _ t).symm
+    _ = (pullbackObjUnitIso g).hom ≫ t := (adj.homEquiv _ _).symm_apply_apply _
+
+end AlgebraicGeometry.Scheme.Hom
