@@ -5,16 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.FullyFaithful
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 
 /-!
-# Closure under duals in a pivotal category
+# Full monoidal subcategories of pivotal categories
+
+Let `P` be a property of the objects of a pivotal category `C` that holds for the unit and is closed
+under tensor products. If the full subcategory on `P` is rigid, for any choice of duals, then it is
+pivotal, and its inclusion is a pivotal functor. Its traces and dimensions are those of `C`, and it
+is spherical if `C` is.
 
 In a pivotal category, right and left duals are isomorphic, so a property of objects closed under
-isomorphisms and right duals is closed under left duals, and conversely. The full subcategory on
-such a property is therefore rigid as soon as the property also holds for the unit and is closed
-under tensor products.
+isomorphisms and right duals is closed under left duals, and conversely. If `P` is closed under
+both, the full subcategory is rigid with the duals of `C`, and its pivotal isomorphism is that of
+`C`.
+
+The results on traces, dimensions and sphericality hold for every pivotal structure on the full
+subcategory for which the inclusion is pivotal. For a symmetric category `C` they therefore also
+apply to the canonical pivotal structure of the symmetric category `P.FullSubcategory`.
+
+## Main definitions
+
+* `CategoryTheory.ObjectProperty.fullPivotalSubcategory`: the full subcategory is pivotal.
 
 ## Main results
 
@@ -22,6 +36,13 @@ under tensor products.
   right duals implies closure under left duals.
 * `CategoryTheory.ObjectProperty.isClosedUnderRightDuals_of_pivotal`: closure under isomorphisms and
   left duals implies closure under right duals.
+* `CategoryTheory.ObjectProperty.isPivotal_ι`: the inclusion is pivotal.
+* `CategoryTheory.ObjectProperty.fullSphericalSubcategory`: the full subcategory of a spherical
+  category is spherical.
+* `CategoryTheory.ObjectProperty.leftTrace_hom`, `CategoryTheory.ObjectProperty.rightTrace_hom`,
+  `CategoryTheory.ObjectProperty.trace_hom`: the traces are the ambient ones.
+* `CategoryTheory.ObjectProperty.pivotalIsoApp_hom_hom`: for a property closed under duals, the
+  pivotal isomorphism is the ambient one.
 -/
 
 public section
@@ -43,5 +64,113 @@ duals, since `ᘁX ≅ Xᘁ`. -/
 theorem isClosedUnderRightDuals_of_pivotal [RigidCategory C] [PivotalCategory C]
     [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderLeftDuals] : P.IsClosedUnderRightDuals where
   prop_rightDual hX := P.prop_of_iso (leftDualIsoRightDual _) (prop_leftDual hX)
+
+section Structure
+
+variable [RigidCategory C] [PivotalCategory C] [P.IsMonoidal] [RigidCategory P.FullSubcategory]
+
+/-- **A rigid full monoidal subcategory of a pivotal category is pivotal**, for any choice of duals
+in the subcategory. The priority is low because a full monoidal subcategory of a symmetric category
+is symmetric, and `TauCeti.symmetricPivotalCategory` then gives an equal pivotal structure that does
+not depend on the inclusion. -/
+noncomputable instance (priority := low) fullPivotalSubcategory :
+    PivotalCategory P.FullSubcategory :=
+  P.ι.pivotalCategoryOfFullyFaithful
+
+/-- The inclusion of a rigid full monoidal subcategory of a pivotal category is pivotal. -/
+instance isPivotal_ι : P.ι.IsPivotal :=
+  P.ι.isPivotal_pivotalCategoryOfFullyFaithful
+
+end Structure
+
+section Trace
+
+variable [RigidCategory C] [PivotalCategory C] [P.IsMonoidal] [RigidCategory P.FullSubcategory]
+  [PivotalCategory P.FullSubcategory] [P.ι.IsPivotal]
+
+/-- **A rigid full monoidal subcategory of a spherical category is spherical**, for every pivotal
+structure for which the inclusion is pivotal. -/
+instance fullSphericalSubcategory [SphericalCategory C] : SphericalCategory P.FullSubcategory :=
+  P.ι.sphericalCategory_of_faithful
+
+variable {P}
+
+/-- The left trace in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem leftTrace_hom {X : P.FullSubcategory} (f : X ⟶ X) :
+    (leftTrace f).hom = leftTrace f.hom := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.leftTrace_map f).symm
+
+/-- The right trace in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem rightTrace_hom {X : P.FullSubcategory} (f : X ⟶ X) :
+    (rightTrace f).hom = rightTrace f.hom := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.rightTrace_map f).symm
+
+/-- The left dimension in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem leftDim_hom (X : P.FullSubcategory) :
+    (leftDim X).hom = leftDim X.obj := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.leftDim_map X).symm
+
+/-- The right dimension in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem rightDim_hom (X : P.FullSubcategory) :
+    (rightDim X).hom = rightDim X.obj := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.rightDim_map X).symm
+
+/-- The trace in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem trace_hom [SphericalCategory C] {X : P.FullSubcategory} (f : X ⟶ X) :
+    (trace f).hom = trace f.hom := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.trace_map f).symm
+
+/-- The quantum dimension in a full monoidal subcategory is the ambient one. -/
+@[simp]
+theorem quantumDim_hom [SphericalCategory C] (X : P.FullSubcategory) :
+    (quantumDim X).hom = quantumDim X.obj := by
+  simpa only [ι_map, ι_obj, ι_ε, ι_η, Category.id_comp, Category.comp_id] using
+    (P.ι.quantumDim_map X).symm
+
+end Trace
+
+section Ambient
+
+variable {P} [RigidCategory C] [P.IsMonoidal] [P.IsClosedUnderRightDuals]
+
+/-- For a property closed under right duals, the comparison between the image under the inclusion of
+a dual and the dual of the image is the identity. -/
+private theorem mapRightDualIso_ι_hom (X : P.FullSubcategory) :
+    (P.ι.mapRightDualIso X).hom = 𝟙 X.objᘁ := by
+  refine ExactPairing.rightHom_ext (X := X.obj) (Y := X.objᘁ) ?_
+  have h : 𝟙 X.objᘁ ▷ X.obj ≫ ε_ X.obj X.objᘁ = ε_ X.obj X.objᘁ := by
+    rw [id_whiskerRight, Category.id_comp]
+  rw [h]
+  simpa only [ι_obj, ι_map, ι_μ, ι_η, Category.id_comp, Category.comp_id, tensorObj_obj,
+    rightDual_obj, rightDual_evaluation_hom] using
+    P.ι.mapRightDualIso_hom_whiskerRight_evaluation X
+
+variable [PivotalCategory C] [P.IsClosedUnderLeftDuals] [PivotalCategory P.FullSubcategory]
+  [P.ι.IsPivotal]
+
+/-- For a property closed under duals, the pivotal isomorphism of the full monoidal subcategory is
+the ambient one. -/
+@[simp]
+theorem pivotalIsoApp_hom_hom (X : P.FullSubcategory) :
+    (pivotalIsoApp X).hom.hom = (pivotalIsoApp X.obj).hom := by
+  have h := P.ι.map_pivotalIsoApp_hom_comp_mapRightDualIso_hom X
+  rw [mapRightDualIso_ι_hom, mapRightDualIso_ι_hom] at h
+  -- The first two steps use that `(Xᘁᘁ).obj` is `X.objᘁᘁ` by definition (`rightDual_obj`).
+  calc
+    (pivotalIsoApp X).hom.hom = (pivotalIsoApp X).hom.hom ≫ 𝟙 X.objᘁᘁ := (Category.comp_id _).symm
+    _ = (pivotalIsoApp X.obj).hom ≫ (𝟙 X.objᘁ)ᘁ := h
+    _ = (pivotalIsoApp X.obj).hom := by rw [rightAdjointMate_id, Category.comp_id]
+
+end Ambient
 
 end CategoryTheory.ObjectProperty
