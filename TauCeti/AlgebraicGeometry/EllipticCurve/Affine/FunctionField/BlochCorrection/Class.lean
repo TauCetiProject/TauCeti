@@ -91,8 +91,9 @@ value of `{ρ, f_a}`. -/
 theorem map_blochConstant (a b : AddSubgroup.torsionBy W.Point (C : ℤ)) :
     Units.map (algebraMap F (W.pointEquivDegreeOnePlace b).val.ResidueField :
         F →* (W.pointEquivDegreeOnePlace b).val.ResidueField) (W.blochConstant C a b) =
-      (W.pointEquivDegreeOnePlace b).val.tameValue (W.blochRho C) (W.torsionFunction C a) :=
-  (Place.exists_eq_map_algebraMap_of_degree_eq_one
+      (W.pointEquivDegreeOnePlace b).val.tameValue (W.blochRho C) (W.torsionFunction C a) := by
+  rw [blochConstant]
+  exact (Place.exists_eq_map_algebraMap_of_degree_eq_one
     (W.pointEquivDegreeOnePlace b).property _).choose_spec.symm
 
 open scoped Classical in
@@ -122,7 +123,8 @@ variable {C}
 theorem tame_blochCandidate_eq_one (a : AddSubgroup.torsionBy W.Point (C : ℤ))
     (Q : Place F W.FunctionField) : tame Q (W.blochCandidate C a) = 1 := by
   have htor (b : AddSubgroup.torsionBy W.Point (C : ℤ)) : (C : ℤ) • (b : W.Point) = 0 :=
-    (Submodule.mem_torsionBy_iff ..).1 b.property
+    (natCast_zsmul _ C).trans (AddSubgroup.torsionBy.nsmul_iff.1 b.property)
+  rw [blochCandidate_def]
   refine tame_blochCorrection_eq_one W.isFunctionField (O := Place.infinity W)
     (P := fun b : AddSubgroup.torsionBy W.Point (C : ℤ) ↦ (W.pointEquivDegreeOnePlace b).val)
     Place.degree_infinity (Subtype.val_injective.comp
@@ -159,7 +161,7 @@ theorem blochIntegralClass_sub_mem_constantEntrySymbols
     (W.blochIntegralClass C a : MilnorK.degree W.FunctionField 2) -
         toK2 (Finsupp.single (W.blochRho C, W.torsionFunction C a) C) ∈
       constantEntrySymbols F W.FunctionField := by
-  classical
+  rw [coe_blochIntegralClass, blochCandidate_def]
   exact toK2_blochCorrection_sub_mem_constantEntrySymbols ..
 
 /-- **The image of Bloch's integral class does not depend on the choices.** Let `ρ` and `f` be any
@@ -182,7 +184,8 @@ theorem mk_blochIntegralClass_eq {a : AddSubgroup.torsionBy W.Point (C : ℤ)}
       tameKernel F W.FunctionField ⧸ tameKernel.constantsSupTorsion F W.FunctionField) = y :=
   tameKernel.mk_eq_mk_of_principal_eq W.isFunctionField W.isIntegrallyClosedIn_functionField
     ((principal_blochRho_of_principal_eq hρ).trans hρ.symm)
-    ((principal_torsionFunction ((Submodule.mem_torsionBy_iff ..).1 a.property)).trans hf.symm)
+    ((principal_torsionFunction
+      ((natCast_zsmul _ C).trans (AddSubgroup.torsionBy.nsmul_iff.1 a.property))).trans hf.symm)
     (W.blochIntegralClass_sub_mem_constantEntrySymbols a) hy
 
 variable (C) in

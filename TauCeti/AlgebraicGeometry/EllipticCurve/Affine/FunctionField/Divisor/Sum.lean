@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Class
+import TauCeti.AlgebraicGeometry.WeilDivisor.Content
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
@@ -175,17 +176,16 @@ theorem exists_zsmul_eq_sum_zsmul_of_dvd {ι : Type*} (s : Finset ι) (m : ι �
     simp only [hG, AddSubmonoidClass.coe_finsetSum, AddSubgroup.coe_zsmul]
   rw [← hGcoe] at h
   rw [← hGsum]
-  -- `E` is the divisor `(G - div z) / n`
-  let E : Divisor F W.FunctionField := Finsupp.mapRange (· / n) (Int.zero_ediv n)
-    (G - Divisor.principal W.isFunctionField z)
-  have hE : n • E = G - Divisor.principal W.isFunctionField z := by
-    ext Q
-    have hEQ : E.coeff Q = (G - Divisor.principal W.isFunctionField z).coeff Q / n := by
-      rw [WeilDivisor.coeff_eq_apply, Finsupp.mapRange_apply, ← WeilDivisor.coeff_eq_apply]
-    rw [WeilDivisor.coeff_zsmul, hEQ]
-    refine Int.mul_ediv_cancel' ?_
-    rw [WeilDivisor.coeff_sub, Divisor.coeff_principal, dvd_sub_comm]
-    exact h Q
+  -- `n` divides the content of `G - div z`, so `G - div z = n • E` for a divisor `E`
+  obtain ⟨E, hE⟩ : ∃ E : Divisor F W.FunctionField,
+      n • E = G - Divisor.principal W.isFunctionField z := by
+    obtain ⟨k, hk⟩ : n ∣ WeilDivisor.content
+        (G - Divisor.principal W.isFunctionField z : Divisor F W.FunctionField) :=
+      WeilDivisor.dvd_content_iff.2 fun Q ↦ by
+        rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_sub, Divisor.coeff_principal,
+          dvd_sub_comm]
+        exact h Q
+    exact ⟨k • WeilDivisor.primPart _, by rw [smul_smul, ← hk, WeilDivisor.content_smul_primPart]⟩
   have hdeg : n * Divisor.degree E = 0 := by
     rw [← smul_eq_mul, ← map_zsmul, hE, map_sub, AddMonoidHom.mem_ker.1 G.property,
       Divisor.degree_principal, sub_zero]
