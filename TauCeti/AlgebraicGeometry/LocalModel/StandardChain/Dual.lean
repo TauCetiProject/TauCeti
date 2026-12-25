@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Dual
-import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
@@ -91,23 +91,25 @@ section Pairing
 variable (R : Type u) [CommRing R] (h : ℕ)
 
 /-- The symmetric bilinear form `(x, y) ↦ ∑ k, x_k y_{h-1-k}` on `R^h`, whose Gram matrix is the
-antidiagonal permutation matrix. If `π` is a nonzerodivisor, it is the perfect pairing of the
-standard lattice `Λ_j` with its dual lattice `Λ_{-j}` for the form pairing `e_k` with `e_{h-1-k}`
-to `1`, in the standard basis of `Λ_j` and `π⁻¹` times the standard basis of `Λ_{h-j}`. -/
+antidiagonal permutation matrix `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`. If `π` is a
+nonzerodivisor, it is the perfect pairing of the standard lattice `Λ_j` with its dual lattice
+`Λ_{-j}` for the form pairing `e_k` with `e_{h-1-k}` to `1`, in the standard basis of `Λ_j` and
+`π⁻¹` times the standard basis of `Λ_{h-j}`. -/
 noncomputable def standardChainPairing : LinearMap.BilinForm R (Fin h → R) :=
-  toBilin' (Fin.revPerm.permMatrix R)
+  toBilin' (AntidiagonalSpecialOrthogonal.formMatrix R h)
 
 variable {R h}
 
 @[simp]
 theorem standardChainPairing_apply (x y : Fin h → R) :
     standardChainPairing R h x y = ∑ k, x k * y k.rev := by
-  simp [standardChainPairing, toBilin'_apply', permMatrix_mulVec, dotProduct]
+  rw [standardChainPairing, toBilin'_apply', AntidiagonalSpecialOrthogonal.formMatrix_mulVec]
+  rfl
 
 /-- The antidiagonal pairing is perfect, over every commutative ring. -/
 instance isPerfPair_standardChainPairing : (standardChainPairing R h).IsPerfPair := by
-  rw [standardChainPairing, isPerfPair_toBilin'_iff, isUnit_iff_isUnit_det, det_permutation]
-  exact (Units.isUnit _).map (Int.castRingHom R)
+  rw [standardChainPairing, isPerfPair_toBilin'_iff, isUnit_iff_isUnit_det]
+  exact AntidiagonalSpecialOrthogonal.isUnit_det_formMatrix
 
 end Pairing
 
