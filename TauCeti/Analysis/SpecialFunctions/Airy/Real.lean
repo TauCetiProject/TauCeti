@@ -68,9 +68,11 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
 The conjugation symmetry is adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Airy/Basic/Properties.lean`, and Airy's
 equation and the Wronskian on the real line from its file `DLMF/Airy/Basic/ModulusPhase.lean`
-(`Real.hasDerivAt_airyAiDeriv`, `Real.hasDerivAt_airyBiDeriv`, `wronskian_airyReal`). The
-positivity of `Bi` and `Bi′` and the limit of `Bi` are proved here from the series, rather than
-through the zero locations (`DLMF/Airy/Zeros/RealAndAi.lean`,
+(`Real.hasDerivAt_airyAiDeriv`, `Real.hasDerivAt_airyBiDeriv`, `wronskian_airyReal`). The proof
+that `Bi/Ai` increases, by the quotient rule and the Wronskian, follows
+`exists_negative_airyAi_eq_airyBi` in its file
+`DLMF/AsymptoticApproximations/ODE/AiryEnvelopeData.lean`. The positivity of `Bi` and `Bi′` and the limit
+of `Bi` are proved here from the series, rather than through the zero locations (`DLMF/Airy/Zeros/RealAndAi.lean`,
 `DLMF/Airy/RealOrderProperties.lean`) and convexity (`DLMF/Airy/Products.lean`) used in
 lean-DLMF.
 -/

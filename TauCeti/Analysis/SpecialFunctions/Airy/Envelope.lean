@@ -74,8 +74,7 @@ follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/AsymptoticApproximations/ODE/AiryEnvelopeData.lean` (`exists_negative_airyAi_eq_airyBi`,
 `transition_properties`, `weight_properties`, `modulus_properties`) and
 `DLMF/AsymptoticApproximations/ODE/AiryEnvelopes.lean` (`modulus_envelope`,
-`modulus_sq_of_gt`). The proofs that `θ` reaches the level `π/4` and that `Bi/Ai` increases
-are different from the ones there.
+`modulus_sq_of_gt`). The proof that `θ` reaches the level `π/4` is different from the one there.
 -/
 
 public section
