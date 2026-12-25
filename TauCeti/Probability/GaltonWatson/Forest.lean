@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.GaltonWatson.VertexCount
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.HittingTime
@@ -273,24 +272,14 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * ν.convolutionPower n {n - r} := by
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hstep : Measurable fun k : ℕ ↦ (k : ℤ) - 1 := measurable_of_countable _
-  have hhit := Probability.natCast_mul_measure_firstHit_eq (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
-    (hiid.comp hstep).iIndepFun (fun i ↦ (hiid.comp hstep).identDistrib i 0)
-    (ae_of_all _ fun x ↦ by omega) r n
-  have hsum := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
-  rw [Finset.card_range] at hsum
-  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
-  convert hhit using 3
-  · ext x
-    simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk, forestWalk_eq_sum,
-      Set.mem_ofPred_eq]
-    exact and_congr (forall₂_congr fun j _ ↦ by omega) (by omega)
-  · rw [← hsum.map_eq, map_apply_of_aemeasurable hsum.aemeasurable (measurableSet_singleton _)]
-    congr 1
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
-      Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
-      ← Nat.cast_sum]
-    omega
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hrn
+  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter, Nat.add_sub_cancel_left,
+    ← Probability.natCast_mul_measure_firstHit_eq_convolutionPower hiid.iIndepFun hiid.hasLaw]
+  congr 2
+  ext x
+  simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk, forestWalk_eq_sum,
+    Set.mem_ofPred_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    mul_one, ← Nat.cast_sum]
+  exact and_congr (forall₂_congr fun j _ ↦ by omega) (by omega)
 
 end MeasureTheory.Measure
