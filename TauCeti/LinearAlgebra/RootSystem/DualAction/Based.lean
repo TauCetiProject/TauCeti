@@ -17,7 +17,8 @@ bases recovers the dual Galois action and its representation on
 coweights. In particular the two weight representations preserve
 the evaluation pairing.
 
-See GaloisParametersForLAlgebraicRepresentations §§1.1 and 1.3.
+See K. Buzzard and T. Gee, *The conjectural connections between automorphic
+representations and Galois representations*, §2.1 (arXiv:1009.0785).
 -/
 
 public section
@@ -31,44 +32,45 @@ variable {ι R M N Γ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   (b : P.Base) [Monoid Γ] (a : Γ →* b.basedAut)
 
 /-- The action on the dual based root pairing. -/
-@[expose] def dualAction : Γ →* b.flip.basedAut :=
+def dualAction : Γ →* b.flip.basedAut :=
   b.basedAutFlip.toMonoidHom.comp a
+
+@[simp]
+theorem dualAction_apply (g : Γ) : b.dualAction a g = b.basedAutFlip (a g) :=
+  (rfl)
 
 /-- Forgetting the base gives the dual action on the underlying root pairing. -/
 theorem subtype_comp_dualAction :
     b.flip.basedAut.subtype.comp (b.dualAction a) =
       dualGaloisAction (b.basedAut.subtype.comp a) := by
   refine MonoidHom.ext fun g ↦ ?_
-  rw [dualGaloisAction_apply]
-  exact coe_basedAutFlip_apply (a g)
-
-/-- The weight representation of an action preserving the base. -/
-@[expose] def weightRepresentation : Representation R Γ M :=
-  (Representation.ofDistribMulAction R P.Aut M).comp (b.basedAut.subtype.comp a)
-
-/-- The weights of the dual action carry the usual coweight representation. -/
-theorem weightRepresentation_dualAction :
-    b.flip.weightRepresentation (b.dualAction a) =
-      P.dualGaloisRepresentation (b.basedAut.subtype.comp a) := by
-  refine MonoidHom.ext fun g ↦ LinearMap.ext fun y ↦ ?_
-  rw [dualGaloisRepresentation_apply, ← subtype_comp_dualAction]
-  rfl
-
-/-- Simultaneous transport of weights and coweights preserves the pairing. -/
-theorem toLinearMap_weightRepresentation_dualAction (g : Γ) (x : M) (y : N) :
-    P.toLinearMap (b.weightRepresentation a g x)
-      (b.flip.weightRepresentation (b.dualAction a) g y) = P.toLinearMap x y := by
-  rw [weightRepresentation_dualAction, dualGaloisRepresentation_apply, dualGaloisAction_apply]
-  exact Equiv.toLinearMap_weightEquiv_autFlip (a g).val x y
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, dualAction_apply,
+    coe_basedAutFlip_apply, dualGaloisAction_apply]
 
 /-- Dualization commutes with restriction or inflation of the acting monoid. -/
+@[simp]
 theorem dualAction_comp {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
-    b.dualAction (a.comp f) = (b.dualAction a).comp f := rfl
+    b.dualAction (a.comp f) = (b.dualAction a).comp f := (rfl)
 
 @[simp]
-theorem dualAction_one : b.dualAction (1 : Γ →* b.basedAut) = 1 := by
-  apply MonoidHom.ext
-  intro _
-  exact map_one b.basedAutFlip
+theorem dualAction_one : b.dualAction (1 : Γ →* b.basedAut) = 1 :=
+  MonoidHom.comp_one _
+
+/-- Dualizing twice recovers the original based action. -/
+@[simp]
+theorem dualAction_dualAction : b.flip.dualAction (b.dualAction a) = a := by
+  refine MonoidHom.ext fun g ↦ Subtype.ext ?_
+  have h := DFunLike.congr_fun (dualGaloisAction_dualGaloisAction (b.basedAut.subtype.comp a)) g
+  rw [← subtype_comp_dualAction, ← subtype_comp_dualAction] at h
+  exact h
+
+@[simp]
+theorem dualAction_eq_one_iff : b.dualAction a = 1 ↔ a = 1 := by
+  constructor
+  · intro h
+    exact (b.dualAction_dualAction a).symm.trans
+      ((congrArg b.flip.dualAction h).trans b.flip.dualAction_one)
+  · rintro rfl
+    exact dualAction_one b
 
 end RootPairing.Base

@@ -17,6 +17,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNatur
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The Kummer map `Kˣ → H¹(G_K, μₙ)` and the Kummer isomorphism
@@ -100,6 +102,8 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
 * `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
+* `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
+  `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
@@ -466,11 +470,7 @@ of Kummer coefficients. It carries the Kummer class of `a` at level `n` to the K
 `a` at level `m` (`TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`). -/
 def kummerCoeffPow {m : ℕ} (h : m ∣ n) :
     KummerCoeff K n →+[AbsoluteGaloisGroup K] KummerCoeff K m where
-  toFun x := Additive.ofMul ⟨(x.toMul : (SeparableClosure K)ˣ) ^ (n / m), by
-    rw [mem_rootsOfUnity, ← pow_mul, Nat.div_mul_cancel h]
-    exact (mem_rootsOfUnity _ _).1 x.toMul.property⟩
-  map_zero' := Additive.toMul.injective (Subtype.ext (by simp))
-  map_add' x y := Additive.toMul.injective (Subtype.ext (by simp [mul_pow]))
+  toAddMonoidHom := (rootsOfUnityPowOfDvd h).toAdditive
   map_smul' g x := Additive.toMul.injective (Subtype.ext (by simp [smul_pow']))
 
 /-- The power map `μₙ → μₘ` raises a root of unity to the power `n / m`. -/
@@ -478,7 +478,27 @@ def kummerCoeffPow {m : ℕ} (h : m ∣ n) :
 theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
     ((kummerCoeffPow K h x).toMul : (SeparableClosure K)ˣ) =
       (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
-  (rfl)
+  coe_rootsOfUnityPowOfDvd_apply h x.toMul
+
+/-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
+@[simp]
+theorem kummerCoeffPow_self [NeZero n] (x : KummerCoeff K n) :
+    kummerCoeffPow K dvd_rfl x = x :=
+  congrArg Additive.ofMul (DFunLike.congr_fun rootsOfUnityPowOfDvd_refl x.toMul)
+
+/-- The power maps compose: `μₙ → μₘ → μₗ` is the power map `μₙ → μₗ`. -/
+@[simp]
+theorem kummerCoeffPow_kummerCoeffPow {l m : ℕ} (hlm : l ∣ m) (hmn : m ∣ n)
+    (x : KummerCoeff K n) :
+    kummerCoeffPow K hlm (kummerCoeffPow K hmn x) = kummerCoeffPow K (hlm.trans hmn) x :=
+  congrArg Additive.ofMul (DFunLike.congr_fun (rootsOfUnityPowOfDvd_comp hlm hmn) x.toMul)
+
+/-- **The power map `μₙ → μₘ` is surjective** for `m ∣ n` and `n ≠ 0`; it is not necessary that `n`
+is invertible in `K`. -/
+theorem kummerCoeffPow_surjective [NeZero n] {m : ℕ} (h : m ∣ n) :
+    Function.Surjective (kummerCoeffPow K h) := fun x => by
+  obtain ⟨y, hy⟩ := rootsOfUnityPowOfDvd_surjective (SeparableClosure K) h x.toMul
+  exact ⟨Additive.ofMul y, congrArg Additive.ofMul hy⟩
 
 /-- **The power map `μₙ → μₘ` changes the level of Kummer classes**: for `m ∣ n`, it sends the
 Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer class of `a` in `H¹(G_K, μₘ)`. -/

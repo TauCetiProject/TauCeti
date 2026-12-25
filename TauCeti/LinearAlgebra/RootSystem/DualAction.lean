@@ -42,6 +42,9 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
 ## Main definitions
 
 * `RootPairing.dualGaloisAction`: the dual action `Γ →* P.flip.Aut` of an action `Γ →* P.Aut`.
+* `RootPairing.weightRepresentation`: the action on the weight space. Together with the
+  coweight action it preserves the pairing, by
+  `RootPairing.toLinearMap_weightRepresentation_dualGaloisRepresentation`.
 * `RootPairing.dualGaloisRepresentation`: the dual action as a representation of `Γ` on the coweight
   space.
 * `RootPairing.Base.basedAutFlip`: the isomorphism of the automorphism groups of a based root
@@ -159,30 +162,68 @@ theorem dualGaloisAction_dualGaloisAction :
     ← Equiv.flip_inv, inv_inv]
   exact Equiv.flip_flip _
 
-/-! ### The representation on the coweight space -/
+/-! ### The representations on the weight and coweight spaces -/
 
 section Representation
 
 variable (P)
 
+/-- The representation on weights attached to an action on a root pairing. -/
+noncomputable def weightRepresentation : Representation R Γ M :=
+  (Representation.ofDistribMulAction R P.Aut M).comp μ
+
+@[simp]
+theorem weightRepresentation_apply (σ : Γ) (x : M) :
+    P.weightRepresentation μ σ x = μ σ • x :=
+  (rfl)
+
+/-- The action on weights permutes the roots via the permutation on indices. -/
+theorem weightRepresentation_root (σ : Γ) (i : ι) :
+    P.weightRepresentation μ σ (P.root i) = P.root ((μ σ).indexEquiv i) := by
+  rw [weightRepresentation_apply, Equiv.root_indexEquiv_eq_smul]
+
+@[simp]
+theorem weightRepresentation_comp (f : Γ' →* Γ) :
+    P.weightRepresentation (μ.comp f) = (P.weightRepresentation μ).comp f :=
+  (rfl)
+
+instance isTrivial_weightRepresentation_one :
+    (P.weightRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun x ↦ by simp
+
 /-- **The representation on the coweight space** `N` attached to an action `μ` of `Γ` on a root
 pairing: `σ` acts by the inverse transpose of its action on weights. For a reductive group it is
 the Galois action on the cocharacter lattice of the based root datum. -/
 noncomputable def dualGaloisRepresentation : Representation R Γ N :=
-  (Representation.ofDistribMulAction R P.flip.Aut N).comp (dualGaloisAction μ)
+  P.flip.weightRepresentation (dualGaloisAction μ)
+
+/-- The weights of the dual root pairing are the coweights of the original pairing. -/
+theorem weightRepresentation_dualGaloisAction :
+    P.flip.weightRepresentation (dualGaloisAction μ) = P.dualGaloisRepresentation μ :=
+  (rfl)
 
 /-- The coweight representation acts through the dual action. -/
 @[simp]
 theorem dualGaloisRepresentation_apply (σ : Γ) (y : N) :
-    P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
-  (rfl)
+    P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y := by
+  rw [← weightRepresentation_dualGaloisAction, weightRepresentation_apply]
+
+/-- The pairing is invariant under simultaneous transport of weights and coweights. -/
+@[simp↓]
+theorem toLinearMap_weightRepresentation_dualGaloisRepresentation (σ : Γ) (x : M) (y : N) :
+    P.toLinearMap (P.weightRepresentation μ σ x) (P.dualGaloisRepresentation μ σ y) =
+      P.toLinearMap x y := by
+  rw [weightRepresentation_apply, dualGaloisRepresentation_apply, dualGaloisAction_apply,
+    ← Equiv.weightHom_apply_eq_smul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    Equiv.weightHom_apply, Equiv.toLinearMap_weightEquiv_autFlip]
 
 /-- The coweight representation permutes the coroots as the action permutes the roots. -/
 theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
     P.dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by
-  rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, ← Equiv.indexEquiv_autFlip]
-  -- The coroots of `P` are the roots of `P.flip` by definition.
-  exact (Equiv.root_indexEquiv_eq_smul (P := P.flip) i _).symm
+  -- The roots of the flipped pairing are the original coroots.
+  have h := P.flip.weightRepresentation_root (dualGaloisAction μ) σ i
+  rw [weightRepresentation_dualGaloisAction, dualGaloisAction_apply, Equiv.indexEquiv_autFlip] at h
+  exact h
 
 /-- The coweight representation preserves the set of coroots. -/
 theorem mapsTo_dualGaloisRepresentation_range_coroot (σ : Γ) :
