@@ -267,31 +267,21 @@ complex elliptic curves with a point of exact order `N`. -/
 noncomputable def gamma1QuotientEquivExactOrder :
     MulAction.orbitRel.Quotient (Gamma1 N) ℍ ≃
       MulAction.orbitRel.Quotient (VariableChange ℂ) (PointedWeierstrassCurve.exactOrder ℂ N) :=
-  Equiv.ofBijective
-    (Quotient.map (fun z ↦ ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩)
-      fun z z' h ↦ by
-        obtain ⟨γ, hγ⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-        obtain ⟨C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff.mpr
-          ⟨γ, γ.property, hγ⟩
-        exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨C, Subtype.ext hC⟩))
-    ⟨fun q q' ↦ Quotient.inductionOn₂ q q' fun z z' h ↦ by
-        obtain ⟨C, hC⟩ := MulAction.mem_orbit_iff.mp
-          (MulAction.orbitRel_apply.mp (Quotient.exact h))
-        obtain ⟨γ, hγ, hγz⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff.mp
-          ⟨C, congrArg Subtype.val hC⟩
-        exact Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr ⟨⟨γ, hγ⟩, hγz⟩)),
-      fun q ↦ Quotient.inductionOn q fun X ↦ by
-        obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq X.property
-        exact ⟨⟦z⟧, Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr
-            ⟨C⁻¹, Subtype.ext (by rw [SubMulAction.val_smul, ← hC, inv_smul_smul])⟩))⟩⟩
+  MulAction.orbitRelQuotientEquivOfIff
+    (fun z ↦ ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩)
+    (fun z z' ↦ by
+      simpa only [Subtype.ext_iff, SubMulAction.val_smul, Subtype.exists, Subgroup.mk_smul,
+        exists_prop] using
+          UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff (z := z) (z' := z'))
+    fun X ↦ by
+      obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq X.property
+      exact ⟨z, C, Subtype.ext hC⟩
 
 @[simp]
 theorem gamma1QuotientEquivExactOrder_mk (z : ℍ) :
     gamma1QuotientEquivExactOrder N ⟦z⟧ =
       ⟦⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩⟧ :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ z
 
 /-- **The moduli bijection commutes with the diamond operators**: for `γ ∈ Γ₀(N)` with
 lower-right entry `d`, the class of `γ z` corresponds to `(E_z, d • P_z)`. In terms of the

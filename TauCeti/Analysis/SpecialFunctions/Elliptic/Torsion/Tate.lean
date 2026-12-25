@@ -173,10 +173,7 @@ theorem weilPairing_complexTateTorsionFrame_intCast (a b c d : ℤ) :
       (τ.complexTateTorsionFrame hq N ![a, b])
       (τ.complexTateTorsionFrame hq N ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) ^ (a * d - b * c) := by
-  rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair, ← exp_intCast_mul]
-  push_cast
-  apply congrArg cexp
-  ring
+  rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair_eq_zpow]
 
 variable {N} in
 /-- Let `N = m * k` be positive. In `ℂˣ`, the Weil pairing of two integer rows in the

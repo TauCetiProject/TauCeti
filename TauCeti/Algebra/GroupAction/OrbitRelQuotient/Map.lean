@@ -13,10 +13,15 @@ public import TauCeti.GroupTheory.GroupAction.SubMulAction
 # Induced maps of orbit spaces
 
 Equivariant maps `φ : X →ₑ[σ] Y` and invariant subsets `S : SubMulAction H X` (together with their
-additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quotient`.
+additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quotient`. So does any
+map preserving the orbit relation; if it also reflects that relation and its image meets every
+orbit, the induced map is an equivalence.
 
 ## Main declarations
 
+* `TauCeti.MulAction.orbitRelQuotientEquivOfIff` and
+  `TauCeti.AddAction.orbitRelQuotientEquivOfIff`: a map preserving and reflecting the orbit
+  relations, whose image meets every orbit, induces an equivalence of orbit spaces.
 * `MulActionHom.orbitRelQuotientMap` and `AddActionHom.orbitRelQuotientMap`: an equivariant map
   induces a map of orbit spaces, functorially. An injection induces an injection when the
   acting-group map is surjective; its image consists of the orbits meeting the image upstairs.
@@ -39,6 +44,56 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
 -/
 
 public section
+
+namespace TauCeti
+
+variable {G X H Y : Type*} [Group G] [MulAction G X] [Group H] [MulAction H Y]
+
+/-- **A map inducing an equivalence of orbit spaces.** Let `f : X → Y` be a map such that `f x` and
+`f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and such that
+the image of `f` meets every `H`-orbit. Then `f` induces a bijection from the `G`-orbits onto the
+`H`-orbits. No map of acting groups is required. -/
+@[to_additive AddAction.orbitRelQuotientEquivOfIff
+  /-- **A map inducing an equivalence of additive orbit spaces.** Let `f : X → Y` be a map such that
+`f x` and `f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and
+such that the image of `f` meets every `H`-orbit. Then `f` induces a bijection from the `G`-orbits
+onto the `H`-orbits. No map of acting groups is required. -/]
+noncomputable def MulAction.orbitRelQuotientEquivOfIff (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) :
+    MulAction.orbitRel.Quotient G X ≃ MulAction.orbitRel.Quotient H Y :=
+  have hf' (x x' : X) : Quotient.mk (MulAction.orbitRel H Y) (f x) = Quotient.mk _ (f x') ↔
+      Quotient.mk (MulAction.orbitRel G X) x = Quotient.mk _ x' := by
+    simp only [MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, hf]
+  Equiv.ofBijective
+    (Quotient.map f fun x x' h ↦ Quotient.exact ((hf' x x').mpr (Quotient.sound h)))
+    ⟨Quotient.ind₂ fun x x' h ↦ (hf' x x').mp h, Quotient.ind fun y ↦
+      have ⟨x, hx⟩ := hs y
+      ⟨Quotient.mk _ x, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.mpr hx⟩⟩
+
+/-- `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `x` to the orbit of `f x`. -/
+@[to_additive (attr := simp) AddAction.orbitRelQuotientEquivOfIff_mk
+  /-- `AddAction.orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `x` to the orbit of
+`f x`. -/]
+theorem MulAction.orbitRelQuotientEquivOfIff_mk (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) (x : X) :
+    MulAction.orbitRelQuotientEquivOfIff f hf hs (Quotient.mk _ x) = Quotient.mk _ (f x) :=
+  (rfl)
+
+/-- The inverse of `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `f x` to the orbit of
+`x`. -/
+@[to_additive (attr := simp) AddAction.orbitRelQuotientEquivOfIff_symm_mk
+  /-- The inverse of `AddAction.orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `f x` to the
+orbit of `x`. -/]
+theorem MulAction.orbitRelQuotientEquivOfIff_symm_mk (f : X → Y)
+    (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
+    (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) (x : X) :
+    (MulAction.orbitRelQuotientEquivOfIff f hf hs).symm (Quotient.mk _ (f x)) =
+      Quotient.mk _ x := by
+  rw [Equiv.symm_apply_eq, MulAction.orbitRelQuotientEquivOfIff_mk]
+
+end TauCeti
 
 namespace MulActionHom
 

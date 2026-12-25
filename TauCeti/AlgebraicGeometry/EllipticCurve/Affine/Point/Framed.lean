@@ -22,8 +22,7 @@ Over a field in which `N` is invertible, a pair `(P, Q)` of `N`-torsion points o
 whose Weil pairing is a primitive `N`-th root of unity is a basis of `E[N]`, so it is a full
 level-`N` structure. The sub-action of the frames with prescribed Weil pairing is
 `TauCeti.FramedWeierstrassCurve.weilPairingEq`, in
-`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange`, where the invariance of the
-Weil pairing under changes of variables is available.
+`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Framed`.
 
 Forgetting one of the two points gives a pointed curve, and both forgetful maps commute with
 changes of variables (`TauCeti.FramedWeierstrassCurve.toPointedFst_smul` and
@@ -60,12 +59,28 @@ namespace FramedWeierstrassCurve
 variable {R : Type*} [CommRing R]
 
 /-- The pointed curve obtained from a framed curve by retaining its first point. -/
-@[expose] def toPointedFst (X : FramedWeierstrassCurve R) : PointedWeierstrassCurve R :=
+def toPointedFst (X : FramedWeierstrassCurve R) : PointedWeierstrassCurve R :=
   ⟨X.curve, X.fst⟩
 
 /-- The pointed curve obtained from a framed curve by retaining its second point. -/
-@[expose] def toPointedSnd (X : FramedWeierstrassCurve R) : PointedWeierstrassCurve R :=
+def toPointedSnd (X : FramedWeierstrassCurve R) : PointedWeierstrassCurve R :=
   ⟨X.curve, X.snd⟩
+
+/-- The defining equation of `TauCeti.FramedWeierstrassCurve.toPointedFst`. -/
+theorem toPointedFst_def (X : FramedWeierstrassCurve R) : X.toPointedFst = ⟨X.curve, X.fst⟩ :=
+  (rfl)
+
+/-- The defining equation of `TauCeti.FramedWeierstrassCurve.toPointedSnd`. -/
+theorem toPointedSnd_def (X : FramedWeierstrassCurve R) : X.toPointedSnd = ⟨X.curve, X.snd⟩ :=
+  (rfl)
+
+@[simp]
+theorem toPointedFst_curve (X : FramedWeierstrassCurve R) : X.toPointedFst.curve = X.curve :=
+  (rfl)
+
+@[simp]
+theorem toPointedSnd_curve (X : FramedWeierstrassCurve R) : X.toPointedSnd.curve = X.curve :=
+  (rfl)
 
 @[simp]
 theorem toPointedFst_mk (W : WeierstrassCurve R) (P Q : W.toAffine.Point) :

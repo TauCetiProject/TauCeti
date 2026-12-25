@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Framed
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -53,6 +53,8 @@ are compatible: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` corresponds to forgetti
 
 ## Main results
 
+* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`: rescaling a lattice by `c` carries the
+  frame of `(z, w)` to the frame of `(c z, c w)`.
 * `UpperHalfPlane.framedWeierstrassCurve_mem_weilPairingEq`: the frame `(z / N, 1 / N)` has Weil
   pairing `ζ_N`.
 * `UpperHalfPlane.smul_mk_weierstrassPoint_num_div_denom_div`: rescaling by `(c z + d)⁻¹` carries
@@ -71,7 +73,7 @@ are compatible: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` corresponds to forgetti
 
 * `TauCeti.FramedWeierstrassCurve.weilPairingEq`, the sub-action of frames with prescribed Weil
   pairing, and `TauCeti.FramedWeierstrassCurve.sndExactOrder`, retaining the second point, come
-  from `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange`.
+  from `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Framed`.
 * `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div` and `TauCeti.gamma1QuotientEquivExactOrder`
   come from `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli`.
 
@@ -87,6 +89,21 @@ public section
 
 open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti TauCeti.Isogeny
 open scoped Real MatrixGroups
+
+/-- **Rescaling lattices is an isomorphism of framed curves.** If `Λ' = c Λ`, the change of
+variables with `u = c` and `r = s = t = 0` carries `E_Λ` with the points of `z` and `w` to `E_{Λ'}`
+with the points of `c z` and `c w`. -/
+theorem PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint {L L' : PeriodPair} {c : ℂˣ}
+    (h : L'.lattice = (c • L).lattice) (z w : ℂ) :
+    (⟨c, 0, 0, 0⟩ : VariableChange ℂ) •
+        (⟨L.weierstrassCurve, L.weierstrassPoint z, L.weierstrassPoint w⟩ :
+          FramedWeierstrassCurve ℂ) =
+      ⟨L'.weierstrassCurve, L'.weierstrassPoint (c * z), L'.weierstrassPoint (c * w)⟩ :=
+  FramedWeierstrassCurve.ext_toPointed
+    (by simp only [FramedWeierstrassCurve.toPointedFst_smul,
+      FramedWeierstrassCurve.toPointedFst_mk, smul_mk_weierstrassPoint h])
+    (by simp only [FramedWeierstrassCurve.toPointedSnd_smul,
+      FramedWeierstrassCurve.toPointedSnd_mk, smul_mk_weierstrassPoint h])
 
 namespace UpperHalfPlane
 
@@ -154,16 +171,14 @@ theorem smul_mk_weierstrassPoint_num_div_denom_div (γ : SL(2, ℤ)) (z : ℍ) :
           z.periodPair.weierstrassPoint ((γ 0 0 * z + γ 0 1) / N),
           z.periodPair.weierstrassPoint (denom γ z / N)⟩ : FramedWeierstrassCurve ℂ) =
       (γ • z).framedWeierstrassCurve N := by
-  refine FramedWeierstrassCurve.ext_toPointed ?_ ?_
-  · rw [FramedWeierstrassCurve.toPointedFst_smul, FramedWeierstrassCurve.toPointedFst_mk,
-      PeriodPair.smul_mk_weierstrassPoint (lattice_periodPair_smul γ z), framedWeierstrassCurve_def,
-      FramedWeierstrassCurve.toPointedFst_mk, PointedWeierstrassCurve.mk_inj,
-      Units.val_inv_eq_inv_val, Units.val_mk0, coe_specialLinearGroup_apply]
-    congr 1
-    simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast, ModularGroup.denom_apply]
-    ring
-  · rw [FramedWeierstrassCurve.toPointedSnd_smul, FramedWeierstrassCurve.toPointedSnd_mk,
-      smul_mk_weierstrassPoint_denom_div, toPointedSnd_framedWeierstrassCurve]
+  rw [PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint (lattice_periodPair_smul γ z),
+    framedWeierstrassCurve_def, FramedWeierstrassCurve.mk_inj, Units.val_inv_eq_inv_val,
+    Units.val_mk0, inv_mul_eq_div, inv_mul_eq_div, div_div_cancel_left₀ (denom_ne_zero γ z),
+    one_div, coe_specialLinearGroup_apply]
+  refine ⟨?_, rfl⟩
+  congr 1
+  simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast, ModularGroup.denom_apply]
+  ring
 
 /-- For `γ ∈ Γ(N)`, the frame `(z / N, 1 / N)` is `((a z + b) / N, (c z + d) / N)` modulo
 `ℤ z + ℤ`. -/
@@ -204,38 +219,32 @@ theorem exists_eq_weierstrassPoint_of_weilPairing_eq [NeZero N] (τ : ℍ)
         τ.periodPair.weierstrassPoint ((γ 0 0 * τ + γ 0 1) / N) ∧
       (T : τ.periodPair.weierstrassCurve.toAffine.Point) =
         τ.periodPair.weierstrassPoint (denom γ τ / N) := by
-  -- Integer lifts `(a, b)` and `(c, d)` of the coordinates of the two points.
-  set x := τ.periodPair.torsionEquivCoordinates N S
-  set y := τ.periodPair.torsionEquivCoordinates N T
-  have hx : (τ.periodPair.torsionEquivCoordinates N).symm
-      ![((x 0).val : ℤ), ((x 1).val : ℤ)] = S := by
+  -- A point is given by any integer lifts of its coordinates.
+  have hlift {U : AddSubgroup.torsionBy τ.periodPair.weierstrassCurve.toAffine.Point (N : ℤ)}
+      {m n : ℤ} (hm : (m : ZMod N) = τ.periodPair.torsionEquivCoordinates N U 0)
+      (hn : (n : ZMod N) = τ.periodPair.torsionEquivCoordinates N U 1) :
+      (τ.periodPair.torsionEquivCoordinates N).symm ![m, n] = U := by
     rw [LinearEquiv.symm_apply_eq]
     ext i
-    fin_cases i <;> simp [x]
-  have hy : (τ.periodPair.torsionEquivCoordinates N).symm
-      ![((y 0).val : ℤ), ((y 1).val : ℤ)] = T := by
-    rw [LinearEquiv.symm_apply_eq]
-    ext i
-    fin_cases i <;> simp [y]
+    fin_cases i <;> simp [hm, hn]
+  obtain ⟨a, ha⟩ := ZMod.intCast_surjective (τ.periodPair.torsionEquivCoordinates N S 0)
+  obtain ⟨b, hb⟩ := ZMod.intCast_surjective (τ.periodPair.torsionEquivCoordinates N S 1)
+  obtain ⟨c, hc⟩ := ZMod.intCast_surjective (τ.periodPair.torsionEquivCoordinates N T 0)
+  obtain ⟨d, hd⟩ := ZMod.intCast_surjective (τ.periodPair.torsionEquivCoordinates N T 1)
   -- The Weil pairing gives `a d - b c ≡ 1 mod N`, so the matrix lifts to `γ ∈ SL(2, ℤ)`.
-  have hdet := (τ.weilPairing_periodPair_eq_exp_iff N (x 0).val (x 1).val (y 0).val
-    (y 1).val).mp (by rwa [hx, hy])
-  let M : SL(2, ZMod N) := ⟨!![x 0, x 1; y 0, y 1], by
-    rw [Matrix.det_fin_two_of]
-    simpa using hdet⟩
-  obtain ⟨γ, hγ⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N) M
-  have hγ' (i j : Fin 2) : ((γ i j : ℤ) : ZMod N) = M i j := by
-    rw [← hγ]
-    rfl
+  have hdet := (τ.weilPairing_periodPair_eq_exp_iff N a b c d).mp
+    (by rwa [hlift ha hb, hlift hc hd])
+  obtain ⟨γ, hγ⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N)
+    ⟨!![(a : ZMod N), b; c, d], by simpa [Matrix.det_fin_two_of] using hdet⟩
+  have hγ' (i j : Fin 2) : ((γ i j : ℤ) : ZMod N) = !![(a : ZMod N), b; c, d] i j := by
+    simpa only [Matrix.SpecialLinearGroup.map_apply_coe, RingHom.mapMatrix_apply,
+      Matrix.map_apply, eq_intCast] using congrArg (fun g ↦ g.val i j) hγ
   refine ⟨γ, ?_, ?_⟩
-  · rw [← hx, PeriodPair.coe_torsionEquivCoordinates_symm_intCast]
-    simpa using τ.periodPair.weierstrassPoint_div_eq_of_intCast_eq N
-      (m := (x 0).val) (n := (x 1).val) (m' := γ 0 0) (n' := γ 0 1)
-      (by simpa [M] using (hγ' 0 0).symm) (by simpa [M] using (hγ' 0 1).symm)
-  · rw [← hy, PeriodPair.coe_torsionEquivCoordinates_symm_intCast, ModularGroup.denom_apply]
-    simpa using τ.periodPair.weierstrassPoint_div_eq_of_intCast_eq N
-      (m := (y 0).val) (n := (y 1).val) (m' := γ 1 0) (n' := γ 1 1)
-      (by simpa [M] using (hγ' 1 0).symm) (by simpa [M] using (hγ' 1 1).symm)
+  · rw [← hlift ((hγ' 0 0).trans ha) ((hγ' 0 1).trans hb),
+      PeriodPair.coe_torsionEquivCoordinates_symm_intCast, periodPair_ω₁, periodPair_ω₂, mul_one]
+  · rw [← hlift ((hγ' 1 0).trans hc) ((hγ' 1 1).trans hd),
+      PeriodPair.coe_torsionEquivCoordinates_symm_intCast, periodPair_ω₁, periodPair_ω₂, mul_one,
+      ModularGroup.denom_apply]
 
 /-- **Every complex elliptic curve with a pair of `N`-torsion points of Weil pairing `ζ_N` is some
 `(E_z, z / N, 1 / N)`**: it is isomorphic, by a change of variables, to `E_z` with the frame given
@@ -273,17 +282,11 @@ theorem exists_smul_framedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
       simpa only [FramedWeierstrassCurve.smul_curve, framedWeierstrassCurve_curve] using
         congrArg FramedWeierstrassCurve.curve hC
     have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
-    rw [PeriodPair.variableChange_eq_mk_of_smul_eq hcurve] at hC
-    have h₁ := congrArg FramedWeierstrassCurve.toPointedFst hC
-    have h₂ := congrArg FramedWeierstrassCurve.toPointedSnd hC
-    rw [FramedWeierstrassCurve.toPointedFst_smul, framedWeierstrassCurve_def,
-      framedWeierstrassCurve_def, FramedWeierstrassCurve.toPointedFst_mk,
-      FramedWeierstrassCurve.toPointedFst_mk, PeriodPair.smul_mk_weierstrassPoint hlat,
-      PointedWeierstrassCurve.mk_inj, PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at h₁
-    rw [FramedWeierstrassCurve.toPointedSnd_smul, framedWeierstrassCurve_def,
-      framedWeierstrassCurve_def, FramedWeierstrassCurve.toPointedSnd_mk,
-      FramedWeierstrassCurve.toPointedSnd_mk, PeriodPair.smul_mk_weierstrassPoint hlat,
-      PointedWeierstrassCurve.mk_inj, PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at h₂
+    rw [PeriodPair.variableChange_eq_mk_of_smul_eq hcurve, framedWeierstrassCurve_def,
+      framedWeierstrassCurve_def, PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint hlat,
+      FramedWeierstrassCurve.mk_inj, PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff,
+      PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at hC
+    obtain ⟨h₁, h₂⟩ := hC
     obtain ⟨σ, hσ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
     -- `u z = a z' + b`, since `z = σ z'` and `u = c z' + d`.
     have hnum : (C.u : ℂ) * z = σ 0 0 * z' + σ 0 1 := by
@@ -324,32 +327,21 @@ noncomputable def gammaQuotientEquivWeilPairingEq :
     MulAction.orbitRel.Quotient (Gamma N) ℍ ≃
       MulAction.orbitRel.Quotient (VariableChange ℂ)
         (FramedWeierstrassCurve.weilPairingEq ℂ N (NeZero.ne _) (cexp (2 * π * I / N))) :=
-  Equiv.ofBijective
-    (Quotient.map
-      (fun z ↦ ⟨z.framedWeierstrassCurve N, z.framedWeierstrassCurve_mem_weilPairingEq N⟩)
-      fun z z' h ↦ by
-        obtain ⟨γ, hγ⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-        obtain ⟨C, hC⟩ := UpperHalfPlane.exists_smul_framedWeierstrassCurve_eq_iff.mpr
-          ⟨γ, γ.property, hγ⟩
-        exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨C, Subtype.ext hC⟩))
-    ⟨fun q q' ↦ Quotient.inductionOn₂ q q' fun z z' h ↦ by
-        obtain ⟨C, hC⟩ := MulAction.mem_orbit_iff.mp
-          (MulAction.orbitRel_apply.mp (Quotient.exact h))
-        obtain ⟨γ, hγ, hγz⟩ := UpperHalfPlane.exists_smul_framedWeierstrassCurve_eq_iff.mp
-          ⟨C, congrArg Subtype.val hC⟩
-        exact Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr ⟨⟨γ, hγ⟩, hγz⟩)),
-      fun q ↦ Quotient.inductionOn q fun X ↦ by
-        obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_framedWeierstrassCurve_eq X.property
-        exact ⟨⟦z⟧, Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr
-            ⟨C⁻¹, Subtype.ext (by rw [SubMulAction.val_smul, ← hC, inv_smul_smul])⟩))⟩⟩
+  MulAction.orbitRelQuotientEquivOfIff
+    (fun z ↦ ⟨z.framedWeierstrassCurve N, z.framedWeierstrassCurve_mem_weilPairingEq N⟩)
+    (fun z z' ↦ by
+      simpa only [Subtype.ext_iff, SubMulAction.val_smul, Subtype.exists, Subgroup.mk_smul,
+        exists_prop] using
+          UpperHalfPlane.exists_smul_framedWeierstrassCurve_eq_iff (z := z) (z' := z'))
+    fun X ↦ by
+      obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_framedWeierstrassCurve_eq X.property
+      exact ⟨z, C, Subtype.ext hC⟩
 
 @[simp]
 theorem gammaQuotientEquivWeilPairingEq_mk (z : ℍ) :
     gammaQuotientEquivWeilPairingEq N ⟦z⟧ =
       ⟦⟨z.framedWeierstrassCurve N, z.framedWeierstrassCurve_mem_weilPairingEq N⟩⟧ :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ z
 
 /-- **Retaining the second point**: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` induced by `Γ(N) ≤ Γ₁(N)`
 corresponds to forgetting the first point of the frame, `(E, P, Q) ↦ (E, Q)`. On representatives,

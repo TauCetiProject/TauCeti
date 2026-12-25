@@ -206,6 +206,18 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
       cexp (2 * π * I * (a * d - b * c) / N) :=
   τ.periodPair.weilPairing_coordinates_of_im_neg N τ.periodPair_im_div_neg a b c d
 
+/-- In the ordered basis `(τ, 1)`, the pairing of the division points of `m = aτ + b` and
+`l = cτ + d` is the power of `ζ_N = exp(2π i / N)` with exponent the determinant `ad - bc`. -/
+theorem weilPairing_periodPair_eq_zpow (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ^ (a * d - b * c) := by
+  rw [weilPairing_periodPair, ← exp_intCast_mul]
+  congr 1
+  push_cast
+  ring
+
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]
 theorem weilPairing_periodPair_standard :
@@ -223,18 +235,11 @@ theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
-  have hζ := isPrimitiveRoot_exp N (NeZero.ne N)
-  have h : cexp (2 * π * I * (a * d - b * c) / N) = cexp (2 * π * I / N) ^ (a * d - b * c) := by
-    rw [← exp_intCast_mul]
-    push_cast
-    ring_nf
-  have h₁ : cexp (2 * π * I / N) ^ (a * d - b * c) / cexp (2 * π * I / N) =
-      cexp (2 * π * I / N) ^ (a * d - b * c - 1) := by
-    rw [zpow_sub₀ (exp_ne_zero _) (a * d - b * c) 1, zpow_one]
-  rw [weilPairing_periodPair, h, ← div_eq_one_iff_eq (exp_ne_zero _), h₁, hζ.zpow_eq_one_iff_dvd,
+  rw [weilPairing_periodPair_eq_zpow, ← div_eq_one_iff_eq (exp_ne_zero _), div_eq_mul_inv,
+    ← zpow_sub_one₀ (exp_ne_zero _), (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_one_iff_dvd,
     ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one, sub_eq_zero]
 
-
+/-- Reversing the lattice frame inverts the distinguished root of unity. -/
 @[simp]
 theorem weilPairing_periodPair_standard_swap :
     (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
