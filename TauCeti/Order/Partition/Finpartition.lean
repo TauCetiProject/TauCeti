@@ -53,11 +53,11 @@ the order hierarchy:
   `Finpartition.map_val_eq_sum_parts`), counting parts of equal size
   (`Finpartition.card_parts_eq_card_div`), the part through a point as an element of the parts
   (`Finpartition.partOf`), and `Finpartition.part` lemmas (monotonicity,
-  extensionality, interaction with `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality bounds
-  (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has only
-  the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective
-  maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for
-  even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
+  extensionality, interaction with `copy`, `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality
+  bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has
+  only the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`),
+  injective maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces
+  for even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
 * **Partial and linear orders:** in a partial order, describing a part via restriction below its
   greatest element when the required extrema exist (using its least element as the base point in
   the insertion formula); in a linear order, counting parts by their least or greatest elements.
@@ -102,6 +102,14 @@ theorem parts_top [Decidable (a = ⊥)] (ha : a ≠ ⊥) : (⊤ : Finpartition a
 /-- A finite partition of `a` that has `a` itself as a part is the partition into one part. -/
 theorem eq_top_of_mem_parts [Decidable (a = ⊥)] (h : a ∈ P.parts) : P = ⊤ :=
   top_le_iff.1 (le_def.2 fun _ hb => ⟨a, h, (Finset.mem_singleton.1 (parts_top_subset a hb)).le⟩)
+
+/-- Copying the coarsest partition along an equality gives the coarsest partition. -/
+@[simp]
+theorem copy_top {b : α} [da : Decidable (a = ⊥)] [db : Decidable (b = ⊥)] (h : a = b) :
+    (⊤ : Finpartition a).copy h = ⊤ := by
+  subst h
+  obtain rfl := Subsingleton.elim da db
+  exact Finpartition.ext (copy_parts _ rfl)
 
 /-- A finite partition of a non-bottom element `a` has exactly one part if and only if it is the
 coarsest partition. -/
@@ -721,6 +729,13 @@ theorem mem_iff_mem_of_part_eq_part {X : Finset α} (hX : ∀ C ∈ P.parts, C �
   · exact iff_of_true (hs ha') (hs hb)
   · exact iff_of_false (disjoint_left.1 hd ha') (disjoint_left.1 hd hb)
 
+/-- Copying a partition along an equality of finsets does not change the part through a point. -/
+@[simp]
+theorem part_copy {t : Finset α} (P : Finpartition s) (h : s = t) (a : α) :
+    (P.copy h).part a = P.part a := by
+  subst h
+  exact congrArg (part · a) (Finpartition.ext (copy_parts P rfl))
+
 /-- In the partition of `s` into one part, the part through each point of `s` is `s`. -/
 @[simp]
 theorem part_top {a : α} (ha : a ∈ s) : (⊤ : Finpartition s).part a = s :=
@@ -1233,10 +1248,8 @@ theorem part_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ 
     (g : α ≃ β) (x : α) :
     ((P.copy (image_univ_equiv g).symm).comap g).part x =
       (P.part (g x)).map g.symm.toEmbedding := by
-  have hcopy : (P.copy (image_univ_equiv g).symm).part (g x) = P.part (g x) :=
-    part_eq_of_mem _ (by simp) (P.mem_part (mem_univ (g x)))
   ext y
-  rw [part_comap (mem_univ _), mem_filter, hcopy, mem_map_equiv]
+  rw [part_comap (mem_univ _), mem_filter, part_copy, mem_map_equiv]
   simp
 
 /-- Pulling back along `f` reflects and preserves refinement. -/
