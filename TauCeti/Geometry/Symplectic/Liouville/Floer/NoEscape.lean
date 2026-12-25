@@ -402,8 +402,8 @@ theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
   · simpa [hc] using hper w.re w.im
   · have hd : HasDerivAt (fun s ↦ a (s, w.im)) (fderiv ℝ (a ∘ c) w 1) w.re := by
       rw [hc, ContinuousLinearEquiv.coe_coe, fderiv_comp_equivRealProdCLM_one a w,
-        stdComplexLineReal_eq]
-      exact (ha (Complex.equivRealProdCLM w)).hasFDerivAt.comp_hasDerivAt w.re
+        stdComplexLineReal_eq, Complex.equivRealProdCLM_apply]
+      exact (ha (w.re, w.im)).hasFDerivAt.comp_hasDerivAt w.re
         ((hasDerivAt_id w.re).prodMk (hasDerivAt_const w.re w.im))
     exact hd.deriv ▸ (has w.im).deriv_nonneg
   · simpa only [Function.comp_apply, hcz] using hup t ht
