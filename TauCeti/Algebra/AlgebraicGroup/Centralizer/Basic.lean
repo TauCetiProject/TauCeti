@@ -40,6 +40,12 @@ exactly when it commutes with every point of `L` after every extension of `A`.
   out by the centralizer ideal.
 * `BialgHom.centralizerHopfIdeal_comp_le`: the centralizer of a composite `L' → L → G` contains the
   centralizer of `L`.
+* `BialgHom.centralizerHopfIdeal_comp_eq_of_leftInverse`: the two centralizers agree if the
+  coordinate map `ψ` of `L' → L` has a left inverse.
+* `BialgHom.centralizerHopfIdeal_le_kerOfSurjective`: a commutative closed subgroup `L` lies in its
+  own centralizer.
+* `BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective`: a commutative closed subgroup `L` lies in
+  the centralizer of each composite `L' → L → G`.
 * `BialgHom.centralizerHopfIdeal_comp_le_ker`: a homomorphism `G → G'` sends the centralizer of `L`
   in `G` into its centralizer in `G'`.
 * `BialgHom.centralizerHopfIdeal_comp_le_ker_iff`: for a closed immersion `G → G'`, the centralizer
@@ -324,6 +330,16 @@ theorem centralizerHopfIdeal_comp_le {C' : Type y} [CommRing C'] [Bialgebra R C'
     exact commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hg φ _
   rwa [hker, HopfIdeal.toIdeal_le_toIdeal] at hg'
 
+/-- If the coordinate map `ψ` of `L' → L` has a left inverse `θ`, then `L' → L → G` and `L → G` have
+the same centralizer. -/
+theorem centralizerHopfIdeal_comp_eq_of_leftInverse {C' : Type y} [CommRing C'] [Bialgebra R C']
+    [Module.Projective R C'] (ψ : C →ₐc[R] C') (θ : C' →ₐc[R] C)
+    (hθ : θ.comp ψ = BialgHom.id R C) :
+    centralizerHopfIdeal (ψ.comp π) = centralizerHopfIdeal π := by
+  refine le_antisymm (centralizerHopfIdeal_comp_le π ψ) ?_
+  have h := centralizerHopfIdeal_comp_le (ψ.comp π) θ
+  rwa [← BialgHom.comp_assoc, hθ, BialgHom.id_comp] at h
+
 section Ambient
 
 variable {K : Type y} [CommRing K] [HopfAlgebra R K]
@@ -430,6 +446,35 @@ theorem centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
   have hconj := HopfAlgebra.comp_pointConjugationAlgHom g (toConv π.toAlgHom)
   rw [ofConv_toConv] at hconj
   rw [hleft, hright, ← toConv_injective.eq_iff, hconj, commute_iff_eq, ← mul_inv_eq_iff_eq_mul]
+
+section Commutative
+
+variable {C : Type w} [CommRing C] [HopfAlgebra R C] [Coalgebra.IsCocomm R C]
+  [Module.Projective R C] (π : H →ₐc[R] C) (hπ : Function.Surjective π)
+
+/-- **A commutative closed subgroup lies in its own centralizer.** Commutativity of `L` is
+cocommutativity of its coordinate algebra. -/
+theorem centralizerHopfIdeal_le_kerOfSurjective :
+    centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
+  intro x hx
+  have hle : (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* C) := by
+    rw [centralizerHopfIdeal_le_ker_iff]
+    intro B _ _ φ t
+    have hφ : AlgHom.mapValue φ (toConv π.toAlgHom) = BialgHom.mapDomain π (toConv φ) := by
+      rw [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv]
+    rw [hφ]
+    exact (Commute.all (toConv φ) t).map (BialgHom.mapDomain π)
+  rw [HopfIdeal.mem_kerOfSurjective]
+  exact RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
+
+/-- **A commutative closed subgroup `L` lies in the centralizer of each composite `L' → L → G`.** -/
+theorem centralizerHopfIdeal_comp_le_kerOfSurjective {C' : Type y} [CommRing C'] [Bialgebra R C']
+    [Module.Projective R C'] (ψ : C →ₐc[R] C') :
+    centralizerHopfIdeal (ψ.comp π) ≤ HopfIdeal.kerOfSurjective π hπ :=
+  (centralizerHopfIdeal_comp_le π ψ).trans (centralizerHopfIdeal_le_kerOfSurjective π hπ)
+
+end Commutative
 
 end BialgHom
 

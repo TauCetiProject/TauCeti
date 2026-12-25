@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Centralizer.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Centralizer
+import TauCeti.LinearAlgebra.Dual.Transpose
 import TauCeti.RingTheory.Smooth.QuotientLift
 
 /-!
@@ -150,10 +151,34 @@ private theorem commute_mapValue_mk_mapDomain {R B D : Type*} {H : Type w} {C : 
   have hc := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π
     (g := toConv ((Ideal.Quotient.mkₐ R I).comp g)) hg
     (Ideal.quotientMapₐ J i hIJ) (AlgHom.mapValue (Ideal.Quotient.mkₐ R J) t)
-  rw [mapDomain_mapValue_apply] at hc
-  convert hc using 1
-  simp only [AlgHom.mapValue_apply]
-  exact congrArg toConv (AlgHom.ext fun a ↦ by simp)
+  have hi : (Ideal.quotientMapₐ J i hIJ).comp (Ideal.Quotient.mkₐ R I) =
+      (Ideal.Quotient.mkₐ R J).comp i :=
+    Ideal.quotient_map_comp_mkₐ J i hIJ
+  rw [mapDomain_mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc, hi,
+    AlgHom.comp_assoc] at hc
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv] using hc
+
+/-- If `p : Lie(G') → Lie(G)` is equivariant for the coactions of `L`, then its scalar extension
+intertwines the adjoint actions of each point of `L`. -/
+private theorem baseChange_endOfPoint_mapDomain {R B : Type*} {H' : Type v} {H : Type w}
+    {C : Type x} [CommRing R] [CommRing H'] [HopfAlgebra R H'] [CommRing H] [HopfAlgebra R H]
+    [CommRing C] [Bialgebra R C] [CommRing B] [Algebra R B]
+    [Module.Finite R (CotangentSpace R H')] [Module.Projective R (CotangentSpace R H')]
+    [Module.Finite R (CotangentSpace R H)] [Module.Projective R (CotangentSpace R H)]
+    (φ : H' →ₐc[R] H) (π : H →ₐc[R] C)
+    (p : Module.Dual R (CotangentSpace R H') →ₗ[R] Module.Dual R (CotangentSpace R H))
+    (hpπ : ∀ ξ, TensorProduct.map p (π.comp φ).toAlgHom.toLinearMap (Comodule.coact ξ) =
+      π.toAlgHom.toLinearMap.lTensor _ (Comodule.coact (p ξ))) (t : WithConv (C →ₐ[R] B))
+    (z : B ⊗[R] Module.Dual R (CotangentSpace R H')) :
+    p.baseChange B (Comodule.endOfPoint (Module.Dual R (CotangentSpace R H'))
+      (mapDomain φ (mapDomain π t)).ofConv z) =
+        Comodule.endOfPoint (Module.Dual R (CotangentSpace R H)) (mapDomain π t).ofConv
+          (p.baseChange B z) := by
+  have h := LinearMap.congr_fun
+    (p.baseChange_comp_endOfPoint_comp_of_coact (π.comp φ).toAlgHom π.toAlgHom hpπ t.ofConv) z
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, comp_toAlgHom, ← AlgHom.comp_assoc] at h
+  rw [mapDomain_apply, mapDomain_apply, ofConv_toConv, ofConv_toConv]
+  exact h
 
 section Retraction
 
@@ -178,7 +203,8 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
     (hpπ : ∀ ξ, TensorProduct.map p (π.comp φ).toAlgHom.toLinearMap (Comodule.coact ξ) =
       π.toAlgHom.toLinearMap.lTensor _ (Comodule.coact (p ξ))) :
     Algebra.FormallySmooth R (H ⧸ (centralizerHopfIdeal π).toIdeal) := by
-  obtain ⟨s, rfl, hs⟩ := exists_dualMap_eq_of_comp_dualCotangentMap_eq_id φ p hp
+  obtain ⟨s, rfl, hs⟩ := (cotangentSpaceMap φ).exists_dualMap_eq_of_comp_dualMap_eq_id p
+    (dualCotangentMap_eq_dualMap φ ▸ hp)
   refine .quotient_of_forall_exists_le_ker_comp_eq fun B _ _ I hI g₀ hg₀ ↦ ?_
   have hI' : I * I ≤ ⊥ := by rw [← pow_two, hI]
   -- Lift the point `g₀` of the centralizer to a point `g` of `G` and to a point `h` of the
@@ -197,12 +223,7 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
     rw [← Ideal.map_mul]
     exact (Ideal.map_mono hI').trans_eq Ideal.map_bot
   obtain ⟨x, hx, hxg⟩ := exists_mem_congruenceSubgroup_commute_mul s hI' hJ i Ideal.le_comap_map φ
-    hs (mapDomain π t) (fun z ↦ by
-      -- `s.dualMap` is equivariant for `L`, so it intertwines the actions of the points of `L`.
-      simpa only [mapDomain_apply, ofConv_toConv, AlgHom.comp_assoc, comp_toAlgHom,
-        LinearMap.comp_apply] using LinearMap.congr_fun
-          (s.dualMap.baseChange_comp_endOfPoint_comp_of_coact (π.comp φ).toAlgHom
-            π.toAlgHom hpπ t.ofConv) z) (toConv g) (toConv h)
+    hs (mapDomain π t) (baseChange_endOfPoint_mapDomain φ π s.dualMap hpπ t) (toConv g) (toConv h)
     (by rw [← mapDomain_mapValue_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply,
           ofConv_toConv, ofConv_toConv, hh, toConv_ofConv])
     (by simpa only [mapDomain_comp, MonoidHom.comp_apply] using

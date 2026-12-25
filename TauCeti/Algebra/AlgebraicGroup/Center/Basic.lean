@@ -5,9 +5,8 @@ Authors: Codex
 -/
 module
 
-import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 
 /-!
@@ -19,11 +18,11 @@ The center is the centralizer of the identity homomorphism of the group, so its 
 case `π = BialgHom.id k H` of `BialgHom.centralizerHopfIdeal`. A point kills this ideal exactly when
 it commutes universally with every point of the group. Its quotient therefore represents the center.
 
-Projectivity is the hypothesis under which these equations cut out the center. It holds over a
-field, for the coordinate algebras `k[M]` of diagonalizable groups, and for every base change of a
-group whose coordinate algebra is free over `ℤ`. The public universal property characterizes the
-resulting Hopf ideal as the smallest central Hopf ideal, so the represented closed subgroup is
-canonical; its compatibility with base change is in
+Projectivity of `H` is the hypothesis of `BialgHom.centralizerHopfIdeal` under which this ideal cuts
+out the center. It holds over a field, for the coordinate algebras `k[M]` of diagonalizable groups,
+and for every base change of a group whose coordinate algebra is free over `ℤ`. The public universal
+property characterizes the resulting Hopf ideal as the smallest central Hopf ideal, so the
+represented closed subgroup is canonical; its compatibility with base change is in
 `TauCeti.Algebra.AlgebraicGroup.Center.BaseChange`.
 
 ## Main declarations
@@ -33,6 +32,8 @@ canonical; its compatibility with base change is in
 * `TauCeti.CommHopfAlgCat.centerGroupScheme`: the center as a closed affine group scheme.
 * `TauCeti.CommHopfAlgCat.mem_centerPointsSubgroup_iff`: its points are exactly the universally
   central points.
+* `TauCeti.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal`: the center is the
+  centralizer of the identity homomorphism.
 * `TauCeti.CommHopfAlgCat.mem_centerDefiningIdeal_iff`: the center ideal consists of the elements
   at which every universally central algebra-valued point vanishes.
 * `TauCeti.CommHopfAlgCat.centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one`:
@@ -72,6 +73,13 @@ noncomputable def centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.
     HopfIdeal k H :=
   BialgHom.centralizerHopfIdeal (BialgHom.id k H)
 
+/-- The center is the centralizer of the identity homomorphism, so the results on centralizers apply
+to it. -/
+theorem centerDefiningIdeal_eq_centralizerHopfIdeal (H : _root_.CommHopfAlgCat.{v} k)
+    [Module.Projective k H] :
+    centerDefiningIdeal H = BialgHom.centralizerHopfIdeal (BialgHom.id k H) :=
+  (rfl)
+
 /-- The coordinate Hopf algebra of the center of an affine group. -/
 noncomputable abbrev centerCoordinateHopfAlgebra (H : _root_.CommHopfAlgCat.{v} k)
     [Module.Projective k H] : _root_.CommHopfAlgCat.{v} k :=
@@ -87,7 +95,8 @@ noncomputable abbrev centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k) [Mod
 theorem mem_centerPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
     (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
     g ∈ centerPointsSubgroup H A ↔ HopfAlgebra.IsCentralPoint g := by
-  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe, centerDefiningIdeal,
+  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+    centerDefiningIdeal_eq_centralizerHopfIdeal,
     BialgHom.centralizerHopfIdeal_le_ker_iff_commute_of_injective _ g (AlgHom.id k _)
       Function.injective_id, HopfAlgebra.isCentralPoint_iff_commute_includeRight]
   simp only [AlgHom.id_comp, BialgHom.mapDomain_id, MonoidHom.id_apply]

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.Ideal.Cotangent.Basic
-import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
 # The cotangent space at the identity
@@ -50,9 +49,6 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `BialgEquiv.cotangentSpaceEquiv`: the linear equivalence of cotangent spaces induced by an
   isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
   `BialgEquiv.cotangentSpaceEquiv_trans`).
-* `BialgHom.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id`: a retraction of the differential of
-  `φ : A →ₐc[R] A'` is the transpose of a section of the cotangent map, if the cotangent space of
-  `A` is reflexive, for example finite projective, and that of `A'` is projective.
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It is the transpose of the cotangent map
   (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
@@ -593,20 +589,6 @@ lemma dualCotangentMap_apply_cotangentMap (φ : A →ₐc[R] A')
     dualCotangentMap φ y (Bialgebra.cotangentMap R A a) =
       y (Bialgebra.cotangentMap R A' (φ a)) := by
   rw [dualCotangentMap, LinearMap.dualMap_apply, Bialgebra.cotangentSpaceMap_cotangentMap]
-
-/-- Let the cotangent space of `A` be reflexive, for example finite projective, and let that of `A'`
-be projective. Then a retraction `p` of the differential of `φ : A →ₐc[R] A'` is the transpose of a
-section `s` of the cotangent map of `φ`. -/
-theorem _root_.BialgHom.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id
-    [Module.IsReflexive R (Bialgebra.CotangentSpace R A)]
-    [Module.Projective R (Bialgebra.CotangentSpace R A')] (φ : A →ₐc[R] A')
-    (p : Module.Dual R (Bialgebra.CotangentSpace R A) →ₗ[R]
-      Module.Dual R (Bialgebra.CotangentSpace R A'))
-    (hp : p ∘ₗ dualCotangentMap φ = LinearMap.id) :
-    ∃ s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A,
-      s.dualMap = p ∧ Bialgebra.cotangentSpaceMap φ ∘ₗ s = LinearMap.id := by
-  rw [dualCotangentMap_eq_dualMap] at hp
-  exact (Bialgebra.cotangentSpaceMap φ).exists_dualMap_eq_of_comp_dualMap_eq_id p hp
 
 /-- Under cotangent duality, precomposition with the cotangent map of `φ` is precomposition of
 derivations along `φ`. -/

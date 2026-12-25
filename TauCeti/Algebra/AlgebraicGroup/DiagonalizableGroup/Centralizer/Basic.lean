@@ -30,11 +30,13 @@ spectrum, the rational points of the centralizer are exactly the normalizing poi
 trivially on the character group `X`, that is, the kernel of
 `BialgHom.normalizerCharacterHom`.
 
-Since `D(X)` is commutative, it lies in its own centralizer.
+Since `D(X)` is commutative, it lies in its own centralizer
+(`BialgHom.centralizerHopfIdeal_le_kerOfSurjective`).
 
 A homomorphism `D(Y) → D(X)` with coordinate map `ψ : R[X] → R[Y]` makes `ψ ∘ π` the coordinate
 map of the composite `D(Y) → D(X) → G`. The centralizer of this composite contains that of `D(X)`,
-and contains `D(X)` itself. The main instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
+and contains `D(X)` itself (`BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective`). The main
+instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
 `S` of characters, with `ψ` induced by the quotient map.
 
 ## Main declarations
@@ -47,12 +49,8 @@ and contains `D(X)` itself. The main instance is the common kernel `D(X ⧸ S) �
   the centralizer are the kernel of the normalizer action on characters.
 * `BialgHom.ker_normalizerCharacterHom`: the same statement as an equality of subgroups of the
   rational normalizer.
-* `BialgHom.centralizerHopfIdeal_le_kerOfSurjective`: the diagonalizable subgroup lies in its own
-  centralizer.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse`: a split injection
   of character groups preserves the centralizer.
-* `BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective`: the centralizer of a composite
-  `D(Y) → D(X) → G` contains `D(X)`.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_comp_anti`: the centralizer of the common
   kernel `D(X ⧸ S)` of a subgroup `S` of characters grows with `S`.
 
@@ -188,23 +186,6 @@ instance normal_centralizerPointsSubgroup_subgroupOf_normalizerPoints
     ((centralizerPointsSubgroup π (CommAlgCat.of R R)).subgroupOf (normalizerPoints π hπ)).Normal :=
   ker_normalizerCharacterHom π hπ ▸ (normalizerCharacterHom π hπ).normal_ker
 
-/-! ## Comparison with the diagonalizable subgroup -/
-
-/-- **A diagonalizable subgroup lies in its own centralizer**, being commutative. -/
-theorem centralizerHopfIdeal_le_kerOfSurjective (hπ : Function.Surjective π) :
-    centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
-  intro x hx
-  have hle : (centralizerHopfIdeal π).toIdeal ≤
-      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* MonoidAlgebra R X) := by
-    rw [centralizerHopfIdeal_le_ker_iff]
-    intro B _ _ φ t
-    have hφ : AlgHom.mapValue φ (toConv π.toAlgHom) = BialgHom.mapDomain π (toConv φ) := by
-      rw [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv]
-    rw [hφ]
-    exact (Commute.all (toConv φ) t).map (BialgHom.mapDomain π)
-  rw [HopfIdeal.mem_kerOfSurjective]
-  exact RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
-
 /-! ## Composites `D(Y) → D(X) → G` -/
 
 section Smaller
@@ -216,26 +197,9 @@ composite diagonalizable subgroup. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse
     (f : X →* Y) (g : Y →* X) (hgf : g.comp f = MonoidHom.id X) :
     centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π) =
-      centralizerHopfIdeal π := by
-  refine le_antisymm (BialgHom.centralizerHopfIdeal_comp_le _ _) ?_
-  have hπ : (MonoidAlgebra.mapDomainBialgHom R g).comp
-      ((MonoidAlgebra.mapDomainBialgHom R f).comp π) = π := by
-    rw [← BialgHom.comp_assoc, ← MonoidAlgebra.mapDomainBialgHom_comp, hgf,
-      MonoidAlgebra.mapDomainBialgHom_id]
-    exact BialgHom.id_comp _
-  calc
-    BialgHom.centralizerHopfIdeal π = BialgHom.centralizerHopfIdeal
-        ((MonoidAlgebra.mapDomainBialgHom R g).comp
-          ((MonoidAlgebra.mapDomainBialgHom R f).comp π)) :=
-      congrArg BialgHom.centralizerHopfIdeal hπ.symm
-    _ ≤ _ := BialgHom.centralizerHopfIdeal_comp_le _ _
-
-/-- **The diagonalizable subgroup `D(X)` lies in the centralizer of any composite
-`D(Y) → D(X) → G`**, being commutative. -/
-theorem centralizerHopfIdeal_comp_le_kerOfSurjective (hπ : Function.Surjective π)
-    (ψ : MonoidAlgebra R X →ₐc[R] MonoidAlgebra R Y) :
-    centralizerHopfIdeal (ψ.comp π) ≤ HopfIdeal.kerOfSurjective π hπ :=
-  (centralizerHopfIdeal_comp_le π ψ).trans (centralizerHopfIdeal_le_kerOfSurjective π hπ)
+      centralizerHopfIdeal π :=
+  centralizerHopfIdeal_comp_eq_of_leftInverse π _ (MonoidAlgebra.mapDomainBialgHom R g) <| by
+    rw [← MonoidAlgebra.mapDomainBialgHom_comp, hgf, MonoidAlgebra.mapDomainBialgHom_id]
 
 /-- The centralizer of the diagonalizable subgroup `D(X ⧸ S)` of `D(X)`, the common kernel of the
 characters in `S`, grows with `S`. -/
