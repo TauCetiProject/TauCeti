@@ -56,7 +56,8 @@ private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {
     𝒟.cube k z ⊆ ball x (𝒟.c₀ * 𝒟.δ ^ k + 3 * (r + 𝒟.C₀ * 𝒟.δ ^ k)) := by
   obtain ⟨y, hyc, hyb⟩ := hz
   have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hyb)
-  have hyz : dist y z.val < 𝒟.C₀ * 𝒟.δ ^ k := mem_ball.1 (𝒟.cube_subset_ball k z hyc)
+  have hyz : dist z.val y < 𝒟.C₀ * 𝒟.δ ^ k :=
+    mem_ball'.1 (𝒟.cube_subset_ball k z hyc)
   intro w hw
   have hwz : dist w z.val < 𝒟.C₀ * 𝒟.δ ^ k := mem_ball.1 (𝒟.cube_subset_ball k z hw)
   have hyx : dist y x < r := mem_ball.1 hyb
@@ -83,7 +84,7 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le
   set ρ := 𝒟.c₀ * 𝒟.δ ^ k
   have hρ : 0 < ρ := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
   set C := ENNReal.ofReal ((D : ℝ) * (1 + 4 * R / ρ) ^ Real.logb 2 D)
-  have hdisj : Pairwise (Disjoint on fun z : S ↦ 𝒟.cube k z) := fun z w hzw ↦
+  have hdisj : Pairwise (Function.onFun Disjoint fun z : S ↦ 𝒟.cube k z) := fun z w hzw ↦
     𝒟.pairwiseDisjoint_cube k fun h ↦ hzw (Subtype.ext h)
   have hsub : ⋃ z : S, 𝒟.cube k z ⊆ ball x (ρ + 3 * R) :=
     iUnion_subset fun z ↦ 𝒟.cube_subset_ball_of_cube_inter_ball_nonempty z.2
@@ -138,9 +139,10 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le
       ENNReal.ofReal ((D : ℝ) * (1 + 4 * (1 + 𝒟.C₀) / 𝒟.c₀) ^ Real.logb 2 D) := by
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
   have hratio : (𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = (1 + 𝒟.C₀) / 𝒟.c₀ := by
-    rw [← add_one_mul, mul_div_mul_right _ _ hδk.ne', add_comm]
-  refine (encard_le_encard fun z hz ↦
-    hz.mono (inter_subset_inter_right _ (ball_subset_ball hr))).trans ?_
+    rw [← add_mul, one_mul, mul_div_mul_right _ _ hδk.ne']
+  refine (encard_le_encard ?_).trans ?_
+  · rintro z ⟨y, hyc, hyb⟩
+    exact ⟨y, hyc, ball_subset_ball hr hyb⟩
   have h := 𝒟.encard_setOfPred_cube_inter_ball_nonempty_le hD x (𝒟.δ ^ k) k
   rwa [mul_div_assoc, hratio, ← mul_div_assoc] at h
 
