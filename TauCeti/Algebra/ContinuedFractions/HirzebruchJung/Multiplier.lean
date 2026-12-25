@@ -56,7 +56,7 @@ data of Hilbert modular surfaces.
   `ε (ℤ + ℤ w) = ℤ + ℤ w`.
 * `TauCeti.HirzebruchJung.IsReduced.isReduced_hjMultiplier`: `v₁ ε > 1` and `0 < v₂ ε < 1`; in
   particular `ε` has infinite order as a unit
-  (`TauCeti.HirzebruchJung.IsReduced.orderOf_mk0_hjMultiplier`).
+  (`TauCeti.HirzebruchJung.IsReduced.orderOf_mk0_hjMultiplier_eq_zero`).
 * `TauCeti.HirzebruchJung.IsReduced.one_le_add`: a positive element `p + q w` of the lattice of a
   reduced `w` has `p + q ≥ 1`.
 * `TauCeti.HirzebruchJung.IsReduced.eq_of_span_eq`: two reduced elements with the same lattice
@@ -246,7 +246,7 @@ theorem IsReduced.isReduced_hjMultiplier (h : IsReduced v₁ v₂ w)
 
 /-- The multiplier of a reduced, purely periodic `w` has infinite order as a unit, since
 `v₁ ε > 1`. -/
-theorem IsReduced.orderOf_mk0_hjMultiplier (h : IsReduced v₁ v₂ w)
+theorem IsReduced.orderOf_mk0_hjMultiplier_eq_zero (h : IsReduced v₁ v₂ w)
     (hper : w ∈ periodicPts (hjStep v₁)) :
     orderOf (Units.mk0 (hjMultiplier v₁ w) h.hjMultiplier_ne_zero) = 0 := by
   refine orderOf_eq_zero_iff'.2 fun n hn hε => ?_

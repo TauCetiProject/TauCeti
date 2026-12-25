@@ -438,8 +438,8 @@ theorem V_eq_zpowers [CharZero F] (hF : finrank ℚ F = 2) (h : D.IsReducedBasis
   have : FiniteDimensional ℚ F := Module.finite_of_finrank_eq_succ hF
   set ε := Units.mk0 (hjMultiplier v₁ (x / y)) h.isReduced.hjMultiplier_ne_zero
   have hU := h.multiplierUnits_eq_zpowers hF
-  have hε : orderOf ε = 0 :=
-    h.isReduced.orderOf_mk0_hjMultiplier (h.isReduced.mem_periodicPts_of_finrank_le_two hF.le)
+  have hε : orderOf ε = 0 := h.isReduced.orderOf_mk0_hjMultiplier_eq_zero
+    (h.isReduced.mem_periodicPts_of_finrank_le_two hF.le)
   obtain ⟨n, hn⟩ := (Subgroup.le_zpowers_iff ε D.V).1 (hU ▸ D.V_le)
   have hk : D.repetition = n := by
     rw [repetition_def, hU, hn, ← zpow_natCast, Subgroup.relIndex_zpowers_zpow, hε]
