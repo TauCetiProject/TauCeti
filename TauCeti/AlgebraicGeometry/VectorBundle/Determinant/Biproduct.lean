@@ -22,10 +22,10 @@ In particular the zero sheaf has trivial determinant.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_eq_one_of_isZero`: the zero sheaf has trivial
   determinant;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_iso_biproduct`: a finite locally free sheaf
-  whose underlying sheaf of modules is a direct sum of finite locally free sheaves `E₁, …, Eₙ` has
-  determinant class `[det E₁] ⋯ [det Eₙ]`;
+  whose underlying sheaf of modules is a direct sum of a finite family of finite locally free
+  sheaves `E₁, …, Eₙ` has determinant class `[det E₁] ⋯ [det Eₙ]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_biproduct`: the same for the direct sum taken
-  in the category of finite locally free sheaves, over any finite index type.
+  in the category of finite locally free sheaves.
 
 ## References
 
@@ -53,11 +53,9 @@ theorem mk_det_eq_one_of_isZero {E : FiniteLocallyFreeSheaf X} (hE : IsZero E.ob
     ⟨ShortComplex.exact_of_isZero_X₂ _ hE⟩
   simpa using mk_det_of_shortExact h
 
-/-- **The determinant of a direct sum is the product of the determinants.** If the underlying
-sheaf of modules of a finite locally free sheaf `E` is the direct sum of finite locally free
-sheaves `F 0, …, F (n - 1)`, then `[det E] = [det (F 0)] ⋯ [det (F (n - 1))]` in the Picard
-group. -/
-theorem mk_det_of_iso_biproduct {n : ℕ} (F : Fin n → FiniteLocallyFreeSheaf X)
+/-- The case of `mk_det_of_iso_biproduct` with summands indexed by `Fin n`, proved by induction
+on `n`. -/
+private theorem mk_det_of_iso_biproduct_fin {n : ℕ} (F : Fin n → FiniteLocallyFreeSheaf X)
     {E : FiniteLocallyFreeSheaf X} (e : E.obj ≅ ⨁ fun i ↦ (F i).obj) :
     mk (det E) = ∏ i, mk (det (F i)) := by
   induction n generalizing E with
@@ -96,18 +94,22 @@ theorem mk_det_of_iso_biproduct {n : ℕ} (F : Fin n → FiniteLocallyFreeSheaf 
             congrArg (fun φ ↦ e.hom ≫ φ ≫ e.inv) htotal }
     rw [mk_det_of_shortExact hS, ih _ eG, Fin.prod_univ_succ]
 
+/-- **The determinant of a direct sum is the product of the determinants.** If the underlying
+sheaf of modules of a finite locally free sheaf `E` is the direct sum of a finite family `F` of
+finite locally free sheaves, then `[det E] = ∏ j, [det (F j)]` in the Picard group. -/
+theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeSheaf X)
+    {E : FiniteLocallyFreeSheaf X} (e : E.obj ≅ ⨁ fun j ↦ (F j).obj) :
+    mk (det E) = ∏ j, mk (det (F j)) := by
+  let σ := Fintype.equivFin J
+  rw [mk_det_of_iso_biproduct_fin (fun i ↦ F (σ.symm i))
+    (e ≪≫ biproduct.whiskerEquiv σ fun j ↦ eqToIso (by rw [Equiv.symm_apply_apply]))]
+  exact Fintype.prod_equiv σ.symm _ _ fun _ ↦ rfl
+
 /-- **The determinant of a finite direct sum of vector bundles.** For a finite family `F` of
 finite locally free sheaves, `[det (⨁ F)] = ∏ i, [det (F i)]` in the Picard group. -/
 @[simp]
 theorem mk_det_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeSheaf X) :
-    mk (det (⨁ F)) = ∏ j, mk (det (F j)) := by
-  let e := Fintype.equivFin J
-  -- Reindex by `Fin n` inside the category of finite locally free sheaves, whose inclusion into
-  -- all sheaves of modules preserves biproducts indexed by `Fin n`.
-  rw [mk_det_of_iso_biproduct (fun i ↦ F (e.symm i))
-    ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
-        (biproduct.whiskerEquiv e fun j ↦ eqToIso (by rw [Equiv.symm_apply_apply])) ≪≫
-      (Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct _)]
-  exact Fintype.prod_equiv e.symm _ _ fun _ ↦ rfl
+    mk (det (⨁ F)) = ∏ j, mk (det (F j)) :=
+  mk_det_of_iso_biproduct F ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

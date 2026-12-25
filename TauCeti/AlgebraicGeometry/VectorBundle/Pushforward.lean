@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
@@ -593,18 +594,10 @@ theorem nonempty_pushforward_unit_iso_free_of_isPullback {R : CommRingCat.{u}} [
     {g : Y ⟶ Spec R} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f] [Flat f]
     [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) :
     Nonempty ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)) ≅
-      free Y (ULift.{u} (Fin (p.finrank (IsLocalRing.closedPoint R))))) := by
-  have := Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom H (𝟙_ S'.Modules)
-  exact ⟨ObjectProperty.isoMk _
-    (eqToIso (pushforward_obj_obj f _) ≪≫
-      (Scheme.Modules.pushforward f).mapIso (Scheme.Modules.pullbackObjUnitIso g').symm ≪≫
-      (asIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app (𝟙_ S'.Modules))).symm ≪≫
-      (Scheme.Modules.pullback g).mapIso
-        (eqToIso (pushforward_obj_obj p (𝟙_ (FiniteLocallyFreeSheaf S'))).symm ≪≫
-        (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-          (isoFreeOfIsLocalRing ((pushforward p).obj (𝟙_ _)) (rank_pushforward_unit_apply p _))) ≪≫
-      eqToIso (pullback_obj_obj g (free (Spec R) _)).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso (pullbackFreeIso g _))⟩
+      free Y (ULift.{u} (Fin (p.finrank (IsLocalRing.closedPoint R))))) :=
+  ⟨(pushforward f).mapIso (pullbackUnitIso g').symm ≪≫ (pullbackPushforwardIso p H _).symm ≪≫
+    (pullback g).mapIso (isoFreeOfIsLocalRing _ (rank_pushforward_unit_apply p _)) ≪≫
+    pullbackFreeIso g _⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.LineBundle.Norm.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
-import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
 /-!
@@ -59,26 +59,22 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
 
-/-- If `f_* 𝒪_X ≅ 𝒪_Y^I` and `E ≅ f^* L`, then `f_* E ≅ L^{⊕ n}` for `n = |I|`: by the projection
-formula `f_* (𝒪_X ⊗ f^* L) ≅ f_* 𝒪_X ⊗ L`, and tensoring with `L` distributes over the direct
-sum `𝒪_Y^I`. -/
-private def pushforwardIsoBiproduct {I : Type u} [Fintype I]
+/-- If `f_* 𝒪_X ≅ 𝒪_Y^I` and `E ≅ f^* L`, then `f_* E ≅ L^{⊕ I}`: by the projection formula
+`f_* (𝒪_X ⊗ f^* L) ≅ f_* 𝒪_X ⊗ L`, and tensoring with `L` distributes over the direct sum
+`𝒪_Y^I`. -/
+private def pushforwardIsoBiproduct {I : Type u} [Finite I]
     (e : (FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)) ≅ free Y I)
     (L : InvertibleSheaf Y) {E : FiniteLocallyFreeSheaf X}
     (h : E.obj ≅ (Scheme.Modules.pullback f).obj L.obj) :
     ((FiniteLocallyFreeSheaf.pushforward f).obj E).obj ≅
-      ⨁ fun _ : Fin (Fintype.card I) ↦ ((InvertibleSheaf.toFiniteLocallyFree Y).obj L).obj :=
+      ⨁ fun _ : I ↦ ((InvertibleSheaf.toFiniteLocallyFree Y).obj L).obj :=
   eqToIso (pushforward_obj_obj f E) ≪≫
     (Scheme.Modules.pushforward f).mapIso (h ≪≫ (λ_ _).symm) ≪≫
     (Scheme.Hom.pushforwardTensorPullbackIso f (𝟙_ X.Modules)
       ((InvertibleSheaf.toFiniteLocallyFree Y).obj L)).symm ≪≫
     whiskerRightIso (eqToIso (pushforward_obj_obj f _).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso e ≪≫
-      biproduct.uniqueUpToIso _ (isBilimitFreeBicone Y I) ≪≫
-      biproduct.whiskerEquiv (f := fun _ : I ↦ 𝟙_ Y.Modules)
-        (g := fun _ : Fin (Fintype.card I) ↦ 𝟙_ Y.Modules) (Fintype.equivFin I)
-        fun _ ↦ Iso.refl _) L.obj ≪≫
-    (tensorRight L.obj).mapBiproduct _ ≪≫ biproduct.mapIso fun _ ↦ λ_ L.obj
+      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso e) L.obj ≪≫
+    β_ _ _ ≪≫ (L.obj.biproductConstIsoTensorFree (R := Y.sheaf) I).symm
 
 /-- **The norm of a pullback along a morphism with free direct image.** If `f : X ⟶ Y` is finite
 locally free and `f_* 𝒪_X ≅ 𝒪_Y^I` is free, then `Norm_f (f^* c) = c ^ |I|` for every line-bundle
