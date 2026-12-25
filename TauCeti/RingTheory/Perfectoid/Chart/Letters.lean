@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
@@ -53,7 +52,9 @@ the character orthogonality `sum_letterTeich_inv_pow` says that they sum to `1`.
 Adapted from `src/Lib/PadicHodge/Kisin/Modules.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean,
-where `A = 𝓞_ℂ_[p]` and the chart is a Kummer chart.
+where `A = 𝓞_ℂ_[p]` and the chart is a Kummer chart. `Chart.isUnit_letterTeich_sub` is adapted
+from `New.Lift.KummerChart.isUnit_letterTeich_sub` in `src/New/Congruences/Lifting/SidePoints.lean`
+of the same repository, stated here for a chart over any ring `A` whose tilt is a domain.
 -/
 
 public section
@@ -189,17 +190,14 @@ theorem frobenius_letterTeich [NeZero f] (i : Letter A p f) :
     WittVector.frobenius_teichmuller]
 
 /-- When `A♭` is a domain, the Teichmüller lifts of two distinct letters differ by a unit of the
-ring `S` of the chart: `[i'] - [i]` is the image of a Witt vector over the field `𝔽_{p^f}` whose
-coefficient of index `0` is `i' - i ≠ 0`. -/
+ring `S` of the chart: `[i'] - [i]` is the image of the difference of the Teichmüller lifts over
+the field `𝔽_{p^f}`, a unit as `i' - i ≠ 0`. -/
 theorem isUnit_letterTeich_sub [IsDomain (PreTilt A p)] {i i' : Letter A p f} (h : i' ≠ i) :
     IsUnit (c.letterTeich i' - c.letterTeich i) := by
   let := (isField_frobeniusFixedSubring (PreTilt A p) p c.f_ne_zero).toField
   have hu : IsUnit (WittVector.teichmuller p (i' : frobeniusFixedSubring (PreTilt A p) p f) -
-      WittVector.teichmuller p (i : frobeniusFixedSubring (PreTilt A p) p f)) := by
-    refine WittVector.isUnit_of_coeff_zero_ne_zero _ ?_
-    rw [WittVector.sub_coeff_zero, WittVector.teichmuller_coeff_zero,
-      WittVector.teichmuller_coeff_zero, sub_ne_zero]
-    exact fun h' ↦ h (Units.ext h')
+      WittVector.teichmuller p (i : frobeniusFixedSubring (PreTilt A p) p f)) :=
+    WittVector.isUnit_teichmuller_sub.mpr (sub_ne_zero.mpr fun h' ↦ h (Units.ext h')).isUnit
   convert hu.map (c.seriesMapS.comp PowerSeries.C) using 1
   simp [letterTeich]
 
