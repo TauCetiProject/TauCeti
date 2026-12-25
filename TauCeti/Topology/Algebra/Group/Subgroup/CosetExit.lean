@@ -40,14 +40,12 @@ lie in any given identity neighborhood times the subgroup. -/
 theorem eventually_mul_mem_mul_of_isCompact (hg : Tendsto g l (𝓝 1)) (hw : W ∈ 𝓝 1)
     {K : Set U} (hk : IsCompact K) :
     ∀ᶠ i in l, ∀ u ∈ K, u.val * g i ∈ W * (U : Set G) := by
-  refine hg.eventually (hk.eventually_forall_of_forall_eventually
-    (P := fun y (u : U) ↦ u.val * y ∈ W * (U : Set G)) fun u _ ↦ ?_)
-  have hc : Continuous (fun p : G × U ↦ p.2.val * p.1) := by fun_prop
-  have hu : u.val * 1 ∈ interior W * (U : Set G) :=
-    ⟨1, mem_interior_iff_mem_nhds.mpr hw, u.val, u.property, by simp⟩
-  exact (hc.continuousAt (x := (1, u))).eventually
-    (mem_of_superset (isOpen_interior.mul_right.mem_nhds hu)
-      (mul_subset_mul interior_subset Subset.rfl))
+  obtain ⟨V, hV, hKV⟩ := compact_open_separated_mul_right (hk.image continuous_subtypeVal)
+    (isOpen_interior.mul_right (s := interior W) (t := (U : Set G))) (by
+      rintro _ ⟨u, -, rfl⟩
+      exact ⟨1, mem_interior_iff_mem_nhds.mpr hw, u.val, u.property, one_mul _⟩)
+  filter_upwards [hg hV] with i hi u hu
+  exact mul_subset_mul_right interior_subset (hKV (mul_mem_mul (mem_image_of_mem _ hu) hi))
 
 variable [MetricSpace Y] {q : G → Y}
 

@@ -29,6 +29,8 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
 
 ## Main results
 
+* `Module.End.maxGenEigenspace_ne_bot_iff`: the scalars with a nonzero maximal generalized
+  eigenspace are the eigenvalues.
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
 * `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
@@ -51,6 +53,12 @@ public section
 namespace Module.End
 
 open Function
+
+/-- The maximal generalized eigenspace for `μ` is nonzero exactly when `μ` is an eigenvalue. -/
+theorem maxGenEigenspace_ne_bot_iff {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M]
+    {f : End K M} {μ : K} :
+    f.maxGenEigenspace μ ≠ ⊥ ↔ f.HasEigenvalue μ :=
+  hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos
 
 /-- An injective endomorphism has no generalized eigenvectors with eigenvalue `0`. -/
 theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [AddCommGroup M]

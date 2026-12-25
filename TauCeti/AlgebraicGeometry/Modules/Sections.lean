@@ -53,6 +53,10 @@ the affine opens contained in a member of a given open cover
 
 Compatible families of sections of `M` are its global sections (`Scheme.Modules.sectionsEquivTop`),
 and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`).
+A global section whose morphism `𝒪_X ⟶ M` is an isomorphism is a *free generator* of `M`.
+Morphisms out of `M` are determined by their value on it
+(`Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm`), and isomorphisms preserve free generators
+(`Scheme.Modules.isIso_unitHomEquivTop_symm_app`).
 The morphism out of a free module defined by a family of global sections sends the generators to
 these sections (`Scheme.Modules.app_freeHomEquiv_symm_freeSection`).
 Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking spans
@@ -60,7 +64,8 @@ Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking 
 its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible scheme, a morphism
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
-(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`).
+(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
 -/
 
 public section
@@ -551,6 +556,11 @@ lemma section_ext_of_isEmpty {M : X.Modules} {U : X.Opens} [hU : IsEmpty U]
   intro x hx
   exact (hU.false ⟨x, hx⟩).elim
 
+/-- The sections of a sheaf of modules over an empty open form a trivial group. -/
+instance subsingleton_sections_of_isEmpty (M : X.Modules) (U : X.Opens) [IsEmpty U] :
+    Subsingleton Γ(M, U) :=
+  ⟨section_ext_of_isEmpty⟩
+
 /-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
 restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
 theorem sections_ext_of_iSup_eq_top {ι : Type*} {U : ι → X.Opens} (hU : ⨆ i, U i = ⊤)
@@ -605,6 +615,13 @@ theorem Hom.mono_of_injective_app_of_genericPoint_mem [IrreducibleSpace X] {M N 
       (map_zero _).symm)
   · have : IsEmpty W := ⟨fun x ↦ hη ((genericPoint_specializes x.val).mem_open W.isOpen x.property)⟩
     exact section_ext_of_isEmpty a 0
+
+/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
+theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
+    Function.Injective (φ.app U) := by
+  have : Mono φ.mapPresheaf := (toPresheaf X).map_mono φ
+  simpa only [mapPresheaf_app] using
+    ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
 
 end AffineExt
 
@@ -731,6 +748,14 @@ lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatShe
   (rfl)
 
 variable {M} in
+/-- Composing the morphism `𝒪_X ⟶ M` of a global section `s` with `p : M ⟶ N` gives the morphism
+of the global section `p s`. This is Mathlib's `SheafOfModules.unitHomEquiv_symm_comp` for global
+sections in place of compatible families. -/
+lemma unitHomEquivTop_symm_comp {N : X.Modules} (s : Γ(M, ⊤)) (p : M ⟶ N) :
+    M.unitHomEquivTop.symm s ≫ p = N.unitHomEquivTop.symm (p.app ⊤ s) := by
+  rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+
+variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
 structure sheaf to its target lifts through it. -/
 theorem exists_unitHom_comp_eq_of_surjective_app_top
@@ -738,8 +763,38 @@ theorem exists_unitHom_comp_eq_of_surjective_app_top
     (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
     ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
   obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
-  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
-  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
+  exact ⟨M.unitHomEquivTop.symm s, by rw [unitHomEquivTop_symm_comp, hs, Equiv.symm_apply_apply]⟩
+
+variable {M} in
+/-- Morphisms out of a module are determined by their value on a global section `s` that generates
+it, in particular on a free generator. -/
+theorem hom_ext_of_epi_unitHomEquivTop_symm {N : X.Modules} (s : Γ(M, ⊤))
+    (hs : Epi (C := X.Modules) (M.unitHomEquivTop.symm s)) {φ ψ : M ⟶ N}
+    (h : φ.app ⊤ s = ψ.app ⊤ s) : φ = ψ := by
+  refine hs.left_cancellation _ _ ((unitHomEquivTop_symm_comp s φ).trans ?_)
+  rw [h]
+  exact (unitHomEquivTop_symm_comp s ψ).symm
+
+variable {M} in
+/-- An isomorphism carries free generators to free generators. -/
+theorem isIso_unitHomEquivTop_symm_app {N : X.Modules} (φ : M ⟶ N) [IsIso φ] (s : Γ(M, ⊤))
+    (hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)) :
+    IsIso (C := X.Modules) (N.unitHomEquivTop.symm (φ.app ⊤ s)) := by
+  rw [← unitHomEquivTop_symm_comp]
+  exact IsIso.comp_isIso (C := X.Modules)
+
+/-- The global section `1` generates the structure sheaf freely. -/
+instance isIso_unitHomEquivTop_symm_one :
+    IsIso (C := X.Modules)
+      ((unitHomEquivTop (SheafOfModules.unit X.ringCatSheaf)).symm (1 : Γ(X, ⊤))) := by
+  have h : (unitHomEquivTop (SheafOfModules.unit X.ringCatSheaf)).symm (1 : Γ(X, ⊤)) =
+      𝟙 (SheafOfModules.unit X.ringCatSheaf) := by
+    refine (Equiv.symm_apply_eq _).mpr ?_
+    -- The component of the identity morphism over `X` is by definition the identity on `Γ(X, ⊤)`,
+    -- so it sends `1` to `1`.
+    exact (unitHomEquivTop_apply (SheafOfModules.unit X.ringCatSheaf) (𝟙 _)).symm
+  rw [h]
+  exact IsIso.id (C := X.Modules) _
 
 end UnitHom
 
