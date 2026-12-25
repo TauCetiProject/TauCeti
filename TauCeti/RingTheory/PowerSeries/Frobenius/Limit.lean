@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
 
-import TauCeti.LinearAlgebra.SModEq.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Frobenius.Congruence
@@ -81,8 +81,8 @@ open Classical in
 /-- **Coleman's norm limit** of a unit `u` of `R⟦X⟧`: the series `L u` with
 `p ^ (k + 1) ∣ L u - N^[k] u` for every `k`, the `p`-adic limit of the iterated norms `N^[k] u`.
 It exists and is unique when `R` is `p`-adically complete, `p` is a nonzerodivisor, and
-`p ∣ r ^ p - r` for every `r : R` (`PowerSeries.frobeniusNormLimit_eq_iff`); otherwise it is
-defined to be `u`. -/
+`p ∣ r ^ p - r` for every `r : R` (`PowerSeries.frobeniusNormLimit_eq_iff`). In general the
+definition chooses one such series if there is any, and is `u` if there is none. -/
 noncomputable def frobeniusNormLimit (u : R⟦X⟧ˣ) : R⟦X⟧ :=
   if h : ∃ L : R⟦X⟧, ∀ k, (p : R⟦X⟧) ^ (k + 1) ∣ L - (⇑N)^[k] u then h.choose else u
 
@@ -95,8 +95,8 @@ theorem frobeniusNormLimit_eq_of_forall_dvd [IsHausdorff (Ideal.span {(p : R)}) 
   -- The difference of two such limits is divisible by every power of `p`.
   have := isHausdorff_span_C (R := R) (r := p)
   rw [map_natCast] at this
-  refine (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : R⟦X⟧)})).mpr fun n ↦
-    SModEq.span_singleton_pow_smul_top_iff_dvd.mpr ((pow_dvd_pow _ n.le_succ).trans ?_)
+  refine sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : R⟦X⟧) fun n ↦
+    (pow_dvd_pow _ n.le_succ).trans ?_)
   rw [← sub_sub_sub_cancel_right _ _ ((⇑N)^[n] u)]
   exact dvd_sub (hex.choose_spec n) (h n)
 
@@ -128,12 +128,12 @@ private theorem exists_forall_natCast_pow_succ_dvd_sub_iterate (u : R⟦X⟧ˣ) 
   have := isPrecomplete_span_C (R := R) (r := p)
   rw [map_natCast] at this
   obtain ⟨L, hL⟩ := IsPrecomplete.prec this (f := fun k ↦ (⇑N)^[k] u) fun {m n} hmn ↦
-    SModEq.span_singleton_pow_smul_top_iff_dvd.mpr <| dvd_sub_comm.mp <|
+    (TauCeti.sModEq_span_singleton_pow_iff _ _ _ _).mpr <| dvd_sub_comm.mp <|
       (pow_dvd_pow _ m.le_succ).trans (hcong hmn)
   -- `L - N^[k] u = (L - N^[k + 1] u) + (N^[k + 1] u - N^[k] u)`.
   refine ⟨L, fun k ↦ ?_⟩
   rw [← sub_add_sub_cancel L ((⇑N)^[k + 1] u)]
-  exact dvd_add (dvd_sub_comm.mp (SModEq.span_singleton_pow_smul_top_iff_dvd.mp (hL (k + 1))))
+  exact dvd_add (dvd_sub_comm.mp ((TauCeti.sModEq_span_singleton_pow_iff _ _ _ _).mp (hL (k + 1))))
     (hcong k.le_succ)
 
 include hp hF in
