@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
@@ -59,8 +59,7 @@ theorem IsLeviCivitaConnection.isGeodesicOn_const_add_smul {k : ℕ∞ω}
     (p v : E) : cov.IsGeodesicOn (fun t : ℝ ↦ p + t • v) univ := by
   let X : Π x : E, TangentSpace 𝓘(ℝ, E) x := fun _ ↦ v
   have hX : IsMIntegralCurveOn (fun t : ℝ ↦ p + t • v) X univ :=
-    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
-      (((hasDerivAt_id' t).smul_const v).const_add p).congr_deriv (one_smul ℝ v) |>.hasDerivWithinAt
+    (isMIntegralCurve_translation v p).isMIntegralCurveOn univ
   refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
     (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const) fun t _ ↦ ?_
   rw [h.isMetricCompatible.eq_fderiv_of_forall_apply_eq h.isTorsionFree

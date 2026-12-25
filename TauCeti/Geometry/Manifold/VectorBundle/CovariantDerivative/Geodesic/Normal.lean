@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.IsInducing
 
 /-!
@@ -262,20 +263,13 @@ theorem isNormalDomain_of_isInvertible_mfderivExp (hU : IsOpen U)
       simpa only [L, ContinuousLinearEquiv.apply_symm_apply] using
         cov.isLocalDiffeomorphAt_exp le_rfl (v := L.symm w) (hdom w.property)
           (hinv _ w.property)
-    refine .of_continuous_injective_isOpenMap
-      (continuousOn_iff_continuous_domRestrict.1 ((cov.continuousOn_exp p).mono hdom))
-      (injOn_iff_injective.1 hinj) fun O hO ↦ ?_
-    -- An open subset of `U` is open in `T_p M`, so its image is open by local invertibility.
-    have hO' : IsOpen (L.symm ⁻¹' (Subtype.val '' O)) :=
-      (hU.isOpenMap_subtypeVal O hO).preimage L.symm.continuous
-    have hsub : L.symm ⁻¹' (Subtype.val '' O) ⊆ L.symm ⁻¹' U :=
-      preimage_mono (Subtype.coe_image_subset U O)
-    have himage := (hlocal.isLocalHomeomorphOn.mono hsub).isOpen_image hO'
-    have heq : (fun w : E ↦ cov.exp p (L.symm w)) '' (L.symm ⁻¹' (Subtype.val '' O)) =
-        U.domRestrict (cov.exp p) '' O := by
-      rw [← image_image (cov.exp p) L.symm, image_preimage_eq _ L.symm.surjective, domRestrict_eq,
-        image_comp]
-    rwa [heq] at himage
+    have hexp : IsLocalHomeomorphOn (cov.exp p) U := by
+      simpa only [Function.comp_def, L.coe_toHomeomorph, L.symm_apply_apply] using
+        hlocal.isLocalHomeomorphOn.comp
+          (L.toHomeomorph.isLocalHomeomorph.isLocalHomeomorphOn (s := U))
+          fun v hv ↦ by simpa using hv
+    exact (hexp.isLocalHomeomorph_domRestrict hU).isOpenEmbedding_of_injective
+      (injOn_iff_injective.1 hinj)
 
 variable (cov) in
 /-- **Normal domains exist.** For a `C¹` connection on a smooth Hausdorff manifold without boundary,
