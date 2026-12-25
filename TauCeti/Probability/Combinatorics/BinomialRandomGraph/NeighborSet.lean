@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -26,7 +27,9 @@ counts of isolated vertices and of vertices of degree one.
   `p ^ (#S + #T) * (1 - p) ^ ((n - 2 - #S) + (n - 2 - #T) + 1)`, and adjacent with neighbourhoods
   `S ∪ {w}, T ∪ {u}` with probability `p ^ (#S + #T + 1) * (1 - p) ^ ((n - 2 - #S) + (n - 2 - #T))`.
   Each of these events prescribes the status of every pair at `u` or `w`, so these are finite edge
-  pattern probabilities.
+  pattern probabilities. For arbitrary prescribed neighbourhoods `S ∌ u` and `T ∌ w` that agree on
+  whether `u` and `w` are adjacent, the probability is `p ^ k * (1 - p) ^ (2 n - 3 - k)`, where `k`
+  is the number of pairs joining `u` to `S` or `w` to `T`.
 * The number `X` of isolated vertices has mean `μ = n (1 - p) ^ (n - 1)` and variance
   `μ (1 - (1 - p) ^ (n - 1)) + n (n - 1) p (1 - p) ^ (2 n - 3)`.
 * The number `D_v` of neighbours of degree one of a vertex `v`, that is the number of vertices whose
@@ -47,6 +50,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq` and
   `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_insert_and_neighborSet_eq_insert`: the
   joint law of two neighbourhoods;
+* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq_of_mem_iff`: the joint
+  law of two neighbourhoods in a single form, for adjacent and nonadjacent vertices;
 * `SimpleGraph.binomialRandom_real_setOf_isIsolated`: a vertex is isolated with probability
   `(1 - p) ^ (n - 1)`;
 * `SimpleGraph.integral_sum_indicator_isIsolated` and
@@ -219,6 +224,38 @@ theorem binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq {u w : V} (h
         disjoint_pairIn_pairOut huw hwS huT⟩),
     card_pairIn huw hwS, Finset.card_insert_of_notMem mk_notMem_pairOut,
     card_pairOut huw huS hwS huT hwT]
+
+omit [Fintype V] in
+/-- The pairs containing `u` are non-diagonal. -/
+private theorem incidenceSet_top_subset_compl_diagSet (u : V) :
+    (⊤ : SimpleGraph V).incidenceSet u ⊆ Sym2.diagSetᶜ :=
+  (incidenceSet_subset _ u).trans (edgeSet_subset_compl_diagSet _)
+
+/-- **Joint neighbourhood laws.** In `G(V, p)` the neighbourhoods of two distinct vertices `u` and
+`w` are prescribed sets `S ∌ u` and `T ∌ w`, which agree on whether `u` and `w` are adjacent,
+with probability `p ^ k * (1 - p) ^ (2 |V| - 3 - k)`, where `k` is the number of pairs joining `u`
+to `S` or `w` to `T`. -/
+theorem binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq_of_mem_iff [DecidableEq V]
+    {u w : V} (huw : u ≠ w) {S T : Finset V} (hu : u ∉ S) (hw : w ∉ T) (hST : w ∈ S ↔ u ∈ T) :
+    G(V, p).real {G | G.neighborSet u = S ∧ G.neighborSet w = T} =
+      (p : ℝ) ^ #(S.map (Sym2.mkEmbedding u) ∪ T.map (Sym2.mkEmbedding w)) *
+        (1 - p : ℝ) ^ (2 * Fintype.card V - 3 -
+          #(S.map (Sym2.mkEmbedding u) ∪ T.map (Sym2.mkEmbedding w))) := by
+  have hI : (⊤ : SimpleGraph V).incidenceSet u ∪ (⊤ : SimpleGraph V).incidenceSet w =
+      ↑((⊤ : SimpleGraph V).incidenceFinset u ∪ (⊤ : SimpleGraph V).incidenceFinset w) := by
+    rw [Finset.coe_union, coe_incidenceFinset, coe_incidenceFinset]
+  have hA : Sym2.mkEmbedding u '' ↑S ∪ Sym2.mkEmbedding w '' ↑T =
+      ↑(S.map (Sym2.mkEmbedding u) ∪ T.map (Sym2.mkEmbedding w)) := by
+    rw [Finset.coe_union, Finset.coe_map, Finset.coe_map]
+  simp_rw [neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top _ huw
+    (s := S) (t := T) (by simpa only [Finset.mem_coe] using hST), hI, hA]
+  rw [binomialRandom_real_setOf_edgeSet_inter_eq p, card_incidenceFinset_top_union huw]
+  · rw [← hI]
+    exact Set.union_subset (incidenceSet_top_subset_compl_diagSet u)
+      (incidenceSet_top_subset_compl_diagSet w)
+  · rw [← Finset.coe_subset, ← hI, ← hA]
+    exact Set.union_subset_union (image_mkEmbedding_subset_incidenceSet_top hu)
+      (image_mkEmbedding_subset_incidenceSet_top hw)
 
 /-- Two vertices `u ≠ w` of `G(V, p)` are adjacent with prescribed neighbourhoods `insert w S` and
 `insert u T`, where neither `S` nor `T` contains `u` or `w`, with probability
