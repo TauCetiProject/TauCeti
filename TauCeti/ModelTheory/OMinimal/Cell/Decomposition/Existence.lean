@@ -16,6 +16,7 @@ import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
+import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Order.Monotone.JointContinuity
@@ -337,46 +338,6 @@ private theorem Definable.exists_forall_finite_infinite_frontier (hI : S.HasDeco
 
 /-! ### Uniform finiteness -/
 
-omit [NoMinOrder R] [Nonempty R] in
-/-- Let `F x` be a finite subset of the line for each point `x` of a topological space. Suppose that
-for `t` off a finite set `B`, the set `F x` has no point above `t` for `x` near `a` if `F a` has
-none, and that for all but finitely many `s`, `F x` has one point in `(t, s]` for `x` near `a` if
-`F a` has one. Then for `t ∉ B`, `F x` has as many points above `t` as `F a`, for `x` near `a`. -/
-private theorem eventually_encard_inter_Ioi_eq {X : Type*} [TopologicalSpace X] {F : X → Set R}
-    {a : X} (hfin : (F a).Finite) {B : Set R} (hB : B.Finite)
-    (h₀ : ∀ t ∉ B, F a ∩ Ioi t = ∅ → ∀ᶠ x in 𝓝 a, F x ∩ Ioi t = ∅)
-    (h₁ : ∀ t ∉ B, {s | ¬ ((F a ∩ Ioc t s).encard = 1 →
-      ∀ᶠ x in 𝓝 a, (F x ∩ Ioc t s).encard = 1)}.Finite) {t : R} (ht : t ∉ B) :
-    ∀ᶠ x in 𝓝 a, (F x ∩ Ioi t).encard = (F a ∩ Ioi t).encard := by
-  obtain ⟨m, hm⟩ := (hfin.inter_of_left (Ioi t)).exists_encard_eq_coe
-  induction m generalizing t with
-  | zero =>
-    have hm' := encard_eq_zero.1 (hm.trans Nat.cast_zero)
-    filter_upwards [h₀ t ht hm'] with x hx
-    rw [hx, hm']
-  | succ m ih =>
-    obtain ⟨r, hr, hmin⟩ := exists_min_image _ id (hfin.inter_of_left (Ioi t))
-      (nonempty_of_encard_ne_zero (by rw [hm]; simp))
-    -- Separate the least point `r` above `t` from the later points by a generic `s`.
-    obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (nhdsWithin_le_nhds
-      ((hfin.sdiff (t := {r})).isClosed.compl_mem_nhds fun h => h.2 rfl))
-    obtain ⟨s, hs, hs'⟩ := (Ioo_infinite hu).exists_notMem_finite (hB.union (h₁ t ht))
-    simp only [mem_union, mem_ofPred_eq, not_or, not_not] at hs'
-    have hrs : F a ∩ Ioc t s = {r} := by
-      ext v
-      refine ⟨fun hv => by_contra fun hvr => ?_, fun hv => hv ▸ ⟨hr.1, hr.2, hs.1.le⟩⟩
-      exact hsub ⟨(hmin v ⟨hv.1, hv.2.1⟩).lt_of_ne' hvr, hv.2.2.trans_lt hs.2⟩ ⟨hv.1, hvr⟩
-    have hsplit (x : X) : (F x ∩ Ioi t).encard = (F x ∩ Ioc t s).encard + (F x ∩ Ioi s).encard := by
-      rw [← encard_union_eq, ← inter_union_distrib_left,
-        Ioc_union_Ioi_eq_Ioi (hr.2.trans hs.1).le]
-      exact disjoint_left.2 fun v hv hv' => hv.2.2.not_gt hv'.2
-    have hsm : (F a ∩ Ioi s).encard = m := by
-      rw [hsplit, hrs, encard_singleton, Nat.cast_add, Nat.cast_one, add_comm] at hm
-      exact le_antisymm ((ENat.add_le_add_iff_right ENat.one_ne_top).1 hm.le)
-        ((ENat.add_le_add_iff_right ENat.one_ne_top).1 hm.ge)
-    filter_upwards [ih hs'.1 hsm, hs'.2 (by rw [hrs, encard_singleton])] with x hx hx'
-    rw [hsplit, hsplit, hx, hx', hrs, encard_singleton]
-
 omit [TopologicalSpace R] [OrderTopology R] [DenselyOrdered R] [NoMaxOrder R] [Nonempty R]
   [NoMinOrder R] in
 /-- For a definable `Y ⊆ Rⁿ⁺¹`, it is a definable condition on `(s, t, x)` that the fibre over `x`
@@ -412,30 +373,33 @@ private theorem Definable.exists_eventually_encard_eq (hI : S.HasDecompositions 
   obtain ⟨N₂, hN₂, hN₂', h₂⟩ := hone.exists_forall_finite_infinite_frontier hI hII
   refine ⟨N₀ ∪ N₁ ∪ N₂, (hN₀.union hN₁).union hN₂, (hN₀'.union hN₁').union hN₂', fun a ha => ?_⟩
   simp only [mem_union, not_or] at ha
-  -- Start the count at a generic `t` below all points of the fibre over `a`.
-  obtain ⟨b, hb⟩ := (hfin a).bddBelow
-  obtain ⟨t, htb, ht⟩ := (Iio_infinite b).exists_notMem_finite
-    ((h₀ a ha.1.1).union ((h₁ a ha.1.2).union (h₂ a ha.2)))
-  rw [mem_union, not_or] at ht
-  have hIoi {x : Fin n → R} (hx : ¬ ∃ s ≤ t, s ∈ fiber Y x) : fiber Y x ∩ Ioi t = fiber Y x :=
-    inter_eq_left.2 fun s hs => not_le.1 fun hst => hx ⟨s, hst, hs⟩
-  have hta : ¬ ∃ s ≤ t, s ∈ fiber Y a := fun ⟨s, hst, hs⟩ => ((hb hs).trans hst).not_gt htb
-  have hnear := notMem_frontier_iff_eventually.1 ht.1
-  simp only [mem_ofPred_eq, Fin.cons_zero, Fin.tail_cons] at hnear
-  have hcount := eventually_encard_inter_Ioi_eq (F := fiber Y) (hfin a)
-    ((h₁ a ha.1.2).union (h₂ a ha.2)) (fun t ht hta => ?_) (fun t ht => ?_) ht.2
-  · filter_upwards [hnear, hcount] with x hx hx'
-    rwa [hIoi hta, hIoi (mt hx.1 hta)] at hx'
-  · have h := notMem_frontier_iff_eventually.1 (not_or.1 ht).1
+  -- For generic `t`, the number of points above `t` is constant near `a`.
+  have hcount := eventually_encard_inter_Ioi_eq (l := 𝓝 a) (F := fiber Y) (hfin a)
+    ((h₁ a ha.1.2).eventually_cofinite_notMem.mono fun t ht hta => ?_)
+    ((h₂ a ha.2).eventually_cofinite_notMem.mono fun t ht =>
+      (not_infinite.1 ht).eventually_cofinite_notMem.mono fun s hs h => ?_)
+  rotate_left
+  · have h := notMem_frontier_iff_eventually.1 ht
     simp only [mem_ofPred_eq, Fin.cons_zero, Fin.tail_cons] at h
     filter_upwards [h] with x hx
     refine eq_empty_iff_forall_notMem.2 fun s hs => ?_
     obtain ⟨r, hr, hr'⟩ := hx.1 ⟨s, hs.2, hs.1⟩
     exact hta.subset ⟨hr', hr⟩
-  · refine (not_infinite.1 (not_or.1 ht).2).subset fun s hs => by_contra fun hsa => hs fun h => ?_
-    have h' := notMem_frontier_iff_eventually.1 hsa
+  · have h' := notMem_frontier_iff_eventually.1 hs
     simp only [mem_ofPred_eq, Fin.cons_zero, Fin.cons_one, Fin.tail_cons] at h'
     exact h'.mono fun x hx => hx.2 h
+  -- Choose such a `t` below all points of the fibre over `a`.
+  obtain ⟨b, hb⟩ := (hfin a).bddBelow
+  obtain ⟨t, htb, ht⟩ := (Iio_infinite b).exists_notMem_finite
+    ((h₀ a ha.1.1).union (eventually_cofinite.1 hcount))
+  rw [mem_union, not_or, mem_ofPred_eq (p := fun t => ¬ _), not_not] at ht
+  have hIoi {x : Fin n → R} (hx : ¬ ∃ s ≤ t, s ∈ fiber Y x) : fiber Y x ∩ Ioi t = fiber Y x :=
+    inter_eq_left.2 fun s hs => not_le.1 fun hst => hx ⟨s, hst, hs⟩
+  have hta : ¬ ∃ s ≤ t, s ∈ fiber Y a := fun ⟨s, hst, hs⟩ => ((hb hs).trans hst).not_gt htb
+  have hnear := notMem_frontier_iff_eventually.1 ht.1
+  simp only [mem_ofPred_eq, Fin.cons_zero, Fin.tail_cons] at hnear
+  filter_upwards [hnear, ht.2] with x hx hx'
+  rwa [hIoi hta, hIoi (mt hx.1 hta)] at hx'
 
 omit [DenselyOrdered R] [NoMaxOrder R] [Nonempty R] [NoMinOrder R] in
 /-- For definable sets all of whose fibres are finite, bounds for the fibres over `Rᵈ` give bounds
