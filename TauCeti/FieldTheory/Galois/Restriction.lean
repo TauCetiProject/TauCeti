@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.GroupTheory.IsPerfect
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
@@ -40,6 +42,8 @@ restriction, and conjugation transport properties.
   intertwined with `σ` by `f`.
 * `AlgHom.restrictNormalHom_toAlgHom`: for the algebra map of a scalar tower this is
   `AlgEquiv.restrictNormalHom`.
+* `IntermediateField.restrictNormalContinuousMonoidHom` is the continuous restriction map
+  to a normal intermediate field in the Krull topology.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
@@ -130,6 +134,37 @@ maximal real subfield inside the algebraic closure of `ℚ`.
 -/
 
 public section
+
+namespace IntermediateField
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] (M : IntermediateField K L) [Normal K M]
+
+/-- Restriction to a normal intermediate field, as a continuous homomorphism for the
+Krull topologies. In particular, this supplies the projection on the Galois coordinate of
+an L-group when the action factors through `Gal(M/K)`. -/
+noncomputable def restrictNormalContinuousMonoidHom : Gal(L/K) →ₜ* Gal(M/K) where
+  toMonoidHom := AlgEquiv.restrictNormalHom M
+  continuous_toFun := InfiniteGalois.restrictNormalHom_continuous M
+
+@[simp]
+theorem coe_restrictNormalContinuousMonoidHom :
+    (M.restrictNormalContinuousMonoidHom : Gal(L/K) →* Gal(M/K)) =
+      AlgEquiv.restrictNormalHom M :=
+  (rfl)
+
+@[simp]
+theorem restrictNormalContinuousMonoidHom_apply (σ : Gal(L/K)) :
+    M.restrictNormalContinuousMonoidHom σ = AlgEquiv.restrictNormalHom M σ :=
+  (rfl)
+
+/-- Automorphisms of a normal intermediate field extend across a normal ambient extension. -/
+theorem restrictNormalContinuousMonoidHom_surjective [Normal K L] :
+    Function.Surjective M.restrictNormalContinuousMonoidHom :=
+  fun τ ↦ by
+    obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective L τ
+    exact ⟨σ, (M.restrictNormalContinuousMonoidHom_apply σ).trans hσ⟩
+
+end IntermediateField
 
 section RestrictAlong
 

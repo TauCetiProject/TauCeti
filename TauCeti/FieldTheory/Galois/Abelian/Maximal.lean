@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.Abelian.Basic
 public import TauCeti.FieldTheory.Galois.Quotient
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
+import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # The maximal abelian extension
@@ -83,8 +84,7 @@ homomorphism from the topological abelianization of `Gal(Ω/K)`. -/
 def abelianizationRestrictNormal (E : IntermediateField K Ω) [IsAbelianGalois K E] :
     TopologicalAbelianization Gal(Ω/K) →ₜ* Gal(E/K) :=
   letI : T2Space Gal(E/K) := krullTopology_t2
-  TopologicalAbelianization.lift
-    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+  TopologicalAbelianization.lift E.restrictNormalContinuousMonoidHom
 
 open scoped IsMulCommutative in
 /-- On the class of `σ`, abelianized restriction to `E` is ordinary Galois restriction. -/
@@ -94,9 +94,8 @@ theorem abelianizationRestrictNormal_mk (E : IntermediateField K Ω) [IsAbelianG
     E.abelianizationRestrictNormal (σ : TopologicalAbelianization Gal(Ω/K)) =
       AlgEquiv.restrictNormalHom E σ := by
   let : T2Space Gal(E/K) := krullTopology_t2
-  let f : Gal(Ω/K) →ₜ* Gal(E/K) :=
-    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
-  exact TopologicalAbelianization.lift_mk f σ
+  exact (TopologicalAbelianization.lift_mk E.restrictNormalContinuousMonoidHom σ).trans
+    (E.restrictNormalContinuousMonoidHom_apply σ)
 
 /-- Precomposing abelianized restriction to `E` with the quotient map recovers Galois
 restriction. -/

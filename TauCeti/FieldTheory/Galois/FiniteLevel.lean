@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
@@ -61,34 +60,6 @@ public section
 
 open IntermediateField Topology
 
-namespace IntermediateField
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (M : IntermediateField K L) [Normal K M]
-
-/-- Restriction to a normal intermediate field, as a continuous homomorphism for the
-Krull topologies. In particular, this supplies the projection on the Galois coordinate of
-an L-group when the action factors through `Gal(M/K)`. -/
-@[expose] noncomputable def restrictNormalContinuousMonoidHom : Gal(L/K) →ₜ* Gal(M/K) where
-  toMonoidHom := AlgEquiv.restrictNormalHom M
-  continuous_toFun := InfiniteGalois.restrictNormalHom_continuous M
-
-@[simp]
-theorem coe_restrictNormalContinuousMonoidHom :
-    (M.restrictNormalContinuousMonoidHom : Gal(L/K) →* Gal(M/K)) =
-      AlgEquiv.restrictNormalHom M :=
-  rfl
-
-@[simp]
-theorem restrictNormalContinuousMonoidHom_apply (σ : Gal(L/K)) :
-    M.restrictNormalContinuousMonoidHom σ = AlgEquiv.restrictNormalHom M σ :=
-  rfl
-
-theorem restrictNormalContinuousMonoidHom_surjective [Normal K L] :
-    Function.Surjective M.restrictNormalContinuousMonoidHom :=
-  AlgEquiv.restrictNormalHom_surjective L
-
-end IntermediateField
-
 namespace TauCeti
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -100,7 +71,7 @@ theorem _root_.FiniteGaloisIntermediateField.isClosed_comap_restrictNormalHom
     IsClosed (S.comap (AlgEquiv.restrictNormalHom M : Gal(L/K) →* Gal(M/K)) :
       Set Gal(L/K)) :=
   (isClosed_discrete _).preimage
-    M.toIntermediateField.restrictNormalContinuousMonoidHom.continuous
+    (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
 
 /-- Conditions on restrictions to finite Galois subextensions cut out a closed subgroup in the
 Krull topology. No compatibility between the conditions is needed for closedness. -/
@@ -172,10 +143,10 @@ theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [No
   · intro h
     obtain ⟨M, hM⟩ := TauCeti.exists_ker_restrictNormalHom_subset (h.mem_nhds χ.ker.one_mem)
     refine ⟨M, (χ.existsUnique_comp_eq_iff_ker_le _ ?_).mpr hM⟩
-    exact M.toIntermediateField.restrictNormalContinuousMonoidHom_surjective
+    exact AlgEquiv.restrictNormalHom_surjective L
   · rintro ⟨M, ψ, rfl, _⟩
     exact (isOpen_discrete (ψ.ker : Set Gal(M/K))).preimage
-      M.toIntermediateField.restrictNormalContinuousMonoidHom.continuous
+      (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
 
 omit H in
 /-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension

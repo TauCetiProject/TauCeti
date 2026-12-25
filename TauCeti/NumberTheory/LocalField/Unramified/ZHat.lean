@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Ring
@@ -132,12 +133,14 @@ private theorem maximalUnramifiedFrobeniusLift_bijective :
     Function.Bijective (zHat.lift (maximalUnramifiedFrobenius K Ω) :
       zHat.{max u v} →ₜ* Gal(maximalUnramifiedExtension K Ω/K)) :=
   ⟨zHat.lift_injective_of_forall_orderOf _ (fun f ↦ Gal(maximalUnramifiedLevel K Ω f/K))
-      (fun f ↦ ⟨AlgEquiv.restrictNormalHom _, InfiniteGalois.restrictNormalHom_continuous _⟩)
+      (fun f ↦ (maximalUnramifiedLevel K Ω f).restrictNormalContinuousMonoidHom)
       (fun f ↦ by
         rw [IsGalois.card_aut_eq_finrank]
         exact (maximalUnramifiedLevelEquiv K Ω f).toLinearEquiv.finrank_eq.trans
           (finrank_unramifiedExtension f.ne_zero))
-      (fun f ↦ orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero),
+      (fun f ↦ by
+        rw [IntermediateField.restrictNormalContinuousMonoidHom_apply]
+        exact orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero),
     zHat.lift_surjective _ topologicalClosure_zpowers_maximalUnramifiedFrobenius⟩
 
 /-- **The Galois group of the maximal unramified extension is the profinite integers.** This
@@ -200,16 +203,19 @@ private theorem restrictNormalHom_maximalUnramifiedGaloisGroupEquivZHat_symm (f 
         (maximalUnramifiedFrobenius K Ω ^ (zHat.toZMod f (Additive.ofMul a)).val) := by
   let E := maximalUnramifiedLevel K Ω f
   have := Module.Finite.equiv (maximalUnramifiedLevelEquiv K Ω f).toLinearEquiv.symm
-  let r : Gal(maximalUnramifiedExtension K Ω/K) →ₜ* Gal(E/K) :=
-    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+  let r := E.restrictNormalContinuousMonoidHom
+  rw [← IntermediateField.restrictNormalContinuousMonoidHom_apply,
+    ← IntermediateField.restrictNormalContinuousMonoidHom_apply]
   -- The inverse isomorphism is the lift of Frobenius, so `r` sends it to the lift of `r Frob`,
   -- an element of order `f`.
   have hsymm : (maximalUnramifiedGaloisGroupEquivZHat K Ω).symm.toContinuousMonoidHom =
         zHat.lift (maximalUnramifiedFrobenius K Ω) :=
     zHat.lift_unique _ _ (maximalUnramifiedGaloisGroupEquivZHat_symm_apply_gen K Ω)
   have hr : r (maximalUnramifiedFrobenius K Ω) ^ (f : ℕ) = 1 := by
-    rw [← orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero]
-    exact pow_orderOf_eq_one _
+    have he : orderOf (r (maximalUnramifiedFrobenius K Ω)) = (f : ℕ) := by
+      rw [IntermediateField.restrictNormalContinuousMonoidHom_apply]
+      exact orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero
+    simpa only [he] using pow_orderOf_eq_one (r (maximalUnramifiedFrobenius K Ω))
   calc r ((maximalUnramifiedGaloisGroupEquivZHat K Ω).symm a)
       = r (zHat.lift (maximalUnramifiedFrobenius K Ω) a) := by
         rw [← hsymm, ContinuousMulEquiv.coe_toContinuousMonoidHom]
