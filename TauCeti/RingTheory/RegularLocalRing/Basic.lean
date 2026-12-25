@@ -14,9 +14,9 @@ public import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Nakayama
-import Mathlib.RingTheory.Noetherian.OfPrime
 import TauCeti.RingTheory.Ideal.Quotient.IsPrincipal
 import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.Noetherian.Nilradical
 
 /-!
 # Regular local rings are domains, and localizations of regular rings
@@ -205,11 +205,7 @@ theorem _root_.Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient {R : Type*} [
     refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ mem_nilradical.mpr ⟨2, ?_⟩
     rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, pow_two]
     exact Ideal.mul_mem_mul (hI hx) hx
-  have : IsNoetherianRing (R ⧸ J) := .of_prime fun P _ ↦
-    Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective (f := Ideal.Quotient.mk K)
-      (Ideal.fg_of_isNoetherianRing _) (hf := Ideal.Quotient.mk_surjective) <| by
-        rw [Ideal.mk_ker, inf_eq_right.mpr (hK.trans (nilradical_le_prime P))]
-        exact hfg.map _
+  have : IsNoetherianRing (R ⧸ J) := Ideal.isNoetherianRing_of_fg_of_le_nilradical (hfg.map _) hK
   have hbot : K = ⊥ := eq_bot_of_le_sq_of_quotient <| by
     rw [← map_maximalIdeal_of_surjective _ (Ideal.Quotient.mk_surjective (I := J)), ← Ideal.map_pow]
     exact Ideal.map_mono hall

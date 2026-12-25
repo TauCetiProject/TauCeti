@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regula
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Irreducible
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Reduced
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Regular
 
 /-!
 # The special fibre of the projective line over a local ring
