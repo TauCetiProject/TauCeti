@@ -98,7 +98,7 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     cube_subset_parent := fun k w ↦ cube_subset_parentPt T k w.val
     small_boundary := fun _ z _ ht _ ↦
       measure_infEDist_compl_le T hκ_pos hη'
-        (fun n ↦ by rw [hη]; exact measure_boundaryLayer_two_mul_le T hD z.property n) ht
+        (fun n ↦ by rw [hη]; exact measure_boundaryLayer_two_mul_le T hD n) ht
   }, scale_eq, rfl, rfl, hκ.trans (congrArg (fun x : ℝ ↦ -Real.log x / (2 * Real.log 8)) hη),
     congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
 

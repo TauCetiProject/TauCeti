@@ -111,9 +111,15 @@ by at least a factor `1 - (max D 2)⁻⁴`. -/
 private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace X]
     [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
-    {l : ℤ} {w : X} (hw : w ∈ centers T l) :
+    {l : ℤ} {w : X} :
     μ (cube T l w \ ball w ((1 / 6) * scale ^ l)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) := by
+  by_cases hne : (cube T l w).Nonempty
+  swap
+  · rw [Set.not_nonempty_iff_eq_empty.1 hne, empty_sdiff, measure_empty]
+    exact bot_le
+  obtain ⟨x, hx⟩ := hne
+  have hw : w ∈ centers T l := T.mem_centers_of_mem_cube hx
   set D' : ℝ≥0 := max D 2
   have hD' : IsDoubling μ D' := hD.mono (le_max_left D 2)
   have hD'pos : (0 : ℝ) < D' := by
@@ -156,7 +162,7 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
 private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [MeasurableSpace X]
     [OpensMeasurableSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ]
     (hD : IsDoubling μ D)
-    {k : ℤ} {z : X} (hz : z ∈ centers T k) (j : ℕ) :
+    {k : ℤ} {z : X} (j : ℕ) :
     μ (boundaryLayer T k z (j + 2)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (boundaryLayer T k z j) := by
   set l : ℤ := k + ((j + 2 : ℕ) : ℤ)
@@ -175,7 +181,8 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
       exact Set.disjoint_left.1
         ((pairwise_subtype_iff_pairwise_set (centers T k)
             (Function.onFun Disjoint (cube T k))).1 (pairwiseDisjoint_cube T k)
-          (ancestor_mem T k _ w.property) hz hne) (hsub_anc hxw) hx.1
+          (ancestor_mem T k _ w.property) (T.mem_centers_of_mem_cube hx.1) hne)
+        (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T w.property hsub) hx⟩
@@ -190,7 +197,7 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
     _ ≤ ∑' w : W, μ (cube T l w.val \ ball w.val ((1 / 6) * scale ^ l)) := by
         rw [biUnion_eq_iUnion]; exact measure_iUnion_le _
     _ ≤ ∑' w : W, ENNReal.ofReal η * μ (cube T l w.val) :=
-        tsum_le_tsum fun w ↦ measure_cube_diff_ball_le T hD w.property.1
+        tsum_le_tsum fun w ↦ measure_cube_diff_ball_le T hD
     _ = ENNReal.ofReal η * ∑' w : W, μ (cube T l w.val) := ENNReal.tsum_mul_left
     _ = ENNReal.ofReal η * μ (⋃ w ∈ W, cube T l w) := by
         rw [measure_biUnion hW_count hdisj (fun _ _ ↦ measurableSet_cube T l _)]
@@ -202,7 +209,7 @@ cube. -/
 theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace X]
     [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
-    {k : ℤ} {z : X} (hz : z ∈ centers T k) (n : ℕ) :
+    {k : ℤ} {z : X} (n : ℕ) :
     μ (boundaryLayer T k z (2 * n)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) ^ n * μ (cube T k z) := by
   induction n with
@@ -211,7 +218,7 @@ theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace 
     exact measure_mono fun x hx ↦ hx.1
   | succ n ih =>
     rw [mul_add, mul_one, pow_succ', mul_assoc]
-    exact (measure_boundaryLayer_add_two_le T hD hz (2 * n)).trans (by gcongr)
+    exact (measure_boundaryLayer_add_two_le T hD (2 * n)).trans (by gcongr)
 
 /-- If the measure of the layers of depth `2 * n` decays like `η ^ n` with `η = (1 / 64) ^ κ`,
 then the points of the cube within distance `t * scale ^ k` of the complement have measure at
