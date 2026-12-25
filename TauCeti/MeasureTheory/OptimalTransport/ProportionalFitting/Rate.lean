@@ -12,7 +12,6 @@ import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.InformationTheory.KullbackLeibler.Comparable
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
-import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -115,9 +114,9 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [SigmaF
   rcases eq_or_ne ν 0 with rfl | hν
   · simp [proportionalFittingStep_def, fitLaw_def]
   have hL := measurable_logIntegralExp hg hψ (ν := ν)
-  have hrow := fitLaw_withDensity_exp (π := μ.prod ν) (μ := μ) (f := Prod.fst)
-    (h := fun z ↦ φ z.1 + ψ z.2 + g z) (u := fun x ↦ φ x + logIntegralExp g ν ψ x) measurable_fst
-    (by fun_prop) (by fun_prop) (by
+  have hrow := fitLaw_withDensity_exp_of_map_eq_withDensity_exp (π := μ.prod ν) (μ := μ)
+    (f := Prod.fst) (h := fun z ↦ φ z.1 + ψ z.2 + g z)
+    (u := fun x ↦ φ x + logIntegralExp g ν ψ x) measurable_fst (by fun_prop) (by fun_prop) (by
       rw [← Measure.fst, fst_withDensity_prod (by fun_prop)]
       congr 1
       funext x
@@ -128,8 +127,8 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [SigmaF
       -(φ z.1 + logIntegralExp g ν ψ z.1)))) = fun z ↦
         ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z)) :=
     funext fun z ↦ by rw [Pi.neg_apply]; ring_nf
-  have hcol := fitLaw_withDensity_exp (π := μ.prod ν) (μ := ν) (f := Prod.snd)
-    (h := fun z ↦ (-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z)
+  have hcol := fitLaw_withDensity_exp_of_map_eq_withDensity_exp (π := μ.prod ν) (μ := ν)
+    (f := Prod.snd) (h := fun z ↦ (-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z)
     (u := fun y ↦ ψ y - sinkhornSweep g μ ν ψ y) measurable_snd (by fun_prop) (by fun_prop) (by
       rw [← Measure.snd, snd_withDensity_prod (by fun_prop)]
       congr 1
