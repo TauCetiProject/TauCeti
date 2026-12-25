@@ -165,8 +165,8 @@ theorem map_XYIdeal_eq_asIdeal_of_valuation_eq {x y : F}
 `(x, y)` of `W₁` lies over the ideal of the affine point `(x', y')` of `W₂`, when the place of
 `(x, y)` restricts along `φ^*` to the place of `(x', y')`: a function of `W₂` vanishes at
 `(x', y')` exactly when its pullback vanishes at `(x, y)`. -/
-theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv {x y x' y' : F} (h : W₁.Equation x y)
-    (h' : W₂.Equation x' y')
+theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv [IsDedekindDomain W₂.CoordinateRing]
+    {x y x' y' : F} (h : W₁.Equation x y) (h' : W₂.Equation x' y')
     (hP : (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
       (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
         ((CoordinateRing.pointPlace h').valuation W₂.FunctionField))
