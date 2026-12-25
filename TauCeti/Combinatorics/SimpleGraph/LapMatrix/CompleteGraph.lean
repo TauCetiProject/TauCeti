@@ -119,8 +119,7 @@ theorem sum_powersetCard_card_rootedForests_top [Nonempty V] {k : ℕ} (hk : k �
       (Fintype.card V - 1).choose (k - 1) * Fintype.card V ^ (Fintype.card V - k) := by
   have hchoose : Fintype.card V * (Fintype.card V - 1).choose (k - 1) =
       (Fintype.card V).choose k * k := by
-    simpa only [Nat.sub_add_cancel Fintype.card_pos, Nat.sub_add_cancel (Nat.pos_of_ne_zero hk)]
-      using Nat.add_one_mul_choose_eq (Fintype.card V - 1) (k - 1)
+    simpa using (Nat.choose_mul (n := Fintype.card V) (Nat.one_le_iff_ne_zero.mpr hk)).symm
   refine Nat.eq_of_mul_eq_mul_left (Fintype.card_pos (α := V)) ?_
   calc Fintype.card V * ∑ R ∈ univ.powersetCard k, #((⊤ : SimpleGraph V).rootedForests R)
       = ∑ _ ∈ (univ : Finset V).powersetCard k, k * Fintype.card V ^ (Fintype.card V - k) := by
