@@ -13,8 +13,10 @@ public import TauCeti.RingTheory.FormalGroup.Lie.AddInv
 A `FormalLieGroup.Hom` is an origin-preserving tuple of series compatible with the
 laws of two `FormalLieGroup`s. The coordinate variables give `FormalLieGroup.Hom.id`,
 and `MvPowerSeries.subst` gives `FormalLieGroup.Hom.comp`. Use `FormalLieGroup.Hom.ext`
-to compare maps coordinatewise. `FormalLieGroup.Hom.instAddCommMonoid` uses substitution
-into the codomain law for pointwise addition and the all-zero tuple for zero.
+to compare maps coordinatewise. Contravariantly, `f : F → G` induces the algebra map
+`FormalLieGroup.Hom.pullback f` between coordinate rings, `φ ↦ φ(f(X))`, which reverses
+composition (`FormalLieGroup.Hom.pullback_comp`). `FormalLieGroup.Hom.instAddCommMonoid` uses
+substitution into the codomain law for pointwise addition and the all-zero tuple for zero.
 Composition preserves both in each argument, as shown by `FormalLieGroup.Hom.add_comp`,
 `FormalLieGroup.Hom.comp_add`, `FormalLieGroup.Hom.zero_comp`, and
 `FormalLieGroup.Hom.comp_zero`. Substitution into the formal inverse
@@ -151,6 +153,36 @@ theorem comp_assoc {K : FormalLieGroup R} (h : Hom H K) (g : Hom G H)
   intro i
   simp only [comp_toPowerSeries]
   exact subst_comp_subst_apply g.hasSubst f.hasSubst (h.toPowerSeries i)
+
+/-- The pullback `f^*` of power series along a homomorphism `f : F → G`: the algebra map from
+the coordinate ring of `G` to that of `F` substituting the coordinate series of `f` for the
+variables of `G`. -/
+noncomputable def pullback (f : Hom F G) :
+    MvPowerSeries (Fin G.dimension) R →ₐ[R] MvPowerSeries (Fin F.dimension) R :=
+  substAlgHom f.hasSubst
+
+/-- The pullback of a series along `f` is its substitution at the coordinate series of `f`. -/
+theorem pullback_apply (f : Hom F G) (φ : MvPowerSeries (Fin G.dimension) R) :
+    f.pullback φ = φ.subst f.toPowerSeries :=
+  substAlgHom_apply f.hasSubst φ
+
+/-- The pullback along `f` sends the `i`-th variable to the `i`-th coordinate series of `f`. -/
+@[simp]
+theorem pullback_X (f : Hom F G) (i : Fin G.dimension) : f.pullback (X i) = f.toPowerSeries i :=
+  substAlgHom_X f.hasSubst i
+
+/-- The pullback of the identity is the identity. -/
+@[simp]
+theorem pullback_id (F : FormalLieGroup R) : (id F).pullback = AlgHom.id R _ := by
+  ext φ : 1
+  simp [pullback_apply, subst_self]
+
+/-- The pullback along a composite is the composite of the pullbacks, in the opposite order. -/
+theorem pullback_comp (g : Hom G H) (f : Hom F G) :
+    (g.comp f).pullback = f.pullback.comp g.pullback := by
+  ext φ : 1
+  simp only [pullback_apply, comp_toPowerSeries, AlgHom.coe_comp, Function.comp_apply]
+  exact (subst_comp_subst_apply g.hasSubst f.hasSubst φ).symm
 
 /-- The homomorphism from `F` to `G` that is zero in every coordinate. -/
 noncomputable instance : Zero (Hom F G) where
