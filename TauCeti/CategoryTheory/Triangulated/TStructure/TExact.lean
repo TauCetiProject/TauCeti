@@ -68,6 +68,8 @@ instance isIso_truncLE_map_map_truncLEι_app [F.LeftTExact t₁ t₂] (X : C) :
   refine ⟨t₂.liftTruncLE k n, t₂.to_truncLE_obj_ext ?_, t₂.to_truncLE_obj_ext (by simp [← hk])⟩
   -- The difference of the two morphisms factors through the shift of the third term by `-1`.
   have h : ((t₂.truncLE n).map (F.map ((t₁.truncLEι n).app X)) ≫ k -
+      -- Not a rewrite: the ascription states the target `(𝟭 D).obj Z` of the component of
+      -- `τ^{≤ n} ⟶ 𝟭 D` as `Z`, its value by definition, so that both terms have one type.
       (show (t₂.truncLE n).obj (F.obj ((t₁.truncLE n).obj X)) ⟶ F.obj ((t₁.truncLE n).obj X) from
         (t₂.truncLEι n).app (F.obj ((t₁.truncLE n).obj X)))) ≫
         F.map ((t₁.truncLEι n).app X) = 0 := by
@@ -99,6 +101,8 @@ instance isIso_truncGE_map_map_truncGEπ_app [F.RightTExact t₁ t₂] (X : C) :
   -- The difference of the two morphisms factors through the shift of the first term by `1`.
   have h : F.map ((t₁.truncGEπ n).app X) ≫
       (k ≫ (t₂.truncGE n).map (F.map ((t₁.truncGEπ n).app X)) -
+        -- Not a rewrite: the ascription states the source `(𝟭 D).obj Z` of the component of
+        -- `𝟭 D ⟶ τ^{≥ n}` as `Z`, its value by definition, so that both terms have one type.
         (show F.obj ((t₁.truncGE n).obj X) ⟶ (t₂.truncGE n).obj (F.obj ((t₁.truncGE n).obj X)) from
           (t₂.truncGEπ n).app (F.obj ((t₁.truncGE n).obj X)))) =
         0 := by
@@ -110,7 +114,8 @@ instance isIso_truncGE_map_map_truncGEπ_app [F.RightTExact t₁ t₂] (X : C) :
   have hl0 : l = 0 :=
     t₂.zero_of_isLE_of_isGE _ (n - 2) n (by lia) (by dsimp; infer_instance) inferInstance
   rw [hl0, comp_zero, sub_eq_zero] at hl
-  erw [t₂.π_descTruncGE_assoc, Category.comp_id]
+  dsimp only [Functor.id_obj] at hl ⊢
+  rw [t₂.π_descTruncGE_assoc, Category.comp_id]
   exact hl
 
 variable [F.TExact t₁ t₂]

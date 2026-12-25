@@ -21,6 +21,7 @@ as an equality of ideals for the pointwise action and in membership form.
 * `TauCeti.IsLocalRing.smul_maximalIdeal_pow`: the pointwise action fixes `𝔪 ^ n`.
 * `TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff`: the membership form of the same
   statement.
+* `TauCeti.IsLocalRing.smul_mem_maximalIdeal_iff`: the case of the maximal ideal itself.
 -/
 
 public section
@@ -50,5 +51,13 @@ maximal ideal if and only if the element already lies in it. -/
 @[simp] theorem smul_mem_maximalIdeal_pow_iff (σ : G) {n : ℕ} {x : S} :
     σ • x ∈ maximalIdeal S ^ n ↔ x ∈ maximalIdeal S ^ n := by
   rw [← Ideal.mem_inv_pointwise_smul_iff, smul_maximalIdeal_pow]
+
+-- High priority, so that this is tried before `mem_maximalIdeal`, which rewrites the left-hand side
+-- to `σ • x ∈ nonunits S`.
+/-- An automorphism from a group acting on a local ring moves an element into the maximal ideal if
+and only if the element already lies in it. -/
+@[simp high] theorem smul_mem_maximalIdeal_iff (σ : G) {x : S} :
+    σ • x ∈ maximalIdeal S ↔ x ∈ maximalIdeal S := by
+  simpa only [pow_one] using smul_mem_maximalIdeal_pow_iff σ (n := 1)
 
 end TauCeti.IsLocalRing

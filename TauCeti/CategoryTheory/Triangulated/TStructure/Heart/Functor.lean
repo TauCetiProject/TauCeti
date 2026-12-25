@@ -100,6 +100,8 @@ lemma heartFunctorCompιIso_hom_app [T.TExact t₁ t₂] (X : t₁.heart.FullSub
     (T.heartFunctorCompιIso t₁ t₂).hom.app X = t₂.fromHomologyZero (T.obj X.obj) := by
   have := T.isLE_obj t₁ t₂ X.obj 0
   have := T.isGE_obj t₁ t₂ X.obj 0
+  -- By definition, the component of the whiskered isomorphism `heartFunctorCompιIso` at `X` is that
+  -- of `heartιCompHomologyZeroIso` at the lifted object, as in `heartFunctorCompιIso_inv_app`.
   exact t₂.heartιCompHomologyZeroIso_hom_app_hom
     ⟨T.obj X.obj, (t₂.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
 

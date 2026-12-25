@@ -316,6 +316,7 @@ lemma heartιCompHomologyZeroIso_hom_app_hom (X : t.heart.FullSubcategory) :
   rw [← cancel_epi (t.toHomologyZero X.obj), t.toHomologyZero_fromHomologyZero,
     ← t.heartιCompHomologyZeroIso_inv_app_hom]
   have h := congr_arg InducedCategory.Hom.hom (t.heartιCompHomologyZeroIso.inv_hom_id_app X)
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom] at h
   exact h
 
 /-- **The universal property of `H⁰ Y ⟶ Y`** for `Y ≥ 0`: composition with it is a bijection from
