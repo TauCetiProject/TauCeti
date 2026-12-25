@@ -20,44 +20,36 @@ the phase at `0` and `1` can be chosen arbitrarily because `P (1 - P)` has dense
 See Rieffel and van Daele, *A bounded operator approach to Tomita–Takesaki theory*, §3.
 -/
 
-namespace StandardSubspace
-
 open ClosedSubmodule TauCeti.Modular
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {U : ℝ → H ≃ₗᵢ[ℂ] H}
 
-/-- The average of the projections onto `K` and `iK` determines a strongly continuous
-unitary group. Any bounded Borel extension of the phase across the endpoints
-produces this same group. It fixes the half-eigenspace of `P` pointwise.
-The orbit of `P x` extends to the strip with values `U t (V x)` on the midline
-and `U t (x - P x)` on the lower boundary. -/
-public theorem exists_modularUnitaryGroup (S : StandardSubspace H) :
-    let K := S.toClosedSubmodule
-    let p := K.toSubmodule.starProjection
-    let q := K.mulI.toSubmodule.starProjection
-    ∃ (P V : H →L[ℂ] H) (U : ℝ → H ≃ₗᵢ[ℂ] H),
-      (∀ x, P x = (2 : ℝ)⁻¹ • (p x + q x)) ∧
-      (∀ x, V x = (2 : ℝ)⁻¹ • (p - q).modulus x) ∧
-      (∀ x, U 0 x = x) ∧ (∀ s t x, U (s + t) x = U s (U t x)) ∧
-      (∀ x, Continuous fun t => U t x) ∧ HasRegularizedStripExtension U P V ∧
-      (∀ x, P x = x - P x → ∀ t, U t x = x) ∧
-      ∃ hP : IsSelfAdjoint P, ∀ t (f : TauCeti.BoundedBorelFunction (spectrum ℂ P)),
-        (∀ z : spectrum ℂ P, (z : ℂ) ≠ 0 → (z : ℂ) ≠ 1 → f z = P.borelPhase t z) →
-        let : IsStarNormal P := hP.isStarNormal
-        (U t).toContinuousLinearEquiv.toContinuousLinearMap = P.borelCalculus f := by
-  intro K p q
-  let R := K.projectionSum
-  let T := K.projectionSubModulus
-  let P := (2 : ℝ)⁻¹ • R
-  let V := (2 : ℝ)⁻¹ • T
-  obtain ⟨hP, hV, vsq, vd, hdense⟩ := S.projectionSubModulus_normalizedPair
-  obtain ⟨U, zero, add, cont, reg, _, _, fixed, mult⟩ :=
-    P.exists_unitaryGroup_of_denseRange V hP hV vsq vd
-  refine ⟨P, V, U, fun x => congrArg ((2 : ℝ)⁻¹ • ·) (K.projectionSum_apply x),
-    fun x => congrArg ((2 : ℝ)⁻¹ • ·) (K.projectionSubModulus_apply x),
-    zero, add, cont, reg, fixed, hP, ?_⟩
-  intro t f hf
-  let := hP.isStarNormal
-  exact P.eq_borelCalculus_of_regularized hdense _ t (mult t) f hf
+/-- The spectral group of the projection average commutes with the halved modulus
+for every closed real subspace. -/
+public theorem ClosedSubmodule.apply_inv_two_smul_projectionSubModulus_of_hasBorelPhase
+    (K : ClosedSubmodule ℝ H) [IsStarNormal K.toSubmodule.starProjection.complexLinearPart]
+    (h : K.toSubmodule.starProjection.complexLinearPart.HasBorelPhase U) (t : ℝ) (x : H) :
+    U t (((2 : ℝ)⁻¹ • K.projectionSubModulus) x) =
+      ((2 : ℝ)⁻¹ • K.projectionSubModulus) (U t x) :=
+  h.apply_of_sq_eq_mul_one_sub (smul_nonneg (by positivity) K.projectionSubModulus_nonneg)
+    K.inv_two_smul_projectionSubModulus_sq t x
+
+namespace StandardSubspace
+
+/-- The spectral group of the projection average has a bounded strip extension
+with the halved modulus as midline operator. -/
+public theorem hasRegularizedStripExtension_of_hasBorelPhase (S : StandardSubspace H)
+    [IsStarNormal S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart]
+    (h : S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart.HasBorelPhase U) :
+    HasRegularizedStripExtension U S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
+      ((2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSubModulus) := by
+  have hp := S.toClosedSubmodule.projectionSum_nonneg.isSelfAdjoint
+  rw [projectionSum_def, IsSelfAdjoint.smul_iff (IsSelfAdjoint.ofNat 2)
+    (isUnit_iff_ne_zero.mpr two_ne_zero)] at hp
+  exact h.hasRegularizedStripExtension hp
+    (smul_nonneg (by positivity) S.toClosedSubmodule.projectionSubModulus_nonneg)
+    S.toClosedSubmodule.inv_two_smul_projectionSubModulus_sq
+    S.denseRange_inv_two_smul_projectionSubModulus
 
 end StandardSubspace
