@@ -137,9 +137,8 @@ theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistr
 
 /-- Conjugation by `b` fixes `δ` exactly when `b` lies in the centralizer of `δ`. -/
 theorem ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer {G : Type*} [Group G] {b δ : G} :
-    ConjAct.toConjAct b • δ = δ ↔ b ∈ Subgroup.centralizer {δ} := by
-  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_singleton_iff,
-    commute_iff_eq]
+    ConjAct.toConjAct b • δ = δ ↔ b ∈ Subgroup.centralizer {δ} :=
+  (ConjAct.toConjAct_smul_eq_self_iff b δ).trans Subgroup.mem_centralizer_singleton_iff.symm
 
 /-- If the range of `f` is the centralizer of `δ`, then conjugation by `b` fixes `δ` exactly when
 `b` lies in the range of `f`. -/
