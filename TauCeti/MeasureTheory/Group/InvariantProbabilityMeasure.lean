@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Prod
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -25,7 +26,8 @@ file draws the consequences that averaging arguments over such a group use.
 * `μ`, and more generally every finite left-invariant measure, is also right-invariant, since its
   right translates are again left-invariant with the same mass, and hence inversion-invariant.
   These are instances.
-* Convolving `μ` with any probability measure, on either side, gives back `μ`.
+* Convolving `μ` with any probability measure, on either side, gives back `μ`; in particular every
+  convolution power `μ^{*n}` with `n ≥ 1` is `μ`.
 * A measurable surjective homomorphism onto a measurable group carries a left-invariant
   probability measure on its source to the left-invariant probability measure on its target.
 * On a compact group there is exactly one right-invariant probability measure, so a measurable
@@ -55,6 +57,8 @@ file draws the consequences that averaging arguments over such a group use.
   `MeasureTheory.Measure.IsMulLeftInvariant.isInvInvariant_of_isFiniteMeasure`: instances.
 * `MeasureTheory.Measure.mconv_eq_right_of_isMulLeftInvariant`,
   `MeasureTheory.Measure.mconv_eq_left_of_isMulRightInvariant`: `ν ∗ₘ μ = μ` and `μ ∗ₘ ν = μ`.
+* `MeasureTheory.Measure.mconvolutionPower_eq_self_of_isMulLeftInvariant`: `μ^{*n} = μ` for
+  `n ≠ 0`.
 * `MonoidHom.measurePreserving_of_isProbabilityMeasure`: surjective measurable homomorphisms are
   measure-preserving.
 * `MeasureTheory.Measure.map_eq_of_isMulRightInvariant`,
@@ -103,6 +107,16 @@ theorem mconv_eq_right_of_isMulLeftInvariant (ν μ : Measure M) [IsProbabilityM
     rw [← lintegral_map hind (measurable_const_mul x), map_mul_left_eq_self]
   simp_rw [← lintegral_indicator_one hs, lintegral_mconv hind, htr, lintegral_const, measure_univ,
     mul_one]
+
+/-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+powers of positive order is the measure itself. -/
+@[to_additive convolutionPower_eq_self_of_isAddLeftInvariant
+  /-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+  powers of positive order is the measure itself. -/]
+theorem mconvolutionPower_eq_self_of_isMulLeftInvariant (μ : Measure M) [IsProbabilityMeasure μ]
+    [μ.IsMulLeftInvariant] {n : ℕ} (hn : n ≠ 0) : μ.mconvolutionPower n = μ := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [mconvolutionPower_succ, mconv_eq_right_of_isMulLeftInvariant]
 
 end Monoid
 
