@@ -35,9 +35,9 @@ Mathlib's: for monic `f` with roots `α₁, …, αₙ`, `Polynomial.discr f = �
   unity, `Res(Φₙ, g)` is the product of the values of `g` at the primitive `n`-th roots of unity,
   for every `n`.
 * `Polynomial.resultant_cyclotomic_nonneg`: `Res(Φₙ, g) ≥ 0` for `n ≥ 3` and `g ∈ ℤ[X]`.
-* `Polynomial.resultant_cyclotomic`: for every pair of orders other than `(2, 1)`,
+* `TauCeti.resultant_cyclotomic`: for every pair of orders other than `(2, 1)`,
   `Res(Φₘ, Φₙ) = cycloAdjIndex m n ^ φ(gcd(m, n))`, with sign `+`;
-  `Polynomial.resultant_cyclotomic_two_one` gives the exception `Res(Φ₂, Φ₁) = -2`.
+  `TauCeti.resultant_cyclotomic_two_one` gives the exception `Res(Φ₂, Φ₁) = -2`.
 
 The discriminant is reduced to Mathlib's discriminant of the cyclotomic field,
 `IsCyclotomicExtension.Rat.discr`: the ring of integers of `ℚ(ζₙ)` is `ℤ[ζₙ]`
@@ -167,17 +167,18 @@ theorem resultant_cyclotomic_nonneg {n : ℕ} (hn : 2 < n) (g : ℤ[X]) :
     exact hz.map_of_injective (starRingEnd ℂ).injective
   · exact ((mem_primitiveRoots (by omega)).1 hz).im_ne_zero hn
 
-/-- The resultant of `Φ₁ = X - 1` and `g` is the value `g(1)`. -/
-theorem resultant_cyclotomic_one_left {R : Type*} [CommRing R] (g : R[X]) :
-    resultant (cyclotomic 1 R) g = g.eval 1 := by
-  have h := resultant_X_sub_C_left g g.natDegree 1 le_rfl
-  rw [map_one, ← cyclotomic_one] at h
-  nontriviality R
-  rwa [natDegree_cyclotomic, Nat.totient_one]
+end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-! ### The sign of the resultant of two cyclotomic polynomials -/
 
 /-- The one pair of orders with a negative resultant: `Res(Φ₂, Φ₁) = Φ₁(-1) = -2`, while
 `Res(Φ₁, Φ₂) = Φ₂(1) = 2`. -/
-theorem resultant_cyclotomic_two_one : resultant (cyclotomic 2 ℤ) (cyclotomic 1 ℤ) = -2 := by
+theorem resultant_cyclotomic_two_one :
+    (cyclotomic 2 ℤ).resultant (cyclotomic 1 ℤ) = -2 := by
   rw [resultant_comm, resultant_cyclotomic_one_left, natDegree_cyclotomic, natDegree_cyclotomic]
   norm_num
 
@@ -185,16 +186,15 @@ theorem resultant_cyclotomic_two_one : resultant (cyclotomic 2 ℤ) (cyclotomic 
 for the absolute value): for every pair of orders `(m, n) ≠ (2, 1)`,
 `Res(Φₘ, Φₙ) = cycloAdjIndex m n ^ φ(gcd(m, n))` over `ℤ`. So for `n ≥ 1` and `m = n p^a`, with `p`
 prime and `a > 0`, both `Res(Φₘ, Φₙ)` and `Res(Φₙ, Φₘ)` equal `p^{φ(n)}`, except that
-`Res(Φ₂, Φ₁) = -2` (`Polynomial.resultant_cyclotomic_two_one`). For distinct orders neither of
+`Res(Φ₂, Φ₁) = -2` (`TauCeti.resultant_cyclotomic_two_one`). For distinct orders neither of
 which is the other times a positive power of a prime the resultant is `1`, and for equal positive
 orders it is `0`. -/
 theorem resultant_cyclotomic {m n : ℕ} (h : m ≠ 2 ∨ n ≠ 1) :
-    resultant (cyclotomic m ℤ) (cyclotomic n ℤ) =
-      (TauCeti.cycloAdjIndex m n : ℤ) ^ (m.gcd n).totient := by
-  -- By `TauCeti.natAbs_resultant_cyclotomic` it suffices to show that the resultant is
-  -- nonnegative. This holds when one order is at least `3`, by `resultant_cyclotomic_nonneg`,
-  -- and is checked directly for the orders `0`, `1` and `2`.
-  have hnonneg : 0 ≤ resultant (cyclotomic m ℤ) (cyclotomic n ℤ) := by
+    (cyclotomic m ℤ).resultant (cyclotomic n ℤ) = (cycloAdjIndex m n : ℤ) ^ (m.gcd n).totient := by
+  -- By `natAbs_resultant_cyclotomic` it suffices to show that the resultant is nonnegative.
+  -- This holds when one order is at least `3`, by `resultant_cyclotomic_nonneg`, and is checked
+  -- directly for the orders `0`, `1` and `2`.
+  have hnonneg : 0 ≤ (cyclotomic m ℤ).resultant (cyclotomic n ℤ) := by
     rcases lt_or_ge 2 m with hm | hm
     · exact resultant_cyclotomic_nonneg hm _
     rcases lt_or_ge 2 n with hn | hn
@@ -215,6 +215,6 @@ theorem resultant_cyclotomic {m n : ℕ} (h : m ≠ 2 ∨ n ≠ 1) :
     obtain ⟨rfl, rfl⟩ : m = 1 ∧ n = 2 := by omega
     rw [resultant_cyclotomic_one_left]
     norm_num
-  rw [← Int.natAbs_of_nonneg hnonneg, TauCeti.natAbs_resultant_cyclotomic, Nat.cast_pow]
+  rw [← Int.natAbs_of_nonneg hnonneg, natAbs_resultant_cyclotomic, Nat.cast_pow]
 
-end Polynomial
+end TauCeti

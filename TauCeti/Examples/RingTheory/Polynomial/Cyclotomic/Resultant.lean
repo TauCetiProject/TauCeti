@@ -76,7 +76,7 @@ example : (cyclotomic 1 ℤ).resultant (cyclotomic 2 ℤ) = 2 := by
   rw [resultant_cyclotomic_one_left]
   norm_num
 
-/-- `Res(Φ₂, Φ₁) = Φ₁(-1) = -2`, the exception in `Polynomial.resultant_cyclotomic`. -/
+/-- `Res(Φ₂, Φ₁) = Φ₁(-1) = -2`, the exception in `TauCeti.resultant_cyclotomic`. -/
 example : (cyclotomic 2 ℤ).resultant (cyclotomic 1 ℤ) = -2 :=
   resultant_cyclotomic_two_one
 
