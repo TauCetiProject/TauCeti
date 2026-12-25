@@ -7,8 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
-
 /-!
 # Kashiwara's derivations and the commutator with `eᵢ`
 
@@ -84,11 +82,9 @@ theorem normalizedE_mul_kashiwaraEmbedding_sub_kashiwaraEmbedding_mul_normalized
         (simpleK D q i * kashiwaraEmbedding D hq
             (halfScale χ' hχ' (cartanBraiding D q i) (halfRemoveRight χ' hχ' i x)) -
           simpleKInv D q i * kashiwaraEmbedding D hq (halfRemove χ' hχ' i x)) := by
-  have hκ (z) : kashiwaraEquiv D q (negativeHalfInv D hq z) = kashiwaraEmbedding D hq z := by
-    rw [kashiwaraEmbedding_apply, negativeHalfInv_apply]
   have h := congrArg (kashiwaraEquiv D q) (e_mul_negativeHalfInv hq i x)
   simp only [map_add, map_sub, map_mul, map_smul, kashiwaraEquiv_e, kashiwaraEquiv_simpleK,
-    kashiwaraEquiv_simpleKInv, hκ] at h
+    kashiwaraEquiv_simpleKInv, kashiwaraEquiv_negativeHalfInv] at h
   rw [simpleK_mul_kashiwaraEmbedding_halfScale, h, add_sub_cancel_left]
 
 end TauCeti.QuantizedEnvelopingAlgebra
