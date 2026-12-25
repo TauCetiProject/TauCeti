@@ -107,7 +107,9 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
 * `Submodule.smul_top_le_smul_top_of_dvd`: `b • ⊤ ≤ a • ⊤` when `a ∣ b`.
 * `Submodule.ideal_span_singleton_smul_le_of_dvd`: `(a) P ≤ (b) P` when `b ∣ a`, for the principal
   left ideals of a semiring acting on any submodule `P`.
-* `Submodule.ideal_span_natCast_pow_smul`: `(p)ⁿ N = pⁿ N` for a natural number `p`.
+* `Submodule.ideal_span_singleton_pow_smul`: `(r)ⁿ N = rⁿ N` for any `r` in a commutative
+  semiring, and `Submodule.ideal_span_natCast_pow_smul`, its form for a natural number `p` with
+  the power `pⁿ` computed in `ℕ`.
 * `Submodule.le_sup_pow_smul`, `Submodule.sup_pow_smul_top_eq_top`: `N ≤ P ⊔ I • N` implies
   `N ≤ P ⊔ Iⁿ • N`, and in particular `P ⊔ I • ⊤ = ⊤` implies `P ⊔ Iⁿ • ⊤ = ⊤`.
 * `Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top`,
@@ -395,11 +397,18 @@ theorem ideal_span_singleton_smul_le_of_dvd {R M : Type*} [Semiring R] [AddCommM
   rw [mul_smul, mul_smul]
   exact smul_mem _ s (smul_mem_smul (Ideal.mem_span_singleton_self b) (P.smul_mem c hn))
 
-/-- `(p)ⁿ N = pⁿ N` for a natural number `p` and a submodule `N`: the identification of the
-levels of the `p`-adic filtration with the submodules `pⁿ N`. -/
+/-- `(r)ⁿ N = rⁿ N` for an element `r` of a commutative semiring and a submodule `N`: the
+identification of the levels of the `r`-adic filtration with the submodules `rⁿ N`. -/
+theorem ideal_span_singleton_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (r : R) (n : ℕ) (N : Submodule R M) :
+    Ideal.span {r} ^ n • N = r ^ n • N := by
+  rw [Ideal.span_singleton_pow, ideal_span_singleton_smul]
+
+/-- `(p)ⁿ N = pⁿ N` for a natural number `p` and a submodule `N`, with the power `pⁿ` computed in
+`ℕ`: the form of `Submodule.ideal_span_singleton_pow_smul` matching scalars `((pⁿ : ℕ) : R)`. -/
 theorem ideal_span_natCast_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     (p n : ℕ) (N : Submodule R M) : Ideal.span {(p : R)} ^ n • N = ((p ^ n : ℕ) : R) • N := by
-  rw [Ideal.span_singleton_pow, ideal_span_singleton_smul, Nat.cast_pow]
+  rw [ideal_span_singleton_pow_smul, Nat.cast_pow]
 
 /-- If `N ≤ P ⊔ I • N`, then `N ≤ P ⊔ Iⁿ • N` for every `n`. -/
 theorem le_sup_pow_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
