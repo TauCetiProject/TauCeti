@@ -70,7 +70,7 @@ theorem aeval_pow_diagramSchurPoly_rect {R A : Type*} [CommSemiring R] [CommSemi
     [Algebra R A] (a b c : ℕ) (q : A) :
     aeval (fun i : Fin (a + c) => q ^ (i : ℕ)) (diagramSchurPoly (a + c) R (YoungDiagram.rect a b))
       = q ^ (∑ x ∈ (YoungDiagram.rect a b).cells, x.1) *
-          ∑ π : PlanePartition a b c, q ^ ∑ p, (π.val p : ℕ) := by
+          ∑ π : BoxPlanePartition a b c, q ^ ∑ p, (π.val p : ℕ) := by
   rw [aeval_pow_diagramSchurPoly, ← (BoundedSSYT.planePartitionEquiv a b c).sum_comp, mul_sum]
   exact sum_congr rfl fun π _ => by
     rw [BoundedSSYT.sum_planePartitionEquiv_entry, pow_add, mul_comm]
@@ -78,7 +78,7 @@ theorem aeval_pow_diagramSchurPoly_rect {R A : Type*} [CommSemiring R] [CommSemi
 /-- **MacMahon's box formula in `ℕ[q]`**, at the variable `q = X`; the general statement
 `TauCeti.sum_planePartition_mul_prod` is its image under evaluation. -/
 private theorem sum_X_pow_planePartition_mul_prod (a b c : ℕ) :
-    (∑ π : PlanePartition a b c, (Polynomial.X : Polynomial ℕ) ^ ∑ p, (π.val p : ℕ)) *
+    (∑ π : BoxPlanePartition a b c, (Polynomial.X : Polynomial ℕ) ^ ∑ p, (π.val p : ℕ)) *
         ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, qInteger (Polynomial.X : Polynomial ℕ) (i + j + c + 1) := by
   have h := aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength (R := ℕ) (a + c)
@@ -95,7 +95,7 @@ where `[m]_q = 1 + q + ⋯ + q ^ (m - 1)` is the `q`-integer. This is MacMahon's
 `∏_(i < a) ∏_(j < b) [i + j + c + 1]_q / [i + j + 1]_q` with the denominators cleared, and it
 holds at every element `q` of every commutative semiring. -/
 theorem sum_planePartition_mul_prod {A : Type*} [CommSemiring A] (a b c : ℕ) (q : A) :
-    (∑ π : PlanePartition a b c, q ^ ∑ p, (π.val p : ℕ)) *
+    (∑ π : BoxPlanePartition a b c, q ^ ∑ p, (π.val p : ℕ)) *
         ∏ i ∈ range a, ∏ j ∈ range b, qInteger q (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, qInteger q (i + j + c + 1) := by
   simpa only [map_mul, map_sum, map_prod, map_pow, map_qInteger, Polynomial.aeval_X] using
@@ -105,7 +105,7 @@ theorem sum_planePartition_mul_prod {A : Type*} [CommSemiring A] (a b c : ℕ) (
 plane partitions in the `a × b × c` box, times `∏_(i < a) ∏_(j < b) (i + j + 1)`, is
 `∏_(i < a) ∏_(j < b) (i + j + c + 1)`. -/
 theorem card_planePartition_mul_prod (a b c : ℕ) :
-    Fintype.card (PlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
+    Fintype.card (BoxPlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
   simpa using sum_planePartition_mul_prod a b c (1 : ℕ)
 
