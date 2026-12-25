@@ -12,6 +12,7 @@ public import TauCeti.ModelTheory.Saturation.Basic
 import Mathlib.ModelTheory.Encoding
 import Mathlib.ModelTheory.Satisfiability
 import TauCeti.Data.Set.Lattice
+import TauCeti.ModelTheory.Saturation.FiniteTypes
 import TauCeti.ModelTheory.Ultraproduct
 import TauCeti.Order.Filter.Ultrafilter
 
@@ -119,26 +120,13 @@ theorem isSaturated_aleph_one_product [Countable L.Symbols] {ι : Type w'} (U : 
     have hN : N ⊨ (Sentence.cardGe L[[γ]] 1).not := Theory.realize_sentence_of_mem T hσ
     rw [Sentence.realize_not, Sentence.realize_cardGe] at hN
     exact hN (by simp [Cardinal.one_le_iff_ne_zero])
-  refine ⟨hP, ?_⟩
-  -- A sentence of the type, read as an `L`-formula in the parameters and one variable.
-  let f : L[[γ]][[Unit]].Sentence → L.Formula (γ ⊕ Unit) := fun σ =>
-    BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ)
-  have hf (σ : L[[γ]][[Unit]].Sentence) (x : Unit → P) :
-      (f σ).Realize (Sum.elim a x) ↔ σ ∈ T.typeOf x := by
-    rw [Theory.CompleteType.mem_typeOf]
-    exact BoundedFormula.realize_constantsVarsEquiv (φ := Formula.equivSentence.symm σ)
-      (v := x) (xs := default)
-  -- Countable saturation realizes the type.
-  obtain ⟨x, hx⟩ := exists_realize_of_countable hU a (f '' (p : Set (L[[γ]][[Unit]].Sentence)))
-    ((Set.to_countable _).image f) fun s hs => by
-      classical
-      obtain ⟨s', hs', rfl⟩ := Finset.subset_set_image_iff.1 hs
-      -- The type is finitely satisfiable in `P`.
-      obtain ⟨x, hx⟩ := p.exists_forall_mem_typeOf s' hs'
-      refine ⟨x, fun φ hφ => ?_⟩
-      obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hφ
-      exact (hf σ x).2 (hx σ hσ)
-  exact ⟨x, (Theory.CompleteType.eq_of_subset fun σ h => (hf σ x).1 (hx _ ⟨σ, h, rfl⟩)).symm⟩
+  -- Countable saturation realizes the countable partial types, hence the complete types.
+  refine (IsSaturated.of_forall_exists_realize fun {ι} b hι Φ hΦ => ?_).realize a ha p
+  have : Countable ι := mk_le_aleph0_iff.1 (lt_aleph_one_iff.1 hι)
+  obtain ⟨x, hx⟩ := exists_realize_of_countable hU b Φ (Set.to_countable Φ) fun s hs => by
+    obtain ⟨y, hy⟩ := hΦ s hs
+    exact ⟨fun _ => y, hy⟩
+  exact ⟨x (), hx⟩
 
 /-- A nonprincipal ultrafilter on a countable type gives an `ℵ₁`-saturated ultraproduct over a
 countable language. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.SheafEquiv
 public import TauCeti.CategoryTheory.Sites.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.SheafIso
 
 /-!
 # Equivalences of categories of torsors
@@ -55,21 +56,10 @@ acts through `α.inv g'`.
 The body is exposed because the sheaf of `ofIso α P` is, by definition, the sheaf of `P`:
 statements about it, such as `ofIso_smul`, use sections of `P`. -/
 @[expose]
-def ofIso (α : G ≅ G') (P : Torsor G) : Torsor G' where
-  sheaf := P.sheaf
-  mulAction U := MulAction.compHom _ (α.inv.hom.app U).hom
-  map_smul U V f g p := by
-    -- Unfold the action `MulAction.compHom`, so that `P.map_smul` applies.
-    change P.sheaf.obj.map f (α.inv.hom.app U g • p) = α.inv.hom.app V (G'.obj.map f g) • _
-    rw [P.map_smul, NatTrans.naturality_apply]
-  coversTop := P.coversTop
-  bijective U := by
-    let a : G'.obj.obj U ≃ G.obj.obj U :=
-      { toFun := α.inv.hom.app U
-        invFun := α.hom.hom.app U
-        left_inv g := congrArg (fun φ : G' ⟶ G' ↦ φ.hom.app U g) α.inv_hom_id
-        right_inv g := congrArg (fun φ : G ⟶ G ↦ φ.hom.app U g) α.hom_inv_id }
-    exact (P.bijective U).comp (a.prodCongr (Equiv.refl _)).bijective
+def ofIso (α : G ≅ G') (P : Torsor G) : Torsor G' :=
+  ofSections P P.sheaf (fun _ ↦ Equiv.refl _)
+    (fun U ↦ (((sheafToPresheaf J _).mapIso α.symm).app U).groupIsoToMulEquiv)
+    (fun _ _ ↦ rfl) (fun f g ↦ α.inv.hom.naturality_apply f g)
 
 @[simp]
 lemma ofIso_sheaf (α : G ≅ G') (P : Torsor G) : (ofIso α P).sheaf = P.sheaf :=

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Comap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
@@ -31,6 +32,9 @@ completion (`MeasureTheory.Measure.map_injective_of_isInducing`).
 
 ## Main declarations
 
+* `MeasurableEmbedding.measurePreserving_comap` gives a measure on the source of a measurable
+  embedding whose range has full measure. Its pushforward is the given measure.
+
 * `MeasurableEmbedding.comap_comap`: `(μ.comap g).comap f = μ.comap (g ∘ f)` for a measurable
   embedding `g` and any `f`.
 * `MeasureTheory.Measure.map_injective_of_comap`: pushforward is injective on measures along a
@@ -48,6 +52,14 @@ open MeasureTheory Set
 namespace MeasurableEmbedding
 
 variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] {g : β → γ}
+
+/-- If the range of a measurable embedding has full measure, the embedding preserves
+the pullback measure on the source and the given measure on the target. -/
+theorem measurePreserving_comap {μ : Measure γ} (hg : MeasurableEmbedding g)
+    (h : ∀ᵐ y ∂μ, y ∈ range g) : MeasurePreserving g (μ.comap g) μ := by
+  refine ⟨hg.measurable, ?_⟩
+  rw [hg.map_comap]
+  exact Measure.restrict_eq_self_of_ae_mem h
 
 /-- Pulling a measure back along a measurable embedding `g` and then along an arbitrary map `f`
 agrees with pulling it back along `g ∘ f`, with no injectivity or measurable-image assumption on

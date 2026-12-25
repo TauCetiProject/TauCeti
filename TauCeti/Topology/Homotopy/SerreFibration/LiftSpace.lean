@@ -10,7 +10,7 @@ public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 import TauCeti.Geometry.Convex.ConvexSpace.ContractibleSpaceStdSimplex
 import TauCeti.Topology.Homotopy.SerreFibration.Simplex
 import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
-import TauCeti.Topology.MappingSpace.Evaluation
+import TauCeti.Topology.MappingSpace.Contractible
 
 /-!
 # The space of lifts of a simplex through a Serre fibration
@@ -82,6 +82,22 @@ lemma coe_liftsRestrict_apply (p : E ⟶ B) {K K' : Type} [TopologicalSpace K]
     (p.liftsRestrict τ φ s : C(K', E)) = s.val.comp φ :=
   (rfl)
 
+/-- Evaluation after restriction is evaluation at the image point. -/
+@[reassoc (attr := simp)]
+lemma liftsRestrict_comp_liftsEval (p : E ⟶ B) {K K' : Type} [TopologicalSpace K]
+    [TopologicalSpace K'] (τ : C(K, B)) (φ : C(K', K)) {x : K'} {b : B}
+    (hx : τ (φ x) = b) :
+    p.liftsRestrict τ φ ≫ p.liftsEval (τ.comp φ) (x := x) hx =
+      p.liftsEval τ (x := φ x) hx :=
+  (rfl)
+
+/-- Restricting twice is restriction along the composite. -/
+@[reassoc (attr := simp)]
+lemma liftsRestrict_comp_liftsRestrict (p : E ⟶ B) {K K' K'' : Type} [TopologicalSpace K]
+    [TopologicalSpace K'] [TopologicalSpace K''] (τ : C(K, B)) (φ : C(K', K)) (ψ : C(K'', K')) :
+    p.liftsRestrict τ φ ≫ p.liftsRestrict (τ.comp φ) ψ = p.liftsRestrict τ (φ.comp ψ) :=
+  (rfl)
+
 end TopCat.Hom
 
 namespace TauCeti.TopCat
@@ -98,7 +114,7 @@ theorem isWeakHomotopyEquivalence_liftsEval (hp : serreFibrations p) {ι : Type}
   have := x.nonempty
   have h (X : _root_.TopCat.{u}) :
       (⟨fun f ↦ f x, by fun_prop⟩ : C(C(StdSimplex ℝ ι, X), X)).IsWeakHomotopyEquivalence := by
-    convert (mappingSpaceEvalHomotopyEquiv (X := X) x).isWeakHomotopyEquivalence using 1
+    convert isWeakHomotopyEquivalence_mappingSpaceEval (X := X) x using 1
     ext f
     simp
   have sq : CommSq (_root_.TopCat.ofHom ⟨fun f : C(StdSimplex ℝ ι, E) ↦ f x, by fun_prop⟩)

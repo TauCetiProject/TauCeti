@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cover.Open
-public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.HopfIdeal
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Sections of the relative Grassmannian defined by quotients
@@ -163,12 +164,8 @@ theorem grassmannianSection_comp_iso {Q' : FiniteLocallyFreeSheaf X}
   apply (grassmannianSection_eq_iff _ _ _ _).2
   intro U
   rw [appₗ_comp]
-  apply LinearMap.ker_comp_of_ker_eq_bot
-  apply LinearMap.ker_eq_bot.2
-  exact Function.LeftInverse.injective (g := e.inv.app U)
-    (fun s ↦ by
-      rw [appₗ_apply]
-      exact e.modules_hom_inv_id_app_apply U s)
+  exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.2 fun s t h ↦
+    (sectionsLinearEquiv e U).injective (by simpa using h))
 
 section HopfIdeal
 

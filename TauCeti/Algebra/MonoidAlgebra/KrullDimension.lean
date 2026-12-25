@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 public import TauCeti.Algebra.Group.UniqueProds.Submonoid
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Krull dimension of semigroup algebras
@@ -100,9 +101,7 @@ theorem ringKrullDim_eq_finrank [Module.Finite ℤ G] :
     (isAddFG_congr Finsupp.addEquivFunOnFinite).2 inferInstance
   have hS : S.FG := AddMonoid.fg_iff_addSubmonoid_fg S |>.1 inferInstance
   have hcl : AddSubgroup.closure (S : Set G) = ⊤ := by
-    have hb : AddSubgroup.closure (Set.range b) = ⊤ := by
-      rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
-    refine eq_top_iff.2 (hb ▸ AddSubgroup.closure_mono
+    refine eq_top_iff.2 (b.addSubgroupClosure_range_eq_top ▸ AddSubgroup.closure_mono
       (Set.range_subset_iff.2 fun i ↦ ⟨Finsupp.single i 1, ?_⟩))
     simp [N, Finsupp.mapRange_single]
   let eS : (Fin (Module.finrank ℤ G) →₀ ℕ) ≃+ S :=

@@ -7,7 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.ODE.LinearMultistep.Basic
+public import TauCeti.Analysis.ODE.LinearMultistep.AStability
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Analysis.InnerProductSpace.Continuous
+import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticBounds
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 
@@ -33,12 +39,22 @@ product space, the `G`-norm.
   the `G`-norm on dissipative fields, those with `⟪f r u - f r v, u - v⟫_ℝ ≤ 0`, for every step
   `h ≥ 0`. If two sequences satisfy the one-leg equation at index `n` with the same `r` and `h`,
   the `G`-form of the window of their differences at `n + 1` is at most that at `n`.
+* `LinearMultistepMethod.isAStable_of_isGStableWith`: a method with `k ≥ 1` steps that is G-stable
+  with some `G` is A-stable. Applied to the geometric window `(1, ζ, …, ζ ^ k)` with complex `ζ`,
+  the inequality reads `(‖ζ‖ ^ 2 - 1) Q ≤ 2 ⟪σ(ζ), ρ(ζ)⟫_ℝ`, where `Q > 0` is the `G`-form of
+  `(1, ζ, …, ζ ^ (k - 1))`. At a root of `ρ - μ σ` with `re μ < 0` the right side is
+  `2 re μ ‖σ(ζ)‖ ^ 2`, so a root with `‖ζ‖ ≥ 1` would be a common root of `ρ` and `σ`; such
+  roots lie in the open unit disc
+  (`IsGStableWith.norm_lt_one_of_aeval_rho_eq_zero_of_aeval_sigma_eq_zero`).
+  The leading coefficient `α k - μ β k` does not vanish because `α k β k > 0`
+  (`LinearMultistepMethod.IsGStableWith.α_last_mul_β_last_pos`).
 
 ## References
 
 * G. Dahlquist, *G-stability is equivalent to A-stability*, BIT **18** (1978), 384–401.
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
   Oxford, 2022, Section 5, equation (96) and Definition 17 with the argument following it.
+* J. C. Butcher, *Thirty years of G-stability*, slides, 2006, page 3.
 -/
 
 public section
@@ -146,6 +162,133 @@ theorem gNorm_le_of_isGStableWith {F : Type*} [SeminormedAddCommGroup F]
   have h := hG.sum_mul_inner_sub_le e
   simp only [e, Fin.val_succ, Fin.val_castSucc, ← add_assoc, Nat.add_right_comm n _ 1] at h
   linarith
+
+/-! ### G-stability implies A-stability -/
+
+section AStability
+
+open Matrix Polynomial
+
+variable {G : Matrix (Fin k) (Fin k) ℝ}
+
+/-- The G-stability inequality on the geometric window `(1, ζ, …, ζ ^ k)`: the `G`-form `Q` of
+`(1, ζ, …, ζ ^ (k - 1))` satisfies `(‖ζ‖ ^ 2 - 1) Q ≤ 2 ⟪σ(ζ), ρ(ζ)⟫_ℝ`. -/
+private theorem IsGStableWith.norm_sq_sub_one_mul_le (hG : m.IsGStableWith G) (ζ : ℂ) :
+    (‖ζ‖ ^ 2 - 1) * ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ ≤
+      2 * ⟪aeval ζ m.sigma, aeval ζ m.rho⟫_ℝ := by
+  have h := hG.sum_mul_inner_sub_le fun j : Fin (k + 1) ↦ ζ ^ (j : ℕ)
+  simp only [Fin.val_succ, Fin.val_castSucc, pow_succ' ζ, ← smul_eq_mul (a := ζ),
+    real_inner_smul_smul] at h
+  rw [aeval_sigma, aeval_rho]
+  have hscale : ∑ i : Fin k, ∑ j : Fin k, G i j * (‖ζ‖ ^ 2 * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ) =
+      ‖ζ‖ ^ 2 * ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ := by
+    simp only [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  linarith
+
+/-- For a positive definite `G` and `0 < k`, the `G`-form of the geometric window
+`(1, ζ, …, ζ ^ (k - 1))` is positive, since the window starts with `1`. -/
+private theorem sum_mul_inner_pow_pos (hG : G.PosDef) (hk : 0 < k) (ζ : ℂ) :
+    0 < ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ :=
+  hG.sum_mul_inner_pos (V := fun i : Fin k ↦ ζ ^ (i : ℕ)) fun h ↦ by
+    simpa using congrFun h ⟨0, hk⟩
+
+/-- For a method that is G-stable with `G` and has `0 < k` steps, the leading coefficients
+satisfy `α k β k > 0`. -/
+theorem IsGStableWith.α_last_mul_β_last_pos (hG : m.IsGStableWith G) (hk : 0 < k) :
+    0 < m.α (Fin.last k) * m.β (Fin.last k) := by
+  -- At `y = (0, …, 0, 1)` the scalar inequality reads `G (k - 1) (k - 1) ≤ 2 β k α k`, and the
+  -- diagonal entries of a positive definite matrix are positive.
+  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  have h := hG.sum_mul_sub_le (Pi.single (Fin.last (k + 1)) 1)
+  simp only [Pi.single_apply, Fin.succ_eq_last_succ, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Fin.castSucc_ne_last,
+    Finset.sum_const_zero, sub_zero] at h
+  have := hG.posDef.diag_pos (i := Fin.last k)
+  linarith
+
+/-- A method that is G-stable with some `G` and has `0 < k` steps has no common root of `ρ` and
+`σ` on or outside the unit circle. -/
+theorem IsGStableWith.norm_lt_one_of_aeval_rho_eq_zero_of_aeval_sigma_eq_zero
+    (hG : m.IsGStableWith G) (hk : 0 < k) {ζ : ℂ} (hρ : aeval ζ m.rho = 0)
+    (hσ : aeval ζ m.sigma = 0) : ‖ζ‖ < 1 := by
+  set Q : ℂ → ℝ := fun z ↦ ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪z ^ (i : ℕ), z ^ (j : ℕ)⟫_ℝ
+    with hQ
+  have hQpos (z : ℂ) : 0 < Q z := sum_mul_inner_pow_pos hG.posDef hk z
+  by_contra! h1
+  -- At `ζ` the inequality reads `(‖ζ‖ ^ 2 - 1) Q(ζ) ≤ 0`, so `‖ζ‖ = 1`.
+  have hnorm : ‖ζ‖ = 1 := by
+    have h := hG.norm_sq_sub_one_mul_le ζ
+    rw [hρ, hσ, inner_zero_left, mul_zero] at h
+    nlinarith [hQpos ζ, mul_pos (hQpos ζ) (by linarith : (0 : ℝ) < ‖ζ‖ + 1)]
+  -- Factor `z - ζ` out of `ρ` and `σ`.
+  have hfac (p : ℝ[X]) (hp : aeval ζ p = 0) :
+      ∃ q : ℂ[X], ∀ z, aeval z p = (z - ζ) * q.eval z := by
+    have hdiv := mul_divByMonic_eq_iff_isRoot.mpr
+      (by rwa [IsRoot.def, eval_map_algebraMap] : (p.map (algebraMap ℝ ℂ)).IsRoot ζ)
+    exact ⟨p.map (algebraMap ℝ ℂ) /ₘ (X - C ζ), fun z ↦ by
+      simpa [eval_map_algebraMap] using (congrArg (eval z) hdiv).symm⟩
+  obtain ⟨r, hr⟩ := hfac m.rho hρ
+  obtain ⟨s, hs⟩ := hfac m.sigma hσ
+  -- At `(1 + ε) ζ` with `ε > 0`, dividing the inequality by `ε` gives `F ε ≤ 0`.
+  set F : ℝ → ℝ := fun ε ↦ (2 + ε) * Q (((1 + ε : ℝ) : ℂ) * ζ) -
+    2 * ε * ⟪s.eval (((1 + ε : ℝ) : ℂ) * ζ), r.eval (((1 + ε : ℝ) : ℂ) * ζ)⟫_ℝ with hF
+  have hFc : Continuous F := by
+    simp only [hF, hQ]
+    fun_prop
+  have hFneg (ε : ℝ) (hε : 0 < ε) : F ε ≤ 0 := by
+    have h := hG.norm_sq_sub_one_mul_le (((1 + ε : ℝ) : ℂ) * ζ)
+    have hsub : ((1 + ε : ℝ) : ℂ) * ζ - ζ = (ε : ℂ) * ζ := by push_cast; ring
+    rw [hr, hs, hsub] at h
+    simp only [← smul_eq_mul (a := (ε : ℂ) * ζ), real_inner_smul_smul, norm_mul, hnorm,
+      Complex.norm_real, Real.norm_of_nonneg hε.le, Real.norm_of_nonneg (by linarith : 0 ≤ 1 + ε),
+      mul_one] at h
+    have hεF : ε * F ε ≤ ε * 0 := by
+      simp only [hF]
+      nlinarith
+    exact le_of_mul_le_mul_left hεF hε
+  -- By continuity `F 0 = 2 Q(ζ) ≤ 0`, a contradiction.
+  have h0 : F 0 ≤ 0 := by
+    have hIoi : Set.Ioi (0 : ℝ) ⊆ {ε | F ε ≤ 0} := fun ε hε ↦ hFneg ε hε
+    exact (isClosed_le hFc continuous_const).closure_subset_iff.mpr hIoi
+      (by simp [closure_Ioi])
+  simp only [hF, add_zero, Complex.ofReal_one, one_mul, mul_zero, zero_mul,
+    sub_zero] at h0
+  linarith [hQpos ζ]
+
+/-- **G-stability implies A-stability.** A linear multistep method with `0 < k` steps that is
+G-stable with some matrix `G` is A-stable. -/
+theorem isAStable_of_isGStableWith (hk : 0 < k) (hG : m.IsGStableWith G) : m.IsAStable := by
+  refine (isAStable_iff m).mpr fun μ hμ ↦ (m.mem_stabilityRegion_iff).mpr ⟨fun h ↦ ?_, ?_⟩
+  · -- The leading coefficient: `α k = re μ β k` would give `α k β k = re μ β k ^ 2 ≤ 0`.
+    have hre := congrArg Complex.re h
+    simp only [Complex.sub_re, Complex.ofReal_re, Complex.re_mul_ofReal, Complex.zero_re] at hre
+    have hpos := hG.α_last_mul_β_last_pos hk
+    have heq : m.α (Fin.last k) * m.β (Fin.last k) = μ.re * m.β (Fin.last k) ^ 2 := by
+      rw [show m.α (Fin.last k) = μ.re * m.β (Fin.last k) by linarith]
+      ring
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg hμ.le (sq_nonneg (m.β (Fin.last k)))]
+  · -- A root `z` with `‖z‖ ≥ 1` has `0 ≤ (‖z‖ ^ 2 - 1) Q(z) ≤ 2 re μ ‖σ(z)‖ ^ 2`, so `σ(z) = 0`,
+    -- hence `ρ(z) = 0`, and a common root lies in the open unit disc.
+    intro z hz
+    by_contra! h1
+    have h := hG.norm_sq_sub_one_mul_le z
+    have hinner : ⟪aeval z m.sigma, aeval z m.rho⟫_ℝ = μ.re * ‖aeval z m.sigma‖ ^ 2 := by
+      rw [hz, Complex.real_inner_mul_self_right]
+    have hQ := sum_mul_inner_pow_pos hG.posDef hk z
+    have hσ : aeval z m.sigma = 0 := by
+      have hnn : 0 ≤ (‖z‖ ^ 2 - 1) * ∑ i : Fin k, ∑ j : Fin k,
+          G i j * ⟪z ^ (i : ℕ), z ^ (j : ℕ)⟫_ℝ := mul_nonneg (by nlinarith) hQ.le
+      have hsq : ‖aeval z m.sigma‖ ^ 2 ≤ 0 := by
+        rw [hinner] at h
+        have : 0 ≤ μ.re * ‖aeval z m.sigma‖ ^ 2 := by linarith
+        nlinarith [sq_nonneg ‖aeval z m.sigma‖]
+      exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
+        (le_antisymm hsq (sq_nonneg _)))
+    have hρ : aeval z m.rho = 0 := by rw [hz, hσ, mul_zero]
+    exact (hG.norm_lt_one_of_aeval_rho_eq_zero_of_aeval_sigma_eq_zero hk hρ hσ).not_ge h1
+
+end AStability
 
 end LinearMultistepMethod
 

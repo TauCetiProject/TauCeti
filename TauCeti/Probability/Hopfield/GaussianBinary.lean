@@ -49,8 +49,8 @@ theorem hiddenMean_apply (β : ℝ) (x : ι → Bool) (μ : κ) :
 theorem hiddenMean_eq_sqrt_mul_overlap (β : ℝ) (x : ι → Bool) (μ : κ) :
     hiddenMean ξ β x μ = √(β * Fintype.card ι) * overlap ξ x μ := by
   have hn : (0 : ℝ) ≤ Fintype.card ι := by positivity
-  rw [hiddenMean_apply, overlap_apply, sqrt_div' _ hn, sqrt_mul' _ hn, div_eq_mul_inv,
-    ← sqrt_div_self]
+  rw [hiddenMean_apply, overlap_apply, spinOverlap_def, dotProduct, sqrt_div' _ hn,
+    sqrt_mul' _ hn, div_eq_mul_inv, ← sqrt_div_self]
   ring
 
 variable [Fintype κ]

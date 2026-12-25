@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Restricting bounded operators to submodules
@@ -22,7 +23,9 @@ Restricting an operator to submodules of its domain and codomain does not increa
 increase the distance between them
 (`ContinuousLinearMap.norm_comp_subtypeL_sub_comp_subtypeL_le`). The powers of the restriction of
 an operator to an invariant submodule are the restrictions of its powers
-(`ContinuousLinearMap.pow_restrict`).
+(`ContinuousLinearMap.pow_restrict`), and if `(T - μ) ^ n` vanishes on an invariant submodule, so
+does the `n`-th power of the restriction of `T` minus `μ`
+(`ContinuousLinearMap.restrict_sub_smul_one_pow_eq_zero`).
 
 A bounded bilinear map whose values lie in a submodule is bounded into that submodule
 (`ContinuousLinearMap.codRestrictBilin`).
@@ -127,6 +130,17 @@ theorem pow_restrict (n : ℕ) (h : ∀ x ∈ p, T x ∈ p) :
     rw [toLinearMap_pow, toLinearMap_restrict, Module.End.pow_restrict, toLinearMap_restrict]
     congr 1
     exact (toLinearMap_pow T n).symm
+
+/-- If `(T - μ) ^ n` vanishes on an invariant submodule `p`, so does the `n`-th power of the
+restriction of `T` to `p` minus `μ`. -/
+theorem restrict_sub_smul_one_pow_eq_zero {μ : 𝕜} {n : ℕ} (h : ∀ x ∈ p, T x ∈ p)
+    (hn : p ≤ LinearMap.ker (((T - μ • 1 : E →L[𝕜] E) : Module.End 𝕜 E) ^ n)) :
+    (T.restrict h - μ • 1) ^ n = 0 :=
+  coe_injective <| by
+    rw [toLinearMap_pow, toLinearMap_sub, toLinearMap_restrict, toLinearMap_smul, toLinearMap_one,
+      ← LinearMap.restrict_smul_one, LinearMap.restrict_sub h fun _ ↦ p.smul_mem μ]
+    rw [toLinearMap_sub, toLinearMap_smul, toLinearMap_one] at hn
+    exact Module.End.restrict_pow_eq_zero_of_le_ker _ hn
 
 end Pow
 

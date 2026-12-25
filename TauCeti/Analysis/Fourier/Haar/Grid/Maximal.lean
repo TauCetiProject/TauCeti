@@ -148,13 +148,9 @@ theorem exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration :
     have hp1 : p - 1 ≠ 0 := (tsub_pos_of_lt hp).ne'
     finiteness
   have hle (q x) : ‖S q x‖ₑ ≤ M x := le_iSup_of_le q.1 (le_iSup_of_le q.2 le_rfl)
-  refine tendsto_eLpNorm_sub_of_ae_tendsto (f := S) hp_top (.of_forall fun q ↦ ?_)
-    hM (C := 2) (.of_forall fun q ↦ ?_) hlim
-  · exact aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top (by finiteness)
-      (eLpNorm_sum_randomHaarShiftGeneration_le hk hc hA hB hp.le hp_top hf hr ω q.1 q.2))
-  · filter_upwards [hlim] with x hx
-    rw [eNorm_eq_self, ENNReal.coe_ofNat, two_mul]
-    exact eNorm_sub_le.trans (add_le_add (hle q x)
-      (le_of_tendsto hx.eNorm (.of_forall fun j ↦ hle j x)))
+  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le (f := S) hp_top
+    (.of_forall fun q ↦ ?_) hM (.of_forall fun q ↦ .of_forall (hle q)) hlim
+  exact aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top (by finiteness)
+    (eLpNorm_sum_randomHaarShiftGeneration_le hk hc hA hB hp.le hp_top hf hr ω q.1 q.2))
 
 end TauCeti

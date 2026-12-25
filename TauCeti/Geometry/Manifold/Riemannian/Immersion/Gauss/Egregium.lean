@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Symmetric.TwoDimensional
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
+import TauCeti.Analysis.InnerProductSpace.Symmetric.TwoDimensional
 
 /-!
 # Theorema Egregium for hypersurfaces
@@ -49,26 +49,24 @@ statement does not depend on the choice of unit normal.
 
 public section
 
-open Bundle Manifold Module
-open scoped ContDiff InnerProductSpace Manifold
+open Bundle Module
+open scoped ContDiff InnerProductSpace
 
 namespace TauCeti
-
-open TauCeti.Manifold
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   [CovariantDerivative.ContMDiffCovariantDerivative covM ∞]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [T2Space N] [IsManifold J ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
   {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] {f : M → N} {U : Set M} {x : M}
 
@@ -78,8 +76,6 @@ differential preserves inner products on an open set `U ∋ x`, `∇^M` the Levi
 at `x` is a line spanned by the unit vector `ν`, then the sectional curvature of `M` on `u, v` is
 that of `N` on `df u, df v` plus `(⟪S_ν u, u⟫ ⟪S_ν v, v⟫ - ⟪S_ν u, v⟫²) / det Gram(u, v)`. -/
 theorem sectionalCurvature_eq_sectionalCurvature_add_shapeOperator
-    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
     (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
     (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
@@ -106,8 +102,6 @@ space of `f` at `x` is a line spanned by the unit vector `ν`, then for linearly
 `u, v` the sectional (Gauss) curvature of `M` at `x` is the sectional curvature of `N` on
 `df u, df v` plus the determinant of the shape operator `S_ν`. -/
 theorem sectionalCurvature_eq_sectionalCurvature_add_det
-    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
     (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
     (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
