@@ -49,6 +49,12 @@ private theorem coe_incidenceFinset_top_subset (u : V) :
   rw [coe_incidenceFinset]
   exact (incidenceSet_subset _ u).trans (edgeSet_subset_compl_diagSet _)
 
+/-- The pairs joining `u` to a finite set `s ∌ u` contain `u`. -/
+private theorem map_mkEmbedding_subset_incidenceFinset_top {u : V} {s : Finset V} (hu : u ∉ s) :
+    s.map (Sym2.mkEmbedding u) ⊆ (⊤ : SimpleGraph V).incidenceFinset u := by
+  rw [← coe_subset, coe_map, coe_incidenceFinset]
+  exact image_mkEmbedding_subset_incidenceSet_top hu
+
 omit [DecidableEq V] in
 /-- **Neighbourhood laws.** In `G(V, p)` the neighbour set of a vertex `u` is a given finite set
 `s` not containing `u` with probability `p ^ #s * (1 - p) ^ (|V| - 1 - #s)`. -/
@@ -56,7 +62,10 @@ theorem binomialRandom_real_setOf_neighborSet_eq (p : I) {u : V} {s : Finset V} 
     G(V, p).real {G | G.neighborSet u = s} =
       (p : ℝ) ^ #s * (1 - p : ℝ) ^ (Fintype.card V - 1 - #s) := by
   classical
-  simp_rw [neighborSet_eq_coe_iff_edgeSet_inter_incidenceFinset_top _ u s]
+  have hI : (⊤ : SimpleGraph V).incidenceSet u = ↑((⊤ : SimpleGraph V).incidenceFinset u) :=
+    (coe_incidenceFinset _ u).symm
+  have hA : Sym2.mkEmbedding u '' ↑s = ↑(s.map (Sym2.mkEmbedding u)) := (coe_map _ s).symm
+  simp_rw [neighborSet_eq_iff_edgeSet_inter_incidenceSet_top _ u, hI, hA]
   rw [binomialRandom_real_setOf_edgeSet_inter_eq p (coe_incidenceFinset_top_subset u)
     (map_mkEmbedding_subset_incidenceFinset_top hu), card_map, card_incidenceFinset_eq_degree,
     complete_graph_degree]
@@ -75,8 +84,14 @@ theorem binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq (p : I) {u v
       Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
     rw [coe_union]
     exact Set.union_subset (coe_incidenceFinset_top_subset u) (coe_incidenceFinset_top_subset v)
-  simp_rw [neighborSet_eq_coe_and_neighborSet_eq_coe_iff_edgeSet_inter_incidenceFinset_top _ huv hu
-    hv hst]
+  have hI : (⊤ : SimpleGraph V).incidenceSet u ∪ (⊤ : SimpleGraph V).incidenceSet v =
+      ↑((⊤ : SimpleGraph V).incidenceFinset u ∪ (⊤ : SimpleGraph V).incidenceFinset v) := by
+    rw [coe_union, coe_incidenceFinset, coe_incidenceFinset]
+  have hA : Sym2.mkEmbedding u '' ↑s ∪ Sym2.mkEmbedding v '' ↑t =
+      ↑(s.map (Sym2.mkEmbedding u) ∪ t.map (Sym2.mkEmbedding v)) := by
+    rw [coe_union, coe_map, coe_map]
+  simp_rw [neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top _ huv
+    (mem_coe.not.2 hu) (mem_coe.not.2 hv) (by simpa only [mem_coe] using hst), hI, hA]
   rw [binomialRandom_real_setOf_edgeSet_inter_eq p hS
     (union_subset_union (map_mkEmbedding_subset_incidenceFinset_top hu)
       (map_mkEmbedding_subset_incidenceFinset_top hv)),
