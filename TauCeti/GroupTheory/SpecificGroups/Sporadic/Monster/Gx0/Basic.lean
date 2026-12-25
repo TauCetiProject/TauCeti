@@ -10,6 +10,7 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.GroupExtension.Pullback
 import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.GroupTheory.NormalSubgroup.Extraspecial.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Irreducible
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Simple
@@ -126,9 +127,9 @@ theorem natCard_conwayPairs :
   -- isometries `1` and `-1` of the Leech lattice.
   let S := (Subgroup.zpowers (Isometry.neg leechLattice)).quotientExtension.pullback
     (conwayNormalizerHom k θ)
-  have h := Subgroup.card_mul_index S.inl.range
-  rw [S.index_range_inl, ← Nat.card_congr (MonoidHom.ofInjective S.inl_injective).toEquiv,
-    Nat.card_zpowers, Isometry.orderOf_neg, natCard_conwayNormalizer] at h
+  have h := MonoidHom.card_eq_card_mul_card_of_exact S.inl S.rightHom S.inl_injective
+    S.range_inl_eq_ker_rightHom S.rightHom_surjective
+  rw [Nat.card_zpowers, Isometry.orderOf_neg, natCard_conwayNormalizer] at h
   rw [conwayPairs]
   lia
 
