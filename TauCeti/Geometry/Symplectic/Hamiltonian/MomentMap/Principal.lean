@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.Module
 public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
-import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal
 import TauCeti.Geometry.Symplectic.Invariants
@@ -240,12 +240,12 @@ theorem lie_mem_isotropy_of_mem_principalPoints (hp : p ∈ MulAction.principalP
   refine (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff
     ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule _).1 fun φ hφ ↦ ?_
   have hderiv : HasDerivAt (fun _ : ℝ ↦ φ Y) (φ ⁅ξ, Y⁆) 0 :=
-    (Lie.hasDerivAt_apply_adjointContinuousLinearMap_mulInvariantExp_smul_apply_zero φ ξ
-      Y).congr_of_eventuallyEq (.of_forall fun t ↦ by
+    (Lie.hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul_zero φ ξ Y).congr_of_eventuallyEq
+      (.of_forall fun t ↦ by
         have h := (Submodule.mem_dualAnnihilator φ).1 hφ _
           (adjointRepresentation_sub_mem_isotropy_of_mem_principalPoints hμ hσ hp
             (mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ t) hY)
-        rw [map_sub, sub_eq_zero, Lie.adjointRepresentation_apply] at h
+        rw [map_sub, sub_eq_zero, Lie.adjointRepresentation_apply, ← Lie.tangentAd_apply] at h
         exact h.symm)
   exact hderiv.unique (hasDerivAt_const 0 (φ Y))
 

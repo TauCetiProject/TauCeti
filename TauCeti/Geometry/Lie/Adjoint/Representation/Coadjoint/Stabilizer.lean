@@ -228,33 +228,25 @@ theorem mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff
     {ξ : GroupLieAlgebra I G} :
     (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ (coadjointRepresentation ℝ I G).stabilizer ν) ↔
       ξ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν := by
-  -- `ν` as a continuous functional on the model space `E`, to which `GroupLieAlgebra I G` reduces
-  -- definitionally; the normed derivative API below is stated on `E`.
-  let φ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from ν)
-  -- The curve `t ↦ ν (Ad_{exp (t ξ)} η)` read through `φ`.
+  -- The curve `t ↦ ν (Ad_{exp (t ξ)} η)`.
   let f : GroupLieAlgebra I G → ℝ → ℝ := fun η t ↦
-    φ (show E from tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • ξ)) η)
+    ν (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • ξ)) η)
   have hf (η : GroupLieAlgebra I G) (t : ℝ) :
       f η t = ν (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • ξ)) η) := by
-    simp only [f, φ, tangentAd_apply]
-    -- `φ` is `ν` read on the model space `E`; the two applications agree definitionally.
-    rfl
+    simp only [f, tangentAd_apply]
   simp only [mem_stabilizer_coadjointRepresentation_iff, mem_lieAnnihilator, LinearMap.ext_iff,
     Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← hf]
   constructor
   · -- If the curve is constant, its derivative `ν ⁅ξ, η⁆` at `0` vanishes.
     intro h η
     have hderiv : HasDerivAt (fun _ : ℝ ↦ ν η) (ν ⁅ξ, η⁆) 0 :=
-      (hasDerivAt_apply_adjointContinuousLinearMap_mulInvariantExp_smul_apply_zero ν ξ
-        η).congr_of_eventuallyEq (.of_forall fun t ↦ ((hf η t).symm.trans (h t η)).symm)
+      (hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul_zero ν ξ η).congr_of_eventuallyEq
+        (.of_forall fun t ↦ (h t η).symm)
     exact hderiv.unique (hasDerivAt_const 0 (ν η))
   · -- If `ν ⁅ξ, ·⁆ = 0`, the derivative `ν ⁅ξ, Ad_{exp (s ξ)} η⁆` vanishes at every time `s`.
     intro h t η
-    have hderiv (s : ℝ) : HasDerivAt (f η) 0 s := by
-      have hs := φ.hasFDerivAt.comp_hasDerivAt s
-        (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) ξ η s)
-      refine hs.congr_deriv ?_
-      exact h _
+    have hderiv (s : ℝ) : HasDerivAt (f η) 0 s :=
+      (hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul ν ξ η s).congr_deriv (h _)
     have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hderiv s).differentiableAt)
       (fun s ↦ (hderiv s).deriv) t 0
     rw [hconst, hf, zero_smul, mulInvariantExp_zero, adjointContinuousLinearMap_one,

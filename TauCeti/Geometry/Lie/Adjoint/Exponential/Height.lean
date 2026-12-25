@@ -78,13 +78,7 @@ on `𝔤`, `d/dt B(Ad_(exp tA) p, X) = B(⁅A, Ad_(exp tA) p⁆, X)` at every ti
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul (s : ℝ) :
     HasDerivAt (fun t : ℝ ↦ B (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • A)) p) X)
       (B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X) s := by
-  -- `v ↦ B v X` as a continuous functional on the model space `E`, to which
-  -- `GroupLieAlgebra I G` reduces definitionally; the normed derivative API is stated on `E`.
-  let φ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from B.flip X)
-  -- The derivative of the orbit curve is `ad A` applied to the curve, read on `E`; applying `φ`
-  -- to it gives `B ⁅A, ·⁆ X` by definitional unfolding of these model-space readings.
-  exact φ.hasFDerivAt.comp_hasDerivAt s
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) A p s)
+  exact hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul (B.flip X) A p s
 
 /-- At `t = 0`, the derivative of the height `B(Ad_(exp tA) p, X)` is `B(⁅A, p⁆, X)`. -/
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul_zero :
