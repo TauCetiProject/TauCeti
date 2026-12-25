@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular.Truncation
 
 /-!
 # The Riordan group
@@ -249,12 +250,9 @@ multiply as the elements of the Riordan group do. -/
 theorem submatrix_toMatrix_mul (N : ℕ) (x y : RiordanGroup R) :
     (x * y).toMatrix.submatrix (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) =
       x.toMatrix.submatrix (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) *
-        y.toMatrix.submatrix (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.submatrix_apply, toMatrix_mul]
-  rw [Fin.sum_univ_eq_sum_range (fun l ↦ x.toMatrix i l * y.toMatrix l j) N]
-  refine sum_subset (range_subset_range.mpr i.isLt) fun l _ hl ↦ ?_
-  rw [x.toMatrix_eq_zero_of_lt (by simpa using hl), zero_mul]
+        y.toMatrix.submatrix (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) :=
+  Matrix.IsLowerTriangular.submatrix_val_eq_mul (fun _ _ h ↦ x.toMatrix_eq_zero_of_lt h)
+    (x.toMatrix_mul y) N Fin.val
 
 /-! ### The Appell subgroup -/
 
