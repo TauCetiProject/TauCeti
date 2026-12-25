@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
@@ -16,6 +17,7 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.Existence
+import TauCeti.Probability.InfinitelyDivisible.Representation
 
 /-!
 # Existence in law of Lévy processes
@@ -40,6 +42,9 @@ times. Lévy's continuity theorem gives continuity in probability.
 * `TauCeti.exists_isLevyProcessInLaw`: for every triplet `T` there is a probability measure on
   `ℝ≥0 → ℝ` under which the coordinate process is a Lévy process in law whose law at time `1`
   has triplet `T`.
+* `TauCeti.IsInfinitelyDivisible.exists_isLevyProcessInLaw_map_one_eq`: the same for an infinitely
+  divisible law in place of a triplet: every such law on `ℝ` is the law at time `1` of a Lévy
+  process in law.
 
 ## References
 
@@ -223,5 +228,17 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     rw [add_tsub_cancel_left] at h
     exact ⟨((measurable_pi_apply (s + t)).sub (measurable_pi_apply s)).aemeasurable,
       (measurable_pi_apply t).aemeasurable, h.measure_eq (heval t)⟩
+
+/-- **Every infinitely divisible law is the law at time `1` of a Lévy process in law.** For an
+infinitely divisible law `ν` on `ℝ` there is a probability measure `Q` on the path space
+`ℝ≥0 → ℝ`, with the product σ-algebra, under which the coordinate process is a Lévy process in law
+and has law `ν` at time `1`. -/
+public theorem IsInfinitelyDivisible.exists_isLevyProcessInLaw_map_one_eq {ν : Measure ℝ}
+    (hν : IsInfinitelyDivisible ν) :
+    ∃ Q : Measure (ℝ≥0 → ℝ), IsProbabilityMeasure Q ∧ IsLevyProcessInLaw (fun t ω ↦ ω t) Q ∧
+      Q.map (fun ω ↦ ω 1) = ν := by
+  obtain ⟨T, hT⟩ := hν.exists_hasLevyTriplet
+  obtain ⟨Q, hQ, hX, hQT⟩ := exists_isLevyProcessInLaw T
+  exact ⟨Q, hQ, hX, hQT.measure_eq hT⟩
 
 end TauCeti
