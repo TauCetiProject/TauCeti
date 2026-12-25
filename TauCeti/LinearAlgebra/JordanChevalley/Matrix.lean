@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 
 /-!
@@ -38,6 +39,8 @@ nilpotent.
   `Matrix.GeneralLinearGroup.isSemisimple_semisimplePart`,
   `Matrix.GeneralLinearGroup.isNilpotent_unipotentPart_sub_one`: the defining properties, and
   `Matrix.GeneralLinearGroup.eq_semisimplePart_and_eq_unipotentPart`: their uniqueness.
+* `LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_semisimplePart`: the matrix of the
+  semisimple factor of an automorphism, in any basis, is the semisimple factor of its matrix.
 * `Matrix.GeneralLinearGroup.maxGenEigenspace_semisimplePart`: `Cₛ` and `C` have the same
   maximal generalized eigenspaces.
 * `Matrix.GeneralLinearGroup.semisimplePart_conj`, `semisimplePart_fromBlocksGL`,
@@ -87,6 +90,22 @@ theorem toLin_semisimplePart (C : GL n K) :
 theorem toLin_unipotentPart (C : GL n K) :
     toLin (unipotentPart C) = LinearMap.GeneralLinearGroup.unipotentPart (toLin C) :=
   toLin.apply_symm_apply _
+
+/-- **The matrix of the semisimple factor** of an automorphism, in any basis, is the semisimple
+factor of the matrix. -/
+theorem _root_.LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_semisimplePart {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (b : Module.Basis n K V)
+    (g : LinearMap.GeneralLinearGroup K V) :
+    Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K)
+        (LinearMap.GeneralLinearGroup.semisimplePart g) =
+      semisimplePart
+        (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K) g) := by
+  apply toLin.injective
+  rw [toLin_semisimplePart]
+  refine Units.ext ((LinearMap.cancel_right b.equivFun.surjective).1 ?_)
+  exact (b.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun _).trans
+    (LinearMap.GeneralLinearGroup.comp_semisimplePart_eq_of_comp_eq _ _ _
+      (b.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun g).symm)
 
 /-- The semisimple and unipotent factors multiply to the original matrix. -/
 @[simp]

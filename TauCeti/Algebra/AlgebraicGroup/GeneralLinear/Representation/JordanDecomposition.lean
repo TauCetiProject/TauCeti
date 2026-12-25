@@ -65,8 +65,8 @@ theorem semisimplePart_generalLinearToPoint (g : Matrix.GeneralLinearGroup (Fin 
     rw [← Matrix.toLin'_apply']
     exact isSemisimplePoint_iff_isSemisimple_toLin'.1 (isSemisimplePoint_semisimplePart p)
   have hv : IsNilpotent ((pointToGeneralLinear n v : Matrix (Fin n) (Fin n) k) - 1) := by
-    have h :=
-      (isUnipotentPoint_unipotentPart p).isNilpotent_basePointsRepresentation_sub_one (Fin n → k)
+    have h := (Point.isUnipotentPoint_unipotentPart k (coordinateHopfAlgebra k n) k
+      p).isNilpotent_basePointsRepresentation_sub_one (Fin n → k)
     have hm : basePointsRepresentation (H := coordinateHopfAlgebra k n) (Fin n → k) v - 1 =
         Matrix.toLinAlgEquiv' ((pointToGeneralLinear n v : Matrix (Fin n) (Fin n) k) - 1) := by
       rw [map_sub, map_one]

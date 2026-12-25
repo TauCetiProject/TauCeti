@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!

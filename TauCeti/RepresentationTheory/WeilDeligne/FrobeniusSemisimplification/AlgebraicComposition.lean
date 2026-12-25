@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.RepresentationTheory.WeilDeligne.AlgebraicComposition.Product
 public import TauCeti.RepresentationTheory.WeilDeligne.FrobeniusSemisimplification.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.JordanDecomposition
-import TauCeti.LinearAlgebra.JordanChevalley.Basis
 
 /-!
 # Frobenius semisimplification commutes with algebraic representations
@@ -63,6 +62,7 @@ theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
 
 /-- The matrices of the Frobenius semisimplification are the semisimple factors of the matrices of
 the parameter. -/
+@[simp]
 theorem matrixHom_frobeniusSemisimplification [CharZero E] [FiniteDimensional E V]
     (D : WeilDeligneParameter E W V deg q) (hI : (D.r '' (deg.ker : Set W)).Finite)
     (b : Module.Basis (Fin n) E V) (w : W) :

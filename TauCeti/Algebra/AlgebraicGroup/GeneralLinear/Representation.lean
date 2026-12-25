@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
@@ -302,15 +303,10 @@ theorem matrixAction_corestrict (g : Matrix.GeneralLinearGroup (Fin n) R) :
         ((matrixAction M).toHomUnits g)) := by
   let _ : Comodule R (coordinateHopfAlgebra R n) M' :=
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra R n) c).toCoalgHom
-  rw [matrixAction_apply, matrixAction_apply, basePointsRepresentation_corestrict]
-  congr 1
-  apply (pointsMulEquiv (R := R) m).injective
-  ext i j
-  rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
-    ← pointsMulEquiv_symm_apply (R := R) m, MulEquiv.apply_symm_apply, Matrix.map_apply,
-    coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
-    MonoidHom.coe_toHomUnits, matrixAction_apply]
-  exact apply_matrixCoefficient (generalLinearToPoint n g) (c.coord i) (c j)
+  rw [matrixAction_apply, matrixAction_apply, basePointsRepresentation_corestrict,
+    mapDomain_coordinateBialgHom]
+  refine congrArg _ (congrArg (generalLinearToPoint m) (congrArg _ (Units.ext ?_)))
+  rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, matrixAction_apply]
 
 /-- The composite of `ρ : GLₙ → GL(M) ≅ GLₘ`, for a basis `c` of `M`, with an algebraic
 representation of `GLₘ` has the composite of the differentials as its differential. -/

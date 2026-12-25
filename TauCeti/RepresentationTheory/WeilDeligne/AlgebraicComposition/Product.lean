@@ -26,7 +26,8 @@ composite because `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`; and `dρ(N)` is n
 characteristic zero the monodromy is determined by
 `ρ(exp(tN₁), …, exp(tNₖ)) = exp(t dρ(N₁, …, Nₖ))`.
 
-The composite is functorial in `ρ` and in the family of parameters, and composition is associative.
+The composite is functorial in `ρ`, and functorial for isomorphisms of parameters: a family `g` of
+isomorphisms induces the isomorphism `ρ(g)`. Composition is associative.
 For a representation of one factor it is the composite
 `TauCeti.WeilDeligneParameter.algebraicComp` with a representation of a single general linear group.
 

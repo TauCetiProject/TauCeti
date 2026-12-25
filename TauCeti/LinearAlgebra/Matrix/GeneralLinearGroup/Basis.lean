@@ -32,6 +32,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
+* `Module.Basis.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun`: the coordinates in a basis
+  intertwine an invertible endomorphism with the action of its matrix on column vectors.
 * `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
   invertible matrix consists of the columns of the matrix, and
   `Matrix.GeneralLinearGroup.det_of_smul_basisFun` computes its determinant.
@@ -314,6 +316,19 @@ theorem coe_unitsMap_toMatrixAlgEquiv {k V ι : Type*} [CommSemiring k] [AddComm
   rw [Units.coe_map, MonoidHom.coe_ofClass, toMatrixAlgEquiv_eq_toMatrix]
 
 end LinearMap
+
+/-- **Coordinates in a basis intertwine an invertible endomorphism with its matrix**: the matrix of
+`u` in the basis `b`, acting on column vectors, is `u` read in the coordinates of `b`. -/
+theorem Module.Basis.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun {k V ι : Type*} [CommRing k]
+    [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k V)
+    (u : (Module.End k V)ˣ) :
+    (Matrix.GeneralLinearGroup.toLin
+        (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End k V →* Matrix ι ι k) u) :
+          Module.End k (ι → k)) ∘ₗ b.equivFun.toLinearMap =
+      b.equivFun.toLinearMap ∘ₗ (u : Module.End k V) :=
+  LinearMap.ext fun v ↦ by
+    rw [Matrix.GeneralLinearGroup.coe_toLin, LinearMap.coe_unitsMap_toMatrixAlgEquiv]
+    exact LinearMap.toMatrix_mulVec_repr b b (u : Module.End k V) v
 
 namespace Matrix.GeneralLinearGroup
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
+import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
@@ -50,6 +52,8 @@ bialgebra morphisms, and hence invariant under bialgebra isomorphisms.
   bialgebra morphism.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_mapDomain_iff`: invariance under a bialgebra
   isomorphism of the coordinate algebra.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_basePointsRepresentation_sub_one`: over a field,
+  a unipotent rational point acts unipotently on every finite-dimensional comodule, in any universe.
 
 ## References
 
@@ -218,6 +222,31 @@ theorem IsUnipotentPoint.isNilpotent_pointsRepresentation_sub_one {x : WithConv 
     _root_.IsNilpotent (Comodule.pointsRepresentation (R := k) (H := H) (A := K) M x - 1) := by
   rw [Comodule.pointsRepresentation_apply]
   exact (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one x).mp hx M
+
+open scoped TensorProduct in
+/-- A unipotent base-valued point acts on every finite-dimensional comodule by an operator `ρ(u)`
+with `ρ(u) - 1` nilpotent. The comodule may lie in any universe. -/
+theorem IsUnipotentPoint.isNilpotent_basePointsRepresentation_sub_one {k : Type*} {H : Type*}
+    [Field k] [CommRing H] [_root_.HopfAlgebra k H] {u : WithConv (H →ₐ[k] k)}
+    (hu : IsUnipotentPoint u) (M : Type*) [AddCommGroup M] [Module k M] [Comodule k H M]
+    [FiniteDimensional k M] :
+    _root_.IsNilpotent (Comodule.basePointsRepresentation (H := H) M u - 1) := by
+  -- Transport `M` to a coordinate space, which lies in the universe of `k`.
+  let e : M ≃ₗ[k] (Fin (Module.finrank k M) → k) := (Module.finBasis k M).equivFun
+  let _ : Comodule k H (Fin (Module.finrank k M) → k) := Comodule.Transport (C := H) e
+  let e' : (k ⊗[k] (Fin (Module.finrank k M) → k)) ≃ₗ[k] M := (TensorProduct.lid k _).trans e.symm
+  have h := (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one u).1 hu
+    (FGComoduleCat.of (R := k) (C := H) (Fin (Module.finrank k M) → k))
+  have key : Comodule.basePointsRepresentation (H := H) M u =
+      e'.conjRingEquiv (Comodule.endOfPoint (Fin (Module.finrank k M) → k) u.ofConv) := by
+    refine LinearMap.ext fun m ↦ e.injective ?_
+    have hm := (Comodule.transportToHom (R := k) (C := H) e).map_basePointsRepresentation u m
+    rw [Comodule.transportToHom_apply, Comodule.transportToHom_apply] at hm
+    rw [hm, Comodule.basePointsRepresentation_apply, LinearEquiv.conjRingEquiv_apply_apply]
+    simp only [e', LinearEquiv.trans_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+      LinearEquiv.apply_symm_apply, TensorProduct.lid_symm_apply]
+  rw [key, ← map_one e'.conjRingEquiv, ← map_sub]
+  exact h.map e'.conjRingEquiv
 
 end HopfAlgebra
 

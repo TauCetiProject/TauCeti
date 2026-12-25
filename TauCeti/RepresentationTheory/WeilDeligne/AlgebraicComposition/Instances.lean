@@ -29,8 +29,6 @@ on the field in both cases, and there the two parameters are equal.
 * `TauCeti.WeilDeligneParameter.prodIsoAlgebraicCompPi`,
   `.tensorIsoAlgebraicCompPi`, `.dualIsoAlgebraicCompPi`, `.twistIsoAlgebraicCompPi`: direct sums,
   tensor products, duals and character twists as composites.
-* `TauCeti.WeilDeligneParameter.tensorOfCharacterIso`: the tensor product with the rank-one
-  parameter of a character is the twist by this character.
 
 ## Main results
 
@@ -56,30 +54,6 @@ universe u
 
 variable {E : Type u} [Field E] {W : Type*} [Group W] [TopologicalSpace W]
   [SeparatelyContinuousMul W] {deg : W →* Multiplicative ℤ} {q : ℕ}
-
-/-! ### Character twists as tensor products -/
-
-section Twist
-
-variable {V : Type*} [AddCommGroup V] [Module E V] (D : WeilDeligneParameter E W V deg q)
-  (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W))
-
-/-- **The tensor product with the rank-one parameter `(E, χ, 0)` is the twist by `χ`**, through the
-canonical isomorphism `V ⊗ E ≃ V`. -/
-def tensorOfCharacterIso : Iso (D.tensor (ofCharacter deg q χ hχ)) (D.twist χ hχ) :=
-  Iso.ofBijective
-    { toLinearMap := (TensorProduct.rid E V).toLinearMap
-      isIntertwining' w := TensorProduct.ext' fun v x ↦ by
-        simp [smul_smul, mul_comm]
-      comp_N := TensorProduct.ext' fun v x ↦ by simp }
-    (TensorProduct.rid E V).bijective
-
-@[simp]
-theorem tensorOfCharacterIso_tmul (v : V) (x : E) :
-    D.tensorOfCharacterIso χ hχ (v ⊗ₜ[E] x) = x • v :=
-  (congrFun (Iso.coe_ofBijective _ _) _).trans (TensorProduct.rid_tmul v x)
-
-end Twist
 
 /-! ### Determinants -/
 
