@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Specification
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
@@ -147,14 +148,14 @@ theorem tsum_siteOscillation_indicator_preimage_cylinder_le (s : Finset I) (t : 
   simp
 
 /-- **Oscillation bound for quasilocal functions.** For a function `h` on the full shift that is
-quasilocal, `|h ω - h ω'| ≤ ∑_j δ_j(h)`: up to `ε`, `h ω'` is the value of `h` at the
-configuration equal to `ω'` on a large finite set and to `ω` elsewhere. -/
+quasilocal, `|h ω - h ω'| ≤ ∑_j δ_j(h)`. -/
 theorem IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation
     {h : (⊤ : Subshift Γ I S) → ℝ} (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
     (ω ω' : (⊤ : Subshift Γ I S)) :
     ENNReal.ofReal |h ω - h ω'| ≤ ∑' j, siteOscillation h j := by
   classical
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  -- Up to `ε`, `h ω'` is the value of `h` at `z`, equal to `ω'` on a finite set and to `ω` off it.
   obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hh ε hε
   set z : (⊤ : Subshift Γ I S) := ⟨Δ.piecewise ω'.val ω.val, Subshift.mem_top _⟩
   have hz : |h z - h ω'| ≤ ε := hΔ z.val ω'.val fun i hi ↦ Δ.piecewise_eq_of_mem _ _ hi
@@ -251,14 +252,14 @@ theorem dobrushinCoeff_self {X : Subshift Γ I S} (γ : Specification X) (i : I)
   simp
 
 /-- **Single-site laws and Dobrushin's coefficient.** If the boundary conditions `ω, ω'` differ
-only at `j` and the values of a measurable function `g` of the spins differ by at most `D`, then
+only at `j` and the values of a measurable function `g` of the spins differ by at most `D ≤ ∞`, then
 the means of `g` of the spin at `i` under `γ_{{i}}(· | ω)` and `γ_{{i}}(· | ω')` differ by at most
 `c_{ij} D`. -/
 theorem ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul {X : Subshift Γ I S}
     (γ : Specification X) {i j : I} {ω ω' : X} (hω : ∀ k, k ≠ j → ω.val k = ω'.val k)
-    {g : S → ℝ} (hg : Measurable g) {D : ℝ} (hD : ∀ s t, g s - g t ≤ D) :
+    {g : S → ℝ} (hg : Measurable g) {D : ℝ≥0∞} (hD : ∀ s t, ENNReal.ofReal |g s - g t| ≤ D) :
     ENNReal.ofReal |∫ η, g (η.val i) ∂γ.kernel {i} ω - ∫ η, g (η.val i) ∂γ.kernel {i} ω'| ≤
-      dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * ENNReal.ofReal D := by
+      dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * D := by
   set c := dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
   have hc : c ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
     (dobrushinCoeff_le_one (fun Λ ω ↦ inferInstance) i j)
@@ -277,26 +278,33 @@ theorem ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul {X : Subshift Γ 
       (γ.kernel {i} ω' {x | x.val i ∈ A}).toReal + c.toReal
     linarith [le_abs_self ((γ.kernel {i} ω {x | x.val i ∈ A}).toReal -
       (γ.kernel {i} ω' {x | x.val i ∈ A}).toReal)]
-  have hD0 : 0 ≤ D := by simpa using hD (ω.val i) (ω.val i)
+  have hp : ∫ η, g (η.val i) ∂γ.kernel {i} ω = ∫ s, g s ∂p :=
+    (integral_map hev.aemeasurable hg.aestronglyMeasurable).symm
+  have hq : ∫ η, g (η.val i) ∂γ.kernel {i} ω' = ∫ s, g s ∂q :=
+    (integral_map hev.aemeasurable hg.aestronglyMeasurable).symm
+  rw [hp, hq]
+  rcases eq_or_ne D ⊤ with rfl | hDt
+  · -- For `D = ∞` only the case `c = 0` is not trivial, and then `p = q`.
+    rcases eq_or_ne c 0 with hc0 | hc0
+    · have : p = q := tvDist_eq_zero_iff.1 <| le_antisymm (by
+        rw [hc0, ENNReal.toReal_zero] at hpq; linarith) tvDist_nonneg
+      simp [this]
+    · simp [ENNReal.mul_top hc0]
   have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (μ := p) (ν := q)
     (by simp [p, q, Measure.map_apply hev .univ])
-    hg.aestronglyMeasurable hg.aestronglyMeasurable hD
-  rw [integral_map hev.aemeasurable hg.aestronglyMeasurable,
-    integral_map hev.aemeasurable hg.aestronglyMeasurable] at hb
-  calc ENNReal.ofReal |∫ η, g (η.val i) ∂γ.kernel {i} ω - ∫ η, g (η.val i) ∂γ.kernel {i} ω'|
-      ≤ ENNReal.ofReal (D * c.toReal) :=
-        ENNReal.ofReal_le_ofReal (hb.trans (mul_le_mul_of_nonneg_left hpq hD0))
-    _ = c * ENNReal.ofReal D := by
-        rw [ENNReal.ofReal_mul hD0, ENNReal.ofReal_toReal hc, mul_comm]
+    hg.aestronglyMeasurable hg.aestronglyMeasurable fun s t ↦
+      (le_abs_self _).trans ((ENNReal.ofReal_le_iff_le_toReal hDt).1 (hD s t))
+  refine (ENNReal.ofReal_le_ofReal (hb.trans (mul_le_mul_of_nonneg_left hpq
+    ENNReal.toReal_nonneg))).trans_eq ?_
+  rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc,
+    ENNReal.ofReal_toReal hDt, mul_comm]
 
-/-- **Oscillation under a single-site kernel.** Suppose `h` is measurable and bounded as the spin
-at `i` varies with all other spins fixed. Integrating against the single-site kernel at `i` gives
-oscillation at `j` at most `δ_j(h)` (or `0` when `j = i`) plus `c_{ij} δ_i(h)`. -/
+/-- **Oscillation under a single-site kernel.** Integrating a measurable function `h`
+against the single-site kernel at `i` gives oscillation at `j` at most `δ_j(h)` (or `0` when
+`j = i`) plus `c_{ij} δ_i(h)`. -/
 theorem siteOscillation_integral_kernel_singleton_le [DecidableEq I]
     (γ : Specification (⊤ : Subshift Γ I S)) (i j : I)
-    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h)
-    (hC : ∀ ω : (⊤ : Subshift Γ I S), ∃ C : ℝ, ∀ s,
-      |h ⟨Function.update ω.val i s, Subshift.mem_top _⟩| ≤ C) :
+    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) :
     siteOscillation (fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω)) j ≤
       (if j = i then 0 else siteOscillation h j) +
         dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * siteOscillation h i := by
@@ -307,21 +315,17 @@ theorem siteOscillation_integral_kernel_singleton_le [DecidableEq I]
   have hv (ω₁ : (⊤ : Subshift Γ I S)) : Measurable fun η : (⊤ : Subshift Γ I S) ↦
       h (v ω₁ (η.val i)) :=
     hm.comp (Subshift.measurable_update_val ω₁ i)
-  have hint (ω₁ ω₂ : (⊤ : Subshift Γ I S)) :
-      Integrable (fun η ↦ h (v ω₁ (η.val i))) (γ.kernel {i} ω₂) := by
-    obtain ⟨C, hbound⟩ := hC ω₁
-    exact .of_bound (hv ω₁).aestronglyMeasurable C (ae_of_all _ fun η ↦ hbound _)
   rw [γ.integral_kernel_singleton_eq_integral_update i ω hm,
-    γ.integral_kernel_singleton_eq_integral_update i ω' hm,
-    ← sub_add_sub_cancel _ (∫ η, h (v ω' (η.val i)) ∂γ.kernel {i} ω),
-    ← integral_sub (hint ω ω) (hint ω' ω)]
-  refine (ENNReal.ofReal_le_ofReal (abs_add_le _ _)).trans ?_
+    γ.integral_kernel_singleton_eq_integral_update i ω' hm]
+  refine (ENNReal.ofReal_le_ofReal
+    (abs_sub_le _ (∫ η, h (v ω' (η.val i)) ∂γ.kernel {i} ω) _)).trans ?_
   rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
   gcongr
   · -- The configurations `v ω s` and `v ω' s` differ only at `j`, or not at all if `j = i`.
     rw [← Real.eNorm_eq_ofReal_abs]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono fun η ↦ ?_).trans_eq
-      (by rw [lintegral_const, measure_univ, mul_one]))
+    refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+      (hv ω).aestronglyMeasurable (hv ω').aestronglyMeasurable).trans
+      ((lintegral_mono fun η ↦ ?_).trans_eq (by rw [lintegral_const, measure_univ, mul_one]))
     rw [Real.eNorm_eq_ofReal_abs]
     split_ifs with hji
     · subst hji
@@ -334,19 +338,9 @@ theorem siteOscillation_integral_kernel_singleton_le [DecidableEq I]
       by_cases hki : k = i
       · simp [v, hki]
       · simp [v, Function.update_of_ne hki, hω k hk]
-  · -- The global oscillation may be infinite even though each single-site range is bounded.
-    obtain ⟨C, hbound⟩ := hC ω'
-    let D := min (siteOscillation h i) (ENNReal.ofReal (2 * C))
-    have hfin : D ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_right _ _)
-    refine (γ.ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul hω
-      (g := fun s ↦ h (v ω' s)) (hm.comp (measurable_update ω'.val).subtype_mk)
-      (D := D.toReal) fun s t ↦ ?_).trans ?_
-    · refine (le_abs_self _).trans ((ENNReal.ofReal_le_iff_le_toReal hfin).1 (le_min
-        (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [v, Function.update_of_ne hk]) ?_))
-      exact ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans
-        ((add_le_add (hbound s) (hbound t)).trans_eq (two_mul C).symm))
-    · rw [ENNReal.ofReal_toReal hfin]
-      exact mul_le_mul_right (min_le_left _ _) _
+  · exact γ.ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul hω (g := fun s ↦ h (v ω' s))
+      (hm.comp (measurable_update ω'.val).subtype_mk) fun s t ↦
+        ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [v, Function.update_of_ne hk]
 
 end Specification
 

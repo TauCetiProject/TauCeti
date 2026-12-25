@@ -121,7 +121,7 @@ private theorem IsUniformlyQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsU
         ≤ ∑' j, ((if j = i then 0 else siteOscillation h j) * b j +
             siteOscillation h i * (c j * b j)) := by
           refine tsum_le_tsum fun j ↦ ?_
-          grw [γ.siteOscillation_integral_kernel_singleton_le i j hm fun _ ↦ ⟨C, fun _ ↦ hC _⟩]
+          grw [γ.siteOscillation_integral_kernel_singleton_le i j hm]
           rw [add_mul, mul_comm (c j), mul_assoc]
       _ ≤ ∑' j, (if j = i then 0 else siteOscillation h j * b j) + siteOscillation h i * α := by
           rw [tsum_add, ENNReal.tsum_mul_left]
@@ -167,8 +167,7 @@ theorem IsUniformlyQuasilocal.exists_sweep_finset (hγ : γ.IsUniformlyQuasiloca
 
 /-- Under Dobrushin's condition `sup_i ∑_j c_{ij} < 1`, two Gibbs probability measures of a
 uniformly quasilocal specification on the full shift give the same integral to every bounded
-measurable quasilocal function `h` with `∑_j δ_j(h) < ∞`: sweeping a finite set `F` of sites
-shows that `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for every `n`. -/
+measurable quasilocal function `h` with `∑_j δ_j(h) < ∞`. -/
 private theorem IsUniformlyQuasilocal.integral_eq_of_dobrushin (hγ : γ.IsUniformlyQuasilocal)
     (hc : (⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j) < 1)
     {μ ν : Measure (⊤ : Subshift Γ I S)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -180,6 +179,7 @@ private theorem IsUniformlyQuasilocal.integral_eq_of_dobrushin (hγ : γ.IsUnifo
   set α := ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
   have hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α := le_iSup (f := _)
   have hα' : α ≠ ⊤ := ne_top_of_lt hc
+  -- Sweeping larger and larger finite sets of sites gives the bound `αⁿ ∑_j δ_j(h)` for every `n`.
   have key (n : ℕ) : ∀ h : (⊤ : Subshift Γ I S) → ℝ, Measurable h → (∀ ω, |h ω| ≤ C) →
       IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → ∑' j, siteOscillation h j ≠ ⊤ →
       ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, siteOscillation h j := by

@@ -17,6 +17,7 @@ import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.MeasurableSpace.Sup
 import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.Kernel.Integral
@@ -78,14 +79,17 @@ compactness of the configuration space. This is Georgii's quasilocality of a spe
 Definition (2.23), read on cylinder events.
 Uniformly quasilocal kernels preserve bounded measurable quasilocal functions
 (`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`). On the full shift the
-single-site kernel `γ_{{i}} (· | ω)` only resamples the spin at `i`
-(`Specification.map_update_kernel_singleton`), so its integrals are integrals over the law of
-that spin (`Specification.integral_kernel_singleton_eq_integral_update`). Over a finite discrete
-spin space it is the finite sum of point masses `Specification.kernel_singleton_eq_sum`, whose
-masses add up to `1` (`Specification.sum_kernel_singleton_apply_eq_one`); integrals against it
-are the corresponding weighted sums (`Specification.integral_kernel_singleton`). The first two
-results adapt `isUniformlyLocal_siteMean` and `map_singleSiteLaw_update` from B. Braams,
-`lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`.
+kernel `γ_Λ (· | ω)` only resamples the spins in `Λ` (`Specification.map_updateFinset_kernel`),
+so its integrals are integrals over the joint law of these spins
+(`Specification.integral_kernel_eq_integral_updateFinset`); the forms for one site are
+`Specification.map_update_kernel_singleton` and
+`Specification.integral_kernel_singleton_eq_integral_update`. Over a finite discrete spin space
+the single-site kernel is the finite sum of point masses `Specification.kernel_singleton_eq_sum`,
+whose masses add up to `1` (`Specification.sum_kernel_singleton_apply_eq_one`); integrals against
+it are the corresponding weighted sums (`Specification.integral_kernel_singleton`). The
+preservation of quasilocal functions and the resampling identity adapt
+`isUniformlyLocal_siteMean` and `map_singleSiteLaw_update` from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -315,55 +319,66 @@ section FullShift
 
 variable (γ : Specification (⊤ : Subshift Γ I S))
 
+/-- **The kernel of `Λ` resamples the spins in `Λ`.** The kernel `γ_Λ(· | ω)` on the full shift is
+the law of the configuration equal to `ω` off `Λ` whose spins in `Λ` are drawn from their joint law
+under `γ_Λ(· | ω)`. -/
+theorem map_updateFinset_kernel [DecidableEq I] (Λ : Finset I) (ω : (⊤ : Subshift Γ I S)) :
+    (γ.kernel Λ ω).map (fun η ↦ (⟨Function.updateFinset ω.val Λ (Λ.restrict η.val),
+      Subshift.mem_top _⟩ : (⊤ : Subshift Γ I S))) = γ.kernel Λ ω := by
+  set u : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
+    fun η ↦ ⟨Function.updateFinset ω.val Λ (Λ.restrict η.val), Subshift.mem_top _⟩
+  have hr : Measurable fun η : (⊤ : Subshift Γ I S) ↦ Λ.restrict η.val :=
+    (Finset.measurable_restrict Λ).comp measurable_subtypeVal
+  have hu : Measurable u := (measurable_updateFinset.comp hr).subtype_mk
+  -- The spins in `Λ` and the exterior events of `Λ` generate the σ-algebra.
+  have hsup : (Subtype.instMeasurableSpace : MeasurableSpace (⊤ : Subshift Γ I S)) =
+      .comap (fun η ↦ Λ.restrict η.val) inferInstance ⊔ (⊤ : Subshift Γ I S).exterior Λ := by
+    refine le_antisymm (Measurable.comap_le (@measurable_pi_iff _ _ _ (_ ⊔ _) _ _ |>.2
+      fun k ↦ ?_)) (sup_le hr.comap_le ((⊤ : Subshift Γ I S).exterior_le Λ))
+    by_cases hk : k ∈ Λ
+    · exact ((measurable_pi_apply (⟨k, hk⟩ : Λ)).comp (comap_measurable
+        fun η : (⊤ : Subshift Γ I S) ↦ Λ.restrict η.val)).mono le_sup_left le_rfl
+    · exact (Subshift.measurable_apply_exterior (by simpa using hk)).mono le_sup_right le_rfl
+  refine ext_of_generate_finite _
+    (hsup.trans (MeasurableSpace.sup_eq_generateFrom_inter_measurableSet _ _))
+    (MeasurableSpace.isPiSystem_inter_measurableSet _ _) ?_ (by simp [Measure.map_apply hu .univ])
+  rintro _ ⟨_, B, ⟨A, hA, rfl⟩, hB, rfl⟩
+  -- An exterior event of `Λ` contains `u η` if and only if it contains `ω`.
+  have hBu (η : (⊤ : Subshift Γ I S)) : u η ∈ B ↔ ω ∈ B := by
+    have h := γ.kernel_apply_of_measurableSet_exterior Λ hB (u η)
+    rw [γ.kernel_eq_of_forall_notMem_eq Λ (ω' := ω) fun k hk ↦
+      Function.updateFinset_apply_of_notMem hk,
+      γ.kernel_apply_of_measurableSet_exterior Λ hB ω] at h
+    by_cases h₁ : ω ∈ B <;> by_cases h₂ : u η ∈ B <;> simp_all
+  rw [Measure.map_apply hu ((hr hA).inter (Subshift.exterior_le _ _ hB)),
+    γ.kernel_apply_inter Λ (hr hA) hB ω]
+  by_cases hω : ω ∈ B
+  · have : u ⁻¹' ((fun η ↦ Λ.restrict η.val) ⁻¹' A ∩ B) = (fun η ↦ Λ.restrict η.val) ⁻¹' A := by
+      ext η; simp [u, hBu, hω, Function.restrict_updateFinset]
+    simp [this, hω]
+  · have : u ⁻¹' ((fun η ↦ Λ.restrict η.val) ⁻¹' A ∩ B) = ∅ := by
+      ext η; simp [hBu, hω]
+    simp [this, hω]
+
 /-- **The single-site kernel resamples one spin.** The kernel `γ_{{i}}(· | ω)` on the full shift
 is the law of the configuration equal to `ω` off `i` whose spin at `i` is drawn from the law of
 the spin at `i` under `γ_{{i}}(· | ω)`. -/
 theorem map_update_kernel_singleton [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S)) :
     (γ.kernel {i} ω).map (fun η ↦ (⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ :
       (⊤ : Subshift Γ I S))) = γ.kernel {i} ω := by
-  set u : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
-    fun η ↦ ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩
-  have hu : Measurable u := Subshift.measurable_update_val ω i
-  have hev := Subshift.measurable_val_apply (X := (⊤ : Subshift Γ I S)) i
-  -- The events `{η | η i ∈ A} ∩ B`, with `B` an exterior event of `{i}`, form a π-system `P`
-  -- generating the σ-algebra.
-  set P : Set (Set (⊤ : Subshift Γ I S)) := {C | ∃ A : Set S, MeasurableSet A ∧ ∃ B,
-    MeasurableSet[(⊤ : Subshift Γ I S).exterior (({i} : Finset I) : Set I)] B ∧
-      C = {η | η.val i ∈ A} ∩ B}
-  have hcoord (k : I) {A : Set S} (hA : MeasurableSet A) : {η | η.val k ∈ A} ∈ P := by
-    by_cases hk : k = i
-    · exact ⟨A, hA, univ, MeasurableSet.univ, by simp [hk]⟩
-    · exact ⟨univ, .univ, _, Subshift.measurable_apply_exterior (by simpa using hk) hA,
-        by ext; simp⟩
-  have hgen : (Subtype.instMeasurableSpace : MeasurableSpace (⊤ : Subshift Γ I S)) =
-      MeasurableSpace.generateFrom P := by
-    refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
-    · refine Measurable.comap_le (@measurable_pi_iff _ _ _ (.generateFrom P) _ _ |>.2
-        fun k A hA ↦ MeasurableSpace.measurableSet_generateFrom (hcoord k hA))
-    · rintro _ ⟨A, hA, B, hB, rfl⟩
-      exact (hev hA).inter (Subshift.exterior_le _ _ hB)
-  have hpi : IsPiSystem P := by
-    rintro _ ⟨A, hA, B, hB, rfl⟩ _ ⟨A', hA', B', hB', rfl⟩ _
-    exact ⟨A ∩ A', hA.inter hA', B ∩ B', hB.inter hB', by ext; simp; tauto⟩
-  refine ext_of_generate_finite P hgen hpi ?_ (by simp [Measure.map_apply hu .univ])
-  rintro _ ⟨A, hA, B, hB, rfl⟩
-  have hAi : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} := hev hA
-  -- An exterior event of `{i}` contains `u η` if and only if it contains `ω`.
-  have hBu (η : (⊤ : Subshift Γ I S)) : u η ∈ B ↔ ω ∈ B := by
-    have h := γ.kernel_apply_of_measurableSet_exterior {i} hB (u η)
-    rw [γ.kernel_eq_of_forall_notMem_eq {i} (ω' := ω) fun k hk ↦ by
-      simp [u, Function.update_of_ne (by simpa using hk)],
-      γ.kernel_apply_of_measurableSet_exterior {i} hB ω] at h
-    by_cases h₁ : ω ∈ B <;> by_cases h₂ : u η ∈ B <;> simp_all
-  rw [Measure.map_apply hu (hAi.inter (Subshift.exterior_le _ _ hB)),
-    γ.kernel_apply_inter {i} hAi hB ω]
-  by_cases hω : ω ∈ B
-  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = {η | η.val i ∈ A} := by
-      ext η; simp [u, hBu, hω]
-    simp [this, hω]
-  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = ∅ := by
-      ext η; simp [hBu, hω]
-    simp [this, hω]
+  simpa only [Function.updateFinset_singleton, Finset.restrict_def] using
+    γ.map_updateFinset_kernel {i} ω
+
+/-- Integrals against the kernel `γ_Λ(· | ω)` only see the spins in `Λ`:
+`∫ h dγ_Λ(· | ω) = ∫ h(ω with the spins of η in Λ) dγ_Λ(η | ω)`. -/
+theorem integral_kernel_eq_integral_updateFinset [DecidableEq I] (Λ : Finset I)
+    (ω : (⊤ : Subshift Γ I S)) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) :
+    ∫ η, h η ∂γ.kernel Λ ω = ∫ η, h ⟨Function.updateFinset ω.val Λ (Λ.restrict η.val),
+      Subshift.mem_top _⟩ ∂γ.kernel Λ ω := by
+  conv_lhs => rw [← γ.map_updateFinset_kernel Λ ω]
+  exact integral_map (measurable_updateFinset.comp
+    ((Finset.measurable_restrict Λ).comp measurable_subtypeVal)).subtype_mk.aemeasurable
+    hm.aestronglyMeasurable
 
 /-- Integrals against the single-site kernel `γ_{{i}}(· | ω)` only see the spin at `i`:
 `∫ h dγ_{{i}}(· | ω) = ∫ h(ω with spin η_i at i) dγ_{{i}}(η | ω)`. -/
@@ -371,8 +386,8 @@ theorem integral_kernel_singleton_eq_integral_update [DecidableEq I] (i : I)
     (ω : (⊤ : Subshift Γ I S)) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) :
     ∫ η, h η ∂γ.kernel {i} ω =
       ∫ η, h ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ ∂γ.kernel {i} ω := by
-  conv_lhs => rw [← γ.map_update_kernel_singleton i ω]
-  exact integral_map (Subshift.measurable_update_val ω i).aemeasurable hm.aestronglyMeasurable
+  simpa only [Function.updateFinset_singleton, Finset.restrict_def] using
+    γ.integral_kernel_eq_integral_updateFinset {i} ω hm
 
 end FullShift
 
@@ -793,8 +808,7 @@ theorem isUniformlyQuasilocal_iff :
 
 /-- **Quasilocality is preserved by the kernels.** For a uniformly quasilocal specification on
 the full shift, integrating a bounded measurable quasilocal function against `γ_Λ` gives a
-quasilocal function of the boundary condition: up to `ε`, the function is a combination of
-indicators of cylinder events, whose masses are quasilocal. -/
+quasilocal function of the boundary condition. -/
 theorem IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel (hγ : γ.IsUniformlyQuasilocal)
     (Λ : Finset I) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) {C : ℝ}
     (hC : ∀ ω, |h ω| ≤ C) (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
@@ -802,6 +816,7 @@ theorem IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel (hγ : γ.IsUnifor
   rcases isEmpty_or_nonempty (I → S) with hI | ⟨⟨ζ⟩⟩
   · exact isQuasilocalFun_iff.2 fun ε _ ↦ ⟨∅, fun ω ↦ isEmptyElim ω⟩
   classical
+  -- Up to `ε`, `h` is a combination of indicators of cylinder events, whose masses are quasilocal.
   have hC' (ω : (⊤ : Subshift Γ I S)) : ‖h ω‖ ≤ C := (Real.norm_eq_abs _).trans_le (hC ω)
   refine IsQuasilocalFun.of_forall_exists_abs_sub_le fun ε hε ↦ ?_
   -- `h` is within `ε / 2` of `G` of the spins in a finite set `Δ`, and `G` of a simple `a`.
