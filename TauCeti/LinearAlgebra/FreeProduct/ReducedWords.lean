@@ -301,23 +301,23 @@ theorem reverse_prepend (k : K) (w : ReducedWord K) : (prepend k w).reverse = st
 @[simp]
 theorem toList_prepend_of_head?_eq {k : K} {w : ReducedWord K} (h : w.toList.head? = some k) :
     (prepend k w).toList = w.toList.tail := by
-  rw [prepend, toList_reverse,
-    toList_step_of_getLast?_eq (by rwa [toList_reverse, List.getLast?_reverse]),
-    List.dropLast_reverse, List.reverse_reverse]
+  simp [prepend, toList_step_of_getLast?_eq, h]
 
 /-- Prepending a letter other than the first letter adds it at the front. -/
 @[simp]
 theorem toList_prepend_of_head?_ne {k : K} {w : ReducedWord K} (h : w.toList.head? ≠ some k) :
     (prepend k w).toList = k :: w.toList := by
-  rw [prepend, toList_reverse,
-    toList_step_of_getLast?_ne (by rwa [toList_reverse, List.getLast?_reverse]),
-    List.reverse_append, toList_reverse, List.reverse_reverse, List.reverse_singleton,
-    List.singleton_append]
+  simp [prepend, toList_step_of_getLast?_ne, h]
 
 /-- Prepending a letter other than the first letter is `ReducedWord.cons`. -/
 theorem prepend_eq_cons {k : K} {w : ReducedWord K} (h : w.toList.head? ≠ some k) :
     prepend k w = w.cons h :=
   ReducedWord.ext (toList_prepend_of_head?_ne h)
+
+/-- Prepending a letter to the empty word gives the corresponding single-letter word. -/
+@[simp]
+theorem prepend_nil (k : K) : prepend k nil = singleton k := by
+  simp [prepend]
 
 /-- Prepending the same letter twice cancels. -/
 @[simp]
@@ -328,9 +328,18 @@ theorem prepend_prepend (k : K) (w : ReducedWord K) : prepend k (prepend k w) = 
 theorem prepend_involutive (k : K) : Function.Involutive (prepend k) :=
   prepend_prepend k
 
+/-- Prepending a letter never fixes a reduced word. -/
+theorem prepend_ne (k : K) (w : ReducedWord K) : prepend k w ≠ w := fun h ↦
+  step_ne k w.reverse (by rw [← reverse_prepend, h])
+
+/-- Prepending different letters to the same word leads to different words. -/
+@[simp]
+theorem prepend_inj {j k : K} {w : ReducedWord K} : prepend j w = prepend k w ↔ j = k :=
+  reverse_injective.eq_iff.symm.trans <| by simp only [reverse_prepend, step_inj]
+
 /-- Prepending distinct letters to the same reduced word gives distinct words. -/
 theorem prepend_left_injective (w : ReducedWord K) : Function.Injective fun k ↦ prepend k w :=
-  fun _ _ h ↦ step_inj.1 (reverse_injective h)
+  fun _ _ ↦ prepend_inj.1
 
 /-- Free reduction of a word: perform its steps in reading order, starting from the empty word.
 Adjacent equal letters cancel. -/

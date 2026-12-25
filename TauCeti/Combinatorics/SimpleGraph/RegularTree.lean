@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Algebra.Cluster.ExchangeGraph
+public import TauCeti.Combinatorics.SimpleGraph.Covering
 import Mathlib.Data.Set.Card
-import TauCeti.Combinatorics.SimpleGraph.Covering
 
 /-!
 # The regular tree
@@ -44,6 +44,8 @@ is the model against which the spectra of large regular graphs are compared.
 * `TauCeti.isTree_regularTree`: the regular tree is a tree.
 * `TauCeti.encard_neighborSet_regularTree`, `TauCeti.isRegularOfDegree_regularTree`: every vertex
   has exactly `k` neighbours.
+* `SimpleGraph.Connected.exists_isCovering_regularTree`: `regularTree k` covers every connected
+  graph in which every vertex has exactly `k` neighbours.
 * `SimpleGraph.IsTree.nonempty_iso_regularTree`: every tree in which every vertex has exactly `k`
   neighbours is isomorphic to `regularTree k`.
 * `TauCeti.regularTree_spec`: the three properties together.
@@ -57,8 +59,10 @@ mirror image of the mutation step `LinearAlgebra.FreeProduct.ReducedWord.step a`
 
 For the uniqueness, numberings of the neighbourhoods of a tree `T` by `Fin k` determine,
 level by level from a base vertex, a homomorphism from `regularTree k` to `T` that maps every
-neighbourhood bijectively onto a neighbourhood. Such a covering of an acyclic graph by a connected
-graph is injective (`SimpleGraph.Hom.injective_of_injOn_neighborSet`), hence an isomorphism.
+neighbourhood bijectively onto a neighbourhood; this needs only that `T` is connected, so
+`regularTree k` covers every connected graph in which every vertex has exactly `k` neighbours.
+Such a covering of an acyclic graph by a connected graph is injective
+(`SimpleGraph.Hom.injective_of_injOn_neighborSet`), hence an isomorphism.
 
 ## References
 
@@ -88,7 +92,6 @@ def regularTree (k : ℕ) : SimpleGraph (RegularTreeVertex k) :=
 
 /-- **The adjacency criterion.** Two reduced words are adjacent in the regular tree iff one is the
 other with a letter prepended. Such words have different lengths, so they are distinct. -/
-@[simp]
 theorem regularTree_adj {k : ℕ} {x y : RegularTreeVertex k} :
     (regularTree k).Adj x y ↔ (∃ a, y.toList = a :: x.toList) ∨ ∃ a, x.toList = a :: y.toList := by
   rw [regularTree, fromRel_adj, and_iff_right_iff_imp]
@@ -111,15 +114,26 @@ theorem regularTreeIsoMutationTree_apply {k : ℕ} (x : RegularTreeVertex k) :
     regularTreeIsoMutationTree k x = x.reverse :=
   (rfl)
 
+@[simp]
+theorem regularTreeIsoMutationTree_symm_apply {k : ℕ} (y : RegularTreeVertex k) :
+    (regularTreeIsoMutationTree k).symm y = y.reverse :=
+  (rfl)
+
 open LinearAlgebra.FreeProduct.ReducedWord (prepend prepend_left_injective)
 
 /-- Adjacency in the regular tree, in terms of `LinearAlgebra.FreeProduct.ReducedWord.prepend`. -/
+@[simp]
 theorem regularTree_adj_iff_exists_prepend {k : ℕ} {x y : RegularTreeVertex k} :
     (regularTree k).Adj x y ↔ ∃ a, prepend a x = y := by
   rw [← (regularTreeIsoMutationTree k).map_adj_iff, regularTreeIsoMutationTree_apply,
     regularTreeIsoMutationTree_apply, Mutation.mutationTree_adj]
   refine exists_congr fun a ↦ ?_
   rw [← ReducedWord.reverse_prepend, ReducedWord.reverse_injective.eq_iff]
+
+/-- Each vertex of the regular tree is adjacent to the word obtained by prepending any letter. -/
+theorem regularTree_adj_prepend {k : ℕ} (a : Fin k) (x : RegularTreeVertex k) :
+    (regularTree k).Adj x (prepend a x) :=
+  regularTree_adj_iff_exists_prepend.2 ⟨a, rfl⟩
 
 /-- The neighbours of a reduced word `x` in the regular tree are the words `prepend a x`. -/
 theorem neighborSet_regularTree {k : ℕ} (x : RegularTreeVertex k) :
@@ -146,7 +160,7 @@ theorem isTree_regularTree (k : ℕ) : (regularTree k).IsTree :=
 
 end TauCeti
 
-namespace SimpleGraph.IsTree
+namespace SimpleGraph
 
 open TauCeti
 
@@ -215,25 +229,31 @@ private theorem bijOn_treeHom (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v)
     obtain ⟨a, ha⟩ := (treeFrame w₀ e x.toList).snd.surjective ⟨w, hw⟩
     exact ⟨prepend a x, ⟨a, rfl⟩, by rw [treeHom_prepend, ha]⟩
 
-/-- **Uniqueness of the regular tree.** Every tree in which every vertex has exactly `k`
-neighbours is isomorphic to the regular tree `regularTree k`. -/
-theorem nonempty_iso_regularTree (hT : T.IsTree) (hdeg : ∀ v, (T.neighborSet v).encard = k) :
-    Nonempty (T ≃g regularTree k) := by
-  obtain ⟨w₀⟩ := hT.connected.nonempty
+/-- **The regular tree covers.** The regular tree `regularTree k` covers every connected graph in
+which every vertex has exactly `k` neighbours. -/
+theorem Connected.exists_isCovering_regularTree (hT : T.Connected)
+    (hdeg : ∀ v, (T.neighborSet v).encard = k) : ∃ f : regularTree k →g T, f.IsCovering := by
+  obtain ⟨w₀⟩ := hT.nonempty
   have e : ∀ v, Fin k ≃ T.neighborSet v := fun v ↦ by
     have hfin := Set.finite_of_encard_eq_coe (hdeg v)
     have := hfin.to_subtype
     refine (Finite.equivFinOfCardEq ?_).symm
     rw [Nat.card_coe_set_eq, ← Nat.cast_inj (R := ℕ∞), hfin.cast_ncard_eq, hdeg v]
   let f := treeHom w₀ e
-  have hf : f.IsCovering := Hom.isCovering_iff.mpr
-    ⟨f.surjective_of_surjOn_neighborSet hT.connected.preconnected
-      fun x ↦ (bijOn_treeHom w₀ e x).surjOn, bijOn_treeHom w₀ e⟩
+  exact ⟨f, Hom.isCovering_iff.mpr
+    ⟨f.surjective_of_surjOn_neighborSet hT.preconnected
+      fun x ↦ (bijOn_treeHom w₀ e x).surjOn, bijOn_treeHom w₀ e⟩⟩
+
+/-- **Uniqueness of the regular tree.** Every tree in which every vertex has exactly `k`
+neighbours is isomorphic to the regular tree `regularTree k`. -/
+theorem IsTree.nonempty_iso_regularTree (hT : T.IsTree)
+    (hdeg : ∀ v, (T.neighborSet v).encard = k) : Nonempty (T ≃g regularTree k) := by
+  obtain ⟨f, hf⟩ := hT.connected.exists_isCovering_regularTree hdeg
   exact ⟨(hf.isoOfInjective (f.injective_of_injOn_neighborSet
     (isTree_regularTree k).connected.preconnected hT.isAcyclic
-    fun x ↦ (bijOn_treeHom w₀ e x).injOn)).symm⟩
+    fun x ↦ (hf.bijOn_neighborSet x).injOn)).symm⟩
 
-end SimpleGraph.IsTree
+end SimpleGraph
 
 namespace TauCeti
 
