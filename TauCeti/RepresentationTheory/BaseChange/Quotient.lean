@@ -12,14 +12,11 @@ public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 # Cokernels of intertwining maps and extension of scalars
 
 The cokernel of an intertwining map `f : ρ → σ` of representations of a monoid is the quotient
-`f.range.quotient` of `σ` by the range of `f`. This file proves that it depends only on `f` up to
-isomorphism, and that its formation commutes with every extension of scalars, flat or not, because
-the tensor product is right exact.
+`f.range.quotient` of `σ` by the range of `f`. This file proves that its formation commutes with
+every extension of scalars, flat or not, because the tensor product is right exact.
 
 ## Main definitions
 
-* `Representation.IntertwiningMap.quotientRangeCongr`: isomorphic intertwining maps have
-  isomorphic cokernels.
 * `Representation.IntertwiningMap.quotientRangeBaseChangeEquiv`: the cokernel of `A ⊗ f` is
   `A ⊗ coker f`.
 -/
@@ -30,42 +27,8 @@ open TensorProduct
 
 namespace Representation.IntertwiningMap
 
-variable {R G V W V' W' : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W] [AddCommGroup V']
-  [AddCommGroup W']
-
-section Congr
-
-variable [Ring R] [Module R V] [Module R W] [Module R V'] [Module R W'] {ρ : Representation R G V}
-  {σ : Representation R G W} {ρ' : Representation R G V'} {σ' : Representation R G W'}
-
-/-- An isomorphism between two intertwining maps `f` and `f'` induces an isomorphism between their
-cokernels. -/
-noncomputable def quotientRangeCongr (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap σ')
-    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv σ') (h : ∀ v, e₂ (f v) = f' (e₁ v)) :
-    f.range.quotient.Equiv f'.range.quotient :=
-  .mk (Submodule.Quotient.equiv _ _ e₂.toLinearEquiv <| by
-      have h' : e₂.toLinearEquiv ∘ₗ f.toLinearMap = f'.toLinearMap ∘ₗ e₁.toLinearEquiv :=
-        LinearMap.ext h
-      rw [range_toSubmodule, range_toSubmodule, ← LinearMap.range_comp, h',
-        LinearMap.range_comp_of_range_eq_top _ e₁.toLinearEquiv.range]) fun g ↦ by
-    ext w
-    exact congrArg Submodule.Quotient.mk
-      (IntertwiningMap.isIntertwining _ _ e₂.toIntertwiningMap g w)
-
-/-- The isomorphism of cokernels induced by an isomorphism of intertwining maps, on classes. -/
-@[simp]
-theorem quotientRangeCongr_mk (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap σ')
-    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv σ') (h : ∀ v, e₂ (f v) = f' (e₁ v)) (w : W) :
-    quotientRangeCongr f f' e₁ e₂ h (Submodule.Quotient.mk w) = Submodule.Quotient.mk (e₂ w) :=
-  -- `quotientRangeCongr` is `Submodule.Quotient.equiv`, which computes on classes.
-  (rfl)
-
-end Congr
-
-section BaseChange
-
-variable [CommRing R] [Module R V] [Module R W] {ρ : Representation R G V}
-  {σ : Representation R G W}
+variable {R G V W : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] {ρ : Representation R G V} {σ : Representation R G W}
 
 /-- The kernel of the extension of scalars of the projection onto the cokernel of `f` is the range
 of the extension of scalars of `f`. -/
@@ -106,6 +69,12 @@ theorem quotientRangeBaseChangeEquiv_mk_tmul (f : ρ.IntertwiningMap σ) (A : Ty
   simpa using equivOfSurjectiveOfKerEq_apply (f.baseChange A).range.mkQ (f.range.mkQ.baseChange A)
     _ _ _ (a ⊗ₜ[R] w)
 
-end BaseChange
+/-- The inverse of the comparison of cokernels sends `a ⊗ [w]` to the class of `a ⊗ w`. -/
+@[simp]
+theorem quotientRangeBaseChangeEquiv_symm_tmul_mk (f : ρ.IntertwiningMap σ) (A : Type*) [Ring A]
+    [Algebra R A] (a : A) (w : W) :
+    (f.quotientRangeBaseChangeEquiv A).symm (a ⊗ₜ[R] Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (a ⊗ₜ[R] w) := by
+  rw [← quotientRangeBaseChangeEquiv_mk_tmul, Equiv.symm_apply_apply]
 
 end Representation.IntertwiningMap

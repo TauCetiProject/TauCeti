@@ -74,7 +74,7 @@ def latticeSystem : D.PeriodicSystem O where
   map b _ _ h := (Algebra.lsmul O O V ((b : Bˣ) : B)).restrict (Lattice.smul_le_iff.1 h)
   map_action b _ _ _ a v := Subtype.ext <|
     show ((b : Bˣ) : B) • (a : B) • (v : V) =
-        (D.order.unitsNormalizerConj b a : B) • ((b : Bˣ) : B) • (v : V) by
+        (D.order.conjAut b a : B) • ((b : Bˣ) : B) • (v : V) by
       simp [smul_smul, mul_assoc]
   map_map b c _ _ _ _ _ _ v := Subtype.ext <| (mul_smul ((c : Bˣ) : B) ((b : Bˣ) : B) (v : V)).symm
   map_eq_action b a hab _ _ v := Subtype.ext <| congrArg (· • (v : V)) hab
@@ -94,8 +94,9 @@ theorem coe_latticeSystem_map (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b •
 theorem latticeSystem_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (v : Λ.toSubmodule) :
     D.latticeSystem.transition h v =
       Submodule.inclusion (Lattice.toSubmodule_le_toSubmodule.2 h) v :=
-  Subtype.ext <| (congrArg Subtype.val (D.latticeSystem.transition_apply h v)).trans
-    (one_smul B (v : V))
+  (D.latticeSystem.transition_apply h v).trans <| Subtype.ext <| by
+    rw [coe_latticeSystem_map]
+    simp
 
 /-- The cokernel of the transition map between two lattices `Λ' ⊆ Λ` is the quotient `Λ / Λ'`. -/
 theorem range_latticeSystem_transition {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
@@ -123,11 +124,11 @@ lattices `Λ' ⊂ Λ` the cokernel of `M_Λ' → M_Λ` is isomorphic to `R ⊗ (
 are linear over `O_B`. -/
 structure IsLocallyStandard (P : D.PeriodicSystem R) : Prop where
   /-- The module `M_Λ` is locally isomorphic to `R ⊗ Λ`. -/
-  rep_isLocallyIsomorphic : ∀ Λ,
+  isLocallyIsomorphic_rep : ∀ Λ,
     (P.rep Λ).IsLocallyIsomorphic ((D.latticeSystem.rep Λ).baseChange R)
   /-- The cokernel of `M_Λ' → M_Λ` for adjacent `Λ' ⊂ Λ` is locally isomorphic to
   `R ⊗ (Λ / Λ')`. -/
-  quotient_isLocallyIsomorphic : ∀ {Λ' Λ : D.Lattice} (h : Λ' ⋖ Λ),
+  isLocallyIsomorphic_quotient : ∀ {Λ' Λ : D.Lattice} (h : Λ' ⋖ Λ),
     (P.quotient h.le).IsLocallyIsomorphic ((D.latticeSystem.quotient h.le).baseChange R)
 
 namespace IsLocallyStandard
@@ -135,23 +136,23 @@ namespace IsLocallyStandard
 /-- The local conditions for a chain of modules are invariant under isomorphism. -/
 theorem of_iso {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (hP : P.IsLocallyStandard) (e : P.Iso Q) : Q.IsLocallyStandard where
-  rep_isLocallyIsomorphic Λ :=
+  isLocallyIsomorphic_rep Λ :=
     (Representation.IsLocallyIsomorphic.of_equiv (e.equiv Λ).symm).trans
-      (hP.rep_isLocallyIsomorphic Λ)
-  quotient_isLocallyIsomorphic h :=
+      (hP.isLocallyIsomorphic_rep Λ)
+  isLocallyIsomorphic_quotient h :=
     (Representation.IsLocallyIsomorphic.of_equiv (e.quotientEquiv h.le).symm).trans
-      (hP.quotient_isLocallyIsomorphic h)
+      (hP.isLocallyIsomorphic_quotient h)
 
 /-- The local conditions for a chain of modules are stable under extension of scalars. -/
 theorem baseChange {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard) (S : Type v)
     [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
     (P.baseChange S).IsLocallyStandard where
-  rep_isLocallyIsomorphic Λ :=
-    ((hP.rep_isLocallyIsomorphic Λ).baseChange S).trans
+  isLocallyIsomorphic_rep Λ :=
+    ((hP.isLocallyIsomorphic_rep Λ).baseChange S).trans
       (.of_equiv (Representation.baseChangeTowerEquiv _))
-  quotient_isLocallyIsomorphic h :=
+  isLocallyIsomorphic_quotient h :=
     (Representation.IsLocallyIsomorphic.of_equiv (P.quotientBaseChangeEquiv S h.le)).trans <|
-      ((hP.quotient_isLocallyIsomorphic h).baseChange S).trans
+      ((hP.isLocallyIsomorphic_quotient h).baseChange S).trans
         (.of_equiv (Representation.baseChangeTowerEquiv _))
 
 end IsLocallyStandard
@@ -161,8 +162,8 @@ end PeriodicSystem
 /-- The standard system `Λ ↦ R ⊗ Λ` satisfies the local conditions for a chain of modules. -/
 theorem isLocallyStandard_standard (R : Type u) [CommRing R] [Algebra O R] :
     (D.standard R).IsLocallyStandard where
-  rep_isLocallyIsomorphic _ := .refl _
-  quotient_isLocallyIsomorphic h := .of_equiv (D.latticeSystem.quotientBaseChangeEquiv R h.le)
+  isLocallyIsomorphic_rep _ := .refl _
+  isLocallyIsomorphic_quotient h := .of_equiv (D.latticeSystem.quotientBaseChangeEquiv R h.le)
 
 /-- A *chain of modules of type `𝓛`* over an `O`-algebra `R`, for an EL datum `(B, V, O_B, 𝓛)`: a
 periodic system `Λ ↦ M_Λ` of modules over `R` such that, locally on `Spec R` and linearly over
@@ -198,6 +199,15 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
     [IsScalarTower O R S] :
     ((standard D R).baseChange S).toPeriodicSystem.Iso (standard D S).toPeriodicSystem :=
   D.latticeSystem.baseChangeTowerIso R S
+
+/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ`. -/
+@[simp]
+theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
+    [IsScalarTower O R S] (Λ : D.Lattice) :
+    (standardBaseChangeIso D R S).equiv Λ =
+      Representation.baseChangeTowerEquiv (D.latticeSystem.rep Λ) :=
+  -- `standardBaseChangeIso` is `baseChangeTowerIso`, whose components are these equivalences.
+  (rfl)
 
 end ModuleChain
 

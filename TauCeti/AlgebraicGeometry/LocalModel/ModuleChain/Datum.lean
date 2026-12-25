@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import TauCeti.Algebra.Algebra.Subalgebra.UnitsNormalizer
+public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
@@ -55,6 +55,7 @@ maximal `O`-order `O_B` in the `K`-algebra `B`, and a nonempty set `𝓛` of `O_
 
 In the applications `K` is the fraction field of `O`. The scalar tower conditions then imply that
 `K` acts on `V` through `B`. -/
+@[ext]
 structure ELDatum (O K B V : Type*) [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
     [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
     [IsScalarTower O K V] [IsScalarTower O B V] where
@@ -73,7 +74,8 @@ structure ELDatum (O K B V : Type*) [CommRing O] [Field K] [Algebra O K] [Ring B
   /-- The set `𝓛` is totally ordered by inclusion. -/
   isChain : IsChain (· ≤ ·) lattices
   /-- The set `𝓛` is stable under the units of `B` normalizing `O_B`. -/
-  units_smul_mem : ∀ b ∈ order.unitsNormalizer, ∀ Λ ∈ lattices, b • Λ ∈ lattices
+  units_smul_mem : ∀ b ∈ (Subalgebra.toSubmodule order).conjStabilizer, ∀ Λ ∈ lattices,
+    b • Λ ∈ lattices
 
 namespace ELDatum
 
@@ -83,7 +85,7 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
 
 /-- The units of `B` which normalize the order `O_B` of an EL datum. -/
 abbrev normalizer : Subgroup Bˣ :=
-  D.order.unitsNormalizer
+  (Subalgebra.toSubmodule D.order).conjStabilizer
 
 /-- The lattices of an EL datum, as a type. -/
 @[expose] def Lattice : Type _ :=
@@ -132,26 +134,33 @@ theorem smul_mem (Λ : D.Lattice) {a : B} (ha : a ∈ D.order) {v : V} (hv : v �
     a • v ∈ Λ.toSubmodule :=
   D.smul_mem_of_mem _ Λ.toSubmodule_mem a ha v hv
 
-/-- The units of `B` normalizing `O_B` act on the lattices of an EL datum, by `Λ ↦ b Λ`. -/
-instance : MulAction D.normalizer D.Lattice where
+instance : SMul D.normalizer D.Lattice where
   smul b Λ := ⟨(b : Bˣ) • Λ.toSubmodule, D.units_smul_mem b b.property _ Λ.toSubmodule_mem⟩
-  one_smul Λ := Subtype.ext (one_smul Bˣ Λ.toSubmodule)
-  mul_smul b c Λ := Subtype.ext (mul_smul (b : Bˣ) (c : Bˣ) Λ.toSubmodule)
 
 @[simp]
 theorem toSubmodule_smul (b : D.normalizer) (Λ : D.Lattice) :
     (b • Λ).toSubmodule = (b : Bˣ) • Λ.toSubmodule :=
   rfl
 
+/-- The units of `B` normalizing `O_B` act on the lattices of an EL datum, by `Λ ↦ b Λ`. -/
+instance : MulAction D.normalizer D.Lattice where
+  one_smul Λ := ext <| by rw [toSubmodule_smul, Subgroup.coe_one, one_smul]
+  mul_smul b c Λ := ext <| by simp only [toSubmodule_smul, Subgroup.coe_mul, mul_smul]
+
 /-- The normalizer of `O_B` acts on the lattices by order automorphisms. -/
 @[simp]
-theorem smul_le_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ≤ b • Λ' ↔ Λ ≤ Λ' :=
-  Set.smul_set_subset_smul_set_iff (a := (b : Bˣ))
+theorem smul_le_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ≤ b • Λ' ↔ Λ ≤ Λ' := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, toSubmodule_smul, Units.smul_def,
+    Units.smul_def, Submodule.pointwise_smul_def, Submodule.pointwise_smul_def,
+    Submodule.map_le_map_iff_of_injective, toSubmodule_le_toSubmodule]
+  exact fun v w h ↦ (b : Bˣ).isUnit.smul_left_cancel.1 (by simpa using h)
 
 /-- The inclusion `b Λ ≤ Λ'` says that multiplication by `b` maps `Λ` into `Λ'`. -/
 theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
-    b • Λ ≤ Λ' ↔ ∀ v ∈ Λ.toSubmodule, ((b : Bˣ) : B) • v ∈ Λ'.toSubmodule :=
-  Submodule.map_le_iff_le_comap
+    b • Λ ≤ Λ' ↔ ∀ v ∈ Λ.toSubmodule, ((b : Bˣ) : B) • v ∈ Λ'.toSubmodule := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, Units.smul_def, Submodule.pointwise_smul_def,
+    Submodule.map_le_iff_le_comap, le_iff_mem_imp_mem]
+  simp
 
 end Lattice
 

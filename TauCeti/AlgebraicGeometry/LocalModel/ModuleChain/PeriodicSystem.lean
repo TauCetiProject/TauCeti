@@ -75,7 +75,7 @@ structure PeriodicSystem (D : ELDatum O K B V) (R : Type u) [CommRing R] [Algebr
   map : ∀ (b : D.normalizer) {Λ Λ' : D.Lattice}, b • Λ ≤ Λ' → obj Λ →ₗ[R] obj Λ'
   /-- The map lying over `b` is semilinear for conjugation by `b`. -/
   map_action : ∀ (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (a : D.order) (m : obj Λ),
-    map b h (action Λ a m) = action Λ' (D.order.unitsNormalizerConj b a) (map b h m)
+    map b h (action Λ a m) = action Λ' (D.order.conjAut b a) (map b h m)
   /-- The composite of the maps lying over `b` and `c` lies over `c b`. The inclusion `h''` follows
   from the other two, and is an argument so that the equation can be used with any proof of it. -/
   map_map : ∀ (b c : D.normalizer) {Λ Λ' Λ'' : D.Lattice} (h : b • Λ ≤ Λ') (h' : c • Λ' ≤ Λ'')
@@ -120,8 +120,8 @@ theorem transition_apply {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
   (rfl)
 
 @[simp]
-theorem transition_refl {Λ : D.Lattice} (h : Λ ≤ Λ) (m : P.obj Λ) : P.transition h m = m :=
-  P.map_one _ m
+theorem transition_refl {Λ : D.Lattice} (h : Λ ≤ Λ) (m : P.obj Λ) : P.transition h m = m := by
+  rw [transition_apply, map_one]
 
 /-- The transition maps are functorial. -/
 @[simp]
@@ -147,12 +147,18 @@ theorem periodicity_apply (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ) :
     P.periodicity b Λ m = P.map b le_rfl m :=
   (rfl)
 
+/-- The inverses of the periodicity isomorphisms are the maps lying over `b⁻¹` with source
+`M_{bΛ}`. -/
+theorem periodicity_symm_apply (b : D.normalizer) (Λ : D.Lattice) (m : P.obj (b • Λ)) :
+    (P.periodicity b Λ).symm m = P.map b⁻¹ (inv_smul_smul b Λ).le m :=
+  (rfl)
+
 /-- The periodicity isomorphism `θ_b` is linear over `O_B` from the conjugate `M_Λ^b` to `M_{bΛ}`:
 it satisfies `θ_b (a m) = (b a b⁻¹) θ_b m`. -/
 theorem periodicity_action (b : D.normalizer) (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
     P.periodicity b Λ (P.action Λ a m) =
-      P.action (b • Λ) (D.order.unitsNormalizerConj b a) (P.periodicity b Λ m) :=
-  P.map_action b _ a m
+      P.action (b • Λ) (D.order.conjAut b a) (P.periodicity b Λ m) := by
+  simp only [periodicity_apply, P.map_action]
 
 /-- The map lying over `b` is `θ_b` followed by a transition map. -/
 theorem map_eq_transition_periodicity (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ')
@@ -199,30 +205,32 @@ end Transition
 
 section OfTransition
 
+variable (obj : D.Lattice → Type w) [∀ Λ, AddCommGroup (obj Λ)] [∀ Λ, Module R (obj Λ)]
+  (action : ∀ Λ, D.order →+* Module.End R (obj Λ))
+  (action_algebraMap : ∀ Λ (c : O) (m : obj Λ),
+    action Λ (algebraMap O D.order c) m = algebraMap O R c • m)
+  (t : ∀ {Λ Λ' : D.Lattice}, Λ ≤ Λ' → obj Λ →ₗ[R] obj Λ')
+  (t_action : ∀ {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (a : D.order) (m : obj Λ),
+    t h (action Λ a m) = action Λ' a (t h m))
+  (t_t : ∀ {Λ Λ' Λ'' : D.Lattice} (h : Λ ≤ Λ') (h' : Λ' ≤ Λ'') (m : obj Λ),
+    t h' (t h m) = t (h.trans h') m)
+  (θ : ∀ (b : D.normalizer) (Λ : D.Lattice), obj Λ →ₗ[R] obj (b • Λ))
+  (θ_action : ∀ (b : D.normalizer) (Λ : D.Lattice) (a : D.order) (m : obj Λ),
+    θ b Λ (action Λ a m) = action (b • Λ) (D.order.conjAut b a) (θ b Λ m))
+  (θ_t : ∀ (b : D.normalizer) {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : obj Λ),
+    θ b Λ' (t h m) = t ((Lattice.smul_le_smul_iff b).2 h) (θ b Λ m))
+  (θ_θ : ∀ (b c : D.normalizer) (Λ : D.Lattice) (m : obj Λ),
+    θ c (b • Λ) (θ b Λ m) = t (mul_smul c b Λ).le (θ (c * b) Λ m))
+  (t_θ : ∀ (b : D.normalizer) (a : D.order), ((b : Bˣ) : B) = a → ∀ {Λ : D.Lattice}
+    (h : b • Λ ≤ Λ) (m : obj Λ), t h (θ b Λ m) = action Λ a m)
+
 /-- A periodic system constructed from its transition maps `M_Λ → M_{Λ'}` and from its periodicity
 maps `θ_b : M_Λ → M_{bΛ}`. The conditions are that the transition maps are functorial and linear
 over `O_B`, that `θ_b` is semilinear for conjugation by `b`, commutes with the transition maps and
 satisfies the cocycle condition, and that `θ_b` followed by the transition map `M_{bΛ} → M_Λ` is
 multiplication by `b` when `b ∈ O_B`. -/
-def ofTransition (obj : D.Lattice → Type w) [∀ Λ, AddCommGroup (obj Λ)] [∀ Λ, Module R (obj Λ)]
-    (action : ∀ Λ, D.order →+* Module.End R (obj Λ))
-    (action_algebraMap : ∀ Λ (c : O) (m : obj Λ),
-      action Λ (algebraMap O D.order c) m = algebraMap O R c • m)
-    (t : ∀ {Λ Λ' : D.Lattice}, Λ ≤ Λ' → obj Λ →ₗ[R] obj Λ')
-    (t_action : ∀ {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (a : D.order) (m : obj Λ),
-      t h (action Λ a m) = action Λ' a (t h m))
-    (t_t : ∀ {Λ Λ' Λ'' : D.Lattice} (h : Λ ≤ Λ') (h' : Λ' ≤ Λ'') (m : obj Λ),
-      t h' (t h m) = t (h.trans h') m)
-    (θ : ∀ (b : D.normalizer) (Λ : D.Lattice), obj Λ →ₗ[R] obj (b • Λ))
-    (θ_action : ∀ (b : D.normalizer) (Λ : D.Lattice) (a : D.order) (m : obj Λ),
-      θ b Λ (action Λ a m) = action (b • Λ) (D.order.unitsNormalizerConj b a) (θ b Λ m))
-    (θ_t : ∀ (b : D.normalizer) {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : obj Λ),
-      θ b Λ' (t h m) = t ((Lattice.smul_le_smul_iff b).2 h) (θ b Λ m))
-    (θ_θ : ∀ (b c : D.normalizer) (Λ : D.Lattice) (m : obj Λ),
-      θ c (b • Λ) (θ b Λ m) = t (mul_smul c b Λ).le (θ (c * b) Λ m))
-    (t_θ : ∀ (b : D.normalizer) (a : D.order), ((b : Bˣ) : B) = a → ∀ {Λ : D.Lattice}
-      (h : b • Λ ≤ Λ) (m : obj Λ), t h (θ b Λ m) = action Λ a m) :
-    D.PeriodicSystem R where
+@[expose, simps]
+def ofTransition : D.PeriodicSystem R where
   obj := obj
   action := action
   action_algebraMap := action_algebraMap
@@ -230,6 +238,31 @@ def ofTransition (obj : D.Lattice → Type w) [∀ Λ, AddCommGroup (obj Λ)] [�
   map_action b Λ Λ' h a m := by simp [θ_action, t_action]
   map_map b c Λ Λ' Λ'' h h' h'' m := by simp [θ_t, θ_θ, t_t]
   map_eq_action b a hab Λ h m := t_θ b a hab h m
+
+/-- The transition maps of a system constructed from transition maps `t` are the maps `t`. -/
+@[simp]
+theorem ofTransition_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : obj Λ) :
+    (ofTransition obj action action_algebraMap t t_action t_t θ θ_action θ_t θ_θ t_θ).transition
+      h m = t h m := by
+  have h₁ : (1 : D.normalizer) • Λ ≤ Λ := (one_smul D.normalizer Λ).le
+  have key : t (h₁.trans h) (θ 1 Λ m) = t h m := by
+    rw [← t_t h₁ h, t_θ 1 1 (by simp) h₁, _root_.map_one, one_apply_eq_self]
+  refine (transition_apply _ h _).trans ?_
+  -- The map lying over `1` is `t _ ∘ₗ θ 1 Λ` by `ofTransition_map`.
+  exact key
+
+/-- The periodicity isomorphisms of a system constructed from periodicity maps `θ` are the maps
+`θ`. -/
+@[simp]
+theorem ofTransition_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : obj Λ) :
+    (ofTransition obj action action_algebraMap t t_action t_t θ θ_action θ_t θ_θ t_θ).periodicity
+      b Λ m = θ b Λ m := by
+  have key : t le_rfl (θ b Λ m) = θ b Λ m :=
+    (ofTransition_transition obj action action_algebraMap t t_action t_t θ θ_action θ_t θ_θ t_θ
+      le_rfl (θ b Λ m)).symm.trans (transition_refl _ _ _)
+  refine (periodicity_apply _ b Λ _).trans ?_
+  -- The map lying over `b` is `t _ ∘ₗ θ b Λ` by `ofTransition_map`.
+  exact key
 
 end OfTransition
 
@@ -260,6 +293,7 @@ theorem equiv_periodicity (e : P.Iso Q) (b : D.normalizer) (Λ : D.Lattice) (m :
 
 /-- A family of isomorphisms which commutes with the transition maps and with the periodicity
 isomorphisms is an isomorphism of periodic systems. -/
+@[expose, simps]
 def ofTransition (equiv : ∀ Λ, (P.rep Λ).Equiv (Q.rep Λ))
     (equiv_transition : ∀ {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ),
       equiv Λ' (P.transition h m) = Q.transition h (equiv Λ m))
@@ -274,7 +308,7 @@ def ofTransition (equiv : ∀ Λ, (P.rep Λ).Equiv (Q.rep Λ))
 @[expose, simps]
 def refl (P : PeriodicSystem.{u, w} D R) : P.Iso P where
   equiv Λ := .refl (P.rep Λ)
-  equiv_map _ _ _ _ _ := rfl
+  equiv_map b Λ Λ' h m := by simp
 
 /-- The inverse of an isomorphism of periodic systems. -/
 @[expose, simps]
@@ -298,6 +332,12 @@ noncomputable def quotientEquiv (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ 
 theorem quotientEquiv_mk (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) (m : P.obj Λ) :
     e.quotientEquiv h (Submodule.Quotient.mk m) = Submodule.Quotient.mk (e.equiv Λ m) :=
   Representation.IntertwiningMap.quotientRangeCongr_mk ..
+
+@[simp]
+theorem quotientEquiv_symm_mk (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) (m : Q.obj Λ) :
+    (e.quotientEquiv h).symm (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk ((e.equiv Λ).symm m) :=
+  Representation.IntertwiningMap.quotientRangeCongr_symm_mk ..
 
 end Iso
 
@@ -324,7 +364,7 @@ noncomputable def baseChange : D.PeriodicSystem S where
   map b _ _ h := (P.map b h).baseChange S
   map_action b Λ Λ' h a := LinearMap.congr_fun
       (f := (P.map b h).baseChange S ∘ₗ (P.rep Λ).baseChange S a)
-      (g := (P.rep Λ').baseChange S (D.order.unitsNormalizerConj b a) ∘ₗ
+      (g := (P.rep Λ').baseChange S (D.order.conjAut b a) ∘ₗ
         (P.map b h).baseChange S) <| by
     ext m
     simp [Representation.baseChange_apply, P.map_action]
@@ -349,7 +389,7 @@ theorem baseChange_action (Λ : D.Lattice) (a : D.order) :
 
 /-- The transition maps of the extension of scalars of a periodic system are the extensions of
 scalars of the transition maps. -/
-theorem toLinearMap_transition_baseChange {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') :
+theorem toLinearMap_baseChange_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') :
     ((P.baseChange S).transition h).toLinearMap = (P.transition h).toLinearMap.baseChange S :=
   -- Both sides are the structure map of `P.baseChange S` lying over `1`.
   (rfl)
@@ -357,14 +397,19 @@ theorem toLinearMap_transition_baseChange {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') 
 @[simp]
 theorem baseChange_transition_tmul {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (s : S) (m : P.obj Λ) :
     (P.baseChange S).transition h (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.transition h m :=
-  LinearMap.congr_fun (P.toLinearMap_transition_baseChange S h) (s ⊗ₜ[R] m)
+  -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`). The
+  -- tensor is an element of both, so the equation of linear maps is applied to it, not rewritten.
+  (LinearMap.congr_fun (P.toLinearMap_baseChange_transition S h) (s ⊗ₜ[R] m)).trans
+    (LinearMap.baseChange_tmul ..)
 
 /-- The periodicity isomorphisms of the extension of scalars of a periodic system. -/
 @[simp]
 theorem baseChange_periodicity_tmul (b : D.normalizer) (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
-    (P.baseChange S).periodicity b Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.periodicity b Λ m := by
-  simp only [periodicity_apply]
-  exact LinearMap.baseChange_tmul ..
+    (P.baseChange S).periodicity b Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.periodicity b Λ m :=
+  -- The structure map is `(P.map b _).baseChange S` by `baseChange_map`, and its source is
+  -- `S ⊗[R] P.obj Λ` by `baseChange_obj`.
+  (periodicity_apply ..).trans <| (LinearMap.baseChange_tmul ..).trans <|
+    congrArg (s ⊗ₜ[R] ·) (P.periodicity_apply b Λ m).symm
 
 variable {P} in
 /-- Isomorphisms of periodic systems extend along maps of base rings. -/
@@ -393,11 +438,14 @@ noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Alg
     ext m
     simp
 
+-- By `baseChange_rep` the identity is an equivalence from `(P.baseChange S).rep Λ` to
+-- `(P.rep Λ).baseChange S`. The two vectors in the square below therefore live in modules which
+-- agree by definition, and the square is the equation `toLinearMap_baseChange_transition`.
 /-- The cokernels of the transition maps of a periodic system commute with extension of scalars. -/
 noncomputable def quotientBaseChangeEquiv {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
     ((P.baseChange S).quotient h).Equiv ((P.quotient h).baseChange S) :=
   (((P.baseChange S).transition h).quotientRangeCongr ((P.transition h).baseChange S) (.refl _)
-    (.refl _) <| LinearMap.congr_fun <| (P.toLinearMap_transition_baseChange S h).trans
+    (.refl _) <| LinearMap.congr_fun <| (P.toLinearMap_baseChange_transition S h).trans
       (Representation.IntertwiningMap.toLinearMap_baseChange ..).symm).trans
     ((P.transition h).quotientRangeBaseChangeEquiv S)
 
@@ -406,8 +454,19 @@ theorem quotientBaseChangeEquiv_mk_tmul {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) (s
     P.quotientBaseChangeEquiv S h (Submodule.Quotient.mk (s ⊗ₜ[R] m)) =
       s ⊗ₜ[R] Submodule.Quotient.mk m := by
   rw [quotientBaseChangeEquiv, Representation.Equiv.trans_apply]
+  -- The first equivalence is induced by the identity from `(P.baseChange S).rep Λ` to
+  -- `(P.rep Λ).baseChange S`, which agree by `baseChange_rep`. It fixes the class of `s ⊗ₜ m`, but
+  -- the two types of this class differ syntactically, so the equation is composed, not rewritten.
   exact (congrArg _ (Representation.IntertwiningMap.quotientRangeCongr_mk ..)).trans
     (Representation.IntertwiningMap.quotientRangeBaseChangeEquiv_mk_tmul ..)
+
+@[simp]
+theorem quotientBaseChangeEquiv_symm_tmul_mk {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) (s : S)
+    (m : P.obj Λ) :
+    (P.quotientBaseChangeEquiv S h).symm (s ⊗ₜ[R] Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk (s ⊗ₜ[R] m) :=
+  (P.quotientBaseChangeEquiv S h).toLinearEquiv.symm_apply_eq.2
+    (P.quotientBaseChangeEquiv_mk_tmul S h s m).symm
 
 end BaseChange
 
