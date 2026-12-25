@@ -183,6 +183,25 @@ theorem polynomialFamilyMap_mul_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
     polynomialFamilyMap P n f * e i = orderedProdEval y (f i) * e i := by
   rw [polynomialFamilyMap_apply, sum_mul_e_mul_e]
 
+/-- After applying an algebra homomorphism, polynomial evaluation of a dot family on a sequence
+idempotent is evaluation at that sequence's member. -/
+theorem aeval_polynomialFamilyMap_mul_e {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) (g : (Fin n → I) → MvPolynomial (Fin n) k)
+    (i : Fin n → I) (p : Polynomial k) :
+    Polynomial.aeval (f (polynomialFamilyMap P n g)) p * f (e i) =
+      Polynomial.aeval (f (orderedProdEval y (g i))) p * f (e i) := by
+  let evalDots := aevalOfCommute (R := k) (y (P := P) (n := n)) commute_y
+  calc
+    _ = f (polynomialFamilyMap P n (Polynomial.aeval g p) * e i) := by
+      simp only [Polynomial.aeval_algHom_apply, map_mul]
+    _ = f (evalDots (Polynomial.aeval (g i) p) * e i) := by
+      rw [polynomialFamilyMap_mul_e, ← aevalOfCommute_y]
+      exact congrArg (fun q ↦ f (evalDots q * e i))
+        (Polynomial.aeval_algHom_apply (Pi.evalAlgHom k _ i) g p).symm
+    _ = _ := by
+      rw [← Polynomial.aeval_algHom_apply evalDots, map_mul, ← Polynomial.aeval_algHom_apply f]
+      simp only [evalDots, aevalOfCommute_y]
+
 /-- Polynomial families commute with sequence idempotents. -/
 theorem commute_polynomialFamilyMap_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
     (i : Fin n → I) : Commute (polynomialFamilyMap P n f) (e i) := by
