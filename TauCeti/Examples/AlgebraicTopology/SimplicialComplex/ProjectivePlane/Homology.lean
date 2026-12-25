@@ -9,13 +9,15 @@ public import TauCeti.Examples.AlgebraicTopology.SimplicialComplex.ProjectivePla
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Homology
 
 /-!
-# Homology of the six-vertex projective plane
+# Integral homology of the six-vertex projective plane in degrees 1 and 2
 
-For the six-vertex projective plane `K` of `TauCeti.ProjectivePlane`, this file computes the first
-ordered simplicial homology over `ℤ`: `H₁ = ℤ/2` and `H₂ = 0`. It then transfers both results to
+For the six-vertex projective plane `K` of `TauCeti.ProjectivePlane`, this file computes the
+integral homology in
+degrees one and two: `H₁ = ℤ/2` and `H₂ = 0`. It then transfers both results to
 singular homology.
 
-* Boundaries of edges and triangles are computed by `boundary_edge` and `boundary_tri`.
+* Boundaries of edges and triangles are computed by `boundary_single_edge` and
+  `boundary_single_tri`.
 * Coning `0`-chains from the vertex `0` reduces every `1`-cycle to a boundary plus a multiple of
   the loop `z = [12] + [23] - [13]` (`eq_boundary_add_zsmul_z`).
 * An explicit `2`-chain bounds `2 z`; the mod-`2` cocycle `cocycleEval` vanishes on boundaries and
@@ -35,7 +37,8 @@ singular homology.
 
 ## References
 
-* D. Kozlov, *Combinatorial Algebraic Topology*, Definition 2.22 and §3.5.4.
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), §3.5.4, p. 54
+  (simplicial chain complexes and their homology).
 -/
 
 public section
@@ -137,55 +140,55 @@ private noncomputable abbrev y₂ : OrderedSimplicialChain K ℤ 2 :=
         single (tri 2 4 5) (-1) +
         single (tri 1 3 5) (-1)
 
-private theorem boundary_t012 (r : ℤ) :
+private theorem boundary_single_tri_012 (r : ℤ) :
     boundary ℤ 1 (single (tri 0 1 2) r) =
       single (edge 1 2) r - single (edge 0 2) r + single (edge 0 1) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t023 (r : ℤ) :
+private theorem boundary_single_tri_023 (r : ℤ) :
     boundary ℤ 1 (single (tri 0 2 3) r) =
       single (edge 2 3) r - single (edge 0 3) r + single (edge 0 2) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t034 (r : ℤ) :
+private theorem boundary_single_tri_034 (r : ℤ) :
     boundary ℤ 1 (single (tri 0 3 4) r) =
       single (edge 3 4) r - single (edge 0 4) r + single (edge 0 3) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t045 (r : ℤ) :
+private theorem boundary_single_tri_045 (r : ℤ) :
     boundary ℤ 1 (single (tri 0 4 5) r) =
       single (edge 4 5) r - single (edge 0 5) r + single (edge 0 4) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t015 (r : ℤ) :
+private theorem boundary_single_tri_015 (r : ℤ) :
     boundary ℤ 1 (single (tri 0 1 5) r) =
       single (edge 1 5) r - single (edge 0 5) r + single (edge 0 1) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t124 (r : ℤ) :
+private theorem boundary_single_tri_124 (r : ℤ) :
     boundary ℤ 1 (single (tri 1 2 4) r) =
       single (edge 2 4) r - single (edge 1 4) r + single (edge 1 2) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t235 (r : ℤ) :
+private theorem boundary_single_tri_235 (r : ℤ) :
     boundary ℤ 1 (single (tri 2 3 5) r) =
       single (edge 3 5) r - single (edge 2 5) r + single (edge 2 3) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t134 (r : ℤ) :
+private theorem boundary_single_tri_134 (r : ℤ) :
     boundary ℤ 1 (single (tri 1 3 4) r) =
       single (edge 3 4) r - single (edge 1 4) r + single (edge 1 3) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t245 (r : ℤ) :
+private theorem boundary_single_tri_245 (r : ℤ) :
     boundary ℤ 1 (single (tri 2 4 5) r) =
       single (edge 4 5) r - single (edge 2 5) r + single (edge 2 4) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
-private theorem boundary_t135 (r : ℤ) :
+private theorem boundary_single_tri_135 (r : ℤ) :
     boundary ℤ 1 (single (tri 1 3 5) r) =
       single (edge 3 5) r - single (edge 1 5) r + single (edge 1 3) r :=
-  boundary_tri (by decide) (by decide) _ _ r
+  boundary_single_tri (by decide) (by decide) _ _ r
 
 private theorem z_eq :
     z = single (edge 1 2) 1 + single (edge 2 3) 1 - single (edge 1 3) 1 := rfl
@@ -194,18 +197,22 @@ private theorem z_eq :
 private theorem edge_reduction {a b : Fin 6} (hab : a < b) :
     single (edge a b hab.ne) 1 - spokes (boundary ℤ 0 (single (edge a b hab.ne) 1)) =
       boundary ℤ 1 (loopFillTable a b) + loopMultipleTable a b • z := by
-  rw [boundary_edge hab, map_sub, spokes_vertex, spokes_vertex, z_eq]
+  rw [boundary_single_edge hab, map_sub, spokes_vertex, spokes_vertex, z_eq]
   fin_cases a <;> fin_cases b <;> (try exact absurd hab (by decide)) <;>
   simp [spoke, loopFillTable, loopMultipleTable, -boundary_single] <;>
-  simp only [boundary_t012, boundary_t023, boundary_t034, boundary_t045,
-    boundary_t015, boundary_t124, boundary_t235, boundary_t134, boundary_t245,
-    boundary_t135] <;> abel
+  simp only [boundary_single_tri_012, boundary_single_tri_023, boundary_single_tri_034,
+    boundary_single_tri_045,
+    boundary_single_tri_015, boundary_single_tri_124, boundary_single_tri_235,
+    boundary_single_tri_134, boundary_single_tri_245,
+    boundary_single_tri_135] <;> abel
 
 /-- The boundary of `y₂` is `2 z`. -/
 private theorem boundary_y₂ : boundary ℤ 1 y₂ = (2 : ℤ) • z := by
   rw [z_eq]
-  simp only [map_add, map_neg, boundary_t012, boundary_t023, boundary_t034, boundary_t045,
-    boundary_t015, boundary_t124, boundary_t235, boundary_t134, boundary_t245, boundary_t135,
+  simp only [map_add, map_neg, boundary_single_tri_012, boundary_single_tri_023,
+    boundary_single_tri_034, boundary_single_tri_045,
+    boundary_single_tri_015, boundary_single_tri_124, boundary_single_tri_235,
+    boundary_single_tri_134, boundary_single_tri_245, boundary_single_tri_135,
     Finsupp.single_neg]
   abel
 
@@ -329,7 +336,7 @@ noncomputable def cyclesQuotientEquiv : (cycles₁ ⧸ boundaries₁) ≃ₗ[ℤ
     LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The class of `z` is the generator `1` of `ℤ/2`. -/
-@[simp] theorem cyclesQuotientEquiv_mk_zCycle :
+theorem cyclesQuotientEquiv_mk_zCycle :
     cyclesQuotientEquiv (Submodule.Quotient.mk zCycle) = 1 := by
   simp [cocycleEvalCycles_apply]
 
@@ -340,8 +347,15 @@ noncomputable def orderedSimplicialHomologyOneEquiv :
     (orderedSimplicialChainComplex K ℤ).homology 1 ≃ₗ[ℤ] ZMod 2 :=
   (orderedSimplicialHomologyEquivCyclesQuotient K ℤ 0).trans cyclesQuotientEquiv
 
+/-- The computed ordered homology equivalence evaluates every represented cycle with the
+mod-`2` cocycle. -/
+@[simp] theorem orderedSimplicialHomologyOneEquiv_homologyClass (c : cycles₁) :
+    orderedSimplicialHomologyOneEquiv (orderedSimplicialHomologyClass K ℤ 0 c) =
+      cocycleEval c.val := by
+  simp [orderedSimplicialHomologyOneEquiv]
+
 /-- The homology class represented by `z` is the generator `1` under the computed equivalence. -/
-@[simp] theorem orderedSimplicialHomologyOneEquiv_homologyClass_z :
+theorem orderedSimplicialHomologyOneEquiv_homologyClass_z :
     orderedSimplicialHomologyOneEquiv (orderedSimplicialHomologyClass K ℤ 0 zCycle) = 1 := by
   simp [orderedSimplicialHomologyOneEquiv]
 
@@ -353,6 +367,14 @@ noncomputable def singularHomologyOneEquiv :
         ZMod 2 :=
   (orderedSimplicialHomologyIsoSingularHomology K ℤ 1).symm.toLinearEquiv.trans
     orderedSimplicialHomologyOneEquiv
+
+/-- The singular homology equivalence agrees with the ordered equivalence under the comparison
+isomorphism. -/
+@[simp] theorem singularHomologyOneEquiv_comparison
+    (c : (orderedSimplicialChainComplex K ℤ).homology 1) :
+    singularHomologyOneEquiv ((orderedSimplicialHomologyIsoSingularHomology K ℤ 1).hom c) =
+      orderedSimplicialHomologyOneEquiv c := by
+  simp [singularHomologyOneEquiv]
 
 /-- The singular homology class corresponding to the ordered cycle `z`. -/
 noncomputable def singularHomologyOneGenerator :
@@ -405,8 +427,10 @@ theorem eq_sum_tri (y : OrderedSimplicialChain K ℤ 2) :
 theorem eq_zero_of_boundary_eq_zero {y : OrderedSimplicialChain K ℤ 2}
     (h : boundary ℤ 1 y = 0) : y = 0 := by
   rw [eq_sum_tri y] at h
-  simp only [map_add, boundary_t012, boundary_t023, boundary_t034, boundary_t045, boundary_t015,
-    boundary_t124, boundary_t235, boundary_t134, boundary_t245, boundary_t135] at h
+  simp only [map_add, boundary_single_tri_012, boundary_single_tri_023,
+    boundary_single_tri_034, boundary_single_tri_045, boundary_single_tri_015,
+    boundary_single_tri_124, boundary_single_tri_235, boundary_single_tri_134,
+    boundary_single_tri_245, boundary_single_tri_135] at h
   have e01 := congrArg (fun chain : OrderedSimplicialChain K ℤ 1 => chain (edge 0 1)) h
   have e02 := congrArg (fun chain : OrderedSimplicialChain K ℤ 1 => chain (edge 0 2)) h
   have e03 := congrArg (fun chain : OrderedSimplicialChain K ℤ 1 => chain (edge 0 3)) h
@@ -448,8 +472,8 @@ instance : IsEmpty (RealizationCell K 3) :=
     revert T
     decide⟩
 
-/-- **The second ordered simplicial homology of the projective plane vanishes**: there are no
-`3`-cells, and the boundary map on `2`-chains is injective. -/
+/-- **The second ordered simplicial homology of the projective plane with `ℤ` coefficients
+vanishes.** -/
 theorem isZero_orderedSimplicialHomology_two :
     IsZero ((orderedSimplicialChainComplex K ℤ).homology 2) := by
   refine (HomologicalComplex.exactAt_iff_isZero_homology _ 2).mp ?_
@@ -460,8 +484,8 @@ theorem isZero_orderedSimplicialHomology_two :
     (g' := boundary ℤ 1) (by simp)).mpr fun y hy => ⟨0, ?_⟩
   rw [map_zero, eq_zero_of_boundary_eq_zero hy]
 
-/-- **The second singular homology of the realization of the projective plane vanishes**, through
-the comparison of ordered simplicial with singular homology. -/
+/-- **The second singular homology of the realization of the projective plane with `ℤ`
+coefficients vanishes.** -/
 theorem isZero_singularHomology_two :
     IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
       (ModuleCat.of ℤ ℤ)).obj (TopCat.of (_root_.AbstractSimplicialComplex.Realization K))) :=

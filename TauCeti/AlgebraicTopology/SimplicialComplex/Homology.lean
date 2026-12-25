@@ -71,6 +71,7 @@ private theorem range_orderedSimplicialShortComplex_toCycles (n : ℕ) :
       orderedSimplicialBoundaries K R n := by
   rfl
 
+/-- Cycles inherit their additive group structure from the ordered chain module. -/
 local instance (n : ℕ) : AddCommGroup ↥(orderedSimplicialCycles K R n) := inferInstance
 
 /-- **Ordered simplicial homology is cycles modulo boundaries.** -/

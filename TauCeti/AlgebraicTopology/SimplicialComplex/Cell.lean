@@ -38,6 +38,13 @@ a function vanishing off the faces is a sum over the cells, graded by dimension.
 * `AbstractSimplicialComplex.RealizationCell.face`: deletion of one enumerated vertex.
 * `AbstractSimplicialComplex.RealizationCell.vertex`: the `0`-cell of a vertex.
 * `AbstractSimplicialComplex.RealizationCell.cone`: the cone on a cell with a later vertex.
+
+## Main results
+
+* `AbstractSimplicialComplex.RealizationCell.ext_iff`: cells are determined by their vertex sets.
+* `AbstractSimplicialComplex.RealizationCell.vertexEmbedding_of_val_eq_pair` and
+  `AbstractSimplicialComplex.RealizationCell.vertexEmbedding_of_val_eq_triple`: the increasing
+  enumerations of an ordered edge and triangle.
 -/
 
 public section
@@ -108,6 +115,31 @@ theorem strictMono_vertexEmbedding (c : RealizationCell K n) : StrictMono c.vert
 theorem vertexEmbedding_mem (c : RealizationCell K n) (i : Fin (n + 1)) :
     c.vertexEmbedding i ∈ c.val.val :=
   Finset.orderEmbOfFin_mem c.val.val c.property i
+
+/-- The increasing vertices of a cell with vertex set `{a, b}`, where `a < b`. -/
+theorem vertexEmbedding_of_val_eq_pair (c : RealizationCell K 1) {a b : ι}
+    (hab : a < b) (hc : c.val.val = {a, b}) :
+    c.vertexEmbedding 0 = a ∧ c.vertexEmbedding 1 = b := by
+  have h0 := c.vertexEmbedding_mem 0
+  have h1 := c.vertexEmbedding_mem 1
+  have hlt := c.strictMono_vertexEmbedding (show (0 : Fin 2) < 1 by decide)
+  rw [hc, Finset.mem_insert, Finset.mem_singleton] at h0 h1
+  rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;>
+    simp_all [not_lt_of_ge hab.le]
+
+/-- The increasing vertices of a cell with vertex set `{a, b, d}`, where `a < b < d`. -/
+theorem vertexEmbedding_of_val_eq_triple (c : RealizationCell K 2) {a b d : ι}
+    (hab : a < b) (hbd : b < d) (hc : c.val.val = {a, b, d}) :
+    c.vertexEmbedding 0 = a ∧ c.vertexEmbedding 1 = b ∧ c.vertexEmbedding 2 = d := by
+  have h0 := c.vertexEmbedding_mem 0
+  have h1 := c.vertexEmbedding_mem 1
+  have h2 := c.vertexEmbedding_mem 2
+  have h01 := c.strictMono_vertexEmbedding (show (0 : Fin 3) < 1 by decide)
+  have h12 := c.strictMono_vertexEmbedding (show (1 : Fin 3) < 2 by decide)
+  rw [hc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at h0 h1 h2
+  rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 <;>
+    rcases h2 with h2 | h2 | h2 <;>
+    simp_all [not_lt_of_ge hab.le, not_lt_of_ge hbd.le, not_lt_of_ge (hab.trans hbd).le]
 
 /-- The increasing enumeration has the cell's face as its image. -/
 @[simp]

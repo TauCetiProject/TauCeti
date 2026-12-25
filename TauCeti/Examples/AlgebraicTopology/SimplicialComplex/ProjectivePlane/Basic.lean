@@ -75,30 +75,30 @@ private theorem isCombinatorialSphere_of_eq_pentagon
 theorem isCombinatorialSphere_link (v : Fin 6) :
     IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1 := by
   fin_cases v
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 1) (b := 2) (c := 3) (d := 4) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 4) (d := 3) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 4) (d := 5) (e := 3)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 5) (d := 1) (e := 4)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 3) (c := 1) (d := 2) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
-  · refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 3) (d := 2) (e := 4)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_ <;>
-    (try simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary]) <;>
-    (try revert τ) <;> decide
+  case' «0» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 1) (b := 2) (c := 3) (d := 4) (e := 5)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  case' «1» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 4) (d := 3) (e := 5)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  case' «2» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 4) (d := 5) (e := 3)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  case' «3» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 5) (d := 1) (e := 4)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  case' «4» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 3) (c := 1) (d := 2) (e := 5)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  case' «5» =>
+    refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 3) (d := 2) (e := 4)
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | (simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary];
+        revert τ; decide)
+    | (simp only [mem_stellarSubdivision_iff, mem_simplexBoundary]; decide)
+    | decide
 
 /-- **The six-vertex projective plane is a combinatorial `2`-manifold.** -/
 theorem isCombinatorialManifold : IsCombinatorialManifold K.toPreAbstractSimplicialComplex 2 :=
@@ -133,34 +133,22 @@ theorem tri_val (a b c : Fin 6) (h hc) : (tri a b c h hc).val.val = {a, b, c} :=
 /-- The increasing vertex enumeration of an edge `{a, b}` with `a < b`. -/
 theorem vertexEmbedding_edge {a b : Fin 6} (hab : a < b) :
     (edge a b hab.ne).vertexEmbedding 0 = a ∧ (edge a b hab.ne).vertexEmbedding 1 = b := by
-  have key : ∀ a b x y : Fin 6, a < b → (x = a ∨ x = b) → (y = a ∨ y = b) → x < y →
-      x = a ∧ y = b := by decide
-  have m0 := (edge a b hab.ne).vertexEmbedding_mem 0
-  have m1 := (edge a b hab.ne).vertexEmbedding_mem 1
-  rw [edge_val, Finset.mem_insert, Finset.mem_singleton] at m0 m1
-  exact key a b _ _ hab m0 m1
-    ((edge a b hab.ne).strictMono_vertexEmbedding (show (0 : Fin 2) < 1 by decide))
+  exact (edge a b hab.ne).vertexEmbedding_of_val_eq_pair hab (edge_val a b hab.ne)
 
 /-- The boundary of the edge `{a, b}` with `a < b` is `[b] - [a]`. -/
-theorem boundary_edge {a b : Fin 6} (hab : a < b) (r : ℤ) :
+theorem boundary_single_edge {a b : Fin 6} (hab : a < b) (r : ℤ) :
     OrderedSimplicialChain.boundary ℤ 0 (single (edge a b hab.ne) r) =
       single (RealizationCell.vertex K b) r - single (RealizationCell.vertex K a) r := by
   rw [OrderedSimplicialChain.boundary_single_edge, (vertexEmbedding_edge hab).1,
     (vertexEmbedding_edge hab).2]
 
 /-- The boundary of a triangle `{a, b, c}` with `a < b < c` is `[bc] - [ac] + [ab]`. -/
-theorem boundary_tri {a b c : Fin 6} (hab : a < b) (hbc : b < c) (h hc) (r : ℤ) :
+theorem boundary_single_tri {a b c : Fin 6} (hab : a < b) (hbc : b < c) (h hc) (r : ℤ) :
     OrderedSimplicialChain.boundary ℤ 1 (single (tri a b c h hc) r) =
       single (edge b c hbc.ne) r - single (edge a c (hab.trans hbc).ne) r +
         single (edge a b hab.ne) r := by
   set t := tri a b c h hc
-  have key : ∀ a b c x y w : Fin 6, a < b → b < c → x ∈ ({a, b, c} : Finset (Fin 6)) →
-      y ∈ ({a, b, c} : Finset (Fin 6)) → w ∈ ({a, b, c} : Finset (Fin 6)) → x < y → y < w →
-      x = a ∧ y = b ∧ w = c := by decide
-  obtain ⟨e0, e1, e2⟩ := key a b c _ _ _ hab hbc (t.vertexEmbedding_mem 0)
-    (t.vertexEmbedding_mem 1) (t.vertexEmbedding_mem 2)
-    (t.strictMono_vertexEmbedding (show (0 : Fin 3) < 1 by decide))
-    (t.strictMono_vertexEmbedding (show (1 : Fin 3) < 2 by decide))
+  obtain ⟨e0, e1, e2⟩ := t.vertexEmbedding_of_val_eq_triple hab hbc (tri_val a b c h hc)
   have erase : ∀ a b c : Fin 6, a < b → b < c →
       ({a, b, c} : Finset (Fin 6)).erase a = {b, c} ∧
         ({a, b, c} : Finset (Fin 6)).erase b = {a, c} ∧
@@ -192,8 +180,8 @@ noncomputable abbrev z : OrderedSimplicialChain K ℤ 1 :=
 
 /-- The edge loop is a cycle. -/
 theorem boundary_z : OrderedSimplicialChain.boundary ℤ 0 z = 0 := by
-  rw [map_sub, map_add, boundary_edge (by decide), boundary_edge (by decide),
-    boundary_edge (by decide)]
+  rw [map_sub, map_add, boundary_single_edge (by decide), boundary_single_edge (by decide),
+    boundary_single_edge (by decide)]
   abel
 
 /-- The mod-`2` cochain: `1` on the edges `{0, 1}, {0, 2}, {1, 5}, {2, 3}, {3, 5}`. -/
@@ -219,7 +207,7 @@ theorem cocycleEval_single (c : _root_.AbstractSimplicialComplex.RealizationCell
   simp [cocycleEval]
 
 /-- The cochain is a cocycle: it vanishes on the boundary of every triangle. -/
-theorem cocycleEval_boundary_single
+private theorem cocycleEval_boundary_single
     (t : _root_.AbstractSimplicialComplex.RealizationCell K 2) (a : ℤ) :
     cocycleEval (OrderedSimplicialChain.boundary ℤ 1 (single t a)) = 0 := by
   have hcocycle : ∀ T ∈ triangles, ∑ v ∈ T, edgeCocycle (T.erase v) = 0 := by decide
@@ -268,16 +256,9 @@ theorem not_isZero_orderedSimplicialHomology_one :
 
 /-! ### Not a combinatorial sphere -/
 
-/-- If the projective plane were a combinatorial `2`-sphere, its first ordered simplicial
-homology would vanish by the general homology theorem for combinatorial spheres. -/
-theorem isZero_orderedSimplicialHomology_one_of_isCombinatorialSphere
-    (h : IsCombinatorialSphere K.toPreAbstractSimplicialComplex 2) :
-    IsZero ((orderedSimplicialChainComplex K ℤ).homology 1) :=
-  h.isZero_orderedSimplicialHomology_one ℤ (by decide)
-
 /-- **The six-vertex projective plane is not a combinatorial `2`-sphere.** -/
 theorem not_isCombinatorialSphere : ¬ IsCombinatorialSphere K.toPreAbstractSimplicialComplex 2 :=
   fun h => not_isZero_orderedSimplicialHomology_one
-    (isZero_orderedSimplicialHomology_one_of_isCombinatorialSphere h)
+    (h.isZero_orderedSimplicialHomology_one ℤ (by decide))
 
 end TauCeti.ProjectivePlane
