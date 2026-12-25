@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.Stack.PointSet
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal.Square
+public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.EpiMono
+import TauCeti.CategoryTheory.Sites.Descent.LocallyFullyFaithful.Descent
 
 /-!
 # Fiberwise fully faithful morphisms of stacks in groupoids
@@ -47,6 +49,8 @@ diagonals `X ⟶ X ×_Y X` and `X' ⟶ X' ×_Y X'` is 2-cartesian (Stacks, Lemma
   `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff_forall_fst`:
   fiberwise full faithfulness is stable under base change, and is checked on base changes along
   morphisms from the stacks of schemes.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.isFiberwiseFullyFaithful_of_fst`:
+  fiberwise full faithfulness descends along an fppf-locally essentially surjective morphism.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff`: for
   a morphism `α` of fppf sheaves, `ofSheafMap α` is fiberwise fully faithful exactly when `α` is a
   monomorphism.
@@ -175,6 +179,28 @@ theorem isFiberwiseFullyFaithful_snd (hf : f.IsFiberwiseFullyFaithful) :
   have := (hf T).2
   ⟨Stack.twoFiberProduct.full_snd_app.{u + 1, u} f g (.mk (op T)),
     Stack.twoFiberProduct.faithful_snd_app.{u + 1, u} f g (.mk (op T))⟩
+
+section Descent
+
+variable {Y' : StackInGroupoids.{u}} (g : Hom Y' Y) {f : Hom X Y}
+
+/-- **Descent of full faithfulness.** If `g : Y' ⟶ Y` is fppf-locally essentially surjective and the
+projection `Y' ×_Y X ⟶ Y'` is fully faithful on fibres, then so is `f : X ⟶ Y`. -/
+theorem isFiberwiseFullyFaithful_of_fst [g.IsLocallyEssSurj Scheme.fppfTopology]
+    (h : Hom.IsFiberwiseFullyFaithful (X := twoFiberProduct g f)
+      (Stack.twoFiberProduct.fst.{u + 1, u} g f)) : f.IsFiberwiseFullyFaithful := by
+  have (T : Scheme.{u}) :
+      ((Stack.twoFiberProduct.fst.{u + 1, u} g f).app (.mk (op T))).toFunctor.Full := (h T).1
+  have (T : Scheme.{u}) :
+      ((Stack.twoFiberProduct.fst.{u + 1, u} g f).app (.mk (op T))).toFunctor.Faithful := (h T).2
+  have : f.IsLocallyFull Scheme.fppfTopology :=
+    Pseudofunctor.StrongTrans.isLocallyFull_of_twoFiberProduct_fst.{_, _, u + 1, u} g f _
+  have : f.IsLocallyFaithful Scheme.fppfTopology :=
+    Pseudofunctor.StrongTrans.isLocallyFaithful_of_twoFiberProduct_fst.{_, _, u + 1, u} g f _
+  exact fun T ↦ ⟨Pseudofunctor.StrongTrans.full_of_isLocallyFull f Scheme.fppfTopology T,
+    Pseudofunctor.StrongTrans.faithful_of_isLocallyFaithful f Scheme.fppfTopology T⟩
+
+end Descent
 
 end twoFiberProduct
 

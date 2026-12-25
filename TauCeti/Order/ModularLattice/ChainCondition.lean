@@ -42,50 +42,40 @@ namespace IsModularLattice
 
 variable {L : Type*} [Lattice L] [IsModularLattice L]
 
+private def infGaloisCoinsertion (a : L) :
+    GaloisCoinsertion (Subtype.val : Set.Iic a → L)
+      (fun x ↦ (⟨x ⊓ a, inf_le_right⟩ : Set.Iic a)) :=
+  (show GaloisConnection (Subtype.val : Set.Iic a → L)
+      (fun x ↦ (⟨x ⊓ a, inf_le_right⟩ : Set.Iic a)) from
+    fun x _y ↦ ⟨fun h ↦ Subtype.coe_le_coe.mp (le_inf h x.property),
+      fun h ↦ (Subtype.coe_le_coe.mpr h).trans inf_le_left⟩).toGaloisCoinsertion
+      fun _ ↦ Subtype.coe_le_coe.mp inf_le_left
+
+private def supGaloisInsertion (a : L) :
+    GaloisInsertion (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
+      (Subtype.val : Set.Ici a → L) :=
+  (show GaloisConnection (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
+      (Subtype.val : Set.Ici a → L) from
+    fun _ y ↦ ⟨fun h ↦ le_sup_left.trans (Subtype.coe_le_coe.mpr h),
+      fun h ↦ Subtype.coe_le_coe.mp (sup_le h y.property)⟩).toGaloisInsertion
+      fun _ ↦ le_sup_left
+
 /-- A modular lattice has the descending chain condition if both intervals below and above one
 element have it. This is the interval form of `wellFounded_lt_exact_sequence`. -/
 theorem wellFoundedLT_of_Iic_Ici (a : L) [WellFoundedLT (Set.Iic a)]
-    [WellFoundedLT (Set.Ici a)] : WellFoundedLT L := by
-  let lower : L → Set.Iic a := fun x ↦ ⟨x ⊓ a, inf_le_right⟩
-  let upper : L → Set.Ici a := fun x ↦ ⟨x ⊔ a, le_sup_right⟩
-  have gci : GaloisCoinsertion (Subtype.val : Set.Iic a → L) lower :=
-    (show GaloisConnection (Subtype.val : Set.Iic a → L) lower from fun x y ↦ by
-      change (x : L) ≤ y ↔ (x : L) ≤ y ⊓ a
-      exact ⟨fun h ↦ le_inf h x.property, fun h ↦ h.trans inf_le_left⟩).toGaloisCoinsertion
-        fun x ↦ by
-          change (x : L) ⊓ a ≤ x
-          exact inf_le_left
-  have gi : GaloisInsertion upper (Subtype.val : Set.Ici a → L) :=
-    (show GaloisConnection upper (Subtype.val : Set.Ici a → L) from fun x y ↦ by
-      change x ⊔ a ≤ (y : L) ↔ x ≤ y
-      exact ⟨fun h ↦ le_sup_left.trans h, fun h ↦ sup_le h y.property⟩).toGaloisInsertion
-        fun y ↦ by
-          change (y : L) ≤ (y : L) ⊔ a
-          exact le_sup_left
-  exact wellFounded_lt_exact_sequence a Subtype.val lower Subtype.val upper gci gi
+    [WellFoundedLT (Set.Ici a)] : WellFoundedLT L :=
+  wellFounded_lt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩) (infGaloisCoinsertion a) (supGaloisInsertion a)
     (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- A modular lattice has the ascending chain condition if both intervals below and above one
 element have it. This is the interval form of `wellFounded_gt_exact_sequence`. -/
 theorem wellFoundedGT_of_Iic_Ici (a : L) [WellFoundedGT (Set.Iic a)]
-    [WellFoundedGT (Set.Ici a)] : WellFoundedGT L := by
-  let lower : L → Set.Iic a := fun x ↦ ⟨x ⊓ a, inf_le_right⟩
-  let upper : L → Set.Ici a := fun x ↦ ⟨x ⊔ a, le_sup_right⟩
-  have gci : GaloisCoinsertion (Subtype.val : Set.Iic a → L) lower :=
-    (show GaloisConnection (Subtype.val : Set.Iic a → L) lower from fun x y ↦ by
-      change (x : L) ≤ y ↔ (x : L) ≤ y ⊓ a
-      exact ⟨fun h ↦ le_inf h x.property, fun h ↦ h.trans inf_le_left⟩).toGaloisCoinsertion
-        fun x ↦ by
-          change (x : L) ⊓ a ≤ x
-          exact inf_le_left
-  have gi : GaloisInsertion upper (Subtype.val : Set.Ici a → L) :=
-    (show GaloisConnection upper (Subtype.val : Set.Ici a → L) from fun x y ↦ by
-      change x ⊔ a ≤ (y : L) ↔ x ≤ y
-      exact ⟨fun h ↦ le_sup_left.trans h, fun h ↦ sup_le h y.property⟩).toGaloisInsertion
-        fun y ↦ by
-          change (y : L) ≤ (y : L) ⊔ a
-          exact le_sup_left
-  exact wellFounded_gt_exact_sequence a Subtype.val lower Subtype.val upper gci gi
+    [WellFoundedGT (Set.Ici a)] : WellFoundedGT L :=
+  wellFounded_gt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩) (infGaloisCoinsertion a) (supGaloisInsertion a)
     (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- In a modular lattice with the descending chain condition, let `a b : ℕ → L` satisfy

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Category.Cat
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Map
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.RestrictionComparison
@@ -141,19 +140,13 @@ extension of the structure group with restriction. -/
 -- extension of the structure group and the comparisons, which the objects of the 2-fibre products
 -- of this transformation use.
 @[expose] def torsorPseudofunctorMap :
-    Pseudofunctor.StrongTrans (torsorPseudofunctor B) (torsorPseudofunctor D) where
-  app U := (Torsor.mapFunctor ((J.overPullback GrpCat.{w} U.as.unop).map φ)).toCatHom
-  naturality f := Cat.Hom.isoMk (Torsor.overMapPullbackCompMapFunctorIso φ f.as.unop)
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    (torsorPseudofunctor B) (torsorPseudofunctor D)
-    (fun U ↦ (Torsor.mapFunctor ((J.overPullback GrpCat.{w} U.as.unop).map φ)).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (Torsor.overMapPullbackCompMapFunctorIso φ f.as.unop)) η
-  naturality_id _ := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
-    _ _ _ fun Q ↦
-      (Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId φ Q)
-  naturality_comp f g := Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun Q ↦
-    Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackCompSymm φ f.as.unop
-      g.as.unop _ _ Q
+    Pseudofunctor.StrongTrans (torsorPseudofunctor B) (torsorPseudofunctor D) :=
+  Pseudofunctor.StrongTrans.ofComponents (F := torsorPseudofunctor B) (H := torsorPseudofunctor D)
+    (fun U ↦ Torsor.mapFunctor ((J.overPullback GrpCat.{w} U.as.unop).map φ))
+    (fun f ↦ Torsor.overMapPullbackCompMapFunctorIso φ f.as.unop)
+    (fun _ Q ↦ Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId φ Q)
+    (fun f g Q ↦ Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackCompSymm φ
+      f.as.unop g.as.unop _ _ Q)
 
 /-- The component over `U` of the map of stacks of torsors induced by `φ` is the extension of the
 structure group along the restriction of `φ` to the slice site over `U`. -/

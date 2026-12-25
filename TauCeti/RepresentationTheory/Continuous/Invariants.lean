@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.TopRep
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Dynamics.FixedPoints.Topology
@@ -49,6 +50,8 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 
 ## Main results
 
+* `ContRepresentation.invariants_toRepresentation`: the invariants are those of the underlying
+  representation.
 * `ContRepresentation.isClosed_invariants`: the invariants of a representation on a Hausdorff
   space are closed, hence complete in a complete ambient space.
 * `TopRep.invariantsFunctor_map`, `TopRep.invariantsFunctor_map_hom`: taking invariants restricts a
@@ -102,6 +105,14 @@ theorem continuousLinearEquivInvariants_symm_val (S : AddSubgroup M)
 end AddSubgroup
 
 namespace ContRepresentation
+
+/-- The invariants of a continuous representation do not depend on the topology: they are the
+invariants of the underlying representation. -/
+@[simp]
+theorem invariants_toRepresentation {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V]
+    [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V] (π : ContRepresentation R G V) :
+    π.toRepresentation.invariants = π.invariants :=
+  Submodule.ext fun v ↦ (Representation.mem_invariants _ v).trans (mem_invariants v).symm
 
 section Closed
 

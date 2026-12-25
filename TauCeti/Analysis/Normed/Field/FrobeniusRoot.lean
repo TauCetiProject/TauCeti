@@ -183,13 +183,13 @@ theorem exists_dual_norm_le_and_ne_zero_span_of_countable [CompleteSpace K]
     {S : Set (FrobeniusRoot K p e)} (hS : S.Countable)
     {x : Submodule.span K S} (hx : x ≠ 0) :
     ∃ (f : Submodule.span K S →ₗ[K] K) (C : ℝ),
-      0 ≤ C ∧ (∀ v, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0 := by
+      (∀ v, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0 := by
   by_cases hnt : ∃ a : K, 1 < ‖a‖
   · let _ : NontriviallyNormedField K :=
       { __ := (inferInstance : NormedField K), non_trivial := hnt }
     have : SeparatingDual K (Submodule.span K S) := Submodule.separatingDual_span_of_countable hS
     obtain ⟨f, hfx⟩ := SeparatingDual.exists_ne_zero (R := K) hx
-    exact ⟨f.toLinearMap, ‖f‖, norm_nonneg f, f.le_opNorm, hfx⟩
+    exact ⟨f.toLinearMap, ‖f‖, f.le_opNorm, hfx⟩
   · push Not at hnt
     have ha_norm {a : K} (ha : a ≠ 0) : ‖a‖ = 1 := by
       refine le_antisymm (hnt a) ?_
@@ -200,7 +200,7 @@ theorem exists_dual_norm_le_and_ne_zero_span_of_countable [CompleteSpace K]
         (map_ne_zero_iff _ val_injective).mpr (Subtype.coe_ne_coe.mpr hv)
       rw [← Submodule.norm_coe, norm_def, ha_norm hval, Real.one_rpow]
     obtain ⟨f, hfx⟩ := Module.Projective.exists_dual_ne_zero K hx
-    refine ⟨f, 1, zero_le_one, fun v ↦ ?_, hfx⟩
+    refine ⟨f, 1, fun v ↦ ?_, hfx⟩
     rcases eq_or_ne v 0 with rfl | hv
     · simp
     · rw [hv_norm hv, mul_one]
