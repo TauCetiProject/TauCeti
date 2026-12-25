@@ -86,13 +86,12 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
     (TauCeti.natCast_dvd_iff_forall_pow_multiplicity_dvd hn).2 fun p hp ↦ ?_⟩
   -- The reduction of `a` modulo `p ^ k` factors through `R̂_p` and vanishes.
   let P : Nat.Primes := ⟨p, Nat.prime_of_mem_primeFactors hp⟩
-  let I : Ideal R := .span {(p : R)}
   let k := multiplicity p n
-  let π := Ideal.Quotient.mk (I ^ k)
-  have hπ : (evalₐ I k : AdicCompletion I R →+* R ⧸ I ^ k).comp (algebraMap R _) = π :=
-    RingHom.ext fun r ↦ (evalₐ I k).commutes r
-  have hgπ : f.map π = (g P).map (evalₐ I k : AdicCompletion I R →+* R ⧸ I ^ k) := by
-    rw [hg, Polynomial.map_map, hπ]
+  let π := Ideal.Quotient.mk (Ideal.span {((P : ℕ) : R)} ^ k)
+  let ε : AdicCompletion (.span {((P : ℕ) : R)}) R →+* R ⧸ Ideal.span {((P : ℕ) : R)} ^ k :=
+    RingHomClass.toRingHom (evalₐ (Ideal.span {((P : ℕ) : R)}) k)
+  have hπ : ε.comp (algebraMap R _) = π := RingHom.ext fun r ↦ (evalₐ _ k).commutes r
+  have hgπ : f.map π = (g P).map ε := by rw [hg, Polynomial.map_map, hπ]
   have h0 : (p : AdjoinRoot (f.map π)) ^ k = 0 := by
     rw [← map_natCast ((AdjoinRoot.of _).comp π), ← map_pow, RingHom.comp_apply,
       Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) k),
@@ -100,13 +99,11 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
   have ha := _root_.map_dvd (AdjoinRoot.map _ _ _ hgπ.dvd)
     ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
   rw [map_pow, map_natCast, h0, zero_dvd_iff, ← RingHom.comp_apply, AdjoinRoot.map_comp_map] at ha
-  have hker : a ∈ RingHom.ker (AdjoinRoot.map π f (f.map π) dvd_rfl) := by
-    rw [RingHom.mem_ker, ← ha]
-    congr 1
-  rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-    Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
-    Ideal.mem_span_singleton] at hker
-  exact hker
+  simp only [hπ] at ha
+  rw [← RingHom.mem_ker, AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective,
+    Ideal.mk_ker, Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow,
+    map_natCast, Ideal.mem_span_singleton] at ha
+  exact ha
 
 section
 

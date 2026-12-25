@@ -409,12 +409,9 @@ theorem jet_apply (N : ℕ) (x : TaylorProduct R) (i : jetIndex N) :
 theorem ker_jet (N : ℕ) :
     LinearMap.ker (jet (R := R) N) = (weightIdeal R N).restrictScalars R := by
   ext x
-  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_weightIdeal_iff_coeff_eq_zero,
+  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_weightIdeal_iff_coord_eq_zero,
     funext_iff]
-  simp only [Pi.zero_apply, jet_apply, Subtype.forall, mem_jetIndex, Prod.forall]
-  refine forall_congr' fun m ↦ forall_congr' fun k ↦ ?_
-  rw [coeff_eq_zero_iff_coord_eq_zero]
-  exact ⟨fun h hw j hj ↦ h j ⟨hw, hj⟩, fun h j hj ↦ h hj.1 j hj.2⟩
+  simp only [Pi.zero_apply, jet_apply, Subtype.forall, mem_jetIndex, Prod.forall, and_imp]
 
 /-- **Every jet is realized.** Each vector of jet coordinates at precision `N` is the jet of a
 universal Taylor collection: in each order, the coefficient of `u ^ k` with the prescribed

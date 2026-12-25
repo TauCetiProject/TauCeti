@@ -170,7 +170,7 @@ theorem isRegular_of_isRegular_constantCoeff {f : R⟦X⟧} (hf : IsRegular (con
     MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff hf.mem_nonZeroDivisors
 
 /-- The difference `(C c + X) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in
-`R`: it is `X` times a power series with constant coefficient `n c ^ (n - 1)`. -/
+`R`. -/
 theorem isRegular_C_add_X_pow_sub_C_pow {c : R} {n : ℕ} (hn : IsRegular (n : R))
     (hc : IsRegular c) : IsRegular ((C c + X : R⟦X⟧) ^ n - C c ^ n) := by
   have hX : IsRegular (X : R⟦X⟧) :=

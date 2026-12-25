@@ -17,6 +17,7 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
@@ -52,10 +53,10 @@ be tested in the completions `R̂_p`. So the quotients by `q - 1 = x - (1 - ζ_m
 in `R[X]/(Φ_m)`.
 
 The kernel of `c` consists of the elements which are divisible by all powers of `q - 1`
-(`TauCeti.arithmeticHabiroRing.taylorOne_eq_zero_iff`). It is not zero in general. If a prime `ℓ` is
-invertible in `R`, no equation relates the orders divisible by `ℓ` to the others, and `c` kills the
-idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others
-(`TauCeti.arithmeticHabiroRing.not_injective_taylorOne`).
+(`TauCeti.arithmeticHabiroRing.taylorOne_eq_zero_iff`). It is not zero in general: `c` is not
+injective if a prime `ℓ` is invertible in the nonzero ring `R`
+(`TauCeti.arithmeticHabiroRing.not_injective_taylorOne`). Then no equation relates the orders
+divisible by `ℓ` to the others.
 
 ## Main definitions
 
@@ -107,6 +108,11 @@ variable (R : Type*) [CommRing R] [Algebra.FormallyEtale ℤ R]
 component of order `m` is `ζ_m + x`. -/
 noncomputable def q : arithmeticHabiroRing R :=
   ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X)
+
+/-- The element `q` of `H_R` is the image of the variable of `ℤ[q]`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X :
+    ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X) = q R := (rfl)
 
 @[simp]
 theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
@@ -166,11 +172,13 @@ theorem taylorOne_eq_zero_iff_coe_apply_one_eq_zero {f : arithmeticHabiroRing R}
     taylorOne R f = 0 ↔ (f : TaylorProduct R) 1 = 0 := by
   simp only [PowerSeries.ext_iff, coeff_taylorOne, map_zero, EmbeddingLike.map_eq_zero_iff]
 
-/-- If a prime `ℓ` is invertible in the nonzero ring `R`, the completion map is not injective: it
-kills the idempotent of `H_R` which is `1` in the orders divisible by `ℓ` and `0` in the others. -/
+/-- If a prime `ℓ` is invertible in the nonzero ring `R`, the completion map is not
+injective. -/
 theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] (h : IsUnit (ℓ : R)) :
     ¬Function.Injective (taylorOne R) := by
+  -- The map kills the idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others.
   let e : TaylorProduct R := fun m ↦ if ℓ ∣ m then 1 else 0
+  have he_apply (m : ℕ+) : e m = if ℓ ∣ m then 1 else 0 := rfl
   have he : e ∈ arithmeticHabiroRing R := by
     refine mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit.2 fun p hp m n hn hu ↦ ?_
     -- An edge at `p ≠ ℓ` does not change whether `ℓ` divides the order.
@@ -178,16 +186,18 @@ theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prim
       rw [hn, hℓ.out.dvd_mul, Nat.prime_dvd_prime_iff_eq hℓ.out hp.out, or_iff_right]
       rintro rfl
       exact hu h
-    simp only [TaylorProduct.map_apply, e, hdvd]
+    simp only [TaylorProduct.map_apply, he_apply, hdvd]
     split_ifs <;> simp
   intro hinj
   have h0 : (⟨e, he⟩ : arithmeticHabiroRing R) = 0 := hinj <| by
     rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero]
-    exact ite_eq_right (by simpa using hℓ.out.ne_one)
-  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic ℓ R)).2
-    (degree_cyclotomic_pos _ R hℓ.out.pos)
-  exact one_ne_zero (α := PowerSeries (AdjoinRoot (cyclotomic ℓ R)))
-    ((ite_eq_left dvd_rfl).symm.trans congr(($h0 : TaylorProduct R) ⟨ℓ, hℓ.out.pos⟩))
+    exact (he_apply 1).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
+  obtain ⟨m, hm⟩ : ∃ m : ℕ+, (m : ℕ) = ℓ := ⟨⟨ℓ, hℓ.out.pos⟩, PNat.mk_coe _ _⟩
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (m : ℕ) R)).2
+    (degree_cyclotomic_pos _ R m.pos)
+  have h1 : e = 0 := congrArg Subtype.val h0
+  have h2 : (0 : TaylorProduct R) m = 1 := by rw [← h1, he_apply, ite_eq_left hm.symm.dvd]
+  exact zero_ne_one h2
 
 /-- If `R` is torsion-free, `q ^ n - 1` is a nonzerodivisor of the arithmetic Habiro ring for every
 `n ≠ 0`. -/
@@ -219,8 +229,7 @@ private theorem q_sub_one_dvd_of_forall_prime {f : TaylorProduct R}
     PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) + PowerSeries.X - 1 ∣ f m := by
   obtain rfl | hm := eq_or_ne m 1
   · have h2 : AdjoinRoot.root (cyclotomic ((1 : ℕ+) : ℕ) R) = 1 :=
-      (adjoinRootCyclotomicOneEquiv R PNat.one_coe).injective
-        (by rw [adjoinRootCyclotomicOneEquiv_root, map_one])
+      root_adjoinRoot_cyclotomic_one R
     rw [h2, map_one, add_sub_cancel_left]
     exact PowerSeries.X_dvd_iff.2 h1
   -- `1 - ζ_m` divides the integer `m`, as `m ≠ 1`, so it is regular over torsion-free rings.
@@ -303,8 +312,7 @@ theorem q_sub_one_dvd_iff {f : arithmeticHabiroRing R} :
   have hloc (p : ℕ) [Fact p.Prime] := padicHabiroRing.exists_eq_eval_cyclotomic_mul (n := 1)
     (IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int p R)
     (mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing.1 f.property p) (by
-      rw [TaylorProduct.map_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-        PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply, h1, map_zero])
+      rw [TaylorProduct.map_apply, PowerSeries.constantCoeff_map, h1, map_zero])
   simp only [PNat.one_coe, cyclotomic_one, eval_sub, eval_X, eval_one,
     add_comm PowerSeries.X] at hloc
   choose g hg using q_sub_one_dvd_of_forall_prime h1 fun p _ m ↦
@@ -368,6 +376,13 @@ theorem quotientQSubOneEquiv_mk (f : arithmeticHabiroRing R) :
     quotientQSubOneEquiv R (Ideal.Quotient.mk _ f) = PowerSeries.constantCoeff (taylorOne R f) := by
   simp [quotientQSubOneEquiv]
 
+/-- The inverse of `H_R / (q - 1) ≃ R` sends the value of `f` at `q = 1` to the class of `f`. -/
+@[simp]
+theorem quotientQSubOneEquiv_symm_constantCoeff_taylorOne (f : arithmeticHabiroRing R) :
+    (quotientQSubOneEquiv R).symm (PowerSeries.constantCoeff (taylorOne R f)) =
+      Ideal.Quotient.mk _ f := by
+  rw [← quotientQSubOneEquiv_mk, RingEquiv.symm_apply_apply]
+
 /-- The isomorphism `H_R / (q - 1) ≃ R` is natural in the étale `ℤ`-algebra. -/
 @[simp]
 theorem quotientQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale ℤ S] (g : R →+* S)
@@ -375,8 +390,8 @@ theorem quotientQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale
     quotientQSubOneEquiv S (Ideal.quotientMap _ (map g) (span_q_sub_one_le_comap_map R g) x) =
       g (quotientQSubOneEquiv R x) := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [Ideal.quotientMap_mk, quotientQSubOneEquiv_mk, quotientQSubOneEquiv_mk, taylorOne_map]
-  simp only [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map]
+  rw [Ideal.quotientMap_mk, quotientQSubOneEquiv_mk, quotientQSubOneEquiv_mk, taylorOne_map,
+    PowerSeries.constantCoeff_map]
 
 /-- The ring homomorphism from the `(q - 1)`-adic completion of `H_R` to `R⟦X⟧` which extends the
 completion map. -/
@@ -440,6 +455,7 @@ theorem completionQSubOneEquiv_symm_taylorOne (f : arithmeticHabiroRing R) :
 
 /-- The isomorphism of the `(q - 1)`-adic completion of `H_R` with `R⟦X⟧` is natural in the étale
 `ℤ`-algebra. -/
+@[simp]
 theorem completionQSubOneEquiv_mapₐ {S : Type*} [CommRing S] [Algebra.Etale ℤ S] (g : R →+* S)
     (x : AdicCompletion (span {q R - 1}) (arithmeticHabiroRing R)) :
     completionQSubOneEquiv S

@@ -78,7 +78,7 @@ theorem subsingleton_adjoinRoot_cyclotomic_zero : Subsingleton (AdjoinRoot (cycl
   subsingleton_of_zero_eq_one (by simpa using (AdjoinRoot.mk_self (f := cyclotomic 0 R)).symm)
 
 variable (R n) in
-/-- The root of `Φ_n` in `R[X]/(Φ_n)` is a unit. For `n = 0` this holds because the ring is zero. -/
+/-- The root of `Φ_n` in `R[X]/(Φ_n)` is a unit. -/
 theorem isUnit_root_adjoinRoot_cyclotomic : IsUnit (AdjoinRoot.root (cyclotomic n R)) := by
   obtain rfl | hn := eq_or_ne n 0
   · have := subsingleton_adjoinRoot_cyclotomic_zero R
@@ -112,6 +112,16 @@ theorem adjoinRootCyclotomicOneEquiv_mk (hn : n = 1) (p : R[X]) :
 theorem adjoinRootCyclotomicOneEquiv_root (hn : n = 1) :
     adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.root _) = 1 := by
   rw [← AdjoinRoot.mk_X, adjoinRootCyclotomicOneEquiv_mk, eval_X]
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_of (hn : n = 1) (r : R) :
+    adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.of _ r) = r := by
+  rw [← AdjoinRoot.mk_C, adjoinRootCyclotomicOneEquiv_mk, eval_C]
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_symm_apply (hn : n = 1) (r : R) :
+    (adjoinRootCyclotomicOneEquiv R hn).symm r = AdjoinRoot.of _ r := by
+  rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicOneEquiv_of]
 
 /-- Evaluation at `1` commutes with a change of coefficients. -/
 @[simp]

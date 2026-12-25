@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -538,8 +537,7 @@ theorem exists_eq_eval_cyclotomic_mul (hφ : Function.Bijective φ) {f : TaylorP
   have hx0 : CycloCompletion.evalRoot (S := {n | 0 < n}) n.pos _
       (aeval_root_cyclotomic B B n) x = 0 := by
     rw [← CycloCompletion.constantCoeff_taylorAt, hx, TaylorProduct.padicTwist_apply,
-      TaylorProduct.map_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-      PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply, hn, map_zero]
+      TaylorProduct.map_apply, PowerSeries.constantCoeff_map, hn, map_zero]
   obtain ⟨y, rfl⟩ := (CycloCompletion.evalRoot_root_eq_zero_iff_dvd _).1 hx0
   let g := (untwistEquiv p hφ).symm ⟨fun m ↦ CycloCompletion.taylorAt m.pos _
     (aeval_root_cyclotomic B B m) y,
@@ -555,9 +553,8 @@ theorem exists_eq_eval_cyclotomic_mul (hφ : Function.Bijective φ) {f : TaylorP
     (map_cyclotomic (m : ℕ) _).symm) ?_
   have h := hx m
   rw [TaylorProduct.padicTwist_apply, TaylorProduct.map_apply] at h hg
-  rw [← h, map_mul, map_mul, hg, CycloCompletion.taylorAt_fromPoly, map_cyclotomic,
-    taylor_apply, coe_comp, map_cyclotomic, ← cyclotomic.eval_apply]
-  simp
+  rw [← h, map_mul, map_mul, hg]
+  simp [CycloCompletion.taylorAt_fromPoly, taylor_apply, coe_comp, ← cyclotomic.eval_apply]
 
 end Cyclotomic
 

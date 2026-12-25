@@ -230,14 +230,19 @@ theorem exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N : ℕ) (f : TaylorPr
   rw [Function.comp_apply] at hx
   refine ⟨x, ?_⟩
   rw [← Ideal.Quotient.eq, ← finiteIota_quotientFactorialIdealAlgEquiv_mk, hx]
+  -- In coordinates this is the matrix identity `M_N (M_N^* γ) = δ_N γ`.
+  have hM (v) : ⇑((jetBasis R N).repr (finiteIota R N
+      ((factorialDigitBasis R (N - 1)).equivFun.symm v))) = taylorMatrix R N *ᵥ v := by
+    rw [← AlgHom.toLinearMap_apply, ← LinearMap.toMatrix_mulVec_repr (factorialDigitBasis R _),
+      ← taylorMatrix_def, ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have hadj : taylorMatrix R N *ᵥ ((taylorSignedAdjugate N).map Int.cast *ᵥ jet N f) =
+      (taylorAbsDet N : R) • jet N f := by
+    rw [Matrix.mulVec_mulVec, taylorMatrix_mul_taylorSignedAdjugate, Matrix.smul_mulVec,
+      Matrix.one_mulVec]
   refine (jetBasis R N).repr.injective (DFunLike.coe_injective ?_)
-  rw [← AlgHom.toLinearMap_apply, ← LinearMap.toMatrix_mulVec_repr (factorialDigitBasis R (N - 1)),
-    ← taylorMatrix_def, ← (factorialDigitBasis R (N - 1)).equivFun_apply,
-    LinearEquiv.apply_symm_apply, Matrix.mulVec_mulVec, taylorMatrix_mul_taylorSignedAdjugate,
-    Matrix.smul_mulVec, Matrix.one_mulVec]
-  funext i
-  rw [jetBasis_repr_mk, ← nsmul_eq_mul, map_nsmul, Pi.smul_apply, jet_apply, nsmul_eq_mul,
-    smul_eq_mul]
+  rw [hM, hadj]
+  ext i
+  simp [← nsmul_eq_mul]
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/
