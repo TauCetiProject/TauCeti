@@ -190,31 +190,82 @@ theorem sqrt_cond_mul_transferCurrent (e f : V × V) :
   linear_combination (-(√(N.cond e.1 e.2) * (N.voltage e.1 e.2 f.1 - N.voltage e.1 e.2 f.2))) *
     Real.mul_self_sqrt (N.nonneg f.1 f.2)
 
+/-- A loop `e` has symmetrized transfer current `0`. -/
+@[simp]
+theorem symmTransferCurrent_self_left (a : V) (f : V × V) :
+    N.symmTransferCurrent (a, a) f = 0 := by
+  simp [symmTransferCurrent_def, voltage_self]
+
+/-- The symmetrized transfer current across a loop `f` is `0`. -/
+@[simp]
+theorem symmTransferCurrent_self_right (e : V × V) (x : V) :
+    N.symmTransferCurrent e (x, x) = 0 := by
+  simp [symmTransferCurrent_def]
+
+/-- The symmetrized transfer current from a pair `e` of zero conductance is `0`. -/
+theorem symmTransferCurrent_eq_zero_of_cond_eq_zero_left {e : V × V} (he : N.cond e.1 e.2 = 0)
+    (f : V × V) : N.symmTransferCurrent e f = 0 := by
+  simp [symmTransferCurrent_def, he]
+
+/-- The symmetrized transfer current across a pair `f` of zero conductance is `0`. -/
+theorem symmTransferCurrent_eq_zero_of_cond_eq_zero_right {f : V × V} (hf : N.cond f.1 f.2 = 0)
+    (e : V × V) : N.symmTransferCurrent e f = 0 := by
+  simp [symmTransferCurrent_def, hf]
+
+/-- On a disconnected network every symmetrized transfer current is `0`. -/
+theorem symmTransferCurrent_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (e f : V × V) :
+    N.symmTransferCurrent e f = 0 := by
+  simp [symmTransferCurrent_def, N.voltage_eq_zero_of_not_connected hN]
+
+/-- Reversing `f` changes the sign of the symmetrized transfer current. -/
+theorem symmTransferCurrent_swap_right (e f : V × V) :
+    N.symmTransferCurrent e f.swap = -N.symmTransferCurrent e f := by
+  rw [symmTransferCurrent_def, symmTransferCurrent_def, Prod.fst_swap, Prod.snd_swap,
+    N.symm f.2 f.1]
+  ring
+
+/-- Reversing `e` changes the sign of the symmetrized transfer current. -/
+theorem symmTransferCurrent_swap_left (e f : V × V) :
+    N.symmTransferCurrent e.swap f = -N.symmTransferCurrent e f := by
+  rw [symmTransferCurrent_comm, symmTransferCurrent_swap_right, symmTransferCurrent_comm]
+
+/-- The symmetrized transfer current of a pair with itself: `K(e, e) = c(e) R(e.1 ↔ e.2)`. -/
+theorem symmTransferCurrent_self (e : V × V) :
+    N.symmTransferCurrent e e = N.cond e.1 e.2 * N.effResistance e.1 e.2 := by
+  rw [symmTransferCurrent_def, voltage_apply_right, sub_zero, effResistance_def,
+    Real.mul_self_sqrt (N.nonneg e.1 e.2)]
+
+/-- The symmetrized transfer current as a rescaled transfer current:
+`K(e, f) = √(c(e) / c(f)) Y(e, f)`. No positivity is assumed: if `c(f) = 0`, both sides are
+`0`. -/
+theorem symmTransferCurrent_eq_sqrt_div_mul_transferCurrent (e f : V × V) :
+    N.symmTransferCurrent e f =
+      √(N.cond e.1 e.2 / N.cond f.1 f.2) * N.transferCurrent e f := by
+  by_cases hf : N.cond f.1 f.2 = 0
+  · simp [N.symmTransferCurrent_eq_zero_of_cond_eq_zero_right hf,
+      N.transferCurrent_eq_zero_of_cond_eq_zero hf]
+  have hs : √(N.cond f.1 f.2) ≠ 0 := (Real.sqrt_ne_zero (N.nonneg _ _)).2 hf
+  rw [Real.sqrt_div' _ (N.nonneg _ _), div_mul_eq_mul_div, sqrt_cond_mul_transferCurrent,
+    mul_div_cancel_right₀ _ hs]
+
 /-- **The projection identity for the symmetrized transfer current**: on every network, for
 ordered pairs `e` and `f`, `½ ∑_{x, y} K(e, (x, y)) K((x, y), f) = K(e, f)`, where the sum runs
-over all ordered pairs. No connectivity is assumed: on a disconnected network every voltage, hence
-every symmetrized transfer current, is `0`. -/
+over all ordered pairs. It is the projection identity for `Y` conjugated by the diagonal
+similarity `sqrt_cond_mul_transferCurrent`. -/
 theorem sum_symmTransferCurrent_mul_symmTransferCurrent (e f : V × V) :
     (1 / 2 : ℝ) * ∑ x, ∑ y, N.symmTransferCurrent e (x, y) * N.symmTransferCurrent (x, y) f =
       N.symmTransferCurrent e f := by
-  by_cases hN : N.graph.Connected
-  · have h (x y : V) : N.symmTransferCurrent e (x, y) * N.symmTransferCurrent (x, y) f =
-        √(N.cond e.1 e.2) * √(N.cond f.1 f.2) *
-          (N.cond x y * (N.voltage e.1 e.2 x - N.voltage e.1 e.2 y) *
-            (N.voltage f.1 f.2 x - N.voltage f.1 f.2 y)) := by
-      rw [N.symmTransferCurrent_comm (x, y) f, symmTransferCurrent_def,
-        symmTransferCurrent_def]
-      linear_combination (√(N.cond e.1 e.2) * √(N.cond f.1 f.2) *
-          (N.voltage e.1 e.2 x - N.voltage e.1 e.2 y) *
-          (N.voltage f.1 f.2 x - N.voltage f.1 f.2 y)) * Real.mul_self_sqrt (N.nonneg x y)
-    -- Green's identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}`.
-    have hG := N.dotProduct_laplacian_mulVec (N.voltage e.1 e.2) (N.voltage f.1 f.2)
-    rw [N.laplacian_mulVec_voltage hN.preconnected] at hG
-    simp only [dotProduct_sub, dotProduct_single, mul_one] at hG
-    simp only [h, ← mul_sum]
-    rw [symmTransferCurrent_def, hG]
-    ring
-  · simp [symmTransferCurrent_def, N.voltage_eq_zero_of_not_connected hN]
+  by_cases hf : N.cond f.1 f.2 = 0
+  · simp [N.symmTransferCurrent_eq_zero_of_cond_eq_zero_right hf]
+  refine mul_right_cancel₀ ((Real.sqrt_ne_zero (N.nonneg _ _)).2 hf) ?_
+  have h (x y : V) : N.symmTransferCurrent e (x, y) * N.symmTransferCurrent (x, y) f *
+      √(N.cond f.1 f.2) =
+        √(N.cond e.1 e.2) * (N.transferCurrent e (x, y) * N.transferCurrent (x, y) f) := by
+    linear_combination
+      (-N.symmTransferCurrent e (x, y)) * N.sqrt_cond_mul_transferCurrent (x, y) f -
+        N.transferCurrent (x, y) f * N.sqrt_cond_mul_transferCurrent e (x, y)
+  simp only [mul_assoc (1 / 2 : ℝ), sum_mul, h, ← mul_sum]
+  rw [mul_left_comm, sum_transferCurrent_mul_transferCurrent, sqrt_cond_mul_transferCurrent]
 
 /-- **The symmetrized transfer current is positive semidefinite**, as a matrix indexed by the
 ordered pairs of vertices: by its projection identity it is half its own Gram matrix. -/
@@ -252,7 +303,7 @@ theorem det_transferCurrent_eq_det_symmTransferCurrent (e : ι → V × V) :
   push Not at hc
   obtain ⟨i, hi⟩ := hc
   rw [det_eq_zero_of_column_eq_zero i fun j => N.transferCurrent_eq_zero_of_cond_eq_zero hi _,
-    det_eq_zero_of_row_eq_zero i fun j => by simp [symmTransferCurrent_def, hi]]
+    det_eq_zero_of_row_eq_zero i fun j => N.symmTransferCurrent_eq_zero_of_cond_eq_zero_left hi _]
 
 /-- The minors of the transfer-current matrix are nonnegative: on every network, for every family
 `e` of ordered pairs, `0 ≤ det (Y(e i, e j))_{i, j}`. -/
