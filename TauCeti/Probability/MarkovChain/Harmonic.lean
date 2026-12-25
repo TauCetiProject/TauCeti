@@ -26,8 +26,8 @@ are measurable for the invariant σ-algebra `MeasurableSpace.invariants (shift �
 of the shift.
 
 * For an invariant `f` integrable from every start, the function `x ↦ 𝔼ₓ f` is harmonic
-  (`ProbabilityTheory.Kernel.isHarmonic_integral_of_measurable_invariants`), and from every start
-  from which `f` is integrable, `𝔼_{X n} f → f` almost surely
+  (`ProbabilityTheory.Kernel.isHarmonic_integral_of_measurable_invariants`), and for every finite
+  initial measure for which `f` is integrable, `𝔼_{X n} f → f` almost surely
   (`ProbabilityTheory.Kernel.ae_tendsto_integral_markovChainLaw_of_measurable_invariants`): by the
   Markov property `𝔼_{X n} f` is the conditional expectation of `f` given `X 0, …, X n`, so this is
   Lévy's upward theorem.
@@ -51,7 +51,7 @@ of the shift.
 * Consequently, for a kernel irreducible with respect to the counting measure, the invariant
   σ-algebra is trivial for `ℙₒ` exactly when `κ` has the Liouville property
   (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_invariants_trivial`). The Liouville property
-  always makes the invariant σ-algebra trivial
+  always makes the invariant σ-algebra trivial, for every initial probability measure
   (`ProbabilityTheory.Kernel.invariants_trivial_of_hasLiouvilleProperty`); irreducibility is needed
   for the converse, as the identity kernel shows: its invariant σ-algebra is trivial
   (`ProbabilityTheory.Kernel.markovChainLaw_id_eq_zero_or_eq_one`), but it does not have the
@@ -191,15 +191,15 @@ theorem isHarmonic_measureReal_of_measurableSet_invariants {A : Set (ℕ → α)
       (measurable_const.indicator hA) fun x => (integrable_const 1).indicator hAm
 
 /-- **Lévy's upward theorem for invariant functions.** For a function `f` on path space that is
-measurable for the shift-invariant σ-algebra and integrable for the chain started at `x`, the
-expectation `𝔼_{X n} f` of `f` for the chain restarted at the time-`n` state converges to `f`
-almost surely for the chain started at `x`. -/
+measurable for the shift-invariant σ-algebra and integrable for the chain with finite initial
+measure `ν`, the expectation `𝔼_{X n} f` of `f` for the chain restarted at the time-`n` state
+converges to `f` almost surely for the chain with initial measure `ν`. -/
 theorem ae_tendsto_integral_markovChainLaw_of_measurable_invariants {f : (ℕ → α) → ℝ}
-    (hf : Measurable[MeasurableSpace.invariants (shift α)] f) {x : α}
-    (hfi : Integrable f (markovChainLaw (Measure.dirac x) κ)) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
+    (hf : Measurable[MeasurableSpace.invariants (shift α)] f) (ν : Measure α) [IsFiniteMeasure ν]
+    (hfi : Integrable f (markovChainLaw ν κ)) :
+    ∀ᵐ ω ∂markovChainLaw ν κ,
       Tendsto (fun n => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) := by
-  set P := markovChainLaw (Measure.dirac x) κ
+  set P := markovChainLaw ν κ
   have hfm : Measurable f := hf.mono (MeasurableSpace.invariants_le _) le_rfl
   -- By the Markov property `𝔼_{X n} f` is the conditional expectation of `f ∘ shift^[n] = f`
   -- given `X 0, …, X n`.
@@ -207,7 +207,7 @@ theorem ae_tendsto_integral_markovChainLaw_of_measurable_invariants {f : (ℕ �
     Function.iterate_invariant (MeasurableSpace.comp_eq_of_measurable_invariants hf)
   have hce : ∀ n, P[f | Filtration.piLE n] =ᵐ[P]
       fun ω => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ := fun n => by
-    have h := Measure.condExp_shift_iterate_markovChainLaw (Measure.dirac x) κ n (f := f) (by
+    have h := Measure.condExp_shift_iterate_markovChainLaw ν κ n (f := f) (by
       rw [← Measure.markovChainLaw_map_shift_iterate, integrable_map_measure
         hfm.aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hiter n]
       exact hfi)
@@ -325,18 +325,20 @@ theorem integral_markovChainLaw_eq_of_ae_eq [IsIrreducible Measure.count κ] {f 
   integral_congr_ae (Measure.ae_count_iff.1 (ae_ae_eq_markovChainLaw_of_ae_eq hf hg hfg) x)
 
 /-- **The Liouville property makes the invariant σ-algebra trivial.** If every bounded measurable
-harmonic function of `κ` is constant, then from every start each shift-invariant event has
-probability `0` or `1`. -/
-theorem invariants_trivial_of_hasLiouvilleProperty (hκ : κ.HasLiouvilleProperty) (o : α)
-    {A : Set (ℕ → α)} (hA : MeasurableSet[MeasurableSpace.invariants (shift α)] A) :
-    markovChainLaw (Measure.dirac o) κ A = 0 ∨ markovChainLaw (Measure.dirac o) κ A = 1 := by
-  set P := markovChainLaw (Measure.dirac o) κ
+harmonic function of `κ` is constant, then for every initial probability measure `ν` each
+shift-invariant event has probability `0` or `1`. -/
+theorem invariants_trivial_of_hasLiouvilleProperty (hκ : κ.HasLiouvilleProperty)
+    (ν : Measure α) [IsProbabilityMeasure ν] {A : Set (ℕ → α)}
+    (hA : MeasurableSet[MeasurableSpace.invariants (shift α)] A) :
+    markovChainLaw ν κ A = 0 ∨ markovChainLaw ν κ A = 1 := by
+  obtain ⟨o⟩ : Nonempty α := ν.nonempty_of_neZero
+  set P := markovChainLaw ν κ
   set f : (ℕ → α) → ℝ := A.indicator 1
   have hf : Measurable[MeasurableSpace.invariants (shift α)] f :=
     Measurable.indicator measurable_const hA
   have hAm : MeasurableSet A := MeasurableSpace.invariants_le _ _ hA
   -- The bounded measurable harmonic function `x ↦ ℙₓ(A)` is constant, equal to `c = ℙₒ(A)`.
-  set c := P.real A
+  set c := (markovChainLaw (Measure.dirac o) κ).real A
   have hconst : ∀ x, ∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ = c := fun x => by
     rw [integral_indicator_one hAm]
     refine hκ _ (measurable_measureReal_markovChainLaw_dirac hAm) ⟨1, fun y => ?_⟩
@@ -345,17 +347,21 @@ theorem invariants_trivial_of_hasLiouvilleProperty (hκ : κ.HasLiouvillePropert
     exact measureReal_le_one
   -- By Lévy's upward theorem `f = c` almost surely, and `f` takes only the values `0` and `1`.
   have hfc : f =ᵐ[P] fun _ => c := by
-    filter_upwards [ae_tendsto_integral_markovChainLaw_of_measurable_invariants hf
-      ((integrable_const 1).indicator hAm : Integrable f P)]
+    filter_upwards [ae_tendsto_integral_markovChainLaw_of_measurable_invariants hf ν
+      ((integrable_const 1).indicator hAm)]
       with ω hω
     exact tendsto_nhds_unique ((tendsto_congr fun n => hconst (ω n)).1 hω) tendsto_const_nhds
+  -- Integrating, `c` is also the probability of `A` for the initial measure `ν`.
+  have hPc : P.real A = c := by
+    rw [← integral_indicator_one hAm, integral_congr_ae hfc]
+    simp
   obtain ⟨ω, hω⟩ := hfc.exists
   by_cases hωA : ω ∈ A
   · right
-    rw [← ENNReal.toReal_eq_one_iff, ← measureReal_def]
+    rw [← ENNReal.toReal_eq_one_iff, ← measureReal_def, hPc]
     simpa [f, hωA] using hω.symm
   · left
-    exact (measureReal_eq_zero_iff (by finiteness)).1 (by simpa [f, hωA] using hω.symm)
+    exact (measureReal_eq_zero_iff (by finiteness)).1 (hPc.trans (by simpa [f, hωA] using hω.symm))
 
 /-- **Triviality of the invariant σ-algebra gives the Liouville property.** If `κ` is irreducible
 with respect to the counting measure and every shift-invariant event has probability `0` or `1`
@@ -389,7 +395,7 @@ theorem hasLiouvilleProperty_iff_invariants_trivial [IsIrreducible Measure.count
     κ.HasLiouvilleProperty ↔
       ∀ A : Set (ℕ → α), MeasurableSet[MeasurableSpace.invariants (shift α)] A →
         markovChainLaw (Measure.dirac o) κ A = 0 ∨ markovChainLaw (Measure.dirac o) κ A = 1 :=
-  ⟨fun hκ _ hA => invariants_trivial_of_hasLiouvilleProperty hκ o hA,
+  ⟨fun hκ _ hA => invariants_trivial_of_hasLiouvilleProperty hκ (Measure.dirac o) hA,
     hasLiouvilleProperty_of_invariants_trivial o⟩
 
 omit [IsMarkovKernel κ] in
