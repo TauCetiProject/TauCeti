@@ -20,8 +20,8 @@ valuation of `L`, then the valuation of `a` does not depend on `x`.
 If this valuation is discrete of rank one and every unit `u` has the form `σ(z) / z`, then the
 valuation is the only invariant: `D` is isomorphic to the standard block `D(m, 1)` for exactly one
 integer `m`. The case of the completed maximal unramified extension of a local field is in
-`TauCeti/Algebra/Category/FiniteIsocrystal/Breve.lean`. For Witt vectors the corresponding statement
-is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
+`TauCeti/Algebra/Category/FiniteIsocrystal/Classification/LocalField.lean`. For Witt vectors
+the corresponding statement is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
 
 ## Main results
 
