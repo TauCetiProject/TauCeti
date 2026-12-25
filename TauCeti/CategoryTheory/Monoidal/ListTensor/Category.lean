@@ -159,7 +159,7 @@ open TauCeti
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
 /-- A monoidal functor into a word category whose constraints are equality transports
 sends the inverse concatenation comparison to an equality transport. -/
-theorem map_listTensorAppendIso_inv_eqToHom {C D : Type*} [Category* C] [Category* D]
+theorem exists_map_listTensorAppendIso_inv_eq_eqToHom {C D : Type*} [Category* C] [Category* D]
     [MonoidalCategory C] [MonoidalCategory D] {ι κ : Type*} {X : ι → C} {Y : κ → D}
     (F : C ⥤ ListTensorCategory Y) [F.Monoidal]
     (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h)
@@ -167,36 +167,35 @@ theorem map_listTensorAppendIso_inv_eqToHom {C D : Type*} [Category* C] [Categor
     ∃ h, F.map (listTensorAppendIso X l m).inv = eqToHom h := by
   have hδ (A B : C) : ∃ h, δ F A B = eqToHom h := by
     obtain ⟨h, e⟩ := hμ A B
-    have k := Functor.Monoidal.μ_δ F A B
-    rw [e, eqToHom_comp_iff] at k
-    exact ⟨h.symm, by simpa only [Category.comp_id] using k⟩
+    exact ⟨h.symm, by simp only [← Functor.Monoidal.inv_μ, e, inv_eqToHom]⟩
   induction l with
   | nil =>
-    obtain ⟨p, hδ⟩ := hδ (𝟙_ C) (listTensor X ([] ++ m))
-    obtain ⟨q, hη⟩ := hη
-    simp only [listTensorAppendIso_nil, Iso.symm_inv, Functor.Monoidal.map_leftUnitor,
-      hδ, hη, eqToHom_whiskerRight, ListTensorCategory.leftUnitor_eq_eqToIso, eqToIso.hom,
-      eqToHom_trans]
-    exact ⟨p.trans ((congrArg (· ⊗ F.obj (listTensor X m)) q).trans (List.nil_append _)),
-      trivial⟩
+    obtain ⟨_, hδ⟩ := hδ (𝟙_ C) (listTensor X ([] ++ m))
+    obtain ⟨_, hη⟩ := hη
+    conv =>
+      enter [1, h, 1]
+      simp only [listTensorAppendIso_nil, Iso.symm_inv, Functor.Monoidal.map_leftUnitor,
+        hδ, hη, eqToHom_whiskerRight, ListTensorCategory.leftUnitor_eq_eqToIso, eqToIso.hom,
+        eqToHom_trans]
+    exact ⟨_, rfl⟩
   | cons a l ih =>
-    obtain ⟨p, ih⟩ := ih
+    obtain ⟨_, ih⟩ := ih
     let A := X a
     let B := listTensor X l
     let C' := listTensor X m
-    obtain ⟨q₁, hδ₁⟩ := hδ (A ⊗ B) C'
-    obtain ⟨q₂, hδ₂⟩ := hδ A B
+    obtain ⟨_, hδ₁⟩ := hδ (A ⊗ B) C'
+    obtain ⟨_, hδ₂⟩ := hδ A B
     obtain ⟨_, hδ₃⟩ := hδ A (B ⊗ C')
-    obtain ⟨r₁, hμ₁⟩ := hμ B C'
+    obtain ⟨_, hμ₁⟩ := hμ B C'
     obtain ⟨_, hμ₂⟩ := hμ A (B ⊗ C')
-    obtain ⟨r, hμ₃⟩ := hμ A (listTensor X (l ++ m))
+    obtain ⟨_, hμ₃⟩ := hμ A (listTensor X (l ++ m))
     dsimp only [A, B, C'] at hμ₁ hμ₂ hμ₃ hδ₁ hδ₂ hδ₃
-    simp only [listTensorAppendIso_cons, Iso.trans_inv, whiskerLeftIso_inv, Iso.symm_inv,
-      Functor.map_comp, Functor.Monoidal.map_associator, Functor.Monoidal.map_whiskerLeft,
-      hμ₁, hμ₂, hμ₃, hδ₁, hδ₂, hδ₃, ListTensorCategory.associator_eq_eqToIso, eqToIso.hom, ih,
-      whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans]
-    exact ⟨q₁.trans ((congrArg (· ⊗ F.obj C') q₂).trans
-      ((List.append_assoc _ _ _).trans ((congrArg (F.obj A ⊗ ·) (r₁.trans p)).trans r))),
-      trivial⟩
+    conv =>
+      enter [1, h, 1]
+      simp only [listTensorAppendIso_cons, Iso.trans_inv, whiskerLeftIso_inv, Iso.symm_inv,
+        Functor.map_comp, Functor.Monoidal.map_associator, Functor.Monoidal.map_whiskerLeft,
+        hμ₁, hμ₂, hμ₃, hδ₁, hδ₂, hδ₃, ListTensorCategory.associator_eq_eqToIso, eqToIso.hom, ih,
+        whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans]
+    exact ⟨_, rfl⟩
 
 end CategoryTheory.Functor

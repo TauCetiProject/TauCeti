@@ -453,7 +453,7 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
 
 open Functor.LaxMonoidal in
 /-- The comparison from composite substitution to successive substitutions is monoidal. -/
-instance toFunctor_comp_isMonoidal (σ : Substitution S T) (τ : Substitution T U) :
+instance isMonoidal_eqToIso_toFunctor_comp_hom (σ : Substitution S T) (τ : Substitution T U) :
     NatTrans.IsMonoidal (eqToIso (toFunctor_comp σ τ)).hom where
   unit := by
     simp only [eqToIso.hom, eqToHom_app, toFunctor_ε, comp_ε]
