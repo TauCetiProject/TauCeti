@@ -57,6 +57,13 @@ are highly order-transitive orders of every infinite cardinality.
   cardinality `κ`, with the hint that ordered fields are highly order-transitive. It fails for
   finite `κ ≥ 2`, and `TauCeti.exists_highlyOrderTransitive_iff` gives the exact range. The proofs
   here, by the reduction to points and pairs and by Hahn series, are not taken from the notes.
+* C. Freer, `cameronfreer/infinitary-logic` (Apache-2.0) at commit
+  `518a366cba97b1ae8c4dc64a297a396939bc3e0b`, `InfinitaryLogic/Methods/HighlyOrderTransitive.lean`,
+  `HighlyTransitiveField.lean` and `HighlyTransitiveExistence.lean`: an earlier formalization of
+  the definition, of the case of ordered fields and of existence in every infinite cardinality. It
+  also places one point at a time, by an affine map above the last point placed. Here that step is
+  the criterion by points and pairs for any linear order, the algebraic case is stated for division
+  rings, and the exact range of cardinalities is determined.
 -/
 
 public section

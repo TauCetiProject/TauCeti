@@ -8,9 +8,9 @@ module
 public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Order.Hom.Set
 import Mathlib.Data.Set.Monotone
-import Mathlib.Data.Set.Piecewise
 import Mathlib.Order.Monotone.Union
 import TauCeti.Data.Set.Function
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Order isomorphisms and sets: evaluation, subsingleton sets, fixed points and gluing
@@ -154,12 +154,9 @@ order agree at `a`, then some order isomorphism agrees with `f` on `(-∞, a]` a
 theorem exists_eqOn_Iic_eqOn_Ici {α β : Type*} [LinearOrder α] [Preorder β] (f g : α ≃o β)
     {a : α} (h : f a = g a) :
     ∃ e : α ≃o β, Set.EqOn e f (Set.Iic a) ∧ Set.EqOn e g (Set.Ici a) := by
-  let k : α → β := (Set.Iic a).piecewise f g
-  have hf : Set.EqOn k f (Set.Iic a) := Set.piecewise_eqOn _ _ _
-  have hg : Set.EqOn k g (Set.Ici a) := fun x hx ↦ by
-    rcases (Set.mem_Ici.1 hx).eq_or_lt with rfl | hx
-    · exact (hf Set.self_mem_Iic).trans h
-    · exact Set.piecewise_eq_of_notMem _ _ _ (mt Set.mem_Iic.1 hx.not_ge)
+  let k : α → β := fun x ↦ if x ≤ a then f x else g x
+  have hf : Set.EqOn k f (Set.Iic a) := fun _ hx ↦ ite_eq_left hx
+  have hg : Set.EqOn k g (Set.Ici a) := Set.eqOn_ite_le_Ici h
   have hk : StrictMono k := ((f.strictMono.strictMonoOn _).congr hf.symm).Iic_union_Ici
     ((g.strictMono.strictMonoOn _).congr hg.symm)
   have hsurj : Function.Surjective k := fun b ↦ by
