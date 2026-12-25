@@ -104,6 +104,12 @@ theorem poissonIntegral_zero (Λ : Measure S) (W : Set S) (x : Finset S) :
     poissonIntegral Λ W (0 : S → E) x = 0 := by
   simp [poissonIntegral_def]
 
+/-- The Poisson integral commutes with negation of the function. -/
+@[simp]
+theorem poissonIntegral_neg (Λ : Measure S) (W : Set S) (g : S → E) (x : Finset S) :
+    poissonIntegral Λ W (-g) x = -poissonIntegral Λ W g x := by
+  simp only [poissonIntegral_def, Pi.neg_apply, sum_neg_distrib, integral_neg, neg_sub_neg, neg_sub]
+
 /-- The Poisson integral of a difference of functions integrable on the window is the difference
 of their Poisson integrals. -/
 theorem poissonIntegral_sub {Λ : Measure S} {W : Set S} {f g : S → E} (hf : IntegrableOn f W Λ)
@@ -184,7 +190,8 @@ private theorem poissonIntegral_secondMoment [InnerProductSpace ℝ E] [Complete
   have hc : Integrable (fun z : S × Finset S ↦ ⟪g z.1, poissonIntegral Λ W g z.2⟫)
       ((Λ.restrict W).prod (poissonConfigLaw Λ W)) :=
     hi.op_fst_snd continuous_inner ⟨1, by simpa using norm_inner_le_norm (𝕜 := ℝ)⟩ hp
-  obtain ⟨hs, he⟩ := integrable_and_integral_sum_erase_poissonConfigLaw hc
+  have hs := integrable_sum_erase_poissonConfigLaw hc
+  have he := integral_sum_erase_poissonConfigLaw hc
   dsimp only at hs he
   rw [integral_prod _ hc] at he
   simp only [integral_inner hp, integral_poissonIntegral, inner_zero_right, integral_zero] at he

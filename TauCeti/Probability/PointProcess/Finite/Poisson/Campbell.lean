@@ -21,7 +21,9 @@ log-likelihood ratios, whose expectations can diverge even for two finite intens
 
 We combine `TauCeti.lintegral_sum_erase_poissonConfigLaw` and
 `ProbabilityTheory.Kernel.integral_comp` to prove the Bochner Mecke identity for a point paired
-with the remaining configuration. Campbell's formula follows by ignoring the configuration.
+with the remaining configuration (`TauCeti.integral_sum_erase_poissonConfigLaw`, with
+integrability in `TauCeti.integrable_sum_erase_poissonConfigLaw`). Campbell's formula follows by
+ignoring the configuration.
 -/
 
 public section
@@ -56,9 +58,8 @@ theorem integrableOn_of_integrable_sum_poissonConfigLaw (hW : μ W ≠ ∞)
 
 variable [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [NormedSpace ℝ E]
 
-/-- The Bochner Mecke identity. Summing over a distinguished point and deleting it from
-the configuration amounts to integrating against the product of intensity and Poisson law. -/
-theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
+/-- The two halves of the Bochner Mecke identity, stated separately below. -/
+private theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
     {g : S × Finset S → E}
     (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
     Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) ∧
@@ -86,19 +87,6 @@ theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [Comp
     simp [Measure.dirac_apply' _ hA, ← Set.indicator_comp_right,
       lintegral_indicator (measurable_prodMk_left hA)]
   have hcomp : Integrable g ((κ ∘ₖ π) ()) := hmean.symm ▸ hg
-  -- A configuration equals x if it has no points outside x and has the same cardinality.
-  have : MeasurableSingletonClass (Finset S) := by
-    constructor
-    intro x
-    have heq : {x} = {y : Finset S | ∃ u ∈ y, u ∈ (x : Set S)ᶜ}ᶜ ∩
-        {y | y.card = x.card} := by
-      ext y
-      simp only [Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_compl_iff,
-        Set.mem_ofPred_eq, Finset.mem_coe, not_exists, not_and, not_not]
-      exact ⟨by rintro rfl; simp, fun h ↦ Finset.eq_of_subset_of_card_le h.1 h.2.ge⟩
-    rw [heq]
-    exact (measurableSet_setOf_exists_mem_config x.measurableSet.compl).compl.inter
-      (measurable_card (measurableSet_singleton _))
   have hsum (x : Finset S) : (∫ z, g z ∂κ x) = ∑ u ∈ x, g (u, x.erase u) := by
     rw [hκ, integral_finsetSum_measure (fun _ _ ↦ integrable_dirac (by simp))]
     simp
@@ -106,6 +94,21 @@ theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [Comp
   · simpa only [hsum, π, Kernel.const_apply] using hcomp.integral_comp
   · rw [← hmean, ProbabilityTheory.Kernel.integral_comp hcomp, Kernel.const_apply]
     simp_rw [hsum]
+
+/-- For `g` integrable against the product of intensity and Poisson law, the sum of `g` over a
+distinguished point and the rest of the configuration is integrable for the Poisson law. -/
+theorem integrable_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
+    {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) :=
+  (integrable_and_integral_sum_erase_poissonConfigLaw hg).1
+
+/-- **The Bochner Mecke identity.** Summing over a distinguished point and deleting it from
+the configuration amounts to integrating against the product of intensity and Poisson law. -/
+theorem integral_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
+    {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    (∫ x, ∑ u ∈ x, g (u, x.erase u) ∂poissonConfigLaw μ W) =
+      ∫ z, g z ∂(μ.restrict W).prod (poissonConfigLaw μ W) :=
+  (integrable_and_integral_sum_erase_poissonConfigLaw hg).2
 
 private theorem integrable_and_integral_sum_poissonConfigLaw [CompleteSpace E]
     (hW : μ W ≠ ∞) (hf : IntegrableOn f W μ) :
