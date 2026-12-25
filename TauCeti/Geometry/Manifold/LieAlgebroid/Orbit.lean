@@ -48,7 +48,9 @@ For a smooth Lie algebroid of finite rank over a finite-dimensional Hausdorff ma
 boundary, the orbit theorem shows that each orbit is an immersed submanifold whose tangent spaces
 are the anchor distribution `ρ(A)`. In that setting the anchor distribution is invariant under the
 flows (`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
-`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). The orbit charts are not built here.
+`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). Orbit charts, composite flows of
+anchors that are immersions tangent to the anchor distribution, are built in
+`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`.
 The two extreme cases of the theorem are proved directly:
 
 * if the anchor vanishes, every point is an orbit
