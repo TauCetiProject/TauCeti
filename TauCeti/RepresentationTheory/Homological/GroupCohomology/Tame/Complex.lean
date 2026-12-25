@@ -282,18 +282,21 @@ def linearYonedaObjIsoTameComplex :
     exact linearYonedaObjXIso_comm e A n)
 
 /-- In degree zero, the identification `Hom(P, A) ≅ tameComplex A` is evaluation at `1`. -/
+@[simp]
 theorem linearYonedaObjIsoTameComplex_hom_f_zero_apply (g : Rep.leftRegular k Γ ⟶ A) :
     ((linearYonedaObjIsoTameComplex e A).hom.f 0).hom g = g.hom (.single 1 1) :=
   (rfl)
 
 /-- In degree one, the identification `Hom(P, A) ≅ tameComplex A` is evaluation at the two basis
 vectors, the one of `τ` first. -/
+@[simp]
 theorem linearYonedaObjIsoTameComplex_hom_f_one_apply (g : Rep.free k Γ Bool ⟶ A) :
     ((linearYonedaObjIsoTameComplex e A).hom.f 1).hom g =
       (g.hom (.single false (.single 1 1)), g.hom (.single true (.single 1 1))) :=
   (rfl)
 
 /-- In degree two, the identification `Hom(P, A) ≅ tameComplex A` is evaluation at `1`. -/
+@[simp]
 theorem linearYonedaObjIsoTameComplex_hom_f_two_apply (g : Rep.leftRegular k Γ ⟶ A) :
     ((linearYonedaObjIsoTameComplex e A).hom.f 2).hom g = g.hom (.single 1 1) :=
   (rfl)

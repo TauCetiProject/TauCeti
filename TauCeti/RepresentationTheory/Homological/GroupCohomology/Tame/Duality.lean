@@ -193,16 +193,19 @@ def dualityEquiv : ∀ i j : ℕ, i + j = 2 →
     absurd h (by lia)
 
 /-- In degree zero, `dualityEquiv` sends `n` to `-n`. -/
+@[simp]
 theorem dualityEquiv_zero_two_apply (n : Dual k A) (m : A) :
     dualityEquiv h hF A 0 2 rfl n m = -n m :=
   (rfl)
 
 /-- In degree one, `dualityEquiv` composes a pair of linear forms with `dualityMap`. -/
+@[simp]
 theorem dualityEquiv_one_one_apply (n : Dual k A × Dual k A) (x : A × A) :
     dualityEquiv h hF A 1 1 rfl n x = n.1.coprod n.2 (dualityMap q (A.ρ F) (A.ρ τ) x) :=
   (rfl)
 
 /-- In degree two, `dualityEquiv` sends `n` to `-n ∘ F τ`. -/
+@[simp]
 theorem dualityEquiv_two_zero_apply (n : Dual k A) (m : A) :
     dualityEquiv h hF A 2 0 rfl n m = -n (A.ρ (F * τ) m) :=
   (rfl)
