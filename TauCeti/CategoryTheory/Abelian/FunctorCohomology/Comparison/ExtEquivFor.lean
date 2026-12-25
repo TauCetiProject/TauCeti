@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
-import TauCeti.Algebra.Homology.Ext.EquivFor
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!

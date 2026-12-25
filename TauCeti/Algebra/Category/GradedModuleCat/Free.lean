@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -27,7 +28,9 @@ one, maps out of the shifted regular module `A{n}` are the degree-`n` elements o
 Every graded module is a quotient of such a free graded module: use all homogeneous elements as
 generators. If the underlying module is finitely generated, finitely many homogeneous elements
 suffice, so the free source can be chosen finitely generated. These presentations provide the
-projective terms needed to construct graded resolutions; they do not assert minimality.
+projective terms needed to construct graded resolutions; they do not assert minimality. They also
+show that a projective graded module is a direct summand of a graded free module, so that its
+underlying module is projective.
 Over a left Noetherian algebra, the kernel is again finitely generated, giving a two-term
 presentation by finite graded free modules.
 
@@ -274,21 +277,40 @@ theorem freeLift_surjective_iff {M : GradedModuleCat.{max uA uI} 𝒜}
   rw [← LinearMap.range_eq_top, ← (finsuppLequivDFinsupp A).range_comp, hcomp,
     Finsupp.range_linearCombination]
 
+/-- Every graded module admits a surjection from a graded free module, on generators given by its
+homogeneous elements. -/
+theorem exists_free_surjection (M : GradedModuleCat.{max uA v} 𝒜) :
+    ∃ (I : Type (max uA v)) (d : I → ℤ) (f : free 𝒜 d ⟶ M), Function.Surjective f.hom := by
+  let I := Σ p : ℤ, M.grading.piece p
+  let d : I → ℤ := Sigma.fst
+  let x : ∀ i : I, M.grading.piece (d i) := Sigma.snd
+  have hrange : (Set.range fun i : I => (x i : M)) =
+      {y : M | ∃ p, y ∈ M.grading.piece p} := by
+    ext y
+    simp [I, d, x]
+  have hspan : Submodule.span A (Set.range fun i : I => (x i : M)) = ⊤ := by
+    rw [hrange, TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top A M.grading.piece]
+  exact ⟨I, d, freeLift x, (freeLift_surjective_iff x).mpr hspan⟩
+
 /-- Every graded module admits a projective presentation by a graded free module. -/
 instance enoughProjectives : EnoughProjectives (GradedModuleCat.{max uA v} 𝒜) where
   presentation M := by
-    let I := Σ p : ℤ, M.grading.piece p
-    let d : I → ℤ := Sigma.fst
-    let x : ∀ i : I, M.grading.piece (d i) := Sigma.snd
-    have hrange : (Set.range fun i : I => (x i : M)) =
-        {y : M | ∃ p, y ∈ M.grading.piece p} := by
-      ext y
-      simp [I, d, x]
-    have hspan : Submodule.span A (Set.range fun i : I => (x i : M)) = ⊤ := by
-      rw [hrange, TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top A M.grading.piece]
-    have hepi : Epi (freeLift x) := (epi_iff_surjective _).mpr
-      ((freeLift_surjective_iff x).mpr hspan)
-    exact ⟨{ p := free 𝒜 d, f := freeLift x }⟩
+    obtain ⟨I, d, f, hf⟩ := exists_free_surjection M
+    have := (epi_iff_surjective f).mpr hf
+    exact ⟨{ p := free 𝒜 d, f := f }⟩
+
+/-- The underlying module of a projective graded module is projective: it is a direct summand of
+the underlying module of a graded free module. -/
+instance preservesProjectiveObjects_toModuleCat :
+    (toModuleCat.{max uA v} (𝒜 := 𝒜)).PreservesProjectiveObjects where
+  projective_obj {P} _ := by
+    obtain ⟨I, d, f, hf⟩ := exists_free_surjection P
+    have := (epi_iff_surjective f).mpr hf
+    have : Projective (toModuleCat.obj (free 𝒜 d)) :=
+      ModuleCat.projective_of_categoryTheory_projective (ModuleCat.of A (free 𝒜 d))
+    let r : Retract P (free 𝒜 d) :=
+      ⟨Projective.factorThru (𝟙 P) f, f, Projective.factorThru_comp _ _⟩
+    exact (r.map toModuleCat).projective
 
 /-- A finitely generated graded module admits a surjection from a finitely generated graded
 free module. The homogeneous generating set, and hence the free presentation, need not be
