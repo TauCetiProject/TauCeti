@@ -110,8 +110,8 @@ Changes from the source. It is stated there only for `L = AlgebraicClosure K`; h
 arbitrary commutative `K`-algebra with connected spectrum: each `a - c` is zero or a unit
 (`TauCeti.eq_zero_or_isUnit_of_pow_eq_self`), and the product of these elements is `a ^ q - a`. The
 source builds the root-set transport by hand, through a
-separability argument and a finset count; here it is the factorization of `X ^ q - X` into the
-linear factors `X - c` (`TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`). And the source's
+separability argument and a finset count; here it is the identity `∏ c : K, (a - c) = a ^ q - a`
+(`TauCeti.FiniteField.prod_sub_algebraMap_eq_pow_card_sub`). And the source's
 other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
 outside; it is not reproduced. Nine declarations become one.
 
@@ -158,8 +158,7 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
       simpa only [AlgHom.commutes, _root_.FiniteField.coe_frobeniusAlgHom, h] using h1
     -- The product of these units is `a ^ q - a = 0`.
     have hprod : ∏ c : K, (a - algebraMap K L c) = 0 := by
-      have h1 := congrArg (aeval a) (prod_X_sub_C_eq_X_pow_card_sub_X K)
-      simpa [map_prod, h] using h1
+      rw [prod_sub_algebraMap_eq_pow_card_sub, h, sub_self]
     have hunit := IsUnit.prod_univ_iff.mpr hu
     rw [hprod] at hunit
     exact not_isUnit_zero hunit
