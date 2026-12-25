@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.ZSMul
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The pullback of oper normal forms along a change of coordinate
