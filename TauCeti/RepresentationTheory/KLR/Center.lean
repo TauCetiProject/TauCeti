@@ -92,7 +92,8 @@ theorem exists_polynomialFamilyMap_eq_of_mem_center {a : QuiverHeckeAlgebra P n}
     (P.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_all_iff
       (ρ a)).mp
       ⟨fun i => by convert hE i, hX, fun r i => by convert hC r i⟩
-  refine ⟨ρ a 1, hf, polynomialRepresentation_crossingFactor_injective P n ?_⟩
+  refine ⟨ρ a 1, hf, polynomialRepresentation_injective P n P.crossingFactor
+    (fun i j _ => P.crossingFactor_mul_rename_swap i j) ?_⟩
   rw [hT]
   refine LinearMap.ext fun f => ?_
   simp [ρ]
