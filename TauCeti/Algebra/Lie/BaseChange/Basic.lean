@@ -60,7 +60,7 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- The extension `f ⊗ g` of a Lie homomorphism `g` along a homomorphism `f : A → B` of coefficient
 algebras is semilinear over `f`. -/
 @[simp]
-theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
+protected theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (a : A) (z : A ⊗[R] L) :
     map f g (a • z) = f a • map f g z := by

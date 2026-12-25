@@ -49,10 +49,10 @@ along the vector field `a ∂_X`, the action is
 (`IsSl2Triple.operLieDeriv`).
 
 For `𝔤 = 𝔰𝔩₂` the centralizer of `e` is spanned by `e`, and these are the formulas of
-`TauCeti.ProjectiveGeneralLinear.operPullback` and `TauCeti.ProjectiveGeneralLinear.operLieDeriv`.
-The file concerns canonical representatives in the Lie algebra. It uses the formula for the pullback
-of connections in `TauCeti.connectionPullback`, and does not derive the factor `(φ')^ρ` from an
-algebraic group.
+`TauCeti.ProjectiveGeneralLinear.operCoordChange` and
+`TauCeti.ProjectiveGeneralLinear.operLieDeriv`. The file concerns canonical representatives in the
+Lie algebra. It uses the formula for the pullback of connections in `TauCeti.connectionPullback`,
+and does not derive the factor `(φ')^ρ` from an algebraic group.
 
 ## Main definitions
 
