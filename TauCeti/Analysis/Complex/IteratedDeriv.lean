@@ -288,6 +288,7 @@ theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
 
 /-- The derivative of a real function viewed as complex-valued is the real derivative
 viewed in `ℂ`. -/
+@[simp]
 theorem deriv_ofReal_comp (f : ℝ → ℝ) (x : ℝ) :
     deriv (fun t ↦ (f t : ℂ)) x = deriv f x := by
   simpa only [derivWithin_univ] using derivWithin_ofReal_comp f Set.univ x

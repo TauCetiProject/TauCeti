@@ -60,6 +60,8 @@ are needed to patch boundary estimates with smooth partitions of unity and cutof
   satisfies the summability hypothesis of `mulFourierSeries` on `H^s` for `|s| < k - 1`, so a
   smooth function satisfies it for every order
   (`TauCeti.CircleSobolev.summable_weight_mul_norm_fourierCoeff_of_contDiff`).
+* `TauCeti.CircleSobolev.exists_toContinuousMap_eq_of_contDiff`: a smooth function on the circle is
+  the continuous representative of an element of `H^s(ℂ)` for every `s > 1/2`.
 * `TauCeti.CircleSobolev.mulFourierSeries_fourierCoeff_comp`: for smooth `f` and `g`,
   multiplication by `f` after multiplication by `g` is multiplication by `f * g`.
 * `TauCeti.CircleSobolev.toLpₗᵢ_multiplicationOperator_ae` and
@@ -344,6 +346,15 @@ theorem toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff (hs : 1 / 2 < 
   toContinuousMap_mulFourierSeries_fourierCoeff T hs
     ((QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 hf.continuous)
     (summable_weight_mul_norm_fourierCoeff_of_contDiff hf _) a x
+
+/-- A smooth complex-valued loop is the continuous representative of a circle Sobolev element
+of any order `s > 1/2`. -/
+theorem exists_toContinuousMap_eq_of_contDiff (hs : 1 / 2 < s) (F : C(AddCircle T, ℂ))
+    (hF : ContDiff ℝ ∞ fun t : ℝ ↦ F t) :
+    ∃ a : CircleSobolev s ℂ, toContinuousMap T hs a = F := by
+  refine ⟨mulFourierSeries (AddCircle.fourierCoeff F) (single 0 1), ContinuousMap.ext fun x ↦ ?_⟩
+  rw [toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff hs hF, toContinuousMap_single]
+  simp [smul_eq_mul]
 
 /-- Multiplication by the smooth function `g` followed by multiplication by the smooth function
 `f` is multiplication by `f * g`, on `H^s` for every real `s`. -/

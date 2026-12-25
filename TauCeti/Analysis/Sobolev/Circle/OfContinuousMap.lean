@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Sobolev.Circle.Rotation
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
-import TauCeti.Analysis.Sobolev.Circle.Multiplier
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Circle.AddCircle
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -36,7 +35,10 @@ both are continuous. Let `a ∈ H¹(E)` have the continuous representative `u`. 
 with derivative `g` (`TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq`).
 Conversely a loop with a continuous classical derivative comes from `H¹(E)`, with the derivative
 in `H⁰(E)` given by the class of the classical derivative
-(`TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`). The first statement is
+(`TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`). Likewise, if the continuous
+representative of `a ∈ H²(E)` has a continuous second classical derivative, then the class of that
+derivative is the second weak derivative of `a`
+(`TauCeti.CircleSobolev.ofContinuousMap_eq_derivative_derivative`). The first statement is
 proved by comparing `u` with a primitive of `g`: both have the same Fourier coefficients away
 from frequency zero, because differentiation multiplies Fourier coefficients by `2πin / T`
 (`TauCeti.fourierCoeff_of_hasDerivAt`).
@@ -66,6 +68,9 @@ from frequency zero, because differentiation multiplies Fourier coefficients by 
 * `TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq` and
   `TauCeti.CircleSobolev.exists_toContinuousMap_eq_and_derivative_eq`: continuous weak
   derivatives in `H¹(E)` are classical derivatives, and conversely.
+* `TauCeti.CircleSobolev.ofContinuousMap_eq_derivative_derivative`: for `a ∈ H²(E)` whose
+  continuous representative has successive continuous classical derivatives `g` and `k`, the second
+  weak derivative of `a` is the class of `k`.
 * `TauCeti.CircleSobolev.inner_ofContinuousMap`, `TauCeti.CircleSobolev.real_inner_ofContinuousMap`:
   Parseval's identity, the inner product in `H⁰` of two continuous loops is the mean of their
   pointwise inner product.
@@ -91,7 +96,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped ContDiff Real
+open scoped Real
 
 namespace TauCeti
 
@@ -198,25 +203,7 @@ theorem toContinuousMap_eq_iff (hs : 1 / 2 < s) (a : CircleSobolev s E) (F : C(A
     rw [fourierCoeff_toContinuousMap, h]
   exact ContinuousMap.ext (congrFun ((map_continuous _).ae_eq_iff_eq _ F.continuous |>.1 hae))
 
-/-- Two Sobolev elements with continuous representatives equal on all real angles are equal. -/
-theorem toContinuousMap_ext_of_coe (hs : 1 / 2 < s) {a b : CircleSobolev s E}
-    (h : ∀ t : ℝ, toContinuousMap T hs a t = toContinuousMap T hs b t) : a = b := by
-  apply toContinuousMap_injective T hs
-  ext x
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-  exact h t
-
 end ContinuousRepresentative
-
-/-- A smooth complex-valued loop is the continuous representative of a circle Sobolev element
-of any order `s > 1/2`. -/
-theorem exists_toContinuousMap_eq_of_contDiff (hs : 1 / 2 < s) (F : C(AddCircle T, ℂ))
-    (hF : ContDiff ℝ ∞ fun t : ℝ ↦ F t) :
-    ∃ a : CircleSobolev s ℂ, toContinuousMap T hs a = F := by
-  refine ⟨mulFourierSeries (AddCircle.fourierCoeff F) (single 0 1), ContinuousMap.ext fun x ↦ ?_⟩
-  rw [toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff hs hF, toContinuousMap_single]
-  simp [smul_eq_mul]
-
 
 section FiniteDimensional
 
