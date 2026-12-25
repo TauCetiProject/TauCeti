@@ -98,6 +98,7 @@ lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V}
   rw [this]
 
 /-- Permuting a basis multiplies the fundamental chain of its apartment by the sign. -/
+@[simp]
 lemma apartmentChain_reindex (b : Basis (Fin (n + 1)) K V) (π : Perm (Fin (n + 1))) :
     apartmentChain R (b.reindex π) = (Perm.sign π : ℤ) • apartmentChain R b := by
   simpa [apartmentChain_def, Basis.reindex_reindex, Perm.mul_def, Units.smul_def,
@@ -200,11 +201,12 @@ lemma apartmentClass_unitsSMul (b : Basis (Fin (n + 1)) K V) (c : Fin (n + 1) �
     rw [Basis.unitsSMul_apply, Submodule.span_singleton_group_smul_eq]
 
 /-- Permuting a basis multiplies its apartment class by the sign. -/
+@[simp]
 lemma apartmentClass_reindex (b : Basis (Fin (n + 1)) K V) (π : Perm (Fin (n + 1))) :
     apartmentClass R (b.reindex π) = (Perm.sign π : ℤ) • apartmentClass R b := by
   rw [apartmentClass, apartmentClass, ← Preadditive.zsmul_comp]
   congr 1
-  simp [← cancel_mono (HomologicalComplex.iCycles _ _), titsBuilding.apartmentChain_reindex]
+  simp [← cancel_mono (HomologicalComplex.iCycles _ _)]
 
 /-- A semilinear equivalence `e` carries the apartment class of `b` to that of `e ∘ b`. -/
 @[reassoc (attr := simp)]
