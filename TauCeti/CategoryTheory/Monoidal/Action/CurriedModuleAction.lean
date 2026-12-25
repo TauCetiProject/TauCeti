@@ -59,19 +59,25 @@ def curriedModuleActionCoreMonoidal
           (αₗ c c' (d ⊙ₗ m)).inv = d ⊴ₗ (αₗ c c' m).inv ≫
             μₗ (actionLeft M (c ⊗ c')) d m) :
     (curriedModuleAction R C D M L hmap).CoreMonoidal where
+  -- These fields are typed through the bundled functors of `curriedModuleAction`. Rewriting and
+  -- simplification do not unfold those wrappers at reducible transparency, so the following
+  -- `change`s expose the underlying action functors before applying the compatibility laws.
   εIso := ModuleFunctor.isoMk (actionUnitNatIso C M).symm ⟨fun d m => by
     rw [ModuleFunctor.tensorUnit_μₗ]
-    -- Normalize the bundled functor and the identity lineator before applying compatibility.
     change 𝟙 (d ⊙ₗ m) ≫ (λₗ[C] (d ⊙ₗ m)).inv =
       d ⊴ₗ (λₗ[C] m).inv ≫ μₗ (actionLeft M (𝟙_ C)) d m
-    exact (Category.id_comp _).trans (hunit d m)⟩
+    simpa only [Category.id_comp] using hunit d m⟩
   μIso c c' := ModuleFunctor.isoMk
     (NatIso.ofComponents (fun m => (αₗ c c' m).symm) fun {m m'} f => by
-      -- Both functors are action functors; expose their maps for action naturality.
+      -- The bundled source and target hide the action maps from the naturality simp lemmas.
       change c ⊴ₗ c' ⊴ₗ f ≫ (αₗ c c' m').inv = (αₗ c c' m).inv ≫ (c ⊗ c') ⊴ₗ f
       simp) ⟨fun d m => by
     rw [ModuleFunctor.tensorObj_μₗ]
+    -- Once the bundled tensor lineator is exposed, this is precisely the supplied compatibility.
     exact htensor c c' d m⟩
+  -- The unit and tensorator have the same components as `curriedActionMopMonoidal`, and
+  -- `F ⊗ G = G ⋙ F` gives the same tensor order in `(M ⥤ M)ᴹᵒᵖ`. Thus each remaining
+  -- coherence law is the corresponding `curriedActionMop` law evaluated at `m`.
   μIso_hom_natural_left {c c'} f c'' := by
     ext m
     exact congrArg (fun t => t.unmop.app m)

@@ -294,18 +294,21 @@ noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).Co
   curriedModuleActionCoreMonoidal R B B M (actionLeftLeftLinear M)
     (isLeftLinear_curriedAction_map R M)
     (fun c m => by
-      -- The chosen lineators are those of the bundled alpha-induction action functor.
+      -- As in `curriedModuleActionCoreMonoidal`, rewriting cannot see through the bundled
+      -- functor, so expose the chosen alpha-induction lineator before using its formula.
       change (λₗ (c ⊙ₗ m)).inv = c ⊴ₗ (λₗ m).inv ≫
         Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M (𝟙_ B)).toFunctor c m
       rw [actionLeftModuleFunctor_μₗ]
       exact braidingLineator_tensorUnit c m)
     (fun X Y c m => by
-      -- Expose the chosen braided lineators through their characteristic lemma.
+      -- The same bundled-functor boundary requires exposing both chosen braided lineators.
       change (Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M X).toFunctor c (Y ⊙ₗ m) ≫
           X ⊴ₗ Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M Y).toFunctor c m) ≫
           (αₗ X Y (c ⊙ₗ m)).inv = c ⊴ₗ (αₗ X Y m).inv ≫
             Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M (X ⊗ Y)).toFunctor c m
       simp only [actionLeftModuleFunctor_μₗ]
+      -- The field keeps the first two arrows left-associated; `rw` cannot change that shape
+      -- across its dependent endpoints, so compose the explicit associativity equality.
       exact (Category.assoc _ _ _).trans (braidingLineator_tensor X Y c m))
 
 noncomputable instance instMonoidalAlphaInductionPlus : (alphaInductionPlus R B M).Monoidal :=

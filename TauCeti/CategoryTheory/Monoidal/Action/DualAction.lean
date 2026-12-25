@@ -56,8 +56,12 @@ instance evaluationAction : MonoidalLeftAction (ModuleFunctor R C M M) M where
   actionHomRight F _ _ f := F.toFunctor.map f
   actionAssocIso _ _ _ := Iso.refl _
   actionUnitIso _ := Iso.refl _
-  whiskerLeft_actionHomLeft _ _ _ _ _ := by erw [Category.id_comp, Category.comp_id]; rfl
-  whiskerRight_actionHomLeft _ _ _ := by erw [Category.id_comp, Category.comp_id]; rfl
+  whiskerLeft_actionHomLeft F {G G'} τ m := by
+    change (F ◁ τ).val.app m = 𝟙 _ ≫ F.toFunctor.map (τ.val.app m) ≫ 𝟙 _
+    simp only [whiskerLeft_val, Functor.whiskerRight_app, Category.id_comp, Category.comp_id]
+  whiskerRight_actionHomLeft {F G} H τ m := by
+    change (τ ▷ H).val.app m = 𝟙 _ ≫ τ.val.app (H.toFunctor.obj m) ≫ 𝟙 _
+    simp only [whiskerRight_val, Functor.whiskerLeft_app, Category.id_comp, Category.comp_id]
 
 variable {R C M}
 
@@ -119,13 +123,19 @@ endofunctor `F` it is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F
   μₗ_naturality_left τ m := NatTrans.IsLeftLinear.app_comp_δₗ τ.val c m
   μₗ_naturality_right F _ _ f := δₗ_naturality_right F.toFunctor c f
   μₗ_associativity F G m := by
-    -- Evaluation has identity associators; expose them and the bundled action maps.
+    -- As in `curriedModuleActionCoreMonoidal`, reducible transparency does not expose the
+    -- evaluation action and bundled functors to rewriting, so restate their components first.
     change δₗ (F ⊗ G).toFunctor c m ≫ c ⊴ₗ 𝟙 _ =
       𝟙 _ ≫ F.toFunctor.map (δₗ G.toFunctor c m) ≫ δₗ F.toFunctor c (G.toFunctor.obj m)
     rw [ModuleFunctor.tensorObj_δₗ]
     simp
   μₗ_unitality m := by
-    exact (show 𝟙 (c ⊙ₗ m) = 𝟙 (c ⊙ₗ m) ≫ c ⊴ₗ 𝟙 m by simp)
+    -- Keep the tensor-unit oplax lineator visible after exposing evaluation's identity unitor.
+    change 𝟙 (c ⊙ₗ m) =
+      δₗ (𝟙_ (ModuleFunctor R C M M)).toFunctor c m ≫ c ⊴ₗ 𝟙 m
+    rw [ModuleFunctor.tensorUnit_δₗ]
+    change 𝟙 (c ⊙ₗ m) = 𝟙 (c ⊙ₗ m) ≫ c ⊴ₗ 𝟙 m
+    simp
 
 /-- The lineators of `actionLeftDualLaxLeftLinear` are invertible, with inverses the lax lineators
 of the module endofunctors. -/
@@ -223,18 +233,21 @@ noncomputable def toDoubleDualCoreMonoidal : (toDoubleDual R C M).CoreMonoidal :
   curriedModuleActionCoreMonoidal R C (ModuleFunctor R C M M) M
     (actionLeftDualLeftLinear R M) isLeftLinear_curriedAction_map_dual
     (fun F m => by
-      -- Identify the chosen dual lineator with the oplax lineator of the module functor.
+      -- As in `curriedModuleActionCoreMonoidal`, rewriting cannot see through the bundled
+      -- functor, so expose the chosen dual lineator before using its characteristic lemma.
       change (λₗ (F.toFunctor.obj m)).inv = F.toFunctor.map (λₗ m).inv ≫
         μₗ (actionDualModuleFunctor R M (𝟙_ C)).toFunctor F m
       rw [actionDualModuleFunctor_μₗ]
       exact δₗ_unitality_inv F.toFunctor m)
     (fun c c' F m => by
-      -- Expose the chosen dual lineators through their characteristic lemma.
+      -- The same bundled-functor boundary requires exposing both chosen dual lineators.
       change (μₗ (actionDualModuleFunctor R M c).toFunctor F (c' ⊙ₗ m) ≫
           c ⊴ₗ μₗ (actionDualModuleFunctor R M c').toFunctor F m) ≫
           (αₗ c c' (F.toFunctor.obj m)).inv = F.toFunctor.map (αₗ c c' m).inv ≫
             μₗ (actionDualModuleFunctor R M (c ⊗ c')).toFunctor F m
       simp only [actionDualModuleFunctor_μₗ]
+      -- The field keeps the first two arrows left-associated; `rw` cannot change that shape
+      -- across its dependent endpoints, so compose the explicit associativity equality.
       exact (Category.assoc _ _ _).trans (δₗ_associativity_inv F.toFunctor c c' m))
 
 noncomputable instance instMonoidalToDoubleDual : (toDoubleDual R C M).Monoidal :=
