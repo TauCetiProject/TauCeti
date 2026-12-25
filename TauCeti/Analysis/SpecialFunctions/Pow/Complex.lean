@@ -149,6 +149,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `0 ≤ x ≤ c`, `‖x ^ σ‖ ≤ c ^ σ` when `σ ≥ 0`, and `‖(1 - x) ^ μ‖ ≤ max 1 ((1 - c) ^ re μ)` when
   `c < 1`.
 * `Complex.norm_ofReal_cpow_le_exp` -- for `a > 0`, `‖a ^ w‖ ≤ exp (|log a| ‖w‖)`.
+* `Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul` -- for `t > 0`,
+  `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖`.
 * `AnalyticAt.const_cpow` -- `y ↦ w ^ f y` is analytic at `x` whenever `f` is analytic at `x` and
   either `w ≠ 0` or `f x ≠ 0`.
 * `Complex.norm_cpow_le_rpow_mul_exp_abs_arg_mul_abs_im` -- for any `w, s : ℂ`,
@@ -1066,6 +1068,14 @@ theorem norm_ofReal_cpow_le_exp {a : ℝ} (ha : 0 < a) (w : ℂ) :
   exact Real.exp_le_exp.mpr <| (le_abs_self _).trans <| by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (abs_re_le_norm w) (abs_nonneg _)
+
+/-- For `t > 0`, `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖`: a vector is bounded by `C t ^ Re ν` exactly
+when its product with `t ^ (-ν)` is bounded by `C`. -/
+theorem norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {ν : ℂ} {t : ℝ} (ht : 0 < t) (x : E) :
+    ‖x‖ = t ^ ν.re * ‖(t : ℂ) ^ (-ν) • x‖ := by
+  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, Real.rpow_neg ht.le,
+    mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
 
 /-- For a fixed complex base `w`, the exponential `y ↦ w ^ f y` is analytic at `x` whenever `f` is
 analytic at `x` and either `w ≠ 0` or `f x ≠ 0`. -/
