@@ -181,8 +181,10 @@ def covariantInitialJetEquivBall {z₀ : ℂ} {r : ℝ} {s : ℕ}
     (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
     (k : ℂ) (b : Fin s → ℍ → ℂ)
     (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r)) :
-    (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩) hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
-  ((covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩) hs hU k b hb).initialJetEquivBall hr).trans
+    (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
+  ((covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).initialJetEquivBall hr).trans
     (covariantJetEquiv k s (ofComplex z₀))
 
 /-- The ordinary solver's initial covariant jet has the changing-weight Serre iterates as
@@ -191,9 +193,11 @@ theorem covariantInitialJetEquivBall_apply {z₀ : ℂ} {r : ℝ} {s : ℕ}
     (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
     (k : ℂ) (b : Fin s → ℍ → ℂ)
     (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r))
-    (f : (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩) hs hU k b hb).solutionSpace) :
+    (f : (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
+      hs hU k b hb).solutionSpace) :
     covariantInitialJetEquivBall hr hs hU k b hb f =
-      fun j : Fin s ↦ serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex z₀) := by
+      fun j : Fin s ↦
+        serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex z₀) := by
   have hz : z₀ ∈ Metric.ball z₀ r := Metric.mem_ball_self hr
   have hf : AnalyticAt ℂ (HolomorphicFunctions.extend f.val) z₀ :=
     HolomorphicFunctions.analyticOnNhd_extend Subset.rfl f.val z₀ hz
