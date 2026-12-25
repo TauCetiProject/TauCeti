@@ -82,6 +82,9 @@ ideal to `S` are multiplied into the image of the ideal by a single element of `
 
 Localizing at a submonoid of elements which are units modulo an ideal `I` does not change the
 quotient by `I`: `R ⧸ I → M⁻¹R ⧸ I M⁻¹R` is bijective (`IsLocalization.quotientMap_bijective`).
+
+Ring homomorphisms out of a quotient of `M⁻¹R` are determined by their restriction to `R`
+(`IsLocalization.ringHom_ext_quotient`).
 -/
 
 public section
@@ -324,6 +327,13 @@ theorem ker_algebraMap_le {R : Type*} [CommSemiring R] {Q 𝔮 : Ideal R} [Q.IsP
 end IsLocalization.AtPrime
 
 namespace IsLocalization
+
+/-- Two ring homomorphisms out of a quotient of the localization `S` of `R` at `M` are equal if they
+agree on the image of `R`. -/
+theorem ringHom_ext_quotient {R S P : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (M : Submonoid R) [IsLocalization M S] [Semiring P] {I : Ideal S} {φ ψ : S ⧸ I →+* P}
+    (h : φ.comp (algebraMap R (S ⧸ I)) = ψ.comp (algebraMap R (S ⧸ I))) : φ = ψ :=
+  Ideal.Quotient.ringHom_ext <| ringHom_ext M h
 
 variable (A K : Type*) [CommSemiring A] [CommRing K] [Algebra A K] {M : Submonoid A}
   [IsLocalization M K]
