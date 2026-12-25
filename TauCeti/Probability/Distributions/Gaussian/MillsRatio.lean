@@ -66,6 +66,8 @@ has the true order `1/x²` as `x → ∞`.
   Bern, 2010, arXiv:1012.2063, inequalities (2) and (3) and identity (9).
 * A. Gasull and F. Utzet, *Approximating Mills ratio*, J. Math. Anal. Appl. 420 (2014),
   1832–1853, Corollary 2(i) and Section 5.
+* R. Latała and K. Oleszkiewicz, *Gaussian measures of dilatations of convex symmetric sets*,
+  Ann. Probab. 27 (1999), 1922–1938, Lemma 3, for monotonicity of the scaled Mills ratio.
 -/
 
 public section
@@ -308,6 +310,15 @@ theorem strictAnti_millsRatio : StrictAnti millsRatio :=
   strictAnti_of_hasDerivAt_neg hasDerivAt_millsRatio fun x ↦ by
     linarith [mul_millsRatio_lt_one x]
 
+/-- The scaled Mills ratio `x R(x)` is strictly increasing on the whole real line. -/
+theorem strictMono_mul_millsRatio : StrictMono fun x ↦ x * millsRatio x := by
+  refine strictMono_of_hasDerivAt_pos
+    (fun x ↦ (hasDerivAt_id x).mul (hasDerivAt_millsRatio x)) fun x ↦ ?_
+  have h := div_one_add_sq_lt_millsRatio x
+  rw [div_lt_iff₀ (by positivity)] at h
+  dsimp only [id]
+  nlinarith
+
 /-- The Mills ratio of the standard normal law is strictly convex on `ℝ`; its second derivative
 `(1 + x²) R(x) − x` is positive. -/
 theorem strictConvexOn_millsRatio : StrictConvexOn ℝ univ millsRatio := by
@@ -316,12 +327,7 @@ theorem strictConvexOn_millsRatio : StrictConvexOn ℝ univ millsRatio := by
   refine StrictMono.strictConvexOn_univ_of_deriv
     (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_millsRatio x).continuousAt) ?_
   rw [hderiv]
-  refine strictMono_of_hasDerivAt_pos
-    (fun x ↦ ((hasDerivAt_id x).mul (hasDerivAt_millsRatio x)).sub_const 1) fun x ↦ ?_
-  have h := div_one_add_sq_lt_millsRatio x
-  rw [div_lt_iff₀ (by positivity)] at h
-  simp only [id]
-  nlinarith
+  exact fun a b hab ↦ sub_lt_sub_right (strictMono_mul_millsRatio hab) 1
 
 /-- The hazard rate of the standard normal law has derivative `λ(x)(λ(x) − x)`. -/
 theorem hasDerivAt_gaussianHazard (x : ℝ) :
