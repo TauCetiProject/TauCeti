@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Extended
+import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Completing linear maps between algebras along an extended ideal
@@ -14,6 +16,8 @@ For an ideal `I` of `R` and an `R`-algebra `S`, the completion along `I S` carri
 structure. To complete a trace between such rings we transport Mathlib's module map
 `AdicCompletion.map` along `AdicCompletion.mapAlgebraMapLinearEquiv`. This preserves the
 projection formula even without finiteness assumptions on the algebras or the ideal.
+The induced map is linear in the original map, so a finite sum of orthogonal projections
+giving the identity still gives a decomposition after completion.
 -/
 
 public section
@@ -26,11 +30,11 @@ variable {R S T U : Type*} [CommRing R] [CommRing S] [CommRing T] [CommRing U]
 local notation:max "J" A:max => I.map (algebraMap R A)
 
 /-- The linear map on the ring completions along the extensions of `I` induced by an
-`R`-linear map between `R`-algebras. -/
-noncomputable def mapExtended (f : S →ₗ[R] T) :
-    AdicCompletion (J S) S →ₗ[R] AdicCompletion (J T) T :=
-  (mapAlgebraMapLinearEquiv I T T).toLinearMap ∘ₗ (map I f).restrictScalars R ∘ₗ
-    (mapAlgebraMapLinearEquiv I S S).symm.toLinearMap
+`R`-linear map between `R`-algebras, bundled linearly in the inducing map. -/
+noncomputable def mapExtended :
+    (S →ₗ[R] T) →ₗ[R] (AdicCompletion (J S) S →ₗ[R] AdicCompletion (J T) T) :=
+  ((mapAlgebraMapLinearEquiv I S S).arrowCongr (mapAlgebraMapLinearEquiv I T T)).toLinearMap ∘ₗ
+    LinearMap.restrictScalarsₗ R (AdicCompletion I R) _ _ R ∘ₗ map I
 
 /-- The induced map agrees with the module completion in module coordinates. -/
 theorem mapExtended_apply (f : S →ₗ[R] T) (x : AdicCompletion (J S) S) :
@@ -59,9 +63,32 @@ theorem mapExtended_id :
   exact LinearMap.ext fun x ↦ by simp [mapExtended_apply]
 
 /-- Completion along extended ideals preserves composition. -/
-theorem mapExtended_comp (f : S →ₗ[R] T) (g : T →ₗ[R] U) (x : AdicCompletion (J S) S) :
+theorem mapExtended_comp_apply (f : S →ₗ[R] T) (g : T →ₗ[R] U) (x : AdicCompletion (J S) S) :
     mapExtended I g (mapExtended I f x) = mapExtended I (g ∘ₗ f) x := by
   simp [mapExtended_apply, map_comp_apply]
+
+/-- Maps with the same image still have the same image after completion along extended ideals. -/
+theorem range_mapExtended_eq_of_range_eq {f : S →ₗ[R] U} {g : T →ₗ[R] U}
+    (h : LinearMap.range f = LinearMap.range g) :
+    LinearMap.range (mapExtended I f) = LinearMap.range (mapExtended I g) := by
+  have he : LinearMap.range (map I f) = LinearMap.range (map I g) := by
+    rw [range_map_eq_range_map_subtype, range_map_eq_range_map_subtype I g, h]
+  ext x
+  simp only [LinearMap.mem_range, mapExtended_apply, ← LinearEquiv.eq_symm_apply]
+  let y := (mapAlgebraMapLinearEquiv I U U).symm x
+  rw [← (mapAlgebraMapLinearEquiv I S S).symm.surjective.exists (p := fun z ↦ map I f z = y),
+    ← (mapAlgebraMapLinearEquiv I T T).symm.surjective.exists (p := fun z ↦ map I g z = y),
+    ← LinearMap.mem_range, ← LinearMap.mem_range, he]
+
+/-- Completing a family of pairwise orthogonal endomorphisms summing to the identity
+over a finite set gives an internal direct sum of the ranges of the completed maps. -/
+theorem isInternal_range_mapExtended_of_sum_eq {ι : Type*} [DecidableEq ι]
+    {p : ι → S →ₗ[R] S} (s : Finset ι) (ho : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
+    (hs : ∑ i ∈ s, p i = LinearMap.id) :
+    DirectSum.IsInternal fun i ↦ LinearMap.range (mapExtended I (p i)) := by
+  refine TauCeti.isInternal_range_of_sum_eq s (fun i j hij y ↦ ?_) (fun y ↦ ?_)
+  · rw [mapExtended_comp_apply, ho i j hij, _root_.map_zero, LinearMap.zero_apply]
+  · rw [← LinearMap.sum_apply, ← map_sum, hs, mapExtended_id, LinearMap.id_apply]
 
 /-- On algebra homomorphisms the completed linear map agrees with `mapₐ`. -/
 theorem mapExtended_toLinearMap (f : S →ₐ[R] T) (hf : J S ≤ (J T).comap f)

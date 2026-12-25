@@ -63,7 +63,7 @@ theorem rootTransition_rootTransition (m n : ℕ) (h : b ^ m = a) (k : c ^ n = b
 
 /-- The order-one transition fixes every element. -/
 @[simp]
-theorem rootTransition_one (x : B a) : rootTransition 1 (pow_one a) x = x := by
+theorem rootTransition_one_apply (x : B a) : rootTransition 1 (pow_one a) x = x := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [rootTransition_mk, expand_one_apply]
 
@@ -146,7 +146,7 @@ theorem transitionTrace_one [Nonempty σ] (n : ℕ) [NeZero n] (h : b ^ n = a) :
   simpa only [map_one] using transitionTrace_rootTransition n h (1 : B a)
 
 /-- The trace to the base restricts to the intermediate trace on the intermediate block. -/
-theorem transitionTrace_restrict [Nonempty σ] (m n : ℕ) [NeZero m] [NeZero n]
+theorem transitionTrace_mul_rootTransition [Nonempty σ] (m n : ℕ) [NeZero m] [NeZero n]
     (h : b ^ m = a) (k : c ^ n = b) (x : B b) :
     transitionTrace (n * m) (by rw [pow_mul, k, h] : c ^ (n * m) = a)
       (rootTransition n k x) = transitionTrace m h x := by
