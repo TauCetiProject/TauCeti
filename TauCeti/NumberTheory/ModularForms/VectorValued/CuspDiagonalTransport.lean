@@ -37,7 +37,7 @@ their agreement with the germs is local near the puncture.
   descriptions of equal monodromies and the canonical shift at a nonzero matrix entry.
 * `intertwines_iff_mul_eq`: the direct bridge from entrywise rectangular intertwiners to the
   corresponding diagonal matrix equation.
-* `transportSeries_coeff`: the Laurent coefficients of the transported germ's formal series.
+* `coeff_transportSeries`: the Laurent coefficients of the transported germ's formal series.
 * `gauge_add_intCast`: the change in the analytic gauge under an integer exponent lift.
 * `gauge_mulVec`: the pointwise formula for the gauged matrix image of the Laurent sums.
 * `gauge_mulVec_eventuallyEq_transportGerm_tsum`: for `0 < w`, the gauged matrix image agrees
@@ -107,7 +107,7 @@ theorem entry_eq_zero_of_monodromy_ne {J L : Type*} {P : Matrix L J ℂ}
   simpa [mul_comm] using hP l j
 
 /-- A nonzero intertwiner entry forces the two complex exponents to differ by an integer. -/
-theorem exists_integer_shift_of_entry_ne_zero {J L : Type*} {P : Matrix L J ℂ}
+theorem exists_eq_add_intCast_of_entry_ne_zero {J L : Type*} {P : Matrix L J ℂ}
     {r : J → ℂ} {s : L → ℂ} (hP : Intertwines P r s) {l : L} {j : J}
     (h : P l j ≠ 0) : ∃ d : ℤ, r j = s l + d := by
   have hexp : monodromy (r j) = monodromy (s l) := by
@@ -118,14 +118,14 @@ theorem exists_integer_shift_of_entry_ne_zero {J L : Type*} {P : Matrix L J ℂ}
 /-- The canonical integer shift at an entry; it is zero at a zero entry. -/
 def integerShift {J L : Type*} (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ)
     (hP : Intertwines P r s) (l : L) (j : J) : ℤ :=
-  if h : P l j = 0 then 0 else Classical.choose (exists_integer_shift_of_entry_ne_zero hP h)
+  if h : P l j = 0 then 0 else Classical.choose (exists_eq_add_intCast_of_entry_ne_zero hP h)
 
 /-- The canonical shift witnesses exponent equality at every nonzero entry. -/
 theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s : L → ℂ}
     (hP : Intertwines P r s) {l : L} {j : J} (h : P l j ≠ 0) :
     r j = s l + integerShift P r s hP l j := by
   simp only [integerShift, h, ↓reduceDIte]
-  exact Classical.choose_spec (exists_integer_shift_of_entry_ne_zero hP h)
+  exact Classical.choose_spec (exists_eq_add_intCast_of_entry_ne_zero hP h)
 
 /-- At a nonzero entry, the canonical shift is the unique integer witnessing exponent equality. -/
 theorem integerShift_eq_iff {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s : L → ℂ}
@@ -298,7 +298,7 @@ theorem gauge_mulVec_eventuallyEq_transportGerm_tsum
     meromorphicGerms.laurentSeries_coordinate_zpow]
 
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
-@[simp] theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+@[simp] theorem coeff_transportSeries {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → meromorphicGerms ℂ 0) (l : L) (n : ℤ) :
     (transportSeries P r s hP h l).coeff n =
@@ -307,14 +307,14 @@ theorem gauge_mulVec_eventuallyEq_transportGerm_tsum
   simp [transportSeries, HahnSeries.coeff_single_mul]
 
 /-- The coefficient formula may be summed only over nonzero intertwiner entries. -/
-theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+theorem coeff_transportSeries_eq_sum_filter {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → meromorphicGerms ℂ 0) (l : L) (n : ℤ) :
     (transportSeries P r s hP h l).coeff n =
       ∑ j with P l j ≠ 0,
         P l j *
         (meromorphicGerms.laurentSeries 0 (h j)).coeff (n - integerShift P r s hP l j) := by
-  rw [transportSeries_coeff]
+  rw [coeff_transportSeries]
   exact (Finset.sum_filter_of_ne fun j _ hj => left_ne_zero_of_mul hj).symm
 
 /-- The actual complex exponent attached to Laurent degree `n`. -/
