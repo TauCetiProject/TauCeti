@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # Induced maps of orbit spaces
@@ -52,7 +53,8 @@ variable {G X H Y : Type*} [Group G] [MulAction G X] [Group H] [MulAction H Y]
 /-- **A map inducing an equivalence of orbit spaces.** Let `f : X → Y` be a map such that `f x` and
 `f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and such that
 the image of `f` meets every `H`-orbit. Then `f` induces a bijection from the `G`-orbits onto the
-`H`-orbits. No map of acting groups is required. -/
+`H`-orbits. No map of acting groups is required. This is `Setoid.surjectiveKerEqEquiv` for the
+composite of `f` with the projection onto the `H`-orbits. -/
 @[to_additive AddAction.orbitRelQuotientEquivOfIff
   /-- **A map inducing an equivalence of additive orbit spaces.** Let `f : X → Y` be a map such that
 `f x` and `f x'` lie in the same `H`-orbit exactly when `x` and `x'` lie in the same `G`-orbit, and
@@ -62,14 +64,14 @@ noncomputable def MulAction.orbitRelQuotientEquivOfIff (f : X → Y)
     (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
     (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) :
     MulAction.orbitRel.Quotient G X ≃ MulAction.orbitRel.Quotient H Y :=
-  have hf' (x x' : X) : Quotient.mk (MulAction.orbitRel H Y) (f x) = Quotient.mk _ (f x') ↔
-      Quotient.mk (MulAction.orbitRel G X) x = Quotient.mk _ x' := by
-    simp only [MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, hf]
-  Equiv.ofBijective
-    (Quotient.map f fun x x' h ↦ Quotient.exact ((hf' x x').mpr (Quotient.sound h)))
-    ⟨Quotient.ind₂ fun x x' h ↦ (hf' x x').mp h, Quotient.ind fun y ↦
-      have ⟨x, hx⟩ := hs y
-      ⟨Quotient.mk _ x, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.mpr hx⟩⟩
+  Setoid.surjectiveKerEqEquiv (MulAction.orbitRel G X)
+    ⟨Quotient.mk (MulAction.orbitRel H Y) ∘ f,
+      Quotient.ind fun y ↦ (hs y).imp fun _ ↦
+        MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.mpr,
+      Setoid.ext fun x x' ↦ by
+        rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, ← Quotient.eq,
+          MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq,
+          MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, hf]⟩
 
 /-- `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `x` to the orbit of `f x`. -/
 @[to_additive (attr := simp) AddAction.orbitRelQuotientEquivOfIff_mk
@@ -79,7 +81,7 @@ theorem MulAction.orbitRelQuotientEquivOfIff_mk (f : X → Y)
     (hf : ∀ x x', (∃ h : H, h • f x = f x') ↔ ∃ g : G, g • x = x')
     (hs : ∀ y, ∃ x, ∃ h : H, h • f x = y) (x : X) :
     MulAction.orbitRelQuotientEquivOfIff f hf hs (Quotient.mk _ x) = Quotient.mk _ (f x) :=
-  (rfl)
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ x
 
 /-- The inverse of `orbitRelQuotientEquivOfIff f hf hs` sends the orbit of `f x` to the orbit of
 `x`. -/

@@ -37,12 +37,11 @@ input that identifies `Γ₁(N) \ ℍ` with the complex points of the modular cu
   congruent modulo `N` to a coprime pair (`TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff`),
   the bottom row of some `γ ∈ SL(2, ℤ)`, and rescaling the lattice by `(c τ + d)⁻¹` carries
   `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
-* **Injectivity.** A change of variables between lattice curves is a rescaling `u` of the lattices
-  (`PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`), and a rescaling `ℤ z + ℤ = u (ℤ z' + ℤ)`
-  comes from `γ ∈ SL(2, ℤ)` with `γ z = z'` and `u = c z + d`
-  (`UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`). The rescaling carries
-  `1 / N` to `u / N`, which is `1 / N` modulo `ℤ z + ℤ` exactly when `c ≡ 0` and `d ≡ 1 mod N`,
-  that is, when `γ ∈ Γ₁(N)`
+* **Injectivity.** A change of variables from `E_z` to `E_{z'}` is the rescaling by `(c z + d)⁻¹`
+  for some `γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`
+  (`UpperHalfPlane.exists_smul_eq_and_eq_mk_of_variableChange_smul_eq`). The rescaling carries
+  `(c z + d) / N` to `1 / N`. So it carries `1 / N` to `1 / N` exactly when the two agree modulo
+  `ℤ z + ℤ`, that is, when `c ≡ 0` and `d ≡ 1 mod N`, or `γ ∈ Γ₁(N)`
   (`UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`).
 
 At positive levels the bijection is natural. For `γ ∈ Γ₀(N)` with lower-right entry `d`, the point
@@ -209,27 +208,19 @@ theorem exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq [NeZero N] {z z' : 
     {C : VariableChange ℂ}
     (hC : C • z.pointedWeierstrassCurve N = z'.pointedWeierstrassCurve N) :
     ∃ γ ∈ Gamma1 N, γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
-  -- The inverse change of variables is a rescaling `u` of the lattices, with `u = c z + d`.
-  replace hC := (inv_smul_eq_iff.mpr hC.symm :
-    C⁻¹ • z'.pointedWeierstrassCurve N = z.pointedWeierstrassCurve N)
-  have hcurve : C⁻¹ • z'.periodPair.weierstrassCurve = z.periodPair.weierstrassCurve := by
+  -- On the underlying curves, `C` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ SL(2, ℤ)`.
+  obtain ⟨γ, rfl, hCγ⟩ := exists_smul_eq_and_eq_mk_of_variableChange_smul_eq (by
     simpa only [PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve] using
-      congrArg PointedWeierstrassCurve.curve hC
-  have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
-  have hCu := PeriodPair.variableChange_eq_mk_of_smul_eq hcurve
-  rw [hCu, pointedWeierstrassCurve_def, pointedWeierstrassCurve_def,
-    PeriodPair.smul_mk_weierstrassPoint hlat, PointedWeierstrassCurve.mk_inj] at hC
-  obtain ⟨γ, hγ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
-  -- `u / N = (c z + d) / N` and `1 / N` give the same point, so `c ≡ 0` and `d ≡ 1 mod N`.
+      congrArg PointedWeierstrassCurve.curve hC)
+  -- So `1 / N` and `(c z + d) / N` give the same point of `E_z`, hence `c ≡ 0` and `d ≡ 1 mod N`.
+  rw [hCγ, ← smul_mk_weierstrassPoint_denom_div, smul_left_cancel_iff, pointedWeierstrassCurve_def,
+    PointedWeierstrassCurve.mk_inj] at hC
   have h := z.periodPair.weierstrassPoint_div_eq_weierstrassPoint_div_iff (N := N)
-    (m := γ 1 0) (n := γ 1 1) (m' := 0) (n' := 1)
+    (m := 0) (n := 1) (m' := γ 1 0) (n' := γ 1 1)
   simp only [Int.cast_one, Int.cast_zero, periodPair_ω₁, periodPair_ω₂, zero_mul, mul_one,
-    zero_add, ← ModularGroup.denom_apply, hden, mul_one_div] at h hC
+    zero_add, ← ModularGroup.denom_apply] at h
   obtain ⟨h₀, h₁⟩ := h.mp hC
-  have hu : Units.mk0 _ (denom_ne_zero γ z) = C⁻¹.u := Units.ext hden
-  refine ⟨γ, mem_Gamma1_iff.mpr ⟨Gamma0_mem.mpr h₀, h₁⟩, hγ, ?_⟩
-  rw [hu, ← inv_inj, hCu]
-  simp [VariableChange.inv_def]
+  exact ⟨γ, mem_Gamma1_iff.mpr ⟨Gamma0_mem.mpr h₀.symm, h₁.symm⟩, rfl, hCγ⟩
 
 /-- **Isomorphic pairs `(E_z, P_z)` are `Γ₁(N)`-equivalent**: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
 are isomorphic by a change of variables exactly when `z' = γ z` for some `γ ∈ Γ₁(N)`. -/
