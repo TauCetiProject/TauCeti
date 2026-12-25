@@ -24,6 +24,12 @@ the oracle. Hence a map computable relative to some advice is continuous. A Type
 is computable relative to every advice: substitute for each query at `z` the query at the odd
 address `2 z + 1`, which reads the input inside the join.
 
+Each output stream `F x` of a map computable relative to `p` is Turing reducible to the join of
+`p` and `x`, and that of a Type-2 computable map to `x` alone. So a Type-2 computable map sends
+computable streams to computable streams, and a constant map is Type-2 computable exactly when its
+value is computable: the advice is needed to compute a constant map at a stream that is not
+computable.
+
 ## Main definitions
 
 * `TauCeti.TypeTwo.ComputesIn p e F`: the program `e` computes `F` from the advice `p`.
@@ -38,6 +44,10 @@ address `2 z + 1`, which reads the input inside the join.
   computable relative to every advice.
 * `TauCeti.TypeTwo.Type2ComputableIn.continuous`: a map computable relative to some advice is
   continuous.
+* `TauCeti.TypeTwo.Type2Computable.computable_apply`: a Type-2 computable map sends computable
+  streams to computable streams.
+* `TauCeti.TypeTwo.type2Computable_const_iff`: a constant map is Type-2 computable exactly when
+  its value is a computable stream.
 
 ## References
 
@@ -120,5 +130,35 @@ theorem Type2ComputableIn.continuous {p : ℕ → ℕ} {F : (ℕ → ℕ) → �
   have := hm (join p y) (PiNat.cylinder_anti _ (by omega) (join_mem_cylinder hy))
   rw [he y n] at this
   exact (Part.mem_some_iff.1 this).symm
+
+/-- Relative to the advice `p`, each output stream `F x` is Turing reducible to the join of `p`
+and the input `x`. -/
+theorem Type2ComputableIn.turingReducible_apply {p : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2ComputableIn p F) (x : ℕ → ℕ) :
+    TuringReducible (F x : ℕ →. ℕ) (join p x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := type2ComputableIn_iff.1 hF
+  exact Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (computesIn_iff.1 he x n).trans (PFun.coe_val _ n).symm⟩
+
+/-- Each output stream `F x` of a Type-2 computable map is Turing reducible to the input `x`. -/
+theorem Type2Computable.turingReducible_apply {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
+    (x : ℕ → ℕ) : TuringReducible (F x : ℕ →. ℕ) (x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := type2Computable_iff.1 hF
+  exact Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (he x n).trans (PFun.coe_val _ n).symm⟩
+
+/-- A Type-2 computable map sends computable streams to computable streams. -/
+theorem Type2Computable.computable_apply {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
+    {x : ℕ → ℕ} (hx : Computable x) : Computable (F x) :=
+  RecursiveIn.partrec_of_oracle (by simpa only [Set.mem_singleton_iff, forall_eq] using hx.partrec)
+    (hF.turingReducible_apply x)
+
+/-- A constant map at the stream `a` is Type-2 computable exactly when `a` is computable. -/
+@[simp]
+theorem type2Computable_const_iff {a : ℕ → ℕ} :
+    Type2Computable (fun _ => a) ↔ Computable a := by
+  refine ⟨fun h => h.computable_apply (x := 0) (Computable.const 0), fun ha => ?_⟩
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
+  exact type2Computable_iff.2 ⟨c, fun x n => hc _ n⟩
 
 end TauCeti.TypeTwo

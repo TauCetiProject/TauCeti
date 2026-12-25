@@ -30,6 +30,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
   action on `L`.
 * `ValuationSubring.decompositionSubgroup_apply_mem_iff`: the decomposition group preserves `A`
   and its complement in `L`.
+* `ValuationSubring.apply_mem_nonunits_iff_of_mem_decompositionSubgroup`: the decomposition group
+  preserves the nonunits of `A`.
 * `ValuationSubring.mem_decompositionSubgroup_iff`: an automorphism of `L` lies in the
   decomposition group exactly when it preserves `A` and its complement.
 * `ValuationSubring.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup`: an element of the
@@ -92,6 +94,13 @@ theorem decompositionSubgroup_apply_mem_iff (A : ValuationSubring L)
     (g : A.decompositionSubgroup K) {x : L} : (g : L ≃ₐ[K] L) x ∈ A ↔ x ∈ A := by
   rw [← AlgEquiv.smul_def, ← smul_mem_pointwise_smul_iff (g := (g : L ≃ₐ[K] L)) (x := x),
     MulAction.mem_stabilizer_iff.mp g.property]
+
+/-- Elements of the decomposition group of `A` preserve the nonunits of `A`. -/
+theorem apply_mem_nonunits_iff_of_mem_decompositionSubgroup {A : ValuationSubring L}
+    {g : L ≃ₐ[K] L} (hg : g ∈ A.decompositionSubgroup K) (x : L) :
+    g x ∈ A.nonunits ↔ x ∈ A.nonunits := by
+  have h := smul_mem_nonunits_pointwise_smul_iff (g := g) (A := A) (x := x)
+  rwa [MulAction.mem_stabilizer_iff.1 hg, AlgEquiv.smul_def] at h
 
 /-- **The decomposition group, elementwise**: an automorphism of `L` lies in the decomposition
 group of a valuation subring `A` exactly when it maps an element of `L` into `A` precisely when

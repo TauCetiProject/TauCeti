@@ -9,22 +9,83 @@ public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 
-/-!
-# The exponential parametrization of a contraction subgroup
+import TauCeti.Geometry.Lie.Subgroup.CartanChart
+import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 
-Conjugation sends each element into a neighborhood where the Cartan
-chart applies. Conjugating the resulting exponential back gives a
-global parametrization. In particular, the subgroup is connected.
+/-!
+# Exponential images of contracting subgroups
+
+Let `K` be a closed subgroup of a finite-dimensional real Lie group. Suppose that `s`
+normalizes `K` and that conjugation by `s` contracts every element of `K` to the identity.
+Then `Subgroup.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
+exponential image of its Lie algebra. Thus `K` is connected
+(`Subgroup.connectedSpace_of_le_contractingSubgroup`). For algebra units,
+`Subgroup.coe_eq_image_expUnit_of_le_contractingSubgroup` gives the same formula in the
+ambient algebra.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over
+  local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
+  In the real case the contraction argument identifies the expanding part of the stabilizer
+  with a connected subgroup. We use a local exponential chart to prove this step.
 -/
 
 public section
 
 open ContinuousMulEquiv (contractingSubgroup mem_contractingSubgroup)
-
-open Set Filter TauCeti TauCeti.ContinuousAut
-open scoped Topology
+open Set Filter TauCeti TauCeti.Lie TauCeti.ContinuousAut
+open scoped Topology ContDiff Manifold
 
 namespace Subgroup
+
+section LieGroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [IsTopologicalGroup G]
+  [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] {s : G} {K : Subgroup G}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- A closed subgroup normalized by `s` and contained in the contraction group of conjugation
+by `s` is the exponential image of its Lie algebra. -/
+theorem coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G))
+    (hn : s ∈ Subgroup.normalizer (K : Set G)) (h : K ≤ contractingSubgroup (conj s)) :
+    (K : Set G) = lieExp (I := I) '' (lieSubalgebraOfSubgroup (I := I) K : Set _) := by
+  ext g
+  constructor
+  · intro hg
+    obtain ⟨U, hU, he⟩ :=
+      exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
+        (I := I) hc
+    let a : K := ⟨g, hg⟩
+    let D := K.normalizerConj ⟨s, hn⟩
+    have ht : Tendsto (fun n ↦ (D^[n] a).val) atTop (𝓝 1) := by
+      simp only [D, coe_iterate_normalizerConj_apply]
+      exact mem_contractingSubgroup.mp (h hg)
+    obtain ⟨n, hu⟩ := (ht.eventually hU).exists
+    obtain ⟨X, hx, hX⟩ := (he _ hu).mp (D^[n] a).property
+    refine ⟨_, Ad_mem_lieSubalgebraOfSubgroup (inv_mem (pow_mem hn n)) hx, ?_⟩
+    rw [← conj_lieExp, hX]
+    simp only [D, coe_iterate_normalizerConj_apply, iterate_conj, a, inv_inv, inv_mul_cancel_left,
+      inv_mul_cancel, mul_one, mul_assoc]
+  · rintro ⟨X, hx, rfl⟩
+    exact lieExp_mem_of_mem_lieSubalgebraOfSubgroup hc hx
+
+/-- A closed subgroup normalized by `s` and contained in the contraction group of conjugation
+by `s` is connected. -/
+theorem connectedSpace_of_le_contractingSubgroup (I : ModelWithCorners ℝ E H) [LieGroup I ∞ G]
+    (hc : IsClosed (K : Set G)) (hn : s ∈ Subgroup.normalizer (K : Set G))
+    (h : K ≤ contractingSubgroup (conj s)) : ConnectedSpace K := by
+  apply isConnected_iff_connectedSpace.mp
+  rw [coe_eq_image_lieExp_of_le_contractingSubgroup (I := I) hc hn h]
+  let L := lieSubalgebraOfSubgroup (I := I) K
+  exact (L.toSubmodule.convex.isConnected ⟨0, L.zero_mem⟩).image _
+    contMDiff_lieExp.continuous.continuousOn
+
+end LieGroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -35,38 +96,22 @@ variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ
 local instance completeContractionAlgebra : CompleteSpace E :=
   FiniteDimensional.completeSpace ℝ E
 
-/-- A closed normalized subgroup of the contraction group is the exponential
-image of its entire Lie algebra. -/
-theorem subgroup_eq_exp_image (hc : IsClosed (H : Set Eˣ))
+/-- A closed subgroup of `Eˣ` normalized by `s` and contained in the contraction group of
+conjugation by `s` is the image of its linear Lie algebra under `expUnit`. -/
+theorem coe_eq_image_expUnit_of_le_contractingSubgroup (hc : IsClosed (H : Set Eˣ))
     (hn : s ∈ Subgroup.normalizer (H : Set Eˣ)) (h : H ≤ contractingSubgroup (conj s)) :
     (H : Set Eˣ) = TauCeti.expUnit '' (H.linearLieSubalgebra : Set E) := by
+  refine (coe_eq_image_lieExp_of_le_contractingSubgroup (I := 𝓘(ℝ, E)) hc hn h).trans ?_
   ext g
   constructor
-  · intro hg
-    let a : H := ⟨g, hg⟩
-    let D := H.normalizerConj ⟨s, hn⟩
-    have ht : Tendsto (fun n ↦ D^[n] a) atTop (𝓝 1) := by
-      rw [Topology.IsEmbedding.subtypeVal.tendsto_nhds_iff]
-      simp only [D, Function.comp_def, coe_iterate_normalizerConj_apply, Subgroup.coe_one]
-      exact mem_contractingSubgroup.mp (h hg)
-    obtain ⟨n, x, hx, he⟩ := (ht.eventually (H.eventually_exists_expUnit_of_isClosed hc)).exists
-    have hm := Subgroup.mem_linearLieSubalgebra_iff.mpr hx
-    refine ⟨_, conj_mem_linearLieSubalgebra_of_mem_normalizer (inv_mem (pow_mem hn n)) hm, ?_⟩
-    rw [expUnit_units_conj, he]
-    simp only [D, coe_iterate_normalizerConj_apply, iterate_conj, a, inv_inv, inv_mul_cancel_left,
-      inv_mul_cancel, mul_one, mul_assoc]
+  · rintro ⟨X, hx, rfl⟩
+    refine ⟨unitsLieAlgebraLieEquiv X, mem_linearLieSubalgebra.mpr ?_, ?_⟩
+    · rw [LieEquiv.symm_apply_apply]
+      exact hx
+    · rw [unitsLieAlgebraLieEquiv_apply, lieExp_eq_expUnit]
   · rintro ⟨x, hx, rfl⟩
-    have he := (Subgroup.mem_linearLieAlgebra_iff.mp
-      (Subgroup.mem_linearLieSubalgebra_iff.mp hx)) 1
-    rwa [one_smul] at he
-
-/-- Contraction forces connectedness of every closed normalized subgroup. -/
-theorem connected_of_contracting (hc : IsClosed (H : Set Eˣ))
-    (hn : s ∈ Subgroup.normalizer (H : Set Eˣ)) (h : H ≤ contractingSubgroup (conj s)) :
-    ConnectedSpace H := by
-  apply isConnected_iff_connectedSpace.mp
-  rw [subgroup_eq_exp_image hc hn h]
-  exact (H.linearLieSubalgebra.toSubmodule.convex.isConnected ⟨0,
-    H.linearLieSubalgebra.zero_mem⟩).image _ TauCeti.continuous_expUnit.continuousOn
+    refine ⟨_, mem_linearLieSubalgebra.mp hx, ?_⟩
+    simp only [unitsLieAlgebraLieEquiv_symm_apply, lieExp_eq_expUnit,
+      LinearEquiv.apply_symm_apply]
 
 end Subgroup
