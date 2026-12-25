@@ -62,10 +62,10 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.isUnit_continuousLinearMapOfBilin`: if there is a solution
   map on the Hilbert space `V`, then the Fréchet--Riesz operator of the form is invertible.
-* `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
-  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has
-  dense range (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is
-  complete (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
+* `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: the solution map on `V` is then the
+  Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has dense range
+  (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is complete
+  (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
 
 ## References
 
@@ -270,16 +270,12 @@ theorem IsSolutionMap.eq_formSolutionMap {P : CompactFormPair ℝ V H} {S₀ : H
   ContinuousLinearMap.ext fun f ↦ InnerProductSpace.eq_formSolutionMap P.form hB P.inclusion
     fun _ ↦ h₀.form_apply f Submodule.mem_top
 
-/-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
-coercive, the solution map on `V` is a compact operator `H → V`: it factors as `B♯⁻¹ ∘ j†` with
-`j† : H → V` compact. -/
+/-- A solution map on the whole Hilbert space `V` is a compact operator `H → V` when `H` is
+complete: it factors as `B♯⁻¹ ∘ j†` with `j† : H → V` compact. -/
 theorem IsSolutionMap.isCompactOperator [CompleteSpace H] {P : CompactFormPair ℝ V H}
-    {S₀ : H →L[ℝ] V}
-    (h₀ : P.IsSolutionMap ⊤ S₀)
-    (hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form)) :
-    IsCompactOperator S₀ := by
-  rw [h₀.eq_formSolutionMap hB]
-  exact InnerProductSpace.isCompactOperator_formSolutionMap P.form hB P.isCompactOperator
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) : IsCompactOperator S₀ := by
+  rw [h₀.eq_formSolutionMap h₀.isUnit_continuousLinearMapOfBilin]
+  exact InnerProductSpace.isCompactOperator_formSolutionMap P.form _ P.isCompactOperator
 
 /-- A solution map on the whole Hilbert space `V` has dense range in `V`. -/
 theorem IsSolutionMap.denseRange {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
