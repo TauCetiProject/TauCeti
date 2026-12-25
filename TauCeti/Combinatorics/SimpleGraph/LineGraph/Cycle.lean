@@ -35,10 +35,7 @@ noncomputable def cycleGraphIsoLineGraph (n : ℕ) :
     rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with ⟨hij, _⟩ | ⟨hij, hji⟩
     · exact hij
     · -- Reversing the endpoints would make two successor steps return to the start.
-      have htwo : i + (1 + 1) = i := by rw [← add_assoc, hji, ← hij]
-      have hzero : (1 + 1 : Fin (n + 3)) = 0 := add_left_cancel (htwo.trans (add_zero i).symm)
-      have hval := congrArg Fin.val hzero
-      simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 2 < n + 3)] at hval
+      exact (add_one_add_one_ne_self (by omega) i (by rw [hji, ← hij])).elim
   have hsurj : Function.Surjective edge := by
     rintro ⟨⟨i, j⟩, hij⟩
     have hadj : (cycleGraph (n + 3)).Adj i j := hij
