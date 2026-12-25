@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Moments and moment-generating functions of sums under a product measure
@@ -51,6 +52,8 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   form, for the average of independent copies of a square-integrable statistic;
 * `TauCeti.measureReal_pi_deviation_le` — its specialization to a statistic with values in
   `[a, b]`, whose variance is at most `((b - a) / 2) ^ 2`.
+* `TauCeti.measure_pi_le_abs_sum_sub_integral_le` — Chebyshev's inequality for the sum of the
+  centred variables `g (u i) - ∫ g dν`, with the variance bounded by `‖g‖²` in `L²(ν)`.
 -/
 
 public section
@@ -174,6 +177,32 @@ theorem measureReal_pi_deviation_le [Nonempty ι] {f : Ω → ℝ} (hfm : AEMeas
     (ENNReal.ofReal_le_ofReal ?_)
   gcongr
   exact variance_le_sq_of_bounded hf hfm
+
+/-- **Chebyshev's inequality for an i.i.d. sum**, under the product law, with the variance bounded
+by the square of the norm of `L²(ν)`. The norm is infinite if `g` is not square integrable, and then
+the bound is trivial. -/
+theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε : 0 < ε) :
+    (Measure.pi fun _ : ι ↦ ν) {u | ε ≤ |∑ i, (g (u i) - ∫ y, g y ∂ν)|} ≤
+      Fintype.card ι * eLpNorm g 2 ν ^ 2 / ENNReal.ofReal ε ^ 2 := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [hε.not_ge]
+  by_cases hg : MemLp g 2 ν
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt_top_iff] at hg
+    simp [hg, ENNReal.top_div]
+  have hvar : ENNReal.ofReal Var[g; ν] ≤ eLpNorm g 2 ν ^ 2 := by
+    refine (ENNReal.ofReal_le_ofReal
+      (variance_le_expectation_sq hg.aestronglyMeasurable)).trans_eq ?_
+    simp only [Pi.pow_apply]
+    rw [ofReal_integral_eq_lintegral_ofReal hg.integrable_sq (.of_forall fun _ ↦ sq_nonneg _),
+      eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable]
+    simp only [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  have h := meas_ge_le_sum_variance_div_sq_pi (μ := fun _ : ι ↦ ν) (fun _ ↦ hg) hε
+  rw [Finset.sum_const (Var[g; ν]), Finset.card_univ, nsmul_eq_mul,
+    ENNReal.ofReal_div_of_pos (pow_pos hε 2), ENNReal.ofReal_mul (Nat.cast_nonneg _),
+    ENNReal.ofReal_natCast, ENNReal.ofReal_pow hε.le] at h
+  simp only [← Finset.sum_sub_distrib] at h
+  exact h.trans (by gcongr)
 
 end WeakLaw
 

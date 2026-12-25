@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Independence.IdenticallyDistributed
+import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Moments.Sample.Chebyshev
 
@@ -81,10 +82,10 @@ abbrev training : Type :=
 /-- For independent observations, the training sample of fold `k` is independent of the
 observations in fold `k`. -/
 theorem indepFun_training {Ω O : Type*} [MeasurableSpace Ω] [MeasurableSpace O]
-    {μ : Measure Ω} {X : Fin n → Ω → O} (hX : iIndepFun X μ) (hm : ∀ i, Measurable (X i)) :
+    {μ : Measure Ω} {X : Fin n → Ω → O} (hX : iIndepFun X μ) (hm : ∀ i, AEMeasurable (X i) μ) :
     IndepFun (fun ω (j : s.training k) ↦ X j.val ω)
       (fun ω (j : {i : Fin n // s.fold i = k}) ↦ X j.val ω) μ :=
-  hX.indepFun_set {i | s.fold i ≠ k} {i | s.fold i = k}
+  hX.indepFun_set₀ (I := {i | s.fold i ≠ k}) (J := {i | s.fold i = k})
     (Set.disjoint_left.2 fun _ hi hi' ↦ hi hi') hm
 
 end SampleSplit
@@ -99,7 +100,7 @@ theorem indepFun_restrict_training {O : Type*} [MeasurableSpace O] (P : Measure 
         (Measure.pi fun _ : Fin n ↦ P) :=
   ⟨.of_eval fun j ↦ measurable_pi_apply j.val,
     s.indepFun_training k P.isIndependentIdenticallyDistributed_eval_pi.iIndepFun
-      measurable_pi_apply⟩
+      fun i ↦ (measurable_pi_apply i).aemeasurable⟩
 
 /-! ### Cross-fitted averages -/
 
@@ -166,18 +167,23 @@ private theorem tendstoInMeasure_fold_sum (hiid : IsIndependentIdenticallyDistri
     have h := (hn'.precomp (g := fun i : {i : Fin n // (s n).fold i = k} ↦ i.val)
       Subtype.val_injective).measure_le_abs_sum_sub_integral_le
         (.of_eval fun j ↦ hiid.measurable _)
-        ((s n).indepFun_training k hn'.iIndepFun hn'.measurable) (hG n) (mul_pos hε hs) η
+        ((s n).indepFun_training k hn'.iIndepFun fun i ↦ (hn'.measurable i).aemeasurable) (hG n)
+        (mul_pos hε hs) η
     refine (measure_mono fun ω hω ↦ ?_).trans (h.trans (add_le_add_right ?_ _))
     · rwa [Set.mem_ofPred_eq, sub_zero, norm_mul, norm_inv, Real.norm_of_nonneg hs.le,
         inv_mul_eq_div, le_div_iff₀ hs] at hω
     · -- the fold has at most `n` members
-      refine ENNReal.div_le_of_le_mul ?_
-      rw [ENNReal.ofReal_mul hε.le, mul_pow, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
-        Real.sq_sqrt (Nat.cast_nonneg n), ENNReal.ofReal_natCast, ← mul_assoc,
-        ENNReal.div_mul_cancel (pow_ne_zero 2 (ENNReal.ofReal_pos.2 hε).ne')
-          (ENNReal.pow_ne_top ENNReal.ofReal_ne_top), mul_comm]
-      gcongr
-      simpa using Fintype.card_subtype_le fun i ↦ (s n).fold i = k
+      have hsq : ENNReal.ofReal (ε * √n) ^ 2 = n * ENNReal.ofReal ε ^ 2 := by
+        rw [ENNReal.ofReal_mul' (Real.sqrt_nonneg _), mul_pow, ← ENNReal.ofReal_pow
+          (Real.sqrt_nonneg _), Real.sq_sqrt (Nat.cast_nonneg n), ENNReal.ofReal_natCast, mul_comm]
+      have hcard : (Fintype.card {i : Fin n // (s n).fold i = k} : ℝ≥0∞) ≤ n := by
+        exact_mod_cast (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin n)
+      rw [hsq]
+      calc (Fintype.card {i : Fin n // (s n).fold i = k} : ℝ≥0∞) * (η : ℝ≥0∞) ^ 2 /
+            (n * ENNReal.ofReal ε ^ 2)
+          ≤ n * (η : ℝ≥0∞) ^ 2 / (n * ENNReal.ofReal ε ^ 2) := by gcongr
+        _ = (η : ℝ≥0∞) ^ 2 / ENNReal.ofReal ε ^ 2 :=
+          ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hn.ne') (ENNReal.natCast_ne_top n)
   refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
   -- choose the level `η` so that the second term is at most `δ / 2`
   obtain ⟨η, hη, hηδ⟩ : ∃ η : ℝ≥0, 0 < η ∧ (η : ℝ≥0∞) ^ 2 / ENNReal.ofReal ε ^ 2 ≤ δ / 2 := by

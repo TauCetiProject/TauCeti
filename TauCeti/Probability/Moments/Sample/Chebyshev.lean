@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Moments.Pi
 
 /-!
@@ -22,11 +22,10 @@ this sum is large by the probability that `‖G Z‖` exceeds a level `η` and a
 `Z` with `‖G Z‖ ≤ η`. This is how a function that was fitted to one part of the data is averaged
 over the rest.
 
+For a fixed function this is `TauCeti.measure_pi_le_abs_sum_sub_integral_le`.
+
 ## Main results
 
-* `TauCeti.measure_pi_le_abs_sum_sub_integral_le`: Chebyshev's inequality for the sum of the
-  centred variables `g (u i) - ∫ g dP` under the product law, with the bound
-  `card ι * ‖g‖² / ε²`.
 * `TauCeti.IsIndependentIdenticallyDistributed.measure_le_abs_sum_sub_integral_le`: Chebyshev's
   inequality for a sample and an independent statistic.
 
@@ -44,33 +43,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {Ω E 𝒵 ι : Type*} [MeasurableSpace E] {P : Measure E} [Fintype ι]
-
-/-- **Chebyshev's inequality for an i.i.d. sum**, under the product law, with the variance bounded
-by the square of the norm of `L²(P)`. The norm is infinite if `g` is not square integrable, and then
-the bound is trivial. -/
-theorem measure_pi_le_abs_sum_sub_integral_le [IsProbabilityMeasure P] (g : E → ℝ) {ε : ℝ}
-    (hε : 0 < ε) :
-    (Measure.pi fun _ : ι ↦ P) {u | ε ≤ |∑ i, (g (u i) - ∫ y, g y ∂P)|} ≤
-      Fintype.card ι * eLpNorm g 2 P ^ 2 / ENNReal.ofReal ε ^ 2 := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [hε.not_ge]
-  by_cases hg : MemLp g 2 P
-  swap
-  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt_top_iff] at hg
-    simp [hg, ENNReal.top_div]
-  have hvar : ENNReal.ofReal Var[g; P] ≤ eLpNorm g 2 P ^ 2 := by
-    refine (ENNReal.ofReal_le_ofReal
-      (variance_le_expectation_sq hg.aestronglyMeasurable)).trans_eq ?_
-    simp only [Pi.pow_apply]
-    rw [ofReal_integral_eq_lintegral_ofReal hg.integrable_sq (.of_forall fun _ ↦ sq_nonneg _),
-      eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable]
-    simp only [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-  have h := meas_ge_le_sum_variance_div_sq_pi (μ := fun _ : ι ↦ P) (fun _ ↦ hg) hε
-  rw [Finset.sum_const (Var[g; P]), Finset.card_univ, nsmul_eq_mul,
-    ENNReal.ofReal_div_of_pos (pow_pos hε 2), ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast, ENNReal.ofReal_pow hε.le] at h
-  simp only [← Finset.sum_sub_distrib] at h
-  exact h.trans (by gcongr)
 
 /-- **Chebyshev's inequality for a sample and an independent statistic.** Let `U` be a finite i.i.d.
 sample with law `P` and let `Z` be independent of it. For a jointly measurable `G` and every level
@@ -91,11 +63,10 @@ theorem IsIndependentIdenticallyDistributed.measure_le_abs_sum_sub_integral_le
   have := hU.isProbabilityMeasure i₀
   have hGz (z : 𝒵) : Measurable (G z) := hG.comp measurable_prodMk_left
   have hnorm : Measurable fun z ↦ eLpNorm (G z) 2 P := by
-    have h : Measurable fun z ↦ ∫⁻ y, ‖G z y‖ₑ ^ 2 ∂P :=
-      Measurable.lintegral_prod_right' (hG.eNorm.pow_const 2)
-    convert h.pow_const ((2 : ℕ) : ℝ)⁻¹ using 2 with z
-    rw [← eLpNorm_two_sq_eq_lintegral (hGz z).aestronglyMeasurable,
-      ENNReal.pow_rpow_inv_natCast two_ne_zero]
+    have h (z : 𝒵) : eLpNorm (fun y ↦ ‖G z y‖ₑ) 2 P = eLpNorm (G z) 2 P :=
+      eLpNorm_eNorm _ (hGz z).aestronglyMeasurable
+    simpa only [Function.uncurry_apply_pair, h] using
+      hG.eNorm.eLpNorm_prod_right (p := 2) (ν := P)
   have hint : Measurable fun z ↦ ∫ y, G z y ∂P :=
     (StronglyMeasurable.integral_prod_right hG.stronglyMeasurable).measurable
   -- the part of the event where the norm is at most `η`, as an event for the pair `(Z, U)`
