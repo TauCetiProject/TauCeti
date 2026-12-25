@@ -120,13 +120,13 @@ theorem waveletAtom_waveletAtom_zero (i k n : ℤ) (f : L2R) :
 
 /-- The inverse of the dilation by `2^{-j}` is the dilation by `2^j`. -/
 @[simp]
-theorem waveletAtom_symm (j : ℤ) : (waveletAtom j 0).symm = waveletAtom (-j) 0 :=
+theorem waveletAtom_zero_right_symm (j : ℤ) : (waveletAtom j 0).symm = waveletAtom (-j) 0 :=
   LinearIsometryEquiv.ext fun f ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
     simp
 
 /-- The inverse of the translation by `k` is the translation by `-k`. -/
 @[simp]
-theorem waveletAtom_zero_symm (k : ℤ) : (waveletAtom 0 k).symm = waveletAtom 0 (-k) :=
+theorem waveletAtom_zero_left_symm (k : ℤ) : (waveletAtom 0 k).symm = waveletAtom 0 (-k) :=
   LinearIsometryEquiv.ext fun f ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
     simp
 
