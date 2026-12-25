@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Henselian.Idempotent
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.IntegralClosure.Algebra.Ideal
 import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 import TauCeti.RingTheory.AdjoinRoot.Idempotent
@@ -56,6 +57,8 @@ pairs by their finite algebras, and by their integral algebras.
   model of the integral closure of a henselian local ring in a domain is a henselian local ring.
 * `TauCeti.HenselianLocalRing.of_isIntegral`: an integral (in particular finite) local algebra over
   a henselian local ring is henselian.
+* `TauCeti.HenselianLocalRing.of_isIntegrallyClosedIn`: a ring mapping locally into a henselian
+  local ring, and integrally closed in it, is a henselian local ring.
 * `TauCeti.henselianRing_iff_forall_bijOn_isIdempotentElem` and
   `TauCeti.henselianRing_iff_forall_bijOn_isIdempotentElem_of_isIntegral`: `(R, I)` is Henselian
   if and only if reduction modulo `IS` is a bijection on idempotents for every finite, or every
@@ -264,6 +267,30 @@ instance integralClosure.henselianLocalRing (R S : Type*) [CommRing R] [IsLocalR
     [HenselianRing R (IsLocalRing.maximalIdeal R)] [CommRing S] [IsDomain S] [Algebra R S] :
     HenselianLocalRing (integralClosure R S) :=
   IsIntegralClosure.henselianLocalRing R S _
+
+/-- **Henselianity descends to integrally closed subrings.** Let `R → S` be a local homomorphism
+into a henselian local ring `S` that makes `R` integrally closed in `S`. Then `R` is a henselian
+local ring: a simple root of a monic polynomial over `R` lifts to a root in `S`, which is integral
+over `R`, hence comes from `R`. -/
+theorem HenselianLocalRing.of_isIntegrallyClosedIn (R S : Type*) [CommRing R] [CommRing S]
+    [HenselianLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [IsIntegrallyClosedIn R S] :
+    HenselianLocalRing R := by
+  have := (algebraMap R S).domain_isLocalRing
+  refine ⟨fun f hf a₀ h₁ h₂ ↦ ?_⟩
+  obtain ⟨b, hb, hba⟩ := HenselianLocalRing.is_henselian (f.map (algebraMap R S)) (hf.map _)
+    (algebraMap R S a₀) (by
+      rw [eval_map_apply]
+      exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
+        (IsLocalRing.mem_maximalIdeal _).mp h₁ (isUnit_of_map_unit _ _ hu))
+    (by rw [derivative_map, eval_map_apply]; exact h₂.map _)
+  obtain ⟨a, rfl⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral
+    ⟨f, hf, by rwa [IsRoot, eval_map] at hb⟩
+  refine ⟨a, (IsIntegralClosure.algebraMap_injective R R S).eq_iff.mp ?_, ?_⟩
+  · rw [← eval_map_apply, map_zero]
+    exact hb
+  · rw [← map_sub] at hba
+    exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
+      (IsLocalRing.mem_maximalIdeal _).mp hba (hu.map _)
 
 /-- **Henselian pairs and idempotents of finite algebras.** A pair `(R, I)` is Henselian if and
 only if, for every finite `R`-algebra `S` in the universe of `R`, the quotient map `S → S ⧸ IS`

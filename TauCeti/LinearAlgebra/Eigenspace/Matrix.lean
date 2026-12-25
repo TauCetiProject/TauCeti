@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
@@ -74,6 +75,8 @@ the inverse of an invertible matrix.
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
+* `Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one`: a simple root of the characteristic
+  polynomial has a left eigenvector that is an eigenvector of every matrix in the commutant.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
   `A *ᵥ x = μ • x` and `w ᵥ* A = μ • w` with `x` and `w` nonzero, then `w ⬝ᵥ x ≠ 0`.
 * `Matrix.eventually_isUnit_det_smul_one_sub`: the pencil `s • 1 - A` is invertible outside
@@ -118,6 +121,13 @@ the inverse of an invertible matrix.
 
 * `Module.Basis.eigenspaceEquivKer`: the coordinates of a basis `b` identify the eigenspace of an
   endomorphism `f` at `μ` with the kernel of `[f]_b - μ • 1`.
+
+## Provenance
+
+`Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one` is adapted from
+`New.Space.row_mul_eq_smul_of_commute` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -196,6 +206,30 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
   rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hv
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
+
+/-- If `r` is a simple root of the characteristic polynomial of `A`, then `r` has a left
+eigenvector `v`, and every matrix that commutes with `A` multiplies `v` by a scalar. -/
+theorem exists_vecMul_eq_smul_of_rootMultiplicity_eq_one {F ι : Type*} [Field F] [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι F} {r : F} (hr : A.charpoly.rootMultiplicity r = 1) :
+    ∃ v : ι → F, v ≠ 0 ∧ v ᵥ* A = r • v ∧ ∀ t, Commute t A → ∃ a : F, v ᵥ* t = a • v := by
+  let f : Module.End F (ι → F) := Aᵀ.mulVecLin
+  have hf (v : ι → F) : f v = v ᵥ* A := by simp [f]
+  have hf_char : f.charpoly = A.charpoly := by rw [charpoly_mulVecLin, charpoly_transpose]
+  have hev : f.HasEigenvalue r := (Module.End.hasEigenvalue_iff_isRoot_charpoly f r).2
+    (hf_char ▸ (Polynomial.rootMultiplicity_pos'.1 (hr ▸ one_pos)).2)
+  -- the eigenspace is a line, as `r` is a simple root
+  have h_rank : Module.finrank F (f.eigenspace r) = 1 := by
+    refine le_antisymm ((LinearMap.finrank_eigenspace_le f r).trans ?_)
+      (Submodule.one_le_finrank_iff.2 hev)
+    rw [hf_char, hr]
+  obtain ⟨v, hv⟩ := hev.exists_hasEigenvector
+  have hvA : v ᵥ* A = r • v := by rw [← hf, hv.apply_eq_smul]
+  refine ⟨v, hv.2, hvA, fun t ht ↦ ?_⟩
+  have h_mem : v ᵥ* t ∈ f.eigenspace r := by
+    rw [Module.End.mem_eigenspace_iff, hf, vecMul_vecMul, ht.eq, ← vecMul_vecMul, hvA, smul_vecMul]
+  obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one h_rank (x := ⟨v, hv.1⟩)
+    (fun h ↦ hv.2 (congrArg Subtype.val h)) ⟨_, h_mem⟩
+  exact ⟨a, (congrArg Subtype.val ha).symm⟩
 
 section IsDomain
 

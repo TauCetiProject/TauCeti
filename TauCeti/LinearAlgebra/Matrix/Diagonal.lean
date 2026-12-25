@@ -71,6 +71,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `Matrix.sum_inv_diagonal_mul_transpose_mul`: over a field, row `i` of `D⁻¹ Qᵀ D` for
+  `D = diagonal p` sums to `(p ᵥ* Q) i / p i` if `p i = 0` or all entries of `p` are nonzero.
 * `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
@@ -383,6 +385,19 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
 theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
   rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
+
+/-- For `D = diagonal p` with all diagonal entries nonzero, row `i` of `D⁻¹ Qᵀ D` sums to
+`(p ᵥ* Q) i / p i`. If `p i = 0`, both sides vanish regardless of the other entries. -/
+theorem sum_inv_diagonal_mul_transpose_mul {S R : Type*} [Fintype S] [DecidableEq S] [Field R]
+    (Q : Matrix S S R) {p : S → R} (i : S) (hp : p i ≠ 0 → ∀ j, p j ≠ 0) :
+    ∑ j, ((diagonal p)⁻¹ * Qᵀ * diagonal p) i j = (p ᵥ* Q) i / p i := by
+  by_cases hi : p i = 0
+  · have h : ¬ IsUnit (diagonal p).det := fun hu ↦
+      (isUnit_det_diagonal_iff.mp hu i).ne_zero hi
+    simp [nonsing_inv_apply_not_isUnit _ h, hi]
+  rw [inv_diagonal_of_ne_zero (hp hi), Matrix.mul_assoc]
+  simp only [diagonal_mul, mul_diagonal, transpose_apply, Pi.inv_apply, ← Finset.mul_sum,
+    vecMul_apply_eq_sum, div_eq_inv_mul, mul_comm (Q _ _)]
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
 scaled by the entries of `d`. The matrix `U` may be rectangular and singular.
