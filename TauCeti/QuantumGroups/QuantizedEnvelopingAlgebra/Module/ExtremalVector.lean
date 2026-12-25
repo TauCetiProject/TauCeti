@@ -24,9 +24,9 @@ extremal vector of weight `wλ` in Lusztig's normalization.
 
 Kashiwara's **extremal vector** `u_(wλ)`, with `u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)` for `sᵢ w > w`, is
 the value of the same product with `fᵢ = Fᵢ Kᵢ` in place of `Fᵢ`. It is `q^(∑ₖ d_(i_k) a_k)` times
-the vector in Lusztig's normalization. The monomial in the `Fᵢ` lies in the negative half, the one
-in the `fᵢ` in general does not. The results below that do not mention `fᵢ` are for the monomial in
-the `Fᵢ`.
+the vector in Lusztig's normalization. The monomial in the `Fᵢ` lies in the negative half
+(`extremalMonomial_mem_range_negativeHalf`), the one in the `fᵢ` in general does not. The results
+below that do not mention `fᵢ` are for the monomial in the `Fᵢ`.
 
 Suppose that all weights of `M` lie in `λ - Q⁺`. Then `Eᵢ` kills `M_(wλ)` if `sᵢ w > w`, and `Fᵢ`
 kills it if `sᵢ w < w`: otherwise `λ + w⁻¹ αᵢ` in the first case, or `λ - w⁻¹ αᵢ` in the second,
@@ -42,6 +42,8 @@ would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the W
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: if all `qᵢ`
   are generic, the weights of an integrable module are stable under the Weyl group.
+* `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial_mem_range_negativeHalf`: the product
+  `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)` lies in the negative half.
 * `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial_smul_ne_zero`: for `λ` dominant and all `qᵢ`
   generic, the extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if the `Eᵢ` act
   locally nilpotently on `M`.
@@ -120,6 +122,16 @@ theorem extremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
       (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
         extremalMonomial D q lam ω := by
   rw [extremalMonomial]
+
+/-- The monomial in the `Fᵢ` lies in the negative half `U⁻`. -/
+theorem extremalMonomial_mem_range_negativeHalf (lam : X) (ω : List ι) :
+    extremalMonomial D q lam ω ∈ (negativeHalf D q).range := by
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    rw [extremalMonomial_cons]
+    exact mul_mem ((negativeHalf D q).range.quantumDividedPower_mem
+      ((AlgHom.mem_range _).2 ⟨_, negativeHalf_generator _ _ i⟩) _ _) ih
 
 @[simp]
 theorem normalizedExtremalMonomial_nil (lam : X) : normalizedExtremalMonomial D q lam [] = 1 := by
