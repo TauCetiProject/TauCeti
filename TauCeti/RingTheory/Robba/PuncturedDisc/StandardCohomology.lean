@@ -51,17 +51,17 @@ element of `R` has norm less than one exactly when it is topologically nilpotent
 ## Main definitions
 
 * `TauCeti.PuncturedDiscRing.standardDifference`: the operator `φ ^ h - t ^ d`.
-* `TauCeti.PuncturedDiscRing.standardModule`: the standard module of rank `h + 1` and degree `d`, as
+* `TauCeti.PuncturedDiscRing.standardModule`: the standard module of rank `h > 0` and degree `d`, as
   an object of `TauCeti.FrobeniusModuleCat`, with the basis
   `TauCeti.PuncturedDiscRing.standardModuleBasis`.
 * `TauCeti.PuncturedDiscRing.kerStandardModuleEquiv`: its Frobenius invariants are the solutions of
-  `φ ^ (h + 1) f = t ^ d f`.
+  `φ ^ h f = t ^ d f`.
 * `TauCeti.PuncturedDiscRing.cokerStandardModuleEquiv`: its Frobenius coinvariants are the cokernel
-  of `φ ^ (h + 1) - t ^ d`.
+  of `φ ^ h - t ^ d`.
 * `TauCeti.PuncturedDiscRing.kerStandardDifferenceEquivOfPos`: the coordinates `a₀, …, a_{d-1}` on
   the solutions of `φ ^ h f = t ^ d f` for `d > 0`, `R` perfect and `p ^ (n * h) > 1`.
 * `TauCeti.PuncturedDiscRing.kerStandardModuleEquivOfPos`: the resulting coordinates on the
-  Frobenius invariants of the standard module of rank `h + 1`, if `p ^ (n * (h + 1)) > 1`.
+  Frobenius invariants of the standard module of rank `h`, under the same hypotheses.
 
 ## Main results
 
@@ -373,50 +373,70 @@ theorem standardDifference_surjective (hR : IsPowMul (‖·‖ : R → ℝ)) {d 
 
 end PositiveSurjective
 
-/-! ### The standard modules of rank `h + 1` -/
+/-! ### The standard modules of rank `h` -/
+
+section StandardModule
 
 variable (R p n h d) in
-/-- **The standard Frobenius module of rank `h + 1` and degree `d`** over the series on the
+/-- `t⁻ᵈ φ ^ h - 1` is the unit `t⁻ᵈ` times `φ ^ h - t ^ d`. -/
+private theorem smul_pow_sub_one_eq :
+    fixedMonomial R p n (-d) • coeffFrobeniusEnd R p n ^ h - 1 =
+      fixedMonomial R p n (-d) • standardDifference R p n h d := by
+  rw [standardDifference_def, smul_sub, smul_smul, fixedMonomial_mul_fixedMonomial, neg_add_cancel,
+    fixedMonomial_zero, one_smul]
+
+variable [NeZero h]
+
+variable (R p n h d) in
+/-- **The standard Frobenius module of rank `h > 0` and degree `d`** over the series on the
 punctured open unit disc: the cyclic module of the unit `t⁻ᵈ`. Its Frobenius sends each vector of
 the basis `standardModuleBasis` to the next one and the last one to `t⁻ᵈ` times the first. -/
 noncomputable abbrev standardModule : FrobeniusModuleCat (coeffFrobenius R p n) :=
-  .cyclicModule _ (isUnit_coe_fixedMonomial R p n (-d)) h
+  .cyclicModule _ (isUnit_coe_fixedMonomial R p n (-d)) (h - 1)
 
 variable (R p n h d) in
 /-- The basis of the standard module that its Frobenius permutes cyclically, up to the factor
 `t⁻ᵈ`. -/
-noncomputable abbrev standardModuleBasis :
-    Module.Basis (Fin (h + 1)) (PuncturedDiscRing R) (standardModule R p n h d).carrier :=
-  FrobeniusModuleCat.cyclicModuleBasis _ (isUnit_coe_fixedMonomial R p n (-d)) h
+noncomputable def standardModuleBasis :
+    Module.Basis (Fin h) (PuncturedDiscRing R) (standardModule R p n h d).carrier :=
+  (FrobeniusModuleCat.cyclicModuleBasis _ (isUnit_coe_fixedMonomial R p n (-d)) (h - 1)).reindex
+    (finCongr (Nat.sub_one_add_one (NeZero.ne h)))
 
+omit [NeZero h] in
+/-- The basis of the standard module of rank `h + 1` is that of the cyclic module: the difference
+`h + 1 - 1` is `h` by definition, so the two modules agree and the reindexing is trivial. -/
+private theorem standardModuleBasis_add_one :
+    standardModuleBasis R p n (h + 1) d =
+      FrobeniusModuleCat.cyclicModuleBasis _ (isUnit_coe_fixedMonomial R p n (-d)) h := by
+  rw [standardModuleBasis]
+  exact Module.Basis.reindex_refl _
+
+omit [NeZero h] in
 /-- The Frobenius of the standard module sends each basis vector before the last to the next one. -/
+@[simp]
 theorem frobenius_standardModuleBasis_castSucc (i : Fin h) :
-    (standardModule R p n h d).frobenius (standardModuleBasis R p n h d i.castSucc) =
-      standardModuleBasis R p n h d i.succ := by
-  simp
+    (standardModule R p n (h + 1) d).frobenius (standardModuleBasis R p n (h + 1) d i.castSucc) =
+      standardModuleBasis R p n (h + 1) d i.succ := by
+  rw [standardModuleBasis_add_one]
+  exact FrobeniusModuleCat.frobenius_cyclicModuleBasis_castSucc _ i
 
+omit [NeZero h] in
 /-- The Frobenius of the standard module sends the last basis vector to `t⁻ᵈ` times the first. -/
+@[simp]
 theorem frobenius_standardModuleBasis_last :
-    (standardModule R p n h d).frobenius (standardModuleBasis R p n h d (Fin.last h)) =
-      (monomial (-d) 1 : PuncturedDiscRing R) • standardModuleBasis R p n h d 0 := by
-  simp
+    (standardModule R p n (h + 1) d).frobenius (standardModuleBasis R p n (h + 1) d (Fin.last h)) =
+      (monomial (-d) 1 : PuncturedDiscRing R) • standardModuleBasis R p n (h + 1) d 0 := by
+  rw [standardModuleBasis_add_one, ← coe_fixedMonomial R p n]
+  exact FrobeniusModuleCat.frobenius_cyclicModuleBasis_last _
 
 variable (R p n h d) in
-/-- `t⁻ᵈ φ ^ (h + 1) - 1` is the unit `t⁻ᵈ` times `φ ^ (h + 1) - t ^ d`. -/
-private theorem smul_pow_sub_one_eq :
-    fixedMonomial R p n (-d) • coeffFrobeniusEnd R p n ^ (h + 1) - 1 =
-      fixedMonomial R p n (-d) • standardDifference R p n (h + 1) d := by
-  rw [standardDifference_def, smul_sub, smul_smul, fixedMonomial_mul_fixedMonomial, neg_add_cancel,
-    fixedMonomial_zero, one_smul]
-
-variable (R p n h d) in
-/-- The Frobenius invariants of the standard module of rank `h + 1` and degree `d` are the solutions
-of `φ ^ (h + 1) f = t ^ d f`, by the first coordinate. -/
+/-- The Frobenius invariants of the standard module of rank `h` and degree `d` are the solutions
+of `φ ^ h f = t ^ d f`, by the first coordinate. -/
 noncomputable def kerStandardModuleEquiv :
     LinearMap.ker (standardModule R p n h d).frobeniusSubOne ≃ₗ[fixedRing R p n]
-      LinearMap.ker (standardDifference R p n (h + 1) d) :=
-  (FrobeniusModuleCat.kerCyclicModuleEquiv _ _ h).trans <| .ofEq _ _ <| by
-    rw [smul_pow_sub_one_eq]
+      LinearMap.ker (standardDifference R p n h d) :=
+  (FrobeniusModuleCat.kerCyclicModuleEquiv _ _ (h - 1)).trans <| .ofEq _ _ <| by
+    rw [Nat.sub_one_add_one (NeZero.ne h), smul_pow_sub_one_eq]
     ext f
     simp [(isUnit_fixedMonomial R p n (-d)).smul_eq_zero]
 
@@ -425,31 +445,32 @@ theorem coe_kerStandardModuleEquiv_apply
     (x : LinearMap.ker (standardModule R p n h d).frobeniusSubOne) :
     (kerStandardModuleEquiv R p n h d x : PuncturedDiscRing R) =
       (standardModuleBasis R p n h d).repr x.val 0 := by
-  simp [kerStandardModuleEquiv]
+  simp [kerStandardModuleEquiv, standardModuleBasis]
 
+/-- The coordinate of index `i` of the invariant vector attached to `f` is `φ ^ i f`. -/
 @[simp]
 theorem repr_kerStandardModuleEquiv_symm_apply
-    (f : LinearMap.ker (standardDifference R p n (h + 1) d)) (i : Fin (h + 1)) :
+    (f : LinearMap.ker (standardDifference R p n h d)) (i : Fin h) :
     (standardModuleBasis R p n h d).repr ((kerStandardModuleEquiv R p n h d).symm f).val i =
       coeffFrobenius R p (n * i) f := by
-  simp [kerStandardModuleEquiv]
+  simp [kerStandardModuleEquiv, standardModuleBasis]
 
 section Positive
 
 variable [PerfectRing R p] {d : ℕ} [NeZero d] (hR : IsPowMul (‖·‖ : R → ℝ))
-  (hq : 1 < p ^ (n * (h + 1)))
+  (hq : 1 < p ^ (n * h))
 
 variable (R p n h d) in
 /-- **Frobenius invariants of the standard modules of positive degree.** For `d > 0` and
-`p ^ (n * (h + 1)) > 1`, over a perfect ring with a power-multiplicative norm, a Frobenius invariant
-vector of the standard module of rank `h + 1` and degree `d` is determined by the coefficients of
+`p ^ (n * h) > 1`, over a perfect ring with a power-multiplicative norm, a Frobenius invariant
+vector of the standard module of rank `h` and degree `d` is determined by the coefficients of
 `1, t, …, t ^ (d - 1)` in its first coordinate, and these are arbitrary elements of the open unit
 ball. -/
 noncomputable def kerStandardModuleEquivOfPos :
     LinearMap.ker (standardModule R p n h d).frobeniusSubOne ≃+
       (Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) :=
   (kerStandardModuleEquiv R p n h d).toAddEquiv.trans
-    (kerStandardDifferenceEquivOfPos R p n (h + 1) d hR hq)
+    (kerStandardDifferenceEquivOfPos R p n h d hR hq)
 
 @[simp]
 theorem coe_kerStandardModuleEquivOfPos_apply
@@ -462,7 +483,7 @@ theorem coe_kerStandardModuleEquivOfPos_apply
 `a j ^ p ^ (n * i)` in degrees `0, …, d - 1`. -/
 @[simp]
 theorem repr_kerStandardModuleEquivOfPos_symm_apply
-    (a : Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) (i : Fin (h + 1)) (j : Fin d) :
+    (a : Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) (i : Fin h) (j : Fin d) :
     ((standardModuleBasis R p n h d).repr
         ((kerStandardModuleEquivOfPos R p n h d hR hq).symm a).val i : ℤ → R) (j : ℕ) =
       (a j : R) ^ p ^ (n * i) := by
@@ -471,29 +492,35 @@ theorem repr_kerStandardModuleEquivOfPos_symm_apply
 end Positive
 
 variable (R p n h d) in
-/-- The Frobenius coinvariants of the standard module of rank `h + 1` and degree `d` are the
-cokernel of `φ ^ (h + 1) - t ^ d`: the class of the vector with coordinates `y` corresponds to the
-class of `∑ i, t⁻ᵈ φ ^ (h + 1 - i) y_i`, and the class of `m` times the first basis vector to the
-class of `m`. -/
+/-- The Frobenius coinvariants of the standard module of rank `h` and degree `d` are the cokernel
+of `φ ^ h - t ^ d`: the class of the vector with coordinates `y` corresponds to the class of
+`∑ i, t⁻ᵈ φ ^ (h - i) y_i`, and the class of `m` times the first basis vector to the class of
+`m`. -/
 noncomputable def cokerStandardModuleEquiv :
     ((standardModule R p n h d).carrier ⧸
         LinearMap.range (standardModule R p n h d).frobeniusSubOne) ≃ₗ[fixedRing R p n]
-      PuncturedDiscRing R ⧸ LinearMap.range (standardDifference R p n (h + 1) d) :=
-  (FrobeniusModuleCat.cokerCyclicModuleEquiv _ _ h).trans <| Submodule.quotEquivOfEq _ _ <| by
-    rw [smul_pow_sub_one_eq, LinearMap.range_smul_of_isUnit _ (isUnit_fixedMonomial R p n (-d))]
+      PuncturedDiscRing R ⧸ LinearMap.range (standardDifference R p n h d) :=
+  (FrobeniusModuleCat.cokerCyclicModuleEquiv _ _ (h - 1)).trans <|
+    Submodule.quotEquivOfEq _ _ <| by
+      rw [Nat.sub_one_add_one (NeZero.ne h), smul_pow_sub_one_eq,
+        LinearMap.range_smul_of_isUnit _ (isUnit_fixedMonomial R p n (-d))]
 
 @[simp]
 theorem cokerStandardModuleEquiv_mk (y : (standardModule R p n h d).carrier) :
     cokerStandardModuleEquiv R p n h d (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk (∑ i : Fin (h + 1), fixedMonomial R p n (-d) •
-        coeffFrobenius R p (n * (h + 1 - i)) ((standardModuleBasis R p n h d).repr y i)) := by
-  simp [cokerStandardModuleEquiv]
+      Submodule.Quotient.mk (∑ i : Fin h, fixedMonomial R p n (-d) •
+        coeffFrobenius R p (n * (h - i)) ((standardModuleBasis R p n h d).repr y i)) := by
+  rw [← (finCongr (Nat.sub_one_add_one (NeZero.ne h))).sum_comp]
+  simp [cokerStandardModuleEquiv, standardModuleBasis, Nat.sub_one_add_one (NeZero.ne h)]
 
 @[simp]
 theorem cokerStandardModuleEquiv_symm_mk (m : PuncturedDiscRing R) :
     (cokerStandardModuleEquiv R p n h d).symm (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk (m • standardModuleBasis R p n h d 0) := by
-  rw [LinearEquiv.symm_apply_eq, ← FrobeniusModuleCat.cokerCyclicModuleEquiv_symm_mk,
+  have h₀ : standardModuleBasis R p n h d 0 =
+      FrobeniusModuleCat.cyclicModuleBasis _ (isUnit_coe_fixedMonomial R p n (-d)) (h - 1) 0 := by
+    simp [standardModuleBasis]
+  rw [LinearEquiv.symm_apply_eq, h₀, ← FrobeniusModuleCat.cokerCyclicModuleEquiv_symm_mk,
     cokerStandardModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     Submodule.quotEquivOfEq_mk]
 
@@ -506,13 +533,15 @@ theorem ker_frobeniusSubOne_standardModule_eq_bot_of_neg (hd : d < 0) :
   exact ker_standardDifference_eq_bot_of_neg hd
 
 /-- **The standard modules of positive degree have no Frobenius coinvariants**: `F - 1` is
-surjective for the Frobenius `F` of the standard module of rank `h + 1` and degree `d > 0`. -/
+surjective for the Frobenius `F` of the standard module of rank `h` and degree `d > 0`. -/
 theorem frobeniusSubOne_standardModule_surjective [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
     (hd : 0 < d) : Function.Surjective (standardModule R p n h d).frobeniusSubOne := by
   rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff,
     (cokerStandardModuleEquiv R p n h d).toEquiv.subsingleton_congr,
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
-  exact standardDifference_surjective (h + 1) hR hd
+  exact standardDifference_surjective h hR hd
+
+end StandardModule
 
 end PuncturedDiscRing
 
