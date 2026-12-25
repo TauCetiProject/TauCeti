@@ -38,8 +38,9 @@ both sides (`TauCeti.completedDerivedTensorAtLeftUnitor`,
 `TauCeti.completedDerivedTensorAtRightUnitor`), and `- ⊗̂ L` is left adjoint to `RHom_A(L, -)`
 (`TauCeti.completedDerivedTensorAtHomAdj`).
 
-If `T ≤ S`, every derived `T`-complete object is derived `S`-complete, and the completion at `T` of
-the completed tensor product at `S` is the completed tensor product at `T` of the completions at `T`
+If every element of `T` divides an element of `S`, for instance if `T ≤ S`, then every derived
+`T`-complete object is derived `S`-complete, and the completion at `T` of the completed tensor
+product at `S` is the completed tensor product at `T` of the completions at `T`
 (`TauCeti.completedDerivedTensorAtCompIsoOfLE`). The associativity and the symmetry
 of the completed tensor product are not treated here.
 
@@ -257,10 +258,11 @@ theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtRightUnitor
   simp [completedDerivedTensorAtRightUnitor]
 
 variable {S} in
-/-- **Completing the completed tensor product further.** For `T ≤ S`, the derived completion at `T`
-of the completed tensor product at `S` of `M` and `N` is the completed tensor product at `T` of the
-derived completions of `M` and `N` at `T`, naturally in `M` and `N`. -/
-def completedDerivedTensorAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S) :
+/-- **Completing the completed tensor product further.** If every element of `T` divides an element
+of `S`, for instance if `T ≤ S`, then the derived completion at `T` of the completed tensor product
+at `S` of `M` and `N` is the completed tensor product at `T` of the derived completions of `M` and
+`N` at `T`, naturally in `M` and `N`. -/
+def completedDerivedTensorAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid) :
     completedDerivedTensorAt S ⋙ (Functor.whiskeringRight _ _ _).obj (derivedCompletionAt T) ≅
       (((Functor.whiskeringLeft₂ _).obj (derivedCompletionAt T)).obj (derivedCompletionAt T)).obj
         (completedDerivedTensorAt T) :=
@@ -269,11 +271,12 @@ def completedDerivedTensorAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S) :
       completedDerivedTensorAtCompletionIso T
 
 variable {S} in
-/-- The comparison of the completion at `T ≤ S` of `L_S(M ⊗^L N)` with
+/-- The comparison of the completion at `T` of `L_S(M ⊗^L N)` with
 `L_T(L_T M ⊗^L L_T N)` is compatible with the maps from `L_T(M ⊗^L N)` to both. -/
 @[reassoc]
 theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtCompIsoOfLE_hom_app_app
-    {T : Submonoid A} (h : T ≤ S) (M N : DerivedCategory (ModuleCat.{u} A)) :
+    {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid)
+    (M N : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app
         (((derivedTensor (ModuleCat.{u} A)).obj M).obj N)) ≫
       ((completedDerivedTensorAtCompIsoOfLE h).hom.app M).app N =

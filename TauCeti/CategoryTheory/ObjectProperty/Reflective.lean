@@ -19,10 +19,10 @@ import TauCeti.CategoryTheory.Localization.Bousfield
 # Reflective object properties
 
 Let `P` be a property of objects of a category with zero morphisms whose inclusion has a left
-adjoint, the reflection. An object `X` with no nonzero map to an object satisfying `P` has zero
-reflection (`CategoryTheory.ObjectProperty.isZero_ι_obj_reflector_obj_of_leftOrthogonal`): the
-unit `X ⟶ ι(L X)` vanishes, and maps out of `ι(L X)` to objects satisfying `P` are determined by
-their composite with it.
+adjoint `L`, the reflection. The reflection of an object `X` is zero exactly when `X` has no nonzero
+map to an object satisfying `P` (`CategoryTheory.ObjectProperty.isZero_ι_obj_leftAdjoint_obj_iff`):
+maps out of `ι(L X)` to objects satisfying `P` correspond to maps out of `X`, by composition with
+the unit `X ⟶ ι(L X)`.
 
 For any left adjoint `L` of the inclusion of `P`, maps from `ι(L X)` to an object satisfying `P`
 correspond to maps from `X` by precomposition with the unit
@@ -68,20 +68,6 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
-section Zero
-
-variable {C : Type*} [Category* C] [HasZeroMorphisms C] (P : ObjectProperty C) [Reflective P.ι]
-
-/-- The reflection of an object that is left orthogonal to `P` is zero. -/
-theorem isZero_ι_obj_reflector_obj_of_leftOrthogonal {X : C} (hX : P.leftOrthogonal X) :
-    IsZero (P.ι.obj ((reflector P.ι).obj X)) := by
-  rw [IsZero.iff_id_eq_zero]
-  apply (unitCompPartialBijective X (P.ι.obj_mem_essImage ((reflector P.ι).obj X))).symm.injective
-  rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply, comp_zero]
-  exact (Category.comp_id _).trans (hX _ ((reflector P.ι).obj X).property)
-
-end Zero
-
 section Unit
 
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory}
@@ -92,6 +78,16 @@ theorem bijective_unit_app_comp (adj : L ⊣ P.ι) (X : C) {Y : C} (hY : P Y) :
     Function.Bijective fun f : P.ι.obj (L.obj X) ⟶ Y ↦ adj.unit.app X ≫ f :=
   -- Precomposition with the unit is the adjunction bijection, up to the full faithfulness of `ι`.
   ((fullyFaithfulι P).homEquiv.symm.trans (adj.homEquiv X ⟨Y, hY⟩)).bijective
+
+/-- For a left adjoint `L` of the inclusion of `P`, the reflection `ι(L X)` is zero exactly when `X`
+is left orthogonal to `P`, that is, has no nonzero map to an object satisfying `P`. -/
+theorem isZero_ι_obj_leftAdjoint_obj_iff [HasZeroMorphisms C] (adj : L ⊣ P.ι) {X : C} :
+    IsZero (P.ι.obj (L.obj X)) ↔ P.leftOrthogonal X := by
+  refine ⟨fun h Y f hY ↦ ?_, fun hX ↦ (IsZero.iff_id_eq_zero _).2 ?_⟩
+  · obtain ⟨g, rfl⟩ := (bijective_unit_app_comp adj X hY).2 f
+    exact (congrArg _ (h.eq_of_src g 0)).trans comp_zero
+  · exact (bijective_unit_app_comp adj X (L.obj X).property).1
+      ((hX _ (L.obj X).property).trans (hX _ (L.obj X).property).symm)
 
 /-- For a left adjoint `L` of the inclusion of a property `P` closed under isomorphisms, the unit
 `X ⟶ ι(L X)` is an isomorphism exactly when `X` satisfies `P`. -/

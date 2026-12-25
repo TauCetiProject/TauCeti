@@ -63,6 +63,8 @@ to Habiro's restriction theorem.
 * `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
+* `TauCeti.coprime_cycloAdjIndex_prime_pow_mul`: for distinct `m` and `n` prime to `p`, the
+  adjacency index of `p ^ i * m` and `p ^ i * n` is prime to `p`.
 * `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
   product.
 * `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
@@ -224,6 +226,22 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inl hc
   · exact .inr <| .inr (hc ▸ hq)
   · exact .inr <| .inl hc
+
+/-- If `m` and `n` are distinct and prime to `p`, then the adjacency index of `p ^ i * m` and
+`p ^ i * n` is prime to `p`: these orders do not differ by a power of `p`. -/
+theorem coprime_cycloAdjIndex_prime_pow_mul {p : ℕ} (hp : p.Prime) {m n : ℕ} (hm : ¬p ∣ m)
+    (hn : ¬p ∣ n) (hmn : m ≠ n) (i : ℕ) :
+    p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ i * n)) := by
+  have hi {a b : ℕ} (h : p ^ i * a = p ^ i * b) : a = b :=
+    Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos i) h
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ i * n) with h | h | h
+  · exact absurd (hi (cycloAdjIndex_eq_zero_iff.1 h)) hmn
+  · simp [h]
+  · refine (Nat.coprime_primes hp h).2 fun hpq ↦ ?_
+    obtain ⟨-, k, hk, h' | h'⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 hpq.symm <;>
+      rw [mul_assoc] at h'
+    · exact hm (hi h' ▸ (dvd_pow_self p hk.ne').mul_left n)
+    · exact hn (hi h' ▸ (dvd_pow_self p hk.ne').mul_left m)
 
 /-- The adjacency index of the order one and `n`: zero for `n = 1`, the prime `p` when `n` is a
 positive power of `p`, and one otherwise. -/

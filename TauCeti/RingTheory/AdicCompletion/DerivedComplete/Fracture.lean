@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.CategoryTheory.Preadditive.IsIso
 import TauCeti.CategoryTheory.Triangulated.Biproduct
@@ -39,8 +40,9 @@ derived complete at `S`, an object `E₂` that is derived complete at `T`, and a
 `L_S E₂` with `L_T E₁`, given as a map `E₂ ⟶ L_T E₁` that is local at `S`, come from an object that
 is derived complete at `U` (`TauCeti.exists_derivedCompleteAt_of_isLocal`). Morphisms that agree on
 the overlap come from a morphism (`TauCeti.exists_derivedCompletionAt_hom`). It is unique if there
-are no maps of degree `-1` to the overlap (`TauCeti.derivedCompletionAt_hom_ext_of_restrict`); in
-general the choice of a homotopy on the overlap matters, which `D(A)` does not record.
+are no maps of degree `-1` to the overlap
+(`TauCeti.hom_derivedCompletionAt_ext_of_comp_derivedCompletionAtMap`); in general the choice of a
+homotopy on the overlap matters, which `D(A)` does not record.
 
 For a finite family of multiplicative subsets whose overlaps vanish, the derived completion at their
 join is the direct sum of the derived completions
@@ -133,11 +135,10 @@ theorem exists_derivedCompleteAt_of_isLocal {E₁ E₂ : DerivedCategory (Module
     comp_distTriang_mor_zero₁₂ _ h
   refine ⟨E, k ≫ biprod.fst, k ≫ biprod.snd, ?_, isLocal_comp_biprod_fst h ?_,
     isLocal_comp_biprod_snd h ?_, ?_⟩
-  · have hE₁₂ : derivedCompleteAt U (E₁ ⊞ E₂) :=
-      ObjectProperty.ext_of_isTriangulatedClosed₂ _ _ (binaryBiproductTriangle_distinguished E₁ E₂)
+  · exact ObjectProperty.ext_of_isTriangulatedClosed₁ (derivedCompleteAt U) _ h
+      ((derivedCompleteAt U).prop_biprod_of_isClosedUnderBinaryProducts
         (derivedCompleteAt_mono_of_le_saturation hS _ hE₁)
-        (derivedCompleteAt_mono_of_le_saturation hT _ hE₂)
-    exact ObjectProperty.ext_of_isTriangulatedClosed₁ (derivedCompleteAt U) _ h hE₁₂
+        (derivedCompleteAt_mono_of_le_saturation hT _ hE₂))
       (derivedCompleteAt_mono_of_le_saturation hT _
         (derivedCompleteAt_derivedCompletionAt_obj T _))
   · simpa using (derivedCompleteAt S).isLocal.comp_mem _ _ hd
@@ -176,7 +177,8 @@ include hU in
 /-- Two maps to the derived completion at `U` with the same composites to the derived completions at
 `S` and at `T` are equal, provided that every map to the overlap term from the shift by `1` of their
 source vanishes. -/
-theorem derivedCompletionAt_hom_ext_of_restrict {X M : DerivedCategory (ModuleCat.{u} A)}
+theorem hom_derivedCompletionAt_ext_of_comp_derivedCompletionAtMap
+    {X M : DerivedCategory (ModuleCat.{u} A)}
     (h₀ : ∀ φ : X⟦(1 : ℤ)⟧ ⟶ (derivedCompletionAt T).obj ((derivedCompletionAt S).obj M), φ = 0)
     {f g : X ⟶ (derivedCompletionAt U).obj M}
     (h₁ : f ≫ (derivedCompletionAtMap hS).app M = g ≫ (derivedCompletionAtMap hS).app M)

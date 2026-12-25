@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.Preadditive.IsIso
 import TauCeti.CategoryTheory.Triangulated.Biproduct
 
@@ -22,10 +23,11 @@ E₂ --d-->  Y
 ```
 
 in a pretriangulated category is *homotopy cartesian* if `(a, b)` and `(c, -d)` are the first two
-morphisms of a distinguished triangle `E ⟶ E₁ ⊞ E₂ ⟶ Y ⟶ E⟦1⟧`. Let `P`, `Q` and `R` be classes of
-objects such that a morphism that is both `P`-local and `Q`-local is `R`-local. Then a square of
-objects of `R` is homotopy cartesian as soon as its horizontal morphisms are `P`-local and its
-vertical morphisms are `Q`-local
+morphisms of a distinguished triangle `E ⟶ E₁ ⊞ E₂ ⟶ Y ⟶ E⟦1⟧`. Let `P` and `Q` be classes of
+objects stable under the shift by `1`, and `R` a triangulated subcategory closed under isomorphisms,
+such that a morphism that is both `P`-local and `Q`-local is `R`-local. Then a square of objects of
+`R` is homotopy cartesian as soon as its horizontal morphisms are `P`-local and its vertical
+morphisms are `Q`-local
 (`CategoryTheory.Pretriangulated.exists_distTriang_of_isLocal`).
 
 This is the formal part of descent for a cover by two closed subsets: if completing along `Z₁` is
@@ -43,9 +45,11 @@ open Limits Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {P Q R : ObjectProperty C}
 
-/-- **Recognition of homotopy cartesian squares.** Suppose that every morphism that is both
-`P`-local and `Q`-local is `R`-local. Then a commutative square `a ≫ c = b ≫ d` of objects of `R`
-with `a` and `d` `P`-local and `b` and `c` `Q`-local is homotopy cartesian. -/
+/-- **Recognition of homotopy cartesian squares.** Let `P` and `Q` be classes of objects stable
+under the shift by `1`, and `R` a triangulated subcategory closed under isomorphisms. Suppose that
+every morphism that is both `P`-local and `Q`-local is `R`-local. Then a commutative square
+`a ≫ c = b ≫ d` of objects of `R` with `a` and `d` `P`-local and `b` and `c` `Q`-local is homotopy
+cartesian. -/
 theorem Pretriangulated.exists_distTriang_of_isLocal [P.IsStableUnderShiftBy (1 : ℤ)]
     [Q.IsStableUnderShiftBy (1 : ℤ)] [R.IsTriangulated] [R.IsClosedUnderIsomorphisms]
     (hPQR : P.isLocal ⊓ Q.isLocal ≤ R.isLocal) {E E₁ E₂ Y : C} (hE : R E) (hE₁ : R E₁) (hE₂ : R E₂)
@@ -54,9 +58,8 @@ theorem Pretriangulated.exists_distTriang_of_isLocal [P.IsStableUnderShiftBy (1 
     ∃ δ : Y ⟶ E⟦(1 : ℤ)⟧,
       Triangle.mk (biprod.lift a b) (biprod.desc c (-d)) δ ∈ distTriang C := by
   obtain ⟨K, k, δ, hT⟩ := distinguished_cocone_triangle₁ (biprod.desc c (-d))
-  have hE₁₂ : R (E₁ ⊞ E₂) := ObjectProperty.ext_of_isTriangulatedClosed₂ R _
-    (binaryBiproductTriangle_distinguished E₁ E₂) hE₁ hE₂
-  have hK : R K := ObjectProperty.ext_of_isTriangulatedClosed₁ R _ hT hE₁₂ hY
+  have hK : R K := ObjectProperty.ext_of_isTriangulatedClosed₁ R _ hT
+    (R.prop_biprod_of_isClosedUnderBinaryProducts hE₁ hE₂) hY
   -- The square factors through the fibre `K`, by a morphism `φ` that is `P`-local and `Q`-local.
   obtain ⟨φ, hφ⟩ := Triangle.coyoneda_exact₂ _ hT (biprod.lift a b) (by simp [h])
   dsimp at φ hφ

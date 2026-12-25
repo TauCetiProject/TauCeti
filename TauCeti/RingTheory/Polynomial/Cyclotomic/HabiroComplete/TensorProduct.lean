@@ -75,8 +75,7 @@ def habiroCompletedTensorCompIso {m : ℕ} (hm : 0 < m) :
         (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X])))).obj
           (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X])))).obj
             (completedDerivedTensorAt (Submonoid.powers (X ^ m - 1 : R[X]))) :=
-  completedDerivedTensorAtCompIsoOfLE (Submonoid.powers_le.2 (by
-    simpa [Nat.sub_add_cancel hm] using X_pow_sub_one_mem_xPowSubOneSubmonoid R (m - 1)))
+  completedDerivedTensorAtCompIsoOfLE (powers_X_pow_sub_one_le_saturation R hm)
 
 variable (R) in
 /-- The comparison of the `(X ^ m - 1)`-completions of `M ⊗̂_H N` and of `M ⊗^L N` is compatible

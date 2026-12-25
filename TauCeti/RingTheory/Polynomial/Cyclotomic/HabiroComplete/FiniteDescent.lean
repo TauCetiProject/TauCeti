@@ -28,7 +28,8 @@ object `M` of `D(R[X])` along `X ^ m - 1` by its derived completions along produ
   distinguished triangle `L_m M ⟶ L_s M ⊞ L_t M ⟶ L_t (L_s M) ⟶ (L_m M)⟦1⟧`
   (`TauCeti.exists_distTriang_derivedCompletionAt_X_pow_sub_one`).
 * **Overlaps.** The iterated completion of `M` along `Φ_a` and `Φ_b` vanishes if the adjacency
-  index of `a` and `b` acts invertibly on `M` (`TauCeti.isZero_derivedCompletionAt_cyclotomic_obj`).
+  index of `a` and `b` acts invertibly on `M`
+  (`TauCeti.isZero_derivedCompletionAt_cyclotomic_obj_derivedCompletionAt_cyclotomic_obj`).
   For distinct orders the index is `1` unless one is the other times a power of a prime `p`. On
   derived `p`-complete objects, the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` agree
   (`TauCeti.existsUnique_derivedCompletionAt_cyclotomic_prime_pow_mul_iso`).
@@ -36,10 +37,10 @@ object `M` of `D(R[X])` along `X ^ m - 1` by its derived completions along produ
 When all overlaps vanish, the derived completion along `X ^ m - 1` is a direct sum.
 
 * If `m` acts invertibly on `M`, it is the sum of the derived completions along the `Φ_d` with
-  `d ∣ m` (`TauCeti.isIso_biproduct_lift_derivedCompletionAt_cyclotomic`).
+  `d ∣ m` (`TauCeti.isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_app`).
 * If `M` is derived `p`-complete and `m = p ^ a * n` with `p ∤ n`, it is the sum of the derived
   completions along the `Φ_{p ^ i * d}` with `d ∣ n`, for any single `i ≤ a`
-  (`TauCeti.isIso_biproduct_lift_derivedCompletionAt_cyclotomic_prime_pow_mul`). There is one
+  (`TauCeti.isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_prime_pow_mul_app`). There is one
   summand for each `d ∣ n` and not one for each divisor of `m`, because the orders
   `d, p * d, …, p ^ a * d` give the same completion.
 
@@ -63,43 +64,6 @@ namespace TauCeti
 variable (R : Type u) [CommRing R]
 
 /-! ### The closed cover -/
-
-variable {R} in
-/-- `X ^ m - 1` is the product of the products of the `Φ_d` over two sets of divisors covering the
-divisors of `m`, up to divisibility. -/
-private theorem X_pow_sub_one_dvd_prod_mul_prod {m : ℕ} (hm : 0 < m) {s t : Finset ℕ}
-    (h : s ∪ t = m.divisors) :
-    (X ^ m - 1 : R[X]) ∣ (∏ d ∈ s, cyclotomic d R) * ∏ d ∈ t, cyclotomic d R := by
-  rw [← prod_cyclotomic_eq_X_pow_sub_one hm, ← h, ← Finset.prod_union_inter]
-  exact dvd_mul_right _ _
-
-variable {R} in
-/-- Let `I` contain `p` and a cyclotomic polynomial `Φ_{p ^ b * c}`. Then the radical of `I`
-contains `Φ_{p ^ a * c}` for every `a`. -/
-private theorem cyclotomic_prime_pow_mul_mem_radical_of_mem {p : ℕ} (hp : p.Prime) {I : Ideal R[X]}
-    (hI : (p : R[X]) ∈ I) (a : ℕ) {b c : ℕ} (h : cyclotomic (p ^ b * c) R ∈ I) :
-    cyclotomic (p ^ a * c) R ∈ I.radical := by
-  have : Fact p.Prime := ⟨hp⟩
-  refine Ideal.radical_mono (sup_le ?_ ?_) (cyclotomic_prime_pow_mul_mem_radical (R := R) c a b)
-  · exact (Ideal.span_singleton_le_iff_mem I).2 h
-  · rw [Ideal.map_span, Set.image_singleton, map_natCast]
-    exact (Ideal.span_singleton_le_iff_mem I).2 hI
-
-/-- If `m` and `n` are distinct and prime to `p`, then the adjacency index of `p ^ i * m` and
-`p ^ i * n` is prime to `p`: these orders do not differ by a power of `p`. -/
-private theorem coprime_cycloAdjIndex_prime_pow_mul {p : ℕ} (hp : p.Prime) {m n : ℕ} (hm : ¬p ∣ m)
-    (hn : ¬p ∣ n) (hmn : m ≠ n) (i : ℕ) :
-    p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ i * n)) := by
-  have hi {a b : ℕ} (h : p ^ i * a = p ^ i * b) : a = b :=
-    Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos i) h
-  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ i * n) with h | h | h
-  · exact absurd (hi (cycloAdjIndex_eq_zero_iff.1 h)) hmn
-  · simp [h]
-  · refine (Nat.coprime_primes hp h).2 fun hpq ↦ ?_
-    obtain ⟨-, k, hk, h' | h'⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 hpq.symm <;>
-      rw [mul_assoc] at h'
-    · exact hm (hi h' ▸ (dvd_pow_self p hk.ne').mul_left n)
-    · exact hn (hi h' ▸ (dvd_pow_self p hk.ne').mul_left m)
 
 variable [HasDerivedCategory.{w} (ModuleCat.{u} R[X])]
 
@@ -168,8 +132,8 @@ theorem exists_distTriang_derivedCompletionAt_X_pow_sub_one {m : ℕ} (hm : 0 < 
           ((derivedCompletionAt (powers (∏ d ∈ s, cyclotomic d R))).obj M))
         (-(derivedCompletionAt (powers (∏ d ∈ t, cyclotomic d R))).map
           ((derivedCompletionAtUnit (powers (∏ d ∈ s, cyclotomic d R))).app M))) δ ∈ distTriang _ :=
-  exists_distTriang_derivedCompletionAt _ _ (powers_le.2 (mem_saturation_iff_exists_dvd.2
-    ⟨_, mul_mem_sup (mem_powers _) (mem_powers _), X_pow_sub_one_dvd_prod_mul_prod hm h⟩)) M
+  exists_distTriang_derivedCompletionAt _ _
+    (powers_X_pow_sub_one_le_saturation_powers_prod_cyclotomic_sup R hm h.superset) M
 
 /-! ### Overlaps -/
 
@@ -177,11 +141,11 @@ variable {R}
 
 /-- If the adjacency index of `a` and `b` acts invertibly on `M`, then the completions along `Φ_a`
 and `Φ_b` do not overlap: the iterated derived completion of `M` vanishes. -/
-theorem isZero_derivedCompletionAt_cyclotomic_obj {a b : ℕ}
+theorem isZero_derivedCompletionAt_cyclotomic_obj_derivedCompletionAt_cyclotomic_obj {a b : ℕ}
     {M : DerivedCategory (ModuleCat.{u} R[X])} (h : IsIso ((cycloAdjIndex a b : R[X]) • 𝟙 M)) :
     IsZero ((derivedCompletionAt (powers (cyclotomic b R))).obj
       ((derivedCompletionAt (powers (cyclotomic a R))).obj M)) :=
-  isZero_derivedCompletionAt_powers_obj_of_mem_span_pair
+  isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair
     (natCast_cycloAdjIndex_mem_span_cyclotomic a b) h
 
 /-! ### Product decompositions -/
@@ -189,7 +153,7 @@ theorem isZero_derivedCompletionAt_cyclotomic_obj {a b : ℕ}
 /-- **Finite cyclotomic descent after inverting `m`.** If `m` acts invertibly on `M`, then the
 derived completion of `M` along `X ^ m - 1` is the direct sum of its derived completions along the
 `Φ_d` with `d ∣ m`. -/
-theorem isIso_biproduct_lift_derivedCompletionAt_cyclotomic {m : ℕ}
+theorem isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_app {m : ℕ}
     {M : DerivedCategory (ModuleCat.{u} R[X])} (h : IsIso ((m : R[X]) • 𝟙 M)) :
     IsIso (biproduct.lift fun d : m.divisors ↦ (derivedCompletionAtMap
       (powers_cyclotomic_le_saturation_powers_X_pow_sub_one R
@@ -203,7 +167,8 @@ theorem isIso_biproduct_lift_derivedCompletionAt_cyclotomic {m : ℕ}
     · rw [← derivedCompleteAt_powers_X_pow_sub_one R hm]
       exact derivedCompleteAt_derivedCompletionAt_obj _ M
   · -- The adjacency index divides `b * a`, hence `m ^ 2`, so `m ^ 2` lies in `(Φ_b, Φ_a)`.
-    refine isZero_derivedCompletionAt_powers_obj_of_mem_span_pair (c := (m : R[X]) ^ 2)
+    refine isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair
+      (c := (m : R[X]) ^ 2)
       (Ideal.mem_of_dvd _ ?_ (natCast_cycloAdjIndex_mem_span_cyclotomic (b : ℕ) (a : ℕ)))
       ((leftOrthogonal_derivedCompleteAt_iff _ M).1
         (leftOrthogonal_derivedCompleteAt_powers_iff.2 h) _ ⟨2, rfl⟩)
@@ -224,11 +189,12 @@ object is derived complete along `Φ_{p ^ a * n}` if and only if it is derived c
 theorem derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff (n a b : ℕ) :
     derivedCompleteAt (powers (cyclotomic (p ^ a * n) R)) M ↔
       derivedCompleteAt (powers (cyclotomic (p ^ b * n) R)) M := by
+  have := Fact.mk hp
   have key (a b : ℕ) (h : derivedCompleteAt (powers (cyclotomic (p ^ b * n) R)) M) :
       derivedCompleteAt (powers (cyclotomic (p ^ a * n) R)) M :=
-    derivedCompleteAt_powers_of_mem_radical hM h <|
-      cyclotomic_prime_pow_mul_mem_radical_of_mem hp (Ideal.subset_span (by simp)) a
-        (b := b) (Ideal.subset_span (by simp))
+    derivedCompleteAt_powers_of_mem_radical (s := {(p : R[X]), cyclotomic (p ^ b * n) R})
+      (by simp [hM, h]) (cyclotomic_prime_pow_mul_mem_radical_of_mem
+        (Ideal.subset_span (by simp)) a (b := b) (Ideal.subset_span (by simp)))
   exact ⟨key b a, key a b⟩
 
 /-- **Adjacent cyclotomic completions agree on `p`-complete objects.** For a derived `p`-complete
@@ -249,32 +215,25 @@ theorem existsUnique_derivedCompletionAt_cyclotomic_prime_pow_mul_iso (n a b : �
 /-- **Finite cyclotomic descent for `p`-complete objects.** Let `n` be prime to `p`, and let
 `i ≤ a`. The derived completion of a derived `p`-complete object along `X ^ (p ^ a * n) - 1` is the
 direct sum of its derived completions along the `Φ_{p ^ i * d}` with `d ∣ n`. -/
-theorem isIso_biproduct_lift_derivedCompletionAt_cyclotomic_prime_pow_mul {n a i : ℕ}
+theorem isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_prime_pow_mul_app {n a i : ℕ}
     (hpn : ¬p ∣ n) (hi : i ≤ a) :
     IsIso (biproduct.lift fun d : n.divisors ↦ (derivedCompletionAtMap
       (powers_cyclotomic_le_saturation_powers_X_pow_sub_one R (mul_dvd_mul (pow_dvd_pow p hi)
         (Nat.dvd_of_mem_divisors d.property)))).app M) := by
   have hn : n ≠ 0 := by rintro rfl; exact hpn (dvd_zero p)
   refine isIso_biproduct_lift_derivedCompletionAtMap_app _ ?_ fun b c hbc ↦
-    isZero_derivedCompletionAt_cyclotomic_obj ?_
+    isZero_derivedCompletionAt_cyclotomic_obj_derivedCompletionAt_cyclotomic_obj ?_
   · -- The completion along `X ^ (p ^ a * n) - 1` is complete along the product of the
     -- `Φ_{p ^ i * d}`, because this product lies in the radical of `(p, X ^ (p ^ a * n) - 1)`.
-    refine derivedCompleteAt_mono (powers_le.2 (prod_mem _ fun d _ ↦
-      mem_iSup_of_mem d (mem_powers _)))
-      _ (derivedCompleteAt_powers_of_mem_radical (a := ∏ d : n.divisors, cyclotomic (p ^ i * d) R)
-        (derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt _ _ hM)
-        (derivedCompleteAt_derivedCompletionAt_obj _ M) ?_)
-    rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
-    rintro P ⟨hP, hP'⟩
-    have hX : (X ^ (p ^ a * n) - 1 : R[X]) ∈ P := hP (Ideal.subset_span (by simp))
-    rw [← prod_cyclotomic_eq_X_pow_sub_one (Nat.mul_pos (pow_pos hp.pos a) (Nat.pos_of_ne_zero hn)),
-      hP'.prod_mem_iff] at hX
-    obtain ⟨d, hd, hdP⟩ := hX
-    obtain ⟨q, e, hq, he, rfl⟩ := (Nat.dvd_mul).1 (Nat.dvd_of_mem_divisors hd)
-    obtain ⟨b, -, rfl⟩ := (Nat.dvd_prime_pow hp).1 hq
-    refine hP'.prod_mem_iff.2 ⟨⟨e, Nat.mem_divisors.2 ⟨he, hn⟩⟩, Finset.mem_univ _, ?_⟩
-    simpa only [hP'.radical] using cyclotomic_prime_pow_mul_mem_radical_of_mem hp
-      (hP (Ideal.subset_span (by simp))) i hdP
+    have := Fact.mk hp
+    have hmem : ∏ d ∈ n.divisors, cyclotomic (p ^ i * d) R ∈
+        ⨆ d : n.divisors, powers (cyclotomic (p ^ i * d) R) :=
+      prod_mem fun d hd ↦ mem_iSup_of_mem (⟨d, hd⟩ : n.divisors) (mem_powers _)
+    refine derivedCompleteAt_mono (powers_le.2 hmem) _ (derivedCompleteAt_powers_of_mem_radical ?_
+      (prod_cyclotomic_prime_pow_mul_mem_radical hn a i))
+    rintro _ (rfl | rfl)
+    exacts [derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt _ _ hM,
+      derivedCompleteAt_derivedCompletionAt_obj _ M]
   · -- The adjacency index is prime to `p`, since `b` and `c` do not differ by a power of `p`.
     have hcop := coprime_cycloAdjIndex_prime_pow_mul hp
       (fun h ↦ hpn (h.trans (Nat.dvd_of_mem_divisors c.property)))

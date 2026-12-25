@@ -9,9 +9,11 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.SupportedFactorization
+import TauCeti.CategoryTheory.Adjunction.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Invertible scalars and derived completion
@@ -47,8 +49,8 @@ combination `a s + b t` does (`TauCeti.derivedCompleteAt.isIso_smul_id_of_forall
   derived complete objects.
 * `TauCeti.isIso_smul_id_derivedCompletionAt_obj`: a scalar acting invertibly on `M` acts
   invertibly on its derived completions.
-* `TauCeti.isZero_derivedCompletionAt_powers_obj_of_mem_span_pair`: a vanishing criterion for
-  iterated derived completions.
+* `TauCeti.isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair`: a vanishing
+  criterion for iterated derived completions.
 -/
 
 public section
@@ -64,30 +66,16 @@ namespace TauCeti
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)] {S : Submonoid A}
   {M N : DerivedCategory (ModuleCat.{u} A)}
 
-/-- The cone of multiplication by an element of `S` is derived complete at `S`: an object on which
-that element acts invertibly has no nonzero map to it. -/
+/-- The cone of multiplication by an element `s` of `S` is derived complete at `S`: its cohomology
+is annihilated by `s ^ 2`. -/
 theorem derivedCompleteAt_of_distTriang_smul {s : A} (hs : s ∈ S) {g : M ⟶ N} {k : N ⟶ M⟦(1 : ℤ)⟧}
     (hT : Triangle.mk (s • 𝟙 M) g k ∈ distTriang _) : derivedCompleteAt S N := by
-  refine (derivedCompleteAt_iff S N).2 fun n ↦ ?_
-  generalize hX' : (singleFunctor (ModuleCat.{u} A) n).obj (.of A (Localization S)) = X
-  intro φ
-  have hX : IsIso (s • 𝟙 X) := by
-    rw [← hX']
-    have : IsIso (s • 𝟙 (ModuleCat.of A (Localization S))) :=
-      (ConcreteCategory.isIso_iff_bijective _).2 ((Module.End.isUnit_iff _).1
-        (IsLocalizedModule.map_units (Algebra.linearMap A (Localization S)) ⟨s, hs⟩))
-    exact Functor.isIso_smul_id_obj _ s _
-  have hφ : φ ≫ k = 0 := by
-    rw [← Preadditive.IsIso.comp_left_eq_zero (s • 𝟙 X)]
-    have h₀ : k ≫ (s • 𝟙 M)⟦(1 : ℤ)⟧' = 0 := comp_distTriang_mor_zero₃₁ _ hT
-    rw [Functor.map_smul, CategoryTheory.Functor.map_id, Linear.comp_smul, Category.comp_id] at h₀
-    rw [Linear.smul_comp, Category.id_comp, ← Linear.comp_smul, h₀, comp_zero]
-  obtain ⟨ψ, hψ⟩ := Triangle.coyoneda_exact₃ _ hT φ hφ
-  replace hψ : φ = ψ ≫ g := hψ
-  have h₀ : (s • 𝟙 M) ≫ g = 0 := comp_distTriang_mor_zero₁₂ _ hT
-  rw [Linear.smul_comp, Category.id_comp] at h₀
-  rw [← Preadditive.IsIso.comp_left_eq_zero (s • 𝟙 X), Linear.smul_comp, Category.id_comp, hψ,
-    ← Linear.comp_smul, h₀, comp_zero]
+  refine derivedCompleteAt_mono (Submonoid.powers_le.2 hs) _ ?_
+  rw [derivedCompleteAt_powers, derivedComplete_iff_isDerivedComplete_homology]
+  refine fun n ↦ IsDerivedComplete.of_pow_smul_eq_bot (k := 2) ?_
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  exact Module.IsTorsionBy.smul_top_eq_bot
+    (isTorsionBy_sq_homologyFunctor_obj_of_distTriang_smul s hT n)
 
 variable (S M) in
 /-- **The kernel of derived completion.** An object `M` of `D(A)` has no nonzero map to a derived
@@ -127,10 +115,8 @@ theorem leftOrthogonal_derivedCompleteAt_powers_iff {f : A} :
 `S`-complete object. By `TauCeti.leftOrthogonal_derivedCompleteAt_iff` this means that every element
 of `S` acts invertibly on `M`. -/
 theorem isZero_derivedCompletionAt_obj_iff :
-    IsZero ((derivedCompletionAt S).obj M) ↔ (derivedCompleteAt S).leftOrthogonal M := by
-  refine ⟨fun h N f hN ↦ ?_, ObjectProperty.isZero_ι_obj_reflector_obj_of_leftOrthogonal _⟩
-  obtain ⟨g, rfl⟩ := (hN.bijective_derivedCompletionAtUnit_app_comp M).2 f
-  exact (congrArg _ (h.eq_of_src g 0)).trans comp_zero
+    IsZero ((derivedCompletionAt S).obj M) ↔ (derivedCompleteAt S).leftOrthogonal M :=
+  ObjectProperty.isZero_ι_obj_leftAdjoint_obj_iff (reflectorAdjunction _)
 
 /-- An object that is derived complete at `S` and on which every element of `S` acts invertibly is
 zero. -/
@@ -169,17 +155,9 @@ theorem isLocal_derivedCompleteAt_sup_iff {T : Submonoid A} {f : M ⟶ N} :
   simp only [Bool.cond_true, Bool.cond_false]
 
 /-- A scalar that acts invertibly on `M` acts invertibly on the derived completion of `M`. -/
-theorem isIso_smul_id_derivedCompletionAt_obj {a : A} (h : IsIso (a • 𝟙 M)) :
-    IsIso (a • 𝟙 ((derivedCompletionAt S).obj M)) := by
-  have hc := derivedCompleteAt_derivedCompletionAt_obj S M
-  have hu := isLocal_derivedCompletionAtUnit_app S M
-  refine ((derivedCompleteAt S).isLocal_iff_isIso _ hc hc).1
-    ((derivedCompleteAt S).isLocal.of_precomp _ _ hu ?_)
-  have hc : (derivedCompletionAtUnit S).app M ≫ (a • 𝟙 ((derivedCompletionAt S).obj M)) =
-      (a • 𝟙 M) ≫ (derivedCompletionAtUnit S).app M := by
-    simp only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
-  rw [hc]
-  exact (derivedCompleteAt S).isLocal.comp_mem _ _ (ObjectProperty.isLocal_of_isIso _ _) hu
+theorem isIso_smul_id_derivedCompletionAt_obj {a : A} (_ : IsIso (a • 𝟙 M)) :
+    IsIso (a • 𝟙 ((derivedCompletionAt S).obj M)) :=
+  (derivedCompletionAt S).isIso_smul_id_obj a M
 
 /-- Let `N` be derived complete at `S`. If for every `s ∈ S` some combination `a s + b t` acts
 invertibly on `N`, then `t` acts invertibly on `N`. -/
@@ -237,7 +215,7 @@ theorem derivedCompleteAt.isIso_smul_id_of_mem_span_pair {f t c : A}
 
 /-- **Vanishing overlaps.** If an element of the ideal `(f, g)` acts invertibly on `M`, then the
 iterated derived completion of `M` at the powers of `f` and at the powers of `g` vanishes. -/
-theorem isZero_derivedCompletionAt_powers_obj_of_mem_span_pair {f g c : A}
+theorem isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair {f g c : A}
     (hc : c ∈ Ideal.span {f, g}) (h : IsIso (c • 𝟙 M)) :
     IsZero ((derivedCompletionAt (.powers g)).obj ((derivedCompletionAt (.powers f)).obj M)) := by
   rw [isZero_derivedCompletionAt_obj_iff, leftOrthogonal_derivedCompleteAt_powers_iff]
