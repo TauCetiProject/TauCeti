@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Limits.Opposites
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
 /-!
@@ -15,6 +17,12 @@ Stability under colimits of a fixed shape is preserved by intersections and by
 inverse image along a functor preserving those colimits. Intersections also preserve
 stability under filtered colimits and under coproducts. These rules allow closure
 properties of quasi-isomorphisms to be deduced from those of isomorphisms.
+
+For a property stable under coproducts, `sigmaMap_mem` gives closure under coproduct maps
+and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
+inverts these maps. If a property is stable under limits of a fixed shape, its opposite is
+stable under colimits of the opposite shape; in particular, stability under products gives
+stability of the opposite property under coproducts.
 -/
 
 public section
@@ -24,6 +32,41 @@ namespace CategoryTheory.MorphismProperty
 open Limits
 
 universe w w'
+
+/-- A coproduct of morphisms of `W` belongs to `W`, if `W` is stable under these coproducts. -/
+theorem sigmaMap_mem {C : Type*} [Category* C] (W : MorphismProperty C) {J : Type*}
+    [W.IsStableUnderCoproductsOfShape J] {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) : W (Limits.Sigma.map f) :=
+  MorphismProperty.colimMap _ fun j ↦ hf j.as
+
+/-- A functor inverting `W` also inverts coproducts of morphisms of `W`. -/
+theorem IsInvertedBy.isIso_map_sigmaMap {C D : Type*} [Category* C] [Category* D]
+    {W : MorphismProperty C} {L : C ⥤ D} {J : Type*} [W.IsStableUnderCoproductsOfShape J]
+    (hL : W.IsInvertedBy L) {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
+    IsIso (L.map (Limits.Sigma.map f)) :=
+  hL _ (W.sigmaMap_mem hf)
+
+/-- If `W` is stable under limits of shape `J'`, and `J'` is equivalent to `Jᵒᵖ`, then `W.op` is
+stable under colimits of shape `J`. -/
+theorem IsStableUnderLimitsOfShape.op_of_equivalence {C : Type*} [Category* C]
+    (W : MorphismProperty C) {J J' : Type*} [Category* J] [Category* J'] (e : J' ≌ Jᵒᵖ)
+    [W.IsStableUnderLimitsOfShape J'] : W.op.IsStableUnderColimitsOfShape J where
+  condition _ _ s t hs ht f hf φ hφ :=
+    IsStableUnderLimitsOfShape.condition (W := W) _ _
+      ((coneLeftOpOfCocone t).whisker e.functor) ((coneLeftOpOfCocone s).whisker e.functor)
+      ((isLimitConeLeftOpOfCocone _ ht).whiskerEquivalence e)
+      ((isLimitConeLeftOpOfCocone _ hs).whiskerEquivalence e)
+      (Functor.whiskerLeft e.functor (NatTrans.leftOp f)) (fun j ↦ hf (e.functor.obj j).unop)
+      φ.unop (fun j ↦ congrArg Quiver.Hom.unop (hφ (e.functor.obj j).unop))
+
+/-- If `W` is stable under products indexed by `J`, then `W.op` is stable under coproducts
+indexed by `J`. -/
+instance IsStableUnderProductsOfShape.op {C : Type*} [Category* C] (W : MorphismProperty C)
+    (J : Type*) [W.IsStableUnderProductsOfShape J] : W.op.IsStableUnderCoproductsOfShape J :=
+  IsStableUnderLimitsOfShape.op_of_equivalence W (Discrete.opposite J).symm
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 

@@ -40,6 +40,8 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   `Distribution.HasLocallyFiniteMass.comp_of_norm_apply_le`: precomposition with a pointwise
   bounded map of test functions (which does not enlarge supports).
 * `Distribution.mass_eq_zero_iff`: a linear map has mass zero exactly when it vanishes.
+* `Distribution.mass_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every
+  linear map has mass zero.
 * `Distribution.localMass_add_localMass_le`: for a real-valued linear map, the local masses on
   disjoint sets add up to at most the local mass on their union, and
   `Distribution.localMass_eq_iSup_ofReal_apply` drops the absolute value from its local mass.
@@ -390,6 +392,11 @@ theorem norm_apply_le_mul_toReal_mul_of_mass_le (T : 𝓕) {c : ℝ≥0} {M : �
 theorem mass_eq_zero_iff (T : 𝓕) : mass T = 0 ↔ ⇑T = 0 := by
   refine ⟨fun h => funext fun φ => ?_, fun h => h ▸ mass_zero⟩
   simpa [h] using enorm_apply_le_mass_mul T φ
+
+/-- On an infinite-dimensional space every mass is zero, since every test function is zero. -/
+theorem mass_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) (T : 𝓕) : mass T = 0 :=
+  (mass_eq_zero_iff T).2 <| funext fun φ => by
+    simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
 
 end Linear
 

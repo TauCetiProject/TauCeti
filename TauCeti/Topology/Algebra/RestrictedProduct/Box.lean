@@ -343,6 +343,54 @@ theorem isOpen_box {C : ∀ i, Set (R i)} (hC : ∀ i, IsOpen (C i))
     preimage_inclusion_box]
   exact fun _ hS ↦ isOpen_box_of_principal hS hC hAC
 
+/-- Outside a finite set of indices, all coordinates of a compact subset of a restricted
+product belong to every open set containing the corresponding reference set. -/
+theorem eventually_forall_mem_open_of_isCompact {K : Set (Πʳ i, [R i, A i])}
+    (hK : IsCompact K) :
+    ∀ᶠ i in cofinite, ∀ x ∈ K, ∀ U : Set (R i), IsOpen U → A i ⊆ U → x i ∈ U := by
+  classical
+  have hchoose (i : ι) : ∃ U : Set (R i), IsOpen U ∧ A i ⊆ U ∧
+      ((∀ x ∈ K, ∀ V : Set (R i), IsOpen V → A i ⊆ V → x i ∈ V) ∨
+        ∃ x ∈ K, x i ∉ U) := by
+    by_cases h : ∀ x ∈ K, ∀ V : Set (R i), IsOpen V → A i ⊆ V → x i ∈ V
+    · exact ⟨univ, isOpen_univ, subset_univ _, Or.inl h⟩
+    · push Not at h
+      obtain ⟨x, hx, V, hVo, hAV, hxV⟩ := h
+      exact ⟨V, hVo, hAV, Or.inr ⟨x, hx, hxV⟩⟩
+  choose U hUo hAU hU using hchoose
+  let V (S : Finset ι) : Set (Πʳ i, [R i, A i]) :=
+    box fun i ↦ if i ∈ S then univ else U i
+  have hVo (S : Finset ι) : IsOpen (V S) := by
+    apply isOpen_box
+    · intro i
+      split_ifs
+      · exact isOpen_univ
+      · exact hUo i
+    · exact .of_forall fun i ↦ by
+        split_ifs
+        · exact subset_univ _
+        · exact hAU i
+  have hcover : K ⊆ ⋃ S, V S := by
+    intro x _
+    refine mem_iUnion.mpr ⟨(mem_cofinite.mp x.eventually).toFinset, mem_box.mpr fun i ↦ ?_⟩
+    split_ifs with hi
+    · exact mem_univ _
+    · exact hAU i (by simpa using hi)
+  have hmono : Monotone V := by
+    intro S T hST
+    apply box_mono
+    intro i
+    by_cases hi : i ∈ T
+    · simp [hi]
+    · have hiS : i ∉ S := fun h ↦ hi (hST h)
+      simp [hi, hiS]
+  obtain ⟨S, hS⟩ := hK.elim_directed_cover V hVo hcover hmono.directed_le
+  filter_upwards [S.finite_toSet.compl_mem_cofinite] with i hi
+  rcases hU i with h | ⟨x, hx, hxU⟩
+  · exact h
+  · have hiS : i ∉ S := hi
+    exact (hxU (by simpa [V, hiS] using mem_box.mp (hS hx) i)).elim
+
 /-- A box `box C` in `Πʳ i, [R i, A i]` with open factors `C i` satisfying `C i = A i` cofinitely
 is open. -/
 theorem isOpen_box_of_eventually_eq {C : ∀ i, Set (R i)} (hC : ∀ i, IsOpen (C i))

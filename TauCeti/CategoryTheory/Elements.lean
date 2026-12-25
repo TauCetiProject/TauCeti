@@ -24,7 +24,11 @@ of the total arrows of `C` and the total space, along the source and the anchor
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
 An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
-of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`).
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`); for
+instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
+(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`). For a corepresentation of `F`, the
+morphisms attached to the elements are compatible with the arrows of `F.Elements`
+(`CategoryTheory.Functor.Elements.homEquiv_symm_val_comp_hom`).
 
 ## References
 
@@ -120,6 +124,35 @@ noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
     (fun e f ↦ by
       apply Functor.Elements.hom_ext
       exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+
+open Limits in
+/-- The arrow from the universal element of a corepresentation `h` of `F` to an element `e` is the
+morphism that `h` attaches to `e`. -/
+@[simp]
+theorem isInitialOfCorepresentableBy_to_hom {X : C} (h : F.CorepresentableBy X) (e : F.Elements) :
+    ((isInitialOfCorepresentableBy h).to e).hom = h.homEquiv.symm e.val :=
+  congrArg Hom.hom ((isInitialOfCorepresentableBy h).hom_ext _
+    (homMk (h.homEquiv.symm e.val) (by simp [← h.homEquiv_comp])))
+
+/-- For a corepresentation `h` of `F` and an arrow `g : p ⟶ q` of elements, the morphism that `h`
+attaches to `p`, followed by `g`, is the morphism that `h` attaches to `q`. -/
+theorem homEquiv_symm_val_comp_hom {X : C} (h : F.CorepresentableBy X) {p q : F.Elements}
+    (g : p ⟶ q) : h.homEquiv.symm p.val ≫ g.hom = h.homEquiv.symm q.val := by
+  rw [h.homEquiv_symm_comp, g.map_val]
+
+open Limits Opposite in
+/-- The identity of `Z` is an initial element of the corepresentable functor `Hom(Z, -)`. This is
+the analogue for `coyoneda` of Mathlib's
+`CategoryTheory.Functor.Elements.isInitialShrinkCoyonedaObj`. -/
+def isInitialCoyonedaObj (Z : C) : IsInitial ((coyoneda.obj (op Z)).elementsMk Z (𝟙 Z)) :=
+  isInitialOfCorepresentableBy (Functor.CorepresentableBy.coyoneda (op Z))
+
+open Opposite in
+/-- The arrow from the identity of `Z` to an element `e` of `Hom(Z, -)` is `e` itself. -/
+@[simp]
+theorem isInitialCoyonedaObj_to_hom (Z : C) (e : (coyoneda.obj (op Z)).Elements) :
+    ((isInitialCoyonedaObj Z).to e).hom = e.val :=
+  isInitialOfCorepresentableBy_to_hom _ e
 
 end Initial
 

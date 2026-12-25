@@ -54,10 +54,17 @@ section with the translate of the theta evaluation.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_nonvanishingLocus_eq_top_iff_thetaEval`:
   for a line bundle, the point `φ z` lies in the locus where a section does not vanish exactly
   when its theta evaluation does not vanish at `z`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero`:
+  a section whose theta evaluation along a dense family of points is zero vanishes everywhere.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.nonvanishingLocus_eq_of_thetaEval_eq`: sections
+  with the same theta evaluation along a dense family of points have the same nonvanishing locus.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_injective`: on a reduced scheme, the
   theta evaluation of sections of a line bundle along a dense family of points is injective.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_apply_eq_mul`: compatibility
   with a lift of a morphism of schemes, up to a nowhere vanishing function.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_pullback_of_isSectionLift`: along
+  pulled-back theta coordinates, the theta evaluation of a pulled-back section is the theta
+  evaluation of the section, composed with the map of parameters.
 
 ## References
 
@@ -183,6 +190,25 @@ theorem exists_thetaEval_apply_eq_mul {g : X' ⟶ X} {M' : X'.Modules} {Λ : Γ(
     fun z ↦ ((u z).isUnit.map (Scheme.ΓSpecIso (.of ℂ)).hom.hom).ne_zero, fun t z ↦ ?_⟩
   rw [thetaEval_def, hu, map_mul, thetaEval_def]
 
+/-- **Theta evaluation along pulled-back theta coordinates.** If `f` maps the points `φ' w` to
+`φ (A w)` and `Λ'` lifts `f`, then along the pulled-back theta coordinates
+(`pullback_of_isSectionLift`) the theta evaluation of `Λ' t` at `w` is that of `t` at `A w`, when
+the coordinates `θ (A w)` are not all zero. -/
+theorem thetaEval_pullback_of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules}
+    {Λ' : Γ(M, ⊤) → Γ(M', ⊤)} {φ' : V' → (Spec (.of ℂ) ⟶ X')}
+    (h : HasThetaCoordinates M s φ D θ) (hΛ' : f.IsSectionLift M M' Λ') (A : V' →L[ℂ] V)
+    (hA : Set.MapsTo A L' L) (hf : ∀ w, φ' w ≫ f = φ (A w)) (t : Γ(M, ⊤)) (w : V')
+    (hθ : ∃ i, θ (A w) i ≠ 0) :
+    (h.pullback_of_isSectionLift hΛ' A hA hf).thetaEval (Λ' t) w = h.thetaEval t (A w) := by
+  have h' := h.pullback_of_isSectionLift hΛ' A hA hf
+  obtain ⟨κ, -, hκ⟩ := exists_thetaEval_apply_eq_mul hΛ' h h' (⇑A) hf
+  obtain ⟨i, hi⟩ := hθ
+  have h1 := hκ (s i) w
+  have hsi : h'.thetaEval (Λ' (s i)) w = θ (A w) i := by
+    simpa only [Function.comp_apply] using h'.thetaEval_section i w
+  rw [hsi, h.thetaEval_section] at h1
+  rw [hκ, (mul_eq_right₀ hi).1 h1.symm, one_mul]
+
 section Invertible
 
 variable [SheafOfModules.isInvertible X M]
@@ -193,20 +219,41 @@ theorem preimage_nonvanishingLocus_eq_top_iff_thetaEval (h : HasThetaCoordinates
     (t : Γ(M, ⊤)) (z : V) : φ z ⁻¹ᵁ M.nonvanishingLocus t = ⊤ ↔ h.thetaEval t z ≠ 0 :=
   (h.isHomogeneousCoordinates_thetaEval z fun _ : Unit ↦ t).preimage_nonvanishingLocus_eq_top_iff ()
 
+/-- A section of a line bundle whose theta evaluation along a dense family of complex points
+vanishes identically vanishes at every point: it vanishes at a dense set of points, and the locus
+where it does not vanish is open. -/
+theorem nonvanishingLocus_eq_bot_of_thetaEval_eq_zero (h : HasThetaCoordinates M s φ D θ)
+    (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t : Γ(M, ⊤)}
+    (ht : h.thetaEval t = 0) : M.nonvanishingLocus t = ⊥ := by
+  by_contra hne
+  obtain ⟨_, hx, z, rfl⟩ := hφ.inter_open_nonempty _ (M.nonvanishingLocus t).isOpen
+    ((M.nonvanishingLocus t).ne_bot_iff_nonempty.1 hne)
+  exact (h.preimage_nonvanishingLocus_eq_top_iff_thetaEval t z).1
+    (Scheme.preimage_eq_top_of_closedPoint_mem _ hx) (congrFun ht z)
+
+/-- Two sections of a line bundle with the same theta evaluation along a dense family of complex
+points have the same nonvanishing locus: their difference vanishes everywhere. -/
+theorem nonvanishingLocus_eq_of_thetaEval_eq (h : HasThetaCoordinates M s φ D θ)
+    (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t t' : Γ(M, ⊤)}
+    (htt' : h.thetaEval t = h.thetaEval t') : M.nonvanishingLocus t = M.nonvanishingLocus t' := by
+  -- if `u` and `u'` have the same theta evaluation, `u - u'` vanishes everywhere, so the locus of
+  -- `u = u' + (u - u')` lies in that of `u'`
+  have key {u u' : Γ(M, ⊤)} (huu' : h.thetaEval u = h.thetaEval u') :
+      M.nonvanishingLocus u ≤ M.nonvanishingLocus u' := by
+    have hsub : h.thetaEval (u - u') = 0 := by simpa [huu'] using map_sub h.thetaEvalHom u u'
+    simpa [h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ hsub] using
+      M.nonvanishingLocus_add_le u' (u - u')
+  exact (key htt').antisymm (key htt'.symm)
+
 /-- **The theta evaluation is injective.** On a reduced scheme `X`, let `φ` be a family of complex
 points whose images are dense in `X`, with theta coordinates for sections of a line bundle `M`.
 Then a global section of `M` is determined by its theta evaluation: a section whose theta
 evaluation vanishes identically vanishes at a dense set of points, so it is zero. -/
 theorem thetaEval_injective [IsReduced X] (h : HasThetaCoordinates M s φ D θ)
     (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) :
-    Function.Injective h.thetaEval := by
-  refine (injective_iff_map_eq_zero h.thetaEvalHom).2 fun t ht ↦ ?_
-  rw [← M.nonvanishingLocus_eq_bot_iff]
-  by_contra hne
-  obtain ⟨_, hx, z, rfl⟩ := hφ.inter_open_nonempty _ (M.nonvanishingLocus t).isOpen
-    ((M.nonvanishingLocus t).ne_bot_iff_nonempty.1 hne)
-  exact (h.preimage_nonvanishingLocus_eq_top_iff_thetaEval t z).1
-    (Scheme.preimage_eq_top_of_closedPoint_mem _ hx) (congrFun ht z)
+    Function.Injective h.thetaEval :=
+  (injective_iff_map_eq_zero h.thetaEvalHom).2 fun _ ht ↦
+    (M.nonvanishingLocus_eq_bot_iff _).1 (h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ ht)
 
 end Invertible
 

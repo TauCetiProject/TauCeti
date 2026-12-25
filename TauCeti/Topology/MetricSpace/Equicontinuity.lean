@@ -51,6 +51,8 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
 * `TauCeti.tendsto_of_mem_closure_of_lipschitzWith`: pointwise convergence on a subset extends to
   a closure point where the pointwise limit has a within-set limit, for an eventually `K`-Lipschitz
   family.
+* `TauCeti.tendsto_of_tendsto_dist_of_mapClusterPt`: a family converges to a cluster point `z` as
+  soon as its distances to every point of a set whose closure contains `z` converge.
 * `TauCeti.tendstoUniformlyOn_of_lipschitzWith`: pointwise convergence on a totally bounded set
   upgrades to uniform convergence on that set for an eventually `K`-Lipschitz family.
 -/
@@ -172,6 +174,26 @@ theorem tendsto_of_mem_closure_of_lipschitzWith {ι X Y : Type*} [PseudoEMetricS
       fun j ↦ j.property).equicontinuous x).tendsto_of_mem_closure hf
       (fun y hy ↦ (hs y hy).comp tendsto_comap) hx
   rwa [← hmap, tendsto_map'_iff]
+
+/-- Let `z` be a cluster point of a family `x`, and `D` a set with `z ∈ closure D` such that
+`dist (x i) d` converges for every `d ∈ D`. Then `x` converges to `z`. Fejér-type estimates make
+the distances to the points of a countable dense subset of a target set converge, and this turns
+them into convergence of the family as soon as it has a cluster point in the target set. -/
+theorem tendsto_of_tendsto_dist_of_mapClusterPt {ι X : Type*} [PseudoMetricSpace X]
+    {l : Filter ι} {x : ι → X} {D : Set X} {z : X} (hz : z ∈ closure D)
+    (hD : ∀ d ∈ D, ∃ r, Tendsto (fun i ↦ dist (x i) d) l (𝓝 r)) (hcl : MapClusterPt z l x) :
+    Tendsto x l (𝓝 z) := by
+  -- Since `z` is a cluster point of `x`, the limit of `dist (x i) d` is `dist z d`.
+  have hlim (d : X) (hd : d ∈ D) : Tendsto (fun i ↦ dist (x i) d) l (𝓝 (dist z d)) := by
+    obtain ⟨r, hr⟩ := hD d hd
+    have hc : MapClusterPt (dist z d) l fun i ↦ dist (x i) d :=
+      hcl.continuousAt_comp (continuous_id.dist continuous_const).continuousAt
+    rwa [eq_of_nhds_neBot (hc.neBot.mono (inf_le_inf_left _ hr))]
+  have h := tendsto_of_mem_closure_of_lipschitzWith (K := 1)
+    (.of_forall fun i ↦ LipschitzWith.dist_right (x i))
+    (((continuous_const.dist continuous_id).tendsto z).mono_left nhdsWithin_le_nhds) hlim hz
+  rw [tendsto_iff_dist_tendsto_zero]
+  simpa only [id, dist_self] using h
 
 end TauCeti
 

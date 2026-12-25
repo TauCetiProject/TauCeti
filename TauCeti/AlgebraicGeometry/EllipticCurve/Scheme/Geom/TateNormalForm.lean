@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
@@ -197,14 +198,12 @@ noncomputable abbrev curveGeom : EllipticCurveGeom (Spec (.of (ULift.{u} Univers
 the elliptic curve `curveGeom`. -/
 noncomputable def pointHom :
     𝟙_ (Over (Spec (.of (ULift.{u} UniversalTate.Ring)))) ⟶ Over.mk curveGeom.{u}.structureMap :=
-  Over.homMk (UniversalTate.point ≫ (toEllipticCurveGeomIso UniversalTate.curveULift).inv) <| by
-    simp [← toEllipticCurveGeomIso_hom_projModelOver]
+  UniversalTate.curveULift.affineSection UniversalTate.equation_curveULift_zero
 
-/-- On the projective model, the point `(0, 0)` of `curveGeom` is `point`. -/
-@[simp]
-theorem pointHom_left :
-    pointHom.{u}.left =
-      UniversalTate.point ≫ (toEllipticCurveGeomIso UniversalTate.curveULift).inv :=
+/-- The point `(0, 0)` of `curveGeom` is the section with affine coordinates `(0, 0)`. -/
+theorem pointHom_def :
+    pointHom.{u} =
+      UniversalTate.curveULift.affineSection UniversalTate.equation_curveULift_zero :=
   (rfl)
 
 /-- On the projective model, the `k`-th multiple of the point `(0, 0)` of `curveGeom` is `point`
@@ -213,10 +212,7 @@ theorem pointHom_pow_left (k : ℕ) :
     (pointHom.{u} ^ k).left =
       UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k ≫
         (toEllipticCurveGeomIso UniversalTate.curveULift).inv := by
-  have hk : (pointHom.{u} ^ k).left = pointHom.{u}.left ≫ (curveGeom.mulBy k).left := by
-    rw [← Over.comp_left, EllipticCurveGeom.comp_mulBy, zpow_natCast]
-  rw [hk, pointHom_left, Category.assoc, projModelMulBy_eq]
-  simp
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left, UniversalTate.point_def]
 
 /-- The zero section of `curveGeom` is the zero section of `curveULift`'s projective model,
 transferred along `toEllipticCurveGeomIso`. -/
@@ -234,11 +230,8 @@ theorem pointHom_pow_left_apply_eq_zero_iff (k : ℕ)
     (pointHom.{u} ^ k).left t = curveGeom.{u}.zero t ↔
       (UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k) t =
         UniversalTate.curveULift.projModelZero t := by
-  simp only [pointHom_pow_left, curveGeom_zero_eq, ← Category.assoc, Scheme.Hom.comp_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  have h' := congrArg (toEllipticCurveGeomIso UniversalTate.curveULift.{u}).hom h
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Iso.inv_hom_id] at h'
-  simpa using h'
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left_apply_eq_zero_iff_eq_projModelZero,
+    UniversalTate.point_def]
 
 -- Apply the 4-torsion criterion after rewriting a base-changed curve to `tateNormalForm`.
 private theorem tateNormalForm_projModelAffinePoint_mulBy_four_eq_zero_iff {R : Type u}
@@ -477,7 +470,7 @@ private theorem isTate_curveGeom_iff {f : S ⟶ Spec (.of (ULift.{u} UniversalTa
     · rw [← cancel_mono (toEllipticCurveGeomIso curveULift).hom]
       simp
     · rw [← cancel_mono (toEllipticCurveGeomIso curveULift).hom]
-      simp
+      simp [pointHom_def]
 
 /-! ### The classifying pair -/
 
@@ -867,7 +860,7 @@ theorem isTatePoint_pointHom : curveGeom.{u}.IsTatePoint pointHom := by
       curveULift.projModelOver (𝟙 _) :=
     IsPullback.of_horiz_isIso ⟨by rw [toEllipticCurveGeomIso_hom_projModelOver, Category.comp_id]⟩
   exact curveGeom.exists_tateNormalForm_iff.mp
-    ⟨𝟙 _, (toEllipticCurveGeomIso curveULift).hom, hiso, by simp, by simp⟩
+    ⟨𝟙 _, (toEllipticCurveGeomIso curveULift).hom, hiso, by simp, by simp [pointHom_def]⟩
 
 end UniversalTate
 

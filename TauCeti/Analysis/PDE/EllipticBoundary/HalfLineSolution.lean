@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.PDE.EllipticBoundary.PolyDerivOp
+public import TauCeti.Analysis.Polynomial.UpperRootCount
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -106,6 +107,12 @@ theorem roots_plusFactor (p : ℂ[X]) :
 theorem natDegree_plusFactor (p : ℂ[X]) :
     (plusFactor p).natDegree = Multiset.card (p.roots.filter fun z ↦ 0 < z.im) :=
   plusFactor_eq_rootsFactor p ▸ natDegree_rootsFactor _ p
+
+/-- The degree `m⁺` of `M⁺ = Polynomial.plusFactor p` is the number of roots of `p` in the upper
+half-plane, counted with multiplicity. -/
+theorem natDegree_plusFactor_eq_upperRootCount (p : ℂ[X]) :
+    (plusFactor p).natDegree = upperRootCount p := by
+  rw [natDegree_plusFactor, upperRootCount_def, Multiset.countP_eq_card_filter]
 
 theorem plusFactor_dvd (p : ℂ[X]) : plusFactor p ∣ p :=
   plusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p

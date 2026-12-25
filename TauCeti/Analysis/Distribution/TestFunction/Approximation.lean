@@ -78,8 +78,7 @@ theorem MeasureTheory.LocallyIntegrable.exists_testFunction_eq_normed_convolutio
       tsupport φ ⊆ cthickening δ K := by
   set g := ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] f
   have hgs : tsupport g ⊆ cthickening δ K :=
-    (ρ.tsupport_normed_convolution_subset_cthickening
-      (hK.of_isClosed_subset (isClosed_tsupport f) hfK)).trans
+    ρ.tsupport_normed_convolution_subset_cthickening.trans
       ((cthickening_mono hρ _).trans (cthickening_subset_of_subset _ hfK))
   exact ⟨⟨g, ρ.hasCompactSupport_normed.contDiff_convolution_left _ ρ.contDiff_normed hf,
       hK.cthickening.of_isClosed_subset (isClosed_tsupport _) hgs, hgs.trans hKΩ⟩, rfl, hgs⟩

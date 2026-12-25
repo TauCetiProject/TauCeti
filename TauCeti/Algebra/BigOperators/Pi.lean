@@ -15,7 +15,7 @@ import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Finite products and sums against `Pi.single`
+# Products of coordinates and sums against `Pi.single`
 
 A product `∏ j, f j ^ e j` whose exponent vector `e` is `Pi.single i a` is the single power
 `f i ^ a`. For exponent vectors `α : ι → ℕ` over a finite type, this file records how the total
@@ -25,6 +25,9 @@ power `Pi.single i d`, every such vector is reached by moving one unit at a time
 coordinate `i` to another coordinate.
 
 ## Main results
+
+* `Fintype.prodMonoidHom` takes the product of the coordinates. It is surjective when the
+  index type is nonempty.
 
 * `Function.Injective.extend_zero_eq_sum_single`: extending by zero along an injection from a
   finite type is the sum of the one-hot vectors of the values.
@@ -52,6 +55,17 @@ coordinate `i` to another coordinate.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
 * `TauCeti.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j b`
   with `i ≠ j` is `|a| + |b|`.
+* `TauCeti.eq_sum_units_smul_single_of_support_subset`: a function on a monoid that vanishes off
+  the units, which are finite, is `∑ y ∈ Aˣ, f(y) • Pi.single y 1`. For `A` the `n × n` matrices
+  over a finite ring, the units are `GL_n`.
+
+## Attribution
+
+`TauCeti.eq_sum_units_smul_single_of_support_subset` is adapted from the proof of
+`New.Rows.detPeriod_eq_stdClassSum_sum` in `src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where it is the step for `χ ∘ det` on
+`GL_n`.
 -/
 
 public section
@@ -167,6 +181,14 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
     simp [hji.symm] at hm ⊢
     omega
 
+/-- `Pi.monoidHomMulEquiv` restricts a homomorphism to each coordinate axis. -/
+@[to_additive (attr := simp) /-- `Pi.addMonoidHomAddEquiv` restricts an additive homomorphism
+to each coordinate axis. -/]
+theorem Pi.monoidHomMulEquiv_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (φ : ((i : ι) → A i) →* M) (i : ι) (x : A i) :
+    Pi.monoidHomMulEquiv A M φ i x = φ (Pi.mulSingle i x) := by
+  simp [Pi.monoidHomMulEquiv]
+
 /-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
 @[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
 `a ↦ ∑ i, ψ i (a i)`. -/]
@@ -175,7 +197,7 @@ theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Finty
     (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
   -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
   change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
-  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  simp only [prod_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
 
 namespace MonoidHom
 
@@ -262,4 +284,44 @@ theorem sum_abs_pi_single_sub_pi_single [Fintype ι] [DecidableEq ι] {R : Type*
     (by simp) (by simp)]
   simp [hij, hij.symm]
 
+/-- A function on a monoid whose support lies in the units, of which there are finitely many, is
+the sum over the units `y` of its value at `y` times the indicator of `y`. -/
+theorem eq_sum_units_smul_single_of_support_subset {A M : Type*} [Monoid A] [Fintype Aˣ]
+    [DecidableEq A] [NonAssocSemiring M] (f : A → M)
+    (hf : Function.support f ⊆ {x | IsUnit x}) :
+    f = ∑ y : Aˣ, f y • Pi.single (y : A) 1 := by
+  funext x
+  simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    simp only [Units.val_inj]
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+  · rw [Function.notMem_support.1 fun h ↦ hx (hf h)]
+    refine (Finset.sum_eq_zero fun y _ ↦ ite_eq_right ?_).symm
+    rintro rfl
+    exact hx y.isUnit
+
 end TauCeti
+
+namespace Fintype
+
+variable {ι M : Type*} [Fintype ι] [CommMonoid M]
+
+/-- Multiplication of all coordinates as a monoid homomorphism. -/
+@[to_additive /-- Summation of all coordinates as an additive homomorphism. -/]
+def prodMonoidHom : (ι → M) →* M :=
+  ∏ i, Pi.evalMonoidHom (fun _ : ι ↦ M) i
+
+@[to_additive (attr := simp)]
+theorem prodMonoidHom_apply (u : ι → M) : prodMonoidHom u = ∏ i, u i := by
+  simp [prodMonoidHom]
+
+@[to_additive]
+theorem prodMonoidHom_surjective [Nonempty ι] :
+    Function.Surjective (prodMonoidHom (ι := ι) (M := M)) := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  exact fun x ↦ ⟨Pi.mulSingle i x, by simp⟩
+
+end Fintype

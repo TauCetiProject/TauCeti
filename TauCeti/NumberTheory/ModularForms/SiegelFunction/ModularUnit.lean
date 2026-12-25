@@ -33,7 +33,11 @@ modular unit of level `N`: its zeros and poles lie at the cusps.
 
 The action of `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to a
 twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`, with the row vectors `aᵢ` multiplied on the
-right by `γ`; the conditions are preserved by this substitution.
+right by `γ`; the conditions are preserved by this substitution. The root of unity is a power
+`ε ^ ∑ mᵢ`, so it disappears when `12` divides `∑ mᵢ`.
+
+When every exponent is a multiple of `12 N / gcd(6, N)`, the Kubert–Lang conditions reduce to
+asking that no numerator lie in `N ℤ²`, and the unit depends only on the numerators modulo `N`.
 
 The conditions are linear in the exponents, so the units of a fixed family of numerators form a
 group: adding the exponents multiplies the units, and negating them inverts the unit. Collecting
@@ -46,14 +50,21 @@ level `M k` are weaker than those of level `M`.
 ## Main declarations
 
 * `TauCeti.ModularForm.IsSiegelUnitData`: the Kubert–Lang conditions of level `N` on `(aᵢ, mᵢ)`,
-  preserved by `aᵢ ↦ aᵢ γ` (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`).
+  preserved by `aᵢ ↦ aᵢ γ` (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`) and, for `d` prime
+  to `N`, by `aᵢ ↦ aᵢ diag(1, d)` (`TauCeti.ModularForm.isSiegelUnitData_diag_iff`).
 * `TauCeti.ModularForm.siegelMeromorphicFunction`: the product `∏ g_{aᵢ/N}^{mᵢ}` as a meromorphic
   function on `X(N)`, under the Kubert–Lang conditions (and `0` otherwise).
 * `TauCeti.ModularForm.siegelMeromorphicFunction_ofQuotient_mk`: its value at the orbit of `τ`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_ne_zero_iff`: it is not the zero function
   exactly when the conditions hold.
 * `TauCeti.ModularForm.exists_unop_modularFunctionAction_siegelMeromorphicFunction`: `γ` sends the
-  unit of `(aᵢ, mᵢ)` to a twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`.
+  unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times the unit of `(aᵢ γ, mᵢ)`, for a twelfth root of unity `ε`;
+  `TauCeti.ModularForm.unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd`: when
+  `12` divides `∑ mᵢ`, exactly to the unit of `(aᵢ γ, mᵢ)`.
+* `TauCeti.ModularForm.isSiegelUnitData_iff_of_forall_dvd`,
+  `TauCeti.ModularForm.siegelMeromorphicFunction_eq_of_intCast_eq`: for exponents divisible by
+  `12 N / gcd(6, N)`, the conditions say only that no `aᵢ` lies in `N ℤ²`, and the unit depends
+  only on the `aᵢ` modulo `N`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_add`,
   `TauCeti.ModularForm.siegelMeromorphicFunction_zsmul`,
   `TauCeti.ModularForm.siegelMeromorphicFunction_neg`: adding the exponents multiplies the units,
@@ -121,17 +132,15 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
     · rw [← Real.exp_add, add_mul]
 
 /-- **The transformation law of the product.** For `γ ∈ SL(2, ℤ)` there is a twelfth root of
-unity `ζ` with `∏ g_{aᵢ/N}^{mᵢ}(γ τ) = ζ ∏ g_{(aᵢ γ)/N}^{mᵢ}(τ)` for every `τ`: if
-`g_r(γ τ) = ε g_{r γ}(τ)` for every `r`, then `ζ = ε ^ ∑ mᵢ`. -/
+unity `ε` with `∏ g_{aᵢ/N}^{mᵢ}(γ τ) = ε ^ ∑ mᵢ ∏ g_{(aᵢ γ)/N}^{mᵢ}(τ)` for every `τ`. -/
 private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
-    ∃ ζ : ℂ, ζ ^ 12 = 1 ∧ ∀ τ : ℍ,
+    ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ,
       ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i =
-        ζ * ∏ i ∈ s, siegelFunction
+        ε ^ (∑ i ∈ s, m i) * ∏ i ∈ s, siegelFunction
           (fun j ↦ ((a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N) τ ^ m i := by
   obtain ⟨ε, hε12, hε⟩ := exists_siegelFunction_smul_eq_mul γ
   have hε₀ : ε ≠ 0 := by rintro rfl; norm_num at hε12
-  refine ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm,
-    _root_.zpow_mul, zpow_natCast, hε12, _root_.one_zpow], fun τ ↦ ?_⟩
+  refine ⟨ε, hε12, fun τ ↦ ?_⟩
   simp_rw [hε, vecMul_div_eq_intCast_vecMul_div, mul_zpow, Finset.prod_mul_distrib]
   rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit s (IsUnit.mk0 ε hε₀)]
 
@@ -213,6 +222,30 @@ theorem isSiegelUnitData_vecMul_iff (γ : SL(2, ℤ)) :
         ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) = a :=
       funext fun i ↦ ((SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv γ (a i) _).mp rfl).symm
     simpa only [hinv] using h.vecMul γ⁻¹, fun h ↦ h.vecMul γ⟩
+
+/-- For `d` prime to `N`, the family `((aᵢ₁, d aᵢ₂), mᵢ)`, whose numerators are the row vectors
+`aᵢ diag(1, d)`, satisfies the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does. -/
+theorem isSiegelUnitData_diag_iff {d : ℤ} (hd : IsCoprime d N) :
+    IsSiegelUnitData N s (fun i ↦ ![a i 0, d * a i 1]) m ↔ IsSiegelUnitData N s a m := by
+  -- `d` is also prime to `gcd(2, N) N`, which has the same prime factors as `N`.
+  have hG : IsCoprime (((Nat.gcd 2 N * N : ℕ) : ℤ)) (d ^ 2) := by
+    refine IsCoprime.pow_right (IsCoprime.symm ?_)
+    push_cast
+    exact (hd.of_isCoprime_of_dvd_right (by exact_mod_cast Nat.gcd_dvd_right 2 N)).mul_right hd
+  have hn (i : ι) : (∀ j, (N : ℤ) ∣ ![a i 0, d * a i 1] j) ↔ ∀ j, (N : ℤ) ∣ a i j := by
+    simp [Fin.forall_fin_two, hd.symm.dvd_mul_left_iff]
+  have h₁ : ∑ i ∈ s, m i * ![a i 0, d * a i 1] 1 ^ 2 = d ^ 2 * ∑ i ∈ s, m i * a i 1 ^ 2 := by
+    simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have h₀₁ : ∑ i ∈ s, m i * (![a i 0, d * a i 1] 0 * ![a i 0, d * a i 1] 1) =
+      d * ∑ i ∈ s, m i * (a i 0 * a i 1) := by
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  constructor <;> rintro ⟨hnd, hs₀, hs₁, hm, ht⟩
+  · exact ⟨fun i hi ↦ (hn i).not.mp (hnd i hi), by simpa using hs₀,
+      hG.dvd_mul_left_iff.mp (h₁ ▸ hs₁), hd.symm.dvd_mul_left_iff.mp (h₀₁ ▸ hm), ht⟩
+  · exact ⟨fun i hi ↦ (hn i).not.mpr (hnd i hi), by simpa using hs₀,
+      h₁ ▸ dvd_mul_of_dvd_right hs₁ _, h₀₁ ▸ dvd_mul_of_dvd_right hm _, ht⟩
 
 /-! ### The Kubert–Lang conditions under products, powers and changes of level -/
 
@@ -328,6 +361,40 @@ theorem IsSiegelUnitData.natCast_smul {M k : ℕ} (hk : k ≠ 0) (h : IsSiegelUn
     rw [hc, mul_comm _ c, mul_assoc]
     exact dvd_mul_of_dvd_right h.twelve_dvd _
 
+/-- If every exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 2 N (6 / gcd(6, N))`, then `2 N`
+divides `∑ mᵢ fᵢ` for every family of integers `fᵢ`. -/
+theorem two_mul_dvd_sum_mul_of_forall_dvd
+    (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) (f : ι → ℤ) :
+    (2 * N : ℤ) ∣ ∑ i ∈ s, m i * f i := by
+  have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
+    rw [show 12 * N = 2 * N * 6 by ring, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
+    exact_mod_cast Nat.dvd_mul_right _ _
+  exact Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _
+
+/-- If every exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 12 (N / gcd(6, N))`, then `12`
+divides `∑ mᵢ`. -/
+theorem twelve_dvd_sum_of_forall_dvd (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
+    (12 : ℤ) ∣ ∑ i ∈ s, m i := by
+  have h12 : (12 : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
+    rw [Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
+    exact_mod_cast Nat.dvd_mul_right _ _
+  exact Finset.dvd_sum fun i hi ↦ h12.trans (hm i hi)
+
+/-- **The Kubert–Lang conditions for exponents divisible by `12 N / gcd(6, N)`.** When every
+exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 2 N (6 / gcd(6, N))`, which `gcd(2, N) N`, `N`
+and `12` all divide, the quadratic and degree conditions hold automatically, and the family
+satisfies the Kubert–Lang conditions exactly when no numerator `aᵢ` lies in `N ℤ²`. -/
+theorem isSiegelUnitData_iff_of_forall_dvd
+    (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
+    IsSiegelUnitData N s a m ↔ ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j := by
+  refine ⟨IsSiegelUnitData.not_dvd, fun ha ↦ ?_⟩
+  have hsq : ((Nat.gcd 2 N * N : ℕ) : ℤ) ∣ 2 * N := by
+    exact_mod_cast Nat.mul_dvd_mul_right (Nat.gcd_dvd_left 2 N) N
+  exact ⟨ha, hsq.trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    hsq.trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    (dvd_mul_left _ 2).trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    dvd_mul_of_dvd_right (twelve_dvd_sum_of_forall_dvd hm) _⟩
+
 /-! ### The exponent group of level `N` -/
 
 /-- For a family indexed by points of `ℤ²`, the Kubert–Lang conditions on its support are those
@@ -402,11 +469,11 @@ private theorem exists_isBigO_prod_siegelFunction_smul [NeZero N]
     (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) (γ : SL(2, ℤ)) :
     ∃ c : ℝ, (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i)
       =O[atImInfty] fun τ ↦ Real.exp (c * τ.im) := by
-  obtain ⟨ζ, -, hζ⟩ := exists_prod_siegelFunction_div_zpow_smul (N := N) (s := s) (a := a)
+  obtain ⟨ε, -, hε⟩ := exists_prod_siegelFunction_div_zpow_smul (N := N) (s := s) (a := a)
     (m := m) γ
   obtain ⟨c, hc⟩ := exists_isBigO_prod_siegelFunction (m := m)
     fun i hi ↦ not_forall_dvd_vecMul (ha i hi) γ
-  exact ⟨c, (hc.const_mul_left ζ).congr_left fun τ ↦ (hζ τ).symm⟩
+  exact ⟨c, (hc.const_mul_left (ε ^ ∑ i ∈ s, m i)).congr_left fun τ ↦ (hε τ).symm⟩
 
 open Classical in
 /-- **The Siegel modular unit** `∏ g_{aᵢ/N}^{mᵢ}` as a meromorphic function on `X(N)`. When no
@@ -468,25 +535,39 @@ theorem siegelMeromorphicFunction_ne_zero_iff :
     siegelMeromorphicFunction_ne_zero⟩
 
 /-- **`SL(2, ℤ)` permutes the Siegel modular units up to roots of unity.** The action of
-`γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to a twelfth root of
-unity times the unit of `(aᵢ γ, mᵢ)`. The family `(aᵢ γ, mᵢ)` satisfies the Kubert–Lang
-conditions exactly when `(aᵢ, mᵢ)` does (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`), so
-no hypothesis is needed: otherwise both sides are `0`. -/
+`γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times
+the unit of `(aᵢ γ, mᵢ)`, for some twelfth root of unity `ε`. The family `(aᵢ γ, mᵢ)` satisfies
+the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does
+(`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`), so no hypothesis is needed: otherwise both
+sides are `0`. -/
 theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, ℤ)) :
-    ∃ ζ : ℂ, ζ ^ 12 = 1 ∧ unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
-      algebraMap ℂ _ ζ *
+    ∃ ε : ℂ, ε ^ 12 = 1 ∧ unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
+      algebraMap ℂ _ (ε ^ ∑ i ∈ s, m i) *
         siegelMeromorphicFunction N s (fun i ↦ a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) m := by
+  obtain ⟨ε, hε12, hprod⟩ := exists_prod_siegelFunction_div_zpow_smul (N := N) (s := s) (a := a)
+    (m := m) γ
+  refine ⟨ε, hε12, ?_⟩
   by_cases h : IsSiegelUnitData N s a m
-  · obtain ⟨ζ, hζ, hprod⟩ := exists_prod_siegelFunction_div_zpow_smul (N := N) (s := s) (a := a)
-      (m := m) γ
-    refine ⟨ζ, hζ, meromorphicFunction_ext fun τ ↦ ?_⟩
+  · refine meromorphicFunction_ext fun τ ↦ ?_
     rw [modularFunctionAction_apply_ofQuotient, siegelMeromorphicFunction_ofQuotient_mk h,
       MeromorphicFunction.mul_apply_of_eq_coe (congrFun (MeromorphicFunction.coe_algebraMap _) _)
       (siegelMeromorphicFunction_ofQuotient_mk (h.vecMul γ) τ), hprod τ]
-  · refine ⟨1, one_pow _, ?_⟩
-    rw [siegelMeromorphicFunction_of_not h,
+  · rw [siegelMeromorphicFunction_of_not h,
       siegelMeromorphicFunction_of_not (mt (isSiegelUnitData_vecMul_iff γ).mp h), map_zero,
       mul_zero]
+
+/-- **`SL(2, ℤ)` permutes the Siegel modular units with exponent sum divisible by `12`.** When
+`12` divides `∑ mᵢ`, the action of `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit
+of `(aᵢ, mᵢ)` exactly to the unit of `(aᵢ γ, mᵢ)`, with no root of unity. This applies for instance
+when every exponent is a multiple of `12 N / gcd(6, N)`. -/
+theorem unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd
+    (hm : (12 : ℤ) ∣ ∑ i ∈ s, m i) (γ : SL(2, ℤ)) :
+    unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
+      siegelMeromorphicFunction N s (fun i ↦ a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) m := by
+  obtain ⟨ε, hε12, hε⟩ := exists_unop_modularFunctionAction_siegelMeromorphicFunction
+    (N := N) (s := s) (a := a) (m := m) γ
+  obtain ⟨k, hk⟩ := hm
+  rw [hε, hk, _root_.zpow_mul, zpow_ofNat, hε12, _root_.one_zpow, map_one, one_mul]
 
 /-! ### Products, powers and changes of level of Siegel modular units -/
 
@@ -620,6 +701,27 @@ theorem compactifiedQuotientComap_siegelMeromorphicFunction {M : ℕ} [NeZero M]
   simp only [Pi.smul_apply, smul_eq_mul]
   push_cast
   field_simp
+
+/-- **Siegel modular units with exponents divisible by `12 N / gcd(6, N)` depend only on the
+numerators modulo `N`.** If every exponent `mᵢ` is a multiple of `12 N / gcd(6, N)` and `aᵢ ≡ bᵢ`
+modulo `N` for every `i ∈ s`, then the units of `(aᵢ, mᵢ)` and `(bᵢ, mᵢ)` agree. -/
+theorem siegelMeromorphicFunction_eq_of_intCast_eq {b : ι → Fin 2 → ℤ}
+    (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i)
+    (hab : ∀ i ∈ s, ∀ j, (a i j : ZMod N) = b i j) :
+    siegelMeromorphicFunction N s a m = siegelMeromorphicFunction N s b m := by
+  have hiff : IsSiegelUnitData N s a m ↔ IsSiegelUnitData N s b m := by
+    rw [isSiegelUnitData_iff_of_forall_dvd hm, isSiegelUnitData_iff_of_forall_dvd hm]
+    refine forall₂_congr fun i hi ↦ not_congr (forall_congr' fun j ↦ ?_)
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd, hab i hi j]
+  by_cases h : IsSiegelUnitData N s a m
+  · refine meromorphicFunction_ext fun τ ↦ ?_
+    rw [siegelMeromorphicFunction_ofQuotient_mk h,
+      siegelMeromorphicFunction_ofQuotient_mk (hiff.mp h)]
+    refine congrArg _ (Finset.prod_congr rfl fun i hi ↦ ?_)
+    obtain ⟨k, hk⟩ := hm i hi
+    rw [hk, _root_.zpow_mul, _root_.zpow_mul, zpow_natCast, zpow_natCast,
+      siegelFunction_div_pow_eq_of_intCast_eq (hab i hi) τ]
+  · rw [siegelMeromorphicFunction_of_not h, siegelMeromorphicFunction_of_not (hiff.not.mp h)]
 
 /-! ### The group of Siegel modular units of level `N` -/
 

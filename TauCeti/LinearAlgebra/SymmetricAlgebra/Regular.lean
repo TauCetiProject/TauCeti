@@ -95,10 +95,8 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
       simp only [List.mem_map]
       rintro _ ⟨r, hr, rfl⟩
       exact (IsLocalization.AtPrime.to_map_mem_maximal_iff S m r).2 (hm r hr)
-    refine (hcm.isRegular_iff_supportDim_add_length_eq_supportDim _ hmem).2 (le_antisymm ?_
-      (Module.supportDim_le_supportDim_quotient_add_length _ hmem))
-    rw [← Ideal.map_ofList, smul_eq_mul, Ideal.mul_top, Module.supportDim_quotient_eq_ringKrullDim,
-      Module.supportDim_self_eq_ringKrullDim, hdimS, List.length_map]
+    refine hcm.isRegular_of_ringKrullDim_quotient_add_length_le _ hmem ?_
+    rw [← Ideal.map_ofList, hdimS, List.length_map]
     refine le_trans ?_ hdim
     gcongr
     exact ringKrullDim_quotient_map_algebraMap_le m.primeCompl _

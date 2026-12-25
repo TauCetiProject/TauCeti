@@ -95,10 +95,8 @@ private noncomputable def regularCocharacter (n : ℕ) :
 private theorem cocharacter_regularCocharacter :
     (diagonalTorusCoordinateMap (R := k) (N := n)).hom.cocharacter (regularCocharacter n) =
       weightCocharacter (R := k) fun a : Fin n ↦ (a : ℤ) := by
-  rw [cocharacter_diagonalTorusCoordinateMap]
-  congr 1
-  funext a
-  rw [← SplitTorus.cocharEquiv_apply, regularCocharacter, Equiv.apply_symm_apply]
+  rw [regularCocharacter]
+  exact cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm fun a : Fin n ↦ (a : ℤ)
 
 /-- The lower triangular Borel subgroup `B⁻` of `GLₙ` lies in the dynamic parabolic of a
 cocharacter `t ↦ diag(t ^ ψ₀, …, t ^ ψₙ₋₁)` of the diagonal torus with `ψ₀ ≤ ⋯ ≤ ψₙ₋₁`: the

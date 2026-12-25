@@ -141,7 +141,7 @@ theorem laplacian_inversion_zero_one {x : E} (hx : x ≠ 0) :
     funext y
     simp [inversion_def, Real.rpow_neg (norm_nonneg y)]
   rw [hinv, (contDiffAt_norm_rpow_of_ne _ hx).laplacian_fun_smul (g := fun y : E ↦ y)
-    contDiffAt_id, hid, laplacian_norm_rpow_of_ne _ hx, gradient_norm_rpow_of_ne _ hx,
+    contDiffAt_id, hid, laplacian_norm_rpow, gradient_norm_rpow,
     fderiv_fun_id, ContinuousLinearMap.id_apply]
   match_scalars
   norm_num
@@ -167,7 +167,7 @@ theorem laplacian_kelvinTransform {f : E → F} {x : E} (hx : x ≠ 0)
       funext (kelvinTransform_apply f),
     ha.laplacian_fun_smul (g := fun y ↦ f (inversion 0 1 y)) (hf.comp x hι),
     hf.laplacian_fun_comp_of_fderiv_eq_smul hι hι', hDg,
-    gradient_norm_rpow_of_ne _ hx, laplacian_norm_rpow_of_ne _ hx, laplacian_inversion_zero_one hx,
+    gradient_norm_rpow, laplacian_norm_rpow, laplacian_inversion_zero_one hx,
     hι']
   simp only [ContinuousLinearMap.comp_apply, smul_apply, map_smul,
     ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,

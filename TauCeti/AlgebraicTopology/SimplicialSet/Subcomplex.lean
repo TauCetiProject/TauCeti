@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
 
 /-!
@@ -40,6 +42,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   range, the isomorphism `X ≅ Y` through which `f` factors as `g`.
 * `SSet.Subcomplex.exists_comp_eq_iff_range_le`: a map factors through a monomorphism `g` exactly
   when its range is contained in that of `g`.
+* `SSet.Subcomplex.range_comp_of_epi`: precomposition with an epimorphism does not change the
+  range of a morphism.
 * `SSet.Subcomplex.lift_lift_ι_comp_lift`, `SSet.Subcomplex.lift_ι_comp_homOfLE`: the inclusions
   between subcomplexes contained in each other compose to the identity, also when one of them is an
   iterated subcomplex.
@@ -48,11 +52,14 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
-
+* `SSet.Subcomplex.image_injective`: subcomplexes with the same image under a monomorphism are
+  equal.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 * `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
   maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of
   subcomplexes, are determined by, respectively glued from, their restrictions.
+* `SSet.Subcomplex.isPushout_of_sup_eq_top`: a simplicial set covered by two subcomplexes is their
+  pushout along the intersection.
 -/
 
 public section
@@ -139,6 +146,10 @@ lemma exists_comp_eq_iff_range_le (f : X ⟶ Z) (g : Y ⟶ Z) [Mono g] :
       rw [IsIso.inv_comp_eq, toRange_ι]
     rw [Category.assoc, hg, lift_ι]
 
+/-- Precomposition with an epimorphism does not change the range of a morphism. -/
+lemma range_comp_of_epi (e : X ⟶ Y) [Epi e] (f : Y ⟶ Z) : range (e ≫ f) = range f := by
+  rw [range_comp, range_eq_top, image_top]
+
 /-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
 and of `C` into `A` compose to the identity. -/
 @[reassoc]
@@ -166,6 +177,11 @@ lemma morphismProperty_iff_homOfLE_of_range_eq (W : MorphismProperty SSet.{u}) [
   refine W.arrow_mk_iso_iff (Arrow.isoMk (asIso (toRange (i ≫ f))) (asIso (toRange f)) ?_)
   rw [← cancel_mono (range f).ι]
   simp
+
+/-- Subcomplexes with the same image under a monomorphism are equal. -/
+lemma image_injective (f : X ⟶ Y) [Mono f] :
+    Function.Injective fun A : X.Subcomplex ↦ A.image f :=
+  Function.LeftInverse.injective (g := fun B ↦ B.preimage f) fun A ↦ A.preimage_image f
 
 /-- The preimage of a subcomplex along a morphism of simplicial sets is its preimage as a
 subfunctor. -/
@@ -206,6 +222,12 @@ lemma hom_ext_of_iSup_eq_top {ι : Sort*} {A : ι → X.Subcomplex} (hA : ⨆ i,
   rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hx
   obtain ⟨i, hi⟩ := hx
   exact ConcreteCategory.congr_hom (congr_app (h i) m) ⟨x, hi⟩
+
+/-- A simplicial set covered by two subcomplexes is their pushout along the intersection. -/
+lemma isPushout_of_sup_eq_top {A B : X.Subcomplex} (h : A ⊔ B = ⊤) :
+    IsPushout (homOfLE (inf_le_left : A ⊓ B ≤ A)) (homOfLE (inf_le_right : A ⊓ B ≤ B)) A.ι B.ι :=
+  (BicartSq.isPushout ⟨h, rfl⟩).of_iso (.refl _) (.refl _) (.refl _) (topIso X)
+    (by simp) (by simp) (by simp) (by simp)
 
 /-- Maps out of the members of an increasing sequence of subcomplexes covering a simplicial set,
 compatible with the inclusions, glue to a map out of the simplicial set. -/

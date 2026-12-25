@@ -1,14 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
-public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.Algebra.Category.Grp.Limits
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Sites.CoversTop
 
 import TauCeti.CategoryTheory.Sites.Hypercover.One
 
@@ -34,6 +34,8 @@ presheaves on the category of all schemes.
 ## Main declarations
 
 * `CategoryTheory.Over.sigmaPresheaf`: the presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on `C`.
+* `CategoryTheory.Over.sigmaPresheafMap`, `CategoryTheory.Over.sigmaPresheafMapIso`: the action of
+  `sigmaPresheaf` on morphisms and isomorphisms of presheaves on `Over S`.
 * `CategoryTheory.Over.isSheafFor_sigmaPresheaf`: the sheaf condition for `sigmaPresheaf P` with
   respect to a sieve on `T`, from the sheaf conditions for `S` and for `P` over every `h : T ⟶ S`.
 * `CategoryTheory.Over.isSheafFor_of_isSheafFor_sigmaPresheaf`: conversely, the sheaf condition
@@ -47,6 +49,10 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Presieve.IsSheaf.isSheafFor_ofArrows_over`: a sheaf for `J.over S` satisfies
   the sheaf condition for a family of morphisms over `S` whose underlying morphisms in `C`
   generate a covering sieve for `J`.
+* `CategoryTheory.Presieve.Arrows.compatible_pullback_of_overlap`: sections over base changes of
+  a family are compatible if their restrictions agree on the corresponding pairwise overlaps.
+* `CategoryTheory.Presieve.isSheafFor_of_isSheaf_over_map_op_comp`: the sheaf condition on an
+  over-object follows from the sheaf condition after restriction to a lift of its structure map.
 * `CategoryTheory.GrothendieckTopology.isLeftAdjoint_overPullback`: pullback of sheaves to the
   over site `J.over U` is a left adjoint whenever pointwise right Kan extensions along
   `(Over.forget U).op` exist.
@@ -62,7 +68,13 @@ presheaves on the category of all schemes.
 * `CategoryTheory.GrothendieckTopology.over_mono`: for `J ≤ K`, `J.over X ≤ K.over X`.
 * `CategoryTheory.Sheaf.over_obj_map_apply`: the restriction maps of `F.over U` are those of `F`
   along the underlying morphisms of `C`; by `CategoryTheory.Sheaf.over_obj_map_apply_of_left_eq_id`
-  they are identities along morphisms whose underlying morphism is an identity.
+  they are identities along morphisms whose underlying morphism is an identity, and by
+  `CategoryTheory.Sheaf.over_hom_app_map_apply_of_left_eq_id` morphisms of sheaves to `F.over U` do
+  not change under restriction along such morphisms.
+* `CategoryTheory.Sheaf.eq_of_forall_map_eq`, `CategoryTheory.Sheaf.hom_ext_of_restrict`: sections
+  of a sheaf of types on `J.over S`, and morphisms to a sheaf with values in any category, are
+  determined by their restrictions to the images of `Over (Y i)`, for a family `Y i ⟶ S`
+  generating a covering sieve.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
@@ -136,6 +148,53 @@ lemma sigmaPresheaf_map_left_mk {Y Z : Over S} (f : Z ⟶ Y) (s : P.obj (op Y)) 
   refine congrArg (Sigma.mk _) ?_
   rw [← Functor.map_comp_apply, ← op_comp]
   exact congrArg (fun g ↦ P.map g s) (congrArg Quiver.Hom.op (by ext; simp))
+
+/-- A morphism `φ : P ⟶ Q` of presheaves on `Over S` induces the morphism of presheaves of pairs
+sending `⟨h, s⟩` to `⟨h, φ s⟩`. -/
+def sigmaPresheafMap {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) : sigmaPresheaf P ⟶ sigmaPresheaf Q where
+  app T := ↾fun x ↦ ⟨x.1, φ.app (op (mk x.1)) x.2⟩
+  naturality {T T'} g := by
+    ext ⟨h, s⟩
+    exact congrArg (Sigma.mk _) (NatTrans.naturality_apply φ
+      (homMk g.unop rfl : mk (g.unop ≫ h) ⟶ mk h).op s)
+
+/-- The morphism of presheaves of pairs induced by `φ` applies `φ` to the second component. -/
+@[simp]
+lemma sigmaPresheafMap_app_apply {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (T : Cᵒᵖ)
+    (x : (sigmaPresheaf P).obj T) :
+    (sigmaPresheafMap φ).app T x = ⟨x.1, φ.app (op (mk x.1)) x.2⟩ :=
+  (rfl)
+
+/-- The identity of `P` induces the identity of `sigmaPresheaf P`. -/
+@[simp]
+lemma sigmaPresheafMap_id : sigmaPresheafMap (𝟙 P) = 𝟙 (sigmaPresheaf P) :=
+  (rfl)
+
+/-- A composite induces the composite of the morphisms of presheaves of pairs. -/
+@[simp]
+lemma sigmaPresheafMap_comp {Q R : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (ψ : Q ⟶ R) :
+    sigmaPresheafMap (φ ≫ ψ) = sigmaPresheafMap φ ≫ sigmaPresheafMap ψ :=
+  (rfl)
+
+/-- Isomorphic presheaves on `Over S` have isomorphic presheaves of pairs. -/
+def sigmaPresheafMapIso {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    sigmaPresheaf P ≅ sigmaPresheaf Q where
+  hom := sigmaPresheafMap e.hom
+  inv := sigmaPresheafMap e.inv
+  hom_inv_id := by rw [← sigmaPresheafMap_comp, e.hom_inv_id, sigmaPresheafMap_id]
+  inv_hom_id := by rw [← sigmaPresheafMap_comp, e.inv_hom_id, sigmaPresheafMap_id]
+
+/-- The forward map of `sigmaPresheafMapIso e` is induced by `e.hom`. -/
+@[simp]
+lemma sigmaPresheafMapIso_hom {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    (sigmaPresheafMapIso e).hom = sigmaPresheafMap e.hom :=
+  (rfl)
+
+/-- The inverse map of `sigmaPresheafMapIso e` is induced by `e.inv`. -/
+@[simp]
+lemma sigmaPresheafMapIso_inv {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    (sigmaPresheafMapIso e).inv = sigmaPresheafMap e.inv :=
+  (rfl)
 
 /-- If the presheaf of pairs `sigmaPresheaf P` is represented by an object `Y` of `C`, then
 `P` is represented over `S` by the structure morphism given by the universal pair on `Y`. -/
@@ -372,6 +431,31 @@ lemma GrothendieckTopology.OneHypercover.over_map_forget {J : GrothendieckTopolo
 
 end CategoryTheory
 
+namespace CategoryTheory.Presieve
+
+/-- A presheaf whose restriction over `S'` is a sheaf satisfies the sheaf condition on
+covering sieves of an object whose structure morphism factors through `p`. -/
+theorem isSheafFor_of_isSheaf_over_map_op_comp {C : Type u} [Category.{v} C]
+    (J : GrothendieckTopology C) {S S' : C} (p : S' ⟶ S)
+    {F : (Over S)ᵒᵖ ⥤ Type*} (hF : Presieve.IsSheaf (J.over S') ((Over.map p).op ⋙ F))
+    {T : Over S} (R : Sieve T) (hR : R ∈ J.over S T)
+    (lift : T.left ⟶ S') (h : lift ≫ p = T.hom) : Presieve.IsSheafFor F R.arrows := by
+  let e := Over.mapMkIso lift h
+  let R' := (Sieve.overEquiv (Over.mk lift)).symm (Sieve.overEquiv T R)
+  have hR' := J.overEquiv_symm_mem_over (Over.mk lift) _
+    ((GrothendieckTopology.mem_over_iff J R).mp hR)
+  have hs := (Presieve.isSheafFor_over_map_op_comp_iff p F R' e).mp (hF R' hR')
+  have he : Sieve.pullback e.inv (Sieve.functorPushforward (Over.map p) R') = R := by
+    apply (Sieve.overEquiv T).injective
+    rw [Sieve.overEquiv_pullback]
+    dsimp only [R']
+    rw [Sieve.functorPushforward_over_map, OrderIso.apply_symm_apply]
+    rw [Over.mapMkIso_inv_left]
+    exact Sieve.pullback_id
+  rwa [he] at hs
+
+end CategoryTheory.Presieve
+
 namespace CategoryTheory.Presieve.IsSheaf
 
 /-- A sheaf for the induced topology `J.over S` satisfies the sheaf condition for a family of
@@ -386,6 +470,52 @@ theorem isSheafFor_ofArrows_over {C : Type u} [Category.{v} C] {J : Grothendieck
     rwa [GrothendieckTopology.mem_over_iff, ← Sieve.ofArrows, Sieve.overEquiv_ofArrows])
 
 end CategoryTheory.Presieve.IsSheaf
+
+namespace CategoryTheory.Presieve.Arrows
+
+open Limits
+
+/-- Sections over the base changes of a family of maps to `S` are compatible over `U` if
+their restrictions agree on each base change of a pairwise overlap. -/
+lemma compatible_pullback_of_overlap {C : Type u} [Category.{v} C] [HasPullbacks C] {S : C}
+    {ι : Type*} {X : ι → C} (r : ∀ a, X a ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type w) (U : Over S)
+    (x : ∀ a, P.obj (op ((Over.pullback (r a) ⋙ Over.map (r a)).obj U)))
+    (hx : ∀ a b,
+      let s := pullback.fst (r a) (r b) ≫ r a
+      P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U).op (x a) =
+        P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+          pullback.condition.symm).app U).op (x b)) :
+    Compatible P (fun a ↦ (Over.mapPullbackAdj (r a)).counit.app U) x := by
+  intro a b V g h eq
+  let s := pullback.fst (r a) (r b) ≫ r a
+  have eq' : g.left ≫ pullback.fst _ _ = h.left ≫ pullback.fst _ _ := by
+    simpa only [Over.comp_left, Over.mapPullbackAdj_counit_app, Over.homMk_left]
+      using congrArg Over.Hom.left eq
+  have hg : g.left ≫ pullback.snd U.hom (r a) ≫ r a = V.hom := g.w
+  have hh : h.left ≫ pullback.snd U.hom (r b) ≫ r b = V.hom := h.w
+  let k : V.left ⟶ Limits.pullback (r a) (r b) :=
+    pullback.lift (g.left ≫ pullback.snd _ _) (h.left ≫ pullback.snd _ _)
+      (by simpa only [Category.assoc] using hg.trans hh.symm)
+  have hk : k ≫ s = (g.left ≫ pullback.snd _ _) ≫ r a := pullback.lift_fst_assoc _ _ _ _
+  let l : V ⟶ (Over.pullback s ⋙ Over.map s).obj U :=
+    Over.homMk (pullback.lift (g.left ≫ pullback.fst _ _) k (by
+      rw [hk, Category.assoc, Category.assoc, pullback.condition])) (by
+        -- The structure map of the base change is the second projection followed by `s`.
+        change pullback.lift _ _ _ ≫ pullback.snd _ _ ≫ s = V.hom
+        rw [pullback.lift_snd_assoc]
+        exact hk.trans (by simpa only [Category.assoc] using hg))
+  have hl : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U = g := by
+    ext
+    apply pullback.hom_ext <;> simp [l, k, Category.assoc]
+  have hr : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+      pullback.condition.symm).app U = h := by
+    ext
+    apply pullback.hom_ext
+    · simpa [l, Category.assoc] using eq'
+    · simp [l, k, Category.assoc]
+  rw [← hl, ← hr, op_comp, op_comp, P.map_comp_apply, P.map_comp_apply, hx]
+
+end CategoryTheory.Presieve.Arrows
 
 namespace CategoryTheory.GrothendieckTopology
 
@@ -405,6 +535,16 @@ lemma ofArrows_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology 
     Sieve.ofArrows Z g ∈ J.over U Y ↔
       Sieve.ofArrows (fun i ↦ (Z i).left) (fun i ↦ (g i).left) ∈ J Y.left := by
   rw [mem_over_iff, Sieve.overEquiv_ofArrows]
+
+/-- A single morphism `d : U ⟶ V` of `Over S` generates a covering sieve of `V` for `J.over S` if
+and only if its underlying morphism `d.left` generates a covering sieve of `V.left` for `J`. -/
+lemma generate_singleton_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {S : C} {U V : Over S} (d : U ⟶ V) :
+    Sieve.generate (Presieve.singleton d) ∈ J.over S V ↔
+      Sieve.generate (Presieve.singleton d.left) ∈ J V.left := by
+  rw [mem_over_iff, Sieve.overEquiv_generate, ← Sieve.arrows_generate_map_eq_functorPushforward,
+    Sieve.generate_sieve, Presieve.map_singleton]
+  rfl
 
 /-- An object `X` of `Over S` has sections locally for the induced topology `J.over S`, that is,
 the objects of `Over S` admitting a morphism to `X` cover the site, if and only if the sieve on `S`
@@ -490,6 +630,46 @@ lemma over_obj_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type
   (over_obj_map_apply F φ.op s).trans (by
     rw [Quiver.Hom.unop_op, hφ]
     exact Functor.map_id_apply F.obj _ s)
+
+/-- A morphism of sheaves to `F.over U` does not change when its argument is restricted along a
+morphism of `Over U` whose underlying morphism of `C` is an identity. -/
+lemma over_hom_app_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (F : Sheaf J A) {U Z : C}
+    {P : Sheaf (J.over U) A} (φ : P ⟶ F.over U) {x y : Z ⟶ U} (c : Over.mk x ⟶ Over.mk y)
+    (hc : c.left = 𝟙 Z) (p : ToType (P.obj.obj (op (Over.mk y)))) :
+    φ.hom.app (op (Over.mk x)) (P.obj.map c.op p) = φ.hom.app (op (Over.mk y)) p := by
+  rw [NatTrans.naturality_apply]
+  exact over_obj_map_apply_of_left_eq_id F c hc _
+
+/-- When a family `f i : Y i ⟶ S` generates a covering sieve, a section over `T` of a sheaf `M` of
+types on `J.over S` is determined by its restrictions along the morphisms
+`(Over.map (f i)).obj Z ⟶ T`. -/
+lemma eq_of_forall_map_eq {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i ⟶ S}
+    (M : Sheaf (J.over S) (Type*)) (hf : Sieve.ofArrows Y f ∈ J S) {T : Over S}
+    {m m' : M.obj.obj (op T)}
+    (h : ∀ (i : ι) (Z : Over (Y i)) (r : (Over.map (f i)).obj Z ⟶ T),
+      M.obj.map r.op m = M.obj.map r.op m') : m = m' := by
+  refine ((J.coversTop_over_mk_iff f).2 hf).ext_of_sheaf M fun V g i b ↦ ?_
+  -- `V` is the image of `Over.mk b.left` under `Over.map (f i)`.
+  have hb : b.left ≫ f i = V.hom := Over.w b
+  let e : V ⟶ (Over.map (f i)).obj (Over.mk b.left) := Over.homMk (𝟙 _) (by simp [hb])
+  let r : (Over.map (f i)).obj (Over.mk b.left) ⟶ T := Over.homMk g.left (by simp [hb])
+  have hg : g = e ≫ r := by ext; simp [e, r]
+  rw [hg, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, h i _ r]
+
+/-- When a family `f i : Y i ⟶ S` generates a covering sieve, two morphisms to a sheaf `M` on
+`J.over S` agree if their components at the objects `(Over.map (f i)).obj Z` agree. -/
+lemma hom_ext_of_restrict {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i ⟶ S}
+    (M : Sheaf (J.over S) A) (hf : Sieve.ofArrows Y f ∈ J S) {P : Sheaf (J.over S) A} {a b : P ⟶ M}
+    (h : ∀ (i : ι) (Z : Over (Y i)), a.hom.app (op ((Over.map (f i)).obj Z)) =
+      b.hom.app (op ((Over.map (f i)).obj Z))) : a = b := by
+  refine (((J.coversTop_over_mk_iff f).2 hf).jointlyFaithful_overPullback A).map_injective
+    fun i ↦ ?_
+  -- The iterated slice over `Over.mk (f i)` is `Over (Y i)`.
+  refine ((Over.mk (f i)).iteratedSliceEquiv.inverse.sheafPushforwardContinuous A
+    (J.over (Over.mk (f i)).left) ((J.over S).over (Over.mk (f i)))).map_injective ?_
+  ext ⟨Z⟩
+  exact h i Z
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

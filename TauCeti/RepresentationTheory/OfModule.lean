@@ -255,6 +255,12 @@ theorem char_ofModule'_pi {ι : Type*} [Fintype ι] (M : ι → Type*) [∀ i, A
       ∑ i, (_root_.Representation.ofModule' (k := k) (G := G) (M i)).character g :=
   LinearMap.trace_piMap fun i ↦ _root_.Representation.ofModule' (k := k) (G := G) (M i) g
 
+end Character
+
+section CharacterAsModule
+
+variable {k G : Type*} [CommRing k] [Monoid G]
+
 /-- **The character of `Representation.ofModule' ρ.asModule` is the character of `ρ`.**  This
 lets a character computed on a `k[G]`-module assembled from `asModule` summands be expressed
 through the original representations. -/
@@ -273,7 +279,7 @@ theorem _root_.Representation.char_ofModule'_asModule {V : Type*} [AddCommGroup 
       ofModule'_apply, MonoidAlgebra.of_apply]
   rw [_root_.Representation.character, h, LinearMap.trace_conj', _root_.Representation.character]
 
-end Character
+end CharacterAsModule
 
 end Representation
 

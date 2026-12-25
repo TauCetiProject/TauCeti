@@ -193,9 +193,7 @@ theorem isEmpty_equalizer_iff_ne {K : Type u} [Field K] {X : Over (Spec (.of K))
     IsEmpty (equalizer P Q).left ↔ P ≠ Q := by
   obtain ⟨s⟩ : Nonempty (Spec (.of K)) := inferInstance
   rw [isEmpty_equalizer_iff_forall_ne]
-  refine ⟨fun h hPQ ↦ h s (by rw [hPQ]), fun hPQ t ht ↦ hPQ ?_⟩
-  ext1
-  simpa using (comp_eq_comp_iff_of_section (f := X.hom)
-    (by simp) (by simp) (𝟙 _) t).mpr ht
+  exact ⟨fun h hPQ ↦ h s (by rw [hPQ]), fun hPQ t ht ↦
+    hPQ ((left_apply_eq_iff_eq _ _ _).mp ht)⟩
 
 end TauCeti.AlgebraicGeometry

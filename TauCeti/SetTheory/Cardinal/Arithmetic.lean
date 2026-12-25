@@ -10,8 +10,10 @@ public import Mathlib.SetTheory.Cardinal.Arithmetic
 /-!
 # Cardinal arithmetic
 
-Elementary bounds on the cardinalities of unions and initial segments, complementing Mathlib's
-`Mathlib.SetTheory.Cardinal.Arithmetic`.
+Elementary bounds on the cardinalities of unions, ordinal intervals, surjections onto initial
+segments of ordinals, and types stratified by an ordinal-valued rank, complementing Mathlib's
+`Mathlib.SetTheory.Cardinal.Arithmetic`, and an avoidance principle for sets indexed by finite
+tuples.
 
 ## Main results
 
@@ -19,11 +21,20 @@ Elementary bounds on the cardinalities of unions and initial segments, complemen
   `c` has cardinality less than `c`.
 * `Cardinal.mk_Iic_le_max_aleph0_mk_Iio`: a closed initial segment `Iic a` has at most
   `max ℵ₀ #(Iio a)` elements.
+* `TauCeti.lift_mk_le_lift_card_mul_of_lift_mk_preimage_le`: a map `r : X → Ordinal` below `a`
+  with fibres of size at most `c` gives `lift #X ≤ lift a.card * c`.
+* `TauCeti.cardinalMk_Ico_ord`: for an infinite cardinal `κ` and `a < κ.ord`, the interval
+  `[a, κ.ord)` has cardinality `lift κ`.
+* `TauCeti.exists_surjective_Iio_iff`: a type `X` maps surjectively onto `Iio a` (for `0 < a`)
+  iff `lift a.card ≤ lift #X`.
+* `TauCeti.exists_notMem_forall_notMem`: if `#V ≤ κ < #α` for an infinite cardinal `κ`, and
+  `S σ` has at most `κ` elements for each finite tuple `σ : ι → V`, then some point of `α` lies
+  outside `V` and outside every `S σ`.
 -/
 
 public section
 
-universe u v
+universe u v w
 
 open Cardinal Set
 
@@ -46,5 +57,68 @@ theorem Cardinal.mk_Iic_le_max_aleph0_mk_Iio {α : Type u} [PartialOrder α] (a 
   rw [← insert_Iio]
   refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
   rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
+
+namespace TauCeti
+
+/-- **Bounding a type by an ordinal-valued rank.** If `r : X → Ordinal` takes values below `a`
+and every fibre of `r` over an ordinal below `a` has cardinality (after lifting) at most `c`,
+then `lift #X ≤ lift a.card * c`. -/
+theorem lift_mk_le_lift_card_mul_of_lift_mk_preimage_le {X : Type u} {r : X → Ordinal.{w}}
+    {a : Ordinal.{w}} {c : Cardinal.{max u w}} (hr : ∀ x, r x < a)
+    (hc : ∀ o < a, lift.{w} #(r ⁻¹' {o}) ≤ c) :
+    lift.{w} #X ≤ lift.{u} a.card * c := by
+  -- Transport `r` to `a.ToType`, of cardinality `a.card` in universe `w`, and count fibre by fibre.
+  let f : X → a.ToType := fun x ↦ Ordinal.ToType.mk ⟨r x, hr x⟩
+  have hf : ∀ o, lift.{w} #(f ⁻¹' {o}) ≤ c := fun o ↦ by
+    have hpre : f ⁻¹' {o} = r ⁻¹' {(Ordinal.ToType.toOrd o).val} := by
+      ext x
+      simp [f, Subtype.ext_iff, ← OrderIso.eq_symm_apply]
+    rw [hpre]
+    exact hc _ (Ordinal.ToType.toOrd o).property
+  simpa [Cardinal.mk_toType] using lift_mk_le_lift_mk_mul_of_lift_mk_preimage_le f hf
+
+/-- For an infinite cardinal `κ` and `a < κ.ord`, the ordinal interval `[a, κ.ord)` has cardinality
+`lift κ`. -/
+theorem cardinalMk_Ico_ord {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ) {a : Ordinal.{w}} (ha : a < κ.ord) :
+    #(Ico a κ.ord : Set Ordinal.{w}) = lift.{w + 1} κ := by
+  have hIco : Ico a κ.ord = Iio κ.ord \ Iio a := by
+    rw [sdiff_eq, compl_Iio, inter_comm, Ici_inter_Iio]
+  have hmk : #(Iio κ.ord : Set Ordinal.{w}) = lift.{w + 1} κ := by
+    simp [Ordinal.cardinalMk_Iio]
+  rw [hIco, mk_sdiff_eq_left, hmk]
+  · rw [← aleph0_le_mk_set, hmk]
+    exact aleph0_le_lift.2 hκ
+  · simpa [hmk, Ordinal.cardinalMk_Iio, ← Ordinal.lift_card, lt_ord] using ha
+
+/-- **Surjections onto an initial segment of ordinals.** A type `X` maps surjectively onto the
+ordinals below a positive ordinal `a` if and only if `lift a.card ≤ lift #X`. -/
+theorem exists_surjective_Iio_iff {X : Type u} {a : Ordinal.{w}} (ha : 0 < a) :
+    (∃ f : X → Iio a, Function.Surjective f) ↔ lift.{u} a.card ≤ lift.{w} #X := by
+  have : Nonempty (Iio a) := ⟨⟨0, ha⟩⟩
+  rw [Function.exists_surjective_iff, and_iff_right ⟨fun _ ↦ Classical.arbitrary _⟩,
+    (Equiv.embeddingCongr Ordinal.ToType.mk.toEquiv (Equiv.refl X)).nonempty_congr,
+    ← lift_mk_le', Cardinal.mk_toType]
+
+/-- **Avoiding sets indexed by finite tuples.** Let `κ` be an infinite cardinal and `V ⊆ α` a set
+with `#V ≤ κ < #α`. If `S σ` has at most `κ` elements for every tuple `σ : ι → V` indexed by a
+finite type `ι`, then some `x ∈ α` lies outside `V` and outside every `S σ`: there are at most
+`κ` such tuples, so `V` together with all the sets `S σ` has at most `κ` elements. -/
+theorem exists_notMem_forall_notMem {α : Type u} {ι : Type v} [Finite ι] {V : Set α}
+    {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) (hV : #V ≤ κ) (hα : κ < #α) {S : (ι → V) → Set α}
+    (hS : ∀ σ, #(S σ) ≤ κ) : ∃ x ∉ V, ∀ σ, x ∉ S σ := by
+  have hκ' : ℵ₀ ≤ lift.{max u v} κ := aleph0_le_lift.mpr hκ
+  have hT : #(⋃ σ, S σ) ≤ κ := by
+    rw [← lift_le.{max u v}]
+    refine (mk_iUnion_le_lift S).trans <|
+      mul_le_of_le hκ' ?_ (ciSup_le' fun σ ↦ lift_le.mpr (hS σ))
+    rw [mk_arrow, lift_power, lift_lift]
+    exact (power_le_power_right (lift_le.mpr hV)).trans <|
+      pow_le hκ' (lift_lt_aleph0.mpr (lift_lt_aleph0.mpr (mk_lt_aleph0 (α := ι))))
+  obtain ⟨x, hx⟩ := compl_nonempty_of_mk_lt_mk <|
+    ((mk_union_le V _).trans (add_le_of_le hκ hV hT)).trans_lt hα
+  rw [Set.mem_compl_iff, Set.mem_union, not_or, Set.mem_iUnion, not_exists] at hx
+  exact ⟨x, hx⟩
+
+end TauCeti
 
 end

@@ -41,43 +41,24 @@ variable {G H B F : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 
 section Principal
 
-variable [MulAction G H] [ContinuousSMul G H]
-
-/-- The fibres of `AssociatedBundle G P H` carry the right multiplication action of `H`. -/
-instance instMulActionOp (b : B) : MulAction Hᵐᵒᵖ (AssociatedBundle G P H b) :=
-  inferInstanceAs (MulAction Hᵐᵒᵖ H)
-
-variable [SMulCommClass G Hᵐᵒᵖ H]
-
-/-- Right multiplication by `h'` on `AssociatedBundle G P H` acts by right multiplication on the
-`H`-coordinate: `[p, h] • h' = [p, h * h']`. -/
-@[simp] theorem smul_mk {b : B} (p : P b) (h h' : H) :
-    op h' • mk G p h = mk G p (h * h') := by
-  rw [mk_def, mk_def, ← op_smul_eq_mul]
-  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 (op h') h).symm
+variable [MulAction G H] [ContinuousSMul G H] [SMulCommClass G Hᵐᵒᵖ H]
 
 /-- **An associated bundle with a group fibre is principal** whenever the left action of `G` on `H`
 commutes with right multiplication on `H`. -/
-instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) where
-  isEquivariant_trivialization' e he := by
-    obtain ⟨b', rfl⟩ := he.out
-    refine ⟨fun b _ v h' ↦ ?_⟩
-    let vH : H := v
-    have hcomm : (trivializationAt G P b).coordChange (trivializationAt G P b') b 1 • (vH * h') =
-        ((trivializationAt G P b).coordChange (trivializationAt G P b') b 1 • vH) * h' := by
-      simpa only [op_smul_eq_mul] using
-        smul_comm ((trivializationAt G P b).coordChange (trivializationAt G P b') b 1) (op h') vH
-    rw [FiberBundleCore.localTriv_apply, FiberBundleCore.localTriv_apply]
-    dsimp only; rw [associatedBundleCore_indexAt]
-    exact (associatedBundleCore_coordChange (F := H) b b' b (vH * h')).trans <|
-      hcomm.trans (congrArg (· * h') (associatedBundleCore_coordChange (F := H) b b' b vH).symm)
+instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) := by
+  unfold AssociatedBundle
+  rw [associatedBundleCore_def]
+  -- Both sides use the core's `topologicalSpaceFiber`, `toTopologicalSpace` and `fiberBundle`.
+  -- The rewrite leaves `instMulAction` in the goal. Both it and the cocycle instance reduce
+  -- through `FiberBundleCore.mulActionFiber` to the same model action on `H`.
+  exact principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The principal `H`-division from `[p, h₁]` to `[q, h₂]` is `h₁⁻¹ * (division G p q • h₂)`. -/
 theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
     PrincipalBundle.division H (mk G p h₁) (mk G q h₂) =
       h₁⁻¹ * (PrincipalBundle.division G p q • h₂) :=
   PrincipalBundle.division_eq_iff.2 <| by
-    rw [smul_mk, mul_inv_cancel_left, ← mk_smul, PrincipalBundle.smul_division]
+    rw [op_smul_mk, mul_inv_cancel_left, ← mk_smul, PrincipalBundle.smul_division]
 
 /-- On classes with the same `P`-representative, `PrincipalBundle.division H` simplifies to
 `h₁⁻¹ * h₂`. -/
@@ -109,7 +90,7 @@ noncomputable def assocEquiv (b : B) :
   set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
   set g : G := PrincipalBundle.division G p₀ p
   have hp : p = op g • p₀ := (PrincipalBundle.smul_division p₀ p).symm
-  have hmk : mk G p h = op (g • h) • mk G p₀ (1 : H) := by rw [hp, mk_smul, smul_mk, one_mul]
+  have hmk : mk G p h = op (g • h) • mk G p₀ (1 : H) := by rw [hp, mk_smul, op_smul_mk, one_mul]
   have heval (w : F) : assocEquiv (G := G) (P := P) (H := H) (F := F) b
       (mk H (P := AssociatedBundle G P H) (mk G p₀ (1 : H)) w) = mk G p₀ w := by
     simp [assocEquiv, p₀]

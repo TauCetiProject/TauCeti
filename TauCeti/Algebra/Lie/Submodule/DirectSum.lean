@@ -199,6 +199,14 @@ theorem IsInternal.lieModuleProjection_toLinearMap
   exact IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
     h i m
 
+/-- The canonical projection lands in its selected summand. -/
+@[simp]
+theorem IsInternal.lieModuleProjection_apply_mem
+    (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
+    h.lieModuleProjection i m ∈ N i := by
+  rw [h.lieModuleProjection_apply]
+  exact Subtype.property _
+
 /-- The canonical projection fixes every element of the selected summand. -/
 @[simp]
 theorem IsInternal.lieModuleProjection_apply_of_mem
@@ -224,13 +232,10 @@ theorem IsInternal.lieModuleProjection_apply_of_ne
   exact he
 
 /-- The canonical projection is idempotent. -/
-@[simp]
 theorem IsInternal.lieModuleProjection_apply_apply
     (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
     h.lieModuleProjection i (h.lieModuleProjection i m) = h.lieModuleProjection i m := by
-  apply h.lieModuleProjection_apply_of_mem
-  rw [h.lieModuleProjection_apply]
-  exact Subtype.property _
+  exact h.lieModuleProjection_apply_of_mem i (h.lieModuleProjection_apply_mem i m)
 
 /-- The range of the canonical projection is exactly its selected summand. -/
 @[simp]
@@ -239,8 +244,7 @@ theorem IsInternal.lieModuleProjection_range
     (h.lieModuleProjection i).range = N i := by
   apply le_antisymm
   · rintro _ ⟨m, rfl⟩
-    rw [h.lieModuleProjection_apply]
-    exact Subtype.property _
+    exact h.lieModuleProjection_apply_mem i m
   · intro m hm
     exact ⟨m, h.lieModuleProjection_apply_of_mem i hm⟩
 

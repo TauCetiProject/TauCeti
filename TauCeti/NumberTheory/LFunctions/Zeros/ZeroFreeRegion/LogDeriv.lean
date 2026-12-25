@@ -212,15 +212,8 @@ private theorem exists_entireLFunction_zero_im_eq_zero_and_unique :
   obtain ⟨c₀, hc₀, hc₀', hreg⟩ := dirichletLFunction_zeroFreeRegion
   refine ⟨c₀, hc₀, hc₀', fun q _ χ ρ hρ hEρ ↦ ?_⟩
   -- A zero of `E_χ` is a zero of positive order of `L(·, χ)`.
-  have hpos {z : ℂ} (hz : χ.entireLFunction z = 0) : 0 < meromorphicOrderAt χ.LFunction z := by
-    rcases eq_or_ne χ 1 with rfl | hχ
-    · rw [entireLFunction_one] at hz
-      have hz1 : z ≠ 1 := fun h ↦ LFunctionTrivChar₁_apply_one_ne_zero q (h ▸ hz)
-      rw [LFunctionTrivChar₁_apply_of_ne_one q hz1] at hz
-      exact (1 : DirichletCharacter ℂ q).meromorphicOrderAt_LFunction_pos_iff.2
-        ⟨(mul_eq_zero.1 hz).resolve_left (sub_ne_zero.2 hz1), .inl hz1⟩
-    · rw [entireLFunction_of_ne_one hχ] at hz
-      exact χ.meromorphicOrderAt_LFunction_pos_iff.2 ⟨hz, .inr hχ⟩
+  have hpos {z : ℂ} (hz : χ.entireLFunction z = 0) : 0 < meromorphicOrderAt χ.LFunction z :=
+    χ.meromorphicOrderAt_LFunction_pos_iff.2 (χ.entireLFunction_eq_zero_iff.1 hz)
   obtain ⟨him, hsq, hχ, hord⟩ := (hreg q χ).1 ρ hρ (hpos hEρ)
   refine ⟨him, hsq, hχ, ?_, fun ρ' hρ' hEρ' ↦ (hreg q χ).2 ρ' ρ hρ' hρ (hpos hEρ') (hpos hEρ)⟩
   rw [entireLFunction_of_ne_one hχ]

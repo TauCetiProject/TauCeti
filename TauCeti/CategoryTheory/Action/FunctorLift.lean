@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Limits
+public import Mathlib.CategoryTheory.Action.Monoidal
 
 /-!
 # Lifting a functor with natural monoid actions to a functor into actions
@@ -39,6 +40,12 @@ whose values carry a compatible action of a monoid as a functor into the categor
 * `CategoryTheory.Functor.actionFunctorEquiv`: functors `D ⥤ Action V G` correspond to pairs of a
   functor `D ⥤ V` and a natural family of actions of `G`, with the lemmas
   `actionFunctorEquiv_apply` and `actionFunctorEquiv_symm_apply`.
+* `CategoryTheory.Functor.toActionLaxMonoidal` and `CategoryTheory.Functor.toActionMonoidal`: if
+  `F` is lax monoidal (respectively monoidal), its unit map is invariant and its tensor maps commute
+  with the actions, then the lift is lax monoidal (respectively monoidal), with the structure maps
+  of `F`.
+* `CategoryTheory.Functor.asHom_ρ_tensorUnit`: if `F` is monoidal and its unit map is invariant,
+  then the monoid acts trivially on the image of the unit.
 
 ## References
 
@@ -213,5 +220,112 @@ theorem toActionIso_inv_app_hom (α : F ≅ F')
   (rfl)
 
 end Maps
+
+section Monoidal
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal Functor.Monoidal
+
+variable [MonoidalCategory D] [MonoidalCategory V]
+
+section Lax
+
+variable [F.LaxMonoidal] (hε : ∀ g : G, ε F ≫ (ρ (𝟙_ D) g).asHom = ε F)
+  (hμ : ∀ (g : G) (X Y : D),
+    ((ρ X g).asHom ⊗ₘ (ρ Y g).asHom) ≫ μ F X Y = μ F X Y ≫ (ρ (X ⊗ Y) g).asHom)
+
+/-- Let `F` be lax monoidal. If the unit map `ε F` is invariant under the action on
+`F.obj (𝟙_ D)`, and the tensor maps `μ F X Y` commute with the actions, then
+`F.toAction ρ naturality` is lax monoidal, with the unit and tensor maps of `F`. -/
+@[instance_reducible]
+def toActionLaxMonoidal : (F.toAction ρ naturality).LaxMonoidal where
+  ε := ⟨ε F, fun g ↦ (Category.id_comp _).trans (hε g).symm⟩
+  μ X Y := ⟨μ F X Y, (hμ · X Y)⟩
+  -- `F.toAction ρ naturality` unfolds to `F` on underlying objects and morphisms, so each law on
+  -- underlying morphisms is the law of `F`.
+  μ_natural_left f Z := Action.Hom.ext (μ_natural_left F f Z)
+  μ_natural_right Z f := Action.Hom.ext (μ_natural_right F Z f)
+  associativity X Y Z := by
+    ext
+    simp only [Action.comp_hom, Action.associator_hom_hom]
+    exact LaxMonoidal.associativity F X Y Z
+  left_unitality X := by
+    ext
+    simp only [Action.comp_hom, Action.leftUnitor_hom_hom]
+    exact LaxMonoidal.left_unitality F X
+  right_unitality X := by
+    ext
+    simp only [Action.comp_hom, Action.rightUnitor_hom_hom]
+    exact LaxMonoidal.right_unitality F X
+
+/-- The unit map of `toActionLaxMonoidal` is the unit map of `F`. -/
+@[simp]
+theorem toActionLaxMonoidal_ε_hom :
+    letI := F.toActionLaxMonoidal ρ naturality hε hμ
+    (ε (F.toAction ρ naturality)).hom = ε F :=
+  (rfl)
+
+/-- The tensor maps of `toActionLaxMonoidal` are the tensor maps of `F`. -/
+@[simp]
+theorem toActionLaxMonoidal_μ_hom (X Y : D) :
+    letI := F.toActionLaxMonoidal ρ naturality hε hμ
+    (μ (F.toAction ρ naturality) X Y).hom = μ F X Y :=
+  (rfl)
+
+end Lax
+
+variable [F.Monoidal] (hε : ∀ g : G, ε F ≫ (ρ (𝟙_ D) g).asHom = ε F)
+  (hμ : ∀ (g : G) (X Y : D),
+    ((ρ X g).asHom ⊗ₘ (ρ Y g).asHom) ≫ μ F X Y = μ F X Y ≫ (ρ (X ⊗ Y) g).asHom)
+
+/-- Let `F` be monoidal. If the unit map `ε F` is invariant under the action on `F.obj (𝟙_ D)`,
+and the tensor maps `μ F X Y` commute with the actions, then `F.toAction ρ naturality` is monoidal,
+with the unit and tensor maps of `F`. -/
+@[instance_reducible]
+def toActionMonoidal : (F.toAction ρ naturality).Monoidal :=
+  let L := F.toActionLaxMonoidal ρ naturality hε hμ
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Action.mkIso (εIso F) L.ε.comm
+      μIso X Y := Action.mkIso (μIso F X Y) (L.μ X Y).comm
+      μIso_hom_natural_left := L.μ_natural_left
+      μIso_hom_natural_right := L.μ_natural_right
+      associativity := L.associativity
+      left_unitality := L.left_unitality
+      right_unitality := L.right_unitality }
+
+/-- The unit map of `toActionMonoidal` is the unit map of `F`. -/
+@[simp]
+theorem toActionMonoidal_ε_hom :
+    letI := F.toActionMonoidal ρ naturality hε hμ
+    (ε (F.toAction ρ naturality)).hom = ε F :=
+  (rfl)
+
+/-- The tensor maps of `toActionMonoidal` are the tensor maps of `F`. -/
+@[simp]
+theorem toActionMonoidal_μ_hom (X Y : D) :
+    letI := F.toActionMonoidal ρ naturality hε hμ
+    (μ (F.toAction ρ naturality) X Y).hom = μ F X Y :=
+  (rfl)
+
+/-- The inverse unit map of `toActionMonoidal` is the inverse unit map of `F`. -/
+@[simp]
+theorem toActionMonoidal_η_hom :
+    letI := F.toActionMonoidal ρ naturality hε hμ
+    (η (F.toAction ρ naturality)).hom = η F :=
+  (rfl)
+
+/-- The inverse tensor maps of `toActionMonoidal` are the inverse tensor maps of `F`. -/
+@[simp]
+theorem toActionMonoidal_δ_hom (X Y : D) :
+    letI := F.toActionMonoidal ρ naturality hε hμ
+    (δ (F.toAction ρ naturality) X Y).hom = δ F X Y :=
+  (rfl)
+
+include hε in
+/-- If the unit map `ε F` is invariant under the action on `F.obj (𝟙_ D)`, then the monoid acts
+trivially on `F.obj (𝟙_ D)`, because `ε F` is an isomorphism. -/
+theorem asHom_ρ_tensorUnit (g : G) : (ρ (𝟙_ D) g).asHom = 𝟙 (F.obj (𝟙_ D)) :=
+  (cancel_epi (ε F)).1 ((hε g).trans (Category.comp_id _).symm)
+
+end Monoidal
 
 end CategoryTheory.Functor

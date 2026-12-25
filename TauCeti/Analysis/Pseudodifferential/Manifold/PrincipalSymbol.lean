@@ -106,8 +106,16 @@ depends on the cutoffs only through their values at the point.
   of the maximal atlas around each point suffices for membership in
   `TauCeti.homogeneousCotangentSymbols`
   (`TauCeti.mem_homogeneousCotangentSymbols_of_forall_exists`).
+* `TauCeti.exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow`: over a compact subset of a
+  chart target, a smooth homogeneous function of degree `k` is bounded by `C ‖η‖ ^ k` in the chart.
 * `TauCeti.continuousOn_chartCotangentSymbol_of_pos`: a smooth homogeneous function of positive
   degree is continuous in every chart up to the zero covector.
+* `TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`,
+  `TauCeti.exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul`: over a compact
+  subset `K` of a chart source, a smooth homogeneous weight `q` of degree `k` satisfies
+  `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` for the chart frequency `ξₑ` dual to `ξ ∘ (de_x)⁻¹`, and, if it is positive
+  at nonzero covectors and `k ≠ 0`, also `‖ξₑ‖ ^ k ≤ C q(x, ξ)`. This is how conditions on chart
+  frequencies are read as conditions on weights.
 * `TauCeti.classicalPrincipalSymbol_complexifyLinearMap`: the principal symbol of the
   complexification of a differential operator `D` of order at most `m` is `i ^ m` times its
   geometric principal symbol (`TauCeti.smoothPrincipalSymbol`) at nonzero covectors, the
@@ -139,41 +147,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] {m : ℝ}
   {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-/-! ### Chart symbols -/
-
-/-- `a` is the symbol of the chart compression of `P` by `φ` and `ψ` in the chart `e`. -/
-private def IsChartSymbol
-    (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m) : Prop :=
-  ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-    quantizeSchwartzValue a.toSymbol.coefficient u x =
-      e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x
-
-/-- A choice of the symbol of the chart compression of `P` by `φ` and `ψ` in the chart `e`. -/
-private def chartSymbol (hP : P ∈ classicalPseudodifferentialOperators m)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : ClassicalSymbol n ℂ ℂ m :=
-  ((mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ ψ).choose
-
-private theorem isChartSymbol_chartSymbol (hP : P ∈ classicalPseudodifferentialOperators m)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-    IsChartSymbol P he φ ψ (chartSymbol hP he φ ψ) :=
-  ((mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ ψ).choose_spec
-
-/-- The symbol of a chart compression is unique. -/
-private theorem IsChartSymbol.eq {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a b : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P he φ ψ a) (hb : IsChartSymbol P he φ ψ b) : a = b :=
-  ClassicalSymbol.ext <| Symbol.ext <| Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq
-    fun u _ ↦ funext fun x ↦ (ha u x).trans (hb u x).symm
 
 /-! ### Changes of chart -/
 
@@ -223,7 +196,8 @@ private theorem complexCutoffPullback_eq_of_transition
 compressions of `P` in the charts `e₁` and `e₂`. If the cutoffs `φ₁`, `ψ₁` are supported in the
 source of the transition `κ = e₂ ∘ e₁⁻¹`, and `φ₂`, `ψ₂` equal `1` on the images of their
 supports, then `σ(a₁)(y, η) = φ₁(y) ψ₁(y) σ(a₂)(κ y, (Dκ(y)*)⁻¹ η)`. -/
-private theorem coefficient_principal_eq_of_isChartSymbol
+private theorem coefficient_principal_eq_of_chartCompressionSymbol_eq
+    (hP : P ∈ classicalPseudodifferentialOperators m)
     {e₁ e₂ : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -232,8 +206,8 @@ private theorem coefficient_principal_eq_of_isChartSymbol
     (hψ₁ : tsupport ψ₁ ⊆ (e₁.symm.trans e₂).source)
     (hφ₂ : ∀ y ∈ tsupport φ₁, φ₂ (e₂ (e₁.symm y)) = 1)
     (hψ₂ : ∀ y ∈ tsupport ψ₁, ψ₂ (e₂ (e₁.symm y)) = 1) {a₁ a₂ : ClassicalSymbol n ℂ ℂ m}
-    (ha₁ : IsChartSymbol P he₁ φ₁ ψ₁ a₁) (ha₂ : IsChartSymbol P he₂ φ₂ ψ₂ a₂)
-    (y η : CoordinateSpace n) :
+    (ha₁ : e₁.chartCompressionSymbol he₁ φ₁ ψ₁ ⟨P, hP⟩ = a₁)
+    (ha₂ : e₂.chartCompressionSymbol he₂ φ₂ ψ₂ ⟨P, hP⟩ = a₂) (y η : CoordinateSpace n) :
     a₁.principal.coefficient (y, η) = (φ₁ y * ψ₁ y) • a₂.principal.coefficient
       (e₂ (e₁.symm y),
         ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e₁.symm.trans e₂) y)) η) := by
@@ -246,13 +220,14 @@ private theorem coefficient_principal_eq_of_isChartSymbol
   obtain ⟨b, hb, hop⟩ := a₂.exists_smul_quantizeSchwartzValue_comp_eq κ hκ hκ' φ₁.contDiff
     φ₁.hasCompactSupport hφ₁ ψ₁.contDiff ψ₁.hasCompactSupport hψ₁
   -- The transported operator `u ↦ φ₁ · Op(a₂) ((ψ₁ u) ∘ κ⁻¹) ∘ κ` is the chart compression in `e₁`.
-  suffices hab : IsChartSymbol P he₁ φ₁ ψ₁ b by
-    rw [ha₁.eq hab, hb]
+  suffices hab : e₁.chartCompressionSymbol he₁ φ₁ ψ₁ ⟨P, hP⟩ = b by
+    rw [← ha₁, hab, hb]
     simp only [κ, OpenPartialHomeomorph.coe_trans, Function.comp_apply]
-  intro u x
+  refine (OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he₁ φ₁ ψ₁).2 fun u x ↦ ?_
   obtain ⟨v, hv, hv0⟩ := exists_schwartzMap_apply_eq_smul hκ' ψ₁.contDiff ψ₁.hasCompactSupport
     hψ₁ u
-  rw [← hop u v hv hv0 x, ha₂ v (κ x), OpenPartialHomeomorph.complexChartCompression_apply,
+  rw [← hop u v hv hv0 x, (OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he₂ φ₂ ψ₂).1 ha₂ v
+      (κ x), OpenPartialHomeomorph.complexChartCompression_apply,
     OpenPartialHomeomorph.complexChartCompression_apply,
     complexCutoffPullback_eq_of_transition he₁ he₂ hψ₁ hψ₂ hv hv0]
   by_cases hx : φ₁ x = 0
@@ -265,20 +240,22 @@ private theorem coefficient_principal_eq_of_isChartSymbol
 /-- **Changes of cutoffs for chart symbols.** In a fixed chart `e`, if the cutoffs `φ'`, `ψ'`
 equal `1` on the supports of `φ`, `ψ`, then the principal symbols of the symbols of the chart
 compressions are related by `σ(a)(y, η) = φ(y) ψ(y) σ(a')(y, η)`. -/
-private theorem coefficient_principal_eq_smul_of_isChartSymbol
+private theorem coefficient_principal_eq_smul_of_chartCompressionSymbol_eq
+    (hP : P ∈ classicalPseudodifferentialOperators m)
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {φ ψ φ' ψ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ' : ∀ y ∈ tsupport φ, φ' y = 1)
     (hψ' : ∀ y ∈ tsupport ψ, ψ' y = 1) {a a' : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P he φ ψ a) (ha' : IsChartSymbol P he φ' ψ' a')
-    {y : CoordinateSpace n} (hy : y ∈ e.target) (η : CoordinateSpace n) :
+    (ha : e.chartCompressionSymbol he φ ψ ⟨P, hP⟩ = a)
+    (ha' : e.chartCompressionSymbol he φ' ψ' ⟨P, hP⟩ = a') {y : CoordinateSpace n}
+    (hy : y ∈ e.target) (η : CoordinateSpace n) :
     a.principal.coefficient (y, η) = (φ y * ψ y) • a'.principal.coefficient (y, η) := by
   -- The transition from `e` to itself is defined on the whole chart target.
   have hsource (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
       tsupport χ ⊆ (e.symm.trans e).source := fun z hz ↦ by
     have hzt := χ.tsupport_subset hz
     simpa [e.map_target hzt] using hzt
-  have h := coefficient_principal_eq_of_isChartSymbol he he (hsource φ) (hsource ψ)
+  have h := coefficient_principal_eq_of_chartCompressionSymbol_eq hP he he (hsource φ) (hsource ψ)
     (fun z hz ↦ by rw [e.right_inv (φ.tsupport_subset hz), hφ' z hz])
     (fun z hz ↦ by rw [e.right_inv (ψ.tsupport_subset hz), hψ' z hz]) ha ha' y η
   rwa [e.right_inv hy, OpenPartialHomeomorph.coe_trans,
@@ -525,6 +502,38 @@ theorem mem_homogeneousCotangentSymbols_of_forall_exists
     hΦ).congr_of_eventuallyEq hev).contDiffWithinAt
 
 omit [T2Space M] in
+/-- **Smooth homogeneous functions are bounded by powers of the frequency.** Let `s` be a smooth
+positively homogeneous function of degree `k` on the cotangent bundle. For a chart `e` of the
+maximal atlas and a compact subset `L` of its target there is `C` such that, read in `e`,
+`‖s(z, η)‖ ≤ C ‖η‖ ^ k` at every `z ∈ L` and every nonzero frequency `η`: `C` bounds `s` on the
+unit frequencies over `L`. -/
+theorem exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow {k : ℝ}
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : s ∈ homogeneousCotangentSymbols n M k) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {L : Set (CoordinateSpace n)}
+    (hL : IsCompact L) (hLe : L ⊆ e.target) :
+    ∃ C, ∀ z ∈ L, ∀ η : CoordinateSpace n, η ≠ 0 →
+      ‖chartCotangentSymbol s e (z, η)‖ ≤ C * ‖η‖ ^ k := by
+  obtain ⟨-, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  have hK : IsCompact (L ×ˢ Metric.sphere (0 : CoordinateSpace n) 1) :=
+    hL.prod (isCompact_sphere _ _)
+  have hKsub : L ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆ e.target ×ˢ {η | η ≠ 0} :=
+    fun q hq ↦ ⟨hLe hq.1, ne_zero_of_mem_unit_sphere ⟨q.2, hq.2⟩⟩
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hsmooth e he).continuousOn.mono hKsub)
+  refine ⟨C, fun z hz η hη ↦ ?_⟩
+  have hη' : 0 < ‖η‖ := norm_pos_iff.2 hη
+  have hunit : ‖η‖⁻¹ • η ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
+    simp [norm_smul, hη'.ne']
+  -- By homogeneity, `s(z, η) = ‖η‖ ^ k s(z, η / ‖η‖)`.
+  have heq : chartCotangentSymbol s e (z, η) =
+      ((‖η‖ ^ k : ℝ) : ℂ) * chartCotangentSymbol s e (z, ‖η‖⁻¹ • η) := by
+    rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, ← hhom _ _ _ hη']
+    congr 2
+    rw [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hη'.ne', one_smul]
+  rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
+  exact mul_le_mul_of_nonneg_right (hC _ ⟨hz, hunit⟩) (by positivity)
+
+omit [T2Space M] in
 /-- **Continuity up to the zero covector.** A smooth positively homogeneous function `s` of
 positive degree on the cotangent bundle is continuous in every chart of the maximal atlas,
 including at the zero covectors: near a point of the zero section, `|s(z, η)| ≤ C ‖η‖ ^ k` for a
@@ -534,7 +543,7 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
     (hs : s ∈ homogeneousCotangentSymbols n M k) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
     ContinuousOn (chartCotangentSymbol s e) (e.target ×ˢ univ) := by
-  obtain ⟨h0, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  obtain ⟨h0, -, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
   intro p hp
   rcases eq_or_ne p.2 0 with hp0 | hp0
   swap
@@ -542,28 +551,15 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
       ⟨hp.1, hp0⟩)).continuousWithinAt
   -- At the zero covector, `|s| ≤ C ‖η‖ ^ k` near `p`, where `C` bounds `s` on the unit sphere.
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target p.1 hp.1
-  have hK : IsCompact (Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1) :=
-    (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
-  have hKsub : Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆
-      e.target ×ˢ {η | η ≠ 0} := fun q hq ↦
-    ⟨hball (Metric.closedBall_subset_ball (by linarith) hq.1),
-      ne_zero_of_mem_unit_sphere ⟨q.2, hq.2⟩⟩
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hsmooth e he).continuousOn.mono hKsub)
+  obtain ⟨C, hC⟩ := exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow hs he
+    (isCompact_closedBall p.1 (r / 2))
+    fun z hz ↦ hball (Metric.closedBall_subset_ball (by linarith) hz)
   have hbound : ∀ q ∈ Metric.closedBall p.1 (r / 2) ×ˢ (univ : Set (CoordinateSpace n)),
       ‖chartCotangentSymbol s e q‖ ≤ C * ‖q.2‖ ^ k := by
     rintro ⟨z, η⟩ ⟨hz, -⟩
     rcases eq_or_ne η 0 with rfl | hη
     · simp [chartCotangentSymbol_apply, h0, Real.zero_rpow hk.ne']
-    have hη' : 0 < ‖η‖ := norm_pos_iff.2 hη
-    have hunit : ‖η‖⁻¹ • η ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
-      simp [norm_smul, hη'.ne']
-    have heq : chartCotangentSymbol s e (z, η) =
-        ((‖η‖ ^ k : ℝ) : ℂ) * chartCotangentSymbol s e (z, ‖η‖⁻¹ • η) := by
-      rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, ← hhom _ _ _ hη']
-      congr 2
-      rw [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hη'.ne', one_smul]
-    rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
-    exact mul_le_mul_of_nonneg_right (hC _ ⟨hz, hunit⟩) (by positivity)
+    exact hC z hz η hη
   have hval : chartCotangentSymbol s e p = 0 := by
     simp [chartCotangentSymbol_apply, hp0, h0]
   refine ContinuousAt.continuousWithinAt ?_
@@ -579,6 +575,90 @@ theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
     with q hq
   exact hbound q hq
 
+omit [T2Space M] in
+/-- **Homogeneous functions are bounded by the lengths of chart frequencies on compact sets.**
+Let `q` be a real smooth positively homogeneous function of degree `k` on the cotangent bundle.
+For a chart `e` of the maximal atlas and a compact subset `K` of its source there is `C > 0` such
+that `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
+frequency dual to `ξ ∘ (de_x)⁻¹`. -/
+theorem exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow {k : ℝ}
+    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      q x ξ ≤ C * ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k := by
+  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
+  -- The chart reading of `q` is bounded by `C ‖η‖ ^ k` over the compact set `e(K)`.
+  obtain ⟨C, hC⟩ := exists_forall_norm_chartCotangentSymbol_le_mul_norm_rpow hq he
+    (hK.image_of_continuousOn (e.continuousOn.mono hKe))
+    (image_subset_iff.2 fun x hx ↦ e.map_source (hKe hx))
+  refine ⟨|C| + 1, by positivity, fun x hx ξ ↦ ?_⟩
+  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
+  have hξ : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) = ξ :=
+    innerSL_toDual_symm_comp_inverse_mvfderiv he₁ (hKe hx) ξ
+  rcases eq_or_ne η 0 with hη | hη
+  · -- At the zero covector `q` vanishes.
+    have hq0 : q x ξ = 0 := by
+      rw [← hξ, hη, map_zero, ContinuousLinearMap.zero_comp]
+      exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
+    rw [hq0]
+    positivity
+  have h := hC (e x) (mem_image_of_mem e hx) η hη
+  rw [chartCotangentSymbol_apply, e.left_inv (hKe hx), hξ, Complex.norm_real,
+    Real.norm_eq_abs] at h
+  calc q x ξ ≤ C * ‖η‖ ^ k := (le_abs_self _).trans h
+    _ ≤ (|C| + 1) * ‖η‖ ^ k :=
+      mul_le_mul_of_nonneg_right (by linarith [le_abs_self C]) (by positivity)
+
+omit [T2Space M] in
+/-- **The lengths of chart frequencies are bounded by positive homogeneous functions on compact
+sets.** Let `q` be a real smooth positively homogeneous function of degree `k ≠ 0` on the cotangent
+bundle, positive at nonzero covectors, such as the squared length `|ξ| ^ 2` of covectors for a
+Riemannian metric (`TauCeti.norm_sq_mem_homogeneousCotangentSymbols`). For a chart `e` of the
+maximal atlas and a compact subset `K` of its source there is `C > 0` such that
+`‖ξₑ‖ ^ k ≤ C q(x, ξ)` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
+frequency dual to `ξ ∘ (de_x)⁻¹`. Together with
+`TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`, `q(x, ξ)` and
+`‖ξₑ‖ ^ k` are comparable over `K`. -/
+theorem exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul {k : ℝ}
+    (hk : k ≠ 0) {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    (hqpos : ∀ x ξ, ξ ≠ 0 → 0 < q x ξ) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k ≤ C * q x ξ := by
+  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
+  -- Bound the inverse `q⁻¹`, homogeneous of degree `-k`, from above.
+  have hqinv : (fun x ξ ↦ ((q x ξ)⁻¹ : ℝ) : (x : M) →
+      (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) ∈
+        homogeneousCotangentSymbols n M (-k) := by
+    simpa only [Complex.ofReal_inv] using inv_mem_homogeneousCotangentSymbols hq
+      fun x ξ hξ ↦ Complex.ofReal_ne_zero.2 (hqpos x ξ hξ).ne'
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hqinv he hK hKe
+  refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
+  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · -- At the zero covector both sides vanish.
+    have hq0 : q x 0 = 0 := by exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
+    simp [η, hq0, Real.zero_rpow hk]
+  have hηpos : 0 < ‖η‖ :=
+    norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ (hKe hx) hξ)
+  have hqx := hqpos x ξ hξ
+  have h := hC x hx ξ
+  rw [Real.rpow_neg hηpos.le, inv_le_iff_one_le_mul₀ hqx] at h
+  have hk' : 0 < ‖η‖ ^ k := Real.rpow_pos_of_pos hηpos k
+  rw [← mul_le_mul_iff_of_pos_right (inv_pos.2 hk'), mul_inv_cancel₀ hk'.ne']
+  calc 1 ≤ C * (‖η‖ ^ k)⁻¹ * q x ξ := h
+    _ = C * q x ξ * (‖η‖ ^ k)⁻¹ := by ring
+
 /-! ### The principal symbol on the cotangent bundle -/
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -587,15 +667,18 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 `P` in the preferred chart at `x`, with the chosen cutoff equal to `1` near the image of `x`. -/
 private def preferredChartSymbol (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) :
     ClassicalSymbol n ℂ ℂ m :=
-  chartSymbol hP (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
-    (exists_cutoff_chartAt x).choose
+  (chartAt (CoordinateSpace n) x).chartCompressionSymbol (IsManifold.chart_mem_maximalAtlas x)
+    (exists_cutoff_chartAt x).choose (exists_cutoff_chartAt x).choose ⟨P, hP⟩
 
 /-- `preferredChartSymbol hP x` is the symbol of its chart compression. -/
-private theorem isChartSymbol_preferredChartSymbol
-    (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) :
-    IsChartSymbol P (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
-      (exists_cutoff_chartAt x).choose (preferredChartSymbol hP x) :=
-  isChartSymbol_chartSymbol hP _ _ _
+private theorem quantizeSchwartzValue_preferredChartSymbol
+    (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) (u : 𝓢(CoordinateSpace n, ℂ))
+    (y : CoordinateSpace n) :
+    quantizeSchwartzValue (preferredChartSymbol hP x).toSymbol.coefficient u y =
+      (chartAt (CoordinateSpace n) x).complexChartCompression
+        (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
+        (exists_cutoff_chartAt x).choose P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y :=
+  OpenPartialHomeomorph.quantizeSchwartzValue_chartCompressionSymbol _ _ _ ⟨P, hP⟩ u y
 
 variable (m P) in
 /-- **The principal symbol** of order `m` of a classical pseudodifferential operator `P` of order
@@ -660,16 +743,15 @@ theorem coefficient_principal_eq_classicalPrincipalSymbol
     (hχ'.filter_mono (nhds_le_nhdsSet hz)).self_of_nhds
   -- Compare `a` with the symbol for `χ'`, then that with the symbol for `θ`, and the latter with
   -- `a₂` through the transition `κ`.
-  have h₁ := coefficient_principal_eq_smul_of_isChartSymbol he
-    (fun z hz ↦ hχ'1 z (.inl (.inl hz))) (fun z hz ↦ hχ'1 z (.inl (.inr hz))) ha
-    (isChartSymbol_chartSymbol hP he χ' χ') (e.map_source hx) η
-  have h₂ := coefficient_principal_eq_smul_of_isChartSymbol he
-    (fun z hz ↦ hχ'1 z (.inr hz)) (fun z hz ↦ hχ'1 z (.inr hz))
-    (isChartSymbol_chartSymbol hP he θ θ) (isChartSymbol_chartSymbol hP he χ' χ')
-    (e.map_source hx) η
-  have h₃ := coefficient_principal_eq_of_isChartSymbol he he₂ (fun z hz ↦ (hθW hz).1)
-    (fun z hz ↦ (hθW hz).1) (fun z hz ↦ hNχ _ (hθW hz).2) (fun z hz ↦ hNχ _ (hθW hz).2)
-    (isChartSymbol_chartSymbol hP he θ θ) (isChartSymbol_chartSymbol hP he₂ χ χ) (e x) η
+  have h₁ := coefficient_principal_eq_smul_of_chartCompressionSymbol_eq hP he
+    (fun z hz ↦ hχ'1 z (.inl (.inl hz))) (fun z hz ↦ hχ'1 z (.inl (.inr hz)))
+    ((OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he φ ψ).2 ha) rfl (e.map_source hx) η
+  have h₂ := coefficient_principal_eq_smul_of_chartCompressionSymbol_eq hP he
+    (fun z hz ↦ hχ'1 z (.inr hz)) (fun z hz ↦ hχ'1 z (.inr hz)) (a := e.chartCompressionSymbol
+      he θ θ ⟨P, hP⟩) rfl rfl (e.map_source hx) η
+  have h₃ := coefficient_principal_eq_of_chartCompressionSymbol_eq hP he he₂
+    (fun z hz ↦ (hθW hz).1) (fun z hz ↦ (hθW hz).1) (fun z hz ↦ hNχ _ (hθW hz).2)
+    (fun z hz ↦ hNχ _ (hθW hz).2) rfl rfl (e x) η
   rw [hθy, one_mul, one_smul] at h₂ h₃
   rw [h₁, ← h₂, h₃, e.left_inv hx, classicalPrincipalSymbol, dite_eq_left hP, preferredChartSymbol,
     ← toDual_symm_comp_inverse_mvfderiv (IsManifold.maximalAtlas_subset_of_le (by simp) he)
@@ -677,8 +759,9 @@ theorem coefficient_principal_eq_classicalPrincipalSymbol
   refine ContinuousLinearMap.ext_ring ?_
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
     Complex.real_smul, smul_eq_mul, mul_one]
-  -- Both sides now read the same symbol `chartSymbol hP he₂ χ χ`, once through the local names
-  -- `e₂` and `χ` and once through the preferred chart and its chosen cutoff that they abbreviate.
+  -- Both sides now read the same symbol `e₂.chartCompressionSymbol he₂ χ χ ⟨P, hP⟩`, once through
+  -- the local names `e₂` and `χ` and once through the preferred chart and its chosen cutoff that
+  -- they abbreviate.
   rfl
 
 /-- **The principal symbol in a chart, at a covector.** Let `a` be the symbol of the chart
@@ -739,8 +822,11 @@ theorem classicalPrincipalSymbol_smul_covector (x : M)
 symbol of every chart symbol of `P` is `σ_m(P)` at `x`. -/
 private theorem classicalPrincipalSymbol_eq_coefficient_principal
     (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) {a : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P (IsManifold.chart_mem_maximalAtlas x)
-      (exists_cutoff_chartAt x).choose (exists_cutoff_chartAt x).choose a)
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        (chartAt (CoordinateSpace n) x).complexChartCompression
+          (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
+          (exists_cutoff_chartAt x).choose P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m P x ξ = a.principal.coefficient
       (chartAt (CoordinateSpace n) x x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
@@ -756,8 +842,8 @@ theorem classicalPrincipalSymbol_add (hP : P ∈ classicalPseudodifferentialOper
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m (P + Q) x ξ =
       classicalPrincipalSymbol m P x ξ + classicalPrincipalSymbol m Q x ξ := by
-  have ha := isChartSymbol_preferredChartSymbol hP x
-  have hb := isChartSymbol_preferredChartSymbol hQ x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
+  have hb := quantizeSchwartzValue_preferredChartSymbol hQ x
   rw [classicalPrincipalSymbol_eq_coefficient_principal (add_mem hP hQ) x
       (a := preferredChartSymbol hP x + preferredChartSymbol hQ x)
       fun u y ↦ by rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add, ha, hb]; simp,
@@ -769,7 +855,7 @@ theorem classicalPrincipalSymbol_add (hP : P ∈ classicalPseudodifferentialOper
 theorem classicalPrincipalSymbol_smul (hP : P ∈ classicalPseudodifferentialOperators m) (c : ℂ)
     (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m (c • P) x ξ = c * classicalPrincipalSymbol m P x ξ := by
-  have ha := isChartSymbol_preferredChartSymbol hP x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
   rw [classicalPrincipalSymbol_eq_coefficient_principal (Submodule.smul_mem _ c hP) x
       (a := c • preferredChartSymbol hP x) fun u y ↦ by
         rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha]; simp,
@@ -813,7 +899,7 @@ theorem classicalPrincipalSymbol_eq_zero_of_mem_sub_one
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m P x ξ = 0 := by
   have hk : m - 1 = m - ((0 + 1 : ℕ) : ℝ) := by norm_num
-  have ha := isChartSymbol_preferredChartSymbol hP x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
   rw [classicalPrincipalSymbol_eq_coefficient_principal
       (classicalPseudodifferentialOperators_le 1 (by norm_num) hP) x
       (a := ClassicalSymbol.inclusion (0 + 1) hk (preferredChartSymbol hP x)) fun u y ↦ by
@@ -1317,8 +1403,8 @@ theorem classicalPrincipalSymbol_conj
   set χ := (exists_cutoff_chartAt (n := n) y).choose
   have hχ : χ (e y) = 1 := (exists_cutoff_chartAt (n := n) y).choose_spec.self_of_nhds
   -- The chart symbol of the transport of `P` in `e` is also the chart symbol of `P` in `e'`.
-  have ha := isChartSymbol_chartSymbol hQ he χ χ
-  have ha' : IsChartSymbol P he' χ χ (chartSymbol hQ he χ χ) := fun u x ↦ (ha u x).trans
+  have ha := e.quantizeSchwartzValue_chartCompressionSymbol he χ χ ⟨_, hQ⟩
+  have ha' (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) := (ha u x).trans
     (DFunLike.congr_fun (LinearMap.congr_fun (e.complexChartCompression_conj he Φ χ χ P) _) x)
   -- The chart frequency `ζ` of `η ∘ dΦ_y` in `e` is also the chart frequency of `η` in `e'`.
   set ζ := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm

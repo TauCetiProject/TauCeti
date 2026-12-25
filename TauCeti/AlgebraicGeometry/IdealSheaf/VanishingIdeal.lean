@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.Topology.Sober
 
 /-!
 # The reduced induced closed subscheme
@@ -33,6 +36,10 @@ discrete valuation ring.
   is integral.
 * `Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton`: the generic
   point of the reduced closure of `η` maps to `η`.
+* `Scheme.IdealSheafData.germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff`:
+  a global function restricts to zero on the reduced closure of `v` exactly when it vanishes at `v`.
+* `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff`: the reduced
+  closure of `ξ` consists of the specializations of `ξ`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff`: the reduced closed
   complement of an open `V` consists of the points outside `V`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff`: the reduced
@@ -45,6 +52,13 @@ discrete valuation ring.
   closed subscheme.
 * `Scheme.IdealSheafData.vanishingIdeal_le_map_vanishingIdeal`: a morphism mapping `Z` into a
   closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
+* `Scheme.IdealSheafData.isDominant_subschemeMap_vanishingIdeal_closure_singleton`: the induced
+  morphism from the reduced closure of `x` to that of `f x` is dominant.
+* `Scheme.Hom.closureMap`: the morphism from the reduced closure of `x` to that of `f x` induced
+  by `f`. It is compatible with the inclusions (`Scheme.Hom.closureMap_subschemeι`) and dominant.
+* `Scheme.Hom.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp`: for a generalizing
+  morphism to an irreducible scheme, for instance a flat one, the reduced closure of a generic point
+  of the source maps dominantly to the target.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
@@ -155,6 +169,24 @@ theorem subschemeι_genericPoint_vanishingIdeal_closure_singleton (η : X) :
     closure_closure] at h
   exact h.eq isGenericPoint_closure
 
+/-- The restriction of a global function `f` to the reduced closure of `v` is zero exactly when `f`
+vanishes at `v`. -/
+theorem germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff {f : Γ(X, ⊤)} {v : X} :
+    Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 ↔
+        v ∉ X.basicOpen f := by
+  let W := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme
+  let i : W ⟶ X := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
+  have h : genericPoint W ∈ W.basicOpen (i.appTop f) ↔ i (genericPoint W) ∈ X.basicOpen f := by
+    rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
+  rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, W.mem_basicOpen_top] at h
+  exact (isUnit_iff_ne_zero.symm.trans h).not_right
+
+/-- A point `x` of `X` lies in the reduced closure of a point `ξ` if and only if `ξ ⤳ x`. -/
+theorem mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (ξ x : X) :
+    x ∈ Set.range (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ↔ ξ ⤳ x := by
+  rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk, specializes_iff_mem_closure]
+
 /-- A point of `X` lies in the reduced closed complement of an open `V` if and only if it lies
 outside `V`. -/
 theorem mem_range_subschemeι_vanishingIdeal_compl_iff (V : X.Opens) (x : X) :
@@ -191,6 +223,19 @@ theorem vanishingIdeal_le_map_vanishingIdeal {Y : Scheme.{u}} (f : Y ⟶ X) {Z :
     {W : Closeds X} (h : Set.MapsTo f Z W) : vanishingIdeal W ≤ (vanishingIdeal Z).map f := by
   rw [map_vanishingIdeal]
   exact vanishingIdeal_antimono (Closeds.closure_le.mpr h.image_subset)
+
+/-- If a morphism `f : Y ⟶ X` maps a point `x` to `y`, the morphism `subschemeMap` it induces from
+the reduced closure of `x` to the reduced closure of `y` is dominant. -/
+theorem isDominant_subschemeMap_vanishingIdeal_closure_singleton {Y : Scheme.{u}} (f : Y ⟶ X)
+    {x : Y} {y : X} (hxy : f x = y)
+    (hle : vanishingIdeal ⟨closure {y}, isClosed_closure⟩ ≤
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).map f) :
+    IsDominant (subschemeMap _ _ f hle) := by
+  refine isDominant_iff_genericPoint_eq.mpr <|
+    (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι.isClosedEmbedding.injective ?_
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, hxy]
 
 /-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
 topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that
@@ -332,6 +377,47 @@ theorem comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range {U : Schem
 end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+open IdealSheafData in
+/-- For a generalizing morphism `f : X ⟶ W` to an irreducible scheme, for instance a flat one, the
+reduced closure of the generic point `ξ` of an irreducible component of `X` maps dominantly to
+`W`. -/
+theorem isDominant_subschemeι_vanishingIdeal_closure_singleton_comp {X W : Scheme.{u}}
+    [IrreducibleSpace W] (f : X ⟶ W) (hf : GeneralizingMap f) {ξ : X}
+    (hξ : ξ ∈ genericPoints X) :
+    IsDominant ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ f) := by
+  rw [isDominant_iff_genericPoint_eq, Scheme.Hom.comp_apply,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    hf.apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ]
+
+/-! ### The induced morphism on reduced closures of points -/
+
+section closureMap
+
+open IdealSheafData
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+
+/-- The morphism from the reduced closure of `x` to the reduced closure of `f x` induced by `f`. -/
+noncomputable def closureMap :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme ⟶
+      (vanishingIdeal ⟨closure {f x}, isClosed_closure⟩).subscheme :=
+  subschemeMap _ _ f <| vanishingIdeal_le_map_vanishingIdeal f <|
+    (Set.mapsTo_singleton.mpr (Set.mem_singleton (f x))).closure f.continuous
+
+/-- The morphism induced by `f` on the reduced closures of `x` and `f x` is compatible with their
+inclusions. -/
+@[reassoc (attr := simp)]
+lemma closureMap_subschemeι :
+    f.closureMap x ≫ (vanishingIdeal ⟨closure {f x}, isClosed_closure⟩).subschemeι =
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ f :=
+  subschemeMap_subschemeι _ _ _ _
+
+/-- The morphism induced by `f` on the reduced closures of `x` and `f x` is dominant. -/
+instance isDominant_closureMap : IsDominant (f.closureMap x) :=
+  isDominant_subschemeMap_vanishingIdeal_closure_singleton f rfl _
+
+end closureMap
 
 /-! ### Reduced closed complements of opens -/
 

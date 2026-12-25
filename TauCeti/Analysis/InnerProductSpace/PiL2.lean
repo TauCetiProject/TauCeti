@@ -19,6 +19,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
@@ -48,6 +49,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
+* `EuclideanSpace.ofLp_dotProduct_ofLp`: the coordinate dot product of two real Euclidean vectors
+  is their inner product.
 * `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
   orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
@@ -126,7 +129,9 @@ Borel measurable structure on the scalar field.
   `𝕜ⁿ` with `𝕜ⁿ⁻ᵏ × 𝕜ᵏ`.
 * `EuclideanSpace.take`: the first `m` coordinates of a point of `𝕜ⁿ`, a left inverse of the
   zero extension `LinearIsometry.piLpExtendByZero` along `Fin.castLEEmb`, and its adjoint
-  (`EuclideanSpace.adjoint_piLpExtendByZero_castLEEmb_apply`).
+  (`EuclideanSpace.adjoint_piLpExtendByZero_castLEEmb_apply`). When the coordinates of `y ∈ 𝕜ⁿ⁺¹`
+  beyond `i` vanish, `‖y‖²` is the squared norm of its first `i` coordinates plus `‖yᵢ‖²`
+  (`EuclideanSpace.norm_take_sq_add_sq`).
 * `EuclideanSpace.finCastLEEquiv`: the first `m` coordinates of `𝕜ⁿ`, indexed by `Fin m`, as the
   first factor of the splitting along `j < m`.
 * `OrthonormalBasis.singleton_repr_symm`: the inverse coordinate equivalence of
@@ -139,6 +144,8 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
+  of the inner products of its components with themselves.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
@@ -153,6 +160,8 @@ Borel measurable structure on the scalar field.
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
 * `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
   range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
+* `EuclideanSpace.sum_sq_norm_apply_le_one` and `EuclideanSpace.sum_sq_norm_sum_conj_mul_mul_le`:
+  coordinate estimates for a family satisfying Bessel's inequality.
 -/
 
 public section
@@ -186,6 +195,12 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+open scoped InnerProductSpace in
+/-- The dot product of the coordinates of two real Euclidean vectors is their inner product. -/
+theorem ofLp_dotProduct_ofLp {ι : Type*} [Fintype ι] (x y : EuclideanSpace ℝ ι) :
+    WithLp.ofLp x ⬝ᵥ WithLp.ofLp y = ⟪x, y⟫_ℝ := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
 coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/
@@ -452,12 +467,21 @@ theorem take_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) (i : Fin m) 
     take hm x i = x (Fin.castLE hm i) :=
   (rfl)
 
-variable [RCLike 𝕜]
-
-theorem continuous_take (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
+theorem continuous_take [TopologicalSpace 𝕜] (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
   simp only [Fin.take_apply]
   fun_prop
+
+/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
+first `i` coordinates and the squared norm of coordinate `i`. -/
+theorem norm_take_sq_add_sq [SeminormedAddCommGroup 𝕜] {i : Fin (n + 1)}
+    {y : EuclideanSpace 𝕜 (Fin (n + 1))} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
+    ‖take i.is_lt.le y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
+    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by simp [hy j hj]]
+  simp
+
+variable [RCLike 𝕜]
 
 /-- The zero extension of `w : 𝕜ᵐ` to `𝕜ⁿ` along `Fin.castLE` keeps the first `m` coordinates. -/
 theorem piLpExtendByZero_castLEEmb_apply_castLE (hm : m ≤ n) (w : EuclideanSpace 𝕜 (Fin m))
@@ -1200,6 +1224,12 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
 
+omit [DecidableEq ι] in
+/-- The squared norm of an element of a finite Hilbert sum is the sum of the inner products of its
+components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
+theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
+  (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
+
 section Adjoint
 
 /-! These are stated for a constant family `fun _ ↦ H`: for a dependent family `F`, the coordinate
@@ -1414,3 +1444,34 @@ theorem cons_single_succ (i : Fin n) :
   simp [cons_apply]
 
 end LinearIsometry
+
+namespace EuclideanSpace
+
+section Bessel
+
+open scoped ComplexConjugate InnerProductSpace
+
+variable {𝕜 ι m : Type*} [RCLike 𝕜] [Fintype ι] [Fintype m]
+
+/-- For a family `x` satisfying Bessel's inequality, the squared moduli of the `r`-th coordinates
+sum to at most `1`: Bessel's inequality at the `r`-th standard basis vector. -/
+theorem sum_sq_norm_apply_le_one {x : ι → EuclideanSpace 𝕜 m}
+    (hx : ∀ w, ∑ i, ‖⟪x i, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (r : m) : ∑ i, ‖x i r‖ ^ 2 ≤ 1 := by
+  classical
+  simpa [EuclideanSpace.inner_single_right] using hx (EuclideanSpace.single r 1)
+
+/-- For a family `z` satisfying Bessel's inequality and vectors `u`, `x`,
+`∑ⱼ ‖∑ᵣ conj (u r) x r zⱼ r‖² ≤ ∑ᵣ ‖u r‖² ‖x r‖²`: Bessel's inequality at the vector with the
+coordinates `u r * conj (x r)`. -/
+theorem sum_sq_norm_sum_conj_mul_mul_le {z : ι → EuclideanSpace 𝕜 m}
+    (hz : ∀ w, ∑ j, ‖⟪z j, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (u x : EuclideanSpace 𝕜 m) :
+    ∑ j, ‖∑ r, conj (u r) * (x r * z j r)‖ ^ 2 ≤ ∑ r, ‖u r‖ ^ 2 * ‖x r‖ ^ 2 := by
+  have h := hz (WithLp.toLp 2 fun r ↦ u r * conj (x r))
+  simp only [EuclideanSpace.norm_sq_eq, norm_mul, RCLike.norm_conj, mul_pow] at h
+  refine le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) h
+  rw [← RCLike.norm_conj, map_sum, PiLp.inner_apply]
+  simp only [map_mul, RCLike.conj_conj, RCLike.inner_apply, mul_assoc]
+
+end Bessel
+
+end EuclideanSpace

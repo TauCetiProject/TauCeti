@@ -37,6 +37,14 @@ theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β
     f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
   rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
 
+/-- Enumerate a nonempty finset by a positive finite ordinal. -/
+noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.Nonempty) :
+    Σ k : ℕ, {a : Fin (k + 1) ↪ α // Finset.univ.map a = s} :=
+  let h := Nat.exists_eq_succ_of_ne_zero hne.card_ne_zero
+  let he := Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans
+    h.choose_spec.symm)
+  ⟨h.choose, he.choose, he.choose_spec⟩
+
 variable {α : Type*} [DecidableEq α]
 
 /-- Pairs of subsets with the same cardinalities and intersection cardinality are carried
