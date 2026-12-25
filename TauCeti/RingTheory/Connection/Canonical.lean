@@ -82,9 +82,9 @@ end Semiring
 section Ring
 
 variable {R A Ω K : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup Ω] [Module A Ω] [Module R Ω] [IsScalarTower R A Ω] [CommRing K] [Algebra K A]
+  [AddCommGroup Ω] [Module A Ω] [Module R Ω] [IsScalarTower R A Ω] [CommSemiring K] [Algebra K A]
   (d : Derivation R A Ω) (hd : ∀ k : K, d (algebraMap K A k) = 0)
-  (N : Type*) [AddCommGroup N] [Module K N]
+  (N : Type*) [AddCommMonoid N] [Module K N]
 
 /-- The canonical connection on `A ⊗[K] N` is integrable for any exterior derivative extending
 `d`. -/
@@ -96,9 +96,9 @@ end Ring
 
 section Kaehler
 
-variable {R A K : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing K] [Algebra K A]
+variable {R A K : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommSemiring K] [Algebra K A]
   (hd : ∀ k : K, KaehlerDifferential.D R A (algebraMap K A k) = 0)
-  (N : Type*) [AddCommGroup N] [Module K N]
+  (N : Type*) [AddCommMonoid N] [Module K N]
 
 /-- The covariant derivative of the canonical connection along `D` sends `a ⊗ n` to `D a ⊗ n`. -/
 @[simp]

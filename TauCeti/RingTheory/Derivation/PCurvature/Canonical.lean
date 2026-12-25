@@ -35,9 +35,9 @@ public section
 
 namespace TauCeti.ModuleConnection
 
-variable {R A K : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing K] [Algebra K A]
+variable {R A K : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommSemiring K] [Algebra K A]
   (hd : ∀ k : K, KaehlerDifferential.D R A (algebraMap K A k) = 0)
-  (N : Type*) [AddCommGroup N] [Module K N]
+  (N : Type*) [AddCommMonoid N] [Module K N]
 
 /-- The canonical connection on `A ⊗[K] N` has vanishing `p`-curvature. -/
 @[simp]
