@@ -27,11 +27,13 @@ unless the point is a junction:
   of `pᵢ` moved by `Fₖ`, two disjoint sets (`neighbors_succ_cellMap_corner`).
 
 By induction every corner has two neighbours (`card_neighbors_corner`) and every other vertex has
-four (`card_neighbors_of_notMem`); in the language of `levelGraph`, these are the degrees
-(`degree_levelGraph_corner`, `degree_levelGraph_of_notMem`). Counting the edges at each vertex
-then gives the number of vertices, `|V_m| = (3^(m+1) + 3) / 2` (`card_vertices`), from the edge
-count `3^(m+1)`. The explicit neighbours of the corners are the points entering the normal
-derivatives at the boundary, and the degrees are the diagonal of the level graph Laplacians.
+four (`card_neighbors_of_notMem_vertices_zero`); in the language of `levelGraph`, these are the
+degrees (`degree_levelGraph_corner`, `degree_levelGraph_of_notMem_vertices_zero`), and
+`map_neighborFinset_levelGraph` identifies the neighbour finsets themselves. Counting the edges
+at each vertex then gives the number of vertices, `|V_m| = (3^(m+1) + 3) / 2` (`card_vertices`),
+from the edge count `3^(m+1)`. The explicit neighbours of the corners are the points entering the
+normal derivatives at the boundary, and the degrees are the diagonal of the level graph
+Laplacians.
 
 ## References
 
@@ -97,8 +99,9 @@ theorem neighbors_zero_corner (i : Fin 3) :
     · refine ⟨i + 2, Sym2.eq_swap.trans ?_⟩
       fin_cases i <;> rfl
 
-/-- The edges of level `m + 1` at a point are the images, under one cell map, of the edges of
-level `m`. -/
+/-- `y` is a neighbour of `x` at level `m + 1` iff, for some cell map `Fᵢ`, `x = Fᵢ a` and
+`y = Fᵢ b` with `b` a neighbour of `a` at level `m`; the index `i` may depend on `y`, since at a
+junction point the edges come from two cell maps. -/
 theorem mem_neighbors_succ {m : ℕ} {x y : Plane} :
     y ∈ neighbors (m + 1) x ↔
       ∃ i a b, b ∈ neighbors m a ∧ cellMap i a = x ∧ cellMap i b = y := by
@@ -164,6 +167,7 @@ theorem neighbors_corner (m : ℕ) (i : Fin 3) :
     simp [List.replicate_succ, IFS.wordMap_cons]
 
 /-- Every corner has exactly two neighbours at each level. -/
+@[simp]
 theorem card_neighbors_corner (m : ℕ) (i : Fin 3) : (neighbors m (corner i)).card = 2 := by
   classical
   induction m with
@@ -219,7 +223,7 @@ theorem disjoint_image_neighbors_corner (m : ℕ) {i k : Fin 3} (hik : i ≠ k) 
   exact notMem_neighbors_self m _ hb
 
 /-- Every vertex of level `m` other than the three corners has exactly four neighbours. -/
-theorem card_neighbors_of_notMem {m : ℕ} {x : Plane} (hx : x ∈ vertices m)
+theorem card_neighbors_of_notMem_vertices_zero {m : ℕ} {x : Plane} (hx : x ∈ vertices m)
     (hx₀ : x ∉ vertices 0) : (neighbors m x).card = 4 := by
   classical
   induction m generalizing x with
@@ -242,14 +246,12 @@ theorem card_neighbors_of_notMem {m : ℕ} {x : Plane} (hx : x ∈ vertices m)
 
 /-! ### Degrees in the level graphs and the number of vertices -/
 
-/-- The degree of a vertex in the level graph is its number of neighbours. -/
-theorem degree_levelGraph {m : ℕ} (x : ↥(vertices m))
+/-- The neighbour finset of a vertex in the level graph, seen in the plane, is its set of
+neighbours. -/
+theorem map_neighborFinset_levelGraph {m : ℕ} (x : ↥(vertices m))
     [Fintype ((levelGraph m).neighborSet x)] :
-    (levelGraph m).degree x = (neighbors m x).card := by
-  classical
-  rw [← SimpleGraph.card_neighborFinset_eq_degree,
-    ← Finset.card_map (Function.Embedding.subtype (· ∈ vertices m))]
-  congr 1
+    ((levelGraph m).neighborFinset x).map (Function.Embedding.subtype (· ∈ vertices m)) =
+      neighbors m x := by
   ext y
   simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, levelGraph_adj,
     Function.Embedding.coe_subtype, mem_neighbors]
@@ -259,17 +261,25 @@ theorem degree_levelGraph {m : ℕ} (x : ↥(vertices m))
   · intro hy
     exact ⟨⟨y, mem_vertices_of_mem_edges hy (Sym2.mem_mk_right _ _)⟩, hy, rfl⟩
 
+/-- The degree of a vertex in the level graph is its number of neighbours. -/
+theorem degree_levelGraph {m : ℕ} (x : ↥(vertices m))
+    [Fintype ((levelGraph m).neighborSet x)] :
+    (levelGraph m).degree x = (neighbors m x).card := by
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← map_neighborFinset_levelGraph,
+    Finset.card_map]
+
 /-- Each corner has degree `2` in every level graph. -/
+@[simp]
 theorem degree_levelGraph_corner (m : ℕ) (i : Fin 3)
     [Fintype ((levelGraph m).neighborSet ⟨corner i, corner_mem_vertices m i⟩)] :
     (levelGraph m).degree ⟨corner i, corner_mem_vertices m i⟩ = 2 := by
   rw [degree_levelGraph, card_neighbors_corner]
 
 /-- Every vertex outside `V₀` has degree `4` in its level graph. -/
-theorem degree_levelGraph_of_notMem {m : ℕ} (x : ↥(vertices m))
+theorem degree_levelGraph_of_notMem_vertices_zero {m : ℕ} (x : ↥(vertices m))
     [Fintype ((levelGraph m).neighborSet x)] (hx : x.val ∉ vertices 0) :
     (levelGraph m).degree x = 4 := by
-  rw [degree_levelGraph, card_neighbors_of_notMem x.property hx]
+  rw [degree_levelGraph, card_neighbors_of_notMem_vertices_zero x.property hx]
 
 /-- The handshake identity of the level graphs: summing the numbers of neighbours over the
 vertices counts every edge twice. -/
@@ -280,26 +290,17 @@ theorem sum_card_neighbors (m : ℕ) :
     ← SimpleGraph.sum_degrees_eq_twice_card_edges, ← Finset.sum_coe_sort]
   exact Finset.sum_congr rfl fun x _ ↦ (degree_levelGraph x).symm
 
-/-- There are exactly three vertices of level `0`. -/
-theorem card_vertices_zero : (vertices 0).card = 3 := by
-  classical
-  have h : vertices 0 = Finset.univ.image corner := by
-    ext x
-    simp
-  rw [h, Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
-
 /-- The vertex count in a form free of division: `2 |V_m| = 3^(m+1) + 3`. -/
 theorem two_mul_card_vertices (m : ℕ) : 2 * (vertices m).card = 3 ^ (m + 1) + 3 := by
   classical
   have hsub : vertices 0 ⊆ vertices m := monotone_vertices (Nat.zero_le m)
   have hout : ∑ x ∈ vertices m \ vertices 0, (neighbors m x).card =
       ((vertices m).card - 3) * 4 := by
-    rw [Finset.sum_congr rfl fun x hx ↦
-      card_neighbors_of_notMem (Finset.mem_sdiff.1 hx).1 (Finset.mem_sdiff.1 hx).2,
-      Finset.sum_const, smul_eq_mul, Finset.card_sdiff_of_subset hsub, card_vertices_zero]
+    rw [Finset.sum_const_nat fun x hx ↦
+      card_neighbors_of_notMem_vertices_zero (Finset.mem_sdiff.1 hx).1 (Finset.mem_sdiff.1 hx).2,
+      Finset.card_sdiff_of_subset hsub, card_vertices_zero]
   have hcorner : ∑ x ∈ vertices 0, (neighbors m x).card = 3 * 2 := by
-    rw [Finset.sum_congr rfl (g := fun _ ↦ 2) fun x hx ↦ ?_, Finset.sum_const, smul_eq_mul,
-      card_vertices_zero]
+    rw [Finset.sum_const_nat (m := 2) fun x hx ↦ ?_, card_vertices_zero]
     obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
     exact card_neighbors_corner m i
   have hsum := sum_card_neighbors m
