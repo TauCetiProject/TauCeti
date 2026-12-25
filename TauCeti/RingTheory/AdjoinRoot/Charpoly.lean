@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerBasis
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -84,9 +85,9 @@ theorem Module.AEval'.charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing
   have : Module.Finite R (Module.AEval' g) := .equiv (Module.AEval'.of g)
   -- Conjugating by `AEval'.of g` turns `g` into the action of `X`, which `φ` makes coordinatewise.
   have hg : (Module.AEval'.of g).conj g = Algebra.lsmul R R (Module.AEval' g) (X : R[X]) := by
-    ext x
-    rw [LinearEquiv.conj_apply_apply, ← Module.AEval'.X_smul_of, LinearEquiv.apply_symm_apply,
-      Algebra.lsmul_coe]
+    rw [← Module.AEval.conj_aeval_eq_lsmul g X, aeval_X]
+    -- The scalar action of `g` on `M` is by definition `g` itself.
+    rfl
   rw [← LinearEquiv.charpoly_conj (Module.AEval'.of g), hg,
     ← LinearEquiv.charpoly_conj (φ.restrictScalars R), φ.conj_lsmul_eq_piMap,
     LinearMap.charpoly_piMap]
