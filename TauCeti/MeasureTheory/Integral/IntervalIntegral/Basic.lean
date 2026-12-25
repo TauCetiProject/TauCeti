@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Path.Extend.Basic
 
