@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -28,8 +27,6 @@ as idempotents split.
 * `IsSemisimpleRing.exists_mul_mul_eq_self`: every element of a semisimple ring is regular.
 * `IsArtinianRing.isSemisimpleRing_iff_forall_exists_mul_mul_eq_self`: an Artinian ring is
   semisimple if and only if every element is regular.
-* `TauCeti.exists_isIdempotentElem_mul_unit_of_mul_mul_eq_self`: a regular element of a commutative
-  ring is the product of an idempotent and a unit.
 
 ## References
 
@@ -75,15 +72,3 @@ theorem isSemisimpleRing_iff_forall_exists_mul_mul_eq_self :
     isSemisimpleRing_of_forall_exists_mul_mul_eq_self⟩
 
 end IsArtinianRing
-
-/-- **A von Neumann regular element of a commutative ring is the product of an idempotent and a
-unit**: if `a * b * a = a`, then `a = e * u` for the idempotent `e = a * b` and a unit `u`. -/
-theorem TauCeti.exists_isIdempotentElem_mul_unit_of_mul_mul_eq_self {A : Type*} [CommRing A]
-    {a b : A} (h : a * b * a = a) : ∃ (e : A) (u : Aˣ), IsIdempotentElem e ∧ a = e * u := by
-  have hu : (a + (1 - a * b)) * (a * b * b + (1 - a * b)) = 1 := by
-    linear_combination (2 * b - 1 - b * b) * h
-  refine ⟨a * b, .mkOfMulEqOne _ _ hu, ?_, ?_⟩
-  · rw [IsIdempotentElem]
-    linear_combination b * h
-  · rw [Units.val_mkOfMulEqOne]
-    linear_combination (b - 1) * h
