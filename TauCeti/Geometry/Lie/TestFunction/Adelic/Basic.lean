@@ -44,6 +44,9 @@ constant functions with compact support from `Gf` to `C_c^∞(G)`.
 
 * `TauCeti.AdelicTestFunction.toFunction_tmul`: `(a ⊗ f) (g, h) = a g * f h`.
 * `TauCeti.AdelicTestFunction.toFunction_injective`, `TauCeti.AdelicTestFunction.ext`.
+* `TauCeti.AdelicTestFunction.continuous_toFunction`,
+  `TauCeti.AdelicTestFunction.hasCompactSupport_toFunction`: adelic test functions are continuous
+  with compact support on `G × Gf`.
 * `TauCeti.AdelicTestFunction.exists_openSubgroup_forall_toFunction_eq`: a common two-sided open
   level, for every topological group `Gf`.
 * `TauCeti.AdelicTestFunction.exists_isCompact_openSubgroup_forall_toFunction_eq`: a common
@@ -161,6 +164,19 @@ theorem ext_finiteSlice [T2Space Gf] {F F' : AdelicTestFunction I G Gf}
 theorem contMDiff_toFunction (F : AdelicTestFunction I G Gf) (h : Gf) :
     ContMDiff I 𝓘(ℝ, ℂ) ∞ fun g ↦ toFunction I G Gf F (g, h) := by
   simpa only [← archimedeanSlice_apply] using (archimedeanSlice I G h F).contMDiff
+
+/-- An adelic test function is continuous on `G × Gf`. -/
+@[fun_prop]
+theorem continuous_toFunction (F : AdelicTestFunction I G Gf) :
+    Continuous (toFunction I G Gf F) := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f =>
+    exact ((a.continuous.comp continuous_fst).mul
+      ((f : LocallyConstant Gf ℂ).continuous.comp continuous_snd)).congr
+        fun p ↦ (toFunction_tmul a f p).symm
+  | add F F' h₁ h₂ =>
+    rw [map_add]
+    exact h₁.add h₂
 
 /-- An adelic test function has compact support on `G × Gf`. -/
 theorem hasCompactSupport_toFunction (F : AdelicTestFunction I G Gf) :

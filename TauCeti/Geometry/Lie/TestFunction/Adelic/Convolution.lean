@@ -37,6 +37,8 @@ measure `m` on `Gf` it is
   invariant.
 * `TauCeti.AdelicTestFunction.support_convolution_subset`,
   `TauCeti.AdelicTestFunction.tsupport_convolution_subset`: `supp (F * F') ⊆ supp F * supp F'`.
+* `TauCeti.AdelicTestFunction.integrable_toFunction`: adelic test functions are integrable for a
+  product measure.
 
 ## References
 
@@ -166,11 +168,25 @@ theorem tsupport_convolution_subset (F F' : AdelicTestFunction I G Gf) :
     ((hasCompactSupport_toFunction F).isCompact.mul
       (hasCompactSupport_toFunction F').isCompact).isClosed
 
-/-! ### Comparison with convolution on the product group -/
+/-! ### Integrability and convolution on the product group -/
 
 section Product
 
 variable [MeasurableSpace Gf] (m : Measure Gf) [IsFiniteMeasureOnCompacts m]
+
+omit [Group G] [LieGroup I ∞ G] [Group Gf] [IsTopologicalGroup Gf] [T2Space Gf] in
+/-- An adelic test function is integrable on `G × Gf` for the product of two measures that are
+finite on compact sets. -/
+theorem integrable_toFunction [OpensMeasurableSpace Gf] (F : AdelicTestFunction I G Gf) :
+    Integrable (toFunction I G Gf F) (μ.prod m) := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f =>
+    simpa only [funext (toFunction_tmul a f)] using
+      (a.continuous.integrable_of_hasCompactSupport a.hasCompactSupport).mul_prod
+        (compactlySupported.integrable m f)
+  | add F F' h₁ h₂ =>
+    rw [map_add]
+    exact h₁.add h₂
 
 omit [LieGroup I ∞ G] [MeasurableSpace G] [OpensMeasurableSpace G] [IsTopologicalGroup Gf]
   [T2Space Gf] [MeasurableSpace Gf] in
