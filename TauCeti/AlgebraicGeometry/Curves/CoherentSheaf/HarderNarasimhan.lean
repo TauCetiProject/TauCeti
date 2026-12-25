@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.RankDegree
-import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
 import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
-import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Harder–Narasimhan filtrations of coherent sheaves on a curve
@@ -55,6 +53,9 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   `CategoryTheory.Abelian.HNFiltration.instSubsingleton`, which applies by the instances below.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.total_hnType`: the total class of the type of
   `F` is the class of `F`.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.forall_le_slope_hnType_iff`: the slopes of the
+  type of `F` are all at least `t` exactly when every nonzero coherent quotient of `F` has slope at
+  least `t`.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.classes_hnType_eq_append_of_shortExact`: the
   type of an extension of `F₃` by `F₁` is the concatenation of their types when all the slopes of
   `F₁` are larger than those of `F₃`.
@@ -324,6 +325,40 @@ theorem classes_hnType_biprod_of_isSemistable (hF : IsSemistable k F) (hG : IsSe
     (by simpa [hF', hG', ← slope_def] using h)
   simpa [hF', hG'] using this
 
+/-- **The minimal slope through quotients.** All slopes of the Harder–Narasimhan type of a coherent
+sheaf `F` on a curve are at least `t` exactly when every nonzero coherent quotient of `F` has slope
+at least `t`. -/
+theorem forall_le_slope_hnType_iff {t : WithTop ℚ} : (∀ c ∈ (hnType k F).classes, t ≤ c.slope) ↔
+    ∀ ⦃Q : FinitelyPresentedSheaf X⦄ (p : F ⟶ Q) [Epi p], ¬ IsZero Q → t ≤ slope k Q := by
+  have hmem {F : FinitelyPresentedSheaf X} {i : ℕ} (hi : i < (hnFiltration k F).n) :
+      curveSheafClass k ((hnFiltration k F).factor i) ∈ (hnType k F).classes := by
+    rw [classes_hnType_eq_ofFn k (hnFiltration k F)]
+    exact List.mem_ofFn.2 ⟨⟨i, hi⟩, rfl⟩
+  have hlast {F : FinitelyPresentedSheaf X} {c : CurveSheafClass} (hc : c ∈ (hnType k F).classes) :
+      0 < (hnFiltration k F).n ∧
+        slope k ((hnFiltration k F).factor ((hnFiltration k F).n - 1)) ≤ c.slope := by
+    rw [classes_hnType_eq_ofFn k (hnFiltration k F)] at hc
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hc
+    have := i.isLt
+    rw [← slope_def]
+    exact ⟨i.pos, (hnFiltration k F).phase_factor_le (by omega) (by omega)⟩
+  refine ⟨fun h Q p _ _ ↦ ?_, fun h c hc ↦ ?_⟩
+  · rw [slope_def, ← total_hnType]
+    refine CurveSheafClass.HNType.le_slope_total fun c hc ↦ ?_
+    obtain ⟨hn, hle⟩ := hlast hc
+    refine le_trans ?_ hle
+    obtain ⟨q, _⟩ := (hnFiltration k Q).exists_epi_factor_last
+    have hS := (hnFiltration k Q).isSemistable_factor ((hnFiltration k Q).n - 1) (by omega)
+    have hpq : p ≫ q ≠ 0 := fun h0 ↦ hS.not_isZero (IsZero.of_epi_eq_zero (p ≫ q) h0)
+    have hF : 0 < (hnFiltration k F).n := Nat.pos_of_ne_zero fun h0 ↦
+      hpq (((hnFiltration k F).n_eq_zero_iff.1 h0).eq_zero_of_src _)
+    refine (h _ (hmem (by omega : (hnFiltration k F).n - 1 < _))).trans ?_
+    rw [← slope_def]
+    exact ((hnFiltration k F).isLeast_phase_factor_last hF).2 ⟨_, p ≫ q, hS, hpq, rfl⟩
+  · obtain ⟨hn, hle⟩ := hlast hc
+    obtain ⟨q, _⟩ := (hnFiltration k F).exists_epi_factor_last
+    exact (h q ((hnFiltration k F).isSemistable_factor _ (by omega)).not_isZero).trans hle
+
 /-- Isomorphic coherent sheaves on a curve have the same Harder–Narasimhan type. -/
 theorem hnType_congr (e : F ≅ G) : hnType k F = hnType k G := by
   -- apply the statement on extensions to `0 ⟶ F ⟶ G ⟶ 0 ⟶ 0`
@@ -393,16 +428,8 @@ variable [X.IsCurveOver k] [IsLocallyNoetherian X]
 theorem InvertibleSheaf.isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     IsSemistable k ((InvertibleSheaf.toFinitelyPresented X).obj L) := by
   refine isSemistable_of_rank_eq_one_of_forall_rank_ne_zero k (by simp) fun G i _ hG h0 ↦ hG ?_
-  -- a coherent subsheaf of rank zero has zero generic stalk
-  rw [rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
-  have hL : Scheme.Modules.isFiniteLocallyFree X
-      ((toModules X).obj ((InvertibleSheaf.toFinitelyPresented X).obj L)) := by
-    rw [InvertibleSheaf.toModules_obj_toFinitelyPresented_obj]
-    exact ((InvertibleSheaf.toFiniteLocallyFree X).obj L).property
-  exact (toModules X).isZero_of_isZero_obj
-    (FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk ⟨_, hL⟩
-      (dense_iff_closure_eq.2 (genericPoint_closure X)) ((toModules X).map i)
-      fun _ hx ↦ Set.mem_singleton_iff.1 hx ▸ h0)
+  exact isZero_of_mono_of_genericRank_eq_zero ((InvertibleSheaf.toFiniteLocallyFree X).obj L) i
+    (by simpa using h0)
 
 /-- **The Harder–Narasimhan type of a direct sum of two line bundles** `L ⊕ M` with
 `deg M < deg L` is `(1, deg L), (1, deg M)`. For instance `𝒪(2) ⊕ 𝒪(-1)` on the projective line has
