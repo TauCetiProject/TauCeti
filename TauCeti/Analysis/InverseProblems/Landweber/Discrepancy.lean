@@ -15,7 +15,7 @@ with noise level `δ` and a factor `γ`, the *discrepancy principle* stops the L
 at the first index `m` whose residual satisfies `‖K R_m yᵟ - yᵟ‖ ≤ γ δ`, where `R_m` is the
 Landweber operator `TauCeti.landweberFilter K a m`.
 
-For `0 < a`, `a ‖K‖² ≤ 1` and `γ > 1` the rule is well defined and regular: whenever
+For `0 < a`, `a ‖K‖² < 2` and `γ > 1` the rule is well defined and regular: whenever
 `‖yᵟ - K x†‖ ≤ δ` with `δ > 0` some index meets the bound, and if `x†` is orthogonal to the kernel
 of `K` the stopped reconstructions `R_{m(δ, yᵟ)} yᵟ` converge to `x†` as `δ → 0`, uniformly over
 the data. The operator need not be compact or injective, and its range need not be dense.
@@ -26,7 +26,7 @@ by at most their distance; this gives the existence of a stopping index. The rec
 error splits as `R_m (yᵟ - K x†) - T^(m+1) x†`. At the stopping index the exact residual is at
 most `(γ + 1) δ`, which forces `T^(m+1) x†` to be small, and the failed test at the preceding
 index gives `(γ - 1) δ < ‖K T^m x†‖`, which with the tail form of the energy estimate bounds
-`√(a (m + 1)) δ`, hence the propagated noise.
+`√(2 a (m + 1)) δ`, hence the propagated noise.
 
 ## Main definitions
 
@@ -41,8 +41,8 @@ index gives `(γ - 1) δ < ‖K T^m x†‖`, which with the tail form of the en
   `TauCeti.landweberDiscrepancyIndex_eq_zero_iff`: the stopping index meets the bound when some
   index does, it is the least such index, and it is `0` exactly when the index `0` meets the
   bound or no index does.
-* `TauCeti.eventually_norm_map_landweberFilter_sub_lt`: if `‖y - K x‖ < r` for some `x`, then
-  `‖K R_m y - y‖ < r` for all large `m`.
+* `TauCeti.eventually_norm_map_landweberFilter_sub_lt`: for `0 < a` and `a ‖K‖² < 2`, if
+  `‖y - K x‖ < r` for some `x`, then `‖K R_m y - y‖ < r` for all large `m`.
 * `TauCeti.exists_landweber_discrepancy_tendsto`: discrepancy stopping of the Landweber
   iteration is well defined and regular.
 
@@ -56,6 +56,9 @@ index gives `(γ - 1) δ < ‖K T^m x†‖`, which with the tail form of the en
   `NASC/Regularization/LinearInverseProblems.lean` of B. Braams, `lean-NASC`,
   <https://github.com/bjbraams/lean-NASC>, stated there over `ℝ` for an injective `K` with dense
   range and for one family of data.
+
+These sources take step sizes with `a ‖K‖² ≤ 1`. For `a ‖K‖² < 2` the same argument is used here
+with the coefficient `a (2 - a ‖K‖²)` in the energy estimate and with `‖R_m‖ ≤ √(2 a (m + 1))`.
 -/
 
 public section
@@ -116,69 +119,73 @@ theorem landweberDiscrepancyIndex_eq_zero_iff {a γ δ : ℝ} {yδ : Y} :
 
 variable (K)
 
-/-- **Existence of a stopping index.** For `0 < a` and `a ‖K‖² ≤ 1`, if the data `y` satisfy
+/-- **Existence of a stopping index.** For `0 < a` and `a ‖K‖² < 2`, if the data `y` satisfy
 `‖y - K x‖ < r` for some `x`, then the residuals `‖K R_m y - y‖` of the Landweber iteration are
 below `r` for all large `m`. -/
 theorem eventually_norm_map_landweberFilter_sub_lt {a : ℝ} (ha : 0 < a)
-    (haK : a * ‖K‖ ^ 2 ≤ 1) {x : X} {y : Y} {r : ℝ} (hr : ‖y - K x‖ < r) :
+    (haK : a * ‖K‖ ^ 2 < 2) {x : X} {y : Y} {r : ℝ} (hr : ‖y - K x‖ < r) :
     ∀ᶠ m : ℕ in atTop, ‖K (landweberFilter K a m y) - y‖ < r := by
   have hlim := ((tendsto_map_landweberStep_pow_apply K ha haK x).comp
     (tendsto_add_atTop_nat 1)).norm
   rw [norm_zero] at hlim
   filter_upwards [hlim.eventually_lt_const (sub_pos.mpr hr)] with m hm
-  have h := norm_map_landweberFilter_apply_sub_le_add K ha.le haK m y (K x)
+  have h := norm_map_landweberFilter_apply_sub_le_add K ha.le haK.le m y (K x)
   rw [map_landweberFilter_apply_map_sub, norm_neg] at h
   simp only [Function.comp_apply] at hm
   linarith
 
-/-- The noise propagated to the stopping index is small: if `a ‖K‖² ≤ 1` and `c > 0`, then
-`√(a (m + 1)) δ < ε` for all small `δ > 0` and all `m` that are `0` or satisfy
+/-- The noise propagated to the stopping index is small: if `a ‖K‖² < 2`, `c > 0` and `ε > 0`,
+then `√(2 a (m + 1)) δ < ε` for all small `δ > 0` and all `m` that are `0` or satisfy
 `c δ < ‖K T^m x‖`, where `T = I - a K* K`. -/
-private theorem exists_pos_forall_sqrt_mul_lt {a : ℝ} (haK : a * ‖K‖ ^ 2 ≤ 1) (x : X)
+private theorem exists_pos_forall_sqrt_mul_lt {a : ℝ} (haK : a * ‖K‖ ^ 2 < 2) (x : X)
     {c ε : ℝ} (hc : 0 < c) (hε : 0 < ε) :
     ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ → ∀ m : ℕ,
       (0 < m → c * δ < ‖K ((landweberStep K a ^ m) x)‖) →
-        Real.sqrt (a * (m + 1)) * δ < ε := by
+        Real.sqrt (2 * a * (m + 1)) * δ < ε := by
   rcases le_or_gt a 0 with ha | ha
   · refine ⟨1, one_pos, fun δ _ _ m _ ↦ ?_⟩
-    rwa [Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonpos_of_nonneg ha (by positivity)),
-      zero_mul]
-  -- the squared norms `‖T^n x‖²` decrease, so some `‖T^N x‖²` is within `(c ε / 2)²` of all
-  -- later ones, and the tail form of the energy estimate bounds `a j ‖K T^(j+N) x‖²`
+    rwa [Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonpos_of_nonneg (by linarith)
+      (by positivity)), zero_mul]
+  have : 0 < 2 - a * ‖K‖ ^ 2 := sub_pos.mpr haK
+  -- some `‖T^N x‖²` is within `c² (2 - a ‖K‖²) ε² / 8` of the infimum of the `‖T^n x‖²`, and the
+  -- tail form of the energy estimate bounds `a (2 - a ‖K‖²) j ‖K T^(j+N) x‖²`
   have hbdd : BddBelow (Set.range fun n : ℕ ↦ ‖(landweberStep K a ^ n) x‖ ^ 2) :=
     ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩
-  have hmargin : 0 < (c * ε / 2) ^ 2 := by positivity
+  have hmargin : 0 < c ^ 2 * (2 - a * ‖K‖ ^ 2) * ε ^ 2 / 8 := by positivity
   obtain ⟨N, hN⟩ := exists_lt_of_ciInf_lt (lt_add_of_pos_right
     (⨅ n : ℕ, ‖(landweberStep K a ^ n) x‖ ^ 2) hmargin)
-  have htail : ∀ j : ℕ, a * j * ‖K ((landweberStep K a ^ (j + N)) x)‖ ^ 2 < (c * ε / 2) ^ 2 :=
+  have htail : ∀ j : ℕ, a * (2 - a * ‖K‖ ^ 2) * j * ‖K ((landweberStep K a ^ (j + N)) x)‖ ^ 2 <
+      c ^ 2 * (2 - a * ‖K‖ ^ 2) * ε ^ 2 / 8 :=
     fun j ↦ by
-      have h1 := norm_landweberStep_pow_apply_sq_add_mul_le K ha.le haK x N j
+      have h1 := norm_landweberStep_pow_apply_sq_add_mul_le K a x N j
       have h2 := ciInf_le hbdd (j + N)
       linarith
-  refine ⟨ε / (Real.sqrt (a * (2 * (N + 1) + 1)) + 1), by positivity, fun δ hδ hδ₀ m hm ↦ ?_⟩
+  refine ⟨ε / (Real.sqrt (2 * a * (2 * (N + 1) + 1)) + 1), by positivity, fun δ hδ hδ₀ m hm ↦ ?_⟩
   rw [lt_div_iff₀ (by positivity)] at hδ₀
   by_cases hmN : 2 * (N + 1) ≤ m
   · obtain ⟨j, rfl⟩ : ∃ j, m = j + N := ⟨m - N, by omega⟩
     have hj : ((j + N : ℕ) : ℝ) + 1 ≤ 4 * j := by exact_mod_cast (by omega)
     have hp := hm (by omega)
-    have h3 : a * j * (c * δ) ^ 2 ≤ a * j * ‖K ((landweberStep K a ^ (j + N)) x)‖ ^ 2 := by
+    have h3 : a * (2 - a * ‖K‖ ^ 2) * j * (c * δ) ^ 2 ≤
+        a * (2 - a * ‖K‖ ^ 2) * j * ‖K ((landweberStep K a ^ (j + N)) x)‖ ^ 2 := by
       gcongr
-    have h4 : a * ((j + N : ℕ) + 1) * δ ^ 2 ≤ a * (4 * j) * δ ^ 2 := by gcongr
+    have hcq : 0 < c ^ 2 * (2 - a * ‖K‖ ^ 2) := by positivity
+    have h4 : c ^ 2 * (2 - a * ‖K‖ ^ 2) * (2 * a * ((j + N : ℕ) + 1) * δ ^ 2) ≤
+        c ^ 2 * (2 - a * ‖K‖ ^ 2) * (2 * a * (4 * j) * δ ^ 2) := by gcongr
     apply (sq_lt_sq₀ (by positivity) hε.le).mp
     rw [mul_pow, Real.sq_sqrt (by positivity)]
-    have hc_sq : 0 < c ^ 2 := by positivity
-    apply (mul_lt_mul_iff_right₀ hc_sq).mp
-    nlinarith only [htail j, h3, h4]
-  · have hle : Real.sqrt (a * (m + 1)) ≤ Real.sqrt (a * (2 * (N + 1) + 1)) := by
+    apply (mul_lt_mul_iff_right₀ hcq).mp
+    linarith only [htail j, h3, h4]
+  · have hle : Real.sqrt (2 * a * (m + 1)) ≤ Real.sqrt (2 * a * (2 * (N + 1) + 1)) := by
       gcongr
       exact_mod_cast (by omega : m ≤ 2 * (N + 1))
     nlinarith only [hle, hδ₀, hδ]
 
-/-- **Discrepancy stopping of the Landweber iteration.** Let `0 < a`, `a ‖K‖² ≤ 1`, `γ > 1` and
+/-- **Discrepancy stopping of the Landweber iteration.** Let `0 < a`, `a ‖K‖² < 2`, `γ > 1` and
 let `x†` be orthogonal to the kernel of `K`. For every `δ > 0` and all data `yᵟ` with
 `‖yᵟ - K x†‖ ≤ δ` some index `m` meets the discrepancy bound `‖K R_m yᵟ - yᵟ‖ ≤ γ δ`, and the
 reconstructions at the first such index converge to `x†` as `δ → 0`, uniformly over the data. -/
-theorem exists_landweber_discrepancy_tendsto {a γ : ℝ} (ha : 0 < a) (haK : a * ‖K‖ ^ 2 ≤ 1)
+theorem exists_landweber_discrepancy_tendsto {a γ : ℝ} (ha : 0 < a) (haK : a * ‖K‖ ^ 2 < 2)
     (hγ : 1 < γ) {xd : X} (hxd : xd ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
     (∀ δ > 0, ∀ yδ : Y, ‖yδ - K xd‖ ≤ δ →
       ∃ m, ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ) ∧
@@ -200,20 +207,21 @@ theorem exists_landweber_discrepancy_tendsto {a γ : ℝ} (ha : 0 < a) (haK : a 
   set m := landweberDiscrepancyIndex K a γ δ yδ with hm
   -- at the stopping index the residual for the exact data is at most `(γ + 1) δ`
   have hstop := norm_map_landweberFilter_landweberDiscrepancyIndex_sub_le (hex δ hδ yδ hy)
-  have hexact := norm_map_landweberFilter_apply_sub_le_add K ha.le haK m (K xd) yδ
+  have hexact := norm_map_landweberFilter_apply_sub_le_add K ha.le haK.le m (K xd) yδ
   rw [map_landweberFilter_apply_map_sub, norm_neg, norm_sub_rev (K xd) yδ] at hexact
   have hb := hbias (m + 1) (by rw [← hm] at hstop; linarith)
   -- the failed test at the preceding index
   have hprev : 0 < m → (γ - 1) * δ < ‖K ((landweberStep K a ^ m) xd)‖ := fun hpos ↦ by
     have hlt := lt_norm_map_landweberFilter_sub_of_lt_landweberDiscrepancyIndex
       (K := K) (a := a) (γ := γ) (δ := δ) (yδ := yδ) (j := m - 1) (by omega)
-    have h := norm_map_landweberFilter_apply_sub_le_add K ha.le haK (m - 1) yδ (K xd)
+    have h := norm_map_landweberFilter_apply_sub_le_add K ha.le haK.le (m - 1) yδ (K xd)
     rw [map_landweberFilter_apply_map_sub, norm_neg, Nat.sub_add_cancel hpos] at h
     linarith
   have hn := hnoise δ hδ (hδ₀.trans_le (min_le_left _ _)) m hprev
-  have hR : ‖landweberFilter K a m (yδ - K xd)‖ ≤ Real.sqrt (a * (m + 1)) * δ :=
+  have hR : ‖landweberFilter K a m (yδ - K xd)‖ ≤ Real.sqrt (2 * a * (m + 1)) * δ :=
     ((landweberFilter K a m).le_opNorm _).trans
-      (mul_le_mul (norm_landweberFilter_le K ha.le haK m) hy (norm_nonneg _) (Real.sqrt_nonneg _))
+      (mul_le_mul (norm_landweberFilter_le_of_le_two K ha.le haK.le m) hy (norm_nonneg _)
+        (Real.sqrt_nonneg _))
   calc ‖landweberFilter K a m yδ - xd‖
       = ‖landweberFilter K a m (yδ - K xd) - (landweberStep K a ^ (m + 1)) xd‖ := by
         rw [map_sub, landweberFilter_apply_map]
