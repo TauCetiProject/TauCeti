@@ -168,8 +168,9 @@ private theorem telescoping_mem_principalUnits (hτ : A.IsFrob Gal(L/K) 1 τ)
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) :
     ∑ b, Y b - φ • Y 0 + ∑ u : (ZMod q)ˣ, lg u • (τ • Y (v * u) - Y u) ∈ A.principalUnits := by
   choose k hk using hlg
-  have h_unit' (b : ZMod q) : A.valuation ((Y b).toMul : L) = 1 :=
-    ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit b)
+  have h_unit' (b : ZMod q) : A.valuation ((Y b).toMul : L) = 1 := by
+    rw [← A.mem_unitGroup_iff, ← A.pow_mem_unitGroup_iff (NeZero.ne m), ← toMul_nsmul]
+    exact (A.mem_unitGroup_iff _).2 (h_unit b)
   have inertia (b : ZMod q) : τ • Y b - 1 • Y b ∈ A.principalUnits :=
     hτ.smul_sub_nsmul_mem_principalUnits (h_unit' b)
   have frobenius : φ • Y 0 - q • Y 0 ∈ A.principalUnits :=
@@ -351,8 +352,8 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
   rw [nsmul_add, ZMod.nsmul_toRatAddCircle, ZMod.nsmul_toRatAddCircle, hcM, one_mul, hcq,
     ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
 
-/-- **A tame generator at a place above `p`.** Let `B` lie above the prime `p`, with `m` a unit at
-`B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/
+/-- **Inertia moves an `m`-th root of `p` by `ζ`.** Let `B` lie above the prime `p`, with `m` a unit
+at `B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/
 theorem exists_mem_inertiaGroup_smul_sub_eq {B : ValuationSubring Ω}
     {p : ℕ} (hp : p.Prime) (hpB : B.valuation (p : Ω) < 1) (hm : B.valuation (m : Ω) = 1) :
     ∃ r : Additive Ωˣ, ((m • r).toMul : Ω) = p ∧ ∃ τ ∈ B.inertiaGroup Gal(Ω/ℚ),

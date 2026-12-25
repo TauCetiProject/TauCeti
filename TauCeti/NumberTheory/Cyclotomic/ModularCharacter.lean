@@ -89,12 +89,6 @@ additively, for `n ≠ 0`. -/
 theorem AlgEquiv.conj_smul_eq_smul_of_nsmul_eq_zero {R L : Type*} [CommSemiring R] [CommRing L]
     [IsDomain L] [Algebra R L] {n : ℕ} [NeZero n] (σ τ : L ≃ₐ[R] L) {u : Additive Lˣ}
     (hu : n • u = 0) : (τ * σ * τ⁻¹) • u = σ • u := by
-  have hmem : u.toMul ∈ rootsOfUnity n L := by
-    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
-  let χ := (modularCyclotomicCharacter' L n).comp (MulSemiringAction.toRingAut (L ≃ₐ[R] L) L)
-  have spec (g : L ≃ₐ[R] L) : ((g • u).toMul : L) = (u.toMul : L) ^ (χ g).val.val := by
-    rw [AlgEquiv.coe_toMul_smul]
-    simpa [χ] using modularCyclotomicCharacter'.spec' L n (MulSemiringAction.toRingAut _ L g) hmem
-  have h_conj : χ (τ * σ * τ⁻¹) = χ σ := by
-    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
-  exact Additive.toMul.injective (Units.ext (by rw [spec, spec, h_conj]))
+  obtain ⟨c, hc⟩ := σ.exists_smul_eq_nsmul_of_nsmul_eq_zero n
+  have hτ : n • τ⁻¹ • u = 0 := by rw [smul_comm, hu, smul_zero]
+  rw [mul_smul, mul_smul, hc _ hτ, smul_comm c τ⁻¹ u, smul_inv_smul, hc u hu]

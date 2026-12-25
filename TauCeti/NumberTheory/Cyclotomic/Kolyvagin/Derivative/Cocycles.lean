@@ -207,10 +207,12 @@ private theorem nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob [NeZero m] [N
     rw [smul_sub, smul_sub, h1] at h
     rw [h]
     abel
-  have h_mem := sub_mem (hg.smul_sub_nsmul_mem_principalUnits
-    (ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit hax)))
-    (AddSubgroup.nsmul_mem _ (hg.smul_sub_nsmul_mem_principalUnits
-      (ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit hx))) a)
+  have h_unit' {x : AddCircle (1 : ℚ)} (hx : M • x = 0) :
+      A.valuation ((y x - AddCircle.floorDiff c x • r).toMul : Ω) = 1 := by
+    rw [← A.mem_unitGroup_iff, ← A.pow_mem_unitGroup_iff (NeZero.ne m), ← toMul_nsmul]
+    exact (A.mem_unitGroup_iff _).2 (h_unit hx)
+  have h_mem := sub_mem (hg.smul_sub_nsmul_mem_principalUnits (h_unit' hax))
+    (AddSubgroup.nsmul_mem _ (hg.smul_sub_nsmul_mem_principalUnits (h_unit' hx)) a)
   refine eq_of_rootHom_sub_mem_principalUnits hζ hm ?_
   convert h_mem using 1
   rw [map_sub, map_sub, map_nsmul, rootHom_commutatorLog_of_isJacobiFamily hζ hJ hx,

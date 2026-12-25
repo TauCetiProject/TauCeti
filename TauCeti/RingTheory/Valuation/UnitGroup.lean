@@ -68,12 +68,6 @@ theorem mem_principalUnits {A : ValuationSubring K} {x : Additive Kˣ} :
     x ∈ A.principalUnits ↔ A.valuation ((x.toMul : K) - 1) < 1 :=
   A.mem_principalUnitGroup_iff _
 
-/-- If a nonzero multiple `k • u` of `u : Additive Kˣ` is a unit at `A`, so is `u`. -/
-theorem valuation_toMul_eq_one_of_nsmul {A : ValuationSubring K} {k : ℕ} (hk : k ≠ 0)
-    {u : Additive Kˣ} (hu : A.valuation ((k • u).toMul : K) = 1) :
-    A.valuation (u.toMul : K) = 1 := by
-  rwa [toMul_nsmul, Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff_left hk] at hu
-
 end ValuationSubring
 
 namespace Valuation.HasExtension
