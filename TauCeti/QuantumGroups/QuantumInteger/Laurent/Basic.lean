@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
 # Quantum integers as Laurent polynomials
@@ -44,8 +45,13 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_laurentQuantumInteger`: the value at a unit `q` of a field with
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
+* `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
+  power `v^d` of the parameter `v` of `K`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
+* `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
+* `Units.laurentEval_laurentQuantumInteger_mul`: the product formula
+  `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a ring.
 * `TauCeti.qInt_add_inv_eq_laurentEval`: the value of `[n]_v` at a unit `u` of a commutative ring
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
@@ -187,6 +193,34 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
+/-- The subtraction formula `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`. -/
+theorem laurentQuantumInteger_sub (a b : ℤ) :
+    laurentQuantumInteger (a - b) =
+      laurentQuantumInteger a * laurentQuantumInteger (b + 1) -
+        laurentQuantumInteger (a + 1) * laurentQuantumInteger b := by
+  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
+  simp only [map_sub, map_mul, laurentEval_laurentQuantumInteger hu, quantumInteger_sub]
+
+/-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
+ring. -/
+theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] (u : Aˣ)
+    (m n : ℤ) :
+    laurentEval (R := ℤ) u (laurentQuantumInteger (m * n)) =
+      laurentEval (R := ℤ) u (laurentQuantumInteger m) *
+        laurentEval (R := ℤ) (u ^ m) (laurentQuantumInteger n) := by
+  -- In `ℤ[v, v⁻¹]` this is `S_(mn-1) = S_(m-1) · (S_(n-1) ∘ C_m)`, since
+  -- `C_m(v + v⁻¹) = v^m + v^(-m)`.
+  have h : laurentQuantumInteger (m * n) = laurentQuantumInteger m *
+      Polynomial.eval₂ LaurentPolynomial.C (T m + T (-m)) (S ℤ (n - 1)) := by
+    rw [laurentQuantumInteger, laurentQuantumInteger, S_mul_sub_one, Polynomial.eval₂_mul,
+      Polynomial.eval₂_comp, eval₂_C_add_T_neg]
+  rw [h, map_mul]
+  congr 1
+  simp only [laurentQuantumInteger, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
+  congr 1
+  · exact RingHom.ext_int _ _
+  · simp
+
 /-! ### The image of `v` in a field -/
 
 section Parameter
@@ -230,6 +264,18 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+
+variable (K) in
+/-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the
+parameter `v` of `K`. -/
+theorem algebraMap_laurentEval_T (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K (laurentEval ((isUnit_T (R := ℤ) d).unit) p) =
+      laurentEval (laurentParameterUnit K ^ d) p := by
+  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom : ℤ[T;T⁻¹] →* K)
+      (isUnit_T (R := ℤ) d).unit = laurentParameterUnit K ^ d := Units.ext (by simp)
+  rw [← hu, ← comp_laurentEval, AlgHom.comp_apply, RingHom.toIntAlgHom_apply]
+  -- The two sides differ in the `ℤ`-algebra structure of `ℤ[T;T⁻¹]`, which is unique.
+  congr!
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

@@ -7,18 +7,21 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
-# Layer-cake counting for families of natural numbers
+# Layer-cake counting for families of natural numbers and integers
 
 For a family `k` of natural numbers indexed by a finite set `s`, slice the values at every level
 `j` and count the indices above it, `Nⱼ = #{i ∈ s | j < kᵢ}`. Each index is counted once at every
 level below its value, so `∑ⱼ Nⱼ = ∑ᵢ kᵢ`, and each pair of indices is counted together at every
-level below both values, so `∑ⱼ Nⱼ² = ∑_{i, i'} min kᵢ k_{i'}`.
+level below both values, so `∑ⱼ Nⱼ² = ∑_{i, i'} min kᵢ k_{i'}`. For a family of integers the
+same count above a common lower bound gives the sum of the distances to this bound.
 
 Combining the two gives the exponent identity behind the Conway–Sloane form of the local density
 of a diagonal Jordan form `diag(uᵢ pᵏⁱ)` at an odd prime: the exponent
@@ -29,6 +32,8 @@ cross terms of the `p`-mass, is `(n + 1) ∑ kᵢ`.
 
 * `Finset.sum_range_card_filter_lt`: `∑_{j < K} #{i ∈ s | j < kᵢ} = ∑_{i ∈ s} kᵢ` when every `kᵢ`
   is at most `K`.
+* `Finset.sum_Ioc_card_filter_le`: `∑_{a < j ≤ b} #{i ∈ s | j ≤ wᵢ} = ∑_{i ∈ s} (wᵢ - a)` for
+  integers `wᵢ` in `[a, b]`.
 * `Finset.sum_sum_min_eq_sum_card_filter_mul_card_filter` counts pairs from two families at
   each level up to any bound on their pairwise minima.
 * `Finset.sum_sum_min_eq_sum_sq_card_filter` specializes this count to a single family,
@@ -52,6 +57,15 @@ theorem sum_range_card_filter_lt {K : ℕ} (hK : ∀ i ∈ s, k i ≤ K) :
   refine sum_congr rfl fun i hi => ?_
   rw [← card_filter, show {j ∈ range K | j < k i} = range (k i) by
     ext j; simp only [mem_filter, mem_range]; have := hK i hi; omega, card_range]
+
+/-- **Layer-cake counting for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
+counting at each level `j` with `a < j ≤ b` the indices with `j ≤ wᵢ` gives `∑_{i ∈ s} (wᵢ - a)`. -/
+theorem sum_Ioc_card_filter_le {w : ι → ℤ} {a b : ℤ} (ha : ∀ i ∈ s, a ≤ w i)
+    (hb : ∀ i ∈ s, w i ≤ b) :
+    ∑ j ∈ Ioc a b, (#{i ∈ s | j ≤ w i} : ℤ) = ∑ i ∈ s, (w i - a) := by
+  simp_rw [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  rw [sum_comm]
+  exact sum_congr rfl fun i hi => sum_Ioc_ite_le_eq_sub (ha i hi) (hb i hi)
 
 /-- **Layer-cake counting for two families.** The sum of pairwise minima of two families of
 natural numbers is the sum over levels of the products of their counts above that level.

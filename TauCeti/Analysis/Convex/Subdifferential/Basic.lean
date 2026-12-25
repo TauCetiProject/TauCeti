@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.Convex.MonotoneSet
 public import Mathlib.Analysis.Asymptotics.Defs
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # The subdifferential and conjugate-subgradient reciprocity
@@ -238,14 +239,12 @@ theorem _root_.StrictConvexOn.eq_of_mem_subdifferential {s : Set E} {f : E → �
     (hf : StrictConvexOn ℝ s f) {x₁ x₂ : E} (hx₁ : x₁ ∈ s) (hx₂ : x₂ ∈ s)
     (h₁ : y ∈ subdifferential B (fun x => (f x : EReal)) x₁)
     (h₂ : y ∈ subdifferential B (fun x => (f x : EReal)) x₂) : x₁ = x₂ := by
-  -- A common subgradient `y` makes `x₁` and `x₂` minimisers of the strictly convex `f - B · y`.
-  have hmin {x₀ : E} (h : y ∈ subdifferential B (fun x => (f x : EReal)) x₀) :
-      IsMinOn (f - ⇑(B.flip y)) s x₀ := fun x _ => by
-    have := (mem_subdifferential_coe_iff B f).1 h x
-    simp only [map_sub, LinearMap.sub_apply] at this
-    simp only [Set.mem_ofPred_eq, Pi.sub_apply, LinearMap.flip_apply]
-    linarith
-  exact (hf.sub_concaveOn ((B.flip y).concaveOn hf.1)).eq_of_isMinOn (hmin h₁) (hmin h₂) hx₁ hx₂
+  by_contra hne
+  have h₁₂ := hf.add_lt_of_forall_add_le (ℓ := B.flip y) hx₁
+    (fun z _ => (mem_subdifferential_coe_iff B f).1 h₁ z) hx₂ (Ne.symm hne)
+  have h₂₁ := (mem_subdifferential_coe_iff B f).1 h₂ x₁
+  simp only [map_sub, LinearMap.flip_apply, LinearMap.sub_apply] at h₁₂ h₂₁
+  linarith
 
 /-! ### Subgradient images -/
 
