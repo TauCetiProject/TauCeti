@@ -250,7 +250,7 @@ end TauCeti
 coordinate-valued function is obtained by replacing that row of the identity derivative. -/
 theorem HasFDerivAt.update_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι : Type*} [DecidableEq ι] {E : ι → Type*} [∀ j, AddCommGroup (E j)] [∀ j, Module 𝕜 (E j)]
-    [∀ j, TopologicalSpace (E j)] [∀ j, ContinuousAdd (E j)] [∀ j, ContinuousSMul 𝕜 (E j)]
+    [∀ j, TopologicalSpace (E j)] [∀ j, ContinuousSMul 𝕜 (E j)]
     (i : ι) {w : (∀ j, E j) → E i} {w' : (∀ j, E j) →L[𝕜] E i} {x : ∀ j, E j}
     (hw : HasFDerivAt w w' x) :
     HasFDerivAt (fun x ↦ Function.update x i (w x))
