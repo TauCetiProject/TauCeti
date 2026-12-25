@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.C
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -77,16 +78,8 @@ private theorem orderedDivisorCover_product_properties (m n : ℕ) :
       ∀ t, p.finrank t = m.factorial * n.factorial := by
   let q := orderedDivisorCover f e m
   let r := orderedDivisorCover f e n
-  have hlfp : LocallyOfFinitePresentation (q ⊗ₘ r).left := by
-    rw [Over.tensorHom_left]
-    exact MorphismProperty.pullbackMap (P := @LocallyOfFinitePresentation)
-      inferInstance inferInstance (Over.w q).symm (Over.w r).symm
-  have hsurj : Surjective (q ⊗ₘ r).left := by
-    have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
-      MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-    rw [Over.tensorHom_left]
-    exact MorphismProperty.pullbackMap (P := @Surjective)
-      inferInstance inferInstance (Over.w q).symm (Over.w r).symm
+  have hlfp : LocallyOfFinitePresentation (q ⊗ₘ r).left := inferInstance
+  have hsurj : Surjective (q ⊗ₘ r).left := inferInstance
   rw [tensorHom_def, Over.comp_left] at hlfp hsurj ⊢
   let a := (q ▷ tensorPow (Over.mk f) n).left
   let b := (H m ◁ r).left

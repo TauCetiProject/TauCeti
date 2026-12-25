@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
-import TauCeti.Algebra.Group.Pow
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 
@@ -123,8 +122,8 @@ theorem automorphySection_mul_automorphySection (k l : ℤ) (r t : ℕ) (G H : �
   funext τ
   let m := Nat.card (stabilizer Γ z)
   let u := ψ.toEquiv (UpperHalfPlane.discCoordinate z τ)
-  have hu : u ^ (r + t) = u ^ ((r + t) % m) * (u ^ m) ^ ((r + t) / m) :=
-    (TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq rfl (r + t)).trans (mul_comm _ _)
+  have hu : u ^ (r + t) = u ^ ((r + t) % m) * (u ^ m) ^ ((r + t) / m) := by
+    rw [← pow_mul, ← pow_add, Nat.mod_add_div]
   simp only [Pi.mul_apply, automorphySection_def, Pi.pow_apply, id_eq, neg_add,
     zpow_add₀ (coe_sub_conj_ne_zero z τ)]
   linear_combination

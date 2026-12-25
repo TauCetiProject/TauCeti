@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 import Mathlib.Algebra.CharP.Algebra
-import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -55,9 +54,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `AdjoinRoot p → AdjoinRoot (p.map f)` is the extension of the kernel of `f`, so that
   `AdjoinRoot (p.map f)` is the reduction of `AdjoinRoot p` modulo `ker f`.
 * `AdjoinRoot.algHomOfDvd_mk`: for `g ∣ f`, the reduction `AdjoinRoot f →ₐ[R] AdjoinRoot g` sends
-  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_algHomOfDvd` and
-  `AdjoinRoot.algHomOfDvd_self`: these reductions compose, and reduction modulo `f` itself is the
-  identity.
+  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_surjective`: it is surjective;
+  `AdjoinRoot.algHomOfDvd_algHomOfDvd` and `AdjoinRoot.algHomOfDvd_self`: these reductions compose,
+  and reduction modulo `f` itself is the identity.
 * `AdjoinRoot.algHom_mk`: an algebra map out of `AdjoinRoot g` sends the class of `p` to the
   evaluation of `p` at the image of the root.
 * `AdjoinRoot.algHomEquiv`: over any commutative ring, the algebra maps out of `AdjoinRoot f`
@@ -309,6 +308,14 @@ lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
     algHomOfDvd R f g h (mk f p) = mk g p := by
   simp [algHomOfDvd]
 
+variable (R) in
+/-- The reduction map `AdjoinRoot.algHomOfDvd` to the quotient by a divisor `g ∣ f` is
+surjective. -/
+lemma algHomOfDvd_surjective [Algebra R S] {f g : S[X]} (h : g ∣ f) :
+    Function.Surjective (algHomOfDvd R f g h) := by
+  simpa only [algHomOfDvd, coe_mapAlgHom] using
+    map_surjective Function.surjective_id (by simpa using h)
+
 /-- Reducing modulo `g ∣ f` and then modulo `k ∣ g` is reducing modulo `k`. -/
 @[simp]
 lemma algHomOfDvd_algHomOfDvd [Algebra R S] {f g k : S[X]} (hgf : g ∣ f) (hkg : k ∣ g)
@@ -472,8 +479,9 @@ theorem _root_.Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq {f : R[X]} {n : ℕ} {
 power is `a`, its `k`th power is `a ^ (k / n)` times its `(k % n)`th power. For `n = 0` both
 sides are `root ^ k`. -/
 theorem root_X_pow_sub_C_pow_eq_mul_pow_mod (n k : ℕ) (a : R) :
-    root (X ^ n - C a) ^ k = of _ a ^ (k / n) * root (X ^ n - C a) ^ (k % n) :=
-  TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq (AdjoinRoot.root_X_pow_sub_C_pow n a) k
+    root (X ^ n - C a) ^ k = of _ a ^ (k / n) * root (X ^ n - C a) ^ (k % n) := by
+  conv_lhs => rw [← Nat.div_add_mod k n]
+  rw [pow_add, pow_mul, AdjoinRoot.root_X_pow_sub_C_pow]
 
 /-- The class of `X` in `R[X]/(X ^ n - C a)` is a unit when `a` is a unit and `n ≠ 0`. -/
 theorem isUnit_root_X_pow_sub_C {n : ℕ} {a : R} (ha : IsUnit a) (hn : n ≠ 0) :
@@ -765,9 +773,7 @@ theorem finrank_quotient_span_root_X_pow_pow [Nontrivial R] {n p : ℕ} (hp : p 
     obtain ⟨r, rfl⟩ := mk_surjective d
     rw [← map_mul, mk_eq_mk] at hd
     simpa using dvd_add ((pow_dvd_pow X hp).trans hd) (dvd_mul_right (X ^ p) r)
-  have hsurj : Function.Surjective φ := by
-    simp only [φ, algHomOfDvd, coe_mapAlgHom]
-    exact map_surjective Function.surjective_id (by simpa using pow_dvd_pow X hp)
+  have hsurj : Function.Surjective φ := algHomOfDvd_surjective R _
   rw [← (Ideal.quotientEquivAlgOfEq R hker).toLinearEquiv.finrank_eq,
     (Ideal.quotientKerAlgEquivOfSurjective hsurj).toLinearEquiv.finrank_eq,
     (powerBasis' (monic_X_pow p)).finrank, powerBasis'_dim, natDegree_X_pow]

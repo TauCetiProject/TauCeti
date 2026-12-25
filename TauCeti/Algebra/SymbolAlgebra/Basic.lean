@@ -16,7 +16,6 @@ public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -196,13 +195,15 @@ theorem y_pow_mul_x_pow (i j : ℕ) :
 `x ^ i = a ^ (i / n) • x ^ (i % n)`. -/
 theorem x_pow_eq_smul (i : ℕ) :
     (x : SymbolAlgebra n ζ a b) ^ i = a ^ (i / n) • x ^ (i % n) := by
-  rw [TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq x_pow i, ← map_pow, ← Algebra.smul_def]
+  conv_lhs => rw [← Nat.div_add_mod i n]
+  rw [pow_add, pow_mul, x_pow, ← map_pow, ← Algebra.smul_def]
 
 /-- A power of `y` reduces to a power with exponent less than `n`:
 `y ^ j = b ^ (j / n) • y ^ (j % n)`. -/
 theorem y_pow_eq_smul (j : ℕ) :
     (y : SymbolAlgebra n ζ a b) ^ j = b ^ (j / n) • y ^ (j % n) := by
-  rw [TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq y_pow j, ← map_pow, ← Algebra.smul_def]
+  conv_lhs => rw [← Nat.div_add_mod j n]
+  rw [pow_add, pow_mul, y_pow, ← map_pow, ← Algebra.smul_def]
 
 /-- The generator `x` is a unit when `a` is, since `x ^ n = a` and `n ≠ 0`. -/
 theorem isUnit_x [NeZero n] (ha : IsUnit a) : IsUnit (x : SymbolAlgebra n ζ a b) :=

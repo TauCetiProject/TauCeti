@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Prod
 public import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Basic
+import TauCeti.Geometry.Manifold.Flow.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 
@@ -150,16 +151,13 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [CompactSpace M] [
 not a `simp` lemma: `TauCeti.IsBottAdaptedPseudoGradient.flow_prod_apply`, `stableSet_prod` and
 `unstableSet_prod` are the `simp` forms of its consequences. -/
 theorem flow_prod : (hX.prod hY).flow = hX.flow.prod hY.flow := by
+  have h := Manifold.globalFlow_prodVectorField (hX.contMDiff.of_le (by simp))
+    hX.isCompleteVectorField (hY.contMDiff.of_le (by simp)) hY.isCompleteVectorField
   refine Flow.ext fun t p ↦ ?_
-  have hγ : IsMIntegralCurve (fun s ↦ (hX.flow s p.1, hY.flow s p.2))
-      (Manifold.prodVectorField X Y) := by
-    have h := (hX.isMIntegralCurve_flow p.1).prodMk (hY.isMIntegralCurve_flow p.2)
-    rwa [← modelWithCornersSelf_prod] at h
-  have h := globalFlow_eq_of_isMIntegralCurve ((hX.prod hY).contMDiff.of_le (by simp))
-    (hX.prod hY).isCompleteVectorField hγ t
-  simp only [Flow.map_zero_apply] at h
-  rw [Flow.prod_apply, ← h, (hX.prod hY).flow_apply]
-  exact (globalFlow_apply ..).symm
+  have htp := congrArg (fun ψ : Flow ℝ (M × N) ↦ ψ t p) h
+  simp only [Flow.prod_apply, globalFlow_apply] at htp
+  rw [← modelWithCornersSelf_prod] at htp
+  rw [Flow.prod_apply, (hX.prod hY).flow_apply, hX.flow_apply, hY.flow_apply, htp]
 
 /-- The flow of a product of Morse–Bott pseudo-gradients acts on each component by the flow of the
 corresponding factor. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.HalfTwist
 public import TauCeti.Topology.VectorBundle.FiniteRank.DoubleAlong.Section
-import TauCeti.Algebra.Group.Pow
 
 /-!
 # Sections of the half-twisted bundle pairs with real boundary values
@@ -109,8 +108,8 @@ theorem cpow_inv_mul_halfTwistProfile (k : ℤ) {a : ℂ} (ha : ‖a‖ = 1) :
     rw [show (k : ℂ) / 2 = (2⁻¹ : ℂ) * k by ring, cpow_mul_int]
   rw [hk, halfTwistProfile, ← hr2]
   -- Split `|k| = 2 m + e` with `e ∈ {0, 1}`.
-  have key (n : ℕ) : r ^ n = (r ^ 2) ^ (n / 2) * r ^ (n % 2) :=
-    TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq rfl n
+  have key (n : ℕ) : r ^ n = (r ^ 2) ^ (n / 2) * r ^ (n % 2) := by
+    rw [← pow_mul, ← pow_add, Nat.div_add_mod]
   have he (n : ℕ) : n % 2 = 0 ∨ n % 2 = 1 := Nat.mod_two_eq_zero_or_one n
   split_ifs with h0
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0

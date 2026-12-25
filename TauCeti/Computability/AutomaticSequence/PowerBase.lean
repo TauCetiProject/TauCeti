@@ -9,7 +9,6 @@ public import TauCeti.Computability.AutomaticSequence.Kernel
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
-import TauCeti.Algebra.Group.Pow
 
 /-!
 # Automaticity in a power of the base
@@ -51,8 +50,9 @@ theorem mem_kernel_iff_exists_mem_kernel_pow [NeZero k] (hm : 0 < m) :
     obtain ⟨e, r, hr, rfl⟩ := mem_kernel.1 hb
     let d := (k ^ m) ^ (e / m)
     have hd : 0 < d := pow_pos (pow_pos (NeZero.pos k) _) _
-    have he : k ^ e = d * k ^ (e % m) :=
-      TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq rfl e
+    have he : k ^ e = d * k ^ (e % m) := by
+      dsimp only [d]
+      rw [← pow_mul, ← pow_add, Nat.div_add_mod]
     have hrdiv : r / d < k ^ (e % m) := by
       apply (Nat.div_lt_iff_lt_mul hd).2
       simpa [he, mul_comm] using hr
