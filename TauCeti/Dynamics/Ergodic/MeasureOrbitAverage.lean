@@ -55,6 +55,18 @@ theorem measureOrbitAverage_apply (T : X → X) (μ : Measure X) (n : ℕ) (s : 
   rw [measureOrbitAverage, smul_apply, sum_apply]
   rfl
 
+/-- The real mass of a measurable set under an orbit average is the average of the masses of its
+preimages. -/
+theorem measureReal_measureOrbitAverage {T : X → X} (hT : Measurable T) (μ : Measure X)
+    [IsFiniteMeasure μ] (n : ℕ) {s : Set X} (hs : MeasurableSet s) :
+    (measureOrbitAverage T μ n).real s =
+      (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, μ.real (T^[j] ⁻¹' s) := by
+  rw [measureReal_def, measureOrbitAverage_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
+    ENNReal.toReal_natCast]
+  simp only [Measure.map_apply (hT.iterate _) hs]
+  rw [ENNReal.toReal_sum fun j _ ↦ measure_ne_top _ _]
+  simp only [measureReal_def]
+
 /-- For a nonzero horizon, the orbit average of a probability measure is a probability. -/
 theorem isProbabilityMeasure_measureOrbitAverage {T : X → X} (hT : Measurable T)
     (μ : Measure X) [IsProbabilityMeasure μ] {n : ℕ} (hn : n ≠ 0) :
