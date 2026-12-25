@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.PolynomialJet.FieldEvaluation
 public import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
+import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -81,39 +82,54 @@ theorem euler_of_mem_stage_one [CommRing R] (a : α) {L : PolynomialJet R ι α}
     (fun I y ↦ (-1 : R) ^ I.degree • iteratedTotalDeriv I y) (by simp)]
   simp [Finset.sum_neg_distrib, sub_eq_add_neg]
 
-variable [Fintype α]
-
 /-- The boundary term `Θⁱ = ∑ₐ Qᵃ ∂L/∂uᵃᵢ` of the first variation of a first-order
 Lagrangian along a characteristic `Q`. -/
 def firstOrderBoundaryTerm [CommSemiring R] (L : PolynomialJet R ι α)
     (Q : α → PolynomialJet R ι α) : ι →₀ PolynomialJet R ι α :=
   Finsupp.equivFunOnFinite.symm fun i ↦
-    ∑ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L
+    ∑ᶠ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L
 
 @[simp]
 theorem firstOrderBoundaryTerm_apply [CommSemiring R] (L : PolynomialJet R ι α)
     (Q : α → PolynomialJet R ι α) (i : ι) :
     firstOrderBoundaryTerm L Q i =
-      ∑ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L :=
+      ∑ᶠ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L :=
   (rfl)
 
 variable [CommRing R]
+
+/-- The field labels with nonzero Euler pairing occur in the finite set of variables of `L`. -/
+private theorem hasFiniteSupport_mul_euler (Q : α → PolynomialJet R ι α)
+    (L : PolynomialJet R ι α) :
+    Function.HasFiniteSupport fun a ↦ Q a * euler a L := by
+  have hfin := hasFiniteSupport_pderiv Sum.inr_injective L (fun _ x ↦ x) (by simp)
+  refine (hfin.image Prod.fst).subset fun a ha ↦ ?_
+  by_contra h
+  have hz (I : ι →₀ ℕ) : pderiv (Sum.inr (a, I)) L = 0 := by
+    by_contra hn
+    exact h ⟨(a, I), hn, rfl⟩
+  exact ha (by simp [euler_apply, hz])
 
 /-- **First variation with an explicit boundary term.** The evolutionary derivative
 of a first-order Lagrangian is the Euler pairing plus the divergence of `Θ`. -/
 theorem evolutionaryDeriv_of_mem_stage_one (Q : α → PolynomialJet R ι α)
     {L : PolynomialJet R ι α} (hL : L ∈ stage R ι α 1) :
     evolutionaryDeriv Q L =
-      ∑ a, Q a * euler a L + totalDivergence R ι α (firstOrderBoundaryTerm L Q) := by
+      ∑ᶠ a, Q a * euler a L + totalDivergence R ι α (firstOrderBoundaryTerm L Q) := by
   have hfin := hasFiniteSupport_pderiv Sum.inr_injective L
     (fun aI x ↦ x * iteratedTotalDeriv aI.2 (Q aI.1)) (by simp)
+  have hQ (i : ι) : Function.HasFiniteSupport fun a ↦
+      Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L :=
+    hasFiniteSupport_pderiv (e := fun a ↦ Sum.inr (a, Finsupp.single i 1))
+      (by intro a b h; simpa using h) L (fun a x ↦ Q a * x) (by simp)
+  have hD (i : ι) := (hQ i).fun_comp (map_zero (totalDeriv i))
   have hdiv : totalDivergence R ι α (firstOrderBoundaryTerm L Q) =
-      ∑ a, ∑ i, totalDeriv i (Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
-    simp only [totalDivergence_eq_sum, firstOrderBoundaryTerm_apply, map_sum]
-    exact Finset.sum_comm
-  rw [evolutionaryDeriv_apply, finsum_curry _ hfin, finsum_eq_sum_of_fintype,
-    hdiv, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
+      ∑ᶠ a, ∑ i, totalDeriv i (Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
+    rw [totalDivergence_eq_sum, finsum_sum_comm _ _ fun i _ ↦ hD i]
+    exact Finset.sum_congr rfl fun i _ ↦ map_finsum _ (hQ i)
+  rw [evolutionaryDeriv_apply, finsum_curry _ hfin, hdiv,
+    ← finsum_add_distrib (hasFiniteSupport_mul_euler Q L) (Function.HasFiniteSupport.sum hD _)]
+  refine finsum_congr fun a ↦ ?_
   rw [finsum_pderiv_of_mem_stage_one a hL (fun I y ↦ y * iteratedTotalDeriv I (Q a))
     (by simp), euler_of_mem_stage_one a hL]
   simp only [iteratedTotalDeriv_zero, one_apply_eq_self, iteratedTotalDeriv_single, pow_one,
@@ -129,7 +145,7 @@ def canonicalStress (L : PolynomialJet R ι α) (j : ι) : ι →₀ PolynomialJ
 
 theorem canonicalStress_apply [DecidableEq ι] (L : PolynomialJet R ι α) (j i : ι) :
     canonicalStress L j i =
-      (∑ a, X (Sum.inr (a, Finsupp.single j 1)) *
+      (∑ᶠ a, X (Sum.inr (a, Finsupp.single j 1)) *
         pderiv (Sum.inr (a, Finsupp.single i 1)) L) - if i = j then L else 0 := by
   rw [canonicalStress, sub_apply, firstOrderBoundaryTerm_apply, Finsupp.single_apply]
 
@@ -139,15 +155,15 @@ dependence, so it vanishes for translation-invariant densities. -/
 theorem totalDivergence_canonicalStress (j : ι) {L : PolynomialJet R ι α}
     (hL : L ∈ stage R ι α 1) :
     totalDivergence R ι α (canonicalStress L j) =
-      -(∑ a, X (Sum.inr (a, Finsupp.single j 1)) * euler a L) - pderiv (Sum.inl j) L := by
+      -(∑ᶠ a, X (Sum.inr (a, Finsupp.single j 1)) * euler a L) - pderiv (Sum.inl j) L := by
   classical
   have h := prolongation_apply (Finsupp.single j 1) (0 : α → PolynomialJet R ι α) L
   have hΘ : firstOrderBoundaryTerm L (characteristic (Finsupp.single j 1) 0) =
       -firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) := by
     ext1 i
-    simp [Finset.sum_neg_distrib]
+    simp [finsum_neg_distrib]
   rw [prolongation_single_one_zero, evolutionaryDeriv_of_mem_stage_one _ hL, hΘ] at h
-  simp only [characteristic_single_one_zero, neg_mul, Finset.sum_neg_distrib, map_neg,
+  simp only [characteristic_single_one_zero, neg_mul, finsum_neg_distrib, map_neg,
     Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true] at h
   rw [canonicalStress, map_sub, totalDivergence_single, h]
@@ -162,12 +178,13 @@ theorem sum_apply_fieldEval_canonicalStress [DecidableEq ι] {B : Type*} [CommRi
     (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0) (f : α → B)
     (j : ι) {L : PolynomialJet R ι α} (hL : L ∈ stage R ι α 1) :
     ∑ i, δ i (fieldEval δ hδ x f (canonicalStress L j i)) =
-      -(∑ a, δ j (f a) * fieldEval δ hδ x f (euler a L)) -
+      -(∑ᶠ a, δ j (f a) * fieldEval δ hδ x f (euler a L)) -
         fieldEval δ hδ x f (pderiv (Sum.inl j) L) := by
   have h (i : ι) := apply_fieldEval δ hδ x f i (fun k ↦ by
     by_cases hik : i = k <;> simp [hx, hik])
   simp only [h]
-  rw [← map_sum, ← totalDivergence_eq_sum, totalDivergence_canonicalStress j hL]
+  rw [← map_sum, ← totalDivergence_eq_sum, totalDivergence_canonicalStress j hL, map_sub,
+    map_neg, map_finsum _ (hasFiniteSupport_mul_euler _ _)]
   simp [Finsupp.coe_single]
 
 end

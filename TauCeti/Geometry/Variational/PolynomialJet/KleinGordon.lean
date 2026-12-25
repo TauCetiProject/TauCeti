@@ -38,6 +38,12 @@ The column of the canonical stress tensor for time translations has time compone
 
 These are local polynomial identities. The nonnegativity statement is pointwise and needs
 no boundary condition or equation of motion.
+
+## References
+
+* *Quantum Field Theory - Borcherds* (collection label), handwritten notes (2001), p. 44
+  of the 121-page scan, for the scalar density with twice our normalization and its
+  first variation. The displayed variation omits the factor `φ` after `m²`.
 -/
 
 public section
@@ -120,7 +126,7 @@ theorem euler_kleinGordonLagrangian (m : R) :
   abel
 
 /-- **First variation of the scalar density.** For the doubled normalization `c = 2`
-the bulk term is `-2 Q (□φ + m²φ)`. In particular the mass term retains a factor of `φ`.
+in the Borcherds notes (p. 44, see References), the bulk term is `-2 Q (□φ + m²φ)`, retaining `φ`.
 The time and space derivatives on the right are the boundary terms. -/
 theorem evolutionaryDeriv_smul_kleinGordonLagrangian (c m : R)
     (Q : PolynomialJet R (Option ι) Unit) :
@@ -132,9 +138,9 @@ theorem evolutionaryDeriv_smul_kleinGordonLagrangian (c m : R)
           ∑ i, totalDeriv (some i) (Q * X (Sum.inr ((), Finsupp.single (some i) 1))))) := by
   rw [Derivation.map_smul, evolutionaryDeriv_of_mem_stage_one _
     (kleinGordonLagrangian_mem_stage ι m),
-    Fintype.sum_unique, show (default : Unit) = () from rfl, euler_kleinGordonLagrangian,
+    finsum_unique, PUnit.default_eq_unit, euler_kleinGordonLagrangian,
     mul_neg, totalDivergence_eq_sum, Fintype.sum_option]
-  simp only [firstOrderBoundaryTerm_apply, Fintype.sum_unique, show (default : Unit) = () from rfl,
+  simp only [firstOrderBoundaryTerm_apply, finsum_unique, PUnit.default_eq_unit,
     pderiv_time_kleinGordonLagrangian, pderiv_space_kleinGordonLagrangian, mul_neg, map_neg,
     Finset.sum_neg_distrib, sub_eq_add_neg]
 
@@ -159,7 +165,7 @@ theorem totalDivergence_canonicalStress_kleinGordonLagrangian (m : R) (j : Optio
           (∑ i : ι, X (Sum.inr ((), Finsupp.single (some i) 2))) +
           m ^ 2 • X (Sum.inr ((), 0))) := by
   rw [totalDivergence_canonicalStress _ (kleinGordonLagrangian_mem_stage ι m)]
-  rw [Fintype.sum_unique, euler_kleinGordonLagrangian, pderiv_base_kleinGordonLagrangian,
+  rw [finsum_unique, euler_kleinGordonLagrangian, pderiv_base_kleinGordonLagrangian,
     sub_zero, mul_neg, neg_neg]
 
 /-- The spatial flux of canonical energy is `-φₜ φᵢ`. -/
@@ -169,7 +175,7 @@ theorem canonicalStress_kleinGordonLagrangian_none_some (m : R) (i : ι) :
       -(X (Sum.inr ((), Finsupp.single none 1)) *
         X (Sum.inr ((), Finsupp.single (some i) 1))) := by
   classical
-  simp [canonicalStress_apply]
+  simp [canonicalStress_apply, finsum_unique]
 
 variable (ι)
 
@@ -185,8 +191,8 @@ theorem canonicalStress_kleinGordonLagrangian_none_none (m : R) :
       a - (⅟2 : R) • (a - b - c) = (⅟2 : R) • (a + b + c) := by
     rw [sub_eq_iff_eq_add, ← smul_add, show a + b + c + (a - b - c) = a + a by abel,
       smul_add, invOf_two_smul_add_invOf_two_smul]
-  rw [canonicalStress_apply, Fintype.sum_unique, ite_eq_left rfl,
-    show (default : Unit) = () from rfl, pderiv_time_kleinGordonLagrangian, ← sq,
+  rw [canonicalStress_apply, finsum_unique, ite_eq_left rfl,
+    PUnit.default_eq_unit, pderiv_time_kleinGordonLagrangian, ← sq,
     kleinGordonLagrangian_def, half]
 
 variable {ι}
