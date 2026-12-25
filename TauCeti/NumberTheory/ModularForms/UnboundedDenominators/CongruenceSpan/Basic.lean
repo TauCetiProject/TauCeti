@@ -45,6 +45,8 @@ rests on the equality of the two spans.
 * `TauCeti.ModularForm.IsCongruenceGenerator`: the generators of `M₂N`; they are the functions on
   `X(2 N)` with rational expansion and no poles in the upper half-plane
   (`TauCeti.ModularForm.isCongruenceGenerator_iff_exists`).
+* `TauCeti.ModularForm.IsCongruenceGenerator.of_isWeakForm`: a generator of `M₂dN` invariant under
+  a subgroup of geometric level dividing `2 N` is a generator of `M₂N`.
 * `TauCeti.ModularForm.congruenceSpan`: the `ℚ(λ)`-span `M₂N` of their expansions, with its
   universal property `TauCeti.ModularForm.congruenceSpan_le_iff`.
 * `TauCeti.ModularForm.congruenceLaurentQExpansionRingHom`: the expansion at `∞`, as a
@@ -58,6 +60,9 @@ rests on the equality of the two spans.
   `TauCeti.ModularForm.map_expand_congruenceField_le`: the substitution `t ↦ t ^ d` maps `M₂N` into
   `M₂dN`.
 * `TauCeti.ModularForm.congruenceSpan_le_boundedDenominatorSpan`: `M₂N ⊆ R₂N`.
+* `TauCeti.ModularForm.exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul`: finitely many
+  elements of `M₂N` become expansions of generators after multiplication with one nonzero polynomial
+  in `λ` over `ℚ`.
 
 ## References
 
@@ -70,7 +75,7 @@ public noncomputable section
 
 open CongruenceSubgroup Subgroup.CompactifiedQuotient UpperHalfPlane
 open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction
-open scoped IntermediateField MatrixGroups ModularForm UpperHalfPlane
+open scoped IntermediateField MatrixGroups ModularForm Polynomial UpperHalfPlane
 
 namespace TauCeti.ModularForm
 
@@ -171,6 +176,35 @@ theorem mul (hf : IsCongruenceGenerator N f) (hg : IsCongruenceGenerator N g) :
     (by simpa using hg.1.meromorphicAt_cuspFunction_level)]
   exact mul_mem hf.2 hg.2
 
+/-- Polynomials with rational coefficients in a generator of `M₂N` are generators. -/
+theorem aeval (hf : IsCongruenceGenerator N f) (p : ℚ[X]) :
+    IsCongruenceGenerator N (Polynomial.aeval f p) := by
+  refine ⟨hf.1.aeval p, ?_⟩
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_aeval
+    (by simpa using hf.1.meromorphicAt_cuspFunction_level), Polynomial.aeval_eq_sum_range]
+  refine sum_mem fun n _ ↦ ?_
+  rw [Algebra.smul_def, eq_ratCast]
+  exact mul_mem (SubfieldClass.ratCast_mem _ _) (pow_mem hf.2 n)
+
+/-- **Lowering the level of a generator.** A generator of `M₂dN` that is also a weak form on some
+subgroup of geometric level dividing `2 N`, congruence or not, is a generator of `M₂N`. -/
+theorem of_isWeakForm {N d : ℕ+} (hf : IsCongruenceGenerator (d * N : ℕ+) f)
+    {H : Subgroup SL(2, ℤ)} (hHN : H.geometricLevel ∣ 2 * N)
+    (hfH : IsWeakForm H 0 f) : IsCongruenceGenerator N f := by
+  obtain ⟨hfM, hrat⟩ := hf
+  rw [Subgroup.geometricLevel_def] at hHN
+  have hfN : IsWeakForm (Gamma (2 * N)) 0 f :=
+    hfM.Gamma_of_isCongruenceSubgroup ⟨_, (2 * (d * N)).ne_zero, le_rfl⟩
+      (hfH.adjoinNegOne Even.zero) hHN
+  refine ⟨hfN, ?_⟩
+  have hexp := TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hfN.periodic_level
+    hfN.meromorphicAt_cuspFunction_level d
+  rw [show ((d : ℕ) : ℝ) * ((2 * N : ℕ) : ℝ) = 2 * ((d * N : ℕ+) : ℕ) by push_cast; ring] at hexp
+  rw [hexp, TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring,
+    TauCeti.LaurentSeries.expand_mem_coeffSubring_iff,
+    ← TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring] at hrat
+  simpa using hrat
+
 /-- **Generators of `M₂N` are generators of `R₂N`**, on the subgroup `±Γ(2 N)` of geometric level
 `2 N`: a weak form on `Γ(2 N)` with rational coefficients has bounded denominators. -/
 theorem isBoundedDenominatorGenerator {N : ℕ+} (hf : IsCongruenceGenerator N f) :
@@ -233,6 +267,26 @@ theorem coe_mem_congruenceSpan (N : ℕ) (x : lambdaField N) :
     (x : LaurentSeries ℂ) ∈ congruenceSpan N := by
   have := (congruenceSpan N).smul_mem x (one_mem_congruenceSpan N)
   rwa [Subfield.smul_def, smul_eq_mul, mul_one] at this
+
+/-- **Clearing denominators in `M₂N`.** Finitely many elements of `M₂N` become expansions of
+generators after multiplication with one nonzero polynomial in `λ` with rational coefficients. -/
+theorem exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul {N : ℕ+} {ι : Type*}
+    (s : Finset ι) {x : ι → LaurentSeries ℂ} (hx : ∀ i ∈ s, x i ∈ congruenceSpan N) :
+    ∃ q : ℚ[X], q ≠ 0 ∧ ∀ i ∈ s, ∃ g, IsCongruenceGenerator N g ∧
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g =
+        Polynomial.aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
+          fun τ ↦ modularLambda τ) q * x i := by
+  have hmer {f : ℍ → ℂ} (hf : IsCongruenceGenerator N f) :=
+    hf.isBoundedDenominatorGenerator.meromorphicAt_cuspFunction
+  refine exists_aeval_mul_mem_of_mem_span_lambdaField N
+    (S := TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) '' {g | IsCongruenceGenerator N g})
+    ⟨0, isCongruenceGenerator_zero N, TauCeti.UpperHalfPlane.laurentQExpansion_zero _⟩ ?_ ?_ s hx
+  · rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
+    exact ⟨f + g, hf.add hg, TauCeti.UpperHalfPlane.laurentQExpansion_add (hmer hf) (hmer hg)⟩
+  · rintro p _ ⟨f, hf, rfl⟩
+    have hΛ := isCongruenceGenerator_modularLambda N
+    exact ⟨_, (hΛ.aeval p).mul hf,
+      hf.isBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul p⟩
 
 /-! ### `M₂N` as a function field -/
 

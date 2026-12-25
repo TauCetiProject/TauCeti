@@ -9,10 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Choose.Central
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
@@ -27,6 +29,10 @@ Product formulas for factorials:
 
 * `Nat.cast_prod_range_add_mul_factorial`: in a commutative semiring,
   `(α + 1) ⋯ (α + n) · α! = (α + n)!`, the cast of `Nat.factorial_mul_ascFactorial`.
+* `Nat.prod_range_add_mul_add_one_modEq`: if `b * q ≡ a [MOD M]`, then
+  `(a + b) (a + 2b) ⋯ (a + nb) ≡ b ^ n * n ! * (q + n).choose n [MOD M]`; and
+  `Nat.prod_range_add_mul_add_one_eq_mod`: if moreover `(a + b n) ^ n < M`, the product is the
+  remainder of the right side modulo `M`.
 * `Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div`: in a field of characteristic zero,
   `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)`.
 * `Nat.prod_range_factorial_mul_prod_range_add_factorial`:
@@ -51,6 +57,11 @@ Product formulas for factorials:
 * `Finset.factorial_mul_factorial_le_prod_natAbs_sub`: if `i` is a point of a set of `k + 1`
   integers with `r` of them below it, the product of its distances to the others is at least
   `r! (k - r)!`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.prod_range_add_mul_add_one_modEq` and `Nat.prod_range_add_mul_add_one_eq_mod`.
 -/
 
 public section
@@ -68,6 +79,30 @@ theorem cast_prod_range_add_mul_factorial {R : Type*} [CommSemiring R] (α n : �
   rw [mul_comm]
   congr 1
   exact prod_congr rfl fun m _ => by ring
+
+/-- **Products of arithmetic progressions modulo `M`.** If `b * q ≡ a [MOD M]`, then
+`∏_{k = 1}^{n} (a + b k) ≡ b ^ n * n ! * (q + n).choose n [MOD M]`: each factor is congruent to
+`b (q + k)`, and `∏_{k = 1}^{n} (q + k) = n ! * (q + n).choose n`. -/
+theorem prod_range_add_mul_add_one_modEq {a b q M : ℕ} (h : b * q ≡ a [MOD M]) (n : ℕ) :
+    ∏ k ∈ range n, (a + b * (k + 1)) ≡ b ^ n * n ! * (q + n).choose n [MOD M] :=
+  calc ∏ k ∈ range n, (a + b * (k + 1)) ≡ ∏ k ∈ range n, b * (q + 1 + k) [MOD M] :=
+        ModEq.prod fun k _ => by
+          rw [show b * (q + 1 + k) = b * q + b * (k + 1) by ring]
+          exact h.symm.add_right _
+    _ = b ^ n * n ! * (q + n).choose n := by
+        rw [prod_mul_distrib, prod_const, card_range, ← ascFactorial_eq_prod_range,
+          ascFactorial_eq_factorial_mul_choose, mul_assoc]
+
+/-- **Products of arithmetic progressions as remainders.** If `(a + b n) ^ n < M` and
+`b * q ≡ a [MOD M]`, then `∏_{k = 1}^{n} (a + b k)` is the remainder of
+`b ^ n * n ! * (q + n).choose n` modulo `M`, the product being at most `(a + b n) ^ n`. -/
+theorem prod_range_add_mul_add_one_eq_mod {a b q n M : ℕ} (hM : (a + b * n) ^ n < M)
+    (h : b * q ≡ a [MOD M]) :
+    ∏ k ∈ range n, (a + b * (k + 1)) = b ^ n * n ! * (q + n).choose n % M := by
+  have hle : ∏ k ∈ range n, (a + b * (k + 1)) ≤ (a + b * n) ^ n := by
+    simpa using prod_le_pow_card (range n) _ _ fun k hk =>
+      Nat.add_le_add_left (Nat.mul_le_mul_left b (mem_range.1 hk)) a
+  rw [← prod_range_add_mul_add_one_modEq h n, mod_eq_of_lt (hle.trans_lt hM)]
 
 /-- `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)` in a field of characteristic
 zero. -/
