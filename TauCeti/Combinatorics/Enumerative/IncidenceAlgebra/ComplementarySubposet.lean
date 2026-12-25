@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import Mathlib.Order.Grade
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
@@ -14,11 +13,11 @@ import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 /-!
 # Möbius functions of complementary subposets of an Eulerian poset
 
-A poset `P` graded by `ℕ` is *Eulerian* when `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all `s ≤ t`, where
-`ρ` is the grade. Let `P` be a finite bounded Eulerian poset of rank `n ≥ 1`, let `Q` be a subset
+A poset `P` graded by `ℕ` is *Eulerian* (`TauCeti.IsEulerian`) when `μ(s, t) = (-1)^(ρ(t) - ρ(s))`
+for all `s ≤ t`, where `ρ` is the grade. Let `P` be a finite bounded Eulerian poset of rank `n ≥ 1`, let `Q` be a subset
 of `P` that contains `⊥` and `⊤`, and let `Q' = (P \ Q) ∪ {⊥, ⊤}`, both with the induced order.
 This file proves that `μ_Q(⊥, ⊤) = (-1)^(n + 1) μ_{Q'}(⊥, ⊤)`
-(`TauCeti.mu_subposet_compl`). It is the source of the symmetry `β(S) = β([n - 1] \ S)` of the flag
+(`TauCeti.IsEulerian.mu_subposet_compl`). It is the source of the symmetry `β(S) = β([n - 1] \ S)` of the flag
 h-vector of an Eulerian poset, where `Q` consists of `⊥`, `⊤` and the elements with grade in `S`.
 
 The theorem is a statement about the interval `[⊥, ⊤]`, and it is first proved for an arbitrary
@@ -30,7 +29,8 @@ contain `a` and `b` and are complementary in the open interval `(a, b)`.
 
 * `TauCeti.mu_subtype_eq_neg_one_pow_mul_mu_subtype`: complementary subposets of an Eulerian
   interval `[a, b]`.
-* `TauCeti.mu_subposet_compl`: complementary subposets of a finite bounded Eulerian poset.
+* `TauCeti.IsEulerian.mu_subposet_compl`: complementary subposets of a finite bounded Eulerian
+  poset.
 
 ## References
 
@@ -171,21 +171,20 @@ theorem mu_subtype_eq_neg_one_pow_mul_mu_subtype {p q : α → Prop}
 end Interval
 
 /-- **Complementary subposets of an Eulerian poset** [Stanley, *Enumerative Combinatorics* 1,
-Proposition 3.16.5]: let `P` be a finite bounded graded poset with `⊥ ≠ ⊤` that is Eulerian, that
-is, `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ` is the grade, and let `n = ρ(⊤)` be
-its rank. If `Q ⊆ P` contains `⊥` and `⊤`, and `Q' = (P \ Q) ∪ {⊥, ⊤}`, then
-`μ_Q(⊥, ⊤) = (-1)^(n + 1) μ_{Q'}(⊥, ⊤)`. For `⊥ = ⊤` both Möbius values are `1` and `n = 0`, so the
-formula would read `1 = -1`. -/
-theorem mu_subposet_compl {𝕜 P : Type*} [Ring 𝕜] [PartialOrder P] [Fintype P] [DecidableEq P]
-    [LocallyFiniteOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
-    (hP : ∀ s t : P, s ≤ t → mu 𝕜 s t = (-1) ^ (grade ℕ t - grade ℕ s)) (hne : (⊥ : P) ≠ ⊤)
+Proposition 3.16.5]: let `P` be a finite bounded Eulerian poset with `⊥ ≠ ⊤`, and let `n = ρ(⊤)`
+be its rank. If `Q ⊆ P` contains `⊥` and `⊤`, and `Q' = (P \ Q) ∪ {⊥, ⊤}`, then
+`μ_Q(⊥, ⊤) = (-1)^(n + 1) μ_{Q'}(⊥, ⊤)`, with coefficients in any ring. For `⊥ = ⊤` both Möbius
+values are `1` and `n = 0`, so the formula would read `1 = -1`. -/
+theorem IsEulerian.mu_subposet_compl (𝕜 : Type*) {P : Type*} [Ring 𝕜] [PartialOrder P] [Fintype P]
+    [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
+    (hP : IsEulerian P) (hne : (⊥ : P) ≠ ⊤)
     {Q : Finset P} [LocallyFiniteOrder Q] [LocallyFiniteOrder (Qᶜ ∪ {⊥, ⊤} : Finset P)]
     (h0 : ⊥ ∈ Q) (h1 : ⊤ ∈ Q) :
     mu 𝕜 (⟨⊥, h0⟩ : Q) ⟨⊤, h1⟩ =
       (-1) ^ (grade ℕ (⊤ : P) + 1) *
         mu 𝕜 (⟨⊥, by simp⟩ : (Qᶜ ∪ {⊥, ⊤} : Finset P)) ⟨⊤, by simp⟩ := by
   have h := mu_subtype_eq_neg_one_pow_mul_mu_subtype (𝕜 := 𝕜) (p := (· ∈ Q))
-    (q := (· ∈ Qᶜ ∪ {⊥, ⊤})) hne (fun s t _ hst _ => hP s t hst)
+    (q := (· ∈ Qᶜ ∪ {⊥, ⊤})) hne (fun _ _ _ hst _ => hP.mu_eq 𝕜 hst)
     (fun x hx hx' => by simp [hx.ne', hx'.ne]) h0 h1 (by simp) (by simp)
   have hbot : grade ℕ (⊥ : P) = 0 := grade_bot
   rwa [hbot, Nat.sub_zero] at h
