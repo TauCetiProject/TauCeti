@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.Filtration.Demazure.DeterminantLine.ExactType
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Regular.SMul
 
 /-!
@@ -198,9 +199,8 @@ theorem detLineAwayNatCastBaseChangeEquiv_standardWedge
     Ideal.DemazureFiltration.filtration_detLineBaseChangeEquiv_adicWedge (ha' := ha),
     standardWedge_def]
   have hs (j : κ) : (Localization.awayNatCastMap n f).compLeft κ (Pi.single j 1) =
-      Pi.single j 1 := by
-    ext j'
-    by_cases hj : j' = j <;> simp [hj]
+      Pi.single j 1 :=
+    (map_comp_single (Localization.awayNatCastMap n f) j 1).trans (by rw [map_one])
   simp [hs]
 
 /-- **The exact type and the vanishing of the standard sections at a point.** Let `f : B → B'` be a

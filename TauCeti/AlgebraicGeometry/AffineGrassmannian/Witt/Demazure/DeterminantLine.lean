@@ -83,7 +83,7 @@ theorem lattice_mem_schubertCellWittLatticeSubfunctor_iff_exists_ne_zero
     x.lattice ∈ (schubertCellWittLatticeSubfunctor p n μ).obj ⟨CommRingCat.of k, hk⟩ ↔
       ∃ J, x.standardWedge (Ideal.mem_span_singleton_self _) J ≠ 0 := by
   have : (Ideal.span {(p : 𝕎 k)}).IsMaximal :=
-    (WittVector.irreducible p (k := k)).maximalIdeal_eq ▸ inferInstance
+    PrincipalIdealRing.isMaximal_of_irreducible (WittVector.irreducible p)
   rw [lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq]
   exact (x.exists_standardWedge_ne_zero_iff _ rfl).symm
 
@@ -101,7 +101,7 @@ theorem lattice_map_mem_schubertCellWittLatticeSubfunctor_iff_exists_ne_zero
         (𝕎 k ⧸ Ideal.span {(p : 𝕎 k)}) ⊗[𝕎 A.obj ⧸ Ideal.span {(p : 𝕎 A.obj)}]
           x.filtration.detLine) ≠ 0 := by
   have : (Ideal.span {(p : 𝕎 k)}).IsMaximal :=
-    (WittVector.irreducible p (k := k)).maximalIdeal_eq ▸ inferInstance
+    PrincipalIdealRing.isMaximal_of_irreducible (WittVector.irreducible p)
   rw [lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq,
     wittDemazureResolution_map_apply]
   exact (x.exists_one_tmul_standardWedge_ne_zero_iff (WittVector.map φ.hom.hom)).symm
