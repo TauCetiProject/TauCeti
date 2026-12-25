@@ -275,8 +275,10 @@ private theorem exists_sq_mul_of_not_injective {b₀ b₁ c₀ c₁ : F}
 
 /-- For `χ` of order `2`, the complete sum attached to a quadruple of shifts has norm at most
 `q - 1` for two equal pairs, at most `2 √q + 1` for four distinct shifts and at most `2` otherwise.
-The bound below has these values, apart from the extra `2 √q - 1` in the second and third
-indicators, which only weakens it. -/
+The bound below is weaker: it adds `2 √q - 1` whenever `b₀ ≠ b₁` and `c₀ ≠ c₁`, since the last
+indicator counts all such quadruples and not only those with four distinct shifts. So it is
+`q - 2 + 2 √q` when `(c₀, c₁)` is `(b₀, b₁)` or `(b₁, b₀)` with `b₀ ≠ b₁`, and `2 √q + 1` for the
+remaining quadruples with a repetition across the two pairs. -/
 private theorem norm_sum_apply_mul_le_of_orderOf_eq_two [DecidableEq F] (hχ : orderOf χ = 2)
     (b₀ b₁ c₀ c₁ : F) :
     ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)))‖ ≤

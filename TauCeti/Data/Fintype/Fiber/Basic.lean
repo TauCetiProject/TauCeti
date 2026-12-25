@@ -9,7 +9,6 @@ import Mathlib.Algebra.Ring.Int.Units
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.CharP.Basic
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Algebra.CharP.Defs
