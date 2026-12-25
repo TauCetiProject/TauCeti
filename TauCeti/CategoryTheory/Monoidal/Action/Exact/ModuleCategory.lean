@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
-public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
@@ -20,10 +19,6 @@ A category `M` with a left action of a monoidal category `C` is an *exact module
 (`TauCeti.IsExactModule C M`) if `P ⊙ₗ m` is projective for every projective object `P` of `C` and
 every object `m` of `M`.
 
-* `TauCeti.projective_actionObj_of_projective`: over any monoidal category, `X ⊙ₗ Q` is projective
-  whenever `Q` is projective, `X` has a left dual and the action of that dual preserves
-  epimorphisms; over a left rigid monoidal category this holds for every `X`
-  (`TauCeti.projective_actionObj`).
 * `TauCeti.IsExactModule.of_forall_projective`: a module category in which every object is
   projective, for instance a semisimple one, is exact.
 * `TauCeti.IsExactModule.of_equivalence` and `TauCeti.IsExactModule.iff_of_equivalence`:
@@ -36,11 +31,21 @@ every object `m` of `M`.
   `P₀ ⟶ 𝟙_ C` of the unit gives the projective presentation `P₀ ⊙ₗ m ⟶ 𝟙_ C ⊙ₗ m ≅ m` of each
   object, so an exact module category over a category with enough projectives has enough
   projectives.
+* `TauCeti.IsExactModule.injective_actionObj_of_projective_rightDual` and
+  `TauCeti.IsExactModule.injective_actionObj`: for an abelian exact module category, `P ⊙ₗ X` is
+  injective when `Pᘁ` is projective; in particular, this holds for projective `P` when `C` is
+  rigid with enough projectives.
+* `TauCeti.IsExactModule.injective_of_projective`,
+  `TauCeti.IsExactModule.projective_of_injective` and
+  `TauCeti.IsExactModule.projective_iff_injective`: if the action preserves epimorphisms and
+  monomorphisms in the variable of `C`, projective and injective objects coincide, so the module
+  category is quasi-Frobenius.
 
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.5,
-  Definition 7.5.1, Exercise 7.5.2 and Example 7.5.5, and §7.6, Lemma 7.6.1.
+  Definition 7.5.1, Exercise 7.5.2 and Example 7.5.5, and §7.6, Lemma 7.6.1,
+  Lemma 7.6.3 and Corollary 7.6.4.
 -/
 
 public section
@@ -59,6 +64,11 @@ variable (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C]
 def IsExactModule : Prop :=
   ∀ (P : C) (m : M), Projective P → Projective (P ⊙ₗ m)
 
+/-- The defining condition for an exact module category. -/
+theorem isExactModule_iff : IsExactModule C M ↔
+    ∀ (P : C) (m : M), Projective P → Projective (P ⊙ₗ m) :=
+  Iff.rfl
+
 variable {C M}
 
 /-- In an exact module category, the action of a projective object on any object is projective. -/
@@ -66,35 +76,22 @@ theorem IsExactModule.projective_actionObj (h : IsExactModule C M) (P : C) [Proj
     (m : M) : Projective (P ⊙ₗ m) :=
   h P m ‹_›
 
-/-- If `X` has a left dual whose action preserves epimorphisms, then the action of `X` preserves
-projective objects: it is left adjoint to the action of `ᘁX`. -/
-theorem projective_actionObj_of_projective (X : C) [HasLeftDual X]
-    [(actionLeft M (ᘁX)).PreservesEpimorphisms] (Q : M) [Projective Q] :
-    Projective (X ⊙ₗ Q) :=
-  (actionLeftAdjunction (M := M) (ᘁX) X).map_projective Q ‹_›
-
-/-- Over a left rigid monoidal category, the action of any object preserves projective objects
-[EGNO, Exercise 7.5.2]. -/
-theorem projective_actionObj [LeftRigidCategory C] (X : C) (Q : M) [Projective Q] :
-    Projective (X ⊙ₗ Q) :=
-  haveI : (actionLeft M (ᘁX)).IsLeftAdjoint :=
-    (actionLeftAdjunction (M := M) (ᘁ(ᘁX)) (ᘁX)).isLeftAdjoint
-  projective_actionObj_of_projective X Q
-
 /-- A module category in which every object is projective is exact. -/
 theorem IsExactModule.of_forall_projective (h : ∀ m : M, Projective m) : IsExactModule C M :=
   fun _ _ _ ↦ h _
 
 variable {N : Type u₃} [Category.{v₃} N] [MonoidalLeftAction C N]
 
-/-- Exactness of module categories is invariant under equivalences whose functor is left-linear:
-`P ⊙ₗ n ≅ e.functor (P ⊙ₗ e.inverse n)` up to the counit of `e`. -/
+/-- Exactness of module categories is invariant under equivalences whose functor is left-linear. -/
 theorem IsExactModule.of_equivalence (e : M ≌ N) [e.functor.LeftLinear C]
-    (h : IsExactModule C M) : IsExactModule C N := fun P n hP ↦
-  Projective.of_iso
-    ((Functor.LeftLinear.μₗIso e.functor P (e.inverse.obj n)).symm ≪≫
-      (actionLeft N P).mapIso (e.counitIso.app n))
-    ((e.map_projective_iff _).2 (h P _ hP))
+    (h : IsExactModule C M) : IsExactModule C N := by
+  -- Compare the action on `n` with the image of the action on `e.inverse n` using
+  -- left-linearity and the counit of the equivalence.
+  exact fun P n hP ↦
+    Projective.of_iso
+      ((Functor.LeftLinear.μₗIso e.functor P (e.inverse.obj n)).symm ≪≫
+        (actionLeft N P).mapIso (e.counitIso.app n))
+      ((e.map_projective_iff _).2 (h P _ hP))
 
 /-- Exactness of module categories is invariant under equivalences whose functor is
 left-linear. -/
@@ -150,13 +147,14 @@ open Limits
 
 variable [Abelian M]
 
-/-- Over a right rigid monoidal category, the action of `P` on an abelian exact module category is
-injective whenever `Pᘁ` is projective. A monomorphism `f : A ⟶ B` becomes split after acting by
-`Pᘁ`: acting by `Pᘁ` is exact, and the cokernel `Pᘁ ⊙ₗ coker f` is projective. Maps into
-`P ⊙ₗ X` then extend along `f` through the adjunction of `Pᘁ ⊙ₗ -` and `P ⊙ₗ -`. -/
-theorem IsExactModule.injective_actionObj_of_projective_rightDual [RightRigidCategory C]
-    (h : IsExactModule C M) (P : C) [Projective Pᘁ] (X : M) : Injective (P ⊙ₗ X) where
+/-- If `P` and `Pᘁ` have right duals and `Pᘁ` is projective, then `P ⊙ₗ X` is injective in
+an abelian exact module category. The proof follows [EGNO, Lemma 7.6.3]. -/
+theorem IsExactModule.injective_actionObj_of_projective_rightDual
+    (h : IsExactModule C M) (P : C) [HasRightDual P] [HasRightDual Pᘁ]
+    [Projective Pᘁ] (X : M) : Injective (P ⊙ₗ X) where
   factors {A B} g f _ := by
+    -- Acting by `Pᘁ` preserves the short exact sequence associated to `f`. Its cokernel term
+    -- is projective by exactness, so the sequence splits and adjunction extends `g` along `f`.
     let adj := actionLeftAdjunction (M := M) P Pᘁ
     have : (actionLeft M Pᘁ).IsLeftAdjoint := adj.isLeftAdjoint
     have : (actionLeft M Pᘁ).IsRightAdjoint :=
@@ -176,7 +174,7 @@ theorem IsExactModule.injective_actionObj_of_projective_rightDual [RightRigidCat
 variable [RigidCategory C] [EnoughProjectives C]
 
 /-- In an abelian exact module category over a rigid monoidal category with enough projectives,
-the action of a projective object on any object is injective. -/
+the action of a projective object on any object is injective [EGNO, Lemma 7.6.3]. -/
 theorem IsExactModule.injective_actionObj (h : IsExactModule C M) (P : C) [Projective P]
     (X : M) : Injective (P ⊙ₗ X) :=
   haveI : Projective Pᘁ :=
@@ -184,22 +182,22 @@ theorem IsExactModule.injective_actionObj (h : IsExactModule C M) (P : C) [Proje
   h.injective_actionObj_of_projective_rightDual P X
 
 /-- In an abelian exact module category over a rigid monoidal category with enough projectives,
-whose action preserves epimorphisms in the variable of `C`, projective objects are injective:
-a projective `X` is a retract of `P₀ ⊙ₗ X`. -/
+whose action preserves epimorphisms in the variable of `C`, projective objects are injective. -/
 theorem IsExactModule.injective_of_projective (h : IsExactModule C M)
-    [∀ m : M, (actionRight C m).PreservesEpimorphisms] (X : M) [Projective X] : Injective X :=
+    (X : M) [(actionRight C X).PreservesEpimorphisms] [Projective X] : Injective X := by
+  -- A projective `X` is a retract of the projective presentation `P₀ ⊙ₗ X ⟶ X`.
   let π := (EnoughProjectives.presentation (𝟙_ C)).some
-  haveI : Injective (h.projectivePresentation π X).p := h.injective_actionObj π.p X
-  Retract.injective ⟨Projective.factorThru (𝟙 X) (h.projectivePresentation π X).f,
+  let hInjective : Injective (h.projectivePresentation π X).p := h.injective_actionObj π.p X
+  exact Retract.injective (i := hInjective)
+    ⟨Projective.factorThru (𝟙 X) (h.projectivePresentation π X).f,
     (h.projectivePresentation π X).f, Projective.factorThru_comp _ _⟩
 
 omit [Abelian M] in
 /-- In an exact module category over a rigid monoidal category with enough projectives, whose
-action preserves monomorphisms in the variable of `C`, injective objects are projective:
-an injective `X` is a retract of `Q ⊙ₗ X` for a monomorphism `𝟙_ C ⟶ Q` into a projective
-object. -/
+action preserves monomorphisms in the variable of `C`, injective objects are projective. -/
 theorem IsExactModule.projective_of_injective (h : IsExactModule C M)
-    [∀ m : M, (actionRight C m).PreservesMonomorphisms] (X : M) [Injective X] : Projective X := by
+    (X : M) [(actionRight C X).PreservesMonomorphisms] [Injective X] : Projective X := by
+  -- Embed the unit into a projective `Q`; then `X` is a retract of the projective `Q ⊙ₗ X`.
   obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
   have : Mono (i ⊵ₗ X) := inferInstanceAs (Mono ((actionRight C X).map i))
   have := h.projective_actionObj Q X
@@ -208,10 +206,10 @@ theorem IsExactModule.projective_of_injective (h : IsExactModule C M)
 
 /-- In an abelian exact module category over a rigid monoidal category with enough projectives,
 whose action is exact in the variable of `C`, an object is projective if and only if it is
-injective: the category is quasi-Frobenius. -/
+injective: the category is quasi-Frobenius [EGNO, Corollary 7.6.4]. -/
 theorem IsExactModule.projective_iff_injective (h : IsExactModule C M)
-    [∀ m : M, (actionRight C m).PreservesEpimorphisms]
-    [∀ m : M, (actionRight C m).PreservesMonomorphisms] (X : M) :
+    (X : M) [(actionRight C X).PreservesEpimorphisms]
+    [(actionRight C X).PreservesMonomorphisms] :
     Projective X ↔ Injective X :=
   ⟨fun _ ↦ h.injective_of_projective X, fun _ ↦ h.projective_of_injective X⟩
 

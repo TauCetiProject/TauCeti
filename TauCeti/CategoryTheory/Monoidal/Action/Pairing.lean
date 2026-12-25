@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Dual pairs acting by adjoint functors
@@ -17,6 +18,10 @@ left-action functors on any acted-on category. Its unit and counit are the acted
 coevaluation and evaluation, with the action unitors and associators. The counit formula and the
 injectivity of the inverse adjunction equivalence give a criterion for equality of maps
 into the action of the right adjoint.
+
+The induced adjunction also shows that acting by an object with a left dual preserves projective
+objects when the action of that dual preserves epimorphisms. In particular, every object of a
+left rigid monoidal category acts projective-object preservingly [EGNO, Exercise 7.5.2].
 -/
 
 public section
@@ -136,3 +141,29 @@ lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X 
   rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace TauCeti
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
+
+/-- If `X` has a left dual whose action preserves epimorphisms, then acting by `X` preserves
+projective objects. -/
+theorem projective_actionObj_right_of_preservesEpimorphisms (X : C) [HasLeftDual X]
+    [(actionLeft M (ᘁX)).PreservesEpimorphisms] (Q : M) [Projective Q] :
+    Projective (X ⊙ₗ Q) :=
+  (actionLeftAdjunction (M := M) (ᘁX) X).map_projective Q ‹_›
+
+/-- Over a left rigid monoidal category, acting by any object preserves projective objects
+[EGNO, Exercise 7.5.2]. -/
+theorem projective_actionObj_right [LeftRigidCategory C] (X : C) (Q : M) [Projective Q] :
+    Projective (X ⊙ₗ Q) :=
+  haveI : (actionLeft M (ᘁX)).IsLeftAdjoint :=
+    (actionLeftAdjunction (M := M) (ᘁ(ᘁX)) (ᘁX)).isLeftAdjoint
+  projective_actionObj_right_of_preservesEpimorphisms X Q
+
+end TauCeti
