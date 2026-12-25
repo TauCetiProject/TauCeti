@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.Length
@@ -160,9 +161,8 @@ theorem pullback_single_eq_single_genericPoint {R : Type*} [Semiring R] {K : Typ
       Function.locallyFinsuppWithin.single (genericPoint X) c := by
   obtain rfl : p (genericPoint X) = y := Subsingleton.elim _ _
   -- The fibre over the point of `Spec K` is all of `X`, as `Spec κ(y) ⟶ Spec K` is an isomorphism.
-  have : IsIso (p.fiberι (p (genericPoint X))) := pullback_fst_iso_of_right_iso _ _
-  have : Nonempty (p.fiber (p (genericPoint X))) := ⟨p.asFiber _⟩
-  have := isIntegral_of_isOpenImmersion (p.fiberι (p (genericPoint X)))
+  have : IsIntegral (p.fiber (p (genericPoint X))) :=
+    IsIntegral.of_isIso (inv (p.fiberι (p (genericPoint X))))
   refine pullback_single_of_isFiberGenericPoint p ?_ c
   exact (p.isFiberGenericPoint_iff_forall_specializes _).mpr fun _ _ hz ↦
     (hz.antisymm ((genericPoint_spec X).specializes (Set.mem_univ _))).eq
