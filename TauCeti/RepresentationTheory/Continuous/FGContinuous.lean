@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Hom
-import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -29,6 +28,9 @@ Conversely, let `M` be finitely generated over `Λ`, and `R` noetherian and prof
 FG-continuous as soon as, for every compact subset `C` of `W`, some `Λ_C`-linear endomorphism of
 `M_C` sends the constant function `m` to `g ↦ ρ g m`, for all `m` in `M`
 (`Representation.isFGContinuous_iff_exists_linearMap`).
+
+The hypothesis that `R` is profinite appears below as `[CompactSpace R] [T2Space R]`: a compact
+Hausdorff topological ring is totally disconnected.
 
 The condition lies between smoothness and continuity. A smooth representation on a finitely
 generated module is FG-continuous. For the other comparisons, suppose that the topology of `W` is
@@ -199,7 +201,7 @@ theorem isFGContinuous_comp_iff_of_isOpenEmbedding {R Λ W M : Type*} [Semiring 
 section Noetherian
 
 variable {R Λ W M N : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
-  [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Semiring Λ] [Monoid W] [TopologicalSpace W]
+  [T2Space R] [IsNoetherianRing R] [Semiring Λ] [Monoid W] [TopologicalSpace W]
 
 /-- Over a noetherian profinite ring, FG-continuity of a representation on a finitely generated
 module can be tested on orbit maps. -/
@@ -290,7 +292,7 @@ theorem IsFGContinuous.fgContinuousSubmoduleComap_actionHom [ContinuousMul W]
       hρ.actionHom T (π.comp θ) (fgContinuousSubmoduleComap R M θ m) := by
   ext; simp
 
-variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
+variable [CompactSpace R] [T2Space R] [IsNoetherianRing R]
 
 /-- Let `M` be finitely generated over `Λ` and `R` noetherian and profinite. A representation `ρ` on
 `M` is FG-continuous exactly when, for every compact subset `C` of the group, some endomorphism of
@@ -344,7 +346,7 @@ instance IsFGContinuous.baseChange {R Λ W M : Type*} [CommSemiring R] [Topologi
 section Continuous
 
 variable {R Λ W M : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
-  [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Semiring Λ]
+  [CompactSpace R] [T2Space R] [IsNoetherianRing R] [Semiring Λ]
   [Monoid W] [TopologicalSpace W] [CompactlyCoherentSpace W] [AddCommGroup M] [Module R M]
   [Module Λ M] [SMulCommClass Λ R M] [TopologicalSpace M]
   {ρ : Representation Λ W M}
