@@ -59,10 +59,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
 * `TauCeti.Bialgebra.eq_leftInvariantDerivation`: a left-invariant derivation is determined
   by its value at the identity.
 * `BialgHom.map_leftInvariantDerivation`: invariant derivations intertwine a
-  bialgebra morphism and its tangent map. The same holds for their iterates; local nilpotence
-  descends through surjective coordinate maps and is reflected by injective ones.
-* `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: local nilpotence
-  is invariant under a bialgebra isomorphism.
+  bialgebra morphism and its tangent map. The same holds for their iterates, so the tangent map
+  reflects local nilpotence when the coordinate map is surjective.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
   nilpotence of `leftInvariantDerivation`.
 * `TauCeti.Bialgebra.iterate_two_leftInvariantDerivation_smul_eq_zero`: the left-invariant
@@ -370,17 +368,6 @@ theorem map_iterate_leftInvariantDerivation {K : Type*} [CommRing K] [Bialgebra 
       (leftInvariantDerivation d)^[n] (f h) :=
   Function.Semiconj.iterate_right (f.map_leftInvariantDerivation d) n h
 
-/-- An injective coordinate map reflects local nilpotence of related invariant vector fields.
-Geometrically, this transports local nilpotence along a schematically dominant morphism. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_of_injective
-    {K : Type*} [CommRing K] [Bialgebra R K] (f : H →ₐc[R] K)
-    (hf : Function.Injective f) (d : Derivation R K (CounitAlgebra R K R))
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
-    ∀ x, ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
-  intro x
-  obtain ⟨n, hn⟩ := hd (f x)
-  exact ⟨n, hf (by rw [map_iterate_leftInvariantDerivation, hn, map_zero])⟩
-
 /-- Local nilpotence descends through a surjective coordinate map. In particular it restricts
 to a closed subgroup whenever the tangent vector comes from that subgroup. -/
 theorem exists_iterate_leftInvariantDerivation_eq_zero_of_surjective
@@ -394,24 +381,6 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_surjective
   exact ⟨n, by rw [← map_iterate_leftInvariantDerivation, hn, map_zero]⟩
 
 end BialgHom
-
-namespace BialgEquiv
-
-open TauCeti TauCeti.Bialgebra
-
-variable {R H K : Type*} [CommRing R] [CommRing H] [CommRing K]
-  [Bialgebra R H] [Bialgebra R K]
-
-/-- A change of Hopf coordinates preserves and reflects local nilpotence of the invariant
-vector field. Neither smoothness nor an antipode is required. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_iff (e : H ≃ₐc[R] K)
-    (d : Derivation R K (CounitAlgebra R K R)) :
-    (∀ x, ∃ n, (leftInvariantDerivation (derivationComp e.toBialgHom d))^[n] x = 0) ↔
-      ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0 :=
-  ⟨e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective e.surjective d,
-    e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_injective e.injective d⟩
-
-end BialgEquiv
 
 namespace Derivation
 

@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
@@ -215,18 +214,9 @@ theorem exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero
     (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) (x : A ⊗[k] K) :
     ∃ n, (Bialgebra.leftInvariantDerivation
       (tangentBaseChangeLieEquiv (derivationComp f d)))^[n] x = 0 := by
-  -- The vector field of the image of `d` is the differentiated action of `d` on the coordinate ring
-  -- of `Spec K`, corestricted along the base change `F` of `f`.
-  let F := Bialgebra.TensorProduct.map (BialgHom.id A A) f
-  let : Comodule A (A ⊗[k] H) (A ⊗[k] K) := Corestrict F.toCoalgHom
-  obtain ⟨n, hn⟩ :=
-    exists_pow_differential_apply_eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
-      (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A (tangentBaseChangeLieEquiv d))
-      x
-  rw [LinearMap.ext (differential_corestrict (A ⊗[k] K) F (tangentBaseChangeLieEquiv d)),
-    ← f.tangentBaseChangeLieEquiv_derivationComp, ← Bialgebra.toLinearMap_leftInvariantDerivation,
-    pow_apply_eq_iterate] at hn
-  exact ⟨n, hn⟩
+  rw [f.tangentBaseChangeLieEquiv_derivationComp]
+  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _
+    (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A _) x
 
 /-- **The tangent vectors of a unipotent subgroup are `ad`-nilpotent.** Let `f : K → H` be the
 comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid `Spec K` with
