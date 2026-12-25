@@ -471,16 +471,6 @@ private theorem span_reducedWordBasis_eq_crossingFiltrationInt (p : ℤ) :
   · rintro ⟨w, hw, a, i, rfl⟩
     exact ⟨(w, a, i), by exact_mod_cast hw, basisOfReducedWords_apply P n _ _ _ (w, a, i)⟩
 
-/-- Reindex the quiver Hecke basis by the term `f e(i) T_w` of the polynomial–nilCoxeter
-algebra whose symbol it represents: moving `y^a e(i)` to the left of `ψ_w` transforms it by `w`. -/
-private def basisIndexEquiv :
-    Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) ≃
-      (Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n) where
-  toFun x := (⟨sequenceLabelAction n I x.1 x.2.2, Finsupp.domCongr x.1 x.2.1⟩, x.1)
-  invFun y := (y.2, (Finsupp.domCongr y.2).symm y.1.2, (sequenceLabelAction n I y.2).symm y.1.1)
-  left_inv x := by simp only [Equiv.symm_apply_apply, AddEquiv.symm_apply_apply]
-  right_inv y := by simp only [Equiv.apply_symm_apply, AddEquiv.apply_symm_apply]
-
 /-- The comparison map sends the polynomial–nilCoxeter term `w(y^a) e(w i) T_w` to the symbol of
 the basis vector `ψ_w y^a e(i)` in degree `ℓ(w)`. -/
 private theorem toCrossingAssociatedGraded_basis_basisIndexEquiv
@@ -489,7 +479,8 @@ private theorem toCrossingAssociatedGraded_basis_basisIndexEquiv
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
     (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
     toCrossingAssociatedGraded P n (polynomialNilCoxeterBasis k (Fin n → I) n
-        (sequenceLabelAction n I) (basisIndexEquiv x)) =
+        (sequenceLabelAction n I)
+        (polynomialNilCoxeterBasisIndexEquiv n (sequenceLabelAction n I) x)) =
       totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length x.1)
         (basisOfReducedWords P n ω hω hprod x) := by
   obtain ⟨w, a, i⟩ := x
@@ -500,7 +491,8 @@ private theorem toCrossingAssociatedGraded_basis_basisIndexEquiv
   rw [hprod, hlen] at hterm
   have hmono : (Finsupp.domCongr w a : Fin n →₀ ℕ) = a.mapDomain w :=
     Finsupp.equivMapDomain_eq_mapDomain w a
-  rw [basisIndexEquiv, Equiv.coe_fn_mk, polynomialNilCoxeterBasis_apply, hmono, ← rename_monomial,
+  rw [polynomialNilCoxeterBasisIndexEquiv_apply, polynomialNilCoxeterBasis_apply,
+    hmono, ← rename_monomial,
     hterm, basisOfReducedWords_apply]
   refine (totalSymbol_eq_of_sub_mem _ ?_).symm
   have h := psi_prod_mul_polynomialFamilyMap_sub_mem_crossingFiltrationInt (P := P) (ω w)
@@ -517,7 +509,7 @@ theorem toCrossingAssociatedGraded_injective :
     Function.Injective (toCrossingAssociatedGraded P n) := by
   set b := polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)
   have hli : LinearIndependent k (toCrossingAssociatedGraded P n ∘ b) := by
-    rw [← linearIndependent_equiv basisIndexEquiv]
+    rw [← linearIndependent_equiv (polynomialNilCoxeterBasisIndexEquiv n (sequenceLabelAction n I))]
     convert linearIndependent_totalSymbol one_mem_crossingFiltrationInt_one
       (reducedWordBasis P n).linearIndependent (fun x => ((permCoxeterSystem n).length x.1 : ℤ))
       span_reducedWordBasis_eq_crossingFiltrationInt using 1
@@ -575,7 +567,7 @@ def crossingAssociatedGradedBasis :
   -- `(crossingAssociatedGradedEquiv P n).toLinearEquiv` times out synthesizing ring instances on
   -- the operator model, so the linear equivalence is built from the comparison map directly.
   ((polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)).reindex
-    basisIndexEquiv.symm).map
+    (polynomialNilCoxeterBasisIndexEquiv n (sequenceLabelAction n I)).symm).map
     (LinearEquiv.ofBijective (toCrossingAssociatedGraded P n).toLinearMap
       (show Function.Bijective (toCrossingAssociatedGraded P n).toLinearMap from
         ⟨toCrossingAssociatedGraded_injective, toCrossingAssociatedGraded_surjective⟩))
@@ -612,9 +604,10 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterBasis (w : Equiv.Perm (Fi
     (a : Fin n →₀ ℕ) (i : Fin n → I) :
     toCrossingAssociatedGraded P n (polynomialNilCoxeterBasis k (Fin n → I) n
         (sequenceLabelAction n I) ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩) =
-      crossingAssociatedGradedBasis P n (w, a, i) :=
-  (toCrossingAssociatedGraded_basis_basisIndexEquiv _ _ _ (w, a, i)).trans
-    (crossingAssociatedGradedBasis_apply (w, a, i)).symm
+      crossingAssociatedGradedBasis P n (w, a, i) := by
+  simpa only [polynomialNilCoxeterBasisIndexEquiv_apply] using
+    (toCrossingAssociatedGraded_basis_basisIndexEquiv (P := P) _ _ _ (w, a, i)).trans
+      (crossingAssociatedGradedBasis_apply (P := P) (w, a, i)).symm
 
 /-- The PBW isomorphism sends the polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w` to the
 PBW basis vector indexed by `(w, a, i)`. -/

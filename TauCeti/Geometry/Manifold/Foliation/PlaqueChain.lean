@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.GoodCover
-public import TauCeti.Geometry.Manifold.Foliation.Sliding
+public import TauCeti.Geometry.Manifold.Foliation.Sliding.Basic
 
 /-!
 # Plaque chains in a good cover

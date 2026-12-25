@@ -12,6 +12,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Slope
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Dini derivatives of real functions
@@ -21,6 +22,8 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+An upper one other than `⊤` and a lower one other than `⊥` on the same side bound the slopes there:
+`exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
 The lower Dini derivatives of a difference are bounded below in
@@ -160,6 +163,18 @@ theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
   simp only [lowerLeftDini_def]
   refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
   rw [Pi.add_apply, slope_add, EReal.coe_add]
+
+/-- If along a filter `l` the `limsup` of the slopes of `f` at `x` is not `⊤` and their `liminf` is
+not `⊥`, then `|f y - f x| ≤ C * |y - x|` for some constant `C`, eventually along `l`. For `𝓝[>] x`
+and `𝓝[<] x` the two conditions are on the right and on the left Dini derivatives at `x`. -/
+theorem exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot
+    {f : ℝ → ℝ} {x : ℝ} {l : Filter ℝ} (hu : limsup (fun y ↦ (slope f x y : EReal)) l ≠ ⊤)
+    (hl : liminf (fun y ↦ (slope f x y : EReal)) l ≠ ⊥) :
+    ∃ C : ℝ, ∀ᶠ y in l, |f y - f x| ≤ C * |y - x| := by
+  obtain ⟨C, hC⟩ := EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot hu hl
+  refine ⟨C, (eventually_map.1 hC).mono fun y hy ↦ ?_⟩
+  rw [← vsub_eq_sub (f y), ← sub_smul_slope, smul_eq_mul, abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right hy (abs_nonneg _)
 
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/

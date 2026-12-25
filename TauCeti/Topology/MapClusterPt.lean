@@ -24,6 +24,8 @@ points `x` accumulate: near it the relation still frequently holds.
 `Filter.HasBasis.isConnected_setOf_mapClusterPt`
 proves connectedness for maps continuous on a preconnected basis and eventually contained in
 a compact set, using `TauCeti.isConnected_iInter_of_directed` for the closures of basis images.
+In an R₁ space, `IsCompact.isCompact_setOf_mapClusterPt` shows that the cluster points of a map
+eventually taking values in a compact set form a compact set.
 -/
 
 public section
@@ -111,3 +113,11 @@ theorem Filter.HasBasis.isConnected_setOf_mapClusterPt {τ ι X : Type*} [Topolo
   have hpreconnected (i : U) : IsPreconnected (C i) :=
     ((hp i.val i.property.1).image v (hv i.val i.property.1)).closure
   exact heq.symm ▸ TauCeti.isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected
+
+/-- The cluster points of a map eventually taking values in a compact set `K` of an R₁ space
+form a compact set: it is closed and contained in the closure of `K`. -/
+theorem IsCompact.isCompact_setOf_mapClusterPt {ι X : Type*} [TopologicalSpace X] [R1Space X]
+    {u : ι → X} {l : Filter ι} {K : Set X} (hK : IsCompact K) (hu : ∀ᶠ i in l, u i ∈ K) :
+    IsCompact {x | MapClusterPt x l u} :=
+  hK.closure.of_isClosed_subset isClosed_setOfPred_clusterPt fun _ hx ↦
+    ClusterPt.mem_closure_of_mem hx _ (mem_map.2 hu)
