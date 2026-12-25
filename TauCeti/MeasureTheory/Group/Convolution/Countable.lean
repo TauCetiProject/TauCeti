@@ -200,6 +200,9 @@ theorem measureReal_mconv_singleton (μ ν : Measure G) [IsFiniteMeasure μ] [Is
 
 /-- On a finite group, the walk with uniform steps gives mass `1 / |G|` to every point at every
 positive time. -/
+@[to_additive measureReal_convolutionPower_uniformOn_univ_singleton
+  /-- On a finite additive group, the walk with uniform steps gives mass `1 / |G|` to every point at
+  every positive time. -/]
 theorem measureReal_mconvolutionPower_uniformOn_univ_singleton {n : ℕ} (hn : n ≠ 0) (g : G) :
     ((ProbabilityTheory.uniformOn (Set.univ : Set G)).mconvolutionPower n).real {g} =
       (Fintype.card G : ℝ)⁻¹ := by

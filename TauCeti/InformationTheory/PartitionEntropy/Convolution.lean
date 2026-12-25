@@ -37,7 +37,8 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
   `H(μ^{*n}) = log |G|` for `n ≥ 1` when `μ` is the uniform law on a finite group `G`, which is
   its own convolution power at every positive time.
 
-These bounds also hold for additive convolution on countable discrete additive monoids.
+These bounds also hold for additive convolution on countable discrete additive monoids, and the
+uniform-law formula for additive convolution on finite additive groups.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez
 entropy, the second one taking care of steps of infinite entropy.
 
@@ -141,6 +142,9 @@ theorem monotone_countablePartitionEntropy_mconvolutionPower [IsLeftCancelMul M]
 
 /-- On a finite group, the walk with uniform steps has the uniform law at every positive time, so
 its entropy at time `n ≥ 1` is `log |G|`. -/
+@[to_additive countablePartitionEntropy_convolutionPower_uniformOn_univ
+  /-- On a finite additive group, the walk with uniform steps has the uniform law at every positive
+  time, so its entropy at time `n ≥ 1` is `log |G|`. -/]
 theorem countablePartitionEntropy_mconvolutionPower_uniformOn_univ {G : Type*} [Group G]
     [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype G] {n : ℕ} (hn : n ≠ 0) :
     countablePartitionEntropy ((uniformOn (Set.univ : Set G)).mconvolutionPower n) id =
