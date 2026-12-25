@@ -47,18 +47,18 @@ is infinite, and none of its branches defines a set Turing reducible to `X`.
   `TauCeti.SecondOrderArithmetic.isSigma_zero_mem_separatingTree`,
   `TauCeti.SecondOrderArithmetic.turingReducible_image_encode_separatingTree`: exact membership,
   branch, infiniteness, and computability characterizations of `separatingTree`.
-* `TauCeti.SecondOrderArithmetic.exists_infinite_binaryTree_isBranch_iff_separates_of_isSigma_one`:
+* `TauCeti.SecondOrderArithmetic.exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one`:
   every disjoint pair of `Σ⁰₁(X)` sets is separated by the branches of an infinite `X`-computable
   binary tree.
-* `exists_computable_infinite_binaryTree_no_computable_branch_of_computablyInseparable`:
+* `exists_computable_infinite_tree_bool_no_computable_branch_of_computablyInseparable`:
   every pair of computably inseparable c.e. sets yields an infinite computable binary tree with no
   computable branch.
-* `TauCeti.SecondOrderArithmetic.exists_computable_infinite_binaryTree_no_computable_branch`:
+* `TauCeti.SecondOrderArithmetic.exists_computable_infinite_tree_bool_no_computable_branch`:
   unrelativized specialization giving an infinite computable binary tree with no computable branch.
-* `TauCeti.SecondOrderArithmetic.exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne`:
+* `TauCeti.SecondOrderArithmetic.exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne`:
   for every oracle `X`, there is an infinite `X`-computable binary tree whose infinite branches
   are precisely the 2-valued diagonally non-computable functions relative to `X`.
-* `exists_turingReducible_infinite_binaryTree_not_turingReducible_branch`:
+* `exists_turingReducible_infinite_tree_bool_not_turingReducible_branch`:
   for every oracle `X`, there is an infinite `X`-computable binary tree with no infinite branch
   whose characteristic set is Turing reducible to `X`.
 
@@ -123,9 +123,10 @@ theorem isBranch_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} {f : ℕ �
       have hs' : i ∈ c.domStage (Code.setAnswers X)
           (Descriptive.Tree.initialSegment f s).length := by simpa using hs
       exact (Descriptive.Tree.getElem_initialSegment f s hi).symm.trans (h s i hi hs')
-    exact ⟨hdir c₀ true fun m i hi => (hbr m i hi).1,
-           hdir c₁ false fun m i hi => (hbr m i hi).2⟩
-  · rintro ⟨h₀, h₁⟩ m i hi
+    exact ⟨hdir c₀ true fun m i hi => (mem_separatingTree_iff.1 (hbr m) i hi).1,
+           hdir c₁ false fun m i hi => (mem_separatingTree_iff.1 (hbr m) i hi).2⟩
+  · rintro ⟨h₀, h₁⟩ m
+    refine mem_separatingTree_iff.2 fun i hi => ?_
     rw [Descriptive.Tree.getElem_initialSegment]
     exact ⟨fun hs => h₀ i (Code.exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩),
            fun hs => h₁ i (Code.exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩)⟩
@@ -149,7 +150,7 @@ theorem infinite_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} :
     have hi : i < w.length := by
       have : s₀ ≤ w.length := (le_max_left s₀ s₁).trans hm
       omega
-    have ⟨ht, hf⟩ := hw i hi
+    have ⟨ht, hf⟩ := mem_separatingTree_iff.1 (SetLike.mem_coe.1 hw) i hi
     have h₀' := ht (c₀.monotone_domStage _ ((le_max_left s₀ s₁).trans hm) hs₀)
     have h₁' := hf (c₁.monotone_domStage _ ((le_max_right s₀ s₁).trans hm) hs₁)
     exact Bool.false_ne_true (h₁'.symm.trans h₀')
@@ -164,33 +165,28 @@ theorem infinite_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} :
 /-- Membership in `separatingTree X c₀ c₁` is `Σ⁰₀(X)`. -/
 theorem isSigma_zero_mem_separatingTree (X : Set ℕ) (c₀ c₁ : Code) :
     IsSigma X 0 (fun w : List Bool => w ∈ (separatingTree X c₀ c₁ : Set (List Bool))) := by
-  have hmem : ∀ c : Code, ComputableIn {X.oracle} fun p : List Bool × ℕ =>
-      decide (p.2 ∈ c.domStage (Code.setAnswers X) p.1.length) := fun c =>
-    computableIn_mem_of_computableIn_equivBitIndices
-      (A := fun w : List Bool => c.domStage (Code.setAnswers X) w.length)
-      ((Code.computableIn_domStage_setAnswers X).comp
-        ((ComputableIn.const c).pair Primrec.list_length.computableIn))
-  have hbit : ComputableIn {X.oracle} fun p : List Bool × ℕ => p.1[p.2]?.getD false :=
-    (Primrec.option_getD.comp Primrec.id (Primrec.const false)).computableIn.comp <|
-      Primrec.list_getElem?.computableIn.comp (ComputableIn.fst.pair ComputableIn.snd)
-  let mat : List Bool × ℕ → Bool := fun p =>
-    (!decide (p.2 ∈ c₀.domStage (Code.setAnswers X) p.1.length) || p.1[p.2]?.getD false) &&
-    (!decide (p.2 ∈ c₁.domStage (Code.setAnswers X) p.1.length) || !(p.1[p.2]?.getD false))
-  have hmat : ComputableIn {X.oracle} mat :=
-    Primrec.and.computableIn.comp <|
-      (Primrec.or.computableIn.comp ((Primrec.not.computableIn.comp (hmem c₀)).pair hbit)).pair
-        (Primrec.or.computableIn.comp
-          ((Primrec.not.computableIn.comp (hmem c₁)).pair (Primrec.not.computableIn.comp hbit)))
-  have hsig : IsSigma X 0 fun p : List Bool × ℕ => mat p = true :=
-    isSigma_zero_iff.2 ⟨mat, hmat, fun _ => Iff.rfl⟩
-  refine (hsig.forall_lt Primrec.list_length.computableIn).of_eq fun w => ?_
+  have hdom (c : Code) :
+      IsPi X 0 fun p : List Bool × ℕ => p.2 ∈ c.domStage (Code.setAnswers X) p.1.length :=
+    isPi_zero_iff.2 <| isSigma_zero_iff.2
+      ⟨_, computableIn_mem_of_computableIn_equivBitIndices
+          (A := fun w : List Bool => c.domStage (Code.setAnswers X) w.length)
+          ((Code.computableIn_domStage_setAnswers X).comp
+            ((ComputableIn.const c).pair Primrec.list_length.computableIn)),
+        fun _ => decide_eq_true_iff⟩
+  have htrue : IsSigma X 0 fun p : List Bool × ℕ => p.1.getD p.2 false = true :=
+    isSigma_zero_iff.2
+      ⟨_, ((Primrec.list_getD false).comp Primrec.fst Primrec.snd).computableIn,
+        fun _ => Iff.rfl⟩
+  have hfalse : IsSigma X 0 fun p : List Bool × ℕ => p.1.getD p.2 false = false :=
+    (isSigma_not_iff.2 (isPi_zero_iff.2 htrue)).of_eq fun _ => by simp
+  have hmat : IsSigma X 0 fun p : List Bool × ℕ =>
+      (p.2 ∈ c₀.domStage (Code.setAnswers X) p.1.length → p.1.getD p.2 false = true) ∧
+      (p.2 ∈ c₁.domStage (Code.setAnswers X) p.1.length → p.1.getD p.2 false = false) :=
+    (IsSigma.imp (hdom c₀) htrue).and (IsSigma.imp (hdom c₁) hfalse)
+  refine (hmat.forall_lt Primrec.list_length.computableIn).of_eq fun w => ?_
   simp only [SetLike.mem_coe, mem_separatingTree_iff]
   refine forall₂_congr fun i hi => ?_
-  simp only [mat, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-    List.getElem?_eq_getElem hi, Option.getD_some]
-  by_cases h₀ : i ∈ c₀.domStage (Code.setAnswers X) w.length <;>
-    by_cases h₁ : i ∈ c₁.domStage (Code.setAnswers X) w.length <;>
-    cases hw : w[i]'hi <;> simp [h₀, h₁]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
 
 /-- The encoded membership predicate of `separatingTree X c₀ c₁` is Turing reducible to `X`. -/
 theorem turingReducible_image_encode_separatingTree (X : Set ℕ) (c₀ c₁ : Code) :
@@ -200,7 +196,7 @@ theorem turingReducible_image_encode_separatingTree (X : Set ℕ) (c₀ c₁ : C
 
 /-- Any disjoint pair of `Σ⁰₁(X)` sets is separated by the infinite branches of an infinite
 `X`-computable binary tree. -/
-theorem exists_infinite_binaryTree_isBranch_iff_separates_of_isSigma_one {X A B : Set ℕ}
+theorem exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one {X A B : Set ℕ}
     (hA : IsSigma X 1 (· ∈ A)) (hB : IsSigma X 1 (· ∈ B)) (hAB : Disjoint A B) :
     ∃ T : Descriptive.tree Bool, (T : Set (List Bool)).Infinite ∧
       TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle ∧
@@ -230,12 +226,12 @@ theorem exists_infinite_binaryTree_isBranch_iff_separates_of_isSigma_one {X A B 
 
 /-- Any pair of computably inseparable c.e. sets yields an infinite computable binary tree with no
 computable infinite branch. -/
-theorem exists_computable_infinite_binaryTree_no_computable_branch_of_computablyInseparable
+theorem exists_computable_infinite_tree_bool_no_computable_branch_of_computablyInseparable
     {A B : Set ℕ} (hA : REPred (· ∈ A)) (hB : REPred (· ∈ B)) (hAB : A.ComputablyInseparable B) :
     ∃ T : Descriptive.tree Bool, (T : Set (List Bool)).Infinite ∧
       ComputablePred (· ∈ Encodable.encode '' (T : Set (List Bool))) ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f → ¬ ComputablePred (fun n => f n = true) := by
-  obtain ⟨T, hinf, hred, hbr⟩ := exists_infinite_binaryTree_isBranch_iff_separates_of_isSigma_one
+  obtain ⟨T, hinf, hred, hbr⟩ := exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one
     (isSigma_one_empty_iff_rePred.2 hA) (isSigma_one_empty_iff_rePred.2 hB) hAB.disjoint
   refine ⟨T, hinf, (Set.turingReducible_empty_iff _).1 hred, fun f hf hcomp => ?_⟩
   obtain ⟨hsub, hdisj⟩ := (hbr f).1 hf
@@ -244,18 +240,18 @@ theorem exists_computable_infinite_binaryTree_no_computable_branch_of_computably
 
 /-- **Kleene tree** (unrelativized): there exists an infinite computable binary tree with no
 computable infinite branch. -/
-theorem exists_computable_infinite_binaryTree_no_computable_branch :
+theorem exists_computable_infinite_tree_bool_no_computable_branch :
     ∃ T : Descriptive.tree Bool, (T : Set (List Bool)).Infinite ∧
       ComputablePred (· ∈ Encodable.encode '' (T : Set (List Bool))) ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f → ¬ ComputablePred (fun n => f n = true) :=
   let ⟨_, _, hA, hB, hAB⟩ := exists_computablyInseparable_rePred
-  exists_computable_infinite_binaryTree_no_computable_branch_of_computablyInseparable hA hB hAB
+  exists_computable_infinite_tree_bool_no_computable_branch_of_computablyInseparable hA hB hAB
 
 /-! ### Relativized Kleene trees -/
 
 /-- For every oracle `X`, there exists an infinite `X`-computable binary tree whose infinite
 branches are precisely the 2-valued diagonally non-computable functions relative to `X`. -/
-theorem exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne (X : Set ℕ) :
+theorem exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne (X : Set ℕ) :
     ∃ T : Descriptive.tree Bool, (T : Set (List Bool)).Infinite ∧
       TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ↔
@@ -273,7 +269,7 @@ theorem exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne (X : Set
   have hdisj : Disjoint {i : ℕ | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i}
       {i : ℕ | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i} :=
     Set.disjoint_left.2 fun i h0 h1 => absurd (Part.mem_unique h0 h1) (by decide)
-  obtain ⟨T, hinf, hred, hbr⟩ := exists_infinite_binaryTree_isBranch_iff_separates_of_isSigma_one
+  obtain ⟨T, hinf, hred, hbr⟩ := exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one
     (hfiber 0) (hfiber 1) hdisj
   refine ⟨T, hinf, hred, fun f => (hbr f).trans ?_⟩
   have hsep :
@@ -289,13 +285,13 @@ theorem exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne (X : Set
 
 /-- **Relativized Kleene tree**: for every oracle `X`, there exists an infinite `X`-computable
 binary tree with no infinite branch whose characteristic set is Turing reducible to `X`. -/
-theorem exists_turingReducible_infinite_binaryTree_not_turingReducible_branch (X : Set ℕ) :
+theorem exists_turingReducible_infinite_tree_bool_not_turingReducible_branch (X : Set ℕ) :
     ∃ T : Descriptive.tree Bool, (T : Set (List Bool)).Infinite ∧
       TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f →
         ¬ TuringReducible ({n | f n = true} : Set ℕ).oracle X.oracle := by
   obtain ⟨T, hinf, hred, hbr⟩ :=
-    exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne X
+    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
   refine ⟨T, hinf, hred, fun f hf hfreduce => ?_⟩
   obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hfreduce
   have hval := congrFun hc c.encodeCode
