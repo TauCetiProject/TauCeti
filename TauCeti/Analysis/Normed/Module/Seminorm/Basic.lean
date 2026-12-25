@@ -25,6 +25,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   at most `B` is at most `(card ι)² B`.
 * `Seminorm.lipschitzWith_of_le_mul_norm`: a seminorm on a seminormed space bounded by `L` times
   the norm is `L`-Lipschitz.
+* `Seminorm.apply_eq_norm_mul_apply_inv_norm_smul`: a real seminorm is homogeneous along rays,
+  `p x = ‖x‖ * p (‖x‖⁻¹ • x)` when `‖x‖ ≠ 0`.
 -/
 
 public section
@@ -77,5 +79,10 @@ theorem lipschitzWith_of_le_mul_norm {F : Type*} [SeminormedAddCommGroup F] [Mod
   .of_dist_le_mul fun x y ↦ by
     rw [Real.dist_eq, dist_eq_norm]
     exact (abs_sub_map_le_sub p x y).trans (hp _)
+
+/-- A real seminorm is homogeneous along rays: `p x = ‖x‖ * p (‖x‖⁻¹ • x)` when `‖x‖ ≠ 0`. -/
+theorem apply_eq_norm_mul_apply_inv_norm_smul {F : Type*} [SeminormedAddCommGroup F] [Module ℝ F]
+    (p : Seminorm ℝ F) {x : F} (hx : ‖x‖ ≠ 0) : p x = ‖x‖ * p (‖x‖⁻¹ • x) := by
+  rw [map_smul_eq_mul, Real.norm_eq_abs, abs_inv, abs_norm, mul_inv_cancel_left₀ hx]
 
 end Seminorm

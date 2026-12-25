@@ -21,7 +21,7 @@ Let `Y` be a real inner product space of dimension `m`, and let `p` be a seminor
 `p ≤ L ‖·‖`. Write `θ = ∫ p dσ` for the mean of `p` over the Euclidean unit sphere. If `F` is a
 real inner product space of dimension `k` with
 
-`k ≤ m θ² η² / (10⁶ L² log (3 / η))`, where `0 < η ≤ 1`,
+`k ≤ m θ² η² / (10⁶ L² log (3 / η))`, where `0 ≤ η ≤ 1`,
 
 then some linear isometry `V : F → Y` satisfies `(1 - η) θ ‖x‖ ≤ p (V x) ≤ (1 + η) θ ‖x‖` for every
 `x`. In other words, on the `k`-dimensional subspace `V(F)` the seminorm `p` is a multiple of the
@@ -133,14 +133,10 @@ private theorem one_lt_log_three_div {η : ℝ} (hη₀ : 0 < η) (hη₁ : η �
 /-- The numerical condition of the union bound: under the dimension bound, a net of size
 `(1 + 8 / η) ^ k` times the concentration bound at `t = η θ / 4` is less than one. -/
 private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L : ℝ≥0} (hk : 1 ≤ k)
-    (hη₀ : 0 ≤ η) (hη₁ : η ≤ 1)
+    (hη₀ : 0 < η) (hη₁ : η ≤ 1)
     (hkF : (k : ℝ) ≤ m * θ ^ 2 * η ^ 2 / (10 ^ 6 * L ^ 2 * log (3 / η))) :
     (1 + 8 / η) ^ k * (2 * exp (-(m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2))) < 1 := by
   have hk1 : (1 : ℝ) ≤ k := mod_cast hk
-  rcases hη₀.eq_or_lt with rfl | hη₀
-  · -- For `η = 0` the dimension bound is `k ≤ 0`, which is excluded.
-    have : (k : ℝ) ≤ 0 := by simpa using hkF
-    linarith
   have hℓ := one_lt_log_three_div hη₀ hη₁
   have hL : (L : ℝ) ≠ 0 := by
     rintro hL
@@ -156,13 +152,13 @@ private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L 
   have hkℓ : 1 ≤ k * log (3 / η) := by nlinarith
   -- The net size: `log (1 + 8 / η) ≤ 2 log (3 / η)` since `η ≤ 1`.
   have hlog : log (1 + 8 / η) ≤ 2 * log (3 / η) := by
-    rw [← Real.log_rpow (by positivity)]
+    rw [show 2 * log (3 / η) = log ((3 / η) ^ 2) by simp [Real.log_pow]]
     refine Real.log_le_log (by positivity) ?_
     have h : 9 / η ^ 2 - (1 + 8 / η) = (9 - η ^ 2 - 8 * η) / η ^ 2 := by
       field_simp
       ring
     have h9 : 0 ≤ (9 - η ^ 2 - 8 * η) / η ^ 2 := div_nonneg (by nlinarith) (by positivity)
-    rw [show (3 / η) ^ (2 : ℝ) = 9 / η ^ 2 by norm_num [div_pow]]
+    rw [show (3 / η) ^ 2 = 9 / η ^ 2 by norm_num [div_pow]]
     linarith
   have hexp : (m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2) = Z / (256 * π ^ 2) := by
     simp only [Z]
@@ -172,23 +168,23 @@ private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L 
   have hZ : 0 ≤ Z := by linarith
   have hZπ : Z / 2541 ≤ Z / (256 * π ^ 2) :=
     div_le_div_of_nonneg_left hZ (by positivity) hπ.le
-  rw [show (1 + 8 / η) ^ k = exp (k * log (1 + 8 / η)) by
-      rw [← Real.log_pow, Real.exp_log (by positivity)],
-    show (2 : ℝ) = exp (log 2) by rw [Real.exp_log two_pos], neg_mul, neg_div, hexp,
-    ← Real.exp_add, ← Real.exp_add, Real.exp_lt_one_iff]
-  nlinarith [Real.log_two_lt_d9]
+  -- The logarithm of the left side is negative.
+  have hneg : k * log (1 + 8 / η) + log 2 - Z / (256 * π ^ 2) < 0 := by
+    nlinarith [Real.log_two_lt_d9]
+  calc (1 + 8 / η) ^ k * (2 * exp (-(m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2)))
+      = exp (k * log (1 + 8 / η) + log 2 - Z / (256 * π ^ 2)) := by
+        rw [neg_mul, neg_div, hexp, Real.exp_neg, Real.exp_sub, Real.exp_add, Real.exp_natCast_mul,
+          Real.exp_log (by positivity), Real.exp_log two_pos]
+        ring
+    _ < 1 := Real.exp_lt_one_iff.2 hneg
 
 omit [FiniteDimensional ℝ F] in
 /-- The dimension bound forces `dim F ≤ dim Y`, since `θ ≤ L`. -/
 private theorem finrank_le_finrank_of_le_div (p : Seminorm ℝ Y) {L : ℝ≥0}
-    (hp : ∀ y, p y ≤ L * ‖y‖) {η : ℝ} (hη₀ : 0 ≤ η) (hη₁ : η ≤ 1)
+    (hp : ∀ y, p y ≤ L * ‖y‖) {η : ℝ} (hη₀ : 0 < η) (hη₁ : η ≤ 1)
     (hF : (finrank ℝ F : ℝ) ≤ finrank ℝ Y * (∫ u, p (u : Y) ∂uniformSphereMeasure Y) ^ 2 * η ^ 2 /
       (10 ^ 6 * L ^ 2 * log (3 / η))) :
     finrank ℝ F ≤ finrank ℝ Y := by
-  rcases hη₀.eq_or_lt with rfl | hη₀
-  · -- For `η = 0` the bound is `dim F ≤ 0`.
-    have : (finrank ℝ F : ℝ) ≤ 0 := by simpa using hF
-    exact (Nat.cast_nonpos.1 this).trans_le (Nat.zero_le _)
   set θ := ∫ u, p (u : Y) ∂uniformSphereMeasure Y
   have hℓ := (one_lt_log_three_div hη₀ hη₁).le
   have hθη : θ ^ 2 * η ^ 2 ≤ L ^ 2 * log (3 / η) :=
@@ -207,49 +203,12 @@ private theorem finrank_le_finrank_of_le_div (p : Seminorm ℝ Y) {L : ℝ≥0}
     linarith
   exact_mod_cast this
 
-/-- The constants of the net argument: with `t = η θ / 4` and a net of radius `δ = η / 4`, the
-bounds `(θ + t) / (1 - δ)` and `θ - t - δ (θ + t) / (1 - δ)` lie within `η θ` of `θ`. -/
-private theorem net_constants {θ η : ℝ} (hθ : 0 ≤ θ) (hη₀ : 0 ≤ η) (hη₁ : η ≤ 1) :
-    (θ + η * θ / 4) / (1 - η / 4) ≤ (1 + η) * θ ∧
-      (1 - η) * θ ≤ θ - η * θ / 4 - η / 4 * ((θ + η * θ / 4) / (1 - η / 4)) := by
-  have h : 0 < 1 - η / 4 := by linarith
-  have hθη : 0 ≤ θ * η := mul_nonneg hθ hη₀
-  refine ⟨?_, ?_⟩
-  · rw [div_le_iff₀ h]
-    nlinarith [mul_nonneg hθη (by linarith : (0 : ℝ) ≤ 2 - η)]
-  · have h3 : (θ + η * θ / 4) / (1 - η / 4) ≤ 3 * θ := by
-      rw [div_le_iff₀ h]
-      nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left h3 (by linarith : (0 : ℝ) ≤ η / 4)]
-
-omit [FiniteDimensional ℝ F] in
-/-- The net step: if a seminorm `q ≤ C ‖·‖` on `F` is within `η θ / 4` of `θ` on an `η / 4`-net
-of the unit sphere, then `|q x - θ ‖x‖| ≤ η θ ‖x‖` for every `x`. -/
-private theorem abs_sub_mul_norm_le_of_isCover_sphere (q : Seminorm ℝ F) {C θ η : ℝ}
-    (hqC : ∀ x, q x ≤ C * ‖x‖) (hθ : 0 ≤ θ) (hη₀ : 0 ≤ η) (hη₁ : η ≤ 1) {δ : ℝ≥0}
-    (hδ : (δ : ℝ) = η / 4) {N : Set F} (hN : IsCover δ (sphere (0 : F) 1) N)
-    (hq : ∀ z ∈ N, |q z - θ| < η * θ / 4) (x : F) :
-    |q x - θ * ‖x‖| ≤ η * θ * ‖x‖ := by
-  have hδ1 : δ < 1 := by
-    rw [← NNReal.coe_lt_coe, hδ, NNReal.coe_one]
-    linarith
-  have ha : ∀ z ∈ N, q z ≤ θ + η * θ / 4 := fun z hz ↦ by linarith [(abs_lt.1 (hq z hz)).2]
-  have hb : ∀ z ∈ N, θ - η * θ / 4 ≤ q z := fun z hz ↦ by linarith [(abs_lt.1 (hq z hz)).1]
-  have hup := q.apply_le_div_mul_norm_of_isCover_sphere hqC hN hδ1 ha x
-  have hlow := q.mul_norm_le_apply_of_isCover_sphere hqC hN hδ1 ha hb x
-  rw [hδ] at hup hlow
-  obtain ⟨hc₁, hc₂⟩ := net_constants hθ hη₀ hη₁
-  have h₁ := hup.trans (mul_le_mul_of_nonneg_right hc₁ (norm_nonneg x))
-  have h₂ := (mul_le_mul_of_nonneg_right hc₂ (norm_nonneg x)).trans hlow
-  rw [abs_le]
-  constructor <;> linarith
-
 /-- **Almost Euclidean subspaces from random rotations.** Let `p` be a seminorm on a real inner
 product space `Y` of dimension `m` with `p ≤ L ‖·‖`, and let `θ = ∫ p dσ` be its mean over the unit
-sphere. If `0 < η ≤ 1` and `F` is a real inner product space of dimension
+sphere. If `0 ≤ η ≤ 1` and `F` is a real inner product space of dimension
 `k ≤ m θ² η² / (10⁶ L² log (3 / η))`, then some linear isometry `V : F → Y` satisfies
 `|p (V x) - θ ‖x‖| ≤ η θ ‖x‖` for all `x`, that is,
-`(1 - η) θ ‖x‖ ≤ p (V x) ≤ (1 + η) θ ‖x‖`. -/
+`(1 - η) θ ‖x‖ ≤ p (V x) ≤ (1 + η) θ ‖x‖`. For `η = 0` the dimension bound forces `k = 0`. -/
 theorem exists_linearIsometry_abs_sub_integral_mul_norm_le (p : Seminorm ℝ Y) {L : ℝ≥0}
     (hp : ∀ y, p y ≤ L * ‖y‖) {η : ℝ} (hη₀ : 0 ≤ η) (hη₁ : η ≤ 1)
     (hF : (finrank ℝ F : ℝ) ≤ finrank ℝ Y * (∫ u, p (u : Y) ∂uniformSphereMeasure Y) ^ 2 * η ^ 2 /
@@ -268,7 +227,7 @@ theorem exists_linearIsometry_abs_sub_integral_mul_norm_le (p : Seminorm ℝ Y) 
   obtain ⟨V₀⟩ : Nonempty (F →ₗᵢ[ℝ] Y) := by
     obtain ⟨V₁⟩ := (EuclideanSpace.nonempty_linearIsometry_iff_finrank_le
       (ι := Fin (finrank ℝ Y)) (𝕜 := ℝ) (E := F)).2
-      (by simpa using finrank_le_finrank_of_le_div p hp hη₀ hη₁ hF)
+      (by simpa using finrank_le_finrank_of_le_div p hp hη hη₁ hF)
     exact ⟨(stdOrthonormalBasis ℝ Y).repr.symm.toLinearIsometry.comp V₁⟩
   have hθ0 : 0 ≤ θ := integral_nonneg fun u ↦ apply_nonneg p (u : Y)
   -- Choose an `η / 4`-net of the sphere of `F` and a rotation that is good on it.
@@ -278,8 +237,9 @@ theorem exists_linearIsometry_abs_sub_integral_mul_norm_le (p : Seminorm ℝ Y) 
     (by rw [← NNReal.coe_ne_zero, hδ]; positivity)
   rw [hδ, div_div_eq_mul_div, show (2 : ℝ) * 4 = 8 by norm_num] at hcard
   obtain ⟨U, hU⟩ := exists_unitary_forall_abs_sub_lt p hp V₀ hNs (t := η * θ / 4)
-    (by positivity) <| (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_lt <|
-      one_add_pow_mul_two_mul_exp_lt_one hk hη₀ hη₁ hF
+    (div_nonneg (mul_nonneg hη.le hθ0) zero_le_four) <|
+      (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_lt <|
+        one_add_pow_mul_two_mul_exp_lt_one hk hη hη₁ hF
   -- The seminorm `q = p ∘ W` for the isometry `W = U ∘ V₀` is controlled on the net.
   set W : F →ₗᵢ[ℝ] Y := (Unitary.linearIsometryEquiv U).toLinearIsometry.comp V₀
   have hW (x : F) : W x = (U : Y →L[ℝ] Y) (V₀ x) :=
@@ -291,7 +251,7 @@ theorem exists_linearIsometry_abs_sub_integral_mul_norm_le (p : Seminorm ℝ Y) 
     exact hp _
   refine ⟨W, fun x ↦ ?_⟩
   rw [← hq]
-  exact abs_sub_mul_norm_le_of_isCover_sphere q hqC hθ0 hη₀ hη₁ hδ hN
+  exact q.abs_sub_mul_norm_le_of_isCover_sphere hqC (by linarith) hδ hN
     (fun z hz ↦ by simpa [hq, hW] using hU z hz) x
 
 end Seminorm
