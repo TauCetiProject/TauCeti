@@ -47,32 +47,6 @@ variable {α : Type*}
 
 /-! ## First visits -/
 
--- During the traversal of a subtree we separate ancestors before its root from those inside it.
-private def ancestorsBefore (x : ℕ → ℕ) (i k : ℕ) : Finset ℕ :=
-  (range i).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l
-
-private theorem mem_ancestorsBefore {x : ℕ → ℕ} {i j k : ℕ} :
-    j ∈ ancestorsBefore x i k ↔
-      j < i ∧ ∀ l, j ≤ l → l ≤ k → forestWalk x j ≤ forestWalk x l := by
-  simp [ancestorsBefore]
-
--- Shortening the interval preserves ancestors. Extending it does too if the walk
--- stays above its value at the old endpoint.
-private theorem ancestorsBefore_subset_of_le {x : ℕ → ℕ} {i i' k k' : ℕ}
-    (hi : i ≤ i') (hik : i ≤ k)
-    (h : ∀ l, k < l → l ≤ k' → forestWalk x k ≤ forestWalk x l) :
-    ancestorsBefore x i k ⊆ ancestorsBefore x i' k' := by
-  intro j hj
-  obtain ⟨hj, hw⟩ := mem_ancestorsBefore.mp hj
-  refine mem_ancestorsBefore.mpr ⟨hj.trans_le hi, fun l hjl hl ↦ ?_⟩
-  rcases le_or_gt l k with hlk | hkl
-  · exact hw l hjl hlk
-  · exact (hw k (hj.le.trans hik) le_rfl).trans (h l hkl hl)
-
-private theorem forestHeight_eq_card_ancestorsBefore (x : ℕ → ℕ) (k : ℕ) :
-    forestHeight x k = (ancestorsBefore x k k).card := by
-  rw [forestHeight_def, ancestorsBefore]
-
 /-- The time of the first visit to vertex `k` on the padded contour clock. -/
 def firstVisit (x : ℕ → ℕ) (k : ℕ) : ℕ := 2 * k - forestHeight x k
 

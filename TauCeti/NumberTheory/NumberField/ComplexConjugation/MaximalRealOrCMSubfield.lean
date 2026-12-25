@@ -316,7 +316,10 @@ theorem mem_maximalRealOrCMSubfield_iff_exists_conj {x : K} :
     exact apply_eq_of_apply_eq_of_mem_complexConjugations hc₁ (key c₁ hc₁)
 
 /-- Let `K` be generated over `ℚ` by a set `S`. If for every `x ∈ S` some element of `K` is the
-complex conjugate of `x` under every complex embedding, then `K` is totally real or CM. -/
+complex conjugate of `x` under every complex embedding, then `K` is totally real or CM. The case of
+a totally complex number field with `S` the whole field is `New.isCMField_of_forall_exists_conj`
+from grh-lean (https://github.com/lsernau/grh-lean),
+`src/Lib/General/NumberTheory/CMFields.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem isTotallyReal_or_isCMField_of_adjoin_eq_top {S : Set K}
     (hS : IntermediateField.adjoin ℚ S = ⊤)
     (h : ∀ x ∈ S, ∃ y : K, ∀ φ : K →+* ℂ, φ y = conj (φ x)) :

@@ -40,6 +40,9 @@ from `A` into a field over `k` factors through one of them
 
 ## Main results
 
+* `Algebra.FormallyUnramified.eq_inlHom_comp_of_snd_algebraMap_eq_zero`: a ring map from a
+  formally unramified `A`-algebra to a trivial square-zero extension `K ⊕ M` whose `M`-component
+  vanishes on `A` is the constant lift of its projection to `K`.
 * `AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified`: every `R`-algebra map from a formally
   unramified `R`-algebra into a trivial square-zero extension of `R` is constant.
 * `TauCeti.formallyUnramified_of_forall_dualNumber`: a finite-type algebra over an algebraically
@@ -57,7 +60,11 @@ from `A` into a field over `k` factors through one of them
 * Corresponding statements in a formal proof: the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
   `Lib/Cohomology/Hodge/FixedPointFormula` (`New.Variety.ConstIfCoincident`,
-  `New.Variety.exists_isCoincidenceSet`).
+  `New.Variety.exists_isCoincidenceSet`); and, for
+  `Algebra.FormallyUnramified.eq_inlHom_comp_of_snd_algebraMap_eq_zero`,
+  `src/Lib/General/Geometry/SmoothnessCriterion.lean`
+  (`New.Variety.eq_zero_of_fderiv_ofSection_eq_zero`) at the same commit (Apache 2.0, Copyright
+  2026 Anthropic, PBC).
 -/
 
 public section
@@ -121,6 +128,22 @@ theorem of_injective_tangent {k B : Type*} [Field k] [IsAlgClosed k] [CommRing B
     exact DFunLike.congr_fun hD b)
   have hv := DFunLike.congr_fun this ω
   simp [g, hω] at hv
+
+/-- A ring map `θ` from a formally unramified `A`-algebra `B` to a trivial square-zero extension
+`K ⊕ M` whose `M`-component vanishes on the image of `A` is the constant lift of its projection to
+`K`. -/
+theorem eq_inlHom_comp_of_snd_algebraMap_eq_zero {A B K M : Type*} [CommRing A]
+    [CommRing B] [CommRing K] [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
+    [Algebra A B] [FormallyUnramified A B] (θ : B →+* TrivSqZeroExt K M)
+    (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) :
+    θ = (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ) := by
+  let : Algebra A (TrivSqZeroExt K M) := (θ.comp (algebraMap A B)).toAlgebra
+  let θ₀ : B →ₐ[A] TrivSqZeroExt K M :=
+    { toRingHom := (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ)
+      commutes' := fun a ↦ TrivSqZeroExt.ext rfl (hθ a).symm }
+  have θ_eq : θ₀ = { toRingHom := θ, commutes' := fun _ ↦ rfl } :=
+    FormallyUnramified.ext' _ ⟨2, TrivSqZeroExt.kerIdeal_sq K M⟩ _ _ fun y ↦ by simp [θ₀]
+  exact congrArg AlgHom.toRingHom θ_eq.symm
 
 end Algebra.FormallyUnramified
 
