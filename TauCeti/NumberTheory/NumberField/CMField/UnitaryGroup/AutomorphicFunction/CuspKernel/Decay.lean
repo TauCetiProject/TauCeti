@@ -15,24 +15,22 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.CuspCovering
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.RationalRadical
 import TauCeti.Data.Real.Supremum
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 
 /-!
 # Decay of the forms of a cusp kernel
 
-Let `E` be a CM field, `V` a framed hermitian space over `E` of signature `s` with Gram matrix `J`,
-and `e` a cusp kernel on the archimedean adelic unitary group `G_∞(s)`. A form of type `e` is a
+Let `E` be a CM field, `V` a framed hermitian space over `E` of signature `s`, and `e`
+a cusp kernel on the archimedean adelic unitary group `G_∞(s)`. A form of type `e` is a
 bounded automorphic function `F` with `R(e) F = F`. This file shows that such forms decay at the
 cusps, faster than every power of the height, and so make up a finite-dimensional space at each
-level (AdelicUnitaryGroupsAndAlgebraicModularForms §5.4 (d), (e)). As a consequence, `R(e)F` is a
-form of type `e` for every automorphic `F`, bounded or not, along which `e` is integrable (5.4 (f)).
+level. As a consequence, `R(e)F` is a form of type `e` for every automorphic `F`, bounded or not,
+along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
 isotropic columns, with its adelic unipotent radical `N = adelicUnipotentRadical s a`. A function
@@ -51,17 +49,14 @@ proportional to the inverse height.
 * `TauCeti.IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical`: a function
   fixed by an idempotent kernel and left invariant under `Λ` is bounded on the infinite part by its
   oscillation along `N`.
-* `TauCeti.adelicUnitaryGroup.isCompact_levelBox`: the box `levelBox s δ J` is compact for compact
-  `J`.
 * `TauCeti.IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox`: decay in a covered
   cusp, `‖F(1)‖ ≤ (δ / δ₀) ^ j T` for a function bounded by `T`.
-* `TauCeti.FramedHermitianSpace.exists_level_covered_cusp`: below every open subgroup `K` of `G_f`
-  a compact open level `J` and `κ ≥ 1` with a cusp covered up to `levelBox s δ J` at every point
-  where `κ λ < 1`.
 * `TauCeti.FramedHermitianSpace.exists_norm_le_of_covered_cusp`: the decay in a covered cusp of a
   framed space, for functions left invariant under the rational points of its radical.
 * `TauCeti.FramedHermitianSpace.exists_norm_mul_height_pow_le_of_isCuspKernel`: the forms of type
   `e` and level `K` satisfy `‖F g‖ ht_V(g) ^ A ≤ ‖F‖ R`.
+* `TauCeti.FramedHermitianSpace.hasRapidDecay_of_mem_formsOfType`: every form of type `e`, of any
+  level, satisfies `V.HasRapidDecay`.
 * `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`: they make
   up a finite-dimensional space.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_coe_eq_infiniteConv`: `R(e)F` is a
@@ -76,7 +71,7 @@ The statements are adapted from `New.Space.norm_le_of_dist_le` in
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There a cusp is a `CuspFrame` and the
 height is that of its frame; here a cusp is any adelic matrix with isotropic infinite part, and
-the mean along the radical uses main's cutoff measures.
+the mean along the radical uses the cutoff measures `Subgroup.cutoffMeasure`.
 -/
 
 public section
@@ -126,36 +121,12 @@ theorem IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical
     (fun w ↦ by simpa only [Matrix.mul_assoc] using hiso w) hne Ψ
     (fun r hr x ↦ hΨ r (ofInfinite_mem_adelicUnipotentRadical hr) x) y
 
-/-- The mean over a finite measure `ν` on a subgroup `N` of `G(s)` of `R(e)F(v (y, 1))` is the
-convolution by `e` of the mean of `F(v (y, 1) ·)`, for `F` bounded and continuous. -/
-theorem IsIdempotentKernel.integral_infiniteConv_mul_ofInfinite
-    {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ)
-    {N : Subgroup (adelicUnitaryGroup E s)}
-    {F : adelicUnitaryGroup E s → ℂ} (hF : Continuous F) {T : ℝ} (hT : ∀ x, ‖F x‖ ≤ T)
-    (ν : Measure N) [IsFiniteMeasure ν] (y : infiniteAdelicUnitaryGroup E s) :
-    ∫ v : N, infiniteConv μ e F ((v : adelicUnitaryGroup E s) * ofInfinite E s y) ∂ν =
-      ∫ x, e x * ∫ v : N, F ((v : adelicUnitaryGroup E s) * ofInfinite E s y *
-        ofInfinite E s x) ∂ν ∂μ := by
-  have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
-  have hint : Integrable (fun p : N × infiniteAdelicUnitaryGroup E s ↦
-      e p.2 * F ((p.1 : adelicUnitaryGroup E s) * ofInfinite E s y * ofInfinite E s p.2))
-      (ν.prod μ) := by
-    refine ((integrable_const T).mul_prod he.integrable.norm).mono' ?_ (.of_forall fun p ↦ ?_)
-    · exact (he.continuous.comp continuous_snd).mul (hF.comp
-        (((continuous_subtypeVal.comp continuous_fst).mul continuous_const).mul
-        ((continuous_ofInfinite s).comp continuous_snd))) |>.aestronglyMeasurable
-    · rw [norm_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hT _) (norm_nonneg _)
-  simp_rw [infiniteConv_apply, ← integral_const_mul]
-  exact integral_integral_swap hint
-
 /-- **A function fixed by an idempotent kernel is bounded by its oscillation along a unipotent
 radical.** Let the infinite components of an adelic matrix `a` have totally isotropic columns
 for `diag(s)` at every infinite place, not all zero, and let `N = adelicUnipotentRadical s a`. Let
 `Λ` be a discrete subgroup of `N` with `Λ K ⊇ N` for a compact `K`. If `F` is bounded, continuous,
 left `Λ`-invariant and fixed by `R(e)` for an idempotent kernel `e`, and `F(x (y, 1))` stays
-within `D` of `F((y, 1))` for `x ∈ K ∩ N`, then `‖F((y, 1))‖ ≤ D`: the mean of `F(v (y, 1))` over
-`Λ \ N` is zero. -/
+within `D` of `F((y, 1))` for `x ∈ K ∩ N`, then `‖F((y, 1))‖ ≤ D`. -/
 theorem IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical
     {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ)
     {a : Matrix ι m 𝔸[E]}
@@ -178,7 +149,6 @@ theorem IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical
   let N := adelicUnipotentRadical (m := m) s a
   have hN : IsClosed (N : Set (adelicUnitaryGroup E s)) := isClosed_adelicUnipotentRadical
   have : LocallyCompactSpace N := hN.locallyCompactSpace
-  have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
   set C : Set N := Subtype.val ⁻¹' K
   have hC : IsCompact C := hN.isClosedEmbedding_subtypeVal.isCompact_preimage hK
   have hΛC : (Λ : Set N) * C = univ := eq_univ_of_forall fun u ↦ by
@@ -208,7 +178,9 @@ theorem IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical
     calc Ψ y = ∫ v : N, infiniteConv μ e F ((v : adelicUnitaryGroup E s) * ofInfinite E s y) ∂ν :=
           by rw [hfix, hΨ]
       _ = ∫ x, e x * Ψ (y * x) ∂μ := by
-          rw [he.integral_infiniteConv_mul_ofInfinite hF hT]
+          rw [integral_infiniteConv_comp ν he.integrable
+            (m := fun v : N ↦ (v : adelicUnitaryGroup E s) * ofInfinite E s y)
+            (continuous_subtypeVal.mul continuous_const).measurable hF.measurable hT]
           simp only [hΨ, map_mul, mul_assoc]
       _ = 0 := he.integral_mul_eq_zero_of_adelicUnipotentRadical ha_iso ha_ne Ψ (fun r hrN x ↦ by
           rw [hΨ, hΨ]
@@ -239,34 +211,6 @@ variable {E ι m : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [
 
 open infiniteAdelicUnitaryGroup adelicUnitaryGroup
 
-/-- For a compact subgroup `J` of `G_f`, the box `levelBox s δ J` is compact. -/
-theorem adelicUnitaryGroup.isCompact_levelBox (δ : ℝ) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    (hJ : IsCompact (J : Set (finiteAdelicUnitaryGroup E ι))) : IsCompact (levelBox s δ J) := by
-  let e := (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.trans
-    ((infiniteAdelicUnitaryGroup.placeEquiv E s).toHomeomorph.prodCongr (Homeomorph.refl _))
-  have hset : levelBox s δ J = e ⁻¹' ((Set.univ.pi fun _ ↦
-      {u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) |
-        ‖((u : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ ≤ δ}) ×ˢ (J : Set (finiteAdelicUnitaryGroup E ι))) := by
-    ext k
-    simp [e, mem_levelBox, adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart]
-  rw [hset, e.isCompact_preimage]
-  refine (isCompact_univ_pi fun _ ↦ ?_).prod hJ
-  refine (unitaryGroupOf.isCompact_setOf_norm_le (isUnit_diagonal_intCast_units s)
-    (‖(1 : Matrix ι ι ℂ)‖ + δ)).of_isClosed_subset
-    (isClosed_le (((Units.continuous_val.comp continuous_subtypeVal).sub continuous_const).norm)
-      continuous_const) fun u (hu : _ ≤ δ) ↦ ?_
-  calc ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((u : GL ι ℂ) : Matrix ι ι ℂ) - 1 + 1‖ := by
-        rw [sub_add_cancel]
-    _ ≤ ‖(1 : Matrix ι ι ℂ)‖ + δ := (norm_add_le _ _).trans (by linarith)
-
-/-- Moving a point `x` of `G` past `(z, 1)`: `x (z, 1) = (z, 1) (z⁻¹ x_∞ z, 1) (1, x_f)`. -/
-theorem adelicUnitaryGroup.mul_ofInfinite_eq (x : adelicUnitaryGroup E s)
-    (z : infiniteAdelicUnitaryGroup E s) :
-    x * ofInfinite E s z = ofInfinite E s z * ofInfinite E s (z⁻¹ * infinitePart E s x * z) *
-      ofFinite E s (finitePart E s x) := by
-  conv_lhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart x]
-  simp only [map_mul, map_inv, mul_assoc, ← ofInfinite_mul_ofFinite, mul_inv_cancel_left]
-
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)] [MeasurableSpace (adelicUnitaryGroup E s)]
   [BorelSpace (adelicUnitaryGroup E s)] {μ : Measure (infiniteAdelicUnitaryGroup E s)}
@@ -278,7 +222,7 @@ zero, let `Λ` be a discrete subgroup of `N = adelicUnipotentRadical s a` with
 `N ⊆ Λ · levelBox s δ J` for a compact subgroup `J` of `G_f`, and let `F` be bounded by `T`,
 continuous, fixed by `R(e)`, right invariant under `J` and left invariant under `Λ`. Then
 `‖F(1)‖ ≤ (δ / δ₀) ^ j T`. -/
-theorem IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox [Nonempty ι] {B : ℕ}
+theorem IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox {B : ℕ}
     {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsCuspKernel μ B e) (j : ℕ) :
     ∃ δ₀ > 0, ∀ (a : Matrix ι m 𝔸[E]),
       (a.map Prod.fst)ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
@@ -292,6 +236,8 @@ theorem IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox [Nonempty 
       infiniteConv μ e F = F → (∀ k ∈ J, ∀ x, F (x * ofFinite E s k) = F x) →
       (∀ γ ∈ Λ, ∀ x, F ((γ : adelicUnitaryGroup E s) * x) = F x) →
       ‖F 1‖ ≤ (δ / δ₀) ^ j * T := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨1, one_pos, fun a _ ha_ne ↦ (ha_ne (Matrix.ext fun i ↦ isEmptyElim i)).elim⟩
   -- Every bound of `‖F((z, 1))‖ ‖z‖ ^ (-2 j)` can be halved, until it reaches `(δ / δ₀) ^ j T`.
   obtain ⟨δ₀, hδ₀, hosc⟩ := he.exists_norm_mul_ofInfinite_sub_le (2 * j) one_half_pos
   refine ⟨δ₀, hδ₀, fun a ha_iso ha_ne Λ _ δ J hJ hcover F T hF hT hfix hlevel hinv ↦ ?_⟩
@@ -300,8 +246,7 @@ theorem IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox [Nonempty 
   have hT0 : 0 ≤ T := (norm_nonneg _).trans (hT 1)
   have hδ : 0 ≤ δ := by
     obtain ⟨γ, -, hγ⟩ := hcover 1
-    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
-    exact (norm_nonneg _).trans ((mem_levelBox.1 hγ).1 w)
+    exact (norm_nonneg _).trans ((mem_levelBox.1 hγ).1 (Classical.arbitrary _))
   suffices h : ∀ z : infiniteAdelicUnitaryGroup E s,
       ‖F (ofInfinite E s z)‖ / size z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
     simpa [size_one] using h 1
@@ -351,50 +296,22 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
 
-variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
-  [DecidableEq ι]
+section FramedCusp
 
-variable (E ι) in
-/-- **A level with covered cusps.** For an open subgroup `K` of `G_f` there are a compact open
-subgroup `J ≤ K` and `κ ≥ 1` such that every space `V` with `κ λ(V) < 1` has a cusp `X`,
-`0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and the data of `exists_covered_cusp_of_mul_firstMinimum_lt_one`,
-whose adelic unipotent radical is covered by its rational points up to `levelBox s δ J`. -/
-theorem exists_level_covered_cusp (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
-    ∃ J : Subgroup (finiteAdelicUnitaryGroup E ι), IsOpen (J : Set (finiteAdelicUnitaryGroup E ι)) ∧
-      IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) ∧ J ≤ K.toSubgroup ∧
-      ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
-        ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
-          ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
-            Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
-            (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
-            (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
-            r * R ≤ δ ∧
-            ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-              ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-                γ * u ∈ adelicUnitaryGroup.levelBox s δ J := by
-  obtain ⟨M, hM, hMK⟩ :=
-    (hasBasis_nhds_one_principalUnitaryLevel_natCast (E := E) (ι := ι)).mem_iff.1 K.mem_nhds_one
-  have hJo := isOpen_principalUnitaryLevel (E := E) (ι := ι) (N := Ideal.span {(M : 𝓞 E)})
-    (by simpa using hM)
-  exact ⟨_, hJo, (isCompact_integralAdelicUnitaryGroup E ι).of_isClosed_subset
-      (Subgroup.isClosed_of_isOpen _ hJo)
-      (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι _), fun _ hk ↦ hMK hk,
-    exists_covered_cusp_of_mul_firstMinimum_lt_one E ι hM⟩
-
-variable {s : ι → ℤˣ}
-
-variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+  {s : ι → ℤˣ} [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)] {μ : Measure (infiniteAdelicUnitaryGroup E s)}
   [μ.IsHaarMeasure]
 
 /-- **Decay in a covered cusp of a framed space.** For a cusp kernel `e` and `j : ℕ` there is
-`δ₀ > 0` with the following property. Let `X ≠ 0` with `X* J X = 0` be a cusp of `V` whose adelic
-unipotent radical is covered by its rational points up to `levelBox s δ J` for a compact `J`, and
-let `F` be bounded by `T`, continuous, fixed by `R(e)`, right invariant under `J` and left
-invariant under the rational points of that radical. Then `‖F(1)‖ ≤ (δ / δ₀) ^ j T`. -/
-theorem exists_norm_le_of_covered_cusp [Nonempty ι] {B : ℕ}
-    {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsCuspKernel μ B e) (j : ℕ) :
-    ∃ δ₀ > 0, ∀ (V : FramedHermitianSpace E s) (X : Matrix ι ι E), X ≠ 0 →
+`δ₀ > 0` with the following property. Let `X ≠ 0` with `Xᴴ * V.gram * X = 0` be a cusp of `V`
+whose adelic unipotent radical is covered by its rational points up to `levelBox s δ J` for a
+compact `J`, and let `F` be bounded by `T`, continuous, fixed by `R(e)`, right invariant under `J`
+and left invariant under the rational points of that radical. Then `‖F(1)‖ ≤ (δ / δ₀) ^ j T`. -/
+theorem exists_norm_le_of_covered_cusp {B : ℕ}
+    {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsCuspKernel μ B e) {p : Type*} [Finite p]
+    (j : ℕ) :
+    ∃ δ₀ > 0, ∀ (V : FramedHermitianSpace E s) (X : Matrix ι p E), X ≠ 0 →
       Xᴴ * V.gram * X = 0 → ∀ (δ : ℝ) (J : Subgroup (finiteAdelicUnitaryGroup E ι)),
       IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) →
       (∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
@@ -409,15 +326,11 @@ theorem exists_norm_le_of_covered_cusp [Nonempty ι] {B : ℕ}
       ‖F 1‖ ≤ (δ / δ₀) ^ j * T := by
   let : MeasurableSpace (adelicUnitaryGroup E s) := borel _
   have : BorelSpace (adelicUnitaryGroup E s) := ⟨rfl⟩
-  obtain ⟨δ₀, hδ₀, hcov⟩ := he.exists_norm_le_of_forall_exists_mul_mem_levelBox (m := ι) j
+  obtain ⟨δ₀, hδ₀, hcov⟩ := he.exists_norm_le_of_forall_exists_mul_mem_levelBox (m := p) j
   refine ⟨δ₀, hδ₀, fun V X hX hXX δ J hJc hcover F T hF hT hfix hJ hinv ↦ ?_⟩
   set a := V.adelicFrameInvMul X
   let Λ : Subgroup (adelicUnipotentRadical s a) := V.rationalPoints.subgroupOf _
-  have : DiscreteTopology Λ :=
-    DiscreteTopology.of_continuous_injective
-      (f := fun x : Λ ↦ (⟨x.val.val, Subgroup.mem_subgroupOf.1 x.property⟩ : V.rationalPoints))
-      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
-      fun x y h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
+  have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf V.rationalPoints _
   refine hcov a (by rw [map_fst_adelicFrameInvMul, V.pairing_rationalFrameCoords_fst, hXX,
       Matrix.map_zero _ (map_zero _)]) (V.map_fst_adelicFrameInvMul_ne_zero hX) Λ δ J hJc
     (fun u ↦ ?_) F T hF hT hfix hJ fun γ hγ x ↦ ?_
@@ -427,6 +340,15 @@ theorem exists_norm_le_of_covered_cusp [Nonempty ι] {B : ℕ}
       (γ : adelicUnitaryGroup E s) ∈ V.rationalEmbedding.range)
     rw [← hν]
     exact hinv ν (hν ▸ γ.property) x
+
+end FramedCusp
+
+variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ}
+
+variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s)] {μ : Measure (infiniteAdelicUnitaryGroup E s)}
+  [μ.IsHaarMeasure]
 
 /-- **Decay of the forms of a cusp kernel.** For a cusp kernel `e`, an open subgroup `K` of `G_f`
 and `A : ℕ` there is `R` such that every form `F` of type `e` and level `K` satisfies
@@ -448,12 +370,7 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
       exact hg
     exact mul_le_mul (F.val.norm_coe_le_norm g) (pow_le_pow_left₀ (V.height_pos g).le hh A)
       (pow_nonneg (V.height_pos g).le A) (norm_nonneg _)
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · refine ⟨κ ^ A, fun F _ g ↦ hbounded F g (not_lt.1 fun h ↦ ?_)⟩
-    have := (MulOpposite.op g • V).two_le_card_of_firstMinimum_lt_one
-      ((le_mul_of_one_le_left (MulOpposite.op g • V).firstMinimum_pos.le hκ).trans_lt h)
-    simp at this
-  obtain ⟨δ₀, hδ₀, hcov⟩ := exists_norm_le_of_covered_cusp he (A * Fintype.card ι)
+  obtain ⟨δ₀, hδ₀, hcov⟩ := exists_norm_le_of_covered_cusp he (p := ι) (A * Fintype.card ι)
   refine ⟨κ ^ A + κ ^ A / δ₀ ^ (A * Fintype.card ι), fun F hF g ↦ ?_⟩
   obtain ⟨hFe, hFK⟩ := (mem_formsOfTypeOfLevel_iff K F).1 hF
   rcases le_or_gt 1 (κ * (MulOpposite.op g • V).firstMinimum) with hg | hg
@@ -468,8 +385,7 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
       (mem_formsOfType_iff F).1 hFe he.integrable])
     (fun k hk x ↦ by rw [← mul_assoc]; exact hFK k (hJK hk) _)
     fun ν _ x ↦ by
-      have h := F.rationalPoint_mul (γ := V.rationalEmbedding ν)
-        (by rw [rationalPoints_def]; exact ⟨ν, rfl⟩) (g * x)
+      have h := F.rationalPoint_mul (V.rationalEmbedding_mem_rationalPoints ν) (g * x)
       rw [show W.rationalEmbedding ν = g⁻¹ * V.rationalEmbedding ν * g from
         V.rationalEmbedding_op_smul g ν]
       simpa only [mul_assoc, mul_inv_cancel_left] using h
@@ -486,9 +402,8 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
         gcongr
         exact le_add_of_nonneg_left (by positivity)
 
-/-- **Rapid decay of the forms of a cusp kernel.** A form of type a cusp kernel `e` decays
-rapidly: it has some open level `K`, at which the bounds above hold for every power of the
-height. -/
+/-- **Rapid decay of the forms of a cusp kernel.** For a cusp kernel `e`, every form of type `e`,
+of any level, satisfies `V.HasRapidDecay`. -/
 theorem hasRapidDecay_of_mem_formsOfType {V : FramedHermitianSpace E s} {B : ℕ}
     {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsCuspKernel μ B e)
     {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) : V.HasRapidDecay F := by
@@ -510,12 +425,10 @@ theorem finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel (V : FramedHermitia
 variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
 
 open adelicUnitaryGroup in
-/-- **Convolution with a cusp kernel gives a form** (AdelicUnitaryGroupsAndAlgebraicModularForms
-§5.4 (f)). Let `F` be a measurable function on `G(s)`, invariant under the rational points and
-right invariant under an open subgroup `K` of `G_f`, such that `z ↦ e(z) F(g (z, 1))` is integrable
-for every `g`. For a cusp kernel `e`, `R(e)F` is a form of type `e` and level `K`. The function `F`
-need not be bounded: `R(e)F` is the pointwise limit of `R(e)` of the truncations of `F`, which are
-forms of level `K`, and these make up a finite-dimensional, hence closed, space of functions. -/
+/-- **Convolution with a cusp kernel gives a form.** Let `F` be a measurable function on `G(s)`,
+invariant under the rational points and right invariant under an open subgroup `K` of `G_f`, such
+that `z ↦ e(z) F(g (z, 1))` is integrable for every `g`. For a cusp kernel `e`, `R(e)F` is a form
+of type `e` and level `K`. The function `F` need not be bounded. -/
 theorem exists_mem_formsOfTypeOfLevel_coe_eq_infiniteConv (V : FramedHermitianSpace E s)
     {B : ℕ} {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsCuspKernel μ B e)
     {F : adelicUnitaryGroup E s → ℂ} (hF : Measurable F)
