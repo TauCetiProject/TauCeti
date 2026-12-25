@@ -13,6 +13,10 @@ public import TauCeti.Computability.SingleOracle.FiniteUse
 The program `comp oracle oracle` computes `O (O n)`. At every oracle its value on input `0` is
 determined by a finite prefix of the oracle, but by no single prefix length for every oracle: the
 use, `O 0 + 1`, depends on the oracle.
+
+Some program returns `O (2 * O 1 + 1)` at every oracle `O`, and on input `0` its run has use exactly
+`2 * O 1 + 2`. Its value there is determined by the prefix of `O` of length `2 * O 1 + 2` and by no
+shorter prefix.
 -/
 
 public section
@@ -44,5 +48,63 @@ example : ¬ ∃ m, ∀ (O : ℕ → ℕ), ∀ O' ∈ PiNat.cylinder O m,
   rcases Nat.eq_zero_or_pos m with rfl | hpos
   · simp [O] at this
   · simp [O, hpos, hpos.ne'] at this
+
+/-- Some program returns `O (2 * O 1 + 1)` at every oracle `O` and input, by a run with use exactly
+`2 * O 1 + 2`. -/
+theorem exists_forall_eval_eq_apply_two_mul_add_one :
+    ∃ e : Code, ∀ (O : ℕ → ℕ) n, Code.eval (O : ℕ →. ℕ) e n = Part.some (O (2 * O 1 + 1)) ∧
+      ∃ k, Code.evaln (fun z => some (O z)) k e n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ := by
+  obtain ⟨c₁, h₁⟩ := Code.exists_code_of_computable (g := fun _ => 1) (Computable.const 1)
+  obtain ⟨c, hc⟩ := Code.exists_forall_evaln_eq_some_of_computable Primrec.nat_double_succ.to_comp
+  refine ⟨.comp .oracle (.comp c (.comp .oracle c₁)), fun O n => ?_⟩
+  suffices h : ∃ k, Code.evaln (fun z => some (O z)) k
+      (.comp .oracle (.comp c (.comp .oracle c₁))) n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ from
+    ⟨Part.eq_some_iff.2 (h.elim fun _ hk => Code.evaln_sound hk (by simp)), h⟩
+  obtain ⟨k₁, hk₁⟩ := Code.exists_forall_evaln_comp_oracle_eq_map_of_mem_eval_none
+    (h₁ _ n ▸ Part.mem_some 1)
+  obtain ⟨k₂, hk₂⟩ := hc (O 1)
+  -- fuel for the query at `1`, the address `2 * O 1 + 1` and the query there
+  let K := k₁ + k₂ + 2 * O 1 + 1
+  have hread : Code.evaln (fun z => some (O z)) (K + 1) (.comp .oracle c₁) n =
+      some ⟨O 1, 2⟩ := hk₁ _ _ (by omega)
+  have hn := Code.evaln_bound hread
+  have haddr : Code.evaln (fun z => some (O z)) (K + 1) (.comp c (.comp .oracle c₁)) n =
+      some ⟨2 * O 1 + 1, 2⟩ :=
+    Code.evaln_succ_comp_eq_some.2
+      ⟨by omega, _, _, hread, Code.evaln_mono (by omega) (hk₂ _), by simp⟩
+  refine ⟨K + 1, ?_⟩
+  rw [Code.evaln_comp_oracle, haddr]
+  simp [K]
+
+-- At each oracle `O`, the use on input `0` is `2 * O 1 + 2`, and this is also the length of the
+-- shortest prefix that determines the value. These lengths are unbounded, so no single length
+-- serves every oracle.
+example : ∃ e : Code,
+    (∀ O : ℕ → ℕ, ∃ k, Code.evaln (fun z => some (O z)) k e 0 =
+      some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩) ∧
+    (∀ O : ℕ → ℕ, IsLeast {m | ∀ O' ∈ PiNat.cylinder O m,
+      Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0} (2 * O 1 + 2)) ∧
+    ¬ ∃ m, ∀ (O : ℕ → ℕ), ∀ O' ∈ PiNat.cylinder O m,
+      Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0 := by
+  obtain ⟨e, h⟩ := exists_forall_eval_eq_apply_two_mul_add_one
+  have he (O : ℕ → ℕ) := (h O 0).1
+  have hleast (O : ℕ → ℕ) : IsLeast {m | ∀ O' ∈ PiNat.cylinder O m,
+      Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0} (2 * O 1 + 2) := by
+    refine ⟨fun O' hO' => ?_, fun m hm => not_lt.1 fun hlt => ?_⟩
+    · have h := PiNat.mem_cylinder_iff.1 hO'
+      rw [he, he, h 1 (by omega), h (2 * O 1 + 1) (by omega)]
+    · -- changing the entry at `2 * O 1 + 1` keeps the first `m` entries and changes the value
+      by_cases h1 : O 1 = 0
+      · have := hm (fun i => if i = 0 then O 0 else 1)
+          (PiNat.mem_cylinder_iff.2 fun i hi => by simp [show i = 0 by omega])
+        simp [he, h1] at this
+      · have := hm (Function.update O (2 * O 1 + 1) (O (2 * O 1 + 1) + 1))
+          (PiNat.mem_cylinder_iff.2 fun i hi => Function.update_of_ne (by omega) _ _)
+        rw [he, he, Function.update_of_ne (by omega : 1 ≠ 2 * O 1 + 1), Function.update_self,
+          Part.some_inj] at this
+        omega
+  refine ⟨e, fun O => (h O 0).2, hleast, fun ⟨m, hm⟩ => ?_⟩
+  have := (hleast fun _ => m).2 (hm fun _ => m)
+  omega
 
 end TauCeti.Examples.FiniteUse
