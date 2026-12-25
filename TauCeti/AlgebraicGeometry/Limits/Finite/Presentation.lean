@@ -48,6 +48,8 @@ property hold for the same lift.
   member.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
+* `CategoryTheory.Limits.IsLimit.exists_isIso_overPullback`: the same for the base change functors
+  of over categories.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
   presented quasi-compact quasi-separated stage models.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
@@ -483,7 +485,12 @@ theorem exists_pullback_snd_of_isPullback (P : MorphismProperty Scheme.{u})
   exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hl'
 
 include hc in
-private theorem exists_isIso_overPullback
+/-- A locally finitely presented morphism `g : X ⟶ Y` of schemes over a member `Dᵢ`, from a
+quasi-compact scheme to a quasi-compact quasi-separated one, whose base change to the cone point is
+an isomorphism has an isomorphism as base change to some member. This is
+`CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap` for the base change functors of over
+categories. -/
+theorem exists_isIso_overPullback
     {i : I} {X Y : Over (D.obj i)}
     [CompactSpace X.left] [CompactSpace Y.left] [QuasiSeparatedSpace Y.left]
     (g : X ⟶ Y) [LocallyOfFinitePresentation g.left]
