@@ -24,6 +24,8 @@ a homomorphism of semirings: it preserves unions and concatenations of languages
 
 ## Main statements
 
+* `Language.comap_id`, `Language.comap_comap`: functoriality of `Language.comap`.
+* `Language.map_le_iff_le_comap`: `Language.map f` is left adjoint to `Language.comap f`.
 * `Language.comap_kstar`: taking preimages commutes with the Kleene star.
 -/
 
@@ -31,7 +33,7 @@ public section
 
 namespace Language
 
-variable {α β : Type*}
+variable {α β γ : Type*}
 
 /-- Every word belongs to the largest language. -/
 @[simp] theorem mem_top (x : List α) : x ∈ (⊤ : Language α) := Set.mem_univ x
@@ -73,5 +75,16 @@ def comap (f : α → β) : Language β →+* Language α where
 @[simp] theorem comap_kstar (f : α → β) (C : Language β) : comap f C∗ = (comap f C)∗ := by
   ext w
   simp only [kstar_eq_iSup_pow, ← map_pow, mem_comap, mem_iSup]
+
+@[simp] theorem comap_id (l : Language α) : comap id l = l := by
+  ext w; simp
+
+@[simp] theorem comap_comap (f : α → β) (g : β → γ) (l : Language γ) :
+    comap f (comap g l) = comap (g ∘ f) l := by
+  ext w; simp
+
+theorem map_le_iff_le_comap {f : α → β} {l : Language α} {m : Language β} :
+    map f l ≤ m ↔ l ≤ comap f m :=
+  Set.image_subset_iff
 
 end Language
