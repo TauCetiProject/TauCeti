@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Base change of endomorphisms of a scalar extension
@@ -42,6 +43,10 @@ morphism of value algebras; the two are compatible in
 * `Module.End.eq_mapValue`: the transport square characterizes the transport.
 * `Module.End.mapValue_algebraMap`: transport preserves scalar endomorphisms.
 * `Module.End.mapValue_aeval`: polynomial evaluation commutes with transport.
+* `Module.End.mapsTo_mapValue_baseChange`: if an endomorphism maps the scalar extension of `P` into
+  that of `Q`, so does its transport.
+* `Module.End.mapValue_apply_sub_mem_baseChange`: if an endomorphism is the identity on the scalar
+  extension of `P` modulo that of `Q`, so is its transport.
 * `Module.End.mapValueRingHom`: the transport as a ring homomorphism.
 * `Module.End.mapValueGL`: the transport on general linear groups.
 * `Module.End.baseChange_comp_mapValue`: transport preserves naturality in the module.
@@ -164,6 +169,20 @@ theorem mapValue_add (f : A →ₐ[R] B) (φ ψ : Module.End A (A ⊗[R] M)) :
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.add_apply, mapValue_rTensor_apply, map_add]
 
+/-- If `φ` maps the scalar extension of `P` into that of `Q`, then so does its base change along a
+morphism of value algebras. -/
+theorem mapsTo_mapValue_baseChange (f : A →ₐ[R] B) {φ : Module.End A (A ⊗[R] M)}
+    {P Q : Submodule R M} (h : Set.MapsTo φ (P.baseChange A) (Q.baseChange A)) :
+    Set.MapsTo (mapValue f φ) (P.baseChange B) (Q.baseChange B) := by
+  rw [Set.mapsTo_iff_subset_preimage, ← Submodule.comap_coe, SetLike.coe_subset_coe,
+    Submodule.baseChange_le_iff_le_comap]
+  intro m hm
+  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    Submodule.mem_comap, mapValue_tmul, one_smul]
+  have key := Q.map_mem_baseChange f.toLinearMap LinearMap.id
+    (h (Submodule.tmul_mem_baseChange_of_mem (1 : A) hm))
+  rwa [Submodule.map_id] at key
+
 /-- Base change of endomorphisms of a scalar extension, as a ring homomorphism. -/
 noncomputable def mapValueRingHom (f : A →ₐ[R] B) :
     Module.End A (A ⊗[R] M) →+* Module.End B (B ⊗[R] M) where
@@ -178,6 +197,19 @@ noncomputable def mapValueRingHom (f : A →ₐ[R] B) :
 theorem mapValueRingHom_apply (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) :
     mapValueRingHom f φ = mapValue f φ := by
   simp [mapValueRingHom]
+
+/-- If `φ x - x` lies in the scalar extension of `Q` for every `x` in that of `P`, then the base
+change of `φ` along a morphism of value algebras has the same property. -/
+theorem mapValue_apply_sub_mem_baseChange {A B : Type*} [Ring A] [Algebra R A] [CommRing B]
+    [Algebra R B] (f : A →ₐ[R] B) {φ : Module.End A (A ⊗[R] M)} {P Q : Submodule R M}
+    (h : ∀ x ∈ P.baseChange A, φ x - x ∈ Q.baseChange A) :
+    ∀ x ∈ P.baseChange B, mapValue f φ x - x ∈ Q.baseChange B := by
+  have e : mapValue f φ = mapValue f (φ - 1) + 1 := by
+    simpa only [map_one, mapValueRingHom_apply] using
+      eq_add_of_sub_eq (map_sub (mapValueRingHom f) φ 1).symm
+  intro x hx
+  rw [e, LinearMap.add_apply, one_apply_eq_self, add_sub_cancel_right]
+  exact mapsTo_mapValue_baseChange f (φ := φ - 1) (P := P) (Q := Q) (fun y hy ↦ h y hy) hx
 
 /-- Base change of automorphisms of a scalar extension, as a group homomorphism. -/
 noncomputable def mapValueGL (f : A →ₐ[R] B) :
