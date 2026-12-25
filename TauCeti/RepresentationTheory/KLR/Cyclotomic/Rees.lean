@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Laurent.TensorProduct
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.DegreeFiltration
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Rescale
-public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Rees
+public import TauCeti.RepresentationTheory.KLR.Parameters.Rees
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Polynomial.Ideal
 import TauCeti.Algebra.GradedFunLike
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
+import TauCeti.Algebra.Module.Projective.Regular
+import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Grading
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 
 /-!
@@ -59,6 +62,7 @@ def reesLaurentEquiv (hP : P.IsFiltered) :
 
 /-- On a coloured generator, the Laurent comparison gives the Laurent monomial in its
 assigned degree, tensored with the generator in the original cyclotomic quotient. -/
+@[simp]
 theorem reesLaurentEquiv_tmul_coloredGenerator (hP : P.IsFiltered) (f : k[T;T⁻¹])
     (s : Generator I n × (Fin n → I)) :
     reesLaurentEquiv (Λ := Λ) hP (f ⊗ₜ[k[X]] mkAlgHom (coloredGenerator P.rees s)) =
@@ -70,11 +74,40 @@ theorem reesLaurentEquiv_tmul_coloredGenerator (hP : P.IsFiltered) (f : k[T;T⁻
   simp only [map_mkAlgHom, map_coloredGenerator, rescaleAlgEquiv_mkAlgHom,
     rescaleAlgHom_degreeScale_coloredGenerator, _root_.map_smul, mul_smul]
 
+/-- The inverse Laurent comparison rescales a coloured generator by the negative of its
+assigned degree. -/
+@[simp]
+theorem reesLaurentEquiv_symm_tmul_coloredGenerator (hP : P.IsFiltered) (f : k[T;T⁻¹])
+    (s : Generator I n × (Fin n → I)) :
+    (reesLaurentEquiv (Λ := Λ) hP).symm (f ⊗ₜ[k] mkAlgHom (coloredGenerator P s)) =
+      (f * T (-generatorDegree A n s)) ⊗ₜ[k[X]] mkAlgHom (coloredGenerator P.rees s) := by
+  rw [AlgEquiv.symm_apply_eq, reesLaurentEquiv_tmul_coloredGenerator, mul_assoc, ← T_add,
+    neg_add_cancel, T_zero, mul_one]
+
 /-- The deformation map into Laurent polynomials over the original cyclotomic quotient. -/
 def reesLaurentHom (hP : P.IsFiltered) :
     CyclotomicQuiverHeckeAlgebra P.rees n Λ →+* (CyclotomicQuiverHeckeAlgebra P n Λ)[T;T⁻¹] :=
-  (laurentTensorAlgEquiv k _).toRingHom.comp <|
+  (AddMonoidAlgebra.tensorAlgEquiv k _ ℤ).toRingHom.comp <|
     (reesLaurentEquiv hP).toRingHom.comp Algebra.TensorProduct.includeRight.toRingHom
+
+/-- The deformation map is the localized comparison on the right factor, expressed
+as a Laurent polynomial. -/
+theorem reesLaurentHom_apply (hP : P.IsFiltered)
+    (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
+    reesLaurentHom hP x =
+      AddMonoidAlgebra.tensorAlgEquiv k _ ℤ
+        (reesLaurentEquiv hP (Algebra.TensorProduct.includeRight x)) := (rfl)
+
+/-- The localized comparison on a polynomial scalar is the scalar's Laurent image in
+the left tensor factor. -/
+private theorem reesLaurentEquiv_includeRight_algebraMap (hP : P.IsFiltered) (p : k[X]) :
+    reesLaurentEquiv (n := n) (Λ := Λ) hP
+        (Algebra.TensorProduct.includeRight (algebraMap k[X] _ p)) =
+      Polynomial.toLaurent p ⊗ₜ[k] 1 := by
+  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply k[X] k[T;T⁻¹]
+      (k[T;T⁻¹] ⊗[k[X]] CyclotomicQuiverHeckeAlgebra P.rees n Λ),
+    AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    algebraMap_eq_toLaurent]
 
 /-- The deformation map takes a coloured generator to the monomial of its assigned degree. -/
 @[simp]
@@ -82,8 +115,9 @@ theorem reesLaurentHom_mkAlgHom_coloredGenerator (hP : P.IsFiltered)
     (s : Generator I n × (Fin n → I)) :
     reesLaurentHom (Λ := Λ) hP (mkAlgHom (coloredGenerator P.rees s)) =
       AddMonoidAlgebra.single (generatorDegree A n s) (mkAlgHom (coloredGenerator P s)) := by
-  simp [reesLaurentHom, Algebra.TensorProduct.includeRight_apply,
-    reesLaurentEquiv_tmul_coloredGenerator]
+  simp only [reesLaurentHom_apply, Algebra.TensorProduct.includeRight_apply,
+    reesLaurentEquiv_tmul_coloredGenerator, one_mul, T, AddMonoidAlgebra.tensorAlgEquiv_tmul,
+    AddMonoidAlgebra.mapAlgHom_single, map_one, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
 
 /-- Coefficients in the deformation map to their Laurent images as scalar polynomials. -/
 @[simp]
@@ -93,26 +127,16 @@ theorem reesLaurentHom_algebraMap (hP : P.IsFiltered) (p : k[X]) :
   induction p using Polynomial.induction_on' with
   | add f g hf hg => simp_all only [map_add, Polynomial.map_add]
   | monomial d a =>
-    rw [Polynomial.map_monomial, Polynomial.toLaurent_C_mul_T]
-    -- Expose the two coefficient maps to apply the scalar-extension identities.
-    change laurentTensorAlgEquiv k _ (reesLaurentEquiv hP
-      (Algebra.TensorProduct.includeRight (algebraMap k[X] _ (Polynomial.monomial d a)))) = _
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply k[X] k[T;T⁻¹]
-        (k[T;T⁻¹] ⊗[k[X]] CyclotomicQuiverHeckeAlgebra P.rees n Λ),
-      AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      algebraMap_eq_toLaurent, Polynomial.toLaurent_C_mul_T, C_eq_algebraMap,
-      ← Algebra.smul_def, TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one,
-      laurentTensorAlgEquiv_T_tmul, single_eq_C_mul_T]
+    rw [reesLaurentHom_apply, reesLaurentEquiv_includeRight_algebraMap,
+      AddMonoidAlgebra.tensorAlgEquiv_tmul, one_smul, Polynomial.map_monomial,
+      Polynomial.toLaurent_C_mul_T, Polynomial.toLaurent_C_mul_T]
+    simp only [← single_eq_C_mul_T, AddMonoidAlgebra.mapAlgHom_single, Algebra.ofId_apply]
 
 private theorem reesLaurentHom_algebraMap_monomial (hP : P.IsFiltered) (d : ℕ) (a : k) :
     reesLaurentHom (n := n) (Λ := Λ) hP (algebraMap k[X] _ (Polynomial.monomial d a)) =
       AddMonoidAlgebra.single (d : ℤ) (algebraMap k _ a) := by
   rw [reesLaurentHom_algebraMap, Polynomial.map_monomial, Polynomial.toLaurent_C_mul_T,
     single_eq_C_mul_T]
-
-private theorem coloredGenerator_mem_filtration (s : Generator I n × (Fin n → I)) :
-    coloredGenerator P s ∈ QuiverHeckeAlgebra.degreeFiltration P n (generatorDegree A n s) :=
-  gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s)
 
 open TauCeti.laurentCoeffSubalgebra
 
@@ -138,7 +162,7 @@ theorem reesLaurentHom_mem (hP : P.IsFiltered) (x : CyclotomicQuiverHeckeAlgebra
   | mem _ hz =>
     obtain ⟨s, rfl⟩ := hz
     rw [reesLaurentHom_mkAlgHom_coloredGenerator, single_mem_laurentCoeffSubalgebra_iff]
-    exact mkAlgHom_mem_degreeFiltration P n Λ (coloredGenerator_mem_filtration s)
+    exact mkAlgHom_mem_degreeFiltration P n Λ (coloredGenerator_mem_degreeFiltration P n s)
   | algebraMap p =>
     rw [AlgHom.commutes]
     exact reesLaurentHom_algebraMap_mem hP p
@@ -171,7 +195,7 @@ theorem toReesAlgebra_mkAlgHom_coloredGenerator (hP : P.IsFiltered)
       single (degreeFiltration P n Λ) (generatorDegree A n s)
         ⟨mkAlgHom (coloredGenerator P s),
           mkAlgHom_mem_degreeFiltration P n Λ
-            (gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s))⟩ := by
+            (coloredGenerator_mem_degreeFiltration P n s)⟩ := by
   apply Subtype.ext
   rw [coe_toReesAlgebra_apply, reesLaurentHom_mkAlgHom_coloredGenerator, coe_single]
 
@@ -208,16 +232,6 @@ private theorem reesImageFiltration_gradedMonoid (hP : P.IsFiltered) :
     rw [mem_reesImageFiltration, ← AddMonoidAlgebra.single_mul_single]
     exact mul_mem ((mem_reesImageFiltration hP).mp ha) ((mem_reesImageFiltration hP).mp hb)
 
-private theorem reesImageFiltration_mono (hP : P.IsFiltered) :
-    Monotone (reesImageFiltration (n := n) (Λ := Λ) hP) := by
-  intro d f hdf b hb
-  have hexp : ((f - d).toNat : ℤ) + d = f := by omega
-  have hparam : AddMonoidAlgebra.single ((f - d).toNat : ℤ) (1 :
-      CyclotomicQuiverHeckeAlgebra P n Λ) ∈ (reesLaurentHom hP).range :=
-    ⟨_, by rw [reesLaurentHom_algebraMap_monomial hP, map_one]⟩
-  rw [mem_reesImageFiltration, ← hexp, ← one_mul b, ← AddMonoidAlgebra.single_mul_single]
-  exact mul_mem hparam ((mem_reesImageFiltration hP).mp hb)
-
 private theorem mkAlgHom_coloredGenerator_mem_reesImageFiltration (hP : P.IsFiltered)
     (s : Generator I n × (Fin n → I)) :
     mkAlgHom (coloredGenerator P s) ∈ reesImageFiltration (Λ := Λ) hP
@@ -227,8 +241,12 @@ private theorem mkAlgHom_coloredGenerator_mem_reesImageFiltration (hP : P.IsFilt
 private theorem degreeFiltration_le_reesImageFiltration (hP : P.IsFiltered) (d : ℤ) :
     degreeFiltration P n Λ d ≤ reesImageFiltration hP d := by
   let := reesImageFiltration_gradedMonoid (n := n) (Λ := Λ) hP
+  have h1 : (1 : CyclotomicQuiverHeckeAlgebra P n Λ) ∈ reesImageFiltration hP 1 := by
+    rw [mem_reesImageFiltration]
+    exact ⟨_, by rw [reesLaurentHom_algebraMap_monomial hP 1 1, map_one, Nat.cast_one]⟩
   rw [degreeFiltration_def]
-  refine (QuiverHeckeAlgebra.map_degreeFiltration_le_iff _ (reesImageFiltration_mono hP)
+  refine (QuiverHeckeAlgebra.map_degreeFiltration_le_iff _
+    (SetLike.GradedMonoid.monotone_of_one_mem_one _ h1)
     mkAlgHom).mpr ⟨?_, ?_, ?_⟩ d
   · intro i
     simpa [coloredGenerator_idempotent, generatorDegree_idempotent] using
@@ -255,8 +273,7 @@ theorem toReesAlgebra_surjective (hP : P.IsFiltered) :
   obtain ⟨y, hy⟩ := hsum
   exact ⟨y, Subtype.ext hy⟩
 
-/-- The deformation parameter acts injectively before localization. Inductively, its
-regularity on the smaller algebra passes to the projective initial-block module. -/
+/-- The deformation parameter acts injectively before localization. -/
 private theorem isSMulRegular_X_rees :
     IsSMulRegular (CyclotomicQuiverHeckeAlgebra P.rees n Λ) (Polynomial.X : k[X]) := by
   induction n with
@@ -280,19 +297,16 @@ private theorem isSMulRegular_X_rees :
     simpa only [initialBlockModule_smul, MulOpposite.unop_op, AlgHom.commutes,
       ← (Algebra.commutes _ x), ← (Algebra.commutes _ y), ← Algebra.smul_def] using h
 
-/-- Localizing the polynomial deformation loses no elements, since powers of the
-deformation parameter act injectively on the cyclotomic quotient. -/
+/-- For filtered parameters, the deformation map from the cyclotomic algebra for the Rees
+parameters into Laurent polynomials over the original cyclotomic quotient is injective. -/
 theorem reesLaurentHom_injective (hP : P.IsFiltered) :
     Function.Injective (reesLaurentHom (n := n) (Λ := Λ) hP) := by
   have hloc : Function.Injective
-      (TensorProduct.mk k[X] k[T;T⁻¹] (CyclotomicQuiverHeckeAlgebra P.rees n Λ) 1) := by
-    apply LinearMap.ker_eq_bot.mp
-    rw [LinearMap.ker_eq_bot']
-    intro x hx
-    obtain ⟨⟨_, m, rfl⟩, hm⟩ := (IsLocalizedModule.eq_zero_iff
-      (Submonoid.powers (Polynomial.X : k[X])) (TensorProduct.mk k[X] k[T;T⁻¹] _ 1)).mp hx
-    exact (isSMulRegular_X_rees (P := P) (n := n) (Λ := Λ)).pow m |>.right_eq_zero_of_smul hm
-  exact (laurentTensorAlgEquiv k _).injective.comp ((reesLaurentEquiv hP).injective.comp hloc)
+      (TensorProduct.mk k[X] k[T;T⁻¹] (CyclotomicQuiverHeckeAlgebra P.rees n Λ) 1) :=
+    IsLocalizedModule.injective_of_isSMulRegular_powers (r := (Polynomial.X : k[X])) _
+      (isSMulRegular_X_rees (P := P) (n := n) (Λ := Λ))
+  exact (AddMonoidAlgebra.tensorAlgEquiv k _ ℤ).injective.comp
+    ((reesLaurentEquiv hP).injective.comp hloc)
 
 variable (n Λ)
 
@@ -310,6 +324,20 @@ theorem reesAlgebraRingEquiv_apply (hP : P.IsFiltered)
     (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
     reesAlgebraRingEquiv n Λ hP x = toReesAlgebra n Λ hP x := (rfl)
 
+/-- The inverse Rees isomorphism recovers the element mapped by the comparison. -/
+@[simp]
+theorem reesAlgebraRingEquiv_symm_toReesAlgebra (hP : P.IsFiltered)
+    (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
+    (reesAlgebraRingEquiv n Λ hP).symm (toReesAlgebra n Λ hP x) = x := by
+  rw [← reesAlgebraRingEquiv_apply, RingEquiv.symm_apply_apply]
+
+/-- The Rees comparison maps the inverse image of an element back to that element. -/
+@[simp]
+theorem toReesAlgebra_reesAlgebraRingEquiv_symm (hP : P.IsFiltered)
+    (x : laurentCoeffSubalgebra (degreeFiltration P n Λ)) :
+    toReesAlgebra n Λ hP ((reesAlgebraRingEquiv n Λ hP).symm x) = x := by
+  rw [← reesAlgebraRingEquiv_apply, RingEquiv.apply_symm_apply]
+
 /-- The variable of the polynomial deformation maps to the central Rees parameter. -/
 @[simp]
 theorem toReesAlgebra_algebraMap_X (hP : P.IsFiltered) :
@@ -317,8 +345,7 @@ theorem toReesAlgebra_algebraMap_X (hP : P.IsFiltered) :
       laurentCoeffSubalgebra.T _ (one_mem_degreeFiltration_one P n Λ) := by
   apply Subtype.ext
   rw [coe_toReesAlgebra_apply, coe_T, ← Polynomial.monomial_one_one_eq_X,
-    reesLaurentHom_algebraMap_monomial, map_one]
-  rfl
+    reesLaurentHom_algebraMap_monomial, map_one, Nat.cast_one]
 
 /-- A constant coefficient maps to the scalar of the Rees algebra. -/
 @[simp]
@@ -374,9 +401,11 @@ private theorem comparison_on_coefficients (hP : P.IsFiltered) (f : k[X]) :
       map_zero, toReesAlgebra_algebraMap_X]
     exact (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))).symm
 
-private theorem comparison_specialization (hP : P.IsFiltered)
+/-- Specializing the deformation at zero and taking principal symbols agrees with
+reducing its Rees image modulo the central Rees parameter. -/
+theorem toDegreeAssociatedGraded_map_eval_zero (hP : P.IsFiltered)
     (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
-    toDegreeAssociatedGraded n Λ hP (reesSpecializationZero hP x) =
+    toDegreeAssociatedGraded n Λ hP (map (Polynomial.evalRingHom 0) hP.rees_map_eval_zero x) =
       Ideal.Quotient.mk _ (toReesAlgebra n Λ hP x) := by
   obtain ⟨z, rfl⟩ := mkAlgHom_surjective x
   have hz : z ∈ Algebra.adjoin k[X] (Set.range (coloredGenerator P.rees (n := n))) := by
@@ -385,24 +414,25 @@ private theorem comparison_specialization (hP : P.IsFiltered)
   induction hz using Algebra.adjoin_induction with
   | mem _ hw =>
     obtain ⟨s, rfl⟩ := hw
-    rw [reesSpecializationZero, map_mkAlgHom, map_coloredGenerator,
+    rw [map_mkAlgHom, map_coloredGenerator,
       toDegreeAssociatedGraded_mkAlgHom, toDegreeAssociatedGraded_coloredGenerator,
-      totalSymbol_of_mem _ (coloredGenerator_mem_filtration s), mkDegreeAssociatedGraded_symbol,
-      symbol_apply, toReesAlgebra_mkAlgHom_coloredGenerator]
+      totalSymbol_of_mem _ (coloredGenerator_mem_degreeFiltration P n s),
+      mkDegreeAssociatedGraded_symbol, symbol_apply, toReesAlgebra_mkAlgHom_coloredGenerator]
   | algebraMap f =>
     rw [AlgHom.commutes]
     exact comparison_on_coefficients hP f
   | add _ _ _ _ hu hv => simp only [map_add, hu, hv]
   | mul _ _ _ _ hu hv => simp only [map_mul, hu, hv]
 
-/-- The principal-symbol map from the homogeneous cyclotomic algebra is injective.
-The two reductions at zero identify the same ideal through the Rees isomorphism. -/
+/-- For filtered parameters, the principal-symbol map from the homogeneous cyclotomic
+algebra to the associated graded of the cyclotomic degree filtration is injective. -/
 theorem toDegreeAssociatedGraded_injective (hP : P.IsFiltered) :
     Function.Injective (toDegreeAssociatedGraded n Λ hP) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro x hx
   obtain ⟨y, rfl⟩ := reesSpecializationZero_surjective hP x
-  rw [comparison_specialization, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton'] at hx
+  rw [reesSpecializationZero, toDegreeAssociatedGraded_map_eval_zero,
+    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton'] at hx
   obtain ⟨z, hz⟩ := hx
   obtain ⟨w, rfl⟩ := toReesAlgebra_surjective hP z
   apply (reesSpecializationZero_eq_zero_iff hP y).mpr
@@ -419,21 +449,43 @@ def degreeAssociatedGradedEquiv (hP : P.IsFiltered) :
   AlgEquiv.ofBijective (toDegreeAssociatedGraded n Λ hP)
     ⟨toDegreeAssociatedGraded_injective hP, toDegreeAssociatedGraded_surjective hP⟩
 
-/-- The isomorphism to the associated graded is the existing graded comparison on elements. -/
+/-- The isomorphism to the associated graded agrees on elements with the principal-symbol
+map `toDegreeAssociatedGraded`. -/
 @[simp]
 theorem degreeAssociatedGradedEquiv_apply (hP : P.IsFiltered)
     (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
     degreeAssociatedGradedEquiv n Λ hP x = toDegreeAssociatedGraded n Λ hP x :=
   AlgEquiv.ofBijective_apply _ _ _
 
-/-- The isomorphism preserves and reflects the homogeneous pieces. -/
-theorem degreeAssociatedGradedEquiv_mem_gradedPiece_iff (hP : P.IsFiltered) (d : ℤ)
+/-- As an algebra homomorphism, the associated-graded isomorphism is the principal-symbol map. -/
+@[simp]
+theorem degreeAssociatedGradedEquiv_toAlgHom (hP : P.IsFiltered) :
+    (degreeAssociatedGradedEquiv n Λ hP).toAlgHom = toDegreeAssociatedGraded n Λ hP :=
+  AlgHom.ext (degreeAssociatedGradedEquiv_apply n Λ hP)
+
+/-- The inverse associated-graded isomorphism recovers an element from its principal symbol. -/
+@[simp]
+theorem degreeAssociatedGradedEquiv_symm_toDegreeAssociatedGraded (hP : P.IsFiltered)
     (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
-    degreeAssociatedGradedEquiv n Λ hP x ∈
+    (degreeAssociatedGradedEquiv n Λ hP).symm (toDegreeAssociatedGraded n Λ hP x) = x := by
+  rw [← degreeAssociatedGradedEquiv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The principal-symbol map recovers an associated-graded element from its inverse image. -/
+@[simp]
+theorem toDegreeAssociatedGraded_degreeAssociatedGradedEquiv_symm (hP : P.IsFiltered)
+    (x : DegreeAssociatedGraded P n Λ) :
+    toDegreeAssociatedGraded n Λ hP ((degreeAssociatedGradedEquiv n Λ hP).symm x) = x := by
+  rw [← degreeAssociatedGradedEquiv_apply, AlgEquiv.apply_symm_apply]
+
+/-- The principal-symbol map preserves and reflects the homogeneous pieces. -/
+@[simp]
+theorem toDegreeAssociatedGraded_mem_gradedPiece_iff (hP : P.IsFiltered) (d : ℤ)
+    (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
+    toDegreeAssociatedGraded n Λ hP x ∈
       laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n Λ)
         (one_mem_degreeFiltration_one P n Λ) d ↔
       x ∈ gradedPiece P.homogeneousPart n Λ d := by
-  rw [degreeAssociatedGradedEquiv_apply, ← toDegreeAssociatedGradedHom_apply]
+  rw [← toDegreeAssociatedGradedHom_apply]
   exact Graded.map_mem_iff_of_injective _ fun a b h ↦ toDegreeAssociatedGraded_injective hP
     (by simpa only [toDegreeAssociatedGradedHom_apply] using h)
 

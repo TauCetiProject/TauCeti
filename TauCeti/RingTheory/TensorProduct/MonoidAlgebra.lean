@@ -194,6 +194,42 @@ instance isSemisimpleRing_tensor (R : Type*) [CommRing R] (k : Type*) [Field k] 
 
 end MonoidAlgebra
 
+namespace AddMonoidAlgebra
+
+open TensorProduct
+
+variable (R : Type*) [CommSemiring R] (S : Type*) [Semiring S] [Algebra R S]
+  (G : Type*) [AddMonoid G]
+
+/-- Base change of an additive monoid algebra sends `x ⊗ s` to the scalar multiple by `s`
+of `x` with its coefficients pushed forward from `R` to `S`. -/
+noncomputable def tensorAlgEquiv : AddMonoidAlgebra R G ⊗[R] S ≃ₐ[R] AddMonoidAlgebra S G :=
+  (Algebra.TensorProduct.congr (toMultiplicativeAlgEquiv R R G) (.refl : S ≃ₐ[R] S)).trans
+    ((MonoidAlgebra.tensorAlgEquiv R S (Multiplicative G)).trans
+      (toMultiplicativeAlgEquiv R S G).symm)
+
+/-- On pure tensors the base change extends coefficients and multiplies them by the right
+tensor factor. -/
+@[simp]
+theorem tensorAlgEquiv_tmul (x : AddMonoidAlgebra R G) (s : S) :
+    tensorAlgEquiv R S G (x ⊗ₜ s) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  apply (toMultiplicativeAlgEquiv R S G).injective
+  simp only [tensorAlgEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, AlgEquiv.apply_symm_apply,
+    MonoidAlgebra.tensorAlgEquiv_tmul]
+  ext g
+  simp
+
+/-- The inverse base change sends a single monomial to the tensor of its basis element
+with its coefficient. -/
+@[simp]
+theorem tensorAlgEquiv_symm_single (g : G) (s : S) :
+    (tensorAlgEquiv R S G).symm (single g s) = single g 1 ⊗ₜ s := by
+  rw [AlgEquiv.symm_apply_eq, tensorAlgEquiv_tmul]
+  simp
+
+end AddMonoidAlgebra
+
 namespace TauCeti.MonoidAlgebra
 
 /-- For an `R`-algebra `S` and a monoid `G`, `S[G]` is the tensor product of `S` and `R[G]` over
