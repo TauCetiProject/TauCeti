@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Regularity of inversion on the set of invertible operators
@@ -15,7 +16,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 Between Banach spaces the invertible operators form an open set on which inversion is smooth
 (`ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse`). Without completeness this set need not
 be open, but inversion is still smooth within it: it is locally bounded there, and
-`A⁻¹ - B⁻¹ = -A⁻¹ (A - B) B⁻¹`.
+`A⁻¹ - B⁻¹ = A⁻¹ (B - A) B⁻¹` (`ContinuousLinearMap.IsInvertible.inverse_sub_inverse`).
 
 ## Main results
 
@@ -35,14 +36,6 @@ namespace ContinuousLinearMap
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- The resolvent identity `A⁻¹ - B⁻¹ = -A⁻¹ (A - B) B⁻¹` for invertible operators. -/
-theorem IsInvertible.inverse_sub_inverse {A B : E →L[𝕜] F} (hA : A.IsInvertible)
-    (hB : B.IsInvertible) : A.inverse - B.inverse = -(A.inverse ∘L (A - B) ∘L B.inverse) := by
-  obtain ⟨a, rfl⟩ := hA
-  obtain ⟨b, rfl⟩ := hB
-  ext x
-  simp
-
 /-- Inversion is continuous on the set of invertible operators, also between incomplete spaces. -/
 theorem continuousOn_inverse :
     ContinuousOn (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} := by
@@ -54,7 +47,7 @@ theorem continuousOn_inverse :
   -- Near `B` the inverses are bounded by `2 ‖B⁻¹‖`.
   have hbound {A : E →L[𝕜] F} (hA : A.IsInvertible) :
       ‖A.inverse - B.inverse‖ ≤ ‖A.inverse‖ * (c * ‖A - B‖) := by
-    rw [hA.inverse_sub_inverse hB, norm_neg, mul_comm c]
+    rw [hA.inverse_sub_inverse hB, norm_sub_rev A B, mul_comm c]
     exact (opNorm_comp_le _ _).trans
       (mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _))
   rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
@@ -106,10 +99,14 @@ theorem contDiffOn_inverse {n : ℕ∞} :
   induction m with
   | zero => exact contDiffOn_zero.2 continuousOn_inverse
   | succ m ih =>
-    have h₁ : ContDiffOn 𝕜 m (fun A : E →L[𝕜] F ↦ compL 𝕜 F F E A.inverse)
-        {A | A.IsInvertible} := (compL 𝕜 F F E).contDiff.comp_contDiffOn ih
+    -- The normed spaces are given explicitly: unification does not find them.
+    have h₁ : ContDiffOn 𝕜 m (fun A : E →L[𝕜] F ↦ compL 𝕜 F F E A.inverse) {A | A.IsInvertible} :=
+      ContDiff.comp_contDiffOn (g := fun B ↦ compL 𝕜 F F E B) (ContinuousLinearMap.contDiff (𝕜 := 𝕜)
+        (E := F →L[𝕜] E) (F := (F →L[𝕜] F) →L[𝕜] F →L[𝕜] E) (compL 𝕜 F F E)) ih
     have h₂ : ContDiffOn 𝕜 m (fun A : E →L[𝕜] F ↦ (compL 𝕜 F E F).flip A.inverse)
-        {A | A.IsInvertible} := (compL 𝕜 F E F).flip.contDiff.comp_contDiffOn ih
+        {A | A.IsInvertible} :=
+      ContDiff.comp_contDiffOn (g := fun B ↦ (compL 𝕜 F E F).flip B) (ContinuousLinearMap.contDiff
+        (𝕜 := 𝕜) (E := F →L[𝕜] E) (F := (E →L[𝕜] F) →L[𝕜] F →L[𝕜] F) (compL 𝕜 F E F).flip) ih
     push_cast
     refine (contDiffOn_succ_iff_hasFDerivWithinAt (by simp)).2 fun B hB ↦
       ⟨{A | A.IsInvertible}, by rw [insert_eq_of_mem hB]; exact self_mem_nhdsWithin, by simp,

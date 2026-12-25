@@ -54,6 +54,7 @@ private theorem isInvertible_fderivWithin_extChartAt_comp [IsManifold I 1 M] {v 
     (hc.comp_hasMFDerivWithinAt v hA).hasFDerivWithinAt
   exact ⟨e, (h.fderivWithin hs).symm⟩
 
+omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
 /-- The image of a set under a map into a manifold, read in an extended chart. -/
 private theorem image_extChartAt_comp (x : M) :
     (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =
@@ -66,6 +67,7 @@ private theorem image_extChartAt_comp (x : M) :
     exact ⟨v, ⟨hv, by rw [mem_preimage, hvz]; exact (extChartAt I x).map_target hz⟩, by
       rw [Function.comp_apply, hvz, (extChartAt I x).right_inv hz]⟩
 
+omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
 /-- Near the image of the base point, the image of `image_extChartAt_comp` is the set within which
 derivatives on the manifold are taken. -/
 private theorem image_extChartAt_comp_eventuallyEqSet (x : M) :
@@ -76,6 +78,7 @@ private theorem image_extChartAt_comp_eventuallyEqSet (x : M) :
 
 namespace Set.LeftInvOn
 
+omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
 /-- A left inverse of `Φ`, read in an extended chart. -/
 private theorem comp_extChartAt_symm (hg : LeftInvOn g Φ s) (x : M) :
     LeftInvOn (g ∘ (extChartAt I x).symm) (extChartAt I x ∘ Φ)

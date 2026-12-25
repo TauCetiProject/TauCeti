@@ -288,7 +288,7 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
       (L.hasMFDerivAt.comp_hasMFDerivWithinAt y hGd) hmaps.subset_preimage).congr_mono heq
         (heq hy) subset_rfl
   rw [hd.mfderivWithin (h₁.uniqueMDiffOn_image_range_faceInclusion σ hcard y hy)]
-  exact finrank_range_comp_sumFibers hF'inj hG'
+  exact finrank_range_comp_sumFibers (E := E) (E' := E') hF'inj hG'
 
 /-- **A simplicial map of triangulated manifolds is as regular as the triangulations on every closed
 top simplex.** Let `κ₁` and `κ₂` be `Cⁿ` triangulations of `M` and `N`, `n ≤ ∞`, and `σ` a

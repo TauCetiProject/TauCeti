@@ -217,7 +217,8 @@ theorem range_mfderivWithin_coordinates (h : IsSimplexImmersion I n g)
     (hy : y ∈ range g) :
     (mfderivWithin I 𝓘(ℝ, σ → ℝ) G (range g) y).range = singleParityCheckCode ℝ σ := by
   obtain ⟨G', hG', hrange⟩ := (h.coordinates_aux hcard hG hGc).2 y hy
-  rw [hG'.mfderivWithin (h.uniqueMDiffOn_range hcard y hy), hrange]
+  rw [hG'.mfderivWithin (h.uniqueMDiffOn_range hcard y hy)]
+  exact hrange
 
 end IsSimplexImmersion
 
