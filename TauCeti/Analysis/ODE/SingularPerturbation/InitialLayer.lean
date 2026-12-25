@@ -18,10 +18,10 @@ import TauCeti.Analysis.ODE.ExistUnique
 
 On a fixed interval of fast time, the solution of `x' = f`, `ε y' = g` from `(ξ, Y 0)`
 follows the layer solution `Y' = g (ξ, Y, 0)` with an error of order `ε` in both components
-(`LocallyLipschitz.exists_slowFastField_solution_and_dist_le`).
+(`LocallyLipschitz.exists_isIntegralCurveOn_slowFastField_and_dist_le`).
 If the layer orbit converges to the critical graph, the full
 solution enters any prescribed neighbourhood of the graph in time of order `ε`
-(`LocallyLipschitz.eventually_slowFastField_mem_of_tendsto_layer`).
+(`LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_dist_lt_of_tendsto`).
 This is the initial interval in the proof of Tikhonov's theorem.
 
 In fast time, adjoining `ε' = 0` makes the perturbation a change of initial value.
@@ -38,6 +38,7 @@ At `ε = 0` the augmented equation then has the reference orbit `(0, ξ, Y)`.
 public section
 
 open Filter Metric Set Topology
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -45,23 +46,22 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {f : E × F × ℝ → E} {g : E × F × ℝ → F} {ξ : E} {Y : ℝ → F} {S : ℝ}
 
-/-- A curve in fast time solves `dx/dτ = ε f`, `dy/dτ = g` precisely when its rescaling
-by `τ = t / ε` solves the slow–fast system in the original time. -/
-theorem isIntegralCurveOn_slowFastField_comp_div_iff {ε a b : ℝ} (hε : 0 < ε)
-    {z : ℝ → E × F} :
-    IsIntegralCurveOn (fun t ↦ z (t / ε)) (fun _ ↦ slowFastField f g ε)
-      (Icc (ε * a) (ε * b)) ↔
-    IsIntegralCurveOn z (fun _ p ↦ (ε • f (p.1, p.2, ε), g (p.1, p.2, ε))) (Icc a b) := by
+/-- For nonzero `ε`, a curve in fast time solves `dx/dτ = ε f`, `dy/dτ = g` on `s`
+precisely when its rescaling by `τ = t / ε` solves the slow–fast system on `ε • s`. -/
+theorem isIntegralCurveOn_slowFastField_comp_div_iff {ε : ℝ} (hε : ε ≠ 0)
+    {s : Set ℝ} {z : ℝ → E × F} :
+    IsIntegralCurveOn (fun t ↦ z (t / ε)) (fun _ ↦ slowFastField f g ε) (ε • s) ↔
+    IsIntegralCurveOn z (fun _ p ↦ (ε • f (p.1, p.2, ε), g (p.1, p.2, ε))) s := by
   rw [funext (slowFastField_def f g ε)]
-  simpa only [Function.comp_def, inv_inv, LinearOrderedField.smul_Icc hε, Pi.smul_def,
-    Prod.smul_mk, inv_smul_smul₀ hε.ne', div_eq_mul_inv] using
-    (isIntegralCurveOn_comp_mul_ne_zero (γ := z) (s := Icc a b)
-      (v := fun _ p ↦ (ε • f (p.1, p.2, ε), g (p.1, p.2, ε))) (inv_ne_zero hε.ne'))
+  simpa only [Function.comp_def, inv_inv, Pi.smul_def, Prod.smul_mk, inv_smul_smul₀ hε,
+    div_eq_mul_inv] using
+    (isIntegralCurveOn_comp_mul_ne_zero (γ := z) (s := s)
+      (v := fun _ p ↦ (ε • f (p.1, p.2, ε), g (p.1, p.2, ε))) (inv_ne_zero hε))
 
 variable [CompleteSpace E] [CompleteSpace F]
 
 /-- Compare with the layer orbit before returning to the original time variable. -/
-private theorem exists_fastTime_solution_dist_le (hf : LocallyLipschitz f)
+private theorem exists_isIntegralCurveOn_fastTime_dist_le (hf : LocallyLipschitz f)
     (hg : LocallyLipschitz g) (hS : 0 ≤ S)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (ξ, y, 0)) (Icc 0 S)) :
     ∃ K > (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ z : ℝ → E × F, z 0 = (ξ, Y 0) ∧
@@ -104,7 +104,7 @@ private theorem exists_fastTime_solution_dist_le (hf : LocallyLipschitz f)
 `Y` up to fast time `S`. For all sufficiently small positive `ε` the slow–fast system has a
 solution from `(ξ, Y 0)` up to time `ε S`. Every such solution stays within `K ε` of
 `(ξ, Y (t / ε))` in the product distance. The constant may depend on `S`. -/
-theorem _root_.LocallyLipschitz.exists_slowFastField_solution_and_dist_le
+theorem _root_.LocallyLipschitz.exists_isIntegralCurveOn_slowFastField_and_dist_le
     (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) (hS : 0 ≤ S)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (ξ, y, 0)) (Icc 0 S)) :
     ∃ K > (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
@@ -113,12 +113,12 @@ theorem _root_.LocallyLipschitz.exists_slowFastField_solution_and_dist_le
       ∀ γ : ℝ → E × F, γ 0 = (ξ, Y 0) →
         IsIntegralCurveOn γ (fun _ ↦ slowFastField f g ε) (Icc 0 (ε * S)) →
         ∀ t ∈ Icc 0 (ε * S), dist (γ t) (ξ, Y (t / ε)) ≤ K * ε := by
-  obtain ⟨K, hK, hsol⟩ := exists_fastTime_solution_dist_le hf hg hS hY
+  obtain ⟨K, hK, hsol⟩ := exists_isIntegralCurveOn_fastTime_dist_le hf hg hS hY
   refine ⟨K, hK, ?_⟩
   filter_upwards [self_mem_nhdsWithin, hsol] with ε hε ⟨z, hz0, hz, hd⟩
   have hpos : 0 < ε := hε
-  have hz' := (isIntegralCurveOn_slowFastField_comp_div_iff hpos).mpr hz
-  rw [mul_zero] at hz'
+  have hz' := (isIntegralCurveOn_slowFastField_comp_div_iff hpos.ne').mpr hz
+  rw [LinearOrderedField.smul_Icc hpos, mul_zero] at hz'
   have hz0' : z (0 / ε) = (ξ, Y 0) := by rwa [zero_div]
   refine ⟨⟨_, hz0', hz'⟩, fun γ hγ0 hγ t ht ↦ ?_⟩
   have heq := (hf.slowFastField hg ε).eqOn_Icc_of_hasDerivWithinAt hγ.continuousOn
@@ -133,7 +133,8 @@ then for any neighbourhood `U` of `ξ` and radius `r > 0`, one can fix a suffici
 fast time `S` and then take `ε > 0` sufficiently small. The slow coordinate remains in `U`
 through time `ε S`, when the fast coordinate is within `r` of the graph over the actual
 slow coordinate. Only continuity of the graph at `ξ` is required. -/
-theorem _root_.LocallyLipschitz.eventually_slowFastField_mem_of_tendsto_layer
+theorem
+    _root_.LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_dist_lt_of_tendsto
     (hf : LocallyLipschitz f) (hg : LocallyLipschitz g)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (ξ, y, 0)) (Ici 0))
     {h : E → F} (hh : ContinuousAt h ξ) (hlim : Tendsto Y atTop (𝓝 (h ξ)))
@@ -150,7 +151,7 @@ theorem _root_.LocallyLipschitz.eventually_slowFastField_mem_of_tendsto_layer
     (inter_mem hU (hh.preimage_mem_nhds (ball_mem_nhds _ hr3)))
   filter_upwards [eventually_ge_atTop 0, hlim.eventually (ball_mem_nhds _ hr3)] with S hS hYS
   obtain ⟨K, hK, hsol⟩ :=
-    hf.exists_slowFastField_solution_and_dist_le hg hS (hY.mono Icc_subset_Ici_self)
+    hf.exists_isIntegralCurveOn_slowFastField_and_dist_le hg hS (hY.mono Icc_subset_Ici_self)
   filter_upwards [hsol, Ioo_mem_nhdsGT (div_pos (lt_min hδ hr3) hK)] with ε hε ⟨hpos, hsmall⟩
   refine ⟨hε.1, fun γ hγ0 hγ ↦ ?_⟩
   have hd (t : ℝ) (ht : t ∈ Icc 0 (ε * S)) :=
