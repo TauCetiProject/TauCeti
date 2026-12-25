@@ -43,7 +43,8 @@ monodromy, the differential equation and the Wronskian of this family:
   and on every connected open set avoiding the zeros of `h` they form a basis of solutions.
 * Zeros of `h`. For nonzero holomorphic `h`, at a zero of `h` the Wronskian vanishes
   (`derivWronskian_continuationFunction_eq_zero_iff`) while every component stays holomorphic
-  (`mdifferentiable_continuationFunction`); on connected open subsets avoiding the zeros, the components are a basis of solutions. This file does not show that the operator
+  (`mdifferentiable_continuationFunction`); on connected open subsets avoiding the zeros, the
+  components are a basis of solutions. This file does not show that the operator
   coefficients actually have a pole at the zero.
 
 The Wronskian and minimality results need only finite-order regularity at the evaluation point;
