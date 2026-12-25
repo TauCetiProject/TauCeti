@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.FrameTrivialization
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
-import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
 # Unitary frames near a periodic orbit
@@ -37,9 +36,6 @@ the index theory of cylindrical ends applies:
   (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_dysonSeriesLeft`) and over the previous
   period (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_sub_one_dysonSeriesLeft`).
 
-The file also shows that along a solution of the Floer equation the decay `∂_s u → 0` over the orbit
-already gives `∂_t u → X_{G_t}` (`TauCeti.SmoothTwoForm.tendsto_curveVelocity_snd_of_floer`).
-
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -58,51 +54,7 @@ namespace TauCeti.SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
-
-/-! ### The Floer equation at the end of a solution -/
-
-/-- **On a Floer solution, `∂_s u → 0` gives `∂_t u → X`.** Let `J` and `X_G` be continuous at
-`(t₀, y₀)`, and let `u` solve the Floer equation `∂_s u + J_t (∂_t u - X_{G_t}) = 0` at the points
-`z = (s, t)` of a filter along which `t → t₀`. If `∂_s u` converges in the tangent bundle to the
-zero vector at `y₀`, then `∂_t u = X_{G_t} + J_t ∂_s u` converges to `X_{G_{t₀}}(y₀)`. -/
-theorem tendsto_curveVelocity_snd_of_floer (ω : SmoothTwoForm I M)
-    {J : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {G : ℝ → M → ℝ}
-    {u : ℝ × ℝ → M} {l : Filter (ℝ × ℝ)} {t₀ : ℝ} {y₀ : M}
-    (hJ : ContinuousAt (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
-          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (t₀, y₀))
-    (hX : ContinuousAt
-      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)) (t₀, y₀))
-    (hl : Tendsto Prod.snd l (𝓝 t₀))
-    (hu : ∀ᶠ z in l, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
-    (hfl : ∀ᶠ z in l, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G w.2) u z).toLinearMap)
-    (hus : Tendsto (fun z ↦ (⟨u z, curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M)) l
-      (𝓝 ⟨y₀, 0⟩)) :
-    Tendsto (fun z ↦ (⟨u z, curveVelocity I (fun t ↦ u (z.1, t)) z.2⟩ : TangentBundle I M)) l
-      (𝓝 ⟨y₀, ω.hamiltonianVectorField (G t₀) y₀⟩) := by
-  have hy : Tendsto u l (𝓝 y₀) :=
-    ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp hus
-  have hXu : Tendsto (fun z ↦ (⟨u z, ω.hamiltonianVectorField (G z.2) (u z)⟩ :
-      TangentBundle I M)) l (𝓝 ⟨y₀, ω.hamiltonianVectorField (G t₀) y₀⟩) :=
-    hX.tendsto.comp (hl.prodMk_nhds hy)
-  have h := tendsto_mk_add ℝ hXu
-    (tendsto_mk_clm_apply (hJ.tendsto.comp (hl.prodMk_nhds hy)) hus)
-  rw [map_zero, add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [hu, hfl] with z hz hfz
-  refine congrArg (TotalSpace.mk' E (u z)) ?_
-  have hF := (ω.floerOperator_eq_zero_iff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ G w.2) hz).2 hfz
-  rw [floerOperator_def, hamiltonianVectorField_const, Pi.zero_apply, sub_zero,
-    LinearMap.coe_toContinuousLinearMap'] at hF
-  -- Apply `J` to the equation.
-  have h' := congrArg (J z.2 (u z)) (eq_neg_of_add_eq_zero_left hF)
-  rw [map_neg, AlmostComplexStructure.apply_apply, neg_neg] at h'
-  rw [LinearMap.coe_toContinuousLinearMap', h', add_sub_cancel]
-
-/-! ### Unitary frames near an orbit -/
-
-variable [T2Space M] [BoundarylessManifold I M]
+  [T2Space M] [BoundarylessManifold I M]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 /-- A **unitary frame near an orbit.** For a two-form `ω`, time-dependent endomorphisms `J_t` of

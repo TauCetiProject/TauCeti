@@ -166,7 +166,7 @@ private theorem cov_hamiltonianVectorField_perturbationPullback_apply (ω : Smoo
           exact ω.hamiltonianVectorField_perturbationPullback hys hyt v),
     hcov.add (hXs.const_smul_section _) (hXt.const_smul_section _), hcov.smul_const _ hXs,
     hcov.smul_const _ hXt]
-  rfl
+  simp only [add_apply, smul_apply]
 
 /-- **Holomorphic changes of coordinates multiply the linearized Floer operator by `a - b J`.**
 Let `dψ_w` be complex linear, with `(a, b) = dψ_w (1, 0)`, let `u` solve the Floer equation for `K`

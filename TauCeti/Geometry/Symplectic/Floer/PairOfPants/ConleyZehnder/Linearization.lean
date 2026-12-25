@@ -352,7 +352,7 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
   · exact (hΘ q).periodic_trivializedCoeff (hX' q) (periodic_positiveEndHamiltonian (hH q))
       (hdom q _) (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (hX₁ q) (hX' q))
   · refine apply_dysonSeriesLeft_of_input (hX₁ q) (hΘ q) (fun t v ↦ (hρ q t v).trans ?_) t v
-    rw [show q.endSign = 1 by cases q <;> simp_all, one_mul]
+    rw [Puncture.endSign_eq_one hq, one_mul]
   · refine apply_dysonSeriesLeft_of_output (hX₁ .inf) (hX' .inf) (hH .inf) (hΘ .inf)
       (fun t v ↦ (hρ .inf t v).trans ?_) t hw
     rw [endSign_inf, neg_one_mul]

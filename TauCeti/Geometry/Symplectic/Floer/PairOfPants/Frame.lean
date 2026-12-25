@@ -163,7 +163,7 @@ theorem tendsto_positiveEndChart (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
     refine ((hF.tendsto_output t v).comp h).congr fun z ↦ ?_
     exact congrArg (fun w ↦ (⟨u w, F w v⟩ : TangentBundle I M))
       (positiveEndChart_inf z.1 z.2).symm
-  · have h : q.endSign = 1 := by cases q <;> simp_all
+  · have h := Puncture.endSign_eq_one hq
     rw [positiveEndChart_of_endSign_eq_one h, h, one_mul]
     exact hF.tendsto_input q hq t v
 
