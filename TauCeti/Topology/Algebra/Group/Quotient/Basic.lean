@@ -15,6 +15,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Discrete
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
@@ -130,15 +131,8 @@ low so that instance search first derives this from jointly continuous addition,
 some. -/]
 instance (priority := low) instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] :
-    SeparatelyContinuousMul (G ⧸ N) where
-  continuous_const_mul {a} := by
-    obtain ⟨g, rfl⟩ := mk_surjective a
-    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
-    exact continuous_mk.comp (continuous_const_mul g)
-  continuous_mul_const {a} := by
-    obtain ⟨g, rfl⟩ := mk_surjective a
-    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
-    exact continuous_mk.comp (continuous_mul_const g)
+    SeparatelyContinuousMul (G ⧸ N) :=
+  Topology.IsQuotientMap.separatelyContinuousMul (f := mk' N) (isQuotientMap_mk N)
 
 open Topology in
 /-- The coset space `G ⧸ K` of a topological group by any subgroup `K`, normal or not, is regular.
