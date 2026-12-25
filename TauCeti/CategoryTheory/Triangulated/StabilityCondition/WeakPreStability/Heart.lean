@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
-public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability
 public import TauCeti.CategoryTheory.Triangulated.TStructure.SemistableSlicing
+public import TauCeti.CategoryTheory.Triangulated.TStructure.WeakStabilityFunction
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
@@ -38,8 +38,6 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
 
 ## Main definitions
 
-* `CategoryTheory.Triangulated.TStructure.weakStabilityFunction`: the weak stability function on
-  the heart of a t-structure given by an additive map `K₀(C) →+ ℂ`.
 * `TauCeti.WeakPreStabilityCondition.heartWeakStabilityFunction`: the weak stability function of a
   weak pre-stability condition on its heart `P((0, 1])`.
 * `TauCeti.WeakHeartPair v`: the pairs of a bounded t-structure and an additive map `Λ →+ ℂ` giving
@@ -99,39 +97,6 @@ universe w
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [EssentiallySmall.{w} C]
 
-namespace CategoryTheory.Triangulated.TStructure
-
-open TauCeti
-
-variable [IsTriangulated C] (t : TStructure C) (W : TriangulatedK0.{w} C →+ ℂ)
-  (hW : ∀ X, t.heart X → W (TriangulatedK0.of X) ≠ 0 → 0 < (W (TriangulatedK0.of X)).arg)
-
-/-- The weak stability function on the heart of a t-structure `t` given by an additive map
-`W : K₀(C) →+ ℂ` whose value at each object of the heart is zero or has positive argument: its
-central charge is the composite of `W` with the map `K₀(A) →+ K₀(C)` induced by the inclusion of the
-heart `A`. -/
-noncomputable def weakStabilityFunction : WeakStabilityFunction.{w} t.heart.FullSubcategory where
-  centralCharge := W.comp t.heartToTriangulatedK0
-  arg_pos X hX := by
-    rw [AddMonoidHom.comp_apply, heartToTriangulatedK0_of] at hX ⊢
-    exact hW _ X.property hX
-
-/-- The central charge of `t.weakStabilityFunction W hW` is the composite of `W` with the map
-`K₀(A) →+ K₀(C)`. -/
-lemma weakStabilityFunction_centralCharge :
-    (t.weakStabilityFunction W hW).centralCharge = W.comp t.heartToTriangulatedK0 :=
-  (rfl)
-
-/-- The central charge of an object `X` of the heart for `t.weakStabilityFunction W hW` is the
-value of `W` at the class of `X` in `K₀(C)`. -/
-@[simp]
-lemma weakStabilityFunction_centralCharge_of (X : t.heart.FullSubcategory) :
-    (t.weakStabilityFunction W hW).centralCharge (AbelianK0.of X) =
-      W (TriangulatedK0.of X.obj) := by
-  rw [weakStabilityFunction_centralCharge, AddMonoidHom.comp_apply, heartToTriangulatedK0_of]
-
-end CategoryTheory.Triangulated.TStructure
-
 namespace TauCeti
 
 variable {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ}
@@ -182,7 +147,7 @@ theorem arg_Z_mem_Ioc_of_interval {φ : ℝ} (hφ : φ < 1) (hE : σ.slicing.int
   -- the phase of a factor lies in `(0, 1)`, so it is not an integer
   rw [σ.arg_Z_of_mem ⟨by linarith, hi.trans hφ.le⟩ (F.mem_factor i)
     (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i) fun n hn ↦ ?_)]
-  · exact ⟨mul_pos Real.pi_pos hi₀, by gcongr⟩
+  · exact ⟨mul_pos Real.pi_pos hi₀, mul_le_mul_of_nonneg_left hi Real.pi_nonneg⟩
   · rw [hn] at hi₀ hi
     have h₀ : 0 < n := by exact_mod_cast hi₀
     have h₁ : n < 1 := by exact_mod_cast hi.trans_lt hφ
@@ -222,17 +187,12 @@ lemma heartWeakStabilityFunction_centralCharge_of :
 
 variable {X}
 
-/-- The phase of a slice that contains a nonzero object of the heart lies in `(0, 1]`. -/
-private lemma mem_Ioc_of_mem {φ : ℝ} (hX : σ.slicing.P φ X.obj) (hX' : ¬ IsZero X.obj) :
-    φ ∈ Ioc (0 : ℝ) 1 := by
-  have h := (σ.slicing.phiMinus_mem_and_phiPlus_mem hX' (σ.slicing.interval_Ioc_obj X)).2
-  rwa [σ.slicing.phiPlus_eq_of_mem hX' hX, zero_add] at h
-
 /-- A nonzero object of the heart that lies in the slice `P(φ)` has phase `φ` for the weak stability
 function on the heart. -/
 theorem phase_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slicing.P φ X.obj)
     (hX' : ¬ IsZero X.obj) : σ.heartWeakStabilityFunction.phase X = φ := by
-  have hφ := σ.mem_Ioc_of_mem hX hX'
+  have hφ : φ ∈ Ioc (0 : ℝ) 1 := by
+    simpa using σ.slicing.mem_of_P_of_interval hX' hX (σ.slicing.interval_Ioc_obj X)
   by_cases hZ : σ.Z (v (TriangulatedK0.of X.obj)) = 0
   · obtain ⟨n, rfl⟩ := σ.exists_eq_intCast_of_Z_eq_zero hX hX' hZ
     have h₀ : 0 < n := by exact_mod_cast hφ.1
@@ -251,7 +211,9 @@ theorem isSemistable_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slici
     ⟨mt (ObjectProperty.ι _).map_isZero hX', fun Y i _ hY ↦ ?_⟩
   rw [← WeakStabilityFunction.phase_le_phase_iff,
     σ.phase_heartWeakStabilityFunction_of_mem hX hX']
-  rcases (σ.mem_Ioc_of_mem hX hX').2.eq_or_lt with rfl | hφ'
+  have hφ := (σ.heartWeakStabilityFunction.phase_mem_Ioc X).2
+  rw [σ.phase_heartWeakStabilityFunction_of_mem hX hX'] at hφ
+  rcases hφ.eq_or_lt with rfl | hφ'
   · exact (WeakStabilityFunction.phase_mem_Ioc _ Y).2
   -- the phases of the subobject `Y` lie in `(0, φ]`
   have hY' : ¬ IsZero Y.obj := mt (ObjectProperty.ι _).isZero_of_isZero_obj hY
@@ -511,9 +473,9 @@ theorem zeroCharge_heartWeakStabilityFunction_iff :
   by_cases hX : IsZero X.obj
   · exact (σ.slicing.P 1).prop_of_isZero hX
   have him : (σ.heartWeakStabilityFunction.centralCharge (AbelianK0.of X)).im = 0 := by simp [h]
-  simpa using (σ.isSemistable_and_slope_eq_iff.1
+  exact (σ.isSemistable_and_phase_eq_iff.1
     ⟨WeakStabilityFunction.isSemistable_of_im_eq_zero (mt (ObjectProperty.ι _).map_isZero hX) him,
-      (WeakStabilityFunction.slope_eq_top_iff _).2 him⟩).2
+      (WeakStabilityFunction.phase_eq_one_iff _).2 him⟩).2
 
 /-- The zero-charge part `A⁰(σ)`, defined as the objects of `P(1)` with central charge zero,
 consists of the objects of the heart `P((0, 1])` with central charge zero. -/

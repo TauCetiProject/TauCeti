@@ -105,6 +105,13 @@ theorem phiMinus_mem_and_phiPlus_mem (hE : ¬ IsZero E) (h : s.interval I E) :
   rw [s.phiMinus_eq_phase F, s.phiPlus_eq_phase F]
   exact ⟨hF _, hF _⟩
 
+/-- When a nonzero object of the slice `P(φ)` has all its phases in `I`, the phase `φ` lies in
+`I`. -/
+theorem mem_of_P_of_interval {φ : ℝ} (hE : ¬ IsZero E) (hφ : s.P φ E) (h : s.interval I E) :
+    φ ∈ I := by
+  rw [← s.phiPlus_eq_of_mem hE hφ]
+  exact (s.phiMinus_mem_and_phiPlus_mem hE h).2
+
 /-- Every object lies in `P([φ⁻(E), φ⁺(E)])`, a zero object included. -/
 theorem interval_Icc_phiMinus_phiPlus (E : C) : s.interval (Icc (s.phiMinus E) (s.phiPlus E)) E :=
   s.interval_iff.mpr ⟨s.hnFiltration E, s.phase_mem_Icc _⟩
