@@ -235,9 +235,11 @@ system is `0`. No moment need be finite; if `pₙ²` is not integrable, then `h�
         simp only [pairing_def, eval_add, mul_add]
         exact integral_add (hint q) (hint r)
       map_smul' := fun c q ↦ pairing_smul_right μ c (p n) q }
+  have hLa (q : ℝ[X]) : L q = pairing μ (p n) q := rfl
   have hL : degreeLT ℝ n ≤ L.ker := by
     rw [← hp.span_image_Iio, Submodule.span_le]
     rintro _ ⟨k, hk, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, hLa]
     exact hp.pairing_eq_zero n k (ne_of_gt hk)
   -- Reduce `pₙ` modulo the nodal polynomial `w` of the support, which vanishes on the support.
   set w := Lagrange.nodal hfin.toFinset (id : ℝ → ℝ)
@@ -245,11 +247,14 @@ system is `0`. No moment need be finite; if `pₙ²` is not integrable, then `h�
     rw [Lagrange.degree_nodal]
     exact_mod_cast hfin.encard_eq_coe_toFinset_card ▸ hn
   have hr : L (p n %ₘ w) = 0 :=
-    hL (mem_degreeLT.2 ((degree_modByMonic_lt _ Lagrange.nodal_monic).trans_le hdeg))
+    LinearMap.mem_ker.1 <| hL <| mem_degreeLT.2 <|
+      (degree_modByMonic_lt _ Lagrange.nodal_monic).trans_le hdeg
   have hq : L (w * (p n /ₘ w)) = 0 := by
-    refine (pairing_comm μ _ _).trans (pairing_eq_zero_of_forall_mem_support (fun x hx ↦ ?_) _)
+    rw [hLa, pairing_comm]
+    refine pairing_eq_zero_of_forall_mem_support (fun x hx ↦ ?_) _
     have h₀ : w.eval x = 0 := Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
     rw [eval_mul, h₀, zero_mul]
+  rw [← hLa]
   calc L (p n) = L (p n %ₘ w + w * (p n /ₘ w)) := by rw [modByMonic_add_div]
     _ = 0 := by rw [map_add, hr, hq, add_zero]
 

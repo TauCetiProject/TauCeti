@@ -59,7 +59,7 @@ variable (μ : Measure ℝ)
 theorem pairing_map_neg (p q : ℝ[X]) :
     pairing (μ.map fun x ↦ -x) p q = pairing μ (p.comp (-X)) (q.comp (-X)) := by
   rw [pairing_def, pairing_def]
-  refine ((MeasurableEquiv.neg ℝ).measurableEmbedding.integral_map _).trans ?_
+  refine (measurableEmbedding_neg.integral_map _).trans ?_
   simp [eval_comp]
 
 /-- The monic orthogonal polynomials of the reflected measure are `(-1)ⁿ pₙ(-x)`. -/
@@ -155,17 +155,7 @@ orthogonal system vanish. -/
 @[simp]
 theorem recB_eq_zero (hp : IsOrthogonal μ p) (hint : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
     (heven : μ.map (fun x ↦ -x) = μ) (n : ℕ) : recB μ p n = 0 := by
-  rw [recB_def]
-  rcases le_or_gt (n : ℕ∞) μ.support.encard with hn | hn
-  · have h : normSqX μ (monic μ) n = 0 := by
-      have := normSqX_monic_map_neg μ n
-      rw [heven] at this
-      linarith
-    rw [normSqX_eq_pairing] at h
-    rw [normSqX_eq_pairing, hp.eq_C_leadingCoeff_mul_monic hint hn, mul_left_comm,
-      pairing_C_mul_left, pairing_C_mul_right, h]
-    simp
-  · rw [hp.normSq_eq_zero_of_encard_support_le hn.le, div_zero]
+  rw [hp.recB_eq_alpha hint, alpha_eq_zero heven]
 
 end IsOrthogonal
 
