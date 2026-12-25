@@ -269,7 +269,8 @@ theorem strictK0Cup_smul_right (h : ℒ ≤ 𝒥 ⊔ 𝒦) (r : StrictK0 (⊥ : 
   rw [strictK0Cup_comm, strictK0Cup_smul_left, strictK0Cup_comm]
 
 /-- Forgetting the support `Y` of `x` and acting on `K₀^Z(X)` gives the cup product with values in
-`K₀^Z(X)`. In particular this action has values supported in `Y ∩ Z`. -/
+`K₀^Z(X)`. By `strictK0Enlarge_strictK0Cup`, this product is the image of the cup product with
+values in `K₀^{Y ∩ Z}(X)`. -/
 theorem strictK0Enlarge_bot_smul (x : StrictK0 𝒥) (y : StrictK0 𝒦) :
     strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) x • y = strictK0Cup le_sup_right x y := by
   rw [strictK0_smul_def, strictK0Cup_strictK0Enlarge_left]
