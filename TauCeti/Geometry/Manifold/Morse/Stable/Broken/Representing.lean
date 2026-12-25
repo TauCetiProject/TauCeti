@@ -1086,10 +1086,7 @@ end BoundaryOrientation
 /-- Integral representing chain systems in index differences one and two, for any family of
 subsets `A` equal to the boundaries written as the complements of the ranges of the inclusions of
 the unbroken trajectories, the form in which
-`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation` produces them. The proof
-applies `exists_isRepresenting_of_boundaryOrientation_compl_range`: it chooses the orientations and
-discharges relation (5.11) on the faces by `face_eq_negOnePow_smul_boundary_aux`; the signed counts
-then come from `zeroEquiv_eq_trajectorySign_aux`. -/
+`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation` produces them. -/
 private theorem exists_isRepresenting_of_morseOrientation_compl_range
     [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,

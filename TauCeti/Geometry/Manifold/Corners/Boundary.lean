@@ -49,6 +49,8 @@ the corners, and the smooth manifold one dimension down is the abstract boundary
   on the boundary of the quadrant and their inverse.
 * `TauCeti.euclideanQuadrantBoundaryHomeomorph`: the boundary of the quadrant `[0, ∞)^(m + 1)` is
   homeomorphic to `ℝ^m`.
+* `TauCeti.orthantBoundaryHomeomorph`: the same for the boundary of `[0, ∞)^ι`, for any type `ι`
+  with `m + 1` elements.
 * `TauCeti.euclideanQuadrantBoundaryChartedSpace`: the charted-space structure on the boundary of
   a manifold modelled on `𝓡c (m + 1)`, modelled on `EuclideanSpace ℝ (Fin m)`.
 
@@ -190,6 +192,41 @@ theorem euclideanQuadrantBoundaryHomeomorph_apply
 theorem coe_euclideanQuadrantBoundaryHomeomorph_symm_apply (y : EuclideanSpace ℝ (Fin m)) :
     ((euclideanQuadrantBoundaryHomeomorph m).symm y : EuclideanQuadrant (m + 1)) =
       euclideanQuadrantBoundaryParam m y :=
+  (rfl)
+
+/-- **The boundary of the orthant is a Euclidean space.** For a type `ι` with `m + 1` elements,
+numbered by `e`, the points of `[0, ∞)^ι` with a vanishing coordinate form a space homeomorphic to
+`ℝ^m`: this is `TauCeti.euclideanQuadrantBoundaryHomeomorph` with the coordinates indexed by `ι`. -/
+noncomputable def orthantBoundaryHomeomorph {ι : Type*} (e : ι ≃ Fin (m + 1)) :
+    {a : ι → ℝ // (∀ i, 0 ≤ a i) ∧ ∃ i, a i = 0} ≃ₜ EuclideanSpace ℝ (Fin m) :=
+  Homeomorph.trans
+    { toFun a := (⟨⟨WithLp.toLp 2 fun j ↦ a.val (e.symm j), fun j ↦ a.property.1 (e.symm j)⟩,
+        e.symm.exists_congr_right.2 a.property.2⟩ :
+          {z : EuclideanQuadrant (m + 1) // ∃ j, z.val j = 0})
+      invFun z := ⟨fun i ↦ z.val.val (e i), fun i ↦ z.val.property (e i),
+        e.exists_congr_right.2 z.property⟩
+      left_inv a := by simp
+      right_inv z := by simp
+      continuous_toFun := by
+        have h : Continuous fun a : {a : ι → ℝ // (∀ i, 0 ≤ a i) ∧ ∃ i, a i = 0} ↦
+            fun j ↦ a.val (e.symm j) :=
+          continuous_pi fun j ↦ (continuous_apply (e.symm j)).comp continuous_subtypeVal
+        exact (((PiLp.continuous_toLp 2 _).comp h).subtype_mk _).subtype_mk _
+      continuous_invFun := by fun_prop }
+    (euclideanQuadrantBoundaryHomeomorph m)
+
+@[simp]
+theorem orthantBoundaryHomeomorph_apply {ι : Type*} (e : ι ≃ Fin (m + 1))
+    (a : {a : ι → ℝ // (∀ i, 0 ≤ a i) ∧ ∃ i, a i = 0}) :
+    orthantBoundaryHomeomorph e a =
+      euclideanQuadrantBoundaryProj m (WithLp.toLp 2 fun j ↦ a.val (e.symm j)) :=
+  (rfl)
+
+@[simp]
+theorem coe_orthantBoundaryHomeomorph_symm_apply {ι : Type*} (e : ι ≃ Fin (m + 1))
+    (y : EuclideanSpace ℝ (Fin m)) :
+    ((orthantBoundaryHomeomorph e).symm y : ι → ℝ) =
+      fun i ↦ (euclideanQuadrantBoundaryParam m y).val (e i) :=
   (rfl)
 
 end Model
