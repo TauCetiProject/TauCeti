@@ -24,8 +24,8 @@ tessellation, and the image of a face-to-face set of cells is face-to-face.
 Translations are the case used for stationary random tessellations, where the face counting
 measures of a translated tessellation are the images of the original ones. The translate
 `NonemptyCompacts.shift (x, K)` of a nonempty compact set is its image under the continuous affine
-equivalence `y ↦ x + y`, so translates of tessellations and of face-to-face sets of cells are again
-such.
+equivalence `y ↦ x + y` (`TopologicalSpace.NonemptyCompacts.shift_eq_map_constVAdd`), so
+translates of tessellations and of face-to-face sets of cells are again such.
 
 ## Main results
 
@@ -33,8 +33,6 @@ such.
 * `TauCeti.tessFaces_image_map`: the same for the `k`-faces of a set of cells.
 * `TauCeti.IsTessellation.image_map`: the image of a tessellation is a tessellation.
 * `TauCeti.IsFaceToFace.image_map`: the image of a face-to-face set of cells is face-to-face.
-* `TopologicalSpace.NonemptyCompacts.shift_eq_map_constVAdd`: translating a nonempty compact set
-  is taking its image under a continuous affine translation.
 * `TauCeti.IsTessellation.image_shift` and `TauCeti.IsFaceToFace.image_shift`: the translate of a
   tessellation is a tessellation, and that of a face-to-face set of cells is face-to-face.
 -/
@@ -113,28 +111,7 @@ theorem IsFaceToFace.image_map {T : Set (NonemptyCompacts E)} (hT : IsFaceToFace
   simp only [NonemptyCompacts.coe_map, ← image_inter e.injective]
   exact (hT.isExposed_inter hK hL).image_continuousAffineEquiv e
 
-end TauCeti
-
-namespace TopologicalSpace.NonemptyCompacts
-
-/-- The translate `K + x` of a nonempty compact set is its image under the continuous affine
-equivalence `y ↦ x + y`. -/
-theorem shift_eq_map_constVAdd {k E : Type*} [Ring k] [AddCommGroup E] [Module k E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] (x : E) :
-    (fun K ↦ shift (x, K)) =
-      fun K : NonemptyCompacts E ↦ K.map (ContinuousAffineEquiv.constVAdd k E x)
-        (ContinuousAffineEquiv.constVAdd k E x).continuous := by
-  funext K
-  refine NonemptyCompacts.ext ?_
-  simp only [coe_shift, coe_map]
-  refine image_congr fun y _ ↦ ?_
-  simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
-
-end TopologicalSpace.NonemptyCompacts
-
-namespace TauCeti
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+variable [IsTopologicalAddGroup E]
 
 /-- The translate of a tessellation is a tessellation. -/
 theorem IsTessellation.image_shift {T : Set (NonemptyCompacts E)} (hT : IsTessellation T) (x : E) :

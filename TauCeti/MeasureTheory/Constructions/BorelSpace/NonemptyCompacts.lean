@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Topology.Sets.VietorisTopology
 
 import TauCeti.MeasureTheory.Group.Measure
@@ -55,8 +56,11 @@ counted by a random measure evaluated at that set.
   fixed `x` is measurable.
 * `TopologicalSpace.NonemptyCompacts.measurable_map_shift`: the translate of an s-finite measure on
   the nonempty compact sets by `x` depends measurably on `x`.
-* `TopologicalSpace.NonemptyCompacts.shift_shift`: shifting by `y` and then by `x` is shifting by
-  `y + x`.
+* `TopologicalSpace.NonemptyCompacts.shift_shift` and
+  `TopologicalSpace.NonemptyCompacts.shift_zero`: shifting by `y` and then by `x` is shifting by
+  `y + x`, and shifting by `0` does nothing.
+* `TopologicalSpace.NonemptyCompacts.shift_eq_map_constVAdd`: translating a nonempty compact set
+  is taking its image under a continuous affine translation.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
@@ -178,6 +182,26 @@ theorem shift_shift {E : Type*} [AddSemigroup E] [TopologicalSpace E] [Continuou
     (K : NonemptyCompacts E) : shift (x, shift (y, K)) = shift (y + x, K) := by
   refine NonemptyCompacts.ext ?_
   simp only [coe_shift, image_image, add_assoc]
+
+/-- Shifting by `0` does nothing. -/
+@[simp]
+theorem shift_zero {E : Type*} [AddZeroClass E] [TopologicalSpace E] [ContinuousAdd E]
+    (K : NonemptyCompacts E) : shift ((0 : E), K) = K := by
+  refine NonemptyCompacts.ext ?_
+  simp only [coe_shift, add_zero, image_id']
+
+/-- The translate `K + x` of a nonempty compact set is its image under the continuous affine
+equivalence `y ↦ x + y`. -/
+theorem shift_eq_map_constVAdd {k E : Type*} [Ring k] [AddCommGroup E] [Module k E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] (x : E) :
+    (fun K ↦ shift (x, K)) =
+      fun K : NonemptyCompacts E ↦ K.map (ContinuousAffineEquiv.constVAdd k E x)
+        (ContinuousAffineEquiv.constVAdd k E x).continuous := by
+  funext K
+  refine NonemptyCompacts.ext ?_
+  simp only [coe_shift, coe_map]
+  refine image_congr fun y _ ↦ ?_
+  simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
 
 section Center
 

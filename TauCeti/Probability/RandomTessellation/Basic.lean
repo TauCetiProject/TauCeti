@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Geometry.Convex.Tessellation.Map
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
@@ -29,8 +30,16 @@ stationarity says that the law of the family `k ↦ faceMeasure k (X ω)` is inv
 action of the translations on families of measures
 (`TauCeti.IsRandomTessellation.isStationaryTessellation_iff`). In particular the law of the cell
 counting measure of a stationary random tessellation is translation invariant
-(`TauCeti.IsStationaryTessellation.map_map_count_restrict`). The tessellation of the line by unit
-intervals, translated by a uniform random variable on `[0, 1)`, is a stationary random tessellation
+(`TauCeti.IsStationaryTessellation.map_map_count_restrict`).
+
+A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
+random vector, is a random tessellation (`TauCeti.isRandomTessellation_image_shift_const`). If the
+tessellation is invariant under the translations by a countable subgroup `Λ` and the random vector
+is distributed according to a translation-invariant measure restricted to a fundamental domain of
+`Λ`, the translate is stationary
+(`TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`): translating it by `x`
+replaces the fundamental domain by another one. The tessellation of the line by unit intervals,
+translated by a uniform random variable on `[0, 1)`, is an instance
 (`TauCeti.isStationaryTessellation_image_shift_range_unitIntervalCell`, among the examples).
 
 ## Main definitions
@@ -53,6 +62,13 @@ intervals, translated by a uniform random variable on `[0, 1)`, is a stationary 
 * `TauCeti.IsRandomTessellation.image_map` and `TauCeti.IsRandomTessellation.image_shift`: the
   image of a random tessellation under a continuous affine equivalence, in particular its translate,
   is a random tessellation.
+* `TauCeti.measurable_faceMeasure_image_shift`: for s-finite face counting measures, those of the
+  translate by `u` depend measurably on `u`.
+* `TauCeti.isRandomTessellation_image_shift_const`: a deterministic face-to-face tessellation
+  translated by a random vector is a random tessellation.
+* `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation invariant
+  under a countable group of translations, translated by a random vector uniform on a fundamental
+  domain, is stationary.
 * `TauCeti.IsStationaryTessellation.map_map_faceMeasure` and
   `TauCeti.IsStationaryTessellation.map_map_count_restrict`: for a stationary random tessellation,
   the law of each face counting measure, and that of the cell counting measure, is invariant under
@@ -94,8 +110,9 @@ theorem faceMeasure_def (k : ℕ) (T : Set (NonemptyCompacts E)) :
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-/-- A **random tessellation**: a map `X` from a probability space to sets of cells which is almost
-surely a face-to-face tessellation and whose face counting measures are measurable. -/
+/-- A **random tessellation**: a map `X` from a measure space `(Ω, P)` to sets of cells which is
+`P`-almost surely a face-to-face tessellation and whose face counting measures are measurable. The
+measure `P` is not required to be a probability measure. -/
 structure IsRandomTessellation (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) : Prop where
   /-- Almost surely, `X` is a tessellation. -/
   ae_isTessellation : ∀ᵐ ω ∂P, IsTessellation (X ω)
@@ -263,5 +280,69 @@ theorem IsStationaryTessellation.map_map_count_restrict [ContinuousSMul ℝ E] [
   exact hs.map_map_faceMeasure hX _ x
 
 end Random
+
+section RandomTranslate
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [MeasurableSpace E] [OpensMeasurableSpace E]
+  [SecondCountableTopologyEither E (NonemptyCompacts E)]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : Set (NonemptyCompacts E)} {U : Ω → E}
+
+/-- If the `k`-face counting measure of a set of cells `T` is s-finite, that of the translate of
+`T` by `u` depends measurably on `u`. -/
+theorem measurable_faceMeasure_image_shift (k : ℕ) [SFinite (faceMeasure k T)] :
+    Measurable fun u : E ↦ faceMeasure k ((fun K ↦ NonemptyCompacts.shift (u, K)) '' T) := by
+  simp only [faceMeasure_image_shift]
+  exact NonemptyCompacts.measurable_map_shift _
+
+/-- A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
+random vector `U`, is a random tessellation. -/
+theorem isRandomTessellation_image_shift_const (hT : IsTessellation T) (hT' : IsFaceToFace T)
+    [∀ k, SFinite (faceMeasure k T)] (hU : Measurable U) :
+    IsRandomTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' T where
+  ae_isTessellation := .of_forall fun ω ↦ hT.image_shift (U ω)
+  ae_isFaceToFace := .of_forall fun ω ↦ hT'.image_shift (U ω)
+  measurable_faceMeasure k := (measurable_faceMeasure_image_shift k).comp hU
+
+/-- **A randomly translated periodic tessellation is stationary.** Let `T` be a set of cells with
+s-finite face counting measures which is invariant under the translations by the vectors of a
+countable subgroup `Λ`, let `D` be a fundamental domain of `Λ` for a translation-invariant measure
+`μ`, and let `U` be a random vector with law `μ` restricted to `D`. Then the translate of `T` by `U`
+is stationary. -/
+theorem isStationaryTessellation_image_shift_of_isAddFundamentalDomain [MeasurableAdd E]
+    {μ : Measure E} [μ.IsAddLeftInvariant] {Λ : AddSubgroup E} [Countable Λ] {D : Set E}
+    (hD : IsAddFundamentalDomain Λ D μ) [∀ k, SFinite (faceMeasure k T)]
+    (hΛ : ∀ v ∈ Λ, (fun K ↦ NonemptyCompacts.shift (v, K)) '' T = T) (hU : AEMeasurable U P)
+    (hUlaw : P.map U = μ.restrict D) :
+    IsStationaryTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' T := by
+  -- The joint face counting measure `F u` of the translate of `T` by `u` is `Λ`-periodic.
+  set F : E → ℕ → Measure (NonemptyCompacts E) := fun u k ↦
+    faceMeasure k ((fun K ↦ NonemptyCompacts.shift (u, K)) '' T) with hF
+  have hFm : Measurable F := .of_eval fun k ↦ measurable_faceMeasure_image_shift k
+  have hper (v : Λ) (u : E) : F (v + u) = F u := by
+    have h : (fun K ↦ NonemptyCompacts.shift ((v : E) + u, K)) '' T =
+        (fun K ↦ NonemptyCompacts.shift (u, K)) ''
+          ((fun K ↦ NonemptyCompacts.shift ((v : E), K)) '' T) := by
+      simp only [image_image, NonemptyCompacts.shift_shift]
+    simp only [hF, h, hΛ v v.property]
+  refine isStationaryTessellation_iff.2 fun x ↦ ?_
+  have hFx : Measurable (F ∘ (· + x)) := hFm.comp (measurable_add_const x)
+  simp only [image_image, NonemptyCompacts.shift_shift]
+  change P.map ((F ∘ (· + x)) ∘ U) = P.map (F ∘ U)
+  rw [← AEMeasurable.map_map_of_aemeasurable hFx.aemeasurable hU,
+    ← AEMeasurable.map_map_of_aemeasurable hFm.aemeasurable hU, hUlaw]
+  -- Translating by `x` replaces `D` by the fundamental domain `D - x`, and the `Λ`-invariant event
+  -- `F (· + x) ∈ A` has the same measure on both.
+  have hD' : IsAddFundamentalDomain Λ ((· + x) ⁻¹' D) μ :=
+    hD.preimage_of_equiv (measurePreserving_add_right μ x).quasiMeasurePreserving
+      Function.bijective_id fun g y ↦ by simp [AddSubgroup.vadd_def, add_assoc]
+  ext A hA
+  rw [Measure.map_apply hFx hA, Measure.map_apply hFm hA, Measure.restrict_apply (hFx hA),
+    Measure.restrict_apply (hFm hA), hD.measure_set_eq hD' (hFx hA) fun g ↦ ?_, preimage_comp,
+    ← preimage_inter, measure_preimage_add_right]
+  ext y
+  simp [AddSubgroup.vadd_def, ← hper g (y + x), add_assoc]
+
+end RandomTranslate
 
 end TauCeti
