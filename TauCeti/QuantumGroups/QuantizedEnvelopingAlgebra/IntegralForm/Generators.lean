@@ -159,8 +159,9 @@ theorem integralFormBaseChange_induction {P : IntegralFormBaseChange D R → Pro
   | mul y z _ _ hy hz => exact mul y z hy hz
 
 /-- Two algebra homomorphisms out of the specialized integral form are equal when they agree on the
-images of the divided powers and of the toral binomials. -/
-@[ext]
+images of the divided powers and of the toral binomials. The priority is above that of
+`Algebra.TensorProduct.ext`, which also applies to `U_R = R ⊗ U_A`. -/
+@[ext (high + 1)]
 theorem integralFormBaseChange_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
     {f g : IntegralFormBaseChange D R →ₐ[R] B}
     (dividedE : ∀ i n, f (specializedDividedE D R i n) = g (specializedDividedE D R i n))
