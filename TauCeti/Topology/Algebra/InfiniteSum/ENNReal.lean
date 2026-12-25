@@ -703,7 +703,7 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
 /-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
 `Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not
 continuous on `ℝ≥0∞`. -/
-theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddCommMonoid A]
+theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddMonoid A]
     [Finset.HasAntidiagonal A] (f g : A → ℝ≥0∞) :
     (∑' n, f n) * ∑' n, g n = ∑' n, ∑ p ∈ Finset.antidiagonal n, f p.1 * g p.2 := by
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]

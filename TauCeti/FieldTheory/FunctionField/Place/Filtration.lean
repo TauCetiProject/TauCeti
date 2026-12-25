@@ -36,6 +36,7 @@ these local quotients, and so computes `dim_k (A_F(E) / A_F(D)) = deg E - deg D`
 ## Main definitions
 
 * `TauCeti.Place.filtration`: the subspace `𝔪_P^a ⊆ F`.
+* `TauCeti.Place.integersFiltration`: the same subspace as an `𝒪_P`-submodule of `F`.
 * `TauCeti.Place.filtrationResidue`: for `s` of order `-a`, the `k`-linear evaluation
   `𝔪_P^a → F_P`, `z ↦ (s · z)(P)`.
 * `TauCeti.Place.filtrationQuotientEquivResidueField`: the induced isomorphism
@@ -189,6 +190,25 @@ theorem mul_mem_filtration {a b : ℤ} {z w : F} (hz : z ∈ P.filtration a)
     (hw : w ∈ P.filtration b) : z * w ∈ P.filtration (a + b) := by
   rw [mem_filtration_iff, map_mul, neg_add, WithZero.exp_add]
   exact mul_le_mul' (P.mem_filtration_iff.mp hz) (P.mem_filtration_iff.mp hw)
+
+/-- The step `𝔪_P^a` of the filtration of `F` at `P`, for an integer `a`, as an `𝒪_P`-submodule
+of `F`. -/
+noncomputable def integersFiltration (a : ℤ) : Submodule P.integers F where
+  toAddSubmonoid := (P.filtration a).toAddSubmonoid
+  smul_mem' s z hz := by
+    have h := P.mul_mem_filtration (P.mem_filtration_zero_iff.mpr s.property) hz
+    rwa [zero_add] at h
+
+/-- `P.integersFiltration a` has the same elements as `P.filtration a`. -/
+@[simp]
+theorem mem_integersFiltration_iff {a : ℤ} {z : F} :
+    z ∈ P.integersFiltration a ↔ z ∈ P.filtration a := (Iff.rfl)
+
+/-- Over the constant field, `P.integersFiltration a` is the subspace `P.filtration a`. -/
+@[simp]
+theorem restrictScalars_integersFiltration (a : ℤ) :
+    (P.integersFiltration a).restrictScalars k = P.filtration a :=
+  Submodule.ext fun _ ↦ P.mem_integersFiltration_iff
 
 /-- Multiplication by a nonzero function shifts the filtration by its order. -/
 theorem mul_mem_filtration_add_ord_iff {s z : F} (hs : s ≠ 0) {a : ℤ} :

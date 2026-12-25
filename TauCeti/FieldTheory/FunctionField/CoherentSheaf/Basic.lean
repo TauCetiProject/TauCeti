@@ -421,6 +421,20 @@ theorem isoEquivOfInjective_symm_apply_inv_right (hE : ∀ P, Injective (E.toGen
     ((isoEquivOfInjective hE hE').symm g).inv.right = ModuleCat.ofHom g.val.symm.toLinearMap :=
   (rfl)
 
+/-- The linear equivalence of the identity is the identity. -/
+@[simp]
+theorem isoEquivOfInjective_refl (hE : ∀ P, Injective (E.toGeneric P)) :
+    (isoEquivOfInjective hE hE (Iso.refl E)).val = LinearEquiv.refl F E.right :=
+  LinearEquiv.ext fun v ↦ by simp
+
+/-- The linear equivalence of a composite is the composite of the linear equivalences. -/
+@[simp]
+theorem isoEquivOfInjective_trans {E'' : StalkFamily k F} (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (hE'' : ∀ P, Injective (E''.toGeneric P))
+    (e : E ≅ E') (e' : E' ≅ E'') : (isoEquivOfInjective hE hE'' (e ≪≫ e')).val =
+      (isoEquivOfInjective hE hE' e).val ≪≫ₗ (isoEquivOfInjective hE' hE'' e').val :=
+  LinearEquiv.ext fun v ↦ by simp
+
 /-! ### Local bases -/
 
 /-- The bases defining a torsion-free family are local bases of it. -/

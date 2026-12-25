@@ -69,34 +69,23 @@ variable {k : Type v} {F : Type u} [Field k] [Field F] [Algebra k F]
 
 namespace StalkFamily
 
-variable (D : Divisor k F) (P : Place k F)
-
-/-- The stalk of `𝒪(D)` at `P`: the functions `f` with `ord_P f ≥ -D(P)`, that is, the step
-`𝔪_P ^ (-D(P))` of the filtration of `F` at `P`, as a module over `𝒪_P`. -/
-def divisorStalk : Submodule P.integers F where
-  toAddSubmonoid := (P.filtration (-D.coeff P)).toAddSubmonoid
-  smul_mem' a f hf := by
-    have h := P.mul_mem_filtration (P.mem_filtration_zero_iff.mpr a.property) hf
-    rwa [zero_add] at h
+variable (D : Divisor k F)
 
 /-- The line bundle `𝒪(D)` of a divisor: the generic stalk is `F`, and the stalk at `P` consists of
 the functions `f` with `ord_P f ≥ -D(P)`. -/
 abbrev ofDivisor : StalkFamily k F :=
-  of (fun P ↦ ModuleCat.of P.integers (divisorStalk D P)) (ModuleCat.of F F) fun _ ↦
+  of (fun P ↦ ModuleCat.of P.integers (P.integersFiltration (-D.coeff P)))
+    (ModuleCat.of F F) fun _ ↦
     { toFun f := f.val
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
 
-variable {D P}
-
-@[simp]
-theorem mem_divisorStalk_iff {f : F} :
-    f ∈ divisorStalk D P ↔ f ∈ P.filtration (-D.coeff P) := (Iff.rfl)
+variable {D} {P : Place k F}
 
 /-- The image of the stalk of `𝒪(D)` in `F`. -/
 theorem mem_range_toGeneric_ofDivisor {f : F} :
     f ∈ Set.range ((ofDivisor D).toGeneric P) ↔ f ∈ P.filtration (-D.coeff P) := by
-  rw [toGeneric_of]
+  rw [toGeneric_of, ← P.mem_integersFiltration_iff]
   exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun h ↦ ⟨⟨f, h⟩, rfl⟩⟩
 
 /-- The line bundle `𝒪(D)` is torsion-free. -/
@@ -202,6 +191,24 @@ theorem coe_ofDivisorIsoEquiv_apply (hF : IsFunctionField k F) {D D' : Divisor k
   conv_rhs => rw [← (ofDivisorIsoEquiv hF D D').symm_apply_apply e]
   rw [ofDivisorIsoEquiv_symm_apply_hom_right, mul_one]
 
+/-- The function of the identity of `𝒪(D)` is `1`. -/
+@[simp]
+theorem ofDivisorIsoEquiv_refl (hF : IsFunctionField k F) :
+    (ofDivisorIsoEquiv hF D D (Iso.refl _)).val = 1 :=
+  Units.ext <| by simp
+
+/-- The function of a composite of isomorphisms is the product of their functions. -/
+@[simp]
+theorem ofDivisorIsoEquiv_trans (hF : IsFunctionField k F) {D D' D'' : Divisor k F}
+    (e : ofDivisor D ≅ ofDivisor D') (e' : ofDivisor D' ≅ ofDivisor D'') :
+    (ofDivisorIsoEquiv hF D D'' (e ≪≫ e')).val =
+      (ofDivisorIsoEquiv hF D D' e).val * (ofDivisorIsoEquiv hF D' D'' e').val := by
+  obtain ⟨z, rfl⟩ := (ofDivisorIsoEquiv hF D' D'').symm.surjective e'
+  refine Units.ext ?_
+  rw [Equiv.apply_symm_apply, Units.val_mul, coe_ofDivisorIsoEquiv_apply,
+    coe_ofDivisorIsoEquiv_apply, Iso.trans_hom, comp_right_hom_apply,
+    ofDivisorIsoEquiv_symm_apply_hom_right, mul_comm]
+
 /-- **Two line bundles `𝒪(D)` and `𝒪(D')` are isomorphic exactly when `D` and `D'` are linearly
 equivalent.** -/
 theorem nonempty_iso_ofDivisor_iff (hF : IsFunctionField k F) {D D' : Divisor k F} :
@@ -209,15 +216,12 @@ theorem nonempty_iso_ofDivisor_iff (hF : IsFunctionField k F) {D D' : Divisor k 
   rw [(ofDivisorIsoEquiv hF D D').nonempty_congr, Divisor.linearlyEquivalent_iff,
     nonempty_subtype]
 
-/-- The functions with divisor zero are the nonzero constants. -/
+/-- The functions with divisor `D - D = 0` are the nonzero constants. -/
 private def unitsEquivPrincipalEqSelfSub (hF : IsFunctionField k F) (D : Divisor k F) :
     (algebraicClosure k F)ˣ ≃ {z : Fˣ // Divisor.principal hF z = D - D} :=
-  .ofBijective (fun c ↦ ⟨Units.map (algebraMap (algebraicClosure k F) F).toMonoidHom c, by
-      rw [sub_self]
-      exact (Divisor.principal_eq_zero_iff_mem_algebraicClosure hF _).mpr c.val.property⟩)
-    ⟨fun c c' h ↦ Units.ext (Subtype.ext (congrArg (fun z ↦ (z.val : F)) h)), fun ⟨z, hz⟩ ↦ by
-      rw [sub_self, Divisor.principal_eq_zero_iff_mem_algebraicClosure] at hz
-      exact ⟨Units.mk0 ⟨z, hz⟩ (Subtype.coe_ne_coe.mp z.ne_zero), Subtype.ext (Units.ext rfl)⟩⟩
+  Additive.ofMul.trans <| (Divisor.unitsAlgebraicClosureEquivKer hF).toEquiv.trans <|
+    Additive.toMul.subtypeEquiv fun z ↦ by
+      rw [sub_self, AddMonoidHom.mem_ker, Divisor.principalHom_apply]
 
 private theorem coe_unitsEquivPrincipalEqSelfSub (hF : IsFunctionField k F)
     (c : (algebraicClosure k F)ˣ) : ((unitsEquivPrincipalEqSelfSub hF D c).val : F) = c.val := by
@@ -228,15 +232,9 @@ of the algebraic closure of `k` in `F`, acting by multiplication. -/
 def unitsMulEquivAutOfDivisor (hF : IsFunctionField k F) (D : Divisor k F) :
     (algebraicClosure k F)ˣ ≃* Aut (ofDivisor D) :=
   .mk' (((unitsEquivPrincipalEqSelfSub hF D).trans (ofDivisorIsoEquiv hF D D).symm).trans
-    Aut.isoEquiv.symm) fun a b ↦ by
-      have h (c : (algebraicClosure k F)ˣ) (f : F) : ((ofDivisorIsoEquiv hF D D).symm
-          (unitsEquivPrincipalEqSelfSub hF D c)).hom.right.hom f = c.val * f := by
-        rw [ofDivisorIsoEquiv_symm_apply_hom_right, coe_unitsEquivPrincipalEqSelfSub]
-      refine Aut.ext <| Iso.ext <| hom_ext_of_injective (fun _ ↦ toGeneric_ofDivisor_injective) <|
-        ModuleCat.hom_ext <| LinearMap.ext fun f ↦ ?_
-      simp only [Equiv.trans_apply, Aut.isoEquiv_symm_apply_asIso, Aut.mul_asIso, Iso.trans_hom]
-      rw [comp_right_hom_apply, h b f, h a, h (a * b) f, Units.val_mul, MulMemClass.coe_mul,
-        mul_assoc]
+    Aut.isoEquiv.symm) fun a b ↦ Aut.ext <| (ofDivisorIsoEquiv hF D D).injective <|
+      Subtype.ext <| Units.ext <| by
+        simp [-coe_ofDivisorIsoEquiv_apply, coe_unitsEquivPrincipalEqSelfSub, mul_comm]
 
 private theorem asIso_unitsMulEquivAutOfDivisor (hF : IsFunctionField k F)
     (c : (algebraicClosure k F)ˣ) : (unitsMulEquivAutOfDivisor hF D c).asIso =
