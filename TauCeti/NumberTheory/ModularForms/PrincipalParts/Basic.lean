@@ -493,17 +493,14 @@ theorem gaugePrincipalMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η :
     gaugePrincipalMap k ρ η hη F j n = gaugeCoeff η F j (-n) := by
   rw [coe_gaugePrincipalMap, gaugePrincipalPart_apply]
 
-/-- For an exponent `η`, the degree-`m` part of the inclusive principal part in the gauge
-`η + ⌊-Re η⌋` is the coefficient at the index `⌊-Re η_j⌋ - m` in the gauge `η`. As `m` runs over the
-natural numbers, these are the coefficients at the exponents `η_j + n` with nonpositive real
-part. -/
-theorem gaugePrincipalMap_add_floor_neg_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
-    (hη : IsExponent ρ η) (F : vectorWeakForms k ρ) (j : ι) (m : ℕ) :
-    gaugePrincipalMap k ρ _ (hη.add_intCast fun i ↦ ⌊-(η i).re⌋) F j m =
-      gaugeCoeff η F j (⌊-(η j).re⌋ - m) := by
+/-- For an exponent `η` and integers `m j`, the degree-`n` part of the inclusive principal part in
+the gauge `η + m` is the coefficient at the index `m j - n` in the gauge `η`. -/
+theorem gaugePrincipalMap_add_intCast_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (m : ι → ℤ) (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
+    gaugePrincipalMap k ρ _ (hη.add_intCast m) F j n = gaugeCoeff η F j (m j - n) := by
   rw [gaugePrincipalMap_apply,
-    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
-      (fun i ↦ ⌊-(η i).re⌋), neg_add_eq_sub]
+    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) m,
+    neg_add_eq_sub]
 
 /-- The space `M^η_k(ρ)` of weak forms whose coefficients in the gauge `η` vanish in every
 negative degree. -/

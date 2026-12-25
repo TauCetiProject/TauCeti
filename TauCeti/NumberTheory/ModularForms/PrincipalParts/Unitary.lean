@@ -32,7 +32,7 @@ Two injective linear coordinate maps follow. The second one has finitely many co
   injective as soon as `-1 < η_j` for every `j`. The bound is strict: for `η = -1` constants have
   zero principal part (`gaugePrincipalPart_neg_one_const`). For any exponent `η`, the shifted
   exponent `η + ⌊-η⌋` has components in `(-1, 0]`, and its principal part records exactly the
-  coefficients at the exponents `η_j + n ≤ 0` (`gaugePrincipalMap_add_floor_neg_apply`).
+  coefficients at the exponents `η_j + n ≤ 0` (`gaugePrincipalMap_add_intCast_apply`).
 * For weak forms whose coefficients in the gauge `η` vanish below given indices `n₀ j`, the
   coefficients at the finitely many `(j, n)` with `n₀ j ≤ n` and `η_j + n ≤ 0` form an injective
   key. In particular the space `M^η_k(ρ)` of weak forms without negative coefficients in the gauge
@@ -162,8 +162,8 @@ theorem gaugePrincipalMap_injective (hk : k ≤ 0) (hη : IsExponent ρ η) (hH 
 
 /-- Let `ρ` preserve a positive definite Hermitian form and let `k ≤ 0`. For every exponent `η`,
 the inclusive principal part in the gauge `η + ⌊-η⌋` is injective on weak forms of weight `k`. By
-`gaugePrincipalMap_add_floor_neg_apply` it consists of the coefficients at the exponents
-`η_j + n ≤ 0`. -/
+`gaugePrincipalMap_add_intCast_apply` it consists of the coefficients in the gauge `η` at the
+indices `⌊-η_j⌋ - n` for natural numbers `n`, that is, at all nonpositive exponents. -/
 theorem gaugePrincipalMap_add_floor_neg_injective (hk : k ≤ 0) (hη : IsExponent ρ η) (hH : H.PosDef)
     (hρ : ∀ γ, (ρ γ : Matrix ι ι ℂ)ᴴ * H * ρ γ = H) :
     Injective (gaugePrincipalMap k ρ _ (hη.add_intCast fun i ↦ ⌊-(η i).re⌋)) :=

@@ -38,7 +38,11 @@ open scoped MatrixGroups Modular Manifold
 namespace TauCeti.UpperHalfPlane
 
 /-- If the norm of `F` transforms like that of a modular form of weight `k ≤ 0` on `SL(2, ℤ)`, then
-every value of `‖F‖` is at most a value on the standard fundamental domain. -/
+every value of `‖F‖` is at most a value on the standard fundamental domain.
+
+The statement and proof are adapted from Mathlib's
+`SlashInvariantForm.exists_one_half_le_im_and_norm_le`, which treats scalar-valued forms and gives
+`1 / 2 ≤ ξ.im` in place of `ξ ∈ 𝒟`. -/
 theorem exists_mem_fd_norm_le {E : Type*} [SeminormedAddCommGroup E] {F : ℍ → E} {k : ℤ}
     (hk : k ≤ 0) (hF : ∀ (γ : SL(2, ℤ)) (τ : ℍ), ‖F (γ • τ)‖ = ‖denom γ τ‖ ^ k * ‖F τ‖) (τ : ℍ) :
     ∃ ξ ∈ 𝒟, ‖F τ‖ ≤ ‖F ξ‖ := by
