@@ -94,11 +94,10 @@ theorem isZariskiLocallyTop_range_raisedMap {C : Type*} [Category* C] (G : C ⥤
       (forget₂ (CommAlgCat.{u} k) CommRingCat.{u})) :
     (Subfunctor.range (Functor.whiskerLeft G (raisedMap V.ι))).IsZariskiLocallyTop
       (G ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) := by
-  refine (Subfunctor.isZariskiLocallyTop_iff _ _).2 fun A y m hm ↦ ?_
-  obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff _ _).1 hV (G.obj A) y.down m hm
+  refine (hV.ulift.{u + 1}.whiskerLeft G).mono fun A x hx ↦ ?_
   -- the raised inclusion sends `⟨⟨x, hx⟩⟩` to `⟨x⟩`
-  exact ⟨a, ha, fun B f hf ↦ ⟨ULift.up ⟨_,
-    (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 (h (G.obj B) (G.map f) hf)⟩, rfl⟩⟩
+  exact ⟨ULift.up ⟨x.down, (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1
+    ((Subfunctor.mem_ulift_obj_iff _ _).1 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 hx))⟩, rfl⟩
 
 /-- The square comparing restriction to pairs for `X` and `Y` along `f : X ⟶ Y`. -/
 theorem raisedMap_comp_pairAlgToGeneric {X Y : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (f : X ⟶ Y) :

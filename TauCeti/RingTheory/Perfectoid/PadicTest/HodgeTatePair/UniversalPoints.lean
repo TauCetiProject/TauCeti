@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.BasisPoint
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Thickening
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Restrict
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
@@ -22,10 +22,11 @@ chart with `n` coordinates is `W(ζ)(y)` for a map `ζ` out of the algebra of th
 values of the coordinates to `B_S` and add the basis vectors of `T ^ n`, and étaleness gives a lift
 `s` of `ζ` to `B_{S, T ^ n}`. Every point over a `B_{S', M'}` lying over the given point lies in the
 chart, the chart being open and `B_{S', M'} → T'` a nilpotent thickening
-(`exists_map_pt_eq_of_pairAlgToGeneric`), and it comes from `s` by exactly one map of pairs
-(`existsUnique_hom_map_pt_eq`, from `existsUnique_hom_pairRingMap_basisPoint` and the uniqueness
-of lifts `eq_of_comp_pairAlgToGeneric_eq`). The coefficient of `(S, T ^ n)` is the coefficient
-`T` of `S`.
+(`exists_map_pt_eq_of_pairAlgToGeneric`, from `IsOpenSubfunctor.mem_of_map_mem`), and it comes
+from `s` by exactly one map of pairs (`existsUnique_hom_map_pt_eq`, from
+`existsUnique_hom_pairRingMap_basisPoint` and the uniqueness of lifts
+`TauCeti.FunctorOfPoints.EtaleChart.hom_ext_of_comp_eq`). The coefficient of `(S, T ^ n)` is the
+coefficient `T` of `S`.
 
 ## References
 
@@ -52,16 +53,11 @@ variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
   (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
   (ρ : k →+* fontaineThickening R p 2)
 
-/-- On elements, the component of `pairAlgToGeneric` at `P` is `pairRingToGeneric`. -/
-theorem pairAlgToGeneric_app_hom_apply (P : HodgeTatePair p R) (x : P.pairRing) :
-    ((pairAlgToGeneric hker hτ ρ).app P).hom x = P.pairRingToGeneric x :=
-  pairAlgToGeneric_app_apply hker hτ ρ P x
-
 /-- The projection `B_{S,M} → T` is onto. -/
 theorem surjective_pairAlgToGeneric_app (P : HodgeTatePair p R) :
     Function.Surjective ((pairAlgToGeneric hker hτ ρ).app P).hom := fun y ↦ by
   obtain ⟨x, hx⟩ := P.pairRingToGeneric_surjective y
-  exact ⟨x, (pairAlgToGeneric_app_hom_apply hker hτ ρ P x).trans hx⟩
+  exact ⟨x, (pairAlgToGeneric_app_apply hker hτ ρ P x).trans hx⟩
 
 /-- The kernel of the projection `B_{S,M} → T` consists of nilpotent elements. -/
 theorem isNilpotent_of_pairAlgToGeneric_app_eq_zero (P : HodgeTatePair p R) (x : P.pairRing)
@@ -69,7 +65,7 @@ theorem isNilpotent_of_pairAlgToGeneric_app_eq_zero (P : HodgeTatePair p R) (x :
   ⟨2, by
     rw [← Ideal.mem_bot, ← P.ker_pairRingToGeneric_sq_eq_bot]
     exact Ideal.pow_mem_pow ((RingHom.mem_ker).2
-      ((pairAlgToGeneric_app_hom_apply hker hτ ρ P x).symm.trans hx)) 2⟩
+      ((pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx)) 2⟩
 
 /-- The kernel of the projection `B_{S,M} → T` is a nilpotent ideal. -/
 theorem isNilpotent_ker_pairAlgToGeneric_app (P : HodgeTatePair p R) :
@@ -78,9 +74,9 @@ theorem isNilpotent_ker_pairAlgToGeneric_app (P : HodgeTatePair p R) :
   rw [pow_two, Ideal.zero_eq_bot, eq_bot_iff, Ideal.mul_le]
   intro x hx y hy
   have hx' : P.pairRingToGeneric x = 0 :=
-    (pairAlgToGeneric_app_hom_apply hker hτ ρ P x).symm.trans hx
+    (pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx
   have hy' : P.pairRingToGeneric y = 0 :=
-    (pairAlgToGeneric_app_hom_apply hker hτ ρ P y).symm.trans hy
+    (pairAlgToGeneric_app_apply hker hτ ρ P y).symm.trans hy
   have h := Ideal.mul_mem_mul (RingHom.mem_ker.2 hx') (RingHom.mem_ker.2 hy')
   rw [← pow_two, P.ker_pairRingToGeneric_sq_eq_bot] at h
   exact h
@@ -90,24 +86,6 @@ variable (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
 /-- The points of `W`, raised to the universe of the categories of tests and pairs. -/
 abbrev raisedPoints : CommAlgCat.{u} k ⥤ Type (u + 1) :=
   opOp _ ⋙ W ⋙ uliftFunctor.{u + 1}
-
-/-- Two maps into `B_{S,M}` out of an algebra étale over coordinates `x`, which agree after the
-projection to `T` and at the coordinates, are equal: the projection is onto with nilpotent
-kernel. -/
-theorem eq_of_comp_pairAlgToGeneric_eq {A : CommAlgCat.{u} k} {n : ℕ} {x : Fin n → A}
-    (hx : (MvPolynomial.aeval (R := k) x).toRingHom.Etale) {P : HodgeTatePair p R}
-    {φ χ : A ⟶ (pairAlg hker hτ ρ).obj P}
-    (h : φ ≫ (pairAlgToGeneric hker hτ ρ).app P = χ ≫ (pairAlgToGeneric hker hτ ρ).app P)
-    (hc : ∀ i, φ.hom (x i) = χ.hom (x i)) : φ = χ := by
-  have hu := RingHom.FormallyEtale.existsUnique_algHom_aeval
-    (@Algebra.Etale.formallyEtale _ _ _ _ _ hx)
-    (π := ((pairAlgToGeneric hker hτ ρ).app P).hom) (surjective_pairAlgToGeneric_app hker hτ ρ P)
-    (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ P)
-    (χ ≫ (pairAlgToGeneric hker hτ ρ).app P).hom (fun i ↦ χ.hom (x i)) fun i ↦ by
-      rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-  ext1
-  exact hu.unique ⟨by rw [← CommAlgCat.hom_comp, h], hc⟩
-    ⟨(CommAlgCat.hom_comp _ _).symm, fun _ ↦ rfl⟩
 
 /-- A point `z` of `W(B_{S,M})` whose image in `W(T)` is `W(ζ)` of the point of an étale chart
 is `W(χ)` of that point, for a lift `χ` of `ζ` to `B_{S,M}`: `z` lies in the open locus of the
@@ -120,9 +98,9 @@ theorem exists_map_pt_eq_of_pairAlgToGeneric {n : ℕ} (a : EtaleChart W n) {P :
     ∃ χ : a.R ⟶ (pairAlg hker hτ ρ).obj P,
       W.map χ.op.op a.pt = z ∧ χ ≫ (pairAlgToGeneric hker hτ ρ).app P = ζ := by
   have hzmem : z ∈ a.locus.obj (op (op ((pairAlg hker hτ ρ).obj P))) :=
-    IsOpenSubfunctor.mem_of_surjective a.isOpenSubfunctor_locus
-      ((pairAlgToGeneric hker hτ ρ).app P) (surjective_pairAlgToGeneric_app hker hτ ρ P)
-      (isNilpotent_of_pairAlgToGeneric_app_eq_zero hker hτ ρ P)
+    a.isOpenSubfunctor_locus.mem_of_map_mem ((pairAlgToGeneric hker hτ ρ).app P)
+      (surjective_pairAlgToGeneric_app hker hτ ρ P) (fun x hx ↦ mem_nilradical.2
+        (isNilpotent_of_pairAlgToGeneric_app_eq_zero hker hτ ρ P x (RingHom.mem_ker.1 hx)))
       (hz ▸ a.mem_locus_obj_iff.2 ⟨ζ, rfl⟩)
   obtain ⟨χ, hχ⟩ := a.mem_locus_obj_iff.1 hzmem
   refine ⟨χ, hχ, a.map_injective ?_⟩
@@ -153,7 +131,7 @@ theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest
     have h := congrArg (fun φ ↦ φ.hom (a.coord i)) hχπ
     simp only [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
     rw [hb i]
-    exact (pairAlgToGeneric_app_hom_apply hker hτ ρ D _).symm.trans
+    exact (pairAlgToGeneric_app_apply hker hτ ρ D _).symm.trans
       (h.trans (genericAlgFunctor_map_apply (ψ := _) (f := f) (x := _)))
   have hcoord (g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D) (i : Fin n) :
       (s ≫ (pairAlg hker hτ ρ).map g).hom (a.coord i) =
@@ -172,7 +150,8 @@ theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest
     rw [← hχ]
     refine (a.map_injective.eq_iff (a := s ≫ (pairAlg hker hτ ρ).map g) (b := χ)).trans
       ⟨fun h i ↦ (hcoord g i).symm.trans (congrArg (fun φ ↦ φ.hom (a.coord i)) h),
-        fun h ↦ eq_of_comp_pairAlgToGeneric_eq hker hτ ρ a.etale_aeval hcomp
+        fun h ↦ a.hom_ext_of_comp_eq ((pairAlgToGeneric hker hτ ρ).app D)
+          (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ D) hcomp
           fun i ↦ (hcoord g i).trans (h i)⟩
   obtain ⟨g, ⟨hgf, hgχ⟩, hg⟩ := existsUnique_hom_pairRingMap_basisPoint hker hτ f b _ hχ'
   exact ⟨g, ⟨(hiff g hgf).2 hgχ, hgf⟩, fun g' ⟨h₁, h₂⟩ ↦ hg g' ⟨h₂, (hiff g' h₂).1 h₁⟩⟩
@@ -200,7 +179,7 @@ theorem hasUniversalPoints_pairAlgToGeneric
     (π := ((pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩).hom)
     (surjective_pairAlgToGeneric_app hker hτ ρ _) (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ _)
     ζ.hom (fun i ↦ (basisPoint c (b i) i : (pairAlg hker hτ ρ).obj ⟨c, n⟩)) fun i ↦ by
-      rw [pairAlgToGeneric_app_hom_apply, pairRingToGeneric_apply, basisPoint_val_fst]
+      rw [pairAlgToGeneric_app_apply, pairRingToGeneric_apply, basisPoint_val_fst]
       exact hb i
   let s' : a.R ⟶ (pairAlg hker hτ ρ).obj ⟨c, n⟩ := ConcreteCategory.ofHom s
   have hs'π : s' ≫ (pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩ = ζ := by
