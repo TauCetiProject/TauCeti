@@ -127,8 +127,8 @@ theorem ofConv_distributionLinearEquiv_apply (μ : distributionAlgebra R B) (a :
 @[simp]
 theorem distributionLinearEquiv_symm_apply_distributionLinearMap
     (μ : distributionAlgebra R B) :
-    (f.distributionLinearEquiv hε hf).symm (f.distributionLinearMap hε μ) = μ :=
-  (f.distributionLinearEquiv hε hf).symm_apply_apply μ
+    (f.distributionLinearEquiv hε hf).symm (f.distributionLinearMap hε μ) = μ := by
+  rw [← distributionLinearEquiv_apply f hε hf, LinearEquiv.symm_apply_apply]
 
 /-- Pushing forward the inverse image under the étale equivalence recovers the distribution. -/
 @[simp]

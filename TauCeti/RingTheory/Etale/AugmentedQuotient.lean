@@ -96,7 +96,7 @@ theorem quotientKerPowMap_bijective (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n 
     Ideal.quotientMapₐ J (Algebra.ofId A B) (by
       have hmap : (Algebra.ofId A B : A →+* B) = f.toRingHom := RingHom.ext halg
       rw [hmap]
-      exact Ideal.le_comap_pow f.toRingHom (K := RingHom.ker ε.toRingHom) (n + 1))
+      exact f.ker_comp_pow_le_comap_ker_pow ε (n + 1))
   have hF : ⇑F = ⇑(f.quotientKerPowMap ε n) := by
     refine funext (Quotient.ind fun a ↦ ?_)
     exact (Ideal.quotient_map_mkₐ J (Algebra.ofId A B) _).trans
@@ -127,8 +127,8 @@ theorem quotientKerPowEquiv_symm_apply_quotientKerPowMap
     (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ)
     (hf : @FormallyEtale A B _ _ f.toRingHom.toAlgebra)
     (x : A ⧸ (RingHom.ker (ε.comp f : A →+* R) ^ (n + 1))) :
-    (f.quotientKerPowEquiv ε n hf).symm (f.quotientKerPowMap ε n x) = x :=
-  (f.quotientKerPowEquiv ε n hf).symm_apply_apply x
+    (f.quotientKerPowEquiv ε n hf).symm (f.quotientKerPowMap ε n x) = x := by
+  rw [← quotientKerPowEquiv_apply f ε n hf, AlgEquiv.symm_apply_apply]
 
 /-- The canonical quotient map cancels the inverse jet equivalence. -/
 @[simp]

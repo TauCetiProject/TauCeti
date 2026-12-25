@@ -49,8 +49,7 @@ noncomputable def tripleBigCellJetEquiv (n : ℕ) :
     (H ⧸ (Bialgebra.AugmentationIdeal k H ^ (n + 1))) ≃ₐ[k]
       (l.TripleBigCellRing ⧸ (Bialgebra.AugmentationIdeal k l.TripleBigCellRing ^ (n + 1))) :=
   l.tripleBigCellCoordinateMap.augmentationJetEquiv l.counitAlgHom_comp_tripleBigCellCoordinateMap
-    (@Algebra.Etale.formallyEtale H l.TripleBigCellRing _
-      Algebra.TensorProduct.instCommRing _ l.etale_tripleBigCellCoordinateMap.toAlgebra) n
+    l.formallyEtale_tripleBigCellCoordinateMap n
 
 @[simp]
 theorem tripleBigCellJetEquiv_mk (n : ℕ) (a : H) :
@@ -62,8 +61,7 @@ theorem tripleBigCellJetEquiv_mk (n : ℕ) (a : H) :
 noncomputable def tripleBigCellDistributionsEquiv (n : ℕ) :
     distributions k l.TripleBigCellRing n ≃ₗ[k] distributions k H n :=
   l.tripleBigCellCoordinateMap.distributionsEquiv l.counitAlgHom_comp_tripleBigCellCoordinateMap
-    (@Algebra.Etale.formallyEtale H l.TripleBigCellRing _
-      Algebra.TensorProduct.instCommRing _ l.etale_tripleBigCellCoordinateMap.toAlgebra) n
+    l.formallyEtale_tripleBigCellCoordinateMap n
 
 @[simp]
 theorem ofConv_tripleBigCellDistributionsEquiv_apply (n : ℕ)
@@ -83,17 +81,14 @@ noncomputable def tripleBigCellDistributionEquiv :
     fun n ↦ moduleFinite_quotient_augmentationIdeal_pow (IsNoetherian.noetherian _) (n + 1)
   let : ∀ n, Module.Finite k (Z ⧸ (AugmentationIdeal k Z ^ (n + 1))) :=
     fun n ↦ moduleFinite_quotient_augmentationIdeal_pow (IsNoetherian.noetherian _) (n + 1)
+  -- These two bindings shorten instance search: without either of them, finding the
+  -- semiring structure on the triple tensor product exceeds the default heartbeat limit.
   let : Ring (distributionAlgebra k U₋) := inferInstance
-  let : Ring (distributionAlgebra k Z) := inferInstance
-  let : Ring (distributionAlgebra k U₊) := inferInstance
   let : Ring (distributionAlgebra k U₋ ⊗[k] distributionAlgebra k Z) := inferInstance
-  let : Ring ((distributionAlgebra k U₋ ⊗[k] distributionAlgebra k Z) ⊗[k]
-      distributionAlgebra k U₊) := inferInstance
   exact (distributionAlgebraTripleTensorEquiv k U₋ Z U₊).toLinearEquiv.trans
     (l.tripleBigCellCoordinateMap.distributionLinearEquiv
       l.counitAlgHom_comp_tripleBigCellCoordinateMap
-      (@Algebra.Etale.formallyEtale H l.TripleBigCellRing _
-        Algebra.TensorProduct.instCommRing _ l.etale_tripleBigCellCoordinateMap.toAlgebra))
+      l.formallyEtale_tripleBigCellCoordinateMap)
 
 /-- On a pure tensor, triangular factorization multiplies the push-forwards along the three
 subgroup inclusions in the order opposite unipotent, centralizer, unipotent. -/

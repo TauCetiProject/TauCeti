@@ -285,6 +285,12 @@ theorem etale_tripleBigCellCoordinateMap :
     inferInstance
   simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
 
+/-- The coordinate map of the dynamic big cell is formally étale over a field. -/
+theorem formallyEtale_tripleBigCellCoordinateMap :
+    @Algebra.FormallyEtale H l.TripleBigCellRing _ _
+      l.tripleBigCellCoordinateMap.toRingHom.toAlgebra :=
+  @Algebra.Etale.formallyEtale _ _ _ _ _ l.etale_tripleBigCellCoordinateMap
+
 end Field
 
 end BialgHom
