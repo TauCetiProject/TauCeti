@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Manifold.MaximumPrinciple
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Complex.IntegratedMaximumPrinciple
@@ -13,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -87,6 +89,9 @@ the collar of a Liouville subdomain in
 
 ## Main results
 
+* `TauCeti.mfderiv_comp_equivRealProdCLM_I_eq`: a solution `u : ℝ × ℝ → M` of the Floer equation
+  `∂_s u + J (∂_t u - X) = 0` solves `∂ₜu = J ∂ₛu + X` in the complex coordinate, the form of the
+  equation used here.
 * `TauCeti.Pseudoholomorphic.laplacian_comp_eq_of_mfderiv_eq_add_smul`:
   `Δ(ρ ∘ u) = dα(∂ₛu, J ∂ₛu) + ∂ₛc ρ(u)` for a solution of the Floer equation.
 * `TauCeti.Pseudoholomorphic.laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul`: if
@@ -122,6 +127,46 @@ The integrated maximum principle, in the namespace `TauCeti.Pseudoholomorphic`:
 -/
 
 public section
+
+namespace TauCeti
+
+open scoped _root_.Manifold
+
+section FloerEquation
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **The Floer equation in the complex coordinate.** If `u : ℝ × ℝ → M` solves the Floer equation
+`∂_s u + J (∂_t u - X) = 0` at `(ℜ w, ℑ w)`, for an almost complex structure `J` on the tangent
+space there and a tangent vector `X`, then `u ∘ (ℜ, ℑ)` solves `∂_t u = J ∂_s u + X` at `w`, the
+form of the Floer equation in the maximum principles below. Derivatives are those of Mathlib's
+`mfderiv`, zero where `u` is not differentiable. -/
+theorem mfderiv_comp_equivRealProdCLM_I_eq {u : ℝ × ℝ → M} {w : ℂ}
+    {J : AlmostComplexStructure (TangentSpace I (u (Complex.equivRealProdCLM w)))}
+    {X : TangentSpace I (u (Complex.equivRealProdCLM w))}
+    (hfloer : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal +
+      J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineImag - X) = 0) :
+    mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (Complex.I : ℂ) =
+      J (mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (1 : ℂ)) + X := by
+  -- The derivative of the composite applies the derivative of `u` to the image of the vector, also
+  -- where `u` is not differentiable, since `equivRealProdCLM` is a diffeomorphism.
+  have hd (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w v =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) (Complex.equivRealProdCLM v) := by
+    have h := (Complex.equivRealProdCLM.toDiffeomorph.isLocalDiffeomorph w).mfderiv_comp
+      (by simp) u (I' := I)
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.mfderiv_eq] at h
+    exact congrArg (fun L ↦ L v) h
+  rw [hd, hd, equivRealProdCLM_one, equivRealProdCLM_I]
+  set A := mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal
+  -- Apply `J` to the equation and use `J² = -1`.
+  have h' := congrArg J hfloer
+  rw [map_add, AlmostComplexStructure.apply_apply, map_zero, ← sub_eq_add_neg, sub_eq_zero] at h'
+  exact sub_eq_iff_eq_add.1 h'.symm
+
+end FloerEquation
+
+end TauCeti
 
 namespace TauCeti.Pseudoholomorphic
 

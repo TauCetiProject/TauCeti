@@ -613,6 +613,21 @@ theorem pathIntegral_comp_eq_sub_of_mpullback_eq {E' H' N : Type*} [NormedAddCom
   rw [← pathIntegral_mpullback φ (fun t _ ↦ hi (c t))
     (fun t _ ↦ (hc t).mdifferentiableAt one_ne_zero), hφ, pathIntegral_mextDeriv_ofFunction hf hc]
 
+/-- **A one-form integrates to zero along loops of a map with an exact pullback.** If a
+differentiable map `i : N → M` pulls the one-form `φ` back to the differential of a `C¹` function on
+`N`, and `γ` agrees on `[a, b]` with `i ∘ c` for a `C¹` curve `c` in `N` with `c a = c b`, then the
+line integral of `φ` along `γ` over `[a, b]` vanishes. For instance, `γ` may be a loop on an exact
+Lagrangian. -/
+theorem pathIntegral_eq_zero_of_eqOn_comp_of_mpullback_eq {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {φ : RoughForm I M F 1} {i : N → M} {f : N → F}
+    (hi : MDifferentiable J I i) (hf : ContMDiff J 𝓘(ℝ, F) 1 f)
+    (hφ : mpullback J I i φ = mextDeriv (RoughForm.ofFunction J f)) {c : ℝ → N}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) J 1 c) {a b : ℝ} (hab : c a = c b) {γ : ℝ → M}
+    (hγ : EqOn γ (i ∘ c) (uIcc a b)) : pathIntegral φ γ a b = 0 := by
+  rw [pathIntegral_congr_of_eqOn_uIoo (hγ.mono uIoo_subset_uIcc_self),
+    pathIntegral_comp_eq_sub_of_mpullback_eq hi hf hφ hc, hab, sub_self]
+
 end FTC
 
 /-- Exact smooth `1`-forms integrate to zero around closed `C¹` curves. -/
