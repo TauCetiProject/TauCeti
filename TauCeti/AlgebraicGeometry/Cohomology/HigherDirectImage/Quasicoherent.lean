@@ -69,6 +69,9 @@ quasi-coherent
 * `AlgebraicGeometry.Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquiv`: over an
   affine base `Y` with `f : X ⟶ Y` a morphism over `Spec R`, the `R`-linear equivalence
   `Hⁿ(X, M) ≃ₗ[R] Γ(Rⁿ f_* M, ⊤)`;
+* `AlgebraicGeometry.Scheme.Hom.isIso_higherDirectImage_map_iff`: for a quasi-compact,
+  quasi-separated morphism `f` to an affine scheme, a map of quasi-coherent modules induces an
+  isomorphism on `Rⁿ f_*` exactly when it induces a bijection on `Hⁿ`;
 * `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_subsingleton_cohomology`: over an
   affine base `Y`, vanishing of `H^q(X, M)` implies `R^q f_* M = 0`.
 
@@ -541,6 +544,40 @@ theorem cohomologyHigherDirectImageGlobalSectionsLinearEquiv_naturality
       ← cohomologyOnTopBaseLinearEquiv_apply M₁ R n, LinearEquiv.apply_symm_apply]
   exact (congrArg (f.higherDirectImageSectionsAddEquiv M₂ n (isAffineOpen_top Y)) htop).trans
     (f.higherDirectImageSectionsAddEquiv_naturality n φ (isAffineOpen_top Y) x₀)
+
+/-- Let `f : X ⟶ Y` be a quasi-compact, quasi-separated morphism with `Y` affine. A morphism of
+quasi-coherent modules on `X` induces an isomorphism on `Rⁿ f_*` exactly when it induces a bijection
+on `Hⁿ`. -/
+@[simp]
+theorem isIso_higherDirectImage_map_iff {M N : X.Modules} [M.IsQuasicoherent]
+    [N.IsQuasicoherent] (φ : M ⟶ N) (n : ℕ) :
+    IsIso ((f.higherDirectImage n).map φ) ↔ Function.Bijective ((cohomologyFunctor X n).map φ) := by
+  let g := (f.higherDirectImage n).map φ
+  have h : IsIso g ↔ Function.Bijective (g.app ⊤) := by
+    have happ : ⇑((sectionsFunctor ⊤).map g).hom = g.app ⊤ :=
+      funext (sectionsFunctor_map_hom_apply ⊤ g)
+    rw [← happ]
+    exact ⟨fun _ ↦ ConcreteCategory.bijective_of_isIso ((sectionsFunctor ⊤).map g),
+      isIso_of_bijective_sectionsFunctor_map_top g⟩
+  -- Compare both maps with the action of φ on the cohomology of the top open.
+  let e (P : X.Modules) [P.IsQuasicoherent] :=
+    f.higherDirectImageSectionsAddEquiv P n (isAffineOpen_top Y)
+  have hb (P : X.Modules) := ConcreteCategory.bijective_of_isIso (cohomologyOnTopIso P n).hom
+  calc IsIso g
+    _ ↔ Function.Bijective (g.app ⊤) := h
+    _ ↔ Function.Bijective (g.app ⊤ ∘ e M) :=
+      (Function.Bijective.of_comp_iff _ (e M).bijective).symm
+    _ ↔ Function.Bijective (e N ∘ cohomologyOnMap φ n ⊤) :=
+      iff_of_eq (congrArg Function.Bijective
+        (funext (f.higherDirectImageSectionsAddEquiv_naturality n φ (isAffineOpen_top Y))).symm)
+    _ ↔ Function.Bijective (cohomologyOnMap φ n ⊤) := (e N).bijective.of_comp_iff' _
+    _ ↔ Function.Bijective ((cohomologyOnTopIso N n).hom ∘ cohomologyOnMap φ n ⊤) :=
+      ((hb N).of_comp_iff' _).symm
+    _ ↔ Function.Bijective ((cohomologyFunctor X n).map φ ∘ (cohomologyOnTopIso M n).hom) :=
+      iff_of_eq (congrArg Function.Bijective
+        (funext (cohomologyOnTopIso_hom_cohomologyOnMap M φ n)))
+    _ ↔ Function.Bijective ((cohomologyFunctor X n).map φ) :=
+      Function.Bijective.of_comp_iff _ (hb M)
 
 /-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` to an affine scheme and a
 quasi-coherent `𝒪_X`-module `M`, if `H^q(X, M)` is subsingleton then `R^q f_* M` is zero. -/
