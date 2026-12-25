@@ -20,8 +20,7 @@ Truncating the rescaled formal exponential gives the polynomial Taylor approxima
 first coefficient lost when differentiating the truncated series. The rescaled exponential is
 congruent to its Taylor polynomial of truncation length `n` modulo `X ^ n`, and the second-order
 case is written out. Over a field of characteristic zero the unrescaled Taylor polynomial takes
-the value `∑_{i < q} t ^ i / i!` (`TauCeti.eval_trunc_exp`), and over an ordered ring it is at
-least `1` on `[0, ∞)` (`TauCeti.one_le_eval_trunc_exp`).
+the value `∑_{i < q} t ^ i / i!` (`TauCeti.eval_trunc_exp`).
 -/
 
 public section
@@ -111,12 +110,6 @@ theorem one_le_eval_trunc_rescale_exp {z t : A} (h : 0 ≤ z * t) (n : ℕ) :
   apply le_add_of_nonneg_left
   exact sum_nonneg fun i _ ↦
     mul_nonneg (Nat.algebraMap_one_div_factorial_mem_Icc (K := ℚ) (i + 1)).1 (pow_nonneg h _)
-
-/-- On `[0, ∞)` every Taylor polynomial of `exp X` of positive truncation length is at least
-`1`. -/
-theorem one_le_eval_trunc_exp {t : A} (ht : 0 ≤ t) (n : ℕ) :
-    1 ≤ (trunc (n + 1) (exp A)).eval t := by
-  simpa using one_le_eval_trunc_rescale_exp (z := (1 : A)) (by rwa [one_mul]) n
 
 /-- At any point with absolute value at most `1`, the absolute residual of the Taylor
 polynomial in `P' = z P` is at most `|z|^(n+1)`. -/

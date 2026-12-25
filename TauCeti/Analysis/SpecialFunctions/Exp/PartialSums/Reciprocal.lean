@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
@@ -83,9 +84,9 @@ theorem abs_exp_neg_sub_inv_sum_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     |Real.exp (-x) - 1 / ∑ k ∈ Finset.range (n + 1), x ^ k / (k.factorial : ℝ)| ≤
       (1 / 2 : ℝ) ^ n := by
   have h := two_pow_mul_exp_sub_eval_trunc_le n hx
-  have hpos := zero_lt_one.trans_le (one_le_eval_trunc_exp hx n)
+  have hpos := sum_range_succ_pow_div_factorial_pos hx n
   have hle := Real.sum_le_exp_of_nonneg hx (n + 1)
-  rw [← eval_trunc_exp] at hle ⊢
+  rw [eval_trunc_exp] at h
   rw [Real.exp_neg, ← one_div, abs_sub_comm,
     abs_of_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le hpos hle)),
     div_sub_div _ _ hpos.ne' (Real.exp_ne_zero x), one_div_pow,
@@ -96,8 +97,9 @@ theorem abs_exp_neg_sub_inv_sum_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
 `(m, n)` is at most `(1 / 2) ^ n`, for every numerator degree `m`. -/
 theorem expDecayError_le_half_pow (m n : ℕ) : expDecayError m n ≤ (1 / 2 : ℝ) ^ n := by
   set P := (PowerSeries.exp ℝ).trunc (n + 1) with hP
-  have hPx {x : ℝ} (hx : 0 ≤ x) : P.eval x ≠ 0 :=
-    (zero_lt_one.trans_le (one_le_eval_trunc_exp hx n)).ne'
+  have hPx {x : ℝ} (hx : 0 ≤ x) : P.eval x ≠ 0 := by
+    rw [hP, eval_trunc_exp]
+    exact (sum_range_succ_pow_div_factorial_pos hx n).ne'
   have hP0 : P ≠ 0 := fun h ↦ hPx le_rfl (by rw [h, eval_zero])
   refine expDecayError_le
     (r := algebraMap ℝ[X] (RatFunc ℝ) 1 / algebraMap ℝ[X] (RatFunc ℝ) P) ?_ ?_ fun x hx ↦ ?_
