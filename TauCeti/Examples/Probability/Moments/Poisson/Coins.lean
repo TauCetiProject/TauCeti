@@ -98,13 +98,6 @@ theorem ae_coins_mem_Icc (n : ℕ) (p : I) (i : Fin n) :
 theorem integral_coins (n : ℕ) (p : I) (i : Fin n) : ∫ ω, (ω i : ℝ) ∂coins n p = p :=
   integral_of_hasLaw_bernoulliMeasure (hasLaw_cast_eval_bernoulliMeasure (fun _ ↦ p) i)
 
-/-- The number of successes among the coins has the binomial law `Bin(n, p)`. -/
-theorem hasLaw_sum_coins (n : ℕ) (p : I) :
-    HasLaw (fun ω : Fin n → ℕ ↦ ∑ i, ω i) Bin(n, p) (coins n p) := by
-  simpa using iIndepFun.hasLaw_sum_bernoulli
-    (iIndepFun_pi (X := fun _ (k : ℕ) ↦ k) fun _ ↦ measurable_id.aemeasurable)
-    fun i ↦ (measurePreserving_eval (fun _ : Fin n ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
-
 /-- **Bernoulli summands attain the bound for independent sums.** The moment generating function
 of the sum of the coins is exactly `∏ i, (1 + p i (e^t - 1))` with `p i = E X i`, the bound of
 `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`, for every real `t`. -/
@@ -137,7 +130,8 @@ theorem hasPoissonLowerMGF_sum_coins (n : ℕ) (p : I) :
 `Bin(n, p)`. -/
 private theorem coins_real_sum_eq_binomial (n : ℕ) (p : I) (P : ℝ → Prop) :
     (coins n p).real {ω | P (∑ i, (ω i : ℝ))} = Bin(n, p).real {k : ℕ | P k} := by
-  simpa using (hasLaw_sum_coins n p).measureReal_eq (p := fun k : ℕ ↦ P k) .of_discrete
+  simpa using (hasLaw_sum_pi_bernoulliMeasure (ι := Fin n) p).measureReal_eq
+    (p := fun k : ℕ ↦ P k) .of_discrete
 
 /-- All `n` coins succeed with probability `p^n`. -/
 theorem coins_real_sum_ge (n : ℕ) (p : I) :
