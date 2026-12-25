@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Order.ModularLattice.CountablyGenerated
 
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
-import TauCeti.CategoryTheory.Abelian.Subobject.Retract
+import TauCeti.CategoryTheory.Subobject.Retract
 import TauCeti.Order.SupIndep
 
 /-!
@@ -20,12 +20,16 @@ import TauCeti.Order.SupIndep
 
 Let `X` be an object of an abelian category whose subobjects form a complete, compactly generated
 lattice. Suppose that `⊤ : Subobject X` is the supremum of an independent family of countably
-generated subobjects, in the sense of `TauCeti.IsCountablyGeneratedElement`. This is what it means
-for `X` to be an internal direct sum of countably generated subobjects; for instance, the
-coproduct inclusions of a coproduct of objects with compact top subobject form such a family
+generated subobjects, in the sense of `TauCeti.IsCountablyGeneratedElement`. Then every retract
+`P` of `X` has the same property
+(`CategoryTheory.Retract.exists_sSupIndep_isCountablyGeneratedElement`).
+
+The hypothesis is a lattice-theoretic form of `X` being an internal direct sum of countably
+generated subobjects. When filtered colimits are exact, as for modules, it means that the induced
+map `∐ M k ⟶ X` is an isomorphism, but in a general abelian category it is weaker. For instance,
+the coproduct inclusions of a coproduct of objects with compact top subobject form such a family
 (`CategoryTheory.Subobject.iSupIndep_mk_sigma_ι` and
-`CategoryTheory.Subobject.isLUB_range_mk_sigma_ι`). Then every retract `P` of `X` has the same
-property (`CategoryTheory.Retract.exists_sSupIndep_isCountablyGeneratedElement`).
+`CategoryTheory.Subobject.isLUB_range_mk_sigma_ι`).
 
 This is **Kaplansky's theorem** that a direct summand of a direct sum of countably generated
 modules is a direct sum of countably generated modules. The retract `P` is identified with the

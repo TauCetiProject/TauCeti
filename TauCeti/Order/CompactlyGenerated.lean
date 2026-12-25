@@ -170,6 +170,7 @@ theorem _root_.IsCompactElement.isCountablyGeneratedElement {a : α} (ha : IsCom
   ⟨{a}, Set.countable_singleton a, by simpa using ha, sSup_singleton⟩
 
 /-- The bottom element is countably generated. -/
+@[simp]
 theorem isCountablyGeneratedElement_bot : IsCountablyGeneratedElement (⊥ : α) :=
   IsCompactElement.bot.isCountablyGeneratedElement
 
@@ -191,6 +192,7 @@ theorem isCountablyGeneratedElement_biSup {ι : Type*} {J : Set ι} (hJ : J.Coun
     isCountablyGeneratedElement_iSup (f := fun i : J ↦ f i) fun i ↦ hf i i.property
 
 /-- The supremum of two countably generated elements is countably generated. -/
+@[simp, grind .]
 theorem IsCountablyGeneratedElement.sup {a b : α} (ha : IsCountablyGeneratedElement a)
     (hb : IsCountablyGeneratedElement b) : IsCountablyGeneratedElement (a ⊔ b) := by
   rw [sup_eq_iSup]

@@ -12,11 +12,10 @@ public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Ring.Shrink
-import Mathlib.Algebra.Category.ModuleCat.Subobject
+import TauCeti.Algebra.Category.ModuleCat.Equivalence
 import TauCeti.Algebra.Module.Submodule.CountablyGenerated
 import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.CountablyGenerated
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
-import TauCeti.CategoryTheory.Subobject.Equivalence
 import TauCeti.Order.SupIndep
 
 /-!
@@ -64,8 +63,7 @@ theorem _root_.Module.Projective.exists_iSupIndep_span_countable (A : Type u) [R
   obtain ⟨t, hind, hsup, hcg⟩ :=
     ModCat.exists_sSupIndep_isCountablyGeneratedElement_of_projective (E.functor.obj M)
   let φ : Subobject (E.functor.obj M) ≃o Submodule A P :=
-    ((E.subobjectOrderIso M).symm.trans (ModuleCat.subobjectModule M)).trans
-      (Submodule.orderIsoMapComap ULift.moduleEquiv)
+    (E.submoduleOrderIsoSubobject M).symm.trans (Submodule.orderIsoMapComap ULift.moduleEquiv)
   refine ⟨φ '' t, Subtype.val, (sSupIndep_iff _).1 (hind.image_orderIso φ), ?_, ?_⟩
   · rw [← sSup_eq_iSup', sSup_image, ← φ.map_sSup, hsup, map_top]
   · rintro ⟨_, S, hS, rfl⟩

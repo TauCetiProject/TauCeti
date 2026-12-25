@@ -19,8 +19,8 @@ import TauCeti.CategoryTheory.Subobject.Limits
 
 Finite independent families of subobjects embed as a coproduct. The same holds for
 arbitrary families if the colimit of finite subcoproducts preserves monomorphisms. Conversely, in
-an abelian category the images of the coproduct inclusions form an independent family of
-subobjects (`CategoryTheory.Subobject.iSupIndep_mk_sigma_ι`).
+a category with zero morphisms and kernels the images of the coproduct inclusions form an
+independent family of subobjects (`CategoryTheory.Subobject.iSupIndep_mk_sigma_ι`).
 -/
 
 public section
@@ -108,11 +108,12 @@ end TauCeti
 
 namespace CategoryTheory.Subobject
 
-variable {D : Type u} [Category.{v} D] [Abelian D] [HasCoproducts.{w} D] [LocallySmall.{w} D]
-  [WellPowered.{w} D] [HasWidePullbacks.{w} D]
+variable {D : Type u} [Category.{v} D] [HasZeroMorphisms D] [HasZeroObject D] [HasImages D]
+  [HasKernels D] [HasCoproducts.{w} D] [LocallySmall.{w} D] [WellPowered.{w} D]
+  [HasWidePullbacks.{w} D]
 
-/-- In an abelian category, the images of the coproduct inclusions form an independent family of
-subobjects. -/
+/-- In a category with zero morphisms and kernels, the images of the coproduct inclusions form an
+independent family of subobjects. -/
 theorem iSupIndep_mk_sigma_ι {ι : Type w} (B : ι → D) :
     iSupIndep fun i ↦ Subobject.mk (Sigma.ι B i) := by
   classical
