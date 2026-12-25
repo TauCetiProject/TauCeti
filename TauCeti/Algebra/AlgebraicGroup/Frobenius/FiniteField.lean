@@ -158,11 +158,8 @@ variable (K) in
 /-- The `n`-th iterate of the `q ^ m`-Frobenius on points is the `q ^ (m * n)`-Frobenius. -/
 theorem coe_frobeniusPoints_iterate (m n : ℕ) :
     (⇑(frobeniusPoints K m (H := H) (A := A)))^[n] = ⇑(frobeniusPoints K (m * n)) := by
-  induction n with
-  | zero => rw [Function.iterate_zero, mul_zero, frobeniusPoints_zero, MonoidHom.coe_id]
-  | succ n ih =>
-    rw [Function.iterate_succ', ih, Nat.mul_succ, add_comm, frobeniusPoints_add,
-      MonoidHom.coe_comp]
+  rw [frobeniusPoints_eq_mapValue, AlgHom.iterate_mapValue, ← pow_mul,
+    ← frobeniusPoints_eq_mapValue]
 
 /-- The Frobenius on points is natural in the coordinate bialgebra: it commutes with the map on
 points induced by any bialgebra morphism, that is, with every morphism of group schemes over

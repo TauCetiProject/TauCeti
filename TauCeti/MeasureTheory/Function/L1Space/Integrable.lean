@@ -27,7 +27,9 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
-change of variables for arbitrary rough-form coefficients.
+change of variables for arbitrary rough-form coefficients. Against an almost everywhere
+nonnegative real weight `w`, integrability of `w • f` gives that of the weighted norm `w ‖f‖`
+(`MeasureTheory.Integrable.mul_norm_of_smul`).
 
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
@@ -67,9 +69,10 @@ an almost everywhere strongly measurable, almost everywhere bounded function int
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
-The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
-integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+The pointwise supremum and infimum of a nonempty finite family of integrable lattice-valued
+functions are integrable (`MeasureTheory.integrable_finset_sup'`,
+`MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
+function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
 many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
 (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
@@ -104,6 +107,9 @@ unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixi
 vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
+
+Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable, for
+`p ≥ 1` (`MeasureTheory.Integrable.of_eLpNorm_sub_lt_top`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -172,6 +178,16 @@ theorem Integrable.pos_part_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
   filter_upwards [hw] with x hx
   simp only [max_mul_of_nonneg _ _ hx, zero_mul]
 
+/-- The weighted norm `w ‖f‖` against an almost everywhere nonnegative real weight `w` is
+integrable when the scalar product `w • f` is. -/
+theorem Integrable.mul_norm_of_smul {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure X} {w : X → ℝ} {f : X → F}
+    (h : Integrable (fun x ↦ w x • f x) μ) (hw : 0 ≤ᵐ[μ] w) :
+    Integrable (fun x ↦ w x * ‖f x‖) μ := by
+  refine h.norm.congr ?_
+  filter_upwards [hw] with x hx
+  rw [norm_smul, Real.norm_of_nonneg hx]
+
 /-- Multiplication by an almost everywhere measurable real coefficient preserves integrability
 exactly when its absolute value does, without assuming measurability of the vector-valued `f`. -/
 theorem integrable_smul_iff_abs_smul {X F : Type*} [MeasurableSpace X]
@@ -238,6 +254,15 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The pointwise infimum over a nonempty finset of integrable functions with values in a normed
+lattice is integrable. -/
+theorem integrable_finset_inf' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
+    [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {μ : Measure X} {s : Finset κ}
+    (hs : s.Nonempty) {f : κ → X → β} (hf : ∀ i ∈ s, Integrable (f i) μ) :
+    Integrable (fun x ↦ s.inf' hs fun i ↦ f i x) μ := by
+  simpa only [← Finset.inf'_apply] using
+    Finset.inf'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.inf h₂) hf
 
 /-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
 integrable. -/
@@ -473,6 +498,14 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
     (hf0 : ∀ x ∉ s, f x = 0) (hfg : ∀ x ∈ s, ‖f x‖ ≤ g x) : Integrable f μ :=
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
+
+/-- Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable,
+for `p ≥ 1`. -/
+theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] {f g : X → E} {p : ℝ≥0∞} (hg : Integrable g μ)
+    (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
+  have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
+  exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
 
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
