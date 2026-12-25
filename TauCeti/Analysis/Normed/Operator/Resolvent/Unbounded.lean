@@ -37,7 +37,7 @@ operators not yet known to generate a semigroup, as in the Hille--Yosida generat
   resolvent itself.
 * `LinearPMap.mem_continuousResolventSet_of_norm_sub_lt`: a lower bound `c` for the shift at a
   resolvent point puts the open ball of radius `c` about it in the resolvent set.
-* `LinearPMap.subset_continuousResolventSet_of_isPreconnected`: a preconnected set of scalars whose
+* `IsPreconnected.subset_continuousResolventSet`: a preconnected set of scalars whose
   shifts are bounded below lies in the resolvent set as soon as it meets it.
 
 ## References
@@ -132,7 +132,7 @@ theorem _root_.LinearPMap.mem_continuousResolventSet_of_mem_closure {c : ℝ} (h
 /-- **Resolvent points propagate along connected sets.** If `s` is a preconnected set of scalars,
 `z • I - A` is bounded below by a positive constant for each `z ∈ s`, and `s` contains a resolvent
 point of `A`, then all of `s` lies in the resolvent set. -/
-theorem _root_.LinearPMap.subset_continuousResolventSet_of_isPreconnected {s : Set 𝕜}
+theorem _root_.IsPreconnected.subset_continuousResolventSet {s : Set 𝕜}
     (hs : IsPreconnected s)
     (hbound : ∀ z ∈ s, ∃ c > 0, ∀ x : A.domain, c * ‖(x : X)‖ ≤ ‖z • (x : X) - A x‖)
     (hne : (s ∩ A.continuousResolventSet).Nonempty) : s ⊆ A.continuousResolventSet :=

@@ -112,7 +112,7 @@ theorem subset_continuousResolventSet_or_disjoint (hS : S.IsFormalAdjoint S) {s 
     s ⊆ S.continuousResolventSet ∨ Disjoint s S.continuousResolventSet := by
   rcases (s ∩ S.continuousResolventSet).eq_empty_or_nonempty with h | h
   · exact Or.inr (disjoint_iff_inter_eq_empty.mpr h)
-  · exact Or.inl (subset_continuousResolventSet_of_isPreconnected hs (fun z hz ↦
+  · exact Or.inl (hs.subset_continuousResolventSet (fun z hz ↦
       ⟨_, abs_pos.mpr (him z hz), hS.abs_im_mul_norm_le_norm_smul_sub z⟩) h)
 
 /-- A resolvent point in a preconnected set of nonreal scalars puts the whole set in the

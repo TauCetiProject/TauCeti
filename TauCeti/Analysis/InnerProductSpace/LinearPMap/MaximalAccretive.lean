@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
-import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -110,7 +109,7 @@ theorem dense_domain [CompleteSpace H] (hA : A.IsMaximalAccretive) :
 theorem neg_mem_continuousResolventSet [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
     (hz : 0 < RCLike.re z) : -z ∈ A.continuousResolventSet := by
   -- `w • I - A` is bounded below by `-re w` on the half-plane `re w < 0`, which contains `-1`.
-  refine subset_continuousResolventSet_of_isPreconnected (s := {w : 𝕜 | RCLike.re w < 0})
+  refine IsPreconnected.subset_continuousResolventSet (s := {w : 𝕜 | RCLike.re w < 0})
     (convex_halfSpace_lt RCLike.reLm.isLinear 0).isPreconnected
     (fun w hw => ⟨-RCLike.re w, neg_pos.mpr hw, fun x => ?_⟩)
     ⟨-1, by simp, hA.neg_one_mem_continuousResolventSet⟩ (by simpa using hz)

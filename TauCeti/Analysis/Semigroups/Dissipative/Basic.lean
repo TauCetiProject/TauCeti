@@ -233,7 +233,7 @@ theorem IsMDissipative.smul_sub_surjective {A : X →ₗ.[ℝ] X} (hA : IsMDissi
   have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le hrange hlambda₀
     (hA.isDissipative lambda₀ hlambda₀)
   exact (LinearPMap.isResolventAt_resolvent
-    (LinearPMap.subset_continuousResolventSet_of_isPreconnected isPreconnected_Ioi
+    (isPreconnected_Ioi.subset_continuousResolventSet
       (fun mu hmu => ⟨mu, hmu, hA.isDissipative mu hmu⟩) ⟨lambda₀, hlambda₀, hmem⟩
       (Set.mem_Ioi.mpr hlambda))).smul_sub_surjective
 
