@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.PID
 public import Mathlib.RingTheory.EuclideanDomain
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Torsion modules over the polynomial ring of a field
@@ -70,11 +71,8 @@ theorem finrank_torsionBy_quotient_span_singleton [DecidableEq K] {a : K[X]} (ha
       ← Ideal.span_union, Set.singleton_union, ← EuclideanDomain.span_gcd,
       finrank_quotient_span_eq_natDegree]
   rw [← hrange] at hquot
-  have h₁ := T.finrank_range_add_finrank_ker
-  have h₂ := (LinearMap.range T).finrank_quotient_add_finrank
-  have h₃ : finrank K (LinearMap.ker T) = finrank K (M ⧸ LinearMap.range T) := by omega
   -- The kernel of `T` and the `b`-torsion have the same elements by definition.
-  exact h₃.trans hquot
+  exact T.finrank_quotient_range_eq_finrank_ker.symm.trans hquot
 
 /-- For monic irreducible `p` and `f`, the `f ^ i`-torsion of `K[X] ⧸ (p ^ e)` has dimension
 `natDegree f * min i e` if `p = f`, and is zero otherwise. -/

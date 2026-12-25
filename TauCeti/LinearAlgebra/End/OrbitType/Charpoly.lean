@@ -103,12 +103,10 @@ theorem dvd_of_aeval_eq_zero_of_orbitType_fst_ne_zero (g : End K V) {q : K[X]} (
 /-- If `g` is annihilated by a squarefree polynomial, then all parts of its orbit types are `1`. -/
 theorem eq_one_of_squarefree_of_aeval_eq_zero_of_mem_orbitType_parts (g : End K V)
     {q : K[X]} (hsq : Squarefree q) (hq : aeval g q = 0) {f : MonicIrreducible K} {m : ℕ}
-    (hm : m ∈ (orbitType g f).2.parts) : m = 1 := by
-  refine le_antisymm ?_ ((orbitType g f).2.parts_pos hm)
-  by_contra! h
-  refine f.property.2.not_isUnit (hsq _ ?_)
-  rw [← pow_two]
-  exact (pow_dvd_pow _ h).trans ((g.aeval_eq_zero_iff_orbitType_pow_dvd q).1 hq f m hm)
+    (hm : m ∈ (orbitType g f).2.parts) : m = 1 :=
+  ((hsq.squarefree_of_dvd ((g.aeval_eq_zero_iff_orbitType_pow_dvd q).1 hq f m hm)
+    ).eq_zero_or_one_of_pow_of_not_isUnit f.property.2.not_isUnit).resolve_left
+      ((orbitType g f).2.parts_pos hm).ne'
 
 /-- If the monic irreducible polynomial `f` annihilates `g`, then the orbit type of `g` at `f` has
 `finrank K V / natDegree f` parts, all equal to `1`. -/
