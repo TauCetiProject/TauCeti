@@ -10,6 +10,8 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.IdentDistrib.Increment
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -28,15 +30,17 @@ of `W`.
 
 The bound controls the Stein operator `E[f′(W) - W f(W)]` uniformly over the Stein class
 `TauCeti.Probability.steinClass`, which bounds the Wasserstein distance by
-`TauCeti.Probability.wassersteinEDist_le_iSup_steinClass`. For `f` in the Stein class let
-`F(w) = ∫₀ʷ f`. Since `|F(w)| ≤ |w|` and `W′` has the law of `W`, `E[F(W′) - F(W)] = 0`. The
+`TauCeti.Probability.wassersteinEDist_map_le_of_forall_mem_steinClass`. For `f` in the Stein
+class let `F(w) = ∫₀ʷ f`. Since `|F(w)| ≤ |w|` and `W′` has the law of `W`, `E[F(W′) - F(W)] = 0`
+(`ProbabilityTheory.IdentDistrib.integral_intervalIntegral_eq_zero`). The
 second-order Taylor formula for `F`,
 `TauCeti.Probability.abs_integral_sub_mul_sub_sq_mul_deriv_le_of_mem_steinClass`, writes
 `F(W′) - F(W)` as `(W′ - W) f(W) + (W′ - W)² f′(W) / 2` up to `|W′ - W|³ / 3`, and conditioning
 on `W` turns `E[(W′ - W) f(W)]` into `-a E[W f(W)]` and `E[(W′ - W)² f′(W)]` into
 `E[E[(W′ - W)² | W] f′(W)]`.
 
-If moreover `E W² = 1` and `E (W′ - W)⁴ < ∞`, then `E (W′ - W)² = 2a`, and the Cauchy–Schwarz
+If moreover `E W² = 1` and `E (W′ - W)⁴ < ∞`, then `E (W′ - W)² = 2a`
+(`ProbabilityTheory.IdentDistrib.integral_sub_sq_eq_of_condExp_eq`), and the Cauchy–Schwarz
 inequality bounds the first term by `√(Var E[(W′ - W)² | W]) / (√(2π) a)`: this is the form of
 Ross's Theorem 3.7.
 
@@ -65,35 +69,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {W W' : Ω → ℝ} {a : ℝ}
-
-omit [IsProbabilityMeasure P] in
-/-- For a continuous `f` with `|f| ≤ 1` and `W′` with the law of an integrable `W`, the integral
-`∫_W^{W′} f` is integrable with mean `0`: it is `F(W′) - F(W)` for the antiderivative
-`F(w) = ∫₀ʷ f`, and `|F(w)| ≤ |w|`. -/
-private theorem integrable_intervalIntegral_and_integral_eq_zero (hid : IdentDistrib W W' P P)
-    (hint : Integrable W P) {f : ℝ → ℝ} (hfc : Continuous f) (hf1 : ∀ x, |f x| ≤ 1) :
-    Integrable (fun ω => ∫ t in W ω..W' ω, f t) P ∧ ∫ ω, (∫ t in W ω..W' ω, f t) ∂P = 0 := by
-  set F : ℝ → ℝ := fun w => ∫ t in (0 : ℝ)..w, f t
-  have hFc : Continuous F :=
-    intervalIntegral.continuous_primitive (fun u v => hfc.intervalIntegrable u v) 0
-  have hFle (w : ℝ) : ‖F w‖ ≤ ‖w‖ := by
-    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := w) (C := 1)
-      (f := f) fun t _ => (Real.norm_eq_abs _).trans_le (hf1 t)
-    rwa [one_mul, sub_zero, ← Real.norm_eq_abs] at h
-  have hFW : Integrable (fun ω => F (W ω)) P :=
-    hint.norm.mono' (hFc.comp_aestronglyMeasurable hid.aemeasurable_fst.aestronglyMeasurable)
-      (.of_forall fun ω => hFle _)
-  have hFW' : Integrable (fun ω => F (W' ω)) P :=
-    (hid.integrable_iff.1 hint).norm.mono'
-      (hFc.comp_aestronglyMeasurable hid.aemeasurable_snd.aestronglyMeasurable)
-      (.of_forall fun ω => hFle _)
-  -- `W′` has the law of `W`, so `E F(W′) = E F(W)`
-  have hFeq : ∫ ω, F (W' ω) ∂P = ∫ ω, F (W ω) ∂P := (hid.comp hFc.measurable).integral_eq.symm
-  have hsub (ω : Ω) : ∫ t in W ω..W' ω, f t = F (W' ω) - F (W ω) :=
-    (intervalIntegral.integral_interval_sub_left (hfc.intervalIntegrable 0 (W' ω))
-      (hfc.intervalIntegrable 0 (W ω))).symm
-  simp only [hsub]
-  exact ⟨hFW'.sub hFW, by rw [integral_sub hFW' hFW, hFeq, sub_self]⟩
 
 /-- Conditioning on `W`: if `E[W′ | W] = (1 - a) W`, then `E[(W′ - W) f(W)] = -a E[W f(W)]` for
 every `f` in the Stein class. -/
@@ -151,8 +126,8 @@ private theorem integral_stein_eq_of_identDistrib (hW : Measurable W)
     (hD2.div_const 2).mul_bdd hd.aestronglyMeasurable hf'b
   have hCd : Integrable (fun ω => C ω * deriv f (W ω)) P :=
     integrable_condExp.mul_bdd hd.aestronglyMeasurable hf'b
-  obtain ⟨hI, hI0⟩ := integrable_intervalIntegral_and_integral_eq_zero hid hint hfd.continuous
-    hf1
+  have hI := hid.integrable_intervalIntegral hint hfd.continuous hf1
+  have hI0 := hid.integral_intervalIntegral_eq_zero hint hfd.continuous hf1
   -- conditioning on `W`: `E[(W′ - W)² f′(W)] = E[C f′(W)]`
   have hcondd : ∫ ω, (W' ω - W ω) ^ 2 * deriv f (W ω) ∂P = ∫ ω, C ω * deriv f (W ω) ∂P := by
     have h := TauCeti.MeasureTheory.integral_condExp_smul hW.comap_le hD2
@@ -189,7 +164,6 @@ private theorem abs_integral_stein_le_of_identDistrib (hW : Measurable W)
     |∫ ω, (deriv f (W ω) - W ω * f (W ω)) ∂P| ≤
       √(2 / π) * ∫ ω, |1 - P[fun ω => (W' ω - W ω) ^ 2 | MeasurableSpace.comap W inferInstance] ω /
         (2 * a)| ∂P + (∫ ω, |W' ω - W ω| ^ 3 ∂P) / (3 * a) := by
-  have hf'1 := (mem_steinClass.1 hf).2.2.1
   rw [integral_stein_eq_of_identDistrib hW hid hint h3 ha.ne' hcond hf]
   have hG : Integrable (fun ω => 1 - P[fun ω => (W' ω - W ω) ^ 2 |
       MeasurableSpace.comap W inferInstance] ω / (2 * a)) P :=
@@ -197,16 +171,7 @@ private theorem abs_integral_stein_le_of_identDistrib (hW : Measurable W)
   have h3' : Integrable (fun ω => |W' ω - W ω| ^ 3) P := by
     simpa only [Real.norm_eq_abs] using h3.integrable_norm_pow (by norm_num)
   -- `|f′| ≤ √(2/π)` bounds the first term
-  have hfirst : |∫ ω, deriv f (W ω) * (1 - P[fun ω => (W' ω - W ω) ^ 2 |
-        MeasurableSpace.comap W inferInstance] ω / (2 * a)) ∂P| ≤
-      √(2 / π) * ∫ ω, |1 - P[fun ω => (W' ω - W ω) ^ 2 |
-        MeasurableSpace.comap W inferInstance] ω / (2 * a)| ∂P := by
-    rw [← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
-      (.of_forall fun ω => abs_nonneg _) (hG.abs.const_mul _) (.of_forall fun ω => ?_))
-    dsimp only
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right (hf'1 _) (abs_nonneg _)
+  have hfirst := abs_integral_deriv_comp_mul_le_of_mem_steinClass hf W hG
   -- the second-order Taylor formula bounds the remainder by `|W′ - W|³ / 3`
   have hR3 : |∫ ω, ((∫ t in W ω..W' ω, f t) - (W' ω - W ω) * f (W ω) -
       (W' ω - W ω) ^ 2 / 2 * deriv f (W ω)) ∂P| ≤ (∫ ω, |W' ω - W ω| ^ 3 ∂P) / 3 := by
@@ -231,14 +196,9 @@ theorem wassersteinEDist_le_of_identDistrib_of_condExp_eq (hW : Measurable W)
     wassersteinEDist 1 (P.map W) (gaussianReal 0 1) ≤
       ENNReal.ofReal (√(2 / π) * ∫ ω, |1 -
         P[fun ω => (W' ω - W ω) ^ 2 | MeasurableSpace.comap W inferInstance] ω / (2 * a)| ∂P +
-          (∫ ω, |W' ω - W ω| ^ 3 ∂P) / (3 * a)) := by
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
-  obtain ⟨hfd, -, -, hL⟩ := mem_steinClass.1 hf
-  have hcont : Continuous fun x => deriv f x - x * f x :=
-    hL.continuous.sub (continuous_id.mul hfd.continuous)
-  rw [integral_map hW.aemeasurable hcont.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal
-    (abs_integral_stein_le_of_identDistrib hW hid hint h3 ha hcond hf)
+          (∫ ω, |W' ω - W ω| ^ 3 ∂P) / (3 * a)) :=
+  wassersteinEDist_map_le_of_forall_mem_steinClass hW.aemeasurable fun _ hf =>
+    abs_integral_stein_le_of_identDistrib hW hid hint h3 ha hcond hf
 
 /-- **Normal approximation by an exchangeable pair.** Let `(W, W′)` be an exchangeable pair of
 measurable real random variables, with `W` integrable, `E|W′ - W|³ < ∞` and `E[W′ | W] = (1 - a) W`
@@ -260,36 +220,6 @@ theorem wassersteinEDist_le_of_steinPair (hW : Measurable W) (hW' : Measurable W
       IdentDistrib (fun ω => (W ω, W' ω)) (fun ω => (W' ω, W ω)) P P).comp measurable_fst)
     hint h3 ha hcond
 
-/-- If `W` has second moment `1`, `W′` has the law of `W` and `E[W′ | W] = (1 - a) W`, then
-`E (W′ - W)² = 2a`: indeed `E[W W′] = E[W E[W′ | W]] = 1 - a`. -/
-private theorem integral_sub_sq_eq_two_mul (hW : Measurable W) (hid : IdentDistrib W W' P P)
-    (hWL2 : MemLp W 2 P) (h2 : ∫ ω, W ω ^ 2 ∂P = 1)
-    (hcond : P[W' | MeasurableSpace.comap W inferInstance] =ᵐ[P] fun ω => (1 - a) * W ω) :
-    ∫ ω, (W' ω - W ω) ^ 2 ∂P = 2 * a := by
-  have hW'L2 : MemLp W' 2 P := hid.memLp_iff.1 hWL2
-  have hWm : AEStronglyMeasurable[MeasurableSpace.comap W inferInstance] W P :=
-    (comap_measurable W).aestronglyMeasurable
-  have hW'W : Integrable (fun ω => W' ω * W ω) P := hW'L2.integrable_mul hWL2
-  -- `E W′² = E W² = 1` and `E[W′ W] = E[E[W′ | W] W] = (1 - a) E W² = 1 - a`
-  have hsq : ∫ ω, W' ω ^ 2 ∂P = 1 :=
-    ((hid.comp (continuous_pow 2).measurable).integral_eq.symm.trans h2 :)
-  have hprod : ∫ ω, W' ω * W ω ∂P = 1 - a := by
-    have h := TauCeti.MeasureTheory.integral_condExp_smul hW.comap_le
-      (hW'L2.integrable one_le_two) hWm hW'W
-    simp only [smul_eq_mul] at h
-    rw [← h, integral_congr_ae (hcond.mono fun ω hω => by rw [hω])]
-    simp only [mul_assoc, ← sq]
-    rw [integral_const_mul, h2, mul_one]
-  have hexp : ∫ ω, (W' ω - W ω) ^ 2 ∂P =
-      ∫ ω, W' ω ^ 2 ∂P - 2 * ∫ ω, W' ω * W ω ∂P + ∫ ω, W ω ^ 2 ∂P := by
-    have hA : Integrable (fun ω => W' ω ^ 2 - 2 * (W' ω * W ω)) P :=
-      hW'L2.integrable_sq.sub (hW'W.const_mul 2)
-    rw [← integral_const_mul, ← integral_sub hW'L2.integrable_sq (hW'W.const_mul 2),
-      ← integral_add hA hWL2.integrable_sq]
-    exact integral_congr_ae (.of_forall fun ω => by ring)
-  rw [hexp, hsq, hprod, h2]
-  ring
-
 /-- **Normal approximation by a Stein pair, in terms of a variance.** Let `W′` have the law of
 `W`, with `E W² = 1`, `E (W′ - W)⁴ < ∞` and `E[W′ | W] = (1 - a) W` almost surely for some
 `a > 0`, the conditional expectation being taken with respect to the σ-algebra generated by `W`.
@@ -306,17 +236,14 @@ theorem wassersteinEDist_le_sqrt_variance_of_identDistrib_of_condExp_eq (hW : Me
           (√(2 * π) * a) + (∫ ω, |W' ω - W ω| ^ 3 ∂P) / (3 * a)) := by
   set C : Ω → ℝ := P[fun ω => (W' ω - W ω) ^ 2 | MeasurableSpace.comap W inferInstance]
   -- `E W² = 1` forces `W ∈ L²`, since the integral of a non-integrable function is `0`
-  have hW2 : Integrable (fun ω => W ω ^ 2) P := by
-    by_contra h
-    rw [integral_undef h] at h2
-    exact zero_ne_one h2
-  have hWL2 : MemLp W 2 P := (memLp_two_iff_integrable_sq hW.aestronglyMeasurable).2 hW2
+  have hWL2 : MemLp W 2 P :=
+    hW.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero (by simp [h2])
   -- `C = E[(W′ - W)² | W]` is square integrable, with mean `E (W′ - W)² = 2a`
   have hCL2 : MemLp C 2 P :=
     ((h4.mul h4 (r := 2)).ae_eq (.of_forall fun ω => by simp [sq])).condExp one_le_two
   have hEC : ∫ ω, C ω ∂P = 2 * a := by
     rw [integral_condExp hW.comap_le]
-    exact integral_sub_sq_eq_two_mul hW hid hWL2 h2 hcond
+    rw [hid.integral_sub_sq_eq_of_condExp_eq hW hWL2 hcond, h2, mul_one]
   have h2a : 0 < 2 * a := by positivity
   -- `E|1 - C / (2a)| = E|C - E C| / (2a) ≤ √(Var C) / (2a)`
   have habs : ∫ ω, |1 - C ω / (2 * a)| ∂P ≤ √(variance C P) / (2 * a) := by

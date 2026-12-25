@@ -96,21 +96,11 @@ private theorem integral_sum_mul_sum_eq_variance [IsProbabilityMeasure P]
 private theorem abs_integral_deriv_mul_sub_le [IsProbabilityMeasure P] {f : ℝ → ℝ}
     (hf : f ∈ steinClass) (W : Ω → ℝ) {Y : Ω → ℝ} (hY : MemLp Y 2 P) :
     |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P| ≤ √(2 / π) * √(variance Y P) := by
-  obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
-  have hA : Integrable (fun ω => |Y ω - P[Y]|) P :=
-    ((hY.integrable one_le_two).sub (integrable_const _)).abs
-  calc |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P|
-      ≤ ∫ ω, |deriv f (W ω) * (P[Y] - Y ω)| ∂P := abs_integral_le_integral_abs
-    _ ≤ ∫ ω, √(2 / π) * |Y ω - P[Y]| ∂P := by
-      refine integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (hA.const_mul _)
-        (.of_forall fun ω => ?_)
-      simp only [abs_mul]
-      rw [abs_sub_comm]
-      exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
-    _ = √(2 / π) * ∫ ω, |Y ω - P[Y]| ∂P := integral_const_mul _ _
-    _ ≤ √(2 / π) * √(variance Y P) := by
-      gcongr
-      exact integral_abs_sub_integral_le_sqrt_variance hY
+  refine (abs_integral_deriv_comp_mul_le_of_mem_steinClass hf W (Z := fun ω => P[Y] - Y ω)
+    ((integrable_const _).sub (hY.integrable one_le_two))).trans ?_
+  simp_rw [abs_sub_comm _ (Y _)]
+  gcongr
+  exact integral_abs_sub_integral_le_sqrt_variance hY
 
 /-- The Taylor remainder `x (f(s/σ) - f(u/σ) - (d/σ) f′(s/σ))` of a function `f` of the Stein
 class, for `s = d + u`, is integrable, and its integral is at most `E[|x| d²] / σ²` in absolute
@@ -275,12 +265,7 @@ theorem wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods [IsProbabilityMe
       ENNReal.ofReal ((∑ i, ∫ ω, |X i ω| * (∑ j ∈ N i, X j ω) ^ 2 ∂P) / σ ^ 3 +
         √(2 / π) * √(variance (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) P) / σ ^ 2) := by
   have hXm (i : ι) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
-  have hW : AEMeasurable (fun ω => (∑ i, X i ω) / σ) P := by fun_prop
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
-  obtain ⟨hfd, -, -, hL⟩ := mem_steinClass.1 hf
-  have hcont : Continuous fun x => deriv f x - x * f x :=
-    hL.continuous.sub (continuous_id.mul hfd.continuous)
-  rw [integral_map hW hcont.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal (abs_integral_stein_sum_le hX hc hind hσ hvar hf)
+  exact wassersteinEDist_map_le_of_forall_mem_steinClass (by fun_prop) fun _ hf =>
+    abs_integral_stein_sum_le hX hc hind hσ hvar hf
 
 end TauCeti.Probability
