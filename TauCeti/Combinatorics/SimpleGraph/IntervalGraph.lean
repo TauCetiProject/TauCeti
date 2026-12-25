@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
 
 import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Perfect.Chordal
 import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
@@ -20,8 +21,8 @@ The *intersection graph* of a family of sets `I : V → Set α` (`SimpleGraph.in
 defined in `TauCeti.Combinatorics.SimpleGraph.IntersectionGraph`) joins two distinct indices when
 their sets meet. When `α` is a linear order and every `I v` is
 order-connected (`Set.OrdConnected`), for instance a closed, open or half-open interval of `ℝ`, or
-empty, this is an *interval graph*. Interval graphs are chordal, and their complements are
-comparability graphs, so the complements of interval graphs are perfect.
+empty, this is an *interval graph*. Interval graphs are chordal, hence perfect, and their
+complements are comparability graphs, hence perfect as well.
 
 * Chordality: in an induced cycle `v₀ v₁ ⋯ vₙ₋₁` with `n ≥ 4`, pick points `p` of `I v₀ ∩ I v₁`,
   `q` of `I v₁ ∩ I v₂` and `t` of `I vₙ₋₁ ∩ I v₀`. As `I v₀` misses `q`, the point `q` does not
@@ -39,6 +40,7 @@ have the 4-cycle as intersection graph (`SimpleGraph.not_isChordal_intersectionG
 ## Main results
 
 * `SimpleGraph.isChordal_intersectionGraph`: interval graphs are chordal.
+* `SimpleGraph.isPerfect_intersectionGraph`: interval graphs are perfect.
 * `SimpleGraph.not_isChordal_intersectionGraph_pair`: without order-connectedness, the
   intersection graph need not be chordal.
 * `SimpleGraph.isComparabilityGraph_compl_intersectionGraph`: the complement of an interval graph
@@ -118,6 +120,12 @@ theorem not_isChordal_intersectionGraph_pair :
     revert i j
     decide
   exact this ▸ not_isChordal_cycleGraph le_rfl
+
+/-- **Interval graphs are perfect**: the intersection graph of a family of order-connected sets in
+a linear order is perfect. -/
+theorem isPerfect_intersectionGraph [LinearOrder α] (hI : ∀ v, (I v).OrdConnected) :
+    (intersectionGraph I).IsPerfect :=
+  (isChordal_intersectionGraph hI).isPerfect
 
 /-- **The complement of an interval graph is a comparability graph**: for a family of
 order-connected sets in a linear order, two indices are adjacent in the complement of the

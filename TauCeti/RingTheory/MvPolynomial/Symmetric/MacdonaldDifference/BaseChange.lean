@@ -14,7 +14,8 @@ Let `φ : R →+* S` be a ring homomorphism between commutative domains and `q t
 `D_N^r f` of a polynomial `f` under Macdonald's difference operator with parameters `q, t` is a
 polynomial `g`, for instance if `f` is symmetric (`TauCeti.Macdonald.difference_preserves`), then
 the operator with parameters `φ q, φ t` sends `φ(f)` to `φ(g)`
-(`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
+(`TauCeti.Macdonald.algebraMap_map_eq_difference_map`). In particular, `φ` maps eigenpolynomials to
+eigenpolynomials (`TauCeti.Macdonald.difference_map_eq_mul_of_difference_eq_mul`).
 
 The homomorphism `φ` need not be injective, so this specializes identities for generic `q` and `t`
 to all values of the parameters, although a non-injective `φ` does not extend to the fraction field
@@ -46,5 +47,21 @@ theorem algebraMap_map_eq_difference_map (φ : R →+* S) {q t : R} {r : ℕ}
     (FractionRing (MvPolynomial (Fin N) S)))).2
       (alternant_ne_zero_of_injective (R := S) Fin.val_injective)) ?_
   rw [algebraMap_alternant_mul_difference, ← map_mul, h']
+
+/-- **Eigenpolynomials are preserved by a change of coefficients** `φ : R →+* S`: if `f` is an
+eigenpolynomial of `D_N^r` with parameters `q, t` and eigenvalue `e`, then `φ(f)` satisfies the
+eigenvalue equation of `D_N^r` with parameters `φ q, φ t` for `φ e`. -/
+theorem difference_map_eq_mul_of_difference_eq_mul (φ : R →+* S) {q t e : R} {r : ℕ}
+    {f : MvPolynomial (Fin N) R}
+    (h : difference q t r f = algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
+      algebraMap (MvPolynomial (Fin N) R) _ f) :
+    difference (φ q) (φ t) r (map φ f) =
+      algebraMap S (FractionRing (MvPolynomial (Fin N) S)) (φ e) *
+        algebraMap (MvPolynomial (Fin N) S) _ (map φ f) := by
+  have h' : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (C e * f) =
+      difference q t r f := by
+    rw [h, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  rw [← algebraMap_map_eq_difference_map φ h', map_mul, map_C, map_mul, ← algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
 
 end TauCeti.Macdonald

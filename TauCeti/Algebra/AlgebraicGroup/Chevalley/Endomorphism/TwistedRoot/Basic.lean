@@ -238,7 +238,7 @@ theorem twistedNorm_rootSubgroupPoints_injective (degree : (Fin t.rank → ℤ) 
       F.twistedNorm (minimalPeriod ρ α) (D.rootSubgroupPoints α A u) := by
   have hnodup := nodup_map_iterate_range_minimalPeriod (⇑ρ) α
   have hmem (γ : Fin t.numRoots) :=
-    Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff (σ := ρ) (a := α) (x := γ)
+    Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff (x := γ) (ρ.injective.mem_periodicPts α)
   -- Each twisted norm is a product over the orbit whose factor at `α` is the given element.
   have key (u : Multiplicative A) : ∃ a : Fin t.numRoots → A, a α = toAdd u ∧
       F.twistedNorm (minimalPeriod ρ α) (D.rootSubgroupPoints α A u) =
@@ -324,7 +324,7 @@ theorem mem_fixedSubgroup_inf_subsystemPoints_sameCycle_iff (degree : (Fin t.ran
       D.twistedNorm_rootSubgroupPoints_mem_subsystemPoints hF _ u⟩
   have hnodup := nodup_map_iterate_range_minimalPeriod (⇑ρ) α
   have hmem (γ : Fin t.numRoots) :=
-    Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff (σ := ρ) (a := α) (x := γ)
+    Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff (x := γ) (ρ.injective.mem_periodicPts α)
   have hS : {γ | ρ.SameCycle α γ} =
       {γ | γ ∈ (List.range (minimalPeriod ρ α)).map fun i => (⇑ρ)^[i] α} :=
     Set.ext fun γ => (hmem γ).symm

@@ -11,6 +11,7 @@ import Mathlib.Topology.Separation.PerfectlyNormal
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
@@ -34,10 +35,10 @@ completeness of the state space.
 For a pseudo-emetric Borel state space, without separability, evaluations at any dense set of
 times generate the same σ-algebra as evaluations at all times. With second countability, this is
 the Borel σ-algebra, the corresponding finite-dimensional cylinders form a π-system generating it,
-finite-dimensional laws determine a finite measure, and a map into path space is measurable exactly
-when all its evaluations are measurable. No completeness is assumed; second countability enters
-only through the Borel σ-algebras of finite products, and measure uniqueness assumes finiteness only
-of the first measure.
+finite-dimensional laws determine a finite measure, and a map into path space is measurable, or
+almost everywhere measurable, exactly when its evaluations at the times of a dense set are. No
+completeness is assumed; second countability enters only through the Borel σ-algebras of finite
+products, and measure uniqueness assumes finiteness only of the first measure.
 
 ## Main declarations
 
@@ -55,6 +56,9 @@ of the first measure.
   σ-algebra as evaluations at all times, without second countability.
 * `TauCeti.Cadlag.measurableSpace_eq_iSup_comap_eval`: evaluations on a dense set generate the
   Borel σ-algebra.
+* `TauCeti.Cadlag.measurable_iff_eval_of_dense`, `TauCeti.Cadlag.aemeasurable_iff_eval_of_dense`:
+  a map into path space is measurable, or almost everywhere measurable, iff its evaluations at a
+  dense set of times are.
 * `TauCeti.Cadlag.measure_ext_of_eval`: finite-dimensional laws at a dense set of times determine
   a finite law.
 * `TauCeti.Cadlag.isPiSystem_eval`, `TauCeti.Cadlag.generateFrom_eval`: the separating π-system of
@@ -310,6 +314,28 @@ theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountab
       (mΩ := ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) _)
       (f := id) (measurable_eval_iSup_of_dense hS)).comap_le
 
+/-- A map into path space is measurable exactly when its evaluations at the times of a dense set
+are. -/
+theorem measurable_iff_eval_of_dense [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {f : Ω → Cadlag E}
+    {S : Set ℝ≥0} (hS : Dense S) : Measurable f ↔ ∀ t ∈ S, Measurable (fun ω ↦ f ω t) := by
+  rw [measurable_iff_forall_measurable_comp_of_eq_iSup_comap
+    (f := fun (t : S) (x : Cadlag E) ↦ x t)
+    ((measurableSpace_eq_iSup_comap_eval hS).trans iSup_subtype'), Subtype.forall]
+
+/-- A map into path space is almost everywhere measurable exactly when its evaluations at the times
+of a dense set are. The exceptional null sets of the evaluations may depend on the time. -/
+theorem aemeasurable_iff_eval_of_dense [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → Cadlag E} {S : Set ℝ≥0} (hS : Dense S) :
+    AEMeasurable f μ ↔ ∀ t ∈ S, AEMeasurable (fun ω ↦ f ω t) μ := by
+  refine ⟨fun hf t _ ↦ (measurable_eval t).comp_aemeasurable hf, fun hf ↦ ?_⟩
+  -- Null measurability is measurability for the completed σ-algebra, so evaluations detect it.
+  have hnull : NullMeasurable f μ :=
+    (measurable_iff_eval_of_dense (Ω := NullMeasurableSpace Ω μ) hS).2
+      fun t ht ↦ (hf t ht).nullMeasurable.measurable'
+  exact hnull.aemeasurable
+
 /-- The finite-dimensional cylinder sets based on a prescribed set of times form a π-system. -/
 theorem isPiSystem_eval [TopologicalSpace E] [MeasurableSpace E] (S : Set ℝ≥0) :
     IsPiSystem {A : Set (Cadlag E) |
@@ -373,10 +399,7 @@ theorem measure_ext_of_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
 theorem measurable_iff_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
     [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {f : Ω → Cadlag E} :
     Measurable f ↔ ∀ t, Measurable (fun ω ↦ f ω t) := by
-  apply TauCeti.measurable_iff_forall_measurable_comp_of_eq_iSup_comap
-    (f := fun t : ℝ≥0 ↦ fun x : Cadlag E ↦ x t)
-  simpa only [Set.mem_univ, iSup_true] using
-    (measurableSpace_eq_iSup_comap_eval (E := E) dense_univ)
+  simpa only [Set.mem_univ, forall_const] using measurable_iff_eval_of_dense (f := f) dense_univ
 
 end EvalGeneration
 

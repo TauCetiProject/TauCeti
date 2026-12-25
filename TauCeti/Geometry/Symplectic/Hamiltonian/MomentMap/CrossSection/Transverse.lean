@@ -90,14 +90,9 @@ theorem surjective_mfderiv_smul_crossSection {U : TopologicalSpace.Opens M}
   -- The codomain `T_{1 • z} M` and `T_z M` are both the model space `E'`, so this type
   -- ascription holds by definitional unfolding.
   intro (w : TangentSpace I' (z : M))
-  have hw : w ∈
-      S.map ((InfinitesimalAction.fundamental I G I' M).eval z) ⊔
-        (hσ.symplecticFormAt z).orthogonal
-          (S.map ((InfinitesimalAction.fundamental I G I' M).eval z)) :=
-    Submodule.eq_top_iff'.mp (hσ.isCompl_map_eval (h.momentCocycle_eq_zero z) hS).sup_eq_top w
-  obtain ⟨_, ⟨ξ, -, rfl⟩, _, hv, hw⟩ := Submodule.mem_sup.mp hw
-  rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσ z] at hv
-  obtain ⟨v, rfl⟩ := hv
+  obtain ⟨_, ⟨ξ, -, rfl⟩, _, ⟨v, rfl⟩, hw⟩ := Submodule.mem_sup.mp <|
+    Submodule.eq_top_iff'.mp (h.isCompl_map_eval_range_mfderiv_coe_crossSection hreg hn hσ z
+      (h.momentCocycle_eq_zero z) hS).sup_eq_top w
   refine ⟨(ξ, v), (mfderiv_smul_slice_apply
     ((h.contMDiff_coe_crossSection hreg hn).mdifferentiableAt (by simp)) ξ v).trans ?_⟩
   rw [← hw, InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
