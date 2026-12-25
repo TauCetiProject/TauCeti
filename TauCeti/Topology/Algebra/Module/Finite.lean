@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -12,6 +13,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Topology.Algebra.IsUniformGroup.Quotient
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
@@ -28,9 +30,10 @@ Huber or a Tate ring. Separatedness is different: it is equivalent to closedness
 the presentation (`TauCeti.t2Space_moduleTopology_iff_isClosed_ker` in
 `TauCeti.Topology.Algebra.Module.ModuleTopology`), which is a genuinely arithmetic condition,
 and it is proved for a complete noetherian Tate ring in
-`TauCeti.RingTheory.Huber.FiniteModuleTopology`. For a finite *projective* module no arithmetic
-is needed: `M` is a direct summand of some `Aⁿ`, the section `M → Aⁿ` is a continuous injection,
-and so `M` is Hausdorff as soon as `A` is (compare
+`TauCeti.RingTheory.Huber.FiniteModuleTopology`. Over a compact Hausdorff ring this kernel is closed
+for every finitely *presented* module, because a finitely generated submodule of `Aⁿ` is compact.
+For a finite *projective* module no arithmetic is needed: `M` is a direct summand of some `Aⁿ`, the
+section `M → Aⁿ` is a continuous injection, and so `M` is Hausdorff as soon as `A` is (compare
 Kedlaya–Liu, Lemma 2.2.12(a), where the module topology of a finite projective module is
 identified with the subspace topology from such a summand embedding).
 
@@ -44,10 +47,13 @@ topology on `M` from typeclass search.
   first-countable topological ring is first countable.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
-* `TauCeti.completeSpace_moduleTopology`: over a complete first-countable ring its canonical right
-  uniformity is complete.
+* `TauCeti.completeSpace_of_isModuleTopology` and `TauCeti.completeSpace_moduleTopology`: over a
+  complete first-countable ring it is complete for every uniform additive group structure inducing
+  it, in particular for its canonical right uniformity.
 * `TauCeti.t2Space_moduleTopology_of_projective`: over a Hausdorff topological ring the module
   topology on a finite projective module is Hausdorff.
+* `TauCeti.t2Space_moduleTopology_of_compactSpace`: over a compact Hausdorff topological ring the
+  module topology on a finitely presented module is Hausdorff.
 
 ## References
 
@@ -91,6 +97,14 @@ theorem nonarchimedeanAddGroup_moduleTopology [TopologicalSpace A]
     (IsModuleTopology.continuous_of_linearMap f).continuousAt
     (IsModuleTopology.isOpenQuotientMap_of_surjective hf).isOpenMap
 
+/-- **A finite module with its module topology over a complete first-countable ring is complete**,
+for any uniform additive group structure inducing that topology. -/
+theorem completeSpace_of_isModuleTopology [UniformSpace A] [IsTopologicalRing A]
+    [IsUniformAddGroup A] [CompleteSpace A] [FirstCountableTopology A] [UniformSpace M]
+    [IsUniformAddGroup M] [IsModuleTopology A M] : CompleteSpace M := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
+  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).completeSpace
+
 /-- **The canonical right uniformity of the module topology on a finite module over a complete
 first-countable ring is complete.** -/
 theorem completeSpace_moduleTopology [UniformSpace A] [IsTopologicalRing A]
@@ -104,8 +118,7 @@ theorem completeSpace_moduleTopology [UniformSpace A] [IsTopologicalRing A]
   let _ : UniformSpace M := IsTopologicalAddGroup.rightUniformSpace M
   have _ : IsModuleTopology A M := inferInstance
   have _ : IsUniformAddGroup M := isUniformAddGroup_of_addCommGroup
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
-  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).completeSpace
+  exact completeSpace_of_isModuleTopology (A := A)
 
 /-- **The module topology on a finite projective module over a Hausdorff topological ring is
 Hausdorff.** -/
@@ -115,6 +128,18 @@ theorem t2Space_moduleTopology_of_projective [TopologicalSpace A] [IsTopological
   have _ : IsModuleTopology A M := inferInstance
   obtain ⟨n, -, g, -, hg, -⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
   exact .of_injective_continuous hg (IsModuleTopology.continuous_of_linearMap g)
+
+omit [Module.Finite A M] in
+/-- **The module topology on a finitely presented module over a compact Hausdorff topological ring
+is Hausdorff.** -/
+theorem t2Space_moduleTopology_of_compactSpace [TopologicalSpace A] [IsTopologicalRing A]
+    [CompactSpace A] [T2Space A] [Module.FinitePresentation A M] :
+    @T2Space M (moduleTopology A M) := by
+  -- The relations between finitely many generators form a finitely generated, hence compact and
+  -- closed, submodule of a finite power of `A`.
+  obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' A M
+  rw [t2Space_moduleTopology_iff_isClosed_ker hf, hfg.linearMap_ker_eq, LinearMap.coe_range]
+  exact (isCompact_range g.continuous_on_pi).isClosed
 
 end TauCeti
 

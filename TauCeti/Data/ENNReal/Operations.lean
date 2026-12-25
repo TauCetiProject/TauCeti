@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Real
+import Mathlib.Basic.ENNReal.Inv
 
 /-!
-# Sup-inf bounds for infimal composition in `ℝ≥0∞`
+# Suprema and infima in `ℝ≥0∞`
 
 For kernels `f : α → β → ℝ≥0∞` and `g : β → γ → ℝ≥0∞`, `ENNReal.max_iSup_iInf_comp_le`
 bounds the maximum of the two directed sup-inf quantities `⨆ x, ⨅ z, h x z` and
 `⨆ z, ⨅ x, h x z` of their infimal composition `h x z = ⨅ y, f x y + g y z` by the sum of the
 same maxima for `f` and for `g`.
+
+A scale-invariant quantity is often the supremum or the infimum of the radii `r > 0` satisfying a
+condition. If the condition on `r` is another condition on `c * r`, then the two extrema differ by
+the factor `c⁻¹` (`ENNReal.iSup_ofReal_eq_ofReal_inv_mul`, `ENNReal.iInf_ofReal_eq_ofReal_inv_mul`).
 
 ## References
 
@@ -57,5 +63,31 @@ theorem max_iSup_iInf_comp_le {f : α → β → ℝ≥0∞} {g : β → γ → 
       _ = max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) + ⨅ y, g y z :=
         ENNReal.add_iInf.symm
       _ ≤ _ := add_le_add_right ((le_iSup (fun z ↦ ⨅ y, g y z) z).trans (le_max_right _ _)) _
+
+/-- **Rescaling a supremum of radii.** If the condition `P r` on a radius `r > 0` is the condition
+`Q (c * r)`, for a fixed `c > 0`, then the supremum of the radii satisfying `P` is `c⁻¹` times the
+supremum of those satisfying `Q`. -/
+theorem iSup_ofReal_eq_ofReal_inv_mul {P Q : ℝ → Prop} {c : ℝ} (hc : 0 < c)
+    (h : ∀ r, 0 < r → (P r ↔ Q (c * r))) :
+    ⨆ (r : ℝ) (_ : 0 < r) (_ : P r), ENNReal.ofReal r =
+      ENNReal.ofReal c⁻¹ * ⨆ (ρ : ℝ) (_ : 0 < ρ) (_ : Q ρ), ENNReal.ofReal ρ := by
+  simp_rw [mul_iSup, ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le)]
+  refine (Equiv.mulLeft₀ c hc.ne').iSup_congr fun r ↦
+    iSup_congr_Prop (mul_pos_iff_of_pos_left hc) fun hr ↦ iSup_congr_Prop (h r hr).symm fun _ ↦ ?_
+  simp [hc.ne']
+
+/-- **Rescaling an infimum of radii.** If the condition `P r` on a radius `r > 0` is the condition
+`Q (c * r)`, for a fixed `c > 0`, then the infimum of the radii satisfying `P` is `c⁻¹` times the
+infimum of those satisfying `Q`. -/
+theorem iInf_ofReal_eq_ofReal_inv_mul {P Q : ℝ → Prop} {c : ℝ} (hc : 0 < c)
+    (h : ∀ r, 0 < r → (P r ↔ Q (c * r))) :
+    ⨅ (r : ℝ) (_ : 0 < r) (_ : P r), ENNReal.ofReal r =
+      ENNReal.ofReal c⁻¹ * ⨅ (ρ : ℝ) (_ : 0 < ρ) (_ : Q ρ), ENNReal.ofReal ρ := by
+  have h0 : ENNReal.ofReal c⁻¹ ≠ 0 := by simpa using hc
+  simp_rw [mul_iInf_of_ne h0 ENNReal.ofReal_ne_top,
+    ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le)]
+  refine (Equiv.mulLeft₀ c hc.ne').iInf_congr fun r ↦
+    iInf_congr_Prop (mul_pos_iff_of_pos_left hc) fun hr ↦ iInf_congr_Prop (h r hr).symm fun _ ↦ ?_
+  simp [hc.ne']
 
 end ENNReal

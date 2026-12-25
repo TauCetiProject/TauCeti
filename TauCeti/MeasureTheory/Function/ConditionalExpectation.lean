@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 /-!
 # Generic conditional-expectation facts
 
+- `eLpNorm_sub_le_two_mul_of_ae_eq_condExp`: conditioning approximates an integrable function
+  within twice the `Lᵖ` error of any integrable, conditionally measurable approximant, for `p ≥ 1`.
 - `condExp_comp_ae_eq_of_pair_law_eq`: if `(Y, Z)` and `(Y', Z)` have the same law, then for a
   Banach-valued observable `f` the conditional expectations of `f ∘ Y` and `f ∘ Y'` given `σ(Z)`
   agree a.e.
@@ -40,6 +42,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `lintegral_enorm_condExp_rpow_le`: Jensen's inequality for the conditional expectation as an
   inequality of `lintegral`s, `∫⁻ ‖μ[f | m]‖ₑ ^ p ≤ ∫⁻ ‖f‖ₑ ^ p` for `1 ≤ p`, with no
   integrability hypothesis.
+- `eLpNorm_condExp_sub_le`: conditional expectation does not increase the `Lᵖ` distance to an
+  integrable a.e. `m`-measurable function, `‖μ[f | m] - g‖_p ≤ ‖f - g‖_p` for `1 ≤ p`.
 - `lintegral_ofReal_posPart_condExp_sub_le`: the positive part of `μ[f | m] - a` integrates to at
   most `‖f‖₁ + ‖a‖ₑ · μ univ`, uniformly in the σ-algebra `m`.
 - `condExp_smul_eq_zero_of_condExp_eq_zero`: if `μ[g | m] = 0` and `f` is `m`-measurable, then
@@ -69,9 +73,12 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 All are generic conditional-expectation facts (no exchangeability/tail/directing-measure
 hypotheses), each the bridge for a downstream construction.
 
-The first two are adapted from `cameronfreer/exchangeability` (`Probability/CondExp.lean` and
-`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`); the
-third from `Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
+`condExp_comp_ae_eq_of_pair_law_eq` and
+`condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm` are adapted from
+`cameronfreer/exchangeability` (`Probability/CondExp.lean` and
+`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`);
+`condExp_ae_eq_integral_of_forall_zero_or_one` is adapted from
+`Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
 `175911f9d2e053f2a33d966658dfce0e4ae2811d`. `lintegral_ofReal_posPart_condExp_sub_le` is adapted
 from `cameronfreer/exchangeability` (`Probability/Martingale/Crossings/Bounds.lean`, same pin).
 `integral_mul_eq_of_forall_setIntegral_eq` and
@@ -90,6 +97,27 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 namespace MeasureTheory
+
+/-- A version `g` of the conditional expectation of `f` approximates `f` in `Lᵖ`, `p ≥ 1`,
+within twice the error of any integrable approximant `h` measurable for the conditioning
+σ-algebra. -/
+theorem eLpNorm_sub_le_two_mul_of_ae_eq_condExp {Ω E : Type*}
+    {m m₀ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} {f g h : Ω → E} {p : ℝ≥0∞} (hm : m ≤ m₀)
+    [SigmaFinite (μ.trim hm)] (hf : Integrable f μ) (hh : Integrable h μ)
+    (hhm : AEStronglyMeasurable[m] h μ) (hg : g =ᵐ[μ] μ[f | m]) (hp : 1 ≤ p) :
+    eLpNorm (f - g) p μ ≤ 2 * eLpNorm (f - h) p μ := by
+  have hae : f - g =ᵐ[μ] (f - h) - μ[f - h | m] := by
+    filter_upwards [hg, condExp_sub hf hh m, condExp_of_aestronglyMeasurable' hm hhm hh]
+      with ω hgω hsub hhω
+    simp only [Pi.sub_apply] at hsub ⊢
+    rw [hgω, hsub, hhω, sub_sub_sub_cancel_right]
+  calc
+    eLpNorm (f - g) p μ = eLpNorm ((f - h) - μ[f - h | m]) p μ := eLpNorm_congr_ae hae
+    _ ≤ eLpNorm (f - h) p μ + eLpNorm (μ[f - h | m]) p μ := eLpNorm_sub_le hp
+    _ ≤ eLpNorm (f - h) p μ + eLpNorm (f - h) p μ :=
+      add_le_add le_rfl (eLpNorm_condExp_le_eLpNorm (m := m) (f - h) hp)
+    _ = 2 * eLpNorm (f - h) p μ := (two_mul _).symm
 
 /-- If the pairs `(Y, Z)` and `(Y', Z)` have the same law, then for a Banach-valued observable `f`
 that is a.e. strongly measurable for the law of `Y`, the conditional expectations of `f ∘ Y` and
@@ -355,6 +383,18 @@ theorem lintegral_enorm_condExp_rpow_le {Ω E : Type*} [NormedAddCommGroup E] [N
   have h := eLpNorm_condExp_le_eLpNorm (μ := μ) (m := m) f (p := .ofReal p) (by simpa using hp)
   simpa [eLpNorm_eq_lintegral_rpow_eNorm_toReal, hp₀, hp₀.le, integrable_condExp.1, hf,
     ENNReal.rpow_le_rpow_iff] using h
+
+/-- **Conditional expectation does not increase the distance to an `m`-measurable function**: if
+`f` and `g` are integrable and `g` is a.e. `m`-measurable, then `‖μ[f | m] - g‖_p ≤ ‖f - g‖_p` for
+`1 ≤ p`. -/
+theorem eLpNorm_condExp_sub_le {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} (hm : m ≤ m₀)
+    [SigmaFinite (μ.trim hm)] {f g : Ω → E} (hf : Integrable f μ)
+    (hgm : AEStronglyMeasurable[m] g μ) (hg : Integrable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (μ[f | m] - g) p μ ≤ eLpNorm (f - g) p μ := by
+  have h : μ[f - g | m] =ᵐ[μ] μ[f | m] - g :=
+    (condExp_sub hf hg m).trans (.sub .rfl (condExp_of_aestronglyMeasurable' hm hgm hg))
+  exact (eLpNorm_congr_ae h).symm.trans_le (eLpNorm_condExp_le_eLpNorm _ hp)
 
 /-- **Positive-part bound for the conditional expectation**: for a real level `a`, the positive
 part of `μ[f | m] - a` integrates to at most `‖f‖₁ + ‖a‖ₑ · μ univ`. The bound is uniform in the
