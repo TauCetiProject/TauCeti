@@ -26,8 +26,8 @@ not form an open set, since two sequences of spaces that are not real trees conv
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Set Topology
-open TauCeti.Examples.GromovHausdorffRealTree (Grid not_isRealTree_grid)
+open MeasureTheory Filter Set Topology
+open TauCeti.Examples.GromovHausdorffRealTree (not_isRealTree_grid)
 open scoped unitInterval
 
 namespace TauCeti.Examples.GromovHausdorffProkhorovRealTree
@@ -51,16 +51,8 @@ example : ¬ IsOpen {p : RootedGHPSpace | IsRealTree p.Rep} := fun hopen ↦ by
   have hI : toRootedGHPSpace I 0 (volume : Measure I).toProbabilityMeasure ∈
       {p : RootedGHPSpace | IsRealTree p.Rep} := by
     simpa using isRealTree_Icc (zero_le_one (α := ℝ))
-  have hlim : Tendsto (fun n ↦ toRootedGHPSpace (Grid n) ⟨0, 0, unitInterval.closedGridPoint_zero n⟩
-      (uniformOn univ).toProbabilityMeasure) atTop
-      (𝓝 (toRootedGHPSpace I 0 (volume : Measure I).toProbabilityMeasure)) := by
-    refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
-      tendsto_const_nhds (h := fun n : ℕ ↦ 2 * ENNReal.ofReal (1 / (n + 1))) ?_
-      (fun _ ↦ zero_le) fun n ↦ by
-        simpa using unitInterval.rootedGHPEDist_uniformOn_closedGrid_volume_le n
-          ⟨0, 0, unitInterval.closedGridPoint_zero n⟩)
-    simpa using ENNReal.Tendsto.const_mul (a := 2)
-      (ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))) (.inr (by simp))
+  have hlim := unitInterval.tendsto_toRootedGHPSpace_closedGrid
+    (x := fun n ↦ ⟨0, 0, unitInterval.closedGridPoint_zero n⟩) tendsto_const_nhds
   obtain ⟨n, hn, hn0⟩ :=
     ((hlim.eventually_mem (hopen.mem_nhds hI)).and (eventually_ne_atTop 0)).exists
   exact not_isRealTree_grid hn0 (by simpa using hn)

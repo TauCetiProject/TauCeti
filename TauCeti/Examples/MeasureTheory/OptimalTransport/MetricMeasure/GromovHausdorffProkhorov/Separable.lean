@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.MeasureTheory.Measure.DiracProba
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.UnitIntervalGrid
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -71,18 +72,9 @@ example :
     Tendsto (fun n ↦ toGHPSpace (range (unitInterval.closedGridPoint n))
       (uniformOn univ).toProbabilityMeasure) atTop
       (𝓝 (toGHPSpace I (volume : Measure I).toProbabilityMeasure)) := by
-  have hle (n : ℕ) : edist (toGHPSpace (range (unitInterval.closedGridPoint n))
-      (uniformOn univ).toProbabilityMeasure)
-      (toGHPSpace I (volume : Measure I).toProbabilityMeasure) ≤
-        2 * ENNReal.ofReal (1 / (n + 1)) := by
-    rw [ProbabilityMeasure.edist_toGHPSpace, Measure.coe_toProbabilityMeasure,
-      Measure.coe_toProbabilityMeasure]
-    exact (ghpEDist_le_rootedGHPEDist _ _ _ _).trans
-      (unitInterval.rootedGHPEDist_uniformOn_closedGrid_volume_le n ⟨_, mem_range_self 0⟩)
-  refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
-    tendsto_const_nhds ?_ (fun _ ↦ zero_le) hle)
-  simpa using ENNReal.Tendsto.const_mul (a := 2)
-    (ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))) (.inr (by simp))
+  simpa [Function.comp_def] using (RootedGHPSpace.continuous_forgetRoot.tendsto _).comp
+    (unitInterval.tendsto_toRootedGHPSpace_closedGrid
+      (x := fun n ↦ ⟨0, 0, unitInterval.closedGridPoint_zero n⟩) tendsto_const_nhds)
 
 /-! ### Full support is not a closed condition -/
 
