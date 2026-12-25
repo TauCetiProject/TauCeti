@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate
+public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
+public import TauCeti.Probability.RandomSums.Norm.Orthogonal
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Probability.RandomSums.Gaussian.Maximum
 
 /-!
@@ -80,10 +82,7 @@ theorem sqrt_div_log_le_familyBound_range_proj (hν : IsStandardGaussianLaw ν) 
   have hn' : (1 : ℝ) ≤ Fintype.card ι := by
     exact_mod_cast Nat.succ_le_of_lt (Fintype.card_pos (α := ι))
   have hlog : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hn'
-  have htwo : (1 : ℝ) / 2 ≤ Real.log 2 := by
-    have := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
-    norm_num at this ⊢
-    exact this
+  have htwo : (1 : ℝ) / 2 ≤ Real.log 2 := Real.one_half_le_log_of_two_le le_rfl
   have hden : 2 * Real.log (Fintype.card ι) + 1 ≤
       4 * Real.log (2 * Fintype.card ι) := by
     rw [Real.log_mul (by norm_num) (by positivity)]
