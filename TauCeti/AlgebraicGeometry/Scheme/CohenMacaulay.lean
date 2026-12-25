@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 public import TauCeti.RingTheory.CohenMacaulay.Ring
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Stalk
 import TauCeti.RingTheory.CohenMacaulay.Localization
 
 /-!
@@ -117,11 +118,8 @@ theorem isCohenMacaulay_tilde_iff {R : CommRingCat.{u}} (M : ModuleCat.{u} R) :
     let y : PrimeSpectrum.Top R := x
     let : Module R ((tilde M).presheaf.stalk x) :=
       inferInstanceAs (Module R ((tilde M).presheaf.stalk y))
-    -- Both actions of `r : R` are multiplication by the germ of the constant section `r`:
-    -- `stalkAlgebra` maps `r` to `toStalk R x r`, and Mathlib's module structure is that of the
-    -- stalk of `moduleStructurePresheaf R M`, so they agree by definition.
     have : IsScalarTower R ((Spec R).presheaf.stalk x) ((tilde M).presheaf.stalk x) :=
-      .of_algebraMap_smul fun _ _ ↦ rfl
+      tilde.isScalarTower_stalk M y
     exact Module.isCohenMacaulay_iff_of_isLocalizedModule y.asIdeal (tilde.toStalk M y).hom
   exact ⟨fun h p hp ↦ (key ⟨p, hp⟩).mp (h _), fun h x ↦ have := x.isPrime; (key x).mpr (h _)⟩
 

@@ -207,15 +207,6 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ K ◁ stdSimplex.δ j ≫ l) := by
     rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift_assoc, comp_const, Category.comp_id,
       lift_whiskerLeft_assoc, Category.id_comp]
-  -- The edge at `x` of a homotopy ending in the fiber, with its endpoints: it is the evaluation at
-  -- `x` of the edge of `Fun(K, X)` given by the homotopy.
-  let F {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
-      Edge (f.app _ x) (k.app _ x).val :=
-    (((ihomEdgeEquiv _ _).symm U).map (evalAt x X)).ofEq
-      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x _)
-  have hF {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
-      (F U).edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h) :=
-    ihomEdgeEquiv_symm_map_evalAt_edge K U x
   have hl₂x : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by rw [hface, hl₂]
   have hl₁x : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
@@ -224,12 +215,14 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
   have hσ : p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = S.σ 1 e.edge := by
     rw [← yonedaEquiv_comp, Category.assoc, hlp, lift_snd_assoc, Category.id_comp,
       Equiv.apply_symm_apply]
-  have he : p.app _ (F H).edge = e.edge := by
-    rw [hF, ← hl₂x, δ_naturality_apply, hσ]
+  have he : p.app _ (H.component x).edge = e.edge := by
+    rw [H.component_edge, ← hl₂x, δ_naturality_apply, hσ]
     exact δ_comp_σ_succ_apply (1 : Fin 2) _
-  -- It exhibits `F H'` as a composite of `F H` and `g`.
-  exact (hc.of_edge_eq (hF H).symm).isEquivalence_of_compStruct (hc'.of_edge_eq (hF H').symm)
-    (.mk _ (hl₂x.trans (hF H).symm) ((hface 0).trans hg.symm) (hl₁x.trans (hF H').symm))
+  -- It exhibits the component of `H'` at `x` as a composite of the component of `H` and `g`.
+  exact (hc.of_edge_eq (H.component_edge x).symm).isEquivalence_of_compStruct
+    (hc'.of_edge_eq (H'.component_edge x).symm)
+    (.mk _ (hl₂x.trans (H.component_edge x).symm) ((hface 0).trans hg.symm)
+      (hl₁x.trans (H'.component_edge x).symm))
     (hσ.trans (congrArg (S.σ 1) he.symm))
 
 /-- Two families of coCartesian lifts over the same base edge, parametrized by an arbitrary

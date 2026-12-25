@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.Algebra.Category.Bilattice.Monoidal
-public import TauCeti.LinearAlgebra.TensorProduct.Pairing
+public import TauCeti.LinearAlgebra.TensorProduct.LatticePairing
 import TauCeti.LinearAlgebra.Exact
 
 /-!

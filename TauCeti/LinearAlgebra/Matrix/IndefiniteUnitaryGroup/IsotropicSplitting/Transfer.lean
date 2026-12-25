@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Base change and pullback of isotropic splittings
@@ -145,10 +146,7 @@ unipotent element of `(f c, f b)` for the image `f j` of `j` is the image of `n(
 theorem val_unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :
     (((D.map hf).unipotent (Units.star_coe_map_eq_neg hf hj) (c.map f) (b.map f) : GL n S) :
         Matrix n n S) = ((D.unipotent hj c b : GL n R) : Matrix n n R).map f := by
-  -- `f` carries `⅟2` to `⅟2` and `j⁻¹` to `(f j)⁻¹`.
-  have h2 : f ⅟2 = ⅟(2 : S) := by
-    let := Invertible.map f (2 : R)
-    exact (map_invOf f (2 : R)).trans (Invertible.congr _ _ (map_ofNat f 2))
+  -- `f` carries `j⁻¹` to `(f j)⁻¹`.
   have hj' : (↑(Units.map (f : R →* S) j)⁻¹ : S) = f ↑j⁻¹ :=
     Units.coe_map_inv (f : R →* S) j
   refine (D.map hf).ext_mul ?_ ?_ ?_ <;>
@@ -156,7 +154,7 @@ theorem val_unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :
     simp only [map_k, map_l, map_ι, ← Matrix.map_mul, unipotent_mul_k, unipotent_mul_ι,
       unipotent_mul_l] <;>
     simp only [Matrix.map_mul, Matrix.map_add _ (map_add f), Matrix.map_sub _ (map_sub f),
-      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, h2, hj']
+      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, map_invOf_two, hj']
 
 /-- Base change commutes with bundled unipotent elements. -/
 theorem unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :

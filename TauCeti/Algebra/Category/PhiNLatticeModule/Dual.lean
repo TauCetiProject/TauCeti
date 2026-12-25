@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.PhiNLatticeModule.Monoidal
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.Dual.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Pairing
+import TauCeti.LinearAlgebra.TensorProduct.LatticePairing
 
 /-!
 # The dual of a `(φ, N)`-module with a lattice
