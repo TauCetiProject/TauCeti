@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.ReturnTime
-import TauCeti.GroupTheory.Perm.SameCycle
+import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 /-!
@@ -41,8 +41,8 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
   corresponding iterate.
 * `TauCeti.apply_inducedMap_of_comp_eq`: a function invariant under the map is invariant under the
   induced map.
-* `TauCeti.inducedMap_eq_iterate_and_inducedMap_iterate_eq`: a periodic orbit with exactly two
-  visits to `A` is swapped by the induced map.
+* `TauCeti.inducedMap_eq_iterate_and_inducedMap_iterate_eq`: the induced map swaps a
+  periodic point of `A` with the only other visit of its orbit to `A` during a period.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
 * `TauCeti.exists_iterate_inducedMap_eq_iff`: the iterates of the induced map and the visits of
   the orbit of a point to `A` reach the same points of `A`.
@@ -162,20 +162,34 @@ theorem apply_inducedMap_of_comp_eq {Y : Type*} {T : X → X} {f : X → Y}
   have h : f ∘ T = f := funext hf
   simpa using congrFun (Function.iterate_invariant h (positiveReturnTime T A x).toNat) x
 
-/-- A periodic orbit of `T` through `x ∈ A` whose only other visit to `A` before returning to `x`
-is at time `k`: the induced map swaps `x` and `T^[k] x`. -/
+/-- Suppose `x ∈ A` satisfies `T^[n] x = x` with `0 < n`, the orbit visits `A` at time `k`, and it
+visits `A` at no time `0 < i < n` other than `k`. Then the induced map swaps `x` and `T^[k] x`
+(both are `x` when `n` divides `k`). -/
 theorem inducedMap_eq_iterate_and_inducedMap_iterate_eq {T : X → X} {A : Set X} {x : X}
-    {n k : ℕ} (hn : T^[n] x = x) (hx : x ∈ A) (hk : 0 < k) (hkn : k < n)
+    {n k : ℕ} (hn : T^[n] x = x) (hx : x ∈ A) (hn0 : 0 < n)
     (hkA : T^[k] x ∈ A) (hno : ∀ i, 0 < i → i < n → i ≠ k → T^[i] x ∉ A) :
     inducedMap T A x = T^[k] x ∧ inducedMap T A (T^[k] x) = x := by
-  refine ⟨inducedMap_eq_iterate_of_first_return hk hkA fun i hi hik ↦
-    hno i hi (by omega) (by omega), ?_⟩
-  rw [inducedMap_eq_iterate_of_first_return (n := n - k) (by omega)
-    (by rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]; exact hx) ?_]
-  · rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]
-  · intro i hi hik
-    rw [← Function.iterate_add_apply]
-    exact hno (i + k) (by omega) (by omega) (by omega)
+  have hmod : T^[k % n] x = T^[k] x := Function.IsPeriodicPt.iterate_mod_apply hn k
+  have hlt : k % n < n := Nat.mod_lt k hn0
+  rcases Nat.eq_zero_or_pos (k % n) with h0 | hpos
+  · have hk : T^[k] x = x := by rw [← hmod, h0, Function.iterate_zero_apply]
+    have h : inducedMap T A x = x := by
+      rw [inducedMap_eq_iterate_of_first_return hn0 (by rwa [hn]) fun i hi hin ↦
+        hno i hi hin (by rintro rfl; rw [Nat.mod_eq_of_lt hin] at h0; omega), hn]
+    rw [hk]
+    exact ⟨h, h⟩
+  · have hkn : k < n := by
+      by_contra h
+      exact hno (k % n) hpos hlt (by omega) (hmod ▸ hkA)
+    have hk : 0 < k := hpos.trans_le (Nat.mod_le k n)
+    refine ⟨inducedMap_eq_iterate_of_first_return hk hkA fun i hi hik ↦
+      hno i hi (by omega) (by omega), ?_⟩
+    rw [inducedMap_eq_iterate_of_first_return (n := n - k) (by omega)
+      (by rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]; exact hx) ?_]
+    · rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]
+    · intro i hi hik
+      rw [← Function.iterate_add_apply]
+      exact hno (i + k) (by omega) (by omega) (by omega)
 
 variable [MeasurableSpace X]
 
@@ -398,8 +412,8 @@ theorem sameCycle_inducedMap_iff {X : Type*} {T : Perm X} {A : Set X}
   · intro h
     exact h.map_of_forall_sameCycle_apply (g := Subtype.val) hstep
   · intro h
-    rw [sameCycle_iff_exists_iterate_or_iterate_symm T] at h
-    rw [sameCycle_iff_exists_iterate_or_iterate_symm e]
+    rw [sameCycle_iff_exists_iterate_or_exists_iterate T] at h
+    rw [sameCycle_iff_exists_iterate_or_exists_iterate e]
     have key (a b : A) :
         (∃ n : ℕ, e^[n] a = b) ↔ ∃ n : ℕ, T^[n] (a : X) = (b : X) := by
       constructor

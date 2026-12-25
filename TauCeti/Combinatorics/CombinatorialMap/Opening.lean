@@ -205,7 +205,7 @@ private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
   have h4 := hQ.facePerm_iterate_four x
   rcases opening_face_classify Q ℓ hQ hσ hα x hx with ⟨h1, hnot2, hnot3⟩ |
     ⟨hnot1, h2, hnot3⟩ | ⟨hnot1, hnot2, h3⟩
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx one_pos (by decide) h1
+  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq (k := 1) h4 hx (by decide) h1
       (fun i hi hi4 hne ↦ by
         interval_cases i
         · exact absurd rfl hne
@@ -213,16 +213,14 @@ private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
         · exact hnot3)
     rw [Function.iterate_one] at h
     exact Or.inl ⟨h1, h.1, h.2⟩
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide : 0 < 2)
-      (by decide : 2 < 4) h2
+  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide) h2
       (fun i hi hi4 hne ↦ by
         interval_cases i
         · exact hnot1
         · exact absurd rfl hne
         · exact hnot3)
     exact Or.inr (Or.inl ⟨hnot1, h2, h.1, h.2⟩)
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide : 0 < 3)
-      (by decide : 3 < 4) h3
+  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide) h3
       (fun i hi hi4 hne ↦ by
         interval_cases i
         · exact hnot1

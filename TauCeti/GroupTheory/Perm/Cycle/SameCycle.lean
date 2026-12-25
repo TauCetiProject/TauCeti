@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 # Iterates of a permutation
 
 A permutation `f` has two points in the same cycle exactly when one is a natural iterate of the
-other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_iterate_symm`).
+other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`).
 -/
 
 public section
@@ -22,7 +22,7 @@ variable {α : Type*}
 
 /-- Two points lie in the same cycle of a permutation iff one is a natural iterate of the other
 or vice versa. -/
-theorem sameCycle_iff_exists_iterate_or_iterate_symm (f : Perm α) {a b : α} :
+theorem sameCycle_iff_exists_iterate_or_exists_iterate (f : Perm α) {a b : α} :
     f.SameCycle a b ↔ (∃ n : ℕ, f^[n] a = b) ∨ ∃ n : ℕ, f^[n] b = a := by
   constructor
   · rintro ⟨i, hi⟩
