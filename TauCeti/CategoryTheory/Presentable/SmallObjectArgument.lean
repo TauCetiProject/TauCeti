@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
 import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 public import Mathlib.CategoryTheory.SmallObject.Basic
-public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # The small object argument in locally presentable categories
@@ -23,7 +22,8 @@ presentable (`CategoryTheory.MorphismProperty.hasSmallObjectArgument_of_isPresen
 In a locally presentable category every object is presentable. Hence every small class of
 morphisms `I` permits the small object argument
 (`CategoryTheory.MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`), and
-`(I.rlp.llp, I.rlp)` is a weak factorization system by
+`(I.rlp.llp, I.rlp)` is a weak factorization system after importing
+`TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem` and applying
 `CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp I`. Its left class consists of
 the retracts of transfinite compositions of pushouts of coproducts of morphisms in `I`, by Mathlib's
 `MorphismProperty.llp_rlp_of_hasSmallObjectArgument`.
