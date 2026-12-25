@@ -504,8 +504,7 @@ theorem intervalRingMap_intervalRingFrobenius (x : IntervalRing hpow hπ hc
         (intervalRingMap hpow hπ hc _ _ hpow' hπ' g hg x) :=
   apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _
     continuous_intervalRingFrobenius (continuous_intervalRingMap _)
-    (continuous_intervalRingMap _) continuous_intervalRingFrobenius (fun x ↦ by
-      simp [boundedMap_boundedFrobenius]) x
+    (continuous_intervalRingMap _) continuous_intervalRingFrobenius (fun x ↦ by simp) x
 
 end Map
 

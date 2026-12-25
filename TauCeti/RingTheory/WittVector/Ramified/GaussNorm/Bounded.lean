@@ -288,17 +288,12 @@ theorem boundedVerschiebung_boundedFrobenius
 vectors. -/
 theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
     Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
-  have hq : Function.Bijective fun a : A ↦ a ^ q := PerfectRing.bijective_frobenius
-  refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
-  · ext n
-    have := congrArg (fun z : boundedSubalgebra (π := π) (f := f) hf hO hπ ↦ (z : W A).coeff n) h
-    exact hq.injective (by simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using this)
-  · choose b hb using fun n ↦ hq.surjective ((y : W A).coeff n)
-    have hy : frobenius (mk b : W A) = y := by
-      ext n
-      simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using hb n
-    exact ⟨⟨mk b, (frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).1 (hy ▸ y.property)⟩,
-      Subtype.ext hy⟩
+  have hF := frobenius_bijective (A := A) hπ
+  refine ⟨fun x y h ↦ Subtype.ext <| hF.injective <| by simpa using congrArg Subtype.val h,
+    fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hF.surjective y
+  exact ⟨⟨x, (frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).1 (hx ▸ y.property)⟩,
+    Subtype.ext hx⟩
 
 end Subalgebra
 
@@ -349,6 +344,7 @@ theorem boundedMap_boundedMap {A'' : Type*} [CommRing A''] [Algebra O A''] {F'' 
   Subtype.ext (by ext n; simp)
 
 /-- The map induced by a map of coefficient algebras commutes with the Frobenius. -/
+@[simp]
 theorem boundedMap_boundedFrobenius (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     boundedMap hf hO hπ hf' hO' hπ' g hg (boundedFrobenius hf hO hπ x) =
       boundedFrobenius hf' hO' hπ' (boundedMap hf hO hπ hf' hO' hπ' g hg x) :=
