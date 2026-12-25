@@ -124,7 +124,7 @@ unit tangent bundle has even dimension `n ≥ 2`: `τ` sends any integral fundam
 `V₂(E) × S¹` to `2 • ν` or `-2 • ν`, for any integral fundamental class `ν` of `Sⁿ⁺¹ × Sⁿ⁺¹`.
 Here the classes have coefficients `ℤ` itself: the degree computation
 `TauCeti.exists_singularHomologyMap_stiefelRotationFamily_eq_smul`, with coefficients `ULift ℤ`, is
-read through the coefficient isomorphism `ULift ℤ ≅ ℤ` (`TauCeti.uliftIntIso`).
+read through the change of coefficients `TauCeti.uliftIntHomologyIso`.
 This is the identity `τ_*[Σ_p × S¹] = ±2 [S^{m−1} × S^{m−1}]` of the proof of Proposition 6.17 of
 Barraud–Damian–Humilière–Oancea, for `m = n + 2`. -/
 theorem singularHomologyMap_stiefelRotationFamily_eq_two_smul_or_eq_neg_two_smul (hn : Even n)
@@ -144,27 +144,20 @@ theorem singularHomologyMap_stiefelRotationFamily_eq_two_smul_or_eq_neg_two_smul
         (TopCat.ofHom ⟨stiefelRotationFamily, continuous_stiefelRotationFamily⟩)).hom μ =
         (-2 : ℤ) • ν := by
   -- Read the classes with coefficients `ULift ℤ`, where the degree is computed, and back.
-  let e := (singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n + 1 + 1)).mapIso uliftIntIso.symm
-  have he : ∀ X x, e.inv.app X (e.hom.app X x) = x := fun X ↦
-    CategoryTheory.ConcreteCategory.congr_hom (e.hom_inv_id_app X)
+  obtain ⟨μ, rfl⟩ := (CategoryTheory.ConcreteCategory.bijective_of_isIso
+    (uliftIntHomologyIso _ _).hom).2 μ
+  obtain ⟨ν, rfl⟩ := (CategoryTheory.ConcreteCategory.bijective_of_isIso
+    (uliftIntHomologyIso _ _).hom).2 ν
+  rw [uliftIntHomologyIso_hom] at hμ hν
   obtain ⟨s, hs, h⟩ := exists_singularHomologyMap_stiefelRotationFamily_eq_smul hn₀
-    ((isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso.symm μ).2 hμ)
-    ((isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso.symm ν).2 hν)
-  -- `τ_* μ = e⁻¹ (e (τ_* μ)) = e⁻¹ (τ_* (e μ)) = e⁻¹ (c • e ν) = c • ν`, by naturality of `e`.
-  have hnat := CategoryTheory.ConcreteCategory.congr_hom (e.hom.naturality
-    (TopCat.ofHom ⟨stiefelRotationFamily, continuous_stiefelRotationFamily⟩)) μ
-  have h' : (((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n + 1 + 1)).obj
-      (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom ⟨stiefelRotationFamily, continuous_stiefelRotationFamily⟩)) μ =
-      (s * (1 + (-1) ^ n)) • ν := by
-    rw [← he _ ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n + 1 + 1)).obj
-      (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom ⟨stiefelRotationFamily, continuous_stiefelRotationFamily⟩)) μ)]
-    refine (congrArg (e.inv.app _) (hnat.trans h)).trans ?_
-    exact (map_zsmul (e.inv.app _).hom _ _).trans (congrArg _ (he _ ν))
+    ((isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso μ).1 hμ)
+    ((isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso ν).1 hν)
+  have h' := ((CategoryTheory.ConcreteCategory.congr_hom (homologyMap_comp_uliftIntHomologyIso_hom
+    (TopCat.ofHom ⟨stiefelRotationFamily, continuous_stiefelRotationFamily⟩) _) μ).symm.trans
+      (congrArg (uliftIntHomologyIso _ _).hom h)).trans (map_zsmul _ _ _)
   rw [hn.neg_one_pow] at h'
   rcases hs with rfl | rfl
-  · exact Or.inl (h'.trans (congrArg (· • ν) (by norm_num)))
-  · exact Or.inr (h'.trans (congrArg (· • ν) (by norm_num)))
+  · exact Or.inl (h'.trans (congrArg (· • _) (by norm_num)))
+  · exact Or.inr (h'.trans (congrArg (· • _) (by norm_num)))
 
 end TauCeti
