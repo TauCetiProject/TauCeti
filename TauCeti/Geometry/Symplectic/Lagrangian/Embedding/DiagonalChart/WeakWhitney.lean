@@ -1058,9 +1058,10 @@ theorem diagonalChartFixing_one
   rw [φ.coe_diagonalChartFixing hmem, h1, φ.diagonalChart_id hφ₀, Set.coe_zeroSupportedSection]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- **The inverse support-stage chart.** A supported section `S : M → T*M` supported in `K` and
-near the zero section is read as a diffeomorphism fixing `Kᶜ` pointwise; only its values near the
-zero section are meaningful (`eventually_continuousAt_diagonalChartSymmFixing`). -/
+/-- **The inverse support-stage chart.** A supported section `S : M → T*M` is sent to
+`Diffeomorph.diagonalChartSymm S` when that fixes `Kᶜ` pointwise, and to the identity otherwise.
+Only its values near the zero section are meaningful
+(`eventually_continuousAt_diagonalChartSymmFixing`). -/
 noncomputable def diagonalChartSymmFixing (K : Set M)
     (S : Set.SupportedSection I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) :
     fixingSubgroup (I := I) (n := ∞) Kᶜ :=
@@ -1148,10 +1149,10 @@ theorem eventually_coe_diagonalChartFixing
 
 omit [CompactSpace M] in
 /-- **The support-stage chart is continuous near the identity.** For a compact `K` and a chart
-from a neighbourhood of the diagonal to a neighbourhood of the zero section, the chart
-`k ↦ θ_k` on diffeomorphisms fixing `Kᶜ` pointwise is continuous at every such diffeomorphism
-close enough to the identity, for the weak Whitney topologies on the fixed-support subgroup and
-on supported sections into `T*M`. -/
+from a neighbourhood of the diagonal to a neighbourhood of the zero section sending `(x, x)` to
+the zero covector at `x`, the chart `k ↦ θ_k` on diffeomorphisms fixing `Kᶜ` pointwise is
+continuous at every such diffeomorphism close enough to the identity, for the weak Whitney
+topologies on the fixed-support subgroup and on supported sections into `T*M`. -/
 theorem eventually_continuousAt_diagonalChartFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
@@ -1201,7 +1202,12 @@ theorem eventually_mem_fixingSubgroup_diagonalChartSymm
   exact (hfix x (by simpa using hx : x ∉ K)).2
 
 omit [CompactSpace M] in
-/-- **The inverse support-stage chart is continuous near the zero section.** -/
+/-- **The inverse support-stage chart is continuous near the zero section.** For a compact `K`
+and a chart from a neighbourhood of the diagonal to a neighbourhood of the zero section sending
+`(x, x)` to the zero covector at `x`, the inverse chart `S ↦ h_S` on supported sections into
+`T*M` is continuous at every supported section close enough to the zero supported section, for
+the weak Whitney topologies on the fixed-support subgroup and on supported sections into `T*M`.
+-/
 theorem eventually_continuousAt_diagonalChartSymmFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
