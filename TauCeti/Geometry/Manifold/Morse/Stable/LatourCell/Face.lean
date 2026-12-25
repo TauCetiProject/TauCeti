@@ -391,7 +391,7 @@ theorem isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero
 
 include h hf hc in
 /-- **The boundary of a Latour cell is closed**, for countably many levels, none of which is a
-critical value, dense between the critical values below `f x`. It is the union of the faces,
+critical value, dense between `f x` and every lower critical value. It is the union of the faces,
 finitely many since a Morse function on a compact manifold has finitely many critical points. -/
 theorem isClosed_morseLatourCellBoundary [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f}
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
@@ -400,14 +400,13 @@ theorem isClosed_morseLatourCellBoundary [Countable ι] {x : criticalPoints 𝓘
   rw [hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense]
   exact isClosed_iUnion_of_finite fun z ↦ h.isClosed_range_morseLatourCellComp hc hf x z
 
-variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-
-include h hf hc hdense in
+include h hf hc in
 /-- **Concatenation is an open embedding of the product of the unbroken trajectories and the
 unbroken half-trajectories into the boundary.** Its image, the interior of the face at `z`, is the
 part of the boundary outside the finitely many closed faces of the other critical points
 (`TauCeti.IsAdaptedPseudoGradient.image_morseLatourCellComp_compl_prod_compl`). -/
 theorem isOpenEmbedding_morseLatourCellComp_compl_prod_compl [Countable ι]
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     (x z : criticalPoints 𝓘(ℝ, E) f) :
     IsOpenEmbedding fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
         ↥(hX.morseLatourCellBoundary c z)ᶜ ↦
@@ -440,19 +439,21 @@ theorem dense_compl_morseLatourCellBoundary (x : criticalPoints 𝓘(ℝ, E) f) 
     (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hv)⟩,
     notMem_morseLatourCellBoundary.2 hv, rfl⟩
 
-include h hf hc hdense in
-/-- **The interiors of the faces are dense in the boundary.** A broken half-trajectory is the
+include h hf hc in
+/-- **The interiors of the faces are dense in the boundary**, for levels, none of which is a
+critical value, dense between `f x` and every lower critical value. A broken half-trajectory is the
 concatenation of an unbroken trajectory and a broken half-trajectory at its first break, and the
 broken factor is a limit of unbroken half-trajectories
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dense_compl_morseLatourCellBoundary`). -/
-theorem dense_morseLatourCellFaceInterior (x : criticalPoints 𝓘(ℝ, E) f) :
+theorem dense_morseLatourCellFaceInterior {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     Dense (hX.morseLatourCellFaceInterior hc x) := by
   refine Subtype.dense_iff.2 fun w hw ↦ ?_
   obtain ⟨z, a, b, ha, rfl⟩ := hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
   refine map_mem_closure (f := fun b' ↦ hX.morseLatourCellComp hc x z (a, b'))
     ((map_continuous _).comp (Continuous.prodMk_right a))
     (h.dense_compl_morseLatourCellBoundary hc hf z b) fun b' hb' ↦ ?_
-  exact ⟨⟨_, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩,
+  exact ⟨⟨_, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense z) _⟩,
     ⟨z, (a, b'), ⟨ha, hb'⟩, rfl⟩, rfl⟩
 
 end IsMorseSmale

@@ -73,8 +73,8 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
 
 ## Main results
 
-* `IsMorseSmale.existsUnique_isFundamentalClassRel_morseLatourCell`: a Latour cell has exactly
-  one fundamental class relative to its boundary.
+* `IsMorseSmale.existsUnique_isFundamentalClassRel_morseLatourCell`: over a commutative ring whose
+  only unit is `1`, a Latour cell has exactly one fundamental class relative to its boundary.
 * `IsMorseSmale.isUnit_augment_of_isFundamentalClassRel_morseLatourCell`: a fundamental chain of
   the Latour cell of a critical point of index `0`, a point, has unit augmentation.
 * `IsMorseSmale.augment_chain_eq_one_of_isRepresenting`: so a representing cell chain system has
@@ -204,13 +204,12 @@ theorem augment_chain_eq_one_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ
   exact isUnit_iff_eq_one.1
     (h.isUnit_augment_of_isFundamentalClassRel_morseLatourCell hf hc hx hμx hΓx)
 
-variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-
-include h hf hc hdense in
+include h hf hc in
 /-- In positive index the once-broken half-trajectories, which break at a critical point of
 smaller index, are dense in the boundary of a Latour cell, written as the complement of the
 unbroken half-trajectories. -/
-private theorem dense_setOf_mem_range_morseLatourCellComp (x : criticalPoints 𝓘(ℝ, E) f) :
+private theorem dense_setOf_mem_range_morseLatourCellComp {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     Dense {a : ↥(range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
         TopCat.of (hX.morseLatourCell c x)))ᶜ | ∃ y : criticalPoints 𝓘(ℝ, E) f,
       0 ≤ (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) ∧
@@ -218,11 +217,13 @@ private theorem dense_setOf_mem_range_morseLatourCellComp (x : criticalPoints �
       (a : hX.morseLatourCell c x) ∈ range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ×
         ↥(hX.morseLatourCellBoundary c y)ᶜ ↦ hX.morseLatourCellComp hc x y (r.1, r.2)} := by
   rw [Subtype.range_coe, compl_compl]
-  refine (h.dense_morseLatourCellFaceInterior hc hf hdense x).mono fun w hw ↦ ?_
+  refine (h.dense_morseLatourCellFaceInterior hc hf hdense).mono fun w hw ↦ ?_
   obtain ⟨z, a, b, ha, hb, hw⟩ := (hX.mem_morseLatourCellFaceInterior hc).1 hw
   exact ⟨z, Int.natCast_nonneg _, Nat.cast_lt.2
     (h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property),
     ⟨(⟨a, ha⟩, ⟨b, hb⟩), hw⟩⟩
+
+variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 
 include h hf hc hdense
 
@@ -273,11 +274,13 @@ private theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints �
   · exact hp (mem_range_self r.1)
   · exact hp (mem_range_self r.2)
 
+omit hdense in
 /-- **The fundamental class of a Latour cell**, relative to any subset `B` equal to the boundary
 written as the complement of the unbroken half-trajectories: the form of the boundary in
 `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`, and the boundary itself. -/
 private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq [Countable ι] (k : Type)
     [CommRing k] [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     {B : Set (TopCat.of (hX.morseLatourCell c x))}
     (hB : (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
       TopCat.of (hX.morseLatourCell c x)))ᶜ = B) :
@@ -290,11 +293,12 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq [Countable 
   refine TauCeti.existsUnique_isFundamentalClassRel k
     (E := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat))
     finrank_euclideanSpace_fin
-    (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl.isOpenEmbedding_subtypeVal
+    (h.isClosed_morseLatourCellBoundary hc hf hdense).isOpen_compl.isOpenEmbedding_subtypeVal
     (compl_compl _).symm ?_
   rw [Subtype.range_coe, compl_compl]
-  exact h.isCollared_morseLatourCellBoundary hf hc (hdense x)
+  exact h.isCollared_morseLatourCellBoundary hf hc hdense
 
+omit hdense in
 /-- **The fundamental class of a Latour cell relative to its boundary.** Let `k` be a commutative
 ring whose only unit is `1`, such as `ZMod 2`, and `x` a critical point with Latour cell `Ū(x)`.
 Then exactly one class of `H_{ind x}(Ū(x), ∂Ū(x); k)` is a fundamental class relative to the
@@ -302,12 +306,13 @@ boundary: its image in the local homology `H(Ū(x), Ū(x) ∖ {r}; k)` generates
 half-trajectory `r`. This is `TauCeti.existsUnique_isFundamentalClassRel` for the unbroken
 half-trajectories, a manifold of dimension `ind x`. -/
 theorem existsUnique_isFundamentalClassRel_morseLatourCell [Countable ι] (k : Type) [CommRing k]
-    [Subsingleton kˣ] (x : criticalPoints 𝓘(ℝ, E) f) :
+    [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     ∃! ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
         (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
       IsFundamentalClassRel ν :=
-  h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k
+  h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc k hdense
     (by rw [Subtype.range_coe, compl_compl])
 
 /-! ### Representing cell chain systems -/
@@ -368,7 +373,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦ h.compactSpace_morseLatourCell hf
     (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   choose ν hν using fun x : criticalPoints 𝓘(ℝ, E) f ↦
-    (h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k rfl).exists
+    (h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc k (hdense x) rfl).exists
   refine ⟨ν, hν, CellChainSystem.exists_isRepresenting_of_subsingleton_units
     (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x)) (o := o) (j := j)
     (fun x y ↦ IsOpen.isOpenEmbedding_subtypeVal
@@ -384,7 +389,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
     (fun x y _ _ p ↦ (hjB x).symm ▸
       hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x y) p)
     (fun x y _ _ ↦ h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y _)
-    (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
+    (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc (hdense x))
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
@@ -625,7 +630,7 @@ private theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation_com
     (fun x y z a b d ↦ hX.morseLatourCellComp_assoc hc x y z a b d)
     (fun x y _ _ p ↦ hκB x y p)
     (fun x y _ _ ↦ h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y _)
-    (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
+    (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc (hdense x))
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)

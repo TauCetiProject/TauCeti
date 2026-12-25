@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Corners.CornerBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
-import TauCeti.Topology.MapClusterPt
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The trajectory spaces are manifolds with corners
@@ -123,11 +123,11 @@ private theorem exists_follows (w : hX.morseBrokenTrajectorySpace c p r) :
   obtain _ | n := k
   · exact absurd (hx0.symm.trans hxk) hpr
   obtain ⟨D, rfl, rfl⟩ := hX.exists_morseBoxChain hf hz hxne
-  have hanti := hX.strictAnti_apply_of_chain hxne hz
+  have hanti := D.strictAnti_apply
   have hlev : levels D w = D.m := funext fun i ↦
     hX.morseLevelPoint_eq hf hd hx0 hxk hxc hxne hz hrec
       (Or.inr ⟨i, 0, Flow.map_zero_apply _ _⟩)
-  have hIoo (i) := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne i) (hz i)
+  have hIoo := D.apply_m_mem_Ioo
   have hregz (i) (t) : hX.flow t (D.m i) ∉ criticalPoints 𝓘(ℝ, E) f := fun h ↦
     hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hxne i)
       (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz i))
@@ -135,7 +135,8 @@ private theorem exists_follows (w : hX.morseBrokenTrajectorySpace c p r) :
   refine ⟨n, D, hx0, hxk, hlev, fun q ↦ ⟨fun hq ↦ ?_, ?_⟩⟩
   · -- The point of `w` at the level of a break is the break, so it is one of the `x j`.
     have hqI := value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp hc hq
-    have hqw := morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc hdense hf hq
+    have hqw :=
+      morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc (hdense p r) hf hq
     rcases hX.exists_morseLevelPoint_eq hf hd hx0 hxk hxc hxne hz hrec (Ioo_subset_Icc_self hqI)
       with ⟨l, hl⟩ | ⟨i, t, ht⟩
     · rw [hqw] at hl
@@ -151,11 +152,12 @@ private theorem exists_follows (w : hX.morseBrokenTrajectorySpace c p r) :
     have hrm : f r < f (D.m j.succ) := by
       rw [← hxk]
       exact (hanti.antitone (Fin.le_last _)).trans_lt (hIoo j.succ).1
-    refine mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc hdense hf
-      (a := f (D.m j.succ))
+    refine mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc
+      (hdense p r) hf (a := f (D.m j.succ))
       (fun h ↦ hlt.ne (congrArg (fun q : criticalPoints 𝓘(ℝ, E) f ↦ f q) h))
       ⟨hrm, (hj' ▸ (hIoo j.succ).2).trans hlt⟩ (fun q' hq' hw' ↦ hregz j.succ 0 ?_) ?_
-    · have := morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc hdense hf hw'
+    · have := morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc (hdense p r) hf
+        hw'
       rw [hq', ← levels_apply, hlev] at this
       rw [Flow.map_zero_apply, this]
       exact q'.property
@@ -178,8 +180,8 @@ variable {hc} {w : hX.morseBrokenTrajectorySpace c p r}
 /-- The levels of the points `D.m i` lie between those of `p` and `r`. -/
 private theorem mem_Ioo {D : MorseBoxChain hX n} (h : Follows hc D w) (i : Fin (n + 1)) :
     f (D.m i) ∈ Ioo (f r) (f p) := by
-  have hanti := hX.strictAnti_apply_of_chain D.ne D.mem
-  have hi := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
+  have hanti := D.strictAnti_apply
+  have hi := D.apply_m_mem_Ioo i
   rw [← h.x_zero, ← h.x_last]
   exact ⟨(hanti.antitone (Fin.le_last _)).trans_lt hi.1,
     hi.2.trans_le (hanti.antitone (Fin.zero_le _))⟩
@@ -190,7 +192,7 @@ private theorem nonempty_inter {D : MorseBoxChain hX n} (h : Follows hc D w)
     (hq : q = p ∨ w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r))
     (hq' : q' = r ∨ w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q' r))
     (hlt : f q' < f q) : (range (f ∘ D.m) ∩ Ioo (f q') (f q)).Nonempty := by
-  have hanti := hX.strictAnti_apply_of_chain D.ne D.mem
+  have hanti := D.strictAnti_apply
   obtain ⟨j, hj⟩ : ∃ j, D.x j = q := hq.elim (fun h' ↦ ⟨0, h' ▸ h.x_zero⟩)
     fun h' ↦ ((h.mem_range_iff q).1 h').imp' (fun j : Fin n ↦ j.castSucc.succ) fun _ ↦ id
   obtain ⟨j', hj'⟩ : ∃ j, D.x j = q' := hq'.elim (fun h' ↦ ⟨_, h' ▸ h.x_last⟩)
@@ -198,7 +200,7 @@ private theorem nonempty_inter {D : MorseBoxChain hX n} (h : Follows hc D w)
   rw [← hj, ← hj'] at hlt ⊢
   have hjj' : j < j' := hanti.lt_iff_gt.1 hlt
   obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hjj'.trans_le (Fin.le_last _)).ne
-  have hi := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
+  have hi := D.apply_m_mem_Ioo i
   exact ⟨_, ⟨i, rfl⟩, (hanti.antitone (Fin.castSucc_lt_iff_succ_le.1 hjj')).trans_lt hi.1, hi.2⟩
 
 /-- The levels of the points `D.m i` are not those of the breaks of `w`. -/
@@ -206,8 +208,8 @@ private theorem apply_m_ne {D : MorseBoxChain hX n} (h : Follows hc D w)
     (i : Fin (n + 1)) {q : criticalPoints 𝓘(ℝ, E) f}
     (hq : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)) : f q ≠ f (D.m i) := by
   obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 hq
-  have hanti := hX.strictAnti_apply_of_chain D.ne D.mem
-  have hi := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
+  have hanti := D.strictAnti_apply
+  have hi := D.apply_m_mem_Ioo i
   rw [← hj]
   rcases le_or_gt j.castSucc.succ i.castSucc with hle | hlt
   · exact (hi.2.trans_le (hanti.antitone hle)).ne'
@@ -284,13 +286,13 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
     w' ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) ↔ D.param (levels D w') j = 0 := by
   have hqw := (h.mem_range_iff q).2 ⟨j, hj⟩
   have hqI := value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp hc hqw
-  have hanti := hX.strictAnti_apply_of_chain D.ne D.mem
+  have hanti := D.strictAnti_apply
   have hreg (q' : criticalPoints 𝓘(ℝ, E) f) (hq' : f q' = f (D.m j.succ)) :
       w' ∉ range (hX.morseBrokenTrajectorySpaceComp hc p q' r) :=
     fun hw' ↦ h.apply_m_ne _ (hsub q' hw') hq'
   have hlt : f (D.m j.succ) < f q := by
     rw [← hj]
-    exact (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.succ) (D.mem j.succ)).2
+    exact (D.apply_m_mem_Ioo j.succ).2
   rw [hg.param_eq_zero_iff hn j]
   refine ⟨fun hw' ↦ ?_, fun hw' ↦ ?_⟩
   · obtain ⟨⟨a, b⟩, rfl⟩ := hw'
@@ -308,11 +310,12 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
         (hsub q₁ (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hq₁))
       have h₁ := (value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp hc hq₁).2
       rw [← hj, ← hj', hanti.lt_iff_gt] at h₁
-      have h₂ := (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.succ) (D.mem j.succ)).1
+      have h₂ := (D.apply_m_mem_Ioo j.succ).1
       have h₃ := hanti.antitone (show j.succ.succ ≤ j'.castSucc.succ by
         simp only [Fin.lt_def, Fin.le_def, Fin.val_succ, Fin.val_castSucc] at h₁ ⊢; omega)
       exact absurd ha.2 (by rw [← hj']; exact (h₃.trans_lt h₂).not_gt)
-  · exact mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc hdense hf
+  · exact mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc
+      (hdense p r) hf
       (fun h' ↦ hqI.2.ne (congrArg (fun q : criticalPoints 𝓘(ℝ, E) f ↦ f q) h')) (h.mem_Ioo j.succ)
       hreg (hj ▸ hw')
 
@@ -368,7 +371,7 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     (_ : ∀ z : criticalPoints 𝓘(ℝ, E) f, w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p z r) →
       f z ∉ Ioo (f q') (f q)) ↦ h.nonempty_inter q q' hq hq' hlt
   obtain ⟨O, hO, hwO, hsub, hOinj⟩ :=
-    hMS.exists_isOpen_injOn_morseLevelPoint hc hdense hf w (A := range (f ∘ D.m)) hA
+    hMS.exists_isOpen_injOn_morseLevelPoint hc (hdense p r) hf w (A := range (f ∘ D.m)) hA
   -- The solutions with the value `0` at the end.
   have hj : Continuous fun l : Fin (n + 1) → M ↦ ((0 : Fin (finrank ℝ E) → ℝ), l) := by fun_prop
   have hj' : Tendsto (fun s : (Fin n → ℝ) × F ↦ ((s.1, (0 : Fin (finrank ℝ E) → ℝ)), s.2)) (𝓝 0)
@@ -397,15 +400,12 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
       (hinj ⟨(hNsub hw₁).2.1, (hNsub hw₁).2.2.2.2, hfl w₁⟩
         ⟨(hNsub hw₂).2.1, (hNsub hw₂).2.2.2.2, hfl w₂⟩ (Prod.ext (Prod.ext hp rfl) hv))
     refine hOinj (hNsub hw₁).1 (hNsub hw₂).1 (funext fun ⟨_, i, rfl⟩ ↦ congrFun hl i)
-  · -- A cluster point of `Λ` at `0` has the points of `w` on the levels, so it is `w`.
-    refine tendsto_nhds_of_unique_mapClusterPt fun y hy ↦ ?_
-    have hΛm : Tendsto (levels D ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 D.m) :=
-      (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
-    have := (hy.clusterPt.neBot.mono inf_le_right).of_map
-    have hly : levels D y = D.m :=
-      hΛm.mapClusterPt_iff_eq.1 (hy.continuousAt_comp hcont.continuousAt)
-    refine (eq_of_forall_morseLevelPoint_eq hc hdense hf hA (fun _ hq ↦ hq) ?_).symm
-    exact forall_mem_range.2 fun i ↦ congrFun (h.levels_eq.trans hly.symm) i
+  · -- Only `w` has the points of `w` on the levels, so `Λ` tends to `w` by compactness.
+    refine isCompact_univ.tendsto_nhds_of_unique_preimage hcont.continuousOn (fun y _ hy ↦ ?_)
+      (.of_forall fun _ ↦ mem_univ _) (h.levels_eq ▸
+        (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm))
+    refine (eq_of_forall_morseLevelPoint_eq hc (hdense p r) hf hA (fun _ hq ↦ hq) ?_).symm
+    exact forall_mem_range.2 fun i ↦ congrFun hy.symm i
   · filter_upwards [hΛ, nhdsWithin_le_nhds hLs,
       nhdsWithin_le_nhds (hL.eventually D.isNear_m.eventually)] with s hs ⟨hg, _, hκs⟩ hn
     rw [hs]

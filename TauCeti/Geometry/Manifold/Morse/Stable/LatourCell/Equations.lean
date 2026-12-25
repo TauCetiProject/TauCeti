@@ -256,7 +256,7 @@ private theorem eventually_exists_isGlued (hf : IsMorse 𝓘(ℝ, E) f) :
   have hlt : f T.y < f (D.m (Fin.last n)) :=
     (Flow.le_of_mem_unstableSet_of_antitone T.mem hX.mdifferentiable.continuous.continuousAt
       (hX.antitone_flow _)).trans_lt
-        (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne _) (D.mem (Fin.last n))).1
+        (D.apply_m_mem_Ioo (Fin.last n)).1
   have hc : Continuous fun p : (Fin (n + 1) → M) × M ↦ (p.1 (Fin.last n), p.2) := by fun_prop
   filter_upwards [(continuous_fst.tendsto _).eventually (D.eventually_exists_isGlued hf),
     (hc.tendsto _).eventually (IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq

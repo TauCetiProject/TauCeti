@@ -39,8 +39,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseLatourCell_induction`: induction on the first break of a half-trajectory.
 * `mem_range_morseLatourCellComp_of_fst_mem_unstableSet`,
   `mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet`,
-  `mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet`: a half-trajectory breaks at the
-  critical points from which its end and its recorded points come, and to which these go.
+  `mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet`: a half-trajectory leaving `x` breaks
+  at the critical points other than `x` from which its end or a recorded point comes, and at the
+  critical points above its end to which a recorded point goes.
 * `morseLatourCell_eq_of_forall_exists_snd_apply_eq`: a half-trajectory is determined by its end
   and one recorded point in each gap between its breaks.
 * `IsMorseSmale.eventually_forall_mem_range_imp_mem_range_morseLatourCellComp`: nearby
@@ -250,9 +251,6 @@ theorem morseLatourCell_eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLa
       ∃ j : c ⁻¹' Iio (f x), f w₁.val.1 < c j ∧ w₁.val.2 j = w₂.val.2 j ∧
         ∀ q' : criticalPoints 𝓘(ℝ, E) f, w₁ ∈ range (hX.morseLatourCellComp hc x q') →
           f q' ∉ uIcc (c i) (c j)) : w₁ = w₂ := by
-  have hrec (w : hX.morseLatourCell c x) (i : c ⁻¹' Iio (f x)) :
-      f (w.val.2 i) = max (f w.val.1) (c i) :=
-    hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 w.property) i
   have horb (w : hX.morseLatourCell c x) (i : c ⁻¹' Iio (f x)) {t : ℝ}
       (ht : f (hX.flow t w.val.1) = max (f w.val.1) (c i)) : w.val.2 i = hX.flow t w.val.1 :=
     hX.snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 w.property) ht
@@ -266,7 +264,9 @@ theorem morseLatourCell_eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLa
       w₁ ∈ range (hX.morseLatourCellComp hc x q) ∧ f q < c i
   · obtain ⟨q, hq, hqi⟩ := hq
     obtain ⟨j, hj, hjeq, hno⟩ := hgap i q hq hqi
-    have hfj : f (w₁.val.2 j) = c j := (hrec w₁ j).trans (max_eq_right hj.le)
+    have hfj : f (w₁.val.2 j) = c j :=
+      (hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
+        (mem_morseLatourCell.1 w₁.property) j).trans (max_eq_right hj.le)
     -- The orbit of the common point crosses the level `c i`, as no break separates the levels.
     obtain ⟨t, ht⟩ : ∃ t, f (hX.flow t (w₁.val.2 j)) = c i := by
       rcases lt_trichotomy (c i) (c j) with hij | hij | hij

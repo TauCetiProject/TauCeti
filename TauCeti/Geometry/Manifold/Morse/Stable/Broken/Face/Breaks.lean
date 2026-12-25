@@ -89,8 +89,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
   {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {x y : criticalPoints 𝓘(ℝ, E) f}
+  {x y : criticalPoints 𝓘(ℝ, E) f} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
 
 /-- A break of a trajectory lies strictly between its ends in value. -/
 theorem value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp {q : criticalPoints 𝓘(ℝ, E) f}
@@ -114,14 +113,13 @@ private theorem le_value_of_eq_or_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
   hq.elim (fun h ↦ h ▸ le_rfl) fun h ↦
     (value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp hc h).1.le
 
-include hc in
+include hc hdense in
 /-- **The point of a broken trajectory on a level lies between two of its breaks.** Let `w` be a
 broken trajectory from `x` to `y`, recorded on levels dense between `f y` and `f x`, and `a` a level
 strictly between `f y` and `f x` which is not the value of a critical point at which `w` breaks.
 Then the point of `w` on the level `a` lies on a trajectory from `q` to `q'`, where
 `f q' < a < f q`, `q` is `x` or a break of `w`, and `q'` is `y` or a break of `w`. -/
-theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet
-    (hdense : Ioo (f y) (f x) ⊆ closure (range c)) (hf : IsMorse 𝓘(ℝ, E) f)
+theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f)
     (w : hX.morseBrokenTrajectorySpace c x y) {a : ℝ} (ha : a ∈ Ioo (f y) (f x))
     (hreg : ∀ q : criticalPoints 𝓘(ℝ, E) f, f q = a →
       w ∉ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) :
@@ -173,8 +171,9 @@ theorem morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp (hf : IsM
     (hw : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) :
     hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w (f q) = q := by
   obtain ⟨⟨a, b⟩, rfl⟩ := hw
-  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x y) (hdense q y) hf _
-    le_rfl]
+  have hdq : Ioo (f y) (f q) ⊆ closure (range c) := (Ioo_subset_Ioo_right
+    (value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hdense
+  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc hdense hdq hf _ le_rfl]
   exact hX.morseLevelPoint_of_apply_le le_rfl
 
 include hc hdense in
@@ -189,7 +188,7 @@ theorem mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstable
     (hm : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a ∈
       hX.flow.unstableSet q) : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
   obtain ⟨q₁, _, hq₁, -, -, hm₁⟩ :=
-    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc (hdense x y) hf w ha hreg
+    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc hdense hf w ha hreg
   obtain rfl : q₁ = q := Subtype.ext (by_contra fun hne ↦
     (Flow.disjoint_unstableSet hne).ne_of_mem hm₁.1 hm rfl)
   exact hq₁.resolve_left hqx
@@ -221,7 +220,7 @@ theorem exists_morseLevelPoint_mem_of_forall_mem_range (hf : IsMorse 𝓘(ℝ, E
   have hqx := value_le_of_eq_or_mem_range hc hq
   have hyq' := le_value_of_eq_or_mem_range hc hq'
   obtain ⟨r, r', hr, hr', har, hm⟩ :=
-    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc (hdense x y) hf w'
+    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc hdense hf w'
       ⟨hyq'.trans_lt ha.1, ha.2.trans_le hqx⟩
       fun p hpa hp ↦ hgap p (hw' p hp) (hpa ▸ ha)
   -- A break of `w'` above `a` is a break of `w` above `a`, hence not in the gap.
@@ -255,7 +254,7 @@ theorem eq_of_forall_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f)
       hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w₂ a) :
     w₁ = w₂ := by
   have := hf.finite_criticalPoints.to_subtype
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y)
+  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo hdense
   have hwr₁ := (mem_morseBrokenTrajectorySpace.1 w₁.property).2
   have hwr₂ := (mem_morseBrokenTrajectorySpace.1 w₂.property).2
   refine Subtype.ext (funext fun i ↦ ?_)

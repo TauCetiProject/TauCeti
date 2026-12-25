@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
-import TauCeti.Topology.MapClusterPt
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -111,10 +111,6 @@ private theorem continuous_reading (μ : Fin (n + 1) → c ⁻¹' Iio (f x)) :
   (continuous_pi fun i ↦ (continuous_apply (μ i)).comp
     (continuous_snd.comp continuous_subtypeVal)).prodMk (continuous_fst.comp continuous_subtypeVal)
 
-private theorem apply_snd_apply (w : hX.morseLatourCell c x) (i : c ⁻¹' Iio (f x)) :
-    f (w.val.2 i) = max (f w.val.1) (c i) :=
-  hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 w.property) i
-
 /-- The chain of Morse boxes `D` follows the half-trajectory `w` up to its last break: it runs
 through `x` and the breaks of `w`, its points `D.m i` are the points of `w` on the levels `c (μ i)`,
 and the end of `w` comes from the last critical point of the chain. -/
@@ -131,21 +127,15 @@ namespace Follows
 variable {hc} {D : MorseBoxChain hX n} {μ : Fin (n + 1) → c ⁻¹' Iio (f x)}
   {w w' : hX.morseLatourCell c x}
 
-private theorem strictAnti (_h : Follows hc D μ w) : StrictAnti fun j ↦ f (D.x j) :=
-  hX.strictAnti_apply_of_chain D.ne D.mem
-
-private theorem mem_Ioo (_h : Follows hc D μ w) (i : Fin (n + 1)) :
-    f (D.m i) ∈ Ioo (f (D.x i.succ)) (f (D.x i.castSucc)) :=
-  hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
-
 /-- The end of `w` lies below the levels `c (μ i)`. -/
 private theorem apply_fst_lt (h : Follows hc D μ w) (i : Fin (n + 1)) : f w.val.1 < f (D.m i) :=
   (Flow.le_of_mem_unstableSet_of_antitone h.fst_mem hX.mdifferentiable.continuous.continuousAt
     (hX.antitone_flow _)).trans_lt
-      ((h.strictAnti.antitone (Fin.le_last i.succ)).trans_lt (h.mem_Ioo i).1)
+      ((D.strictAnti_apply.antitone (Fin.le_last i.succ)).trans_lt (D.apply_m_mem_Ioo i).1)
 
 private theorem apply_m (h : Follows hc D μ w) (i : Fin (n + 1)) : f (D.m i) = c (μ i) := by
-  have hval := apply_snd_apply w (μ i)
+  have hval := hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
+    (mem_morseLatourCell.1 w.property) (μ i)
   rw [h.snd_apply] at hval
   exact hval.trans (max_eq_right
     ((lt_max_iff.1 (hval ▸ h.apply_fst_lt i)).resolve_left (lt_irrefl _)).le)
@@ -160,8 +150,8 @@ private theorem notMem_Ioo (h : Follows hc D μ w) {q : criticalPoints 𝓘(ℝ,
   obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 hq
   rw [← hj]
   rintro ⟨h₁, h₂⟩
-  have h₁ := h.strictAnti.lt_iff_gt.1 h₁
-  have h₂ := h.strictAnti.lt_iff_gt.1 h₂
+  have h₁ := D.strictAnti_apply.lt_iff_gt.1 h₁
+  have h₂ := D.strictAnti_apply.lt_iff_gt.1 h₂
   simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc] at h₁ h₂
   omega
 
@@ -181,8 +171,8 @@ private theorem eq_of_reading_eq [Finite (criticalPoints 𝓘(ℝ, E) f)] (h : F
   obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 (hsub q hq)
   obtain ⟨k, hk₁, hk₂⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (D.x j)) (c := c i)
     (fun j ↦ (hc i ⟨_, hcrit j⟩).symm) (by rw [h.x_zero]; exact i.property)
-    ((h.strictAnti.antitone (Fin.le_last j.succ)).trans_lt (hj ▸ hqi))
-  have hk := h.mem_Ioo k
+    ((D.strictAnti_apply.antitone (Fin.le_last j.succ)).trans_lt (hj ▸ hqi))
+  have hk := D.apply_m_mem_Ioo k
   rw [h.apply_m] at hk
   exact ⟨μ k, hlt k, congrFun hl k, fun q' hq' hmem ↦
     h.notMem_Ioo (hsub q' hq') k (ordConnected_Ioo.uIcc_subset ⟨hk₁, hk₂⟩ hk hmem)⟩
@@ -197,13 +187,15 @@ private theorem mem_range_iff_snd_apply [Finite (criticalPoints 𝓘(ℝ, E) f)]
     (hj : D.x j.castSucc.succ = q) :
     w' ∈ range (hX.morseLatourCellComp hc x q) ↔
       w'.val.2 (μ j.succ) ∈ hX.flow.unstableSet (D.x j.succ.castSucc) := by
-  have hqx : q ≠ x := fun hqx ↦ (h.strictAnti (Fin.succ_pos j.castSucc)).ne (by
+  have hqx : q ≠ x := fun hqx ↦ (D.strictAnti_apply (Fin.succ_pos j.castSucc)).ne (by
     simp only [hj, h.x_zero, hqx])
-  have hI := h.mem_Ioo j.succ
+  have hI := D.apply_m_mem_Ioo j.succ
   rw [← Fin.succ_castSucc, hj] at hI ⊢
   rw [h.apply_m] at hI
   refine ⟨fun hw' ↦ ?_, mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet hc hqx⟩
-  have hval := (apply_snd_apply w' (μ j.succ)).trans (max_eq_right (hlt _).le)
+  have hval : f (w'.val.2 (μ j.succ)) = c (μ j.succ) :=
+    (hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
+      (mem_morseLatourCell.1 w'.property) _).trans (max_eq_right (hlt _).le)
   obtain ⟨⟨a, b⟩, rfl⟩ := hw'
   rw [snd_apply_morseLatourCellComp_of_gt hc _ hI.2] at hval ⊢
   obtain ⟨r, hr, hb⟩ := exists_snd_apply_morseLatourCell_mem_unstableSet hc b ⟨μ j.succ, hI.2⟩
@@ -225,7 +217,7 @@ private theorem mem_range_iff_fst [Finite (criticalPoints 𝓘(ℝ, E) f)] (h : 
     {q : criticalPoints 𝓘(ℝ, E) f} (hq : D.x (Fin.last (n + 1)) = q) :
     w' ∈ range (hX.morseLatourCellComp hc x q) ↔
       w'.val.1 ∈ hX.flow.unstableSet (D.x (Fin.last (n + 1))) := by
-  have hqx : q ≠ x := fun hqx ↦ (h.strictAnti (Fin.succ_pos (Fin.last n))).ne (by
+  have hqx : q ≠ x := fun hqx ↦ (D.strictAnti_apply (Fin.succ_pos (Fin.last n))).ne (by
     simp only [Fin.succ_last, hq, h.x_zero, hqx])
   rw [hq]
   refine ⟨fun hw' ↦ ?_, mem_range_morseLatourCellComp_of_fst_mem_unstableSet hc hqx⟩
@@ -237,7 +229,7 @@ private theorem mem_range_iff_fst [Finite (criticalPoints 𝓘(ℝ, E) f)] (h : 
     obtain ⟨j, hj⟩ := (h.mem_range_iff r).1 (hsub r (mem_range_morseLatourCellComp_of_snd hc hr))
     have := value_lt_of_mem_range_morseLatourCellComp hc hr
     rw [← hq, ← hj] at this
-    exact absurd (h.strictAnti.antitone (Fin.le_last j.succ)) this.not_ge
+    exact absurd (D.strictAnti_apply.antitone (Fin.le_last j.succ)) this.not_ge
 
 /-- The reading of an unbroken half-trajectory near `w` is the reading of a point of the unstable
 manifold of `x`. -/
@@ -248,7 +240,9 @@ private theorem reading_mem (h : Follows hc D μ w) (hlt : ∀ i, f w'.val.1 < c
   · obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow (c (μ i)) w'.val.1
     exact ⟨t, ht.symm.trans
       (hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hw' (μ i)).symm⟩
-  · exact (apply_snd_apply w' (μ i)).trans ((max_eq_right (hlt i).le).trans (h.apply_m i).symm)
+  · exact (hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
+      (mem_morseLatourCell.1 w'.property) (μ i)).trans
+        ((max_eq_right (hlt i).le).trans (h.apply_m i).symm)
 
 include hf in
 /-- The readings near that of `w` are limits of readings of unbroken half-trajectories. -/
@@ -444,15 +438,11 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     induction j using Fin.lastCases with
     | last => exact (h.mem_range_iff_fst hsub hj).trans hlast.symm
     | cast j => exact (h.mem_range_iff_snd_apply hsub hlt' hj).trans (hcast j).symm
-  · -- A cluster point of `Λ` at `0` has the reading of `w`, so it is `w`.
-    refine tendsto_nhds_of_unique_mapClusterPt fun v hv ↦ ?_
-    have h₁ := hv.continuousAt_comp hcont.continuousAt
-    have h₂ : Tendsto (reading μ ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 (D.m, w.val.1)) :=
-      (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
-    have := (hv.clusterPt.neBot.mono inf_le_right).of_map
-    have hvr : reading μ v = (D.m, w.val.1) := h₂.mapClusterPt_iff_eq.1 h₁
-    exact (h.eq_of_reading_eq (fun _ hq ↦ hq) (hread.eventually hlt).self_of_nhds
-      (h.reading_eq.trans hvr.symm)).symm
+  · -- Only `w` has the reading of `w`, so `Λ` tends to `w` by compactness.
+    exact isCompact_univ.tendsto_nhds_of_unique_preimage hcont.continuousOn
+      (fun v _ hv ↦ (h.eq_of_reading_eq (fun _ hq ↦ hq) (hread.eventually hlt).self_of_nhds
+        hv.symm).symm) (.of_forall fun _ ↦ mem_univ _) (h.reading_eq ▸
+          (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm))
   · filter_upwards [hΛ, hLs] with s hs hs'
     rw [hs]
     exact hs'.2
@@ -473,24 +463,13 @@ private theorem exists_homeomorph_cornerBall_of_notMem_morseLatourCellBoundary
       IsOpen O ∧ w ∈ O ∧ 0 < δ ∧ O ⊆ (hX.morseLatourCellBoundary c x)ᶜ := by
   have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
   obtain ⟨C⟩ := hX.nonempty_chartedSpace_compl_morseLatourCellBoundary (c := c) hf x
-  -- A chart of the unbroken half-trajectories, as a partial homeomorphism of the cell.
-  let : Nonempty ↥(hX.morseLatourCellBoundary c x)ᶜ := ⟨⟨w, hw⟩⟩
-  let ψ := hcl.isOpen_compl.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph
-    (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x)
+  -- A chart of the unbroken half-trajectories, extended to the cell.
   let φ := chartAt (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
     (⟨w, hw⟩ : ↥(hX.morseLatourCellBoundary c x)ᶜ)
-  let Φ := ψ.symm.trans φ
-  have hsrc : Φ.source = ψ.symm.source ∩ ψ.symm ⁻¹' φ.source := ψ.symm.trans_source φ
-  have hψ : ψ.symm.source = (hX.morseLatourCellBoundary c x)ᶜ := by
-    simp only [ψ, OpenPartialHomeomorph.symm_source, IsOpenEmbedding.toOpenPartialHomeomorph_target,
-      Subtype.range_coe]
-  have hΦ : Φ.source ⊆ (hX.morseLatourCellBoundary c x)ᶜ := by
-    rw [hsrc, hψ]
-    exact inter_subset_left
-  have hwΦ : w ∈ Φ.source := by
-    have hψw : ψ.symm w = ⟨w, hw⟩ := ψ.left_inv (x := ⟨w, hw⟩) (mem_univ _)
-    rw [hsrc, hψ]
-    exact ⟨hw, by rw [mem_preimage, hψw]; exact mem_chart_source _ _⟩
+  let Φ := φ.liftOpenEmbedding hcl.isOpen_compl.isOpenEmbedding_subtypeVal
+  have hsrc : Φ.source = Subtype.val '' φ.source := φ.liftOpenEmbedding_source _
+  have hΦ : Φ.source ⊆ (hX.morseLatourCellBoundary c x)ᶜ := hsrc ▸ Subtype.coe_image_subset _ _
+  have hwΦ : w ∈ Φ.source := hsrc ▸ ⟨⟨w, hw⟩, mem_chart_source _ _, rfl⟩
   obtain ⟨N, hN, hNsub, hNc⟩ := local_compact_nhds (Φ.open_source.mem_nhds hwΦ)
   have hsnd : Tendsto (fun s : (κ → ℝ) × EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) ↦
       s.2 + Φ w) (𝓝 0) (𝓝 (Φ w)) :=

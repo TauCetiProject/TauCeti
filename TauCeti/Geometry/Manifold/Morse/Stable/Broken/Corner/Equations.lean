@@ -243,6 +243,15 @@ theorem isGlued_iff {τ : Fin n → ℝ} {v : Fin (finrank ℝ E) → ℝ} {l : 
   funext i
   refine Fin.lastCases (by simp) (fun j ↦ by simp) i
 
+/-- The critical points along a chain decrease strictly in value. -/
+theorem strictAnti_apply : StrictAnti fun j ↦ f (D.x j) :=
+  hX.strictAnti_apply_of_chain D.ne D.mem
+
+/-- The point on a piece of a chain lies strictly between the ends of the piece in value. -/
+theorem apply_m_mem_Ioo (i : Fin (n + 1)) :
+    f (D.m i) ∈ Ioo (f (D.x i.succ)) (f (D.x i.castSucc)) :=
+  hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
+
 variable {D} in
 /-- **Critical points of a chain listed by an injective index map.** If a predicate `P` on the
 critical points of `f` holds exactly at the critical points `x (g j + 1)` of the chain, for an
@@ -257,8 +266,7 @@ theorem exists_equiv_of_injective {k : ℕ} {g : Fin k → Fin (n + 1)} (hg : In
   refine ⟨Equiv.ofBijective (fun j ↦ ⟨⟨_, hcrit j⟩, (hP _).2 ⟨j, rfl⟩⟩)
     ⟨fun j j' hjj' ↦ ?_, fun q ↦ ?_⟩, fun _ ↦ rfl⟩
   · have : D.x (g j).succ = D.x (g j').succ := congrArg (fun q : {q // P q} ↦ (q.val : M)) hjj'
-    exact hg (Fin.succ_injective _
-      ((hX.strictAnti_apply_of_chain D.ne D.mem).injective (congrArg f this)))
+    exact hg (Fin.succ_injective _ (D.strictAnti_apply.injective (congrArg f this)))
   · obtain ⟨j, hj⟩ := (hP q).1 q.property
     exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
 
@@ -732,8 +740,7 @@ theorem eventually_exists_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(�
       (continuous_apply (A := fun _ ↦ M) j.succ)).tendsto D.m).eventually
     (IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq (D.linear j.castSucc.succ) hf
       (D.mem j.castSucc).2 (D.a_mem j.castSucc) (D.mem j.succ).1 (D.b_mem j.succ)
-      ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.succ) (D.mem j.succ)).2.trans
-        (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.castSucc) (D.mem j.castSucc)).1))
+      ((D.apply_m_mem_Ioo j.succ).2.trans (D.apply_m_mem_Ioo j.castSucc).1))
   filter_upwards [eventually_all.2 hpair, D.isNear_m.eventually] with l hl hnear h0 horb
   have hsucc (j : Fin n) : ∃ T, hX.flow T (l j.castSucc) = l j.succ := by
     obtain ⟨T, hT⟩ := horb j.castSucc
