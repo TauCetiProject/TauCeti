@@ -29,7 +29,7 @@ variable {k A S M N : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
 /-- Restrict a derivation along `f` and push its values forward by `q`.
 The compatibility `hq` suffices even when the module structures on `M` and `N`
 are not given by scalar towers over `k`. -/
-def compDer : Derivation k S M →ₗ[k] Derivation k A N where
+def derivationComp : Derivation k S M →ₗ[k] Derivation k A N where
   toFun D := {
     toLinearMap := q ∘ₗ (D : S →ₗ[k] M) ∘ₗ f.toLinearMap
     map_one_eq_zero' := by
@@ -48,8 +48,8 @@ def compDer : Derivation k S M →ₗ[k] Derivation k A N where
     exact map_smul q c (D (f a))
 
 @[simp]
-theorem compDer_apply (D : Derivation k S M) (a : A) :
-    f.compDer q hq D a = q (D (f a)) :=
+theorem derivationComp_apply (D : Derivation k S M) (a : A) :
+    f.derivationComp q hq D a = q (D (f a)) :=
   (rfl)
 
 end AlgHom

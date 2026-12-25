@@ -44,11 +44,14 @@ the uniform distance, it is therefore a single solution `x`, and the loops conve
 `x` as `s → ∞` (`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt` and
 `TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop`). This is how nondegeneracy of the
 periodic orbits in the end's homotopy sector turns the accumulation along a sequence into
-convergence along the whole end.
+convergence along the whole end. No isolation is needed when the points `u(s, 0)` converge and only
+one `1`-periodic solution passes through their limit: the loops then converge to that solution
+(`TauCeti.tendstoUniformly_atTop_of_tendsto_apply_zero`).
 
 The defect does not see the direction of `s`, so reflecting `(s, t) ↦ (-s, t)` gives the same
 convergence statement on a half-cylinder `s < a` at the negative end `s → -∞`
-(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`; the negative-end accumulation
+(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`,
+`TauCeti.tendstoUniformly_atBot_of_tendsto_apply_zero`; the negative-end accumulation
 statement is in `TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation`). For the Floer
 equation this is the output end of a Floer trajectory or of a pair of pants.
 
@@ -332,11 +335,37 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop (hu : ContDiffOn ℝ 1
     hC fun x hxper hx hxK _ ↦ (hiso x hxper hx hxK).imp fun _ ⟨hε, h⟩ ↦
       ⟨hε, fun y hyper hy hyK _ ↦ h y hyper hy hyK⟩
 
+/-- **Convergence of the loops to the solution through the limit of their base points.** Let `X` be
+a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
+`s > a`, with derivative bounded by `C` and with `1`-periodic loops `t ↦ u(s, t)` in a compact set
+`K`. Suppose that the squared norm of the defect `∂_t u - X(t, u)` has finite integral over
+`(a, ∞) × [0, 1]`. If the points `u(s, 0)` converge to `x(0)` as `s → ∞`, and `x` is the only
+`1`-periodic solution of `x' = X(t, x)` with this initial point, then the loops converge uniformly
+to `x`. -/
+theorem tendstoUniformly_atTop_of_tendsto_apply_zero (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ))
+    (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1) (hK : IsCompact K)
+    (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
+    (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
+    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
+    (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C) {x : ℝ → V}
+    (huniq : ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) → y 0 = x 0 → y = x)
+    (hux : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (x 0))) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
+  -- A uniform cluster point of the loops passes through `x 0`, so it is `x`.
+  have hcl {y : ℝ → V} (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (X t (y t)) t)
+      (h : MapClusterPt (UniformFun.ofFun y) atTop fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)) :
+      y = x := by
+    have h₀ : MapClusterPt (y 0) atTop fun s ↦ u (s, 0) :=
+      h.continuousAt_comp (UniformFun.uniformContinuous_eval V 0).continuous.continuousAt
+    exact huniq y hyper hy (eq_of_nhds_neBot (h₀.clusterPt.mono hux))
+  obtain ⟨y, hyper, hy, hlim⟩ := exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt
+    hu hper hK huK hX hXper hfin hC fun z hzper hz _ hzcl ↦ ⟨1, one_pos, fun y hyper hy _ hycl _ ↦
+      (hcl hyper hy hycl).trans (hcl hzper hz hzcl).symm⟩
+  rwa [← huniq y hyper hy (tendsto_nhds_unique (hlim.tendsto_at 0) hux)]
+
 end Convergence
 
 section NegativeEnd
-
-open LinearIsometryEquiv (negFst)
 
 /-! ### Negative ends
 
@@ -363,19 +392,37 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atBot {K : Set V} {C : ℝ}
         (∀ t, y t ∈ K) → (∀ t, dist (y t) (x t) < ε) → y = x) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
       TendstoUniformly (fun s t ↦ u (s, t)) x atBot := by
-  -- The reflection is an isometry of `ℝ × ℝ`, so it preserves the bound on the derivative.
-  have hC' : ∀ z ∈ Ioi (-a) ×ˢ univ, ‖fderiv ℝ (fun z ↦ u (-z.1, z.2)) z‖ ≤ C := by
-    intro z hz
-    rw [fderiv_comp_neg_fst]
-    exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst ℝ ℝ ℝ)).trans_le
-      (hC _ ⟨neg_lt.1 hz.1, trivial⟩)
   obtain ⟨x, hxper, hx, hux⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_atTop (contDiffOn_comp_neg_fst hu)
       (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
-      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst]) hC' hiso
+      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
+      (fun z hz ↦ norm_fderiv_comp_neg_fst.trans_le (hC _ ⟨neg_lt.1 hz.1, trivial⟩)) hiso
   refine ⟨x, hxper, hx, Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_⟩
   simpa only [Function.comp_apply, neg_neg] using
     tendsto_neg_atBot_atTop.eventually (Metric.tendstoUniformly_iff.1 hux ε hε)
+
+/-- **Convergence of the loops to the solution through the limit of their base points, at the
+negative end.** The counterpart of `TauCeti.tendstoUniformly_atTop_of_tendsto_apply_zero` for the
+half-cylinder `s < a`: if the points `u(s, 0)` converge to `x(0)` as `s → -∞`, and `x` is the only
+`1`-periodic solution of `x' = X(t, x)` with this initial point, then the loops converge uniformly
+to `x`. -/
+theorem tendstoUniformly_atBot_of_tendsto_apply_zero {K : Set V} {C : ℝ}
+    (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hper : ∀ s, s < a → Periodic (fun t ↦ u (s, t)) 1)
+    (hK : IsCompact K) (huK : ∀ s, s < a → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
+    (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
+    (hfin : ∫⁻ z in Iio a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
+    (hC : ∀ z ∈ Iio a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C) {x : ℝ → V}
+    (huniq : ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) → y 0 = x 0 → y = x)
+    (hux : Tendsto (fun s ↦ u (s, 0)) atBot (𝓝 (x 0))) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x atBot := by
+  have h := tendstoUniformly_atTop_of_tendsto_apply_zero (contDiffOn_comp_neg_fst hu)
+    (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
+    (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
+    (fun z hz ↦ norm_fderiv_comp_neg_fst.trans_le (hC _ ⟨neg_lt.1 hz.1, trivial⟩)) huniq
+    (hux.comp tendsto_neg_atTop_atBot)
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  simpa only [Function.comp_apply, neg_neg] using
+    tendsto_neg_atBot_atTop.eventually (Metric.tendstoUniformly_iff.1 h ε hε)
 
 end NegativeEnd
 

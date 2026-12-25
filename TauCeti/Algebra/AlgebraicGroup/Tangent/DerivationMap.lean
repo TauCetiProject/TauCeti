@@ -55,9 +55,8 @@ noncomputable def derivationComp (φ : A' →ₐc[R] A) :
     (by
       intro a z
       rw [AlgEquiv.toLinearMap_apply, Bialgebra.CounitAlgebra.algEquivSelf_smul,
-        Algebra.smul_def, AlgEquiv.toLinearMap_apply]
-      exact congrArg (fun r ↦ algebraMap R B r * Bialgebra.CounitAlgebra.algEquivSelf R A B z)
-        (DFunLike.congr_fun (BialgHom.counitAlgHom_comp φ) a))
+        Algebra.smul_def, AlgEquiv.toLinearMap_apply, BialgHom.coe_toAlgHom,
+        CoalgHomClass.counit_comp_apply])
 
 /-- The differential acts on derivations by precomposition. -/
 @[simp]
