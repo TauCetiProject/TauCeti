@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -61,76 +62,70 @@ open scoped Classical in
 /-- The first time of the finite set `F` at which the process `X` lies in `s`, with value `⊤` if
 there is none. -/
 def sampledHit (X : ι → Ω → E) (s : Set E) (F : Finset ι) (ω : Ω) : WithTop ι :=
-  F.inf fun u ↦ if X u ω ∈ s then (u : WithTop ι) else ⊤
+  ({u ∈ F | X u ω ∈ s} : Finset ι).min
 
 open scoped Classical in
 theorem sampledHit_def (X : ι → Ω → E) (s : Set E) (F : Finset ι) (ω : Ω) :
-    sampledHit X s F ω = F.inf fun u ↦ if X u ω ∈ s then (u : WithTop ι) else ⊤ :=
+    sampledHit X s F ω = ({u ∈ F | X u ω ∈ s} : Finset ι).min :=
   (rfl)
 
 /-- The sampled hit occurs by `t` exactly when the process lies in the set at some sampling time
 which is at most `t`. -/
 theorem sampledHit_le_iff : sampledHit X s F ω ≤ t ↔ ∃ u ∈ F, u ≤ t ∧ X u ω ∈ s := by
-  rw [sampledHit_def, Finset.inf_le_iff (WithTop.coe_lt_top t)]
-  refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
-  split_ifs with hu <;> simp [hu]
+  simp [sampledHit_def, Finset.min_eq_inf_withTop, Finset.inf_le_iff (WithTop.coe_lt_top t),
+    and_assoc, and_comm (a := X _ ω ∈ s)]
 
 /-- There is no sampled hit exactly when the process avoids the set at every sampling time. -/
 @[simp]
 theorem sampledHit_eq_top_iff : sampledHit X s F ω = ⊤ ↔ ∀ u ∈ F, X u ω ∉ s := by
-  rw [sampledHit_def, Finset.inf_eq_top_iff]
-  refine forall₂_congr fun u _ ↦ ?_
-  split_ifs with hu <;> simp [hu]
+  classical
+  rw [sampledHit_def, Finset.min_eq_top, Finset.filter_eq_empty_iff]
 
 /-- The sampled hit is the time `t` exactly when `t` is the least sampling time at which the process
 lies in the set. -/
 theorem sampledHit_eq_coe_iff :
     sampledHit X s F ω = t ↔ t ∈ F ∧ X t ω ∈ s ∧ ∀ u ∈ F, X u ω ∈ s → t ≤ u := by
-  refine ⟨fun h ↦ ?_, fun ⟨htF, hts, hmin⟩ ↦
-    le_antisymm (sampledHit_le_iff.2 ⟨t, htF, le_rfl, hts⟩) ?_⟩
-  · have hmin (u : ι) (hu : u ∈ F) (hus : X u ω ∈ s) : t ≤ u :=
-      WithTop.coe_le_coe.1 (h ▸ sampledHit_le_iff.2 ⟨u, hu, le_rfl, hus⟩)
-    obtain ⟨u, hu, hut, hus⟩ := sampledHit_le_iff.1 h.le
-    obtain rfl := hut.antisymm (hmin u hu hus)
-    exact ⟨hu, hus, hmin⟩
-  · refine le_of_not_gt fun h ↦ ?_
-    obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 h.ne_top
-    obtain ⟨u, hu, huv, hus⟩ := sampledHit_le_iff.1 hv.ge
-    exact ((hmin u hu hus).trans huv).not_gt (WithTop.coe_lt_coe.1 (hv ▸ h))
+  classical
+  rw [sampledHit_def]
+  refine ⟨fun h ↦ ?_, fun ⟨htF, hts, hmin⟩ ↦ ?_⟩
+  · obtain ⟨htF, hts⟩ := Finset.mem_filter.1 (Finset.mem_of_min h)
+    exact ⟨htF, hts, fun u hu hus ↦ Finset.min_le_of_eq (Finset.mem_filter.2 ⟨hu, hus⟩) h⟩
+  · refine (Finset.min_le (Finset.mem_filter.2 ⟨htF, hts⟩)).antisymm (Finset.le_min fun u hu ↦ ?_)
+    obtain ⟨huF, hus⟩ := Finset.mem_filter.1 hu
+    exact WithTop.coe_le_coe.2 (hmin u huF hus)
 
 /-- The sampled hit of a larger set comes no later. -/
 theorem sampledHit_set_antitone (X : ι → Ω → E) (F : Finset ι) (ω : Ω) :
     Antitone fun s ↦ sampledHit X s F ω := fun s s' hs ↦ by
+  classical
   simp only [sampledHit_def]
-  refine Finset.inf_mono_fun fun u _ ↦ ?_
-  split_ifs with hu' hu hu
-  exacts [le_rfl, le_top, (hu' (hs hu)).elim, le_rfl]
+  exact Finset.min_mono (Finset.monotone_filter_right F fun _ _ hu ↦ hs hu)
 
 /-- The sampled hit along more sampling times comes no later. -/
 theorem sampledHit_finset_antitone (X : ι → Ω → E) (s : Set E) (ω : Ω) :
     Antitone fun F ↦ sampledHit X s F ω := fun F F' hF ↦ by
+  classical
   simp only [sampledHit_def]
-  exact Finset.inf_mono hF
+  exact Finset.min_mono (Finset.filter_subset_filter _ hF)
 
 /-- If all the sampling times are at least `a`, then the first hit after `a` precedes the sampled
 hit. No path regularity or measurability is needed. -/
 theorem hittingAfter_le_sampledHit {ι : Type*} [ConditionallyCompleteLinearOrder ι]
     {X : ι → Ω → E} {F : Finset ι} {a : ι} (ha : ∀ u ∈ F, a ≤ u) :
     Function.hittingAfter (X · ω) s a ≤ sampledHit X s F ω := by
+  classical
   rw [sampledHit_def]
-  refine Finset.le_inf fun u hu ↦ ?_
-  split_ifs with hus
-  · exact Function.hittingAfter_le_of_mem (ha u hu) hus
-  · exact le_top
+  refine Finset.le_min fun u hu ↦ ?_
+  obtain ⟨huF, hus⟩ := Finset.mem_filter.1 hu
+  exact Function.hittingAfter_le_of_mem (ha u huF) hus
 
 /-- The sampled hit takes finitely many values. -/
 theorem finite_range_sampledHit (X : ι → Ω → E) (s : Set E) (F : Finset ι) :
     (range (sampledHit X s F)).Finite := by
-  refine ((F.finite_toSet.image (WithTop.some : ι → WithTop ι)).insert ⊤).subset ?_
+  classical
+  refine (F.powerset.finite_toSet.image Finset.min).subset ?_
   rintro _ ⟨ω, rfl⟩
-  cases h : sampledHit X s F ω with
-  | top => exact mem_insert _ _
-  | coe t => exact mem_insert_of_mem _ ⟨t, (sampledHit_eq_coe_iff.1 h).1, rfl⟩
+  exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), (sampledHit_def X s F ω).symm⟩
 
 section Measurable
 
@@ -141,12 +136,9 @@ time, without path regularity and without assumptions on the filtration. -/
 theorem _root_.MeasureTheory.Adapted.isStoppingTime_sampledHit {m : MeasurableSpace Ω}
     {ℱ : Filtration ι m} (hX : Adapted ℱ X) (hs : MeasurableSet s) (F : Finset ι) :
     IsStoppingTime ℱ (sampledHit X s F) := by
-  intro t
-  have h : {ω | sampledHit X s F ω ≤ t} = ⋃ u ∈ F, ⋃ (_ : u ≤ t), X u ⁻¹' s := by
-    ext ω
-    simp [sampledHit_le_iff, and_left_comm]
-  rw [h]
-  exact F.measurableSet_biUnion fun u _ ↦ .iUnion fun hut ↦ ℱ.mono hut _ (hX u hs)
+  classical
+  rw [funext (sampledHit_def X s F)]
+  exact isStoppingTime_finset_min_filter (A := fun u ↦ X u ⁻¹' s) fun u _ ↦ hX u hs
 
 /-- The first hit of a measurable set along finitely many times is measurable when the process is
 measurable at each time. -/
@@ -159,12 +151,13 @@ end Measurable
 
 section Detection
 
-variable [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] {d : ℕ → ι}
+variable [TopologicalSpace ι] [TopologicalSpace E] {d : ℕ → ι}
 
 /-- If a path is left-continuous at a time `t` at which it lies in an open set, then sampling along
 sufficiently many terms of a dense sequence detects the open set no later than time `t`. The
-sequence has to contain `t` if `t` is isolated on the left. -/
-theorem _root_.DenseRange.eventually_sampledHit_image_range_le [DecidableEq ι]
+sequence has to contain `t` if `t` is isolated on the left. The topology of the time index only
+needs to have closed upper rays. -/
+theorem _root_.DenseRange.eventually_sampledHit_image_range_le [ClosedIciTopology ι] [DecidableEq ι]
     (hd : DenseRange d) (hiso : 𝓝[<] t = ⊥ → t ∈ range d)
     (hc : ContinuousWithinAt (X · ω) (Iio t) t) (hs : s ∈ 𝓝 (X t ω)) :
     ∀ᶠ n in atTop, sampledHit X s ((Finset.range n).image d) ω ≤ t := by
@@ -174,8 +167,9 @@ theorem _root_.DenseRange.eventually_sampledHit_image_range_le [DecidableEq ι]
   exact sampledHit_le_iff.2
     ⟨d k, Finset.mem_image_of_mem d (Finset.mem_range.2 hn), hkt, hk⟩
 
-variable [SecondCountableTopology ι] [MeasurableSpace E] [OpensMeasurableSpace E]
-  {m : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {σ : Ω → WithTop ι}
+variable [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace E]
+  [OpensMeasurableSpace E] {m : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  {σ : Ω → WithTop ι}
 
 /-- Let `X` be a process with almost surely left-continuous paths which almost surely lies in the
 open set `s` at time `σ` whenever `σ` is finite. Then the probability that the first hit of `s`

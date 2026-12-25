@@ -153,7 +153,7 @@ theorem Continuous.hittingAfter_eq_iInf_of_isOpen {ι Ω E κ : Type*}
 namespace Continuous
 
 variable {ι β κ : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι]
-  [OrderTopology ι] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
+  [OrderTopology ι] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
   {f : ι → β} {a : ι} {c : β} {l : Filter κ} {θ : κ → β}
 
 /-- If a continuous path has not hit the closed upper level `c` by time `t`, then it has not hit
