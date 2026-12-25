@@ -23,7 +23,9 @@ generated module over a commutative ring `A` killed by an ideal `I` with `A ⧸ 
 a finitely generated `ϖ^n`-torsion module over a discrete valuation ring with uniformiser `ϖ`, has
 finite length over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely, for
 a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Module.annihilator A N` is
-an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`).
+an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`), and in particular the quotient by
+the annihilator of any Artinian cyclic submodule `A ∙ x` is an Artinian ring
+(`TauCeti.isArtinianRing_quotient_annihilator_span`).
 -/
 
 public section
@@ -95,5 +97,16 @@ theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommG
     exact hker.symm
   have : IsArtinian A (A ⧸ Module.annihilator A N) := isArtinian_of_injective _ hinj
   exact isArtinian_of_tower A (M := A ⧸ Module.annihilator A N) this
+
+/-- If a cyclic submodule `A ∙ x` over a commutative ring `A` is Artinian, then the quotient
+`A ⧸ (A ∙ x).annihilator` is an Artinian ring. -/
+theorem isArtinianRing_quotient_annihilator_span {A M : Type*} [CommRing A] [AddCommGroup M]
+    [Module A M] {x : M} (hx : IsArtinian A (A ∙ x)) :
+    IsArtinianRing (A ⧸ (A ∙ x).annihilator) :=
+  have : Module.Finite A (A ∙ x) := Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton x)
+  have : IsArtinian A (A ∙ x) := hx
+  isArtinianRing_quotient_annihilator
+    (isFiniteLength_iff_isNoetherian_isArtinian.mpr
+      ⟨isNoetherian_of_finite_isArtinian (A ∙ x), hx⟩)
 
 end TauCeti

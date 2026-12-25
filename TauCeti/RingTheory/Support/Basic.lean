@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Module
 
-import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.FiniteType
@@ -51,10 +50,13 @@ A surjection `q : M → N` whose localizations at a prime `P` have isomorphic ta
 localized surjection `Mₚ → Nₚ` is injective because a finite module over a commutative ring has
 no surjection onto it from a module isomorphic to it with nonzero kernel (the Orzech property).
 
-A finitely generated `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian
-has finite support (`Module.finite_support_of_isArtinianRing_quotient_annihilator`), and in
-particular every module that is finite as a set has finite support
-(`Module.finite_support_of_finite`).
+An `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian has finite support
+(`Module.finite_support_of_isArtinianRing_quotient_annihilator`), and in particular every module
+that is finite as a set has finite support (`Module.finite_support_of_finite`). If every cyclic
+submodule of `M` is Artinian, every prime in `Module.support A M` is maximal
+(`Module.isMaximal_of_mem_support_of_isArtinian_span`). For any prime `P` and module `M`, a fraction
+`x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if `(A ∙ x).annihilator ≰ P`
+(`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`).
 -/
 
 public section
@@ -175,14 +177,14 @@ theorem notMem_support_ker_of_isLocalizedModule {P : Ideal A} [P.IsPrime] (Aₚ 
   obtain ⟨⟨r, hr⟩, hrm⟩ := (IsLocalizedModule.eq_zero_iff P.primeCompl f).mp hfm
   exact ⟨r, hr, Subtype.ext hrm⟩
 
-/-- A finitely generated `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is
-Artinian has finite support in `PrimeSpectrum A`. -/
+/-- An `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian has finite
+support in `PrimeSpectrum A`. -/
 theorem finite_support_of_isArtinianRing_quotient_annihilator {M : Type*}
-    [AddCommGroup M] [Module A M] [Module.Finite A M]
-    [IsArtinianRing (A ⧸ Module.annihilator A M)] :
+    [AddCommGroup M] [Module A M] [IsArtinianRing (A ⧸ Module.annihilator A M)] :
     (Module.support A M).Finite := by
-  rw [Module.support_eq_zeroLocus,
-    show (Module.annihilator A M : Set A) =
+  refine Set.Finite.subset (s := PrimeSpectrum.zeroLocus (Module.annihilator A M : Set A)) ?_
+    fun _ h ↦ Module.annihilator_le_of_mem_support h
+  rw [show (Module.annihilator A M : Set A) =
       (RingHom.ker (Ideal.Quotient.mk (Module.annihilator A M)) : Set A) by rw [Ideal.mk_ker],
     ← range_comap_of_surjective _ (Ideal.Quotient.mk (Module.annihilator A M))
       Ideal.Quotient.mk_surjective]
@@ -194,7 +196,40 @@ theorem finite_support_of_finite {M : Type*} [AddCommGroup M] [Module A M]
   have : IsArtinianRing (A ⧸ Module.annihilator A M) :=
     TauCeti.isArtinianRing_quotient_annihilator
       (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, isArtinian_of_finite⟩)
-  have : Module.Finite A M := Module.Finite.of_finite
   finite_support_of_isArtinianRing_quotient_annihilator
 
+/-- If every cyclic submodule of an `A`-module `M` is Artinian, then every prime ideal in
+`Module.support A M` is maximal. -/
+theorem isMaximal_of_mem_support_of_isArtinian_span {M : Type*} [AddCommGroup M] [Module A M]
+    (hM : ∀ x : M, IsArtinian A (A ∙ x)) {P : PrimeSpectrum A} (hP : P ∈ Module.support A M) :
+    P.asIdeal.IsMaximal := by
+  obtain ⟨x, hx⟩ := (Module.mem_support_iff_exists_annihilator (R := A) (M := M)).mp hP
+  have : IsArtinianRing (A ⧸ (A ∙ x).annihilator) :=
+    TauCeti.isArtinianRing_quotient_annihilator_span (hM x)
+  have : IsArtinianRing (A ⧸ P.asIdeal) :=
+    (Ideal.Quotient.factor_surjective hx).isArtinianRing
+  have : IsDomain (A ⧸ P.asIdeal) := Ideal.Quotient.isDomain P.asIdeal
+  exact Ideal.Quotient.maximal_of_isField _ (IsArtinianRing.isField_of_isDomain (A ⧸ P.asIdeal))
+
 end Module
+
+namespace LocalizedModule
+
+variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+
+/-- A fraction `x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if the annihilator
+of `x` is not contained in `P`. -/
+theorem mk_eq_zero_iff_not_annihilator_le {P : Ideal A} [P.IsPrime] {x : M}
+    (s : P.primeCompl) :
+    LocalizedModule.mk x s = 0 ↔ ¬ (A ∙ x).annihilator ≤ P := by
+  rw [← LocalizedModule.zero_mk (1 : P.primeCompl), LocalizedModule.mk_eq,
+    not_le_iff_exists_mem_notMem]
+  constructor
+  · rintro ⟨⟨r, hrP⟩, hr⟩
+    refine ⟨r, (Submodule.mem_annihilator_span_singleton x r).mpr ?_, hrP⟩
+    simpa [Submonoid.smul_def] using hr
+  · rintro ⟨r, hr, hrP⟩
+    exact ⟨⟨r, hrP⟩, by
+      simpa [Submonoid.smul_def] using (Submodule.mem_annihilator_span_singleton x r).mp hr⟩
+
+end LocalizedModule
