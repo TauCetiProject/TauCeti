@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -90,126 +88,26 @@ theorem rieszPotentialConst_pos {n : ℕ} {α : ℝ} (hα : 0 < α) (hαn : α <
 
 /-! ### Exchanging a power average with a pairing -/
 
-/-- The negative power `(1 / (π r²)) ^ a` produced by Euler's integral at the scale `π r²` is
-`π ^ (-a) r ^ (-2a)`. -/
-private theorem one_div_pi_mul_sq_rpow {r : ℝ} (hr : 0 ≤ r) (a : ℝ) :
-    (1 / (π * r ^ 2)) ^ a = π ^ (-a) * r ^ (-(2 * a)) := by
-  rw [one_div, Real.inv_rpow (by positivity), Real.mul_rpow Real.pi_pos.le (by positivity),
-    ← Real.rpow_natCast, ← Real.rpow_mul hr, mul_inv, ← Real.rpow_neg Real.pi_pos.le,
-    ← Real.rpow_neg hr]
-  norm_num
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- The Gaussian average of `r ^ (-s)`: for `s > 0` and `r > 0`,
-`∫₀^∞ t ^ (s/2 - 1) exp(-π r² t) dt = π ^ (-s/2) Γ(s/2) r ^ (-s)`. -/
-private theorem integral_rpow_mul_exp_neg_pi_mul {s : ℝ} (hs : 0 < s) {r : ℝ} (hr : 0 < r) :
-    ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) * Real.exp (-(π * r ^ 2 * t)) =
-      π ^ (-(s / 2)) * Real.Gamma (s / 2) * r ^ (-s) := by
-  rw [Real.integral_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity),
-    one_div_pi_mul_sq_rpow hr.le]
-  ring_nf
-
-/-- The Gaussian average of `r ^ (-α)` in the inverted variable: for `α > 0` and `r > 0`,
-`∫₀^∞ t ^ (-(α/2 + 1)) exp(-π r² / t) dt = π ^ (-α/2) Γ(α/2) r ^ (-α)`. -/
-private theorem integral_rpow_mul_exp_neg_pi_div {α : ℝ} (hα : 0 < α) {r : ℝ} (hr : 0 < r) :
-    ∫ t in Ioi (0 : ℝ), t ^ (-(α / 2 + 1)) * Real.exp (-(π * r ^ 2 / t)) =
-      π ^ (-(α / 2)) * Real.Gamma (α / 2) * r ^ (-α) := by
-  rw [integral_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity),
-    one_div_pi_mul_sq_rpow hr.le]
-  ring_nf
-
-variable {E : Type*} [MeasurableSpace E]
-
-/-- **Fubini's theorem for a power average.** Let `K x t ≥ 0` be a jointly measurable kernel
-whose average `∫₀^∞ K x t dt` is `k x` for almost every `x`. If `k • f` is integrable, then
-`∫ k x • f x dx = ∫₀^∞ ∫ K x t • f x dx dt`. -/
-private theorem integral_smul_eq_setIntegral_Ioi_integral_smul {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [SFinite μ] {K : E → ℝ → ℝ}
-    {k : E → ℝ} {f : E → F} (hK : Measurable (Function.uncurry K))
-    (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t) (hKint : ∀ᵐ x ∂μ, IntegrableOn (K x) (Ioi 0))
-    (hKk : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), K x t = k x) (hf : AEStronglyMeasurable f μ)
-    (hkf : Integrable (fun x ↦ k x • f x) μ) :
-    ∫ x, k x • f x ∂μ = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x ∂μ := by
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [integral_of_not_completeSpace hF]
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) :=
-    hK.aestronglyMeasurable.smul hf.comp_fst
-  -- For almost every `x`, the `t`-integral of `‖K x t • f x‖` is `‖k x • f x‖`.
-  have hnorm : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), ‖K x t • f x‖ = ‖k x • f x‖ := by
-    filter_upwards [hKk] with x hx
-    have hk : 0 ≤ k x := hx ▸ setIntegral_nonneg measurableSet_Ioi (hK₀ x)
-    rw [norm_smul, Real.norm_of_nonneg hk, ← hx, ← integral_mul_const]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-    rw [norm_smul, Real.norm_of_nonneg (hK₀ x t ht)]
-  have hint : Integrable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine (integrable_prod_iff hmeas).2 ⟨?_, hkf.norm.congr ?_⟩
-    · filter_upwards [hKint] with x hx
-      exact hx.smul_const (f x)
-    · filter_upwards [hnorm] with x hx
-      exact hx.symm
-  rw [← integral_integral_swap hint]
-  refine integral_congr_ae ?_
-  filter_upwards [hKk] with x hx
-  rw [integral_smul_const, hx]
-
-/-! ### Gaussian pairings -/
-
-variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- The Fourier transform of the Gaussian `exp(-π ‖ξ‖² / t)` is `t ^ (n/2) exp(-π t ‖x‖²)`. -/
-private theorem fourier_gaussian_pi_div {t : ℝ} (ht : 0 < t)
-    (hb : 0 < (((π / t : ℝ)) : ℂ).re) (x : E) :
-    𝓕 (SchwartzMap.gaussian hb : 𝓢(E, ℂ)) x =
-      ((t ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-(π * ‖x‖ ^ 2 * t)) : ℝ) : ℂ) := by
-  rw [SchwartzMap.fourier_coe, SchwartzMap.coe_gaussian, fourier_gaussian_innerProductSpace hb]
-  have hπt : (π : ℂ) / (((π / t : ℝ)) : ℂ) = (t : ℂ) := by
-    push_cast
-    field_simp
-  have hexp : -(π : ℂ) ^ 2 * (‖x‖ : ℂ) ^ 2 / (((π / t : ℝ)) : ℂ) =
-      ((-(π * ‖x‖ ^ 2 * t) : ℝ) : ℂ) := by
-    push_cast
-    field_simp
-  rw [hπt, hexp, ← Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_cpow ht.le]
-  push_cast
-  ring_nf
-
-/-- **Gaussian pairing.** Pairing a Schwartz function with the Gaussian `exp(-π t ‖x‖²)` is the
-same as pairing its Fourier transform with `t ^ (-n/2) exp(-π ‖ξ‖² / t)`. -/
-private theorem integral_exp_smul_eq_integral_exp_smul_fourier (φ : 𝓢(E, F)) {t : ℝ}
-    (ht : 0 < t) :
-    ∫ x, Real.exp (-(π * ‖x‖ ^ 2 * t)) • φ x =
-      t ^ (-((finrank ℝ E : ℝ) / 2)) • ∫ ξ, Real.exp (-(π * ‖ξ‖ ^ 2 / t)) • 𝓕 φ ξ := by
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [integral_of_not_completeSpace hF]
-  have hb : 0 < (((π / t : ℝ)) : ℂ).re := by
-    rw [Complex.ofReal_re]
-    positivity
-  have h := SchwartzMap.integral_fourier_smul_eq (SchwartzMap.gaussian hb : 𝓢(E, ℂ)) φ
-  simp only [fourier_gaussian_pi_div ht hb, SchwartzMap.coe_gaussian_ofReal hb,
-    Complex.coe_smul, mul_smul] at h
-  have hexp : (fun ξ : E ↦ Real.exp (-(π / t * ‖ξ‖ ^ 2)) • 𝓕 φ ξ) =
-      fun ξ ↦ Real.exp (-(π * ‖ξ‖ ^ 2 / t)) • 𝓕 φ ξ := by
-    funext ξ
-    ring_nf
-  rw [integral_smul, hexp] at h
-  rw [← h, smul_smul, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_smul]
+/-- **Pairing a power average.** Let `K x t ≥ 0` be a jointly measurable kernel whose average
+`∫₀^∞ K x t dt` is `c ‖x‖ ^ p` for `x ≠ 0`, where `p > -n`. Then pairing `c ‖x‖ ^ p` with a
+Schwartz function `f` is the average over `t` of its pairings with `K · t`. -/
+private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] (f : 𝓢(E, F))
+    {p c : ℝ} (hp : -(finrank ℝ E : ℝ) < p) {K : E → ℝ → ℝ}
+    (hK : Measurable (Function.uncurry K)) (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t)
+    (hKint : ∀ x ≠ 0, IntegrableOn (K x) (Ioi 0))
+    (hKk : ∀ x ≠ 0, ∫ t in Ioi (0 : ℝ), K x t = c * ‖x‖ ^ p) :
+    c • ∫ x, ‖x‖ ^ p • f x = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x := by
+  rw [← integral_smul]
+  simp_rw [smul_smul]
+  refine integral_smul_eq_setIntegral_Ioi_integral_smul hK hK₀
+    ((Measure.ae_ne volume 0).mono hKint) ((Measure.ae_ne volume 0).mono hKk) ?_
+  simpa only [Pi.smul_def, smul_smul] using
+    (f.integrable_norm_rpow_smul_of_neg_finrank_lt volume hp).smul c
 
 /-! ### The Fourier transform of the Riesz kernel -/
-
-/-- A Schwartz function is integrable against the power weight `‖x‖ ^ p` for `p > -n`, also as
-a vector-valued integrand. -/
-private theorem integrable_rpow_smul [Nontrivial E] (f : 𝓢(E, F)) {p : ℝ}
-    (hp : -(finrank ℝ E : ℝ) < p) (c : ℝ) : Integrable (fun x ↦ (c * ‖x‖ ^ p) • f x) := by
-  have hmeas : AEStronglyMeasurable (fun x : E ↦ (c * ‖x‖ ^ p) • f x) :=
-    ((measurable_norm.pow_const p).const_mul c).aestronglyMeasurable.smul
-      f.continuous.aestronglyMeasurable
-  refine (integrable_norm_iff hmeas).1 ?_
-  simpa only [norm_smul, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-    mul_assoc] using (f.integrable_norm_rpow_mul_norm_of_neg_finrank_lt volume hp).const_mul ‖c‖
 
 /-- The two Gaussian averages combine to Landkof's constant:
 `(π ^ (-(n - α)/2) Γ((n - α)/2))⁻¹ π ^ (-α/2) Γ(α/2) = A(n, α)⁻¹`. -/
@@ -228,7 +126,7 @@ private theorem inv_mul_eq_inv_rieszPotentialConst {n : ℕ} {α : ℝ} (hα : 0
 `0 < α < n` and a Schwartz function `φ` with values in a complex normed space,
 `∫ ‖x‖ ^ (α - n) • φ x = A(n, α)⁻¹ • ∫ ‖ξ‖ ^ (-α) • 𝓕 φ ξ`, where `n = finrank ℝ E` and
 `A(n, α)` is `TauCeti.rieszPotentialConst`. Both integrals converge absolutely
-(`SchwartzMap.integrable_norm_rpow_mul_norm_of_neg_finrank_lt`). In the language of tempered
+(`SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`). In the language of tempered
 distributions, `A(n, α) ‖x‖ ^ (α - n)` has Fourier transform `‖ξ‖ ^ (-α)`. -/
 theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
     (hαn : α < finrank ℝ E) (φ : 𝓢(E, F)) :
@@ -237,35 +135,26 @@ theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
   set n : ℝ := (finrank ℝ E : ℝ) with hn
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (Nat.cast_pos.1 (hα.trans hαn))
   have hs : 0 < n - α := sub_pos.2 hαn
-  set c₁ : ℝ := π ^ (-((n - α) / 2)) * Real.Gamma ((n - α) / 2)
-  set c₂ : ℝ := π ^ (-(α / 2)) * Real.Gamma (α / 2)
+  set c₁ : ℝ := π ^ (-((n - α) / 2)) * Real.Gamma ((n - α) / 2) with hc₁
+  set c₂ : ℝ := π ^ (-(α / 2)) * Real.Gamma (α / 2) with hc₂
   have hc₁₀ : c₁ ≠ 0 := (mul_pos (by positivity) (Real.Gamma_pos_of_pos (by positivity))).ne'
+  have hA : c₁⁻¹ * c₂ = (rieszPotentialConst (finrank ℝ E) α)⁻¹ := by
+    rw [hc₁, hc₂, hn]
+    exact inv_mul_eq_inv_rieszPotentialConst hα hαn
   -- First exchange: write `‖x‖ ^ (α - n)` as an average of the Gaussians `exp(-π t ‖x‖²)`.
   have h₁ : c₁ • ∫ x, ‖x‖ ^ (α - n) • φ x = ∫ t in Ioi (0 : ℝ),
-      ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x := by
-    rw [← integral_smul]
-    simp_rw [smul_smul]
-    refine integral_smul_eq_setIntegral_Ioi_integral_smul (by fun_prop)
-      (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le) ?_ ?_
-      φ.continuous.aestronglyMeasurable
-      (integrable_rpow_smul φ (by linarith) c₁)
-    · filter_upwards [Measure.ae_ne volume 0] with x hx
-      exact integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity)
-    · filter_upwards [Measure.ae_ne volume 0] with x hx
-      rw [integral_rpow_mul_exp_neg_pi_mul hs (norm_pos_iff.2 hx), neg_sub]
+      ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x :=
+    smul_integral_rpow_smul_eq_setIntegral_Ioi φ (by linarith) (by fun_prop)
+      (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
+      (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity))
+      (fun x _ ↦ by rw [hc₁, integral_rpow_mul_exp_neg_pi_mul hs (norm_nonneg x), neg_sub])
   -- Second exchange: average the Fourier-side Gaussians `exp(-π ‖ξ‖² / t)`.
   have h₂ : c₂ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ = ∫ t in Ioi (0 : ℝ),
-      ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ := by
-    rw [← integral_smul]
-    simp_rw [smul_smul]
-    refine integral_smul_eq_setIntegral_Ioi_integral_smul (by fun_prop)
-      (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le) ?_ ?_
-      (𝓕 φ).continuous.aestronglyMeasurable
-      (integrable_rpow_smul (𝓕 φ) (by linarith) c₂)
-    · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-      exact integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity)
-    · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-      exact integral_rpow_mul_exp_neg_pi_div hα (norm_pos_iff.2 hξ)
+      ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ :=
+    smul_integral_rpow_smul_eq_setIntegral_Ioi (𝓕 φ) (by linarith) (by fun_prop)
+      (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
+      (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity))
+      (fun ξ _ ↦ by rw [hc₂, integral_rpow_mul_exp_neg_pi_div hα (norm_nonneg ξ)])
   -- The Gaussian pairings agree for every `t > 0`.
   have h₃ : ∫ t in Ioi (0 : ℝ),
       ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x =
@@ -273,12 +162,11 @@ theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
         ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
     simp_rw [mul_smul]
-    rw [integral_smul, integral_smul, integral_exp_smul_eq_integral_exp_smul_fourier φ ht,
+    rw [integral_smul, integral_smul, φ.integral_exp_smul_eq_integral_exp_smul_fourier ht,
       smul_smul, ← Real.rpow_add ht, ← hn]
     congr 2
     ring
-  rw [← inv_mul_eq_inv_rieszPotentialConst hα hαn, mul_smul, h₂, ← h₃, ← h₁, smul_smul,
-    inv_mul_cancel₀ hc₁₀, one_smul]
+  rw [← hA, mul_smul, h₂, ← h₃, ← h₁, smul_smul, inv_mul_cancel₀ hc₁₀, one_smul]
 
 /-- **The Fourier transform of the Riesz kernel** for complex-valued Schwartz functions
 (Landkof, (1.1.1)–(1.1.2), p. 44): for `0 < α < n`,
