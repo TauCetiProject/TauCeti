@@ -138,11 +138,6 @@ theorem vermaMultiplicity_zero (hq : IsGenericQuantumParameter q) :
   rw [← map_zero (Finsupp.linearCombination ℕ D.root), vermaMultiplicity_linearCombination hq,
     halfGradedPiece_zero, finrank_span_singleton one_ne_zero]
 
-omit [DecidableEq ι] in
-private theorem linearCombination_injective :
-    Function.Injective (Finsupp.linearCombination ℕ D.root) :=
-  (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
-
 /-- `dim V(λ)_(λ - ξ) + P (ξ - αᵢ) = P ξ` for generic `q`, when `⟨λ, hᵢ⟩ = 0`
 and, if `ξ ∈ Q⁺`, the `⟨λ, hⱼ⟩` with `j ≠ i` are at least the coordinates of `ξ`. -/
 private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantumParameter q)
@@ -166,7 +161,9 @@ private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantum
           (Finsupp.linearCombination ℕ D.root γ - D.root i) = 0 := by
         by_contra hne
         obtain ⟨δ, hδ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq hne
-        have h1 := DFunLike.congr_fun (linearCombination_injective (hsub hδ)) i
+        have h1 := DFunLike.congr_fun
+          ((D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
+            (hsub hδ)) i
         simp [h0] at h1
       rw [hP, add_zero, vermaMultiplicity_linearCombination hq,
         finrank_weightSpace_irreducibleIntegrable_of_le hq (fun j => ?_) (sub_add_cancel lam _)]
@@ -197,32 +194,31 @@ private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantum
       exact h (exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq hne)
     rw [h1, h2, h3, finrank_bot]
 
-omit [DecidableEq ι] in
-/-- The coordinates of a weight in terms of the simple roots, if it lies in `Q⁺`, are bounded. -/
-private theorem exists_nat_forall_le (ξ : X) :
-    ∃ N : ℕ, ∀ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ → ∀ j, γ j ≤ N := by
-  by_cases h : ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ
-  · obtain ⟨γ, rfl⟩ := h
-    refine ⟨γ.degree, fun δ hδ j => ?_⟩
-    rw [linearCombination_injective hδ]
-    exact Finsupp.le_degree j γ
-  · exact ⟨0, fun γ hγ => absurd ⟨γ, hγ⟩ h⟩
-
 /-- **The multiplicities of Verma modules and simple reflections**: for generic `q` and finitely
 many simple roots, `P ξ - P (ξ - αᵢ)` is invariant under `sᵢ`. -/
 theorem vermaMultiplicity_reflection_add [Finite ι] (hq : IsGenericQuantumParameter q) (i : ι)
     (ξ : X) :
     vermaMultiplicity D q (D.reflection i ξ) + vermaMultiplicity D q (ξ - D.root i) =
       vermaMultiplicity D q ξ + vermaMultiplicity D q (D.reflection i ξ - D.root i) := by
-  obtain ⟨N₁, h₁⟩ := exists_nat_forall_le (D := D) ξ
-  obtain ⟨N₂, h₂⟩ := exists_nat_forall_le (D := D) (D.reflection i ξ)
-  obtain ⟨lam, -, hi, hN⟩ := D.exists_mem_dominantWeights_coweight_eq_zero i (max N₁ N₂)
+  -- The coordinates of a weight in the simple roots, if it lies in `Q⁺`, are bounded.
+  have hbound (ξ : X) : ∃ N : ℕ, ∀ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ →
+      ∀ j, γ j ≤ N := by
+    by_cases h : ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ
+    · obtain ⟨γ, rfl⟩ := h
+      refine ⟨γ.degree, fun δ hδ j => ?_⟩
+      rw [(D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective hδ]
+      exact Finsupp.le_degree j γ
+    · exact ⟨0, fun γ hγ => absurd ⟨γ, hγ⟩ h⟩
+  obtain ⟨N₁, h₁⟩ := hbound ξ
+  obtain ⟨N₂, h₂⟩ := hbound (D.reflection i ξ)
+  obtain ⟨lam, -, hzero, hN⟩ := D.exists_mem_dominantWeights_coweight {i} (max N₁ N₂)
+  have hi : D.coweight lam i = 0 := hzero i (Set.mem_singleton i)
   have e₁ := finrank_weightSpace_add_vermaMultiplicity hq hi fun γ hγ j hj =>
     (Nat.cast_le.mpr ((h₁ γ hγ j).trans (le_max_left _ _))).trans (hN j hj)
   have e₂ := finrank_weightSpace_add_vermaMultiplicity hq hi fun γ hγ j hj =>
     (Nat.cast_le.mpr ((h₂ γ hγ j).trans (le_max_right _ _))).trans (hN j hj)
   have hrefl : D.reflection i (lam - ξ) = lam - D.reflection i ξ := by
-    rw [map_sub, D.reflection_apply i lam, ← D.coweight_def, hi, zero_smul, sub_zero]
+    rw [map_sub, D.reflection_of_pairing_eq_zero ((D.coweight_def lam i).symm.trans hi)]
   have hfin := finrank_weightSpace_reflection
     ((isIntegrable_irreducibleIntegrable (lam := lam) hq).isIntegrableAlong {i})
     (hq.pow (D.symmetrizer_pos i)) (lam - ξ)
