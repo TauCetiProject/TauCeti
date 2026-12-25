@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.RTensor.Basic
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Filtration
+public import TauCeti.LinearAlgebra.DirectSum.Finsupp
 public import TauCeti.Algebra.Homology.GradedCochainComplex.Tensor
 -- The coefficient complex and its filtration stages are graded cochain complexes; the cochain
 -- maps of this file are built on that description, which stays hidden from consumers.
@@ -67,11 +68,6 @@ variable {R M P N : Type u} [DecidableEq P] [CommRing R] [AddCommGroup M] [Modul
   [AddCommGroup N]
   [Module R N] {ℳ : ℤ → Submodule R M} {ind : P → ℤ}
 
-private theorem finsuppLeft_single_tmul (x : P) (α : M) (y : N) :
-    TensorProduct.finsuppLeft R R M N P (Finsupp.single x α ⊗ₜ y) =
-      Finsupp.single x (α ⊗ₜ y) := by
-  rw [← LinearEquiv.eq_symm_apply, TensorProduct.finsuppLeft_symm_apply_single]
-
 /-- Elementary vectors with coefficients in `ℳ ⊗[R] N` are images of vectors with coefficients in
 `ℳ`. -/
 private theorem single_mem_range_finsuppLeft {S : Submodule R (P →₀ M)} {x : P} {k : ℤ}
@@ -83,7 +79,15 @@ private theorem single_mem_range_finsuppLeft {S : Submodule R (P →₀ M)} {x :
     ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ S.subtype.rTensor N)).comap
       (Finsupp.lsingle x))
     (fun α hα y ↦ ?_) ht
-  exact ⟨⟨Finsupp.single x α, hS α hα⟩ ⊗ₜ y, finsuppLeft_single_tmul x α y⟩
+  exact ⟨⟨Finsupp.single x α, hS α hα⟩ ⊗ₜ y, TensorProduct.finsuppLeft_single_tmul R R M N P x α y⟩
+
+private theorem mem_range_finsuppLeft_of_single {S : Submodule R (P →₀ M)} {n : ℤ}
+    {f : P →₀ M ⊗[R] N} (hf : ∀ x, f x ∈ DirectSum.decomposeTensor ℳ N (n + ind x))
+    (hS : ∀ x, f x ≠ 0 → ∀ α ∈ ℳ (n + ind x), Finsupp.single x α ∈ S) :
+    f ∈ LinearMap.range ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ
+      S.subtype.rTensor N) := by
+  rw [← Finsupp.sum_single f]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun x hx ↦ single_mem_range_finsuppLeft (hS x hx) (hf x)
 
 private theorem rowFiniteTotalGrading_le_range (n : ℤ) :
     rowFiniteTotalGrading (DirectSum.decomposeTensor ℳ N) ind n ≤ LinearMap.range
@@ -92,13 +96,8 @@ private theorem rowFiniteTotalGrading_le_range (n : ℤ) :
   classical
   intro f hf
   rw [mem_rowFiniteTotalGrading_iff] at hf
-  rw [← Finsupp.sum_single f]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ single_mem_range_finsuppLeft
-    (fun α hα ↦ (mem_rowFiniteTotalGrading_iff _ _).2 fun z ↦ ?_) (hf x)
-  rw [Finsupp.single_apply]
-  split_ifs with h
-  · exact h ▸ hα
-  · exact zero_mem _
+  exact mem_range_finsuppLeft_of_single hf fun _ _ _ hα ↦
+    single_mem_rowFiniteTotalGrading ℳ ind hα
 
 private theorem rowFiniteIndexGrading_le_range (p n : ℤ) :
     rowFiniteIndexGrading (DirectSum.decomposeTensor ℳ N) ind p n ≤ LinearMap.range
@@ -107,14 +106,10 @@ private theorem rowFiniteIndexGrading_le_range (p n : ℤ) :
   classical
   intro f hf
   obtain ⟨hfp, hf⟩ := mem_rowFiniteIndexGrading_iff.1 hf
-  rw [← Finsupp.sum_single f]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun x hx ↦ single_mem_range_finsuppLeft
-    (fun α hα ↦ mem_rowFiniteIndexGrading_iff.2 ⟨fun z hz ↦ ?_, fun z ↦ ?_⟩) (hf x)
-  · exact Finsupp.single_eq_of_ne fun h ↦ hx (hfp x (h ▸ hz))
-  · rw [Finsupp.single_apply]
-    split_ifs with h
-    · exact h ▸ hα
-    · exact zero_mem _
+  refine mem_range_finsuppLeft_of_single hf fun x hx α hα ↦
+    mem_rowFiniteIndexGrading_iff.2 ⟨fun z hz ↦ ?_,
+      (mem_rowFiniteTotalGrading_iff _ _).1 (single_mem_rowFiniteTotalGrading ℳ ind hα)⟩
+  exact Finsupp.single_eq_of_ne fun h ↦ hx (hfp x (h ▸ hz))
 
 omit [DecidableEq P] in
 private theorem injective_rTensor_subtype_rowFiniteIndexGrading [DirectSum.Decomposition ℳ]
@@ -138,9 +133,9 @@ private theorem finsuppLeft_tmul_mem_rowFiniteIndexGrading {p n : ℤ} {f : P �
       rowFiniteIndexGrading (DirectSum.decomposeTensor ℳ N) ind p n :=
   mem_rowFiniteIndexGrading_iff.2 ⟨fun x hx ↦ by
     rw [TensorProduct.finsuppLeft_apply_tmul_apply, (mem_rowFiniteIndexGrading_iff.1 hf).1 x hx,
-      TensorProduct.zero_tmul], fun x ↦ by
-    rw [TensorProduct.finsuppLeft_apply_tmul_apply]
-    exact DirectSum.tmul_mem_decomposeTensor ((mem_rowFiniteIndexGrading_iff.1 hf).2 x) y⟩
+      TensorProduct.zero_tmul], (mem_rowFiniteTotalGrading_iff _ _).1
+      (finsuppLeft_tmul_mem_rowFiniteTotalGrading
+        (rowFiniteIndexGrading_le_rowFiniteTotalGrading p n hf) y)⟩
 
 end Grading
 
@@ -168,7 +163,9 @@ private theorem coefficientDifferential_finsuppLeft_tmul [DecidableEq P] {N : Ty
       TensorProduct.finsuppLeft R R M N P (g ⊗ₜ y) =
         Finsupp.mapRange.linearMap (ι.toLinearMap.restrictScalars R) g := by
     ext x
-    rw [TensorProduct.finsuppLeft_apply_tmul_apply]
+    rw [TensorProduct.finsuppLeft_apply_tmul_apply, Finsupp.mapRange.linearMap_apply,
+      Finsupp.mapRange_apply]
+    -- The restricted scalar map of the flipped tensor constructor evaluates by definition.
     rfl
   rw [hι, hι]
   exact m.coefficientDifferential_mapRange hM (hM.rTensor N) ι f
@@ -264,13 +261,28 @@ theorem map_indexCochainComplexι_comp_rTensorIso_hom (p : ℤ) :
         (m.coefficientCochainComplexRTensorIso hM N).hom =
       (m.indexCochainComplexRTensorIso hM N hm p).hom ≫
         m.indexCochainComplexι (hM.rTensor N) hm p := by
-  refine tensorRight_gradedCochainComplex_hom_ext fun n f y ↦ Finsupp.ext fun x ↦ ?_
+  refine tensorRight_gradedCochainComplex_hom_ext fun n f y ↦ ?_
+  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp]
+  simp only [LinearMap.comp_apply, tensorRight_mapHomologicalComplex_map_f_tmul]
+  refine Finsupp.ext fun x ↦ ?_
   refine (m.coefficientCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply hM N n
     (((m.indexCochainComplexι hM hm p).f n).hom f) y x).trans ?_
   rw [m.indexCochainComplexι_apply]
   refine (m.indexCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply hM N hm p n f y x).symm.trans ?_
   exact congrArg (fun g : P →₀ M ⊗[R] N ↦ g x) (m.indexCochainComplexι_apply (hM.rTensor N) hm p n
     (((m.indexCochainComplexRTensorIso hM N hm p).hom.f n).hom (f ⊗ₜ[R] y))).symm
+
+/-- The tensor comparison commutes with transition maps of the index filtration. -/
+@[reassoc]
+theorem map_indexCochainComplexMap_comp_rTensorIso_hom {p q : ℤ} (hpq : p ≤ q) :
+    ((tensorRight N).mapHomologicalComplex (.up ℤ)).map (m.indexCochainComplexMap hM hm hpq) ≫
+        (m.indexCochainComplexRTensorIso hM N hm q).hom =
+      (m.indexCochainComplexRTensorIso hM N hm p).hom ≫
+        m.indexCochainComplexMap (hM.rTensor N) hm hpq := by
+  rw [← cancel_mono (m.indexCochainComplexι (hM.rTensor N) hm q), Category.assoc,
+    ← map_indexCochainComplexι_comp_rTensorIso_hom, ← Category.assoc, ← Functor.map_comp,
+    indexCochainComplexMap_ι, Category.assoc, indexCochainComplexMap_ι,
+    map_indexCochainComplexι_comp_rTensorIso_hom]
 
 end Iso
 
@@ -293,7 +305,12 @@ theorem coefficientCochainComplexRTensorIso_hom_naturality (f : DGRightModuleHom
           (m.coefficientCochainComplexMap hM hM' f) ≫
         (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app _ ≫
           (m.coefficientCochainComplexRTensorIso hM' N').hom := by
-  refine tensorRight_gradedCochainComplex_hom_ext fun n g y ↦ Finsupp.ext fun x ↦ ?_
+  refine tensorRight_gradedCochainComplex_hom_ext fun n g y ↦ ?_
+  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp]
+  simp only [LinearMap.comp_apply, tensorRight_mapHomologicalComplex_map_f_tmul,
+    mapHomologicalComplex_tensorRight_app_f_tmul]
+  refine Finsupp.ext fun x ↦ ?_
   refine Eq.trans ?_ (m.coefficientCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply hM' N' n
     (((m.coefficientCochainComplexMap hM hM' f).f n).hom g) (ψ.hom y) x).symm
   have h := m.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply

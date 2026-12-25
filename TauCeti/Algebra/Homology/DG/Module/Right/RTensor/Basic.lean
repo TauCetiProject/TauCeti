@@ -49,20 +49,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe uR uA uM uN
-
-/-- If `g` is homogeneous of degree `n`, so is `g ⊗ ψ` for the gradings by the degree of the first
-factor. -/
-theorem isHomogeneous_map_decomposeTensor {R M M' N N' : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N] [AddCommGroup N']
-    [Module R N'] {ℳ : ℤ → Submodule R M} {ℳ' : ℤ → Submodule R M'} {g : M →ₗ[R] M'} {n : ℤ}
-    (hg : LinearMap.IsHomogeneous g ℳ ℳ' n) (ψ : N →ₗ[R] N') :
-    LinearMap.IsHomogeneous (TensorProduct.map g ψ) (DirectSum.decomposeTensor ℳ N)
-      (DirectSum.decomposeTensor ℳ' N') n :=
-  LinearMap.isHomogeneous_def.mpr fun q _ hz ↦
-    DirectSum.decomposeTensor_le
-      (C := (DirectSum.decomposeTensor ℳ' N' (q + n)).comap (TensorProduct.map g ψ))
-      (fun _ hx _ ↦ DirectSum.tmul_mem_decomposeTensor (hg.map_mem hx) _) hz
+universe uR uA uM uN uM' uN' uM'' uN''
 
 section DGModule
 
@@ -96,11 +83,11 @@ theorem IsDGRightModule.rTensor (hM : IsDGRightModule h ℳ dM) :
 
 namespace DGRightModuleHom
 
-variable {M' : Type uM} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M']
+variable {M' : Type uM'} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M']
   {ℳ' : ℤ → Submodule R M'} [DirectSum.Decomposition ℳ']
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ']
   {dM' : M' →ₗ[R] M'} {hM : IsDGRightModule h ℳ dM} {hM' : IsDGRightModule h ℳ' dM'}
-  {N} {N' : Type uN} [AddCommGroup N'] [Module R N']
+  {N} {N' : Type uN'} [AddCommGroup N'] [Module R N']
 
 /-- **Functoriality of `M ⊗[R] N`**: a morphism `f` of DG right modules and a linear map `ψ` of
 modules over the ground ring induce the morphism `f ⊗ ψ` of DG right modules. -/
@@ -141,10 +128,10 @@ theorem rTensorMap_id : (DGRightModuleHom.id hM).rTensorMap (LinearMap.id : N �
     TensorProduct.AlgebraTensorModule.map_id]
 
 /-- The morphism `f ⊗ ψ` is compatible with composition in both variables. -/
-theorem rTensorMap_comp {M'' : Type uM} [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M'']
+theorem rTensorMap_comp {M'' : Type uM''} [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M'']
     [IsScalarTower R Aᵐᵒᵖ M''] {ℳ'' : ℤ → Submodule R M''} [DirectSum.Decomposition ℳ'']
     [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ'']
-    {dM'' : M'' →ₗ[R] M''} {hM'' : IsDGRightModule h ℳ'' dM''} {N'' : Type uN} [AddCommGroup N'']
+    {dM'' : M'' →ₗ[R] M''} {hM'' : IsDGRightModule h ℳ'' dM''} {N'' : Type uN''} [AddCommGroup N'']
     [Module R N''] (g : DGRightModuleHom hM' hM'') (f : DGRightModuleHom hM hM')
     (ψ' : N' →ₗ[R] N'') (ψ : N →ₗ[R] N') :
     (g.comp f).rTensorMap (ψ' ∘ₗ ψ) = (g.rTensorMap ψ').comp (f.rTensorMap ψ) := by

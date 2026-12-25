@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Module.Right.CochainComplexHomology
+public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.Algebra.Homology.DG.Module.Right.RTensor.Basic
 public import TauCeti.Algebra.Homology.GradedCochainComplex.Tensor
 
@@ -26,8 +26,9 @@ commuting with the differentials, whether or not they are linear over the DG alg
 
 ## Main results
 
-* `TauCeti.rTensor_map_apply_of_mem_decomposeTensor`: it commutes with the differentials when the
-  first factor does.
+* `TauCeti.rTensor_map_apply_of_mem_decomposeTensor`:
+  `g ⊗ ψ` commutes with `dM ⊗ id` and `dM' ⊗ id` on homogeneous elements when `g`
+  commutes with `dM` and `dM'` there.
 * `TauCeti.IsDGRightModule.toCochainComplexRTensorIso_hom_naturality`: the identification is
   natural.
 
@@ -46,19 +47,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v
-
-/-- If `g` commutes with the differentials `dM` and `dM'` on the homogeneous elements, then `g ⊗ ψ`
-commutes with the differentials `dM ⊗ id` and `dM' ⊗ id` on the homogeneous elements. -/
-theorem rTensor_map_apply_of_mem_decomposeTensor {R M M' N N' : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N]
-    [AddCommGroup N'] [Module R N'] {ℳ : ℤ → Submodule R M}
-    {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} {g : M →ₗ[R] M'}
-    (hcomm : ∀ p (x : ℳ p), dM' (g x) = g (dM x)) (ψ : N →ₗ[R] N') (p : ℤ)
-    (z : DirectSum.decomposeTensor ℳ N p) :
-    dM'.rTensor N' (TensorProduct.map g ψ z) = TensorProduct.map g ψ (dM.rTensor N z) :=
-  DirectSum.decomposeTensor_le (C := LinearMap.eqLocus (dM'.rTensor N' ∘ₗ TensorProduct.map g ψ)
-    (TensorProduct.map g ψ ∘ₗ dM.rTensor N))
-    (fun x hx y ↦ by simp [LinearMap.mem_eqLocus, hcomm p ⟨x, hx⟩]) z.property
 
 namespace IsDGRightModule
 
@@ -120,7 +108,8 @@ theorem toCochainComplexRTensorIso_hom_naturality (g : M →ₗ[R] M')
         (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app _ ≫
           (hM'.toCochainComplexRTensorIso N').hom := by
   refine tensorRight_gradedCochainComplex_hom_ext fun k x y ↦ ?_
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    tensorRight_mapHomologicalComplex_map_f_tmul, mapHomologicalComplex_tensorRight_app_f_tmul]
   refine (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ k _).trans ?_
   rw [gradedCochainComplexXEquiv_toCochainComplexRTensorIso_hom_f_tmul, TensorProduct.map_tmul]
   refine Eq.trans ?_ (gradedCochainComplexXEquiv_toCochainComplexRTensorIso_hom_f_tmul hM' N' k

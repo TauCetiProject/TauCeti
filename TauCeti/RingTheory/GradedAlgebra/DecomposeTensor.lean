@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Internal
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
@@ -89,6 +90,43 @@ instance decomposeTensor.gradedSMul {κ S σ : Type*} [VAdd κ ι] [Semiring S] 
 
 end Module
 
+end TauCeti.DirectSum
+
+namespace TauCeti
+
+/-- If `g` is homogeneous of degree `n`, so is `g ⊗ ψ` for the gradings by the degree of the first
+factor. -/
+theorem isHomogeneous_map_decomposeTensor {ι : Type*} [Add ι]
+    {R M M' N N' : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+    [Module R N'] {ℳ : ι → Submodule R M} {ℳ' : ι → Submodule R M'} {g : M →ₗ[R] M'} {n : ι}
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ' n) (ψ : N →ₗ[R] N') :
+    LinearMap.IsHomogeneous (TensorProduct.map g ψ) (DirectSum.decomposeTensor ℳ N)
+      (DirectSum.decomposeTensor ℳ' N') n :=
+  LinearMap.isHomogeneous_def.mpr fun q _ hz ↦
+    DirectSum.decomposeTensor_le
+      (C := (DirectSum.decomposeTensor ℳ' N' (q + n)).comap (TensorProduct.map g ψ))
+      (fun _ hx _ ↦ DirectSum.tmul_mem_decomposeTensor (hg.map_mem hx) _) hz
+
+/-- If `g` commutes with the differentials `dM` and `dM'` on the homogeneous elements, then `g ⊗ ψ`
+commutes with the differentials `dM ⊗ id` and `dM' ⊗ id` on the homogeneous elements. -/
+theorem rTensor_map_apply_of_mem_decomposeTensor {ι R M M' N N' : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid N'] [Module R N'] {ℳ : ι → Submodule R M}
+    {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} {g : M →ₗ[R] M'}
+    (hcomm : ∀ p (x : ℳ p), dM' (g x) = g (dM x)) (ψ : N →ₗ[R] N') (p : ι)
+    (z : DirectSum.decomposeTensor ℳ N p) :
+    dM'.rTensor N' (TensorProduct.map g ψ z) = TensorProduct.map g ψ (dM.rTensor N z) :=
+  DirectSum.decomposeTensor_le (C := LinearMap.eqLocus (dM'.rTensor N' ∘ₗ TensorProduct.map g ψ)
+    (TensorProduct.map g ψ ∘ₗ dM.rTensor N))
+    (fun x hx y ↦ by simp [LinearMap.mem_eqLocus, hcomm p ⟨x, hx⟩]) z.property
+
+end TauCeti
+
+namespace TauCeti.DirectSum
+
+variable {ι R A H : Type*} [CommSemiring R]
+
 section Decomposition
 
 variable [AddCommMonoid A] [Module R A] [AddCommGroup H] [Module R H]
@@ -98,6 +136,25 @@ variable [AddCommMonoid A] [Module R A] [AddCommGroup H] [Module R H]
 noncomputable instance decomposeTensor.decomposition [DecidableEq ι] (𝒜 : ι → Submodule R A)
     [Decomposition 𝒜] : Decomposition (decomposeTensor 𝒜 H) :=
   tensorDecomposition 𝒜 H
+
+/-- The homogeneous component of a pure tensor is obtained by projecting its first factor. -/
+@[simp]
+lemma decompose_decomposeTensor_tmul [DecidableEq ι] (𝒜 : ι → Submodule R A)
+    [Decomposition 𝒜] (a : A) (h : H) (i : ι) :
+    (decompose (decomposeTensor 𝒜 H) (a ⊗ₜ[R] h) i : A ⊗[R] H) =
+      (decompose 𝒜 a i : A) ⊗ₜ[R] h := by
+  induction a using Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous j a =>
+    by_cases hj : j = i
+    · subst j
+      rw [decompose_of_mem_same _ (tmul_mem_decomposeTensor a.property h),
+        decompose_of_mem_same _ a.property]
+    · rw [decompose_of_mem_ne _ (tmul_mem_decomposeTensor a.property h) hj,
+        decompose_of_mem_ne _ a.property hj, TensorProduct.zero_tmul]
+  | add x y hx hy =>
+    simp only [TensorProduct.add_tmul, decompose_add, DirectSum.add_apply, Submodule.coe_add,
+      hx, hy]
 
 end Decomposition
 

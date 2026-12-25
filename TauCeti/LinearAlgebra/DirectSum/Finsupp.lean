@@ -63,6 +63,15 @@ public section
 
 namespace TensorProduct
 
+/-- Tensoring a singleton on the left gives a singleton with the tensored coefficient. -/
+@[simp]
+lemma finsuppLeft_single_tmul (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+    (M : Type*) [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+    (N : Type*) [AddCommMonoid N] [Module R N] (ι : Type*) [DecidableEq ι]
+    (i : ι) (m : M) (n : N) :
+    finsuppLeft R S M N ι (Finsupp.single i m ⊗ₜ[R] n) = Finsupp.single i (m ⊗ₜ[R] n) := by
+  rw [← LinearEquiv.eq_symm_apply, finsuppLeft_symm_apply_single]
+
 variable {R : Type*} [CommSemiring R] {ι : Type*} [DecidableEq ι] {N N' : Type*}
   [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
 

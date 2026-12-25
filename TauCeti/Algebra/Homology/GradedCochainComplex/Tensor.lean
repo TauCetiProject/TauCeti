@@ -30,8 +30,8 @@ with the differentials induces a cochain map
 
 * `TauCeti.gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul`: its value on a pure
   tensor.
-* `TauCeti.tensorRight_gradedCochainComplex_hom_ext`: two cochain maps out of the termwise tensor
-  product agree when they agree on pure tensors.
+* `TauCeti.tensorRight_gradedCochainComplex_hom_ext`: two cochain maps from the termwise tensor
+  product of a complex `K` with `N` to a graded cochain complex agree if they agree on pure tensors.
 * `TauCeti.isIso_gradedCochainComplexTensorHom`: a criterion for the cochain map to be an
   isomorphism.
 -/
@@ -53,10 +53,30 @@ variable {R V W : Type u} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGro
   {𝒲 : ℤ → Submodule R W} {dW : W →ₗ[R] W} {hdegW : LinearMap.IsHomogeneous dW 𝒲 𝒲 1}
   {hsqW : ∀ p (x : 𝒲 p), dW (dW x) = 0} {N : ModuleCat.{u} R}
 
+/-- Tensoring a cochain map on the right acts on the first factor in each degree. -/
+lemma tensorRight_mapHomologicalComplex_map_f_tmul {K L : CochainComplex (ModuleCat.{u} R) ℤ}
+    (N : ModuleCat.{u} R) (f : K ⟶ L) (n : ℤ) (x : K.X n) (y : N) :
+    ((((tensorRight N).mapHomologicalComplex (.up ℤ)).map f).f n).hom (x ⊗ₜ[R] y) =
+      (f.f n).hom x ⊗ₜ[R] y :=
+  ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _
+
+/-- A map of coefficient modules acts on the second factor in each degree. -/
+lemma mapHomologicalComplex_tensorRight_app_f_tmul {N' : ModuleCat.{u} R} (ψ : N ⟶ N')
+    (K : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℤ) (x : K.X n) (y : N) :
+    (((NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app K).f n).hom
+        (x ⊗ₜ[R] y) = x ⊗ₜ[R] ψ.hom y :=
+  ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _
+
 /-- The linear map `x ⊗ y ↦ φ (x ⊗ y)` on the term of degree `n` of the termwise tensor product. -/
 private def tensorComponent (φ : V ⊗[R] N →ₗ[R] W) (n : ℤ) :
     ((gradedCochainComplex 𝒱 dV hdegV hsqV).X n ⊗ N : ModuleCat.{u} R) →ₗ[R] W :=
   φ ∘ₗ ((𝒱 n).subtype ∘ₗ (gradedCochainComplexXEquiv n).toLinearMap).rTensor N
+
+private lemma tensorComponent_tmul (φ : V ⊗[R] N →ₗ[R] W) (n : ℤ)
+    (x : (gradedCochainComplex 𝒱 dV hdegV hsqV).X n) (y : N) :
+    tensorComponent φ n (x ⊗ₜ[R] y) = φ ((gradedCochainComplexXEquiv n x : V) ⊗ₜ[R] y) := by
+  rw [tensorComponent, LinearMap.comp_apply, LinearMap.rTensor_tmul]
+  rfl
 
 private theorem tensorComponent_mem {φ : V ⊗[R] N →ₗ[R] W}
     (hφ : ∀ n, ∀ v ∈ 𝒱 n, ∀ y : N, φ (v ⊗ₜ y) ∈ 𝒲 n) {n m : ℤ} (h : n + 0 = m)
@@ -75,6 +95,7 @@ private theorem tensorComponent_d {φ : V ⊗[R] N →ₗ[R] W}
       dW (tensorComponent φ n x) := by
   induction x using TensorProduct.inductionOn with
   | tmul x y =>
+    rw [ModuleCat.MonoidalCategory.whiskerRight_apply, tensorComponent_tmul, tensorComponent_tmul]
     refine Eq.trans ?_ (hd n _ (gradedCochainComplexXEquiv n x).property y)
     exact congrArg (fun v ↦ φ (v ⊗ₜ y)) (gradedCochainComplexXEquiv_d n x)
   | add x x' hx hx' => simp only [map_add, hx, hx']
@@ -108,7 +129,7 @@ theorem gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul (n : ℤ
     ).mapHomologicalComplex (.up ℤ)).obj (gradedCochainComplex 𝒱 dV hdegV hsqV))
     (tensorComponent φ) (tensorComponent_mem hφ) (add_zero n) (x ⊗ₜ[R] y)
 
-/-- Two cochain maps from the termwise tensor product of a graded cochain complex with `N` to a
+/-- Two cochain maps from the termwise tensor product of a cochain complex `K` with `N` to a
 graded cochain complex agree when they agree on pure tensors. -/
 theorem tensorRight_gradedCochainComplex_hom_ext {K : CochainComplex (ModuleCat.{u} R) ℤ}
     {f g : ((tensorRight N).mapHomologicalComplex (.up ℤ)).obj K ⟶
@@ -131,8 +152,7 @@ theorem isIso_gradedCochainComplexTensorHom
   have hcomp (n : ℤ) : tensorComponent (hdegV := hdegV) (hsqV := hsqV) φ n =
       (φ ∘ₗ (𝒱 n).subtype.rTensor N) ∘ₗ
         ((gradedCochainComplexXEquiv (hdeg := hdegV) (hsq := hsqV) n).rTensor N).toLinearMap := by
-    rw [tensorComponent, LinearMap.rTensor_comp, LinearMap.comp_assoc]
-    rfl
+    rw [tensorComponent, LinearMap.rTensor_comp, LinearMap.comp_assoc, LinearEquiv.coe_rTensor]
   suffices ∀ n, IsIso ((gradedCochainComplexTensorHom (hdegV := hdegV) (hsqV := hsqV)
       (hdegW := hdegW) (hsqW := hsqW) φ hφ hd).f n) from
     HomologicalComplex.Hom.isIso_of_components _
