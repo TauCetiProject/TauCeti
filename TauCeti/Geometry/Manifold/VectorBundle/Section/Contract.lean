@@ -14,9 +14,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 A smooth section `ε` of the dual `V* = Hom(V, ℝ)` of a real vector bundle `V` contracts a smooth
 section `s` of `V` to the smooth function `x ↦ ε x (s x)` (`TauCeti.contractSection`). The
-contraction is linear over the smooth functions (`TauCeti.contractSection_add`,
-`TauCeti.contractSection_smul`). For the tangent bundle, it pairs a covector field with a vector
-field.
+contraction is linear over the smooth functions in the section (`TauCeti.contractSection_add`,
+`TauCeti.contractSection_smul`) and in the dual section (`TauCeti.contractSection_add_left`,
+`TauCeti.contractSection_smul_left`). For the tangent bundle, it pairs a covector field with a
+vector field.
 -/
 
 public section
@@ -63,6 +64,57 @@ theorem contractSection_sub (s t : Cₛ^∞⟮I; F, V⟯) :
 @[simp]
 theorem contractSection_smul (f : C^∞⟮I, M; ℝ⟯) (s : Cₛ^∞⟮I; F, V⟯) :
     contractSection hε (f • s) = f * contractSection hε s := by
+  ext x
+  simp
+
+@[simp]
+theorem contractSection_zero : contractSection hε (0 : Cₛ^∞⟮I; F, V⟯) = 0 := by
+  ext x
+  simp
+
+@[simp]
+theorem contractSection_neg (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection hε (-s) = -contractSection hε s := by
+  ext x
+  simp
+
+/-! ### Linearity in the dual section -/
+
+@[simp]
+theorem contractSection_zero_left (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection (0 : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯).contMDiff s =
+      0 := by
+  ext x
+  simp
+
+@[simp]
+theorem contractSection_add_left
+    (α β : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯) (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection (α + β).contMDiff s =
+      contractSection α.contMDiff s + contractSection β.contMDiff s := by
+  ext x
+  simp
+
+@[simp]
+theorem contractSection_neg_left
+    (α : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯) (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection (-α).contMDiff s = -contractSection α.contMDiff s := by
+  ext x
+  simp
+
+@[simp]
+theorem contractSection_sub_left
+    (α β : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯) (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection (α - β).contMDiff s =
+      contractSection α.contMDiff s - contractSection β.contMDiff s := by
+  ext x
+  simp
+
+/-- The contraction is linear over the smooth functions in the dual section. -/
+@[simp]
+theorem contractSection_smul_left (f : C^∞⟮I, M; ℝ⟯)
+    (α : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯) (s : Cₛ^∞⟮I; F, V⟯) :
+    contractSection (f • α).contMDiff s = f * contractSection α.contMDiff s := by
   ext x
   simp
 

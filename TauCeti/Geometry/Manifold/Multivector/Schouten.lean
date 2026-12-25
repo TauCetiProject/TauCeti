@@ -76,19 +76,6 @@ local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 
 /-! ### Auxiliary operations on covector fields -/
 
-omit [FiniteDimensional ℝ E] in
-/-- Contracting with a sum of covector fields is the sum of the contractions. -/
-private theorem contractSection_add_left (α β : Ω¹) (X : 𝔛) :
-    contractSection (α + β).contMDiff X = contractSection α.contMDiff X +
-      contractSection β.contMDiff X := by
-  ext x; simp
-
-omit [FiniteDimensional ℝ E] in
-/-- Contracting with `u • α` multiplies the contraction with `α` by `u`. -/
-private theorem contractSection_smul_left (u : C^∞⟮I, M; ℝ⟯) (α : Ω¹) (X : 𝔛) :
-    contractSection (u • α).contMDiff X = u * contractSection α.contMDiff X := by
-  ext x; simp
-
 /-- `β(π♯α) = π(α, β)`. -/
 private theorem contractSection_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
     contractSection β.contMDiff (π.sharp α) = π.evalAlternating ![α, β] := by
@@ -343,6 +330,20 @@ theorem neg_schoutenBracket (π σ : MultivectorField I M 2) :
 theorem schoutenBracket_neg (π σ : MultivectorField I M 2) :
     π.schoutenBracket (-σ) = -π.schoutenBracket σ := by
   rw [schoutenBracket_comm, neg_schoutenBracket, schoutenBracket_comm]
+
+@[simp]
+theorem sub_schoutenBracket (π π' σ : MultivectorField I M 2) :
+    (π - π').schoutenBracket σ = π.schoutenBracket σ - π'.schoutenBracket σ :=
+  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
+    simp only [ContMDiffSection.evalAlternating_sub, _root_.sub_apply,
+      evalAlternating_schoutenBracket_mvfderivDerivation, sub_poissonBracket,
+      poissonBracket_sub_right]
+    abel
+
+@[simp]
+theorem schoutenBracket_sub (π σ σ' : MultivectorField I M 2) :
+    π.schoutenBracket (σ - σ') = π.schoutenBracket σ - π.schoutenBracket σ' := by
+  rw [schoutenBracket_comm, sub_schoutenBracket, schoutenBracket_comm σ, schoutenBracket_comm σ']
 
 @[simp]
 theorem const_smul_schoutenBracket (c : ℝ) (π σ : MultivectorField I M 2) :
