@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 
 import TauCeti.AlgebraicGeometry.Scheme.SectionsTower
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 
 /-!
@@ -217,8 +218,7 @@ theorem comp_grassmannianClassifyingHom {Q' : FiniteLocallyFreeSheaf T'}
       using he
   -- Compare both sides over affine opens `V' ≤ h⁻¹ V` and `V ≤ g⁻¹ W`, as points of the
   -- Grassmannian scheme of `Γ(E, W)` over `Γ(T', V')`.
-  refine Scheme.hom_ext_of_isOpenCover_fromSpec (.mk <| (iSup_range' (fun V ↦ V) _).symm.trans
-    (h.isBasis_range_affineOpens_le_preimage_le_preimage g).isOpenCover.iSup_eq_top)
+  refine Scheme.hom_ext_of_isOpenCover_fromSpec (h.isOpenCover_affineTriple g)
     fun ⟨(V', V, W), hV'V, hVW⟩ ↦ ?_
   have hV'W : V'.val ≤ (h ≫ g) ⁻¹ᵁ W.val := fun x hx ↦ hVW (hV'V hx)
   rw [fromSpec_grassmannianClassifyingHom _ _ hV'W,

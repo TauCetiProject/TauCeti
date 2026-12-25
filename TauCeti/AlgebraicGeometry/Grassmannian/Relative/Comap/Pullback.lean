@@ -85,6 +85,9 @@ theorem pullbackGrassmannianHom_comp :
     f.grassmannianι_pullbackGrassmannianHom E k hVW,
     Modules.Hom.grassmannianι_grassmannianComap_assoc,
     (h ≫ f).grassmannianι_pullbackGrassmannianHom E k hV'W]
+  -- On this chart both sides are induced by base changes of `Γ(E, W)`: to `Γ((h ≫ f)^* E, V')`
+  -- directly (`h₃`), and to `Γ(h^* f^* E, V')` through `Γ(f^* E, V)` (`h₁.comp h₂`). The instances
+  -- below are the scalar towers for these base changes.
   let M₁ := (Modules.pullback f).obj E
   let M₂ := (Modules.pullback h).obj M₁
   let M₃ := (Modules.pullback (h ≫ f)).obj E
@@ -104,14 +107,14 @@ theorem pullbackGrassmannianHom_comp :
   have h₁ := f.isBaseChange_pullbackSectionsLE_appLE E W.property V.property hVW
   have h₂ := h.isBaseChange_pullbackSectionsLE_appLE M₁ V.property V'.property hV'V
   have h₃ := (h ≫ f).isBaseChange_pullbackSectionsLE_appLE E W.property V'.property hV'W
+  -- The two base changes of `Γ(E, W)` correspond under `(h ≫ f)^* E ≅ h^* f^* E`.
   let ψ : M₃ ⟶ M₂ := (Modules.pullbackComp h f).inv.app E
   have key := IsBaseChange.grassmannianComap_comp_grassmannianSchemeHom h₃ (h₁.comp h₂)
     LinearMap.id Function.surjective_id (ψ.appₗ V'.val)
     (Modules.Hom.appₗ_surjective_of_epi_of_isAffineOpen ψ V'.val V'.property) (fun m ↦ ?_) k
   · rw [LinearMap.grassmannianComap_id, Category.comp_id,
       ← IsBaseChange.grassmannianSchemeHom_comp (hf := h₁) (hg := h₂)] at key
-    exact (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ grassmannianι E k W) key.symm).trans (Category.assoc _ _ _))
+    exact (reassoc_of% key.symm) (grassmannianι E k W)
   · simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.id_apply,
       LinearMap.coe_toLinearMapOfCompHom, Modules.Hom.appₗ_apply]
     exact f.pullbackSectionsLE_comp E W.val h V.val hVW hV'V m

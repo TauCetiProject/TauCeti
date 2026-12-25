@@ -122,6 +122,8 @@ theorem epi_coordinateDifferentials_appTop (f : X ⟶ Y) [f.IsOver (Spec (.of R)
   have h := (Iso.inv_comp_eq _).mpr
     (pullback_map_coordinateDifferentials_comp_cotangentMap R f y)
   rw [← h]
+  -- Composites with Mathlib's `pullbackObjFreeIso` are not reducibly composites in `X.Modules`, so
+  -- instance search sees that its inverse is an epimorphism only after `e` restates its type.
   let e : (Scheme.Modules.pullback f).obj (FiniteLocallyFreeSheaf.free Y ι).obj ≅
       (FiniteLocallyFreeSheaf.free X ι).obj :=
     SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom ι
@@ -135,17 +137,23 @@ theorem epi_coordinateDifferentials_of_adjoin_eq_top [IsAffine X] (x : ι → Γ
       Algebra.adjoin R (Set.range x) = ⊤) :
     Epi (coordinateDifferentials R x) := by
   let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
+  rw [coordinateDifferentials_def]
+  unfold Scheme.Modules.sectionEvaluation
   refine Scheme.Modules.epi_freeHomEquiv_symm_of_span_eq_top (X.relativeDifferentials R) _
     (V := fun _ : Unit ↦ ⊤) (fun _ ↦ isAffineOpen_top X) (by simp) fun _ ↦ ?_
   let e := relativeDifferentialsSectionsEquiv R X ⟨⊤, isAffineOpen_top X⟩
   have h := congrArg (Submodule.map e.toLinearMap)
     (KaehlerDifferential.span_image_D_eq_top_of_adjoin_eq_top hx)
   rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range] at h
+  -- The restriction of `dx_j` to `⊤` is the image of the Kähler differential of `x_j` under `e`.
+  have hd (j : ι) : (X.relativeDifferentials R).presheaf.map (homOfLE le_top).op
+      ((X.universalDerivation R).d (X := op ⊤) (x j)) = e (KaehlerDifferential.D R _ (x j)) := by
+    rw [relativeDifferentialsSectionsEquiv_D, Subsingleton.elim (homOfLE le_top) (𝟙 (⊤ : X.Opens)),
+      op_id, CategoryTheory.Functor.map_id]
+    -- `e` takes values in the sections over `(⟨⊤, _⟩ : X.affineOpens).val`, by definition `⊤`.
+    exact ConcreteCategory.id_apply _
   rw [← h, ← Set.range_comp, ← Set.range_comp]
-  exact congrArg (Submodule.span _ <| Set.range ·)
-    (funext fun j ↦ (ConcreteCategory.congr_hom
-      ((X.relativeDifferentials R).presheaf.map_id (op ⊤)) _).trans
-        (relativeDifferentialsSectionsEquiv_D R X ⟨⊤, isAffineOpen_top X⟩ (x j)).symm)
+  simp only [Function.comp_def, LinearEquiv.coe_toLinearMap, ← hd]
 
 /-- The differentials of the coordinates of affine space over `Spec R` generate its sheaf of
 differentials. -/

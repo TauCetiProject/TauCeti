@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 import TauCeti.AlgebraicGeometry.Gluing.Relative
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # The Grassmannian of a quasi-coherent sheaf over an arbitrary base
@@ -445,9 +446,7 @@ theorem grassmannian_hom_ext_of_affineTriples {T X Y : Scheme.{u}} (h : T ⟶ Y)
     (hab : ∀ (V' : T.affineOpens) (V : Y.affineOpens) (U : X.affineOpens),
       V'.val ≤ h ⁻¹ᵁ V.val → V.val ≤ f ⁻¹ᵁ U.val →
         F.grassmannianι d V' ≫ a = F.grassmannianι d V' ≫ b) : a = b :=
-  (Modules.grassmannianGluingData F d).hom_ext_of_isOpenCover
-    (.mk <| (iSup_range' (fun U ↦ U) _).symm.trans
-      (h.isBasis_range_affineOpens_le_preimage_le_preimage f).isOpenCover.iSup_eq_top)
+  (Modules.grassmannianGluingData F d).hom_ext_of_isOpenCover (h.isOpenCover_affineTriple f)
     fun p ↦ hab _ _ _ p.property.1 p.property.2
 
 end AlgebraicGeometry.Scheme.Hom

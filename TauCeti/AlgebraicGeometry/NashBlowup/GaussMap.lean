@@ -69,6 +69,8 @@ theorem pullbackCoordinateDifferentials_def :
 of the pulled back free sheaf. -/
 instance epi_pullbackCoordinateDifferentials [Epi (coordinateDifferentials R x)] :
     Epi (pullbackCoordinateDifferentials R x) :=
+  -- Composites with Mathlib's `pullbackObjFreeIso` are not reducibly composites in `X.Modules`, so
+  -- instance search sees that it is an epimorphism only after `e` restates its type.
   let e : (Scheme.Modules.pullback (X ↘ Spec (.of R))).obj
       (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj ≅ (FiniteLocallyFreeSheaf.free X ι).obj :=
     SheafOfModules.pullbackObjFreeIso (X ↘ Spec (.of R)).toRingCatSheafHom ι

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 public import Mathlib.AlgebraicGeometry.RelativeGluing
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Cover.Open
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # Properties of relatively glued schemes
@@ -77,9 +77,6 @@ theorem hom_ext_of_affinePairs {X Y : Scheme.{u}} (d : Y.directedAffineCover.Rel
     (f : Y ⟶ X) {Z : Scheme.{u}} {a b : d.glued ⟶ Z}
     (h : ∀ (V : Y.affineOpens) (U : X.affineOpens), V.val ≤ f ⁻¹ᵁ U.val →
       colimit.ι d.functor V ≫ a = colimit.ι d.functor V ≫ b) : a = b :=
-  d.hom_ext_of_isOpenCover
-    (.mk <| (iSup_range' (fun U ↦ U) _).symm.trans
-      f.isBasis_range_affineOpens_le_preimage.isOpenCover.iSup_eq_top)
-    fun p ↦ h _ _ p.property
+  d.hom_ext_of_isOpenCover f.isOpenCover_affinePair fun p ↦ h _ _ p.property
 
 end AlgebraicGeometry.Scheme.Cover.RelativeGluingData

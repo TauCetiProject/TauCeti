@@ -147,6 +147,8 @@ theorem gaussMap_line :
   rw [← gaussMap_grassmannianComap R _ 1 (AffineSpace.coord _) (oneTwo R).hom ?_, linePoint,
     ← gaussMap_toBase_assoc R (AffineSpace.coord _) 1, IsIso.hom_inv_id_assoc]
   rw [pullbackCoordinateDifferentials_def, pullbackCoordinateDifferentials_def, oneTwo]
+  -- Composites with Mathlib's `pullbackObjFreeIso` are not reducibly composites in `X.Modules`, so
+  -- `rw` does not see them and the pullback rule for matrices enters by `Eq.trans`.
   refine (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
     (FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom _ _)).trans <|
       (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
