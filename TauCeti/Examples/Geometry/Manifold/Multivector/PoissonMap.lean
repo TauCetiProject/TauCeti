@@ -51,10 +51,14 @@ example : IsPoissonMap ContMDiffMap.fst (planeBivector.prod planeBivector) plane
 example : ¬ IsPoissonMap ContMDiffMap.fst (planeBivector.prod planeBivector)
     ((2 : ℝ) • planeBivector) := by
   refine isRelated_fst_iff.not.2 fun h ↦ ?_
-  have h₁ : planeBivector 0 planeCovectors = 2 * planeBivector 0 planeCovectors :=
+  have h₁ : planeBivector 0 planeCovectors = ((2 : ℝ) • planeBivector) 0 planeCovectors :=
     congrArg (fun π : MultivectorField 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) 2 ↦ π 0 planeCovectors) h
-  rw [planeBivector_apply_planeCovectors] at h₁
-  norm_num at h₁
+  rw [ContMDiffSection.coe_smul, Pi.smul_apply] at h₁
+  -- `smul_apply` does not rewrite here: `planeCovectors` are covectors of `ℝ × ℝ`, which is the
+  -- tangent space at `0` only by definition.
+  have h₂ := h₁.trans (_root_.smul_apply ..)
+  rw [smul_eq_mul, planeBivector_apply_planeCovectors] at h₂
+  norm_num at h₂
 
 /-- The diagonal is not a Poisson map from `(ℝ², π)` to `(ℝ² × ℝ², π + (-π))`. -/
 example : ¬ IsPoissonMap (ContMDiffMap.id.prodMk ContMDiffMap.id) planeBivector
@@ -75,13 +79,16 @@ theorem isPoissonMap_planeSwap : IsPoissonMap planeSwap planeBivector (-planeBiv
 /-- The exchange of coordinates is not a Poisson map from `(ℝ², π)` to itself. -/
 example : ¬ IsPoissonMap planeSwap planeBivector planeBivector := by
   intro h
-  have h₁ : planeBivector 0 planeCovectors = -planeBivector 0 planeCovectors :=
+  have h₁ : planeBivector 0 planeCovectors = (-planeBivector) 0 planeCovectors :=
     congrArg (fun π : MultivectorField 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) 2 ↦ π 0 planeCovectors)
       (h.eq_of_surjective isPoissonMap_planeSwap (by
         rw [ContMDiffMap.coe_ofContDiff]
         exact (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ).surjective))
-  rw [planeBivector_apply_planeCovectors] at h₁
-  norm_num at h₁
+  rw [ContMDiffSection.coe_neg, Pi.neg_apply] at h₁
+  -- As above, `neg_apply` does not rewrite at `planeCovectors`.
+  have h₂ := h₁.trans (_root_.neg_apply ..)
+  rw [planeBivector_apply_planeCovectors] at h₂
+  norm_num at h₂
 
 /-- The identity is anti-Poisson from `(M, π)` to `(M, -π)`: it is a Poisson map to the opposite
 of `(M, -π)`. -/

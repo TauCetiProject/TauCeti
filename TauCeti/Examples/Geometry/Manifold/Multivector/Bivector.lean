@@ -59,8 +59,9 @@ theorem constWedge_apply (u v z : E) (α : Fin 2 → (E →L[ℝ] ℝ)) :
 /-- Exchanging `u` and `v` changes the sign of `∂_u ∧ ∂_v`. -/
 theorem constWedge_swap (u v : E) : constWedge v u = -constWedge u v := by
   ext z α
+  rw [ContMDiffSection.coe_neg, Pi.neg_apply, _root_.neg_apply]
   refine (constWedge_apply v u z α).trans
-    (Eq.trans ?_ (congrArg (fun r : ℝ ↦ -r) (constWedge_apply u v z α)).symm)
+    (Eq.trans ?_ (congrArg Neg.neg (constWedge_apply u v z α)).symm)
   ring
 
 /-- The sharp map of the constant bivector field `∂_u ∧ ∂_v` takes the differential of a linear
@@ -103,8 +104,10 @@ theorem planeBivector_apply_planeCovectors (z : ℝ × ℝ) : planeBivector z pl
 theorem planeBivector_ne_zero : planeBivector ≠ 0 := by
   intro h
   have h₁ := planeBivector_apply_planeCovectors 0
-  rw [h] at h₁
-  exact zero_ne_one h₁
+  rw [h, ContMDiffSection.coe_zero, Pi.zero_apply] at h₁
+  -- `zero_apply` does not rewrite here: `planeCovectors` are covectors of `ℝ × ℝ`, which is the
+  -- tangent space at `0` only by definition.
+  exact zero_ne_one ((_root_.zero_apply _).symm.trans h₁)
 
 /-- `{x, p} = 1` for the bivector field `∂_x ∧ ∂_p`. -/
 example : planeBivector.poissonBracket planeX planeP = 1 := by

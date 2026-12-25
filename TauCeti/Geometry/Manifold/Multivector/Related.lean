@@ -103,8 +103,8 @@ theorem isRelated_iff : IsRelated φ P Q ↔
   Iff.rfl
 
 /-- Relatedness by `φ`, stated for a function `f` equal to the coercion of `φ`. This is the form to
-use for bundled maps, such as projections, whose coercion is not definitionally the expected
-function. -/
+use for bundled maps, such as projections, when the derivative and the base point should be
+expressed with the underlying function `f` rather than the coercion of `φ`. -/
 theorem isRelated_iff_of_coe_eq {f : M → N} (hf : ⇑φ = f) : IsRelated φ P Q ↔
     ∀ (x : M) (α : Fin k → (TangentSpace J (f x) →L[ℝ] ℝ)),
       P x (fun i ↦ α i ∘L mfderiv I J f x) = Q (f x) α := by
