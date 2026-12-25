@@ -208,12 +208,12 @@ theorem exists_isRationalSubset_mem_nhds_notMem_of_isUnit (hu : IsUnit u) (hc : 
   obtain ⟨a, ha⟩ := not_forall.mp (mt ext hne)
   rcases lt_or_gt_of_ne ha with hlt | hlt
   · obtain ⟨b, v, hv, hxb, hyb⟩ :=
-      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hx hy hlt
+      TauCeti.exists_isUnit_apply_lt_apply_lt hu hc hx hy hlt
     refine ⟨rationalSubset {b} v, isRationalSubset_of_isUnit_mem (finite_singleton _)
       (mem_insert _ _) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
     exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 b rfl)
   · obtain ⟨b, v, hv, hyb, hxb⟩ :=
-      MulRingSeminorm.exists_isUnit_apply_lt_apply_lt hu hc hy hx hlt
+      TauCeti.exists_isUnit_apply_lt_apply_lt hu hc hy hx hlt
     refine ⟨rationalSubset {v} b, isRationalSubset_of_isUnit_mem (finite_singleton _)
       (by simp) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
     exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 v rfl)

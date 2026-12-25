@@ -70,7 +70,7 @@ theorem apply_eq_smoothingFun_of_mul_inv_le_one (x : Spectrum A) {u : Aˣ}
     x (u : A) = smoothingFun (normRingSeminorm A) (u : A) := by
   have hpos : 0 < smoothingFun (normRingSeminorm A) (u : A) :=
     ((apply_nonneg x _).lt_of_ne' (u.isUnit.map x).ne_zero).trans_le (x.apply_le_smoothingFun _)
-  exact MulRingSeminorm.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_smoothingFun _) <|
+  exact TauCeti.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_smoothingFun _) <|
     (x.apply_le_smoothingFun _).trans (((le_div_iff₀' hpos).mpr hu).trans_eq (one_div _))
 
 /-- If the ambient seminorm on a commutative ring is not identically zero, then for every `a : A`

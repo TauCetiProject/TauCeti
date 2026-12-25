@@ -34,9 +34,9 @@ Every multiplicative ring seminorm can be viewed as a `RingSeminorm`
 vanishes on nilpotent elements (`MulRingSeminorm.eq_zero_of_isNilpotent`).
 
 Upper bounds at a unit and at its inverse determine the value at the unit
-(`MulRingSeminorm.apply_eq_of_apply_le_of_apply_inv_le`). Two multiplicative seminorms that have the
+(`TauCeti.apply_eq_of_apply_le_of_apply_inv_le`). Two multiplicative seminorms that have the
 same value `c < 1` at a unit are separated by comparisons of an element with a unit
-(`MulRingSeminorm.exists_isUnit_apply_lt_apply_lt`).
+(`TauCeti.exists_isUnit_apply_lt_apply_lt`).
 -/
 
 public section
@@ -174,7 +174,13 @@ theorem isPowMul (α : MulRingSeminorm R) : IsPowMul α :=
 theorem eq_zero_of_isNilpotent (α : MulRingSeminorm R) {x : R} (hx : IsNilpotent x) : α x = 0 :=
   α.isPowMul.eq_zero_of_isNilpotent (map_zero α) hx
 
-variable {F : Type*} [FunLike F R ℝ] [MulRingSeminormClass F R ℝ]
+end Ring
+
+end MulRingSeminorm
+
+namespace TauCeti
+
+variable {R F : Type*} [Ring R] [FunLike F R ℝ] [MulRingSeminormClass F R ℝ]
 
 /-- A multiplicative seminorm that is at most `c` at a unit and at most `c⁻¹` at its inverse has the
 value `c` at the unit. -/
@@ -197,6 +203,4 @@ theorem exists_isUnit_apply_lt_apply_lt {x y : F} {u a : R} {c : ℝ} (hu : IsUn
   exact ⟨a ^ n, (u ^ m : Rˣ), (u ^ m).isUnit, by rwa [map_pow, hpow x hx],
     by rwa [map_pow, hpow y hy]⟩
 
-end Ring
-
-end MulRingSeminorm
+end TauCeti

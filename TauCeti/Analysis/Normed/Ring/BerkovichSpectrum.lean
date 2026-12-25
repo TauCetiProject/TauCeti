@@ -165,7 +165,7 @@ like `c⁻ⁿ`, the unit has the value `c` at every point. -/
 theorem apply_eq_of_forall_norm_pow_le (x : Spectrum A) {u : Aˣ} {c C D : ℝ}
     (h : ∀ n : ℕ, ‖(u : A) ^ n‖ ≤ C * c ^ n)
     (h' : ∀ n : ℕ, ‖((u⁻¹ : Aˣ) : A) ^ n‖ ≤ D * c⁻¹ ^ n) : x (u : A) = c :=
-  MulRingSeminorm.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_of_forall_norm_pow_le h)
+  TauCeti.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_of_forall_norm_pow_le h)
     (x.apply_le_of_forall_norm_pow_le h')
 
 /-- A ring with a point in its Berkovich spectrum has `1 ≤ ‖1‖`. -/

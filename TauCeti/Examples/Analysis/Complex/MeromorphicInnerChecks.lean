@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.HermiteBiehler
+import TauCeti.Examples.Analysis.Complex.BoundaryFunctionChecks
+
+/-!
+# Checks for inner functions of the upper half-plane
+
+* The Hermite–Biehler function `e^{-itz}`, `t > 0`, gives the meromorphic inner function
+  `e^{2itz}`.
+* The Hermite–Biehler function `z + i` gives the Blaschke factor `(z - i) / (z + i)`.
+* `e^{-iz}` is not inner, since it is unbounded on the upper half-plane.
+* `e^{-i/z}` is inner but not meromorphic inner: its meromorphic extension in normal form would be
+  continuous at `0`, while `e^{-i/z}` has no limit at `0` within the upper half-plane.
+-/
+
+public section
+
+open Complex Filter Set Topology
+open scoped ComplexConjugate
+open UpperHalfPlane (upperHalfPlaneSet)
+
+namespace TauCeti.Examples.MeromorphicInner
+
+/-- For `H = e^{-itz}` the quotient `H# / H` is `e^{2itz}`. -/
+theorem conj_cexp_div_cexp (t : ℝ) (z : ℂ) :
+    conj (cexp (-I * t * conj z)) / cexp (-I * t * z) = cexp (I * (2 * t : ℝ) * z) := by
+  rw [← exp_conj, ← exp_sub]
+  congr 1
+  simp
+  ring
+
+/-- For `H = z + i` the quotient `H# / H` is `(z - i) / (z + i)`, a meromorphic inner function. -/
+theorem isMeromorphicInner_sub_I_div_add_I : IsMeromorphicInner fun z ↦ (z - I) / (z + I) := by
+  simpa using isMeromorphicInner_sub_div_sub_conj (l := I) (by simp)
+
+/-- The function `e^{-iz}` is not inner, since `|e^{-iz}| = e^{Im z}`. -/
+theorem not_isUpperHalfPlaneInner_cexp_neg_I_mul :
+    ¬ IsUpperHalfPlaneInner fun z ↦ cexp (-I * z) := by
+  have h := isUpperHalfPlaneInner_cexp_iff (c := -1)
+  simp only [ofReal_neg, ofReal_one, mul_neg, mul_one] at h
+  rw [h]
+  norm_num
+
+/-- The function `e^{-i/z}` is inner. -/
+theorem isUpperHalfPlaneInner_cexp_neg_I_div : IsUpperHalfPlaneInner fun z ↦ cexp (-I / z) := by
+  refine BoundaryFunction.differentiableOn_exp_neg_I_div
+    |>.isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1)
+      (fun _ hz ↦ BoundaryFunction.norm_exp_neg_I_div_le_one hz) ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ)] with x hx
+  exact ⟨by fun_prop (disch := exact_mod_cast hx), by simp [BoundaryFunction.norm_exp_neg_I_div]⟩
+
+/-- The function `e^{-i/z}` is not meromorphic inner: it has an essential singularity at `0`. -/
+theorem not_isMeromorphicInner_cexp_neg_I_div :
+    ¬ IsMeromorphicInner fun z ↦ cexp (-I / z) := by
+  intro h
+  obtain ⟨Θ, ⟨hΘ, hθΘ⟩, -⟩ := h.existsUnique_meromorphicNFOn
+  have hi := hθΘ.isUpperHalfPlaneInner_iff.1 h.isUpperHalfPlaneInner
+  have h0 := (hi.analyticAt_of_meromorphicNFOn hΘ (z := 0) (by simp)).continuousAt
+  exact BoundaryFunction.not_tendsto_exp_neg_I_div_zero (Θ 0)
+    ((h0.tendsto.mono_left nhdsWithin_le_nhds).congr' hθΘ.symm.eventuallyEq_nhdsWithin)
+
+end TauCeti.Examples.MeromorphicInner
