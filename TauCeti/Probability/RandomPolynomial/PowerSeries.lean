@@ -9,9 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Probability.Distributions.Gaussian.Series
 
 /-!
@@ -21,22 +22,23 @@ Let `F(t) = ∑ k, a k t ^ k` with independent centred Gaussian coefficients `a 
 `F(t)` and the derivative `F'(t)` are jointly Gaussian
 (`TauCeti.Probability.isGaussianProcess_iteratedDeriv_randomPowerSeries`), and the
 Edelman–Kostlan density of the real zeros of `F` at `t` is computed from their covariance matrix:
-it is `π⁻¹ (q(t) q''(t) − q'(t) ²) ^ (1/2) / q(t)`, where `q(t) = Var F(t)`,
-`q'(t) = cov(F(t), F'(t))` and `q''(t) = Var F'(t)`. This file computes the three entries of that
-matrix, and the Gram expression `q q'' − q' ²`, for the two classical series:
+it is `π⁻¹ (A(t) C(t) − B(t) ²) ^ (1/2) / A(t)`, where `A(t) = Var F(t)`,
+`B(t) = cov(F(t), F'(t))` and `C(t) = Var F'(t)`. This file computes the covariances
+`cov(F(s), F(t))`, `cov(F(s), F'(t))` and `cov(F'(s), F'(t))` at two points, that is the
+covariance kernel and its derivatives, and on the diagonal the Gram expression `A C − B ²`, for the
+two classical series (all four theorems are in the namespace `TauCeti.Probability`):
 
-* unit variances: for `|t| < 1` the entries are `1 / (1 - t ^ 2)`, `t / (1 - t ^ 2) ^ 2` and
-  `(1 + t ^ 2) / (1 - t ^ 2) ^ 3`, the derivatives of the covariance kernel `1 / (1 - s t)` on the
-  diagonal, and the Gram expression is `1 / (1 - t ^ 2) ^ 4`
-  (`TauCeti.Probability.covariance_randomPowerSeries_one` and
-  `TauCeti.Probability.covariance_mul_covariance_sub_sq_randomPowerSeries_one`);
-* variances `1 / k!`: for every `t` the entries are `exp (t ^ 2)`, `t exp (t ^ 2)` and
-  `(1 + t ^ 2) exp (t ^ 2)`, from the kernel `exp (s t)`, and the Gram expression is
-  `exp (t ^ 2) ^ 2` (`TauCeti.Probability.covariance_randomPowerSeries_inv_factorial` and
-  `TauCeti.Probability.covariance_mul_covariance_sub_sq_randomPowerSeries_inv_factorial`).
+* unit variances: for `|s|, |t| < 1` the covariances are `1 / (1 - s t)`, `s / (1 - s t) ^ 2`
+  and `(1 + s t) / (1 - s t) ^ 3`, and the Gram expression is `1 / (1 - t ^ 2) ^ 4`
+  (`covariance_valueDeriv_randomPowerSeries_of_variance_one` and
+  `covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_one`);
+* variances `1 / k!`: for all `s, t` the covariances are `exp (s t)`, `s exp (s t)` and
+  `(1 + s t) exp (s t)`, and the Gram expression is `exp (t ^ 2) ^ 2`
+  (`covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial` and
+  `covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_inv_factorial`).
 
 In both cases the Gram expression is positive, so the covariance matrix of `(F(t), F'(t))` is
-positive definite, and the Edelman–Kostlan expression `π⁻¹ (q q'' − q' ²) ^ (1/2) / q` evaluates to
+positive definite, and the Edelman–Kostlan expression `π⁻¹ (A C − B ²) ^ (1/2) / A` evaluates to
 `1 / (π (1 - t ^ 2))` and to `1 / π` respectively.
 
 ## References
@@ -56,51 +58,37 @@ namespace TauCeti.Probability
 
 section Series
 
-variable {t : ℝ}
+variable {s t : ℝ}
 
-private theorem norm_sq_lt_one (ht : |t| < 1) : ‖t ^ 2‖ < 1 := by
-  rw [norm_pow, Real.norm_eq_abs]
-  exact pow_lt_one₀ (abs_nonneg t) ht two_ne_zero
-
-/-- `∑ k, t ^ k (k t ^ (k - 1)) = t / (1 - t²)²` for `|t| < 1`. -/
-private theorem hasSum_pow_mul_natCast_mul_pow_pred (ht : |t| < 1) :
-    HasSum (fun k : ℕ ↦ t ^ k * (k * t ^ (k - 1))) (t / (1 - t ^ 2) ^ 2) := by
+/-- `∑ k, s ^ k (k t ^ (k - 1)) = s / (1 - s t)²` for `‖s t‖ < 1`. -/
+private theorem hasSum_pow_mul_natCast_mul_pow_pred (h : ‖s * t‖ < 1) :
+    HasSum (fun k : ℕ ↦ s ^ k * (k * t ^ (k - 1))) (s / (1 - s * t) ^ 2) := by
   rw [← hasSum_nat_add_iff' 1]
-  convert (hasSum_choose_mul_geometric_of_norm_lt_one 1 (norm_sq_lt_one ht)).mul_left t using 1
+  convert (hasSum_choose_mul_geometric_of_norm_lt_one 1 h).mul_left s using 1
   · funext m
     simp only [Nat.choose_one_right, add_tsub_cancel_right]
     push_cast
     ring
   · simp [div_eq_mul_inv]
 
-/-- `∑ k, (k t ^ (k - 1)) ² = (1 + t²) / (1 - t²)³` for `|t| < 1`. -/
-private theorem hasSum_natCast_mul_pow_pred_sq (ht : |t| < 1) :
-    HasSum (fun k : ℕ ↦ k * t ^ (k - 1) * (k * t ^ (k - 1))) ((1 + t ^ 2) / (1 - t ^ 2) ^ 3) := by
-  have hr := norm_sq_lt_one ht
-  have h1 : 1 - t ^ 2 ≠ 0 := by
-    have : t ^ 2 < 1 := by simpa [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] using hr
-    linarith
+/-- `∑ k, (k s ^ (k - 1)) (k t ^ (k - 1)) = (1 + s t) / (1 - s t)³` for `‖s t‖ < 1`. -/
+private theorem hasSum_natCast_mul_pow_pred_mul (h : ‖s * t‖ < 1) :
+    HasSum (fun k : ℕ ↦ k * s ^ (k - 1) * (k * t ^ (k - 1)))
+      ((1 + s * t) / (1 - s * t) ^ 3) := by
   rw [← hasSum_nat_add_iff' 1]
-  -- `(m + 1)² = 2 C(m + 2, 2) - C(m + 1, 1)`
-  convert ((hasSum_choose_mul_geometric_of_norm_lt_one 2 hr).mul_left 2).sub
-    (hasSum_choose_mul_geometric_of_norm_lt_one 1 hr) using 1
+  convert TauCeti.hasSum_succ_sq_mul_geometric_of_norm_lt_one h using 1
   · funext m
-    simp only [Nat.choose_one_right, add_tsub_cancel_right, Nat.cast_choose_two]
+    simp only [add_tsub_cancel_right]
     push_cast
     ring
-  · simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-    field_simp
-    ring
+  · simp
 
-private theorem hasSum_pow_div_factorial (x : ℝ) :
-    HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) := by
-  simpa [← exp_eq_exp_ℝ] using NormedSpace.expSeries_div_hasSum_exp x
-
-/-- `∑ k, (k!)⁻¹ t ^ k (k t ^ (k - 1)) = t exp (t²)`. -/
-private theorem hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred (t : ℝ) :
-    HasSum (fun k : ℕ ↦ ((k ! : ℝ))⁻¹ * (t ^ k * (k * t ^ (k - 1)))) (t * exp (t ^ 2)) := by
+/-- `∑ k, (k!)⁻¹ s ^ k (k t ^ (k - 1)) = s exp (s t)`. -/
+private theorem hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred (s t : ℝ) :
+    HasSum (fun k : ℕ ↦ ((k ! : ℝ))⁻¹ * (s ^ k * (k * t ^ (k - 1)))) (s * exp (s * t)) := by
   rw [← hasSum_nat_add_iff' 1]
-  convert (hasSum_pow_div_factorial (t ^ 2)).mul_left t using 1
+  convert (by simpa using Real.hasSum_descFactorial_mul_pow_div_factorial (s * t) 0 :
+    HasSum (fun m : ℕ ↦ (s * t) ^ m / m !) (exp (s * t))).mul_left s using 1
   · funext m
     simp only [Nat.factorial_succ, add_tsub_cancel_right]
     push_cast
@@ -108,23 +96,17 @@ private theorem hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred (t : ℝ) 
     ring
   · simp
 
-/-- `∑ k, (k!)⁻¹ (k t ^ (k - 1)) ² = (1 + t²) exp (t²)`. -/
-private theorem hasSum_inv_factorial_mul_natCast_mul_pow_pred_sq (t : ℝ) :
-    HasSum (fun k : ℕ ↦ ((k ! : ℝ))⁻¹ * (k * t ^ (k - 1) * (k * t ^ (k - 1))))
-      ((1 + t ^ 2) * exp (t ^ 2)) := by
-  -- `∑ m, m x ^ m / m! = x exp x`, by the same shift of the index
-  have hm (x : ℝ) : HasSum (fun m : ℕ ↦ m * x ^ m / m !) (x * exp x) := by
-    rw [← hasSum_nat_add_iff' 1]
-    convert (hasSum_pow_div_factorial x).mul_left x using 1
-    · funext m
-      simp only [Nat.factorial_succ]
-      push_cast
-      field_simp
-      ring
-    · simp
+/-- `∑ k, (k!)⁻¹ (k s ^ (k - 1)) (k t ^ (k - 1)) = (1 + s t) exp (s t)`. -/
+private theorem hasSum_inv_factorial_mul_natCast_mul_pow_pred_mul (s t : ℝ) :
+    HasSum (fun k : ℕ ↦ ((k ! : ℝ))⁻¹ * (k * s ^ (k - 1) * (k * t ^ (k - 1))))
+      ((1 + s * t) * exp (s * t)) := by
+  have h0 : HasSum (fun m : ℕ ↦ (s * t) ^ m / m !) (exp (s * t)) := by
+    simpa using Real.hasSum_descFactorial_mul_pow_div_factorial (s * t) 0
+  have h1 : HasSum (fun m : ℕ ↦ m * (s * t) ^ m / m !) (s * t * exp (s * t)) := by
+    simpa using Real.hasSum_descFactorial_mul_pow_div_factorial (s * t) 1
   rw [← hasSum_nat_add_iff' 1]
-  -- the `(m + 1)`-st term is `(m + 1) x ^ m / m!` with `x = t²`
-  convert (hm (t ^ 2)).add (hasSum_pow_div_factorial (t ^ 2)) using 1
+  -- the `(m + 1)`-st term is `(m + 1) x ^ m / m!` with `x = s t`
+  convert h1.add h0 using 1
   · funext m
     simp only [Nat.factorial_succ, add_tsub_cancel_right]
     push_cast
@@ -140,47 +122,50 @@ end Series
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {a : ℕ → Ω → ℝ}
 
-/-- The covariance of the `i`-th and `j`-th derivatives of a Gaussian random power series at the
-same point `t`, for `i, j ≤ 1`, as the sum of its series. -/
+/-- The covariances of the values and first derivatives of a Gaussian random power series at two
+points `s` and `t`, as the sums of their series. -/
 private theorem hasSum_covariance_iteratedDeriv_zero_one {c : ℕ → ℝ≥0}
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P) {R : ℝ≥0∞}
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
-    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
-    HasSum (fun k ↦ (c k : ℝ) * (t ^ k * t ^ k))
-      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] ∧
-    HasSum (fun k ↦ (c k : ℝ) * (t ^ k * (k * t ^ (k - 1))))
-      cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ∧
-    HasSum (fun k ↦ (c k : ℝ) * (k * t ^ (k - 1) * (k * t ^ (k - 1))))
-      cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
+    {s t : ℝ} (hs : ENNReal.ofReal |s| < R) (ht : ENNReal.ofReal |t| < R) :
+    HasSum (fun k ↦ (c k : ℝ) * (s ^ k * t ^ k))
+      cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] ∧
+    HasSum (fun k ↦ (c k : ℝ) * (s ^ k * (k * t ^ (k - 1))))
+      cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ∧
+    HasSum (fun k ↦ (c k : ℝ) * (k * s ^ (k - 1) * (k * t ^ (k - 1))))
+      cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) s,
         fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] := by
-  have h00 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 0 ht ht
-  have h01 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 1 ht ht
-  have h11 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 1 1 ht ht
+  have h00 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 0 hs ht
+  have h01 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 1 hs ht
+  have h11 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 1 1 hs ht
   simp only [iteratedDeriv_zero, iteratedDeriv_one, Nat.descFactorial_zero, Nat.descFactorial_one,
     Nat.cast_one, one_mul, Nat.sub_zero] at h00 h01 h11
   exact ⟨h00, h01, h11⟩
 
 /-- **The value–derivative covariances of the power series with standard normal coefficients.**
-Let `a k` be independent standard normal variables and `F(x) = ∑' k, a k x ^ k`. For `|t| < 1`,
-`Var F(t) = 1 / (1 - t²)`, `cov(F(t), F'(t)) = t / (1 - t²)²` and
-`Var F'(t) = (1 + t²) / (1 - t²)³`. -/
-theorem covariance_randomPowerSeries_one (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P)
-    (hind : iIndepFun a P) {t : ℝ} (ht : |t| < 1) :
-    cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] = 1 / (1 - t ^ 2) ∧
-    cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] =
-      t / (1 - t ^ 2) ^ 2 ∧
-    cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
-      fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] = (1 + t ^ 2) / (1 - t ^ 2) ^ 3 := by
+Let `a k` be independent standard normal variables and `F(x) = ∑' k, a k x ^ k`. For `|s| < 1` and
+`|t| < 1`, `cov(F(s), F(t)) = 1 / (1 - s t)`, `cov(F(s), F'(t)) = s / (1 - s t)²` and
+`cov(F'(s), F'(t)) = (1 + s t) / (1 - s t)³`. -/
+theorem covariance_valueDeriv_randomPowerSeries_of_variance_one
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P) {s t : ℝ}
+    (hs : |s| < 1) (ht : |t| < 1) :
+    cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] = 1 / (1 - s * t) ∧
+    cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] =
+      s / (1 - s * t) ^ 2 ∧
+    cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) s,
+      fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] = (1 + s * t) / (1 - s * t) ^ 3 := by
   have hc (r : ℝ≥0) (hr : (r : ℝ≥0∞) < 1) :
       Summable fun k ↦ ((1 : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
     have hr' : (r : ℝ) ^ 2 < 1 := pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero
     simpa [pow_mul] using summable_geometric_of_lt_one (sq_nonneg (r : ℝ)) hr'
   obtain ⟨h00, h01, h11⟩ := hasSum_covariance_iteratedDeriv_zero_one ha hind hc
-    (by rwa [ENNReal.ofReal_lt_one])
+    (ENNReal.ofReal_lt_one.mpr hs) (ENNReal.ofReal_lt_one.mpr ht)
+  have hst : ‖s * t‖ < 1 := TauCeti.norm_mul_lt_one s t (by rwa [Real.norm_eq_abs])
+    (by rw [Real.norm_eq_abs]; exact ht.le)
   simp only [NNReal.coe_one, one_mul] at h00 h01 h11
-  refine ⟨h00.unique ?_, h01.unique (hasSum_pow_mul_natCast_mul_pow_pred ht),
-    h11.unique (hasSum_natCast_mul_pow_pred_sq ht)⟩
-  convert hasSum_geometric_of_abs_lt_one (r := t ^ 2) (by simpa using norm_sq_lt_one ht) using 1
+  refine ⟨h00.unique ?_, h01.unique (hasSum_pow_mul_natCast_mul_pow_pred hst),
+    h11.unique (hasSum_natCast_mul_pow_pred_mul hst)⟩
+  convert hasSum_geometric_of_norm_lt_one hst using 1
   · funext k
     ring
   · rw [one_div]
@@ -188,56 +173,56 @@ theorem covariance_randomPowerSeries_one (ha : ∀ k, HasLaw (a k) (gaussianReal
 /-- **The Gram expression of the power series with standard normal coefficients.** Let `a k` be
 independent standard normal variables and `F(x) = ∑' k, a k x ^ k`. For `|t| < 1`,
 `Var F(t) Var F'(t) - cov(F(t), F'(t))² = 1 / (1 - t²)⁴`, which is positive. -/
-theorem covariance_mul_covariance_sub_sq_randomPowerSeries_one
+theorem covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_one
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P) {t : ℝ} (ht : |t| < 1) :
     cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
         cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
           fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] -
       cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2 =
       1 / (1 - t ^ 2) ^ 4 := by
-  obtain ⟨h00, h01, h11⟩ := covariance_randomPowerSeries_one ha hind ht
-  have h1 : 1 - t ^ 2 ≠ 0 := by
-    have : t ^ 2 < 1 := by simpa using (norm_sq_lt_one ht).trans_le' (le_abs_self _)
-    linarith
-  rw [h00, h01, h11]
+  obtain ⟨h00, h01, h11⟩ := covariance_valueDeriv_randomPowerSeries_of_variance_one ha hind ht ht
+  have h1 : 1 - t ^ 2 ≠ 0 := (sub_pos.mpr ((sq_lt_one_iff_abs_lt_one t).mpr ht)).ne'
+  rw [h00, h01, h11, ← sq]
   field_simp
   ring
 
 /-- **The value–derivative covariances of the power series with variances `1 / k!`.** Let `a k`
 be independent centred normal variables of variances `1 / k!` and `F(x) = ∑' k, a k x ^ k`. For
-every `t`, `Var F(t) = exp (t²)`, `cov(F(t), F'(t)) = t exp (t²)` and
-`Var F'(t) = (1 + t²) exp (t²)`. -/
-theorem covariance_randomPowerSeries_inv_factorial
-    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (k ! : ℝ≥0)⁻¹) P) (hind : iIndepFun a P) (t : ℝ) :
-    cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] = exp (t ^ 2) ∧
-    cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] =
-      t * exp (t ^ 2) ∧
-    cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
-      fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] = (1 + t ^ 2) * exp (t ^ 2) := by
+all `s` and `t`, `cov(F(s), F(t)) = exp (s t)`, `cov(F(s), F'(t)) = s exp (s t)` and
+`cov(F'(s), F'(t)) = (1 + s t) exp (s t)`. -/
+theorem covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (k ! : ℝ≥0)⁻¹) P) (hind : iIndepFun a P) (s t : ℝ) :
+    cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] = exp (s * t) ∧
+    cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] =
+      s * exp (s * t) ∧
+    cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) s,
+      fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] = (1 + s * t) * exp (s * t) := by
   have hc (r : ℝ≥0) (_ : (r : ℝ≥0∞) < ⊤) :
       Summable fun k ↦ (((k ! : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
     simpa [pow_mul, div_eq_inv_mul] using Real.summable_pow_div_factorial ((r : ℝ) ^ 2)
   obtain ⟨h00, h01, h11⟩ := hasSum_covariance_iteratedDeriv_zero_one ha hind hc
-    ENNReal.ofReal_lt_top
+    ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
   simp only [NNReal.coe_inv, NNReal.coe_natCast] at h00 h01 h11
-  refine ⟨h00.unique ?_, h01.unique (hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred t),
-    h11.unique (hasSum_inv_factorial_mul_natCast_mul_pow_pred_sq t)⟩
-  convert hasSum_pow_div_factorial (t ^ 2) using 1
+  refine ⟨h00.unique ?_, h01.unique (hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred s t),
+    h11.unique (hasSum_inv_factorial_mul_natCast_mul_pow_pred_mul s t)⟩
+  convert (by simpa using Real.hasSum_descFactorial_mul_pow_div_factorial (s * t) 0 :
+    HasSum (fun k : ℕ ↦ (s * t) ^ k / k !) (exp (s * t))) using 1
   funext k
   ring
 
 /-- **The Gram expression of the power series with variances `1 / k!`.** Let `a k` be
 independent centred normal variables of variances `1 / k!` and `F(x) = ∑' k, a k x ^ k`. For
 every `t`, `Var F(t) Var F'(t) - cov(F(t), F'(t))² = exp (t²) ²`, which is positive. -/
-theorem covariance_mul_covariance_sub_sq_randomPowerSeries_inv_factorial
+theorem covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_inv_factorial
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (k ! : ℝ≥0)⁻¹) P) (hind : iIndepFun a P) (t : ℝ) :
     cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
         cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
           fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] -
       cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2 =
       exp (t ^ 2) ^ 2 := by
-  obtain ⟨h00, h01, h11⟩ := covariance_randomPowerSeries_inv_factorial ha hind t
-  rw [h00, h01, h11]
+  obtain ⟨h00, h01, h11⟩ :=
+    covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial ha hind t t
+  rw [h00, h01, h11, ← sq]
   ring
 
 end TauCeti.Probability
