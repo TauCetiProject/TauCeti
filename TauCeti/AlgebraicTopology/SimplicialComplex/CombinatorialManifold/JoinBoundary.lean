@@ -43,6 +43,8 @@ and that of a boundary vertex is its link together with the cone over the bounda
   and
   `PreAbstractSimplicialComplex.manifoldBoundary_map_closedStar_of_mem`: the boundary of the closed
   star of an interior, respectively boundary, face.
+* `PreAbstractSimplicialComplex.IsCombinatorialManifold.manifoldBoundary_map_closedStar`: the
+  uniform relative closed-star boundary formula for every face of a combinatorial manifold.
 
 ## References
 
@@ -251,5 +253,25 @@ theorem manifoldBoundary_map_closedStar_of_mem {ι : Type*} [DecidableEq ι]
   have hS : IsCombinatorialBall (simplex σ) (σ.card - 1) :=
     isCombinatorialBall_simplex (by have := Finset.card_pos.mpr hσne; omega)
   rw [map_closedStar_eq_join hσ, hS.manifoldBoundary_join hd, manifoldBoundary_simplex]
+
+/-- **The relative closed-star boundary formula.** In a combinatorial manifold, the intrinsic
+boundary of the tagged closed star of any face is the union of its exit part and the tagged closed
+star in the ambient manifold boundary. -/
+theorem IsCombinatorialManifold.manifoldBoundary_map_closedStar {ι : Type*} [DecidableEq ι]
+    {P : PreAbstractSimplicialComplex ι} {σ : Finset ι} (hP : IsCombinatorialManifold P n)
+    (hσ : σ ∈ P) :
+    manifoldBoundary ((closedStar P σ).map (partitionEmbedding (· ∈ σ))) =
+      PreAbstractSimplicialComplex.join (simplexBoundary σ) (link P σ) ⊔
+        (closedStar (manifoldBoundary P) σ).map (partitionEmbedding (· ∈ σ)) := by
+  by_cases hb : σ ∈ manifoldBoundary P
+  · rw [manifoldBoundary_map_closedStar_of_mem hb, map_closedStar_eq_join hb,
+      hP.link_manifoldBoundary]
+  · have hB : closedStar (manifoldBoundary P) σ = ⊥ := by
+      refine eq_bot_iff.mpr fun τ hτ => ?_
+      have hUnion := (mem_closedStar_nonempty.mp hτ).2
+      exact (hb (((manifoldBoundary P).isRelLowerSet_faces hUnion).2
+        Finset.subset_union_right (P.isRelLowerSet_faces hσ).1)).elim
+    rw [hP.manifoldBoundary_map_closedStar_of_notMem hσ hb, hB,
+      PreAbstractSimplicialComplex.map_bot, sup_bot_eq]
 
 end PreAbstractSimplicialComplex

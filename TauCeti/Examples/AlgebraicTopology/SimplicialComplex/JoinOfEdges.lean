@@ -66,21 +66,12 @@ theorem univ_notMem_manifoldBoundary :
 
 /-- The intrinsic boundary of a face's closed star is the union of its exit part and the
 closed star in the ambient boundary, with vertices tagged by membership in the face. -/
-example {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ joinEdges) :
+theorem manifoldBoundary_map_closedStar {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ joinEdges) :
     manifoldBoundary ((closedStar joinEdges σ).map (TauCeti.partitionEmbedding (· ∈ σ))) =
       join (simplexBoundary σ) (link joinEdges σ) ⊔
         (closedStar (manifoldBoundary joinEdges) σ).map
-          (TauCeti.partitionEmbedding (· ∈ σ)) := by
-  have hJ := (isCombinatorialBall_edge.join isCombinatorialBall_edge).isCombinatorialManifold
-  by_cases hb : σ ∈ manifoldBoundary joinEdges
-  · rw [manifoldBoundary_map_closedStar_of_mem hb, map_closedStar_eq_join hb,
-      hJ.link_manifoldBoundary]
-  · have hB : closedStar (manifoldBoundary joinEdges) σ = ⊥ := by
-      refine eq_bot_iff.mpr fun τ hτ => ?_
-      have hUnion := (mem_closedStar_nonempty.mp hτ).2
-      exact (hb (((manifoldBoundary joinEdges).isRelLowerSet_faces hUnion).2
-        Finset.subset_union_right (joinEdges.isRelLowerSet_faces hσ).1)).elim
-    rw [hJ.manifoldBoundary_map_closedStar_of_notMem hσ hb, hB,
-      PreAbstractSimplicialComplex.map_bot, sup_bot_eq]
+          (TauCeti.partitionEmbedding (· ∈ σ)) :=
+  (isCombinatorialBall_edge.join isCombinatorialBall_edge).isCombinatorialManifold
+    |>.manifoldBoundary_map_closedStar hσ
 
 end TauCeti.JoinOfEdges
