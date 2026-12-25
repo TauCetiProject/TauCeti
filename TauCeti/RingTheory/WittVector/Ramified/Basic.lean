@@ -386,6 +386,11 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
   ext x n
   simp
 
+/-- A surjective coefficient map induces a surjective map of ramified Witt vectors. -/
+theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
+    Function.Surjective (map (π := π) f) := fun y ↦
+  ⟨mk fun n ↦ (hf (y.coeff n)).choose, by ext n; simp [(hf (y.coeff n)).choose_spec]⟩
+
 /-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
 theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}
     {f' : B' →ₐ[O] D} {g' : A →ₐ[O] B'} (h : ∀ a, f (g a) = f' (g' a)) (x : W A) :
