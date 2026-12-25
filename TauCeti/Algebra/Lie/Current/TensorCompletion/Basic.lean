@@ -229,6 +229,28 @@ theorem orderCompletionEquivHahnModule_toLimQuotients (u : currentAlgebra R V) :
   apply (orderCompletionEquivHahnModule R V).symm.injective
   simp
 
+/-- The canonical map to the order completion induces the tensor-current topology. -/
+theorem isInducing_toLimQuotients :
+    IsInducing (ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R V)) := by
+  rw [← funext (hahnModuleToOrderCompletion_tensor R V)]
+  exact (isInducing_hahnModuleToOrderCompletion R V).comp
+    (isInducing_tensorProductToHahnModule R V)
+
+/-- For free coefficients the canonical map to the order completion is a uniform embedding. -/
+theorem isUniformEmbedding_toLimQuotients [Module.Free R V] :
+    IsUniformEmbedding (ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R V)) := by
+  rw [← funext (hahnModuleToOrderCompletion_tensor R V)]
+  exact (isUniformEmbedding_hahnModuleToOrderCompletion R V).comp
+    (isUniformEmbedding_tensorProductToHahnModule R V)
+
+/-- For free coefficients tensor currents fill the order completion exactly in finite rank. -/
+theorem toLimQuotients_surjective_iff [Module.Free R V] :
+    Function.Surjective (ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R V)) ↔
+      Module.Finite R V := by
+  rw [← EquivLike.comp_surjective _ (orderCompletionEquivHahnModule R V)]
+  simpa only [Function.comp_def, orderCompletionEquivHahnModule_toLimQuotients]
+    using (_root_.HahnModule.tensorProductToHahnModule_int_surjective_iff (R := R) (V := V))
+
 /-- The order-`n` filtration on the inverse limit is exactly the Laurent lattice filtration. -/
 @[simp]
 theorem orderCompletionEquivHahnModule_mem_lattice_iff (n : ℕ)
