@@ -68,12 +68,6 @@ open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
 
 /-! ### Bounded agreement against partial joins and avoidance subtrees -/
 
-private theorem agreesAt_bitAnswers_mono {σ τ : List Bool} {L₁ L₂ k : ℕ} {e : Code} {g : ℕ → ℕ}
-    (hστ : σ <+: τ) (hL : L₁ ≤ L₂) (h : Code.AgreesAt (Code.bitAnswers σ) L₁ e g k) :
-    Code.AgreesAt (Code.bitAnswers τ) L₂ e g k := by
-  obtain ⟨d, hd, hout⟩ := Code.agreesAt_iff.1 h
-  exact Code.agreesAt_iff.2 ⟨d, Code.evaln_mono hL (Code.evaln_bitAnswers_of_prefix hστ hd), hout⟩
-
 private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
     IsSigma X 0 (fun p : List Bool × ℕ × ℕ × ℕ =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits p.1)) p.2.1 e (fun _ => p.2.2.2) p.2.2.1) := by
@@ -100,7 +94,8 @@ private noncomputable def avoidTree (X : Set ℕ) (T : Descriptive.tree Bool)
     have hpre : w <+: w ++ [a] := List.prefix_append w [a]
     exact ⟨Descriptive.Tree.mem_of_prefix hpre hwT,
       fun hev => hnot
-        (agreesAt_bitAnswers_mono (Set.joinBits_prefix_joinBits hpre) (by simp) hev)⟩⟩
+        (Code.agreesAt_bitAnswers_of_prefix_of_le
+          (Set.joinBits_prefix_joinBits hpre) (by simp) hev)⟩⟩
 
 private theorem mem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool} {e : Code} {k v : ℕ}
     {w : List Bool} :
@@ -128,8 +123,8 @@ private theorem not_mem_eval_of_branch_avoidTree {X : Set ℕ} {T : Descriptive.
   have hpre : δ <+: X.joinBits w :=
     hδ.prefix_of_length_le hw.join_joinBits (by simp [w, m]; omega)
   have hagree : Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
-    Code.agreesAt_iff.2 ⟨d, Code.evaln_mono (by simp [w, m])
-      (Code.evaln_bitAnswers_of_prefix hpre hd), hout⟩
+    Code.agreesAt_bitAnswers_of_prefix_of_le hpre (by simp [w, m])
+      ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
   exact (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2 hagree
 
 private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
@@ -178,11 +173,11 @@ private theorem eq_of_levelForces {X : Set ℕ} {T : Descriptive.tree Bool}
   have hev₁ := h1 (w.take L₁) (List.length_take_of_le ((le_max_right L₀ L₁).trans hL))
     (Descriptive.Tree.mem_of_prefix (w.take_prefix L₁) hwT)
   obtain ⟨d₀, hd₀, hout₀⟩ := Code.agreesAt_iff.1
-    (agreesAt_bitAnswers_mono
+    (Code.agreesAt_bitAnswers_of_prefix_of_le
       (Set.joinBits_prefix_joinBits (List.take_prefix_take_left (le_max_left L₀ L₁)))
       (le_max_left L₀ L₁) hev₀)
   obtain ⟨d₁, hd₁, hout₁⟩ := Code.agreesAt_iff.1
-    (agreesAt_bitAnswers_mono
+    (Code.agreesAt_bitAnswers_of_prefix_of_le
       (Set.joinBits_prefix_joinBits (List.take_prefix_take_left (le_max_right L₀ L₁)))
       (le_max_right L₀ L₁) hev₁)
   have hout := congrArg Code.Halt.output (Option.some.inj (hd₀.symm.trans hd₁))

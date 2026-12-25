@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.Primrec
+public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.Join
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
@@ -63,15 +64,17 @@ This file develops the three components of that finite-extension machinery:
 
 * `Set.ExtendsBits.prefix_of_length_le`, `Set.joinBits`, `Set.length_joinBits`,
   `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
-  `Set.getElem_joinBits_two_mul_add_one_eq_true`, `Set.joinBits_prefix_joinBits`,
+  `Set.getElem_joinBits_two_mul_add_one_eq_true_iff`, `Set.joinBits_prefix_joinBits`,
   `Set.ExtendsBits.join_joinBits`, `Set.computableIn_joinBits`: prefix compatibility of binary
   extensions and finite interleaved join strings with their length, indexing, prefix, extension,
   and relative computability laws.
 * `TauCeti.Oracle.Single.Code.evaln_bitAnswers_use_le_length`,
   `TauCeti.Oracle.Single.Code.evaln_bitAnswers_of_prefix`,
+  `TauCeti.Oracle.Single.Code.agreesAt_bitAnswers_of_prefix_of_le`,
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
-  persistence, soundness, and completeness of bounded evaluation on binary oracle strings.
+  persistence of evaluation and agreement, soundness, and completeness of bounded evaluation on
+  binary oracle strings.
 * `TauCeti.Oracle.Single.Code.exists_prefix_mem_eval_or_forall_eval_eq_none`: the
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
@@ -215,11 +218,9 @@ theorem ExtendsBits.prefix_map_range {A : Set ℕ} [DecidablePred (· ∈ A)] {�
 lengths. -/
 theorem ExtendsBits.prefix_of_length_le {A : Set ℕ} {σ τ : List Bool}
     (hσ : A.ExtendsBits σ) (hτ : A.ExtendsBits τ) (hlen : σ.length ≤ τ.length) : σ <+: τ := by
-  rw [List.prefix_iff_getElem?]
-  intro z hz
-  rw [List.getElem?_eq_getElem (hz.trans_le hlen), Option.some.injEq]
-  exact Bool.eq_iff_iff.2
-    ((hτ.mem_iff_getElem (hz.trans_le hlen)).symm.trans (hσ.mem_iff_getElem hz))
+  classical
+  exact List.prefix_of_prefix_length_le (hσ.prefix_map_range hlen)
+    (hτ.prefix_map_range le_rfl) hlen
 
 /-- The finite binary string of length `2 * w.length` interleaving `w` at even indices with the
 characteristic bits of `X` at odd indices. -/
@@ -253,27 +254,12 @@ theorem getElem_joinBits_two_mul {X : Set ℕ} {w : List Bool} {i : ℕ}
 
 /-- Odd entries of `X.joinBits w` record membership in `X`. -/
 @[simp]
-theorem getElem_joinBits_two_mul_add_one_eq_true {X : Set ℕ} {w : List Bool} {i : ℕ}
+theorem getElem_joinBits_two_mul_add_one_eq_true_iff {X : Set ℕ} {w : List Bool} {i : ℕ}
     (hi : 2 * i + 1 < (X.joinBits w).length) :
     (X.joinBits w)[2 * i + 1] = true ↔ i ∈ X := by
   rw [getElem_joinBits hi]
   have hdiv : (2 * i + 1) / 2 = i := by omega
   by_cases hX : i ∈ X <;> simp [hdiv, hX]
-
-/-- `Set.joinBits` preserves prefixes. -/
-theorem joinBits_prefix_joinBits {X : Set ℕ} {u v : List Bool} (huv : u <+: v) :
-    X.joinBits u <+: X.joinBits v := by
-  obtain ⟨t, rfl⟩ := huv
-  rw [List.prefix_iff_getElem?]
-  intro z hz
-  rw [length_joinBits] at hz
-  have hz_v : z < (X.joinBits (u ++ t)).length := by simp; omega
-  have hz_u : z < (X.joinBits u).length := by simp; omega
-  rw [List.getElem?_eq_getElem hz_v, Option.some.injEq, getElem_joinBits hz_v,
-    getElem_joinBits hz_u]
-  split_ifs
-  · exact List.getElem_append_left (by omega)
-  · rfl
 
 /-- If `A` extends `w`, then the parity join `A.join X` extends `X.joinBits w`. -/
 theorem ExtendsBits.join_joinBits {A X : Set ℕ} {w : List Bool} (hA : A.ExtendsBits w) :
@@ -286,6 +272,13 @@ theorem ExtendsBits.join_joinBits {A X : Set ℕ} {w : List Bool} (hA : A.Extend
     simp [h, hA.mem_iff_getElem hhalf]
   · have hodd : z % 2 = 1 := by omega
     by_cases hX : z / 2 ∈ X <;> simp [hodd, hX]
+
+/-- `Set.joinBits` preserves prefixes. -/
+theorem joinBits_prefix_joinBits {X : Set ℕ} {u v : List Bool} (huv : u <+: v) :
+    X.joinBits u <+: X.joinBits v := by
+  have hv : {z : ℕ | v[z]? = some true}.ExtendsBits v := extendsBits_setOf_getElem?_eq_some_true
+  exact (hv.of_prefix huv).join_joinBits.prefix_of_length_le hv.join_joinBits
+    (by simpa using huv.length_le)
 
 /-- `Set.joinBits X` is computable relative to `{X.oracle}`. -/
 theorem computableIn_joinBits (X : Set ℕ) : ComputableIn {X.oracle} X.joinBits := by
@@ -401,6 +394,15 @@ theorem evaln_bitAnswers_of_prefix {σ τ : List Bool} (hστ : σ <+: τ) {k : 
     evaln (bitAnswers τ) k c n = some d :=
   evaln_eq_some_of_eqOn h fun _ hz =>
     (bitAnswers_of_prefix hστ ((Set.mem_Iio.1 hz).trans_le (evaln_bitAnswers_use_le_length h))).symm
+
+/-- **Persistence of agreement along binary extensions.** Agreement against `bitAnswers σ` at
+fuel `k₁` persists against `bitAnswers τ` at any fuel `k₂ ≥ k₁` whenever `σ <+: τ`. -/
+theorem agreesAt_bitAnswers_of_prefix_of_le {σ τ : List Bool} (hστ : σ <+: τ)
+    {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) {c : Code} {g : ℕ → ℕ} {x : ℕ}
+    (h : AgreesAt (bitAnswers σ) k₁ c g x) :
+    AgreesAt (bitAnswers τ) k₂ c g x := by
+  obtain ⟨d, hd, hout⟩ := agreesAt_iff.1 h
+  exact agreesAt_iff.2 ⟨d, evaln_mono hk (evaln_bitAnswers_of_prefix hστ hd), hout⟩
 
 /-- A successful run against `bitAnswers σ` succeeds with the same output and use against
 `setAnswers A` for every set `A` extending `σ`. -/
