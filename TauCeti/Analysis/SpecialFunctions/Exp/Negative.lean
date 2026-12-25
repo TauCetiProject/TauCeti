@@ -196,4 +196,8 @@ including at `∞` (`log 0 = ⊥ = -(∞ : EReal)`). -/
 @[simp] theorem log_coe_expNeg (x : ℝ≥0∞) : log (expNeg x : ℝ≥0∞) = -(x : EReal) := by
   rw [coe_expNeg, EReal.log_exp]
 
+/-- The extended negative exponential is injective, including at infinity. -/
+theorem expNeg_injective : Function.Injective expNeg := fun x y h ↦ by
+  simpa using congrArg (fun r : ℝ≥0 ↦ log (r : ℝ≥0∞)) h
+
 end ENNReal

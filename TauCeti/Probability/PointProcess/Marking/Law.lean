@@ -46,6 +46,12 @@ an enumerated point process that are conditionally independent given the points
   `TauCeti.Probability.isMarking_of_condDistrib`: the two constructions.
 * `TauCeti.Probability.IsMarking.of_identDistrib`, `TauCeti.Probability.IsMarking.congr`: being a
   marking depends only on the joint law of `N` and `M`.
+* `TauCeti.Probability.isMarking_deterministic`: the image of `N` under `x ↦ (x, h x)` is a
+  marking of `N` for the deterministic kernel `δ_{h(x)}`.
+* `TauCeti.Probability.IsMarking.ae_lintegral_fst_eq`,
+  `TauCeti.Probability.IsMarking.ae_map_fst_apply`: a marking recovers `N`, since almost surely
+  `∫ f(x) M(dx, dy) = ∫ f dN` for each measurable `f ≥ 0`, and `M (A × Y) = N A` for each
+  measurable `A`.
 * `TauCeti.Probability.IsMarking.laplaceFunctional_eq`: the Laplace functional of a marking.
 * `TauCeti.Probability.IsMarking.intensity_eq`: the intensity of a marking is `𝔼 N ⊗ K`.
 
@@ -188,6 +194,94 @@ theorem IsMarking.congr {N' : Ω → Measure X} {M' : Ω → Measure (X × Y)} (
         lintegral_congr_ae (ae_restrict_of_ae (hMM.mono fun ω h ↦ by dsimp only; rw [h]))
     _ = _ := hM.setLIntegral_expNeg_eq hC hg
     _ = _ := lintegral_congr_ae (ae_restrict_of_ae (hN.mono fun ω h ↦ by dsimp only; rw [h]))
+
+/-- The defining identity of a marking, with a nonnegative measurable function `φ` of `N` in place
+of the event `{N ∈ C}`. -/
+theorem IsMarking.lintegral_expNeg_mul_eq [IsSFiniteKernel K] (hM : IsMarking P N M K)
+    {g : X × Y → ℝ≥0∞} (hg : Measurable g) {φ : Measure X → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ ω, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) * φ (N ω) ∂P =
+      ∫⁻ ω, (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) * φ (N ω) ∂P := by
+  have hN := hM.measurable_left
+  have hM' := hM.measurable_right
+  have hu : Measurable fun ω ↦ (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) := by fun_prop
+  have hv : Measurable fun ω ↦ (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) := by
+    fun_prop
+  -- the laws of `N` under the two weighted measures agree on every measurable set
+  have hmap : (P.withDensity fun ω ↦ (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞)).map N =
+      (P.withDensity fun ω ↦
+        (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞)).map N := by
+    ext C hC
+    rw [Measure.map_apply hN hC, Measure.map_apply hN hC, withDensity_apply _ (hN hC),
+      withDensity_apply _ (hN hC), hM.setLIntegral_expNeg_eq hC hg]
+  have h := congrArg (fun μ ↦ ∫⁻ ν, φ ν ∂μ) hmap
+  simp only [lintegral_map hφ hN] at h
+  exact (lintegral_withDensity_eq_lintegral_mul _ hu (hφ.comp hN)).symm.trans
+    (h.trans (lintegral_withDensity_eq_lintegral_mul _ hv (hφ.comp hN)))
+
+/-- **A marking recovers the integrals against the marked measure**: a test that ignores the mark
+has almost surely the same integral against `M` as against `N`. -/
+theorem IsMarking.ae_lintegral_fst_eq [IsFiniteMeasure P] [IsMarkovKernel K]
+    (hM : IsMarking P N M K) {f : X → ℝ≥0∞} (hf : Measurable f) :
+    ∀ᵐ ω ∂P, ∫⁻ z, f z.1 ∂M ω = ∫⁻ x, f x ∂N ω := by
+  have hN := hM.measurable_left
+  have hM' := hM.measurable_right
+  have hf' : Measurable fun z : X × Y ↦ f z.1 := by fun_prop
+  let u (ω : Ω) : NNReal := ENNReal.expNeg (∫⁻ z, f z.1 ∂M ω)
+  let v (ω : Ω) : NNReal := ENNReal.expNeg (∫⁻ x, f x ∂N ω)
+  have hu : Measurable u := by fun_prop
+  have hv : Measurable v := by fun_prop
+  -- `𝔼 u v = 𝔼 v²`, by the marking identity for the test `f`
+  have huv : ∫⁻ ω, (u ω : ℝ≥0∞) * v ω ∂P = ∫⁻ ω, (v ω : ℝ≥0∞) * v ω ∂P := by
+    simpa only [markExponent_comp_fst] using hM.lintegral_expNeg_mul_eq hf'
+      (φ := fun ν ↦ (ENNReal.expNeg (∫⁻ x, f x ∂ν) : ℝ≥0∞)) (by fun_prop)
+  -- `𝔼 u² = 𝔼 v²`, by the marking identity for the test `2 f`
+  have huu : ∫⁻ ω, (u ω : ℝ≥0∞) * u ω ∂P = ∫⁻ ω, (v ω : ℝ≥0∞) * v ω ∂P := by
+    have h := hM.lintegral_expNeg_mul_eq (hf'.add hf') (φ := 1) measurable_const
+    have hm : markExponent K (fun z : X × Y ↦ f z.1 + f z.1) = fun x ↦ f x + f x :=
+      funext fun x ↦ markExponent_comp_fst (fun x ↦ f x + f x) x
+    simpa only [Pi.one_apply, mul_one, Pi.add_def, hm, lintegral_add_left hf',
+      lintegral_add_left hf, ENNReal.expNeg_add, ENNReal.coe_mul] using h
+  have hfin : ∫⁻ ω, (v ω : ℝ≥0∞) * v ω ∂P ≠ ∞ :=
+    ne_top_of_le_ne_top (measure_ne_top P univ) <| by
+      simpa using lintegral_mono (μ := P) (g := 1) fun ω ↦ mul_le_one
+        (ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one (∫⁻ x, f x ∂N ω)))
+        (ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one (∫⁻ x, f x ∂N ω)))
+  -- hence `𝔼 (u - v)² = 0`
+  have hd : ∫⁻ ω, Real.toNNReal ((u ω - v ω : ℝ) ^ 2) ∂P = 0 := by
+    have hsq (ω : Ω) : (u ω : ℝ≥0∞) * u ω + v ω * v ω =
+        (u ω * v ω + u ω * v ω) + Real.toNNReal ((u ω - v ω : ℝ) ^ 2) := by
+      norm_cast
+      apply NNReal.eq
+      push_cast
+      rw [Real.coe_toNNReal _ (sq_nonneg _)]
+      ring
+    have h := lintegral_congr (μ := P) hsq
+    rw [lintegral_add_left (by fun_prop), lintegral_add_left (by fun_prop),
+      lintegral_add_left (by fun_prop), huv, huu] at h
+    simpa using (ENNReal.add_right_inj (ENNReal.add_ne_top.2 ⟨hfin, hfin⟩)).1
+      ((add_zero _).trans h) |>.symm
+  filter_upwards [(lintegral_eq_zero_iff (by fun_prop)).1 hd] with ω hω
+  have h : ((u ω : ℝ) - v ω) ^ 2 ≤ 0 := by simpa using hω
+  exact ENNReal.expNeg_injective
+    (NNReal.eq (sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h.antisymm (sq_nonneg _)))))
+
+/-- **The ground projection of a marking is the marked measure**: for each measurable set `A`,
+almost surely `M (A × Y) = N A`. -/
+theorem IsMarking.ae_map_fst_apply [IsFiniteMeasure P] [IsMarkovKernel K]
+    (hM : IsMarking P N M K) {A : Set X} (hA : MeasurableSet A) :
+    ∀ᵐ ω ∂P, (M ω).map Prod.fst A = N ω A := by
+  have h1 : Measurable (A.indicator (1 : X → ℝ≥0∞)) := measurable_one.indicator hA
+  filter_upwards [hM.ae_lintegral_fst_eq h1] with ω hω
+  rwa [← lintegral_map h1 measurable_fst, lintegral_indicator_one hA,
+    lintegral_indicator_one hA] at hω
+
+/-- **Deterministic marks**: the image of `N` under `x ↦ (x, h x)` is a marking of `N` with the
+deterministic kernel `K(x) = δ_{h(x)}`. No enumeration of the points of `N` is needed. -/
+theorem isMarking_deterministic (hN : Measurable N) {h : X → Y} (hh : Measurable h) :
+    IsMarking P N (fun ω ↦ (N ω).map fun x ↦ (x, h x)) (Kernel.deterministic h hh) := by
+  have hg' : Measurable fun x ↦ (x, h x) := measurable_id.prodMk hh
+  refine ⟨hN, (Measure.measurable_map _ hg').comp hN, fun C _ g hg ↦ ?_⟩
+  simp only [markExponent_deterministic hh hg, lintegral_map hg hg']
 
 /-- **The Laplace functional of a marking** of `N` at `g` is that of `N` at the exponent `m_g`. -/
 theorem IsMarking.laplaceFunctional_eq (hM : IsMarking P N M K) {g : X × Y → ℝ≥0∞}
