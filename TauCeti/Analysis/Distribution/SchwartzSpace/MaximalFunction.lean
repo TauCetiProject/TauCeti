@@ -18,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.Radial.Shift
 Let `Φ` be a Schwartz function on a real normed space `E` of finite dimension `n`, and for `c ≠ 0`
 write `Φ_c z = |cⁿ| Φ(c z)`. For an additive Haar measure `μ` on `E` and a continuous bilinear
 pairing `L : G →L[𝕜] F →L[𝕜] W`, the convolutions `Φ_c ⋆[L, μ] f` are bounded by
-`‖L‖ₑ * (C * M f x)` at all points `y` with `|c| d(y, x) ≤ α`, where `M f` is the centred
-maximal function of `f`.
+`‖L‖ₑ * (C * M f x)`, with one constant `C` for all pairings `L`, at all points `y` with
+`|c| d(y, x) ≤ α`, where `M f` is the centred maximal function of `f`.
 
 ## Main results
 
@@ -48,15 +48,18 @@ variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
 
 /-- **Nontangential maximal bound for vector-valued Schwartz kernels.** For a Schwartz function
 `Φ : 𝓢(E, G)` on a real normed space `E` of finite dimension `n`, an additive Haar measure `μ`,
-a continuous bilinear pairing `L : G →L[𝕜] F →L[𝕜] W`, and a real `α`, there is a constant `C`
-such that, for every `c ≠ 0` and every `f : E → F`,
+and a real `α`, there is a constant `C`
+such that, for every continuous bilinear pairing `L : G →L[𝕜] F →L[𝕜] W`, every `c ≠ 0` and every
+`f : E → F`,
 `‖(Φ_c ⋆[L, μ] f) y‖ₑ ≤ ‖L‖ₑ * (C * M f x)` whenever `|c| * d(y, x) ≤ α`. Here
-`Φ_c z = |cⁿ| Φ(c z)` and `M f` is the centred maximal function. -/
+`Φ_c z = |cⁿ| Φ(c z)` and `M f` is the centred maximal function. The constant `C` does not
+depend on `L`. -/
 theorem exists_eNorm_convolution_dilate_le_eNorm_mul_maximalFunction {G W : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
     [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedSpace 𝕜 W]
-    (μ : Measure E) [μ.IsAddHaarMeasure] (Φ : 𝓢(E, G)) (α : ℝ) (L : G →L[𝕜] F →L[𝕜] W) :
-    ∃ C : ℝ≥0, ∀ {c : ℝ} (hc : c ≠ 0) {f : E → F} {x y : E}, |c| * dist y x ≤ α →
+    (μ : Measure E) [μ.IsAddHaarMeasure] (Φ : 𝓢(E, G)) (α : ℝ) :
+    ∃ C : ℝ≥0, ∀ (L : G →L[𝕜] F →L[𝕜] W) {c : ℝ} (hc : c ≠ 0) {f : E → F} {x y : E},
+      |c| * dist y x ≤ α →
       ‖((|c ^ finrank ℝ E| • Φ.dilate hc : 𝓢(E, G)) ⋆[L, μ] f) y‖ₑ ≤
         ‖L‖ₑ * (C * maximalFunction μ f x) := by
   obtain ⟨ρ₀, hρ₀, hmass, hΦ⟩ := Φ.exists_antitoneOn_lintegral_ne_top_eNorm_le μ
@@ -68,7 +71,8 @@ theorem exists_eNorm_convolution_dilate_le_eNorm_mul_maximalFunction {G W : Type
   have hfin : ∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ ≠ ∞ := hρ.lintegral_comp_max_sub_zero_ne_top
     (ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_right _ _))
     (ne_top_of_le_ne_top hmass (lintegral_mono fun _ ↦ min_le_left _ _)) α
-  refine ⟨(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ).toNNReal, fun {c} hc {f x y} hxy ↦ ?_⟩
+  refine ⟨(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ).toNNReal,
+    fun L {c} hc {f x y} hxy ↦ ?_⟩
   have hc' : 0 < |c| := abs_pos.2 hc
   rw [ENNReal.coe_toNNReal hfin]
   -- The kernel `Φ_c` is the dilate by `|c|` of `z ↦ Φ (± z)`, with the sign of `c`.
@@ -95,9 +99,9 @@ theorem exists_eNorm_convolution_dilate_le_mul_maximalFunction [NormedSpace ℝ 
     ∃ C : ℝ≥0, ∀ {c : ℝ} (hc : c ≠ 0) {f : E → F} {x y : E}, |c| * dist y x ≤ α →
       ‖((|c ^ finrank ℝ E| • Φ.dilate hc : 𝓢(E, 𝕜)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ≤
         C * maximalFunction μ f x := by
-  obtain ⟨C, hC⟩ := Φ.exists_eNorm_convolution_dilate_le_eNorm_mul_maximalFunction μ α
-    (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F)
+  obtain ⟨C, hC⟩ := Φ.exists_eNorm_convolution_dilate_le_eNorm_mul_maximalFunction
+    (𝕜 := 𝕜) (F := F) (W := F) μ α
   exact ⟨C, fun {_} hc {_ _ _} hxy ↦
-    (hC hc hxy).trans (mul_le_of_le_one_left' ContinuousLinearMap.opENorm_lsmul_le)⟩
+    (hC (lsmul 𝕜 𝕜) hc hxy).trans (mul_le_of_le_one_left' ContinuousLinearMap.opENorm_lsmul_le)⟩
 
 end SchwartzMap
