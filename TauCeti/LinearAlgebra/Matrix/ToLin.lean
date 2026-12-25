@@ -24,7 +24,6 @@ public import Mathlib.Algebra.Exact.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Matrix realizations of endomorphisms and their action on a basis
@@ -94,9 +93,6 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 * `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
   the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
   linear maps.
-* `Matrix.exists_mul_eq_toMatrix_restrict_mul`: coordinates on an invariant summand along an
-  invariant complement `W` are a matrix with kernel `W` that intertwines `A` with the matrix of its
-  restriction.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -635,28 +631,6 @@ theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R
     (M.mulVecLin ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
   have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
   rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
-
-/-- Let `U` and `W` be complementary submodules of `n → R` invariant under the matrix `A`, and `b` a
-finite basis of `U`. The coordinates in `b` of the projection onto `U` along `W` form a matrix `M`
-with kernel `W` that intertwines `A` with the matrix in `b` of the restriction of `A` to `U`. -/
-theorem exists_mul_eq_toMatrix_restrict_mul {R n ι : Type*} [CommRing R] [Fintype n]
-    [Fintype ι] [DecidableEq ι] (A : Matrix n n R) {U W : Submodule R (n → R)}
-    (hUW : IsCompl U W) (hU : ∀ x ∈ U, A.mulVecLin x ∈ U) (hW : ∀ x ∈ W, A.mulVecLin x ∈ W)
-    (b : Module.Basis ι R U) :
-    ∃ M : Matrix ι n R, M * A = LinearMap.toMatrix b b (A.mulVecLin.restrict hU) * M ∧
-      ∀ x, M *ᵥ x = 0 ↔ x ∈ W := by
-  classical
-  have hπ (x : n → R) : U.projectionOnto W hUW (A.mulVecLin x) =
-      A.mulVecLin.restrict hU (U.projectionOnto W hUW x) :=
-    Subtype.ext (Submodule.projection_map_apply_of_mem hUW hUW A.mulVecLin.toAddMonoidHom hU hW x)
-  refine ⟨LinearMap.toMatrix' (b.equivFun.toLinearMap ∘ₗ U.projectionOnto W hUW),
-    ext_iff_mulVec.2 fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [← mulVec_mulVec, ← mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      Module.Basis.equivFun_apply]
-    rw [← mulVecLin_apply, hπ, LinearMap.toMatrix_mulVec_repr]
-  · rw [LinearMap.toMatrix'_mulVec]
-    simp [Submodule.projectionOnto_apply_eq_zero_iff]
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/
