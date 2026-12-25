@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Units
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -21,6 +22,11 @@ of an open normal subgroup `V` inflates into `Br K` (`brInfl`); the inflation is
 This is the map through which the invariant of the Brauer group is to be transported to the
 finite layers.
 
+The coefficient object `unitsRep K` of the Brauer group and the module of `unitsFormation K` are the
+same group `(Kˢ)ˣ`, over two models of the absolute Galois group. The vanishing of the continuous
+cohomology passes from the second to the first in every degree
+(`subsingleton_continuousCohomology_unitsRep_of_unitsFormation`).
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.layerBrLevelEquiv V`: the second cohomology of the layer `V ◁ G_K`
@@ -33,6 +39,8 @@ finite layers.
 * `TauCeti.ClassFieldTheory.brInfl_H2π`: on the class of a layer cocycle, inflation is the Brauer
   class of the inflated cocycle on `G_K`.
 * `TauCeti.ClassFieldTheory.exists_brInfl_eq`: every Brauer class is inflated from a layer.
+* `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep_of_unitsFormation`:
+  if `Hⁿ` of the module of the units formation vanishes, then `Hⁿ(G_K, (Kˢ)ˣ) = 0`.
 
 ## References
 
@@ -206,5 +214,57 @@ theorem brInfl_surjective_of_toSubgroup_eq_bot
     brLevelInfl_explicitFiniteQuotientTransition2 hVU, hy]
 
 end Inflation
+
+/-! ### Vanishing of the cohomology of the units -/
+
+section UnitsRep
+
+variable (K)
+
+attribute [local instance] TopRep.distribMulAction
+
+/-- The coefficient dictionary from the module of the units formation, over `Gal(Kˢ/K)`, to
+`unitsRep K`, over `G_K`: both are `TauCeti.UnitsCoeff K`. -/
+private def unitsFormationToUnitsRep :
+    (unitsFormation K).module.V ≃ₗ[ℤ] (galRepOfModule ℤ K (UnitsCoeff K)).V :=
+  ((unitsCoeffEquivUnitsFormation K).symm.trans
+    (galRepOfModuleEquiv ℤ K (UnitsCoeff K))).toIntLinearEquiv
+
+/-- The dictionary sends the image of `y : UnitsCoeff K` in the units formation to its image in
+`unitsRep K`. -/
+private theorem unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation (y : UnitsCoeff K) :
+    unitsFormationToUnitsRep K (unitsCoeffEquivUnitsFormation K y) =
+      galRepOfModuleEquiv ℤ K (UnitsCoeff K) y := by
+  rw [unitsFormationToUnitsRep, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    AddEquiv.symm_apply_apply]
+
+/-- The dictionary is equivariant along the restriction isomorphism `G_K ≃ Gal(Kˢ/K)`. -/
+private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
+    (x : (unitsFormation K).module.V) :
+    unitsFormationToUnitsRep K (absoluteGaloisGroupRestrictEquiv K g • x) =
+      g • unitsFormationToUnitsRep K x := by
+  obtain ⟨y, rfl⟩ := (unitsCoeffEquivUnitsFormation K).surjective x
+  rw [TopRep.distribMulAction_smul, TopRep.distribMulAction_smul, ← Formation.toRep_ρ_apply,
+    ← unitsCoeffEquivUnitsFormation_smul, unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation,
+    unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, galRepOfModuleEquiv_smul]
+
+/-- **Vanishing transfers from the units formation to `unitsRep K`**, along the restriction
+isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. This holds for every field `K`. -/
+theorem subsingleton_continuousCohomology_unitsRep_of_unitsFormation (n : ℕ)
+    [Subsingleton (continuousCohomology n (unitsFormation K).module)] :
+    Subsingleton (continuousCohomology n (unitsRep K)) := by
+  have := (unitsFormation K).smooth.discreteTopology
+  have := (unitsFormation K).smooth.continuousSMul
+  have := (subsingleton_continuousCohomology_ofDiscreteModule_iff
+    (unitsFormation K).module n).2 inferInstance
+  have :=
+    ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_continuousMulEquiv
+      (absoluteGaloisGroupRestrictEquiv K) (unitsFormationToUnitsRep K)
+      (unitsFormationToUnitsRep_smul K) n
+  rw [unitsRep]
+  exact (subsingleton_continuousCohomology_ofDiscreteModule_iff
+    (galRepOfModule ℤ K (UnitsCoeff K)) n).1 this
+
+end UnitsRep
 
 end TauCeti.ClassFieldTheory

@@ -96,6 +96,16 @@ local instance (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
 local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
+omit [CompactSpace X] in
+/-- The tangent planes of an embedded pseudoholomorphic curve are invariant under `J`, so its
+normal bundle inherits a complex structure
+(`TauCeti.SmoothEmbedding.normalComplexStructure`). -/
+theorem mapsTo_tangentRange_toSmoothEmbedding (hn : (∞ : ℕ∞ω) ≠ 0) (x : C.carrier) :
+    MapsTo (J (C.toSmoothEmbedding x)) (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
+      (C.toSmoothEmbedding.isImmersion.tangentRange x hn) :=
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+
 /-- The **normal Chern number** `⟨c₁(N_C, J_N), [Σ]⟩` of an embedded pseudoholomorphic curve
 `u : Σ → X` in an almost complex four-manifold: the first Chern number of its normal bundle
 `N_C = u^* TX / TΣ`, with the complex structure `J_N` induced by `J`, on the fundamental class of
@@ -107,9 +117,8 @@ def normalChernNumber (hE : finrank ℝ E = 4) : ℤ :=
   letI := C.toSmoothEmbedding.normalSpaceVectorBundle h0 hdim
   ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
-      (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure h0 J hdim fun x ↦
-        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt h0
-          (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)).down
+      (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure h0 J hdim
+        (C.mapsTo_tangentRange_toSmoothEmbedding h0)).Fiber)).down
 
 omit [CompactSpace X] in
 /-- The normal Chern number is the first Chern number of the normal bundle of the curve, with its
@@ -121,9 +130,7 @@ theorem normalChernNumber_def (hE : finrank ℝ E = 4) :
       ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
         (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure (by simp) J (P := ℂ)
-          (by simp [hE]) fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt
-            (by simp) (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)
-        ).down :=
+          (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))).Fiber)).down :=
   (rfl)
 
 omit [CompactSpace X] in
