@@ -177,13 +177,6 @@ theorem principalSeries_apply_mem_finiteSpan (N : ℕ) (g : SU11) {f : Lp ℂ 2 
   exact apply_mem_span_image_of_matrixElement_eq_zero _ _ (finiteIndices N).finite_toSet
     (fun _ hn _ hm ↦ principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices N hm hn g) hf
 
-/-- `principalSeries (N/2) (N mod 2)` maps every character `e^{inθ}` with `n ∈ finiteIndices N`
-into `finiteSpan N`. -/
-theorem principalSeries_fourierLp_mem_finiteSpan (N : ℕ) (g : SU11) {n : ℤ}
-    (hn : n ∈ finiteIndices N) :
-    principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g (AddCircle.fourierLp 2 n) ∈ finiteSpan N := by
-  exact principalSeries_apply_mem_finiteSpan N g (fourierLp_mem_finiteSpan_iff.mpr hn)
-
 /-- The `(N + 1)`-dimensional subrepresentation of `principalSeries (N/2) (N mod 2)` on
 `finiteSpan N`. -/
 def finitePrincipalSeries (N : ℕ) : ContRepresentation ℂ SU11 (finiteSpan N) :=
