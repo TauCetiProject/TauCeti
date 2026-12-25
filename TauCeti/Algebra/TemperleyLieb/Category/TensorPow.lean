@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Two
 import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
@@ -98,6 +98,21 @@ theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv :=
 @[simp]
 theorem mapObjIso_one_inv : (mapObjIso F 1).inv = (ρ_ (F.obj (of 1))).hom :=
   congrArg Iso.inv (mapObjIso_one F)
+
+/-- For `n = 2` the inverse isomorphism is the tensor comparison of `F`, after identifying the
+second tensor power of `F.obj (of 1)` with `F.obj (of 1) ⊗ F.obj (of 1)`. The two sides have the
+same target because `of 2` is `of 1 ⊗ of 1` by definition. -/
+theorem mapObjIso_two_inv :
+    (mapObjIso F 2).inv = (tensorPowTwoIso (F.obj (of 1))).hom ≫
+      Functor.LaxMonoidal.μ F (of 1) (of 1) := by
+  have h : (mapObjIso F 2).hom ≫ (tensorPowTwoIso (F.obj (of 1))).hom =
+      Functor.OplaxMonoidal.δ F (of 1) (of 1) := by
+    -- The identification in `mapObjIso` and the right unitor of `of 1` are transports.
+    rw [mapObjIso_hom, Category.assoc, F.mapTensorPowIso_two_hom_comp_tensorPowTwoIso_hom,
+      tensorPowTwoIso_hom, rightUnitor_hom, whiskerLeft_eqToHom, ← F.map_comp_assoc,
+      eqToHom_trans, eqToHom_refl, F.map_id, Category.id_comp]
+  rw [← cancel_epi (mapObjIso F 2).hom, Iso.hom_inv_id, reassoc_of% h]
+  exact (Functor.Monoidal.δ_μ F (of 1) (of 1)).symm
 
 /-- **The isomorphisms `mapObjIso` are compatible with the addition of numbers of points.** The
 transport is along `m + n = n + m`, the order in which `tensorPowAddIso` adds its exponents. -/
