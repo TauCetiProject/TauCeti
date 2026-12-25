@@ -268,12 +268,11 @@ theorem coe_nextCollisionPartialDiffeomorph (hχ : ContDiff ℝ (n + 1) χ) :
     ⇑(χ.nextCollisionPartialDiffeomorph hχ) = χ.nextCollision :=
   (rfl)
 
-/-- The inverse of the next-collision map on the strip, as an open partial homeomorphism, is
-`τ⁻¹ ∘ ι ∘ B ∘ ι`. -/
+/-- The inverse of the next-collision map on the strip is `τ⁻¹ ∘ ι ∘ B ∘ ι`. -/
 @[simp]
 theorem nextCollisionPartialDiffeomorph_symm_apply (hχ : ContDiff ℝ (n + 1) χ)
     (x : ℝ × ℝ) :
-    (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm x =
+    (χ.nextCollisionPartialDiffeomorph hχ).toPartialEquiv.symm x =
       (χ.nextParam x.1 (-x.2) - χ.period, -χ.nextTangential x.1 (-x.2)) :=
   (rfl)
 

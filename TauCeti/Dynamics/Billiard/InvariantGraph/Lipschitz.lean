@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.RotationNumber
 public import TauCeti.Dynamics.TwistMap.OpenStrip.InvariantGraph
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Dynamics.Billiard.TwistLift
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Invariant graphs of the billiard map are Lipschitz
@@ -78,7 +79,8 @@ theorem verticalImageSlope_nextCollisionPartialDiffeomorph_symm (hn : 1 ≤ n)
     (p := (s, v)) ⟨mem_univ s, hv⟩
   rw [verticalImageSlope_nextCollision hχ₂.contDiffAt hχ₂.contDiffAt hv',
     verticalImageSlope_eq_deriv_div_deriv hd]
-  simp only [nextCollisionPartialDiffeomorph_symm_apply,
+  simp only [PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+    PartialDiffeomorph.symm_toPartialEquiv, nextCollisionPartialDiffeomorph_symm_apply,
     deriv_sub_const_fun, deriv.fun_neg, deriv_comp_neg, neg_neg, div_neg]
 
 namespace IsInvariantGraph
@@ -99,8 +101,9 @@ theorem isOpenStripInvariantGraph_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ (n + 1
       hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
     have h' := (h.neg hχ₂).nextTangential_eq x
     simp only [Pi.neg_apply] at h'
-    simp only [nextCollisionPartialDiffeomorph_symm_apply, h', neg_neg,
-      h.periodic.sub_eq]
+    simp only [PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+      PartialDiffeomorph.symm_toPartialEquiv, nextCollisionPartialDiffeomorph_symm_apply, h',
+      neg_neg, h.periodic.sub_eq]
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph `ψ` of a `C²`
 table is `K`-Lipschitz as soon as the slopes `∂_v w / ∂_v t` of the images of the verticals are at
