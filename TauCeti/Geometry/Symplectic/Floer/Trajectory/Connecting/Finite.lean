@@ -166,8 +166,8 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
   exact ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
     (Floer.isCylindricalNearEnds_comp_snd hJ1 (hH.of_le (by norm_num)) (R := 0) u)
     (hJ1.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)) contDiff_const
-    ((hH.of_le (by norm_num)).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
-    (fun _ _ ↦ hJc _ _) (h.contDiff_nat 1) hL hH hHper hx₀ h.left_periodic hnd₀
+    (contDiff_uncurry_cylindrical (hH.of_le (by norm_num))) (fun _ _ ↦ hJc _ _)
+    (h.contDiff_nat 1) hL hH hHper hx₀ h.left_periodic hnd₀
     h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
     h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁
 

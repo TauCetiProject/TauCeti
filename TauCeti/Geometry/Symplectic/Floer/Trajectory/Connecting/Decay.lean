@@ -278,13 +278,11 @@ theorem tendstoUniformlyOn_sliceDefect (h : ω.IsConnectingTrajectory H J K x₀
       TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) stdComplexLineReal) 0 l (Icc 0 1) :=
     tendstoUniformlyOn_of_dist_le ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).comp hl)
       (.of_forall fun s t ht ↦ by simpa [stdComplexLineReal_eq] using hC s t ht)
-  have hcont {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
-      ContinuousOn x (Icc 0 1) := fun t _ ↦ (hx t).continuousAt.continuousWithinAt
   exact ⟨ω.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ.continuous isCompact_Icc
-      (hcont hx₀) h.tendstoUniformly_atBot.tendstoUniformlyOn
+      (HasDerivAt.continuousOn fun t _ ↦ hx₀ t) h.tendstoUniformly_atBot.tendstoUniformlyOn
       (.of_forall fun s t _ ↦ h.floerOperator_eq_zero (s, t)) (hzero tendsto_abs_atBot_atTop),
     ω.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ.continuous isCompact_Icc
-      (hcont hx₁) h.tendstoUniformly_atTop.tendstoUniformlyOn
+      (HasDerivAt.continuousOn fun t _ ↦ hx₁ t) h.tendstoUniformly_atTop.tendstoUniformlyOn
       (.of_forall fun s t _ ↦ h.floerOperator_eq_zero (s, t)) (hzero tendsto_abs_atTop_atTop)⟩
 
 end IsConnectingTrajectory

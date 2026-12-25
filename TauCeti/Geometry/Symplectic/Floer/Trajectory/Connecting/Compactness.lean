@@ -219,9 +219,8 @@ theorem exists_subseq_tendstoUniformly_comp_add
       (fun k ↦ (hu k).tendstoUniformly_atBot) (fun k ↦ (hu k).tendstoUniformly_atTop)
   have hlim (j) (z) : Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z)) :=
     (hconv j).tendsto_at z
-  have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) := by
-    simpa [comp_def, uncurry_def] using
-      hH.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
+  have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) :=
+    contDiff_uncurry_cylindrical (hH.of_le (by simp))
   -- Every level is a connecting trajectory.
   have hlevel (j : Fin (ℓ + 1)) :
       ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j) :=
