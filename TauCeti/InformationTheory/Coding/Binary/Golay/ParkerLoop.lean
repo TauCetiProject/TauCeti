@@ -133,9 +133,7 @@ theorem natCard_centralizer_singleton_diagonalExtension_codeLoop {θ : LoopFacto
     {x : CodeLoop.DiagonalExtension θ}
     (hx : x ∉ Subgroup.center (CodeLoop.DiagonalExtension θ)) :
     Nat.card (Subgroup.centralizer {x}) = 16777216 := by
-  have h := Subgroup.card_mul_index (Subgroup.centralizer {x})
-  rw [(isExtraspecial_diagonalExtension_codeLoop θ).index_centralizer_singleton hx,
-    natCard_diagonalExtension_codeLoop] at h
-  omega
+  rw [CodeLoop.DiagonalExtension.natCard_centralizer_singleton hx, natCard_code]
+  norm_num
 
 end TauCeti.BinaryGolay

@@ -349,12 +349,9 @@ theorem _root_.TauCeti.span_normClassesModTwo_four_leechLattice :
     Submodule.span (ZMod 2) (leechLattice.normClassesModTwo 4) = ⊤ := by
   -- The span is invariant under the first Conway group, which preserves these classes.
   refine (Co1.eq_bot_or_eq_top_of_forall_smul_mem fun g c hc ↦ ?_).resolve_left fun h ↦ ?_
-  · induction hc using Submodule.span_induction with
-    | mem x hx =>
-      exact Submodule.subset_span ((Co1.smul_mem_normClassesModTwo_four_iff g x).mpr hx)
-    | zero => rw [smul_zero]; exact zero_mem _
-    | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
-    | smul a x _ hx => rw [smul_comm]; exact Submodule.smul_mem _ a hx
+  · exact (Submodule.map_span_le (DistribSMul.toLinearMap (ZMod 2) _ g) _ _).mpr
+      (fun x hx ↦ Submodule.subset_span ((Co1.smul_mem_normClassesModTwo_four_iff g x).mpr hx))
+      (Submodule.mem_map_of_mem hc)
   · -- The span is not zero, because there is more than one class of minimal vectors.
     have hle := Set.ncard_le_ncard (fun c hc ↦ Set.mem_singleton_iff.mpr
       (Submodule.span_eq_bot.mp h c hc)) (Set.finite_singleton 0)

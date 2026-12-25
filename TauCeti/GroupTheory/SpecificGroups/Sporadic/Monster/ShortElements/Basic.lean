@@ -241,15 +241,9 @@ theorem closure_shortElements : Subgroup.closure (shortElements θ) = ⊤ := by
     rw [MonoidHom.map_closure, shortElements_eq_preimage,
       Set.image_preimage_eq _ (leechModTwoHom_surjective θ), ← AddSubgroup.toSubgroup_closure, hS]
     exact map_top _
-  -- It contains the kernel of this map, the centre of `Q_x`.
-  have hker : (leechModTwoHom θ).ker ≤ Subgroup.closure (shortElements θ) := by
-    obtain ⟨r, hr⟩ : (shortElements θ).Nonempty :=
-      Set.nonempty_of_ncard_ne_zero (by rw [ncard_shortElements]; norm_num)
-    rw [ker_leechModTwoHom, DiagonalExtension.center_eq_zpowers, Subgroup.zpowers_le]
-    simpa using Subgroup.mul_mem _
-      (Subgroup.subset_closure (ofLoop_neg_one_mul_mem_shortElements_iff.mpr hr))
-      (Subgroup.inv_mem _ (Subgroup.subset_closure hr))
-  rw [← sup_eq_left.mpr hker, ← Subgroup.comap_map_eq, hmap, Subgroup.comap_top]
+  -- The kernel of this map is the centre of `Q_x`, which consists of non-generators.
+  refine (isExtraspecial_diagonalExtension_codeLoop θ).eq_top_of_sup_center_eq_top ?_
+  rw [← ker_leechModTwoHom, ← Subgroup.comap_map_eq, hmap, Subgroup.comap_top]
 
 variable (θ) in
 /-- **The elements of `Q_x` commuting with every short element are central.** -/

@@ -81,6 +81,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
   `x` is conjugate to `x_{-1} * x`.
 * `natCard`: the group has `2 * |C| ^ 2` elements.
 * `isExtraspecial`: the group is extraspecial when the code is not zero.
+* `natCard_centralizer_singleton`: the centralizer of a noncentral element has `|C| ^ 2`
+  elements.
 * `exists_commute_and_mul_mul_inv_eq_ofLoop_neg_one_mul`: for a noncentral element `x` other
   than `r` and `x_{-1} * r`, some element commuting with `r` conjugates `x` to `x_{-1} * x`.
 * `instMulDistribMulActionStandardAut`, `smul_ofLoop`, `smul_ofForm`: the standard automorphisms
@@ -457,6 +459,18 @@ theorem isExtraspecial (θ : LoopFactorSet C) (hC : C ≠ ⊥) :
     obtain ⟨d, hd, hd0⟩ := (Submodule.ne_bot_iff C).mp hC
     have hmem : ofLoop (⟨0, d, hd⟩ : CodeLoop θ) ∈ center (DiagonalExtension θ) := h ▸ mem_top _
     exact hd0 (congrArg Subtype.val (mem_center_iff.mp hmem).1)
+
+/-- **The centralizer of a noncentral element of the diagonal extension has order `|C| ^ 2`**,
+half the order of the group. -/
+theorem natCard_centralizer_singleton {x : DiagonalExtension θ}
+    (hx : x ∉ center (DiagonalExtension θ)) : Nat.card (centralizer {x}) = Nat.card C ^ 2 := by
+  -- The code is not zero, because the group has a noncentral element.
+  have hC : C ≠ ⊥ := by
+    rintro rfl
+    exact hx (mem_center_iff.mpr ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩)
+  have h := card_mul_index (centralizer {x})
+  rw [(isExtraspecial θ hC).index_centralizer_singleton hx, natCard] at h
+  omega
 
 /-- **The centralizer of an element of the diagonal extension swaps the other pairs**: for a
 noncentral element `x` other than `r` and `x_{-1} * r`, some element commuting with `r`
