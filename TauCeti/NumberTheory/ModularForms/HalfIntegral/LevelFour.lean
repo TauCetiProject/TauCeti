@@ -223,8 +223,7 @@ theorem coeff_zero_frickeOperator_cohenForm_one (hk : 2 ≤ k) :
     have hz : (z : ℂ) ≠ 0 := ne_zero z
     have hn : 2 * k + 1 = 2 * (k - 2) + 1 + 2 * 2 := by omega
     have hden : denom ModularGroup.S ((scaleGL 4 • z : ℍ) : ℂ) = 4 * z := by
-      rw [ModularGroup.denom_apply, coe_scaleGL_smul]
-      simp [ModularGroup.S]
+      rw [ModularGroup.denom_S, coe_scaleGL_smul, Nat.cast_ofNat]
     have h4 : jacobiTheta (2 * ((frickeGL ℝ 4 • z : ℍ) : ℂ)) ^ (2 * k + 1) =
         jacobiTheta (2 * ((frickeGL ℝ 4 • z : ℍ) : ℂ)) ^ (2 * (k - 2) + 1) *
           (-4 * (z : ℂ) ^ 2 * jacobiTheta (2 * (z : ℂ)) ^ 4) := by

@@ -135,11 +135,8 @@ private theorem mul_self_slash_S_apply (f : ℍ → ℂ) (w : ℍ) :
       mul_comm (2 * k + 1) 2, hθn]
     field_simp
   have hz' : -2 * I * (z : ℂ) = -I / 2 * w := by rw [hz]; ring
-  have hden : denom ModularGroup.S w = w := by
-    rw [ModularGroup.denom_apply]
-    simp [ModularGroup.S]
   rw [hz', mul_pow] at hfs
-  rw [SL_slash_apply, Pi.mul_apply, hden, ← sq, ← hfs,
+  rw [SL_slash_apply, Pi.mul_apply, ModularGroup.denom_S, ← sq, ← hfs,
     show (-(k + k + 1 : ℤ)) = -((2 * k + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast]
   field_simp
 
