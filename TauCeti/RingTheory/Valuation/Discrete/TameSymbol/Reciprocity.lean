@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 

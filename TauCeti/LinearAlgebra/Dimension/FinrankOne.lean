@@ -19,7 +19,8 @@ nonzero (`TauCeti.span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one`), and any
 satisfy a nontrivial linear relation (`TauCeti.exists_smul_add_smul_eq_zero_of_finrank_eq_one`).
 Any two nonzero vectors differ by a unit (`TauCeti.exists_units_smul_eq_of_finrank_eq_one`). A
 nonzero functional on such a space vanishes at no nonzero vector
-(`TauCeti.apply_ne_zero_of_finrank_eq_one`).
+(`TauCeti.apply_ne_zero_of_finrank_eq_one`). An algebra acting linearly on such a space acts through
+a unique character (`TauCeti.existsUnique_algHom_smul_eq_smul_of_finrank_eq_one`).
 
 Over a linearly ordered field, a one-dimensional space is a line with two open half-lines. A
 predicate `P` whose members are nonzero and pairwise positive multiples of each other cannot hold
@@ -81,6 +82,22 @@ theorem apply_ne_zero_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V]
   refine fun h ↦ hf (LinearMap.ext fun w ↦ ?_)
   obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' v hv).1 hV w
   simp [h]
+
+/-- An algebra acting linearly on a one-dimensional vector space acts through a unique character. -/
+theorem existsUnique_algHom_smul_eq_smul_of_finrank_eq_one {K A V : Type*} [Field K] [Semiring A]
+    [Algebra K A] [AddCommGroup V] [Module K V] [Module A V] [IsScalarTower K A V]
+    (hV : finrank K V = 1) : ∃! χ : A →ₐ[K] K, ∀ (a : A) (v : V), a • v = χ a • v := by
+  -- Every endomorphism of `V` is a unique scalar.
+  have hbij : Function.Bijective (algebraMap K (Module.End K V)) :=
+    bijective_algebraMap_of_linearEquiv (LinearEquiv.smul_id_of_finrank_eq_one hV)
+  let e : K ≃ₐ[K] Module.End K V := AlgEquiv.ofBijective (Algebra.ofId K _) hbij
+  let χ₀ : A →ₐ[K] K := e.symm.toAlgHom.comp (Algebra.lsmul K K V)
+  have key (a : A) (v : V) : a • v = χ₀ a • v := by
+    have h : algebraMap K (Module.End K V) (χ₀ a) = Algebra.lsmul K K V a :=
+      e.apply_symm_apply (Algebra.lsmul K K V a)
+    rw [← Module.algebraMap_end_apply (S := K), h, Algebra.lsmul_apply]
+  refine ⟨χ₀, key, fun χ hχ ↦ AlgHom.ext fun a ↦ hbij.injective (LinearMap.ext fun v ↦ ?_)⟩
+  rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply, ← hχ, key]
 
 section HalfLine
 

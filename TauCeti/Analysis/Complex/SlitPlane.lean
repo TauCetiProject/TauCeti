@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
@@ -35,6 +36,7 @@ The slit plane is invariant under complex conjugation and under inversion `z ↦
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
 `x / (1 - y)` lies in the open unit disc, hence `1 - x / (1 - y)` lies in the slit plane.
+The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane.
 The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z)³)` on the disc
 `‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
@@ -62,6 +64,9 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
+star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
+`ball 0 1 ∩ ball 1 1` agree on all of it.
 
 Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` tends to the identity as
 `t → 0+` (`Complex.tendsto_exp_neg_mul_I_mul_nhdsGT_zero`), and it moves a point `w > 0` of the
@@ -93,6 +98,7 @@ star-convex about every negative real, hence connected.
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
   `IsCompact.exists_le_norm_one_sub_ofReal_mul`
 * `Complex.one_sub_mem_slitPlane_iff`, `Complex.one_sub_mem_slitPlane_of_norm_lt_one`
+* `Complex.one_sub_div_sub_one_mem_slitPlane`
 * `Complex.norm_div_one_sub_lt_one`
 * `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
   `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
@@ -102,6 +108,9 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
+* `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
+  `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
+  along `(-∞, 0]` and `[1, ∞)` and the identity theorem on it
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
@@ -649,6 +658,14 @@ theorem _root_.IsCompact.exists_le_norm_one_sub_ofReal_mul {K : Set ℂ} (hK : I
 theorem one_sub_mem_slitPlane_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 1 - z ∈ slitPlane := by
   simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one (z := -z) (by simpa using hz)
 
+/-- The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane
+`{z : ℂ | 1 - z ∈ slitPlane}`. -/
+theorem one_sub_div_sub_one_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - z / (z - 1) ∈ slitPlane := by
+  have hinv := inv_mem_slitPlane_iff.mpr hz
+  rw [← TauCeti.one_add_div_one_sub (slitPlane_ne_zero hz)] at hinv
+  simpa only [← sub_neg_eq_add, ← div_neg, neg_sub] using hinv
+
 /-- If `‖x‖ + ‖y‖ < 1`, then `x / (1 - y)` lies in the open unit disc. -/
 theorem norm_div_one_sub_lt_one {x y : ℂ} (hxy : ‖x‖ + ‖y‖ < 1) :
     ‖x / (1 - y)‖ < 1 := by
@@ -793,6 +810,29 @@ theorem eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddComm
     (h : Set.EqOn f g (Metric.ball 0 1)) : Set.EqOn f g {w | 1 - w ∈ slitPlane} :=
   hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_setOf_one_sub_mem_slitPlane (by simp)
     (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
+
+/-- The plane cut along both `(-∞, 0]` and `[1, ∞)` is star-convex about `1/2`, hence
+preconnected. -/
+theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
+    IsPreconnected (slitPlane ∩ {z : ℂ | 1 - z ∈ slitPlane}) :=
+  ((starConvex_ofReal_slitPlane one_half_pos).inter
+    (starConvex_ofReal_setOf_one_sub_mem_slitPlane one_half_lt_one)).isPathConnected
+      ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    |>.isConnected.isPreconnected
+
+/-- Two functions analytic on the plane cut along `(-∞, 0]` and `[1, ∞)` agree there if they
+agree on the intersection of the open unit disks centered at `0` and `1`. -/
+theorem eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (hg : AnalyticOnNhd ℂ g (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (h : Set.EqOn f g (Metric.ball 0 1 ∩ Metric.ball 1 1)) :
+    Set.EqOn f g (slitPlane ∩ {w | 1 - w ∈ slitPlane}) := by
+  have h₀ : (1 / 2 : ℂ) ∈ Metric.ball 0 1 ∩ Metric.ball 1 1 := by norm_num [dist_eq_norm]
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg
+    isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane (z₀ := 1 / 2)
+    ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    (Filter.eventually_of_mem ((Metric.isOpen_ball.inter Metric.isOpen_ball).mem_nhds h₀) h)
 
 /-- The pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open for every `m : ℕ`. -/
 theorem isOpen_setOf_one_sub_pow_mem_slitPlane (m : ℕ) : IsOpen {z : ℂ | 1 - z ^ m ∈ slitPlane} :=

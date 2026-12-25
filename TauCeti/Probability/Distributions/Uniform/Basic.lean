@@ -45,6 +45,8 @@ probability-normalized statements use `a < b`.
   `isProbabilityMeasure_uniformMeasure_zero_one` is the instance for the standard interval;
 * `isZeroOrProbabilityMeasure_uniformMeasure` — for every pair of endpoints it is zero or a
   probability measure;
+* `lt_of_hasLaw_uniformMeasure` — conversely, a uniform law of a random variable on a nonzero
+  measure space has `a < b`;
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
 * `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a rescaled restriction, and
   evaluation on a measurable set;
@@ -136,6 +138,15 @@ theorem isProbabilityMeasure_uniformMeasure {a b : ℝ} (hab : a < b) :
   cond_isProbabilityMeasure_of_finite
     (by rw [Real.volume_Ioc]; simpa using hab)
     (by rw [Real.volume_Ioc]; simp)
+
+/-- The endpoints of a uniform law of a random variable on a nonzero measure space satisfy `a < b`,
+because `uniformMeasure a b` is the zero measure for `b ≤ a`. -/
+theorem lt_of_hasLaw_uniformMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [NeZero P] {X : Ω → ℝ} {a b : ℝ} (hX : HasLaw X (uniformMeasure a b) P) : a < b := by
+  by_contra! hba
+  have h := hX.map_eq
+  rw [uniformMeasure_eq_zero_of_le hba, Measure.map_eq_zero_iff hX.aemeasurable] at h
+  exact NeZero.ne P h
 
 /-- The standard uniform law on the unit interval is a probability measure.
 

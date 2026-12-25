@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -24,7 +25,8 @@ with finite-dimensional `V`, the dimension is at most the number of classes time
 More generally, `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` shows that a module
 `M` embedded in the functions `G → V` that are coinduced, vanish on a set `D` and are right
 `K`-invariant is noetherian when every `g ∉ D` lies in one of finitely many double cosets
-`φ(H) * r i * K`.
+`φ(H) * r i * K`, and `Representation.isNoetherian_of_finite_image_compl` states this when the
+complement of `D` meets finitely many double cosets `φ(H) g K`.
 
 No topology, finiteness of stabilizers, or injectivity of `φ` is required. In particular the
 result applies before imposing smoothness on coinduced functions, and hence to spaces of smooth
@@ -38,7 +40,8 @@ algebraic modular forms of character level.
   `grh/src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean`
   (`New.finite_levelSpace_smoothFormRep`). The finiteness statement follows this source;
   the proof here uses Mathlib's coinduction and the existing character weight spaces.
-* `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` generalizes the finiteness step
+* `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` and
+  `Representation.isNoetherian_of_finite_image_compl` generalize the finiteness step
   of `New.trace_eq_weighted_sum` in `src/Lib/Shimura/TraceFormula/DefiniteTrace.lean` of the
   community Riemann hypothesis repository
   (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
@@ -105,6 +108,22 @@ theorem isNoetherian_of_forall_notMem_exists_mul_mem [Finite I] [IsNoetherian A 
     rw [← invariant g _ hk, mul_inv_cancel_left, equivariant]
   have h_ri : ι ψ₁ (r i) = ι ψ₂ (r i) := by simpa using congrFun hψ i
   rw [h_eval, h_eval, h_ri]
+
+/-- **Noetherian spaces of equivariant functions.** Let `ι : M → (G → V)` be injective, with every
+`ι ψ` equivariant along `φ`, zero on `D` and right `K`-invariant, and let `V` be a noetherian
+`A`-module. If the complement of `D` meets finitely many double cosets `φ(H) g K`, then `M` is
+noetherian. -/
+theorem isNoetherian_of_finite_image_compl [IsNoetherian A V]
+    (ι : M →ₗ[A] G → V) (hι_injective : Injective ι)
+    (hι : ∀ ψ : M,
+      ι ψ ∈ coindV φ ρ ∧ (∀ g ∈ D, ι ψ g = 0) ∧ ∀ g, ∀ k ∈ K, ι ψ (g * k) = ι ψ g)
+    (h_fin : (DoubleCoset.mk φ.range K '' Dᶜ).Finite) : IsNoetherian A M := by
+  have := h_fin.to_subtype
+  -- every `g ∉ D` is `φ(h) x_c k` for the chosen representative `x_c` of its double coset `c`
+  refine isNoetherian_of_forall_notMem_exists_mul_mem ι hι_injective hι
+    (fun c : DoubleCoset.mk φ.range K '' Dᶜ ↦ c.val.out) fun g hg ↦ ?_
+  obtain ⟨_, ⟨h, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul φ.range K g
+  exact ⟨⟨_, g, hg, rfl⟩, h⁻¹, by simpa [h_out, mul_assoc] using hk⟩
 
 end Separating
 
