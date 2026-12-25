@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 public import TauCeti.NumberTheory.NumberField.TorsionPoints
+public import TauCeti.NumberTheory.NumberField.CMType.Trace
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.RingTheory.Trace.RingHom
 
 /-!
 # Relative trace pairing of a Weil lattice
@@ -41,16 +41,6 @@ namespace TauCeti.WeilData
 
 variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
   [IsCMField E] {Φ : CMType E}
-
-/-- The image under `ι` of the relative trace `Tr_{E/K}(x · star y)` is the finite sum over the
-CM type `Φ` of `φ x · conj (φ y)`, when `Φ` consists of all extensions of `ι`. -/
-theorem _root_.RingHom.apply_trace_mul_star_eq_finsum (ι : K →+* ℂ)
-    (hΦ : (Φ : Set (E →+* ℂ)) = {φ | φ.comp (algebraMap K E) = ι}) (x y : E) :
-    ι (Algebra.trace K E (x * star y)) = ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), φ x * star (φ y) := by
-  let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
-  rw [ι.apply_trace_eq_finsum, hΦ]
-  refine finsum_mem_congr rfl fun φ _ ↦ ?_
-  simp only [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
 
 /-- The complex Hermitian pairing in the CM coordinates of the Weil lattice is the image of a
 base integer if the imaginary scalar generates the extended absolute inverse different of the

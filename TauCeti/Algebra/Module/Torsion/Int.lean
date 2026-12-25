@@ -57,8 +57,6 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
   every prime acts surjectively is zero.
 * `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
   natural multiple in `L`, i.e. the preimage of the torsion subgroup of `V ⧸ L`.
-* `Submodule.mem_torsionPoints_of_zsmul_mem`: a nonzero integer multiple landing in `L` witnesses
-  a torsion point modulo `L`.
 * `Submodule.finite_torsionBy_quotient`: for `L` finitely generated in a torsion-free group and
   `n ≠ 0`, the `n`-torsion submodule of `V ⧸ L` is finite.
 * `Submodule.finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ`: for `L` finitely
@@ -284,14 +282,6 @@ theorem torsionPoints_eq_comap (L : Submodule ℤ V) :
 @[simp]
 theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
     a ∈ L.torsionPoints ↔ ∃ n ≠ (0 : ℕ), n • a ∈ L := Iff.rfl
-
-/-- A nonzero integer multiple of `a` landing in `L` witnesses that `a` is a torsion point
-modulo `L`: in `V ⧸ L` the classes killed by `m` and by `m.natAbs` coincide. -/
-theorem mem_torsionPoints_of_zsmul_mem {L : Submodule ℤ V} {a : V} {m : ℤ} (hm : m ≠ 0)
-    (h : m • a ∈ L) : a ∈ L.torsionPoints := by
-  refine mem_torsionPoints_iff.mpr ⟨m.natAbs, Int.natAbs_ne_zero.mpr hm, ?_⟩
-  simpa only [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul,
-    natAbs_nsmul_eq_zero] using h
 
 /-- Every element of `L` is a torsion point modulo `L`. -/
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=

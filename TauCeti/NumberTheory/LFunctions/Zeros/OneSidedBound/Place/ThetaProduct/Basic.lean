@@ -115,7 +115,7 @@ theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
       have hwmem : z ^ (i.1 : ℕ) ∈ (toFractionalIdeal (P.hostWeilData s).α :
           FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) := by
         have hint : IsIntegral ℤ (z ^ (i.1 : ℕ)) := (hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow _
-        have hmem := mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
+        have hmem := algebraMap_mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
           (by rw [P.hostWeilData_α s]
               exact inv_finiteWeilIdele_mem_integralAdeles (P.hostField s) (P.hostTraceOne s)
                 (P.hostCyclotomicDerivative_ne_zero s))
