@@ -204,14 +204,16 @@ private theorem eq_zero_of_tendsto_zero {f : ℍ → ℂ} (hf : IsWeakForm (Gamm
   rw [tendsto_nhds_unique tendsto_const_nhds h₀, Function.const_zero]
 
 /-- Slashing in weight `0` commutes with evaluating a polynomial. -/
-private theorem aeval_slash_zero {R : Type*} [CommSemiring R] [Algebra R ℂ] (g : ℍ → ℂ) (P : R[X]) (γ : SL(2, ℤ)) :
+private theorem aeval_slash_zero {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    (g : ℍ → ℂ) (P : R[X]) (γ : SL(2, ℤ)) :
     (aeval g P) ∣[(0 : ℤ)] γ = aeval (g ∣[(0 : ℤ)] γ) P := by
   rw [SL_slash_zero, SL_slash_zero]
   funext τ
   simp only [Polynomial.aeval_pi_apply]
 
 /-- A polynomial in a function tending to a finite limit at `i∞` is bounded there. -/
-private theorem isBoundedAtImInfty_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] {g : ℍ → ℂ} {ℓ : ℂ}
+private theorem isBoundedAtImInfty_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    {g : ℍ → ℂ} {ℓ : ℂ}
     (hg : Tendsto g atImInfty (𝓝 ℓ)) (P : R[X]) : IsBoundedAtImInfty (aeval g P) := by
   refine Tendsto.isBigO_one ℝ (c := aeval ℓ P) (((P.continuous_aeval.tendsto ℓ).comp hg).congr
     fun τ ↦ ?_)
