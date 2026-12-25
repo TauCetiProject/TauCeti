@@ -30,12 +30,15 @@ character of `G` to have weight `0` on the Frobenius lifts: for `G = 𝔾ₘ`, t
 that sends a geometric Frobenius lift to `q` is not pure, although its composite with the identity
 character is pure of weight `2`.
 
-The definition involves all representations. If `G` is linearly reductive, then **one faithful
-representation suffices** (`TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`). In fact,
-every representation is then a direct summand of a finite direct sum of tensor powers of `V ⊕ Vᵛ`,
-for `V` faithful, and purity of weight `0` passes to duals, direct sums, tensor products and direct
-summands. In particular, for `G = GLₙ` the definition gives back purity of weight `0`
-(`TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`).
+The definition involves all representations. If `G` is linearly reductive and `q ≥ 2`, then **one
+faithful representation suffices**
+(`TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`, where `H` and the representation lie
+in the universe of `E`). In fact, every representation is then a direct summand of a finite direct
+sum of tensor powers of `V ⊕ Vᵛ`, for `V` faithful, and purity of weight `0` passes to duals, direct
+sums, tensor products and direct summands. In particular, for `G = GLₙ` and `q ≥ 2` the definition
+gives back purity of weight `0` (`TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`). The
+condition on `q` enters through the trivial representation: a Frobenius lift acts on it with
+eigenvalue `1`, which is a Weil `q`-number only for `q ≥ 2`.
 
 The hypothesis that `G` is linearly reductive cannot be dropped, because purity does not pass to
 subquotients. Let `B` be the group of upper triangular matrices in `SL₂`, let `N` be the elementary
@@ -51,11 +54,12 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 * `TauCeti.GroupWeilDeligneParameter.isPure_conj_iff`: invariance under conjugation.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.map`: morphisms of affine groups preserve purity.
-* `TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`: for a linearly reductive group,
-  purity is tested on one faithful representation.
+* `TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`: for a linearly reductive group
+  and `q ≥ 2`, purity is tested on one faithful representation.
 * `TauCeti.GroupWeilDeligneParameter.isPure_map_iff_of_surjective`: a closed immersion of a
   linearly reductive group into an affine group reflects purity.
-* `TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`: the comparison for `GLₙ`.
+* `TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`: for `q ≥ 2`, purity of a parameter with
+  values in `GLₙ` is purity of weight `0` of the linear parameter.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isGeometricHom`: a pure parameter with finite inertia
   image is geometric.
 
@@ -126,7 +130,8 @@ theorem isPure_conj_iff (g : WithConv (H →ₐ[E] E)) : (D.conj g).IsPure ↔ D
 theorem IsPure.map {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (h : D.IsPure)
     (f : H' →ₐc[E] H) : (D.map f).IsPure := fun M _ _ _ _ ↦ by
   let _ : Comodule E H M := Corestrict f.toCoalgHom
-  exact D.map_comp f M ▸ h M
+  rw [D.map_comp_eq_comp_corestrict f M]
+  exact h M
 
 /-- **A pure parameter is geometric.** If the elements of degree `0` have finite image and there is
 a geometric Frobenius lift `Φ`, then every eigenvalue of every `ρ(φ(w))` is a Weil `q`-number of
@@ -212,7 +217,7 @@ theorem isPure_map_iff_of_surjective {H' : Type*} [CommRing H'] [HopfAlgebra E H
   obtain ⟨X, Z, i, p, hi, hp⟩ := f.toCoalgHom.exists_mono_epi_of_surjective hf Y
   refine (isPure_comp_fgComoduleCat_iff g hg).1 (isPure_comp_of_mono_of_epi hH i p ?_)
   have hX := h X
-  rw [← D.map_comp f X] at hX
+  rw [D.map_comp_eq_comp_corestrict f X] at hX
   exact hX
 
 end LinearlyReductive

@@ -19,7 +19,9 @@ the identity acts on `M` by `TauCeti.Comodule.differential d` and extends on `H`
 left-invariant derivation `D = TauCeti.Bialgebra.leftInvariantDerivation d`. Coassociativity of the
 coaction intertwines these two actions, `coact (d • m) = (id ⊗ D) (coact m)`, and iterating gives
 `coact (dⁿ • m) = (id ⊗ Dⁿ) (coact m)`. Consequently, whenever `D` is locally nilpotent on `H`,
-`differential d` is locally nilpotent on `M`, and nilpotent when `M` is finitely generated.
+`differential d` is locally nilpotent on `M`, and nilpotent when `M` is finitely generated. Applied
+to a coordinate ring corestricted along a bialgebra map, this shows that morphisms of affine monoids
+preserve local nilpotence of invariant derivations.
 
 When `H` is a commutative Hopf algebra that is also a `ℚ`-algebra and `M` is a `ℚ`-module, the
 exponential point `exp d = ε ∘ exp D` acts on `m ∈ M` by the truncated exponential series of
@@ -36,6 +38,9 @@ operator exponential `IsNilpotent.exp (differential d)`.
   and `isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero`
   in `TauCeti.Comodule`: local nilpotence of `D` implies local nilpotence of `differential d`, and
   nilpotence on finitely generated comodules.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero` and
+  `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: a morphism of affine monoids
+  preserves local nilpotence of invariant derivations, and an isomorphism also reflects it.
 * `TauCeti.Comodule.basePointsRepresentation_expPoint_apply_eq_sum` and
   `TauCeti.Comodule.basePointsRepresentation_expPoint`: `Bialgebra.expPoint d hd` acts on `M` by the
   exponential series of `differential d`.
@@ -221,3 +226,34 @@ theorem basePointsRepresentation_expPoint
 end Exponential
 
 end TauCeti.Comodule
+
+open TauCeti TauCeti.Bialgebra TauCeti.Comodule
+
+variable {R H K : Type*} [CommRing R] [CommRing H] [CommRing K]
+  [Bialgebra R H] [Bialgebra R K]
+
+/-- **A morphism of groups preserves local nilpotence of invariant vector fields.** Geometrically,
+the bialgebra map `f` is a morphism `Spec K → Spec H`, and `derivationComp f d` is the image of the
+tangent vector `d` under its differential. No condition on `f` is needed. -/
+theorem BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero (f : H →ₐc[R] K)
+    (d : Derivation R K (CounitAlgebra R K R))
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
+  -- The vector field of the image of `d` is the differentiated action of `d` on the coordinate ring
+  -- `H`, corestricted along `f`.
+  let : Comodule R K H := Corestrict f.toCoalgHom
+  obtain ⟨n, hn⟩ :=
+    exists_pow_differential_apply_eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+      (M := H) hd x
+  rw [LinearMap.ext (differential_corestrict H f d),
+    ← toLinearMap_leftInvariantDerivation, pow_apply_eq_iterate] at hn
+  exact ⟨n, hn⟩
+
+/-- A change of Hopf coordinates preserves and reflects local nilpotence of the invariant
+vector field. Neither smoothness nor an antipode is required. -/
+theorem BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff (e : H ≃ₐc[R] K)
+    (d : Derivation R K (CounitAlgebra R K R)) :
+    (∀ x, ∃ n, (leftInvariantDerivation (derivationComp e.toBialgHom d))^[n] x = 0) ↔
+      ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0 :=
+  ⟨e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective e.surjective d,
+    e.toBialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d⟩

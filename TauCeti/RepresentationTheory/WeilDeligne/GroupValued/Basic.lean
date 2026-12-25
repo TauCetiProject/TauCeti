@@ -63,8 +63,8 @@ compatible with direct sums, tensor products and duals. For `G = GLₙ` this is 
 * `TauCeti.GroupWeilDeligneParameter.comp_prod`, `.comp_tensor`, `.comp_dual`: composites with
   direct sums, tensor products and duals of representations.
 * `TauCeti.GroupWeilDeligneParameter.compConjIso`: conjugate parameters have isomorphic composites.
-* `TauCeti.GroupWeilDeligneParameter.map_comp`: the composite of an image is the composite with the
-  restricted representation.
+* `TauCeti.GroupWeilDeligneParameter.map_comp_eq_comp_corestrict`: the composite of an image is
+  the composite with the restricted representation.
 * `TauCeti.GroupWeilDeligneParameter.ofLinear_comp`: the comparison for `GLₙ`.
 
 ## References
@@ -328,13 +328,13 @@ theorem map_conj (g : WithConv (H →ₐ[E] E)) :
 
 /-- **Composition is associative**: the composite of the image of `D` under `G → G'` with a
 representation of `G'` is the composite of `D` with the representation restricted to `G`. -/
-theorem map_comp (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H' M]
+theorem map_comp_eq_comp_corestrict (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H' M]
     [FiniteDimensional E M] :
     letI : Comodule E H M := Corestrict f.toCoalgHom
-    D.comp M = (D.map f).comp M := by
+    (D.map f).comp M = D.comp M := by
   let _ : Comodule E H M := Corestrict f.toCoalgHom
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (LinearMap.ext fun m ↦ ?_)
-  · rw [comp_r, comp_r, map_φ, ← basePointsRepresentation_corestrict]
+  · rw [comp_r, comp_r, map_φ, basePointsRepresentation_corestrict]
   · rw [comp_N, comp_N, map_N, differential_corestrict]
 
 end Map
@@ -359,18 +359,11 @@ def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E 
   N := (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N)
   exists_iterate_N := by
     refine exists_iterate_leftInvariantDerivation_eq_zero n _ ?_
-    rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
+    rw [tangentMatrix_tangentLieEquivMatrix_symm]
     exact D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
   adDerivation_N w := by
-    have hX (X : Matrix (Fin n) (Fin n) E) :
-        tangentMatrix n ((tangentLieEquivMatrix (R := E) (B := E) n).symm X) = X := by
-      rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
     apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
-    rw [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply, tangentMatrix_adDerivation,
-      map_smul, hX, counitPointsMulEquiv_pointsMulEquiv_symm, MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply, ← map_inv,
-      WeilDeligneParameter.coe_matrixHom, WeilDeligneParameter.coe_matrixHom,
-      ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul, D.conj_N, map_smul]
+    simp [← map_inv, ← LinearMap.toMatrix_mul, D.conj_N]
 
 @[simp]
 theorem ofLinear_φ (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) (w : W) :

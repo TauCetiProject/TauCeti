@@ -484,8 +484,8 @@ theorem IsGradedPure.dualMap (h : IsGradedPure q w F φ) {ψ : End K V} (hψ : �
     (fun x hx ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun l ↦ by
       exact (Submodule.mem_dualAnnihilator _).1 l.property x hx)
   have hj (l : (F (-a - 1)).dualAnnihilator) (x : F (-a)) :
-      j (Submodule.Quotient.mk l) (Submodule.Quotient.mk x) = (l : Module.Dual K V) x :=
-    rfl
+      j (Submodule.Quotient.mk l) (Submodule.Quotient.mk x) = (l : Module.Dual K V) x := by
+    rw [LinearMap.liftQ₂_mk, LinearMap.domRestrict₁₂_apply, LinearMap.id_apply]
   refine hdual.of_injective (i := j) ((injective_iff_map_eq_zero j).2 fun l hl ↦ ?_)
     (LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ ?_)
   · induction l using Submodule.Quotient.induction_on with | _ l

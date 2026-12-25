@@ -63,7 +63,7 @@ theorem GradedPiece.map₂_mk_mk (f : M →ₗ[R] N →ₗ[R] P)
     (x : F p) (y : G q) :
     GradedPiece.map₂ f hf h (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk
-        ⟨f x y, h ▸ hf p q (Submodule.apply_mem_map₂ f x.property y.property)⟩ :=
-  (rfl)
+        ⟨f x y, h ▸ hf p q (Submodule.apply_mem_map₂ f x.property y.property)⟩ := by
+  rw [GradedPiece.map₂, LinearMap.liftQ₂_mk, LinearMap.mk₂_apply]
 
 end TauCeti
