@@ -32,6 +32,10 @@ that a trivialization of `E'` reads alike to orientations that a trivialization 
 Transport along the identity is the identity (`TauCeti.VectorBundleOrientation.comap_id`), along
 a composite it is the composite of the transports (`TauCeti.VectorBundleOrientation.comap_comp`),
 and it commutes with reindexing (`TauCeti.VectorBundleOrientation.comap_reindex`).
+Transporting along a continuous frame `Ψ b' : F' ≃ E_(g b')`, that is to the trivial bundle
+`B' × F'`, gives a constant orientation over a preconnected base, so such a frame carries an
+orientation of `F'` to `o` everywhere as soon as it does at one point
+(`TauCeti.VectorBundleOrientation.map_frame_eq_of_map_frame_eq`).
 
 The pullback of an orientation along a continuous map of bases
 (`TauCeti.VectorBundleOrientation.pullback`) is the case where `E'` is the pullback bundle and
@@ -48,6 +52,9 @@ and Euler classes of transported orientations are computed in
 
 * `TauCeti.VectorBundleOrientation.eventually_mapOrientation_map_eq`: read in trivializations, a
   fibrewise isomorphism transports orientations locally constantly.
+* `TauCeti.VectorBundleOrientation.map_frame_eq_of_map_frame_eq`: over a preconnected base, a
+  continuous frame carrying an orientation of its model space to `o` at one point does so
+  everywhere.
 
 ## References
 
@@ -222,6 +229,27 @@ theorem comap_comp {B'' : Type*} [TopologicalSpace B''] {F'' : Type*} [NormedAdd
     rw [comap_apply, comap_apply, ← Orientation.map_trans]
     exact (comap_apply (g := g.comp g') (φ := fun b'' ↦ (ψ b'').trans (φ (g' b''))) hι' o
       (hφ.comp hψ) b'').symm
+
+/-- **A continuous frame carrying an orientation to `o` at one point does so everywhere.** Let
+`Ψ b' : F' ≃ E_(g b')` be continuous linear equivalences from a fixed space `F'`, along
+`g : B' → B`, whose map `B' × F' → E` is continuous, over a preconnected base `B'`. If `Ψ` carries
+an orientation `ω` of `F'` to `o` at one point `b₀`, it does so at every point: transported to the
+trivial bundle `B' × F'` along `Ψ`, the orientation `o` is constant. -/
+theorem map_frame_eq_of_map_frame_eq [PreconnectedSpace B'] (hι : Fintype.card ι = finrank ℝ F')
+    (o : VectorBundleOrientation F E ι) {Ψ : ∀ b', F' ≃L[ℝ] E (g b')}
+    (hΨ : Continuous fun q : B' × F' ↦ TotalSpace.mk' F (g q.1) (Ψ q.1 q.2))
+    (ω : Orientation ℝ F' ι) {b₀ : B'} (h₀ : ω.map ι (Ψ b₀).toLinearEquiv = o (g b₀))
+    (b' : B') : ω.map ι (Ψ b').toLinearEquiv = o (g b') := by
+  have hΨ' : Continuous fun v : TotalSpace F' (Bundle.Trivial B' F') ↦
+      TotalSpace.mk' F (g v.proj) (Ψ v.proj v.snd) :=
+    hΨ.comp (Bundle.Trivial.homeomorphProd B' F').continuous
+  set o' := o.comap (E' := Bundle.Trivial B' F') (φ := Ψ) hι hΨ'
+  -- The transported orientation is constant, and at `b₀` it is `ω`.
+  have h' : o' b' = ω := by
+    rw [congrFun (congrArg DFunLike.coe (eq_trivial o' b₀)) b', trivial_apply, comap_apply, ← h₀,
+      ContinuousLinearEquiv.toLinearEquiv_symm, ← Orientation.map_symm, Equiv.symm_apply_apply]
+  rw [← h']
+  exact map_comap_apply hι o hΨ' b'
 
 end VectorBundleOrientation
 

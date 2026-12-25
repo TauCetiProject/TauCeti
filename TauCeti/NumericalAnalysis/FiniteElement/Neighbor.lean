@@ -215,6 +215,35 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
 
+/-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
+`1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a
+boundary facet. -/
+noncomputable def faceWeight (i : Fin M.numCells) (a : Fin (d + 1)) : ℝ :=
+  (M.neighbor i a).elim 1 fun _ ↦ 1 / 2
+
+theorem faceWeight_def (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.faceWeight i a = (M.neighbor i a).elim 1 fun _ ↦ 1 / 2 := (rfl)
+
+/-- A boundary facet has weight `1`. -/
+@[simp]
+theorem faceWeight_of_isBoundaryFacet {i : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.IsBoundaryFacet i a) : M.faceWeight i a = 1 := by
+  rw [faceWeight, (M.neighbor_eq_none_iff).2 h, Option.elim_none]
+
+/-- An interior facet has weight `1 / 2` from each of its two cells. -/
+theorem faceWeight_of_neighbor_eq_some {i j : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.neighbor i a = some j) : M.faceWeight i a = 1 / 2 := by
+  rw [faceWeight, h, Option.elim_some]
+
+/-- Facet weights are positive. -/
+theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight i a := by
+  rw [faceWeight]
+  cases M.neighbor i a <;> norm_num
+
+theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
+  rw [faceWeight_def]
+  cases M.neighbor i a <;> norm_num
+
 end SimplicialMesh
 
 end TauCeti

@@ -100,20 +100,37 @@ postcomposition on values. -/
 
 /-- The action is determined by applying the scalar automorphism to each value on the
 original algebra. -/
-@[simp] theorem scalarActionOnPoints_apply (σ : R ≃ₐ[k] R)
+theorem scalarActionOnPoints_apply_one_tmul (σ : R ≃ₐ[k] R)
     (x : WithConv (B →ₐ[K] R)) (a : A) :
     (e.scalarActionOnPoints R σ x).ofConv (e (1 ⊗ₜ[k] a)) = σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
   rw [← restrictPointsMulEquiv_apply, restrictPointsMulEquiv_scalarActionOnPoints,
     AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, restrictPointsMulEquiv_apply]
 
+/-- The action on values fixes the coefficient of a pure tensor in the source. -/
+@[simp] theorem scalarActionOnPoints_apply_tmul (σ : R ≃ₐ[k] R)
+    (x : WithConv (B →ₐ[K] R)) (r : K) (a : A) :
+    (e.scalarActionOnPoints R σ x).ofConv (e (r ⊗ₜ[k] a)) =
+      r • σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
+  have hr : r ⊗ₜ[k] a = r • ((1 : K) ⊗ₜ[k] a) := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [hr, map_smul, map_smul, scalarActionOnPoints_apply_one_tmul]
+
 /-- On a tensor product the formula applies directly to the embedded algebra. -/
-@[simp] theorem scalarActionOnPoints_refl_apply (σ : R ≃ₐ[k] R)
+theorem scalarActionOnPoints_refl_apply_one_tmul (σ : R ≃ₐ[k] R)
     (x : WithConv (K ⊗[k] A →ₐ[K] R)) (a : A) :
     ((BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints R σ x).ofConv (1 ⊗ₜ[k] a) =
       σ (x.ofConv (1 ⊗ₜ[k] a)) := by
   simpa only [BialgEquiv.refl_apply] using
-    (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints_apply σ x a
+    (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints_apply_one_tmul σ x a
+
+/-- Evaluation on pure tensors in the scalar extension itself. -/
+@[simp] theorem scalarActionOnPoints_refl_apply_tmul (σ : R ≃ₐ[k] R)
+    (x : WithConv (K ⊗[k] A →ₐ[K] R)) (r : K) (a : A) :
+    ((BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints R σ x).ofConv (r ⊗ₜ[k] a) =
+      r • σ (x.ofConv (1 ⊗ₜ[k] a)) := by
+  simpa only [BialgEquiv.refl_apply] using
+    (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints_apply_tmul σ x r a
 
 /-- Changing the identification of the model conjugates the action on its points. -/
 theorem mapDomainMulEquiv_scalarActionOnPoints {C : Type*} [Semiring C] [Bialgebra K C]
@@ -122,9 +139,9 @@ theorem mapDomainMulEquiv_scalarActionOnPoints {C : Type*} [Semiring C] [Bialgeb
       e.scalarActionOnPoints R σ (f.mapDomainMulEquiv x) := by
   apply e.point_ext
   intro a
-  rw [scalarActionOnPoints_apply, mapDomainMulEquiv_apply, mapDomainMulEquiv_apply,
+  rw [scalarActionOnPoints_apply_one_tmul, mapDomainMulEquiv_apply, mapDomainMulEquiv_apply,
     BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
   simpa only [BialgEquiv.coe_toBialgHom, BialgEquiv.trans_apply] using
-    (e.trans f).scalarActionOnPoints_apply σ x a
+    (e.trans f).scalarActionOnPoints_apply_one_tmul σ x a
 
 end BialgEquiv
