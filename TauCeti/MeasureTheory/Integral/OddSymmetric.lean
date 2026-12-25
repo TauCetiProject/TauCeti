@@ -23,7 +23,7 @@ In particular a law invariant under negation has mean zero. An even integrand in
 `[-R, R]` to twice its integral from `0` to `R`. Oddness and evenness are only needed almost
 everywhere; pointwise versions follow from `Filter.Eventually.of_forall`.
 
-The interval and negation-invariant-measure results need no integrability hypothesis. The
+These parity results need no integrability hypothesis. The
 substitution `t ↦ -t` is used in two ways
 (`intervalIntegral.integral_comp_neg`). On `[-R, R]`, which it carries to itself, it identifies the
 integral of `g` with that of `t ↦ g (-t)`; for odd `g` this is the negative of the original
@@ -53,6 +53,8 @@ functional has null kernel, yielding the half-space formula
 
 * `intervalIntegral.integral_eq_zero_of_odd` — `∫ t in -R..R, g t = 0` for almost-everywhere odd
   `g`.
+* `intervalIntegral.integral_eq_integral_add_comp_neg` — for interval-integrable `g`,
+  `∫ t in -R..R, g t = ∫ t in 0..R, (g t + g (-t))`.
 * `intervalIntegral.integral_eq_two_smul_of_even` — `∫ t in -R..R, g t = 2 • ∫ t in 0..R, g t` for
   almost-everywhere even `g`.
 * `intervalIntegral.integral_zero_neg_of_even` — `∫ t in 0..-R, g t = -∫ t in 0..R, g t` for
@@ -99,6 +101,23 @@ theorem integral_zero_neg_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpac
   have h := intervalIntegral.integral_comp_neg (a := 0) (b := R) g
   rw [intervalIntegral.integral_congr_ae (heven.mono fun t ht _ ↦ ht), neg_zero] at h
   rw [h, intervalIntegral.integral_symm]
+
+open MeasureTheory Set in
+/-- Split a symmetric interval at zero and reflect the first half onto the second. -/
+theorem integral_eq_integral_add_comp_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ → E} {R : ℝ} (hg : IntervalIntegrable g volume (-R) R) :
+    ∫ t in (-R)..R, g t = ∫ t in (0 : ℝ)..R, (g t + g (-t)) := by
+  have h0 : (0 : ℝ) ∈ uIcc (-R) R := by
+    rw [mem_uIcc]
+    rcases le_total 0 R with h | h
+    · exact Or.inl ⟨neg_nonpos.mpr h, h⟩
+    · exact Or.inr ⟨h, neg_nonneg.mpr h⟩
+  have hl := hg.mono_set (uIcc_subset_uIcc left_mem_uIcc h0)
+  have hr := hg.mono_set (uIcc_subset_uIcc h0 right_mem_uIcc)
+  have hn : IntervalIntegrable (fun t ↦ g (-t)) volume 0 R := by
+    simpa only [neg_zero, neg_neg] using (IntervalIntegrable.iff_comp_neg (f := g)).mp hl.symm
+  rw [integral_add hr hn, integral_comp_neg, neg_zero, add_comm,
+    integral_add_adjacent_intervals hl hr]
 
 open MeasureTheory Set in
 /-- **An almost-everywhere even integrand integrates over `[-R, R]` to twice its integral from

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The Gaussian integral of `Ai`
@@ -60,9 +61,7 @@ private theorem norm_cexp_neg_mul_sq_mul_cos_le (s : ℂ) (t : ℝ) :
     rw [show (t : ℂ) ^ 3 / 3 = ((t ^ 3 / 3 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cos,
       norm_real, Real.norm_eq_abs]
     exact Real.abs_cos_le_one _
-  have he : ‖cexp (-s * (t : ℂ) ^ 2)‖ = Real.exp (-s.re * t ^ 2) := by
-    rw [norm_exp, show (t : ℂ) ^ 2 = ((t ^ 2 : ℝ) : ℂ) by push_cast; ring, re_mul_ofReal, neg_re]
-  rw [norm_mul, he]
+  rw [norm_mul, norm_cexp_neg_mul_sq]
   exact mul_le_of_le_one_right (Real.exp_pos _).le hc
 
 /-- For `Re s > 0`, `t ↦ exp(-s t²) cos(t³/3)` is integrable on `ℝ`. -/
@@ -108,14 +107,6 @@ private theorem airyOsc_add_airyOsc_neg_shift (c t : ℝ) :
   push_cast
   rw [e, e, Complex.cos, exp_add, exp_add, exp_add, exp_add]
   ring_nf
-
-/-- Symmetrisation of an integral over `[-R, R]`. -/
-private theorem intervalIntegral_neg_eq (g : ℝ → ℂ) (hg : Continuous g) (R : ℝ) :
-    ∫ a in (-R)..R, g a = ∫ a in (0 : ℝ)..R, (g a + g (-a)) := by
-  rw [intervalIntegral.integral_add (f := g) (g := fun a ↦ g (-a)) (hg.intervalIntegrable _ _)
-    ((hg.comp continuous_neg).intervalIntegrable _ _), intervalIntegral.integral_comp_neg,
-    neg_zero, add_comm, intervalIntegral.integral_add_adjacent_intervals
-      (hg.intervalIntegrable _ _) (hg.intervalIntegrable _ _)]
 
 /-- The vertical sides of the rectangle `[-R, R] × [0, c]` do not contribute as `R → ∞`. -/
 private theorem tendsto_integral_airyOsc_vertical {x c : ℝ} (hc : 0 ≤ c)
@@ -163,8 +154,9 @@ private theorem airyAi_ofReal_sq_eq {c : ℝ} (hc : 0 < c) :
     have h := ((continuous_ofReal.tendsto _).comp (airyAi_cos_integral (c ^ 2))).const_mul 2
     rw [Function.comp_def, ofReal_mul, Real.ofReal_real_airyAi] at h
     refine h.congr fun R ↦ ?_
-    have e := intervalIntegral_neg_eq (fun a : ℝ ↦ airyOsc (c ^ 2) a)
-      (hosc.comp continuous_ofReal) R
+    have e := intervalIntegral.integral_eq_integral_add_comp_neg
+      (R := R) (g := fun a : ℝ ↦ airyOsc (c ^ 2) a)
+      ((hosc.comp continuous_ofReal).intervalIntegrable _ _)
     dsimp only at e ⊢
     rw [e, ← intervalIntegral.integral_ofReal, ← intervalIntegral.integral_const_mul]
     exact intervalIntegral.integral_congr fun a _ ↦ (airyOsc_add_airyOsc_neg _ a).symm
@@ -173,8 +165,9 @@ private theorem airyAi_ofReal_sq_eq {c : ℝ} (hc : 0 < c) :
     have hk : Integrable k := integrable_cexp_neg_mul_sq_mul_cos_cube_div_three (by simpa using hc)
     refine ((intervalIntegral_tendsto_integral_Ioi 0 hk.integrableOn tendsto_id).const_mul
       _).congr fun R ↦ ?_
-    have e := intervalIntegral_neg_eq (fun a : ℝ ↦ airyOsc (c ^ 2) (a + c * I))
-      (hosc.comp (by fun_prop)) R
+    have e := intervalIntegral.integral_eq_integral_add_comp_neg
+      (R := R) (g := fun a : ℝ ↦ airyOsc (c ^ 2) (a + c * I))
+      ((hosc.comp (by fun_prop)).intervalIntegrable _ _)
     dsimp only [id] at e ⊢
     rw [e, ← intervalIntegral.integral_const_mul]
     exact intervalIntegral.integral_congr fun a _ ↦ (airyOsc_add_airyOsc_neg_shift c a).symm
@@ -231,13 +224,9 @@ theorem airyAi_eq_gaussian_cos_integral {z : ℂ} (hz : z ∈ slitPlane) :
   have hx0 : 0 < x := zero_lt_one.trans hx
   have h := airyAi_ofReal_sq_eq (Real.sqrt_pos.mpr hx0)
   rw [Real.sq_sqrt hx0.le] at h
-  have h12 : (x : ℂ) ^ (1 / 2 : ℂ) = (√x : ℂ) := by
-    rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow hx0.le,
-      Real.sqrt_eq_rpow]
+  have h12 := (ofReal_sqrt_eq_cpow hx0.le).symm
   have h32 : (x : ℂ) ^ (3 / 2 : ℂ) = (√x : ℂ) ^ 3 := by
-    rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow hx0.le,
-      Real.sqrt_eq_rpow, ← ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
-    norm_num
+    rw [show (3 / 2 : ℂ) = 1 / 2 * ↑(3 : ℕ) by norm_num, cpow_mul_nat, h12]
   rw [h, h12, h32]
 
 end TauCeti
