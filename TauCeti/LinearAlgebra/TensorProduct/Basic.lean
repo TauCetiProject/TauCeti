@@ -48,6 +48,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
 * `LinearMap.tmul_mem_ker_rTensor`: tensoring an element of the kernel of `f` with any `w` gives
   an element of the kernel of `f ⊗ 𝟙`.
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
+* `TauCeti.tensorProductMap_toLinearMap_eq_smul`: for a monoid that acts on `M` by linear maps, the
+  map that an element induces on the first factor of a tensor product is its action.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
 * `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
   right factor is contraction against `φ` followed by `· ⊗ n`.
@@ -241,6 +243,14 @@ theorem rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id (b τ : N 
     (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) ∘ₗ (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) =
       (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N := by
   rw [rTensor_add_lTensor_comp_rTensor_comp_self b τ d hodd, hτ, rTensor_id, comp_id]
+
+/-- Tensoring `f` with `P` and then with `T` is, up to the exchange of the two factors, tensoring
+`f` with `T` and then with `P`. -/
+theorem lTensor_lTensor_comm (f : M →ₗ[R] N) (P T : Type*) [AddCommMonoid P] [Module R P]
+    [AddCommMonoid T] [Module R T] :
+    (f.lTensor P).lTensor T = (TensorProduct.leftComm R P T N).toLinearMap ∘ₗ
+      (f.lTensor T).lTensor P ∘ₗ (TensorProduct.leftComm R T P M).toLinearMap := by
+  ext; simp
 
 end Naturality
 
@@ -823,6 +833,18 @@ theorem map_sum_right {ι : Type*} (s : Finset ι) (f : M →ₗ[R] P) (g : ι �
 end TensorProduct
 
 namespace TauCeti
+
+attribute [local instance] SMulCommClass.symm in
+/-- Let a monoid act on the `R`-module `M` by `R`-linear maps. The map that its element `g` induces
+on the first factor of `M ⊗[R] N` is the action of `g`. -/
+theorem tensorProductMap_toLinearMap_eq_smul {R G M N : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] [Monoid G] [DistribMulAction G M]
+    [SMulCommClass G R M] (g : G) (x : M ⊗[R] N) :
+    TensorProduct.map (DistribSMul.toLinearMap R M g) LinearMap.id x = g • x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    rw [TensorProduct.map_tmul, smul_tmul', DistribSMul.toLinearMap_apply, LinearMap.id_apply]
+  | add x y hx hy => rw [map_add, hx, hy, TensorProduct.smul_add]
 
 variable {R : Type*} [CommSemiring R] (S M : Type*) [Semiring S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
