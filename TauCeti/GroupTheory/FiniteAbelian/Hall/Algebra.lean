@@ -9,8 +9,9 @@ public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Number
+import Mathlib.Data.List.Fold
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.GroupTheory.Index.Comap
+import TauCeti.Algebra.Module.Torsion.Card
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 
 /-!
@@ -29,16 +30,12 @@ and the existence of Hall polynomials follow.
 
 ## Main definitions
 
-* `TauCeti.FinAbPGroupClass.columnClass r`: the class `(1^r)` of the elementary abelian group of
-  rank `r`.
 * `TauCeti.hallMul p`: the Hall product, as a `ℤ`-bilinear map.
 * `TauCeti.elementaryProduct p λ`: the product `u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯` of the classes of
   elementary abelian groups along the columns of `λ`.
 
 ## Main results
 
-* `TauCeti.FinAbPGroupClass.nonempty_addEquiv_toGroup_columnClass_iff`: a commutative group is of
-  type `(1^r)` exactly when it has order `p ^ r` and is killed by `p`.
 * `TauCeti.hallMul_apply`: the coefficient of `u_λ` in `f g` is
   `∑_{μ, ν} f(μ) g(ν) G^λ_{μν}(p)`.
 * `TauCeti.hallMul_comm`, `TauCeti.hallMul_assoc`, `TauCeti.hallMul_single_zero_left`,
@@ -78,63 +75,6 @@ public section
 namespace TauCeti
 
 open Finsupp
-
-namespace FinAbPGroupClass
-
-/-- The class `(1^r)` of the elementary abelian groups `(ZMod p)^r` of rank `r`: its partition
-is `TauCeti.Nat.Partition.ones r`. -/
-def columnClass (r : ℕ) : FinAbPGroupClass :=
-  ⟨r, TauCeti.Nat.Partition.ones r⟩
-
-/-- The class `(1^r)` has size `r`. -/
-@[simp]
-theorem fst_columnClass (r : ℕ) : (columnClass r).1 = r :=
-  (rfl)
-
-/-- Unfolds `TauCeti.FinAbPGroupClass.columnClass` to the pair `(r, (1^r))`. -/
-theorem columnClass_def (r : ℕ) : columnClass r = ⟨r, TauCeti.Nat.Partition.ones r⟩ :=
-  (rfl)
-
-/-- All elements of a commutative group are killed by `n` exactly when its `n`-torsion has as many
-elements as the group. -/
-private theorem forall_nsmul_eq_zero_iff_natCard_torsionBy {G : Type*} [AddCommGroup G]
-    [Finite G] (n : ℕ) :
-    (∀ x : G, n • x = 0) ↔ Nat.card (AddSubgroup.torsionBy G (n : ℤ)) = Nat.card G := by
-  rw [AddSubgroup.card_eq_iff_eq_top, AddSubgroup.eq_top_iff']
-  simp only [AddSubgroup.torsionBy.nsmul_iff]
-
-/-- **Elementary abelian groups.** For a prime `p`, a commutative group is isomorphic to the
-representative of the class `(1^r)` exactly when it has order `p ^ r` and is killed by `p`. -/
-theorem nonempty_addEquiv_toGroup_columnClass_iff {p : ℕ} (hp : p.Prime) {G : Type*}
-    [AddCommGroup G] (r : ℕ) :
-    Nonempty (G ≃+ toGroup p (columnClass r)) ↔ Nat.card G = p ^ r ∧ ∀ x : G, p • x = 0 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  -- The representative of `(1^r)` has `p ^ (number of parts) = p ^ r` elements killed by `p`.
-  have hcol : Nat.card (AddSubgroup.torsionBy (toGroup p (columnClass r)) (p : ℤ)) =
-      Nat.card (toGroup p (columnClass r)) := by
-    rw [card_torsionBy_prime, card_toGroup, columnClass_def]
-    simp
-  refine ⟨fun ⟨e⟩ ↦ ⟨by rw [Nat.card_congr e.toEquiv, card_toGroup, fst_columnClass], ?_⟩, ?_⟩
-  · have : Finite G := Finite.of_equiv _ e.symm.toEquiv
-    rw [forall_nsmul_eq_zero_iff_natCard_torsionBy, Nat.card_congr e.toEquiv,
-      Nat.card_congr (e.torsionByCongr _).toEquiv, hcol]
-  · rintro ⟨hcard, hkill⟩
-    have : Finite G := Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
-    obtain ⟨⟨n, δ⟩, ⟨e⟩⟩ := exists_nonempty_addEquiv_toGroup hp G (IsAddPGroup.of_card hcard)
-    have hn : n = r := Nat.pow_right_injective hp.two_le
-      (by rw [← hcard, Nat.card_congr e.toEquiv, card_toGroup] : p ^ n = p ^ r)
-    subst hn
-    -- `A_δ` is killed by `p`, so `δ` has as many parts as its size, and all parts are `1`.
-    rw [forall_nsmul_eq_zero_iff_natCard_torsionBy, Nat.card_congr e.toEquiv,
-      Nat.card_congr (e.torsionByCongr _).toEquiv, card_torsionBy_prime, card_toGroup] at hkill
-    have hδ : δ = TauCeti.Nat.Partition.ones n := by
-      rw [← Nat.Partition.sum_pow_parts_eq_self_iff δ zero_ne_one]
-      simpa using Nat.pow_right_injective hp.two_le hkill
-    subst hδ
-    rw [columnClass_def]
-    exact ⟨e⟩
-
-end FinAbPGroupClass
 
 open FinAbPGroupClass
 
@@ -233,6 +173,7 @@ theorem hallMul_assoc {p : ℕ} (hp : p.Prime) (f g h : FinAbPGroupClass →₀ 
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- The class `u_∅` of the trivial group is a left unit of the Hall product. -/
+@[simp]
 theorem hallMul_single_zero_left {p : ℕ} (hp : 1 < p) (a : ℤ) (f : FinAbPGroupClass →₀ ℤ) :
     hallMul p (single 0 a) f = a • f := by
   induction f using Finsupp.induction_linear with
@@ -245,6 +186,7 @@ theorem hallMul_single_zero_left {p : ℕ} (hp : 1 < p) (a : ℤ) (f : FinAbPGro
   split_ifs <;> simp
 
 /-- The class `u_∅` of the trivial group is a right unit of the Hall product. -/
+@[simp]
 theorem hallMul_single_zero_right {p : ℕ} (hp : 1 < p) (a : ℤ) (f : FinAbPGroupClass →₀ ℤ) :
     hallMul p f (single 0 a) = a • f := by
   have : NeZero p := ⟨by omega⟩
@@ -266,25 +208,14 @@ noncomputable def elementaryProduct (p : ℕ) (A : FinAbPGroupClass) : FinAbPGro
 private noncomputable def columnProduct (p : ℕ) (l : List ℕ) : FinAbPGroupClass →₀ ℤ :=
   (l.map fun c ↦ single (columnClass c) (1 : ℤ)).foldl (fun f g ↦ hallMul p f g) (single 0 1)
 
-/-- In a commutative and associative product, the first factor of a left fold can be moved to
-the end. -/
-private theorem foldl_hallMul_eq {p : ℕ} (hp : p.Prime) (a x : FinAbPGroupClass →₀ ℤ)
-    (l : List (FinAbPGroupClass →₀ ℤ)) :
-    l.foldl (fun f g ↦ hallMul p f g) (hallMul p a x) =
-      hallMul p (l.foldl (fun f g ↦ hallMul p f g) a) x := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  induction l generalizing a with
-  | nil => rfl
-  | cons y l ih =>
-    simp only [List.foldl_cons]
-    rw [← ih, hallMul_assoc hp, hallMul_comm p x y, ← hallMul_assoc hp]
-
 /-- Peeling off the first factor of a column product puts it at the bottom: its class is the
 type of the subgroup. -/
 private theorem columnProduct_cons {p : ℕ} (hp : p.Prime) (c : ℕ) (l : List ℕ) :
     columnProduct p (c :: l) = hallMul p (columnProduct p l) (single (columnClass c) 1) := by
-  rw [columnProduct, List.map_cons, List.foldl_cons, foldl_hallMul_eq hp]
-  rfl
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : RightCommutative fun f g : FinAbPGroupClass →₀ ℤ ↦ hallMul p f g :=
+    ⟨fun a x y ↦ by rw [hallMul_assoc hp, hallMul_comm p x y, ← hallMul_assoc hp]⟩
+  rw [columnProduct, List.map_cons, List.foldl_cons_eq_apply_foldl, columnProduct]
 
 /-- The coefficient of `u_β` in `f u_{(1^c)}`. -/
 private theorem hallMul_single_columnClass_apply {p : ℕ} (hp : 1 < p) (f : FinAbPGroupClass →₀ ℤ)
@@ -295,53 +226,10 @@ private theorem hallMul_single_columnClass_apply {p : ℕ} (hp : 1 < p) (f : Fin
   refine Finsupp.sum_congr fun γ _ ↦ ?_
   rw [sum_single_index (by simp), mul_one]
 
-/-- The preimage in `G` of a subgroup of `G ⧸ H` has `|H|` times as many elements. -/
-private theorem natCard_comap_mk' {G : Type*} [AddCommGroup G] (H : AddSubgroup G)
-    (K : AddSubgroup (G ⧸ H)) :
-    Nat.card (K.comap (QuotientAddGroup.mk' H)) = Nat.card H * Nat.card K := by
-  rw [AddSubgroup.natCard_comap, QuotientAddGroup.ker_mk',
-    AddMonoidHom.range_eq_top_of_surjective _ (QuotientAddGroup.mk'_surjective H), top_inf_eq]
-
-/-- The class of `x` modulo `H` is killed by `n` exactly when `n • x ∈ H`. -/
-private theorem mem_comap_mk'_torsionBy_iff {G : Type*} [AddCommGroup G] (H : AddSubgroup G)
-    (n : ℕ) (x : G) :
-    x ∈ (AddSubgroup.torsionBy (G ⧸ H) (n : ℤ)).comap (QuotientAddGroup.mk' H) ↔ n • x ∈ H := by
-  rw [AddSubgroup.mem_comap, AddSubgroup.torsionBy.nsmul_iff, QuotientAddGroup.mk'_apply,
-    ← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]
-
-/-- If `H` is killed by `p`, an element killed by `p ^ k` modulo `H` is killed by `p ^ (k + 1)`:
-`|H| |(G ⧸ H)[p^k]| ≤ |G[p^(k+1)]|`. -/
-private theorem natCard_mul_natCard_torsionBy_le {G : Type*} [AddCommGroup G] [Finite G]
-    {p : ℕ} {H : AddSubgroup G} (hH : H ≤ AddSubgroup.torsionBy G (p : ℤ)) (k : ℕ) :
-    Nat.card H * Nat.card (AddSubgroup.torsionBy (G ⧸ H) ((p ^ k : ℕ) : ℤ)) ≤
-      Nat.card (AddSubgroup.torsionBy G ((p ^ (k + 1) : ℕ) : ℤ)) := by
-  rw [← natCard_comap_mk']
-  refine AddSubgroup.card_le_of_le fun x hx ↦ ?_
-  rw [mem_comap_mk'_torsionBy_iff] at hx
-  rw [AddSubgroup.torsionBy.nsmul_iff, pow_succ, mul_nsmul]
-  exact AddSubgroup.torsionBy.nsmul_iff.1 (hH hx)
-
-/-- Modulo the whole `p`-torsion, the elements killed by `p ^ k` are the classes of the elements
-killed by `p ^ (k + 1)`: `|G[p]| |(G ⧸ G[p])[p^k]| = |G[p^(k+1)]|`. -/
-private theorem natCard_mul_natCard_torsionBy_eq {G : Type*} [AddCommGroup G] (p k : ℕ) :
-    Nat.card (AddSubgroup.torsionBy G (p : ℤ)) *
-        Nat.card (AddSubgroup.torsionBy (G ⧸ AddSubgroup.torsionBy G (p : ℤ)) ((p ^ k : ℕ) : ℤ)) =
-      Nat.card (AddSubgroup.torsionBy G ((p ^ (k + 1) : ℕ) : ℤ)) := by
-  rw [← natCard_comap_mk']
-  congr 2
-  ext x
-  rw [mem_comap_mk'_torsionBy_iff, AddSubgroup.torsionBy.nsmul_iff,
-    AddSubgroup.torsionBy.nsmul_iff, pow_succ, mul_nsmul]
-
 /-- The number `∑ᵢ min k βᵢ` of cells in the first `k` columns of the Young diagram of `β`; the
 representative `A_β` has `p` to this power elements killed by `p ^ k`. -/
 private abbrev colSum (B : FinAbPGroupClass) (k : ℕ) : ℕ :=
   (B.2.parts.map (min k)).sum
-
-/-- The first column of `β` has one cell for each part. -/
-private theorem colSum_one (B : FinAbPGroupClass) : colSum B 1 = Multiset.card B.2.parts := by
-  rw [colSum, Multiset.map_congr rfl fun e he ↦ min_eq_left (B.2.parts_pos he),
-    Multiset.map_const', Multiset.sum_replicate, smul_eq_mul, mul_one]
 
 /-- A subgroup of type `(1^c)` of `A_β` with quotient of type `γ` gives
 `c + ∑ᵢ min k γᵢ ≤ ∑ᵢ min (k + 1) βᵢ`. -/
@@ -354,9 +242,9 @@ private theorem add_colSum_le {p : ℕ} (hp : p.Prime) {B γ : FinAbPGroupClass}
   obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp c).1 ⟨eH⟩
   have hH : H ≤ AddSubgroup.torsionBy (toGroup p B) (p : ℤ) := fun x hx ↦
     AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))
-  have hle := natCard_mul_natCard_torsionBy_le hH k
-  rw [Nat.card_congr (eQ.torsionByCongr _).toEquiv, hcard, card_torsionBy_pow,
-    card_torsionBy_pow, ← pow_add] at hle
+  have hle := AddSubgroup.natCard_mul_natCard_torsionBy_quotient_le (n := ((p ^ k : ℕ) : ℤ)) hH
+  rw [← Nat.cast_mul, ← pow_succ', Nat.card_congr (eQ.torsionByCongr _).toEquiv, hcard,
+    card_torsionBy_pow, card_torsionBy_pow, ← pow_add] at hle
   exact (Nat.pow_le_pow_iff_right hp.one_lt).1 hle
 
 /-- In `A_β` with `c` parts, every subgroup of type `(1^c)` is the whole `p`-torsion. -/
@@ -403,9 +291,10 @@ private theorem exists_hallCoeff_columnClass {p : ℕ} (hp : p.Prime) (B : FinAb
     exact ⟨⟨T, ⟨eQ⟩, eT⟩, fun H ↦ Subtype.ext (huniq γ₀ H).1⟩
   · rw [hallCoeff_def, hallNumber_def] at hγ
     exact (huniq γ (Nat.card_ne_zero.1 hγ).1.some).2
-  · have heq := natCard_mul_natCard_torsionBy_eq (G := G) p k
-    rw [Nat.card_congr (eQ.torsionByCongr _).toEquiv, hT, card_torsionBy_pow,
-      card_torsionBy_pow, ← pow_add] at heq
+  · have heq := AddSubgroup.natCard_torsionBy_mul_natCard_torsionBy_quotient (G := G) (p : ℤ)
+      ((p ^ k : ℕ) : ℤ)
+    rw [← Nat.cast_mul, ← pow_succ', Nat.card_congr (eQ.torsionByCongr _).toEquiv, hT,
+      card_torsionBy_pow, card_torsionBy_pow, ← pow_add] at heq
     exact Nat.pow_right_injective hp.two_le heq
 
 /-- A class with a nonzero coefficient in the product of the classes `u_{(1^c)}`, `c ∈ l`, has
@@ -445,13 +334,14 @@ private theorem columnProduct_apply_of_colSum_eq {p : ℕ} (hp : p.Prime) (l : L
   | nil =>
     have hB : B = 0 := by
       have h1 := h 1
-      rw [colSum_one, List.take_nil, List.sum_nil, Multiset.card_eq_zero] at h1
+      rw [colSum, Nat.Partition.sum_map_min_one, List.take_nil, List.sum_nil,
+        Multiset.card_eq_zero] at h1
       rw [eq_zero_iff, ← B.2.parts_sum, h1, Multiset.sum_zero]
     subst hB
     simp [columnProduct]
   | cons c l ih =>
     have hc : Multiset.card B.2.parts = c := by
-      simpa [colSum_one] using h 1
+      simpa using h 1
     obtain ⟨γ₀, h1, hγ, hcol⟩ := exists_hallCoeff_columnClass hp B
     rw [hc] at h1 hγ hcol
     rw [columnProduct_cons hp, hallMul_single_columnClass_apply hp.one_lt,
@@ -486,11 +376,9 @@ theorem elementaryProduct_unitriangular {p : ℕ} (hp : p.Prime) (A : FinAbPGrou
   refine ⟨columnProduct_apply_of_colSum_eq hp _ A fun k ↦ (htake k).symm, fun B hB ↦ ?_⟩
   obtain ⟨hsize, hcol⟩ :=
     le_colSum_of_columnProduct_apply_ne_zero hp (A.2.conjugate.parts.sort (· ≥ ·)) B hB
-  have hsum : (A.2.conjugate.parts.sort (· ≥ ·)).sum = A.1 := by
-    rw [← Multiset.sum_coe, Multiset.sort_eq, A.2.conjugate.parts_sum]
   obtain ⟨n, α⟩ := A
   obtain ⟨m, β⟩ := B
-  have hmn : m = n := hsize.trans hsum
+  have hmn : m = n := hsize.trans (Nat.Partition.sum_sort_parts _)
   subst hmn
   exact ⟨rfl, Nat.Partition.dominates_iff_forall_sum_map_min_le.2 fun k ↦
     (htake k).symm.trans_le (hcol k)⟩
