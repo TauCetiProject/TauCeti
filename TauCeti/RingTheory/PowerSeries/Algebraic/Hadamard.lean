@@ -64,12 +64,7 @@ namespace PowerSeries
 series is algebraic. -/
 theorem isAlgebraic_coe_hadamard {R : Type*} [CommRing R] [Nontrivial R] (P : R[X]) (f : R⟦X⟧) :
     IsAlgebraic R[X] (hadamard P f) := by
-  have h : hadamard P f = algebraMap R[X] R⟦X⟧
-      (∑ i ∈ P.support, Polynomial.monomial i (P.coeff i * coeff i f)) := by
-    ext n
-    rw [algebraMap_polynomial_powerSeries]
-    simp +contextual [coeff_monomial]
-  rw [h]
+  rw [coe_hadamard, ← algebraMap_polynomial_powerSeries]
   exact isAlgebraic_algebraMap _
 
 /-- Let `R` be a domain in which `m! ≠ 0`. The Hadamard product of
