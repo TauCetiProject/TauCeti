@@ -5,33 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.GenericMatrix
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
-import TauCeti.RingTheory.Derivation.Determinant
 
 /-!
 # The slice of companion matrices for the adjoint action of `sl_n`
 
-The symmetric algebra `S(sl_n)` is the algebra of polynomial functions on the dual of `sl_n`. Let
-`n = m + 1` be invertible in the commutative ring `R`, and identify `sl_n` with its dual by the
-trace form. The coordinate functions then form a trace-zero matrix `TauCeti.genericSlMatrix` with
-entries in `S(sl_n)`, and the coefficients of its characteristic polynomial are invariant under the
-adjoint action.
+Let `n = m + 1` be invertible in the commutative ring `R`, and identify `sl_n` with its dual by the
+trace form. The symmetric algebra `S(sl_n)` is then the algebra of polynomial functions on `sl_n`,
+and the coefficients of the characteristic polynomial of the generic trace-zero matrix
+`TauCeti.genericSlMatrix` are invariant under the adjoint action.
 
 The companion matrices with trace zero form a slice for this action, on which the coefficients
 `P₀, …, P_(m-1)` of the characteristic polynomial restrict to coordinates up to sign. We show that
 the slice is transversal to the adjoint orbits: the span `TauCeti.SymmetricAlgebra.sliceTangentSpan`
-of the directions tangent to the slice and to the orbits contains every constant vector field.
+of the directions tangent to the slice and to the orbits consists of all vector fields along the
+slice.
 
 ## Main definitions
 
-* `TauCeti.genericSlMatrix`: the generic trace-zero matrix, with entries in `S(sl_n)`.
 * `TauCeti.slCompanion`: the general companion matrix with trace zero.
 * `TauCeti.slCompanionSlice`: restriction of functions to the companion matrices of trace zero.
 * `TauCeti.slCharpolyCoeffHom`: the map from a polynomial ring to `S(sl_n)` with values the
@@ -39,11 +35,9 @@ of the directions tangent to the slice and to the orbits contains every constant
 
 ## Main results
 
-* `TauCeti.lieModuleDerivation_charpoly_coeff_genericSlMatrix`: the coefficients of the
-  characteristic polynomial are invariant.
 * `TauCeti.bijective_slCompanionSlice_comp_slCharpolyCoeffHom`: the coefficients of the
   characteristic polynomial parametrize the slice.
-* `TauCeti.linearMap_comp_mem_sliceTangentSpan_slCompanionSlice`: the companion matrices with trace
+* `TauCeti.sliceTangentSpan_slCompanionSlice_eq_top`: the companion matrices with trace
   zero are transversal to the adjoint orbits.
 
 ## References
@@ -62,65 +56,6 @@ open scoped Polynomial
 namespace TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-! ### The generic trace-zero matrix -/
-
-section Generic
-
-variable (R n : Type*) [CommRing R] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : R)]
-
-/-- The **generic trace-zero matrix**, with entries in the symmetric algebra of `sl n R`: the matrix
-of coordinate functions on the dual of `sl n R`, identified with `sl n R` by the trace form. The
-entry `(i, j)` is the element of `sl n R` representing `z ↦ zᵢⱼ`, which is the trace-zero part of
-the matrix unit `Eⱼᵢ`. -/
-def genericSlMatrix : Matrix n n (SymmetricAlgebra R (sl n R)) :=
-  of fun i j ↦ SymmetricAlgebra.ι R (sl n R) (slProjection R n (single j i 1))
-
-variable {R n}
-
-theorem genericSlMatrix_apply (i j : n) :
-    genericSlMatrix R n i j = SymmetricAlgebra.ι R (sl n R) (slProjection R n (single j i 1)) :=
-  (rfl)
-
-/-- The generic trace-zero matrix has trace zero. -/
-@[simp]
-theorem trace_genericSlMatrix : (genericSlMatrix R n).trace = 0 := by
-  simp only [trace, diag_apply, genericSlMatrix_apply, ← map_sum, sum_single_one,
-    slProjection_one, map_zero]
-
-/-- An element `x` of `sl n R` acts on the generic trace-zero matrix `A` by `A ↦ A * x - x * A`. -/
-theorem map_lieModuleDerivation_genericSlMatrix (x : sl n R) :
-    (genericSlMatrix R n).map (SymmetricAlgebra.lieModuleDerivation R (sl n R) (sl n R) x) =
-      genericSlMatrix R n * (x : Matrix n n R).map (algebraMap R _) -
-        (x : Matrix n n R).map (algebraMap R _) * genericSlMatrix R n := by
-  have h₁ (i j : n) : (x : Matrix n n R) * single j i 1 = ∑ k, x.val k j • single k i 1 := by
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, single_apply, ite_and]
-  have h₂ (i j : n) : single j i 1 * (x : Matrix n n R) = ∑ k, x.val i k • single j k 1 := by
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, single_apply, ite_and]
-  ext i j
-  -- `⁅x, pr E⁆ = pr ⁅x, E⁆` for the projection `pr` onto `sl n R`
-  rw [map_apply, genericSlMatrix_apply, SymmetricAlgebra.lieModuleDerivation_ι,
-    ← slProjection_coe_lie, Ring.lie_def, h₁, h₂]
-  simp only [map_sub, map_sum, map_smul, Matrix.sub_apply, Matrix.mul_apply, map_apply,
-    genericSlMatrix_apply]
-  simp only [Algebra.smul_def, mul_comm]
-
-/-- **The coefficients of the characteristic polynomial are invariant** under the adjoint action. -/
-theorem lieModuleDerivation_charpoly_coeff_genericSlMatrix (x : sl n R) (i : ℕ) :
-    SymmetricAlgebra.lieModuleDerivation R (sl n R) (sl n R) x
-      ((genericSlMatrix R n).charpoly.coeff i) = 0 := by
-  refine Derivation.map_charpoly_coeff_eq_zero_of_map_eq_mul_sub_mul _ (M := genericSlMatrix R n)
-    (B := -(x : Matrix n n R).map (algebraMap R _)) ?_ i
-  rw [map_lieModuleDerivation_genericSlMatrix]
-  simp [sub_eq_add_neg, add_comm]
-
-end Generic
-
-/-! ### Type `A` -/
-
-section TypeA
 
 /-- The companion matrix with last column `(X₀, …, X_(m-1), 0)`, the general companion matrix with
 trace zero. -/
@@ -256,18 +191,16 @@ private theorem tracePairing_commutator_mem_tangentSpan
     have h1 : single i j (1 : MvPolynomial (Fin m) R) =
         (single i j (1 : R)).map (algebraMap R _) := by simp
     rw [h1, tracePairing_commutator, ← tracePairing_slProjection (trace_slCompanion R m),
-      slProjection_lie_coe]
+      LieHom.map_lie, slProjection_coe]
     simp [slCompanionSlice]
 
-/-- **The companion matrices with trace zero are transversal to the adjoint orbits**: along the
-slice, every constant vector field `φ` on the dual of `sl_(m+1)` is a combination, with coefficients
-in the functions on the slice, of vector fields tangent to the slice and to the orbits. -/
-theorem linearMap_comp_mem_sliceTangentSpan_slCompanionSlice
-    (φ : Module.Dual R (sl (Fin (m + 1)) R)) :
-    Algebra.linearMap R (MvPolynomial (Fin m) R) ∘ₗ φ ∈
-      SymmetricAlgebra.sliceTangentSpan adDer (slCompanionSlice R m) := by
-  obtain ⟨Y, hYtr, hY⟩ :=
-    exists_trace_eq_zero_and_tracePairing_eq (B := MvPolynomial (Fin m) R) φ
+/-- **The companion matrices with trace zero are transversal to the adjoint orbits**: every
+vector field along the slice is a combination, with coefficients in the functions on the slice, of
+vector fields tangent to the slice and to the orbits. -/
+theorem sliceTangentSpan_slCompanionSlice_eq_top :
+    SymmetricAlgebra.sliceTangentSpan adDer (slCompanionSlice R m) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun ψ ↦ ?_
+  obtain ⟨Y, hYtr, hY⟩ := exists_trace_eq_zero_and_tracePairing_eq ψ
   obtain ⟨x, hx⟩ := exists_forall_castSucc_eq_commutator_companion (Fin.snoc MvPolynomial.X 0) Y
   -- The difference `N` of `Y` and a commutator with the companion matrix lives in the last column.
   set N := Y - (slCompanion R m * x - x * slCompanion R m) with hN
@@ -286,7 +219,5 @@ theorem linearMap_comp_mem_sliceTangentSpan_slCompanionSlice
   refine add_mem (sum_mem fun i _ ↦ ?_) (tracePairing_commutator_mem_tangentSpan R m x)
   rw [map_smul]
   exact Submodule.smul_mem _ _ (tracePairing_single_last_mem_tangentSpan R m i)
-
-end TypeA
 
 end TauCeti

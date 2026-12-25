@@ -21,8 +21,7 @@ A scalar correction to each matrix multiplied by the size allows testing against
 
 More generally, a matrix `Y` over an `R`-algebra `B` defines a linear function `z ↦ tr (Y z)` on
 `sl n R` with values in `B` (`LieAlgebra.SpecialLinear.tracePairing`). When the matrix size is
-invertible in `R`, every function `algebraMap R B ∘ φ`, for `φ` in the dual of `sl n R`, arises in
-this way from a matrix `Y` of trace zero.
+invertible in `R`, every such function arises in this way from a matrix `Y` of trace zero.
 -/
 
 public section
@@ -124,15 +123,13 @@ variable {R}
 theorem tracePairing_slProjection [Invertible (Fintype.card n : R)] {Y : Matrix n n B}
     (hY : Y.trace = 0) (A : Matrix n n R) :
     tracePairing R Y (slProjection R n A) = (Y * A.map (algebraMap R B)).trace := by
-  simp [coe_slProjection, Matrix.map_sub, mul_sub, hY,
+  simp [Matrix.map_sub, mul_sub, hY,
     Matrix.map_smul' _ _ _ (map_mul (algebraMap R B))]
 
-/-- Every linear function on `sl n R`, with values extended to `B`, is the pairing with a trace-zero
-matrix. -/
+/-- Every linear function on `sl n R` with values in `B` is the pairing with a trace-zero matrix. -/
 theorem exists_trace_eq_zero_and_tracePairing_eq [Invertible (Fintype.card n : R)]
-    (φ : Module.Dual R (sl n R)) :
-    ∃ Y : Matrix n n B, Y.trace = 0 ∧ tracePairing R Y = Algebra.linearMap R B ∘ₗ φ := by
-  refine ⟨of fun i j ↦ algebraMap R B (φ (slProjection R n (Matrix.single j i 1))), ?_, ?_⟩
+    (ψ : sl n R →ₗ[R] B) : ∃ Y : Matrix n n B, Y.trace = 0 ∧ tracePairing R Y = ψ := by
+  refine ⟨of fun i j ↦ ψ (slProjection R n (Matrix.single j i 1)), ?_, ?_⟩
   · simp only [trace, diag_apply, of_apply, ← map_sum, sum_single_one, slProjection_one,
       map_zero]
   · ext z : 1
@@ -140,8 +137,8 @@ theorem exists_trace_eq_zero_and_tracePairing_eq [Invertible (Fintype.card n : R
       conv_lhs => rw [← slProjection_coe z, matrix_eq_sum_single z.val]
       simp [map_sum, ← map_smul, smul_single]
     conv_rhs => rw [hz]
-    simp only [LinearMap.comp_apply, Algebra.linearMap_apply, map_sum, map_smul, Algebra.smul_def,
-      tracePairing_apply, trace, diag_apply, Matrix.mul_apply, of_apply, map_apply]
+    simp only [map_sum, map_smul, Algebra.smul_def, tracePairing_apply, trace, diag_apply,
+      Matrix.mul_apply, of_apply, map_apply]
     rw [Finset.sum_comm]
     simp only [mul_comm]
 

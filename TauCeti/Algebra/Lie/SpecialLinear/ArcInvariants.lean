@@ -72,7 +72,7 @@ characteristic polynomial. -/
 def slCurrentInvariantsEquiv : MvPolynomial (Fin m × ℕ) R ≃ₐ[R] currentInvariants adDer :=
   (mvPolynomialEquiv R (Fin m)).symm.trans <|
     currentInvariantsEquiv
-      (.of_forall_mem (linearMap_comp_mem_sliceTangentSpan_slCompanionSlice R m))
+      (.of_forall_mem fun _ ↦ sliceTangentSpan_slCompanionSlice_eq_top R m ▸ Submodule.mem_top)
       (slCharpolyCoeffHom R m)
       (fun x P ↦
         SymmetricAlgebra.mem_lieInvariants.1 (slCharpolyCoeffHom_mem_lieInvariants R m P) x)
