@@ -73,9 +73,10 @@ lie in `H`, so `H` is the whole group.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
-* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`, `Ideal.standardFormValueHom_conj`: the
-  extended homomorphism takes the value `κ a` at `L(a, y)`, and is invariant under conjugation by
-  the matrices of `N`.
+* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`,
+  `Ideal.standardFormValueHom_eq_of_coe_eq_rightCornerGL`, `Ideal.standardFormValueHom_conj`: the
+  extended homomorphism takes the value `κ a` at `L(a, y)` and `κ b` at `R(b, p)`, and is invariant
+  under conjugation by the matrices of `N`.
 
 ## References
 
@@ -623,6 +624,19 @@ theorem standardFormValueHom_eq_of_coe_eq_leftCornerGL
     I.standardFormValueHom κ hrel hconj hex hσ x = κ a := by
   have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
   rw [standardFormValueHom_apply, hx, standardFormValue_leftCornerGL κ hrel hconj a hy]
+
+/-- **The extended homomorphism restricts to `κ`** on the lower right corner: its value at
+`R(b, p)` is `κ b`. -/
+theorem standardFormValueHom_eq_of_coe_eq_rightCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (b : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {p : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL (b : GL (Fin n) A) p) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ b := by
+  have hp := ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_rightCornerGL κ hrel hconj b hp]
 
 /-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
 values of the value function. -/

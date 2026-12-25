@@ -42,9 +42,11 @@ that are invariant under conjugation by elementary matrices.
 * `Ideal.IsMennickeSymbol.elementarySubgroup_le_conjStabilizer_kubotaGL`: so does conjugation by
   every elementary matrix.
 * `Ideal.IsMennickeSymbol.kubotaGLFinThree_eq_of_coe_eq_leftCornerGL`,
+  `Ideal.IsMennickeSymbol.kubotaGLFinThree_eq_of_coe_eq_rightCornerGL`,
   `Ideal.IsMennickeSymbol.kubotaGLFinThree_conj_of_mem_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.eq_kubotaGLFinThree`: the extension restricts to Kubota's homomorphism,
-  is invariant under conjugation by elementary matrices, and is the only such homomorphism.
+  `Ideal.IsMennickeSymbol.eq_kubotaGLFinThree`: the extension restricts to Kubota's homomorphism on
+  both corners, is invariant under conjugation by elementary matrices, and is the only such
+  homomorphism with the given restriction to the upper left corner.
 * `Ideal.IsMennickeSymbol.kubotaGLFinThree_unop_transposeMulEquivKerMap`: transposition inverts the
   extension.
 * `Ideal.IsMennickeSymbol.comp_kubotaGLFinThree`,
@@ -141,6 +143,14 @@ theorem kubotaGLFinThree_eq_of_coe_eq_leftCornerGL
     (hg : (g : GL (Fin 3) A) = leftCornerGL (a : GL (Fin 2) A) y) :
     hs.kubotaGLFinThree g = hs.kubotaGL a :=
   standardFormValueHom_eq_of_coe_eq_leftCornerGL _ _ _ _ a g hg
+
+/-- **The extension restricts to Kubota's homomorphism** on the lower right corner. -/
+theorem kubotaGLFinThree_eq_of_coe_eq_rightCornerGL
+    (b : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {p : Fin 2 → A}
+    (g : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker)
+    (hg : (g : GL (Fin 3) A) = rightCornerGL (b : GL (Fin 2) A) p) :
+    hs.kubotaGLFinThree g = hs.kubotaGL b :=
+  standardFormValueHom_eq_of_coe_eq_rightCornerGL _ _ _ _ b g hg
 
 /-- **The extension is invariant under conjugation by elementary matrices.** -/
 theorem kubotaGLFinThree_conj_of_mem_elementarySubgroup {e : GL (Fin 3) A}
