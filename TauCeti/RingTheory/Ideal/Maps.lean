@@ -393,12 +393,8 @@ theorem pow_map_le_map_pow_of_surjective {R S : Type*} [Semiring R] [Semiring S]
   induction n with
   | zero => simp only [Submodule.pow_zero, one_eq_top, map_top, le_refl]
   | succ n ih =>
-    rw [Submodule.pow_succ, mul_le]
-    intro r hr s hs
-    obtain ⟨a, ha, rfl⟩ := (mem_map_iff_of_surjective f hf).mp (ih hr)
-    obtain ⟨b, hb, rfl⟩ := (mem_map_iff_of_surjective f hf).mp hs
-    rw [← map_mul, Submodule.pow_succ]
-    exact mem_map_of_mem f (mul_mem_mul ha hb)
+    rw [Submodule.pow_succ, Submodule.pow_succ, map_mul_of_surjective hf]
+    exact Ideal.mul_mono ih le_rfl
 
 /-- Along a surjective homomorphism of commutative rings, the preimage of a power of an ideal is
 the same power of its preimage, enlarged by the kernel. -/

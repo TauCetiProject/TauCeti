@@ -34,11 +34,11 @@ universe u
 variable {A : Type u} [Ring A] {I J : TwoSidedIdeal A}
   {l : List (TwoSidedIdeal A)}
 
-/-- A full chain containing a prescribed ideal amounts to a chain below it
-and a full chain in the quotient. Both extreme choices of ideal are allowed. -/
-theorem exists_isHeredityChain_through_iff (I : TwoSidedIdeal A) :
-    (∃ l, IsHeredityChain ⊥ ⊤ l ∧ I ∈ (⊥ :: l)) ↔
-      (∃ a, IsHeredityChain ⊥ I a) ∧ HasHeredityChain (A ⧸ I) := by
+/-- A chain from `J` to the whole ring through `I` amounts to a chain from
+`J` to `I` and a full chain in the quotient by `I`. -/
+theorem exists_isHeredityChain_through_iff (J I : TwoSidedIdeal A) :
+    (∃ l, IsHeredityChain J ⊤ l ∧ I ∈ J :: l) ↔
+      (∃ a, IsHeredityChain J I a) ∧ HasHeredityChain (A ⧸ I) := by
   rw [hasHeredityChain_quotient_iff]
   constructor
   · rintro ⟨l, h, hi⟩

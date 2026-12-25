@@ -174,12 +174,9 @@ theorem IsHeredityChain.split_of_mem (h : IsHeredityChain I J l) (hk : K ∈ I :
   rcases List.mem_cons.mp hk with rfl | hk
   · exact ⟨[], l, rfl, isHeredityChain_nil_iff.mpr rfl, h⟩
   obtain ⟨a, b, rfl⟩ := List.append_of_mem hk
-  exact ⟨a ++ [K], b, by simp, ⟨(List.isChain_cons_split.mp h.isChain).1, by
-      rw [← List.cons_append, List.getLast?_concat]⟩,
-    ⟨(List.isChain_cons_split.mp h.isChain).2, by
-      have ht := h.getLast?_eq
-      rw [← List.cons_append, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)] at ht
-      exact ht⟩⟩
+  obtain ⟨M, ha, hb⟩ := isHeredityChain_append_iff.mp h
+  obtain ⟨e, hb⟩ := isHeredityChain_cons_iff.mp hb
+  exact ⟨a ++ [K], b, by simp, ha.append (isHeredityChain_singleton_iff.mpr ⟨e, rfl⟩), hb⟩
 
 /-- The endpoint is always present in the list including the starting ideal. -/
 theorem IsHeredityChain.end_mem (h : IsHeredityChain I J l) : J ∈ I :: l :=

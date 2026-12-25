@@ -386,9 +386,7 @@ theorem quotientBotEquiv_mk (a : A) : quotientBotEquiv A (mk ⊥ a) = a := by
 @[simp]
 theorem map_quotientBotEquiv (K : TwoSidedIdeal A) :
     (K.map (mk ⊥)).map (quotientBotEquiv A) = K := by
-  apply SetLike.coe_injective
-  rw [coe_map_of_surjective (quotientBotEquiv A).surjective,
-    coe_map_of_surjective (mk_surjective _), Set.image_image]
+  rw [map_map]
   simp
 
 /-- Under the canonical quotient isomorphism, the opposite of the image of an ideal
@@ -445,11 +443,8 @@ theorem congr_symm_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (b : B) :
 @[simp]
 theorem map_congr_map_mk (e : A ≃+* B) (I J : TwoSidedIdeal A) :
     (J.map (mk I)).map (congr e I) = (J.map e).map (mk (I.map e)) := by
-  apply SetLike.coe_injective
-  rw [coe_map_of_surjective (congr e I).surjective, coe_map_of_surjective (mk_surjective _),
-    coe_map_of_surjective (mk_surjective _), coe_map_of_surjective e.surjective,
-    Set.image_image, Set.image_image]
-  exact Set.image_congr fun a _ ↦ congr_mk e I a
+  rw [map_map, map_map]
+  exact congrArg span (Set.image_congr fun a _ ↦ congr_mk e I a)
 
 end Equiv
 
@@ -496,11 +491,8 @@ theorem quotientQuotientEquivQuotient_symm_mk (h : I ≤ J) (a : A) :
 theorem map_quotientQuotientEquivQuotient (h : I ≤ J) (K : TwoSidedIdeal A) :
     ((K.map (mk I)).map (mk (J.map (mk I)))).map (quotientQuotientEquivQuotient h) =
       K.map (mk J) := by
-  apply SetLike.coe_injective
-  rw [coe_map_of_surjective (quotientQuotientEquivQuotient h).surjective,
-    coe_map_of_surjective (mk_surjective _), coe_map_of_surjective (mk_surjective _),
-    coe_map_of_surjective (mk_surjective _), Set.image_image, Set.image_image]
-  exact Set.image_congr fun a _ ↦ quotientQuotientEquivQuotient_mk_mk h a
+  rw [map_map (mk I), map_span, Set.image_image]
+  exact congrArg span (Set.image_congr fun a _ ↦ quotientQuotientEquivQuotient_mk_mk h a)
 
 end Quotient
 

@@ -12,7 +12,7 @@ import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 /-!
 # Idempotents and heredity chains
 
-Every ideal in a chain starting at zero is idempotent. For a semilocal ring
+Every ideal in a chain starting at an idempotent ideal is idempotent. For a semilocal ring
 each successive layer has a single nonzero idempotent generator in the
 corresponding quotient. The corner and its multiplication map give a test
 for a proposed list of layers and a recursive criterion for the whole ring.
@@ -40,11 +40,13 @@ theorem IsHeredityChain.asIdeal_mul_self (h : IsHeredityChain I J l)
   intro U V e hu
   exact asIdeal_mul_self_of_map_mk e.lt.le hu e.isLeftHeredity_map_mk.idempotent
 
-/-- In particular, every term of a heredity chain starting at zero is idempotent. -/
-theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain ⊥ J l)
-    (hk : K ∈ (⊥ :: l)) : K.asIdeal * K.asIdeal = K.asIdeal := by
+/-- Every term is idempotent if the initial ideal is idempotent. For a chain
+starting at zero, use `isLeftHeredity_bot.idempotent`. -/
+theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain I J l)
+    (hi : I.asIdeal * I.asIdeal = I.asIdeal) (hk : K ∈ I :: l) :
+    K.asIdeal * K.asIdeal = K.asIdeal := by
   obtain ⟨_, _, _, ha, _⟩ := h.split_of_mem hk
-  exact ha.asIdeal_mul_self isLeftHeredity_bot.idempotent
+  exact ha.asIdeal_mul_self hi
 
 section Semilocal
 

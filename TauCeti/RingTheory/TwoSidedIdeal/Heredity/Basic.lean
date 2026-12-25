@@ -94,8 +94,8 @@ theorem _root_.RingEquiv.isLeftHeredity_map_equiv_iff (e : A ≃+* B) (J : TwoSi
     (J.map e).IsLeftHeredity ↔ J.IsLeftHeredity := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_equiv e⟩
   have he : (J.map e).map e.symm = J := by
-    ext x
-    simp [mem_map_iff_of_surjective e.surjective, mem_map_iff_of_surjective e.symm.surjective]
+    rw [map_map]
+    simp
   exact he ▸ h.map_equiv e.symm
 
 end TwoSidedIdeal
