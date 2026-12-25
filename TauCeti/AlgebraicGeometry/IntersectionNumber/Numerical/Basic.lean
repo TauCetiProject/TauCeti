@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.Group.MixedDifference
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
+import Mathlib.Algebra.Group.ForwardDiff
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.Topology.KrullDimension.Basic
 
@@ -45,6 +46,8 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
   support of `M` has dimension less than `|ι|`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionForm`: for `M` with support of dimension at
   most `|ι|`, the number as a `ℤ`-multilinear form on the Picard group.
+* `AlgebraicGeometry.Scheme.Modules.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff`: the
+  number `(a^{|ι|} · M)` is `|ι|!` times the coefficient of `n^{|ι|}` in `χ(X, M ⊗ aⁿ)`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_add`: additivity in `M`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber`: the number `(∏ᵢ aᵢ)` on `X`
   itself, the case `M = 𝒪_X`.
@@ -145,6 +148,37 @@ theorem coe_eulerIntersectionNumber_eq_coeff {a : ι → LineBundleClass X} {p :
   congr 3
   rw [← Finset.prod_subset s.subset_univ fun i _ hi ↦ by simp [hi]]
   exact Finset.prod_congr rfl fun i hi ↦ by simp [hi]
+
+open fwdDiff in
+/-- **The self-intersection number of one class is `|ι|!` times a leading coefficient.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, M ⊗ aⁿ)` for all `n ∈ ℕ`, then
+`(a^{|ι|} · M)` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. For `X` proper and `M` coherent
+with support of dimension at most `|ι|`, such a `q` exists by
+`AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`. -/
+theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
+    {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
+    (hqa : ∀ n : ℕ, q.eval (n : ℚ) = twistedEulerChar k M (a ^ n)) :
+    (eulerIntersectionNumber k M (fun _ : ι ↦ a) : ℚ) =
+      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) := by
+  classical
+  -- The mixed difference of the constant family is the `|ι|`-th forward difference of `q` at `0`,
+  -- which is `|ι|! q_{|ι|}`.
+  have hΔ : Δ_[1]^[Fintype.card ι] q.eval 0 =
+      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) := by
+    rcases hq.lt_or_eq with hlt | heq
+    · rw [Polynomial.fwdDiff_iter_eq_zero_of_degree_lt hlt,
+        Polynomial.coeff_eq_zero_of_natDegree_lt hlt, Pi.zero_apply, mul_zero]
+    · rw [← heq, Polynomial.fwdDiff_iter_degree_eq_factorial]
+      rw [Pi.smul_apply, Pi.natCast_apply, smul_eq_mul, Polynomial.coeff_natDegree, mul_comm]
+  rw [← hΔ, fwdDiff_iter_eq_sum_shift, eulerIntersectionNumber_eq_sum, ← Finset.powerset_univ]
+  push_cast
+  simp only [Finset.prod_const, ← hqa]
+  rw [Finset.sum_powerset_apply_card fun j ↦ (-1 : ℚ) ^ (Fintype.card ι - j) * q.eval (j : ℚ),
+    Finset.card_univ]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [nsmul_eq_mul, zsmul_eq_mul, zero_add, mul_one]
+  push_cast
+  ring
 
 section Proper
 
@@ -318,6 +352,17 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
   rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
     Scheme.Modules.eulerIntersectionNumber_option, Scheme.Modules.eulerIntersectionNumber_congr
       (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
+
+/-- **The self-intersection number of one class is `|ι|!` times a leading coefficient.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, aⁿ)` for all `n ∈ ℕ`, then `(a^{|ι|})`
+is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. -/
+theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
+    {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
+    (hqa : ∀ n : ℕ, q.eval (n : ℚ) =
+      Scheme.Modules.twistedEulerChar k (InvertibleSheaf.trivial X).obj (a ^ n)) :
+    (eulerIntersectionNumber k (fun _ : ι ↦ a) : ℚ) =
+      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) :=
+  Scheme.Modules.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff k hq hqa
 
 section Proper
 
