@@ -18,25 +18,23 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 -- `F` a finite Galois extension of the fixed field, which the statements below need in order to
 -- elaborate at all.
 public import TauCeti.FieldTheory.Galois.FixedField
--- Non-public, in the proofs only: the tame Hurwitz genus formula, the fundamental identity, the
--- finiteness of residue extensions and separability of extensions of invertible degree.
+-- Non-public, in the proofs only: the tame Hurwitz genus formula, and the separability of the
+-- residue extensions of a Galois extension of invertible degree.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
-import TauCeti.FieldTheory.Separable.PrimeDegree
 
 /-!
 # Tame groups of automorphisms of a function field
 
 Let `F / k` be an algebraic function field and let `H` be a finite group of `k`-automorphisms of
 `F` whose order is invertible in `k`. Then every place `Q` of `F` is tame over the fixed field
-`F^H` (`TauCeti.Place.isTame_fixedField`): the residue extension at `Q` is separable, and the
-ramification index of `Q` over `F^H` is the order of `H ∩ I_Q`, the elements of `H` in the
-inertia group of `Q` (`TauCeti.Place.ramificationIdx_fixedField`). The residue degree divides
-`[F : F^H] = |H|`, which is invertible, so the residue extension is separable; the count
+`F^H` (`TauCeti.Place.isTame_fixedField`), because `F / F^H` is a Galois extension of degree `|H|`
+(`TauCeti.Place.isTame_of_cast_finrank_ne_zero`). In particular the residue extension at `Q` is
+separable, and the ramification index of `Q` over `F^H` is the order of `H ∩ I_Q`, the elements of
+`H` in the inertia group of `Q` (`TauCeti.Place.ramificationIdx_fixedField`), by the count
 `|H ∩ I_Q| = e · f_ins` of the inertia group
-(`TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`) then gives the ramification index. No
-hypothesis on `k` is needed: for instance `k` need not be perfect.
+(`TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`). No hypothesis on `k` is needed: for
+instance `k` need not be perfect.
 
 For a finite group every place of which is tame over the fixed field, with `k` the exact constant
 field of `F`, the tame Hurwitz formula for `F / F^H` reads
@@ -80,17 +78,9 @@ automorphisms of `F` whose order is invertible in `k`, the residue field of ever
 is separable over that of its restriction to the fixed field `F^H`. No hypothesis on `k` is
 needed. -/
 theorem isSeparable_residueField_fixedField :
-    Algebra.IsSeparable (Q.restrict k (fixedField H)).ResidueField Q.ResidueField := by
-  -- The residue degree divides `[F : F^H] = |H|`, which is nonzero in the residue field.
-  have hκ : (Nat.card H : (Q.restrict k (fixedField H)).ResidueField) ≠ 0 := by
-    rwa [← map_natCast (algebraMap k _), map_ne_zero]
-  have hdvd : relativeDegree k (fixedField H) Q ∣ Nat.card H := by
-    rw [← Subgroup.finrank_fixedField_eq_card,
-      ← ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (k := k) (F := fixedField H) Q]
-    exact dvd_mul_of_dvd_right (dvd_mul_left _ _) _
-  exact Algebra.isSeparable_of_cast_finrank_ne_zero
-    (relativeDegree_def (k := k) (F := fixedField H) Q ▸
-      ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd))
+    Algebra.IsSeparable (Q.restrict k (fixedField H)).ResidueField Q.ResidueField :=
+  isSeparable_residueField_of_cast_finrank_ne_zero
+    (by rwa [Subgroup.finrank_fixedField_eq_card]) Q
 
 /-- **The ramification index over a fixed field is the order of the inertia group** (Stichtenoth,
 Theorem 3.8.2): for a finite group `H` of automorphisms of `F` and a place `Q` of `F` whose residue
@@ -108,17 +98,10 @@ theorem ramificationIdx_fixedField
 
 include hH in
 /-- **A group of order invertible in `k` acts tamely**: for a finite group `H` of automorphisms of
-`F` whose order is invertible in `k`, every place of `F` is tame over the fixed field `F^H`. Its
-ramification index divides `|H|`, and its residue extension is separable. No hypothesis on `k` is
-needed. -/
-theorem isTame_fixedField : IsTame k (fixedField H) Q := by
-  have hsep := isSeparable_residueField_fixedField H hH Q
-  have hκ : (Nat.card H : (Q.restrict k (fixedField H)).ResidueField) ≠ 0 := by
-    rwa [← map_natCast (algebraMap k _), map_ne_zero]
-  have hdvd : ramificationIdx (fixedField H) Q ∣ Nat.card H :=
-    ramificationIdx_fixedField H Q ▸ Subgroup.card_dvd_of_le inf_le_left
-  exact (isTame_iff_isSeparable_residueField k _ Q).2
-    ⟨hsep, ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd)⟩
+`F` whose order is invertible in `k`, every place of `F` is tame over the fixed field `F^H`. No
+hypothesis on `k` is needed. -/
+theorem isTame_fixedField : IsTame k (fixedField H) Q :=
+  isTame_of_cast_finrank_ne_zero k _ (by rwa [Subgroup.finrank_fixedField_eq_card]) Q
 
 end Place
 

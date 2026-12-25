@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.FieldTheory.FunctionField.Different.Divisor
 public import TauCeti.RingTheory.DedekindDomain.Different
 import Mathlib.RingTheory.Finiteness.Quotient
 -- Non-public: `Algebra.HasSeparableResidueFieldsAt.isSeparable_quotient` supplies the separability
 -- half of tameness over a perfect residue field, in the proof below only.
 import Mathlib.RingTheory.LocalRing.ResidueField.Separable
+-- Non-public: the fundamental identity of a Galois extension, in one proof below.
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 
 /-!
 # The different exponent of a tame or wild place
@@ -47,6 +50,8 @@ the statement.
   their defining residue conditions.
 * `TauCeti.Place.isTame_iff_isSeparable_residueField`: tameness read on the residue fields of
   the two places rather than on the local model.
+* `TauCeti.Place.isTame_of_cast_finrank_ne_zero`: every place is tame in a finite Galois extension
+  whose degree is invertible in `k`.
 * `TauCeti.Place.ramificationIdx_eq_differentExponent_add_one_iff`: **Dedekind's different theorem,
   second part** (Stichtenoth, Theorem 3.5.1(b)), in the subtraction-free form
   `e(P' ∣ P) = d(P' ∣ P) + 1`, holding exactly at the tame places.
@@ -217,6 +222,22 @@ theorem isTame_of_charZero [CharZero k] : IsTame k F P' :=
   have _ : CharZero (P'.restrict k F).ResidueField :=
     charZero_of_injective_algebraMap (algebraMap k (P'.restrict k F).ResidueField).injective
   isTame_of_residueField_charZero k F P'
+
+/-- **Every place is tame in a Galois extension of invertible degree**: if `F' / F` is finite Galois
+and `[F' : F]` is invertible in `k`, every place `P` of `F' / k` is tame over `F`. Its ramification
+index divides `[F' : F]`, and its residue extension is separable. No hypothesis on `k` is
+needed. -/
+theorem isTame_of_cast_finrank_ne_zero [Normal F F'] (h : (Module.finrank F F' : k) ≠ 0)
+    (P : Place k F') : IsTame k F P := by
+  have : IsGalois F F' := ⟨⟩
+  have hκ : (Module.finrank F F' : (P.restrict k F).ResidueField) ≠ 0 := by
+    rwa [← map_natCast (algebraMap k _), map_ne_zero]
+  have hdvd : ramificationIdx F P ∣ Module.finrank F F' :=
+    ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (k := k) (F := F) P ▸
+      dvd_mul_of_dvd_right (dvd_mul_right _ _) _
+  exact (isTame_iff_isSeparable_residueField k F P).2
+    ⟨isSeparable_residueField_of_cast_finrank_ne_zero h P,
+      ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd)⟩
 
 /-- **The different exponent reaches the ramification index exactly at the wild places**
 (Stichtenoth, Corollary 3.5.5): `e(P' ∣ P) ≤ d(P' ∣ P)` if and only if `P'` is wild. -/
