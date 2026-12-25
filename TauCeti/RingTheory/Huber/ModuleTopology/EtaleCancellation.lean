@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
+import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Algebra
 
@@ -15,7 +16,9 @@ import Mathlib.Topology.Algebra.Algebra
 For morphisms `(A, A⁺) → (B, B⁺) → (C, C⁺)`, if the composite is finite étale and the
 underlying ring map `A → B` is étale, then `(B, B⁺) → (C, C⁺)` is finite étale. In
 particular, finite étale morphisms of Huber pairs satisfy cancellation. This is the affinoid
-algebra statement underlying cancellation for finite étale morphisms of adic spaces.
+algebra statement underlying cancellation for finite étale morphisms of adic spaces. It also shows
+that isomorphisms of Huber pairs are finite étale
+(`TauCeti.Huber.Pair.Hom.isFiniteEtale_of_comp_eq_id_of_comp_eq_id`).
 
 The intermediate map need not be finite or give `B` its natural `A`-module topology, and its
 plus ring need not be the integral closure of `A⁺`. The target already has its natural
@@ -70,6 +73,14 @@ theorem Hom.IsFiniteEtale.of_comp {φ : Hom S T} {ψ : Hom T U}
       ⟨_, Subring.mem_map.mpr ⟨_, φ.map_mem_plus a ha, rfl⟩⟩
   · intro c hc
     exact ψ.mem_plus_of_isIntegral ((mem_integralClosure_iff _ _).mp hc)
+
+/-- **Isomorphisms of Huber pairs are finite étale.** -/
+theorem Hom.isFiniteEtale_of_comp_eq_id_of_comp_eq_id {φ : Hom S T} {ψ : Hom T S}
+    (h₁ : ψ.comp φ = Hom.id S) (h₂ : φ.comp ψ = Hom.id T) : φ.IsFiniteEtale := by
+  refine .of_comp (φ := ψ) (.of_bijective (Function.bijective_iff_has_inverse.mpr
+    ⟨φ.toRingHom, fun b ↦ ?_, fun a ↦ ?_⟩)) (h₂ ▸ isFiniteEtale_id T)
+  · simpa using RingHom.congr_fun (congrArg toRingHom h₂) b
+  · simpa using RingHom.congr_fun (congrArg toRingHom h₁) a
 
 end TauCeti.Huber.Pair
 
