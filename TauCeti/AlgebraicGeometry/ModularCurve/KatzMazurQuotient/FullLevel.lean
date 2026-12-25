@@ -65,8 +65,8 @@ enters through its opposite group `H.op`.
 
 This is an abbreviation for `freeQuotient`, as are the next three definitions for the corresponding
 constructions, so that all results on `freeQuotient` apply to `[Γ(N)]/H`: its elements
-(`freeQuotientEquiv`), its universal property (`existsUnique_freeQuotientπ_comp_eq`), and the fact
-that the projection is a finite étale `H`-torsor on representing schemes
+(`ofCartesianFamilyEquiv`), its universal property (`existsUnique_freeQuotientπ_comp_eq`), and the
+fact that the projection is a finite étale `H`-torsor on representing schemes
 (`isPullback_mapRep_freeQuotientπ_left`). -/
 noncomputable abbrev gammaNaiveQuotient : ModuliProblem B :=
   freeQuotient (B := B) hasProperty_isAffineHom_gammaNaiveRelRepData

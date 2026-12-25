@@ -5,27 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.Limits.IsLimit
+public import Mathlib.CategoryTheory.SingleObj
 
 /-!
 # Categorical quotients by group actions
 
-Let a group `G` act on an object `X` of a category `C` by automorphisms, `ρ : G →* Aut X`. A
-morphism `q : X ⟶ Y` is a *categorical quotient* of `X` by `G` when it is `G`-invariant and every
-`G`-invariant morphism out of `X` factors uniquely through `q`
-(`TauCeti.CategoryTheory.IsCategoricalQuotient`). Such a `q` is an epimorphism, and two categorical
-quotients of the same action are isomorphic, compatibly with the quotient morphisms
-(`TauCeti.CategoryTheory.IsCategoricalQuotient.iso`).
+Let a group `G` act on an object `X` of a category `C` by automorphisms, `ρ : G →* Aut X`. The
+action is a functor `SingleObj G ⥤ C`, and a `G`-invariant morphism `q : X ⟶ Y` is the same as a
+cocone over this functor (`TauCeti.CategoryTheory.invariantCocone`). The morphism `q` is a
+*categorical quotient* of `X` by `G` when this cocone is a colimit
+(`TauCeti.CategoryTheory.IsCategoricalQuotient`), that is, when every `G`-invariant morphism out of
+`X` factors uniquely through `q`
+(`TauCeti.CategoryTheory.IsCategoricalQuotient.of_existsUnique_comp_eq`). Further properties of
+categorical quotients, such as their uniqueness up to isomorphism, are those of colimit cocones.
 
 ## Main definitions
 
+* `TauCeti.CategoryTheory.invariantCocone ρ q hq`: the cocone over the action `ρ` given by an
+  invariant morphism.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient ρ q`: `q` is a categorical quotient of the action
   `ρ`.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.desc`: the factorisation of an invariant morphism.
-* `TauCeti.CategoryTheory.IsCategoricalQuotient.iso`: uniqueness of categorical quotients.
 
 ## Main results
 
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.of_existsUnique_comp_eq`: an invariant morphism
+  through which every invariant morphism factors uniquely is a categorical quotient.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.hom_ext`,
   `TauCeti.CategoryTheory.IsCategoricalQuotient.eq_desc`: a morphism out of the quotient is
   determined by its composite with the quotient morphism.
@@ -33,79 +39,72 @@ quotients of the same action are isomorphic, compatibly with the quotient morphi
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe v u w
 
 namespace TauCeti.CategoryTheory
 
-variable {C : Type u} [Category.{v} C] {G : Type w} [Monoid G] {X Y Y' : C}
+variable {C : Type u} [Category.{v} C] {G : Type w} [Monoid G] {X Y : C}
+
+/-- The cocone over an action `ρ` of `G` on `X`, regarded as a functor `SingleObj G ⥤ C`, given by a
+`G`-invariant morphism `q : X ⟶ Y`. -/
+@[expose, simps]
+def invariantCocone (ρ : G →* Aut X) (q : X ⟶ Y) (hq : ∀ g, (ρ g).asIso.hom ≫ q = q) :
+    Cocone (SingleObj.functor ((Aut.toEnd (X := X)).comp ρ)) where
+  pt := Y
+  ι := SingleObj.natTrans q fun g ↦ by simpa using hq g
 
 /-- A morphism `q : X ⟶ Y` is a **categorical quotient** of `X` by an action `ρ` of `G` when it is
-`G`-invariant and every `G`-invariant morphism out of `X` factors uniquely through it. -/
+`G`-invariant and the cocone over the action which it gives is a colimit. Equivalently, every
+`G`-invariant morphism out of `X` factors uniquely through it (`of_existsUnique_comp_eq`, `desc`,
+`hom_ext`). -/
 structure IsCategoricalQuotient (ρ : G →* Aut X) (q : X ⟶ Y) : Prop where
   /-- The quotient morphism is invariant. -/
   asIso_hom_comp (g : G) : (ρ g).asIso.hom ≫ q = q
-  /-- Every invariant morphism factors uniquely through the quotient morphism. -/
-  existsUnique_comp_eq ⦃Z : C⦄ (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) :
-    ∃! f' : Y ⟶ Z, q ≫ f' = f
+  /-- The quotient morphism is a colimit of the action. -/
+  nonempty_isColimit : Nonempty (IsColimit (invariantCocone ρ q asIso_hom_comp))
 
 namespace IsCategoricalQuotient
 
 attribute [reassoc] asIso_hom_comp
 
-variable {ρ : G →* Aut X} {q : X ⟶ Y} (h : IsCategoricalQuotient ρ q)
+variable {ρ : G →* Aut X} {q : X ⟶ Y}
+
+/-- An invariant morphism through which every invariant morphism factors uniquely is a categorical
+quotient. -/
+theorem of_existsUnique_comp_eq (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
+    (h : ∀ ⦃Z : C⦄ (f : X ⟶ Z), (∀ g, (ρ g).asIso.hom ≫ f = f) → ∃! f' : Y ⟶ Z, q ≫ f' = f) :
+    IsCategoricalQuotient ρ q where
+  asIso_hom_comp := hq
+  nonempty_isColimit := ⟨.ofExistsUnique fun s ↦ by
+    obtain ⟨f', hf', huniq⟩ := h (s.ι.app (SingleObj.star G)) fun g ↦ by
+      simpa using s.w (j := SingleObj.star G) (j' := SingleObj.star G) g
+    exact ⟨f', fun _ ↦ hf', fun f'' hf'' ↦ huniq f'' (hf'' (SingleObj.star G))⟩⟩
+
+variable (h : IsCategoricalQuotient ρ q)
 
 include h
-
-/-- A categorical quotient is an epimorphism. -/
-theorem epi : Epi q where
-  left_cancellation _ b hab :=
-    (h.existsUnique_comp_eq (q ≫ b) fun g ↦ h.asIso_hom_comp_assoc g b).unique hab rfl
 
 /-- Morphisms out of a categorical quotient are equal when their composites with the quotient
 morphism are. -/
 theorem hom_ext {Z : C} {a b : Y ⟶ Z} (hab : q ≫ a = q ≫ b) : a = b :=
-  h.epi.left_cancellation a b hab
+  h.nonempty_isColimit.some.hom_ext fun _ ↦ hab
 
 /-- The factorisation of an invariant morphism through a categorical quotient. -/
 noncomputable def desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) : Y ⟶ Z :=
-  (h.existsUnique_comp_eq f hf).choose
+  h.nonempty_isColimit.some.desc (invariantCocone ρ f hf)
 
 /-- The factorisation of an invariant morphism composes with the quotient to that morphism. -/
 @[reassoc (attr := simp)]
 theorem comp_desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) :
     q ≫ h.desc f hf = f :=
-  (h.existsUnique_comp_eq f hf).choose_spec.1
+  h.nonempty_isColimit.some.fac (invariantCocone ρ f hf) (SingleObj.star G)
 
 /-- A morphism through which an invariant morphism factors is its factorisation `desc`. -/
 theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {f' : Y ⟶ Z}
     (hf' : q ≫ f' = f) : f' = h.desc f hf :=
   h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
-
-/-- **Categorical quotients are unique**: two categorical quotients of the same action are
-isomorphic, compatibly with the quotient morphisms (`comp_iso_hom`, `comp_iso_inv`). -/
-noncomputable def iso {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q') : Y ≅ Y' where
-  hom := h.desc q' h'.asIso_hom_comp
-  inv := h'.desc q h.asIso_hom_comp
-  hom_inv_id := h.hom_ext (by simp)
-  inv_hom_id := h'.hom_ext (by simp)
-
-/-- The comparison isomorphism carries the first quotient morphism to the second. -/
-@[reassoc (attr := simp)]
-theorem comp_iso_hom {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q') : q ≫ (h.iso h').hom = q' :=
-  h.comp_desc q' h'.asIso_hom_comp
-
-/-- The inverse of the comparison isomorphism carries the second quotient morphism to the first. -/
-@[reassoc (attr := simp)]
-theorem comp_iso_inv {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q') : q' ≫ (h.iso h').inv = q :=
-  h'.comp_desc q h.asIso_hom_comp
-
-/-- Composing a categorical quotient with an isomorphism gives a categorical quotient. -/
-theorem comp_iso (e : Y ≅ Y') : IsCategoricalQuotient ρ (q ≫ e.hom) where
-  asIso_hom_comp g := h.asIso_hom_comp_assoc g e.hom
-  existsUnique_comp_eq Z f hf := ⟨e.inv ≫ h.desc f hf, by simp, fun f' hf' ↦
-    e.eq_inv_comp.mpr (h.eq_desc hf ((Category.assoc _ _ _).symm.trans hf'))⟩
 
 end IsCategoricalQuotient
 

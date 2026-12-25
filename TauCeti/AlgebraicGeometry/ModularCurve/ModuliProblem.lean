@@ -52,6 +52,8 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData`: relative-representability data.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universal`: the universal level structure
   over the representing scheme `𝒫_{E/S}`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.repBaseChange`: the morphism of representing
+  schemes `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow `(E'/S') ⟶ (E/S)` of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.HasProperty`: a property of morphisms of
   schemes holds for every representing morphism.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
@@ -112,6 +114,12 @@ noncomputable def fibreMap (φ : P ⟶ Q) (X : EllObj B) : P.fibre X ⟶ Q.fibre
 @[simp]
 theorem fibreMap_app (φ : P ⟶ Q) (X : EllObj B) (T : Over X.base) :
     (fibreMap φ X).app (op T) = φ.app (op (X.baseChangeFunctor.obj T)) :=
+  (rfl)
+
+/-- On a structure `α ∈ 𝒫(E_T/T)`, the morphism of fibres induced by `φ` is `φ`. -/
+theorem fibreMap_app_apply (φ : P ⟶ Q) (X : EllObj B) (T : Over X.base)
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) :
+    (fibreMap φ X).app (op T) α = φ.app (op (X.baseChangeFunctor.obj T)) α :=
   (rfl)
 
 /-- The identity induces the identity of the fibres. -/
@@ -208,16 +216,26 @@ theorem representableByPullback_homEquiv_repIsoPullback_hom (f : X ⟶ Y) :
     (D.representableByPullback f).homEquiv (D.repIsoPullback f).hom = D.universal X :=
   (D.representableBy X).homEquiv_uniqueUpToIso_hom (D.representableByPullback f)
 
+/-- The morphism of representing schemes `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow
+`f : (E'/S') ⟶ (E/S)` of `Ell/B`: the projection of the base change of `𝒫_{E/S}` along `f.base`. -/
+noncomputable def repBaseChange (f : X ⟶ Y) : (D.rep X).left ⟶ (D.rep Y).left :=
+  (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base
+
+/-- The morphism `repBaseChange f` is the identification `repIsoPullback f` with the base change
+along `f.base`, followed by the projection. -/
+theorem repBaseChange_def (f : X ⟶ Y) :
+    D.repBaseChange f = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base :=
+  (rfl)
+
 /-- **Representing schemes commute with base change**, as a pullback square: for an arrow
 `f : (E'/S') ⟶ (E/S)` of `Ell/B`, the square formed by `𝒫_{E'/S'} ⟶ 𝒫_{E/S}`, the two representing
 morphisms and `f.base : S' ⟶ S` is cartesian. -/
 theorem isPullback (f : X ⟶ Y) :
-    IsPullback ((D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base)
-      (D.rep X).hom (D.rep Y).hom f.base := by
+    IsPullback (D.repBaseChange f) (D.rep X).hom (D.rep Y).hom f.base := by
   have h : (D.repIsoPullback f).hom.left ≫ pullback.snd (D.rep Y).hom f.base = (D.rep X).hom :=
     Over.w (D.repIsoPullback f).hom
   refine .of_iso_pullback ⟨?_⟩ ((Over.forget _).mapIso (D.repIsoPullback f)) rfl h
-  rw [Category.assoc, pullback.condition, ← h, Category.assoc]
+  rw [repBaseChange_def, Category.assoc, pullback.condition, ← h, Category.assoc]
 
 /-- A property of morphisms of schemes which is stable under base change propagates from the
 representing morphism over `Y` to the representing morphism over `X`, along any arrow

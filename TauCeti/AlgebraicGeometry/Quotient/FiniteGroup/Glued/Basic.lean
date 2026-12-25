@@ -878,9 +878,8 @@ theorem existsUnique_projection_comp_eq (hσ : HasInvariantAffineCover σ) (f : 
 
 /-- The quotient projection is a categorical quotient of `X` by `G` in the category of schemes. -/
 theorem isCategoricalQuotient_projection (hσ : HasInvariantAffineCover σ) :
-    CategoryTheory.IsCategoricalQuotient σ (projection σ hσ) where
-  asIso_hom_comp := asIso_hom_projection hσ
-  existsUnique_comp_eq _ f hf := existsUnique_projection_comp_eq hσ f hf
+    CategoryTheory.IsCategoricalQuotient σ (projection σ hσ) :=
+  .of_existsUnique_comp_eq (asIso_hom_projection hσ) fun _ ↦ existsUnique_projection_comp_eq hσ
 
 /-- Descending the composite of the quotient projection with a morphism out of the quotient
 recovers that morphism. -/

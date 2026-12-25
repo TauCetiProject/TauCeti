@@ -31,8 +31,6 @@ order of `H` is needed, and no rigidifying moduli problem is used.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotient hD hρ`: the quotient `𝒫/H`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientEquiv hD hρ X`: its elements over `(E/S)`
-  are the sections of `𝒫_{E/S}/H ⟶ S`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientRelRepData hD hρ`: its representing schemes
   `𝒫_{E/S}/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientπ hD hρ`: the projection `𝒫 ⟶ 𝒫/H`.
@@ -127,7 +125,7 @@ theorem quotientFunctor_map_quotientToBase {X Y : EllObj B} (f : X ⟶ Y) :
     (quotientFunctor ρ hD).map f ≫ D.quotientToBase ρ Y = D.quotientToBase ρ X ≫ f.base := by
   refine InvariantQuotient.hom_ext (hD.hasInvariantAffineCover_of_isAffineHom ρ X) ?_
   rw [InvariantQuotient.projection_map_assoc, projection_quotientToBase,
-    projection_quotientToBase_assoc, (D.isPullback_repBaseChange f).w]
+    projection_quotientToBase_assoc, (D.isPullback f).w]
 
 variable {ρ} (hρ : ActsFreely ρ)
 
@@ -138,7 +136,7 @@ theorem isPullback_quotientFunctor_map ⦃X Y : EllObj B⦄ (f : X ⟶ Y) :
       f.base :=
   InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot
     (hD.hasInvariantAffineCover_of_isAffineHom ρ Y) (hρ.inertia_schemeAction_eq_bot D Y)
-    (D.isPullback_repBaseChange f) _ _ _
+    (D.isPullback f) _ _ _
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
 
@@ -151,64 +149,19 @@ variable {B : Scheme.{u}} {P : ModuliProblem B} {H : Type w} [Group H] [Finite H
 
 /-- The **quotient `𝒫/H`** of a relatively representable moduli problem `𝒫`, affine over `Ell/B`, by
 a free action of a finite group `H`: the moduli problem of sections of the quotients `𝒫_{E/S}/H` of
-the representing schemes of `𝒫`. -/
-noncomputable def freeQuotient : ModuliProblem B :=
+the representing schemes of `𝒫`.
+
+This is an abbreviation for `ofCartesianFamily`, as is `freeQuotientRelRepData` for
+`ofCartesianFamilyRelRepData`, so that the results on moduli problems of sections apply to `𝒫/H`:
+its elements over `(E/S)` are the sections of `𝒫_{E/S}/H ⟶ S` (`ofCartesianFamilyEquiv`), and the
+morphisms of its representing schemes induced by arrows of `Ell/B` are those of `quotientFunctor`
+(`ofCartesianFamilyRelRepData_repBaseChange`). -/
+noncomputable abbrev freeQuotient : ModuliProblem B :=
   ofCartesianFamily (isPullback_quotientFunctor_map hD hρ)
 
-/-- The elements of `𝒫/H` over `X = (E/S)` are the sections of `𝒫_{E/S}/H ⟶ S`. -/
-noncomputable def freeQuotientEquiv (X : EllObj B) :
-    (freeQuotient hD hρ).obj (op X) ≃
-      {s : X.base ⟶ (quotientFunctor ρ hD).obj X // s ≫ D.quotientToBase ρ X = 𝟙 X.base} :=
-  ofCartesianFamilyEquiv (isPullback_quotientFunctor_map hD hρ) X
-
-/-- The pull-back of a section `s` of `𝒫_{E/S}/H ⟶ S` along `f : (E'/S') ⟶ (E/S)` is the section of
-`𝒫_{E'/S'}/H ⟶ S'` whose composite with `𝒫_{E'/S'}/H ⟶ 𝒫_{E/S}/H` is `f.base ≫ s`. -/
-@[reassoc (attr := simp)]
-theorem freeQuotientEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y)
-    (s : (freeQuotient hD hρ).obj (op Y)) :
-    (freeQuotientEquiv hD hρ X ((freeQuotient hD hρ).map f.op s)).val ≫
-      (quotientFunctor ρ hD).map f = f.base ≫ (freeQuotientEquiv hD hρ Y s).val :=
-  ofCartesianFamilyEquiv_map_comp_map (isPullback_quotientFunctor_map hD hρ) f s
-
-/-- The scheme `𝒫_{E/S}/H` represents the fibre of `𝒫/H` over `X = (E/S)`. -/
-noncomputable def freeQuotientRepresentableBy (X : EllObj B) :
-    ((freeQuotient hD hρ).fibre X).RepresentableBy (Over.mk (D.quotientToBase ρ X)) :=
-  ofCartesianFamilyRepresentableBy (isPullback_quotientFunctor_map hD hρ) X
-
-/-- The section classified by a point `t : T ⟶ 𝒫_{E/S}/H` over `S` projects to `t`. -/
-@[reassoc]
-theorem freeQuotientRepresentableBy_homEquiv_comp_map {X : EllObj B} {T : Over X.base}
-    (t : T ⟶ Over.mk (D.quotientToBase ρ X)) :
-    (freeQuotientEquiv hD hρ (X.baseChangeFunctor.obj T)
-      ((freeQuotientRepresentableBy hD hρ X).homEquiv t)).val ≫
-      (quotientFunctor ρ hD).map (X.baseChangeFunctorHom T) = t.left :=
-  ofCartesianFamilyRepresentableBy_homEquiv_comp_map (isPullback_quotientFunctor_map hD hρ) t
-
 /-- The quotient `𝒫/H` is **relatively representable**, by the quotients `𝒫_{E/S}/H`. -/
--- Exposed because the statements below, such as `mapRep_freeQuotientπ_left`, identify the scheme
--- underlying `rep X` with `𝒫_{E/S}/H`.
-@[expose, simps rep]
-noncomputable def freeQuotientRelRepData : (freeQuotient hD hρ).RelRepData where
-  rep X := Over.mk (D.quotientToBase ρ X)
-  representableBy X := freeQuotientRepresentableBy hD hρ X
-
-/-- The universal section over the base change of `X = (E/S)` to `𝒫_{E/S}/H` projects to the
-identity of `𝒫_{E/S}/H`. -/
-@[reassoc]
-theorem freeQuotientEquiv_universal_comp_map (X : EllObj B) :
-    (freeQuotientEquiv hD hρ _ ((freeQuotientRelRepData hD hρ).universal X)).val ≫
-      (quotientFunctor ρ hD).map (X.baseChangeFunctorHom ((freeQuotientRelRepData hD hρ).rep X)) =
-        𝟙 ((quotientFunctor ρ hD).obj X) :=
-  -- both fields of `freeQuotientRelRepData` are those of `ofCartesianFamilyRelRepData`
-  ofCartesianFamilyEquiv_universal_comp_map (isPullback_quotientFunctor_map hD hρ) X
-
-/-- The morphism of representing schemes of `𝒫/H` induced by an arrow of `Ell/B` is the one induced
-on the quotients. -/
-@[simp]
-theorem freeQuotientRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
-    (freeQuotientRelRepData hD hρ).repBaseChange f = (quotientFunctor ρ hD).map f :=
-  -- both fields of `freeQuotientRelRepData` are those of `ofCartesianFamilyRelRepData`
-  ofCartesianFamilyRelRepData_repBaseChange (isPullback_quotientFunctor_map hD hρ) f
+noncomputable abbrev freeQuotientRelRepData : (freeQuotient hD hρ).RelRepData :=
+  ofCartesianFamilyRelRepData (isPullback_quotientFunctor_map hD hρ)
 
 /-- The **projection** `𝒫 ⟶ 𝒫/H`, given on representing schemes by the quotient projections
 `𝒫_{E/S} ⟶ 𝒫_{E/S}/H` (`mapRep_freeQuotientπ_left`). -/
@@ -218,7 +171,7 @@ noncomputable def freeQuotientπ : P ⟶ freeQuotient hD hρ :=
       (InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ X))
       (projection_quotientToBase ρ X _))
     fun X Y f ↦ by
-      rw [freeQuotientRelRepData_repBaseChange]
+      rw [ofCartesianFamilyRelRepData_repBaseChange]
       exact (InvariantQuotient.projection_map _ _ _ _).symm
 
 /-- The projection `𝒫 ⟶ 𝒫/H` induces the quotient projections of the representing schemes. -/
@@ -242,13 +195,12 @@ theorem isCategoricalQuotient_mapRep_freeQuotientπ (X : EllObj B) :
 /-- The projection sends a `𝒫`-structure `α` on `X = (E/S)` to the point of `𝒫_{E/S}` over `S`
 classifying `α`, followed by the quotient projection. -/
 @[simp]
-theorem freeQuotientEquiv_freeQuotientπ_app {X : EllObj B} (α : P.obj (op X)) :
-    (freeQuotientEquiv hD hρ X ((freeQuotientπ hD hρ).app (op X) α)).val =
+theorem ofCartesianFamilyEquiv_freeQuotientπ_app {X : EllObj B} (α : P.obj (op X)) :
+    (ofCartesianFamilyEquiv _ X ((freeQuotientπ hD hρ).app (op X) α)).val =
       (D.classify (𝟙 X) α).base ≫
         InvariantQuotient.projection (D.schemeAction ρ X)
           (hD.hasInvariantAffineCover_of_isAffineHom ρ X) := by
   rw [← mapRep_freeQuotientπ_left hD hρ]
-  -- both fields of `freeQuotientRelRepData` are those of `ofCartesianFamilyRelRepData`
   exact ofCartesianFamilyEquiv_app (isPullback_quotientFunctor_map hD hρ) _ α
 
 /-- The projection `𝒫 ⟶ 𝒫/H` is `H`-invariant. -/
@@ -341,7 +293,7 @@ theorem isPullback_mapRep_freeQuotientπ_left (X : EllObj B) :
 theorem hasProperty_isAffineHom_freeQuotientRelRepData :
     (freeQuotientRelRepData hD hρ).HasProperty @IsAffineHom :=
   (hasProperty_iff _).mpr fun X ↦ by
-    rw [freeQuotientRelRepData_rep]
+    rw [ofCartesianFamilyRelRepData_rep]
     exact isAffineHom_quotientToBase ρ hD X
 
 /-- **Properties of `𝒫` pass to `𝒫/H`** if they descend along étale surjections of the source: if an

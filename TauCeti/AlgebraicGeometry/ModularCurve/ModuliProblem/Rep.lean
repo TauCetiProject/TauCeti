@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
 import TauCeti.CategoryTheory.Aut.Representable
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -22,9 +23,10 @@ The base change `X.baseChangeFunctor.obj (D.rep X)` of `E` to `𝒫_{E/S}` carri
 (`ModuliProblem.RelRepData.classify`, `ModuliProblem.RelRepData.hom_ext_universal`), and the
 constructions below are compared through this description.
 
-* An arrow `f : (E'/S') ⟶ (E/S)` induces `𝒫_{E'/S'} ⟶ 𝒫_{E/S}`
-  (`ModuliProblem.RelRepData.repBaseChange`), functorially, and the square over `S' ⟶ S` is
-  cartesian.
+* The morphism `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow `f : (E'/S') ⟶ (E/S)`
+  (`ModuliProblem.RelRepData.repBaseChange`) is the morphism of bases of the arrow over `f` which
+  pulls the universal structure back to the universal structure
+  (`ModuliProblem.RelRepData.repBaseChange_eq_universalMap_base`), and it is functorial in `f`.
 * A morphism `φ : 𝒫 ⟶ 𝒫'` of relatively representable problems induces morphisms
   `𝒫_{E/S} ⟶ 𝒫'_{E/S}` over `S` (`ModuliProblem.RelRepData.mapRep`), functorially and compatibly
   with the previous ones. Every compatible family of morphisms of representing schemes comes from
@@ -37,8 +39,8 @@ constructions below are compared through this description.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.classify`: the arrow classifying a level
   structure.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.repBaseChange`: the morphism of representing
-  schemes induced by an arrow of `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universalMap`: the arrow between the base
+  changes to the representing schemes induced by an arrow of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.mapRep`: the morphism of representing schemes
   induced by a morphism of moduli problems.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.homOfRep`: the morphism of moduli problems
@@ -161,35 +163,11 @@ theorem universalMap_comp_universalMap (f : X ⟶ Y) (g : Y ⟶ Z) :
     D.universalMap f ≫ D.universalMap g = D.universalMap (f ≫ g) :=
   D.classify_comp_universalMap _ _ _ |>.trans (by simp [universalMap])
 
-/-- The morphism of representing schemes `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow
-`f : (E'/S') ⟶ (E/S)` of `Ell/B`. It is the projection of the base change of `𝒫_{E/S}` along
-`f.base` (`isPullback_repBaseChange`, `repBaseChange_eq`). -/
-noncomputable def repBaseChange (f : X ⟶ Y) : (D.rep X).left ⟶ (D.rep Y).left :=
-  (D.universalMap f).base
-
-/-- The morphism `repBaseChange f` is the morphism of bases of `universalMap f`. -/
-theorem repBaseChange_def (f : X ⟶ Y) : D.repBaseChange f = (D.universalMap f).base :=
-  (rfl)
-
-/-- The identity arrow induces the identity of the representing scheme. -/
-@[simp]
-theorem repBaseChange_id (X : EllObj B) : D.repBaseChange (𝟙 X) = 𝟙 (D.rep X).left := by
-  rw [repBaseChange_def, D.universalMap_id]
-  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
-  exact EllObj.id_base _
-
-/-- The morphism of representing schemes induced by a composite is the composite. -/
-@[reassoc]
-theorem repBaseChange_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    D.repBaseChange (f ≫ g) = D.repBaseChange f ≫ D.repBaseChange g := by
-  rw [repBaseChange_def, repBaseChange_def, repBaseChange_def, ← D.universalMap_comp_universalMap]
-  exact EllObj.comp_base _ _
-
-/-- The morphism induced by `f` is the identification `repIsoPullback f` with the base change along
-`f.base`, followed by the projection. -/
-theorem repBaseChange_eq (f : X ⟶ Y) :
-    D.repBaseChange f = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base := by
-  -- The right-hand side is the morphism of bases of the arrow `a`, which pulls the universal
+/-- The morphism of representing schemes induced by an arrow `f` of `Ell/B` is the morphism of bases
+of `universalMap f`. -/
+theorem repBaseChange_eq_universalMap_base (f : X ⟶ Y) :
+    D.repBaseChange f = (D.universalMap f).base := by
+  -- The left-hand side is the morphism of bases of the arrow `a`, which pulls the universal
   -- structure over `Y` back to the universal structure over `X`.
   let k : (Over.map f.base).obj (D.rep X) ⟶ D.rep Y :=
     ((Over.mapPullbackAdj f.base).homEquiv _ _).symm (D.repIsoPullback f).hom
@@ -200,19 +178,25 @@ theorem repBaseChange_eq (f : X ⟶ Y) :
       map_baseChangeFunctor_map_universal,
       ← D.representableByPullback_homEquiv_repIsoPullback_hom f,
       representableByPullback_homEquiv]
-  rw [repBaseChange_def, h]
-  have hk : k.left = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base := by
-    simp [k, Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
-  rw [EllObj.comp_base, EllObj.baseChangeFunctorIso_hom_app_base, EllObj.baseChangeFunctor_map_base]
+  rw [repBaseChange_def, ← Over.mapPullbackAdj_homEquiv_symm_left, h, EllObj.comp_base, EllObj.baseChangeFunctorIso_hom_app_base,
+    EllObj.baseChangeFunctor_map_base]
   -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
-  exact (Category.id_comp k.left).trans hk
+  exact (Category.id_comp k.left).symm
 
-/-- The square formed by the morphism of representing schemes induced by `f` and by `f.base` is
-cartesian. -/
-theorem isPullback_repBaseChange (f : X ⟶ Y) :
-    IsPullback (D.repBaseChange f) (D.rep X).hom (D.rep Y).hom f.base := by
-  rw [repBaseChange_eq]
-  exact D.isPullback f
+/-- The identity arrow induces the identity of the representing scheme. -/
+@[simp]
+theorem repBaseChange_id (X : EllObj B) : D.repBaseChange (𝟙 X) = 𝟙 (D.rep X).left := by
+  rw [repBaseChange_eq_universalMap_base, D.universalMap_id]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact EllObj.id_base _
+
+/-- The morphism of representing schemes induced by a composite is the composite. -/
+@[reassoc]
+theorem repBaseChange_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    D.repBaseChange (f ≫ g) = D.repBaseChange f ≫ D.repBaseChange g := by
+  simp only [repBaseChange_eq_universalMap_base, ← D.universalMap_comp_universalMap]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact EllObj.comp_base _ _
 
 variable {D D'}
 
@@ -221,14 +205,14 @@ variable {D D'}
 /-- The morphism of bases of `universalMap f`, followed by the base change along `k`. -/
 private theorem universalMap_comp_map_base (f : X ⟶ Y) {T : Over Y.base} (k : D.rep Y ⟶ T) :
     (D.universalMap f ≫ Y.baseChangeFunctor.map k).base = D.repBaseChange f ≫ k.left := by
-  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_def]
+  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_eq_universalMap_base]
   -- both sides are now the same, since the base of `Y.baseChangeFunctor.obj T` is `T.left`
   rfl
 
 /-- The morphism of bases of the base change along `k`, followed by `universalMap f`. -/
 private theorem map_comp_universalMap_base (f : X ⟶ Y) {T : Over X.base} (k : T ⟶ D.rep X) :
     (X.baseChangeFunctor.map k ≫ D.universalMap f).base = k.left ≫ D.repBaseChange f := by
-  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_def]
+  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_eq_universalMap_base]
   -- both sides are now the same, since the base of `X.baseChangeFunctor.obj T` is `T.left`
   rfl
 
@@ -243,7 +227,7 @@ noncomputable def mapRep (D : P.RelRepData) (D' : P'.RelRepData) (φ : P ⟶ P')
 theorem homEquiv_mapRep (φ : P ⟶ P') (X : EllObj B) :
     (D'.representableBy X).homEquiv (mapRep D D' φ X) = φ.app _ (D.universal X) := by
   rw [mapRep, Functor.RepresentableBy.homEquiv_homOfNatTrans, representableBy_homEquiv_id]
-  exact congr($(fibreMap_app φ X _) _)
+  exact fibreMap_app_apply φ X _ _
 
 /-- Composing with `mapRep φ` applies `φ` to the structure classified by a point. -/
 @[simp]
@@ -251,7 +235,7 @@ theorem homEquiv_comp_mapRep (φ : P ⟶ P') (X : EllObj B) {T : Over X.base} (t
     (D'.representableBy X).homEquiv (t ≫ mapRep D D' φ X) =
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) := by
   rw [mapRep, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans]
-  exact congr($(fibreMap_app φ X _) _)
+  exact fibreMap_app_apply φ X _ _
 
 /-- Base change along `mapRep φ` pulls the universal `𝒫'`-structure back to the image under `φ` of
 the universal `𝒫`-structure. -/
@@ -382,7 +366,9 @@ noncomputable def repAction (D : P.RelRepData) {H : Type*} [Monoid H] (ρ : H �
 @[simp]
 theorem repAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.repAction ρ X h).asIso.hom = mapRep D D (ρ h).asIso.hom X := by
-  -- the automorphism of the fibre given by `h`, whose components are those of `ρ h`
+  -- By definition of `repAction`, the element `h` acts by the automorphism attached to `σ`. Its
+  -- components are those of `ρ h`, by definition of whiskering, and it is an automorphism of
+  -- `P.fibre X` by definition of `fibre`, so that the lemmas on `mapAut` do not rewrite here.
   let σ : Aut (P.fibre X) :=
     ((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P (ρ h)
   refine (D.representableBy X).homEquiv.injective ?_
@@ -393,7 +379,9 @@ theorem repAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllO
 @[simp]
 theorem repAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.repAction ρ X h).asIso.inv = mapRep D D (ρ h).asIso.inv X := by
-  -- the automorphism of the fibre given by `h`, whose components are those of `ρ h`
+  -- By definition of `repAction`, the element `h` acts by the automorphism attached to `σ`. Its
+  -- components are those of `ρ h`, by definition of whiskering, and it is an automorphism of
+  -- `P.fibre X` by definition of `fibre`, so that the lemmas on `mapAut` do not rewrite here.
   let σ : Aut (P.fibre X) :=
     ((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P (ρ h)
   refine (D.representableBy X).homEquiv.injective ?_
@@ -409,15 +397,17 @@ noncomputable def schemeAction (D : P.RelRepData) {H : Type*} [Monoid H] (ρ : H
 /-- An element acts on the scheme `𝒫_{E/S}` by the morphism induced by its action on `𝒫`. -/
 @[simp]
 theorem schemeAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
-    (D.schemeAction ρ X h).asIso.hom = (mapRep D D (ρ h).asIso.hom X).left :=
-  congrArg (Over.forget X.base).map (repAction_asIso_hom (D := D) ρ X h)
+    (D.schemeAction ρ X h).asIso.hom = (mapRep D D (ρ h).asIso.hom X).left := by
+  rw [schemeAction, MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
+    repAction_asIso_hom, Over.forget_map]
 
 /-- The inverse of an element acts on the scheme `𝒫_{E/S}` by the morphism induced by its inverse on
 `𝒫`. -/
 @[simp]
 theorem schemeAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
-    (D.schemeAction ρ X h).asIso.inv = (mapRep D D (ρ h).asIso.inv X).left :=
-  congrArg (Over.forget X.base).map (repAction_asIso_inv (D := D) ρ X h)
+    (D.schemeAction ρ X h).asIso.inv = (mapRep D D (ρ h).asIso.inv X).left := by
+  rw [schemeAction, MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_inv,
+    repAction_asIso_inv, Over.forget_map]
 
 variable (D) in
 /-- The action on `𝒫_{E/S}` is an action over `S`. -/

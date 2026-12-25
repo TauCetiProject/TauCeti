@@ -75,12 +75,11 @@ theorem isRegularOfDim_rep_iff_of_hom {U V : EllObj B} (a : V ⟶ U) [Etale a.ba
     [Surjective a.base] :
     IsRegularOfDim (D.rep V).left d ↔ IsRegularOfDim (D.rep U).left d := by
   have h := D.isPullback a
-  have : Etale ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base) :=
+  have : Etale (D.repBaseChange a) :=
     MorphismProperty.of_isPullback (P := @Etale) h.flip ‹_›
-  have : Surjective ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base) :=
+  have : Surjective (D.repBaseChange a) :=
     MorphismProperty.of_isPullback (P := @Surjective) h.flip ‹_›
-  exact Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective
-    ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base)
+  exact Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective (D.repBaseChange a)
 
 /-- **Independence of the rigidifier.** Let `δ₁` and `δ₂` be moduli problems which are
 represented by objects `U₁` and `U₂` of `Ell/B` and are relatively representable, étale and
