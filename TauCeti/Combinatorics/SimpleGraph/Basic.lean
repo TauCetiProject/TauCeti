@@ -32,6 +32,9 @@ finite sets.
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.neighborSet_ne_singleton_self` and
+  `SimpleGraph.IsIsolated.neighborSet_ne_singleton`: no vertex is its own only neighbour, and no
+  vertex has an isolated vertex as its only neighbour.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
@@ -145,6 +148,16 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-- No vertex is its own only neighbour. -/
+@[simp]
+theorem neighborSet_ne_singleton_self (G : SimpleGraph V) (v : V) : G.neighborSet v ≠ {v} :=
+  fun h ↦ G.notMem_neighborSet_self (h ▸ Set.mem_singleton v)
+
+/-- No vertex has an isolated vertex as its only neighbour. -/
+theorem IsIsolated.neighborSet_ne_singleton {G : SimpleGraph V} {v : V} (h : G.IsIsolated v)
+    (w : V) : G.neighborSet w ≠ {v} := fun hw ↦
+  h w ((G.mem_neighborSet w v).1 (by rw [hw]; exact Set.mem_singleton v)).symm
 
 /-! ### Neighbourhood traces -/
 
