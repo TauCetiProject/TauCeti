@@ -36,8 +36,8 @@ instead has half these derivatives.
 * `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero` and
   `TauCeti.deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero`: at a zero of `L` at `s = 1`, the
   completion has derivative `√N L'(1) / π`.
-* `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_of_eq_zero`: the same constant for the
-  completion of the motivic shift `s ↦ L(s - 1/2)` of a function vanishing at `1/2`.
+* `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_at_one_of_eq_zero`: the same constant for
+  the completion of the motivic shift `s ↦ L(s - 1/2)` of a function vanishing at `1/2`.
 
 ## References
 
@@ -125,7 +125,7 @@ theorem deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N) (
 /-- **From the unitary centre to the motivic centre.** If `L` has derivative `L'` at a zero
 `s = 1/2`, then the completion of its motivic shift, `N^(s/2) Γ_ℂ(s) L(s - 1/2)`, has derivative
 `√N L' / π` at `1`, for a real `N ≥ 0`. -/
-theorem hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
+theorem hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
     (hL : HasDerivAt L L' (1 / 2)) (hL0 : L (1 / 2) = 0) :
     HasDerivAt (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s * L (s - 1 / 2))
       (Real.sqrt N * L' / Real.pi) 1 := by
