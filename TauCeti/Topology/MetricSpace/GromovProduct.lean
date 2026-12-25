@@ -6,17 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
-public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Continuity and change of base point for the Gromov product
+# Continuity, change of base point and invariance of the Gromov product
 
 The Gromov product `(y | z)_x = (d(x, y) + d(x, z) - d(y, z)) / 2` of a pseudometric space is
 continuous in its three arguments, and `1`-Lipschitz in each of them separately. In one-sided form,
 the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` lies between `y` and
 `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
-distance from `x` to `w`.
+distance from `x` to `w`. In particular, whether a family of Gromov products tends to infinity does
+not depend on the base point.
+
+Isometries, and in particular isometric actions, preserve Gromov products. On the real line,
+`(s | t)_p` is the distance from `p` to the interval between `s` and `t`, so the Gromov products of
+two families that tend to `+∞` tend to infinity.
 
 For any four points, `d(p, m) + (x | y)_m = (x | y)_p + (x | p)_m + (y | p)_m`. So `d(p, m)` is at
 most slightly larger than `(x | y)_p` as soon as the products `(x | p)_m` and `(y | p)_m` are nearly
@@ -31,6 +36,8 @@ which these two products are equal.
 public section
 
 namespace Metric
+
+open Filter
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
@@ -55,6 +62,18 @@ theorem _root_.Isometry.gromovProduct_eq {f : X → Y} (hf : Isometry f) (x y z 
     gromovProduct (f x) (f y) (f z) = gromovProduct x y z := by
   simp only [Metric.gromovProduct_eq, hf.dist_eq]
 
+/-- An isometric equivalence preserves Gromov products. -/
+@[simp]
+theorem _root_.IsometryEquiv.gromovProduct_eq (e : X ≃ᵢ Y) (x y z : X) :
+    gromovProduct (e x) (e y) (e z) = gromovProduct x y z :=
+  e.isometry.gromovProduct_eq x y z
+
+/-- An isometric scalar multiplication preserves Gromov products. -/
+@[to_additive (attr := simp) /-- An isometric vector addition preserves Gromov products. -/]
+theorem gromovProduct_smul_smul_smul {M : Type*} [SMul M X] [IsIsometricSMul M X] (m : M)
+    (x y z : X) : gromovProduct (m • x) (m • y) (m • z) = gromovProduct x y z :=
+  (isometry_smul X m).gromovProduct_eq x y z
+
 /-- The Gromov product `(y | z)_x` vanishes exactly when `x` lies between `y` and `z`. -/
 theorem gromovProduct_eq_zero_iff {x y z : X} :
     gromovProduct x y z = 0 ↔ dist y x + dist x z = dist y z := by
@@ -71,6 +90,17 @@ theorem abs_gromovProduct_sub_gromovProduct_le_dist_basepoint (x w y z : X) :
   rw [abs_sub_le_iff]
   grind [gromovProduct_le_dist_add_gromovProduct x w y z,
     gromovProduct_le_dist_add_gromovProduct w x y z, dist_comm]
+
+/-- Whether the Gromov products of two families of points tend to infinity does not depend on the
+base point. -/
+theorem tendsto_gromovProduct_atTop_iff {ι : Type*} {l : Filter ι} {f g : ι → X} (p q : X) :
+    Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop ↔
+      Tendsto (fun i ↦ gromovProduct q (f i) (g i)) l atTop := by
+  suffices H : ∀ p q : X, Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop →
+      Tendsto (fun i ↦ gromovProduct q (f i) (g i)) l atTop from ⟨H p q, H q p⟩
+  exact fun p q h ↦ tendsto_atTop_mono
+    (fun i ↦ neg_add_le_iff_le_add.2 (gromovProduct_le_dist_add_gromovProduct p q (f i) (g i)))
+    (tendsto_atTop_add_const_left l (-dist p q) h)
 
 /-- The Gromov product is `1`-Lipschitz in its last argument. By `Metric.gromovProduct_comm` it is
 also `1`-Lipschitz in its second argument. -/
@@ -113,5 +143,18 @@ theorem _root_.IsPreconnected.exists_mem_dist_le_gromovProduct_add {s : Set X}
     (by fun_prop) (by fun_prop) (by simp [gromovProduct_nonneg]) (by simp [gromovProduct_nonneg])
   have hε := abs_nonpos_iff.2 (sub_eq_zero.2 heq)
   exact ⟨m, hm, by simpa using dist_le_gromovProduct_add_of_min_le hε (hc m hm)⟩
+
+/-- The Gromov product of two real numbers `s` and `t` at `p` is the distance from `p` to the
+interval between `s` and `t`. -/
+theorem gromovProduct_real (p s t : ℝ) :
+    gromovProduct p s t = max (max (min s t - p) (p - max s t)) 0 := by
+  grind [gromovProduct_eq, Real.dist_eq]
+
+/-- The Gromov products of two families of real numbers that tend to `+∞` tend to infinity. -/
+theorem tendsto_gromovProduct_real_of_tendsto_atTop {ι : Type*} {l : Filter ι} {f g : ι → ℝ}
+    (p : ℝ) (hf : Tendsto f l atTop) (hg : Tendsto g l atTop) :
+    Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop :=
+  tendsto_atTop_mono (fun i ↦ by grind [gromovProduct_real p (f i) (g i)])
+    (tendsto_atTop_add_const_right l (-p) (tendsto_inf_atTop _ hf hg))
 
 end Metric

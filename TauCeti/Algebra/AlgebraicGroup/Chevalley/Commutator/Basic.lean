@@ -102,11 +102,7 @@ theorem commute_rootSubgroup_of_root_eq_add
     Commute (D.rootSubgroupPoints α A (Multiplicative.ofAdd u))
       (D.rootSubgroupPoints γ A (Multiplicative.ofAdd v)) := by
   have := t.isReduced_simplyConnectedRootDatum ht
-  refine D.commute_rootSubgroup hα (fun hz => ?_) A u v
-  have hli := (t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩
-  have hcoeff := (LinearIndependent.pair_iff.mp hli) (2 : ℤ) 1
-    (by simpa only [hγ, two_smul, one_smul, add_assoc] using hz)
-  norm_num at hcoeff
+  exact D.commute_rootSubgroup hα (RootPairing.root_add_root_ne_zero_of_root_eq_add _ hγ) A u v
 
 /-- Root subgroups at roots of positive degree, no two of which add up to a root, commute
 pairwise. -/
