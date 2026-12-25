@@ -1,0 +1,253 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Groupoid
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
+
+/-!
+# Torsors with a Frobenius
+
+Let `G = Spec H` be an affine group over `k`, let `L` be a commutative `k`-algebra and let `σ` be a
+`k`-algebra endomorphism of `L`. A **`σ`-torsor** is a `G`-torsor `P` over `Spec L` together with an
+isomorphism `σ^* P ≅ P` of `G`-torsors. When `L` is the ring of Witt vectors of a perfect ring with
+`p` inverted and `σ` is its Frobenius, these are the `G`-isocrystals.
+
+On coordinate rings, `P` is a comodule algebra `A` with `TauCeti.ComoduleAlgebra.IsTorsor k H L A`,
+and a map `σ^* P → P` is a `σ`-semilinear endomorphism `frob` of the `k`-algebra `A` that
+intertwines the coactions. A map of torsors is an isomorphism, so nothing more has to be required:
+the linearization `L ⊗[L, σ] A → A` of `frob` is bijective.
+
+More generally, let `θ : L → L'` be a map to the base of a second `σ'`-torsor. The maps of torsors
+covering `Spec L' → Spec L` and commuting with the Frobenii are the `θ`-semilinear maps of
+coordinate rings of `TauCeti.FrobeniusTorsor.SemilinearHom`. For `θ = id` they are the morphisms of
+a category, which is a groupoid.
+
+## Main definitions
+
+* `TauCeti.FrobeniusTorsor H σ`: the `G`-torsors over `L` with a Frobenius over `σ`.
+* `TauCeti.FrobeniusTorsor.SemilinearHom θ P Q`: the maps from the coordinate ring of `P` to that of
+  `Q` which are `θ`-semilinear and respect the coactions and the Frobenii.
+* `TauCeti.FrobeniusTorsor.Hom P Q`: the maps `P ⟶ Q` over the identity of `L`, and the groupoid
+  they form.
+
+## Main results
+
+* `TauCeti.FrobeniusTorsor.SemilinearHom.bijective`: a map over the identity is bijective.
+
+## References
+
+* R. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §1 and §3.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §III.2.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti
+
+universe u v w
+
+variable {k : Type w} [CommSemiring k]
+
+/-- **A `G`-torsor with a Frobenius**, for the affine group `G = Spec H` over `k`, and for an
+endomorphism `σ` of a `k`-algebra `L`: a `G`-torsor `P` over `Spec L` with an isomorphism
+`σ^* P ≅ P`. It is given by the coordinate ring of `P` and the `σ`-semilinear endomorphism of it
+whose linearization is the isomorphism. -/
+structure FrobeniusTorsor (H : Type v) [Semiring H] [Bialgebra k H] {L : Type u} [CommRing L]
+    [Algebra k L] (σ : L →ₐ[k] L) where
+  /-- The coordinate ring of the torsor. -/
+  carrier : Type (max u v)
+  [commRing : CommRing carrier]
+  [algebra : Algebra k carrier]
+  [algebraBase : Algebra L carrier]
+  [isScalarTower : IsScalarTower k L carrier]
+  [comoduleAlgebra : ComoduleAlgebra k H carrier]
+  /-- The coordinate ring is that of a torsor. -/
+  isTorsor : ComoduleAlgebra.IsTorsor k H L carrier
+  /-- The Frobenius. -/
+  frob : carrier →ₐ[k] carrier
+  /-- The Frobenius is semilinear over `σ`. -/
+  frob_algebraMap (l : L) : frob (algebraMap L carrier l) = algebraMap L carrier (σ l)
+  /-- The Frobenius commutes with the action of the group. -/
+  coact_frob (a : carrier) : Comodule.coact (R := k) (C := H) (frob a) =
+    Algebra.TensorProduct.map frob (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a)
+
+namespace FrobeniusTorsor
+
+attribute [instance] commRing algebra algebraBase isScalarTower comoduleAlgebra
+attribute [simp] frob_algebraMap
+
+variable {H : Type v} [Semiring H] [Bialgebra k H]
+  {L L' L'' : Type u} [CommRing L] [Algebra k L] [CommRing L'] [Algebra k L']
+  [CommRing L''] [Algebra k L'']
+  {σ : L →ₐ[k] L} {σ' : L' →ₐ[k] L'} {σ'' : L'' →ₐ[k] L''}
+
+/-- The maps from the coordinate ring of `P` to that of `Q` that are semilinear over `θ : L → L'`
+and respect the coactions and the Frobenii: the equivariant maps from the total space of `Q` to
+that of `P` covering `Spec L' → Spec L` and commuting with the Frobenii. -/
+structure SemilinearHom (θ : L →ₐ[k] L') (P : FrobeniusTorsor H σ) (Q : FrobeniusTorsor H σ') where
+  /-- The map of coordinate rings. -/
+  toAlgHom : P.carrier →ₐ[k] Q.carrier
+  /-- The map is semilinear. -/
+  map_algebraMap (l : L) :
+    toAlgHom (algebraMap L P.carrier l) = algebraMap L' Q.carrier (θ l)
+  /-- The map respects the coactions. -/
+  coact_map (a : P.carrier) : Comodule.coact (R := k) (C := H) (toAlgHom a) =
+    Algebra.TensorProduct.map toAlgHom (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a)
+  /-- The map commutes with the Frobenii. -/
+  map_frob (a : P.carrier) : toAlgHom (P.frob a) = Q.frob (toAlgHom a)
+
+namespace SemilinearHom
+
+attribute [simp] map_algebraMap map_frob
+
+variable {P : FrobeniusTorsor H σ} {Q : FrobeniusTorsor H σ'} {S : FrobeniusTorsor H σ''}
+  {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L →ₐ[k] L''}
+
+@[ext]
+theorem ext {φ ψ : SemilinearHom θ P Q} (h : ∀ a, φ.toAlgHom a = ψ.toAlgHom a) : φ = ψ := by
+  cases φ
+  cases ψ
+  congr
+  exact AlgHom.ext h
+
+variable (P) in
+/-- The identity, as a map over the identity of `L`. -/
+def id : SemilinearHom (AlgHom.id k L) P P where
+  toAlgHom := AlgHom.id k P.carrier
+  map_algebraMap _ := rfl
+  coact_map a := by simp
+  map_frob _ := rfl
+
+variable (P) in
+@[simp]
+theorem toAlgHom_id : (id P).toAlgHom = AlgHom.id k P.carrier :=
+  (rfl)
+
+variable (P) in
+/-- The Frobenius of `P`, as a map over `σ`. -/
+def frobenius : SemilinearHom σ P P where
+  toAlgHom := P.frob
+  map_algebraMap := P.frob_algebraMap
+  coact_map := P.coact_frob
+  map_frob _ := rfl
+
+variable (P) in
+@[simp]
+theorem toAlgHom_frobenius : (frobenius P).toAlgHom = P.frob :=
+  (rfl)
+
+/-- The composite of a map over `θ` with a map over `θ'`, over any `θ''` equal to the composite of
+`θ` and `θ'`. -/
+def comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q) (h : θ'.comp θ = θ'') :
+    SemilinearHom θ'' P S where
+  toAlgHom := ψ.toAlgHom.comp φ.toAlgHom
+  map_algebraMap l := by simp [← h]
+  coact_map a := by
+    rw [AlgHom.comp_apply, ψ.coact_map, φ.coact_map, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  map_frob a := by simp
+
+@[simp]
+theorem toAlgHom_comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q)
+    (h : θ'.comp θ = θ'') : (ψ.comp φ h).toAlgHom = ψ.toAlgHom.comp φ.toAlgHom :=
+  (rfl)
+
+/-- The algebra map over `L` underlying a map over the identity of `L`. -/
+def toAlgHomOver {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
+    P.carrier →ₐ[L] Q.carrier where
+  toRingHom := φ.toAlgHom.toRingHom
+  commutes' := φ.map_algebraMap
+
+@[simp]
+theorem toAlgHomOver_apply {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q)
+    (a : P.carrier) : φ.toAlgHomOver a = φ.toAlgHom a :=
+  (rfl)
+
+/-- **A map of torsors is an isomorphism**: a map over the identity of `L` is bijective. -/
+theorem bijective {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
+    Function.Bijective φ.toAlgHom := by
+  have h : φ.toAlgHomOver.restrictScalars k = φ.toAlgHom := AlgHom.ext φ.toAlgHomOver_apply
+  exact Q.isTorsor.bijective_of_coact_eq P.isTorsor.bijective_galoisMap φ.toAlgHomOver fun a ↦ by
+    rw [toAlgHomOver_apply, φ.coact_map, h]
+
+/-- The inverse of a map over the identity of `L`. -/
+noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
+    SemilinearHom (AlgHom.id k L) Q P :=
+  let e := AlgEquiv.ofBijective φ.toAlgHom φ.bijective
+  have he (a : P.carrier) : e a = φ.toAlgHom a := rfl
+  { toAlgHom := e.symm.toAlgHom
+    map_algebraMap l := e.symm_apply_eq.2 (φ.map_algebraMap l).symm
+    coact_map a := by
+      obtain ⟨a, rfl⟩ := e.surjective a
+      have h : e.symm.toAlgHom.comp φ.toAlgHom = AlgHom.id k _ := AlgHom.ext e.symm_apply_apply
+      calc
+        _ = Comodule.coact a := congrArg _ (e.symm_apply_apply a)
+        _ = Algebra.TensorProduct.map (e.symm.toAlgHom.comp φ.toAlgHom)
+            ((AlgHom.id k H).comp (AlgHom.id k H)) (Comodule.coact a) := by simp [h]
+        _ = _ := by rw [Algebra.TensorProduct.map_comp, AlgHom.comp_apply, ← φ.coact_map, he]
+    map_frob a := by
+      obtain ⟨a, rfl⟩ := e.surjective a
+      refine e.symm_apply_eq.2 ((φ.map_frob a).symm.trans ?_)
+      exact congrArg (fun a ↦ e (P.frob a)) (e.symm_apply_apply a).symm }
+
+@[simp]
+theorem symm_toAlgHom_apply {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q)
+    (a : P.carrier) : φ.symm.toAlgHom (φ.toAlgHom a) = a :=
+  (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).symm_apply_apply a
+
+@[simp]
+theorem toAlgHom_symm_apply {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q)
+    (a : Q.carrier) : φ.toAlgHom (φ.symm.toAlgHom a) = a :=
+  (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).apply_symm_apply a
+
+end SemilinearHom
+
+/-! ### The groupoid of torsors with a Frobenius -/
+
+/-- A morphism `P ⟶ Q` of torsors with a Frobenius: an equivariant map over `L` that commutes with
+the Frobenii. It is given by its map of coordinate rings, which goes from that of `Q` to that of
+`P`. -/
+@[ext]
+structure Hom (P Q : FrobeniusTorsor H σ) where
+  /-- The map of coordinate rings. -/
+  comorphism : SemilinearHom (AlgHom.id k L) Q P
+
+noncomputable instance : Groupoid (FrobeniusTorsor H σ) where
+  Hom := Hom
+  id P := ⟨.id P⟩
+  comp f g := ⟨f.comorphism.comp g.comorphism (AlgHom.id_comp _)⟩
+  inv f := ⟨f.comorphism.symm⟩
+  inv_comp f := Hom.ext (SemilinearHom.ext fun a ↦ by simp)
+  comp_inv f := Hom.ext (SemilinearHom.ext fun a ↦ by simp)
+
+variable {P Q S : FrobeniusTorsor H σ}
+
+/-- Morphisms are determined by their maps of coordinate rings. -/
+@[ext]
+theorem hom_ext {f g : P ⟶ Q}
+    (h : ∀ a, f.comorphism.toAlgHom a = g.comorphism.toAlgHom a) : f = g :=
+  Hom.ext (SemilinearHom.ext h)
+
+@[simp]
+theorem comorphism_id : Hom.comorphism (𝟙 P) = .id P :=
+  (rfl)
+
+@[simp]
+theorem comorphism_comp (f : P ⟶ Q) (g : Q ⟶ S) :
+    (f ≫ g).comorphism = f.comorphism.comp g.comorphism (AlgHom.id_comp _) :=
+  (rfl)
+
+@[simp]
+theorem comorphism_inv (f : P ⟶ Q) : (inv f).comorphism = f.comorphism.symm := by
+  rw [← Groupoid.inv_eq_inv]
+  rfl
+
+end FrobeniusTorsor
+
+end TauCeti
