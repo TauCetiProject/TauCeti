@@ -432,9 +432,8 @@ theorem finrank_quotient_range_rTensor_sup_range_lTensor {K M M' N N' : Type*} [
     [AddCommGroup N'] [Module K N'] (f : M' →ₗ[K] M) (g : N' →ₗ[K] N) :
     Module.finrank K ((M ⊗[K] N) ⧸ (range (f.rTensor N) ⊔ range (g.lTensor M))) =
       Module.finrank K (M ⧸ range f) * Module.finrank K (N ⧸ range g) := by
-  rw [rTensor_range, lTensor_range, ← Module.finrank_tensorProduct,
+  rw [rTensor_range, lTensor_range, rTensor_def, lTensor_def, ← Module.finrank_tensorProduct,
     (TensorProduct.quotientTensorQuotientEquiv (range f) (range g)).finrank_eq]
-  rfl
 
 end LinearMap
 

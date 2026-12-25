@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Complex
 public import Mathlib.RingTheory.Norm.Transitivity
 
 import Mathlib.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -146,13 +147,12 @@ matrix `(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible: its determinant `
 `-2 i Im (conj ω₁ ω₂)`. -/
 theorem linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
     LinearIndependent ℝ ![ω₁, ω₂] ↔ ω₁ * conj ω₂ - conj ω₁ * ω₂ ≠ 0 := by
-  rw [linearIndependent_pair_iff_im_conj_mul_ne_zero, ne_eq, ne_eq, not_iff_not, Complex.ext_iff]
-  simp only [mul_im, mul_re, conj_re, conj_im, sub_re, sub_im, zero_re, zero_im]
-  constructor
-  · intro h
-    constructor <;> linarith
-  · intro h
-    linarith [h.2]
+  have h : ω₁ * conj ω₂ - conj ω₁ * ω₂ = -(2 * I * (conj ω₁ * ω₂).im) := by
+    rw [two_mul_I_mul_im_conj_mul]
+    ring
+  rw [linearIndependent_pair_iff_im_conj_mul_ne_zero, h, neg_ne_zero, mul_ne_zero_iff,
+    ofReal_ne_zero]
+  simp [I_ne_zero]
 
 /-- Swapping which factor is conjugated negates the imaginary part:
 `Im (u conj v) = -Im (conj u v)`. -/

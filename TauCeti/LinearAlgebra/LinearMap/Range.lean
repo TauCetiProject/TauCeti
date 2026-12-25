@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
 /-!
@@ -170,31 +171,18 @@ theorem range_smul_add_smul_sup_range_smul_add_smul {R M N : Type*} [CommRing R]
     [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
     (h : IsUnit (a * d - b * c)) :
     range (a • f + b • g) ⊔ range (c • f + d • g) = range f ⊔ range g := by
-  refine le_antisymm (sup_le ?_ ?_) (sup_le ?_ ?_)
-  · rintro _ ⟨x, rfl⟩
-    exact add_mem (Submodule.smul_mem _ a (Submodule.mem_sup_left (mem_range_self f x)))
-      (Submodule.smul_mem _ b (Submodule.mem_sup_right (mem_range_self g x)))
-  · rintro _ ⟨x, rfl⟩
-    exact add_mem (Submodule.smul_mem _ c (Submodule.mem_sup_left (mem_range_self f x)))
-      (Submodule.smul_mem _ d (Submodule.mem_sup_right (mem_range_self g x)))
-  -- `(a * d - b * c) • f x` and `(a * d - b * c) • g x` are combinations of values of the two new
-  -- maps, and `a * d - b * c` is a unit.
-  · rintro _ ⟨x, rfl⟩
-    rw [← Submodule.smul_mem_iff_of_isUnit _ h]
-    have : (a * d - b * c) • f x = (a • f + b • g) (d • x) - (c • f + d • g) (b • x) := by
-      simp only [LinearMap.add_apply, LinearMap.smul_apply, map_smul]
-      module
-    rw [this]
-    exact sub_mem (Submodule.mem_sup_left (mem_range_self _ _))
-      (Submodule.mem_sup_right (mem_range_self _ _))
-  · rintro _ ⟨x, rfl⟩
-    rw [← Submodule.smul_mem_iff_of_isUnit _ h]
-    have : (a * d - b * c) • g x = (c • f + d • g) (a • x) - (a • f + b • g) (c • x) := by
-      simp only [LinearMap.add_apply, LinearMap.smul_apply, map_smul]
-      module
-    rw [this]
-    exact sub_mem (Submodule.mem_sup_right (mem_range_self _ _))
-      (Submodule.mem_sup_left (mem_range_self _ _))
+  -- The range of a combination `x • f' + y • g'` lies in `range f' ⊔ range g'`.
+  have hle (f' g' : M →ₗ[R] N) (x y : R) : range (x • f' + y • g') ≤ range f' ⊔ range g' :=
+    (range_add_le _ _).trans (sup_le_sup (range_smul_le_range _ _) (range_smul_le_range _ _))
+  refine le_antisymm (sup_le (hle f g a b) (hle f g c d)) (sup_le ?_ ?_)
+  -- With `u = (a * d - b * c)⁻¹`, the inverse change of coordinates expresses `f` and `g` through
+  -- the two new maps.
+  · have hf : f = (↑h.unit⁻¹ * d) • (a • f + b • g) + (-(↑h.unit⁻¹ * b)) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • f)
+    exact (congrArg range hf).trans_le (hle _ _ _ _)
+  · have hg : g = (-(↑h.unit⁻¹ * c)) • (a • f + b • g) + (↑h.unit⁻¹ * a) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • g)
+    exact (congrArg range hg).trans_le (hle _ _ _ _)
 
 end LinearMap
 

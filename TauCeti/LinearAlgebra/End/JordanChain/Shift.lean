@@ -34,7 +34,7 @@ For the standard basis of `Fin n → R` there is the single-block form `TauCeti.
 nilpotent (`TauCeti.isNilpotent_finShift`) and, for `0 < n`, has the Jordan-chain basis
 `Module.Basis.jordanChainBasis` of that chain (`TauCeti.finShift_eq_chainShift`). In dimension
 two it is the only nonzero nilpotent endomorphism up to a change of basis: if `N ≠ 0` is nilpotent
-on a two-dimensional space and `N v ≠ 0`, then `N` is the shift in the basis `v, N v`
+on a two-dimensional space, then `N` is the shift in a suitable basis
 (`TauCeti.exists_linearEquiv_comp_finShift_eq_comp`).
 
 ## References
@@ -261,8 +261,7 @@ theorem isNilpotent_finShift (n : ℕ) : IsNilpotent (finShift R n) :=
   Basis.isNilpotent_chainShift _
 
 /-- **A nonzero nilpotent endomorphism of a plane is the shift in a suitable basis**: there is a
-linear equivalence `e : K² ≃ V` with `e ∘ finShift K 2 = N ∘ e`. If `N v ≠ 0`, then `e` sends the
-standard basis to `v, N v`. -/
+linear equivalence `e : K² ≃ V` with `e ∘ finShift K 2 = N ∘ e`. -/
 theorem exists_linearEquiv_comp_finShift_eq_comp {K V : Type*} [DivisionRing K] [AddCommGroup V]
     [Module K V] (hV : finrank K V = 2) {N : Module.End K V} (hN : IsNilpotent N) (hN0 : N ≠ 0) :
     ∃ e : (Fin 2 → K) ≃ₗ[K] V, e.toLinearMap ∘ₗ finShift K 2 = N ∘ₗ e.toLinearMap := by
