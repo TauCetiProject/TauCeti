@@ -111,6 +111,12 @@ theorem complLabel_lt_complLabel_of_lt {s t : P} (h : γ t < γ s) :
     complLabel γ s < complLabel γ t :=
   strictRank_lt_strictRank_of_lt (x := OrderDual.toDual ∘ γ) h
 
+/-- The complementary labelling reverses inequalities between labels. For labels in a linear order
+this is an equivalence (`TauCeti.complLabel_le_complLabel_iff`). -/
+theorem complLabel_le_complLabel_of_le {s t : P} (h : γ t ≤ γ s) :
+    complLabel γ s ≤ complLabel γ t :=
+  strictRank_le_strictRank_of_le (x := OrderDual.toDual ∘ γ) h
+
 /-- **A natural labelling has a dual natural complementary labelling.** -/
 theorem _root_.StrictMono.complLabel [Preorder P] (hγ : StrictMono γ) :
     StrictAnti (complLabel γ) :=
@@ -137,10 +143,15 @@ theorem complLabel_lt_complLabel_iff {s t : P} : complLabel γ s < complLabel γ
 theorem complLabel_le_complLabel_iff {s t : P} : complLabel γ s ≤ complLabel γ t ↔ γ t ≤ γ s :=
   strictRank_le_strictRank_iff (x := OrderDual.toDual ∘ γ)
 
+/-- Two elements have the same complementary label exactly when they have the same label. -/
+@[simp]
+theorem complLabel_eq_complLabel_iff {s t : P} : complLabel γ s = complLabel γ t ↔ γ s = γ t :=
+  strictRank_eq_strictRank_iff (x := OrderDual.toDual ∘ γ)
+
 /-- For labels in a linear order, the complementary labelling of an injective labelling is
 injective. -/
 theorem complLabel_injective (hγ : Injective γ) : Injective (complLabel γ) := fun _ _ h =>
-  hγ ((strictRank_eq_strictRank_iff (x := OrderDual.toDual ∘ γ)).mp h)
+  hγ (complLabel_eq_complLabel_iff.mp h)
 
 /-- **The complementary labelling of the complementary labelling** is the strict rank of `γ`: it
 sends `t` to the number `#{s | γ s < γ t}` of elements with a smaller label, so it compares
