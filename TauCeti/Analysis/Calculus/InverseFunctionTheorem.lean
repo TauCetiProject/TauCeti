@@ -73,6 +73,8 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
   immersion. A `C^n` map `f` whose derivative `A` at a point has a continuous left inverse is
   `Θ ∘ A` for a `C^n` change of variables `Θ` with `C^n` inverse and derivative the identity at
   the image point of `A`.
+* `ContDiffAt.exists_openPartialHomeomorph_comp_eq`: the same normal form for a map that is `C^n`
+  at the point only, with `Θ` and its inverse `C^n` at the corresponding points.
 * `Set.MapsTo.interior_of_contDiffOn`: a `C¹` map with invertible derivative on the interior of
   `s` and mapping `s` into `t` maps `interior s` into `interior t`.
 * `TauCeti.exists_contDiffAt_graph_of_isInvertible`: a disc `z ↦ (a z, b z)` whose second
@@ -365,6 +367,19 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_fderiv_symm_apply_eq
   simpa only [ContinuousLinearMap.comp_apply, hgu _ (hΘs hz) i, hgy,
     ContinuousLinearMap.id_apply] using h
 
+omit [CompleteSpace E] in
+/-- The change of variables `z ↦ f (L z) + (z - A (L z))` of the local normal form of an immersion
+`f` with derivative `A` at `a`, for a left inverse `L` of `A`, has derivative the identity at
+`A a`. -/
+private theorem hasFDerivAt_add_sub_comp_leftInverse {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕂 G] {f : G → E} {A : G →L[𝕂] E} {L : E →L[𝕂] G} {a : G}
+    (hL : Function.LeftInverse L A) (hf : HasFDerivAt f A a) :
+    HasFDerivAt (fun z ↦ f (L z) + (z - A (L z))) (ContinuousLinearMap.id 𝕂 E) (A a) := by
+  have hfd : HasFDerivAt f A (L (A a)) := by rwa [hL a]
+  have h := (hfd.comp (A a) L.hasFDerivAt).add ((hasFDerivAt_id (A a)).sub (A.comp L).hasFDerivAt)
+  rwa [show A.comp L + (ContinuousLinearMap.id 𝕂 E - A.comp L) =
+    ContinuousLinearMap.id 𝕂 E by abel] at h
+
 /-- **Local normal form of an immersion.** Let `f : G → E` be `C^n`, `1 ≤ n`, on an open set `s`,
 and let its derivative `A` at `a ∈ s` have a continuous left inverse, as for an injective derivative
 into a finite-dimensional space. Then `f = Θ ∘ A` for a `C^n` change of variables `Θ` of `E` near
@@ -389,17 +404,38 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq {G : Type*
     (hf.comp L.contDiff.contDiffOn fun _ hz ↦ hz).add
       (contDiffOn_id.sub (A.contDiff.comp L.contDiff).contDiffOn)
   -- Its derivative at `A a` is `A L + (1 - A L) = 1`.
-  have hfd : HasFDerivAt f A (L (A a)) := by
-    rw [hL a]
-    exact ((hf.differentiableOn hn0).differentiableAt (hs.mem_nhds ha)).hasFDerivAt
-  have hΘd : HasFDerivAt Θ (ContinuousLinearMap.id 𝕂 E) (A a) := by
-    have h := (hfd.comp (A a) L.hasFDerivAt).add
-      ((hasFDerivAt_id (A a)).sub ((A.comp L).hasFDerivAt))
-    rwa [show A.comp L + (ContinuousLinearMap.id 𝕂 E - A.comp L) =
-      ContinuousLinearMap.id 𝕂 E by abel] at h
+  have hΘd : HasFDerivAt Θ (ContinuousLinearMap.id 𝕂 E) (A a) :=
+    hasFDerivAt_add_sub_comp_leftInverse hL
+      ((hf.differentiableOn hn0).differentiableAt (hs.mem_nhds ha)).hasFDerivAt
   obtain ⟨Θ', hΘ', haΘ', hΘ't, hΘ'c⟩ := TauCeti.ContDiffOn.exists_openPartialHomeomorph hΘt ht hat
     hn (e := ContinuousLinearEquiv.refl 𝕂 E) (by rw [hΘd.fderiv, ContinuousLinearEquiv.coe_refl])
   exact ⟨Θ', haΘ', fun x ↦ by rw [hΘ', hΘA], hΘ' ▸ hΘd, hΘ' ▸ hΘt.mono hΘ't, hΘ'c⟩
+
+/-- **Local normal form of an immersion, at a point.** Let `f : G → E` be `C^n` at `a`, `n ≠ 0`,
+with derivative `A` at `a` having a continuous left inverse. Then `f = Θ ∘ A` for a local
+homeomorphism `Θ` of `E` around `A a`, which is `C^n` at `A a` with derivative the identity there
+and whose inverse is `C^n` at `f a`. Unlike
+`ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq`, only `C^n` regularity at `a` is
+assumed, and `Θ` and `Θ⁻¹` are `C^n` at the base points rather than on its source and target. -/
+theorem _root_.ContDiffAt.exists_openPartialHomeomorph_comp_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕂 G] {f : G → E} {a : G} {A : G →L[𝕂] E}
+    (hf : ContDiffAt 𝕂 n f a) (hfA : HasFDerivAt f A a) (hA : A.HasLeftInverse) (hn : n ≠ 0) :
+    ∃ Θ : OpenPartialHomeomorph E E, A a ∈ Θ.source ∧ (∀ x, Θ (A x) = f x) ∧
+      HasFDerivAt Θ (ContinuousLinearMap.id 𝕂 E) (A a) ∧ ContDiffAt 𝕂 n Θ (A a) ∧
+      ContDiffAt 𝕂 n Θ.symm (f a) := by
+  obtain ⟨L, hL⟩ := hA
+  -- The same change of variables as in `ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq`.
+  set Θ : E → E := fun z ↦ f (L z) + (z - A (L z))
+  have hΘA (x : G) : Θ (A x) = f x := by simp [Θ, hL x]
+  have hΘ : ContDiffAt 𝕂 n Θ (A a) :=
+    (ContDiffAt.comp (g := f) (A a) (by rwa [hL a]) L.contDiff.contDiffAt).add
+      (contDiffAt_id.sub (A.comp L).contDiff.contDiffAt)
+  have hΘd : HasFDerivAt Θ ((ContinuousLinearEquiv.refl 𝕂 E : E ≃L[𝕂] E) : E →L[𝕂] E) (A a) :=
+    hasFDerivAt_add_sub_comp_leftInverse hL hfA
+  refine ⟨hΘ.toOpenPartialHomeomorph Θ hΘd hn, hΘ.mem_toOpenPartialHomeomorph_source hΘd hn,
+    hΘA, hΘd, hΘ, ?_⟩
+  rw [← hΘA a]
+  exact hΘ.to_localInverse hΘd hn
 
 /-- **Invariance of the interior.** A map which is `C^n` on `s`, with `1 ≤ n`, has invertible
 derivative at every interior point of `s` and maps `s` into `t` also maps `interior s` into

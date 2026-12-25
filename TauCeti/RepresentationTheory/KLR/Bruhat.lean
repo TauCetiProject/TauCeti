@@ -35,17 +35,17 @@ open _root_.MvPolynomial BraidGroup
 variable {I k : Type*} [Fintype I] [decI : DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) {n : ℕ}
 
-private theorem sum_polynomialCrossingWord_apply_of_eq [LinearOrder I]
+private theorem sum_polynomialCrossingWord_apply_of_eq
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
     (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (g : Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k)
     (τ : List (Fin (n - 1)))
     (hg : ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (g w) =
       (τ.map psi).prod) (c : Fin n → I) (f : MvPolynomial (Fin n) k) :
-    ∑ w, polynomialCrossingWord P.crossingFactor (ω w) c (g w c * f) =
-      polynomialCrossingWord P.crossingFactor τ c f := by
-  classical
-  let ρ := polynomialRepresentation P n P.crossingFactor
-    (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)
+    ∑ w, polynomialCrossingWord F (ω w) c (g w c * f) =
+      polynomialCrossingWord F τ c f := by
+  let ρ := polynomialRepresentation P n F hF
   have h := congrArg (fun x ↦ ρ x (Pi.single c f)) hg
   simp only [map_sum, LinearMap.sum_apply, map_mul, mul_apply_eq_comp, ρ,
     polynomialRepresentation_polynomialFamilyMap_apply, ← Pi.single_mul_right,
@@ -68,13 +68,10 @@ theorem crossingPolynomialFamilyEquiv_symm_psi_prod_eq_zero_of_not_bruhatLE
   have hg : ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (g w) =
       (τ.map psi).prod := by
     rw [← crossingPolynomialFamilyEquiv_apply P ω hω hprod, LinearEquiv.apply_symm_apply]
-  let ord : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
+  obtain ⟨F, hF⟩ := P.exists_mul_rename_swap_eq_Q
   funext c
-  have h := sum_polynomialCrossingWord_apply_of_eq P ω g τ hg c
-  have hvan := P.crossingWord_coefficients_eq_zero_of_not_bruhatLE ω hω hprod c
-    (fun w ↦ g w c) τ (v := v)
-  rw [Subsingleton.elim ord.toDecidableEq decI] at hvan
-  exact hvan h hv
+  exact P.crossingWord_coefficients_eq_zero_of_not_bruhatLE F hF ω hω hprod c
+    (fun w ↦ g w c) τ (sum_polynomialCrossingWord_apply_of_eq P F hF ω g τ hg c) hv
 
 /-- The submodule spanned by crossing words whose Demazure products are below the bound
 in Bruhat order, each followed by an arbitrary polynomial family. -/
