@@ -81,6 +81,24 @@ theorem resultant_def (F : NormalizedLift R d) :
     F.resultant = (F.forms 0).binaryResultant (F.forms 1) d d :=
   (rfl)
 
+/-- The resultant of any degree-zero normalized lift is one. -/
+@[simp]
+theorem resultant_degree_zero (F : NormalizedLift R 0) : F.resultant = 1 := by
+  simp [resultant_def]
+
+/-- The degree-zero integral lift at a vector with a unit coordinate. -/
+noncomputable def ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i)) :
+    NormalizedLift R 0 where
+  forms j := C (y j)
+  isHomogeneous_forms j := isHomogeneous_C _ _
+  exists_isUnit_coeff := ⟨i, 0, by simpa using hi⟩
+  resultant_ne_zero := by simp
+
+@[simp]
+theorem forms_ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
+    (j : Fin 2) : (ofConst y hi).forms j = C (y j) :=
+  (rfl)
+
 /-- The forms of a normalized lift remain a nonzero pair under any coefficient map to a
 nontrivial commutative semiring, even if the resultant vanishes after mapping. -/
 theorem map_forms_ne_zero {S : Type*} [CommSemiring S] [Nontrivial S]
@@ -179,6 +197,15 @@ theorem forms_specialFiber (F : NormalizedLift R d) (h : IsUnit F.resultant) (i 
     (F.specialFiber h).forms i = MvPolynomial.map (residue R) (F.forms i) :=
   (rfl)
 
+/-- The special fiber of a constant lift is constant at the residue of its value. -/
+@[simp]
+theorem specialFiber_ofConst (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
+    (h : IsUnit (ofConst y hi).resultant) :
+    (ofConst y hi).specialFiber h = HomogeneousLift.ofConst (residue R ∘ y)
+      hi.residue_comp_ne_zero := by
+  ext j : 2
+  simp
+
 /-- The special fiber evaluates on the residues of an integral vector by reducing the
 evaluation of the integral forms. -/
 @[simp]
@@ -232,6 +259,14 @@ theorem forms_ofIsUnitResultant (F : Fin 2 → MvPolynomial (Fin 2) R)
     (hd : d ≠ 0) (hF : ∀ i, (F i).IsHomogeneous d)
     (h : IsUnit ((F 0).binaryResultant (F 1) d d)) (i : Fin 2) :
     (ofIsUnitResultant F hd hF h).forms i = F i :=
+  (rfl)
+
+/-- The constructor from a unit resultant retains the resultant of the given forms. -/
+@[simp]
+theorem resultant_ofIsUnitResultant (F : Fin 2 → MvPolynomial (Fin 2) R)
+    (hd : d ≠ 0) (hF : ∀ i, (F i).IsHomogeneous d)
+    (h : IsUnit ((F 0).binaryResultant (F 1) d d)) :
+    (ofIsUnitResultant F hd hF h).resultant = (F 0).binaryResultant (F 1) d d :=
   (rfl)
 
 /-- An invertible integral matrix defines a normalized lift of degree one. -/
@@ -340,6 +375,14 @@ noncomputable def genericFiber (F : NormalizedLift R d) : HomogeneousLift K d :=
 theorem forms_genericFiber (F : NormalizedLift R d) (i : Fin 2) :
     (F.genericFiber K).forms i = MvPolynomial.map (algebraMap R K) (F.forms i) :=
   (rfl)
+
+/-- The generic fiber of a constant lift is constant at the image of its value. -/
+@[simp]
+theorem genericFiber_ofConst [Nontrivial R] (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i)) :
+    (ofConst y hi).genericFiber K = HomogeneousLift.ofConst (algebraMap R K ∘ y)
+      hi.algebraMap_comp_ne_zero := by
+  ext j : 2
+  simp
 
 /-- The generic fiber evaluates on the image of an integral vector by mapping the
 evaluation of the integral forms. -/
@@ -457,6 +500,7 @@ theorem hasGoodReduction_iff {f : RationalMap K} :
     exact ⟨f.degree, F, hF, hu⟩
 
 /-- A normalized integral lift yields good reduction exactly when its resultant is a unit. -/
+@[simp↓]
 theorem hasGoodReduction_mk_iff {d : ℕ} (F : NormalizedLift R d) :
     HasGoodReduction R (mk (F.genericFiber K)) ↔ IsUnit F.resultant := by
   constructor
@@ -555,9 +599,20 @@ theorem HasGoodReduction.reduction_mk {d : ℕ} (F : NormalizedLift R d)
     h.reduction = mk (F.specialFiber ((hasGoodReduction_mk_iff F).mp h)) :=
   h.reduction_eq_mk F rfl ((hasGoodReduction_mk_iff F).mp h)
 
+/-- A constant map at a vector with a unit coordinate reduces to the constant map
+at the residue of that vector. -/
+theorem reduction_mk_ofConst (y : Fin 2 → R) {i : Fin 2} (hi : IsUnit (y i))
+    (h : HasGoodReduction R (mk (HomogeneousLift.ofConst (algebraMap R K ∘ y)
+      hi.algebraMap_comp_ne_zero))) :
+    h.reduction = mk (HomogeneousLift.ofConst (residue R ∘ y) hi.residue_comp_ne_zero) := by
+  have hu : IsUnit (NormalizedLift.ofConst y hi).resultant := by simp
+  rw [h.reduction_eq_mk (NormalizedLift.ofConst y hi) (by simp) hu]
+  simp
+
 omit [IsLocalRing R] in
 /-- A polynomial with integral coefficients has good reduction exactly when its leading
 coefficient is a unit or its degree is zero. -/
+@[simp]
 theorem _root_.Polynomial.hasGoodReduction_iff (p : R[X]) :
     HasGoodReduction R (ofPolynomial (p.map (algebraMap R K))) ↔
       p.natDegree = 0 ∨ IsUnit p.leadingCoeff := by
@@ -580,6 +635,7 @@ theorem _root_.Polynomial.reduction_ofPolynomial (p : R[X])
   exact p.mk_specialFiber_toNormalizedLift hu
 
 /-- The linear map attached to an invertible integral matrix has good reduction. -/
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.hasGoodReduction (γ : GL (Fin 2) R) :
     HasGoodReduction R (mk (HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map
       (algebraMap R K) γ))) := by
@@ -598,6 +654,7 @@ theorem _root_.Matrix.GeneralLinearGroup.reduction_mk_ofGL (γ : GL (Fin 2) R)
   exact congrArg mk (γ.specialFiber_toNormalizedLift hu)
 
 /-- The identity has good reduction. -/
+@[simp]
 theorem hasGoodReduction_one : HasGoodReduction R (1 : RationalMap K) := by
   simpa using Matrix.GeneralLinearGroup.hasGoodReduction (K := K) (1 : GL (Fin 2) R)
 
@@ -633,7 +690,7 @@ theorem reduction_one : (hasGoodReduction_one (R := R) (K := K)).reduction = 1 :
 theorem HasGoodReduction.pow {f : RationalMap K} (hf : HasGoodReduction R f) (n : ℕ) :
     HasGoodReduction R (f ^ n) := by
   induction n with
-  | zero => simpa using hasGoodReduction_one (R := R) (K := K)
+  | zero => simp
   | succ n ih => simpa only [pow_succ] using ih.mul hf
 
 /-- Reduction commutes with iteration of a map of good reduction. -/
