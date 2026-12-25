@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.AffineOn
+import TauCeti.Data.Set.InvFunOn
 
 /-!
 # Quasi-arithmetic means
@@ -30,6 +31,9 @@ data in `I`; the generator `φ = id` gives the weighted arithmetic mean.
 * `TauCeti.quasiArithMean_mem`, `TauCeti.apply_quasiArithMean`: for nonnegative weights of sum `1`
   and data in `I`, the mean lies in `I` and `φ` maps it to `∑ i, w i * φ (x i)`;
   `TauCeti.quasiArithMean_eq_of_apply_eq` characterizes it by these two properties.
+* `TauCeti.quasiArithMean_const_mul`, `TauCeti.quasiArithMean_neg`,
+  `TauCeti.quasiArithMean_add_const`: the generators `a φ` with `a ≠ 0` and, for weights of sum
+  `1`, the generators `φ + b` have the same mean as `φ`.
 * `TauCeti.le_quasiArithMean_of_forall_le`, `TauCeti.quasiArithMean_le_of_forall_le`,
   `TauCeti.quasiArithMean_mem_Icc`: the mean is internal, between the smallest and the largest
   entry.
@@ -84,6 +88,32 @@ constant. -/
 theorem quasiArithMean_const (hφi : InjOn φ I) {c : ℝ} (hc : c ∈ I) (hw1 : ∑ i, w i = 1) :
     quasiArithMean φ I w (fun _ ↦ c) = c :=
   quasiArithMean_eq_of_apply_eq hφi hc (by rw [← sum_mul, hw1, one_mul])
+
+/-- Generators that agree on `I` have the same quasi-arithmetic mean of data in `I`. -/
+theorem quasiArithMean_congr (h : EqOn φ ψ I) (hx : ∀ i, x i ∈ I) :
+    quasiArithMean φ I w x = quasiArithMean ψ I w x := by
+  simp only [quasiArithMean_def, h (hx _)]
+  exact invFunOn_congr fun a ha ↦ by rw [h ha]
+
+/-- Multiplying the generator by a nonzero constant does not change the quasi-arithmetic mean. -/
+theorem quasiArithMean_const_mul {c : ℝ} (hc : c ≠ 0) (φ : ℝ → ℝ) (I : Set ℝ) (w x : ι → ℝ) :
+    quasiArithMean (fun t ↦ c * φ t) I w x = quasiArithMean φ I w x := by
+  simp only [quasiArithMean_def, mul_left_comm _ c, ← mul_sum]
+  exact invFunOn_congr fun a _ ↦ mul_right_inj' hc
+
+/-- A generator and its negative have the same quasi-arithmetic mean, so a decreasing generator
+can be replaced by an increasing one. -/
+@[simp]
+theorem quasiArithMean_neg (φ : ℝ → ℝ) (I : Set ℝ) (w x : ι → ℝ) :
+    quasiArithMean (fun t ↦ -φ t) I w x = quasiArithMean φ I w x := by
+  simpa only [neg_one_mul] using quasiArithMean_const_mul (neg_ne_zero.2 one_ne_zero) φ I w x
+
+/-- For weights of sum `1`, adding a constant to the generator does not change the
+quasi-arithmetic mean. -/
+theorem quasiArithMean_add_const (hw1 : ∑ i, w i = 1) (φ : ℝ → ℝ) (c : ℝ) (I : Set ℝ)
+    (x : ι → ℝ) : quasiArithMean (fun t ↦ φ t + c) I w x = quasiArithMean φ I w x := by
+  simp only [quasiArithMean_def, mul_add, sum_add_distrib, ← sum_mul, hw1, one_mul]
+  exact invFunOn_congr fun a _ ↦ add_left_inj c
 
 /-- If the image `φ '' I` is convex, then for nonnegative weights of sum `1` and data in `I` the
 weighted average of the values of `φ` is a value of `φ` on `I`, so the mean lies in `I` and `φ`
@@ -241,12 +271,7 @@ theorem quasiArithMean_eq_iff (hI : I.OrdConnected) (hφc : ContinuousOn φ I)
     have h2 := hφm hp hq hlt
     rw [hψ p hp, hψ q hq] at h1
     nlinarith
-  · rintro ⟨a, b, -, hψ⟩ n w x hw hw1 hx
-    refine (quasiArithMean_eq_of_apply_eq hψm.injOn (quasiArithMean_mem hI hφc hw hw1 hx) ?_).symm
-    rw [hψ _ (quasiArithMean_mem hI hφc hw hw1 hx), apply_quasiArithMean hI hφc hw hw1 hx,
-      mul_sum]
-    simp only [hψ _ (hx _), mul_add, sum_add_distrib, ← sum_mul, hw1, one_mul]
-    congr 1
-    exact sum_congr rfl fun i _ ↦ by ring
+  · rintro ⟨a, b, ha, hψ⟩ n w x - hw1 hx
+    rw [quasiArithMean_congr hψ hx, quasiArithMean_add_const hw1, quasiArithMean_const_mul ha.ne']
 
 end TauCeti
