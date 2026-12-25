@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Companion.Basic
 public import TauCeti.Algebra.Group.TwistedPeriodic
-public import TauCeti.LinearAlgebra.End.CyclicDifference
 public import TauCeti.RingTheory.Robba.PuncturedDisc.CoeffFrobenius
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
-import TauCeti.LinearAlgebra.Quotient.InvertibleScalar
+import TauCeti.LinearAlgebra.End.CyclicDifference
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NeumannSeries
 
 /-!
@@ -40,32 +42,36 @@ series if `p ^ n > 1`.
 For a perfectoid affinoid algebra `(R, R⁺)` over the field `𝔽_q` with `q = p ^ n` elements and `h`
 prime to `d`, these are the groups `H⁰` and `H¹` of the bundle `𝒪(d / h)` on the relative
 Fargues–Fontaine curve over `Spa (R, R⁺)` for the local field `𝔽_q((t))`, computed as the kernel and
-cokernel of `F - 1` on sections over its cover `Y`. An element of `R` has norm less than one exactly
-when it is topologically nilpotent
+cokernel of `F - 1` on sections over its cover `Y`. The kernel and cokernel of `F - 1` are the
+cohomology of the Frobenius complex of the module, by
+`TauCeti.FrobeniusModuleCat.homologyZeroIso` and `TauCeti.FrobeniusModuleCat.homologyOneIso`. An
+element of `R` has norm less than one exactly when it is topologically nilpotent
 (`TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`), so in positive slope `H⁰` is
 `(R°°)ᵈ`.
 
 ## Main definitions
 
 * `TauCeti.PuncturedDiscRing.standardDifference`: the operator `φ ^ h - t ^ d`.
-* `TauCeti.PuncturedDiscRing.standardFrobenius`: the Frobenius of the standard module of rank
-  `h + 1` and degree `d`.
-* `TauCeti.PuncturedDiscRing.kerStandardFrobeniusEquiv`: its invariants are the solutions of
-  `φ ^ (h + 1) f = t ^ d f`. For `d > 0`, `R` perfect and `p ^ (n * (h + 1)) > 1`,
-  `kerStandardDifferenceEquiv` gives coordinates on them.
-* `TauCeti.PuncturedDiscRing.cokerStandardFrobeniusEquiv`: its coinvariants are the cokernel of
-  `φ ^ (h + 1) - t ^ d`.
+* `TauCeti.PuncturedDiscRing.standardModule`: the standard module of rank `h + 1` and degree `d`, as
+  an object of `TauCeti.FrobeniusModuleCat`, with the basis
+  `TauCeti.PuncturedDiscRing.standardModuleBasis`.
+* `TauCeti.PuncturedDiscRing.kerStandardModuleEquiv`: its Frobenius invariants are the solutions of
+  `φ ^ (h + 1) f = t ^ d f`.
+* `TauCeti.PuncturedDiscRing.cokerStandardModuleEquiv`: its Frobenius coinvariants are the cokernel
+  of `φ ^ (h + 1) - t ^ d`.
 * `TauCeti.PuncturedDiscRing.kerStandardDifferenceEquiv`: the coordinates `a₀, …, a_{d-1}` on the
   solutions of `φ ^ h f = t ^ d f` for `d > 0`, `R` perfect and `p ^ (n * h) > 1`.
+* `TauCeti.PuncturedDiscRing.kerStandardModuleEquivOfPos`: the resulting coordinates on the
+  Frobenius invariants of the standard module of rank `h + 1`, if `p ^ (n * (h + 1)) > 1`.
 
 ## Main results
 
 * `TauCeti.PuncturedDiscRing.ker_standardDifference_of_neg`,
-  `TauCeti.PuncturedDiscRing.ker_standardFrobenius_sub_one_of_neg`: vanishing of the invariants in
-  negative slope.
+  `TauCeti.PuncturedDiscRing.ker_frobeniusSubOne_standardModule_of_neg`: vanishing of the
+  invariants in negative slope.
 * `TauCeti.PuncturedDiscRing.standardDifference_surjective`,
-  `TauCeti.PuncturedDiscRing.standardFrobenius_sub_one_surjective`: vanishing of the coinvariants in
-  positive slope.
+  `TauCeti.PuncturedDiscRing.frobeniusSubOne_standardModule_surjective`: vanishing of the
+  coinvariants in positive slope.
 
 ## References
 
@@ -77,68 +83,11 @@ when it is topologically nilpotent
 
 public section
 
-open Filter Topology
+open Filter Matrix Topology
 
 namespace TauCeti
 
 open OpenAnnulusRing
-
-/-! ### Coefficient sequences with a power recursion -/
-
-section Recursion
-
-variable {R : Type*} [NormedCommRing R] {x : ℤ → R} {Q : ℕ}
-
-private theorem norm_pow_eq (hR : IsPowMul (‖·‖ : R → ℝ)) {k : ℕ} (hk : k ≠ 0) (y : R) :
-    ‖y ^ k‖ = ‖y‖ ^ k :=
-  hR y (Nat.pos_of_ne_zero hk)
-
-/-- A sequence with `x i ^ Q = x (i - d)`, `Q > 1`, `d > 0`, whose terms of index `0, …, d - 1` have
-norm less than one is the coefficient family of a series on the punctured open unit disc. -/
-private theorem mem_annularCoeff_of_pow_eq {d : ℕ} [NeZero d] (hR : IsPowMul (‖·‖ : R → ℝ))
-    (hQ : 1 < Q) (hx : ∀ i, x i ^ Q = x (i - d)) (hlt : ∀ j : Fin d, ‖x (j : ℕ)‖ < 1) :
-    x ∈ annularCoeff R 0 := by
-  have hd : 0 < (d : ℤ) := Int.natCast_pos.2 (NeZero.pos d)
-  have hQk (k : ℕ) : Q ^ k ≠ 0 := pow_ne_zero k (by omega)
-  -- All initial terms have norm at most `c < 1`.
-  obtain ⟨j₀, hj₀⟩ := Finite.exists_max fun j : Fin d ↦ ‖x (j : ℕ)‖
-  set c := ‖x (j₀ : ℕ)‖
-  have hres (i : ℤ) : ∃ j : Fin d, (j : ℤ) = i % d :=
-    ⟨⟨(i % d).toNat, by have := Int.emod_lt_of_pos i hd; omega⟩,
-      Int.toNat_of_nonneg (Int.emod_nonneg i hd.ne')⟩
-  have hdiv : Tendsto (fun i : ℤ ↦ (-(i / d)).toNat) atBot atTop :=
-    tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-(k * d : ℤ))).mono fun i hi ↦ by
-      have := Int.ediv_le_ediv hd hi
-      rw [← neg_mul, Int.mul_ediv_cancel _ hd.ne'] at this
-      omega
-  refine mem_annularCoeff.2 fun ρ h₀ _ h₁ ↦ laurentConvergesAt_of_tendsto_atBot (C := 1)
-    (by rwa [abs_of_pos h₀]) ?_ ((eventually_ge_atTop 0).mono fun i hi ↦ ?_)
-  · -- Write `i = j - k * d` with `0 ≤ j < d` and `k ≥ 0`; then `‖x i‖ ρⁱ ≤ ρ⁻ᵏᵈ c ^ Q ^ k`.
-    refine squeeze_zero' (.of_forall fun i ↦ by positivity) ?_
-      ((tendsto_pow_mul_pow_pow_atTop_nhds_zero ((ρ ^ d)⁻¹)
-        ((abs_norm _).trans_lt (hlt j₀)) hQ).comp hdiv)
-    filter_upwards [eventually_le_atBot 0] with i hi
-    obtain ⟨j, hj⟩ := hres i
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, (k : ℤ) = -(i / d) :=
-      ⟨_, Int.toNat_of_nonneg (by have := Int.ediv_nonpos_of_nonpos_of_neg hi hd; omega)⟩
-    have hi' : i = (j : ℕ) - k * d := by
-      rw [hk, hj]
-      linarith [Int.emod_add_mul_ediv i d]
-    rw [Function.comp_apply, ← hk, Int.toNat_natCast, hi', apply_sub_mul_eq_pow_of_pow_eq hx,
-      norm_pow_eq hR (hQk k), zpow_sub_natCast_mul h₀.ne', zpow_natCast, zpow_natCast, mul_comm]
-    gcongr
-    · exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ h₀.le h₁.le)
-    · exact hj₀ j
-  · obtain ⟨j, hj⟩ := hres i
-    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (Int.ediv_nonneg hi hd.le)
-    have hi' : ((j : ℕ) : ℤ) = i - k * d := by
-      rw [hj, ← hk]
-      linarith [Int.emod_add_mul_ediv i d]
-    have h := hlt j
-    rw [hi', apply_sub_mul_eq_pow_of_pow_eq hx, norm_pow_eq hR (hQk k)] at h
-    exact le_of_not_ge fun h' ↦ h.not_ge (one_le_pow₀ h')
-
-end Recursion
 
 namespace PuncturedDiscRing
 
@@ -163,6 +112,15 @@ theorem coe_standardDifference_apply (f : PuncturedDiscRing R) (i : ℤ) :
       (f : ℤ → R) i ^ p ^ (n * h) - (f : ℤ → R) (i - d) := by
   rw [standardDifference_apply, coe_sub, Pi.sub_apply, coe_monomial_mul_apply, coe_coeffFrobenius,
     Pi.pow_apply, one_mul]
+
+/-- Over a perfect ring with a power-multiplicative norm, `φ ^ h - t ^ d` is the difference of a
+linear automorphism and a scalar, over the fixed ring of `φ ^ h`. -/
+private theorem coeffFrobeniusLinearEquiv_sub_smul [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
+    (f : PuncturedDiscRing R) :
+    coeffFrobeniusLinearEquiv R p (n * h) hR f - fixedMonomial R p (n * h) d • f =
+      standardDifference R p n h d f := by
+  rw [standardDifference_apply, coeffFrobeniusLinearEquiv_apply, Subring.smul_def,
+    coe_fixedMonomial, smul_eq_mul]
 
 variable {p n h d}
 
@@ -215,16 +173,15 @@ theorem ker_standardDifference_of_neg (hd : d < 0) :
 
 section PositiveSections
 
-variable {d : ℕ}
-
 /-- The coefficients of a solution of `φ ^ h f = t ^ d f` with `d > 0` have norm less than one. -/
 theorem norm_coeff_lt_one_of_mem_ker (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 < d)
     {f : PuncturedDiscRing R} (hf : f ∈ LinearMap.ker (standardDifference R p n h d)) (i : ℤ) :
-    ‖(f : ℤ → R) i‖ < 1 :=
-  norm_lt_one_of_pow_eq_of_tendsto_atBot hR hd (mem_ker_standardDifference.1 hf)
-    f.tendsto_coeff_atBot i
+    ‖(f : ℤ → R) i‖ < 1 := by
+  lift d to ℕ using hd.le
+  exact norm_lt_one_of_pow_eq_of_tendsto_atBot hR (Int.natCast_pos.1 hd)
+    (mem_ker_standardDifference.1 hf) f.tendsto_coeff_atBot i
 
-variable [PerfectRing R p]
+variable [PerfectRing R p] {d : ℕ}
 
 private theorem mem_ker_standardDifference_iff_mem_twistedPeriodic {f : PuncturedDiscRing R} :
     f ∈ LinearMap.ker (standardDifference R p n h d) ↔
@@ -242,7 +199,7 @@ noncomputable def kerStandardDifferenceEquiv [NeZero d] (hR : IsPowMul (‖·‖
     LinearMap.ker (standardDifference R p n h d) ≃+
       (Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) where
   toFun f j := ⟨(f : ℤ → R) (j : ℕ), mem_ball_zero_iff.2 <|
-    norm_coeff_lt_one_of_mem_ker hR (NeZero.pos d) f.property _⟩
+    norm_coeff_lt_one_of_mem_ker hR (Int.natCast_pos.2 (NeZero.pos d)) f.property _⟩
   invFun a :=
     let x := ((iterateFrobeniusEquiv R p (n * h)).toAddEquiv.twistedPeriodicEquiv d).symm
       fun j ↦ (a j : R)
@@ -297,22 +254,6 @@ section PositiveSurjective
 
 variable [PerfectRing R p] {d : ℕ}
 
-private theorem coe_iterate_coeffFrobeniusLinearEquiv (hR : IsPowMul (‖·‖ : R → ℝ)) (k : ℕ)
-    (f : PuncturedDiscRing R) :
-    ((coeffFrobeniusLinearEquiv R p n hR)^[k] f : ℤ → R) = (f : ℤ → R) ^ (p ^ n) ^ k := by
-  have he : ⇑(coeffFrobeniusLinearEquiv R p n hR) = ⇑(coeffFrobeniusEnd R p n) :=
-    funext fun f ↦ by simp
-  rw [he, ← pow_apply_eq_iterate, coeffFrobeniusEnd_pow_apply, coe_coeffFrobenius,
-    pow_mul]
-
-/-- The coefficients of `φ⁻ᵏ f` are `p ^ (n * k)`-th roots of those of `f`. -/
-private theorem coe_iterate_symm_pow (hR : IsPowMul (‖·‖ : R → ℝ)) (k : ℕ)
-    (f : PuncturedDiscRing R) (i : ℤ) :
-    ((coeffFrobeniusLinearEquiv R p n hR).symm^[k] f : ℤ → R) i ^ (p ^ n) ^ k =
-      (f : ℤ → R) i := by
-  rw [← Pi.pow_apply, ← coe_iterate_coeffFrobeniusLinearEquiv hR,
-    Function.RightInverse.iterate (coeffFrobeniusLinearEquiv R p n hR).apply_symm_apply k f]
-
 /-- If the coefficients of `f` vanish below a degree `N`, or if `φ` is the identity, the series
 `∑ tᵈʲ φ⁻⁽ʲ⁺¹⁾ f` converges. -/
 private theorem summable_forward (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 < d) {N : ℤ}
@@ -329,7 +270,8 @@ private theorem summable_forward (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 
   rw [zero_mul] at hlim
   refine ⟨_, hlim, .of_forall fun j i ↦ ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, i = m + j * d := ⟨i - j * d, by ring⟩
-  have hy := coe_iterate_symm_pow (p := p) (n := n) hR (j + 1) f m
+  have hy := congrFun (coe_coeffFrobeniusLinearEquiv_symm_iterate_pow p n hR (j + 1) f) m
+  rw [Pi.pow_apply] at hy
   set y := (coeffFrobeniusLinearEquiv R p n hR).symm^[j + 1] f
   have hk : (p ^ n) ^ (j + 1) ≠ 0 := pow_ne_zero _ (expChar_pow_pos R p n).ne'
   rw [fixedMonomial_pow, coe_fixedMonomial_smul_apply, add_sub_cancel_right,
@@ -339,9 +281,8 @@ private theorem summable_forward (hR : IsPowMul (‖·‖ : R → ℝ)) (hd : 0 
   · rw [hq, one_pow, pow_one] at hy
     exact hy ▸ le_max_of_le_right (le_laurentGaussNorm hb m)
   rcases lt_or_ge m N with hm | hm
-  · have hy₀ : ‖(y : ℤ → R) m‖ = 0 := by
-      rw [hf hq m hm] at hy
-      rw [← pow_eq_zero_iff hk, ← norm_pow_eq hR hk, hy, norm_zero]
+  · have hy₀ : ‖(y : ℤ → R) m‖ = 0 := (pow_eq_zero_iff hk).1 <|
+      (hR _ (Nat.pos_of_ne_zero hk)).symm.trans <| norm_eq_zero.2 (hy.trans (hf hq m hm))
     rw [hy₀, zero_mul]
     exact le_max_of_le_left (by positivity)
   · calc ‖(y : ℤ → R) m‖ * ρ ^ m ≤ max 1 ‖(f : ℤ → R) m‖ * ρ ^ m := by
@@ -370,10 +311,11 @@ private theorem summable_backward (hR : IsPowMul (‖·‖ : R → ℝ)) (hq : 1
   obtain ⟨k, hk⟩ : ∃ k, (p ^ n) ^ j = k + 1 :=
     Nat.exists_eq_add_one.2 (pow_pos (by omega) j)
   rw [fixedMonomial_pow, coe_fixedMonomial_smul_apply, mul_neg, sub_neg_eq_add, sub_add_cancel,
-    coe_iterate_coeffFrobeniusLinearEquiv, Pi.pow_apply, hk, zpow_sub_natCast_mul h₀.ne',
+    coe_coeffFrobeniusLinearEquiv_iterate, Pi.pow_apply, hk, zpow_sub_natCast_mul h₀.ne',
     zpow_natCast]
   have h2 : ‖(f : ℤ → R) m ^ (k + 1)‖ ≤ (1 / 2) ^ k * ‖(f : ℤ → R) m‖ := by
-    rw [norm_pow_eq hR k.succ_ne_zero, pow_succ]
+    refine (hR _ k.succ_pos).trans_le ?_
+    rw [pow_succ]
     gcongr
     exact hf m
   calc ‖(f : ℤ → R) m ^ (k + 1)‖ * (ρ ^ m * (ρ ^ d)⁻¹ ^ (j + 1))
@@ -399,8 +341,7 @@ theorem standardDifference_surjective (hR : IsPowMul (‖·‖ : R → ℝ)) {d 
     have key := (coeffFrobeniusLinearEquiv R p (n * h) hR).apply_eq_smul_add_of_hasSum_symm_iterate
       hφ _ (summable_forward (N := 0) (f := g) hR (Int.natCast_pos.1 hd)
         (absurd hq.symm)).hasSum
-    rw [← sub_eq_iff_eq_add', coeffFrobeniusLinearEquiv_apply, Subring.smul_def,
-      coe_fixedMonomial, smul_eq_mul, ← standardDifference_apply] at key
+    rw [← sub_eq_iff_eq_add', coeffFrobeniusLinearEquiv_sub_smul] at key
     exact ⟨_, key⟩
   -- Split `g` in a degree below which its coefficients are small.
   obtain ⟨N, hN⟩ := eventually_atBot.1
@@ -423,22 +364,86 @@ theorem standardDifference_surjective (hR : IsPowMul (‖·‖ : R → ℝ)) {d 
   have ht := summable_backward (p := p) (n := n * h) (d := d) hR hq hb
   have key := (coeffFrobeniusLinearEquiv R p (n * h) hR).apply_sub_smul_eq_add_of_hasSum
     hφ (by simp) hs.hasSum ht.hasSum
-  rw [coeffFrobeniusLinearEquiv_apply, Subring.smul_def, coe_fixedMonomial, smul_eq_mul,
-    ← standardDifference_apply, hab] at key
+  rw [coeffFrobeniusLinearEquiv_sub_smul, hab] at key
   exact ⟨_, key⟩
 
 end PositiveSurjective
 
-/-! ### The cyclic systems of rank `h + 1` -/
+/-! ### The standard modules of rank `h + 1` -/
 
 variable (R p n h d) in
-/-- **The Frobenius of the standard module of rank `h + 1` and degree `d`** over the series on the
-punctured open unit disc: `x ↦ (t⁻ᵈ φ(x_h), φ(x₀), …, φ(x_{h-1}))` on vectors of length
-`h + 1`. -/
-noncomputable abbrev standardFrobenius :
-    Module.End (fixedRing R p n) (Fin (h + 1) → PuncturedDiscRing R) :=
-  (coeffFrobeniusEnd R p n).cyclicDifference (fixedMonomial R p n (-d)) h
+/-- **The standard Frobenius module of rank `h + 1` and degree `d`** over the series on the
+punctured open unit disc: the companion system of `X ^ (h + 1) - t⁻ᵈ`. Its Frobenius sends each
+vector of the basis `standardModuleBasis` to the next one and the last one to `t⁻ᵈ` times the
+first. -/
+noncomputable def standardModule : FrobeniusModuleCat (coeffFrobenius R p n) :=
+  (MatrixDifferenceSystem.ofCompanion
+    (SkewPolynomial.monomial (h + 1) 1 - SkewPolynomial.C (monomial (-d) 1)) h
+    (coeffFrobenius R p n) <| by
+      simpa using (isUnit_fixedMonomial R p n (-d)).map (fixedRing R p n).subtype).toFrobeniusModule
 
+variable (R p n h d) in
+/-- The basis of the standard module that its Frobenius permutes cyclically, up to the factor
+`t⁻ᵈ`. -/
+noncomputable def standardModuleBasis :
+    Module.Basis (Fin (h + 1)) (PuncturedDiscRing R) (standardModule R p n h d).carrier :=
+  Pi.basisFun _ _
+
+/-- The matrix of the Frobenius of the standard module in `standardModuleBasis` is the companion
+matrix with last column `(t⁻ᵈ, 0, …, 0)`. -/
+theorem coe_systemMatrix_standardModuleBasis_inv :
+    ((standardModule R p n h d).systemMatrix (standardModuleBasis R p n h d))⁻¹.val =
+      Matrix.companion (Pi.single 0 (monomial (-d) 1 : PuncturedDiscRing R)) := by
+  have hcol : (fun i : Fin (h + 1) ↦ -(SkewPolynomial.monomial (h + 1) 1 -
+      SkewPolynomial.C (monomial (-d) 1) : SkewPolynomial (PuncturedDiscRing R)).coeff i) =
+        Pi.single 0 (monomial (-d) 1 : PuncturedDiscRing R) := by
+    funext i
+    induction i using Fin.cases with
+    | zero => simp
+    | succ i => simp [SkewPolynomial.coeff_monomial, i.isLt.ne]
+  -- By definition, `standardModuleBasis` is the standard basis of the realization of a system.
+  refine (congrArg (fun A : GL (Fin (h + 1)) (PuncturedDiscRing R) ↦ A⁻¹.val)
+    (MatrixDifferenceSystem.systemMatrix_toFrobeniusModule _)).trans ?_
+  rw [inv_inv, Matrix.GeneralLinearGroup.val_mk'', SkewPolynomial.companion_def, hcol]
+
+/-- The Frobenius of the standard module sends each basis vector before the last to the next one. -/
+@[simp]
+theorem frobenius_standardModuleBasis_castSucc (i : Fin h) :
+    (standardModule R p n h d).frobenius (standardModuleBasis R p n h d i.castSucc) =
+      standardModuleBasis R p n h d i.succ := by
+  rw [FrobeniusModuleCat.frobenius_basis, coe_systemMatrix_standardModuleBasis_inv]
+  simp
+
+/-- The Frobenius of the standard module sends the last basis vector to `t⁻ᵈ` times the first. -/
+@[simp]
+theorem frobenius_standardModuleBasis_last :
+    (standardModule R p n h d).frobenius (standardModuleBasis R p n h d (Fin.last h)) =
+      (monomial (-d) 1 : PuncturedDiscRing R) • standardModuleBasis R p n h d 0 := by
+  rw [FrobeniusModuleCat.frobenius_basis, coe_systemMatrix_standardModuleBasis_inv]
+  simp [Pi.single_apply]
+
+variable (R p n h d) in
+/-- The coordinates in `standardModuleBasis`, linear over the fixed ring. -/
+private noncomputable abbrev standardModuleCoord :
+    (standardModule R p n h d).carrier ≃ₗ[fixedRing R p n] (Fin (h + 1) → PuncturedDiscRing R) :=
+  (standardModuleBasis R p n h d).equivFun.restrictScalars (fixedRing R p n)
+
+variable (R p n h d) in
+/-- In coordinates, `F - 1` for the Frobenius `F` of the standard module is a cyclic difference
+operator. -/
+private theorem standardModuleCoord_comp_frobeniusSubOne :
+    (standardModuleCoord R p n h d).toLinearMap ∘ₗ (standardModule R p n h d).frobeniusSubOne =
+      ((coeffFrobeniusEnd R p n).cyclicDifference (fixedMonomial R p n (-d)) h - 1) ∘ₗ
+        (standardModuleCoord R p n h d).toLinearMap := by
+  refine LinearMap.ext fun x ↦ funext fun i ↦ ?_
+  have hx := congrFun
+    ((standardModule R p n h d).repr_frobenius (standardModuleBasis R p n h d) x) i
+  rw [coe_systemMatrix_standardModuleBasis_inv] at hx
+  induction i using Fin.cases with
+  | zero => simpa [Subring.smul_def] using hx
+  | succ i => simpa using hx
+
+variable (R p n h d) in
 /-- `t⁻ᵈ φ ^ (h + 1) - 1` is the unit `t⁻ᵈ` times `φ ^ (h + 1) - t ^ d`. -/
 private theorem smul_pow_sub_one_eq :
     fixedMonomial R p n (-d) • coeffFrobeniusEnd R p n ^ (h + 1) - 1 =
@@ -447,78 +452,125 @@ private theorem smul_pow_sub_one_eq :
     fixedMonomial_zero, one_smul]
 
 variable (R p n h d) in
-/-- The invariants of the standard module of rank `h + 1` and degree `d` are the solutions
+/-- The Frobenius invariants of the standard module of rank `h + 1` and degree `d` are the solutions
 of `φ ^ (h + 1) f = t ^ d f`, by the first coordinate. -/
-noncomputable def kerStandardFrobeniusEquiv :
-    LinearMap.ker (standardFrobenius R p n h d - 1) ≃ₗ[fixedRing R p n]
+noncomputable def kerStandardModuleEquiv :
+    LinearMap.ker (standardModule R p n h d).frobeniusSubOne ≃ₗ[fixedRing R p n]
       LinearMap.ker (standardDifference R p n (h + 1) d) :=
-  (Module.End.cyclicFixedEquiv _ _ _).trans <| .ofEq _ _ <| by
-    rw [smul_pow_sub_one_eq]
-    ext f
-    simp [(isUnit_fixedMonomial R p n (-d)).smul_eq_zero]
+  (LinearMap.kerEquivOfComp _ _ (standardModuleCoord_comp_frobeniusSubOne R p n h d)).trans <|
+    (Module.End.cyclicFixedEquiv _ _ _).trans <| .ofEq _ _ <| by
+      rw [smul_pow_sub_one_eq]
+      ext f
+      simp [(isUnit_fixedMonomial R p n (-d)).smul_eq_zero]
 
 @[simp]
-theorem coe_kerStandardFrobeniusEquiv_apply
-    (x : LinearMap.ker (standardFrobenius R p n h d - 1)) :
-    (kerStandardFrobeniusEquiv R p n h d x : PuncturedDiscRing R) =
-      (x : Fin (h + 1) → PuncturedDiscRing R) 0 := by
-  rw [kerStandardFrobeniusEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  exact Module.End.cyclicFixedEquiv_apply _ _ _ x
+theorem coe_kerStandardModuleEquiv_apply
+    (x : LinearMap.ker (standardModule R p n h d).frobeniusSubOne) :
+    (kerStandardModuleEquiv R p n h d x : PuncturedDiscRing R) =
+      (standardModuleBasis R p n h d).repr x.val 0 := by
+  rw [kerStandardModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, Module.End.cyclicFixedEquiv_apply,
+    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.restrictScalars_apply,
+    Module.Basis.equivFun_apply]
 
 @[simp]
-theorem coe_kerStandardFrobeniusEquiv_symm_apply
+theorem repr_kerStandardModuleEquiv_symm_apply
     (f : LinearMap.ker (standardDifference R p n (h + 1) d)) (i : Fin (h + 1)) :
-    ((kerStandardFrobeniusEquiv R p n h d).symm f : Fin (h + 1) → PuncturedDiscRing R) i =
+    (standardModuleBasis R p n h d).repr ((kerStandardModuleEquiv R p n h d).symm f).val i =
       coeffFrobenius R p (n * i) f := by
-  rw [← coeffFrobeniusEnd_pow_apply, kerStandardFrobeniusEquiv, LinearEquiv.trans_symm,
-    LinearEquiv.trans_apply]
-  exact (Module.End.cyclicFixedEquiv_symm_apply _ _ _ _ i).trans <| by
-    rw [LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+  obtain ⟨x, rfl⟩ := (kerStandardModuleEquiv R p n h d).surjective f
+  rw [LinearEquiv.symm_apply_apply, coe_kerStandardModuleEquiv_apply, ← coeffFrobeniusEnd_pow_apply]
+  have hx := Module.End.eq_pow_apply_zero_of_mem_ker_cyclicDifference_sub_one _ _ _
+    (LinearMap.kerEquivOfComp _ _ (standardModuleCoord_comp_frobeniusSubOne R p n h d) x).property i
+  simpa only [LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.restrictScalars_apply,
+    Module.Basis.equivFun_apply] using hx
+
+section Positive
+
+variable [PerfectRing R p] {d : ℕ} [NeZero d] (hR : IsPowMul (‖·‖ : R → ℝ))
+  (hq : 1 < p ^ (n * (h + 1)))
 
 variable (R p n h d) in
-/-- The coinvariants of the standard module of rank `h + 1` and degree `d` are the cokernel of
-`φ ^ (h + 1) - t ^ d`: the class of `y` corresponds to the class of
-`∑ i, t⁻ᵈ φ ^ (h + 1 - i) y_i`, and the class of `m` to the class of `(m, 0, …, 0)`. -/
-noncomputable def cokerStandardFrobeniusEquiv :
-    ((Fin (h + 1) → PuncturedDiscRing R) ⧸ LinearMap.range (standardFrobenius R p n h d - 1))
-      ≃ₗ[fixedRing R p n]
+/-- **Frobenius invariants of the standard modules of positive degree.** For `d > 0` and
+`p ^ (n * (h + 1)) > 1`, over a perfect ring with a power-multiplicative norm, a Frobenius invariant
+vector of the standard module of rank `h + 1` and degree `d` is determined by the coefficients of
+`1, t, …, t ^ (d - 1)` in its first coordinate, and these are arbitrary elements of the open unit
+ball. -/
+noncomputable def kerStandardModuleEquivOfPos :
+    LinearMap.ker (standardModule R p n h d).frobeniusSubOne ≃+
+      (Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) :=
+  (kerStandardModuleEquiv R p n h d).toAddEquiv.trans
+    (kerStandardDifferenceEquiv R p n (h + 1) d hR hq)
+
+@[simp]
+theorem coe_kerStandardModuleEquivOfPos_apply
+    (x : LinearMap.ker (standardModule R p n h d).frobeniusSubOne) (j : Fin d) :
+    (kerStandardModuleEquivOfPos R p n h d hR hq x j : R) =
+      ((standardModuleBasis R p n h d).repr x.val 0 : ℤ → R) (j : ℕ) := by
+  simp [kerStandardModuleEquivOfPos]
+
+/-- The coordinate of index `i` of the invariant vector attached to `a` has the coefficients
+`a j ^ p ^ (n * i)` in degrees `0, …, d - 1`. -/
+@[simp]
+theorem repr_kerStandardModuleEquivOfPos_symm_apply
+    (a : Fin d → IsUltrametricDist.ball_openAddSubgroup R one_pos) (i : Fin (h + 1)) (j : Fin d) :
+    ((standardModuleBasis R p n h d).repr
+        ((kerStandardModuleEquivOfPos R p n h d hR hq).symm a).val i : ℤ → R) (j : ℕ) =
+      (a j : R) ^ p ^ (n * i) := by
+  simp [kerStandardModuleEquivOfPos]
+
+end Positive
+
+variable (R p n h d) in
+/-- The Frobenius coinvariants of the standard module of rank `h + 1` and degree `d` are the
+cokernel of `φ ^ (h + 1) - t ^ d`: the class of the vector with coordinates `y` corresponds to the
+class of `∑ i, t⁻ᵈ φ ^ (h + 1 - i) y_i`, and the class of `m` times the first basis vector to the
+class of `m`. -/
+noncomputable def cokerStandardModuleEquiv :
+    ((standardModule R p n h d).carrier ⧸
+        LinearMap.range (standardModule R p n h d).frobeniusSubOne) ≃ₗ[fixedRing R p n]
       PuncturedDiscRing R ⧸ LinearMap.range (standardDifference R p n (h + 1) d) :=
-  (Module.End.cyclicCokerEquiv _ _ _).trans <| Submodule.quotEquivOfEq _ _ <| by
-    rw [smul_pow_sub_one_eq, LinearMap.range_smul_of_isUnit _ (isUnit_fixedMonomial R p n (-d))]
+  (LinearMap.cokerEquivOfComp _ _ (standardModuleCoord_comp_frobeniusSubOne R p n h d)).trans <|
+    (Module.End.cyclicCokerEquiv _ _ _).trans <| Submodule.quotEquivOfEq _ _ <| by
+      rw [smul_pow_sub_one_eq, LinearMap.range_smul_of_isUnit _ (isUnit_fixedMonomial R p n (-d))]
 
 @[simp]
-theorem cokerStandardFrobeniusEquiv_mk (y : Fin (h + 1) → PuncturedDiscRing R) :
-    cokerStandardFrobeniusEquiv R p n h d (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk (∑ i : Fin (h + 1),
-        fixedMonomial R p n (-d) • coeffFrobenius R p (n * (h + 1 - i)) (y i)) := by
-  rw [cokerStandardFrobeniusEquiv, LinearEquiv.trans_apply, Module.End.cyclicCokerEquiv_mk,
-    Submodule.quotEquivOfEq_mk]
-  simp only [coeffFrobeniusEnd_pow_apply]
+theorem cokerStandardModuleEquiv_mk (y : (standardModule R p n h d).carrier) :
+    cokerStandardModuleEquiv R p n h d (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (∑ i : Fin (h + 1), fixedMonomial R p n (-d) •
+        coeffFrobenius R p (n * (h + 1 - i)) ((standardModuleBasis R p n h d).repr y i)) := by
+  rw [cokerStandardModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearMap.cokerEquivOfComp_mk, Module.End.cyclicCokerEquiv_mk, Submodule.quotEquivOfEq_mk]
+  simp only [coeffFrobeniusEnd_pow_apply, LinearEquiv.restrictScalars_apply,
+    Module.Basis.equivFun_apply]
 
 @[simp]
-theorem cokerStandardFrobeniusEquiv_symm_mk (m : PuncturedDiscRing R) :
-    (cokerStandardFrobeniusEquiv R p n h d).symm (Submodule.Quotient.mk m) =
-      Submodule.Quotient.mk (Pi.single 0 m) := by
-  rw [LinearEquiv.symm_apply_eq, cokerStandardFrobeniusEquiv, LinearEquiv.trans_apply,
+theorem cokerStandardModuleEquiv_symm_mk (m : PuncturedDiscRing R) :
+    (cokerStandardModuleEquiv R p n h d).symm (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk (m • standardModuleBasis R p n h d 0) := by
+  have hm : (standardModuleBasis R p n h d).equivFun (m • standardModuleBasis R p n h d 0) =
+      Pi.single 0 m := by
+    ext i
+    simp [Finsupp.single_apply, Pi.single_apply]
+  rw [LinearEquiv.symm_apply_eq, cokerStandardModuleEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk, LinearEquiv.restrictScalars_apply, hm,
     ← Module.End.cyclicCokerEquiv_symm_mk, LinearEquiv.apply_symm_apply,
     Submodule.quotEquivOfEq_mk]
 
-/-- The standard modules of negative degree have no nonzero invariants. -/
-theorem ker_standardFrobenius_sub_one_of_neg (hd : d < 0) :
-    LinearMap.ker (standardFrobenius R p n h d - 1) = ⊥ := by
+/-- The standard modules of negative degree have no nonzero Frobenius invariants. -/
+theorem ker_frobeniusSubOne_standardModule_of_neg (hd : d < 0) :
+    LinearMap.ker (standardModule R p n h d).frobeniusSubOne = ⊥ := by
   rw [← Submodule.subsingleton_iff_eq_bot,
-    (kerStandardFrobeniusEquiv R p n h d).toEquiv.subsingleton_congr,
+    (kerStandardModuleEquiv R p n h d).toEquiv.subsingleton_congr,
     Submodule.subsingleton_iff_eq_bot]
   exact ker_standardDifference_of_neg hd
 
-/-- **The standard modules of positive degree have no coinvariants**: `F - 1` is surjective for the
-Frobenius `F` of the standard module of rank `h + 1` and degree `d > 0`. -/
-theorem standardFrobenius_sub_one_surjective [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
-    (hd : 0 < d) :
-    Function.Surjective (standardFrobenius R p n h d - 1 :
-      Module.End (fixedRing R p n) (Fin (h + 1) → PuncturedDiscRing R)) := by
+/-- **The standard modules of positive degree have no Frobenius coinvariants**: `F - 1` is
+surjective for the Frobenius `F` of the standard module of rank `h + 1` and degree `d > 0`. -/
+theorem frobeniusSubOne_standardModule_surjective [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
+    (hd : 0 < d) : Function.Surjective (standardModule R p n h d).frobeniusSubOne := by
   rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff,
-    (cokerStandardFrobeniusEquiv R p n h d).toEquiv.subsingleton_congr,
+    (cokerStandardModuleEquiv R p n h d).toEquiv.subsingleton_congr,
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
   exact standardDifference_surjective (h + 1) hR hd
 

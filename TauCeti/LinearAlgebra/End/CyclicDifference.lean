@@ -34,8 +34,6 @@ coordinate. The cokernels of the two operators minus the identity are identified
   given by the first coordinate, with inverse `y ↦ (T ^ i y)ᵢ`.
 * `Module.End.cyclicCokerEquiv`: the linear equivalence between the cokernels of the same operators,
   whose inverse is induced by `m ↦ (m, 0, …, 0)`.
-* `Module.End.cyclicDifference_sub_one_surjective_iff`: one operator is surjective exactly when the
-  other is.
 
 ## References
 
@@ -257,14 +255,6 @@ theorem cyclicCokerEquiv_mk (y : Fin (n + 1) → M) :
 theorem cyclicCokerEquiv_symm_mk (m : M) :
     (cyclicCokerEquiv T u n).symm (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk (Pi.single 0 m) := (rfl)
-
-/-- `cyclicDifference T u n - 1` is surjective exactly when `u • T ^ (n + 1) - 1` is. -/
-theorem cyclicDifference_sub_one_surjective_iff :
-    Function.Surjective (T.cyclicDifference u n - 1 : Module.End R (Fin (n + 1) → M)) ↔
-      Function.Surjective (u • T ^ (n + 1) - 1 : Module.End R M) := by
-  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
-    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
-  exact (cyclicCokerEquiv T u n).toEquiv.subsingleton_congr
 
 end Ring
 

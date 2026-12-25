@@ -16,28 +16,16 @@ import TauCeti.RingTheory.Regular.IsSMulRegular
 If a scalar `r` acts surjectively on a module `M` and invertibly on `N`, it acts invertibly on the
 cokernel `N ⧸ f(M)` of any linear map `f : M → N`: multiplication by `r` is surjective on the
 quotient because it is on `N`, and injective because `f(M)` is `r`-divisible, as `r` is surjective
-on `M` (`IsSMulRegular.quotient_of_le_smul`). Multiplying `f` itself by an invertible scalar does
-not change its range, hence not its cokernel.
+on `M` (`IsSMulRegular.quotient_of_le_smul`).
 
 ## Main results
 
 * `LinearMap.isUnit_algebraMap_end_quotient_range`: `r` acts invertibly on `N ⧸ f(M)`.
-* `LinearMap.range_smul_of_isUnit`: `u • f` and `f` have the same range for a unit `u`.
 -/
 
 public section
 
 open scoped Pointwise
-
-/-- Multiplying a linear map by an invertible scalar does not change its range. Over a semifield,
-this is `LinearMap.range_smul`. -/
-theorem LinearMap.range_smul_of_isUnit {R R₂ M M₂ : Type*} [Semiring R] [CommSemiring R₂]
-    [AddCommMonoid M] [AddCommMonoid M₂] [Module R M] [Module R₂ M₂] {σ : R →+* R₂}
-    [RingHomSurjective σ] (f : M →ₛₗ[σ] M₂) {u : R₂} (hu : IsUnit u) :
-    LinearMap.range (u • f) = LinearMap.range f := by
-  obtain ⟨u, rfl⟩ := hu
-  refine le_antisymm (LinearMap.range_smul_le_range f _) ?_
-  simpa [smul_smul] using LinearMap.range_smul_le_range ((u : R₂) • f) (↑u⁻¹ : R₂)
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {r : R}
 

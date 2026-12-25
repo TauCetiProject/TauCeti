@@ -10,14 +10,16 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Normed.Ring.PowerRecursion
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
 /-!
@@ -70,6 +72,9 @@ not constructed here.
   of a Robba series with bounded coefficients.
 * `TauCeti.LaurentConvergesAt.addRingConvolution`: convergence at a radius is preserved by
   convolution.
+* `TauCeti.mem_annularCoeff_of_pow_eq`: for a power-multiplicative norm, a sequence with
+  `x i ^ Q = x (i - d)`, `Q > 1`, `d > 0`, converges on the punctured open unit disc if
+  `x 0, …, x (d - 1)` have norm less than one.
 * `TauCeti.RobbaRing.isUnit_monomial_bounded`: `t` is a unit of the bounded Robba ring.
 * `TauCeti.RobbaRing.iSup_annulus`: the Robba ring is the union of its annular algebras.
 
@@ -527,10 +532,10 @@ theorem pow_mem_annularCoeff {r : ℝ} (k : ℕ) {a : ℤ → R} (ha : a ∈ ann
   have hk : k ≠ 0 := by
     rintro rfl
     exact (hrρ.trans h₁).ne (pow_zero r)
-  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 ≤ s ∧ s ^ k = ρ :=
-    ⟨ρ ^ (k⁻¹ : ℝ), Real.rpow_nonneg h₀.le _, Real.rpow_inv_natCast_pow h₀.le hk⟩
-  exact (ha s (hs.lt_of_ne' (by rintro rfl; simp [hk] at h₀)) (lt_of_pow_lt_pow_left₀ k hs hrρ)
-    ((pow_lt_one_iff_of_nonneg hs hk).1 h₁)).pow hk
+  obtain ⟨s, ⟨hs₀, hs₁⟩, rfl⟩ :=
+    (Real.image_rpow_Ioo_zero_one (Nat.cast_pos.2 (Nat.pos_of_ne_zero hk))).ge ⟨h₀, h₁⟩
+  simp only [Real.rpow_natCast] at hrρ ⊢
+  exact (ha s hs₀ (lt_of_pow_lt_pow_left₀ k hs₀.le hrρ) hs₁).pow hk
 
 /-- For a power-multiplicative norm, the family of `k`-th powers of the coefficients, `k ≠ 0`,
 converges on `r ^ k < |t| < 1` exactly when the original family converges on `r < |t| < 1`. -/
@@ -545,6 +550,51 @@ there. This applies to the image of a series under a norm-nonincreasing map of c
 theorem mem_annularCoeff_of_norm_le {S : Type*} [SeminormedRing S] {r : ℝ} {a : ℤ → R} {b : ℤ → S}
     (ha : a ∈ annularCoeff R r) (h : ∀ n, ‖b n‖ ≤ ‖a n‖) : b ∈ annularCoeff S r :=
   fun ρ h₀ hr h₁ ↦ (ha ρ h₀ hr h₁).of_norm_le h
+
+/-- For a power-multiplicative norm, a sequence with `x i ^ Q = x (i - d)`, `Q > 1`, `d > 0`, whose
+terms of index `0, …, d - 1` have norm less than one is the coefficient family of a series on the
+punctured open unit disc. Conversely, all coefficients of such a series have norm less than one
+(`TauCeti.norm_lt_one_of_pow_eq_of_tendsto_atBot`). -/
+theorem mem_annularCoeff_of_pow_eq (hR : IsPowMul (‖·‖ : R → ℝ)) {x : ℤ → R} {Q d : ℕ} [NeZero d]
+    (hQ : 1 < Q) (hx : ∀ i, x i ^ Q = x (i - d)) (hlt : ∀ j : Fin d, ‖x (j : ℕ)‖ < 1) :
+    x ∈ annularCoeff R 0 := by
+  have hnorm (y : R) (k : ℕ) : ‖y ^ Q ^ k‖ = ‖y‖ ^ Q ^ k := hR y (Nat.pow_pos (by omega))
+  have hd : 0 < (d : ℤ) := Int.natCast_pos.2 (NeZero.pos d)
+  have hdiv (i : ℤ) : ∃ j : Fin d, i = i / d * d + (j : ℕ) :=
+    ⟨_, by simpa only [Int.divModEquiv_symm_apply, Int.divModEquiv_apply] using
+      ((Int.divModEquiv d).symm_apply_apply i).symm⟩
+  have hquot : Tendsto (fun i : ℤ ↦ (-(i / d)).toNat) atBot atTop :=
+    tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-(k * d : ℤ))).mono fun i hi ↦ by
+      have := Int.ediv_le_ediv hd hi
+      rw [← neg_mul, Int.mul_ediv_cancel _ hd.ne'] at this
+      omega
+  -- All initial terms have norm at most `‖x j₀‖ < 1`.
+  obtain ⟨j₀, hj₀⟩ := Finite.exists_max fun j : Fin d ↦ ‖x (j : ℕ)‖
+  refine mem_annularCoeff.2 fun ρ h₀ _ h₁ ↦ laurentConvergesAt_of_tendsto_atBot (C := 1)
+    (by rwa [abs_of_pos h₀]) ?_ ((eventually_ge_atTop 0).mono fun i hi ↦ ?_)
+  · -- For `i = j - k * d` with `0 ≤ j < d` and `k ≥ 0`, `‖x i‖ ρⁱ ≤ ρ⁻ᵏᵈ ‖x j₀‖ ^ Q ^ k`.
+    refine squeeze_zero' (.of_forall fun i ↦ by positivity) ?_
+      ((tendsto_pow_mul_pow_pow_atTop_nhds_zero ((ρ ^ d)⁻¹)
+        ((abs_norm _).trans_lt (hlt j₀)) hQ).comp hquot)
+    filter_upwards [eventually_le_atBot 0] with i hi
+    obtain ⟨j, hj⟩ := hdiv i
+    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le
+      (neg_nonneg.2 (Int.ediv_nonpos_of_nonpos_of_neg hi hd))
+    have hi' : i = (j : ℕ) - k * d := by linear_combination hj - d * hk
+    calc ‖x i‖ * ρ ^ i = ‖x (j : ℕ)‖ ^ Q ^ k * (ρ ^ (j : ℕ) * (ρ ^ d)⁻¹ ^ k) := by
+          rw [hi', apply_sub_mul_eq_pow_of_pow_eq hx, hnorm, zpow_sub_natCast_mul h₀.ne',
+            zpow_natCast, zpow_natCast]
+      _ ≤ ‖x (j₀ : ℕ)‖ ^ Q ^ k * (1 * (ρ ^ d)⁻¹ ^ k) := by
+          gcongr
+          exacts [hj₀ j, pow_le_one₀ h₀.le h₁.le]
+      _ = _ := by
+          rw [Function.comp_apply, hk, Int.toNat_natCast, one_mul, mul_comm]
+  · obtain ⟨j, hj⟩ := hdiv i
+    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (Int.ediv_nonneg hi hd.le)
+    have hi' : ((j : ℕ) : ℤ) = i - k * d := by linear_combination -hj - d * hk
+    have h := hlt j
+    rw [hi', apply_sub_mul_eq_pow_of_pow_eq hx, hnorm] at h
+    exact le_of_not_ge fun h' ↦ h.not_ge (one_le_pow₀ h')
 
 theorem single_mem_annularCoeff (r : ℝ) (n : ℤ) (c : R) :
     Pi.single n c ∈ annularCoeff R r :=

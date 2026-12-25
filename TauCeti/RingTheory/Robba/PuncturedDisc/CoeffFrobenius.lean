@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Perfect
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.RingTheory.Robba.OpenAnnulus
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The coefficient Frobenius on the punctured open unit disc
@@ -23,7 +24,8 @@ If `(R, R⁺)` is a perfectoid affinoid algebra over the field with `q = p ^ n` 
 with this endomorphism is the ring of functions on the space `Y_S` over `S = Spa (R, R⁺)`, with its
 Frobenius, for the local field `𝔽_q((t))`; the relative Fargues–Fontaine curve is the quotient
 of `Y_S` by the Frobenius. The fixed ring plays the role of the base field, and
-`coeffFrobeniusEnd` is the Frobenius as a linear endomorphism over it.
+`coeffFrobeniusEnd` is the Frobenius as a linear endomorphism over it, that is, the Frobenius of the
+unit object of `TauCeti.FrobeniusModuleCat (coeffFrobenius R p n)`.
 
 ## Main definitions
 
@@ -103,10 +105,9 @@ theorem continuous_coeffFrobenius : Continuous (coeffFrobenius R p n) := by
   rw [ContinuousAt, map_zero]
   refine tendsto_zero_of_forall_norm_mul_zpow_le fun ρ h₀ _ h₁ ↦ ?_
   -- The Gauss norm of the image at `ρ = s ^ p ^ n` is controlled by the Gauss norm at `s`.
-  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 ≤ s ∧ s ^ p ^ n = ρ :=
-    ⟨ρ ^ ((p ^ n : ℕ) : ℝ)⁻¹, Real.rpow_nonneg h₀.le _, Real.rpow_inv_natCast_pow h₀.le hq⟩
-  have hs₀ : 0 < s := hs.lt_of_ne' (by rintro rfl; exact h₀.ne' (zero_pow hq))
-  have hs₁ : s < 1 := (pow_lt_one_iff_of_nonneg hs hq).1 h₁
+  obtain ⟨s, ⟨hs₀, hs₁⟩, rfl⟩ :=
+    (Real.image_rpow_Ioo_zero_one (Nat.cast_pos.2 (Nat.pos_of_ne_zero hq))).ge ⟨h₀, h₁⟩
+  simp only [Real.rpow_natCast] at h₀ h₁ ⊢
   have : Fact (0 < s) := ⟨hs₀⟩
   have hc := ((uniformContinuous_restrictToClosedAnnulus (R := R)
     (r := ⟨0, Set.mem_Iio.2 one_pos⟩) hs₀ le_rfl hs₁).continuous.norm.pow (p ^ n)).tendsto' 0 0
@@ -117,7 +118,7 @@ theorem continuous_coeffFrobenius : Continuous (coeffFrobenius R p n) := by
     (mem_annularCoeff.1 (coeffFrobenius R p n f).coeff_mem _ h₀ h₀ h₁).bddAbove i).trans ?_
   rw [coe_coeffFrobenius, Pi.pow_apply, ClosedAnnulusRing.norm_def,
     coe_restrictToClosedAnnulus, max_self]
-  exact laurentGaussNorm_pow_le hb hs hq
+  exact laurentGaussNorm_pow_le hb hs₀.le hq
 
 variable {R} in
 /-- The coefficient Frobenius commutes with changes of the coefficient ring. -/
@@ -126,9 +127,7 @@ theorem mapCoeff_coeffFrobenius {S : Type*} [NormedCommRing S] [IsUltrametricDis
     {h : ∀ a ∈ annularCoeff R 0, ⇑σ ∘ a ∈ annularCoeff S 0} (f : PuncturedDiscRing R) :
     (mapCoeff σ h (coeffFrobenius R p n f) : PuncturedDiscRing S) =
       coeffFrobenius S p n (mapCoeff σ h f) :=
-  ext fun i ↦ by
-    rw [coe_mapCoeff, coe_coeffFrobenius, coe_coeffFrobenius, coe_mapCoeff, Function.comp_apply,
-      Pi.pow_apply, Pi.pow_apply, Function.comp_apply, map_pow]
+  ext fun i ↦ by simp
 
 section Perfect
 
@@ -214,20 +213,21 @@ theorem coe_fixedMonomial_smul_apply (i : ℤ) (f : PuncturedDiscRing R) (j : �
     ((fixedMonomial R p n i • f : PuncturedDiscRing R) : ℤ → R) j = (f : ℤ → R) (j - i) := by
   rw [Subring.smul_def, coe_fixedMonomial, smul_eq_mul, coe_monomial_mul_apply, one_mul]
 
+open CategoryTheory MonoidalCategory in
 /-- The coefficient Frobenius as an endomorphism of the module `PuncturedDiscRing R` over its fixed
-ring. -/
-noncomputable def coeffFrobeniusEnd : Module.End (fixedRing R p n) (PuncturedDiscRing R) where
-  toFun := coeffFrobenius R p n
-  map_add' := map_add _
-  map_smul' c f := by
-    have hc : coeffFrobenius R p n c = c := c.property
-    rw [Subring.smul_def, smul_eq_mul, map_mul, hc, RingHom.id_apply, Subring.smul_def, smul_eq_mul]
+ring: the Frobenius of the unit linearized Frobenius module, whose underlying module is
+`PuncturedDiscRing R`. -/
+noncomputable def coeffFrobeniusEnd : Module.End (fixedRing R p n) (PuncturedDiscRing R) :=
+  (𝟙_ (FrobeniusModuleCat (coeffFrobenius R p n))).fixedRingFrobenius
 
 variable {R}
 
+open CategoryTheory MonoidalCategory in
 @[simp]
 theorem coeffFrobeniusEnd_apply (f : PuncturedDiscRing R) :
-    coeffFrobeniusEnd R p n f = coeffFrobenius R p n f := (rfl)
+    coeffFrobeniusEnd R p n f = coeffFrobenius R p n f :=
+  ((𝟙_ (FrobeniusModuleCat (coeffFrobenius R p n))).fixedRingFrobenius_apply f).trans
+    (FrobeniusModuleCat.tensorUnit_frobenius_apply f)
 
 /-- The `k`-th iterate of the `p ^ n`-power coefficient Frobenius is the coefficient Frobenius for
 the power `p ^ (n * k)`. -/
@@ -245,12 +245,15 @@ variable (R) in
 automorphism over its fixed ring. -/
 noncomputable def coeffFrobeniusLinearEquiv [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ)) :
     PuncturedDiscRing R ≃ₗ[fixedRing R p n] PuncturedDiscRing R :=
-  .ofBijective (coeffFrobeniusEnd R p n) (coeffFrobeniusEquiv R p n hR).bijective
+  .ofBijective (coeffFrobeniusEnd R p n) <| by
+    have he : ⇑(coeffFrobeniusEnd R p n) = ⇑(coeffFrobeniusEquiv R p n hR) := funext fun f ↦ by simp
+    exact he ▸ (coeffFrobeniusEquiv R p n hR).bijective
 
 @[simp]
 theorem coeffFrobeniusLinearEquiv_apply [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
     (f : PuncturedDiscRing R) :
-    coeffFrobeniusLinearEquiv R p n hR f = coeffFrobenius R p n f := (rfl)
+    coeffFrobeniusLinearEquiv R p n hR f = coeffFrobenius R p n f := by
+  rw [coeffFrobeniusLinearEquiv, LinearEquiv.ofBijective_apply, coeffFrobeniusEnd_apply]
 
 @[simp]
 theorem coeffFrobeniusLinearEquiv_symm_apply [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
@@ -258,6 +261,24 @@ theorem coeffFrobeniusLinearEquiv_symm_apply [PerfectRing R p] (hR : IsPowMul (�
     (coeffFrobeniusLinearEquiv R p n hR).symm f = (coeffFrobeniusEquiv R p n hR).symm f := by
   rw [LinearEquiv.symm_apply_eq, coeffFrobeniusLinearEquiv_apply,
     ← coeffFrobeniusEquiv_apply R p n hR, RingEquiv.apply_symm_apply]
+
+/-- The `k`-th iterate of the `p ^ n`-power coefficient Frobenius raises the coefficients to the
+power `(p ^ n) ^ k`. -/
+@[simp]
+theorem coe_coeffFrobeniusLinearEquiv_iterate [PerfectRing R p] (hR : IsPowMul (‖·‖ : R → ℝ))
+    (k : ℕ) (f : PuncturedDiscRing R) :
+    ((coeffFrobeniusLinearEquiv R p n hR)^[k] f : ℤ → R) = (f : ℤ → R) ^ (p ^ n) ^ k := by
+  have he : ⇑(coeffFrobeniusLinearEquiv R p n hR) = ⇑(coeffFrobeniusEnd R p n) :=
+    funext fun f ↦ by simp
+  rw [he, ← pow_apply_eq_iterate, coeffFrobeniusEnd_pow_apply, coe_coeffFrobenius, pow_mul]
+
+/-- The coefficients of the `k`-th iterate of the inverse of the `p ^ n`-power coefficient Frobenius
+are the roots of order `(p ^ n) ^ k` of the coefficients. -/
+theorem coe_coeffFrobeniusLinearEquiv_symm_iterate_pow [PerfectRing R p]
+    (hR : IsPowMul (‖·‖ : R → ℝ)) (k : ℕ) (f : PuncturedDiscRing R) :
+    ((coeffFrobeniusLinearEquiv R p n hR).symm^[k] f : ℤ → R) ^ (p ^ n) ^ k = (f : ℤ → R) := by
+  rw [← coe_coeffFrobeniusLinearEquiv_iterate p n hR,
+    Function.RightInverse.iterate (coeffFrobeniusLinearEquiv R p n hR).apply_symm_apply k f]
 
 end PuncturedDiscRing
 
