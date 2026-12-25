@@ -11,8 +11,7 @@ public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.IntegralCoefficients
 
-import Mathlib.Analysis.Normed.Group.InfiniteSum
-import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.LaurentSeries.Convergence
 
 /-!
 # The `X`-adic norm on Laurent series
@@ -22,12 +21,12 @@ This file packages the associated normed-field structure `‖f‖ = 2 ^ (-ord f)
 structure `TauCeti.LaurentSeries.xAdicNormedField`, deliberately not an instance, since the base
 `2` is a choice. Its uniform structure is the `X`-adic one, so it is complete and ultrametric.
 
-A power series has norm at most one, and `X` has norm `1 / 2`, so every power series is the
-convergent sum of its monomials (`TauCeti.LaurentSeries.xAdicNormedField_hasSum_coe`). In
-particular, evaluating an integral power series at `X` by `TauCeti.evalIntSeries` recovers the
-series itself (`TauCeti.LaurentSeries.evalIntSeries_xAdicNormedField`). This lets constructions
-made over complete non-archimedean fields with a parameter of norm less than one, such as the
-specialized Tate curve, be compared with formal constructions over `K⸨X⸩`.
+A power series has norm at most one and is the convergent sum of its monomials
+(`TauCeti.LaurentSeries.xAdicNormedField_hasSum_coe`), and `X` has norm `1 / 2`. In particular,
+evaluating an integral power series at `X` by `TauCeti.evalIntSeries` recovers the series itself
+(`TauCeti.LaurentSeries.evalIntSeries_xAdicNormedField`). This lets constructions made over
+complete non-archimedean fields with a parameter of norm less than one, such as the specialized
+Tate curve, be compared with formal constructions over `K⸨X⸩`.
 
 ## Main definitions
 
@@ -64,6 +63,12 @@ noncomputable def xAdicNormedField : NormedField K⸨X⸩ :=
 
 variable {K}
 
+/-- The rank-one map of `xAdicRankOne` identifies the value group with `ℤᵐ⁰` and then sends
+`WithZero.exp 1` to `2`. -/
+private theorem hom_xAdicRankOne_apply (x : (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).ValueGroup₀) :
+    (xAdicRankOne K).hom _ x = WithZeroMulInt.toNNReal two_ne_zero
+      (Valuation.IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt Valued.v x) := (rfl)
+
 /-- A nonzero Laurent series has `X`-adic norm `2 ^ (-ord f)`. -/
 theorem xAdicNormedField_norm_eq {f : K⸨X⸩} (hf : f ≠ 0) :
     letI := xAdicNormedField K
@@ -72,14 +77,9 @@ theorem xAdicNormedField_norm_eq {f : K⸨X⸩} (hf : f ≠ 0) :
   have h :=
     Valuation.IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective
       (_root_.LaurentSeries.valuation_surjective K) f
-  -- The norm of `Valued.toNormedField` is the rank-one map applied to the valuation; for the
-  -- rank-one structure of `Valuation.IsRankOneDiscrete.rankOne` this map is, by definition,
-  -- `WithZeroMulInt.toNNReal` after the identification of the value group with `ℤᵐ⁰`.
-  change ((WithZeroMulInt.toNNReal two_ne_zero
-    (Valuation.IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt _ (Valued.v.restrict f)) :
-      NNReal) : ℝ) = _
-  rw [h, valuation_eq_exp_neg_order hf, WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero,
-    WithZero.log_exp, NNReal.coe_zpow, NNReal.coe_ofNat]
+  rw [Valued.toNormedField.norm_def, hom_xAdicRankOne_apply, h, valuation_eq_exp_neg_order hf,
+    WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero, WithZero.log_exp,
+    NNReal.coe_zpow, NNReal.coe_ofNat]
 
 /-- The closed unit ball of the `X`-adic norm is the unit ball of the valuation. -/
 theorem xAdicNormedField_norm_le_one_iff {f : K⸨X⸩} :
@@ -126,30 +126,13 @@ theorem xAdicNormedField_norm_X :
 theorem xAdicNormedField_hasSum_coe (g : K⟦X⟧) :
     letI := xAdicNormedField K
     HasSum (fun n ↦ ((monomial n (coeff n g) : K⟦X⟧) : K⸨X⸩)) (g : K⸨X⸩) := by
-  let _ := xAdicNormedField K
-  have hX : ‖((X : K⟦X⟧) : K⸨X⸩)‖ < 1 := by rw [xAdicNormedField_norm_X]; norm_num
-  have hle (c : K) (n : ℕ) :
-      ‖((monomial n c : K⟦X⟧) : K⸨X⸩)‖ ≤ ‖((X : K⟦X⟧) : K⸨X⸩)‖ ^ n := by
-    rw [monomial_eq_C_mul_X_pow, map_mul, map_pow, norm_mul, norm_pow]
-    exact mul_le_of_le_one_left (by positivity) (xAdicNormedField_norm_coe_le_one _)
-  have hs : Summable fun n ↦ ‖((monomial n (coeff n g) : K⟦X⟧) : K⸨X⸩)‖ :=
-    (summable_geometric_of_lt_one (norm_nonneg _) hX).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-      fun n ↦ hle _ n
-  rw [hasSum_iff_tendsto_nat_of_summable_norm hs, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hX)
-  have hsum : ∑ i ∈ Finset.range n, ((monomial i (coeff i g) : K⟦X⟧) : K⸨X⸩) =
-      ((trunc n g : K⟦X⟧) : K⸨X⸩) := by
-    rw [← map_sum, ← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
-    simp only [monomial_eq_C_mul_X_pow]
-  have hdiff : (g : K⸨X⸩) - ((trunc n g : K⟦X⟧) : K⸨X⸩) =
-      ((X : K⟦X⟧) : K⸨X⸩) ^ n * ((mk fun i ↦ coeff (i + n) g : K⟦X⟧) : K⸨X⸩) := by
-    have h := congrArg (HahnSeries.ofPowerSeries ℤ K) (eq_X_pow_mul_shift_add_trunc n g)
-    rw [map_add, map_mul, map_pow] at h
-    rw [sub_eq_iff_eq_add]
-    exact h
-  rw [hsum, norm_sub_rev, hdiff, norm_mul, norm_pow]
-  exact mul_le_of_le_one_right (by positivity) (xAdicNormedField_norm_coe_le_one _)
+  refine (tendsto_laurentSeries_iff_coeff _ _).mpr ⟨⟨0, .of_forall fun s z hz ↦ ?_⟩, fun z ↦ ?_⟩
+  · rw [← map_sum, coeff_coe, ite_eq_left hz]
+  · filter_upwards [eventually_ge_atTop {z.natAbs}] with s hs
+    rw [← map_sum, coeff_coe, coeff_coe, map_sum]
+    congr 1
+    simp_rw [coeff_monomial]
+    simp [Finset.singleton_subset_iff.mp hs]
 
 /-- The variable lies in the open unit ball of the `X`-adic norm. -/
 theorem xAdicNormedField_norm_X_lt_one :

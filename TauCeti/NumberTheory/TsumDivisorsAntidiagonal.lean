@@ -29,7 +29,7 @@ same equivalence `sigmaAntidiagonalEquivProd`.
   `∑_{c, m ≥ 1} f(c, m) q^{c m}` as the power series `∑_n (∑_{c m = n} f(c, m)) qⁿ`.
 * `TauCeti.summable_mul_pow_mul`: for bounded `f` and `‖r‖ < 1`, the double series
   `∑_{c, m ≥ 1} f(c, m) r^{c m}` is summable.
-* `TauCeti.hasSum_sum_divisors_mul_pow`: for bounded `g` and `‖r‖ < 1`, the Lambert-type series
+* `Summable.hasSum_sum_divisors_mul_pow`: a summable Lambert-type series
   `∑_{c, m ≥ 1} g(m) r^{c m}` is the power series `∑_n (∑_{m ∣ n} g(m)) rⁿ`.
 -/
 
@@ -66,6 +66,22 @@ theorem HasSum.sum_divisorsAntidiagonal_mul_pow {K : Type*} [Semiring K] [Topolo
     rw [Function.comp_apply, Finset.sum_mul]
     exact Finset.sum_congr rfl fun x hx ↦ by rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
 
+/-- **Lambert-type series as power series.** If the double series `∑_{c, m ≥ 1} g(m) r^{c m}` is
+summable in a complete normed ring, it is the power series `∑_n (∑_{m ∣ n} g(m)) rⁿ`. For instance
+`g(m) = m sᵐ` gives `∑_{c ≥ 1} r^c s / (1 - r^c s)²` when `‖r‖ < 1` and `‖r s‖ < 1` in a field. -/
+theorem Summable.hasSum_sum_divisors_mul_pow {K : Type*} [NormedRing K] [CompleteSpace K]
+    {g : ℕ → K} {r : K} (hs : Summable fun p : ℕ+ × ℕ+ ↦ g p.2 * r ^ ((p.1 : ℕ) * p.2)) :
+    HasSum (fun n : ℕ ↦ (∑ m ∈ n.divisors, g m) * r ^ n)
+      (∑' c : ℕ, ∑' m : ℕ, g (m + 1) * r ^ ((c + 1) * (m + 1))) := by
+  have hv : ∑' p : ℕ+ × ℕ+, g p.2 * r ^ ((p.1 : ℕ) * p.2) =
+      ∑' c : ℕ, ∑' m : ℕ, g (m + 1) * r ^ ((c + 1) * (m + 1)) := by
+    rw [hs.tsum_prod, tsum_pnat_eq_tsum_succ (f := fun c ↦ ∑' m : ℕ+, g m * r ^ (c * m))]
+    exact tsum_congr fun c ↦ tsum_pnat_eq_tsum_succ (f := fun m ↦ g m * r ^ ((c + 1) * m))
+  -- group the double series by `n = c m`
+  rw [← hv]
+  simpa only [← Nat.sum_divisorsAntidiagonal' fun _ m ↦ g m] using
+    hs.hasSum.sum_divisorsAntidiagonal_mul_pow (f := fun _ m ↦ g m)
+
 namespace TauCeti
 
 /-- A family `f` over pairs of positive integers bounded by `C`, times `r^(c m)` with `‖r‖ < 1`
@@ -77,24 +93,5 @@ theorem summable_mul_pow_mul {K : Type*} [SeminormedRing K] [CompleteSpace K] {r
   .of_norm_bounded (g := fun p : ℕ+ × ℕ+ ↦ C * ‖r‖ ^ ((p.1 : ℕ) * p.2))
     (by simpa using (summable_prod_mul_pow 0 (r := ‖r‖) (by simpa using hr)).mul_left C)
     fun p ↦ norm_mul_le_of_le (hf p) (norm_pow_le' _ (mul_pos p.1.property p.2.property))
-
-/-- **Lambert-type series as power series.** For a bounded sequence `g` and `‖r‖ < 1` in a
-complete normed ring, the power series `∑_n (∑_{m ∣ n} g(m)) rⁿ` sums to the double series
-`∑_{c ≥ 1} ∑_{m ≥ 1} g(m) r^{c m}`. For instance `g(m) = m sᵐ` gives
-`∑_{c ≥ 1} r^c s / (1 - r^c s)²` when `‖s‖ ≤ 1` in a non-archimedean field. -/
-theorem hasSum_sum_divisors_mul_pow {K : Type*} [NormedRing K] [CompleteSpace K] {g : ℕ → K}
-    {C : ℝ} (hg : ∀ m, ‖g m‖ ≤ C) {r : K} (hr : ‖r‖ < 1) :
-    HasSum (fun n : ℕ ↦ (∑ m ∈ n.divisors, g m) * r ^ n)
-      (∑' c : ℕ, ∑' m : ℕ, g (m + 1) * r ^ ((c + 1) * (m + 1))) := by
-  have hs : Summable (fun p : ℕ+ × ℕ+ ↦ g p.2 * r ^ ((p.1 : ℕ) * p.2)) :=
-    summable_mul_pow_mul hr fun p ↦ hg p.2
-  have hv : ∑' p : ℕ+ × ℕ+, g p.2 * r ^ ((p.1 : ℕ) * p.2) =
-      ∑' c : ℕ, ∑' m : ℕ, g (m + 1) * r ^ ((c + 1) * (m + 1)) := by
-    rw [hs.tsum_prod, tsum_pnat_eq_tsum_succ (f := fun c ↦ ∑' m : ℕ+, g m * r ^ (c * m))]
-    exact tsum_congr fun c ↦ tsum_pnat_eq_tsum_succ (f := fun m ↦ g m * r ^ ((c + 1) * m))
-  -- group the double series by `n = c m`
-  rw [← hv]
-  simpa only [← Nat.sum_divisorsAntidiagonal' fun _ m ↦ g m] using
-    hs.hasSum.sum_divisorsAntidiagonal_mul_pow (f := fun _ m ↦ g m)
 
 end TauCeti
