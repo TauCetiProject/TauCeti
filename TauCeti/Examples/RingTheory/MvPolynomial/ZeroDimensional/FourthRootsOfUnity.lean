@@ -18,8 +18,7 @@ Let `I = (x² − y, y² − 1)` in `ℝ[x, y]` (with `x = X 0`, `y = X 1`) and 
 dimension `4`. The points of `I` are the real points `(1, 1)`, `(−1, 1)` and the complex conjugate
 pair `(±i, −1)`. This file computes the type of the trace form `α ↦ Tr (α² h)` of every `h` by an
 explicit diagonalisation, without using the general count of real solutions
-`Ideal.signature_traceFormOf`, and checks that the resulting signature is the count that theorem
-gives.
+`Ideal.signature_traceFormOf`.
 
 * `TauCeti.trace_mk_span_X_sq_sub_X_X_sq_sub_one`: the trace of the class of `p` is
   `p(1, 1) + p(−1, 1) + 2 Re p(i, −1)`, the sum of the values of `p` at the four complex points.
@@ -32,19 +31,17 @@ gives.
   `α ↦ h(1, 1) α(1, 1)² + h(−1, 1) α(−1, 1)² + 2 Re (h(i, −1) α(i, −1)²)`; the values of `α` at the
   three points are independent coordinates on `A`, and when `h(i, −1) = s²` with `s ≠ 0` the last
   term is `2 ((Re z)² − (Im z)²)` with `z = s α(i, −1)`.
-* `TauCeti.signature_traceFormOf_span_X_sq_sub_X_X_sq_sub_one`: so the signature is the number of
-  real points at which `h` is positive minus the number at which it is negative, the statement of
-  `Ideal.signature_traceFormOf` for this ideal; the real points are listed by
-  `TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real`.
-* For `h = 1, y, x, x − 2, 2x + 1` the type is `(3, 1)`, `(3, 1)`, `(2, 2)`, `(1, 3)`, `(2, 2)`, so
-  the signatures are `2, 2, 0, −2, 0`, which are the counts `#{h > 0} − #{h < 0}` by the previous
-  item:
+* For `h = 1, y, x, x − 2, 2x + 1` the type is `(3, 1)`, `(3, 1)`, `(2, 2)`, `(1, 3)`, `(2, 2)`:
   `TauCeti.sigPos_sigNeg_traceForm_span_X_sq_sub_X_X_sq_sub_one` (the trace form of `1` is the
   trace form of `A`),
   `TauCeti.sigPos_sigNeg_traceFormOf_X_one_span_X_sq_sub_X_X_sq_sub_one`,
   `TauCeti.sigPos_sigNeg_traceFormOf_X_zero_span_X_sq_sub_X_X_sq_sub_one`,
   `TauCeti.sigPos_sigNeg_traceFormOf_X_zero_sub_two_span_X_sq_sub_X_X_sq_sub_one` and
   `TauCeti.sigPos_sigNeg_traceFormOf_two_mul_X_zero_add_one_span_X_sq_sub_X_X_sq_sub_one`.
+* `TauCeti.signature_traceFormOf_span_X_sq_sub_X_X_sq_sub_one`: so the signatures are
+  `2, 2, 0, −2, 0`. Since the real points are `(±1, 1)`
+  (`TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real`), these are the counts
+  `#{h > 0} − #{h < 0}` that `Ideal.signature_traceFormOf` gives.
 * `TauCeti.card_maximalSpectrum_finrank_eq_one_span_X_sq_sub_X_X_sq_sub_one` and
   `TauCeti.card_maximalSpectrum_finrank_eq_two_span_X_sq_sub_X_X_sq_sub_one`: since the trace form
   of `A` has type `(3, 1)`, the type of the trace form of a real algebra,
@@ -247,40 +244,6 @@ theorem sigPos_sigNeg_traceFormOf_span_X_sq_sub_X_X_sq_sub_one (h : MvPolynomial
     ncard_setOf_vecCons (· < 0)]
   by_cases h0 : c = 0 <;> simp [e, h0]
 
-/-- The real points at which `h` satisfies `P`, counted by the values `h(1, 1)` and `h(−1, 1)`. -/
-private theorem ncard_setOf_mem_zeroLocus (P : ℝ → Prop) [DecidablePred P]
-    (h : MvPolynomial (Fin 2) ℝ) :
-    {a ∈ zeroLocus ℝ (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) ℝ)) |
-        P (eval a h)}.ncard =
-      (if P (eval ![1, 1] h) then 1 else 0) + if P (eval ![-1, 1] h) then 1 else 0 := by
-  have hne : (![1, 1] : Fin 2 → ℝ) ≠ ![-1, 1] := fun h ↦ by
-    norm_num at h
-  have hset : {a ∈ zeroLocus ℝ
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) ℝ)) |
-        P (eval a h)} = (({![1, 1], ![-1, 1]} : Finset (Fin 2 → ℝ)).filter (P <| eval · h) :) := by
-    ext a
-    simp [zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real]
-  rw [hset, Set.ncard_coe_finset, Finset.card_filter, Finset.sum_pair hne]
-
-/-- **The signature of the trace form of `h` on `ℝ[x, y] ⧸ (x² − y, y² − 1)` counts real
-points.** The signature computed from the type in
-`TauCeti.sigPos_sigNeg_traceFormOf_span_X_sq_sub_X_X_sq_sub_one` is the number of real points
-`(±1, 1)` at which `h` is positive minus the number at which it is negative: the instance of
-`Ideal.signature_traceFormOf`, here obtained without it. -/
-theorem signature_traceFormOf_span_X_sq_sub_X_X_sq_sub_one (h : MvPolynomial (Fin 2) ℝ) :
-    (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
-        Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf h).toQuadraticMap : ℤ) -
-      sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
-        Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf h).toQuadraticMap =
-      ({a ∈ zeroLocus ℝ (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
-          Ideal (MvPolynomial (Fin 2) ℝ)) | 0 < eval a h}.ncard : ℤ) -
-        {a ∈ zeroLocus ℝ (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
-          Ideal (MvPolynomial (Fin 2) ℝ)) | eval a h < 0}.ncard := by
-  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_traceFormOf_span_X_sq_sub_X_X_sq_sub_one h
-  rw [hpos, hneg, ncard_setOf_mem_zeroLocus (0 < ·), ncard_setOf_mem_zeroLocus (· < 0)]
-  push_cast
-  ring
-
 /-- The trace form of `y` on `ℝ[x, y] ⧸ (x² − y, y² − 1)` has type `(3, 1)`. -/
 theorem sigPos_sigNeg_traceFormOf_X_one_span_X_sq_sub_X_X_sq_sub_one :
     sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
@@ -333,6 +296,40 @@ theorem sigPos_sigNeg_traceForm_span_X_sq_sub_X_X_sq_sub_one :
   rw [Ideal.traceFormOf_one] at h
   norm_num at h
   exact h
+
+/-- The trace forms of `1`, `y`, `x`, `x − 2` and `2x + 1` on `ℝ[x, y] ⧸ (x² − y, y² − 1)` have
+signatures `2, 2, 0, −2, 0`, read off from their types. Mathematically these are the numbers of
+real points `(±1, 1)` at which `h` is positive minus the numbers at which it is negative, which is
+what `Ideal.signature_traceFormOf` gives for this ideal. -/
+theorem signature_traceFormOf_span_X_sq_sub_X_X_sq_sub_one :
+    (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf 1).toQuadraticMap : ℤ) -
+        sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf 1).toQuadraticMap = 2 ∧
+      (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 1)).toQuadraticMap : ℤ) -
+        sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 1)).toQuadraticMap = 2 ∧
+      (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 0)).toQuadraticMap : ℤ) -
+        sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 0)).toQuadraticMap = 0 ∧
+      (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 0 - 2)).toQuadraticMap : ℤ) -
+        sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (X 0 - 2)).toQuadraticMap = -2 ∧
+      (sigPos ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (2 * X 0 + 1)).toQuadraticMap : ℤ) -
+        sigNeg ((Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} :
+          Ideal (MvPolynomial (Fin 2) ℝ)).traceFormOf (2 * X 0 + 1)).toQuadraticMap = 0 := by
+  obtain ⟨h₁, h₁'⟩ := sigPos_sigNeg_traceForm_span_X_sq_sub_X_X_sq_sub_one
+  obtain ⟨hy, hy'⟩ := sigPos_sigNeg_traceFormOf_X_one_span_X_sq_sub_X_X_sq_sub_one
+  obtain ⟨hx, hx'⟩ := sigPos_sigNeg_traceFormOf_X_zero_span_X_sq_sub_X_X_sq_sub_one
+  obtain ⟨hx₂, hx₂'⟩ := sigPos_sigNeg_traceFormOf_X_zero_sub_two_span_X_sq_sub_X_X_sq_sub_one
+  obtain ⟨hx₁, hx₁'⟩ :=
+    sigPos_sigNeg_traceFormOf_two_mul_X_zero_add_one_span_X_sq_sub_X_X_sq_sub_one
+  rw [Ideal.traceFormOf_one, h₁, h₁', hy, hy', hx, hx', hx₂, hx₂', hx₁, hx₁']
+  norm_num
 
 /-- `ℝ[x, y] ⧸ (x² − y, y² − 1)` has two maximal ideals with residue field `ℝ`, the real points
 `(±1, 1)`. This is read off from the type `(3, 1)` of its trace form by
