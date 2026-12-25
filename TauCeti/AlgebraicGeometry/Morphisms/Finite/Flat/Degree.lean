@@ -28,9 +28,9 @@ integral curve smooth over a field is flat
 the degree of its function-field extension.
 
 The local rank is Mathlib's `Scheme.Hom.finrank`. Over an affine open `U` of `Y`, whose preimage
-is affine because `f` is finite, Mathlib's fibre-rank calculation for finite flat modules over a
-domain identifies it with the rank of `Γ(X, f⁻¹ U)` over `Γ(Y, U)`. For any dominant affine
-morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
+is affine because `f` is finite, it is the rank of `Γ(X, f⁻¹ U)` at a prime of the domain
+`Γ(Y, U)`, which is its rank over `Γ(Y, U)` (`Module.rankAtStalk_eq_finrank_of_isDomain`). For any
+dominant affine morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
 (`AlgebraicGeometry.Scheme.Hom.finrank_appLE_eq_finrank_fieldRange_functionFieldMap`): both
 coordinate rings are domains whose fraction fields are the function fields, and `f^*` extends the
 map of coordinate rings.

@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.DedekindDomain.LocallyFree.K0
 public import TauCeti.RingTheory.PicardGroup.ClassGroup
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
-import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RingTheory.DedekindDomain.Steinitz.Determinant
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
