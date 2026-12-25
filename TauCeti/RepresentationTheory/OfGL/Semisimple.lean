@@ -6,18 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Algebra.Algebra.Unipotent
 import TauCeti.LinearAlgebra.Matrix.Commute.Single
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RepresentationTheory.Intertwining.Unipotent
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
 /-!
-# Semisimplicity of the adjoint representation on matrices
+# Semisimplicity and irreducibility of the adjoint representation on matrices
 
 Let `ρ : G →* GL n k` be a homomorphism over a field `k`. This file decides when the adjoint
 representation `TauCeti.adRepresentation ρ` on `n × n` matrices, by `X ↦ ρ(g) X ρ(g)⁻¹`, and its
@@ -29,6 +33,9 @@ opposite cases.
   unipotent, so if it is semisimple it is trivial, and then every `ρ g` is a unipotent scalar
   matrix.
 
+For irreducibility there is a descent statement: `ad⁰ ρ` is irreducible as soon as it becomes so
+after a field embedding followed by a conjugation.
+
 ## Main declarations
 
 * `TauCeti.isNilpotent_adRepresentation_sub_one`: the adjoint action of a unipotent matrix is
@@ -37,6 +44,8 @@ opposite cases.
   `TauCeti.isSemisimpleRepresentation_adZeroRepresentation_of_isDiag`: the diagonal case.
 * `TauCeti.isSemisimpleRepresentation_adRepresentation_iff_eq_one`,
   `TauCeti.isSemisimpleRepresentation_adZeroRepresentation_iff_eq_one`: the unipotent case.
+* `TauCeti.isIrreducible_adZeroRepresentation_of_conj_map`: irreducibility of `ad⁰` descends along
+  a field embedding followed by a conjugation.
 -/
 
 public section
@@ -143,5 +152,33 @@ theorem isSemisimpleRepresentation_adRepresentation_iff_eq_one
 end Unipotent
 
 end Field
+
+section Irreducible
+
+/-! ### Irreducibility after a change of coefficients and a conjugation -/
+
+/-- **Irreducibility of `ad⁰` descends along field embeddings and conjugation.** Let `f : k →+* K`
+be a homomorphism of fields and `Q ∈ GL_n(K)`. If `ad⁰` of `g ↦ Q f(ρ g) Q⁻¹` is irreducible over
+`K`, then `ad⁰ ρ` is irreducible over `k`. -/
+theorem isIrreducible_adZeroRepresentation_of_conj_map {k K : Type*} [Field k] [Field K]
+    [Monoid G] {ρ : G →* GL n k} (f : k →+* K) (Q : GL n K)
+    (h : (adZeroRepresentation ((MulAut.conj Q).toMonoidHom.comp
+      ((GeneralLinearGroup.map f).comp ρ))).IsIrreducible) :
+    (adZeroRepresentation ρ).IsIrreducible := by
+  -- `ad⁰ ρ` is nonzero: `n` has two elements, since `ad⁰` over `K` is nonzero.
+  have : Nontrivial (LinearMap.ker (traceLinearMap n k k)) :=
+    nontrivial_ker_traceLinearMap_iff.2 (nontrivial_ker_traceLinearMap_iff.1 h.nontrivial)
+  refine IsIrreducible.of_semilinearMap h (adZeroConjMap f Q)
+    (fun g X ↦ (adZeroRepresentation_conj_map_adZeroConjMap ρ f Q g X).symm) fun l ↦ ?_
+  -- A functional on trace-zero matrices is `X ↦ tr(A X)`; it extends to `Z ↦ tr(Q f(A) Q⁻¹ Z)`.
+  obtain ⟨l', rfl⟩ := l.exists_extend
+  obtain ⟨A, hA, -⟩ := LinearMap.existsUnique_trace_mul_eq l'
+  refine ⟨traceLinearMap n K K ∘ₗ LinearMap.mulLeft K (GeneralLinearGroup.innerAut Q (A.map f)) ∘ₗ
+    Submodule.subtype _, fun X ↦ ?_⟩
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.mulLeft_apply,
+    traceLinearMap_apply, coe_adZeroConjMap_apply]
+  rw [← map_mul, ← Matrix.map_mul, GeneralLinearGroup.trace_innerAut_map, hA]
+
+end Irreducible
 
 end TauCeti
