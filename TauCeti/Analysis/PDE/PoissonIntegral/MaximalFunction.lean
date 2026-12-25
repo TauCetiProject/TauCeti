@@ -63,11 +63,13 @@ theorem lintegral_smoothMaximalFunction_euclideanPoissonKernel_eq_top [NeZero n]
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using NeZero.pos n)
   have hc : Continuous (euclideanPoissonKernel 1 : EuclideanSpace ℝ (Fin n) → ℝ) := by fun_prop
-  refine MemLp.lintegral_smoothMaximalFunction_eq_top
-    (memLp_top_of_bound hc.aestronglyMeasurable (euclideanPoissonKernel 1 0)
-      (ae_of_all _ fun x => ?_)) hc.continuousAt (euclideanPoissonKernel_pos one_pos 0).ne' hf0
-  rw [Real.norm_of_nonneg (euclideanPoissonKernel_nonneg zero_le_one x)]
-  exact euclideanPoissonKernel_le_of_norm_le zero_le_one (by simp)
+  have hP : MemLp (euclideanPoissonKernel 1 : EuclideanSpace ℝ (Fin n) → ℝ) ∞ volume := by
+    refine memLp_top_of_bound hc.aestronglyMeasurable
+      (euclideanPoissonKernel 1 (0 : EuclideanSpace ℝ (Fin n))) (.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (euclideanPoissonKernel_nonneg zero_le_one x)]
+    exact euclideanPoissonKernel_le_of_norm_le zero_le_one (by simp)
+  exact hP.lintegral_smoothMaximalFunction_eq_top hc.continuousAt
+    (euclideanPoissonKernel_pos one_pos 0).ne' hf0
 
 /-- In dimension `n ≥ 1`, the Poisson maximal function of the indicator function of a measurable set
 of positive measure has infinite integral. -/
@@ -95,7 +97,7 @@ theorem lintegral_smoothMaximalFunction_euclideanPoissonKernel_indicator_eq_top 
     Real.eNorm_of_nonneg (setIntegral_nonneg hS fun y _ => hnn y)]
   exact ENNReal.ofReal_le_ofReal (setIntegral_mono_set
     ((integrable_euclideanPoissonKernel t).comp_sub_left x).integrableOn (ae_of_all _ hnn)
-    hTS.eventuallyLE)
+    hTS.eventuallySubset)
 
 /-- On the line, the Poisson maximal function of the indicator function of an interval `[a, b]` with
 `a < b` has infinite integral. -/
