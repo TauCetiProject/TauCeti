@@ -8,12 +8,10 @@ module
 public import Mathlib.Combinatorics.Additive.Energy
 public import TauCeti.MeasureTheory.Group.Convolution.Indicator
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.MeasureTheory.Group.TypeTags
+import TauCeti.Algebra.Group.TypeTags.Pointwise
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
-import TauCeti.MeasureTheory.MeasurableSpace.TypeTags
 
 /-!
 # Multiplicative and additive energy with respect to a measure
@@ -46,11 +44,12 @@ integrable and bounded by `μ.real A` (`MeasureTheory.memLp_mconvolution_indicat
   `∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ`.
 * `MeasureTheory.mulEnergy_inv_inv`: `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B`.
 * `MeasureTheory.mulEnergy_comm`: symmetry in the two sets on a commutative group.
-* `MeasureTheory.mulEnergy_mono`: monotonicity in both sets.
+* `MeasureTheory.mulEnergy_mono`: monotonicity in both sets, for sets of finite measure.
 * `MeasureTheory.mulEnergy_le_measureReal_sq_mul_measureReal`: the trivial upper bound
-  `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`.
+  `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B` for sets of finite measure.
 * `MeasureTheory.le_mulEnergy_mul_measure`, `MeasureTheory.le_mulEnergy_mul_measureReal`: the
-  Cauchy–Schwarz lower bound, with the outer measure of `A * B` in `ℝ≥0∞` and in `ℝ`.
+  Cauchy–Schwarz lower bound, with the outer measure of `A * B` in `ℝ≥0∞`, and in `ℝ` when
+  `μ (A * B)` is finite.
 * `MeasureTheory.mulEnergy_count`: for the counting measure the energy is `Finset.mulEnergy`.
 
 The additive counterparts are named with `addEnergy`.

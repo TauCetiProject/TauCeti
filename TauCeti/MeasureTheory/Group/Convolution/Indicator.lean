@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Comparison
 public import TauCeti.MeasureTheory.Group.TypeTags
-import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.Analysis.Convolution.Young
 
 /-!
@@ -16,9 +15,10 @@ import TauCeti.Analysis.Convolution.Young
 
 For measurable sets `A` and `B` in a group with a measure `ν`, the convolution of their indicators
 is `x ↦ ν.real (A ∩ x • B⁻¹)`, the measure of the set of `a ∈ A` with `a⁻¹ * x ∈ B`. It is supported
-in `A * B`. If `μ` is a left-invariant measure, its integral against `μ` is `ν.real A * μ.real B`,
-and for sets of finite measure it is in `Lᵖ(μ)` for `1 ≤ p`. The kernel measure
-`ν` and the outer measure `μ` need not agree.
+in `A * B`. If `μ` is a left-invariant measure and `ν A` is finite, its integral against `μ` is
+`ν.real A * μ.real B`; the form in `ℝ≥0∞`, `MeasureTheory.lintegral_measure_inter_smul_inv`,
+needs no finiteness. If `μ B` is finite too, the convolution is in `Lᵖ(μ)` for `1 ≤ p`. The kernel
+measure `ν` and the outer measure `μ` need not agree.
 
 On a commutative group written additively, the same holds for Mathlib's
 `MeasureTheory.convolution`. The statements on convolutions are transported from
@@ -30,9 +30,11 @@ On a commutative group written additively, the same holds for Mathlib's
 * `MeasureTheory.support_mconvolution_indicator_subset`: the support of `1_A ⋆ₘ[ν] 1_B` is
   contained in `A * B`.
 * `MeasureTheory.lintegral_measure_inter_smul_inv`: `∫⁻ x, ν (A ∩ x • B⁻¹) ∂μ = ν A * μ B`.
-* `MeasureTheory.integral_mconvolution_indicator`: `∫ 1_A ⋆ₘ[ν] 1_B ∂μ = ν.real A * μ.real B`.
+* `MeasureTheory.integral_mconvolution_indicator`: `∫ 1_A ⋆ₘ[ν] 1_B ∂μ = ν.real A * μ.real B`
+  if `ν A` is finite.
 * `MeasureTheory.integrable_mconvolution_indicator`,
-  `MeasureTheory.memLp_mconvolution_indicator`: integrability, and membership in `Lᵖ` for `1 ≤ p`.
+  `MeasureTheory.memLp_mconvolution_indicator`: integrability, and membership in `Lᵖ` for `1 ≤ p`,
+  for sets of finite measure.
 * `MeasureTheory.lintegral_measure_inter_smul_inv_sq_le`:
   `∫⁻ x, ν (A ∩ x • B⁻¹) ^ 2 ∂μ ≤ ν A ^ 2 * μ B`.
 

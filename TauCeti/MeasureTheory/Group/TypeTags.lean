@@ -7,19 +7,21 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Dynamics.Ergodic.Action.Basic
-public import Mathlib.Algebra.Group.TypeTags.Pointwise
+public import TauCeti.MeasureTheory.MeasurableSpace.TypeTags
 
 /-!
 # Measure theory on the multiplicative type tag
 
 `Multiplicative α` is the type `α` with its addition renamed to multiplication. Mathlib transports
 the algebraic and topological structure of `α` along that renaming. It also puts a σ-algebra on
-`Multiplicative α`, the image of that of `α`, but no Borel property and no measurability of the
-multiplication, so an additive group carrying a Haar measure is not usable as a *multiplicative*
-group with a Haar measure. This file supplies the missing transport, for the σ-algebra of `α`
-itself: the measurable space, the Borel property, measurability of multiplication,
-measure-theoretic size conditions, and left invariance. These transports give the `IsHaarMeasure`
-instance.
+`Multiplicative α`, the image of that of `α`, with its Borel property, but it does not transport the
+measurability of the multiplication, the invariance of measures or the Haar property, so an additive
+group carrying a Haar measure is not usable as a *multiplicative* group with a Haar measure. This
+file supplies the missing transport: measurability of multiplication, measure-theoretic size
+conditions, and left invariance, which give the `IsHaarMeasure` instance. A measure on `α` is by
+definition a measure on `Multiplicative α` for the σ-algebra of `α` itself, which is a different
+instance from Mathlib's. The file therefore declares that σ-algebra as an instance, and restates
+the Borel property for it.
 
 Up to the last section everything is definitional — `Multiplicative α` and `α` are the same type,
 with the same topology and the same σ-algebra — so each instance is the corresponding instance on
@@ -76,7 +78,6 @@ multiplicative, type tag, Haar measure, measurable space, ergodic
 public section
 
 open MeasureTheory
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -171,13 +172,6 @@ theorem ergodicVAdd_iff_ergodicSMul_multiplicative {β : Type*} [VAdd α β] [Me
   exact and_congr_right fun _ => ⟨fun h _ hs hinv => h hs fun c => hinv (.ofAdd c),
     fun h _ hs hinv => h hs fun c => hinv c.toAdd⟩
 
-/-- Sums of subsets of `α` correspond to products of subsets of `Multiplicative α`. -/
-theorem toAdd_preimage_add [AddMonoid α] (A B : Set α) :
-    Multiplicative.toAdd ⁻¹' (A + B) = Multiplicative.toAdd ⁻¹' A * Multiplicative.toAdd ⁻¹' B := by
-  have h (S : Set α) : Multiplicative.toAdd ⁻¹' S = Multiplicative.ofAdd '' S :=
-    (Multiplicative.ofAdd.image_eq_preimage_symm S).symm
-  rw [h, h, h, Multiplicative.ofAdd_image_setAdd]
-
 /-! ### Mathlib's σ-algebra and the image measure -/
 
 section MapOfAdd
@@ -186,11 +180,6 @@ section MapOfAdd
 attribute [-instance] instMeasurableSpaceMultiplicative
 
 variable [MeasurableSpace α]
-
-/-- `Multiplicative.ofAdd` is a measurable embedding. -/
-theorem measurableEmbedding_ofAdd :
-    MeasurableEmbedding (Multiplicative.ofAdd : α → Multiplicative α) :=
-  MeasurableEquiv.multiplicative.measurableEmbedding
 
 /-- The image of `μ` under `Multiplicative.ofAdd` gives the subset of `Multiplicative α`
 corresponding to `S` the measure of `S`. -/
@@ -210,21 +199,25 @@ theorem measureReal_map_ofAdd_preimage_toAdd (μ : Measure α) (S : Set α) :
 `Multiplicative α`, for Mathlib's σ-algebra. -/
 instance measurableMul_multiplicative [Add α] [MeasurableAdd α] :
     MeasurableMul (Multiplicative α) :=
-  ⟨fun c ↦ measurable_ofAdd.comp ((measurable_const_add c.toAdd).comp measurable_toAdd),
-    fun c ↦ measurable_ofAdd.comp ((measurable_add_const c.toAdd).comp measurable_toAdd)⟩
+  ⟨fun c ↦ by simpa only [Function.comp_def, ofAdd_add, ofAdd_toAdd] using
+      measurable_ofAdd.comp ((measurable_const_add c.toAdd).comp measurable_toAdd),
+    fun c ↦ by simpa only [Function.comp_def, ofAdd_add, ofAdd_toAdd] using
+      measurable_ofAdd.comp ((measurable_add_const c.toAdd).comp measurable_toAdd)⟩
 
 /-- Jointly measurable addition on `α` gives jointly measurable multiplication on
 `Multiplicative α`, for Mathlib's σ-algebra. -/
 instance measurableMul₂_multiplicative [Add α] [MeasurableAdd₂ α] :
     MeasurableMul₂ (Multiplicative α) :=
-  ⟨measurable_ofAdd.comp ((measurable_toAdd.comp measurable_fst).add
-    (measurable_toAdd.comp measurable_snd))⟩
+  ⟨by simpa only [Function.comp_def, Pi.add_apply, ofAdd_add, ofAdd_toAdd] using
+    measurable_ofAdd.comp ((measurable_toAdd.comp measurable_fst).add
+      (measurable_toAdd.comp measurable_snd))⟩
 
 /-- Measurable negation on `α` gives measurable inversion on `Multiplicative α`, for Mathlib's
 σ-algebra. -/
 instance measurableInv_multiplicative [Neg α] [MeasurableNeg α] :
     MeasurableInv (Multiplicative α) :=
-  ⟨measurable_ofAdd.comp measurable_toAdd.neg⟩
+  ⟨by simpa only [Function.comp_def, Pi.neg_apply, ofAdd_neg, ofAdd_toAdd] using
+    measurable_ofAdd.comp measurable_toAdd.neg⟩
 
 /-- The image of a measure under `Multiplicative.ofAdd` is left invariant for multiplication when
 the measure is left invariant for addition. -/
