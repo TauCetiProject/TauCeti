@@ -132,6 +132,13 @@ theorem IsTemlyakov.lower (hT : IsTemlyakov 𝕜 e p) : HasLowerTemlyakovBound �
   obtain ⟨C, _, hC, h⟩ := isTemlyakov_iff.1 hT
   exact ⟨C, hC, fun Λ a M ↦ (h Λ a M).2⟩
 
+/-- The upper and lower bounds may be established independently. -/
+theorem isTemlyakov_iff_upper_and_lower :
+    IsTemlyakov 𝕜 e p ↔ HasUpperTemlyakovBound 𝕜 e p ∧ HasLowerTemlyakovBound 𝕜 e p := by
+  refine ⟨fun h ↦ ⟨h.upper, h.lower⟩, ?_⟩
+  rintro ⟨⟨C₂, _, hu⟩, ⟨C₁, hC₁, hl⟩⟩
+  exact ⟨C₁, C₂, hC₁, fun Λ a M ↦ ⟨hu Λ a M, hl Λ a M⟩⟩
+
 /-- The bound of one dyadic level: if `m / 2 ≤ ‖a i‖ ≤ m` on `Λ`, the upper Temlyakov bound
 becomes a bound by the `τ`-th powers of the coefficients. -/
 private theorem mul_card_rpow_le_of_half_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 ≤ m) (hτ : 0 ≤ τ)

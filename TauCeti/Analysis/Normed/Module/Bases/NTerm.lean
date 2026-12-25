@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Normed.Module.Bases.Temlyakov
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
+import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.Approximation.Stechkin
+import TauCeti.Analysis.MeanInequalities
 
 /-!
 # `N`-term approximation from a basis
@@ -23,8 +25,8 @@ of exponent `p` (`TauCeti.IsTemlyakov`), the `ℓ^τ` quasi-norms `‖f‖_{ℓ^
 
 Jackson's inequality holds for a basis whose expansions converge along any nontrivial summation
 filter, in particular for classical Schauder bases, and without completeness. Bernstein's
-inequality is proved for unconditional bases of Banach spaces, where the norms of the coordinate
-projections are uniformly bounded.
+inequality holds whenever the coordinate projections are uniformly bounded, in particular for
+unconditional bases of Banach spaces.
 
 ## Main definitions
 
@@ -215,6 +217,37 @@ theorem coeffNorm_eq_zero_iff [L.NeBot] (hτ : 0 < τ) {f : E} : b.coeffNorm τ 
   rw [← b.forall_coord_eq_zero_iff]
   simp [coeffNorm_def, hτ, hτ.not_gt, ENNReal.rpow_eq_zero_iff]
 
+/-- The coefficient quasi-norm is absolutely homogeneous. -/
+@[simp]
+theorem coeffNorm_smul (hτ : 0 < τ) (c : 𝕜) (f : E) :
+    b.coeffNorm τ (c • f) = ‖c‖ₑ * b.coeffNorm τ f := by
+  simp only [coeffNorm_def, map_smul, smul_eq_mul, eNorm_mul,
+    ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ENNReal.tsum_mul_left]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), one_div, ENNReal.rpow_rpow_inv hτ.ne']
+
+/-- The coefficient quasi-norm satisfies a quasi-triangle inequality, even for infinite values. -/
+theorem exists_coeffNorm_add_le (hτ : 0 < τ) :
+    ∃ C : ℝ≥0, ∀ f g : E, b.coeffNorm τ (f + g) ≤
+      C * (b.coeffNorm τ f + b.coeffNorm τ g) := by
+  refine ⟨(ENNReal.LpAddConst (ENNReal.ofReal τ)).toNNReal, fun f g ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal (ENNReal.LpAddConst_lt_top _).ne]
+  let u := fun (f : E) i ↦ ‖b.coord i f‖ₑ
+  have h : b.coeffNorm τ (f + g) ≤ (∑' i, (u f i + u g i) ^ τ) ^ (1 / τ) := by
+    refine ENNReal.rpow_le_rpow (tsum_le_tsum fun i ↦ ?_) (by positivity)
+    rw [map_add]
+    exact ENNReal.rpow_le_rpow (eNorm_add_le _ _) hτ.le
+  refine h.trans ?_
+  rcases le_total 1 τ with h₁ | h₁
+  · rw [ENNReal.LpAddConst_of_one_le (by simpa using ENNReal.ofReal_le_ofReal h₁), one_mul]
+    exact ENNReal.Lp_add_le_tsum (u f) (u g) h₁
+  have hs : ∑' i, (u f i + u g i) ^ τ ≤ (∑' i, u f i ^ τ) + ∑' i, u g i ^ τ := by
+    rw [← tsum_add]
+    exact tsum_le_tsum fun i ↦ ENNReal.rpow_add_le_add_rpow _ _ hτ.le h₁
+  refine (ENNReal.rpow_le_rpow hs (by positivity)).trans ?_
+  simpa only [ENNReal.toReal_ofReal hτ.le, one_div, coeffNorm_def, u] using
+    ENNReal.rpow_add_le_mul_rpow_add_rpow'' (p := ENNReal.ofReal τ)
+      (∑' i, u f i ^ τ) (∑' i, u g i ^ τ)
+
 /-- A finite sum of `τ`-th powers of norms of coefficients is at most the `τ`-th power of their
 `ℓ^τ` quasi-norm, if the latter is finite. -/
 theorem sum_norm_coord_rpow_le (hτ : 0 < τ) {f : E} (hf : b.coeffNorm τ f ≠ ⊤) (A : Finset ι) :
@@ -226,9 +259,9 @@ theorem sum_norm_coord_rpow_le (hτ : 0 < τ) {f : E} (hf : b.coeffNorm τ f ≠
   simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
   exact sum_le_tsum A
 
-/-- Keep the coefficients of norm larger than `t`. If the sum of the `τ`-th powers of the norms of
-the coefficients is at most `N t^τ`, there are at most `N` of them, and any bound `R` for the finite
-sums with coefficients at most `t` of that size bounds the remainder. -/
+/-- If the sum of the powered coefficient norms is at most `N t^τ`, keeping at most `N` terms
+leaves coefficients of norm at most `t`. A uniform bound `R` on the resulting finite sums
+then bounds the remainder. -/
 private theorem nTermError_le_of_sum_rpow_le [L.NeBot] {R t : ℝ} {N : ℕ} {f : E} (hτ : 0 ≤ τ)
     (ht : 0 ≤ t) (hf : ∀ A : Finset ι, ∑ i ∈ A, ‖b.coord i f‖ ^ τ ≤ N * t ^ τ)
     (hR : ∀ (A : Finset ι) (a : ι → 𝕜), (∀ i ∈ A, ‖a i‖ ≤ t) → ∑ i ∈ A, ‖a i‖ ^ τ ≤ N * t ^ τ →
@@ -244,26 +277,27 @@ private theorem nTermError_le_of_sum_rpow_le [L.NeBot] {R t : ℝ} {N : ℕ} {f 
       exact norm_eq_zero.1 ((Real.rpow_eq_zero_iff_of_nonneg (norm_nonneg _)).1 h).1
     rw [b.forall_coord_eq_zero_iff.1 hc, nTermError_zero_right]
     simpa using hR ∅ 0 (by simp) (by simp [← htτ])
-  have hcard (A : Finset ι) (hA : ∀ i ∈ A, t < ‖b.coord i f‖) : #A ≤ N := by
-    have : #A * t ^ τ ≤ N * t ^ τ := by
-      rw [← nsmul_eq_mul]
-      exact (card_nsmul_le_sum _ _ _ fun i hi ↦ by gcongr; exact (hA i hi).le).trans (hf A)
-    exact_mod_cast le_of_mul_le_mul_right this htτ
-  have hfin : {i | t < ‖b.coord i f‖}.Finite := by
-    by_contra h
-    obtain ⟨A, hA, hAN⟩ := Set.Infinite.exists_subset_card_eq h (N + 1)
-    have := hcard A fun i hi ↦ hA hi
-    omega
+  let ε := ENNReal.ofReal (t ^ τ)
+  have hε : ε ≠ 0 := (ENNReal.ofReal_pos.2 htτ).ne'
+  have hsum : ∑' i, ENNReal.ofReal (‖b.coord i f‖ ^ τ) ≤ N * ε := by
+    refine CompleteLattice.summable.tsum_le_of_sum_le fun A ↦ ?_
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity)]
+    simpa only [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast, ε] using
+      ENNReal.ofReal_le_ofReal (hf A)
+  obtain ⟨hfin, hcard⟩ := ENNReal.finset_card_const_le_le_of_tsum_le
+    (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top) hsum hε
+  rw [ENNReal.mul_div_cancel_right hε ENNReal.ofReal_ne_top] at hcard
   set Λ := hfin.toFinset
-  have hΛ {i : ι} : i ∈ Λ ↔ t < ‖b.coord i f‖ := hfin.mem_toFinset
-  refine (nTermError_le_norm_sub (sum_smul_mem_nTermSet (hcard Λ fun i ↦ hΛ.1)
+  have hΛ {i : ι} (hi : t < ‖b.coord i f‖) : i ∈ Λ :=
+    hfin.mem_toFinset.2 (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow ht hi.le hτ))
+  refine (nTermError_le_norm_sub (sum_smul_mem_nTermSet (show #Λ ≤ N by exact_mod_cast hcard)
     fun i ↦ b.coord i f)).trans ?_
   -- The remainder is the limit of finite sums whose coefficients are at most `t`.
   refine le_of_tendsto ((b.tendsto_proj f).sub_const _).norm ?_
   have := b.leAtTop
   filter_upwards [L.le_atTop (eventually_ge_atTop Λ)] with A hA
   rw [b.proj_apply, ← sum_sdiff hA, add_sub_cancel_right]
-  exact hR _ _ (fun i hi ↦ not_lt.1 (mt hΛ.2 (mem_sdiff.1 hi).2)) (hf _)
+  exact hR _ _ (fun i hi ↦ not_lt.1 (mt hΛ (mem_sdiff.1 hi).2)) (hf _)
 
 /-- **Jackson's inequality** for `N`-term approximation with the upper Temlyakov bound of
 exponent `p`: for `0 < τ < p` there is a constant `C` with
@@ -328,35 +362,30 @@ theorem nTermError_le_coeffNorm [L.NeBot] (hT : IsTemlyakov 𝕜 b p) (hτ : 0 <
       C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f :=
   b.nTermError_le_coeffNorm_of_upperTemlyakovBound hT.upper hτ hτp
 
-end GeneralSchauderBasis
-
-namespace UnconditionalSchauderBasis
-
-variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [CompleteSpace E] (b : UnconditionalSchauderBasis ι 𝕜 E) {p τ : ℝ}
-
-/-- For an unconditional basis with the lower Temlyakov bound, if the coefficients of
-`f` have norm at least `t` on a finite set `S`, then `t (#S)^(1/p)` is at most a constant times
-`‖f‖`. For `0 < p` this is a weak `ℓ^p` bound on the coefficients of `f`. -/
-theorem exists_mul_card_rpow_le_norm (hT : HasLowerTemlyakovBound 𝕜 b p) :
+/-- For a basis with uniformly bounded projections and the lower Temlyakov bound, if the
+coefficients of `f` have norm at least `t` on a finite set `S`, then `t (#S)^(1/p)` is at most
+a constant times `‖f‖`. For `0 < p` this is a weak `ℓ^p` bound on the coefficients of `f`. -/
+theorem exists_mul_card_rpow_le_norm_of_bound {K : ℝ≥0} (hK : ∀ A, ‖b.proj A‖ ≤ K)
+    (hT : HasLowerTemlyakovBound 𝕜 b p) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : E) (S : Finset ι) (t : ℝ), (∀ i ∈ S, t ≤ ‖b.coord i f‖) →
       t * (#S : ℝ) ^ (1 / p) ≤ C * ‖f‖ := by
   obtain ⟨C₁, hC₁, h⟩ := hasLowerTemlyakovBound_iff.1 hT
-  refine ⟨b.nnNormProjBound / C₁, by positivity, fun f S t ht ↦ ?_⟩
+  refine ⟨(K : ℝ) / C₁, by positivity, fun f S t ht ↦ ?_⟩
   rw [div_mul_eq_mul_div, le_div_iff₀' hC₁, ← mul_assoc]
   calc C₁ * t * (#S : ℝ) ^ (1 / p) ≤ ‖b.proj S f‖ := by
         simpa only [b.proj_apply] using h S (fun i ↦ b.coord i f) t ht
-    _ ≤ b.nnNormProjBound * ‖f‖ :=
-        (b.proj S).le_of_opNorm_le (b.norm_proj_le_nnNormProjBound S) f
+    _ ≤ (K : ℝ) * ‖f‖ :=
+        (b.proj S).le_of_opNorm_le (hK S) f
 
-/-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
+/-- **Bernstein's inequality** for a basis with uniformly bounded coordinate projections and
 the lower Temlyakov bound of exponent `p`: for `0 < τ < p` there is a constant `C` with
 `‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
-theorem coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound
-    (hT : HasLowerTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+theorem coeffNorm_le_of_mem_nTermSet_of_bound_of_lowerTemlyakovBound
+    {K : ℝ≥0} (hK : ∀ A, ‖b.proj A‖ ≤ K) (hT : HasLowerTemlyakovBound 𝕜 b p)
+    (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
       b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ := by
-  obtain ⟨C, hC, h⟩ := b.exists_mul_card_rpow_le_norm hT
+  obtain ⟨C, hC, h⟩ := b.exists_mul_card_rpow_le_norm_of_bound hK hT
   have hp : 0 < p := hτ.trans hτp
   have hα : 0 < 1 / τ - 1 / p := sub_pos.2 (one_div_lt_one_div_of_lt hτ hτp)
   have hθ : 0 < 1 - τ / p := sub_pos.2 ((div_lt_one hp).2 hτp)
@@ -393,6 +422,31 @@ theorem coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hD, ofReal_norm,
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hα.le, ENNReal.ofReal_natCast,
     ENNReal.ofNNReal_toNNReal]
+
+end GeneralSchauderBasis
+
+namespace UnconditionalSchauderBasis
+
+variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] (b : UnconditionalSchauderBasis ι 𝕜 E) {p τ : ℝ}
+
+/-- For an unconditional basis with the lower Temlyakov bound, if the coefficients of
+`f` have norm at least `t` on a finite set `S`, then `t (#S)^(1/p)` is at most a constant times
+`‖f‖`. For `0 < p` this is a weak `ℓ^p` bound on the coefficients of `f`. -/
+theorem exists_mul_card_rpow_le_norm (hT : HasLowerTemlyakovBound 𝕜 b p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : E) (S : Finset ι) (t : ℝ), (∀ i ∈ S, t ≤ ‖b.coord i f‖) →
+      t * (#S : ℝ) ^ (1 / p) ≤ C * ‖f‖ :=
+  b.exists_mul_card_rpow_le_norm_of_bound b.norm_proj_le_nnNormProjBound hT
+
+/-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
+the lower Temlyakov bound of exponent `p`: for `0 < τ < p` there is a constant `C` with
+`‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
+theorem coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound
+    (hT : HasLowerTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+    ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
+      b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ :=
+  b.coeffNorm_le_of_mem_nTermSet_of_bound_of_lowerTemlyakovBound
+    b.norm_proj_le_nnNormProjBound hT hτ hτp
 
 /-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
 Temlyakov's property of exponent `p`: for `0 < τ < p` there is a constant `C` with
