@@ -298,7 +298,7 @@ def convolutionIndices (w : ℕ) (n₀ n : ℤ) : Finset ℕ :=
   simp only [convolutionIndices, Finset.mem_filter, Finset.mem_Icc, and_assoc]
 
 /-- Raising the lower cutoff can only remove convolution indices. -/
-theorem convolutionIndices_mono_cutoff (w : ℕ) {n₀' n₀ n : ℤ} (hn₀ : n₀' ≤ n₀) :
+theorem convolutionIndices_anti_cutoff (w : ℕ) {n₀' n₀ n : ℤ} (hn₀ : n₀' ≤ n₀) :
     convolutionIndices w n₀ n ⊆ convolutionIndices w n₀' n := by
   intro m hm
   rw [mem_convolutionIndices] at hm ⊢
@@ -343,49 +343,74 @@ def e2Convolution (w : ℕ) (k : ℂ) (n₀ n : ℤ) (a : ℤ → Coeff ι) : Co
   (2 * (k : ℂ)) • ∑ m ∈ convolutionIndices w n₀ n,
     (σ 1 m : ℂ) • a (n - (w * m : ℕ))
 
-/-- The coefficient of the native `E₂` product before multiplying by the Serre factor `-k/12`. -/
+/-- The coefficient of the native `E₂` product before multiplying by the scalar `-k/12`. -/
 def e2ProductCoefficient (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff ι) : Coeff ι :=
   a n + ∑ m ∈ convolutionIndices w n₀ n,
     (-24 * (σ 1 m : ℂ)) • a (n - (w * m : ℕ))
 
-private theorem shifted_lt_cutoff_of_mem_not_mem (w : ℕ) {n₀' n₀ n : ℤ}
-    (hw : 0 < w) {m : ℕ} (hm : m ∈ convolutionIndices w n₀' n)
-    (hm' : m ∉ convolutionIndices w n₀ n) : n - (w * m : ℕ) < n₀ := by
+/-- A positive index outside the convolution indices shifts below the cutoff. -/
+private theorem shifted_lt_cutoff_of_not_mem (w : ℕ) {n₀ n : ℤ} (hw : 0 < w) {m : ℕ}
+    (hm : 1 ≤ m) (hm' : m ∉ convolutionIndices w n₀ n) : n - (w * m : ℕ) < n₀ := by
   have hmle : m ≤ w * m := by
     simpa [Nat.mul_comm] using Nat.le_mul_of_pos_right m hw
-  have hmleZ : (m : ℤ) ≤ (w * m : ℕ) := by exact_mod_cast hmle
-  rw [mem_convolutionIndices] at hm
+  have _hmleZ : (m : ℤ) ≤ (w * m : ℕ) := by exact_mod_cast hmle
   simp only [mem_convolutionIndices] at hm'
   omega
+
+/-- A convolution sum over shifted coefficients vanishing below `n₀` does not change when the
+cutoff is lowered to `n₀'`. -/
+private theorem sum_convolutionIndices_eq_of_cutoff_le {M : Type*} [AddCommMonoid M]
+    [Module ℂ M] (w : ℕ) {n₀' n₀ n : ℤ} (c : ℕ → ℂ) (b : ℤ → M) (hw : 0 < w)
+    (hn₀ : n₀' ≤ n₀) (hb : ∀ j < n₀, b j = 0) :
+    ∑ m ∈ convolutionIndices w n₀' n, c m • b (n - (w * m : ℕ)) =
+      ∑ m ∈ convolutionIndices w n₀ n, c m • b (n - (w * m : ℕ)) := by
+  symm
+  apply Finset.sum_subset (convolutionIndices_anti_cutoff w hn₀)
+  intro m hm hm'
+  rw [hb _ (shifted_lt_cutoff_of_not_mem w hw ((mem_convolutionIndices w n₀' n m).mp hm).1 hm'),
+    smul_zero]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At one coordinate, the E₂ convolution is independent of a lower cutoff below that
+coordinate's actual support. -/
+theorem e2Convolution_apply_eq_of_cutoff_le (w : ℕ) (k : ℂ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j i = 0) :
+    e2Convolution w k n₀' n a i = e2Convolution w k n₀ n a i := by
+  simp only [e2Convolution, Pi.smul_apply, Finset.sum_apply]
+  congr 1
+  exact sum_convolutionIndices_eq_of_cutoff_le w (fun m ↦ (σ 1 m : ℂ)) (fun j ↦ a j i) hw hn₀ ha
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At one coordinate, the native E₂ product coefficient is independent of a cutoff below
+that coordinate's actual support. -/
+theorem e2ProductCoefficient_apply_eq_of_cutoff_le (w : ℕ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j i = 0) :
+    e2ProductCoefficient w n₀' n a i = e2ProductCoefficient w n₀ n a i := by
+  simp only [e2ProductCoefficient, Pi.add_apply, Pi.smul_apply, Finset.sum_apply]
+  congr 1
+  exact sum_convolutionIndices_eq_of_cutoff_le w (fun m ↦ -24 * (σ 1 m : ℂ)) (fun j ↦ a j i)
+    hw hn₀ ha
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The finite E₂ convolution is independent of a lower cutoff below the actual support. -/
 theorem e2Convolution_eq_of_cutoff_le (w : ℕ) (k : ℂ) {n₀' n₀ n : ℤ}
     (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
-    e2Convolution w k n₀' n a = e2Convolution w k n₀ n a := by
-  unfold e2Convolution
-  congr 1
-  symm
-  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
-  intro m hm hm'
-  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
-  simp
+    e2Convolution w k n₀' n a = e2Convolution w k n₀ n a :=
+  funext fun i ↦ e2Convolution_apply_eq_of_cutoff_le w k a i hw hn₀ fun j hj ↦
+    congrFun (ha j hj) i
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The native E₂ product coefficient is independent of a cutoff below the actual support. -/
 theorem e2ProductCoefficient_eq_of_cutoff_le (w : ℕ) {n₀' n₀ n : ℤ}
     (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
-    e2ProductCoefficient w n₀' n a = e2ProductCoefficient w n₀ n a := by
-  unfold e2ProductCoefficient
-  congr 1
-  symm
-  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
-  intro m hm hm'
-  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
-  simp
+    e2ProductCoefficient w n₀' n a = e2ProductCoefficient w n₀ n a :=
+  funext fun i ↦ e2ProductCoefficient_apply_eq_of_cutoff_le w a i hw hn₀ fun j hj ↦
+    congrFun (ha j hj) i
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- Multiplication by the Serre factor turns the native `-24 σ₁` coefficients into the
+/-- Multiplying the `E₂` product coefficient by the scalar `-k/12` gives `(-k/12) • a n` plus the
 `2 k σ₁` convolution. -/
 theorem neg_weight_smul_e2ProductCoefficient (w : ℕ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) :
@@ -429,6 +454,15 @@ theorem serreCoefficient_eq_of_cutoff_le (w : ℕ) (A : Matrix ι ι ℂ) (k : �
     (ha : ∀ j < n₀, a j = 0) :
     serreCoefficient w A k n₀' n a = serreCoefficient w A k n₀ n a := by
   rw [serreCoefficient, serreCoefficient, e2Convolution_eq_of_cutoff_le w k a hw hn₀ ha]
+
+/-- At one coordinate, a Serre coefficient is independent of a lower cutoff below that
+coordinate's actual support. -/
+theorem serreCoefficient_apply_eq_of_cutoff_le (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ)
+    {n₀' n₀ n : ℤ} (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j i = 0) :
+    serreCoefficient w A k n₀' n a i = serreCoefficient w A k n₀ n a i := by
+  rw [serreCoefficient, serreCoefficient, Pi.add_apply, Pi.add_apply,
+    e2Convolution_apply_eq_of_cutoff_le w k a i hw hn₀ ha]
 
 /-- For `A = r I + N`, the exact coefficient visibly retains the full `N / w` term.
 
@@ -549,13 +583,8 @@ private theorem e2CoefficientTerm_eq_zero_of_not_mem (w : ℕ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) (hw : 0 < w) (ha : ∀ j < n₀, a j = 0) (m : ℕ)
     (hm : m ∉ insert 0 (convolutionIndices w n₀ n)) :
     (if m = 0 then 1 else -24 * sigma 1 m : ℂ) • a (n - (w * m : ℕ)) = 0 := by
-  have hlt : n - (w * m : ℕ) < n₀ := by
-    have hmle : m ≤ w * m := by
-      simpa [Nat.mul_comm] using Nat.le_mul_of_pos_right m hw
-    have _hmleZ : (m : ℤ) ≤ (w * m : ℕ) := by exact_mod_cast hmle
-    simp only [Finset.mem_insert, convolutionIndices, Finset.mem_filter, Finset.mem_Icc] at hm
-    omega
-  rw [ha _ hlt]
+  simp only [Finset.mem_insert, not_or] at hm
+  rw [ha _ (shifted_lt_cutoff_of_not_mem w hw (Nat.one_le_iff_ne_zero.mpr hm.1) hm.2)]
   simp
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -765,36 +794,6 @@ theorem serreCoefficient_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ) (n�
     Matrix.smul_mulVec, Matrix.mulVec_diagonal, Finset.sum_apply, smul_eq_mul, div_eq_mul_inv]
   ring
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- At one coordinate, the E₂ convolution is independent of a lower cutoff below that
-coordinate's actual support. -/
-theorem e2Convolution_apply_eq_of_cutoff_le (w : ℕ) (k : ℂ) {n₀' n₀ n : ℤ}
-    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
-    (ha : ∀ j < n₀, a j i = 0) :
-    e2Convolution w k n₀' n a i = e2Convolution w k n₀ n a i := by
-  simp only [e2Convolution, Pi.smul_apply, Finset.sum_apply]
-  congr 1
-  symm
-  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
-  intro m hm hm'
-  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
-  simp
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- At one coordinate, the native E₂ product coefficient is independent of a cutoff below
-that coordinate's actual support. -/
-theorem e2ProductCoefficient_apply_eq_of_cutoff_le (w : ℕ) {n₀' n₀ n : ℤ}
-    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
-    (ha : ∀ j < n₀, a j i = 0) :
-    e2ProductCoefficient w n₀' n a i = e2ProductCoefficient w n₀ n a i := by
-  simp only [e2ProductCoefficient, Pi.add_apply, Pi.smul_apply, Finset.sum_apply]
-  congr 1
-  symm
-  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
-  intro m hm hm'
-  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
-  simp
-
 /-- A diagonal Serre coefficient at one coordinate respects both coordinatewise equality of its
 input and replacement by any lower cutoff below that coordinate's actual support. -/
 theorem serreCoefficient_diagonal_apply_congr_of_cutoff_le (w : ℕ) (r : ι → ℂ)
@@ -802,31 +801,10 @@ theorem serreCoefficient_diagonal_apply_congr_of_cutoff_le (w : ℕ) (r : ι →
     (hn₀ : n₀' ≤ n₀) (haa : ∀ j, a' j i = a j i) (ha : ∀ j < n₀, a j i = 0) :
     serreCoefficient w (Matrix.diagonal r) k n₀' n a' i =
       serreCoefficient w (Matrix.diagonal r) k n₀ n a i := by
-  rw [serreCoefficient_diagonal_apply, serreCoefficient_diagonal_apply, haa n]
-  congr 1
-  have hsum : (∑ m ∈ convolutionIndices w n₀ n,
-      (σ 1 m : ℂ) * a' (n - (w * m : ℕ)) i) =
-      ∑ m ∈ convolutionIndices w n₀ n,
-        (σ 1 m : ℂ) * a (n - (w * m : ℕ)) i := by
-    apply Finset.sum_congr rfl
-    intro m _
-    rw [haa]
-  rw [← hsum]
-  congr 1
-  symm
-  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
-  intro m hm hm'
-  rw [haa, ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
-  simp
-
-/-- At one coordinate and for diagonal exponent data, a Serre coefficient is independent of a
-lower cutoff below that coordinate's actual support. -/
-theorem serreCoefficient_diagonal_apply_eq_of_cutoff_le (w : ℕ) (r : ι → ℂ)
-    (k : ℂ) {n₀' n₀ n : ℤ} (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w)
-    (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j i = 0) :
-    serreCoefficient w (Matrix.diagonal r) k n₀' n a i =
-      serreCoefficient w (Matrix.diagonal r) k n₀ n a i :=
-  serreCoefficient_diagonal_apply_congr_of_cutoff_le w r k a a i hw hn₀ (fun _ ↦ rfl) ha
+  rw [serreCoefficient_apply_eq_of_cutoff_le w (Matrix.diagonal r) k a' i hw hn₀
+      fun j hj ↦ (haa j).trans (ha j hj),
+    serreCoefficient_diagonal_apply, serreCoefficient_diagonal_apply]
+  simp only [haa]
 
 /-- For diagonal exponent data, a single coordinate of every iterate retains the original lower
 cutoff when that coordinate of the input does. -/
@@ -836,8 +814,7 @@ theorem iterateCoefficients_diagonal_apply_eq_zero_of_lt (w : ℕ) (r : ι → �
   induction j generalizing n with
   | zero => exact ha n hn
   | succ j ih =>
-      change serreCoefficient w (Matrix.diagonal r) (k + 2 * j) n₀ n
-        (iterateCoefficients w (Matrix.diagonal r) k n₀ a j) i = 0
+      simp only [iterateCoefficients]
       rw [serreCoefficient_diagonal_apply,
         convolutionIndices_eq_empty_of_lt w hn, ih hn]
       simp
