@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
