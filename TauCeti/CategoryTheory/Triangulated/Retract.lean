@@ -13,7 +13,9 @@ public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 In a pretriangulated category `C`, a retract (in the category of triangles) of a distinguished
 triangle is distinguished. Mapped to the idempotent completion `Karoubi C`, whose distinguished
 triangles are by definition closed under retracts, the retract becomes distinguished there, and
-the embedding `toKaroubi C` reflects distinguished triangles.
+the embedding `toKaroubi C` reflects distinguished triangles. Likewise, the cone of a retract of a
+morphism is a retract of its cone: the morphisms of triangles extending the retraction compose to
+an endomorphism that is the identity on two vertices, hence invertible.
 
 A pretriangulation is determined by any smaller one: if every triangle distinguished for a
 pretriangulation `P₁` of `C` is distinguished for a pretriangulation `P₂` with the same shift, then
@@ -26,6 +28,9 @@ first result, this shows that the pretriangulation of the idempotent completion 
 
 * `CategoryTheory.Pretriangulated.distinguished_of_retract`: retracts of distinguished triangles
   are distinguished.
+* `CategoryTheory.Pretriangulated.nonempty_retract_obj₃_of_retractArrow`: if the first morphism of
+  a distinguished triangle is a retract of the first morphism of another, then the third object of
+  the first triangle is a retract of the third object of the other.
 * `CategoryTheory.Pretriangulated.ext_of_subset`: a pretriangulation whose distinguished triangles
   are distinguished for a second pretriangulation equals it.
 
@@ -60,6 +65,25 @@ theorem distinguished_of_retract {T T' : Triangle C} (r : Retract T T') (hT' : T
     ((Idempotents.toKaroubi C).map_distinguished T' hT')
   exact (Idempotents.Karoubi.mem_distTriang_iff _).2
     ⟨D, hD, ⟨(r.map (Idempotents.toKaroubi C).mapTriangle).trans r'⟩⟩
+
+/-- **Cones of retracts of morphisms.** In distinguished triangles `T` and `T'`, if the first
+morphism of `T` is a retract of the first morphism of `T'` in the arrow category, then the third
+object of `T` is a retract of the third object of `T'`. -/
+theorem nonempty_retract_obj₃_of_retractArrow {T T' : Triangle C} (hT : T ∈ distTriang C)
+    (hT' : T' ∈ distTriang C) (h : RetractArrow T.mor₁ T'.mor₁) :
+    Nonempty (Retract T.obj₃ T'.obj₃) := by
+  obtain ⟨a, ha₂, ha₃⟩ :=
+    complete_distinguished_triangle_morphism T T' hT hT' h.i.left h.i.right h.i_w.symm
+  obtain ⟨b, hb₂, hb₃⟩ :=
+    complete_distinguished_triangle_morphism T' T hT' hT h.r.left h.r.right h.r_w.symm
+  let φ : T ⟶ T := Triangle.homMk _ _ (𝟙 _) (𝟙 _) (a ≫ b) (by simp)
+    (by rw [reassoc_of% ha₂, hb₂, ← Category.assoc, h.retract_right, Category.id_comp])
+    (by rw [Category.assoc, ← hb₃, ← reassoc_of% ha₃, ← Functor.map_comp, h.retract_left])
+  have : IsIso φ.hom₃ := isIso₃_of_isIso₁₂ φ hT hT (inferInstanceAs (IsIso (𝟙 _)))
+    (inferInstanceAs (IsIso (𝟙 _)))
+  refine ⟨{ i := a, r := b ≫ inv φ.hom₃, retract := ?_ }⟩
+  rw [← Category.assoc]
+  exact IsIso.hom_inv_id φ.hom₃
 
 end
 
