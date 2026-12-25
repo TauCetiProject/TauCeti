@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.Group.Hom.Rational
-import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -236,7 +235,8 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
         (Comodule.slopeTuple k (Multiplicative X) V (AddMonoidHom.toMultiplicative ν'))) :
     ∃ c : ι → ℚ, (∀ i ∈ b.support, 0 ≤ c i) ∧
       ∀ x, ν' x = ν x + ∑ i ∈ b.support, P.coroot' i x • c i := by
-  have : IsAddFG X := AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.isMulFG_of_surjective π.toAlgHom hπ)
+  have := Algebra.FiniteType.of_surjective π.toAlgHom hπ
+  have : IsAddFG X := AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.fg_of_finiteType (R := k))
   obtain ⟨U, hU⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
   have : FiniteDimensional k U := hU.finite
