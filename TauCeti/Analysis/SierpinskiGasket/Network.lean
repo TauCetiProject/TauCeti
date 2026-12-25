@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 
 The factor `(5/3)^m` in the renormalised energy is the common conductance of the edges
 of `levelNetwork m`. Its graph is connected, so the finite network Dirichlet problem and
-effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian.
+effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian. At level
+`0` it is the complete graph on the three corners with unit conductances (`levelNetwork_zero`).
 
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Example 8.2.
 -/
@@ -49,6 +50,13 @@ theorem levelNetwork_graph (m : ℕ) : (levelNetwork m).graph = levelGraph m := 
   rw [ElectricalNetwork.graph_reweight_of_pos, SimpleGraph.graph_unitNetwork]
   intro e _
   positivity
+
+/-- The level-`0` network is the complete graph on the three corners with unit conductances. -/
+theorem levelNetwork_zero : levelNetwork 0 = (⊤ : SimpleGraph ↥(vertices 0)).unitNetwork := by
+  ext ⟨x, hx⟩ ⟨y, hy⟩
+  obtain ⟨k, rfl⟩ := mem_vertices_zero.1 hx
+  obtain ⟨l, rfl⟩ := mem_vertices_zero.1 hy
+  fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ]
 
 /-- Every level network is connected. -/
 theorem connected_levelNetwork (m : ℕ) : (levelNetwork m).graph.Connected := by
