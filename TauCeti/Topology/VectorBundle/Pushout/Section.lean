@@ -64,15 +64,15 @@ variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y} {n : Type*} [Fint
 
 /-- A pair of vectors of functions on `X` and `Y` lies in the patched module of `u` exactly when
 `u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/
-theorem mem_patchedSubgroup_restrictRingHom_iff {A : Type*} [Ring A]
+theorem mem_patchedSubgroup_compRightRingHom_iff {A : Type*} [Ring A]
     [TopologicalSpace A] [IsTopologicalRing A] {u : GL n C(S, A)}
     {p : (n → C(X, A)) × (n → C(Y, A))} :
-    p ∈ (restrictRingHom A i).patchedSubgroup (restrictRingHom A j) u ↔
+    p ∈ (compRightRingHom A i).patchedSubgroup (compRightRingHom A j) u ↔
       ∀ s, (u : Matrix n n C(S, A)).map (FunLike.evalRingHom C(S, A) s) *ᵥ (fun k ↦ p.1 k (i s)) =
         fun k ↦ p.2 k (j s) := by
   simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
     FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
-    restrictRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
+    compRightRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
   exact forall_comm
 
 variable {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {u : GL n C(S, 𝕜)}
@@ -113,8 +113,8 @@ theorem coordInr_apply (σ : ContinuousSection 𝕜 (n → 𝕜) E) (k : n) (y :
 /-- The coordinates of a section in the two frames form an element of the patched module. -/
 theorem coord_mem_patchedSubgroup (σ : ContinuousSection 𝕜 (n → 𝕜) E) :
     (a.coordInl σ, a.coordInr σ) ∈
-      (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u := by
-  refine mem_patchedSubgroup_restrictRingHom_iff.2 fun s ↦ (a.mk_inl_eq_mk_inr_iff s _ _).1 ?_
+      (compRightRingHom 𝕜 i).patchedSubgroup (compRightRingHom 𝕜 j) u := by
+  refine mem_patchedSubgroup_compRightRingHom_iff.2 fun s ↦ (a.mk_inl_eq_mk_inr_iff s _ _).1 ?_
   have h : pushout.inl i j (i s) = pushout.inr i j (j s) :=
     congr($(pushout.condition (f := i) (g := j)) s)
   simp only [coordInl_apply, coordInr_apply, ContinuousLinearEquiv.apply_symm_apply]
@@ -123,8 +123,8 @@ theorem coord_mem_patchedSubgroup (σ : ContinuousSection 𝕜 (n → 𝕜) E) :
 /-- Reading a section in the two frames, as a semilinear map to the patched module. -/
 private def sectionCoord : ContinuousSection 𝕜 (n → 𝕜) E →ₛₗ[
     (continuousMapPushoutOpRingEquiv i j 𝕜 : C(↥(pushout i j), 𝕜) →+*
-      ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))ᵐᵒᵖ)]
-      (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u where
+      ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))ᵐᵒᵖ)]
+      (compRightRingHom 𝕜 i).patchedSubgroup (compRightRingHom 𝕜 j) u where
   toFun σ := ⟨_, a.coord_mem_patchedSubgroup σ⟩
   map_add' σ τ := Subtype.ext <| Prod.ext (by ext; simp) (by ext; simp)
   map_smul' f σ := Subtype.ext <| by
@@ -149,7 +149,7 @@ private theorem bijective_sectionCoord : Function.Bijective a.sectionCoord := by
       (a.continuous_inr.comp (continuous_id.prodMk
         (continuous_pi fun k ↦ (p.val.2 k).continuous)))
       fun s ↦ (a.mk_inl_eq_mk_inr_iff s _ _).2
-        (mem_patchedSubgroup_restrictRingHom_iff.1 p.property s)
+        (mem_patchedSubgroup_compRightRingHom_iff.1 p.property s)
     refine ⟨.mk 𝕜 σ hσ, Subtype.ext ?_⟩
     rw [coe_sectionCoord]
     exact Prod.ext (by ext; simp [hl]) (by ext; simp [hr])
@@ -161,8 +161,8 @@ an isomorphism of `ContinuousSection 𝕜 (n → 𝕜) E` with the patched modul
 `CompHaus.continuousMapPushoutOpRingEquiv` of the rings of scalars. -/
 def sectionsEquiv : ContinuousSection 𝕜 (n → 𝕜) E ≃ₛₗ[
     (continuousMapPushoutOpRingEquiv i j 𝕜 : C(↥(pushout i j), 𝕜) →+*
-      ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))ᵐᵒᵖ)]
-      (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u :=
+      ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))ᵐᵒᵖ)]
+      (compRightRingHom 𝕜 i).patchedSubgroup (compRightRingHom 𝕜 j) u :=
   LinearEquiv.ofBijective a.sectionCoord a.bijective_sectionCoord
 
 /-- The element of the patched module attached to a section consists of its coordinates in the two
@@ -176,7 +176,7 @@ theorem coe_sectionsEquiv_apply (σ : ContinuousSection 𝕜 (n → 𝕜) E) :
 in the frame of the clutched bundle. -/
 @[simp]
 theorem sectionsEquiv_symm_apply_inl
-    (p : (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u) (x : X) :
+    (p : (compRightRingHom 𝕜 i).patchedSubgroup (compRightRingHom 𝕜 j) u) (x : X) :
     a.sectionsEquiv.symm p (pushout.inl i j x) =
       a.inl x fun k ↦ (p : (n → C(X, 𝕜)) × (n → C(Y, 𝕜))).1 k x := by
   obtain ⟨σ, rfl⟩ := a.sectionsEquiv.surjective p
@@ -186,7 +186,7 @@ theorem sectionsEquiv_symm_apply_inl
 in the frame of the clutched bundle. -/
 @[simp]
 theorem sectionsEquiv_symm_apply_inr
-    (p : (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u) (y : Y) :
+    (p : (compRightRingHom 𝕜 i).patchedSubgroup (compRightRingHom 𝕜 j) u) (y : Y) :
     a.sectionsEquiv.symm p (pushout.inr i j y) =
       a.inr y fun k ↦ (p : (n → C(X, 𝕜)) × (n → C(Y, 𝕜))).2 k y := by
   obtain ⟨σ, rfl⟩ := a.sectionsEquiv.surjective p
@@ -196,7 +196,7 @@ include a in
 /-- If restriction to `S` is surjective on one of the two legs, the continuous sections of a
 clutched bundle form a finitely generated module over the continuous functions. -/
 theorem finite_continuousSection
-    (h : Function.Surjective (restrictRingHom 𝕜 i) ∨ Function.Surjective (restrictRingHom 𝕜 j)) :
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
     Module.Finite C(↥(pushout i j), 𝕜) (ContinuousSection 𝕜 (n → 𝕜) E) :=
   have := RingHom.finite_patchedSubgroup h u
   .of_surjective a.sectionsEquiv.symm.toLinearMap a.sectionsEquiv.symm.surjective
@@ -205,7 +205,7 @@ include a in
 /-- If restriction to `S` is surjective on one of the two legs, the continuous sections of a
 clutched bundle form a projective module over the continuous functions. -/
 theorem projective_continuousSection
-    (h : Function.Surjective (restrictRingHom 𝕜 i) ∨ Function.Surjective (restrictRingHom 𝕜 j)) :
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
     Module.Projective C(↥(pushout i j), 𝕜) (ContinuousSection 𝕜 (n → 𝕜) E) :=
   have := RingHom.projective_patchedSubgroup h u
   .of_equiv a.sectionsEquiv.symm

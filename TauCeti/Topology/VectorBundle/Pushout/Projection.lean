@@ -65,8 +65,8 @@ variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
   {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
   [DecidableEq m] {P : GL (n ⊕ m) C(X, 𝕜)} {Q : GL (n ⊕ m) C(Y, 𝕜)} {u : GL n C(S, 𝕜)}
   {v : GL m C(S, 𝕜)}
-  (h : Units.map (restrictRingHom 𝕜 i).mapMatrix.toMonoidHom P =
-    Units.map (restrictRingHom 𝕜 j).mapMatrix.toMonoidHom Q * fromBlocksGL (u, v))
+  (h : Units.map (compRightRingHom 𝕜 i).mapMatrix.toMonoidHom P =
+    Units.map (compRightRingHom 𝕜 j).mapMatrix.toMonoidHom Q * fromBlocksGL (u, v))
 
 /-- **The clutching projection.** The family over `pushout i j` of the projections of `𝕜ⁿ⁺ᵐ` given
 by the values of the Milnor idempotent of the changes of basis `P` and `Q`. It is
@@ -89,10 +89,10 @@ theorem isIdempotentElem_clutchingProjection (z : ↥(pushout i j)) :
 /-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
 the image of `x ∈ X`, is its first component evaluated at `x`. -/
 private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl {k l : Type*}
-    (M : Matrix k l ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))) (x : X) :
+    (M : Matrix k l ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))) (x : X) :
     (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
         (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inl i j x)) =
-      (M.map ((restrictRingHom 𝕜 i).pullbackFst (restrictRingHom 𝕜 j))).map
+      (M.map ((compRightRingHom 𝕜 i).pullbackFst (compRightRingHom 𝕜 j))).map
         (FunLike.evalRingHom C(X, 𝕜) x) := by
   ext
   simp [RingHom.pullbackFst]
@@ -100,10 +100,10 @@ private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl {k l : Type*
 /-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
 the image of `y ∈ Y`, is its second component evaluated at `y`. -/
 private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr {k l : Type*}
-    (M : Matrix k l ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))) (y : Y) :
+    (M : Matrix k l ((compRightRingHom 𝕜 i).pullback (compRightRingHom 𝕜 j))) (y : Y) :
     (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
         (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inr i j y)) =
-      (M.map ((restrictRingHom 𝕜 i).pullbackSnd (restrictRingHom 𝕜 j))).map
+      (M.map ((compRightRingHom 𝕜 i).pullbackSnd (compRightRingHom 𝕜 j))).map
         (FunLike.evalRingHom C(Y, 𝕜) y) := by
   ext
   simp [RingHom.pullbackSnd]
@@ -223,7 +223,7 @@ the two legs, every `u ∈ GLₖ(C(S, 𝕜))` is the clutching function of a vec
 pushout. The bundle is unique up to isomorphism by
 `TauCeti.ClutchingFrames.exists_continuousLinearEquiv`. -/
 theorem exists_clutchingFrames
-    (h : Function.Surjective (restrictRingHom 𝕜 i) ∨ Function.Surjective (restrictRingHom 𝕜 j))
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j))
     {k : Type w} [Fintype k] [DecidableEq k] (u : GL k C(S, 𝕜)) :
     ∃ (E : ↥(pushout i j) → Type (max w v₂)) (_ : ∀ z, NormedAddCommGroup (E z))
       (_ : ∀ z, NormedSpace 𝕜 (E z)) (_ : TopologicalSpace (TotalSpace (k → 𝕜) E))

@@ -58,7 +58,7 @@ the two legs, the boundary `δ [u]` of the class of `u ∈ GLₙ(C(S, 𝕜))` in
 `K₀` of the ring of functions on `pushout i j`, is `[Γ(E)] - n [C(pushout i j, 𝕜)]` for the module
 `Γ(E)` of continuous sections of any bundle `E` clutched along `u`. -/
 theorem map_milnorBoundary_mk (a : ClutchingFrames i j u E)
-    (h : Function.Surjective (restrictRingHom 𝕜 i) ∨ Function.Surjective (restrictRingHom 𝕜 j)) :
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
     letI := a.finite_continuousSection h
     letI := a.projective_continuousSection h
     KZero.map ((continuousMapPushoutRingEquiv i j 𝕜).symm : _ →+* C(↥(pushout i j), 𝕜))

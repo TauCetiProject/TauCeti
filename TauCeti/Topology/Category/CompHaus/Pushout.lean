@@ -38,7 +38,7 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
 * `CompHaus.continuousMapPushoutAlgEquiv i j R A`: the `R`-algebra isomorphism of
   `C(pushout i j, A)` with the fibre product `AlgHom.pullback` of the restrictions
   `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`.
-* `CompHaus.restrictRingHom A f`: restriction of functions along `f` as a ring homomorphism, and
+* `CompHaus.compRightRingHom A f`: precomposition with `f` as a ring homomorphism, and
   `CompHaus.continuousMapPushoutRingEquiv i j A`: the same identification for the fibre product
   `RingHom.pullback` of rings. For commutative `A`,
   `CompHaus.continuousMapPushoutOpRingEquiv i j A` is the same map onto the opposite of the fibre
@@ -281,28 +281,29 @@ section Ring
 
 variable (A : Type*) [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
 
-/-- Restriction of `A`-valued continuous functions along a map `f : S ⟶ X` of compact Hausdorff
-spaces, as a ring homomorphism `C(X, A) → C(S, A)`. -/
-def restrictRingHom (f : S ⟶ X) : C(X, A) →+* C(S, A) :=
+/-- Precomposition of `A`-valued continuous functions with a map `f : S ⟶ X` of compact Hausdorff
+spaces, as a ring homomorphism `C(X, A) → C(S, A)`. This is `ContinuousMap.compRightAlgHom` as a
+homomorphism of rings; for `f` injective it is restriction to `S`. -/
+def compRightRingHom (f : S ⟶ X) : C(X, A) →+* C(S, A) :=
   (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) f)).toRingHom
 
 @[simp]
-theorem restrictRingHom_apply_apply (f : S ⟶ X) (g : C(X, A)) (s : S) :
-    restrictRingHom A f g s = g (f s) :=
+theorem compRightRingHom_apply_apply (f : S ⟶ X) (g : C(X, A)) (s : S) :
+    compRightRingHom A f g s = g (f s) :=
   (rfl)
 
-/-- `CompHaus.restrictRingHom A f` is precomposition with `f`. Rewriting with this lemma turns
+/-- `CompHaus.compRightRingHom A f` is precomposition with `f`. Rewriting with this lemma turns
 surjectivity of the restriction into the statement of `CompHaus.surjective_comp_of_injective`. -/
-theorem coe_restrictRingHom (f : S ⟶ X) :
-    ⇑(restrictRingHom A f) = fun g : C(X, A) ↦
+theorem coe_compRightRingHom (f : S ⟶ X) :
+    ⇑(compRightRingHom A f) = fun g : C(X, A) ↦
       g.comp (ConcreteCategory.hom (C := CompHaus.{u}) f) :=
   (rfl)
 
 variable {i j A} in
 /-- A pair of functions lies in the fibre product of the restrictions along `i` and `j` exactly when
 the two functions agree on `S`. -/
-theorem mem_pullback_restrictRingHom_iff {p : C(X, A) × C(Y, A)} :
-    p ∈ (restrictRingHom A i).pullback (restrictRingHom A j) ↔ ∀ s, p.1 (i s) = p.2 (j s) := by
+theorem mem_pullback_compRightRingHom_iff {p : C(X, A) × C(Y, A)} :
+    p ∈ (compRightRingHom A i).pullback (compRightRingHom A j) ↔ ∀ s, p.1 (i s) = p.2 (j s) := by
   simp [ContinuousMap.ext_iff]
 
 /-- **The ring of functions on a pushout of compact Hausdorff spaces** is the fibre product
@@ -311,13 +312,13 @@ theorem mem_pullback_restrictRingHom_iff {p : C(X, A) × C(Y, A)} :
 squares. -/
 def continuousMapPushoutRingEquiv [T2Space A] :
     C((pushout i j : CompHaus.{u}), A) ≃+*
-      (restrictRingHom A i).pullback (restrictRingHom A j) :=
+      (compRightRingHom A i).pullback (compRightRingHom A j) :=
   (continuousMapPushoutAlgEquiv i j ℤ A).toRingEquiv.trans <| RingEquiv.subringCongr
     (s := (AlgHom.pullback
       (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) i))
       (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) j))).toSubring)
     (SetLike.ext fun _ ↦ ContinuousMap.mem_pullback_compRightAlgHom_iff.trans
-      mem_pullback_restrictRingHom_iff.symm)
+      mem_pullback_compRightRingHom_iff.symm)
 
 /-- `CompHaus.continuousMapPushoutRingEquiv` sends a function to its restrictions to `X` and
 `Y`. -/
@@ -325,31 +326,31 @@ def continuousMapPushoutRingEquiv [T2Space A] :
 theorem coe_continuousMapPushoutRingEquiv_apply [T2Space A]
     (f : C((pushout i j : CompHaus.{u}), A)) :
     (continuousMapPushoutRingEquiv i j A f : C(X, A) × C(Y, A)) =
-      (restrictRingHom A (pushout.inl i j) f, restrictRingHom A (pushout.inr i j) f) :=
+      (compRightRingHom A (pushout.inl i j) f, compRightRingHom A (pushout.inr i j) f) :=
   -- `RingEquiv.subringCongr` does not change the underlying pair.
   (coe_continuousMapPushoutAlgEquiv_apply i j ℤ A f).trans (by ext <;> simp)
 
 /-- The function glued from a pair in the fibre product restricts to its first member on `X`. -/
 @[simp]
 theorem continuousMapPushoutRingEquiv_symm_apply_inl [T2Space A]
-    (p : (restrictRingHom A i).pullback (restrictRingHom A j)) (x : X) :
+    (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (x : X) :
     (continuousMapPushoutRingEquiv i j A).symm p (pushout.inl i j x) =
       (p : C(X, A) × C(Y, A)).1 x :=
   -- `RingEquiv.subringCongr` does not change the underlying pair.
   continuousMapPushoutAlgEquiv_symm_apply_inl i j ℤ A
     ⟨p, ContinuousMap.mem_pullback_compRightAlgHom_iff.2
-      (mem_pullback_restrictRingHom_iff.1 p.property)⟩ x
+      (mem_pullback_compRightRingHom_iff.1 p.property)⟩ x
 
 /-- The function glued from a pair in the fibre product restricts to its second member on `Y`. -/
 @[simp]
 theorem continuousMapPushoutRingEquiv_symm_apply_inr [T2Space A]
-    (p : (restrictRingHom A i).pullback (restrictRingHom A j)) (y : Y) :
+    (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (y : Y) :
     (continuousMapPushoutRingEquiv i j A).symm p (pushout.inr i j y) =
       (p : C(X, A) × C(Y, A)).2 y :=
   -- `RingEquiv.subringCongr` does not change the underlying pair.
   continuousMapPushoutAlgEquiv_symm_apply_inr i j ℤ A
     ⟨p, ContinuousMap.mem_pullback_compRightAlgHom_iff.2
-      (mem_pullback_restrictRingHom_iff.1 p.property)⟩ y
+      (mem_pullback_compRightRingHom_iff.1 p.property)⟩ y
 
 end Ring
 
@@ -362,7 +363,7 @@ product of the rings of functions on the two legs. This is
 `CompHaus.continuousMapPushoutRingEquiv` as an identification of the scalars of left modules over
 `C(pushout i j, A)` with those of right modules over the fibre product. -/
 def continuousMapPushoutOpRingEquiv : C((pushout i j : CompHaus.{u}), A) ≃+*
-    ((restrictRingHom A i).pullback (restrictRingHom A j))ᵐᵒᵖ :=
+    ((compRightRingHom A i).pullback (compRightRingHom A j))ᵐᵒᵖ :=
   (continuousMapPushoutRingEquiv i j A).trans (RingEquiv.toOpposite _)
 
 @[simp]
@@ -372,7 +373,7 @@ theorem continuousMapPushoutOpRingEquiv_apply (f : C((pushout i j : CompHaus.{u}
 
 @[simp]
 theorem continuousMapPushoutOpRingEquiv_symm_apply
-    (d : ((restrictRingHom A i).pullback (restrictRingHom A j))ᵐᵒᵖ) :
+    (d : ((compRightRingHom A i).pullback (compRightRingHom A j))ᵐᵒᵖ) :
     (continuousMapPushoutOpRingEquiv i j A).symm d =
       (continuousMapPushoutRingEquiv i j A).symm d.unop :=
   (rfl)
