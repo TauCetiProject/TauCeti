@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Basic
 
 /-!
 # The braiding of the F-symbol model with the unit
