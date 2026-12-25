@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Normal cones and the constrained subdifferential sum rule
@@ -46,7 +47,11 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   `TauCeti.normalCone_image_add` translation; a normal functional vanishes along directions in
   which `C` extends both ways (`TauCeti.apply_eq_zero_of_mem_normalCone`), and the normal
   functionals of a pointed cone at one of its points `u` are the functionals nonpositive on the
-  cone that vanish at `u` (`TauCeti.mem_normalCone_pointedCone_iff`).
+  cone that vanish at `u` (`TauCeti.mem_normalCone_pointedCone_iff`);
+  `TauCeti.normalCone_closure` says that closing the set does not change the cone.
+* `TauCeti.normalCone_eq_bot_of_mem_interior`: the normal cone at an interior point is `{0}`; for a
+  convex set with nonempty interior this characterizes the interior
+  (`Convex.normalCone_eq_bot_iff`).
 * `TauCeti.constraintIndicator C`: the indicator `ι_C`;
   `TauCeti.subdifferential_constraintIndicator` identifies `∂ι_C(u)` with `N_C(u)` for `u ∈ C`.
 * `TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`: constrained minima.
@@ -70,6 +75,8 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   Mathematics 28, SIAM 1999, Chapter I, §5, Proposition 5.6.
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §23,
   Theorem 23.8.
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., Springer, 2017, Proposition 6.44(ii), p. 127.
 -/
 
 public section
@@ -244,6 +251,47 @@ theorem isClosed_normalCone [TopologicalSpace (StrongDual ℝ V)]
     (h : ∀ v : V, Continuous fun f : StrongDual ℝ V ↦ f v) (C : Set V) (u : V) :
     IsClosed (normalCone C u : Set (StrongDual ℝ V)) :=
   PointedCone.isClosed_dual h
+
+/-- Taking the closure of a set does not change its normal cones. -/
+@[simp]
+theorem normalCone_closure (C : Set V) (u : V) : normalCone (closure C) u = normalCone C u := by
+  refine le_antisymm (normalCone_anti subset_closure u) fun f hf ↦ ?_
+  have hle : C ⊆ {v | f v ≤ f u} := fun v hv ↦ by
+    simpa only [mem_ofPred_eq, map_sub, sub_nonpos] using mem_normalCone_iff.1 hf v hv
+  refine mem_normalCone_iff.2 fun v hv ↦ ?_
+  have h : f v ≤ f u := closure_minimal hle (isClosed_le f.continuous continuous_const) hv
+  rwa [map_sub, sub_nonpos]
+
+/-- The normal cone of a set at an interior point is `⊥ = {0}`. -/
+theorem normalCone_eq_bot_of_mem_interior [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
+    {C : Set V} {u : V} (hu : u ∈ interior C) : normalCone C u = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun f hf ↦ ?_
+  -- In every direction `v`, the point `u + t • v` stays in `C` for small `t > 0`.
+  have hle (v : V) : f v ≤ 0 := by
+    obtain ⟨t, htC, ht⟩ := (((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) u v).eventually
+      (mem_interior_iff_mem_nhds.1 hu)).and self_mem_nhdsWithin).exists
+    have h := mem_normalCone_iff.1 hf _ htC
+    rw [add_sub_cancel_left, map_smul, smul_eq_mul] at h
+    exact nonpos_of_mul_nonpos_right h ht
+  ext v
+  have hneg := hle (-v)
+  rw [map_neg, neg_nonpos] at hneg
+  exact le_antisymm (hle v) hneg
+
+/-- For a convex set with nonempty interior, the normal cone at a point is `⊥ = {0}` exactly when
+the point is interior. Without interior points this fails: a dense proper subspace has normal cone
+`⊥` everywhere. -/
+theorem _root_.Convex.normalCone_eq_bot_iff [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+    {C : Set V} (hC : Convex ℝ C) (hne : (interior C).Nonempty) {u : V} :
+    normalCone C u = ⊥ ↔ u ∈ interior C := by
+  refine ⟨fun h ↦ ?_, normalCone_eq_bot_of_mem_interior⟩
+  by_contra hu
+  obtain ⟨f, hf, hfC⟩ := geometric_hahn_banach_of_nonempty_interior_point hC hu hne
+  have hfN : f ∈ normalCone C u := mem_normalCone_iff.2 fun v hv ↦ by
+    rw [map_sub]
+    exact sub_nonpos.2 (hfC v hv)
+  rw [h] at hfN
+  exact hf ((Submodule.mem_bot _).1 hfN)
 
 /-- A subgradient of `E + ι_C` at a point `u` of `C` is a functional `f` with
 `E u + f (v - u) ≤ E v` on `C`. -/
