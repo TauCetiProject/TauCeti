@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.FreeOrthogonal.Star
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Rescaling and congruence of the parameter of a free orthogonal quantum group
@@ -38,19 +39,20 @@ although the bialgebra comparison still holds.
 
 * `TauCeti.FreeOrthogonalAlgebra.smulBialgEquiv`: for `c ≠ 0`, the bialgebra isomorphism
   `FreeOrthogonalAlgebra (c • F) ≃ FreeOrthogonalAlgebra F`, the identity on generators.
-* `TauCeti.FreeOrthogonalAlgebra.conjBialgEquiv`: for invertible `V`, the bialgebra isomorphism
-  `FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ FreeOrthogonalAlgebra F` taking `u` to `V u V⁻¹`.
+* `TauCeti.FreeOrthogonalAlgebra.congruenceBialgEquiv`: for invertible `V`, the bialgebra
+  isomorphism `FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ FreeOrthogonalAlgebra F` taking `u` to
+  `V u V⁻¹`.
 * `TauCeti.FreeOrthogonalAlgebra.smulStarAlgEquiv`,
-  `TauCeti.FreeOrthogonalAlgebra.conjStarAlgEquiv`: the same maps as star algebra isomorphisms,
-  for Banica's parameters and, in the second case, unitary `V`.
+  `TauCeti.FreeOrthogonalAlgebra.congruenceStarAlgEquiv`: the same maps as star algebra
+  isomorphisms, for Banica's parameters and, in the second case, unitary `V`.
 
 ## Main results
 
 * `TauCeti.FreeOrthogonalAlgebra.isGeneratorPair_smul_iff`: the relations for `c • F` and for `F`
   agree when `c ≠ 0`.
-* `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.conj`: the relations transform under congruence
-  of the parameter.
-* `TauCeti.FreeOrthogonalAlgebra.map_conjBialgEquiv_fundamentalMatrix`: the induced
+* `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.congruence`: the relations transform under
+  congruence of the parameter.
+* `TauCeti.FreeOrthogonalAlgebra.map_congruenceBialgEquiv_fundamentalMatrix`: the induced
   transformation `u ↦ V u V⁻¹` of the fundamental matrix.
 * `Matrix.smul_mul_map_star_mem_range_scalar`,
   `Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`: rescaling and unitary congruence
@@ -95,7 +97,7 @@ theorem isGeneratorPair_smul_iff {c : ℂ} (hc : c ≠ 0) {v w : Matrix n n A} :
 
 /-- Congruence of the parameter: if `(v, w)` satisfies the defining relations for `F` and `W` is a
 left inverse of the square matrix `V`, then `(V v W, Wᵀ w Vᵀ)` satisfies them for `V F Vᵀ`. -/
-theorem IsGeneratorPair.conj {v w : Matrix n n A} (h : IsGeneratorPair F v w)
+theorem IsGeneratorPair.congruence {v w : Matrix n n A} (h : IsGeneratorPair F v w)
     {V W : Matrix n n ℂ} (hWV : W * V = 1) :
     IsGeneratorPair (V * F * Vᵀ) (V.map (algebraMap ℂ A) * v * W.map (algebraMap ℂ A))
       (Wᵀ.map (algebraMap ℂ A) * w * Vᵀ.map (algebraMap ℂ A)) := by
@@ -108,17 +110,16 @@ theorem IsGeneratorPair.conj {v w : Matrix n n A} (h : IsGeneratorPair F v w)
     transpose_map_mul_transpose_map_eq_one_of_mul_eq_one _ hWV
   have htr : (Wᵀ.map (algebraMap ℂ A) * w * Vᵀ.map (algebraMap ℂ A))ᵀ =
       V.map (algebraMap ℂ A) * wᵀ * W.map (algebraMap ℂ A) := by
-    rw [transpose_map_algebraMap_mul_mul_map_algebraMap, transpose_transpose, transpose_transpose]
-  -- Conjugation `x ↦ V x W` by the mutually inverse scalar matrices is multiplicative.
-  have hconj (x y : Matrix n n A) :
-      V.map (algebraMap ℂ A) * x * W.map (algebraMap ℂ A) *
-          (V.map (algebraMap ℂ A) * y * W.map (algebraMap ℂ A)) =
-        V.map (algebraMap ℂ A) * (x * y) * W.map (algebraMap ℂ A) := by
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (W.map _), hWV', Matrix.one_mul]
+    rw [transpose_mul_of_commute (N := Vᵀ.map (algebraMap ℂ A))
+        fun _ _ _ ↦ Algebra.commute_algebraMap_right _ _,
+      transpose_mul_of_commute (M := Wᵀ.map (algebraMap ℂ A))
+        fun _ _ _ ↦ Algebra.commute_algebraMap_left _ _,
+      transpose_map, transpose_map, transpose_transpose, transpose_transpose, Matrix.mul_assoc]
   refine ⟨?_, ?_, ?_⟩
-  · rw [htr, hconj, h.mul_transpose, Matrix.mul_one, hVW']
-  · rw [htr, hconj, h.transpose_mul, Matrix.mul_one, hVW']
+  · rw [htr]
+    exact mul_mul_mul_mul_mul_eq_one hVW' hWV' h.mul_transpose
+  · rw [htr]
+    exact mul_mul_mul_mul_mul_eq_one hVW' hWV' h.transpose_mul
   · rw [Matrix.map_mul, Matrix.map_mul]
     calc V.map (algebraMap ℂ A) * v * W.map (algebraMap ℂ A) *
           (V.map (algebraMap ℂ A) * F.map (algebraMap ℂ A) * Vᵀ.map (algebraMap ℂ A))
@@ -174,6 +175,21 @@ private theorem hom_ext_map {A : Type*} [Semiring A] [Algebra ℂ A]
     (h' : (conjFundamentalMatrix G).map f = (conjFundamentalMatrix G).map g) : f = g :=
   hom_ext (fun i j ↦ congrFun (congrFun h i) j) fun i j ↦ congrFun (congrFun h' i) j
 
+omit [DecidableEq n] in
+/-- If the coproduct of a matrix `x` is the matrix one, then following it by `f ⊗ f` gives the
+matrix coproduct of the image `x.map f`. -/
+private theorem map_map_comp_comulAlgHom {A B : Type*} [Semiring A] [Bialgebra ℂ A] [Semiring B]
+    [Algebra ℂ B] (f : A →ₐ[ℂ] B) {x : Matrix n n A}
+    (hx : x.map (Bialgebra.comulAlgHom ℂ A) =
+      x.map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
+        x.map Algebra.TensorProduct.includeRight) :
+    x.map ((Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom ℂ A)) =
+      (x.map f).map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
+        (x.map f).map Algebra.TensorProduct.includeRight := by
+  ext i j
+  simpa [Matrix.mul_apply] using
+    congrArg (Algebra.TensorProduct.map f f) (congrFun (congrFun hx i) j)
+
 /-- An algebra equivalence between the presented algebras that intertwines the counits and
 comultiplications on the matrices of generators is a bialgebra equivalence. -/
 private noncomputable def bialgEquivOfMap {H : Matrix n n ℂ}
@@ -191,20 +207,6 @@ private noncomputable def bialgEquivOfMap {H : Matrix n n ℂ}
       ((conjFundamentalMatrix G).map e).map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
         ((conjFundamentalMatrix G).map e).map Algebra.TensorProduct.includeRight) :
     FreeOrthogonalAlgebra G ≃ₐc[ℂ] FreeOrthogonalAlgebra H :=
-  -- The comultiplication of a matrix whose coproduct is the matrix one, followed by `e ⊗ e`, is
-  -- the matrix coproduct of its image.
-  have key (x : Matrix n n (FreeOrthogonalAlgebra G))
-      (hx : x.map (Bialgebra.comulAlgHom ℂ (FreeOrthogonalAlgebra G)) =
-        x.map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
-          x.map Algebra.TensorProduct.includeRight) :
-      x.map ((Algebra.TensorProduct.map (e : FreeOrthogonalAlgebra G →ₐ[ℂ] _) e).comp
-          (Bialgebra.comulAlgHom ℂ (FreeOrthogonalAlgebra G))) =
-        (x.map e).map (Algebra.TensorProduct.includeLeft (S := ℂ)) *
-          (x.map e).map Algebra.TensorProduct.includeRight := by
-    rw [AlgHom.coe_comp, ← Matrix.map_map, hx, Matrix.map_mul, Matrix.map_map, Matrix.map_map,
-      ← AlgHom.coe_comp, ← AlgHom.coe_comp, Algebra.TensorProduct.map_comp_includeLeft,
-      Algebra.TensorProduct.map_comp_includeRight, AlgHom.coe_comp, AlgHom.coe_comp,
-      ← Matrix.map_map, ← Matrix.map_map, AlgEquiv.coe_toAlgHom]
   .ofAlgEquiv e
     (hom_ext_map G
       (by
@@ -215,11 +217,11 @@ private noncomputable def bialgEquivOfMap {H : Matrix n n ℂ}
           AlgEquiv.coe_toAlgHom, hcounit']))
     (hom_ext_map G
       (by
-        rw [key _ (map_comulAlgHom_fundamentalMatrix G), AlgHom.coe_comp, ← Matrix.map_map,
-          AlgEquiv.coe_toAlgHom, hcomul])
+        rw [map_map_comp_comulAlgHom _ (map_comulAlgHom_fundamentalMatrix G), AlgHom.coe_comp,
+          ← Matrix.map_map, AlgEquiv.coe_toAlgHom, hcomul])
       (by
-        rw [key _ (map_comulAlgHom_conjFundamentalMatrix G), AlgHom.coe_comp, ← Matrix.map_map,
-          AlgEquiv.coe_toAlgHom, hcomul']))
+        rw [map_map_comp_comulAlgHom _ (map_comulAlgHom_conjFundamentalMatrix G), AlgHom.coe_comp,
+          ← Matrix.map_map, AlgEquiv.coe_toAlgHom, hcomul']))
 
 /-- The algebra equivalence between two presented algebras given by mutually inverse pairs: a pair
 for `H` in `FreeOrthogonalAlgebra G` and a pair for `G` in `FreeOrthogonalAlgebra H`, each of
@@ -274,26 +276,26 @@ noncomputable def smulBialgEquiv :
 
 /-- The rescaling isomorphism is the identity on the fundamental matrix. -/
 @[simp]
-theorem smulBialgEquiv_fundamentalMatrix (i j : n) :
+theorem smulBialgEquiv_fundamentalMatrix_apply (i j : n) :
     smulBialgEquiv F hc (fundamentalMatrix (c • F) i j) = fundamentalMatrix F i j :=
   lift_fundamentalMatrix_apply _ i j
 
 /-- The rescaling isomorphism is the identity on the conjugate fundamental matrix. -/
 @[simp]
-theorem smulBialgEquiv_conjFundamentalMatrix (i j : n) :
+theorem smulBialgEquiv_conjFundamentalMatrix_apply (i j : n) :
     smulBialgEquiv F hc (conjFundamentalMatrix (c • F) i j) = conjFundamentalMatrix F i j :=
   lift_conjFundamentalMatrix_apply _ i j
 
 /-- The inverse of the rescaling isomorphism is the identity on the fundamental matrix. -/
 @[simp]
-theorem smulBialgEquiv_symm_fundamentalMatrix (i j : n) :
+theorem smulBialgEquiv_symm_fundamentalMatrix_apply (i j : n) :
     (smulBialgEquiv F hc).symm (fundamentalMatrix F i j) = fundamentalMatrix (c • F) i j :=
   lift_fundamentalMatrix_apply _ i j
 
 /-- The inverse of the rescaling isomorphism is the identity on the conjugate fundamental
 matrix. -/
 @[simp]
-theorem smulBialgEquiv_symm_conjFundamentalMatrix (i j : n) :
+theorem smulBialgEquiv_symm_conjFundamentalMatrix_apply (i j : n) :
     (smulBialgEquiv F hc).symm (conjFundamentalMatrix F i j) = conjFundamentalMatrix (c • F) i j :=
   lift_conjFundamentalMatrix_apply _ i j
 
@@ -301,24 +303,24 @@ end Smul
 
 /-! ### Congruence of the parameter -/
 
-section Conj
+section Congruence
 
 variable (F) (V : Matrix n n ℂ) [Invertible V]
 
-private theorem isGeneratorPair_conj : IsGeneratorPair (V * F * Vᵀ)
+private theorem isGeneratorPair_congruence : IsGeneratorPair (V * F * Vᵀ)
     (V.map (algebraMap ℂ (FreeOrthogonalAlgebra F)) * fundamentalMatrix F *
       (⅟V).map (algebraMap ℂ (FreeOrthogonalAlgebra F)))
     ((⅟V)ᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F)) * conjFundamentalMatrix F *
       Vᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F))) :=
-  (isGeneratorPair F).conj (invOf_mul_self V)
+  (isGeneratorPair F).congruence (invOf_mul_self V)
 
-private theorem isGeneratorPair_conj_symm : IsGeneratorPair F
+private theorem isGeneratorPair_congruence_symm : IsGeneratorPair F
     ((⅟V).map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ))) *
       fundamentalMatrix (V * F * Vᵀ) * V.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ))))
     (Vᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ))) *
       conjFundamentalMatrix (V * F * Vᵀ) *
         (⅟V)ᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ)))) := by
-  have h := (isGeneratorPair (V * F * Vᵀ)).conj (mul_invOf_self V)
+  have h := (isGeneratorPair (V * F * Vᵀ)).congruence (mul_invOf_self V)
   rwa [mul_mul_mul_transpose_mul_transpose_of_mul_eq_one (invOf_mul_self V)] at h
 
 private theorem transpose_invOf_mul_transpose : (⅟V)ᵀ * Vᵀ = 1 := by
@@ -330,10 +332,11 @@ private theorem transpose_mul_transpose_invOf : Vᵀ * (⅟V)ᵀ = 1 := by
 /-- Congruence of the parameter by an invertible matrix `V`: the bialgebras presented by the
 relations for `V F Vᵀ` and for `F` are isomorphic, through the map taking the fundamental matrix
 `u` of the first to `V u V⁻¹` and its conjugate `ū` to `(V⁻¹)ᵀ ū Vᵀ`. -/
-noncomputable def conjBialgEquiv :
+noncomputable def congruenceBialgEquiv :
     FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ₐc[ℂ] FreeOrthogonalAlgebra F :=
   bialgEquivOfMap (V * F * Vᵀ)
-    (liftAlgEquiv (V * F * Vᵀ) (isGeneratorPair_conj F V) (isGeneratorPair_conj_symm F V)
+    (liftAlgEquiv (V * F * Vᵀ) (isGeneratorPair_congruence F V)
+      (isGeneratorPair_congruence_symm F V)
       (by rw [map_map_algebraMap_mul_mul_map_algebraMap, map_lift_fundamentalMatrix,
         mul_mul_mul_mul_of_mul_eq_one (map_mul_map_eq_one _ _ (invOf_mul_self V))])
       (by rw [map_map_algebraMap_mul_mul_map_algebraMap, map_lift_conjFundamentalMatrix,
@@ -362,24 +365,24 @@ noncomputable def conjBialgEquiv :
 
 /-- The congruence isomorphism takes the fundamental matrix to `V u V⁻¹`. -/
 @[simp]
-theorem conjBialgEquiv_fundamentalMatrix (i j : n) :
-    conjBialgEquiv F V (fundamentalMatrix (V * F * Vᵀ) i j) =
+theorem congruenceBialgEquiv_fundamentalMatrix_apply (i j : n) :
+    congruenceBialgEquiv F V (fundamentalMatrix (V * F * Vᵀ) i j) =
       (V.map (algebraMap ℂ (FreeOrthogonalAlgebra F)) * fundamentalMatrix F *
         (⅟V).map (algebraMap ℂ (FreeOrthogonalAlgebra F))) i j :=
   lift_fundamentalMatrix_apply _ i j
 
 /-- The congruence isomorphism takes the conjugate fundamental matrix to `(V⁻¹)ᵀ ū Vᵀ`. -/
 @[simp]
-theorem conjBialgEquiv_conjFundamentalMatrix (i j : n) :
-    conjBialgEquiv F V (conjFundamentalMatrix (V * F * Vᵀ) i j) =
+theorem congruenceBialgEquiv_conjFundamentalMatrix_apply (i j : n) :
+    congruenceBialgEquiv F V (conjFundamentalMatrix (V * F * Vᵀ) i j) =
       ((⅟V)ᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F)) * conjFundamentalMatrix F *
         Vᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra F))) i j :=
   lift_conjFundamentalMatrix_apply _ i j
 
 /-- The inverse of the congruence isomorphism takes the fundamental matrix to `V⁻¹ u V`. -/
 @[simp]
-theorem conjBialgEquiv_symm_fundamentalMatrix (i j : n) :
-    (conjBialgEquiv F V).symm (fundamentalMatrix F i j) =
+theorem congruenceBialgEquiv_symm_fundamentalMatrix_apply (i j : n) :
+    (congruenceBialgEquiv F V).symm (fundamentalMatrix F i j) =
       ((⅟V).map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ))) *
         fundamentalMatrix (V * F * Vᵀ) *
           V.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ)))) i j :=
@@ -388,8 +391,8 @@ theorem conjBialgEquiv_symm_fundamentalMatrix (i j : n) :
 /-- The inverse of the congruence isomorphism takes the conjugate fundamental matrix to
 `Vᵀ ū (V⁻¹)ᵀ`. -/
 @[simp]
-theorem conjBialgEquiv_symm_conjFundamentalMatrix (i j : n) :
-    (conjBialgEquiv F V).symm (conjFundamentalMatrix F i j) =
+theorem congruenceBialgEquiv_symm_conjFundamentalMatrix_apply (i j : n) :
+    (congruenceBialgEquiv F V).symm (conjFundamentalMatrix F i j) =
       (Vᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ))) *
         conjFundamentalMatrix (V * F * Vᵀ) *
           (⅟V)ᵀ.map (algebraMap ℂ (FreeOrthogonalAlgebra (V * F * Vᵀ)))) i j :=
@@ -397,13 +400,13 @@ theorem conjBialgEquiv_symm_conjFundamentalMatrix (i j : n) :
 
 /-- The fundamental matrix of `O_(V F Vᵀ)^+` corresponds to that of `O_F^+` read in the basis
 changed by `V`: the congruence isomorphism takes it to `V u V⁻¹`. -/
-theorem map_conjBialgEquiv_fundamentalMatrix :
-    (fundamentalMatrix (V * F * Vᵀ)).map (conjBialgEquiv F V) =
+theorem map_congruenceBialgEquiv_fundamentalMatrix :
+    (fundamentalMatrix (V * F * Vᵀ)).map (congruenceBialgEquiv F V) =
       V.map (algebraMap ℂ (FreeOrthogonalAlgebra F)) * fundamentalMatrix F *
         (⅟V).map (algebraMap ℂ (FreeOrthogonalAlgebra F)) :=
   map_lift_fundamentalMatrix _
 
-end Conj
+end Congruence
 
 end TauCeti.FreeOrthogonalAlgebra
 
@@ -434,10 +437,9 @@ theorem mul_mul_transpose_mul_map_star_mem_range_scalar {V : Matrix n n R}
   obtain ⟨d, hd⟩ := hF
   refine ⟨d, Eq.symm ?_⟩
   have hVt : Vᵀ * V.map star = 1 := by
-    rw [← transpose_transpose (V.map star), ← transpose_mul, ← transpose_map,
-      ← conjTranspose, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hV, transpose_one]
+    rw [← conjTranspose_transpose, ← transpose_mul, ← star_eq_conjTranspose,
+      Unitary.star_mul_self_of_mem hV, transpose_one]
   have hmap : (V * F * Vᵀ).map star = V.map star * F.map star * Vᴴ := by
-    rw [conjTranspose, transpose_map]
     ext i j
     simp [Matrix.mul_apply]
   calc V * F * Vᵀ * (V * F * Vᵀ).map star = V * (F * F.map star) * Vᴴ := by
@@ -456,12 +458,6 @@ namespace TauCeti.FreeOrthogonalAlgebra
 
 variable {n : Type*} [Fintype n] [DecidableEq n] (F : Matrix n n ℂ) [Invertible F]
   [Fact (F * F.map star ∈ Set.range (scalar n))]
-
-/-- The entrywise adjoint of the conjugate fundamental matrix is the fundamental matrix. -/
-private theorem map_star_conjFundamentalMatrix :
-    (conjFundamentalMatrix F).map star = fundamentalMatrix F := by
-  ext i j
-  simp
 
 section Smul
 
@@ -494,46 +490,34 @@ theorem coe_smulStarAlgEquiv_symm :
 
 end Smul
 
-section Conj
+section Congruence
 
 variable (V : Matrix n n ℂ) [Invertible V] [Invertible (V * F * Vᵀ)]
   [Fact ((V * F * Vᵀ) * (V * F * Vᵀ).map star ∈ Set.range (scalar n))]
-
-/-- For a unitary matrix `V`, the transpose of `V⁻¹` is the entrywise conjugate of `V`. -/
-private theorem transpose_invOf_eq_map_star (hV : V ∈ unitary (Matrix n n ℂ)) :
-    (⅟V)ᵀ = V.map star := by
-  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose, conjTranspose,
-    ← transpose_map, transpose_transpose]
-
-/-- For a unitary matrix `V`, the entrywise conjugate of `V⁻¹` is the transpose of `V`. -/
-private theorem map_star_invOf_eq_transpose (hV : V ∈ unitary (Matrix n n ℂ)) :
-    (⅟V).map star = Vᵀ := by
-  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose, conjTranspose,
-    Matrix.map_map]
-  ext i j
-  simp
 
 /-- For Banica's parameters and a unitary matrix `V`, the congruence isomorphism
 `FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ FreeOrthogonalAlgebra F`, taking `u` to `V u V*`, respects
 the star structures. The hypothesis on `V * F * Vᵀ` follows from that on `F` by
 `Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`. -/
-noncomputable def conjStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
+noncomputable def congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
     FreeOrthogonalAlgebra (V * F * Vᵀ) ≃⋆ₐ[ℂ] FreeOrthogonalAlgebra F :=
-  .ofAlgEquiv (conjBialgEquiv F V).toAlgEquiv fun x ↦ by
+  .ofAlgEquiv (congruenceBialgEquiv F V).toAlgEquiv fun x ↦ by
     induction x using FreeOrthogonalAlgebra.induction with
     | algebraMap r => simp [← algebraMap_star_comm]
     | fundamentalMatrix i j =>
       simp only [BialgEquiv.coe_toAlgEquiv, star_fundamentalMatrix_apply,
-        conjBialgEquiv_conjFundamentalMatrix, conjBialgEquiv_fundamentalMatrix,
+        congruenceBialgEquiv_conjFundamentalMatrix_apply,
+        congruenceBialgEquiv_fundamentalMatrix_apply,
         star_map_algebraMap_mul_mul_map_algebraMap_apply, map_star_fundamentalMatrix,
-        transpose_invOf_eq_map_star V hV, map_star_invOf_eq_transpose V hV]
+        transpose_invOf_of_mem_unitary hV, map_star_invOf_of_mem_unitary hV]
     | conjFundamentalMatrix i j =>
       have hss (M : Matrix n n ℂ) : (M.map star).map star = M := by
         ext
         simp
       simp only [BialgEquiv.coe_toAlgEquiv, star_conjFundamentalMatrix_apply,
-        conjBialgEquiv_conjFundamentalMatrix, conjBialgEquiv_fundamentalMatrix,
-        transpose_invOf_eq_map_star V hV, ← map_star_invOf_eq_transpose V hV]
+        congruenceBialgEquiv_conjFundamentalMatrix_apply,
+        congruenceBialgEquiv_fundamentalMatrix_apply,
+        transpose_invOf_of_mem_unitary hV, ← map_star_invOf_of_mem_unitary hV]
       rw [star_map_algebraMap_mul_mul_map_algebraMap_apply, map_star_conjFundamentalMatrix, hss,
         hss]
     | add x y hx hy => simp only [star_add, map_add, hx, hy]
@@ -541,15 +525,15 @@ noncomputable def conjStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
 
 /-- The congruence star algebra isomorphism is the congruence bialgebra isomorphism. -/
 @[simp]
-theorem coe_conjStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
-    ⇑(conjStarAlgEquiv F V hV) = conjBialgEquiv F V := (rfl)
+theorem coe_congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
+    ⇑(congruenceStarAlgEquiv F V hV) = congruenceBialgEquiv F V := (rfl)
 
 /-- The inverse of the congruence star algebra isomorphism is the inverse of the congruence
 bialgebra isomorphism. -/
 @[simp]
-theorem coe_conjStarAlgEquiv_symm (hV : V ∈ unitary (Matrix n n ℂ)) :
-    ⇑(conjStarAlgEquiv F V hV).symm = (conjBialgEquiv F V).symm := (rfl)
+theorem coe_congruenceStarAlgEquiv_symm (hV : V ∈ unitary (Matrix n n ℂ)) :
+    ⇑(congruenceStarAlgEquiv F V hV).symm = (congruenceBialgEquiv F V).symm := (rfl)
 
-end Conj
+end Congruence
 
 end TauCeti.FreeOrthogonalAlgebra

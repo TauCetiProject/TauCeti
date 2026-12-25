@@ -31,10 +31,13 @@ star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
 
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
-transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary` transfers
-unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse,
-and `Matrix.mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul` says that a coisometry
-`V` after an isometry `Y` with `Y Yᴴ = Vᴴ V` is unitary.
+transpose over any star semiring; over the same semirings `Matrix.transpose_invOf_of_mem_unitary`
+and `Matrix.map_star_invOf_of_mem_unitary` say that the transpose of the inverse of a unitary matrix
+is its entrywise conjugate, and that the entrywise conjugate of the inverse is its transpose.
+`Matrix.conjTranspose_mul_mul_mem_unitary` transfers unitarity along a possibly rectangular matrix
+whose conjugate transpose is a two-sided inverse, and
+`Matrix.mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul` says that a coisometry `V`
+after an isometry `Y` with `Y Yᴴ = Vᴴ V` is unitary.
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
 `a * v * v = v`, and `star v = v`; `Matrix.conjTranspose_mul_one_add_smul_eq_neg` descends it to a
@@ -149,6 +152,21 @@ theorem mem_unitary_iff_conjTranspose {R n : Type*} [Semiring R] [StarRing R]
     [Fintype n] [DecidableEq n] {U : Matrix n n R} :
     U ∈ unitary (Matrix n n R) ↔ Uᴴ * U = 1 ∧ U * Uᴴ = 1 := by
   rw [Unitary.mem_iff, star_eq_conjTranspose]
+
+/-- The transpose of the inverse of a unitary matrix `V` is the entrywise conjugate of `V`. -/
+theorem transpose_invOf_of_mem_unitary {R n : Type*} [Semiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] {V : Matrix n n R} [Invertible V] (hV : V ∈ unitary (Matrix n n R)) :
+    (⅟V)ᵀ = V.map star := by
+  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose,
+    conjTranspose_transpose]
+
+/-- The entrywise conjugate of the inverse of a unitary matrix `V` is the transpose of `V`. -/
+theorem map_star_invOf_of_mem_unitary {R n : Type*} [Semiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] {V : Matrix n n R} [Invertible V] (hV : V ∈ unitary (Matrix n n R)) :
+    (⅟V).map star = Vᵀ := by
+  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose]
+  ext i j
+  simp
 
 /-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
 column `k` is congruent to the column of `1` modulo `star p`. -/

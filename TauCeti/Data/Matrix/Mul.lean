@@ -52,11 +52,11 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor, so an `R`-linear map applied to the
 entries commutes with the sandwich; in particular this describes a scalar change of basis
-`Pᵀ * u * Qᵀ` in coordinates. Such a sandwich transposes like a product over a commutative ring,
-since the scalars are central, and over a star algebra its entrywise adjoint is the sandwich of
-`u.map star` between the conjugate scalar matrices. If `U * V = 1` over a commutative semiring,
-then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
-and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
+`Pᵀ * u * Qᵀ` in coordinates. Over a star algebra the entrywise adjoint of such a sandwich is the
+sandwich of `u.map star` between the conjugate scalar matrices. If `U * V = 1` over a
+commutative semiring, then the images of the transposes along a ring homomorphism multiply to `1`
+in the reverse order, and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism
+cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
@@ -131,8 +131,6 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.star_map_algebraMap_mul_mul_map_algebraMap_apply`: the adjoint of an entry of
   `F * u * G` over a star algebra is the entry of `u.map star` sandwiched between the conjugates of
   `F` and `G`.
-* `Matrix.transpose_map_algebraMap_mul_mul_map_algebraMap`: the transpose of `F * u * G`, for
-  `F` and `G` with entries in `R`, is `Gᵀ * uᵀ * Fᵀ` over any `R`-algebra.
 * `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
   (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
   entries in `R`, only changes `u`.
@@ -577,20 +575,6 @@ theorem star_map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [
   simp only [map_algebraMap_mul_mul_map_algebraMap_apply, star_sum, star_smul, star_mul',
     map_apply]
 
-/-- The transpose of a matrix `u` over an `R`-algebra sandwiched between two matrices with entries
-in `R` is `uᵀ` sandwiched between the transposed scalar matrices in the reverse order. The
-algebra need not be commutative: the scalar entries are central, which is all that
-`Matrix.transpose_mul` uses. -/
-theorem transpose_map_algebraMap_mul_mul_map_algebraMap {R A l m n o : Type*} [CommSemiring R]
-    [Semiring A] [Algebra R A] [Fintype m] [Fintype n] (P : Matrix l m R) (u : Matrix m n A)
-    (Q : Matrix n o R) :
-    (P.map (algebraMap R A) * u * Q.map (algebraMap R A))ᵀ =
-      Qᵀ.map (algebraMap R A) * uᵀ * Pᵀ.map (algebraMap R A) := by
-  ext i j
-  simp only [transpose_apply, map_algebraMap_mul_mul_map_algebraMap_apply]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
-
 /-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
 with entries in `R`, only changes the middle factor `u`: the matrix analogue of
 `LinearMap.map_algebraMap_mul` and `LinearMap.map_mul_algebraMap`. This covers in particular
@@ -623,14 +607,14 @@ theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_one {R B C F m : Type*} [Co
     map_mul_map_eq_one P (algebraMap R C) hPQ]
 
 /-- If an `R`-linear map `ψ` sends the entries of a square matrix `x` to the entries of the product
-of its images `x.map f * x.map g` under two `R`-algebra morphisms, then the same holds for
+of its images `x.map f * x.map g` under two `R`-linear maps, then the same holds for
 `P * x * Q` whenever the scalar matrices satisfy `Q * P = 1`. For the comultiplication of a
 bialgebra and the two tensor inclusions this says that the matrix coproduct
 `Δ(x_ij) = ∑ k, x_ik ⊗ x_kj` survives a scalar change of basis. -/
 theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_mul {R B C F G H m : Type*}
     [CommSemiring R] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C]
-    [LinearMapClass F R B C] [FunLike G B C] [AlgHomClass G R B C] [FunLike H B C]
-    [AlgHomClass H R B C] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
+    [LinearMapClass F R B C] [FunLike G B C] [LinearMapClass G R B C] [FunLike H B C]
+    [LinearMapClass H R B C] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
     {P Q : Matrix m m R} {x : Matrix m m B} (hx : x.map ψ = x.map f * x.map g) (hQP : Q * P = 1) :
     (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ =
       (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map f *
