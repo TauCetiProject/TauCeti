@@ -56,16 +56,17 @@ theorem QuotientC0.not_exists_rightInverse_mk :
   · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
 
 /-- The quotient map `ℓ^∞ → ℓ^∞/c₀` has no completely positive right inverse, contractive or not:
-the identity of `ℓ^∞/c₀` has no completely positive lifting to `ℓ^∞`. Both C⋆-algebras carry their
-spectral order, the only partial order that makes them star-ordered rings. -/
-theorem QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk :
-    let _ := CStarAlgebra.spectralOrder (lp (fun _ : ℕ => ℂ) ∞)
-    let _ := CStarAlgebra.spectralOrderedRing (lp (fun _ : ℕ => ℂ) ∞)
-    let _ := CStarAlgebra.spectralOrder (QuotientC0 fun _ : ℕ => ℂ)
-    let _ := CStarAlgebra.spectralOrderedRing (QuotientC0 fun _ : ℕ => ℂ)
+the identity of `ℓ^∞/c₀` has no completely positive lifting to `ℓ^∞`. This holds for all partial
+orders that make the two C⋆-algebras star-ordered rings. -/
+-- The orders are implicit arguments, found by unification with the type of `ψ`: Mathlib's
+-- `concreteInstances` linter rejects instance arguments whose types have no free variables.
+theorem QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk
+    {_ : PartialOrder (lp (fun _ : ℕ => ℂ) ∞)} {_ : StarOrderedRing (lp (fun _ : ℕ => ℂ) ∞)}
+    {_ : PartialOrder (QuotientC0 fun _ : ℕ => ℂ)}
+    {_ : StarOrderedRing (QuotientC0 fun _ : ℕ => ℂ)} :
     ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →CP lp (fun _ : ℕ => ℂ) ∞,
       Function.RightInverse ψ (QuotientC0.mk fun _ : ℕ => ℂ) := by
-  intro _ _ _ _ ⟨ψ, hψ⟩
+  rintro ⟨ψ, hψ⟩
   exact not_exists_rightInverse_mk ⟨ψ.toContinuousLinearMap, fun x => by simpa using hψ x⟩
 
 end lp

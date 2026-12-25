@@ -54,16 +54,13 @@ example {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
 
 /-- Separability cannot be dropped: the identity of `ℓ^∞/c₀` is a nuclear contraction, but it has no
 completely positive lifting to `ℓ^∞`. -/
-example :
-    let _ := CStarAlgebra.spectralOrder (lp (fun _ : ℕ => ℂ) ∞)
-    let _ := CStarAlgebra.spectralOrderedRing (lp (fun _ : ℕ => ℂ) ∞)
-    let _ := CStarAlgebra.spectralOrder (lp.QuotientC0 fun _ : ℕ => ℂ)
-    let _ := CStarAlgebra.spectralOrderedRing (lp.QuotientC0 fun _ : ℕ => ℂ)
+example {_ : PartialOrder (lp (fun _ : ℕ => ℂ) ∞)} {_ : StarOrderedRing (lp (fun _ : ℕ => ℂ) ∞)}
+    {_ : PartialOrder (lp.QuotientC0 fun _ : ℕ => ℂ)}
+    {_ : StarOrderedRing (lp.QuotientC0 fun _ : ℕ => ℂ)} :
     (CompletelyPositiveMap.id (lp.QuotientC0 fun _ : ℕ => ℂ)).IsNuclearContraction ∧
       ¬ ∃ ψ : lp.QuotientC0 (fun _ : ℕ => ℂ) →CP lp (fun _ : ℕ => ℂ) ∞,
-        ∀ x, lp.QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = CompletelyPositiveMap.id _ x := by
-  intro _ _ _ _
-  exact ⟨TauCeti.CStarAlgebra.IsNuclear.isNuclearContraction_id, by
+        ∀ x, lp.QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = CompletelyPositiveMap.id _ x :=
+  ⟨TauCeti.CStarAlgebra.IsNuclear.isNuclearContraction_id, by
     simpa [Function.RightInverse, Function.LeftInverse] using
       lp.QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk⟩
 

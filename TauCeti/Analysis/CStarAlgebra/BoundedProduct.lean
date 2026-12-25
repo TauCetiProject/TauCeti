@@ -224,12 +224,8 @@ theorem mk_surjective : Function.Surjective (mk A) :=
 
 /-- For commutative factors, `lp.QuotientC0 A` is a commutative unital C⋆-algebra. -/
 noncomputable instance instCommCStarAlgebra {ι : Type*} (A : ι → Type*)
-    [∀ i, CommCStarAlgebra (A i)] [∀ i, Nontrivial (A i)] : CommCStarAlgebra (QuotientC0 A) where
-  __ := instCStarAlgebra A
-  mul_comm x y := by
-    obtain ⟨a, rfl⟩ := mk_surjective A x
-    obtain ⟨b, rfl⟩ := mk_surjective A y
-    rw [← map_mul, ← map_mul, mul_comm]
+    [∀ i, CommCStarAlgebra (A i)] [∀ i, Nontrivial (A i)] : CommCStarAlgebra (QuotientC0 A) :=
+  inferInstanceAs (CommCStarAlgebra (lp A ∞ ⧸ c0Ideal A))
 
 variable {A}
 
