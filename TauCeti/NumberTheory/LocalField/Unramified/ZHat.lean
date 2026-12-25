@@ -185,9 +185,10 @@ theorem exists_dvd_orderOf_mk_maximalUnramifiedFrobenius {r : ℕ} (hr : r ≠ 0
   lift r to ℕ+ using Nat.pos_of_ne_zero hr
   let N := (zHat.modSubgroup r).comap (f := e.toMulEquiv.toMonoidHom) e.toHomeomorph.continuous
   refine ⟨N, ?_⟩
-  have h := OpenNormalSubgroup.mem_comap.mp ((QuotientGroup.eq_one_iff (N := N.toSubgroup) _).mp
-    (pow_orderOf_eq_one (QuotientGroup.mk (s := N.toSubgroup) (maximalUnramifiedFrobenius K Ω))))
-  simpa [e, ZMod.natCast_eq_zero_iff] using h
+  have h : maximalUnramifiedFrobenius K Ω ^ orderOf (maximalUnramifiedFrobenius K Ω :
+      Gal(maximalUnramifiedExtension K Ω/K) ⧸ N.toSubgroup) ∈ N.toSubgroup := by
+    rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, pow_orderOf_eq_one]
+  simpa [e, ZMod.natCast_eq_zero_iff] using OpenNormalSubgroup.mem_comap.mp h
 
 open scoped IsMulCommutative in
 /-- The Galois group of the maximal unramified extension is commutative, being isomorphic to

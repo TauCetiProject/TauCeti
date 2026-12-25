@@ -102,8 +102,8 @@ theorem exists_apply_eq [IsTopologicalGroup Γ] [T1Space A] [ContinuousSMul Γ A
       (isClosed_singleton.preimage (continuous_id.smul continuous_const))
       (hdense.open_subset_closure_inter N.isOpen' n.property)
     rintro _ ⟨hk, k, rfl⟩
-    obtain ⟨m, rfl⟩ : (r : ℤ) ∣ k := (Int.natCast_dvd_natCast.mpr hN).trans <|
-      orderOf_dvd_iff_zpow_eq_one.mpr <| (QuotientGroup.eq_one_iff (N := S) (φ ^ k)).mpr hk
+    obtain ⟨m, rfl⟩ : (r : ℤ) ∣ k := (Int.natCast_dvd_natCast.mpr hN).trans <| by
+      rwa [orderOf_dvd_iff_zpow_eq_one, ← QuotientGroup.mk_zpow, QuotientGroup.eq_one_iff]
     simpa [zpow_mul] using zpow_mem hr m
   -- So `a` defines a crossed cocycle of the cyclic group `Γ ⧸ S` in the fixed points of `S`.
   have hgen := forall_mem_zpowers_mk_of_topologicalClosure_closure_eq_top (γ := φ)
@@ -121,7 +121,7 @@ theorem exists_apply_eq [IsTopologicalGroup Γ] [T1Space A] [ContinuousSMul Γ A
   refine ⟨(CrossedCocycle.nonabelianCocycleEquiv (α := α) (fun _ _ ↦ by simp [α]) d).map
     (QuotientTopGroup.mk S) (ContinuousMonoidHom.subgroupSubtype _)
     (subgroupSubtype_quotientMk_smul S), ?_⟩
-  rw [map_apply, ContinuousMonoidHom.subgroupSubtype_apply,
+  rw [map_apply, ContinuousMonoidHom.subgroupSubtype_apply, QuotientTopGroup.mk_apply,
     CrossedCocycle.nonabelianCocycleEquiv_apply]
   exact congrArg Subtype.val (CrossedCocycle.cyclicEquiv_symm_apply_gen hgen _)
 
