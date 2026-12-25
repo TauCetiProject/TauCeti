@@ -33,6 +33,8 @@ splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
 and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
 (`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
 polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
+More generally, polynomials congruent modulo `q` act identically on a right factor
+killed by the evaluation of `q` (`Polynomial.aeval_mul_eq_aeval_mul_of_dvd_sub`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
@@ -196,12 +198,22 @@ theorem Monic.faithfulSMul_of_dvd {A B : Type*} [CommRing A] [Ring B] [Algebra A
   exact hp.not_dvd_of_natDegree_lt (C_ne_zero.mpr ha0) (by rwa [natDegree_C])
     (hdvd _ (by rwa [aeval_C]))
 
+/-- Two polynomials congruent modulo `q` have equal evaluations at `x` after right
+multiplication by `z`, provided that the evaluation of `q` at `x` kills `z`. -/
+theorem aeval_mul_eq_aeval_mul_of_dvd_sub {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    {x z : B} {q p r : R[X]} (hq : aeval x q * z = 0) (h : q ∣ p - r) :
+    aeval x p * z = aeval x r * z := by
+  obtain ⟨s, hs⟩ := h
+  rw [mul_comm q s] at hs
+  simpa only [map_sub, sub_mul, map_mul, mul_assoc, hq, mul_zero, sub_eq_zero] using
+    congrArg (fun f : R[X] ↦ aeval x f * z) hs
+
 /-- Two polynomials congruent modulo a polynomial `r` vanishing at `x` take the same value at `x`:
 if `r(x) = 0` and `r ∣ p - q`, then `p(x) = q(x)`. -/
 theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
     {r p q : R[X]} (hr : aeval x r = 0) (h : r ∣ p - q) : aeval x p = aeval x q := by
-  rw [← sub_eq_zero, ← map_sub]
-  exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
+  simpa only [mul_one] using
+    aeval_mul_eq_aeval_mul_of_dvd_sub (x := x) (z := 1) (by simpa only [mul_one] using hr) h
 
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
