@@ -151,6 +151,11 @@ variable [HasCoequalizers C]
 noncomputable def tensorπ (P : Bimod R S) (Q : Bimod S T) : P.X ⊗ Q.X ⟶ TensorBimod.X P Q :=
   coequalizer.π _ _
 
+/-- `Bimod.tensorπ` is the coequalizer projection of `Bimod.TensorBimod.X`. -/
+theorem tensorπ_def (P : Bimod R S) (Q : Bimod S T) :
+    tensorπ P Q = coequalizer.π (P.actRight ▷ Q.X) ((α_ P.X S.X Q.X).hom ≫ P.X ◁ Q.actLeft) :=
+  (rfl)
+
 /-- The quotient map onto `P ⊗_S Q` identifies the right action of `S` on `P` with its left
 action on `Q`. -/
 @[reassoc]
