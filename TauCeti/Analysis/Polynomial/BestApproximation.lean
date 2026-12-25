@@ -45,6 +45,8 @@ space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
 * `TauCeti.le_bestApproxError_iff`, `TauCeti.bestApproxError_lt_iff`: `Eₙ(f)` as an infimum of
   the errors `‖f - p‖` over the polynomials `p` of degree at most `n`.
 * `TauCeti.exists_norm_sub_eq_bestApproxError`: a polynomial of best approximation exists.
+* `ContinuousOn.exists_forall_abs_sub_eval_le_bestApproxError`: the same for a function continuous
+  on `[a, b]`, with the bound at every point.
 * `TauCeti.isHaarSpace_polyDegLE`: the polynomials of degree at most `n` form a Haar space of
   dimension `n + 1`.
 * `TauCeti.inf'_abs_le_bestApproxError`: de la Vallée-Poussin's lower bound.
@@ -150,6 +152,18 @@ theorem exists_norm_sub_eq_bestApproxError (f : C(Icc a b, ℝ)) :
   obtain ⟨g, hg, hfg⟩ := (polyDegLE a b n).exists_infDist_eq_dist_of_finiteDimensional f
   obtain ⟨p, hp, rfl⟩ := mem_polyDegLE.mp hg
   exact ⟨p, hp, by rw [bestApproxError_def, hfg, dist_eq_norm]⟩
+
+/-- A function continuous on `[a, b]` is within `Eₙ(f)` of some polynomial of degree at most `n`,
+at every point of `[a, b]`. -/
+theorem _root_.ContinuousOn.exists_forall_abs_sub_eval_le_bestApproxError {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a b)) (n : ℕ) :
+    ∃ p : ℝ[X], p.natDegree ≤ n ∧ ∀ y ∈ Icc a b,
+      |f y - p.eval y| ≤ bestApproxError a b n ⟨(Icc a b).domRestrict f, hf.domRestrict⟩ := by
+  let F : C(Icc a b, ℝ) := ⟨(Icc a b).domRestrict f, hf.domRestrict⟩
+  obtain ⟨p, hp, hbest⟩ := exists_norm_sub_eq_bestApproxError (n := n) F
+  refine ⟨p, hp, fun y hy ↦ ?_⟩
+  rw [← hbest]
+  simpa [F] using (F - p.toContinuousMapOn _).norm_coe_le_norm ⟨y, hy⟩
 
 /-- The polynomials of degree at most `n` on `[a, b]` are the polynomials of degree less than
 `n + 1` restricted to `[a, b]`. -/

@@ -267,61 +267,6 @@ theorem braidImage_commutator_self (i j : ι)
   · exact braidImage_commutator_self_self i
   · exact braidImage_commutator_self_of_ne hij hfac
 
-/-- The top raising string `xₙ`, `n = -aᵢⱼ`, `qᵢ`-commutes with `Eᵢ`: this is the quantum Serre
-relation. -/
-private theorem e_mul_adStringE_top {i j : ι} (hij : i ≠ j)
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    e D q i * adStringE D q i j (-D.cartan i j).toNat =
-      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) •
-        (adStringE D q i j (-D.cartan i j).toNat * e D q i) := by
-  have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j)
-    (D.serreLength_eq_toNat_add_one hij ▸ hfac)
-  rw [← adStringE_def, ← adStringE_def, ← D.serreLength_eq_toNat_add_one hij,
-    adStringE_serreLength_eq_zero hij hfac, smul_zero, sub_eq_zero] at h
-  rw [h, D.natCast_toNat_neg_cartan hij]; congr 2; ring
-
-private theorem f_mul_adStringF_top {i j : ι} (hij : i ≠ j)
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    f D q i * adStringF D q i j (-D.cartan i j).toNat =
-      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) •
-        (adStringF D q i j (-D.cartan i j).toNat * f D q i) := by
-  simpa using congrArg (chevalleyInvolution D q) (e_mul_adStringE_top hij hfac)
-
-private theorem commute_fK_adStringF_top {i j : ι} (hij : i ≠ j)
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    Commute (f D q i * simpleK D q i) (adStringF D q i j (-D.cartan i j).toNat) := by
-  have hq : q ^ D.symmetrizer i ≠ 0 :=
-    ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
-  have hexp : (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) *
-      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) = 1 := by
-    rw [← zpow_add₀ hq, D.natCast_toNat_neg_cartan hij]; ring_nf; simp
-  have e1 := congrArg (f D q i * ·) (simpleK_mul_adStringF (D := D) (q := q) i j
-    (-D.cartan i j).toNat)
-  have e2 := congrArg (· * simpleK D q i) (f_mul_adStringF_top hij hfac)
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc] at e1 e2
-  rw [Commute, SemiconjBy, mul_assoc]
-  linear_combination (norm := module) e1 +
-    (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) • e2 +
-    hexp • (adStringF D q i j (-D.cartan i j).toNat * (f D q i * simpleK D q i))
-
-private theorem commute_adStringE_top_kInvE {i j : ι} (hij : i ≠ j)
-    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    Commute (adStringE D q i j (-D.cartan i j).toNat) (simpleKInv D q i * e D q i) := by
-  have hq : q ^ D.symmetrizer i ≠ 0 :=
-    ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
-  have hexp : (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) *
-      (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) = 1 := by
-    rw [← zpow_add₀ hq, D.natCast_toNat_neg_cartan hij]; ring_nf; simp
-  have e1 := congrArg (simpleKInv D q i * ·) (e_mul_adStringE_top hij hfac)
-  have e2 := congrArg (· * e D q i) (simpleKInv_mul_adStringE (D := D) (q := q) i j
-    (-D.cartan i j).toNat)
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc] at e1 e2
-  refine Commute.symm ?_
-  rw [Commute, SemiconjBy, mul_assoc]
-  linear_combination (norm := module) e1 +
-    (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) • e2 +
-    hexp • (adStringE D q i j (-D.cartan i j).toNat * (simpleKInv D q i * e D q i))
-
 /-- `Tᵢ` respects the relation `[Eⱼ, Fₗ] = 0` for `j ≠ l`. -/
 theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
     (hj : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
@@ -330,10 +275,10 @@ theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
       braidImage D q i (.f l) * braidImage D q i (.e j) = 0 := by
   rcases eq_or_ne i j with rfl | hij
   · rw [braidImage_e_self, braidImage_f_of_ne D q hjl, mul_smul_comm, smul_mul_assoc, neg_mul,
-      mul_neg, (commute_fK_adStringF_top hjl hl).eq, sub_self]
+      mul_neg, (commute_f_mul_simpleK_adStringF_top hjl hl).eq, sub_self]
   rcases eq_or_ne i l with rfl | hil
   · rw [braidImage_e_of_ne D q hij, braidImage_f_self, neg_mul, mul_neg,
-      (commute_adStringE_top_kInvE hij hj).eq, sub_self]
+      (commute_simpleKInv_mul_e_adStringE_top hij hj).symm.eq, sub_self]
   · rw [braidImage_e_of_ne D q hij, braidImage_f_of_ne D q hil, mul_smul_comm, smul_mul_assoc,
       (commute_adStringE_adStringF hij hil hjl _ _ ?_ ?_).eq, sub_self]
     · exact quantumFactorial_ne_zero_of_le (by rw [D.serreLength_eq_toNat_add_one hij]; omega) hj
