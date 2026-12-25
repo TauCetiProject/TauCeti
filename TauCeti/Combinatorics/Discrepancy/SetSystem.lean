@@ -115,13 +115,17 @@ the set: `0` if the size is even and `1` if it is odd. -/
 @[simp]
 theorem setSystemDisc_const [Nonempty ι] (s : Finset V) :
     setSystemDisc (fun _ : ι ↦ s) = (#s % 2 : ℕ) := by
+  -- Imbalances are natural numbers, so both bounds are statements about parity.
+  have habs (x : V → ℤˣ) :
+      |∑ v ∈ s, ((x v : ℤ) : ℝ)| = ((∑ v ∈ s, (x v : ℤ)).natAbs : ℝ) := by
+    simp [Nat.cast_natAbs]
   apply le_antisymm
   · obtain ⟨x, hx⟩ := s.exists_sum_units_eq_card_mod_two
     refine (setSystemDisc_le _ x).trans_eq ?_
-    rw [ciSup_const, ← Int.cast_sum, hx, Int.cast_natCast, Nat.abs_cast]
+    simp only [ciSup_const, habs, hx, Int.natAbs_natCast]
   · refine le_ciInf fun x ↦ ?_
-    rw [ciSup_const, ← Int.cast_sum, ← Int.cast_abs, ← Int.cast_natCast, Int.cast_le,
-      sum_units_eq_card_sub_two_mul_card_filter, Int.abs_eq_natAbs]
+    have hx := sum_units_eq_card_sub_two_mul_card_filter s x
+    simp only [ciSup_const, habs, Nat.cast_le]
     omega
 
 /-- The restriction of a family of sets to a finite set `J` of points, regarded as a family of sets

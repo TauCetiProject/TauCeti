@@ -121,9 +121,12 @@ theorem setSystemDisc_le_sqrt (S : ι → Finset V) (s : ℝ) (hs : ∀ i, (#(S 
     funext fun i ↦ inter_eq_left.2 (subset_biUnion_of_mem S (mem_univ i))
   rw [← hS, ← setSystemDisc_subtype, setSystemDisc_eq_discrepancy]
   refine Matrix.discrepancy_le_sqrt _ s fun i ↦ le_trans ?_ (hs i)
-  simp only [incidenceMatrix_apply, ite_pow, one_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, sum_boole, filter_univ_mem, Nat.cast_le, card_subtype]
-  exact card_filter_le _ _
+  -- The squared norm of a row of an incidence matrix is the size of its set.
+  have hrow {W : Type _} [Fintype W] [DecidableEq W] (T : ι → Finset W) :
+      ∑ v, incidenceMatrix T i v ^ 2 = #(T i) := by
+    simp [incidenceMatrix_apply]
+  rw [hrow, card_subtype]
+  exact_mod_cast card_filter_le _ _
 
 /-- **The random colouring bound for families of sets.** A family of `m` sets on `n` points has
 discrepancy at most `√(2 n log (2m))`. -/
