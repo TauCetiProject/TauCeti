@@ -555,10 +555,11 @@ theorem isProbabilityMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite)
 /-- Every finite Boltzmann measure is finite, whatever the sign of the weight. -/
 instance isFiniteMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite) (f : α → ℝ) :
     IsFiniteMeasure (finiteBoltzmannMeasure hS f) := by
-  refine ⟨?_⟩
-  simp only [finiteBoltzmannMeasure_def, FunLike.coe_sum, Finset.sum_apply, _root_.smul_apply,
-    measure_univ, smul_eq_mul, mul_one]
-  exact ENNReal.sum_lt_top.2 fun _ _ => ENNReal.ofReal_lt_top
+  have (ω : α) : IsFiniteMeasure
+      (ENNReal.ofReal (f ω / ∑ ω' ∈ hS.toFinset, f ω') • Measure.dirac ω) :=
+    Measure.smul_finite _ ENNReal.ofReal_ne_top
+  rw [finiteBoltzmannMeasure_def]
+  infer_instance
 
 /-- **For a nonzero constant weight the finite Boltzmann measure is uniform** on `S`: it is the
 sum of the Dirac measures at the points of `S`, scaled by `1 / #S`. -/
