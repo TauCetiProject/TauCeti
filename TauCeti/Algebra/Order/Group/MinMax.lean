@@ -101,9 +101,13 @@ theorem two_nsmul_abs_max_zero_min_add_min_zero_max (a b : α) :
 
 /-- Truncation at a nonnegative height `b` is subadditive on nonnegative elements:
 `min w b ≤ min u b + min v b` whenever `w ≤ u + v`. -/
-theorem min_le_min_add_min {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
+theorem min_le_min_add_min {α : Type*} [AddZeroClass α] [LinearOrder α]
+    [AddLeftMono α] [AddRightMono α] {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
     (hw : w ≤ u + v) : min w b ≤ min u b + min v b := by
-  grind
+  rw [min_add, add_min]
+  exact le_min (le_min ((min_le_left _ _).trans hw)
+    ((min_le_right _ _).trans (le_add_of_nonneg_left hu)))
+    ((min_le_right _ _).trans (le_add_of_nonneg_right (le_min hv hb)))
 
 /-- An element plus the positive part of the excess of another over it is their maximum. -/
 theorem add_max_sub_zero_eq_max (a b : α) : a + max (b - a) 0 = max a b := by

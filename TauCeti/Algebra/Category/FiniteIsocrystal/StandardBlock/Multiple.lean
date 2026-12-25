@@ -15,16 +15,17 @@ import TauCeti.Algebra.GroupWithZero.Pi
 Let `L` be a field with an automorphism `σ : L ≃ₐ[E] L` fixing a nonzero `π ∈ L`. The standard
 block `D(s, r)` is `L ^ r` with the Frobenius `Φ e_i = e_(i+1)` for `i < r - 1` and
 `Φ e_(r-1) = π ^ s • e_0`. The blocks `D(g s, g r)` and `D(s, r)` have the same slope `s / r`, and
-if every `n ≠ 0` is the minimal period under `σ` of some element of `L`, the first is the direct sum
-of `g` copies of the second. This file proves the part of that decomposition which is linear
+if some element of `L` has minimal period `g r` under `σ`, the first is the direct sum of `g` copies
+of the second. This file proves the part of that decomposition which is linear
 algebra, and isolates the one input which is not: an invertible `g × g` matrix `B` over `L` with
 
   `B (m + 1) j = σ ^ r (B m j)`, indices `m` taken modulo `g`.
 
 Equivalently, the columns of `B` form a basis of fixed vectors of the Frobenius of the slope-zero
-block `D(0, g)` over `σ ^ r`. If every `n ≠ 0` is the minimal period under `σ` of some element of
-`L`, such a matrix exists (`TauCeti.FiniteIsocrystal.exists_isUnit_apply_finRotate_eq` in
-`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`).
+block `D(0, g)` over `σ ^ r`. If some `c ∈ L` has minimal period `g r` under `σ`, the Vandermonde
+matrix of the conjugates `σ ^ (r m) c` with `m < g` is such a matrix; this gives
+`TauCeti.FiniteIsocrystal.standardBlockPiIso` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`.
 
 Given `B`, put `w_m = π ^ (-(s m)) • e_(r m)` in `D(g s, g r)` for `m < g`. Then
 `Φ ^ r w_m = π ^ s • w_(m + 1)`, the last vector wrapping around through

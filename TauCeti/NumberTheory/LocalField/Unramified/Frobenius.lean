@@ -12,7 +12,6 @@ import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.NumberTheory.LocalField.Henselian
-import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -41,7 +40,7 @@ that:
 * consequently an element of `Breve E` is algebraic over `E` if and only if it belongs to `E^{ur}`.
 
 Moreover, for every `n ≠ 0`, some element of `Breve E` has exactly `n` conjugates under the powers
-of `σ`.
+of `σ`, and some element is not periodic under `σ`.
 
 Diagonalizing the powers of `σ` on `𝒪[Breve E]` produces elements of `Breve E` transcendental over
 `E` in every characteristic. When `CharZero E`, following [Chen], Proposition 2.0.3, solving
@@ -69,8 +68,6 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
-* `TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`: every `n ≠ 0` is the minimal
-  period under `σ` of some element of `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
   isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
   `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
@@ -80,6 +77,9 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.not_isAlgebraic`: the elements of `Breve E` algebraic over `E`
   are precisely `E^{ur}`, and `Breve E` contains transcendental elements over `E` in every
   characteristic.
+* `TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`: every `n` is the minimal
+  period under `σ` of some element of `Breve E`, with the value `0` for an element that is not
+  periodic.
 * `TauCeti.MaxUnramifiedCompletion.transcendenceDegree_infinite`,
   `TauCeti.MaxUnramifiedCompletion.transcendenceDegree_unramified_infinite`: when `CharZero E`,
   `Breve E` has infinite transcendence degree over `E` and over `E^{ur}`.
@@ -342,29 +342,6 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
 
-variable (E) in
-/-- **Every period of Frobenius occurs.** For every `n ≠ 0` there is an element of `Breve E` whose
-minimal period under `σ` is `n`. -/
-theorem exists_minimalPeriod_frobenius_eq (n : ℕ) (hn : n ≠ 0) :
-    ∃ x : Breve E, Function.minimalPeriod (frobenius E) x = n := by
-  -- The witness is a primitive `(q^n − 1)`-st root of unity; it generates the unramified
-  -- extension `E_n` of degree `n`.
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_natCard_pow_sub_one (K := E) (AlgebraicClosure E) hn
-  have hadj := unramifiedExtension_eq_adjoin_simple hn hζ
-  have hmem : ζ ∈ maximalUnramifiedExtension E (AlgebraicClosure E) :=
-    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one (K := E) hn hζ.pow_eq_one
-  let z : Unramified E := ⟨ζ, hmem⟩
-  -- `σ^m` fixes `ζ` iff `ζ ∈ E_m`, iff `E_n ≤ E_m`, iff `n ∣ m`.
-  have hper (m : ℕ) : Function.IsPeriodicPt (frobenius E) m (z : Breve E) ↔ n ∣ m := by
-    rcases eq_or_ne m 0 with rfl | hm
-    · exact iff_of_true (Function.isPeriodicPt_zero _ _) (dvd_zero n)
-    rw [← unramifiedExtension_le_unramifiedExtension_iff E (AlgebraicClosure E) hn hm, hadj,
-      adjoin_simple_le_iff, Function.IsPeriodicPt, Function.IsFixedPt, ← AlgEquiv.coe_pow,
-      frobenius_pow_coe, Completion.coe_inj]
-    exact maximalUnramifiedFrobenius_pow_apply_eq_self_iff ⟨m, Nat.pos_of_ne_zero hm⟩ z
-  exact ⟨z, Nat.dvd_antisymm ((hper n).2 dvd_rfl).minimalPeriod_dvd
-    ((hper _).1 (Function.isPeriodicPt_minimalPeriod _ _))⟩
-
 /-! ### The fixed field of `σ^n` as an intermediate field -/
 
 variable (E) in
@@ -453,6 +430,25 @@ variable (E) in
 theorem not_isAlgebraic : ¬ Algebra.IsAlgebraic E (Breve E) := by
   obtain ⟨x, hx⟩ := exists_transcendental E
   exact fun h ↦ hx (h.isAlgebraic x)
+
+variable (E) in
+/-- **Every period of Frobenius occurs.** For every `n` there is an element of `Breve E` whose
+minimal period under `σ` is `n`. For `n = 0` this means that the element is not periodic. -/
+theorem exists_minimalPeriod_frobenius_eq (n : ℕ) :
+    ∃ x : Breve E, Function.minimalPeriod (frobenius E) x = n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- A periodic element is algebraic over `E`.
+    obtain ⟨x, hx⟩ := exists_transcendental E
+    refine ⟨x, Function.minimalPeriod_eq_zero_iff_notMem_periodicPts.2 fun ⟨m, hm, hmx⟩ ↦ hx ?_⟩
+    have hmem : x ∈ {z : Breve E | (frobenius E ^ m) z = z} := by
+      rwa [Set.mem_ofPred_eq, AlgEquiv.coe_pow]
+    rw [fixedPoints_frobenius_pow hm.ne'] at hmem
+    obtain ⟨z, rfl⟩ := hmem
+    exact isAlgebraic_iff_mem_range_coe.2 ⟨_, rfl⟩
+  · obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+    exact IsLocalRing.exists_minimalPeriod_eq_of_injective (i := 𝒪[Breve E].subtype)
+      (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) Subtype.val_injective
+      (fun x ↦ (coe_integerFrobenius_apply x).symm) hf hφ hn
 
 /-- **Lang's theorem for `𝔾ₘ` over `Breve E`.** For every `c` of valuation `1`, the Frobenius
 eigenvector equation `σ(y) = c y` has a nonzero solution in `Breve E`. -/

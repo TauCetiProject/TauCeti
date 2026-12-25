@@ -492,8 +492,8 @@ def piMapIso (R : ∀ i, D i ≅ D' i) : pi D ≅ pi D' :=
 @[simp]
 theorem piMapIso_hom_hom_apply (R : ∀ i, D i ≅ D' i) (x : ∀ i, D i) (i : ι) :
     (piMapIso R).hom.hom x i = (R i).hom.hom (x i) := by
-  rw [piMapIso, isoMk_hom_hom]
-  exact isoEquivLinearEquiv_apply_coe_apply (R i) (x i)
+  rw [piMapIso, isoMk_hom_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
+    isoEquivLinearEquiv_apply_coe_apply]
 
 /-- `piMapIso R` applies `R i` in the summand `i`. -/
 @[simp]
@@ -562,7 +562,7 @@ theorem biproductIsoPi_hom_comp_piπ (j : J) :
 
 end BiproductIsoPi
 
-/-! ### Regrouping and mapping of direct sums -/
+/-! ### Regrouping of direct sums -/
 
 section Regroup
 
@@ -588,7 +588,9 @@ index `finProdFinEquiv (i, j)`. -/
 theorem piIsoPiPi_hom_hom_apply (hn : n = g * k) (x : Fin n → D) (i : Fin g) (j : Fin k) :
     (piIsoPiPi D hn).hom.hom x i j = x (Fin.cast hn.symm (finProdFinEquiv (i, j))) := by
   rw [piIsoPiPi, isoMk_hom_hom]
-  rfl
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.coe_curry,
+    Function.curry_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+    Equiv.trans_apply, finCongr_apply]
 
 /-- `piIsoPiPi` sends `x` in the summand `j` to `x` in the summand `j % k` of the group `j / k`. -/
 @[simp]
@@ -599,9 +601,10 @@ theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
   have h : (piIsoPiPi D hn).hom.hom (Pi.single j x) =
       Function.curry ((Pi.single j x : Fin n → D) ∘ e) := by
     funext i l
-    exact piIsoPiPi_hom_hom_apply D hn _ i l
+    rw [piIsoPiPi_hom_hom_apply, Function.curry_apply, Function.comp_apply, Equiv.trans_apply,
+      finCongr_apply]
   rw [h, Pi.single_comp_equiv e j x, Pi.curry_single]
-  rfl
+  simp only [e, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply, finProdFinEquiv_symm_apply]
 
 /-- The coordinate `j` of the image of `y` under the inverse of `piIsoPiPi` is the coordinate
 `j % k` in the group `j / k` of `y`. -/
@@ -609,7 +612,10 @@ theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
 theorem piIsoPiPi_inv_hom_apply (hn : n = g * k) (y : Fin g → Fin k → D) (j : Fin n) :
     (piIsoPiPi D hn).inv.hom y j = y (Fin.cast hn j).divNat (Fin.cast hn j).modNat := by
   rw [piIsoPiPi, isoMk_inv_hom]
-  rfl
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.coe_curry_symm, LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply,
+    finProdFinEquiv_symm_apply, Function.uncurry_apply_pair]
 
 /-- The inverse of `piIsoPiPi` sends `x` in the summand `j` of the group `i` to `x` in the summand
 with index `finProdFinEquiv (i, j)`. -/
@@ -617,14 +623,11 @@ with index `finProdFinEquiv (i, j)`. -/
 theorem piIsoPiPi_inv_hom_single (hn : n = g * k) (i : Fin g) (j : Fin k) (x : D) :
     (piIsoPiPi D hn).inv.hom (Pi.single i (Pi.single j x : Fin k → D)) =
       Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x := by
-  obtain ⟨hi, hj⟩ : (finProdFinEquiv (i, j)).divNat = i ∧ (finProdFinEquiv (i, j)).modNat = j :=
-    Prod.mk.inj (finProdFinEquiv.symm_apply_apply (i, j))
   have h : (piIsoPiPi D hn).hom.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x) =
       Pi.single i (Pi.single j x : Fin k → D) := by
-    rw [piIsoPiPi_hom_hom_single, Fin.cast_cast, Fin.cast_eq_self, hi, hj]
-  rw [← h]
-  exact congrArg (fun f => f.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x))
-    (piIsoPiPi D hn).hom_inv_id
+    rw [piIsoPiPi_hom_hom_single, Fin.cast_cast, Fin.cast_eq_self,
+      Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+  rw [← h, ← LinearMap.comp_apply, ← hom_comp, Iso.hom_inv_id, hom_id, LinearMap.id_apply]
 
 end Regroup
 

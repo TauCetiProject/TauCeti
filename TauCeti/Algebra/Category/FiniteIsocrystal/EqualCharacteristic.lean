@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LaurentSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
@@ -44,8 +45,8 @@ ring `k⟦X⟧`.
   and `f > 0`.
 * `TauCeti.FiniteIsocrystal.splittingOfShortExact`: short exact sequences split under the same
   hypotheses.
-* `TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`: every `n ≠ 0` is a
-  minimal period under `σ`, for algebraically closed `k` and `f > 0`.
+* `TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`: every `n ≠ 0` is the
+  minimal period of a constant under `σ`, for algebraically closed `k` and `f > 0`.
 * `TauCeti.FiniteIsocrystal.existsUnique_nonempty_iso_standardBlockSum_of_coefficientFrobenius`: the
   Dieudonné–Manin classification over `k((X))`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius`: for perfect `k`,
@@ -125,21 +126,19 @@ end Simple
 
 /-! ### Elements of every period -/
 
-/-- Over `k((X))` with `k` algebraically closed, let `σ` raise each coefficient to `p ^ f` for
-`f > 0`. Then every `n ≠ 0` is the minimal period under `σ` of some element, a constant. So the
-decompositions `TauCeti.FiniteIsocrystal.standardBlockPiIso`, `standardBlockReducedPiIso` and
-`standardBlockTensorReducedIso` apply to `σ`. -/
+/-- Over `k((X))` with `k` algebraically closed of characteristic `p`, let `σ` raise each
+coefficient to the power `p ^ f` for some `f > 0`. Then every `n ≠ 0` is the minimal period under
+`σ` of some constant. Such a constant is the input of
+`TauCeti.FiniteIsocrystal.standardBlockPiIso`, `standardBlockReducedPiIso` and
+`standardBlockTensorReducedIso`. -/
 theorem exists_minimalPeriod_eq_of_coefficientFrobenius
-    (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f) (n : ℕ)
-    (hn : n ≠ 0) : ∃ c : k⸨X⸩, Function.minimalPeriod σ c = n := by
+    (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f) {n : ℕ}
+    (hn : n ≠ 0) : ∃ x : k, minimalPeriod σ (HahnSeries.single 0 x) = n := by
   obtain ⟨x, hx⟩ := IsSepClosed.exists_minimalPeriod_pow_eq k (q := p ^ f)
     (Nat.one_lt_pow hf.ne' (Fact.out : p.Prime).one_lt)
     (by rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow hf.ne']) hn
-  have h : Function.Semiconj (HahnSeries.single (0 : ℤ)) (fun y : k => y ^ p ^ f) σ := fun y => by
+  have h : Semiconj (HahnSeries.single (0 : ℤ)) (fun y : k => y ^ p ^ f) σ := fun y => by
     rw [← AlgEquiv.coe_toRingEquiv, hσ, LaurentSeries.coefficientFrobenius_single]
-  refine ⟨HahnSeries.single 0 x, (Function.minimalPeriod_eq_minimalPeriod_iff.2 fun m => ?_).trans
-    hx⟩
-  unfold Function.IsPeriodicPt Function.IsFixedPt
-  rw [← (h.iterate_right m).eq x, (HahnSeries.single_injective (0 : ℤ)).eq_iff]
+  exact ⟨x, (h.minimalPeriod_eq_of_injective (HahnSeries.single_injective 0) x).trans hx⟩
 
 end TauCeti.FiniteIsocrystal
