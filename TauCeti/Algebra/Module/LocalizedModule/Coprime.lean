@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.Module.Submodule.Pointwise
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 
 /-!
