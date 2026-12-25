@@ -143,13 +143,16 @@ private theorem measurable_weakRecordCount_sub (c : ℝ) (k : ℕ) :
 
 /-- For the number `K k` of weak records and the running maximum `M k` of a critical walk with
 offspring variance `v > 0`, almost surely `(K k - 2 / v * M k) / (M k + 1) → 0`. -/
-private theorem ae_tendsto_weakRecordCount_sub_div [IsProbabilityMeasure ν]
-    (hcrit : ν.offspringMean = 1)
+private theorem ae_tendsto_weakRecordCount_sub_div (hcrit : ν.offspringMean = 1)
     (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) :
     ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), Tendsto (fun k ↦
       ((weakRecordCount (forestWalk x) k : ℝ) -
         2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * partialSups (forestWalk x) k) /
           (partialSups (forestWalk x) k + 1)) atTop (𝓝 0) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
   filter_upwards [ae_tendsto_partialSups_div_weakRecordCount hcrit
     (memLp_two_of_variance_ne_zero
@@ -174,14 +177,18 @@ private theorem ae_tendsto_weakRecordCount_sub_div [IsProbabilityMeasure ν]
 
 /-- For the number of weak records and the running maximum of a critical walk at times
 `k n = O(n)`: their difference, the second one multiplied by `2 / σ²`, is `o(√n)` in probability. -/
-private theorem tendstoInMeasure_weakRecordCount_sub [IsProbabilityMeasure ν]
-    (hcrit : ν.offspringMean = 1)
+private theorem tendstoInMeasure_weakRecordCount_sub (hcrit : ν.offspringMean = 1)
     (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) {k : ℕ → ℕ}
     (hk : (fun n ↦ (k n : ℝ)) =O[atTop] fun n ↦ (n : ℝ)) :
     TendstoInMeasure (infinitePi fun _ : ℕ ↦ ν)
       (fun n x ↦ ((weakRecordCount (forestWalk x) (k n) : ℝ) -
         2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * (partialSups (forestWalk x) (k n) : ℝ)) / √n)
       atTop 0 := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TendstoInMeasure,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
   have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := memLp_two_of_variance_ne_zero
       (measurable_of_countable _).aestronglyMeasurable hvar.ne'

@@ -127,11 +127,15 @@ variable {ν : Measure ℕ}
 /-- The event that the first weak record is at time `n + 1`, at height `j`, the walk being at `-i`
 just before: reversing the first `n` letters turns it into the first passage at `-i`, followed by
 the letter `i + j + 1`. -/
-private theorem infinitePi_forestWalk_forestLadderTime_and_eq [IsProbabilityMeasure ν] (n i j : ℕ) :
+private theorem infinitePi_forestWalk_forestLadderTime_and_eq (n i j : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x = n + 1 ∧ forestWalk x (n + 1) = j ∧
         forestWalk x n = -i} =
       infinitePi (fun _ : ℕ ↦ ν) {x | (∀ m < n, -(i : ℤ) < forestWalk x m) ∧
         forestWalk x n = -i} * ν {i + j + 1} := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   set F : Set (ℕ → ℕ) := {x | (∀ m < n, -(i : ℤ) < forestWalk x m) ∧ forestWalk x n = -i}
   have hF : ∀ u v : ℕ → ℕ, (∀ k < n, u k = v k) → (u ∈ F ↔ v ∈ F) := fun u v huv ↦ by
     have h {m : ℕ} (hm : m ≤ n) : forestWalk u m = forestWalk v m := dependsOn_forestWalk hm huv
@@ -188,7 +192,7 @@ private theorem tsum_infinitePi_firstPassage (i : ℕ) :
 
 /-- The probability that the first weak record is at height `j`, split according to the level `-i`
 of the walk just before the record. -/
-private theorem infinitePi_forestWalk_forestLadderTime_eq_tsum [IsProbabilityMeasure ν] (j : ℕ) :
+private theorem infinitePi_forestWalk_forestLadderTime_eq_tsum (j : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
       forestWalk x (forestLadderTime x) = j} =
       ∑' i : ℕ, infinitePi (fun _ : ℕ ↦ ν) {x | ∃ n, forestWalk x n = -i} * ν {i + j + 1} := by
@@ -228,9 +232,13 @@ private theorem measure_Ioi_eq_tsum (j : ℕ) : ν (Set.Ioi j) = ∑' i : ℕ, �
 
 /-- For every offspring mean, the first weak record exists and is at height `j` with probability at
 most `ν {k | j < k}`. -/
-private theorem infinitePi_forestWalk_forestLadderTime_le [IsProbabilityMeasure ν] (j : ℕ) :
+private theorem infinitePi_forestWalk_forestLadderTime_le (j : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
       forestWalk x (forestLadderTime x) = j} ≤ ν (Set.Ioi j) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum]
   exact tsum_le_tsum fun i ↦ mul_le_of_le_one_left' prob_le_one
 
@@ -366,9 +374,12 @@ theorem integrable_forestWalk_forestLadderTime (hL2 : MemLp (fun k : ℕ ↦ (k 
 
 /-- For an offspring law of mean more than `1`, finite or not, the law of large numbers makes the
 walk positive at some time. -/
-private theorem ae_forestLadderTime_ne_zero_of_one_lt [IsProbabilityMeasure ν]
-    (hmean : 1 < ν.offspringMean) :
+private theorem ae_forestLadderTime_ne_zero_of_one_lt (hmean : 1 < ν.offspringMean) :
     ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), forestLadderTime x ≠ 0 := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   let X (i : ℕ) (x : ℕ → ℕ) : ℝ := (x i : ℝ) - 1
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℝ) - 1) (measurable_of_countable _)
