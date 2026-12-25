@@ -62,8 +62,8 @@ but its differential `E²_{2,0} ⟶ E²_{0,1}` is an isomorphism.
 
 ## Main results
 
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_comp_tensorRightIso_hom_app`:
-  the two isomorphisms differ by the universal coefficient isomorphism.
+* The two isomorphisms differ by the universal coefficient isomorphism
+  `ModuleCat.singularHomologyTensorRightIso`.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality`,
   `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality`: these
   isomorphisms are natural in maps over `B`, which act on the module `M`.
@@ -196,7 +196,8 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_eq (hp : serreFib
 `H_n(B; R) ⊗ M ≅ H_n(B; M)` for the flat module `M`, is the identification `E²_{n,q} ≅ H_n(B; M)`
 of `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology`. -/
 @[reassoc]
-lemma arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_comp_tensorRightIso_hom_app
+lemma
+    arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_comp_singularHomologyTensorRightIso_hom_app
     (hp : serreFibrations p) {M : ModuleCat.{0} R} [Module.Flat R M] (n q : ℕ)
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)

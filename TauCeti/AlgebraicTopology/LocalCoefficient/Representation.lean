@@ -381,6 +381,38 @@ theorem isoConstantOfIsTrivial_inv_app (L : LocalCoefficientSystem.{u, v, w} R X
   -- Again the objects `((constantFunctor X).obj M).obj y` and `M` are only definitionally equal.
   exact (Category.id_comp _).symm.trans (h.trans (Category.id_comp _))
 
+/-- The forward comparison transports back along the inverse path. -/
+theorem isoConstantOfIsTrivial_hom_app (L : LocalCoefficientSystem.{u, v, w} R X)
+    [(monodromyRepresentation L x).IsTrivial] {y : FundamentalGroupoid X}
+    (q : FundamentalGroupoid.mk x ⟶ y) :
+    (isoConstantOfIsTrivial x L).hom.app y = L.map (inv q) := by
+  apply (cancel_epi (L.map q)).mp
+  have h : L.map q ≫ L.map (inv q) = 𝟙 _ := by
+    rw [← L.map_comp, IsIso.hom_inv_id, L.map_id]
+  refine Eq.trans ?_ h.symm
+  exact (congrArg (fun f ↦ f ≫ (isoConstantOfIsTrivial x L).hom.app y)
+      (isoConstantOfIsTrivial_inv_app x L q).symm).trans
+        ((isoConstantOfIsTrivial x L).app y).inv_hom_id
+
+/-- Every loop acts by the identity on the fibre of a constant local system. -/
+instance isTrivial_monodromyRepresentation_constantFunctor (M : ModuleCat.{w} R) :
+    (monodromyRepresentation ((constantFunctor X).obj M) x).IsTrivial where
+  out _ := rfl
+
+/-- Transport to the basepoint in a constant local system is the identity. -/
+theorem isoConstantOfIsTrivial_constantFunctor_hom (M : ModuleCat.{w} R) :
+    (isoConstantOfIsTrivial x ((constantFunctor X).obj M)).hom = 𝟙 _ := by
+  refine NatTrans.ext (funext fun y ↦ ?_)
+  rw [isoConstantOfIsTrivial_hom_app x _ (pathFromBase x y)]
+  exact constantFunctor_obj_map X M _
+
+/-- Transport from the basepoint in a constant local system is the identity. -/
+theorem isoConstantOfIsTrivial_constantFunctor_inv (M : ModuleCat.{w} R) :
+    (isoConstantOfIsTrivial x ((constantFunctor X).obj M)).inv = 𝟙 _ := by
+  refine NatTrans.ext (funext fun y ↦ ?_)
+  rw [isoConstantOfIsTrivial_inv_app x _ (pathFromBase x y)]
+  exact constantFunctor_obj_map X M _
+
 /-- **The identification of a local system with trivial monodromy with a constant system is natural
 in the system**: a morphism `η : L ⟶ L'` corresponds to the constant morphism with value `η` at
 `x`. -/

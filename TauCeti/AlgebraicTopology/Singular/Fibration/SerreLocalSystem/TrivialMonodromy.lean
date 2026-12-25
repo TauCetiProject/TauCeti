@@ -77,6 +77,21 @@ theorem serreFiberLocalSystemIsoConstantOfIsTrivial_inv_app
     serreFiberLocalSystem_map_mk]
   simp
 
+/-- The forward trivialization transports fibre homology along the reversed path. -/
+theorem serreFiberLocalSystemIsoConstantOfIsTrivial_hom_app
+    [(LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystem hp N q) b).IsTrivial]
+    {b' : B} (γ : Path b b') :
+    (serreFiberLocalSystemIsoConstantOfIsTrivial hp N q b).hom.app (FundamentalGroupoid.mk b') =
+      (serreFiberLocalSystemObjIso hp N q (FundamentalGroupoid.mk b')).hom ≫
+        fiberHomologyTransport hp N q γ.symm := by
+  rw [serreFiberLocalSystemIsoConstantOfIsTrivial, Iso.trans_hom, NatTrans.comp_app,
+    LocalCoefficientSystem.isoConstantOfIsTrivial_hom_app b _ (Path.Homotopic.Quotient.mk γ)]
+  rw [← Groupoid.inv_eq_inv]
+  change (serreFiberLocalSystem hp N q).map
+    (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk γ.symm)) ≫ _ = _
+  rw [serreFiberLocalSystem_map_mk]
+  simp
+
 /-- A map `f` over `B` between Serre fibrations with trivial monodromy in degree `q` corresponds,
 under the trivializations `serreFiberLocalSystemIsoConstantOfIsTrivial`, to the map that `f` induces
 on the homology of the fibres over `b`. -/
