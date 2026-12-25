@@ -331,7 +331,8 @@ theorem solvableClosure_eq_solvableByRad [CharZero F] [IsSolvablyClosed E] :
     have hsep := (minpoly.irreducible hint).separable
     have hsol := isSolvable_gal_minpoly hx
     obtain ⟨L, _, hroots⟩ :=
-      exists_isSolvable_rootSet_subset hsep hsol (IsSolvablyClosed.splits_codomain _ hsep)
+      exists_isSolvable_rootSet_subset hsep hsol
+        (IsSolvablyClosed.splits_codomain (f := algebraMap F E) _ hsep)
     exact L.toIntermediateField.le_solvableClosure <| hroots <| mem_rootSet.mpr
       ⟨minpoly.ne_zero hint, minpoly.aeval F x⟩
 
