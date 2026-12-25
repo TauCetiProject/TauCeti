@@ -110,12 +110,12 @@ theorem factorCoeff_add_two (k : ℕ) :
     field_simp
     ring
 
-/-- The first even step of the recurrence: `2 g₂ = (m (m + 1) - γ² - λ) g₀`. -/
+/-- The even solution (`j = 0`) has `g₂ = (m (m + 1) - γ² - λ) / 2`. -/
 theorem factorCoeff_two :
     factorCoeff m lam c2 0 2 = ((m : ℂ) * (m + 1) - c2 - lam) / 2 := by
   simp [factorCoeff]
 
-/-- The first odd step of the recurrence: `6 g₃ = ((m + 1) (m + 2) - γ² - λ) g₁`. -/
+/-- The odd solution (`j = 1`) has `g₃ = ((m + 1) (m + 2) - γ² - λ) / 6`. -/
 theorem factorCoeff_three :
     factorCoeff m lam c2 1 3 = (((m : ℂ) + 1) * (m + 2) - c2 - lam) / 6 := by
   simp [factorCoeff]
@@ -217,14 +217,9 @@ theorem hasFPowerSeriesOnBall_factorSeries :
   obtain ⟨K, hK⟩ := exists_nat_ge (max (m : ℝ) (‖lam‖ + 2 * ‖c2‖))
   have hle := norm_factorCoeff_le (m := m) (lam := lam) (c2 := c2) j
     (by exact_mod_cast (le_max_left _ _).trans hK) ((le_max_right _ _).trans hK)
-  have hrad : 1 ≤ (FormalMultilinearSeries.ofScalars ℂ (factorCoeff m lam c2 j)).radius := by
-    refine FormalMultilinearSeries.le_radius_ofScalars_of_summable _ fun z _ hz ↦ ?_
-    rw [← ENNReal.ofReal_one, eNorm_lt_ofReal_iff] at hz
-    refine .of_norm_bounded (g := fun k ↦ ((k + K).choose K : ℝ) * ‖z‖ ^ k)
-      (summable_choose_mul_geometric_of_norm_lt_one K (by simpa using hz)) fun k ↦ ?_
-    rw [norm_mul, norm_pow]
-    gcongr
-    exact hle k
+  have hrad : 1 ≤ (FormalMultilinearSeries.ofScalars ℂ (factorCoeff m lam c2 j)).radius :=
+    (one_le_ofScalars_choose_radius ℂ ℂ K).trans (FormalMultilinearSeries.radius_le_of_le fun k ↦ by
+      simpa only [FormalMultilinearSeries.ofScalars_norm, Complex.norm_natCast] using hle k)
   exact hasFPowerSeriesOnBall_tsum_mul_pow _ one_pos hrad
 
 variable {m lam c2 j} in
