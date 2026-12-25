@@ -34,6 +34,8 @@ produced by Montel's theorem in several variables.
 
 * `TauCeti.norm_fderiv_le_of_forall_mem_ball_norm_le`: if `‖f‖ ≤ M` on `ball c r`, then
   `‖fderiv ℂ f c‖ ≤ M / r`.
+* `TauCeti.norm_image_sub_le_of_forall_mem_ball_norm_le`: such a map is Lipschitz on every smaller
+  concentric ball.
 * `TendstoUniformlyOn.differentiableOn`: a uniform limit of holomorphic maps on an open set is
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
@@ -93,6 +95,21 @@ theorem norm_fderiv_le_of_forall_mem_ball_norm_le {f : V → E} {c : V} {r M : �
   exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hρ.1
     ((hd.comp (by fun_prop) hmaps).diffContOnCl_ball hsub)
     fun t ht ↦ hM _ (hmaps (hsub (sphere_subset_closedBall ht)))
+
+/-- **A bounded holomorphic map is Lipschitz on smaller concentric balls.** If `f` is holomorphic on
+`ball c R` and bounded there by `M`, then for `r < R` it is Lipschitz on `closedBall c r` with
+constant `M / (R - r)`. -/
+theorem norm_image_sub_le_of_forall_mem_ball_norm_le {f : V → E} {c : V} {r R M : ℝ}
+    (hd : DifferentiableOn ℂ f (ball c R)) (hrR : r < R) (hM : ∀ y ∈ ball c R, ‖f y‖ ≤ M) {u v : V}
+    (hu : u ∈ closedBall c r) (hv : v ∈ closedBall c r) :
+    ‖f u - f v‖ ≤ M / (R - r) * ‖u - v‖ := by
+  let _ : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ ℂ V
+  refine (convex_closedBall c r).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℂ)
+    (fun x hx ↦ hd.differentiableAt (isOpen_ball.mem_nhds (closedBall_subset_ball hrR hx)))
+    (fun x hx ↦ ?_) hv hu
+  have hsub : ball x (R - r) ⊆ ball c R := ball_subset_ball' (by linarith [mem_closedBall.mp hx])
+  exact norm_fderiv_le_of_forall_mem_ball_norm_le (hd.mono hsub) (sub_pos.2 hrR)
+    fun y hy ↦ hM y (hsub hy)
 
 end TauCeti
 

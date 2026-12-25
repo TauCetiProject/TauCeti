@@ -78,19 +78,6 @@ omit [NormedSpace ℂ E] in
 private theorem closedBall_subset (hR : 0 < R) : closedBall y₀ (3 / 2 * R) ⊆ ball y₀ (2 * R) :=
   closedBall_subset_ball (by linarith)
 
-/-- A field bounded by `M` on the ball of radius `2R` is Lipschitz with constant `2M / R` on the
-ball of radius `3R / 2`. -/
-private theorem norm_field_sub_le (hR : 0 < R) (hf : DifferentiableOn ℂ f (ball y₀ (2 * R)))
-    (hfM : ∀ y ∈ ball y₀ (2 * R), ‖f y‖ ≤ M) {u v : E} (hu : u ∈ closedBall y₀ (3 / 2 * R))
-    (hv : v ∈ closedBall y₀ (3 / 2 * R)) : ‖f u - f v‖ ≤ 2 * M / R * ‖u - v‖ := by
-  refine (convex_closedBall y₀ (3 / 2 * R)).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℂ)
-    (fun x hx ↦ hf.differentiableAt (isOpen_ball.mem_nhds (closedBall_subset hR hx)))
-    (fun x hx ↦ ?_) hv hu
-  have hsub : ball x (R / 2) ⊆ ball y₀ (2 * R) :=
-    ball_subset_ball' (by linarith [mem_closedBall.mp hx])
-  exact (norm_fderiv_le_of_forall_mem_ball_norm_le (hf.mono hsub) (half_pos hR)
-    fun y hy ↦ hfM y (hsub hy)).trans_eq (by field_simp)
-
 private theorem norm_sum_ofReal_smul_le {a : Fin s → ℝ} {v : Fin s → E} {α C : ℝ}
     (ha : ∑ j, |a j| ≤ α) (hC : 0 ≤ C) (hv : ∀ j, ‖v j‖ ≤ C) :
     ‖∑ j, (a j : ℂ) • v j‖ ≤ α * C := by
@@ -130,9 +117,11 @@ private theorem lipschitzOnWith_displacementMap (hR : 0 < R) (hκ₀ : 0 ≤ κ)
     _ ≤ ρ * (κ * (2 * M / R * ‖x - x'‖)) := by
         gcongr
         refine norm_sum_ofReal_smul_le (hκ i) (by positivity) fun j ↦ ?_
-        refine (norm_field_sub_le hR hf hfM (add_mem_ball hy hx j)
-          (add_mem_ball hy hx' j)).trans ?_
-        rw [add_sub_add_left_eq_sub]
+        have h := norm_image_sub_le_of_forall_mem_ball_norm_le hf (by linarith) hfM
+          (add_mem_ball hy hx j) (add_mem_ball hy hx' j)
+        rw [add_sub_add_left_eq_sub,
+          show M / (2 * R - 3 / 2 * R) = 2 * M / R by field_simp; norm_num] at h
+        refine h.trans ?_
         gcongr
         exact norm_le_pi_norm (x - x') j
     _ = ρ * (2 * κ * M / R) * ‖x - x'‖ := by ring
@@ -168,7 +157,7 @@ private theorem differentiableOn_increment [CompleteSpace E] (hR : 0 < R) (hκ�
   have hmaps (p : V) (hp : p ∈ U) := mapsTo_displacementMap hR hκ hfM hM
     ((mul_le_mul_of_nonneg_right (hηρ p hp) hL).trans_lt hρ) (hγR hp)
   have hxd : DifferentiableOn ℂ x U := by
-    refine differentiableOn_of_forall_fixedPt (s := closedBall 0 (R / 2))
+    refine differentiableOn_of_forall_contractingWith (s := closedBall 0 (R / 2))
       (F := fun p ↦ T.displacementMap f (η p) (γ p)) hU hmaps
       (fun p hp ↦ ⟨Real.toNNReal_lt_one.mpr hρ, (lipschitzOnWith_displacementMap hR hκ₀ hκ hf hfM
         hM (hηρ p hp) (hγR hp)).mapsToRestrict (hmaps p hp)⟩)

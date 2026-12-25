@@ -15,11 +15,11 @@ import TauCeti.Analysis.Complex.UniformLimit
 /-!
 # Holomorphic dependence of fixed points on a parameter
 
-Let `F p`, for `p` in an open subset `U` of a complex normed space, be maps that send a set `s` of
-a complex Banach space into itself and contract it with one constant `K < 1`. If `(p, x) ↦ F p x`
-is holomorphic on `U × s`, then the fixed points of the maps `F p` in `s` depend holomorphically on
-`p` (`TauCeti.differentiableOn_of_forall_fixedPt`). The set `s` need not be open, and neither space
-need be finite dimensional.
+Let `F p`, for `p` in an open subset `U` of a complex normed space, be maps that send a set `s` of a
+complex Banach space into itself and contract it with one constant `K < 1`. If `(p, x) ↦ F p x` is
+holomorphic on `U × s`, then the fixed points of the maps `F p` in `s` depend holomorphically on `p`
+(`TauCeti.differentiableOn_of_forall_contractingWith`). The set `s` need not be open, and neither
+space need be finite dimensional.
 
 The iterates `(F p)^[n] x₀` are holomorphic in `p` and converge uniformly near each parameter, so
 the limit is holomorphic by `TendstoUniformlyOn.differentiableOn`. The analogue for continuous
@@ -29,9 +29,8 @@ a point where the family is differentiable near the fixed point see
 
 ## Main results
 
-* `TauCeti.differentiableOn_of_forall_fixedPt`: holomorphic dependence of the fixed points of a
-  uniformly contracting holomorphic family on the parameter.
--/
+* `TauCeti.differentiableOn_of_forall_contractingWith`: holomorphic dependence of the fixed points
+  of a uniformly contracting holomorphic family on the parameter. -/
 
 public section
 
@@ -47,7 +46,7 @@ variable {V X : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddComm
 parameter.** Let every `F p`, for `p` in an open set `U`, map `s` to itself as a contraction with
 one constant `K`, and fix the point `v p` of `s`. If `(p, x) ↦ F p x` is complex differentiable on
 `U ×ˢ s`, then `v` is complex differentiable on `U`. -/
-theorem differentiableOn_of_forall_fixedPt [CompleteSpace X] {U : Set V} (hU : IsOpen U)
+theorem differentiableOn_of_forall_contractingWith [CompleteSpace X] {U : Set V} (hU : IsOpen U)
     {s : Set X} {F : V → X → X} {v : V → X} {K : ℝ≥0} (hmaps : ∀ p ∈ U, MapsTo (F p) s s)
     (hF : ∀ p (hp : p ∈ U), ContractingWith K ((hmaps p hp).restrict _ _ _))
     (hd : DifferentiableOn ℂ (uncurry F) (U ×ˢ s)) (hv : ∀ p ∈ U, v p ∈ s ∧ IsFixedPt (F p) (v p)) :

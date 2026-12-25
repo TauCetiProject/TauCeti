@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
+import TauCeti.Analysis.Complex.Taylor.GeometricRemainder
 import TauCeti.Analysis.Complex.UniformLimit
 
 /-!
@@ -36,20 +35,16 @@ namespace TauCeti
 variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup E]
   [NormedSpace ℂ E]
 
-/-- If a power series with coefficients `‖a k‖ ≤ C / r ^ k` has the sum `x` at `t ≠ 0`, then
-`t⁻ⁿ (x - ∑ k < n, t ^ k • a k)` differs from `a n` by `O(‖t‖)`, with an explicit constant. -/
-private theorem norm_inv_pow_smul_sub_sum_sub_le {a : ℕ → E} {x : E} {t : ℂ} {r C : ℝ} (hr : 0 < r)
-    (ha : ∀ k, ‖a k‖ ≤ C / r ^ k) (ht₀ : t ≠ 0) (ht : ‖t‖ < r)
-    (hx : HasSum (fun k ↦ t ^ k • a k) x) (n : ℕ) :
+/-- If `x - ∑ k ≤ n, t ^ k • a k` is at most `C (‖t‖ / r) ^ (n + 1) / (1 - ‖t‖ / r)` and `t ≠ 0`,
+then `t⁻ⁿ (x - ∑ k < n, t ^ k • a k)` differs from `a n` by `O(‖t‖)`, with an explicit constant. -/
+private theorem norm_inv_pow_smul_sub_sum_sub_le {a : ℕ → E} {x : E} {t : ℂ} {r C : ℝ} {n : ℕ}
+    (ht₀ : t ≠ 0) (h : ‖x - ∑ k ∈ Finset.range (n + 1), t ^ k • a k‖ ≤
+      C * (‖t‖ / r) ^ (n + 1) / (1 - ‖t‖ / r)) :
     ‖t⁻¹ ^ n • (x - ∑ k ∈ Finset.range n, t ^ k • a k) - a n‖ ≤
       ‖t‖ * (C / r ^ (n + 1) / (1 - ‖t‖ / r)) := by
-  have h := norm_sub_le_of_geometric_bound_of_hasSum (C := C) ((div_lt_one hr).mpr ht) (fun k ↦ by
-    rw [norm_smul, norm_pow]
-    exact (mul_le_mul_of_nonneg_left (ha k) (by positivity)).trans_eq
-      (by rw [div_pow]; ring)) hx (n + 1)
   have hinv : t⁻¹ ^ n • t ^ n • a n = a n := by
     rw [smul_smul, ← mul_pow, inv_mul_cancel₀ ht₀, one_pow, one_smul]
-  rw [Finset.sum_range_succ, ← norm_neg, neg_sub, ← sub_sub] at h
+  rw [Finset.sum_range_succ, ← sub_sub] at h
   rw [← hinv, ← smul_sub, norm_smul, norm_pow, norm_inv]
   refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
   have : ‖t‖ ≠ 0 := norm_ne_zero_iff.mpr ht₀
@@ -70,26 +65,27 @@ private theorem differentiableOn_iteratedDeriv_of_forall_norm_le [CompleteSpace 
   suffices h : ∀ n, DifferentiableOn ℂ (a n) U by
     refine ((h n).const_smul (n ! : ℂ)).congr fun y _ ↦ ?_
     rw [Pi.smul_apply, ha, smul_inv_smul₀ (mod_cast n.factorial_ne_zero)]
-  have hbound (k : ℕ) {y : V} (hyU : y ∈ U) : ‖a k y‖ ≤ C / r ^ k := by
-    have h := (hz y hyU).norm_iteratedDeriv_le_of_forall_mem_ball_norm_le hr
-      (fun z hz' ↦ hC z hz' y hyU) k
-    have hk : (0 : ℝ) < k ! := by positivity
-    rw [ha, norm_smul, norm_inv, Complex.norm_natCast, inv_mul_le_iff₀ hk]
-    exact h.trans_eq (by ring)
-  have hsum {t : ℂ} (ht : ‖t‖ < r) {y : V} (hyU : y ∈ U) :
-      HasSum (fun k ↦ t ^ k • a k y) (Φ (c + t) y) := by
-    have h := Complex.hasSum_taylorSeries_on_ball (hz y hyU) (z := c + t) (by simpa using ht)
-    simpa only [ha, add_sub_cancel_left, smul_comm (_ ^ _ : ℂ)] using h
+  -- Taylor's formula on the disc of radius `r / 2`, whose closure lies in `ball c r`.
+  have hr2 : r / 2 < r := half_lt_self hr
+  have htaylor {t : ℂ} (ht : ‖t‖ < r / 2) {y : V} (hyU : y ∈ U) (N : ℕ) :
+      ‖Φ (c + t) y - ∑ k ∈ Finset.range N, t ^ k • a k y‖ ≤
+        C * (‖t‖ / (r / 2)) ^ N / (1 - ‖t‖ / (r / 2)) := by
+    have h := (hz y hyU).diffContOnCl_ball (closedBall_subset_ball hr2)
+    simpa only [ha, add_sub_cancel_left, smul_comm (_ ^ _ : ℂ)] using
+      h.norm_sub_taylorSeries_partialSum_le (z := c + t) (r := ‖t‖)
+        (fun w hw ↦ hC w (closedBall_subset_ball hr2 (sphere_subset_closedBall hw)) y hyU) ht N
+        (by simp)
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-  have hlim : Tendsto (fun t : ℂ ↦ ‖t‖ * (C / r ^ (n + 1) / (1 - ‖t‖ / r))) (𝓝[≠] 0) (𝓝 0) := by
-    have h : ContinuousAt (fun t : ℂ ↦ ‖t‖ * (C / r ^ (n + 1) / (1 - ‖t‖ / r))) 0 := by
+  have hlim : Tendsto (fun t : ℂ ↦ ‖t‖ * (C / (r / 2) ^ (n + 1) / (1 - ‖t‖ / (r / 2))))
+      (𝓝[≠] 0) (𝓝 0) := by
+    have h : ContinuousAt (fun t : ℂ ↦ ‖t‖ * (C / (r / 2) ^ (n + 1) / (1 - ‖t‖ / (r / 2)))) 0 := by
       fun_prop (disch := simp)
     simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-  have hsmall : ∀ᶠ t : ℂ in 𝓝[≠] 0, t ≠ 0 ∧ ‖t‖ < r :=
+  have hsmall : ∀ᶠ t : ℂ in 𝓝[≠] 0, t ≠ 0 ∧ ‖t‖ < r / 2 :=
     eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds
-      (continuous_norm.tendsto' 0 0 norm_zero |>.eventually (gt_mem_nhds hr)))
+      (continuous_norm.tendsto' 0 0 norm_zero |>.eventually (gt_mem_nhds (half_pos hr))))
   have hunif : TendstoUniformlyOn
       (fun (t : ℂ) y ↦ t⁻¹ ^ n • (Φ (c + t) y - ∑ k ∈ Finset.range n, t ^ k • a k y)) (a n)
       (𝓝[≠] 0) U := by
@@ -97,10 +93,9 @@ private theorem differentiableOn_iteratedDeriv_of_forall_norm_le [CompleteSpace 
     intro ε hε
     filter_upwards [hlim.eventually (gt_mem_nhds hε), hsmall] with t ht hts y hyU
     rw [dist_comm, dist_eq_norm]
-    exact (norm_inv_pow_smul_sub_sum_sub_le hr (hbound · hyU) hts.1 hts.2 (hsum hts.2 hyU)
-      n).trans_lt ht
+    exact (norm_inv_pow_smul_sub_sum_sub_le hts.1 (htaylor hts.2 hyU (n + 1))).trans_lt ht
   refine hunif.differentiableOn (hsmall.mono fun t ht ↦ ?_) hU
-  exact ((hy (c + t) (by simpa using ht.2)).sub
+  exact ((hy (c + t) (by simpa using ht.2.trans hr2)).sub
     (.fun_sum fun k hk ↦ (ih k (Finset.mem_range.mp hk)).const_smul _)).const_smul _
 
 /-- **Taylor coefficients of a bounded holomorphic family are holomorphic in the parameter.** Let
