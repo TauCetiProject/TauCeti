@@ -9,15 +9,19 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.Abel
 
 /-!
-# Fixed vectors of a cyclic difference system
+# Kernel and cokernel of a cyclic difference system
 
 For an endomorphism `T` of a module `M` and a scalar `u`, the operator `cyclicDifference T u n`
 on `Fin (n + 1) → M` sends `x` to `(u • T x_n, T x_0, …, T x_{n-1})`. Eliminating the
 noninitial coordinates identifies its fixed vectors with the fixed vectors of `u • T ^ (n + 1)`
 on `M`. This reduces degree zero of a difference system with a cyclic vector to a single
-coordinate.
+coordinate. The cokernels of the two operators minus the identity are identified in the same way.
 
 ## Main results
 
@@ -28,6 +32,8 @@ coordinate.
   of the iterates of its first coordinate.
 * `Module.End.cyclicFixedEquiv`: the linear equivalence `ker (F - 1) ≃ₗ ker (u • T ^ (n + 1) - 1)`
   given by the first coordinate, with inverse `y ↦ (T ^ i y)ᵢ`.
+* `Module.End.cyclicCokerEquiv`: the linear equivalence between the cokernels of the same operators,
+  whose inverse is induced by `m ↦ (m, 0, …, 0)`.
 
 ## References
 
@@ -160,6 +166,100 @@ theorem cyclicFixedEquiv_apply (x : LinearMap.ker (T.cyclicDifference u n - 1)) 
 theorem cyclicFixedEquiv_symm_apply (y : LinearMap.ker (u • T ^ (n + 1) - 1))
     (i : Fin (n + 1)) :
     ((cyclicFixedEquiv T u n).symm y : Fin (n + 1) → M) i = (T ^ (i : ℕ)) (y : M) := (rfl)
+
+/-- Splitting off one factor `T` passes from the exponent at `i.castSucc` to that at `i.succ`. -/
+private theorem smul_pow_sub_castSucc (i : Fin n) :
+    u • T ^ (n + 1 - (i.castSucc : ℕ)) = (u • T ^ (n + 1 - (i.succ : ℕ))) * T := by
+  rw [smul_mul_assoc, ← pow_succ, Fin.val_castSucc, Fin.val_succ]
+  congr 2
+  omega
+
+/-- In the cokernel of `cyclicDifference T u n - 1`, a vector supported in the coordinate `i` can be
+moved to the first coordinate by applying `u • T ^ (n + 1 - i)`. -/
+private theorem mk_single_zero_eq_mk_single (i : Fin (n + 1)) (m : M) :
+    (LinearMap.range (T.cyclicDifference u n - 1)).mkQ
+        (Pi.single 0 ((u • T ^ (n + 1 - (i : ℕ))) m)) =
+      (LinearMap.range (T.cyclicDifference u n - 1)).mkQ (Pi.single i m) := by
+  -- `(F - 1) (single j m)` is the difference of the two vectors in each of the following steps.
+  have hstep {j j' : Fin (n + 1)} {m m' : M}
+      (h : T.cyclicDifference u n (Pi.single j m) = Pi.single j' m') :
+      (LinearMap.range (T.cyclicDifference u n - 1)).mkQ (Pi.single j' m') =
+        (LinearMap.range (T.cyclicDifference u n - 1)).mkQ (Pi.single j m) := by
+    rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, Submodule.ker_mkQ]
+    exact ⟨Pi.single j m, by simp [h]⟩
+  induction i using Fin.reverseInduction generalizing m with
+  | last =>
+    refine hstep (funext fun k ↦ ?_)
+    induction k using Fin.cases with
+    | zero => simp
+    | succ k => simp
+  | cast i ih =>
+    rw [smul_pow_sub_castSucc, mul_apply_eq_comp, ih]
+    refine hstep (funext fun k ↦ ?_)
+    induction k using Fin.cases with
+    | zero => simp [(Fin.succ_ne_zero i).symm]
+    | succ k => simp [Pi.single_apply, apply_ite T]
+
+private theorem range_cyclicDifference_sub_one_le_comap :
+    LinearMap.range (T.cyclicDifference u n - 1) ≤
+      (LinearMap.range (u • T ^ (n + 1) - 1)).comap
+        (∑ i : Fin (n + 1), (u • T ^ (n + 1 - (i : ℕ))) ∘ₗ LinearMap.proj i) := by
+  rintro _ ⟨x, rfl⟩
+  refine ⟨u • T (x (Fin.last n)), ?_⟩
+  -- After splitting off the first and the last term, the two sums over `Fin n` cancel.
+  have h : ∑ i : Fin (n + 1), (u • T ^ (n + 1 - (i : ℕ))) (T.cyclicDifference u n x i) =
+      (u • T ^ (n + 1)) (u • T (x (Fin.last n))) +
+        ∑ i : Fin n, (u • T ^ (n + 1 - (i.castSucc : ℕ))) (x i.castSucc) := by
+    rw [Fin.sum_univ_succ]
+    refine congrArg₂ (· + ·) (by simp) (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [cyclicDifference_apply_succ, smul_pow_sub_castSucc, mul_apply_eq_comp]
+  simp only [LinearMap.sub_apply, map_sub, LinearMap.sum_apply, LinearMap.comp_apply,
+    LinearMap.proj_apply, h, one_apply_eq_self]
+  rw [Fin.sum_univ_castSucc (fun i ↦ (u • T ^ (n + 1 - (i : ℕ))) (x i))]
+  simp only [Fin.val_last, Nat.add_sub_cancel_left, pow_one, LinearMap.smul_apply]
+  abel
+
+private theorem range_smul_pow_sub_one_le_comap :
+    LinearMap.range (u • T ^ (n + 1) - 1) ≤
+      (LinearMap.range (T.cyclicDifference u n - 1)).comap (LinearMap.single R (fun _ ↦ M) 0) := by
+  rintro _ ⟨m, rfl⟩
+  rw [Submodule.mem_comap, ← Submodule.ker_mkQ (LinearMap.range _), LinearMap.mem_ker,
+    LinearMap.sub_apply, map_sub, map_sub, sub_eq_zero]
+  simpa only [Fin.val_zero, Nat.sub_zero, one_apply_eq_self, LinearMap.coe_single] using
+    mk_single_zero_eq_mk_single T u n 0 m
+
+/-- **Cyclic elimination in degree one.** The cokernel of `cyclicDifference T u n - 1` is the
+cokernel of `u • T ^ (n + 1) - 1`: the class of `y` corresponds to the class of
+`∑ i, u • T ^ (n + 1 - i) y_i`, and the class of `m` to the class of `(m, 0, …, 0)`. -/
+def cyclicCokerEquiv :
+    ((Fin (n + 1) → M) ⧸ LinearMap.range (T.cyclicDifference u n - 1)) ≃ₗ[R]
+      M ⧸ LinearMap.range (u • T ^ (n + 1) - 1) :=
+  .ofLinearMap (Submodule.mapQ _ _ _ (range_cyclicDifference_sub_one_le_comap T u n))
+    (Submodule.mapQ _ _ _ (range_smul_pow_sub_one_le_comap T u n))
+    (Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦ by
+      rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.mapQ_apply, Submodule.mapQ_apply, Submodule.Quotient.eq]
+      exact ⟨m, by simp [Fin.sum_univ_succ]⟩)
+    (Submodule.linearMap_qext _ <| LinearMap.pi_ext fun i m ↦ by
+      have h : (∑ j : Fin (n + 1), (u • T ^ (n + 1 - (j : ℕ))) ∘ₗ LinearMap.proj j)
+          (Pi.single i m) = (u • T ^ (n + 1 - (i : ℕ))) m := by
+        rw [LinearMap.sum_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [hj]]
+        simp
+      rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.mapQ_apply, h, Submodule.mapQ_apply, LinearMap.coe_single]
+      exact mk_single_zero_eq_mk_single T u n i m)
+
+@[simp]
+theorem cyclicCokerEquiv_mk (y : Fin (n + 1) → M) :
+    cyclicCokerEquiv T u n (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (∑ i : Fin (n + 1), u • (T ^ (n + 1 - (i : ℕ))) (y i)) := by
+  simp [cyclicCokerEquiv]
+
+@[simp]
+theorem cyclicCokerEquiv_symm_mk (m : M) :
+    (cyclicCokerEquiv T u n).symm (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk (Pi.single 0 m) := by
+  simp [cyclicCokerEquiv]
 
 end Ring
 

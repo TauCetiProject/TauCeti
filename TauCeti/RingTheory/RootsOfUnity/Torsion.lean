@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
-# A finite group of roots of unity
+# The group of all roots of unity
 
-Let `M` be a commutative monoid whose roots of unity form a finite group
-`μ(M) = CommGroup.torsion Mˣ`, of order `w`. Then `n ∣ w` whenever `M` has a primitive `n`-th root
+Let `M` be a commutative monoid and `μ(M) = CommGroup.torsion Mˣ` the group of its roots of unity.
+The elements of `μ(M)` killed by `n` are the `n`-th roots of unity.
+
+Suppose that `μ(M)` is finite, of order `w`. Then `n ∣ w` whenever `M` has a primitive `n`-th root
 of unity with `n ≠ 0`. When `M` is a domain, `μ(M)` is the cyclic group `μ_w(M)`
 (`Subgroup.eq_rootsOfUnity_natCard`), so `M` has enough `w`-th roots of unity.
 
@@ -26,6 +28,8 @@ the full norm-residue symbol, which these facts make surjective.
 
 ## Main results
 
+* `TauCeti.nsmul_eq_zero_iff_toMul_mem_rootsOfUnity`: in the group of all roots of unity of `M`,
+  written additively, the elements killed by `n` are the `n`-th roots of unity.
 * `IsPrimitiveRoot.dvd_natCard_torsion_units`: if `M` has a primitive `n`-th root of unity with
   `n ≠ 0`, then `n ∣ #μ(M)`.
 * `TauCeti.hasEnoughRootsOfUnity_natCard_torsion_units`: a domain with finitely many roots of
@@ -79,6 +83,13 @@ theorem natCast_dvd_of_pow_eq_zpow {ζ : G}
 end IsPrimitiveRoot
 
 namespace TauCeti
+
+/-- In the group of all roots of unity of a commutative monoid `M`, written additively, the elements
+killed by `n` are the `n`-th roots of unity. -/
+theorem nsmul_eq_zero_iff_toMul_mem_rootsOfUnity {M : Type*} [CommMonoid M] {n : ℕ}
+    {x : Additive (CommGroup.torsion Mˣ)} :
+    n • x = 0 ↔ (x.toMul : Mˣ) ∈ rootsOfUnity n M := by
+  rw [mem_rootsOfUnity, ← Subgroup.coe_pow, OneMemClass.coe_eq_one, ← toMul_nsmul, toMul_eq_one]
 
 /-- A domain with finitely many roots of unity has enough `w`-th roots of unity for their number
 `w = #μ(R)`: the finite group `μ(R)` of roots of unity is cyclic. -/

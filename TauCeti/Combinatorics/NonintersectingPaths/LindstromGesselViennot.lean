@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.Set.Finite.Lemmas
 import TauCeti.Combinatorics.Quiver.FinitePaths
 import TauCeti.Combinatorics.Quiver.Vertices
+import TauCeti.Data.Finset.Inversions
 
 /-!
 # The Lindström–Gessel–Viennot lemma
@@ -21,7 +22,10 @@ arrows carry weights in a commutative ring, then the determinant of the path mat
 sum, over permutations `σ`, of the total weight of the vertex-disjoint families whose `k`-th path
 runs from `a (σ k)` to `b k` (`TauCeti.Quiver.det_pathMatrix`). When only the identity
 permutation admits vertex-disjoint families, the determinant is `disjointWeight w a b`
-(`TauCeti.Quiver.det_pathMatrix_eq_disjointWeight`).
+(`TauCeti.Quiver.det_pathMatrix_eq_disjointWeight`). This happens when the indices are linearly
+ordered and any two paths that join their sources to their sinks in the opposite order have a common
+vertex (`TauCeti.Quiver.not_isVertexDisjoint_of_crossing`), as for lattice paths with suitably
+ordered endpoints.
 
 The finiteness hypothesis makes every path from a source to a sink simple
 (`Quiver.Path.vertices_nodup_of_finite`); directed cycles elsewhere in the quiver are allowed.
@@ -419,6 +423,19 @@ theorem det_pathMatrix [CommRing R] [Fintype ι] [DecidableEq ι]
     (pathMatrix w a b).det = ∑ σ : Perm ι, Perm.sign σ • disjointWeight w (a ∘ σ) b := by
   let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
   convert det_pathMatrix_of_linearOrder w a b
+
+/-- **Crossing paths exclude the permutations other than the identity.** Let the sources `a` and the
+sinks `b` be indexed by a finite linear order. Suppose that a path from `a t` to `b i` and a path
+from `a s` to `b k` have a common vertex whenever `s < t` and `i < k`. Then for a permutation
+`σ ≠ 1` no family of paths from `a (σ k)` to `b k` is vertex-disjoint. -/
+theorem not_isVertexDisjoint_of_crossing [Finite ι] [LinearOrder ι]
+    (h : ∀ ⦃s t : ι⦄, s < t → ∀ ⦃i k : ι⦄, i < k → ∀ (p : Path (a t) (b i)) (q : Path (a s) (b k)),
+      ∃ v ∈ p.vertices, v ∈ q.vertices)
+    {σ : Perm ι} (hσ : σ ≠ 1) (P : ∀ k, Path (a (σ k)) (b k)) : ¬IsVertexDisjoint P := fun hP ↦ by
+  obtain ⟨i, k, hik, hσ'⟩ := exists_covBy_inversion_of_not_monotone (f := σ)
+    fun h ↦ hσ (Perm.eq_one_of_monotone h)
+  obtain ⟨v, hv, hv'⟩ := h hσ' hik.lt (P i) (P k)
+  exact (isVertexDisjoint_iff P).1 hP hik.ne hv hv'
 
 /-- If only the identity permutation admits vertex-disjoint families, the determinant of the path
 matrix is the total weight of the vertex-disjoint families from `a k` to `b k`. -/

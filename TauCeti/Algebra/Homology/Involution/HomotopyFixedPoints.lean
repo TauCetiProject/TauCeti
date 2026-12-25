@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
@@ -379,6 +379,31 @@ lemma homotopyFixedPointsπ_f (n : ℤ) :
     (X.homotopyFixedPointsπ T hT).f n =
       X.homotopyFixedPointsCoeff T hT n 0 ≫ (X.XIsoOfEq (by simp)).hom :=
   (rfl)
+
+variable (X T hT) in
+/-- The projection followed by the involution is homotopic to the projection. The homotopy
+in degree `n` is the signed first coefficient `(-1)^n φ₁`. -/
+noncomputable def homotopyFixedPointsπHomotopy :
+    Homotopy (X.homotopyFixedPointsπ T hT ≫ T) (X.homotopyFixedPointsπ T hT) where
+  hom i j := if h : i + 1 = j then
+    i.negOnePow • (X.homotopyFixedPointsCoeff T hT i 1 ≫ (X.XIsoOfEq (by simpa using h)).hom)
+    else 0
+  zero i j hij := dite_eq_right (by simp only [ComplexShape.down_Rel] at hij; omega)
+  comm i := by
+    rw [dNext_eq _ (show (ComplexShape.down ℤ).Rel i (i - 1) by simp),
+      prevD_eq _ (show (ComplexShape.down ℤ).Rel (i + 1) i by simp)]
+    have hsign : (i - 1).negOnePow = -i.negOnePow := by
+      simp [Int.negOnePow_sub]
+    simp [homotopyFixedPoints_d_coeff_succ_assoc _ _ _ (show i - 1 + 1 = i by omega),
+      Linear.units_smul_comp, Linear.comp_units_smul, Preadditive.add_comp, Preadditive.comp_add,
+      hsign, smul_add, smul_smul, HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- The degree-raising components of the projection homotopy are the signed first coefficients. -/
+@[simp]
+theorem homotopyFixedPointsπHomotopy_hom (i : ℤ) :
+    (X.homotopyFixedPointsπHomotopy T hT).hom i (i + 1) =
+      i.negOnePow • (X.homotopyFixedPointsCoeff T hT i 1 ≫ (X.XIsoOfEq (by simp)).hom) := by
+  simp [homotopyFixedPointsπHomotopy]
 
 /-- The coefficient `φ₀` is natural in equivariant chain maps. -/
 @[reassoc (attr := simp)]

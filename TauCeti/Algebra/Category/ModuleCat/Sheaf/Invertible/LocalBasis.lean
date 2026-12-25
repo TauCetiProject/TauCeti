@@ -30,6 +30,8 @@ trivialize is invertible.
   atlas given by local bases.
 * `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`: a sheaf of modules with local bases on
   a cover is invertible.
+* `TauCeti.SheafOfModules.IsInvertible.exists_bijective_smul`: conversely, an invertible sheaf has
+  local bases on a cover.
 -/
 
 public section
@@ -130,6 +132,29 @@ theorem IsInvertible.of_bijective_smul {ι : Type u₁} (X : ι → C) (hX : J.C
       Function.Bijective fun r : R.obj.obj (op Y) ↦ r • M.val.map f.op (s i)) :
     IsInvertible M :=
   (LocalTrivializations.ofBijectiveSMul X hX s hs).isInvertible
+
+/-- **Invertible sheaves have local bases.** An invertible sheaf `M` has a local basis on each
+member `X i` of some cover: a section `s i` over `X i` such that over every `f : Y ⟶ X i` every
+section of `M` over `Y` is a unique scalar multiple of the restriction of `s i`. This is the
+converse of `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`. -/
+theorem IsInvertible.exists_bijective_smul (M : _root_.SheafOfModules.{u} R) [IsInvertible M] :
+    ∃ (ι : Type u₁) (X : ι → C) (_ : J.CoversTop X) (s : ∀ i, M.val.obj (op (X i))),
+      ∀ i (Y : C) (f : Y ⟶ X i),
+        Function.Bijective fun r : R.obj.obj (op Y) ↦ r • M.val.map f.op (s i) := by
+  let t := LocalTrivializations.ofIsInvertible M
+  -- the isomorphism from the structure sheaf of the slice over `X i` is multiplication by the
+  -- image of the unit section
+  let e (i : t.I) := (freePUnitIsoUnit (R.over (t.X i))).symm ≪≫ t.iso i
+  let s (i : t.I) := M.overSectionsEquiv (t.X i) ((M.over (t.X i)).unitHomEquiv (e i).hom)
+  have he (i : t.I) : (e i).hom =
+      (M.over (t.X i)).unitHomEquiv.symm ((M.overSectionsEquiv (t.X i)).symm (s i)) := by
+    rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  refine ⟨t.I, t.X, t.coversTop, s, fun i Y f ↦ ?_⟩
+  have : IsIso ((e i).hom.val.app (op (Over.mk f))) :=
+    Functor.map_isIso (_root_.SheafOfModules.forget _ ⋙ PresheafOfModules.evaluation _ _) (e i).hom
+  have hb := (ConcreteCategory.isIso_iff_bijective ((e i).hom.val.app (op (Over.mk f)))).mp this
+  rw [he] at hb
+  exact (funext fun r ↦ unitHomEquiv_symm_overSectionsEquiv_symm_val_app (s i) (Over.mk f) r) ▸ hb
 
 end SheafOfModules
 
