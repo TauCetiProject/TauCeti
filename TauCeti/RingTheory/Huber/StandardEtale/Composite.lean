@@ -106,6 +106,20 @@ theorem tateSeriesHom_algebraMap (a : A) :
   rw [← AlgHom.commutes (tateSeries.renameAlgHom (Fin.castAddEmb M)) a,
     tateSeriesHom_renameAlgHom_castAddEmb, AlgHom.commutes]
 
+/-- The induced map sends a variable `Xᵢ` to the constant series at `π(Xᵢ)`. -/
+@[simp]
+theorem tateSeriesHom_X_castAdd (i : Fin P.N) :
+    P.tateSeriesHom M (tateSeries.X (P.N + M) A (Fin.castAdd M i)) =
+      algebraMap C (tateSeries M C) (P.π (tateSeries.X P.N A i)) := by
+  rw [tateSeriesHom_apply, tateSeries.splitRingEquiv_X_castAdd, tateSeries.mapRingHom_algebraMap,
+    RingHom.coe_coe]
+
+/-- The induced map sends a variable `Yⱼ` to `Yⱼ`. -/
+@[simp]
+theorem tateSeriesHom_X_natAdd (j : Fin M) :
+    P.tateSeriesHom M (tateSeries.X (P.N + M) A (Fin.natAdd P.N j)) = tateSeries.X M C j := by
+  rw [tateSeriesHom_apply, tateSeries.splitRingEquiv_X_natAdd, tateSeries.mapRingHom_X]
+
 /-- The induced map commutes with the partial derivatives in the variables `Y`. -/
 theorem tateSeriesHom_pderiv_natAdd (j : Fin M) (f : tateSeries (P.N + M) A) :
     P.tateSeriesHom M (tateSeries.pderiv (Fin.natAdd P.N j) f) =
@@ -160,11 +174,7 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
       rintro _ ⟨i, rfl⟩
       have hi : tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i) ∈ I.closure :=
         subset_closure (Ideal.subset_span ⟨i, rfl⟩)
-      have hi' : tateSeries.splitRingEquiv.symm (algebraMap (tateSeries P.N A)
-          (tateSeries M (tateSeries P.N A)) (P.F i)) =
-            tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i) := by
-        rw [← tateSeries.splitRingEquiv_renameAlgHom_castAddEmb, RingEquiv.symm_apply_apply]
-      rw [← hi'] at hi
+      rw [← tateSeries.splitRingEquiv_symm_algebraMap] at hi
       exact hi
     have hfJ : tateSeries.splitRingEquiv f ∈ J := by
       refine (tateSeries.hasSum_monomials (tateSeries.splitRingEquiv f)).mem hJc fun ν ↦
@@ -204,7 +214,7 @@ variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopo
 
 /-- The series over `C` with coefficients in `C⁺` are integral over the image of the series with
 coefficients in `A⁺`. -/
-theorem isIntegral_map_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ Cplus) (M : ℕ)
+theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ Cplus) (M : ℕ)
     {g : tateSeries M C} (hg : g ∈ tateSeriesPlus M C Cplus.plus) :
     IsIntegral ((tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M)) g := by
   rw [P.map_tateSeriesHom_tateSeriesPlus M]
@@ -232,7 +242,7 @@ theorem isQuotientMapping_tateSeriesPairHom (P : StandardEtalePresentation Aplus
   refine (Pair.Hom.isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
     ⟨P.isOpenQuotientMap_tateSeriesHom M, fun g hg ↦ ?_⟩
   rw [Pair.weighted_plus_one_weight] at hg ⊢
-  exact P.isIntegral_map_tateSeriesHom M hg
+  exact P.isIntegral_of_mem_tateSeriesPlus M hg
 
 variable {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D]
   [Algebra A D] [Algebra C D] [IsScalarTower A C D] {Dplus : Pair D}

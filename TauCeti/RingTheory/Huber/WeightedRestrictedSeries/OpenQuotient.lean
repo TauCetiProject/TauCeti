@@ -44,10 +44,11 @@ variable {k : ℕ} {A : Type*} [CommRing A] [TopologicalSpace A]
 variable {B : Type*} [NonarchimedeanRing A] [CommRing B] [TopologicalSpace B]
   [NonarchimedeanRing B]
 
-/-- A series over `B` whose coefficients lie in the image of an open subgroup `U` of `A` lifts along
-an open quotient map to a series whose coefficients lie in `U`: the weighted neighbourhood of `U`
-maps onto the weighted neighbourhood of its image. The source neighbourhood filter must be
-countably generated. -/
+/-- Let `φ : A → B` be an open quotient map that maps each source weight `T i` onto the target
+weight `S i`. For an open subgroup `U` of `A`, the induced map on weighted restricted series maps
+the weighted neighbourhood of `U` onto that of `φ(U)`: a series whose `ν`-th coefficients lie in
+`S^ν · φ(U)` lifts to one whose `ν`-th coefficients lie in `T^ν · U`. The source neighbourhood
+filter must be countably generated. -/
 theorem _root_.IsOpenQuotientMap.map_weightedNhd [(𝓝 (0 : A)).IsCountablyGenerated]
     {φ : A →+* B} (hq : IsOpenQuotientMap φ)
     {T : Fin k → Set A} {S : Fin k → Set B} (hT : IsWeightFamily T) (hS : IsWeightFamily S)

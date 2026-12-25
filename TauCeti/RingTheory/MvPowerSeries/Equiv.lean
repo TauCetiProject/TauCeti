@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 
+import TauCeti.Data.Fin.Basic
+
 /-!
 # Equivalences and coefficient formulas for power series
 
@@ -325,8 +327,7 @@ theorem blockExponent_zero_right (a : Fin N →₀ ℕ) :
   · rw [blockExponent_castAdd, ← Fin.castAddEmb_apply, Finsupp.embDomain_apply_self]
   · rw [blockExponent_natAdd, Finsupp.embDomain_of_notMem_range]
     · rfl
-    · exact fun ⟨i, h⟩ ↦ Sum.inl_ne_inr (finSumFinEquiv.injective (a₁ := .inl i) (a₂ := .inr j)
-        (by simpa using h))
+    · exact fun ⟨i, h⟩ ↦ Fin.castAdd_ne_natAdd i j h
 
 /-- The exponent of a monomial in the last block of variables. -/
 theorem blockExponent_zero_left (b : Fin M →₀ ℕ) :
@@ -335,8 +336,7 @@ theorem blockExponent_zero_left (b : Fin M →₀ ℕ) :
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
   · rw [blockExponent_castAdd, Finsupp.embDomain_of_notMem_range]
     · rfl
-    · exact fun ⟨j, h⟩ ↦ Sum.inr_ne_inl (finSumFinEquiv.injective (a₁ := .inr j) (a₂ := .inl i)
-        (by simpa using h))
+    · exact fun ⟨j, h⟩ ↦ Fin.natAdd_ne_castAdd i j h
   · rw [blockExponent_natAdd, ← Fin.natAddEmb_apply, Finsupp.embDomain_apply_self]
 
 variable (R N M) in

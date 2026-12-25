@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 
+import TauCeti.Data.Fin.Basic
+import TauCeti.RingTheory.MvPowerSeries.Rename
+
 /-!
 # Splitting the variables of `A⟨X₁, …, X_N, Y₁, …, Y_M⟩`
 
@@ -34,6 +37,8 @@ restricted power series.
   `TauCeti.Huber.tateSeries.continuous_splitRingEquiv_symm`: it is a homeomorphism.
 * `TauCeti.Huber.tateSeries.splitRingEquiv_renameAlgHom_castAddEmb`: a series in the first `N`
   variables goes to a constant series.
+* `TauCeti.Huber.tateSeries.splitRingEquiv_X_castAdd` and
+  `TauCeti.Huber.tateSeries.splitRingEquiv_X_natAdd`: its values on the variables.
 * `TauCeti.Huber.tateSeries.splitRingEquiv_pderiv_natAdd`: it commutes with the partial derivatives
   in the last `M` variables.
 * `TauCeti.Huber.tateSeries.splitRingEquiv_mem_tateSeriesPlus_iff`: it respects the subrings of
@@ -226,11 +231,50 @@ theorem splitRingEquiv_renameAlgHom_castAddEmb (f : tateSeries N A) :
     simpa [blockExponent_zero_right] using MvPowerSeries.coeff_embDomain_rename (Fin.castAddEmb M)
       (f : MvPowerSeries (Fin N) A) a
   · obtain ⟨j, hj⟩ := DFunLike.ne_iff.mp hb
-    refine MvPowerSeries.coeff_rename_eq_zero _ _ ?_
-    rintro ⟨c, hc⟩
-    refine hj ?_
-    rw [← blockExponent_natAdd (a, b) j, ← hc, ← Finsupp.embDomain_eq_mapDomain,
-      ← blockExponent_zero_right, blockExponent_natAdd]
+    exact MvPowerSeries.coeff_rename_eq_zero_of_apply_ne_zero (Fin.castAddEmb M)
+      (f : MvPowerSeries (Fin N) A) (j := Fin.natAdd N j)
+      (fun ⟨i, h⟩ ↦ Fin.castAdd_ne_natAdd i j h) (by simpa using hj)
+
+/-- Joining a constant series gives the same series in the first block of variables. -/
+theorem splitRingEquiv_symm_algebraMap (f : tateSeries N A) :
+    (splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A)).symm
+        (algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) f) =
+      renameAlgHom (Fin.castAddEmb M) f := by
+  rw [← splitRingEquiv_renameAlgHom_castAddEmb, RingEquiv.symm_apply_apply]
+
+/-- A variable of the first block splits to the constant series at that variable. -/
+@[simp]
+theorem splitRingEquiv_X_castAdd (i : Fin N) :
+    splitRingEquiv (X (N + M) A (Fin.castAdd M i)) =
+      algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) (X N A i) := by
+  rw [← splitRingEquiv_renameAlgHom_castAddEmb, renameAlgHom_X, Fin.castAddEmb_apply]
+
+/-- Joining the constant series at a variable gives that variable of the first block. This is not a
+`simp` lemma, because `simp` already rewrites `algebraMap` on its left-hand side. -/
+theorem splitRingEquiv_symm_algebraMap_X (i : Fin N) :
+    (splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A)).symm
+        (algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) (X N A i)) =
+      X (N + M) A (Fin.castAdd M i) := by
+  rw [← splitRingEquiv_X_castAdd, RingEquiv.symm_apply_apply]
+
+/-- A variable of the last block splits to the corresponding variable over `A⟨X₁, …, X_N⟩`. -/
+@[simp]
+theorem splitRingEquiv_X_natAdd (j : Fin M) :
+    splitRingEquiv (X (N + M) A (Fin.natAdd N j)) = X M (tateSeries N A) j := by
+  refine Subtype.ext <| MvPowerSeries.ext fun b ↦ Subtype.ext <| MvPowerSeries.ext fun a ↦ ?_
+  have h : blockExponent ((0 : Fin N →₀ ℕ), Finsupp.single j 1) =
+      Finsupp.single (Fin.natAdd N j) 1 := by
+    simp [blockExponent_zero_left, Finsupp.embDomain_single]
+  simp only [coeff_coeff_splitRingEquiv, coe_X, MvPowerSeries.coeff_X]
+  simp only [← h, blockExponent.injective.eq_iff]
+  by_cases hb : b = Finsupp.single j 1 <;> simp [hb, MvPowerSeries.coeff_one]
+
+/-- Joining a variable over `A⟨X₁, …, X_N⟩` gives the corresponding variable of the last block. -/
+@[simp]
+theorem splitRingEquiv_symm_X (j : Fin M) :
+    (splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A)).symm
+        (X M (tateSeries N A) j) = X (N + M) A (Fin.natAdd N j) := by
+  rw [← splitRingEquiv_X_natAdd, RingEquiv.symm_apply_apply]
 
 /-- The splitting commutes with the partial derivatives in the last block of variables. -/
 theorem splitRingEquiv_pderiv_natAdd (j : Fin M) (f : tateSeries (N + M) A) :
@@ -260,7 +304,7 @@ theorem jacobian_append_renameAlgHom (F : Fin N → tateSeries N A)
   rcases i with i | i <;> rcases j with j | j
   · simpa using pderiv_renameAlgHom_apply (Fin.castAddEmb M) j (F i)
   · have hj : Fin.natAdd N j ∉ Set.range (Fin.castAddEmb M) := fun ⟨l, hl⟩ ↦
-      Sum.inl_ne_inr (finSumFinEquiv.injective (a₁ := .inl l) (a₂ := .inr j) (by simpa using hl))
+      Fin.castAdd_ne_natAdd l j hl
     simpa using pderiv_renameAlgHom_of_notMem_range (Fin.castAddEmb M) hj (F i)
   · simp
   · simp
