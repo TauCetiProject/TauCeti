@@ -57,7 +57,7 @@ omit [Fintype S] in
 private theorem schemePointsHom_bijective [Finite S] (T : Over (Spec (.of R))) :
     Function.Bijective (schemePointsHom (A := A) hs (T := T)) := by
   cases nonempty_fintype S
-  let e := (CommHopfAlgCat.schemePointsAlgΓEquiv (RepresentationAlgebra R A s) T).symm
+  let e := (schemePointsAlgΓEquiv (RepresentationAlgebra R A s) T).symm
   rw [← Function.Bijective.of_comp_iff _ e.bijective]
   convert ((homEquiv (A := A) hs).trans
     (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm.monoidHomCongrRightEquiv).bijective using 1
