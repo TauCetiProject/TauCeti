@@ -46,8 +46,8 @@ subordinate to finitely many such neighbourhoods rebuilds a functional from an a
 `s ↦ Re (h v_{ij}) (ρₓ sⱼ)`,
 
 where `ρₓ sⱼ` is the `j`-th coordinate of `s` in the chart and the frame of `ψᵢ`, cut off by `ρₓ`
-(`TauCeti.BundleChartCutoff.testCoord`). This functional is
-locally of class `X` when the `vᵢⱼ` are in `X`, and agrees with `T` on the tests supported in `K`
+(`TauCeti.BundleChartCutoff.testLocalization`). This functional is locally of class `X` when the
+`vᵢⱼ` are in `X`, and agrees with `T` on the tests supported in `K`
 when `vᵢⱼ = ψᵢ T_{bⱼ}`. So `N`, applied to the functionals rebuilt from tuples in `X`, is an
 everywhere defined linear map from tuples in `X` to `Y`, which is bounded by the closed graph
 theorem.
@@ -180,19 +180,20 @@ variable (ρ : C^∞⟮I, M; ℝ⟯) (hρc : HasCompactSupport ρ) (hρ : _root_
   (h : 𝓓(⟨C.chart.target, C.chart.open_target⟩, ℂ))
 
 /-- The functional `s ↦ Re w (h ρ β(s))` on bundle tests, where `ρ β(s)` is the coordinate of `s`
-along `β` in the chart and the frame of `C`, cut off by `ρ` (`TauCeti.BundleChartCutoff.testCoord`).
--/
+along `β` in the chart and the frame of `C`, cut off by `ρ`
+(`TauCeti.BundleChartCutoff.testLocalization`). -/
 private def insertionCLM (β : F →L[ℝ] ℝ) (w : 𝓢'(E, ℂ)) : BundleTest I F V →L_c[ℝ] ℝ where
-  toFun s := (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testCoord ρ hρc hρ β s))).re
+  toFun s := (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testLocalization ρ hρc hρ β s))).re
   map_add' s s' := by simp
   map_smul' a s := by simp [← Complex.coe_smul]
   cont := continuous_re.comp (w.continuous.comp
-    ((SchwartzMap.smulLeftCLM ℂ (h : E → ℂ)).continuous.comp (C.testCoord ρ hρc hρ β).continuous))
+    ((SchwartzMap.smulLeftCLM ℂ (h : E → ℂ)).continuous.comp
+      (C.testLocalization ρ hρc hρ β).continuous))
 
 omit [T2Space M] [FiniteDimensional ℝ F] in
 private theorem insertionCLM_apply (β : F →L[ℝ] ℝ) (w : 𝓢'(E, ℂ)) (s : BundleTest I F V) :
     C.insertionCLM ρ hρc hρ h β w s =
-      (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testCoord ρ hρc hρ β s))).re :=
+      (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testLocalization ρ hρc hρ β s))).re :=
   (rfl)
 
 /-- The functional `s ↦ Re w (h ρ β(s))` as a real-linear function of `w`. -/
@@ -208,7 +209,7 @@ private def insertion (β : F →L[ℝ] ℝ) : 𝓢'(E, ℂ) →ₗ[ℝ] (Bundle
 omit [T2Space M] [FiniteDimensional ℝ F] in
 private theorem insertion_apply (β : F →L[ℝ] ℝ) (w : 𝓢'(E, ℂ)) (s : BundleTest I F V) :
     C.insertion ρ hρc hρ h β w s =
-      (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testCoord ρ hρc hρ β s))).re :=
+      (w (SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testLocalization ρ hρc hρ β s))).re :=
   (rfl)
 
 omit [T2Space M] [FiniteDimensional ℝ F] in
@@ -216,7 +217,7 @@ omit [T2Space M] [FiniteDimensional ℝ F] in
 private theorem isVanishingOn_insertion (β : F →L[ℝ] ℝ) (w : 𝓢'(E, ℂ)) :
     BundleTest.IsVanishingOn (C.insertion ρ hρc hρ h β w) (_root_.tsupport ρ)ᶜ := by
   refine BundleTest.isVanishingOn_iff.2 fun s hs ↦ ?_
-  rw [insertion_apply, C.testCoord_eq_zero ρ hρc hρ β fun x hx ↦
+  rw [insertion_apply, C.testLocalization_eq_zero ρ hρc hρ β fun x hx ↦
     not_not.1 fun hne ↦ hs (subset_closure hne) (subset_tsupport _ hx), map_zero, map_zero, zero_re]
 
 /-- If the real parts of the products `χ w` satisfy an invariant notion of local regularity, then so
@@ -241,7 +242,7 @@ private theorem isLocallyAt_insertion [I.Boundaryless]
     convert hw _ g _ (C.chart.map_source (hρ hx)) using 1
     ext φ
     rw [Bundle.Trivialization.chartComponent_apply, insertion_apply]
-    have : SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testCoord ρ hρc hρ β
+    have : SchwartzMap.smulLeftCLM ℂ (h : E → ℂ) (C.testLocalization ρ hρc hρ β
         (C.trivialization.chartTestCLM C.chart C.contMDiffOn_chart C.source_subset
           (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ))) =
         SchwartzMap.smulLeftCLM ℂ (g : E → ℂ) (TestFunction.toSchwartzMapCLM ℝ
@@ -249,7 +250,7 @@ private theorem isLocallyAt_insertion [I.Boundaryless]
       ext y
       rw [SchwartzMap.smulLeftCLM_apply_apply (h.hasCompactSupport.hasTemperateGrowth h.contDiff),
         SchwartzMap.smulLeftCLM_apply_apply (g.hasCompactSupport.hasTemperateGrowth g.contDiff),
-        C.testCoord_chartTestCLM_apply, hg]
+        C.testLocalization_chartTestCLM_apply, hg]
       simp only [TestFunction.toSchwartzMapCLM_apply, TestFunction.postcompCLM_apply,
         Function.comp_apply, ofRealCLM_apply, smul_eq_mul]
       push_cast
@@ -279,20 +280,23 @@ private theorem sum_insertion_localization {κ : Type*} [Fintype κ] (b : Module
       (C.localization (b j) T) s = T (C.trivialization.chartTestCLM C.chart C.contMDiffOn_chart
         C.source_subset (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (b j))
           (TestFunction.postcompCLM (b.coord j).toContinuousLinearMap
-            (C.localize ρ hρc hρ s)))) := by
+            (C.trivialization.chartTestLocalizationCLM C.chart C.contMDiffOn_chart_symm
+              C.source_subset ρ hρc hρ s)))) := by
     rw [insertion_apply, C.localization_apply_of_forall _ _ fun y ↦ ?_, ofReal_re]
     rw [SchwartzMap.smulLeftCLM_apply_apply hh', smul_eq_mul, TestFunction.postcompCLM_apply,
       Function.comp_apply]
     by_cases hy : y ∈ C.chart.target
-    · rw [C.testCoord_apply_of_mem _ _ _ _ _ hy, C.localize_apply_of_mem _ _ _ _ hy]
+    · rw [C.testLocalization_apply_of_mem _ _ _ _ _ hy,
+        C.trivialization.chartTestLocalizationCLM_apply_of_mem _ _ _ _ _ _ _ hy]
       by_cases hz : ρ (C.chart.symm y) = 0
       · simp [hz]
       · rw [← mul_assoc, mul_comm (C.cutoff y), hh y hy hz]
         simp
-    · rw [C.testCoord_apply_of_notMem _ _ _ _ _ hy, C.localize_apply_of_notMem _ _ _ _ hy]
+    · rw [C.testLocalization_apply_of_notMem _ _ _ _ _ hy,
+        C.trivialization.chartTestLocalizationCLM_apply_of_notMem _ _ _ _ _ _ _ hy]
       simp
   simp only [key, ← map_sum, TestFunction.sum_postcompCLM_toSpanSingleton_coord,
-    C.chartTestCLM_localize]
+    Bundle.Trivialization.chartTestCLM_chartTestLocalizationCLM]
 
 end Insertion
 
@@ -307,7 +311,7 @@ sends regular tuples to functionals locally regular everywhere, and with
 `S (ψᵢ T_{bⱼ}) s = T s` for every functional `T` and every test `s` supported in `K`. -/
 private theorem exists_reconstruction [Finite κ] {X : Type*} [TopologicalSpace X]
     (C : ι → BundleChartCutoff I F V) (b : Module.Basis κ ℝ F) {K : Set M} (hK : IsCompact K)
-    (hKC : K ⊆ ⋃ i, (C i).nonvanishingSet) :
+    (hKC : K ⊆ ⋃ i, (C i).support) :
     ∃ S : (ι × κ → 𝓢'(E, ℂ)) →ₗ[ℝ] (BundleTest I F V →L_c[ℝ] ℝ),
       (∀ v : X → ι × κ → 𝓢'(E, ℂ), (∀ k, Continuous fun x ↦ v x k) →
         ∀ s, Continuous fun x ↦ S (v x) s) ∧
@@ -326,7 +330,7 @@ private theorem exists_reconstruction [Finite κ] {X : Type*} [TopologicalSpace 
       ∃ U : Set M, IsOpen U ∧ (x : M) ∈ U ∧ U ⊆ (C i).chart.source ∧
         ∀ y ∈ (C i).chart.target, (C i).chart.symm y ∈ U → h y * (C i).cutoff y = 1 := by
     obtain ⟨i, hxi⟩ := mem_iUnion.1 (hKC x.property)
-    obtain ⟨hxs, hxi⟩ := (C i).mem_nonvanishingSet.1 hxi
+    obtain ⟨hxs, hxi⟩ := (C i).mem_support.1 hxi
     obtain ⟨g, h, hg, hhg⟩ := TestFunction.exists_eventually_eq_one_and_mul_eq hxi
     obtain ⟨O, hO1, hO, hxO⟩ := eventually_nhds_iff.1 hg
     exact ⟨i, h, (C i).chart.source ∩ (C i).chart ⁻¹' O, (C i).chart.isOpen_inter_preimage hO,
@@ -377,7 +381,7 @@ whose localizations `ψᵢ T_{bⱼ}` are elements `aᵢⱼ` of `X`, the distribu
 of `Y` with `‖y‖ ≤ c maxᵢⱼ ‖aᵢⱼ‖`. The functional `T` need not satisfy `R` near every point. -/
 theorem exists_forall_norm_le_of_isLocallyAt [Fintype ι] [Fintype κ]
     (C : ι → BundleChartCutoff I F V) (b : Module.Basis κ ℝ F) {K : Set M} (hK : IsCompact K)
-    (hKC : K ⊆ ⋃ i, (C i).nonvanishingSet)
+    (hKC : K ⊆ ⋃ i, (C i).support)
     {N : (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] 𝓢'(E, ℂ)}
     (hN : ∀ f, ∃ g g' : BundleTest I F V, closure {x | g x ≠ 0} ⊆ K ∧
       closure {x | g' x ≠ 0} ⊆ K ∧ ∀ T, N T f = (T g : ℂ) + Complex.I * (T g' : ℂ))

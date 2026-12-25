@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Analysis.Distribution.ComplexPairing
 
 /-!
@@ -24,23 +24,24 @@ chart and the frame, in two dual ways.
   (`TauCeti.BundleChartCutoff.localization`), where `T_v` is the component `φ ↦ T (φ • v)` of `T`
   along `v : F` in the chart and the frame (`Bundle.Trivialization.chartComponent`).
 * A bundle test `s` is read, for a smooth function `ρ` on `M` with compact support in the chart
-  source, as the test function `y ↦ ρ (c⁻¹ y) t (s (c⁻¹ y))` on the chart target
-  (`TauCeti.BundleChartCutoff.localize`), and, for a functional `β` on `F`, as the complex Schwartz
-  function `y ↦ ρ (c⁻¹ y) β (t (s (c⁻¹ y)))` (`TauCeti.BundleChartCutoff.testCoord`).
+  source and a functional `β` on `F`, as the complex Schwartz function
+  `y ↦ ρ (c⁻¹ y) β (t (s (c⁻¹ y)))` (`TauCeti.BundleChartCutoff.testLocalization`). This is the
+  coordinate along `β` of the test function `y ↦ ρ (c⁻¹ y) t (s (c⁻¹ y))` on the chart target
+  (`Bundle.Trivialization.chartTestLocalizationCLM`).
 
 The two readings are related by `TauCeti.BundleChartCutoff.localization_apply_of_forall`: `ψ T_v`
 paired with a Schwartz function `f` is `T` on the extension of `ψ f` through the chart, along `v`.
-Extending `localize ρ s` back through the chart gives `ρ s`
-(`TauCeti.BundleChartCutoff.chartTestCLM_localize`).
+Extending the test function read from `s` back through the chart gives `ρ s`
+(`Bundle.Trivialization.chartTestCLM_chartTestLocalizationCLM`).
 
 ## Main declarations
 
 * `TauCeti.BundleChartCutoff`: a chart, a frame over its source and a test function on its target.
-* `TauCeti.BundleChartCutoff.nonvanishingSet` and `TauCeti.BundleChartCutoff.tsupport`: where the
+* `TauCeti.BundleChartCutoff.support` and `TauCeti.BundleChartCutoff.tsupport`: where the
   cutoff does not vanish, and its closed support, read on `M`.
 * `TauCeti.BundleChartCutoff.localization`: the cut-off component `ψ T_v` of a functional `T`.
-* `TauCeti.BundleChartCutoff.localize` and `TauCeti.BundleChartCutoff.testCoord`: bundle tests
-  cut off by `ρ` and read in the chart and the frame.
+* `TauCeti.BundleChartCutoff.testLocalization`: the coordinates of bundle tests cut off by `ρ` and
+  read in the chart and the frame.
 
 ## References
 
@@ -95,14 +96,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The points of the manifold where the cutoff `ψ` does not vanish: the points `x` of the chart
 source with `ψ (c x) ≠ 0`. -/
-def nonvanishingSet : Set M := C.chart.source ∩ C.chart ⁻¹' {y | C.cutoff y ≠ 0}
+def support : Set M := C.chart.source ∩ C.chart ⁻¹' {y | C.cutoff y ≠ 0}
 
 @[simp]
-theorem mem_nonvanishingSet {x : M} :
-    x ∈ C.nonvanishingSet ↔ x ∈ C.chart.source ∧ C.cutoff (C.chart x) ≠ 0 :=
+theorem mem_support {x : M} :
+    x ∈ C.support ↔ x ∈ C.chart.source ∧ C.cutoff (C.chart x) ≠ 0 :=
   Iff.rfl
 
-theorem isOpen_nonvanishingSet : IsOpen C.nonvanishingSet :=
+theorem isOpen_support : IsOpen C.support :=
   C.chart.isOpen_inter_preimage (isOpen_ne_fun C.cutoff.continuous continuous_const)
 
 /-- The closed support of the cutoff read on the manifold: the image of `tsupport ψ` under the
@@ -137,96 +138,56 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (C : BundleChartCutoff I F V)
   (ρ : C^∞⟮I, M; ℝ⟯) (hρc : HasCompactSupport ρ) (hρ : _root_.tsupport ρ ⊆ C.chart.source)
 
-/-- The **localization of bundle tests** by `ρ`: the bundle test `s` goes to the test function
-`y ↦ ρ (c⁻¹ y) t (s (c⁻¹ y))` on the chart target, read in the chart `c` and the frame `t`
-(`Bundle.Trivialization.chartLocalizationCLM`). -/
-def localize : BundleTest I F V →L[ℝ] 𝓓(⟨C.chart.target, C.chart.open_target⟩, F) :=
-  TestFunction.ofSupportedInCLM ℝ (image_subset_iff.2 fun _ hz ↦ C.chart.map_source (hρ hz)) ∘L
-    C.trivialization.chartLocalizationCLM C.chart C.contMDiffOn_chart_symm C.source_subset ρ
-      ⟨C.chart '' _root_.tsupport ρ, hρc.isCompact.image_of_continuousOn
-        (C.chart.continuousOn.mono hρ)⟩
-      (image_subset_iff.2 fun _ hz ↦ C.chart.map_source (hρ hz)) (mapsTo_image _ _)
+/-- The **localization of bundle tests** by `ρ` along `β : F →L[ℝ] ℝ`: the bundle test `s` goes to
+the complex Schwartz function `y ↦ ρ (c⁻¹ y) β (t (s (c⁻¹ y)))` on the model space, extended by zero
+off the chart target. It is the coordinate along `β` of the test function
+`Bundle.Trivialization.chartTestLocalizationCLM`. -/
+def testLocalization (β : F →L[ℝ] ℝ) : BundleTest I F V →L[ℝ] 𝓢(E, ℂ) :=
+  TestFunction.toSchwartzMapCLM ℝ ∘L TestFunction.postcompCLM (ofRealCLM ∘L β) ∘L
+    C.trivialization.chartTestLocalizationCLM C.chart C.contMDiffOn_chart_symm C.source_subset
+      ρ hρc hρ
 
-theorem localize_apply_of_mem (s : BundleTest I F V) {y : E} (hy : y ∈ C.chart.target) :
-    C.localize ρ hρc hρ s y = ρ (C.chart.symm y) •
-      (C.trivialization ⟨C.chart.symm y, s (C.chart.symm y)⟩).2 := by
-  simp [localize, Bundle.Trivialization.chartLocalizationCLM_apply,
-    C.trivialization.chartLocalization_apply_of_mem _ _ _ _ _ _ _ _ hy]
+theorem testLocalization_apply (β : F →L[ℝ] ℝ) (s : BundleTest I F V) (y : E) :
+    C.testLocalization ρ hρc hρ β s y = (β (C.trivialization.chartTestLocalizationCLM C.chart
+      C.contMDiffOn_chart_symm C.source_subset ρ hρc hρ s y) : ℂ) := by
+  simp [testLocalization, TestFunction.toSchwartzMapCLM_apply]
 
-theorem localize_apply_of_notMem (s : BundleTest I F V) {y : E} (hy : y ∉ C.chart.target) :
-    C.localize ρ hρc hρ s y = 0 := by
-  simp [localize, Bundle.Trivialization.chartLocalizationCLM_apply,
-    C.trivialization.chartLocalization_apply_of_notMem _ _ _ _ _ _ _ _ hy]
+theorem testLocalization_apply_of_mem (β : F →L[ℝ] ℝ) (s : BundleTest I F V) {y : E}
+    (hy : y ∈ C.chart.target) :
+    C.testLocalization ρ hρc hρ β s y = (ρ (C.chart.symm y) *
+      β (C.trivialization ⟨C.chart.symm y, s (C.chart.symm y)⟩).2 : ℝ) := by
+  rw [testLocalization_apply,
+    C.trivialization.chartTestLocalizationCLM_apply_of_mem _ _ _ _ _ _ _ hy, map_smul, smul_eq_mul]
+
+theorem testLocalization_apply_of_notMem (β : F →L[ℝ] ℝ) (s : BundleTest I F V) {y : E}
+    (hy : y ∉ C.chart.target) : C.testLocalization ρ hρc hρ β s y = 0 := by
+  rw [testLocalization_apply,
+    C.trivialization.chartTestLocalizationCLM_apply_of_notMem _ _ _ _ _ _ _ hy, map_zero,
+    ofReal_zero]
 
 /-- A bundle test vanishing wherever `ρ` does not has zero localization by `ρ`. -/
-theorem localize_eq_zero {s : BundleTest I F V} (hs : ∀ x, ρ x ≠ 0 → s x = 0) :
-    C.localize ρ hρc hρ s = 0 := by
-  ext y
-  by_cases hy : y ∈ C.chart.target
-  · rw [localize_apply_of_mem _ _ _ _ _ hy]
-    by_cases hz : ρ (C.chart.symm y) = 0
-    · simp [hz]
-    have hb := C.source_subset (C.chart.map_target hy)
-    have h0 := C.trivialization.apply_mk_symm hb 0
-    rw [← Bundle.Trivialization.symmL_apply (R := ℝ) _ hb, map_zero] at h0
-    simp [hs _ hz, h0]
-  · simp [localize_apply_of_notMem _ _ _ _ _ hy]
-
-/-- The **coordinate of bundle tests** along `β : F →L[ℝ] ℝ`, cut off by `ρ`: the bundle test `s`
-goes to the complex Schwartz function `y ↦ ρ (c⁻¹ y) β (t (s (c⁻¹ y)))` on the model space,
-extended by zero off the chart target. -/
-def testCoord (β : F →L[ℝ] ℝ) : BundleTest I F V →L[ℝ] 𝓢(E, ℂ) :=
-  TestFunction.toSchwartzMapCLM ℝ ∘L TestFunction.postcompCLM (ofRealCLM ∘L β) ∘L
-    C.localize ρ hρc hρ
-
-theorem testCoord_apply (β : F →L[ℝ] ℝ) (s : BundleTest I F V) (y : E) :
-    C.testCoord ρ hρc hρ β s y = (β (C.localize ρ hρc hρ s y) : ℂ) := by
-  simp [testCoord, TestFunction.toSchwartzMapCLM_apply]
-
-theorem testCoord_apply_of_mem (β : F →L[ℝ] ℝ) (s : BundleTest I F V) {y : E}
-    (hy : y ∈ C.chart.target) :
-    C.testCoord ρ hρc hρ β s y = (ρ (C.chart.symm y) *
-      β (C.trivialization ⟨C.chart.symm y, s (C.chart.symm y)⟩).2 : ℝ) := by
-  rw [testCoord_apply, localize_apply_of_mem _ _ _ _ _ hy, map_smul, smul_eq_mul]
-
-theorem testCoord_apply_of_notMem (β : F →L[ℝ] ℝ) (s : BundleTest I F V) {y : E}
-    (hy : y ∉ C.chart.target) : C.testCoord ρ hρc hρ β s y = 0 := by
-  rw [testCoord_apply, localize_apply_of_notMem _ _ _ _ _ hy, map_zero, ofReal_zero]
-
-/-- A bundle test vanishing wherever `ρ` does not has zero coordinates cut off by `ρ`. -/
-theorem testCoord_eq_zero (β : F →L[ℝ] ℝ) {s : BundleTest I F V} (hs : ∀ x, ρ x ≠ 0 → s x = 0) :
-    C.testCoord ρ hρc hρ β s = 0 := by
-  rw [testCoord, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    C.localize_eq_zero ρ hρc hρ hs, map_zero, map_zero]
+theorem testLocalization_eq_zero (β : F →L[ℝ] ℝ) {s : BundleTest I F V}
+    (hs : ∀ x, ρ x ≠ 0 → s x = 0) : C.testLocalization ρ hρc hρ β s = 0 := by
+  rw [testLocalization, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Bundle.Trivialization.chartTestLocalizationCLM_eq_zero _ _ _ _ _ _ _ hs, map_zero, map_zero]
 
 variable [T2Space M]
 
-/-- Extending the localization of `s` by `ρ` back through the chart and the frame gives `ρ s`. -/
-theorem chartTestCLM_localize (s : BundleTest I F V) :
-    C.trivialization.chartTestCLM C.chart C.contMDiffOn_chart C.source_subset
-      (C.localize ρ hρc hρ s) = BundleTest.smulLeftCLM ρ s := by
-  refine BundleTest.ext fun x ↦ ?_
-  rw [Bundle.Trivialization.coe_chartTestCLM, BundleTest.smulLeftCLM_apply, localize,
-    ContinuousLinearMap.comp_apply, TestFunction.coe_ofSupportedInCLM,
-    Bundle.Trivialization.chartLocalizationCLM_apply,
-    Bundle.Trivialization.chartTestSection_chartLocalization _ _ _ _ _ _ _ _ C.contMDiffOn_chart hρ,
-    ContMDiffSection.smul_apply]
-
-/-- The coordinate along `β`, cut off by `ρ`, of the extension of `φ • v` through the chart and the
+/-- The localization by `ρ` along `β` of the extension of `φ • v` through the chart and the
 frame is `y ↦ β v ρ (c⁻¹ y) φ y`. -/
-theorem testCoord_chartTestCLM_apply (β : F →L[ℝ] ℝ)
+theorem testLocalization_chartTestCLM_apply (β : F →L[ℝ] ℝ)
     (φ : 𝓓(⟨C.chart.target, C.chart.open_target⟩, ℝ)) (v : F) (y : E) :
-    C.testCoord ρ hρc hρ β (C.trivialization.chartTestCLM C.chart C.contMDiffOn_chart
+    C.testLocalization ρ hρc hρ β (C.trivialization.chartTestCLM C.chart C.contMDiffOn_chart
         C.source_subset (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)) y =
       (β v * ρ (C.chart.symm y) * φ y : ℝ) := by
   by_cases hy : y ∈ C.chart.target
   · have hs := C.source_subset (C.chart.map_target hy)
-    rw [testCoord_apply_of_mem _ _ _ _ _ _ hy]
+    rw [testLocalization_apply_of_mem _ _ _ _ _ _ hy]
     simp [Bundle.Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ (C.chart.map_target hy),
       C.chart.right_inv hy, Bundle.Trivialization.symmL_apply _ hs,
       Bundle.Trivialization.apply_mk_symm _ hs]
     ring
-  · rw [testCoord_apply_of_notMem _ _ _ _ _ _ hy,
+  · rw [testLocalization_apply_of_notMem _ _ _ _ _ _ hy,
       image_eq_zero_of_notMem_tsupport fun hy' ↦ hy (φ.tsupport_subset hy'), mul_zero, ofReal_zero]
 
 end Localize

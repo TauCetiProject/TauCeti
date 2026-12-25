@@ -195,12 +195,12 @@ variable [FiniteDimensional ℝ E] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- The **localization of bundle tests**: a bundle test `s` goes to the complex Schwartz function
 `y ↦ χᵢ (cᵢ⁻¹ y) bⱼ* (tᵢ (s (cᵢ⁻¹ y)))` on the model space, the `j`-th frame coordinate of `s` in
-the `i`-th chart cut off by `χᵢ`, extended by zero (`TauCeti.BundleChartCutoff.testCoord`). Here
-`(bⱼ*)` is the dual basis of the fixed basis `Module.finBasis ℝ F` of the model fibre (chosen
+the `i`-th chart cut off by `χᵢ`, extended by zero (`TauCeti.BundleChartCutoff.testLocalization`).
+Here `(bⱼ*)` is the dual basis of the fixed basis `Module.finBasis ℝ F` of the model fibre (chosen
 non-constructively). -/
 def testLocalization (i : ι) (j : Fin (Module.finrank ℝ F)) :
     BundleTest I F V →L[ℝ] 𝓢(E, ℂ) :=
-  (A.bundleChartCutoff i).testCoord (A.cutoff i) (A.hasCompactSupport_cutoff i)
+  (A.bundleChartCutoff i).testLocalization (A.cutoff i) (A.hasCompactSupport_cutoff i)
     (A.tsupport_cutoff_subset_source i) ((Module.finBasis ℝ F).coord j).toContinuousLinearMap
 
 theorem testLocalization_apply_of_mem (i : ι) (j : Fin (Module.finrank ℝ F))
@@ -208,7 +208,7 @@ theorem testLocalization_apply_of_mem (i : ι) (j : Fin (Module.finrank ℝ F))
     A.testLocalization i j s y = (A.cutoff i ((A.chartData i).chart.symm y) *
       (Module.finBasis ℝ F).repr ((A.chartData i).trivialization
         ⟨(A.chartData i).chart.symm y, s ((A.chartData i).chart.symm y)⟩).2 j : ℝ) := by
-  rw [testLocalization, BundleChartCutoff.testCoord_apply_of_mem _ _ _ _ _ _ hy]
+  rw [testLocalization, BundleChartCutoff.testLocalization_apply_of_mem _ _ _ _ _ _ hy]
   simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
   -- `A.bundleChartCutoff i` has the chart and the frame of `A.chartData i` by definition; the chart
   -- cannot be rewritten in the fibre of the bundle test, which depends on the point.
@@ -217,7 +217,7 @@ theorem testLocalization_apply_of_mem (i : ι) (j : Fin (Module.finrank ℝ F))
 theorem testLocalization_apply_of_notMem (i : ι) (j : Fin (Module.finrank ℝ F))
     (s : BundleTest I F V) {y : E} (hy : y ∉ (A.chartData i).chart.target) :
     A.testLocalization i j s y = 0 := by
-  rw [testLocalization, BundleChartCutoff.testCoord_apply_of_notMem _ _ _ _ _ _ hy]
+  rw [testLocalization, BundleChartCutoff.testLocalization_apply_of_notMem _ _ _ _ _ _ hy]
 
 /-- The localization of a bundle test vanishes at every point of the model space where the
 `i`-th cutoff, read in the `i`-th chart, vanishes, and off the chart target. -/
@@ -285,7 +285,7 @@ theorem reconstruction_single_apply [DecidableEq ι] (k : ι × Fin (Module.finr
 theorem testLocalization_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F)) {s : BundleTest I F V}
     (hs : ∀ z, A.cutoff i z ≠ 0 → s z = 0) : A.testLocalization i j s = 0 := by
   rw [testLocalization]
-  exact BundleChartCutoff.testCoord_eq_zero _ _ _ _ _ hs
+  exact BundleChartCutoff.testLocalization_eq_zero _ _ _ _ _ hs
 
 end Reconstruction
 
@@ -426,21 +426,24 @@ private theorem localization_apply_testLocalization (T : BundleTest I F V →L_c
         (A.bundleChartCutoff i).contMDiffOn_chart (A.bundleChartCutoff i).source_subset
         (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (Module.finBasis ℝ F j))
           (TestFunction.postcompCLM ((Module.finBasis ℝ F).coord j).toContinuousLinearMap
-            ((A.bundleChartCutoff i).localize (A.cutoff i * A.cutoff i)
+            ((A.bundleChartCutoff i).trivialization.chartTestLocalizationCLM
+              (A.bundleChartCutoff i).chart (A.bundleChartCutoff i).contMDiffOn_chart_symm
+              (A.bundleChartCutoff i).source_subset (A.cutoff i * A.cutoff i)
               (A.hasCompactSupport_cutoff_mul i) (A.tsupport_cutoff_mul_subset_source i) s)))) :
         ℂ) := by
   rw [localization, testLocalization]
   refine (A.bundleChartCutoff i).localization_apply_of_forall _ _ fun y ↦ ?_
   rw [TestFunction.postcompCLM_apply, Function.comp_apply]
   by_cases hy : y ∈ (A.bundleChartCutoff i).chart.target
-  · rw [BundleChartCutoff.localize_apply_of_mem _ _ _ _ _ hy,
-      BundleChartCutoff.testCoord_apply_of_mem _ _ _ _ _ _ hy,
+  · rw [Bundle.Trivialization.chartTestLocalizationCLM_apply_of_mem _ _ _ _ _ _ _ _ hy,
+      BundleChartCutoff.testLocalization_apply_of_mem _ _ _ _ _ _ hy,
       A.bundleChartCutoff_cutoff_apply_of_mem hy, ContMDiffMap.coe_mul, Pi.mul_apply, map_smul,
       smul_eq_mul]
     push_cast
     ring
-  · rw [BundleChartCutoff.localize_apply_of_notMem _ _ _ _ _ hy,
-      BundleChartCutoff.testCoord_apply_of_notMem _ _ _ _ _ _ hy, map_zero, ofReal_zero, mul_zero]
+  · rw [Bundle.Trivialization.chartTestLocalizationCLM_apply_of_notMem _ _ _ _ _ _ _ _ hy,
+      BundleChartCutoff.testLocalization_apply_of_notMem _ _ _ _ _ _ hy, map_zero, ofReal_zero,
+      mul_zero]
 
 /-- **Reconstruction inverts localization.** A real functional `T` on bundle tests is recovered
 from its localizations: `T s = ∑ᵢⱼ Re (χᵢ Tᵢⱼ) (sᵢⱼ)`. This is `∑ᵢ χᵢ² = 1`: the pairing of the
@@ -451,12 +454,14 @@ theorem reconstruction_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
   ext s
   have hi : ∑ i, (A.bundleChartCutoff i).trivialization.chartTestCLM (A.bundleChartCutoff i).chart
       (A.bundleChartCutoff i).contMDiffOn_chart (A.bundleChartCutoff i).source_subset
-      ((A.bundleChartCutoff i).localize (A.cutoff i * A.cutoff i)
+      ((A.bundleChartCutoff i).trivialization.chartTestLocalizationCLM
+        (A.bundleChartCutoff i).chart (A.bundleChartCutoff i).contMDiffOn_chart_symm
+        (A.bundleChartCutoff i).source_subset (A.cutoff i * A.cutoff i)
         (A.hasCompactSupport_cutoff_mul i) (A.tsupport_cutoff_mul_subset_source i) s) = s := by
     ext x
     have h : ∑ i, (A.cutoff i * A.cutoff i) x = 1 := by
       simpa only [sq, ContMDiffMap.coe_mul, Pi.mul_apply] using A.sum_sq_cutoff x
-    simp only [BundleChartCutoff.chartTestCLM_localize, BundleTest.sum_apply,
+    simp only [Bundle.Trivialization.chartTestCLM_chartTestLocalizationCLM, BundleTest.sum_apply,
       BundleTest.smulLeftCLM_apply, ← Finset.sum_smul, h, one_smul]
   rw [reconstruction_apply, Fintype.sum_prod_type]
   simp only [localization_apply_testLocalization, ofReal_re, ← map_sum,

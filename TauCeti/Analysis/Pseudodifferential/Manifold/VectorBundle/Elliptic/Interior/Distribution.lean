@@ -58,8 +58,9 @@ parametrix `Q`, write `u = Q (P u) - (Q ∘ P - 1) u` and apply this to `Q`, of 
 ## Main declarations
 
 * `TauCeti.SectionChartCutoff`: the bundle chart cutoffs reading distributional sections.
-* `TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_le` and
-  `TauCeti.exists_isCompact_forall_norm_besovSpace_le`: interior mapping estimates for `P u`.
+* `TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` and
+  `TauCeti.exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le`: interior
+  mapping estimates for `P u`.
 * `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besselPotentialSpace_le_add` and
   `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besovSpace_le_add`: interior
   elliptic estimates in `H^{s,p}` and `B^s_{p,q}`.
@@ -137,7 +138,7 @@ private theorem exists_isCompact_forall_estimate
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
       (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support →
       ∀ {R : (Ω : TopologicalSpace.Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n →
           Prop}, Distribution.IsInvariantLocalRegularity R →
       ∀ {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
@@ -173,7 +174,7 @@ private theorem exists_isCompact_forall_elliptic_estimate
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
       [Fintype κ'] (C : ι → SectionChartCutoff n M W F) (b : Module.Basis κ ℝ (W →L[ℝ] ℝ))
       (C' : ι' → SectionChartCutoff n M V E) (b' : Module.Basis κ' ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet → K ⊆ ⋃ i, (C' i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support → K ⊆ ⋃ i, (C' i).support →
       ∀ {R R' : (Ω : TopologicalSpace.Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) →
           CoordinateSpace n → Prop}, Distribution.IsInvariantLocalRegularity R →
         Distribution.IsInvariantLocalRegularity R' →
@@ -244,11 +245,11 @@ section chart cutoffs for `E`, one of which does not vanish at each given point 
 `φ (P u)_v ∈ H^{s-m,p}` and
 
 `‖φ (P u)_v‖_{H^{s-m,p}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{H^{s,p}}`. -/
-theorem exists_isCompact_forall_norm_besselPotentialSpace_le
+theorem exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
       (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet → 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ (s : ℝ) (v : W →L[ℝ] ℝ),
+      K ⊆ ⋃ i, (C i).support → 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ (s : ℝ) (v : W →L[ℝ] ℝ),
         ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
           (a : ι × κ → H^{s, p}(CoordinateSpace n, ℂ)),
           (∀ k, (a k).toDistr = (C k.1).localization (b k.2) u) →
@@ -285,7 +286,7 @@ theorem IsSectionClassicalElliptic.exists_isCompact_forall_norm_besselPotentialS
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
       [Fintype κ'] (C : ι → SectionChartCutoff n M W F) (b : Module.Basis κ ℝ (W →L[ℝ] ℝ))
       (C' : ι' → SectionChartCutoff n M V E) (b' : Module.Basis κ' ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet → K ⊆ ⋃ i, (C' i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support → K ⊆ ⋃ i, (C' i).support →
       1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ (s r : ℝ) (v : V →L[ℝ] ℝ),
         ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
           (a : ι × κ → H^{s, p}(CoordinateSpace n, ℂ))
@@ -327,17 +328,18 @@ section Besov
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-- **Interior Besov estimate for `P u`.** For `1 ≤ p, q ≤ ∞` the estimate
-`TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_le` holds on the Besov scale: every
-distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ B^s_{p,q}` has `φ (P u)_v ∈ B^{s-m}_{p,q}` and
+`TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` holds
+on the Besov scale: every distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ B^s_{p,q}` has
+`φ (P u)_v ∈ B^{s-m}_{p,q}` and
 
 `‖φ (P u)_v‖_{B^{s-m}_{p,q}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{B^s_{p,q}}`.
 
 For `p = q = ∞` this is the estimate `𝒞^s → 𝒞^{s-m}` between Hölder–Zygmund spaces. -/
-theorem exists_isCompact_forall_norm_besovSpace_le
+theorem exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
       (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support →
       ∀ (β : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (v : W →L[ℝ] ℝ),
         ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
           (a : ι × κ → BesovSpace ℂ β s p q),
@@ -372,7 +374,7 @@ theorem IsSectionClassicalElliptic.exists_isCompact_forall_norm_besovSpace_le_ad
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
       [Fintype κ'] (C : ι → SectionChartCutoff n M W F) (b : Module.Basis κ ℝ (W →L[ℝ] ℝ))
       (C' : ι' → SectionChartCutoff n M V E) (b' : Module.Basis κ' ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet → K ⊆ ⋃ i, (C' i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support → K ⊆ ⋃ i, (C' i).support →
       ∀ (β : ContDiffBump (0 : CoordinateSpace n)) (s r : ℝ) (v : V →L[ℝ] ℝ),
         ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
           (a : ι × κ → BesovSpace ℂ β s p q) (a' : ι' × κ' → BesovSpace ℂ β r p q),
@@ -423,7 +425,7 @@ theorem IsSectionClassicalElliptic.exists_isCompact_forall_norm_ckHolderSpace_le
     ∃ K : Set M, IsCompact K ∧ ∀ {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
       [Fintype κ'] (C : ι → SectionChartCutoff n M W F) (b : Module.Basis κ ℝ (W →L[ℝ] ℝ))
       (C' : ι' → SectionChartCutoff n M V E) (b' : Module.Basis κ' ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).nonvanishingSet → K ⊆ ⋃ i, (C' i).nonvanishingSet →
+      K ⊆ ⋃ i, (C i).support → K ⊆ ⋃ i, (C' i).support →
       ∀ (β : ContDiffBump (0 : CoordinateSpace n)) {k l : ℕ} {α : ℝ≥0}, (k : ℝ) + m = l →
         0 < α → α < 1 → ∀ (r : ℝ) (v : V →L[ℝ] ℝ),
         ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
