@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Grade
+public import Mathlib.Data.Finset.Interval
 public import Mathlib.Order.Interval.Finset.Nat
-public import TauCeti.Order.Flag.Basic
 public import TauCeti.Order.Flag.Grade
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
+public import TauCeti.Order.Grade.Veronese
 import Mathlib.Data.SetLike.Fintype
 
 /-!
@@ -39,12 +40,19 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 * `TauCeti.IsBinomialPoset.prod_factorial_dvd_factorial_sum`,
   `TauCeti.IsBinomialPoset.factorial_pow_dvd_factorial_mul`: a product of values of `B` divides the
   value of `B` at the sum of the arguments; in particular `B k ^ n` divides `B (k * n)`.
+* `TauCeti.isBinomialPoset_iff_card_atoms_mul`: a poset is binomial with factorial function `B`
+  exactly when it contains an infinite chain, `B 0 = 1`, and for every `n`-interval with `n > 0` the
+  number of atoms times `B (n - 1)` is `B n`.
 * `TauCeti.isBinomialPoset_nat`: `ℕ` is a binomial poset with factorial function `1`.
+* `TauCeti.isBinomialPoset_finset`: the finite subsets of an infinite type form a binomial poset
+  with factorial function `n!`.
+* `TauCeti.IsBinomialPoset.veroneseSubposet`: for `k ≠ 0`, the elements of a binomial poset whose
+  grade is divisible by `k` form a binomial poset with factorial function `B (k * n) / B k ^ n`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.18:
-  Definition 3.18.2, Example 3.18.3(a) and (3.89).
+  Definition 3.18.2, Example 3.18.3(a), (b) and (f), and (3.89).
 * P. Doubilet, G.-C. Rota, R. Stanley, *On the foundations of combinatorial theory (VI): the idea of
   generating function*, Proc. Sixth Berkeley Symp. Math. Stat. Prob., Vol. II (1972), 267–318.
 * `TauCeti.IsBinomialPoset` is adapted from `EnumerativeCombinatorics.IsBinomialPoset` in
@@ -54,7 +62,10 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
   `exists_intervalLength_bot_eq`, `factorial_zero`, `factorial_one`, `factorial_pos`,
   `card_filter_intervalLength_mul` and `pow_dvd_factorial_mul`, all in the namespace
   `EnumerativeCombinatorics.IsBinomialPoset`, in
-  `EnumerativeCombinatorics/IncidenceAlgebra/BinomialPoset.lean` of the same repository.
+  `EnumerativeCombinatorics/IncidenceAlgebra/BinomialPoset.lean` of the same repository. The
+  statement of `TauCeti.IsBinomialPoset.veroneseSubposet` is that of
+  `EnumerativeCombinatorics.IsBinomialPoset.veronese` in that file; the proof here counts atoms
+  instead of maximal chains.
 -/
 
 public section
@@ -121,27 +132,14 @@ theorem card_grade_mul (h : IsBinomialPoset P B) {s t : P} (hst : s ≤ t) {i : 
     (hi : i ≤ grade ℕ t - grade ℕ s) :
     #{u ∈ Icc s t | grade ℕ u - grade ℕ s = i} * B i * B (grade ℕ t - grade ℕ s - i) =
       B (grade ℕ t - grade ℕ s) := by
-  classical
-  have : Fintype (Flag (Set.Icc s t)) := .ofFinite _
-  -- Count the pairs of a flag of `[s, t]` and an element of rank `i` of it.
-  have key := card_mul_eq_card_mul (s := {u ∈ Icc s t | grade ℕ u - grade ℕ s = i})
-    (t := (univ : Finset (Flag (Set.Icc s t)))) (m := B i * B (grade ℕ t - grade ℕ s - i)) (n := 1)
-    (fun u F ↦ ∃ hu : u ∈ Set.Icc s t, ⟨u, hu⟩ ∈ F) (fun u hu ↦ ?_) fun F _ ↦ ?_
-  · rw [mul_assoc, key, mul_one, card_univ, ← Nat.card_eq_fintype_card, h.card_flag s t hst]
-  · obtain ⟨hu', rfl⟩ := mem_filter.1 hu
-    rw [mem_Icc] at hu'
-    rw [tsub_tsub_tsub_cancel_right (grade_mono (𝕆 := ℕ) hu'.1),
-      ← h.card_flag s u hu'.1, ← h.card_flag u t hu'.2, ← Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩,
-      Nat.card_eq_fintype_card, Fintype.card_subtype]
-    simp [bipartiteAbove, hu']
-  · obtain ⟨u, ⟨huF, hu⟩, huniq⟩ := F.existsUnique_mem_Icc_grade_eq hst
-      (Nat.le_add_right _ i) ((Nat.le_sub_iff_add_le' (grade_mono hst)).1 hi)
-    refine card_eq_one_iff_existsUnique.2 ⟨u, ?_, fun v hv ↦ ?_⟩
-    · exact mem_filter.2 ⟨mem_filter.2 ⟨mem_Icc.2 u.property,
-        (Nat.sub_eq_iff_eq_add' (grade_mono u.property.1)).2 hu⟩, u.property, huF⟩
-    · obtain ⟨hv, hv', hvF⟩ := mem_filter.1 hv
-      exact congrArg Subtype.val (huniq ⟨v, hv'⟩
-        ⟨hvF, (Nat.sub_eq_iff_eq_add' (grade_mono hv'.1)).1 (mem_filter.1 hv).2⟩)
+  have hst' := grade_mono (𝕆 := ℕ) hst
+  rw [← h.card_flag s t hst, hst.natCard_flag_Icc_eq_sum (Nat.le_add_right _ i) (by lia),
+    mul_assoc, ← filter_congr fun u hu ↦ Nat.sub_eq_iff_eq_add' (grade_mono (mem_Icc.1 hu).1)]
+  refine (sum_const_nat fun u hu ↦ ?_).symm
+  obtain ⟨hmem, rfl⟩ := mem_filter.1 hu
+  obtain ⟨hsu, hut⟩ := mem_Icc.1 hmem
+  rw [h.card_flag s u hsu, h.card_flag u t hut,
+    tsub_tsub_tsub_cancel_right (grade_mono (𝕆 := ℕ) hsu)]
 
 /-- An interval `[s, t]` of length `n` in a binomial poset has `B n / (B i * B (n - i))` elements of
 rank `i` above `s`, for `i ≤ n`. -/
@@ -153,15 +151,21 @@ theorem card_grade_eq_div (h : IsBinomialPoset P B) {s t : P} (hst : s ≤ t) {i
     Nat.mul_div_cancel _ (Nat.mul_pos (h.factorial_pos _) (h.factorial_pos _))]
 
 /-- For `s < t` in a binomial poset with `[s, t]` of length `n`, the interval `[s, t]` has
-`B n / B (n - 1)` atoms, the elements covering `s`. -/
-theorem card_atoms_eq_div (h : IsBinomialPoset P B) {s t : P} [DecidablePred (s ⋖ ·)]
-    (hst : s < t) :
-    #{u ∈ Icc s t | s ⋖ u} = B (grade ℕ t - grade ℕ s) / B (grade ℕ t - grade ℕ s - 1) := by
+`B n / B (n - 1)` atoms, the elements covering `s`; here without division. -/
+theorem card_atoms_mul (h : IsBinomialPoset P B) {s t : P} [DecidablePred (s ⋖ ·)] (hst : s < t) :
+    #{u ∈ Icc s t | s ⋖ u} * B (grade ℕ t - grade ℕ s - 1) = B (grade ℕ t - grade ℕ s) := by
   have hcov (u) (hu : u ∈ Icc s t) : s ⋖ u ↔ grade ℕ u - grade ℕ s = 1 := by
     have hsu := (mem_Icc.1 hu).1
     rw [hsu.covBy_iff_grade_eq_add_one, Nat.sub_eq_iff_eq_add' (grade_mono hsu)]
-  rw [filter_congr hcov, h.card_grade_eq_div hst.le (Nat.sub_pos_of_lt (grade_strictMono hst)),
-    h.factorial_one, one_mul]
+  rw [filter_congr hcov, ← h.card_grade_mul hst.le (Nat.sub_pos_of_lt (grade_strictMono hst)),
+    h.factorial_one, mul_one]
+
+/-- For `s < t` in a binomial poset with `[s, t]` of length `n`, the interval `[s, t]` has
+`B n / B (n - 1)` atoms, the elements covering `s`. -/
+theorem card_atoms_eq_div (h : IsBinomialPoset P B) {s t : P} [DecidablePred (s ⋖ ·)]
+    (hst : s < t) :
+    #{u ∈ Icc s t | s ⋖ u} = B (grade ℕ t - grade ℕ s) / B (grade ℕ t - grade ℕ s - 1) :=
+  Nat.eq_div_of_mul_eq_left (h.factorial_pos _).ne' (h.card_atoms_mul hst)
 
 /-- For the factorial function `B` of a binomial poset, `B i * B j` divides `B (i + j)`: the
 quotient is the number of elements of rank `i` in an interval of length `i + j`. -/
@@ -206,9 +210,86 @@ theorem factorial_pow_dvd_factorial_mul (h : IsBinomialPoset P B) (k n : ℕ) :
 
 end IsBinomialPoset
 
+/-- A locally finite poset with a least element, graded by `ℕ`, is a binomial poset with factorial
+function `B` exactly when it contains an infinite chain, `B 0 = 1`, and for every interval `[s, t]`
+of length `n > 0` the number of atoms, the elements covering `s`, times `B (n - 1)` is `B n`. -/
+theorem isBinomialPoset_iff_card_atoms_mul {P : Type*} [PartialOrder P] [OrderBot P]
+    [LocallyFiniteOrder P] [GradeMinOrder ℕ P] [∀ s : P, DecidablePred (s ⋖ ·)] {B : ℕ → ℕ} :
+    IsBinomialPoset P B ↔ Nonempty (ℕ ↪o P) ∧ B 0 = 1 ∧ ∀ s t : P, s < t →
+      #{u ∈ Icc s t | s ⋖ u} * B (grade ℕ t - grade ℕ s - 1) = B (grade ℕ t - grade ℕ s) := by
+  refine ⟨fun h ↦ ⟨h.infinite_chain, h.factorial_zero, fun s t ↦ h.card_atoms_mul⟩,
+    fun ⟨hchain, h0, hB⟩ ↦ ⟨hchain, fun s t hst ↦ ?_⟩⟩
+  -- Induction on the length of `[s, t]`: count the flags of `[s, t]` by the atom they contain.
+  induction hn : grade ℕ t - grade ℕ s using Nat.strong_induction_on generalizing s with
+  | ind n ih =>
+    obtain rfl | hlt := hst.eq_or_lt
+    · rw [(WCovBy.refl s).natCard_flag_Icc, ← hn, Nat.sub_self, h0]
+    have hgrade := grade_strictMono (𝕆 := ℕ) hlt
+    rw [hst.natCard_flag_Icc_eq_sum (Nat.le_succ _) hgrade, ← hn, ← hB s t hlt,
+      ← filter_congr fun u hu ↦ (mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one]
+    refine sum_const_nat fun u hu ↦ ?_
+    obtain ⟨hu, hsu⟩ := mem_filter.1 hu
+    have hu' := hsu.grade_eq_add_one
+    rw [hsu.wcovBy.natCard_flag_Icc, one_mul, ih _ (by lia) u (mem_Icc.1 hu).2 rfl,
+      hu', Nat.sub_sub]
+
 /-- The natural numbers form a binomial poset, in which every interval has one maximal chain. -/
 theorem isBinomialPoset_nat : IsBinomialPoset ℕ fun _ ↦ 1 where
   infinite_chain := ⟨RelEmbedding.refl _⟩
   card_flag _ _ _ := Nat.card_unique
+
+/-- The finite subsets of an infinite type form a binomial poset, in which an interval of length `n`
+has `n!` maximal chains. -/
+theorem isBinomialPoset_finset (α : Type*) [DecidableEq α] [Infinite α] :
+    IsBinomialPoset (Finset α) Nat.factorial := by
+  classical
+  refine isBinomialPoset_iff_card_atoms_mul.2 ⟨⟨(OrderEmbedding.ofStrictMono range
+    strictMono_range).trans (mapEmbedding (Infinite.natEmbedding α))⟩, Nat.factorial_zero,
+    fun s t hst ↦ ?_⟩
+  -- The elements of `[s, t]` covering `s` are the subsets of `t` of size `#s + 1` containing `s`.
+  have hatoms : {u ∈ Icc s t | s ⋖ u} = {u ∈ t.powersetCard (#s + 1) | s ⊆ u} := by
+    ext u
+    simp only [mem_filter, mem_Icc, mem_powersetCard]
+    exact ⟨fun ⟨⟨_, hut⟩, h⟩ ↦
+        ⟨⟨hut, by simpa only [Finset.grade_eq] using h.grade_eq_add_one⟩, h.le⟩,
+      fun ⟨⟨hut, hu⟩, hsu⟩ ↦ ⟨⟨hsu, hut⟩,
+        hsu.covBy_iff_grade_eq_add_one.2 (by simpa only [Finset.grade_eq] using hu)⟩⟩
+  rw [hatoms, card_filter_powersetCard_subset _ _ _ hst.le (Nat.le_add_right _ 1),
+    Nat.add_sub_cancel_left, Nat.choose_one_right, Finset.grade_eq, Finset.grade_eq]
+  exact Nat.mul_factorial_pred (Nat.sub_pos_of_lt (card_lt_card hst)).ne'
+
+/-- For `k ≠ 0`, the Veronese subposet `P^(k)` of a binomial poset with factorial function `B` is a
+binomial poset with factorial function `n ↦ B (k * n) / B k ^ n`. -/
+theorem IsBinomialPoset.veroneseSubposet {P : Type*} [PartialOrder P] [OrderBot P]
+    [LocallyFiniteOrder P] [GradeMinOrder ℕ P] {B : ℕ → ℕ} (h : IsBinomialPoset P B) {k : ℕ}
+    (hk : k ≠ 0) : IsBinomialPoset (VeroneseSubposet P k) fun n ↦ B (k * n) / B k ^ n := by
+  classical
+  refine isBinomialPoset_iff_card_atoms_mul.2
+    ⟨VeroneseSubposet.nonempty_nat_orderEmbedding hk h.infinite_chain, by simp [h.factorial_zero],
+      fun s t hst ↦ ?_⟩
+  -- The elements of `[s, t]` covering `s` in `P^(k)` are those of rank `k` above `s` in `P`.
+  have hatoms : #{u ∈ Icc s t | s ⋖ u} =
+      #{u ∈ Icc (s : P) t | grade ℕ u - grade ℕ (s : P) = k} := by
+    rw [← card_map (.subtype _)]
+    congr 1
+    ext u
+    simp only [mem_map, mem_filter, mem_Icc, VeroneseSubposet.covBy_iff hk,
+      Function.Embedding.subtype_apply]
+    constructor
+    · rintro ⟨v, ⟨⟨hsv, hvt⟩, -, hv⟩, rfl⟩
+      exact ⟨⟨hsv, hvt⟩, by lia⟩
+    · rintro ⟨⟨hsu, hut⟩, hu⟩
+      have hu' := (Nat.sub_eq_iff_eq_add' (grade_mono hsu)).1 hu
+      exact ⟨⟨u, hu' ▸ (Nat.dvd_add_right s.property).2 dvd_rfl⟩, ⟨⟨hsu, hut⟩, hsu, hu'⟩, rfl⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero
+    (Nat.sub_pos_of_lt (grade_strictMono (𝕆 := ℕ) hst)).ne'
+  have hlen := VeroneseSubposet.mul_grade_sub_grade s t
+  rw [hn, Nat.mul_succ] at hlen
+  have key := h.card_grade_mul (Subtype.coe_le_coe.2 hst.le) (i := k) (by lia)
+  rw [← hatoms, ← hlen, Nat.add_sub_cancel] at key
+  obtain ⟨c, hc⟩ := h.factorial_pow_dvd_factorial_mul k n
+  have hpos (m : ℕ) : 0 < B k ^ m := Nat.pow_pos (h.factorial_pos k)
+  rw [hn, Nat.succ_sub_one, hc, Nat.mul_div_cancel_left _ (hpos n), Nat.mul_succ, ← key, hc]
+  exact (Nat.div_eq_of_eq_mul_right (hpos _) (by rw [Nat.pow_succ]; ac_rfl)).symm
 
 end TauCeti
