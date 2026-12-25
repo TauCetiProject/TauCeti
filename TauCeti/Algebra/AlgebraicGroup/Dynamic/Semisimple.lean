@@ -31,8 +31,9 @@ of `k[T, T⁻¹]`. A nonzero weight would give a function that restricts to a no
 
 * `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot`:
   a central cocharacter of a semisimple group has no nonzero weights.
-* `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot`:
-  the same conclusion when the dynamic parabolic is the whole group.
+* `cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot`, in
+  `semisimpleCommHopfAlgProperty`: the same conclusion when the dynamic parabolic is the whole
+  group.
 
 ## References
 

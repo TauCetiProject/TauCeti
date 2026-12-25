@@ -70,6 +70,8 @@ not belong to any particular application.
   as the sum of integrals over the `N + 1` uniform affine subintervals.
 * `TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le`: quantitative error bound for
   uniform `(N + 1)`-subinterval left-endpoint Riemann sums in terms of subinterval oscillation.
+* `LipschitzWith.norm_riemannSum_sub_integral_le`: the uniform left-endpoint Riemann sum of a
+  `K`-Lipschitz function has error at most `K * (b - a)² / n`, for `n ≠ 0`.
 * `TauCeti.intervalIntegral.tendsto_integral_nhds_zero_of_ae_norm_le`: if `‖F i x‖ ≤ B i` almost
   everywhere on `Ι a b` eventually along `l` and `B i → 0`, then `∫ x in a..b, F i x ∂μ → 0`.
 * `TauCeti.intervalIntegral.eq_zero_of_tendsto_average_const`: a constant whose time averages
@@ -542,6 +544,40 @@ theorem norm_riemannSum_sub_integral_le {E : Type*} [NormedAddCommGroup E] [Norm
   refine ((norm_sum_le _ _).trans (Finset.sum_le_sum hterm)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
   field_simp [hN1.ne']
+
+/-- For `n ≠ 0`, the uniform left-endpoint Riemann sum of a `K`-Lipschitz function on
+`a..b` differs from its integral by at most `K * (b - a)² / n`, in either order of the endpoints. -/
+theorem _root_.LipschitzWith.norm_riemannSum_sub_integral_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {K : NNReal} {g : ℝ → E}
+    (hg : LipschitzWith K g) (a b : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    ‖((b - a) / n) • ∑ k ∈ Finset.range n, g (a + k * ((b - a) / n)) -
+      ∫ t in a..b, g t‖ ≤ (K : ℝ) * (b - a) ^ 2 / n := by
+  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
+  have hpt (k : ℕ) : AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)) =
+      a + k * ((b - a) / (N + 1)) := by
+    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
+    ring
+  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc
+      (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)))
+      (AffineMap.lineMap a b (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
+      ‖g (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ))) - g t‖ ≤
+        (K : ℝ) * (|b - a| / (N + 1)) := by
+    intro k _ t ht
+    have hd := Real.dist_left_le_of_mem_uIcc (uIoc_subset_uIcc ht)
+    rw [← dist_eq_norm]
+    refine ((hg.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left hd K.coe_nonneg)).trans_eq ?_
+    rw [hpt, hpt, Real.dist_eq, show
+      a + (k : ℝ) * ((b - a) / (N + 1)) -
+        (a + (k + 1 : ℕ) * ((b - a) / (N + 1))) = -(b - a) / (N + 1) by
+          push_cast; ring, abs_div, abs_neg, abs_of_pos hN]
+  have h := TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le
+    (hg.continuous.intervalIntegrable a b) N hosc
+  simp only [hpt] at h
+  have hM : (K : ℝ) * (|b - a| / (N + 1)) * |b - a| = K * (b - a) ^ 2 / (N + 1) := by
+    rw [sq, ← abs_mul_abs_self (b - a)]
+    ring
+  simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using h.trans_eq hM
 
 /-- **Parametric uniform convergence of uniform left-endpoint Riemann sums.** If `f : ℝ → α → E`
 is jointly continuous on `uIcc a b ×ˢ K` with `K` compact in `α` and `E` a Banach space, then the
