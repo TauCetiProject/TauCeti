@@ -64,8 +64,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   `A * (g⁻¹)ᴴ = g * A`.
 * `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under
   `unitaryGroupOf A` have the Gram matrix `Xᴴ A X` of `X`.
-* `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf`: an element of `unitaryGroupOf A` fixing
-  the columns of `C` keeps their orthogonal, and over a field
+* `Matrix.mulVec_mem_orthogonal_of_mul_eq_op_smul`: an element of `unitaryGroupOf A` with
+  `g C = C c` for a unit `c` keeps the orthogonal of the columns of `C`, and over a field
   `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`: one keeping a subspace keeps its
   orthogonal.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the

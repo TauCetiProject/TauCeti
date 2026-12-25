@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CoprimeFacto
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.RationalRadical
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 
 /-!
@@ -29,6 +30,9 @@ given by `S`. This file proves the properties of the integrand that hold at each
 
 * `TauCeti.FramedHermitianSpace.partialKernel_charpolyPreimage_rationalEmbedding_mul_mul`: the
   kernel sum over `S` is invariant under translating both variables by a rational point.
+* `TauCeti.FramedHermitianSpace.partialKernel_charpolyPreimage_inter_mul_rationalEmbedding_mul`:
+  over the points of `S` that keep a cusp of `V · x`, the kernel sum is left invariant under the
+  rational points of its unipotent radical.
 * `TauCeti.FramedHermitianSpace.hasSum_partialKernel_charpolyPreimage`: the kernel sum over all
   rational points is the sum over the polynomials `R` of the kernel sums over the points with
   characteristic polynomial `R`.
@@ -75,6 +79,29 @@ theorem partialKernel_charpolyPreimage_rationalEmbedding_mul_mul
         (V.rationalEmbedding δ * x) =
       V.partialKernel k φ (V.charpolyPreimage S) g x :=
   V.partialKernel_rationalEmbedding_mul_mul k φ (fun γ ↦ by simp) g x
+
+/-- Let `X` be a cusp of the moved space `V · x` and `ν` a rational point of its adelic unipotent
+radical. The partial kernel of `V` over the points that keep the span of the columns of `X`, with
+characteristic polynomial in `S`, does not change when its first point `x y` becomes
+`x ν y`. -/
+theorem partialKernel_charpolyPreimage_inter_mul_rationalEmbedding_mul
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) {p : Type*} [Finite p] {X : Matrix ι p E}
+    {x : adelicUnitaryGroup E s} {ν : unitaryGroupOf V.gram}
+    (hν : (MulOpposite.op x • V).rationalEmbedding ν ∈
+      adelicUnipotentRadical s ((MulOpposite.op x • V).adelicFrameInvMul X))
+    (S : Set E[X]) (y h : adelicUnitaryGroup E s) :
+    V.partialKernel k φ (V.charpolyPreimage S ∩ {γ : unitaryGroupOf V.gram |
+        ∀ v ∈ Submodule.span E (Set.range X.col), ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈
+          Submodule.span E (Set.range X.col)})
+      (x * ((MulOpposite.op x • V).rationalEmbedding ν * y)) h =
+    V.partialKernel k φ (V.charpolyPreimage S ∩ {γ : unitaryGroupOf V.gram |
+        ∀ v ∈ Submodule.span E (Set.range X.col), ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈
+          Submodule.span E (Set.range X.col)}) (x * y) h := by
+  have key := (MulOpposite.op x • V).mul_mem_charpolyPreimage_inter_iff hν S
+  rw [charpolyPreimage_smul] at key
+  rw [rationalEmbedding_op_smul, show x * (x⁻¹ * V.rationalEmbedding ν * x * y) =
+    V.rationalEmbedding ν * (x * y) by simp [mul_assoc]]
+  exact V.partialKernel_rationalEmbedding_mul k φ key (x * y) h
 
 variable {k}
 

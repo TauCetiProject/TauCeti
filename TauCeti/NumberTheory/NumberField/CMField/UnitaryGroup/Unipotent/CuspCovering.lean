@@ -32,6 +32,9 @@ with finite part in the principal level `K(M)`: `γ * u` lies in that set.
   `δ ^ n = κ λ(V)`, where the columns of `X` and `Y` have lengths at most `r` and `R` with
   `r R ≤ δ`: the hypothesis on the short basis comes from Minkowski's second theorem
   (`exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`).
+* `FramedHermitianSpace.exists_level_covered_cusp`: below every open subgroup `K` of `G_f` there
+  are a compact open level `J` and `κ ≥ 1` with a cusp covered up to `levelBox s δ J` at every
+  space where `κ λ < 1`.
 
 ## Attribution
 
@@ -184,5 +187,30 @@ theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) 
       (by positivity) hδ₁ hsmall
   exact ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR,
     le_of_mul_le_of_one_le (by rwa [mul_comm] at hc) (by positivity) hcon, hcover⟩
+
+variable (E ι) in
+/-- **A level with covered cusps.** For an open subgroup `K` of `G_f` there are a compact open
+subgroup `J ≤ K` and `κ ≥ 1` such that every space `V` with `κ λ(V) < 1` has a cusp `X`,
+`0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and the data of `exists_covered_cusp_of_mul_firstMinimum_lt_one`,
+whose adelic unipotent radical is covered by its rational points up to `levelBox s δ J`. -/
+theorem exists_level_covered_cusp (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
+    ∃ J : Subgroup (finiteAdelicUnitaryGroup E ι), IsOpen (J : Set (finiteAdelicUnitaryGroup E ι)) ∧
+      IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) ∧ J ≤ K.toSubgroup ∧
+      ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
+        ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
+          ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
+            Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
+            (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
+            (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
+            r * R ≤ δ ∧
+            ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+              ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+                γ * u ∈ adelicUnitaryGroup.levelBox s δ J := by
+  obtain ⟨M, hM, hMK⟩ :=
+    (hasBasis_nhds_one_principalUnitaryLevel_natCast (E := E) (ι := ι)).mem_iff.1 K.mem_nhds_one
+  have hJ := isUnitaryLevel_principalUnitaryLevel (E := E) (ι := ι)
+    (N := Ideal.span {(M : 𝓞 E)}) (by simpa using hM)
+  exact ⟨_, hJ.isOpen, hJ.isCompact, fun _ hk ↦ hMK hk,
+    exists_covered_cusp_of_mul_firstMinimum_lt_one E ι hM⟩
 
 end TauCeti.FramedHermitianSpace

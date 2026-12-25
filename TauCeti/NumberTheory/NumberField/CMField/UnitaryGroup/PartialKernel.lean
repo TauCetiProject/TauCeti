@@ -32,7 +32,9 @@ translation by `x` of both variables gives the partial kernel of the moved space
 (`conj_partialKernel`), and that, where the kernel sum converges, it is the sum of the partial
 kernels over the fibres of a function on the rational points
 (`hasSum_partialKernel_inter_preimage`), in particular over `Z ∩ T` and `Z \ T`
-(`partialKernel_eq_inter_add_sdiff`).
+(`partialKernel_eq_inter_add_sdiff`), that it is bounded by any bound of the sum of the norms of
+its terms (`norm_partialKernel_le`), and that it is measurable in its first variable for continuous
+`k` and `φ` (`measurable_partialKernel`).
 
 ## Attribution
 
@@ -90,6 +92,32 @@ theorem partialKernel_def (k : infiniteAdelicUnitaryGroup E s → ℂ)
     V.partialKernel k φ Z g x =
       ∑' γ : unitaryGroupOf V.gram, V.kernelTerm k φ (Z.indicator 1) g γ x :=
   (rfl)
+
+/-- A bound for the sum of the norms of the terms bounds the partial kernel. -/
+theorem norm_partialKernel_le {k : infiniteAdelicUnitaryGroup E s → ℂ}
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} {Z : Set (unitaryGroupOf V.gram)}
+    {g x : adelicUnitaryGroup E s} {C : ℝ}
+    (h : Summable (fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) ∧
+      ∑' γ, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤ C) :
+    ‖V.partialKernel k φ Z g x‖ ≤ C := by
+  rw [partialKernel_def]
+  exact (norm_tsum_le_tsum_norm h.1).trans h.2
+
+/-- The partial kernel of continuous `k` and `φ`, as a function of its first point, is
+measurable. -/
+theorem measurable_partialKernel [MeasurableSpace (adelicUnitaryGroup E s)]
+    [BorelSpace (adelicUnitaryGroup E s)] {k : infiniteAdelicUnitaryGroup E s → ℂ}
+    (hk : Continuous k) {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφ : Continuous φ)
+    (Z : Set (unitaryGroupOf V.gram)) (h : adelicUnitaryGroup E s) :
+    Measurable (V.partialKernel k φ Z · h) := by
+  have h_meas (γ : unitaryGroupOf V.gram) :
+      Measurable fun g ↦ V.kernelTerm k φ (Z.indicator 1) g γ h := by
+    simp only [kernelTerm_def]
+    have := adelicUnitaryGroup.continuous_infinitePart (E := E) s
+    have := adelicUnitaryGroup.continuous_finitePart (E := E) s
+    exact Continuous.measurable (by fun_prop)
+  simp only [partialKernel_def]
+  fun_prop
 
 /-- The partial kernel over `Z` is the sum of the kernel terms of weight one over the points of
 `Z`. -/

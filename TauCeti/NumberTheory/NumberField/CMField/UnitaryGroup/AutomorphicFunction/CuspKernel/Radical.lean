@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Vanishing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.LogNorm
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
@@ -42,6 +43,9 @@ for the conjugate dilations close to `1` with a common factor at all places
 * `TauCeti.IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`: an
   idempotent kernel on `G_∞(s)` kills the bounded continuous functions invariant under the real
   unipotent radical.
+* `TauCeti.IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical`: the same for the
+  real points of the adelic unipotent radical `TauCeti.adelicUnipotentRadical s a` of an adelic
+  matrix `a` whose infinite components are totally isotropic and not all zero.
 
 ## Provenance
 
@@ -58,7 +62,7 @@ public section
 noncomputable section
 
 open MeasureTheory NumberField Matrix Filter Topology
-open scoped Matrix.Norms.L2Operator BoundedContinuousFunction
+open scoped Matrix.Norms.L2Operator BoundedContinuousFunction NumberField.AdeleRing
 
 namespace TauCeti
 
@@ -191,5 +195,33 @@ theorem IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadica
     (fun r hr ↦ hΨ r fun w ↦ mk_one_mem_dilationGroup_iff.1 (mem_D.1 hr w)) y
   obtain ⟨c, hc, h⟩ := exists_conj_mem_dilationGroup hA_iso hW
   exact ⟨c, hc, fun x ↦ (h x).imp fun b hb ↦ ⟨hb.1, mem_D.2 hb.2⟩⟩
+
+open adelicUnitaryGroup in
+/-- **An idempotent kernel kills the functions invariant under a real unipotent radical.** Let the
+infinite components of an adelic matrix `a` have totally isotropic columns for `diag(s)`, not all
+zero. If a bounded continuous `Ψ` on `G_∞(s)` is left invariant under the real points `r` with
+`(r, 1) ∈ adelicUnipotentRadical s a`, then `∫ e(x) Ψ(y x) dx = 0`. -/
+theorem IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical [Finite m]
+    {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ) {a : Matrix ι m 𝔸[E]}
+    (ha_iso : (a.map Prod.fst)ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+      a.map Prod.fst = 0)
+    (ha_ne : a.map Prod.fst ≠ 0) (Ψ : infiniteAdelicUnitaryGroup E s →ᵇ ℂ)
+    (hΨ : ∀ r, ofInfinite E s r ∈ adelicUnipotentRadical s a → ∀ x, Ψ (r * x) = Ψ x)
+    (y : infiniteAdelicUnitaryGroup E s) :
+    ∫ x, e x * Ψ (y * x) ∂μ = 0 := by
+  -- Read the isotropy of `a` and `a ≠ 0` at the infinite places.
+  have hiso (w : InfinitePlace E) : ((a.map Prod.fst).map (infiniteAdeleToComplex E w))ᴴ *
+      diagonal (fun i ↦ ((s i : ℤ) : ℂ)) * (a.map Prod.fst).map (infiniteAdeleToComplex E w) =
+        0 := by
+    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) ha_iso
+    simpa only [Matrix.map_mul, conjTranspose_map _ (infiniteAdeleToComplex_star w),
+      diagonal_map (map_zero _), map_intCast, Matrix.map_zero _ (map_zero _)] using h
+  have hne : ∃ w, (a.map Prod.fst).map (infiniteAdeleToComplex E w) ≠ 0 := by
+    by_contra! h
+    exact ha_ne (Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
+      rw [h w, Matrix.map_zero _ (map_zero _)])
+  exact he.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical
+    (fun w ↦ by simpa only [Matrix.mul_assoc] using hiso w) hne Ψ
+    (fun r hr x ↦ hΨ r (ofInfinite_mem_adelicUnipotentRadical hr) x) y
 
 end TauCeti

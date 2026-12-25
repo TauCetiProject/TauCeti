@@ -35,6 +35,8 @@ change the characteristic polynomial at any place.
   for `g⁻¹ γ g` with `g` in the adelic unitary group, where `γ` is embedded by the frame.
 * `TauCeti.FramedHermitianSpace.preimage_image_conjClassesMk_charpolyPreimage`: `charpolyPreimage S`
   is a union of conjugacy classes of `U(J)(E⁺)`.
+* `TauCeti.FramedHermitianSpace.charpolyPreimage_smul`: moving the space does not change
+  `charpolyPreimage S`.
 
 ## Attribution
 
@@ -61,6 +63,14 @@ theorem charpolyPreimage_def (S : Set E[X]) :
     V.charpolyPreimage S =
       (fun γ : unitaryGroupOf V.gram ↦ ((γ : GL ι E) : Matrix ι ι E).charpoly) ⁻¹' S :=
   (rfl)
+
+/-- Moving a space does not change its rational points or their characteristic polynomials. -/
+@[simp]
+theorem charpolyPreimage_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (S : Set E[X]) :
+    (g • V).charpolyPreimage S = V.charpolyPreimage S := by
+  simp only [charpolyPreimage_def]
+  -- `g • V` has the Gram matrix of `V`, hence the same rational points.
+  rfl
 
 /-- A rational point lies in `charpolyPreimage S` exactly when its characteristic polynomial lies
 in `S`. -/
