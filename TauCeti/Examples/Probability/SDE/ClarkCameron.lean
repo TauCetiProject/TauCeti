@@ -56,8 +56,8 @@ example {W : Fin 2 → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
   have hver (T : ℝ≥0) :
       Function.uncurry (W 0) =ᵐ[(timeMeasure T).prod P] Function.uncurry H :=
     hHW.symm.uncurry_ae_eq_prod _
-  obtain ⟨I, hI, -⟩ := (brownianIntegrable_of_ae_eq_isPreBrownianReal (hW.isPreBrownianReal 0) hH
-    hver).exists_isItoIntegral hW₁ (hW.ae_continuous 1)
+  obtain ⟨I, hI, -⟩ := ((hW.isPreBrownianReal 0).brownianIntegrable_of_ae_eq hH hver)
+    |>.exists_isItoIntegral hW₁ (hW.ae_continuous 1)
   exact ⟨_, H, I, hW₁, hadapted, hver, hI⟩
 
 section Independent

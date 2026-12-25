@@ -130,6 +130,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
 * `Finset.sum_range_succ_sum_range`: split a double sum over `i ≤ p` and `k < p` by the position
   of `k` relative to `i`, collecting the terms with `k < i` at `i - 1` and the others at `i`.
+* `Finset.sum_range_mul_mod`: the sum of a function of the remainder modulo `M` over `M * N`
+  consecutive indices.
+* `Finset.sum_range_mul_sub_div_mul_sub`: a fine Riemann sum minus a coarse one as a single sum.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
@@ -993,5 +996,30 @@ theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ 
     sum_range_succ']
   simp only [add_zero, add_assoc, add_comm 1]
   abel
+
+/-- The sum over `M * N` consecutive indices of a function of the remainder modulo `M` is `N` times
+its sum over one period. -/
+theorem sum_range_mul_mod {A : Type*} [AddCommMonoid A] (M N : ℕ) (f : ℕ → A) :
+    ∑ i ∈ range (M * N), f (i % M) = N • ∑ k ∈ range M, f k := by
+  rw [sum_range_mul_eq_sum_sum, ← card_range N, ← sum_const, card_range]
+  exact sum_congr rfl fun n _ ↦ sum_congr rfl fun k hk ↦ by
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (mem_range.1 hk)]
+
+/-- **A fine Riemann sum minus a coarse one.** The sum of `x i` against the increments of `g` over
+`M * N` steps, minus the sum of `w n` against the increments of `g` over the `N` blocks of `M`
+steps, is the fine sum with the weights `x i - w (i / M)`. -/
+theorem sum_range_mul_sub_div_mul_sub {R : Type*} [NonUnitalNonAssocRing R] {M : ℕ} (hM : 0 < M)
+    (N : ℕ) (x w g : ℕ → R) :
+    ∑ i ∈ range (M * N), (x i - w (i / M)) * (g (i + 1) - g i) =
+      ∑ i ∈ range (M * N), x i * (g (i + 1) - g i) -
+        ∑ n ∈ range N, w n * (g (M * (n + 1)) - g (M * n)) := by
+  simp_rw [sub_mul, sum_sub_distrib]
+  congr 1
+  rw [sum_range_mul_eq_sum_sum]
+  refine sum_congr rfl fun n _ ↦ ?_
+  have hdiv : ∀ k ∈ range M, w ((M * n + k) / M) * (g (M * n + k + 1) - g (M * n + k)) =
+      w n * (g (M * n + (k + 1)) - g (M * n + k)) := fun k hk ↦ by
+    rw [Nat.mul_add_div hM, Nat.div_eq_of_lt (mem_range.1 hk), add_zero, add_assoc]
+  rw [sum_congr rfl hdiv, ← mul_sum, sum_range_sub fun k ↦ g (M * n + k), add_zero, mul_add_one]
 
 end Finset

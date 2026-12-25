@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Brownian motion relative to a filtration enlarged by independent information
@@ -55,17 +56,15 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_nat
     (hind : IndepFun (fun ω t ↦ W t ω) Z P) :
     IsFilteredPreBrownianReal
       (Filtration.natural W hWm ⊔ Filtration.const ℝ≥0 _ hZ.comap_le) W P := by
-  have hle : (⨆ t, Filtration.natural W hWm t) ≤
-      MeasurableSpace.comap (fun ω t ↦ W t ω) inferInstance := by
-    refine iSup_le fun t ↦ iSup₂_le fun s _ ↦ ?_
-    exact ((measurable_pi_apply s).comp (comap_measurable fun ω t ↦ W t ω)).comap_le
   refine (hW.isFilteredPreBrownianReal_natural hWm).sup ?_
-  simpa using indep_of_indep_of_le_left ((IndepFun_iff_Indep _ _ _).1 hind) hle
+  rw [Filtration.iSup_natural_eq_comap]
+  simpa using (IndepFun_iff_Indep _ _ _).1 hind
 
 /-- **Second moment of a sum of Brownian increments with independent weights.** If the weights
-`a i` are functions of a random variable `Z` that is independent of the path of the pre-Brownian
-motion `W`, then the second moment of `∑ i < n, a i * (W (τ (i + 1)) - W (τ i))` is the sum of the
-second moments of the weights times the lengths of the intervals. -/
+`a i` are square-integrable functions of a random variable `Z` that is independent of the path of
+the pre-Brownian motion `W`, and `τ` is monotone up to `n`, then the second moment of
+`∑ i < n, a i * (W (τ (i + 1)) - W (τ i))` is the sum of the second moments of the weights times
+the lengths of the intervals. -/
 theorem _root_.ProbabilityTheory.IsPreBrownianReal.integral_sq_sum_mul_sub_of_indepFun
     (hW : IsPreBrownianReal W P) (hWm : ∀ t, StronglyMeasurable (W t))
     {E : Type*} [MeasurableSpace E] {Z : Ω → E} (hZ : Measurable Z)

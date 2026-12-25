@@ -150,7 +150,7 @@ theorem ae_mem_Ioc_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ 
   exact ae_restrict_mem measurableSet_Ioc
 
 /-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
-theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0}
+theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}
     (hf : ∀ t ∈ Ioc 0 T, f t ≤ c) : ∫⁻ t, f t ∂timeMeasure T ≤ c * T := by
   calc ∫⁻ t, f t ∂timeMeasure T ≤ ∫⁻ _, c ∂timeMeasure T :=
         lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono hf)

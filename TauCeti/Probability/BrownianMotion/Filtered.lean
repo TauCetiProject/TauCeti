@@ -9,6 +9,7 @@ public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
@@ -45,6 +46,8 @@ produce a new Brownian motion.
 * `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_of_le` and
   `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub`: the second moment of an increment
   (for `s ≤ t`) and its fourth moment (in either time order).
+* `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_add_mul_sub`: for `s ≤ u ≤ t`, the
+  mean-square error of predicting `W_u` by `W_s + θ (W_t - W_s)`.
 * `ProbabilityTheory.IsPreBrownianReal.lintegral_enorm_sub_sq`: the second moment of an increment
   as an integral with values in `ℝ≥0∞`, in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.memLp_sq_sub_sub`: the centered square
@@ -242,6 +245,27 @@ theorem integral_sq_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst 
     ∫ ω, (B t ω - B s ω) ^ 2 ∂P = (t : ℝ) - s := by
   simpa [NNReal.coe_sub hst] using (hB.hasLaw_sub_of_le hst).integral_sq_gaussianReal
 
+/-- For `s ≤ u ≤ t`, the mean-square error of predicting `B u` by `B s + θ (B t - B s)`, an affine
+combination of the values at the two ends of the interval. -/
+theorem integral_sq_sub_add_mul_sub (hB : IsPreBrownianReal B P)
+    {s u t : ℝ≥0} (hsu : s ≤ u) (hut : u ≤ t) (θ : ℝ) :
+    ∫ ω, (B u ω - (B s ω + θ * (B t ω - B s ω))) ^ 2 ∂P =
+      (1 - 2 * θ) * ((u : ℝ) - s) + θ ^ 2 * ((t : ℝ) - s) := by
+  have hint (a b : ℝ≥0) := hB.integrable_pow_sub b a 2
+  -- The mixed product of two increments is a combination of squares of increments.
+  have hsq (ω : Ω) : (B u ω - (B s ω + θ * (B t ω - B s ω))) ^ 2 =
+      (1 - θ) * (B u ω - B s ω) ^ 2 + (θ ^ 2 - θ) * (B t ω - B s ω) ^ 2 +
+        θ * (B t ω - B u ω) ^ 2 := by ring
+  simp_rw [hsq]
+  have h₁ : Integrable
+      (fun ω ↦ (1 - θ) * (B u ω - B s ω) ^ 2 + (θ ^ 2 - θ) * (B t ω - B s ω) ^ 2) P :=
+    ((hint u s).const_mul _).add ((hint t s).const_mul _)
+  rw [integral_add h₁ ((hint t u).const_mul _), integral_add ((hint u s).const_mul _)
+    ((hint t s).const_mul _), integral_const_mul, integral_const_mul, integral_const_mul,
+    hB.integral_sq_sub_of_le hsu, hB.integral_sq_sub_of_le hut,
+    hB.integral_sq_sub_of_le (hsu.trans hut)]
+  ring
+
 /-- The mean square of a Brownian increment, as an integral with values in `ℝ≥0∞`, is the distance
 of the two times. -/
 theorem lintegral_enorm_sub_sq (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
@@ -252,8 +276,7 @@ theorem lintegral_enorm_sub_sq (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
     rw [dist_comm, NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))]
   rw [hd, ← hB.integral_sq_sub_of_le hst, ofReal_integral_eq_lintegral_ofReal
     (hB.integrable_pow_sub s t 2) (ae_of_all _ fun _ ↦ sq_nonneg _)]
-  refine lintegral_congr fun ω ↦ ?_
-  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs]
+  exact lintegral_congr fun ω ↦ Real.enorm_sq_eq_ofReal_sq _
 
 /-- The fourth moment of a Brownian increment is three times the squared elapsed time, in either
 time order. -/
