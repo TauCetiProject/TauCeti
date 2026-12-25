@@ -260,11 +260,15 @@ theorem two_mul_re_apply_le (f : StrongDual 𝕜 E) (x : E) {c : ℝ} (hc : 0 < 
   rw [div_eq_inv_mul]
   linarith
 
-/-- The scaled Fenchel–Young inequality determines the dual norm: if
-`2 re (f x) - c ‖x‖ ^ 2 ≤ B` for every `x`, then `‖f‖ ^ 2 / c ≤ B`. -/
-theorem sq_norm_div_le_of_forall {f : StrongDual 𝕜 E} {c B : ℝ} (hc : 0 < c)
+/-- For `0 < c`, the scaled Fenchel–Young inequality determines the dual norm: if
+`2 re (f x) - c ‖x‖ ^ 2 ≤ B` for every `x`, then `‖f‖ ^ 2 / c ≤ B`. For `c ≤ 0` the implication
+holds because `‖f‖ ^ 2 / c ≤ 0 ≤ B`. -/
+theorem sq_norm_div_le_of_forall {f : StrongDual 𝕜 E} {c B : ℝ}
     (h : ∀ x, 2 * re (f x) - c * ‖x‖ ^ 2 ≤ B) : ‖f‖ ^ 2 / c ≤ B := by
   have hB : 0 ≤ B := by simpa using h 0
+  -- For `c ≤ 0` the left side is not positive.
+  rcases le_or_gt c 0 with hc | hc
+  · exact (div_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hc).trans hB
   by_contra! hlt
   -- Otherwise `r = √(c B) < ‖f‖`, and a vector on which `re f` exceeds `r ‖x‖`, suitably
   -- rescaled, violates the bound.
