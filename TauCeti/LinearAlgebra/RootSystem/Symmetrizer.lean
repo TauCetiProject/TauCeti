@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.RootWeight
 
 /-!
 # Symmetrizers of a crystallographic root pairing
@@ -84,40 +85,27 @@ theorem Base.exists_isSymmetrizer [Finite ι] [CharZero R] [IsDomain R] {P : Roo
     (hsymm : ∀ i ∈ b.support, ∀ j ∈ b.support,
       (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j) :
     ∃ e : ι → ℕ, P.IsSymmetrizer e ∧ ∀ i ∈ b.support, e i = d i := by
-  -- `ψ αᵢ = dᵢ αᵢ^∨` defines `ψ` on the span of the roots, `⟨x, ψ y⟩` is symmetric there, and
-  -- along simple reflections every root `β` has an integer `e > 0` with `ψ β = e β^∨`
-  let S := Submodule.span R (Set.range fun i : b.support ↦ P.root i)
-  let B : Module.Basis b.support R S := Module.Basis.span b.linearIndepOn_root.linearIndependent
-  let ψ := B.constr R fun i ↦ (d i : R) • P.coroot i
-  have hB (i : b.support) : (B i : M) = P.root i := Module.Basis.coe_span_apply _ i
-  have hψ (i : b.support) : ψ (B i) = (d i : R) • P.coroot i := B.constr_basis R _ i
-  have hF : (P.toLinearMap.compl₂ ψ).comp (Submodule.subtype _) =
-      ((P.toLinearMap.compl₂ ψ).comp (Submodule.subtype _)).flip :=
-    LinearMap.ext_basis B B fun i j ↦ by
-      have h := congrArg (algebraMap ℤ R) (hsymm i i.property j j.property)
-      simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-      simp [hB, hψ, h]
-  have hs (x y : S) : P.toLinearMap x (ψ y) = P.toLinearMap y (ψ x) := LinearMap.congr_fun₂ hF x y
-  have hroot (i : ι) : ∃ e : ℕ, 0 < e ∧
-      ∃ x : S, (x : M) = P.root i ∧ ψ x = (e : R) • P.coroot i := by
-    induction i using b.induction_reflect with
-    | h₀ i ih =>
-      obtain ⟨e, he, x, hx, h⟩ := ih
-      exact ⟨e, he, -x, by simp [hx], by simp [h]⟩
-    | h₁ i hi => exact ⟨d i, hpos i hi, B ⟨i, hi⟩, hB _, hψ _⟩
-    | h₂ i j ih hj =>
-      obtain ⟨e, he, x, hx, h⟩ := ih
-      have hxj : (d j : R) * P.pairing i j = e * P.pairing j i := by
-        simpa [hB, hψ, hx, h] using hs x (B ⟨j, hj⟩)
-      refine ⟨e, he, x - P.pairing i j • B ⟨j, hj⟩, by simp [hB, hx, reflection_apply_root], ?_⟩
-      rw [map_sub, map_smul, h, hψ, coroot_reflectionPerm, coreflection_apply_coroot]
-      linear_combination (norm := module) -hxj • P.coroot j
-  choose e he x hx h using hroot
-  refine ⟨e, ⟨he, fun i j ↦ (algebraMap ℤ R).injective_int ?_⟩, fun i hi ↦ ?_⟩
-  · simpa [hx, h, ← P.algebraMap_pairingIn ℤ] using hs (x j) (x i)
-  · have hxi : x i = B ⟨i, hi⟩ := Subtype.ext ((hx i).trans (hB ⟨i, hi⟩).symm)
-    have h2 := congrArg (P.toLinearMap (P.root i)) ((h i).symm.trans (hxi ▸ hψ ⟨i, hi⟩))
-    simpa using h2
+  -- along simple reflections, every root `i` has an integer `n > 0` which satisfies the symmetry
+  -- condition against each pair `(j, m)` that satisfies it against the simple roots
+  have hroot (i : ι) : ∃ n : ℕ, 0 < n ∧ ∀ (j : ι) (m : ℕ),
+      (∀ k ∈ b.support, (m : ℤ) * P.pairingIn ℤ k j = d k * P.pairingIn ℤ j k) →
+        (m : ℤ) * P.pairingIn ℤ i j = n * P.pairingIn ℤ j i := by
+    induction i using b.induction_simple_reflect with
+    | h₁ i hi => exact ⟨d i, hpos i hi, fun j m h ↦ h i hi⟩
+    | h₂ i k ih hk =>
+      obtain ⟨n, hn, ih⟩ := ih
+      refine ⟨n, hn, fun j m h ↦ ?_⟩
+      rw [pairingIn_reflectionPerm_left_eq_sub, pairingIn_reflectionPerm,
+        pairingIn_reflectionPerm_left_eq_sub]
+      linear_combination ih j m h - P.pairingIn ℤ i k * h k hk -
+        P.pairingIn ℤ j k * ih k (d k) fun l hl ↦ hsymm k hk l hl
+  choose e he h using hroot
+  -- the integer `e i` satisfies the condition against the simple roots
+  have hs (i k : ι) (hk : k ∈ b.support) :
+      (e i : ℤ) * P.pairingIn ℤ k i = d k * P.pairingIn ℤ i k :=
+    (h i k (d k) fun l hl ↦ hsymm k hk l hl).symm
+  refine ⟨e, ⟨he, fun i j ↦ h j i (e i) (hs i)⟩, fun i hi ↦ ?_⟩
+  simpa using hs i i hi
 
 namespace IsSymmetrizer
 
