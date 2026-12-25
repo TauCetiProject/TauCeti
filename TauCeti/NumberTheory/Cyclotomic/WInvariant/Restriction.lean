@@ -103,7 +103,7 @@ theorem le_mul_finSepDegree [Normal F K] :
   intro x hx
   rw [← invariants_comp_subtype_embeddingSubgroup F E K i, Representation.mem_invariants] at hx
   rw [mem_iff, ← index_embeddingSubgroup_eq_finSepDegree F E K]
-  exact zpow_mul_index_smul_eq_self (Units.isOfFinOrder_val.2 x.toMul.property) fun g hg ↦
+  exact (Units.isOfFinOrder_val.2 x.toMul.property).zpow_mul_index_smul_eq_self fun g hg ↦
     rootsOfUnityTwist_apply_eq_self_iff.1 (hx ⟨g, hg⟩)
 
 /-- `W_i(E) ⊆ W_{i · [E : F]}(F)` for an extension `E / F` inside a normal extension `K / F`. The
@@ -217,28 +217,24 @@ private theorem mapOfRestrict_injective (j : K →ₐ[F] K')
 
 variable [Algebra F E] [IsScalarTower F E K'] [Normal F K]
 
-private theorem exists_forall_apply_eq (j : K →ₐ[F] K') (σ : Gal(K'/E)) :
-    ∃ τ : Gal(K/F), ∀ y, j (τ y) = σ (j y) := by
-  obtain ⟨τ, hτ⟩ := j.exists_comp_eq_of_normal ((σ.restrictScalars F).toAlgHom.comp j)
-  exact ⟨τ, fun y ↦ by simpa using DFunLike.congr_fun hτ y⟩
-
 variable (E) in
 /-- The map `W_i(F) → W_i(E)` attached to a field extension `E / F`, a normal extension `K` of `F`
 and an extension `K'` of `E`, for instance separable closures, and an embedding `j : K → K'` over
 `F`: it applies `j` to roots of unity. It depends on `j`. -/
 noncomputable def map (j : K →ₐ[F] K') (i : ℤ) : WInvariant F K i →ₗ[ℤ] WInvariant E K' i :=
-  mapOfRestrict j (exists_forall_apply_eq j) i
+  mapOfRestrict j
+    (fun σ : Gal(K'/E) ↦ ⟨_, j.restrictNormalHom_commutes (σ.restrictScalars F)⟩) i
 
 /-- On roots of unity, `map E j i` is `j`. -/
 @[simp]
 theorem coe_map (j : K →ₐ[F] K') (x : WInvariant F K i) :
     (((map E j i x : Additive (CommGroup.torsion K'ˣ)).toMul : K'ˣ) : K') =
       j (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) :=
-  coe_mapOfRestrict j (exists_forall_apply_eq j) i x
+  coe_mapOfRestrict j _ i x
 
 /-- The map attached to an embedding of separable closures is injective. -/
 theorem map_injective (j : K →ₐ[F] K') (i : ℤ) : Function.Injective (map E j i) :=
-  mapOfRestrict_injective j (exists_forall_apply_eq j) i
+  mapOfRestrict_injective j _ i
 
 /-- The maps attached to embeddings `j : K → K'` over `F` and `j' : K' → K''` over `E` compose to
 the map attached to `j' ∘ j`. -/

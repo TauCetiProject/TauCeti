@@ -72,16 +72,16 @@ theorem infinite_zero (F K : Type*) [Field F] [Field K] [Algebra F K] [IsSepClos
   have h := Nat.le_of_dvd Nat.card_pos hζ.dvd_natCard_torsion_units
   omega
 
-/-- Let `K` be normal over `ℚ` and `y` an element of `W_i(ℚ)`, for `i : ℕ`, killed by `n ≠ 0`. If
-`a` is prime to `n`, some automorphism of `K` raises `y` to the `a`-th power, so `a ^ i • y = y`. -/
+/-- Let `K` be normal over `ℚ` and `y` an element of `W_i(ℚ)`, for `i : ℕ`, killed by `n`. If `a`
+is prime to `n`, some automorphism of `K` raises `y` to the `a`-th power, so `a ^ i • y = y`. -/
 private theorem pow_nsmul_eq_self_of_mem_rat {K : Type*} [Field K] [Algebra ℚ K] [Normal ℚ K]
-    {i a n : ℕ} (hn : n ≠ 0) (hcop : n.Coprime a) {y : Additive (CommGroup.torsion Kˣ)}
+    {i a n : ℕ} (hcop : n.Coprime a) {y : Additive (CommGroup.torsion Kˣ)}
     (hny : n • y = 0) (hy : y ∈ WInvariant ℚ K i) : a ^ i • y = y := by
   set ζ : K := ((y.toMul : Kˣ) : K)
   have hpow : ζ ^ n = 1 :=
     (mem_rootsOfUnity' _ _).1 (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 hny)
   have : NeZero (orderOf ζ) :=
-    ⟨(orderOf_pos_iff.2 (isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, hpow⟩)).ne'⟩
+    ⟨(Units.isOfFinOrder_val.2 y.toMul.property).orderOf_pos.ne'⟩
   obtain ⟨σ, hσ⟩ := (IsPrimitiveRoot.orderOf ζ).exists_algEquiv_apply_eq_pow_of_coprime
     (hcop.of_dvd_left (orderOf_dvd_of_pow_eq_one hpow))
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos _))
@@ -99,26 +99,22 @@ private theorem nsmul_eq_zero_of_mem_rat {K : Type*} [Field K] [Algebra ℚ K] [
   -- The element `2 ^ k • x` has odd order, so squaring gives `m ∣ 2 ^ i - 1`.
   have h2 : (2 ^ i - 1) • 2 ^ k • x = 0 := by
     rw [sub_nsmul _ Nat.one_le_two_pow, one_nsmul, add_neg_eq_zero]
-    exact pow_nsmul_eq_self_of_mem_rat hm.pos.ne' hm.coprime_two_right
+    exact pow_nsmul_eq_self_of_mem_rat hm.coprime_two_right
       (by rw [smul_smul, mul_comm, hzero]) (nsmul_mem hx _)
   -- The element `m • x` has order a power of two, so cubing gives `2 ^ k ∣ 3 ^ i - 1`.
   have h3 : (3 ^ i - 1) • m • x = 0 := by
     rw [sub_nsmul _ (Nat.one_le_pow _ _ (by norm_num)), one_nsmul, add_neg_eq_zero]
-    exact pow_nsmul_eq_self_of_mem_rat (pow_ne_zero k two_ne_zero)
-      (Nat.Coprime.pow_left k (by norm_num)) (by rw [smul_smul, hzero]) (nsmul_mem hx _)
+    exact pow_nsmul_eq_self_of_mem_rat (Nat.Coprime.pow_left k (by norm_num : Nat.Coprime 2 3))
+      (by rw [smul_smul, hzero]) (nsmul_mem hx _)
   rw [smul_smul, ← addOrderOf_dvd_iff_nsmul_eq_zero, hord] at h2 h3
   rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hord, mul_comm (2 ^ i - 1)]
   rw [mul_comm (2 ^ i - 1)] at h2
   exact mul_dvd_mul (Nat.dvd_of_mul_dvd_mul_right hm.pos h3)
     (Nat.dvd_of_mul_dvd_mul_left (Nat.two_pow_pos k) h2)
 
-private theorem finite_of_numberField_of_isSepClosure (F K : Type*) [Field F] [NumberField F]
-    [Field K] [Algebra F K] [IsSepClosure F K] {i : ℤ} (hi : i ≠ 0) :
+private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [NumberField F]
+    [Field K] [CharZero K] [Algebra F K] [Normal ℚ K] {i : ℤ} (hi : i ≠ 0) :
     Finite (WInvariant F K i) := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  have : IsSepClosed K := IsSepClosure.sep_closed F
-  have : Algebra.IsAlgebraic ℚ K := Algebra.IsAlgebraic.trans ℚ F K
-  have : IsSepClosure ℚ K := ⟨inferInstance, inferInstance⟩
   let n := (i * Module.finrank ℚ F).natAbs
   have hn : n ≠ 0 := Int.natAbs_ne_zero.2 (mul_ne_zero hi (mod_cast Module.finrank_pos.ne'))
   have hN : NeZero ((2 ^ n - 1) * (3 ^ n - 1)) := by
@@ -140,10 +136,11 @@ private theorem finite_of_numberField_of_isSepClosure (F K : Type*) [Field F] [N
 of `F`, for instance a separable closure. -/
 theorem finite_of_numberField (F K : Type*) [Field F] [NumberField F] [Field K] [Algebra F K]
     [Normal F K] {i : ℤ} (hi : i ≠ 0) : Finite (WInvariant F K i) :=
-  have : IsSepClosure F (AlgebraicClosure K) :=
-    ⟨inferInstance, have : Algebra.IsAlgebraic F (AlgebraicClosure K) := .trans F K _
-      inferInstance⟩
-  have := finite_of_numberField_of_isSepClosure F (AlgebraicClosure K) hi
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
+  have : Algebra.IsAlgebraic F (AlgebraicClosure K) := .trans F K _
+  have : IsAlgClosure ℚ (AlgebraicClosure K) := ⟨inferInstance, .trans ℚ F _⟩
+  have : Normal ℚ (AlgebraicClosure K) := IsAlgClosure.normal ℚ _
+  have := finite_of_numberField_of_normal_rat F (AlgebraicClosure K) hi
   .of_injective _ (map_injective (E := F) (IsScalarTower.toAlgHom F K (AlgebraicClosure K)) i)
 
 /-- **For a number field `F`, `W_1(F)` is the torsion subgroup of the units of the ring of

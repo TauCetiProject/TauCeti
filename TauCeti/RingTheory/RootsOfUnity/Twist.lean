@@ -32,12 +32,11 @@ unity of `ℓ`-power order, `g` acts as the `i`-th power of its `ℓ`-adic cyclo
 
 ## Main results
 
-* `TauCeti.exists_smul_eq_pow_of_isOfFinOrder`: a group acts on the powers of a root of unity
-  through a homomorphism to some `(ZMod n)ˣ`.
-* `TauCeti.mul_zpow_smul_of_isOfFinOrder`: `(g * h) ^ i` and `g ^ i * h ^ i` agree on roots of
-  unity.
-* `TauCeti.zpow_mul_index_smul_eq_self`: a root of unity fixed by the `i`-th powers of the elements
-  of a subgroup `H` is fixed by the `i * [G : H]`-th powers of the elements of `G`.
+* `IsOfFinOrder.exists_smul_eq_pow`: a group acts on the powers of a root of unity through a
+  homomorphism to some `(ZMod n)ˣ`.
+* `IsOfFinOrder.mul_zpow_smul`: `(g * h) ^ i` and `g ^ i * h ^ i` agree on roots of unity.
+* `IsOfFinOrder.zpow_mul_index_smul_eq_self`: a root of unity fixed by the `i`-th powers of the
+  elements of a subgroup `H` is fixed by the `i * [G : H]`-th powers of the elements of `G`.
 * `TauCeti.rootsOfUnityTwist_comp`: twists restrict to twists along a homomorphism of groups acting
   compatibly.
 * `TauCeti.rootsOfUnityTwist_apply_eq_nsmul`: the twist is the `i`-th power of the cyclotomic
@@ -58,7 +57,7 @@ variable {G L : Type*} [Group G] [CommRing L] [IsDomain L] [MulSemiringAction G 
 variable (G) in
 /-- On the powers of a root of unity `ζ`, a group acting by ring automorphisms on a domain acts
 through a homomorphism to the units of some `ZMod n`. -/
-theorem exists_smul_eq_pow_of_isOfFinOrder {ζ : L} (hζ : IsOfFinOrder ζ) :
+theorem _root_.IsOfFinOrder.exists_smul_eq_pow {ζ : L} (hζ : IsOfFinOrder ζ) :
     ∃ (n : ℕ) (χ : G →* (ZMod n)ˣ), ∀ g : G, g • ζ = ζ ^ (χ g).val.val := by
   obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1 hζ
   have : NeZero n := ⟨hn.ne'⟩
@@ -68,17 +67,17 @@ theorem exists_smul_eq_pow_of_isOfFinOrder {ζ : L} (hζ : IsOfFinOrder ζ) :
 
 /-- **Powers of products on roots of unity.** If a group acts by ring automorphisms on a domain,
 then `(g * h) ^ i` and `g ^ i * h ^ i` act in the same way on every root of unity. -/
-theorem mul_zpow_smul_of_isOfFinOrder {ζ : L} (hζ : IsOfFinOrder ζ) (g h : G) (i : ℤ) :
+theorem _root_.IsOfFinOrder.mul_zpow_smul {ζ : L} (hζ : IsOfFinOrder ζ) (g h : G) (i : ℤ) :
     (g * h) ^ i • ζ = g ^ i • h ^ i • ζ := by
-  obtain ⟨n, χ, hχ⟩ := exists_smul_eq_pow_of_isOfFinOrder G hζ
+  obtain ⟨n, χ, hχ⟩ := hζ.exists_smul_eq_pow G
   rw [smul_smul, hχ, hχ, map_zpow, map_mul, map_mul, map_zpow, map_zpow, mul_zpow]
 
 /-- Let `H` be a subgroup of a group `G` acting by ring automorphisms on a domain. If a root of
 unity is fixed by the `i`-th power of every element of `H`, it is fixed by the `i * [G : H]`-th
 power of every element of `G`. -/
-theorem zpow_mul_index_smul_eq_self {ζ : L} (hζ : IsOfFinOrder ζ) {H : Subgroup G} {i : ℤ}
-    (h : ∀ g ∈ H, g ^ i • ζ = ζ) (g : G) : g ^ (i * H.index) • ζ = ζ := by
-  obtain ⟨n, χ, hχ⟩ := exists_smul_eq_pow_of_isOfFinOrder G hζ
+theorem _root_.IsOfFinOrder.zpow_mul_index_smul_eq_self {ζ : L} (hζ : IsOfFinOrder ζ)
+    {H : Subgroup G} {i : ℤ} (h : ∀ g ∈ H, g ^ i • ζ = ζ) (g : G) : g ^ (i * H.index) • ζ = ζ := by
+  obtain ⟨n, χ, hχ⟩ := hζ.exists_smul_eq_pow G
   -- The subgroup `H * ker χ` is normal, as `χ` has commutative target, and its index divides that
   -- of `H`.
   obtain ⟨a, ha, hag⟩ : g ^ H.index ∈ (H.map χ).comap χ := by
@@ -102,7 +101,7 @@ def rootsOfUnityTwist (i : ℤ) : Representation ℤ G (Additive (CommGroup.tors
     simp
   map_mul' g h := by
     ext x
-    simpa using mul_zpow_smul_of_isOfFinOrder (Units.isOfFinOrder_val.2 x.toMul.property) g h i
+    simpa using (Units.isOfFinOrder_val.2 x.toMul.property).mul_zpow_smul g h i
 
 /-- In the `i`-th twist, `g` acts on a root of unity as `g ^ i` does. -/
 @[simp]
