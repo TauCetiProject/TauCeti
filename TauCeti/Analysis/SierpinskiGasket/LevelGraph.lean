@@ -165,6 +165,16 @@ theorem mk_corner_corner_add_one_injective :
   have hcoord := congrArg (Sym2.map fun x : Plane ↦ x 0) h
   fin_cases i <;> fin_cases j <;> norm_num [Sym2.eq_iff, corner_apply_zero] at hcoord <;> rfl
 
+/-- A sum over the level-`0` edges is a sum over the three sides `s(pᵢ, pᵢ₊₁)` of the
+triangle. -/
+theorem sum_edges_zero {M : Type*} [AddCommMonoid M] (f : Sym2 Plane → M) :
+    ∑ e ∈ edges 0, f e = ∑ i : Fin 3, f s(corner i, corner (i + 1)) := by
+  classical
+  have he : edges 0 = Finset.univ.image fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
+    ext e
+    simp
+  rw [he, Finset.sum_image mk_corner_corner_add_one_injective.injOn]
+
 theorem mem_edges_succ {m : ℕ} {e : Sym2 Plane} :
     e ∈ edges (m + 1) ↔ ∃ i, ∃ e' ∈ edges m, e'.map (cellMap i) = e := by
   constructor
@@ -189,6 +199,22 @@ theorem mem_vertices_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m
   rcases Sym2.mem_iff.1 hx with rfl | rfl
   · exact mem_vertices.2 ⟨w, i, rfl⟩
   · exact mem_vertices.2 ⟨w, i + 1, rfl⟩
+
+open Classical in
+/-- A sum over the neighbours `y` of a vertex `x` in the level-`m` graph of a function of the edge
+`s(x, y)` is the sum of that function over the edges of level `m` through `x`. -/
+theorem sum_neighbors_eq_sum_edges {M : Type*} [AddCommMonoid M] {m : ℕ} (x : ↥(vertices m))
+    (f : Sym2 Plane → M) :
+    ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, f s(x.val, y.val) =
+      ∑ e ∈ edges m with x.val ∈ e, f e := by
+  refine Finset.sum_bij (fun y _ ↦ s(x.val, y.val)) (fun y hy ↦ ?_) (fun y _ z _ h ↦ ?_)
+    (fun e he ↦ ?_) (fun y _ ↦ rfl)
+  · exact Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hy).2, Sym2.mem_mk_left _ _⟩
+  · exact Subtype.ext (Sym2.congr_right.1 h)
+  · obtain ⟨he, hx⟩ := Finset.mem_filter.1 he
+    obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 hx
+    exact ⟨⟨b, mem_vertices_of_mem_edges he (Sym2.mem_mk_right _ _)⟩,
+      Finset.mem_filter.2 ⟨Finset.mem_univ _, he⟩, rfl⟩
 
 /-- No side of a cell degenerates to a loop. -/
 theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) : ¬e.IsDiag := by
@@ -283,6 +309,30 @@ theorem mem_vertexSet {x : Plane} : x ∈ vertexSet ↔ ∃ m, x ∈ vertices m 
 theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ vertexSet :=
   subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
 
+/-- The image of a corner under a word is a vertex of `V_*`. -/
+theorem wordMap_corner_mem_vertexSet (w : List (Fin 3)) (i : Fin 3) :
+    sierpinskiIFS.wordMap w (corner i) ∈ vertexSet :=
+  vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w i)
+
+/-- The image of the midpoint of a side under a word is a vertex of `V_*`: it is the image
+`F_{w ++ [j]}(pₖ)` of a corner under a longer word. -/
+theorem wordMap_midpoint_mem_vertexSet (w : List (Fin 3)) (j k : Fin 3) :
+    sierpinskiIFS.wordMap w (midpoint ℝ (corner j) (corner k)) ∈ vertexSet := by
+  have h := wordMap_corner_mem_vertexSet (w ++ [j]) k
+  simpa [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil] using h
+
+/-- Every vertex lies, at each level `m`, in the image of `V_*` under the map of a word of
+length `m`. -/
+theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m : ℕ) :
+    ∃ u : List (Fin 3), u.length = m ∧ x ∈ sierpinskiIFS.wordMap u '' vertexSet := by
+  -- Write `x` as a vertex of a level at least `m` and split off the first `m` letters.
+  obtain ⟨n, hn⟩ := mem_vertexSet.1 hx
+  obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
+  refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
+    wordMap_corner_mem_vertexSet _ j, ?_⟩
+  rw [← Function.comp_apply (f := sierpinskiIFS.wordMap _), ← IFS.wordMap_append,
+    List.take_append_drop]
+
 /-- Every vertex lies in every attractor of the Sierpiński system. -/
 theorem vertexSet_subset_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     vertexSet ⊆ K := by
@@ -297,7 +347,6 @@ theorem closure_vertexSet {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     closure vertexSet = K := by
   refine (closure_minimal (vertexSet_subset_of_isAttractor hK) hK.isCompact.isClosed).antisymm ?_
   rw [← hK.closure_range_wordMap (corner_mem_of_isAttractor hK 0)]
-  exact closure_mono (range_subset_iff.2 fun w ↦
-    vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w 0))
+  exact closure_mono (range_subset_iff.2 fun w ↦ wordMap_corner_mem_vertexSet w 0)
 
 end TauCeti.SierpinskiGasket

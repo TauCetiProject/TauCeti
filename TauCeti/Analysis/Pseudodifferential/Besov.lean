@@ -463,6 +463,7 @@ theorem HasCompactSpatialSupport.exists_norm_toBesovSpaceCLM_quantizeUniformCLM_
   -- Minkowski's integral inequality sums the block bounds of the modulated pieces.
   have hmin := eLpNorm_integral_le_lintegral_eLpNorm
     (F := fun x η ↦ Δ (modulatedPiece a u η) x)
+    (by simp [Measure.support_eq_univ])
     (ha.aestronglyMeasurable_fourierMultiplierCLM_modulatedPiece u j)
     (fun η ↦ (Δ (modulatedPiece a u η)).continuous) (Fact.out : 1 ≤ p)
   have hfun : (fun x ↦ ∫ η, Δ (modulatedPiece a u η) x) =

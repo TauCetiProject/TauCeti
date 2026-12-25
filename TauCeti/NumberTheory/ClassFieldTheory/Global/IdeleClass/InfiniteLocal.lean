@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Compatibility
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
 
 /-!
 # Archimedean components of the absolute global Artin map
@@ -21,6 +22,10 @@ The general criterion `absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestr
 this identity to its restrictions to finite abelian extensions, where it follows from
 `globalArtinMap_infiniteLocal`. The finite-place comparison is in
 `TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal`.
+
+At a real place `w` the Artin symbol of `-1` is a complex conjugation above `w`, so it is killed
+by every character that is trivial at the complex conjugations above `w`
+(`lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one`).
 
 ## References
 
@@ -50,5 +55,46 @@ theorem absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt
   intro L _ _ _ _
   rw [IdeleClassGroup.ofCompletion_apply, globalArtinMap_infiniteLocal, toMul_ofMul,
     infiniteLocalArtinAt_apply, hσ]
+
+open scoped ComplexConjugate in
+/-- **Characters trivial at the complex conjugations above a real place kill `-1` there.** Let
+`Ω` be an algebraic closure of `K` and `w` a real place of `K`. A character of `Gal(Ω/K)` that is
+trivial on every element acting as complex conjugation for some embedding `Ω → ℂ` above `w` kills
+the global Artin symbol of `-1 ∈ K_wˣ`. -/
+theorem lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one
+    {Ω : Type*} [Field Ω] [Algebra K Ω] {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G]
+    (χ : (Ω ≃ₐ[K] Ω) →ₜ* G) (ψ : Ω ≃ₐ[K] AlgebraicClosure K)
+    {w : InfinitePlace K} (hw : w.IsReal)
+    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, InfinitePlace.mk (σ.comp (algebraMap K Ω)) = w →
+      (∀ x, σ (g x) = conj (σ x)) → χ g = 1) :
+    TopologicalAbelianization.lift
+        (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* G)
+        (absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1))) = 1 := by
+  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure w.Completion).toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (AlgHom.commutes _ a).symm
+  -- the Artin symbol of `-1` is represented by a nontrivial `τ`, hence by a complex conjugation
+  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (infiniteArtinAt w (-1))
+  have hτ1 : τ ≠ 1 := by
+    rintro rfl
+    rw [QuotientGroup.mk_one, eq_comm, infiniteArtinAt_eq_one_iff_of_isReal w hw] at hτ
+    norm_num at hτ
+  obtain ⟨σ, hσw, hσ⟩ := GaloisRep.isComplexConjugation_iff.mp
+    (hw.isComplexConjugation_mapOfAlgebra hτ1)
+  rw [absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt w _ hτ,
+    TopologicalAbelianization.lift_mk]
+  refine hreal _ (σ.comp (ψ : Ω →+* AlgebraicClosure K)) ?_ fun x ↦ ?_
+  · -- `σ ∘ ψ` restricts to `σ` on `K`, which lies above `w`
+    rw [← hσw]
+    congr 1
+    ext x
+    simp
+  -- `ψ` intertwines `ψ⁻¹ g ψ` with `g`
+  have h (g : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
+      ψ (ψ.symm.autCongrContinuousMulEquiv g x) = g (ψ x) := by
+    simp [AlgEquiv.autCongr_apply]
+  exact (congrArg σ (h _)).trans (hσ.eq (ψ x))
 
 end TauCeti.ClassFieldTheory

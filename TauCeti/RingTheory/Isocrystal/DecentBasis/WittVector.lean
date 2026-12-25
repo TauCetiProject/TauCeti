@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -95,8 +96,7 @@ theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
       fun x => TauCeti.standardBlockFrobenius_one_apply_zero_eq_frobenius p k m x
   refine ⟨fun h => ?_, fun h => h ▸ hm⟩
   have hπ := FractionRing.isUniformizer_natCast p k
-  have := h.card_filter_eq (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne
-    (map_natCast _ p) hm s
+  have := h.card_filter_eq (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne hm s
   by_contra hs
   simp [Ne.symm hs] at this
 

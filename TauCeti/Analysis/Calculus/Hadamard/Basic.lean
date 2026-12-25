@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -287,12 +288,8 @@ theorem ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero [CompleteSpace 
     · filter_upwards [hev] with c hc _
       rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
   · -- Near the face, divide by `c i` with Hadamard's lemma in the `i`-th coordinate.
-    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 := by
-      refine contDiff_pi.2 fun j ↦ ?_
-      rcases eq_or_ne j i with rfl | hj
-      · simpa using contDiff_snd
-      · simp only [Function.update_of_ne hj]
-        fun_prop
+    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 :=
+      contDiff_fst.update i contDiff_snd
     obtain ⟨D, hD, hGD⟩ := (hG.comp (hupd.of_le le_top)).exists_contDiff_sub_eq_smul
     have ht : Filter.Tendsto (fun c ↦ Function.update c i 0) (𝓝 c₀) (𝓝 c₀) := by
       have h := (hupd.continuous.comp
