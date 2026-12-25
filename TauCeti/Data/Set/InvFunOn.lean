@@ -25,10 +25,9 @@ namespace Function
 equals the inverse of `g` on `s` at `c`. -/
 theorem invFunOn_congr {α β γ : Type*} [Nonempty α] {f : α → β} {g : α → γ} {s : Set α} {b : β}
     {c : γ} (h : ∀ a ∈ s, f a = b ↔ g a = c) : invFunOn f s b = invFunOn g s c := by
-  have : (fun a ↦ a ∈ s ∧ f a = b) = fun a ↦ a ∈ s ∧ g a = c :=
+  have hp : (fun a ↦ a ∈ s ∧ f a = b) = fun a ↦ a ∈ s ∧ g a = c :=
     funext fun a ↦ propext (and_congr_right (h a))
-  classical
-  exact congrArg (fun p : α → Prop ↦
-    if h : ∃ a, p a then Classical.choose h else Classical.choice ‹Nonempty α›) this
+  unfold invFunOn
+  rw [hp]
 
 end Function

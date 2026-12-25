@@ -17,7 +17,8 @@ import Mathlib.Topology.Instances.RealVectorSpace
 
 A measurable function `f` on `(0, 1]` with `f (x * y) = f x + f y` for all `x, y ∈ (0, 1]` is a
 multiple of the natural logarithm there, and likewise on `(0, ∞)`. A measurable multiplicative
-function on `(0, ∞)` that does not vanish at `1` is a real power.
+function on `(0, ∞)` that does not vanish at `1` is a real power. Together these give the measurable
+solutions of `ψ (k * t) = A k * ψ t + ψ k` on `(0, ∞)`.
 
 * `TauCeti.exists_addMonoidHom_eq_of_map_add_Ici`: a function `g : ℝ → M` to an additive
   commutative group that is additive on `[0, ∞)` agrees there with an additive map `ℝ →+ M`.
@@ -30,6 +31,9 @@ function on `(0, ∞)` that does not vanish at `1` is a real power.
   `(0, ∞)` and satisfies `f (x * y) = f x + f y` there is `x ↦ Real.log x • c` on `(0, ∞)`.
 * `TauCeti.exists_eq_rpow_of_map_mul_Ioi`: a function `f : ℝ → ℝ` that is measurable on `(0, ∞)`
   and satisfies `f (x * y) = f x * f y` there, with `f 1 ≠ 0`, is `x ↦ x ^ r` on `(0, ∞)`.
+* `TauCeti.exists_eq_mul_log_or_rpow_of_map_mul_Ioi`: a function `ψ : ℝ → ℝ` that is measurable on
+  `(0, ∞)` and satisfies `ψ (k * t) = A k * ψ t + ψ k` there, with `ψ 1 = 0`, is
+  `t ↦ a * Real.log t` or `t ↦ a * (t ^ r - 1)` on `(0, ∞)`.
 
 The first statement extends `g` to an additive map `G` on `ℝ` with
 `G x = g (max x 0) - g (max (-x) 0)`. The second statement shows that this map is measurable,
@@ -191,5 +195,57 @@ theorem exists_eq_rpow_of_map_mul_Ioi {f : ℝ → ℝ}
     fun x hx y hy ↦ by rw [hmul x hx y hy, Real.log_mul (hne x hx) (hne y hy)]
   refine ⟨r, fun x hx ↦ ?_⟩
   rw [Real.rpow_def_of_pos hx, ← smul_eq_mul, ← hr x hx, Real.exp_log (hpos x hx)]
+
+/-- If `ψ` is measurable on `(0, ∞)`, vanishes at `1` but not at some `s > 0`, and satisfies
+`ψ (k * t) = A k * ψ t + ψ k`, then the factor `A` is a real power, since it is measurable and
+multiplicative. -/
+private theorem exists_eq_rpow_of_map_mul_eq {ψ A : ℝ → ℝ}
+    (hψ : Measurable ((Ioi (0 : ℝ)).domRestrict ψ)) (hψ1 : ψ 1 = 0) {s : ℝ}
+    (hs : s ∈ Ioi (0 : ℝ)) (hψs : ψ s ≠ 0)
+    (hA : ∀ k ∈ Ioi (0 : ℝ), ∀ t ∈ Ioi (0 : ℝ), ψ (k * t) = A k * ψ t + ψ k) :
+    ∃ r : ℝ, ∀ k ∈ Ioi (0 : ℝ), A k = k ^ r := by
+  have hAeq : ∀ k ∈ Ioi (0 : ℝ), A k = (ψ (k * s) - ψ k) / ψ s := fun k hk ↦ by
+    rw [eq_div_iff hψs, hA k hk s hs, add_sub_cancel_right]
+  have hm : Measurable fun k : Ioi (0 : ℝ) ↦ (⟨k * s, mul_pos k.property hs⟩ : Ioi (0 : ℝ)) :=
+    (measurable_subtypeVal.mul_const s).subtype_mk
+  have hAm : Measurable ((Ioi (0 : ℝ)).domRestrict A) := by
+    rw [show (Ioi (0 : ℝ)).domRestrict A = fun k : Ioi (0 : ℝ) ↦ (ψ (k * s) - ψ k) / ψ s from
+      funext fun k ↦ hAeq k k.property]
+    exact ((hψ.comp hm).sub hψ).div_const _
+  refine exists_eq_rpow_of_map_mul_Ioi hAm (fun k hk l hl ↦ ?_) ?_
+  · have e := hA (k * l) (mul_pos hk hl) s hs
+    rw [mul_assoc, hA k hk (l * s) (mul_pos hl hs), hA l hl s hs, hA k hk l hl] at e
+    exact mul_right_cancel₀ hψs (by linarith)
+  · rw [hAeq 1 one_pos, one_mul, hψ1, sub_zero, div_self hψs]
+    exact one_ne_zero
+
+/-- Let `ψ, A : ℝ → ℝ` satisfy `ψ (k * t) = A k * ψ t + ψ k` for all `k, t > 0`, where the
+restriction of `ψ` to `(0, ∞)` is measurable and `ψ 1 = 0`. Then on `(0, ∞)` the function `ψ` is
+`t ↦ a * Real.log t` or `t ↦ a * (t ^ r - 1)`. The condition `ψ 1 = 0` excludes only the nonzero
+constant functions, and `ψ = 0` is the case `a = 0`. -/
+theorem exists_eq_mul_log_or_rpow_of_map_mul_Ioi {ψ A : ℝ → ℝ}
+    (hψ : Measurable ((Ioi (0 : ℝ)).domRestrict ψ)) (hψ1 : ψ 1 = 0)
+    (hA : ∀ k ∈ Ioi (0 : ℝ), ∀ t ∈ Ioi (0 : ℝ), ψ (k * t) = A k * ψ t + ψ k) :
+    (∃ a : ℝ, ∀ t ∈ Ioi (0 : ℝ), ψ t = a * Real.log t) ∨
+      ∃ r a : ℝ, ∀ t ∈ Ioi (0 : ℝ), ψ t = a * (t ^ r - 1) := by
+  by_cases h0 : ∀ t ∈ Ioi (0 : ℝ), ψ t = 0
+  · exact .inl ⟨0, fun t ht ↦ by rw [h0 t ht, zero_mul]⟩
+  push Not at h0
+  obtain ⟨s, hs, hψs⟩ := h0
+  obtain ⟨r, hr⟩ := exists_eq_rpow_of_map_mul_eq hψ hψ1 hs hψs hA
+  rcases eq_or_ne r 0 with rfl | hr0
+  · -- For exponent `0` the function `ψ` turns products into sums, so it is a logarithm.
+    obtain ⟨a, ha⟩ := exists_eq_log_smul_of_map_mul_Ioi hψ
+      fun k hk t ht ↦ by rw [hA k hk t ht, hr k hk, Real.rpow_zero, one_mul, add_comm]
+    exact .inl ⟨a, fun t ht ↦ by rw [ha t ht, smul_eq_mul, mul_comm]⟩
+  · -- Otherwise the symmetry of `ψ (t * s)` in the factors gives `ψ` in terms of `t ^ r`.
+    have hs1 : s ≠ 1 := fun h ↦ hψs (h ▸ hψ1)
+    have hsr : s ^ r - 1 ≠ 0 := sub_ne_zero.2 fun h ↦
+      hr0 ((Real.rpow_right_inj hs hs1).1 (h.trans (Real.rpow_zero s).symm))
+    refine .inr ⟨r, ψ s / (s ^ r - 1), fun t ht ↦ ?_⟩
+    have e := hA t ht s hs
+    rw [mul_comm t s, hA s hs t ht, hr t ht, hr s hs] at e
+    rw [div_mul_eq_mul_div, eq_div_iff hsr]
+    linarith
 
 end TauCeti
