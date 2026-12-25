@@ -10,10 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Irreducible.CyclicClasses
 import TauCeti.LinearAlgebra.Matrix.Irreducible.SpectralRotation
-import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -86,11 +86,11 @@ theorem IsIrreducible.pow_period_eq_of_norm_eq_of_mulVec_eq_smul (hA : A.IsIrred
       ((A ^ A.period i).submatrix (Subtype.val : {j // c j = c j₀} → n) Subtype.val).map f *ᵥ
         (w ∘ (Subtype.val : {j // c j = c j₀} → n)) = t • (w ∘ Subtype.val) := by
     ext j
-    refine (Fintype.sum_of_injective (Subtype.val : {j // c j = c j₀} → n)
-      Subtype.val_injective _
-      (fun k ↦ (A ^ A.period i).map f j k * w k) (fun k hk ↦ ?_) fun _ ↦ rfl).trans
-      (congrFun hw j)
-    rw [map_apply, hoff j k fun h ↦ hk ⟨⟨k, h.symm.trans j.property⟩, rfl⟩, map_zero, zero_mul]
+    have hM (j k : n) (hj : c j = c j₀) (hk : ¬c k = c j₀) : (A ^ A.period i).map f j k = 0 := by
+      rw [map_apply, hoff j k fun h ↦ hk (h.symm.trans hj), map_zero]
+    -- View `w` as a one-column matrix, whose product with `A ^ d` is `A ^ d *ᵥ w`.
+    exact (congrFun₂ (submatrix_val_mul_of_forall (r := (c · = c j₀)) (s := (c · = c j₀))
+      ((A ^ A.period i).map f) (replicateCol Unit w) id hM) j ()).symm.trans (congrFun hw j)
   have hv' := hblock (RingHom.id ℝ) (w := v) (by simpa using pow_mulVec_eq_pow_smul hAv _)
   have hz' := hblock ofRealHom (w := z) (t := μ ^ A.period i) (by
     rw [Matrix.map_pow]

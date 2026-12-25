@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+import Mathlib.Combinatorics.SimpleGraph.Star
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
@@ -76,17 +78,12 @@ directions between one index `c` and every other index are positive. -/
 theorem isIrreducible_of_forall_ne_pos {n : Type*} [Nontrivial n] {A : Matrix n n R}
     (hA : ∀ i j, 0 ≤ A i j) (c : n) (h : ∀ i, i ≠ c → 0 < A i c ∧ 0 < A c i) :
     A.IsIrreducible := by
-  have hc : Relation.TransGen (fun i j ↦ 0 < A i j) c c := by
-    obtain ⟨k, hk⟩ := exists_ne c
-    exact .tail (.single (h k hk).2) (h k hk).1
-  refine (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦ ?_
-  have hi : Relation.TransGen (fun i j ↦ 0 < A i j) i c := by
-    by_cases hi : i = c
-    · exact hi ▸ hc
-    · exact .single (h i hi).1
-  by_cases hj : j = c
-  · exact hj ▸ hi
-  · exact hi.tail (h j hj).2
+  refine (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦ Relation.TransGen.mono
+    (fun a b hab ↦ ?_) _ _
+    (SimpleGraph.connected_iff_forall_transGen_adj.mp (SimpleGraph.connected_starGraph c) i j)
+  obtain ⟨hne, rfl | rfl⟩ := SimpleGraph.starGraph_adj.mp hab
+  · exact (h b hne.symm).2
+  · exact (h a hne).1
 
 end Irreducible
 
