@@ -77,11 +77,6 @@ theorem unitTriangle_cond (i j : Fin 3) :
     unitTriangle.cond i j = ![![0, 1, 1], ![1, 0, 1], ![1, 1, 0]] i j :=
   (rfl)
 
-/-- The unit triangle is the unit network of the complete graph on three vertices. -/
-theorem unitTriangle_eq_top_unitNetwork : unitTriangle = (⊤ : SimpleGraph (Fin 3)).unitNetwork := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [unitTriangle_cond]
-
 /-- The lazy unit path: the unit path `0 — 1 — 2` with a loop of conductance `c x` at every
 vertex `x`, so that its walk is the lazy version `(I + P) / 2` of the walk `P` of the unit
 path. -/
