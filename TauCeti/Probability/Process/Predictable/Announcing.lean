@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Predictable.Time
+public import TauCeti.Topology.Order.Announces
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Pointwise announcing sequences
@@ -24,6 +26,12 @@ sequence is predictable in the sense of `MeasureTheory.IsPredictableTime`: its c
 `{(t, ω) | τ ω ≤ t}`, which contains `(0, ω)` whenever `τ ω = 0`, is a predictable set.
 These operations are elementary input to predictable-section constructions.
 
+On `ℝ≥0`, these sequences are exactly the sequences of stopping times which announce the time at
+every `ω` in the order-theoretic sense of `TauCeti.Announces`
+(`TauCeti.isAnnouncingSequence_iff_announces`). The predictability of announced times is proved for
+that notion on a general time set
+(`MeasureTheory.IsStoppingTime.isPredictableTime_of_announces`).
+
 ## References
 
 * S. Theodorakopoulos, *New proofs to measurable, predictable and optional section theorems*,
@@ -36,6 +44,22 @@ noncomputable section
 
 open MeasureTheory Set Filter
 open scoped NNReal Topology
+
+/-- If stopping times `σ n` announce a stopping time `τ` at every `ω`, then `τ` is predictable. On
+`ℕ` the hypothesis that `τ` is a stopping time does not follow from the existence of the
+sequence. -/
+theorem MeasureTheory.IsStoppingTime.isPredictableTime_of_announces {ι Ω : Type*} [LinearOrder ι]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    {m : MeasurableSpace Ω} {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ)
+    {σ : ℕ → Ω → WithTop ι} (hσ : ∀ n, IsStoppingTime 𝓕 (σ n))
+    (h : ∀ ω, TauCeti.Announces (σ · ω) (τ ω)) : IsPredictableTime 𝓕 τ := by
+  have heq : {p : ι × Ω | τ p.2 ≤ p.1} =
+      univ ×ˢ {ω | τ ω ≤ (⊥ : ι)} ∪ ⋂ n, {p : ι × Ω | σ n p.2 < p.1} := by
+    ext p
+    simp [(h p.2).le_iff]
+  rw [isPredictableTime_iff, heq]
+  exact (measurableSet_predictable_univ_prod (hτ ⊥)).union
+    (.iInter fun n ↦ (hσ n).measurableSet_predictable_lt)
 
 namespace TauCeti
 
@@ -54,6 +78,15 @@ structure IsAnnouncingSequence (ℱ : Filtration ℝ≥0 m)
   tendsto : ∀ ω, Tendsto (fun n ↦ σ n ω) atTop (𝓝 (τ ω))
   /-- Strict announcement is required on the positive-time event only. -/
   lt : ∀ n ω, 0 < τ ω → σ n ω < τ ω
+
+/-- On `ℝ≥0`, a pointwise announcing sequence is a sequence of stopping times which announces the
+time at every `ω`. -/
+theorem isAnnouncingSequence_iff_announces :
+    IsAnnouncingSequence ℱ σ τ ↔
+      (∀ n, IsStoppingTime ℱ (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) := by
+  simp only [announces_iff_tendsto]
+  exact ⟨fun h ↦ ⟨h.isStoppingTime, fun ω ↦ ⟨h.monotone ω, h.tendsto ω, fun hω n ↦ h.lt n ω hω⟩⟩,
+    fun ⟨h, h'⟩ ↦ ⟨h, fun ω ↦ (h' ω).1, fun ω ↦ (h' ω).2.1, fun n ω hω ↦ (h' ω).2.2 hω n⟩⟩
 
 /-- A time has an announcing sequence if it admits an everywhere finite one.
 Such a time is automatically a stopping time, even for a raw filtration. -/
@@ -211,31 +244,9 @@ theorem piecewise (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequ
     · simpa [hω] using hρ.lt n ω
 
 /-- A time announced by stopping times is predictable. No completeness assumption is used. -/
-theorem isPredictableTime (hσ : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ := by
-  rw [isPredictableTime_iff]
-  -- Strictly after time zero, `τ ω ≤ t` means that every approximant is strictly below `t`.
-  have he : {p : ℝ≥0 × Ω | τ p.2 ≤ p.1} =
-      ({0} ×ˢ {ω | τ ω = 0}) ∪ ⋂ n, {p : ℝ≥0 × Ω | σ n p.2 < p.1} := by
-    ext ⟨t, ω⟩
-    simp only [mem_ofPred_eq, mem_union, mem_prod, mem_singleton_iff, mem_iInter]
-    constructor
-    · intro h
-      by_cases ht : τ ω = 0
-      · by_cases ht0 : t = 0
-        · exact Or.inl ⟨ht0, ht⟩
-        · have hpos : (0 : WithTop ℝ≥0) < (t : WithTop ℝ≥0) := by
-            exact_mod_cast (pos_iff_ne_zero.mpr ht0 : 0 < t)
-          exact Or.inr fun n ↦ (hσ.le n ω).trans_lt (ht ▸ hpos)
-      · exact Or.inr fun n ↦ (hσ.lt n ω (pos_iff_ne_zero.mpr ht)).trans_le h
-    · rintro (⟨rfl, h0⟩ | h)
-      · simp [h0]
-      · rw [← hσ.iSup_eq ω]
-        exact iSup_le fun n ↦ (h n).le
-  rw [he]
-  have hzero : MeasurableSet[ℱ 0] {ω | τ ω = 0} := by
-    simpa only [WithTop.coe_zero, nonpos_iff_eq_zero] using hσ.isStoppingTime_limit 0
-  exact (measurableSet_predictable_singleton_bot_prod hzero).union
-    (MeasurableSet.iInter fun n ↦ (hσ.isStoppingTime n).measurableSet_predictable_lt)
+theorem isPredictableTime (hσ : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ :=
+  hσ.isStoppingTime_limit.isPredictableTime_of_announces hσ.isStoppingTime
+    (isAnnouncingSequence_iff_announces.1 hσ).2
 
 end IsAnnouncingSequence
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.CompleteLattice.Finset
 public import Mathlib.Order.SuccPred.WithBot
 public import Mathlib.Topology.Order.Basic
+import Mathlib.Order.PartialSups
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.Order.LeftRight
 
@@ -15,9 +16,10 @@ import TauCeti.Topology.Order.LeftRight
 # Sequences announcing a point from strictly below
 
 A sequence `u` in an order with a least element *announces* a point `t` if it is nondecreasing, lies
-below `t`, strictly below if `t` is not the least element, and eventually exceeds every `v < t`
-(`TauCeti.Announces`). This is the pointwise notion behind the announcing sequences of the general
-theory of processes, where `t` is the value in `WithTop ι` of a random time.
+below `t`, strictly below if `t` is not the least element, and eventually reaches every `v < t`,
+i.e. `v ≤ u n` for large `n` (`TauCeti.Announces`). This is the pointwise notion behind the
+announcing sequences of the general theory of processes, where `t` is the value in `WithTop ι` of a
+random time.
 
 In a densely ordered space with the order topology, announcing `t` amounts to converging to `t`
 from strictly below (`TauCeti.announces_iff_tendsto`). The order-theoretic definition also makes
@@ -58,9 +60,9 @@ namespace TauCeti
 variable {α : Type*}
 
 /-- The sequence `u` *announces* the point `t`: it is nondecreasing, bounded above by `t`, strictly
-below `t` unless `t` is the least element, and it eventually exceeds every `v < t`. Neither
-convergence to `t` nor a topology is involved: if `t` covers `a`, the constant sequence `a`
-announces `t`. -/
+below `t` unless `t` is the least element, and it eventually reaches every `v < t`, i.e. `v ≤ u n`
+for large `n`. Neither convergence to `t` nor a topology is involved: if `t` covers `a`, the
+constant sequence `a` announces `t`. -/
 structure Announces [Preorder α] [OrderBot α] (u : ℕ → α) (t : α) : Prop where
   /-- An announcing sequence is nondecreasing. -/
   monotone : Monotone u
@@ -75,7 +77,7 @@ section Preorder
 
 variable [Preorder α] [OrderBot α] {u : ℕ → α} {t v : α}
 
-/-- An announcing sequence of `t` is eventually above every `v < t`. -/
+/-- An announcing sequence of `t` eventually reaches every `v < t`. -/
 theorem Announces.eventually_le (h : Announces u t) (hv : v < t) : ∀ᶠ n in atTop, v ≤ u n := by
   obtain ⟨n, hn⟩ := h.exists_le v hv
   filter_upwards [eventually_ge_atTop n] with m hm using hn.trans (h.monotone hm)
@@ -85,6 +87,12 @@ theorem announces_bot : Announces (fun _ ↦ (⊥ : α)) ⊥ :=
   ⟨monotone_const, fun _ ↦ le_rfl, fun h ↦ (lt_irrefl _ h).elim, fun _ hv ↦ ⟨0, hv.le⟩⟩
 
 end Preorder
+
+/-- The only sequence announcing `⊥` is the constant sequence `⊥`. -/
+@[simp]
+theorem announces_bot_iff [PartialOrder α] [OrderBot α] {u : ℕ → α} :
+    Announces u ⊥ ↔ ∀ n, u n = ⊥ :=
+  ⟨fun h n ↦ le_bot_iff.1 (h.le n), fun h ↦ funext h ▸ announces_bot⟩
 
 section LinearOrder
 
@@ -216,7 +224,7 @@ theorem announces_iff_tendsto [DenselyOrdered α] [TopologicalSpace α] [OrderTo
   refine ⟨fun h ↦ ⟨h.monotone, ?_, h.lt⟩, fun ⟨hmono, hlim, hlt⟩ ↦
     ⟨hmono, hmono.ge_of_tendsto hlim, hlt, fun v hv ↦ ?_⟩⟩
   · rcases eq_bot_or_bot_lt t with rfl | ht
-    · exact tendsto_const_nhds.congr fun n ↦ (le_bot_iff.1 (h.le n)).symm
+    · exact tendsto_const_nhds.congr fun n ↦ (announces_bot_iff.1 h n).symm
     · exact (h.tendsto_nhdsLT ht fun _ hc ↦
         have ⟨_, hac, hct⟩ := exists_between hc.lt
         hc.2 hac hct).mono_right nhdsWithin_le_nhds
@@ -236,13 +244,13 @@ theorem exists_announces [TopologicalSpace α] [OrderTopology α] [SecondCountab
     dsimp only [d]
     split_ifs with h
     exacts [h.le, bot_le]
-  refine ⟨fun n ↦ (Finset.range (n + 1)).sup d, fun n m hnm ↦ Finset.sup_mono
-    (Finset.range_mono (by lia)), fun n ↦ Finset.sup_le fun i _ ↦ hd i, fun ht n ↦
-    (Finset.sup_lt_iff ht).2 fun i _ ↦ by by_cases h : e i < t <;> simp [d, h, ht], fun v hv ↦ ?_⟩
+  refine ⟨partialSups d, (partialSups d).monotone, fun n ↦ partialSups_le _ _ _ fun i _ ↦ hd i,
+    fun ht n ↦ ?_, fun v hv ↦ ?_⟩
+  · rw [partialSups_eq_sup_range]
+    exact (Finset.sup_lt_iff ht).2 fun i _ ↦ by by_cases h : e i < t <;> simp [d, h, ht]
   obtain ⟨q, hqD, hvq, hqt⟩ := hDt v t hv
   obtain ⟨i, rfl⟩ : q ∈ range e := he ▸ mem_insert_of_mem _ hqD
-  exact ⟨i, hvq.trans <| (by simp [d, hqt] : e i ≤ d i).trans
-    (Finset.le_sup (Finset.self_mem_range_succ i))⟩
+  exact ⟨i, hvq.trans <| (by simp [d, hqt] : e i ≤ d i).trans (le_partialSups d i)⟩
 
 end LinearOrder
 

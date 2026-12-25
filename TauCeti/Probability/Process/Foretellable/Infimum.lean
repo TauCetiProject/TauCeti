@@ -23,9 +23,8 @@ filtration it is foretellable if the infimum is almost surely attained
 
 This gives the stability property of foretellable times on which section theorems rest: for
 foretellable `σ` and `τ`, the restriction of `σ` to the event `{σ < τ}`, equal to `⊤` elsewhere, is
-foretellable (`TauCeti.IsForetellable.piecewise_lt_top`). It is the attained infimum of the
-restrictions of `σ` to `{σ ≤ ρ m}`, where the stopping times `ρ m` announce `τ`. The restriction of
-a foretellable `σ` to `{σ ≤ ρ}` is foretellable for every stopping time `ρ`, and every filtration
+foretellable (`TauCeti.IsForetellable.piecewise_lt_top`). The restriction of a foretellable `σ` to
+`{σ ≤ ρ}` is foretellable for every stopping time `ρ`, and every filtration
 (`TauCeti.IsForetellable.piecewise_le_top`).
 
 The measure only enters through its null sets, so it is only assumed to be s-finite.
@@ -92,16 +91,14 @@ private theorem exists_strictMono_measure_le [IsFiniteMeasure P] [LinearOrder ι
     (e : ℕ → WithTop ι) {ε : ℕ → ℝ≥0∞} (hε : ∀ k, 0 < ε k) :
     ∃ m : ℕ → ℕ, StrictMono m ∧
       ∀ k, P {ω | ∃ j ≤ k, e j < T ω ∧ u (m k) ω < e j} ≤ ε k := by
-  have hmeas {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ) : Measurable ρ :=
-    hρ.measurable_iSup.mono (iSup_le 𝓕.le) le_rfl
   refine extraction_forall_of_eventually
     (P := fun k n ↦ P {ω | ∃ j ≤ k, e j < T ω ∧ u n ω < e j} ≤ ε k) fun k ↦ ?_
   have hlim : Tendsto (fun n ↦ P {ω | ∃ j ≤ k, e j < T ω ∧ u n ω < e j}) atTop (𝓝 (P ∅)) := by
     refine tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop .empty (fun n ↦ ?_) ?_
     · simp only [ofPred_exists]
       exact .iUnion fun j ↦ (MeasurableSet.const _).inter <|
-        (measurableSet_lt measurable_const (hmeas hT)).inter
-          (measurableSet_lt (hmeas (hu n)) measurable_const)
+        (measurableSet_lt measurable_const hT.measurable').inter
+          (measurableSet_lt (hu n).measurable' measurable_const)
     · filter_upwards [hann] with ω hω
       have hev : ∀ᶠ n in atTop, ∀ j ≤ k, e j < T ω → e j ≤ u n ω :=
         (finite_Iic k).eventually_all.2 fun j _ ↦ eventually_imp_distrib_left.2 hω.eventually_le
