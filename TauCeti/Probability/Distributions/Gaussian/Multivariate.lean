@@ -277,8 +277,9 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
 theorem ae_inner_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {t : EuclideanSpace ℝ ι}
     (ht : t ⬝ᵥ S *ᵥ t ≠ 0) (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, ⟪t, x⟫ ≠ c := by
+  have h0 : 0 ≤ t ⬝ᵥ S *ᵥ t := by simpa only [star_trivial] using hS.dotProduct_mulVec_nonneg t
   have := nullSingletonClass_gaussianReal (μ := ⟪t, m⟫) (v := (t ⬝ᵥ S *ᵥ t).toNNReal)
-    (by simpa using (hS.dotProduct_mulVec_nonneg t).lt_of_ne' ht)
+    (by simpa using h0.lt_of_ne' ht)
   exact (measurePreserving_inner_multivariateGaussian hS t).quasiMeasurePreserving.ae
     (Measure.ae_ne _ c)
 
