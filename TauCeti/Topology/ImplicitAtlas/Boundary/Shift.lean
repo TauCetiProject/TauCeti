@@ -191,7 +191,10 @@ def boundaryPartialVirtualComplexShiftIso (I : Finset A) (hJB : J ⊆ B) :
       (boundaryInvariantChainsShiftIso ρ k B d) ≪≫
     (Functor.associator _ _ _).symm
   intro K L h
-  rw [boundaryPartialVirtualComplex_map, partialVirtualComplex_map]
+  rw [boundaryPartialVirtualComplex_map, partialVirtualComplex_map, Functor.comp_map]
+  -- The mapIso components match after unfolding the pushforward at K and L to F applied
+  -- to the deformation pairs over their preimages in the boundary.
+  erw [Functor.mapIso_hom, Functor.mapIso_hom]
   exact (F.map_commSq (CommSq.mk
     (boundaryPairIso_hom_comp_map (𝒜 := 𝒜) (I := I) hJB h))).w.symm
 
@@ -260,7 +263,8 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComple
   simp only [boundaryPartialVirtualComplexShiftIso_hom_app, boundaryPartialComplexMap_app,
     partialVirtualComplexMap_app]
   let e := boundaryInvariantChainsShiftIso ρ k B d
-  -- Transport the square of pairs to chains, then use naturality of the shift.
+  -- Paste the squares as a term since the complexes at K are invariant chains of the
+  -- pairs by definition, and the composite with the shift functor maps f to the shifted map.
   exact (CommSq.horiz_comp
     ((invariantChainsFunctor ρ k B _).map_commSq (CommSq.mk
       (boundaryPairIso_hom_comp_boundaryPairArrow_app (𝒜 := 𝒜) hII' hI'J' hJ'J hJB K)))
@@ -362,9 +366,13 @@ variable (𝒜)
 def absolutePartialVirtualDiagramToBoundary (B : Finset A) :
     𝒜.absolutePartialVirtualDiagram k hΓ B ⟶ 𝒜.boundaryPartialVirtualDiagram k hΓ B where
   app x := 𝒜.absolutePartialVirtualComplexToBoundary k x.unop.fst.val x.unop.snd.property
-  naturality _ _ _ := NatTrans.ext (funext fun K ↦
-    absolutePartialVirtualComplexArrow_app_comp_absolutePartialVirtualComplexToBoundary_app
-      k hΓ _ _ _ _ K)
+  naturality _ _ f := by
+    refine NatTrans.ext (funext fun K ↦ ?_)
+    -- Composition at K requires unfolding the diagram objects to the interval complexes.
+    erw [NatTrans.comp_app, NatTrans.comp_app _ ((𝒜.boundaryPartialVirtualDiagram k hΓ B).map f)]
+    rw [absolutePartialVirtualDiagram_map, boundaryPartialVirtualDiagram_map_app]
+    exact absolutePartialVirtualComplexArrow_app_comp_absolutePartialVirtualComplexToBoundary_app
+      k hΓ _ _ _ _ K
 
 @[simp]
 theorem absolutePartialVirtualDiagramToBoundary_app (B : Finset A)
