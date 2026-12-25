@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Topology.Algebra.InfiniteSum.Finsupp
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -89,6 +90,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
 * `MeasureTheory.Lp.coeFn_sum_toSpanSingleton_compLp`: a finite sum of elementary tensors is
   represented almost everywhere by the pointwise sum.
+* `MeasureTheory.Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum`: an unconditional expansion
+  in elementary tensors lies in the closed span of their finite sums.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
@@ -550,6 +553,24 @@ theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
     with ω hsum hterm
   exact hsum.trans (Finset.sum_congr rfl fun i hi ↦
     (hterm i hi).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
+
+/-- An unconditional expansion with scalar `Lᵖ` coordinates lies in the closed span of the finite
+sums with those coordinates, for an arbitrary family of coordinates. -/
+theorem Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum {ι : Type*} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ} {x : ι → E} {F : Lp E p μ}
+    (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
+    F ∈ closure (Set.range (fun b : ι →₀ E ↦
+      b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) := by
+  let T (i : ι) : E →L[𝕜] Lp E p μ :=
+    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
+  have hT (i : ι) (v : E) :
+      T i v = (ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp (a i) := by
+    dsimp only [T]
+    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+      ContinuousLinearMap.lsmul_flip_apply]
+  simpa only [Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum, hT] using
+    Finsupp.mem_closure_range_lsum_of_hasSum (fun i ↦ (T i).toLinearMap)
+      (by simpa only [ContinuousLinearMap.coe_coe, hT] using h)
 
 end MeasureTheory
 
