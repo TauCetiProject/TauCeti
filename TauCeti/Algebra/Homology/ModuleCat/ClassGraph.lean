@@ -71,12 +71,8 @@ lemma exists_mem_moduleCatClassGraph_of_d_eq_zero {x : K.X n} (m : ι) (hm : c.n
 /-- An element with a homology class is a cycle. -/
 lemma d_eq_zero_of_mem_moduleCatClassGraph {x : K.X n} {h : K.homology n}
     (hx : (x, h) ∈ K.moduleCatClassGraph n) (m : ι) : K.d n m x = 0 := by
-  by_cases hm : c.Rel n m
-  · obtain ⟨z, rfl, -⟩ := (mem_moduleCatClassGraph_iff (c.next_eq' hm)).1 hx
-    exact LinearMap.mem_ker.1 z.property
-  · rw [K.shape _ _ hm]
-    -- The zero morphism vanishes on elements by definition.
-    rfl
+  obtain ⟨z, rfl, -⟩ := (mem_moduleCatClassGraph_iff rfl).1 hx
+  exact K.d_apply_eq_zero_of_d_next_apply_eq_zero rfl (LinearMap.mem_ker.1 z.property) m
 
 /-- A cycle has only one homology class. -/
 lemma eq_of_mem_moduleCatClassGraph {x : K.X n} {h h' : K.homology n}

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.ClassGraph
+public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.UpNat
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Zigzags in a first-quadrant bicomplex of modules
@@ -38,7 +40,6 @@ on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which ne
 
 * `HomologicalComplex₂.totalD`: the total differential on families of elements.
 * `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
-* `HomologicalComplex₂.IsVerticalClassGraph`: its descriptions by relations between elements.
 * `HomologicalComplex₂.zigzag`: the submodule of the zigzags.
 
 ## Main results
@@ -66,14 +67,7 @@ open CategoryTheory
 
 namespace HomologicalComplex₂
 
-universe v w
-
-/-- The complex `i ↦ H_q(K.X i)` of the vertical homology objects of a bicomplex, with the
-differential induced by the horizontal differential. -/
-noncomputable abbrev verticalHomology {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
-    [CategoryWithHomology C] {ι₁ ι₂ : Type*} {c₁ : ComplexShape ι₁} {c₂ : ComplexShape ι₂}
-    (K : HomologicalComplex₂ C c₁ c₂) (q : ι₂) : HomologicalComplex C c₁ :=
-  ((HomologicalComplex.homologyFunctor C c₂ q).mapHomologicalComplex c₁).obj K
+universe v
 
 variable {R : Type*} [Ring R]
   (K : HomologicalComplex₂ (ModuleCat.{v} R) (ComplexShape.up ℕ) (ComplexShape.up ℕ))
@@ -95,9 +89,24 @@ lemma dh_apply {i q : ℕ} (x : (K.X i).X q) : K.dh i q x = (K.d i (i + 1)).f q 
 lemma dv_apply {i q : ℕ} (x : (K.X i).X q) :
     K.dv i q x = (-1 : ℤ) ^ i • (K.X i).d q (q + 1) x := (rfl)
 
+/-- On one summand the differential of the total complex is the sum of the
+horizontal and signed vertical differentials, followed by the summand inclusions. -/
+lemma total_d_ιTotal_apply [K.HasTotal (ComplexShape.up ℕ)] (i q : ℕ) (x : (K.X i).X q) :
+    (K.total (ComplexShape.up ℕ)).d (i + q) (i + q + 1)
+      (K.ιTotal (ComplexShape.up ℕ) i q (i + q) rfl x) =
+    K.ιTotal (ComplexShape.up ℕ) (i + 1) q (i + q + 1) (by simp; lia) (K.dh i q x) +
+    K.ιTotal (ComplexShape.up ℕ) i (q + 1) (i + q + 1) (by simp; lia) (K.dv i q x) := by
+  rw [← ConcreteCategory.comp_apply, total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
+    d₁_eq K _ (ComplexShape.up_mk i (i + 1) rfl) q (i + q + 1) (by simp; lia),
+    d₂_eq K _ i (ComplexShape.up_mk q (q + 1) rfl) (i + q + 1) (by simp; lia)]
+  simp [dh_apply, dv_apply]
+  -- The second sign acts through its integer value on the underlying module.
+  rfl
+
 /-- The horizontal differential squares to zero. -/
-@[simp] lemma dh_dh (i q : ℕ) (x : (K.X i).X q) : K.dh (i + 1) q (K.dh i q x) = 0 :=
-  ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (K.d_comp_d i (i + 1) (i + 2)) q) x
+@[simp] lemma dh_dh (i q : ℕ) (x : (K.X i).X q) : K.dh (i + 1) q (K.dh i q x) = 0 := by
+  rw [dh_apply, dh_apply]
+  exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (K.d_comp_d i (i + 1) (i + 2)) q) x
 
 /-- The signed vertical differential squares to zero. -/
 @[simp] lemma dv_dv (i q : ℕ) (x : (K.X i).X q) : K.dv i (q + 1) (K.dv i q x) = 0 := by
@@ -110,9 +119,12 @@ lemma dh_dv (i q : ℕ) (x : (K.X i).X q) :
     pow_succ, mul_neg_one, neg_smul, neg_neg]
 
 /-- The part of the total differential arriving at `(i, q)` horizontally. -/
-def fromLeft (z : ∀ i q, (K.X i).X q) : ∀ i q, (K.X i).X q
-  | 0, _ => 0
-  | i + 1, q => K.dh i q (z i q)
+def fromLeft : (∀ i q, (K.X i).X q) →ₗ[R] ∀ i q, (K.X i).X q where
+  toFun z
+    | 0, _ => 0
+    | i + 1, q => K.dh i q (z i q)
+  map_add' z w := by funext i q; cases i <;> simp
+  map_smul' r z := by funext i q; cases i <;> simp
 
 /-- No horizontal differential arrives at the first column. -/
 @[simp] lemma fromLeft_zero (z : ∀ i q, (K.X i).X q) (q : ℕ) : K.fromLeft z 0 q = 0 := (rfl)
@@ -122,9 +134,12 @@ def fromLeft (z : ∀ i q, (K.X i).X q) : ∀ i q, (K.X i).X q
     K.fromLeft z (i + 1) q = K.dh i q (z i q) := (rfl)
 
 /-- The part of the total differential arriving at `(i, q)` vertically. -/
-def fromBelow (z : ∀ i q, (K.X i).X q) : ∀ i q, (K.X i).X q
-  | _, 0 => 0
-  | i, q + 1 => K.dv i q (z i q)
+def fromBelow : (∀ i q, (K.X i).X q) →ₗ[R] ∀ i q, (K.X i).X q where
+  toFun z
+    | _, 0 => 0
+    | i, q + 1 => K.dv i q (z i q)
+  map_add' z w := by funext i q; cases q <;> simp
+  map_smul' r z := by funext i q; cases q <;> simp
 
 /-- No vertical differential arrives at the bottom row. -/
 @[simp] lemma fromBelow_zero (z : ∀ i q, (K.X i).X q) (i : ℕ) : K.fromBelow z i 0 = 0 := (rfl)
@@ -137,14 +152,8 @@ def fromBelow (z : ∀ i q, (K.X i).X q) : ∀ i q, (K.X i).X q
 one in each bidegree. Its entry at `(i, q)` is the sum of the horizontal differential and of the
 signed vertical differential arriving there, from the entries of `z` on the preceding diagonal: the
 formula for the differential of the total complex. -/
-def totalD : (∀ i q, (K.X i).X q) →ₗ[R] ∀ i q, (K.X i).X q where
-  toFun z i q := K.fromLeft z i q + K.fromBelow z i q
-  map_add' z w := by
-    funext i q
-    cases i <;> cases q <;> simp [add_add_add_comm]
-  map_smul' r z := by
-    funext i q
-    cases i <;> cases q <;> simp
+def totalD : (∀ i q, (K.X i).X q) →ₗ[R] ∀ i q, (K.X i).X q :=
+  K.fromLeft + K.fromBelow
 
 /-- The two parts of the total differential. -/
 lemma totalD_apply (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
@@ -211,13 +220,14 @@ lemma singleFamily_eq_of_ne {i q : ℕ} (a : (K.X i).X q) {i' q' : ℕ} (h : i' 
 /-- The horizontal differential of the bicomplex with its two directions exchanged is the vertical
 differential of `K`, without the sign. -/
 lemma flip_dh (i q : ℕ) (x : (K.X i).X q) : K.flip.dh q i x = (-1 : ℤ) ^ i • K.dv i q x := by
-  rw [dv_apply, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+  rw [dv_apply, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
   -- The differentials of `K.flip` are those of `K`, by definition.
   rfl
 
 /-- The signed vertical differential of the bicomplex with its two directions exchanged is the
 horizontal differential of `K`, with the sign of the new direction. -/
 lemma flip_dv (i q : ℕ) (x : (K.X i).X q) : K.flip.dv q i x = (-1 : ℤ) ^ q • K.dh i q x :=
+  -- The column differential after flipping is the original horizontal differential.
   (rfl)
 
 variable {K} in
@@ -271,8 +281,12 @@ lemma mem_moduleCatClassGraph_zero_iff_fromBelow {i q : ℕ} {c : (K.X i).X q} :
   · refine CochainComplex.mem_moduleCatClassGraph_succ_zero_iff.trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q ((-1 : ℤ) ^ i • y), ?_⟩,
         fun ⟨x, hx⟩ ↦ ⟨(-1 : ℤ) ^ i • x i q, by rw [map_zsmul, hx, fromBelow_succ, dv_apply]⟩⟩
-    rw [fromBelow_succ, singleFamily_eq_same, map_zsmul, dv_apply, smul_smul,
-      ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul, hy]
+    rw [fromBelow_succ, singleFamily_eq_same, map_zsmul, dv_apply,
+      TauCeti.neg_one_pow_smul_neg_one_pow_smul, hy]
+
+/-- The row differential is the horizontal differential of the original bicomplex. -/
+lemma flip_d_apply (i q : ℕ) (x : (K.X i).X q) :
+    (K.flip.X q).d i (i + 1) x = K.dh i q x := (rfl)
 
 /-- The horizontal cocycles of class zero are the horizontal coboundaries. -/
 lemma mem_moduleCatClassGraph_zero_iff_fromLeft {i q : ℕ} {c : (K.X i).X q} :
@@ -281,8 +295,10 @@ lemma mem_moduleCatClassGraph_zero_iff_fromLeft {i q : ℕ} {c : (K.X i).X q} :
   · exact CochainComplex.mem_moduleCatClassGraph_zero_zero_iff.trans
       ⟨fun h ↦ ⟨0, h⟩, fun ⟨_, h⟩ ↦ h⟩
   · refine CochainComplex.mem_moduleCatClassGraph_succ_zero_iff.trans
-      ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q y, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨x i q, hx.symm⟩⟩
+      ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q y, ?_⟩,
+        fun ⟨x, hx⟩ ↦ ⟨x i q, by rw [flip_d_apply, hx, fromLeft_succ]⟩⟩
     rw [fromLeft_succ, singleFamily_eq_same]
+    rw [flip_d_apply] at hy
     exact hy.symm
 
 /-- The sign does not change the vertical cocycles. -/
@@ -291,92 +307,81 @@ lemma dv_eq_zero_iff {i q : ℕ} {c : (K.X i).X q} :
   rw [dv_apply]
   rcases neg_one_pow_eq_or ℤ i with hi | hi <;> simp [hi]
 
-variable (K) in
-/-- The relations `G i` between the elements of the row `q` of `K` and the elements of a cochain
-complex `D` describe the complex of the vertical cohomology modules in the row `q` when each is the
-graph of a surjective map from the vertical cocycles, with the vertical coboundaries as its kernel,
-and the horizontal differential induces the differential of `D`. -/
-structure IsVerticalClassGraph (q : ℕ) {D : CochainComplex (ModuleCat.{w} R) ℕ}
-    (G : ∀ i, Submodule R ((K.X i).X q × D.X i)) : Prop where
-  exists_right_iff {i : ℕ} {c : (K.X i).X q} : (∃ b, (c, b) ∈ G i) ↔ K.dv i q c = 0
-  exists_left {i : ℕ} (b : D.X i) : ∃ c, (c, b) ∈ G i
-  eq_of_mem {i : ℕ} {c : (K.X i).X q} {b b' : D.X i} : (c, b) ∈ G i → (c, b') ∈ G i → b = b'
-  mem_zero_iff {i : ℕ} {c : (K.X i).X q} : (c, 0) ∈ G i ↔ ∃ x, c = K.fromBelow x i q
-  d_mem {i : ℕ} {c : (K.X i).X q} {b : D.X i} :
-    (c, b) ∈ G i → (K.dh i q c, D.d i (i + 1) b) ∈ G (i + 1)
+section Vertical
 
-namespace IsVerticalClassGraph
+variable {q i : ℕ}
 
-variable {q : ℕ} {D : CochainComplex (ModuleCat.{w} R) ℕ}
-  {G : ∀ i, Submodule R ((K.X i).X q × D.X i)} (hG : K.IsVerticalClassGraph q G) {i : ℕ}
+private lemma exists_verticalClass_iff {c : (K.X i).X q} :
+    (∃ b, (c, b) ∈ (K.X i).moduleCatClassGraph q) ↔ K.dv i q c = 0 :=
+  ⟨fun ⟨_, h⟩ ↦ dv_eq_zero_iff.2
+      (HomologicalComplex.d_eq_zero_of_mem_moduleCatClassGraph h _),
+    fun h ↦ HomologicalComplex.exists_mem_moduleCatClassGraph_of_d_eq_zero (q + 1) (by simp)
+      (dv_eq_zero_iff.1 h)⟩
 
-include hG
+private lemma dh_mem_verticalClass {c : (K.X i).X q} {b : (K.X i).homology q}
+    (h : (c, b) ∈ (K.X i).moduleCatClassGraph q) :
+    (K.dh i q c, (K.verticalHomology q).d i (i + 1) b) ∈ (K.X (i + 1)).moduleCatClassGraph q := by
+  rw [verticalHomology_d, dh_apply]
+  exact HomologicalComplex.map_mem_moduleCatClassGraph (K.d _ _) h
 
-/-- The class of a vertical cocycle is a cocycle of `D` exactly when the horizontal coboundary of
-the vertical cocycle is a vertical coboundary. -/
-lemma d_eq_zero_iff {c : (K.X i).X q} {b : D.X i} (h : (c, b) ∈ G i) :
-    D.d i (i + 1) b = 0 ↔ ∃ e, K.dh i q c = K.fromBelow e (i + 1) q := by
-  rw [← hG.mem_zero_iff]
-  exact ⟨fun h₀ ↦ h₀ ▸ hG.d_mem h, hG.eq_of_mem (hG.d_mem h)⟩
+/-- The class of a vertical cocycle is a cocycle in vertical homology exactly when its
+horizontal coboundary is a vertical coboundary. -/
+lemma verticalHomology_d_eq_zero_iff {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
+    (h : (c, b) ∈ (K.X i).moduleCatClassGraph q) :
+    (K.verticalHomology q).d i (i + 1) b = 0 ↔ ∃ e, K.dh i q c = K.fromBelow e (i + 1) q := by
+  rw [← mem_moduleCatClassGraph_zero_iff_fromBelow]
+  exact ⟨fun h₀ ↦ h₀ ▸ dh_mem_verticalClass h,
+    HomologicalComplex.eq_of_mem_moduleCatClassGraph (dh_mem_verticalClass h)⟩
 
-/-- The class of a vertical cocycle is a coboundary of `D` exactly when the vertical cocycle is the
-sum of the horizontal coboundary of a vertical cocycle and of a vertical coboundary. -/
-lemma mem_moduleCatClassGraph_zero_iff {c : (K.X i).X q} {b : D.X i} (h : (c, b) ∈ G i) :
-    (b, 0) ∈ D.moduleCatClassGraph i ↔ ∃ y x, (∀ j, j + 1 = i → K.dv j q (y j q) = 0) ∧
+/-- The class of a vertical cocycle is a coboundary in vertical homology exactly when the
+representative is a horizontal coboundary of a vertical cocycle plus a vertical coboundary. -/
+lemma verticalClass_mem_zero_iff {c : (K.X i).X q} {b : (K.verticalHomology q).X i}
+    (h : (c, b) ∈ (K.X i).moduleCatClassGraph q) :
+    (b, 0) ∈ (K.verticalHomology q).moduleCatClassGraph i ↔
+      ∃ y x, (∀ j, j + 1 = i → K.dv j q (y j q) = 0) ∧
       c = K.fromLeft y i q + K.fromBelow x i q := by
   rcases i with _ | i
   · rw [CochainComplex.mem_moduleCatClassGraph_zero_zero_iff]
-    refine ⟨?_, fun ⟨y, x, _, hc⟩ ↦ hG.eq_of_mem h (hG.mem_zero_iff.2 ⟨x, by simpa using hc⟩)⟩
+    refine ⟨?_, fun ⟨y, x, _, hc⟩ ↦ HomologicalComplex.eq_of_mem_moduleCatClassGraph h
+      (mem_moduleCatClassGraph_zero_iff_fromBelow.2 ⟨x, by simpa using hc⟩)⟩
     rintro rfl
-    obtain ⟨x, hx⟩ := hG.mem_zero_iff.1 h
+    obtain ⟨x, hx⟩ := mem_moduleCatClassGraph_zero_iff_fromBelow.1 h
     exact ⟨0, x, by simp, by simpa using hx⟩
   · rw [CochainComplex.mem_moduleCatClassGraph_succ_zero_iff]
     constructor
     · rintro ⟨b', rfl⟩
-      obtain ⟨y, hy⟩ := hG.exists_left b'
-      have hcy := sub_mem h (hG.d_mem hy)
+      obtain ⟨y, hy⟩ := HomologicalComplex.exists_mem_moduleCatClassGraph b'
+      have hcy := sub_mem h (dh_mem_verticalClass hy)
       rw [Prod.mk_sub_mk, sub_self] at hcy
-      obtain ⟨x, hx⟩ := hG.mem_zero_iff.1 hcy
+      obtain ⟨x, hx⟩ := mem_moduleCatClassGraph_zero_iff_fromBelow.1 hcy
       refine ⟨K.singleFamily i q y, x, fun j hj ↦ ?_, by simp [← hx]⟩
       obtain rfl : j = i := by lia
       rw [singleFamily_eq_same]
-      exact hG.exists_right_iff.1 ⟨_, hy⟩
+      exact exists_verticalClass_iff.1 ⟨_, hy⟩
     · rintro ⟨y, x, hy, rfl⟩
-      obtain ⟨b', hb'⟩ := hG.exists_right_iff.2 (hy i rfl)
-      have h' := add_mem (hG.d_mem hb') (hG.mem_zero_iff.2 ⟨x, rfl⟩)
+      obtain ⟨b', hb'⟩ := exists_verticalClass_iff.2 (hy i rfl)
+      have h' := add_mem (dh_mem_verticalClass hb')
+        (mem_moduleCatClassGraph_zero_iff_fromBelow.2 ⟨x, rfl⟩)
       rw [Prod.mk_add_mk, add_zero] at h'
-      exact ⟨b', hG.eq_of_mem h' h⟩
+      exact ⟨b', HomologicalComplex.eq_of_mem_moduleCatClassGraph h' h⟩
 
-/-- **Exactness of a complex of vertical cohomology modules, on elements.** The complex `D` is exact
+/-- **Exactness of a complex of vertical cohomology modules, on elements.** The complex is exact
 at `i` exactly when every vertical cocycle `c` of bidegree `(i, q)` whose horizontal coboundary is a
 vertical coboundary is the sum of the horizontal coboundary of a vertical cocycle and of a vertical
 coboundary. -/
-theorem exactAt_iff : D.ExactAt i ↔
+theorem verticalHomology_exactAt_iff : (K.verticalHomology q).ExactAt i ↔
     ∀ c : (K.X i).X q, K.dv i q c = 0 → (∃ e, K.dh i q c = K.fromBelow e (i + 1) q) →
       ∃ y x, (∀ j, j + 1 = i → K.dv j q (y j q) = 0) ∧
         c = K.fromLeft y i q + K.fromBelow x i q := by
   rw [HomologicalComplex.exactAt_iff_forall_mem_moduleCatClassGraph (CochainComplex.next ℕ i)]
   refine ⟨fun hex c hc he ↦ ?_, fun hex b hb ↦ ?_⟩
-  · obtain ⟨b, h⟩ := hG.exists_right_iff.2 hc
-    exact (hG.mem_moduleCatClassGraph_zero_iff h).1 (hex b ((hG.d_eq_zero_iff h).2 he))
-  · obtain ⟨c, h⟩ := hG.exists_left b
-    exact (hG.mem_moduleCatClassGraph_zero_iff h).2
-      (hex c (hG.exists_right_iff.1 ⟨b, h⟩) ((hG.d_eq_zero_iff h).1 hb))
+  · obtain ⟨b, h⟩ := exists_verticalClass_iff.2 hc
+    exact (verticalClass_mem_zero_iff h).1 (hex b ((verticalHomology_d_eq_zero_iff h).2 he))
+  · obtain ⟨c, h⟩ := HomologicalComplex.exists_mem_moduleCatClassGraph b
+    exact (verticalClass_mem_zero_iff h).2
+      (hex c (exists_verticalClass_iff.1 ⟨b, h⟩) ((verticalHomology_d_eq_zero_iff h).1 hb))
 
-end IsVerticalClassGraph
-
-/-- The class maps of the columns describe the complex of the vertical cohomology modules. -/
-theorem isVerticalClassGraph_moduleCatClassGraph (q : ℕ) :
-    K.IsVerticalClassGraph q (D := K.verticalHomology q)
-      fun i ↦ (K.X i).moduleCatClassGraph q where
-  exists_right_iff := ⟨fun ⟨_, h⟩ ↦ dv_eq_zero_iff.2
-      (HomologicalComplex.d_eq_zero_of_mem_moduleCatClassGraph h _),
-    fun h ↦ HomologicalComplex.exists_mem_moduleCatClassGraph_of_d_eq_zero (q + 1) (by simp)
-      (dv_eq_zero_iff.1 h)⟩
-  exists_left := HomologicalComplex.exists_mem_moduleCatClassGraph
-  eq_of_mem := HomologicalComplex.eq_of_mem_moduleCatClassGraph
-  mem_zero_iff := mem_moduleCatClassGraph_zero_iff_fromBelow
-  d_mem := HomologicalComplex.map_mem_moduleCatClassGraph (K.d _ _)
+end Vertical
 
 /-! ### Zigzags -/
 
@@ -386,7 +391,7 @@ private lemma exists_totalD_eq_of_exactAt {i q : ℕ} (h : (K.verticalHomology q
     {c : (K.X i).X q} (hc : K.dv i q c = 0) (he : ∃ e, K.dh i q c = K.fromBelow e (i + 1) q) :
     ∃ w, (∀ i' q', q < q' → w i' q' = 0) ∧ (∀ i' q', q < q' → K.totalD w i' q' = 0) ∧
       K.totalD w i q = c := by
-  obtain ⟨y, x, hy, rfl⟩ := (isVerticalClassGraph_moduleCatClassGraph q).exactAt_iff.1 h c hc he
+  obtain ⟨y, x, hy, rfl⟩ := verticalHomology_exactAt_iff.1 h c hc he
   let w : ∀ i q, (K.X i).X q := fun i' q' ↦
     if q' = q then if i' + 1 = i then y i' q' else 0
     else if q' + 1 = q then x i' q' else 0
@@ -407,14 +412,14 @@ private theorem exists_eq_totalD {m lo hi : ℕ}
     (z : ∀ i q, (K.X i).X q)
     (hz : ∀ i q, i + q = m → hi ≤ q → z i q = 0)
     (hDz : ∀ i q, i + q = m + 1 → lo ≤ q → K.totalD z i q = 0) :
-    ∃ x, (∀ i q, hi ≤ q → x i q = 0) ∧ (∀ i q, hi ≤ q → K.totalD x i q = 0) ∧
+    ∃ x, (∀ i q, hi ≤ q → x i q = 0) ∧
       ∀ i q, i + q = m → lo ≤ q → z i q = K.totalD x i q := by
   -- Remove the entry in the highest row by a total coboundary, and continue with the next row.
   induction hi generalizing z with
-  | zero => exact ⟨0, by simp, by simp, fun i q hiq _ ↦ by simp [hz i q hiq]⟩
+  | zero => exact ⟨0, by simp, fun i q hiq _ ↦ by simp [hz i q hiq]⟩
   | succ h ih =>
     obtain hlo | hlo := lt_or_ge h lo
-    · exact ⟨0, by simp, by simp, fun i q hiq hq ↦ by simp [hz i q hiq (by lia)]⟩
+    · exact ⟨0, by simp, fun i q hiq hq ↦ by simp [hz i q hiq (by lia)]⟩
     by_cases hhm : h ≤ m
     · obtain ⟨i, rfl⟩ : ∃ i, i + h = m := ⟨m - h, by lia⟩
       -- The entry in the row `h` is a vertical cocycle, with horizontal coboundary a vertical one.
@@ -435,15 +440,14 @@ private theorem exists_eq_totalD {m lo hi : ℕ}
         · obtain rfl : i' = i := by lia
           simp [hw]
         · simp [hz i' q' hiq hq, hw₁ i' q' hq]
-      obtain ⟨x, hx₀, hx₁, hx⟩ := ih (fun i q h₁ h₂ h₃ ↦ hex i q h₁ h₂ (by lia))
+      obtain ⟨x, hx₀, hx⟩ := ih (fun i q h₁ h₂ h₃ ↦ hex i q h₁ h₂ (by lia))
         (z - K.totalD w) hz' (fun i' q' hiq hq ↦ by simp [hDz i' q' hiq hq])
-      refine ⟨x + w, fun i q hq ↦ ?_, fun i q hq ↦ ?_, fun i q hiq hq ↦ ?_⟩
+      refine ⟨x + w, fun i q hq ↦ ?_, fun i q hiq hq ↦ ?_⟩
       · simp [hx₀ i q (by lia), hw₀ i q (by lia)]
-      · simp [hx₁ i q (by lia), hw₁ i q (by lia)]
       · simp [← hx i q hiq hq]
-    · obtain ⟨x, hx₀, hx₁, hx⟩ := ih (fun i q h₁ h₂ _ ↦ hex i q h₁ h₂ (by lia)) z
+    · obtain ⟨x, hx₀, hx⟩ := ih (fun i q h₁ h₂ _ ↦ hex i q h₁ h₂ (by lia)) z
         (fun i q hiq hq ↦ hz i q hiq (by lia)) hDz
-      exact ⟨x, fun i q hq ↦ hx₀ i q (by lia), fun i q hq ↦ hx₁ i q (by lia), hx⟩
+      exact ⟨x, fun i q hq ↦ hx₀ i q (by lia), hx⟩
 
 /-- **The rows of positive index do not contribute.** If the horizontal cohomology modules of the
 rows of positive index form exact complexes in the vertical direction, at the points of the diagonal
@@ -460,9 +464,7 @@ private lemma exists_eq_totalD_of_rowsSuccUp {m : ℕ}
     simp [hz₀]
   -- Descend the staircase in the bicomplex of the rows of positive index with its two directions
   -- exchanged; the exchange introduces the signs `(-1)^(i q)`.
-  have hsq (n : ℕ) : (-1 : ℤ) ^ n * (-1) ^ n = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  obtain ⟨x, -, -, hx⟩ := K.rowsSuccUp.flip.exists_eq_totalD (m := m) (lo := 0) (hi := m + 1)
+  obtain ⟨x, -, hx⟩ := K.rowsSuccUp.flip.exists_eq_totalD (m := m) (lo := 0) (hi := m + 1)
     (fun q i hiq _ _ ↦ hex i q (by lia)) (fun q i ↦ (-1 : ℤ) ^ (i * q) • z i (q + 1))
     (fun q i _ _ ↦ by lia) (fun q i hiq _ ↦ by
       rw [flip_totalD K.rowsSuccUp (fun i q ↦ z i (q + 1)), rowsSuccUp_totalD _ _ _ _ fun hq ↦ by
@@ -478,28 +480,50 @@ private lemma exists_eq_totalD_of_rowsSuccUp {m : ℕ}
   · have h := flip_totalD K.rowsSuccUp (fun i q ↦ x' i (q + 1)) i q
     have h₀ : (fun q i ↦ (-1 : ℤ) ^ (i * q) • x' i (q + 1)) = x := by
       funext q i
-      rw [smul_smul, hsq, one_smul]
+      rw [TauCeti.neg_one_pow_smul_neg_one_pow_smul]
     rw [h₀, ← hx q i (by lia) (by lia), rowsSuccUp_totalD _ _ _ _ fun _ ↦ rfl] at h
-    simpa [smul_smul, hsq] using congrArg (((-1 : ℤ) ^ (i * q)) • ·) h
+    simpa [TauCeti.neg_one_pow_smul_neg_one_pow_smul] using congrArg (((-1 : ℤ) ^ (i * q)) • ·) h
 
-/-- Zigzags are families that form a total cocycle on the diagonal `i + q = m` and vanish on
-that diagonal above row `t`. Entries off the diagonal are irrelevant. When `t ≤ m`, the ends are
-the entries at `(m, 0)` and `(m - t, t)`. -/
+/-- A zigzag is supported in total degree m through row t and is a total cocycle. -/
 def zigzag (m t : ℕ) : Submodule R (∀ i q, (K.X i).X q) where
-  carrier := {z | (∀ i q, i + q = m → t < q → z i q = 0) ∧
+  carrier := {z | (∀ i q, (i + q = m → t < q) → z i q = 0) ∧
     ∀ i q, i + q = m + 1 → K.totalD z i q = 0}
   zero_mem' := by simp
-  add_mem' := fun ⟨h, h'⟩ ⟨k, k'⟩ ↦ ⟨fun i q hm hq ↦ by simp [h i q hm hq, k i q hm hq],
+  add_mem' := fun ⟨h, h'⟩ ⟨k, k'⟩ ↦ ⟨fun i q hq ↦ by simp [h i q hq, k i q hq],
     fun i q hm ↦ by simp [h' i q hm, k' i q hm]⟩
-  smul_mem' _ _ := fun ⟨h, h'⟩ ↦ ⟨fun i q hm hq ↦ by simp [h i q hm hq],
+  smul_mem' _ _ := fun ⟨h, h'⟩ ↦ ⟨fun i q hq ↦ by simp [h i q hq],
     fun i q hm ↦ by simp [h' i q hm]⟩
 
 variable {K}
 
-/-- Membership in `HomologicalComplex₂.zigzag`. -/
+/-- Membership requires both the support condition and the cocycle equation. -/
 lemma mem_zigzag_iff {m t : ℕ} {z : ∀ i q, (K.X i).X q} : z ∈ K.zigzag m t ↔
-    (∀ i q, i + q = m → t < q → z i q = 0) ∧ ∀ i q, i + q = m + 1 → K.totalD z i q = 0 :=
+    (∀ i q, (i + q = m → t < q) → z i q = 0) ∧ ∀ i q, i + q = m + 1 → K.totalD z i q = 0 :=
   Iff.rfl
+
+/-- A zigzag is determined by the entries on its diagonal up to its last row. -/
+lemma zigzag_ext {m t : ℕ} {z w : ∀ i q, (K.X i).X q} (hz : z ∈ K.zigzag m t)
+    (hw : w ∈ K.zigzag m t) (h : ∀ i q, i + q = m → q ≤ t → z i q = w i q) : z = w := by
+  funext i q
+  by_cases hq : i + q = m → t < q
+  · rw [hz.1 i q hq, hw.1 i q hq]
+  · exact h i q (by lia) (by lia)
+
+private def onDiagonal (m : ℕ) (z : ∀ i q, (K.X i).X q) (i q : ℕ) : (K.X i).X q :=
+  if i + q = m then z i q else 0
+
+private lemma onDiagonal_mem {m t : ℕ} {z : ∀ i q, (K.X i).X q}
+    (h : ∀ i q, i + q = m → t < q → z i q = 0)
+    (hd : ∀ i q, i + q = m + 1 → K.totalD z i q = 0) :
+    onDiagonal (K := K) m z ∈ K.zigzag m t := by
+  constructor
+  · intro i q hiq
+    unfold onDiagonal
+    split_ifs with hm
+    · exact h i q hm (hiq hm)
+    · rfl
+  · intro i q hiq
+    exact (totalD_congr (z' := z) fun i' q' h' ↦ ite_eq_left (by lia)).trans (hd i q hiq)
 
 /-- The bottom end of a zigzag is a horizontal cocycle. -/
 lemma dh_eq_zero_of_mem_zigzag {m t : ℕ} {z : ∀ i q, (K.X i).X q} (hz : z ∈ K.zigzag m t) :
@@ -512,7 +536,7 @@ lemma dv_eq_zero_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X
   have h := hz.2 n (t + 1) (by lia)
   rcases n with _ | n
   · simpa using h
-  · simpa [hz.1 n (t + 1) (by lia) (by lia)] using h
+  · simpa [hz.1 n (t + 1) (by lia)] using h
 
 /-- The horizontal coboundary of the top end of a zigzag is a vertical coboundary. -/
 lemma dh_eq_fromBelow_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X i).X q}
@@ -534,30 +558,23 @@ theorem exists_mem_zigzag_of_bottom {m t : ℕ}
     ∃ z b, z ∈ K.zigzag m t ∧ z m 0 = a + K.fromLeft b m 0 := by
   obtain ⟨x, hx₀, hx⟩ := K.exists_eq_totalD_of_rowsSuccUp (m := m + 1)
     (fun i q h ↦ hexh i q (by lia)) (K.totalD (K.singleFamily m 0 a)) (by simp [ha]) (by simp)
-  obtain ⟨y, -, -, hy⟩ := K.exists_eq_totalD (m := m) (lo := t + 1) (hi := m + 1)
+  obtain ⟨y, -, hy⟩ := K.exists_eq_totalD (m := m) (lo := t + 1) (hi := m + 1)
     (fun i q h₁ h₂ _ ↦ hexv i q h₁ h₂) (K.singleFamily m 0 a - x) (fun _ _ _ _ ↦ by lia)
     (fun i q hiq _ ↦ by simp [← hx i q hiq])
-  refine ⟨K.singleFamily m 0 a - x - K.totalD y, -y, ⟨fun i q hiq hq ↦ ?_, fun i q hiq ↦ ?_⟩, ?_⟩
+  refine ⟨onDiagonal (K := K) m (K.singleFamily m 0 a - x - K.totalD y), -y,
+    onDiagonal_mem (fun i q hiq hq ↦ ?_) (fun i q hiq ↦ ?_), ?_⟩
   · simp [← hy i q hiq hq]
   · simp [← hx i q hiq]
-  · cases m <;> simp [hx₀, sub_eq_add_neg]
+  · cases m <;> simp [onDiagonal, hx₀, sub_eq_add_neg]
 
 /-- **Vertical cocycles end zigzags.** Let the complexes of vertical cohomology modules be exact
 below the row `t`, on the diagonal `i + q = m + 1`. Then every vertical cocycle of bidegree
-`(n, t)` whose horizontal coboundary is a vertical coboundary is the entry at `(n, t)` of a zigzag.
-For `n + t = m` this is the end of the zigzag; off this diagonal the statement is trivial, since the
-entries of a zigzag there are irrelevant. -/
-theorem exists_mem_zigzag_of_top {m n t : ℕ}
+`(n, t)` whose horizontal coboundary is a vertical coboundary ends a zigzag at `(n, t)`. -/
+theorem exists_mem_zigzag_of_top {m n t : ℕ} (hm : n + t = m)
     (hexv : ∀ i q, i + q = m + 1 → q < t → (K.verticalHomology q).ExactAt i)
     (c : (K.X n).X t) (hc : K.dv n t c = 0)
     (e : ∀ i q, (K.X i).X q) (he : K.dh n t c = K.fromBelow e (n + 1) t) :
     ∃ z, z ∈ K.zigzag m t ∧ z n t = c := by
-  by_cases hm : n + t = m
-  swap
-  · refine ⟨K.singleFamily n t c, mem_zigzag_iff.2 ⟨fun i q _ _ ↦
-      K.singleFamily_eq_of_ne c (by lia), fun i q h ↦ ?_⟩, K.singleFamily_eq_same n t c⟩
-    rw [totalD_congr (z' := 0) fun i' q' h' ↦ K.singleFamily_eq_of_ne c (by lia)]
-    simp
   set y : ∀ i q, (K.X i).X q := K.singleFamily n t c - fun i q ↦ if q < t then e i q else 0 with hy
   have hy₀ (i q : ℕ) (hq : t < q) : y i q = 0 := by
     simp [hy, K.singleFamily_eq_of_ne c (.inr hq.ne'), hq.not_gt]
@@ -569,12 +586,13 @@ theorem exists_mem_zigzag_of_top {m n t : ℕ}
     · refine totalD_eq_zero_of_lt hy₀ (fun hqt ↦ ?_) hq
       obtain rfl : i = n := by lia
       rw [hyt, hc]
-  obtain ⟨x, hx₀, -, hx⟩ := K.exists_eq_totalD (m := m + 1) (lo := 0) (hi := t)
+  obtain ⟨x, hx₀, hx⟩ := K.exists_eq_totalD (m := m + 1) (lo := 0) (hi := t)
     (fun i q h₁ _ h₂ ↦ hexv i q h₁ h₂) (K.totalD y) hDy (by simp)
-  refine ⟨y - x, ⟨fun i q _ hq ↦ ?_, fun i q hiq ↦ ?_⟩, ?_⟩
+  refine ⟨onDiagonal (K := K) m (y - x),
+    onDiagonal_mem (fun i q _ hq ↦ ?_) (fun i q hiq ↦ ?_), ?_⟩
   · simp [hy₀ i q hq, hx₀ i q hq.le]
   · simp [hx i q hiq (by lia)]
-  · simp [hyt, hx₀ n t le_rfl]
+  · simp [onDiagonal, hm, hyt, hx₀ n t le_rfl]
 
 /-- **A zigzag which starts at a coboundary ends at one.** On the diagonal `i + q + 1 = m`, let the
 complexes of horizontal cohomology modules of the rows of positive index be exact in the vertical
@@ -599,12 +617,12 @@ theorem exists_eq_totalD_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
   generalize (x + fun i q ↦ if q = 0 then b i q else 0) = x₀ at hx
   rcases m with _ | m
   · exact ⟨x₀, hx n t hm, by lia⟩
-  obtain ⟨y, -, -, hy⟩ := K.exists_eq_totalD (m := m) (lo := t + 1) (hi := m + 1)
+  obtain ⟨y, -, hy⟩ := K.exists_eq_totalD (m := m) (lo := t + 1) (hi := m + 1)
     (fun i q h₁ h₂ _ ↦ hexv i q (by lia) h₂) x₀ (fun _ _ _ _ ↦ by lia)
-    (fun i q hiq hq ↦ by rw [← hx i q hiq, hz.1 i q hiq hq])
+    (fun i q hiq hq ↦ by rw [← hx i q hiq, hz.1 i q (fun _ ↦ hq)])
   refine ⟨x₀ - K.totalD y, by simp [hx n t hm], fun i hi ↦ ?_⟩
   have h := hx i (t + 1) (by lia)
-  rw [hz.1 i (t + 1) (by lia) (by lia)] at h
+  rw [hz.1 i (t + 1) (by lia)] at h
   have h' : K.totalD (x₀ - K.totalD y) i (t + 1) = 0 := by simp [← h]
   rcases i with _ | i
   · simpa using h'
@@ -640,9 +658,9 @@ theorem exists_eq_fromLeft_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
       have h : K.totalD w i (t + 1) = K.dv i t (x i t) := by
         cases i <;> simp [w, singleFamily_eq_of_ne]
       simp [h, hx, ha]
-    · simp [hz.1 i q hiq hq, K.singleFamily_eq_of_ne a (.inr hq.ne'),
+    · simp [hz.1 i q (fun _ ↦ hq), K.singleFamily_eq_of_ne a (.inr hq.ne'),
         totalD_eq_zero_of_lt hw (fun h ↦ absurd h hq.ne') (Nat.lt_of_succ_lt hq)]
-  obtain ⟨y', -, -, hy'⟩ := K.exists_eq_totalD (m := m) (lo := 0) (hi := t + 1)
+  obtain ⟨y', -, hy'⟩ := K.exists_eq_totalD (m := m) (lo := 0) (hi := t + 1)
     (fun i q h₁ _ h₂ ↦ hexv i q h₁ h₂) _ h₀
     (fun i q hiq _ ↦ by simp [hz.2 i q hiq, totalD_singleFamily_eq_zero hda hda'])
   refine ⟨y' + w, ?_⟩
@@ -671,7 +689,8 @@ lemma f_f_fromLeft (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
     (f.f i).f q (K.fromLeft z i q) = K'.fromLeft (fun i q ↦ (f.f i).f q (z i q)) i q := by
   rcases i with _ | i
   · exact map_zero _
-  · exact (ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (f.comm i (i + 1)) q) _).symm
+  · rw [fromLeft_succ, fromLeft_succ, dh_apply, dh_apply]
+    exact (ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (f.comm i (i + 1)) q) _).symm
 
 /-- A morphism of bicomplexes commutes with the total differentials. -/
 lemma f_f_totalD (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
@@ -693,7 +712,7 @@ theorem exists_lift_of_mem_zigzag (f : K ⟶ K') (g : K' ⟶ K'')
   -- Choose lifts of the entries of `z`, zero above the row `t`, and put `y` at `(n, t)`.
   have hlift (i q : ℕ) : ∃ x, (i + q = m → (g.f i).f q x = z i q) ∧ (t < q → x = 0) := by
     by_cases hq : t < q
-    · exact ⟨0, fun h ↦ by rw [map_zero, hz.1 i q h hq], fun _ ↦ rfl⟩
+    · exact ⟨0, fun _ ↦ by rw [map_zero, hz.1 i q (fun _ ↦ hq)], fun _ ↦ rfl⟩
     · obtain ⟨x, hx⟩ := hg i q (z i q)
       exact ⟨x, fun _ ↦ hx, fun h ↦ absurd h hq⟩
   choose z₁ hz₁ hz₀ using hlift
@@ -715,13 +734,15 @@ theorem exists_lift_of_mem_zigzag (f : K ⟶ K') (g : K' ⟶ K'')
       exact ⟨w, fun _ ↦ hw⟩
     · exact ⟨0, fun h' ↦ absurd h' h⟩
   choose w hw using hw
-  refine ⟨z', w, hz't, hgz, ⟨fun i q h hq ↦ hf i q ?_, fun i q h ↦ hf i q ?_⟩, hw⟩
+  refine ⟨z', onDiagonal (K := K) (m + 1) w, hz't, hgz,
+    onDiagonal_mem (fun i q h hq ↦ hf i q ?_) (fun i q h ↦ hf i q ?_),
+    fun i q h ↦ by simpa [onDiagonal, h] using hw i q h⟩
   · rw [hw i _ h, map_zero]
     refine totalD_eq_zero_of_lt hz'₀ (fun hqt ↦ ?_) hq
     obtain rfl : i = n := by lia
     rw [hz't, hy₀]
-  · rw [f_f_totalD, totalD_congr fun i' q' h' ↦ hw i' q' (by lia), totalD_totalD, map_zero]
-    rfl
+  · rw [f_f_totalD, totalD_congr fun i' q' h' ↦ hw i' q' (by lia), totalD_totalD, map_zero,
+      Pi.zero_apply, Pi.zero_apply]
 
 end Hom
 
