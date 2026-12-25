@@ -93,25 +93,6 @@ theorem basisMode_def (x : ℤ ×ₗ ι) : basisMode Φ hΦ hΦs b x =
     ofProd c (HahnSeries.single (ofLex x).1 (1 : R) ⊗ₜ[R] b (ofLex x).2, 0) :=
   (rfl)
 
-/-- The modes of order below `n`, as a basis of a complement of the currents of order at least
-`n` in the residue extension. -/
-private def truncModeBasis (n : ℤ) : Basis {x : ℤ ×ₗ ι // (ofLex x).1 < n} R
-    ((truncSubmodule R L n).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ
-      LinearMap.inl R C (TrivialLieModule R C R))) :=
-  ((truncBasis b n).reindex (toLex.subtypeEquiv fun _ ↦ Iff.rfl)).map
-    (Submodule.equivMapOfInjective ((ofProdLinearEquiv c).toLinearMap ∘ₗ
-      LinearMap.inl R C (TrivialLieModule R C R))
-      ((ofProdLinearEquiv c).injective.comp LinearMap.inl_injective) _)
-
-private theorem coe_truncModeBasis (n : ℤ) (x : {x : ℤ ×ₗ ι // (ofLex x).1 < n}) :
-    (truncModeBasis Φ hΦ hΦs b n x : E) = basisMode Φ hΦ hΦs b x := by
-  rw [truncModeBasis, Basis.map_apply, Submodule.coe_equivMapOfInjective_apply,
-    Basis.reindex_apply, coe_truncBasis]
-  simp only [basisMode, coe_ofProdLinearEquiv, LinearMap.comp_apply, LinearMap.inl_apply,
-    LinearEquiv.coe_toLinearMap]
-  -- The index `ofLex x` of `truncBasis` is the value of the reindexing equivalence, by definition.
-  rfl
-
 variable [LinearOrder ι]
 
 /-- **The ordered monomials in the current modes** in `U(ĝ)`: for an exponent vector `α`, the
@@ -154,8 +135,8 @@ theorem orderedMonomial_mem_extensionOrderLeftIdeal {α : (ℤ ×ₗ ι) →₀ 
     rcases List.mem_append.1 hmem with hx | hx
     · exact (List.pairwise_append.1 hsort).2.2 x hx y (List.mem_singleton_self y)
     · exact (List.mem_singleton.1 hx).le
-  rw [h, List.concat_eq_append, pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one,
-    basisMode_def]
+  simp only [h, List.concat_eq_append, pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil,
+    mul_one, basisMode_def]
   exact Submodule.smul_mem _ _ (ι_ofProd_mem_extensionOrderLeftIdeal
     (single_tmul_mem_orderSubmodule R L (hn.trans (Prod.Lex.monotone_fst _ _ hxy)) 1 _))
 
@@ -286,7 +267,8 @@ theorem mk_linearCombination_orderedMonomial_mem_orderLeftIdeal_iff {n : ℕ}
     simpa only [orderedMonomial_def] using
       (orderCharacter Φ hΦ hΦs a n).linearIndepOn_cyclicMk_pbwMonomial
         (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
-        (truncModeBasis Φ hΦ hΦs b n) J hJ (coe_truncModeBasis Φ hΦ hΦs b n)
+        ((truncModeBasis Φ hΦ hΦs b n).reindex (toLex.subtypeEquiv fun _ ↦ Iff.rfl)) J hJ
+        fun x ↦ by simp [basisMode_def, Equiv.subtypeEquiv]
   have h0 : v.filter (· ∉ s) = 0 := by
     refine linearIndepOn_iff.1 hli _ ?_ ?_
     · rw [Finsupp.mem_supported, Finsupp.support_filter]

@@ -91,9 +91,8 @@ theorem levelProductDefect_eq_neg_levelCoeff (z w : Û) :
   obtain ⟨q, hq⟩ := levelSpecialization_eq_zero_iff.1
     (show π (s (z * w) - s z * s w) = 0 by simp)
   have h := congrArg (levelCoeff Φ hΦ hΦs a b 1) hq
-  rw [levelCoeff_succ_levelParameter_mul, levelCoeff_zero, map_sub,
-    levelCoeff_succ_levelSection, zero_sub] at h
-  rw [h]
+  rw [levelCoeff_succ_levelParameter_mul, levelCoeff_zero] at h
+  rw [show -levelCoeff Φ hΦ hΦs a b 1 (s z * s w) = π q by simpa using h]
   exact AlgHom.sectionProductDefect_eq_of_mul_eq _ _ _ hq.symm
 
 /-- **The product to first order in `ℏ`**: `s(z) s(w) = s(z w) - ℏ s(δ(z, w))` modulo `ℏ²`. -/

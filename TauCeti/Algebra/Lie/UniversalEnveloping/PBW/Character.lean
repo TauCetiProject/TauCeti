@@ -615,8 +615,7 @@ theorem _root_.LieAlgebra.LieCharacter.cyclicPBWBasis_apply {A : Submodule R L}
       _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))) (α : ιA →₀ ℕ) :
     χ.cyclicPBWBasis hA bA J hJ α =
       cyclicMk J (pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·))) := by
-  rw [LieCharacter.cyclicPBWBasis, Basis.mk_apply, Function.comp_apply,
-    LinearMap.restrictScalars_apply, complementMonomial]
+  simp [LieCharacter.cyclicPBWBasis, complementMonomial]
 
 variable {B} in
 /-- The PBW basis of an induced module, for a basis of the complement which is part of an ordered
@@ -712,8 +711,8 @@ theorem _root_.LieAlgebra.LieCharacter.span_cyclicMk_pbwMonomial_eq_top {κ : Ty
       exact hl' ▸ hgen l' (hl' ▸ hl)
     · -- A last letter `y` in `B` acts by the scalar `χ y`.
       have hy : pbwMonomial R L e (l ++ [toLex (Sum.inr y)]) - χ y • pbwMonomial R L e l ∈ J := by
-        rw [pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one, Algebra.smul_def,
-          Algebra.commutes, ← mul_sub, hJ]
+        simp only [pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one, Algebra.smul_def]
+        rw [Algebra.commutes, ← mul_sub, hJ]
         exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨y, by simp [e]⟩)
       rw [(cyclicMk_eq_iff J).2 hy, LinearMap.map_smul_of_tower]
       exact Submodule.smul_mem _ _ (ih hl₁)

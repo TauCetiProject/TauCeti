@@ -93,6 +93,14 @@ private theorem spanToCompleted_apply (w : W) : spanToCompleted Φ hΦ hΦs a b 
     toCompletedEnveloping Φ hΦ hΦs a (mkK (w : UE)) :=
   (rfl)
 
+/-- An ordered PBW combination is small at the central value `a` exactly when it is small in
+`U(ĝ)`. -/
+private theorem spanToCompleted_mem_completedOrderLeftIdeal_iff {n : ℕ} (w : W) :
+    spanToCompleted Φ hΦ hΦs a b w ∈ completedOrderLeftIdeal Φ hΦ hΦs a n ↔
+      (w : UE) ∈ extensionOrderLeftIdeal Φ hΦ hΦs n := by
+  rw [spanToCompleted_apply, toCompletedEnveloping_mem_completedOrderLeftIdeal_iff,
+    mk_mem_orderLeftIdeal_iff_of_mem_orderedMonomialSpan w.property]
+
 private theorem denseRange_spanToCompleted : DenseRange (spanToCompleted Φ hΦ hΦs a b) := by
   refine ModuleTower.denseRange_iff.2 fun x n ↦ ?_
   obtain ⟨u, hu⟩ := ModuleTower.quotientsπ_surjective _
@@ -108,7 +116,8 @@ enveloping algebra. -/
 private abbrev spanUniformSpace : UniformSpace W :=
   .comap (spanToCompleted Φ hΦ hΦs a b) inferInstance
 
-/-- An ordered PBW combination which is small at the central value `a` is small in `U(ĝ)`. -/
+/-- The canonical map from the span of the ordered monomials to `A_ℏ` is continuous for the
+topology induced from `Û_a`. -/
 private theorem continuous_toLevelDeformation_comp_subtype :
     letI := spanUniformSpace Φ hΦ hΦs a b
     Continuous ((toLevelDeformation Φ hΦ hΦs a).toLinearMap ∘ₗ Submodule.subtype W) := by
@@ -119,13 +128,8 @@ private theorem continuous_toLevelDeformation_comp_subtype :
     rw [nhds_induced, map_zero]
   rw [hnhds, ((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).comap _).tendsto_iff
     (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero]
-  refine fun n _ ↦ ⟨n, trivial, fun w hw ↦ ?_⟩
-  rw [Set.mem_preimage, SetLike.mem_coe, spanToCompleted_apply,
-    toCompletedEnveloping_mem_completedOrderLeftIdeal_iff,
-    mk_mem_orderLeftIdeal_iff_of_mem_orderedMonomialSpan w.property] at hw
-  rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
-    AlgHom.toLinearMap_apply]
-  exact limπ_toLevelDeformation_eq_zero_of_mem hw
+  exact fun n _ ↦ ⟨n, trivial, fun w hw ↦ limπ_toLevelDeformation_eq_zero_of_mem
+    ((spanToCompleted_mem_completedOrderLeftIdeal_iff Φ hΦ hΦs a b w).1 hw)⟩
 
 /-- **The ordered PBW section** `s : Û_a → A_ℏ` of the specialization at `ℏ = 0`, for an ordered
 basis `b` of `L`: the continuous linear map which sends the image of each ordered monomial in the
@@ -172,8 +176,7 @@ theorem eq_levelSection {s : CompletedEnveloping Φ hΦ hΦs a →L[K] LevelDefo
     s = levelSection Φ hΦ hΦs a b := by
   refine DFunLike.coe_injective ((denseRange_spanToCompleted Φ hΦ hΦs a b).equalizer
     s.continuous (levelSection Φ hΦ hΦs a b).continuous (funext fun ⟨w, hw⟩ ↦ ?_))
-  rw [Function.comp_apply, Function.comp_apply, spanToCompleted_apply,
-    levelSection_toCompletedEnveloping hw]
+  simp only [Function.comp_apply, spanToCompleted_apply, levelSection_toCompletedEnveloping hw]
   rw [orderedMonomialSpan_def] at hw
   exact LinearMap.eqOn_span' (f := s.toLinearMap ∘ₗ
     ((toCompletedEnveloping Φ hΦ hΦs a).comp mkK).toLinearMap)
@@ -192,9 +195,8 @@ theorem levelSpecialization_levelSection (z : CompletedEnveloping Φ hΦ hΦs a)
   refine congrFun ((denseRange_spanToCompleted Φ hΦ hΦs a b).equalizer
     ((isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).continuous.comp
       (levelSection Φ hΦ hΦs a b).continuous) continuous_id (funext fun ⟨w, hw⟩ ↦ ?_)) z
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, spanToCompleted_apply,
-    levelSection_toCompletedEnveloping hw, coe_toLevelDeformation,
-    levelSpecialization_toLimQuotients, coe_toCompletedEnveloping, id]
+  simp only [Function.comp_apply, spanToCompleted_apply, levelSection_toCompletedEnveloping hw]
+  simp
 
 /-- The section is injective. -/
 theorem levelSection_injective : Function.Injective (levelSection Φ hΦ hΦs a b) :=
@@ -214,11 +216,9 @@ theorem levelSection_mem_closure {n : ℕ} {z : CompletedEnveloping Φ hΦ hΦs 
     (isOpen_completedOrderLeftIdeal Φ hΦ hΦs a n) hz
   refine closure_mono ?_ (image_closure_subset_closure_image
     (levelSection Φ hΦ hΦs a b).continuous ⟨z, hcl, rfl⟩)
-  rintro _ ⟨_, ⟨⟨w, hw⟩, hwn, rfl⟩, rfl⟩
-  rw [Set.mem_preimage, SetLike.mem_coe, spanToCompleted_apply,
-    toCompletedEnveloping_mem_completedOrderLeftIdeal_iff,
-    mk_mem_orderLeftIdeal_iff_of_mem_orderedMonomialSpan hw] at hwn
-  exact ⟨w, hwn, (levelSection_toCompletedEnveloping hw).symm⟩
+  rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
+  exact ⟨w, (spanToCompleted_mem_completedOrderLeftIdeal_iff Φ hΦ hΦs a b w).1 hw,
+    (levelSection_toCompletedEnveloping w.property).symm⟩
 
 /-- If the coordinate of `z` of index `n` vanishes, so does that of `s z`. -/
 theorem limπ_levelSection_eq_zero {n : ℕ} {z : CompletedEnveloping Φ hΦ hΦs a}

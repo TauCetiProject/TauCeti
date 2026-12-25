@@ -85,8 +85,8 @@ private def levelDivisionLinear : Aℏ →ₗ[K] Aℏ :=
 private theorem levelParameter_mul_levelDivisionLinear (x : Aℏ) :
     ℏ * levelDivisionLinear Φ hΦ hΦs a b x = x - s (π x) := by
   rw [← LinearMap.mulLeft_apply K, levelDivisionLinear,
-    LinearMap.codRestrictOfInjective_comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
-    LinearMap.comp_apply, AlgHom.toLinearMap_apply, ContinuousLinearMap.coe_coe]
+    LinearMap.codRestrictOfInjective_comp_apply]
+  simp
 
 /-- The estimate for division by `ℏ`, for the underlying linear map. -/
 private theorem limπ_levelDivisionLinear_eq_zero {n : ℕ} {x : Aℏ}
@@ -186,9 +186,9 @@ theorem eq_sum_levelParameter_pow_mul_levelSection_add (x : Aℏ) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, add_assoc, levelCoeff_apply, pow_succ ℏ, mul_assoc,
-      ← mul_add, pow_succ' (D), mul_apply_eq_comp, levelParameter_mul_levelDivision,
-      add_sub_cancel]
+    have hD : (D ^ n) x = s (levelCoeff Φ hΦ hΦs a b n x) + ℏ * (D ^ (n + 1)) x := by
+      simp [levelCoeff_apply, pow_succ' (D), levelParameter_mul_levelDivision]
+    rw [Finset.sum_range_succ, add_assoc, pow_succ ℏ, mul_assoc, ← mul_add, ← hD]
     exact ih
 
 /-- **The expansion of an element of `A_ℏ` in powers of `ℏ`**, `x = ∑ⱼ ℏʲ s(xⱼ)`. -/
