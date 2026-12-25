@@ -39,6 +39,8 @@ a power of `n` exceeds the corresponding falling factorial by at most the pairwi
 * `Nat.cast_factorial_le_pow_of_le`: `(n ! : R) ≤ M ^ n` when `(n : R) ≤ M`.
 * `Nat.cast_pow_succ_sub_descFactorial_succ_le`:
   `(n : R) ^ (k + 1) - (n)_{k + 1} ≤ ((k + 1).choose 2) * (n : R) ^ k` in an ordered ring.
+* `Nat.cast_sub_pow_le_cast_descFactorial`: in an ordered ring,
+  `(a - b) ^ j ≤ n (n - 1) ⋯ (n - j + 1)` if `0 ≤ a - b ≤ n + 1 - j`.
 * `IsUnit.natCast_of_natCast_factorial`: if `n !` is a unit, so is every `k` with `0 < k ≤ n`.
 * `TauCeti.injective_natCast_fin_of_factorial_ne_zero`: if `d !` is nonzero in a ring, the
   integers `0, …, d` are distinct in it.
@@ -73,6 +75,14 @@ theorem cast_pow_succ_sub_descFactorial_succ_le {A : Type*} [Ring A] [PartialOrd
     (n : A) ^ (k + 1) - n.descFactorial (k + 1) ≤ (k + 1).choose 2 * (n : A) ^ k :=
   sub_le_iff_le_add'.2 <| by
     simpa using Nat.mono_cast (α := A) (Nat.pow_succ_le_descFactorial_succ_add n k)
+
+/-- In an ordered ring, `(a - b) ^ j ≤ n (n - 1) ⋯ (n - j + 1)` for natural numbers `b ≤ a` with
+`a - b ≤ n + 1 - j`: every factor on the right is at least `a - b`. -/
+theorem cast_sub_pow_le_cast_descFactorial {A : Type*} [Ring A] [PartialOrder A] [IsOrderedRing A]
+    {a b j n : ℕ} (hba : b ≤ a) (h : a + j ≤ n + 1 + b) :
+    ((a : A) - b) ^ j ≤ n.descFactorial j := by
+  rw [← Nat.cast_sub hba, ← Nat.cast_pow]
+  exact Nat.mono_cast ((Nat.pow_le_pow_left (by omega) j).trans (Nat.pow_sub_le_descFactorial n j))
 
 end Nat
 
