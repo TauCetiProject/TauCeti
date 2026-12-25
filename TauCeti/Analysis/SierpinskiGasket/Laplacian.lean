@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.Network
 
 /-!
@@ -27,22 +26,20 @@ function at a junction point in units of `3^(-m)`.
 The Laplacian is linear (`IsLaplacianOn.add`, `IsLaplacianOn.const_smul`, `IsLaplacianOn.sub`)
 and vanishes on constants (`isLaplacianOn_const`). The level sums at a vertex outside the corners
 determine the value of the Laplacian there, so the Laplacian of `f` is determined on the
-non-corner vertices (`IsLaplacianOn.eqOn_vertexSet_diff`). These vertices are dense in every
-attractor `K` of the Sierpiński system (`closure_vertexSet_diff_vertices_zero`), so on such a set
-the Laplacian, being continuous, is unique (`IsLaplacianOn.eqOn_of_isAttractor`).
+non-corner vertices (`IsLaplacianOn.eqOn_vertexSet_sdiff_vertices_zero`). These vertices are
+dense in every attractor `K` of the Sierpiński system (`closure_vertexSet_sdiff_vertices_zero`),
+so on such a set the Laplacian, being continuous, is unique (`IsLaplacianOn.eqOn_of_isAttractor`).
+When `K` contains every vertex, only the values of `f` and `u` on `K` matter
+(`IsLaplacianOn.congr`).
 
 ## Main definitions
 
-* `TauCeti.SierpinskiGasket.cornerVertex`: the corner `pᵢ` as a vertex of level `m`; the normal
-  derivatives of the gasket are limits of the level Laplacians at these vertices.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn`: the relation `Δf = u` on a set `K`.
 
 ## Main results
 
 * `TauCeti.SierpinskiGasket.isLaplacianOn_iff`: the definition in terms of
   the sums `(3/2) 5^m ∑_(y ∼_m x) (f(y) - f(x))` over neighbours in the level graph.
-* `TauCeti.SierpinskiGasket.closure_vertexSet_diff_vertices_zero`: every attractor of the
-  Sierpiński system is the closure of the vertices other than the three corners.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.eqOn_of_isAttractor`: on an attractor, `Δf = u` and
   `Δf = v` force `u = v`.
 
@@ -63,74 +60,16 @@ open scoped Matrix
 
 namespace TauCeti.SierpinskiGasket
 
-/-! ### The corners as vertices -/
-
-/-- The corner `pᵢ` as a vertex of `V_m`. -/
-def cornerVertex (m : ℕ) (i : Fin 3) : ↥(vertices m) :=
-  ⟨corner i, corner_mem_vertices m i⟩
-
-@[simp]
-theorem coe_cornerVertex (m : ℕ) (i : Fin 3) : (cornerVertex m i : Plane) = corner i :=
-  (rfl)
-
-/-- The vertices of level `m` that are corners are exactly the vertices `cornerVertex m i`. -/
-theorem exists_cornerVertex_eq_iff {m : ℕ} {x : ↥(vertices m)} :
-    (∃ i, cornerVertex m i = x) ↔ (x : Plane) ∈ vertices 0 := by
-  simp [Subtype.ext_iff]
-
-/-! ### The non-corner vertices are dense in the gasket -/
-
-/-- **The non-corner vertices are dense in the gasket.** Every attractor of the Sierpiński system
-is the closure of the vertices of all levels other than the three corners.
-
-The images of the non-corner vertex `cellMap 0 (corner 1)` under all words are dense, and none of
-them is a corner: the only cell of a level containing `pᵢ` is that of the constant word `i⋯i`,
-which fixes `pᵢ` and is injective. -/
-theorem closure_vertexSet_diff_vertices_zero {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
-    closure (vertexSet \ (vertices 0 : Set Plane)) = K := by
-  refine (closure_minimal (sdiff_subset.trans (vertexSet_subset_of_isAttractor hK))
-    hK.isCompact.isClosed).antisymm ?_
-  have hT (j : Fin 3) : corner j ∈ convexHull ℝ (range corner) :=
-    subset_convexHull ℝ _ (mem_range_self j)
-  have hq : cellMap 0 (corner 1) ∈ vertices 1 :=
-    cellMap_mem_vertices_succ 0 (corner_mem_vertices 0 1)
-  rw [← hK.closure_range_wordMap (vertexSet_subset_of_isAttractor hK
-    (vertices_subset_vertexSet 1 hq))]
-  refine closure_mono (range_subset_iff.2 fun w ↦ ⟨?_, fun h ↦ ?_⟩)
-  · have h := wordMap_corner_mem_vertices (w ++ [0]) 1
-    rw [sierpinskiIFS.wordMap_append] at h
-    exact vertices_subset_vertexSet _ (by simpa using h)
-  obtain ⟨i, hi⟩ := mem_vertices_zero.1 h
-  have hw := corner_mem_wordMap_image_convexHull_iff.1
-    ⟨_, mapsTo_sierpinskiIFS_convexHull 0 (hT 1), by rw [sierpinskiIFS_apply]; exact hi.symm⟩
-  -- The word map is injective and fixes `corner i`, so `cellMap 0 (corner 1) = corner i`.
-  have hinj (w : List (Fin 3)) : Function.Injective (sierpinskiIFS.wordMap w) := by
-    induction w with
-    | nil => rw [IFS.wordMap_nil]; exact Function.injective_id
-    | cons j w ih =>
-      rw [IFS.wordMap_cons, sierpinskiIFS_apply]
-      exact (cellMap_injective j).comp ih
-  have hqi : cellMap 0 (corner 1) = cellMap i (corner i) := by
-    rw [(isFixedPt_cellMap i).eq]
-    refine hinj w ?_
-    rw [← hi, hw, wordMap_replicate_corner]
-  -- That is impossible, as the three corners are distinct.
-  have hne (j : Fin 3) (hj : j ≠ 0) : corner j ≠ corner 0 := fun h ↦ by
-    have h₀ := congrArg (fun x : Plane ↦ x 0) h
-    fin_cases j
-    · exact hj rfl
-    all_goals norm_num at h₀
-  by_cases hi₀ : i = 0
-  · subst hi₀
-    exact hne 1 (by decide) (cellMap_injective 0 hqi)
-  · exact hne i hi₀ ((cellMap_eq_cellMap_iff (Ne.symm hi₀) (hT 1) (hT i)).1 hqi).2
-
 /-! ### The Laplacian -/
 
-/-- `Δf = u` on the gasket: `f` and `u` are continuous on `K`, and the scaled level Laplacians
+/-- `Δf = u` on `K`: `f` and `u` are continuous on `K`, and the scaled level Laplacians
 `(3/2) 5^m ∑_(y ∼_m x) (f(y) - f(x))` converge to `u(x)` uniformly in the vertices `x` of level `m`
 outside the corners. In terms of the Laplacian `L_m` of the level network, the level sum is
-`-(3/2) 3^m (L_m f)(x)`. -/
+`-(3/2) 3^m (L_m f)(x)`.
+
+The set `K`, in applications the gasket, enters only through the continuity conditions: the
+uniform convergence is required at all non-corner vertices of level `m`, whether or not they lie
+in `K`. -/
 def IsLaplacianOn (K : Set Plane) (f u : Plane → ℝ) : Prop :=
   ContinuousOn f K ∧ ContinuousOn u K ∧
     ∀ ε > 0, ∃ M : ℕ, ∀ m ≥ M, ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
@@ -225,10 +164,12 @@ theorem sub (hf : IsLaplacianOn K f u) (hg : IsLaplacianOn K g v) :
   simpa [sub_eq_add_neg] using hf.add hg.neg
 
 /-- **The Laplacian is determined at the non-corner vertices.** If `Δf = u` on `K` and `Δf = v` on
-`K'`, then `u` and `v` agree at every vertex other than the corners: such a vertex lies in `V_m`
-for all large `m`, and there both are limits of the same scaled level sums. -/
-theorem eqOn_vertexSet_diff {K' : Set Plane} (hu : IsLaplacianOn K f u)
+`K'`, then `u` and `v` agree at every vertex other than the corners. The sets `K` and `K'` are
+arbitrary and need not contain the vertices. -/
+theorem eqOn_vertexSet_sdiff_vertices_zero {K' : Set Plane} (hu : IsLaplacianOn K f u)
     (hv : IsLaplacianOn K' f v) : EqOn u v (vertexSet \ (vertices 0 : Set Plane)) := by
+  -- A non-corner vertex lies in `V_m` for all large `m`, and there both `u` and `v` are limits
+  -- of the same scaled level sums.
   rintro x ⟨hx, hx₀⟩
   obtain ⟨n, hn⟩ := mem_vertexSet.1 hx
   refine eq_of_forall_dist_le fun ε hε ↦ ?_
@@ -241,13 +182,26 @@ theorem eqOn_vertexSet_diff {K' : Set Plane} (hu : IsLaplacianOn K f u)
   rw [abs_le] at h₁ h₂ ⊢
   constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
 
+/-- `Δf = u` on a set `K` containing every vertex depends only on the values of `f` and `u` on
+`K`. -/
+theorem congr (h : IsLaplacianOn K f u) (hV : vertexSet ⊆ K) (hf : EqOn g f K)
+    (hu : EqOn v u K) : IsLaplacianOn K g v := by
+  refine ⟨h.1.congr hf, h.2.1.congr hu, fun ε hε ↦ ?_⟩
+  obtain ⟨M, hM⟩ := h.2.2 ε hε
+  refine ⟨M, fun m hm x hx ↦ ?_⟩
+  have hK (y : ↥(vertices m)) : (y : Plane) ∈ K := hV (vertices_subset_vertexSet m y.property)
+  have hfg : (fun y : ↥(vertices m) ↦ g y) = fun y : ↥(vertices m) ↦ f y :=
+    funext fun y ↦ hf (hK y)
+  rw [hfg, hu (hK x)]
+  exact hM m hm x hx
+
 /-- **Uniqueness of the Laplacian on the gasket.** On an attractor `K` of the Sierpiński system,
 `Δf = u` and `Δf = v` force `u = v` on `K`. -/
 theorem eqOn_of_isAttractor (hK : sierpinskiIFS.IsAttractor K) (hu : IsLaplacianOn K f u)
     (hv : IsLaplacianOn K f v) : EqOn u v K :=
-  (hu.eqOn_vertexSet_diff hv).of_subset_closure hu.2.1 hv.2.1
+  (hu.eqOn_vertexSet_sdiff_vertices_zero hv).of_subset_closure hu.2.1 hv.2.1
     (sdiff_subset.trans (vertexSet_subset_of_isAttractor hK))
-    (closure_vertexSet_diff_vertices_zero hK).ge
+    (closure_vertexSet_sdiff_vertices_zero hK).ge
 
 end IsLaplacianOn
 
