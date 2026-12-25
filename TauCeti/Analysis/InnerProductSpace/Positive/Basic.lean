@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
 
 /-!
@@ -48,7 +49,8 @@ complex scalars. Conjugating a positive operator by a symmetric one keeps it pos
 of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
 positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
-monotone convergence theorem.
+monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
+inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
 
 Compressing a positive operator to `Kᗮ` keeps it positive
 (`ContinuousLinearMap.one_sub_starProjection_mul_mul_nonneg`). An operator `B ≤ 1` whose range
@@ -58,7 +60,9 @@ an isometric isomorphism of Hilbert spaces is an order embedding
 (`LinearIsometryEquiv.conjStarAlgEquiv_le_conjStarAlgEquiv_iff`).
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`). For a symmetric endomorphism
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`), so the quadratic form is
+strictly positive outside the kernel (`LinearMap.IsPositive.re_inner_pos_left_of_apply_ne_zero`).
+For a symmetric endomorphism
 `p` and a positive endomorphism `q`, the kernels of `p * q * p` and `q * p` agree
 (`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`). In finite dimension an
 endomorphism is strictly positive exactly when it is positive and injective
@@ -72,6 +76,18 @@ namespace LinearMap
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A linear map is positive exactly when its realification is positive for the
+real part of the inner product. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simp only [IsPositive, isSymmetric_restrictScalars_iff, coe_restrictScalars ℝ,
+    RCLike.re_to_real, real_inner_eq_re_inner 𝕜]
 
 /-- For a positive endomorphism `A`, `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`. -/
 theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (x y : E) :
@@ -146,6 +162,28 @@ theorem IsPositive.apply_eq_zero_of_inner_map_self_eq_zero {T : E →ₗ[𝕜] E
   have : RCLike.re ⟪T x, T x⟫_𝕜 = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp hBx) (T x)
   rwa [inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at this
 
+/-- The quadratic form of a positive operator is strictly positive at every vector outside its
+kernel. -/
+theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT : T.IsPositive) {x : E}
+    (hx : T x ≠ 0) : 0 < RCLike.re ⟪T x, x⟫_𝕜 :=
+  -- The quadratic form is real, so it vanishes with its real part.
+  (hT.re_inner_nonneg_left x).lt_of_ne fun h ↦ hx <|
+    hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
+      rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
+
+/-- The kernel of a sum of positive maps is the intersection of their kernels. -/
+theorem IsPositive.ker_add {p q : E →ₗ[𝕜] E} (hp : p.IsPositive) (hq : q.IsPositive) :
+    (p + q).ker = p.ker ⊓ q.ker := by
+  ext x
+  simp only [mem_ker, LinearMap.add_apply, Submodule.mem_inf]
+  refine ⟨fun h => ?_, fun ⟨a, b⟩ => by rw [a, b, add_zero]⟩
+  have he := congrArg (fun y => RCLike.re ⟪y, x⟫_𝕜) h
+  simp only [inner_add_left, map_add, inner_zero_left, map_zero] at he
+  rw [add_eq_zero_iff_of_nonneg_left (hp.re_inner_nonneg_left x)
+    (hq.re_inner_nonneg_left x)] at he
+  exact ⟨Classical.byContradiction fun h => (hp.re_inner_pos_left_of_apply_ne_zero h).ne he.1.symm,
+    Classical.byContradiction fun h => (hq.re_inner_pos_left_of_apply_ne_zero h).ne he.2.symm⟩
+
 /-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
 injective. -/
 theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
@@ -174,6 +212,16 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Realification preserves and reflects positivity, even without completeness.
+The real quadratic form is the real part of the original one. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →L[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [← isPositive_toLinearMap_iff, coe_restrictScalars,
+    LinearMap.isPositive_restrictScalars_iff, isPositive_toLinearMap_iff]
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/
@@ -356,6 +404,26 @@ theorem IsPositive.pow {T : E →L[𝕜] E} (hT : T.IsPositive) (n : ℕ) : (T ^
 theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) {m n : ℕ}
     (hmn : m ≤ n) : T ^ n ≤ T ^ m :=
   antitone_nat_of_succ_le (pow_succ_le_pow h0 h1) hmn
+
+/-- **Operator Bernoulli inequality.** An operator `T ≤ 1` satisfies `1 - (1 - T)ⁿ ≤ n • T`:
+with the positive operator `S = 1 - T`, the difference `n • T - (1 - Sⁿ)` is the sum over `i < n`
+of `T - T Sⁱ = ∑ j < i, T Sʲ T`, a sum of positive operators since `T = 1 - S` is symmetric. -/
+theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h1 : T ≤ 1) (n : ℕ) :
+    1 - (1 - T) ^ n ≤ n • T := by
+  have hS : (1 - T).IsPositive := le_def.mp h1
+  have hT : (T : E →ₗ[𝕜] E).IsSymmetric := fun x y ↦ by
+    simpa [inner_sub_left, inner_sub_right] using hS.isSymmetric x y
+  have hterm (i : ℕ) : T - T * (1 - T) ^ i = ∑ j ∈ Finset.range i, T * (1 - T) ^ j * T := by
+    have h := geom_sum_mul_neg (1 - T) i
+    rw [sub_sub_cancel] at h
+    rw [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc, h, mul_sub, mul_one]
+  have hdiff : n • T - (1 - (1 - T) ^ n) = ∑ i ∈ Finset.range n, (T - T * (1 - T) ^ i) := by
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+      ← mul_neg_geom_sum, sub_sub_cancel]
+  rw [le_def, hdiff]
+  refine isPositive_sum _ fun i _ ↦ ?_
+  rw [hterm]
+  exact isPositive_sum _ fun j _ ↦ (hS.pow j).conj_of_isSymmetric hT
 
 /-- Compressing a positive operator to the orthogonal complement of a subspace `K` keeps it
 positive: `0 ≤ (1 - P) R (1 - P)` for `P = K.starProjection`. -/

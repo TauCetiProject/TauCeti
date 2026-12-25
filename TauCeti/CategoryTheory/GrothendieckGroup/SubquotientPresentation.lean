@@ -13,13 +13,16 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 
 The class in `TauCeti.AbelianK0 C` of an object presented as a subquotient `Z / B` of an object
 `A` is the difference of the classes of `Z` and `B`. In particular, for subobjects `K ≤ X` of `A`,
-the class of the quotient `X / K` is `[X] - [K]`.
+the class of the quotient `X / K` is `[X] - [K]`. The classes of the successive quotients of an
+increasing sequence of subobjects therefore telescope.
 
 ## Main results
 
 * `TauCeti.AbelianK0.of_eq_sub_of_subquotientPresentation`: `[Y] = [Z] - [B]` for a subquotient
   presentation of `Y` by subobjects `B ≤ Z`.
 * `TauCeti.AbelianK0.of_cokernel_ofLE`: `[X / K] = [X] - [K]` for subobjects `K ≤ X`.
+* `TauCeti.AbelianK0.sum_range_of_cokernel_ofLE`: `∑ j < i, [cⱼ₊₁ / cⱼ] = [cᵢ] - [c₀]` for an
+  increasing sequence `c` of subobjects.
 -/
 
 public section
@@ -41,5 +44,14 @@ theorem of_eq_sub_of_subquotientPresentation {Y : C} (P : SubquotientPresentatio
 theorem of_cokernel_ofLE {K X : Subobject A} (h : K ≤ X) :
     (of (cokernel (Subobject.ofLE K X h)) : AbelianK0 C) = of (X : C) - of (K : C) :=
   of_eq_sub_of_subquotientPresentation (SubquotientPresentation.quotient K X h)
+
+/-- The classes of the successive quotients of an increasing sequence `c` of subobjects telescope:
+`∑ j < i, [cⱼ₊₁ / cⱼ] = [cᵢ] - [c₀]`. -/
+theorem sum_range_of_cokernel_ofLE {c : ℕ → Subobject A} (hc : Monotone c) (i : ℕ) :
+    ∑ j ∈ Finset.range i,
+      (of (cokernel (Subobject.ofLE (c j) (c (j + 1)) (hc j.le_succ))) : AbelianK0 C) =
+        of (c i : C) - of (c 0 : C) := by
+  simp_rw [of_cokernel_ofLE]
+  exact Finset.sum_range_sub (fun j ↦ (of (c j : C) : AbelianK0 C)) i
 
 end TauCeti.AbelianK0

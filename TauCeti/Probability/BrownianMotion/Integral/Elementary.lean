@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -221,27 +222,20 @@ theorem integral_sq_sum_mul_sub_min (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, (∑ i ∈ I, X i ω * (W (min (t i) T) ω - W (min (s i) T) ω)) ^ 2 ∂P =
       ∑ i ∈ I, (∫ ω, X i ω ^ 2 ∂P) * (↑(min (t i) T) - ↑(min (s i) T)) := by
   classical
-  -- Discard intervals not yet started before applying the disjoint-family isometry
-  -- integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
+  -- Discard degenerate intervals and those not yet started before applying the disjoint-family
+  -- isometry integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
   -- at the observation time.
-  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < T)
+  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < min (t i) T)
     (s := s) (t := fun i => min (t i) T) (X := X)
-    (fun i hi => le_min (hst i (mem_filter.mp hi).1) (mem_filter.mp hi).2.le)
+    (fun i hi => (mem_filter.mp hi).2.le)
     (fun i hi j hj hij => (hdisj (mem_filter.mp hi).1 (mem_filter.mp hj).1 hij).imp
       (fun hij => (min_le_left _ _).trans hij) (fun hji => (min_le_left _ _).trans hji))
     (fun i hi => hX i (mem_filter.mp hi).1)
     (fun i hi => hXi i (mem_filter.mp hi).1)
-  have hfilter (c : ι → ℝ) (f : ι → ℝ≥0 → ℝ) :
-      (∑ i ∈ I, c i * (f i (min (t i) T) - f i (min (s i) T))) =
-        ∑ i ∈ I.filter (fun i => s i < T), c i * (f i (min (t i) T) - f i (s i)) := by
-    rw [sum_filter]
-    refine sum_congr rfl fun i hi => ?_
-    by_cases hs : s i < T
-    · simp [hs, min_eq_left hs.le]
-    · have hTs : T ≤ s i := le_of_not_gt hs
-      simp [hs, min_eq_right hTs, min_eq_right (hTs.trans (hst i hi))]
-  have hsum (ω : Ω) := hfilter (fun i => X i ω) (fun _ r => W r ω)
-  simp_rw [hsum, hfilter]
+  rw [sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => (∫ ω, X i ω ^ 2 ∂P) * ((u : ℝ) - r)) hst (by simp)]
+  simp_rw [fun ω => sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => X i ω * (W u ω - W r ω)) hst (by simp)]
   exact h
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

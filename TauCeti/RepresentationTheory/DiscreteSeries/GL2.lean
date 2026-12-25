@@ -37,6 +37,7 @@ definitions accept every `k : ℕ`, but only `k ≥ 1` gives a discrete series o
 
 * `TauCeti.one_lie_discreteSeries`: the central scalar of `D_k(μ)` is `μ`.
 * `TauCeti.gl2Casimir_discreteSeries`: the Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.
+* `TauCeti.exists_eq_of_mem_discreteSeriesWeights`: every weight of `D_k(μ)` is some `±(k + 2n)`.
 * `TauCeti.discreteSeries_eq_sup`: `D_k(μ)` is the sum of its two rays.
 * `TauCeti.CompactWeightModule.reflection_mem_negativeDiscreteSeries_iff`: the reflection
   interchanges the two rays.
@@ -69,7 +70,7 @@ namespace TauCeti
 variable {μ : ℂ}
 
 open CompactWeightModule (weightVector weightLieSubmodule toSubmodule_weightLieSubmodule
-  weightVector_mem_weightLieSubmodule)
+  weightVector_mem_weightLieSubmodule weightVector_mem_weightLieSubmodule_iff)
 
 /-! ### The discrete series `D_k(μ)` -/
 
@@ -119,6 +120,15 @@ theorem neg_mem_discreteSeriesWeights_iff {k : ℕ} {ℓ : ℤ} :
   simp only [mem_discreteSeriesWeights, abs_neg]
   omega
 
+/-- Every weight of `D_k` is `k + 2n` or `-(k + 2n)` for some `n : ℕ`. -/
+theorem exists_eq_of_mem_discreteSeriesWeights {k : ℕ} {ℓ : ℤ}
+    (hℓ : ℓ ∈ discreteSeriesWeights k) :
+    ∃ n : ℕ, ℓ = (k + 2 * n : ℕ) ∨ ℓ = -(k + 2 * n : ℕ) := by
+  rw [mem_discreteSeriesWeights] at hℓ
+  rcases abs_cases ℓ with h' | h'
+  · exact ⟨((ℓ - k) / 2).toNat, .inl (by omega)⟩
+  · exact ⟨((-ℓ - k) / 2).toNat, .inr (by omega)⟩
+
 /-- The weights of `D_k` are those of its two rays. -/
 theorem discreteSeriesWeights_eq_union (k : ℕ) :
     discreteSeriesWeights k =
@@ -156,13 +166,17 @@ private theorem negativeDiscreteSeriesWeights_lower {k : ℕ} :
       (k : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦
   natCast_sub_intCast_eq_zero (by rw [mem_negativeDiscreteSeriesWeights] at hℓ h; omega)
 
-private theorem discreteSeriesWeights_raise {k : ℕ} :
+/-- If raising leaves the weights of `D_k` at `ℓ`, then the coefficient `(k + ℓ) / 2` of `X_c`
+vanishes there. -/
+theorem discreteSeriesWeights_raise {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ + 2 ∉ discreteSeriesWeights k → (k : ℂ) + ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩
   exacts [positiveDiscreteSeriesWeights_raise ℓ hℓ hP, negativeDiscreteSeriesWeights_raise ℓ hℓ hN]
 
-private theorem discreteSeriesWeights_lower {k : ℕ} :
+/-- If lowering leaves the weights of `D_k` at `ℓ`, then the coefficient `(k - ℓ) / 2` of `Y_c`
+vanishes there. -/
+theorem discreteSeriesWeights_lower {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ - 2 ∉ discreteSeriesWeights k → (k : ℂ) - ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩
@@ -232,6 +246,12 @@ theorem weightVector_mem_discreteSeries {k : ℕ} {ℓ : ℤ} (hℓ : ℓ ∈ di
     weightVector (k : ℂ) μ ℓ ∈ discreteSeries k μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `v_ℓ` lies in `D_k(μ)` exactly when `ℓ` is one of its weights. -/
+@[simp]
+theorem weightVector_mem_discreteSeries_iff {k : ℕ} {ℓ : ℤ} :
+    weightVector (k : ℂ) μ ℓ ∈ discreteSeries k μ ↔ ℓ ∈ discreteSeriesWeights k :=
+  weightVector_mem_weightLieSubmodule_iff
+
 /-- `D_k(μ)` is nonzero: it contains `v_k`. -/
 instance nontrivial_discreteSeries (k : ℕ) (μ : ℂ) :
     Nontrivial (discreteSeries k μ) := by
@@ -251,6 +271,16 @@ theorem weightVector_mem_negativeDiscreteSeries {k : ℕ} {ℓ : ℤ}
     (hℓ : ℓ ∈ negativeDiscreteSeriesWeights k) :
     weightVector (k : ℂ) μ ℓ ∈ negativeDiscreteSeries k μ :=
   weightVector_mem_weightLieSubmodule hℓ
+
+/-- `D_k(μ)` is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_discreteSeries (k : ℕ) (μ : ℂ) :
+    ¬FiniteDimensional ℂ (discreteSeries k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (k : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_discreteSeries (by
+      rw [mem_discreteSeriesWeights, abs_of_nonneg (by omega)]
+      omega))
+    (discreteSeries k μ).finite_setOf_weightVector_mem
 
 /-- **The Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.** -/
 theorem gl2Casimir_discreteSeries (k : ℕ) (v : discreteSeries k μ) :

@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Algebra.MvPolynomial.Monomial
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Data.Finsupp.Values
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
 # The monomial expansion of a Schur polynomial
@@ -58,6 +62,10 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `⟨s.degree, weightPartition s rfl⟩ : Σ n, n.Partition` of a monomial, which renaming the letters
   injectively does not change (`TauCeti.sigma_mk_weightPartition_mapDomain`,
   `TauCeti.sigma_mk_weightPartition_embDomain`).
+* `TauCeti.weightPartition_dominates_of_min_le`: moving a pair of exponents of a monomial closer
+  together, keeping the degree, lowers the partition of its exponents in the dominance order.
+  `TauCeti.sym2_eq_of_weightPartition_eq`: if the partition does not change, the pair is only
+  exchanged.
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
   its shape and `0` at every other monomial.
   `TauCeti.coeff_msymm_eq_ite` states this with no hypothesis on the degree, using
@@ -65,6 +73,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
 * `TauCeti.eq_sum_smul_msymm_of_coeff`: a homogeneous polynomial whose coefficients depend only on
   the partition of the exponents is the corresponding combination of monomial symmetric
   polynomials.
+* `TauCeti.coeff_partWeight_sum_smul_msymm`: the coefficient of `∑_ξ c ξ • m_ξ` at the sorted
+  monomial of a partition `ν` that fits in the alphabet is `c ν`.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
@@ -80,17 +90,26 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.coeff_msymm_partWeight`: the sorted monomial of a partition the alphabet records has
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
+* `TauCeti.coeff_msymm_mapDomain_rowLenWeight`: in `Fin N`, every rearrangement of the monomial
+  `x₀^{ν₀} x₁^{ν₁} ⋯` has coefficient `1` in `m_ν`.
 * `TauCeti.coeff_sum_smul_msymm`: the coefficient of `∑_ν c ν • m_ν` at a monomial of degree `n`
   is `c` at the partition of its exponents.
-* `TauCeti.prod_map_weightPartition_parts`: a product over the parts of the partition of the
-  exponents of a monomial is the product over the letters of the alphabet.
+* `TauCeti.prod_map_weightPartition_parts`, `TauCeti.sum_map_weightPartition_parts`: a product
+  (sum) over the parts of the partition of the exponents of a monomial is the product (sum) over
+  any finite set of letters containing those occurring in it.
 * `TauCeti.isHomogeneous_msymm`: a monomial symmetric polynomial is homogeneous.
+  `TauCeti.degree_eq_of_mem_support_msymm`, `TauCeti.weightPartition_eq_of_mem_support_msymm`:
+  every monomial occurring in `m_ν` has degree `n` and exponents forming the partition `ν`.
 * `TauCeti.weightPartition_mapDomain`, `TauCeti.weightPartition_rowLenWeight`: renaming the letters
   injectively keeps the partition of the exponents, and the exponents of `x₀^{ν₀} x₁^{ν₁} ⋯` have
   partition `ν`.
 * `TauCeti.aeval_snoc_zero_msymm`: **stability**, setting the last variable to zero turns `m_ν` in
   `d + 1` variables into `m_ν` in `d` variables.
 * `MvPolynomial.map_msymm`: changing the coefficients fixes `m_ν`.
+* `MvPolynomial.eval_one_msymm`: **the value of `m_ν` at letters all equal to `1`**, which counts
+  its monomials, is the number of choices of the letters that occur times the number of
+  arrangements of the parts of `ν` on them. `MvPolynomial.eval_one_msymm_mul` is this formula with
+  the denominators cleared.
 
 ## Implementation notes
 
@@ -102,7 +121,14 @@ type.  It is the shape of the sorting argument in this file and has no other con
 
 * [W. Fulton, *Young Tableaux*][fulton1997], Section 2.2, where `s_λ = ∑_μ K_{λμ} m_μ` is read off
   the tableau definition.
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10, and Proposition 7.8.3 for the value
+  of `m_ν` at letters all equal to `1`.
+* The statements of `MvPolynomial.eval_one_msymm` and `MvPolynomial.eval_one_msymm_mul` are adapted
+  from the Lean 4 formalization AxiomMath/EnumerativeCombinatorics (C. Defant, Apache-2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/Specialization/EvalOnesMonomial.lean` at commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa: `EnumerativeCombinatorics.card_expMultisetFiber`,
+  `EnumerativeCombinatorics.card_expMultisetFiber_mul_prod_factorial` and
+  `EnumerativeCombinatorics.evalOnes_monomialSymm_eq_card`.
 -/
 
 public section
@@ -174,14 +200,76 @@ theorem degree_eq_of_map_support_eq {d : σ →₀ ℕ} (ν : n.Partition)
     (h : d.support.val.map d = ν.parts) : d.degree = n := by
   rw [Finsupp.degree_apply, Finset.sum_eq_multiset_sum, h, ν.parts_sum]
 
+omit [Fintype σ] in
 /-- **A product over the parts of the partition of the exponents is a product over the letters**:
 for `φ : ℕ → M` with `φ 0 = 1`, the product of `φ` over the parts of the partition of the exponents
-of `d` is `∏ₓ φ (d x)`, each letter not occurring in `d` contributing `φ 0 = 1`. -/
+of `d` is `∏ₓ φ (d x)`, over any finite set of letters containing those occurring in `d`, each
+letter not occurring in `d` contributing `φ 0 = 1`. -/
+@[to_additive /-- **A sum over the parts of the partition of the exponents is a sum over the
+letters**: for `φ : ℕ → M` with `φ 0 = 0`, the sum of `φ` over the parts of the partition of the
+exponents of `d` is `∑ₓ φ (d x)`, over any finite set of letters containing those occurring in
+`d`, each letter not occurring in `d` contributing `φ 0 = 0`. -/]
 theorem prod_map_weightPartition_parts {M : Type*} [CommMonoid M] {φ : ℕ → M} (hφ : φ 0 = 1)
-    (d : σ →₀ ℕ) (h : d.degree = n) :
-    ((weightPartition d h).parts.map φ).prod = ∏ x, φ (d x) := by
-  rw [weightPartition_parts, Multiset.map_map]
-  exact Finsupp.prod_fintype d (fun _ k => φ k) fun _ => hφ
+    {s : Finset σ} (d : σ →₀ ℕ) (h : d.degree = n) (hs : d.support ⊆ s) :
+    ((weightPartition d h).parts.map φ).prod = ∏ x ∈ s, φ (d x) := by
+  rw [weightPartition_parts, Multiset.map_map, Finset.prod_map_val]
+  exact Finsupp.prod_of_support_subset d hs (fun _ k => φ k) fun _ _ => hφ
+
+omit [Fintype σ] in
+/-- For `φ : ℕ → M` with `φ 0 = 0`, two exponent vectors agreeing away from `i ≠ j` have sums of
+`φ` over the parts of their partitions differing only by the contributions of `i` and `j`. -/
+private theorem sum_map_weightPartition_parts_add {M : Type*} [AddCommMonoid M] {φ : ℕ → M}
+    (hφ : φ 0 = 0) {a e : σ →₀ ℕ} (ha : a.degree = n) (he : e.degree = n) {i j : σ} (hij : i ≠ j)
+    (hl : ∀ l, l ≠ i → l ≠ j → e l = a l) :
+    ((weightPartition e he).parts.map φ).sum + (φ (a i) + φ (a j)) =
+      ((weightPartition a ha).parts.map φ).sum + (φ (e i) + φ (e j)) := by
+  set s := a.support ∪ e.support ∪ {i, j}
+  rw [sum_map_weightPartition_parts hφ e he (s := s) (by intro l; simp +contextual [s]),
+    sum_map_weightPartition_parts hφ a ha (s := s) (by intro l; simp +contextual [s])]
+  exact Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two (s := s)
+    (f := fun l ↦ φ (e l)) (g := fun l ↦ φ (a l)) (by simp [s]) (by simp [s]) hij
+    fun l _ hi hj ↦ by rw [hl l hi hj]
+
+omit [Fintype σ] in
+/-- **Moving a pair of exponents closer together lowers the partition of the exponents** in the
+dominance order: if two monomials `xᵃ` and `xᵉ` of the same degree agree away from `i ≠ j`, and
+`min aᵢ aⱼ ≤ min eᵢ eⱼ`, then the partition of the exponents of `a` dominates that of `e`. -/
+theorem weightPartition_dominates_of_min_le {a e : σ →₀ ℕ} (ha : a.degree = n)
+    (he : e.degree = n) {i j : σ} (hij : i ≠ j) (hl : ∀ l, l ≠ i → l ≠ j → e l = a l)
+    (hm : min (a i) (a j) ≤ min (e i) (e j)) :
+    (weightPartition a ha).Dominates (weightPartition e he) := by
+  -- The degrees agree, so `eᵢ + eⱼ = aᵢ + aⱼ`.
+  have hs := sum_map_weightPartition_parts_add (φ := id) rfl ha he hij hl
+  rw [Multiset.map_id, Multiset.map_id, Nat.Partition.parts_sum, Nat.Partition.parts_sum] at hs
+  refine Nat.Partition.dominates_iff_forall_sum_map_min_le.2 fun k ↦ ?_
+  have := sum_map_weightPartition_parts_add (Nat.min_zero k) ha he hij hl
+  simp only [id] at hs
+  -- For a fixed sum `x + y`, the value `min k x + min k y` can only grow with `min x y`.
+  omega
+
+omit [Fintype σ] in
+/-- **Two monomials of the same shape that agree away from `i ≠ j` have the same pair of exponents
+at `i` and `j`**, possibly exchanged. -/
+theorem sym2_eq_of_weightPartition_eq {a b : σ →₀ ℕ} (ha : a.degree = n) (hb : b.degree = n)
+    (h : weightPartition a ha = weightPartition b hb) {i j : σ} (hij : i ≠ j)
+    (hl : ∀ l, l ≠ i → l ≠ j → b l = a l) : s(b i, b j) = s(a i, a j) := by
+  -- The numbers of boxes in the first `k` columns agree, so the contributions of `i` and `j` do.
+  have hcol (k : ℕ) : min k (a i) + min k (a j) = min k (b i) + min k (b j) := by
+    have := sum_map_weightPartition_parts_add (Nat.min_zero k) ha hb hij hl
+    rw [h] at this
+    omega
+  -- For `k` at least all four exponents, the contributions are the sums of the two pairs.
+  have hsum : a i + a j = b i + b j := by
+    have := hcol (a i + a j + b i + b j)
+    omega
+  -- Taking `k` to be the minimum of one pair shows that it is at most the minimum of the other.
+  have hmin : min (a i) (a j) = min (b i) (b j) := by
+    have := hcol (min (a i) (a j))
+    have := hcol (min (b i) (b j))
+    omega
+  -- A pair of numbers is determined by its sum and its minimum, up to exchange.
+  rw [Sym2.eq_iff]
+  omega
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a
@@ -196,24 +284,6 @@ theorem weightPartition_mapDomain {τ : Type*} [DecidableEq τ] {f : σ → τ}
   exact Multiset.map_congr rfl fun a _ => Finsupp.mapDomain_apply_of_injective hf d a
 
 /-! ### Sorting the exponents of a monomial -/
-
-omit [DecidableEq σ] in
-/-- **The exponents of a monomial**, as a multiset: the exponents of the letters that occur,
-together with a zero for each letter that does not. -/
-private theorem map_univ_val (d : σ →₀ ℕ) :
-    Multiset.map d univ.val
-      = Multiset.map d d.support.val
-        + Multiset.replicate (Fintype.card σ - d.support.card) 0 := by
-  classical
-  have hval : (univ : Finset σ).val = d.support.val + d.supportᶜ.val := by
-    rw [Finset.compl_eq_univ_sdiff, Finset.sdiff_val,
-      add_tsub_cancel_of_le (Finset.val_le_iff.mpr d.support.subset_univ)]
-  have hzero : Multiset.map d d.supportᶜ.val
-      = Multiset.replicate (Fintype.card σ - d.support.card) 0 := by
-    rw [Multiset.map_congr rfl (g := fun _ => (0 : ℕ)) fun x hx =>
-      Finsupp.notMem_support_iff.mp (Finset.mem_compl.mp hx), Multiset.map_const']
-    exact congrArg (Multiset.replicate · 0) (Finset.card_compl d.support)
-  rw [hval, Multiset.map_add, hzero]
 
 omit [DecidableEq σ] in
 /-- **The exponents of a sorted monomial**, as a multiset: the parts of the partition, together
@@ -260,7 +330,7 @@ theorem exists_perm_mapDomain_eq_partWeight (d : σ →₀ ℕ) (h : d.degree = 
     ∃ e : Equiv.Perm σ, Finsupp.mapDomain e d = partWeight σ (weightPartition d h) := by
   obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (u := ⇑d)
     (v := ⇑(partWeight σ (weightPartition d h)))
-    (by rw [map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
+    (by rw [Finsupp.map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
       weightPartition_parts, Multiset.card_map]; rfl)
   refine ⟨e, Finsupp.ext fun y => ?_⟩
   rw [← Finsupp.equivMapDomain_eq_mapDomain (e : σ ≃ σ) d, Finsupp.equivMapDomain_apply]
@@ -436,6 +506,20 @@ theorem isHomogeneous_msymm (ν : n.Partition) : (msymm σ R ν).IsHomogeneous n
   by_contra hne
   exact hd (coeff_msymm_eq_zero_of_degree_ne R ν hne)
 
+/-- Every monomial occurring in the monomial symmetric polynomial `m_ν` has degree `n`. -/
+theorem degree_eq_of_mem_support_msymm (ν : n.Partition) {d : σ →₀ ℕ}
+    (hd : d ∈ (msymm σ R ν).support) : d.degree = n :=
+  (Finsupp.degree_apply d).trans ((isHomogeneous_msymm R ν).degree_eq_sum_deg_support hd).symm
+
+/-- Every monomial occurring in the monomial symmetric polynomial `m_ν` has exponents forming the
+partition `ν`. -/
+theorem weightPartition_eq_of_mem_support_msymm (ν : n.Partition) {d : σ →₀ ℕ}
+    (hd : d ∈ (msymm σ R ν).support) :
+    weightPartition d (degree_eq_of_mem_support_msymm R ν hd) = ν := by
+  have h := MvPolynomial.mem_support_iff.1 hd
+  rw [coeff_msymm R ν (degree_eq_of_mem_support_msymm R ν hd)] at h
+  exact (ite_ne_right_iff.1 h).1
+
 /-! ### The sorted monomial of a partition -/
 
 omit [DecidableEq σ] in
@@ -466,19 +550,9 @@ theorem weightPartition_partWeight (ν : n.Partition)
     rw [YoungDiagram.card_ofPartition, ← hdeg] at hlt'
     exact hlt'.ne h
   refine Nat.Partition.ext ?_
-  rw [weightPartition_parts]
-  have hkey := (map_univ_val (partWeight σ ν)).symm.trans (map_univ_val_partWeight ν hν)
-  have hpos : ∀ a ∈ Multiset.map (partWeight σ ν) (partWeight σ ν).support.val, 0 < a := by
-    rintro a ha
-    obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.mp ha
-    exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
-  have hzero : ∀ k : ℕ, Multiset.filter (0 < ·) (Multiset.replicate k 0) = 0 :=
-    fun k => Multiset.filter_eq_nil.mpr fun a ha => by
-      rw [Multiset.eq_of_mem_replicate ha]; exact lt_irrefl 0
-  have := congrArg (Multiset.filter (0 < ·)) hkey
-  rwa [Multiset.filter_add, Multiset.filter_add, hzero, hzero, add_zero, add_zero,
-    Multiset.filter_eq_self.mpr hpos,
-    Multiset.filter_eq_self.mpr fun a ha => ν.parts_pos ha] at this
+  rw [weightPartition_parts,
+    Finsupp.map_support_val_eq_iff (Multiset.count_eq_zero.mp ν.count_parts_zero),
+    map_univ_val_partWeight ν hν]
 
 /-- **A monomial symmetric polynomial is the indicator of its own sorted monomial**: `m_ν` has
 coefficient `1` at the sorted monomial of `ν` and `0` at the sorted monomial of any other
@@ -488,6 +562,15 @@ monomials, and the reason they are linearly independent. -/
 theorem coeff_msymm_partWeight (ν ξ : n.Partition) (hξ : ξ.parts.card ≤ Fintype.card σ) :
     (msymm σ R ν).coeff (partWeight σ ξ) = if ξ = ν then 1 else 0 := by
   rw [coeff_msymm R ν (degree_partWeight ξ hξ), weightPartition_partWeight ξ]
+
+variable {R} in
+/-- **The coefficients of a combination of monomial symmetric polynomials at sorted monomials**:
+the coefficient of `∑_ξ c ξ • m_ξ` at the sorted monomial of a partition `ν` with at most as many
+parts as the alphabet has letters is `c ν`. -/
+theorem coeff_partWeight_sum_smul_msymm (c : n.Partition → R) {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) :
+    (∑ ξ : n.Partition, c ξ • msymm σ R ξ).coeff (partWeight σ ν) = c ν := by
+  rw [coeff_sum_smul_msymm R c (degree_partWeight ν hν), weightPartition_partWeight]
 
 /-- Over a nontrivial commutative semiring, `msymm σ R ν` is zero exactly when
 `ν.parts.card` exceeds the size of the alphabet. -/
@@ -539,6 +622,16 @@ theorem weightPartition_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : ν.part
       rw [weightPartition_mapDomain (Fin.val_injective.comp (Fintype.equivFin (Fin N)).injective),
         weightPartition_partWeight]
 
+/-- **The rearrangements of `x₀^{ν₀} x₁^{ν₁} ⋯` are monomials of `m_ν`, with coefficient `1`**:
+in an alphabet `Fin N` with at least as many letters as `ν` has parts, permuting the letters of the
+exponent vector `TauCeti.rowLenWeight` of the diagram of `ν` gives a monomial of `m_ν`. -/
+theorem coeff_msymm_mapDomain_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : ν.parts.card ≤ N)
+    (e : Equiv.Perm (Fin N)) :
+    (msymm (Fin N) R ν).coeff
+      (Finsupp.mapDomain e (rowLenWeight N (YoungDiagram.ofPartition ν))) = 1 := by
+  rw [coeff_msymm R ν ((Finsupp.degree_mapDomain _ _).trans (degree_rowLenWeight_ofPartition ν hν)),
+    weightPartition_mapDomain e.injective, weightPartition_rowLenWeight ν hν, ite_eq_left rfl]
+
 /-! ### Stability -/
 
 /-- **Stability of the monomial symmetric polynomials**: setting the last of `d + 1` variables to
@@ -588,10 +681,58 @@ end TauCeti
 
 namespace MvPolynomial
 
+open Finset TauCeti
+open scoped Nat
+
 /-- **Changing the coefficients fixes the monomial symmetric polynomials.** -/
 @[simp]
 theorem map_msymm {σ R S : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] [CommSemiring S]
     {n : ℕ} (μ : n.Partition) (f : R →+* S) : map f (msymm σ R μ) = msymm σ S μ := by
   simp [msymm, map_multiset_prod]
+
+section EvalOne
+
+variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] {n : ℕ}
+
+/-- **The value of a monomial symmetric polynomial at letters all equal to `1`**: it is
+`binom(N, ℓ(ν))`, for `N` the number of letters and `ℓ(ν)` the number of parts of `ν`, times the
+number of arrangements of the parts of `ν`. In particular it is `0` when `ν` has more parts than
+there are letters. -/
+@[simp]
+theorem eval_one_msymm (ν : n.Partition) :
+    eval 1 (msymm σ R ν) =
+      ((Fintype.card σ).choose ν.parts.card : R) * (ν.parts.countPerms : R) := by
+  rcases lt_or_ge (Fintype.card σ) ν.parts.card with h | h
+  · rw [msymm_eq_zero_of_card_lt R ν h, map_zero, Nat.choose_eq_zero_of_lt h, Nat.cast_zero,
+      zero_mul]
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  -- Every coefficient is `1`, so the value is the number of monomials of `m_ν`.
+  have hcard : eval 1 (msymm σ R ν) = (Nat.card (msymm σ R ν).support : R) := by
+    rw [eval_eq, Nat.card_eq_finsetCard, Finset.card_eq_sum_ones, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun d hd => ?_
+    rw [mem_support_iff, coeff_msymm_eq_ite, ite_ne_right_iff] at hd
+    simp [coeff_msymm_eq_ite, hd.1]
+  have h0 : 0 ∉ ν.parts := Multiset.count_eq_zero.mp ν.count_parts_zero
+  -- Their exponents are the arrangements of the parts of `ν`, padded with zeros, on the letters.
+  let e : (msymm σ R ν).support ≃ {u : σ → ℕ // univ.val.map u =
+      ν.parts + Multiset.replicate (Fintype.card σ - ν.parts.card) 0} :=
+    Finsupp.equivFunOnFinite.subtypeEquiv fun d => by
+      simp [coeff_msymm_eq_ite, Finsupp.map_support_val_eq_iff h0]
+  rw [hcard, Nat.card_congr e, Nat.card_subtype_map_univ_eq_countPerms (by simp [h]),
+    Multiset.countPerms_add_replicate h0, Nat.add_sub_cancel' h, Nat.choose_symm h, Nat.cast_mul]
+
+/-- **The value of a monomial symmetric polynomial at letters all equal to `1`**, with denominators
+cleared: for `N ≥ ℓ(ν)` letters, `m_ν(1, …, 1) · (N - ℓ(ν))! · ∏_i m_i(ν)! = N!`, where `ℓ(ν)` is
+the number of parts of `ν` and `m_i(ν)` the number of parts equal to `i`. -/
+theorem eval_one_msymm_mul (ν : n.Partition) (hν : ν.parts.card ≤ Fintype.card σ) :
+    eval 1 (msymm σ R ν) * (((Fintype.card σ - ν.parts.card)! : R) *
+      ∏ i ∈ ν.parts.toFinset, ((ν.parts.count i)! : R)) = ((Fintype.card σ)! : R) := by
+  rw [eval_one_msymm, ← Nat.choose_mul_factorial_mul_factorial hν,
+    ← ν.parts.countPerms_mul_prod_factorial]
+  push_cast
+  ring
+
+end EvalOne
 
 end MvPolynomial

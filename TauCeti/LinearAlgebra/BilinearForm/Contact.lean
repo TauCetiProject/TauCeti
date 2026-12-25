@@ -283,15 +283,15 @@ theorem isContact_fst_compl₁₂_snd_iff {F : Type*} [AddCommGroup F] [Module K
   let e : F ≃ₗ[K] LinearMap.ker (LinearMap.fst K K F) :=
     { toFun := fun w ↦ ⟨(0, w), rfl⟩
       invFun := fun v ↦ (v : K × F).2
-      map_add' := fun _ _ ↦ Subtype.ext (by simp)
-      map_smul' := fun _ _ ↦ Subtype.ext (by simp)
+      map_add' := fun _ _ ↦ Subtype.ext (by simp [-LinearMap.ker_fst])
+      map_smul' := fun _ _ ↦ Subtype.ext (by simp [-LinearMap.ker_fst])
       left_inv := fun _ ↦ rfl
       right_inv := fun v ↦ Subtype.ext (Prod.ext (LinearMap.mem_ker.1 v.property).symm rfl) }
   have hrestrict : LinearMap.BilinForm.restrict
       (τ.compl₁₂ (LinearMap.snd K K F) (LinearMap.snd K K F))
       (LinearMap.ker (LinearMap.fst K K F)) = LinearMap.BilinForm.congr e τ := by
     ext v w
-    simp [LinearMap.BilinForm.congr_apply, e]
+    simp [LinearMap.BilinForm.congr_apply, e, -LinearMap.ker_fst]
   have hne : LinearMap.fst K K F ≠ 0 := fun h ↦ by
     simpa using LinearMap.congr_fun h (1, 0)
   rw [isContact_def, hrestrict, LinearMap.BilinForm.nondegenerate_congr_iff]

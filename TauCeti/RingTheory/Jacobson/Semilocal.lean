@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.Jacobson.MulOpposite
-public import TauCeti.RingTheory.Jacobson.Semiperfect
 public import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -42,8 +41,10 @@ ring in a semilocal preadditive category, `TauCeti.IsSemilocalCategory`.
   commutative ring, the primes containing the Jacobson radical are the maximal ideals.
 * `TauCeti.isSemilocalRing_iff_finite_maximalSpectrum`: a commutative ring is semilocal iff it has
   finitely many maximal ideals.
-* Instances: semiperfect rings (in particular semiprimary, Artinian and semisimple rings) and local
-  rings are semilocal.
+* `TauCeti.IsSemilocalRing.of_isSemiprimaryRing` and `TauCeti.IsSemilocalRing.of_isLocalRing`:
+  semiprimary rings, in particular Artinian and semisimple rings, and local rings are semilocal.
+  Semiperfect rings are semilocal because `TauCeti.IsSemiperfectRing` extends
+  `TauCeti.IsSemilocalRing`.
 
 ## References
 
@@ -117,9 +118,9 @@ theorem isSemilocalRing_mulOpposite_iff : IsSemilocalRing Rᵐᵒᵖ ↔ IsSemil
 instance IsSemilocalRing.mulOpposite [IsSemilocalRing R] : IsSemilocalRing Rᵐᵒᵖ :=
   (isSemilocalRing_mulOpposite_iff R).mpr ‹_›
 
-/-- **A semiperfect ring is semilocal**; in particular semiprimary, Artinian and semisimple rings
-are semilocal (Lam, Examples (20.3)). -/
-instance IsSemilocalRing.of_isSemiperfectRing [IsSemiperfectRing R] : IsSemilocalRing R :=
+/-- **A semiprimary ring is semilocal**; in particular Artinian and semisimple rings are semilocal
+(Lam, Examples (20.3)). -/
+instance IsSemilocalRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemilocalRing R :=
   ⟨inferInstance⟩
 
 /-- **A local ring is semilocal** (Lam, Examples (20.3)): its radical quotient is a division

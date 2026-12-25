@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -20,7 +21,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 /-!
 # Derivatives of trigonometric expressions
 
-The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`). The first and
+The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`), so for `c ≠ 0`
+that of `t ↦ sin (c t) / c` is `cos (c t)` (`TauCeti.deriv_sin_mul_div`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
 (`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
 derivative of `t ↦ ζ(t) cos(k t + θ)` is
@@ -59,6 +61,10 @@ If `(f² + g²) θ' = f' g - f g'` on `ℝ`, with `f² + g²` nowhere zero, and 
 Away from `f x = ±1`, the chain rule for `Real.arccos` gives the derivative
 `-(1 / √(1 - f x ^ 2)) * f'` of `y ↦ arccos (f y)` (`HasDerivAt.arccos`), the counterpart of
 Mathlib's `HasDerivAt.arctan`.
+
+Differentiating Mathlib's `Real.deriv_arctan` twice more gives the second and third derivatives
+`-2x / (1 + x²)²` and `(6x² - 2) / (1 + x²)³` of `Real.arctan` (`Real.iteratedDeriv_two_arctan`,
+`Real.iteratedDeriv_three_arctan`).
 -/
 
 public section
@@ -112,6 +118,28 @@ theorem hasDerivAt_cot {x : ℝ} (hx : sin x ≠ 0) : HasDerivAt cot (-(sin x ^ 
 theorem deriv_cot (x : ℝ) : deriv cot x = -(sin x ^ 2)⁻¹ := by
   rw [cot_eq_reflected_tan, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
 
+/-- The second derivative of `arctan` is `x ↦ -2x / (1 + x²)²`. -/
+theorem iteratedDeriv_two_arctan :
+    iteratedDeriv 2 arctan = fun x => -(2 * x) / (1 + x ^ 2) ^ 2 := by
+  ext x
+  have hx : 1 + x ^ 2 ≠ 0 := by positivity
+  rw [iteratedDeriv_succ, iteratedDeriv_one, deriv_arctan]
+  refine ((hasDerivAt_const x (1 : ℝ)).fun_div ((hasDerivAt_pow 2 x).const_add 1)
+    hx).deriv.trans ?_
+  field_simp
+  ring
+
+/-- The third derivative of `arctan` is `x ↦ (6x² - 2) / (1 + x²)³`. -/
+theorem iteratedDeriv_three_arctan :
+    iteratedDeriv 3 arctan = fun x => (6 * x ^ 2 - 2) / (1 + x ^ 2) ^ 3 := by
+  ext x
+  have hx : (1 + x ^ 2) ^ 2 ≠ 0 := by positivity
+  rw [iteratedDeriv_succ, iteratedDeriv_two_arctan]
+  refine ((((hasDerivAt_id' x).const_mul 2).fun_neg).fun_div
+    (((hasDerivAt_pow 2 x).const_add 1).fun_pow 2) hx).deriv.trans ?_
+  field_simp
+  ring
+
 end Real
 
 open Real
@@ -140,6 +168,11 @@ theorem contDiffOn_one_sub_sq_mul_sin_sq_rpow {n : WithTop ℕ∞} (p : ℝ) :
 /-- The derivative of `t ↦ sin (c t)` is `c cos (c t)`. -/
 theorem deriv_sin_mul (c t : ℝ) : deriv (fun s ↦ sin (c * s)) t = c * cos (c * t) := by
   rw [deriv_comp_mul_left (f := sin), Real.deriv_sin, smul_eq_mul]
+
+/-- For `c ≠ 0`, the derivative of `t ↦ sin (c t) / c` is `cos (c t)`. -/
+theorem deriv_sin_mul_div {c : ℝ} (hc : c ≠ 0) (t : ℝ) :
+    deriv (fun s ↦ sin (c * s) / c) t = cos (c * t) := by
+  rw [deriv_div_const, deriv_sin_mul, mul_div_cancel_left₀ _ hc]
 
 /-- The derivative of `t ↦ cos (c t)` is `-c sin (c t)`. -/
 theorem deriv_cos_mul (c t : ℝ) : deriv (fun s ↦ cos (c * s)) t = -(c * sin (c * t)) := by

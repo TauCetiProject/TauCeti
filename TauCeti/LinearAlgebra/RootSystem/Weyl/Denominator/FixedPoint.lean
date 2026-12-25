@@ -21,10 +21,11 @@ is
 `∑_{w ∈ W} e^{w λ} / ∏_{α > 0} (1 - e^{-w α})`.
 
 This file proves that the two agree. Both sides are quotients, so the identity is stated after a
-ring homomorphism `f : ℤ[M] →+* F` into a field under which `Δ` does not vanish. Taking for `f`
-the inclusion of `ℤ[M]` into a fraction field gives the identity of rational functions; taking for
-`f` the evaluation of the exponentials at a point of a torus gives the identity of values at every
-regular point.
+ring homomorphism `f : ℤ[M] →+* F` into a field. Taking for `f` the inclusion of `ℤ[M]` into a
+fraction field gives the identity of rational functions; taking for `f` the evaluation of the
+exponentials at a point of a torus gives the identity of values at every regular point. When
+`f Δ = 0`, every denominator on both sides vanishes, and the identity reads `0 = 0` by the
+convention `x / 0 = 0`.
 
 Each `w` contributes exactly one normalized term: the denominator `∏_{α > 0} (1 - e^{-w α})` is
 the image `w Δ` of `Δ` under `w` (`RootPairing.mapDomain_smul_weylDenominator_eq_prod`), and
@@ -66,26 +67,29 @@ variable {F : Type y} [Field F] (f : AddMonoidAlgebra ℤ M →+* F)
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced] [Invertible (2 : R)]
 
 /-- **The fixed-point term of `w` is its normalized term**:
-`f(e^{w λ}) / f(w Δ) = sgn(w) f(e^{w ⬝ λ}) / f(Δ)` when `f Δ ≠ 0`. -/
-theorem map_single_div_map_mapDomain_smul_weylDenominator (hf : f (weylDenominator P b) ≠ 0)
-    (w : P.weylGroup) (lam : M) :
+`f(e^{w λ}) / f(w Δ) = sgn(w) f(e^{w ⬝ λ}) / f(Δ)`. When `f Δ = 0`, also `f(w Δ) = 0`, and both
+sides are `0`. -/
+theorem map_single_div_map_mapDomain_smul_weylDenominator (w : P.weylGroup) (lam : M) :
     f (AddMonoidAlgebra.single (w • lam) 1) /
         f (AddMonoidAlgebra.mapDomain (w • ·) (weylDenominator P b)) =
       f (AddMonoidAlgebra.single (dotAction P b w lam) (weylSign P b w : ℤ)) /
         f (weylDenominator P b) := by
+  by_cases hf : f (weylDenominator P b) = 0
+  · rw [mapDomain_smul_weylDenominator, map_mul, hf, mul_zero, div_zero, div_zero]
   rw [div_eq_div_iff (map_mapDomain_smul_weylDenominator_ne_zero P b f hf w) hf, ← map_mul,
     ← map_mul, single_smul_mul_weylDenominator, ← smul_mul_assoc, AddMonoidAlgebra.smul_single',
     mul_one]
 
 /-- **The fixed-point form of the Weyl numerator**: for a ring homomorphism `f : ℤ[M] →+* F` into a
-field with `f Δ ≠ 0`,
+field,
 
 `∑_{w ∈ W} f(e^{w λ}) / ∏_{α > 0} (1 - f(e^{-w α})) = f(N(λ)) / f(Δ)`.
 
-Every denominator on the left is nonzero, and the `w`-th summand is `sgn(w) f(e^{w ⬝ λ}) / f(Δ)`,
-the `w`-th term of the Weyl numerator over the Weyl denominator. -/
+The `w`-th summand is `sgn(w) f(e^{w ⬝ λ}) / f(Δ)`, the `w`-th term of the Weyl numerator over the
+Weyl denominator. When `f Δ ≠ 0`, every denominator on the left is nonzero; when `f Δ = 0`, every
+denominator is `0`, and so are both sides. -/
 theorem sum_map_single_div_prod_eq_map_weylNumerator_div [Fintype P.weylGroup]
-    (hf : f (weylDenominator P b) ≠ 0) (lam : M) :
+    (lam : M) :
     ∑ w : P.weylGroup, f (AddMonoidAlgebra.single (w • lam) 1) /
         ∏ i ∈ posRootsFinset P b, (1 - f (AddMonoidAlgebra.single (-(w • P.root i)) 1)) =
       f (weylNumerator P b lam) / f (weylDenominator P b) := by
@@ -94,6 +98,6 @@ theorem sum_map_single_div_prod_eq_map_weylNumerator_div [Fintype P.weylGroup]
   have hden : ∏ i ∈ posRootsFinset P b, (1 - f (AddMonoidAlgebra.single (-(w • P.root i)) 1)) =
       f (AddMonoidAlgebra.mapDomain (w • ·) (weylDenominator P b)) := by
     simp [mapDomain_smul_weylDenominator_eq_prod, map_prod]
-  rw [hden, map_single_div_map_mapDomain_smul_weylDenominator P b f hf]
+  rw [hden, map_single_div_map_mapDomain_smul_weylDenominator P b f]
 
 end RootPairing

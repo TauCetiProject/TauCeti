@@ -107,6 +107,16 @@ theorem even_sum_sq_iff {ι : Type*} (s : Finset ι) (c : ι → ℤ) :
   rw [← even_sub, ← Finset.sum_sub_distrib, even_iff_two_dvd]
   exact Finset.dvd_sum fun i _ => two_dvd_sq_sub_self (c i)
 
+/-- `∑ mᵢ bᵢ` is even when `∑ mᵢ bᵢ²` is, since every `bᵢ² - bᵢ` is even. -/
+theorem even_sum_mul_of_even_sum_mul_sq {ι : Type*} {s : Finset ι} {m b : ι → ℤ}
+    (h : Even (∑ i ∈ s, m i * b i ^ 2)) : Even (∑ i ∈ s, m i * b i) := by
+  have hd : Even (∑ i ∈ s, m i * b i ^ 2 - ∑ i ∈ s, m i * b i) := by
+    rw [← Finset.sum_sub_distrib, even_iff_two_dvd]
+    refine Finset.dvd_sum fun i _ ↦ ?_
+    rw [← mul_sub]
+    exact dvd_mul_of_dvd_right (two_dvd_sq_sub_self (b i))
+  simpa using h.sub hd
+
 /-- The halved product `m (m - 1) / 2` of consecutive integers is an exact quotient. -/
 @[simp]
 theorem two_mul_mul_sub_one_ediv_two (m : ℤ) : 2 * (m * (m - 1) / 2) = m * (m - 1) :=

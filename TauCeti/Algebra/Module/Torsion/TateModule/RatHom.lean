@@ -241,7 +241,7 @@ private theorem eq_zero_of_forall_ofRatKer_eq_zero
   refine Subtype.ext (AddMonoidHom.ext fun q ↦ ?_)
   have hq : q = q.num • (q.den : ℚ)⁻¹ := by
     rw [zsmul_eq_mul, ← div_eq_mul_inv, Rat.num_div_den]
-  rw [ZeroMemClass.coe_zero, AddMonoidHom.zero_apply, hq, map_zsmul, hinv, smul_zero]
+  rw [ZeroMemClass.coe_zero, zero_apply, hq, map_zsmul, hinv, smul_zero]
 
 end TateModule
 

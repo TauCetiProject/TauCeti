@@ -12,6 +12,16 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.FrameProjector
 # Smooth dependence of the Hermitian frame projector
 
 The Gram-inverse formula is real-analytic on the open locus where the Gram matrix is invertible.
+
+The matrix `Matrix.frameProjectorWith γ J Y`, given by the same formula with a smooth function `γ`
+in the place of the inversion of the Gram matrix, is smooth in `Y` everywhere.
+
+## Provenance
+
+`Matrix.contDiff_frameProjectorWith` is adapted from `New.Exchange.contDiff_frameProjection` in
+`src/New/Determinant/Exchange/RealVectors.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which states it for the image of the frame `(1, 0)` and a diagonal form of signs.
 -/
 
 public section
@@ -35,5 +45,15 @@ theorem contDiffAt_frameProjector {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fi
     (contDiff_frobenius_mul.contDiffAt.comp X
       (hinv.prodMk (contDiff_frobenius_conjTranspose_mul J).contDiffAt)))
   simpa only [Function.comp_def, id_eq, ← frameProjector_def] using h
+
+/-- If `γ` is smooth, then `frameProjectorWith γ J Y` is a smooth function of the frame `Y`, for
+the Frobenius norms. No Gram matrix has to be invertible. -/
+theorem contDiff_frameProjectorWith {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fintype n] [Fintype m]
+    {r : ℕ∞ω} {γ : Matrix m m 𝕜 → Matrix m m 𝕜} (hγ : ContDiff ℝ r γ) (J : Matrix n n 𝕜) :
+    ContDiff ℝ r (frameProjectorWith γ J : Matrix n m 𝕜 → Matrix n n 𝕜) := by
+  have h₁ := hγ.comp (contDiff_frobenius_conjTranspose_mul_mul (m := m) J)
+  have h := contDiff_frobenius_mul.comp (contDiff_id.prodMk
+    (contDiff_frobenius_mul.comp (h₁.prodMk (contDiff_frobenius_conjTranspose_mul J))))
+  simpa only [Function.comp_def, id_eq, ← frameProjectorWith_def] using h
 
 end Matrix

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -37,6 +37,8 @@ the fixers `TauCeti.floorFixingSubgroup`.
 
 ## Main results
 
+* `TauCeti.measurableSet_floorFixingSubgroup`: the fixer `G_l` of the basis vectors of floor below
+  `l` is measurable.
 * `TauCeti.HermitianPlace.sFinite_lowerFloorMeasure`: `θ_a` is s-finite.
 * `TauCeti.HermitianPlace.lowerFloorMeasure_eq_mconv`: `θ_a` is the convolution of the image of
   `|c|^d dc` under `c ↦ w_a(c)⁻¹` and `η_a`.
@@ -60,6 +62,13 @@ open MeasureTheory Matrix
 open scoped MeasureTheory
 
 namespace TauCeti
+
+/-- The fixer `G_l` of the basis vectors of floor below `l` is a measurable set. -/
+theorem measurableSet_floorFixingSubgroup {A : Type*} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [MeasurableSpace A] [PolishSpace A] [BorelSpace A]
+    {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A) (l : ℕ) :
+    MeasurableSet (floorFixingSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) :=
+  (isClosed_floorFixingSubgroup T l).measurableSet
 
 namespace HermitianPlace
 
@@ -108,8 +117,7 @@ theorem lowerFloorMeasure_eq_mconv : P.lowerFloorMeasure hT a =
 /-- The measure `θ_a` is carried by the fixer of the basis vectors of floor below `a`. -/
 theorem ae_lowerFloorMeasure_mem_floorFixingSubgroup :
     ∀ᵐ g ∂P.lowerFloorMeasure hT a, g ∈ floorFixingSubgroup ϱ T a := by
-  have hs : MeasurableSet (floorFixingSubgroup ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))) :=
-    (isClosed_floorFixingSubgroup T a).measurableSet
+  have hs := measurableSet_floorFixingSubgroup (ϱ := ϱ) T a
   have hm : Measurable fun p : Aˣ × unitaryGroupOf (splitGram ϱ T) ↦
       (floorWeylElement T a p.1)⁻¹ * p.2 :=
     ((continuous_floorWeylElement T a).inv.measurable.comp measurable_fst).mul measurable_snd

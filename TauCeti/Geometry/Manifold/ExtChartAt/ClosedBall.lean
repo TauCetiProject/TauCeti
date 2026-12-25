@@ -87,8 +87,7 @@ theorem chart_closedBall_properties
       (∀ x ∈ e.source, ‖e x - c‖ < R → x ∈ interior C) := by
   let e := extChartAt 𝓘(ℝ, E) p
   let C := e.symm '' closedBall c R
-  have hC : IsCompact C := (isCompact_closedBall c R).image_of_continuousOn
-    ((continuousOn_extChartAt_symm p).mono hball)
+  have hC : IsCompact C := isCompact_extChartAt_symm_image_closedBall hball
   have hCs : C ⊆ e.source := by
     rintro x ⟨z, hz, rfl⟩
     exact e.map_target (hball hz)

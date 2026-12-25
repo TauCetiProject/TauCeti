@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
-# Permutation matrices: multiplication, basis action, and nonnegative sums
+# Permutation matrices: multiplication, commutant, basis action, nonnegative sums, and an indicator
 
 Multiplying a matrix on the left by `Matrix.permMatrixHom σ` permutes its rows by `σ.symm`, and
 multiplying on the right permutes its columns by `σ`. In the standard basis
@@ -17,10 +19,25 @@ multiplying on the right permutes its columns by `σ`. In the standard basis
 `Finsupp.lmapDomain R R σ`. Over a nontrivial coefficient ring, the permutation matrix determines
 the permutation.
 
+A square matrix commutes with the permutation matrix of `σ` exactly when relabelling its rows and
+columns by `σ` fixes it, that is, when it intertwines the reindexing `x ↦ x ∘ σ` of vectors. Since
+the permutations of the indices move any diagonal position to any other and any off-diagonal
+position to any other, the matrices commuting with every permutation matrix are those with one
+entry on the diagonal and one off it; over a ring, the combinations `a • 1 + b • J` of the identity
+and the all-ones matrix `J`. This is the linear part of the description of permutation-equivariant
+layers `x ↦ f ∘ (M *ᵥ x)` in the Deep Sets architecture: when the coordinatewise map `f` is
+injective, such a layer is equivariant exactly when `M` commutes with every permutation matrix.
+
 Each permutation's weight bounds the entries on its diagonal in a nonnegative weighted
 sum of permutation matrices. This lets support arguments recover a whole permutation
 diagonal from a positive weight. A positively weighted combination of permutations, each
 lying in the support of a matrix `K` and together covering it, has the zero pattern of `K`.
+
+The permutation-matrix indicator `Matrix.permIndicator` is a polynomial in the entries of a
+square matrix that, at a `0`/`1` matrix, is `1` at the permutation matrices and `0` elsewhere,
+one row or column at a time by `Finset.sum_ite_mul_prod_erase_one_sub_ite`. Multiplying
+by it turns a sum over the `0`/`1` matrices into a sum over the permutations, as in the witnesses
+of Valiant's class `VNP` that sum over permutations.
 
 ## Main results
 
@@ -35,10 +52,32 @@ lying in the support of a matrix `K` and together covering it, has the zero patt
   its diagonal entries.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
+* `Matrix.commute_permMatrix_iff`: a matrix commutes with the permutation matrix of `σ` exactly
+  when simultaneous relabelling of its rows and columns by `σ` fixes it.
+* `Matrix.forall_mulVec_comp_eq_iff_commute_permMatrix`: equivalently, it intertwines the
+  reindexing of vectors by `σ`; `Matrix.forall_comp_mulVec_comp_eq_iff_commute_permMatrix` is the
+  same for a layer followed by an injective coordinatewise map.
+* `Matrix.forall_commute_permMatrix_iff`: the matrices commuting with every permutation matrix are
+  those with one entry on the diagonal and one off it, and
+  `Matrix.forall_commute_permMatrix_iff_exists_smul_one_add_smul` writes them, over a ring, as
+  `a • 1 + b • J`.
 * `Matrix.weight_le_sum_permMatrix`: a nonnegative weighted sum of permutation matrices has entries
   on each included diagonal at least as large as that permutation's weight.
 * `Matrix.sum_smul_permMatrix_apply_eq_zero_iff`: a positively weighted sum of permutations
   covering the support of `K` has the zero pattern of `K`.
+* `Matrix.permIndicator`: the permutation-matrix indicator of a square matrix;
+  `Matrix.permIndicator_of_ite_mem` evaluates it at the indicator matrix of a set of positions.
+* `Matrix.permIndicator_permMatrix`: the indicator is `1` at a permutation matrix.
+* `Matrix.sum_permIndicator_mul`: weighting a sum over the `0`/`1` matrices by the indicator keeps
+  only the permutation matrices.
+
+## References
+
+* M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Póczos, R. Salakhutdinov, A. Smola, *Deep sets*,
+  NIPS 2017, [arXiv:1703.06114v3](https://arxiv.org/abs/1703.06114v3), Lemma 3: the layer
+  `x ↦ f ∘ (M *ᵥ x)` is permutation-equivariant if and only if `M = a • 1 + b • J`. The forward
+  direction needs `f` injective, which `Matrix.forall_comp_mulVec_comp_eq_iff_commute_permMatrix`
+  assumes: for a constant `f` every layer is equivariant.
 -/
 
 public section
@@ -110,6 +149,89 @@ theorem diagonal_mul_permMatrix {m R : Type*} [Fintype m] [DecidableEq m] [NonAs
     simp
   · simp
 
+section Commutant
+
+variable {n R : Type*} [Fintype n] [DecidableEq n]
+
+section NonAssocSemiring
+
+variable [NonAssocSemiring R] {M : Matrix n n R}
+
+/-- A square matrix commutes with the permutation matrix of `σ` exactly when relabelling its rows
+and columns simultaneously by `σ` leaves every entry unchanged. -/
+theorem commute_permMatrix_iff {σ : Equiv.Perm n} :
+    Commute M (σ.permMatrix R) ↔ ∀ i j, M (σ i) (σ j) = M i j := by
+  rw [commute_iff_eq, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, ← Matrix.ext_iff]
+  refine forall_congr' fun i ↦ σ.surjective.forall.trans (forall_congr' fun j ↦ ?_)
+  simp only [submatrix_apply, id_eq, Equiv.symm_apply_apply]
+  exact eq_comm
+
+/-- A square matrix commutes with the permutation matrix of `σ` exactly when it intertwines the
+reindexing of vectors by `σ`: `M *ᵥ (x ∘ σ) = (M *ᵥ x) ∘ σ` for every vector `x`. -/
+theorem forall_mulVec_comp_eq_iff_commute_permMatrix {σ : Equiv.Perm n} :
+    (∀ x : n → R, M *ᵥ (x ∘ σ) = (M *ᵥ x) ∘ σ) ↔ Commute M (σ.permMatrix R) := by
+  -- Relabelling by `σ` after multiplying is multiplying the relabelled matrix and vector.
+  have h (x : n → R) : (M *ᵥ x) ∘ σ = M.submatrix σ σ *ᵥ (x ∘ σ) := by
+    rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  simp only [h]
+  rw [← σ.injective.surjective_comp_right.forall (p := fun y ↦ M *ᵥ y = M.submatrix σ σ *ᵥ y),
+    ← ext_iff_mulVec, commute_permMatrix_iff, ← Matrix.ext_iff]
+  exact forall₂_congr fun _ _ ↦ eq_comm
+
+/-- Applying an injective map `f` coordinatewise after a square matrix `M` gives a layer
+`x ↦ f ∘ (M *ᵥ x)` that intertwines the reindexing of vectors by `σ` exactly when `M` commutes
+with the permutation matrix of `σ`. Injectivity of `f` is needed for the forward direction: for a
+constant `f` every layer intertwines every reindexing. -/
+theorem forall_comp_mulVec_comp_eq_iff_commute_permMatrix {S : Type*} {f : R → S}
+    (hf : Function.Injective f) {σ : Equiv.Perm n} :
+    (∀ x : n → R, f ∘ (M *ᵥ (x ∘ σ)) = f ∘ (M *ᵥ x) ∘ σ) ↔ Commute M (σ.permMatrix R) := by
+  rw [← forall_mulVec_comp_eq_iff_commute_permMatrix]
+  exact forall_congr' fun _ ↦ hf.comp_left.eq_iff
+
+/-- **The matrices commuting with every permutation matrix.** A square matrix commutes with all
+permutation matrices exactly when it has a single entry `a` on the diagonal and a single entry `b`
+off the diagonal. -/
+theorem forall_commute_permMatrix_iff :
+    (∀ σ : Equiv.Perm n, Commute M (σ.permMatrix R)) ↔
+      ∃ a b : R, M = of fun i j ↦ if i = j then a else b := by
+  simp only [commute_permMatrix_iff]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- The permutations move any diagonal position to any other, and any off-diagonal position to
+    -- any other.
+    have hdiag : Function.IsConst fun i ↦ M i i := fun i j ↦ by
+      simpa using h (Equiv.swap j i) j j
+    have hoff : Function.IsConstOn (fun p : n × n ↦ M p.1 p.2) {p | p.1 ≠ p.2} :=
+      fun p hp q hq ↦ by
+        obtain ⟨σ, hσ₁, hσ₂⟩ := MulAction.is_two_pretransitive_iff.mp
+          (Equiv.Perm.isMultiplyPretransitive n 2) hq hp
+        rw [Equiv.Perm.smul_def] at hσ₁ hσ₂
+        simp only [← hσ₁, ← hσ₂, h]
+    obtain ⟨a, ha⟩ := Function.isConst_iff_exists_forall_eq.mp hdiag
+    obtain ⟨b, hb⟩ := Function.isConstOn_iff_exists_forall_eq.mp hoff
+    refine ⟨a, b, ext fun i j ↦ ?_⟩
+    rcases eq_or_ne i j with rfl | hij
+    · simpa using ha i
+    · simpa [hij] using hb (i, j) hij
+  · rintro ⟨a, b, rfl⟩ σ i j
+    simp
+
+end NonAssocSemiring
+
+/-- **The matrices commuting with every permutation matrix**, as combinations of the identity and
+the all-ones matrix: over a ring, a square matrix commutes with all permutation matrices exactly
+when it is `a • 1 + b • J`, with `J` the all-ones matrix. -/
+theorem forall_commute_permMatrix_iff_exists_smul_one_add_smul [NonAssocRing R]
+    {M : Matrix n n R} :
+    (∀ σ : Equiv.Perm n, Commute M (σ.permMatrix R)) ↔
+      ∃ a b : R, M = a • 1 + b • of fun _ _ ↦ 1 := by
+  rw [forall_commute_permMatrix_iff]
+  refine ⟨fun ⟨a, b, h⟩ ↦ ⟨a - b, b, ?_⟩, fun ⟨a, b, h⟩ ↦ ⟨a + b, b, ?_⟩⟩ <;>
+    · subst h
+      ext i j
+      by_cases hij : i = j <;> simp [hij]
+
+end Commutant
+
 end Matrix
 
 namespace LinearMap
@@ -170,5 +292,98 @@ theorem sum_smul_permMatrix_apply_eq_zero_iff {n α R : Type*} [DecidableEq n] [
       exact hsub σ hσ i (heq ▸ hij)
     simp only [PEquiv.toMatrix_toPEquiv_apply]
     simp [hσij]
+
+end Matrix
+
+namespace Matrix
+
+open Equiv Finset
+
+section PermIndicator
+
+variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
+
+/-- The permutation-matrix indicator of a square matrix `M`: the product over the rows `a` of
+`∑_t M a t ∏_{u ≠ t} (1 - M a u)` times the same product over the columns. At a `0`/`1` matrix it
+is `1` exactly when every row and every column has a single `1`, that is, at a permutation matrix
+(`Matrix.permIndicator_of_ite_mem`). -/
+def permIndicator (M : Matrix ι ι A) : A :=
+  (∏ a, ∑ t, M a t * ∏ u ∈ univ.erase t, (1 - M a u)) *
+    ∏ t, ∑ a, M a t * ∏ b ∈ univ.erase a, (1 - M b t)
+
+theorem permIndicator_apply (M : Matrix ι ι A) :
+    M.permIndicator = (∏ a, ∑ t, M a t * ∏ u ∈ univ.erase t, (1 - M a u)) *
+      ∏ t, ∑ a, M a t * ∏ b ∈ univ.erase a, (1 - M b t) :=
+  (rfl)
+
+/-- A ring homomorphism commutes with the permutation-matrix indicator. -/
+theorem _root_.RingHom.map_permIndicator {B F : Type*} [CommRing B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (M : Matrix ι ι A) :
+    f M.permIndicator = (M.map f).permIndicator := by
+  simp [permIndicator_apply, map_prod, map_sum]
+
+/-- At the indicator matrix of `T ⊆ ι × ι`, `Matrix.permIndicator` is `1` when `T` is the graph
+`{(τ t, t)}` of a permutation `τ`, and `0` otherwise. -/
+theorem permIndicator_of_ite_mem (T : Finset (ι × ι)) :
+    (of fun a t ↦ if (a, t) ∈ T then (1 : A) else 0).permIndicator =
+      if ∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t then 1 else 0 := by
+  have hrow := fun a ↦ univ.sum_ite_mul_prod_erase_one_sub_ite (R := A) fun t ↦ (a, t) ∈ T
+  have hcol := fun t ↦ univ.sum_ite_mul_prod_erase_one_sub_ite (R := A) fun a ↦ (a, t) ∈ T
+  rw [permIndicator_apply]
+  simp only [of_apply, hrow, hcol, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one, card_eq_one]
+  refine if_congr ⟨fun ⟨hr, hc⟩ ↦ ?_, fun ⟨τ, hτ⟩ ↦ ⟨fun a ↦ ⟨τ⁻¹ a, ?_⟩, fun t ↦ ⟨τ t, ?_⟩⟩⟩
+    rfl rfl
+  · choose f hf using hc
+    have hmem : ∀ a t, (a, t) ∈ T ↔ a = f t := fun a t ↦ by
+      simpa using congrArg (a ∈ ·) (hf t)
+    have hinj : Function.Injective f := fun t₁ t₂ h ↦ by
+      obtain ⟨u, hu⟩ := hr (f t₁)
+      have h₁ : t₁ ∈ ({t | (f t₁, t) ∈ T} : Finset ι) := by simp [hmem]
+      have h₂ : t₂ ∈ ({t | (f t₁, t) ∈ T} : Finset ι) := by simp [hmem, h]
+      rw [hu, mem_singleton] at h₁ h₂
+      rw [h₁, h₂]
+    exact ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.1 hinj), fun a t ↦ by
+      simp [hmem]⟩
+  · ext t
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, hτ, Perm.inv_def]
+    exact ⟨fun h ↦ by rw [h, symm_apply_apply], fun h ↦ by rw [h, apply_symm_apply]⟩
+  · ext a
+    simp [hτ]
+
+/-- The permutation-matrix indicator is `1` at a permutation matrix. -/
+@[simp]
+theorem permIndicator_permMatrix (σ : Perm ι) : (σ.permMatrix A).permIndicator = 1 := by
+  have h : σ.permMatrix A = of fun a t ↦ if (a, t) ∈ ({p | σ p.1 = p.2} : Finset (ι × ι)) then
+      (1 : A) else 0 := ext fun a t ↦ by simp [PEquiv.toMatrix_apply]
+  rw [h, permIndicator_of_ite_mem, ite_eq_left_iff]
+  exact fun hn ↦ absurd ⟨σ⁻¹, fun a t ↦ by simp [Perm.inv_def, eq_symm_apply]⟩ hn
+
+/-- Summing `permIndicator · G` over the `0`/`1` matrices keeps exactly the permutation
+matrices: the sum is that of `G` at the permutation matrices `τ.permMatrix A`. -/
+theorem sum_permIndicator_mul (G : Matrix ι ι A → A) :
+    ∑ T : Finset (ι × ι), (of fun a t ↦ if (a, t) ∈ T then (1 : A) else 0).permIndicator *
+        G (of fun a t ↦ if (a, t) ∈ T then 1 else 0) =
+      ∑ τ : Perm ι, G (τ.permMatrix A) := by
+  let graph : Perm ι → Finset (ι × ι) := fun τ ↦ {p | p.1 = τ p.2}
+  have hgraph : ∀ T : Finset (ι × ι),
+      (∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t) ↔ T ∈ univ.image graph := fun T ↦ by
+    simp only [mem_image, mem_univ, true_and]
+    refine exists_congr fun τ ↦ ⟨fun h ↦ ?_, fun h a t ↦ ?_⟩
+    · ext ⟨a, t⟩
+      simp [graph, h]
+    · simp [← h, graph]
+  have hinj : Function.Injective graph := fun τ₁ τ₂ h ↦ by
+    ext t
+    have hmem : (τ₁ t, t) ∈ graph τ₂ := by
+      rw [← h]
+      simp [graph]
+    simpa [graph] using hmem
+  simp only [permIndicator_of_ite_mem, hgraph, ite_mul, one_mul, zero_mul]
+  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_image fun τ₁ _ τ₂ _ h ↦ hinj h,
+    ← Equiv.sum_comp (Equiv.inv (Perm ι))]
+  refine sum_congr rfl fun τ _ ↦ congrArg G (ext fun a t ↦ ?_)
+  simp [graph, PEquiv.toMatrix_apply, eq_symm_apply]
+
+end PermIndicator
 
 end Matrix
