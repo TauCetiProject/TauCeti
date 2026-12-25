@@ -65,7 +65,10 @@ combination of `‖K - K'‖` and `‖M - M'‖` (`ContinuousLinearMap.norm_comp
 using the triple-composition bound `ContinuousLinearMap.opNorm_comp_comp_le`, which also bounds
 the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
-(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
+(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). An operator of the form
+`a - b ∘ T ∘ M` changes by at most
+`‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`
+(`ContinuousLinearMap.norm_sub_comp_comp_sub_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
 (`ContinuousLinearMap.norm_precomp_le`), and any multiple of `‖(T - S) ∘ L‖` is small for `S` near
 `T` (`ContinuousLinearMap.eventually_mul_norm_sub_comp_lt`). Composing a `K`-Lipschitz family of
@@ -516,6 +519,27 @@ theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y
     rw [norm_smul, mul_assoc]
     exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) ((norm_nonneg _).trans (hc i))
 
+/-- The perturbation estimate for an operator of the form `a - b ∘ T ∘ M`:
+`‖(a - b ∘ T ∘ M) - (a' - b' ∘ T' ∘ M')‖ ≤
+‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`.
+The middle factor `T` changes in the third term only, and the outer factor `b` enters the last two
+terms through `b'` alone. -/
+theorem norm_sub_comp_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    [SeminormedAddCommGroup U] [NormedSpace 𝕜 U] (a a' : X →L[𝕜] Y) (b b' : Z →L[𝕜] Y)
+    (T T' : U →L[𝕜] Z) (M M' : X →L[𝕜] U) :
+    ‖(a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M'))‖ ≤
+      ‖a - a'‖ + ‖b - b'‖ * ‖T‖ * ‖M‖ + ‖b'‖ * ‖T - T'‖ * ‖M‖ + ‖b'‖ * ‖T'‖ * ‖M - M'‖ := by
+  have hsplit : (a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M')) =
+      (a - a') - (b - b').comp (T.comp M) - b'.comp ((T - T').comp M) -
+        b'.comp (T'.comp (M - M')) := by
+    ext v
+    simp only [sub_apply, coe_comp, Function.comp_apply, map_sub]
+    abel
+  rw [hsplit]
+  refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add le_rfl ?_)) ?_)) ?_) <;>
+    exact opNorm_comp_comp_le _ _ _
+
 /-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
 right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/
 theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[𝕜] Y}
@@ -525,23 +549,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
       ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ + ‖G'‖ * ‖K - K'‖ * ‖M‖ +
         ‖G'‖ * ‖K'‖ * ‖M - M'‖ := by
   -- `G - G' = G ∘ (M' - M) ∘ G'`, since `G ∘ M = id` and `M' ∘ G' = id`.
-  have hG : G - G' = G.comp ((M' - M).comp G') := by
-    simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG]
-  have hsplit : G.comp (K.comp M) - G'.comp (K'.comp M') =
-      (G - G').comp (K.comp M) + G'.comp ((K - K').comp M) + G'.comp (K'.comp (M - M')) := by
-    ext v
-    simp only [sub_apply, add_apply, coe_comp, Function.comp_apply, map_sub]
-    abel
-  have h₁ : ‖(G - G').comp (K.comp M)‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ :=
-    calc ‖(G - G').comp (K.comp M)‖ ≤ ‖G - G'‖ * ‖K‖ * ‖M‖ := opNorm_comp_comp_le _ _ _
-      _ ≤ ‖G‖ * ‖M' - M‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by
-          rw [hG]
-          gcongr
-          exact opNorm_comp_comp_le _ _ _
-      _ = ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by rw [norm_sub_rev]
-  rw [hsplit]
-  exact norm_add₃_le.trans (add_le_add (add_le_add h₁ (opNorm_comp_comp_le _ _ _))
-    (opNorm_comp_comp_le _ _ _))
+  have hG : ‖G - G'‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ := by
+    rw [show G - G' = G.comp ((M' - M).comp G') by
+      simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG], norm_sub_rev M]
+    exact opNorm_comp_comp_le _ _ _
+  have h := norm_sub_comp_comp_sub_le 0 0 G G' K K' M M'
+  rw [sub_self, norm_zero, zero_add, zero_sub, zero_sub, neg_sub_neg, norm_sub_rev] at h
+  refine h.trans ?_
+  gcongr
 
 section Inverse
 
