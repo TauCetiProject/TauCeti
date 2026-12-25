@@ -116,9 +116,10 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂
   -- of the Hamiltonian vector fields are bounded.
   have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
-      (fun _ _ _ ↦ hKs.contMDiffAt.of_le one_le_two)
-      (fun _ _ _ ↦ hKt.contMDiffAt.of_le one_le_two) he
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hX hKs α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hX hKt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ ↦ hJt z) he
   obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
     (U := univ) isOpen_univ hJ (hX hKs) (hX hKt) (fun z _ ↦ hJt z) (fun z _ ↦ hJ₀ z)
     (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦ ⟨hc, hJc⟩)

@@ -35,9 +35,9 @@ bubble, a `J₀`-holomorphic plane of finite area, read in the chart `w ↦ w⁻
 and, measuring sizes in `M` through an injective differentiable map `e : M → F` into a normed space
 such as the Whitney embedding, `|z - z₀| ‖d(e ∘ u)(z)‖ → 0`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_dist_mul_norm_fderiv_comp_nhdsNE`). This is the
-first step of the removal of the puncture, the manifold counterpart of
-`TauCeti.tendsto_norm_sub_mul_norm_fderiv_nhdsNE` for a vector-space target. Balls of `ℝ × ℝ` are
-squares for its sup norm, and `|z - z₀|` is the sup distance.
+manifold counterpart of `TauCeti.tendsto_norm_sub_mul_norm_fderiv_nhdsNE`, which is for a
+vector-space target. Balls of `ℝ × ℝ` are squares for its sup norm, and `|z - z₀|` is the sup
+distance.
 
 The proof has two steps, each local in the target through the closed-manifold estimates of
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`.
@@ -62,10 +62,9 @@ Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, suc
 symplectic manifold, taming a smooth almost complex structure `J₀`, and let `u` be a
 `J₀`-holomorphic map, a solution of `∂ₜu = J₀(u) ∂ₛu`, written as the Floer equation with zero
 perturbation. Its energy density `ρ = ω(∂ₛu, ∂ₜu)` is the Floer energy density for the zero
-perturbation. This file proves the first step of the removal of singularities for such maps
-(McDuff and Salamon, Section 4.5) in a closed manifold, with no condition on where the map takes
-its values: near a puncture of finite energy the energy density blows up strictly slower than
-`1 / |z - z₀|²`.
+perturbation. This file proves, for such maps in a closed manifold and with no condition on where
+the map takes its values, that near a puncture of finite energy the energy density blows up strictly
+slower than `1 / |z - z₀|²`.
 
 * **The mean-value inequality without a constant term**
   (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIntegral`). The
@@ -108,12 +107,12 @@ So the images of the circles about the puncture, and of the large circles about 
 derivative `o(1)` in the angle through `e`. In a vector space the corresponding statement is
 `TauCeti.tendsto_norm_sub_mul_norm_fderiv_nhdsNE`; there the isoperimetric inequality then gives
 the decay of the energy and the continuous extension across the puncture. In a closed manifold the
-continuous extension across a puncture is proved from these estimates in
+extension across a puncture does not use the decay estimates of this file: it is proved in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), together
-with the smoothness of the filling
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`), and the
-removal of the singularity at infinity of a bubble in
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`) from the
+estimate for long annuli of small energy
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt`). The removal of
+the singularity at infinity of a bubble follows from it in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`).
 
