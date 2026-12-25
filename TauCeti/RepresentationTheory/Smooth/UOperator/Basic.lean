@@ -43,8 +43,6 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 
 * `Representation.uOperator ρ C hC t`: the operator `U_t = e_C ∘ ρ(t)` on `V`.
 * `Representation.invariantsUOperator ρ C hC t`: its restriction to `V^C`.
-* `Representation.invariantsDoubleCosetOperator ρ C t`: the double coset operator `[C t C]`
-  restricted to `V^C`.
 * `Representation.uOperatorHom ρ C hC T hT`: `t ↦ U_t` as a monoid homomorphism from a submonoid
   `T` of `G` to the endomorphisms of `V^C`, when every pair of elements of `T` splits `C`.
 
@@ -274,21 +272,6 @@ theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator {t : G}
   rw [uOperator_apply_eq_inverse_relIndex_smul_finsum ρ C hC hopen hv, smul_comm,
     Ring.inverse_natCast_smul_nsmul hu,
     doubleCosetOperator_apply_eq_finsum t (by rwa [weightSpace_one])]
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
-/-- The double coset operator `[C t C]` restricted to the invariants `V^C`. -/
-noncomputable def invariantsDoubleCosetOperator (t : G) :
-    Module.End A (invariants (ρ.comp C.subtype)) :=
-  (ρ.doubleCosetOperator C t).restrict fun v hv ↦ by
-    rw [← weightSpace_one] at hv ⊢
-    exact doubleCosetOperator_apply_mem_weightSpace t hv
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
-/-- The underlying value of `Representation.invariantsDoubleCosetOperator`. -/
-@[simp]
-theorem coe_invariantsDoubleCosetOperator_apply (t : G) (v : invariants (ρ.comp C.subtype)) :
-    (ρ.invariantsDoubleCosetOperator C t v : V) = ρ.doubleCosetOperator C t v :=
-  (rfl)
 
 /-- For `C ∩ t C t⁻¹` open in `C`, the double coset operator `[C t C]` on `V^C` is
 `[C : C ∩ t C t⁻¹]` times the operator `U_t`. -/

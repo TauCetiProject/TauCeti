@@ -269,7 +269,7 @@ end Map
 
 /-- If `T` is bijective, the canonical map from `M` to its iterate colimit along `T` is
 bijective. -/
-theorem bijective_of (hT : Function.Bijective T) : Function.Bijective (of T) := by
+theorem of_bijective (hT : Function.Bijective T) : Function.Bijective (of T) := by
   have hpow (n : ℕ) : Function.Bijective (T ^ n) := by
     rw [FunLike.coe_pow_eq_iterate]
     exact hT.iterate n
@@ -325,7 +325,7 @@ noncomputable def equivOfBijective (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘�
     (hS : Function.Bijective S) (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y)
     (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) : T.IterateColimit ≃ₗ[R] N :=
   LinearEquiv.ofBijective (map T S f hf) (map_bijective f hf hS.injective hinj hsurj) ≪≫ₗ
-    (LinearEquiv.ofBijective (of S) (bijective_of hS)).symm
+    (LinearEquiv.ofBijective (of S) (of_bijective hS)).symm
 
 /-- The identification `Module.End.IterateColimit.equivOfBijective` sends the class of `x` in the
 `n`-th stage to the element `y` with `S ^ n y = f x`. -/
