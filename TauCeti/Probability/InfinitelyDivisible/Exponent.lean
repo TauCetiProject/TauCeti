@@ -37,6 +37,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.integrable_levyIntegrand`: the integrand is integrable against every measure
   integrating `min 1 x²`, and `TauCeti.LevyTriplet.integrable_levyIntegrand` against the Lévy
   measure of a triplet.
+* `TauCeti.integrable_cexp_ofReal_mul_I_sub_one_sub`: the untruncated remainder
+  `e^{itx} - 1 - itx` is integrable against every measure integrating `x²`.
 * `TauCeti.tendsto_sq_mul_measureReal_abs_gt`: `r² ν {x | r < |x|} → 0` as `r → 0+`, for every
   measure integrating `min 1 x²`.
 * `TauCeti.LevyTriplet.pos_of_le_measureReal_abs_gt` and
@@ -202,6 +204,21 @@ theorem integrable_levyIntegrand {ν : Measure ℝ}
   ((integrable_min_one_sq hν).const_mul (t ^ 2 / 2 + 2)).mono'
     (measurable_levyIntegrand t).aestronglyMeasurable
     (ae_of_all _ (norm_levyIntegrand_le t))
+
+/-- The second-order Taylor remainder `e^{itx} - 1 - itx` is integrable against every measure `μ`
+integrating `x²`, being at most `t² x² / 2` in norm. Unlike `TauCeti.levyIntegrand`, it carries no
+truncation, so `μ` is typically the restriction of a Lévy measure to `{|x| ≤ 1}`. -/
+theorem integrable_cexp_ofReal_mul_I_sub_one_sub {μ : Measure ℝ}
+    (hμ : Integrable (fun x : ℝ ↦ x ^ 2) μ) (t : ℝ) :
+    Integrable (fun x : ℝ ↦ cexp ((t * x : ℝ) * I) - 1 - (t * x : ℝ) * I) μ := by
+  refine (hμ.const_mul (t ^ 2 / 2)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+  have h := norm_exp_ofReal_mul_I_sub_sum_le 2 (t * x)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
+    Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add,
+    Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
+  calc ‖cexp ((t * x : ℝ) * I) - 1 - (t * x : ℝ) * I‖ ≤ (t * x) ^ 2 / 2 := by
+        rw [sub_sub]; exact h
+    _ = t ^ 2 / 2 * x ^ 2 := by ring
 
 /-- For every measure `ν` with `∫⁻ min 1 x² dν < ∞`, the integral of the Lévy–Khintchine
 integrand against `ν` is continuous in the frequency. -/
