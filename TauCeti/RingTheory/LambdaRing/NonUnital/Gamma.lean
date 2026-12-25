@@ -37,8 +37,8 @@ elements `a • γʲ x` with `a ∈ Fⁱ R` and `i + j ≥ n`.
 * `TauCeti.PreLambdaStructure.mem_nonUnitalGammaFiltration_one`: `F¹ I = I ∩ K` for a λ-ideal `K`.
 * `TauCeti.PreLambdaStructure.smul_mem_nonUnitalGammaFiltration`: `Fᵐ R • Fⁿ I ⊆ Fᵐ⁺ⁿ I`.
 * `TauCeti.NonUnitalPreLambdaHom.map_mem_nonUnitalGammaFiltration`: naturality.
-* `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem`: `ψᵏ x ≡ kⁿ x` modulo
-  `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
+* `NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem_nonUnitalGammaFiltration`:
+  `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
 * `TauCeti.PreLambdaStructure.nonUnitalGammaFiltration_comap_fst_eq_span`: generators of the
   filtration for zero multiplication.
 
@@ -74,16 +74,19 @@ private theorem PreLambdaStructure.unitization_gamma_lambda_succ_inr (n : ℕ) (
 `γⁿ⁺¹ x = ∑ j ≤ n, (n choose j) λʲ⁺¹ x`. -/
 def NonUnitalPreLambdaStructure.gamma : NonUnitalPreLambdaStructure I :=
   ((PreLambdaStructure.binomial ℤ).unitization N).gamma.nonUnitalComap
-    (inrNonUnitalAlgHom ℤ I : I →ₙ+* Unitization ℤ I) inr_injective
+    (inrNonUnitalAlgHom ℤ I).toNonUnitalRingHom
+    (by rw [NonUnitalAlgHom.coe_toNonUnitalRingHom]
+        exact fun x y hxy => inr_injective (R := ℤ) (by simpa using hxy))
     (fun n x => ∑ j ∈ range n, (n - 1).choose j • N.lambda (j + 1) x) (by simp) <| by
       rintro (_ | n) hn x
       · exact absurd rfl hn
-      · exact ((PreLambdaStructure.binomial ℤ).unitization_gamma_lambda_succ_inr N n x).symm
+      · simp only [NonUnitalAlgHom.coe_toNonUnitalRingHom, inrNonUnitalAlgHom_toFun,
+          Nat.add_sub_cancel, PreLambdaStructure.unitization_gamma_lambda_succ_inr]
 
 /-- The formula for the γ-operations: `γⁿ⁺¹ x = ∑ j ≤ n, (n choose j) λʲ⁺¹ x`. -/
 theorem NonUnitalPreLambdaStructure.gamma_lambda_succ (n : ℕ) (x : I) :
-    N.gamma.lambda (n + 1) x = ∑ j ∈ range (n + 1), n.choose j • N.lambda (j + 1) x :=
-  congrFun₂ (PreLambdaStructure.nonUnitalComap_lambda _ _ _ _ _ _) (n + 1) x
+    N.gamma.lambda (n + 1) x = ∑ j ∈ range (n + 1), n.choose j • N.lambda (j + 1) x := by
+  rw [gamma, PreLambdaStructure.nonUnitalComap_lambda, Nat.add_sub_cancel]
 
 /-- The γ-operations of the unitization are those of `R` and of `I`. -/
 @[simp]
@@ -136,18 +139,18 @@ theorem nonUnitalGammaFiltration_antitone : Antitone (Λ.nonUnitalGammaFiltratio
 theorem smul_mem_nonUnitalGammaFiltration {K₀ : Ideal R} (hK : K₀.map (Λ.unitizationInl N) ≤ K)
     {a : R} (ha : a ∈ Λ.gammaFiltration K₀ m) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
     a • x ∈ Λ.nonUnitalGammaFiltration N K (m + n) := by
-  have ha' : (inl a : Unitization R I) ∈ (Λ.unitization N).gammaFiltration K m :=
-    by
+  have ha' : (inl a : Unitization R I) ∈ (Λ.unitization N).gammaFiltration K m := by
     simpa using map_gammaFiltration_le (Λ.unitizationInl N) hK m (Ideal.mem_map_of_mem _ ha)
   rw [mem_nonUnitalGammaFiltration, ← inl_mul_inr]
-  exact SetLike.mul_mem_graded ha' hx
+  exact SetLike.mul_mem_graded ha' (mem_nonUnitalGammaFiltration.1 hx)
 
 /-- `Fᵐ I * Fⁿ I ⊆ Fᵐ⁺ⁿ I`. -/
 theorem mul_mem_nonUnitalGammaFiltration (hx : x ∈ Λ.nonUnitalGammaFiltration N K m)
     (hy : y ∈ Λ.nonUnitalGammaFiltration N K n) :
     x * y ∈ Λ.nonUnitalGammaFiltration N K (m + n) := by
   rw [mem_nonUnitalGammaFiltration, inr_mul]
-  exact SetLike.mul_mem_graded hx hy
+  exact SetLike.mul_mem_graded (mem_nonUnitalGammaFiltration.1 hx)
+    (mem_nonUnitalGammaFiltration.1 hy)
 
 /-- `γⁿ x ∈ Fⁿ I` for `x ∈ I ∩ K`. -/
 theorem gamma_lambda_mem_nonUnitalGammaFiltration (hx : (x : Unitization R I) ∈ K) :
@@ -165,20 +168,10 @@ theorem _root_.TauCeti.NonUnitalPreLambdaHom.map_mem_nonUnitalGammaFiltration [N
     f x ∈ Λ.nonUnitalGammaFiltration N' K' n := by
   simpa using map_gammaFiltration_le (f.unitizationMap Λ) hf n (Ideal.mem_map_of_mem _ hx)
 
-/-- **The Adams operations on the graded quotients of a nonunital λ-algebra**: `ψᵏ x ≡ kⁿ x` modulo
-`Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if `ψᵏ` is the identity of `R ⊕ I` modulo `F¹`. -/
-theorem _root_.TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem
-    (h : N.IsSpecialOver Λ) {k : ℕ}
-    (hK : ∀ z, (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1)
-    (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
-    N.adams k x - k ^ n • x ∈ Λ.nonUnitalGammaFiltration N K (n + 1) := by
-  have hspecial := NonUnitalPreLambdaStructure.isSpecialOver_iff_unitization.1 h
-  simpa [nsmul_eq_mul] using hspecial.adams_sub_pow_mul_mem_gammaFiltration hK hx
-
 /-! ### Zero multiplication -/
 
 /-- The span of the elements `a • γʲ x` with `a ∈ Fⁱ R` and `i + j ≥ n`. -/
-private def squareZeroSpan (Λ : PreLambdaStructure R) (N : NonUnitalPreLambdaStructure I)
+private abbrev squareZeroSpan (Λ : PreLambdaStructure R) (N : NonUnitalPreLambdaStructure I)
     (K₀ : Ideal R) (n : ℕ) : Submodule R I :=
   Submodule.span R {y | ∃ i j, n ≤ i + j ∧
     ∃ a ∈ Λ.gammaFiltration K₀ i, ∃ x, a • N.gamma.lambda j x = y}
@@ -212,10 +205,16 @@ private def squareZeroIdeal (Λ : PreLambdaStructure R) (N : NonUnitalPreLambdaS
     rw [smul_eq_mul, snd_mul, h, add_zero]
     exact add_mem (Submodule.smul_mem _ _ hz.2) (smul_mem_squareZeroSpan_of_mem hz.1 _)
 
+private theorem mem_squareZeroIdeal {h : ∀ x y : I, x * y = 0} {K₀ : Ideal R}
+    {z : Unitization R I} : z ∈ squareZeroIdeal Λ N h K₀ n ↔
+      z.fst ∈ Λ.gammaFiltration K₀ n ∧ z.snd ∈ squareZeroSpan Λ N K₀ n :=
+  Iff.rfl
+
 private theorem squareZeroIdeal_gradedMonoid (h : ∀ x y : I, x * y = 0) (K₀ : Ideal R) :
     SetLike.GradedMonoid (squareZeroIdeal Λ N h K₀) where
-  one_mem := ⟨by simp, by simp⟩
+  one_mem := mem_squareZeroIdeal.2 ⟨by simp, by simp⟩
   mul_mem i j y z hy hz := by
+    rw [mem_squareZeroIdeal] at hy hz ⊢
     refine ⟨SetLike.mul_mem_graded hy.1 hz.1, ?_⟩
     rw [snd_mul, h, add_zero]
     exact add_mem (smul_mem_squareZeroSpan hy.1 hz.2)
@@ -233,14 +232,15 @@ theorem nonUnitalGammaFiltration_comap_fst_eq_span (h : ∀ x y : I, x * y = 0) 
   · have := squareZeroIdeal_gradedMonoid (Λ := Λ) (N := N) h K₀
     suffices hle : (Λ.unitization N).gammaFiltration (K₀.comap (fstHom R I)) n ≤
         squareZeroIdeal Λ N h K₀ n from
-      (hle (mem_nonUnitalGammaFiltration.1 hx)).2
+      (mem_squareZeroIdeal.1 (hle (mem_nonUnitalGammaFiltration.1 hx))).2
     refine gammaFiltration_le_iff.2 fun l hl hn => ?_
     have hprod := SetLike.list_prod_map_mem_graded (A := squareZeroIdeal Λ N h K₀) l Prod.fst
       (fun p => (Λ.unitization N).gamma.lambda p.1 p.2) fun p hp => ?_
-    · exact ⟨gammaFiltration_antitone hn hprod.1, Submodule.span_mono
+    · rw [mem_squareZeroIdeal] at hprod ⊢
+      exact ⟨gammaFiltration_antitone hn hprod.1, Submodule.span_mono
         (by rintro _ ⟨i, j, hij, hy⟩; exact ⟨i, j, hn.trans hij, hy⟩) hprod.2⟩
-    · rw [gamma_unitization]
-      have hp₀ : p.2.fst ∈ K₀ := (hl p hp).2
+    · rw [gamma_unitization, mem_squareZeroIdeal]
+      have hp₀ : p.2.fst ∈ K₀ := by simpa using (hl p hp).2
       refine ⟨by simpa using gamma_lambda_mem_gammaFiltration hp₀ p.1, ?_⟩
       rw [snd_unitization_lambda]
       refine sum_mem fun q hq => ?_
@@ -254,5 +254,18 @@ theorem nonUnitalGammaFiltration_comap_fst_eq_span (h : ∀ x y : I, x * y = 0) 
     simpa using hb
 
 end PreLambdaStructure
+
+/-! ### Adams operations -/
+
+/-- **The Adams operations on the graded quotients of a nonunital λ-algebra**: `ψᵏ x ≡ kⁿ x` modulo
+`Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if `ψᵏ` is the identity of `R ⊕ I` modulo `F¹`. -/
+theorem NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem_nonUnitalGammaFiltration
+    {Λ : PreLambdaStructure R} {N : NonUnitalPreLambdaStructure I} {K : Ideal (Unitization R I)}
+    {n : ℕ} {x : I} (h : N.IsSpecialOver Λ) {k : ℕ}
+    (hK : ∀ z, (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1)
+    (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    N.adams k x - k ^ n • x ∈ Λ.nonUnitalGammaFiltration N K (n + 1) := by
+  have hspecial := NonUnitalPreLambdaStructure.isSpecialOver_iff_unitization.1 h
+  simpa [nsmul_eq_mul] using hspecial.adams_sub_pow_mul_mem_gammaFiltration hK hx
 
 end TauCeti

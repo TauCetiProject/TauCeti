@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LambdaRing.NonUnital.Basic
+public import TauCeti.RingTheory.LambdaRing.NonUnital.Gamma
 
 /-!
 # Nonunital λ-algebras with zero multiplication
@@ -16,9 +16,10 @@ nonunital λ-algebras of this kind over `K₀`: their λ-operations are additive
 enters the λ-ring `K₀ ⊕ Kₘ` is zero on `Kₘ`.
 
 Every such `I` carries the *weight-one structure* `λⁿ x = (-1)ⁿ⁺¹ x`, on which `ψⁿ` is
-multiplication by `n`. In the unitization over the binomial λ-ring `ℤ`, the elements `1 + x` are
-then line elements. It makes `I` a nonunital λ-algebra over `ℤ`, since `ℤ ⊕ I` is the image of the
-group ring of the additive group of `I`, in which group elements are line elements.
+multiplication by `n` and `γⁿ` is zero for `n ≥ 2`. In the unitization over the binomial λ-ring `ℤ`,
+the elements `1 + x` are then line elements. It makes `I` a nonunital λ-algebra over `ℤ`, since
+`ℤ ⊕ I` is the image of the group ring of the additive group of `I`, in which group elements are
+line elements.
 
 ## Main definitions
 
@@ -28,6 +29,8 @@ group ring of the additive group of `I`, in which group elements are line elemen
 
 * `TauCeti.NonUnitalPreLambdaStructure.lambda_add_of_mul_eq_zero`: the operations are additive.
 * `TauCeti.NonUnitalPreLambdaStructure.adams_of_mul_eq_zero`: `ψⁿ x = (-1)ⁿ⁺¹ n λⁿ x`.
+* `TauCeti.NonUnitalPreLambdaStructure.weightOne_gamma_lambda_eq_zero`: `γⁿ x = 0` for `n ≥ 2` in
+  the weight-one structure.
 * `TauCeti.NonUnitalPreLambdaStructure.isSpecialOver_weightOne`: the weight-one structure is a
   nonunital λ-algebra over `ℤ`.
 
@@ -87,6 +90,7 @@ def weightOne (h : ∀ x y : I, x * y = 0) : NonUnitalPreLambdaStructure I where
 variable (h : ∀ x y : I, x * y = 0)
 
 /-- The operations of the weight-one structure: `λⁿ x = (-1)ⁿ⁺¹ x` for `n ≥ 1`. -/
+@[simp]
 theorem weightOne_lambda {n : ℕ} (hn : n ≠ 0) (x : I) :
     (weightOne h).lambda n x = (-1 : ℤ) ^ (n + 1) • x := by
   simp [weightOne, hn]
@@ -99,6 +103,19 @@ theorem weightOne_adams (n : ℕ) (x : I) : (weightOne h).adams n x = n • x :=
   rw [adams_of_mul_eq_zero _ h, weightOne_lambda h hn, smul_smul, mul_right_comm, ← mul_pow]
   simp
 
+/-- In the weight-one structure, `γⁿ x = 0` for `n ≥ 2`. -/
+@[simp]
+theorem weightOne_gamma_lambda_eq_zero {n : ℕ} (hn : 2 ≤ n) (x : I) :
+    (weightOne h).gamma.lambda n x = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have hsum := Int.alternating_sum_range_choose_of_ne (n := n + 1) (by omega)
+  rw [gamma_lambda_succ, ← zero_smul ℤ x, ← hsum, sum_smul]
+  refine sum_congr rfl fun j _ => ?_
+  rw [weightOne_lambda h j.succ_ne_zero, ← natCast_zsmul, smul_smul]
+  congr 1
+  rw [Nat.succ_eq_add_one, pow_add]
+  ring
+
 /-- In the unitization of the weight-one structure over `ℤ`, the elements `1 + x` are line
 elements. -/
 theorem isLine_one_add_inr_weightOne (x : I) :
@@ -110,7 +127,7 @@ theorem isLine_one_add_inr_weightOne (x : I) :
   rw [← inl_one, PreLambdaStructure.unitization_lambda_inl_add_inr, h1.lambda_eq_zero hn,
     sum_range_succ', sum_range_succ', sum_eq_zero fun i _ => by
       rw [h1.lambda_eq_zero (by omega), zero_smul]]
-  simp [weightOne_lambda, pow_succ]
+  simp [pow_succ]
 
 /-- **The weight-one structure is a nonunital λ-algebra** over `ℤ`. Its unitization is a quotient of
 the line-monomial λ-ring on the group ring of `I`, through `[x] ↦ 1 + x`. -/

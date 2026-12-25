@@ -47,20 +47,22 @@ variable {R : Type*} [CommRing R] (Λ : PreLambdaStructure R) (I : Ideal R) (hI 
 /-- The restriction of a pre-λ structure to a λ-ideal `I`, as a nonunital pre-λ structure: the
 operations `λⁿ` with `n ≥ 1` are those of the ambient ring. -/
 def nonUnitalRestrict : NonUnitalPreLambdaStructure I :=
-  Λ.nonUnitalComap (NonUnitalSubringClass.subtype I) Subtype.val_injective
+  Λ.nonUnitalComap (NonUnitalSubringClass.subtype I) (NonUnitalSubringClass.subtype_injective I)
     (fun n x => if hn : n = 0 then 0 else ⟨Λ.lambda n x, hI.lambda_mem hn x.property⟩) (by simp)
-    (fun n hn x => by simp [hn])
+    (fun n hn x => by
+      rw [dite_eq_right hn, NonUnitalSubringClass.subtype_apply,
+        NonUnitalSubringClass.subtype_apply])
 
 /-- For `n ≥ 1`, the operation `λⁿ` of a λ-ideal is that of the ambient ring. -/
+@[simp]
 theorem coe_nonUnitalRestrict_lambda {n : ℕ} (hn : n ≠ 0) (x : I) :
-    ((Λ.nonUnitalRestrict I hI).lambda n x : R) = Λ.lambda n x :=
-  (congrArg Subtype.val (congrFun₂ (Λ.nonUnitalComap_lambda _ _ _ _ _) n x)).trans
-    (by rw [dite_eq_right hn])
+    ((Λ.nonUnitalRestrict I hI).lambda n x : R) = Λ.lambda n x := by
+  rw [nonUnitalRestrict, nonUnitalComap_lambda, dite_eq_right hn]
 
 /-- Addition `R ⊕ I → R`, `a + x ↦ a + x`, as a morphism of pre-λ structures. -/
 def unitizationAdd : PreLambdaHom (Λ.unitization (Λ.nonUnitalRestrict I hI)) Λ :=
   unitizationLift (PreLambdaHom.id Λ) (NonUnitalSubringClass.subtype I) (by simp)
-    (fun n hn x => by simp [Λ.coe_nonUnitalRestrict_lambda I hI hn])
+    (fun n hn x => by simp [hn])
 
 @[simp]
 theorem unitizationAdd_apply (x : Unitization R I) :

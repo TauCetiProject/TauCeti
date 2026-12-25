@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LambdaRing.NonUnital.Gamma
 public import TauCeti.RingTheory.LambdaRing.NonUnital.SquareZero
 
 /-!
@@ -26,22 +25,11 @@ Let `I` be a commutative ring without unit in which every product is zero.
 
 public noncomputable section
 
-open Finset Unitization
+open Unitization
 
 namespace TauCeti.NonUnitalPreLambdaStructure.Examples
 
 variable {I : Type*} [NonUnitalCommRing I] (h : ∀ x y : I, x * y = 0)
-
-/-- In the weight-one structure, `γⁿ x = 0` for `n ≥ 2`. -/
-theorem weightOne_gamma_lambda_add_two (n : ℕ) (x : I) :
-    (weightOne h).gamma.lambda (n + 2) x = 0 := by
-  have hsum := Int.alternating_sum_range_choose_of_ne (n := n + 1) (by omega)
-  rw [gamma_lambda_succ, ← zero_smul ℤ x, ← hsum, sum_smul]
-  refine sum_congr rfl fun j _ => ?_
-  rw [weightOne_lambda h j.succ_ne_zero, ← natCast_zsmul, smul_smul]
-  congr 1
-  rw [Nat.succ_eq_add_one, pow_add]
-  ring
 
 /-- `F¹ I = I` in the weight-one structure. -/
 example : (PreLambdaStructure.binomial ℤ).nonUnitalGammaFiltration (weightOne h)
@@ -57,8 +45,7 @@ example : (PreLambdaStructure.binomial ℤ).nonUnitalGammaFiltration (weightOne 
   rw [PreLambdaStructure.nonUnitalGammaFiltration_comap_fst_eq_span h, Submodule.span_eq_bot]
   rintro _ ⟨i, j, hij, a, ha, x, rfl⟩
   rcases eq_or_ne i 0 with rfl | hi
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ j by omega)
-    rw [weightOne_gamma_lambda_add_two, smul_zero]
+  · rw [weightOne_gamma_lambda_eq_zero h (by omega), smul_zero]
   · have ha₀ :=
       PreLambdaStructure.gammaFiltration_le_self (PreLambdaStructure.isLambdaIdeal_bot _) hi ha
     rw [Ideal.mem_bot.1 ha₀, zero_smul]
@@ -75,9 +62,7 @@ example (x : I) (hx : 8 • x ≠ 0) :
     ¬ (constant h).IsSpecialOver (PreLambdaStructure.binomial ℤ) := fun hs => hx <| by
   have hadams := (isSpecialOver_iff_unitization.1 hs).adams_adams 2 2 (x : Unitization ℤ I)
   simp only [PreLambdaStructure.unitization_adams_inr, adams_of_mul_eq_zero _ h, constant] at hadams
-  have := inr_injective hadams
-  norm_num [smul_smul] at this
-  rw [← natCast_zsmul, show ((8 : ℕ) : ℤ) = 4 - (-4) by norm_num, sub_smul, this]
-  simp
+  have h4 : (4 : ℤ) • x = (-4 : ℤ) • x := by simpa [smul_smul] using inr_injective hadams
+  rw [← natCast_zsmul, show ((8 : ℕ) : ℤ) = 4 - (-4) by norm_num, sub_smul, h4, sub_self]
 
 end TauCeti.NonUnitalPreLambdaStructure.Examples

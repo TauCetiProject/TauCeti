@@ -200,6 +200,7 @@ theorem unitization_lambda_inl (n : ℕ) (a : R) :
   simpa [N.lambda_apply_zero] using Λ.unitization_lambda_inl_add_inr N n a 0
 
 /-- For `n ≥ 1`, the operation `λⁿ` of the unitization restricts to that of `I`. -/
+@[simp]
 theorem unitization_lambda_inr {n : ℕ} (hn : n ≠ 0) (x : I) :
     (Λ.unitization N).lambda n (x : Unitization R I) = (N.lambda n x : Unitization R I) := by
   ext
@@ -260,9 +261,10 @@ def unitizationLift (f : PreLambdaHom Λ Λ') (g : I →ₙ+* S)
     (hg : ∀ n, n ≠ 0 → ∀ x, g (N.lambda n x) = Λ'.lambda n (g x)) :
     PreLambdaHom (Λ.unitization N) Λ' :=
   letI := (f : R →+* S).toAlgebra
-  let φ : Unitization R I →ₐ[R] S := Unitization.lift
-    { g with map_smul' := fun a x => (hsmul a x).trans (Algebra.smul_def a (g x)).symm }
-  have hinl (a : R) : φ (inl a) = f a := φ.commutes a
+  have hg_smul (a : R) (x : I) : g (a • x) = a • g x := by
+    rw [hsmul, Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
+  let φ : Unitization R I →ₐ[R] S := Unitization.lift { g with map_smul' := hg_smul }
+  have hinl (a : R) : φ (inl a) = f a := by simp [φ, RingHom.algebraMap_toAlgebra]
   have hinr (x : I) : φ x = g x := by simp [φ]
   PreLambdaHom.ofClosure (φ : Unitization R I →+* S)
     addSubgroupClosure_range_inl_union_range_inr <| by
@@ -483,12 +485,13 @@ theorem isSpecialOver_iff_unitization : N.IsSpecialOver Λ ↔ (Λ.unitization N
 
 /-- The base of a nonunital λ-algebra is special. -/
 theorem IsSpecialOver.isSpecial (h : N.IsSpecialOver Λ) : Λ.IsSpecial :=
-  h.of_surjective (Λ.unitizationFst N) fun a => ⟨inl a, by simp⟩
+  (isSpecialOver_iff_unitization.1 h).of_surjective (Λ.unitizationFst N) fun a => ⟨inl a, by simp⟩
 
 /-- The zero ring is a nonunital λ-algebra over every special λ-ring. -/
 theorem isSpecialOver_iff_of_subsingleton [Subsingleton I] : N.IsSpecialOver Λ ↔ Λ.IsSpecial :=
-  ⟨IsSpecialOver.isSpecial, fun h => h.of_injective (Λ.unitizationFst N) fun _ _ hxy =>
-    Unitization.ext hxy (Subsingleton.elim _ _)⟩
+  ⟨IsSpecialOver.isSpecial, fun h => isSpecialOver_iff_unitization.2 <|
+    h.of_injective (Λ.unitizationFst N) fun _ _ hxy =>
+      Unitization.ext (by simpa using hxy) (Subsingleton.elim _ _)⟩
 
 /-- **The identities of a nonunital λ-algebra**: `I` is a nonunital λ-algebra over `R` exactly when
 `R` is special, the operations on `a • x` and on `x * y` are the universal products, and those on
@@ -504,13 +507,13 @@ theorem isSpecialOver_iff_totalSeries : N.IsSpecialOver Λ ↔ Λ.IsSpecial ∧
       ((Λ.unitization N).totalSeries (inr x)).lambdaIteration m := by
   refine ⟨fun h => ⟨h.isSpecial, fun a x => ?_, fun x y => ?_, fun m hm x => ?_⟩,
     fun ⟨hΛ, hsmul, hmul, hlam⟩ => ?_⟩
-  · rw [← inl_mul_inr, h.totalSeries_mul]
-  · rw [inr_mul, h.totalSeries_mul]
-  · rw [← Λ.unitization_lambda_inr N hm, h.totalSeries_lambda]
+  · rw [← inl_mul_inr, (isSpecialOver_iff_unitization.1 h).totalSeries_mul]
+  · rw [inr_mul, (isSpecialOver_iff_unitization.1 h).totalSeries_mul]
+  · rw [← Λ.unitization_lambda_inr N hm, (isSpecialOver_iff_unitization.1 h).totalSeries_lambda]
   have hinl (a : R) : (Λ.unitization N).totalSeries (inl a) =
       PowerSeries.map (inlRingHom R I) (Λ.totalSeries a) :=
     ((Λ.unitizationInl N).map_totalSeries a).symm
-  refine PreLambdaStructure.isSpecial_of_closure_of_totalSeries
+  refine isSpecialOver_iff_unitization.2 <| PreLambdaStructure.isSpecial_of_closure_of_totalSeries
     addSubgroupClosure_range_inl_union_range_inr ?_ ?_
   · rintro _ (⟨a, rfl⟩ | ⟨x, rfl⟩) _ (⟨b, rfl⟩ | ⟨y, rfl⟩)
     · rw [← inl_mul, hinl, hinl, hinl, hΛ.totalSeries_mul, map_lambdaProduct]
@@ -536,8 +539,9 @@ theorem IsSpecialOver.restrictScalars [Algebra R S] [Module S I] [IsScalarTower 
     { __ := (mapScalars R S I : Unitization R I →+* Unitization S I)
       map_lambda' := fun n x => Unitization.ext (by simp [hmap])
         (by simp [PreLambdaStructure.snd_unitization_lambda, ← hmap]) }
-  refine (PreLambdaStructure.isSpecial_prod_iff.2 ⟨hΛ, h⟩).of_injective
-    ((Λ.unitizationFst N).prod g) fun x y hxy => ?_
+  refine isSpecialOver_iff_unitization.2 <| (PreLambdaStructure.isSpecial_prod_iff.2
+    ⟨hΛ, isSpecialOver_iff_unitization.1 h⟩).of_injective
+      ((Λ.unitizationFst N).prod g) fun x y hxy => ?_
   rw [PreLambdaHom.prod_apply, PreLambdaHom.prod_apply, Prod.mk.injEq] at hxy
   exact eq_of_fst_eq_of_mapScalars_eq hxy.1 hxy.2
 
