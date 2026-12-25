@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
+import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.Dense
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
@@ -44,6 +45,9 @@ section with the translate of the theta evaluation.
   coordinate section `s i` is `θ_i`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mul_apply`: the theta evaluation is the
   quotient by the coordinate sections, times `θ`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_eq_mul_of_comp`: if the coordinate
+  sections of one system are among those of another, with proportional coordinates, the theta
+  evaluations are proportional.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mem_thetaSpace`: the theta evaluation
   of a section in the span of the coordinate sections over the base ring is a theta function of
   type `D`.
@@ -153,6 +157,24 @@ theorem thetaEval_mul_apply (h : HasThetaCoordinates M s φ D θ) {z : V}
   rw [thetaEval_def, ← map_mul, (h.isHomogeneousCoordinates z).eval_mul_apply hΨ, map_mul,
     Iso.inv_hom_id_apply]
 
+/-- **Theta evaluations for nested coordinate sections.** Let `θ₁` be theta coordinates for
+sections `s₁ i` and `θ₂` theta coordinates for sections `s₂ j` of the same sheaf `M`, along the
+same family of points, with `s₂ (k i) = s₁ i`. If `θ₂ z (k i) = u * θ₁ z i` for all `i` at some
+`z`, and some `θ₁ z i` is nonzero, then the theta evaluation of every section for `θ₂` at `z` is
+`u` times its theta evaluation for `θ₁` at `z`. -/
+theorem thetaEval_eq_mul_of_comp {D₁ D₂ : AppellHumbertData L}
+    {s₁ : ι → Γ(M, ⊤)} {κ : Type*} {s₂ : κ → Γ(M, ⊤)} {θ₁ : V → ι → ℂ} {θ₂ : V → κ → ℂ}
+    (h₁ : HasThetaCoordinates M s₁ φ D₁ θ₁) (h₂ : HasThetaCoordinates M s₂ φ D₂ θ₂)
+    (k : ι → κ) (hk : ∀ i, s₂ (k i) = s₁ i) {z : V} {u : ℂ}
+    (hu : ∀ i, θ₂ z (k i) = u * θ₁ z i) (hz : ∃ i, θ₁ z i ≠ 0) (t : Γ(M, ⊤)) :
+    h₂.thetaEval t z = u * h₁.thetaEval t z := by
+  obtain ⟨i, hi⟩ := hz
+  have key := h₁.thetaEval_mul_apply (h₂.isHomogeneousCoordinates z).isSectionLift_eval t i
+  rw [← hk, Scheme.Hom.IsHomogeneousCoordinates.eval_section, Iso.inv_hom_id_apply, hu,
+    ← h₂.thetaEval_def] at key
+  refine mul_left_cancel₀ hi ?_
+  linear_combination -key
+
 /-- The theta evaluations at `z` of any family of sections are homogeneous coordinates of the point
 `φ z` for that family. -/
 theorem isHomogeneousCoordinates_thetaEval (h : HasThetaCoordinates M s φ D θ) (z : V)
@@ -224,26 +246,21 @@ vanishes identically vanishes at every point: it vanishes at a dense set of poin
 where it does not vanish is open. -/
 theorem nonvanishingLocus_eq_bot_of_thetaEval_eq_zero (h : HasThetaCoordinates M s φ D θ)
     (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t : Γ(M, ⊤)}
-    (ht : h.thetaEval t = 0) : M.nonvanishingLocus t = ⊥ := by
-  by_contra hne
-  obtain ⟨_, hx, z, rfl⟩ := hφ.inter_open_nonempty _ (M.nonvanishingLocus t).isOpen
-    ((M.nonvanishingLocus t).ne_bot_iff_nonempty.1 hne)
-  exact (h.preimage_nonvanishingLocus_eq_top_iff_thetaEval t z).1
-    (Scheme.preimage_eq_top_of_closedPoint_mem _ hx) (congrFun ht z)
+    (ht : h.thetaEval t = 0) : M.nonvanishingLocus t = ⊥ :=
+  Scheme.Modules.nonvanishingLocus_eq_bot_of_isHomogeneousCoordinates
+    (hφ.mono (by rintro _ ⟨z, rfl⟩; exact Set.mem_iUnion.2 ⟨z, _, rfl⟩))
+    (fun z ↦ h.isHomogeneousCoordinates_thetaEval z fun _ : Unit ↦ t) (i := ())
+    fun z ↦ by rw [ht, Pi.zero_apply, map_zero]
 
 /-- Two sections of a line bundle with the same theta evaluation along a dense family of complex
 points have the same nonvanishing locus: their difference vanishes everywhere. -/
 theorem nonvanishingLocus_eq_of_thetaEval_eq (h : HasThetaCoordinates M s φ D θ)
     (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t t' : Γ(M, ⊤)}
-    (htt' : h.thetaEval t = h.thetaEval t') : M.nonvanishingLocus t = M.nonvanishingLocus t' := by
-  -- if `u` and `u'` have the same theta evaluation, `u - u'` vanishes everywhere, so the locus of
-  -- `u = u' + (u - u')` lies in that of `u'`
-  have key {u u' : Γ(M, ⊤)} (huu' : h.thetaEval u = h.thetaEval u') :
-      M.nonvanishingLocus u ≤ M.nonvanishingLocus u' := by
-    have hsub : h.thetaEval (u - u') = 0 := by simpa [huu'] using map_sub h.thetaEvalHom u u'
-    simpa [h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ hsub] using
-      M.nonvanishingLocus_add_le u' (u - u')
-  exact (key htt').antisymm (key htt'.symm)
+    (htt' : h.thetaEval t = h.thetaEval t') : M.nonvanishingLocus t = M.nonvanishingLocus t' :=
+  Scheme.Modules.nonvanishingLocus_eq_of_isHomogeneousCoordinates
+    (hφ.mono (by rintro _ ⟨z, rfl⟩; exact Set.mem_iUnion.2 ⟨z, _, rfl⟩))
+    (fun z ↦ h.isHomogeneousCoordinates_thetaEval z id) (i := t) (j := t')
+    fun z ↦ congrArg _ (congrFun htt' z)
 
 /-- **The theta evaluation is injective.** On a reduced scheme `X`, let `φ` be a family of complex
 points whose images are dense in `X`, with theta coordinates for sections of a line bundle `M`.
