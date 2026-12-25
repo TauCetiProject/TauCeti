@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Order.Partition.Refinement
 import Mathlib.Algebra.Group.Pi.Units
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Units
 import TauCeti.Order.Partition.Icc
 
@@ -78,7 +79,11 @@ lattices form a multiplicative sequence.
   `IsPartitionMultiplicativeWith.apply_bot_top`, `IsPartitionMultiplicativeWith.eq`,
   `multiplicativeOfFun`, `isPartitionMultiplicativeWith_zeta`, `isPartitionMultiplicativeWith_one`
   and `mul_apply_bot_top_eq_sum` in
-  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`.
+  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`. The proof of the
+  composition law follows `blockWeight`, `apply_mul_apply_eq_prod_blockWeight` and
+  `isPartitionMultiplicativeWith_mul`, and the proof that inverses are multiplicative follows
+  `multiplicativeInvFun`, `sum_eq_apply_bot_add` and `isPartitionMultiplicative_inv`, in the same
+  file.
 -/
 
 public section
@@ -230,8 +235,7 @@ variable [CommSemiring R] {F G : PartitionIncidence R} {f g : ℕ → R}
 `t`. -/
 private theorem mul_prod_card_eq {γ : Type*} (f g : ℕ → R) (t : Finset (Finset γ)) :
     g #t * ∏ u ∈ t, f #u = g (Multiset.card (t.val.map card)) * ((t.val.map card).map f).prod := by
-  rw [Multiset.card_map, Multiset.map_map, prod_eq_multiset_prod, card_val]
-  rfl
+  rw [Multiset.card_map, Multiset.map_map, prod_eq_multiset_prod, card_val, Function.comp_def]
 
 /-- A sum over the partitions `ρ` of a finset `s` of `g(#ρ) ∏_{u ∈ ρ} f(#u)` is the same sum over
 the partitions of `Fin #s`. -/
@@ -334,9 +338,13 @@ private theorem sum_invFun {v : R} (hv : f 1 * v = 1) (n : ℕ) :
     refine ⟨fun h ↦ (Finpartition.eq_of_le_of_card_parts_le bot_le ?_).symm, fun h ↦ by simp [h]⟩
     simpa [Finpartition.card_bot] using h
   have hprod : ∏ B ∈ (⊥ : Finpartition (univ : Finset (Fin n))).parts, f #B = f 1 ^ n := by simp
-  rw [← sum_filter_add_sum_filter_not _ fun π ↦ #π.parts < n, hbot, sum_singleton, invFun_eq,
-    Finpartition.card_bot, card_fin, hprod, mul_right_comm, ← mul_pow, mul_comm v, hv, one_pow,
-    one_mul, add_sub_cancel]
+  have hpow : (v * f 1) ^ n = 1 := by rw [mul_comm, hv, one_pow]
+  rw [← sum_filter_add_sum_filter_not _ fun π ↦ #π.parts < n, hbot, sum_singleton,
+    invFun_eq f v #(⊥ : Finpartition (univ : Finset (Fin n))).parts, Finpartition.card_bot,
+    card_fin, hprod]
+  linear_combination ((if n = 1 then 1 else 0) -
+    ∑ π : Finpartition (univ : Finset (Fin n)) with #π.parts < n,
+      invFun f v #π.parts * ∏ B ∈ π.parts, f #B) * hpow
 
 /-- **Inverses** (Stanley, EC2, Proposition 5.1.12). A right inverse of a multiplicative sequence is
 multiplicative. -/
