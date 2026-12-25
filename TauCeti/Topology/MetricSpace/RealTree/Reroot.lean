@@ -193,13 +193,9 @@ theorem rerootIsometryEquiv_root (hg : codingDist g 0 1 = 0) (u : I) :
 theorem measurePreserving_rerootIsometryEquiv (hg : codingDist g 0 1 = 0) (u : I) :
     MeasurePreserving (rerootIsometryEquiv g hg u) (mass (reroot g hg u) : Measure _)
       (mass g : Measure _) := by
-  have hcomp : rerootIsometryEquiv g hg u ∘ proj (reroot g hg u) = proj g ∘ rotate u :=
-    funext fun s ↦ rerootIsometryEquiv_proj hg u s
-  rw [coe_mass, coe_mass]
-  refine .map_of_comp ?_ (rerootIsometryEquiv g hg u).continuous.measurable
-    (continuous_proj _).measurable
-  rw [hcomp]
-  exact ((continuous_proj g).measurable.measurePreserving volume).comp (measurePreserving_rotate u)
+  rw [rerootIsometryEquiv]
+  exact measurePreserving_isometryEquiv _ _ _ <|
+    (measurePreserving_proj g).comp (measurePreserving_rotate u)
 
 end CodedTree
 
