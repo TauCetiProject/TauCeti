@@ -25,7 +25,6 @@ the rotations of the words of forests can be counted.
 
 ## Main definitions
 
-* `List.wordHeight`: the height `∑ (a - 1)` of a word.
 * `TauCeti.treeWords`: the language of tree words.
 
 ## Main statements
@@ -42,6 +41,8 @@ the rotations of the words of forests can be counted.
   `Language.IsVeryPure.mem_kstar_of_append_mem`, if `uv` and `vu` are products of tree words, then
   so are `u` and `v`.
 * `TauCeti.isVeryPure_comap_val_treeWords`: the same over the finite alphabets `Fin M`.
+* `TauCeti.map_val_comap_val_treeWords`: read over `ℕ`, the tree words over `Fin M` are the tree
+  words all of whose letters are smaller than `M`.
 * `TauCeti.exists_rotate_mem_kstar_treeWords_iff`: a word has a rotation, by less than its
   length, that is a product of tree words exactly when its height is negative.
 * `TauCeti.exists_isForestCode_isRotated_iff`: for `k ≥ 1`, the rotations of the words of forests of
@@ -58,68 +59,6 @@ the rotations of the words of forests can be counted.
 public section
 
 open scoped Computability
-
-namespace List
-
-/-! ### The height of a word -/
-
-/-- The height `∑ (a - 1)` of a word of natural numbers, summed over its letters `a`. -/
-def wordHeight (w : List ℕ) : ℤ :=
-  (w.map fun a : ℕ ↦ (a : ℤ) - 1).sum
-
-theorem wordHeight_def (w : List ℕ) : w.wordHeight = (w.map fun a : ℕ ↦ (a : ℤ) - 1).sum := by
-  rw [wordHeight]
-
-@[simp] theorem wordHeight_nil : ([] : List ℕ).wordHeight = 0 := by
-  simp [wordHeight_def]
-
-@[simp] theorem wordHeight_cons (a : ℕ) (w : List ℕ) :
-    (a :: w).wordHeight = (a : ℤ) - 1 + w.wordHeight := by
-  simp [wordHeight_def]
-
-@[simp] theorem wordHeight_append (u v : List ℕ) :
-    (u ++ v).wordHeight = u.wordHeight + v.wordHeight := by
-  simp [wordHeight_def]
-
-/-- The Łukasiewicz path at time `j` is the height of the prefix of length `j`. -/
-theorem lukasiewiczPath_eq_wordHeight_take (w : List ℕ) (j : ℕ) :
-    w.lukasiewiczPath j = (w.take j).wordHeight := by
-  rw [lukasiewiczPath_def, wordHeight_def]
-
-/-- The Łukasiewicz path ends at the height of the word. -/
-theorem lukasiewiczPath_length_eq_wordHeight (w : List ℕ) :
-    w.lukasiewiczPath w.length = w.wordHeight := by
-  rw [lukasiewiczPath_eq_wordHeight_take, take_length]
-
-/-- The height of a word is the sum of its letters minus its length. -/
-theorem wordHeight_eq_sum_sub_length (w : List ℕ) : w.wordHeight = (w.sum : ℤ) - w.length := by
-  rw [← lukasiewiczPath_length_eq_wordHeight, lukasiewiczPath_length]
-
-/-- Permuted words have the same height. -/
-theorem Perm.wordHeight_eq {u v : List ℕ} (h : u ~ v) : u.wordHeight = v.wordHeight := by
-  rw [wordHeight_def, wordHeight_def, (h.map _).sum_eq]
-
-/-- Rotated words have the same height. -/
-theorem IsRotated.wordHeight_eq {u v : List ℕ} (h : u ~r v) : u.wordHeight = v.wordHeight :=
-  h.perm.wordHeight_eq
-
-@[simp] theorem wordHeight_rotate (w : List ℕ) (i : ℕ) :
-    (w.rotate i).wordHeight = w.wordHeight :=
-  IsRotated.wordHeight_eq (IsRotated.symm ⟨i, rfl⟩)
-
-/-- A forest code for `k` is a word of height `-k` all of whose proper prefixes have greater
-height. -/
-theorem isForestCode_iff_wordHeight {w : List ℕ} {k : ℕ} :
-    w.IsForestCode k ↔ (∀ j < w.length, -(k : ℤ) < (w.take j).wordHeight) ∧ w.wordHeight = -k := by
-  rw [isForestCode_iff, lukasiewiczPath_length_eq_wordHeight]
-  simp only [lukasiewiczPath_eq_wordHeight_take]
-
-/-- A forest code for `k` has height `-k`. -/
-theorem IsForestCode.wordHeight_eq {w : List ℕ} {k : ℕ} (h : w.IsForestCode k) :
-    w.wordHeight = -k :=
-  (isForestCode_iff_wordHeight.1 h).2
-
-end List
 
 namespace TauCeti
 
@@ -165,7 +104,7 @@ theorem exists_map_planeTree_degrees_eq {L : List (List ℕ)} (hL : ∀ b ∈ L,
 theorem isForestCode_flatten {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords) :
     L.flatten.IsForestCode L.length := by
   obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
-  rw [← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap, List.length_map]
+  rw [PlaneForest.flatten_map_degrees, List.length_map]
   exact f.isForestCode_degrees
 
 /-- A forest code for `k` is a concatenation of `k` tree words. -/
@@ -173,7 +112,7 @@ theorem _root_.List.IsForestCode.exists_eq_flatten {w : List ℕ} {k : ℕ} (h :
     ∃ L : List (List ℕ), L.length = k ∧ (∀ b ∈ L, b ∈ treeWords) ∧ w = L.flatten :=
   ⟨w.toPlaneForest.map PlaneTree.degrees, by simp [h.length_toPlaneForest],
     List.forall_mem_map.2 fun t _ ↦ mem_treeWords_iff_isForestCode.2 t.isForestCode_degrees, by
-    rw [← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap, h.degrees_toPlaneForest]⟩
+    rw [PlaneForest.flatten_map_degrees, h.degrees_toPlaneForest]⟩
 
 /-- The products of tree words are the forest codes, the empty word included. -/
 theorem mem_kstar_treeWords_iff {w : List ℕ} : w ∈ treeWords∗ ↔ ∃ k, w.IsForestCode k := by
@@ -228,8 +167,7 @@ theorem isUniquelyDecodable_treeWords : InformationTheory.IsUniquelyDecodable tr
   intro L₁ L₂ h₁ h₂ h
   obtain ⟨f₁, rfl⟩ := exists_map_planeTree_degrees_eq h₁
   obtain ⟨f₂, rfl⟩ := exists_map_planeTree_degrees_eq h₂
-  rw [← List.flatMap_def, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
-    ← PlaneForest.degrees_eq_flatMap] at h
+  rw [PlaneForest.flatten_map_degrees, PlaneForest.flatten_map_degrees] at h
   rw [PlaneForest.degrees_injective h]
 
 /-- In a product `b₁ ⋯ b_k` of tree words, the Łukasiewicz path equals `-i` at the end of
@@ -238,7 +176,7 @@ theorem lukasiewiczPath_flatten_length_flatten_take {L : List (List ℕ)}
     (hL : ∀ b ∈ L, b ∈ treeWords) {i : ℕ} (hi : i ≤ L.length) :
     L.flatten.lukasiewiczPath (L.take i).flatten.length = -i := by
   obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
-  simpa only [← List.map_take, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
+  simpa only [← List.map_take, PlaneForest.flatten_map_degrees,
     PlaneForest.length_degrees] using f.lukasiewiczPath_degrees_size_take (by simpa using hi)
 
 /-- In a product `b₁ ⋯ b_k` of tree words, the Łukasiewicz path stays above `-i` before the end of
@@ -247,7 +185,7 @@ theorem lukasiewiczPath_flatten_length_flatten_take {L : List (List ℕ)}
 theorem neg_lt_lukasiewiczPath_flatten {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords)
     {i j : ℕ} (hj : j < (L.take i).flatten.length) : -(i : ℤ) < L.flatten.lukasiewiczPath j := by
   obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
-  simp only [← List.map_take, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
+  simp only [← List.map_take, PlaneForest.flatten_map_degrees,
     PlaneForest.length_degrees] at hj ⊢
   exact f.neg_lt_lukasiewiczPath_degrees hj
 
@@ -284,23 +222,8 @@ words all of whose letters are smaller than `M`. -/
 theorem map_val_comap_val_treeWords (M : ℕ) :
     Language.map (Fin.val : Fin M → ℕ) (Language.comap Fin.val treeWords) =
       {w | w ∈ treeWords ∧ ∀ a ∈ w, a < M} := by
-  rw [Language.map_comap]
-  ext w
-  constructor
-  · rintro ⟨hw, hr⟩
-    refine ⟨hw, fun a ha ↦ ?_⟩
-    obtain ⟨i, rfl⟩ := hr a ha
-    exact i.isLt
-  · rintro ⟨hw, hr⟩
-    exact ⟨hw, fun a ha ↦ ⟨⟨a, hr a ha⟩, rfl⟩⟩
-
-/-- A word of height `-k`, `k ≥ 1`, has a rotation that is the word of a forest of `k` trees. -/
-theorem exists_isForestCode_rotate {w : List ℕ} {k : ℕ} (hk : k ≠ 0) (hw : w.wordHeight = -k) :
-    ∃ i < w.length, (w.rotate i).IsForestCode k := by
-  have hcard := List.card_filter_isForestCode_rotate (w := w) (r := k) (by
-    rwa [← List.lukasiewiczPath_length_eq_neg_iff, List.lukasiewiczPath_length_eq_wordHeight])
-  obtain ⟨i, hi⟩ := Finset.card_pos.1 (hcard ▸ Nat.pos_of_ne_zero hk)
-  exact ⟨i, by simpa using hi⟩
+  rw [Language.map_comap, Fin.range_val]
+  rfl
 
 /-- A word `w` has a rotation by some `i < |w|` that is a product of tree words exactly when its
 height is negative. The bound on `i` excludes the empty word, which is a product of tree words of
@@ -312,7 +235,7 @@ theorem exists_rotate_mem_kstar_treeWords_iff {w : List ℕ} :
     simpa using mem_kstar_treeWords_iff_forall_lt.1 hi 0 (by simpa using Nat.zero_lt_of_lt hlt)
   · intro h
     obtain ⟨k, hk⟩ := Int.exists_eq_neg_ofNat h.le
-    obtain ⟨i, hi, hcode⟩ := exists_isForestCode_rotate (by omega) hk
+    obtain ⟨i, hi, hcode⟩ := List.exists_isForestCode_rotate (by omega) hk
     exact ⟨i, hi, mem_kstar_treeWords_iff.2 ⟨k, hcode⟩⟩
 
 /-- For `k ≥ 1`, the rotations of the words of forests of `k` trees are exactly the words of
@@ -323,7 +246,7 @@ theorem exists_isForestCode_isRotated_iff {w : List ℕ} {k : ℕ} (hk : k ≠ 0
   · rintro ⟨u, hu, huw⟩
     rw [← huw.wordHeight_eq, hu.wordHeight_eq]
   · intro h
-    obtain ⟨i, -, hi⟩ := exists_isForestCode_rotate hk h
+    obtain ⟨i, -, hi⟩ := List.exists_isForestCode_rotate hk h
     exact ⟨_, hi, List.IsRotated.symm ⟨i, rfl⟩⟩
 
 end TauCeti

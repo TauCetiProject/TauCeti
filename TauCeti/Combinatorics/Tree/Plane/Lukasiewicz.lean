@@ -31,6 +31,7 @@ depth-first order, tree after tree. This file defines
 * `List.IsForestCode w r`, the property that the path of `w` stays above `-r` before time
   `w.length` and equals `-r` at time `w.length`;
 * `List.toPlaneForest`, the decoder from words to unlabelled plane forests.
+* `List.wordHeight`, the height `∑ (a - 1)` of a word, the final value of its Łukasiewicz path.
 
 The main result is `List.isForestCode_iff_existsUnique`: a word is a forest code for `r` exactly
 when it is the word of numbers of children of a unique unlabelled plane forest of `r` trees. The
@@ -56,6 +57,14 @@ These codings turn statements about plane trees into statements about integer pa
 the cycle lemma, the enumeration of plane trees and forests, and, for the Bienaymé–Galton–Watson
 tree, the description of its Łukasiewicz path as a random walk stopped at its first passage below
 zero.
+
+The height `List.wordHeight` lets the path and the forest codes be read off prefix by prefix:
+`List.lukasiewiczPath_eq_wordHeight_take` says that the path at time `j` is the height of the
+prefix of length `j`, and `List.isForestCode_iff_wordHeight` says that a forest code for `k` is a
+word of height `-k` all of whose proper prefixes have greater height. The height depends only on
+the letters, so it is invariant under permutation (`List.Perm.wordHeight_eq`). By the cycle lemma,
+a word of height `-k`, `k ≥ 1`, has a rotation that is a forest code for `k`
+(`List.exists_isForestCode_rotate`).
 
 ## Implementation notes
 
@@ -121,6 +130,11 @@ theorem degrees_eq_flatMap (f : PlaneForest α) : degrees f = f.flatMap PlaneTre
   induction f with
   | nil => simp
   | cons t f ih => simp [ih]
+
+/-- Flattening the list of the words of the trees of a forest gives the word of the forest. -/
+theorem flatten_map_degrees (f : PlaneForest α) :
+    (f.map PlaneTree.degrees).flatten = degrees f := by
+  rw [← List.flatMap_def, degrees_eq_flatMap]
 
 @[simp] theorem degrees_append (f g : PlaneForest α) :
     degrees (f ++ g) = degrees f ++ degrees g := by
@@ -266,6 +280,53 @@ theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
   simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
 
+/-! ### The height of a word -/
+
+/-- The height `∑ (a - 1)` of a word of natural numbers, summed over its letters `a`. -/
+def wordHeight (w : List ℕ) : ℤ :=
+  (w.map fun a : ℕ ↦ (a : ℤ) - 1).sum
+
+theorem wordHeight_def (w : List ℕ) :
+    w.wordHeight = (w.map fun a : ℕ ↦ (a : ℤ) - 1).sum := by
+  rw [wordHeight]
+
+@[simp] theorem wordHeight_nil : ([] : List ℕ).wordHeight = 0 := by
+  simp [wordHeight_def]
+
+@[simp] theorem wordHeight_cons (a : ℕ) (w : List ℕ) :
+    (a :: w).wordHeight = (a : ℤ) - 1 + w.wordHeight := by
+  simp [wordHeight_def]
+
+@[simp] theorem wordHeight_append (u v : List ℕ) :
+    (u ++ v).wordHeight = u.wordHeight + v.wordHeight := by
+  simp [wordHeight_def]
+
+/-- The Łukasiewicz path at time `j` is the height of the prefix of length `j`. -/
+theorem lukasiewiczPath_eq_wordHeight_take (w : List ℕ) (j : ℕ) :
+    w.lukasiewiczPath j = (w.take j).wordHeight := by
+  rw [lukasiewiczPath_def, wordHeight_def]
+
+/-- The Łukasiewicz path ends at the height of the word. -/
+theorem lukasiewiczPath_length_eq_wordHeight (w : List ℕ) :
+    w.lukasiewiczPath w.length = w.wordHeight := by
+  rw [lukasiewiczPath_eq_wordHeight_take, take_length]
+
+/-- The height of a word is the sum of its letters minus its length. -/
+theorem wordHeight_eq_sum_sub_length (w : List ℕ) : w.wordHeight = (w.sum : ℤ) - w.length := by
+  rw [← lukasiewiczPath_length_eq_wordHeight, lukasiewiczPath_length]
+
+/-- Permuted words have the same height. -/
+theorem Perm.wordHeight_eq {u v : List ℕ} (h : u ~ v) : u.wordHeight = v.wordHeight := by
+  rw [wordHeight_def, wordHeight_def, (h.map _).sum_eq]
+
+/-- Rotated words have the same height. -/
+theorem IsRotated.wordHeight_eq {u v : List ℕ} (h : u ~r v) : u.wordHeight = v.wordHeight :=
+  h.perm.wordHeight_eq
+
+@[simp] theorem wordHeight_rotate (w : List ℕ) (i : ℕ) :
+    (w.rotate i).wordHeight = w.wordHeight :=
+  IsRotated.wordHeight_eq (IsRotated.symm ⟨i, rfl⟩)
+
 /-! ### Forest codes -/
 
 /-- A word `w` is a forest code for `r` when its Łukasiewicz path stays above `-r` before time
@@ -280,6 +341,19 @@ theorem isForestCode_iff {w : List ℕ} {r : ℕ} :
 
 instance (w : List ℕ) (r : ℕ) : Decidable (w.IsForestCode r) :=
   decidable_of_iff' _ isForestCode_iff
+
+/-- A forest code for `k` is a word of height `-k` all of whose proper prefixes have greater
+height. -/
+theorem isForestCode_iff_wordHeight {w : List ℕ} {k : ℕ} :
+    w.IsForestCode k ↔
+      (∀ j < w.length, -(k : ℤ) < (w.take j).wordHeight) ∧ w.wordHeight = -k := by
+  rw [isForestCode_iff, lukasiewiczPath_length_eq_wordHeight]
+  simp only [lukasiewiczPath_eq_wordHeight_take]
+
+/-- A forest code for `k` has height `-k`. -/
+theorem IsForestCode.wordHeight_eq {w : List ℕ} {k : ℕ} (h : w.IsForestCode k) :
+    w.wordHeight = -k :=
+  (isForestCode_iff_wordHeight.1 h).2
 
 /-- The empty word is a forest code only for the empty forest. -/
 @[simp] theorem isForestCode_nil_iff {r : ℕ} : ([] : List ℕ).IsForestCode r ↔ r = 0 := by
@@ -409,6 +483,15 @@ theorem card_filter_isForestCode_rotate {w : List ℕ} {r : ℕ} (hw : w.sum + r
   rw [Finset.filter_congr fun i _ ↦ hcode i]
   exact TauCeti.card_filter_forall_pos_rotate_eq (y := fun i ↦ (w.getD i 0 : ℤ) - 1)
     (fun i _ ↦ by omega) (by omega)
+
+/-- A word of height `-k`, `k ≥ 1`, has a rotation that is the word of a forest of `k` trees. -/
+theorem exists_isForestCode_rotate {w : List ℕ} {k : ℕ} (hk : k ≠ 0)
+    (hw : w.wordHeight = -k) :
+    ∃ i < w.length, (w.rotate i).IsForestCode k := by
+  have hcard := card_filter_isForestCode_rotate (w := w) (r := k) (by
+    rwa [← lukasiewiczPath_length_eq_neg_iff, lukasiewiczPath_length_eq_wordHeight])
+  obtain ⟨i, hi⟩ := Finset.card_pos.1 (hcard ▸ Nat.pos_of_ne_zero hk)
+  exact ⟨i, by simpa using hi⟩
 
 end List
 

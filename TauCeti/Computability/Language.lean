@@ -97,25 +97,7 @@ theorem map_le_iff_le_comap {f : α → β} {l : Language α} {m : Language β} 
 /-- The image of the preimage of `l` under `f` is the set of words of `l` all of whose letters lie
 in the range of `f`. -/
 theorem map_comap (f : α → β) (l : Language β) :
-    map f (comap f l) = l ⊓ {w | ∀ a ∈ w, a ∈ Set.range f} := by
-  have hlift :
-      ∀ w : List β, (∀ a ∈ w, a ∈ Set.range f) → ∃ v : List α, v.map f = w := by
-    intro w
-    induction w with
-    | nil => exact fun _ ↦ ⟨[], rfl⟩
-    | cons a w ih =>
-      intro h
-      obtain ⟨b, rfl⟩ := h a (by simp)
-      obtain ⟨v, hv⟩ := ih fun x hx ↦ h x (by simp [hx])
-      exact ⟨b :: v, by simp [hv]⟩
-  ext w
-  constructor
-  · rintro ⟨v, hv, rfl⟩
-    refine ⟨hv, fun a ha ↦ ?_⟩
-    obtain ⟨b, -, rfl⟩ := List.mem_map.1 ha
-    exact ⟨b, rfl⟩
-  · rintro ⟨hw, hr⟩
-    obtain ⟨v, rfl⟩ := hlift w hr
-    exact ⟨v, hw, rfl⟩
+    map f (comap f l) = l ⊓ {w | ∀ a ∈ w, a ∈ Set.range f} :=
+  Set.image_preimage_eq_inter_range.trans (by rw [Set.range_list_map])
 
 end Language
