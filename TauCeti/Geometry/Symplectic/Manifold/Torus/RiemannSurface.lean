@@ -50,6 +50,10 @@ complex structure.
 
 ## Main results
 
+* `AddSubgroup.mfderiv_quotientMk_comp_equivRealProdCLM_symm`,
+  `AddSubgroup.isPseudoholomorphic_quotientMk_comp_equivRealProdCLM_symm`: for any discrete subgroup
+  `Λ` of `ℂ`, the covering map `(s, t) ↦ [s + t i]` of `ℂ ⧸ Λ` has derivative `(a, b) ↦ a + b i` and
+  is pseudoholomorphic.
 * `TauCeti.isPseudoholomorphic_rectangularLatticeQuotientAddEquiv`: the isomorphism is
   pseudoholomorphic.
 * `TauCeti.IsPseudoholomorphic.isEmbeddedPseudoholomorphicImage_range`: the image of an injective
@@ -73,6 +77,49 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
+
+/-! ### The covering map of a complex torus in real coordinates -/
+
+section Cover
+
+variable (Λ : AddSubgroup ℂ) [DiscreteTopology Λ]
+
+/-- For a discrete subgroup `Λ` of `ℂ`, the covering map `(s, t) ↦ [s + t i]` of `ℂ ⧸ Λ` has
+derivative `(a, b) ↦ a + b i`. -/
+theorem _root_.AddSubgroup.mfderiv_quotientMk_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (((↑) : ℂ → ℂ ⧸ Λ) ∘ Complex.equivRealProdCLM.symm) z =
+      (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :=
+  ((Λ.hasMFDerivAt_quotientMk (𝕜 := ℝ) (Complex.equivRealProdCLM.symm z)).comp z
+    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).hasMFDerivAt).mfderiv
+
+/-- The covering map `(s, t) ↦ [s + t i]` of `ℂ ⧸ Λ` sends the tangent vector `∂_s` to `1`. -/
+theorem _root_.AddSubgroup.mfderiv_quotientMk_comp_equivRealProdCLM_symm_stdComplexLineReal
+    (z : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (((↑) : ℂ → ℂ ⧸ Λ) ∘ Complex.equivRealProdCLM.symm) z
+      stdComplexLineReal = (1 : ℂ) := by
+  rw [Λ.mfderiv_quotientMk_comp_equivRealProdCLM_symm]
+  exact (Complex.equivRealProdCLM_symm_apply _).trans (by simp [stdComplexLineReal_eq])
+
+/-- The covering map `(s, t) ↦ [s + t i]` of `ℂ ⧸ Λ` is a submersion. -/
+theorem _root_.AddSubgroup.surjective_mfderiv_quotientMk_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
+    Surjective
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (((↑) : ℂ → ℂ ⧸ Λ) ∘ Complex.equivRealProdCLM.symm) z) := by
+  rw [Λ.mfderiv_quotientMk_comp_equivRealProdCLM_symm]
+  exact Complex.equivRealProdCLM.symm.surjective
+
+/-- The covering map `(s, t) ↦ [s + t i]` of `ℂ ⧸ Λ` is pseudoholomorphic from the standard
+structure `(a, b) ↦ (-b, a)` of the plane to the complex structure of `ℂ ⧸ Λ`. -/
+theorem _root_.AddSubgroup.isPseudoholomorphic_quotientMk_comp_equivRealProdCLM_symm :
+    IsPseudoholomorphic (AlmostComplexStructure.product ℝ).constSmooth
+      (ofComplexManifold ℂ (ℂ ⧸ Λ)) (((↑) : ℂ → ℂ ⧸ Λ) ∘ Complex.equivRealProdCLM.symm) :=
+  isPseudoholomorphic_iff.2 fun z ↦ (isPseudoholomorphicAt_ofComplexManifold_iff.2
+    ((Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := ∞)).contMDiff.mdifferentiable (by simp)
+      (Complex.equivRealProdCLM.symm z))).comp
+    (isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM_symm z)
+
+end Cover
+
+/-! ### The rectangular torus -/
 
 variable (p q : ℝ) [Fact (0 < p)] [Fact (0 < q)]
 
@@ -108,11 +155,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {p q}
   {u : AddCircle p × AddCircle q → X}
 
-omit [IsManifold I ∞ X] in
 /-- Reparametrizing an immersion `u` of the torus `ℝ / pℤ × ℝ / qℤ` by
 `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` gives an immersion of `ℂ ⧸ (pℤ + qiℤ)`, modelled on `ℂ` as a
 real space. -/
-theorem isImmersion_comp_rectangularLatticeQuotientAddEquiv {n : ℕ∞ω}
+theorem isImmersion_comp_rectangularLatticeQuotientAddEquiv {X : Type*} [TopologicalSpace X]
+    [ChartedSpace H X] {u : AddCircle p × AddCircle q → X} {n : ℕ∞ω}
     (hu : Manifold.IsImmersion (𝓘(ℝ).prod 𝓘(ℝ)) I n u) :
     Manifold.IsImmersion 𝓘(ℝ, ℂ) I n (u ∘ rectangularLatticeQuotientAddEquiv p q) := by
   rw [← coe_rectangularLatticeQuotientDiffeomorph p q n]

@@ -101,6 +101,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   by the corresponding diagonal entry.
 * `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
   `A *ᵥ v` by `e`.
+* `Matrix.fun_mulVec_apply_eq_sum`: coordinate `i` of `A *ᵥ v x`, as a function of `x`, is
+  `∑ j, A i j • fun x ↦ v x j`.
 * `Matrix.mulVec_snoc_zero`: `A *ᵥ Fin.snoc v 0` is the product of `v` with the submatrix of `A`
   omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
@@ -257,6 +259,14 @@ theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e
     (f : p → o) (v : p → R) (i : l) :
     (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
   (rfl)
+
+/-- **Row expansion of a family of products.** For a family of vectors `v x`, coordinate `i` of
+`A *ᵥ v x`, as a function of `x`, is the combination of the coordinate functions of `v` by row `i`
+of `A`. -/
+theorem fun_mulVec_apply_eq_sum {α : Type*} (A : Matrix m n R) (v : α → n → R) (i : m) :
+    (fun x ↦ (A *ᵥ v x) i) = ∑ j, A i j • fun x ↦ v x j := by
+  funext x
+  simp only [mulVec_apply_eq_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
 theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :

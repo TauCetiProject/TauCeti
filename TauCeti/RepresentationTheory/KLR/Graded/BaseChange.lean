@@ -16,7 +16,7 @@ import TauCeti.RingTheory.GradedAlgebra.Generators.BaseChange
 Coefficient extension identifies the scalar extension of each span of coloured words of a
 given degree with the corresponding span over the new coefficient ring. This holds for
 all parameter families, and hence applies to homogeneous gradings and their cyclotomic
-quotients. The proof uses `TauCeti.GradedAlgebra.baseChange_wordSpan`.
+quotients. The proof uses `AlgHom.map_baseChange_wordSpan`.
 -/
 
 public section
@@ -35,8 +35,7 @@ variable {I k k' : Type*} [Fintype I] [DecidableEq I] [CommRing k] [CommRing k']
 theorem map_baseChange_gradedPiece (d : ℤ) :
     ((gradedPiece P n d).baseChange k').map (baseChangeAlgEquiv hP).toLinearMap =
       gradedPiece P' n d := by
-  simp only [gradedPiece_def, TauCeti.GradedAlgebra.baseChange_wordSpan,
-    ← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_wordSpan, Function.comp_def,
+  simp only [gradedPiece_def, ← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_baseChange_wordSpan,
     AlgEquiv.toAlgHom_apply, baseChangeAlgEquiv_tmul, one_smul, map_coloredGenerator]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

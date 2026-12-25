@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.RingTheory.GradedAlgebra.Generators.BaseChange
 
 /-!
@@ -83,18 +82,15 @@ theorem map_baseChange_gradedPiece (ν : I →₀ ℕ) :
       (AlgEquiv.toLinearMap (R := S) (A₁ := S ⊗[R] HalfSerre D c) (A₂ := HalfSerre D c')
         (baseChangeEquiv D c c' hc)) =
       gradedPiece D c' ν := by
-  simp only [gradedPiece, GradedAlgebra.baseChange_wordSpan,
-    ← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_wordSpan, Function.comp_def,
-    AlgEquiv.toAlgHom_apply, baseChangeEquiv_tmul_generator, one_smul]
+  refine ((baseChangeEquiv D c c' hc).toAlgHom.map_baseChange_wordSpan _ _ ν).trans ?_
+  simp
 
 /-- Scalar extension commutes with each multidegree piece of the Serre presentation. -/
 def gradedPieceBaseChangeEquiv (ν : I →₀ ℕ) :
     S ⊗[R] gradedPiece D c ν ≃ₗ[S] gradedPiece D c' ν := by
   classical
-  let e := AlgEquiv.toLinearEquiv (R := S) (A₁ := S ⊗[R] HalfSerre D c) (A₂ := HalfSerre D c')
-    (baseChangeEquiv D c c' hc)
-  exact (isInternal_gradedPiece D c).summandBaseChangeEquiv e
-    (map_baseChange_gradedPiece D c c' hc ν)
+  exact (baseChangeEquiv D c c' hc).wordSpanBaseChangeEquiv _ _ (by simp) _
+    (isInternal_gradedPiece D c) ν
 
 /-- The degreewise comparison agrees with the algebra comparison on homogeneous pure tensors. -/
 @[simp]
@@ -102,7 +98,7 @@ theorem gradedPieceBaseChangeEquiv_tmul {ν : I →₀ ℕ}
     (a : S) (x : gradedPiece D c ν) :
     (gradedPieceBaseChangeEquiv D c c' hc ν (a ⊗ₜ[R] x) : HalfSerre D c') =
       baseChangeEquiv D c c' hc (a ⊗ₜ[R] (x : HalfSerre D c)) := by
-  simp only [gradedPieceBaseChangeEquiv, DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul,
-    AlgEquiv.toLinearEquiv_apply]
+  classical
+  exact (baseChangeEquiv D c c' hc).coe_wordSpanBaseChangeEquiv_tmul _ _ _ _ _ a x
 
 end TauCeti.SerrePresentation
