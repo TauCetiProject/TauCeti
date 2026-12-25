@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Product.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.DenseRange
 
 /-!
 # Weak approximation for an affine group
@@ -124,22 +125,6 @@ theorem mapDomain_semilocalDiagonal {H' : Type*} [Semiring H'] [Bialgebra K H'] 
       semilocalDiagonal R K H Sinf Sf (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ _ g
 
-/-- Density transfers along a homeomorphism `e`: `e ∘ f` has dense range exactly when `f` has. -/
-private theorem denseRange_comp_iff {X Y Z F : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
-    [EquivLike F Y Z] [HomeomorphClass F Y Z] (e : F) {f : X → Y} :
-    DenseRange (e ∘ f) ↔ DenseRange f := by
-  rw [DenseRange, DenseRange, Set.range_comp, ← Homeomorph.coe_ofClass,
-    (Homeomorph.ofClass e).isDenseEmbedding.dense_image]
-
-/-- A product map into a product of nonempty spaces has dense range exactly when both factors
-have. -/
-private theorem denseRange_prodMap_iff {X Y X' Y' : Type*} [TopologicalSpace X']
-    [TopologicalSpace Y'] [Nonempty X'] [Nonempty Y'] {f : X → X'} {g : Y → Y'} :
-    DenseRange (Prod.map f g) ↔ DenseRange f ∧ DenseRange g := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.1.prodMap h.2⟩
-  rw [DenseRange, Set.range_prodMap, dense_iff_closure_eq, closure_prod_eq, Set.prod_eq_univ] at h
-  exact ⟨dense_iff_closure_eq.2 h.1, dense_iff_closure_eq.2 h.2⟩
-
 /-- Weak approximation is the density of `G(K)` in `G(K_S)`. -/
 theorem hasWeakApproximation_def :
     HasWeakApproximation R K H Sinf Sf ↔ DenseRange (semilocalDiagonal R K H Sinf Sf) :=
@@ -196,7 +181,7 @@ theorem hasWeakApproximation_iff_denseRange_pi :
         ((fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g),
           fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
   rw [hasWeakApproximation_def,
-    ← denseRange_comp_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
+    ← HomeomorphClass.denseRange_comp_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
   exact iff_of_eq (congrArg DenseRange (funext semilocalPointsContinuousMulEquiv_semilocalDiagonal))
 
 /-! ### Changing the set of places -/
@@ -209,11 +194,18 @@ theorem HasWeakApproximation.mono {Sinf' : Finset (InfinitePlace K)}
   rw [hasWeakApproximation_iff_denseRange_pi] at h ⊢
   -- Forgetting the components at the places outside `S'` is continuous and surjective.
   let π (w : InfinitePlace K) := WithConv (H →ₐ[K] w.Completion)
-  have hrinf : Function.Surjective (Finset.restrict₂ (π := π) hinf) :=
-    .of_comp (g := Finset.restrict (π := π) Sinf) (Subtype.surjective_restrict (· ∈ Sinf'))
-  have hrf : Function.Surjective (Finset.restrict₂ (π := LocalPoints R K H) hf) :=
-    .of_comp (g := Finset.restrict (π := LocalPoints R K H) Sf)
-      (Subtype.surjective_restrict (· ∈ Sf'))
+  -- `restrict₂ ∘ restrict` is restriction to `S'`; unfolding `Finset.restrict` and
+  -- `Subtype.restrict` identifies it with the surjection `Subtype.surjective_restrict`.
+  have hrinf : Function.Surjective (Finset.restrict₂ (π := π) hinf) := by
+    refine .of_comp (g := Finset.restrict (π := π) Sinf) ?_
+    have := Subtype.surjective_restrict (β := π) (· ∈ Sinf')
+    unfold Subtype.restrict at this
+    rwa [Finset.restrict₂_comp_restrict, Finset.restrict_def]
+  have hrf : Function.Surjective (Finset.restrict₂ (π := LocalPoints R K H) hf) := by
+    refine .of_comp (g := Finset.restrict (π := LocalPoints R K H) Sf) ?_
+    have := Subtype.surjective_restrict (β := LocalPoints R K H) (· ∈ Sf')
+    unfold Subtype.restrict at this
+    rwa [Finset.restrict₂_comp_restrict, Finset.restrict_def]
   exact (hrinf.prodMap hrf).denseRange.comp h
     ((Finset.continuous_restrict₂ hinf).prodMap (Finset.continuous_restrict₂ hf))
 
@@ -275,7 +267,7 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
       Prod.map_apply]
   -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
   -- product.
-  rw [hasWeakApproximation_def, ← denseRange_comp_iff e, he, DenseRange,
+  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e, he, DenseRange,
     AffineGroup.Product.pointsMulEquiv.surjective.range_comp, ← DenseRange, denseRange_prodMap_iff,
     hasWeakApproximation_def, hasWeakApproximation_def]
 
