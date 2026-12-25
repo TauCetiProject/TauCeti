@@ -53,9 +53,6 @@ theorem AddMonoidHom.map_smul_of_adjoin_zmod_eq_top {n : ℕ} {A M N : Type*} [S
   | algebraMap c =>
     let _ : Module (ZMod n) M := Module.compHom M (algebraMap (ZMod n) A)
     let _ : Module (ZMod n) N := Module.compHom N (algebraMap (ZMod n) A)
-    -- a `ZMod n`-module is an additive group, which `ZMod.map_smul` needs
-    let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup (ZMod n)
-    let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup (ZMod n)
-    simpa only [MulAction.compHom_smul_def] using! ZMod.map_smul f c x
+    simpa only [MulAction.compHom_smul_def] using! f.toNatLinearMap.map_smul_of_tower c x
   | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
   | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
