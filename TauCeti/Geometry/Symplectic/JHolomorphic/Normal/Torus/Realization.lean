@@ -12,6 +12,8 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.StructureChange
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Generic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ZerothOrder
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Cutoff
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Smul
 
 /-!
 # Realizing normal operators of an embedded torus by compatible almost complex structures
@@ -24,10 +26,11 @@ operator of `f` is `∂bar + ν + μ conj` with smooth functions `ν` and `μ` o
 shows that the coefficients can be moved arbitrarily by moving `J`.
 
 * **Realization.** For all smooth `a` and `b` on `C` and every neighbourhood `U` of the torus, there
-  is a structure `J'` compatible with `σ`, equal to `J` on the torus and outside `U`, for which the
-  torus is still pseudoholomorphic and the normal operator in the frame `e` is
-  `∂bar + (ν + a) + (μ + b) conj`
-  (`TauCeti.SmoothEmbedding.exists_compatible_torusCoeff_eq_add`).
+  is a smooth path `J' t` of structures compatible with `σ`, starting at `J` and equal to `J` on the
+  torus and outside `U`, for which the torus is still pseudoholomorphic and the normal operator in
+  the frame `e` is `∂bar + (ν + θ a) + (μ + θ b) conj`, where `θ = smoothTransition t` increases
+  from `0` to `1`
+  (`TauCeti.SmoothEmbedding.exists_path_compatible_torusCoeff_eq_add`).
 * **Nondegeneracy.** In particular there is such a `J'` for which the normal operator, twisted by
   any of the four real sign lines of the torus, is nondegenerate: all twisted signs
   `TauCeti.torusTwistSign`, which are zero exactly for degenerate operators, are nonzero, in every
@@ -35,11 +38,12 @@ shows that the coefficients can be moved arbitrarily by moving `J`.
   (`TauCeti.SmoothEmbedding.exists_compatible_forall_torusTwistSign_ne_zero`).
 
 **Proof.** Take a compatible variation `η` of `J` that vanishes along the torus and whose normal
-derivative on `∂f` is `c e ↦ (a c + b conj c) e`, and let `J' = (1 + η)⁻¹ J (1 + η)` near the torus.
-The normal operator changes by exactly the normal derivative of `η` on `∂f`. For the second
-statement, twisted operators become nondegenerate after changing `ν` by a suitable smooth function
-(`TauCeti.exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero`), and the first statement
-realizes the change.
+derivative on `∂f` is `c e ↦ (a c + b conj c) e`, and let `J₁ = (1 + η)⁻¹ J (1 + η)` near the torus.
+The Cayley path from `J` to `J₁` is `J' t = (1 + θ η)⁻¹ J (1 + θ η)` near the torus, and the normal
+operator for `J' t` differs from that for `J` by exactly the normal derivative of `θ η` on `∂f`. For
+the second statement, twisted operators become nondegenerate after changing `ν` by a suitable smooth
+function (`TauCeti.exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero`), and the first
+statement realizes the change at `t = 1`.
 
 ## References
 
@@ -53,7 +57,7 @@ public section
 
 noncomputable section
 
-open Bundle Set Module Complex ComplexConjugate
+open Bundle Set Module Complex ComplexConjugate Real
 open scoped Manifold ContDiff ENNReal Topology
 
 namespace TauCeti
@@ -154,50 +158,80 @@ private theorem lineFrameOperator_const_apply_one_eq_add
   refine (congrArg (· + _) (congrArg _ k)).trans ?_
   rw [← map_add, ← add_smul]
 
+omit [IsZLattice ℝ Λ.toIntSubmodule] [FiniteDimensional ℝ W] [I'.Boundaryless] [T2Space X]
+  [SigmaCompactSpace X] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
+/-- The normal class of the derivative of a section `η` of endomorphisms of the tangent bundle is
+linear in `η` under real scaling. -/
+private theorem normalClass_sectionLinearization_const_smul
+    {η : Cₛ^∞⟮I'; W →L[ℝ] W, fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y⟯} (θ : ℝ)
+    (x : ℂ ⧸ Λ) (v w : TangentSpace I' (f x)) :
+    f.isImmersion.normalClass x hn (sectionLinearization (F := W →L[ℝ] W)
+      (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id ⇑(θ • η) (f x)
+        v w) =
+      θ • f.isImmersion.normalClass x hn (sectionLinearization (F := W →L[ℝ] W)
+        (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id η (f x) v w) := by
+  rw [ContMDiffSection.coe_smul, Pi.smul_def, sectionLinearization_const_smul (F := W →L[ℝ] W)
+    (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) continuousAt_id θ,
+    smul_apply, smul_apply, map_smul]
+
 /-- **Realization of zeroth-order changes of the normal operator.** Let `f` be a pseudoholomorphic
 embedding of the torus for a structure `J` compatible with `σ`, with a smooth normal frame `e`. For
 smooth functions `a` and `b` on the torus and an open set `U` containing its image, there is a
-structure `J'` compatible with `σ`, equal to `J` on the torus and outside `U`, for which `f` is
-pseudoholomorphic and whose normal operator has the coefficients `ν + a` and `μ + b`, where `ν` and
-`μ` are those of `J`. Here the frame `e'` for `J'` consists of the same normal vectors as `e`. -/
-theorem exists_compatible_torusCoeff_eq_add (h₀ : σ.Compatible J) (hf : IsPseudoholomorphic jΛ J f)
-    {U : Set X} (hU : IsOpen U) (hfU : range f ⊆ U) {a b : ℂ ⧸ Λ → ℂ}
-    (ha : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ a) (hb : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ b) :
+path `J' t` of structures compatible with `σ`, jointly smooth in the time and the point and equal
+to `J` for `t ≤ 0`, such that every `J' t` is equal to `J` on the torus and outside `U`, the map `f`
+is pseudoholomorphic for `J' t`, and the normal operator of `f` for `J' t` has the coefficients
+`ν + θ a` and `μ + θ b`, where `θ = smoothTransition t` and `ν` and `μ` are the coefficients for
+`J`. For `t = 1` these are `ν + a` and `μ + b`. Here the frame `e'` for `J' t` consists of the same
+normal vectors as `e`. -/
+theorem exists_path_compatible_torusCoeff_eq_add (h₀ : σ.Compatible J)
+    (hf : IsPseudoholomorphic jΛ J f) {U : Set X} (hU : IsOpen U) (hfU : range f ⊆ U)
+    {a b : ℂ ⧸ Λ → ℂ} (ha : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ a)
+    (hb : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ b) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∀ {e : Π x, (f.normalComplexStructure hn J hdim hJ).Fiber x} (he : ∀ x, e x ≠ 0),
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e y)) →
-      ∃ (J' : SmoothAlmostComplexStructure I' X)
-        (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
-          (f.isImmersion.tangentRange x hn))
-        (e' : Π x, (f.normalComplexStructure hn J' hdim hJ').Fiber x) (he' : ∀ x, e' x ≠ 0),
-        σ.Compatible J' ∧ IsPseudoholomorphic jΛ J' f ∧
-        (∀ y ∉ U, J'.toEndomorphism y = J.toEndomorphism y) ∧
-        (∀ x, J'.toEndomorphism (f x) = J.toEndomorphism (f x)) ∧
-        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e' y)) ∧
-        (∀ x, (f.normalComplexStructure hn J' hdim hJ').fiberEquiv x (e' x) =
-          (f.normalComplexStructure hn J hdim hJ).fiberEquiv x (e x)) ∧
-        torusLinearCoeff (lineFrameOperator e' he'
-            (f.normalCauchyRiemannOperator P hn jΛ J' hdim hJ')) =
-          torusLinearCoeff (lineFrameOperator e he
-            (f.normalCauchyRiemannOperator P hn jΛ J hdim hJ)) + a ∧
-        torusConjCoeff (lineFrameOperator e' he'
-            (f.normalCauchyRiemannOperator P hn jΛ J' hdim hJ')) =
-          torusConjCoeff (lineFrameOperator e he
-            (f.normalCauchyRiemannOperator P hn jΛ J hdim hJ)) + b := by
+      ∃ J' : ℝ → SmoothAlmostComplexStructure I' X,
+        ContMDiff (𝓘(ℝ).prod I') (I'.prod 𝓘(ℝ, W →L[ℝ] W)) ∞
+          (fun q : ℝ × X ↦ TotalSpace.mk' (W →L[ℝ] W)
+            (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) q.2
+            ((J' q.1).toEndomorphism q.2)) ∧
+        (∀ t ≤ 0, J' t = J) ∧
+        ∀ t, ∃ (hJ' : ∀ x, MapsTo (J' t (f x)) (f.isImmersion.tangentRange x hn)
+            (f.isImmersion.tangentRange x hn))
+          (e' : Π x, (f.normalComplexStructure hn (J' t) hdim hJ').Fiber x) (he' : ∀ x, e' x ≠ 0),
+          σ.Compatible (J' t) ∧ IsPseudoholomorphic jΛ (J' t) f ∧
+          (∀ y ∉ U, (J' t).toEndomorphism y = J.toEndomorphism y) ∧
+          (∀ x, (J' t).toEndomorphism (f x) = J.toEndomorphism (f x)) ∧
+          ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e' y)) ∧
+          (∀ x, (f.normalComplexStructure hn (J' t) hdim hJ').fiberEquiv x (e' x) =
+            (f.normalComplexStructure hn J hdim hJ).fiberEquiv x (e x)) ∧
+          torusLinearCoeff (lineFrameOperator e' he'
+              (f.normalCauchyRiemannOperator P hn jΛ (J' t) hdim hJ')) =
+            torusLinearCoeff (lineFrameOperator e he
+              (f.normalCauchyRiemannOperator P hn jΛ J hdim hJ)) + smoothTransition t • a ∧
+          torusConjCoeff (lineFrameOperator e' he'
+              (f.normalCauchyRiemannOperator P hn jΛ (J' t) hdim hJ')) =
+            torusConjCoeff (lineFrameOperator e he
+              (f.normalCauchyRiemannOperator P hn jΛ J hdim hJ)) + smoothTransition t • b := by
   intro e he hes
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   have hcl : IsClosed (range f) := (isCompact_range f.contMDiff.continuous).isClosed
-  have hm : (∞ : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω) := by simp
   obtain ⟨η, hη, hη0, hηe⟩ :=
     f.exists_contMDiffSection_compatibleTangentSpace_normalClass_eq J hn hdim hJ h₀ hcl
       f.contMDiff_mfderiv_apply_one (fun x h ↦ one_ne_zero (α := ℂ)
         (f.isImmersion.mfderiv_injective hn x (h.trans (map_zero _).symm))) ha hb he hes
-  obtain ⟨J', hJ'σ, hJ'U, hJ'f, hJη⟩ := h₀.exists_compatible_one_add_mul_eq hη hcl hU hfU
+  obtain ⟨J₁, hJ₁σ, hJ₁U, hJ₁f, hJη⟩ := h₀.exists_compatible_one_add_mul_eq hη hcl hU hfU
     (by rintro _ ⟨x, rfl⟩; exact hη0 x)
+  -- The path is the Cayley path from `J` to `J₁`; near the torus its Cayley coordinate is `θ η`.
+  refine ⟨h₀.cayleyPath hJ₁σ.tames, h₀.contMDiff_cayleyPath hJ₁σ.tames,
+    fun t ht ↦ h₀.cayleyPath_of_nonpos hJ₁σ.tames ht, fun t ↦ ?_⟩
+  set J' := h₀.cayleyPath hJ₁σ.tames t
+  set θ := smoothTransition t
   have hval (x : ℂ ⧸ Λ) : J'.toEndomorphism (f x) = J.toEndomorphism (f x) :=
-    hJ'f _ (mem_range_self x)
+    h₀.cayleyPath_toEndomorphism_of_eq hJ₁σ.tames (hJ₁f _ (mem_range_self x)) t
   have hf' : IsPseudoholomorphic jΛ J' f :=
     isPseudoholomorphic_iff.2 fun x ↦ (hf.isPseudoholomorphicAt x).congr_target (hval x).symm
   have hJ' (x : ℂ ⧸ Λ) :=
@@ -213,16 +247,24 @@ theorem exists_compatible_torusCoeff_eq_add (h₀ : σ.Compatible J) (hf : IsPse
     ext v
     simpa using (SymplecticForm.mem_compatibleTangentSpace.1 (hη y)).1 v
   have key (c : ℂ) (x : ℂ ⧸ Λ) := f.lineFrameOperator_const_apply_one_eq_add J hn hdim hJ hJ' he he'
-    hee hval (hη0 x) hanti (nhds_le_nhdsSet (mem_range_self x) hJη) (hηe x c)
-  refine ⟨J', hJ', e', he', hJ'σ, hf', hJ'U, hval, ?_, hee, funext fun x ↦ ?_, funext fun x ↦ ?_⟩
-  · exact (f.normalComplexStructure hn J' hdim hJ').contMDiff_section_fiberEquiv_symm ℂ
-      (f.contMDiff_normalComplexStructure hn J' hm hdim hJ')
-      ((f.normalComplexStructure hn J hdim hJ).contMDiff_section_fiberEquiv ℂ
-        (f.contMDiff_normalComplexStructure hn J hm hdim hJ) hes)
-  · rw [Pi.add_apply, torusLinearCoeff_apply, torusLinearCoeff_apply, key, key, map_one, conj_I]
-    linear_combination (b x - a x) / 2 * I_mul_I
-  · rw [Pi.add_apply, torusConjCoeff_apply, torusConjCoeff_apply, key, key, map_one, conj_I]
-    linear_combination (a x - b x) / 2 * I_mul_I
+    (η := θ • η) (x := x) (c := c) (z := (θ • a) x * c + (θ • b) x * conj c) hee hval
+    (by rw [ContMDiffSection.coe_smul, Pi.smul_apply, hη0, smul_zero])
+    (fun y ↦ by
+      rw [ContMDiffSection.coe_smul, Pi.smul_apply, smul_mul_assoc, hanti, mul_smul_comm, smul_neg])
+    (Filter.Eventually.mono (nhds_le_nhdsSet (mem_range_self x) hJη) fun y hy ↦
+      h₀.one_add_smul_mul_cayleyPath hJ₁σ.tames (hanti y) hy t)
+    (by
+      rw [show (θ • a) x * c + (θ • b) x * conj c = (θ : ℂ) * (a x * c + b x * conj c) by
+        simp only [Pi.smul_apply, Complex.real_smul]; ring, mul_smul, Complex.coe_smul]
+      exact (f.normalClass_sectionLinearization_const_smul hn θ x _ _).trans
+        ((congrArg (θ • ·) (hηe x c)).trans (map_smul _ θ _).symm))
+  refine ⟨hJ', e', he', h₀.compatible_cayleyPath hJ₁σ t, hf',
+    fun y hy ↦ h₀.cayleyPath_toEndomorphism_of_eq hJ₁σ.tames (hJ₁U y hy) t, hval, ?_, hee,
+    torusLinearCoeff_eq_add_of_apply_const key, torusConjCoeff_eq_add_of_apply_const key⟩
+  exact (f.normalComplexStructure hn J' hdim hJ').contMDiff_section_fiberEquiv_symm ℂ
+    (f.contMDiff_normalComplexStructure hn J' (by simp) hdim hJ')
+    ((f.normalComplexStructure hn J hdim hJ).contMDiff_section_fiberEquiv ℂ
+      (f.contMDiff_normalComplexStructure hn J (by simp) hdim hJ) hes)
 
 /-- **Compatible structures with nondegenerate twisted normal operators.** Let `f` be a
 pseudoholomorphic embedding of the torus for a structure `J` compatible with `σ`, whose complex
@@ -263,12 +305,13 @@ theorem exists_compatible_forall_torusTwistSign_ne_zero [Finite (Λ →+ ZMod 2)
     hdim hJ hf he hes
   obtain ⟨a, ha, -, hne⟩ := exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero A
     hD.contMDiff_torusLinearCoeff hD.contMDiff_torusConjCoeff hp hp_top one_pos
-  obtain ⟨J', hJ', e₁, he₁, hJ'σ, hf', hJ'U, hval, hes₁, -, hν, hμ⟩ :=
-    f.exists_compatible_torusCoeff_eq_add J hn hdim hJ h₀ hf hU hfU ha
-      (contMDiff_const (c := (0 : ℂ))) he hes
-  refine ⟨J', hJ', hf', hJ'σ, hJ'U, hval, ⟨e₁, he₁, hes₁⟩, fun {e'} he' hes' χ ↦ ?_⟩
-  rw [f.torusTwistSign_lineFrameOperator_normalCauchyRiemannOperator_eq J' hn hdim hJ' A hf' he₁ he'
-    hes₁ hes' hp hp_top]
+  obtain ⟨J', -, -, hJ'⟩ := f.exists_path_compatible_torusCoeff_eq_add J hn hdim hJ h₀ hf hU hfU ha
+    (contMDiff_const (c := (0 : ℂ))) he hes
+  obtain ⟨hJ', e₁, he₁, hJ'σ, hf', hJ'U, hval, hes₁, -, hν, hμ⟩ := hJ' 1
+  rw [smoothTransition.one, one_smul] at hν hμ
+  refine ⟨J' 1, hJ', hf', hJ'σ, hJ'U, hval, ⟨e₁, he₁, hes₁⟩, fun {e'} he' hes' χ ↦ ?_⟩
+  rw [f.torusTwistSign_lineFrameOperator_normalCauchyRiemannOperator_eq (J' 1) hn hdim hJ' A hf'
+    he₁ he' hes₁ hes' hp hp_top]
   -- The twisted signs depend only on the coefficients, which are `ν + a` and `μ`.
   have hcongr {ν₁ μ₁ ν₂ μ₂ : ℂ ⧸ Λ → ℂ} (hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν₁)
       (hμ₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ₁) (hν₂ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν₂)

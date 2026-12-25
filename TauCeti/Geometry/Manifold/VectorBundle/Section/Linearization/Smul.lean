@@ -18,6 +18,7 @@ multiples of `s` by scalar functions:
 
 * the linearization is additive on sections differentiable at `x`
   (`TauCeti.sectionLinearization_add`);
+* it commutes with multiplication by constants (`TauCeti.sectionLinearization_const_smul`);
 * if the scalar function `φ` vanishes at `x`, the linearization of `φ s` at `x` is `dφ ⊗ s x`
   (`TauCeti.sectionLinearization_smul_of_eq_zero`). No derivative of `s` enters, so this holds for
   the intrinsic linearization at the zero `x` of `φ s`.
@@ -61,6 +62,21 @@ theorem sectionLinearization_add [∀ a, ContinuousAdd (E a)] (hb : ContinuousAt
     exact ((trivializationAt F E (b x)).linear 𝕜 hy).map_add _ _
   rw [sectionLinearization_def, sectionLinearization_def, sectionLinearization_def,
     ← ContinuousLinearMap.comp_add, ← mvfderiv_add hs ht, h.mvfderiv_eq]
+
+/-- **The linearization of a constant multiple** of a section is the multiple of its
+linearization. -/
+theorem sectionLinearization_const_smul [∀ a, ContinuousConstSMul 𝕜 (E a)] (hb : ContinuousAt b x)
+    (c : 𝕜) :
+    sectionLinearization (F := F) IM b (fun y ↦ c • s y) x =
+      c • sectionLinearization (F := F) IM b s x := by
+  have h : (fun y ↦ (trivializationAt F E (b x) ⟨b y, c • s y⟩).2) =ᶠ[𝓝 x]
+      c • fun y ↦ (trivializationAt F E (b x) ⟨b y, s y⟩).2 := by
+    filter_upwards [hb.preimage_mem_nhds
+      ((trivializationAt F E (b x)).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E (b x)))]
+      with y hy
+    exact ((trivializationAt F E (b x)).linear 𝕜 hy).map_smul _ _
+  rw [sectionLinearization_def, sectionLinearization_def, h.mvfderiv_eq,
+    mvfderiv_const_smul_field, ContinuousLinearMap.comp_smul]
 
 /-- **The linearization of a multiple of a section at a zero of the factor.** If the scalar
 function `φ` vanishes at `x`, the linearization at `x` of `φ s` sends `v` to `dφ(v) • s x`. -/
