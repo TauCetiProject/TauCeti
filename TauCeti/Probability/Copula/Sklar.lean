@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Copula.Basic
-import TauCeti.MeasureTheory.Constructions.Pi.Iic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Cdf.DistributionalTransform
 
 /-!
@@ -86,12 +86,6 @@ theorem exists_isCopulaOf (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] 
       probReal_univ, mul_one]
 
 /-! ### The converse -/
-
-/-- Almost every point for a copula has all its coordinates strictly between `0` and `1`. -/
-theorem IsCopula.ae_mem_Ioo (hC : IsCopula C) : ∀ᵐ u ∂C, ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
-  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
-  rw [hC.map_eval i, ← restrict_Ioo_eq_restrict_Icc]
-  exact ae_restrict_mem measurableSet_Ioo
 
 /-- The image of a copula under the quantile functions of laws `μ i` has `i`-th margin `μ i`. -/
 theorem IsCopula.map_eval_map_quantile (hC : IsCopula C) (μ : ι → Measure ℝ) (i : ι)
