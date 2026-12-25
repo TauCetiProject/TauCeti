@@ -79,6 +79,14 @@ theorem ancestor_add (T : NetTree X δ) (k : ℤ) (m : ℕ) :
       show k + ((m + n : ℕ) : ℤ) = (k + (m : ℕ)) + (n : ℕ) by omega]
     exact ancestor_add T k m n _
 
+/-- If two points of level `k` have the same `n`-step ancestor, then they have the same `m`-step
+ancestor for every `m ≥ n`. -/
+theorem ancestor_eq_of_le (T : NetTree X δ) (k : ℤ) {x y : X} {n m : ℕ} (hnm : n ≤ m)
+    (h : ancestor T (k - n) n x = ancestor T (k - n) n y) :
+    ancestor T (k - m) m x = ancestor T (k - m) m y := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hnm
+  rw [ancestor_add, ancestor_add, show k - ((d + n : ℕ) : ℤ) + (d : ℤ) = k - (n : ℤ) by omega, h]
+
 /-- The successor step of the ancestor map, taking the parent last: the `(n + 1)`-step ancestor
 at level `k` is the parent of the `n`-step ancestor at level `k + 1`. -/
 theorem ancestor_succ' (T : NetTree X δ) (k : ℤ) (n : ℕ) (x : X) :

@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring

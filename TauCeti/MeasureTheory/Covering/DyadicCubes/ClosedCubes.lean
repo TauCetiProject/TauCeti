@@ -13,17 +13,23 @@ import TauCeti.Data.Set.Infinite
 
 For a net tree `T`, `closedCube T k z` is the closure of all descendants of the level-`k` point
 `z`. These are the preliminary closed cubes of Hytönen–Kairema, from which the half-open cubes
-of the `DyadicSystem` are built. The results are stated for the scale `scale = 1 / 8`.
+of the `DyadicSystem` are built. The closed cubes of one level cover the space as soon as the scale
+`δ` of the net tree is less than `1`; the inner balls and the decomposition into the closed cubes of
+the children are proved for `δ ≤ 1 / 7`.
 
 ## Main results
 
-* `TauCeti.DyadicSystem.Construction.NetTree.closedCube_subset_ball`: `closedCube T k z` lies in
-  `B(z, 2 * scale ^ k)`.
-* `TauCeti.DyadicSystem.Construction.NetTree.exists_mem_closedCube`: the closed cubes of level `k`
-  cover `X`.
-* `TauCeti.DyadicSystem.Construction.NetTree.ball_subset_closedCube`: for `z ∈ centers T k`,
-  `B(z, scale ^ k / 3) ⊆ closedCube T k z`.
-* `TauCeti.DyadicSystem.Construction.NetTree.closedCube_eq_biUnion_children`:
+* `TauCeti.DyadicSystem.Construction.NetTree.mem_closedCube_of_ancestor_eq`: the descendants of `z`
+  lie in `closedCube T k z`.
+* `TauCeti.DyadicSystem.Construction.NetTree.closedCube_subset_closedBall`,
+  `TauCeti.DyadicSystem.Construction.NetTree.closedCube_subset_ball`: `closedCube T k z` lies in the
+  closed ball of radius `δ ^ k / (1 - δ)` around `z` for `δ < 1`, and in `B(z, 2 * δ ^ k)` for
+  `δ < 1 / 2`.
+* `TauCeti.DyadicSystem.Construction.NetTree.exists_mem_closedCube`: for `δ < 1`, the closed cubes
+  of level `k` cover `X`.
+* `TauCeti.DyadicSystem.Construction.NetTree.ball_subset_closedCube`: for `δ ≤ 1 / 7` and
+  `z ∈ centers T k`, `B(z, δ ^ k / 3) ⊆ closedCube T k z`.
+* `TauCeti.DyadicSystem.Construction.NetTree.closedCube_eq_biUnion_children`: for `δ ≤ 1 / 7`,
   `closedCube T k z` is the union of `closedCube T (k + 1) w` over the children `w` of `z`.
 
 ## References
@@ -38,36 +44,16 @@ public section
 
 open Metric Set Filter
 
-namespace TauCeti.DyadicSystem.Construction
-
-/-- The scale `1 / 8` of the nets from which the dyadic cubes are built. -/
-noncomputable def scale : ℝ := 1 / 8
-
-/-- The scale is `1 / 8`. -/
-theorem scale_eq : scale = 1 / 8 :=
-  (rfl)
-
-/-- The scale is positive. -/
-theorem scale_pos : (0 : ℝ) < scale := by rw [scale_eq]; norm_num
-
-/-- The scale is less than `1`. -/
-theorem scale_lt_one : scale < (1 : ℝ) := by rw [scale_eq]; norm_num
-
-namespace NetTree
+namespace TauCeti.DyadicSystem.Construction.NetTree
 
 variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 
-/-- `scale ^ (k + n) → 0` as `n → ∞`. -/
-private theorem tendsto_scale_zpow_add (k : ℤ) :
-    Tendsto (fun n : ℕ ↦ scale ^ (k + (n : ℤ))) atTop (nhds 0) := by
-  have h0 : Tendsto (fun n : ℕ ↦ scale ^ k * scale ^ n) atTop (nhds (scale ^ k * 0)) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one scale_pos.le scale_lt_one).const_mul _
-  simpa only [mul_zero, ← zpow_natCast, ← zpow_add₀ scale_pos.ne'] using h0
-
-/-- For the scale `1 / 8`, the ancestor bound `scale ^ k / (1 - scale)` is `(8 / 7) * scale ^ k`. -/
-private theorem scale_zpow_div_one_sub (k : ℤ) :
-    scale ^ k / (1 - scale) = (8 / 7 : ℝ) * scale ^ k := by
-  rw [div_eq_mul_inv, mul_comm, scale_eq]; norm_num
+/-- For `0 < δ < 1`, `δ ^ (k + n) → 0` as `n → ∞`. -/
+private theorem tendsto_zpow_add_natCast (hδ₀ : 0 < δ) (hδ₁ : δ < 1) (k : ℤ) :
+    Tendsto (fun n : ℕ ↦ δ ^ (k + (n : ℤ))) atTop (nhds 0) := by
+  have h0 : Tendsto (fun n : ℕ ↦ δ ^ k * δ ^ n) atTop (nhds (δ ^ k * 0)) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one hδ₀.le hδ₁).const_mul _
+  simpa only [mul_zero, ← zpow_natCast, ← zpow_add₀ hδ₀.ne'] using h0
 
 /-- Preliminary closed cube: closure of all descendants of `(k, z)`. -/
 def closedCube (T : NetTree X δ) (k : ℤ) (z : X) : Set X :=
@@ -77,6 +63,12 @@ def closedCube (T : NetTree X δ) (k : ℤ) (z : X) : Set X :=
 theorem closedCube_def (T : NetTree X δ) (k : ℤ) (z : X) :
     closedCube T k z = closure (⋃ n : ℕ, {w ∈ centers T (k + n) | ancestor T k n w = z}) :=
   (rfl)
+
+/-- The descendants of `z` lie in the closed cube of `z`: a point `w` of level `k + n` whose
+`n`-step ancestor at level `k` is `z` lies in `closedCube T k z`. -/
+theorem mem_closedCube_of_ancestor_eq (T : NetTree X δ) {k : ℤ} {n : ℕ} {w z : X}
+    (hw : w ∈ centers T (k + n)) (h : ancestor T k n w = z) : w ∈ closedCube T k z :=
+  subset_closure (mem_iUnion.2 ⟨n, hw, h⟩)
 
 /-- Only centres have a nonempty closed cube. -/
 theorem mem_centers_of_mem_closedCube (T : NetTree X δ) {k : ℤ} {x z : X}
@@ -95,121 +87,113 @@ private theorem mem_centers_add_succ (T : NetTree X δ) {k : ℤ} {m : ℕ} {u :
     u ∈ centers T (k + (m + 1 : ℕ)) ↔ u ∈ centers T (k + 1 + m) := by
   rw [show k + ((m + 1 : ℕ) : ℤ) = k + 1 + (m : ℤ) by omega]
 
-/-- The preliminary closed cube `closedCube T k z` lies in the closed ball of radius
-`(8 / 7) * scale ^ k` around `z`. -/
-theorem closedCube_subset_closedBall (T : NetTree X scale) (k : ℤ) (z : X) :
-    closedCube T k z ⊆ closedBall z ((8 / 7 : ℝ) * scale ^ k) := by
+/-- For `δ < 1`, the preliminary closed cube `closedCube T k z` lies in the closed ball of radius
+`δ ^ k / (1 - δ)` around `z`. -/
+theorem closedCube_subset_closedBall (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (z : X) :
+    closedCube T k z ⊆ closedBall z (δ ^ k / (1 - δ)) := by
   refine closure_minimal ?_ isClosed_closedBall
   refine iUnion_subset fun n w hw ↦ ?_
-  rw [mem_closedBall, ← hw.2, ← scale_zpow_div_one_sub]
-  exact (dist_ancestor_lt T scale_lt_one k n w).le
+  rw [mem_closedBall, ← hw.2]
+  exact (dist_ancestor_lt T hδ₁ k n w).le
 
-/-- The preliminary closed cube `closedCube T k z` lies in the ball of radius
-`2 * scale ^ k` around `z`. -/
-theorem closedCube_subset_ball (T : NetTree X scale) (k : ℤ) (z : X) :
-    closedCube T k z ⊆ ball z (2 * scale ^ k) :=
-  (closedCube_subset_closedBall T k z).trans
-    (closedBall_subset_ball (by linarith [zpow_pos scale_pos k]))
+/-- For `δ < 1 / 2`, the preliminary closed cube `closedCube T k z` lies in the ball of radius
+`2 * δ ^ k` around `z`. -/
+theorem closedCube_subset_ball (T : NetTree X δ) (hδ₂ : δ < 1 / 2) (k : ℤ) (z : X) :
+    closedCube T k z ⊆ ball z (2 * δ ^ k) := by
+  refine (closedCube_subset_closedBall T (by linarith) k z).trans (closedBall_subset_ball ?_)
+  rw [div_lt_iff₀ (by linarith)]
+  nlinarith [mul_pos (zpow_pos (delta_pos T z) k) (show 0 < 1 - 2 * δ by linarith)]
 
-/-- For `z ∈ centers T k`, the ball of radius `scale ^ k / 3` around `z` misses the preliminary
-closed cube of every other point `z'` at level `k`. -/
-theorem disjoint_ball_closedCube (T : NetTree X scale) {k : ℤ} {z z' : X} (hz : z ∈ centers T k)
-    (hne : z' ≠ z) : Disjoint (ball z ((1 / 3) * scale ^ k)) (closedCube T k z') := by
+/-- For `δ ≤ 1 / 7` and `z ∈ centers T k`, the ball of radius `δ ^ k / 3` around `z` misses the
+preliminary closed cube of every other point `z'` at level `k`. -/
+theorem disjoint_ball_closedCube (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z z' : X}
+    (hz : z ∈ centers T k) (hne : z' ≠ z) :
+    Disjoint (ball z ((1 / 3) * δ ^ k)) (closedCube T k z') := by
   rw [Set.disjoint_left]; intro x hx hxbar
   obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ (isOpen_ball.mem_nhds hx)
   obtain ⟨n, hwZ, hwanc⟩ := mem_iUnion.1 hw_desc
-  exact hne (hwanc.symm.trans
-    (ancestor_eq_of_dist_lt T (by rw [scale_eq]; norm_num) hwZ hz (mem_ball.1 hw_ball)))
+  exact hne (hwanc.symm.trans (ancestor_eq_of_dist_lt T hδ₇ hwZ hz (mem_ball.1 hw_ball)))
 
-/-- Each point lies in only finitely many level-`k` preliminary closed cubes. -/
-theorem finite_mem_closedCube (T : NetTree X scale) (k : ℤ) (x : X) :
+/-- For `δ < 1`, each point lies in only finitely many level-`k` preliminary closed cubes. -/
+theorem finite_mem_closedCube (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (x : X) :
     {z ∈ centers T k | x ∈ closedCube T k z}.Finite :=
-  (finite_inter_ball T k x (2 * scale ^ k)).subset
-    fun z ⟨hzZ, hxq⟩ ↦
-      ⟨hzZ, by simpa [mem_ball, dist_comm] using closedCube_subset_ball T k z hxq⟩
+  (finite_inter_ball T k x (δ ^ k / (1 - δ) + 1)).subset fun z ⟨hzZ, hxq⟩ ↦
+    ⟨hzZ, mem_ball'.2 ((mem_closedBall.1 (closedCube_subset_closedBall T hδ₁ k z hxq)).trans_lt
+      (lt_add_one _))⟩
 
-/-- The level-`k` preliminary closed cubes cover `X`. -/
-theorem exists_mem_closedCube (T : NetTree X scale) (k : ℤ) (x : X) :
+/-- For `δ < 1`, the level-`k` preliminary closed cubes cover `X`. -/
+theorem exists_mem_closedCube (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (x : X) :
     ∃ z ∈ centers T k, x ∈ closedCube T k z := by
   classical
+  have hδ₀ : 0 < δ := delta_pos T x
   choose w hwZ hwd using fun n : ℕ ↦ T.exists_mem_dist_lt (k + n) x
   let a : ℕ → X := fun n ↦ ancestor T k n (w n)
-  have ha_sub : ∀ n, a n ∈ centers T k ∩ ball x (3 * scale ^ k) := fun n ↦ by
+  have ha_sub : ∀ n, a n ∈ centers T k ∩ ball x (δ ^ k + δ ^ k / (1 - δ)) := fun n ↦ by
     refine ⟨ancestor_mem T k n (hwZ n), ?_⟩
-    have hpow : scale ^ (k + (n : ℕ)) ≤ scale ^ k :=
-      zpow_le_zpow_right_of_le_one₀ scale_pos scale_lt_one.le (by omega)
+    have hpow : δ ^ (k + (n : ℤ)) ≤ δ ^ k :=
+      zpow_le_zpow_right_of_le_one₀ hδ₀ hδ₁.le (by omega)
     rw [mem_ball, dist_comm]
-    have hanc := dist_ancestor_lt T scale_lt_one k n (w n)
-    rw [scale_zpow_div_one_sub] at hanc
-    linarith [hwd n, hanc, dist_triangle x (w n) (a n), zpow_pos scale_pos k]
+    linarith [hwd n, dist_ancestor_lt T hδ₁ k n (w n), dist_triangle x (w n) (a n)]
   obtain ⟨z, ⟨hzZ, -⟩, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo (f := a)
-    (fun n _ ↦ ha_sub n) (finite_inter_ball T k x (3 * scale ^ k))
+    (fun n _ ↦ ha_sub n) (finite_inter_ball T k x (δ ^ k + δ ^ k / (1 - δ)))
   refine ⟨z, hzZ, Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 ((tendsto_scale_zpow_add k).eventually_lt_const hε)
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
+    ((tendsto_zpow_add_natCast hδ₀ hδ₁ k).eventually_lt_const hε)
   obtain ⟨n, ⟨-, hn_mem⟩, hnN⟩ := hinf.exists_gt N
   refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_mem⟩, (hwd n).trans ?_⟩
   exact hN n hnN.le
 
-/-- For `z ∈ centers T k`, the ball of radius `scale ^ k / 3` around `z` lies in
+/-- For `δ ≤ 1 / 7` and `z ∈ centers T k`, the ball of radius `δ ^ k / 3` around `z` lies in
 `closedCube T k z`. -/
-theorem ball_subset_closedCube (T : NetTree X scale) {k : ℤ} {z : X} (hz : z ∈ centers T k) :
-    ball z ((1 / 3) * scale ^ k) ⊆ closedCube T k z := by
+theorem ball_subset_closedCube (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z : X}
+    (hz : z ∈ centers T k) : ball z ((1 / 3) * δ ^ k) ⊆ closedCube T k z := by
   intro x hx
-  obtain ⟨z', -, hxq⟩ := exists_mem_closedCube T k x
+  obtain ⟨z', -, hxq⟩ := exists_mem_closedCube T (by linarith) k x
   by_cases h : z' = z
   · rwa [← h]
-  · exact absurd hxq (Set.disjoint_left.1 (disjoint_ball_closedCube T hz h) hx)
+  · exact absurd hxq (Set.disjoint_left.1 (disjoint_ball_closedCube T hδ₇ hz h) hx)
 
-/-- Every `z ∈ centers k` lies in the closure of the descendants of its children at level
-`k + 1`. -/
-private theorem mem_closure_children_descendants (T : NetTree X scale) {k : ℤ} {z : X}
+/-- Every `z ∈ centers T k` lies in the closure of the union of the closed cubes of its children at
+level `k + 1`. -/
+private theorem mem_closure_biUnion_children (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z : X}
     (hz : z ∈ centers T k) :
-    z ∈ closure (⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z},
-      ⋃ m : ℕ, {u ∈ centers T (k + 1 + m) | ancestor T (k + 1) m u = w}) := by
+    z ∈ closure (⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z}, closedCube T (k + 1) w) := by
+  have hδ₀ : 0 < δ := delta_pos T z
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-  have hδ : 0 < min ε ((1 / 3) * scale ^ k) := lt_min hε (by linarith [zpow_pos scale_pos k])
+  have hmin : 0 < min ε ((1 / 3) * δ ^ k) := lt_min hε (by linarith [zpow_pos hδ₀ k])
   obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
-    ((tendsto_scale_zpow_add (k + 1)).eventually_lt_const hδ)
+    ((tendsto_zpow_add_natCast hδ₀ (by linarith) (k + 1)).eventually_lt_const hmin)
   obtain ⟨hmε, hmk⟩ := lt_min_iff.1 (hm m le_rfl)
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt (k + 1 + m) z
   have hanc : parentPt T k (ancestor T (k + 1) m v) = z := by
     rw [← ancestor_succ']
-    exact ancestor_eq_of_dist_lt T (by rw [scale_eq]; norm_num)
-      (T.mem_centers_add_succ.2 hvZ) hz
+    exact ancestor_eq_of_dist_lt T hδ₇ (T.mem_centers_add_succ.2 hvZ) hz
       (by rw [dist_comm]; exact hvd.trans hmk)
   exact ⟨v, mem_biUnion ⟨ancestor_mem T (k + 1) m hvZ, hanc⟩
-    (mem_iUnion.2 ⟨m, hvZ, rfl⟩), hvd.trans hmε⟩
+    (mem_closedCube_of_ancestor_eq T hvZ rfl), hvd.trans hmε⟩
 
-/-- `closedCube T k z` is the union of `closedCube T (k + 1) w` over the children `w` of
-`z`. -/
-theorem closedCube_eq_biUnion_children (T : NetTree X scale) (k : ℤ) (z : X) :
+/-- For `δ ≤ 1 / 7`, `closedCube T k z` is the union of `closedCube T (k + 1) w` over the children
+`w` of `z`. -/
+theorem closedCube_eq_biUnion_children (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) (k : ℤ) (z : X) :
     closedCube T k z =
       ⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z}, closedCube T (k + 1) w := by
-  set C : Set X := {w ∈ centers T (k + 1) | parentPt T k w = z}
-  have hC_fin : C.Finite :=
-    (finite_inter_ball T (k + 1) z (scale ^ k)).subset
-      fun w ⟨hwZ, hpw⟩ ↦
-        ⟨hwZ, by simpa [mem_ball, ← hpw] using dist_parentPt_lt T k w⟩
-  have hcl : (⋃ w ∈ C, closedCube T (k + 1) w) =
-      closure
-        (⋃ w ∈ C, ⋃ m : ℕ, {u ∈ centers T (k + 1 + m) | ancestor T (k + 1) m u = w}) :=
-    (hC_fin.closure_biUnion
-      (f := fun w ↦
-        ⋃ m : ℕ, {u ∈ centers T (k + 1 + m) | ancestor T (k + 1) m u = w})).symm
-  rw [hcl]
-  refine subset_antisymm (closure_minimal ?_ isClosed_closure) (closure_mono ?_)
-  · refine iUnion_subset fun n u hu ↦ ?_
-    rcases n with _ | m
+  have hfin : {w ∈ centers T (k + 1) | parentPt T k w = z}.Finite :=
+    (finite_inter_ball T (k + 1) z (δ ^ k)).subset fun w ⟨hwZ, hpw⟩ ↦
+      ⟨hwZ, by simpa [mem_ball, ← hpw] using dist_parentPt_lt T k w⟩
+  have hclosed : IsClosed
+      (⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z}, closedCube T (k + 1) w) :=
+    hfin.isClosed_biUnion fun w _ ↦ isClosed_closedCube T (k + 1) w
+  refine subset_antisymm (closure_minimal (iUnion_subset fun n u hu ↦ ?_) hclosed)
+    (iUnion₂_subset fun w hw ↦ closure_minimal (iUnion_subset fun m u hu ↦ ?_)
+      (isClosed_closedCube T k z))
+  · rcases n with _ | m
     · simp only [Nat.cast_zero, add_zero, ancestor_zero] at hu
-      exact hu.2 ▸ mem_closure_children_descendants T (hu.2 ▸ hu.1)
+      obtain ⟨huZ, rfl⟩ := hu
+      exact hclosed.closure_subset (mem_closure_biUnion_children T hδ₇ huZ)
     · have huZ : u ∈ centers T (k + 1 + m) := T.mem_centers_add_succ.1 hu.1
-      have hanc : parentPt T k (ancestor T (k + 1) m u) = z :=
-        (ancestor_succ' T k m u).symm.trans hu.2
-      exact subset_closure (mem_biUnion ⟨ancestor_mem T (k + 1) m huZ, hanc⟩
-        (mem_iUnion.2 ⟨m, huZ, rfl⟩))
-  · refine iUnion₂_subset fun w hw ↦ iUnion_subset fun m u hu ↦
-      mem_iUnion.2 ⟨m + 1, T.mem_centers_add_succ.2 hu.1, ?_⟩
-    exact (ancestor_succ' T k m u).trans ((congrArg (parentPt T k) hu.2).trans hw.2)
+      exact mem_biUnion ⟨ancestor_mem T (k + 1) m huZ, (ancestor_succ' T k m u).symm.trans hu.2⟩
+        (mem_closedCube_of_ancestor_eq T huZ rfl)
+  · exact mem_closedCube_of_ancestor_eq T (T.mem_centers_add_succ.2 hu.1)
+      ((ancestor_succ' T k m u).trans ((congrArg (parentPt T k) hu.2).trans hw.2))
 
 end TauCeti.DyadicSystem.Construction.NetTree
-

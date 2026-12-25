@@ -13,18 +13,19 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 # Boundary layers of the cubes of a net tree
 
 For a net tree `T`, the boundary layer `boundaryLayer T k z j` is the part of the cube `cube T k z`
-within distance `scale ^ (k + j) / 6` of its complement. For a doubling measure its measure decays
-geometrically in `j`. This is Christ's argument for the small-boundary estimate of the dyadic cubes:
-every subcube two levels below depth `j` that meets the layer of depth `j + 2` lies in the layer of
-depth `j`, while the layer of depth `j + 2` misses a ball around its centre.
+at distance less than `δ ^ (k + j) / 6` from its complement, where `δ` is the scale of `T`. For
+`δ ≤ 1 / 7` and a doubling measure its measure decays geometrically in `j`. This is Christ's
+argument for the small-boundary estimate of the dyadic cubes: every subcube two levels below depth
+`j` that meets the layer of depth `j + 2` lies in the layer of depth `j`, while the layer of depth
+`j + 2` misses a ball around its centre.
 
 ## Main results
 
 * `TauCeti.DyadicSystem.Construction.NetTree.measure_boundaryLayer_two_mul_le`:
   `μ (boundaryLayer T k z (2 * n)) ≤ (1 - (max D 2)⁻⁴) ^ n * μ (cube T k z)`.
 * `TauCeti.DyadicSystem.Construction.NetTree.measure_infEDist_compl_le`: if the measure of the
-  layers of depth `2 * n` decays like `η ^ n` with `η = (1 / 64) ^ κ`, then the points of the cube
-  within distance `t * scale ^ k` of the complement have measure at most
+  layers of depth `2 * n` decays like `η ^ n` with `η = (δ ^ 2) ^ κ`, then the points of the cube
+  within distance `t * δ ^ k` of the complement have measure at most
   `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube.
 
 ## References
@@ -54,65 +55,57 @@ theorem one_sub_max_zpow_mem_Ioo (D : ℝ≥0) :
 
 namespace NetTree
 
-variable {X : Type*} [PseudoMetricSpace X]
+variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 
 /-- The boundary layer of `cube T k z` at depth `j`: the points of the cube at distance less than
-`scale ^ (k + j) / 6` from its complement. -/
-def boundaryLayer (T : NetTree X scale) (k : ℤ) (z : X) (j : ℕ) : Set X :=
-  {x ∈ cube T k z | infEDist x (cube T k z)ᶜ < ENNReal.ofReal ((1 / 6) * scale ^ (k + (j : ℤ)))}
+`δ ^ (k + j) / 6` from its complement. -/
+noncomputable def boundaryLayer (T : NetTree X δ) (k : ℤ) (z : X) (j : ℕ) : Set X :=
+  cube T k z ∩ thickening ((1 / 6) * δ ^ (k + (j : ℤ))) (cube T k z)ᶜ
 
-/-- Membership in a boundary layer. -/
-theorem mem_boundaryLayer_iff (T : NetTree X scale) (k : ℤ) (z : X) (j : ℕ) (x : X) :
-    x ∈ boundaryLayer T k z j ↔ x ∈ cube T k z ∧
-      infEDist x (cube T k z)ᶜ < ENNReal.ofReal ((1 / 6) * scale ^ (k + (j : ℤ))) :=
+/-- A point lies in the boundary layer of depth `j` if and only if it lies in the cube and in the
+`δ ^ (k + j) / 6`-thickening of the complement of the cube. -/
+theorem mem_boundaryLayer_iff (T : NetTree X δ) (k : ℤ) (z : X) (j : ℕ) (x : X) :
+    x ∈ boundaryLayer T k z j ↔
+      x ∈ cube T k z ∧ x ∈ thickening ((1 / 6) * δ ^ (k + (j : ℤ))) (cube T k z)ᶜ :=
   Iff.rfl
 
-/-- The ball of radius `scale ^ (k + j) / 6` around the centre of a subcube of level `k + j` misses
+/-- The ball of radius `δ ^ (k + j) / 6` around the centre of a subcube of level `k + j` misses
 the layer of depth `j`. -/
-private theorem disjoint_ball_boundaryLayer (T : NetTree X scale) {k : ℤ} {z w : X} {j : ℕ}
-    (hw : w ∈ centers T (k + j)) (hsub : cube T (k + j) w ⊆ cube T k z) :
-    Disjoint (ball w ((1 / 6) * scale ^ (k + (j : ℤ)))) (boundaryLayer T k z j) := by
-  rw [Set.disjoint_left]
-  intro u hu hlayer
-  have hge : ENNReal.ofReal ((1 / 6) * scale ^ (k + (j : ℤ))) ≤ infEDist u (cube T k z)ᶜ := by
-    refine le_infEDist.2 fun y hy ↦ ?_
-    have hyw : (1 / 3) * scale ^ (k + (j : ℤ)) ≤ dist y w :=
-      not_lt.1 fun h ↦ hy (hsub (ball_subset_cube T hw (mem_ball.2 h)))
-    rw [edist_dist]
-    refine ENNReal.ofReal_le_ofReal ?_
-    linarith [dist_triangle y u w, dist_comm y u, mem_ball.1 hu]
-  exact hge.not_gt hlayer.2
+private theorem disjoint_ball_boundaryLayer (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z w : X}
+    {j : ℕ} (hw : w ∈ centers T (k + j)) (hsub : cube T (k + j) w ⊆ cube T k z) :
+    Disjoint (ball w ((1 / 6) * δ ^ (k + (j : ℤ)))) (boundaryLayer T k z j) := by
+  refine Set.disjoint_left.2 fun u hu hlayer ↦ ?_
+  obtain ⟨y, hy, huy⟩ := mem_thickening_iff.1 ((mem_boundaryLayer_iff T k z j u).1 hlayer).2
+  refine hy (hsub (ball_subset_cube T hδ₇ hw (mem_ball.2 ?_)))
+  linarith [dist_triangle y u w, dist_comm y u, mem_ball.1 hu]
 
 /-- A subcube of level `k + (j + 2)` that meets the layer of depth `j + 2` lies in the layer of
 depth `j`. -/
-private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z w : X} {j : ℕ}
-    (hsub : cube T (k + (j + 2 : ℕ)) w ⊆ cube T k z)
+private theorem subcube_subset_boundaryLayer (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z w : X}
+    {j : ℕ} (hsub : cube T (k + (j + 2 : ℕ)) w ⊆ cube T k z)
     (hmeet : (cube T (k + (j + 2 : ℕ)) w ∩ boundaryLayer T k z (j + 2)).Nonempty) :
     cube T (k + (j + 2 : ℕ)) w ⊆ boundaryLayer T k z j := by
-  obtain ⟨x, hxQ, -, hxinf⟩ := hmeet
-  obtain ⟨y, hyc, hxy⟩ := infEDist_lt_iff.1 hxinf
-  rw [edist_dist,
-    ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_pos scale_pos _))] at hxy
-  have hpow : scale ^ (k + ((j + 2 : ℕ) : ℤ)) = (1 / 64 : ℝ) * scale ^ (k + (j : ℤ)) := by
-    rw [show k + ((j + 2 : ℕ) : ℤ) = 2 + (k + (j : ℤ)) by omega, zpow_add₀ scale_pos.ne',
-      show scale ^ (2 : ℤ) = 1 / 64 by rw [scale_eq]; norm_num]
-  rw [hpow] at hxy
+  obtain ⟨x, hxQ, hx⟩ := hmeet
+  obtain ⟨y, hyc, hxy⟩ := mem_thickening_iff.1 ((mem_boundaryLayer_iff T k z _ x).1 hx).2
+  have hδ₀ : 0 < δ := delta_pos T w
+  have hpow : δ ^ (k + ((j + 2 : ℕ) : ℤ)) ≤ (1 / 49) * δ ^ (k + (j : ℤ)) := by
+    rw [show k + ((j + 2 : ℕ) : ℤ) = 2 + (k + (j : ℤ)) by omega, zpow_add₀ hδ₀.ne', zpow_ofNat]
+    exact mul_le_mul_of_nonneg_right
+      ((pow_le_pow_left₀ hδ₀.le hδ₇ 2).trans_eq (by norm_num)) (zpow_nonneg hδ₀.le _)
   intro u huQ
-  refine ⟨hsub huQ, infEDist_lt_iff.2 ⟨y, hyc, ?_⟩⟩
-  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_pos scale_pos _))]
-  have h1 := mem_ball.1 (cube_subset_ball T _ w huQ)
-  have h2 := mem_ball.1 (cube_subset_ball T _ w hxQ)
-  rw [hpow] at h1 h2
+  refine (mem_boundaryLayer_iff T k z j u).2 ⟨hsub huQ, mem_thickening_iff.2 ⟨y, hyc, ?_⟩⟩
+  have h1 := mem_ball.1 (cube_subset_ball T (by linarith) _ w huQ)
+  have h2 := mem_ball.1 (cube_subset_ball T (by linarith) _ w hxQ)
   linarith [dist_triangle u w x, dist_comm x w, dist_triangle u x y,
-    zpow_pos scale_pos (k + (j : ℤ))]
+    zpow_pos hδ₀ (k + (j : ℤ))]
 
-/-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
+/-- Removing the inner ball `ball w ((1 / 6) * δ ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/
-private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace X]
+private theorem measure_cube_diff_ball_le (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) [MeasurableSpace X]
     [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
     {l : ℤ} {w : X} :
-    μ (cube T l w \ ball w ((1 / 6) * scale ^ l)) ≤
+    μ (cube T l w \ ball w ((1 / 6) * δ ^ l)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) := by
   by_cases hne : (cube T l w).Nonempty
   swap
@@ -120,22 +113,24 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
     exact bot_le
   obtain ⟨x, hx⟩ := hne
   have hw : w ∈ centers T l := T.mem_centers_of_mem_cube hx
+  have hpos : 0 < δ ^ l := zpow_pos (delta_pos T w) l
+  have hcube : cube T l w ⊆ ball w (2 * δ ^ l) := cube_subset_ball T (by linarith) l w
   set D' : ℝ≥0 := max D 2
   have hD' : IsDoubling μ D' := hD.mono (le_max_left D 2)
   have hD'pos : (0 : ℝ) < D' := by
     have : (2 : ℝ) ≤ D' := by exact_mod_cast le_max_right D 2
     linarith
-  set r := (1 / 6) * scale ^ l
+  set r := (1 / 6) * δ ^ l
   have hball_sub : ball w r ⊆ cube T l w :=
-    (ball_subset_ball (by dsimp only [r]; linarith [zpow_pos scale_pos l])).trans
-      (ball_subset_cube T hw)
-  have hle : 2 * scale ^ l ≤ 2 ^ 4 * r := by dsimp only [r]; linarith [zpow_pos scale_pos l]
+    (ball_subset_ball (by dsimp only [r]; linarith)).trans
+      (ball_subset_cube T hδ₇ hw)
+  have hle : 2 * δ ^ l ≤ 2 ^ 4 * r := by dsimp only [r]; linarith
   have hdoub : μ (cube T l w) ≤ (D' : ℝ≥0∞) ^ 4 * μ (ball w r) :=
     calc μ (cube T l w) ≤ μ (ball w (2 ^ 4 * r)) :=
-          measure_mono ((cube_subset_ball T l w).trans (ball_subset_ball hle))
+          measure_mono (hcube.trans (ball_subset_ball hle))
       _ ≤ (D' : ℝ≥0∞) ^ 4 * μ (ball w r) := hD'.measure_ball_two_pow_mul_le w r 4
   have hfin : μ (cube T l w) ≠ ∞ :=
-    ne_top_of_le_ne_top (hD'.measure_ball_ne_top w _) (measure_mono (cube_subset_ball T l w))
+    ne_top_of_le_ne_top (hD'.measure_ball_ne_top w _) (measure_mono hcube)
   rw [measure_sdiff hball_sub measurableSet_ball.nullMeasurableSet
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
   have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
@@ -159,9 +154,9 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
         add_le_add le_rfl hlb
 
 /-- Going down two levels contracts the measure of the boundary layers. -/
-private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [MeasurableSpace X]
-    [OpensMeasurableSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ]
-    (hD : IsDoubling μ D)
+private theorem measure_boundaryLayer_add_two_le (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7)
+    [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
     {k : ℤ} {z : X} (j : ℕ) :
     μ (boundaryLayer T k z (j + 2)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (boundaryLayer T k z j) := by
@@ -171,11 +166,11 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
     cube T l w ⊆ cube T k z ∧ (cube T l w ∩ boundaryLayer T k z (j + 2)).Nonempty}
   have hW_count : W.Countable := (countable_centers T l).mono fun _ h ↦ h.1
   have hcov :
-      boundaryLayer T k z (j + 2) ⊆ ⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * scale ^ l) := by
+      boundaryLayer T k z (j + 2) ⊆ ⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * δ ^ l) := by
     intro x hx
-    obtain ⟨w, hxw⟩ := mem_iUnion.1 ((iUnion_cube T l).ge (mem_univ x))
+    obtain ⟨w, hxw⟩ := mem_iUnion.1 ((iUnion_cube T (by linarith) l).ge (mem_univ x))
     have hsub_anc : cube T l w.val ⊆ cube T k (ancestor T k (j + 2) w.val) :=
-      cube_subset_ancestor T k (j + 2) w.val
+      cube_subset_ancestor T hδ₇ k (j + 2) w.val
     have heq : ancestor T k (j + 2) w.val = z := by
       by_contra hne
       exact Set.disjoint_left.1
@@ -185,29 +180,29 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
         (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
-      ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T w.property hsub) hx⟩
+      ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T hδ₇ w.property hsub) hx⟩
   have hdisj : W.PairwiseDisjoint (cube T l) :=
     Set.PairwiseDisjoint.subset ((pairwise_subtype_iff_pairwise_set (centers T l)
       (Function.onFun Disjoint (cube T l))).1 (pairwiseDisjoint_cube T l)) fun _ h ↦ h.1
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ boundaryLayer T k z j :=
-    iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hw.2.1 hw.2.2
+    iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hδ₇ hw.2.1 hw.2.2
   have : Countable W := hW_count.to_subtype
   calc μ (boundaryLayer T k z (j + 2))
-      ≤ μ (⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * scale ^ l)) := measure_mono hcov
-    _ ≤ ∑' w : W, μ (cube T l w.val \ ball w.val ((1 / 6) * scale ^ l)) := by
+      ≤ μ (⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * δ ^ l)) := measure_mono hcov
+    _ ≤ ∑' w : W, μ (cube T l w.val \ ball w.val ((1 / 6) * δ ^ l)) := by
         rw [biUnion_eq_iUnion]; exact measure_iUnion_le _
     _ ≤ ∑' w : W, ENNReal.ofReal η * μ (cube T l w.val) :=
-        tsum_le_tsum fun w ↦ measure_cube_diff_ball_le T hD
+        tsum_le_tsum fun w ↦ measure_cube_diff_ball_le T hδ₇ hD
     _ = ENNReal.ofReal η * ∑' w : W, μ (cube T l w.val) := ENNReal.tsum_mul_left
     _ = ENNReal.ofReal η * μ (⋃ w ∈ W, cube T l w) := by
         rw [measure_biUnion hW_count hdisj (fun _ _ ↦ measurableSet_cube T l _)]
     _ ≤ ENNReal.ofReal η * μ (boundaryLayer T k z j) := by gcongr
 
-/-- **Decay of the boundary layers.** For a doubling measure `μ` with constant `D`, the boundary
-layer of `cube T k z` at depth `2 * n` has at most `(1 - (max D 2)⁻⁴) ^ n` times the measure of the
-cube. -/
-theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace X]
-    [OpensMeasurableSpace X]
+/-- **Decay of the boundary layers.** For `δ ≤ 1 / 7` and a locally finite doubling measure `μ`
+with constant `D` on a space whose σ-algebra contains the open sets, the boundary layer of
+`cube T k z` at depth `2 * n` has at most `(1 - (max D 2)⁻⁴) ^ n` times the measure of the cube. -/
+theorem measure_boundaryLayer_two_mul_le (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7)
+    [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
     {k : ℤ} {z : X} (n : ℕ) :
     μ (boundaryLayer T k z (2 * n)) ≤
@@ -218,19 +213,22 @@ theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace 
     exact measure_mono fun x hx ↦ hx.1
   | succ n ih =>
     rw [mul_add, mul_one, pow_succ', mul_assoc]
-    exact (measure_boundaryLayer_add_two_le T hD (2 * n)).trans (by gcongr)
+    exact (measure_boundaryLayer_add_two_le T hδ₇ hD (2 * n)).trans (by gcongr)
 
-/-- If the measure of the layers of depth `2 * n` decays like `η ^ n` with `η = (1 / 64) ^ κ`,
-then the points of the cube within distance `t * scale ^ k` of the complement have measure at
-most `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube. -/
-theorem measure_infEDist_compl_le (T : NetTree X scale) [MeasurableSpace X] {μ : Measure X}
-    {k : ℤ} {z : X} {η κ : ℝ} (hκ : 0 < κ) (hη : (1 / 64 : ℝ) ^ κ = η)
+/-- Let `δ < 1`. If the measure of the layers of depth `2 * n` of `cube T k z` is at most `η ^ n`
+times that of the cube, with `η = (δ ^ 2) ^ κ` and `κ > 0`, then for `t > 0` the points of the cube
+within distance `t * δ ^ k` of the complement have measure at most `6 ^ κ * η⁻¹ * t ^ κ` times that
+of the cube. -/
+theorem measure_infEDist_compl_le (T : NetTree X δ) (hδ₁ : δ < 1) [MeasurableSpace X]
+    {μ : Measure X} {k : ℤ} {z : X} {η κ : ℝ} (hκ : 0 < κ) (hη : (δ ^ 2) ^ κ = η)
     (hlayer : ∀ n : ℕ, μ (boundaryLayer T k z (2 * n)) ≤ ENNReal.ofReal η ^ n * μ (cube T k z))
     {t : ℝ} (ht : 0 < t) :
-    μ {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ≤
+    μ {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * δ ^ k)} ≤
       ENNReal.ofReal (6 ^ κ * η⁻¹ * t ^ κ) * μ (cube T k z) := by
-  have hη_pos : 0 < η := hη ▸ Real.rpow_pos_of_pos (by norm_num) κ
-  have hη_lt : η < 1 := hη ▸ Real.rpow_lt_one (by norm_num) (by norm_num) hκ
+  have hδ₀ : 0 < δ := delta_pos T z
+  have hsq_lt : δ ^ 2 < 1 := pow_lt_one₀ hδ₀.le hδ₁ two_ne_zero
+  have hη_pos : 0 < η := hη ▸ Real.rpow_pos_of_pos (pow_pos hδ₀ 2) κ
+  have hη_lt : η < 1 := hη ▸ Real.rpow_lt_one (sq_nonneg δ) hsq_lt hκ
   rw [show (6 : ℝ) ^ κ * η⁻¹ * t ^ κ = (6 * t) ^ κ * η⁻¹ by
     rw [Real.mul_rpow (by norm_num) ht.le]; ring]
   rcases le_or_gt 1 (6 * t) with h6 | h6
@@ -238,22 +236,19 @@ theorem measure_infEDist_compl_le (T : NetTree X scale) [MeasurableSpace X] {μ 
     exact ENNReal.one_le_ofReal.2 (one_le_mul_of_one_le_of_one_le
       (Real.one_le_rpow h6 hκ.le) ((one_le_inv₀ hη_pos).2 hη_lt.le))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-      (p := fun n : ℕ ↦ (1 / 64 : ℝ) ^ n ≤ 6 * t) (by simpa using h6)
-      ((exists_pow_lt_of_lt_one (by positivity : 0 < 6 * t)
-        (by norm_num : (1 / 64 : ℝ) < 1)).imp fun _ h ↦ h.le)
-    have hsub : {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ⊆
-        boundaryLayer T k z (2 * n) := fun x hx ↦ by
-      refine (mem_boundaryLayer_iff T k z _ x).2 ⟨hx.1, hx.2.trans_lt ?_⟩
-      have hpow : scale ^ (k + ((2 * n : ℕ) : ℤ)) = (1 / 64 : ℝ) ^ n * scale ^ k := by
-        rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_mul,
-          show scale ^ 2 = 1 / 64 by rw [scale_eq]; norm_num, mul_comm]
-      rw [hpow, ENNReal.ofReal_lt_ofReal_iff
-        (mul_pos (by norm_num) (mul_pos (by positivity) (zpow_pos scale_pos k))), ← mul_assoc]
-      exact mul_lt_mul_of_pos_right (by linarith [not_le.1 hn]) (zpow_pos scale_pos k)
+      (p := fun n : ℕ ↦ (δ ^ 2) ^ n ≤ 6 * t) (by simpa using h6)
+      ((exists_pow_lt_of_lt_one (by positivity : 0 < 6 * t) hsq_lt).imp fun _ h ↦ h.le)
+    have hlt : t * δ ^ k < (1 / 6) * δ ^ (k + ((2 * n : ℕ) : ℤ)) := by
+      rw [zpow_add₀ hδ₀.ne', zpow_natCast, pow_mul, mul_comm (δ ^ k), ← mul_assoc]
+      exact mul_lt_mul_of_pos_right (by linarith [not_le.1 hn]) (zpow_pos hδ₀ k)
+    have hsub : {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * δ ^ k)} ⊆
+        boundaryLayer T k z (2 * n) := fun x hx ↦
+      (mem_boundaryLayer_iff T k z _ x).2 ⟨hx.1, cthickening_subset_thickening'
+        (by positivity) hlt _ (mem_cthickening_iff.2 hx.2)⟩
     have hpow_le : η ^ n ≤ (6 * t) ^ κ * η⁻¹ := by
       rw [← div_eq_mul_inv, le_div_iff₀ hη_pos, ← pow_succ]
-      calc η ^ (n + 1) = ((1 / 64 : ℝ) ^ (n + 1)) ^ κ := by
-            rw [← hη, Real.rpow_pow_comm (by norm_num)]
+      calc η ^ (n + 1) = ((δ ^ 2) ^ (n + 1)) ^ κ := by
+            rw [← hη, Real.rpow_pow_comm (sq_nonneg δ)]
         _ ≤ (6 * t) ^ κ := Real.rpow_le_rpow (by positivity) hn' hκ.le
     refine (measure_mono hsub).trans ((hlayer n).trans ?_)
     rw [← ENNReal.ofReal_pow hη_pos.le]
