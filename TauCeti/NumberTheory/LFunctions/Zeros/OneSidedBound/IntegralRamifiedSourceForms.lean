@@ -59,9 +59,9 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 /-- The **integral ramified source forms** `𝒮_int`: the ramified source forms that are integral at
 every pair `ι`, that is, that lie in the integral source forms for the prime-adic embedding
-`ι.iso : ℂ →+* PadicAlgCl ι.prime` of each pair. Integrality at every pair is a `ℤ`-linear
-condition and the ramified forms are a `ℂ`-subspace, so these form a `ℤ`-submodule of the source
-forms. -/
+`ι.iso.toRingHom : ℂ →+* PadicAlgCl ι.prime` of each pair. Integrality at every pair is a
+`ℤ`-linear condition and the ramified forms are a `ℂ`-subspace, so these form a `ℤ`-submodule of
+the source forms. -/
 noncomputable def integralRamifiedSourceForms : Submodule ℤ D.sourceForms :=
   D.ramifiedSourceForms.restrictScalars ℤ ⊓
     ⨅ ι : PrimePadicIso, (D.integralSourceForms ι.prime ι.iso.toRingHom).restrictScalars ℤ
