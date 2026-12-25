@@ -6,8 +6,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Constant
 public import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Vanishing
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
@@ -45,6 +47,32 @@ noncomputable section
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
+section SmoothFamily
+
+variable [IsProper (X ↘ Spec (.of R))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))]
+  [GeometricallyConnected (X ↘ Spec (.of R))]
+
+/-- First cohomology on a residue fibre vanishes above that fibre's canonical degree. -/
+theorem InvertibleSheaf.subsingleton_cohomology_one_residueFiber_of_high_degree
+    (L : InvertibleSheaf X) (p : PrimeSpectrum R)
+    (hL : 2 * (finrank p.asIdeal.ResidueField (Cohomology (InvertibleSheaf.trivial
+      (Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField))).obj 1) : ℤ) -
+      2 < (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
+    Subsingleton (Cohomology (L.residueFiber p).obj 1) := by
+  let K := p.asIdeal.ResidueField
+  let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  let : Y.Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+  have hf := IsPullback.of_hasPullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback hf inferInstance
+  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback hf inferInstance
+  have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback hf inferInstance
+  exact subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
+    (L.residueFiber p) hL
+
+end SmoothFamily
+
 section FixedCurve
 
 variable {k : Type u} [Field k] [Algebra k R] {C : Scheme.{u}} [C.Over (Spec (.of k))]
@@ -73,30 +101,17 @@ theorem InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_
   have : IsProper y := MorphismProperty.of_isPullback hf inferInstance
   have : SmoothOfRelativeDimension 1 y := MorphismProperty.of_isPullback hf inferInstance
   have : GeometricallyConnected y := MorphismProperty.of_isPullback hf inferInstance
-  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
-  have hgenus := finrank_cohomology_trivial_eq_of_isPullback
-    (k := k) (K := K) (X := C) (Y := Y) hf 1
+  have hgenus := finrank_cohomology_trivial_residueFiber_eq hX p 1
   have hbound : 2 * (finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
       (L.residueFiber p).eulerDegree K := by rwa [hgenus]
-  refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
-    (L.residueFiber p) hbound, ?_⟩
+  have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
+  have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of R)) :=
+    MorphismProperty.of_isPullback hX inferInstance
+  have : GeometricallyConnected (X ↘ Spec (.of R)) :=
+    MorphismProperty.of_isPullback hX inferInstance
+  refine ⟨L.subsingleton_cohomology_one_residueFiber_of_high_degree p hbound, ?_⟩
   rw [finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth
     (L.residueFiber p) hbound, hgenus]
-
-private theorem subsingleton_cohomology_one_closedFiber
-    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
-    (L : InvertibleSheaf X)
-    (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
-      2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
-        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField)
-    (I : Ideal R) [I.IsMaximal] :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback
-      (pullback.fst (X ↘ Spec (.of R)) (Spec.algebraMap R I.ResidueField))).obj L.obj) 1) := by
-  let p : PrimeSpectrum R := ⟨I, Ideal.IsMaximal.isPrime inferInstance⟩
-  simpa only [InvertibleSheaf.residueFiber_obj] using
-    (L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber
-      hX p (hL p inferInstance)).1
 
 variable [IsNoetherianRing R]
 
@@ -115,16 +130,9 @@ private theorem cohomology_of_highDegree_closedFibers
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  have hFlat (x : X) := L.obj.flat_stalk_over_base R x
-  have hFin (n : ℕ) := finite_cohomology_of_isProper R L.obj n
-  have hFiber (I : Ideal R) [I.IsMaximal] := subsingleton_cohomology_one_closedFiber hX L hL I
-  exact ⟨subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hFlat hFin hFiber,
-    hFin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-      L.obj hFlat hFin hFiber, fun A _ _ Y _ j hY ↦
-      bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
-        L.obj hFlat hFin hFiber hY⟩
+  obtain ⟨hv, hf, hp, hbase⟩ := L.cohomology_of_vanishing_closedFibers fun p hp ↦
+    (L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber hX p (hL p hp)).1
+  exact ⟨hv, hf, hp, fun A _ _ Y _ _ hY ↦ (hbase A Y hY).1⟩
 
 namespace InvertibleSheaf
 
