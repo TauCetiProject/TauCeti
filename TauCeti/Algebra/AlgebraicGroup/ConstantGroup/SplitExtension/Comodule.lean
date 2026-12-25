@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.RestrictTranslation
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Representations of a split extension of a finite group
@@ -48,23 +49,12 @@ namespace TauCeti.ConstantGroup
 
 namespace IsSplitExtension
 
-variable {R C D Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C]
-  [CommSemiring D] [Bialgebra R D] [Group Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
-  {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
-  {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+section TensorEquiv
 
-include h in
-/-- **The relation `n • (γ • m) = γ • ((γ⁻¹ * n * γ) • m)`** in a representation of `L`. -/
-theorem corestrictCoact_basePointsRepresentation [Comodule R C M] (γ : Γ) (m : M) :
-    corestrictCoact f.toCoalgHom (basePointsRepresentation (H := C) M (s γ) m) =
-      map (basePointsRepresentation (H := C) M (s γ)) (ρ γ) (corestrictCoact f.toCoalgHom m) := by
-  have h' : (f.restrictMulRight (s γ)).toLinearMap =
-      ρ γ ∘ₗ (f.restrictMulLeft (s γ)).toLinearMap :=
-    LinearMap.ext (h.restrictMulRight_eq γ)
-  rw [← BialgHom.lTensor_restrictMulRight_coact, h', LinearMap.lTensor_comp_apply,
-    BialgHom.lTensor_restrictMulLeft_coact, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor]
-
-variable [Finite Γ]
+variable {R C D Γ : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
+  [CommSemiring D] [Bialgebra R D] [Monoid Γ] [Finite Γ] {f : C →ₐc[R] D}
+  {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+  {M : Type*} [AddCommMonoid M] [Module R M]
 
 variable (M) in
 /-- An element of `M ⊗ C`, that is, a function on `L` with values in `M`, is a family of functions
@@ -89,9 +79,29 @@ theorem tensor_ext {t t' : M ⊗[R] C}
       (f.restrictMulRight (s γ)).toLinearMap.lTensor M t') : t = t' :=
   (h.tensorEquiv M).injective <| funext fun γ ↦ by simpa using ht γ
 
+end TensorEquiv
+
+section Monoid
+
+variable {R C D Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C]
+  [CommSemiring D] [Bialgebra R D] [Monoid Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
+  {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+  {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+include h in
+/-- **The relation `n • (γ • m) = γ • ((γ⁻¹ * n * γ) • m)`** in a representation of `L`. -/
+theorem corestrictCoact_basePointsRepresentation [Comodule R C M] (γ : Γ) (m : M) :
+    corestrictCoact f.toCoalgHom (basePointsRepresentation (H := C) M (s γ) m) =
+      map (basePointsRepresentation (H := C) M (s γ)) (ρ γ) (corestrictCoact f.toCoalgHom m) := by
+  have h' : (f.restrictMulRight (s γ)).toLinearMap =
+      ρ γ ∘ₗ (f.restrictMulLeft (s γ)).toLinearMap :=
+    LinearMap.ext (h.restrictMulRight_eq γ)
+  rw [← BialgHom.lTensor_restrictMulRight_coact, h', LinearMap.lTensor_comp_apply,
+    BialgHom.lTensor_restrictMulLeft_coact, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor]
+
 /-- A linear map between representations of `L` which commutes with the actions of `N` and of `Γ` is
 a morphism of representations of `L`. -/
-noncomputable def homOfCommute [Comodule R C M] [Comodule R C N] (φ : M →ₗ[R] N)
+noncomputable def homOfCommute [Finite Γ] [Comodule R C M] [Comodule R C N] (φ : M →ₗ[R] N)
     (hD : φ.rTensor D ∘ₗ corestrictCoact f.toCoalgHom = corestrictCoact f.toCoalgHom ∘ₗ φ)
     (hΓ : ∀ γ, φ ∘ₗ basePointsRepresentation (H := C) M (s γ) =
       basePointsRepresentation (H := C) N (s γ) ∘ₗ φ) : Comodule.Hom R C M N where
@@ -106,36 +116,40 @@ noncomputable def homOfCommute [Comodule R C M] [Comodule R C N] (φ : M →ₗ[
 
 /-- The underlying function of `homOfCommute`. -/
 @[simp]
-theorem homOfCommute_apply [Comodule R C M] [Comodule R C N] (φ : M →ₗ[R] N)
+theorem homOfCommute_apply [Finite Γ] [Comodule R C M] [Comodule R C N] (φ : M →ₗ[R] N)
     (hD : φ.rTensor D ∘ₗ corestrictCoact f.toCoalgHom = corestrictCoact f.toCoalgHom ∘ₗ φ)
     (hΓ : ∀ γ, φ ∘ₗ basePointsRepresentation (H := C) M (s γ) =
       basePointsRepresentation (H := C) N (s γ) ∘ₗ φ) (m : M) :
     h.homOfCommute φ hD hΓ m = φ m :=
   (rfl)
 
-omit [Finite Γ] in
 include h in
 /-- The multiplication of `L` in terms of `N` and `Γ`: the identity
 `(n * γ) * ((γ⁻¹ * m * γ) * δ) = (n * m) * (γ * δ)`, applied to a function on `L`. -/
 theorem map_restrictMulRight_comul (γ δ : Γ) (x : C) :
     map (f.restrictMulRight (s γ)).toLinearMap (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap)
       (comul (R := R) x) = comul (f.restrictMulRight (s (γ * δ)) x) := by
-  have hL (g : WithConv (C →ₐ[R] R)) : (f.restrictMulRight g).toLinearMap =
-      (f : C →ₐ[R] D).toLinearMap ∘ₗ basePointsRepresentation (H := C) C g := by
-    ext y
-    rw [BialgHom.toLinearMap_restrictMulRight, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, basePointsRepresentation_apply_eq_tensorComponent, instSelf_coact]
   have hcomul (y : C) : comul (R := R) (f y) =
       (f : C →ₐ[R] D).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom y) := by
-    rw [corestrictCoact_apply, instSelf_coact, ← LinearMap.comp_apply, LinearMap.rTensor_comp_map]
-    exact (CoalgHomClass.map_comp_comul_apply f y).symm
-  have h₁ : f.restrictMulRight (s (γ * δ)) x = f (basePointsRepresentation (H := C) C (s γ)
-      (basePointsRepresentation (H := C) C (s δ) x)) := by
-    rw [← AlgHom.toLinearMap_apply, hL, map_mul, map_mul, LinearMap.comp_apply,
-      mul_apply_eq_comp, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom]
-  rw [h₁, hcomul, h.corestrictCoact_basePointsRepresentation,
-    ← BialgHom.lTensor_restrictMulRight_coact, hL (s γ), instSelf_coact, LinearMap.rTensor_map,
-    LinearMap.map_lTensor]
+    rw [corestrictCoact_apply, instSelf_coact, ← LinearMap.comp_apply, LinearMap.rTensor_comp_map,
+      CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe,
+      BialgHom.toAlgHom_toLinearMap, LinearMap.comp_id, CoalgHomClass.map_comp_comul_apply]
+  have hL : (f.restrictMulRight (s γ)).toLinearMap =
+      (f : C →ₐ[R] D).toLinearMap ∘ₗ basePointsRepresentation (H := C) C (s γ) :=
+    LinearMap.ext (f.restrictMulRight_apply_eq_basePointsRepresentation (s γ))
+  rw [map_mul, f.restrictMulRight_mul_apply,
+    f.restrictMulRight_apply_eq_basePointsRepresentation, hcomul,
+    h.corestrictCoact_basePointsRepresentation, ← BialgHom.lTensor_restrictMulRight_coact, hL,
+    instSelf_coact, LinearMap.rTensor_map, LinearMap.map_lTensor]
+
+end Monoid
+
+section Group
+
+variable {R C D Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C]
+  [CommSemiring D] [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
+  {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+  {M : Type*} [AddCommMonoid M] [Module R M]
 
 include h in
 /-- Two functions on `L × L` with values in `M` are equal if they agree at all
@@ -238,8 +252,11 @@ theorem corestrictCoact_comoduleOfRepresentation (m : M) :
     corestrictCoact f.toCoalgHom m = coact (R := R) (C := D) m := by
   let := h.comoduleOfRepresentation τ hτ
   have := h.lTensor_coactOfRepresentation τ 1 m
-  rw [map_one, map_one, BialgHom.restrictMulRight_one] at this
-  exact (corestrictCoact_apply _ _).trans this
+  rw [map_one, map_one, BialgHom.restrictMulRight_one, one_apply_eq_self,
+    AlgHom.toLinearMap_eq_coe, BialgHom.toAlgHom_toLinearMap] at this
+  rw [corestrictCoact_apply, CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap,
+    ← LinearMap.lTensor_def]
+  exact this
 
 /-- The elements of `Γ` act on `comoduleOfRepresentation` through the given action. -/
 @[simp]
@@ -257,6 +274,8 @@ theorem basePointsRepresentation_comoduleOfRepresentation (γ : Γ) (m : M) :
   simp
 
 end OfRepresentation
+
+end Group
 
 end IsSplitExtension
 

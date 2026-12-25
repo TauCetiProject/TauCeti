@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Comodu
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.RepresentationTheory.FreeOfBasis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
@@ -146,17 +147,10 @@ namespace IsSplitExtension
 section FreeOrbit
 
 variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
-  [Group Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
+  [Monoid Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G))
   {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
   [Comodule R C N]
-
-omit [CommMonoid G] [MulAction Γ G] in
-private theorem basePointsRepresentation_mul_apply (s : Γ →* WithConv (C →ₐ[R] R)) (γ δ : Γ)
-    (m : M) :
-    basePointsRepresentation (H := C) M (s γ) (basePointsRepresentation (H := C) M (s δ) m) =
-      basePointsRepresentation (H := C) M (s (γ * δ)) m := by
-  rw [map_mul, map_mul, mul_apply_eq_comp]
 
 include h
 
@@ -168,6 +162,54 @@ theorem basePointsRepresentation_mem_weightSpace (γ : Γ) {g : G} {m : M}
   rw [DiagonalizableGroup.mem_weightSpace, ← corestrictCoact_apply] at hm ⊢
   rw [h.corestrictCoact_basePointsRepresentation, hm, map_tmul, Representation.ofMulAction_single]
 
+section Orbit
+
+variable {ι : Type*} {b : Module.Basis (ι × Γ) R M} {wt : ι → G}
+
+/-- The vector `b (i, γ)` of a free orbit basis has weight `γ • wt i`. -/
+theorem basis_mem_weightSpace (hb : IsFreeOrbitBasis f s b wt) (p : ι × Γ) :
+    b p ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom (p.2 • wt p.1) := by
+  have := h.basePointsRepresentation_mem_weightSpace p.2 (hb.mem p.1)
+  rwa [hb.smul, mul_one] at this
+
+/-- **Morphisms out of a representation with a free orbit basis.** Vectors `u i` of weight `wt i` in
+`N` give a morphism with `b (i, γ) ↦ γ • u i`. -/
+noncomputable def orbitHom [Finite Γ] (hb : IsFreeOrbitBasis f s b wt) (u : ι → N)
+    (hu : ∀ i, u i ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom (wt i)) :
+    Comodule.Hom R C M N :=
+  h.homOfCommute (b.constr R fun p ↦ basePointsRepresentation (H := C) N (s p.2) (u p.1))
+    (b.ext fun p ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, b.constr_basis, corestrictCoact_apply,
+        corestrictCoact_apply,
+        DiagonalizableGroup.mem_weightSpace.mp (h.basis_mem_weightSpace hb p),
+        DiagonalizableGroup.mem_weightSpace.mp
+          (h.basePointsRepresentation_mem_weightSpace _ (hu _)),
+        LinearMap.rTensor_tmul, b.constr_basis])
+    (fun γ ↦ b.ext fun p ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, b.constr_basis, hb.smul, b.constr_basis,
+        map_mul, map_mul, mul_apply_eq_comp])
+
+/-- The morphism `orbitHom` sends `b (i, γ)` to `γ • u i`. -/
+@[simp]
+theorem orbitHom_basis [Finite Γ] (hb : IsFreeOrbitBasis f s b wt) (u : ι → N)
+    (hu : ∀ i, u i ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom (wt i)) (p : ι × Γ) :
+    h.orbitHom hb u hu (b p) = basePointsRepresentation (H := C) N (s p.2) (u p.1) := by
+  rw [orbitHom, homOfCommute_apply, b.constr_basis]
+
+end Orbit
+
+end FreeOrbit
+
+section Average
+
+variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
+  [Group Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
+  (h : IsSplitExtension f s (.ofMulAction R Γ G))
+  {M N : Type*} [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N]
+  [Comodule R C N]
+
+include h
+
 /-- The weights of a representation of `L` are stable under `Γ`. -/
 theorem weightSpace_smul_ne_bot (γ : Γ) {g : G}
     (hg : DiagonalizableGroup.weightSpace M f.toCoalgHom g ≠ ⊥) :
@@ -175,8 +217,9 @@ theorem weightSpace_smul_ne_bot (γ : Γ) {g : G}
   obtain ⟨m, hm, hm₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hg
   refine Submodule.ne_bot_iff _ |>.mpr
     ⟨_, h.basePointsRepresentation_mem_weightSpace γ hm, fun h₀ ↦ hm₀ ?_⟩
-  have := basePointsRepresentation_mul_apply s γ⁻¹ γ m
-  rwa [h₀, map_zero, inv_mul_cancel, map_one, map_one, one_apply_eq_self, eq_comm] at this
+  rw [← one_apply_eq_self (F := Module.End R M) m,
+    ← map_one (basePointsRepresentation (H := C) M), ← map_one s, ← inv_mul_cancel γ, map_mul,
+    map_mul, mul_apply_eq_comp, h₀, map_zero]
 
 /-- The projection onto weight `γ • g` is conjugate under `γ` to the projection onto weight `g`. -/
 theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation (γ : Γ) (g : G)
@@ -196,8 +239,6 @@ theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation 
     rw [DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff, weightProj_apply,
       corestrict_coact]
   rw [hp, hp, h.corestrictCoact_basePointsRepresentation, LinearMap.tensorComponent_map, hc]
-
-section Average
 
 /-- The linear map `averageHom`, which is shown below to be a morphism. -/
 private noncomputable def average [Fintype Γ] (f : C →ₐc[R] MonoidAlgebra R G)
@@ -243,8 +284,15 @@ private theorem average_comp_basePointsRepresentation [Fintype Γ] (g : G) (φ :
   simp only [average, LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum,
     map_smul]
   refine Fintype.sum_equiv (Equiv.mulLeft δ⁻¹) _ _ fun γ ↦ ?_
-  rw [basePointsRepresentation_mul_apply, basePointsRepresentation_mul_apply]
-  simp
+  have hM : basePointsRepresentation (H := C) M (s γ⁻¹)
+      (basePointsRepresentation (H := C) M (s δ) m) =
+        basePointsRepresentation (H := C) M (s (δ⁻¹ * γ)⁻¹) m := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_rev, inv_inv]
+  have hN : basePointsRepresentation (H := C) N (s δ)
+      (basePointsRepresentation (H := C) N (s (δ⁻¹ * γ)) u) =
+        basePointsRepresentation (H := C) N (s γ) u := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_cancel_left]
+  rw [Equiv.coe_mulLeft, hM, hN]
 
 /-- **Averages over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight `g` in `N`,
 the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`. Here `m_g` is
@@ -285,45 +333,6 @@ theorem averageHom_apply_of_dual [Fintype Γ] {g : G} {φ : Module.Dual R M} {v 
 
 end Average
 
-section Orbit
-
-variable [Finite Γ] {ι : Type*} {b : Module.Basis (ι × Γ) R M} {wt : ι → G}
-
-omit [Finite Γ] in
-/-- The vector `b (i, γ)` of a free orbit basis has weight `γ • wt i`. -/
-theorem basis_mem_weightSpace (hb : IsFreeOrbitBasis f s b wt) (p : ι × Γ) :
-    b p ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom (p.2 • wt p.1) := by
-  have := h.basePointsRepresentation_mem_weightSpace p.2 (hb.mem p.1)
-  rwa [hb.smul, mul_one] at this
-
-/-- **Morphisms out of a representation with a free orbit basis.** Vectors `u i` of weight `wt i` in
-`N` give a morphism with `b (i, γ) ↦ γ • u i`. -/
-noncomputable def orbitHom (hb : IsFreeOrbitBasis f s b wt) (u : ι → N)
-    (hu : ∀ i, u i ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom (wt i)) :
-    Comodule.Hom R C M N :=
-  h.homOfCommute (b.constr R fun p ↦ basePointsRepresentation (H := C) N (s p.2) (u p.1))
-    (b.ext fun p ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, b.constr_basis, corestrictCoact_apply,
-        corestrictCoact_apply,
-        DiagonalizableGroup.mem_weightSpace.mp (h.basis_mem_weightSpace hb p),
-        DiagonalizableGroup.mem_weightSpace.mp
-          (h.basePointsRepresentation_mem_weightSpace _ (hu _)),
-        LinearMap.rTensor_tmul, b.constr_basis])
-    (fun γ ↦ b.ext fun p ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, b.constr_basis, hb.smul, b.constr_basis,
-        basePointsRepresentation_mul_apply])
-
-/-- The morphism `orbitHom` sends `b (i, γ)` to `γ • u i`. -/
-@[simp]
-theorem orbitHom_basis (hb : IsFreeOrbitBasis f s b wt) (u : ι → N)
-    (hu : ∀ i, u i ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom (wt i)) (p : ι × Γ) :
-    h.orbitHom hb u hu (b p) = basePointsRepresentation (H := C) N (s p.2) (u p.1) := by
-  rw [orbitHom, homOfCommute_apply, b.constr_basis]
-
-end Orbit
-
-end FreeOrbit
-
 section OrbitComodule
 
 variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [CommMonoid G]
@@ -331,23 +340,17 @@ variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [HopfAlgebra R C] [Com
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
   {M ι : Type*} [AddCommMonoid M] [Module R M] (b : Module.Basis (ι × Γ) R M) (wt : ι → G)
 
-/-- The action `γ • b (i, δ) = b (i, γ * δ)`. -/
-private noncomputable def permRepresentation : Representation R Γ M where
-  toFun γ := b.constr R fun p ↦ b (p.1, γ * p.2)
-  map_one' := b.ext fun p ↦ by simp
-  map_mul' γ δ := b.ext fun p ↦ by simp [mul_assoc]
-
 /-- The representation of `L` on `M` in which `Γ` permutes the basis `b` by multiplication on the
 second index, and `b (i, γ)` has weight `γ • wt i`. It is the induction of the sum of the characters
 `wt i` from `N` to `L`. -/
 @[implicit_reducible]
 noncomputable def orbitComodule : Comodule R C M :=
   letI : Comodule R (MonoidAlgebra R G) M := Comodule.ofWeights b fun p ↦ p.2 • wt p.1
-  h.comoduleOfRepresentation (permRepresentation b) fun γ ↦
-    LinearMap.congr_fun (f := coact ∘ₗ permRepresentation b γ)
-      (g := map (permRepresentation b γ) _ ∘ₗ coact) <| b.ext fun p ↦ by
+  h.comoduleOfRepresentation (Representation.ofBasisProd b) fun γ ↦
+    LinearMap.congr_fun (f := coact ∘ₗ Representation.ofBasisProd b γ)
+      (g := map (Representation.ofBasisProd b γ) _ ∘ₗ coact) <| b.ext fun p ↦ by
         have h₁ (p : ι × Γ) := basis_mem_weightSpace_ofWeights b (fun p ↦ p.2 • wt p.1) p
-        have h₂ : permRepresentation b γ (b p) = b (p.1, γ * p.2) := b.constr_basis R _ p
+        have h₂ := Representation.ofBasisProd_basis b γ p.2 p.1
         rw [LinearMap.comp_apply, LinearMap.comp_apply, h₂, mem_weightSpace.mp (h₁ _),
           mem_weightSpace.mp (h₁ _), map_tmul, h₂, Representation.ofMulAction_single, mul_smul]
 
@@ -363,7 +366,7 @@ theorem isFreeOrbitBasis_orbitComodule :
     simpa using mem_weightSpace.mp
       (basis_mem_weightSpace_ofWeights b (fun p ↦ p.2 • wt p.1) (i, 1))
   · exact (h.basePointsRepresentation_comoduleOfRepresentation _ _ γ _).trans
-      (b.constr_basis R _ (i, δ))
+      (Representation.ofBasisProd_basis b γ δ i)
 
 end OrbitComodule
 
