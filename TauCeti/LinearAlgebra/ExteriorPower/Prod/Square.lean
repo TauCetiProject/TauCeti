@@ -82,9 +82,7 @@ private theorem prodSquareHom_comp_prodSquareInv :
       (TensorProduct.ext' fun m n ↦ ?_))
   · simp [prodSquareInv, prodSquareHom_ιMulti, Matrix.comp_vec2]
   · simp [prodSquareInv, prodSquareHom_ιMulti, Matrix.comp_vec2]
-  · have hm : ιMulti R 2 ![m, 0] = 0 := (ιMulti R 2).map_coord_zero 1 rfl
-    have hn : ιMulti R 2 ![0, n] = 0 := (ιMulti R 2).map_coord_zero 0 rfl
-    simp [prodSquareInv_apply, prodSquareHom_ιMulti, hm, hn]
+  · simp [prodSquareInv_apply, prodSquareHom_ιMulti]
 
 private theorem prodSquareInv_comp_prodSquareHom :
     (prodSquareInv (R := R) (M := M) (N := N)) ∘ₗ prodSquareHom = LinearMap.id := by
@@ -162,8 +160,6 @@ theorem prodSquareEquiv_map_inr (y : ⋀[R]^2 N) :
 /-- The decomposition of `⋀²(M × N)` sends `(m, 0) ∧ (0, n)` to `(0, 0, m ⊗ n)`. -/
 theorem prodSquareEquiv_ιMulti_inl_inr (m : M) (n : N) :
     prodSquareEquiv R M N (ιMulti R 2 ![((m, 0) : M × N), (0, n)]) = (0, 0, m ⊗ₜ n) := by
-  have hm : ιMulti R 2 ![m, 0] = 0 := (ιMulti R 2).map_coord_zero 1 rfl
-  have hn : ιMulti R 2 ![0, n] = 0 := (ιMulti R 2).map_coord_zero 0 rfl
-  simp [hm, hn]
+  simp
 
 end TauCeti.exteriorPower

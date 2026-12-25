@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Square
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ExteriorSquare
+import TauCeti.Algebra.Group.Equiv.TypeTags
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -98,33 +99,32 @@ theorem h2ProdEquiv_homologicalCommutator_inl_inr (a : A) (b : B) :
   simp [homologicalCommutator_one_left, homologicalCommutator_one_right]
 
 /-! The inclusions and projections of `A × B`, read through `Additive (A × B) ≃ Additive A ×
-Additive B`, are the inclusions and projections of the product of modules. -/
+Additive B`, are the inclusions and projections of the product of modules: the `ℤ`-linear forms
+of `AddEquiv.prodAdditive_comp_toAdditive_inl` and its companions. -/
 
 private theorem prodAdditive_comp_inl :
     (AddEquiv.prodAdditive A B).toIntLinearEquiv.toLinearMap ∘ₗ
         (MonoidHom.inl A B).toAdditive.toIntLinearMap =
-      LinearMap.inl ℤ (Additive A) (Additive B) := by
-  ext <;> simp
+      LinearMap.inl ℤ (Additive A) (Additive B) :=
+  LinearMap.toAddMonoidHom_injective (AddEquiv.prodAdditive_comp_toAdditive_inl A B)
 
 private theorem prodAdditive_comp_inr :
     (AddEquiv.prodAdditive A B).toIntLinearEquiv.toLinearMap ∘ₗ
         (MonoidHom.inr A B).toAdditive.toIntLinearMap =
-      LinearMap.inr ℤ (Additive A) (Additive B) := by
-  ext <;> simp
+      LinearMap.inr ℤ (Additive A) (Additive B) :=
+  LinearMap.toAddMonoidHom_injective (AddEquiv.prodAdditive_comp_toAdditive_inr A B)
 
 private theorem fst_comp_prodAdditive :
     LinearMap.fst ℤ (Additive A) (Additive B) ∘ₗ
         (AddEquiv.prodAdditive A B).toIntLinearEquiv.toLinearMap =
-      (MonoidHom.fst A B).toAdditive.toIntLinearMap := by
-  ext
-  simp
+      (MonoidHom.fst A B).toAdditive.toIntLinearMap :=
+  LinearMap.toAddMonoidHom_injective (AddEquiv.fst_comp_prodAdditive A B)
 
 private theorem snd_comp_prodAdditive :
     LinearMap.snd ℤ (Additive A) (Additive B) ∘ₗ
         (AddEquiv.prodAdditive A B).toIntLinearEquiv.toLinearMap =
-      (MonoidHom.snd A B).toAdditive.toIntLinearMap := by
-  ext
-  simp
+      (MonoidHom.snd A B).toAdditive.toIntLinearMap :=
+  LinearMap.toAddMonoidHom_injective (AddEquiv.snd_comp_prodAdditive A B)
 
 /-- The Künneth equivalence on the image of the exterior-square comparison of `A × B`. -/
 private theorem h2ProdEquiv_exteriorSquareToH2 (ω : ⋀[ℤ]^2 (Additive (A × B))) :
