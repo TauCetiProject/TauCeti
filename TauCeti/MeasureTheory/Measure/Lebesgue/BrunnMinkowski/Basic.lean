@@ -170,7 +170,7 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
   have hp : 0 < (Module.finrank ℝ E : ℝ)⁻¹ := by positivity
   have hAle : volume C ≤ volume (C + D) :=
     (Measure.measure_le_measure_add_of_nonempty (A := C) (hBn.smul_set : D.Nonempty)).trans_eq
-      (by rw [add_comm])
+      (congrArg volume (add_comm D C))
   have hBle : volume D ≤ volume (C + D) :=
     Measure.measure_le_measure_add_of_nonempty (hAn.smul_set : C.Nonempty)
   -- Translation bounds settle infinite and zero volumes.
