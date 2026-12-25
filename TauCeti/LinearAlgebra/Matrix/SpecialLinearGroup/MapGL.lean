@@ -122,8 +122,8 @@ open Polynomial in
 `SL(2, 𝔽_p)`, then some `ρ g` has characteristic polynomial `(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in
 `k`. -/
 theorem exists_charpoly_apply_eq_of_range_mapGL_le {k K G : Type*} [Field k] [CommRing K]
-    [Nontrivial K] [Group G] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
-    (f : k →+* K) (Q : GL (Fin 2) K)
+    [Nontrivial K] [Group G] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p)
+    {ρ : G →* GL (Fin 2) k} (f : k →+* K) (Q : GL (Fin 2) K)
     (hρ : (mapGL K : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) K).range ≤
       ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (2⁻¹ : k) ≠ 2 ∧
