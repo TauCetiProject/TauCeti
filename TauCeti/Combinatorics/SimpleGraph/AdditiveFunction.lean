@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Covering
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -539,17 +540,10 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
     obtain ⟨w, hw, hwv⟩ := hnbr u (f v) ((mem_neighborFinset _ _ _).2 h)
     rwa [f.injective hwv, mem_neighborFinset] at hw
   -- The values of `f` are closed under adjacency in `H`, hence exhaust it.
-  have hsurj : Function.Surjective f := by
-    obtain ⟨v₀⟩ := ‹Nonempty V›
-    suffices ∀ {x y : W}, H.Walk x y → (∃ v, f v = x) → ∃ v, f v = y from
-      fun y ↦ this (hH (f v₀) y).some ⟨v₀, rfl⟩
-    intro x y w
-    induction w with
-    | nil => exact fun h ↦ h
-    | cons h _ ih =>
-      rintro ⟨v, rfl⟩
-      obtain ⟨u, -, hu⟩ := hnbr v _ ((mem_neighborFinset _ _ _).2 h)
-      exact ih ⟨u, hu⟩
+  have hsurj : Function.Surjective f :=
+    f.toHom.surjective_of_surjOn_neighborSet hH fun v y hy ↦ by
+      obtain ⟨u, hu, hfu⟩ := hnbr v y ((mem_neighborFinset _ _ _).2 hy)
+      exact ⟨u, (mem_neighborFinset _ _ _).1 hu, hfu⟩
   exact ⟨{ Equiv.ofBijective f ⟨f.injective, hsurj⟩ with
     map_rel_iff' := fun {u v} ↦ ⟨hadj u v, f.toHom.map_adj⟩ }, rfl⟩
 
