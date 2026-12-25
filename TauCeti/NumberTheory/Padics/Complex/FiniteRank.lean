@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.NumberTheory.Padics.Complex.OrbitSum
 public import TauCeti.RepresentationTheory.Continuous.SemilinearRep.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.OrbitSum
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Finite-rank maps on extensions of semilinear representations
@@ -41,32 +38,12 @@ is a large power of `p`.
 
 public section
 
-open Filter Topology Finset UniformSpace.Completion
+open Filter Topology Finset
 
 namespace TauCeti.PadicComplex
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : IntermediateField ℚ_[p] (PadicAlgCl p)}
   [FiniteDimensional ℚ_[p] K]
-
-/-- Arbitrarily near the identity of `G_K` there are elements all of whose powers stay
-in the given neighbourhood and admit integral orbit sums of one of any positive length. -/
-theorem exists_forall_pow_mem_and_sum_smul_eq_one {U : Set Gal(PadicAlgCl p/K)} (hU : U ∈ 𝓝 1) :
-    ∃ σ : Gal(PadicAlgCl p/K), (∀ i : ℕ, σ ^ i ∈ U) ∧ ∀ n : ℕ, 0 < n →
-      ∃ a : ℂ_[p], ‖a‖ ≤ 1 ∧ ∑ i ∈ range n, (σ ^ i) • a = 1 := by
-  obtain ⟨L, hL, hLU⟩ := (krullTopology_mem_nhds_one_iff K (PadicAlgCl p) _).mp hU
-  let M := L.restrictScalars ℚ_[p]
-  have : FiniteDimensional ℚ_[p] M := FiniteDimensional.trans ℚ_[p] K L
-  obtain ⟨f, φ, hf, hφ, hF, -⟩ := M.exists_isFrob_and_fixingSubgroup_subset_closure
-  let τ := M.fixingSubgroupEquiv ⟨φ, hφ⟩
-  let σ := τ.restrictScalars K
-  refine ⟨σ, fun i => hLU (L.fixingSubgroup.pow_mem (L.restrictScalars_mem_fixingSubgroup τ) i),
-    fun n hn => ?_⟩
-  obtain ⟨x, hx, -, hs⟩ := PadicAlgCl.exists_norm_le_one_sum_pow_apply_eq_one hf hF hn
-  refine ⟨x, by rwa [norm_coe], ?_⟩
-  have hpow (i : ℕ) : (σ ^ i) • (x : ℂ_[p]) = ((φ ^ i) x : ℂ_[p]) := by
-    simp [algEquiv_smul_coe, σ, τ, AlgEquiv.coe_pow]
-  simp_rw [hpow]
-  simpa only [map_sum, map_one, coeRingHom_apply] using congrArg coeRingHom hs
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
   {ρ : Gal(PadicAlgCl p/K) → E → E} {η : E →L[ℚ_[p]] ℂ_[p]}
@@ -158,10 +135,9 @@ theorem mem_closure_image_ker_of_isCompactOperator
   have hb : Continuous b := IsModuleTopology.continuous_of_linearMap b.toLinearMap
   let f := b.toLinearMap.toAddMonoidHom.comp q
   have hf : Continuous f := hb.comp hq
-  let π : E →L[ℚ_[p]] (Fin (Module.finrank ℂ_[p] W) → ℂ_[p]) :=
-    { f with cont := hf, map_smul' := map_padic_smul f hf }
-  have hπ (y : E) : π y = b (q y) := rfl
-  have hsurj : Function.Surjective π := b.surjective.comp hs
+  let π := f.toPadicLinearMap p hf
+  have hπ (y : E) : π y = b (q y) := by simp [π, f]
+  have hsurj : Function.Surjective π := by simpa [π, f] using b.surjective.comp hs
   refine Metric.mem_closure_iff.mpr fun ε hε => ?_
   -- Lift the projection error to a correction with small image.
   have hopen := π.isOpenMap hsurj
