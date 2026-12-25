@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Analysis.AbsoluteValue.Inertia
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
@@ -17,7 +16,6 @@ import TauCeti.Analysis.AbsoluteValue.Frobenius
 import TauCeti.Analysis.AbsoluteValue.Inertia.SimpleRoot
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
-import TauCeti.Topology.Algebra.GroupAction.AbsoluteValue
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -35,7 +33,8 @@ field of the closed unit ball.
 The main case is that of an algebraic extension `L` of a complete nonarchimedean field `K`, where
 every `K`-automorphism of `L` is an isometry (`AlgHom.isometry`). There the inertia group of the
 norm is the group of residue-trivial automorphisms
-(`NormedField.mem_inertia_toAbsoluteValue_algEquiv_iff`), closed for the Krull topology, and for the
+(`NormedField.mem_inertia_toAbsoluteValue_algEquiv_iff`), closed for the Krull topology as is the
+inertia group of every absolute value (`AbsoluteValue.isClosed_inertia_algEquiv`), and for the
 closed unit ball `A` of `L` it is
 Mathlib's inertia subgroup `ValuationSubring.inertiaSubgroup K A`, the kernel of the action of the
 decomposition subgroup on the residue field of `A`; that decomposition subgroup is everything
@@ -61,7 +60,6 @@ of finite unramified subextensions.
 * `NormedField.mem_inertia_toAbsoluteValue_algEquiv_iff`: over a complete nonarchimedean `K`, the
   inertia group of the norm in `Gal(L/K)` consists of the `σ` with `‖σ x - x‖ < 1` whenever
   `‖x‖ ≤ 1`.
-* `NormedField.isClosed_inertia_toAbsoluteValue_algEquiv`: it is closed for the Krull topology.
 * `NormedField.inertia_toAbsoluteValue_eq_inertiaGroup`: the inertia group of the norm is that of
   the closed unit ball as a valuation subring.
 * `NormedField.inertia_toAbsoluteValue_eq_map_inertiaSubgroup` and
@@ -161,24 +159,6 @@ theorem smul_eq_self_of_mem_inertia_toAbsoluteValue {σ : G}
 end SimpleRoot
 
 end Group
-
-section Krull
-
-variable (K : Type*) {L : Type*} [Field K] [NormedField L] [Algebra K L] [Algebra.IsAlgebraic K L]
-
-/-- For an algebraic extension `L` of a field `K`, the inertia group of the norm in
-`Gal(L/K)` is closed for the Krull topology. -/
-theorem isClosed_inertia_toAbsoluteValue_algEquiv :
-    IsClosed ((toAbsoluteValue L).inertia (L ≃ₐ[K] L) : Set (L ≃ₐ[K] L)) := by
-  -- the statement does not involve the topology of `L`: give `L` the discrete topology, for which
-  -- the action of the Krull topology is continuous because the stabilizers of points are open
-  let : TopologicalSpace L := ⊥
-  have : DiscreteTopology L := ⟨rfl⟩
-  have : ContinuousSMul (L ≃ₐ[K] L) L :=
-    continuousSMul_iff_stabilizer_isOpen.mpr stabilizer_isOpen_of_isIntegral
-  exact AbsoluteValue.isClosed_inertia _
-
-end Krull
 
 section AlgEquiv
 
