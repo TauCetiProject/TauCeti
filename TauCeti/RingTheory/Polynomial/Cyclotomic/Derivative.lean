@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
@@ -17,6 +18,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 Palindromicity determines how the derivative of a cyclotomic polynomial changes when the
 primitive root at which it is evaluated is inverted
 (`IsPrimitiveRoot.eval_derivative_cyclotomic_inv_mul_pow`).
+
+In a domain, `Φₙ′(ζ)` at a primitive `n`-th root of unity `ζ` is the product of the differences
+`ζ - η` over the other primitive `n`-th roots of unity `η`
+(`IsPrimitiveRoot.eval_derivative_cyclotomic_eq_prod`).
 
 At any root `ζ` of `Φₙ` in a commutative ring `R`, differentiating
 `X ^ n - 1 = Φₙ * ∏_{d ∣ n, d < n} Φ_d` shows that `Φₙ′(ζ)` divides `n` in `R` with explicit
@@ -30,6 +35,8 @@ or different-ideal hypotheses. For a prime-power order `p ^ (k + 1)` the cofacto
 
 * `IsPrimitiveRoot.eval_derivative_cyclotomic_inv_mul_pow`: relation between `Φₙ′(ζ⁻¹)` and
   `Φₙ′(ζ)` for a primitive `n`-th root of unity (`n > 2`).
+* `IsPrimitiveRoot.eval_derivative_cyclotomic_eq_prod`: `Φₙ′(ζ)` is the product of the `ζ - η`
+  over the other primitive `n`-th roots of unity `η`.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`: at a root `ζ` of `Φₙ`,
   `Φₙ′(ζ) * (ζ * ∏ d ∈ n.properDivisors, Φ_d(ζ)) = n`.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_dvd`: at a root `ζ` of `Φₙ`, `Φₙ′(ζ) ∣ n`.
@@ -71,6 +78,15 @@ theorem eval_derivative_cyclotomic_inv_mul_pow {R : Type*} [CommRing R] [IsDomai
   rw [hdeg, reflect_cyclotomic (by omega)] at h
   apply ζ.isUnit.mul_left_cancel
   simpa only [pow_succ, neg_mul, mul_neg, mul_assoc, mul_comm, mul_left_comm] using h
+
+/-- The derivative of `Φₙ` at a primitive `n`-th root of unity `ζ` in a domain is the product of
+the differences `ζ - η` over the other primitive `n`-th roots of unity `η`. -/
+theorem eval_derivative_cyclotomic_eq_prod {R : Type*} [CommRing R] [IsDomain R] [DecidableEq R]
+    {n : ℕ} [NeZero n] {ζ : R} (hζ : IsPrimitiveRoot ζ n) :
+    (cyclotomic n R).derivative.eval ζ = ∏ η ∈ (primitiveRoots n R).erase ζ, (ζ - η) := by
+  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, Finset.prod_eq_multiset_prod,
+    eval_multiset_prod_X_sub_C_derivative ((mem_primitiveRoots (NeZero.pos n)).2 hζ),
+    Finset.prod_eq_multiset_prod, Finset.erase_val]
 
 end IsPrimitiveRoot
 
