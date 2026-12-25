@@ -138,11 +138,6 @@ section Const
 
 variable {e : EquationOfState} {ρ s tstar : ℝ} {w : EuclideanSpace ℝ (Fin (m + 1))}
 
-private theorem acousticalCone_const (e : EquationOfState) (ρ s : ℝ)
-    (w : EuclideanSpace ℝ (Fin (m + 1))) :
-    e.acousticalCone (fun _ ↦ (ρ, w, s)) = fun _ ↦ (e.soundSpeed (ρ, s), w) :=
-  funext fun _ ↦ e.acousticalCone_apply _ _
-
 /-- The acoustical function `(w¹ + c) t - x¹` of a constant state of velocity `w`. -/
 private theorem isAcousticalFunction_const_single (W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1))))
     (hW : UniqueDiffOn ℝ W) (e : EquationOfState) (ρ : ℝ) (w : EuclideanSpace ℝ (Fin (m + 1)))
@@ -151,7 +146,7 @@ private theorem isAcousticalFunction_const_single (W : Set (ℝ × EuclideanSpac
       (fun q ↦ (w 0 + e.soundSpeed (ρ, s)) * q.1 - q.2 0) := by
   have h := isAcousticalFunction_const hW (e.soundSpeed (ρ, s)) w
     (by simp : ‖single (0 : Fin (m + 1)) (1 : ℝ)‖ = 1) 0
-  simpa [real_inner_comm w, acousticalCone_const] using h
+  simpa [real_inner_comm w, e.acousticalCone_const] using h
 
 /-- For a constant right state of velocity `w` and sound speed `c > 0` the domain `𝒟₀` is
 `{x¹ > (w¹ + c) t}`. -/
@@ -161,13 +156,13 @@ theorem rightDomain_const (hc : 0 < e.soundSpeed (ρ, s)) :
         (w 0 + e.soundSpeed (ρ, s)) * p.1 < p.2 0} := by
   have hu := isAcousticalFunction_const_single (m := m) _
     ((uniqueDiffOn_Ico 0 tstar).prod uniqueDiffOn_univ) e ρ w s
-  rw [acousticalCone_const] at hu
+  rw [e.acousticalCone_const] at hu
   have h := futureDomainOfDependence_eq_setOf_neg hu
     ((contDiff_const.mul contDiff_fst).sub ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (m + 1))).comp
       (ContinuousLinearMap.snd ℝ ℝ _)).contDiff).contDiffOn contDiffOn_const
     contDiffOn_const (fun _ _ ↦ hc) fun _ _ ↦
       ⟨max (e.soundSpeed (ρ, s)) ‖w‖, fun _ _ ↦ ⟨le_max_left _ _, le_max_right _ _⟩⟩
-  rw [rightDomain_def, acousticalCone_const]
+  rw [rightDomain_def, e.acousticalCone_const]
   convert h using 2
   · ext y
     simp only [mul_zero, zero_sub, neg_neg_iff_pos]

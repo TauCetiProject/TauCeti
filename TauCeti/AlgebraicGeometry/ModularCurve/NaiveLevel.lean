@@ -171,6 +171,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`: the naive
   problem `[Γ₁(N)]` is étale over `Ell/B` if `N` is invertible on `B`, and, for `N ≠ 0`, `[Γ(N)]` is
   étale over every `B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_flat_gammaNaiveRelRepData`: for `N ≠ 0`,
+  the naive problem `[Γ(N)]` is flat over `Ell/B` over every `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneNaiveRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaNaiveRelRepData`: if `N` is
   invertible on `B`, the naive problems `[Γ₁(N)]` and `[Γ(N)]` are finite over `Ell/B`.
@@ -955,6 +957,17 @@ theorem hasProperty_etale_gammaNaiveRelRepData :
     exact MorphismProperty.comp_mem _ _ _ inferInstance hT
   rw [← IsOpenImmersion.lift_fac U.ι (D.rep X).hom hrange]
   infer_instance
+
+/-- For `N ≠ 0`, the representing morphisms of the naive problem `[Γ(N)]` are étale. -/
+instance etale_gammaNaiveRelRepData_rep_hom (X : EllObj B) :
+    Etale ((gammaNaiveRelRepData (B := B) (N := N)).rep X).hom :=
+  (RelRepData.hasProperty_iff _).mp hasProperty_etale_gammaNaiveRelRepData X
+
+/-- For `N ≠ 0`, the naive moduli problem `[Γ(N)]` is flat over `Ell/B` over every base `B`, being
+étale. -/
+theorem hasProperty_flat_gammaNaiveRelRepData :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Flat :=
+  (RelRepData.hasProperty_iff _).mpr fun _ ↦ inferInstance
 
 /-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**:
 if `N` is invertible in every residue field of `B`, every representing scheme is finite over its

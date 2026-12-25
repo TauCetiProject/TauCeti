@@ -35,6 +35,8 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 * `TauCeti.CriticalPair.ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` is the product of
   the ratios at `s = 1` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
+* `TauCeti.CriticalPair.ratio_pos`, `TauCeti.CriticalPair.ratio_ne_zero`: for uniformizers, the
+  ratio is positive, so nonzero.
 * `TauCeti.CriticalPair.normOnePartialLValueProd_union_mul` and
   `normOnePartialLValueProd_union_mul_inv`: for a tame character `ϑ` whose modulus `T` is
   disjoint from `Q`, `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`,
@@ -50,9 +52,11 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 Adapted from `New.Data.CriticalPair.ratio` in `src/New/Determinant/Twist/FitTwists.lean` and from
 `New.Data.lRatioProd`, `New.Data.CriticalPair.isTameFor_mul_and_lValueProd_eq`,
 `New.Data.IsRamifiedRatio`, `New.Data.IsRamifiedRatio.nonneg` and
-`New.Data.IsRamifiedRatio.one` in `src/New/Determinant/Chain/Moduli.lean` of the community Riemann
-Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
-`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
+`New.Data.IsRamifiedRatio.one` in `src/New/Determinant/Chain/Moduli.lean`, and
+`New.Data.CriticalPair.ratio_ne_zero` in `src/New/OneLift/HeckeValues/TwistedRatio.lean`, of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean). There the
 partial L-values and the uniformizers are fixed by the data; here the uniformizers are a parameter.
 -/
 
@@ -97,6 +101,20 @@ theorem coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one (p : CriticalPair
     p.character_apply_of_toFiniteIdele_eq_one _ x hx
 
 /-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
+twisted by an integer power of a tame character is that of the pair. -/
+theorem coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one
+    (p : CriticalPair Φ Q t B) {T : Finset (HeightOneSpectrum (𝓞 E))}
+    (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (s : ℤ)
+    (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    ((p.automorphicCharacter * ϑ.automorphicCharacter ^ s).val x : ℂ) =
+      ∏ w, InfinitePlace.Completion.extensionEmbedding w
+        (w.ideleInfiniteCoord x.val : w.Completion) ^
+          Φ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
+  rw [← p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one x hx]
+  simp [NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx]
+
+/-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
 twisted by a tame character is that of the pair. -/
 theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B)
     {T : Finset (HeightOneSpectrum (𝓞 E))} (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
@@ -106,10 +124,8 @@ theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : Critical
       ∏ w, InfinitePlace.Completion.extensionEmbedding w
         (w.ideleInfiniteCoord x.val : w.Completion) ^
           Φ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
-  rw [Subgroup.coe_mul, mul_apply, Units.val_mul,
-    p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one x hx,
-    NormOneTameCharacter.coe_automorphicCharacter_apply,
-    NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
+  simpa only [zpow_one] using
+    p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ 1 x hx
 
 /-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
 twisted by the inverse of a tame character is that of the pair. -/
@@ -121,11 +137,8 @@ theorem coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one (p : Crit
       ∏ w, InfinitePlace.Completion.extensionEmbedding w
         (w.ideleInfiniteCoord x.val : w.Completion) ^
           Φ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
-  rw [← p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ x hx]
-  have hϑ : (ϑ.automorphicCharacter.val x : ℂ) = 1 := by
-    rw [NormOneTameCharacter.coe_automorphicCharacter_apply,
-      NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one]
-  simp [hϑ]
+  simpa only [zpow_neg_one] using
+    p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ (-1) x hx
 
 /-- Lowering the point of a critical pair does not change its automorphic character. -/
 @[simp]
@@ -219,6 +232,27 @@ theorem ratioProd_eq_prod_ratio (p : CriticalPair Φ Q t B)
   rw [ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point, zpow_one]
 
 variable {ϖ}
+
+/-- For uniformizers `ϖ`, the ratio `|L^{Q ∪ T}(z, (ν ϑ^s)⁻¹)| / |L^Q(z, ν⁻¹)|` of a critical pair
+`(ν, z)` is positive: both partial L-values are those of characters of nonzero weight. -/
+theorem ratio_pos (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (s : ℤ) :
+    0 < p.ratio ϖ ϑ s := by
+  have hS : (↑Q ∪ ↑T : Set (HeightOneSpectrum (𝓞 E))).Finite :=
+    Q.finite_toSet.union T.finite_toSet
+  have he := p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ s
+  have he₁ := p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
+  have hne := p.weightToDefault_negWeight_ne_zero
+  rw [ratio_def, norm_normOnePartialLValue_inv he hne hϖ hS,
+    norm_normOnePartialLValue_inv he₁ hne hϖ Q.finite_toSet]
+  exact div_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS _))
+    (norm_pos_iff.2 (normOnePartialLValue_ne_zero he₁ hne hϖ Q.finite_toSet _))
+
+/-- For uniformizers `ϖ`, the ratio of a critical pair does not vanish. -/
+theorem ratio_ne_zero (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (s : ℤ) :
+    p.ratio ϖ ϑ s ≠ 0 :=
+  (p.ratio_pos hϖ ϑ s).ne'
 
 /-- For uniformizers `ϖ`, the ratio product of a critical pair at the trivial character of
 modulus `∅` is `1`. -/
