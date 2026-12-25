@@ -10,6 +10,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Ideal
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.ParabolicCycle
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 
 /-!
 # Exact orders of finite vertex-cycle transformations
@@ -115,13 +116,8 @@ theorem cycleMap_ne_one_of_cycleAngleSum_lt {j : Fin n}
   · intro h
     have hpos := σ.cycleAngleSum_pos_of_isLeft_vertex (j := j) (by simp [hz])
     have hexp := σ.smulDeriv_cycleMap hz
-    rw [h, smulDeriv_one, eq_comm, Complex.exp_eq_one_iff] at hexp
-    obtain ⟨k, hk⟩ := hexp
-    -- the angle sum is a multiple `2πk` lying strictly between `0` and `2π`
-    have hk' : σ.cycleAngleSum j = k * (2 * π) := by simpa using congrArg Complex.im hk
-    have h0 : (0 : ℤ) < k := by exact_mod_cast (by nlinarith [Real.pi_pos] : (0 : ℝ) < k)
-    have h1 : k < 1 := by exact_mod_cast (by nlinarith [Real.pi_pos] : (k : ℝ) < 1)
-    omega
+    rw [h, smulDeriv_one] at hexp
+    exact TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo ⟨hpos, hangle⟩ hexp.symm
   · exact σ.cycleMap_ne_one_of_vertex_eq_inr hz
 
 end TauCeti.UpperHalfPlane.ConvexPolygon.SidePairing
