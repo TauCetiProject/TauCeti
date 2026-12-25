@@ -53,6 +53,42 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {n : WithTop ℕ∞} {k : ℕ} {α : ℝ≥0} [IsManifold I n M] [IsManifold I (k + 1) M]
 
+omit [IsManifold I (k + 1) M] in
+/-- The Hölder bound on the coordinate derivative of `f` in the chart at `y`, read on the image of
+the coordinate set `K` in the model vector space. -/
+theorem MemChartHolder.holderOnWith_image {hk : k ≤ n} {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯} {y : M}
+    {K : Set (extChartAt I y).target} (hf : MemChartHolder y K k hk α f) :
+    HolderOnWith (chartHolderNorm y K k hk α f) α
+      (iteratedFDerivWithin 𝕜 k (f ∘ (extChartAt I y).symm) (extChartAt I y).target)
+      (Subtype.val '' K) := by
+  have hC := (memChartHolder_iff.mp hf).holderWith
+  rw [← chartHolderNorm_def] at hC
+  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
+  simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
+    Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
+
+/-- Let `U` be an open set whose points in the range of `I` lie in the overlap of the charts at `x`
+and `y`. On `U`, the coordinate derivative of `f` in the chart at `x` is the derivative, within the
+points of `U` in the range of `I`, of `f` read in the chart at `y` and composed with the transition
+map. -/
+theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_range_inter (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯)
+    (x y : M) (k : ℕ) (hk : k ≤ n) {U : Set E} (hU : IsOpen U)
+    (hUs : range I ∩ U ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source)
+    (p : (extChartAt I x).target) (hp : (p : E) ∈ U) :
+    chartIteratedFDeriv f x k hk p = iteratedFDerivWithin 𝕜 k
+      ((f ∘ (extChartAt I y).symm) ∘ ((extChartAt I x).symm ≫ extChartAt I y)) (range I ∩ U) p := by
+  have hpτ := hUs ⟨extChartAt_target_subset_range x p.property, hp⟩
+  have hsub : ((extChartAt I x).symm ≫ extChartAt I y).source ⊆ range I := by
+    rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
+    exact inter_subset_left.trans (extChartAt_target_subset_range x)
+  have hpy := hpτ
+  rw [PartialEquiv.trans_source] at hpy
+  rw [chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y k hk p hpy.2]
+  refine iteratedFDerivWithin_congr_set ?_ k
+  filter_upwards [hU.mem_nhds hp,
+    mem_nhdsWithin_iff_eventually.mp (I.extendCoordChange_source_mem_nhdsWithin hpτ)] with w hw hwτ
+  exact ⟨fun h ↦ ⟨hsub h, hw⟩, fun h ↦ hwτ h.1⟩
+
 /-- **Local change of charts for Hölder derivatives.** If the `k`th coordinate derivative of `f`
 in the chart at `y` is `α`-Hölder on `K`, and a point `z₀` of the chart target at `x` corresponds
 to a point of the relative interior of `K`, then the `k`th coordinate derivative of `f` in the
@@ -79,15 +115,6 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
     have h := τ.map_source hz
     rw [hτ, PartialEquiv.trans_target] at h
     exact h.1
-  -- The Hölder bound in the chart at `y`, on the image of `K` in the model space.
-  have hC := (memChartHolder_iff.mp hf).holderWith
-  rw [← chartHolderNorm_def] at hC
-  have hH : HolderOnWith (chartHolderNorm y K k hk α f) α
-      (iteratedFDerivWithin 𝕜 k (f ∘ (extChartAt I y).symm) (extChartAt I y).target)
-      (Subtype.val '' K) := by
-    rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
-    simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
-      Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
   have hK' : Subtype.val '' K ∈ 𝓝[(extChartAt I y).target] (τ z₀) := by
     rw [hτ, PartialEquiv.trans_apply]
     have h := image_mem_map (m := Subtype.val) (mem_interior_iff_mem_nhds.mp hK)
@@ -109,22 +136,7 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
       ((I.contDiffOn_extendCoordChange (n := k + 1) (chart_mem_maximalAtlas x)
         (chart_mem_maximalAtlas y)).mono hsτ)
       ((contDiffOn_comp_extend_symm f (chart_mem_maximalAtlas y)).of_le (by exact_mod_cast hk))
-      (hst.mono_left hsτ) hK' hH
-  -- On that ball, the derivative in the chart at `x` is that of the composite with the transition
-  -- map, within `s`.
-  have hder (p : (extChartAt I x).target) (hp : (p : E) ∈ s) :
-      chartIteratedFDeriv f x k hk p =
-        iteratedFDerivWithin 𝕜 k ((f ∘ (extChartAt I y).symm) ∘ τ) s p := by
-    have hpτ := hsτ hp
-    have hsub : τ.source ⊆ range I := by
-      rw [hsrc]
-      exact inter_subset_left.trans (extChartAt_target_subset_range x)
-    rw [chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y k hk p (hsrc ▸ hpτ).2]
-    refine iteratedFDerivWithin_congr_set ?_ k
-    filter_upwards [Metric.isOpen_ball.mem_nhds hp.2,
-      mem_nhdsWithin_iff_eventually.mp (I.extendCoordChange_source_mem_nhdsWithin hpτ)]
-      with w hw hwτ
-    exact ⟨fun h ↦ ⟨hsub h, hw⟩, fun h ↦ hwτ h.1⟩
+      (hst.mono_left hsτ) hK' hf.holderOnWith_image
   refine ⟨min r r₀, lt_min hr hr₀, L, fun p hp q hq ↦ ?_⟩
   have hmem (p : (extChartAt I x).target) (hp : p ∈ Metric.ball z₀ (min r r₀)) :
       (p : E) ∈ s ∩ Metric.ball (z₀ : E) r := by
@@ -133,7 +145,11 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
     exact ⟨⟨extChartAt_target_subset_range x p.property,
       Metric.ball_subset_ball (min_le_right _ _) hp'⟩,
       Metric.ball_subset_ball (min_le_left _ _) hp'⟩
-  rw [hder p (hmem p hp).1, hder q (hmem q hq).1, Subtype.edist_eq]
+  -- On the ball, the derivative in the chart at `x` is that of the composite with the transition
+  -- map, within `s`.
+  have hder := chartIteratedFDeriv_eq_iteratedFDerivWithin_range_inter f x y k hk
+    Metric.isOpen_ball hsτ
+  rw [hder p (hmem p hp).1.2, hder q (hmem q hq).1.2, Subtype.edist_eq]
   exact hL _ (hmem p hp) _ (hmem q hq)
 
 /-- **Hölder derivatives in every chart.** If the `k`th coordinate derivatives of `f` are
