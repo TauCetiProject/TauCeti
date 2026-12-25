@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.Sign.Defs
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -28,6 +29,8 @@ These bounds convert sums of squared partition increments into mesh bounds by te
 
 `Finset.abs_sum_sum_mul_mul_le` bounds the absolute value of a bilinear sum by an entrywise
 bound on its coefficients times the two sums of absolute values of its arguments.
+`Finset.abs_sum_sum_mul_mul_le_card_mul_sum_sq` bounds a quadratic sum by the coefficient bound
+times the cardinality and the sum of squares of the argument.
 
 `Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
 `1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
@@ -137,6 +140,22 @@ theorem abs_sum_sum_mul_mul_le {ι κ R : Type*} [Ring R] [LinearOrder R] [IsOrd
     _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hV hC) hW
       (sum_nonneg fun _ _ ↦ abs_nonneg _)
       (mul_nonneg hC ((sum_nonneg fun _ _ ↦ abs_nonneg _).trans hV))
+
+/-- An entrywise coefficient bound controls the absolute value of a quadratic sum over `s` by
+the coefficient bound times the cardinality of `s` times the sum of squared coordinates. -/
+theorem abs_sum_sum_mul_mul_le_card_mul_sum_sq {ι R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) (A : ι → ι → R) (u : ι → R) {C : R}
+    (hA : ∀ i ∈ s, ∀ j ∈ s, |A i j| ≤ C) :
+    |∑ i ∈ s, ∑ j ∈ s, A i j * u i * u j| ≤ C * (s.card : R) * ∑ i ∈ s, u i ^ 2 := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · simp
+  have hC : 0 ≤ C := (abs_nonneg _).trans (hA i hi i hi)
+  have hs : (∑ j ∈ s, |u j|) ^ 2 ≤ (s.card : R) * ∑ j ∈ s, u j ^ 2 := by
+    simpa only [sq_abs] using sq_sum_le_card_mul_sum_sq (s := s) (f := fun j ↦ |u j|)
+  calc
+    _ ≤ C * (∑ j ∈ s, |u j|) * ∑ j ∈ s, |u j| :=
+      s.abs_sum_sum_mul_mul_le s A u u hA hC le_rfl le_rfl
+    _ ≤ _ := by rw [mul_assoc, ← pow_two, mul_assoc]; exact mul_le_mul_of_nonneg_left hs hC
 
 /-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
 theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
