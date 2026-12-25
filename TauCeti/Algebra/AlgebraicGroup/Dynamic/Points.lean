@@ -370,17 +370,34 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- Cocharacters agreeing on an infinite set of units over an extension domain are equal. -/
+theorem _root_.BialgHom.eq_of_pointsHom_eqOn {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R}
+    {s : Set Aˣ} (hs : s.Infinite) (h : Set.EqOn (pointsHom A l) (pointsHom A l') s) :
+    l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (Subtype.val : s → Aˣ)
+    (by rwa [Subtype.range_coe]) (funext fun u ↦ ?_)
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv (h u.property)) x
+
+/-- A cocharacter is determined by its points over an extension domain with infinitely
+many units. -/
+theorem pointsHom_injective {A : Type*} [CommRing A] [IsDomain A] [Infinite Aˣ] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) :
+    Function.Injective (pointsHom (H := H) A (R := R)) := by
+  intro l l' h
+  exact BialgHom.eq_of_pointsHom_eqOn hA Set.infinite_univ fun u _ ↦ DFunLike.congr_fun h u
+
 /-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
 cocharacters with the same value at a unit of infinite order are equal. -/
 theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
     (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
     (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
-  ext x : 1
-  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
-    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
-  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
-    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+  apply BialgHom.eq_of_pointsHom_eqOn hA
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu))
+  rintro _ ⟨n, rfl⟩
+  rw [map_pow, map_pow, h]
 
 /-! ### Naturality in the value algebra -/
 

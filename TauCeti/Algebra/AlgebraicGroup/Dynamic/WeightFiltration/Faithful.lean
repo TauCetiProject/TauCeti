@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -68,14 +69,14 @@ separates points.
   and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
   the criteria for a base-valued point, on the representation itself.
-* `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_eq` and
-  `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
-  faithful representation, the weight spaces determine the cocharacter, and the weight filtration
-  determines the dynamic parabolic.
+* `TauCeti.Comodule.IsFaithful.eq_of_cocharacterWeightSpace_le` and
+  `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`
+  show that in a faithful representation, containment of the weight spaces determines the
+  cocharacter and the weight filtration determines the dynamic parabolic.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
-* `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`:
-  the criterion for the unipotent subgroup, for a representation as in the first item.
+* `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`
+  gives the criterion for the unipotent subgroup, for a representation as in the first item.
 * `TauCeti.Comodule.IsFaithful.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`:
   the same for a faithful representation.
 
@@ -314,22 +315,16 @@ theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
   rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
   exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
-/-- **A cocharacter is determined by its weight spaces in a faithful representation.** -/
-theorem eq_of_forall_cocharacterWeightSpace_eq (hV : IsFaithful (k := R) (H := H) (V := V))
+/-- A faithful comodule detects a cocharacter by containment at each weight.
+It suffices to compare the actions at the generic unit of the Laurent polynomial ring. -/
+theorem eq_of_cocharacterWeightSpace_le (hV : IsFaithful (k := R) (H := H) (V := V))
     {l l' : H →ₐc[R] LaurentPolynomial R}
-    (h : ∀ n, l.cocharacterWeightSpace V n = l'.cocharacterWeightSpace V n) : l = l' := by
+    (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V) : l = l' := by
   refine genericPoint_injective (pointsAction_injective_of_isFaithful hV
     (LinearEquiv.toLinearMap_injective ?_))
-  rw [pointsAction_toLinearMap, pointsAction_toLinearMap]
-  refine TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [map_add, hv, hw]
-  | mem n v hv =>
-    simp [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
-      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n ▸ hv)]
+  rw [pointsAction_toLinearMap, pointsAction_toLinearMap, genericPoint_eq_pointsHom,
+    genericPoint_eq_pointsHom]
+  exact BialgHom.endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le h _
 
 /-- **The dynamic parabolic is determined by the weight filtration of a faithful representation.**
 If two cocharacters define the same filtration on such a representation, their dynamic parabolics
@@ -363,7 +358,7 @@ theorem eq_of_forall_weightFiltration_cocharacter_eq {π : H →ₐc[R] MonoidAl
     (hV : Comodule.IsFaithful (k := R) (H := H) (V := V)) {ψ ψ' : X →* Multiplicative ℤ}
     (h : ∀ a, (π.cocharacter ψ).weightFiltration V a = (π.cocharacter ψ').weightFiltration V a) :
     ψ = ψ' := by
-  refine cocharacter_injective hπ (hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_)
+  refine cocharacter_injective hπ (hV.eq_of_cocharacterWeightSpace_le fun n ↦ le_of_eq ?_)
   rw [cocharacterWeightSpace_cocharacter, cocharacterWeightSpace_cocharacter]
   refine iSup_congr fun χ ↦ ?_
   by_cases hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ = ⊥

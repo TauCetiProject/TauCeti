@@ -21,6 +21,9 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+If every weight space for `l` lies in the corresponding one for `l'`, then the two points
+act identically on every scalar extension at every unit
+(`BialgHom.endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le`).
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
 
@@ -94,6 +97,19 @@ theorem endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace
       (a * ((s ^ m : Aˣ) : A)) ⊗ₜ[R] v := by
   rw [pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
     l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv, laurentEval_T]
+
+/-- If every weight vector for `l` has the same weight for `l'`, the two cocharacters
+act identically on scalar extensions of the comodule, at every unit of the new algebra. -/
+theorem endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V)
+    {A : Type*} [CommSemiring A] [Algebra R A] (u : Aˣ) :
+    Comodule.endOfPoint V (pointsHom A l u).ofConv =
+      Comodule.endOfPoint V (pointsHom A l' u).ofConv := by
+  refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
+  refine Submodule.hom_ext_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top V) fun m x hx ↦ ?_
+  exact (l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx).trans
+    (l'.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 (h m hx)).symm
 
 /-- **The generic point of a cocharacter acts on a weight vector by a power of the parameter.**
 The point `l(T)` with values in `A[T, T⁻¹]` multiplies a vector of weight `n` by `Tⁿ`. -/
