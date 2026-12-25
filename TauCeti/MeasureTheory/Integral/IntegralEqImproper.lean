@@ -37,7 +37,9 @@ particular the integral of `g * Ψ ^ k` is `Ψ x ^ (k + 1) / (k + 1)`
 `exp (Ψ x) - 1` (`MeasureTheory.IntegrableOn.integral_Ioi_mul_exp_integral_Ioi`).
 If `f` is only integrable on each `(y, ∞)` with `y > a` and continuous on `(a, ∞)`, the tail
 integral still has derivative `-f x` at every `x > a`
-(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`).
+(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`). If `f` is of class `C^n` on `ℝ` and
+integrable on every ray `(a, ∞)`, its tail integral is of class `C^(n + 1)`
+(`MeasureTheory.contDiff_integral_Ioi`).
 The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 (`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
@@ -318,6 +320,20 @@ theorem hasDerivAt_integral_Ioi_of_continuousOn {E : Type*} [NormedAddCommGroup 
     (hx : x ∈ Ioi a) : HasDerivAt (fun t ↦ ∫ s in Ioi t, f s) (-f x) x := by
   obtain ⟨y, hay, hyx⟩ := exists_between (mem_Ioi.1 hx)
   exact (hint y hay).hasDerivAt_integral_Ioi (hcont.continuousAt (isOpen_Ioi.mem_nhds hx)) hyx
+
+/-- If `f` is of class `C^n` and integrable on every ray `(a, ∞)`, its tail integral is of class
+`C^(n + 1)`. -/
+theorem contDiff_integral_Ioi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    {n : ℕ∞} (hf : ContDiff ℝ n f) (hint : ∀ a, IntegrableOn f (Ioi a)) :
+    ContDiff ℝ (n + 1) fun t ↦ ∫ s in Ioi t, f s := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simpa [integral_of_not_completeSpace hE] using contDiff_const
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ ∫ s in Ioi t, f s) (-f t) t :=
+    (hint (t - 1)).hasDerivAt_integral_Ioi hf.continuous.continuousAt (sub_one_lt t)
+  refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hd t).differentiableAt, by simp, ?_⟩
+  rw [funext fun t ↦ (hd t).deriv]
+  exact hf.neg
 
 /-- If `f` is nonnegative on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`, then its tail
 integral `x ↦ ∫ v in Ioi x, f v` is antitone on `(a, ∞)`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Topology.UniformSpace.Equicontinuity.CountablyGenerated
 
@@ -38,23 +39,6 @@ variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
   {H : ι → E → ℝ} {h : E → ℝ} {C : ℝ≥0}
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- The integral of a directional derivative of a `C`-Lipschitz function against an integrable
-weight `w` is at most `C ‖v‖ ∫ ‖w‖`. -/
-private theorem LipschitzWith.norm_integral_lineDeriv_mul_le (hh : LipschitzWith C h) (v : E)
-    {w : E → ℝ} (hw : Integrable w μ) :
-    ‖∫ x, lineDeriv ℝ h x v * w x ∂μ‖ ≤ C * ‖v‖ * ∫ x, ‖w x‖ ∂μ := by
-  rw [← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hw.norm.const_mul _) (.of_forall fun x ↦ ?_)
-  rw [norm_mul]
-  exact mul_le_mul_of_nonneg_right (norm_lineDeriv_le_of_lipschitz ℝ hh) (norm_nonneg _)
-
-omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-private theorem LipschitzWith.integrable_lineDeriv_mul (hh : LipschitzWith C h) (v : E)
-    {w : E → ℝ} (hw : Integrable w μ) : Integrable (fun x ↦ lineDeriv ℝ h x v * w x) μ :=
-  hw.bdd_mul (c := C * ‖v‖) (measurable_lineDeriv hh.continuous).aestronglyMeasurable
-    (.of_forall fun _ ↦ norm_lineDeriv_le_of_lipschitz ℝ hh)
-
 /-- The weak-* convergence of directional derivatives, tested against a smooth compactly supported
 function: integrate by parts and use dominated convergence. -/
 private theorem LipschitzWith.tendsto_integral_lineDeriv_mul_of_contDiff
@@ -65,7 +49,7 @@ private theorem LipschitzWith.tendsto_integral_lineDeriv_mul_of_contDiff
       (𝓝 (∫ x, lineDeriv ℝ h x v * w x ∂μ)) := by
   -- Pointwise convergence passes to a countably generated filter, as dominated convergence needs.
   obtain ⟨l', _, hl, hlim'⟩ := (LipschitzWith.uniformEquicontinuous H C
-    hH).equicontinuous.exists_isCountablyGenerated_forall_tendsto hh.continuous hlim
+    hH).equicontinuous.exists_isCountablyGenerated_forall_tendsto hlim
   refine Tendsto.mono_left ?_ hl
   obtain ⟨D, hD⟩ := hw.lipschitzWith_of_hasCompactSupport hwc (by simp)
   simp_rw [fun i ↦ (hH i).integral_lineDeriv_mul_eq (μ := μ) hD hwc v,
@@ -119,16 +103,17 @@ theorem LipschitzWith.tendsto_integral_lineDeriv_mul
       (t := univ) univ_mem (by simp) hδ0
   have hgi : Integrable g μ := hg.continuous.integrable_of_hasCompactSupport hgc
   have hwg : ∫ x, ‖w x - g x‖ ∂μ ≤ δ := by
-    change ∫ x, ‖(w - g) x‖ ∂μ ≤ δ
+    simp_rw [← Pi.sub_apply w g]
     rw [integral_norm_eq_lintegral_eNorm (hw.sub hgi).aestronglyMeasurable]
     refine ENNReal.toReal_le_of_le_ofReal hδ0.le ?_
     simpa [eLpNorm_one_eq_lintegral_eNorm (hw.sub hgi).aestronglyMeasurable] using hgδ
   have hclose {f : E → ℝ} (hf : LipschitzWith C f) :
       dist (∫ x, lineDeriv ℝ f x v * w x ∂μ) (∫ x, lineDeriv ℝ f x v * g x ∂μ) ≤ ε / 3 := by
-    rw [dist_eq_norm, ← integral_sub (hf.integrable_lineDeriv_mul v hw)
-      (hf.integrable_lineDeriv_mul v hgi)]
-    simp_rw [← mul_sub]
-    exact (hf.norm_integral_lineDeriv_mul_le v (hw.sub hgi)).trans
+    simp_rw [← smul_eq_mul]
+    rw [dist_eq_norm, ← integral_sub (hf.integrable_lineDeriv_smul hw)
+      (hf.integrable_lineDeriv_smul hgi)]
+    simp_rw [← smul_sub]
+    exact (hf.norm_integral_lineDeriv_smul_le v (hw.sub hgi)).trans
       ((mul_le_mul_of_nonneg_left hwg hCv).trans hCδ)
   filter_upwards [Metric.tendsto_nhds.1 (LipschitzWith.tendsto_integral_lineDeriv_mul_of_contDiff
     (μ := μ) hH hh hlim v hg hgc) (ε / 3) (by positivity)] with i hi
@@ -148,7 +133,8 @@ private theorem LipschitzWith.integral_fderiv_apply_eq_sum (hh : LipschitzWith C
   have hwj (j) : Integrable (fun x ↦ (finBasis ℝ E).equivFunL (w x) j) μ :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) j ∘L
       (finBasis ℝ E).equivFunL.toContinuousLinearMap).integrable_comp hw
-  rw [← integral_finsetSum _ fun j _ ↦ hh.integrable_lineDeriv_mul _ (hwj j)]
+  simp_rw [← smul_eq_mul]
+  rw [← integral_finsetSum _ fun j _ ↦ hh.integrable_lineDeriv_smul (hwj j)]
   refine integral_congr_ae (hh.ae_differentiableAt.mono fun x hx ↦ ?_)
   dsimp only
   conv_lhs => rw [← (finBasis ℝ E).sum_equivFun (w x), map_sum]

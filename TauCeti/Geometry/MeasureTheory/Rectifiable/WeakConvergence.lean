@@ -187,7 +187,7 @@ theorem _root_.LipschitzWith.tendsto_integral_mul_tangentialFDeriv_apply {ι : T
     (v := fun x ↦ c (g₀ x) • v x) (hv.bdd_smul M (hcm hg₀.continuous) (.of_forall fun _ ↦ hM _))
   -- Dominated convergence needs a countably generated filter.
   obtain ⟨l', _, hl, hlim'⟩ := (LipschitzWith.uniformEquicontinuous g K
-    hg).equicontinuous.exists_isCountablyGenerated_forall_tendsto hg₀.continuous hlim
+    hg).equicontinuous.exists_isCountablyGenerated_forall_tendsto hlim
   have h2 : Tendsto (fun i ↦ ∫ x in E, (c (g i x) - c (g₀ x)) *
       tangentialFDeriv k E (g i) x (v x) ∂μHE[k]) l (𝓝 0) := by
     refine Tendsto.mono_left ?_ hl

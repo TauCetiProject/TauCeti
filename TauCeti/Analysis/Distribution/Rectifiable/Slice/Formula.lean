@@ -12,7 +12,8 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Mass.Slice.Level
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import TauCeti.Geometry.MeasureTheory.Rectifiable.CoareaIntegral
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.FrameContraction
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Coarea.Integral
 import TauCeti.Geometry.MeasureTheory.Rectifiable.WeakConvergence
 
 /-!
@@ -51,55 +52,13 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Module Set TauCeti TestFunction TopologicalSpace
+open ContinuousAlternatingMap Filter MeasureTheory Module Set TauCeti TestFunction TopologicalSpace
 open scoped ContDiff Distributions ENNReal NNReal Topology
 
 namespace Distribution
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Ω : Opens V} {k : ℕ}
-
-/-! ### The vector field of a contraction -/
-
-/-- The vector `∑ᵢ (-1)ⁱ η(τ without τᵢ) τᵢ`, on which a functional `a` takes the value
-`(a ∧ η)(τ₀, …, τₖ)`. -/
-private def contraction (η : V [⋀^Fin k]→L[ℝ] ℝ) (τ : Fin (k + 1) → V) : V :=
-  ∑ i : Fin (k + 1), ((-1 : ℝ) ^ (i : ℕ) * η (i.removeNth τ)) • τ i
-
-private theorem alternatizeUncurryFin_smulRight_eq_contraction (a : V →L[ℝ] ℝ)
-    (η : V [⋀^Fin k]→L[ℝ] ℝ) (τ : Fin (k + 1) → V) :
-    ContinuousAlternatingMap.alternatizeUncurryFin (a.smulRight η) τ = a (contraction η τ) := by
-  simp only [contraction, ContinuousAlternatingMap.alternatizeUncurryFin_apply, map_sum,
-    map_smul, smul_eq_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp
-  ring
-
-private theorem contraction_mem_span (η : V [⋀^Fin k]→L[ℝ] ℝ) (τ : Fin (k + 1) → V) :
-    contraction η τ ∈ Submodule.span ℝ (range τ) :=
-  sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))
-
-private theorem norm_contraction_le (η : V [⋀^Fin k]→L[ℝ] ℝ) {τ : Fin (k + 1) → V}
-    (hτ : Orthonormal ℝ τ) : ‖contraction η τ‖ ≤ (k + 1) * ‖η‖ := by
-  refine (norm_sum_le _ _).trans
-    ((Finset.sum_le_card_nsmul Finset.univ _ ‖η‖ fun i _ ↦ ?_).trans_eq (by simp))
-  rw [norm_smul, hτ.norm_eq_one, mul_one, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-  exact (η.le_opNorm _).trans_eq (by simp [Fin.removeNth, hτ.norm_eq_one])
-
-variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-
-/-- Evaluating a test form on a measurable family of vectors gives a measurable function. -/
-private theorem measurable_testForm_apply (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) {σ : V → Fin k → V}
-    (hσ : Measurable σ) : Measurable fun x ↦ φ x (σ x) := by
-  have hc : Continuous fun p : V × (Fin k → V) ↦ φ p.1 p.2 :=
-    (φ.continuous.comp continuous_fst).eval continuous_snd
-  exact hc.measurable.comp (measurable_id.prodMk hσ)
-
-private theorem measurable_contraction (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) {τ : V → Fin (k + 1) → V}
-    (hτ : Measurable τ) : Measurable fun x ↦ contraction (φ x) (τ x) := by
-  have h (i) : Measurable fun x ↦ τ x i := (measurable_pi_apply i).comp hτ
-  simp only [contraction]
-  exact Finset.measurable_fun_sum _ fun i _ ↦ ((measurable_testForm_apply φ
-    (.of_eval fun j ↦ h (i.succAbove j))).const_mul _).smul (h i)
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {Ω : Opens V} {k : ℕ}
 
 /-! ### Currents given by integration over a rectifiable set -/
 
@@ -139,21 +98,23 @@ private theorem isLocallyFiniteMeasure : IsLocallyFiniteMeasure (μHE[k + 1].res
     isFiniteMeasure_restrict.2 h.measure_ne_top
   inferInstance
 
-/-- The vector field `θ · contraction φ τ` is integrable on `E`. -/
+/-- The vector field `θ · frameContraction φ τ` is integrable on `E`. -/
 private theorem integrableOn_smul_contraction :
-    IntegrableOn (fun x ↦ θ x • contraction (φ x) (τ x)) E μHE[k + 1] := by
+    IntegrableOn (fun x ↦ θ x • frameContraction (φ x) (τ x)) E μHE[k + 1] := by
   obtain ⟨C, hC⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.continuous
   refine h.integrableOn.smul_bdd ((k + 1) * C)
-    (measurable_contraction φ h.measurable_frame).aestronglyMeasurable
+    (φ.continuous.stronglyMeasurable.frameContraction
+      h.measurable_frame.stronglyMeasurable).aestronglyMeasurable
     ((ae_restrict_iff'₀ h.nullMeasurableSet).2 (.of_forall fun x hx ↦ ?_))
-  exact (norm_contraction_le _ (h.orthonormal x hx)).trans (by gcongr; exact hC x)
+  exact (norm_frameContraction_le _ fun i ↦
+    ((h.orthonormal x hx).norm_eq_one i).le).trans (by gcongr; exact hC x)
 
 /-- The value of `T` on `g(v) dv ∧ φ` for a smooth `v`, as an integral of a tangential
 derivative. -/
 private theorem apply_oneFormWedgeCLM {v : V → ℝ} (hv : ContDiff ℝ ∞ v) {g : ℝ → ℝ}
     (hα : ContDiff ℝ ∞ fun x ↦ g (v x) • fderiv ℝ v x) :
     T (oneFormWedgeCLM (n := ⊤) hα φ) = ∫ x in E, g (v x) *
-      tangentialFDeriv (k + 1) E v x (θ x • contraction (φ x) (τ x)) ∂μHE[k + 1] := by
+      tangentialFDeriv (k + 1) E v x (θ x • frameContraction (φ x) (τ x)) ∂μHE[k + 1] := by
   have := h.isLocallyFiniteMeasure
   rw [h.apply_eq _ ((tsupport_oneFormWedgeCLM_subset hα φ).trans inter_subset_right)]
   refine integral_congr_ae ((ae_restrict_iff'₀ h.nullMeasurableSet).2 ?_)
@@ -161,16 +122,17 @@ private theorem apply_oneFormWedgeCLM {v : V → ℝ} (hv : ContDiff ℝ ∞ v) 
     h.nullMeasurableSet, h.approximateTangentPlane_eq] with x hu hP hxE
   have hd := ((hv.differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt
     (s := E)).tangentialFDeriv_apply_of_mem (hu hxE)
-    (v := contraction (φ x) (τ x)) (by rw [hP hxE]; exact contraction_mem_span _ _)
-  rw [oneFormWedgeCLM_apply, alternatizeUncurryFin_smulRight_eq_contraction, map_smul, hd]
-  simp
+    (v := frameContraction (φ x) (τ x)) (by rw [hP hxE]; exact frameContraction_mem_span _ _)
+  rw [oneFormWedgeCLM_apply, alternatizeUncurryFin_smulRight_apply_eq_apply_frameContraction,
+    _root_.map_smul, hd]
+  simp only [smul_apply, smul_eq_mul]
   ring
 
 /-- **The integrated slice by a Lipschitz function.** -/
 private theorem integral_mul_slice_apply (hT : IsLocallyNormal T) {K : ℝ≥0} {w : V → ℝ}
     (hw : LipschitzWith K w) {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
     ∫ t, g t * slice T w t φ = ∫ x in E, g (w x) *
-      tangentialFDeriv (k + 1) E w x (θ x • contraction (φ x) (τ x)) ∂μHE[k + 1] := by
+      tangentialFDeriv (k + 1) E w x (θ x • frameContraction (φ x) (τ x)) ∂μHE[k + 1] := by
   have := h.isLocallyFiniteMeasure
   obtain ⟨v, hv, -, hvK, -, hlim⟩ := hw.exists_seq_contDiff_lipschitzWith_tendsto
   obtain ⟨M, hM⟩ := hgc.exists_bound_of_continuous hg.continuous
@@ -190,7 +152,7 @@ whose integrals over the fibres of `w` are the values of the slices. -/
 private theorem ae_tangentialFDeriv_apply_eq {w : V → ℝ} {a : V → V →L[ℝ] ℝ}
     (haw : ∀ᵐ x ∂μHE[k + 1], x ∈ E → a x = tangentialFDeriv (k + 1) E w x) :
     ∀ᵐ x ∂μHE[k + 1].restrict E,
-      tangentialFDeriv (k + 1) E w x (θ x • contraction (φ x) (τ x)) =
+      tangentialFDeriv (k + 1) E w x (θ x • frameContraction (φ x) (τ x)) =
         tangentialCoareaJacobian (k + 1) E w x * (kernelFrameSign (τ x) (a x) * θ x *
           φ x (kernelFrame (τ x) (a x))) := by
   refine (ae_restrict_iff'₀ h.nullMeasurableSet).2 ?_
@@ -201,7 +163,7 @@ private theorem ae_tangentialFDeriv_apply_eq {w : V → ℝ} {a : V → V →L[�
   have hJ : tangentialCoareaJacobian (k + 1) E w x = ‖frameGradient (τ x) (a x)‖ := by
     rw [tangentialCoareaJacobian_def, ← hax hxE, ContinuousLinearMap.normDet_adjoint_eq_norm,
       (h.orthonormal x hxE).norm_frameGradient hproj]
-  rw [← hax hxE, map_smul, ← alternatizeUncurryFin_smulRight_eq_contraction,
+  rw [← hax hxE, map_smul, ← alternatizeUncurryFin_smulRight_apply_eq_apply_frameContraction,
     (h.orthonormal x hxE).alternatizeUncurryFin_smulRight_apply, hJ, smul_eq_mul]
   ring
 
@@ -242,8 +204,7 @@ theorem ae_slice_apply_eq (hT : IsLocallyNormal T) {K : ℝ≥0} {w : V → ℝ}
   rw [hdim] at hfib
   obtain ⟨C, hC⟩ := exists_norm_slice_apply_le T φ
   have hsm : Measurable fun t ↦ slice T w t φ :=
-    (measurable_slice_apply (α := Unit) (T := fun _ ↦ T) (fun _ ↦ measurable_const) w φ).comp
-      (measurable_const.prodMk measurable_id : Measurable fun t : ℝ ↦ ((), t))
+    measurable_slice_apply_level T w φ
   refine ae_eq_of_integral_contDiff_smul_eq ((locallyIntegrable_const C).mono
     hsm.aestronglyMeasurable (.of_forall fun t ↦ (hC w t).trans (le_abs_self C)))
     hfib.locallyIntegrable fun g hg hgc ↦ ?_

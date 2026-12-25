@@ -26,12 +26,15 @@ integrals are conclusions. The function `w` itself need not be measurable, since
 where `J` vanishes, and this part of `E` is null in almost every fibre.
 
 The formula for lower integrals says that the measure `J μHE[k]` on `E` is the integral over `W` of
-the Hausdorff measures of the fibres, so `MeasureTheory.integral_eq_integral_integral_of_measure_eq`
-applies.
+the Hausdorff measures of the fibres, so
+`MeasureTheory.integral_eq_integral_integral_of_measure_eq_lintegral` applies.
 
 ## Main declarations
 
 * `LocallyLipschitzOn.ae_nullMeasurableSet_inter_preimage`: almost every fibre is null-measurable.
+* `LocallyLipschitzOn.withDensity_tangentialCoareaJacobian_apply_eq_lintegral`: the measure
+  `J μHE[k]` on `E` is the integral over `W` of the Hausdorff measures of the fibres, and
+  `LocallyLipschitzOn.aemeasurable_restrict_inter_preimage_apply`: their measurability on each set.
 * `LocallyLipschitzOn.ae_integrableOn_inter_preimage`: integrability on almost every fibre.
 * `LocallyLipschitzOn.integrable_setIntegral_inter_preimage`: integrability of the fibre integrals.
 * `LocallyLipschitzOn.integral_tangentialCoareaJacobian_smul_eq_integral_setIntegral_fiber`: the
@@ -81,7 +84,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The measure `J μHE[k]` on `E`, for the tangential coarea Jacobian `J` of `g`, is the integral
 over `W` of the Hausdorff measures of the fibres of `g`. -/
-private theorem withDensity_apply_eq_lintegral {t : Set V} (ht : MeasurableSet t) :
+theorem withDensity_tangentialCoareaJacobian_apply_eq_lintegral {t : Set V} (ht : MeasurableSet t) :
     (μHE[k].restrict E).withDensity (fun x ↦ ENNReal.ofReal (tangentialCoareaJacobian k E g x)) t =
       ∫⁻ y : W, μHE[k - finrank ℝ W].restrict (E ∩ g ⁻¹' {y}) t := by
   have h := hg.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber hE hEm
@@ -91,7 +94,9 @@ private theorem withDensity_apply_eq_lintegral {t : Set V} (ht : MeasurableSet t
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ t <;> simp [hx]
 
-private theorem aemeasurable_restrict_inter_preimage_apply {t : Set V} (ht : MeasurableSet t) :
+/-- The Hausdorff measures of the traces of a measurable set on the fibres of `g` in `E` are almost
+everywhere measurable. -/
+theorem aemeasurable_restrict_inter_preimage_apply {t : Set V} (ht : MeasurableSet t) :
     AEMeasurable fun y : W ↦ μHE[k - finrank ℝ W].restrict (E ∩ g ⁻¹' {y}) t := by
   simpa only [lintegral_indicator_one ht] using
     hg.aemeasurable_setLIntegral_fiber_of_countablyRectifiable hE hEm
@@ -116,7 +121,7 @@ theorem ae_integrableOn_inter_preimage {w : V → F}
     ∀ᵐ y : W, IntegrableOn w (E ∩ g ⁻¹' {y}) μHE[k - finrank ℝ W] :=
   ae_integrable_of_measure_eq_lintegral
     (fun _ ↦ hg.aemeasurable_restrict_inter_preimage_apply hE hEm)
-    (fun _ ↦ hg.withDensity_apply_eq_lintegral hE hEm)
+    (fun _ ↦ hg.withDensity_tangentialCoareaJacobian_apply_eq_lintegral hE hEm)
     ((hg.integrable_withDensity_iff hE hEm).2 hint)
 
 /-- If `J w` is integrable on `E`, the integrals of `w` over the fibres of `g` are integrable. -/
@@ -125,7 +130,7 @@ theorem integrable_setIntegral_inter_preimage {w : V → F}
     Integrable fun y : W ↦ ∫ x in E ∩ g ⁻¹' {y}, w x ∂μHE[k - finrank ℝ W] :=
   integrable_integral_of_measure_eq_lintegral
     (fun _ ↦ hg.aemeasurable_restrict_inter_preimage_apply hE hEm)
-    (fun _ ↦ hg.withDensity_apply_eq_lintegral hE hEm)
+    (fun _ ↦ hg.withDensity_tangentialCoareaJacobian_apply_eq_lintegral hE hEm)
     ((hg.integrable_withDensity_iff hE hEm).2 hint)
 
 /-- **The weighted coarea formula for the Bochner integral.** Let `g : V → W` be locally Lipschitz
@@ -136,9 +141,9 @@ theorem integral_tangentialCoareaJacobian_smul_eq_integral_setIntegral_fiber {w 
     (hint : IntegrableOn (fun x ↦ tangentialCoareaJacobian k E g x • w x) E μHE[k]) :
     ∫ x in E, tangentialCoareaJacobian k E g x • w x ∂μHE[k] =
       ∫ y : W, ∫ x in E ∩ g ⁻¹' {y}, w x ∂μHE[k - finrank ℝ W] := by
-  rw [← integral_eq_integral_integral_of_measure_eq
+  rw [← integral_eq_integral_integral_of_measure_eq_lintegral
       (fun _ ↦ hg.aemeasurable_restrict_inter_preimage_apply hE hEm)
-      (fun _ ↦ hg.withDensity_apply_eq_lintegral hE hEm)
+      (fun _ ↦ hg.withDensity_tangentialCoareaJacobian_apply_eq_lintegral hE hEm)
       ((hg.integrable_withDensity_iff hE hEm).2 hint),
     integral_withDensity_eq_integral_toReal_smul₀
       (hg.aemeasurable_tangentialCoareaJacobian hE hEm).ennreal_ofReal

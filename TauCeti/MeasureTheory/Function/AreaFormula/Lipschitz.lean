@@ -70,6 +70,7 @@ and the regular injective area formula applies.
   for a Lipschitz map injective on a measurable set.
 * `LipschitzWith.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image`: the area formula
   for a Lipschitz map injective on a measurable set.
+* `LipschitzWith.map_withDensity_normDet_fderiv`: the same as an equality of measures on `f '' s`.
 
 ## References
 
@@ -290,9 +291,10 @@ theorem lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image (hf : Lipsch
     ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet = μHE[finrank ℝ U] (f '' s) := by
   simpa using (hf.lintegral_image_eq_lintegral_normDet_fderiv_mul hs hinj 1).symm
 
-/-- The image of the volume with the Jacobian of `f` as density is the Hausdorff measure of the
-image. -/
-private theorem map_withDensity_normDet_fderiv (hf : LipschitzWith K f) (hs : MeasurableSet s)
+/-- **The area formula for measures.** If `f` is Lipschitz and injective on a measurable set `s`,
+the image under `f` of the volume on `s` with the Jacobian of `f` as density is the Hausdorff
+measure of dimension `dim U` on `f '' s`. -/
+theorem map_withDensity_normDet_fderiv (hf : LipschitzWith K f) (hs : MeasurableSet s)
     (hinj : InjOn f s) :
     ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet).map f =
       μHE[finrank ℝ U].restrict (f '' s) :=

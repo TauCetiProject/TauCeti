@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.Mass.Measurable
 import TauCeti.Analysis.Distribution.Mass.Slice.Level
 import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import TauCeti.Analysis.Distribution.Rectifiable.Slice.Formula
-import TauCeti.Geometry.MeasureTheory.Rectifiable.CoareaIntegral
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Coarea.Integral
 import TauCeti.Geometry.MeasureTheory.Rectifiable.FibreTangent
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -42,8 +42,6 @@ Borel restrictions.
   `Distribution.IsIntegralCurrent.ae_isIntegralCurrent_slice` and
   `Distribution.IsCompactlySupportedIntegralCurrent.ae_isCompactlySupportedIntegralCurrent_slice`:
   the same for the three classes of integral currents.
-* `Distribution.IsIntegerRectifiable.massRestrict`: Borel restrictions of integer-rectifiable
-  currents are integer-rectifiable.
 * `Distribution.IsLocallyIntegral.ae_isLocallyIntegral_massRestrict_lt`: almost every sublevel
   restriction of a locally integral current is locally integral.
 
@@ -463,38 +461,6 @@ theorem IsCompactlySupportedIntegralCurrent.ae_isCompactlySupportedIntegralCurre
 end Global
 
 /-! ### Sublevel restrictions -/
-
-/-- A Borel restriction of an integer-rectifiable current is integer-rectifiable. -/
-theorem IsIntegerRectifiable.massRestrict {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    (hT : IsIntegerRectifiable T) {A : Set Ω} (hA : MeasurableSet A) :
-    IsIntegerRectifiable (Distribution.massRestrict T hA) := by
-  obtain ⟨B, hB, rfl⟩ := hA
-  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, rfl⟩ := isIntegerRectifiable_iff.1 hT
-  have hsub : {x | B.indicator θ x ≠ 0} ⊆ {x | θ x ≠ 0} := fun x hx ↦
-    fun h0 ↦ hx (by simp [indicator, h0])
-  have hcast : (fun x ↦ ((B.indicator θ x : ℤ) : ℝ)) = B.indicator fun x ↦ (θ x : ℝ) := by
-    ext x
-    by_cases hx : x ∈ B <;> simp [hx]
-  refine isIntegerRectifiable_iff.2 ⟨B.indicator θ, τ, hθm.indicator hB, hτ, hS.mono hsub, ?_,
-    fun x hx ↦ hτo x (hsub hx), ?_, ?_⟩
-  · rw [hcast]
-    exact (hθ.mono_set inter_subset_left).indicator_of_closure hB.nullMeasurableSet
-  · filter_upwards [hc] with x hx hxΩ hxB
-    exact (hx hxΩ (hsub hxB)).mono hsub
-  · rw [hcast]
-    exact massRestrict_frameCurrent hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx)) hB
-
-omit [FiniteDimensional ℝ V] in
-/-- The boundary of a sublevel restriction is the slice plus the sublevel restriction of the
-boundary: `∂(T ⌞ {u < t}) = ⟨T, u, t⟩ + (∂T) ⌞ {u < t}`. -/
-theorem massRestrict_lt_comp_extDerivCLM (T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) {u : V → ℝ}
-    (hu : Measurable u) (t : ℝ) :
-    massRestrict T (measurableSet_lt (hu.comp measurable_subtypeVal) (measurable_const (a := t))) ∘L
-        extDerivCLM =
-      slice T u t + massRestrict (T ∘L extDerivCLM)
-        (measurableSet_lt (hu.comp measurable_subtypeVal) (measurable_const (a := t))) := by
-  ext φ
-  simp [slice_apply T hu]
 
 /-- **Almost every sublevel restriction of a locally integral current is locally integral.** For
 almost every `t`, both `T ⌞ {u < t}` and its boundary are integer-rectifiable. -/

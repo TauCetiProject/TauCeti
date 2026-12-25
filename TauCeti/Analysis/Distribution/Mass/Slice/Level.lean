@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Slice.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Distribution.Mass.Measurable
 import TauCeti.Analysis.Distribution.Mass.Polar.Restriction
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -33,8 +33,6 @@ smooth approximations.
 
 * `Distribution.integral_mul_slice_apply`: the integrated slice for smooth `u`.
 * `Distribution.tendsto_integral_mul_slice_apply`: convergence of integrated slices.
-* `Distribution.exists_norm_slice_apply_le`: a bound for `⟨T, u, t⟩(φ)` independent of `u` and `t`.
-* `Distribution.slice_apply_congr`: `⟨T, u, t⟩(φ)` depends only on `u` on the support of `φ`.
 
 ## References
 
@@ -96,84 +94,9 @@ private theorem integral_mul_massRestrict_lt_apply [FiniteDimensional ℝ E]
 
 end PolarDensity
 
-/-- For smooth compactly supported `g`, the function `s ↦ ∫_s^∞ g` is smooth with derivative
-`-g`. -/
-private theorem contDiff_and_hasDerivAt_integral_Ioi {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hgc : HasCompactSupport g) :
-    ContDiff ℝ ∞ (fun s ↦ ∫ t in Ioi s, g t) ∧
-      ∀ s, HasDerivAt (fun s ↦ ∫ t in Ioi s, g t) (-g s) s := by
-  have hi : Integrable g := hg.continuous.integrable_of_hasCompactSupport hgc
-  have hd (s : ℝ) : HasDerivAt (fun s ↦ ∫ t in Ioi s, g t) (-g s) s := by
-    have h1 : HasDerivAt (fun s ↦ ∫ t in (0 : ℝ)..s, g t) (g s) s :=
-      hg.continuous.integral_hasStrictDerivAt 0 s |>.hasDerivAt
-    refine ((h1.const_sub (∫ t in Ioi 0, g t))).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
-    dsimp only
-    rw [intervalIntegral.integral_Ioi_sub_Ioi' hi.integrableOn hi.integrableOn |>.symm]
-    ring
-  refine ⟨contDiff_infty_iff_deriv.2 ⟨fun s ↦ (hd s).differentiableAt, ?_⟩, hd⟩
-  rw [funext fun s ↦ (hd s).deriv]
-  exact hg.neg
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {Ω : Opens E} {k : ℕ}
-
-section CompleteSpace
-
-variable [CompleteSpace F]
-
-/-- **A uniform bound for the values of slices.** For fixed `T` and `φ`, the numbers
-`⟨T, u, t⟩(φ)` are bounded independently of the slicing function `u` and the level `t`. -/
-theorem exists_norm_slice_apply_le (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
-    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
-    ∃ C : ℝ, ∀ (u : E → ℝ) (t : ℝ), ‖slice T u t φ‖ ≤ C := by
-  have hb {j : ℕ} (S : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F) →L[ℝ] ℝ) (ψ : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F)) :
-      ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : Set Ω) (hA : MeasurableSet A), ‖massRestrict S hA ψ‖ ≤ C := by
-    refine ⟨‖TestFunction.toLp 1 (massMeasure S) ψ‖, norm_nonneg _, fun A hA ↦ ?_⟩
-    rw [massRestrict_apply]
-    exact (norm_extendL1_apply_le _).trans (TestFunction.norm_indicatorToLp_le hA ψ)
-  obtain ⟨C₁, hC₁, h₁⟩ := hb T (TestFunction.extDerivCLM φ)
-  obtain ⟨C₂, hC₂, h₂⟩ := hb (T ∘L extDerivCLM) φ
-  refine ⟨C₁ + C₂, fun u t ↦ ?_⟩
-  by_cases hu : Measurable u
-  · rw [slice_apply _ hu]
-    exact (norm_sub_le _ _).trans (add_le_add (h₁ _ _) (h₂ _ _))
-  · simpa [hu] using add_nonneg hC₁ hC₂
-
-/-- **Locality of slices.** The value `⟨T, u, t⟩(φ)` depends only on the values of the slicing
-function on the support of `φ`. -/
-theorem slice_apply_congr (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) {u v : E → ℝ}
-    (hu : Measurable u) (hv : Measurable v) {φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)}
-    (h : EqOn u v (tsupport φ)) (t : ℝ) : slice T u t φ = slice T v t φ := by
-  -- Restrictions to sets that agree on the support of a test have the same value on it.
-  have key {j : ℕ} (S : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F) →L[ℝ] ℝ) (ψ : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F))
-      {A B : Set Ω} (hA : MeasurableSet A) (hB : MeasurableSet B)
-      (hAB : ∀ x : Ω, (x : E) ∈ tsupport ψ → (x ∈ A ↔ x ∈ B)) :
-      massRestrict S hA ψ = massRestrict S hB ψ := by
-    have hle {A B : Set Ω} (hA : MeasurableSet A) (hB : MeasurableSet B)
-        (hAB : ∀ x : Ω, (x : E) ∈ tsupport ψ → x ∈ A → x ∈ B) :
-        massRestrict S hA ψ = massRestrict S (hA.inter hB) ψ := by
-      have h0 : massRestrict S (hA.diff hB) ψ = 0 :=
-        massRestrict_apply_eq_zero_of_ae _ (.of_forall fun x hx ↦
-          image_eq_zero_of_notMem_tsupport fun h ↦ hx.2 (hAB x h hx.1))
-      have hcongr {C : Set Ω} (hC : MeasurableSet C) (h : A = C) :
-          massRestrict S hA ψ = massRestrict S hC ψ := by
-        subst h
-        rfl
-      rw [hcongr ((hA.inter hB).union (hA.diff hB)) (inter_union_sdiff A B).symm,
-        massRestrict_union (hA.inter hB) (hA.diff hB) disjoint_sdiff_inter.symm, add_apply, h0,
-        add_zero]
-    have hcomm : massRestrict S (hA.inter hB) ψ = massRestrict S (hB.inter hA) ψ := by
-      congr 2
-      exact inter_comm A B
-    rw [hle hA hB fun x hx h ↦ (hAB x hx).1 h, hle hB hA fun x hx h ↦ (hAB x hx).2 h, hcomm]
-  have hsub := TestFunction.tsupport_extDerivCLM_subset φ
-  have hiff (x : Ω) (hx : (x : E) ∈ tsupport φ) :
-      x ∈ {x : Ω | u x < t} ↔ x ∈ {x : Ω | v x < t} := by simp [h hx]
-  rw [slice_apply _ hu, slice_apply _ hv, key T _ _ _ fun x hx ↦ hiff x (hsub hx),
-    key (T ∘L extDerivCLM) _ _ _ hiff]
-
-end CompleteSpace
 
 /-- **The integrated slice.** Let `T` be a locally normal `(k + 1)`-current, `u` a smooth function
 and `g` a smooth compactly supported function of the level. Then
@@ -194,7 +117,10 @@ theorem integral_mul_slice_apply [FiniteDimensional ℝ F]
   have hum : Measurable u := hu.continuous.measurable
   have huΩ : Measurable fun x : Ω ↦ u x := hum.comp measurable_subtypeVal
   have hgi : Integrable g := hg.continuous.integrable_of_hasCompactSupport hgc
-  obtain ⟨hG, hGd⟩ := contDiff_and_hasDerivAt_integral_Ioi hg hgc
+  have hG : ContDiff ℝ ∞ fun s ↦ ∫ t in Ioi s, g t :=
+    contDiff_integral_Ioi (n := ⊤) hg fun _ ↦ hgi.integrableOn
+  have hGd (s : ℝ) : HasDerivAt (fun s ↦ ∫ t in Ioi s, g t) (-g s) s :=
+    hgi.integrableOn.hasDerivAt_integral_Ioi hg.continuous.continuousAt (sub_one_lt s)
   -- The primitive `G(s) = ∫_s^∞ g`, composed with `u`.
   have hf : ContDiff ℝ ∞ fun x ↦ ∫ t in Ioi (u x), g t := hG.comp hu
   obtain ⟨hi₁, h₁⟩ := integral_mul_massRestrict_lt_apply hT₁ huΩ hgi (extDerivCLM φ)
@@ -239,16 +165,14 @@ theorem tendsto_integral_mul_slice_apply [CompleteSpace F] [SecondCountableTopol
   · simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE, tendsto_const_nhds]
   have := Ω.isOpen.locallyCompactSpace
   obtain ⟨C, hC⟩ := exists_norm_slice_apply_le T φ
-  have hm (w : E → ℝ) : Measurable fun t ↦ slice T w t φ :=
-    (measurable_slice_apply (α := Unit) (T := fun _ ↦ T) (fun _ ↦ measurable_const) w φ).comp
-      (measurable_const.prodMk measurable_id : Measurable fun t : ℝ ↦ ((), t))
   -- All but countably many levels are charged neither by `‖T‖` nor by `‖∂T‖`.
   have hae (ν : Measure Ω) [SigmaFinite ν] : ∀ᵐ t : ℝ, ν {x : Ω | u x = t} = 0 := by
     have h := Measure.countable_meas_level_set_pos (μ := ν) (hu.comp measurable_subtypeVal)
     filter_upwards [h.ae_notMem volume] with t ht
     simpa using ht
   refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖g t‖ * C)
-    (.of_forall fun i ↦ hg.aestronglyMeasurable.mul (hm (v i)).aestronglyMeasurable)
+    (.of_forall fun i ↦ hg.aestronglyMeasurable.mul 
+      (measurable_slice_apply_level T (v i) φ).aestronglyMeasurable)
     (.of_forall fun i ↦ .of_forall fun t ↦ ?_) (hg.norm.mul_const C) ?_
   · rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (hC _ _) (norm_nonneg _)
