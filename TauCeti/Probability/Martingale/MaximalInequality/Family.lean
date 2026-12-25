@@ -46,6 +46,9 @@ again with constant one for `p = ∞`.
 * `TauCeti.eLpNorm_iSup_biSup_ofReal_le`: Doob's inequality with constant `p / (p - 1)` for the
   supremum of a countable family of submartingales, `1 < p < ∞`.
 * `TauCeti.eLpNorm_top_iSup_biSup_ofReal_le`: the same estimate with constant one at `p = ∞`.
+* `TauCeti.eLpNorm_biSup_biSup_eNorm_sub_le`: Doob's inequality with constant `p / (p - 1)` for
+  the increments `M n t - M m t`, `n` in a countable subset of `[m, N]`, of a family of
+  martingales `n ↦ M n t` indexed by a countable set of parameters `t`.
 * `TauCeti.eLpNorm_iSup_biSup_le`: Doob's inequality with constant `p / (p - 1)` for the supremum
   of a countable family of nonnegative processes dominated by their values at `n` in set
   integrals, on a σ-finite filtration.
@@ -203,6 +206,45 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
         gcongr
         exact eLpNorm_condExp_le_eLpNorm U hp.le
     _ = p / (p - 1) * eLpNorm G p μ := by rw [hUeq]
+
+/-- **Doob's `Lᵖ` inequality for the increments of a countable family of martingales.** Let the
+filtration `𝒢` be indexed by a linear order. If `n ↦ M n t` is a `𝒢`-martingale for every `t`
+in a countable set `S`, then for a countable set `R ⊆ [m, N]` of times and `1 < p < ∞`, the `Lᵖ`
+norm of `⨆ n ∈ R, ⨆ t ∈ S, ‖M n t - M m t‖` is at most `p / (p - 1)` times that of
+`⨆ t ∈ S, ‖M N t - M m t‖`. -/
+theorem eLpNorm_biSup_biSup_eNorm_sub_le [IsFiniteMeasure μ] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {J : Type*} [LinearOrder J] {𝒢 : Filtration J m0}
+    {M : J → ι → Ω → E} (hSc : S.Countable) {R : Set J} (hRc : R.Countable) {m N : J}
+    (hR : R ⊆ Icc m N) (hMn : ∀ t ∈ S, Martingale (fun n ↦ M n t) 𝒢 μ) {p : ℝ≥0∞}
+    (hp : 1 < p) (hp_top : p ≠ ∞) :
+    eLpNorm (fun ω ↦ ⨆ n ∈ R, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) p μ ≤
+      p / (p - 1) * eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) p μ := by
+  rcases R.eq_empty_or_nonempty with rfl | ⟨n₀, hn₀⟩
+  · simp
+  have hmN : m ≤ N := (hR hn₀).1.trans (hR hn₀).2
+  have := hSc.to_subtype
+  -- For each `t ∈ S`, `n ↦ ‖M n t - M (min m n) t‖` is a submartingale vanishing up to `m`.
+  set v : S → J → Ω → ℝ := fun t n ω ↦ ‖M n t ω - M (min m n) t ω‖
+  have hv (t : S) : Submartingale (v t) 𝒢 μ :=
+    ((hMn t t.property).sub ((hMn t t.property).const_min m)).norm
+  have hL : (fun ω ↦ ⨆ t : S, ⨆ n ∈ R, ENNReal.ofReal (v t n ω)) =
+      fun ω ↦ ⨆ n ∈ R, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ := by
+    ext ω
+    simp only [v, ofReal_norm]
+    refine le_antisymm (iSup_le fun t ↦ iSup₂_le fun n hn ↦ ?_)
+      (iSup₂_le fun n hn ↦ iSup₂_le fun t ht ↦ ?_)
+    · rw [min_eq_left (hR hn).1]
+      exact le_iSup₂_of_le (f := fun n (_ : n ∈ R) ↦ ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) n hn
+        (le_iSup₂ (f := fun t (_ : t ∈ S) ↦ ‖M n t ω - M m t ω‖ₑ) t.val t.property)
+    · refine le_iSup_of_le ⟨t, ht⟩ <|
+        le_iSup₂_of_le (f := fun n (_ : n ∈ R) ↦ ‖M n t ω - M (min m n) t ω‖ₑ) n hn ?_
+      rw [min_eq_left (hR hn).1]
+  have hN : (fun ω ↦ ⨆ t : S, ENNReal.ofReal (v t N ω)) =
+      fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ := by
+    ext ω
+    simp only [v, min_eq_left hmN, ofReal_norm, iSup_subtype']
+  rw [← hL, ← hN]
+  exact eLpNorm_iSup_biSup_ofReal_le hv hRc (fun _ hn ↦ (hR hn).2) hp hp_top
 
 /-! ### σ-finite filtrations -/
 
