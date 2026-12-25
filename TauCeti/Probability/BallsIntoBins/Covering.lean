@@ -13,7 +13,7 @@ import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Combinatorics.Enumerative.Stirling.Surjection
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Covering every bin: the coupon collector's limit
