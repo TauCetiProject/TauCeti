@@ -20,8 +20,8 @@ absolute Frobenius of `S × X` is a different morphism.
 A morphism `φ : S' ⟶ S` over `k` commutes with the Frobenius morphisms of `S'` and `S`, so the
 Frobenius twist commutes with pullback along `φ × id_X`. This comparison is compatible with
 identities and composites. A vector bundle pulled back from `X` is its own Frobenius twist: this is
-`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso` for the Frobenius of
-`S`.
+`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackCompIsoOfEq` for the triangle
+`(Frob_S × id_X) ≫ pr_X = pr_X`.
 
 ## Main declarations
 

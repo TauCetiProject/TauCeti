@@ -255,8 +255,8 @@ def ofModifications (ha : Nat.card k = p ^ a) (x y : S ⟶ Over.mk f) (V : Finit
   rank₁ := hE₁
   map₀₁ := j
   map₂₁ := t
-  frobeniusIso := (FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso f
-    (qPowerFrobeniusOver k a ha S)).app V
+  frobeniusIso := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+    (baseChangeMap_snd f (qPowerFrobeniusOver k a ha S))).app V
   isElementaryModification_map₀₁ := hj
   isElementaryModification_map₂₁ := ht
 

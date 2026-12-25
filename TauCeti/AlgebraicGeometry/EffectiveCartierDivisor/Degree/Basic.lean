@@ -184,7 +184,7 @@ lemma relativeEffectiveCartierDegreeOneSection_map {T T' : (Over S)ᵒᵖ} (φ :
     (baseChangeSection f x₀ hx₀ T.unop) (baseChangeSection_fst f x₀ hx₀ T.unop)
   exact (Scheme.IdealSheafData.ker_eq_comap_of_isPullback
     (baseChangeSection f x₀ hx₀ T.unop)
-    (by simpa only [baseChangeMap_def] using isPullback_baseChangeSection f x₀ hx₀ φ.unop)).symm
+    (isPullback_baseChangeSection f x₀ hx₀ φ.unop)).symm
 
 end
 

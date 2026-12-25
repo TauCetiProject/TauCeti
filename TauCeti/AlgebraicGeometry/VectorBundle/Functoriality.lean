@@ -20,9 +20,8 @@ Comparison around a commutative square gives the data needed for base-change nat
 of the vector-bundle equivalence.
 
 For `X` over a base `B`, pullback along the maps `φ × id_X : T' ×_B X ⟶ T ×_B X` induced by
-morphisms `φ : T' ⟶ T` over `B` is compatible with identities (`pullbackBaseChangeMapId`), with
-composites (`pullbackBaseChangeMapComp`) and with pullback from `X`
-(`pullbackSndBaseChangeMapIso`).
+morphisms `φ : T' ⟶ T` over `B` is compatible with identities (`pullbackBaseChangeMapId`) and
+composites (`pullbackBaseChangeMapComp`).
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -481,29 +480,6 @@ theorem pullbackBaseChangeMapComp_inv_app (ψ : T'' ⟶ T') (φ : T' ⟶ T)
       eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_comp f ψ φ)) ≫
         (pullbackComp (baseChangeMap f ψ) (baseChangeMap f φ)).inv.app E :=
   pullbackCompIsoOfEq_inv_app _ E
-
-/-- A vector bundle pulled back from `X` to `T ×_B X` and then along `φ × id_X` is its pullback from
-`X` to `T' ×_B X`, since `φ × id_X` is a morphism over `X`. -/
-def pullbackSndBaseChangeMapIso (φ : T' ⟶ T) :
-    pullback (Limits.pullback.snd T.hom f) ⋙ pullback (baseChangeMap f φ) ≅
-      pullback (Limits.pullback.snd T'.hom f) :=
-  pullbackCompIsoOfEq (baseChangeMap_snd f φ)
-
-/-- `pullbackSndBaseChangeMapIso` is the composition comparison of pullback followed by transport
-along `(φ × id_X) ≫ pr_X = pr_X`. -/
-theorem pullbackSndBaseChangeMapIso_hom_app (φ : T' ⟶ T) (V : FiniteLocallyFreeSheaf X) :
-    (pullbackSndBaseChangeMapIso f φ).hom.app V =
-      (pullbackComp (baseChangeMap f φ) (Limits.pullback.snd T.hom f)).hom.app V ≫
-        eqToHom (congrArg (fun g ↦ (pullback g).obj V) (baseChangeMap_snd f φ)) :=
-  pullbackCompIsoOfEq_hom_app _ V
-
-/-- The inverse of `pullbackSndBaseChangeMapIso` is transport along `pr_X = (φ × id_X) ≫ pr_X`
-followed by the inverse composition comparison of pullback. -/
-theorem pullbackSndBaseChangeMapIso_inv_app (φ : T' ⟶ T) (V : FiniteLocallyFreeSheaf X) :
-    (pullbackSndBaseChangeMapIso f φ).inv.app V =
-      eqToHom (congrArg (fun g ↦ (pullback g).obj V) (baseChangeMap_snd f φ).symm) ≫
-        (pullbackComp (baseChangeMap f φ) (Limits.pullback.snd T.hom f)).inv.app V :=
-  pullbackCompIsoOfEq_inv_app _ V
 
 end BaseChangeMap
 

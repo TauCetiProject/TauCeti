@@ -145,7 +145,7 @@ lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
       rigidifiedPicardZeroSubgroup G T' := by
   intro Ω _ _ t'
   rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    baseChangeMap_def, fiberToBaseChange_comp_pullback_map, ← LineBundleClass.pullback_comp,
+    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
     mumfordClass_pullback_congrHom_eq_one_iff]
   exact ha Ω (t' ≫ φ.left)
 

@@ -154,13 +154,13 @@ theorem AlgebraicFamilyStep.pullback_of_comp_eq_comp {a b : LineBundleClass X}
     baseChangeSection_fst p r hr (Over.mk q)
   let φ : (Over.map q).obj (Over.mk g) ⟶ Over.mk f := Over.homMk v hv
   let j : Limits.pullback g p' ⟶ Limits.pullback f p :=
-    (pullbackRightPullbackFstIso q p g).hom ≫ ((Over.pullback p).map φ).left
+    (pullbackRightPullbackFstIso q p g).hom ≫ baseChangeMap p φ
   have hj (r : Spec (.of k) ⟶ T) (hr : r ≫ p = 𝟙 _) :
       baseChangeSection p' (point r hr) (hpoint r hr) (Over.mk g) ≫ j =
         v ≫ baseChangeSection p r hr (Over.mk f) := by
     calc
       _ = baseChangeSection p r hr ((Over.map q).obj (Over.mk g)) ≫
-          ((Over.pullback p).map φ).left := by
+          baseChangeMap p φ := by
         simpa only [j, Over.mk_hom, Iso.inv_hom_id_assoc] using
           (baseChangeSection_comp_pullbackRightPullbackFstIso_inv_assoc p r hr q (Over.mk g) j).symm
       _ = _ := baseChangeSection_comp_baseChangeMap p r hr φ

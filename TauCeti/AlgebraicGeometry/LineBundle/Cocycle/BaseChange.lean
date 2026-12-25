@@ -239,8 +239,8 @@ lemma pullBaseChange_ofBaseChange
       Scheme.Hom.id_appTop, CommRingCat.id_apply]
   rw [← hv, appTop_ofBaseChange_val f g c hf p _ _ rfl hp, UnitCocycle.appTop_val]
   apply c.val_congr
-  · exact graphSection_comp_pullback_map_eq_of_fst_snd point (testLeg g p _ rfl) a rfl rfl
-  · exact graphSection_comp_pullback_map_eq_of_fst_snd point (testLeg g p _ hp) b rfl hr
+  · exact graphSection_comp_baseChangeMap_eq_of_fst_snd point (testLeg g p _ rfl) a rfl rfl
+  · exact graphSection_comp_baseChangeMap_eq_of_fst_snd point (testLeg g p _ hp) b rfl hr
 
 /-- Unit cocycles on a family agree with those on its base change when the base change
 preserves global functions on all schemes over the test scheme. -/

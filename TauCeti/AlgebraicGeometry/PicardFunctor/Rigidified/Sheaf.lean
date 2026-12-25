@@ -20,7 +20,7 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 Trivial rigidified automorphisms on every base change make the rigidified Picard presheaf an
 fpqc sheaf, and hence an fppf sheaf. Universal surjectivity on global functions suffices.
 In particular, a line bundle class on `T ×_S X` is determined by its pullbacks along an fpqc cover
-of `T` and along the base-changed section (`LineBundleClass.eq_of_pullback_map_eq`).
+of `T` and along the base-changed section (`LineBundleClass.eq_of_pullback_baseChangeMap_eq`).
 
 Under the same rigidity hypothesis, the relative Picard presheaf is an fppf sheaf and its
 sheafification map is an isomorphism. The comparison `rigidifiedPicardFppfIso` identifies
@@ -103,11 +103,12 @@ theorem isSheaf_rigidifiedPicardFunctor_fppf_of_surjective_appTop
 automorphisms, and let `φ : T' ⟶ T` be an fpqc cover over `S`. Two line bundle classes on `T ×_S X`
 are equal if their pullbacks to `T' ×_S X` are equal and their pullbacks along the base-changed
 section `T ⟶ T ×_S X` are equal. -/
-theorem LineBundleClass.eq_of_pullback_map_eq (hRigid : HasTrivialRigidifiedAutomorphisms f s hs)
+theorem LineBundleClass.eq_of_pullback_baseChangeMap_eq
+    (hRigid : HasTrivialRigidifiedAutomorphisms f s hs)
     {T' T : Over S} (φ : T' ⟶ T) [IsFpqcCover φ.left]
     {c d : LineBundleClass (Limits.pullback T.hom f)}
-    (hcover : LineBundleClass.pullback ((Over.pullback f).map φ).left c =
-      LineBundleClass.pullback ((Over.pullback f).map φ).left d)
+    (hcover : LineBundleClass.pullback (baseChangeMap f φ) c =
+      LineBundleClass.pullback (baseChangeMap f φ) d)
     (hsection : LineBundleClass.pullback (baseChangeSection f s hs T) c =
       LineBundleClass.pullback (baseChangeSection f s hs T) d) : c = d := by
   -- The quotient `c / d` is the class of a line bundle rigidified along the section.
@@ -127,7 +128,7 @@ theorem LineBundleClass.eq_of_pullback_map_eq (hRigid : HasTrivialRigidifiedAuto
     refine RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
       (baseChangeSection_fst f s hs T') ?_
     rw [rigidifiedPicardFunctor_map_apply, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-      ha, Quiver.Hom.unop_op, baseChangeMap_def, LineBundleClass.pullback_div, hcover, div_self']
+      ha, Quiver.Hom.unop_op, LineBundleClass.pullback_div, hcover, div_self']
     exact RigidifiedLineBundleClass.toLineBundleClass_one.symm
   have ha₁ : a = 1 :=
     hinj (hmap.trans (map_one ((rigidifiedPicardFunctor f s hs).map φ.op).hom).symm)
