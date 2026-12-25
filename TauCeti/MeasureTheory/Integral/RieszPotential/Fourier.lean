@@ -91,9 +91,10 @@ theorem rieszPotentialConst_pos {n : ℕ} {α : ℝ} (hα : 0 < α) (hαn : α <
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- **Pairing a power average.** Let `K x t ≥ 0` be a jointly measurable kernel whose average
-`∫₀^∞ K x t dt` is `c ‖x‖ ^ p` for `x ≠ 0`, where `p > -n`. Then pairing `c ‖x‖ ^ p` with a
-Schwartz function `f` is the average over `t` of its pairings with `K · t`. -/
+/-- **Pairing a power average.** Let `K x t ≥ 0` be a jointly measurable kernel such that, for
+`x ≠ 0`, `K x` is integrable on `(0, ∞)` with average `∫₀^∞ K x t dt = c ‖x‖ ^ p`, where
+`p > -n`. Then pairing `c ‖x‖ ^ p` with a Schwartz function `f` is the average over `t` of its
+pairings with `K · t`. -/
 private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] (f : 𝓢(E, F))
     {p c : ℝ} (hp : -(finrank ℝ E : ℝ) < p) {K : E → ℝ → ℝ}
     (hK : Measurable (Function.uncurry K)) (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t)
@@ -147,14 +148,14 @@ theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
     smul_integral_rpow_smul_eq_setIntegral_Ioi φ (by linarith) (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
       (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity))
-      (fun x _ ↦ by rw [hc₁, integral_rpow_mul_exp_neg_pi_mul hs (norm_nonneg x), neg_sub])
+      (fun x _ ↦ by rw [hc₁, integral_rpow_mul_exp_neg_pi_mul_Ioi hs (norm_nonneg x), neg_sub])
   -- Second exchange: average the Fourier-side Gaussians `exp(-π ‖ξ‖² / t)`.
   have h₂ : c₂ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ = ∫ t in Ioi (0 : ℝ),
       ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ :=
     smul_integral_rpow_smul_eq_setIntegral_Ioi (𝓕 φ) (by linarith) (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
       (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity))
-      (fun ξ _ ↦ by rw [hc₂, integral_rpow_mul_exp_neg_pi_div hα (norm_nonneg ξ)])
+      (fun ξ _ ↦ by rw [hc₂, integral_rpow_mul_exp_neg_pi_div_Ioi hα (norm_nonneg ξ)])
   -- The Gaussian pairings agree for every `t > 0`.
   have h₃ : ∫ t in Ioi (0 : ℝ),
       ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x =

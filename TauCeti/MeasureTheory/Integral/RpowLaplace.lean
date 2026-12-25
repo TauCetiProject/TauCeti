@@ -39,8 +39,8 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
   `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
   Euler's integral in the inverted variable.
-* `TauCeti.integral_rpow_mul_exp_neg_pi_mul`, `TauCeti.integral_rpow_mul_exp_neg_pi_div`: the
-  Gaussian averages `π ^ (-s/2) Γ(s/2) r ^ (-s)` of a negative power, in both variables.
+* `TauCeti.integral_rpow_mul_exp_neg_pi_mul_Ioi`, `TauCeti.integral_rpow_mul_exp_neg_pi_div_Ioi`:
+  the Gaussian averages `π ^ (-s/2) Γ(s/2) r ^ (-s)` of a negative power, in both variables.
 * `TauCeti.integrable_rpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
   representation is integrable on the product of two half-lines, so Fubini's theorem applies.
 * `TauCeti.integrableOn_rpow_smul_integral_exp_neg_mul_smul`: the power-weighted Laplace
@@ -122,7 +122,7 @@ private theorem one_div_pi_mul_sq_rpow {r : ℝ} (hr : 0 ≤ r) (a : ℝ) :
 /-- **The Gaussian average of a negative power**: for `0 < s` and `0 ≤ r`,
 `∫₀^∞ t ^ (s/2 - 1) exp (-π r² t) dt = π ^ (-s/2) Γ(s/2) r ^ (-s)`. At `r = 0` both sides vanish,
 the left one because its integrand is not integrable. -/
-theorem integral_rpow_mul_exp_neg_pi_mul {s : ℝ} (hs : 0 < s) {r : ℝ} (hr : 0 ≤ r) :
+theorem integral_rpow_mul_exp_neg_pi_mul_Ioi {s : ℝ} (hs : 0 < s) {r : ℝ} (hr : 0 ≤ r) :
     ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) * exp (-(π * r ^ 2 * t)) =
       π ^ (-(s / 2)) * Gamma (s / 2) * r ^ (-s) := by
   rcases hr.eq_or_lt with rfl | hr
@@ -134,7 +134,7 @@ theorem integral_rpow_mul_exp_neg_pi_mul {s : ℝ} (hs : 0 < s) {r : ℝ} (hr : 
 /-- **The Gaussian average of a negative power in the inverted variable**: for `0 < α` and
 `0 ≤ r`, `∫₀^∞ t ^ (-(α/2 + 1)) exp (-π r² / t) dt = π ^ (-α/2) Γ(α/2) r ^ (-α)`. At `r = 0`
 both sides vanish, the left one because its integrand is not integrable. -/
-theorem integral_rpow_mul_exp_neg_pi_div {α : ℝ} (hα : 0 < α) {r : ℝ} (hr : 0 ≤ r) :
+theorem integral_rpow_mul_exp_neg_pi_div_Ioi {α : ℝ} (hα : 0 < α) {r : ℝ} (hr : 0 ≤ r) :
     ∫ t in Ioi (0 : ℝ), t ^ (-(α / 2 + 1)) * exp (-(π * r ^ 2 / t)) =
       π ^ (-(α / 2)) * Gamma (α / 2) * r ^ (-α) := by
   rcases hr.eq_or_lt with rfl | hr
@@ -217,7 +217,8 @@ theorem integral_Ioi_rpow_neg_smul (hα : -1 < α)
       simp only [mul_smul, integral_smul]
 
 /-- **Fubini's theorem for a half-line average.** Let `K x t ≥ 0` be a jointly measurable kernel
-whose average `∫₀^∞ K x t dt` is `k x` for almost every `x`. If `k • f` is integrable, then
+such that, for almost every `x`, `K x` is integrable on `(0, ∞)` with average
+`∫₀^∞ K x t dt = k x`. If `k • f` is integrable, then
 `∫ k x • f x dx = ∫₀^∞ ∫ K x t • f x dx dt`. -/
 theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [SFinite μ] {K : X → ℝ → ℝ} {k : X → ℝ} {f : X → E}
