@@ -15,8 +15,10 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.Lo
 
 For a complete Hausdorff Huber pair and `x ∈ Spa A`, the residue field of the prime `supp x`
 of `A` maps to the residue field `k(x)` of the stalk of the structure presheaf with dense image.
-Hence the two completed residue fields agree (Huber, *Étale cohomology of rigid analytic varieties
-and adic spaces*, §1.1). No sheafiness is assumed.
+Hence the two residue fields have the same completion for their valuations (Huber, *Étale
+cohomology of rigid analytic varieties and adic spaces*, §1.1). At a non-analytic point, where the
+completed residue field carries the discrete uniformity instead, nothing is claimed here. No
+sheafiness is assumed.
 
 ## Main definitions
 
@@ -72,7 +74,8 @@ theorem residueFieldToStalk_algebraMap (x : spa Aplus) (a : A) :
   rw [residueFieldToStalk]
   exact Ideal.ResidueField.lift_algebraMap _ _ _ _ a
 
-/-- The stalk valuation on `k(x)` restricts to the valuation of `x` on `κ(supp x)`. -/
+/-- The pullback of the stalk valuation on `k(x)` to `κ(supp x)` is equivalent to the valuation
+of `x`. -/
 theorem isEquiv_comap_residueFieldToStalk (x : spa Aplus) :
     letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
     ((presentationLimitStalkResidueValuation hAplus hP x).valuation.comap
@@ -219,7 +222,10 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   exact ha
 
 /-- **The completed residue field of the stalk at `x`** is the completed residue field of the
-point `x` of the valuation spectrum. -/
+point `x` of the valuation spectrum.
+
+Both completions are taken for the valuation topology. At a non-analytic point the completed
+residue field of an adic space uses the discrete topology, which this map does not address. -/
 noncomputable def stalkResidueFieldCompletionEquiv (x : spa Aplus) :
     letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
     (residueFieldValuation x.val).Completion ≃+*

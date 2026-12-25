@@ -145,7 +145,7 @@ open Topology
 
 namespace Valuation
 
-variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
 
 /-- The neighbourhoods of zero in `WithVal v` are cut out by the values of nonzero elements. -/
 theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
@@ -158,12 +158,12 @@ theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
     change (Valued.v : Valuation (WithVal v) Γ₀).restrict y = γ.val at hy
     refine ⟨y, fun h ↦ γ.ne_zero (by rw [← hy, h, map_zero]), fun x hx ↦ ?_⟩
     rw [Set.mem_ofPred_eq, ← hy, Valuation.restrict_lt_iff]
-    exact hx
+    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal] at hx
   · have h0 : (Valued.v : Valuation (WithVal v) Γ₀).restrict y ≠ 0 :=
       (Valuation.ne_zero_iff _).mpr hy
     refine ⟨Units.mk0 _ h0, trivial, fun x hx ↦ ?_⟩
     rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
-    exact hx
+    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal]
 
 end Valuation
 
