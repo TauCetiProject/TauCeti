@@ -82,7 +82,7 @@ theorem coe_scalarSpecialCliffordGroup (c : Rˣ) :
   (rfl)
 
 /-- The central scalars embed in the general spin group when they embed in the Clifford algebra
-(for instance for free `M`, by `CliffordAlgebra.algebraMap_injective_of_free`). -/
+(for instance for projective `M`, by `CliffordAlgebra.algebraMap_injective_of_projective`). -/
 theorem scalarSpecialCliffordGroup_injective
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
     Function.Injective (scalarSpecialCliffordGroup Q) := fun a b h =>
@@ -106,7 +106,8 @@ theorem unitsMap_algebraMap_mem_normOneSpinGroup {c : Rˣ} (hc : (c : R) ^ 2 = 1
   exact h
 
 /-- **The scalars in `Spin(Q)` are the square roots of unity**, when the scalars embed in the
-Clifford algebra (for instance for free `M`, by `CliffordAlgebra.algebraMap_injective_of_free`).
+Clifford algebra (for instance for projective `M`, by
+`CliffordAlgebra.algebraMap_injective_of_projective`).
 In particular `Spin(Q)` contains `{±1}` in every rank. -/
 theorem unitsMap_algebraMap_mem_normOneSpinGroup_iff
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) (c : Rˣ) :

@@ -72,6 +72,8 @@ finite type.
   `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
   `TauCeti.HopfAlgebra.isMixedPoint_baseChangePointsMulEquiv_iff`: independence of the field of
   values and of the field of definition of the group.
+* `TauCeti.Comodule.isPure_endOfPoint_comp_iff`: purity of the action of a point on a comodule does
+  not depend on the field of values.
 * `TauCeti.Comodule.weightMultiset_endOfPoint_comp`,
   `TauCeti.Comodule.weightMultiset_endOfPoint_baseChangePointsMulEquiv`: the weights of a point are
   unchanged by extending the field of values or the field of definition of the group.
@@ -115,6 +117,14 @@ theorem isMixed_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra
     (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
     IsMixed q (endOfPoint M (f.comp g)) ↔ IsMixed q (endOfPoint M g) :=
   isMixed_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
+
+/-- Extending the field of values of a point does not change whether it acts by a pure endomorphism
+of a given weight on a comodule. -/
+@[simp]
+theorem isPure_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L] {n : ℤ}
+    (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsPure q n (endOfPoint M (f.comp g)) ↔ IsPure q n (endOfPoint M g) :=
+  isPure_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
 
 /-- Extending the field of values of a point does not change its weights on a comodule. -/
 @[simp]
@@ -279,8 +289,8 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     IsMixed q (Comodule.endOfPoint M g.ofConv) := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  obtain ⟨_, f, hf⟩ := Comodule.exists_bijective_hom_shrink (R := k) (C := H) (M := M)
-  exact (Comodule.isMixed_endOfPoint_iff_of_bijective f hf g.ofConv).mp (hg (Shrink.{u} M))
+  exact (Comodule.isMixed_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
+    (Comodule.toShrink_bijective k H M) g.ofConv).mp (hg _)
 
 /-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
 of some integer weight. -/

@@ -22,9 +22,12 @@ equivalences to move coactions between their underlying modules.
   linear equivalence.
 * `TauCeti.Comodule.transportHom`: transport a comodule morphism across linear equivalences on
   source and target.
-* `TauCeti.Comodule.exists_bijective_hom_shrink`: a small comodule is isomorphic to a comodule
-  structure on its `Shrink`, so statements about comodules in one universe reach small comodules
-  in any universe.
+* `TauCeti.Comodule.instShrink`: the transported comodule structure on the copy `Shrink M` of a
+  comodule `M` in a smaller universe, with coaction computed by `TauCeti.Comodule.shrink_coact`.
+* `TauCeti.Comodule.toShrink`: the canonical morphism from `M` to `Shrink M`, which is bijective
+  (`TauCeti.Comodule.toShrink_bijective`).
+* `TauCeti.Comodule.ofShrink`: the canonical morphism from `Shrink M` to `M`, inverse to
+  `TauCeti.Comodule.toShrink`.
 * `TauCeti.ComoduleCat.transport`: the bundled comodule obtained by transport.
 * `TauCeti.ComoduleCat.transportIso`: the bundled isomorphism from the original comodule to
   its transport.
@@ -36,7 +39,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w x y z s
+universe u v w x y z
 
 namespace Comodule
 
@@ -270,15 +273,88 @@ theorem transportInvHom_injective (e : M ≃ₗ[R] N) :
     Function.Injective (transportInvHom (R := R) (C := C) (M := M) (N := N) e) :=
   e.symm.injective
 
-/-- **Shrinking a comodule.** A comodule whose underlying type is `s`-small is isomorphic to a
-comodule on `Shrink.{s} M`: transporting the coaction along `Shrink.linearEquiv` gives a comodule
-structure there together with a bijective comodule morphism from `M`. -/
-theorem exists_bijective_hom_shrink [Small.{s} M] :
-    ∃ _ : Comodule R C (Shrink.{s} M), ∃ f : Hom R C M (Shrink.{s} M), Function.Bijective f := by
-  let e : M ≃ₗ[R] Shrink.{s} M := (Shrink.linearEquiv R M).symm
-  let _ : Comodule R C (Shrink.{s} M) := Transport (R := R) (C := C) e
-  have he : ⇑(transportToHom (R := R) (C := C) e) = e := funext (transportToHom_apply e)
-  exact ⟨_, transportToHom e, he ▸ e.bijective⟩
+section Shrink
+
+variable (R C M) [Small.{y} M]
+
+/-- The copy `Shrink M` of a comodule `M` in a smaller universe is a comodule, by transport. -/
+noncomputable instance instShrink : Comodule R C (Shrink.{y} M) :=
+  Transport (R := R) (C := C) (Shrink.linearEquiv R M).symm
+
+/-- The coaction on `Shrink M` is transported from that on `M`. -/
+@[simp]
+theorem shrink_coact :
+    coact (R := R) (C := C) (M := Shrink.{y} M) =
+      transportCoact (R := R) (C := C) (Shrink.linearEquiv R M).symm :=
+  transport_coact _
+
+/-- Pointwise form of `shrink_coact`. -/
+@[simp↓]
+theorem shrink_coact_apply (x : Shrink.{y} M) :
+    coact (R := R) (C := C) x =
+      TensorProduct.map (Shrink.linearEquiv R M).symm.toLinearMap LinearMap.id
+        (coact (R := R) (C := C) (Shrink.linearEquiv R M x)) :=
+  transport_coact_apply _ x
+
+/-- The canonical morphism from a comodule to its copy in a smaller universe. It is an isomorphism
+by `TauCeti.Comodule.toShrink_bijective`. -/
+noncomputable def toShrink : Hom R C M (Shrink.{y} M) :=
+  transportToHom (R := R) (C := C) (Shrink.linearEquiv R M).symm
+
+/-- The canonical morphism to `Shrink M` has the canonical linear equivalence underneath. -/
+@[simp]
+theorem toShrink_toLinearMap :
+    (toShrink R C M).toLinearMap = (Shrink.linearEquiv.{y} R M).symm.toLinearMap :=
+  transportToHom_toLinearMap _
+
+/-- Pointwise form of `toShrink_toLinearMap`. -/
+@[simp]
+theorem toShrink_apply (m : M) : toShrink R C M m = (Shrink.linearEquiv.{y} R M).symm m :=
+  transportToHom_apply _ m
+
+/-- A comodule is isomorphic to its copy in a smaller universe. -/
+theorem toShrink_bijective : Function.Bijective (toShrink.{u, v, w, y} R C M) := by
+  rw [funext (toShrink_apply R C M)]
+  exact (Shrink.linearEquiv R M).symm.bijective
+
+/-- The canonical morphism to a comodule from its copy in a smaller universe. It is inverse to
+`TauCeti.Comodule.toShrink`. -/
+noncomputable def ofShrink : Hom R C (Shrink.{y} M) M :=
+  transportInvHom (R := R) (C := C) (Shrink.linearEquiv R M).symm
+
+/-- The canonical morphism from `Shrink M` has the canonical linear equivalence underneath. -/
+@[simp]
+theorem ofShrink_toLinearMap :
+    (ofShrink R C M).toLinearMap = (Shrink.linearEquiv.{y} R M).toLinearMap :=
+  transportInvHom_toLinearMap _
+
+/-- Pointwise form of `ofShrink_toLinearMap`. -/
+@[simp]
+theorem ofShrink_apply (x : Shrink.{y} M) : ofShrink R C M x = Shrink.linearEquiv.{y} R M x :=
+  transportInvHom_apply _ x
+
+/-- The canonical morphism from `Shrink M` to `M` is bijective. -/
+theorem ofShrink_bijective : Function.Bijective (ofShrink.{u, v, w, y} R C M) := by
+  rw [funext (ofShrink_apply R C M)]
+  exact (Shrink.linearEquiv R M).bijective
+
+/-- Going to `Shrink M` and back is the identity. -/
+@[simp]
+theorem ofShrink_comp_toShrink :
+    (ofShrink.{u, v, w, y} R C M).comp (toShrink R C M) = Hom.id R C M := by
+  ext m
+  simp only [Hom.comp_apply, toShrink_apply, ofShrink_apply, LinearEquiv.apply_symm_apply,
+    Hom.id_apply]
+
+/-- Going from `Shrink M` to `M` and back is the identity. -/
+@[simp]
+theorem toShrink_comp_ofShrink :
+    (toShrink R C M).comp (ofShrink R C M) = Hom.id R C (Shrink.{y} M) := by
+  ext x
+  simp only [Hom.comp_apply, toShrink_apply, ofShrink_apply, LinearEquiv.symm_apply_apply,
+    Hom.id_apply]
+
+end Shrink
 
 end Comodule
 

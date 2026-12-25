@@ -16,7 +16,6 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Newton slopes of a decent basis
@@ -60,13 +59,14 @@ whether or not `σ` fixes it:
 * `LinearMap.hasNewtonSlopes_of_forall_iterate_eq`: if `σ` fixes `π`, the vectors of a decent basis
   may have different periods: `Φ ^ n i (e i) = π ^ c i • e i` gives the Newton slopes `c i / n i`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
-  `π ^ a i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`.
-* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if
-  `Φ ^ r` multiplies every member `e i` of a basis by `π ^ a i`, and if `π ≠ 0` and `σ` preserves a
-  valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i`
-  with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with `v d = v π ^ c`.
-* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `e`, `π` and
-  `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
+  scalars `d i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `d i`.
+* `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if `Φ ^ r` multiplies every member `e i` of a basis
+  by a scalar `d i` and `σ` preserves a valuation `v`, a vector with `Φ ^ r x = c • x` has no
+  coordinate at the `e i` with `v (d i) ≠ v c`. If `π ≠ 0`, `v π ≠ 1` and `d i = π ^ a i`, a vector
+  with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i` with `a i ≠ c`
+  (`LinearMap.repr_eq_zero_of_iterate_eq`).
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: for scalars `π ^ a i`, under the same
+  hypotheses on `π` and `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -149,12 +149,12 @@ section Coordinates
 
 /-! ### Coordinates in a basis on which an iterate of `Φ` is diagonal -/
 
-variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
+variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ} {d : ι → L}
 
-/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `π ^ a i`, then it acts
-on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`. -/
-theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
-    e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
+/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `d i`, then it acts on
+the coordinates of `x` by `σ ^ r` followed by multiplication by `d i`. -/
+theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = d i • e i) (i : ι) :
+    e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * d i := by
   conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
   · by_cases hi : e.repr x i = 0
@@ -167,21 +167,21 @@ theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = 
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
-multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = d • x`, where
-`v d = v π ^ c`, has no coordinate at the `e i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
-    (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
-    e.repr x i = 0 := by
-  -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
+/-- Let `σ` preserve a valuation `v`, and suppose that `Φ ^ r` multiplies every member `e i` of a
+basis by a scalar `d i`. A vector with `Φ ^ r x = c • x` has no coordinate at the `e i` with
+`v (d i) ≠ v c`. -/
+theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x)
+    (he : ∀ i, Φ^[r] (e i) = d i • e i) {c : L} {x : V} (hx : Φ^[r] x = c • x) {i : ι}
+    (hi : v (d i) ≠ v c) : e.repr x i = 0 := by
+  -- In coordinates, `σ ^ r (xᵢ) d i = c xᵢ`. The valuations of the two sides differ unless
   -- `xᵢ = 0`.
   have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  exact hi (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hxi hvσ (map_zpow₀ v π _)
-    hd h.symm)
+  have hv' := congrArg v h
+  rw [map_mul, map_mul, hvσ, mul_comm (v c)] at hv'
+  exact hi (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
 
 /-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
 multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = π ^ c • x` has no
@@ -189,7 +189,8 @@ coordinate at the `e i` with `a i ≠ c`. -/
 theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
-  repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
+  repr_eq_zero_of_iterate_eq_smul hv he hx <| by
+    simpa only [map_zpow₀] using (zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ).ne hi
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
@@ -250,7 +251,8 @@ theorem basis_toMatrix_comp_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x)
   have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by
     rw [← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ]
   rw [Basis.toMatrix_apply, Function.comp_apply]
-  exact repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (by rw [hv, map_zpow₀]) hx hjk
+  refine repr_eq_zero_of_iterate_eq_smul hv he hx ?_
+  simpa only [hv, map_zpow₀] using (zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ).ne hjk
 
 /-- The determinant of the block of the matrix of `Φ` on the basis vectors with exponent `c`
 has `r`-fold Frobenius norm `π ^ (c m)`, where `m` is the number of these basis vectors. -/

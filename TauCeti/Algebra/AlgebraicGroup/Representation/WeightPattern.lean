@@ -135,6 +135,14 @@ theorem weightPattern_endOfPoint_prod [Module.Finite k M] [Module.Finite k N] (g
       (LinearMap.congr_fun (baseChange_comp_endOfPoint prodSnd g) x)
   rw [Module.End.weightPattern_eq_of_intertwine e hint, Module.End.weightPattern_prodMap]
 
+/-- **The weight pattern sums to the dimension.** For `0 < q ≠ 1`, if a point acts on a
+finite-dimensional comodule `M` by a `q`-geometric semisimple endomorphism, its weight pattern on
+`M` sums to `dim M`. -/
+theorem finsum_weightPattern_endOfPoint [Module.Finite k M] {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1)
+    {g : H →ₐ[k] K} (hM : ⨆ i : ℤ, End.normEigenspace (endOfPoint M g) (√q ^ i) = ⊤) :
+    ∑ᶠ i, End.weightPattern (endOfPoint M g) q i = finrank k M := by
+  rw [Module.End.finsum_weightPattern hq₀ hq₁ hM, finrank_baseChange]
+
 end Coalgebra
 
 section Bialgebra
@@ -142,14 +150,6 @@ section Bialgebra
 variable [Semiring H] [Bialgebra k H]
   {M N : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
   [AddCommGroup N] [Module k N] [Comodule k H N] [Module.Finite k N]
-
-/-- **The weight pattern sums to the dimension.** For `0 < q ≠ 1`, if a point acts on a
-finite-dimensional comodule `M` by a `q`-geometric semisimple endomorphism, its weight pattern on
-`M` sums to `dim M`. -/
-theorem finsum_weightPattern_endOfPoint {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) {g : H →ₐ[k] K}
-    (hM : ⨆ i : ℤ, End.normEigenspace (endOfPoint M g) (√q ^ i) = ⊤) :
-    ∑ᶠ i, End.weightPattern (endOfPoint M g) q i = finrank k M := by
-  rw [Module.End.finsum_weightPattern hq₀ hq₁ hM, finrank_baseChange]
 
 attribute [local instance] Comodule.trivial in
 /-- **The trivial comodule.** A point acts on a trivial comodule as the identity, so for
@@ -262,9 +262,9 @@ theorem IsGeometricPoint.exists_norm_eq (hg : IsGeometricPoint q g) (M : Type*) 
     (hμ : End.HasEigenvalue (Comodule.endOfPoint M g.ofConv) μ) : ∃ i : ℤ, ‖μ‖ = √q ^ i := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  obtain ⟨_, f, hf⟩ := Comodule.exists_bijective_hom_shrink (R := k) (C := H) (M := M)
   exact hg (Shrink.{u} M) μ
-    ((Comodule.hasEigenvalue_endOfPoint_iff_of_bijective f hf g.ofConv μ).mpr hμ)
+    ((Comodule.hasEigenvalue_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
+      (Comodule.toShrink_bijective k H M) g.ofConv μ).mpr hμ)
 
 /-- A point of finite order is `q`-geometric for every `q`: its eigenvalues are roots of unity,
 which have norm `1 = (√q) ^ 0`. -/
