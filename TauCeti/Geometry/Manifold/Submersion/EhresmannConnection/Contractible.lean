@@ -211,7 +211,8 @@ private theorem exists_equivariant_diffeomorph_prod_aux (hf : IsSubmersion I J �
             contMDiff_invFun := ContMDiff.prodMk (hi₀.contMDiff_iff_comp.2 ?_) hf.contMDiff },
     hfΘ, fun g p b ↦ hψG g 1 _ _ (Prod.ext (hi₀G g p) rfl)⟩
   · rw [hr, hq₁Θ, ← ψ.map_add, neg_add_cancel, ψ.map_zero_apply]
-  · change (ψ 1 (q₀ (r x, f x))).val.1 = x
+  · -- The coercion of the structure literal applies its `toFun` to `(r x, f x)`.
+    change (ψ 1 (q₀ (r x, f x))).val.1 = x
     rw [hq₀r, ← ψ.map_add, add_neg_cancel, ψ.map_zero_apply]
   · rw [show i₀ ∘ r = fun x ↦ (ψ (-1) (q₁ x)).val.1 from funext hr]
     exact hval.contMDiff.fst.comp ((hψt (-1)).comp hq₁)
@@ -337,7 +338,7 @@ theorem _root_.ContMDiff.exists_equivariant_diffeomorph_prod_preimage [Contracti
   let j : P₀ → W := fun p ↦ ⟨i₀ p, hi₀W p⟩
   have hjf : range j = fU ⁻¹' {c₀} := by
     ext x
-    have h : (x : M) ∈ range i₀ ↔ f x = c₀ := by rw [hi₀f]; rfl
+    have h : (x : M) ∈ range i₀ ↔ f x = c₀ := by rw [hi₀f, mem_preimage, mem_singleton_iff]
     exact ((exists_congr fun p ↦ Subtype.ext_iff (a1 := j p) (a2 := x)).trans h).trans
       (Subtype.ext_iff (a1 := fU x) (a2 := c₀)).symm
   obtain ⟨Θ, hΘf, hΘ₀, hΘG⟩ := hsub.exists_equivariant_diffeomorph_prod_of_contractibleSpace I' G

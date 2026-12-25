@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
@@ -41,7 +42,7 @@ induced transport between any two of them does not depend on a path.
 * **The transport over a chamber.** So any two levels over a contractible chamber have a canonical
   isomorphism of basic cohomology, `TauCeti.SmoothTwoForm.IsMomentMap.chamberTransport`. It is the
   Gauss–Manin transport when the segment between the values lies in the chamber, and it satisfies
-  the cocycle law `T₀₁ ∘ T₁₂ = T₀₂`.
+  the groupoid laws: `T₀₀ = id`, `T₁₀ = T₀₁⁻¹` and the cocycle law `T₀₁ ∘ T₁₂ = T₀₂`.
 * **Variation.** If the coadjoint action is trivial, as for a torus, and `A` is a connection form on
   the level at `c₀`, then the chamber transport carries the reduced class at `c₁` to
   `[ω_{c₀}] + ⟨c₁ - c₀, [dA]⟩` for every `c₁` in the chamber, whether or not the segment from
@@ -151,32 +152,6 @@ theorem exists_equivariant_diffeomorph (hΘ : IsLevelTrivialization J I' μ b U 
 
 end IsLevelTrivialization
 
-omit [TopologicalSpace G] in
-/-- The inverse of an equivariant diffeomorphism is equivariant. -/
-private theorem diffeomorph_symm_smul {e : P ≃ₘ⟮I', I'⟯ P₁} (he : ∀ (g : G) p, e (g • p) = g • e p)
-    (g : G) (q : P₁) : e.symm (g • q) = g • e.symm q := by
-  conv_lhs => rw [← e.apply_symm_apply q, ← he, e.symm_apply_apply]
-
-omit [Fintype ι] in
-/-- **Constancy along segments.** Let `U` be a connected open set of covectors, read in the
-coordinates of a basis `b`. A function on `U` which takes the same value at the endpoints of every
-segment contained in `U` is constant. -/
-private theorem eq_of_forall_segment [Finite ι] [PreconnectedSpace U] {X : Type*}
-    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (D : U → X)
-    (hD : ∀ u v : U, (∀ c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ)),
-      (fun i ↦ c (b i)) ∈ U) → D v = D u) (u v : U) : D u = D v := by
-  have := Fintype.ofFinite ι
-  refine IsLocallyConstant.apply_eq_of_preconnectedSpace
-    ((IsLocallyConstant.iff_eventually_eq D).2 fun u ↦ ?_) u v
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 U.isOpen u u.property
-  filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
-    (Metric.ball_mem_nhds (u : ι → ℝ) hε)] with v hv
-  refine hD u v fun c hc ↦ hball ?_
-  refine (convex_ball (u : ι → ℝ) ε).segment_subset (Metric.mem_ball_self hε) hv ?_
-  obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
-  exact ⟨s, t, hs, ht, hst, funext fun i ↦ (congrArg₂ (s * · + t * ·)
-    (b.constr_basis ℝ (u : ι → ℝ) i) (b.constr_basis ℝ (v : ι → ℝ) i)).symm⟩
-
 end Trivialization
 
 namespace SmoothTwoForm.IsMomentMap
@@ -224,8 +199,9 @@ theorem exists_isLevelTrivialization [ContractibleSpace U]
     (Θ.isSmoothEmbedding_comp (by simp) Manifold.IsSmoothEmbedding.id), ?_,
     fun p u i ↦ congrFun (hΘμ (p, u)) i, hΘG⟩, hΘ₀⟩
   refine (range_comp Subtype.val Θ).trans ?_
-  rw [show range Θ = univ from Θ.surjective.range_eq, image_univ, Subtype.range_coe]
-  rfl
+  rw [show range Θ = univ from Θ.surjective.range_eq, image_univ, Subtype.range_coe, Opens.coe_mk]
+  ext x
+  simp
 
 /-! ### Comparison with the transport along segments -/
 
@@ -272,7 +248,7 @@ theorem gaussManinTransport_trans_equivOfDiffeomorph {Θ : P × U → M}
     contMDiff_pi_module_iff.2 fun i ↦
       (contDiff_const.add (contDiff_id.mul contDiff_const) : ContDiff ℝ ∞ fun t : ℝ ↦
         c₁ (b i) + t * (c₂ - c₁) (b i)).contMDiff.comp contMDiff_subtypeVal_Icc
-  have he₁' := diffeomorph_symm_smul he₁
+  have he₁' := e₁.symm_apply_smul he₁
   have hγ₀ : γ 0 = u₁ := Subtype.ext (funext fun i ↦ by simp [γ, hu₁])
   have hγ₁ : γ 1 = u₂ := Subtype.ext (funext fun i ↦ by simp [γ, hu₂])
   rw [h.gaussManinTransport_eq hμG b hμp hreg hi₁ hi₂ hi₁G hi₂G hi₁μ hi₂μ (e₁.symm.trans e₂)
@@ -282,11 +258,9 @@ theorem gaussManinTransport_trans_equivOfDiffeomorph {Θ : P × U → M}
       ((e₁.symm.contMDiff.comp contMDiff_fst).prodMk (hγ.comp contMDiff_snd)))
     (fun q t ↦ hΘ.apply_eq (fun i ↦ rfl) _) (fun g q t ↦ by rw [he₁', hΘ.map_smul])
     (fun q ↦ by rw [hγ₀, ← hie₁, e₁.apply_symm_apply])
-    (fun q ↦ by rw [hγ₁, ← hie₂]; rfl) k]
-  have hsymm : basicCohomology.equivOfDiffeomorph (I := I) e₁.symm he₁' k =
-      (basicCohomology.equivOfDiffeomorph (I := I) e₁ he₁ k).symm :=
-    LinearEquiv.ext fun x ↦ by simp
-  rw [basicCohomology.equivOfDiffeomorph_trans e₁.symm he₁' e₂ he₂, hsymm, LinearEquiv.trans_assoc,
+    (fun q ↦ by rw [hγ₁, ← hie₂, Diffeomorph.coe_trans, comp_apply]) k,
+    basicCohomology.equivOfDiffeomorph_trans e₁.symm he₁' e₂ he₂,
+    basicCohomology.equivOfDiffeomorph_symm e₁ he₁, LinearEquiv.trans_assoc,
     LinearEquiv.symm_trans_self, LinearEquiv.trans_refl]
 
 /-- **The Gauss–Manin transport between two slices of a level trivialization is the identity.** -/
@@ -326,8 +300,14 @@ theorem equivOfDiffeomorph_eq_of_isLevelTrivialization [PreconnectedSpace U] {Θ
   choose d hdG hd using fun u ↦ hΘ'.exists_equivariant_diffeomorph (hν u)
     (hΘ.isSmoothEmbedding_slice u) (fun g p ↦ hΘ.map_smul g p u) (hΘ.range_slice (hν u))
   let D (u : U) := basicCohomology.equivOfDiffeomorph (I := I) (d u) (hdG u) k
-  have hD (u v : U) (huv : ∀ c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ)),
-      (fun i ↦ c (b i)) ∈ U) : D v = D u := by
+  have hD (u v : U) (huv' : segment ℝ (u : ι → ℝ) v ⊆ U) : D u = D v := by
+    -- The covectors between `u` and `v` have their coordinates on the segment `[u, v]`.
+    have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
+        (fun i ↦ c (b i)) ∈ U := by
+      obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
+      exact huv' ⟨s, t, hs, ht, hst, funext fun i ↦ by
+          simp only [Pi.add_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply,
+            b.constr_basis, smul_eq_mul]⟩
     have hreg' (x : M) (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
       hreg x (huv _ hx)
     have hT' := h.gaussManinTransport_trans_equivOfDiffeomorph hμG b hμp hΘ' hreg' huv
@@ -336,11 +316,12 @@ theorem equivOfDiffeomorph_eq_of_isLevelTrivialization [PreconnectedSpace U] {Θ
       (hΘ.range_slice (hν v)) (hν u) (hν v) (d u) (hdG u) (hd u) (d v) (hdG v) (hd v) k
     rw [h.gaussManinTransport_slice hμG b hμp hΘ hreg' huv (hν u) (hν v),
       LinearEquiv.refl_trans] at hT'
-    exact hT'.symm
+    exact hT'
   have hd₀ : d u₀ = Diffeomorph.refl I' P ∞ := Diffeomorph.ext fun p ↦
     (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.injective ((hd u₀ p).trans (hΘ₀ p))
   have hD₁ : D u₁ = LinearEquiv.refl ℝ _ := by
-    rw [eq_of_forall_segment b D hD u₁ u₀, ← basicCohomology.equivOfDiffeomorph_refl]
+    rw [(isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_segment_subset U.isOpen hD u₁ u₀,
+      ← basicCohomology.equivOfDiffeomorph_refl]
     simp only [D, hd₀]
   obtain rfl : e' = (d u₁).trans e := Diffeomorph.ext fun p ↦ hi₁ <|
     (hie' p).trans ((hd u₁ p).symm.trans (hie (d u₁ p)).symm)
@@ -368,36 +349,25 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
         (fun g p ↦ hΘ.map_smul g p u₁) (hΘ.apply_eq hu₁) =
       h.basicClass hσ hσinv (hΘ.isSmoothEmbedding_slice u₀).contMDiff
           (fun g p ↦ hΘ.map_smul g p u₀) (hΘ.apply_eq hu₀) +
-        basicCohomology.mk I G _
-          (haveI := (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.t2Space
-           mapCoeff_mextDerivₗ_mem_basicForms_of_connection (fun g ↦ hAd g (c₁ - c₀)) hAinv hA)
-          (by
-            rw [SmoothForm.mextDerivₗ_mapCoeff]
-            exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
-              (map_zero _)) := by
+        haveI := (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.t2Space
+        basicCohomology.connectionPairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
   have := (hΘ.isSmoothEmbedding_slice u₀).isEmbedding.t2Space
   have hν (u : U) (i : ι) : b.constr ℝ (u : ι → ℝ) (b i) = (u : ι → ℝ) i := b.constr_basis ℝ _ i
   obtain rfl : c₀ = b.constr ℝ (u₀ : ι → ℝ) := b.ext fun i ↦ (hu₀ i).trans (hν u₀ i).symm
   obtain rfl : c₁ = b.constr ℝ (u₁ : ι → ℝ) := b.ext fun i ↦ (hu₁ i).trans (hν u₁ i).symm
-  -- The classes `[⟨ν, dA⟩]` are additive in `ν`.
-  let κ (ν : Module.Dual ℝ (GroupLieAlgebra I G)) : basicCohomology I G I' P 2 :=
-    basicCohomology.mk I G _
-      (mapCoeff_mextDerivₗ_mem_basicForms_of_connection (fun g ↦ hAd g ν) hAinv hA) (by
-        rw [SmoothForm.mextDerivₗ_mapCoeff]
-        exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
-          (map_zero _))
-  have hκ (ν ν' : Module.Dual ℝ (GroupLieAlgebra I G)) : κ (ν' - ν) + κ ν = κ ν' := by
-    simp only [κ]
-    rw [← basicCohomology.mk_add]
-    congr 1
-    rw [← LinearMap.add_apply, ← SmoothForm.mapCoeff_add_left]
-    exact congrArg (fun L ↦ SmoothForm.mapCoeff (F := E) L (mextDerivₗ I' 1 A))
-      (ContinuousLinearMap.ext fun ξ ↦ sub_add_cancel (ν' ξ) (ν ξ))
-  let R (u : U) := h.basicClass hσ hσinv (hΘ.isSmoothEmbedding_slice u).contMDiff
-    (fun g p ↦ hΘ.map_smul g p u) (hΘ.apply_eq (hν u))
   -- So `[Θ(·, u)^* σ] - [⟨u, dA⟩]` does not change along segments in `U`.
-  have hD := eq_of_forall_segment b (fun u ↦ R u - κ (b.constr ℝ (u : ι → ℝ)))
-    (fun u v huv ↦ by
+  have hD := (isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_segment_subset U.isOpen
+    (f := fun u ↦ h.basicClass hσ hσinv (hΘ.isSmoothEmbedding_slice u).contMDiff
+        (fun g p ↦ hΘ.map_smul g p u) (hΘ.apply_eq (hν u)) -
+      basicCohomology.connectionPairing (b.constr ℝ (u : ι → ℝ)) (fun g ↦ hAd g _) A hAinv hA)
+    (fun u v huv' ↦ by
+      -- The covectors between `u` and `v` have their coordinates on the segment `[u, v]`.
+      have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
+          (fun i ↦ c (b i)) ∈ U := by
+        obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
+        exact huv' ⟨s, t, hs, ht, hst, funext fun i ↦ by
+          simp only [Pi.add_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply,
+            b.constr_basis, smul_eq_mul]⟩
       have hreg' (x : M)
           (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
         hreg x (huv _ hx)
@@ -405,13 +375,14 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
         (hΘ.isSmoothEmbedding_slice u) (hΘ.isSmoothEmbedding_slice v)
         (fun g p ↦ hΘ.map_smul g p u) (fun g p ↦ hΘ.map_smul g p v) (hΘ.range_slice (hν u))
         (hΘ.range_slice (hν v)) hσ hσinv (fun g ↦ hAd g _) hAinv hA
-      rw [h.gaussManinTransport_slice hμG b hμp hΘ hreg' huv (hν u) (hν v)] at hvar
-      replace hvar : R v = R u + κ (b.constr ℝ (v : ι → ℝ) - b.constr ℝ (u : ι → ℝ)) := hvar
-      rw [hvar, ← hκ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))]
+      rw [h.gaussManinTransport_slice hμG b hμp hΘ hreg' huv (hν u) (hν v),
+        LinearEquiv.refl_apply, basicCohomology.connectionPairing_sub (fun g ↦ hAd g _)
+          (fun g ↦ hAd g _)] at hvar
+      rw [hvar]
       abel) u₁ u₀
-  change R u₁ = R u₀ + κ (b.constr ℝ (u₁ : ι → ℝ) - b.constr ℝ (u₀ : ι → ℝ))
-  rw [sub_eq_iff_eq_add.1 hD, ← hκ (b.constr ℝ (u₀ : ι → ℝ)) (b.constr ℝ (u₁ : ι → ℝ))]
-  abel
+  rw [basicCohomology.connectionPairing_sub (fun g ↦ hAd g _) (fun g ↦ hAd g _),
+    ← sub_eq_iff_eq_add', sub_eq_sub_iff_sub_eq_sub]
+  exact hD
 
 /-! ### The transport over a contractible chamber -/
 
@@ -480,6 +451,17 @@ theorem chamberTransport_eq_gaussManinTransport
       (fun _ ↦ rfl) (Diffeomorph.refl I' P₀ ∞) (fun _ _ ↦ rfl) (fun p ↦ (hΘ₀ p).symm) e he hie,
     basicCohomology.equivOfDiffeomorph_refl, LinearEquiv.trans_refl]
 
+/-- The chamber transport from a level to itself is the identity. -/
+@[simp]
+theorem chamberTransport_self (k : ℕ) :
+    h.chamberTransport hμG b hμp hreg hc₀ hc₀ hi₀ hi₀ hi₀G hi₀G hi₀μ hi₀μ k =
+      LinearEquiv.refl ℝ _ := by
+  obtain ⟨Θ, hΘ, hΘ₀⟩ := h.exists_isLevelTrivialization hμG b (hμp.restrictPreimage U) hreg
+    (u := ⟨_, hc₀⟩) (fun _ ↦ rfl) hi₀ hi₀G hi₀μ
+  rw [h.chamberTransport_eq hμG b hμp hreg hc₀ hc₀ hi₀ hi₀ hi₀G hi₀G hi₀μ hi₀μ hΘ hΘ₀
+    (Diffeomorph.refl I' P₀ ∞) (fun _ _ ↦ rfl) (fun p ↦ (hΘ₀ p).symm),
+    basicCohomology.equivOfDiffeomorph_refl]
+
 /-- **The cocycle law for the chamber transport.** For three values `c₀`, `c₁`, `c₂` of a
 contractible chamber, transporting from the level at `c₂` to the level at `c₁` and then to the level
 at `c₀` is transporting directly. -/
@@ -490,7 +472,7 @@ theorem chamberTransport_trans (k : ℕ) :
   obtain ⟨e₁, Θ, he₁, hΘ, hΘ₀, hie₁⟩ := h.exists_isLevelTrivialization_and_diffeomorph hμG b hμp
     hreg hc₀ hc₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   -- Read from the level at `c₁`, the trivialization `Θ` is `Θ₁`.
-  have he₁' := diffeomorph_symm_smul he₁
+  have he₁' := e₁.symm_apply_smul he₁
   have hΘ₁ := hΘ.comp_diffeomorph e₁.symm he₁'
   obtain ⟨e₂, he₂, hie₂⟩ := hΘ₁.exists_equivariant_diffeomorph (u := ⟨_, hc₂⟩) (fun _ ↦ rfl) hi₂
     hi₂G hi₂μ
@@ -500,6 +482,16 @@ theorem chamberTransport_trans (k : ℕ) :
     ← basicCohomology.equivOfDiffeomorph_trans e₁ he₁ e₂ he₂]
   exact (h.chamberTransport_eq hμG b hμp hreg hc₀ hc₂ hi₀ hi₂ hi₀G hi₂G hi₀μ hi₂μ hΘ hΘ₀ _ _
     (fun p ↦ (hie₂ (e₁ p)).trans (congrArg (fun q ↦ Θ (q, _)) (e₁.symm_apply_apply p))) k).symm
+
+/-- The chamber transport from the level at `c₁` to the level at `c₀` is inverse to the chamber
+transport in the other direction. -/
+theorem chamberTransport_symm (k : ℕ) :
+    (h.chamberTransport hμG b hμp hreg hc₀ hc₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ k).symm =
+      h.chamberTransport hμG b hμp hreg hc₁ hc₀ hi₁ hi₀ hi₁G hi₀G hi₁μ hi₀μ k := by
+  have hT := h.chamberTransport_trans hμG b hμp hreg hc₀ hc₁ hc₀ hi₀ hi₁ hi₀ hi₀G hi₁G hi₀G hi₀μ
+    hi₁μ hi₀μ k
+  rw [chamberTransport_self] at hT
+  exact LinearEquiv.ext fun x ↦ (LinearEquiv.symm_apply_eq _).2 (LinearEquiv.congr_fun hT x).symm
 
 /-- **The Duistermaat–Heckman variation over a contractible chamber.** In the setting of
 `TauCeti.SmoothTwoForm.IsMomentMap.chamberTransport`, let `σ` be closed and `G`-invariant, let the
@@ -520,13 +512,8 @@ theorem chamberTransport_basicClass_of_connection [FiniteDimensional ℝ E'] (h�
           mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-        basicCohomology.mk I G _
-          (haveI := hi₀.isEmbedding.t2Space
-           mapCoeff_mextDerivₗ_mem_basicForms_of_connection (fun g ↦ hAd g (c₁ - c₀)) hAinv hA)
-          (by
-            rw [SmoothForm.mextDerivₗ_mapCoeff]
-            exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
-              (map_zero _)) := by
+        haveI := hi₀.isEmbedding.t2Space
+        basicCohomology.connectionPairing (c₁ - c₀) (fun g ↦ hAd g (c₁ - c₀)) A hAinv hA := by
   obtain ⟨e, Θ, he, hΘ, hΘ₀, hie⟩ := h.exists_isLevelTrivialization_and_diffeomorph hμG b hμp hreg
     hc₀ hc₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   obtain rfl : (fun p ↦ Θ (p, ⟨_, hc₀⟩)) = i₀ := funext hΘ₀

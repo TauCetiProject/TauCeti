@@ -315,9 +315,9 @@ theorem gaussManinTransport_basicClass (hσ : σ.IsClosed)
 `TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass`, suppose that `c₁ - c₀` is fixed
 by the coadjoint action, as for every value of a torus, and let `A` be a `𝔤`-valued one-form on `P₀`
 with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{P₀}) = -ξ`. Then the Gauss–Manin transport carries the
-reduced class at `c₁` to the reduced class at `c₀` plus the class of the closed basic form
-`⟨c₁ - c₀, dA⟩` (`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`); for a torus, `dA` is
-the curvature of `A`. -/
+reduced class at `c₁` to the reduced class at `c₀` plus the class
+`TauCeti.basicCohomology.connectionPairing` of the closed basic form `⟨c₁ - c₀, dA⟩`; for a torus,
+`dA` is the curvature of `A`. -/
 theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -332,13 +332,8 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
           mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-        basicCohomology.mk I G _
-          (haveI := hi₀.isEmbedding.t2Space
-           mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA)
-          (by
-            rw [SmoothForm.mextDerivₗ_mapCoeff]
-            exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
-              (map_zero _)) := by
+        haveI := hi₀.isEmbedding.t2Space
+        basicCohomology.connectionPairing (c₁ - c₀) hc A hAinv hA := by
   have := hi₀.isEmbedding.t2Space
   -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, and `dα = ⟨c₁ - c₀, dA⟩`.
   have hαinv (g : G) :=
@@ -353,6 +348,7 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     hαinv hα, basicCohomology.transgression_def hαinv hα hbasic
     (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) _)]
   simp only [SmoothForm.mextDerivₗ_mapCoeff]
+  rw [basicCohomology.connectionPairing_def]
 
 end GaussManin
 

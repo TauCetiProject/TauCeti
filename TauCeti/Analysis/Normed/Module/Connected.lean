@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -41,6 +42,10 @@ of codimension at least two from a convex open set leaves it preconnected
 set carries Mathlib's connected complement of the subspace (`isConnected_compl_of_one_lt_codim`)
 onto it.
 
+Any two points of a preconnected open subset of a real seminormed space are joined by a chain of
+segments inside it, since every point has a convex neighbourhood in it. So a function which agrees
+at the two ends of every such segment is constant (`IsPreconnected.apply_eq_of_segment_subset`).
+
 ## Main declarations
 
 * `Set.Countable.isPathConnected_ball_sdiff`: an open ball with a countable set removed is path
@@ -61,6 +66,8 @@ onto it.
   is preconnected.
 * `Convex.isPreconnected_sdiff_of_one_lt_codim`: removing a subspace of codimension at least two
   from a convex open set of a real topological vector space leaves it preconnected.
+* `IsPreconnected.apply_eq_of_segment_subset`: a function on a preconnected open subset of a real
+  seminormed space which agrees at the two ends of every segment inside it is constant.
 * `TauCeti.instConnectedSpaceNonZero`: the nonzero vectors of a nontrivial complex normed space are
   connected, since as a real vector space it has dimension at least two.
 -/
@@ -269,6 +276,25 @@ theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
     (by fun_prop : Continuous f).continuousOn
 
 end Annulus
+
+section Segment
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Constancy along segments.** A function on a preconnected open subset `U` of a real seminormed
+space which takes the same value at the two ends of every segment contained in `U` is constant. -/
+theorem _root_.IsPreconnected.apply_eq_of_segment_subset {U : Set E} (hU : IsPreconnected U)
+    (hUo : IsOpen U) {X : Type*} {f : U → X}
+    (hf : ∀ u v : U, segment ℝ (u : E) v ⊆ U → f u = f v) (u v : U) : f u = f v := by
+  have := isPreconnected_iff_preconnectedSpace.1 hU
+  refine IsLocallyConstant.apply_eq_of_preconnectedSpace
+    ((IsLocallyConstant.iff_eventually_eq f).2 fun u ↦ ?_) u v
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hUo u u.property
+  filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
+    (ball_mem_nhds (u : E) hε)] with v hv
+  exact (hf u v (((convex_ball (u : E) ε).segment_subset (mem_ball_self hε) hv).trans hball)).symm
+
+end Segment
 
 /-- The nonzero vectors of a nontrivial complex normed space are connected: as a real vector space
 it has dimension at least two. -/
