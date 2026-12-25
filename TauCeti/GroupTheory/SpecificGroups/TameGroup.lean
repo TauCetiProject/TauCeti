@@ -26,7 +26,7 @@ The fibre of evaluation at `τ` over `x` consists of the conjugators from `x` to
 ## Main declarations
 
 * `TauCeti.TameGroup`: the group with the generators `TauCeti.TameGroup.τ` and
-  `TauCeti.TameGroup.arithFrob` and the tame relation.
+  `TauCeti.TameGroup.arithFrob` and the tame relation. It is finitely presented.
 * `TauCeti.TameGroup.lift`: the homomorphism with given values at the generators.
 * `TauCeti.TameGroup.arithFrob_pow_mul_τ_zpow`: the rule
   `arithFrob ^ j * τ ^ k = τ ^ (q ^ j * k) * arithFrob ^ j`.
