@@ -9,6 +9,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
 
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Topology.Circle.Metric
 
 /-!
 # Real-centered semicircles in the upper half-plane
@@ -33,9 +34,9 @@ and the radius.
 
 ## References
 
-* The authors of `lean-low-dimensional-topology` supply the semicircle intersection argument
-  and the dilation formula. The radial bounds correspond to the local proof `hnorm` on lines
-  106–112.
+* The authors of `lean-low-dimensional-topology` supply the semicircle intersection criterion
+  and the dilation formula. The intersection witness uses `TauCeti.exists_arccos_sub_arccos_eq`.
+  The radial bounds correspond to the local proof `hnorm` on lines 106–112.
   [TranslatedLineProjectionWidth.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Hyperbolic/Metric/TranslatedLineProjectionWidth.lean#L17-L124),
   [Apache License, Version 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
 -/
@@ -102,33 +103,35 @@ theorem exists_mem_semicircle_inter_semicircle {c d r s : ℝ} (hr : 0 ≤ r)
     ∃ z, z ∈ semicircle c r ∧ z ∈ semicircle d s := by
   have hrs : 0 < r * s := by nlinarith only [hlo.trans hhi]
   have hs : 0 < s := pos_of_mul_pos_right hrs hr
-  let D := d - c
-  have hD : D ≠ 0 := by
-    intro h
-    have hpos : 0 < D ^ 2 := (sq_nonneg _).trans_lt hlo
-    simp [h] at hpos
-  -- The radical axis determines the real part offset from `c`.
-  let x := (D ^ 2 + r ^ 2 - s ^ 2) / (2 * D)
-  let ySq := r ^ 2 - x ^ 2
-  have hx : x * (2 * D) = D ^ 2 + r ^ 2 - s ^ 2 :=
-    div_mul_cancel₀ _ (mul_ne_zero two_ne_zero hD)
-  have hySqMul : (2 * D) ^ 2 * ySq = ((r + s) ^ 2 - D ^ 2) * (D ^ 2 - (r - s) ^ 2) := by
-    calc
-      _ = (2 * D) ^ 2 * r ^ 2 - (x * (2 * D)) ^ 2 := by dsimp only [ySq]; ring
-      _ = _ := by rw [hx]; ring
-  have hySq : 0 < ySq := by
-    apply pos_of_mul_pos_right _ (sq_nonneg (2 * D))
-    rw [hySqMul]
-    exact mul_pos (sub_pos.mpr hhi) (sub_pos.mpr hlo)
-  let z := _root_.UpperHalfPlane.mk ⟨c + x, Real.sqrt ySq⟩ (Real.sqrt_pos.mpr hySq)
-  have hz : (z : ℂ) = ⟨c + x, Real.sqrt ySq⟩ := _root_.UpperHalfPlane.coe_mk _ _
-  refine ⟨z, (mem_semicircle).2 ((sq_eq_sq₀ (norm_nonneg _) hr).1 ?_),
-    (mem_semicircle).2 ((sq_eq_sq₀ (norm_nonneg _) hs.le).1 ?_)⟩
-  all_goals
-    simp only [Complex.sq_norm, Complex.normSq_sub_ofReal, hz, Real.sq_sqrt hySq.le, ySq]
-  · ring
-  · dsimp only [D] at hx
-    linear_combination -hx
+  have hr' : 0 < r := pos_of_mul_pos_left hrs hs.le
+  have hdc : d ≠ c := sub_ne_zero.mp (sq_pos_iff.mp ((sq_nonneg (r - s)).trans_lt hlo))
+  let k := (r ^ 2 + s ^ 2 - (d - c) ^ 2) / (2 * r * s)
+  have hden : 0 < 2 * r * s := mul_pos (mul_pos zero_lt_two hr') hs
+  have hk₁ : -1 < k := (lt_div_iff₀ hden).2 (by nlinarith only [hhi])
+  have hk₂ : k < 1 := (div_lt_iff₀ hden).2 (by nlinarith only [hlo])
+  let γ := Real.arccos k
+  have hγ : 0 < γ := Real.arccos_pos.mpr hk₂
+  have hγπ : γ < Real.pi := Real.arccos_lt_pi.mpr hk₁
+  have hcos : (d - c) ^ 2 = r ^ 2 + s ^ 2 - 2 * r * s * Real.cos γ := by
+    rw [show Real.cos γ = k from Real.cos_arccos hk₁.le hk₂.le]
+    dsimp only [k]
+    rw [mul_div_cancel₀ _ hden.ne', sub_sub_cancel]
+  obtain ⟨x, y, hy, hc, hd⟩ :
+      ∃ x y : ℝ, 0 < y ∧ (x - c) ^ 2 + y ^ 2 = r ^ 2 ∧ (x - d) ^ 2 + y ^ 2 = s ^ 2 := by
+    rcases lt_or_gt_of_ne hdc with hdc | hcd
+    · obtain ⟨x, y, hy, hc, hd, _⟩ :=
+        TauCeti.exists_arccos_sub_arccos_eq hr' hs hγ hγπ (sub_pos.mpr hdc)
+          (by simpa only [sub_sq_comm c d] using hcos)
+      exact ⟨x, y, hy, hc, hd⟩
+    · obtain ⟨x, y, hy, hd, hc, _⟩ :=
+        TauCeti.exists_arccos_sub_arccos_eq hs hr' hγ hγπ (sub_pos.mpr hcd) (by
+          simpa only [add_comm (s ^ 2) (r ^ 2), mul_right_comm (2 : ℝ) s r] using hcos)
+      exact ⟨x, y, hy, hc, hd⟩
+  have hmem {a ρ : ℝ} (hρ : 0 ≤ ρ) (h : (x - a) ^ 2 + y ^ 2 = ρ ^ 2) :
+      _root_.UpperHalfPlane.mk ⟨x, y⟩ hy ∈ semicircle a ρ := by
+    rwa [mem_semicircle, ← sq_eq_sq₀ (norm_nonneg _) hρ, Complex.sq_norm,
+      _root_.UpperHalfPlane.coe_mk, Complex.normSq_sub_ofReal]
+  exact ⟨_, hmem hr hc, hmem hs.le hd⟩
 
 /-- The norm of a point on a real-centered semicircle is between the absolute value
 of the center minus the radius and the absolute value of the center plus the radius. -/

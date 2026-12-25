@@ -15,7 +15,6 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Pi
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
 import TauCeti.RingTheory.WittVector.BaseChange
-import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Pi
@@ -193,17 +192,6 @@ theorem existsUnique_forall_awayNatCastBaseChange_map_eq [CharP R p] [PerfectRin
 
 end Family
 
-variable (p n) in
-/-- Over the zero ring there is exactly one lattice. -/
-private theorem subsingleton_and_nonempty_obj (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
-    [Subsingleton A.obj] : Subsingleton ((perfectWittLatticeFunctor p n).obj A) ∧
-      Nonempty ((perfectWittLatticeFunctor p n).obj A) := by
-  -- By definition, the functor sends `A` to the lattices in the zero module over `W(A)`.
-  have h : Unique (ProjectiveLattice (WittVector p A.obj)
-    (Localization.Away (p : WittVector p A.obj))
-    (Fin n → Localization.Away (p : WittVector p A.obj))) := inferInstance
-  exact ⟨h.instSubsingleton, ⟨h.default⟩⟩
-
 /-- Base change of Witt vector lattices along an injective map of perfect rings is injective: a
 lattice over `W(A)` is determined by its base change to `W(B)`. -/
 theorem perfectWittLatticeFunctor_map_injective {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory}
@@ -211,8 +199,7 @@ theorem perfectWittLatticeFunctor_map_injective {A B : (isPerfectFpAlgebra.{u} p
     Function.Injective ((perfectWittLatticeFunctor p n).map f) := by
   obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
   rcases subsingleton_or_nontrivial A.obj with hA | hA
-  · have := (subsingleton_and_nonempty_obj p n A).1
-    exact Function.injective_of_subsingleton _
+  · exact Function.injective_of_subsingleton _
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   intro Λ Λ' h
   rw [perfectWittLatticeFunctor_map_apply, perfectWittLatticeFunctor_map_apply] at h
@@ -243,9 +230,7 @@ theorem existsUnique_perfectWittLatticeFunctor_map_eq {κ : Type*} [_root_.Finit
   rcases subsingleton_or_nontrivial A.obj with hA | hA
   · -- Over the zero ring there is exactly one lattice.
     have (k : κ) : Subsingleton (B k).obj := (algebraMap A.obj (B k).obj).codomain_trivial
-    obtain ⟨_, _⟩ := subsingleton_and_nonempty_obj p n A
-    have (k : κ) := (subsingleton_and_nonempty_obj p n (B k)).1
-    exact ⟨Classical.arbitrary _, fun k ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
+    exact ⟨default, fun k ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
   have : Module.FaithfullyFlat A.obj (∀ k, (B k).obj) := (faithfullyFlat_pi_iff_module _).mp hf
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   have (k : κ) : PerfectRing (B k).obj p := (isPerfectFpAlgebra_iff.mp (B k).property).1

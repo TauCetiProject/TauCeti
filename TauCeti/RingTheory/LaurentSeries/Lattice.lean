@@ -67,7 +67,9 @@ preserving every lattice; these maps respect identities, composition, and monomi
   exhaust all series and meet in `0`.
 * `TauCeti.LaurentSeries.iterate_derivative_mem_lattice`: the `i`-th derivative maps `U_a(V)`
   into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
-* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`.
+* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`, and
+  `TauCeti.LaurentSeries.mem_image_ofPowerSeries_span_X_pow_iff`: for `N : ℕ`, `U_N(R)` is the
+  image of the ideal `Xᴺ R⟦X⟧`.
 * `TauCeti.LaurentSeries.mul_mem_lattice`: `U_a U_b ⊆ U_{a + b}`, and
   `TauCeti.LaurentSeries.coeff_mul_of_mem_lattice`: the coefficient of `Xᵃ⁺ᵇ` of such a product.
 * `TauCeti.LaurentSeries.mul_mem_lattice_add_one_iff`: such a product lies in `U_{a + b + 1}`
@@ -231,6 +233,16 @@ theorem mem_lattice_iff_exists {a : ℤ} {f : R⸨X⸩} :
   rintro ⟨p, rfl⟩
   simpa using mul_mem_lattice (single_mem_lattice (R := R) (le_refl a) (1 : R))
     (coe_powerSeries_mem_lattice_zero p)
+
+/-- The lattice `U_N`, for `N : ℕ`, is the image of the ideal `Xᴺ R⟦X⟧` of power series: a
+Laurent series comes from a multiple of `X ^ N` exactly when its coefficients of degree below `N`
+vanish. -/
+theorem mem_image_ofPowerSeries_span_X_pow_iff {N : ℕ} {f : R⸨X⸩} :
+    f ∈ ofPowerSeries ℤ R '' (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N} : Set R⟦X⟧) ↔
+      f ∈ lattice R R N := by
+  simp_rw [mem_lattice_iff_exists, Set.mem_image, SetLike.mem_coe, Ideal.mem_span_singleton',
+    ← ofPowerSeries_X_pow, ← map_mul, PowerSeries.X_pow_mul]
+  exact ⟨fun ⟨_, ⟨p, hp⟩, hf⟩ ↦ ⟨p, hp ▸ hf⟩, fun ⟨p, hp⟩ ↦ ⟨_, ⟨p, rfl⟩, hp⟩⟩
 
 /-- The lattice `U_0` consists of the formal power series. -/
 theorem mem_lattice_zero_iff {f : R⸨X⸩} : f ∈ lattice R R 0 ↔ ∃ p : R⟦X⟧, (p : R⸨X⸩) = f := by

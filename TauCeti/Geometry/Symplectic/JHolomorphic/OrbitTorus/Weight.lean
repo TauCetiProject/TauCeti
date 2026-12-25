@@ -113,6 +113,9 @@ labels of all the covers of degree at most `N`, of which there are finitely many
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
+* `TauCeti.apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix`: signs prescribed
+  by an endomorphism `P` of a real plane, read in a basis, have untwisted sign `sgn det (1 - P)` and
+  twist label `[det (1 + P) < 0]`.
 * `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`,
   `TauCeti.orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq`: tori whose return maps have the same
   signs of `det (1 ∓ P)` have the same signs.
@@ -418,6 +421,23 @@ theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign {Λ : Type*} [
       AddEquiv.toAddMonoidHom_eq_coe]
   refine ⟨by rw [hs', Function.comp_apply, map_zero], Fin.ext ?_⟩
   rw [val_twistLabel, val_twistLabel, hs', twistIndex_comp_addMonoidHomCongrLeft]
+
+/-- **The label of signs prescribed by an endomorphism of a real plane.** Signs `s` on the sign
+characters of a lattice `Λ` that are the signs `TauCeti.orbitTorusTwistSign` prescribed by the
+matrix of `P` in some basis, read through a basis `e : ℤ × ℤ ≃+ Λ`, have untwisted sign
+`sgn det (1 - P)` and twist label `1` if `det (1 + P) < 0`, `0` otherwise. -/
+theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix {Λ V : Type*}
+    [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ] [AddCommGroup V] [Module ℝ V]
+    (hrank : Module.finrank ℤ Λ = 2) {e : ℤ × ℤ ≃+ Λ} {P : V →ₗ[ℝ] V}
+    (b : Module.Basis (Fin 2) ℝ V) {s : (Λ →+ ZMod 2) → SignType}
+    (hs : ∀ χ, s χ = orbitTorusTwistSign (LinearMap.toMatrix b b P) (χ.comp e.toAddMonoidHom)) :
+    s 0 = SignType.sign (LinearMap.det (LinearMap.id - P)) ∧
+      twistLabel hrank s = if LinearMap.det (LinearMap.id + P) < 0 then 1 else 0 := by
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank hs
+  rw [h₀, hlabel, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
+    ← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b, map_sub, map_add,
+    LinearMap.toMatrix_id]
+  exact ⟨rfl, rfl⟩
 
 omit [IsStrictOrderedRing R] in
 /-- **Regular orbit tori.** The four signs that the return map `P` prescribes are all nonzero

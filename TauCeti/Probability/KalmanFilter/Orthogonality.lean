@@ -46,6 +46,8 @@ the state rest on.
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_self` and
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_obs`: the same for the
   prediction error `x k - x̂(k|k-1)` at every time `k`, including `k = 0`.
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_filtError_predError_succ`: the filtering
+  error at time `k` and the next prediction error have cross-covariance `P(k|k) A(k)ᵀ`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.memLp_state`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_state_w`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_obs_v` and their companions: the state
@@ -375,7 +377,7 @@ private theorem isErrorSpec_predError (h : M.IsSecondOrderModel P x y w v) (k : 
   induction k with
   | zero => simpa using h.isErrorSpec_zero
   | succ k ih =>
-    rw [funext (h.predError_succ_eq k), predCov_succ, riccatiMap_def, ← filtCov_def]
+    rw [funext (h.predError_succ_eq k), predCov_succ_eq_timeUpdate]
     exact ((ih fun j hj ↦ hR j (by omega)).filtError h (hR k (by omega))).predict h
 
 /-- The filtering error at time `k` satisfies the second-order description with covariance
@@ -454,6 +456,19 @@ theorem hasCrossCov_predError_obs (h : M.IsSecondOrderModel P x y w v) {i k : �
   (h.isErrorSpec_predError k hR).cov_obs i hik
 
 /-! ### The errors against the later noises -/
+
+/-- In a second-order model on a probability space whose observation-noise covariances up to
+time `k` are positive definite, the filtering error `x k - x̂(k|k)` and the next prediction error
+`x (k + 1) - x̂(k+1|k)` have cross-covariance `P(k|k) A(k)ᵀ`. -/
+theorem hasCrossCov_filtError_predError_succ (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
+    (hR : ∀ j ≤ k, (M.R j).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k)
+      (fun ω ↦ x (k + 1) ω - M.predMean (fun j ↦ y j ω) (k + 1))
+      (M.filtCov k * (M.A k)ᵀ) := by
+  have hf := h.isErrorSpec_filtError k hR
+  rw [funext (h.predError_succ_eq k)]
+  simpa using HasCrossCov.add_right hf.memLp (memLp_toEuclideanLin (M.A k) hf.memLp) (h.memLp_w k)
+    (hf.cov_self.map_right (M.A k)) (hf.cov_w k le_rfl)
 
 /-- In a second-order model on a probability space whose observation-noise covariances up to
 time `k` are positive definite, the filtering error `x k - x̂(k|k)` is uncorrelated with the
