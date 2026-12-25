@@ -60,7 +60,9 @@ counts ordered pairs of distinct cells in the same row
 Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
 multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
 predicate `S` the sum may be restricted to the `d` with `S d`
-(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). For `0 < a` and `j a ≤ n`, removing `j`
+(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). Likewise a product over the parts is a
+product of powers over `d ∈ [1, n]`, the exponents being the multiplicities
+(`Nat.Partition.prod_map_parts_eq_prod_pow_count`). For `0 < a` and `j a ≤ n`, removing `j`
 copies of `a` is an equivalence `Nat.Partition.partitionWithReplicatePartEquiv` from the
 partitions of `n` with at least `j` parts equal to `a` onto the partitions of `n - j a`,
 generalizing Mathlib's `Nat.Partition.partitionWithPartEquiv` from `j = 1`. Write `p_S(m)` for
@@ -498,6 +500,17 @@ theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
   · intro i hi
     rw [Multiset.mem_toFinset] at hi
     exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+
+/-- **A product over the parts of a partition of `n`, by multiplicity**: the product of `f i` over
+the parts `i` is the product of `f i ^ mᵢ` over `i ∈ [1, n]`, where `mᵢ` is the multiplicity of
+`i`. -/
+theorem prod_map_parts_eq_prod_pow_count {M : Type*} [CommMonoid M] {n : ℕ} (μ : n.Partition)
+    (f : ℕ → M) : (μ.parts.map f).prod = ∏ i ∈ Icc 1 n, f i ^ μ.parts.count i := by
+  rw [prod_multiset_map_count]
+  refine prod_subset (fun i hi => ?_) fun i _ hi => ?_
+  · rw [Multiset.mem_toFinset] at hi
+    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+  · rw [Multiset.count_eq_zero.2 (mt Multiset.mem_toFinset.2 hi), pow_zero]
 
 /-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
 restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum
