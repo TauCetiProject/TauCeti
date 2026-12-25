@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.Quantization.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-public import TauCeti.Geometry.Lie.Exponential.LocalInverse.ContMDiff
+public import TauCeti.Geometry.Lie.Exponential.BCH.ModelSpace
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
