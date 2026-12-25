@@ -79,6 +79,7 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   structure comes along with it and needs no transport of its own.
 * `IsOpenQuotientMap.isTopologicalRing`: the target of an open quotient ring homomorphism out of a
   topological ring is a topological ring.
+* `Ideal.closure_le_of_isClosed`: the closure of `I` lies in every closed ideal that contains `I`.
 * `Ideal.closure_le_ker_of_continuous`: the closure of an ideal contained in the kernel of a
   continuous homomorphism into a `T₁` space stays in the kernel.
 * `Ideal.closure_mul_le`, `Ideal.closure_pow_le`, `Ideal.closure_bot`, `Ideal.closure_pow_eq_bot`:
@@ -308,14 +309,20 @@ end OpenQuotient
 
 section Closure
 
+/-- A closed ideal that contains `I` contains the topological closure of `I`. -/
+theorem Ideal.closure_le_of_isClosed {R : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] {I J : Ideal R} (hIJ : I ≤ J) (hJ : IsClosed (J : Set R)) :
+    I.closure ≤ J := by
+  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact closure_minimal (SetLike.coe_subset_coe.mpr hIJ) hJ
+
 /-- If a continuous ring homomorphism into a `T₁` space vanishes on an ideal `I`, then its kernel
 contains `I.closure`. -/
 theorem Ideal.closure_le_ker_of_continuous {R S : Type*} [Ring R] [TopologicalSpace R]
     [IsTopologicalRing R] [Semiring S] [TopologicalSpace S] [T1Space S]
     {I : Ideal R} {φ : R →+* S} (hφ : Continuous φ) (hI : I ≤ RingHom.ker φ) :
-    I.closure ≤ RingHom.ker φ := by
-  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
-  exact closure_minimal (SetLike.coe_subset_coe.mpr hI) (RingHom.isClosed_ker hφ)
+    I.closure ≤ RingHom.ker φ :=
+  Ideal.closure_le_of_isClosed hI (RingHom.isClosed_ker hφ)
 
 end Closure
 

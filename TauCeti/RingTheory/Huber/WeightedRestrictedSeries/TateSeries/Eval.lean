@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 
+import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
+
 /-!
 # Evaluation and functoriality for `tateSeries`
 
@@ -21,6 +23,8 @@ power-bounded tuples.
   `tateSeries.jacobian F` commutes with `weightedEval` at power-bounded tuples.
 * `TauCeti.Huber.map_weightedEval_tateSeries`: compatibility of `weightedEval` on `tateSeries`
   with continuous ring homomorphisms.
+* `TauCeti.Huber.tateSeries.hasSum_monomials`: over a complete Hausdorff ring, a restricted series
+  is the sum of its monomials.
 -/
 
 public section
@@ -72,6 +76,15 @@ theorem map_weightedEval_tateSeries
   symm
   rw [weightedEval_def]
   exact hsum'.tsum_eq
+
+/-- Over a complete Hausdorff nonarchimedean ring, a restricted power series is the sum of its
+monomials. -/
+theorem tateSeries.hasSum_monomials {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+    [NonarchimedeanRing A] [CompleteSpace A] [T2Space A] {N : ℕ} (f : tateSeries N A) :
+    HasSum (fun ν ↦ algebraMap A (tateSeries N A)
+      (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin N) A)) * ∏ i, tateSeries.X N A i ^ ν i) f := by
+  have h := hasSum_perturbX (0 : Fin N → tateSeries N A) (fun _ ↦ isPowerBounded_zero) f
+  simpa [tateSeries.X_eq_weightedX, algebraMap_weightedRestrictedSubring] using h
 
 end TauCeti.Huber
 

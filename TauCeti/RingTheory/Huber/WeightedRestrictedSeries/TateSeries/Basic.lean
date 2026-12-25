@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Rename
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.NonUnit
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenQuotient
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -51,6 +52,9 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 * `TauCeti.Huber.exists_pow_smul_mem_tateSeriesPlus`: rescaling into an open subring by `ϖ ^ m`.
 * `TauCeti.Huber.tateSeriesPlus_map_le_of_continuous`: preservation of `tateSeriesPlus` under
   continuous ring homomorphisms.
+* `IsOpenQuotientMap.tateSeries_mapRingHom` and
+  `TauCeti.Huber.tateSeries.map_mapRingHom_tateSeriesPlus`: an open quotient map `φ : A → B` induces
+  an open quotient map `A⟨T⟩ → B⟨T⟩`, which maps `R⟨T⟩` onto `φ(R)⟨T⟩` for an open subring `R`.
 
 ## References
 
@@ -431,6 +435,26 @@ theorem tateSeries.mapRingHom_mem_tateSeriesPlus (hφ : Continuous φ) {Aplus : 
     tateSeries.mapRingHom hφ f ∈ tateSeriesPlus N B Bplus := by
   rw [mem_tateSeriesPlus_iff] at hf ⊢
   exact fun ν ↦ by rw [tateSeries.coe_mapRingHom, MvPowerSeries.coeff_map]; exact hAB _ (hf ν)
+
+/-- An open quotient map `φ : A → B` induces an open quotient map `A⟨T⟩ → B⟨T⟩`, when the
+neighbourhood filter of `0` in `A` is countably generated. -/
+theorem _root_.IsOpenQuotientMap.tateSeries_mapRingHom [(𝓝 (0 : A)).IsCountablyGenerated]
+    (hφ : IsOpenQuotientMap φ) :
+    IsOpenQuotientMap (tateSeries.mapRingHom (N := N) hφ.continuous) :=
+  hφ.weightedMap isWeightFamily_one_weight isWeightFamily_one_weight fun _ ↦ by simp
+
+/-- For an open quotient map `φ : A → B` and an open subring `R` of `A`, the induced map
+`A⟨T⟩ → B⟨T⟩` maps `R⟨T⟩` onto `φ(R)⟨T⟩`, when the neighbourhood filter of `0` in `A` is countably
+generated. -/
+theorem tateSeries.map_mapRingHom_tateSeriesPlus [(𝓝 (0 : A)).IsCountablyGenerated]
+    (hφ : IsOpenQuotientMap φ) {R : Subring A} (hR : IsOpen (R : Set A)) :
+    (tateSeriesPlus N A R).map (tateSeries.mapRingHom hφ.continuous) =
+      tateSeriesPlus N B (R.map φ) := by
+  have h := hφ.map_weightedNhd (k := N) isWeightFamily_one_weight isWeightFamily_one_weight
+    (fun _ ↦ by simp) ⟨R.toAddSubgroup, hR⟩
+  ext g
+  simpa [tateSeries.mapRingHom, AddSubgroup.mem_map, mem_weightedNhd, weightMul_one_weight,
+    mem_tateSeriesPlus_iff] using SetLike.ext_iff.mp h g
 
 /-- Formal partial differentiation commutes with `tateSeries.mapRingHom`. -/
 @[simp]

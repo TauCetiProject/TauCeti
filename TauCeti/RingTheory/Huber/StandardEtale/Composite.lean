@@ -8,16 +8,15 @@ module
 public import TauCeti.RingTheory.Huber.StandardEtale.Basic
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Split
 
-import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
-import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenQuotient
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 
 /-!
 # Composites of standard étale presentations
 
 Let `(A, A⁺)` be a complete Hausdorff Tate pair. If `(C, C⁺)` has a standard étale presentation over
-`(A, A⁺)` and `(D, D⁺)` has one over `(C, C⁺)`, then `(D, D⁺)` has one over `(A, A⁺)`. So étale maps
-of affinoid adic spaces that are built in steps from presented ones are presented themselves.
+`(A, A⁺)` for the pseudouniformiser `ϖ` and `(D, D⁺)` has one over `(C, C⁺)` for the image
+`algebraMap A C ϖ` of the same pseudouniformiser, then `(D, D⁺)` has one over `(A, A⁺)` for `ϖ`.
 
 A presentation `P` of `(C, C⁺)` in `N` variables induces an open quotient map
 `A⟨X₁, …, X_N, Y₁, …, Y_M⟩ → C⟨Y₁, …, Y_M⟩`. Its values on series with coefficients in `A⁺` are the
@@ -37,7 +36,7 @@ integral lifts, which together with the equations of `P` present `(D, D⁺)`.
   `TauCeti.Huber.StandardEtalePresentation.map_tateSeriesHom_tateSeriesPlus`: it is an open quotient
   map, with its kernel and the image of the series with coefficients in `A⁺`.
 * `TauCeti.Huber.StandardEtalePresentation.nonempty_of_comp`: composites of standard étale
-  presentations.
+  presentations, the second one for the image of the pseudouniformiser of the first one.
 
 ## References
 
@@ -54,30 +53,29 @@ namespace TauCeti.Huber.StandardEtalePresentation
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsTateRing A] [CompleteSpace A] [T2Space A] {Aplus : Pair A} {ϖ : A}
 
-/-- A closed ideal that contains `I` contains the closure of `I`. -/
-private theorem closure_le_of_isClosed {R : Type*} [CommRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] {I J : Ideal R} (hIJ : I ≤ J) (hJ : IsClosed (J : Set R)) :
-    I.closure ≤ J := fun x hx ↦ by
-  rw [← SetLike.mem_coe, Ideal.coe_closure] at hx
-  exact closure_minimal (SetLike.coe_subset_coe.mpr hIJ) hJ hx
-
 section TateSeriesHom
 
 variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   [Algebra A C] {Cplus : Pair C} (P : StandardEtalePresentation Aplus ϖ Cplus) (M : ℕ)
 
-private theorem isOpenQuotientMap_coe_π :
-    IsOpenQuotientMap (P.π : tateSeries P.N A →+* C) :=
-  P.isOpenQuotientMap_π
+/-- The continuity of `π` as a ring homomorphism. The lemmas about `tateSeries.mapRingHom` rewrite
+only with the statement for this coercion, and not with `P.continuous_π`. -/
+private theorem continuous_coe_π : Continuous (P.π : tateSeries P.N A →+* C) := by
+  rw [RingHom.coe_coe]
+  exact P.continuous_π
 
-private theorem continuous_coe_π : Continuous (P.π : tateSeries P.N A →+* C) :=
-  P.continuous_π
+/-- The image `π(A⁺⟨X⟩)` of the series with coefficients in `A⁺` is an open subring of `C`. -/
+theorem isOpen_map_π_tateSeriesPlus :
+    IsOpen ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C) : Set C) := by
+  rw [Subring.coe_map]
+  exact P.isOpenQuotientMap_π.isOpenMap _
+    (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
 
 /-- The map `A⟨X₁, …, X_N, Y₁, …, Y_M⟩ → C⟨Y₁, …, Y_M⟩` that a presentation `π : A⟨X⟩ → C` induces
 on the coefficients of the monomials in `Y`. -/
 noncomputable def tateSeriesHom : tateSeries (P.N + M) A →+* tateSeries M C :=
   (tateSeries.mapRingHom (φ := (P.π : tateSeries P.N A →+* C)) P.continuous_coe_π).comp
-    (tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _).toRingHom
+    ((tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _) : _ →+* _)
 
 private theorem tateSeriesHom_apply (f : tateSeries (P.N + M) A) :
     P.tateSeriesHom M f = tateSeries.mapRingHom (φ := (P.π : tateSeries P.N A →+* C))
@@ -115,22 +113,14 @@ theorem tateSeriesHom_pderiv_natAdd (j : Fin M) (f : tateSeries (P.N + M) A) :
   rw [tateSeriesHom_apply, tateSeries.splitRingEquiv_pderiv_natAdd, tateSeriesHom_apply,
     tateSeries.pderiv_mapRingHom]
 
-private theorem mapRingHom_eq_weightedMap :
-    tateSeries.mapRingHom (N := M) P.continuous_coe_π =
-      weightedMap P.isOpenQuotientMap_coe_π.continuous isWeightFamily_one_weight
-        isWeightFamily_one_weight (fun _ ↦ by simp) :=
-  RingHom.ext fun f ↦ Subtype.ext <| by rw [tateSeries.coe_mapRingHom, coe_weightedMap]
-
 /-- The induced map is an open quotient map. -/
 theorem isOpenQuotientMap_tateSeriesHom : IsOpenQuotientMap (P.tateSeriesHom M) := by
-  have h := P.isOpenQuotientMap_coe_π.weightedMap (k := M) isWeightFamily_one_weight
-    isWeightFamily_one_weight fun _ ↦ by simp
-  rw [← P.mapRingHom_eq_weightedMap M] at h
   let e : tateSeries (P.N + M) A ≃ₜ tateSeries M (tateSeries P.N A) :=
     { (tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _).toEquiv with
       continuous_toFun := tateSeries.continuous_splitRingEquiv
       continuous_invFun := tateSeries.continuous_splitRingEquiv_symm }
-  exact h.comp e.isOpenQuotientMap
+  exact (IsOpenQuotientMap.tateSeries_mapRingHom (φ := (P.π : tateSeries P.N A →+* C))
+    P.isOpenQuotientMap_π).comp e.isOpenQuotientMap
 
 /-- The induced map carries the series with coefficients in `A⁺` onto the series with coefficients
 in `π(A⁺⟨X⟩)`. -/
@@ -138,37 +128,9 @@ theorem map_tateSeriesHom_tateSeriesPlus :
     (tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M) =
       tateSeriesPlus M C
         ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)) := by
-  let U : OpenAddSubgroup (tateSeries P.N A) :=
-    { (tateSeriesPlus P.N A Aplus.plus).toAddSubgroup with
-      isOpen' := isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen }
-  have h := P.isOpenQuotientMap_coe_π.map_weightedNhd (k := M) isWeightFamily_one_weight
-    isWeightFamily_one_weight (fun _ ↦ by simp) U
-  have hS : U.toAddSubgroup.map ((P.π : tateSeries P.N A →+* C) : tateSeries P.N A →+ C) =
-      ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)).toAddSubgroup :=
-    SetLike.ext fun _ ↦ Iff.rfl
-  rw [← P.mapRingHom_eq_weightedMap M, hS] at h
-  ext g
-  refine Iff.trans ⟨?_, ?_⟩ ((SetLike.ext_iff.mp h g).trans mem_weightedSubring.symm)
-  · rintro ⟨f, hf, rfl⟩
-    exact ⟨_, mem_weightedSubring.mp (tateSeries.splitRingEquiv_mem_tateSeriesPlus_iff.mpr hf),
-      (P.tateSeriesHom_apply M f).symm⟩
-  · rintro ⟨f, hf, rfl⟩
-    refine ⟨tateSeries.splitRingEquiv.symm f,
-      tateSeries.splitRingEquiv_mem_tateSeriesPlus_iff.mp ?_, ?_⟩
-    · rw [RingEquiv.apply_symm_apply]
-      exact mem_weightedSubring.mpr hf
-    · simp only [tateSeriesHom_apply, RingEquiv.apply_symm_apply, RingHom.toAddMonoidHom_eq_coe,
-        AddMonoidHom.coe_ofClass]
-
-/-- A restricted series is the sum of its monomials. -/
-private theorem hasSum_monomials {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
-    [NonarchimedeanRing B] [CompleteSpace B] [T2Space B]
-    (f : tateSeries M B) :
-    HasSum (fun ν ↦ algebraMap B (tateSeries M B)
-      (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin M) B)) *
-        ∏ i, tateSeries.X M B i ^ ν i) f := by
-  have h := hasSum_perturbX (0 : Fin M → tateSeries M B) (fun _ ↦ isPowerBounded_zero) f
-  simpa [tateSeries.X_eq_weightedX, algebraMap_weightedRestrictedSubring] using h
+  rw [tateSeriesHom, ← Subring.map_map, tateSeries.map_splitRingEquiv_tateSeriesPlus]
+  exact tateSeries.map_mapRingHom_tateSeriesPlus (φ := (P.π : tateSeries P.N A →+* C))
+    P.isOpenQuotientMap_π (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
 
 /-- The kernel of the induced map is the closure of the ideal of the equations of `P`. -/
 theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
@@ -179,25 +141,22 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
   have hIc : IsClosed (I.closure : Set (tateSeries (P.N + M) A)) := by
     rw [Ideal.coe_closure]
     exact isClosed_closure
-  refine le_antisymm (fun f hf ↦ ?_) ?_
+  refine le_antisymm (fun f hf ↦ ?_) <|
+    Ideal.closure_le_ker_of_continuous (P.isOpenQuotientMap_tateSeriesHom M).continuous <|
+      Ideal.span_le.mpr ?_
   · let J : Ideal (tateSeries M (tateSeries P.N A)) := I.closure.comap
       (tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _).symm.toRingHom
     have hJc : IsClosed (J : Set (tateSeries M (tateSeries P.N A))) :=
       hIc.preimage tateSeries.continuous_splitRingEquiv_symm
     -- Series in `X` that vanish in `C` lie in the closed ideal as constant series.
-    have hker (g : tateSeries P.N A) (hg : P.π g = 0) :
-        algebraMap _ (tateSeries M (tateSeries P.N A)) g ∈ J := by
-      have hg' : g ∈ (closure (Ideal.span (Set.range P.F)) : Set (tateSeries P.N A)) := by
-        rw [← Ideal.coe_closure, SetLike.mem_coe, ← P.ker_π]
-        exact hg
+    have hker : RingHom.ker (P.π : tateSeries P.N A →+* C) ≤
+        J.comap (algebraMap (tateSeries P.N A) (tateSeries M (tateSeries P.N A))) := by
       have hcont : Continuous (algebraMap (tateSeries P.N A)
           (tateSeries M (tateSeries P.N A))) := by
         rw [algebraMap_weightedRestrictedSubring]
         exact continuous_weightedC _
-      refine closure_minimal
-        (t := (J.comap (algebraMap (tateSeries P.N A) (tateSeries M (tateSeries P.N A))) :
-          Set (tateSeries P.N A))) ?_ (hJc.preimage hcont) hg'
-      refine SetLike.coe_subset_coe.mpr (Ideal.span_le.mpr ?_)
+      rw [P.ker_π]
+      refine Ideal.closure_le_of_isClosed (Ideal.span_le.mpr ?_) (hJc.preimage hcont)
       rintro _ ⟨i, rfl⟩
       have hi : tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i) ∈ I.closure :=
         subset_closure (Ideal.subset_span ⟨i, rfl⟩)
@@ -208,17 +167,14 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
       rw [← hi'] at hi
       exact hi
     have hfJ : tateSeries.splitRingEquiv f ∈ J := by
-      refine (hasSum_monomials M (tateSeries.splitRingEquiv f)).mem hJc fun ν ↦
-        J.mul_mem_right _ (hker _ ?_)
+      refine (tateSeries.hasSum_monomials (tateSeries.splitRingEquiv f)).mem hJc fun ν ↦
+        J.mul_mem_right _ (Ideal.mem_comap.mp (hker ?_))
       have h := congrArg (fun g : tateSeries M C ↦
         MvPowerSeries.coeff ν (g : MvPowerSeries (Fin M) C)) (RingHom.mem_ker.mp hf)
       simpa using h
     simpa [J] using hfJ
-  · refine closure_le_of_isClosed ?_ ?_
-    · refine Ideal.span_le.mpr ?_
-      rintro _ ⟨i, rfl⟩
-      simp
-    · exact isClosed_singleton.preimage (P.isOpenQuotientMap_tateSeriesHom M).continuous
+  · rintro _ ⟨i, rfl⟩
+    simp
 
 /-- The morphism of Huber pairs `(A⟨X, Y⟩, A⁺⟨X, Y⟩) → (C⟨Y⟩, C⁺⟨Y⟩)` induced by a presentation. -/
 noncomputable def tateSeriesPairHom :
@@ -253,18 +209,15 @@ theorem isIntegral_map_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ Cpl
     IsIntegral ((tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M)) g := by
   rw [P.map_tateSeriesHom_tateSeriesPlus M]
   set S := (tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)
-  have hS : IsOpen (S : Set C) := by
-    rw [Subring.coe_map]
-    exact P.isOpenQuotientMap_π.isOpenMap _
-      (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
   let R := (integralClosure (tateSeriesPlus M C S) (tateSeries M C)).toSubring
   have hSR : tateSeriesPlus M C S ≤ R := fun x hx ↦
     isIntegral_algebraMap (R := tateSeriesPlus M C S) (x := ⟨x, hx⟩)
   -- `R` contains the open subring of the series with coefficients in `S`, so it is closed.
   have hR : IsClosed (R : Set (tateSeries M C)) :=
     R.toAddSubgroup.isClosed_of_isOpen <| AddSubgroup.isOpen_mono
-      (H₁ := (tateSeriesPlus M C S).toAddSubgroup) hSR (isOpen_weightedSubring _ hS)
-  refine (hasSum_monomials M g).mem hR fun ν ↦ mul_mem ?_
+      (H₁ := (tateSeriesPlus M C S).toAddSubgroup) hSR
+        (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus)
+  refine (tateSeries.hasSum_monomials g).mem hR fun ν ↦ mul_mem ?_
     (prod_mem fun i _ ↦ pow_mem (hSR (tateSeries.X_mem_tateSeriesPlus S i)) _)
   let c : C →+* tateSeries M C := algebraMap C (tateSeries M C)
   let d : S →+* tateSeriesPlus M C S :=
@@ -304,7 +257,7 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
   have hFI (l) : F l ∈ I := subset_closure (Ideal.subset_span ⟨l, rfl⟩)
   have hker : RingHom.ker Φ ≤ I := by
     rw [P.ker_tateSeriesHom Q.N]
-    refine closure_le_of_isClosed ((Ideal.span_mono ?_).trans subset_closure) hIc
+    refine Ideal.closure_le_of_isClosed ((Ideal.span_mono ?_).trans subset_closure) hIc
     rintro _ ⟨i, rfl⟩
     exact ⟨Fin.castAdd Q.N i, by simp [hF]⟩
   have hcomap : (I.map Φ).comap Φ = I := by
@@ -317,7 +270,7 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
       exact hIc
     have hQ : RingHom.ker (Q.π : tateSeries Q.N C →+* D) ≤ I.map Φ := by
       rw [Q.ker_π]
-      refine closure_le_of_isClosed (Ideal.span_le.mpr ?_) hmap
+      refine Ideal.closure_le_of_isClosed (Ideal.span_le.mpr ?_) hmap
       rintro _ ⟨j, rfl⟩
       have hj : algebraMap A C ϖ ^ m j • Q.F j ∈ I.map Φ := by
         rw [← hH j]
@@ -328,8 +281,8 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
     rw [← hcomap]
     exact hQ hf
   · have : T2Space D := Q.t2Space
-    refine closure_le_of_isClosed (Ideal.span_le.mpr ?_)
-      (isClosed_singleton.preimage (Q.continuous_π.comp hΦ.continuous))
+    refine Ideal.closure_le_ker_of_continuous (Q.continuous_π.comp hΦ.continuous)
+      (Ideal.span_le.mpr ?_)
     rintro _ ⟨l, rfl⟩
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
     · simp [hF, Φ]
@@ -376,8 +329,7 @@ private theorem exists_unit_π_tateSeriesHom_jacobian (P : StandardEtalePresenta
     have ht' := congrArg (algebraMap C D) (ht0 (∑ j, m j))
     have hinv : (↑(Units.map (algebraMap C D : C →* D) (u * t ^ ∑ j, m j) * v)⁻¹ : D) =
         algebraMap C D (↑u⁻¹ * (↑t⁻¹ : C) ^ ∑ j, m j) * ↑v⁻¹ := by
-      rw [mul_inv, ← map_inv, Units.val_mul, Units.coe_map, mul_inv, ← inv_pow, Units.val_mul,
-        Units.val_pow_eq_pow_val, MonoidHom.coe_ofClass]
+      simp [mul_comm]
     convert mul_mem (Q.algebraMap_mem_plus huk) hvk using 1
     rw [hinv, IsScalarTower.algebraMap_apply A C D]
     simp only [map_mul, map_pow, map_one, pow_add] at ht' ⊢
@@ -391,15 +343,11 @@ theorem nonempty_of_comp (P : StandardEtalePresentation Aplus ϖ Cplus)
     (Q : StandardEtalePresentation Cplus (algebraMap A C ϖ) Dplus) :
     Nonempty (StandardEtalePresentation Aplus ϖ Dplus) := by
   have hϖ := Q.isPseudoUniformizer
-  have hS : IsOpen ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C) :
-      Set C) := by
-    rw [Subring.coe_map]
-    exact P.isOpenQuotientMap_π.isOpenMap _
-      (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
   -- Lift multiples of the equations over `C` to series with coefficients in `A⁺`.
   have hlift (j : Fin Q.N) : ∃ m : ℕ, ∃ h ∈ tateSeriesPlus (P.N + Q.N) A Aplus.plus,
       P.tateSeriesHom Q.N h = algebraMap A C ϖ ^ m • Q.F j := by
-    obtain ⟨m, hm⟩ := exists_pow_smul_mem_tateSeriesPlus hS hϖ.isTopologicallyNilpotent (Q.F j)
+    obtain ⟨m, hm⟩ := exists_pow_smul_mem_tateSeriesPlus P.isOpen_map_π_tateSeriesPlus
+      hϖ.isTopologicallyNilpotent (Q.F j)
     rw [← P.map_tateSeriesHom_tateSeriesPlus Q.N] at hm
     exact ⟨m, Subring.mem_map.mp hm⟩
   choose m H hH hHm using hlift

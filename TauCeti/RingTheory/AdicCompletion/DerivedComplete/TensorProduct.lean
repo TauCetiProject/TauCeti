@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Functor.Whiskering
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
 # The completed derived tensor product at a multiplicative subset
@@ -279,11 +280,9 @@ def completedDerivedTensorAtHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
         reflector (derivedCompleteAt S).ι ⊣
       (derivedCompleteAt S).lift ((derivedCompleteAt S).ι ⋙
         (TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)) fun N ↦ N.property.derivedHom L :=
-  ((derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).comp
-    (reflectorAdjunction (derivedCompleteAt S).ι)).restrictFullyFaithful
-      (derivedCompleteAt S).fullyFaithfulι (Functor.FullyFaithful.id _)
-      (Functor.rightUnitor _).symm
-      (Functor.leftUnitor _ ≪≫ (ObjectProperty.liftCompιIso _ _ _).symm)
+  Adjunction.restrictReflective
+    (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L)
+    (reflectorAdjunction (derivedCompleteAt S).ι) fun _ hN ↦ hN.derivedHom L
 
 /-- The bijection of `completedDerivedTensorAtHomAdj` is that of the derived tensor–Hom adjunction,
 composed with restriction along the unit of the derived completion. -/
@@ -297,10 +296,8 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
   have h : ((completedDerivedTensorAtHomAdj S L).unit.app M).hom =
       (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).unit.app
         M.obj ≫ ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)).map
-          ((derivedCompletionAtUnit S).app _) := by
-    rw [← ObjectProperty.ι_map, completedDerivedTensorAtHomAdj,
-      Adjunction.map_restrictFullyFaithful_unit_app]
-    simp [ObjectProperty.liftCompιIso]
+          ((derivedCompletionAtUnit S).app _) :=
+    Adjunction.restrictReflective_unit_app_hom ..
   simp [Adjunction.homEquiv_unit, h]
 
 end CompletedTensor
