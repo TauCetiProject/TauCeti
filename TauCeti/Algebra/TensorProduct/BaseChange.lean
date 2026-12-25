@@ -495,13 +495,20 @@ noncomputable def semilinearEquiv (σ : L ≃ₐ[K] L) :
     L ⊗[K] A ≃ₛₗ[(σ.toRingEquiv : L →+* L)] L ⊗[K] A :=
   (LinearEquiv.refl K A).baseChangeₛₗ (τ := (σ.toRingEquiv : L →+* L)) fun r ↦ by simp
 
+/-- The semilinear map underlying the semilinear scalar equivalence is the semilinear scalar
+map. -/
+@[simp]
+theorem semilinearEquiv_toLinearMap (σ : L ≃ₐ[K] L) :
+    (semilinearEquiv (A := A) σ).toLinearMap = semilinearMap σ := by
+  rw [semilinearEquiv, LinearEquiv.coe_baseChangeₛₗ, LinearEquiv.refl_toLinearMap]
+  rfl
+
 /-- The semilinear scalar equivalence agrees pointwise with the scalar action. -/
 @[simp]
 theorem semilinearEquiv_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     semilinearEquiv (A := A) σ x = σ • x := by
-  rw [← LinearEquiv.coe_toLinearMap, semilinearEquiv, LinearEquiv.coe_baseChangeₛₗ,
-    LinearEquiv.refl_toLinearMap, LinearMap.coe_baseChangeₛₗ σ.toLinearMap fun _ ↦ rfl,
-    tensorProductMap_eq_smul]
+  rw [← LinearEquiv.coe_toLinearMap, semilinearEquiv_toLinearMap]
+  exact semilinearMap_apply σ x
 
 /-- The inverse of the semilinear scalar equivalence is the scalar action of the inverse
 automorphism. -/

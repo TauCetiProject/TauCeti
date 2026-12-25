@@ -111,13 +111,13 @@ theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]
-theorem scalarConjGroundPoint_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
-    scalarConjGroundPoint (H := H) σ (baseChangeEquiv k L H g) =
+theorem toPointsAut_standard_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
+    (SemilinearAut.standard H σ).toPointsAut (baseChangeEquiv k L H g) =
       baseChangeEquiv k L H (σ • g) := by
   apply WithConv.ext
   apply (AlgHom.liftEquiv k L H _).symm.injective
   ext a
-  simp only [AlgHom.liftEquiv_symm_apply, scalarConjGroundPoint_apply_one_tmul,
+  simp only [AlgHom.liftEquiv_symm_apply, SemilinearAut.toPointsAut_standard_one_tmul,
     baseChangeEquiv_apply_tmul, equiv_symm_smul_apply, one_mul]
 
 /-- The Galois conjugate of `Ad(g)` by `σ` is `Ad(σ g)`. -/
@@ -128,7 +128,7 @@ theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
       _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := by
     rw [hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
   have h := scalarConj_innerConjugation σ (baseChangeEquiv k L H g) (𝟙 (baseChange (K := L) H))
-  rw [Category.comp_id, scalarConjGroundPoint_baseChangeEquiv, hid,
+  rw [Category.comp_id, toPointsAut_standard_baseChangeEquiv, hid,
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
   rw [conjIso, conjIso, h]
 

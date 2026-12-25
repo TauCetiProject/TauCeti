@@ -130,12 +130,7 @@ theorem circle_T (n : ℤ) : circle (T n) = T (-n) := by
 /-- The two semilinear automorphisms over complex conjugation are different. -/
 theorem split_ne_circle : split ≠ circle := fun h ↦ by
   have hT : (T 1 : ℂ[T;T⁻¹]) = T (-1) := by rw [← split_T, h, circle_T]
-  have hc := congrArg (fun p : ℂ[T;T⁻¹] ↦ p.coeff 1) hT
-  simp only [T_apply] at hc
-  norm_num at hc
-
-private theorem point_T_neg_one_mul (x : ℂ[T;T⁻¹] →ₐ[ℂ] ℂ) : x (T (-1)) * x (T 1) = 1 := by
-  rw [← map_mul, ← T_add, neg_add_cancel, T_zero, map_one]
+  exact T_sub_T_ne_zero (by decide : (1 : ℤ) ≠ -1) (sub_eq_zero.mpr hT)
 
 /-- A complex point of the multiplicative group is fixed by `split` exactly when its coordinate is
 a nonzero real number. -/
@@ -143,7 +138,9 @@ theorem split_toPointsAut_eq_self_iff (x : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] �
     split.toPointsAut x = x ↔ ∃ r : ℝˣ, x.ofConv (T 1) = ((r : ℝ) : ℂ) := by
   have hx : (split.toPointsAut x).ofConv (T 1) = conj (x.ofConv (T 1)) := by
     simpa using split.toPointsAut_apply_apply x (T 1)
-  have h0 : x.ofConv (T 1) ≠ 0 := right_ne_zero_of_mul_eq_one (point_T_neg_one_mul x.ofConv)
+  have h0 : x.ofConv (T 1) ≠ 0 := by
+    rw [← laurentEvalEquiv_symm_apply]
+    exact Units.ne_zero _
   constructor
   · intro h
     rw [h] at hx
@@ -157,9 +154,14 @@ has absolute value `1`. -/
 theorem circle_toPointsAut_eq_self_iff (x : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] ℂ)) :
     circle.toPointsAut x = x ↔ ‖x.ofConv (T 1)‖ = 1 := by
   have hx : (circle.toPointsAut x).ofConv (T 1) = (conj (x.ofConv (T 1)))⁻¹ := by
-    rw [← map_inv₀, ← eq_inv_of_mul_eq_one_left (point_T_neg_one_mul x.ofConv)]
+    have hinv : x.ofConv (T (-1)) = (x.ofConv (T 1))⁻¹ := by
+      rw [← laurentEvalEquiv_symm_apply_inv, ← laurentEvalEquiv_symm_apply,
+        Units.val_inv_eq_inv_val]
+    rw [← map_inv₀, ← hinv]
     simpa using circle.toPointsAut_apply_apply x (T (-1))
-  have h0 : x.ofConv (T 1) ≠ 0 := right_ne_zero_of_mul_eq_one (point_T_neg_one_mul x.ofConv)
+  have h0 : x.ofConv (T 1) ≠ 0 := by
+    rw [← laurentEvalEquiv_symm_apply]
+    exact Units.ne_zero _
   constructor
   · intro h
     rw [h] at hx

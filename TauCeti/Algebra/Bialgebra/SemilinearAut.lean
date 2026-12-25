@@ -279,13 +279,7 @@ theorem symm_comp_self (φ : SemilinearAut H σ) :
 automorphisms. -/
 def equivBialgEquiv : SemilinearAut H (1 : K ≃+* K) ≃ (H ≃ₐc[K] H) where
   toFun φ :=
-    { toFun := φ
-      invFun := φ.symm
-      left_inv := φ.symm_apply_apply
-      right_inv := φ.apply_symm_apply
-      map_add' := map_add φ
-      map_smul' c x := (φ.apply_smul c x).trans (congrArg (· • φ x) (RingAut.one_apply c))
-      map_mul' := map_mul φ
+    { φ.toLinearEquiv, φ.toMulEquiv with
       counit_comp := LinearMap.ext fun x ↦ (φ.counit_apply x).trans (RingAut.one_apply _)
       map_comp_comul := LinearMap.ext fun x ↦ (φ.comul_apply x).symm }
   invFun e :=
@@ -472,12 +466,16 @@ noncomputable def standard (σ : K ≃ₐ[k] K) : SemilinearAut (K ⊗[k] B) σ.
   counit_apply' x :=
     (congrArg counit (ScalarAut.semilinearEquiv_apply σ x)).trans (ScalarAut.counit_smul σ x)
   comul_apply' x := by
-    have hL : (ScalarAut.semilinearEquiv (A := B) σ).toLinearMap = ScalarAut.semilinearMap σ :=
-      LinearMap.ext fun z ↦ (ScalarAut.semilinearEquiv_apply σ z).trans
-        (ScalarAut.semilinearMap_apply σ z).symm
     have h := ScalarAut.comul_smul (A := B) σ x
-    rw [← hL, ← ScalarAut.semilinearEquiv_apply] at h
+    rw [← ScalarAut.semilinearEquiv_toLinearMap, ← ScalarAut.semilinearEquiv_apply] at h
     exact h
+
+/-- The linear equivalence underlying the standard semilinear automorphism is the semilinear
+scalar equivalence. -/
+@[simp]
+theorem standard_toLinearEquiv (σ : K ≃ₐ[k] K) :
+    (standard B σ).toLinearEquiv = ScalarAut.semilinearEquiv σ :=
+  (rfl)
 
 /-- The standard semilinear automorphism is the scalar-factor action of `σ`. -/
 @[simp]
