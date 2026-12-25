@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Presentation
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+public import TauCeti.AlgebraicGeometry.LineBundle.Tensor.Product
 
 /-!
 # Global generation of tensor products and tensor powers

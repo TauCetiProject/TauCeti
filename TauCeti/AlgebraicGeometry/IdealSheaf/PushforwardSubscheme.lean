@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import Mathlib.AlgebraicGeometry.FunctionField
-import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+import TauCeti.AlgebraicGeometry.LineBundle.Tensor.Product
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated

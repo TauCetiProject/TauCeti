@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+public import TauCeti.AlgebraicGeometry.LineBundle.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
