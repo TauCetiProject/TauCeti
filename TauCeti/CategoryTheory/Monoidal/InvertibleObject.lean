@@ -93,6 +93,8 @@ scalar squares to the identity. In a derived category of modules with the Koszul
   objects whose isomorphism class is a unit of the monoid `Skeleton C`;
 * `CategoryTheory.MonoidalCategory.IsInvertible.isIso_ihom_ev_app`: in a closed monoidal category,
   evaluation `X ⊗ (X ⟶[C] Y) ⟶ Y` is an isomorphism for `X` invertible;
+* `CategoryTheory.isIso_curry_of_iso`: in a closed monoidal category, an isomorphism
+  `X ⊗ Y ≅ 𝟙_ C` with an invertible object `X` is a perfect pairing;
 * `CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`: uniqueness of the scalar acting as
   the self-braiding, and `CategoryTheory.MonoidalCategory.selfBraidingScalar_comp_self`: it squares
   to the identity in a symmetric monoidal category.
@@ -438,6 +440,17 @@ theorem ihomUnitIsoOfIso_inv (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ �
         (X ◁ ((ρ_ Y).inv ≫ Y ◁ e₁.inv ≫ (α_ Y X Y).inv ≫ e₂.hom ▷ Y ≫ (λ_ Y).hom) ≫ e₁.hom) :=
   letI := exactPairingOfIso e₂ e₁
   TauCeti.ihomUnitIso_inv Y X
+
+/-- For an object `X` with tensor inverse `Y`, the transpose `Y ⟶ (X ⟶[C] 𝟙_ C)` of a given
+isomorphism `X ⊗ Y ≅ 𝟙_ C` is an isomorphism. It need not be the inverse of `ihomUnitIsoOfIso`,
+which is the transpose of `e₁` corrected by an automorphism of `Y`. -/
+theorem isIso_curry_of_iso (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙_ C) [Closed X] :
+    IsIso (MonoidalClosed.curry e₁.hom) := by
+  let c : Y ⟶ Y := (ρ_ Y).inv ≫ Y ◁ e₁.inv ≫ (α_ Y X Y).inv ≫ e₂.hom ▷ Y ≫ (λ_ Y).hom
+  have : IsIso (c ≫ MonoidalClosed.curry e₁.hom) := by
+    rw [← MonoidalClosed.curry_natural_left, ← ihomUnitIsoOfIso_inv]
+    infer_instance
+  exact IsIso.of_isIso_comp_left c _
 
 /-- An invertible object has a right dual: an exact pairing with some object. -/
 theorem MonoidalCategory.IsInvertible.nonempty_hasRightDual (X : C) [IsInvertible X] :
