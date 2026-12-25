@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.LinearAlgebra.Determinant.Trivialization
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Integer tensor powers of a free module of rank one
@@ -66,8 +68,8 @@ dual.
 
 ## References
 
-* N. Bourbaki, *Algebra II*, Chapters 4–7, Springer (2003), and *Commutative Algebra*, Chapter II,
-  §5.4, for the group of invertible modules, in which `L^{⊗j}` represents the `j`-th power.
+* N. Bourbaki, *Commutative Algebra*, Chapter II, §5.4, for the group of invertible modules, in
+  which `L^{⊗j}` represents the `j`-th power.
 -/
 
 public section
@@ -103,24 +105,15 @@ variable {i j : ℤ}
 
 /-- Multiplying the trivialization by a unit `u` multiplies the coordinate of an element of
 `L^{⊗j}` by `u ^ (-j)`. -/
-theorem val_smul_apply (f : tensorZPow R L j) (u : Rˣ) (e : R ≃ₗ[R] L) :
+theorem val_apply_smul (f : tensorZPow R L j) (u : Rˣ) (e : R ≃ₗ[R] L) :
     f.val (u • e) = ((u ^ (-j) : Rˣ) : R) * f.val e :=
   f.property u e
-
-/-- Any two trivializations of `L` differ by a unit: `e' = u • e`, where `u` is the determinant of
-the change of trivialization. -/
-private theorem det_smul_eq (e e' : R ≃ₗ[R] L) : LinearEquiv.det (e'.trans e.symm) • e = e' := by
-  ext r
-  have h : ((LinearEquiv.det (e'.trans e.symm) : Rˣ) : R) = e.symm (e' 1) := by
-    simp [LinearMap.det_ring]
-  rw [LinearEquiv.smul_apply, h, ← map_smul, smul_eq_mul, mul_comm, ← smul_eq_mul,
-    map_smul, LinearEquiv.apply_symm_apply, ← map_smul, smul_eq_mul, mul_one]
 
 /-- **An element of `L^{⊗j}` is determined by its coordinate in one trivialization of `L`.** -/
 theorem ext_of_apply_eq {f g : tensorZPow R L j} (e : R ≃ₗ[R] L) (h : f.val e = g.val e) :
     f = g := by
   refine Subtype.ext (funext fun e' ↦ ?_)
-  rw [← det_smul_eq e e', val_smul_apply, val_smul_apply, h]
+  rw [← LinearEquiv.det_trans_symm_smul e e', val_apply_smul, val_apply_smul, h]
 
 /-- If `L` has no trivialization, then `L^{⊗j}` is the zero module. -/
 instance [IsEmpty (R ≃ₗ[R] L)] : Subsingleton (tensorZPow R L j) :=
@@ -133,16 +126,14 @@ instance [IsEmpty (R ≃ₗ[R] L)] : Subsingleton (tensorZPow R L j) :=
 evaluation at `e`. -/
 def trivialization (e : R ≃ₗ[R] L) (j : ℤ) : R ≃ₗ[R] tensorZPow R L j where
   toFun r := ⟨fun e' ↦ ((LinearEquiv.det (e'.trans e.symm) ^ (-j) : Rˣ) : R) * r, fun u e' ↦ by
-    have h : LinearEquiv.det ((u • e').trans e.symm) = u * LinearEquiv.det (e'.trans e.symm) :=
-      Units.ext (by simp [LinearMap.det_ring])
-    simp only [h, mul_zpow, Units.val_mul, mul_assoc]⟩
+    simp only [LinearEquiv.det_smul_trans_symm, mul_zpow, Units.val_mul, mul_assoc]⟩
   map_add' r s := Subtype.ext (funext fun e' ↦ mul_add _ r s)
   map_smul' r s := Subtype.ext (funext fun e' ↦ mul_left_comm _ r s)
   invFun f := f.val e
   left_inv r := by simp
   right_inv f := by
     refine Subtype.ext (funext fun e' ↦ ?_)
-    conv_rhs => rw [← det_smul_eq e e', val_smul_apply]
+    conv_rhs => rw [← LinearEquiv.det_trans_symm_smul e e', val_apply_smul]
 
 /-- The inverse of the trivialization of `L^{⊗j}` induced by `e` is evaluation at `e`. -/
 @[simp]
@@ -150,8 +141,15 @@ theorem trivialization_symm_apply (e : R ≃ₗ[R] L) (f : tensorZPow R L j) :
     (trivialization e j).symm f = f.val e :=
   (rfl)
 
-/-- The coordinate of `r • (e 1)^{⊗j}` with respect to `e` is `r`. -/
+/-- The coordinate of `r • (e 1)^{⊗j}` with respect to a trivialization `e'` is `u ^ (-j) * r`,
+where `u` is the unit with `e' = u • e` (`LinearEquiv.det_trans_symm_smul`). -/
 @[simp]
+theorem trivialization_apply (e e' : R ≃ₗ[R] L) (r : R) :
+    (trivialization e j r).val e' =
+      ((LinearEquiv.det (e'.trans e.symm) ^ (-j) : Rˣ) : R) * r :=
+  (rfl)
+
+/-- The coordinate of `r • (e 1)^{⊗j}` with respect to `e` is `r`. -/
 theorem trivialization_apply_self (e : R ≃ₗ[R] L) (r : R) : (trivialization e j r).val e = r :=
   (trivialization e j).symm_apply_apply r
 
@@ -166,7 +164,7 @@ theorem trivialization_smul (u : Rˣ) (e : R ≃ₗ[R] L) (j : ℤ) :
     trivialization (u • e) j = u ^ j • trivialization e j := by
   ext1 r
   refine (eq_trivialization_iff.2 ?_).symm
-  rw [val_smul_apply, LinearEquiv.smul_apply, Submodule.coe_smul, Pi.smul_apply,
+  rw [val_apply_smul, LinearEquiv.smul_apply, Submodule.coe_smul, Pi.smul_apply,
     trivialization_apply_self, smul_eq_mul, zpow_neg, Units.inv_mul_cancel_left]
 
 /-! ### Weights zero, one and minus one -/
@@ -183,8 +181,7 @@ def zeroEquiv [Nonempty (R ≃ₗ[R] L)] : R ≃ₗ[R] tensorZPow R L 0 :=
 @[simp]
 theorem zeroEquiv_apply [Nonempty (R ≃ₗ[R] L)] (r : R) (e : R ≃ₗ[R] L) :
     (zeroEquiv R L r).val e = r := by
-  rw [← det_smul_eq (Classical.arbitrary _) e, val_smul_apply, neg_zero, zpow_zero, Units.val_one,
-    one_mul, zeroEquiv, trivialization_apply_self]
+  simp [zeroEquiv]
 
 /-- **In weight zero every trivialization is the canonical one.** -/
 theorem trivialization_zero [Nonempty (R ≃ₗ[R] L)] (e : R ≃ₗ[R] L) :
@@ -243,8 +240,8 @@ theorem negOneEquiv_apply [Nonempty (R ≃ₗ[R] L)] (φ : Module.Dual R L) (e :
 theorem negOneEquiv_symm_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-1))
     (e : R ≃ₗ[R] L) (x : L) : (negOneEquiv R L).symm f x = f.val e * e.symm x := by
   obtain ⟨φ, rfl⟩ := (negOneEquiv R L).surjective f
-  rw [LinearEquiv.symm_apply_apply, negOneEquiv_apply, mul_comm, ← smul_eq_mul, ← map_smul,
-    ← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
+  have hx : e.symm x • e 1 = x := by simpa using e.symm.apply_smul_symm_one x
+  rw [LinearEquiv.symm_apply_apply, negOneEquiv_apply, mul_comm, ← smul_eq_mul, ← map_smul, hx]
 
 /-- **In weight minus one the trivialization induced by `e` sends `1` to the dual basis vector**
 `e⁻¹ : L → R` of `e 1`. -/
@@ -262,7 +259,7 @@ product of the coordinates in every trivialization. -/
 def mul : tensorZPow R L i →ₗ[R] tensorZPow R L j →ₗ[R] tensorZPow R L (i + j) :=
   LinearMap.mk₂ R
     (fun f g ↦ ⟨f.val * g.val, fun u e ↦ by
-      rw [Pi.mul_apply, Pi.mul_apply, val_smul_apply, val_smul_apply, neg_add, zpow_add,
+      rw [Pi.mul_apply, Pi.mul_apply, val_apply_smul, val_apply_smul, neg_add, zpow_add,
         Units.val_mul, mul_mul_mul_comm]⟩)
     (fun _ _ _ ↦ Subtype.ext (add_mul _ _ _)) (fun _ _ _ ↦ Subtype.ext (smul_mul_assoc _ _ _))
     (fun _ _ _ ↦ Subtype.ext (mul_add _ _ _)) (fun _ _ _ ↦ Subtype.ext (mul_smul_comm _ _ _))
@@ -321,9 +318,11 @@ def dualEquiv [Nonempty (R ≃ₗ[R] L)] : tensorZPow R L (-j) ≃ₗ[R] Module.
 trivialization. -/
 theorem dualEquiv_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-j)) (g : tensorZPow R L j)
     (e : R ≃ₗ[R] L) : dualEquiv R L j f g = f.val e * g.val e := by
-  rw [← det_smul_eq (Classical.arbitrary _) e, val_smul_apply, val_smul_apply, mul_mul_mul_comm,
-    ← Units.val_mul, ← zpow_add, neg_neg, add_neg_cancel, zpow_zero, Units.val_one, one_mul]
-  simp [dualEquiv, mul_comm]
+  let a : R ≃ₗ[R] L := Classical.arbitrary _
+  have h : dualEquiv R L j f g = f.val a * g.val a := by simp [dualEquiv, a, mul_comm]
+  rw [h, ← LinearEquiv.det_trans_symm_smul a e, val_apply_smul, val_apply_smul,
+    mul_mul_mul_comm]
+  simp
 
 /-- **The trivializations of `L^{⊗(-j)}` and `L^{⊗j}` induced by `e` are dual to each other.** In
 particular the basis vectors `(e 1)^{⊗(-j)}` and `(e 1)^{⊗j}` pair to `1`. -/
@@ -351,11 +350,11 @@ the coordinate of `map j φ f` with respect to `e'` is the coordinate of `f` wit
 `φ⁻¹ ∘ e'`. -/
 def map (j : ℤ) (φ : L ≃ₗ[R] L') : tensorZPow R L j ≃ₗ[R] tensorZPow R L' j where
   toFun f := ⟨fun e ↦ f.val (e.trans φ.symm), fun u e ↦ by
-    simp only [LinearEquiv.smul_trans, val_smul_apply]⟩
+    simp only [LinearEquiv.smul_trans, val_apply_smul]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f := ⟨fun e ↦ f.val (e.trans φ), fun u e ↦ by
-    simp only [LinearEquiv.smul_trans, val_smul_apply]⟩
+    simp only [LinearEquiv.smul_trans, val_apply_smul]⟩
   left_inv f := Subtype.ext <| funext fun e ↦
     congrArg f.val (φ.trans_symm_cancel_right e)
   right_inv f := Subtype.ext <| funext fun e ↦
@@ -422,12 +421,11 @@ multiplication by `u ^ j`.** -/
 theorem map_eq_zpow_smul {φ : L ≃ₗ[R] L} {u : Rˣ} (h : ∀ x, φ x = u • x) (f : tensorZPow R L j) :
     map j φ f = u ^ j • f := by
   refine Subtype.ext (funext fun e ↦ ?_)
-  have he : e.trans φ.symm = u⁻¹ • e := by
-    refine LinearEquiv.ext fun r ↦ ?_
-    rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq, h, LinearEquiv.smul_apply,
-      ← Units.smul_def, smul_inv_smul]
-  rw [map_apply, he, val_smul_apply, inv_zpow', neg_neg,
-    Submodule.coe_smul_of_tower, Pi.smul_apply, Units.smul_def, smul_eq_mul]
+  have he : e.trans φ.symm = u⁻¹ • e :=
+    LinearEquiv.ext fun r ↦ by
+      rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq, h, LinearEquiv.smul_apply,
+        ← Units.smul_def, smul_inv_smul]
+  simp [he, val_apply_smul, Units.smul_def]
 
 /-- **An automorphism `φ` of `L` acts on `L^{⊗j}` as multiplication by `(det φ) ^ j`.** -/
 theorem map_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
@@ -437,10 +435,11 @@ theorem map_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
   | inr h =>
     obtain ⟨e⟩ := h
     refine map_eq_zpow_smul (fun x ↦ ?_) f
-    have hφ : LinearEquiv.det ((e.trans φ).trans e.symm) = LinearEquiv.det φ :=
-      Units.ext (by simpa using LinearMap.det_conj φ.toLinearMap e.symm)
-    simpa [hφ, Units.smul_def] using
-      (LinearEquiv.congr_fun (det_smul_eq e (e.trans φ)) (e.symm x)).symm
+    have hφ : LinearEquiv.det ((e.trans φ).trans e.symm) = LinearEquiv.det φ := by
+      simpa only [LinearEquiv.symm_symm] using φ.det_conj e.symm
+    simpa only [LinearEquiv.smul_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, hφ,
+      ← Units.smul_def] using
+      (LinearEquiv.congr_fun (LinearEquiv.det_trans_symm_smul e (e.trans φ)) (e.symm x)).symm
 
 variable (R L j) in
 /-- The action of the automorphisms of `L` on `L^{⊗j}`. -/

@@ -35,25 +35,27 @@ section Five
 variable {ζ : K} (hζ : IsPrimitiveRoot ζ 5) (hζ2 : IsPrimitiveRoot (ζ ^ 2) 5)
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `1` is `2` times that of `ζ`. -/
-theorem five_weight_one : tateTwistTrivialization hζ2 1 1 = tateTwistTrivialization hζ 1 2 :=
-  tateTwistTrivialization_pow_apply hζ hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 1 1
+theorem five_weight_one : hζ2.tateTwistTrivialization 1 1 = hζ.tateTwistTrivialization 1 2 :=
+  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 1 1
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `2` is `4` times that of `ζ`. -/
-theorem five_weight_two : tateTwistTrivialization hζ2 2 1 = tateTwistTrivialization hζ 2 4 :=
-  tateTwistTrivialization_pow_apply hζ hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 2 1
+theorem five_weight_two : hζ2.tateTwistTrivialization 2 1 = hζ.tateTwistTrivialization 2 4 :=
+  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl 2 1
 
 /-- For `n = 5`, the basis vector of `ζ ^ 2` in weight `-1` is `3` times that of `ζ`. -/
 theorem five_weight_neg_one :
-    tateTwistTrivialization hζ2 (-1) 1 = tateTwistTrivialization hζ (-1) 3 :=
-  tateTwistTrivialization_pow_apply hζ hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl (-1) 1
+    hζ2.tateTwistTrivialization (-1) 1 = hζ.tateTwistTrivialization (-1) 3 :=
+  hζ.tateTwistTrivialization_pow_apply hζ2 (u := ⟨2, 3, by decide, by decide⟩) rfl (-1) 1
 
 include hζ in
 /-- For `n = 5`, the basis vectors of `ζ ^ 2` in weights `-1` and `1`, computed from those of `ζ`,
 pair to `3 * 2 = 1`. -/
-theorem five_dualEquiv [NeZero ((5 : ℕ) : K)] :
-    dualEquiv (ZMod 5) (KummerCoeff K 5) 1 (tateTwistTrivialization hζ2 (-1) 1)
-      (tateTwistTrivialization hζ2 1 1) = 1 := by
-  rw [five_weight_neg_one hζ, five_weight_one hζ, dualEquiv_tateTwistTrivialization]
+theorem five_dualEquiv :
+    haveI := hζ.neZero'
+    dualEquiv (ZMod 5) (KummerCoeff K 5) 1 (hζ2.tateTwistTrivialization (-1) 1)
+      (hζ2.tateTwistTrivialization 1 1) = 1 := by
+  have := hζ.neZero'
+  rw [five_weight_neg_one hζ, five_weight_one hζ, hζ.dualEquiv_tateTwistTrivialization]
   decide
 
 end Five
@@ -61,7 +63,7 @@ end Five
 /-- For `n = 2`, the primitive-root trivialization of `μ₂` is the canonical dictionary between `μ₂`
 and `ℤ/2`. -/
 theorem kummerCoeffTrivialization_two [Invertible (2 : K)] {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
-    (r : ZMod 2) : kummerCoeffTrivialization hζ r = (mu2EquivZMod2 K).symm r := by
+    (r : ZMod 2) : hζ.kummerCoeffTrivialization r = (mu2EquivZMod2 K).symm r := by
   rw [AddEquiv.eq_symm_apply]
   obtain rfl | rfl : r = 0 ∨ r = 1 := by decide +revert
   · simp
@@ -70,7 +72,7 @@ theorem kummerCoeffTrivialization_two [Invertible (2 : K)] {ζ : K} (hζ : IsPri
 
 /-- `G_K` acts trivially on `ℤ/3(2)`, for every field `K`: the squares of the units of `ℤ/3` are
 trivial. -/
-theorem smul_three_weight_two (g : AbsoluteGaloisGroup K)
+theorem smul_three_weight_two_eq_self (g : AbsoluteGaloisGroup K)
     (x : FiniteTateTwist K 3 2) : g • x = x := by
   have h (u : (ZMod 3)ˣ) : u ^ (2 : ℤ) = 1 := by decide +revert
   rw [FiniteTateTwist.smul_def, map_eq_det_zpow_smul, h, one_smul]

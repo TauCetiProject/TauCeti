@@ -32,8 +32,9 @@ The same map is needed on the tensor square over `ℤ` of `TauCeti.KummerCoeff F
 coefficient module `μₙ^{⊗2}` of the Galois symbol: there it is `kummerTensorContraction ζ hζ`, and
 `kummerTensorIso ζ hζ` as an isomorphism of discrete Galois modules. The two forms agree on pure
 tensors (`galRepOfModuleEquiv_kummerTensorContraction_tprod`). In terms of the primitive-root
-trivializations `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)` of the finite Tate twists (`tateTwistTrivialization`), the
-contraction `ℤ/n(2) → ℤ/n(1)` is `τ_{ζ,1} ∘ τ_{ζ,2}⁻¹` (`oneEquiv_kummerTensorContraction`).
+trivializations `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)` of the finite Tate twists
+(`IsPrimitiveRoot.tateTwistTrivialization`), the contraction `ℤ/n(2) → ℤ/n(1)` is
+`τ_{ζ,1} ∘ τ_{ζ,2}⁻¹` (`oneEquiv_kummerTensorContraction`).
 
 The contraction depends on `ζ`. If `ζ ^ k` is another primitive root, then the chosen-root
 coordinate of `ζ` is `k` times that of `ζ ^ k` (`muNRepEquivZMod_eq_mul_muNRepEquivZMod_pow`), and
@@ -346,33 +347,35 @@ theorem kummerTensorIso_hom :
 /-- **The root contraction is `τ_{ζ,1} ∘ τ_{ζ,2}⁻¹`**, where `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)` is the
 trivialization of the finite Tate twist by the root `ζ`: under `μₙ^{⊗2} = ℤ/n(2)` and
 `μₙ = ℤ/n(1)`, the contraction sends the basis vector `ζ ⊗ ζ` to `ζ`. -/
-theorem oneEquiv_kummerTensorContraction [NeZero (n : K)]
+theorem oneEquiv_kummerTensorContraction
     (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) :
+    haveI := hζ.neZero'
     tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (kummerTensorContraction ζ hζ t) =
-      tateTwistTrivialization hζ 1
-        ((tateTwistTrivialization hζ (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 t)) := by
+      hζ.tateTwistTrivialization 1
+        ((hζ.tateTwistTrivialization (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 t)) := by
+  have := hζ.neZero'
   have H : (tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n)).toAddMonoidHom.comp
         (kummerTensorContraction ζ hζ).toAddMonoidHom =
-      ((tateTwistTrivialization hζ (2 : ℕ)).symm ≪≫ₗ
-        tateTwistTrivialization hζ 1).toAddMonoidHom.comp (tensorPowerToTateTwist K n 2) := by
+      ((hζ.tateTwistTrivialization (2 : ℕ)).symm ≪≫ₗ
+        hζ.tateTwistTrivialization 1).toAddMonoidHom.comp (tensorPowerToTateTwist K n 2) := by
     ext x : 1
-    obtain ⟨r, hr⟩ := (kummerCoeffTrivialization hζ).surjective (x 0)
+    obtain ⟨r, hr⟩ := hζ.kummerCoeffTrivialization.surjective (x 0)
     obtain ⟨i, rfl⟩ := ZMod.intCast_surjective r
     have hx : kummerCoeffPairing (kummerCupPairing ζ hζ) (x 0) (x 1) = i • x 1 :=
       kummerCoeffPairing_kummerCupPairing_of_eq_pow ζ hζ
-        (by rw [← hr, coe_toMul_kummerCoeffTrivialization_intCast]) _
-    have hτ : (tateTwistTrivialization hζ (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 (tprod x)) =
-        i • (kummerCoeffTrivialization hζ).symm (x 1) := by
-      rw [tateTwistTrivialization_def, tensorZPow.trivialization_symm_apply,
+        (by rw [← hr, hζ.coe_toMul_kummerCoeffTrivialization_intCast]) _
+    have hτ : (hζ.tateTwistTrivialization (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 (tprod x)) =
+        i • hζ.kummerCoeffTrivialization.symm (x 1) := by
+      rw [hζ.tateTwistTrivialization_def, tensorZPow.trivialization_symm_apply,
         val_tensorPowerToTateTwist_tprod, Fin.prod_univ_two, ← hr, LinearEquiv.symm_apply_apply,
         zsmul_eq_mul]
     calc tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (kummerTensorContraction ζ hζ (tprod x))
         = tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (i • x 1) := by
           rw [kummerTensorContraction_tprod, hx]
-      _ = tateTwistTrivialization hζ 1 ((tateTwistTrivialization hζ (2 : ℕ)).symm
+      _ = hζ.tateTwistTrivialization 1 ((hζ.tateTwistTrivialization (2 : ℕ)).symm
             (tensorPowerToTateTwist K n 2 (tprod x))) := by
-          rw [hτ, tateTwistTrivialization_one, LinearEquiv.trans_apply,
-            map_zsmul (kummerCoeffTrivialization hζ), LinearEquiv.apply_symm_apply]
+          rw [hτ, hζ.tateTwistTrivialization_one, LinearEquiv.trans_apply,
+            map_zsmul hζ.kummerCoeffTrivialization, LinearEquiv.apply_symm_apply]
   exact DFunLike.congr_fun H t
 
 end TensorSquare
