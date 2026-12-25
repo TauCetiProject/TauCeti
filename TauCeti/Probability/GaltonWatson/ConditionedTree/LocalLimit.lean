@@ -11,7 +11,6 @@ public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Probability.GaltonWatson.CylinderFormula
 import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # The local limit of size-conditioned critical trees
@@ -142,9 +141,8 @@ theorem tendsto_integral_cond_vertexCount (ν : Measure ℕ) (hcrit : ν.offspri
   by_cases hν : IsProbabilityMeasure ν
   swap
   · -- Both sides are integrals for the zero measure.
-    simp [ProbabilityTheory.cond, bgwLaw_def, kestenLaw_def, spinalLaw_def,
-      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-        (μ := fun _ : List ℕ ↦ ν) fun h ↦ hν (h [])]
+    simp [bgwLaw_of_not_isProbabilityMeasure hν, kestenLaw_of_not_isProbabilityMeasure hν,
+      ProbabilityTheory.cond_eq_zero_of_meas_eq_zero]
   refine (tendsto_integral_sizeConditionedLaw ν hcrit h1 g).congr fun j ↦ ?_
   rw [← map_toLocallyFinite_sizeConditionedLaw, integral_map measurable_from_top.aemeasurable
     g.continuous.aestronglyMeasurable]

@@ -252,6 +252,7 @@ theorem map_rootDegree_kestenLaw (ν : Measure ℕ) [IsProbabilityMeasure ν] :
 
 /-- The root of Kesten's tree has `k` children with probability `k ν {k} / m`, where `m` is the
 offspring mean. When `m` is `0` or `∞`, both sides are zero. -/
+@[simp]
 theorem map_rootDegree_kestenLaw_singleton (ν : Measure ℕ) [IsProbabilityMeasure ν] (k : ℕ) :
     (kestenLaw ν).map rootDegree {k} = k * ν {k} / offspringMean ν := by
   rw [map_rootDegree_kestenLaw, ← map_fst_spineStepLaw, map_fst_spineStepLaw_singleton]
