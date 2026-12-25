@@ -204,12 +204,7 @@ theorem weightMultiset_endOfPoint_tensor {g : H →ₐ[k] K} (hM : IsMixed q (en
     weightMultiset q (endOfPoint (M ⊗[k] N) g) =
       (weightMultiset q (endOfPoint M g) ×ˢ weightMultiset q (endOfPoint N g)).map
         fun x ↦ x.1 + x.2 := by
-  have h : endOfPoint (M ⊗[k] N) g =
-      (TensorProduct.AlgebraTensorModule.distribBaseChange k K M N).symm.conj
-        (TensorProduct.map (endOfPoint M g) (endOfPoint N g)) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    exact (endOfPoint_tensor g).symm
-  rw [h]
+  rw [endOfPoint_tensor_eq_conj]
   -- `rw [weightMultiset_conj]` does not see through the module structure on `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (weightMultiset_conj _).trans (weightMultiset_tensorProduct hM hN)
 
