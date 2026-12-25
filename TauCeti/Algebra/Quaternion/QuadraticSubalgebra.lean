@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
+public import TauCeti.Algebra.Quaternion.SymbolEquiv
 
 import Mathlib.Tactic.LinearCombination
 
@@ -34,6 +35,9 @@ conjugations, carries the norm of `E` to the reduced norm of `B`, and satisfies 
   `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_add_j_mul_eq_zero_iff`: `B = E ⊕ j E`.
 * `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_comm_of_star_eq`: an element of `E` fixed by
   `σ` is central in `B`.
+* `TauCeti.QuaternionAlgebra.normMulEquiv_ofQuadraticAlgebra`,
+  `TauCeti.QuaternionAlgebra.normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul`: the norm-rescaling
+  equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on `E` and sends `j` to `z j`.
 
 ## References
 
@@ -178,6 +182,25 @@ theorem ofQuadraticAlgebra_units_mul_inv (u : (QuadraticAlgebra R a b)ˣ) :
 theorem ofQuadraticAlgebra_units_inv_mul (u : (QuadraticAlgebra R a b)ˣ) :
     ofQuadraticAlgebra c ↑u⁻¹ * ofQuadraticAlgebra c (u : QuadraticAlgebra R a b) = 1 := by
   rw [← map_mul, Units.inv_mul, map_one]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on the
+quadratic subalgebra. -/
+@[simp]
+theorem normMulEquiv_ofQuadraticAlgebra (z : (QuadraticAlgebra R a b)ˣ)
+    (w : QuadraticAlgebra R a b) :
+    normMulEquiv a b c z (ofQuadraticAlgebra _ w) = ofQuadraticAlgebra c w := by
+  have h (d : R) : ofQuadraticAlgebra d w =
+      algebraMap R ℍ[R,a,b,d] w.re + w.im • (⟨0, 1, 0, 0⟩ : ℍ[R,a,b,d]) := by
+    ext <;> simp [ofQuadraticAlgebra_apply]
+  rw [h, h, map_add, AlgEquiv.commutes, map_smul, normMulEquiv_apply_i]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` sends `j` to `z j`, for
+`z` in the quadratic subalgebra. -/
+theorem normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul (z : (QuadraticAlgebra R a b)ˣ) :
+    normMulEquiv a b c z ⟨0, 0, 1, 0⟩ =
+      ofQuadraticAlgebra c (z : QuadraticAlgebra R a b) * ⟨0, 0, 1, 0⟩ := by
+  rw [normMulEquiv_apply_j]
+  ext <;> simp [ofQuadraticAlgebra_apply]
 
 end QuaternionAlgebra
 
