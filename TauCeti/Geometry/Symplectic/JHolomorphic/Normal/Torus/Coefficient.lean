@@ -43,7 +43,10 @@ antilinear part (`TauCeti.IsRealCauchyRiemannOperator.antilinearPart`), at the t
   (`TauCeti.torusLinearCoeff_torusCauchyRiemannOperator`,
   `TauCeti.torusConjCoeff_torusCauchyRiemannOperator`), and so does every operator agreeing with
   it on constants (`TauCeti.torusLinearCoeff_eq_of_apply_const`,
-  `TauCeti.torusConjCoeff_eq_of_apply_const`);
+  `TauCeti.torusConjCoeff_eq_of_apply_const`). Adding `a c + b conj c` to the values on the
+  constants `c` adds `a` and `b` to the coefficients
+  (`TauCeti.torusLinearCoeff_eq_add_of_apply_const`,
+  `TauCeti.torusConjCoeff_eq_add_of_apply_const`);
 * the coefficients of a `C^n` operator are `C^n`
   (`ContMDiffCovariantDerivativeOn.contMDiff_torusLinearCoeff`,
   `ContMDiffCovariantDerivativeOn.contMDiff_torusConjCoeff`);
@@ -193,6 +196,30 @@ theorem torusConjCoeff_eq_of_apply_const
   conv_rhs => rw [← torusConjCoeff_torusCauchyRiemannOperator (ν := ν) (μ := μ)]
   funext x
   rw [torusConjCoeff_apply, torusConjCoeff_apply, h, h]
+
+/-- **Changing the coefficients.** If the values of two operators on the constant functions `c`, at
+the tangent vector `1`, differ by `a c + b conj c`, then their complex-linear coefficients differ by
+`a`. -/
+theorem torusLinearCoeff_eq_add_of_apply_const
+    {D D' : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ} {a b : ℂ ⧸ Λ → ℂ}
+    (h : ∀ (c : ℂ) x, D' (fun _ ↦ c) x (1 : ℂ) = D (fun _ ↦ c) x (1 : ℂ) +
+      (a x * c + b x * conj c)) :
+    torusLinearCoeff D' = torusLinearCoeff D + a := by
+  funext x
+  rw [Pi.add_apply, torusLinearCoeff_apply, torusLinearCoeff_apply, h, h, map_one, conj_I]
+  linear_combination (b x - a x) / 2 * I_mul_I
+
+/-- **Changing the coefficients.** If the values of two operators on the constant functions `c`, at
+the tangent vector `1`, differ by `a c + b conj c`, then their antilinear coefficients differ by
+`b`. -/
+theorem torusConjCoeff_eq_add_of_apply_const
+    {D D' : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ} {a b : ℂ ⧸ Λ → ℂ}
+    (h : ∀ (c : ℂ) x, D' (fun _ ↦ c) x (1 : ℂ) = D (fun _ ↦ c) x (1 : ℂ) +
+      (a x * c + b x * conj c)) :
+    torusConjCoeff D' = torusConjCoeff D + b := by
+  funext x
+  rw [Pi.add_apply, torusConjCoeff_apply, torusConjCoeff_apply, h, h, map_one, conj_I]
+  linear_combination (a x - b x) / 2 * I_mul_I
 
 section Smooth
 
