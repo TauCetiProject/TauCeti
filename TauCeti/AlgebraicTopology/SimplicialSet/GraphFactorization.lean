@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
 # Factoring the graph of a map of simplicial sets over a base
@@ -20,17 +19,16 @@ is a trivial fibration. Then factoring the graph `X ⟶ X ×_S Y` of `f` gives a
 recovering `f` (`SSet.HasGraphFactorization`, `SSet.hasGraphFactorization_of_hasFactorization`).
 
 This is used for the right and the left anodyne extensions in
-`TauCeti/AlgebraicTopology/Quasicategory/RightFibration/Whitehead.lean`. For the anodyne extensions
-and the Kan fibrations, the factorization is `SSet.exists_graph_factorization` below. It is used in
-`TauCeti/AlgebraicTopology/SimplicialSet/Fiber/HomotopyEquivalence.lean` and
-`TauCeti/AlgebraicTopology/SimplicialSet/KanComplex/Whitehead.lean`.
+`TauCeti/AlgebraicTopology/Quasicategory/RightFibration/Whitehead.lean`, and for the anodyne
+extensions and the Kan fibrations in
+`TauCeti/AlgebraicTopology/SimplicialSet/WeakHomotopyEquivalence/TrivialFibration.lean`.
 -/
 
 public section
 
 universe u
 
-open CategoryTheory Limits MorphismProperty HomotopicalAlgebra
+open CategoryTheory Limits MorphismProperty
 
 namespace SSet
 
@@ -72,20 +70,5 @@ theorem hasGraphFactorization_of_hasFactorization (W F : MorphismProperty SSet.{
     by rw [Category.assoc, Category.assoc, pullback.condition],
     htriv _ (F.comp_mem _ _ d.hp (F.pullback_fst p q hq)) _ d.hi ha, d.hi,
     F.comp_mem _ _ d.hp (F.pullback_snd p q hp)⟩
-
-open modelCategoryQuillen in
-/-- Factoring the graph of a map over `S` between Kan fibrations, with source a Kan complex, gives a
-common replacement. The first projection is a trivial fibration, with an anodyne section
-recovering `f`, and the second projection is a Kan fibration. -/
-theorem exists_graph_factorization [KanComplex X] [Fibration p] [Fibration q] (hf : f ≫ q = p) :
-    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
-      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
-        (monomorphisms SSet.{u}).rlp a ∧ anodyneExtensions i ∧ Fibration b := by
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ :=
-    hasGraphFactorization_of_hasFactorization anodyneExtensions (fibrations SSet.{u})
-      (mem_fibrations p) (mem_fibrations q) hf fun a ha i hi hia ↦ by
-        have : Fibration a := ⟨ha⟩
-        exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia
-  exact ⟨T, i, a, b, hia, hib, w, ha, hi, ⟨hb⟩⟩
 
 end SSet

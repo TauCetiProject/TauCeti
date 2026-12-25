@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
-import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 

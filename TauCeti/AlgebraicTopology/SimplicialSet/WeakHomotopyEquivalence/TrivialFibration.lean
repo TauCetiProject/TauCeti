@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
+import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 
 /-!
 # Kan fibrations which are weak homotopy equivalences
@@ -47,6 +48,9 @@ complexes with the maps which are weak homotopy equivalences.
 * `SSet.rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp`: if a weak homotopy equivalence into a
   Kan complex factors as a weak homotopy equivalence, such as an anodyne extension, followed by a
   Kan fibration, then the latter is a trivial fibration.
+* `SSet.exists_graph_factorization`: factoring the graph of a map over a base between Kan
+  fibrations, with source a Kan complex, gives a common replacement whose first projection is a
+  trivial fibration with an anodyne section.
 * `SSet.anodyneExtensions_iff_isWeakHomotopyEquivalence`: a monomorphism into a Kan complex is
   anodyne exactly when it is a weak homotopy equivalence.
 * `SSet.isWeakHomotopyEquivalence_fiber_map_of_section`: a section of a trivial fibration followed
@@ -131,6 +135,22 @@ theorem rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp {A : SSet.{u}} {i : 
     (hi : IsWeakHomotopyEquivalence i) (fac : i ≫ p = f) : (monomorphisms SSet.{u}).rlp p := by
   have : IsWeakHomotopyEquivalence (i ≫ p) := by rwa [fac]
   exact (rlp_monomorphisms_iff_isWeakHomotopyEquivalence p).2 (.of_precomp i p)
+
+/-- Factoring the graph of a map over `S` between Kan fibrations, with source a Kan complex, gives a
+common replacement. The first projection is a trivial fibration, with an anodyne section
+recovering `f`, and the second projection is a Kan fibration. -/
+theorem exists_graph_factorization {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
+    [KanComplex X] [Fibration p] [Fibration q] (hf : f ≫ q = p) :
+    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
+      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
+        (monomorphisms SSet.{u}).rlp a ∧ anodyneExtensions i ∧ Fibration b := by
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ :=
+    hasGraphFactorization_iff.1 <|
+      hasGraphFactorization_of_hasFactorization anodyneExtensions (fibrations SSet.{u})
+        (mem_fibrations p) (mem_fibrations q) hf fun a ha i hi hia ↦ by
+          have : Fibration a := ⟨ha⟩
+          exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia
+  exact ⟨T, i, a, b, hia, hib, w, ha, hi, ⟨hb⟩⟩
 
 /-- A monomorphism into a Kan complex is an anodyne extension exactly when it is a weak homotopy
 equivalence. -/
