@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
-import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
@@ -75,7 +74,7 @@ theorem sum_Ici_eq_iff [LocallyFiniteOrderTop α] (f g : α → 𝕜) :
 /-- **Möbius inversion with weights** in an Eulerian poset with grade `ρ`: the sums
 `g u = ∑_{s ≤ u} G s * a ^ (ρ(u) - ρ(s))` satisfy `∑_{u ≤ t} g u * (-a) ^ (ρ(t) - ρ(u)) = G t`.
 The Eulerian condition `μ(u, t) = (-1) ^ (ρ(t) - ρ(u))` is only needed for the given `t`. -/
-theorem sum_Iic_sum_Iic_mul_neg_pow {A : Type*} [CommRing A] [LocallyFiniteOrderBot α]
+theorem sum_Iic_sum_Iic_mul_neg_pow {A : Type*} [Ring A] [LocallyFiniteOrderBot α]
     [GradeOrder ℕ α] {t : α}
     (ht : ∀ u ≤ t, mu ℤ u t = (-1) ^ (grade ℕ t - grade ℕ u)) (a : A) (G : α → A) :
     ∑ u ∈ Iic t, (∑ s ∈ Iic u, G s * a ^ (grade ℕ u - grade ℕ s)) *
@@ -89,7 +88,9 @@ theorem sum_Iic_sum_Iic_mul_neg_pow {A : Type*} [CommRing A] [LocallyFiniteOrder
   refine sum_congr rfl fun s hs ↦ ?_
   have hsu : grade ℕ s ≤ grade ℕ u := grade_mono (mem_Iic.1 hs)
   rw [neg_pow a, show grade ℕ t - grade ℕ s =
-    (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add, map_pow, map_neg, map_one]
-  ring
+    (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add, map_pow, map_neg, map_one,
+    ← mul_assoc (G s)]
+  -- The sign `(-1) ^ (ρ(t) - ρ(u))` is central.
+  exact ((Commute.neg_one_left _).pow_left _).symm.left_comm _
 
 end IncidenceAlgebra

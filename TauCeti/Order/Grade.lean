@@ -189,15 +189,17 @@ theorem StrictMono.grade_le_grade_of_Iic {α β : Type*} [Preorder α] [GradeMin
       have := hcov.grade_eq_add_one
       omega
     exact (ih ⟨z, hzx.le.trans x.property⟩ hzn).trans_lt
-      (grade_strictMono (hf (show (⟨z, _⟩ : Set.Iic a) < x from hzx)))
+      (grade_strictMono (hf (Subtype.coe_lt_coe.1 hzx)))
 
 /-- An order isomorphism between two principal order ideals preserves the grade, if both gradings
 send minimal elements to zero. In particular, such a grading is unique. -/
 theorem OrderIso.grade_apply_of_Iic {α β : Type*} [Preorder α] [GradeMinOrder ℕ α]
     [Preorder β] [GradeMinOrder ℕ β] {a : α} {b : β} (e : Set.Iic a ≃o Set.Iic b)
     (x : Set.Iic a) : grade ℕ (e x : β) = grade ℕ (x : α) := by
-  have h1 : StrictMono fun y ↦ (e y : β) := fun _ _ h ↦ e.strictMono h
-  have h2 : StrictMono fun y ↦ (e.symm y : α) := fun _ _ h ↦ e.symm.strictMono h
+  have h1 : StrictMono fun y ↦ (e y : β) := fun _ _ h ↦
+    Subtype.coe_lt_coe.2 (e.strictMono h)
+  have h2 : StrictMono fun y ↦ (e.symm y : α) := fun _ _ h ↦
+    Subtype.coe_lt_coe.2 (e.symm.strictMono h)
   refine le_antisymm ?_ (h1.grade_le_grade_of_Iic x)
   simpa using h2.grade_le_grade_of_Iic (e x)
 

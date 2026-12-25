@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Reverse
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.Finset.Grade
 public import Mathlib.Data.Finset.Interval
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.ComputeDegree
@@ -32,10 +32,11 @@ For the face lattice of a polytope with rational vertices, the coefficients of `
 intersection cohomology Betti numbers of a projective toric variety, whence the name. For the
 lattice of subsets of a set with `d ≥ 1` elements, `h(⊤) = 1 + x + ⋯ + x ^ (d - 1)`.
 
-A graded poset is *Eulerian* if `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`. The main result
-is that in an Eulerian poset the coefficients of `h(t)`, which has degree `ρ(t) - 1`, are
-symmetric. For the face lattices of simplicial polytopes these symmetries are the Dehn–Sommerville
-equations. The Eulerian condition cannot be dropped: for the three-element chain, `h(⊤) = x`.
+A graded poset is *Eulerian* if `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`; this is
+`TauCeti.IsEulerian`. The main result is that in an Eulerian poset the coefficients of `h(t)`,
+which has degree `ρ(t) - 1`, are symmetric. For the face lattices of simplicial polytopes these
+symmetries are the Dehn–Sommerville equations. The Eulerian condition cannot be dropped: for the
+three-element chain, `h(⊤) = x`.
 
 ## Main definitions
 
@@ -47,8 +48,8 @@ equations. The Eulerian condition cannot be dropped: for the three-element chain
 * `OrderIso.toricG_eq_toricG_of_Iic`, `OrderIso.toricH_eq_toricH_of_Iic`: the toric polynomials
   only depend on the isomorphism type of the interval `[⊥, t]`.
 * `TauCeti.monic_toricH`, `TauCeti.natDegree_toricH`: `h(t)` is monic of degree `ρ(t) - 1`.
-* `TauCeti.reflect_toricH`, `TauCeti.coeff_toricH_eq_coeff_sub`: in an Eulerian poset, the
-  coefficients of `h(t)` satisfy `h_i = h_{n - i}`, where `n = ρ(t) - 1`.
+* `TauCeti.IsEulerian.reflect_toricH`, `TauCeti.IsEulerian.coeff_toricH_eq_coeff_sub`: in an
+  Eulerian poset, the coefficients of `h(t)` satisfy `h_i = h_{n - i}`, where `n = ρ(t) - 1`.
 * `Finset.toricG_eq_one`, `Finset.Nonempty.toricH_eq_geom_sum`: the toric polynomials of the
   lattice of finite subsets of a type.
 
@@ -157,10 +158,12 @@ private theorem toricH_apply_of_forall_lt (e : Set.Iic t ≃o Set.Iic t') (s : S
   symm
   refine sum_bij' (fun u hu => (e ⟨u, (mem_Ico.1 hu).2.le.trans s.property⟩ : Q))
     (fun v hv => (e.symm ⟨v, (mem_Ico.1 hv).2.le.trans (e s).property⟩ : P))
-    (fun u hu => mem_Ico.2 ⟨bot_le, e.strictMono (mem_Ico.1 hu).2⟩)
-    (fun v hv => mem_Ico.2 ⟨bot_le, e.symm_apply_lt.2 (mem_Ico.1 hv).2⟩)
+    (fun u hu => mem_Ico.2 ⟨bot_le,
+      Subtype.coe_lt_coe.2 (e.strictMono (Subtype.mk_lt_mk.2 (mem_Ico.1 hu).2))⟩)
+    (fun v hv => mem_Ico.2 ⟨bot_le,
+      Subtype.coe_lt_coe.2 (e.symm_apply_lt.2 (Subtype.mk_lt_mk.2 (mem_Ico.1 hv).2))⟩)
     (by simp) (by simp) fun u hu => ?_
-  rw [h _ (mem_Ico.1 hu).2, e.grade_apply_of_Iic, e.grade_apply_of_Iic]
+  rw [h _ (Subtype.mk_lt_mk.2 (mem_Ico.1 hu).2), e.grade_apply_of_Iic, e.grade_apply_of_Iic]
 
 /-- An order isomorphism between `[⊥, t]` and `[⊥, t']` preserves `toricG` at every point. -/
 private theorem toricG_apply_of_Iic (e : Set.Iic t ≃o Set.Iic t') (s : Set.Iic t) :
@@ -171,7 +174,7 @@ private theorem toricG_apply_of_Iic (e : Set.Iic t ≃o Set.Iic t') (s : Set.Iic
   · rw [(apply_eq_bot_iff_of_Iic e s).2 hs, hs, toricG_bot, toricG_bot]
   rw [toricG_of_ne_bot hs, toricG_of_ne_bot (mt (apply_eq_bot_iff_of_Iic e s).1 hs),
     e.grade_apply_of_Iic, toricH_apply_of_forall_lt e s fun u hu =>
-      ih _ (hn ▸ grade_strictMono hu) u rfl]
+      ih _ (hn ▸ grade_strictMono (Subtype.coe_lt_coe.2 hu)) u rfl]
 
 /-- The toric g-polynomial only depends on the isomorphism type of the interval: if the intervals
 `[⊥, t]` of `P` and `[⊥, t']` of `Q` are order-isomorphic, then `toricG t = toricG t'`. -/
@@ -190,13 +193,13 @@ theorem _root_.OrderIso.toricH_eq_toricH_of_Iic (e : Set.Iic t ≃o Set.Iic t') 
 @[simp]
 theorem _root_.OrderIso.toricG_map (e : P ≃o Q) (t : P) : toricG (e t) = toricG t :=
   (OrderIso.toricG_eq_toricG_of_Iic
-    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, e.le_iff_le⟩).symm
+    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, by simp [← Subtype.coe_le_coe]⟩).symm
 
 /-- The toric h-polynomials are invariant under order isomorphisms. -/
 @[simp]
 theorem _root_.OrderIso.toricH_map (e : P ≃o Q) (t : P) : toricH (e t) = toricH t :=
   (OrderIso.toricH_eq_toricH_of_Iic
-    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, e.le_iff_le⟩).symm
+    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, by simp [← Subtype.coe_le_coe]⟩).symm
 
 end OrderIso
 
@@ -287,8 +290,8 @@ private theorem reflect_toricH_eq_sum {t : P} (ht : t ≠ ⊥) :
           ← reflect_mul _ _ (by omega) (by compute_degree),
           show grade ℕ s + (grade ℕ t - 1 - grade ℕ s) = grade ℕ t - 1 by omega]
 
-/-- If the coefficients of `toricH t` are symmetric, then adding `(X - 1) * toricH t` to `toricG t`
-reverses its coefficients: `g(t) + (x - 1) h(t) = x ^ ρ(t) g(t)(1 / x)`. -/
+/-- For `t ≠ ⊥`, if the coefficients of `toricH t` are symmetric, then adding `(X - 1) * toricH t`
+to `toricG t` reverses its coefficients: `g(t) + (x - 1) h(t) = x ^ ρ(t) g(t)(1 / x)`. -/
 theorem toricG_add_X_sub_one_mul_toricH_eq_reflect {t : P} (ht : t ≠ ⊥)
     (h : (toricH t).reflect (grade ℕ t - 1) = toricH t) :
     toricG t + (X - 1) * toricH t = (toricG t).reflect (grade ℕ t) := by
@@ -308,8 +311,8 @@ variable [DecidableEq P]
 
 /-- **Symmetry of the toric h-polynomial** (Stanley). In an Eulerian poset,
 `h(t) = x ^ (ρ(t) - 1) h(t)(1 / x)`, where `h(t) = toricH t` and `ρ = grade ℕ`. -/
-theorem reflect_toricH (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
-    (t : P) : (toricH t).reflect (grade ℕ t - 1) = toricH t := by
+theorem IsEulerian.reflect_toricH (hP : IsEulerian P) (t : P) :
+    (toricH t).reflect (grade ℕ t - 1) = toricH t := by
   induction t using WellFoundedLT.induction with
   | _ t ih =>
   by_cases ht : t = ⊥
@@ -323,7 +326,8 @@ theorem reflect_toricH (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade
     · rw [← toricG_add_X_sub_one_mul_toricH hu0,
         toricG_add_X_sub_one_mul_toricH_eq_reflect hu0 (ih u (mem_Ico.1 hu).2)]
   -- The term `u = t` of the inversion formula contains `(X - 1) * toricH t`.
-  have hinv := sum_Iic_sum_Iic_mul_neg_pow (hP · t) (X - 1 : ℤ[X]) toricG
+  have hinv := sum_Iic_sum_Iic_mul_neg_pow (fun u (hu : u ≤ t) => hP.mu_eq ℤ hu)
+    (X - 1 : ℤ[X]) toricG
   simp only [← Icc_bot] at hinv
   rw [← add_sum_Ico_eq_sum_Icc bot_le, Nat.sub_self, pow_zero, mul_one,
     ← toricG_add_X_sub_one_mul_toricH ht] at hinv
@@ -343,11 +347,10 @@ theorem reflect_toricH (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade
 toric h-polynomial of `[⊥, t]` satisfy `h_i = h_{n - i}` for `0 ≤ i ≤ n`, where
 `n = grade ℕ t - 1` is its degree. If `t` is the greatest element of a finite Eulerian poset, these
 are the generalized Dehn–Sommerville equations. -/
-theorem coeff_toricH_eq_coeff_sub
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
-    (t : P) {i : ℕ} (hi : i ≤ grade ℕ t - 1) :
+theorem IsEulerian.coeff_toricH_eq_coeff_sub (hP : IsEulerian P) (t : P) {i : ℕ}
+    (hi : i ≤ grade ℕ t - 1) :
     (toricH t).coeff i = (toricH t).coeff (grade ℕ t - 1 - i) := by
-  conv_lhs => rw [← reflect_toricH hP t]
+  conv_lhs => rw [← hP.reflect_toricH t]
   rw [coeff_reflect, revAt_le hi]
 
 end Symmetry
