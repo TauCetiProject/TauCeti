@@ -246,12 +246,15 @@ theorem eventuallyEq_transportGerm_tsum {J L : Type*} [Fintype J] (P : Matrix L 
       =ᶠ[𝓝[≠] 0] fun q => ∑ j, P l j * q ^ integerShift P r s hP l j *
         ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n * q ^ n := by
   classical
-  rw [← Filter.Germ.coe_eq, ← meromorphicGerms.coe_eq_laurentSeries_tsum]
+  have htransport :=
+    meromorphicGerms.coe_eq_laurentSeries_tsum (transportGerm P r s hP h l)
+  simp only [sub_zero] at htransport
+  rw [← Filter.Germ.coe_eq, ← htransport]
   -- Unfold the finite sum in the germ ring before choosing Laurent-sum representatives.
   rw [transportGerm_def]
   simp only [AddSubmonoidClass.coe_finsetSum, meromorphicGerms.coe_smul,
     Subring.coe_mul, meromorphicGerms.coe_zpow, meromorphicGerms.coe_coordinate, sub_zero]
-  simp only [meromorphicGerms.coe_eq_laurentSeries_tsum, ← Filter.Germ.coe_pow,
+  simp only [meromorphicGerms.coe_eq_laurentSeries_tsum, sub_zero, ← Filter.Germ.coe_pow,
     ← Filter.Germ.coe_mul, ← Filter.Germ.coe_smul]
   have hsum := map_sum (Filter.Germ.coeRingHom (R := ℂ) (𝓝[≠] (0 : ℂ)))
     (fun j => P l j • ((fun z : ℂ => z) ^ integerShift P r s hP l j *
