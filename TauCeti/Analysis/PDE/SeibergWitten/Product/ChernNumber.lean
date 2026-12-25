@@ -105,18 +105,26 @@ theorem integralTopForm_wedge_self_curvaturePairing_eq_addCircle_prod
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
   rw [even_two.neg_one_pow, one_zsmul] at hX
+  -- The degrees `0 + 1` and `2 + 1` of `hX` are `1` and `3` by definition.
   replace hX := hX.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)
-  have hd := singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross (p := p)
-    (Y := TopCat.of Y) (e := e) ((o.toHomologicalOrientation hY).intFundamentalClass hY) hκ
-  replace hd := (congrArg (fun μ ↦ (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2)
-    (q := 2) (n := 4) rfl μ ((2 : ℤ) • e - κ) ((2 : ℤ) • e - κ)) hX).trans hd
+  have hd : (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
+        ((2 : ℤ) • e - κ) ((2 : ℤ) • e - κ) =
+      4 * ((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
+          e e -
+        (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
+          κ e) := by
+    rw [hX]
+    -- The computation on cross products is stated for the space `TopCat.of (AddCircle p) ⊗
+    -- TopCat.of Y`, which is by definition `TopCat.of (AddCircle p × Y)`.
+    exact singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross (p := p)
+      (Y := TopCat.of Y) (e := e) ((o.toHomologicalOrientation hY).intFundamentalClass hY) hκ
   rw [hl] at h
-  refine h.trans ((congrArg (fun k : ℤ ↦ 4 * π ^ 2 * (k : ℝ)) hd).trans ?_)
-  rw [← hX]
-  have key (k : ℤ) : 4 * π ^ 2 * ((4 * k : ℤ) : ℝ) = 16 * π ^ 2 * (k : ℝ) := by
-    push_cast
-    ring
-  exact key _
+  rw [h, hd]
+  push_cast
+  ring
 
 /-- **`∫ F ∧ F ≥ 0` on `(ℝ / pℤ) × Y` when `d(e) ≥ 0`.** In the situation of
 `TauCeti.SeibergWitten.integralTopForm_wedge_self_curvaturePairing_eq_addCircle_prod`, if the

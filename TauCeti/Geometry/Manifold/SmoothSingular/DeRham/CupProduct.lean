@@ -36,9 +36,10 @@ class.
 `f^* h` for a smooth map `f : M → CPⁿ` and the first Chern class `h` of the Hopf line, and for all
 large `n` (`TauCeti.ComplexProjectiveSpace.`
 `eventually_exists_singularCohomologyMap_hopfLineFirstChernClass_eq`). Both sides are natural, and
-the periods of `φ ∧ φ` depend only on those of `φ`, so it suffices to treat `h` on `CPⁿ`. There
-`H₄(CPⁿ; ℤ)` is infinite cyclic, so the formula needs to be checked on one class where the cup
-square of `h` is nonzero. For this, pull `h` back to a product `T × T` of two tori, as the class
+the periods of `φ ∧ φ` depend only on those of `φ` (`TauCeti.closedFormHomologyPeriod_wedge_congr`),
+so it suffices to treat `h` on `CPⁿ`. There `H₄(CPⁿ; ℤ)` is infinite cyclic, so the formula needs
+to be checked on one class where the cup square of `h` is nonzero. For this, pull `h` back to a
+product `T × T` of two tori, as the class
 `u = pr₁^* b + pr₂^* b` with `⟨b, [T]⟩ ≠ 0`. On `[T] × [T]` both `⟨u ⌣ u, -⟩` and the period of the
 square of a representing form are `2 ⟨b, [T]⟩²`: the squares of the two summands vanish, as the
 projections kill `[T] × [T]`, and the mixed terms are products of values on `[T]`.
@@ -109,27 +110,10 @@ private theorem Represents.mpullback {f : M → N} (hf : ContMDiff I J ∞ f) {�
     Represents (closedForms.mpullback f hf 2 φ)
       (TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u) :=
   AddMonoidHom.ext fun z ↦ by
-    rw [closedFormHomologyPeriod_mpullback, hφ, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
-    -- `ContinuousMap.singularHomologyMap` is by definition the singular homology functor map.
+    rw [closedFormHomologyPeriod_mpullback, hφ, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
+      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
     exact congrArg (fun g ↦ Int.castAddHom ℝ (g.hom z))
       (TopCat.singularKronecker_naturality (k := ℤ) (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u).symm
-
-/-- The periods of a wedge product depend only on the periods of the factors. -/
-private theorem closedFormHomologyPeriod_wedgeClosed_congr {φ φ' θ θ' : closedForms I M 2}
-    (hφ : closedFormHomologyPeriod φ = closedFormHomologyPeriod φ')
-    (hθ : closedFormHomologyPeriod θ = closedFormHomologyPeriod θ') :
-    closedFormHomologyPeriod (wedgeClosed φ θ) = closedFormHomologyPeriod (wedgeClosed φ' θ') := by
-  have h₁ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ - φ')).2
-    (by rw [closedFormHomologyPeriod_sub, hφ, sub_self])
-  have h₂ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (θ - θ')).2
-    (by rw [closedFormHomologyPeriod_sub, hθ, sub_self])
-  rw [← sub_eq_zero, ← closedFormHomologyPeriod_sub]
-  refine closedFormHomologyPeriod_eq_zero_of_mem_exactForms _ ?_
-  have h := add_mem (SmoothForm.wedge_mem_exactForms_of_left_mem h₁ θ.property)
-    (SmoothForm.wedge_mem_exactForms_of_right_mem φ'.property h₂)
-  convert h using 1
-  simp only [Submodule.coe_sub, map_sub, LinearMap.sub_apply]
-  abel
 
 omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
 private theorem wedgeClosed_add_left (φ φ' θ : closedForms I M 2) :
@@ -193,7 +177,7 @@ private theorem cup_singularCohomologyMap (f : C(X, Y)) (u v : H2 Y)
     cup (TopCat.singularCohomologyMap (TopCat.ofHom f) 2 u)
         (TopCat.singularCohomologyMap (TopCat.ofHom f) 2 v) z =
       cup u v (ContinuousMap.singularHomologyMap ℤ 4 f z) := by
-  rw [cup_apply, cup_apply]
+  rw [cup_apply, cup_apply, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
   exact TopCat.singularCupPairing_naturality ℤ (TopCat.ofHom f) (p := 2) (q := 2) (n := 4) rfl z u v
 
 private theorem cup_fst_snd (u : H2 X) (v : H2 Y)
@@ -232,7 +216,7 @@ private theorem Represents.squareAt_iff {φ θ : closedForms I M 2} {u : H2 M}
     (z : ((singularChains ℤ).obj (TopCat.of M)).homology 4) :
     SquareAt φ u z ↔ SquareAt θ u z := by
   have h : closedFormHomologyPeriod φ = closedFormHomologyPeriod θ := hφ.trans hθ.symm
-  rw [SquareAt, SquareAt, closedFormHomologyPeriod_wedgeClosed_congr h h]
+  rw [SquareAt, SquareAt, closedFormHomologyPeriod_wedge_congr h h]
 
 /-- The class `pr₁^* b + pr₂^* c` of a product. -/
 private def sumClass {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] (b : H2 X) (c : H2 Y) :
@@ -284,15 +268,11 @@ private theorem squareAt_sumForm (b : H2 M) (c : H2 N)
   rw [SquareAt, cup_sumClass, sumForm, wedgeClosed_add_left, wedgeClosed_add_right,
     wedgeClosed_add_right, wedgeClosed_comm (closedForms.mpullback Prod.snd contMDiff_snd 2 ρ),
     wedgeClosed_mpullback, wedgeClosed_mpullback]
-  simp only [closedFormHomologyPeriod_add, add_apply, closedFormHomologyPeriod_mpullback, h]
-  have h₁ := TopCat.singularHomologyMap_fst_singularHomologyCrossBilinear_eq_zero ℤ
-    (p := 2) (q := 2) (n := 4) rfl two_ne_zero x y
-  have h₂ := TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero ℤ
-    (p := 2) (q := 2) (n := 4) rfl two_ne_zero x y
-  -- `erw`: the projections are written as functions by the forms, and as continuous maps by `h₁`
-  -- and `h₂`.
-  erw [h₁, h₂]
-  rw [map_zero, map_zero]
+  simp only [closedFormHomologyPeriod_add, add_apply, h,
+    closedFormHomologyPeriod_mpullback_fst_singularHomologyCrossBilinear_eq_zero (i := 2) (j := 2)
+      rfl two_ne_zero,
+    closedFormHomologyPeriod_mpullback_snd_singularHomologyCrossBilinear_eq_zero (i := 2) (j := 2)
+      rfl two_ne_zero]
   push_cast
   ring
 
@@ -350,8 +330,7 @@ private theorem closedFormHomologyPeriod_wedgeClosed_smul_wedgeTimeForm {E H : T
         (SmoothForm.mem_closedForms_iff_isClosed.1 (AddCircle.wedgeTimeForm 1 1).property)⟩ :=
     Subtype.ext <| by
       simp only [map_smul, Submodule.coe_smul, closedForms.coe_mpullback]
-  rw [hw, closedFormHomologyPeriod_smul]
-  refine (congrArg (r * ·) h).trans ?_
+  rw [hw, closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul, h]
   ring
 
 /-- **The test case.** On the product `T × T` of two tori there are a class `u ∈ H²(T × T; ℤ)`

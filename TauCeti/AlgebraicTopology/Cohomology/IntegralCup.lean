@@ -188,6 +188,7 @@ theorem uliftIntIso_hom_eq_integralCoeffIso_hom : uliftIntIso.hom = integralCoef
 
 /-- On singular homology, the coefficient change `TauCeti.integralCoeffIso` back to `ULift ℤ` undoes
 the coefficient change `TauCeti.uliftIntIso` from `ULift ℤ` to `ℤ`. -/
+@[simp]
 theorem singularHomologyFunctor_map_integralCoeffIso_inv_uliftIntIso_hom_apply
     (X : TopCat.{0}) (n : ℕ)
     (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
