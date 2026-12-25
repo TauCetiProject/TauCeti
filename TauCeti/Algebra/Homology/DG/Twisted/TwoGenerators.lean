@@ -44,6 +44,16 @@ These follow from the computation for row-finite cocycles
 (`TauCeti.RowFiniteTwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero`) through
 the identification `TauCeti.TwistingCocycle.twistedCochainComplexIsoToRowFinite`.
 
+When the cocycle itself takes values in an algebra `A` concentrated in degree zero with zero
+differential, such as the truncation of a Barraud–Cornea cocycle to the group ring of the
+fundamental group, and the coefficients are `A` itself, the twisted differential of a function
+`v` from the generators to `A` is `v p * x` at `q` and zero at `p`
+(`TauCeti.TwistingCocycle.twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq`),
+with no homogeneity condition on `v`. So `v` is a cycle exactly when `v p * x = 0`, and a boundary
+exactly when `v p = 0` and `v q` is a left multiple of `x`
+(`TauCeti.TwistingCocycle.twistedDifferential_trivialGrading_zero_eq_zero_iff_of_forall_eq_or_eq`,
+`TauCeti.TwistingCocycle.exists_twistedDifferential_trivialGrading_zero_eq_iff_of_forall_eq_or_eq`).
+
 ## Main results
 
 * `TauCeti.TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq`: the entry `m p q` is a cycle.
@@ -56,6 +66,11 @@ the identification `TauCeti.TwistingCocycle.twistedCochainComplexIsoToRowFinite`
 * `TauCeti.TwistingCocycle.exists_twistedDifferential_eq_of_forall_eq_or_eq`: every cycle of total
   degree `n` is a boundary, when right multiplication by `x` is moreover injective in cohomology in
   the degree of the coefficient of `p`.
+* With coefficients in a trivially graded algebra, the differential, the cycles and the boundaries,
+  in the namespace `TauCeti.TwistingCocycle`:
+  `twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq`,
+  `twistedDifferential_trivialGrading_zero_eq_zero_iff_of_forall_eq_or_eq`,
+  `exists_twistedDifferential_trivialGrading_zero_eq_iff_of_forall_eq_or_eq`.
 * `TauCeti.TwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero`,
   `TauCeti.TwistingCocycle.homologyNegOneLinearEquivOfIsConcentratedInDegreeZero`,
   `TauCeti.TwistingCocycle.isZero_twistedCochainComplex_homology_of_isConcentratedInDegreeZero`:
@@ -303,5 +318,56 @@ theorem isZero_twistedCochainComplex_homology_of_isConcentratedInDegreeZero {n :
 end TwistingCocycle
 
 end DegreeZero
+
+/-! ### Coefficients in a trivially graded algebra -/
+
+namespace TwistingCocycle
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {P : Type*} [Fintype P] {ind : P → ℤ}
+  (m : TwistingCocycle (trivialGrading R A) (0 : A →ₗ[R] A) P ind) {p q : P}
+  (hP : ∀ z, z = p ∨ z = q) (hind : ind q < ind p)
+include hP hind
+
+/-- **The twisted differential on two generators with coefficients in a trivially graded
+algebra.** With coefficients in the algebra `A` itself, concentrated in degree `0` and with zero
+differential, the twisted differential of `v` is `v p * x` at `q` and zero at `p`, where
+`x = m p q`. -/
+theorem twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq [DecidableEq P]
+    (v : P → A) :
+    twistedDifferential m.m (trivialGrading R A) (0 : A →ₗ[R] A) v =
+      Pi.single q (v p * m.m p q) := by
+  have hpq : p ≠ q := ne_of_apply_ne ind hind.ne'
+  funext y
+  rcases hP y with rfl | rfl
+  · rw [m.twistedDifferential_apply_left_of_forall_eq_or_eq hP 0 hind, Pi.single_eq_of_ne hpq,
+      LinearMap.zero_apply]
+  · rw [m.twistedDifferential_apply_right_of_forall_eq_or_eq hP 0, Pi.single_eq_same,
+      LinearMap.zero_apply, zero_add, InternalGrading.koszulTwist_ofDecomposition_trivialGrading,
+      LinearMap.id_apply, op_smul_eq_mul]
+
+/-- **The cycles of a twisted complex on two generators with coefficients in a trivially graded
+algebra**: `v` is a cycle exactly when `v p * x = 0`, where `x = m p q`. -/
+theorem twistedDifferential_trivialGrading_zero_eq_zero_iff_of_forall_eq_or_eq (v : P → A) :
+    twistedDifferential m.m (trivialGrading R A) (0 : A →ₗ[R] A) v = 0 ↔ v p * m.m p q = 0 := by
+  classical
+  rw [m.twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq hP hind,
+    Pi.single_eq_zero_iff]
+
+/-- **The boundaries of a twisted complex on two generators with coefficients in a trivially
+graded algebra**: `v` is a boundary exactly when `v p = 0` and `v q` is a left multiple `a * x` of
+`x = m p q`. -/
+theorem exists_twistedDifferential_trivialGrading_zero_eq_iff_of_forall_eq_or_eq (v : P → A) :
+    (∃ w, twistedDifferential m.m (trivialGrading R A) (0 : A →ₗ[R] A) w = v) ↔
+      v p = 0 ∧ ∃ a, a * m.m p q = v q := by
+  classical
+  have hpq : p ≠ q := ne_of_apply_ne ind hind.ne'
+  simp_rw [m.twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq hP hind]
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨by rw [← hw, Pi.single_eq_of_ne hpq], w p, by rw [← hw,
+    Pi.single_eq_same]⟩, fun ⟨hv, a, ha⟩ ↦ ⟨Pi.single p a, funext fun y ↦ ?_⟩⟩
+  rcases hP y with rfl | rfl
+  · rw [Pi.single_eq_of_ne hpq, hv]
+  · rw [Pi.single_eq_same, Pi.single_eq_same, ha]
+
+end TwistingCocycle
 
 end TauCeti

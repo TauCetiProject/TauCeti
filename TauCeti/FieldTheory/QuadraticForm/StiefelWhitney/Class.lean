@@ -187,7 +187,7 @@ unchanged. -/
 theorem BinaryStep.sw2_eq {w w' : Fin n → Kˣ} (h : BinaryStep w w') : sw2 w = sw2 w' := by
   have key := h.prod_prod_Ioi_eq
     (F := fun a b => Multiplicative.ofAdd (kummerCup K (squareClass a) (squareClass b)))
-    (fun a b c => by rw [squareClass_mul, map_add, AddMonoidHom.add_apply, ofAdd_add])
+    (fun a b c => by rw [squareClass_mul, map_add, add_apply, ofAdd_add])
     (fun a b c d hab => by
       simp only [kummerCup_squareClass_squareClass, cup_kummerClass_congr hab])
   simpa only [sw2_def, ← ofAdd_sum, EmbeddingLike.apply_eq_iff_eq] using key

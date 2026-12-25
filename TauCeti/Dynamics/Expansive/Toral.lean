@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Expansive toral endomorphisms and automorphisms
@@ -122,15 +124,14 @@ private theorem exists_pos_mul_lt_half {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
 the integer matrix `A` has modulus `1`, then the toral automorphism of `A` is an expansive
 homeomorphism for the sup metric of `(ℝ / ℤ)^ι`. -/
 theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det)
-    (hhyp : ∀ z ∈ (A.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    (hhyp : A.IsSpectrallyHyperbolic) :
     ∃ δ > 0, IsExpansive (toralAutomorphism A hA).toEquiv δ := by
   set f := (A.map ((↑) : ℤ → ℝ)).toLin'
   set g := (A⁻¹.map ((↑) : ℤ → ℝ)).toLin'
   -- For `det A = ±1`, the real matrices of `A` and `A⁻¹` give mutually inverse linear maps.
   have hfg : f * g = 1 := by
-    rw [Module.End.mul_eq_comp, show f ∘ₗ g = _ from (Matrix.mulVecLin_mul _ _).symm]
-    simp only [← Int.coe_castRingHom, ← Matrix.map_mul, A.mul_nonsing_inv hA, Matrix.map_one,
-      map_zero, map_one, Matrix.mulVecLin_one, Module.End.one_eq_id]
+    simpa only [f, g, Matrix.toLin'_apply'] using
+      Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA
   obtain ⟨δ, hδ, hδA, hδB⟩ := exists_pos_mul_lt_half
     (norm_nonneg (LinearMap.toContinuousLinearMap (f ^ 1)))
     (norm_nonneg (LinearMap.toContinuousLinearMap (g ^ 1)))
@@ -156,7 +157,8 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
     (by rwa [hv])
   simp only [pow_one] at hfv hgv
   have hzero : v = 0 := LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic hfg
-    (by rwa [show f.charpoly = _ from Matrix.charpoly_mulVecLin _]) hfv hgv
+    (by simpa only [f, Matrix.toLin'_apply'] using
+      isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hhyp)) hfv hgv
   refine hxy (sub_eq_zero.1 ?_)
   rw [← hv, hzero]
   funext _

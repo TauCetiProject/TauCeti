@@ -51,7 +51,10 @@ identities used by the half-space Green kernel, and the splitting of the squared
 point of the hyperplane into the squared distance to the foot of a point and its squared height
 (`TauCeti.norm_sub_sq_eq_of_inner_eq_zero`). For a
 linear isometry `ι : ℂ → F`, the reflection in the hyperplane perpendicular to `ι i` is complex
-conjugation on the plane `ι ℂ` (`LinearIsometry.reflection_orthogonal_singleton_map_I`).
+conjugation on the plane `ι ℂ` (`LinearIsometry.reflection_orthogonal_singleton_map_I`). In
+dimension at least three, for `v ≠ 0` orthogonal to `u`, some such `ι` takes values in `u^⊥` and
+intertwines conjugation with the reflection in the hyperplane perpendicular to `v`
+(`TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`).
 
 In dimension at least two, every vector `v` is sent to `-v` by a linear isometry of determinant
 `1` (`TauCeti.exists_det_eq_one_apply_eq_neg`). For nonzero `v`, this is the composition of the
@@ -430,6 +433,44 @@ theorem _root_.LinearIsometry.reflection_orthogonal_singleton_map_I (ι : ℂ �
   congr 1
   apply Complex.ext <;> simp [Complex.inner]
   ring
+
+/-- **A plane isometry intertwining conjugation with a reflection.** In dimension at least three,
+if `v ≠ 0` is orthogonal to `u`, some linear isometry `j : ℂ → F` with values in `u^⊥` satisfies
+`ρ ∘ j = j ∘ conj` for the reflection `ρ` across `v^⊥`: it sends `1` to a unit vector orthogonal to
+`u` and `v`, and `i` to `v / ‖v‖`. -/
+theorem exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero
+    (hF : 3 ≤ Module.finrank ℝ F) {u v : F} (hv : v ≠ 0) (huv : ⟪v, u⟫_ℝ = 0) :
+    ∃ j : ℂ →ₗᵢ[ℝ] F,
+      (∀ z, (ℝ ∙ v)ᗮ.reflection (j z) = j (starRingEnd ℂ z)) ∧ ∀ z, ⟪j z, u⟫_ℝ = 0 := by
+  -- A nonzero vector `w₀` orthogonal to `u` and `v`.
+  obtain ⟨w₀, hw₀, hw₀0⟩ := exists_ne_zero_mem_orthogonal_pair hF u v
+  have hw₀u : ⟪u, w₀⟫_ℝ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  have hw₀v : ⟪v, w₀⟫_ℝ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  -- The images `w` of `1` and `v'` of `i` form an orthonormal pair.
+  set w := ‖w₀‖⁻¹ • w₀
+  set v' := ‖v‖⁻¹ • v
+  have hwu : ⟪w, u⟫_ℝ = 0 := by rw [real_inner_comm]; simp [w, inner_smul_right, hw₀u]
+  have hv'u : ⟪v', u⟫_ℝ = 0 := by simp [v', inner_smul_left, huv]
+  have hwv' : ⟪w, v'⟫_ℝ = 0 := by
+    simp [w, v', inner_smul_left, inner_smul_right, real_inner_comm, hw₀v]
+  have hon : Orthonormal ℝ ![w, v'] := by
+    refine ⟨fun i ↦ ?_, fun i k hik ↦ ?_⟩
+    · fin_cases i
+      exacts [norm_smul_inv_norm hw₀0, norm_smul_inv_norm hv]
+    · fin_cases i <;> fin_cases k <;> simp_all [real_inner_comm v' w]
+  -- `ρ` is the reflection across `(j i)^⊥`, as `j i = v'` spans the line `ℝ ∙ v`.
+  have hspan : ℝ ∙ v' = ℝ ∙ v := Submodule.span_singleton_smul_eq
+    (isUnit_iff_ne_zero.2 (inv_ne_zero (norm_ne_zero_iff.2 hv))) v
+  let j : ℂ →ₗᵢ[ℝ] F :=
+    (Complex.reLm.smulRight w + Complex.imLm.smulRight v').isometryOfOrthonormal
+      (v := Complex.orthonormalBasisOneI.toBasis) (by simp)
+      (by convert hon; ext i; fin_cases i <;> simp)
+  have hjI : j Complex.I = v' := by simp [j]
+  refine ⟨j, fun z ↦ ?_, fun z ↦ ?_⟩
+  · simpa only [hjI, hspan] using j.reflection_orthogonal_singleton_map_I z
+  · simp [j, inner_add_left, inner_smul_left, hwu, hv'u]
 
 /-- Both points in the positive half-space are closer to each other than to the image pole. -/
 theorem norm_sub_lt_norm_sub_reflection_orthogonal_singleton {v x y : F}

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.LinearAlgebra.Span.Defs
 
 /-!
 # Semilinear actions are linear over the fixed scalars
@@ -34,6 +35,10 @@ on `L`.
   `A`-linear.
 * `TauCeti.MulSemiringAction.smulDistribClass_self`: a semiring with an action by ring
   endomorphisms is a semilinear module over itself.
+* `TauCeti.MulSemiringAction.smulDistribClass_of_isScalarTower`: a `B`-semilinear action is
+  `A`-semilinear, for scalars `A` acting through `B`.
+* `TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem`: the span of a set is stable under
+  an element acting semilinearly if this element maps the set into its span.
 -/
 
 public section
@@ -53,6 +58,18 @@ theorem smulCommClass_of_smulDistribClass (N : Type*) [MulAction B N] [SMul A N]
       _ = (g • a • (1 : B)) • g • n := smul_distrib_smul g _ n
       _ = (a • (1 : B)) • g • n := by rw [smul_comm g a (1 : B), smul_one]
       _ = a • g • n := smul_one_smul B a (g • n)
+
+omit [SMul A B] [SMulCommClass G A B] in
+/-- A `B`-semilinear action of `G` on `N` is `A`-semilinear, if `A` acts on `N` through `B` and the
+actions of `G` on `A` and `B` are compatible. -/
+theorem smulDistribClass_of_isScalarTower (N : Type*) [SMul G A] [SMul A B]
+    [SMulDistribClass G A B] [MulAction B N] [SMul A N] [IsScalarTower A B N] [SMul G N]
+    [SMulDistribClass G B N] : SMulDistribClass G A N where
+  smul_distrib_smul g a n := by
+    calc g • a • n = g • (a • (1 : B)) • n := by rw [smul_one_smul]
+      _ = (g • a • (1 : B)) • g • n := smul_distrib_smul g _ n
+      _ = ((g • a) • (1 : B)) • g • n := by rw [smul_distrib_smul g a (1 : B), smul_one]
+      _ = (g • a) • g • n := smul_one_smul B (g • a) (g • n)
 
 /-- A semiring `R` on which `G` acts by ring endomorphisms is a semilinear `G`-module over itself.
 
@@ -84,5 +101,14 @@ def toSemilinearMap (g : G) : D →ₛₗ[MulSemiringAction.toRingHom G L g] D w
 @[simp]
 theorem toSemilinearMap_apply (g : G) (x : D) : toSemilinearMap L D g x = g • x :=
   (rfl)
+
+variable {L D} in
+/-- If `g : G` acts semilinearly and maps a set `S` into its `L`-span, then it maps the whole span
+of `S` into itself. -/
+theorem smul_mem_span_of_forall_smul_mem {S : Set D} {g : G}
+    (hS : ∀ v ∈ S, g • v ∈ Submodule.span L S) {v : D}
+    (hv : v ∈ Submodule.span L S) : g • v ∈ Submodule.span L S :=
+  (Submodule.span_le (p := (Submodule.span L S).comap (toSemilinearMap L D g))).mpr
+    (fun v hv ↦ by simpa using hS v hv) hv
 
 end TauCeti.DistribMulAction

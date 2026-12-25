@@ -256,8 +256,8 @@ theorem firstDualVector_apply (i j : Fin 10) :
 /-- The vector `firstDualVector i` lies in the dual of the first ten-curve lattice. -/
 theorem firstDualVector_mem_dualCarrier (i : Fin 10) :
     firstDualVector i ∈ firstLattice.dualCarrier :=
-  mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one _ _ firstGram_mul_firstGramTwiceInverse
-    two_ne_zero i
+  mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one _ _
+    firstGram_mul_firstGramTwiceInverse i
 
 /-- `firstDualVector i` pairs every vector with its `i`-th coordinate. -/
 @[simp]
@@ -365,7 +365,7 @@ theorem discriminantQuadraticMap_firstDualClass (i : Fin 10) :
     firstLattice.discriminantQuadraticMap isEven_firstLattice (firstDualClass i) =
       (((firstGramTwiceInverse i i : ℚ) / 4 : ℚ) : AddCircle (1 : ℚ)) :=
   (discriminantQuadraticMap_mk_of_mul_eq_smul_one _ _ firstGram_mul_firstGramTwiceInverse
-    two_ne_zero isEven_firstLattice i).trans (by norm_num)
+    isEven_firstLattice i).trans (by norm_num)
 
 /-- The vector class `C₁*` of the first ten-curve lattice has full norm `-1`, so its quadratic
 value is `1/2`. -/
@@ -496,8 +496,8 @@ theorem secondDualVector_apply (i j : Fin 10) :
 /-- The vector `secondDualVector i` lies in the dual of the second ten-curve lattice. -/
 theorem secondDualVector_mem_dualCarrier (i : Fin 10) :
     secondDualVector i ∈ secondLattice.dualCarrier :=
-  mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one _ _ secondGram_mul_secondGramTwiceInverse
-    two_ne_zero i
+  mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one _ _
+    secondGram_mul_secondGramTwiceInverse i
 
 /-- `secondDualVector i` pairs every vector with its `i`-th coordinate. -/
 @[simp]
@@ -605,7 +605,7 @@ theorem discriminantQuadraticMap_secondDualClass (i : Fin 10) :
     secondLattice.discriminantQuadraticMap isEven_secondLattice (secondDualClass i) =
       (((secondGramTwiceInverse i i : ℚ) / 4 : ℚ) : AddCircle (1 : ℚ)) :=
   (discriminantQuadraticMap_mk_of_mul_eq_smul_one _ _ secondGram_mul_secondGramTwiceInverse
-    two_ne_zero isEven_secondLattice i).trans (by norm_num)
+    isEven_secondLattice i).trans (by norm_num)
 
 /-- The vector class `C₁*` of the second ten-curve lattice has full norm `-1`, so its quadratic
 value is `1/2`. -/

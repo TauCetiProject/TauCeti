@@ -38,6 +38,9 @@ degeneracies only through `φ 1 = 1`.
 * `TauCeti.hochschildChainsMap`: the map `Cₙ(A, M) → Cₙ(B, N)` of Hochschild chains.
 * `TauCeti.hochschildSimplicialMap`: the morphism `X(A, M) ⟶ X(B, N)` of Hochschild simplicial
   modules.
+* `TauCeti.hochschildSimplicialStructureMapₗ`: the structure maps of `X(A, M)` as linear maps over
+  a ring acting on `M` by bimodule endomorphisms.
+* `TauCeti.hochschildSimplicialOver`: `X(A, M)` as a simplicial module over such a ring.
 * `TauCeti.hochschildChainComplexMap`: the chain map `C•(A, M) ⟶ C•(B, N)`.
 * `TauCeti.hochschildHomologyMap`: the induced map `HHₙ(A, M) → HHₙ(B, N)`.
 
@@ -112,6 +115,18 @@ theorem hochschildChainsMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : 
 theorem hochschildChainsMap_id_eq_rTensor (f : M →ₗ[k] N) (n : ℕ) :
     hochschildChainsMap (AlgHom.id k A) f n = f.rTensor (⨂[k]^n A) := by
   rw [hochschildChainsMap, AlgHom.toLinearMap_id, PiTensorProduct.map_id, LinearMap.rTensor_def]
+
+/-- The map of chains induced by the action of a scalar `s` on the coefficients is the action of `s`
+on the chains. -/
+theorem hochschildChainsMap_id_distribSMulToLinearMap_apply {S : Type*} [Monoid S]
+    [DistribMulAction S M] [SMulCommClass k S M] [SMulCommClass S k M] (s : S) {n : ℕ}
+    (x : hochschildChains k A M n) :
+    hochschildChainsMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s) n x = s • x := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, hx, hy, smul_add]
+  | tmul m a =>
+    rw [hochschildChainsMap_id_eq_rTensor, LinearMap.rTensor_tmul, TensorProduct.smul_tmul',
+      DistribSMul.toLinearMap_apply]
 
 /-- The map of chains is additive in the coefficient map. -/
 theorem hochschildChainsMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N) (n : ℕ) :
@@ -220,6 +235,62 @@ theorem hochschildSimplicialMap_app (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
       ModuleCat.ofHom (hochschildChainsMap φ f n) :=
   (rfl)
 
+/-- The structure maps of the Hochschild simplicial module `X(A, M)` are linear over every ring `S`
+acting on the coefficients by endomorphisms of `A`-bimodules: these are the structure maps as
+`S`-linear maps. -/
+noncomputable def hochschildSimplicialStructureMapₗ (S : Type*) [Semiring S] [Module S M]
+    [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M]
+    {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
+    hochschildChains k A M m.unop.len →ₗ[S] hochschildChains k A M n.unop.len :=
+  let φ : hochschildChains k A M m.unop.len →ₗ[k] hochschildChains k A M n.unop.len :=
+    ((hochschildSimplicial k A M).map f).hom
+  { toFun := φ
+    map_add' := map_add φ
+    map_smul' s x := by
+      have : SMulCommClass S k M := .symm _ _ _
+      have h : hochschildChainsMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s) _ (φ x) =
+          φ (hochschildChainsMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s) _ x) :=
+        congr($((hochschildSimplicialMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s)
+          (fun a m ↦ smul_comm s a m) (fun a m ↦ smul_comm s (op a) m)).naturality f).hom x)
+      rw [hochschildChainsMap_id_distribSMulToLinearMap_apply,
+        hochschildChainsMap_id_distribSMulToLinearMap_apply] at h
+      exact h.symm }
+
+/-- The `S`-linear structure maps are the structure maps of the Hochschild simplicial module. -/
+@[simp]
+theorem hochschildSimplicialStructureMapₗ_apply (S : Type*) [Semiring S] [Module S M]
+    [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M]
+    {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) (x : hochschildChains k A M m.unop.len) :
+    hochschildSimplicialStructureMapₗ S f x = ((hochschildSimplicial k A M).map f).hom x :=
+  (rfl)
+
+variable (k A M) in
+/-- The Hochschild simplicial module `X(A, M)` as a simplicial module over a ring `S` acting on the
+coefficients by endomorphisms of `A`-bimodules. -/
+-- Exposed so that its terms unfold to the Hochschild chains.
+@[expose] noncomputable def hochschildSimplicialOver (S : Type*) [Ring S] [Module S M]
+    [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] :
+    SimplicialObject (ModuleCat.{u} S) where
+  obj n := ModuleCat.of S (hochschildChains k A M n.unop.len)
+  map f := ModuleCat.ofHom (hochschildSimplicialStructureMapₗ S f)
+  map_id n := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (hochschildSimplicialStructureMapₗ_apply _ _ x).trans
+      congr($((hochschildSimplicial k A M).map_id n).hom x)
+  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    ((hochschildSimplicialStructureMapₗ_apply _ _ x).trans
+      congr($((hochschildSimplicial k A M).map_comp f g).hom x)).trans <|
+      ((hochschildSimplicialStructureMapₗ_apply _ g _).trans
+        congr(((hochschildSimplicial k A M).map g).hom
+          $(hochschildSimplicialStructureMapₗ_apply _ f x))).symm
+
+/-- The structure maps of `X(A, M)` over `S` are those of the Hochschild simplicial module. -/
+@[simp]
+theorem hochschildSimplicialOver_map (S : Type*) [Ring S] [Module S M] [SMulCommClass k S M]
+    [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
+    (hochschildSimplicialOver k A M S).map f =
+      ModuleCat.ofHom (hochschildSimplicialStructureMapₗ S f) :=
+  rfl
+
 /-- The identities induce the identity morphism of simplicial modules. The intertwining
 hypotheses are arguments, so that any proof of them can be used. -/
 @[simp]
@@ -251,6 +322,14 @@ noncomputable def hochschildChainComplexMap (φ : A →ₐ[k] B) (f : M →ₗ[k
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
     hochschildChainComplex k A M ⟶ hochschildChainComplex k B N :=
   (AlgebraicTopology.alternatingFaceMapComplex _).map (hochschildSimplicialMap φ f hl hr)
+
+/-- The chain map is the alternating face map complex of the morphism of simplicial modules. -/
+theorem hochschildChainComplexMap_def (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
+    hochschildChainComplexMap φ f hl hr =
+      (AlgebraicTopology.alternatingFaceMapComplex _).map (hochschildSimplicialMap φ f hl hr) :=
+  (rfl)
 
 /-- In degree `n`, the chain map is the map of chains. -/
 @[simp]

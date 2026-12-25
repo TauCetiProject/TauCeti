@@ -411,6 +411,29 @@ theorem IsCompletelyReducible.exists_complement_of_le {W S : Subcomodule R C V}
     · simpa only [Subcomodule.subtype_apply] using
         Subcomodule.mem_map_of_mem (Subcomodule.subtype W) (Subcomodule.mem_toSubmodule.mp hq)
 
+/-- If the source is completely reducible, every vector in the image of a comodule morphism is
+the image of a vector of a subcomodule on which the morphism is injective, namely a subcomodule
+complement of the kernel. Flatness of the coalgebra suffices over a general ring. -/
+theorem Hom.exists_subcomodule_injective_preimage {M N : Type*} [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N] (f : Hom R C M N)
+    (hM : IsCompletelyReducible R C M) {n : N} (hn : n ∈ LinearMap.range f.toLinearMap) :
+    ∃ (P : Subcomodule R C M) (p : P), Function.Injective (f.comp P.subtype) ∧ f p = n := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+  obtain ⟨P, hP⟩ := hM.exists_isCompl (Hom.ker f)
+  obtain ⟨m, hm⟩ := hn
+  obtain ⟨a, ha, b, hb, hab⟩ :=
+    Submodule.mem_sup.mp (hP.sup_eq_top ▸ (Submodule.mem_top : m ∈ (⊤ : Submodule R M)))
+  refine ⟨P, ⟨b, hb⟩, fun z z' h ↦ ?_, ?_⟩
+  · have hdisj : Disjoint P.toSubmodule (LinearMap.ker f.toLinearMap) := by
+      simpa only [← Hom.ker_toSubmodule] using hP.disjoint.symm
+    apply Subtype.ext
+    apply (LinearMap.disjoint_ker_iff_injOn.mp hdisj) z.property z'.property
+    simpa only [Hom.comp_apply, Subcomodule.subtype_apply, Hom.coe_toLinearMap] using h
+  · change f b = n
+    rw [← hm, ← hab, map_add]
+    simp only [Hom.coe_toLinearMap, Hom.mem_ker.mp ha, zero_add]
+
 
 /-- Let `Q` be maximal among the subcomodules meeting `W` trivially. Then `W ⊔ Q` contains every
 completely reducible subcomodule `F`: otherwise a complement in `F` of `F ∩ (W ⊔ Q)` could be

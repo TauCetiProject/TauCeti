@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Conformal
+import TauCeti.Geometry.Manifold.ContMDiff.RPow
 
 /-!
 # The Riemannian volume under a conformal change of metric
@@ -29,17 +30,24 @@ invariance of the denominator of the Yamabe quotient under `v ↦ u v`.
 
 The copies of `M` carry their Borel `σ`-algebras. The identities refine the pointwise
 comparison of chart densities `TauCeti.WithMetric.chartVolumeDensity_rescale`, and use no
-orientation.
+orientation. For pointwise positively proportional metrics, the `2 / N` power of the relative
+volume density gives a rescaling factor. In real dimension two this is the density itself.
 
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.relativeVolumeDensity_rescale`: the conformal relative density.
+* `Bundle.ContMDiffRiemannianMetric.eq_rescale_relativeVolumeDensity_rpow`:
+  pointwise proportional metrics are related by rescaling with the `2 / N` power of the density.
+* `Bundle.ContMDiffRiemannianMetric.eq_rescale_relativeVolumeDensity_of_finrank_eq_two`:
+  in real dimension two the relative density is the factor relating pointwise proportional metrics.
 
 * `TauCeti.WithMetric.riemannianVolume_rescale`: the Riemannian volume of `f g` is the image of
   the volume of `g` weighted by `f ^ (N / 2)`.
 * `TauCeti.WithMetric.lintegral_riemannianVolume_rescale`,
   `TauCeti.WithMetric.integral_riemannianVolume_rescale`: integration against the volume of `f g`.
 * `TauCeti.WithMetric.riemannianTotalVolume_rescale`: `Vol(f g) = ∫ f ^ (N / 2) dV_g`.
+* `TauCeti.WithMetric.riemannianTotalVolume_rescale_const`: `Vol(c g) = c ^ (N / 2) Vol(g)` for a
+  constant `c > 0`.
 * `TauCeti.WithMetric.integral_abs_rpow_rescale_rpow`: for `ĝ = u ^ (4 / (N - 2)) g`,
   `∫ |v| ^ (2 N / (N - 2)) dV_ĝ = ∫ |u v| ^ (2 N / (N - 2)) dV_g`.
 * `TauCeti.WithMetric.riemannianTotalVolume_rescale_rpow`: `Vol(u ^ (4 / (N - 2)) g) =
@@ -130,6 +138,41 @@ theorem relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul
   · ext v w
     simp [h]
 
+/-- If `g'` is pointwise a positive multiple of `g`, then `g'` is the rescaling of `g` by
+`J ^ (2 / N)`, where `J` is the relative volume density and `N` is the real dimension. In dimension
+zero the metrics agree and the rescaling factor is one. -/
+theorem eq_rescale_relativeVolumeDensity_rpow [IsManifold I (n + 1) M]
+    (g g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
+    g' = g.rescale (fun x ↦ g.relativeVolumeDensity g' x ^ (2 / (Module.finrank ℝ E : ℝ)))
+      ((g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl).rpow_const_of_ne
+        (fun x ↦ (g.relativeVolumeDensity_pos g' x).ne') _)
+      (fun x ↦ Real.rpow_pos_of_pos (g.relativeVolumeDensity_pos g' x) _) := by
+  ext x v w
+  by_cases hE : Module.finrank ℝ E = 0
+  · have : Subsingleton (TangentSpace I x) := (Module.finrank_zero_iff.1 hE : Subsingleton E)
+    simp only [Subsingleton.elim w 0, map_zero]
+  obtain ⟨a, ha, hInner⟩ := h x
+  have hDensity := g.relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g' (Real.sqrt_pos.2 ha)
+    (by simpa only [Real.sq_sqrt ha.le] using hInner)
+  have hFactor : g.relativeVolumeDensity g' x ^ (2 / (Module.finrank ℝ E : ℝ)) = a := by
+    rw [hDensity, ← Real.rpow_natCast_mul (Real.sqrt_nonneg a),
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hE), Real.rpow_two, Real.sq_sqrt ha.le]
+  simp only [hInner, ContMDiffRiemannianMetric.rescale_inner, hFactor, smul_apply, smul_eq_mul]
+
+/-- In real dimension two, if `g'` is pointwise a positive multiple of `g`, then `g'` is the
+rescaling of `g` by the relative volume density. -/
+theorem eq_rescale_relativeVolumeDensity_of_finrank_eq_two [IsManifold I (n + 1) M]
+    (g g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (hE : Module.finrank ℝ E = 2)
+    (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
+    g' = g.rescale (g.relativeVolumeDensity g')
+      (g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl) (g.relativeVolumeDensity_pos g') := by
+  refine (g.eq_rescale_relativeVolumeDensity_rpow g' h).trans ?_
+  ext x v w
+  simp only [ContMDiffRiemannianMetric.rescale_inner, hE, Nat.cast_ofNat,
+    div_self (two_ne_zero : (2 : ℝ) ≠ 0), Real.rpow_one]
+
 end Bundle.ContMDiffRiemannianMetric
 
 namespace TauCeti.WithMetric
@@ -209,6 +252,13 @@ theorem riemannianTotalVolume_rescale [CompactSpace M] :
         ∂riemannianVolume I (WithMetric g) := by
   simpa only [relativeVolumeDensity_rescale] using
     riemannianTotalVolume_eq_integral_relativeVolumeDensity g (g.rescale f hf hf_pos)
+
+/-- **Total volume under constant scaling.** On a compact manifold of real dimension `N`, the
+total volume of the metric `c g` is `c ^ (N / 2)` times the total volume of `g`. -/
+theorem riemannianTotalVolume_rescale_const [CompactSpace M] {c : ℝ} (hc : 0 < c) :
+    riemannianTotalVolume I (WithMetric (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc)) =
+      c ^ ((Module.finrank ℝ E : ℝ) / 2) * riemannianTotalVolume I (WithMetric g) := by
+  rw [riemannianTotalVolume_rescale, integral_const_riemannianVolume]
 
 /-- **Total volume of a Yamabe conformal metric.** On a compact manifold of real dimension `N`,
 let `u` be nonnegative and suppose that `u ^ (4 / (N - 2))` is `ContMDiff` of order `n` and

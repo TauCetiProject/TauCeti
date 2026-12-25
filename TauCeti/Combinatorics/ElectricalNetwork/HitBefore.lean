@@ -92,6 +92,16 @@ theorem hitBefore_def (A B : Set V) (x : V) :
 
 variable {N}
 
+/-- A walk cannot enter a subset of `B` strictly before it enters `B`. -/
+theorem hitBefore_eq_zero_of_subset {A B : Set V} (h : A ⊆ B) : N.hitBefore A B = 0 := by
+  ext x
+  simp [hitBefore_def, (Function.hittingAfter_set_antitone _ 0 h).not_gt]
+
+/-- A walk cannot enter a set strictly before it enters the same set. -/
+@[simp]
+theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 :=
+  hitBefore_eq_zero_of_subset Set.Subset.rfl
+
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
   measureReal_nonneg
@@ -137,7 +147,7 @@ theorem hitBefore_eq_sum (hx : 0 < N.weight x) (hxA : x ∉ A) (hxB : x ∉ B) :
 theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
     ∑ y, N.cond x y * (N.hitBefore A B y - N.hitBefore A B x) = 0 := by
   rcases (N.weight_nonneg x).lt_or_eq with hx | hx
-  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_def]
+  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_eq_sum]
     rw [hitBefore_eq_sum hx hxA hxB, Finset.mul_sum, sub_eq_zero]
     refine Finset.sum_congr rfl fun y _ => ?_
     field_simp
@@ -166,7 +176,7 @@ of a unit current from `a` to `z`. For `a = z` both sides vanish. -/
 theorem hitBefore_singleton_eq_voltage_div (hN : N.graph.Preconnected) (x : V) :
     N.hitBefore {a} {z} x = N.voltage a z x / N.effResistance a z := by
   rcases eq_or_ne a z with rfl | ha
-  · simp [hitBefore_def]
+  · simp
   have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {a} {z}) y := by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
     exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.1)

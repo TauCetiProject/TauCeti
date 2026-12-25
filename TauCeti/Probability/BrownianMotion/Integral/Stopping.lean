@@ -70,8 +70,9 @@ theorem BrownianIntegrable.ite_Ioc (hH : BrownianIntegrable ℱ P H)
     (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ) :
     BrownianIntegrable ℱ P
       (fun t ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) := by
-  simpa only [Set.indicator_apply, Set.mem_ofPred_eq, Function.uncurry_apply_pair] using
-    hH.indicator (hσ.measurableSet_predictable_Ioc hτ)
+  classical
+  simpa only [Set.indicator_apply, mem_stochIoc, Function.uncurry_apply_pair] using
+    hH.indicator (hσ.measurableSet_predictable_stochIoc hτ)
 
 /-- Restriction to `(σ,τ]` preserves finite pathwise square energy. No ordering of the
 stopping times is required. -/
@@ -79,8 +80,9 @@ theorem LocallyBrownianIntegrable.ite_Ioc (hH : LocallyBrownianIntegrable ℱ P 
     (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ) :
     LocallyBrownianIntegrable ℱ P
       (fun t ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) := by
-  simpa only [Set.indicator_apply, Set.mem_ofPred_eq, Function.uncurry_apply_pair] using
-    hH.indicator (hσ.measurableSet_predictable_Ioc hτ)
+  classical
+  simpa only [Set.indicator_apply, mem_stochIoc, Function.uncurry_apply_pair] using
+    hH.indicator (hσ.measurableSet_predictable_stochIoc hτ)
 
 /-- Cutoffs along stopping times tending almost surely to infinity converge on each finite
 horizon in expected square-energy norm. Monotonicity of the times is unnecessary. -/

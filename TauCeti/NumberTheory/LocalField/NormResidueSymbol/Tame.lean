@@ -58,6 +58,8 @@ Steinberg relation, `(a, b) = (π, c)`, whose radical is a unit.
   `(a, b) ≡ b ^ (v(a) · (q - 1) / n)` modulo the maximal ideal, read in `U(K,1)`.
 * `TauCeti.normResidueSymbol_eq_iff_mul_inv_zpow_mem_unitFiltration_one`: this congruence
   characterizes `(a, b)` among the `n`-th roots of unity.
+* `TauCeti.normResidueSymbol_uniformizer_eq_iff_residue_eq`: for a uniformizer `π` and a unit `u`
+  with residue `r`, `(π, u)` is the `n`-th root of unity with residue `r ^ ((q - 1) / n)`.
 * `TauCeti.normResidueSymbol_eq_normResidueSymbol_uniformizer`: `(a, b) = (π, c)` for every
   uniformizer `π`.
 * `TauCeti.coe_normResidueSymbol_eq_fst_unitFiltrationZeroEquivProd_pow`: the tame formula
@@ -210,6 +212,32 @@ theorem normResidueSymbol_eq_iff_mul_inv_zpow_mem_unitFiltration_one (hp : ¬ ri
     (disjoint_rootsOfUnity_unitFiltration_one_of_isUnit (isUnit_natCast_iff_not_dvd.2 hp))
     (div_mem (normResidueSymbol K n a b).property ζ.property) hmem
   exact Subtype.ext (div_eq_one.1 h1)
+
+/-- **The power residue symbol.** If `n` is prime to the residue characteristic, `π` is a
+uniformizer and `u` is a unit of `𝒪[K]`, then `(π, u)` is the unique `n`-th root of unity whose
+residue is `r ^ ((q - 1) / n)`, where `r` is the residue of `u` and `q` is the cardinality of the
+residue field. The root of unity `η` enters through the integer `z` underlying it. -/
+theorem normResidueSymbol_uniformizer_eq_iff_residue_eq (hp : ¬ ringChar 𝓀[K] ∣ n) {π : Kˣ}
+    (hπ : IsUniformizer K π) (u : 𝒪[K]ˣ) {z : 𝒪[K]} {η : rootsOfUnity n K}
+    (hz : (z : K) = ((η : Kˣ) : K)) :
+    normResidueSymbol K n π (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) = η ↔
+      residue 𝒪[K] z = residue 𝒪[K] u ^ ((Nat.card 𝓀[K] - 1) / n) := by
+  have hzu : IsUnit z := by
+    refine IsUnit.of_pow_eq_one (n := n) (Subtype.ext ?_) (NeZero.ne n)
+    rw [Subring.coe_pow, hz, ← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ _).1 η.property,
+      Units.val_one, Subring.coe_one]
+  obtain ⟨w, rfl⟩ := hzu
+  have hw : (η : Kˣ) = Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) w := Units.ext hz.symm
+  have hu : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
+    (mem_unitFiltration_zero _).2 ((Valuation.integer.integers (valuation K)).valuation_unit u)
+  -- Membership in `U(K,1)` compares residues.
+  have hres (m : ℕ) : (η : Kˣ) * (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u ^ m)⁻¹ ∈
+      unitFiltration K 1 ↔ residue 𝒪[K] w = residue 𝒪[K] u ^ m := by
+    rw [hw, ← map_pow, ← map_inv, ← map_mul, mem_unitFiltration_one_iff_residue_eq_one]
+    simp [mul_inv_eq_one₀]
+  rw [normResidueSymbol_eq_iff_mul_inv_zpow_mem_unitFiltration_one hp π hu,
+    (isUniformizer_def π).1 hπ]
+  simpa only [toAdd_ofAdd, one_mul, zpow_natCast] using hres ((Nat.card 𝓀[K] - 1) / n)
 
 /-! ### The tame formula for arbitrary arguments -/
 

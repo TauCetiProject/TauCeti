@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
 
@@ -47,6 +48,8 @@ any two elements outside `H` lies in `H` has index dividing two.
   `TauCeti.sum_quotient_eq_add_of_index_two`: a finite sum over them is the sum of two terms.
 * `TauCeti.smul_mk_one_of_notMem_of_index_two` and `TauCeti.smul_mk_of_notMem_of_index_two`: an
   element outside a subgroup of index two exchanges the two cosets.
+* `TauCeti.mul_inv_mem_of_notMem_of_index_two`: two elements outside a subgroup of index two lie in
+  the same right coset.
 * `Subgroup.index_dvd_two_of_mul_mem` and `Subgroup.index_eq_two_of_mul_mem`: if the product of
   any two elements outside a subgroup lies in it, its index divides two, and is two when the
   subgroup is proper.
@@ -98,7 +101,7 @@ theorem monoidHom_sq_eq_one_of_mem_of_conj_eq_inv {M : Type*} [CommMonoid M] {s 
   ext x
   have hx : x ^ 2 = 1 := Subtype.ext
       (by simpa using sq_eq_one_of_mem_of_conj_eq_inv hs hinv x.property)
-  rw [MonoidHom.pow_apply, ← map_pow, hx, map_one, MonoidHom.one_apply]
+  rw [pow_apply, ← map_pow, hx, map_one, one_apply]
 
 /-- **One inverting element outside a subgroup of index two makes every element outside it
 invert.**  If some `s ∉ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then so does every
@@ -198,6 +201,11 @@ theorem smul_mk_of_notMem_of_index_two (hindex : N.index = 2) {s γ : G} (hs : s
   rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq, mul_one, inv_mem_iff]
   exact (Subgroup.mul_mem_iff_of_index_two hindex).2 (iff_of_false hγ hs)
 
+/-- Two elements outside a subgroup of index two lie in the same right coset. -/
+theorem mul_inv_mem_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    {g : G} (hg : g ∉ N) : g * s⁻¹ ∈ N :=
+  (Subgroup.mul_mem_iff_of_index_two hindex).2 (iff_of_false hg (mt N.inv_mem_iff.1 hs))
+
 end TauCeti
 
 namespace Subgroup
@@ -278,5 +286,10 @@ theorem indexTwoCharacter_eq_one_iff (hN : N.index = 2) {γ : G} :
 @[simp]
 theorem ker_indexTwoCharacter (hN : N.index = 2) : (N.indexTwoCharacter hN).ker = N :=
   Subgroup.ext fun _ => (MonoidHom.mem_ker).trans (indexTwoCharacter_eq_one_iff hN)
+
+/-- A subgroup of relative index `2` in `K` is closed under conjugation by elements of `K`. -/
+theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
+    (hidx : H.relIndex K = 2) {k h : G} (hk : k ∈ K) (hh : h ∈ H) : k * h * k⁻¹ ∈ H :=
+  (Subgroup.normal_of_index_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end Subgroup

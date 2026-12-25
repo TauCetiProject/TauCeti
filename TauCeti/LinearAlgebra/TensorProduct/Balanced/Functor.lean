@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
@@ -325,6 +326,13 @@ instance : (functor.{v} R A).Linear R where
     -- `moduleRight` lets `R` act on `M'`.
     exact (tensorHom_tmul R (r • f) (𝟙 N) m n).trans ((smul_tmul R A r (f m) n).trans
       (congrArg (r • ·) (tensorHom_tmul R f (𝟙 N) m n).symm))
+
+/-- The balanced tensor product with a fixed left module is `R`-linear in the right module, for the
+`R`-linear structure `ModuleCat.Algebra.instLinear` of `ModuleCat Aᵐᵒᵖ`: it is `functor R A`, which
+is `R`-linear, followed by evaluation at `N`. -/
+instance (N : ModuleCat.{v} A) : ((functor R A).flip.obj N).Linear R := by
+  rw [← comp_evaluation]
+  infer_instance
 
 end Linear
 

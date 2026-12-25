@@ -36,17 +36,6 @@ namespace Module.Grassmannian
 variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
   {P : Type*} [AddCommGroup P] [Module R P] {k : ℕ}
 
-/-- Inverse image along a surjection preserves a finite projective quotient and its rank. -/
-noncomputable def comap (N : G(k, P; R)) (f : M →ₗ[R] P) (hf : Function.Surjective f) :
-    G(k, M; R) :=
-  ofSurjective (N.toSubmodule.mkQ ∘ₗ f) (N.toSubmodule.mkQ_surjective.comp hf) N.rankAtStalk_eq
-
-/-- The kernel of the pulled-back quotient is the inverse image of the original kernel. -/
-@[simp]
-theorem toSubmodule_comap (N : G(k, P; R)) (f : M →ₗ[R] P) (hf : Function.Surjective f) :
-    (N.comap f hf).toSubmodule = N.toSubmodule.comap f := by
-  simp [comap, LinearMap.ker_comp]
-
 /-- Pulling back a quotient along the identity leaves it unchanged. -/
 @[simp]
 theorem comap_id (N : G(k, M; R)) : N.comap LinearMap.id Function.surjective_id = N := by
@@ -75,7 +64,7 @@ noncomputable def descend (N : G(k, M; R)) (f : M →ₗ[R] P) (hf : Function.Su
     (hN : LinearMap.ker f ≤ N.toSubmodule) : G(k, P; R) :=
   ofSurjective (f.liftOfSurjective hf
     ⟨N.toSubmodule.mkQ, (Submodule.ker_mkQ N.toSubmodule).symm ▸ hN⟩)
-    (f.liftOfSurjective_surjective hf _ _ N.toSubmodule.mkQ_surjective) N.rankAtStalk_eq
+    ((f.liftOfSurjective_surjective_iff hf _ _).mpr N.toSubmodule.mkQ_surjective) N.rankAtStalk_eq
 
 /-- Pulling back a descended quotient recovers the original kernel. -/
 @[simp]
