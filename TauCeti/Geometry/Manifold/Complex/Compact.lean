@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Topology.Perfect
 
 import Mathlib.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -65,14 +66,11 @@ theorem ContMDiffAt.norm_eventually_eq_of_isLocalMax {c : M} (hf : ContMDiffAt I
     (hc : IsLocalMax (norm ∘ f) c) : ∀ᶠ y in 𝓝 c, ‖f y‖ = ‖f c‖ := by
   have hsymm : map (extChartAt I c).symm (𝓝 (extChartAt I c c)) = 𝓝 c := by
     rw [← map_extChartAt_symm_nhdsWithin_range (I := I) c, I.range_eq_univ, nhdsWithin_univ]
-  have hd : ContDiffAt ℂ 1 (f ∘ (extChartAt I c).symm) (extChartAt I c c) := by
-    simpa [I.range_eq_univ, contDiffWithinAt_univ] using (contMDiffAt_iff.1 hf).2
-  have hd' : ∀ᶠ y in 𝓝 (extChartAt I c c), DifferentiableAt ℂ (f ∘ (extChartAt I c).symm) y :=
-    (hd.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp)
+  have hd : ∀ᶠ y in 𝓝 (extChartAt I c c), DifferentiableAt ℂ (f ∘ (extChartAt I c).symm) y :=
+    (hf.contDiffAt_comp_extChartAt_symm.eventually (by simp)).mono fun y hy ↦
+      hy.differentiableAt (by simp)
   rw [← hsymm, eventually_map]
-  simpa using Complex.norm_eventually_eq_of_isLocalMax hd' (by
-    simpa only [IsLocalMax, IsMaxFilter, ← hsymm, eventually_map, Function.comp_apply,
-      extChartAt_to_inv] using hc)
+  simpa using Complex.norm_eventually_eq_of_isLocalMax hd (hc.comp_extChartAt_symm (I := I))
 
 /-- A complex `C^1` map from a compact connected space charted on a boundaryless model to a complex
 normed space is constant. The charts of `M` need not be compatible. -/
