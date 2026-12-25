@@ -50,7 +50,8 @@ def CollapsesTo.realizationHomotopyEquiv
     ContinuousMap.HomotopyEquiv (Realization L) (Realization K) :=
   have hLK : L ≤ K := h.le
   have hex := h.exists_strong_deformation_retraction le_rfl
-  let eL : Realization L ≃ₜ {x : Realization K | x.val.support ∈ L.toPreAbstractSimplicialComplex} :=
+  let eL : Realization L ≃ₜ
+      {x : Realization K | x.val.support ∈ L.toPreAbstractSimplicialComplex} :=
     (isClosedEmbedding_realizationMap hLK).isEmbedding.toHomeomorph.trans
       (Homeomorph.setCongr (Set.ext fun x => mem_range_realizationMap hLK x))
   let eK : {x : Realization K | x.val.support ∈ K.toPreAbstractSimplicialComplex} ≃ₜ
