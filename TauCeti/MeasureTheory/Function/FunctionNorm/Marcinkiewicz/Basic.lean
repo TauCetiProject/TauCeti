@@ -54,7 +54,7 @@ close to one, so that averages of disjoint copies of one function need not becom
 * B. de Pagter and F. A. Sukochev, *The Grothendieck property in Marcinkiewicz spaces*,
   arXiv:1912.01162, §5.
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
-  master's thesis, TU Delft, 2019, Definition 3.28 and Lemma 3.31.
+  master's thesis, TU Delft, 2019, Definition 3.28, Lemma 3.31, Proposition 5.3 and Lemma 5.4.
 * C. Bennett and R. Sharpley, *Interpolation of Operators*, Academic Press, 1988, Chapter 2,
   Definition 5.7.
 -/

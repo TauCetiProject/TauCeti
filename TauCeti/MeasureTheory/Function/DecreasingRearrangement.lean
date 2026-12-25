@@ -144,6 +144,9 @@ rearrangement of a sum of `N` functions from below by `N` integrals over cutoffs
 * P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
   `GM.thesis_lemma_3_17` (Apache-2.0).
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
+* P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
+  master's thesis, TU Delft, 2019, Lemmas 3.17 and 3.26 (the truncation formula), and
+  Proposition 5.3 and Lemma 5.4 (superadditivity across cutoffs).
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
@@ -1078,7 +1081,8 @@ theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound
       (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) le_rfl)
 
 /-- **Superadditivity across cutoffs.** For a.e. measurable `f` and `g` and cutoffs `s, t ≥ 0`,
-`∫₀ˢ f* + ∫₀ᵗ g* ≤ ∫₀^{s + t} (f + g)*`. -/
+`∫₀ˢ f* + ∫₀ᵗ g* ≤ ∫₀^{s + t} (f + g)*`. Compare van den Bosch's thesis, Proposition 5.3 and
+Lemma 5.4. -/
 theorem le_integratedDecreasingRearrangement_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hs : 0 ≤ s) (ht : 0 ≤ t) :
     μ.integratedDecreasingRearrangement f s + μ.integratedDecreasingRearrangement g t ≤
