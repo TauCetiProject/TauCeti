@@ -40,9 +40,10 @@ multiplication, exactly as for ordinary polynomials:
   Gauss norm `|∑ aₙ Tⁿ|_ρ = maxₙ |aₙ| ρⁿ` for `ρ ≥ |∂|`;
 * the finite faces of slope `s` add, endpoint by endpoint
   (`TauCeti.OreExtension.isFiniteFace_newtonPolygon_mul`);
-* the multiplicity of `s` as a slope of `P * Q` is the sum of its multiplicities for `P` and `Q`
-  (`TauCeti.OreExtension.count_newtonSlopes_mul`), so the slopes greater than `-κ` of a product are
-  those of the two factors together (`TauCeti.OreExtension.filter_newtonSlopes_mul`).
+* when both factors have nonempty Newton polygons, the multiplicity of `s` as a slope of `P * Q` is
+  the sum of its multiplicities for `P` and `Q` (`TauCeti.OreExtension.count_newtonSlopes_mul`), so
+  the slopes greater than `-κ` of the product are those of the two factors together
+  (`TauCeti.OreExtension.filter_newtonSlopes_mul`).
 
 In the reflected convention these are the slopes less than `-log |∂|`. The threshold is sharp. Over
 `k⸨t⸩` with the `t`-adic valuation and `∂ = d / dt`, where `κ = -1`, the product `T * t = t * T + 1`
@@ -68,7 +69,8 @@ faces `{2}` and `{0}`.
 * `TauCeti.OreExtension.isFiniteFace_newtonPolygon_mul`: finite faces of slope `s > -κ` add under
   multiplication.
 * `TauCeti.OreExtension.count_newtonSlopes_mul`, `TauCeti.OreExtension.filter_newtonSlopes_mul`:
-  the finite slopes greater than `-κ` of a product are those of the factors.
+  when both factors have nonempty Newton polygons, the finite slopes greater than `-κ` of their
+  product are those of the factors.
 
 ## References
 
@@ -521,9 +523,10 @@ theorem count_newtonSlopes_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < 
   omega
 
 /-- **The slopes greater than `-κ` of a product of twisted polynomials are those of the factors**,
-counted with multiplicity, where `v (∂ a) ≥ v a + κ` for all `a`. In the convention plotting
-coefficients at negative indices, these are the slopes less than `κ`, which is `-log |∂|` when
-`v = -log |·|`. -/
+counted with multiplicity, where `v (∂ a) ≥ v a + κ` for all `a`. The Newton polygons of the factors
+must be nonempty: the product `0 * Q` has no finite slopes, whatever those of `Q`. In the convention
+plotting coefficients at negative indices, these are the slopes less than `κ`, which is `-log |∂|`
+when `v = -log |·|`. -/
 theorem filter_newtonSlopes_mul (hδ : ∀ a, v a + κ ≤ v (δ a))
     {P Q : OreExtension (AlgHom.id k R) δ} (hP : P.newtonPolygon v ≠ ⊤)
     (hQ : Q.newtonPolygon v ≠ ⊤) :
