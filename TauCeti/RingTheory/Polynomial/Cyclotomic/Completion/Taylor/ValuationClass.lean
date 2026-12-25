@@ -83,6 +83,7 @@ theorem taylorAt_valuationOrdersEquiv_symm (hΔ : IsUnit (Δ : R)) (hn : n ∈ v
 
 /-- Let `Δ` be a unit of `R`. The Taylor collection of the idempotent `e_a` of a valuation class is
 the constant `1` at the orders of the class and `0` at the other orders. -/
+@[simp]
 theorem iota_valuationOrdersEquiv_symm_single (hΔ : IsUnit (Δ : R)) (m : ℕ+)
     [Decidable ((m : ℕ) ∈ valuationOrders Δ a)] :
     iota R ((valuationOrdersEquiv hΔ).symm (Pi.single a 1)) m =

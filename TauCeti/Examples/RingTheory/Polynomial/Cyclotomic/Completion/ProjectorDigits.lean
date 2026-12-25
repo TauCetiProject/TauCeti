@@ -71,6 +71,7 @@ variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 /-- **The Taylor collection of the odd-order projector** is `1` at the odd orders and `0` at the
 even ones. -/
+@[simp]
 theorem iota_oddProjector (m : ℕ+) :
     iota R (oddProjector R) m = if Odd (m : ℕ) then 1 else 0 := by
   classical
@@ -94,6 +95,7 @@ theorem iotaEquiv_symm_odd (h : ∀ N : ℕ, IsUnit (N ! : R)) :
   exact (_root_.funext iota_oddProjector).symm
 
 /-- The odd-order projector is compatible with coefficient change. -/
+@[simp]
 theorem map_oddProjector {R' : Type*} [CommRing R'] [Invertible (2 : R')] (f : R →+* R') :
     map f {n | 0 < n} (oddProjector R) = oddProjector R' := by
   simp only [oddProjector_eq_valuationOrdersEquiv_symm_single, map_valuationOrdersEquiv_symm_single]
@@ -159,11 +161,17 @@ root is odd or twice an odd number. -/
 noncomputable def twoModFourProjector : CycloCompletion R {n | 0 < n} :=
   expand R 2 (fun _ _ hm ↦ Nat.div_gcd_pos_of_pos_left 2 hm) (oddProjector R) - oddProjector R
 
+/-- The projector onto the orders `n ≡ 2 (mod 4)` is `e(q²) - e(q)`, for the odd-order projector
+`e`. -/
+theorem twoModFourProjector_def : twoModFourProjector R =
+    expand R 2 (fun _ _ hm ↦ Nat.div_gcd_pos_of_pos_left 2 hm) (oddProjector R) -
+      oddProjector R := (rfl)
+
 /-- `e(q²) - e(q)` is the idempotent of the class of `2`-adic valuation one. -/
 theorem twoModFourProjector_eq_valuationOrdersEquiv_symm_single : twoModFourProjector R =
     (valuationOrdersEquiv (R := R) (Δ := 2) (isUnit_of_invertible (2 : R))).symm
       (Pi.single 1 1) := by
-  rw [twoModFourProjector, oddProjector_eq_valuationOrdersEquiv_symm_single,
+  rw [twoModFourProjector_def, oddProjector_eq_valuationOrdersEquiv_symm_single,
     expand_valuationOrdersEquiv_symm_single _ two_ne_zero, ← map_sub]
   congr 1
   funext a
@@ -184,6 +192,7 @@ theorem twoModFourProjector_eq_valuationOrdersEquiv_symm_single : twoModFourProj
 
 /-- **The Taylor collection of `e(q²) - e(q)`** is `1` at the orders congruent to `2` modulo `4` and
 `0` at the others. -/
+@[simp]
 theorem iota_twoModFourProjector (m : ℕ+) :
     iota R (twoModFourProjector R) m = if (m : ℕ) % 4 = 2 then 1 else 0 := by
   classical
@@ -192,10 +201,11 @@ theorem iota_twoModFourProjector (m : ℕ+) :
   simp only [mem_valuationOrders_two_one]
 
 /-- The projector `e(q²) - e(q)` is compatible with coefficient change. -/
+@[simp]
 theorem map_twoModFourProjector {R' : Type*} [CommRing R'] [Invertible (2 : R')] (f : R →+* R') :
     map f {n | 0 < n} (twoModFourProjector R) = twoModFourProjector R' := by
-  rw [twoModFourProjector, map_sub, CycloCompletion.map_expand, map_oddProjector,
-    twoModFourProjector]
+  rw [twoModFourProjector_def, map_sub, CycloCompletion.map_expand, map_oddProjector,
+    twoModFourProjector_def]
 
 /-- **The digits of `e(q²) - e(q)`.** Its first four normalized digits are `0`, `(1 - q) / 4`,
 `(-1 + q - q²) / 8` and `(1 - 2q + 3q² - 4q³) / 32`. -/

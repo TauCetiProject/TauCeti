@@ -245,11 +245,10 @@ theorem jet_iota_eq_jet_iota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factoria
     {x y : CycloCompletion R {n | 0 < n}} :
     jet N (iota R x) = jet N (iota R y) ↔
       ∀ n < N - 1, x.factorialDigit n = y.factorialDigit n := by
-  rw [← taylorMatrix_mulVec_factorialDigit N x, taylorMatrix_mulVec_eq_jet_iota_iff hN]
-  refine ⟨fun h n hn ↦ ?_, fun h c ↦ by rw [h _ c.1.isLt]⟩
-  exact (ext_iff_natDegree_le (natDegree_le_of_degree_le (degree_factorialDigit_le x n))
-    (natDegree_le_of_degree_le (degree_factorialDigit_le y n))).2 fun i hi ↦
-      (h ⟨⟨n, hn⟩, i, Nat.lt_succ_of_le hi⟩).symm
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, ← LinearMap.mem_ker, ker_jet,
+    Submodule.restrictScalars_mem, iota_mem_weightIdeal_iff hN,
+    mem_factorialIdeal_iff_factorialDigit_eq_zero]
+  simp only [factorialDigit_sub, sub_eq_zero, Nat.lt_sub_iff_add_lt]
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/

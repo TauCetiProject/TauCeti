@@ -47,6 +47,11 @@ def rowFive (i : Fin 10) : jetIndex 5 :=
   ⟨![(1, 0, 0), (2, 0, 0), (1, 1, 0), (3, 0, 0), (3, 0, 1), (1, 2, 0), (4, 0, 0), (4, 0, 1),
     (2, 1, 0), (1, 3, 0)] i, mem_jetIndex.2 (by revert i; decide)⟩
 
+/-- The rows `(m, k, j)` of `M_5`, as a list. -/
+theorem coe_rowFive (i : Fin 10) : (rowFive i : ℕ+ × ℕ × ℕ) =
+    ![(1, 0, 0), (2, 0, 0), (1, 1, 0), (3, 0, 0), (3, 0, 1), (1, 2, 0), (4, 0, 0), (4, 0, 1),
+      (2, 1, 0), (1, 3, 0)] i := (rfl)
+
 /-- `rowFive` lists every row of `M_5` once. -/
 theorem rowFive_bijective : Function.Bijective rowFive := by
   have h : Function.Injective (Subtype.val ∘ rowFive) := by decide
@@ -56,6 +61,10 @@ theorem rowFive_bijective : Function.Bijective rowFive := by
 /-- The columns of `M_5`: the digit basis vectors `q ^ i P_n`, listed as `(n, i)`. -/
 def colFive : Fin 10 → Σ n : Fin (5 - 1), Fin (n + 1) :=
   ![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨2, 0⟩, ⟨2, 1⟩, ⟨2, 2⟩, ⟨3, 0⟩, ⟨3, 1⟩, ⟨3, 2⟩, ⟨3, 3⟩]
+
+/-- The columns `(n, i)` of `M_5`, as a list. -/
+theorem colFive_apply (c : Fin 10) : colFive c =
+    ![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨2, 0⟩, ⟨2, 1⟩, ⟨2, 2⟩, ⟨3, 0⟩, ⟨3, 1⟩, ⟨3, 2⟩, ⟨3, 3⟩] c := (rfl)
 
 /-- `colFive` lists every column of `M_5` once. -/
 theorem colFive_bijective : Function.Bijective colFive := by
@@ -74,6 +83,19 @@ def matrixFive : Matrix (Fin 10) (Fin 10) ℤ :=
      0, -1,  1, -2,  2,  2, 0,  4,  0, -4;
      0, -1,  3,  4, -4,  4, 8, -8,  8, -8;
      0,  0,  0, -1, -3, -5, 6,  6,  6,  6]
+
+/-- The entries of `M_5`. -/
+theorem matrixFive_eq : matrixFive =
+    !![1,  0,  0,  0,  0,  0, 0,  0,  0,  0;
+       1,  2, -2,  0,  0,  0, 0,  0,  0,  0;
+       0,  1,  1,  0,  0,  0, 0,  0,  0,  0;
+       1,  1,  1,  3,  0, -3, 0,  0,  0,  0;
+       0, -1,  2,  0,  3, -3, 0,  0,  0,  0;
+       0,  0, -1,  2,  2,  2, 0,  0,  0,  0;
+       1,  1,  1,  2,  2, -2, 4,  0, -4,  0;
+       0, -1,  1, -2,  2,  2, 0,  4,  0, -4;
+       0, -1,  3,  4, -4,  4, 8, -8,  8, -8;
+       0,  0,  0, -1, -3, -5, 6,  6,  6,  6] := (rfl)
 
 /-- The remainders of `1, q, …, q ^ (m - 1)` modulo `Φ_m`, for `1 ≤ m ≤ 4`, as lists of
 coefficients. -/
@@ -196,7 +218,8 @@ theorem jet_five_iota_kontsevich : jet 5 (iota R (kontsevich R)) ∘ rowFive =
   have hd : (fun c ↦ ((kontsevich R).factorialDigit (colFive c).1).coeff (colFive c).2) =
       Int.castRingHom R ∘ ![1, 1, 0, 1, 0, 0, 1, 0, 0, 0] := by
     funext c
-    fin_cases c <;> simp [colFive, coeff_one]
+    rw [colFive_apply]
+    fin_cases c <;> simp [coeff_one]
   rw [← matrixFive_mulVec_factorialDigit, hd]
   funext i
   refine (RingHom.map_mulVec (Int.castRingHom R) _ _ i).symm.trans ?_
@@ -248,11 +271,11 @@ theorem notMem_range_iota_of_jet_five (hR : ¬IsUnit (2 : R)) {f : TaylorProduct
   generalize (fun c ↦ (x.factorialDigit (colFive c).1).coeff (colFive c).2) = a at hf
   have h0 : a 0 = 2 := by
     have := congrFun hf 0
-    simp [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] at this
+    simp [matrixFive_eq, mulVec, dotProduct, Fin.sum_univ_succ] at this
     linear_combination this
   have h1 : a 0 + 2 * a 1 - 2 * a 2 = 3 := by
     have := congrFun hf 1
-    simp [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] at this
+    simp [matrixFive_eq, mulVec, dotProduct, Fin.sum_univ_succ] at this
     linear_combination this
   exact hR (.of_mul_eq_one (a 1 - a 2) (by linear_combination h1 - h0))
 
