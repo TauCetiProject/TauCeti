@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor
+public import Mathlib.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -157,3 +158,21 @@ theorem ergodicSMul_map_iff_of_surjective (he : MeasurableEmbedding e)
 end Surjective
 
 end MeasurableEmbedding
+
+namespace Subgroup
+
+variable {K X : Type*} [Group K] [MulAction K X] {H : Subgroup K} [MeasurableSpace X]
+  {μ : Measure X}
+
+/-- If `H` preserves `μ`, the conjugate subgroup preserves its image under translation by `g`. -/
+theorem smulInvariantMeasure_map_conj [MeasurableConstSMul K X] (g : K)
+    [SMulInvariantMeasure H X μ] :
+    SMulInvariantMeasure (H.map (MulAut.conj g).toMonoidHom) X (μ.map (g • ·)) := by
+  refine ((measurableEmbedding_const_smul g).smulInvariantMeasure_map_iff_of_surjective
+    ((MulAut.conj g).toMonoidHom.subgroupMap_surjective H) ?_).mpr inferInstance
+  intro a y
+  -- The subgroup map acts through conjugation. Both subtype actions use the ambient action.
+  change g • ((a : K) • y) = (g * (a : K) * g⁻¹) • (g • y)
+  rw [mul_smul, inv_smul_smul, mul_smul]
+
+end Subgroup

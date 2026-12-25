@@ -51,10 +51,9 @@ three leaves of the variation `(τ, Fp w)` of the tree:
 
 The signed length is the coordinate of the tree slice along both shapes, so the parameter direction
 has the same meaning on both sides of `t = 0`. When the data are Morse–Smale for trees
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`), the comparison map is onto at every tree of
-nonzero length (`IsMorseSmaleTree.surjective_morseTreeComparison`), and so an isomorphism at every
-rigid tree (`IsMorseSmaleTree.bijective_morseTreeComparison`), since rigid trees have nonzero
-length.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`), the comparison map is onto at every tree
+(`IsMorseSmaleTree.surjective_morseTreeComparison`), and so an isomorphism at every rigid tree
+(`IsMorseSmaleTree.bijective_morseTreeComparison`).
 
 The **sign** of a tree (`TauCeti.IsAdaptedPseudoGradient.morseTreeSign`) is the sign
 `Orientation.linearMapSign` of the comparison map, from the standard orientation of the line of
@@ -526,15 +525,13 @@ variable (hφp : ∀ y ∈ φp.toChart.source,
       fun i ↦ -(φs.weight i * φs.coord (φs.toChart y) i))
 include hφp hφq hφr hφs
 
-/-- **The comparison map of a tree of nonzero length is onto.** For data that are Morse–Smale for
-trees, with `f₀` Morse and the pseudo-gradients linear in the Morse charts, at every tree `x` from
-`p` to `q`, `r` and `s` of nonzero length, the comparison map `ℝ × Vp → Vq × Vr × Vs` is
-surjective. -/
+/-- **The comparison map of a tree is onto.** For data that are Morse–Smale for trees, with `f₀`
+Morse and the pseudo-gradients linear in the Morse charts, at every tree `x` from `p` to `q`, `r`
+and `s`, the comparison map `ℝ × Vp → Vq × Vr × Vs` is surjective. -/
 theorem surjective_morseTreeComparison (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)
-    (hx₀ : x.1 ≠ 0) :
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
     Surjective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x) := by
-  rcases hx₀.lt_or_gt with ht | ht
+  rcases lt_or_ge x.1 0 with ht | ht
   · -- A tree of the first shape: the normal coordinates of the stable manifold of the third leaf
     -- are read at the root vertex, those of the first two leaves at the inner vertex.
     obtain ⟨hp, hs, hq, hr⟩ :=
@@ -561,8 +558,8 @@ theorem surjective_morseTreeComparison (h : IsMorseSmaleTree hX₀ hX₁ hX₂ h
     -- are read at the root vertex, those of the last two leaves at the inner vertex.
     obtain ⟨hp, hq, hr, hs⟩ :=
       (hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' (t := x.1) (v := x.2)
-        ht.le).1 hx
-    have hsurj := surjective_of_isTreeTransverseAt (h.isTreeTransverseAt_of_fst_pos hx ht)
+        ht).1 hx
+    have hsurj := surjective_of_isTreeTransverseAt (h.isTreeTransverseAt_of_fst_nonneg hx ht)
       (hX₀.unstableFrame φp x.2).toLinearMap
       (fun u hu ↦ (Set.ext_iff.1 (hX₀.range_unstableFrame hφp hf₀ hp) u).2 hu)
       (hX₁.stableNormal φq x.2).toLinearMap (hX₂.stableNormal φr (hY'.flow x.1 x.2)).toLinearMap
@@ -574,14 +571,13 @@ theorem surjective_morseTreeComparison (h : IsMorseSmaleTree hX₀ hX₁ hX₂ h
       (hX₃.surjective_stableNormal_of_mem hφs hs)
     intro w
     obtain ⟨z, hz⟩ := hsurj w
-    exact ⟨z, (morseTreeComparison_apply_of_nonneg _ _ _ _ _ _ _ _ _ _ ht.le z).trans hz⟩
+    exact ⟨z, (morseTreeComparison_apply_of_nonneg _ _ _ _ _ _ _ _ _ _ ht z).trans hz⟩
 
 /-- **The comparison map is an isomorphism at a rigid tree.** For data that are Morse–Smale for
 trees, with `f₀` Morse and the pseudo-gradients linear in the Morse charts, if
 `ind p + 1 = ind q + ind r + ind s`, then at every tree from `p` to `q`, `r` and `s` the comparison
-map `ℝ × Vp → Vq × Vr × Vs` is bijective: the tree has nonzero length
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.fst_ne_zero_of_mem_morseTreeSlice`), so the map
-is onto between spaces of the same dimension `1 + ind p`. -/
+map `ℝ × Vp → Vq × Vr × Vs` is bijective: it is onto between spaces of the same dimension
+`1 + ind p`. -/
 theorem bijective_morseTreeComparison (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
@@ -589,7 +585,6 @@ theorem bijective_morseTreeComparison (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
     (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
     Bijective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x) := by
   have hs := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hx
-    (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx)
   refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hs, hs⟩
   rw [φp.finrank_prod_negativeWeight_fun, Module.finrank_prod, φq.finrank_negativeWeight_fun,
     φr.finrank_negativeWeight_fun_prod φs]
