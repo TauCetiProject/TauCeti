@@ -12,6 +12,7 @@ import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 import TauCeti.RingTheory.AdicCompletion.Newton
 import TauCeti.RingTheory.Valuation.Irreducible
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # Unique lifts of Fontaine's truncated period solutions
