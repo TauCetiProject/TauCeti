@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Bochner.Fourier.Convention
+import TauCeti.Analysis.Fourier.FirstMoment
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
-import TauCeti.Topology.Circle.Metric
 
 /-!
 # Smoothness of characteristic-function inversion densities
@@ -78,34 +80,30 @@ theorem contDiff_charFunDensity {μ : Measure ℝ} {N : ℕ∞}
 
 variable {μ : Measure ℝ}
 
-/-- The increment in `x` of the integrand of the inversion density. -/
-private theorem norm_cexp_mul_charFun_sub_le (μ : Measure ℝ) (x y t : ℝ) :
-    ‖cexp (-(t * x * I)) * charFun μ t - cexp (-(t * y * I)) * charFun μ t‖ ≤
-      ‖t‖ * ‖charFun μ t‖ * |x - y| := by
-  rw [← sub_mul, norm_mul, mul_right_comm ‖t‖]
-  gcongr
-  calc ‖cexp (-(t * x * I)) - cexp (-(t * y * I))‖ ≤ |-(t * x) - -(t * y)| := by
-        simpa using Real.norm_exp_mul_I_sub_exp_mul_I_le (-(t * x)) (-(t * y))
-    _ = ‖t‖ * |x - y| := by
-        rw [neg_sub_neg, ← mul_sub, abs_mul, abs_sub_comm, Real.norm_eq_abs]
-
 /-- **The inversion density is Lipschitz.** If `t ↦ |t| ‖φ(t)‖` is integrable, where `φ` is the
 characteristic function of `μ`, then the inversion density of `μ` is Lipschitz with constant
 `(2π)⁻¹ ∫ |t| ‖φ(t)‖ dt`. -/
 theorem lipschitzWith_charFunDensity (h : Integrable fun t : ℝ ↦ ‖t‖ * ‖charFun μ t‖) :
     LipschitzWith (Real.toNNReal ((2 * π)⁻¹ * ∫ t, ‖t‖ * ‖charFun μ t‖)) (charFunDensity μ) := by
-  have hφ := h.integrable_charFun_of_norm_mul
+  have hsmul (v : ℝ) : ‖v‖ * ‖charFun μ ((-2 * π) • v)‖ =
+      (2 * π)⁻¹ * (‖(-2 * π) • v‖ * ‖charFun μ ((-2 * π) • v)‖) := by
+    rw [norm_smul, norm_mul, norm_neg, Real.norm_ofNat, Real.norm_of_nonneg Real.pi_pos.le]
+    field_simp
+  -- The substitution `t = -2πv` in the first moment.
+  have hint : Integrable fun v : ℝ ↦ ‖v‖ * ‖charFun μ ((-2 * π) • v)‖ := by
+    simpa only [hsmul] using (h.comp_smul TauCeti.neg_two_pi_ne_zero).const_mul (2 * π)⁻¹
+  have hmoment : ∫ v : ℝ, ‖v‖ * ‖charFun μ ((-2 * π) • v)‖ =
+      (2 * π)⁻¹ * ((2 * π)⁻¹ * ∫ t, ‖t‖ * ‖charFun μ t‖) := by
+    simp only [hsmul]
+    rw [integral_const_mul, Measure.integral_comp_smul volume (fun t : ℝ ↦ ‖t‖ * ‖charFun μ t‖)]
+    simp [abs_of_pos Real.pi_pos]
   refine LipschitzWith.of_dist_le' fun x y ↦ ?_
-  have hsub : charFunDensity μ x - charFunDensity μ y = (2 * π)⁻¹ *
-      (∫ t : ℝ, (cexp (-(t * x * I)) * charFun μ t - cexp (-(t * y * I)) * charFun μ t)).re := by
-    rw [integral_sub ((integrable_cexp_mul_charFun_iff x).2 hφ)
-      ((integrable_cexp_mul_charFun_iff y).2 hφ), Complex.sub_re, mul_sub, charFunDensity_def,
-      charFunDensity_def]
-  rw [Real.dist_eq, Real.dist_eq, hsub, abs_mul, abs_of_pos (by positivity), mul_assoc,
-    ← integral_mul_const]
-  gcongr
-  exact (Complex.abs_re_le_norm _).trans (norm_integral_le_of_norm_le (h.mul_const _)
-    (.of_forall fun t ↦ norm_cexp_mul_charFun_sub_le μ x y t))
+  rw [Real.dist_eq, charFunDensity_eq_re_fourierInv, charFunDensity_eq_re_fourierInv,
+    ← Complex.sub_re]
+  refine (Complex.abs_re_le_norm _).trans
+    ((Real.norm_fourierInv_sub_fourierInv_le hint x y).trans_eq ?_)
+  rw [hmoment, dist_eq_norm]
+  field_simp
 
 /-- **The mass of a short interval.** Let `μ` be a finite measure on `ℝ` with characteristic
 function `φ` and inversion density `g`, and suppose that `t ↦ |t| ‖φ(t)‖` is integrable. Then for
