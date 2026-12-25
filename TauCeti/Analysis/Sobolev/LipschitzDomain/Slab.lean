@@ -76,11 +76,14 @@ private theorem isLipschitzDomainAtWith_setOf_fst_mem_Ioo_of_chart (hab : a < b)
 /-- **The slab between two parallel hyperplanes is a Lipschitz domain**, with constant `0`. At
 a point `x` of the lower face `{a} × E` the translation by `-x` is a chart, and at a point of the
 upper face `{b} × E` the translation followed by the reflection of the normal coordinate is one;
-both have the flat graph `0` and cylinders of half-height `b - a`. -/
-theorem isLipschitzDomainWith_setOf_fst_mem_Ioo (hab : a < b) :
+both have the flat graph `0` and cylinders of half-height `b - a`. For `b ≤ a` the slab is empty. -/
+theorem isLipschitzDomainWith_setOf_fst_mem_Ioo :
     {x : WithLp 2 (ℝ × E) | x.fst ∈ Ioo a b}.IsLipschitzDomainWith 0 := by
   refine (isLipschitzDomainWith_iff ..).2
     ⟨isOpen_setOf_fst_mem_Ioo, fun x hx => ?_⟩
+  -- A frontier point only exists when the slab is nonempty.
+  obtain ⟨y, hy⟩ := closure_nonempty_iff.1 ⟨x, hx.1⟩
+  have hab : a < b := hy.1.trans hy.2
   rcases fst_eq_or_fst_eq_of_mem_frontier_setOf_fst_mem_Ioo hx with hxa | hxb
   · -- On the lower face, `y` lies in the slab exactly when `0 < y.fst - a`.
     refine isLipschitzDomainAtWith_setOf_fst_mem_Ioo_of_chart hab
