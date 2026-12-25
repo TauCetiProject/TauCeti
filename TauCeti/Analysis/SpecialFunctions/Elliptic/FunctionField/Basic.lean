@@ -269,6 +269,24 @@ theorem toMeromorphicFunction_polynomial_eval (hf : L.IsEllipticFunction f) (P :
     toMeromorphicFunctionAlgHom_apply]
   exact toMeromorphicFunction_of_eq (funext fun z ↦ by simp [aeval_subalgebra_coe, aeval_fn_apply])
 
+/-- The descent of a polynomial in a family of elliptic functions is that polynomial in their
+descents. -/
+@[simp]
+theorem toMeromorphicFunction_mvPolynomial_eval {ι : Type*} {f : ι → ℂ → ℂ}
+    (hf : ∀ i, L.IsEllipticFunction (f i)) (P : MvPolynomial ι ℂ) :
+    (IsEllipticFunction.mvPolynomial_eval hf P).toMeromorphicFunction =
+      MvPolynomial.aeval (fun i ↦ (hf i).toMeromorphicFunction) P := by
+  induction P using MvPolynomial.induction_on with
+  | C c =>
+    rw [MvPolynomial.aeval_C, ← toMeromorphicFunction_const (L := L)]
+    exact toMeromorphicFunction_of_eq (by simp)
+  | add P Q hP hQ =>
+    rw [map_add, ← hP, ← hQ, ← toMeromorphicFunction_add]
+    exact toMeromorphicFunction_of_eq (by simp [Pi.add_def])
+  | mul_X P i hP =>
+    rw [map_mul, MvPolynomial.aeval_X, ← hP, ← toMeromorphicFunction_mul]
+    exact toMeromorphicFunction_of_eq (by simp [Pi.mul_def])
+
 /-- The descent of `f⁻¹` is the inverse of the descent of `f`. -/
 @[simp]
 theorem toMeromorphicFunction_inv (hf : L.IsEllipticFunction f) :
