@@ -198,7 +198,8 @@ private theorem smul_quadraticTwist_ne_quadraticTwist (hj₁₇₂₈ : E.j ≠ 
     simp only [φ, mul_assoc]
   refine (E.baseChange Ω).map_ne_negVariableChange_mul_of_smul_eq ?_ hφ (σ : Ω →+* Ω) hσφ
   exact (E.baseChange Ω).j_eq_1728_iff.not.mpr
-    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K Ω) (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
+    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K Ω)
+      (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
 
 /-- **Distinct quadratic extensions give distinct twists**, when `j(E) ≠ 1728`. For separable
 quadratic subextensions `L` and `L'` of any field extension `Ω/K`, the quadratic twists of `E` by
