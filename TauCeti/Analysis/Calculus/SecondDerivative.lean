@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -106,6 +107,8 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
+* `TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`: over `ℝ` or `ℂ`, at every point, the derivative
+  vanishes or the second derivative is symmetric.
 * `TauCeti.sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg`: contracting the second
   derivative of a `C²` map with an antisymmetric matrix gives zero.
 * `TauCeti.sum_fderiv_sum_fderiv_apply_eq_zero_of_transpose_eq_neg`: the double divergence
@@ -495,6 +498,17 @@ theorem fderiv_fderiv_apply_comm {n : WithTop ℕ∞} {g : E → F} {x : E}
       (le_minSmoothness.trans hn))).differentiableAt one_ne_zero
   rw [fderiv_clm_apply_const_apply hD, fderiv_clm_apply_const_apply hD]
   exact (hg.isSymmSndFDerivAt hn).eq w v
+
+/-- Over `ℝ` or `ℂ`, at every point and with no differentiability assumption, the derivative of `f`
+vanishes or the second derivative of `f` is symmetric. -/
+theorem fderiv_eq_zero_or_isSymmSndFDerivAt [IsRCLikeNormedField 𝕜] (f : E → F) (x : E) :
+    fderiv 𝕜 f x = 0 ∨ IsSymmSndFDerivAt 𝕜 f x := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  by_cases hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x
+  · -- The derivative is nonzero near `x` by continuity, so `f` is differentiable there.
+    exact second_derivative_symmetric_of_eventually ((hD.continuousAt.eventually_ne h).mono
+      fun _ hy ↦ (differentiableAt_of_fderiv_ne_zero hy).hasFDerivAt) hD.hasFDerivAt
+  · exact fun v w ↦ by simp [fderiv_zero_of_not_differentiableAt hD]
 
 open scoped Matrix in
 /-- **An antisymmetric matrix annihilates a second derivative.** For a map that is
