@@ -137,7 +137,8 @@ private theorem map_toralBinomial_nsmul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
     {a b : integralForm D K} (ha : a.val = toralBinomial D v (v ^ d) (d • y) c m)
     (hb : b.val = toralBinomial D v v y c m) : φ a = φ b := by
   have h := congrArg (ToralAtOne.lift (φ.comp (toralMap D)) fun y => by
-    rw [AlgHom.comp_apply, toralMap_single, hφ]) (ToralAtOne.ofToral_eq_binomial hR hd y c m)
+    rw [AlgHom.comp_apply, toralMap_single, hφ])
+      (ToralAtOne.ofToral_nsmul_toralBinomialPolynomial_pow hR hd y c m)
   rw [ToralAtOne.lift_ofToral, ToralAtOne.lift_binomial, AlgHom.comp_apply, AlgHom.comp_apply,
     toralMap_toralBinomial] at h
   refine (congrArg φ (Subtype.ext ?_)).trans (h.trans (congrArg φ (Subtype.ext hb.symm)))
@@ -166,21 +167,6 @@ private theorem dividedPower_f_one (i : ι) :
   quantumDividedPower_one
     (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K i).sub_inv_ne_zero _
 
-/-- The relation `[n]! x^(n) = xⁿ` at `v = 1`. -/
-private theorem factorial_smul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
-    {x : QuantizedEnvelopingAlgebra D v} {n : ℕ} {a b : integralForm D K}
-    (ha : a.val = quantumDividedPower (v ^ d) x n) (hb : b.val = x) :
-    n.factorial • φ a = φ b ^ n := by
-  have key : evalPow d (laurentQuantumFactorial n) • a = b ^ n := by
-    refine Subtype.ext ?_
-    rw [coe_evalPow_smul, laurentEval_laurentQuantumFactorial (u := laurentParameterUnit K ^ d)
-      (by simpa using ((isGenericQuantumParameter_laurentParameter K).pow hd).sub_inv_ne_zero),
-      Subalgebra.coe_pow, ha, hb]
-    simpa using quantumFactorial_smul_quantumDividedPower
-      (quantumFactorial_ne_zero ((isGenericQuantumParameter_laurentParameter K).pow hd) n) x
-  rw [← map_pow, ← key, map_evalPow_smul hR, laurentEval_one_laurentQuantumFactorial,
-    Nat.cast_smul_eq_nsmul R]
-
 /-- The relation `x^(m) x^(n) = [m + n choose m] x^(m + n)` at `v = 1`. -/
 private theorem map_mul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
     {x : QuantizedEnvelopingAlgebra D v} {a : ℕ → integralForm D K}
@@ -195,18 +181,19 @@ private theorem map_mul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ
   rw [← map_mul, key, map_evalPow_smul hR, laurentEval_one_laurentQuantumBinomial,
     Nat.cast_smul_eq_nsmul R]
 
-/-- The image of a quantum Serre relation at `v = 1`. -/
-private theorem ad_pow_map_eq_zero (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {i j : ι} (hij : i ≠ j)
+omit [Algebra ℤ[T;T⁻¹] R] [IsScalarTower ℤ[T;T⁻¹] R B] in
+/-- The image of a quantum Serre relation, when `n! x^(n) = xⁿ` holds for the images. -/
+private theorem ad_pow_map_eq_zero {i j : ι} (hij : i ≠ j)
     {x : ι → QuantizedEnvelopingAlgebra D v} {a : ι → ℕ → integralForm D K}
     (ha : ∀ l n, (a l n).val = quantumDividedPower (v ^ D.symmetrizer l) (x l) n)
-    (h : serreSum D v x i j = 0) :
+    (h : serreSum D v x i j = 0) (hφ : ∀ n, n.factorial • φ (a i n) = φ (a i 1) ^ n) :
     (LieAlgebra.ad R B (φ (a i 1)) ^ (-D.cartan i j).toNat) ⁅φ (a i 1), φ (a j 1)⁆ = 0 := by
   have h₁ (l : ι) : (a l 1).val = x l := by
     rw [ha, quantumDividedPower_one
       (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K l).sub_inv_ne_zero]
   rw [← ad_pow_succ_apply, ← D.serreLength_eq_toNat_add_one hij]
   refine LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero (a := fun n => φ (a i n))
-    (fun n _ => factorial_smul_map hR (D.symmetrizer_pos i) (ha i n) (h₁ i)) ?_
+    (fun n _ => hφ n) ?_
   simp only [← map_mul, ← map_zsmul, ← map_sum]
   rw [← map_zero φ]
   refine congrArg φ (Subtype.ext ?_)
@@ -271,11 +258,11 @@ variable (D R)
 
 /-- The map `U_A → IntegralFormAtOne D R`. -/
 private noncomputable def ofIntegralForm : integralForm D 𝕂 →ₐ[ℤ[T;T⁻¹]] IntegralFormAtOne D R :=
-  (AlgHom.liftEquiv ℤ[T;T⁻¹] R (integralForm D 𝕂) (IntegralFormAtOne D R)).symm (mk D R)
+  ((mk D R).restrictScalars ℤ[T;T⁻¹]).comp (toSpecialized D R)
 
 private theorem ofIntegralForm_apply (x : integralForm D 𝕂) :
     ofIntegralForm D R x = mk D R (1 ⊗ₜ x) := by
-  rw [ofIntegralForm, AlgHom.liftEquiv_symm_apply]
+  rw [ofIntegralForm, AlgHom.comp_apply, AlgHom.restrictScalars_apply, toSpecialized_apply]
 
 private theorem ofIntegralForm_k (y : Y) :
     ofIntegralForm D R ⟨k D v y, k_mem_integralForm y⟩ = 1 := by
@@ -409,23 +396,26 @@ theorem lie_dividedE_dividedF_of_ne {i j : ι} (hij : i ≠ j) (m n : ℕ) :
     ⁅dividedE D R i m, dividedF D R j n⁆ = 0 :=
   (commute_dividedE_dividedF_of_ne hij m n).lie_eq
 
+/-- The quantum factorial `[n]!` in `v^d` is `n!` when `v = 1` in `R`. -/
+private theorem algebraMap_laurentQuantumFactorial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
+    (d n : ℕ) : algebraMap ℤ[T;T⁻¹] R
+      (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) = n.factorial := by
+  have hu : Units.map (laurentEval (R := ℤ) (1 : Rˣ) : ℤ[T;T⁻¹] →* R) (genericUnit ℤ) = 1 :=
+    Units.ext (by simp)
+  rw [algebraMap_eq_laurentEval 1 hR, ← AlgHom.comp_apply, comp_laurentEval, map_pow, hu, one_pow,
+    laurentEval_one_laurentQuantumFactorial]
+
 /-- `n! Eᵢ^(n) = Eᵢⁿ`, when `v = 1` in `R`. -/
 theorem factorial_smul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
     n.factorial • dividedE D R i n = dividedE D R i 1 ^ n := by
-  rw [dividedE_eq, dividedE_eq]
-  exact factorial_smul_map (B := IntegralFormAtOne D R) (φ := ofIntegralForm D R) (x := e D v i)
-    (a := ⟨_, quantumDividedPower_e_mem_integralForm i n⟩)
-    (b := ⟨_, quantumDividedPower_e_mem_integralForm i 1⟩) hR (D.symmetrizer_pos i) rfl
-      (dividedPower_e_one i)
+  rw [dividedE_def, dividedE_def, ← map_pow, specializedDividedE_one_pow,
+    algebraMap_laurentQuantumFactorial hR, map_smul, Nat.cast_smul_eq_nsmul]
 
 /-- `n! Fᵢ^(n) = Fᵢⁿ`, when `v = 1` in `R`. -/
 theorem factorial_smul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
     n.factorial • dividedF D R i n = dividedF D R i 1 ^ n := by
-  rw [dividedF_eq, dividedF_eq]
-  exact factorial_smul_map (B := IntegralFormAtOne D R) (φ := ofIntegralForm D R) (x := f D v i)
-    (a := ⟨_, quantumDividedPower_f_mem_integralForm i n⟩)
-    (b := ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩) hR (D.symmetrizer_pos i) rfl
-      (dividedPower_f_one i)
+  rw [dividedF_def, dividedF_def, ← map_pow, specializedDividedF_one_pow,
+    algebraMap_laurentQuantumFactorial hR, map_smul, Nat.cast_smul_eq_nsmul]
 
 /-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, when `v = 1` in `R`. -/
 theorem dividedE_mul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
@@ -461,16 +451,18 @@ theorem isSerreSystem (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
         rcases eq_or_ne i j with rfl | hij
         · rw [lie_self, map_zero]
         · simp only [dividedE_eq]
-          exact ad_pow_map_eq_zero hR hij (a := fun l n =>
+          exact ad_pow_map_eq_zero hij (a := fun l n =>
             ⟨_, quantumDividedPower_e_mem_integralForm l n⟩) (fun _ _ => rfl)
-              (serreE_eq_zero D v hij (hs i j))
+              (serreE_eq_zero D v hij (hs i j)) fun n => by
+                simpa only [dividedE_eq] using factorial_smul_dividedE hR i n
       ad_pow_lie_F_F := fun i j => by
         rcases eq_or_ne i j with rfl | hij
         · rw [lie_self, map_zero]
         · simp only [dividedF_eq]
-          exact ad_pow_map_eq_zero hR hij (a := fun l n =>
+          exact ad_pow_map_eq_zero hij (a := fun l n =>
             ⟨_, quantumDividedPower_f_mem_integralForm l n⟩) (fun _ _ => rfl)
-              (serreF_eq_zero D v hij (hs i j)) }
+              (serreF_eq_zero D v hij (hs i j)) fun n => by
+                simpa only [dividedF_eq] using factorial_smul_dividedF hR i n }
 
 end IntegralFormAtOne
 

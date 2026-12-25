@@ -56,8 +56,9 @@ quotient, the step of that proof which separates the `e_y` by signs is not neede
 * `TauCeti.ToralAtOne.map_id`, `TauCeti.ToralAtOne.map_comp`, `TauCeti.ToralAtOne.character_map`:
   functoriality in the lattice.
 * `TauCeti.ToralAtOne.ext_character`: the characters separate the elements, for free `Y`.
-* `TauCeti.ToralAtOne.ofToral_eq_binomial`: the binomial `[e_(d y); c choose m]` in `v^d` and the
-  binomial `[e_y; c choose m]` in `v` have the same image, for every `Y` and every `d > 0`.
+* `TauCeti.ToralAtOne.ofToral_nsmul_toralBinomialPolynomial_pow`: the binomial
+  `[e_(d y); c choose m]` in `v^d` and the binomial `[e_y; c choose m]` in `v` have the same image,
+  for every `Y` and every `d > 0`.
 * `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`
   and every `K` in which `v^s ≠ v^(-s)` for `1 ≤ s ≤ m`.
 
@@ -322,9 +323,10 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
 /-! ### Binomials in a power of `v` -/
 
 include hR in
-/-- When `v = 1` in `R`, the binomial `[e_(d y); c choose m]` in the parameter `v^d`, for `d > 0`,
-has the same image as `[e_y; c choose m]` in `v`. The lattice `Y` need not be free. -/
-theorem ofToral_eq_binomial {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
+/-- When `v = 1` in `R` and `A → K` is injective, the binomial `[e_(d y); c choose m]` in the
+parameter `v^d`, for `d > 0`, has the same image in the quotient as `[e_y; c choose m]` in `v`. The
+lattice `Y` need not be free. -/
+theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
     ofToral R ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
       (isGenericQuantumParameter_laurentParameter K) d y c m⟩ = binomial K R y c m := by
   -- For `y = 1` in the lattice `ℤ`, both sides have the same values under all characters.

@@ -24,8 +24,9 @@ On a vector of a `U_R`-module that is fixed by `K_y`, the action of the toral bi
 every integer `c`, by the Pascal recurrence `specializedToralBinomial_add_one`.
 
 This file also defines the quotient `IntegralFormAtOne D R` of `U_R` by the relations `K_y = 1`, for
-`y ∈ Y`, with its universal property and its generators. The definition makes sense for every
-commutative `A`-algebra `R`; the relations between the generators when `v = 1` in `R` are in
+`y ∈ Y`, with its universal property and the images of the divided powers and of the toral binomials
+of degree one. The definition makes sense for every commutative `A`-algebra `R`; the relations
+between these elements when `v = 1` in `R` are in
 `TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations`.
 
 ## Main definitions
