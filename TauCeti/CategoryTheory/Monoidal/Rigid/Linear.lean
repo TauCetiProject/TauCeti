@@ -28,6 +28,14 @@ namespace TauCeti
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
 
+/-- The double right dual functor preserves sums in a monoidal preadditive category. -/
+instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive C] :
+    (doubleRightDualFunctor C).Additive where
+  map_add {X Y} f g := by
+    rw [doubleRightDualFunctor_map, rightAdjointMate_add, rightAdjointMate_add]
+    exact congrArg₂ (· + ·) (doubleRightDualFunctor_map f).symm
+      (doubleRightDualFunctor_map g).symm
+
 /-- The double right dual functor is linear in a linear monoidal category. -/
 instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive C]
     [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C] :
