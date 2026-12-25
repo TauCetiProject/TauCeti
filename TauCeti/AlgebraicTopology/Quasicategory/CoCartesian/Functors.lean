@@ -258,6 +258,18 @@ lemma comp_assoc (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r)
     (H : CoCartesianFunctor r s) : (F.comp G).comp H = F.comp (G.comp H) :=
   CoCartesianFunctor.ext (Category.assoc _ _ _)
 
+/-- An isomorphism over the base is a coCartesian functor. -/
+def ofIso (e : X ≅ Y) (h : e.hom ≫ q = p) : CoCartesianFunctor p q where
+  hom := e.hom
+  hom_comp := h
+  isCoCartesian_map f hf := .of_isPullback (p := p) (t := e.inv) (b := 𝟙 B)
+    (.of_horiz_isIso ⟨by rw [Category.comp_id, ← h, e.inv_hom_id_assoc]⟩)
+    (hf.of_edge_eq (by simp))
+
+@[simp]
+lemma ofIso_hom (e : X ≅ Y) (h : e.hom ≫ q = p) : (ofIso e h).hom = e.hom :=
+  (rfl)
+
 /-- The map `X_b ⟶ Y_b` of fibres over a vertex `b` induced by a coCartesian functor. -/
 abbrev fiberMap (F : CoCartesianFunctor p q) (b : B _⦋0⦌) :
     (fiber p b : SSet) ⟶ (fiber q b : SSet) :=

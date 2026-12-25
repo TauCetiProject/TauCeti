@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.FlatLocallySplit
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
+public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.Tactic.LinearCombination
@@ -26,8 +26,8 @@ Let `R` be a commutative ring and `q` a nondegenerate quadratic form on `R^{2n}`
 the determinant of its polar form is a unit (`QuadraticForm.IsDiscrNondegenerate`). Over a
 faithfully flat étale `R`-algebra, `q` becomes isometric to the standard split form
 `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` (`TauCeti.QuadraticForm.splitForm`). Nothing is assumed about
-`2`. Conversely, a form which is split over a faithfully flat algebra is nondegenerate, since the
-discriminant of the split form is a unit and faithfully flat maps reflect units.
+`2`. The form of every rank, with a faithfully flat algebra of finite presentation, and the converse
+are in `TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm`.
 
 The statements are for forms on `R^{2n}`, where `q` has a base change with no assumption on `2`
 (`QuadraticForm.baseChangeForm`). They apply to a form on a free module of rank `2n` through its
@@ -51,14 +51,6 @@ The proof has three steps.
 
 * `QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`: a
   nondegenerate form of even rank is split over a faithfully flat étale algebra.
-* `QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate`: a form of even rank is split over
-  some faithfully flat algebra exactly when it is nondegenerate. So the Dickson invariant
-  `TauCeti.QuadraticOrthogonal.dicksonMap` and the group scheme
-  `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` of `SO(q)` are defined for every
-  nondegenerate form of rank `2n ≥ 2`.
-* `QuadraticForm.IsFlatLocallySplit.of_coefficientMatrix_map`: a form whose coefficients are the
-  images of those of a flat-locally split form is flat-locally split.
-* `QuadraticForm.isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
 
 ## References
 
@@ -267,28 +259,18 @@ private theorem exists_isBinaryFamily_localizationAway (hq : q.IsDiscrNondegener
   · simp only [polar_smul_left, polar_smul_right, polar_baseChangeForm_algebraMap_comp,
       ht (hne i j hij).2.2, smul_zero]
 
-/-- A nondegenerate form of rank `2n` has a full binary family over a finite product of principal
-localizations covering the spectrum. -/
+/-- A nondegenerate form of rank `2n` has a full binary family over a faithfully flat étale
+algebra. -/
 private theorem exists_faithfullyFlat_etale_isBinaryFamily (hq : q.IsDiscrNondegenerate) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Algebra.Etale R S), ∃ e f : Fin n → Fin (2 * n) → S,
         IsBinaryFamily (baseChangeForm q S) e f := by
-  -- The elements `s` of `R` such that there is a family over `R[1/s]` generate the unit ideal.
-  have hP : Ideal.span {s : R | ∃ e f : Fin n → Fin (2 * n) → Localization.Away s,
-      IsBinaryFamily (baseChangeForm q (Localization.Away s)) e f} = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  obtain ⟨t, htP, _⟩ := exists_finset_faithfullyFlat_pi_localizationAway fun m hm ↦
     have := hm.isPrime
-    obtain ⟨s, hsm, hs⟩ := exists_isBinaryFamily_localizationAway hq m
-    exact hsm (hle (Ideal.subset_span hs))
-  obtain ⟨t, htP, ht⟩ := (Ideal.span_eq_top_iff_finite _).mp hP
-  choose e f h using fun s : t ↦ htP s.property
-  let S := ∀ s : t, Localization.Away (s : R)
-  have : Module.FaithfullyFlat R S := by
-    rw [← RingHom.faithfullyFlat_algebraMap_iff]
-    exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ (by simpa using ht)
-  exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance,
-    fun i k s ↦ e s i k, fun i k s ↦ f s i k, .pi h⟩
+    exists_isBinaryFamily_localizationAway hq m
+  choose e f h using fun s : t ↦ htP s s.property
+  exact ⟨∀ s : t, Localization.Away (s : R), inferInstance, inferInstance, inferInstance,
+    inferInstance, fun i k s ↦ e s i k, fun i k s ↦ f s i k, .pi h⟩
 
 /-- **Nondegenerate quadratic forms of even rank are split étale locally.** If `q` is a
 nondegenerate quadratic form on `R^{2n}`, there is a faithfully flat étale `R`-algebra `T` over
@@ -314,44 +296,5 @@ theorem IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm
   obtain _ | _ := subsingleton_or_nontrivial T
   · exact ⟨⟨.refl T _, fun _ ↦ Subsingleton.elim _ _⟩⟩
   · exact (h'.equivalent_splitEvenForm (n := n) (by simp)).trans ⟨(splitFormIsometryEquiv T n).symm⟩
-
-/-- **A nondegenerate quadratic form on `R^{2n}` is flat-locally split.** By
-`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`, the
-faithfully flat algebra which splits it can be taken étale. -/
-theorem IsDiscrNondegenerate.isFlatLocallySplit (hq : q.IsDiscrNondegenerate) :
-    IsFlatLocallySplit q := by
-  obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_etale_equivalent_splitForm
-  obtain ⟨P, hP⟩ := exists_isSplitting_iff_equivalent.mpr h
-  exact hP.isFlatLocallySplit
-
-/-- **The flat-locally split forms on `R^{2n}` are the nondegenerate ones.** -/
-theorem isFlatLocallySplit_iff_isDiscrNondegenerate :
-    IsFlatLocallySplit q ↔ q.IsDiscrNondegenerate := by
-  refine ⟨fun h ↦ ?_, fun hq ↦ hq.isFlatLocallySplit⟩
-  obtain ⟨T, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp h
-  exact .of_baseChangeForm T <| (isDiscrNondegenerate_splitForm_two_mul T n).of_equivalent
-    (exists_isSplitting_iff_equivalent.mp ⟨P, hP⟩).symm
-
-/-- **Being flat-locally split passes to a form with the same coefficients** over any `R`-algebra
-`S`, in any universe: if the coefficients of `q` map to those of `q'` and `q` is flat-locally split,
-so is `q'`. -/
-theorem IsFlatLocallySplit.of_coefficientMatrix_map {S : Type*} [CommRing S] [Algebra R S]
-    {q' : QuadraticForm S (Fin (2 * n) → S)} (hq : IsFlatLocallySplit q)
-    (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
-      coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) : IsFlatLocallySplit q' := by
-  rw [eq_baseChangeForm_of_coefficientMatrix_map h]
-  exact ((isFlatLocallySplit_iff_isDiscrNondegenerate.mp hq).baseChangeForm S).isFlatLocallySplit
-
-/-- **A binary form is flat-locally split exactly when its discriminant is a unit**: the form
-`a x² + b x y + c y²` splits over a faithfully flat algebra if and only if `b² - 4 a c` is a unit.
-No coefficient need be a unit. -/
-theorem isFlatLocallySplit_iff_isUnit_discrim {q : QuadraticForm R (Fin (2 * 1) → R)} :
-    IsFlatLocallySplit q ↔ IsUnit (discrim (q (Pi.single 0 1))
-      (polar q (Pi.single 0 1) (Pi.single 1 1)) (q (Pi.single 1 1))) := by
-  rw [isFlatLocallySplit_iff_isDiscrNondegenerate,
-    isDiscrNondegenerate_iff_of_even (Pi.basisFun R (Fin (2 * 1))) (by simp), ← IsUnit.neg_iff]
-  -- `Fin (2 * 1)` reduces to `Fin 2`.
-  exact iff_of_eq (congrArg IsUnit (by
-    rw [neg_eq_iff_eq_neg]; simpa using polarDiscr_fin_two q (Pi.basisFun R (Fin 2))))
 
 end QuadraticForm

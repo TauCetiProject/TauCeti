@@ -72,15 +72,15 @@ def derivedExtendScalarsSingleLocalizationIso :
     (derivedExtendScalars.{u, w, w'} f).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A (Localization S))) ≅
       (singleFunctor (ModuleCat.{u} B) 0).obj (.of B (Localization T)) :=
-  derivedExtendScalarsSingleIso f _ ≪≫
+  f.derivedExtendScalarsSingleIso _ 0 ≪≫
     (singleFunctor (ModuleCat.{u} B) 0).mapIso (ModuleCat.extendScalarsObjLocalizationIso f h)
 
 /-- `derivedExtendScalarsSingleLocalizationIso` is the comparison
-`derivedExtendScalarsSingleIso` of derived and ordinary extension of scalars on the flat module
-`S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
+`RingHom.derivedExtendScalarsSingleIso` of derived and ordinary extension of scalars on the flat
+module `S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
 theorem derivedExtendScalarsSingleLocalizationIso_hom :
     (derivedExtendScalarsSingleLocalizationIso.{w, w'} f h).hom =
-      (derivedExtendScalarsSingleIso f (.of A (Localization S))).hom ≫
+      (f.derivedExtendScalarsSingleIso (.of A (Localization S)) 0).hom ≫
         (singleFunctor (ModuleCat.{u} B) 0).map
           (ModuleCat.extendScalarsObjLocalizationIso f h).hom := by
   simp [derivedExtendScalarsSingleLocalizationIso]
