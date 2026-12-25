@@ -14,7 +14,6 @@ import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
-import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
@@ -28,8 +27,9 @@ The two Hom vanishing tests and the isomorphism criterion for pure normal forms
 work without a splitting assumption on roots of unity. After `r` steps each basis
 vector returns to its own line. The order of a nonzero matrix entry then detects
 the slope, and any nonzero Laurent coefficient detects the class of `c^r` modulo
-powers of `q`. The Hom decomposition by roots of unity still uses the splitting
-hypothesis.
+powers of `q`. The decomposition of Hom by roots of unity, the identification of Hom with
+the coefficient field, the endomorphism ring equivalence and Krull–Schmidt uniqueness
+still assume that the roots of unity split.
 
 ## Main results
 
@@ -49,7 +49,8 @@ hypothesis.
   `TauCeti.meromorphicGerms.endPureNormalFormRingEquiv`, and
   `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`: classification of
   `E(r, a, c)` by `c^r mod q^ℤ`, `End ≃+* 𝕜` for `gcd(a, r) = 1` and
-  infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums.
+  infinite-order `q` under the splitting hypothesis, and Krull–Schmidt uniqueness for
+  finite direct sums under that hypothesis.
 
 ## References
 
@@ -414,51 +415,57 @@ variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
 local notation "E" => pureNormalForm q r p hp
 local notation "b" => pureNormalFormBasis q r p hp
 
-include hp in
-private theorem pureNormalFormIterateCoeff_div (a : ℤ) (c d : 𝕜ˣ) (i j : ℤ) :
-    (pureNormalFormIterateCoeff p c a r j / pureNormalFormIterateCoeff p d a r i) =
-      d ^ (r : ℕ) * (c ^ (r : ℕ))⁻¹ * q ^ (j - i) := by
-  rw [pureNormalFormIterateCoeff_def, pureNormalFormIterateCoeff_def, ← hp,
-    ← zpow_natCast p r, ← _root_.zpow_mul, mul_sub, _root_.zpow_sub, _root_.zpow_add,
-    _root_.zpow_add, inv_pow, inv_pow]
-  simp [div_eq_mul_inv, mul_comm, mul_assoc, mul_left_comm]
-
 variable [CompleteSpace 𝕜]
 
-private theorem pureNormalForm_return_entry (a a' : ℤ) (c d : 𝕜ˣ)
-    (X : Matrix (Fin r) (Fin r) K)
+private theorem pureNormalForm_return_entry (s : ℕ+) (t : 𝕜ˣ) (ht : t ^ (s : ℕ) = q)
+    (k l : ℕ) (hkl : (r : ℕ) * k = (s : ℕ) * l) (a a' : ℤ) (c d : 𝕜ˣ)
+    (X : Matrix (Fin s) (Fin r) K)
     (h : X.map (rescale q).toRingEquiv.toRingHom * ((E a c).systemMatrix (b a c)).val =
-      ((E a' d).systemMatrix (b a' d)).val * X) (i j : Fin r) :
-    coordinate (0 : 𝕜) ^ a' *
-        ((pureNormalFormIterateCoeff p d a' r i : 𝕜) • rescale (q ^ (r : ℕ)) (X i j)) =
-      coordinate (0 : 𝕜) ^ a * ((pureNormalFormIterateCoeff p c a r j : 𝕜) • X i j) := by
-  have hh : (((E a' d).systemMatrix (b a' d))⁻¹).val * X.map (rescale q).toRingEquiv.toRingHom =
+      ((pureNormalForm q s t ht a' d).systemMatrix (pureNormalFormBasis q s t ht a' d)).val * X)
+    (i : Fin s) (j : Fin r) :
+    coordinate (0 : 𝕜) ^ ((l : ℤ) * a') *
+        ((pureNormalFormIterateCoeff t d a' (s * l) i : 𝕜) • rescale (q ^ (r * k : ℕ)) (X i j)) =
+      coordinate (0 : 𝕜) ^ ((k : ℤ) * a) *
+        ((pureNormalFormIterateCoeff p c a (r * k) j : 𝕜) • X i j) := by
+  let D := pureNormalForm q s t ht a' d
+  let e := pureNormalFormBasis q s t ht a' d
+  have hh : ((D.systemMatrix e)⁻¹).val * X.map (rescale q).toRingEquiv.toRingHom =
       X * (((E a c).systemMatrix (b a c))⁻¹).val := by
-    rw [Units.inv_mul_eq_iff_eq_mul, ← Matrix.mul_assoc, Units.eq_mul_inv_iff_mul_eq]
-    exact h
-  have he := RingHom.twistedNorm_mul_map_iterate _ hh (r * (1 : ℕ))
-  rw [twistedNorm_pureNormalForm, twistedNorm_pureNormalForm, mul_one, Nat.cast_one,
-    one_mul, one_mul, Matrix.smul_mul, Matrix.mul_smul] at he
+    have h' := congrArg (fun Z ↦ ((D.systemMatrix e)⁻¹).val * Z *
+      (((E a c).systemMatrix (b a c))⁻¹).val) h
+    dsimp only [D, e] at h'
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one,
+      ← Matrix.mul_assoc _ _ X, Units.inv_mul, Matrix.one_mul] at h'
+    exact h'
+  have he := RingHom.twistedNorm_mul_map_iterate _ hh ((r : ℕ) * k)
+  have hd := twistedNorm_pureNormalForm q s t ht a' d l
+  rw [← hkl] at hd
+  dsimp only [D, e] at he
+  rw [hd, twistedNorm_pureNormalForm, Matrix.smul_mul, Matrix.mul_smul, hkl] at he
   have hij := congrArg (fun Z ↦ Z i j) he
   simp only [Matrix.smul_apply, smul_eq_mul, diagonal_map (map_zero _), diagonal_mul,
     mul_diagonal, Matrix.map_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at hij
   rw [map_pow, AlgEquiv.coe_pow, Algebra.smul_def, Algebra.smul_def,
     mul_comm (algebraMap 𝕜 K _) (X i j)]
+  rw [hkl]
   exact hij
 
 end Return
 
-/-- There are no nonzero morphisms between pure normal forms with different numerator slopes. -/
-theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    [CompleteSpace 𝕜] {a₁ a₂ : ℤ} (ha : a₁ ≠ a₂) (c₁ c₂ : 𝕜ˣ) :
-    Subsingleton (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) := by
-  let e := homEquivMatrix (pureNormalFormBasis q r p hp a₁ c₁) (pureNormalFormBasis q r p hp a₂ c₂)
-  have he (f : pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) :
+/-- There are no nonzero morphisms between pure normal forms of distinct rational slopes,
+even when the two ranks and chosen roots of the dilation differ. -/
+theorem subsingleton_hom_pureNormalForm_of_slope_ne (q : 𝕜ˣ) (r s : ℕ+) (p t : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (ht : t ^ (s : ℕ) = q) [CompleteSpace 𝕜]
+    {a₁ a₂ : ℤ} (ha : (s : ℤ) * a₁ ≠ (r : ℤ) * a₂) (c₁ c₂ : 𝕜ˣ) :
+    Subsingleton (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q s t ht a₂ c₂) := by
+  let e := homEquivMatrix (pureNormalFormBasis q r p hp a₁ c₁) (pureNormalFormBasis q s t ht a₂ c₂)
+  have he (f : pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q s t ht a₂ c₂) :
       (e f).val = 0 := by
     ext i j : 1
     rw [Matrix.zero_apply]
     have h := congrArg order
-      (pureNormalForm_return_entry q r p hp a₁ a₂ c₁ c₂ _ (e f).property i j)
+      (pureNormalForm_return_entry q r p hp s t ht s r (Nat.mul_comm _ _) a₁ a₂ c₁ c₂
+        _ (e f).property i j)
     rw [order_mul, order_mul, order_coordinate_zpow, order_coordinate_zpow,
       order_smul_of_ne_zero (Units.ne_zero _), order_smul_of_ne_zero (Units.ne_zero _),
       order_rescale] at h
@@ -466,6 +473,13 @@ theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
     | top => exact (order_eq_top_iff _).mp hz
     | coe k => rw [hz] at h; norm_cast at h; omega
   exact ⟨fun f g ↦ e.injective (Subtype.ext ((he f).trans (he g).symm))⟩
+
+/-- There are no nonzero morphisms between pure normal forms with different numerator slopes. -/
+theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+    [CompleteSpace 𝕜] {a₁ a₂ : ℤ} (ha : a₁ ≠ a₂) (c₁ c₂ : 𝕜ˣ) :
+    Subsingleton (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) :=
+  subsingleton_hom_pureNormalForm_of_slope_ne q r r p p hp hp
+    (fun h ↦ ha (mul_left_cancel₀ (by positivity : (r : ℤ) ≠ 0) h)) c₁ c₂
 
 /-- If `c₂^r * (c₁^r)⁻¹ ∉ ⟨q⟩`, there are no nonzero morphisms between `E(r, a, c₁)` and
 `E(r, a, c₂)`. -/
@@ -478,7 +492,8 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
       (e f).val = 0 := by
     ext i j : 1
     rw [Matrix.zero_apply]
-    have h := pureNormalForm_return_entry q r p hp a a c₁ c₂ _ (e f).property i j
+    have h := pureNormalForm_return_entry q r p hp r p hp 1 1 rfl a a c₁ c₂ _ (e f).property i j
+    simp only [Nat.cast_one, one_mul, mul_one] at h
     have hh := mul_left_cancel₀ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) h
     have hs : rescale (q ^ (r : ℕ)) ((e f).val i j) =
         ((pureNormalFormIterateCoeff p c₁ a r j / pureNormalFormIterateCoeff p c₂ a r i : 𝕜ˣ) :
