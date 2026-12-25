@@ -23,9 +23,11 @@ See J.-M. Fontaine, *Le corps des périodes p-adiques*, §§2.3.3–2.3.4.
 
 public noncomputable section
 
-namespace TauCeti.periodPDEnvelopeOfIdeal.Completion
+namespace TauCeti.Perfectoid.ACris.Ideal
 
-open Ideal _root_.WittVector TauCeti.Perfectoid TauCeti.PreTilt
+open _root_.Ideal _root_.WittVector TauCeti.PreTilt
+open periodPDEnvelopeOfIdeal (Completion)
+open periodPDEnvelopeOfIdeal.Completion
 open scoped TauCeti.Perfectoid.ACris
 
 variable (p : ℕ) [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
@@ -43,8 +45,15 @@ private def muPD (x : Additive (tateSubgroup O p)) : pdIdeal p kerθ :=
       (mem_tateSubgroup.mp x.toMul.property)))⟩
 
 /-- The divided-power series for the logarithm of a Teichmüller lift with untilt one. -/
-def logTeichmuller (x : Additive (tateSubgroup O p)) : D :=
-  (γ).logOneAdd (RingHom.id D) (muPD p x)
+def logTeichmuller : Additive (tateSubgroup O p) →+ D :=
+  AddMonoidHom.mk' (fun x ↦ (γ).logOneAdd (RingHom.id D) (muPD p x)) fun x y ↦ by
+    rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+      (Ideal.mem_span_singleton_self _)]
+    congr 1
+    apply Subtype.ext
+    simp only [muPD, toMul_add, Subgroup.coe_mul, Units.val_mul, Submodule.coe_add,
+      Submodule.coe_smul, smul_eq_mul, mu_eq, map_sub, map_one, map_mul]
+    ring
 
 /-- Express the Teichmüller logarithm as the divided-power logarithm of the lift minus one. -/
 theorem logTeichmuller_eq_logOneAdd (x : Additive (tateSubgroup O p)) :
@@ -61,30 +70,6 @@ theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
     (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _) (muPD p x)).congr_fun fun n ↦ ?_
   simp only [RingHom.id_apply, muPD, mul_assoc, mul_left_comm]
-
-/-- The logarithm takes products of tilt units with untilt one to sums. -/
-@[simp]
-theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
-    logTeichmuller p (x + y) = logTeichmuller p x + logTeichmuller p y := by
-  unfold logTeichmuller
-  rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
-    (Ideal.mem_span_singleton_self _)]
-  congr 1
-  apply Subtype.ext
-  simp only [muPD, toMul_add, Subgroup.coe_mul, Units.val_mul, Submodule.coe_add,
-    Submodule.coe_smul, smul_eq_mul, mu_eq, map_sub, map_one, map_mul]
-  ring
-
-/-- The tilt unit one has logarithm zero. -/
-@[simp]
-theorem logTeichmuller_zero : logTeichmuller p (0 : Additive (tateSubgroup O p)) = 0 :=
-  map_zero (AddMonoidHom.mk' (logTeichmuller (O := O) p) (logTeichmuller_add p))
-
-/-- The logarithm takes natural multiples of a Tate system to multiples of its logarithm. -/
-@[simp]
-theorem logTeichmuller_nsmul (n : ℕ) (x : Additive (tateSubgroup O p)) :
-    logTeichmuller p (n • x) = n • logTeichmuller p x :=
-  map_nsmul (AddMonoidHom.mk' (logTeichmuller p) (logTeichmuller_add p)) n x
 
 variable {ξ : _root_.WittVector p (PreTilt O p)}
 
@@ -114,8 +99,7 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
 variable (O) in
 /-- The integral Tate logarithm in the completed envelope of Fontaine's kernel. -/
 def tateLogarithm : T →ₗ[ℤ_[p]] D :=
-  let f : T →+ D := (AddMonoidHom.mk' (logTeichmuller (O := O) p)
-    (logTeichmuller_add p)).comp (tateModuleEquiv O p).symm.toAddMonoidHom
+  let f := (logTeichmuller p).comp (tateModuleEquiv O p).symm.toAddMonoidHom
   have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) D :=
     IsHausdorff.of_map (J := span {(p : D)})
       (PadicInt.map_maximalIdeal_eq_span_p (algebraMap ℤ_[p] D)).le
@@ -135,29 +119,25 @@ theorem tateLogarithm_tateModuleEquiv
 variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] (f : O →+* R)
 
-local notation "Wmap" => _root_.WittVector.map (PreTilt.map p f)
-local notation "hmap" => ker_fontaineTheta_le_comap (p := p) f
-
 /-- The Teichmüller logarithm commutes with maps of untilts. -/
 @[simp]
 theorem mapUntilt_logTeichmuller (x : Additive (tateSubgroup O p)) :
-    ACris.Ideal.mapUntilt p f (logTeichmuller p x) =
+    mapUntilt p f (logTeichmuller p x) =
       logTeichmuller p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
         (by rw [PreTilt.untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
-  rw [ACris.Ideal.mapUntilt_def]
-  unfold logTeichmuller
-  rw [(γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
-    (Ideal.mem_span_singleton_self _) (RingHom.id _) (isDPMorphism_map p Wmap hmap) _
-    (continuous_map p Wmap hmap) rfl]
+  rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd,
+    (γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) (RingHom.id _) (isDPMorphism_mapUntilt p f) _
+    (continuous_mapUntilt p f) rfl]
   congr 1
   apply Subtype.ext
-  simp only [muPD, map_algebraMap, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup,
+  simp only [mapUntilt_algebraMap, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup,
     mu_eq, map_sub, map_one, map_teichmuller]
 
 /-- The integral Tate logarithm is natural for maps of untilts, including Galois actions. -/
 @[simp]
 theorem mapUntilt_tateLogarithm (x : T) :
-    ACris.Ideal.mapUntilt p f (tateLogarithm p O x) =
+    mapUntilt p f (tateLogarithm p O x) =
       tateLogarithm p R (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
@@ -167,10 +147,10 @@ theorem mapUntilt_tateLogarithm (x : T) :
 @[simp low]
 theorem galoisAction_tateLogarithm {G : Type*} [Monoid G] [MulSemiringAction G O]
     (g : G) (x : T) :
-    ACris.Ideal.galoisAction p O g (tateLogarithm p O x) =
+    galoisAction p O g (tateLogarithm p O x) =
       tateLogarithm p O (TateModule.map
         (Units.map (_root_.MulSemiringAction.toRingHom G O g).toMonoidHom).toAdditive x) := by
-  rw [ACris.Ideal.galoisAction_apply, mapUntilt_tateLogarithm]
+  rw [galoisAction_apply, mapUntilt_tateLogarithm]
 
 /-- On the integers of ℂₚ the integral Tate logarithm transforms by the cyclotomic character. -/
 @[simp]
@@ -178,7 +158,7 @@ theorem galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul
     {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
     [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
-    ACris.Ideal.galoisAction p 𝓞_ℂ_[p] g (tateLogarithm p 𝓞_ℂ_[p] x) =
+    galoisAction p 𝓞_ℂ_[p] g (tateLogarithm p 𝓞_ℂ_[p] x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p 𝓞_ℂ_[p] x := by
   rw [galoisAction_tateLogarithm, PadicComplexInt.toRingHom_eq_galoisEquiv,
     ← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_galoisEquiv, LinearMap.smul_apply,
@@ -214,14 +194,14 @@ termwise `p`-th power, even without assuming the kernel is principal. -/
 @[simp]
 theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
     frobeniusLift p kerθ φ hφ (logTeichmuller p x) = logTeichmuller p (p • x) := by
-  unfold logTeichmuller
-  rw [(γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+  rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd,
+    (γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
     (RingHom.id D) (isDPMorphism_frobeniusLift p kerθ φ hφ) _
     (continuous_frobeniusLift p kerθ φ hφ) rfl]
   congr 1
   apply Subtype.ext
-  simp [muPD, frobeniusLift_algebraMap, mu_eq]
+  simp [frobeniusLift_algebraMap, mu_eq]
 
 /-- Frobenius acts by multiplication by `p` on the entire integral Tate image. -/
 @[simp]
@@ -229,6 +209,6 @@ theorem frobeniusLift_tateLogarithm (x : T) :
     frobeniusLift p kerθ φ hφ (tateLogarithm p O x) = p * tateLogarithm p O x := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [tateLogarithm_tateModuleEquiv, frobeniusLift_logTeichmuller,
-    logTeichmuller_nsmul, nsmul_eq_mul]
+    map_nsmul, nsmul_eq_mul]
 
-end TauCeti.periodPDEnvelopeOfIdeal.Completion
+end TauCeti.Perfectoid.ACris.Ideal

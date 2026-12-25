@@ -57,6 +57,11 @@ def mapUntilt (f : R →+* S) : D R →+* D S :=
 theorem mapUntilt_def (f : R →+* S) :
     mapUntilt p f = Completion.map p (Wmap f) (ker_fontaineTheta_le_comap (p := p) f) := (rfl)
 
+/-- The map induced by an untilt homomorphism is continuous for the adic topologies. -/
+@[fun_prop]
+theorem continuous_mapUntilt (f : R →+* S) : Continuous (mapUntilt p f) :=
+  Completion.continuous_map p (Wmap f) (ker_fontaineTheta_le_comap (p := p) f)
+
 @[simp]
 theorem mapUntilt_algebraMap (f : R →+* S) (x : W R) :
     mapUntilt p f (algebraMap (W R) (D R) x) = algebraMap (W S) (D S) (Wmap f x) := by
@@ -120,6 +125,12 @@ def galoisAction : G →* (D R →ₐ[ℤ_[p]] D R) :=
 theorem galoisAction_apply (g : G) (x : D R) :
     galoisAction p R g x = mapUntilt p (ρ g) x :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
+
+/-- Each element acts continuously on the completed Fontaine envelope. -/
+@[fun_prop]
+theorem continuous_galoisAction (g : G) : Continuous (galoisAction p R g) := by
+  rw [funext (galoisAction_apply p g)]
+  exact continuous_mapUntilt p (ρ g)
 
 @[simp]
 theorem galoisAction_algebraMap (g : G) (w : W R) :
