@@ -92,7 +92,7 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun j : ℕ ↦ ∫ t, g t.toLocallyFinite ∂binary.sizeConditionedLaw (2 * j + 1)) atTop
       (𝓝 (∫ T, g T ∂kestenLaw binary)) := by
   simpa only [offspringSpan_binary] using
-    tendsto_integral_sizeConditionedLaw binary (by simp [ENNReal.inv_mul_cancel]) (by simp) g
+    tendsto_integral_sizeConditionedLaw binary offspringMean_binary (by simp) g
 
 /-! ### A critical law of infinite variance -/
 
