@@ -334,6 +334,8 @@ variable {K : Type*} {V : Type v} [DivisionRing K] [AddCommGroup V] [Module K V]
 def representation : Representation k (V ≃ₗ[K] V) (steinbergModule K V M : ModuleCat k) :=
   (ModuleCat.endRingEquiv _).toMonoidHom.comp (Aut.toEnd.comp (autHom M))
 
+-- Not a `simp` lemma: it would unfold the representation before
+-- `TauCeti.steinbergModule.representation_apartmentClass` applies.
 lemma representation_apply (e : V ≃ₗ[K] V) :
     representation M e = (congr M e).hom.hom := (rfl)
 

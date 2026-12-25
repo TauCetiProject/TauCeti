@@ -162,6 +162,8 @@ lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
   ext σ
   simp [Fin.sum_univ_two]
 
+-- Not a `simp` lemma: it would rewrite the left-hand sides of the `reassoc` forms of the `simp`
+-- lemmas above, which would then not be in simp normal form.
 /-- Composing a constant zero-cochain with a morphism composes its value with the morphism. -/
 @[reassoc]
 lemma constCochain_comp {N : C} (K : SSet.{w}) (e : R ⟶ M) (φ : M ⟶ N) :

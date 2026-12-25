@@ -233,6 +233,7 @@ theorem mapₛₗ_repr (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') (x : M') (i :
   simp [mapₛₗ]
 
 /-- For a linear equivalence, `Module.Basis.mapₛₗ` is `Module.Basis.map`. -/
+@[simp]
 theorem mapₛₗ_eq_map {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
     (f : M ≃ₗ[R] N) : b.mapₛₗ f = b.map f := by
   ext
