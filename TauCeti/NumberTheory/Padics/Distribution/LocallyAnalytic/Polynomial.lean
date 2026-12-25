@@ -20,8 +20,8 @@ is spanned by the coordinate functions, equal to `((x - a) / pʰ)ᵏ • e` on a
 
 Locally polynomial functions approximate locally analytic ones by Taylor expansion. Re-expanding
 `c ∈ LA_h(E)` on the smaller discs of level `l` and dropping the terms of degree greater than `k`
-costs `O(p ^ (-(l - h) (k + 1)))` in the norm of `LA_l(E)`, which is negligible against `p ^ (r l)`
-as soon as `r < k + 1`
+costs `O(p ^ (-(l - h) (k + 1)))` in the norm of `LA_l(E)`, which is `o(p ^ (-r l))` as `l → ∞`
+whenever `r < k + 1`
 (`TauCeti.AnalyticStage.tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation`). This
 comparison is what makes a distribution of order `r < k + 1` computable from its values on the
 locally polynomial functions of degree at most `k`.

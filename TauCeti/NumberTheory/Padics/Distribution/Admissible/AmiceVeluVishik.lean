@@ -29,7 +29,7 @@ finite `N`, are given on each disc, and the growth condition produces all the ot
 Both halves rest on Taylor expansion. Let `f` be analytic on the discs of level `h`, and let `f_l`
 be the locally polynomial function given on each disc of level `l ≥ h` by the Taylor polynomial of
 `f` of degree `d = max(0, ⌊r⌋)`. Then `f - f_l` has norm `O(p ^ (-(l - h) (d + 1)))` in `LA_l(K)`,
-which is negligible against `p ^ (r l)` as `r < d + 1`. For `r ≥ 0` it follows that `f_l` tends to
+which is `o(p ^ (-r l))` as `l → ∞`, since `r < d + 1`. For `r ≥ 0` it follows that `f_l` tends to
 `f` in `C^r(ℤ_p, K)`, so the locally polynomial functions of degree at most `d` are dense there
 (`TauCeti.LocallyAnalytic.dense_map_toClassC_locallyPolynomial`) and determine a distribution of
 order `r`, which extends continuously to `C^r(ℤ_p, K)`; only the zero distribution has negative
