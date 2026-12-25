@@ -338,9 +338,9 @@ instance finite_coverDihedralGroup : Finite (coverDihedralGroup hgen hy hS hR hn
 theorem coverReflection_mul_restrictScalars_coverRotation_sq (ζ : rootsOfUnity m F) :
     (coverReflection hgen hy hS hR hnegR *
       (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F) ^ 2 = 1 := by
-  rw [Subgroup.mul_sq_eq_sq_of_conj_eq_inv
-    (fun _ ↦ coverReflection_mul_mul_inv_of_mem_coverRotationGroup hgen hy hS hR hnegR)
-    (restrictScalars_coverRotation_mem_coverRotationGroup hgen hy hS hR hnegR ζ), sq,
+  rw [TauCeti.mul_sq_eq_sq_of_conj_eq_inv
+    (coverReflection_mul_mul_inv_of_mem_coverRotationGroup hgen hy hS hR hnegR
+      (restrictScalars_coverRotation_mem_coverRotationGroup hgen hy hS hR hnegR ζ)), sq,
     coverReflection_mul_self]
 
 end Groups

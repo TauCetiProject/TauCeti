@@ -90,7 +90,7 @@ theorem sq_eq_sq_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s �
   obtain ⟨n, hn, rfl⟩ : ∃ n, n ∈ N ∧ g = s * n :=
     ⟨s⁻¹ * g, by rw [Subgroup.mul_mem_iff_of_index_two hindex]; exact iff_of_false hsinv hg,
       by group⟩
-  exact Subgroup.mul_sq_eq_sq_of_conj_eq_inv hinv hn
+  exact mul_sq_eq_sq_of_conj_eq_inv (hinv n hn)
 
 /-- **The complement of a subgroup of index two has as many elements as the subgroup:** in a
 finite group, both halves of `G` have `Nat.card N` elements. -/

@@ -36,11 +36,11 @@ subgroups `H i ∩ I_Q` partition `G ∩ I_Q`, so `∑ i, (|H i ∩ I_Q| - 1) = 
 (`TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`) eliminates them.
 
 The relation computes the genus of one quotient from the others. Conjugate subgroups have
-isomorphic fixed fields, hence the same genus (`Subgroup.genus_fixedField_map_conj`). For
-instance let `w` be an involution that conjugates a group `U` of odd order by inversion. The
-generalized dihedral group `U ⊔ ⟨w⟩` is partitioned by `U` and the subgroups `⟨w u⟩`, which are all
-conjugate to `⟨w⟩` (`Subgroup.existsUnique_mem_elim_zpowers_mul`,
-`Subgroup.exists_conj_eq_mul_of_conj_eq_inv`), and the relation becomes
+isomorphic fixed fields (`Subgroup.fixedField_map_conj`), hence quotients of the same genus
+(`IntermediateField.genus_map`). For instance let `w` be an involution that conjugates a group `U`
+of odd order by inversion. The generalized dihedral group `U ⊔ ⟨w⟩` is partitioned by `U` and the
+subgroups `⟨w u⟩`, which are all conjugate to `⟨w⟩` (`Subgroup.existsUnique_mem_elim_zpowers_mul`,
+`TauCeti.exists_conj_eq_mul_of_conj_eq_inv`), and the relation becomes
 `g(F^U) + 2 g(F^⟨w⟩) = g(F) + 2 g(F^(U ⊔ ⟨w⟩))`
 (`TauCeti.genus_fixedField_add_two_mul_genus_fixedField_zpowers`).
 
@@ -48,8 +48,6 @@ conjugate to `⟨w⟩` (`Subgroup.existsUnique_mem_elim_zpowers_mul`,
 
 * `TauCeti.sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq`: **Accola's genus relation** for
   a finite group of order invertible in `k` partitioned by subgroups.
-* `Subgroup.genus_fixedField_map_conj`: conjugate groups of automorphisms have fixed fields of the
-  same genus.
 * `TauCeti.genus_fixedField_add_two_mul_genus_fixedField_zpowers`: the relation for the
   generalized dihedral group of a group of odd order and an involution inverting it.
 
@@ -107,17 +105,6 @@ theorem sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq (hF : IsFunctionFiel
   linarith [two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex G
     (Place.isTame_fixedField G hG)]
 
-/-- **Conjugate groups of automorphisms have fixed fields of the same genus**: for a group `H` of
-automorphisms of `F` over `k` and `σ ∈ Aut(F / k)`, the fixed fields of `σ H σ⁻¹` and of `H` have
-the same genus. -/
-theorem _root_.Subgroup.genus_fixedField_map_conj (H : Subgroup (F ≃ₐ[k] F)) (σ : F ≃ₐ[k] F) :
-    genus k (fixedField (H.map (MulAut.conj σ : (F ≃ₐ[k] F) →* (F ≃ₐ[k] F)))) =
-      genus k (fixedField H) := by
-  -- The fixed field of `σ H σ⁻¹` is the image of that of `H` under `σ`.
-  rw [Subgroup.fixedField_map_conj]
-  let e := (fixedField H).equivMap σ.toAlgHom
-  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
-
 /-- **Accola's genus relation for a generalized dihedral group**: let `U` be a finite group of odd
 order of automorphisms of a function field `F` with exact constant field `k`, let `w` be an
 automorphism with `w ^ 2 = 1` that conjugates `U` by inversion, and let `2 |U|` be invertible in
@@ -135,9 +122,7 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
       congrArg Subtype.val ((mul_self_eq_one_iff_of_odd_card hU (g := ⟨u, hu⟩)).1
         (Subtype.ext (by simpa [sq] using Subgroup.sq_eq_one_of_mem_of_conj_eq_inv hwU hinv hu)))
     obtain rfl : w = 1 := Subgroup.mem_bot.1 (hbot ▸ hwU)
-    rw [hbot, Subgroup.zpowers_one_eq_bot, sup_bot_eq, fixedField_bot,
-      genus_eq_of_ringEquiv (RingEquiv.refl k) topEquiv.toRingEquiv
-        (topEquiv (F := k) (E := F)).commutes]
+    rw [hbot, Subgroup.zpowers_one_eq_bot, sup_bot_eq, fixedField_bot, genus_top]
   have hnorm := Subgroup.mem_normalizer_of_conj_eq_inv hinv
   have hwsq : w ^ 2 ∈ U := hw ▸ one_mem U
   have hfin := U.finite_sup_zpowers two_pos hnorm hwsq
@@ -156,14 +141,16 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
   -- The reflection subgroups have order two and are conjugate to `⟨w⟩`.
   have hs (u : U) : Nat.card (H (some u)) = 2 := by
     rw [hH, Nat.card_zpowers]
-    refine orderOf_eq_prime ((Subgroup.mul_sq_eq_sq_of_conj_eq_inv hinv u.property).trans hw)
+    refine orderOf_eq_prime ((mul_sq_eq_sq_of_conj_eq_inv (hinv u u.property)).trans hw)
       fun h ↦ hwU ?_
     exact eq_inv_of_mul_eq_one_left h ▸ inv_mem u.property
   have hg (u : U) : genus k (fixedField (H (some u))) =
       genus k (fixedField (Subgroup.zpowers w)) := by
-    obtain ⟨v, -, hv⟩ := Subgroup.exists_conj_eq_mul_of_conj_eq_inv hinv hU u.property
-    have h := Subgroup.genus_fixedField_map_conj (Subgroup.zpowers w) v
-    rwa [MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, hv, ← hH] at h
+    obtain ⟨v, -, hv⟩ := exists_conj_eq_mul_of_conj_eq_inv (hinv u u.property)
+      (hU.of_dvd_nat (U.orderOf_dvd_natCard u.property))
+    -- The fixed field of `v ⟨w⟩ v⁻¹` is the image of that of `⟨w⟩` under `v`.
+    rw [← genus_map (fixedField (Subgroup.zpowers w)) v.toAlgHom, ← Subgroup.fixedField_map_conj,
+      MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, hv, hH]
   have key := sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq hF hex _ (hcard ▸ h2U) H hle
     fun σ hσ hσ1 ↦ Subgroup.existsUnique_mem_elim_zpowers_mul hinv hw hwU hσ hσ1
   rw [Fintype.sum_option, h0, Fintype.card_option] at key

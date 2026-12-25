@@ -110,9 +110,8 @@ theorem fixedField_coverRotationGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
 primitive `m`-th root of unity. -/
 theorem genus_fixedField_coverRotationGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
     genus F (fixedField (coverRotationGroup hgen hy hS hR hnegR)) = 1 := by
-  rw [fixedField_coverRotationGroup hgen hy hS hR hnegR hζ, ← W.genus_functionField]
-  let e := AlgEquiv.ofInjectiveField (IsScalarTower.toAlgHom F W.FunctionField L)
-  exact genus_eq_of_ringEquiv (RingEquiv.refl F) e.toRingEquiv e.commutes
+  rw [fixedField_coverRotationGroup hgen hy hS hR hnegR hζ, AlgHom.genus_fieldRange,
+    W.genus_functionField]
 
 end Rotation
 
@@ -169,12 +168,8 @@ theorem natCard_coverDihedralGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
 primitive `m`-th root of unity. -/
 theorem genus_fixedField_coverDihedralGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
     genus F (fixedField (coverDihedralGroup hgen hy hS hR hnegR)) = 0 := by
-  rw [fixedField_coverDihedralGroup hgen hy hS hR hnegR hζ, ratFuncRange_eq_map, ← genus_ratFunc F]
-  let e : RatFunc F ≃ₐ[F] _ := topEquiv.symm.trans
-    (((⊤ : IntermediateField F (RatFunc F)).equivMap
-      (IsScalarTower.toAlgHom F (RatFunc F) W.FunctionField)).trans
-      (IntermediateField.equivMap _ (IsScalarTower.toAlgHom F W.FunctionField L)))
-  exact genus_eq_of_ringEquiv (RingEquiv.refl F) e.toRingEquiv e.commutes
+  rw [fixedField_coverDihedralGroup hgen hy hS hR hnegR hζ, genus_map, ratFuncRange_eq_map,
+    genus_map, genus_top, genus_ratFunc]
 
 end Dihedral
 
