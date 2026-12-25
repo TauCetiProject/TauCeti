@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Rank
 
 /-!
@@ -14,12 +14,15 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Rank
 
 Let `E` and `F` be finite locally free sheaves on a scheme `X`. The isomorphism
 `E^∨ ⊗ F ≅ 𝓗om(E, F)` shows that the rank of `𝓗om(E, F)` at each point is the product of the ranks
-of `E` and `F`.
+of `E` and `F`. Consequently, if `E` and `F` have constant ranks `r` and `s`, then `𝓗om(E, F)` has
+constant rank `r * s`.
 
-## Main results
+## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_ihom_apply`: the rank of `𝓗om(E, F)` at a
   point is the product of the ranks of `E` and `F`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ihom`: the internal Hom of finite
+  locally free sheaves of constant ranks `r` and `s`, of constant rank `r * s`.
 -/
 
 public section
@@ -40,5 +43,24 @@ theorem rank_ihom_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
   rw [← rank_eq_of_iso ((ObjectProperty.ι _).mapIso (asIso ((dualTensorIhom E).app F))),
     ihom_obj_unit_eq_dual]
   simp
+
+namespace FixedRank
+
+variable {r s : ℕ}
+
+/-- The internal Hom `𝓗om(E, F)` of finite locally free sheaves of constant ranks `r` and `s`, of
+constant rank `r * s` (`rank_ihom_apply`). -/
+noncomputable def ihom (E : FixedRank X r) (F : FixedRank X s) : FixedRank X (r * s) :=
+  ⟨(CategoryTheory.ihom E.obj).obj F.obj,
+    (isConstantRank_iff _ _).mpr fun x ↦ by rw [rank_ihom_apply, rank_apply, rank_apply]⟩
+
+/-- Forgetting the fixed rank of `𝓗om(E, F)` gives the internal Hom of the underlying finite
+locally free sheaves. -/
+@[simp]
+theorem ihom_obj (E : FixedRank X r) (F : FixedRank X s) :
+    (E.ihom F).obj = (CategoryTheory.ihom E.obj).obj F.obj :=
+  (rfl)
+
+end FixedRank
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
