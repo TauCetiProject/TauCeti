@@ -10,6 +10,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.Exchangeability.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fintype.Fin
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Real
@@ -144,13 +145,11 @@ theorem polyaWordProb_append (a : ι → K) {m n : ℕ} (w : Fin m → ι) (v : 
   induction v using Fin.snocInduction with
   | elim0 => simp
   | @snoc n v c ih =>
-    have hcount : #{i | Fin.append w v i = c} = #{i | w i = c} + #{i | v i = c} := by
-      simp only [card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
     have htotal : ∑ d, (a d + (#{i | w i = d} : ℕ)) = ∑ d, a d + (m : K) := by
       rw [sum_add_distrib, ← Nat.cast_sum, ← card_eq_sum_card_fiberwise fun i _ => mem_univ (w i),
         card_univ, Fintype.card_fin]
-    rw [Fin.append_snoc, polyaWordProb_snoc a (Fin.append w v), ih, polyaWordProb_snoc, hcount,
-      htotal, mul_assoc]
+    rw [Fin.append_snoc, polyaWordProb_snoc a (Fin.append w v), ih, polyaWordProb_snoc,
+      Fin.card_filter_append w v (· = c), htotal, mul_assoc]
     push_cast
     simp only [add_assoc]
 

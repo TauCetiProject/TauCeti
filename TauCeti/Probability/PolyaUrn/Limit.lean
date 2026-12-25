@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Dirichlet.WeightVector
+public import TauCeti.Geometry.Convex.ConvexSpace.WeightVector
+public import TauCeti.Probability.Distributions.Dirichlet.Measurability
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
 public import TauCeti.Probability.PolyaUrn.Mixture
 public import TauCeti.Probability.PolyaUrn.Predictive
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Measure.Mixture.Injective
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
 import TauCeti.MeasureTheory.Measure.ProductKernel
@@ -168,16 +170,6 @@ private theorem IsPolyaUrn.exists_conditionallyIIDWith (h : IsPolyaUrn μ X a) :
   rwa [show (fun ω => ⟨categoricalMeasure (Θ ω), inferInstance⟩) = ν from
     funext fun ω => Subtype.ext (hΘν ω)]
 
-/-- If, given a random point `Θ` of the simplex, the draws `X i` are i.i.d. with the categorical
-law of `Θ`, then the frequencies of all colours converge almost surely to the weights of `Θ`. -/
-theorem ConditionallyIIDWith.ae_tendsto_card_filter_div_weights [IsFiniteMeasure μ]
-    (h : ConditionallyIIDWith μ X fun ω => ⟨categoricalMeasure (Θ ω), inferInstance⟩) :
-    ∀ᵐ ω ∂μ, ∀ c, Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω = c} : ℝ) / n) atTop
-      (𝓝 ((Θ ω).weights c : ℝ)) := by
-  refine ae_all_iff.2 fun c => ?_
-  filter_upwards [h.tendsto_card_filter_div_ae (measurableSet_singleton c)] with ω hω
-  simpa using hω
-
 /-- **The Dirichlet limit of a Pólya urn** (Blackwell–MacQueen). The proportions and the frequencies
 of the colours converge almost surely, jointly in all colours, to a random point `Θ` of the
 simplex, and `Θ` has law `dirichletMeasure a`. -/
@@ -243,8 +235,7 @@ theorem IsPolyaUrn.cond_map_weightVector_eq_dirichletMeasure (h : IsPolyaUrn μ 
   have hcount : (fun j => a j + (#{i ∈ range n | X i ω = j} : ℕ)) =
       fun j => a j + (#{i | w i = j} : ℕ) := by
     funext j
-    rw [card_filter, card_filter,
-      ← Fin.sum_univ_eq_sum_range fun i => if X i ω = j then 1 else 0]
+    rw [← Fin.card_filter_univ_eq_card_filter_range (fun i => X i ω = j) n]
     simp only [hmem]
   simpa only [Function.comp_def, add_comm _ n, urnProportion_add, hcount] using
     (hω c).comp (tendsto_add_atTop_nat n)

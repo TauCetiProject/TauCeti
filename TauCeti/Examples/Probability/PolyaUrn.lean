@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PolyaUrn.TwoColours
 import TauCeti.Probability.Distributions.Beta.Uniform
+import TauCeti.Probability.Exchangeability.Contractability
 
 /-!
 # Pólya urns with two colours: the rule of succession and a uniform limit
@@ -71,12 +72,37 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
   exact ⟨Θ, hlaw.trans betaMeasure_one_one, hlim⟩
 
 /-- The draws of a Pólya urn are not independent: with weights `1` for `true` and `2` for `false`,
-the first draw is `true` with probability `1 / 3`, and the first two with probability `1 / 6`. -/
+each of the first two draws is `true` with probability `1 / 3`, and both are with probability
+`1 / 6`. -/
 example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → Bool}
     (h : IsPolyaUrn μ X fun b => cond b 1 2) :
-    μ.real {ω | ∀ i : Fin 1, X i ω = true} = 1 / 3 ∧
-      μ.real {ω | ∀ i : Fin 2, X i ω = true} = 1 / 6 := by
-  rw [h.word 1 fun _ => true, h.word 2 fun _ => true, polyaWordProb_eq, polyaWordProb_eq]
-  norm_num [ascPochhammer_succ_eval]
+    μ.real {ω | X 0 ω = true} = 1 / 3 ∧ μ.real {ω | X 1 ω = true} = 1 / 3 ∧
+      μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 ∧ ¬ IndepFun (X 0) (X 1) μ := by
+  have h0 : μ.real {ω | X 0 ω = true} = 1 / 3 := by
+    have := h.word 1 fun _ => true
+    rw [polyaWordProb_eq] at this
+    norm_num [ascPochhammer_succ_eval] at this
+    simpa using this
+  have h1 : μ.real {ω | X 1 ω = true} = 1 / 3 := by
+    have := h.isProbabilityMeasure
+    have hid := (Exchangeable.contractable h.exchangeable fun i =>
+      (h.measurable i).aemeasurable).identDistrib_coord (i := 1) (j := 0)
+        (h.measurable 1).aemeasurable (h.measurable 0).aemeasurable
+    rw [← h0, measureReal_def, measureReal_def]
+    exact congrArg ENNReal.toReal (hid.measure_mem_eq (measurableSet_singleton true))
+  have h01 : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 := by
+    have := h.word 2 fun _ => true
+    rw [polyaWordProb_eq] at this
+    norm_num [ascPochhammer_succ_eval] at this
+    simpa [Fin.forall_fin_two] using this
+  refine ⟨h0, h1, h01, fun hind => ?_⟩
+  have hmul : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} =
+      μ.real {ω | X 0 ω = true} * μ.real {ω | X 1 ω = true} := by
+    simpa only [measureReal_def, ENNReal.toReal_mul, Set.preimage, Set.mem_singleton_iff,
+      ← Set.ofPred_and] using congrArg ENNReal.toReal
+      (hind.measure_inter_preimage_eq_mul {true} {true} (measurableSet_singleton _)
+        (measurableSet_singleton _))
+  rw [h0, h1, h01] at hmul
+  norm_num at hmul
 
 end TauCeti.Examples.PolyaUrn

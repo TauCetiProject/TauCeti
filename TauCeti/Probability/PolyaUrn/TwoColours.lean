@@ -52,22 +52,6 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
-/-- The categorical law of a point `p` of the simplex on two colours is the law of a flip of a coin
-with bias `t` exactly when `p` gives the colour `true` the weight `t`. -/
-theorem categoricalMeasure_eq_coinKernel_iff {p : StdSimplex ℝ≥0 Bool} {t : I} :
-    categoricalMeasure p = coinKernel t ↔ (p.weights true : ℝ) = t := by
-  have htrue : categoricalMeasure p {true} = (coinKernel t : Measure Bool) {true} ↔
-      (p.weights true : ℝ) = t := by
-    rw [categoricalMeasure_singleton, coinKernel_apply_true, ENNReal.coe_inj, ← NNReal.coe_inj,
-      coe_toNNReal]
-  refine ⟨fun h => htrue.1 (by rw [h]), fun h => Measure.ext_of_singleton fun b => ?_⟩
-  cases b with
-  | true => exact htrue.2 h
-  | false =>
-    have hcompl : ({false} : Set Bool) = {true}ᶜ := by ext b; cases b <;> simp
-    rw [hcompl, prob_compl_eq_one_sub (measurableSet_singleton _),
-      prob_compl_eq_one_sub (measurableSet_singleton _), htrue.2 h]
-
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → Bool} {a : Bool → ℝ}
 
 /-- **Coin flips with a Beta distributed bias form a Pólya urn.** If the measurable draws `X i` are,
@@ -87,14 +71,12 @@ theorem isPolyaUrn_of_mixedIIDWith_coinKernel (ha : ∀ c, 0 < a c) (hX : ∀ i,
       (measurable_pi_apply true).comp (StdSimplex.measurable_toFun_comp_weights.comp hp)
   let _ : Unique {b : Bool // b ≠ false} := ⟨⟨⟨true, by decide⟩⟩, by decide⟩
   have hchart (ω : Ω) : (p ω).weightVector = dirichletChart false fun _ => (Θ ω : ℝ) := by
-    ext b
-    cases b with
-    | true => rw [StdSimplex.weightVector_apply, hpΘ, dirichletChart_apply_of_ne _ _ (by decide)]
-    | false =>
-      have htotal := congrArg ((↑) : ℝ≥0 → ℝ) (p ω).total_of_fintype
-      rw [Fintype.sum_bool, NNReal.coe_add, hpΘ, NNReal.coe_one] at htotal
-      rw [StdSimplex.weightVector_apply, dirichletChart_apply_self, Fintype.sum_unique]
-      linarith
+    rw [← (dirichletChart_eq_self_iff false (p ω).weightVector).2
+      (by simpa using (p ω).sum_coe_weights)]
+    congr 1
+    funext b
+    rw [Unique.eq_default b, StdSimplex.weightVector_apply]
+    exact hpΘ ω
   refine isPolyaUrn_of_mixedIIDWith (Θ := p) ha hX ?_ ?_
   · simp only [hchart]
     exact ((⟨hΘ.aemeasurable, hlaw⟩ : HasLaw (fun ω => (Θ ω : ℝ)) (betaMeasure (a true) (a false))

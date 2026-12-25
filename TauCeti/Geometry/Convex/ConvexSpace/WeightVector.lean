@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Dirichlet.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.StdSimplex
-import TauCeti.Probability.Distributions.Dirichlet.Measurability
 
 /-!
-# Simplex points as Euclidean vectors, and the Dirichlet law
+# Simplex points as Euclidean vectors
 
-The Dirichlet law `dirichletMeasure a` lives on `EuclideanSpace ℝ ι`, while categorical laws are
-parameterized by points of the standard simplex `StdSimplex ℝ≥0 ι`. The weight vector
-`p.weightVector` of a simplex point `p` is the passage from the second to the first, so that a
-random simplex point `Θ` is Dirichlet distributed when `fun ω => (Θ ω).weightVector` has law
-`dirichletMeasure a`. The passage back is `p₀.extendWeights fun c => (x c).toNNReal`, which reads
-a Euclidean vector `x` as a simplex point and falls back to `p₀` off the simplex. It is a left
-inverse of `weightVector`, and a right inverse almost everywhere for a Dirichlet law.
+The weight vector `p.weightVector` of a point `p` of the standard simplex `StdSimplex ℝ≥0 ι` is the
+vector of its weights in `EuclideanSpace ℝ ι`. The passage back is
+`p₀.extendWeights fun c => (x c).toNNReal`, which reads a Euclidean vector `x` as a simplex point
+and falls back to `p₀` off the simplex. It is a left inverse of `weightVector`. This connects laws
+on Euclidean space that are carried by the simplex, such as the Dirichlet law, with random simplex
+points, the parameters of categorical laws.
 
 ## Main definitions
 
@@ -29,8 +28,8 @@ inverse of `weightVector`, and a right inverse almost everywhere for a Dirichlet
 
 * `Convexity.StdSimplex.extendWeights_weightVector`: a simplex point is recovered from its weight
   vector.
-* `TauCeti.Probability.ae_weightVector_extendWeights_dirichletMeasure`: almost every point for a
-  Dirichlet law is the weight vector of the simplex point it is read as.
+* `Convexity.StdSimplex.measurable_weightVector`: the weight vector depends measurably on the
+  simplex point.
 -/
 
 public section
@@ -44,8 +43,8 @@ namespace Convexity.StdSimplex
 
 variable {ι : Type*}
 
-/-- The weight vector of a point of the standard simplex, as a point of the Euclidean space on
-which the Dirichlet law `TauCeti.Probability.dirichletMeasure` lives. -/
+/-- The weight vector of a point of the standard simplex, with real coordinates, as a point of
+Euclidean space. -/
 def weightVector (p : StdSimplex ℝ≥0 ι) : EuclideanSpace ℝ ι :=
   WithLp.toLp 2 fun c => (p.weights c : ℝ)
 
@@ -73,20 +72,3 @@ theorem measurable_weightVector :
     measurable_coe_nnreal_real.comp <| (measurable_pi_apply c).comp measurable_toFun_comp_weights
 
 end Convexity.StdSimplex
-
-namespace TauCeti.Probability
-
-open Convexity
-
-variable {ι : Type*} [Fintype ι]
-
-/-- Almost every point `x` for a Dirichlet law is the weight vector of the simplex point that `x`
-is read as, whatever the fallback point `p₀`. -/
-theorem ae_weightVector_extendWeights_dirichletMeasure (p₀ : StdSimplex ℝ≥0 ι) (a : ι → ℝ) :
-    ∀ᵐ x ∂dirichletMeasure a,
-      (p₀.extendWeights fun c => (x c).toNNReal).weightVector = x := by
-  filter_upwards [ae_extendWeights_dirichletMeasure (a := a) p₀] with x hx
-  ext c
-  rw [StdSimplex.weightVector_apply, hx]
-
-end TauCeti.Probability
