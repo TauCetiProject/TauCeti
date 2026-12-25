@@ -9,6 +9,7 @@ public import Mathlib.Order.SuccPred.Fin
 public import Mathlib.Algebra.Order.Star.Rat
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -284,15 +285,6 @@ private lemma simpleCorootsD_apply (k : ℕ) (i j : Fin (k + 2)) :
         (if j = Order.succ i then (if i.val + 1 < k + 2 then -1 else 1) else 0) := by
   rw [simpleCorootsD, twoTermRows_apply, forkIndex]
 
-/-- An entry of `CartanMatrix.D n` is `2` on the diagonal, `-1` at the edges of the diagram and `0`
-otherwise, with the edge condition written as a single disjunction. -/
-private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j = if i = j then 2 else
-      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
-        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
-  simp only [CartanMatrix.D, Matrix.of_apply]
-  split_ifs <;> omega
-
 /-- The Gram matrix of the simple coroots of type `Dₙ` is the Cartan matrix itself, with its
 indices reversed since the rows are in Bourbaki order while `CartanMatrix.D` numbers the fork
 first: the family is simply laced, so it is its own symmetrisation. -/
@@ -305,7 +297,7 @@ private lemma simpleCorootsD_mul_conjTranspose (k : ℕ) :
   have hir : (i.rev : ℕ) = k + 1 - i := by rw [Fin.val_rev]; omega
   have hjr : (j.rev : ℕ) = k + 1 - j := by rw [Fin.val_rev]; omega
   rw [simpleCorootsD, twoTermRows_mul_conjTranspose_apply, Matrix.map_apply,
-    Matrix.submatrix_apply, cartanMatrixD_apply_eq_ite]
+    Matrix.submatrix_apply, cartanMatrix_D_apply]
   simp only [Fin.ext_iff, hir, hjr, forkIndex_val, orderSucc_val]
   split_ifs <;> first | (exfalso; omega) | norm_num
 

@@ -259,7 +259,8 @@ private lemma biproductLinearMap_map_ι {n : ℕ}
     (j : Fin n) :
     biproductLinearMap ω s
       ((ω.map (biproduct.ι _ j)).hom (ω.fiberSpanPoint (ω.hullBasisPoint X))) = s j := by
-  simp [biproductLinearMap, map_π_map_ι_apply, apply_ite, ite_smul, hullEndOfPoint_point]
+  simp [biproductLinearMap, map_π_map_ι_apply, Pi.single_apply, apply_ite, ite_smul,
+    hullEndOfPoint_point]
 
 /-- Every finitely generated `End (⟨X⟩.ι ⋙ ω)`-module is isomorphic to the fibre of an object of
 the hull of `X`. -/

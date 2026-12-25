@@ -23,6 +23,9 @@ This file records that factorization and the truncation bound it yields.
 
 * `MeasureTheory.Measure.pi_restrict_eq_pow_smul_pi_cond`: for `μ S ≠ ∞`, the product of copies
   of `μ` restricted to `S` is `μ S ^ card ι` times the product of copies of `μ[|S]`.
+* `MeasureTheory.Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi`: for a σ-finite measure `μ`,
+  `μ S ≠ ∞`, and a set `B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ`
+  equals `μ S ^ card ι` times its product measure under `μ[|S]`.
 * `MeasureTheory.Measure.pi_inter_setOf_forall_mem_iff_eq_mul`: for an event `A` that does not
   depend on the coordinates in `T`, the product measure of `A` together with the configuration
   "the coordinates outside `S` are exactly those in `T`" is the measure of the configuration
@@ -75,6 +78,21 @@ theorem pi_restrict_eq_pow_smul_pi_cond (μ : Measure α) (S : Set α) (hμS : �
     rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS, ProbabilityTheory.measure_smul_cond hμS]
   rw [hrestrict, Measure.pi_smul, Finset.prod_const, Finset.card_univ, ENNReal.smul_def,
     ENNReal.coe_pow, ENNReal.coe_toNNReal hμS]
+
+/-- For a σ-finite measure `μ`, a set `S` of finite measure, and a set
+`B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ` equals `μ S ^ card ι` times its
+product measure under the conditional law `μ[|S]`. -/
+theorem pi_eq_pow_mul_pi_cond_of_subset_univ_pi (μ : Measure α) [SigmaFinite μ]
+    {S : Set α} (hμS : μ S ≠ ∞) {B : Set (ι → α)}
+    (hBS : B ⊆ univ.pi fun _ : ι ↦ S) :
+    Measure.pi (fun _ : ι ↦ μ) B =
+      μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+  calc Measure.pi (fun _ : ι ↦ μ) B
+      = (Measure.pi fun _ : ι ↦ μ).restrict (univ.pi fun _ : ι ↦ S) B :=
+        (Measure.restrict_eq_self _ hBS).symm
+    _ = μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+        rw [Measure.restrict_pi_pi, pi_restrict_eq_pow_smul_pi_cond μ S hμS, smul_apply,
+          smul_eq_mul]
 
 /-- Conditioning a product of copies of `μ` on the exact set `T` of coordinates outside `S`:
 for an event `A` that does not depend on the coordinates in `T`, the product measure of

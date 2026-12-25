@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Cramer bases of matrix kernels
@@ -45,6 +46,11 @@ on them, effective over `ℚ`: it controls the heights of subspaces cut out by i
 ## Main results
 
 * `Matrix.submatrix_mulVec_cramerKerVec`: the Cramer kernel vectors are killed by the rows `P`.
+* `Matrix.cramerKerVec_apply_embedding_eq_neg_det`: for `j` outside `Q`, the coordinate at a column
+  of `Q` is minus the determinant of `A_{P,Q}` with that column replaced by the column `j` of `A`.
+* `Matrix.cramerKerVec_apply_eq_zero_or_eq_det_or_eq_neg_det` and
+  `Matrix.det_dvd_cramerKerVec_apply`: every coordinate is zero, `δ`, or minus such a determinant,
+  so `δ` divides every coordinate if it divides all these determinants.
 * `Matrix.linearIndependent_cramerKerVec` and `Matrix.span_cramerKerVec_eq_ker`: the Cramer
   kernel vectors of the columns outside `Q` form a basis of the kernel of `A`.
 * `Matrix.mulVec_cramerKerVec_eq_zero`: in that situation, every Cramer kernel vector lies in the
@@ -117,6 +123,40 @@ theorem cramerKerVec_embedding (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) 
     Q.injective.extend_single, sub_eq_zero]
   ext k
   simp [Pi.single_apply]
+
+/-- For a column `j` outside `Q`, the coordinate at `Q a` of its Cramer kernel vector is minus the
+determinant of `A_{P,Q}` with the column `Q a` replaced by the column `j` of `A`. -/
+theorem cramerKerVec_apply_embedding_eq_neg_det (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) {j : n}
+    (hj : j ∉ Set.range Q) (a : κ) :
+    A.cramerKerVec P Q j (Q a) = -(A.submatrix P (update Q a j)).det := by
+  rw [cramerKerVec_apply_embedding A P Q hj, cramer_apply, updateCol_submatrix_eq_submatrix_update]
+
+/-- Every coordinate of the Cramer kernel vector of a column `j` is zero, the minor `det A_{P,Q}`,
+or minus the determinant of `A_{P,Q}` with one of its columns replaced by the column `j` of `A`. -/
+theorem cramerKerVec_apply_eq_zero_or_eq_det_or_eq_neg_det (A : Matrix m n R) (P : κ → m)
+    (Q : κ ↪ n) (j k : n) :
+    A.cramerKerVec P Q j k = 0 ∨ A.cramerKerVec P Q j k = (A.submatrix P Q).det ∨
+      ∃ a, A.cramerKerVec P Q j k = -(A.submatrix P (update Q a j)).det := by
+  obtain ⟨a, rfl⟩ | hj := em (j ∈ Set.range Q)
+  · simp
+  obtain ⟨a, rfl⟩ | hk := em (k ∈ Set.range Q)
+  · exact .inr (.inr ⟨a, cramerKerVec_apply_embedding_eq_neg_det A P Q hj a⟩)
+  by_cases hkj : k = j <;> simp [hkj, hj, hk]
+
+/-- If `det A_{P,Q}` divides the determinant of `A_{P,Q}` with any one of its columns replaced by
+the column `j` of `A`, then it divides every coordinate of the Cramer kernel vector of `j`. -/
+theorem det_dvd_cramerKerVec_apply {A : Matrix m n R} {P : κ → m} {Q : κ ↪ n} {j : n}
+    (h : ∀ a, (A.submatrix P Q).det ∣ (A.submatrix P (update Q a j)).det) (k : n) :
+    (A.submatrix P Q).det ∣ A.cramerKerVec P Q j k := by
+  rcases cramerKerVec_apply_eq_zero_or_eq_det_or_eq_neg_det A P Q j k with hk | hk | ⟨a, hk⟩ <;>
+    simp [hk, h]
+
+/-- For chosen rows `e` of `A`, the Cramer kernel vectors for `P` are those of `A` for `e ∘ P`. -/
+@[simp]
+theorem cramerKerVec_submatrix_id {l : Type*} (A : Matrix m n R) (e : l → m) (P : κ → l)
+    (Q : κ ↪ n) (j : n) :
+    (A.submatrix e id).cramerKerVec P Q j = A.cramerKerVec (e ∘ P) Q j := by
+  simp [cramerKerVec, comp_def]
 
 /-- The Cramer kernel vectors are compatible with ring homomorphisms applied to the entries,
 coordinatewise. -/

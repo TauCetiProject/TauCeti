@@ -38,6 +38,7 @@ interpretation takes `q` to be the residue cardinality.
   specializes to the weight over any commutative ring.
 * `TauCeti.X_pow_mul_choYamauchiWeight_ne_zero`: over a nontrivial ring, `X ^ n m_q(a; X) ≠ 0`.
 * `TauCeti.choYamauchiWeight_eval_one`: `m_q(a; 1) = 0` for `a ≠ 0`.
+* `TauCeti.choYamauchiWeight_eval_one_eq_ite`: `m_q(a; 1)` is `1` for `a = 0` and `0` otherwise.
 * `TauCeti.derivative_choYamauchiWeight_succ_eval_one`: the derivative weight
   `-m_q(a + 1; X)'` at `X = 1` is `(-q; -q)_a = ∏_{i = 1}^{a} (1 - (-q) ^ i)`.
 
@@ -118,6 +119,13 @@ theorem choYamauchiWeight_eval_one (q : R) {a : ℕ} (ha : a ≠ 0) :
     (choYamauchiWeight q a).eval 1 = 0 := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha
   simp
+
+/-- The value of the Cho–Yamauchi weight at `X = 1` is `1` for `a = 0` and `0` otherwise. -/
+theorem choYamauchiWeight_eval_one_eq_ite (q : R) (a : ℕ) :
+    (choYamauchiWeight q a).eval 1 = if a = 0 then 1 else 0 := by
+  split_ifs with ha
+  · rw [ha, choYamauchiWeight_zero, eval_one]
+  · exact choYamauchiWeight_eval_one q ha
 
 /-- The derivative weight of a nonempty type: `-m_q(a + 1; X)'` at `X = 1` is
 `(-q; -q)_a = ∏_{i = 1}^{a} (1 - (-q) ^ i)` (see `TauCeti.qPochhammer_self`). The empty type has
