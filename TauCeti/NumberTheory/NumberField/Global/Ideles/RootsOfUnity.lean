@@ -397,11 +397,18 @@ theorem rootsOfUnity_continuousMonoidHom_apply (ω : rootsOfUnity n 𝔸[R, K] �
     ω.comp (rootsOfUnityOfCompletion n w)
   let ψ (v : HeightOneSpectrum R) : rootsOfUnity n (v.adicCompletion K) →ₜ* A :=
     ω.comp (rootsOfUnityOfAdicCompletion n v)
+  have hχ (w : InfinitePlace K) (u : rootsOfUnity n w.Completion) :
+      χ w u = ω (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) := by
+    simp only [χ, ContinuousMonoidHom.coe_comp, Function.comp_apply, coe_rootsOfUnityOfCompletion]
+  have hψ (v : HeightOneSpectrum R) (u : rootsOfUnity n (v.adicCompletion K)) :
+      ψ v u = ω (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) := by
+    simp only [ψ, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      coe_rootsOfUnityOfAdicCompletion]
   have hω : ω = prodLocal χ ψ S := rootsOfUnity_continuousMonoidHom_ext
-    (fun w u ↦ (prodLocal_ofCompletion χ ψ S w u).symm)
-    (fun v u ↦ (prodLocal_ofAdicCompletion χ ψ S (hS v) u).symm)
+    (fun w u ↦ by rw [prodLocal_ofCompletion, hχ])
+    (fun v u ↦ by rw [prodLocal_ofAdicCompletion χ ψ S fun hv x ↦ (hψ v x).trans (hS v hv x), hψ])
   refine (DFunLike.congr_fun hω ζ).trans <| (prodLocal_apply χ ψ S ζ).trans ?_
-  rfl
+  simp only [hχ, hψ]
 
 /-- **The value on `μ_n(K)` is the product of the local values.** Let `ω` be a continuous character
 of `μ_n(𝔸_K)` that is trivial on `μ_n(K_v)` for the finite places `v` outside a finite set `S`. Then
