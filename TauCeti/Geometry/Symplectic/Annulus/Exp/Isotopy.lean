@@ -117,7 +117,7 @@ theorem exists_isotopy_strip_of_isotopy_plane (hn : 1 ≤ n) {g : ℝ × ℝ →
     add_pos_of_pos_of_nonneg one_pos (mul_nonneg (hσ s) (by linarith))
   have hgS (a c : ℝ) (hc : 0 < c) (ha : a ≤ 0) (hac : 1 ≤ a + c) :
       IsStripDiffeomorph (heightConj a c g) :=
-    .heightConj (hK1 ▸ hdeck 1) (hK1 ▸ hbij 1) (hK1 ▸ hinv 1) hc
+    isStripDiffeomorph_heightConj (hK1 ▸ hdeck 1) (hK1 ▸ hbij 1) (hK1 ▸ hinv 1) hc
       fun p hp ↦ by rw [hg p fun h ↦ hp ⟨ha.trans_lt h.1, h.2.trans_le hac⟩]
   obtain ⟨F, hFc, hF0, hF1, hF⟩ := exists_contDiff_join_three (Q := IsStripDiffeomorph)
     (A := fun s ↦ heightConj a (b - a) (K s))
@@ -128,7 +128,7 @@ theorem exists_isotopy_strip_of_isotopy_plane (hn : 1 ≤ n) {g : ℝ × ℝ →
       (contDiff_const.add (hσc.mul contDiff_const)) (fun s ↦ (hcs s).ne') (hgK.comp contDiff_snd))
     (hgK.comp contDiff_snd) (by simp [hK1, Real.smoothTransition.zero_of_nonpos])
     (by simp [Real.smoothTransition.one_of_one_le])
-    (fun s _ ↦ .heightConj (hdeck s) (hbij s) (hinv s) hc
+    (fun s _ ↦ isStripDiffeomorph_heightConj (hdeck s) (hbij s) (hinv s) hc
       (by simpa using hout s))
     (fun s _ ↦ hgS _ _ (hcs s) (mul_nonpos_of_nonneg_of_nonpos (hσ s) ha)
       (by nlinarith [mul_nonneg (hσ s) (sub_nonneg.2 hb)]))

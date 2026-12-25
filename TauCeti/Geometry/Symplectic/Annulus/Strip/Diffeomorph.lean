@@ -41,9 +41,9 @@ strip.
 * `TauCeti.IsStripDiffeomorph.comp`: these maps are closed under composition.
 * `TauCeti.IsStripDiffeomorph.congr`: the predicate depends only on the restriction to the strip,
   among maps commuting with the deck translations and differentiable at the points of the strip.
-* `TauCeti.IsStripDiffeomorph.stripBoundaryInterpolation`: the boundary interpolation of two
+* `TauCeti.isStripDiffeomorph_stripBoundaryInterpolation`: the boundary interpolation of two
   circle lifts with positive derivative is such a map.
-* `TauCeti.IsStripDiffeomorph.heightConj`: so is, after an affine change of the height, a
+* `TauCeti.isStripDiffeomorph_heightConj`: so is, after an affine change of the height, a
   bijection of the plane with invertible differentials, commuting with the deck translations and
   preserving the height off a band `a < y < a + c`.
 * `TauCeti.IsStripDiffeomorph.exists_diffeomorph_eqOn`: such a map equal to the identity near the
@@ -162,7 +162,7 @@ theorem IsStripDiffeomorph.exists_diffeomorph_eqOn {n : ℕ∞} (hn : 1 ≤ n) (
 
 /-- The boundary interpolation `B_t`, `t ∈ [0, 1]`, of two circle lifts with positive derivatives
 everywhere satisfies `TauCeti.IsStripDiffeomorph`. -/
-theorem IsStripDiffeomorph.stripBoundaryInterpolation {b₀ b₁ : CircleDeg1Lift}
+theorem isStripDiffeomorph_stripBoundaryInterpolation {b₀ b₁ : CircleDeg1Lift}
     (h₀ : ∀ x, 0 < deriv b₀ x) (h₁ : ∀ x, 0 < deriv b₁ x) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     IsStripDiffeomorph (stripBoundaryInterpolation b₀ b₁ t) := by
   have hb₀ : Differentiable ℝ b₀ := fun x ↦ differentiableAt_of_deriv_ne_zero (h₀ x).ne'
@@ -171,12 +171,12 @@ theorem IsStripDiffeomorph.stripBoundaryInterpolation {b₀ b₁ : CircleDeg1Lif
     (strictMono_of_deriv_pos h₀) (strictMono_of_deriv_pos h₁) ht
   refine ⟨⟨fun p k ↦ ?_, hbij.mapsTo, hbij.injOn, fun p hp ↦ ?_⟩, hbij.surjOn, by simp, by simp⟩
   · rw [← stripBoundaryInterpolation_mk_add_int, Prod.add_def, add_zero]
-  · have hd : DifferentiableAt ℝ (TauCeti.stripBoundaryInterpolation b₀ b₁ t) p := by
-      refine .prodMk (f₁ := fun q ↦ (TauCeti.stripBoundaryInterpolation b₀ b₁ t q).1)
-        (f₂ := fun q ↦ (TauCeti.stripBoundaryInterpolation b₀ b₁ t q).2) ?_ ?_ <;>
+  · have hd : DifferentiableAt ℝ (stripBoundaryInterpolation b₀ b₁ t) p := by
+      refine .prodMk (f₁ := fun q ↦ (stripBoundaryInterpolation b₀ b₁ t q).1)
+        (f₂ := fun q ↦ (stripBoundaryInterpolation b₀ b₁ t q).2) ?_ ?_ <;>
       · simp only [stripBoundaryInterpolation_fst, stripBoundaryInterpolation_snd]
         fun_prop
-    set L := fderiv ℝ (TauCeti.stripBoundaryInterpolation b₀ b₁ t) p
+    set L := fderiv ℝ (stripBoundaryInterpolation b₀ b₁ t) p
     have hs := stripBoundaryInterpolationSlope_pos b₀ b₁ h₀ h₁ ht hp.2 p.1
     -- The differential preserves the height, and is multiplication by the slope on `ℝ × {0}`.
     have hsnd (v : ℝ × ℝ) : (L v).2 = v.2 := by
@@ -234,7 +234,7 @@ theorem _root_.ContDiff.heightConj {E : Type*} [NormedAddCommGroup E] [NormedSpa
 /-- Let `F` be a bijection of the plane with invertible differentials (so `F` is differentiable),
 commuting with the deck translations and preserving the height off the band `a < y < a + c`.
 Then its conjugate by `(x, y) ↦ (x, a + c y)` satisfies `TauCeti.IsStripDiffeomorph`. -/
-theorem IsStripDiffeomorph.heightConj {F : ℝ × ℝ → ℝ × ℝ}
+theorem isStripDiffeomorph_heightConj {F : ℝ × ℝ → ℝ × ℝ}
     (hdeck : ∀ (p : ℝ × ℝ) (k : ℤ), F (p + ((k : ℝ), 0)) = F p + ((k : ℝ), 0))
     (hbij : Bijective F) (hinv : ∀ p, (fderiv ℝ F p).IsInvertible) {a c : ℝ} (hc : 0 < c)
     (hout : ∀ p : ℝ × ℝ, p.2 ∉ Ioo a (a + c) → (F p).2 = p.2) :
@@ -251,26 +251,26 @@ theorem IsStripDiffeomorph.heightConj {F : ℝ × ℝ → ℝ × ℝ}
     · rw [hout p hp]
   have hband (y : ℝ) : a + c * y ∈ Icc a (a + c) ↔ y ∈ Icc (0 : ℝ) 1 := by
     simp [mul_nonneg_iff_of_pos_left hc, mul_le_iff_le_one_right hc]
-  have hsnd (p : ℝ × ℝ) : a + c * (TauCeti.heightConj a c F p).2 = (F (p.1, a + c * p.2)).2 := by
-    simp [TauCeti.heightConj, hc']
+  have hsnd (p : ℝ × ℝ) : a + c * (heightConj a c F p).2 = (F (p.1, a + c * p.2)).2 := by
+    simp [heightConj, hc']
   refine ⟨⟨fun p k ↦ ?_, fun p hp ↦ ⟨mem_univ _, ?_⟩, fun p _ q _ h ↦ ?_, fun p _ ↦ ?_⟩,
     fun q hq ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · have h := hdeck (p.1, a + c * p.2) k
     simp only [Prod.mk_add_mk, add_zero] at h
-    simp [TauCeti.heightConj, h]
+    simp [heightConj, h]
   · rw [← hband, hsnd, hIcc, hband]
     exact hp.2
   · have h' : F (p.1, a + c * p.2) = F (q.1, a + c * q.2) :=
-      Prod.ext (by simpa [TauCeti.heightConj] using congrArg Prod.fst h)
+      Prod.ext (by simpa [heightConj] using congrArg Prod.fst h)
         (by rw [← hsnd, ← hsnd, h])
     simpa [Prod.ext_iff, hc'] using hbij.1 h'
   · -- The conjugating map is a linear equivalence `e` followed by a translation.
     let e : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
       (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc'))
-    have he : TauCeti.heightConj a c F = fun p ↦ e.symm (F (e p + (0, a)) - (0, a)) := by
+    have he : heightConj a c F = fun p ↦ e.symm (F (e p + (0, a)) - (0, a)) := by
       funext p
       rw [eq_comm, e.symm_apply_eq]
-      ext <;> simp [TauCeti.heightConj, e, add_comm, Units.smul_def, hc']
+      ext <;> simp [heightConj, e, add_comm, Units.smul_def, hc']
     have h : HasFDerivAt (fun p ↦ e.symm (F (e p + (0, a)) - (0, a))) _ p :=
       e.symm.hasFDerivAt.comp p
         (((hF _).hasFDerivAt.comp p (e.hasFDerivAt.add_const (0, a))).sub_const (0, a))
@@ -281,8 +281,8 @@ theorem IsStripDiffeomorph.heightConj {F : ℝ × ℝ → ℝ × ℝ}
     refine ⟨(p.1, (p.2 - a) / c), ⟨mem_univ _, ?_⟩, ?_⟩
     · rw [← hband, hpq, ← hIcc, hp, hband]
       exact hq.2
-    · simp [TauCeti.heightConj, hpq, hp, hc']
-  · simp [TauCeti.heightConj, hout]
-  · simp [TauCeti.heightConj, hout, hc']
+    · simp [heightConj, hpq, hp, hc']
+  · simp [heightConj, hout]
+  · simp [heightConj, hout, hc']
 
 end TauCeti

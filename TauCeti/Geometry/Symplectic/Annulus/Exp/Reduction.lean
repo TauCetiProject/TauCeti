@@ -113,7 +113,7 @@ theorem exists_isotopy_strip_diffeomorph_plane (hn : 1 ≤ n)
       ((hgc.comp contDiff_snd).sub ((hHt 1).comp contDiff_snd))
   · exact (hC 1 p hp).trans (by rw [sub_self, hH0 p hp])
   · have ht' : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 ht.2, sub_le_self 1 ht.1⟩
-    have hBS := IsStripDiffeomorph.stripBoundaryInterpolation
+    have hBS := isStripDiffeomorph_stripBoundaryInterpolation
       (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₀.monotone (hinv _ ⟨mem_univ x, m0⟩) hb₀)
       (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₁.monotone (hinv _ ⟨mem_univ x, m1⟩) hb₁) ht
     have hBH := hBS.comp (hHS _ ht')
