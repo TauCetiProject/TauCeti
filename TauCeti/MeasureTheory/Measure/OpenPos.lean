@@ -42,6 +42,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
   is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
+* `IsOpen.frequently_ae_restrict_of_eventually_nhds`: a property of the points near a point of the
+  closure of an open set `s` holds on a non-null part of `s`.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
 * `IsOpen.eqOn_closure_inter_of_ae_eq`: two functions continuous on `closure U ∩ V` that agree
@@ -105,6 +107,17 @@ theorem neBot_nhdsWithin_inf_ae (hs : IsOpen s) {x : X} (hx : x ∈ closure s) :
   -- Every neighbourhood of `x` meets `s` in a nonempty open set, which is not null.
   exact ((hv.inter hs).measure_pos μ (mem_closure_iff.1 hx v hv hxv)).ne'
     (measure_mono_null hsub (mem_ae_iff.1 ho'))
+
+/-- A property of the points near `x` holds on a non-null part of every open set `s` whose
+closure contains `x`, for a measure positive on nonempty open sets. -/
+theorem frequently_ae_restrict_of_eventually_nhds [OpensMeasurableSpace X] (hs : IsOpen s)
+    {x : X} (hx : x ∈ closure s) {p : X → Prop} (h : ∀ᶠ y in 𝓝 x, p y) :
+    ∃ᵐ y ∂μ.restrict s, p y := by
+  have := hs.neBot_nhdsWithin_inf_ae (μ := μ) hx
+  have h' : ∀ᶠ y in 𝓝[s] x ⊓ ae μ, p y := h.filter_mono (inf_le_left.trans nhdsWithin_le_nhds)
+  refine h'.frequently.filter_mono ?_
+  rw [ae_restrict_eq hs.measurableSet]
+  exact le_inf inf_le_right (inf_le_left.trans (le_principal_iff.2 self_mem_nhdsWithin))
 
 /-- Almost-everywhere equal open sets have the same closure for a measure positive on nonempty
 open sets. The open sets themselves need not be equal. -/

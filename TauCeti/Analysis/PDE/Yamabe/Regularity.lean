@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Yamabe.Compactness
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.BrezisKato
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Positivity
 import TauCeti.MeasureTheory.Integral.AbsRpow
 
 /-!
-# Integrability and continuity of weak solutions of the Yamabe equation
+# Integrability, continuity and positivity of weak solutions of the Yamabe equation
 
 On a closed smooth Riemannian manifold `(M, g)` of dimension `n > 2`, let `w ∈ H¹(M)` weakly solve
 the Yamabe equation `L_g w = μ |w| ^ (pₙ - 2) w`, where `L_g = aₙ Δ⁺_g + Scal_g` is the conformal
@@ -25,7 +26,13 @@ Since `w ∈ L^{pₙ}` by the Sobolev embedding, the equation reads `Δ⁺ w = V
 `q < ∞`. That is the integrability improvement which starts the critical regularity bootstrap of
 Lee–Parker, Theorem 4.1. Once `w ∈ L^q` for large `q`, the right-hand side `V w` lies in `Lⁿ`, and
 De Giorgi's theorem (`TauCeti.Manifold.SobolevH1.exists_continuous_ae_eq_of_dirichletForm_eq`)
-shows that `w` has a continuous representative.
+shows that `w` has a continuous representative `u`.
+
+With `u` continuous, the equation reads `Δ⁺ w + V w = 0` for the continuous potential
+`V = aₙ⁻¹ (Scal_g - μ |u| ^ (pₙ - 2))`. On a connected manifold the strong maximum principle for
+weak solutions (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero`)
+then shows that a nonnegative `u` is either identically zero or positive everywhere; this is the
+positivity part of Lee–Parker, Theorem 4.1.
 
 ## Main results
 
@@ -36,6 +43,12 @@ shows that `w` has a continuous representative.
 * `TauCeti.Yamabe.exists_weakYamabeQuotient_eq_sInf_and_continuous_of_lt`: if `Y(M, [g])` is
   below the sphere constant, the weak Yamabe quotient attains its infimum at a nonnegative weak
   solution of the Yamabe equation with a continuous representative.
+* `TauCeti.Yamabe.eq_zero_or_forall_pos_of_energyForm_eq`: on a connected manifold, a continuous
+  nonnegative representative of a weak solution of the Yamabe equation is identically zero or
+  everywhere positive.
+* `TauCeti.Yamabe.exists_weakYamabeQuotient_eq_sInf_and_pos_of_lt`: if `Y(M, [g])` is below the
+  sphere constant and `M` is connected, the weak Yamabe quotient attains its infimum at a weak
+  solution of the Yamabe equation with a continuous, everywhere positive representative.
 
 ## References
 
@@ -179,6 +192,26 @@ theorem exists_continuous_ae_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀
   exact integral_congr_ae ((SobolevH1.toLp_ofSmooth_ae_eq φ).mono fun x hx ↦ by
     dsimp only; rw [hx])
 
+omit [I.Boundaryless] in
+/-- For nonnegative `w`, the Yamabe equation `L_g w = μ w ^ (pₙ - 1)` is the equation
+`L_g w = μ |w| ^ (pₙ - 2) w`. -/
+private theorem energyForm_eq_abs_rpow_of_nonneg (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
+    {w : SobolevH1 I M} (hw0 : ∀ᵐ x ∂riemannianVolume I M, 0 ≤ SobolevH1.toLp w x)
+    (hw : ∀ v : SobolevH1 I M, energyForm I w v =
+      μ₀ * ∫ x, SobolevH1.toLp w x ^ (criticalExponent (finrank ℝ E) - 1) * SobolevH1.toLp v x
+        ∂riemannianVolume I M)
+    (v : SobolevH1 I M) :
+    energyForm I w v =
+      μ₀ * ∫ x, |SobolevH1.toLp w x| ^ (criticalExponent (finrank ℝ E) - 2) *
+        SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M := by
+  have hP := two_lt_criticalExponent hn
+  rw [hw v]
+  congr 1
+  refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
+  ring_nf
+
 /-- **A continuous minimizer of the Yamabe quotient.** If the infimum `Y` of the weak Yamabe
 quotient on a closed manifold of dimension `n > 2` satisfies `Y < Y(Sⁿ)`, there is a nonnegative
 `w ∈ H¹(M)` with `∫ w ^ pₙ dV = 1` and `Q_g(w) = Y` which weakly solves the Yamabe equation
@@ -195,15 +228,70 @@ theorem exists_weakYamabeQuotient_eq_sInf_and_continuous_of_lt [Nonempty M]
           ∫ x, SobolevH1.toLp w x ^ (criticalExponent (finrank ℝ E) - 1) * SobolevH1.toLp v x
             ∂riemannianVolume I M) ∧
       ∃ u : M → ℝ, Continuous u ∧ SobolevH1.toLp w =ᵐ[riemannianVolume I M] u := by
-  have hP := two_lt_criticalExponent hn
   obtain ⟨w, hw0, hwN, hwY, hw⟩ := exists_weakYamabeQuotient_eq_sInf_and_energyForm_eq_of_lt hn hY
-  refine ⟨w, hw0, hwN, hwY, hw, exists_continuous_ae_eq_of_energyForm_eq hn
-    (μ₀ := sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0})) fun v ↦ ?_⟩
-  rw [hw v]
-  congr 1
-  refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
-  dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  exact ⟨w, hw0, hwN, hwY, hw,
+    exists_continuous_ae_eq_of_energyForm_eq hn (energyForm_eq_abs_rpow_of_nonneg hn hw0 hw)⟩
+
+/-- **Positivity of nonnegative weak solutions of the Yamabe equation.** On a connected closed
+manifold of dimension `n > 2` with a smooth Riemannian metric, let `w ∈ H¹(M)` weakly solve the
+Yamabe equation `L_g w = μ |w| ^ (pₙ - 2) w` and agree almost everywhere with a continuous
+nonnegative function `u`. Then either `u` vanishes identically or `u` is positive everywhere. -/
+theorem eq_zero_or_forall_pos_of_energyForm_eq [PreconnectedSpace M] (hn : 2 < finrank ℝ E)
+    {μ₀ : ℝ} {w : SobolevH1 I M}
+    (hw : ∀ v : SobolevH1 I M, energyForm I w v =
+      μ₀ * ∫ x, |SobolevH1.toLp w x| ^ (criticalExponent (finrank ℝ E) - 2) *
+        SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M)
+    {u : M → ℝ} (hu : Continuous u) (hwu : SobolevH1.toLp w =ᵐ[riemannianVolume I M] u)
+    (hu0 : ∀ x, 0 ≤ u x) :
+    u = 0 ∨ ∀ x, 0 < u x := by
+  have hP := two_lt_criticalExponent hn
+  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
+  -- `w` weakly solves `Δ⁺ w + V w = 0` for the continuous potential
+  -- `V = aₙ⁻¹ (Scal_g - μ |u| ^ (pₙ - 2))`.
+  refine SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero
+    (V := fun x ↦ (conformalCoefficient (finrank ℝ E))⁻¹ *
+      ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x -
+        μ₀ * |u x| ^ (criticalExponent (finrank ℝ E) - 2)))
+    (continuous_const.mul (hS.sub (continuous_const.mul
+      (hu.abs.rpow_const fun _ ↦ .inr (by linarith))))) hu hwu hu0 fun φ ↦ ?_
+  rw [dirichletForm_eq_of_energyForm_eq hn hw, add_eq_zero_iff_eq_neg, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [hwu, SobolevH1.toLp_ofSmooth_ae_eq φ] with x hx hφ
+  rw [hx, hφ]
+  ring
+
+/-- **A positive continuous minimizer of the Yamabe quotient.** If the infimum `Y` of the weak
+Yamabe quotient on a connected closed manifold of dimension `n > 2` satisfies `Y < Y(Sⁿ)`, there is
+`w ∈ H¹(M)` with `∫ w ^ pₙ dV = 1` and `Q_g(w) = Y` which weakly solves the Yamabe equation
+`L_g w = Y w ^ (pₙ - 1)` and agrees almost everywhere with a continuous function that is positive
+everywhere. -/
+theorem exists_weakYamabeQuotient_eq_sInf_and_pos_of_lt [PreconnectedSpace M] [Nonempty M]
+    (hn : 2 < finrank ℝ E)
+    (hY : sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) <
+      sphereYamabeConstant (finrank ℝ E)) :
+    ∃ w : SobolevH1 I M,
+      ∫ x, SobolevH1.toLp w x ^ criticalExponent (finrank ℝ E) ∂riemannianVolume I M = 1 ∧
+      weakYamabeQuotient I w = sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) ∧
+      (∀ v : SobolevH1 I M, energyForm I w v =
+        sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) *
+          ∫ x, SobolevH1.toLp w x ^ (criticalExponent (finrank ℝ E) - 1) * SobolevH1.toLp v x
+            ∂riemannianVolume I M) ∧
+      ∃ u : M → ℝ, Continuous u ∧ (∀ x, 0 < u x) ∧
+        SobolevH1.toLp w =ᵐ[riemannianVolume I M] u := by
+  have hP := two_lt_criticalExponent hn
+  obtain ⟨w, hw0, hwN, hwY, hw, u, hu, hwu⟩ :=
+    exists_weakYamabeQuotient_eq_sInf_and_continuous_of_lt hn hY
+  -- Since `w ≥ 0`, the continuous function `max u 0` still represents `w`.
+  have hwu' : SobolevH1.toLp w =ᵐ[riemannianVolume I M] fun x ↦ max (u x) 0 := by
+    filter_upwards [hw0, hwu] with x h0 h1
+    rw [← h1, max_eq_left h0]
+  refine ⟨w, hwN, hwY, hw, _, hu.max continuous_const, ?_, hwu'⟩
+  rcases eq_zero_or_forall_pos_of_energyForm_eq hn (energyForm_eq_abs_rpow_of_nonneg hn hw0 hw)
+    (hu.max continuous_const) hwu' fun x ↦ le_max_right _ _ with h | h
+  · -- A representative vanishing identically contradicts `∫ w ^ pₙ dV = 1`.
+    rw [integral_congr_ae (g := fun _ ↦ 0) (hwu'.mono fun x hx ↦ by
+      rw [hx, h, Pi.zero_apply, Real.zero_rpow (by linarith)]), integral_zero] at hwN
+    exact absurd hwN zero_ne_one
+  · exact h
 
 end TauCeti.Yamabe
