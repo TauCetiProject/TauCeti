@@ -105,8 +105,8 @@ theorem isEmbedding_fixingSubgroup_toContMDiffMap (s : Set M) :
       (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
   (toContMDiffMap_injective.comp Subtype.val_injective).isEmbedding_induced
 
-/-- The forgetful map from the diffeomorphisms fixing `s` to `C^n` maps is continuous and tends
-to the maps fixing `s` pointwise. -/
+/-- As `k'` tends to `k` among the diffeomorphisms fixing `s`, the underlying `C^n` map of `k'`
+tends to that of `k` within the maps fixing `s` pointwise. -/
 theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
     (k : fixingSubgroup (I := I) (n := n) s) :
     Tendsto (fun k' : fixingSubgroup (I := I) (n := n) s ↦

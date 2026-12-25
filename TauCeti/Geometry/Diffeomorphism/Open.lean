@@ -412,9 +412,9 @@ theorem eventually_exists_diffeomorph_coe_eq_of_isCompact (f₀ : M ≃ₘ^n⟮I
       hgm hgs
   exact ⟨hloc.diffeomorphOfBijective hbij, hloc.coe_diffeomorphOfBijective _⟩
 
-/-- **Fixed-support perturbations converge to diffeomorphisms.** Let `K ⊆ M` be compact and
-`1 ≤ n`. A family of `C^n` maps converging to a diffeomorphism `f₀` which eventually agrees with
-`f₀` off `K` is eventually a family of diffeomorphisms. -/
+/-- **Fixed-support perturbations of a diffeomorphism are eventually diffeomorphisms.** Let
+`K ⊆ M` be compact and `1 ≤ n`. A family of `C^n` maps converging to a diffeomorphism `f₀` which
+eventually agrees with `f₀` off `K` is eventually a family of diffeomorphisms. -/
 theorem eventually_mem_range_toContMDiffMap_of_tendsto (f₀ : M ≃ₘ^n⟮I, J⟯ N) {α : Type*}
     {l : Filter α} {F : α → C^n⟮I, M; J, N⟯}
     (hF : Tendsto F l (𝓝 f₀.toContMDiffMap))
