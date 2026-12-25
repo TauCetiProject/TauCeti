@@ -11,6 +11,8 @@ public import Mathlib.Topology.TietzeExtension
 public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import Mathlib.Analysis.Complex.Tietze
+import TauCeti.Analysis.Fourier.Pontryagin.ClosedSubgroup
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.TietzeExtension
 
@@ -72,6 +74,8 @@ are extended from an orbit and averaged; for a torus the coordinate characters s
   stabilizer of `x₀`.
 * `IsCompact.exists_finset_smul_eq_mul_ne_zero`: finitely many such functions have no common zero
   on a compact set.
+* `IsCompact.exists_finset_ne_one_smul_eq_mul_ne_zero`: for a compact abelian group moving every
+  point of the compact set, the characters can be taken nontrivial.
 * `TauCeti.exists_continuousOn_smul_eq_mul_of_stabilizer_eq_bot`: near a point with trivial
   stabilizer, a torus action admits a continuous equivariant map to the torus on a saturated open
   neighbourhood.
@@ -275,6 +279,33 @@ theorem _root_.IsCompact.exists_finset_smul_eq_mul_ne_zero {K : Set X} (hK : IsC
   refine ⟨s, F, hsK, fun x hx ↦ (hF x (hsK x hx)).1, fun y hy ↦ ?_⟩
   obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.1 (hKs hy)
   exact ⟨x, hx, hxy⟩
+
+/-- **Finite covers by functions of nontrivial weights.** Let a compact abelian group `A` act
+continuously on a normal Hausdorff space, and let `K` be a compact set no point of which is fixed
+by `A`. Then there are finitely many nontrivial continuous characters `χ x` of `A`, `x ∈ s`, and
+continuous functions `F x : X → ℂ` of weights `χ x`, which have no common zero on `K`: the
+stabilizer of each point of `K` is a proper closed subgroup, hence is annihilated by a nontrivial
+character. -/
+theorem _root_.IsCompact.exists_finset_ne_one_smul_eq_mul_ne_zero {A : Type*} [CommGroup A]
+    [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A] [MulAction A X]
+    [ContinuousSMul A X] {K : Set X} (hK : IsCompact K) (hKfix : ∀ x ∈ K, ∃ a : A, a • x ≠ x) :
+    ∃ (s : Finset X) (χ : X → A →ₜ* Circle) (F : X → C(X, ℂ)), (∀ x ∈ s, χ x ≠ 1) ∧
+      (∀ x ∈ s, ∀ (a : A) (y : X), F x (a • y) = χ x a * F x y) ∧
+      ∀ y ∈ K, ∃ x ∈ s, F x y ≠ 0 := by
+  have hχ (x : X) : ∃ χ : A →ₜ* Circle, x ∈ K → χ ≠ 1 ∧ ∀ a ∈ stabilizer A x, χ a = 1 := by
+    by_cases hx : x ∈ K
+    · obtain ⟨a, ha⟩ := hKfix x hx
+      have hclosed : IsClosed (stabilizer A x : Set A) :=
+        isClosed_stabilizer (continuous_id.smul continuous_const)
+      obtain ⟨χ, hχ, hχa⟩ :=
+        Subgroup.exists_mem_pontryaginAnnihilator_apply_ne_one hclosed (x := a) (by simpa using ha)
+      exact ⟨χ, fun _ ↦ ⟨fun h ↦ hχa (DFunLike.congr_fun h a),
+        Subgroup.mem_pontryaginAnnihilator.1 hχ⟩⟩
+    · exact ⟨1, fun h ↦ (hx h).elim⟩
+  choose χ hχ using hχ
+  obtain ⟨s, F, hsK, hFχ, hcover⟩ := hK.exists_finset_smul_eq_mul_ne_zero
+    (χ := fun x ↦ (χ x : A →* Circle)) (fun x _ ↦ (χ x).continuous) fun x hx ↦ (hχ x hx).2
+  exact ⟨s, χ, F, fun x hx ↦ (hχ x (hsK hx)).1, hFχ, hcover⟩
 
 end Stabilizer
 

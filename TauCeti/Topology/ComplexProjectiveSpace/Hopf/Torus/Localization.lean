@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Pontryagin.ClosedSubgroup
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
+import TauCeti.Analysis.Fourier.Pontryagin.Torus
 
 /-!
 # Nonzero weights kill the equivariant cohomology of a torus space away from its fixed points
@@ -38,10 +38,11 @@ equivariant cohomology of a compact torus space is concentrated on its fixed loc
 The proof has three steps.
 
 * **A weight for each stabilizer.** The stabilizer of a point `v` is a closed subgroup of `T`, and
-  it is proper since `v` is not fixed. So some nonzero weight `aᵥ` has its character trivial on
-  it (`TauCeti.exists_ne_zero_circleProductCharacter_mem_pontryaginAnnihilator`).
-* **A finite cover.** By compactness, finitely many continuous functions `Fᵥ : M → ℂ` of weights
-  `aᵥ` have no common zero (`IsCompact.exists_finset_smul_eq_mul_ne_zero`).
+  it is proper since `v` is not fixed. So some nontrivial character is trivial on it, and every
+  character of `T` is `t ↦ ∏ᵢ tᵢ ^ aᵢ` for a weight `a`
+  (`TauCeti.circleProductCharacter_surjective`).
+* **A finite cover.** By compactness, finitely many continuous functions `Fᵥ : M → ℂ` of nonzero
+  weights `aᵥ` have no common zero (`IsCompact.exists_finset_ne_one_smul_eq_mul_ne_zero`).
 * **Assembly.** The product of the classes of their weights then pulls back to zero on the Borel
   construction (`singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_zero`, in
   the namespace `TauCeti.PrincipalBundle`).
@@ -103,34 +104,20 @@ private theorem exists_finset_ne_zero_smul_eq_prod_zpow_mul_ne_zero [CompactSpac
         F v (t • y) = ((∏ i, torusCoordinate i ^ a v i : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) t) *
           F v y) ∧
       ∀ y ∈ K, ∃ v ∈ s, F v y ≠ 0 := by
-  -- The stabilizer of each point of `K` is a proper closed subgroup, so a nonzero weight is
-  -- trivial on it.
-  have hw (v : M) : ∃ a : ι → ℤ, v ∈ K → a ≠ 0 ∧
-      ∀ t ∈ stabilizer (ι → sphere (0 : ℂ) 1) v, ∏ i, torusCoordinate i t ^ a i = 1 := by
-    by_cases hv : v ∈ K
-    · have hclosed :
-          IsClosed (stabilizer (ι → sphere (0 : ℂ) 1) v : Set (ι → sphere (0 : ℂ) 1)) :=
-        isClosed_stabilizer (continuous_id.smul continuous_const)
-      have htop : stabilizer (ι → sphere (0 : ℂ) 1) v ≠ ⊤ := fun h ↦ by
-        obtain ⟨t, ht⟩ := hKfix v hv
-        exact ht (mem_stabilizer_iff.1 (h ▸ Subgroup.mem_top t))
-      obtain ⟨a, ha, haH⟩ :=
-        exists_ne_zero_circleProductCharacter_mem_pontryaginAnnihilator hclosed htop
-      refine ⟨a, fun _ ↦ ⟨ha, fun t ht ↦ ?_⟩⟩
-      -- The character of `a` on `(S¹)^ι`, read through the definitional equality of `Circle` with
-      -- `sphere (0 : ℂ) 1`, sends `t` to `∏ᵢ tᵢ ^ aᵢ`.
-      simpa using (circleProductCharacter_apply a t).symm.trans
-        (Subgroup.mem_pontryaginAnnihilator.1 haH t ht)
-    · exact ⟨0, fun h ↦ (hv h).elim⟩
+  obtain ⟨s, χ, F, hχ, hFχ, hcover⟩ := hK.exists_finset_ne_one_smul_eq_mul_ne_zero hKfix
+  -- Every character of `(S¹)^ι`, read through the definitional equality of `Circle` with
+  -- `sphere (0 : ℂ) 1`, is `t ↦ ∏ᵢ tᵢ ^ aᵢ` for a weight `a`.
+  have hw (v : M) : ∃ a : ι → ℤ, χ v = ∏ i, torusCoordinate i ^ a i := by
+    obtain ⟨a, ha⟩ := circleProductCharacter_surjective (χ v)
+    refine ⟨a, ContinuousMonoidHom.ext fun t ↦ ?_⟩
+    have h : (∏ i, torusCoordinate i ^ a i : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) t =
+        ∏ i, torusCoordinate i t ^ a i := by simp
+    simp only [h, torusCoordinate_apply]
+    exact (DFunLike.congr_fun ha t).symm.trans (circleProductCharacter_apply a t)
   choose a ha using hw
-  let χ (v : M) : (ι → sphere (0 : ℂ) 1) →ₜ* Circle := ∏ i, torusCoordinate i ^ a v i
-  have hχ (v : M) (t : ι → sphere (0 : ℂ) 1) : χ v t = ∏ i, torusCoordinate i t ^ a v i := by
-    simp [χ]
-  -- Finitely many functions of these weights have no common zero on `K`.
-  obtain ⟨s, F, hsK, hFχ, hcover⟩ := hK.exists_finset_smul_eq_mul_ne_zero
-    (χ := fun v ↦ (χ v : (ι → sphere (0 : ℂ) 1) →* Circle)) (fun v _ ↦ (χ v).continuous)
-    fun v hv t ht ↦ (hχ v t).trans ((ha v hv).2 t ht)
-  exact ⟨s, a, F, fun v hv ↦ (ha v (hsK hv)).1, hFχ, hcover⟩
+  refine ⟨s, a, F, fun v hv h ↦ hχ v hv ?_, fun v hv t y ↦ by rw [← ha, hFχ v hv], hcover⟩
+  rw [ha, h]
+  simp
 
 /-- **Nonzero weights kill the equivariant cohomology of a torus space without fixed points.**
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` without fixed points.
