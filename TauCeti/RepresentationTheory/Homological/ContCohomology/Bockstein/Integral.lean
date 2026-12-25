@@ -36,7 +36,8 @@ coefficient map `ℤ/n → ℤ/nk`, `a ↦ ka`, is zero on `Hⁱ` as soon as `k`
 (`TauCeti.coeffMap_mulCastHom_eq_zero`).
 
 The coefficient morphism of a homomorphism `f : ℤ/n → ℤ/m` is `TauCeti.zmodCoeffMap G f`. It is
-the morphism of the equivariant map `TauCeti.zmodCoeffHom G f`.
+the morphism of the equivariant map `TauCeti.zmodCoeffHom G f`. Both constructions preserve
+identities and composition.
 
 The formal construction uses `TauCeti.ContCohomology.DiscreteShortExact.delta` and its long
 exact sequence, and the character identification uses
@@ -123,6 +124,20 @@ def zmodCoeffHom {n m : ℕ} (f : ZMod n →+ ZMod m) : ULift.{u} (ZMod n) →+[
 theorem zmodCoeffHom_apply {n m : ℕ} (f : ZMod n →+ ZMod m) (x : ULift.{u} (ZMod n)) :
     zmodCoeffHom G f x = ULift.up (f x.down) := (rfl)
 
+/-- `zmodCoeffHom` preserves identities. -/
+@[simp]
+theorem zmodCoeffHom_id (n : ℕ) :
+    zmodCoeffHom G (AddMonoidHom.id (ZMod n)) = DistribMulActionHom.id G :=
+  DFunLike.ext _ _ fun x ↦ by
+    rw [zmodCoeffHom_apply, AddMonoidHom.id_apply, DistribMulActionHom.id_apply]
+
+/-- `zmodCoeffHom` preserves composition. -/
+@[simp]
+theorem zmodCoeffHom_comp {n m l : ℕ} (g : ZMod m →+ ZMod l) (f : ZMod n →+ ZMod m) :
+    (zmodCoeffHom G g).comp (zmodCoeffHom G f) = zmodCoeffHom G (g.comp f) :=
+  DFunLike.ext _ _ fun x ↦ by
+    simp only [DistribMulActionHom.comp_apply, zmodCoeffHom_apply, AddMonoidHom.comp_apply]
+
 /-- **The coefficient morphism of a homomorphism `f : ℤ/n → ℤ/m`**, for the trivial actions of `G`
 on the lifted cyclic modules. -/
 def zmodCoeffMap {n m : ℕ} (f : ZMod n →+ ZMod m) :
@@ -139,6 +154,21 @@ theorem zmodCoeffMap_def {n m : ℕ} (f : ZMod n →+ ZMod m) :
 @[simp]
 theorem zmodCoeffMap_hom_apply {n m : ℕ} (f : ZMod n →+ ZMod m) (x : ULift.{u} (ZMod n)) :
     (zmodCoeffMap G f).hom x = ULift.up (f x.down) := (rfl)
+
+/-- `zmodCoeffMap` preserves identities. -/
+@[simp]
+theorem zmodCoeffMap_id (n : ℕ) :
+    zmodCoeffMap G (AddMonoidHom.id (ZMod n)) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} (ZMod n))) := by
+  simp only [zmodCoeffMap_def, zmodCoeffHom_id]
+  -- the linear map underlying the identity equivariant map is `LinearMap.id`
+  exact ofDiscreteModuleMap_id
+
+/-- `zmodCoeffMap` preserves composition. -/
+@[reassoc (attr := simp)]
+theorem zmodCoeffMap_comp {n m l : ℕ} (f : ZMod n →+ ZMod m) (g : ZMod m →+ ZMod l) :
+    zmodCoeffMap G f ≫ zmodCoeffMap G g = zmodCoeffMap G (g.comp f) := by
+  simp only [zmodCoeffMap_def, ← zmodCoeffHom_comp]
+  exact ofDiscreteModuleMap_comp_ofDiscreteModuleMap _ _ _ _
 
 end Coefficients
 
