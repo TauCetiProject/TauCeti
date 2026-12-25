@@ -22,14 +22,14 @@ Reedy category in this sense, and it is strict only when all its morphisms are i
 
 ## Main definitions and results
 
-* `HomotopicalAlgebra.ReedyData`: a Reedy structure on a category that may have non-identity
+* `TauCeti.ReedyData`: a Reedy structure on a category that may have non-identity
   isomorphisms.
-* `HomotopicalAlgebra.ReedyData.toReedyStructure`: Mathlib's strict Reedy structure obtained when
+* `TauCeti.ReedyData.toReedyStructure`: Mathlib's strict Reedy structure obtained when
   every isomorphism is an identity.
 * `HomotopicalAlgebra.ReedyStructure.toReedyData`: the converse construction, which needs no
   hypothesis.
-* `HomotopicalAlgebra.ReedyData.exists_reedyStructure` and
-  `HomotopicalAlgebra.ReedyData.exists_of_reedyStructure`: the same comparisons as existence
+* `TauCeti.ReedyData.exists_reedyStructure` and
+  `TauCeti.ReedyData.exists_of_reedyStructure`: the same comparisons as existence
   statements, with the degree function preserved.
 
 ## References
@@ -42,9 +42,9 @@ Reedy category in this sense, and it is strict only when all its morphisms are i
 
 public section
 
-open CategoryTheory MorphismProperty
+open CategoryTheory MorphismProperty HomotopicalAlgebra
 
-namespace HomotopicalAlgebra
+namespace TauCeti
 
 /-- A Reedy structure on a category `C` that may have non-identity isomorphisms. Here `W₁` is the
 class of degree-lowering morphisms, `W₂` is the class of degree-raising morphisms, and `α` is a
@@ -56,6 +56,7 @@ stated as an equality to match the usual definition; the opposite inclusion is i
 other fields, as is `deg_eq_of_iso`. For instance, on a non-trivial group one could otherwise take
 all morphisms for `W₁` and only the identity for `W₂`, and on a groupoid with two isomorphic
 objects one could give these objects different degrees. -/
+@[ext]
 structure ReedyData {C : Type*} [Category* C] (W₁ W₂ : MorphismProperty C)
     [W₁.IsMultiplicative] [W₂.IsMultiplicative]
     (α : Type*) [LinearOrder α] [OrderBot α] [SuccOrder α] [WellFoundedLT α] where
@@ -127,7 +128,6 @@ noncomputable def mapFactorizationData {X Y : C} (f : X ⟶ Y) : W₁.MapFactori
 
 /-- If every isomorphism is an identity, then a Reedy structure is a strict Reedy structure in the
 sense of Mathlib, with the same degree function. In particular, factorizations are unique. -/
-@[expose, simps]
 def toReedyStructure (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identities C f) :
     ReedyStructure W₁ W₂ α where
   deg := R.deg
@@ -137,24 +137,33 @@ def toReedyStructure (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identitie
     obtain ⟨φ⟩ := R.exists_fac f
     refine ⟨⟨⟨φ⟩, fun ψ ↦ ?_⟩⟩
     obtain ⟨e, hi, hp⟩ := R.exists_iso f ψ φ
+    have he := h e.hom inferInstance
     obtain ⟨Z, i, p, _, _, _⟩ := φ
     obtain ⟨Z', i', p', _, _, _⟩ := ψ
     obtain ⟨g, g', _, _⟩ := e
-    obtain ⟨_⟩ := h g ⟨g', by assumption, by assumption⟩
+    -- The hom of the displayed isomorphism reduces to its first field.
+    change identities C g at he
+    obtain ⟨_⟩ := he
     simp_all
+
+@[simp]
+lemma toReedyStructure_deg (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identities C f)
+    (a : C) : (R.toReedyStructure h).deg a = R.deg a := by
+  simp [toReedyStructure]
 
 end ReedyData
 
 /-- A strict Reedy structure in the sense of Mathlib is a Reedy structure, with the same degree
 function. -/
-@[expose, simps]
-def ReedyStructure.toReedyData (r : ReedyStructure W₁ W₂ α) : ReedyData W₁ W₂ α where
+def _root_.HomotopicalAlgebra.ReedyStructure.toReedyData (r : ReedyStructure W₁ W₂ α) :
+    ReedyData W₁ W₂ α where
   deg := r.deg
   deg_eq_of_iso := r.deg_eq_of_iso
   lt₁ f hf hf' := r.lt₁ f hf (by rintro ⟨_⟩; exact hf' inferInstance)
   lt₂ f hf hf' := r.lt₂ f hf (by rintro ⟨_⟩; exact hf' inferInstance)
   inf_eq := by
-    refine le_antisymm (fun X Y f hf ↦ ?_) fun X Y f (hf : IsIso f) ↦
+    refine le_antisymm (fun X Y f hf ↦ ?_) fun X Y f hf ↦
+      have : IsIso f := by rwa [isomorphisms.iff] at hf
       ⟨r.prop₁_of_iso (asIso f), r.prop₂_of_iso (asIso f)⟩
     obtain ⟨_⟩ := r.identities_of_prop₁_of_eq hf.1 (le_antisymm (r.le₂ f hf.2) (r.le₁ f hf.1))
     exact isomorphisms.infer_property _
@@ -164,17 +173,22 @@ def ReedyStructure.toReedyData (r : ReedyStructure W₁ W₂ α) : ReedyData W�
     obtain rfl := Subsingleton.elim φ ψ
     exact ⟨Iso.refl _, by simp⟩
 
+@[simp]
+lemma _root_.HomotopicalAlgebra.ReedyStructure.toReedyData_deg
+    (r : ReedyStructure W₁ W₂ α) (a : C) : r.toReedyData.deg a = r.deg a := by
+  simp [ReedyStructure.toReedyData]
+
 /-- A Reedy category in which every isomorphism is an identity carries a strict Reedy structure in
 the sense of Mathlib with the same degree function. -/
 theorem ReedyData.exists_reedyStructure (R : ReedyData W₁ W₂ α)
     (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), IsIso f → identities C f) :
     ∃ r : ReedyStructure W₁ W₂ α, r.deg = R.deg :=
-  ⟨R.toReedyStructure h, rfl⟩
+  ⟨R.toReedyStructure h, funext (R.toReedyStructure_deg h)⟩
 
-/-- Every strict Reedy structure in the sense of Mathlib comes from a Reedy structure with the same
-degree function. -/
+/-- Every strict Reedy structure in the sense of Mathlib gives a `ReedyData` with the same degree
+function. -/
 theorem ReedyData.exists_of_reedyStructure (r : ReedyStructure W₁ W₂ α) :
     ∃ R : ReedyData W₁ W₂ α, R.deg = r.deg :=
-  ⟨r.toReedyData, rfl⟩
+  ⟨r.toReedyData, funext r.toReedyData_deg⟩
 
-end HomotopicalAlgebra
+end TauCeti
