@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.mul_measure_biUnion_ball_le_lintegral`, used only in the covering reduction.
 import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
 # The uncentred maximal function
@@ -62,7 +63,9 @@ the value `1 / x`.
   `|M_u f - M_u g| ≤ M_u (f - g)` where `M_u f` and `M_u (f - g)` are finite.
 * `TauCeti.uncenteredMaximalFunction_const_smul`: homogeneity, `M_u (c • f) = ‖c‖ₑ M_u f` for
   a scalar `c` of finite enorm.
-* `TauCeti.uncenteredMaximalFunction_tsum_le`: countable subadditivity,
+* `TauCeti.uncenteredMaximalFunction_tsum_rpow_rpow_inv_le`: countable subadditivity of
+  `f ↦ (M_u (f ^ p)) ^ (1 / p)` for `1 ≤ p` and a.e. measurable functions with values in `ℝ≥0∞`.
+* `TauCeti.uncenteredMaximalFunction_tsum_le`: the case `p = 1`,
   `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a.e. measurable functions `fᵢ` with values in `ℝ≥0∞`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, provided the balls about that point have finite
@@ -79,7 +82,8 @@ the value `1 / x`.
 ## References
 
 * E. Stein, *Harmonic Analysis*, Chapter I.
-* L. Grafakos, *Classical Fourier Analysis*, Section 2.1.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer GTM 249, 2014, Section 2.1,
+  and Section 7.5 for the subadditivity of `f ↦ (M_u (f ^ p)) ^ (1 / p)`.
 -/
 
 public section
@@ -314,19 +318,30 @@ theorem uncenteredMaximalFunction_const_smul {𝕜 : Type*} [ENorm 𝕜] [SMul �
   exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦
     laverage_const_mul hc _
 
+/-- **Minkowski's inequality for the uncentred maximal function**: for `1 ≤ p` the operator
+`f ↦ (M_u (f ^ p)) ^ (1 / p)` is countably subadditive on a.e. measurable functions with values in
+`ℝ≥0∞`. -/
+theorem uncenteredMaximalFunction_tsum_rpow_rpow_inv_le {ι : Type*} [Countable ι]
+    {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ) {p : ℝ} (hp : 1 ≤ p) (x : X) :
+    uncenteredMaximalFunction μ (fun y ↦ (∑' i, f i y) ^ p) x ^ p⁻¹ ≤
+      ∑' i, uncenteredMaximalFunction μ (fun y ↦ f i y ^ p) x ^ p⁻¹ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  rw [ENNReal.rpow_inv_le_iff hp0]
+  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
+  simp only [eNorm_eq_self]
+  rw [← ENNReal.rpow_inv_le_iff hp0]
+  refine (laverage_tsum_rpow_rpow_inv_le (fun i ↦ (hf i).restrict) hp).trans
+    (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow ?_ (inv_nonneg.2 hp0.le))
+  simpa only [eNorm_eq_self] using
+    setLAverage_le_uncenteredMaximalFunction μ (fun z ↦ f i z ^ p) hx
+
 /-- **Countable subadditivity of the uncentred maximal function**: `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a
 countable family of a.e. measurable functions with values in `ℝ≥0∞`. -/
 theorem uncenteredMaximalFunction_tsum_le {ι : Type*} [Countable ι] {f : ι → X → ℝ≥0∞}
     (hf : ∀ i, AEMeasurable (f i) μ) (x : X) :
     uncenteredMaximalFunction μ (fun y ↦ ∑' i, f i y) x ≤
       ∑' i, uncenteredMaximalFunction μ (f i) x := by
-  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
-  simp only [eNorm_eq_self]
-  rw [setLAverage_eq, lintegral_tsum fun i ↦ (hf i).restrict, ENNReal.div_eq_inv_mul,
-    ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun i ↦ by
-    simpa only [setLAverage_eq, ENNReal.div_eq_inv_mul, eNorm_eq_self] using
-      setLAverage_le_uncenteredMaximalFunction μ (f i) hx
+  simpa using uncenteredMaximalFunction_tsum_rpow_rpow_inv_le hf le_rfl x
 
 /-- At a point where `M_u f` and `M_u (f - g)` are finite, the real values of `M_u f` and `M_u g`
 differ by at most the real value of `M_u (f - g)`. -/
