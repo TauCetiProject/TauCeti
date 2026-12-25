@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Covector
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorField.Derivation
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
