@@ -269,7 +269,7 @@ theorem bijOn_collapseClosed (hY : IsClosed Y) : BijOn (collapseClosed hY) Yᶜ 
 
 /-- The one-point compactification of the complement of a closed subset of a locally compact
 Hausdorff space is Hausdorff. -/
-theorem t2Space_onePoint_compl [LocallyCompactSpace M] (hY : IsClosed Y) :
+theorem _root_.IsClosed.t2Space_onePoint_compl [LocallyCompactSpace M] (hY : IsClosed Y) :
     T2Space (OnePoint ↥Yᶜ) :=
   have := hY.isOpen_compl.locallyCompactSpace
   inferInstance
@@ -279,7 +279,7 @@ quotient map. As its fibres are `Y` and the points of `M ∖ Y`, it exhibits the
 compactification of `M ∖ Y` as the quotient `M/Y`. -/
 theorem isQuotientMap_collapseClosed [CompactSpace M] (hY : IsClosed Y) (hne : Y.Nonempty) :
     IsQuotientMap (collapseClosed hY) := by
-  have := t2Space_onePoint_compl hY
+  have := hY.t2Space_onePoint_compl
   refine (collapseClosed hY).continuous.isClosedMap.isQuotientMap (collapseClosed hY).continuous ?_
   refine surjective_onePointCollapse Subtype.val_injective (fun h ↦ ?_) surjective_id
   obtain ⟨y, hy⟩ := hne

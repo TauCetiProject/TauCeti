@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Retract
 public import TauCeti.CategoryTheory.Functor.SummandDense
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableIso
 
@@ -27,7 +28,7 @@ It induces a homomorphism `TauCeti.RelativeK0.map F G e : K₀(T) → K₀(T')` 
 groups. This file proves that it is an isomorphism when the square behaves like the square of
 categories of bundles attached to a relative homeomorphism of pairs:
 
-* morphisms of `C` patch: the functor `TauCeti.RelativeK0.patchingFunctor e` from `C` to the
+* morphisms of `C` patch: the functor `CategoricalPullback.patchingFunctor e` from `C` to the
   categorical pullback of `G` and `T'` is fully faithful, so a morphism `P ⟶ Q` is the same thing
   as morphisms `T P ⟶ T Q` and `F P ⟶ F Q` that agree in `D'`;
 * `T'` is full, as restriction of bundles to a closed subspace is;
@@ -41,16 +42,11 @@ come from `C` is part of the proof of surjectivity. Given an isomorphism `σ : T
 `F (Q ⊞ R)` lies over the projection of `T (Q ⊞ R)` to `T Q`, so it patches with that projection to
 an idempotent of `Q ⊞ R`, and its image in `C` is the object sought.
 
-## Main definitions
-
-* `TauCeti.RelativeK0.patchingFunctor`: the functor from `C` to the categorical pullback of `G` and
-  `T'` given by a commuting square.
-
 ## Main results
 
-* `TauCeti.RelativeK0.map_injective_of_fullyFaithful`: the induced map is injective.
-* `TauCeti.RelativeK0.map_surjective_of_fullyFaithful`: the induced map is surjective when
-  idempotents split in `C`.
+* `TauCeti.RelativeK0.map_injective_of_fullyFaithful_patchingFunctor`: the induced map is injective.
+* `TauCeti.RelativeK0.map_surjective_of_fullyFaithful_patchingFunctor`: the induced map is
+  surjective when idempotents split in `C`.
 
 ## References
 
@@ -71,21 +67,6 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.Limits.CategoricalPullb
 universe w w' v v' v'' v''' u u' u'' u'''
 
 namespace RelativeK0
-
-section Patching
-
-variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
-  {C' : Type u''} [Category.{v''} C'] {D' : Type u'''} [Category.{v'''} D']
-  {T : C ⥤ D} {T' : C' ⥤ D'} {F : C ⥤ C'} {G : D ⥤ D'}
-
-/-- The functor to the categorical pullback of `G` and `T'` given by a square
-`e : T ⋙ G ≅ F ⋙ T'`. It sends `P` to the patching datum `(T P, F P, e_P)`. When it is fully
-faithful, morphisms of `C` are obtained by patching morphisms of `D` and `C'` that agree in
-`D'`. -/
-abbrev patchingFunctor (e : T ⋙ G ≅ F ⋙ T') : C ⥤ G ⊡ T' :=
-  (CatCommSqOver.toFunctorToCategoricalPullback G T' C).obj ⟨T, F, e⟩
-
-end Patching
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
   {D : Type u'} [Category.{v'} D] [Preadditive D]
@@ -183,8 +164,8 @@ variable [HasBinaryBiproducts C'] [F.Additive] [EssentiallySmall.{w'} C'] [Local
 /-- **Excision, injectivity.** In a commuting square of additive functors, suppose that morphisms of
 `C` patch, that `T'` is full and that every object of `C'` is a direct summand of an object in the
 image of `F`. Then the induced map `K₀(T) → K₀(T')` is injective. -/
-theorem map_injective_of_fullyFaithful [HasZeroObject C] (h : (patchingFunctor e).FullyFaithful) :
-    Function.Injective (map.{w, w'} F G e) := by
+theorem map_injective_of_fullyFaithful_patchingFunctor [HasZeroObject C]
+    (h : (patchingFunctor e).FullyFaithful) : Function.Injective (map.{w, w'} F G e) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   obtain ⟨x, rfl⟩ := exists_eq_of z
   rw [map_of, of_eq_zero_iff] at hz
@@ -202,7 +183,7 @@ theorem map_injective_of_fullyFaithful [HasZeroObject C] (h : (patchingFunctor e
 of `C` patch, that idempotents split in `C`, that `T'` is full and that every object of `C'` is a
 direct summand of an object in the image of `F`. Then the induced map `K₀(T) → K₀(T')` is
 surjective. -/
-theorem map_surjective_of_fullyFaithful [HasZeroObject C'] [IsIdempotentComplete C]
+theorem map_surjective_of_fullyFaithful_patchingFunctor [HasZeroObject C'] [IsIdempotentComplete C]
     (h : (patchingFunctor e).FullyFaithful) : Function.Surjective (map.{w, w'} F G e) := by
   intro z
   obtain ⟨⟨A, B, σ⟩, rfl⟩ := exists_eq_of z

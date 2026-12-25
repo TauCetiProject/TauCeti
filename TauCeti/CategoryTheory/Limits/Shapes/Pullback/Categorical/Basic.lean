@@ -11,7 +11,9 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 /-!
 # Comparisons and morphisms in categorical pullbacks
 
-The fully faithful functor `toComma F G` remembers the comparison as an arrow.
+The fully faithful functor `toComma F G` remembers the comparison as an arrow. A square of functors
+that commutes up to a natural isomorphism `e` gives a functor `patchingFunctor e` from its corner to
+the categorical pullback of the other two sides.
 -/
 
 public section
@@ -65,5 +67,13 @@ instance : (toComma F G).Full := (fullyFaithfulToComma F G).full
 
 /-- The embedding of the categorical pullback into the comma category is faithful. -/
 instance : (toComma F G).Faithful := (fullyFaithfulToComma F G).faithful
+
+variable {F G} {D : Type u₄} [Category.{v₄} D] {P : D ⥤ A} {Q : D ⥤ C}
+
+/-- The functor from `D` to the categorical pullback of `F` and `G` given by a square
+`e : P ⋙ F ≅ Q ⋙ G`. It sends `X` to the patching datum `(P X, Q X, e_X)`. When it is fully
+faithful, morphisms of `D` are obtained by patching morphisms of `A` and `C` that agree in `B`. -/
+abbrev patchingFunctor (e : P ⋙ F ≅ Q ⋙ G) : D ⥤ F ⊡ G :=
+  (CatCommSqOver.toFunctorToCategoricalPullback F G D).obj ⟨P, Q, e⟩
 
 end CategoryTheory.Limits.CategoricalPullback

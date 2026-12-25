@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Extending bundle morphisms and isomorphisms from a closed subspace
@@ -54,36 +55,14 @@ namespace TauCeti.FiniteRankAtlas
 
 universe u v
 
-variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X]
+section Field
 
-/-- **Bundle morphisms extend from closed subspaces.** Pullback of real or complex bundles along a
-closed embedding `i : Y → X` into a compact normal space is full: every morphism `i* A ⟶ i* D` is
-the pullback of a morphism `A ⟶ D`. -/
-theorem full_pullbackFunctor_of_isClosedEmbedding [NormalSpace X] {Y : Type*} [TopologicalSpace Y]
-    {i : C(Y, X)} (hi : IsClosedEmbedding i) : (pullbackFunctor 𝕜 i).Full where
-  map_surjective {A D} g := by
-    obtain ⟨m, ⟨a⟩⟩ := A.exists_retract_trivial
-    obtain ⟨n, ⟨d⟩⟩ := D.exists_retract_trivial
-    let F := pullbackFunctor 𝕜 i
-    -- The restriction of a trivial atlas is literally trivial (`pullback_trivial`).
-    let h : F.obj (trivial 𝕜 X (.const X m)) ⟶ F.obj (trivial 𝕜 X (.const X n)) :=
-      F.map a.r ≫ g ≫ F.map d.i
-    obtain ⟨H, hH⟩ := ContinuousMap.exists_extension' hi (trivialConstHomEquiv (X := Y) m n h)
-    have hH' : F.map ((trivialConstHomEquiv m n).symm H) = h :=
-      (trivialConstHomEquiv (X := Y) m n).injective <|
-        (trivialConstHomEquiv_pullbackMap i _).trans <| ContinuousMap.ext fun y ↦
-          (congrArg (fun k : C(X, _) ↦ k (i y))
-            ((trivialConstHomEquiv m n).apply_symm_apply H)).trans (congrFun hH y)
-    refine ⟨a.i ≫ (trivialConstHomEquiv m n).symm H ≫ d.r, ?_⟩
-    rw [F.map_comp, F.map_comp, hH']
-    simp only [h, Category.assoc, ← F.map_comp, ← F.map_comp_assoc, Retract.retract]
-    simp only [F.map_id, Category.id_comp]
-    exact Category.comp_id g
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
 
-/-- Let `ψ` be an endomorphism over `X × [0, 1]` of the pullback of a bundle `A` over a compact
-Hausdorff space `X`. If `ψ` is bijective on the fibres over `X × {0}` and over `Y × [0, 1]` for a
-closed subspace `Y`, then some automorphism of `A` agrees over `Y` with `ψ` at the parameter `1`. -/
-theorem exists_iso_fiberMap_eq_of_bijective [T2Space X] {Y : Set X} (hY : IsClosed Y)
+/-- Let `ψ` be an endomorphism over `X × [0, 1]` of the pullback of a bundle `A` over a normal space
+`X`. If `ψ` is bijective on the fibres over `X × {0}` and over `Y × [0, 1]` for a closed subspace
+`Y`, then some automorphism of `A` agrees over `Y` with `ψ` at the parameter `1`. -/
+theorem exists_iso_fiberMap_eq_of_bijective [NormalSpace X] {Y : Set X} (hY : IsClosed Y)
     {A : FiniteRankAtlas 𝕜 X}
     (ψ : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ A.pullback ContinuousMap.fst)
     (h₀ : ∀ x, Function.Bijective (ψ.fiberMap (x, 0)))
@@ -91,13 +70,7 @@ theorem exists_iso_fiberMap_eq_of_bijective [T2Space X] {Y : Set X} (hY : IsClos
     ∃ γ : A ≅ A, ∀ y ∈ Y, γ.hom.fiberMap y = ψ.fiberMap (y, 1) := by
   -- By compactness of the interval, `ψ` is bijective over `V × [0, 1]` for a neighbourhood `V`.
   let V : Set X := {x | ∀ t, Function.Bijective (ψ.fiberMap (x, t))}
-  have hV : IsOpen V := by
-    have : Vᶜ = Prod.fst '' {q | Function.Bijective (ψ.fiberMap q)}ᶜ := by
-      ext x
-      simp only [V, Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall, Set.mem_image, Prod.exists,
-        exists_and_right, exists_eq_right]
-    rw [← isClosed_compl_iff, this]
-    exact isClosedMap_fst_of_compactSpace _ (isOpen_setOf_bijective_fiberMap ψ).isClosed_compl
+  have hV : IsOpen V := isOpen_forall_prodMk_mem continuous_id (isOpen_setOf_bijective_fiberMap ψ)
   -- Evaluate `ψ` at a parameter that is `1` on `Y` and `0` outside `V`.
   obtain ⟨u, hu₀, hu₁, hu⟩ := exists_continuous_zero_one_of_isClosed hV.isClosed_compl hY
     (Set.disjoint_compl_left_iff_subset.2 hψY)
@@ -115,7 +88,39 @@ theorem exists_iso_fiberMap_eq_of_bijective [T2Space X] {Y : Set X} (hY : IsClos
   rw [fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
   -- The fibre of the pullback over `(y, t)` is literally the fibre of `A` over `y`.
   let ρ (t : unitInterval) : A.Fiber y →ₗ[𝕜] A.Fiber y := ψ.fiberMap (y, t)
-  exact (fiberMap_pullbackIsoOfBijective_hom s ψ hs y).trans (congrArg ρ h₁)
+  -- As the fibres agree only up to unfolding `pullback`, the identity laws are applied by
+  -- unification.
+  exact (LinearMap.id_comp _).trans <| (LinearMap.comp_id _).trans <|
+    (fiberMap_pullbackIsoOfBijective_hom s ψ hs y).trans (congrArg ρ h₁)
+
+end Field
+
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X]
+
+/-- **Bundle morphisms extend from closed subspaces.** Pullback of real or complex bundles along a
+closed embedding `i : Y → X` into a compact normal space is full: every morphism `i* A ⟶ i* D` is
+the pullback of a morphism `A ⟶ D`. -/
+theorem full_pullbackFunctor_of_isClosedEmbedding [NormalSpace X] {Y : Type*} [TopologicalSpace Y]
+    {i : C(Y, X)} (hi : IsClosedEmbedding i) : (pullbackFunctor 𝕜 i).Full where
+  map_surjective {A D} g := by
+    obtain ⟨m, ⟨a⟩⟩ := A.exists_retract_trivial
+    obtain ⟨n, ⟨d⟩⟩ := D.exists_retract_trivial
+    let F := pullbackFunctor 𝕜 i
+    -- The restriction of a trivial atlas is literally trivial (`pullback_trivial`).
+    let h : F.obj (trivial 𝕜 X (.const X m)) ⟶ F.obj (trivial 𝕜 X (.const X n)) :=
+      F.map a.r ≫ g ≫ F.map d.i
+    obtain ⟨H, hH⟩ := ContinuousMap.exists_extension' hi (trivialConstHomAddEquiv (X := Y) m n h)
+    have hH' : F.map ((trivialConstHomAddEquiv m n).symm H) = h :=
+      (trivialConstHomAddEquiv (X := Y) m n).injective <|
+        (trivialConstHomAddEquiv_pullbackMap i _).trans <| ContinuousMap.ext fun y ↦
+          (congrArg (fun k : C(X, _) ↦ k (i y))
+            ((trivialConstHomAddEquiv m n).apply_symm_apply H)).trans (congrFun hH y)
+    refine ⟨a.i ≫ (trivialConstHomAddEquiv m n).symm H ≫ d.r, ?_⟩
+    rw [F.map_comp, F.map_comp, hH']
+    have ha : F.map a.i ≫ F.map a.r = 𝟙 (F.obj A) := (a.map F).retract
+    have hd : F.map d.i ≫ F.map d.r = 𝟙 (F.obj D) := (d.map F).retract
+    simp only [h, Category.assoc, hd, reassoc_of% ha]
+    rw [Category.comp_id]
 
 /-- **Homotopic isomorphisms over a closed subspace differ by an automorphism.** Let `Y` be a closed
 subspace of a compact Hausdorff space `X`, and let `σ₀, σ₁ : A|_Y ≅ D|_Y` be isomorphisms that are
@@ -166,6 +171,7 @@ theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [T2Space X] {Y : Set 
   refine (fiberMap_comp _ σ₀.hom y).trans <| (congrArg (σ₀.hom.fiberMap y ∘ₗ ·)
     ((fiberMap_pullbackMap _ γ.hom y).trans <| (hγ y y.property).trans <| (hψY y 1).trans
       (congrArg (σ₀.inv.fiberMap y ∘ₗ ·) (hσ y).2))).trans ?_
+  refine (LinearMap.comp_assoc _ _ _).symm.trans <| Eq.trans ?_ (LinearMap.id_comp _)
   exact congrArg (· ∘ₗ σ₁.hom.fiberMap y) <| (fiberMap_comp σ₀.inv σ₀.hom y).symm.trans <|
     (congrArg (fun k ↦ Hom.fiberMap k y) σ₀.inv_hom_id).trans (fiberMap_id _ y)
 

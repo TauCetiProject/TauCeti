@@ -39,6 +39,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 
 ## Main results
 
+* `FiniteRankAtlas.continuousOn_chartCLM_apply`: the chart coordinates vary continuously over the
+  chart domain.
 * `FiniteRankAtlas.continuousAt_mk_iff`: continuity into the total space, read in a chart.
 * `FiniteRankAtlas.continuous_totalSpaceMap_iff`: the local matrix criterion for bundle maps, and
   `FiniteRankAtlas.Hom.exists_continuousAt_chartCLM_comp`, its form for atlas morphisms.
@@ -131,21 +133,34 @@ theorem chartSymmCLM_of_rank_eq {z x : X} (h : A.rank x = A.rank z) :
 
 /-! ### Continuity in charts -/
 
+/-- The coordinates in the chart centred at `z` vary continuously over the chart domain in the
+reconstructed total space. -/
+theorem continuousOn_chartCLM_apply (z : X) :
+    ContinuousOn (fun q : TotalSpace Unit A.Fiber ↦ A.chartCLM z q.proj q.snd)
+      (TotalSpace.proj ⁻¹' A.chartBaseSet z) := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  have hb : Continuous fun q : ↥(TotalSpace.proj (F := Unit) (E := A.Fiber) ⁻¹'
+      A.chartBaseSet z) ↦ q.val.proj := A.continuous_proj.comp continuous_subtypeVal
+  have hr (q : ↥(TotalSpace.proj (F := Unit) (E := A.Fiber) ⁻¹' A.chartBaseSet z)) :
+      A.rank q.val.proj = A.rank z := rank_eq_of_mem_chartBaseSet q.property
+  -- The chart domain lies in the stratum of `z`, where the coordinates are the chart at `z`.
+  have hG := ((A.continuous_mk_iff_rankStrata hb fun q ↦ q.val.snd).1 continuous_subtypeVal
+    (A.rank z)).comp (continuous_id.subtype_mk hr)
+  refine (((A.charts (A.rank z)).localTriv ⟨z, rfl⟩).continuousOn.comp_continuous hG
+    fun q ↦ ?_).snd.congr fun q ↦ ?_
+  · rw [VectorBundleCore.mem_localTriv_source]
+    exact mem_baseSet_charts_iff.2 q.property
+  · rw [Set.domRestrict_apply, chartCLM_of_rank_eq (hr q)]
+    simp only [Function.comp_apply, VectorBundleCore.localTriv_apply, A.indexAt_eq,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+    exact congrArg _ (funext fun i ↦ (A.stratumFiberEquiv_apply (hr q) _ i).symm)
+
 /-- The coordinates in the chart centred at the base point of `p` vary continuously near `p` in
 the reconstructed total space. -/
 theorem continuousAt_chartCLM_apply (p : TotalSpace Unit A.Fiber) :
-    ContinuousAt (fun q : TotalSpace Unit A.Fiber ↦ A.chartCLM p.proj q.proj q.snd) p := by
-  have hS : IsOpen {q : TotalSpace Unit A.Fiber | A.rank q.proj = A.rank p.proj} :=
-    (A.rank.isLocallyConstant.isOpen_fiber _).preimage A.continuous_proj
-  have hG := ((A.continuous_mk_iff_rankStrata A.continuous_proj fun q ↦ q.snd).1 continuous_id
-    (A.rank p.proj)).continuousAt (x := ⟨p, rfl⟩)
-  refine (hS.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨p, rfl⟩)).1 <|
-    ((FiberBundle.continuousAt_totalSpace _ _).1 hG).2.congr (Eventually.of_forall fun q ↦ ?_)
-  rw [Function.comp_apply, chartCLM_of_rank_eq q.property]
-  simp only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-    VectorBundleCore.localTriv_apply, A.indexAt_eq, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe]
-  exact congrArg _ (funext fun i ↦ (A.stratumFiberEquiv_apply q.property _ i).symm)
+    ContinuousAt (fun q : TotalSpace Unit A.Fiber ↦ A.chartCLM p.proj q.proj q.snd) p :=
+  (A.continuousOn_chartCLM_apply p.proj).continuousAt <|
+    ((A.isOpen_chartBaseSet _).preimage A.continuous_proj).mem_nhds (A.mem_chartBaseSet_self _)
 
 /-- Reading coordinates in the chart centred at `z` back into the fibres is continuous over the
 chart domain. -/
