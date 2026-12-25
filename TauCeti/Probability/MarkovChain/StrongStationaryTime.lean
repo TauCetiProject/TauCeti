@@ -47,6 +47,8 @@ or the total variation bound.
   `π`, the law of `X t` dominates `P(τ ≤ t) • π`.
 * `TauCeti.Probability.IsStrongStationaryTime.sepDist_le`: for a chain started at `x` and an
   invariant `π` charging every state, `s_x(t) ≤ P(τ > t)`.
+* `TauCeti.Probability.IsStrongStationaryTime.ae_eq_top_of_forall_sepDist_eq_one`: for a chain
+  started at `x` and any `π` charging every state, if `s_x` is always `1`, then `τ = ∞` a.s.
 * `TauCeti.Probability.IsStrongStationaryTime.tvDist_pow_apply_div_two_le`: for a chain started
   at `x` and an invariant probability measure `π`, half the total variation distance from the
   `t`-step law to `π` is at most `P(τ > t)`.
@@ -188,21 +190,28 @@ occurred, `s_x(t) ≤ μ (τ > t)`. -/
 theorem sepDist_le (h : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovChain ℱ X κ μ)
     (hπ : κ.Invariant π) (hpos : ∀ y, π {y} ≠ 0) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) (t : ℕ) :
     κ.sepDist π x t ≤ μ.real {ω | ↑t < τ ω} := by
-  have : Nonempty S := ⟨x⟩
-  rcases eq_or_ne (μ {ω | τ ω ≤ t}) 0 with h0 | h0
-  · -- If `τ` has almost surely not occurred, the bound is `s_x(t) ≤ 1`.
-    rw [h.isStoppingTime.measureReal_setOf_lt_eq_one_sub, measureReal_def, h0,
-      ENNReal.toReal_zero, sub_zero]
-    exact Kernel.sepDist_le_one
-  -- Otherwise, the identity at times `τ ≤ t` for the whole space shows `π univ = 1`.
-  have hπ1 : π univ = 1 := by
-    have h1 := h.measure_setOf_le_inter_preimage hX hπ t MeasurableSet.univ
-    rw [preimage_univ, inter_univ, eq_comm] at h1
-    exact (ENNReal.mul_eq_left h0 (measure_ne_top _ _)).mp h1
-  have : IsProbabilityMeasure π := ⟨hπ1⟩
-  exact (Kernel.sepDist_le_iff_forall_one_sub_mul_le fun y ↦
-    (measureReal_ne_zero_iff).mpr (hpos y)).mpr
-      fun y ↦ h.one_sub_measureReal_setOf_lt_mul_le hX hπ h₀ t {y}
+  rw [h.isStoppingTime.measureReal_setOf_lt_eq_one_sub, measureReal_def]
+  exact Kernel.sepDist_le_one_sub_toReal_of_smul_le hpos <|
+    (h.smul_le_map hX hπ t).trans_eq (hX.map_eq_pow_apply h₀ t)
+
+/-- If a chain is started at `x` and `τ` is a strong stationary time for a measure `π`, invariant or
+not, that charges every state, then `s_x(t) ≤ 1 - μ (τ = t)`. -/
+theorem sepDist_le_one_sub_measureReal_setOf_eq (h : IsStrongStationaryTime ℱ X π τ μ)
+    (hX : IsMarkovChain ℱ X κ μ) (hpos : ∀ y, π {y} ≠ 0) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) (t : ℕ) :
+    κ.sepDist π x t ≤ 1 - μ.real {ω | τ ω = t} := by
+  rw [measureReal_def]
+  refine Kernel.sepDist_le_one_sub_toReal_of_smul_le hpos ?_
+  rw [← h.map_restrict_eq_smul hX.adapted.measurable, ← hX.map_eq_pow_apply h₀ t]
+  exact Measure.map_mono Measure.restrict_le_self hX.adapted.measurable
+
+/-- If a chain started at `x` always has separation distance `1` from a measure `π` that charges
+every state, then a strong stationary time for `π` is almost surely infinite. -/
+theorem ae_eq_top_of_forall_sepDist_eq_one (h : IsStrongStationaryTime ℱ X π τ μ)
+    (hX : IsMarkovChain ℱ X κ μ) (hpos : ∀ y, π {y} ≠ 0) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x)
+    (hs : ∀ t, κ.sepDist π x t = 1) : ∀ᵐ ω ∂μ, τ ω = ⊤ := by
+  simp only [WithTop.eq_top_iff_forall_ne, ne_comm (b := τ _), ae_all_iff]
+  exact fun t ↦ by simpa [ae_iff, hs t, measureReal_def, ENNReal.toReal_nonneg.ge_iff_eq',
+    ENNReal.toReal_eq_zero_iff] using h.sepDist_le_one_sub_measureReal_setOf_eq hX hpos h₀ t
 
 end IsStrongStationaryTime
 
