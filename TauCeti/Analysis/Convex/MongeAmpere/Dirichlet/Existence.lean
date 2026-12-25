@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Existence for the Monge–Ampère Dirichlet problem
@@ -94,8 +95,7 @@ private theorem exists_pos_forall_add_inner_add_le (hΩ : IsOpen Ω) (hb : Borno
     {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω) {u : E → ℝ} (hu : ContinuousOn u (closure Ω))
     {x p : E} (hx : x ∈ Ω) (hp : ∀ y ∈ closure Ω, y ≠ x → u x + inner ℝ (y - x) p < u y) :
     ∃ ε > 0, ∀ y ∈ frontier Ω ∪ F \ {x}, u x + inner ℝ (y - x) p + ε ≤ u y := by
-  have hK : IsCompact (frontier Ω ∪ F \ {x}) := (hb.isCompact_closure.of_isClosed_subset
-    isClosed_frontier frontier_subset_closure).union hF.sdiff.isCompact
+  have hK : IsCompact (frontier Ω ∪ F \ {x}) := hb.isCompact_frontier.union hF.sdiff.isCompact
   have hKcl : frontier Ω ∪ F \ {x} ⊆ closure Ω :=
     union_subset frontier_subset_closure (sdiff_subset.trans (hFΩ.trans subset_closure))
   have hKx (y : E) (hy : y ∈ frontier Ω ∪ F \ {x}) : y ≠ x := by
@@ -324,7 +324,7 @@ private theorem exists_mongeAmpereMeasure_eq_of_finite [IsFiniteMeasure ν] (hΩ
       (hgc.mono frontier_subset_closure) h)
   have hU' := (mem_dirichletSubsolutions _ _ _).1 hU
   refine ⟨dirichletSubsolutionEnvelope μ ν g Ω, hU'.1, hU'.2.1,
-    eqOn_frontier_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb h,
+    eqOn_frontier_dirichletSubsolutionEnvelope μ ν h,
     mongeAmpereMeasure_eq_of_forall_mem_dirichletSubsolutions_le μ hΩ hΩc hb hF hFΩ hν hU
       fun v hv x hx => le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb hv (subset_closure hx),
     fun d hd hdc hd0 hdν x hx => ?_⟩

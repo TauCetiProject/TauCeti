@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.MongeAmpere.Section
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.MeasureTheory.Measure.Regular
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The Monge–Ampère subsolution envelope
@@ -123,6 +124,20 @@ theorem dirichletSubsolutionEnvelope_le {x : E} {c : ℝ}
   apply csSup_le (hne.image _)
   rintro _ ⟨w, hw, rfl⟩
   exact h w hw
+
+/-- If the values of the subsolutions come arbitrarily close to the boundary data at each frontier
+point, the envelope takes the boundary data on the frontier. -/
+theorem eqOn_frontier_dirichletSubsolutionEnvelope
+    (h : ∀ z ∈ frontier Ω, ∀ c < g z, ∃ w ∈ dirichletSubsolutions μ ν g Ω, c < w z) :
+    EqOn (dirichletSubsolutionEnvelope μ ν g Ω) g (frontier Ω) := fun z hz => by
+  obtain ⟨w₀, hw₀, -⟩ := h z hz _ (sub_one_lt (g z))
+  refine le_antisymm (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => hw.2.2.1 z hz)
+    (le_of_forall_lt fun c hc => ?_)
+  obtain ⟨w, hw, hcw⟩ := h z hz c hc
+  rw [dirichletSubsolutionEnvelope_apply]
+  refine hcw.trans_le (le_csSup ⟨g z, ?_⟩ ⟨w, hw, rfl⟩)
+  rintro _ ⟨v, hv, rfl⟩
+  exact hv.2.2.1 z hz
 
 /-- The pointwise maximum of two subsolutions is a subsolution. -/
 theorem sup_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω) {v w : E → ℝ}
@@ -271,29 +286,14 @@ theorem continuousOn_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Conv
   ((convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg).subset subset_closure
     hΩc).continuousOn hΩ
 
-/-- If the values of the subsolutions come arbitrarily close to the boundary data at each frontier
-point, the envelope takes the boundary data on the frontier. -/
-theorem eqOn_frontier_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
-    (h : ∀ z ∈ frontier Ω, ∀ c < g z, ∃ w ∈ dirichletSubsolutions μ ν g Ω, c < w z) :
-    EqOn (dirichletSubsolutionEnvelope μ ν g Ω) g (frontier Ω) := fun z hz => by
-  obtain ⟨w₀, hw₀, -⟩ := h z hz _ (sub_one_lt (g z))
-  refine le_antisymm (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => hw.2.2.1 z hz)
-    (le_of_forall_lt fun c hc => ?_)
-  obtain ⟨w, hw, hcw⟩ := h z hz c hc
-  exact hcw.trans_le
-    (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg hw (frontier_subset_closure hz))
-
 /-- If the boundary data are continuous on the frontier and the values of the subsolutions come
 arbitrarily close to them at each frontier point, the envelope is continuous on the closure. -/
 theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
     (hb : Bornology.IsBounded Ω) (hg : ContinuousOn g (frontier Ω))
     (h : ∀ z ∈ frontier Ω, ∀ c < g z, ∃ w ∈ dirichletSubsolutions μ ν g Ω, c < w z) :
     ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω) := by
-  have hgb : BddAbove (g '' frontier Ω) :=
-    (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-      frontier_subset_closure).bddAbove_image hg
-  have heq := eqOn_frontier_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb h
+  have hgb : BddAbove (g '' frontier Ω) := hb.isCompact_frontier.bddAbove_image hg
+  have heq := eqOn_frontier_dirichletSubsolutionEnvelope μ ν h
   refine ConvexOn.continuousOn_of_continuousOn_frontier
     (convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb) isClosed_closure
     ((hg.congr heq).mono frontier_closure_subset)
@@ -372,8 +372,7 @@ private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace 
       fun z _ => congrArg g (Subsingleton.elim 0 z)⟩
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
-  have hgb : BddAbove (g '' frontier Ω) := (hb.isCompact_closure.of_isClosed_subset
-    isClosed_frontier frontier_subset_closure).bddAbove_image hg
+  have hgb : BddAbove (g '' frontier Ω) := hb.isCompact_frontier.bddAbove_image hg
   have h (z : E) (hz : z ∈ frontier Ω) (c : ℝ) (hc : c < g z) :
       ∃ w ∈ dirichletSubsolutions Measure.addHaar 0 g Ω, c < w z := by
     obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex_closure hΩ hb hΩc hΩs hg hz hc
@@ -382,7 +381,7 @@ private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace 
   exact ⟨dirichletSubsolutionEnvelope Measure.addHaar 0 g Ω,
     convexOn_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb,
     continuousOn_closure_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hg h,
-    eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb h⟩
+    eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 h⟩
 
 /-- **Convex extension of boundary data.** On a bounded open convex subset of a finite-dimensional
 real normed space with strictly convex closure, every function continuous on the frontier extends to

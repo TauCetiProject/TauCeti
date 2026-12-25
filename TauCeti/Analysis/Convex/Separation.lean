@@ -18,6 +18,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Topology.Algebra.Affine.Span
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Separation of points from open convex sets and supporting hyperplanes
@@ -145,7 +146,7 @@ theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddC
   have hzΩ : z ∉ Ω := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
   obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hΩc hΩ hzΩ
   have hle (y : E) (hy : y ∈ closure Ω) : f y ≤ f z :=
-    closure_minimal (fun x hx => (hf x hx).le) (isClosed_le f.continuous continuous_const) hy
+    le_on_closure (fun x hx => (hf x hx).le) f.continuous.continuousOn continuousOn_const hy
   -- By strict convexity the functional `f` attains its maximum on the closure only at `z`.
   have hlt (y : E) (hy : y ∈ frontier Ω) (hyz : y ≠ z) : f y < f z := by
     refine (hle y hy.1).lt_of_ne fun heq => ?_
@@ -159,12 +160,10 @@ theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddC
   obtain ⟨c', hcc', hc'⟩ := exists_between hc
   -- Off a neighbourhood of `z` where `g > c'`, a large multiple of `f - f z` lies below `g`.
   obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 ((hg z hz).eventually_const_lt hc')
-  have hK : IsCompact (frontier Ω \ N) := (hb.isCompact_closure.of_isClosed_subset
-    isClosed_frontier frontier_subset_closure).diff hN
+  have hK : IsCompact (frontier Ω \ N) := hb.isCompact_frontier.diff hN
   obtain ⟨η, hη, hηK⟩ := hK.exists_forall_le' (f := fun y => f z - f y) (by fun_prop)
     fun y hy => sub_pos.2 (hlt y hy.1 fun h => hy.2 (h ▸ hNg.1))
-  obtain ⟨m, hm⟩ := (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-    frontier_subset_closure).bddBelow_image hg
+  obtain ⟨m, hm⟩ := hb.isCompact_frontier.bddBelow_image hg
   have hC : 0 ≤ |c' - m| / η := by positivity
   refine ⟨(|c' - m| / η) • f, c' - |c' - m| / η * f z, fun y hy => ?_, by simpa using hcc'⟩
   simp only [smul_apply, smul_eq_mul]
