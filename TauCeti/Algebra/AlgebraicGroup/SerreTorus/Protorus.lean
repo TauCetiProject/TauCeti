@@ -152,7 +152,9 @@ noncomputable def proj (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
   directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L
 
 /-- The coordinate Hopf algebra of the Serre protorus is the directed colimit of the coordinate Hopf
-algebras of the Serre tori `S^L` along the norm maps. -/
+algebras of the Serre tori `S^L` along the norm maps. The bodies of `protorus` and `proj` are not
+exposed, so outside this file the results on `DirectLimit` apply to them only through this
+isomorphism. -/
 noncomputable def protorusIso : protorus ≅
     .of ℚ (DirectLimit (fun L : GaloisCMSubfield (AlgebraicClosure ℚ) ↦ (torus L.val).obj.obj)
       fun L L' h ↦ (levelMap L L' h).hom.hom.hom) :=
@@ -172,8 +174,8 @@ theorem directLimitι_comp_protorusIso_inv (L : GaloisCMSubfield (AlgebraicClosu
   rw [Iso.comp_inv_eq, proj_comp_protorusIso_hom]
 
 /- `protorus` and `proj` are by definition the colimit and the coprojections of the directed system
-of the `levelMap`s, so the general results on inverse limits of affine groups are applied to them
-directly below. -/
+of the `levelMap`s, so in this file, where their bodies are visible, the general results on inverse
+limits of affine groups are applied to them directly. Other files use `protorusIso`. -/
 
 /-- The projections from the Serre protorus are compatible with the norm maps. -/
 @[reassoc (attr := simp)]
@@ -345,6 +347,8 @@ theorem exists_cocharacter_comp_additiveCharacterMap_iff (T : TorusCommHopfAlgCa
     have ht : t ∈ complexConjugations (AlgebraicClosure ℚ) :=
       GaloisRep.isComplexConjugation_iff_mem_complexConjugations.1 hτ
     have ht2 : t * t = 1 := mul_self_eq_one_of_mem_complexConjugations ht
+    have hρt : ρ t (ρ t μ) = μ := by
+      rw [← mul_apply_eq_comp, ← map_mul, ht2, map_one, one_apply_eq_self]
     have hcomm (σ) : ρ σ (ρ t μ) = ρ t (ρ σ μ) := by
       have := (h σ).1.trans (h σ).2.symm
       rwa [map_add, add_right_inj] at this
@@ -355,8 +359,7 @@ theorem exists_cocharacter_comp_additiveCharacterMap_iff (T : TorusCommHopfAlgCa
         Representation.mem_stabilizer.2 <| by
           rw [commutatorElement_def, inv_eq_of_mul_eq_one_left ht2, map_mul, map_mul, map_mul,
             mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, ← hcomm,
-            ← mul_apply_eq_comp (ρ σ), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self,
-            ← mul_apply_eq_comp, ← map_mul, ht2, map_one, one_apply_eq_self]
+            Representation.self_inv_apply, hρt]
     obtain ⟨L, hL⟩ := GaloisCMSubfield.exists_fixingSubgroup_le
       (isOpen_stabilizer_characterDualRepresentation T.obj.obj μ) hcm
     have hstab (σ : Field.absoluteGaloisGroup ℚ) (hσ : σ • L.embedding = L.embedding) :

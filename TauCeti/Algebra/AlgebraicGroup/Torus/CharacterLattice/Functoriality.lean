@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Fun
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -142,8 +143,8 @@ theorem characterLatticeDualEquiv_symm_apply_apply (T : TorusCommHopfAlgCat k)
       μ ((eqToHom (characterLatticeFunctor_obj_obj T)).hom x) := by
   obtain ⟨μ, rfl⟩ := (characterLatticeDualEquiv T).surjective μ
   rw [LinearEquiv.symm_apply_apply]
-  -- The carrier of `geometricCharacterRepresentation H` is `additiveCharacterGroup H` by definition,
-  -- which `rw` does not see.
+  -- By definition, but not for `rw`, `geometricCharacterRepresentation H` has the carrier
+  -- `additiveCharacterGroup H`.
   refine Eq.trans ?_ (characterLatticeDualEquiv_apply_apply T μ _).symm
   rw [← Rep.comp_apply, eqToHom_trans, eqToHom_refl, Rep.id_apply]
 
@@ -152,10 +153,11 @@ theorem characterDualRepresentation_characterLatticeDualEquiv (T : TorusCommHopf
     (σ : Field.absoluteGaloisGroup k) (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj) :
     CommHopfAlgCat.characterDualRepresentation T.obj.obj σ (characterLatticeDualEquiv T μ) =
       characterLatticeDualEquiv T ((characterLatticeFunctor.obj T).obj.ρ.dual σ μ) := by
-  rw [CommHopfAlgCat.characterDualRepresentation_eq_dual]
-  exact (Representation.IntertwiningMap.isIntertwining _ _
-    (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual.toIntertwiningMap
-      σ μ).symm
+  ext x
+  rw [CommHopfAlgCat.characterDualRepresentation_apply_apply, characterLatticeDualEquiv_apply_apply,
+    characterLatticeDualEquiv_apply_apply, Representation.dual_apply_apply,
+    ← CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply_apply]
+  exact congr(μ $(Rep.hom_comm_apply (eqToHom (characterLatticeFunctor_obj_obj T).symm) σ⁻¹ x))
 
 end TorusCommHopfAlgCat
 
