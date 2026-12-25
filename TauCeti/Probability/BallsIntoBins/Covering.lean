@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Combinatorics.Enumerative.Stirling.Surjection
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Covering every bin: the exact probability
