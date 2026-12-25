@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Matrix
-public import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+public import TauCeti.MeasureTheory.Function.Lp.FiniteMatrix
 
 /-!
 # The conditional-difference operator on finite Lᵖ spaces
@@ -19,9 +18,9 @@ of the exponent. The same construction works for any finite measure, including n
 The matrices are `TauCeti.diffCoeff`, with representation theorem
 `TauCeti.ae_sum_diffCoeff_smul_eq`.
 
-`TauCeti.finiteCondDiffLp` bundles this operator as a continuous linear map. The construction
-using singleton averages and indicators permits the same operator to act on both endpoints
-of a Bochner couple.
+`TauCeti.finiteCondDiffLp` bundles this operator as a continuous linear map: it is the matrix
+operator `TauCeti.finiteMatrixLp` with these matrices. The construction using singleton averages
+and indicators permits the same operator to act on both endpoints of a Bochner couple.
 
 ## References
 
@@ -44,19 +43,9 @@ variable {K E : Type*} [MeasurableSpace K] [DiscreteMeasurableSpace K] [Fintype 
 
 /-- The conditional-difference operator up to time `n`, from `Lᵖ(ν; E)` to
 `Lᵖ(ν ⊗ count; E)`. It includes `E₀` as coordinate zero. -/
-def finiteCondDiffLp : Lp E p ν →L[𝕜] Lp E p (ν.prod (Measure.count : Measure (Fin (n + 1)))) :=
-  ∑ z : K × Fin (n + 1),
-    (indicatorConstLpL 𝕜 p (measurableSet_singleton z) (measure_ne_top _ _)).comp
-      (∑ y : K, diffCoeff ν F z.2 z.1 y • Set.setAverageLp {y} (measure_lt_top ν {y}))
-
-/-- The singleton-average formula for the finite conditional-difference operator. -/
-theorem finiteCondDiffLp_apply (f : Lp E p ν) :
-    finiteCondDiffLp 𝕜 p ν F n f = ∑ z : K × Fin (n + 1),
-      indicatorConstLp p (measurableSet_singleton z) (measure_ne_top _ _)
-        (∑ y : K, diffCoeff ν F z.2 z.1 y • ⨍ x in ({y} : Set K), f x ∂ν) := by
-  simp only [finiteCondDiffLp, sum_apply,
-    ContinuousLinearMap.comp_apply, smul_apply,
-    Set.setAverageLp_apply, indicatorConstLpL_apply]
+abbrev finiteCondDiffLp :
+    Lp E p ν →L[𝕜] Lp E p (ν.prod (Measure.count : Measure (Fin (n + 1)))) :=
+  finiteMatrixLp 𝕜 p ν _ fun z y ↦ diffCoeff ν F z.2 z.1 y
 
 /-- A representative of the finite conditional-difference operator consists of the
 conditional differences of its input, including its initial conditional expectation. -/
@@ -77,7 +66,7 @@ theorem coeFn_finiteCondDiffLp (f : Lp E p ν) :
     filter_upwards [condExp_congr_ae (m := F j) hu,
       condExp_congr_ae (m := F (j - 1)) hu] with x hx hy
     simp only [condDiff_def, hx, hy]
-  rw [finiteCondDiffLp_apply]
+  rw [finiteCondDiffLp, finiteMatrixLp_apply]
   filter_upwards [Lp.coeFn_fun_finsetSum univ fun z : K × Fin (n + 1) ↦
       indicatorConstLp p (measurableSet_singleton z) (measure_ne_top _ _)
         (∑ y, diffCoeff ν F z.2 z.1 y • u y),

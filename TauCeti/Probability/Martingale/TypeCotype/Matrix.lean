@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.TypeCotype
 public import TauCeti.Probability.Martingale.Difference.Matrix
+public import TauCeti.Probability.Martingale.Difference.Lp.Finite
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Probability.Martingale.TypeCotype.CotypeTop
@@ -27,7 +28,9 @@ Two operators assembled from these matrices are bounded by martingale type and c
   (`TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`);
 * the difference map `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)`, from `L^q(ν; X)` to
   `L^q(ν ⊗ count; X)`, has norm at most the cotype constant of `X`
-  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`).
+  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`). At a finite exponent this
+  bounds the bundled operator `TauCeti.finiteCondDiffLp`
+  (`TauCeti.MartingaleCotypeBound.norm_finiteCondDiffLp_le`).
 
 For any process `f` and positive `q`, the `Lᵠ` norm of its jump norm is the `L^q(ν ⊗ count)`
 seminorm of its differences (`TauCeti.eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff`); this identity
@@ -140,5 +143,33 @@ theorem MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableS
   rw [hL]
   exact (h.eLpNorm_jumpNorm_le hg n).trans
     (by gcongr; exact eLpNorm_condExp_le_eLpNorm u (by simpa using hq))
+
+section CondDiffLp
+
+variable [DiscreteMeasurableSpace K] [Fintype K] [IsProbabilityMeasure ν]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [CompleteSpace E] {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Martingale cotype at a finite diagonal exponent bounds the finite conditional-difference
+operator on `Lᵖ`, with the same constant. -/
+theorem MartingaleCotypeBound.norm_finiteCondDiffLp_le {D : ℝ≥0}
+    (h : MartingaleCotypeBound E p.toReal p.toReal D) (hp : p ≠ ∞) (n : ℕ) (u : Lp E p ν) :
+    ‖finiteCondDiffLp 𝕜 p ν F n u‖ ≤ D * ‖u‖ := by
+  have hq : 1 ≤ p.toReal := (ENNReal.dichotomy p).resolve_left hp
+  have hmat := h.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F) hq n u
+  rw [ENNReal.ofReal_toReal hp] at hmat
+  have heq : finiteCondDiffLp 𝕜 p ν F n u =ᵐ[ν.prod (Measure.count : Measure (Fin (n + 1)))]
+      fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y := by
+    refine (coeFn_finiteCondDiffLp 𝕜 p ν F n u).trans ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+      (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ u)] with z hz
+    exact (hz z.2).symm
+  rw [← eLpNorm_congr_ae heq] at hmat
+  simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
+    ENNReal.toReal_mono (by finiteness : (D : ℝ≥0∞) * eLpNorm u p ν ≠ ∞) hmat
+
+end CondDiffLp
 
 end TauCeti
