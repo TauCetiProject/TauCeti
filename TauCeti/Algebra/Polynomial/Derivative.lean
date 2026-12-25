@@ -30,7 +30,9 @@ If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic z
 root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
 simple root of `p` need not be a root of `p.derivative`; together with the roots of
 `p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
-`p.derivative.roots` and the distinct roots of `p`.
+`p.derivative.roots` and the distinct roots of `p`. Conversely, if a prime `p` divides neither
+`p'`, `h` nor the constant `j`, then `pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p`
+by exactly one (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -159,6 +161,25 @@ theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toF
     simp
   · exact
       roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
+
+/-- If `p` is prime, `p ∤ p'`, `p ∤ h` and `p` does not divide the constant `j`, then
+`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p` by exactly one. This is the
+converse of Mathlib's `pow_sub_one_dvd_derivative_of_pow_dvd`. Over a field the conditions on `p`
+hold for a separable irreducible `p`, and the condition on `j` says `j ≠ 0` in the field; without
+them, `(Xˡ)' = 0` in characteristic `ℓ`. -/
+theorem not_pow_dvd_derivative_pow_mul {p h : R[X]} (hp : Prime p) (hpd : ¬p ∣ derivative p)
+    {j : ℕ} (hj : ¬p ∣ C (j : R)) (hph : ¬p ∣ h) : ¬p ^ j ∣ derivative (p ^ j * h) := by
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
+    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
+  intro hdvd
+  rw [derivative_mul, derivative_pow_succ] at hdvd
+  have h1 : p ^ k * p ∣ p ^ k * (C ((k : R) + 1) * (derivative p * h)) := by
+    rw [← pow_succ]
+    convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
+    ring
+  rcases hp.dvd_or_dvd ((mul_dvd_mul_iff_left (pow_ne_zero k hp.ne_zero)).mp h1) with h2 | h2
+  · exact hj (by rwa [Nat.cast_add_one])
+  · exact (hp.dvd_or_dvd h2).elim hpd hph
 
 end Polynomial
 

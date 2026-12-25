@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Polynomial.Squarefree.Decomposition
 public import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.Radical
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The gcd of a polynomial with its derivative
@@ -25,17 +27,19 @@ of characteristic `ℓ > 0`, `f = Xˡ` has `f' = 0`, so `gcd(f, f') = Xˡ`, whil
 The proof compares `gcd(f, f')` with `f / rad(f) = lc(f) ∏ gᵢ^(i-1)`, which divides both `f` and
 `f'` (Mathlib's `divRadical_dvd_derivative`). The quotient divides `rad(f)`; an irreducible factor
 `p` of it would divide some `gⱼ`, so `f = pʲ h` with `p ∤ h`, and `pʲ` would divide `f'`, which
-fails when `p` is separable and `j ≠ 0` in `F`.
+fails when `p` is separable and `j ≠ 0` in `F` (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 ## Main results
 
 * `Polynomial.C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one`:
   `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1) = f / rad(f)`.
-* `Polynomial.not_pow_dvd_derivative_pow_mul`: for a prime `p` not dividing `p'`, `h` or the
-  constant `j`, `pʲ ∤ (pʲ h)'`.
+* `Polynomial.mem_Icc_of_dvd_squarefreeFactor`: if a non-unit divides `gⱼ`, then
+  `1 ≤ j ≤ deg f`.
 * `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`: an irreducible divisor `p` of `gⱼ`
   divides `f` exactly `j` times.
 * `Polynomial.separable_squarefreeFactor`: each `gᵢ` is separable.
+* `Polynomial.not_pow_dvd_derivative_of_dvd_squarefreeFactor`: for a non-unit divisor `p` of `gⱼ`,
+  `pʲ ∤ f'`.
 * `Polynomial.gcd_derivative_eq_prod_squarefreeFactor_pow`: `gcd(f, f') = ∏ gᵢ^(i-1)` for `f ≠ 0`.
 * `Polynomial.div_gcd_derivative_eq`: `f / gcd(f, f') = lc(f) ∏ gᵢ`.
 
@@ -59,40 +63,7 @@ open UniqueFactorizationMonoid
 
 namespace Polynomial
 
-/-- If `p` is prime, `p ∤ p'`, `p ∤ h` and `p` does not divide the constant `j`, then
-`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p` by exactly one. Over a field the
-conditions on `p` hold for a separable irreducible `p`, and the condition on `j` says `j ≠ 0` in
-the field; without them, `(Xˡ)' = 0` in characteristic `ℓ`. -/
-theorem not_pow_dvd_derivative_pow_mul {R : Type*} [CommRing R] [IsDomain R] {p h : R[X]}
-    (hp : Prime p) (hpd : ¬p ∣ derivative p) {j : ℕ} (hj : ¬p ∣ C (j : R)) (hph : ¬p ∣ h) :
-    ¬p ^ j ∣ derivative (p ^ j * h) := by
-  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
-    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
-  intro hdvd
-  rw [derivative_mul, derivative_pow_succ] at hdvd
-  have h1 : p ^ k * p ∣ p ^ k * (C ((k : R) + 1) * (derivative p * h)) := by
-    rw [← pow_succ]
-    convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
-    ring
-  rcases hp.dvd_or_dvd ((mul_dvd_mul_iff_left (pow_ne_zero k hp.ne_zero)).mp h1) with h2 | h2
-  · exact hj (by rwa [Nat.cast_add_one])
-  · exact (hp.dvd_or_dvd h2).elim hpd hph
-
 variable {F : Type*} [Field F] [DecidableEq F]
-
-omit [DecidableEq F] in
-/-- If `ringChar F = 0` or `deg f < ringChar F`, then every `n` with `0 < n ≤ deg f` is nonzero
-in `F`. -/
-theorem natCast_ne_zero_of_le_natDegree {f : F[X]}
-    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) {n : ℕ} (hn0 : n ≠ 0)
-    (hn : n ≤ f.natDegree) : (n : F) ≠ 0 := by
-  rw [Ne, ringChar.spec]
-  intro hdvd
-  rcases hchar with h | h
-  · rw [h, zero_dvd_iff] at hdvd
-    exact hn0 hdvd
-  · have := Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hdvd
-    omega
 
 /-- The quotient of `f` by its radical is `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1)`. Both sides vanish
 for `f = 0`. -/
@@ -106,18 +77,21 @@ theorem C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one (f : F[X]) :
   refine Finset.prod_congr rfl fun i hi ↦ ?_
   rw [← pow_succ', Nat.sub_add_cancel (Finset.mem_Icc.mp hi).1]
 
+/-- If a non-unit divides the `j`-th squarefree factor of `f`, then `1 ≤ j ≤ deg f`: otherwise
+that factor is `1`. In particular `f ≠ 0`. -/
+theorem mem_Icc_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
+    (hpj : p ∣ squarefreeFactor f j) : j ∈ Finset.Icc 1 f.natDegree := by
+  by_contra hj
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le, Nat.lt_one_iff] at hj
+  exact hp (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
+
 /-- An irreducible divisor `p` of the `j`-th squarefree factor of `f` divides `f` exactly `j`
 times: `f = pʲ h` with `p ∤ h`. (If `f = 0`, `j = 0` or `j > deg f`, then `gⱼ = 1` has no
 irreducible divisor.) -/
 theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} (hp : Irreducible p) {j : ℕ}
     (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ ¬p ∣ h := by
-  have hf : f ≠ 0 := by
-    rintro rfl
-    exact hp.not_isUnit (isUnit_of_dvd_one (by simpa using hpj))
-  have hj : j ∈ Finset.Icc 1 f.natDegree := by
-    by_contra hj
-    rw [Finset.mem_Icc, not_and_or, not_le, not_le, Nat.lt_one_iff] at hj
-    exact hp.not_isUnit (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
+  have hj := mem_Icc_of_dvd_squarefreeFactor hp.not_isUnit hpj
+  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by have := Finset.mem_Icc.mp hj; omega)
   obtain ⟨r, hr⟩ := hpj
   have hpr : ¬p ∣ r := fun ⟨t, ht⟩ ↦ hp.not_isUnit
     (squarefree_squarefreeFactor f j p ⟨t, by rw [hr, ht, mul_assoc]⟩)
@@ -142,7 +116,7 @@ its degree is at most `deg f`, hence nonzero in `F`. -/
 theorem separable_of_irreducible_of_dvd {f p : F[X]}
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (hf : f ≠ 0) (hp : Irreducible p)
     (hpf : p ∣ f) : p.Separable :=
-  hp.separable_of_natCast_natDegree_ne_zero <| natCast_ne_zero_of_le_natDegree hchar
+  hp.separable_of_natCast_natDegree_ne_zero <| Nat.cast_ne_zero_of_le_of_ringChar hchar
     hp.natDegree_pos.ne' (natDegree_le_of_dvd hpf hf)
 
 /-- If `ringChar F = 0` or `deg f < ringChar F`, each squarefree factor of `f` is separable.
@@ -159,6 +133,30 @@ theorem separable_squarefreeFactor {f : F[X]}
     have hf : f ≠ 0 := fun h ↦ by simp [h] at hp
     exact separable_of_irreducible_of_dvd hchar hf (irreducible_of_normalized_factor p hp.1)
       (dvd_of_mem_normalizedFactors hp.1)
+
+/-- If `ringChar F = 0` or `deg f < ringChar F` and the non-unit `p` divides the `j`-th
+squarefree factor of `f`, then `pʲ ∤ f'`. For an irreducible factor `q` of `p`, `f = qʲ h` with
+`q ∤ h`, `q` is separable and `j ≠ 0` in `F`, so differentiation lowers the multiplicity `j` of `q`
+by one. The hypothesis on the characteristic cannot be dropped: over `𝔽_ℓ`, `f = Xˡ` has
+`g_ℓ = X` and `f' = 0`. -/
+theorem not_pow_dvd_derivative_of_dvd_squarefreeFactor {f p : F[X]}
+    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (hp : ¬IsUnit p) {j : ℕ}
+    (hpj : p ∣ squarefreeFactor f j) : ¬p ^ j ∣ derivative f := by
+  obtain ⟨q, hq, hqp⟩ := WfDvdMonoid.exists_irreducible_factor hp
+    (ne_zero_of_dvd_ne_zero (squarefreeFactor_ne_zero f j) hpj)
+  have hqj := hqp.trans hpj
+  have hj := Finset.mem_Icc.mp (mem_Icc_of_dvd_squarefreeFactor hp hpj)
+  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
+  obtain ⟨h, hfh, hqh⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hq hqj
+  have hsep := separable_of_irreducible_of_dvd hchar hf hq
+    (hfh ▸ dvd_mul_of_dvd_left (dvd_pow_self q (by omega)) h)
+  have hjF : ¬q ∣ C (j : F) := fun hd ↦ hq.not_isUnit (isUnit_of_dvd_unit hd
+    (isUnit_C.mpr (Nat.cast_ne_zero_of_le_of_ringChar hchar (by omega) hj.2).isUnit))
+  intro hd
+  rw [hfh] at hd
+  exact not_pow_dvd_derivative_pow_mul hq.prime
+    (fun hd ↦ hq.not_isUnit (hsep.isUnit_of_dvd' dvd_rfl hd)) hjF hqh
+    ((pow_dvd_pow_of_dvd hqp j).trans hd)
 
 /-- **The gcd of `f` and `f'`.** If `f ≠ 0` and `ringChar F = 0` or `deg f < ringChar F`, then
 the monic gcd of `f` and `f'` is `∏_{1 ≤ i ≤ deg f} gᵢ^(i-1)`. The hypothesis on the
@@ -184,20 +182,13 @@ theorem gcd_derivative_eq_prod_squarefreeFactor_pow {f : F[X]} (hf : f ≠ 0)
       (right_ne_zero_of_mul (he ▸ hd0))
     rw [← prod_squarefreeFactor_eq_radical] at hew
     obtain ⟨j, hj, hpj⟩ := (hp.prime.dvd_finsetProd_iff _).mp (hpe.trans hew)
-    obtain ⟨h, hfh, hph⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hp hpj
-    have hj' := Finset.mem_Icc.mp hj
-    have hsep := separable_of_irreducible_of_dvd hchar hf hp
-      (hfh ▸ dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) h)
-    have hjF : ¬p ∣ C (j : F) := fun hd ↦ hp.not_isUnit (isUnit_of_dvd_unit hd
-      (isUnit_C.mpr (natCast_ne_zero_of_le_natDegree hchar (by omega) hj'.2).isUnit))
-    refine not_pow_dvd_derivative_pow_mul hp.prime
-      (fun hd ↦ hp.not_isUnit (hsep.isUnit_of_dvd' dvd_rfl hd)) hjF hph (hfh ▸ ?_)
+    refine not_pow_dvd_derivative_of_dvd_squarefreeFactor hchar hp.not_isUnit hpj ?_
     have h1 : p ^ (j - 1) ∣ u := by
       rw [← hu]
       exact dvd_mul_of_dvd_right ((pow_dvd_pow_of_dvd hpj (j - 1)).trans
         (Finset.dvd_prod_of_mem (fun i ↦ squarefreeFactor f i ^ (i - 1)) hj)) _
     have h2 : p ^ j ∣ u * e := by
-      rw [← Nat.sub_add_cancel hj'.1, pow_succ]
+      rw [← Nat.sub_add_cancel (Finset.mem_Icc.mp hj).1, pow_succ]
       exact mul_dvd_mul h1 hpe
     exact h2.trans (he ▸ gcd_dvd_right _ _)
   refine eq_of_monic_of_associated ?_ (monic_prod_of_monic _ _ fun i _ ↦

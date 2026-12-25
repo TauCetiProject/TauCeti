@@ -24,7 +24,8 @@ different from the characteristic of a field. In a nontrivial ring only the char
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
 prime to the characteristic of a nontrivial ring is nonzero, and so is `4` when the ring has no
 zero divisors and characteristic other than `2`; conversely, when the characteristic
-is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
+is prime, a natural number with nonzero cast is prime to it; and when the characteristic is `0` or
+exceeds `m`, every `n` with `0 < n ≤ m` has nonzero cast. In a nontrivial ring without zero
 divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
 `k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
 characteristic `p` to a nontrivial ring shows that the target has characteristic `p` as well, so the
@@ -63,6 +64,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   whose characteristic is not `2`.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
+* `Nat.cast_ne_zero_of_le_of_ringChar`: if `ringChar R = 0` or `m < ringChar R`, then
+  `(n : R) ≠ 0` for `0 < n ≤ m`.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
@@ -142,6 +145,18 @@ it. -/
 theorem coprime_ringChar_of_natCast_ne_zero {R : Type*} [NonAssocSemiring R]
     (hp : (ringChar R).Prime) {m : ℕ} (hm : (m : R) ≠ 0) : m.Coprime (ringChar R) :=
   (hp.coprime_iff_not_dvd.2 fun h ↦ hm ((ringChar.spec R m).2 h)).symm
+
+/-- If the characteristic of a semiring is `0` or exceeds `m`, then every `n` with `0 < n ≤ m` has
+nonzero cast. -/
+theorem _root_.Nat.cast_ne_zero_of_le_of_ringChar {R : Type*} [NonAssocSemiring R] {m n : ℕ}
+    (hchar : ringChar R = 0 ∨ m < ringChar R) (hn0 : n ≠ 0) (hn : n ≤ m) : (n : R) ≠ 0 := by
+  rw [Ne, ringChar.spec]
+  intro hdvd
+  rcases hchar with h | h
+  · rw [h, zero_dvd_iff] at hdvd
+    exact hn0 hdvd
+  · have := Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hdvd
+    omega
 
 /-- In a nontrivial ring without zero divisors, whose characteristic `p` is prime or zero,
 `p ^ k ∣ n` exactly when `k ≤ n.factorization p`, for `n ≠ 0`. -/
