@@ -30,7 +30,11 @@ nonzero square root (`exists_sq_mem_range_apply_eq_self_iff_of_index_eq_two`).
 Two square roots of nonzero radicands generate the same simple extension exactly when the
 radicands lie in the same square class (`isSquare_mul_of_adjoin_simple_eq`, which needs `2 ≠ 0`,
 and its converse `adjoin_simple_eq_of_isSquare_mul`), and a square root lying in `K(x)` but not in
-`K` is then a `K`-multiple of `x` (`exists_algebraMap_mul_eq_of_mem_adjoin_simple`).
+`K` is then a `K`-multiple of `x` (`exists_algebraMap_mul_eq_of_mem_adjoin_simple`). For square
+roots `x, y` of non-squares `a, c`, `x ∉ K(x y)` (`notMem_adjoin_simple_mul_of_not_isSquare`) and
+`[K(x, y) : K]` is `2` or `4` according as `a c` is a square or not
+(`finrank_adjoin_pair_eq_of_not_isSquare`). The norm `X² - a Y²` of an element `X + Y x` that is a
+square in `K(x)` is a square in `K` (`isSquare_sq_sub_mul_sq_of_mem_adjoin_simple`).
 The finrank lemmas live here because they combine the normal form with intermediate-field
 scalar restriction for one quadratic tower step.
 Iterating the degree doubling, `Finset.finrank_adjoin_eq_two_pow_card` shows that a finite set of
@@ -114,6 +118,24 @@ theorem mem_sup_adjoin_sq {F : IntermediateField K L} {x : L}
     y ∈ F ⊔ IntermediateField.adjoin K {x} ↔
       ∃ a b : L, a ∈ F ∧ b ∈ F ∧ y = a + b * x :=
   ⟨exists_add_mul_of_mem_sup_adjoin_sq hx2, mem_sup_adjoin_of_exists_add_mul⟩
+
+/-- **The norm of a square in a quadratic field is a square.** Let `x ^ 2 = a` with `a ∈ K` not a
+square. If an element `w ∈ K(x)` squares to `X + Y x` with `X, Y ∈ K`, then its norm shows that
+`X² - a Y²` is a square in `K`. -/
+theorem isSquare_sq_sub_mul_sq_of_mem_adjoin_simple {a : K} {x : L}
+    (hx : x ^ 2 = algebraMap K L a) (ha : ¬IsSquare a) {X Y : K} {w : L}
+    (hw : w ∈ IntermediateField.adjoin K {x})
+    (hw2 : w ^ 2 = algebraMap K L X + algebraMap K L Y * x) : IsSquare (X ^ 2 - a * Y ^ 2) := by
+  have hx2 : x ^ 2 ∈ (⊥ : IntermediateField K L) := hx ▸ IntermediateField.algebraMap_mem _ _
+  obtain ⟨p, q, hp, hq, rfl⟩ := (mem_sup_adjoin_sq hx2).mp (by rwa [bot_sup_eq])
+  obtain ⟨p, rfl⟩ := IntermediateField.mem_bot.mp hp
+  obtain ⟨q, rfl⟩ := IntermediateField.mem_bot.mp hq
+  obtain ⟨h1, h2⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff ha hx
+    (A := p ^ 2 + a * q ^ 2 - X) (B := 2 * p * q - Y)).mp (by
+      simp only [map_sub, map_add, map_mul, map_pow, map_ofNat]
+      linear_combination hw2 - algebraMap K L q ^ 2 * hx)
+  exact ⟨p ^ 2 - a * q ^ 2, by
+    linear_combination (-(X + (p ^ 2 + a * q ^ 2))) * h1 + (a * (Y + 2 * p * q)) * h2⟩
 
 /-- If `x² ∈ F` but `x ∉ F`, then the simple extension `F⟮x⟯` has finrank two over `F`. -/
 theorem _root_.IntermediateField.finrank_adjoin_simple_eq_two_of_sq_mem_notMem
@@ -249,6 +271,22 @@ theorem exists_algebraMap_mul_eq_of_mem_adjoin_simple [NeZero (2 : K)] {a c : K}
   · exact ⟨q₀, (zero_add _).symm⟩
   · exact (hyb (by rw [hq0, zero_mul, add_zero]; exact hp)).elim
 
+/-- **A square root is not in the field of a product of square roots.** Let `x ^ 2 = a` and
+`y ^ 2 = c` with `a, c ∈ K` not squares and `2 ≠ 0`. Then `x ∉ K(x y)`: otherwise `x = q x y` for
+some `q ∈ K`, and `y = q⁻¹` would lie in `K`. -/
+theorem notMem_adjoin_simple_mul_of_not_isSquare [NeZero (2 : K)] {a c : K} {x y : L}
+    (hx : x ^ 2 = algebraMap K L a) (hy : y ^ 2 = algebraMap K L c) (ha : ¬IsSquare a)
+    (hc : ¬IsSquare c) : x ∉ IntermediateField.adjoin K {x * y} := fun hmem ↦ by
+  have hxy : (x * y) ^ 2 = algebraMap K L (a * c) := by rw [mul_pow, hx, hy, map_mul]
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact notMem_range_algebraMap_of_sq_eq_of_not_isSquare ha hx ⟨0, map_zero _⟩
+  obtain ⟨q, hq⟩ := exists_algebraMap_mul_eq_of_mem_adjoin_simple hxy hx hmem (by
+    rw [IntermediateField.mem_bot]; exact notMem_range_algebraMap_of_sq_eq_of_not_isSquare ha hx)
+  have hq1 : algebraMap K L q * y = 1 := mul_left_cancel₀ hx0 (by linear_combination hq)
+  exact notMem_range_algebraMap_of_sq_eq_of_not_isSquare hc hy
+    ⟨q⁻¹, by rw [map_inv₀, eq_inv_of_mul_eq_one_right hq1]⟩
+
 /-- **Same square class from a shared simple quadratic field.** Let `x` and `y` be square roots of
 `a` and `c` in a field extension `L / K` with `2 ≠ 0`. If the simple extensions `K(x)` and `K(y)`
 coincide, then `a · c` is a square in `K`: two square roots generate the same quadratic subfield
@@ -307,6 +345,28 @@ theorem adjoin_simple_eq_of_isSquare_mul {a c : K} {x y : L}
     (IntermediateField.adjoin_simple_le_iff.mpr
       (mem_adjoin_simple_of_isSquare_mul hy hx hc (mul_comm a c ▸ hac)))
     (IntermediateField.adjoin_simple_le_iff.mpr (mem_adjoin_simple_of_isSquare_mul hx hy ha hac))
+
+open Classical in
+/-- **The biquadratic degree.** Let `x ^ 2 = a` and `y ^ 2 = c` with `a, c ∈ K` not squares and
+`2 ≠ 0`. Then `[K(x, y) : K]` is `2` when `a c` is a square and `4` otherwise. -/
+theorem finrank_adjoin_pair_eq_of_not_isSquare [NeZero (2 : K)] {a c : K} {x y : L}
+    (hx : x ^ 2 = algebraMap K L a) (hy : y ^ 2 = algebraMap K L c) (ha : ¬IsSquare a)
+    (hc : ¬IsSquare c) :
+    Module.finrank K (IntermediateField.adjoin K {x, y}) = if IsSquare (a * c) then 2 else 4 := by
+  have ha0 : a ≠ 0 := by rintro rfl; exact ha ⟨0, by simp⟩
+  have h2a := finrank_adjoin_simple_eq_two_of_not_isSquare hx ha
+  rw [Set.insert_eq, IntermediateField.adjoin_union]
+  split_ifs with hac
+  · rwa [sup_eq_left.mpr (IntermediateField.adjoin_simple_le_iff.mpr
+      (mem_adjoin_simple_of_isSquare_mul hx hy ha0 hac))]
+  · have : FiniteDimensional K (IntermediateField.adjoin K {x}) := .of_finrank_pos (by omega)
+    have hyx : y ∉ IntermediateField.adjoin K {x} := fun hmem ↦ hac <|
+      isSquare_mul_of_adjoin_simple_eq hx hy
+        (IntermediateField.eq_of_le_of_finrank_eq
+          (IntermediateField.adjoin_simple_le_iff.mpr hmem) (by
+            rw [h2a, finrank_adjoin_simple_eq_two_of_not_isSquare hy hc])).symm
+    rw [(IntermediateField.adjoin K {x}).finrank_sup_adjoin_simple_eq_mul_two
+      (hy ▸ IntermediateField.algebraMap_mem _ _) hyx, h2a]
 
 /-- An element outside the base field generates a quadratic intermediate field and has degree
 two. -/
