@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Comap
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 import TauCeti.LinearAlgebra.Matrix.Module
@@ -46,6 +47,8 @@ unit, because changing it amounts to an automorphism of the family.
   the tensor unit.
 * `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in any two fusion bases of
   a split simple family differ by a normalized gauge.
+* `TauCeti.FusionBasis.exists_fSymbols_eq_smul_reindex`: the F-symbols extracted in fusion bases of
+  any two split simple families of a category differ by a relabeling and a normalized gauge.
 
 ## References
 
@@ -61,7 +64,7 @@ noncomputable section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Module
 open scoped Kronecker
 
-universe w v u u'
+universe w v u u' u''
 
 namespace TauCeti.FusionBasis
 
@@ -225,6 +228,30 @@ theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis
     simp
   obtain ⟨g, hg, -⟩ := ((φ.congrIso e).existsUnique_smul_eq_iff ψ).2 he
   exact ⟨g, by rw [← hg, smul_fSymbols, congrIso_fSymbols φ e hS hS]⟩
+
+/-- **Comparison of fusion bases.** The F-symbols extracted in fusion bases of any two split simple
+families `S` and `T` of a linear monoidal category differ by a relabeling and a normalized gauge.
+The relabeling `σ` is the bijection of the labels for which `S a` is isomorphic to `T (σ a)`. -/
+theorem exists_fSymbols_eq_smul_reindex [StrongRankCondition R] {ι' : Type u''} [Fintype ι']
+    [DecidableEq ι'] {T : ι' → C} {N' : FusionRules ι'} (hS : IsSplitSimpleFamily R S)
+    (ψ : FusionBasis R T N') (hT : IsSplitSimpleFamily R T) :
+    ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), (∀ a, Nonempty (S a ≅ T (σ a))) ∧
+      ψ.fSymbols hT = g • (φ.fSymbols hS).reindex σ := by
+  obtain ⟨s, hs⟩ := hS.exists_equiv_nonempty_iso hT
+  -- Transport `φ` to the family `a ↦ T (s a)`.
+  let χ := φ.congrIso fun a ↦ (hs a).some
+  let σ : N.Equiv N' :=
+    { s with
+      map_unit' := hT.eq_of_iso (χ.unitIso.symm ≪≫ ψ.unitIso)
+      map_N' := fun a b c ↦ (ψ.finrank_hom (s a) (s b) (s c)).symm.trans (χ.finrank_hom a b c) }
+  have hTσ : IsSplitSimpleFamily R fun a ↦ T (σ a) := hT.comp_equiv σ.toEquiv
+  -- Relabel it to a fusion basis of `T`, and compare that with `ψ`.
+  let ω := (χ.comap σ.symm).congrIso fun b ↦ eqToIso (congrArg T (σ.apply_symm_apply b))
+  have hω : ω.fSymbols hT = (φ.fSymbols hS).reindex σ := by
+    rw [congrIso_fSymbols _ _ (hTσ.comp_equiv σ.symm.toEquiv) hT, comap_fSymbols _ _ hTσ,
+      congrIso_fSymbols _ _ hS hTσ, FusionRules.Equiv.symm_symm]
+  obtain ⟨g, hg⟩ := ω.exists_fSymbols_eq_smul hT ψ
+  exact ⟨σ, g, hs, by rw [hg, hω]⟩
 
 end Transitive
 

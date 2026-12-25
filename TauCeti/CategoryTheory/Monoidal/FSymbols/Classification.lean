@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Comap
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.FusionBasis
@@ -24,7 +23,8 @@ relabeling of the simple objects and a normalized gauge.
 * `TauCeti.FSymbols.Model.exists_eq_smul_reindex`: a linear monoidal equivalence sends simple
   objects to simple objects, and this bijection is the relabeling of the classification.
 * `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence`: a relabeling and a gauge give a
-  linear monoidal equivalence, over any commutative ring.
+  linear monoidal equivalence that realizes the relabeling on simple objects, over any commutative
+  ring.
 * `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff`: the classification.
 
 ## References
@@ -62,42 +62,38 @@ theorem exists_eq_smul_reindex :
   let : F.Additive := Functor.additive_of_preserves_binary_products F
   have hP := isSplitSimpleFamily_simple (P := P.toPreFSymbols)
   have hQ := isSplitSimpleFamily_simple (P := Q.toPreFSymbols)
-  obtain ⟨s, hs⟩ := (hP.map F).exists_equiv_nonempty_iso hQ
-  let e := fun a ↦ (hs a).some
-  -- The image of the standard fusion basis of `P`, on the simple objects `simple (s a)` of `Q`.
-  let φ := (P.standardFusionBasis.map F).congrIso e
-  let σ : N.Equiv N' :=
-    { s with
-      map_unit' := hQ.eq_of_iso (φ.unitIso.symm ≪≫ Q.standardFusionBasis.unitIso)
-      map_N' := fun a b c ↦
-        (Q.standardFusionBasis.finrank_hom (s a) (s b) (s c)).symm.trans (φ.finrank_hom a b c) }
-  have hsQ : IsSplitSimpleFamily R fun a ↦ simple Q.toPreFSymbols (σ a) :=
-    hQ.comp_equiv σ.toEquiv
-  -- Relabel it to a fusion basis of the simple objects of `Q`.
-  let ψ := (φ.comap σ.symm).congrIso fun b ↦
-    eqToIso (congrArg (simple Q.toPreFSymbols) (σ.apply_symm_apply b))
-  have hψ : ψ.fSymbols hQ = P.reindex σ := by
-    rw [FusionBasis.congrIso_fSymbols _ _ (hsQ.comp_equiv σ.symm.toEquiv) hQ,
-      FusionBasis.comap_fSymbols _ _ hsQ, FusionBasis.congrIso_fSymbols _ _ (hP.map F) hsQ,
-      FusionBasis.map_fSymbols _ F hP, standardFusionBasis_fSymbols, FusionRules.Equiv.symm_symm]
-  obtain ⟨g, hg⟩ := ψ.exists_fSymbols_eq_smul hQ Q.standardFusionBasis
-  exact ⟨σ, g, hs, by rw [← hψ, ← hg, standardFusionBasis_fSymbols]⟩
+  -- Compare the image of the standard fusion basis of `P` with the standard fusion basis of `Q`.
+  obtain ⟨σ, g, hσ, h⟩ := (P.standardFusionBasis.map F).exists_fSymbols_eq_smul_reindex
+    (hP.map F) Q.standardFusionBasis hQ
+  rw [FusionBasis.map_fSymbols _ F hP, standardFusionBasis_fSymbols,
+    standardFusionBasis_fSymbols] at h
+  exact ⟨σ, g, hσ, h⟩
 
 end Functor
 
-/-- Relabeling and gauging F-symbols gives a model related by a linear monoidal equivalence. -/
+/-- **A relabeling and a gauge give a linear monoidal equivalence of models.** The equivalence
+realizes the relabeling `σ`: it sends the simple object `a` to the simple object `σ a`. -/
 theorem exists_linear_monoidal_equivalence (P : FSymbols R N) (σ : N.Equiv N')
     (g : N'.gaugeGroup R) :
-    ∃ E : Model (g • P.reindex σ).toPreFSymbols ≌ Model P.toPreFSymbols,
-      E.functor.Linear R ∧ Nonempty E.functor.Monoidal := by
+    ∃ E : Model P.toPreFSymbols ≌ Model (g • P.reindex σ).toPreFSymbols,
+      E.functor.Linear R ∧ Nonempty E.functor.Monoidal ∧
+        ∀ a, Nonempty (E.functor.obj (simple P.toPreFSymbols a) ≅
+          simple (g • P.reindex σ).toPreFSymbols (σ a)) := by
   have hP := isSplitSimpleFamily_simple (P := P.toPreFSymbols)
   have hS := hP.comp_equiv σ.symm.toEquiv
   have h : (g • P.standardFusionBasis.comap σ.symm).fSymbols hS = g • P.reindex σ := by
     rw [FusionBasis.smul_fSymbols, FusionBasis.comap_fSymbols _ _ hP, standardFusionBasis_fSymbols,
       FusionRules.Equiv.symm_symm]
   rw [← h]
-  exact ⟨Reconstruction.equivalence _ _ hS, inferInstance,
-    ⟨Reconstruction.extractedEquivalenceMonoidal _ _ hS⟩⟩
+  -- Reconstruction from the relabeled and gauged fusion basis is an equivalence onto `Model P`.
+  let E := Reconstruction.equivalence
+    ((g • P.standardFusionBasis.comap σ.symm).fSymbols hS).toPreFSymbols _ hS
+  let : E.functor.Monoidal := Reconstruction.extractedEquivalenceMonoidal _ _ hS
+  refine ⟨E.symm, inferInstanceAs (E.inverse.Linear R), ⟨E.inverseMonoidal⟩, fun a ↦ ⟨?_⟩⟩
+  let e : E.functor.obj (simple _ (σ a)) ≅ simple P.toPreFSymbols a :=
+    Reconstruction.simpleIso _ _ (σ a) ≪≫
+      eqToIso (congrArg (simple P.toPreFSymbols) (σ.symm_apply_apply a))
+  exact E.inverse.mapIso e.symm ≪≫ (E.unitIso.app _).symm
 
 /-- **Classification of models.** Over a nontrivial commutative ring, the models of `P` and `Q` are
 related by an `R`-linear monoidal equivalence if and only if `Q` is obtained from `P` by an
@@ -112,7 +108,7 @@ theorem exists_linear_monoidal_equivalence_iff [Nontrivial R] (P : FSymbols R N)
     obtain ⟨σ, g, -, h⟩ := exists_eq_smul_reindex E.functor
     exact ⟨σ, g, h⟩
   · rintro ⟨σ, g, rfl⟩
-    obtain ⟨E, _, ⟨_⟩⟩ := exists_linear_monoidal_equivalence P σ g
-    exact ⟨E.symm, inferInstanceAs (E.inverse.Linear R), ⟨E.inverseMonoidal⟩⟩
+    obtain ⟨E, hE, hE', -⟩ := exists_linear_monoidal_equivalence P σ g
+    exact ⟨E, hE, hE'⟩
 
 end TauCeti.FSymbols.Model
