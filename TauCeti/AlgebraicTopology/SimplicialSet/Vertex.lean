@@ -27,6 +27,8 @@ monotone along the vertices of every simplex.
   last face is constant at `x` are `x`.
 * `SSet.map_const_succ_of_δ_zero`: the last `n + 1` vertices of an `(n + 1)`-simplex whose
   face opposite to the initial vertex is constant at `y` are `y`.
+* `SSet.map_eq_map_const_of_δ_eq_map_const`: if the `i`-th face of a simplex is constant at `y`,
+  each image of the simplex under an operator that avoids `i` is constant at `y`.
 * `SSet.δ_zero_σ_one_σ_one`: the face `0` of `s₁ s₁ e` is the degenerate `2`-simplex at the
   target of the edge `e`.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
@@ -52,6 +54,15 @@ theorem map_map_const_zero (X : SSet.{u}) {m m' : SimplexCategory} (f : m' ⟶ m
     X.map f.op (X.map (SimplexCategory.const m ⦋0⦌ 0).op x) =
       X.map (SimplexCategory.const m' ⦋0⦌ 0).op x := by
   rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (f ≫ _)]
+
+/-- If the `i`-th face of a simplex `σ` is constant at `y`, then the image of `σ` under a simplicial
+operator that avoids the vertex `i` is constant at `y`. -/
+lemma map_eq_map_const_of_δ_eq_map_const {n : ℕ} {σ : X _⦋n + 1⦌} {y : X _⦋0⦌} {i : Fin (n + 2)}
+    (hσ : X.δ i σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op y) {m : SimplexCategory}
+    (g : m ⟶ ⦋n + 1⦌) (hg : ∀ j, g.toOrderHom j ≠ i) :
+    X.map g.op σ = X.map (SimplexCategory.const m ⦋0⦌ 0).op y := by
+  obtain ⟨ψ, rfl⟩ := SimplexCategory.eq_comp_δ_of_not_surjective' g i hg
+  rw [op_comp, Functor.map_comp_apply, ← SimplicialObject.δ_def, hσ, map_map_const_zero]
 
 /-- The face `0` of the degenerate `3`-simplex `s₁ s₁ e` on an edge `e` is the degenerate
 `2`-simplex on the target of `e`. -/

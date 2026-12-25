@@ -8,7 +8,8 @@ module
 public import TauCeti.CategoryTheory.Idempotents.Walking
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
-import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
@@ -27,114 +28,35 @@ the nerve is a word in two letters, `true` for the object of the walking idempot
 the image of the idempotent, in which `false` never occurs twice in a row. The nondegenerate
 simplices of the walking retract shape are the words with at most one letter `true`. In every other
 word the first two letters `true` are adjacent or have one `false` between them, and removing or
-inserting this `false` pairs these words.
+inserting this `false` pairs these words. This is a regular inner pairing in the sense of Moss, and
+we build it with Mathlib's `SSet.Subcomplex.PairingCore`; Moss's criterion then shows that the
+inclusion is inner anodyne.
 
 ## Main declarations
 
+* `SSet.WalkingSplitIdempotent.retract`: the walking retract shape.
+* `SSet.WalkingSplitIdempotent.innerAnodyneExtensions_retract_ι`: its inclusion into the nerve of
+  the walking split idempotent is inner anodyne.
 * `SSet.Edge.CompStruct.exists_nerve_karoubi_app_eq`: a retract in a quasicategory extends to the
   nerve of the walking split idempotent.
 
 ## References
 
 * J. Lurie, *Higher Topos Theory*, Proposition 4.4.5.6 and Corollary 4.4.5.7.
+* S. Moss, *Another approach to the Kan-Quillen model structure*, J. Homotopy Relat. Struct. 15
+  (2020).
 -/
 
 universe u
 
 open CategoryTheory Idempotents Limits Opposite Simplicial
 
-namespace CategoryTheory.WalkingIdempotent
-
-/-- The two objects of the walking split idempotent: `true` is the object of the walking idempotent
-and `false` is the image of `idem`. -/
-def splitObj (b : Bool) : Karoubi WalkingIdempotent.{u} :=
-  ⟨.pt, if b then 𝟙 _ else idem, by cases b <;> simp⟩
-
-/-- The morphism between two objects of the walking split idempotent that is given by `idem`. -/
-def idemHom : ∀ x y : Karoubi WalkingIdempotent.{u}, x ⟶ y
-  | ⟨.pt, p, _⟩, ⟨.pt, q, _⟩ => ⟨idem, by
-      obtain rfl | rfl := eq_id_or_eq_idem p <;> obtain rfl | rfl := eq_id_or_eq_idem q <;> simp⟩
-
-lemma idemHom_comp {x y z : Karoubi WalkingIdempotent.{u}} (f : y ⟶ z) :
-    idemHom x y ≫ f = idemHom x z := by
-  obtain ⟨⟨⟩, p, hp⟩ := x
-  obtain ⟨⟨⟩, q, hq⟩ := y
-  obtain ⟨⟨⟩, r, hr⟩ := z
-  obtain ⟨f, hf⟩ := f
-  ext
-  obtain rfl | rfl := eq_id_or_eq_idem f <;> simp [idemHom]
-
-lemma comp_idemHom {x y z : Karoubi WalkingIdempotent.{u}} (f : x ⟶ y) :
-    f ≫ idemHom y z = idemHom x z := by
-  obtain ⟨⟨⟩, p, hp⟩ := x
-  obtain ⟨⟨⟩, q, hq⟩ := y
-  obtain ⟨⟨⟩, r, hr⟩ := z
-  obtain ⟨f, hf⟩ := f
-  ext
-  obtain rfl | rfl := eq_id_or_eq_idem f <;> simp [idemHom]
-
-lemma splitObj_injective : Function.Injective splitObj.{u} := by
-  intro a b h
-  have h' : ∀ {x y : Karoubi WalkingIdempotent.{u}}, x = y → (x.p ≍ y.p) := by rintro _ _ rfl; rfl
-  have : (if a then 𝟙 pt else idem) = if b then 𝟙 pt else idem :=
-    eq_of_heq (h' (x := splitObj a) (y := splitObj b) h)
-  cases a <;> cases b <;> simp_all [idem_ne_id.symm]
-
-lemma exists_splitObj_eq (x : Karoubi WalkingIdempotent.{u}) : ∃ b, splitObj b = x := by
-  obtain ⟨⟨⟩, p, hp⟩ := x
-  obtain rfl | rfl := eq_id_or_eq_idem p
-  · exact ⟨true, by simp [splitObj]⟩
-  · exact ⟨false, by simp [splitObj]⟩
-
-lemma eq_idemHom_or_eq_eqToHom {x y : Karoubi WalkingIdempotent.{u}} (f : x ⟶ y) :
-    f = idemHom x y ∨ ∃ h : x = y, f = eqToHom h := by
-  obtain ⟨⟨⟩, p, hp⟩ := x
-  obtain ⟨⟨⟩, q, hq⟩ := y
-  obtain ⟨f, hf⟩ := f
-  obtain rfl | rfl := eq_id_or_eq_idem f
-  · right
-    have h₀ := idem_ne_id.{u}.symm
-    obtain rfl | rfl := eq_id_or_eq_idem p <;> obtain rfl | rfl := eq_id_or_eq_idem q
-    · refine ⟨rfl, ?_⟩
-      ext
-      simp
-    all_goals exact absurd (hf.symm.trans (by simp)) h₀
-  · left
-    ext
-    simp [idemHom]
-
-lemma id_splitObj_false : 𝟙 (splitObj.{u} false) = idemHom _ _ := by
-  ext
-  simp [splitObj, idemHom]
-
-lemma id_splitObj_true_ne : 𝟙 (splitObj.{u} true) ≠ idemHom _ _ := by
-  intro h
-  have := congrArg Karoubi.Hom.f h
-  simp [splitObj, idemHom, idem_ne_id.symm] at this
-
-lemma eq_idemHom_of_left {x y : Karoubi WalkingIdempotent.{u}} (hx : x = splitObj false)
-    (f : x ⟶ y) : f = idemHom x y := by
-  subst hx
-  rw [← Category.id_comp f, id_splitObj_false, idemHom_comp]
-
-lemma eq_idemHom_of_right {x y : Karoubi WalkingIdempotent.{u}} (hy : y = splitObj false)
-    (f : x ⟶ y) : f = idemHom x y := by
-  subst hy
-  rw [← Category.comp_id f, id_splitObj_false, comp_idemHom]
-
-lemma eqToHom_ne_idemHom {x y : Karoubi WalkingIdempotent.{u}} (h : x = y)
-    (hx : x = splitObj true) : eqToHom h ≠ idemHom x y := by
-  subst h hx
-  exact id_splitObj_true_ne
-
-end CategoryTheory.WalkingIdempotent
-
 namespace SSet.WalkingSplitIdempotent
 
 open WalkingIdempotent
 
-/-- The walking split idempotent. -/
-abbrev Split : Type u := Karoubi WalkingIdempotent.{u}
+/-- The walking split idempotent: the Karoubi envelope of the walking idempotent. -/
+public abbrev Split : Type u := Karoubi WalkingIdempotent.{u}
 
 /-- The simplex of the nerve of the walking split idempotent with the vertices `v 0, …, v n`
 in which every edge between different vertices is given by `idem`. -/
@@ -150,7 +72,7 @@ def word (n : ℕ) (v : ℕ → Bool) : ComposableArrows Split.{u} n where
       · subst hjk
         simp [hij]
       · have hik : i ≠ k := fun h ↦ hij (le_antisymm (leOfHom f) (h ▸ leOfHom g))
-        simp [hij, hjk, hik, idemHom_comp]
+        simp [hij, hjk, hik]
 
 lemma word_map_of_lt {n : ℕ} {v : ℕ → Bool} {i j : Fin (n + 1)} (h : i < j) (f : i ⟶ j) :
     (word.{u} n v).map f = idemHom ((word n v).obj i) ((word n v).obj j) := by
@@ -170,57 +92,6 @@ lemma eq_word {n : ℕ} {s : ComposableArrows Split.{u} n} {v : ℕ → Bool}
   · obtain rfl : f = homOfLE h.le := Subsingleton.elim _ _
     rw [h₁ i j h, word_map_of_lt h, idemHom_comp, comp_idemHom]
 
-lemma map_eq_eqToHom {n : ℕ} (s : ComposableArrows Split.{u} n) {a b : Fin (n + 1)} (h : a = b)
-    (f : a ⟶ b) : ∃ h' : s.obj a = s.obj b, s.map f = eqToHom h' := by
-  subst h
-  exact ⟨rfl, (congrArg s.map (Subsingleton.elim f (𝟙 a))).trans (s.map_id a)⟩
-
-/-- A simplex of a nerve with an identity edge between two consecutive vertices is degenerate. -/
-lemma mem_degenerate_of_map_eq_eqToHom {n : ℕ} (s : ComposableArrows Split.{u} (n + 1))
-    (i : Fin (n + 1))
-    (h : s.obj i.castSucc = s.obj i.succ)
-    (h' : s.map (homOfLE i.castSucc_lt_succ.le) = eqToHom h) :
-    s ∈ (nerve Split.{u}).degenerate (n + 1) := by
-  rw [degenerate_eq_iUnion_range_σ]
-  refine Set.mem_iUnion.2 ⟨i, Set.mem_range.2 ⟨(nerve Split.{u}).δ i.succ s, ?_⟩⟩
-  let φ (j : Fin (n + 2)) : Fin (n + 2) := i.succ.succAbove (i.predAbove j)
-  have hφ (j) : φ j = j ∨ (φ j = i.castSucc ∧ j = i.succ) := by
-    obtain h | rfl | h := lt_trichotomy j i.succ
-    · left
-      have h' : j ≤ i.castSucc := Fin.le_castSucc_iff.2 h
-      simp only [φ, Fin.predAbove_of_le_castSucc _ _ h']
-      rw [Fin.succAbove_of_castSucc_lt _ _ (by simpa using h), Fin.castSucc_castPred]
-    · right
-      simp [φ]
-    · left
-      have h' : i.castSucc < j := i.castSucc_lt_succ.trans h
-      simp only [φ, Fin.predAbove_of_castSucc_lt _ _ h']
-      rw [Fin.succAbove_of_le_castSucc _ _ (by
-        rw [Fin.le_castSucc_iff, Fin.succ_pred]
-        exact h), Fin.succ_pred]
-  have hle (j) : φ j ≤ j := by
-    obtain h | ⟨h, h'⟩ := hφ j
-    · exact h.le
-    · rw [h, h']
-      exact i.castSucc_lt_succ.le
-  have key (j) : ∃ e : s.obj (φ j) = s.obj j, s.map (homOfLE (hle j)) = eqToHom e := by
-    have (a b : Fin (n + 2)) (hab : a ≤ b) (H : a = b ∨ (a = i.castSucc ∧ b = i.succ)) :
-        ∃ e : s.obj a = s.obj b, s.map (homOfLE hab) = eqToHom e := by
-      obtain H | ⟨rfl, rfl⟩ := H
-      · exact map_eq_eqToHom s H _
-      · exact ⟨h, h'⟩
-    exact this _ _ _ (hφ j)
-  choose e he using key
-  refine CategoryTheory.Functor.ext e fun a b f ↦ ?_
-  have hab : φ a ≤ φ b :=
-    i.succ.strictMono_succAbove.monotone (i.predAbove_right_monotone (leOfHom f))
-  have H : s.map (homOfLE hab) ≫ eqToHom (e b) = eqToHom (e a) ≫ s.map f := by
-    rw [← he a, ← he b, ← s.map_comp, ← s.map_comp]
-    exact congrArg s.map (Subsingleton.elim _ _)
-  have H' : s.map (homOfLE hab) = eqToHom (e a) ≫ s.map f ≫ eqToHom (e b).symm := by
-    rw [← Category.assoc, ← H, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  exact H'
-
 lemma word_mem_nonDegenerate {n : ℕ} {v : ℕ → Bool}
     (h : ∀ i < n, v i = true ∨ v (i + 1) = true) :
     word.{u} n v ∈ (nerve Split.{u}).nonDegenerate n := by
@@ -231,12 +102,12 @@ lemma word_mem_nonDegenerate {n : ℕ} {v : ℕ → Bool}
     exact Set.notMem_empty _ hd
   rw [degenerate_eq_iUnion_range_σ] at hd
   obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hd
-  obtain ⟨y, hy⟩ := Set.mem_range.1 hi
-  obtain ⟨e, he⟩ : ∃ e : (word.{u} (n + 1) v).obj i.castSucc = (word (n + 1) v).obj i.succ,
-      (word.{u} (n + 1) v).map (homOfLE i.castSucc_lt_succ.le) = eqToHom e := by
-    rw [← hy]
-    exact map_eq_eqToHom (n := n) y
-      (show i.predAbove i.castSucc = i.predAbove i.succ by simp) _
+  obtain ⟨x, hx⟩ := (nerve.mem_range_σ_iff _ i).1 hi
+  have key {a b : Split.{u}} {f : a ⟶ b} (h : (⟨x, x, 𝟙 x⟩ : Quiver.Total Split.{u}) = ⟨a, b, f⟩) :
+      ∃ e : a = b, f = eqToHom e := by
+    cases h
+    exact ⟨rfl, (eqToHom_refl _ _).symm⟩
+  obtain ⟨e, he⟩ := key (hx.trans (ComposableArrows.totalArrow_def _ _ _ _))
   have hv : v i = v (i + 1) := splitObj_injective e
   have hi : v i = true := (h i i.isLt).elim id hv.trans
   exact eqToHom_ne_idemHom e (congrArg splitObj hi)
@@ -252,14 +123,18 @@ lemma exists_eq_word {n : ℕ} {s : ComposableArrows Split.{u} n}
   have hv (i : Fin (n + 1)) : s.obj i = splitObj (v i) :=
     (hb i).symm.trans (congrArg splitObj (by
       simp [v, Nat.not_lt.2 (Nat.le_of_lt_succ i.isLt)]))
-  have succ (i : ℕ) (hi : i < n) :
-      s.map (homOfLE (show (⟨i, by lia⟩ : Fin (n + 1)) ≤ ⟨i + 1, by lia⟩ from by simp)) =
-        idemHom _ _ := by
+  have ne (i : ℕ) (hi : i < n) (h : s.obj ⟨i, by lia⟩ = s.obj ⟨i + 1, by lia⟩) :
+      s.map (homOfLE (show (⟨i, by lia⟩ : Fin (n + 1)) ≤ ⟨i + 1, by lia⟩ from by simp)) ≠
+        eqToHom h := by
     obtain _ | n := n
     · lia
-    refine (eq_idemHom_or_eq_eqToHom _).resolve_right fun ⟨h, h'⟩ ↦ ?_
-    exact (mem_degenerate_iff_notMem_nonDegenerate _ _).1
-      (mem_degenerate_of_map_eq_eqToHom s ⟨i, hi⟩ h h') hs
+    refine fun h' ↦ (mem_degenerate_iff_notMem_nonDegenerate _ _).1 ?_ hs
+    rw [← nerve.σ_δ_castSucc_eq_self s (i := ⟨i, hi⟩) h']
+    exact σ_mem_degenerate _ _ _
+  have succ (i : ℕ) (hi : i < n) :
+      s.map (homOfLE (show (⟨i, by lia⟩ : Fin (n + 1)) ≤ ⟨i + 1, by lia⟩ from by simp)) =
+        idemHom _ _ :=
+    (eq_idemHom_or_eq_eqToHom _).resolve_right fun ⟨h, h'⟩ ↦ ne i hi h h'
   refine ⟨v, eq_word hv fun i j h ↦ ?_, fun i hi ↦ ?_, fun j hj ↦
     dite_eq_right (show ¬ j < n + 1 by lia)⟩
   · have h₂ : (⟨i + 1, by lia⟩ : Fin (n + 1)) ≤ j := h
@@ -269,16 +144,9 @@ lemma exists_eq_word {n : ℕ} {s : ComposableArrows Split.{u} n}
       idemHom_comp]
   · by_contra H
     simp only [not_or, Bool.not_eq_true] at H
-    obtain _ | n := n
-    · lia
-    have h₁ : s.obj (⟨i, hi⟩ : Fin (n + 1)).castSucc = splitObj false :=
-      (hv _).trans (congrArg splitObj H.1)
-    have h₂ : s.obj (⟨i, hi⟩ : Fin (n + 1)).succ = splitObj false :=
-      (hv _).trans (congrArg splitObj H.2)
-    refine (mem_degenerate_iff_notMem_nonDegenerate _ _).1
-      (mem_degenerate_of_map_eq_eqToHom s ⟨i, hi⟩ (h₁.trans h₂.symm) ?_) hs
-    refine (succ i hi).trans ?_
-    exact (eq_idemHom_of_left h₁ _).symm
+    have h₁ : s.obj ⟨i, by lia⟩ = splitObj false := (hv _).trans (congrArg splitObj H.1)
+    have h₂ : s.obj ⟨i + 1, by lia⟩ = splitObj false := (hv _).trans (congrArg splitObj H.2)
+    exact ne i hi (h₁.trans h₂.symm) ((succ i hi).trans (eq_idemHom_of_left h₁ _).symm)
 
 lemma mk_word_eq {n m : ℕ} {v w : ℕ → Bool}
     (h : S.mk (X := nerve Split.{u}) (word.{u} n v) =
@@ -295,29 +163,30 @@ lemma δ_word {n : ℕ} {v w : ℕ → Bool} (a : Fin (n + 2))
   eq_word (fun j ↦ congrArg splitObj (h j)) fun _ _ hij ↦
     word_map_of_lt (a.strictMono_succAbove hij) (homOfLE (a.strictMono_succAbove hij).le)
 
-/-- A simplex of the walking split idempotent lies in the walking retract shape when none of its
-edges is the endomorphism `idem` of the object `splitObj true`. -/
-def IsRetractSimplex {n : ℕ} (s : ComposableArrows Split.{u} n) : Prop :=
-  ∀ (i j : Fin (n + 1)) (h : i ≤ j), s.obj i = splitObj true → s.obj j = splitObj true →
-    s.map (homOfLE h) ≠ idemHom _ _
-
 /-- The walking retract shape: the subcomplex of the nerve of the walking split idempotent that is
-generated by the retraction triangle `false ⟶ true ⟶ false`. It is not the nerve of the walking
+generated by the retraction triangle `false ⟶ true ⟶ false`. A simplex lies in it when none of its
+edges is the endomorphism `idem` of the object `splitObj true`. It is not the nerve of the walking
 retract category, as it does not contain the simplex `true ⟶ false ⟶ true`. -/
-def retract : (nerve Split.{u}).Subcomplex where
-  obj n := {s | IsRetractSimplex (n := n.unop.len) s}
-  map {a b} f := by
-    intro s hs
-    -- Membership in `retract` at `a` is `IsRetractSimplex` by definition of the field `obj`, and
-    -- `(nerve _).map f s` is the composite of the functor `s` with the monotone map `f`. So its
-    -- vertices and edges are those of `s`, reindexed, and there is no lemma to rewrite with.
-    have hs' : IsRetractSimplex (n := a.unop.len) s := hs
-    exact (show IsRetractSimplex (n := b.unop.len) ((nerve Split.{u}).map f s) from
-      fun i j h ↦ hs' _ _ (f.unop.toOrderHom.monotone h))
+public def retract : (nerve Split.{u}).Subcomplex where
+  obj n := {s : ComposableArrows Split.{u} n.unop.len | ∀ (i j : Fin (n.unop.len + 1)) (h : i ≤ j),
+    s.obj i = splitObj true → s.obj j = splitObj true → s.map (homOfLE h) ≠ idemHom _ _}
+  map f _ hs _ _ h :=
+    -- For a simplex `s`, `(nerve _).map f s` is the composite of the functor `s` with the monotone
+    -- map `f`. So its vertices and edges are those of `s`, reindexed.
+    hs _ _ (f.unop.toOrderHom.monotone h)
 
-lemma mem_retract_iff {n : ℕ} {s : ComposableArrows Split.{u} n} :
-    s ∈ retract.obj (op ⦋n⦌) ↔ IsRetractSimplex s :=
-  Iff.rfl
+/-- A simplex lies in the walking retract shape exactly when none of its edges is the endomorphism
+`idem` of the object `splitObj true`. -/
+public lemma mem_retract_iff {n : ℕ} {s : ComposableArrows Split.{u} n} :
+    s ∈ retract.obj (op ⦋n⦌) ↔ ∀ (i j : Fin (n + 1)) (h : i ≤ j),
+      s.obj i = splitObj true → s.obj j = splitObj true → s.map (homOfLE h) ≠ idemHom _ _ :=
+  (Iff.rfl)
+
+/-- An edge from a vertex `splitObj true` to itself is not `idemHom`. -/
+lemma map_self_ne_idemHom {n : ℕ} (s : ComposableArrows Split.{u} n) {i : Fin (n + 1)}
+    (hi : s.obj i = splitObj true) (f : i ⟶ i) : s.map f ≠ idemHom _ _ := by
+  rw [Subsingleton.elim f (𝟙 i), s.map_id, ← eqToHom_refl _ rfl]
+  exact eqToHom_ne_idemHom rfl hi
 
 lemma word_notMem_retract {n i j : ℕ} {v : ℕ → Bool} (hij : i < j) (hj : j ≤ n)
     (hi' : v i = true) (hj' : v j = true) : word.{u} n v ∉ retract.obj (op ⦋n⦌) := fun h ↦
@@ -330,9 +199,7 @@ lemma exists_of_word_notMem_retract {n : ℕ} {v : ℕ → Bool}
   by_contra H
   refine h (mem_retract_iff.2 fun i j hij hi hj ↦ ?_)
   obtain rfl | hlt := hij.eq_or_lt
-  · obtain ⟨e, he⟩ := map_eq_eqToHom (word.{u} n v) rfl (homOfLE hij)
-    rw [he]
-    exact eqToHom_ne_idemHom e hi
+  · exact map_self_ne_idemHom _ hi _
   · exact absurd ⟨i, j, hlt, by lia, splitObj_injective hi, splitObj_injective hj⟩ H
 
 /-- The words in which the first two letters `true` are adjacent, at `k` and `k + 1`. The letters
@@ -366,7 +233,7 @@ lemma ins_succ (t : Index) : t.ins (t.k + 1) = false := by simp [ins]
 lemma ins_gt (t : Index) {j : ℕ} (h : t.k < j) : t.ins (j + 1) = t.v j := by
   simp [ins, show ¬ j + 1 ≤ t.k by lia, show j ≠ t.k by lia]
 
-lemma adj_ins (t : Index) (i : ℕ) (hi : i < t.d + 1) : t.ins i = true ∨ t.ins (i + 1) = true := by
+lemma adj_ins (t : Index) (i : ℕ) : t.ins i = true ∨ t.ins (i + 1) = true := by
   obtain h | rfl | h := lt_trichotomy i t.k
   · rw [t.ins_le h.le, t.ins_le h]
     exact t.adj i (h.trans t.lt)
@@ -375,7 +242,9 @@ lemma adj_ins (t : Index) (i : ℕ) (hi : i < t.d + 1) : t.ins i = true ∨ t.in
     obtain rfl | h' := eq_or_lt_of_le (Nat.le_of_lt_succ h)
     · exact .inr ((t.ins_gt (Nat.lt_succ_self _)).trans t.v_succ)
     · rw [t.ins_gt h', t.ins_gt (h'.trans (Nat.lt_succ_self _))]
-      exact t.adj j (by lia)
+      obtain hj | hj := lt_or_ge j t.d
+      · exact t.adj j hj
+      · exact .inr (t.top _ (by lia))
 
 lemma k_eq_of_eqOn {s t : Index} {v w : ℕ → Bool} (hv : ∀ j ≤ s.k, v j = s.v j)
     (hw : ∀ j ≤ t.k, w j = t.v j) (h : ∀ j, j ≤ s.k ∨ j ≤ t.k → v j = w j) : s.k = t.k := by
@@ -410,9 +279,9 @@ lemma ins_succAbove_idx (t : Index) (j : Fin (t.d + 1)) : t.ins (t.idx.succAbove
     exact t.ins_gt h
 
 lemma eq_ins_of_lt {t : Index} {a : Fin (t.d + 2)} {v : ℕ → Bool}
-    (h : ∀ j : Fin (t.d + 1), t.ins (a.succAbove j) = v j) {j : ℕ} (hj : j ≤ t.d) (ha : j < a) :
+    (h : ∀ j : Fin (t.d + 1), t.ins (a.succAbove j) = v j) {j : ℕ} (ha : j < a) :
     v j = t.ins j := by
-  have := h ⟨j, by lia⟩
+  have := h ⟨j, by have := a.isLt; lia⟩
   rw [Fin.succAbove_of_castSucc_lt _ _ (by simpa [Fin.lt_def] using ha)] at this
   exact this.symm
 
@@ -433,7 +302,7 @@ lemma eq_idx_of_ins_succAbove {t : Index} {a : Fin (t.d + 2)} {v : ℕ → Bool}
   · rw [eq_ins_of_le (j := t.k) h hk.le (by lia), t.ins_succ] at h₀
     cases h₀
   · exact Fin.ext H
-  · rw [eq_ins_of_lt (j := t.k + 1) h hk H, t.ins_succ] at h₁
+  · rw [eq_ins_of_lt (j := t.k + 1) h H, t.ins_succ] at h₁
     cases h₁
 
 /-- If the word of `s` is another face of the word with the inserted letter of `t`, of the same
@@ -468,16 +337,16 @@ lemma v_zero_of_ins_succAbove {s t : Index} (hd : s.d = t.d) (hne : s ≠ t) {a 
       simp [h0, h1] at this
   · exfalso
     have hlt (j) (hj : j < t.k) : s.v j = false := by
-      rw [eq_ins_of_lt (j := j) h (by lia) (by lia), t.ins_le hj.le, t.v_lt j hj]
+      rw [eq_ins_of_lt (j := j) h (by lia), t.ins_le hj.le, t.v_lt j hj]
     have hk : s.v t.k = true := by
-      rw [eq_ins_of_lt (j := t.k) h (by lia) (by lia), t.ins_le le_rfl, t.v_k]
+      rw [eq_ins_of_lt (j := t.k) h (by lia), t.ins_le le_rfl, t.v_k]
     have hsk : s.k = t.k := by
       obtain H | H | H := lt_trichotomy s.k t.k
       · exact absurd ((hlt _ H).symm.trans s.v_k) (by simp)
       · exact H
       · exact absurd ((s.v_lt _ H).symm.trans hk) (by simp)
     have := s.v_succ
-    rw [hsk, eq_ins_of_lt (j := t.k + 1) h (by lia) (by lia), t.ins_succ] at this
+    rw [hsk, eq_ins_of_lt (j := t.k + 1) h (by lia), t.ins_succ] at this
     cases this
 
 lemma δ_word_ins (t : Index) :
@@ -536,7 +405,7 @@ noncomputable def pairingCore : Subcomplex.PairingCore.{0} retract.{u} where
   dim t := t.d
   simplex t := word (t.d + 1) t.ins
   index t := t.idx
-  nonDegenerate₁ t := word_mem_nonDegenerate t.adj_ins
+  nonDegenerate₁ t := word_mem_nonDegenerate fun i _ ↦ t.adj_ins i
   nonDegenerate₂ t := by
     rw [t.δ_word_ins]
     exact word_mem_nonDegenerate t.adj
@@ -611,8 +480,9 @@ noncomputable def rank : pairingCore.{u}.WeakRankFunction ℕ where
     obtain ⟨h₀, h₁⟩ := Index.v_zero_of_ins_succAbove hd hne ha
     simp [h₀, h₁]
 
-/-- The inclusion of the walking retract into the walking split idempotent is inner anodyne. -/
-theorem innerAnodyneExtensions_retract_ι : innerAnodyneExtensions (retract.{u}).ι := by
+/-- The inclusion of the walking retract shape into the nerve of the walking split idempotent is
+inner anodyne. -/
+public theorem innerAnodyneExtensions_retract_ι : innerAnodyneExtensions (retract.{u}).ι := by
   have := rank.{u}.isRegular
   exact pairingCore.pairing.innerAnodyneExtensions
 
@@ -683,41 +553,19 @@ noncomputable def locHom (s : ComposableArrows Split.{u} n) (hs : s ∈ retract.
 
 variable {X : SSet.{u}} {σ : X _⦋2⦌} {y : X _⦋0⦌}
 
-/-- If the edge from `0` to `2` of a `2`-simplex is degenerate, a simplex that factors through this
-edge is constant. -/
-lemma map_eq_of_ne_one (hσ : X.δ 1 σ = X.σ 0 y) {m : ℕ} (g : ⦋m⦌ ⟶ ⦋2⦌)
-    (hg : ∀ i, g.toOrderHom i ≠ 1) :
-    X.map g.op σ = X.map (SimplexCategory.const ⦋m⦌ ⦋0⦌ 0).op y := by
-  let ψ : ⦋m⦌ ⟶ ⦋1⦌ := SimplexCategory.mkHom ⟨fun i ↦ if g.toOrderHom i = 0 then 0 else 1, by
-    intro i j hij
-    have := g.toOrderHom.monotone hij
-    dsimp only
-    split_ifs with h h' h'
-    · rfl
-    · exact Fin.zero_le _
-    · exact absurd (Fin.le_zero_iff.1 (h' ▸ this)) h
-    · rfl⟩
-  have key : ∀ a : Fin 3, a ≠ 1 → a = (1 : Fin 3).succAbove (if a = 0 then (0 : Fin 2) else 1) := by
-    decide
-  have hψ : g = ψ ≫ SimplexCategory.δ 1 :=
-    SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun i ↦ key _ (hg i)))
-  have h₀ : ψ ≫ SimplexCategory.σ 0 = SimplexCategory.const ⦋m⦌ ⦋0⦌ 0 :=
-    SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun _ ↦
-      Subsingleton.elim (α := Fin 1) _ _))
-  rw [hψ, op_comp, CategoryTheory.Functor.map_comp_apply, ← h₀, op_comp,
-    CategoryTheory.Functor.map_comp_apply]
-  exact congrArg (fun z ↦ X.map ψ.op z) hσ
-
 lemma map_locHom (hσ : X.δ 1 σ = X.σ 0 y) {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
-    (hs : s ∈ retract.obj (op ⦋n⦌)) (hs' : (nerve Split.{u}).map f.op s ∈ retract.obj (op ⦋m⦌)) :
-    X.map (locHom ((nerve Split.{u}).map f.op s) hs').op σ =
+    (hs : s ∈ retract.obj (op ⦋n⦌)) :
+    X.map (locHom ((nerve Split.{u}).map f.op s) (retract.map f.op hs)).op σ =
       X.map f.op (X.map (locHom s hs).op σ) := by
   rw [← CategoryTheory.Functor.map_comp_apply, ← op_comp]
+  have hσ' : X.δ 1 σ = X.map (SimplexCategory.const ⦋1⦌ ⦋0⦌ 0).op y := by
+    rw [hσ, SimplicialObject.σ_def, SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
   let s' : ComposableArrows Split.{u} m := (nerve Split.{u}).map f.op s
   have hobj (i : Fin (m + 1)) : s'.obj i = s.obj (f.toOrderHom i) := rfl
   by_cases h : ∃ j, s'.obj j = splitObj true
   · obtain ⟨j, hj⟩ := h
-    suffices H : locHom ((nerve Split.{u}).map f.op s) hs' = f ≫ locHom s hs by rw [H]
+    suffices H : locHom ((nerve Split.{u}).map f.op s) (retract.map f.op hs) =
+        f ≫ locHom s hs by rw [H]
     refine SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun i ↦ ?_))
     -- `locHom` is `SimplexCategory.mkHom` of `loc`, and composition in `SimplexCategory` composes
     -- the underlying maps. So both sides reduce to values of `loc`.
@@ -731,9 +579,9 @@ lemma map_locHom (hσ : X.δ 1 σ = X.σ 0 y) {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌
         hi (obj_eq_of_mem_retract hs (f.toOrderHom.monotone hij) hl hj hl')
       rw [loc_eq_two (fun ⟨l, hl, hl'⟩ ↦ H ⟨_, f.toOrderHom.monotone hl, hl'⟩) ⟨j, hj⟩,
         loc_eq_two H ⟨_, hj⟩]
-  · exact (map_eq_of_ne_one hσ (locHom _ hs') fun i ↦
+  · exact (map_eq_map_const_of_δ_eq_map_const hσ' (locHom _ (retract.map f.op hs)) fun i ↦
         loc_ne_one (s := s') (i := i) fun hi ↦ h ⟨i, hi⟩).trans
-      (map_eq_of_ne_one hσ (f ≫ locHom s hs) fun i ↦
+      (map_eq_map_const_of_δ_eq_map_const hσ' (f ≫ locHom s hs) fun i ↦
         loc_ne_one (s := s) (i := f.toOrderHom i) fun hi ↦ h ⟨i, hi⟩).symm
 
 /-- The map from the walking retract given by a `2`-simplex whose edge from `0` to `2` is
@@ -744,7 +592,7 @@ noncomputable def fromRetract (hσ : X.δ 1 σ = X.σ 0 y) : (retract.{u} : SSet
     induction a using Opposite.rec with | op a
     induction b using Opposite.rec with | op b
     ext ⟨s, hs⟩
-    exact map_locHom hσ f.unop hs (retract.map f hs)
+    exact map_locHom hσ f.unop hs
 
 end Extension
 
@@ -765,7 +613,6 @@ public theorem Edge.CompStruct.exists_nerve_karoubi_app_eq {X : SSet.{u}} [Quasi
         (Karoubi.decompId_i (⟨.pt, idem, idem_comp_idem⟩ : Karoubi WalkingIdempotent.{u}))
         (Karoubi.decompId_p _)) = h.simplex := by
   have hσ : X.δ 1 h.simplex = X.σ 0 y := h.d₁
-  have : InnerFibration (terminal.from X) := (quasicategory_iff_innerFibration X).1 inferInstance
   have hl : HasLiftingProperty (retract.{u}).ι (terminal.from X) :=
     innerAnodyneExtensions_retract_ι _ (mem_innerFibrations _)
   have sq : CommSq (fromRetract hσ) (retract.{u}).ι (terminal.from X) (terminal.from _) :=
@@ -773,9 +620,9 @@ public theorem Edge.CompStruct.exists_nerve_karoubi_app_eq {X : SSet.{u}} [Quasi
   refine ⟨sq.lift, ?_⟩
   let t : ComposableArrows (Karoubi WalkingIdempotent.{u}) 2 := ComposableArrows.mk₂
     (Karoubi.decompId_i ⟨.pt, idem, idem_comp_idem⟩) (Karoubi.decompId_p _)
-  have t₀ : t.obj 0 = splitObj false := rfl
-  have t₁ : t.obj 1 = splitObj true := rfl
-  have t₂ : t.obj 2 = splitObj false := rfl
+  have t₀ : t.obj 0 = splitObj false := splitObj_false.symm
+  have t₁ : t.obj 1 = splitObj true := splitObj_true.symm
+  have t₂ : t.obj 2 = splitObj false := splitObj_false.symm
   have hf : splitObj.{u} false ≠ splitObj true := fun h ↦ by cases splitObj_injective h
   have ht : t ∈ retract.obj (Opposite.op ⦋2⦌) := by
     rw [mem_retract_iff]
@@ -788,9 +635,7 @@ public theorem Edge.CompStruct.exists_nerve_karoubi_app_eq {X : SSet.{u}} [Quasi
       · exact absurd (t₂.symm.trans hi) hf
     obtain rfl := key i hi
     obtain rfl := key j hj
-    obtain ⟨e, he⟩ := map_eq_eqToHom t rfl (homOfLE hij)
-    rw [he]
-    exact eqToHom_ne_idemHom e hi
+    exact map_self_ne_idemHom t hi _
   have hloc : locHom t ht = 𝟙 _ := by
     refine SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun i ↦ ?_))
     -- The underlying map of `locHom t ht` is `loc t`, by definition of `locHom`.
