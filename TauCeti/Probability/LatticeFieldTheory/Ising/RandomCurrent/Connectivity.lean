@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Representation
 
 import TauCeti.Algebra.BigOperators.Finset.SymmDiff
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Sources of currents and connected components
@@ -60,19 +61,6 @@ private theorem prod_componentSign_eq_one_iff [DecidableEq G.ConnectedComponent]
   simp only [componentSign, prod_ite, prod_const, one_pow, mul_one]
   exact neg_one_pow_eq_one_iff_even (by decide)
 
-/-- A finite set with an even number of points in the connected component of one of its points `x`
-has another point in this component. -/
-private theorem exists_mem_ne_reachable [DecidableEq G.ConnectedComponent] {D : Finset V} {x : V}
-    (hx : x ∈ D) (hD : Even #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x}) :
-    ∃ y ∈ D, y ≠ x ∧ G.Reachable x y := by
-  have hpos : 0 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} :=
-    card_pos.2 ⟨x, mem_filter.2 ⟨hx, rfl⟩⟩
-  have hcard : 1 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} := by
-    grind
-  obtain ⟨y, hy, hyx⟩ := exists_mem_ne hcard x
-  rw [mem_filter] at hy
-  exact ⟨y, hy.1, hyx, (SimpleGraph.ConnectedComponent.exact hy.2).symm⟩
-
 /-- The graph of the edges that carry current. -/
 def currentGraph (n : Current V) : SimpleGraph V :=
   SimpleGraph.fromEdgeSet {e | ∃ he : ¬ e.IsDiag, n ⟨e, he⟩ ≠ 0}
@@ -113,7 +101,7 @@ theorem even_card_sources (n : Current V) : Even #(sources n) := by
 theorem exists_mem_sources_reachable {n : Current V} {x : V} (hx : x ∈ sources n) :
     ∃ y ∈ sources n, y ≠ x ∧ (currentGraph n).Reachable x y := by
   classical
-  exact exists_mem_ne_reachable hx
+  exact SimpleGraph.exists_mem_ne_reachable hx
     (even_card_filter_sources (fun e ↦ (mem_edgeSet_currentGraph e).2) _)
 
 /-- Two points joined by a walk of a graph are the sources of a current carried by its edges. -/
@@ -145,7 +133,7 @@ theorem exists_sources_eq_of_even [DecidableEq G.ConnectedComponent] (D : Finset
     rcases D.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
     · exact ⟨0, by simp, by simp⟩
     -- pair `x` with another point `y` of `D` in its component, and join them by a walk
-    obtain ⟨y, hy, hyx, ⟨p⟩⟩ := exists_mem_ne_reachable hx (hD _)
+    obtain ⟨y, hy, hyx, ⟨p⟩⟩ := SimpleGraph.exists_mem_ne_reachable hx (hD _)
     obtain ⟨m, hm, hmG⟩ := exists_sources_eq_of_walk p
     have hlt : D ∆ sources m ⊂ D := by
       rw [hm, ssubset_iff_of_subset]

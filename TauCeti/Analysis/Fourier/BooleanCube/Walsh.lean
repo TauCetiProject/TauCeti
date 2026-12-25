@@ -89,7 +89,7 @@ lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).
   simp [walsh_def]
 
 /-- A singleton Walsh character is the corresponding coordinate sign. -/
-@[simp] theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
+theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
     walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
   rw [walsh_singleton, signCubeEquiv_apply]
   rcases Int.units_eq_one_or (ε i) with h | h <;>
@@ -97,9 +97,10 @@ lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).
 
 /-- On the sign vectors, a Walsh character is the product of the signs over its set of
 coordinates. -/
-theorem walsh_signCubeEquiv (S : Finset ι) (ε : ι → ℤˣ) :
-    walsh S (signCubeEquiv ι ε) = ∏ i ∈ S, ((ε i : ℤ) : ℝ) :=
-  prod_congr rfl fun i _ ↦ by rw [← walsh_singleton, walsh_singleton_signCubeEquiv]
+@[simp] theorem walsh_signCubeEquiv (S : Finset ι) (ε : ι → ℤˣ) :
+    walsh S (signCubeEquiv ι ε) = ∏ i ∈ S, ((ε i : ℤ) : ℝ) := by
+  rw [walsh_def]
+  exact prod_congr rfl fun i _ ↦ by rw [← walsh_singleton, walsh_singleton_signCubeEquiv]
 
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
@@ -250,7 +251,7 @@ theorem sum_prod_units_mul_prod_units (S T : Finset ι) :
   have h := expect_walsh_mul_walsh S T
   rw [Fintype.expect_eq_sum_div_card, div_eq_iff (by positivity),
     ← (signCubeEquiv ι).sum_comp] at h
-  simpa [walsh_signCubeEquiv] using h
+  simpa using h
 
 omit [DecidableEq ι] in
 /-- The sum of all Walsh characters at `x` is `2 ^ n` at `x = 0` and vanishes elsewhere, where

@@ -14,6 +14,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.Data.Sym.Card
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Algebra.BigOperators.MultiIndexChoose
+public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Int.Order.Units
@@ -34,8 +35,8 @@ finite combinatorics of currents that this expansion and the switching lemma use
 
 ## Main declarations
 
-* `TauCeti.LatticeFieldTheory.Edge V`, `TauCeti.LatticeFieldTheory.Current V`: the unordered pairs
-  of distinct sites, and the currents.
+* `TauCeti.LatticeFieldTheory.Current V`: the currents, functions on the type `Edge V` of
+  unordered pairs of distinct sites.
 * `TauCeti.LatticeFieldTheory.sources n`: the sources of a current. The sources of a sum are the
   symmetric difference of the sources (`sources_add`).
 * `TauCeti.LatticeFieldTheory.currentWeight J n`: the weight of a current.
@@ -62,9 +63,6 @@ open Finset
 open scoped symmDiff
 
 namespace TauCeti.LatticeFieldTheory
-
-/-- The edges of a set of sites: the unordered pairs of distinct sites. -/
-abbrev Edge (V : Type*) : Type _ := {e : Sym2 V // ¬ e.IsDiag}
 
 /-- A current on a set of sites: a function from the unordered pairs of distinct sites to `ℕ`. -/
 abbrev Current (V : Type*) : Type _ := Edge V → ℕ

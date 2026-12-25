@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Connectivity
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Switching
 
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
@@ -21,7 +20,7 @@ over the currents without sources is `cosh J`, the Ising partition function, and
 currents with both sites as sources is `sinh J`. For `J = 0` the latter is `0`, and there is no law
 of a random current with these sources. A single site is never the set of sources of a current, see
 `sourcePartitionFunction_singleton`.
-Without the factorials the weights would not be summable for `J ≥ 1`.
+Without the factorials the weights would not be summable for `|J| ≥ 1`.
 
 The switching lemma with `A = B` the set of both sites and `J ≥ 0` says that two independent random
 currents without sources have a sum containing a current with both sites as sources, that is, are
@@ -62,8 +61,9 @@ theorem currentWeight_fin_two (J : Sym2 (Fin 2) → ℝ) (n : Current (Fin 2)) :
 
 /-- A sum over the natural numbers as a sum over the currents on two sites. -/
 private theorem hasSum_current {f : ℕ → ℝ} {a : ℝ} (h : HasSum f a) :
-    HasSum (fun n : Current (Fin 2) ↦ f (n default)) a :=
-  (Equiv.funUnique (Edge (Fin 2)) ℕ).hasSum_iff.2 h
+    HasSum (fun n : Current (Fin 2) ↦ f (n default)) a := by
+  simpa only [Function.comp_def, Equiv.funUnique_apply] using
+    (Equiv.funUnique (Edge (Fin 2)) ℕ).hasSum_iff.2 h
 
 /-- The sum over the currents without sources on two sites is `cosh J`. -/
 theorem sourcePartitionFunction_empty_fin_two (J : Sym2 (Fin 2) → ℝ) :
@@ -106,15 +106,15 @@ theorem isProbabilityMeasure_currentLaw_univ (J : Sym2 (Fin 2) → ℝ) (hJ : 0 
     exact Real.sinh_pos_iff.2 hJ
 
 /-- The factorials in the weight of a current are needed for convergence: without them, the weights
-of the currents on two sites with a coupling at least `1` are not summable. -/
-theorem not_summable_prod_pow (J : Sym2 (Fin 2) → ℝ) (hJ : 1 ≤ J s(0, 1)) :
+of the currents on two sites with a coupling of absolute value at least `1` are not summable. -/
+theorem not_summable_prod_pow (J : Sym2 (Fin 2) → ℝ) (hJ : 1 ≤ |J s(0, 1)|) :
     ¬ Summable fun n : Current (Fin 2) ↦ ∏ e : Edge (Fin 2), J e ^ n e := by
   intro h
   have h' : Summable fun k : ℕ ↦ J s(0, 1) ^ k := by
     refine ((Equiv.funUnique (Edge (Fin 2)) ℕ).summable_iff).1 (h.congr fun n ↦ ?_)
     rw [Fintype.prod_unique, default_edge_val, Function.comp_apply, Equiv.funUnique_apply]
   rw [summable_geometric_iff_norm_lt_one, Real.norm_eq_abs] at h'
-  exact h'.not_ge (hJ.trans (le_abs_self _))
+  exact h'.not_ge hJ
 
 /-- The random current representation gives the two-point function `tanh J` of two Ising spins, in
 agreement with the direct computation `IsingBlock.integral_mul_gibbsMeasure_fin_two`. -/
