@@ -57,7 +57,6 @@ noncomputable def frobeniusBialgHom : coordinateHopfAlgebra R n →ₐc[R] coord
       e.inv.hom
 
 /-- The Frobenius endomorphism raises the entries of the generic matrix to their `p`-th powers. -/
-@[simp]
 theorem frobeniusBialgHom_genericMatrix (i j : Fin n) :
     frobeniusBialgHom R p n ((coordinateMap R n).hom (GeneralLinear.genericMatrix R n i j)) =
       (coordinateMap R n).hom (GeneralLinear.genericMatrix R n i j) ^ p := by
@@ -77,7 +76,6 @@ theorem frobeniusBialgHom_genericMatrix (i j : Fin n) :
 attribute [local instance] standardComodule in
 /-- The Frobenius endomorphism raises the matrix coefficients of the standard representation to
 their `p`-th powers. -/
-@[simp]
 theorem frobeniusBialgHom_coefficientMatrix (i j : Fin n) :
     frobeniusBialgHom R p n
         (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) i j) =
