@@ -107,8 +107,10 @@ the conclusion then holds for fields in every universe. -/
 theorem isComprehensiveGroebnerBasis_iff_forall_isGroebnerBasis_map :
     m.IsComprehensiveGroebnerBasis G I ↔ G ⊆ I ∧
       ∀ (K : Type u) [Field K] (φ : A →+* K), m.IsGroebnerBasis (map φ '' G) (I.map (map φ)) :=
-  ⟨fun h ↦ ⟨h.subset, fun _ _ φ ↦ h.isGroebnerBasis_map φ⟩,
-    fun h ↦ ⟨h.1, fun p ↦ by rw [Ideal.fiberIdeal_def]; exact h.2 p.asIdeal.ResidueField _⟩⟩
+  -- The case of the constant family `G` on `Set.univ` in
+  -- `MonomialOrder.forall_isGroebnerBasis_fiberIdeal_iff`.
+  isComprehensiveGroebnerBasis_iff.trans (and_congr_right fun _ ↦ by
+    simpa using m.forall_isGroebnerBasis_fiberIdeal_iff I (fun _ : Unit ↦ Set.univ) (fun _ ↦ G))
 
 /-- **Adjoining elements of the ideal.** If `G` is a comprehensive Gröbner basis of `I` and
 `G ⊆ G' ⊆ I`, then `G'` is a comprehensive Gröbner basis of `I`. -/
