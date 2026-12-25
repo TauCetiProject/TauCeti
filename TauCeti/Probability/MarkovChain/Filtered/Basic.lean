@@ -9,6 +9,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Kernel.Condexp
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Kernel.Composition.Power
+public import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Markov chains relative to a filtration
@@ -25,6 +26,7 @@ property for the history filtration is equivalent to finite-prefix recursion.
 Together with a finite initial law, it characterizes the Markov-chain path law for the
 natural filtration of a measurably adapted process. The coordinate process supplies a
 canonical realization.
+Chains pull back along measure-preserving maps (`IsMarkovChain.comp_measurePreserving`).
 
 The history-filtration characterization needs neither a topology nor countability of the state
 space. Its forward direction, `TauCeti.Probability.IsMarkovChain.map_prefix_succ_eq_compProd`,
@@ -132,6 +134,17 @@ theorem mono (h : IsMarkovChain ℱ X κ μ) (hle : 𝒢 ≤ ℱ) (hX : Adapted 
     ((condExp_congr_ae (h.condExp_eq n f hf ⟨C, hC⟩)).trans
       (condExp_of_stronglyMeasurable (𝒢.le n) hg hgi).eventuallyEq)
 
+/-- If `X` is a Markov chain with kernel `κ` relative to `ℱ` and `g` is measure preserving, then
+`X n ∘ g` is a Markov chain with kernel `κ` relative to the pullback of `ℱ` along `g`. -/
+theorem comp_measurePreserving {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    {g : Ω' → Ω} (h : IsMarkovChain ℱ X κ μ) (hg : MeasurePreserving g μ' μ) :
+    IsMarkovChain (ℱ.comap hg.measurable) (fun n ω ↦ X n (g ω)) κ μ' := by
+  have := h.isFiniteMeasure
+  refine ⟨fun n ↦ (h.adapted n).comp (.of_comap_le (ℱ.comap_apply _ n).ge), fun n f hf hb ↦ ?_⟩
+  simpa only [Filtration.comap_apply, Function.comp_def] using (hg.condExp_comap (ℱ.le n)
+    (hf.comp (h.adapted.measurable (i := n + 1))).aestronglyMeasurable).trans
+      (hg.quasiMeasurePreserving.ae_eq_comp (h.condExp_eq n f hf hb))
+
 end IsMarkovChain
 
 /-- The coordinate process under the Markov-chain path law of a finite initial measure `ν` is
@@ -197,16 +210,11 @@ private theorem isMarkovChain_of_prefix_recursion [IsFiniteMeasure μ]
   have hg : MeasurePreserving (fun ω k => X k ω) μ (markovChainLaw (μ.map (X 0)) κ) :=
     ((hasLaw_markovChainLaw_iff (μ := μ) (μ.map (X 0)) κ
       fun n => (hX n).aemeasurable).2 ⟨rfl, h⟩).measurePreserving (measurable_pi_iff.2 hX)
-  refine ⟨hadapt, fun n f hf hb => ?_⟩
-  have hcomap : ℱ n = (Filtration.piLE (X := fun _ : ℕ => S) n).comap fun ω k => X k ω := by
-    rw [hℱ n, Filtration.piLE_eq_comap_prefix, MeasurableSpace.comap_comp]
+  have hcomap : ℱ = Filtration.piLE.comap hg.measurable := Filtration.ext <| funext fun n => by
+    rw [hℱ n, Filtration.comap_apply, Filtration.piLE_eq_comap_prefix, MeasurableSpace.comap_comp]
     rfl
   rw [hcomap]
-  exact (hg.condExp_comap ((Filtration.piLE (X := fun _ : ℕ => S)).le n)
-    (f := fun x : ℕ → S => f (x (n + 1)))
-    (hf.comp (measurable_pi_apply (n + 1))).aestronglyMeasurable).trans
-    (hg.quasiMeasurePreserving.ae_eq_comp
-      ((isMarkovChain_markovChainLaw (μ.map (X 0)) κ).condExp_eq n f hf hb))
+  exact (isMarkovChain_markovChainLaw (μ.map (X 0)) κ).comp_measurePreserving hg
 
 /-- On any state space and for a finite measure `μ`, the filtration-relative test-function
 property for the history filtration is equivalent to the finite-prefix recursion. The hypothesis
