@@ -18,14 +18,9 @@ writing `minpoly k x = P * Q`, invertibility of `P(x)` would force `Q(x) = 0` wi
 `deg Q < deg (minpoly k x)`. Applied to an endomorphism `g` of a finite-dimensional vector space and
 an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a nonzero kernel.
 
-Let `f` be a monic polynomial over a ring `R` with a root `x` in a nontrivial algebra over a field
-`F` containing `R`. If `f` is irreducible over `F`, it is the minimal polynomial of `x` over `F`, so
-it divides over `F` every polynomial over `R` vanishing at `x`. As `f` is monic, the divisibility
-descends to `R`.
-
 Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
-of any of its roots in a faithful `R`-algebra. The resultant detects common roots without
-requiring an embedding of the algebra into an algebra over a field.
+of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
+It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
 
 ## Main results
 
@@ -33,8 +28,6 @@ requiring an embedding of the algebra into an algebra over a field.
   `x` is not invertible at `x`.
 * `minpoly.aeval_ne_zero_of_minpoly_eq_mul`: if `minpoly A x = q * h` with `q` monic and not a
   unit, then `h(x) ≠ 0`.
-* `Polynomial.Monic.dvd_of_aeval_eq_zero`: a monic polynomial over `R`, irreducible over a field
-  containing `R`, divides every polynomial over `R` vanishing at one of its roots.
 * `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
   polynomial over an integrally closed domain with the minimal polynomial of a root in a
   faithful algebra.
@@ -76,17 +69,6 @@ end minpoly
 
 namespace Polynomial.Monic
 
-/-- Let `f` be a monic polynomial over `R` with a root `x` in a nontrivial algebra over a field `F`
-containing `R`. If `f` is irreducible over `F`, it divides every polynomial over `R` vanishing at
-`x`. -/
-theorem dvd_of_aeval_eq_zero {R F A : Type*} [CommRing R] [Field F] [Algebra R F]
-    [FaithfulSMul R F] [Ring A] [Nontrivial A] [Algebra R A] [Algebra F A] [IsScalarTower R F A]
-    {f : R[X]} (hf : f.Monic) (hirr : Irreducible (f.map (algebraMap R F))) {x : A}
-    (hfx : aeval x f = 0) {p : R[X]} (hp : aeval x p = 0) : f ∣ p := by
-  rw [← map_dvd_map (algebraMap R F) (FaithfulSMul.algebraMap_injective R F) hf,
-    minpoly.eq_of_irreducible_of_monic (x := x) hirr (by rw [aeval_map_algebraMap, hfx]) (hf.map _)]
-  exact minpoly.dvd F x (by rw [aeval_map_algebraMap, hp])
-
 /-- Over an integrally closed domain, a monic irreducible polynomial with a root in a
 faithful algebra is the root's minimal polynomial. The algebra may have zero divisors
 and need not be commutative. -/
@@ -94,18 +76,8 @@ theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [I
     [IsIntegrallyClosed R] [Ring B] [Algebra R B] [FaithfulSMul R B] {f : R[X]}
     (hf : f.Monic) (hirr : Irreducible f) {x : B} (hx : aeval x f = 0) :
     f = minpoly R x := by
-  refine minpoly.unique' R x hf hx ?_
-  intro q hq
-  by_cases hn : q = 0
-  · exact Or.inl hn
-  refine Or.inr fun hroot => hq.not_ge (degree_le_of_dvd ?_ hn)
-  -- Evaluating the Bézout identity at x kills the resultant even in a ring with zero
-  -- divisors. Faithfulness then gives its vanishing in R.
-  apply (hf.resultant_eq_zero_iff_dvd hirr).mp
-  obtain ⟨p, r, _, _, h⟩ := exists_mul_add_mul_eq_C_resultant f q le_rfl le_rfl
-    (Or.inl (hf.natDegree_pos_of_not_isUnit hirr.not_isUnit).ne')
-  apply_fun aeval x at h
-  apply FaithfulSMul.algebraMap_injective R B
-  simpa only [map_add, map_mul, hx, hroot, zero_mul, zero_add, aeval_C, map_zero] using h.symm
+  refine minpoly.unique' R x hf hx fun q hq => or_iff_not_imp_left.mpr fun hn hroot => ?_
+  exact hf.not_dvd_of_degree_lt hn hq (hf.dvd_of_aeval_eq_zero (F := R)
+    (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
 
 end Polynomial.Monic
