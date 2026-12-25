@@ -47,13 +47,14 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
   when `S` is finite and free over `R`.
 * `MvPowerSeries.baseChangeRightEquiv σ R S` and `PowerSeries.baseChangeRightEquiv R S`: the
   `R⟦σ⟧`- and `R⟦X⟧`-algebra isomorphisms `R⟦σ⟧ ⊗[R] S ≃ₐ[R⟦σ⟧] S⟦σ⟧` and
-  `R⟦X⟧ ⊗[R] S ≃ₐ[R⟦X⟧] S⟦X⟧` when `S` is finite and free over `R`, yielding `Module.Free` and
-  `Module.Finite` instances and rank preservation (`MvPowerSeries.finrank_eq`,
-  `PowerSeries.finrank_eq`).
+  `R⟦X⟧ ⊗[R] S ≃ₐ[R⟦X⟧] S⟦X⟧` when `S` is finite and free over `R`, yielding `Module.Free`
+  instances and rank preservation (`MvPowerSeries.finrank_eq`, `PowerSeries.finrank_eq`).
 * `MvPowerSeries.mapLinearMap σ g`: an `R`-linear map `g` applied to every coefficient.
 
 ## Main results
 
+* `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
+  then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
 * `MvPowerSeries.baseChange_bijective`: `baseChange σ R S` is bijective when `S` is finite and
   free over `R`.
@@ -120,6 +121,26 @@ theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] 
     (g : A →ₗ[R] B) (F : MvPowerSeries σ A) (n : σ →₀ ℕ) :
     coeff n (mapLinearMap σ g F) = g (coeff n F) :=
   (rfl)
+
+/-- If `S` is finite over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
+instance instModuleFinite [Module.Finite R S] :
+    Module.Finite (MvPowerSeries σ R) (MvPowerSeries σ S) := by
+  classical
+  obtain ⟨s, hs⟩ := ‹Module.Finite R S›
+  refine ⟨⟨s.image C, eq_top_iff.mpr fun F _ ↦ ?_⟩⟩
+  have hmem (n : σ →₀ ℕ) : coeff n F ∈ Submodule.span R (s : Set S) := hs.symm ▸ trivial
+  simp_rw [Submodule.mem_span_finset] at hmem
+  choose c hc using hmem
+  let f (a : S) : MvPowerSeries σ R := fun n ↦ c n a
+  have hF : F = ∑ a ∈ s, f a • C a := by
+    refine MvPowerSeries.ext fun n ↦ ?_
+    simp only [map_sum, Algebra.smul_def, algebraMap_apply'', coeff_mul_C, coeff_map,
+      ← (hc n).2]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [coeff_apply]
+  rw [hF]
+  exact Submodule.sum_mem _ fun a ha ↦ Submodule.smul_mem _ _ <|
+    Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem C ha))
 
 section FiniteFree
 
@@ -229,10 +250,6 @@ theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Ba
 instance instModuleFree : Module.Free (MvPowerSeries σ R) (MvPowerSeries σ S) :=
   .of_equiv (baseChangeRightEquiv σ R S).toLinearEquiv
 
-/-- If `S` is finite and free over `R`, then `S⟦σ⟧` is finite over `R⟦σ⟧`. -/
-instance instModuleFinite : Module.Finite (MvPowerSeries σ R) (MvPowerSeries σ S) :=
-  .equiv (baseChangeRightEquiv σ R S).toLinearEquiv
-
 /-- The rank of `S⟦σ⟧` over `R⟦σ⟧` equals the rank of `S` over `R`. -/
 @[simp]
 theorem finrank_eq [StrongRankCondition R] [StrongRankCondition (MvPowerSeries σ R)] :
@@ -247,8 +264,15 @@ namespace PowerSeries
 
 open scoped TensorProduct
 
-variable (R : Type*) [CommSemiring R] (S : Type*) [CommSemiring S] [Algebra R S]
-  [Module.Free R S] [Module.Finite R S]
+variable {R : Type*} [CommSemiring R] {S : Type*} [CommSemiring S] [Algebra R S]
+
+/-- If `S` is finite over `R`, then `S⟦X⟧` is finite over `R⟦X⟧`. -/
+instance instModuleFinite [Module.Finite R S] : Module.Finite R⟦X⟧ S⟦X⟧ :=
+  MvPowerSeries.instModuleFinite (σ := Unit)
+
+section FiniteFree
+
+variable (R S) [Module.Free R S] [Module.Finite R S]
 
 /-- **Finite free base-change equivalence over `R⟦X⟧`.** When `S` is finite and free as an
 `R`-module, `R⟦X⟧ ⊗[R] S` is canonically isomorphic as an `R⟦X⟧`-algebra to `S⟦X⟧`. -/
@@ -304,14 +328,12 @@ theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Ba
 instance instModuleFree : Module.Free R⟦X⟧ S⟦X⟧ :=
   MvPowerSeries.instModuleFree (σ := Unit)
 
-/-- If `S` is finite and free over `R`, then `S⟦X⟧` is finite over `R⟦X⟧`. -/
-instance instModuleFinite : Module.Finite R⟦X⟧ S⟦X⟧ :=
-  MvPowerSeries.instModuleFinite (σ := Unit)
-
 /-- The rank of `S⟦X⟧` over `R⟦X⟧` equals the rank of `S` over `R`. -/
 @[simp]
 theorem finrank_eq [StrongRankCondition R] [StrongRankCondition R⟦X⟧] :
     Module.finrank R⟦X⟧ S⟦X⟧ = Module.finrank R S :=
   MvPowerSeries.finrank_eq (σ := Unit)
+
+end FiniteFree
 
 end PowerSeries
