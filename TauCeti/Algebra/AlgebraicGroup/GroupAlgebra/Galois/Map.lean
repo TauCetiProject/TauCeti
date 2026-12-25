@@ -19,8 +19,10 @@ scalar extension agrees with the usual map of split group algebras under the spl
 isomorphisms. These are the coordinate morphisms needed to recover groups of multiplicative
 type, and in particular tori, functorially from their character groups.
 
-The split map is Mathlib's `MonoidAlgebra.mapDomainBialgHom`; only its descent is constructed
-here. No finite-generation or torsion-freeness assumption on the exponent groups is needed.
+The split map is Mathlib's `MonoidAlgebra.mapDomainBialgHom`. Its descent to algebras is the
+unit-cocycle case of `groupAlgebraTwistedInvariantsAlgHom`; this file shows that it preserves
+the Hopf structure over a finite Galois extension. No finite-generation or torsion-freeness
+assumption on the exponent groups is needed.
 
 ## References
 
@@ -69,10 +71,9 @@ theorem groupAlgebraInvariantsAlgHom_id :
   let y := (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).symm x
   have h := DFunLike.congr_fun (groupAlgebraTwistedInvariantsAlgHom_id (rho := rho) (c := 1)
     fun _ _ ↦ by simp) y
-  simp only [AlgHom.id_apply, coe_groupAlgebraInvariantsAlgHom]
-  have h' := congrArg Subtype.val h
-  simp only [AlgHom.id_apply, coe_groupAlgebraTwistedInvariantsAlgHom] at h'
-  exact h'
+  simpa only [y, AlgHom.id_apply, coe_groupAlgebraInvariantsAlgHom,
+    coe_groupAlgebraTwistedInvariantsAlgHom, Subalgebra.equivOfEq_symm,
+    Subalgebra.equivOfEq_apply] using congrArg Subtype.val h
 
 /-- Descent of exponent maps respects composition. -/
 @[simp]
@@ -84,10 +85,9 @@ theorem groupAlgebraInvariantsAlgHom_comp (f : Representation.IntertwiningMap rh
   let y := (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).symm x
   have h := DFunLike.congr_fun (groupAlgebraTwistedInvariantsAlgHom_comp (c := 1) (d := 1)
     (e := 1) f g (fun _ _ ↦ by simp) fun _ _ ↦ by simp) y
-  simp only [AlgHom.comp_apply, coe_groupAlgebraInvariantsAlgHom]
-  have h' := congrArg Subtype.val h
-  simp only [AlgHom.comp_apply, coe_groupAlgebraTwistedInvariantsAlgHom] at h'
-  exact h'
+  simpa only [y, AlgHom.comp_apply, coe_groupAlgebraInvariantsAlgHom,
+    coe_groupAlgebraTwistedInvariantsAlgHom, Subalgebra.equivOfEq_symm,
+    Subalgebra.equivOfEq_apply] using congrArg Subtype.val h
 
 variable [FiniteDimensional k L] [IsGalois k L]
 

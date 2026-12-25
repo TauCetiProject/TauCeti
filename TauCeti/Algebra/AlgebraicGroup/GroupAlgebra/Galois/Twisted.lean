@@ -389,8 +389,9 @@ theorem groupAlgebraTwistedAction_mapDomainBialgHom (f : Representation.Intertwi
   | single m a => simp [hc, f.isIntertwining]
 
 /-- The homomorphism of twisted invariants induced by an equivariant map `f` of exponent groups
-that carries the cocycle `d` to the cocycle `c`. On spectra it goes from the twisted form of
-`D(N)` given by `d` to the twisted form of `D(M)` given by `c`. -/
+that carries the cocycle `d` to the cocycle `c`. When `L/k` is a finite Galois extension of
+fields, on spectra it goes from the twisted form of `D(N)` given by `d` to the twisted form of
+`D(M)` given by `c`. -/
 noncomputable def groupAlgebraTwistedInvariantsAlgHom (f : Representation.IntertwiningMap rho tau)
     (h : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m))) :
     groupAlgebraTwistedInvariants c →ₐ[k] groupAlgebraTwistedInvariants d :=
@@ -436,7 +437,8 @@ theorem groupAlgebraTwistedInvariantsAlgHom_id
 
 /-- The homomorphisms of twisted invariants respect composition of exponent maps.
 
-This is not a `simp` lemma: `hf` and `hg` do not occur in its left side. -/
+This is not a `simp` lemma: the intermediate cocycle `d` and the hypotheses `hf`, `hg` occur in the
+left side only inside a proof argument, so `simp` cannot determine them. -/
 theorem groupAlgebraTwistedInvariantsAlgHom_comp (f : Representation.IntertwiningMap rho tau)
     (g : Representation.IntertwiningMap tau upsilon)
     (hf : ∀ σ m, c σ (.ofAdd m) = d σ (.ofAdd (f m)))
