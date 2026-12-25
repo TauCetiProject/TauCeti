@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Endomorphism
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 
 /-!
 # Ricci contraction of the Riemann curvature tensor
 
 The orthonormal trace formula bounds Ricci curvature by the dimension times the full
-Riemann curvature norm, with the tangent lengths of both arguments retained.
+Riemann curvature norm, with the tangent lengths of both arguments retained, and tracing once
+more bounds the scalar curvature by the square of the dimension times the full curvature norm.
 The pairing of two raised Ricci evaluations is bounded by the square of the dimension
 times the squared full curvature norm and the lengths of both arguments.
 
@@ -51,6 +53,17 @@ theorem abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm
     _ = _ := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
         VectorBundle.finrank_eq ℝ E (TangentSpace I) x, mul_assoc]
+
+/-- The full curvature norm of a smooth connection controls its scalar curvature: `|R| ≤ n² |Rm|`
+in dimension `n`. -/
+theorem abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm (x : M) :
+    |cov.scalarCurvature x| ≤ Module.finrank ℝ E ^ 2 * cov.riemannCurvatureNorm x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [cov.scalarCurvature_eq_sum x b]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  refine (Finset.sum_le_sum fun i _ ↦
+    cov.abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm x (b i) (b i)).trans_eq ?_
+  simp [b.norm_eq_one, VectorBundle.finrank_eq ℝ E (TangentSpace I) x, sq, mul_assoc]
 
 open TauCeti.Manifold
 

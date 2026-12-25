@@ -42,6 +42,8 @@ We follow Tropp's derivation from the joint convexity of the relative entropy
 * `Matrix.PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le` and
   `Matrix.IsHermitian.isGreatest_re_trace_exp`: the variational formula
   `Tr exp L = max_{Y ≥ 0} (Tr (Y L) + S(Y) + Tr Y)`.
+* `Matrix.PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_eq_iff`: the maximum is
+  attained only at `Y = exp L`.
 * `Matrix.IsHermitian.concaveOn_re_trace_exp_add_cfc_log`: **Lieb's concavity theorem**,
   `A ↦ Tr exp (H + log A)` is concave on the positive definite matrices.
 
@@ -84,6 +86,18 @@ theorem PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_le {Y L : Mat
   rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hZ.ker_mulVecLin_le Y), hL.cfc_log_exp,
     EReal.coe_le_coe_iff, map_sub] at hK
   linarith
+
+/-- **The equality case of the variational inequality for the trace exponential.** For a positive
+semidefinite `Y` and a Hermitian `L`, `Tr (Y L) + S(Y) + Tr Y = Tr exp L` only for `Y = exp L`. -/
+theorem PosSemidef.re_trace_mul_add_vonNeumannEntropy_add_re_trace_eq_iff {Y L : Matrix n n 𝕜}
+    (hY : Y.PosSemidef) (hL : L.IsHermitian) :
+    RCLike.re (Y * L).trace + Y.vonNeumannEntropy + RCLike.re Y.trace =
+      RCLike.re (NormedSpace.exp L).trace ↔ Y = NormedSpace.exp L := by
+  have hZ := hL.posDef_exp
+  rw [← hY.relativeEntropy_eq_re_trace_sub_trace_iff hZ.posSemidef,
+    hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hZ.ker_mulVecLin_le Y), hL.cfc_log_exp,
+    ← EReal.coe_sub, EReal.coe_eq_coe_iff]
+  constructor <;> intro h <;> linarith
 
 /-- **The variational formula for the trace exponential.** For a Hermitian `L`, `Tr exp L` is
 the maximum of `Tr (Y L) + S(Y) + Tr Y` over the positive semidefinite `Y`, attained at

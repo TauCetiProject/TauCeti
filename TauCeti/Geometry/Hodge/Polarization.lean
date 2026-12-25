@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Order
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Geometry.Hodge.BilinearForm
 public import TauCeti.Geometry.Hodge.Structure
 
@@ -43,6 +44,10 @@ realized that way must insert to match this convention.
   nondegenerately.
 * `TauCeti.Hodge.IsPolarization.of_smul`: a form polarizes if a positive multiple of it does.
 * `TauCeti.Hodge.Polarization`: a polarized Hodge structure's form, bundled with its relations.
+* `TauCeti.Hodge.Polarization.gramMatrix`: the Gram matrix of the rational form of a polarization in
+  a rational basis. It is invertible (`TauCeti.Hodge.Polarization.isUnit_det_gramMatrix`), symmetric
+  in even weight and alternating in odd weight, and it is also the matrix of the complex form in the
+  induced basis (`TauCeti.Hodge.Polarization.map_gramMatrix`).
 * `TauCeti.Hodge.IsPolarizable`: existence of some polarizing form.
 
 The Hodge–Riemann relations follow Voisin, *Hodge Theory and Complex Algebraic Geometry I*,
@@ -243,6 +248,77 @@ theorem ext {P P' : Polarization hℂ hs} (h : P.Qint = P'.Qint) : P = P' := by
   cases P
   cases P'
   simp_all
+
+/-! ### The Gram matrix in a rational basis -/
+
+section GramMatrix
+
+open scoped Matrix
+
+variable {Vℚ ι : Type*} [AddCommGroup Vℚ] [Module ℚ Vℚ] {ιℚ : V →ₗ[ℤ] Vℚ} [Fintype ι]
+  [DecidableEq ι]
+variable (P : Polarization hℂ hs) (hℚ : IsBaseChange ℚ ιℚ) (b : Module.Basis ι ℚ Vℚ)
+
+/-- The **Gram matrix** of the rational form of a polarization in a rational basis. -/
+noncomputable def gramMatrix : Matrix ι ι ℚ :=
+  LinearMap.BilinForm.toMatrix b (hℚ.bilinForm P.Qint)
+
+/-- The entries of the Gram matrix are the values of the rational form on basis vectors. -/
+@[simp]
+theorem gramMatrix_apply (i j : ι) :
+    P.gramMatrix hℚ b i j = hℚ.bilinForm P.Qint (b i) (b j) := by
+  rw [gramMatrix, LinearMap.BilinForm.toMatrix_apply]
+
+/-- The Gram matrix is the matrix of the rational form. -/
+theorem gramMatrix_def :
+    P.gramMatrix hℚ b = LinearMap.BilinForm.toMatrix b (hℚ.bilinForm P.Qint) :=
+  (rfl)
+
+/-- The rational form of a polarization is nondegenerate, so its Gram matrix is invertible. -/
+theorem isUnit_det_gramMatrix : IsUnit (P.gramMatrix hℚ b).det := by
+  have h : (hℚ.bilinForm P.Qint).Nondegenerate := by
+    rw [IsBaseChange.bilinForm_def]
+    exact LinearMap.BilinForm.Nondegenerate.congr hℚ.equiv
+      (P.isPolarization.nondegenerate.baseChange_of_isLocalization ℚ (nonZeroDivisors ℤ))
+  exact isUnit_iff_ne_zero.mpr ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mp h)
+
+/-- The Gram matrix of a polarization of odd weight is antisymmetric. -/
+theorem transpose_gramMatrix_of_odd (hn : Odd n) :
+    (P.gramMatrix hℚ b)ᵀ = -P.gramMatrix hℚ b := by
+  ext i j
+  rw [Matrix.transpose_apply, Matrix.neg_apply, gramMatrix_apply, gramMatrix_apply]
+  simpa using hℚ.bilinForm_apply_symm P.Qint (r := -1)
+    (by simpa using P.isPolarization.eq_neg_of_odd hn) (b i) (b j)
+
+/-- The Gram matrix of a polarization of even weight is symmetric. -/
+theorem transpose_gramMatrix_of_even (hn : Even n) :
+    (P.gramMatrix hℚ b)ᵀ = P.gramMatrix hℚ b := by
+  ext i j
+  rw [Matrix.transpose_apply, gramMatrix_apply, gramMatrix_apply]
+  simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
+    (by simpa using P.isPolarization.symm_of_even hn) (b i) (b j)
+
+/-- The Gram matrix of a polarization of odd weight is that of an alternating form. -/
+theorem isAlt_toBilin'_gramMatrix (hn : Odd n) :
+    (Matrix.toBilin' (P.gramMatrix hℚ b)).IsAlt := by
+  intro x
+  have h : x ⬝ᵥ P.gramMatrix hℚ b *ᵥ x = -(x ⬝ᵥ P.gramMatrix hℚ b *ᵥ x) := by
+    conv_lhs => rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
+      P.transpose_gramMatrix_of_odd hℚ b hn, Matrix.neg_mulVec, neg_dotProduct, dotProduct_comm]
+  rw [Matrix.toBilin'_apply']
+  exact self_eq_neg.mp h
+
+/-- The complexification of the Gram matrix is the matrix of the complex form of the polarization
+in the induced basis. -/
+theorem map_gramMatrix : (P.gramMatrix hℚ b).map (algebraMap ℚ ℂ) =
+    LinearMap.BilinForm.toMatrix (rationalBasis hℚ hℂ b) P.Q := by
+  ext i j
+  rw [Matrix.map_apply, gramMatrix_apply, LinearMap.BilinForm.toMatrix_apply, rationalBasis_apply,
+    rationalBasis_apply, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
+    ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ, P.Q_def,
+    bilinForm_rationalToComplexLinearEquiv_one_tmul, eq_ratCast]
+
+end GramMatrix
 
 end Polarization
 

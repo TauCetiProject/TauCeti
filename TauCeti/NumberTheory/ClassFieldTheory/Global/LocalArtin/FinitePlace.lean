@@ -13,7 +13,7 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Frobenius
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!

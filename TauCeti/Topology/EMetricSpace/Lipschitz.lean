@@ -27,7 +27,8 @@ records non-expansiveness (`edist` contraction) of `ENNReal.toReal` and `ENNReal
 `ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`), shows that the inclusion of a
 subset into a larger subset is `1`-Lipschitz, shows that a binary operation whose extended
 distances are bounded by the sum of those of its arguments is `2`-Lipschitz on the product
-(`LipschitzWith.uncurry_of_edist_le_add`), records that a map Lipschitz on a set is locally
+(`LipschitzWith.uncurry_of_edist_le_add`), records that a Lipschitz bound on a set only depends on
+the values there (`LipschitzOnWith.congr`), records that a map Lipschitz on a set is locally
 Lipschitz on that set (`LipschitzOnWith.locallyLipschitzOn`), covers any separable set on which a
 map is locally Lipschitz by countably many open sets on whose intersections with the set the map is
 Lipschitz (`LocallyLipschitzOn.exists_open_cover_lipschitzOnWith`), and shows
@@ -37,6 +38,8 @@ locally Lipschitz on that set.
 
 `LipschitzWith.pi` assembles maps into a finite product with the sup extended metric from a
 common coordinate bound, and `LipschitzWith.piMap` applies this bound to `Pi.map`.
+The iterates of a map that is `K`-Lipschitz on a set it maps into itself are `K ^ n`-Lipschitz
+there (`LipschitzOnWith.iterate`).
 
 `LipschitzOnWith.closure_of_continuousWithinAt` extends a Lipschitz bound to the closure when
 continuity is supplied only at the added points. `LipschitzOnWith.Icc_of_Ico` specializes this
@@ -105,6 +108,16 @@ protected theorem LipschitzWith.piMap {ι : Type*} [Fintype ι] {X Y : ι → Ty
   LipschitzWith.pi fun i ↦ by
     simpa only [Pi.map_apply, Function.comp_def, Function.eval_apply, mul_one] using
       (hf i).comp (LipschitzWith.eval i)
+
+/-- The iterates of a map that is `K`-Lipschitz on a set it maps into itself are
+`K ^ n`-Lipschitz on that set. This is the version of `LipschitzWith.iterate` on a set. -/
+protected theorem LipschitzOnWith.iterate {X : Type*} [PseudoEMetricSpace X] {f : X → X}
+    {K : ℝ≥0} {s : Set X} (hf : LipschitzOnWith K f s) (hsf : MapsTo f s s) :
+    ∀ n : ℕ, LipschitzOnWith (K ^ n) f^[n] s
+  | 0 => by simpa only [pow_zero, Function.iterate_zero] using LipschitzWith.id.lipschitzOnWith
+  | n + 1 => by
+    rw [pow_succ, Function.iterate_succ]
+    exact (hf.iterate hsf n).comp hf hsf
 
 /-- A Lipschitz bound extends to the closure if the prescribed values at the added points are
 continuous limits from the original set. Continuity on the original set follows from the bound. -/
@@ -195,6 +208,14 @@ theorem LipschitzOnWith.edist_apply_min_le {Y : Type*} [PseudoEMetricSpace Y]
 protected theorem LipschitzWith.inclusion {α : Type*} [PseudoEMetricSpace α] {s t : Set α}
     (h : s ⊆ t) : LipschitzWith 1 (Set.inclusion h) :=
   LipschitzWith.of_edist_le fun _ _ ↦ le_rfl
+
+/-- A function equal on a set to a Lipschitz function is Lipschitz there. -/
+protected theorem LipschitzOnWith.congr {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f g : X → Y} {K : ℝ≥0} {s : Set X}
+    (h : LipschitzOnWith K f s) (he : EqOn g f s) :
+    LipschitzOnWith K g s := fun x hx y hy ↦ by
+  rw [he hx, he hy]
+  exact h hx hy
 
 /-- A function that is Lipschitz on `s` is locally Lipschitz on `s`. -/
 protected theorem LipschitzOnWith.locallyLipschitzOn {α β : Type*} [PseudoEMetricSpace α]

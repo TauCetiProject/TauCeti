@@ -34,8 +34,10 @@ For endomorphisms that need not be injective, the cokernel length is subadditive
 `length (M ⧸ φψ(M)) ≤ length (M ⧸ φ(M)) + length (M ⧸ ψ(M))`
 (`TauCeti.length_quotient_range_comp_le`), hence at most the sum over the factors of a product
 (`TauCeti.length_quotient_range_list_prod_le`) and `m` times that of `φ` for `φ ^ m`
-(`TauCeti.length_quotient_range_pow_le`). The same holds inside a submodule `N`, with the colength
-of `N ⊓ φ(N)` in `N` in place of the cokernel and no hypothesis `φ(N) ⊆ N`
+(`TauCeti.length_quotient_range_pow_le`). For right multiplication by `a` on `A` the last bound
+reads `length (A ⧸ (a ^ k)) ≤ k * length (A ⧸ (a))` (`TauCeti.length_quotient_span_pow_le`). The
+same holds inside a submodule `N`, with the colength of `N ⊓ φ(N)` in `N` in place of the cokernel
+and no hypothesis `φ(N) ⊆ N`
 (`TauCeti.length_quotient_comap_subtype_map_comp_le`,
 `TauCeti.length_quotient_comap_subtype_map_list_prod_le`,
 `TauCeti.length_quotient_comap_subtype_map_pow_le`). The cokernel forms are the case `N = ⊤` of
@@ -173,6 +175,19 @@ theorem length_quotient_range_pow_le (φ : Module.End A M) (m : ℕ) :
   have h := length_quotient_comap_subtype_map_pow_le ⊤ φ m
   rwa [length_quotient_comap_subtype_top, length_quotient_comap_subtype_top, Submodule.map_top,
     Submodule.map_top] at h
+
+/-- The length of the quotient of `A` by the left ideal `(a ^ k)` is at most `k` times the length of
+`A ⧸ (a)`. This is the inequality companion of `TauCeti.length_quotient_span_pow_eq`, with no
+hypothesis on zero divisors, and the case of `TauCeti.length_quotient_range_pow_le` where the
+endomorphism is right multiplication by `a` on `A`. -/
+theorem length_quotient_span_pow_le (a : A) (k : ℕ) :
+    Module.length A (A ⧸ Ideal.span {a ^ k}) ≤ k * Module.length A (A ⧸ Ideal.span {a}) := by
+  have hpow : LinearMap.toSpanSingleton A A a ^ k = LinearMap.toSpanSingleton A A (a ^ k) := by
+    induction k with
+    | zero => ext; simp
+    | succ k ih => rw [pow_succ', ih]; ext; simp [pow_succ]
+  have h := length_quotient_range_pow_le (LinearMap.toSpanSingleton A A a) k
+  rwa [hpow, LinearMap.range_toSpanSingleton, LinearMap.range_toSpanSingleton] at h
 
 /-- **Cokernel length is insensitive to finite-length enlargement.** Let `φ` be an injective
 endomorphism of `M` and `N` a submodule with `φ(N) ⊆ N` and `M ⧸ N` of finite length. Then the

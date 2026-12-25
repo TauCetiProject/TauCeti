@@ -58,6 +58,14 @@ such set serves finitely many functions at once
 For `1 ≤ p`, a product `v • a` approximated by `1_s ψ • b` has error at most the part of `v • a`
 on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` times the error `a - b` on `s`
 (`TauCeti.eLpNorm_smul_sub_indicator_smul_le`).
+
+For a null-measurable set `s` and an exponent `p < ∞`, the constant indicator
+`s.indicator (fun _ ↦ c)` lies in `Lᵖ` if and only if `c = 0` or `μ s ≠ ∞`
+(`TauCeti.memLp_indicator_const_iff`).
+
+For an almost everywhere measurable index `Y` with finitely many values and functions `h y` in
+`Lᵖ`, the function `ω ↦ h (Y ω) ω` is the sum of the restrictions of the `h y` to the sets
+`{Y = y}`, so it lies in `Lᵖ` (`MeasureTheory.memLp_eval_of_finite`).
 -/
 
 public section
@@ -294,3 +302,25 @@ theorem TauCeti.eLpNorm_smul_sub_indicator_smul_le {α 𝕜 E : Type*} [Measurab
     (add_le_add le_rfl (eLpNorm_indicator_le _ hs))) ?_)
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, eLpNorm_indicator_eq_eLpNorm_restrict hs]
   exact eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hψ.restrict
+
+/-- For a null-measurable set and an exponent `p < ∞`, the indicator of the set with a constant
+value is in `Lᵖ` if and only if the constant is zero or the set has finite measure. -/
+theorem TauCeti.memLp_indicator_const_iff {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {s : Set α} (hs : NullMeasurableSet s μ) (hp : p ≠ ∞) {c : E} :
+    MemLp (s.indicator fun _ ↦ c) p μ ↔ c = 0 ∨ μ s ≠ ∞ := by
+  rw [memLp_indicator_iff_restrict hs, memLp_const_iff hp, Measure.restrict_apply_univ,
+    lt_top_iff_ne_top]
+
+/-- Following the branch `h y` selected by an almost everywhere measurable finite index `Y`
+preserves membership in `Lᵖ`. -/
+theorem MeasureTheory.memLp_eval_of_finite {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [Finite β] [MeasurableSingletonClass β] [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] {μ : Measure Ω} {p : ℝ≥0∞} {Y : Ω → β} (hY : AEMeasurable Y μ)
+    {h : β → Ω → E}
+    (hh : ∀ y, MemLp (h y) p μ) : MemLp (fun ω ↦ h (Y ω) ω) p μ := by
+  classical
+  have := Fintype.ofFinite β
+  have hsum := memLp_finsetSum Finset.univ fun y _ ↦
+    (hh y).indicator (hY.nullMeasurableSet_preimage (measurableSet_singleton y))
+  refine hsum.ae_eq (.of_forall fun ω ↦ ?_)
+  simp [Set.indicator_apply]

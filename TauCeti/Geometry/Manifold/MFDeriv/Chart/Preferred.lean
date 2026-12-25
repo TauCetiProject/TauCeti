@@ -29,6 +29,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq` and
     `TauCeti.Manifold.hasMFDerivAt_of_hasFDerivWithinAt_extChartAt_target`: infer `HasMFDerivAt`
     from local linearity or a Fréchet derivative on the chart target (including corners).
+  - `ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id`: a map reading as the identity on
+    the target of the preferred chart has the identity as derivative.
   - `ContDiffAt.contMDiffAt_extChartAt_symm_comp_extChartAt` and
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_isInteriorPoint`: transfer `C^n` regularity
     between model spaces and manifolds (into a boundaryless target, or at an interior point).
@@ -119,6 +121,16 @@ theorem ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq
   convert hd using 1
   ext v
   rfl
+
+/-- A continuous map between manifolds with the same model whose preferred coordinate expression at
+`x` is the identity on the target of the preferred chart at `x` has the identity of the model space
+as manifold derivative at `x`. -/
+theorem ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H N] {f : M → N} {x : M} (hf : ContinuousAt f x)
+    (h : EqOn (writtenInExtChartAt I I x f) id (extChartAt I x).target) :
+    HasMFDerivAt I I f x (ContinuousLinearMap.id 𝕜 E) :=
+  hf.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq _
+    (Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin x) h)
 
 /-- A map `g` between model spaces which is `C^n` at the chart image of `x` and sends it to the
 chart image of `y` gives, read back through the extended charts at `x` and `y`, a map `M → M'`

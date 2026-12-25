@@ -21,7 +21,9 @@ composition with equivalences apply to scalar multiples. As a continuous linear 
 equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ • id`
 (`ContinuousLinearEquiv.coe_smulLeft`, `ContinuousLinearEquiv.coe_smulLeft_symm`), for any group
 acting as `smulLeft` requires; pointwise, the inverse acts as `g⁻¹`
-(`ContinuousLinearEquiv.smulLeft_symm_apply`).
+(`ContinuousLinearEquiv.smulLeft_symm_apply`). More generally, the inverse of any continuous linear
+equivalence acting as `x ↦ c • x` acts as `x ↦ c⁻¹ • x`
+(`ContinuousLinearEquiv.symm_apply_of_eq_smul`).
 
 For the plain linear equivalence `LinearEquiv.smulOfUnit a` of a unit `a` of a topological ring
 acting continuously on `M`, the inverse evaluated at a fixed vector depends continuously on `a`
@@ -43,6 +45,22 @@ theorem exists_coe_eq_smul (T : E ≃L[𝕜] F) {d : 𝕜} (hd : d ≠ 0) :
       (U.symm : F →L[𝕜] E) = d⁻¹ • (T.symm : F →L[𝕜] E) :=
   ⟨.ofContinuousLinearMap (d • (T : E →L[𝕜] F)) (d⁻¹ • (T.symm : F →L[𝕜] E))
     (by simp [smul_smul, hd]) (by simp [smul_smul, hd]), by simp, by simp⟩
+
+section Dilation
+
+variable {R 𝕜 M : Type*} [Semiring R] [DivisionSemiring 𝕜] [AddCommMonoid M] [Module R M]
+  [Module 𝕜 M] [TopologicalSpace M]
+
+/-- The inverse of the dilation `x ↦ c x` is the dilation by `c⁻¹`. If `c = 0`, then `M` is
+trivial. -/
+theorem symm_apply_of_eq_smul {e : M ≃L[R] M} {c : 𝕜} (he : ∀ x, e x = c • x) (x : M) :
+    e.symm x = c⁻¹ • x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · have hx : x = 0 := by simpa using he (e.symm x)
+    rw [hx, map_zero, smul_zero]
+  · rw [e.symm_apply_eq, he, smul_inv_smul₀ hc]
+
+end Dilation
 
 end ContinuousLinearEquiv
 

@@ -22,7 +22,9 @@ The general restriction square for every subgroup is proved in `RepresentationTh
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
 at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,
 injectivity only on that subgroup's fixed vectors suffices. Cofinality of these subgroups turns
-prescribed-subgroup lifting into surjectivity of the smooth transpose.
+prescribed-subgroup lifting into surjectivity of the smooth transpose
+(`Representation.IntertwiningMap.smoothDualMap_surjective_of_injective`, and
+`Representation.IntertwiningMap.exists_dualMap_eq_of_injective` for the unbundled transpose).
 
 ## References
 
@@ -42,6 +44,16 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Separately
 section Invariants
 
 variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)
+
+/-- A linear form composed with the averaging projector of an open subgroup is a smooth vector of
+the dual. -/
+theorem comp_smoothAverage_mem_smoothVectors_dual (l : Dual A V) :
+    l ∘ₗ smoothAverage (ρ.comp U.toSubgroup.subtype) hU ∈ ρ.dual.smoothVectors :=
+  mem_smoothVectors_iff_exists_openSubgroup.2 ⟨U, fun u hu ↦ mem_stabilizer.2 <|
+    LinearMap.ext fun v ↦ by
+      rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+      exact congrArg l (smoothAverage_apply_apply (ρ.comp U.toSubgroup.subtype) hU
+        ⟨u⁻¹, inv_mem hu⟩ v)⟩
 
 private noncomputable def smoothDualInvariantsEquivAlgebraic :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
@@ -200,6 +212,17 @@ theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningM
   refine ⟨m.val, ?_⟩
   simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res] using congrArg Subtype.val hm
 
+omit [IsSmooth ρ] in
+/-- Over a field in which the compact open subgroups of invertible pro-order form a neighbourhood
+basis, every smooth linear form on the source of an injective map into a smooth representation is
+the transpose of a smooth linear form on the target. This is
+`IntertwiningMap.smoothDualMap_surjective_of_injective` for the unbundled transpose. -/
+theorem IntertwiningMap.exists_dualMap_eq_of_injective (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) {l : Dual k V}
+    (hl : l ∈ ρ.dual.smoothVectors) : ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
+  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
+  exact ⟨m.val, m.property, LinearMap.ext fun w ↦ by
+    simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w⟩
 
 end Field
 
