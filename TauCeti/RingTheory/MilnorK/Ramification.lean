@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
@@ -36,10 +37,13 @@ When `w` is trivial on `F`, which is not a valuation extension with positive ram
 
 * `Valuation.serreMap_map_algebraMap`: `d_s ∘ res_{E/F} = Φ ∘ d_t`, with `Φ` written as
   `SerreAlgebra.rescale e ∘ SerreAlgebra.shift c⁻¹ ∘ SerreAlgebra.map ι`.
-* `Valuation.milnorResidue_map_algebraMap`: `∂_w(res_{E/F} x) = e · ι(∂_v x)`.
+* `Valuation.milnorResidue_map_algebraMap`, `Valuation.degreeMilnorResidue_degreeMap_algebraMap`:
+  `∂_w(res_{E/F} x) = e · ι(∂_v x)`.
 * `Valuation.milnorSpecialization_map_algebraMap`: `λ_s(res_{E/F} x) = ι(λ_t x) + ι(∂_v x) {c}`.
 * `Valuation.milnorResidue_map_algebraMap_mul_ofUnit`:
   `∂_w(res_{E/F} x · {y}) = ord_w y · ι(λ_t x) - ι(∂_v x) {∂_w{y, t}}` for `y ∈ Eˣ`.
+* `Valuation.milnorResidue_map_of_comap_eq`: `∂_w ∘ φ_* = ρ_* ∘ ∂_v` for a homomorphism `φ` of
+  valued fields inducing `ρ` on residue fields.
 * `Valuation.milnorResidue_map_of_forall_ord_eq_zero`: if `ord_w` vanishes on the image of
   `Fˣ`, then `∂_w(res_{E/F} x) = 0`.
 
@@ -97,6 +101,18 @@ theorem milnorResidue_map_algebraMap {e : ℤ}
   rw [milnorResidue_apply, v.serreMap_map_algebraMap w t ht s hs h, milnorResidue_apply]
   simp
 
+/-- **The ramification formula for the higher residue in a fixed degree**: if `w` extends `v` along
+`E / F` with `ord_w r = e · ord_v r` for `r ∈ F`, then `∂_w(res_{E/F} x) = e · ι(∂_v x)` in
+`K_nᴹ(k_w)` for every `x ∈ K_{n+1}ᴹ(F)`. -/
+theorem degreeMilnorResidue_degreeMap_algebraMap {e : ℤ}
+    (h : ∀ r : F, w.ord (algebraMap F E r) = e * v.ord r) {n : ℕ} (x : degree F (n + 1)) :
+    w.degreeMilnorResidue s hs n (degreeMap (algebraMap F E) (n + 1) x) =
+      e • degreeMap (algebraMap (IsLocalRing.ResidueField v.valuationSubring)
+        (IsLocalRing.ResidueField w.valuationSubring)) n (v.degreeMilnorResidue t ht n x) :=
+  Subtype.ext (by
+    rw [coe_degreeMilnorResidue_apply, coe_degreeMap, v.milnorResidue_map_algebraMap w t ht s hs h,
+      AddSubgroupClass.coe_zsmul, coe_degreeMap, coe_degreeMilnorResidue_apply])
+
 /-- **Specializations along a valuation extension.** Let `w` extend `v` along `E / F`, and let
 `t ∈ Fˣ` and `s ∈ Eˣ` have order one. Then for every class `x` of `K_*ᴹ(F)`,
 `λ_s(res_{E/F} x) = ι(λ_t x) + ι(∂_v x) {c}`, where `ι : k_v → k_w` is the residue-field embedding
@@ -145,6 +161,25 @@ theorem milnorResidue_map_algebraMap_mul_ofUnit (x : MilnorK F) (y : Eˣ) :
   abel
 
 end Extension
+
+/-- **Residues are natural for homomorphisms of valued fields.** Let `φ : F → E` be a ring
+homomorphism with `v = w ∘ φ`, and let `ρ` be a homomorphism of residue fields induced by `φ`. Then
+`∂_w(φ_* x) = ρ_*(∂_v x)` for every class `x` of `K_*ᴹ(F)`. -/
+theorem milnorResidue_map_of_comap_eq (φ : F →+* E) (v : Valuation F ℤᵐ⁰) (w : Valuation E ℤᵐ⁰)
+    (hφ : w.comap φ = v) (t : Fˣ) (ht : v.ord (t : F) = 1) (s : Eˣ) (hs : w.ord (s : E) = 1)
+    (ρ : IsLocalRing.ResidueField v.valuationSubring →+*
+      IsLocalRing.ResidueField w.valuationSubring)
+    (hρ : ∀ (a : v.valuationSubring) (b : w.valuationSubring), (b : E) = φ a →
+      ρ (IsLocalRing.residue _ a) = IsLocalRing.residue _ b) (x : MilnorK F) :
+    w.milnorResidue s hs (MilnorK.map φ x) = MilnorK.map ρ (v.milnorResidue t ht x) := by
+  -- Regard `E` as an `F`-algebra through `φ`, so that `algebraMap F E` is `φ` by definition.
+  let := φ.toAlgebra
+  have : v.HasExtension w := ⟨by rw [← hφ]; rfl⟩
+  have hρ' : algebraMap _ _ = ρ := RingHom.ext fun a ↦ by
+    obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective a
+    exact (hρ a (algebraMap _ _ a) rfl).symm
+  rw [← hρ', ← one_zsmul (MilnorK.map (algebraMap _ _) _)]
+  exact v.milnorResidue_map_algebraMap w t ht s hs (fun r ↦ by rw [one_mul, ← hφ, ord_comap]; rfl) x
 
 /-- **Residues of classes from a subfield on which the valuation is trivial.** If `φ : F → E` is a
 ring homomorphism and `ord_w` vanishes on `φ(Fˣ)`, then the residue at `w` of the image of every
