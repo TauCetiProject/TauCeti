@@ -578,14 +578,10 @@ theorem conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff {N : K}
     {w : BesselIndex ϱ κ → K} :
     ((besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ w = 0 ↔
       (∀ a : Fin ϱ, w (.inr (.inr a)) = 0) ∧ w (BesselIndex.z ϱ κ) = 0 := by
-  -- The entry `j` of `fᴴ J w` is the entry of `J w` at the frame index `f_j`.
-  have h (j : Fin (ϱ + 1)) :
-      ((splitGram ϱ (middleGram N)).submatrix besselFrame id *ᵥ w) j =
-        (splitGram ϱ (middleGram N) *ᵥ w) (besselFrame j) := by
-    simp only [mulVec, dotProduct, submatrix_apply, id_eq]
-  rw [besselFrameMatrix_conjTranspose_mul, funext_iff, Fin.forall_fin_succ']
-  simp only [h, Pi.zero_apply, besselFrame_castSucc, besselFrame_last, splitGram_mulVec_apply_inl,
-    splitGram_middleGram_mulVec_apply_z, mul_eq_zero, neg_eq_zero, hN, false_or]
+  rw [besselFrameMatrix_conjTranspose_mul, submatrix_id_mulVec, funext_iff, Fin.forall_fin_succ']
+  simp only [Function.comp_apply, Pi.zero_apply, besselFrame_castSucc, besselFrame_last,
+    splitGram_mulVec_apply_inl, splitGram_middleGram_mulVec_apply_z, mul_eq_zero, neg_eq_zero, hN,
+    false_or]
 
 /-- **The vectors orthogonal to both frames.** For an isometry `γ` of the split form of
 `diag(1_κ, -N)`, `N ≠ 0`, a vector `y` is orthogonal to `f` and to `γ f` exactly when `y` and
