@@ -69,7 +69,7 @@ and the natural number `n` is nonzero, every `K`-point of an abelian scheme over
 theorem surjective_pow_points {K : Type u} [Field K] [IsAlgClosed K]
     (A : AbelianScheme (Spec (.of K))) {n : ℕ} (hn : n ≠ 0) :
     Function.Surjective fun x : Points (R := K) A.toOver.hom ↦ x ^ n := by
-  have := surjective_mulBy_left (A := A) (n := n) fun _ ↦ .inl (Int.natCast_ne_zero.mpr hn)
+  have := surjective_mulBy_left (A := A) (n := n) (.inl (Int.natCast_ne_zero.mpr hn))
   simpa using A.surjective_zpow_points (n : ℤ)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

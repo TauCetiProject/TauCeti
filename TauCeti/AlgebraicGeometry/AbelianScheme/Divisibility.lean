@@ -145,8 +145,8 @@ include hn
 preserving the group laws are equal when `h ^ n = h' ^ n`, in every residue characteristic. -/
 theorem zpow_left_inj_of_ne_zero {h h' : A.toOver ⟶ B.toOver} [IsMonHom h] [IsMonHom h'] :
     h ^ n = h' ^ n ↔ h = h' :=
-  have := flat_mulBy_left (A := A) fun _ ↦ .inl hn
-  have := surjective_mulBy_left (A := A) fun _ ↦ .inl hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   zpow_left_inj
 
 /-- **Homomorphisms have no torsion.** If `n ≠ 0` and a morphism `h : A ⟶ B` over `S` preserving
@@ -154,8 +154,8 @@ the group laws satisfies `h ^ n = 1`, then `h` is the zero homomorphism `1`, in 
 characteristic. -/
 theorem eq_one_of_zpow_eq_one_of_ne_zero {h : A.toOver ⟶ B.toOver} [IsMonHom h]
     (e : h ^ n = 1) : h = 1 :=
-  have := flat_mulBy_left (A := A) fun _ ↦ .inl hn
-  have := surjective_mulBy_left (A := A) fun _ ↦ .inl hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   eq_one_of_zpow_eq_one e
 
 variable [IsCommMonObj A.toOver]
@@ -167,8 +167,8 @@ is `f = h ≫ [n]`, if and only if for every scheme `T` over `S`, `f` sends each
 theorem existsUnique_comp_mulBy_eq_iff_of_ne_zero (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       ∀ (T : Over S) (x : T ⟶ A.toOver), x ^ n = 1 → x ≫ toOverHom f = 1 :=
-  have := flat_mulBy_left (A := A) fun _ ↦ .inl hn
-  have := surjective_mulBy_left (A := A) fun _ ↦ .inl hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   existsUnique_comp_mulBy_eq_iff f
 
 /-- **Torsion detects divisibility by a nonzero integer.** Let the group law of `A` be
@@ -178,8 +178,8 @@ This holds in every residue characteristic. -/
 theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_ne_zero (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       GroupScheme.torsionι (CommGrp.mk A.toOver) n ≫ toOverHom f = 1 :=
-  have := flat_mulBy_left (A := A) fun _ ↦ .inl hn
-  have := surjective_mulBy_left (A := A) fun _ ↦ .inl hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one f
 
 end NeZero

@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 

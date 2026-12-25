@@ -25,8 +25,9 @@ a morphism of schemes `g` is locally quasi-finite (Zariski's main theorem,
 
 Multiplication by every nonzero integer is finite, in every residue characteristic
 (`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`). So every endomorphism `f` that
-divides a nonzero integer `n`, in the sense that `f ≫ g = [n]` for some `g`, is an isogeny. This applies to multiplication by a nonzero
-element `a` of the ring of integers of a number field acting on `A`, since `a` divides its norm.
+divides a nonzero integer `n`, in the sense that `f ≫ g = [n]` for some `g`, is an isogeny. This
+applies to multiplication by a nonzero element `a` of the ring of integers of a number field
+acting on `A`, since `a` divides its norm.
 
 ## Main results
 
@@ -91,7 +92,7 @@ theorem isIsogeny_of_comp_eq_mulBy (f : A ⟶ A) (g : A.toOver ⟶ A.toOver) {n 
     (h : toOverHom f ≫ g = A.mulBy n) : IsIsogeny f := by
   have : IsFinite ((toOverHom f).left ≫ g.left) := by
     rw [← Over.comp_left, h]
-    exact isFinite_mulBy_left fun _ ↦ .inl hn
+    exact isFinite_mulBy_left (.inl hn)
   exact isIsogeny_of_locallyQuasiFinite_comp f g.left
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

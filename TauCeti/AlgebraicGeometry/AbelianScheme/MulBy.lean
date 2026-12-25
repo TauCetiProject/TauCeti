@@ -28,11 +28,10 @@ any `T ⟶ S` carries `[n]` to `[n]`, and over a field `[n]` is the multiplicati
 corresponding abelian variety. On an abelian scheme of relative dimension zero, `[n]` is the
 identity for every `n`, including `0`.
 
-The main results say that `[n]` is finite, flat and surjective when, at every point `s` of `S`,
-either `n ≠ 0` or the fibre `A_s` has dimension zero; this holds in particular when `n` is
-invertible on `S`. The proof reduces to the fibres: finiteness and surjectivity are detected on
-them, flatness by the fibrewise criterion of flatness, and on a fibre over a field `κ(s)`
-multiplication by a nonzero integer is an isogeny of abelian varieties
+The main results say that `[n]` is finite, flat and surjective when `n ≠ 0`, or when every fibre
+of `A` has dimension zero. The proof reduces to the fibres: finiteness and surjectivity are
+detected on them, flatness by the fibrewise criterion of flatness, and on a fibre over a field
+`κ(s)` multiplication by a nonzero integer is an isogeny of abelian varieties
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`), in every residue characteristic. No
 Noetherian, reducedness or connectedness hypothesis on `S` is needed.
 
@@ -194,34 +193,31 @@ private lemma isFinite_and_flat_and_surjective_baseChange_mulBy_left {n : ℤ} (
 variable {A} {n : ℤ}
 
 /-- **Multiplication by a nonzero integer is surjective**, in every residue characteristic. More
-generally, if at every point `s` of `S` either `n ≠ 0` or the fibre of `A` over `s` has dimension
-zero, then `[n]` is surjective. -/
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is surjective. -/
 theorem surjective_mulBy_left
-    (hn : ∀ s : S, n ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     Surjective (A.mulBy n).left :=
   (A.mulBy n).surjective_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.2
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).2.2
 
 /-- **Multiplication by a nonzero integer is finite**, in every residue characteristic. More
-generally, if at every point `s` of `S` either `n ≠ 0` or the fibre of `A` over `s` has dimension
-zero, then `[n]` is finite. -/
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is finite. -/
 theorem isFinite_mulBy_left
-    (hn : ∀ s : S, n ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     IsFinite (A.mulBy n).left :=
   (A.mulBy n).isFinite_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).1
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).1
 
 /-- **Multiplication by a nonzero integer is flat**, in every residue characteristic. More
-generally, if at every point `s` of `S` either `n ≠ 0` or the fibre of `A` over `s` has dimension
-zero, then `[n]` is flat. -/
-theorem flat_mulBy_left (hn : ∀ s : S, n ≠ 0 ∨ A.relativeDimension s = 0) :
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is flat. -/
+theorem flat_mulBy_left (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     Flat (A.mulBy n).left :=
   have := isFinite_mulBy_left hn
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).2.1
 
 /-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
 instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=
