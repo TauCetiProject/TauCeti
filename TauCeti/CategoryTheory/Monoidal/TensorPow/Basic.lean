@@ -38,7 +38,9 @@ identity.
 * `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
-  `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`.
+  `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
+* `TauCeti.tensorPowAddCommIso`: the re-bracketing
+  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors.
 -/
 
 public section
@@ -306,6 +308,140 @@ theorem tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom (X : C) (m n : ℕ
   simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   monoidal
 
+section AddComm
+
+/-- The coherence isomorphism `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`
+which re-brackets the `m + n` factors, without permuting them. -/
+def tensorPowAddCommIso (X : C) (m n : ℕ) :
+    tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m :=
+  tensorPowAddIso X m n ≪≫ eqToIso (congrArg (tensorPow X) (Nat.add_comm n m)) ≪≫
+    (tensorPowAddIso X n m).symm
+
+/-- The defining formula of `tensorPowAddCommIso`, on morphisms. -/
+theorem tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom = (tensorPowAddIso X m n).hom ≫
+      eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) ≫ (tensorPowAddIso X n m).inv :=
+  (rfl)
+
+/-- Joining the two blocks after re-bracketing is joining them before. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom ≫ (tensorPowAddIso X n m).hom =
+      (tensorPowAddIso X m n).hom ≫ eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Splitting into two blocks and then re-bracketing is splitting into the other two blocks. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddIso_inv_comp_tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddIso X m n).inv ≫ (tensorPowAddCommIso X m n).hom =
+      eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) ≫ (tensorPowAddIso X n m).inv := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing in one direction and then in the other is the identity. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddCommIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom ≫ (tensorPowAddCommIso X n m).hom =
+      𝟙 (tensorPow X m ⊗ tensorPow X n) := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing in the other direction is the inverse. -/
+@[simp]
+theorem tensorPowAddCommIso_inv (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).inv = (tensorPowAddCommIso X n m).hom := by
+  simp [tensorPowAddCommIso]
+
+/-- Re-bracketing two blocks of the same length is the identity. -/
+@[simp]
+theorem tensorPowAddCommIso_self (X : C) (n : ℕ) :
+    tensorPowAddCommIso X n n = Iso.refl (tensorPow X n ⊗ tensorPow X n) := by
+  ext
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing with an empty second block changes only unitors. -/
+theorem tensorPowAddCommIso_zero_right_hom (X : C) (m : ℕ) :
+    (tensorPowAddCommIso X m 0).hom = (ρ_ (tensorPow X m)).hom ≫ (λ_ (tensorPow X m)).inv := by
+  simp [tensorPowAddCommIso_hom, tensorPowAddIso_zero_right_hom]
+
+/-- Re-bracketing with an empty first block changes only unitors. -/
+theorem tensorPowAddCommIso_zero_left_hom (X : C) (n : ℕ) :
+    (tensorPowAddCommIso X 0 n).hom = (λ_ (tensorPow X n)).hom ≫ (ρ_ (tensorPow X n)).inv := by
+  simp [tensorPowAddCommIso_hom, tensorPowAddIso_zero_right_inv]
+
+/-- Moving a joined pair of blocks to the left is moving the two blocks one after the other. -/
+@[reassoc]
+theorem whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
+    tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫ (tensorPowAddCommIso X m (b + a)).hom =
+      (α_ _ _ _).inv ≫ (tensorPowAddCommIso X m a).hom ▷ tensorPow X b ≫ (α_ _ _ _).hom ≫
+        tensorPow X a ◁ (tensorPowAddCommIso X m b).hom ≫ (α_ _ _ _).inv ≫
+          (tensorPowAddIso X a b).hom ▷ tensorPow X m := by
+  have h₁ := tensorPowAddIso_assoc X m a b
+  have h₂ := tensorPowAddIso_assoc X a b m
+  have h₃ := tensorPowAddIso_assoc X a m b
+  -- Join all three blocks, and compare in the single tensor power `tensorPow X (m + (b + a))`.
+  rw [← cancel_mono (tensorPowAddIso X (b + a) m).hom, ← cancel_epi (α_ _ _ _).hom]
+  simp only [Category.assoc, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, Iso.hom_inv_id_assoc,
+    h₂, Iso.inv_hom_id_assoc]
+  rw [← whiskerLeft_comp_assoc, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    whiskerLeft_eqToHom_tensorPowAddIso_hom_assoc X a (Nat.add_comm b m)]
+  have h₁' : (α_ _ _ _).hom ≫ tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫
+      (tensorPowAddIso X m (b + a)).hom =
+      (tensorPowAddIso X m a).hom ▷ tensorPow X b ≫ (tensorPowAddIso X (a + m) b).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.add_assoc b a m).symm) := by
+    rw [reassoc_of% h₁]; simp
+  have h₃' : (α_ _ _ _).hom ≫ tensorPow X a ◁ (tensorPowAddIso X m b).hom ≫
+      (tensorPowAddIso X a (b + m)).hom =
+      (tensorPowAddIso X a m).hom ▷ tensorPow X b ≫ (tensorPowAddIso X (m + a) b).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.add_assoc b m a).symm) := by
+    rw [reassoc_of% h₃]; simp
+  rw [reassoc_of% h₁', reassoc_of% h₃', ← comp_whiskerRight_assoc,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, comp_whiskerRight_assoc,
+    eqToHom_whiskerRight_tensorPowAddIso_hom_assoc X (Nat.add_comm a m)]
+  simp
+
+/-- Moving a joined pair of blocks to the right is moving the two blocks one after the other. -/
+@[reassoc]
+theorem tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
+    (tensorPowAddIso X a b).hom ▷ tensorPow X m ≫ (tensorPowAddCommIso X (b + a) m).hom =
+      (α_ _ _ _).hom ≫ tensorPow X a ◁ (tensorPowAddCommIso X b m).hom ≫ (α_ _ _ _).inv ≫
+        (tensorPowAddCommIso X a m).hom ▷ tensorPow X b ≫ (α_ _ _ _).hom ≫
+          tensorPow X m ◁ (tensorPowAddIso X a b).hom := by
+  let e : (tensorPow X a ⊗ tensorPow X b) ⊗ tensorPow X m ≅
+      tensorPow X m ⊗ (tensorPow X a ⊗ tensorPow X b) :=
+    α_ _ _ _ ≪≫ whiskerLeftIso _ (tensorPowAddCommIso X b m) ≪≫ (α_ _ _ _).symm ≪≫
+      whiskerRightIso (tensorPowAddCommIso X a m) _ ≪≫ α_ _ _ _
+  have h : tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫ (tensorPowAddCommIso X m (b + a)).hom =
+      e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by
+    rw [whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom]
+    simp [e]
+  rw [← Iso.eq_comp_inv, tensorPowAddCommIso_inv]
+  calc _ = e.hom ≫ e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by simp
+    _ = _ := by rw [← h]; simp [e]
+
+/-- Moving a block of length one, with its trailing unit removed, appends it on the right. -/
+theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom (X : C) (n : ℕ) :
+    tensorPow X (n + 1) ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X (n + 1) 1).hom ≫
+        (ρ_ X).hom ▷ tensorPow X (n + 1) =
+      (α_ X (tensorPow X n) X).hom ≫ X ◁ (tensorPowSuccIso X n).hom := by
+  rw [← tensorPowSuccIso_succ_hom, tensorPowSuccIso_hom, ← tensorPowAddIso_one_hom,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom]
+
+/-- Moving a block of length one, with its trailing unit removed, from the left to the right end
+of a tensor power. This is the inverse of
+`whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom`. -/
+theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_one_hom (X : C) (n : ℕ) :
+    (ρ_ X).inv ▷ tensorPow X (n + 1) ≫ (tensorPowAddCommIso X 1 (n + 1)).hom ≫
+        tensorPow X (n + 1) ◁ (ρ_ X).hom =
+      X ◁ (tensorPowSuccIso X n).inv ≫ (α_ X (tensorPow X n) X).inv := by
+  let e : tensorPow X (n + 1) ⊗ X ≅ X ⊗ tensorPow X (n + 1) :=
+    whiskerLeftIso _ (ρ_ X).symm ≪≫ tensorPowAddCommIso X (n + 1) 1 ≪≫ whiskerRightIso (ρ_ X) _
+  let e' : tensorPow X (n + 1) ⊗ X ≅ X ⊗ tensorPow X (n + 1) :=
+    α_ X (tensorPow X n) X ≪≫ whiskerLeftIso X (tensorPowSuccIso X n)
+  have h : e = e' := Iso.ext (whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom X n)
+  simpa [e, e'] using congrArg Iso.inv h
+
+end AddComm
+
 section Map
 
 /-- The `n`-th tensor power `f ⊗ₘ ⋯ ⊗ₘ f` of a morphism `f : X ⟶ Y`. -/
@@ -389,6 +525,16 @@ theorem tensorPowMap_eqToHom {X Y : C} (f : X ⟶ Y) {m n : ℕ} (h : m = n) :
     tensorPowMap f m ≫ eqToHom (congrArg (tensorPow Y) h) =
       eqToHom (congrArg (tensorPow X) h) ≫ tensorPowMap f n := by
   subst h; simp
+
+/-- Re-bracketing two blocks is natural. -/
+@[reassoc]
+theorem tensorPowAddCommIso_hom_naturality {X Y : C} (f : X ⟶ Y) (m n : ℕ) :
+    (tensorPowMap f m ⊗ₘ tensorPowMap f n) ≫ (tensorPowAddCommIso Y m n).hom =
+      (tensorPowAddCommIso X m n).hom ≫ (tensorPowMap f n ⊗ₘ tensorPowMap f m) := by
+  rw [← cancel_mono (tensorPowAddIso Y n m).hom, Category.assoc, Category.assoc,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, tensorPowAddIso_hom_naturality_assoc,
+    tensorPowAddIso_hom_naturality, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom_assoc,
+    tensorPowMap_eqToHom f (Nat.add_comm n m)]
 
 /-- Appending a factor on the right is natural. -/
 @[reassoc]
