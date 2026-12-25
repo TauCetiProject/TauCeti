@@ -38,6 +38,8 @@ is sufficient for every partial matrix exactly when `G` is chordal.
   is positive definiteness.
 * `SimpleGraph.isPartiallyPosDef_bot_iff`: for the empty pattern over a nontrivial star-ordered
   ring without zero divisors, it is positivity of the diagonal.
+* `SimpleGraph.IsPatternCompletion.trace_mul_eq`: the trace pairing of a completion with a matrix
+  vanishing off the pattern only depends on the partial matrix.
 * `SimpleGraph.isPatternCompletion_top_iff`, `SimpleGraph.isPatternCompletion_bot_iff`: for the
   complete pattern a completion is the matrix itself, and for the empty pattern it is any matrix
   with the same diagonal.
@@ -103,6 +105,18 @@ theorem trans (h : G.IsPatternCompletion A B) (h' : G.IsPatternCompletion B C) :
 /-- A completion with respect to a pattern is a completion with respect to every smaller one. -/
 theorem anti (hGH : G ≤ H) (h : H.IsPatternCompletion A B) : G.IsPatternCompletion A B :=
   fun i j hij ↦ h i j (hij.imp_right fun h ↦ hGH h)
+
+/-- If `M` vanishes off the pattern `G`, then `tr (B * M)` depends only on the entries of `B` in
+the pattern. -/
+theorem trace_mul_eq [Fintype V] [NonUnitalNonAssocSemiring α] {M : Matrix V V α}
+    (h : G.IsPatternCompletion A B)
+    (hM : ∀ i j, i ≠ j → ¬G.Adj i j → M i j = 0) : (B * M).trace = (A * M).trace := by
+  simp only [trace, diag_apply, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hij : i = j ∨ G.Adj i j
+  · rw [h.apply_eq hij]
+  · obtain ⟨hne, hadj⟩ := not_or.1 hij
+    rw [hM j i (Ne.symm hne) (mt Adj.symm hadj), mul_zero, mul_zero]
 
 end IsPatternCompletion
 
