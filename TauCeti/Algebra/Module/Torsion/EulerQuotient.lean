@@ -47,6 +47,8 @@ need not agree.
 ## Main results
 
 * `TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy`: `#(M ⧸ rM) = #M[r]` for finite `M`.
+* `LinearMap.natCard_torsionBy_le_of_surjective`: a surjective linear map from a module with
+  finitely many elements does not increase the order of the `r`-torsion.
 * `TauCeti.natCard_quotSMulTop_prod`, `TauCeti.natCard_quotSMulTop_pi`: the order of the cokernel
   of multiplication by `r` on a finite product is the product of the orders.
 * `TauCeti.natCard_torsionBy_mul_natCard_quotSMulTop_of_exact`: the count along the six-term
@@ -59,6 +61,8 @@ need not agree.
 * `TauCeti.natCard_torsionBy_eq_pow_finrank_of_exact`: for a short exact sequence
   `0 → M₁ → M₂ → M₃ → 0` with `M₁` finite free and multiplication by `r` bijective on `M₂`,
   `#M₃[r] = #(R ⧸ (r)) ^ rank M₁`.
+* `TauCeti.natCard_eq_natCard_quotSMulTop_mul_natCard_torsionBy`: the count
+  `#N = #(M ⧸ rM) #P[r]` for an exact sequence `0 → M ⧸ rM → N → P[r] → 0`.
 * `TauCeti.finite_torsionBy_iff_of_finite_ker_of_finite_coker`,
   `TauCeti.finite_quotSMulTop_iff_of_finite_ker_of_finite_coker` and
   `TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker`: a linear
@@ -99,6 +103,41 @@ theorem natCard_quotSMulTop_eq_natCard_torsionBy [Finite M] :
   have h := LinearMap.card_eq_card_range_mul_card_ker (DistribSMul.toLinearMap R M r)
   rw [hrange, hker, card_eq_card_quotient_mul_card (r • ⊤ : Submodule R M)] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ↥(r • ⊤ : Submodule R M))) h
+
+/-- Let `R` be a commutative semiring. A surjective `R`-linear map `p : M →ₗ[R] N` from an
+additive group `M` with finitely many elements does not increase the order of the `r`-torsion:
+`#N[r] ≤ #M[r]`.
+
+Adapted from `New.card_torsionBy_le_of_surjective` in
+`grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem _root_.LinearMap.natCard_torsionBy_le_of_surjective {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [Finite M] [AddCommMonoid N] [Module R N] (r : R)
+    (p : M →ₗ[R] N) (hp : Surjective p) :
+    Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r) := by
+  -- `N` is an additive group, being the image of one
+  let _ : Neg N := ⟨fun y ↦ p (-surjInv hp y)⟩
+  have hneg (y : N) : -y + y = 0 :=
+    (congrArg (-y + ·) (surjInv_eq hp y).symm).trans
+      ((map_add p _ _).symm.trans (by rw [neg_add_cancel, map_zero]))
+  let _ : AddCommGroup N :=
+    { ‹AddCommMonoid N›, ‹Neg N› with zsmul := zsmulRec, neg_add_cancel := hneg }
+  have : Finite N := .of_surjective p hp
+  let f : M →+ M := (DistribSMul.toLinearMap R M r).toAddMonoidHom
+  let g : N →+ N := (DistribSMul.toLinearMap R N r).toAddMonoidHom
+  -- the torsion orders are the indices of `rM` and `rN`, and `p` maps `rM` onto `rN`
+  have h : f.range.map p.toAddMonoidHom = g.range := by
+    have hcomp : p.toAddMonoidHom.comp f = g.comp p.toAddMonoidHom :=
+      AddMonoidHom.ext fun x ↦ map_smul p r x
+    rw [AddMonoidHom.map_range, hcomp, ← AddMonoidHom.map_range,
+      AddMonoidHom.range_eq_top.mpr hp, ← AddMonoidHom.range_eq_map]
+  calc Nat.card g.ker
+    _ = (f.range.map p.toAddMonoidHom).index := by rw [h, AddSubgroup.index_range]
+    _ ≤ f.range.index :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.FiniteIndex.index_ne_zero)
+        (AddSubgroup.index_map_dvd _ hp)
+    _ = Nat.card f.ker := AddSubgroup.index_range
 
 end Finite
 
@@ -235,6 +274,16 @@ theorem natCard_torsionBy_eq_pow_finrank_of_exact [Module.Free R M₁] [Module.F
     (hr : Bijective fun x : M₂ ↦ r • x) :
     Nat.card (torsionBy R M₃ r) = Nat.card (R ⧸ Ideal.span {r}) ^ Module.finrank R M₁ := by
   rw [Nat.card_congr (torsionByδEquiv r hfg hf hg hr).toEquiv, QuotSMulTop.natCard_eq_pow_finrank]
+
+/-- **The count of an extension of `P[r]` by `M ⧸ rM`.** If `M → N → P` is exact, the kernel of
+`M → N` is `rM` and the image of `N → P` is `P[r]`, then `#N = #(M ⧸ rM) #P[r]`. In a long exact
+sequence such an `N` stands between two multiplications by `r`. No finiteness is assumed: if `N` is
+infinite, both sides are `0`. -/
+theorem natCard_eq_natCard_quotSMulTop_mul_natCard_torsionBy (hfg : Exact f g)
+    (hf : LinearMap.ker f = r • ⊤) (hg : LinearMap.range g = torsionBy R M₃ r) :
+    Nat.card M₂ = Nat.card (QuotSMulTop r M₁) * Nat.card (torsionBy R M₃ r) := by
+  rw [LinearMap.card_eq_card_range_mul_card_ker g, hg, hfg.linearMap_ker_eq, mul_comm,
+    ← Nat.card_congr f.quotKerEquivRange.toEquiv, hf]
 
 end Exact
 

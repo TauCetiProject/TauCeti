@@ -376,6 +376,20 @@ theorem weylGroup_apply_apply (w : R.weylGroup hA) (φ : Dual K H) (h : H) :
   rw [← R.ambientAction_symm_dualMap hA w, LinearEquiv.dualMap_apply, map_inv,
     LinearEquiv.coe_inv]
 
+/-- The Weyl conjugate `v sᵢ v⁻¹` acts by `λ ↦ λ - λ(v hᵢ) v(αᵢ)`. -/
+theorem mul_weylSimple_mul_inv_smul (v : R.weylGroup hA) (i : I) (lam : Dual K H) :
+    (v * R.weylSimple hA i * v⁻¹) • lam =
+      lam - lam (R.ambientAction hA v (R.coroot i)) • (v • R.root i) := by
+  have h : (v⁻¹ • lam) (R.coroot i) = lam (R.ambientAction hA v (R.coroot i)) := by
+    rw [weylGroup_smul_def, weylGroup_apply_apply, inv_inv]
+  rw [← h, mul_smul, ← R.smul_sub_mul_weylSimple_smul hA v i (v⁻¹ • lam),
+    smul_inv_smul, sub_sub_cancel]
+
+/-- The functional `v(αᵢ)` takes the value `2` on `v(hᵢ)`. -/
+theorem smul_root_apply_ambientAction (v : R.weylGroup hA) (i : I) :
+    (v • R.root i) (R.ambientAction hA v (R.coroot i)) = 2 := by
+  rw [weylGroup_smul_def, apply_ambientAction, root_coroot, hA]
+
 /-- **The Weyl group fixes the Cartan center pointwise.** -/
 theorem ambientAction_of_mem_cartanCenter (w : R.weylGroup hA) {h : H}
     (hh : h ∈ R.cartanCenter) : R.ambientAction hA w h = h := by

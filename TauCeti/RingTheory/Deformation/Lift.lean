@@ -450,6 +450,9 @@ variable {ρbar} {A B C : ArtinLocalAlg Λ k}
 def mk (ρ : Lift ρbar A) : StrictClass ρbar A :=
   Quotient.mk'' ρ
 
+/-- The strict class of a lift agrees with its orbit under the strict kernel. -/
+theorem mk_eq_quotient_mk (ρ : Lift ρbar A) : mk ρ = Quotient.mk'' ρ := (rfl)
+
 /-- Every strict class is the class of a lift. -/
 theorem mk_surjective : Function.Surjective (mk : Lift ρbar A → StrictClass ρbar A) :=
   Quotient.mk''_surjective

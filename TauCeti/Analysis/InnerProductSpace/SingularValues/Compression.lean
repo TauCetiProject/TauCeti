@@ -40,8 +40,9 @@ the image of `B`.
   `∏_{i < k} σᵢ(A B) ≤ ∏_{i < k} σᵢ(A) σᵢ(B)`, for every `k` and maps between different spaces.
 * `LinearMap.isWeaklyLogMajorizedBy_singularValues_comp`: Horn's inequality restated as the weak
   log-majorization of the singular values of `A B` by the products `σᵢ(A) σᵢ(B)`.
-* `LinearMap.sum_singularValues_comp_le`: the resulting weak majorization
-  `∑_{i < k} σᵢ(A B) ≤ ∑_{i < k} σᵢ(A) σᵢ(B)`.
+* `LinearMap.sum_comp_singularValues_comp_le`: the resulting comparison
+  `∑_{i < k} φ(σᵢ(A B)) ≤ ∑_{i < k} φ(σᵢ(A) σᵢ(B))` for `φ` monotone on `[0, ∞)` with `φ ∘ exp`
+  convex, and its case `φ = id`, the weak majorization `LinearMap.sum_singularValues_comp_le`.
 
 ## References
 
@@ -214,16 +215,27 @@ theorem isWeaklyLogMajorizedBy_singularValues_comp (A : F →ₗ[𝕜] G) (B : E
     rw [hrange (A ∘ₗ B).singularValues, hrange fun i ↦ A.singularValues i * B.singularValues i]
     exact prod_singularValues_comp_le A B _
 
+/-- **Horn's inequality for `φ`-sums.** For `φ` monotone on `[0, ∞)` with `φ ∘ exp` convex, and
+`A : F →ₗ[𝕜] G`, `B : E →ₗ[𝕜] F`, `∑_{i < k} φ(σᵢ(A B)) ≤ ∑_{i < k} φ(σᵢ(A) σᵢ(B))` for every `k`
+(Horn–Johnson, *Topics in Matrix Analysis*, Theorem 3.3.14). For instance `φ t = tʳ` with `r ≥ 0`
+compares the `r`-th powers of the singular values. -/
+theorem sum_comp_singularValues_comp_le (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) {φ : ℝ → ℝ}
+    (hφ : MonotoneOn φ (Set.Ici 0)) (hφe : ConvexOn ℝ Set.univ (φ ∘ Real.exp)) (k : ℕ) :
+    ∑ i ∈ Finset.range k, φ ((A ∘ₗ B).singularValues i) ≤
+      ∑ i ∈ Finset.range k, φ (A.singularValues i * B.singularValues i) := by
+  have h := (isWeaklyLogMajorizedBy_singularValues_comp A B k).prefixSum_comp_le hφ hφe k
+  rwa [Function.comp_def, Function.comp_def,
+    TauCeti.prefixSum_eq_sum_range k fun i ↦ φ ((A ∘ₗ B).singularValues i),
+    TauCeti.prefixSum_eq_sum_range k fun i ↦ φ (A.singularValues i * B.singularValues i),
+    min_self] at h
+
 /-- **Weak majorization of the singular values of a product.** For `A : F →ₗ[𝕜] G` and
 `B : E →ₗ[𝕜] F`, the sum of the `k` largest singular values of `A B` is at most
 `∑_{i < k} σᵢ(A) σᵢ(B)`, for every `k` (Horn–Johnson, *Topics in Matrix Analysis*,
 Theorem 3.3.14). -/
 theorem sum_singularValues_comp_le (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) (k : ℕ) :
     ∑ i ∈ Finset.range k, (A ∘ₗ B).singularValues i ≤
-      ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i := by
-  have h := (isWeaklyLogMajorizedBy_singularValues_comp A B k).isWeaklyMajorizedBy.prefixSum_le k
-  rwa [TauCeti.prefixSum_eq_sum_range k (A ∘ₗ B).singularValues,
-    TauCeti.prefixSum_eq_sum_range k fun i ↦ A.singularValues i * B.singularValues i,
-    min_self] at h
+      ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i :=
+  sum_comp_singularValues_comp_le A B monotoneOn_id (by simpa using convexOn_exp) k
 
 end LinearMap
