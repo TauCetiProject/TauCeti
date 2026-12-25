@@ -22,7 +22,8 @@ the mean by the mean of the norm and by a uniform bound on the function, and
 mean. `PeriodicAveraging.mean_comp_div` rescales time and the averaging interval together.
 For periodic functions, `Function.Periodic.intervalAverage_eq_mean` and
 `Function.Periodic.mean_comp_add_left` express invariance under translation of the
-interval and of the integrand, respectively.
+interval and of the integrand, respectively, and `Function.Periodic.mean_comp_neg` expresses
+invariance under time reversal.
 -/
 
 public section
@@ -76,6 +77,14 @@ theorem _root_.Function.Periodic.mean_comp_add_left (hf : Function.Periodic f P)
     mean P (fun t => f (α + t)) = mean P f := by
   rw [mean_eq_smul_integral, intervalIntegral.integral_comp_add_left, add_zero,
     ← hf.intervalAverage_eq_mean α, interval_average_eq, add_sub_cancel_left]
+
+/-- Reversing time in a periodic function preserves its mean. -/
+theorem _root_.Function.Periodic.mean_comp_neg (hf : Function.Periodic f P) :
+    mean P (fun t => f (-t)) = mean P f := by
+  have h := hf.intervalIntegral_add_eq (-P) 0
+  rw [neg_add_cancel, zero_add] at h
+  rw [mean_eq_smul_integral, intervalIntegral.integral_comp_neg, neg_zero, h,
+    mean_eq_smul_integral]
 
 end
 
