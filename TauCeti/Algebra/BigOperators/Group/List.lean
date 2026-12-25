@@ -14,6 +14,7 @@ import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.Data.List.TakeDrop
 import TauCeti.Data.List.Zip
 
@@ -454,8 +455,7 @@ theorem eq_mul_prod_ofFn_of_succ {s f : ℕ → M} (h : ∀ n, s (n + 1) = s n *
   induction d with
   | zero => simp
   | succ d ih =>
-    rw [← add_assoc, h, ih, ofFn_succ', prod_concat, mul_assoc]
-    simp
+    rw [← add_assoc, h, ih, prod_ofFn_val_succ fun i ↦ f (n + i), mul_assoc]
 
 /-- The ordered product of the entries `bᵢ, …, bⱼ₋₁` of a tuple is the product of the window
 `((ofFn b).drop i).take (j - i)` of its list. -/

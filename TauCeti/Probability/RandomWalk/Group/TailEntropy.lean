@@ -9,6 +9,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import TauCeti.Probability.Process.Tail.Basic
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.InformationTheory.CondExpPartitionEntropy.IndepSup
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -195,8 +196,7 @@ theorem condExpCountablePartitionEntropy_tailFamily_prod_ofFn_add [IsLeftCancelM
   set X : ℕ → (ℕ → M) → M := fun n ω ↦ (List.ofFn fun i : Fin n ↦ ω i).prod
   have hX (n : ℕ) : Measurable (X n) :=
     List.measurable_fun_prod_ofFn fun i : Fin n ↦ measurable_pi_apply (i : ℕ)
-  have hXU (n : ℕ) (ω : ℕ → M) : X (n + 1) ω = X n ω * ω n := by
-    simp only [X, List.ofFn_succ', List.prod_concat, Fin.val_castSucc, Fin.val_last]
+  have hXU (n : ℕ) (ω : ℕ → M) : X (n + 1) ω = X n ω * ω n := List.prod_ofFn_val_succ ω n
   -- The path up to time `n` is a function of the steps before `n`, which are independent of the
   -- steps from `n` on.
   have hind (n : ℕ) : IndepFun (fun ω (i : Fin (n + 1)) ↦ X i ω) (fun ω j ↦ ω (n + j)) P :=
