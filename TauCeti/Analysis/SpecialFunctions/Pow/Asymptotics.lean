@@ -36,7 +36,7 @@ On a seminormed group, as `‖s‖ → ∞`:
   whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
   that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`),
   and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`. On a half-line `[t₀, ∞)`,
-  `x ^ a = O(x ^ b)` holds uniformly for `a ≤ b` and `1 ≤ t₀`
+  `x ^ a = O(x ^ b)` holds uniformly for `a ≤ b` and `0 < t₀`
   (`TauCeti.isBigO_rpow_rpow_Ici`), and `(x ^ 2 - 1)⁻¹ = O(x ^ (-2))` for `1 < t₀`
   (`TauCeti.isBigO_inv_sq_sub_one_Ici`);
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
@@ -431,15 +431,16 @@ theorem isBigO_rpow_rpow_atTop_of_le {a b : ℝ} (hab : a ≤ b) :
   · exact isBigO_refl _ _
   · exact (isLittleO_rpow_rpow_atTop hlt).isBigO
 
-/-- On a half-line `[t₀, ∞)` with `1 ≤ t₀`, the real power `t ^ a` is `O(t ^ b)` whenever
+/-- On a half-line `[t₀, ∞)` with `0 < t₀`, the real power `t ^ a` is `O(t ^ b)` whenever
 `a ≤ b`. -/
-theorem isBigO_rpow_rpow_Ici {a b t₀ : ℝ} (hab : a ≤ b) (ht₀ : 1 ≤ t₀) :
-    (fun t : ℝ ↦ t ^ a) =O[𝓟 (Set.Ici t₀)] fun t ↦ t ^ b := by
-  refine IsBigO.of_bound 1 (eventually_principal.2 fun t ht ↦ ?_)
-  have ht1 : 1 ≤ t := ht₀.trans ht
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _),
-    Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _), one_mul]
-  exact Real.rpow_le_rpow_of_exponent_le ht1 hab
+theorem isBigO_rpow_rpow_Ici {a b t₀ : ℝ} (hab : a ≤ b) (ht₀ : 0 < t₀) :
+    (fun t : ℝ ↦ t ^ a) =O[𝓟 (Set.Ici t₀)] fun t ↦ t ^ b :=
+  (isBigO_rpow_rpow_atTop_of_le hab).isBigO_principal_Ici_of_continuousOn
+    (fun _ ht ↦ (Real.continuousAt_rpow_const _ _
+      (Or.inl (ht₀.trans_le ht).ne')).continuousWithinAt)
+    (fun _ ht ↦ (Real.continuousAt_rpow_const _ _
+      (Or.inl (ht₀.trans_le ht).ne')).continuousWithinAt)
+    fun _ ht ↦ norm_ne_zero_iff.2 (Real.rpow_pos_of_pos (ht₀.trans_le ht) _).ne'
 
 /-- On a half-line `[t₀, ∞)` with `1 < t₀`, `(t ^ 2 - 1)⁻¹` is `O(t ^ (-2))`, uniformly up to
 the endpoint. -/

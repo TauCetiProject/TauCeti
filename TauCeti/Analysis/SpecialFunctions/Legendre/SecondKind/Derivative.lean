@@ -190,7 +190,8 @@ theorem isBigO_deriv_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
       rw [(hasDerivAt_legendreQ_right hν (ht₀.trans_le ht)).deriv, div_eq_mul_inv, mul_assoc]
   have hQ₁ : legendreQ (ν + 1) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
     (isBigO_legendreQ_rpow_Ici hν' ht₀).trans
-      (TauCeti.isBigO_rpow_rpow_Ici (by rw [add_re, one_re]; linarith) ht₀.le)
+      (TauCeti.isBigO_rpow_rpow_Ici (by rw [add_re, one_re]; linarith)
+        (zero_lt_one.trans ht₀))
   have htQ : (fun t ↦ (t : ℂ) * legendreQ ν t) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
     (isBigO_legendreQ_rpow_Ici hν ht₀).ofReal_mul_rpow (by ring)
   refine (((TauCeti.isBigO_inv_sq_sub_one_Ici ht₀).mul (hQ₁.sub htQ)).const_mul_left _).congr'
