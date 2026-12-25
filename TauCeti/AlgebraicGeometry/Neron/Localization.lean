@@ -133,7 +133,7 @@ theorem NeronMappingProperty.stalk [IsSeparated X.hom]
   obtain ⟨Y₁, hY₁, hyY₁, -⟩ := exists_isAffineOpen_mem_and_subset (x := y) (U := ⊤) trivial
   have : IsAffine Y₁ := hY₁
   -- An affine neighbourhood `Y₁` of `y` is the base change of a smooth `S`-scheme `Y₂`.
-  obtain ⟨Y₂, q, a, _, _, _, sq⟩ := exists_smooth_isPullback_fromSpecStalk s (Y₁.ι ≫ f)
+  obtain ⟨Y₂, q, a, _, _, _, sq⟩ := (Y₁.ι ≫ f).exists_smooth_isPullback_fromSpecStalk
   -- The generic fibre of `Y₂` maps to `Y₁`, hence to the generic fibre of `Y`.
   let l : Limits.pullback q (S.fromSpecStalk (genericPoint S)) ⟶ Y₁ :=
     sq.lift (pullback.fst _ _) (pullback.snd _ _ ≫ S.specFunctionFieldToSpecStalk s) (by

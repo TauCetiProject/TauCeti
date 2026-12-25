@@ -137,7 +137,7 @@ private theorem exists_opens_nonempty_of_stalk (hS : topologicalKrullDim S ≤ 1
     ∃ (V : S.Opens) (hV : genericPoint S ∈ V), s ∈ V ∧
       Nonempty (NeronModel (V.fromSpecStalkOfMem (genericPoint S) hV) A) := by
   -- Spread `N` out to an `S`-scheme `Y`.
-  obtain ⟨Y, q, a, _, _, _, sqa⟩ := exists_smooth_isPullback_fromSpecStalk s N.model.hom
+  obtain ⟨Y, q, a, _, _, _, sqa⟩ := N.model.hom.exists_smooth_isPullback_fromSpecStalk
   have sq : IsPullback (N.genericι ≫ a) A.hom q (S.fromSpecStalk (genericPoint S)) := by
     rw [← S.specFunctionFieldToSpecStalk_fromSpecStalk s]
     exact N.isPullback_genericι.paste_horiz sqa

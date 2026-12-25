@@ -45,8 +45,8 @@ of `s`.
 * `AlgebraicGeometry.Scheme.Hom.exists_opens_hom_of_pullback_fromSpecStalk`: an `S`-morphism
   `Y ×_S Spec 𝒪_{S,s} ⟶ X`, with `Y` quasi-compact and quasi-separated and `X` locally of finite
   presentation over `S`, extends to the preimage in `Y` of an open neighbourhood of `s`.
-* `AlgebraicGeometry.exists_smooth_isPullback_fromSpecStalk`: a smooth, quasi-compact and separated
-  scheme over `Spec 𝒪_{S,s}`, for `S` quasi-separated, is the base change of a smooth,
+* `AlgebraicGeometry.Scheme.Hom.exists_smooth_isPullback_fromSpecStalk`: a smooth, quasi-compact and
+  separated scheme over `Spec 𝒪_{S,s}`, for `S` quasi-separated, is the base change of a smooth,
   quasi-compact and separated `S`-scheme.
 
 ## References
@@ -232,9 +232,9 @@ quasi-separated scheme `S`, for instance a locally Noetherian one. Every smooth,
 separated scheme over `Spec 𝒪_{S,s}` is the base change of a smooth, quasi-compact and separated
 `S`-scheme. The statement does not control the image of the `S`-scheme; in particular it need not
 be surjective over `S` when the given scheme is surjective over `Spec 𝒪_{S,s}`. -/
-theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [QuasiSeparatedSpace S] (s : S)
-    {X : Scheme.{u}} (p : X ⟶ Spec (S.presheaf.stalk s)) [Smooth p] [QuasiCompact p]
-    [IsSeparated p] :
+theorem Scheme.Hom.exists_smooth_isPullback_fromSpecStalk {X S : Scheme.{u}}
+    [QuasiSeparatedSpace S] {s : S} (p : X ⟶ Spec (S.presheaf.stalk s)) [Smooth p]
+    [QuasiCompact p] [IsSeparated p] :
     ∃ (Y : Scheme.{u}) (q : Y ⟶ S) (a : X ⟶ Y), Smooth q ∧ QuasiCompact q ∧ IsSeparated q ∧
       IsPullback a p q (S.fromSpecStalk s) := by
   obtain ⟨A, (hA : IsAffineOpen A), hsA, -⟩ :=
