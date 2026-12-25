@@ -75,7 +75,8 @@ the tensor product of the duals is the dual of the tensor product, through
   Over a domain, the coinvariants of `X` modulo torsion embed into the dual of the invariants of `Y`
   if they are finitely generated. The map onto this dual is surjective if they are reflexive. So
   **for finitely generated `X` over a principal ideal domain the coinvariants of `X` modulo torsion
-  are the dual of the invariants of `Y`**.
+  are the dual of the invariants of `Y`**. This isomorphism is
+  `Representation.coinvariantsQuotTorsionEquiv`.
 * `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
   invariants as the representation** whenever `|G|` is invertible in `k`.
 * `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
@@ -462,6 +463,37 @@ theorem coinvariantsPairing_surjective
   rw [coinvariantsPairing_eq_dualMap_comp_eval σ ρ hB hb, LinearMap.coe_comp]
   exact (LinearEquiv.surjective _).comp
     (TauCeti.Module.Dual.eval_surjective_of_isReflexive_quotient_torsion k ρ.Coinvariants)
+
+/-- **Coinvariants modulo torsion are the dual of the invariants.** Let an invariant pairing
+identify `Y` with the dual of `X`, and let the coinvariants of `X` modulo torsion be reflexive. Then
+`Representation.coinvariantsPairing` induces an isomorphism from the coinvariants of `X` modulo
+torsion to the dual of the invariants of `Y`. The hypothesis holds for finitely generated `X` over a
+principal ideal domain. -/
+noncomputable def coinvariantsQuotTorsionEquiv
+    (σ : Representation k G Y) (ρ : Representation k G X)
+    [Module.IsReflexive k (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants)]
+    (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x) (hb : Function.Bijective B) :
+    (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants) ≃ₗ[k] Module.Dual k σ.invariants :=
+  -- The invariants of `Y` are the dual of the coinvariants, and so of the coinvariants modulo
+  -- torsion, which are reflexive.
+  (Module.evalEquiv k _).trans
+    ((LinearEquiv.ofBijective _ (coinvariantsPairing_flip_bijective σ ρ hB hb)).trans
+      (LinearEquiv.ofBijective _ (TauCeti.bijective_lcomp_mkQ_torsion (N := k))).symm).dualMap
+
+/-- The isomorphism `coinvariantsQuotTorsionEquiv` is induced by `coinvariantsPairing`. -/
+@[simp]
+theorem coinvariantsQuotTorsionEquiv_mk
+    (σ : Representation k G Y) (ρ : Representation k G X)
+    [Module.IsReflexive k (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants)]
+    (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x) (hb : Function.Bijective B) (c : ρ.Coinvariants) :
+    coinvariantsQuotTorsionEquiv σ ρ hB hb (Submodule.Quotient.mk c) =
+      coinvariantsPairing σ ρ B hB c := by
+  refine LinearMap.ext fun y ↦ ?_
+  have h := LinearMap.congr_fun ((LinearEquiv.ofBijective _
+    (TauCeti.bijective_lcomp_mkQ_torsion (M := ρ.Coinvariants) (N := k))).apply_symm_apply
+      ((coinvariantsPairing σ ρ B hB).flip y)) c
+  rw [LinearEquiv.ofBijective_apply, LinearMap.lcomp_apply, Submodule.mkQ_apply] at h
+  simpa [coinvariantsQuotTorsionEquiv] using h
 
 /-- The integers with the sign action of `ℤˣ`: the coinvariants are `ℤ/2`, but no nonzero functional
 is invariant. So the pairing with the invariant functionals is not injective, and the torsion in

@@ -11,8 +11,6 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 

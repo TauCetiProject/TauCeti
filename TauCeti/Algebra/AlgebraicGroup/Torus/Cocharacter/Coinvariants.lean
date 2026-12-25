@@ -28,6 +28,8 @@ torsion exactly when every character of `T` defined over the field takes the val
 * `TauCeti.TorusCommHopfAlgCat.ker_cocharacterCoinvariantsPairing_eq_torsion`: its kernel is the
   torsion of `X_*(T)_Γ`.
 * `TauCeti.TorusCommHopfAlgCat.cocharacterCoinvariantsPairing_surjective`: it is surjective.
+* `TauCeti.TorusCommHopfAlgCat.cocharacterCoinvariantsQuotTorsionEquiv`: the isomorphism from
+  `X_*(T)_Γ` modulo torsion to `Hom(X^*(T)^Γ, ℤ)`.
 
 ## References
 
@@ -46,6 +48,20 @@ open MultiplicativeTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k]
 
+/-- The character--cocharacter pairing is Galois-invariant, for the representations on the two
+lattices. -/
+private theorem characterCocharacterPairing_representation (T : TorusCommHopfAlgCat k)
+    (σ : Field.absoluteGaloisGroup k)
+    (x : Additive (CommHopfAlgCat.geometricCharacterGroup T.obj.obj))
+    (f : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) :
+    characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)
+        (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+          (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
+        (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T) σ f) =
+      characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T) x f := by
+  rw [CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
+  exact characterCocharacterPairing_galois_invariant _ σ x f
+
 /-- The map `X_*(T)_Γ → Hom(X^*(T)^Γ, ℤ)` from the Galois coinvariants of the cocharacters of a
 torus to the dual of its Galois-invariant characters, induced by the character--cocharacter
 pairing. -/
@@ -54,9 +70,8 @@ noncomputable def cocharacterCoinvariantsPairing (T : TorusCommHopfAlgCat k) :
       (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
         (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).invariants →ₗ[ℤ] ℤ :=
   Representation.coinvariantsPairing _ _
-    (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)) fun σ x f ↦ by
-      rw [CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
-      exact characterCocharacterPairing_galois_invariant _ σ x f
+    (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T))
+    (characterCocharacterPairing_representation T)
 
 /-- The class of a cocharacter pairs with a Galois-invariant character as the cocharacter does. -/
 @[simp]
@@ -83,6 +98,31 @@ theorem cocharacterCoinvariantsPairing_surjective (T : TorusCommHopfAlgCat k) :
     Function.Surjective (cocharacterCoinvariantsPairing T) :=
   have := cocharacterLattice_module_finite T
   Representation.coinvariantsPairing_surjective _ _ _ (LinearMap.IsPerfPair.bijective_left _)
+
+/-- **The Galois coinvariants `X_*(T)_Γ` of the cocharacters modulo torsion are the dual of the
+Galois-invariant characters** of a torus `T`, by the character--cocharacter pairing. -/
+noncomputable def cocharacterCoinvariantsQuotTorsionEquiv (T : TorusCommHopfAlgCat k) :
+    ((cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).Coinvariants ⧸
+      Submodule.torsion ℤ
+        (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).Coinvariants) ≃ₗ[ℤ]
+      Module.Dual ℤ (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+        (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).invariants :=
+  have := cocharacterLattice_module_finite T
+  Representation.coinvariantsQuotTorsionEquiv _ _ (characterCocharacterPairing_representation T)
+    (LinearMap.IsPerfPair.bijective_left
+      (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)))
+
+/-- The isomorphism `cocharacterCoinvariantsQuotTorsionEquiv` is induced by
+`cocharacterCoinvariantsPairing`. -/
+@[simp]
+theorem cocharacterCoinvariantsQuotTorsionEquiv_mk (T : TorusCommHopfAlgCat k)
+    (c : (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).Coinvariants) :
+    cocharacterCoinvariantsQuotTorsionEquiv T (Submodule.Quotient.mk c) =
+      cocharacterCoinvariantsPairing T c :=
+  have := cocharacterLattice_module_finite T
+  Representation.coinvariantsQuotTorsionEquiv_mk _ _ (characterCocharacterPairing_representation T)
+    (LinearMap.IsPerfPair.bijective_left
+      (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T))) c
 
 end TorusCommHopfAlgCat
 
