@@ -246,12 +246,12 @@ def filtrationPairSndIso (r : ℕ) :
     TopCat.of (filtration X x₀ r) ≅ (filtrationPair X x₀ r).snd :=
   TopCat.isoOfHomeo (Homeomorph.Set.preimageVal (filtration_monotone r.le_succ)).symm
 
-@[simp]
+/-- `filtrationPairSndIso` views a word of `J_r X` as a word of `J_(r+1) X`. -/
 theorem coe_filtrationPairSndIso_hom (r : ℕ) (w : filtration X x₀ r) :
     ((filtrationPairSndIso X x₀ r).hom w).val = ⟨w, filtration_monotone r.le_succ w.property⟩ :=
   congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply (filtration_monotone r.le_succ) w)
 
-@[simp]
+/-- The inverse of `filtrationPairSndIso` does not change the underlying word. -/
 theorem coe_filtrationPairSndIso_inv (r : ℕ) (w : (filtrationPair X x₀ r).snd) :
     ((filtrationPairSndIso X x₀ r).inv w : JamesReducedProduct X x₀) = w.val.val :=
   congrArg Subtype.val (Homeomorph.Set.preimageVal_apply (filtration_monotone r.le_succ) w)
