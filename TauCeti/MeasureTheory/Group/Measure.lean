@@ -165,6 +165,13 @@ compact.
 * `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
   measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
   has measure at most that of the elements of `U` in `K * K⁻¹`.
+* `Measure.measurePreserving_inv_mul_right`, `Measure.measurePreserving_neg_add_right`: for a
+  left- and inversion-invariant measure, `a ↦ a⁻¹ * x` (additively `a ↦ -a + x`) preserves `μ`.
+* `Measure.measure_le_measure_mul_of_nonempty`, `Measure.measure_le_measure_add_of_nonempty`:
+  for a left-invariant measure and a nonempty set `S`, `μ A ≤ μ (S * A)` (additively
+  `μ A ≤ μ (S + A)`).
+* `Measure.one_le_of_measure_mul_le`, `Measure.one_le_of_measure_add_le`: for a left-invariant
+  measure, `μ (S * A) ≤ K * μ A` with `0 < μ A < ∞` and `S.Nonempty` forces `1 ≤ K`.
 -/
 
 public section
@@ -615,7 +622,41 @@ theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [
   simpa [hpre] using (μ.measurePreserving_div_left g).restrict_preimage_emb
     (MeasurableEquiv.divLeft g).measurableEmbedding s
 
+/-- For a left- and inversion-invariant measure on a group, the map `a ↦ a⁻¹ * x` preserves `μ`. -/
+@[to_additive /-- For a left- and negation-invariant measure on an additive group, the map
+`a ↦ -a + x` preserves `μ`. -/]
+theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
+  simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
+
 end LeftInvariant
+
+section MulLeftInvariant
+
+variable {G : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
+
+/-- For a left-invariant measure `μ` and a nonempty set `S`, `μ A ≤ μ (S * A)`. -/
+@[to_additive /-- For a left-addition-invariant measure `μ` and a nonempty set `S`,
+`μ A ≤ μ (S + A)`. -/]
+theorem measure_le_measure_mul_of_nonempty {μ : Measure G} [μ.IsMulLeftInvariant] {S A : Set G}
+    (hS : S.Nonempty) : μ A ≤ μ (S * A) := by
+  obtain ⟨s₀, hs₀⟩ := hS
+  exact (measure_mono (show A ⊆ (s₀ * ·) ⁻¹' (S * A) from fun _ ha ↦ Set.mul_mem_mul hs₀ ha)).trans
+    ((measurePreserving_mul_left μ s₀).measure_preimage_le _)
+
+/-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S * A) ≤ K * μ A` for a
+left-invariant measure `μ`, then `1 ≤ K`. -/
+@[to_additive /-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S + A) ≤ K * μ A`
+for a left-addition-invariant measure `μ`, then `1 ≤ K`. -/]
+theorem one_le_of_measure_mul_le {μ : Measure G} [μ.IsMulLeftInvariant] {A S : Set G}
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS : S.Nonempty) {K : ℝ}
+    (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A) : 1 ≤ K := by
+  have hle : 1 * μ A ≤ ENNReal.ofReal K * μ A := by
+    rw [one_mul]
+    exact (measure_le_measure_mul_of_nonempty hS).trans hSA
+  exact ENNReal.one_le_ofReal.mp ((ENNReal.mul_le_mul_iff_left hA₀ hA₁).1 hle)
+
+end MulLeftInvariant
 
 end MeasureTheory.Measure
 
