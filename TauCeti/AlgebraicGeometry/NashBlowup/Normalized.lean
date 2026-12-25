@@ -38,13 +38,14 @@ has a projective line over the origin (Nobile, *Some properties of the Nash blow
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isNormalScheme_normalizedNashBlowup`: it is normal.
 * `TauCeti.AlgebraicGeometry.isFinite_normalizedNashBlowupToNashBlowup`: over a Noetherian
   universally Japanese ring, such as a field, `η` is finite.
-* `TauCeti.AlgebraicGeometry.mem_isoLocus_normalizedNashBlowupToNashBlowup_iff`: `η` is an
-  isomorphism exactly over the normal locus of `X*`.
-* `TauCeti.AlgebraicGeometry.isModification_normalizedNashBlowupToNashBlowup`: over such a
-  ring, if `X*` is reduced, `η` is a modification.
+* `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_le_isoLocus_normalizedNashBlowupToNashBlowup`:
+  over a normal Noetherian ring, `η` is an isomorphism over the preimage in `X*` of the locus where
+  `X` is smooth of relative dimension `d`.
+* `TauCeti.AlgebraicGeometry.witness_normalizedNashBlowupToNashBlowup`: over a field, for `X` pure
+  of dimension `d` with dense smooth locus `X_sm`, `η` is an isomorphism over the dense open
+  `ν⁻¹(X_sm)`, whose preimage in `(X*)^ν` is dense.
 * `TauCeti.AlgebraicGeometry.witness_normalizedNashBlowupHom` and
   `TauCeti.AlgebraicGeometry.isModification_normalizedNashBlowupHom`: over a field, for `X` pure of
   dimension `d` with dense smooth locus, `η ≫ ν` is a modification with witness the smooth locus of
@@ -53,6 +54,12 @@ has a projective line over the origin (Nobile, *Some properties of the Nash blow
   as a field, a scheme smooth of relative dimension `d` is its own normalized Nash blowup.
 * `TauCeti.AlgebraicGeometry.isEmpty_normalizedNashBlowup`: in any other dimension the normalized
   Nash blowup of a smooth scheme is empty.
+
+The definitions are abbreviations, so the general results on normalization in the generic residue
+fields apply to them. By instance search `(X*)^ν` is normal, `η` is surjective, and over a
+Noetherian universally Japanese ring `η ≫ ν` is proper and `η` is a modification if `X*` is reduced.
+Over such a ring `η` is an isomorphism exactly over the normal locus of `X*`, by
+`AlgebraicGeometry.Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`.
 
 ## References
 
@@ -93,15 +100,6 @@ followed by the projection of the Nash blowup. -/
 abbrev normalizedNashBlowupHom : normalizedNashBlowup R X d ⟶ X :=
   normalizedNashBlowupToNashBlowup R X d ≫ nashBlowupHom R X d
 
-/-- The normalized Nash blowup is a normal scheme. -/
-instance isNormalScheme_normalizedNashBlowup : IsNormalScheme (normalizedNashBlowup R X d) :=
-  inferInstance
-
-/-- The normalization map from the normalized Nash blowup to the Nash blowup is surjective. -/
-instance surjective_normalizedNashBlowupToNashBlowup :
-    Surjective (normalizedNashBlowupToNashBlowup R X d) :=
-  inferInstance
-
 /-- The normalized Nash blowup of a scheme separated over the base is separated over the base. -/
 instance isSeparated_normalizedNashBlowup [IsSeparated (X ↘ Spec (.of R))] :
     IsSeparated (normalizedNashBlowup R X d ↘ Spec (.of R)) := by
@@ -114,6 +112,19 @@ instance quasiCompact_normalizedNashBlowup [QuasiCompact (X ↘ Spec (.of R))] :
     QuasiCompact (normalizedNashBlowup R X d ↘ Spec (.of R)) := by
   rw [← HomIsOver.comp_over (f := normalizedNashBlowupHom R X d) (S := Spec (.of R))]
   infer_instance
+
+/-- **The normalization map is an isomorphism over the smooth locus of dimension `d`**, over a
+normal Noetherian ring such as a field. Over the locus `X_sm^{(d)}` where `X` is smooth of relative
+dimension `d`, the Nash blowup is `X`, which is normal there. -/
+theorem preimage_smoothLocusOfDim_le_isoLocus_normalizedNashBlowupToNashBlowup
+    [IsNormalScheme (Spec (.of R))] :
+    nashBlowupHom R X d ⁻¹ᵁ smoothLocusOfDim R X d ≤
+      (normalizedNashBlowupToNashBlowup R X d).isoLocus := by
+  let V := smoothLocusOfDim R X d
+  have : IsNormalScheme V := .of_smooth (V.toScheme ↘ Spec (.of R))
+  have : IsNormalScheme (nashBlowupHom R X d ⁻¹ᵁ V) :=
+    .of_isOpenImmersion (nashBlowupHom R X d ∣_ V)
+  exact (nashBlowup R X d).le_isoLocus_fromNormalization_fromGenericPointScheme _
 
 /-- **The normalized Nash blowup of a smooth scheme.** If `X` is smooth of relative dimension `d`
 over a normal Noetherian ring, such as a field, its normalized Nash blowup in dimension `d` is
@@ -143,31 +154,11 @@ instance isFinite_normalizedNashBlowupToNashBlowup :
   (nashBlowup R X d).isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType
     (nashBlowupHom R X d ≫ X ↘ Spec (.of R))
 
-/-- The map from the normalized Nash blowup to `X` is proper. -/
-instance isProper_normalizedNashBlowupHom : IsProper (normalizedNashBlowupHom R X d) :=
-  inferInstance
-
 /-- The normalized Nash blowup is locally of finite type over the base. -/
 instance locallyOfFiniteType_normalizedNashBlowup :
     LocallyOfFiniteType (normalizedNashBlowup R X d ↘ Spec (.of R)) := by
   rw [← HomIsOver.comp_over (f := normalizedNashBlowupHom R X d) (S := Spec (.of R))]
   infer_instance
-
-variable {R X d} in
-/-- **The normalization map is an isomorphism exactly over the normal locus of the Nash blowup.** -/
-theorem mem_isoLocus_normalizedNashBlowupToNashBlowup_iff {x : nashBlowup R X d} :
-    x ∈ (normalizedNashBlowupToNashBlowup R X d).isoLocus ↔
-      IsDomain ((nashBlowup R X d).presheaf.stalk x) ∧
-        IsIntegrallyClosed ((nashBlowup R X d).presheaf.stalk x) :=
-  (nashBlowup R X d).mem_isoLocus_fromNormalization_fromGenericPointScheme_iff
-
-/-- **If the Nash blowup is reduced, the normalization map of the normalized Nash blowup is a
-modification**, over a Noetherian universally Japanese ring. In particular it maps the irreducible
-components of the normalized Nash blowup bijectively onto those of the Nash blowup
-(`TauCeti.AlgebraicGeometry.IsModification.bijOn_image_irreducibleComponents`). -/
-instance isModification_normalizedNashBlowupToNashBlowup [IsReduced (nashBlowup R X d)] :
-    IsModification (normalizedNashBlowupToNashBlowup R X d) :=
-  inferInstance
 
 end UniversallyJapanese
 
@@ -191,23 +182,30 @@ theorem isModification_normalizedNashBlowupHom : IsModification (normalizedNashB
     ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
   inferInstance
 
+/-- **The normalization map is an isomorphism over the preimage of the smooth locus.** For `X` pure
+of dimension `d` over a field with dense smooth locus `X_sm`, the open `ν⁻¹(X_sm)` of the Nash
+blowup is dense, `η` is an isomorphism over it, and its preimage in the normalized Nash blowup is
+dense. -/
+theorem witness_normalizedNashBlowupToNashBlowup :
+    IsModification.Witness (normalizedNashBlowupToNashBlowup k X d)
+      (nashBlowupHom k X d ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus) := by
+  have : IsReduced (smoothLocusOfDim k X d) :=
+    ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
+  have hη : IsModification (normalizedNashBlowupToNashBlowup k X d) := inferInstance
+  have hd' := (witness_nashBlowupHom k hd hX).dense_preimage
+  refine ⟨hd', hη.dense_preimage hd', (Scheme.Hom.le_isoLocus_iff _).mp ?_⟩
+  rw [← smoothLocusOfDim_eq_smoothLocus hd]
+  exact preimage_smoothLocusOfDim_le_isoLocus_normalizedNashBlowupToNashBlowup k X d
+
 /-- **The normalized Nash blowup is an isomorphism over the smooth locus.** For `X` pure of
 dimension `d` over a field with dense smooth locus `X_sm`, the map `η ≫ ν` is an isomorphism over
 `X_sm`, and the preimage of `X_sm` is dense in the normalized Nash blowup. -/
 theorem witness_normalizedNashBlowupHom :
     IsModification.Witness (normalizedNashBlowupHom k X d) (X ↘ Spec (.of k)).smoothLocus := by
-  let V := (X ↘ Spec (.of k)).smoothLocus
-  let W := nashBlowupHom k X d ⁻¹ᵁ V
-  refine ⟨hX, (isModification_normalizedNashBlowupHom k hd hX).dense_preimage hX, ?_⟩
-  have hν : IsIso (nashBlowupHom k X d ∣_ V) := (witness_nashBlowupHom k hd hX).isIso
-  -- Over `X_sm` the Nash blowup is smooth, hence normal, so normalization does not change it.
-  have : IsNormalScheme V := .of_smooth (V.ι ≫ X ↘ Spec (.of k))
-  have : IsNormalScheme W := .of_isOpenImmersion (nashBlowupHom k X d ∣_ V)
-  have hη : IsIso (normalizedNashBlowupToNashBlowup k X d ∣_ W) :=
-    (Scheme.Hom.le_isoLocus_iff _).mp
-      ((nashBlowup k X d).le_isoLocus_fromNormalization_fromGenericPointScheme W)
+  have hη := witness_normalizedNashBlowupToNashBlowup k hd hX
+  refine ⟨hX, by simpa only [Scheme.Hom.comp_preimage] using hη.dense_preimage, ?_⟩
   rw [morphismRestrict_comp]
-  exact IsIso.comp_isIso' hη hν
+  exact IsIso.comp_isIso' hη.isIso (witness_nashBlowupHom k hd hX).isIso
 
 end Field
 

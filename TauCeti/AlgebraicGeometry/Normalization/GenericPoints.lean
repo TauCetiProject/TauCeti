@@ -36,7 +36,8 @@ instance when `X` is locally of finite type over a field. No generic isomorphism
 base is asserted.
 
 The normalization is trivial at the normal points of `X`: if the local ring at `x` is an integrally
-closed domain, the base change of the normalization to `Spec 𝒪_{X,x}` is an isomorphism. If `X` is
+closed domain, the base change of the normalization to `Spec 𝒪_{X,x}` is an isomorphism. Hence it is
+an isomorphism over every open of `X` that is a normal scheme. If `X` is
 locally Noetherian and the normalization is finite, it is then an isomorphism over a neighbourhood
 of `x`. In that case the set of normal points of `X` is open, and it is the largest open over which
 the normalization is an isomorphism. For reduced `X` it is dense, so that the normalization is a
@@ -52,8 +53,9 @@ All in the namespace `AlgebraicGeometry`:
   `Scheme.isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType`:
   the normalization is finite over a scheme with Nagata affine coordinate rings, and over a scheme
   locally of finite type over a universally Japanese ring, such as a field.
-* `Scheme.isIso_fromNormalization_fromGenericPointScheme`: a normal scheme is its
-  own normalization.
+* `Scheme.le_isoLocus_fromNormalization_fromGenericPointScheme` and
+  `Scheme.isIso_fromNormalization_fromGenericPointScheme`: the normalization is an isomorphism over
+  every open that is a normal scheme, so a normal scheme is its own normalization.
 * `Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`: a finite
   normalization is an isomorphism near `x` exactly when `X` is normal at `x`.
 * `Scheme.isModification_fromNormalization_fromGenericPointScheme`: the finite
@@ -84,22 +86,16 @@ theorem range_toNormalization_fromGenericPointScheme :
     range X.fromGenericPointScheme.toNormalization =
       genericPoints X.fromGenericPointScheme.normalization := by
   let f := X.fromGenericPointScheme
-  -- A generic point `y` lies in the preimage of an affine open, where the image of
-  -- `f.toNormalization` is finite and dense, so `y` is one of the points of this image.
+  -- Over an affine open `U`, the image of `f.toNormalization` is finite; this image is dense.
   have h : genericPoints f.normalization ⊆ range f.toNormalization := by
-    intro y hy
+    refine f.toNormalization.denseRange.genericPoints_subset_of_locallyFinite fun y _ ↦ ?_
     obtain ⟨U, hU, hyU, -⟩ :=
       exists_isAffineOpen_mem_and_subset (x := f.fromNormalization y) (U := ⊤) trivial
-    let W := f.fromNormalization ⁻¹ᵁ U
-    have hfin : ((W : Set f.normalization) ∩ range f.toNormalization).Finite := by
-      rw [← image_preimage_eq_inter_range]
-      refine Set.Finite.image _ (IsCompact.finite_of_discrete ?_)
-      have := f.isCompact_preimage hU.isCompact
-      rwa [← f.toNormalization_fromNormalization] at this
-    have hd := f.toNormalization.denseRange.preimage W.ι.isOpenEmbedding.isOpenMap
-    exact hd.genericPoints_subset_of_finite
-      ((hfin.preimage W.ι.injective.injOn).subset fun z hz ↦ ⟨z.property, hz⟩)
-      ((W.ι.isOpenEmbedding.mem_genericPoints_iff ⟨y, hyU⟩).mp hy)
+    refine ⟨_, (f.fromNormalization ⁻¹ᵁ U).isOpen.mem_nhds hyU, ?_⟩
+    rw [← image_preimage_eq_inter_range]
+    refine Set.Finite.image _ (IsCompact.finite_of_discrete ?_)
+    have := f.isCompact_preimage hU.isCompact
+    rwa [← f.toNormalization_fromNormalization] at this
   -- Conversely, any generic point above the same base point must be the given lift.
   refine Subset.antisymm ?_ h
   rintro _ ⟨x, rfl⟩
@@ -198,6 +194,23 @@ theorem isIso_pullbackSnd_fromNormalization_fromGenericPointScheme (x : X)
     p.isIso_fromNormalization_of_isDominant_section s (pullback.lift_snd _ _ _)
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
+/-- **Normalization changes nothing over the normal locus.** The normalization in the generic
+residue fields is an isomorphism over every open `V` that is a normal scheme. -/
+theorem le_isoLocus_fromNormalization_fromGenericPointScheme (V : X.Opens) [IsNormalScheme V] :
+    V ≤ X.fromGenericPointScheme.fromNormalization.isoLocus := by
+  let ν := X.fromGenericPointScheme.fromNormalization
+  refine ν.le_isoLocus_iff.mpr
+    (Hom.isIso_of_isIso_pullback_fromSpecStalk _ (ν ∣_ V).isClosedMap fun x ↦ ?_)
+  obtain ⟨_, _⟩ := (V.ι.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion x).mpr
+    (isNormalScheme_iff_forall_stalk.mp ‹_› x)
+  have := X.isIso_pullbackSnd_fromNormalization_fromGenericPointScheme (V.ι x)
+  -- The base change of `ν ∣_ V` to `Spec 𝒪_{V,x}` is a base change of `ν` along
+  -- `Spec 𝒪_{V,x} ≅ Spec 𝒪_{X,x} ⟶ X`.
+  have h := (IsPullback.of_hasPullback (ν ∣_ V) (V.toScheme.fromSpecStalk x)).paste_horiz
+    (isPullback_morphismRestrict ν V).flip
+  rw [← SpecMap_stalkMap_fromSpecStalk] at h
+  exact (h.of_right' (.of_hasPullback ν (X.fromSpecStalk (V.ι x)))).isIso_snd_of_isIso
+
 /-- **A normal scheme is its own normalization** in the residue fields at its generic points. -/
 instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
     IsIso X.fromGenericPointScheme.fromNormalization :=
@@ -275,15 +288,6 @@ theorem mem_isoLocus_fromNormalization_fromGenericPointScheme_iff
         X.isMaximallyDominating_fromNormalization_fromGenericPointScheme _ hζ'
       exact hι ζ ▸ this
   exact ν.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id ht) ⟨hxU, hxV⟩
-
-/-- **Normalization changes nothing over the normal locus.** A finite normalization in the generic
-residue fields is an isomorphism over every open `V` that is a normal scheme. -/
-theorem le_isoLocus_fromNormalization_fromGenericPointScheme
-    [IsFinite X.fromGenericPointScheme.fromNormalization] (V : X.Opens) [IsNormalScheme V] :
-    V ≤ X.fromGenericPointScheme.fromNormalization.isoLocus := fun x hx ↦
-  X.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff.mpr <|
-    (V.ι.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion ⟨x, hx⟩).mpr
-      (isNormalScheme_iff_forall_stalk.mp ‹_› _)
 
 /-- The iso locus of the finite normalization of a reduced locally Noetherian scheme is a
 modification witness: it contains the generic points, where the local rings are fields. -/
