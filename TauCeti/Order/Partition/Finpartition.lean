@@ -615,6 +615,11 @@ theorem mem_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) : x ∈ (P.partO
 theorem partOf_eq_iff {x : α} (hx : x ∈ s) {B : P.parts} : P.partOf hx = B ↔ x ∈ B.val := by
   rw [Subtype.ext_iff, coe_partOf, P.part_eq_iff_mem B.property]
 
+/-- Every part of a finite partition of a finite type is the part through some point. -/
+theorem partOf_surjective [Fintype α] (P : Finpartition (univ : Finset α)) :
+    Function.Surjective fun a => P.partOf (mem_univ a) := fun B =>
+  (P.nonempty_of_mem_parts B.property).imp fun _ ha => (P.partOf_eq_iff _).2 ha
+
 /-- For a partition `P` of `univ`, summing a function on `P.parts` evaluated at the part containing
 each point of `t` groups the points by part: each part `A` is counted with multiplicity
 `#(t ∩ A.1)`. -/
@@ -1101,7 +1106,7 @@ theorem image_filter_mem_of_mem_parts {C : Finset β} (hC : C ∈ P.parts) :
 omit [DecidableEq α] in
 /-- Taking preimages in `s` along `f` is injective on the parts of a finite partition of
 `f '' s`. -/
-private theorem filter_mem_injOn_parts (P : Finpartition (s.image f)) :
+theorem filter_mem_injOn_parts (P : Finpartition (s.image f)) :
     Set.InjOn (fun C => {x ∈ s | f x ∈ C}) (P.parts : Set (Finset β)) :=
   fun _ hC _ hD hCD => by
     dsimp only at hCD
