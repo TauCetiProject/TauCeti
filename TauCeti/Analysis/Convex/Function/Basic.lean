@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Analysis.Convex.Slope
-import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Interval.Set.Group
 
@@ -30,6 +30,8 @@ affine minorant of a strictly convex function touches it at most once
 
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
+Secant slopes of a convex function increase when both endpoints increase
+(`ConvexOn.slope_le_slope`).
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
@@ -157,6 +159,22 @@ theorem StrictConvexOn.eq_or_eq_of_apply_eq {𝕜 : Type*} [Field 𝕜] [LinearO
   · exact key hx hy hxz hzy hfx hfz hfy
   · exact h.2 hzy
   · exact key hx hz hxy hyz hfx hfy hfz
+
+/-- Secant slopes of a convex function increase when both endpoints increase.
+The intervals may overlap; only the outer endpoints need to be assumed in the domain. -/
+theorem ConvexOn.slope_le_slope {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {s : Set 𝕜} {f : 𝕜 → 𝕜} (hf : ConvexOn 𝕜 s f)
+    {a b c d : 𝕜} (ha : a ∈ s) (hd : d ∈ s)
+    (hab : a < b) (hcd : c < d) (hac : a ≤ c) (hbd : b ≤ d) :
+    slope f a b ≤ slope f c d := by
+  have had : a < d := hab.trans_le hbd
+  have hb : b ∈ s := hf.1.ordConnected.out ha hd ⟨hab.le, hbd⟩
+  have hc : c ∈ s := hf.1.ordConnected.out ha hd ⟨hac, hcd.le⟩
+  have h₁ := hf.secant_mono ha hb hd hab.ne' had.ne' hbd
+  have h₂ := hf.secant_mono hd ha hc had.ne hcd.ne hac
+  rw [← slope_def_field, ← slope_def_field, slope_comm _ d a, slope_comm _ d c] at h₂
+  rw [← slope_def_field, ← slope_def_field] at h₁
+  exact h₁.trans h₂
 
 /-- For a convex function on `D ⊆ 𝕜`, increments over a fixed width `c ≥ 0` increase: if `s ≤ t`
 with `s ∈ D` and `t + c ∈ D`, then `f (s + c) - f s ≤ f (t + c) - f t`. -/

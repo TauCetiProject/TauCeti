@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
+public import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Gaussian interval masses and density differences
 
 Write `Φ = cdf (gaussianReal 0 1)` and `φ = gaussianPDFReal 0 1`. For nonempty
-intervals in `[0, ∞)`, the ratio `(Φ(d) - Φ(c)) / (φ(c) - φ(d))` decreases when
-both endpoints increase. A half-line version compares `φ(c) - φ(d)` with the
+intervals, the density-difference-to-mass ratio increases when both endpoints increase.
+If the first interval has positive midpoint, the ratio
+`(Φ(d) - Φ(c)) / (φ(c) - φ(d))` decreases when both endpoints increase.
+A half-line version compares `φ(c) - φ(d)` with the
 mass `Φ(d) - Φ(c)` and the tail beyond any `s ≥ c`.
 
 These comparisons convert inequalities between Gaussian tail probabilities into
@@ -32,40 +35,40 @@ open Set ProbabilityTheory
 
 namespace TauCeti.Probability
 
-/-- The negative secant slopes of the Gaussian profile increase when both endpoints
-increase. Probability levels zero and one are allowed. -/
-private theorem profile_sub_div_sub_le {a b c d : ℝ}
-    (ha : a ∈ Icc 0 1) (hb : b ∈ Icc 0 1) (hc : c ∈ Icc 0 1) (hd : d ∈ Icc 0 1)
-    (hab : a < b) (hcd : c < d) (hac : a ≤ c) (hbd : b ≤ d) :
-    (gaussianIsoperimetricProfile a - gaussianIsoperimetricProfile b) / (b - a) ≤
-      (gaussianIsoperimetricProfile c - gaussianIsoperimetricProfile d) / (d - c) := by
+/-- The ratio of endpoint-density difference to Gaussian interval mass increases
+when both endpoints increase. There is no sign restriction on the endpoints, and
+the intervals may overlap. -/
+theorem gaussianPDFReal_sub_div_cdf_sub_le {c₁ d₁ c₂ d₂ : ℝ}
+    (h₁ : c₁ < d₁) (h₂ : c₂ < d₂) (hc : c₁ ≤ c₂) (hd : d₁ ≤ d₂) :
+    (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) /
+        (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) ≤
+      (gaussianPDFReal 0 1 c₂ - gaussianPDFReal 0 1 d₂) /
+        (cdf (gaussianReal 0 1) d₂ - cdf (gaussianReal 0 1) c₂) := by
+  have hm := strictMono_cdf_gaussianReal 0 (one_ne_zero : (1 : NNReal) ≠ 0)
   have hconv := strictConcaveOn_gaussianIsoperimetricProfile.concaveOn.neg
-  have had : a < d := hab.trans_le hbd
-  have h₁ := hconv.monotoneOn_slope_gt ha ⟨hb, hab⟩ ⟨hd, had⟩ hbd
-  have h₂ := hconv.monotoneOn_slope_lt hd ⟨ha, had⟩ ⟨hc, hcd⟩ hac
-  rw [slope_comm _ d a, slope_comm _ d c] at h₂
-  simpa only [slope_def_field, Pi.neg_apply, neg_sub_neg] using h₁.trans h₂
+  have h := hconv.slope_le_slope
+    ⟨cdf_nonneg _ c₁, cdf_le_one _ c₁⟩ ⟨cdf_nonneg _ d₂, cdf_le_one _ d₂⟩
+    (hm h₁) (hm h₂) (hm.monotone hc) (hm.monotone hd)
+  simpa only [slope_def_field, Pi.neg_apply, neg_sub_neg,
+    gaussianIsoperimetricProfile_cdf] using h
 
-/-- **Gaussian interval ratio comparison.** On the nonnegative half-line, the ratio of
-an interval's Gaussian mass to the difference of its endpoint densities decreases
-when both endpoints increase. The intervals may overlap. -/
+/-- **Gaussian interval ratio comparison.** The ratio of Gaussian interval mass to
+the difference of its endpoint densities decreases when both endpoints increase,
+provided the first interval has positive midpoint. The intervals may overlap. -/
 theorem cdf_sub_div_gaussianPDFReal_sub_le {c₁ d₁ c₂ d₂ : ℝ}
-    (hc₁ : 0 ≤ c₁) (h₁ : c₁ < d₁) (h₂ : c₂ < d₂) (hc : c₁ ≤ c₂) (hd : d₁ ≤ d₂) :
+    (hc₁ : 0 < c₁ + d₁) (h₁ : c₁ < d₁) (h₂ : c₂ < d₂) (hc : c₁ ≤ c₂) (hd : d₁ ≤ d₂) :
     (cdf (gaussianReal 0 1) d₂ - cdf (gaussianReal 0 1) c₂) /
         (gaussianPDFReal 0 1 c₂ - gaussianPDFReal 0 1 d₂) ≤
       (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) /
         (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) := by
   have hm := strictMono_cdf_gaussianReal 0 (one_ne_zero : (1 : NNReal) ≠ 0)
-  have hmem (x : ℝ) : cdf (gaussianReal 0 1) x ∈ Icc 0 1 :=
-    ⟨cdf_nonneg _ _, cdf_le_one _ _⟩
-  have h := profile_sub_div_sub_le (hmem c₁) (hmem d₁) (hmem c₂) (hmem d₂)
-    (hm h₁) (hm h₂) (hm.monotone hc) (hm.monotone hd)
-  simp only [gaussianIsoperimetricProfile_cdf] at h
-  have hpos {c d : ℝ} (hc : 0 ≤ c) (hcd : c < d) :
+  have h := gaussianPDFReal_sub_div_cdf_sub_le h₁ h₂ hc hd
+  have hpos {c d : ℝ} (hmid : 0 < c + d) (hcd : c < d) :
       0 < gaussianPDFReal 0 1 c - gaussianPDFReal 0 1 d := by
+    have hsq : c ^ 2 < d ^ 2 := by nlinarith [mul_pos (sub_pos.2 hcd) hmid]
     rw [sub_pos, gaussianPDFReal_zero_one, gaussianPDFReal_zero_one]
     gcongr
-  exact (div_le_div_iff₀ (hpos (hc₁.trans hc) h₂) (hpos hc₁ h₁)).2
+  exact (div_le_div_iff₀ (hpos (by linarith) h₂) (hpos hc₁ h₁)).2
     (by simpa only [mul_comm] using
       (div_le_div_iff₀ (sub_pos.2 (hm h₁)) (sub_pos.2 (hm h₂))).1 h)
 
@@ -82,12 +85,12 @@ theorem one_sub_cdf_mul_gaussianPDFReal_sub_le {c d s : ℝ}
   rcases hcd.eq_or_lt with rfl | hcd
   · simp
   have hm := strictMono_cdf_gaussianReal 0 (one_ne_zero : (1 : NNReal) ≠ 0)
-  have hmem (x : ℝ) : cdf (gaussianReal 0 1) x ∈ Icc 0 1 :=
-    ⟨cdf_nonneg _ _, cdf_le_one _ _⟩
-  have h := profile_sub_div_sub_le (hmem c) (hmem d) (hmem s) ⟨zero_le_one, le_rfl⟩
+  have hconv := strictConcaveOn_gaussianIsoperimetricProfile.concaveOn.neg
+  have h := hconv.slope_le_slope
+    ⟨cdf_nonneg _ c, cdf_le_one _ c⟩ ⟨zero_le_one, le_rfl⟩
     (hm hcd) (cdf_gaussianReal_lt_one 0 one_ne_zero s) (hm.monotone hcs) (cdf_le_one _ _)
-  simp only [gaussianIsoperimetricProfile_cdf, gaussianIsoperimetricProfile_one,
-    sub_zero] at h
+  simp only [slope_def_field, Pi.neg_apply, neg_sub_neg, gaussianIsoperimetricProfile_cdf,
+    gaussianIsoperimetricProfile_one, sub_zero] at h
   have htail : 0 < 1 - cdf (gaussianReal 0 1) s :=
     sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero s)
   simpa only [mul_comm] using
