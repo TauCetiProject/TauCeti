@@ -126,10 +126,12 @@ open PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
-private theorem two_mul_C_invOf : (2 : R[X]) * C ⅟2 = 1 := by
+/-- The constant polynomial `⅟2` is an inverse of `2`. -/
+theorem two_mul_C_invOf : (2 : R[X]) * C ⅟2 = 1 := by
   rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
 
-private theorem isUnit_two_natCast : IsUnit ((2 : ℕ) : R) := by
+/-- If `2` is invertible in `R`, the natural number `2` is a unit of `R`. -/
+theorem isUnit_two_natCast : IsUnit ((2 : ℕ) : R) := by
   simpa using isUnit_of_invertible (2 : R)
 
 /-- The valuation tuple of a prime `p`, in the class of `Δ = p`, is not the zero tuple. -/
@@ -138,7 +140,7 @@ private theorem factorization_self_ne_zero {p : ℕ} (hp : p.Prime) :
   simpa [hp.factorization_self] using congrFun h ⟨p, by simp [hp]⟩
 
 /-- The projector `e_0` onto the odd orders over a ring in which `2` is invertible. -/
-private noncomputable abbrev oddProjector (R : Type*) [CommRing R] [Invertible (2 : R)] :
+noncomputable abbrev oddProjector (R : Type*) [CommRing R] [Invertible (2 : R)] :
     CycloCompletion R {n | 0 < n} :=
   (valuationOrdersEquiv (R := R) (Δ := 2) isUnit_two_natCast).symm (Pi.single 0 1)
 
@@ -179,8 +181,7 @@ private theorem proj_factorialIndex_two_oddProjector :
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) := by
   have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
   exact CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
-    (factorization_self_ne_zero Nat.prime_two).symm (cyclotomic_pow_mem_cycloIndex h1 2)
-    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 2) two_pos))
+    (cyclotomic_pow_mem_cycloIndex h1 2) (cyclotomic_mem_cycloIndex (by simp))
     (dvd_of_eq coe_factorialIndex_two) dvd_cyclotomic_one_sq dvd_cyclotomic_two₂
 
 /-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
@@ -191,9 +192,8 @@ private theorem proj_factorialIndex_three_oddProjector :
   have h3 : (3 : ℕ) ∈ valuationOrders 2 0 :=
     (mem_valuationOrders_zero two_ne_zero).2 ⟨by norm_num, by decide⟩
   exact CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
-    (factorization_self_ne_zero Nat.prime_two).symm
     (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h3))
-    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 2) two_pos))
+    (cyclotomic_mem_cycloIndex (by simp))
     (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube
     dvd_cyclotomic_two₃
 
@@ -279,9 +279,8 @@ theorem proj_factorialIndex_three_zmod_two :
   have h2m : (2 : ℕ) ∈ valuationOrders 3 0 :=
     (mem_valuationOrders_zero three_ne_zero).2 ⟨by norm_num, by decide⟩
   exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h3
-    (factorization_self_ne_zero Nat.prime_three).symm
     (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h2m))
-    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 3) (n := 3) (by norm_num)))
+    (cyclotomic_mem_cycloIndex (by simp))
     (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube_zmod_two
     dvd_cyclotomic_three_zmod_two
 
