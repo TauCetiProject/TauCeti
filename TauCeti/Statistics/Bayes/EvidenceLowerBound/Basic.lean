@@ -64,6 +64,10 @@ expectations: for `f` bounded in norm by `C`, they differ by at most
   separates one sample from the `n` others; the integrands are integrable when `log (dp/dq)` is
   (`MeasureTheory.Integrable.log_inv_mul_sum_isWeight`,
   `MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight`).
+* `MeasureTheory.Measure.iwElbo_eq_log_of_isWeight_ae_eq`: a weight that is almost everywhere the
+  constant `c` makes every bound `L_k` with `k ≥ 1` equal to `log c`.
+* `MeasureTheory.Measure.iwElbo_smul_self`: for the model `c • q`, every bound `L_k` with `k ≥ 1`
+  is `log c`; when `c ≠ 0, ∞`, the posterior of `c • q` is the proposal `q`.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
@@ -150,14 +154,37 @@ theorem iwElbo_of_not_isProbabilityMeasure {q : Measure Z} (hq : ¬ IsProbabilit
     TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hq (h 0)]
   simp
 
+/-- If the importance weight is `q`-almost everywhere the constant `c`, every importance-weighted
+bound `L_k` with `k ≥ 1` is `log c`: almost surely the average of the first `k` weights is `c`. -/
+theorem iwElbo_eq_log_of_isWeight_ae_eq {p q : Measure Z} [IsProbabilityMeasure q] {c : ℝ}
+    (hw : isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : k ≠ 0) : iwElbo p q k = Real.log c := by
+  have h (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  rw [iwElbo_def]
+  refine integral_eq_const ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ (h i).ae hw] with ω hω
+  rw [isEstimator_one, Finset.sum_congr rfl fun i _ ↦ hω i, sum_const, card_range, nsmul_eq_mul,
+    inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hk)]
+
+/-- For a probability measure `q` and any `c`, the importance weight of the model `c • q` is
+`q`-almost everywhere `c`, so every bound `L_k` with `k ≥ 1` is `log c`. When `c ≠ 0, ∞`, the
+posterior of `c • q` is `q` (`ProbabilityTheory.cond_smul` with the event `Set.univ`); for `c = 0`
+or `c = ∞` the weight is read in `ℝ` as `c.toReal = 0` and the value is the junk value
+`log 0 = 0`. -/
+theorem iwElbo_smul_self (q : Measure Z) [IsProbabilityMeasure q] (c : ℝ≥0∞) {k : ℕ}
+    (hk : k ≠ 0) : iwElbo (c • q) q k = Real.log c.toReal := by
+  have h := q.rnDeriv_withDensity (measurable_const (a := c))
+  rw [withDensity_const] at h
+  refine iwElbo_eq_log_of_isWeight_ae_eq ?_ hk
+  filter_upwards [h] with z hz
+  rw [isWeight_def, hz]
+
 /-- The importance-weighted bounds for the zero model are the junk value `log 0 = 0`. -/
 @[simp]
 theorem iwElbo_zero_left (q : Measure Z) (k : ℕ) : iwElbo 0 q k = 0 := by
   by_cases hq : IsProbabilityMeasure q
-  · have h (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
-    rw [iwElbo_def, integral_eq_zero_of_ae]
-    filter_upwards [ae_all_iff.2 fun i ↦ (h i).ae (rnDeriv_zero q)] with ω hω
-    simp [isEstimator_one, isWeight_def, hω]
+  · rcases eq_or_ne k 0 with rfl | hk
+    · exact iwElbo_zero 0 q
+    · simpa using iwElbo_smul_self q 0 hk
   · exact iwElbo_of_not_isProbabilityMeasure hq 0 k
 
 /-- For a probability measure `q`, the first importance-weighted bound is the evidence lower bound
