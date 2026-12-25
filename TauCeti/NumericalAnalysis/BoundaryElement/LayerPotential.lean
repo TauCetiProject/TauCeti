@@ -102,6 +102,7 @@ theorem doubleLayerKernel_def (ν : F → F) (x y : F) :
   rw [doubleLayerKernel]
 
 /-- The double-layer kernel is measurable in the target point, for every field `ν`. -/
+@[fun_prop]
 theorem measurable_doubleLayerKernel_left (ν : F → F) (y : F) :
     Measurable fun x ↦ doubleLayerKernel ν x y := by
   simp only [doubleLayerKernel_def]
