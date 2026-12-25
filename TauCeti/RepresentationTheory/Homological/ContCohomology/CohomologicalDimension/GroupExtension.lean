@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Torsion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Acyclic
 
@@ -18,7 +19,7 @@ those of a normal subgroup and of the quotient by it.
 
 ## Main results
 
-* `TauCeti.CohomologicalDimensionLE.of_quotient`: the bound for the vanishing predicates.
+* `TauCeti.CohomologicalDimensionLE.of_subgroup_quotient`: the bound for the vanishing predicates.
 * `TauCeti.cohomologicalDimensionAt_le_add_quotient`: the inequality in `ℕ∞`.
 
 ## References
@@ -50,14 +51,14 @@ private theorem subsingleton_continuousCohomology_of_lt_add (hN : IsClosed (N : 
   induction a with
   | zero =>
     intro M _ _ _ _ _ hp hM i hi
-    have := isIso_infl_of_forall_subsingleton N hN M hM i
+    have := isIso_infl_of_forall_subsingleton N hN M i fun k hk _ ↦ hM k hk
     have h₁ : Subsingleton (continuousCohomology i
         (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))) :=
       cohomologicalDimensionLE_iff.mp hQ _ (hp.to_addSubgroup _) i (by omega)
     have h₂ : Subsingleton (continuousCohomology i
         (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N)) :=
-      @Equiv.subsingleton _ _ ((continuousCohomologyFunctor ℤ (G ⧸ N) i).mapIso (asIso
-        (ofDiscreteModuleQuotient G M N))).symm.toContinuousLinearEquiv.toEquiv h₁
+      TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_of_iso
+        (asIso (ofDiscreteModuleQuotient G M N)).symm i
     exact @Equiv.subsingleton _ _ (asIso (TauCeti.ContinuousCohomology.infl.{0, u, u} N
       (ofDiscreteModule ℤ G M) i)).symm.toContinuousLinearEquiv.toEquiv h₂
   | succ a ih =>
@@ -72,7 +73,8 @@ private theorem subsingleton_continuousCohomology_of_lt_add (hN : IsClosed (N : 
 /-- **Cohomological dimension of an extension, for the vanishing predicates**: for a closed normal
 subgroup `N` of a profinite group `G`, if `cd_p N ≤ a` and `cd_p (G ⧸ N) ≤ b`, then
 `cd_p G ≤ a + b`. -/
-theorem CohomologicalDimensionLE.of_quotient {a b : ℕ} (h : CohomologicalDimensionLE.{u} p N a)
+theorem CohomologicalDimensionLE.of_subgroup_quotient {a b : ℕ}
+    (h : CohomologicalDimensionLE.{u} p N a)
     (hQ : CohomologicalDimensionLE.{u} p (G ⧸ N) b) (hN : IsClosed (N : Set G)) :
     CohomologicalDimensionLE.{u} p G (a + b) :=
   cohomologicalDimensionLE_iff.mpr fun M _ _ _ _ _ hp ↦
@@ -91,7 +93,7 @@ theorem cohomologicalDimensionAt_le_add_quotient (hN : IsClosed (N : Set G)) :
   obtain ⟨a, ha⟩ := ENat.ne_top_iff_exists.1 h₁
   obtain ⟨b, hb⟩ := ENat.ne_top_iff_exists.1 h₂
   rw [← ha, ← hb, ← Nat.cast_add, cohomologicalDimensionAt_le_iff]
-  exact ((cohomologicalDimensionAt_le_iff p N a).1 ha.ge).of_quotient
+  exact ((cohomologicalDimensionAt_le_iff p N a).1 ha.ge).of_subgroup_quotient
     ((cohomologicalDimensionAt_le_iff p (G ⧸ N) b).1 hb.ge) hN
 
 end TauCeti

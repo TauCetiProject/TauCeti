@@ -17,7 +17,9 @@ values are smooth. Restricting these objects along continuous maps to discrete q
 smooth coefficient objects for continuous cohomology.
 
 The construction retains Mathlib's `Rep` and `TopRep` carriers; it only supplies the topology
-and continuity proofs. Ring coefficients are required by Mathlib's `TopRep`.
+and continuity proofs.
+`TopRep.isIso_of_bijective` shows that a bijective morphism of topological representations with
+discrete target is an isomorphism. Ring coefficients are required by Mathlib's `TopRep`.
 -/
 
 public section
@@ -136,5 +138,29 @@ theorem exists_discreteTopRep_res_iso (X : TopRep.{w} R H) [DiscreteTopology X.V
     rfl
 
 end Quotient
+
+section Iso
+
+omit [DiscreteTopology R] in
+variable {R G} in
+/-- A bijective morphism `X ⟶ Y` of topological representations with `Y`
+discrete is an isomorphism. -/
+theorem _root_.TopRep.isIso_of_bijective {X Y : TopRep.{w} R G} [DiscreteTopology Y.V] (f : X ⟶ Y)
+    (hf : Function.Bijective f.hom) : IsIso f := by
+  let e := LinearEquiv.ofBijective f.hom.toContinuousLinearMap.toLinearMap hf
+  refine ⟨TopRep.ofHom
+    { toContinuousLinearMap := ⟨e.symm.toLinearMap, continuous_of_discreteTopology⟩
+      isIntertwining' := fun g ↦ ?_ }, ?_, ?_⟩
+  · ext y
+    obtain ⟨x, rfl⟩ := hf.2 y
+    have h := DFunLike.congr_fun (f.hom.isIntertwining' g) x
+    exact (congrArg e.symm h.symm).trans ((e.symm_apply_apply _).trans
+      (congrArg (X.ρ g) (e.symm_apply_apply x).symm))
+  · ext x
+    exact e.symm_apply_apply x
+  · ext y
+    exact e.apply_symm_apply y
+
+end Iso
 
 end TauCeti

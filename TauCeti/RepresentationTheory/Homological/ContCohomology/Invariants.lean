@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.Topology.Algebra.GroupAction.FixedPoints
+import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
 
 /-!
 # Invariant coefficients for continuous cohomology
@@ -31,6 +32,7 @@ compatibility with the continuous finite-quotient maps and the discrete-module d
   `G ⧸ V → G ⧸ U`. This holds for additive monoids with distributive action.
 * `TauCeti.ofDiscreteModuleQuotient`: the coefficient dictionary identifies the explicit
   fixed-point module with `TopRep.quotientToInvariants`, preserving the underlying coefficients.
+* `TauCeti.isIso_ofDiscreteModuleQuotient`: this identification is an isomorphism.
 -/
 
 public section
@@ -122,6 +124,23 @@ theorem ofDiscreteModuleQuotient_apply (H : Subgroup G) [H.Normal]
   let h : ∀ m, m ∈ π.invariants ↔ m ∈ FixedPoints.addSubgroup H M := fun m ↦
     (ContRepresentation.mem_invariants m).trans (FixedPoints.mem_addSubgroup H M m).symm
   exact AddSubgroup.continuousLinearEquivInvariants_val (FixedPoints.addSubgroup H M) π h m
+
+/-- The dictionary morphism from the discrete `G ⧸ H`-module `M ^ H` to the canonical invariants
+of the topological representation of `M` is an isomorphism. -/
+instance isIso_ofDiscreteModuleQuotient (H : Subgroup G) [H.Normal] :
+    IsIso (ofDiscreteModuleQuotient G M H) := by
+  let d := (ofDiscreteModuleQuotient G M H).hom
+  have hd (m : FixedPoints.addSubgroup H M) : (d m).val = (m : M) :=
+    ofDiscreteModuleQuotient_apply G M H m
+  have hinj : Function.Injective d := fun a b h ↦
+    Subtype.ext ((hd a).symm.trans ((congrArg (fun z ↦ z.val) h).trans (hd b)))
+  have hsurj : Function.Surjective d := fun x ↦
+    ⟨⟨x.val, (FixedPoints.mem_addSubgroup H M _).2 fun n ↦
+      (ContRepresentation.mem_invariants _).1 x.property n⟩, Subtype.ext (hd _)⟩
+  have : DiscreteTopology (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) H).V :=
+    DiscreteTopology.of_continuous_injective
+      (f := fun x ↦ (x.val : M)) continuous_subtype_val Subtype.val_injective
+  exact TopRep.isIso_of_bijective _ ⟨hinj, hsurj⟩
 
 end Dictionary
 

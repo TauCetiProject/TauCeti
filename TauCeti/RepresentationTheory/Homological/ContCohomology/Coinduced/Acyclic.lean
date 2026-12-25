@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Topology.Zero
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Functor
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
+public import TauCeti.Topology.Algebra.GroupAction.FixedPoints
 public import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Algebra.Group.Profinite.Section
 
 /-!
 # Acyclicity of `Coind_1^G A` in every degree
@@ -77,6 +79,11 @@ any continuity of the action is needed. The coefficient ring `R` is arbitrary: e
   `A`; `TauCeti.ContCohomology.subsingleton_continuousCohomology_discreteCoind_bot_int` is its
   `R = ℤ` case for the integral module structure `AddCommGroup.toIntModule` on `Coind_1^G A`, the
   one Mathlib's instance search produces, and for an abelian group `A` without topology.
+* `TauCeti.ContCohomology.subsingleton_continuousCohomology_subgroup_discreteCoind_bot`: the
+  coinduced module `Coind_1^G M` is acyclic on each closed subgroup of a profinite group `G`.
+* `TauCeti.ContCohomology.subsingleton_continuousCohomology_quotient_fixedPoints_discreteCoind_bot`:
+  for a normal subgroup `N` of a compact group `G`, the `N`-invariants of `Coind_1^G M` are acyclic
+  for `G ⧸ N`.
 * `TauCeti.ContCohomology.coindAcyclic`: the same vanishing in the bundled language,
   `Hⁿ(G, Coind_1^G A)` is a zero object of `TopModuleCat R` for `n > 0` and a smooth discrete
   representation `A` of the trivial subgroup, with `Coind_1^G A = TauCeti.coindTopRep R G ⊥ A`.
@@ -309,6 +316,119 @@ instance subsingleton_continuousCohomology_discreteCoind_bot_int (n : ℕ) :
   exact Subsingleton.elim _ _
 
 end Int
+
+section Retract
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+
+/-- A discrete `G`-module that is an equivariant retract of the module coinduced from it along the
+unit is acyclic. -/
+private theorem subsingleton_continuousCohomology_of_retraction {X : Type u} [AddCommGroup X]
+    [TopologicalSpace X] [DiscreteTopology X] [DistribMulAction G X] [ContinuousSMul G X]
+    (r : DiscreteCoind G ⊥ X →+ X) (hr : ∀ (g : G) (f : DiscreteCoind G ⊥ X), r (g • f) = g • r f)
+    (h : ∀ x : X, r (DiscreteCoind.unit G ⊥ X x) = x) (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G X)) := by
+  let i := ofDiscreteModuleMap (DiscreteCoind.unit G ⊥ X).toAddMonoidHom.toIntLinearMap
+    fun g x ↦ map_smul (DiscreteCoind.unit G ⊥ X) g x
+  let ρ := ofDiscreteModuleMap r.toIntLinearMap hr
+  have hid : i ≫ ρ = 𝟙 _ := by
+    ext x
+    exact h x
+  have hF : (continuousCohomologyFunctor ℤ G (n + 1)).map i ≫
+      (continuousCohomologyFunctor ℤ G (n + 1)).map ρ = 𝟙 _ := by
+    rw [← CategoryTheory.Functor.map_comp, hid, CategoryTheory.Functor.map_id]
+  have h' : Function.LeftInverse
+      (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G X))
+      (β := continuousCohomology (n + 1) (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X)))
+      ((continuousCohomologyFunctor ℤ G (n + 1)).map ρ).hom
+      ((continuousCohomologyFunctor ℤ G (n + 1)).map i).hom := fun x ↦
+    ConcreteCategory.congr_hom hF x
+  exact h'.injective.subsingleton
+
+end Retract
+
+section Coinduced
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  (M : Type u) [AddCommGroup M] [DistribMulAction (⊥ : Subgroup G) M]
+
+/-- **The coinduced module `Coind_1^G M` is acyclic on each closed subgroup** `U` of a profinite
+group `G`. -/
+theorem subsingleton_continuousCohomology_subgroup_discreteCoind_bot [TotallyDisconnectedSpace G]
+    {U : Subgroup G} (hU : IsClosed (U : Set G)) (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ U (DiscreteCoind G ⊥ M))) := by
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isCompact
+  obtain ⟨ν, σ, hν, hσ, hσν, hνu, hσu, -⟩ :=
+    TauCeti.exists_continuous_leftCosetFactorization U hU
+  let r : DiscreteCoind U ⊥ (DiscreteCoind G ⊥ M) →+ DiscreteCoind G ⊥ M :=
+    { toFun := fun F ↦ DiscreteCoind.mk G ⊥ M (fun x ↦ F (ν x) (σ x))
+        ((IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ by
+          filter_upwards [(F.isLocallyConstant.comp_continuous hν).eventually_eq x,
+            ((F (ν x)).isLocallyConstant.comp_continuous hσ).eventually_eq x] with y h₁ h₂
+          exact (DFunLike.congr_fun h₁ (σ y)).trans h₂)
+        (fun v x ↦ by
+          obtain rfl : v = 1 := Subsingleton.elim v 1
+          rw [Subgroup.coe_one, one_mul, one_smul])
+      map_zero' := DiscreteCoind.ext fun _ ↦ rfl
+      map_add' := fun _ _ ↦ DiscreteCoind.ext fun _ ↦ rfl }
+  have hr (F) (x : G) : r F x = F (ν x) (σ x) := rfl
+  refine subsingleton_continuousCohomology_of_retraction r (fun u F ↦ ?_) (fun f ↦ ?_) n
+  · ext x
+    calc r (u • F) x = (u • F) (ν x) (σ x) := hr _ _
+      _ = F (ν (x * u)) (σ (x * u)) := by rw [DiscreteCoind.coe_smul, hνu, hσu]
+      _ = (u • r F) x := (DiscreteCoind.coe_smul (u : G) (r F) x).symm
+  · ext x
+    calc r (DiscreteCoind.unit U ⊥ (DiscreteCoind G ⊥ M) f) x
+        = DiscreteCoind.unit U ⊥ (DiscreteCoind G ⊥ M) f (ν x) (σ x) := hr _ _
+      _ = (((ν x : U) : G) • f) (σ x) := by rw [DiscreteCoind.unit_apply, Subgroup.smul_def]
+      _ = f x := by rw [DiscreteCoind.coe_smul, hσν]
+
+/-- **The `N`-invariants of the coinduced module `Coind_1^G M` are acyclic for `G ⧸ N`**, for a
+normal subgroup `N` of a compact group `G`. -/
+theorem subsingleton_continuousCohomology_quotient_fixedPoints_discreteCoind_bot
+    (N : Subgroup G) [N.Normal] (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1)
+      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N (DiscreteCoind G ⊥ M)))) := by
+  let r₀ (F : DiscreteCoind (G ⧸ N) ⊥ (FixedPoints.addSubgroup N (DiscreteCoind G ⊥ M))) :
+      DiscreteCoind G ⊥ M :=
+    DiscreteCoind.mk G ⊥ M (fun x ↦ (F (QuotientGroup.mk x) : DiscreteCoind G ⊥ M) 1)
+      ((F.isLocallyConstant.comp_continuous QuotientGroup.continuous_mk).comp
+        fun f ↦ (f : DiscreteCoind G ⊥ M) 1)
+      (fun v x ↦ by
+        obtain rfl : v = 1 := Subsingleton.elim v 1
+        rw [Subgroup.coe_one, one_mul, one_smul])
+  have hr₀ (F) (x : G) : r₀ F x = (F (QuotientGroup.mk x) : DiscreteCoind G ⊥ M) 1 := rfl
+  let r : DiscreteCoind (G ⧸ N) ⊥ (FixedPoints.addSubgroup N (DiscreteCoind G ⊥ M)) →+
+      FixedPoints.addSubgroup N (DiscreteCoind G ⊥ M) :=
+    { toFun := fun F ↦ ⟨r₀ F, (FixedPoints.mem_addSubgroup N _ _).2 fun u ↦ by
+        ext x
+        calc (u • r₀ F) x = r₀ F (x * u) := DiscreteCoind.coe_smul (u : G) (r₀ F) x
+          _ = r₀ F x := by rw [hr₀, hr₀, QuotientGroup.mk_mul_of_mem x u.property]⟩
+      map_zero' := Subtype.ext (DiscreteCoind.ext fun _ ↦ rfl)
+      map_add' := fun _ _ ↦ Subtype.ext (DiscreteCoind.ext fun _ ↦ rfl) }
+  refine subsingleton_continuousCohomology_of_retraction r (fun q F ↦ ?_) (fun f ↦ ?_) n
+  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    apply Subtype.ext
+    refine Eq.trans ?_ (N.fixedPoints_subtype_quotientMk_smul g (r F)).symm
+    ext x
+    calc r₀ ((QuotientGroup.mk g : G ⧸ N) • F) x
+        = (((QuotientGroup.mk g : G ⧸ N) • F) (QuotientGroup.mk x) : DiscreteCoind G ⊥ M) 1 :=
+          hr₀ _ _
+      _ = r₀ F (x * g) := by rw [DiscreteCoind.coe_smul, hr₀, QuotientGroup.mk_mul]
+      _ = (g • r₀ F) x := (DiscreteCoind.coe_smul g (r₀ F) x).symm
+  · apply Subtype.ext
+    ext x
+    have hx := N.fixedPoints_subtype_quotientMk_smul x f
+    calc r₀ (DiscreteCoind.unit (G ⧸ N) ⊥ _ f) x
+        = (DiscreteCoind.unit (G ⧸ N) ⊥ _ f (QuotientGroup.mk x) : DiscreteCoind G ⊥ M) 1 :=
+          hr₀ _ _
+      _ = (((QuotientGroup.mk x : G ⧸ N) • f : FixedPoints.addSubgroup N (DiscreteCoind G ⊥ M)) :
+            DiscreteCoind G ⊥ M) 1 := by rw [DiscreteCoind.unit_apply]
+      _ = (x • (f : DiscreteCoind G ⊥ M)) 1 := DFunLike.congr_fun hx 1
+      _ = (f : DiscreteCoind G ⊥ M) x := by rw [DiscreteCoind.coe_smul, one_mul]
+
+end Coinduced
+
 
 /-! ### The bundled statement -/
 

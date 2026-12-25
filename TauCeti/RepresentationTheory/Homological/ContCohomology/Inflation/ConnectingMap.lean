@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Comparison
 
 /-!
@@ -32,6 +33,11 @@ compatible-pair map read through the coefficient dictionary
 instance of the naturality of the connecting map in compatible pairs,
 `TauCeti.ContCohomology.DiscreteShortExact.delta_map`.
 
+## Main definitions
+
+* `TauCeti.ContCohomology.DiscreteShortExact.fixedPoints`: the short exact sequence of
+  `N`-invariants, when `H¹(N, A) = 0`.
+
 ## Main results
 
 * `TauCeti.ContCohomology.DiscreteShortExact.delta_infl`: inflation commutes with the connecting
@@ -52,6 +58,73 @@ namespace TauCeti.ContCohomology.DiscreteShortExact
 open _root_.TauCeti.ContinuousCohomology
 
 universe u
+
+section FixedPoints
+
+variable {G : Type u} [Group G] [TopologicalSpace G]
+  {A : Type u} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
+  [ContinuousSMul G A]
+  {B : Type u} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  [ContinuousSMul G B]
+  {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  (S : DiscreteShortExact G A B C) (N : Subgroup G) [N.Normal] [Subsingleton (H1 N A)]
+
+/-- If `H¹(N, A) = 0`, the `N`-invariants of a short exact sequence `0 → A → B → C → 0` of discrete
+`G`-modules form a short exact sequence `0 → A ^ N → B ^ N → C ^ N → 0` of discrete
+`G ⧸ N`-modules. -/
+def fixedPoints : DiscreteShortExact (G ⧸ N) (FixedPoints.addSubgroup N A)
+    (FixedPoints.addSubgroup N B) (FixedPoints.addSubgroup N C) where
+  incl := (S.incl.comp (FixedPoints.addSubgroup N A).subtype).codRestrict _ fun a ↦
+    (FixedPoints.mem_addSubgroup N B _).2 fun n ↦
+      (S.incl_equivariant (n : G) a).symm.trans (congrArg S.incl (a.property n))
+  proj := (S.proj.comp (FixedPoints.addSubgroup N B).subtype).codRestrict _ fun b ↦
+    (FixedPoints.mem_addSubgroup N C _).2 fun n ↦
+      (S.proj_equivariant (n : G) b).symm.trans (congrArg S.proj (b.property n))
+  incl_equivariant q a := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    apply Subtype.ext
+    exact (congrArg S.incl (N.fixedPoints_subtype_quotientMk_smul g a)).trans
+      ((S.incl_equivariant g a).trans (N.fixedPoints_subtype_quotientMk_smul g ⟨S.incl a,
+        (FixedPoints.mem_addSubgroup N B _).2 fun n ↦
+          (S.incl_equivariant (n : G) a).symm.trans (congrArg S.incl (a.property n))⟩).symm)
+  proj_equivariant q b := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    apply Subtype.ext
+    exact (congrArg S.proj (N.fixedPoints_subtype_quotientMk_smul g b)).trans
+      ((S.proj_equivariant g b).trans (N.fixedPoints_subtype_quotientMk_smul g ⟨S.proj b,
+        (FixedPoints.mem_addSubgroup N C _).2 fun n ↦
+          (S.proj_equivariant (n : G) b).symm.trans (congrArg S.proj (b.property n))⟩).symm)
+  incl_injective a a' h := Subtype.ext (S.incl_injective (congrArg Subtype.val h))
+  proj_surjective c := by
+    obtain ⟨b, hb⟩ := (S.restrict N).explicitCoeff0_surjective_of_subsingleton c
+    refine ⟨b, Subtype.ext ?_⟩
+    have h := congrArg Subtype.val hb
+    rw [coe_explicitCoeff0, DiscreteShortExact.projDistribMulActionHom_apply,
+      DiscreteShortExact.restrict_proj] at h
+    exact h
+  exact b := by
+    refine ⟨fun hb ↦ ?_, ?_⟩
+    · obtain ⟨a, ha⟩ := (S.exact b).1 (congrArg Subtype.val hb)
+      refine ⟨⟨a, (FixedPoints.mem_addSubgroup N A a).2 fun n ↦ S.incl_injective ?_⟩,
+        Subtype.ext ha⟩
+      exact (S.incl_equivariant (n : G) a).trans
+        ((congrArg ((n : G) • ·) ha).trans ((b.property n).trans ha.symm))
+    · rintro ⟨a, rfl⟩
+      exact Subtype.ext (S.proj_incl a)
+
+/-- The inclusion of the invariant sequence is the restriction of the inclusion of `S`. -/
+@[simp]
+theorem coe_fixedPoints_incl (a : FixedPoints.addSubgroup N A) :
+    ((S.fixedPoints N).incl a : B) = S.incl a :=
+  (rfl)
+
+/-- The projection of the invariant sequence is the restriction of the projection of `S`. -/
+@[simp]
+theorem coe_fixedPoints_proj (b : FixedPoints.addSubgroup N B) :
+    ((S.fixedPoints N).proj b : C) = S.proj b :=
+  (rfl)
+
+end FixedPoints
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   {A : Type u} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
