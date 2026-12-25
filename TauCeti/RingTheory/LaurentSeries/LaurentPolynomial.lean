@@ -55,6 +55,8 @@ polynomials.
   series intersect in the polynomials.
 * `LaurentPolynomial.toLaurentSeries_derivative`: the inclusion commutes with differentiation.
 * `LaurentSeries.finite_support_truncLT`: strict truncation of a Laurent series has finite support.
+* `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a Laurent
+  series leaves a power series.
 * `LaurentSeries.trunc`: truncation of a Laurent series above a given integer exponent.
 * `LaurentSeries.trunc_eq_sum_Ico`: the finite monomial expansion of a truncation.
 * `LaurentSeries.tendsto_toLaurentSeries_trunc`: the truncations converge to the original series.
@@ -311,6 +313,12 @@ theorem trunc_eq_sum_Ico (N : ℤ) (f : R⸨X⸩) :
 section Ring
 
 variable {A : Type*} [Ring A]
+
+/-- Removing the polar part, the terms of negative exponent, leaves a power series. -/
+theorem sub_truncLT_zero_mem_range_ofPowerSeries (f : A⸨X⸩) :
+    f - HahnSeries.truncLT 0 f ∈ Set.range (HahnSeries.ofPowerSeries ℤ A) :=
+  TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
+    rw [HahnSeries.coeff_sub, HahnSeries.coeff_truncLT_of_lt hn, sub_self]
 
 /-- The difference between a Laurent series and its truncation has order at least the cutoff. -/
 theorem le_orderTop_sub_toLaurentSeries_trunc (N : ℤ) (f : A⸨X⸩) :

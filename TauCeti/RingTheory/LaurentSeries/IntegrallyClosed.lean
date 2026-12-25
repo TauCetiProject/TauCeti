@@ -108,8 +108,7 @@ theorem exists_isNilpotent_sub_of_forall_isNilpotent_coeff {f : R⸨X⸩}
     refine isNilpotent_sum fun n hn ↦ ?_
     obtain ⟨m, hm⟩ := hf n (Finset.mem_Ico.1 hn).2
     exact ⟨m, by rw [LaurentPolynomial.toLaurentSeries_single, single_pow, hm, single_eq_zero]⟩
-  obtain ⟨g, hg⟩ : f - truncLT 0 f ∈ Set.range (ofPowerSeries ℤ R) :=
-    mem_range_ofPowerSeries_iff.2 fun n hn ↦ by rw [coeff_sub, coeff_truncLT_of_lt hn, sub_self]
+  obtain ⟨g, hg⟩ := _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries f
   exact ⟨g, by rwa [hg, sub_sub_cancel]⟩
 
 /-- A Laurent series is integral over the power series exactly when it is a power series up to a

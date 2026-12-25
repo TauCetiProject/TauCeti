@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.KilledByRank
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Convolution
 public import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.LocalProperties.Invertible
 import Mathlib.RingTheory.Smooth.Fiber
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Unramified
 
@@ -124,10 +125,11 @@ theorem algebraEtale_of_isUnit_finrank [Module.Free R A]
   have := Module.finitePresentation_of_projective R A
   exact .of_formallyUnramified_of_flat
 
-/-- A finite locally free commutative group scheme of constant rank invertible in the base ring is
-étale. -/
-theorem algebraEtale_of_isUnit_rankAtStalk [Module.FinitePresentation R A] [Module.Flat R A] {n : ℕ}
+/-- A finite flat commutative group scheme of constant rank invertible in the base ring is étale. It
+is finitely presented because its rank is constant. -/
+theorem algebraEtale_of_isUnit_rankAtStalk [Module.Finite R A] [Module.Flat R A] {n : ℕ}
     (hu : IsUnit (n : R)) (hn : ∀ p, Module.rankAtStalk (R := R) A p = n) : Algebra.Etale R A :=
+  have := Module.FinitePresentation.of_finite_of_flat_of_rankAtStalk_constant n fun _ _ ↦ hn _
   have := formallyUnramified_of_convPow_id_eq_one hu
     (AlgHom.convPow_eq_one_of_rankAtStalk hn (toConv (_root_.AlgHom.id R A)))
   .of_formallyUnramified_of_flat

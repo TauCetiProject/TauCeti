@@ -39,8 +39,8 @@ described here.
   étale kernel.
 * `TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_isUnit_rankAtStalk` and
   `TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero`:
-  so do central isogenies whose kernel is finitely presented of constant rank invertible in the base
-  ring, respectively of rank prime to the characteristic of the base field.
+  so do central isogenies whose kernel has constant rank invertible in the base ring, respectively
+  rank prime to the characteristic of the base field.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.mono_loopGrassmannianMap_of_charZero`: so do all isogenies in
   characteristic zero.
 
@@ -95,10 +95,9 @@ theorem IsIsogeny.mono_loopGrassmannianMap_of_etaleKernel (hφ : IsIsogeny φ)
   exact _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyEtale hφ.finite
     (inferInstance : Algebra.FormallyEtale H K)
 
-/-- A central isogeny whose kernel is finitely presented of constant rank invertible in the base
-ring induces a monomorphism of loop Grassmannians. -/
+/-- A central isogeny whose kernel has constant rank invertible in the base ring induces a monomorphism of loop Grassmannians. -/
 theorem IsCentralIsogeny.mono_loopGrassmannianMap_of_isUnit_rankAtStalk (hφ : IsCentralIsogeny φ)
-    [Module.FinitePresentation k (K ⧸ (kernelHopfIdeal φ).toIdeal)] {n : ℕ} (hu : IsUnit (n : k))
+    {n : ℕ} (hu : IsUnit (n : k))
     (hn : ∀ p, Module.rankAtStalk (R := k) (K ⧸ (kernelHopfIdeal φ).toIdeal) p = n) :
     Mono φ.loopGrassmannianMap :=
   hφ.isIsogeny.mono_loopGrassmannianMap_of_etaleKernel

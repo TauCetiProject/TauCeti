@@ -21,10 +21,9 @@ it is finite over the base field, and reduced by Cartier's theorem. Neither grou
 finite type.
 
 In any characteristic, and over any base ring, the kernel of a central isogeny is étale as soon as
-it is finitely presented of constant rank invertible in the base: the kernel is then a finite
-locally free commutative group scheme killed by an invertible integer. This covers the central
-isogenies of degree prime to the characteristic of a field, such as `SL_n → PGL_n` for `n` nonzero
-in the field.
+it has constant rank invertible in the base: the kernel is then a finite locally free commutative
+group scheme killed by an invertible integer. This covers the central isogenies of degree prime to
+the characteristic of a field, such as `SL_n → PGL_n` for `n` nonzero in the field.
 
 ## Main declarations
 
@@ -32,8 +31,8 @@ in the field.
   characteristic zero the kernel of an isogeny is étale.
 * `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk`,
   `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_natCast_finrank_ne_zero`:
-  the kernel of a central isogeny is étale if it is finitely presented of constant rank invertible
-  in the base ring, respectively if its rank is nonzero in the base field.
+  the kernel of a central isogeny is étale if it has constant rank invertible in the base ring,
+  respectively if its rank is nonzero in the base field.
 
 ## References
 
@@ -68,14 +67,15 @@ namespace TauCeti.CommHopfAlgCat.IsCentralIsogeny
 
 universe u v
 
-/-- The kernel of a central isogeny is étale if it is finitely presented of constant rank invertible
-in the base ring. Neither group needs to be smooth or of finite type. -/
+/-- The kernel of a central isogeny is étale if it has constant rank invertible in the base ring.
+Neither group needs to be smooth or of finite type. -/
 theorem algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk {R : Type u} [CommRing R]
     {H K : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K} (hf : IsCentralIsogeny f)
-    [Module.FinitePresentation R (K ⧸ (kernelHopfIdeal f).toIdeal)] {n : ℕ} (hu : IsUnit (n : R))
+    {n : ℕ} (hu : IsUnit (n : R))
     (hn : ∀ p, Module.rankAtStalk (R := R) (K ⧸ (kernelHopfIdeal f).toIdeal) p = n) :
     Algebra.Etale R (K ⧸ (kernelHopfIdeal f).toIdeal) :=
   have := hf.isCocomm_quotient_kernelHopfIdeal
+  have := moduleFinite_quotient_kernelHopfIdeal hf.finite
   have := moduleFaithfullyFlat_quotient_kernelHopfIdeal hf.faithfullyFlat
   HopfAlgebra.algebraEtale_of_isUnit_rankAtStalk hu hn
 

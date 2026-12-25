@@ -39,7 +39,7 @@ the loop `1 + ε t⁻¹` of `𝔾ₘ` is not positive, but the finite homomorphi
   are the points of its kernel over the Laurent series.
 * `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff`: finite étale
   homomorphisms detect positive loops.
-* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff_exists_eq_C`: loops in the kernel of
+* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq`: loops in the kernel of
   a formally unramified homomorphism are constant.
 
 ## References
@@ -103,12 +103,12 @@ theorem loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff
 /-- **Loops in the kernel of an unramified homomorphism are constant.** Let `φ` be a formally
 unramified morphism of coordinate Hopf algebras. A loop `g` over `R` has trivial image exactly
 when it is the constant loop of a point `z` of the kernel over `R`. -/
-theorem loopGroupFunctor_map_app_eq_one_iff_exists_eq_C
+theorem loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq
     (hφ : φ.hom.toAlgHom.toRingHom.FormallyUnramified) (R : CommAlgCat.{w} k)
     (g : WithConv (K →ₐ[k] R⸨X⸩)) :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
       ∃ z : WithConv (K →ₐ[k] R), BialgHom.mapDomain φ.hom z = 1 ∧
-        ∀ h, g.ofConv h = HahnSeries.C (z.ofConv h) := by
+        AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) z = g := by
   have hone : ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
       ∀ h, g.ofConv (φ.hom h) = HahnSeries.C (algebraMap k R (Coalgebra.counit h)) := by
     refine (WithConv.ofConv_injective (A := H →ₐ[k] R⸨X⸩)).eq_iff.symm.trans
@@ -120,16 +120,15 @@ theorem loopGroupFunctor_map_app_eq_one_iff_exists_eq_C
   · intro hg
     let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
     have : Algebra.FormallyUnramified H K := hφ
-    let c : R →ₐ[k] R⸨X⸩ :=
-      { HahnSeries.C with commutes' := fun _ ↦ HahnSeries.algebraMap_apply.symm }
-    have hc : Function.Injective c := HahnSeries.C_injective
+    have hc : Function.Injective (IsScalarTower.toAlgHom k R R⸨X⸩) :=
+      fun _ _ h ↦ HahnSeries.C_injective h
     obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦
       RingHom.map_mem_range_C_of_formallyUnramified (S := H) (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom
         (fun s ↦ ⟨_, (hg s).symm⟩) h
-    refine ⟨z, ?_, fun h ↦ by simp [c]⟩
-    refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ hc ?_)
-    simpa [c, HahnSeries.algebraMap_apply] using hg h
-  · rintro ⟨z, hz, hg⟩ h
-    rw [hg, ← AlgHom.convOne_apply, ← hz, BialgHom.mapDomain_apply_apply]
+    refine ⟨z, WithConv.ofConv_injective (AlgHom.ext fun h ↦ hc ?_), rfl⟩
+    simpa [HahnSeries.algebraMap_apply] using hg h
+  · rintro ⟨z, hz, rfl⟩ h
+    rw [← AlgHom.convOne_apply, ← hz, BialgHom.mapDomain_apply_apply]
+    simp [HahnSeries.algebraMap_apply]
 
 end CommHopfAlgCat.Hom
