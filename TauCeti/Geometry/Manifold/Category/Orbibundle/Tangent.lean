@@ -12,7 +12,8 @@ public import TauCeti.Topology.CategoryTheory.Groupoid.Effective.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Etale.Basic
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.CategoryTheory.ActionGroupoid.Effective
 
 /-!
@@ -133,14 +134,9 @@ private theorem mfderiv_right_comp_inverse_of_isLocalBisection {φ : C → C} {�
       ContinuousLinearMap.id ℝ (TangentSpace I x) := by
     rw [← mfderiv_comp x hl hβ]
     exact mfderiv_id
-  have hinv : (mfderiv J I Quiver.Total.left (β x)).inverse = mfderiv I J β x := by
-    have hi := (hs (β x)).isInvertible_mfderiv (by simp)
-    calc (mfderiv J I Quiver.Total.left (β x)).inverse
-        = (mfderiv J I Quiver.Total.left (β x)).inverse.comp
-            ((mfderiv J I Quiver.Total.left (β x)).comp (mfderiv I J β x)) := by
-          rw [hid, ContinuousLinearMap.comp_id]
-      _ = mfderiv I J β x := by
-        rw [← ContinuousLinearMap.comp_assoc, hi.inverse_comp_self, ContinuousLinearMap.id_comp]
+  have hinv : (mfderiv J I Quiver.Total.left (β x)).inverse = mfderiv I J β x :=
+    (ContinuousLinearMap.IsInvertible.eq_inverse_of_comp_eq_id_right
+      ((hs (β x)).isInvertible_mfderiv (by simp)) hid).symm
   rw [hinv, ← mfderiv_comp x hr hβ]
   rfl
 
@@ -304,17 +300,14 @@ theorem exists_contMDiffRiemannianMetric_inner_tangent_act :
       (isLocalDiffeomorph_source (I := I) (J := J)) (isLocalDiffeomorph_target (I := I) (J := J))
 
 /-- Let `σ` be a section of the source over an open subset `U` of the objects, differentiable at
-`x'`, whose target is `Subtype.val ∘ f` for a map `f : U → U` differentiable at `x'` and fixing
-it. If source and target have the same derivative at `σ x'`, then `f` has derivative the identity
-at `x'`. -/
+`x'`, whose target is `Subtype.val ∘ f` for a map `f : U → U`. If source and target have the
+same derivative at `σ x'`, then `f` has derivative the identity at `x'`. -/
 private theorem mfderiv_eq_id_of_mfderiv_right_eq_left {U : TopologicalSpace.Opens C}
     {σ : U → Quiver.Total C} {f : U → U} {x' : U} (hσ : MDifferentiableAt I J σ x')
-    (hf : MDifferentiableAt I I f x') (hfx : f x' = x')
     (hsource : Quiver.Total.left ∘ σ = Subtype.val)
     (htarget : Quiver.Total.right ∘ σ = Subtype.val ∘ f)
     (h : mfderiv J I Quiver.Total.right (σ x') = mfderiv J I Quiver.Total.left (σ x')) :
     mfderiv I I f x' = ContinuousLinearMap.id ℝ (TangentSpace I x') := by
-  have hval := isLocalDiffeomorph_subtype_val (I := I) (n := ∞) (U := U) x'
   -- Differentiating `left ∘ σ = val` and `right ∘ σ = val ∘ f` at `x'`.
   have hsrc : (mfderiv J I Quiver.Total.left (σ x')).comp (mfderiv I J σ x') =
       mfderiv I I (Subtype.val : U → C) x' := by
@@ -324,12 +317,10 @@ private theorem mfderiv_eq_id_of_mfderiv_right_eq_left {U : TopologicalSpace.Ope
       mfderiv I I (Subtype.val ∘ f) x' := by
     rw [← mfderiv_comp x' ((IsLieGroupoid.contMDiff_target I J C).mdifferentiableAt (by simp)) hσ,
       htarget]
-  -- The inclusion of `U` has injective derivative, and `val ∘ f` and `val` have equal derivatives.
+  -- The inclusion of `U` does not change derivatives, and `val ∘ f` and `val` have equal ones.
   ext v
-  refine (hval.isInvertible_mfderiv (by simp)).injective ?_
-  rw [← mfderiv_comp_apply_of_eq x' (hval.contMDiffAt.mdifferentiableAt (by simp)) hf hfx, ← htgt,
-    h]
-  exact DFunLike.congr_fun hsrc v
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, ← htgt, h]
+  exact (DFunLike.congr_fun hsrc v).trans (Manifold.mfderiv_subtype_val_apply _ v)
 
 /-- **The tangent action detects ineffective arrows.** In a proper étale Lie groupoid, an arrow
 `g : x ⟶ x` acts by the identity on `T_x C` exactly when it is ineffective: source and target agree
@@ -360,8 +351,7 @@ theorem tangent_act_eq_id_iff {x : C} (g : x ⟶ x) :
   have hst : mfderiv J I Quiver.Total.right (σ x') = mfderiv J I Quiver.Total.left (σ x') := by
     rw [hσx, ← (Orbibundle.tangent_act_eq_iff hs g _).1 h, ContinuousLinearMap.id_comp]
   have hk : mfderiv I I (fun y : U ↦ k • y) x' = ContinuousLinearMap.id ℝ (TangentSpace I x') :=
-    mfderiv_eq_id_of_mfderiv_right_eq_left ((hloc k x').mdifferentiableAt (by simp))
-      ((hsmul.contMDiff_const_smul k).mdifferentiableAt (by simp)) (hfix k) (hsource k)
+    mfderiv_eq_id_of_mfderiv_right_eq_left ((hloc k x').mdifferentiableAt (by simp)) (hsource k)
       (htarget k) hst
   -- By Bochner linearization of the finite isotropy action, `k` acts by the identity near `x`.
   have := finite_aut_of_proper_source_target (isProperMap_source_target I J) hs.isLocalHomeomorph x
