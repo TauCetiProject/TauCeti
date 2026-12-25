@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.Pullback
@@ -50,6 +51,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   induced by a morphism `f` of `C_Λ`.
 * `TauCeti.Deformation.Lift ρbar A`: the lifts of `ρbar` to `A`.
 * `TauCeti.Deformation.Lift.map f`: the pushforward of lifts along a morphism `f` of `C_Λ`.
+* `TauCeti.Deformation.Lift.glue`: the lift to a fibre product `A₁ ×_A A₂` glued from lifts to
+  `A₁` and `A₂` with the same pushforward to `A`.
 * `TauCeti.Deformation.liftFunctor Λ ρbar`: the framed lifting functor `C_Λ ⥤ Type`.
 * `TauCeti.Deformation.StrictClass ρbar A`: strict classes of lifts, the orbits of the
   conjugation action of `Γ̂ₙ(A)`.
@@ -68,6 +71,11 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   residual image implies nonsolvability of the image under canonical residue reduction.
 * `TauCeti.Deformation.Lift.map_smul`: pushforward of lifts is equivariant for the conjugation
   actions of the strict kernels.
+* `TauCeti.Deformation.ArtinLocalAlg.strictKernelMap_surjective`: strict kernels map onto each
+  other along surjective morphisms.
+* `TauCeti.Deformation.Lift.pullback_ext` and `TauCeti.Deformation.Lift.eq_glue_iff`: a lift to a
+  fibre product is determined by its two projections, and every compatible pair of projections
+  arises, from `TauCeti.Deformation.Lift.glue`.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff`: two lifts have the same strict class exactly
   when they are conjugate by an element of the strict kernel.
 * `TauCeti.Deformation.StrictClass.mk_mem_image_toStrictClass_obj_iff`: for a subfunctor of the
@@ -186,21 +194,47 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
     strictKernelMap n (f ≫ g) a = strictKernelMap n g (strictKernelMap n f a) :=
   Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
 
+/-- Along a surjective morphism of `C_Λ`, every strict change of basis lifts: the strict kernels
+map onto each other. -/
+theorem strictKernelMap_surjective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
+    (hf : Function.Surjective f.hom.left.hom) : Function.Surjective (strictKernelMap n f) := by
+  intro b
+  have : IsLocalHom f.hom.left.hom.toRingHom := .of_surjective _ hf
+  obtain ⟨a, ha⟩ := GeneralLinearGroup.map_surjective _ hf (b : GL n B.obj.left)
+  -- `AlgHom.toRingHom` and the coercion to a ring homomorphism agree by definition.
+  replace ha : GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a = b := ha
+  have hmem : a ∈ A.strictKernel n := by
+    rw [mem_strictKernel_iff, ← map_augmentation_map f, ha]
+    exact mem_strictKernel_iff.mp b.property
+  exact ⟨⟨a, hmem⟩, Subtype.ext ((coe_strictKernelMap_apply _ _).trans ha)⟩
+
 section Pullback
 
 variable {A A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
   (hg : Function.Surjective g.hom.left.hom)
 
-/-- Compatible strict changes of basis glue over a fibre product whose second leg is surjective. -/
-theorem exists_strictKernelMap_pullback_eq {a : A₁.strictKernel n} {b : A₂.strictKernel n}
-    (hab : strictKernelMap n f a = strictKernelMap n g b) :
-    ∃ c : (pullback f g hg).strictKernel n, strictKernelMap n (pullbackFst f g hg) c = a ∧
-      strictKernelMap n (pullbackSnd f g hg) c = b := by
-  have h := congrArg Subtype.val hab
-  rw [coe_strictKernelMap_apply, coe_strictKernelMap_apply] at h
+/-- An invertible matrix over a fibre product is determined by its two projections. -/
+theorem generalLinearGroup_pullback_ext {a b : GL n (pullback f g hg).obj.left}
+    (h₁ : GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left) a =
+      GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left) b)
+    (h₂ : GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left) a =
+      GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left) b) :
+    a = b :=
+  GeneralLinearGroup.ext fun i j ↦ pullback_ext f g hg
+    (by simpa using GeneralLinearGroup.ext_iff _ _ |>.mp h₁ i j)
+    (by simpa using GeneralLinearGroup.ext_iff _ _ |>.mp h₂ i j)
+
+/-- Invertible matrices over `A₁` and `A₂` with the same image over `A` glue to an invertible
+matrix over the fibre product `A₁ ×_A A₂`. -/
+theorem exists_generalLinearGroup_map_pullback_eq {a : GL n A₁.obj.left} {b : GL n A₂.obj.left}
+    (hab : GeneralLinearGroup.map (f.hom.left.hom : A₁.obj.left →+* A.obj.left) a =
+      GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* A.obj.left) b) :
+    ∃ c : GL n (pullback f g hg).obj.left,
+      GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left) c = a ∧
+        GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left) c = b := by
   -- The carrier of `pullback f g hg` is the algebra pullback by definition.
   obtain ⟨(c : GL n (pullback f g hg).obj.left), hc₁, hc₂⟩ :=
-    AlgHom.exists_generalLinearGroup_map_pullback_eq f.hom.left.hom g.hom.left.hom h
+    AlgHom.exists_generalLinearGroup_map_pullback_eq f.hom.left.hom g.hom.left.hom hab
   have h₁ : (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
     AlgHom.ext fun x ↦ (pullbackFst_hom_left_hom_apply f g hg x).trans
       (AlgHom.pullbackFst_apply _ _ x).symm
@@ -209,6 +243,16 @@ theorem exists_strictKernelMap_pullback_eq {a : A₁.strictKernel n} {b : A₂.s
       (AlgHom.pullbackSnd_apply _ _ x).symm
   rw [← h₁] at hc₁
   rw [← h₂] at hc₂
+  exact ⟨c, hc₁, hc₂⟩
+
+/-- Compatible strict changes of basis glue over a fibre product whose second leg is surjective. -/
+theorem exists_strictKernelMap_pullback_eq {a : A₁.strictKernel n} {b : A₂.strictKernel n}
+    (hab : strictKernelMap n f a = strictKernelMap n g b) :
+    ∃ c : (pullback f g hg).strictKernel n, strictKernelMap n (pullbackFst f g hg) c = a ∧
+      strictKernelMap n (pullbackSnd f g hg) c = b := by
+  have h := congrArg Subtype.val hab
+  rw [coe_strictKernelMap_apply, coe_strictKernelMap_apply] at h
+  obtain ⟨c, hc₁, hc₂⟩ := exists_generalLinearGroup_map_pullback_eq f g hg h
   have hc : c ∈ (pullback f g hg).strictKernel n := by
     rw [mem_strictKernel_iff, ← map_augmentation_map (pullbackFst f g hg)]
     exact (congrArg (GeneralLinearGroup.map A₁.augmentation.toRingHom) hc₁).trans
@@ -335,13 +379,111 @@ theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (ρ : Lift ρbar A) :
 theorem pullback_ext {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
     (hg : Function.Surjective g.hom.left.hom) {ρ ρ' : Lift ρbar (pullback f g hg)}
     (h₁ : ρ.map (pullbackFst f g hg) = ρ'.map (pullbackFst f g hg))
-    (h₂ : ρ.map (pullbackSnd f g hg) = ρ'.map (pullbackSnd f g hg)) : ρ = ρ' := by
-  refine Lift.ext fun σ ↦ GeneralLinearGroup.ext fun i j ↦
-    ArtinLocalAlg.pullback_ext f g hg ?_ ?_
-  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₁ σ) i j
-  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₂ σ) i j
+    (h₂ : ρ.map (pullbackSnd f g hg) = ρ'.map (pullbackSnd f g hg)) : ρ = ρ' :=
+  Lift.ext fun σ ↦ generalLinearGroup_pullback_ext f g hg (DFunLike.congr_fun h₁ σ)
+    (DFunLike.congr_fun h₂ σ)
 
 end Map
+
+section Glue
+
+variable {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
+  (hg : Function.Surjective g.hom.left.hom)
+
+variable {f g hg} in
+/-- The value at `σ` of the gluing of two lifts: the invertible matrix over `A₁ ×_A A₂` with
+projections `ρ₁ σ` and `ρ₂ σ`. -/
+private noncomputable def glueApply {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) (σ : G) : GL n (pullback f g hg).obj.left :=
+  (exists_generalLinearGroup_map_pullback_eq f g hg (DFunLike.congr_fun h σ)).choose
+
+variable {f g hg} in
+/-- The first projection of `glueApply` is `ρ₁ σ`. -/
+private theorem map_pullbackFst_glueApply {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) (σ : G) :
+    GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left)
+      (glueApply h σ) = ρ₁ σ :=
+  (exists_generalLinearGroup_map_pullback_eq f g hg (DFunLike.congr_fun h σ)).choose_spec.1
+
+variable {f g hg} in
+/-- The second projection of `glueApply` is `ρ₂ σ`. -/
+private theorem map_pullbackSnd_glueApply {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) (σ : G) :
+    GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left)
+      (glueApply h σ) = ρ₂ σ :=
+  (exists_generalLinearGroup_map_pullback_eq f g hg (DFunLike.congr_fun h σ)).choose_spec.2
+
+variable {f g hg} in
+/-- The homomorphism `G →* GL n (A₁ ×_A A₂)` underlying the gluing of two lifts. -/
+private noncomputable def glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) : G →* GL n (pullback f g hg).obj.left where
+  toFun := glueApply h
+  map_one' := generalLinearGroup_pullback_ext f g hg
+    (by rw [map_pullbackFst_glueApply, map_one, map_one])
+    (by rw [map_pullbackSnd_glueApply, map_one, map_one])
+  map_mul' σ τ := generalLinearGroup_pullback_ext f g hg
+    (by rw [map_pullbackFst_glueApply, map_mul, map_mul, map_pullbackFst_glueApply,
+      map_pullbackFst_glueApply])
+    (by rw [map_pullbackSnd_glueApply, map_mul, map_mul, map_pullbackSnd_glueApply,
+      map_pullbackSnd_glueApply])
+
+variable {f g hg} in
+/-- The first projection of `glueHom h σ` is `ρ₁ σ`. -/
+private theorem map_pullbackFst_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) (σ : G) :
+    GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left)
+      (glueHom h σ) = ρ₁ σ :=
+  map_pullbackFst_glueApply h σ
+
+variable {f g hg} in
+/-- The second projection of `glueHom h σ` is `ρ₂ σ`. -/
+private theorem map_pullbackSnd_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
+    (h : ρ₁.map f = ρ₂.map g) (σ : G) :
+    GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left)
+      (glueHom h σ) = ρ₂ σ :=
+  map_pullbackSnd_glueApply h σ
+
+/-- **Gluing lifts.** Lifts `ρ₁` to `A₁` and `ρ₂` to `A₂` with the same pushforward to `A` glue
+to a lift to the fibre product `A₁ ×_A A₂`, whose projections are `ρ₁` and `ρ₂`
+(`TauCeti.Deformation.Lift.map_pullbackFst_glue`, `TauCeti.Deformation.Lift.map_pullbackSnd_glue`);
+by `TauCeti.Deformation.Lift.pullback_ext` it is the only such lift. -/
+noncomputable def glue (ρ₁ : Lift ρbar A₁) (ρ₂ : Lift ρbar A₂) (h : ρ₁.map f = ρ₂.map g) :
+    Lift ρbar (pullback f g hg) where
+  toMonoidHom := glueHom h
+  isLocallyConstant' := by
+    -- Near `σ` both `ρ₁` and `ρ₂` are constant, hence so is the matrix they determine.
+    refine (IsLocallyConstant.iff_eventually_eq _).mpr fun σ ↦ ?_
+    filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp ρ₁.isLocallyConstant σ,
+      (IsLocallyConstant.iff_eventually_eq _).mp ρ₂.isLocallyConstant σ] with τ h₁ h₂
+    exact generalLinearGroup_pullback_ext f g hg
+      (by rw [map_pullbackFst_glueHom, map_pullbackFst_glueHom, h₁])
+      (by rw [map_pullbackSnd_glueHom, map_pullbackSnd_glueHom, h₂])
+  map_augmentation_comp' := MonoidHom.ext fun σ ↦ by
+    rw [MonoidHom.comp_apply, ← map_augmentation_map (pullbackFst f g hg),
+      map_pullbackFst_glueHom, map_augmentation_apply]
+
+variable {f g hg}
+
+/-- The first projection of the gluing of `ρ₁` and `ρ₂` is `ρ₁`. -/
+@[simp]
+theorem map_pullbackFst_glue (ρ₁ : Lift ρbar A₁) (ρ₂ : Lift ρbar A₂) (h : ρ₁.map f = ρ₂.map g) :
+    (glue f g hg ρ₁ ρ₂ h).map (pullbackFst f g hg) = ρ₁ :=
+  ext fun σ ↦ map_pullbackFst_glueHom h σ
+
+/-- The second projection of the gluing of `ρ₁` and `ρ₂` is `ρ₂`. -/
+@[simp]
+theorem map_pullbackSnd_glue (ρ₁ : Lift ρbar A₁) (ρ₂ : Lift ρbar A₂) (h : ρ₁.map f = ρ₂.map g) :
+    (glue f g hg ρ₁ ρ₂ h).map (pullbackSnd f g hg) = ρ₂ :=
+  ext fun σ ↦ map_pullbackSnd_glueHom h σ
+
+/-- A lift to `A₁ ×_A A₂` is the gluing of `ρ₁` and `ρ₂` exactly when its projections are `ρ₁`
+and `ρ₂`. -/
+theorem eq_glue_iff {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂} (h : ρ₁.map f = ρ₂.map g)
+    {ρ : Lift ρbar (pullback f g hg)} :
+    ρ = glue f g hg ρ₁ ρ₂ h ↔ ρ.map (pullbackFst f g hg) = ρ₁ ∧ ρ.map (pullbackSnd f g hg) = ρ₂ :=
+  ⟨by rintro rfl; simp, fun ⟨h₁, h₂⟩ ↦ pullback_ext f g hg (by simp [h₁]) (by simp [h₂])⟩
+
+end Glue
 
 section Residue
 
@@ -460,6 +602,11 @@ theorem mk_eq_mk_iff {ρ ρ' : Lift ρbar A} :
     mk ρ = mk ρ' ↔ ∃ a : A.strictKernel n, a • ρ = ρ' := by
   refine Quotient.eq''.trans ?_
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
+
+/-- Conjugating a lift by an element of the strict kernel does not change its strict class. -/
+@[simp]
+theorem mk_smul (a : A.strictKernel n) (ρ : Lift ρbar A) : mk (a • ρ) = mk ρ :=
+  (mk_eq_mk_iff.mpr ⟨a, rfl⟩).symm
 
 /-- A function on lifts that is invariant under conjugation by the strict kernel descends to strict
 classes. -/
