@@ -19,9 +19,10 @@ functions, for example when forming time-product almost-everywhere equivalence c
 
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
-time, which holds on every second-countable linear order with the order topology. Similarly, a
-strongly progressive process is jointly strongly measurable when time is directed, `atTop` is
-countably generated and the closed initial intervals are measurable
+time. This is the case when time is directed, `atTop` is countably generated and the closed initial
+intervals are measurable, in particular on every second-countable linear order with the order
+topology. Then a progressive process is jointly measurable (`MeasureTheory.IsProgressive.measurable`)
+and a strongly progressive process is jointly strongly measurable
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
 Restriction to a finite horizon is characterized by testing only earlier endpoints.
 The section at time `t` of a progressive set is an event known at time `t`, and its part over a
