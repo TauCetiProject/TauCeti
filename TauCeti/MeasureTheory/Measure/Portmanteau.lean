@@ -60,6 +60,9 @@ convergence of the integrals of bounded continuous functions.
   eventually at most any prescribed `ε > 0`.
 * `MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_apply_of_isOpen` — the mass of an open set
   is a lower semicontinuous function of a probability measure in the weak topology.
+* `MeasureTheory.ProbabilityMeasure.measureReal_le_of_mapClusterPt_of_isOpen`,
+  `MeasureTheory.ProbabilityMeasure.le_measureReal_of_mapClusterPt_of_isClosed` — bounds for the
+  masses of open and closed sets under a weak cluster point.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
@@ -500,6 +503,31 @@ the probability measures giving positive mass to an open set form an open set. -
 theorem lowerSemicontinuous_apply_of_isOpen {G : Set Ω} (hG : IsOpen G) :
     LowerSemicontinuous fun ν : ProbabilityMeasure Ω ↦ (ν : Measure Ω) G :=
   lowerSemicontinuous_iff_le_liminf.2 fun _ ↦ le_liminf_measure_open_of_tendsto tendsto_id hG
+
+/-- If the masses of an open set are eventually at most `q` along a family of probability measures,
+then so is its mass under every weak cluster point. -/
+theorem measureReal_le_of_mapClusterPt_of_isOpen {F : Filter ι} (h : MapClusterPt μ F μs)
+    {G : Set Ω} (hG : IsOpen G) {q : ℝ} (hq : ∀ᶠ i in F, (μs i : Measure Ω).real G ≤ q) :
+    (μ : Measure Ω).real G ≤ q := by
+  by_contra! hlt
+  have hq₀ : 0 ≤ q :=
+    let ⟨_, hi⟩ := (h.frequently Filter.univ_mem |>.and_eventually hq).exists
+    measureReal_nonneg.trans hi.2
+  have hG' : ENNReal.ofReal q < (μ : Measure Ω) G :=
+    (ENNReal.ofReal_lt_iff_lt_toReal hq₀ (measure_ne_top _ _)).2 hlt
+  obtain ⟨i, hi, hi'⟩ := ((h.frequently
+    (lowerSemicontinuous_apply_of_isOpen hG μ _ hG')).and_eventually hq).exists
+  exact hi'.not_gt ((ENNReal.ofReal_lt_iff_lt_toReal hq₀ (measure_ne_top _ _)).1 hi)
+
+/-- If the masses of a closed set are eventually at least `q` along a family of probability
+measures, then so is its mass under every weak cluster point. -/
+theorem le_measureReal_of_mapClusterPt_of_isClosed {F : Filter ι} (h : MapClusterPt μ F μs)
+    {C : Set Ω} (hC : IsClosed C) {q : ℝ} (hq : ∀ᶠ i in F, q ≤ (μs i : Measure Ω).real C) :
+    q ≤ (μ : Measure Ω).real C := by
+  have h' := measureReal_le_of_mapClusterPt_of_isOpen h hC.isOpen_compl (q := 1 - q)
+    (hq.mono fun i hi ↦ by rw [probReal_compl_eq_one_sub hC.measurableSet]; linarith)
+  rw [probReal_compl_eq_one_sub hC.measurableSet] at h'
+  linarith
 
 /-- Along a weakly convergent family of probability measures, every neighbourhood of a point of
 the support of the limit eventually has positive mass. -/
