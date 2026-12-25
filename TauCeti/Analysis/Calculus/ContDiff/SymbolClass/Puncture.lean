@@ -428,31 +428,16 @@ derivatives of order less than `n` vanish at `0` is a punctured symbol of order 
 theorem isPuncturedSymbol_of_iteratedFDeriv_eq_zero {n : ℕ}
     (hf : ∀ᶠ z in 𝓝 (0 : E), ContDiffAt ℝ ∞ f z) (hzero : ∀ i < n, iteratedFDeriv ℝ i f 0 = 0) :
     IsPuncturedSymbol n f := by
-  -- every derivative is continuous at `0`, hence bounded near `0`
-  have hbdd (k : ℕ) : iteratedFDeriv ℝ k f =O[𝓝 (0 : E)] fun _ ↦ (1 : ℝ) :=
-    (contDiffAt_infty.1 hf.self_of_nhds k).isBigO_iteratedFDeriv_one
   refine isPuncturedSymbol_iff.2 ⟨hf.filter_mono nhdsWithin_le_nhds, fun k ↦ ?_⟩
-  rcases lt_or_ge k n with hkn | hnk
-  · -- Below the order of vanishing, iterate the mean value inequality from `0`.
-    obtain ⟨p, rfl⟩ : ∃ p, n = p + 1 := ⟨n - 1, by omega⟩
-    obtain ⟨M, hM⟩ := (hbdd (p + 1)).bound
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hf.and hM)
-    have h := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (k := p)
-      (fun y hy ↦ (hball y hy).1.of_le (by exact_mod_cast le_top)) (convex_ball 0 δ)
-      (Metric.mem_ball_self hδ) (fun y hy ↦ by simpa using (hball y hy).2)
-      (fun i _ hi ↦ hzero i (by omega)) (p - k) (by omega)
-    refine IsBigO.of_bound M ?_
-    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : E) hδ)] with z hz
-    have hz' := h z hz
-    rw [show p - (p - k) = k by omega, hzero k hkn, sub_zero, sub_zero] at hz'
-    rw [Real.norm_of_nonneg (by positivity)]
-    refine hz'.trans_eq ?_
-    rw [← Real.rpow_natCast]
-    congr 2
-    push_cast [show p - k + 1 = p + 1 - k by omega, Nat.cast_sub hkn.le]
-    ring
+  have hf0 := contDiffAt_infty.1 hf.self_of_nhds
+  rcases le_total k n with hkn | hnk
+  · -- Up to the order of vanishing, this is the decay of functions flat on `{0}`.
+    obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_le hkn
+    have h := (hf0 (k + N)).isBigO_iteratedFDeriv_infDist_pow (singleton_nonempty 0)
+      (.of_forall fun y (hy : y = 0) i _ hi ↦ hy ▸ hzero i hi)
+    simpa using h.mono nhdsWithin_le_nhds
   · -- Above it, the derivatives are bounded, and `‖z‖ ^ (n - k)` is bounded below near `0`.
-    refine ((hbdd k).mono nhdsWithin_le_nhds).trans ?_
+    refine ((hf0 k).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds).trans ?_
     simpa using isBigO_rpow_of_le (E := E) (a := 0) (b := n - k) (by simpa using hnk)
 
 /-- **Homogeneous maps.** On a proper space, a map smooth away from `0` and positively homogeneous
@@ -509,9 +494,7 @@ theorem isPuncturedSymbol_log_norm {E : Type*} [NormedAddCommGroup E] [InnerProd
     exact IsPuncturedSymbol.mono h (by norm_num)
   have hfd : ∀ᶠ z in 𝓝[≠] (0 : E), fderiv ℝ (fun z : E ↦ Real.log ‖z‖) =ᶠ[𝓝 z]
       fun z ↦ (‖z‖ ^ 2)⁻¹ • innerSL ℝ z :=
-    eventually_nhdsWithin_of_forall fun z hz ↦ by
-      filter_upwards [isOpen_ne.mem_nhds hz] with y hy
-      exact (hasFDerivAt_log_norm_of_ne hy).fderiv
+    .of_forall fun _ ↦ .of_forall fderiv_log_norm
   refine isPuncturedSymbol_iff.2 ⟨eventually_nhdsWithin_of_forall fun z hz ↦
     (contDiffAt_norm ℝ hz).log (norm_ne_zero_iff.2 hz), fun j ↦ ?_⟩
   cases j with

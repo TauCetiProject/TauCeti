@@ -14,20 +14,20 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 /-!
 # Iterated derivatives of functions flat at a point or on a set
 
-If the derivatives of order `1 ≤ i ≤ k` of a `C^{k+1}` function `f` vanish at `x`, then iterating
-the mean value inequality down the tower of derivatives bounds how far each derivative of order at
-most `k` moves away from `x`: on a convex set where `‖D^{k+1} f‖ ≤ M`, the derivative of order
-`k - j` moves by at most `M * ‖y - x‖ ^ (j + 1)`
+If the derivatives of order `k - j < i ≤ k` of a `C^{k+1}` function `f` vanish at `x`, then
+iterating the mean value inequality down the tower of derivatives bounds how far the derivative of
+order `k - j` moves away from `x`: on a convex set where `‖D^{k+1} f‖ ≤ M`, it moves by at most
+`M * ‖y - x‖ ^ (j + 1)`
 (`TauCeti.norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero`). For `j = k` this is the
 Taylor-type estimate `‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1)`
 (`TauCeti.norm_sub_le_pow_of_iteratedFDeriv_eq_zero`).
 
 If the derivatives of a smooth function vanish along a whole set `A`, then they vanish on the
-closure of `A` too (`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`,
-`TauCeti.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
+closure of `A` too (`ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure`,
+`ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
 nearest to `y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives
-of `f` of order less than `n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
-(`TauCeti.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish on
+of `f` of order `n ≤ i < n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
+(`ContDiffAt.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish on
 `A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
 -/
 
@@ -43,33 +43,29 @@ variable {E F : Type*}
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {f : E → F} {k : ℕ} {s : Set E}
 
-/-- If `f` is `C^{k+1}` on a convex set `s` with `‖D^{k+1} f‖ ≤ M` there, and the derivatives of
-order `1 ≤ i ≤ k` vanish at `x ∈ s`, then for every `j ≤ k` the derivative of order `k - j` moves
+/-- Let `f` be `C^{k+1}` on a convex set `s` with `‖D^{k+1} f‖ ≤ M` there, and let `j ≤ k`. If the
+derivatives of order `k - j < i ≤ k` vanish at `x ∈ s`, then the derivative of order `k - j` moves
 by at most `M * ‖y - x‖ ^ (j + 1)` between `x` and `y ∈ s`. -/
 theorem norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero {M : ℝ} {x : E}
     (hf : ∀ y ∈ s, ContDiffAt ℝ (k + 1 : ℕ) f y) (hs : Convex ℝ s) (hx : x ∈ s)
-    (hM : ∀ y ∈ s, ‖iteratedFDeriv ℝ (k + 1) f y‖ ≤ M)
-    (hzero : ∀ i, 1 ≤ i → i ≤ k → iteratedFDeriv ℝ i f x = 0) :
-    ∀ j ≤ k, ∀ y ∈ s, ‖iteratedFDeriv ℝ (k - j) f y - iteratedFDeriv ℝ (k - j) f x‖
-      ≤ M * ‖y - x‖ ^ (j + 1) := by
+    (hM : ∀ y ∈ s, ‖iteratedFDeriv ℝ (k + 1) f y‖ ≤ M) {j : ℕ} (hj : j ≤ k)
+    (hzero : ∀ i, k - j < i → i ≤ k → iteratedFDeriv ℝ i f x = 0) {y : E} (hy : y ∈ s) :
+    ‖iteratedFDeriv ℝ (k - j) f y - iteratedFDeriv ℝ (k - j) f x‖ ≤ M * ‖y - x‖ ^ (j + 1) := by
   -- Descending induction on the order: each step is one application of the mean value
   -- inequality along the segment from `x` to `y`.
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x hx)
   have hdiff : ∀ i ≤ k, ∀ y ∈ s, DifferentiableAt ℝ (iteratedFDeriv ℝ i f) y := fun i hi y hy ↦
     (hf y hy).differentiableAt_iteratedFDeriv (mod_cast Nat.lt_succ_of_le hi)
-  intro j
-  induction j with
+  induction j generalizing y with
   | zero =>
-    intro _ y hy
     simpa using hs.norm_image_sub_le_of_norm_fderiv_le (fun z hz ↦ hdiff k le_rfl z hz)
       (fun z hz ↦ by rw [norm_fderiv_iteratedFDeriv]; exact hM z hz) hx hy
   | succ j ih =>
-    intro hjk y hy
-    have hj : j ≤ k := by omega
     have hstep : k - (j + 1) + 1 = k - j := by omega
     have hvanish : ∀ z ∈ s, ‖iteratedFDeriv ℝ (k - j) f z‖ ≤ M * ‖z - x‖ ^ (j + 1) := by
       intro z hz
-      simpa [hzero (k - j) (by omega) (by omega)] using ih hj z hz
+      simpa [hzero (k - j) (by omega) (by omega)] using
+        ih (by omega) (fun i hi ↦ hzero i (by omega)) hz
     have hseg : segment ℝ x y ⊆ s := hs.segment_subset hx hy
     have hbound : ∀ z ∈ segment ℝ x y,
         ‖fderiv ℝ (iteratedFDeriv ℝ (k - (j + 1)) f) z‖ ≤ M * ‖y - x‖ ^ (j + 1) := by
@@ -95,7 +91,8 @@ theorem norm_sub_le_pow_of_iteratedFDeriv_eq_zero {M : ℝ} {x y : E}
     ‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1) := by
   -- No factorials appear because the bound comes from applying the mean value inequality `k + 1`
   -- times rather than from integrating a Taylor remainder.
-  have key := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero hf hs hx hM hzero k le_rfl y hy
+  have key := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero hf hs hx hM le_rfl
+    (fun i hi ↦ hzero i (by omega)) hy
   rw [Nat.sub_self] at key
   rwa [iteratedFDeriv_zero_eq_comp, comp_apply, comp_apply, ← LinearIsometryEquiv.map_sub,
     LinearIsometryEquiv.norm_map] at key
@@ -107,8 +104,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 
 /-- If the `n`-th derivative of a map `Cⁿ` at `x` vanishes on a set `A` near `x`, and `x` lies in
 the closure of `A`, then the `n`-th derivative vanishes at `x`. -/
-theorem iteratedFDeriv_eq_zero_of_mem_closure {A : Set E} (hf : ContDiffAt 𝕜 n f x)
-    (hx : x ∈ closure A) (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
+theorem _root_.ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure {A : Set E}
+    (hf : ContDiffAt 𝕜 n f x) (hx : x ∈ closure A) (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
     iteratedFDeriv 𝕜 n f x = 0 := by
   have : (𝓝[A] x).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hx
   exact tendsto_nhds_unique
@@ -117,20 +114,20 @@ theorem iteratedFDeriv_eq_zero_of_mem_closure {A : Set E} (hf : ContDiffAt 𝕜 
 
 /-- If the `n`-th derivative of a map `Cⁿ` on an open set `U` vanishes at the points of `A` in `U`,
 then it vanishes at the points of the closure of `A` in `U`. -/
-theorem iteratedFDeriv_eq_zero_of_mem_inter_closure {A U : Set E} (hU : IsOpen U)
-    (hf : ContDiffOn 𝕜 n f U) (hzero : ∀ y ∈ U ∩ A, iteratedFDeriv 𝕜 n f y = 0)
+theorem _root_.ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure {A U : Set E}
+    (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U) (hzero : ∀ y ∈ U ∩ A, iteratedFDeriv 𝕜 n f y = 0)
     (hx : x ∈ U ∩ closure A) : iteratedFDeriv 𝕜 n f x = 0 :=
-  iteratedFDeriv_eq_zero_of_mem_closure (hf.contDiffAt (hU.mem_nhds hx.1)) hx.2 <| by
+  (hf.contDiffAt (hU.mem_nhds hx.1)).iteratedFDeriv_eq_zero_of_mem_closure hx.2 <| by
     filter_upwards [hU.mem_nhds hx.1] with y hyU hyA using hzero y ⟨hyU, hyA⟩
 
 end NontriviallyNormedField
 
 /-- **Flat functions decay like powers of the distance.** If `f` is `C^{n+N}` at `x` and its
-derivatives of order less than `n + N` vanish on a nonempty set `A` near `x`, then its `n`-th
+derivatives of order `n ≤ i < n + N` vanish on a nonempty set `A` near `x`, then its `n`-th
 derivative is `O(infDist y A ^ N)` as `y → x`. -/
-theorem isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} {n N : ℕ} (hA : A.Nonempty)
-    (hf : ContDiffAt ℝ (n + N : ℕ) f x)
-    (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i < n + N, iteratedFDeriv ℝ i f y = 0) :
+theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} {n N : ℕ}
+    (hf : ContDiffAt ℝ (n + N : ℕ) f x) (hA : A.Nonempty)
+    (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i, n ≤ i → i < n + N → iteratedFDeriv ℝ i f y = 0) :
     iteratedFDeriv ℝ n f =O[𝓝 x] fun y ↦ infDist y A ^ N := by
   have hbdd {m : ℕ} (hm : m ≤ n + N) : iteratedFDeriv ℝ m f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
     (hf.of_le (by exact_mod_cast hm)).isBigO_iteratedFDeriv_one
@@ -160,9 +157,9 @@ theorem isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} {n N : ℕ} (hA : 
       have key := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (k := n + M) (M := C)
         (fun z hz ↦ (hball z hz).1) (convex_ball x r) har
         (fun z hz ↦ by rw [add_assoc]; simpa using (hball z hz).2.2)
-        (fun i _ hi ↦ (hball a har).2.1 haA i (by omega)) M (by omega) y
+        (Nat.le_add_left M n) (fun i hi _ ↦ (hball a har).2.1 haA i (by omega) (by omega))
         (ball_subset_ball (half_le_self hr.le) hy)
-      rw [Nat.add_sub_cancel, (hball a har).2.1 haA n (by omega), sub_zero, ← dist_eq_norm] at key
+      rw [Nat.add_sub_cancel, (hball a har).2.1 haA n le_rfl (by omega), sub_zero, ← dist_eq_norm] at key
       exact key.trans (by gcongr)
   · -- Away from the closure of `A` the distance to `A` is bounded below near `x`.
     have hpos : 0 < infDist x A := by

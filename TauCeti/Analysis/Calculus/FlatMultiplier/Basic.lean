@@ -180,6 +180,18 @@ theorem add (hg : IsFlatMultiplierOn g A U) (hg₁ : IsFlatMultiplierOn g₁ A U
     exact (iteratedFDeriv_add_apply (hy.of_le (by exact_mod_cast le_top))
       (hy₁.of_le (by exact_mod_cast le_top))).symm
 
+/-- A finite sum of multipliers is a multiplier. -/
+theorem sum {ι : Type*} {s : Finset ι} {g : ι → E → G}
+    (hg : ∀ i ∈ s, IsFlatMultiplierOn (g i) A U) (hU : IsOpen U) :
+    IsFlatMultiplierOn (fun x ↦ ∑ i ∈ s, g i x) A U := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using ContDiffOn.isFlatMultiplierOn (contDiffOn_const (c := (0 : G))) hU
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (hg i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ hg j (Finset.mem_insert_of_mem hj)) hU
+
 /-- The image of a multiplier under a continuous linear map is a multiplier. -/
 theorem continuousLinearMap_comp (hg : IsFlatMultiplierOn g A U) (L : G →L[ℝ] H)
     (hU : IsOpen U) : IsFlatMultiplierOn (fun x ↦ L (g x)) A U where
@@ -298,9 +310,8 @@ private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (h
   rw [hA.closure_eq] at hN hC
   have hUx := hU.mem_nhds hx.1
   have hfN (i : ℕ) : iteratedFDeriv ℝ i f =O[𝓝[Aᶜ] x] fun y ↦ infDist y A ^ (N + 2) :=
-    (isBigO_iteratedFDeriv_infDist_pow ⟨x, hx.2⟩
-      (contDiffAt_infty.1 (hf.contDiffAt hUx) _)
-      (by filter_upwards [hUx] with y hyU hyA j _ using hflat y ⟨hyU, hyA⟩ j)).mono
+    ((contDiffAt_infty.1 (hf.contDiffAt hUx) _).isBigO_iteratedFDeriv_infDist_pow ⟨x, hx.2⟩
+      (by filter_upwards [hUx] with y hyU hyA j _ _ using hflat y ⟨hyU, hyA⟩ j)).mono
       nhdsWithin_le_nhds
   have hO : iteratedFDeriv ℝ n (fun y ↦ a y • f y) =O[𝓝[Aᶜ] x] fun y ↦ infDist y A ^ 2 := by
     refine (ContinuousLinearMap.lsmul ℝ 𝔸).isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt
@@ -326,19 +337,18 @@ private theorem contDiffOn_indicator_smul_of_isClosed (ha : IsFlatMultiplierOn a
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) :
     ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ a y • f y) U ∧
       ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := by
-  have hev {x : E} (hx : x ∈ Aᶜ) :
-      (Aᶜ.indicator fun y ↦ a y • f y) =ᶠ[𝓝 x] fun y ↦ a y • f y :=
-    eqOn_indicator.eventuallyEq_of_mem (hA.isOpen_compl.mem_nhds hx)
   have h0 : ∀ x ∈ U ∩ A, (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := fun x hx ↦
     indicator_of_notMem (notMem_compl_iff.2 hx.2) _
   have hlim : ∀ x ∈ U ∩ A, ∀ n : ℕ,
       iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) =o[𝓝[Aᶜ] x] fun y ↦ y - x :=
     fun x hx n ↦ (isLittleO_iteratedFDeriv_smul ha hU hA hf hflat hx n).congr'
       (eventually_nhdsWithin_of_forall fun y hy ↦
-        ((hev hy).iteratedFDeriv ℝ n).eq_of_nhds.symm) EventuallyEq.rfl
+        (iteratedFDeriv_indicator_of_mem_nhds (hA.isOpen_compl.mem_nhds hy) n).symm)
+      EventuallyEq.rfl
   exact ⟨contDiffOn_of_isLittleO_iteratedFDeriv hU (fun x hx ↦ ((ha.contDiffAt x hx).smul
-      (hf.contDiffAt (hU.mem_nhds hx.1))).congr_of_eventuallyEq (hev hx.2)) h0 hlim,
-    fun x hx n ↦ iteratedFDeriv_eq_zero_of_isLittleO hU h0 hlim hx n⟩
+      (hf.contDiffAt (hU.mem_nhds hx.1))).congr_of_eventuallyEq
+        (eqOn_indicator.eventuallyEq_of_mem (hA.isOpen_compl.mem_nhds hx.2))) h0 hlim,
+    fun x hx n ↦ iteratedFDeriv_eq_zero_of_isLittleO hU h0 (fun x hx k _ ↦ hlim x hx k) hx⟩
 
 omit [NormedAlgebra ℝ 𝔸] [IsBoundedSMul 𝔸 G] in
 /-- A function flat on the closure of `A` has the same extension by zero from the complement of `A`
@@ -362,7 +372,7 @@ theorem IsFlatMultiplierOn.contDiffOn_indicator_smul (ha : IsFlatMultiplierOn a 
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) :
     ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ a y • f y) U := by
   have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
-    iteratedFDeriv_eq_zero_of_mem_inter_closure hU (contDiffOn_infty.1 hf n) (hflat · · n) hx
+    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
   exact (contDiffOn_indicator_smul_of_isClosed (ha.mono subset_closure subset_rfl) hU
     isClosed_closure hf hflat').1.congr (eqOn_indicator_closure hflat')
 
@@ -374,7 +384,7 @@ theorem IsFlatMultiplierOn.iteratedFDeriv_indicator_smul_eq_zero (ha : IsFlatMul
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) {x : E} (hx : x ∈ U ∩ A) (n : ℕ) :
     iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := by
   have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
-    iteratedFDeriv_eq_zero_of_mem_inter_closure hU (contDiffOn_infty.1 hf n) (hflat · · n) hx
+    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
   rw [(((eqOn_indicator_closure (a := a) hflat').eventuallyEq_of_mem
     (hU.mem_nhds hx.1)).iteratedFDeriv ℝ n).eq_of_nhds]
   exact (contDiffOn_indicator_smul_of_isClosed (ha.mono subset_closure subset_rfl) hU
