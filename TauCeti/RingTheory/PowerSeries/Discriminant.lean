@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.Hensel
 Let `P` be a polynomial over `R⟦t⟧` whose leading coefficient has unit constant term. If the
 reduction of `P` modulo `t` is separable and splits into linear factors over `R`, then `P` splits
 into linear factors over `R⟦t⟧`, because `(R⟦t⟧, (t))` is a Henselian pair
-(`Polynomial.Splits.of_map_constantCoeff_of_separable`).
+(`Polynomial.Splits.of_splits_map_constantCoeff_of_separable_map`).
 
 Over a field `K` the separability of the reduction is read off the discriminant: since the leading
 coefficient survives reduction, `disc P` reduces to the discriminant of the reduction, so the
@@ -63,7 +63,7 @@ splits into linear factors over `K⟦t⟧`. -/
 theorem Splits.of_constantCoeff_discr_ne_zero (hs : (P.map PowerSeries.constantCoeff).Splits)
     (hlead : PowerSeries.constantCoeff P.leadingCoeff ≠ 0)
     (hdisc : PowerSeries.constantCoeff P.discr ≠ 0) : P.Splits :=
-  hs.of_map_constantCoeff_of_separable
+  hs.of_splits_map_constantCoeff_of_separable_map
     ((separable_map_iff_map_discr_ne_zero P _ hlead).mpr hdisc) hlead.isUnit
 
 /-- **Power-series roots from the discriminant** (Stanley, EC2, Proposition 6.1.9). Let `P` be a

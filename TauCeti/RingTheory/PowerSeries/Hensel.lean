@@ -71,9 +71,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   exactly one root of `P`, for any polynomial `P` over `R⟦t⟧`, monic or not.
 * `Polynomial.IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc`: Newton's recursion for
   the coefficients of a root.
-* `Polynomial.Splits.of_map_constantCoeff_of_separable`: a polynomial over `R⟦t⟧` splits into
-  linear factors if its reduction modulo `t` is separable and splits, and its leading coefficient
-  has unit constant term.
+* `Polynomial.Splits.of_splits_map_constantCoeff_of_separable_map`: a polynomial over `R⟦t⟧`
+  splits into linear factors if its reduction modulo `t` is separable and splits, and its leading
+  coefficient has unit constant term.
 * `Polynomial.Monic.exists_monic_mul_eq_of_nextCoeff_map_eq_zero`: over a field `K`, a monic
   polynomial over `K⟦t⟧` whose reduction is depressed, splits, has invertible degree and is not a
   power of `X` factors into two monic factors of positive degree. This is the degree-lowering
@@ -429,14 +429,14 @@ variable {R : Type*} [CommRing R]
 /-- **Split separable reductions lift over `R⟦t⟧`.** If the reduction modulo `t` of a polynomial
 `P` over `R⟦t⟧` is separable and splits into linear factors over `R`, and the leading coefficient
 of `P` has unit constant term, then `P` splits into linear factors over `R⟦t⟧`. -/
-theorem Splits.of_map_constantCoeff_of_separable {P : R⟦X⟧[X]}
+theorem Splits.of_splits_map_constantCoeff_of_separable_map {P : R⟦X⟧[X]}
     (hs : (P.map PowerSeries.constantCoeff).Splits)
     (hsep : (P.map PowerSeries.constantCoeff).Separable)
     (hlead : IsUnit (PowerSeries.constantCoeff P.leadingCoeff)) : P.Splits := by
   have : HenselianRing R⟦X⟧ (RingHom.ker (PowerSeries.constantCoeff (R := R))) := by
     rw [PowerSeries.ker_constantCoeff]
     infer_instance
-  exact hs.of_map_of_separable PowerSeries.constantCoeff_surj hsep
+  exact hs.of_splits_map_of_separable_map PowerSeries.constantCoeff_surj hsep
     (PowerSeries.isUnit_iff_constantCoeff.mpr hlead)
 
 end SplitSeparable

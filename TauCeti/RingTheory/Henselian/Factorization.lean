@@ -34,8 +34,8 @@ agree (`TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`).
   coprime monic factorizations modulo `I` lift, then `(R, I)` is Henselian.
 * `TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`: a pair `(R, I)` is Henselian if and only
   if `I` lies in the Jacobson radical and coprime monic factorizations modulo `I` lift.
-* `Polynomial.Splits.of_map_of_separable`: a polynomial with unit leading coefficient whose
-  reduction is separable and splits into linear factors itself splits into linear factors.
+* `Polynomial.Splits.of_splits_map_of_separable_map`: a polynomial with unit leading coefficient
+  whose reduction is separable and splits into linear factors itself splits into linear factors.
 
 ## Implementation notes
 
@@ -201,8 +201,8 @@ namespace Polynomial
 
 variable {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* S} [HenselianRing R (RingHom.ker φ)]
 
-/-- The monic case of `Polynomial.Splits.of_map_of_separable`, with the linear factors of the
-reduction as an explicit multiset to induct on. -/
+/-- The monic case of `Polynomial.Splits.of_splits_map_of_separable_map`, with the linear factors of
+the reduction as an explicit multiset to induct on. -/
 private theorem splits_of_map_eq_multiset_prod (hφ : Function.Surjective φ) (m : Multiset S) :
     ∀ {p : R[X]}, p.Monic → p.map φ = (m.map (X + C ·)).prod → (p.map φ).Separable →
       p.Splits := by
@@ -246,7 +246,7 @@ linear factors over `R`.
 
 The leading coefficient has to be a unit: over `K⟦t⟧` the reduction of `t X ^ 2 + X` modulo `t` is
 `X`, but the factor `t X + 1` has no root. -/
-theorem Splits.of_map_of_separable (hφ : Function.Surjective φ) {p : R[X]}
+theorem Splits.of_splits_map_of_separable_map (hφ : Function.Surjective φ) {p : R[X]}
     (hs : (p.map φ).Splits) (hsep : (p.map φ).Separable) (hp : IsUnit p.leadingCoeff) :
     p.Splits := by
   obtain ⟨u, hu⟩ := hp
