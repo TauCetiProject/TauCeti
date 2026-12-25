@@ -104,10 +104,8 @@ theorem tensorHom_proj_comp_scale (u : Γ → Γ → R) (X Y : C) (a b : Γ) :
 theorem tensorHom_comp_scale (u : Γ → Γ → R) {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
     (f ⊗ₘ g) ≫ G.scale u X' Y' = G.scale u X Y ≫ (f ⊗ₘ g) := by
   refine hom_ext_tensor (G := G) fun a b ↦ ?_
-  rw [tensorHom_proj_comp_scale_assoc, tensorHom_comp_tensorHom_assoc, ← G.proj_naturality,
-    ← G.proj_naturality, ← tensorHom_comp_tensorHom, Category.assoc, tensorHom_proj_comp_scale,
-    Linear.comp_smul, Linear.smul_comp, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom,
-    G.proj_naturality, G.proj_naturality]
+  rw [← tensorHom_proj_naturality_assoc, tensorHom_proj_comp_scale, tensorHom_proj_comp_scale_assoc,
+    Linear.comp_smul, Linear.smul_comp, tensorHom_proj_naturality]
 
 /-- Multiplying by the constant `1` does nothing. -/
 @[simp]
@@ -203,12 +201,27 @@ theorem tensorHom_proj_comp_twistedBraiding_hom (X Y : C) (a b : Γ) :
       χ a b • (G.proj X a ⊗ₘ G.proj Y b) ≫ (β_ X Y).hom := by
   rw [twistedBraiding_hom, tensorHom_proj_comp_scale_assoc, Linear.smul_comp]
 
+/-- The inverse of the corrected braiding is `χ (-a) b`, the inverse of `χ a b`, times the inverse
+braiding of `C` on the components of degrees `b` and `a`. -/
+@[reassoc (attr := simp)]
+theorem tensorHom_proj_comp_twistedBraiding_inv (X Y : C) (a b : Γ) :
+    (G.proj Y b ⊗ₘ G.proj X a) ≫ (G.twistedBraiding χ X Y).inv =
+      χ (-a) b • (G.proj Y b ⊗ₘ G.proj X a) ≫ (β_ X Y).inv := by
+  rw [twistedBraiding_inv, BraidedCategory.braiding_inv_naturality_assoc,
+    tensorHom_proj_comp_scale, Linear.comp_smul, BraidedCategory.braiding_inv_naturality]
+
 /-- The corrected braiding is natural. -/
 @[reassoc]
 theorem twistedBraiding_naturality {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
     (f ⊗ₘ g) ≫ (G.twistedBraiding χ X' Y').hom = (G.twistedBraiding χ X Y).hom ≫ (g ⊗ₘ f) := by
   simp only [twistedBraiding_hom, tensorHom_comp_scale_assoc, Category.assoc,
     BraidedCategory.braiding_naturality]
+
+/-- The inverse of the corrected braiding is natural. -/
+@[reassoc]
+theorem twistedBraiding_inv_naturality {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
+    (g ⊗ₘ f) ≫ (G.twistedBraiding χ X' Y').inv = (G.twistedBraiding χ X Y).inv ≫ (f ⊗ₘ g) := by
+  rw [Iso.comp_inv_eq, Category.assoc, twistedBraiding_naturality, Iso.inv_hom_id_assoc]
 
 variable [MonoidalLinear R C]
 
@@ -218,7 +231,7 @@ private theorem tensorHom_comp_twistedBraiding_whiskerRight (X Y : C) {Z Z' : C}
     (a b : Γ) :
     ((G.proj X a ⊗ₘ G.proj Y b) ⊗ₘ h) ≫ (G.twistedBraiding χ X Y).hom ▷ Z' =
       χ a b • ((G.proj X a ⊗ₘ G.proj Y b) ⊗ₘ h) ≫ (β_ X Y).hom ▷ Z' := by
-  rw [← tensorHom_id, ← tensorHom_id, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom,
+  rw [tensorHom_comp_whiskerRight, tensorHom_comp_whiskerRight,
     tensorHom_proj_comp_twistedBraiding_hom, smul_tensorHom]
 
 /-- The corrected braiding of the last two of three factors, on homogeneous components. -/
@@ -227,7 +240,7 @@ private theorem tensorHom_comp_whiskerLeft_twistedBraiding (X Y : C) {Z Z' : C} 
     (a b : Γ) :
     (h ⊗ₘ (G.proj X a ⊗ₘ G.proj Y b)) ≫ Z' ◁ (G.twistedBraiding χ X Y).hom =
       χ a b • (h ⊗ₘ (G.proj X a ⊗ₘ G.proj Y b)) ≫ Z' ◁ (β_ X Y).hom := by
-  rw [← id_tensorHom, ← id_tensorHom, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom,
+  rw [tensorHom_comp_whiskerLeft, tensorHom_comp_whiskerLeft,
     tensorHom_proj_comp_twistedBraiding_hom, tensorHom_smul]
 
 /-- The first hexagon identity for the corrected braiding, from `χ a (b + c) = χ a b * χ a c`. -/
@@ -238,9 +251,8 @@ theorem twistedBraiding_hexagon_forward (X Y Z : C) :
   refine hom_ext_tensor₃ (G := G) fun a b c ↦ ?_
   have h : ((G.proj X a ⊗ₘ G.proj Y b) ⊗ₘ G.proj Z c) ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom =
       (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ (G.proj Y b ⊗ₘ (G.proj X a ⊗ₘ G.proj Z c)) := by
-    rw [← associator_naturality, ← tensorHom_id, tensorHom_comp_tensorHom_assoc,
-      tensorHom_comp_tensorHom_assoc, BraidedCategory.braiding_naturality, Category.comp_id,
-      Category.id_comp]
+    rw [← associator_naturality, tensorHom_comp_whiskerRight_assoc,
+      whiskerRight_comp_tensorHom_assoc, BraidedCategory.braiding_naturality]
   calc
     _ = χ a (b + c) • ((G.proj X a ⊗ₘ G.proj Y b) ⊗ₘ G.proj Z c) ≫
           (α_ X Y Z).hom ≫ (β_ X (Y ⊗ Z)).hom ≫ (α_ Y Z X).hom := by
@@ -261,9 +273,8 @@ theorem twistedBraiding_hexagon_reverse (X Y Z : C) :
   refine hom_ext_tensor₃' (G := G) fun a b c ↦ ?_
   have h : (G.proj X a ⊗ₘ (G.proj Y b ⊗ₘ G.proj Z c)) ≫ X ◁ (β_ Y Z).hom ≫ (α_ X Z Y).inv =
       X ◁ (β_ Y Z).hom ≫ (α_ X Z Y).inv ≫ ((G.proj X a ⊗ₘ G.proj Z c) ⊗ₘ G.proj Y b) := by
-    rw [← associator_inv_naturality, ← id_tensorHom, tensorHom_comp_tensorHom_assoc,
-      tensorHom_comp_tensorHom_assoc, BraidedCategory.braiding_naturality, Category.comp_id,
-      Category.id_comp]
+    rw [← associator_inv_naturality, tensorHom_comp_whiskerLeft_assoc,
+      whiskerLeft_comp_tensorHom_assoc, BraidedCategory.braiding_naturality]
   calc
     _ = χ (a + b) c • (G.proj X a ⊗ₘ (G.proj Y b ⊗ₘ G.proj Z c)) ≫
           (α_ X Y Z).inv ≫ (β_ (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv := by
@@ -291,7 +302,7 @@ def braidedCategory : BraidedCategory C where
 /-- The braiding of `G.braidedCategory χ` is the corrected braiding. -/
 @[simp]
 theorem braidedCategory_braiding (X Y : C) :
-    @BraidedCategory.braiding C _ _ (G.braidedCategory χ) X Y = G.twistedBraiding χ X Y := (rfl)
+    (G.braidedCategory χ).braiding X Y = G.twistedBraiding χ X Y := (rfl)
 
 end Braiding
 
@@ -305,6 +316,12 @@ braiding of `C`. -/
 theorem twistedBraiding_hom_of_homogeneous {X Y : C} {a b : Γ} (hX : G.homogeneous a X)
     (hY : G.homogeneous b Y) : (G.twistedBraiding χ X Y).hom = χ a b • (β_ X Y).hom := by
   rw [twistedBraiding_hom, G.scale_of_homogeneous _ hX hY, Linear.smul_comp, Category.id_comp]
+
+/-- On homogeneous objects of degrees `a` and `b`, the inverse of the corrected braiding is
+`χ (-a) b`, the inverse of `χ a b`, times the inverse braiding of `C`. -/
+theorem twistedBraiding_inv_of_homogeneous {X Y : C} {a b : Γ} (hX : G.homogeneous a X)
+    (hY : G.homogeneous b Y) : (G.twistedBraiding χ X Y).inv = χ (-a) b • (β_ X Y).inv := by
+  rw [twistedBraiding_inv, G.scale_of_homogeneous _ hX hY, Linear.comp_smul, Category.comp_id]
 
 /-- The correction does not change the braiding if the first object has degree `0`. -/
 theorem twistedBraiding_of_homogeneous_zero_left {X : C} (hX : G.homogeneous 0 X) (Y : C) :
@@ -352,18 +369,16 @@ variable [MonoidalLinear R C]
 /-- Correcting by `χ` and then by `ψ` multiplies the braiding of `C` by the product of the two
 scalars. -/
 theorem twistedBraiding_braidedCategory (ψ : AddChar Γ (AddChar Γ R)) (X Y : C) :
-    @twistedBraiding Γ C R _ _ _ _ _ _ (G.braidedCategory χ) _ G ψ X Y =
-      G.twistedBraiding (ψ * χ) X Y := by
+    (letI := G.braidedCategory χ; G.twistedBraiding ψ X Y) = G.twistedBraiding (ψ * χ) X Y := by
   ext1
-  refine (@twistedBraiding_hom Γ C R _ _ _ _ _ _ (G.braidedCategory χ) _ G ψ X Y).trans ?_
+  refine (letI := G.braidedCategory χ; G.twistedBraiding_hom ψ X Y).trans ?_
   rw [braidedCategory_braiding, twistedBraiding_hom, twistedBraiding_hom, scale_comp_scale_assoc]
   simp only [mul_apply]
 
 /-- Two successive corrections of a braiding are one correction, by the product of the
 bicharacters. -/
 theorem braidedCategory_braidedCategory (ψ : AddChar Γ (AddChar Γ R)) :
-    @braidedCategory Γ C R _ _ _ _ _ _ (G.braidedCategory χ) _ G ψ _ =
-      G.braidedCategory (ψ * χ) := by
+    (letI := G.braidedCategory χ; G.braidedCategory ψ) = G.braidedCategory (ψ * χ) := by
   unfold braidedCategory
   congr 1
   funext X Y
@@ -441,8 +456,8 @@ def functorBraidedOfGraded [MonoidalLinear R C] [MonoidalLinear R D] [F.Braided]
 variable [F.Additive]
 
 /-- **A lax monoidal functor carries the corrected braiding to the braiding of the target** if and
-only if, on homogeneous components of degrees `a` and `b`, it carries the original braiding to the
-braiding of the target up to the factor `χ a b`. -/
+only if, on homogeneous components of degrees `a` and `b`, `χ a b` times the image of the original
+braiding is the braiding of the target. -/
 theorem μ_comp_map_twistedBraiding_iff [F.LaxMonoidal] (X Y : C) :
     μ F X Y ≫ F.map (G.twistedBraiding χ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X ↔
       ∀ a b, χ a b • (F.map (G.proj X a) ⊗ₘ F.map (G.proj Y b)) ≫ μ F X Y ≫ F.map (β_ X Y).hom =
@@ -499,8 +514,7 @@ theorem koszulSymmetricCategory_toBraidedCategory [SymmetricCategory C] :
 
 /-- Correcting a braiding twice by the Koszul sign gives back the original braiding. -/
 theorem braidedCategory_koszulBichar_koszulBichar [i : BraidedCategory C] :
-    @braidedCategory ι C R _ _ _ _ _ _ (G.braidedCategory (koszulBichar R)) _ G
-      (koszulBichar R) _ = i := by
+    (letI := G.braidedCategory (koszulBichar R); G.braidedCategory (koszulBichar R)) = i := by
   rw [braidedCategory_braidedCategory, koszulBichar_mul_self, braidedCategory_one]
 
 /-- **The correction cancels the Koszul sign.** Suppose that a monoidal functor `F` carries the

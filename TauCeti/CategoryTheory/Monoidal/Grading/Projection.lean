@@ -15,13 +15,13 @@ public import Mathlib.Data.Finsupp.Basic
 # Gradings of a monoidal category by projections
 
 Let `C` be a preadditive monoidal category and `Γ` an additive monoid. A **grading** of `C` by `Γ`
-splits every object `X` into finitely many homogeneous components, naturally in `X`, so that the
-tensor product adds degrees and the tensor unit has degree `0`. Here the components are recorded
-by the projections onto them: `TauCeti.MonoidalGrading Γ C` consists of a finitely supported
-family of endomorphisms `proj X g : X ⟶ X` for every object `X`, natural in `X`, orthogonal, and
-with sum `𝟙 X`. The components themselves need not exist as objects of `C`. If idempotents split
-in `C`, they do exist, and `C` is the direct sum of the full subcategories of homogeneous objects
-(`TauCeti.MonoidalGrading.isOrthogonalDecomposition_homogeneous`).
+is a natural way to decompose the identity of every object into finitely many projections, one for
+each degree, so that the tensor product adds degrees and the tensor unit has degree `0`:
+`TauCeti.MonoidalGrading Γ C` consists of a finitely supported family of endomorphisms
+`proj X g : X ⟶ X` for every object `X`, natural in `X`, orthogonal, and with sum `𝟙 X`. The images
+of the projections, which are the homogeneous components of `X`, need not exist as objects of `C`.
+If idempotents split in `C`, they do exist, and `C` is the direct sum of the full subcategories of
+homogeneous objects (`TauCeti.MonoidalGrading.isOrthogonalDecomposition_homogeneous`).
 
 The typical example is a category of sheaves on a space whose connected components are indexed by
 `Γ`, with a convolution product that adds the indices. For the Satake category of a reductive
@@ -56,18 +56,19 @@ open CategoryTheory MonoidalCategory Limits
 namespace TauCeti
 
 /-- A **grading** of a preadditive monoidal category `C` by an additive monoid `Γ`: every object
-`X` is the direct sum of finitely many homogeneous components, given by the projections `proj X g`
-onto them, naturally in `X`; the tensor product adds degrees and the unit has degree `0`. -/
+`X` carries a finitely supported family of orthogonal projections `proj X g` with sum `𝟙 X`, natural
+in `X`, such that the tensor product adds degrees and the unit has degree `0`. The images of the
+projections, the homogeneous components of `X`, need not exist as objects of `C`. -/
 @[ext]
 structure MonoidalGrading (Γ : Type*) [AddMonoid Γ] (C : Type*) [Category* C] [Preadditive C]
     [MonoidalCategory C] where
-  /-- The projection of `X` onto its homogeneous component of degree `g`. -/
+  /-- The endomorphism of `X` which projects onto degree `g`. -/
   proj (X : C) : Γ →₀ (X ⟶ X)
   /-- Every morphism preserves degrees. -/
   proj_naturality {X Y : C} (f : X ⟶ Y) (g : Γ) : f ≫ proj Y g = proj X g ≫ f
   /-- The projections onto components of different degrees are orthogonal. -/
   proj_comp_proj_of_ne (X : C) {g h : Γ} (hgh : g ≠ h) : proj X g ≫ proj X h = 0
-  /-- Every object is the sum of its homogeneous components. -/
+  /-- The projections of an object sum to its identity. -/
   sum_proj (X : C) : ((proj X).sum fun _ p ↦ p) = 𝟙 X
   /-- The tensor product of components of degrees `g` and `h` has degree `g + h`. -/
   tensorHom_proj_comp_proj_add (X Y : C) (g h : Γ) :
@@ -116,6 +117,12 @@ theorem hom_ext_map_tensor {D : Type*} [Category* D] [Preadditive D] [MonoidalCa
     ← G.sum_proj X, ← G.sum_proj Y, Finsupp.sum, Finsupp.sum]
   simp only [F.map_sum, sum_tensor, tensor_sum, Preadditive.sum_comp, h]
 
+/-- The tensor products of projections are natural. -/
+@[reassoc]
+theorem tensorHom_proj_naturality {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') (a b : Γ) :
+    (f ⊗ₘ g) ≫ (G.proj X' a ⊗ₘ G.proj Y' b) = (G.proj X a ⊗ₘ G.proj Y b) ≫ (f ⊗ₘ g) := by
+  simp only [tensorHom_comp_tensorHom, G.proj_naturality]
+
 variable [MonoidalPreadditive C]
 
 variable {G} in
@@ -123,7 +130,7 @@ variable {G} in
 products of the homogeneous components of `X` and `Y`. -/
 theorem hom_ext_tensor {X Y Z : C} {f f' : X ⊗ Y ⟶ Z}
     (h : ∀ a b, (G.proj X a ⊗ₘ G.proj Y b) ≫ f = (G.proj X a ⊗ₘ G.proj Y b) ≫ f') : f = f' :=
-  hom_ext_map_tensor (G := G) (𝟭 C) h
+  hom_ext_map_tensor (G := G) (𝟭 C) (by simpa using h)
 
 variable {G} in
 /-- Morphisms out of a tensor product `(X ⊗ Y) ⊗ Z` are determined by their restrictions to the
@@ -158,7 +165,8 @@ variable {G}
 theorem homogeneous_iff {g : Γ} {X : C} : G.homogeneous g X ↔ G.proj X g = 𝟙 X := Iff.rfl
 
 /-- On a homogeneous object the projection onto its own degree is the identity. -/
-theorem homogeneous.proj_eq_id {g : Γ} {X : C} (h : G.homogeneous g X) : G.proj X g = 𝟙 X := h
+theorem homogeneous.proj_eq_id {g : Γ} {X : C} (h : G.homogeneous g X) : G.proj X g = 𝟙 X :=
+  homogeneous_iff.mp h
 
 /-- On a homogeneous object the projections onto the other degrees vanish. -/
 theorem homogeneous.proj_eq_zero {g h : Γ} {X : C} (hX : G.homogeneous g X) (hgh : g ≠ h) :
@@ -184,7 +192,8 @@ instance (g : Γ) : (G.homogeneous g).IsStableUnderRetracts where
 variable (G)
 
 /-- The tensor unit is homogeneous of degree `0`. -/
-theorem homogeneous_unit : G.homogeneous 0 (𝟙_ C) := G.proj_unit_zero
+theorem homogeneous_unit : G.homogeneous 0 (𝟙_ C) :=
+  homogeneous_iff.mpr G.proj_unit_zero
 
 variable {G}
 
@@ -292,13 +301,13 @@ theorem homogeneous.map {g : Γ} {X : C} (hX : G.homogeneous g X) :
 theorem map_id : G.map (.id Γ) = G := by
   ext1
   funext X
-  exact Finsupp.mapDomain_id
+  rw [map_proj, AddMonoidHom.coe_id, Finsupp.mapDomain_id]
 
 /-- Coarsening in two steps is coarsening along the composite. -/
 theorem map_map {Λ : Type*} [AddMonoid Λ] (ψ : Δ →+ Λ) : (G.map φ).map ψ = G.map (ψ.comp φ) := by
   ext1
   funext X
-  exact Finsupp.mapDomain_comp.symm
+  rw [map_proj, map_proj, map_proj, AddMonoidHom.coe_comp, Finsupp.mapDomain_comp]
 
 end Map
 

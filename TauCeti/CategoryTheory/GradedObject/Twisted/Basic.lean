@@ -44,8 +44,6 @@ pointed category `Vec^ω_G`.
   Mathlib's tensor product and unitors of graded objects, forms a monoidal category.
 * `TauCeti.TwistedGradedObject.ιTensorObj₃'_associator_hom`: the twisted associator acts on the
   summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` as `ω i₁ i₂ i₃` times the associator of `C`.
-* `TauCeti.TwistedGradedObject c C` is `MonoidalPreadditive` and `MonoidalLinear`: its tensor
-  product is additive and linear in both variables.
 
 ## References
 
@@ -434,57 +432,6 @@ lemma twistedAssociator_triangle :
 
 end Triangle
 
-section Bilinear
-
-/-! ### Bilinearity of the tensor product of graded objects -/
-
-variable [MonoidalPreadditive C] {X₁ X₂ Y₁ Y₂ : GradedObject I C} [HasTensor X₁ Y₁]
-  [HasTensor X₂ Y₂]
-
-/-- The tensor product of morphisms of graded objects is additive in the first variable. -/
-lemma add_tensorHom (f f' : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
-    tensorHom (f + f') g = tensorHom f g + tensorHom f' g := by
-  ext n i j h
-  simp [MonoidalPreadditive.add_tensor, Preadditive.add_comp]
-
-/-- The tensor product of morphisms of graded objects is additive in the second variable. -/
-lemma tensorHom_add (f : X₁ ⟶ X₂) (g g' : Y₁ ⟶ Y₂) :
-    tensorHom f (g + g') = tensorHom f g + tensorHom f g' := by
-  ext n i j h
-  simp [MonoidalPreadditive.tensor_add, Preadditive.add_comp]
-
-variable (X₁ X₂) in
-/-- The tensor product of a zero morphism of graded objects with any morphism is zero. -/
-@[simp]
-lemma zero_tensorHom (g : Y₁ ⟶ Y₂) : tensorHom (0 : X₁ ⟶ X₂) g = 0 :=
-  (AddMonoidHom.mk' (fun f : X₁ ⟶ X₂ ↦ tensorHom f g) fun f f' ↦ add_tensorHom f f' g).map_zero
-
-variable (Y₁ Y₂) in
-/-- The tensor product of any morphism of graded objects with a zero morphism is zero. -/
-@[simp]
-lemma tensorHom_zero (f : X₁ ⟶ X₂) : tensorHom f (0 : Y₁ ⟶ Y₂) = 0 :=
-  (AddMonoidHom.mk' (fun g : Y₁ ⟶ Y₂ ↦ tensorHom f g) (tensorHom_add f)).map_zero
-
-variable {S : Type*} [Semiring S] [Linear S C] [MonoidalLinear S C]
-
-/-- The tensor product of morphisms of graded objects commutes with scalar multiplication in the
-first variable. -/
-@[simp]
-lemma smul_tensorHom (r : S) (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
-    tensorHom (r • f) g = r • tensorHom f g := by
-  ext n i j h
-  simp [MonoidalCategory.tensorHom_def]
-
-/-- The tensor product of morphisms of graded objects commutes with scalar multiplication in the
-second variable. -/
-@[simp]
-lemma tensorHom_smul (r : S) (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
-    tensorHom f (r • g) = r • tensorHom f g := by
-  ext n i j h
-  simp [MonoidalCategory.tensorHom_def]
-
-end Bilinear
-
 end CategoryTheory.GradedObject.Monoidal
 
 namespace TauCeti
@@ -671,21 +618,6 @@ lemma ιTensorObj₃_associator_inv {X₁ X₂ X₃ : GradedObject I C} (i₁ i�
       (((c.ω i₁ i₂ i₃)⁻¹ : Rˣ) : R) •
         ((α_ _ _ _).inv ≫ ιTensorObj₃' X₁ X₂ X₃ i₁ i₂ i₃ j h) :=
   ιTensorObj₃_twistedAssociator_inv c.ω X₁ X₂ X₃ i₁ i₂ i₃ j h
-
-/-- The tensor product of cocycle-twisted graded objects is additive in both variables. -/
-instance : MonoidalPreadditive (TwistedGradedObject c C) where
-  whiskerLeft_zero {X Y Z : GradedObject I C} := Monoidal.tensorHom_zero Y Z (𝟙 X)
-  zero_whiskerRight {X Y Z : GradedObject I C} := zero_tensorHom Y Z (𝟙 X)
-  whiskerLeft_add {X _ _ : GradedObject I C} f g := tensorHom_add (𝟙 X) f g
-  add_whiskerRight {X _ _ : GradedObject I C} f g := add_tensorHom f g (𝟙 X)
-
-/-- The tensor product of cocycle-twisted graded objects is linear in both variables. -/
-instance (S : Type*) [Semiring S] [Linear S C] [MonoidalLinear S C] :
-    MonoidalLinear S (TwistedGradedObject c C) where
-  whiskerLeft_smul (X : GradedObject I C) {_ _ : GradedObject I C} r f :=
-    Monoidal.tensorHom_smul r (𝟙 X) f
-  smul_whiskerRight r {_ _ : GradedObject I C} f (X : GradedObject I C) :=
-    Monoidal.smul_tensorHom r f (𝟙 X)
 
 end TwistedGradedObject
 
