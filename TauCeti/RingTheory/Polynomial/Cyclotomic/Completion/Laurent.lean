@@ -277,13 +277,7 @@ theorem val_inv_unitX_mul_factorialSeries (b : ℕ → R[X]) :
 theorem val_inv_unitX_eq_factorialSeries :
     (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) =
       factorialSeries fun n ↦ X ^ n := by
-  have h1 : factorialSeries (Pi.single 0 1 : ℕ → R[X]) = 1 := by
-    rw [factorialSeries_eq_fromPoly_sum (b := Pi.single 0 1) (N := 1)
-      fun n hn ↦ Pi.single_eq_of_ne (Nat.pos_iff_ne_zero.1 hn) _]
-    simp
-  rw [← mul_one (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}), ← h1,
-    val_inv_unitX_mul_factorialSeries]
-  simp
+  simpa using val_inv_unitX_mul_factorialSeries (R := R) (Pi.single 0 1)
 
 /-- **Normalized factorial digits of `q⁻¹`.** The `n`th digit of the inverse of `q` in the full
 completion is `q ^ n`. -/

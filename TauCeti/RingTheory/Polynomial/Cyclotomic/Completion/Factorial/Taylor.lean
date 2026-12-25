@@ -341,6 +341,7 @@ theorem trunc_taylorAt_one_kontsevich :
 
 /-- The coefficients below degree `10` of the Taylor expansion of Kontsevich's element at `1`; see
 `TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`. -/
+@[simp]
 theorem coeff_taylorAt_one_kontsevich {k : ℕ} (hk : k < 10) :
     PowerSeries.coeff k
         (taylorAt (S := {m | 0 < m}) (n := 1) (by simp) (1 : B) (by simp) (kontsevich R)) =
@@ -362,6 +363,7 @@ theorem trunc_taylorAt_neg_one_kontsevich :
 
 /-- The coefficients below degree `7` of the Taylor expansion of Kontsevich's element at `-1`; see
 `TauCeti.CycloCompletion.trunc_taylorAt_neg_one_kontsevich`. -/
+@[simp]
 theorem coeff_taylorAt_neg_one_kontsevich {k : ℕ} (hk : k < 7) :
     PowerSeries.coeff k
         (taylorAt (S := {m | 0 < m}) (n := 2) (by simp) (-1 : B) (by simp) (kontsevich R)) =
@@ -389,6 +391,7 @@ theorem trunc_taylorAt_kontsevich_of_cyclotomic_three (ζ : B)
 
 /-- The coefficients below degree `3` of the Taylor expansion of Kontsevich's element at a root of
 `Φ_3`; see `TauCeti.CycloCompletion.trunc_taylorAt_kontsevich_of_cyclotomic_three`. -/
+@[simp]
 theorem coeff_taylorAt_kontsevich_of_cyclotomic_three (ζ : B)
     (hζ : aeval ζ (cyclotomic 3 R) = 0) {k : ℕ} (hk : k < 3) :
     PowerSeries.coeff k

@@ -82,9 +82,8 @@ example :
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -1 ∧
       PowerSeries.coeff 9
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) =
-          -31240 :=
-  ⟨coeff_taylorAt_one_kontsevich (by norm_num), coeff_taylorAt_one_kontsevich (by norm_num),
-    coeff_taylorAt_one_kontsevich (by norm_num)⟩
+          -31240 := by
+  simp
 
 /-- The Taylor expansion of `F` at `-1` begins `3 + 11 X + 72 X ^ 2`. -/
 example :
@@ -94,9 +93,8 @@ example :
         (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) = 11 ∧
       PowerSeries.coeff 2
           (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
-        72 :=
-  ⟨coeff_taylorAt_neg_one_kontsevich (by norm_num), coeff_taylorAt_neg_one_kontsevich (by norm_num),
-    coeff_taylorAt_neg_one_kontsevich (by norm_num)⟩
+        72 := by
+  simp
 
 /-- At the universal root `z` of `Φ_3`, the coefficient of `X` in the Taylor expansion of `F` is
 `49 + 40 z`. -/
@@ -104,7 +102,7 @@ example :
     PowerSeries.coeff 1 (taylorAt (S := {n | 0 < n}) (n := 3) (by simp) _
       (aeval_root_cyclotomic ℤ ℤ 3) (kontsevich ℤ)) =
         49 + 40 * AdjoinRoot.root (cyclotomic 3 ℤ) := by
-  simp [coeff_taylorAt_kontsevich_of_cyclotomic_three]
+  simp
 
 /-- Coefficients that are not constant: at `-1` the factorial series `∑ q ^ m P_m`, the inverse of
 `q = -(1 - X)`, has the Taylor expansion `-1 - X - X ^ 2 - X ^ 3` below degree `4`. -/
