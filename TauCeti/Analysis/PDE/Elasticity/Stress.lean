@@ -54,7 +54,7 @@ theorem planeLameStress_eq_newtonianStress (lam mu : ℝ) (u : ℂ → ℂ) (z :
   (rfl)
 
 /-- The Cartesian entries of the two-dimensional Lamé stress. -/
-theorem planeLameStress_def (lam mu : ℝ) (u : ℂ → ℂ) (z : ℂ) :
+theorem planeLameStress_eq_cartesian (lam mu : ℝ) (u : ℂ → ℂ) (z : ℂ) :
     planeLameStress lam mu u z =
       !![lam * planeDiv u z + 2 * mu * (fderiv ℝ u z 1).re,
          mu * ((fderiv ℝ u z 1).im + (fderiv ℝ u z I).re);
