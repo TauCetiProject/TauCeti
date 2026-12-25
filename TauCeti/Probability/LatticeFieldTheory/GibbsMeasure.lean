@@ -39,7 +39,8 @@ admissible single-site measure makes every coupling stable, with
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
   over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
   measure depend only on the coupling between distinct sites (`hamiltonian_congr`,
-  `partitionFunction_congr`, `gibbsMeasure_congr`).
+  `partitionFunction_congr`, `gibbsMeasure_congr`). The Hamiltonian is a quadratic form in the
+  field, so it satisfies the parallelogram law (`hamiltonian_add_add_hamiltonian_sub`).
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
@@ -47,7 +48,8 @@ admissible single-site measure makes every coupling stable, with
 * `TauCeti.LatticeFieldTheory.gibbsMeasure J ρ`: the tilt of `ρ^{⊗V}` by `-H`; it has density
   `exp (-H) / Z` (`gibbsMeasure_eq_withDensity`) and is a probability measure for stable triples
   (`isProbabilityMeasure_gibbsMeasure`).
-* Stability: `neg_hamiltonian_le` bounds `-H` by the row sums of `|J|`,
+* Stability: `neg_hamiltonian_le` bounds `-H` by the row sums of `|J|`, and
+  `abs_hamiltonian_le` bounds `|H|` in the same way,
   `partitionFunction_le_ofReal` bounds `Z`, and `IsAdmissible.partitionFunction_ne_top` makes
   every coupling stable for an admissible single-site measure.
 * Degenerate cases: for `J = 0`, or at most one site, the Gibbs measure of a probability measure
@@ -133,6 +135,25 @@ theorem hamiltonian_of_subsingleton [Subsingleton V] (J : Sym2 V → ℝ) (φ : 
 theorem hamiltonian_neg (J : Sym2 V → ℝ) (φ : V → ℝ) : hamiltonian J (-φ) = hamiltonian J φ := by
   simp [hamiltonian_eq_sum_sum]
 
+/-- Negating the coupling negates the Hamiltonian. -/
+@[simp]
+theorem hamiltonian_neg_left (J : Sym2 V → ℝ) (φ : V → ℝ) :
+    hamiltonian (-J) φ = -hamiltonian J φ := by
+  simp [hamiltonian_def]
+
+/-- **Parallelogram law.** The Hamiltonian is a quadratic form in the field:
+`H(φ + ψ) + H(φ - ψ) = 2 (H(φ) + H(ψ))`. -/
+theorem hamiltonian_add_add_hamiltonian_sub (J : Sym2 V → ℝ) (φ ψ : V → ℝ) :
+    hamiltonian J (φ + ψ) + hamiltonian J (φ - ψ) = 2 * (hamiltonian J φ + hamiltonian J ψ) := by
+  have h := sum_congr rfl fun x (_ : x ∈ univ) ↦ sum_congr rfl fun y (_ : y ∈ univ) ↦
+    show ((if x = y then 0 else J s(x, y) * ((φ x + ψ x) * (φ y + ψ y))) +
+        if x = y then 0 else J s(x, y) * ((φ x - ψ x) * (φ y - ψ y))) =
+      2 * ((if x = y then 0 else J s(x, y) * (φ x * φ y)) +
+        if x = y then 0 else J s(x, y) * (ψ x * ψ y)) by split_ifs <;> ring
+  simp only [sum_add_distrib, ← mul_sum] at h
+  simp only [hamiltonian_eq_sum_sum, Pi.add_apply, Pi.sub_apply]
+  linarith
+
 /-- The Hamiltonian is a quadratic polynomial in the field, hence continuous. -/
 @[fun_prop]
 theorem continuous_hamiltonian (J : Sym2 V → ℝ) : Continuous (hamiltonian J) := by
@@ -208,6 +229,16 @@ theorem neg_hamiltonian_le {J : Sym2 V → ℝ} {K : ℝ}
   rw [hswap] at hsum
   rw [hamiltonian_eq_sum_sum]
   linarith
+
+/-- The two-sided form of `neg_hamiltonian_le`: if every row sum `∑_{y ≠ x} |J_{xy}|` is at most
+`K`, then `|H(φ)| ≤ (K / 2) ∑_x φ_x²`. -/
+theorem abs_hamiltonian_le {J : Sym2 V → ℝ} {K : ℝ}
+    (hK : ∀ x, ∑ y ∈ univ.erase x, |J s(x, y)| ≤ K) (φ : V → ℝ) :
+    |hamiltonian J φ| ≤ K / 2 * ∑ x, φ x ^ 2 := by
+  have hK' (x : V) : ∑ y ∈ univ.erase x, |(-J) s(x, y)| ≤ K := by simpa using hK x
+  have h := neg_hamiltonian_le hK' φ
+  rw [hamiltonian_neg_left, neg_neg] at h
+  exact abs_le.mpr ⟨by linarith [neg_hamiltonian_le hK φ], h⟩
 
 /-! ### The partition function -/
 
