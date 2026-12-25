@@ -49,6 +49,8 @@ decomposition of `A` into singletons.
 ## Main statements
 
 * `TauCeti.Probability.poissonSteinSolution_stein`: for `r > 0`, `f_A` solves the Stein equation.
+* `TauCeti.Probability.integral_poissonSteinSolution_stein`: integrated along a count `W`,
+  `E[r f_A(W + 1) - W f_A(W)] = P(W ∈ A) - Po(r)(A)`.
 * `TauCeti.Probability.eq_poissonSteinSolution_iff`: for `r > 0`, a function is `f_A` if and only
   if it vanishes at `0` and solves the Stein equation.
 * `TauCeti.Probability.abs_poissonSteinSolution_succ_sub_le`: the increment bound
@@ -161,6 +163,22 @@ theorem poissonSteinSolution_stein {r : ℝ≥0} (hr : 0 < r) (A : Set ℕ) (k :
   rw [coe_mul_poissonSteinSolution_add_one hr.ne', natCast_mul_poissonSteinSolution, ← sub_div,
     div_eq_iff hπ.ne', Measure.measureReal_inter_Iio_add_one, Measure.measureReal_Iio_add_one]
   by_cases hk : k ∈ A <;> simp [hk] <;> ring
+
+/-- The Stein equation integrated along a count: for `r > 0` and an almost everywhere measurable
+`W : Ω → ℕ` on a probability space,
+`E[r f_A(W + 1) - W f_A(W)] = P(W ∈ A) - Po(r)(A)`. -/
+theorem integral_poissonSteinSolution_stein {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {W : Ω → ℕ} (hW : AEMeasurable W P) {r : ℝ≥0} (hr : 0 < r)
+    (A : Set ℕ) :
+    ∫ ω, ((r : ℝ) * poissonSteinSolution r A (W ω + 1) -
+        (W ω : ℝ) * poissonSteinSolution r A (W ω)) ∂P =
+      (P.map W).real A - (poissonMeasure r).real A := by
+  simp_rw [poissonSteinSolution_stein hr]
+  rw [← integral_map (f := fun k ↦ A.indicator 1 k - (poissonMeasure r).real A) hW
+      measurable_from_nat.aestronglyMeasurable,
+    integral_sub (f := A.indicator 1) ((integrable_const 1).indicator .of_discrete)
+      (integrable_const _),
+    integral_indicator_one .of_discrete, integral_const, probReal_univ, one_smul]
 
 /-- For `r > 0`, the Poisson Stein solution is the unique solution of the Stein equation that
 vanishes at `0`. -/
@@ -314,9 +332,7 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
     measureReal_eq_add (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ici]; grind)
       (fun n hn hn' ↦ absurd (mem_Ici.1 hn'.2) (not_le.2 (mem_Iio.1 hn.2)))
   have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
-    rw [← probReal_univ (μ := Po(r))]
-    exact (measureReal_eq_add (fun n ↦ by simp only [mem_univ, mem_Iio, mem_Ici, true_iff]; omega)
-      (fun n ↦ by simp only [mem_Iio, mem_Ici]; omega)).symm
+    simpa only [compl_Iio] using probReal_add_probReal_compl (μ := Po(r)) (s := Iio k) .of_discrete
   have hIci : Po(r).real (Ici k) = Po(r).real {k} + Po(r).real (Ioi k) :=
     measureReal_eq_add (fun n ↦ by simp only [mem_Ici, mem_singleton_iff, mem_Ioi]; omega)
       (fun n ↦ by simp only [mem_singleton_iff, mem_Ioi]; omega)
@@ -353,17 +369,16 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
 /-- The Poisson Stein solution is bounded, for every rate `r` and every `A ⊆ ℕ`. -/
 theorem exists_abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) :
     ∃ C, ∀ k, |poissonSteinSolution r A k| ≤ C := by
-  refine ⟨max 1 (∑ j ∈ Finset.range (⌈(r : ℝ)⌉₊ + 1), |poissonSteinSolution r A j|), fun k ↦ ?_⟩
-  by_cases hk : k < ⌈(r : ℝ)⌉₊ + 1
-  · exact le_max_of_le_right
-      (Finset.single_le_sum (f := fun j ↦ |poissonSteinSolution r A j|)
-        (fun j _ ↦ abs_nonneg _) (Finset.mem_range.2 hk))
-  · have h : (r : ℝ) + 1 ≤ k := by
+  have h : ∀ᶠ k : ℕ in Filter.atTop, |poissonSteinSolution r A k| ≤ 1 := by
+    filter_upwards [Filter.eventually_ge_atTop (⌈(r : ℝ)⌉₊ + 1)] with k hk
+    have h : (r : ℝ) + 1 ≤ k := by
       have := Nat.le_ceil (r : ℝ)
-      have : ((⌈(r : ℝ)⌉₊ + 1 : ℕ) : ℝ) ≤ k := Nat.cast_le.2 (not_lt.1 hk)
+      have : ((⌈(r : ℝ)⌉₊ + 1 : ℕ) : ℝ) ≤ k := Nat.cast_le.2 hk
       push_cast at this
       linarith
-    exact le_max_of_le_left ((abs_poissonSteinSolution_le_inv_sub r A (by linarith)).trans
-      (inv_le_one_of_one_le₀ (by linarith)))
+    exact (abs_poissonSteinSolution_le_inv_sub r A (by linarith)).trans
+      (inv_le_one_of_one_le₀ (by linarith))
+  obtain ⟨C, hC⟩ := (Filter.isBoundedUnder_of_eventually_le h).bddAbove_range
+  exact ⟨C, fun k ↦ hC ⟨k, rfl⟩⟩
 
 end TauCeti.Probability

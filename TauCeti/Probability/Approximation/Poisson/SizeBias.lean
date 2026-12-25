@@ -36,7 +36,8 @@ the identity for `f(k) = 1 / k` forces `W = 0` almost surely, where both sides v
 ## Implementation notes
 
 For `A ⊆ ℕ` and the Stein solution `f = TauCeti.Probability.poissonSteinSolution λ A`, the
-difference `P(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`, which the coupling identity turns
+difference `P(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`
+(`TauCeti.Probability.integral_poissonSteinSolution_stein`), which the coupling identity turns
 into `λ E[f(W + 1) - f(Wˢ)]`. The Lipschitz bound
 `TauCeti.Probability.abs_poissonSteinSolution_sub_le` bounds it by `(1 - e^(-λ)) E|W + 1 - Wˢ|`.
 The coupling identity applies to `f` because the Stein solution is bounded
@@ -64,11 +65,8 @@ private theorem ae_eq_zero_of_sizeBias [IsFiniteMeasure P] (hW : AEMeasurable W 
     (hbias : ∀ f : ℕ → ℝ, (∃ C, ∀ k, |f k| ≤ C) →
       ∫ ω, (W ω : ℝ) * f (W ω) ∂P = (0 : ℝ≥0) * ∫ ω, f (Ws ω) ∂P) :
     ∀ᵐ ω ∂P, W ω = 0 := by
-  have hb : ∃ C, ∀ k : ℕ, |((k : ℝ))⁻¹| ≤ C := ⟨1, fun k ↦ by
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp
-    · rw [abs_inv, Nat.abs_cast]
-      exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 hk)⟩
+  have hb : ∃ C, ∀ k : ℕ, |((k : ℝ))⁻¹| ≤ C :=
+    ⟨1, fun k ↦ by rw [abs_inv, Nat.abs_cast]; exact Nat.cast_inv_le_one k⟩
   have hpt : ∀ ω, (W ω : ℝ) * ((W ω : ℝ))⁻¹ = if W ω = 0 then 0 else 1 := fun ω ↦ by
     split_ifs with h
     · simp [h]
@@ -118,27 +116,14 @@ private theorem map_real_le_of_sizeBias [IsProbabilityMeasure P] (hW : AEMeasura
   have hfs : Integrable (fun ω ↦ f (Ws ω)) P :=
     .of_bound (measurable_from_nat.comp_aemeasurable hWs).aestronglyMeasurable C
       (.of_forall fun ω ↦ hC (Ws ω))
-  have hWf : Integrable (fun ω ↦ (W ω : ℝ) * f (W ω)) P := by
-    refine (hWi.mul_const C).mono'
-      ((measurable_from_nat (f := fun k ↦ (k : ℝ) * f k)).comp_aemeasurable hW).aestronglyMeasurable
-      (.of_forall fun ω ↦ ?_)
-    rw [norm_mul, Real.norm_natCast, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hC (W ω)) (Nat.cast_nonneg _)
+  have hWf : Integrable (fun ω ↦ (W ω : ℝ) * f (W ω)) P :=
+    hWi.mul_bdd (measurable_from_nat.comp_aemeasurable hW).aestronglyMeasurable
+      (.of_forall fun ω ↦ hC (W ω))
   -- `P(W ∈ A) - Po(λ)(A) = E[λ f(W + 1) - W f(W)] = λ E[f(W + 1) - f(Wˢ)]`.
   have hlaw : (P.map W).real A - (poissonMeasure r).real A =
       r * ∫ ω, (f (W ω + 1) - f (Ws ω)) ∂P := by
-    have hind : (P.map W).real A = ∫ ω, A.indicator (1 : ℕ → ℝ) (W ω) ∂P := by
-      rw [← integral_map hW (measurable_from_nat.aestronglyMeasurable),
-        integral_indicator_one .of_discrete]
-    have hstein : ∀ ω, A.indicator (1 : ℕ → ℝ) (W ω) =
-        r * f (W ω + 1) - W ω * f (W ω) + (poissonMeasure r).real A := fun ω ↦ by
-      rw [poissonSteinSolution_stein hr]
-      ring
-    have hsub : Integrable (fun ω ↦ r * f (W ω + 1) - W ω * f (W ω)) P :=
-      (hf1.const_mul _).sub hWf
-    rw [hind, integral_congr_ae (.of_forall hstein), integral_add hsub
-      (integrable_const _), integral_sub (hf1.const_mul _) hWf, integral_const_mul, hbias f hfb,
-      integral_sub hf1 hfs, integral_const, probReal_univ, one_smul]
+    rw [← integral_poissonSteinSolution_stein hW hr, integral_sub (hf1.const_mul _) hWf,
+      integral_const_mul, hbias f hfb, integral_sub hf1 hfs]
     ring
   have hbound : r * ∫ ω, (f (W ω + 1) - f (Ws ω)) ∂P ≤
       (1 - Real.exp (-(r : ℝ))) * ∫ ω, |(W ω : ℝ) + 1 - Ws ω| ∂P := by
