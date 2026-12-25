@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
+import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
@@ -106,8 +108,7 @@ private theorem pairing_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
   ext x
   simp only [pairing_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
   congr 1
-  funext i
-  fin_cases i <;> rfl
+  exact (Matrix.comp_vec2 (fun s : Ω¹ ↦ s x) α β).symm
 
 /-- The differential `df` pairs with a vector field `X` to the derivative `X f`. -/
 private theorem pairing_mvfderivDerivation (f : C^∞⟮I, M; ℝ⟯) (X : 𝔛) :
@@ -259,9 +260,8 @@ theorem schoutenBracket_apply (π σ : MultivectorField I M 2) (α β γ : Ω¹)
         (γ x (mlieBracket I (π.sharp α) (σ.sharp β) x + mlieBracket I (σ.sharp α) (π.sharp β) x) -
           mvfderiv I (σ.evalAlternating ![α, β]) x (π.sharp γ x) -
           mvfderiv I (π.evalAlternating ![α, β]) x (σ.sharp γ x)) := by
-  have hv : ![α x, β x, γ x] = fun i ↦ ![α, β, γ] i x := by
-    funext i
-    fin_cases i <;> rfl
+  have hv : ![α x, β x, γ x] = fun i ↦ ![α, β, γ] i x :=
+    (Matrix.comp_vec3 (fun s : Ω¹ ↦ s x) α β γ).symm
   rw [hv, ← ContMDiffSection.evalAlternating_apply, evalAlternating_schoutenBracket]
   simp only [schoutenFun, schoutenTerm, ContMDiffMap.coe_add, ContMDiffMap.coe_sub, Pi.add_apply,
     Pi.sub_apply, pairing_apply, LieAlgebroid.tangent_bracket_apply,
@@ -319,9 +319,8 @@ private theorem eq_of_evalAlternating_three_mvfderivDerivation_eq {P Q : Multive
   eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
     have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
         ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1),
-          mvfderivDerivation I M (v 2)] := by
-      funext i
-      fin_cases i <;> rfl
+          mvfderivDerivation I M (v 2)] :=
+      (FinVec.etaExpand_eq _).symm
     rw [hv, h]
 
 @[simp]

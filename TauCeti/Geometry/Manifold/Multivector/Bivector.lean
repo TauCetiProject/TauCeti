@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Multivector.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
+import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -290,9 +291,8 @@ theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
     (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' :=
   eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
     have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
-        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1)] := by
-      funext i
-      fin_cases i <;> rfl
+        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1)] :=
+      (FinVec.etaExpand_eq _).symm
     rw [hv, ← poissonBracket_def, ← poissonBracket_def, h]
 
 theorem poissonBracket_injective :
