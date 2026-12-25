@@ -36,7 +36,8 @@ between the two laws.
 Under Mathlib's `eLpNorm` convention a function that is not almost everywhere strongly measurable
 has infinite `Lᵖ` norm, so the right inequality needs the section-law distance to be measurable.
 The general form takes that measurability as a hypothesis. It is discharged for a finite exponent
-`1 ≤ p < ∞` on a Polish target, for kernels of finite `p`-size: their section laws have finite
+`1 ≤ p < ∞` on a Polish target, for almost everywhere measurable kernels of finite `p`-size:
+their section laws have finite
 `p`-moment almost everywhere and agree almost everywhere with the section-law map into the
 Wasserstein space `P_p(Z)`, which is a Borel space, so the section-law distance is almost
 everywhere the Wasserstein distance between two almost everywhere measurable maps. The left
@@ -53,10 +54,10 @@ inequality needs no measurability of the section-law distance.
 
 * `TauCeti.measurable_kernelSectionLaw` and `TauCeti.kernelSectionLaw_congr_ae` — section laws
   depend measurably on the point and only on the kernel up to almost-everywhere equality;
-* `TauCeti.coe_kernelSectionLawWassersteinSpace_ae_eq` and
-  `TauCeti.aemeasurable_kernelSectionLawWassersteinSpace` — for a kernel of finite `p`-size, the
-  section-law map agrees almost everywhere with the section laws and is almost everywhere
-  measurable;
+* `TauCeti.coe_kernelSectionLawWassersteinSpace_ae_eq` — for a kernel of finite `p`-size, the
+  section-law map agrees almost everywhere with the section laws;
+* `TauCeti.aemeasurable_kernelSectionLawWassersteinSpace` — for an almost everywhere measurable
+  kernel, the section-law map is almost everywhere measurable, for every exponent `p`;
 * `TauCeti.kernelSectionLawWassersteinSpace_ae_eq_of_memLp` — for a kernel of finite `p`-size,
   the section-law map does not depend on its Dirac default up to almost-everywhere equality;
 * `TauCeti.eLpNorm_kernelSectionLawEDist_le_gromovWassersteinDistortion` — the `Lᵖ(π)` norm of the
