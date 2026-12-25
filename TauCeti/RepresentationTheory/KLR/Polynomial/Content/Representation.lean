@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Content.Scalars
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Representation
 public import TauCeti.RingTheory.Idempotents.Corner.Retract
+import TauCeti.RepresentationTheory.KLR.Basis
 
 /-!
 # The polynomial action of a fixed-content quiver Hecke algebra
@@ -93,6 +94,14 @@ def contentPolynomialRepresentation :
     ((isIdempotentElem_contentIdempotent ν).cornerAlgHom _
       (polynomialRepresentation P ν.degree F hF)
       (polynomialRepresentation_contentIdempotent P ν F hF))
+
+/-- The fixed-content corner action is faithful for every factorization of the parameters. -/
+theorem contentPolynomialRepresentation_injective :
+    Function.Injective (contentPolynomialRepresentation P ν F hF) :=
+  (cornerEndRetractAlgEquiv k (restrict_include_contentPolynomials (k := k) ν)).injective.comp
+    ((isIdempotentElem_contentIdempotent ν).cornerAlgHom_injective _
+      (polynomialRepresentation_contentIdempotent P ν F hF)
+      (polynomialRepresentation_injective P ν.degree F hF))
 
 /-- The corner action extends the input by zero, applies the ambient action, and restricts
 back to sequences of the chosen content. -/

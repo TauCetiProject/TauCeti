@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 

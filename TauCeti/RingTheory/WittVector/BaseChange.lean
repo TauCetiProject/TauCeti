@@ -10,13 +10,14 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.Algebra.Regular.SMul
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Frobenius.TensorProduct
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
@@ -49,6 +50,8 @@ faithfully flat over `W(R)` modulo `p` if `A` is faithfully flat over `R`.
   linear over `W(R)` acting on `A` through `W(R) → R`.
 * `WittVector.constantCoeffLinearMap`, `WittVector.constantCoeffLinearMap_apply`:
   zeroth Witt coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
+* `WittVector.isSMulReductionMod_constantCoeffLinearMap`: the zeroth coordinate is a reduction
+  modulo `p` when `A` has characteristic `p` and surjective Frobenius.
 * `WittVector.lTensor_constantCoeff_surjective`,
   `WittVector.lTensor_constantCoeff_exact`,
   `WittVector.rTensor_constantCoeff_bijective`: exactness and bijectivity of tensoring
@@ -131,27 +134,30 @@ theorem lTensor_constantCoeff_surjective (M : Type*) [AddCommGroup M] [Module R 
 variable [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
 
 include hfrob in
+/-- For `A` of characteristic `p` with surjective Frobenius, the zeroth Witt coordinate
+`W(A) → A` is a reduction modulo `p`. -/
+theorem isSMulReductionMod_constantCoeffLinearMap :
+    TauCeti.IsSMulReductionMod (p : R) (constantCoeffLinearMap p h) := by
+  refine (TauCeti.isSMulReductionMod_iff _ _).2
+    ⟨fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩, ?_⟩
+  have hp : (fun x : WittVector p A ↦ (p : R) • x) = (p • ·) :=
+    funext fun x ↦ Nat.cast_smul_eq_nsmul R p x
+  have hcoeff : ⇑(constantCoeffLinearMap p h) = (constantCoeff : WittVector p A →+* A) :=
+    funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
+  rw [hp, hcoeff]
+  exact exact_nsmul_constantCoeff p hfrob
+
+include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius,
 `ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
-  have hexact : Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
-      (constantCoeffLinearMap p h) := by
-    have hp : ⇑((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A) = (p • ·) :=
-      funext fun x ↦ Nat.cast_smul_eq_nsmul R p x
-    have hcoeff : ⇑(constantCoeffLinearMap p h) = (constantCoeff : WittVector p A →+* A) :=
-      funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
-    rw [hp, hcoeff]
-    exact exact_nsmul_constantCoeff p hfrob
-  have heq : ⇑(LinearMap.lTensor M ((p : R) • (LinearMap.id : WittVector p A →ₗ[R] _))) =
-      fun z : M ⊗[R] WittVector p A ↦ p • z := by
-    rw [LinearMap.lTensor_smul, LinearMap.lTensor_id]
-    ext z
-    simp [Nat.cast_smul_eq_nsmul]
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
   intro x
-  simpa only [heq] using
-    lTensor_exact M hexact (fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩) x
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (constantCoeffLinearMap p h).exact_smul_lTensor M he hs x
 
 include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius and `B` killed by `p`,
@@ -159,13 +165,11 @@ include hfrob in
 theorem rTensor_constantCoeff_bijective (B : Type*) [AddCommGroup B] [Module R B]
     (hpB : ∀ b : B, p • b = 0) :
     Function.Bijective ((constantCoeffLinearMap p h).rTensor B) := by
-  have hbij : Function.Bijective ((constantCoeffLinearMap p h).lTensor B) :=
-    ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
-      obtain ⟨y, rfl⟩ := (lTensor_constantCoeff_exact p h hfrob B z).mp hz
-      exact TauCeti.isTorsionBy_tensorProduct_left (R := R) (N := WittVector p A) (S := ℕ)
-        (fun {x} ↦ hpB x) (x := y),
-     lTensor_constantCoeff_surjective p h B⟩
-  rwa [← LinearMap.lTensor_bij_iff_rTensor_bij]
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
+  exact LinearMap.rTensor_bijective_of_exact_smul he hs fun b ↦ by
+    rw [Nat.cast_smul_eq_nsmul]
+    exact hpB b
 
 end ConstantCoeff
 

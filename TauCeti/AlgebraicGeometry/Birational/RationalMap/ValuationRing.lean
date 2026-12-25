@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 
 /-!
@@ -261,9 +262,8 @@ variable [IsSeparated (Y ↘ S)]
 /-- Two local extensions agree on the overlap of their domains: they are equivalent partial maps,
 since both restrict to `φ` on the generic point, and `Y` is separated over `S`. -/
 private theorem localExtension_compat (x y : X) :
-    pullback.fst (localExt hX φ hφ x).domain.ι (localExt hX φ hφ y).domain.ι ≫
-        (localExt hX φ hφ x).hom =
-      pullback.snd _ _ ≫ (localExt hX φ hφ y).hom := by
+    X.homOfLE inf_le_left ≫ (localExt hX φ hφ x).hom =
+      X.homOfLE inf_le_right ≫ (localExt hX φ hφ y).hom := by
   have := hX x
   have := hX y
   set g := localExt hX φ hφ x
@@ -276,13 +276,10 @@ private theorem localExtension_compat (x y : X) :
       (mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ y)
   have : g.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ x⟩
   have : g'.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ y⟩
-  have H := (PartialMap.equiv_iff_of_isSeparated (X ↘ S) (Y ↘ S)).mp
+  exact (PartialMap.equiv_iff_of_isSeparated (X ↘ S) (Y ↘ S)).mp
     (PartialMap.equiv_of_fromSpecStalkOfMem_eq g g' hη hη'
       ((fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ x hη).trans
         (fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ y hη').symm))
-  rw [← cancel_epi (isPullback_opens_inf g.domain g'.domain).isoPullback.hom,
-    IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
-  exact H
 
 /-- **A morphism from the generic point extends to the whole scheme**: for an integral `S`-scheme
 `X` whose local rings are valuation rings and an `S`-scheme `Y` universally closed, locally of
@@ -291,7 +288,8 @@ extending an `S`-morphism `φ : Spec K(X) ⟶ Y` (`fromSpecStalk_homOfFunctionFi
 unique (`eq_homOfFunctionField_iff`). The base `S` need not be separated. -/
 noncomputable def homOfFunctionField : X ⟶ Y :=
   (X.openCoverOfIsOpenCover _ (isOpenCover_domain_localExtension hX φ hφ)).glueMorphisms
-    (fun x ↦ (localExt hX φ hφ x).hom) (localExtension_compat hX φ hφ)
+    (fun x ↦ (localExt hX φ hφ x).hom)
+    (Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp _ _ (localExtension_compat hX φ hφ))
 
 @[reassoc]
 private theorem ι_homOfFunctionField (x : X) :

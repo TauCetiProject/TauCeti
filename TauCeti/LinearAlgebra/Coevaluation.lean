@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.LinearAlgebra.Contraction
 
 /-!
-# Dinaturality of coevaluation
+# Coevaluation: dinaturality and the triangle identities
 
 For a finite projective module `M` over a commutative semiring `R`, the identity endomorphism
 determines a canonical element `TauCeti.coevaluationTensor R M` of `M ⊗ M*`. For a finite
@@ -27,6 +27,17 @@ A solution of the zigzag equation is a finite dual basis
 (`LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag`), so by Mathlib's dual-basis criterion
 its module is finitely generated (`Module.Finite.of_zigzag`) and projective
 (`Module.Projective.of_zigzag`).
+
+A tensor `t : M ⊗ N` is the coevaluation of a duality between `M` and `N` if some evaluation `e : N
+⊗ M → R` satisfies the two triangle identities with it. Such an `e` is unique
+(`TensorProduct.evaluation_unique`). If the evaluation of `N` into its double dual is injective, for
+example if `N` is projective, it exists if and only if contraction with `t` is a bijection from the
+dual of `N` to `M` (`TensorProduct.bijective_tensorComponent_iff_exists_evaluation`).
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205, AMS, 2015, Section 2.10, for the triangle identities.
 -/
 
 public section
@@ -62,6 +73,60 @@ theorem Module.Projective.of_zigzag
     Module.Projective R M :=
   Module.Projective.of_one_mem_range_dualTensorHom
     ⟨_, LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag h⟩
+
+/-- If `e` satisfies the second triangle identity with `t`, it pairs `y` with the contraction of
+`t` against `φ` to `φ y`. -/
+theorem TensorProduct.apply_tmul_tensorComponent
+    (h : ∀ y, TensorProduct.lid R N
+      (e.rTensor N ((TensorProduct.assoc R N M N).symm (y ⊗ₜ t))) = y)
+    (y : N) (φ : Module.Dual R N) : e (y ⊗ₜ[R] LinearMap.tensorComponent φ t) = φ y := by
+  rw [← TensorProduct.apply_lid_rTensor_assoc_symm_tmul, h]
+
+/-- The evaluation of a duality is determined by the coevaluation `t`. The first triangle
+identity for `e` and the second one for `e'` suffice. -/
+theorem TensorProduct.evaluation_unique {e' : N ⊗[R] M →ₗ[R] R}
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x)
+    (h' : ∀ y, TensorProduct.lid R N
+      (e'.rTensor N ((TensorProduct.assoc R N M N).symm (y ⊗ₜ t))) = y) : e' = e := by
+  refine TensorProduct.ext' fun y x ↦ ?_
+  conv_lhs => rw [← h x, TensorProduct.rid_lTensor_assoc_tmul,
+    TensorProduct.apply_tmul_tensorComponent h']
+  simp
+
+/-- **A tensor contracts isomorphically exactly when it is the unit of a duality.** For a module `N`
+whose evaluation into the double dual is injective (for example a projective module) and `t : M ⊗
+N`, the contraction `φ ↦ (id ⊗ φ) t` from the dual of `N` to `M` is bijective if and only if there
+is an evaluation `e : N ⊗ M → R` that satisfies the two triangle identities with `t`. -/
+theorem TensorProduct.bijective_tensorComponent_iff_exists_evaluation
+    (hN : Function.Injective (Module.Dual.eval R N)) (t : M ⊗[R] N) :
+    Function.Bijective (fun φ : Module.Dual R N ↦ LinearMap.tensorComponent φ t) ↔
+      ∃ e : N ⊗[R] M →ₗ[R] R,
+        (∀ x, TensorProduct.rid R M
+          (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) ∧
+        ∀ y, TensorProduct.lid R N
+          (e.rTensor N ((TensorProduct.assoc R N M N).symm (y ⊗ₜ t))) = y := by
+  constructor
+  · intro h
+    let T : Module.Dual R N ≃ₗ[R] M := .ofBijective (LinearMap.tensorComponent.flip t) h
+    have hT (φ : Module.Dual R N) : T φ = LinearMap.tensorComponent φ t := rfl
+    -- The evaluation is the inverse of the contraction, uncurried.
+    let e : N ⊗[R] M →ₗ[R] R := TensorProduct.lift T.symm.toLinearMap.flip
+    have he (x : M) : e ∘ₗ (TensorProduct.mk R N M).flip x = T.symm x := by
+      ext y
+      simp [e]
+    refine ⟨e, fun x ↦ ?_, fun y ↦ ?_⟩
+    · rw [TensorProduct.rid_lTensor_assoc_tmul, he, ← hT, T.apply_symm_apply]
+    · refine hN (LinearMap.ext fun φ ↦ ?_)
+      rw [Module.Dual.eval_apply, Module.Dual.eval_apply,
+        TensorProduct.apply_lid_rTensor_assoc_symm_tmul, ← hT]
+      simp [e]
+  · rintro ⟨e, h₁, h₂⟩
+    refine ⟨fun φ ψ h ↦ LinearMap.ext fun y ↦ ?_,
+      fun x ↦ ⟨e ∘ₗ (TensorProduct.mk R N M).flip x, ?_⟩⟩
+    · rw [← TensorProduct.apply_tmul_tensorComponent h₂ y φ,
+        ← TensorProduct.apply_tmul_tensorComponent h₂ y ψ]
+      exact congrArg (fun x ↦ e (y ⊗ₜ[R] x)) h
+    · exact (TensorProduct.rid_lTensor_assoc_tmul e t x).symm.trans (h₁ x)
 
 end Zigzag
 

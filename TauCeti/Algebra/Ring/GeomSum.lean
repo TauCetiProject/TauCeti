@@ -65,6 +65,11 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
 
+* `TauCeti.one_sub_sq_mul_sum_range_mul_pow_sub_one`,
+  `TauCeti.one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one`: closed forms of
+  `∑_{i ≤ n} i x ^ (i - 1)` and `∑_{i ≤ n} i ² x ^ (i - 1)` after multiplying by `(1 - x) ^ 2`
+  and `(1 - x) ^ 3`, in any commutative ring.
+
 * `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
   `t` of any semiring.
 
@@ -294,6 +299,35 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c :
     exact dvd_mul_of_dvd_left
       ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
   simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+
+/-! ### Derivatives of geometric sums -/
+
+/-- The closed form of the derivative `∑_{i ≤ n} i x ^ (i - 1)` of a geometric sum, cleared of
+its denominator: `(1 - x) ^ 2 ∑_{i ≤ n} i x ^ (i - 1) = 1 - (n + 1) x ^ n + n x ^ (n + 1)`. -/
+theorem one_sub_sq_mul_sum_range_mul_pow_sub_one {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ (i - 1) =
+      1 - (n + 1) * x ^ n + n * x ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
+
+/-- The closed form of `∑_{i ≤ n} i ² x ^ (i - 1)`, cleared of its denominator:
+`(1 - x) ^ 3 ∑_{i ≤ n} i ² x ^ (i - 1) =
+1 + x - (n + 1) ² x ^ n + (2 n ² + 2 n - 1) x ^ (n + 1) - n ² x ^ (n + 2)`. -/
+theorem one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one {R : Type*} [CommRing R] (x : R)
+    (n : ℕ) :
+    (1 - x) ^ 3 * ∑ i ∈ range (n + 1), (i : R) ^ 2 * x ^ (i - 1) =
+      1 + x - (n + 1) ^ 2 * x ^ n + (2 * n ^ 2 + 2 * n - 1) * x ^ (n + 1) -
+        n ^ 2 * x ^ (n + 2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
 
 /-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
 sum `1 + t + ⋯ + t ^ (n - 1)`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.InnerDual
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.Convex.NormalCone
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!
@@ -18,13 +19,9 @@ Every `x : H` is uniquely the sum `x = a + b` of an element `a ∈ K` and an ele
 are orthogonal, `⟪a, b⟫ = 0`; moreover `a` is the nearest point of `K` to `x` and `b` is the
 nearest point of `K°` to `x` (Moreau's decomposition).
 
-The point `a` is the nearest point of `K` to `x`, which exists in a complete space
-(`exists_norm_eq_iInf_of_complete_convex`). The variational inequality
-`⟪x - a, c - a⟫ ≤ 0` for `c ∈ K` (`norm_eq_iInf_iff_real_inner_le_zero`), tested at `c = 0`,
-`c = 2 • a` and `c = a + k` for `k ∈ K`, shows that `b = x - a` is orthogonal to `a` and lies in
-`K°`. Then `b` satisfies the variational inequality of `K°`, since `⟪x - b, c - b⟫ = ⟪a, c⟫ ≤ 0`
-for `c ∈ K°`. For uniqueness, two decompositions give
-`‖a - a'‖ ^ 2 = ⟪a - a', b' - b⟫ = ⟪a, b'⟫ + ⟪a', b⟫ ≤ 0`.
+Equivalently, `x - a` is normal to `K` at `a`: the vectors normal to a cone at one of its points `a`
+are those of the polar cone that are orthogonal to `a`
+(`TauCeti.mem_normalCone_pointedCone_iff`).
 
 ## Main results
 
@@ -57,25 +54,19 @@ theorem exists_unique_moreau_decomposition (K : ProperCone ℝ H) (x : H) :
       IsMinOn (fun c => ‖x - c‖) {c | -c ∈ ProperCone.innerDual (K : Set H)} b ∧
       ∀ a' b' : H, a' ∈ K → -b' ∈ ProperCone.innerDual (K : Set H) → a' + b' = x →
         ⟪a', b'⟫ = 0 → a' = a ∧ b' = b := by
-  -- The nearest point `a` of `K` to `x` and its variational inequality.
+  -- The nearest point `a` of `K` to `x`; the displacement `x - a` is normal to `K` at `a`.
   obtain ⟨a, ha, hmin⟩ :=
     exists_norm_eq_iInf_of_complete_convex ⟨0, K.zero_mem⟩ K.isClosed.isComplete K.convex x
   have hvar := (norm_eq_iInf_iff_real_inner_le_zero K.convex ha).1 hmin
-  -- Testing at `0` and `2 • a` gives `⟪a, x - a⟫ = 0`.
-  have horth : ⟪a, x - a⟫ = 0 := by
-    have h₀ := hvar 0 K.zero_mem
-    have h₂ := hvar ((2 : ℝ) • a) (K.smul_mem ha zero_le_two)
-    rw [zero_sub, inner_neg_right] at h₀
-    rw [show (2 : ℝ) • a - a = a by module] at h₂
-    rw [real_inner_comm]
-    linarith
-  -- Testing at `a + k` shows that `x - a` is in the polar cone.
+  have hnormal : innerSL ℝ (x - a) ∈ normalCone (K : Set H) a := by
+    simpa only [mem_normalCone_iff, innerSL_apply_apply] using hvar
+  -- So `x - a` lies in the polar cone and is orthogonal to `a`.
+  obtain ⟨hle, horth⟩ := (mem_normalCone_pointedCone_iff (K := (K : PointedCone ℝ H)) ha).1 hnormal
   have hpolar : -(x - a) ∈ ProperCone.innerDual (K : Set H) := by
     refine ProperCone.mem_innerDual.2 fun k hk ↦ ?_
-    have h := hvar (a + k) (K.add_mem ha hk)
-    rw [add_sub_cancel_left, real_inner_comm] at h
-    rw [inner_neg_right]
-    linarith
+    rw [inner_neg_right, real_inner_comm, neg_nonneg, ← innerSL_apply_apply ℝ]
+    exact hle k hk
+  rw [innerSL_apply_apply, real_inner_comm] at horth
   refine ⟨a, x - a, ha, hpolar, add_sub_cancel a x, horth,
     (K.convex.isMinOn_norm_sub_iff_real_inner_le_zero ha).2 hvar,
     ((ProperCone.innerDual (K : Set H)).convex.neg.isMinOn_norm_sub_iff_real_inner_le_zero

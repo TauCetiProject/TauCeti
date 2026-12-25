@@ -74,6 +74,7 @@ index is a difference.
 
 `Homotopy.ofIsColimit` glues homotopies along a coproduct of complexes computed degreewise: two
 maps out of the coproduct are homotopic as soon as their restrictions to every summand are.
+Dually, `Homotopy.ofIsLimit` glues homotopies along a product of complexes computed degreewise.
 
 `Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities of a
 homotopy between maps of `ℕ`-indexed chain complexes of modules, evaluated on elements.
@@ -539,6 +540,42 @@ lemma ofIsColimit_hom (hs : ∀ i, IsColimit ((HomologicalComplex.eval C c i).ma
 end Homotopy
 
 end OfIsColimit
+
+section OfIsLimit
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {J : Type w} {K : Discrete J ⥤ HomologicalComplex C c} {s : Cone K}
+
+namespace Homotopy
+
+/-- Homotopies glue along a product of complexes which is computed degreewise: two maps into
+the product are homotopic as soon as their components are. -/
+def ofIsLimit (hs : ∀ i, IsLimit ((HomologicalComplex.eval C c i).mapCone s))
+    {L : HomologicalComplex C c} {f g : L ⟶ s.pt}
+    (h : ∀ j, Homotopy (f ≫ s.π.app j) (g ≫ s.π.app j)) : Homotopy f g :=
+  let H (i i' : ι) : L.X i ⟶ s.pt.X i' :=
+    (hs i').lift (Cone.mk _ (Discrete.natTrans fun j ↦ (h j).hom i i'))
+  have hH (j : Discrete J) : (fun i i' ↦ H i i' ≫ (s.π.app j).f i') = (h j).hom :=
+    funext₂ fun _ i' ↦ (hs i').fac _ j
+  { hom := H
+    zero i i' hii' := (hs i').hom_ext fun j ↦ by
+      rw [zero_comp]
+      exact ((hs i').fac _ j).trans ((h j).zero i i' hii')
+    comm i := (hs i).hom_ext fun j ↦ by
+      simp only [Functor.mapCone_π_app, HomologicalComplex.eval_map]
+      rw [Preadditive.add_comp, Preadditive.add_comp, ← dNext_comp_right, ← prevD_comp_right,
+        hH, ← HomologicalComplex.comp_f, (h j).comm i, HomologicalComplex.comp_f] }
+
+@[simp]
+lemma ofIsLimit_hom (hs : ∀ i, IsLimit ((HomologicalComplex.eval C c i).mapCone s))
+    {L : HomologicalComplex C c} {f g : L ⟶ s.pt}
+    (h : ∀ j, Homotopy (f ≫ s.π.app j) (g ≫ s.π.app j)) (j : Discrete J) (i i' : ι) :
+    (ofIsLimit hs h).hom i i' ≫ (s.π.app j).f i' = (h j).hom i i' :=
+  (hs i').fac _ j
+
+end Homotopy
+
+end OfIsLimit
 
 section ModuleCat
 

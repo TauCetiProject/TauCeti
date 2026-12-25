@@ -18,10 +18,10 @@ import TauCeti.LinearAlgebra.LinearMap.Semiconj
 # Decent bases of stable subspaces and quotients
 
 Let `L` be a field with a ring endomorphism `σ`, let `Φ : N →ₛₗ[σ] N` be a `σ`-semilinear map
-and let `e` be a finite *decent basis* of `N`: `Φ ^ r (e i) = π ^ (a i) • e i` for integers
-`a i` and some `π ∈ L`. This file shows that every subspace `W` of `N` stable under `Φ ^ r`
-again has a decent basis with exponents among the `a i`, and that so does the quotient `N ⧸ W`
-when `W` is stable under `Φ`.
+and let `e` be a *decent basis* of `N`: `Φ ^ r (e i) = π ^ (a i) • e i` for integers `a i` and some
+`π ∈ L`. It is assumed finite in the results on subspaces. This file shows that every subspace `W`
+of `N` stable under `Φ ^ r` again has a decent basis with exponents among the `a i`, and that so
+does the quotient `N ⧸ W` when `W` is stable under `Φ`.
 
 For the subspace, choose a set `s` of coordinates on which restriction is a linear isomorphism
 `W ≃ (s → L)` (an information set of `W`), and let `b j` be the vector of `W` whose
@@ -99,7 +99,7 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
   -- `Φ ^ r (b j)` and `π ^ (a j) • b j` lie in `W` and have the same `s`-coordinates.
   have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by
-      rw [hb, hb, repr_iterate he]
+      rw [hb, hb, repr_iterate _ fun i _ ↦ he i]
       simp only [hbj, Submodule.coe_smul, map_smul, _root_.smul_apply]
       split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
@@ -156,7 +156,7 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
   simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply,
     SetLike.mem_coe, RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_pow]
   -- A nonzero coordinate of `b j` at `f i` forces `i` and `j` to be equivalent.
-  have hz := repr_iterate hf (b j) i
+  have hz := repr_iterate (e := f) (b j) (fun i _ ↦ hf i) i
   rw [hb, map_smul, smul_apply, smul_eq_mul] at hz
   by_cases h0 : f.repr (b j) i = 0
   · rw [h0, iterate_map_zero]
@@ -289,7 +289,8 @@ theorem exists_basis_mapQ_iterate_eq (he : ∀ i, Φ^[r] (e i) = π ^ a i • e 
   rw [Basis.mk_apply, Function.comp_apply, ← (W.semiconj_mkQ_mapQ Φ hW).iterate_right r, he,
     map_smul]
 
-/-- **The decent fibre of a quotient.** Let `W` be a `Φ`-stable subspace. If `N` has a finite
+omit [Finite ι] in
+/-- **The decent fibre of a quotient.** Let `W` be a `Φ`-stable subspace. If `N` has a
 basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and
 every element of `L` fixed by `σ ^ r` comes from `K`, then the decent fibre of the map induced by
 `Φ` on `N ⧸ W` is the image of the decent fibre of `Φ`. -/
@@ -304,8 +305,9 @@ theorem map_mkQ_decentFiber (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ 
   rintro _ ⟨j, rfl⟩
   exact ⟨e j, mem_decentFiber_of_iterate_eq (he j), (hc j).symm⟩
 
+omit [Finite ι] in
 /-- **Scalar extension of the decent fibre of a quotient.** Let `W` be a `Φ`-stable subspace. If
-`N` has a finite basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v`
+`N` has a basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v`
 with `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes from `K`, then
 `L ⊗[K] ω_r(N ⧸ W) → N ⧸ W` is an isomorphism for the decent fibre `ω_r(N ⧸ W)` of the map
 induced by `Φ`. -/

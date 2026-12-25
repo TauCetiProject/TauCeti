@@ -49,6 +49,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
   positive powers of `x`.
 * `IsNilpotent.pow_exp_sub_one_eq_zero`: if `x ^ n = 0`, then `(exp x - 1) ^ n = 0`.
 * `IsNilpotent.exists_commute_mul_eq_exp_sub_one`: `exp x - 1` is `x` times a commuting unit.
+* `IsNilpotent.exp_add_smul`: the addition formula `exp ((r + s) • x) = exp (r • x) * exp (s • x)`.
 * `TauCeti.exp_smul_eq_sum_smul_dividedPower`: the rescaled expansion `exp (r • x) = ∑ rⁱ • x⁽ⁱ⁾`.
 * `TauCeti.exp_zsmul_eq_sum_zsmul_dividedPower`: the same expansion with integer coefficients.
 * `TauCeti.exp_zsmul_mem`: `exp (t • x)` lies in an additive subgroup holding the divided powers
@@ -63,6 +64,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
   preserved by the divided powers of `x`.
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
   right.
+* `SemiconjBy.nilpotentExp_right`, `SemiconjBy.nilpotentExp_smul_right`: if `a * x = y * a`, then
+  `a * exp x = exp y * a`, and the case `y = c • x` for the exponentials of multiples of `x`.
 * `Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
   of a unit and a commuting exponential under the corresponding hypotheses on the factors.
 
@@ -194,6 +197,12 @@ open IsNilpotent
 
 variable {A : Type*} [Ring A] [Module ℚ A]
 
+/-- **The addition formula** for the exponentials of the scalar multiples of a nilpotent element. -/
+theorem _root_.IsNilpotent.exp_add_smul {R : Type*} [CommSemiring R] [Algebra R A] {x : A}
+    (hx : IsNilpotent x) (r s : R) : exp ((r + s) • x) = exp (r • x) * exp (s • x) := by
+  rw [add_smul, exp_add_of_commute (((Commute.refl x).smul_left r).smul_right s) (hx.smul r)
+    (hx.smul s)]
+
 /-! ## The homomorphism from scalars to units -/
 
 /-- The unit `exp x` attached to a nilpotent element `x`, with inverse `exp (-x)`.
@@ -232,10 +241,7 @@ noncomputable def expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
     simp
   map_mul' t u := by
     apply Units.ext
-    simpa only [coe_nilpotentExpUnit, Units.val_mul, toAdd_mul, add_smul] using
-      exp_add_of_commute
-        (((Commute.refl x).smul_left (Multiplicative.toAdd t)).smul_right
-          (Multiplicative.toAdd u)) (hx.smul _) (hx.smul _)
+    simpa only [coe_nilpotentExpUnit, Units.val_mul, toAdd_mul] using hx.exp_add_smul _ _
 
 /-- Applying the scalar-to-unit homomorphism gives the unit exponential of the scalar multiple. -/
 -- See note [hom simp lemma priority].
@@ -477,6 +483,25 @@ theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute a (IsNilpotent.exp b) := by
   rw [IsNilpotent.exp]
   exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
+
+/-- If `a * x = y * a` for nilpotent elements `x` and `y`, then `a * exp x = exp y * a`. -/
+theorem SemiconjBy.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a x y : A}
+    (h : SemiconjBy a x y) (hx : IsNilpotent x) (hy : IsNilpotent y) :
+    SemiconjBy a (IsNilpotent.exp x) (IsNilpotent.exp y) := by
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨n, hn⟩ := hy
+  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_left m n) hm),
+    IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_right m n) hn), SemiconjBy, Finset.mul_sum,
+    Finset.sum_mul]
+  exact Finset.sum_congr rfl fun i _ ↦ ((h.pow_right i).smul_right _).eq
+
+/-- If `a * x = c • x * a` for a nilpotent element `x` and a scalar `c`, then
+`a * exp (r • x) = exp ((c * r) • x) * a` for each scalar `r`. -/
+theorem SemiconjBy.nilpotentExp_smul_right {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Module ℚ A] {a x : A} {c : R} (h : SemiconjBy a x (c • x)) (hx : IsNilpotent x) (r : R) :
+    SemiconjBy a (IsNilpotent.exp (r • x)) (IsNilpotent.exp ((c * r) • x)) := by
+  rw [mul_comm, mul_smul]
+  exact (h.smul_right r).nilpotentExp_right (hx.smul r) ((hx.smul c).smul r)
 
 namespace TauCeti
 

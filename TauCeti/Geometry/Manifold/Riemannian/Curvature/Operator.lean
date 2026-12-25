@@ -46,7 +46,7 @@ has nonnegative quadratic form on every bivector at `x`. -/
 def HasNonnegativeCurvatureOperatorAt (x : M) : Prop :=
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩;
   ∀ z : ⋀[ℝ]^2 (TangentSpace I x),
-    0 ≤ ⟪(leviCivitaConnection I M).curvatureEndomorphism
+    0 ≤ ⟪(CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
       (isMetricCompatible_leviCivitaConnection I) x z, z⟫
 
 /-- Unfolding the metric-level nonnegative curvature-operator predicate exposes its quadratic
@@ -55,7 +55,7 @@ theorem hasNonnegativeCurvatureOperatorAt_iff (x : M) :
     g.HasNonnegativeCurvatureOperatorAt x ↔
       (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩;
         ∀ z : ⋀[ℝ]^2 (TangentSpace I x),
-          0 ≤ ⟪(leviCivitaConnection I M).curvatureEndomorphism
+          0 ≤ ⟪(CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
             (isMetricCompatible_leviCivitaConnection I) x z, z⟫) := by
   rfl
 
@@ -64,11 +64,11 @@ curvature endomorphism, since that endomorphism is symmetric. -/
 theorem hasNonnegativeCurvatureOperatorAt_iff_isPositive (x : M) :
     g.HasNonnegativeCurvatureOperatorAt x ↔
       (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩;
-        ((leviCivitaConnection I M).curvatureEndomorphism
+        ((CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
           (isMetricCompatible_leviCivitaConnection I) x).IsPositive) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   rw [LinearMap.isPositive_iff]
-  exact ⟨fun h ↦ ⟨(leviCivitaConnection I M).isSymmetric_curvatureEndomorphism
+  exact ⟨fun h ↦ ⟨(CovariantDerivative.leviCivitaConnection I M).isSymmetric_curvatureEndomorphism
       (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) x, h⟩,
     fun h ↦ h.2⟩
 
@@ -77,7 +77,8 @@ def curvatureOperatorForm (x : M) :
     LinearMap.BilinForm ℝ (⋀[ℝ]^2 (TangentSpace I x)) :=
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   (innerₗ (⋀[ℝ]^2 (TangentSpace I x))).comp
-    ((leviCivitaConnection I M).curvatureEndomorphism (isMetricCompatible_leviCivitaConnection I) x)
+    ((CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
+      (isMetricCompatible_leviCivitaConnection I) x)
 
 /-- The inner product induced by the metric on the exterior square of the tangent space. -/
 def bivectorInner (x : M) : LinearMap.BilinForm ℝ (⋀[ℝ]^2 (TangentSpace I x)) :=
@@ -97,7 +98,7 @@ theorem bivectorInner_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
 theorem curvatureOperatorForm_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
     g.curvatureOperatorForm x a b =
       letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      g.bivectorInner x ((leviCivitaConnection I M).curvatureEndomorphism
+      g.bivectorInner x ((CovariantDerivative.leviCivitaConnection I M).curvatureEndomorphism
         (isMetricCompatible_leviCivitaConnection I) x a) b := by
   simp only [curvatureOperatorForm, LinearMap.comp_apply, bivectorInner]
 
@@ -105,7 +106,8 @@ theorem curvatureOperatorForm_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)
 theorem curvatureOperatorForm_ιMulti (x : M) (u v : Fin 2 → TangentSpace I x) :
     g.curvatureOperatorForm x (exteriorPower.ιMulti ℝ 2 u) (exteriorPower.ιMulti ℝ 2 v) =
       letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      (leviCivitaConnection I M).riemannCurvatureTensor x (u 0) (u 1) (v 1) (v 0) := by
+      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureTensor
+        x (u 0) (u 1) (v 1) (v 0) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   rw [curvatureOperatorForm, LinearMap.comp_apply, innerₗ_apply_apply,
     inner_curvatureEndomorphism_ιMulti, riemannCurvatureTensor_apply]
@@ -138,7 +140,7 @@ variable {g} in
 scalar multiple of the exterior-square metric. -/
 theorem curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt {k : ℝ}
     {x : M} (h : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      (leviCivitaConnection I M).HasSectionalCurvatureAt
+      (CovariantDerivative.leviCivitaConnection I M).HasSectionalCurvatureAt
         (isMetricCompatible_leviCivitaConnection I) x k) :
     g.curvatureOperatorForm x = k • g.bivectorInner x := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩

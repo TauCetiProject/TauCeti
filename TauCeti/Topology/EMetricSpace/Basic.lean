@@ -34,6 +34,8 @@ in pseudometric spaces, and a criterion for uniform convergence from extended-di
   zero gives uniform convergence on a set.
 * `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
   same pairwise discrepancy.
+* `TauCeti.edist_eq_toNNReal_mul_of_dist_eq_mul`: a real distance that is `a` times another one
+  stays so for the extended distances.
 
 * `TauCeti.edist_le_Ico_min_max_sum_edist`: the distance between two terms of a sequence is at most
   the sum of the steps taken between them, whichever index is larger.
@@ -135,5 +137,12 @@ theorem ofReal_abs_dist_sub_dist_eq_edist_edist {X Y : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Y] (x x' : X) (y y' : Y) :
     ENNReal.ofReal |dist x x' - dist y y'| = edist (edist x x') (edist y y') := by
   rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
+
+/-- If a real distance is `a` times another one, so are the extended distances, with the factor
+`a.toNNReal`. The sign of `a` does not matter: if `a` is negative, both distances are `0`. -/
+theorem edist_eq_toNNReal_mul_of_dist_eq_mul {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {a : ℝ} {x x' : X} {y y' : Y} (h : dist y y' = a * dist x x') :
+    edist y y' = a.toNNReal * edist x x' := by
+  rw [edist_dist, edist_dist, h, ENNReal.ofReal_mul' dist_nonneg, ENNReal.ofNNReal_toNNReal]
 
 end TauCeti

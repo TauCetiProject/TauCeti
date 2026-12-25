@@ -237,16 +237,6 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one {M : ℕ} (hM : IsUnit (
     mul_smul_comm, ← smul_mul_assoc, ← ofUnit_pow, hξ]
   simp
 
-/-- If `{a, u} = 0` in `K_2ᴹ(F⟮ξ⟯)` for some `a ∈ Fˣ`, then `{a, N(u)} = 0` in `K_2ᴹ(F)`, by the
-projection formula. -/
-private theorem ofUnit_mul_ofUnit_norm_eq_zero {K : Type*} [Field K] [Algebra F K] {ξ : K}
-    (h : IsIntegral F ξ) {a : Fˣ} {u : F⟮ξ⟯ˣ}
-    (hau : ofUnit (Units.map (algebraMap F F⟮ξ⟯ : F →* F⟮ξ⟯) a) * ofUnit u = 0) :
-    ofUnit a * ofUnit (Units.map (Algebra.norm F : F⟮ξ⟯ →* F) u) = 0 := by
-  have hproj := coe_simpleTransfer_map_algebraMap_mul h (degreeOneEquiv (.ofMul a))
-    (degreeOneEquiv (.ofMul u)) 0 (by simp [hau])
-  simpa [simpleTransfer_degreeOneEquiv] using hproj.symm
-
 /-- If `g` is a monic irreducible divisor of `X ^ M - 1` of degree `d`, then
 `{α}{α ^ d g(α⁻¹)} = 0`: the second entry is the norm of `1 - ξ α` for a root `ξ` of `g`. -/
 private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit (M : O)) {a : O}
@@ -267,10 +257,11 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit 
   have hu0 : 1 - IntermediateField.AdjoinSimple.gen F ξ * algebraMap F F⟮ξ⟯ α ≠ 0 := fun h0 ↦
     e.ne_zero (by rw [← hN, h0, Algebra.norm_zero])
   rw [show e = Units.map (Algebra.norm F : F⟮ξ⟯ →* F) (Units.mk0 _ hu0) from Units.ext hN.symm]
-  exact ofUnit_mul_ofUnit_norm_eq_zero hint <|
+  -- `{α, N(u)}` is the transfer of `{α, u}`, which vanishes
+  rw [← coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm hint α _ 0 (Eq.symm <|
     ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one hM ha (ξ := Units.ofPowEqOne _ M hξM hM0)
       (by rw [Units.coe_map, MonoidHom.coe_ofClass, hα, ← IsScalarTower.algebraMap_apply])
-      (Units.pow_ofPowEqOne _ _) (by simp)
+      (Units.pow_ofPowEqOne _ _) (by simp)), map_zero, ZeroMemClass.coe_zero]
 
 /-- If `f` is a monic divisor of `X ^ M - 1` of degree `d`, then `{α}{α ^ d f(α⁻¹)} = 0`, by
 factoring `f` into irreducible polynomials. -/

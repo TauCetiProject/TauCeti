@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RepresentationTheory.Basic
@@ -90,9 +91,15 @@ tensor expressions in the regular cocycle identity.
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
+* `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
+  back along a comodule morphism with injective scalar extension.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
   preserve and reflect subspace stabilizers after flat scalar extension.
 * `BialgHom.baseChange_comp_endOfPoint_regular`: bialgebra morphisms intertwine regular actions.
+* `TauCeti.Comodule.baseChange_comp_endOfPoint_mul_inv_eq_iff`: two points agree after a linear
+  map exactly when the quotient of the points fixes the linear map.
+* `TauCeti.Comodule.surjective_liftBaseChange_coact`: for a surjective linear map `π`, the elements
+  `∑ v₍₁₎ ⊗ π v₍₀₎` span the scalar extension to the Hopf algebra.
 * `TauCeti.Comodule.map_endOfPoint_eq_of_mapsTo`: inverse points preserving a submodule
   carry it onto itself.
 * `TauCeti.Comodule.map_endOfPoint_eq_iff_mapsTo`: a point carries a submodule onto itself
@@ -281,6 +288,21 @@ lemma baseChange_comp_endOfPoint (f : Hom R H V W) (g : H →ₐ[R] A) :
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul, hc, Hom.map_coact_apply,
     Hom.coe_toLinearMap]
+
+/-- Nilpotence of a point action after subtracting the identity restricts along a comodule
+morphism whose scalar extension to the value algebra is injective. -/
+theorem isNilpotent_endOfPoint_sub_one_of_injective {B : Type*} [CommRing B] [Algebra R B]
+    {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R H W] (f : Hom R H V W)
+    (g : H →ₐ[R] B) (hf : Function.Injective (f.toLinearMap.baseChange B))
+    (hg : IsNilpotent (endOfPoint W g - 1)) :
+    IsNilpotent (endOfPoint V g - 1) := by
+  obtain ⟨n, hn⟩ := hg
+  have h : Function.Semiconj (f.toLinearMap.baseChange B) (endOfPoint V g) (endOfPoint W g) :=
+    fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x
+  refine ⟨n, LinearMap.ext fun z ↦ hf ?_⟩
+  rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange B) h n z,
+    LinearMap.zero_apply, map_zero]
+  exact LinearMap.congr_fun hn _
 
 /-- An injective comodule morphism preserves and reflects the stabilizer of a subspace
 after flat scalar extension. Thus a subspace has the same stabilizer in a subrepresentation
@@ -796,6 +818,18 @@ lemma endOfPoint_comp_inv (g : WithConv (H →ₐ[R] A)) :
     endOfPoint V g.ofConv ∘ₗ endOfPoint V (g⁻¹).ofConv = LinearMap.id := by
   simpa only [inv_inv] using endOfPoint_inv_comp V g⁻¹
 
+/-- The points `g` and `g'` have the same effect after a linear map `ℓ` on a comodule if and only if
+`ℓ` is fixed by `g g'⁻¹`. -/
+theorem baseChange_comp_endOfPoint_mul_inv_eq_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    (ℓ : V →ₗ[R] W) (g g' : WithConv (H →ₐ[R] A)) :
+    ℓ.baseChange A ∘ₗ endOfPoint V (g * g'⁻¹).ofConv = ℓ.baseChange A ↔
+      ℓ.baseChange A ∘ₗ endOfPoint V g.ofConv = ℓ.baseChange A ∘ₗ endOfPoint V g'.ofConv := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · conv_rhs => rw [← h]
+    rw [LinearMap.comp_assoc, ← endOfPoint_convMul, inv_mul_cancel_right]
+  · rw [endOfPoint_convMul, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, endOfPoint_comp_inv,
+      LinearMap.comp_id]
+
 variable (V) in
 /-- A point carries a submodule onto itself exactly when both the point and its inverse
 preserve the submodule. -/
@@ -812,6 +846,26 @@ theorem map_endOfPoint_eq_iff_mapsTo (g : WithConv (H →ₐ[R] A))
   rwa [SetLike.mem_coe, hinv]
 
 end HopfAlgebra
+
+section CommHopfAlgebra
+
+variable {R H V W : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V] [AddCommMonoid W] [Module R W]
+
+/-- For a surjective linear map `π : V → W` on a comodule over a Hopf algebra, the elements
+`∑ v₍₁₎ ⊗ π v₍₀₎` span `H ⊗ W` over `H`. -/
+theorem surjective_liftBaseChange_coact {π : V →ₗ[R] W} (hπ : Function.Surjective π) :
+    Function.Surjective (LinearMap.liftBaseChange H ((TensorProduct.comm R W H).toLinearMap ∘ₗ
+      π.rTensor H ∘ₗ coact (R := R) (C := H))) := by
+  have h : LinearMap.liftBaseChange H ((TensorProduct.comm R W H).toLinearMap ∘ₗ
+      π.rTensor H ∘ₗ coact (R := R) (C := H)) = π.baseChange H ∘ₗ endOfPoint V (.id R H) := by
+    refine LinearMap.ext_one_tmul fun v ↦ ?_
+    simp [endOfPoint_tmul, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm]
+  rw [h, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
+  exact (LinearMap.lTensor_surjective H hπ).comp fun y ↦
+    ⟨_, LinearMap.congr_fun (endOfPoint_comp_inv V (toConv (.id R H))) y⟩
+
+end CommHopfAlgebra
 
 section Regular
 

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+public import Mathlib.Topology.DiscreteSubset
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -37,6 +38,10 @@ space a σ-finite one has finite mass in every set with finitely many atoms
 (`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`), and it vanishes
 on a set exactly when the set contains none of its atoms
 (`MeasureTheory.Measure.IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`).
+A locally finite integer-valued measure on a T1 space therefore has a closed and discrete set of
+atoms (`MeasureTheory.Measure.IsIntegerValued.isClosed_positiveSingletons`,
+`MeasureTheory.Measure.IsIntegerValued.isDiscrete_positiveSingletons`): every point has a
+neighbourhood of finite mass, which holds finitely many atoms.
 
 ## References
 
@@ -293,5 +298,32 @@ theorem IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons [Standar
     (measure_mono_null (singleton_subset_iff.2 hxs) h), fun h ↦ ?_⟩
   rw [← hμ.atomicPart_eq_self, atomicPart_def,
     restrict_apply' (measurableSet_positiveSingletons μ), h.inter_eq, measure_empty]
+
+/-! ### Atoms of locally finite integer-valued measures -/
+
+section LocallyFinite
+
+variable [TopologicalSpace X] [T1Space X] [MeasurableSingletonClass X] [IsLocallyFiniteMeasure μ]
+
+/-- The atoms of a locally finite integer-valued measure on a T1 space form a codiscrete
+complement: every point has a neighbourhood containing only finitely many atoms. -/
+theorem IsIntegerValued.compl_positiveSingletons_mem_codiscrete (hμ : μ.IsIntegerValued) :
+    μ.positiveSingletonsᶜ ∈ Filter.codiscrete X := by
+  rw [Filter.codiscrete, codiscreteWithin_iff_locallyFiniteComplementWithin]
+  intro z _
+  obtain ⟨τ, hτ, hfin⟩ := μ.finiteAt_nhds z
+  exact ⟨τ, hτ, by simpa using hμ.finite_inter_positiveSingletons hfin.ne⟩
+
+/-- The atoms of a locally finite integer-valued measure on a T1 space form a closed set. -/
+theorem IsIntegerValued.isClosed_positiveSingletons (hμ : μ.IsIntegerValued) :
+    IsClosed μ.positiveSingletons :=
+  (compl_mem_codiscrete_iff.1 hμ.compl_positiveSingletons_mem_codiscrete).1
+
+/-- The atoms of a locally finite integer-valued measure on a T1 space form a discrete set. -/
+theorem IsIntegerValued.isDiscrete_positiveSingletons (hμ : μ.IsIntegerValued) :
+    IsDiscrete μ.positiveSingletons :=
+  (compl_mem_codiscrete_iff.1 hμ.compl_positiveSingletons_mem_codiscrete).2
+
+end LocallyFinite
 
 end MeasureTheory.Measure

@@ -8,16 +8,24 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+
 /-!
 # Constructions of colourings
 
-Extension rules for colourings. An independent set can take one new colour: if a set `s` of
+Extension rules and an optimality criterion for colourings.
+
+An independent set can take one new colour: if a set `s` of
 vertices is independent and the subgraph induced on its complement is `k`-colourable, then the
 graph is `(k + 1)`-colourable (`SimpleGraph.IsIndepSet.colorable_succ`). A vertex with fewer than
 `k` neighbours can take a colour none of them has: if the rest of the graph is `k`-colourable, so
 is the graph (`SimpleGraph.Colorable.of_induce_compl_singleton_of_degree_lt`).
 A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and the two colours
 agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
+
+If the finite colour type of a colouring also indexes a clique, the colouring is optimal
+and the graph can be coloured with as many colours as its clique number
+(`SimpleGraph.Coloring.colorable_cliqueNum_of_hom`).
 -/
 
 public section
@@ -91,5 +99,14 @@ theorem IsNClique.eq_and_mem_of_coloring_induce_compl {w : V} {S : Finset V}
   split_ifs at hxa with hxw
   · exact ⟨hxa.symm, by rwa [← hxw]⟩
   · exact (ha x hxw hx hxa).elim
+
+/-- A colouring by a finite type indexing a clique gives a colouring with as many colours
+as the clique number. -/
+theorem Coloring.colorable_cliqueNum_of_hom {α : Type*} [Finite α] (c : G.Coloring α)
+    (f : completeGraph α →g G) : G.Colorable G.cliqueNum := by
+  have := Fintype.ofFinite α
+  rw [cliqueNum_eq_of_hom_of_hom c f, completeGraph_eq_top, cliqueNum_top,
+    Nat.card_eq_fintype_card]
+  exact c.colorable
 
 end SimpleGraph

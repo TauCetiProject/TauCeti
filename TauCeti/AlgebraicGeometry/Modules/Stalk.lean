@@ -28,7 +28,8 @@ stalks `M_x → N_x` sending the germ of a section `m` to the germ of `φ m`
 (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`); it agrees with the generic stalk map of
 presheaves of modules (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing`). An
 epimorphism of `𝒪_X`-modules is surjective on every stalk
-(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`). Forgetting the
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`), and morphisms that agree on all
+stalks are equal (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_stalkₗ`). Forgetting the
 module structures, the stalk at `x` of the underlying abelian sheaf is the functor
 `AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
 
@@ -265,6 +266,12 @@ theorem Hom.stalkₗ_surjective_of_epi (φ : M ⟶ N) [Epi φ] (x : X) :
   -- By definition, `X.Modules` is the category of sheaves of modules over `X.ringCatSheaf`.
   have : Epi (C := SheafOfModules X.ringCatSheaf) φ := ‹Epi φ›
   exact SheafOfModules.stalkMapCommRing_surjective_of_epi φ x
+
+/-- Morphisms of `𝒪_X`-modules that agree on all stalks are equal. -/
+theorem hom_ext_of_stalkₗ {φ ψ : M ⟶ N} (h : ∀ x, φ.stalkₗ x = ψ.stalkₗ x) : φ = ψ := by
+  ext U s
+  refine TopCat.Presheaf.section_ext ⟨N.presheaf, N.isSheaf⟩ U _ _ fun x hx ↦ ?_
+  simpa only [Hom.stalkₗ_germ] using LinearMap.congr_fun (h x) (M.presheaf.germ U x hx s)
 
 end Hom
 

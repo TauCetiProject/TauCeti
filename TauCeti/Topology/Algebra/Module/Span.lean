@@ -27,7 +27,9 @@ are dense (`DenseRange.finset_sum_smul`). Over a separable scalar ring, a module
 countable densely spanning family is separable (`TopologicalSpace.SeparableSpace.of_dense_span`),
 and so is one containing a separable densely spanning set
 (`TopologicalSpace.IsSeparable.separableSpace_of_dense_span`). A linear map has dense range when no
-proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`).
+proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`), and
+a dense range together with any open submodule spans the target
+(`LinearMap.range_sup_eq_top_of_denseRange`).
 -/
 
 public section
@@ -161,3 +163,14 @@ theorem DenseRange.of_forall_isClosed_submodule_eq_top {R M N F : Type*} [Semiri
       (Submodule.isClosed_topologicalClosure _)
       fun x ↦ Submodule.le_topologicalClosure _ (LinearMap.mem_range_self (LinearMap.ofClass f) x)
   rwa [LinearMap.coe_range, LinearMap.coe_ofClass] at hd
+
+/-- The range of a linear map with dense range and an open submodule span the target. -/
+theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    (f : M →ₗ[R] N) (hf : DenseRange f) {P : Submodule R N} (hP : IsOpen (P : Set N)) :
+    LinearMap.range f ⊔ P = ⊤ := by
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  -- Over a semiring `P` need not be a subgroup, so the additive form of the lemma
+  -- `DenseRange.exists_mul_eq` on open subgroups does not apply.
+  obtain ⟨x, hx⟩ := hf.exists_mem_open (hP.preimage (continuous_sub_left y)) ⟨y, by simp⟩
+  exact Submodule.mem_sup.2 ⟨f x, f.mem_range_self x, y - f x, hx, by simp⟩

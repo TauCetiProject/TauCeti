@@ -10,10 +10,11 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 
 /-!
-# The Euler–Poincaré formula and positive and negative simplices
+# The Euler characteristic, the Euler–Poincaré formula, and positive and negative simplices
 
 The Euler characteristic of a simplicial complex `K` is the alternating count
 `∑ σ, (-1) ^ dim σ` of its faces, and its `p`-th Betti number over a ring `𝕜` is the rank of the
@@ -29,15 +30,28 @@ one basis vector in degree `p + 1`, so this is
 `ChainComplex.finrank_homology_eq_add_one_or_add_one_eq` for the chain map induced by the
 inclusion.
 
+The reduced Euler characteristic also counts the empty set, as a face of dimension `-1`. Mathlib's
+complexes leave out the empty face, so it is `χ - 1`. For the order complex of a finite preorder
+these are the alternating counts of the nonempty chains and of all chains.
+
 ## Main definitions
 
 * `PreAbstractSimplicialComplex.eulerChar`: the Euler characteristic `∑ σ, (-1) ^ dim σ`.
+* `PreAbstractSimplicialComplex.reducedEulerChar`: the reduced Euler characteristic `χ - 1`.
 * `AbstractSimplicialComplex.betti`: the `p`-th Betti number over `𝕜`.
 
 ## Main statements
 
 * `PreAbstractSimplicialComplex.eulerChar_eq_sum_ncard`: the Euler characteristic as the
   alternating count of the faces of each dimension.
+* `PreAbstractSimplicialComplex.eulerChar_map_of_injOn`: relabeling the vertices injectively does
+  not change the Euler characteristic.
+* `PreAbstractSimplicialComplex.reducedEulerChar_eq_finsum_insert_empty`: the reduced Euler
+  characteristic of a finite complex as an alternating sum over its faces and the empty set.
+* `TauCeti.AbstractSimplicialComplex.reducedEulerChar_orderComplex`: the reduced Euler
+  characteristic of the order complex of a finite preorder as an alternating sum over its chains.
+* `Equiv.reducedEulerChar_orderComplex_eq`: it depends only on which elements are comparable, so it
+  is the same for isomorphic preorders and for the order dual.
 * `AbstractSimplicialComplex.eulerChar_eq_sum_betti`: the Euler–Poincaré formula.
 * `AbstractSimplicialComplex.betti_insert_face`: positive and negative simplices.
 
@@ -101,7 +115,131 @@ theorem eulerChar_eq_sum_ncard (K : PreAbstractSimplicialComplex ι) (hK : K.fac
   rw [show σ.card + 1 = p + 2 by omega, pow_add]
   simp
 
+/-- The Euler characteristic of the void complex, which has no faces, is `0`. -/
+@[simp]
+theorem eulerChar_bot : (⊥ : PreAbstractSimplicialComplex ι).eulerChar = 0 := by
+  simp [eulerChar_def, mem_faces]
+
+/-- A relabeling that is injective on the vertices of a complex preserves its Euler
+characteristic. -/
+theorem eulerChar_map_of_injOn {κ : Type*} [DecidableEq κ] {K : PreAbstractSimplicialComplex ι}
+    {f : ι → κ} (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
+    (K.map f).eulerChar = K.eulerChar := by
+  rw [eulerChar_def, eulerChar_def, faces_map, finsum_mem_image (injOn_image_faces_of_injOn hf)]
+  refine finsum_mem_congr rfl fun σ hσ ↦ ?_
+  rw [Finset.card_image_of_injOn (hf.mono fun v hv ↦ singleton_mem_of_mem hσ hv)]
+
+/-- The **reduced Euler characteristic** `χ - 1` of a simplicial complex. The `-1` is the
+contribution `(-1) ^ (-1)` of the empty face, which `PreAbstractSimplicialComplex` leaves out and
+which is always counted here. It is the junk value `-1` when the complex has infinitely many
+faces. -/
+def reducedEulerChar (K : PreAbstractSimplicialComplex ι) : ℤ :=
+  K.eulerChar - 1
+
+/-- The reduced Euler characteristic is one less than the Euler characteristic. -/
+theorem reducedEulerChar_def (K : PreAbstractSimplicialComplex ι) :
+    K.reducedEulerChar = K.eulerChar - 1 :=
+  (rfl)
+
+/-- The reduced Euler characteristic of a complex with finitely many faces is the alternating sum
+over its faces and the empty set, where the empty set contributes `-1`. -/
+theorem reducedEulerChar_eq_finsum_insert_empty {K : PreAbstractSimplicialComplex ι}
+    (hK : K.faces.Finite) :
+    K.reducedEulerChar = ∑ᶠ σ ∈ insert ∅ K.faces, (-1 : ℤ) ^ (σ.card + 1) := by
+  have h : ∅ ∉ K.faces := fun h ↦ Finset.not_nonempty_empty (K.isRelLowerSet_faces h).1
+  rw [finsum_mem_insert _ h hK, reducedEulerChar_def, eulerChar_def]
+  simp [sub_eq_neg_add]
+
+/-- The reduced Euler characteristic of the complex with no nonempty faces is `-1`, the contribution
+of the empty face. -/
+@[simp]
+theorem reducedEulerChar_bot : (⊥ : PreAbstractSimplicialComplex ι).reducedEulerChar = -1 := by
+  simp [reducedEulerChar_def]
+
+/-- A relabeling that is injective on the vertices of a complex preserves its reduced Euler
+characteristic. -/
+theorem reducedEulerChar_map_of_injOn {κ : Type*} [DecidableEq κ]
+    {K : PreAbstractSimplicialComplex ι} {f : ι → κ}
+    (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
+    (K.map f).reducedEulerChar = K.reducedEulerChar := by
+  rw [reducedEulerChar_def, eulerChar_map_of_injOn hf, reducedEulerChar_def]
+
 end PreAbstractSimplicialComplex
+
+namespace TauCeti.AbstractSimplicialComplex
+
+variable {P Q : Type*} [Preorder P] [Preorder Q]
+
+/-- The Euler characteristic of the order complex of a finite preorder is the alternating sum of
+`(-1) ^ (#C + 1)` over its nonempty chains `C`. -/
+theorem eulerChar_orderComplex [Fintype P]
+    [DecidablePred fun C : Finset P ↦ IsChain (· ≤ ·) (C : Set P)] :
+    (orderComplex P).eulerChar =
+      ∑ C ∈ Finset.univ.filter fun C : Finset P ↦ C.Nonempty ∧ IsChain (· ≤ ·) (C : Set P),
+        (-1 : ℤ) ^ (C.card + 1) := by
+  rw [PreAbstractSimplicialComplex.eulerChar_def, ← finsum_mem_coe_finset]
+  refine finsum_mem_congr (Set.ext fun C ↦ ?_) fun _ _ ↦ rfl
+  simp [PreAbstractSimplicialComplex.mem_faces]
+
+/-- The reduced Euler characteristic of the order complex of a finite preorder is the alternating
+sum of `(-1) ^ (#C + 1)` over all its chains `C`, where the empty chain contributes `-1`. -/
+theorem reducedEulerChar_orderComplex [Fintype P]
+    [DecidablePred fun C : Finset P ↦ IsChain (· ≤ ·) (C : Set P)] :
+    (orderComplex P).reducedEulerChar =
+      ∑ C ∈ Finset.univ.filter fun C : Finset P ↦ IsChain (· ≤ ·) (C : Set P),
+        (-1 : ℤ) ^ (C.card + 1) := by
+  rw [PreAbstractSimplicialComplex.reducedEulerChar_eq_finsum_insert_empty
+    (PreAbstractSimplicialComplex.finite_faces _), ← finsum_mem_coe_finset]
+  refine finsum_mem_congr (Set.ext fun C ↦ ?_) fun _ _ ↦ rfl
+  obtain rfl | hC := C.eq_empty_or_nonempty
+  · simp
+  · simp [PreAbstractSimplicialComplex.mem_faces, hC, hC.ne_empty]
+
+/-- The Euler characteristic of the order complex depends only on which elements are
+comparable. -/
+theorem _root_.Equiv.eulerChar_orderComplex_eq (e : P ≃ Q)
+    (he : ∀ p q, e p ≤ e q ∨ e q ≤ e p ↔ p ≤ q ∨ q ≤ p) :
+    (orderComplex P).eulerChar = (orderComplex Q).eulerChar := by
+  classical
+  rw [← e.map_orderComplex he,
+    PreAbstractSimplicialComplex.eulerChar_map_of_injOn e.injective.injOn]
+
+/-- The reduced Euler characteristic of the order complex depends only on which elements are
+comparable. -/
+theorem _root_.Equiv.reducedEulerChar_orderComplex_eq (e : P ≃ Q)
+    (he : ∀ p q, e p ≤ e q ∨ e q ≤ e p ↔ p ≤ q ∨ q ≤ p) :
+    (orderComplex P).reducedEulerChar = (orderComplex Q).reducedEulerChar := by
+  classical
+  rw [← e.map_orderComplex he,
+    PreAbstractSimplicialComplex.reducedEulerChar_map_of_injOn e.injective.injOn]
+
+/-- Isomorphic preorders have order complexes with the same Euler characteristic. -/
+theorem _root_.OrderIso.eulerChar_orderComplex_eq (e : P ≃o Q) :
+    (orderComplex P).eulerChar = (orderComplex Q).eulerChar :=
+  e.toEquiv.eulerChar_orderComplex_eq (by simp)
+
+/-- Isomorphic preorders have order complexes with the same reduced Euler characteristic. -/
+theorem _root_.OrderIso.reducedEulerChar_orderComplex_eq (e : P ≃o Q) :
+    (orderComplex P).reducedEulerChar = (orderComplex Q).reducedEulerChar :=
+  e.toEquiv.reducedEulerChar_orderComplex_eq (by simp)
+
+/-- Reversing the order does not change the Euler characteristic of the order complex. -/
+@[simp]
+theorem eulerChar_orderComplex_orderDual :
+    (orderComplex Pᵒᵈ).eulerChar = (orderComplex P).eulerChar := by
+  classical
+  rw [← map_toDual_orderComplex,
+    PreAbstractSimplicialComplex.eulerChar_map_of_injOn OrderDual.toDual.injective.injOn]
+
+/-- Reversing the order does not change the reduced Euler characteristic of the order complex. -/
+@[simp]
+theorem reducedEulerChar_orderComplex_orderDual :
+    (orderComplex Pᵒᵈ).reducedEulerChar = (orderComplex P).reducedEulerChar := by
+  classical
+  rw [← map_toDual_orderComplex,
+    PreAbstractSimplicialComplex.reducedEulerChar_map_of_injOn OrderDual.toDual.injective.injOn]
+
+end TauCeti.AbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 

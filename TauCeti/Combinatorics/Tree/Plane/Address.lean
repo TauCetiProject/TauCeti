@@ -156,6 +156,20 @@ theorem succ_cons_mem_vertices_node {a : α} {ts : PlaneForest α} {j : ℕ} {u 
   · rintro ⟨t, ht, hu⟩
     exact ⟨j, t, ht, u, hu, by omega, rfl⟩
 
+/-- The vertices of `node a (s :: ts)` whose address starts with `1` are those of its first
+child `s`. -/
+theorem one_cons_mem_vertices_node_cons {a : α} {s : PlaneTree α} {ts : PlaneForest α}
+    {u : List ℕ} : 1 :: u ∈ (node a (s :: ts)).vertices ↔ u ∈ s.vertices := by
+  simpa using succ_cons_mem_vertices_node (a := a) (ts := s :: ts) (j := 0) (u := u)
+
+/-- Removing the first child of the root lowers by one the number of each other child: the vertices
+of `node a (s :: ts)` whose address starts with `j + 2` are those of `node a ts` whose address
+starts with `j + 1`. -/
+theorem add_two_cons_mem_vertices_node_cons {a : α} {s : PlaneTree α} {ts : PlaneForest α}
+    {j : ℕ} {u : List ℕ} :
+    (j + 2) :: u ∈ (node a (s :: ts)).vertices ↔ (j + 1) :: u ∈ (node a ts).vertices := by
+  simp only [succ_cons_mem_vertices_node, List.getElem?_cons_succ]
+
 /-- The vertices of a star, a root with `n` children that are all leaves, are the root and the
 addresses `[1], …, [n]`. -/
 theorem mem_vertices_node_replicate_leaf {a b : α} {n : ℕ} {u : List ℕ} :
@@ -263,17 +277,22 @@ theorem size_le_size_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
       obtain ⟨t', ht', hs⟩ := h
       exact (ih hs).trans (size_lt_size_of_mem (List.mem_of_getElem? ht')).le
 
-/-- Reading the fringe subtrees of `node a ts` at the addresses of the forest `ts`, which are
-numbered from `1`, whose length satisfies `p` gives the fringe subtrees of its trees at the
-addresses whose length plus one satisfies `p`, one tree after another. -/
-theorem map_fringe?_filter_verticesFrom (p : ℕ → Bool) (a : α) (ts : PlaneForest α) :
-    ((PlaneForest.verticesFrom ts 1).filter fun u ↦ p u.length).map (node a ts).fringe? =
-      ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.fringe? := by
+/-- Reading a function of the depth and the fringe subtree of `node a ts` at the addresses of the
+forest `ts`, which are numbered from `1`, whose length satisfies `p` gives its values at the
+addresses of the trees of `ts` whose length plus one satisfies `p`, with depths raised by one, one
+tree after another. -/
+theorem map_length_fringe?_filter_verticesFrom {β : Type*} (p : ℕ → Bool)
+    (f : ℕ → Option (PlaneTree α) → β) (a : α) (ts : PlaneForest α) :
+    (((PlaneForest.verticesFrom ts 1).filter fun u ↦ p u.length).map fun u ↦
+      f u.length ((node a ts).fringe? u)) =
+        ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map fun v ↦
+          f (v.length + 1) (t.fringe? v) := by
   -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
   suffices ∀ ps : PlaneForest α,
-      ((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ p u.length).map
-        (node a (ps ++ ts)).fringe? =
-          ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.fringe? by
+      (((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ p u.length).map fun u ↦
+        f u.length ((node a (ps ++ ts)).fringe? u)) =
+          ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map fun v ↦
+            f (v.length + 1) (t.fringe? v) by
     simpa using this []
   induction ts with
   | nil => simp
@@ -283,6 +302,14 @@ theorem map_fringe?_filter_verticesFrom (p : ℕ → Bool) (a : α) (ts : PlaneF
     rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, List.filter_map,
       List.map_map, hps, show ps ++ t :: ts = (ps ++ [t]) ++ ts by simp, ih, List.flatMap_cons]
     simp [Function.comp_def]
+
+/-- Reading the fringe subtrees of `node a ts` at the addresses of the forest `ts`, which are
+numbered from `1`, whose length satisfies `p` gives the fringe subtrees of its trees at the
+addresses whose length plus one satisfies `p`, one tree after another. -/
+theorem map_fringe?_filter_verticesFrom (p : ℕ → Bool) (a : α) (ts : PlaneForest α) :
+    ((PlaneForest.verticesFrom ts 1).filter fun u ↦ p u.length).map (node a ts).fringe? =
+      ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.fringe? :=
+  map_length_fringe?_filter_verticesFrom p (fun _ o ↦ o) a ts
 
 /-- Reading the fringe subtrees of `node a ts` at the addresses of the forest `ts`, which are
 numbered from `1`, gives the fringe subtrees of its trees, one tree after another. -/
@@ -357,6 +384,17 @@ theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     (node a ts).vertices.map (node a ts).degreeAt =
       ts.length :: ts.flatMap fun t ↦ t.vertices.map t.degreeAt := by
   simpa using map_degreeAt_filter_vertices_node (fun _ ↦ true) a ts
+
+/-- Reading a function of the depth and the degree along the vertices of `node a ts`, in depth-first
+order: its value at depth `0` and degree `ts.length` for the root, followed, for each child, by its
+values at the vertices of the child, with depths raised by one. -/
+theorem map_length_degreeAt_vertices_node {β : Type*} (f : ℕ → ℕ → β) (a : α)
+    (ts : PlaneForest α) :
+    ((node a ts).vertices.map fun u ↦ f u.length ((node a ts).degreeAt u)) =
+      f 0 ts.length ::
+        ts.flatMap fun t ↦ t.vertices.map fun u ↦ f (u.length + 1) (t.degreeAt u) := by
+  simpa [degreeAt_def] using map_length_fringe?_filter_verticesFrom (fun _ ↦ true)
+    (fun d o ↦ f d ((o.map fun s ↦ s.children.length).getD 0)) a ts
 
 /-- The degrees determine an unlabelled plane tree: two trees with the same number of children
 at every address are equal. -/

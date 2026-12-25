@@ -87,6 +87,21 @@ theorem poissonMeasure_singleton_ne_zero_iff (r : ℝ≥0) (n : ℕ) :
     · intro _
       positivity
 
+/-- A Poisson law is a point mass at `n` exactly when the rate is zero and `n = 0`. -/
+theorem poissonMeasure_singleton_eq_one_iff {r : ℝ≥0} {n : ℕ} :
+    Po(r) {n} = 1 ↔ r = 0 ∧ n = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hr, hn⟩ => hn ▸ poissonMeasure_singleton_zero_eq_one_iff.2 hr⟩
+  obtain rfl : n = 0 := by
+    by_contra hn
+    have h0 : Po(r) {0} = 0 := measure_mono_null (Set.singleton_subset_iff.2 (Ne.symm hn))
+      ((prob_compl_eq_zero_iff (measurableSet_singleton n)).2 h)
+    exact (poissonMeasure_singleton_ne_zero_iff r 0).2 (Or.inr rfl) h0
+  exact ⟨poissonMeasure_singleton_zero_eq_one_iff.1 h, rfl⟩
+
+/-- A Poisson law is never the point mass at a nonzero count: it charges `0`. -/
+theorem poissonMeasure_singleton_ne_one (r : ℝ≥0) {n : ℕ} (hn : n ≠ 0) : Po(r) {n} ≠ 1 :=
+  fun h => hn (poissonMeasure_singleton_eq_one_iff.1 h).2
+
 /-- The probability-generating series of a Poisson law: weighted by the Poisson masses, the powers
 `z ^ k` sum to `exp ((z - 1) * r)`. -/
 theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (z : ℝ) :

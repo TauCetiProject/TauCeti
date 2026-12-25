@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
+import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.Complete
@@ -22,8 +23,10 @@ The main declarations are `IsClosed.isComplete_j1PseudoEMetricSpace`, for closed
 sets of paths whose values on bounded horizons stay in complete sets, its special case
 `TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace` for a complete state space,
 `TauCeti.Cadlag.exists_tendsto_j1EDist_of_cauchy`, the complete-metrizability instance on
-`TauCeti.Cadlag`, and `TauCeti.Cadlag.polishSpace`: the half-line J1 space is Polish for a
-complete separable extended metric state space.
+`TauCeti.Cadlag`, and `TauCeti.Cadlag.polishSpace`: the half-line J1 space is Polish for a Polish
+state space. Since the J1 topology depends only on the topology of the state space
+(`Homeomorph.cadlagMap`), these two need only some complete compatible distance on it, and not that
+its given distance is complete.
 
 A fast controlled sequence supplies clocks with geometrically decaying log-slope and aligned-state
 errors. Their forward composites give clocks `μ k` satisfying the recurrence and tail bounds of
@@ -208,21 +211,29 @@ theorem exists_tendsto_j1EDist_of_cauchy [PseudoEMetricSpace E] [CompleteSpace E
   obtain ⟨y, hy⟩ := CompleteSpace.complete hc
   exact ⟨y, tendsto_iff_j1EDist_tendsto_zero.1 hy⟩
 
-/-- For a complete extended metric state space, the J1 topology on half-line càdlàg paths is
-completely metrizable. -/
-instance isCompletelyMetrizableSpace [EMetricSpace E] [CompleteSpace E] :
-    IsCompletelyMetrizableSpace (Cadlag E) :=
-  @IsCompletelyMetrizableSpace.of_completeSpace_metrizable
-    (Cadlag E) (j1PseudoEMetricSpace (E := E)).toUniformSpace
-    completeSpace_j1PseudoEMetricSpace _ _
+/-- For a completely metrizable state space, the J1 topology on half-line càdlàg paths is completely
+metrizable. The extended distance of the state space need not be complete. -/
+instance isCompletelyMetrizableSpace [PseudoEMetricSpace E] [IsCompletelyMetrizableSpace E] :
+    IsCompletelyMetrizableSpace (Cadlag E) := by
+  -- Replace the distance of `E` by a complete one; this does not change the J1 topology.
+  have key {F : Type _} [EMetricSpace F] [CompleteSpace F] (e : E ≃ₜ F) :
+      IsCompletelyMetrizableSpace (Cadlag E) := by
+    have : IsCompletelyMetrizableSpace (Cadlag F) :=
+      @IsCompletelyMetrizableSpace.of_completeSpace_metrizable
+        (Cadlag F) (j1PseudoEMetricSpace (E := F)).toUniformSpace
+        completeSpace_j1PseudoEMetricSpace _ _
+    exact e.cadlagMap.isClosedEmbedding.IsCompletelyMetrizableSpace
+  let m := upgradeIsCompletelyMetrizable E
+  exact @key E m.toMetricSpace.toEMetricSpace m.toCompleteSpace (Homeomorph.refl E)
 
-/-- The half-line J1 space is Polish for a complete separable extended metric state space
-(Ethier–Kurtz, Theorem 5.6, p. 121; Billingsley, Theorem 16.3, p. 170, for real-valued paths).
+/-- The half-line J1 space is Polish for a Polish state space
+(Ethier–Kurtz, Theorem 5.6, p. 121, for a complete separable metric space; Billingsley,
+Theorem 16.3, p. 170, for real-valued paths). The extended distance of the state space need not be
+complete.
 
 Instance search finds `PolishSpace (Cadlag E)` under these assumptions, so this theorem need not
 be applied by hand. -/
-theorem polishSpace [EMetricSpace E] [CompleteSpace E] [SeparableSpace E] :
-    PolishSpace (Cadlag E) := by
+theorem polishSpace [PseudoEMetricSpace E] [PolishSpace E] : PolishSpace (Cadlag E) := by
   infer_instance
 
 end TauCeti.Cadlag

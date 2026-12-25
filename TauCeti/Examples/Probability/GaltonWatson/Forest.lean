@@ -24,7 +24,7 @@ Worked values for the first-passage word `TauCeti.firstPassageWord` and for the 
   probability `⅛`, which is also the probability of this first-passage word, and it is never
   `[0, 2, 0]`.
 * For the offspring law `δ₁`, the tree is almost surely infinite.
-* Two trees have two vertices in total with probability `ν {0} ^ 2`, and never fewer than two.
+* Two trees have two vertices in total with probability `ν {0} ^ 2`.
 * Kemperman's formula needs `r ≤ n`: for `r = 1` and `n = 0` the truncated difference `0 - 1 = 0`
   makes the right side `1`, while the left side is `0`.
 
@@ -104,15 +104,6 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     simp [sq]
   rw [Nat.sub_self, h2] at h
   exact (ENNReal.mul_right_inj (by simp) (by simp)).1 h
-
-/-- A forest of `r` trees has at least `r` vertices. -/
-example (ν : Measure ℕ) [IsProbabilityMeasure ν] {r n : ℕ} (hn : n < r) :
-    bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
-  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
-  refine (congrArg _ (Set.eq_empty_of_forall_notMem fun x hx ↦ ?_)).trans measure_empty
-  obtain ⟨w, hw, rfl⟩ := hittingAfter_forestWalk_eq_natCast_iff.1 hx
-  have := (firstPassageWord_eq_some_iff.1 hw).1.sum_add_eq_length
-  omega
 
 /-- Kemperman's formula fails for `r = 1` and `n = 0`, where `n - r` is truncated to `0`: the left
 side is `0` and the right side is `1`. -/

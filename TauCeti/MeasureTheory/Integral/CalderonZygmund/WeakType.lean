@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 
 /-!
 # Singular integral operators of weak type `(1, 1)`
@@ -58,7 +60,8 @@ Points of `ℝⁿ` are functions `ι → ℝ`, so distances and balls are taken 
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: an
   `L²`-bounded operator satisfying the cancellation condition is of weak type `(1, 1)`.
 * `TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander`: Hörmander's kernel condition
-  implies the cancellation condition, in any metric measure space.
+  implies the cancellation condition, for an s-finite measure on a pseudometric space and functions
+  with values in a complete space.
 * `ContinuousLinearMap.setLIntegral_compl_closedBall_enorm_apply_le_of_hormander`: the same for an
   operator on `L²(ℝⁿ)` given off balls by a kernel.
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_hormander`: an `L²`-bounded operator with a
@@ -83,16 +86,16 @@ open scoped ENNReal Topology
 
 section Kernel
 
-variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  {μ : Measure X} [SFinite μ]
+variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} [SFinite μ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Hörmander's kernel condition implies the cancellation condition.** Let `K` be a kernel whose
-differences satisfy `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`, `y'`. If `b`
-is integrable, vanishes off `closedBall y₀ r` and has integral zero, and `h x = ∫ K x y (b y) dy`
-for almost every `x` off that ball, then the integral of `‖h‖` off `closedBall y₀ (2 r)` is at
-most `B ‖b‖₁`. -/
+/-- **Hörmander's kernel condition implies the cancellation condition.** Let `μ` be s-finite and `K`
+a strongly measurable kernel with values in the operators on a complete space, whose differences
+satisfy `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`, `y'`. If `b` is
+integrable, vanishes almost everywhere off `closedBall y₀ r` and has integral zero, and
+`h x = ∫ K x y (b y) dy` for almost every `x` off that ball, then the integral of `‖h‖` off
+`closedBall y₀ (2 r)` is at most `B ‖b‖₁`. -/
 theorem setLIntegral_compl_closedBall_enorm_le_of_hormander {K : X → X → E →L[ℝ] F}
     (hK : StronglyMeasurable (Function.uncurry K)) {B : ℝ≥0∞}
     (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
@@ -100,56 +103,24 @@ theorem setLIntegral_compl_closedBall_enorm_le_of_hormander {K : X → X → E �
     (hsupp : ∀ᵐ y ∂μ, y ∉ closedBall y₀ r → b y = 0) (hmean : ∫ y, b y ∂μ = 0) {h : X → F}
     (hrep : ∀ᵐ x ∂μ, x ∉ closedBall y₀ r → h x = ∫ y, K x y (b y) ∂μ) :
     ∫⁻ x in (closedBall y₀ (2 * r))ᶜ, ‖h x‖ₑ ∂μ ≤ B * ∫⁻ y, ‖b y‖ₑ ∂μ := by
-  have hKd : StronglyMeasurable fun p : X × X => K p.1 p.2 - K p.1 y₀ :=
-    hK.sub (hK.comp_measurable (measurable_fst.prodMk measurable_const))
-  -- Off the doubled ball, `h x` is the integral of `(K x y - K x y₀) (b y)`, since `b` has mean
-  -- zero, and is bounded by the integral of `‖K x y - K x y₀‖ ‖b y‖`.
-  have hpt : ∀ᵐ x ∂μ, x ∈ (closedBall y₀ (2 * r))ᶜ →
-      ‖h x‖ₑ ≤ ∫⁻ y, ‖K x y - K x y₀‖ₑ * ‖b y‖ₑ ∂μ := by
-    filter_upwards [hrep] with x hx hx2
-    have hxr : x ∉ closedBall y₀ r := fun hxr => hx2 <| by
-      simp only [mem_closedBall] at hxr ⊢
-      linarith [dist_nonneg (x := x) (y := y₀)]
-    rw [hx hxr]
-    rcases eq_or_ne (∫⁻ y, ‖K x y - K x y₀‖ₑ * ‖b y‖ₑ ∂μ) ∞ with hD | hD
-    · exact hD ▸ le_top
-    have hint : Integrable (fun y => (K x y - K x y₀) (b y)) μ :=
-      ⟨(ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ hb.1
-        (hKd.comp_measurable measurable_prodMk_left).aestronglyMeasurable,
-        (lintegral_mono fun y => ContinuousLinearMap.le_opENorm _ _).trans_lt hD.lt_top⟩
-    have heq : ∫ y, K x y (b y) ∂μ = ∫ y, (K x y - K x y₀) (b y) ∂μ := by
-      have hint₀ := (K x y₀).integrable_comp hb
-      have h0 : ∫ y, K x y₀ (b y) ∂μ = 0 := by
-        rw [ContinuousLinearMap.integral_comp_comm _ hb, hmean, map_zero]
-      rw [← sub_zero (∫ y, K x y (b y) ∂μ), ← h0,
-        ← integral_sub ((hint.add hint₀).congr (.of_forall fun y => by simp)) hint₀]
-      simp
-    rw [heq]
-    exact (eNorm_integral_le_lintegral_eNorm _).trans
-      (lintegral_mono fun y => ContinuousLinearMap.le_opENorm _ _)
-  have hmeas : AEMeasurable (Function.uncurry fun x y => ‖K x y - K x y₀‖ₑ * ‖b y‖ₑ)
-      ((μ.restrict (closedBall y₀ (2 * r))ᶜ).prod μ) :=
-    hKd.eNorm.aemeasurable.mul hb.1.eNorm.comp_snd
+  have hKb : AEStronglyMeasurable (fun x ↦ ∫ y, K x y (b y) ∂μ) μ :=
+    aestronglyMeasurable_integral_apply hK.aestronglyMeasurable hb.1
+  have hKd := hK.sub (hK.comp_measurable (measurable_fst.prodMk (measurable_const (a := y₀))))
   calc ∫⁻ x in (closedBall y₀ (2 * r))ᶜ, ‖h x‖ₑ ∂μ
-      ≤ ∫⁻ x in (closedBall y₀ (2 * r))ᶜ, ∫⁻ y, ‖K x y - K x y₀‖ₑ * ‖b y‖ₑ ∂μ ∂μ :=
-        setLIntegral_mono_ae' isClosed_closedBall.measurableSet.compl hpt
-    _ = ∫⁻ y, ‖b y‖ₑ * ∫⁻ x in (closedBall y₀ (2 * r))ᶜ, ‖K x y - K x y₀‖ₑ ∂μ ∂μ := by
-        rw [lintegral_lintegral_swap hmeas]
-        refine lintegral_congr fun y => ?_
-        have hKy : Measurable fun x => ‖K x y - K x y₀‖ₑ :=
-          (hKd.comp_measurable measurable_prodMk_right).eNorm
-        rw [lintegral_mul_const'' _ hKy.aemeasurable, mul_comm]
-    _ ≤ ∫⁻ y, ‖b y‖ₑ * B ∂μ := by
+      ≤ ∫⁻ x in (closedBall y₀ (2 * r))ᶜ, ‖∫ y, K x y (b y) ∂μ‖ₑ ∂μ := by
+        refine setLIntegral_mono_ae hKb.restrict.eNorm <| hrep.mono fun x hx hx2 ↦ ?_
+        rw [hx fun hxr ↦ hx2 <| by
+          simp only [mem_closedBall] at hxr ⊢
+          linarith [dist_nonneg (x := x) (y := y₀)]]
+    _ ≤ B * ∫⁻ y, ‖b y‖ₑ ∂μ := by
         -- For `y` in the ball, the complement of the doubled ball lies in the region of
         -- Hörmander's condition; off the ball, `b y = 0`.
-        refine lintegral_mono_ae ?_
-        filter_upwards [hsupp] with y hy
-        by_cases hyr : y ∈ closedBall y₀ r
-        · refine mul_le_mul_right ((lintegral_mono_set fun x hx => ?_).trans (hB y y₀)) _
-          simp only [mem_compl_iff, mem_closedBall, not_le] at hx hyr
-          exact (mul_le_mul_of_nonneg_left hyr zero_le_two).trans_lt hx
-        · simp [hy hyr]
-    _ = B * ∫⁻ y, ‖b y‖ₑ ∂μ := by rw [lintegral_mul_const'' _ hb.1.eNorm, mul_comm]
+        refine hb.lintegral_eNorm_integral_le_mul_of_integral_eq_zero hmean (L := (K · y₀))
+          hKd.aestronglyMeasurable (hsupp.mono fun y hy hby ↦ ?_)
+        refine (lintegral_mono_set fun x hx ↦ ?_).trans (hB y y₀)
+        have hyr : y ∈ closedBall y₀ r := of_not_not (mt hy hby)
+        simp only [mem_compl_iff, mem_closedBall, not_le] at hx hyr
+        exact (mul_le_mul_of_nonneg_left hyr zero_le_two).trans_lt hx
 
 end Kernel
 
@@ -416,7 +387,7 @@ the cancellation condition: if `T b x = ∫ K x y (b y) dy` for almost every `x`
 outside which `b` vanishes, and `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`,
 `y'`, then `∫_{ℝⁿ \ closedBall y (2r)} ‖T b‖ ≤ B ‖b‖₁` for every `b ∈ L²` vanishing off
 `closedBall y r` with integral zero. -/
-theorem setLIntegral_compl_closedBall_enorm_apply_le_of_hormander [CompleteSpace F]
+theorem setLIntegral_compl_closedBall_enorm_apply_le_of_hormander
     (T : Lp E 2 (volume : Measure (ι → ℝ)) →L[ℝ] Lp F 2 (volume : Measure (ι → ℝ)))
     {K : (ι → ℝ) → (ι → ℝ) → E →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K))
     {B : ℝ≥0∞} (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ≤ B)
@@ -439,7 +410,7 @@ outside which `b` vanishes, where the kernel `K` satisfies Hörmander's conditio
 every `t`,
 
 `t · |{‖T f‖ > t}| ≤ (2ⁿ (4 ‖T‖² + 1) + 4 B) ‖f‖₁`. -/
-theorem mul_volume_lt_enorm_le_of_hormander [CompleteSpace F]
+theorem mul_volume_lt_enorm_le_of_hormander
     (T : Lp E 2 (volume : Measure (ι → ℝ)) →L[ℝ] Lp F 2 (volume : Measure (ι → ℝ)))
     {K : (ι → ℝ) → (ι → ℝ) → E →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K))
     {B : ℝ≥0∞} (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ≤ B)

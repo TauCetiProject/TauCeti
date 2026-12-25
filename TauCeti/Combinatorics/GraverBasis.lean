@@ -7,13 +7,19 @@ module
 
 public import Mathlib.Algebra.Group.Support
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Order.WellQuasiOrder
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Int.GCD
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.GCDMonoid.Finset
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Int.ToNat
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.Submodule.Pi.SupportReduction
 
 /-!
 # The conformal order, Graver bases and circuits
@@ -54,7 +60,13 @@ moves supported inside the support of a circuit are its integer multiples.
   elements, each conformal to it.
 * `Matrix.exists_eq_smul_of_mem_circuits`: a move whose support lies in the support of a circuit
   `c` is an integer multiple of `c`.
+* `Matrix.linearIndepOn_col_of_mem_circuits`: the columns indexed by a proper subset of the support
+  of a circuit are linearly independent.
+* `Matrix.exists_mem_circuits_support_subset`: for every nonzero move `g` there is a circuit `c`
+  with support in the support of `g` and `0 ≤ c j * g j` for every `j`.
 * `Matrix.circuits_subset_graverBasis`: every circuit is a Graver element.
+* `Matrix.graverBasis_eq_circuits_of_forall_abs_le_one`: if the entries of all circuits are at most
+  `1` in absolute value, then every Graver element is a circuit.
 * `Matrix.circuits_finite`: an integer matrix has finitely many circuits.
 
 ## References
@@ -350,6 +362,45 @@ theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- The columns of `A` indexed by a proper subset of the support of a circuit of `A` are linearly
+independent over `ℤ`. -/
+theorem linearIndepOn_col_of_mem_circuits (hc : c ∈ A.circuits) {s : Set ι}
+    (hs : s ⊂ support c) : LinearIndepOn ℤ A.col s := by
+  refine Fintype.linearIndepOn_iff.2 fun l hl hl0 => congrFun <| by_contra fun hne => ?_
+  have hls : support l ⊆ s := support_subset_iff'.2 hl
+  have hA : A *ᵥ l = 0 := by simpa only [mulVec_eq_sum, op_smul_eq_smul, col_def] using hl0
+  exact hs.not_subset (support_eq_of_mem_circuits hc hne hA (hls.trans hs.subset) ▸ hls)
+
+/-- Every nonzero move `g` of `A` has a circuit `c` of `A` with support in the support of `g` and
+with the signs of `g`, in the weak sense `0 ≤ c j * g j` for every `j`. -/
+theorem exists_mem_circuits_support_subset (h0 : g ≠ 0) (hg : A *ᵥ g = 0) :
+    ∃ c ∈ A.circuits, support c ⊆ support g ∧ ∀ j, 0 ≤ c j * g j := by
+  -- Take such a move `y` of minimal support, and divide it by the gcd of its entries.
+  obtain ⟨y, ⟨hy0, hyA, hyg, hsgn⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun u : ι → ℤ => u ≠ 0 ∧ A *ᵥ u = 0 ∧ support u ⊆ support g ∧ ∀ j, 0 ≤ u j * g j) support
+    ⟨g, h0, hg, subset_rfl, fun j => mul_self_nonneg (g j)⟩
+  have hysupp : ∀ z, z ≠ 0 → A *ᵥ z = 0 → support z ⊆ support y → support z = support y := by
+    refine fun z hz0 hz hzy => by_contra fun hne => ?_
+    obtain ⟨w, hwA, hw0, hwy, hyw⟩ := Submodule.exists_mem_support_ssubset_mul_nonneg
+      (S := LinearMap.ker A.mulVecLin) (support y).toFinite (by simpa using hyA) hz0
+      (by simpa using hz) (hzy.ssubset_of_ne hne)
+    rw [LinearMap.mem_ker, mulVecLin_apply] at hwA
+    refine hwy.not_subset (hmin ⟨hw0, hwA, hwy.subset.trans hyg, fun j => ?_⟩ hwy.subset)
+    by_cases hyj : y j = 0
+    · simp [support_subset_iff'.1 hwy.subset j (notMem_support.2 hyj)]
+    · exact mul_nonneg_of_mul_nonneg_of_mul_nonneg ((hyw j).trans_eq (mul_comm _ _)) (hsgn j) hyj
+  obtain ⟨c, hyc, hc⟩ := Finset.univ.extract_gcd y
+    ((Function.ne_iff.1 hy0).imp fun i _ => Finset.mem_univ i)
+  have hd := Finset.Int.finsetGcd_nonneg.lt_of_ne' (Finset.gcd_univ_eq_zero_iff.not.2 hy0)
+  generalize Finset.univ.gcd y = d at hyc hd
+  obtain rfl : y = d • c := funext fun j => by
+    simpa only [Pi.smul_apply, smul_eq_mul] using hyc j (Finset.mem_univ j)
+  rw [support_const_smul_of_ne_zero d c hd.ne'] at hysupp hyg
+  rw [mulVec_smul, smul_eq_zero_iff_right hd.ne'] at hyA
+  exact ⟨c, mem_circuits.2 ⟨right_ne_zero_of_smul hy0, hyA, hysupp, fun e he =>
+    isUnit_of_dvd_one (hc ▸ Finset.dvd_gcd fun j _ => he j)⟩, hyg, fun j =>
+    nonneg_of_mul_nonneg_right (a := d) (by simpa [mul_assoc] using hsgn j) hd⟩
+
 /-- **Circuits are Graver elements.** Every circuit of an integer matrix lies in its Graver
 basis. -/
 theorem circuits_subset_graverBasis (A : Matrix κ ι ℤ) : A.circuits ⊆ A.graverBasis := by
@@ -371,6 +422,20 @@ theorem circuits_subset_graverBasis (A : Matrix κ ι ℤ) : A.circuits ⊆ A.gr
     rw [abs_le] at ht
     omega
   rw [ht1, one_smul]
+
+/-- If the entries of every circuit of `A` are at most `1` in absolute value, then the Graver basis
+of `A` is its set of circuits. -/
+theorem graverBasis_eq_circuits_of_forall_abs_le_one (h : ∀ c ∈ A.circuits, ∀ j, |c j| ≤ 1) :
+    A.graverBasis = A.circuits := by
+  refine Set.Subset.antisymm (fun g hg => ?_) A.circuits_subset_graverBasis
+  obtain ⟨c, hc, hsupp, hsgn⟩ := exists_mem_circuits_support_subset
+    (ne_zero_of_mem_graverBasis hg) (mulVec_eq_zero_of_mem_graverBasis hg)
+  have hcg : IsConformal c g := isConformal_iff.2 fun j => ⟨hsgn j, by
+    by_cases hcj : c j = 0
+    · simp [hcj]
+    · exact (h c hc j).trans (Int.one_le_abs (mem_support.1 (hsupp (mem_support.2 hcj))))⟩
+  exact eq_of_isConformal_of_mem_graverBasis hg (ne_zero_of_mem_circuits hc)
+    (mulVec_eq_zero_of_mem_circuits hc) hcg ▸ hc
 
 /-- An integer matrix has finitely many circuits. -/
 theorem circuits_finite (A : Matrix κ ι ℤ) : A.circuits.Finite :=

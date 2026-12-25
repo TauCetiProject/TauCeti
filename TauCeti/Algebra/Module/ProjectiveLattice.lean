@@ -89,6 +89,9 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff`: two elements of `GL ι K` send
   the standard lattice to the same lattice exactly when they lie in the same left coset of the
   image of `GL ι B`.
+* `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff_exists_mul_eq`: two lattices given
+  by matrices over `B` agree exactly when the matrices differ by an element of `GL ι B` on the
+  right.
 * `TauCeti.ProjectiveLattice.exists_GL_smul_standard_eq_iff`: over a localization, a lattice is
   a translate of the standard lattice exactly when it is free.
 * `TauCeti.ProjectiveLattice.quotientEquivFree`: over a localization, the left cosets of the
@@ -672,6 +675,17 @@ theorem smul_standard_eq_smul_standard_iff {g g' : GL ι K} :
     g • standard B K ι = g' • standard B K ι ↔
       g⁻¹ * g' ∈ (GeneralLinearGroup.map (algebraMap B K)).range := by
   rw [← stabilizer_standard, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
+
+/-- If `g, g' ∈ GL ι K` are the images of matrices `A, A'` over `B`, the lattices `g • B^ι` and
+`g' • B^ι` agree exactly when `A * γ = A'` for some `γ ∈ GL ι B`. -/
+theorem smul_standard_eq_smul_standard_iff_exists_mul_eq {A A' : Matrix ι ι B} {g g' : GL ι K}
+    (hA : A.map (algebraMap B K) = g) (hA' : A'.map (algebraMap B K) = g') :
+    g • standard B K ι = g' • standard B K ι ↔ ∃ γ : GL ι B, A * γ = A' := by
+  rw [smul_standard_eq_smul_standard_iff, MonoidHom.mem_range]
+  refine exists_congr fun γ ↦ ?_
+  rw [eq_inv_mul_iff_mul_eq, Units.ext_iff, Units.val_mul, ← hA, ← hA',
+    GeneralLinearGroup.val_map_apply, ← Matrix.map_mul,
+    (Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)).eq_iff]
 
 /-- The `B`-linear equivalence from `ι → B` to the lattice `g • standard B K ι` given by an
 invertible matrix `g` over `K`. -/

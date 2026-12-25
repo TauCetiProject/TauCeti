@@ -188,6 +188,12 @@ theorem nonneg_of_rayCutTime_pos (h : 0 < rayCutTime γ S T R) : 0 ≤ R := by
   rw [rayCutTime_of_neg hn] at h
   exact (lt_irrefl 0) h
 
+/-- A cut time strictly below its cap forces the cap to be nonnegative. -/
+theorem nonneg_of_rayCutTime_lt (h : rayCutTime γ S T R < R) : 0 ≤ R := by
+  by_contra! hR
+  rw [rayCutTime_of_neg hR] at h
+  exact hR.not_ge h.le
+
 /-- The starting time is minimizing. -/
 theorem zero_mem_rayMinimizingTimes (hR : 0 ≤ R) (h0T : 0 ∈ T) (h0S : γ 0 ∈ S) :
     0 ∈ rayMinimizingTimes γ S T R :=

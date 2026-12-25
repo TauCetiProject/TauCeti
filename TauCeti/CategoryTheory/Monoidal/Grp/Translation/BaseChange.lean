@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # Base change of translations
@@ -67,7 +68,7 @@ theorem MonObj.mulLeft_left_comp_pullback_fst [MonObj G] {z : 𝟙_ (Over S) ⟶
     _ = (e.symm ((toUnit _ ≫ z') * 𝟙 _)).left := by
       rw [Over.mapPullbackAdj_homEquiv_symm_left, MonObj.mulLeft_def]
     _ = (e.symm (𝟙 _) ≫ MonObj.mulLeft z).left := by
-      rw [Over.mapPullbackAdj_homEquiv_symm_mul, hconst, MonObj.comp_mulLeft]
+      rw [(Over.mapPullbackAdj t).homEquiv_symm_mul, hconst, MonObj.comp_mulLeft]
     _ = pullback.fst G.hom t ≫ (MonObj.mulLeft z).left := by
       rw [Over.comp_left, hid]
 

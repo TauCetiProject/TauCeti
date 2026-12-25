@@ -28,6 +28,9 @@ proper curves, so `H¹` of their structure sheaves is finite-dimensional over `�
 * `AlgebraicGeometry.Scheme.Hom.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton`:
   the closure of a non-generic point of the special fibre has relative dimension at most `d` over
   the residue field when all points of `X` have codimension at most `d + 1`.
+* `AlgebraicGeometry.Scheme.Hom.relativeDimensionLE_specialFiber`: the special fibre itself has
+  relative dimension at most `d` when all points of `X` have codimension at most `d + 1` and no
+  point of the special fibre is a generic point of a component of `X`.
 * `AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`:
   `H¹` of the structure sheaf of each component of the special fibre is finite-dimensional over
   the residue field when `X` is proper over `R` and all its points have codimension at most two.
@@ -63,6 +66,24 @@ theorem relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton {d : ℕ}
       (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subschemeι,
     IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
   exact topologicalKrullDim_closure_singleton_le_of_not_isMax hX hmax
+
+/-- **The special fibre has dimension at most `d`.** If all points of `X` have codimension at most
+`d + 1` and no point of the special fibre is a generic point of an irreducible component of `X`, as
+when `X` is integral with generic point away from the closed point, then the special fibre has
+relative dimension at most `d` over the residue field: the closure of each of its points, of
+dimension the height of the point, is the closure of a non-generic point of `X`. For `d = 1`, as
+for a regular model of a curve, the special fibre is a curve. -/
+theorem relativeDimensionLE_specialFiber {d : ℕ} (hX : ∀ x : X, coheight x ≤ d + 1)
+    (hmax : ∀ x : X, toBase x = closedPoint R → ¬IsMax x) :
+    TauCeti.AlgebraicGeometry.RelativeDimensionLE d
+      ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) := by
+  have := isClosedImmersion_specialFiberι R toBase
+  rw [relativeDimensionLE_iff_of_field, topologicalKrullDim_eq_iSup_height]
+  refine iSup_le fun z ↦ ?_
+  rw [← (specialFiberι R toBase).isClosedEmbedding.height_apply_eq_height,
+    height_eq_topologicalKrullDim_closure_singleton]
+  exact topologicalKrullDim_closure_singleton_le_of_not_isMax hX
+    (hmax _ (toBase.base_specialFiberι_eq_closedPoint z))
 
 /-- **The components of the special fibre have finite-dimensional `H¹`.** If `X` is proper over
 `R` and all its points have codimension at most two, then each component `C` of the special fibre,

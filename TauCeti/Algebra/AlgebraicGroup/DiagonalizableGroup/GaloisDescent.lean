@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Bialgebra.Convolution
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
@@ -106,10 +107,11 @@ theorem splitCharacterMap_smul (F : H →ₐc[k] MonoidAlgebra k N) (σ : L ≃�
 characters. -/
 theorem splitCharacterMap_comp {H' : Type*} [Semiring H'] [Bialgebra k H']
     (F : H →ₐc[k] MonoidAlgebra k N) (g : H' →ₐc[k] H) :
-    (F.comp g).splitCharacterMap L = (F.splitCharacterMap L).comp
-      (Bialgebra.TensorProduct.map (BialgHom.id L L) g).mapGroupLike := by
+    (F.comp g).splitCharacterMap L =
+      (F.splitCharacterMap L).comp (TauCeti.MultiplicativeType.characterMap L g) := by
   refine MonoidHom.ext fun χ ↦ splitCharacterMap_apply_eq_iff.mpr ?_
-  rw [MonoidHom.comp_apply, ← map_val_eq_tmul_splitCharacterMap, val_mapGroupLike,
+  rw [MonoidHom.comp_apply, ← map_val_eq_tmul_splitCharacterMap,
+    TauCeti.MultiplicativeType.val_characterMap_apply,
     TauCeti.Bialgebra.TensorProduct.map_id_comp, comp_apply]
 
 /-- The map of characters induced by a composite `D(N') → D(N) → T`, whose first map is induced by

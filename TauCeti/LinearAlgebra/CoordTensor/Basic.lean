@@ -67,6 +67,8 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
+* `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the Kronecker product of two
+  restrictions is the restriction by the Kronecker products of the matrices.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -395,22 +397,34 @@ theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
       exact (Finset.sum_eq_zero fun y _ => by
         rw [Finset.prod_eq_zero (Finset.mem_univ p) (dite_eq_right hp.not_ge), zero_mul]).symm
 
-/-- Restriction is compatible with the Kronecker product, by the Kronecker products
-`A p ⊗ₖ A' p` of the matrices, reindexed by `finProdFinEquiv`. -/
-theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
-    (h' : s'.restrictLE t') : (s * s').restrictLE (t * t') := by
-  obtain ⟨A, hA⟩ := h
-  obtain ⟨A', hA'⟩ := h'
-  refine ⟨fun p => reindex finProdFinEquiv finProdFinEquiv (A p ⊗ₖ A' p), funext fun x => ?_⟩
+/-- If `s` is the restriction of `t` by matrices `A p` and `s'` that of `t'` by matrices `A' p`,
+then `s * s'` is the restriction of `t * t'` by the Kronecker products `A p ⊗ₖ A' p`, reindexed by
+`finProdFinEquiv`. -/
+theorem coeff_mul_eq_kroneckerPi_mulVec {s s' t t' : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F}
+    {A' : ∀ p, Matrix (Fin (s'.dim p)) (Fin (t'.dim p)) F}
+    (hA : s.coeff = kroneckerPi A *ᵥ t.coeff) (hA' : s'.coeff = kroneckerPi A' *ᵥ t'.coeff) :
+    (s * s').coeff =
+      kroneckerPi (fun p => reindex finProdFinEquiv finProdFinEquiv (A p ⊗ₖ A' p)) *ᵥ
+        (t * t').coeff := by
+  funext x
   rw [coeff_mul, hA, hA']
   simp only [mulVec, dotProduct, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv ((Equiv.arrowProdEquivProdArrow _ _ _).symm.trans
     (Equiv.piCongrRight fun p => finProdFinEquiv)) _ _ fun y => ?_
-  simp only [kroneckerPi_apply, dim_mul, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
+  simp only [kroneckerPi_apply, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
     Pi.map_apply, Equiv.arrowProdEquivProdArrow_symm_apply, submatrix_apply,
     finProdFinEquiv_symm_apply, Equiv.symm_apply_apply, kroneckerMap_apply,
     Finset.prod_mul_distrib, coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   ring
+
+/-- Restriction is compatible with the Kronecker product. See `coeff_mul_eq_kroneckerPi_mulVec` for
+the matrices. -/
+theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
+    (h' : s'.restrictLE t') : (s * s').restrictLE (t * t') := by
+  obtain ⟨A, hA⟩ := h
+  obtain ⟨A', hA'⟩ := h'
+  exact ⟨_, coeff_mul_eq_kroneckerPi_mulVec hA hA'⟩
 
 /-- The image of the coordinates of `Nat.unaryCast r` under a Kronecker product of matrices
 `B p`: the sum over `i < r` of the products of the entries of the `B p` in the columns `i`. -/

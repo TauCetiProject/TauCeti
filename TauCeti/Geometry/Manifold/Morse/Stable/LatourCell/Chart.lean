@@ -396,7 +396,7 @@ private theorem exists_arc_right [Countable ι] {x z : criticalPoints 𝓘(ℝ, 
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hz (c := c)
   -- Concatenation before the isolated `t` is open on the unbroken trajectories.
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) hv
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x z) hv
     (Φ := fun u ↦ ⟨hX.morseLatourCellComp hc x z (u, t),
       hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩)
     (((map_continuous _).comp (continuous_id.prodMk continuous_const)).subtype_mk _)

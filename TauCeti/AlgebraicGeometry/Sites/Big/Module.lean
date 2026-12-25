@@ -148,6 +148,14 @@ lemma bigSectionsRestrict_comp {T T' T'' : Over S} (f : T ⟶ T') (g : T' ⟶ T'
       T.hom).symm.trans
         (by rw [← bigSectionsEquiv_bigSectionsRestrict, ← bigSectionsEquiv_bigSectionsRestrict])))
 
+/-- Restricting sections from a stage of a diagram of `S`-schemes to the point of a cone factors
+through the transition morphisms of the diagram. -/
+lemma bigSectionsRestrict_cone_w {J : Type*} [Category* J] {D : J ⥤ Over S} (c : Limits.Cone D)
+    {i j : J} (f : i ⟶ j) (s : Γ((pullback (D.obj j).hom).obj F, ⊤)) :
+    bigSectionsRestrict F (c.π.app i) (bigSectionsRestrict F (D.map f) s) =
+      bigSectionsRestrict F (c.π.app j) s := by
+  rw [← bigSectionsRestrict_comp, c.w]
+
 /-- The restriction map of local sections along a morphism `b : X' ⟶ X` of `S`-schemes, with
 structure morphisms `h` and `h' = b ≫ h`: a section of `h^* F` over `U ⊆ X` is pulled back along
 `b` to a section of `b^* h^* F` over `U' ⊆ b⁻¹ U` and then read in `h'^* F ≅ b^* h^* F`. On global

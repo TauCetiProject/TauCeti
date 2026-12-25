@@ -13,6 +13,7 @@ import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # The standard Frobenius blocks `D(s, r)`
@@ -331,11 +332,9 @@ theorem eq_zero_of_intertwines_standardBlock {Γ₀ : Type*} [LinearOrderedCommG
   -- Taking valuations, a nonzero coordinate of `y` would force `s * r' = s' * r`.
   by_contra hyi
   apply hexp
-  have hv' := congrArg v hy
   have hvσ : v (σ^[r * r'] (y i)) = v (y i) := congrFun (iterate_invariant (funext hv) _) _
-  rw [map_mul, map_mul, hvσ, map_zpow₀, map_zpow₀] at hv'
-  have hvπ0 : 0 < v π := pos_iff_ne_zero.2 ((map_ne_zero v).2 hπ)
-  exact (zpow_right_injective₀ hvπ0 hvπ) (mul_right_cancel₀ ((map_ne_zero v).2 hyi) hv')
+  exact (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hyi hvσ (map_zpow₀ v π _)
+    (map_zpow₀ v π _) (by rw [hy, mul_comm])).symm
 
 /-! ### Comparison with Mathlib's rank-one Witt isocrystals -/
 

@@ -349,6 +349,22 @@ theorem inner_coe_stereographic'_symm_apply (v : sphere (0 : E) 1)
     congrFun (coe_comp_stereographic'_symm v) y
   rw [h, inner_coe_stereographic_symm_apply, LinearIsometryEquiv.norm_map]
 
+/-- The open hemisphere opposite the pole corresponds to the ball of radius two. -/
+theorem inner_coe_stereographic'_symm_apply_neg_iff (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ⟪((stereographic' n v).symm y : E), v⟫_ℝ < 0 ↔ ‖y‖ < 2 := by
+  rw [inner_coe_stereographic'_symm_apply, div_lt_iff₀ (by positivity), zero_mul, sub_neg,
+    ← sq_lt_sq₀ (norm_nonneg y) (by norm_num : (0 : ℝ) ≤ 2)]
+  norm_num
+
+/-- The equator orthogonal to the pole corresponds to the sphere of radius two. -/
+theorem inner_coe_stereographic'_symm_apply_eq_zero_iff (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ⟪((stereographic' n v).symm y : E), v⟫_ℝ = 0 ↔ ‖y‖ = 2 := by
+  rw [inner_coe_stereographic'_symm_apply, div_eq_iff (by positivity), zero_mul, sub_eq_zero,
+    ← sq_eq_sq₀ (norm_nonneg y) (by norm_num : (0 : ℝ) ≤ 2)]
+  norm_num
+
 /-- In the stereographic chart from `v`, the point of the sphere at `y` is at squared distance
 `16 / (‖y‖² + 4)` from `v`. -/
 theorem norm_coe_stereographic'_symm_sub_sq (v : sphere (0 : E) 1)

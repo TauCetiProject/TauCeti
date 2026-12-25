@@ -30,7 +30,7 @@ trajectories through every point, by the maximal integral-curve completeness the
 
 public noncomputable section
 
-open Bundle Set
+open Bundle MeasureTheory Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -82,20 +82,33 @@ theorem IsPrimitiveOn.strictAntiOn_comp_neg_metricDual (hf : IsPrimitiveOn α f 
   exact neg_neg_of_pos (sq_pos_of_ne_zero
     (norm_ne_zero_iff.mpr (mt RoughForm.metricDual_eq_zero_iff.mp (hne t ht))))
 
-/-- On a bounded time segment in the primitive domain, the integral of the squared speed
-is the potential drop. The time integral is oriented, so no ordering of the endpoints is needed. -/
-theorem IsPrimitiveOn.integral_norm_metricDual_sq_eq_sub
-    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
-    (hf : IsPrimitiveOn α f U) (hα : IsSmoothForm I 0 α)
+/-- Let `f` be a primitive of `α` on `U` and let `γ` be a negative-dual trajectory on `s`. If
+`s` contains the segment between `a` and `b` and `γ` maps `s` into `U`, then the squared speed is
+integrable over that segment. No regularity of `α` or of the metric beyond these is needed. -/
+theorem IsPrimitiveOn.intervalIntegrable_norm_metricDual_sq (hf : IsPrimitiveOn α f U)
+    (hγ : IsMIntegralCurveOn γ (-α.metricDual) s)
+    (hU : MapsTo γ s U) {a b : ℝ} (hab : uIcc a b ⊆ s) :
+    IntervalIntegrable (fun t ↦ ‖α.metricDual (γ t)‖ ^ 2) volume a b := by
+  have hd (t : ℝ) (ht : t ∈ uIcc a b) :=
+    ((hf.hasDerivWithinAt_comp_neg_metricDual hγ (hab ht) (hU (hab ht))).mono hab).neg
+  refine intervalIntegral.intervalIntegrable_deriv_of_nonneg
+    (fun t ht ↦ (hd t ht).continuousWithinAt) (fun t ht ↦ ?_) (fun _ _ ↦ sq_nonneg _)
+  simpa only [neg_neg] using (hd t (Ioo_subset_Icc_self ht)).hasDerivAt
+    (Icc_mem_nhds ht.1 ht.2)
+
+/-- Let `f` be a primitive of `α` on `U` and let `γ` be a negative-dual trajectory on `s`. If
+`s` contains the segment between `a` and `b` and `γ` maps `s` into `U`, then the integral of the
+squared speed is the potential drop. The time integral is oriented, so no ordering of the
+endpoints is needed. -/
+theorem IsPrimitiveOn.integral_norm_metricDual_sq_eq_sub (hf : IsPrimitiveOn α f U)
     (hγ : IsMIntegralCurveOn γ (-α.metricDual) s)
     (hU : MapsTo γ s U) {a b : ℝ} (hab : uIcc a b ⊆ s) :
     ∫ t in a..b, ‖α.metricDual (γ t)‖ ^ 2 = f (γ a) - f (γ b) := by
-  have hc : ContinuousOn (fun t ↦ ‖α.metricDual (γ t)‖ ^ 2) (uIcc a b) :=
-    ((hα.continuous_norm_metricDual.comp_continuousOn hγ.continuousOn).pow 2).mono hab
   have hd (t : ℝ) (ht : t ∈ uIcc a b) :=
     ((hf.hasDerivWithinAt_comp_neg_metricDual hγ (hab ht) (hU (hab ht))).mono hab).neg
   have heq := intervalIntegral.integral_eq_sub_of_hasDeriv_right
-    (fun t ht ↦ (hd t ht).continuousWithinAt) (fun t ht ↦ ?_) hc.intervalIntegrable
+    (fun t ht ↦ (hd t ht).continuousWithinAt) (fun t ht ↦ ?_)
+    (hf.intervalIntegrable_norm_metricDual_sq hγ hU hab)
   · simpa only [Function.comp_apply, Pi.neg_apply, neg_sub_neg] using heq
   simpa only [neg_neg] using ((hd t (mem_Icc_of_Ioo ht)).hasDerivAt
     (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt

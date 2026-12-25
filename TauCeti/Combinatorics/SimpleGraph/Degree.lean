@@ -69,6 +69,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
+* `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
+  exactly when it has two vertices.
 * `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
   at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
   outside `s`; `SimpleGraph.card_filter_adj_add_card_filter_adj_le_degree` bounds its neighbours
@@ -194,6 +196,32 @@ theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype 
     [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
     k + 1 ≤ Fintype.card V :=
   h.degree_eq v ▸ G.degree_lt_card_verts v
+
+open Set in
+/-- A connected graph is regular of degree one exactly when it has two vertices. -/
+theorem Connected.isRegularOfDegree_one_iff {V : Type*} {G : SimpleGraph V} [G.LocallyFinite]
+    (hG : G.Connected) :
+    G.IsRegularOfDegree 1 ↔ Nat.card V = 2 := by
+  constructor
+  · intro h
+    obtain ⟨v⟩ := hG.nonempty
+    obtain ⟨w, hvw, hw⟩ := degree_eq_one_iff_existsUnique_adj.mp (h v)
+    obtain ⟨v', -, hv'⟩ := degree_eq_one_iff_existsUnique_adj.mp (h w)
+    -- The edge `vw` is closed under adjacency, so it contains every vertex.
+    have huniv : ({v, w} : Set V) = univ := eq_univ_of_forall fun x ↦
+      (hG.preconnected v x).imp_of_adj (p := (· ∈ ({v, w} : Set V))) (by
+        rintro a b hab (rfl | rfl)
+        · exact .inr (hw b hab)
+        · exact .inl ((hv' b hab).trans (hv' v hvw.symm).symm)) (.inl rfl)
+    rw [← ncard_univ, ← huniv, ncard_pair hvw.ne]
+  · intro h v
+    have : Finite V := Nat.finite_of_card_ne_zero (by omega)
+    have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+    have h1 := hG.preconnected.degree_pos_of_nontrivial v
+    have h2 := ncard_lt_card (s := G.neighborSet v) fun hv ↦
+      G.irrefl ((G.mem_neighborSet v v).mp (hv ▸ mem_univ v))
+    rw [ncard_neighborSet, h] at h2
+    omega
 
 open Finset in
 /-- A vertex has at most its degree many neighbours in a finite set `s`. -/

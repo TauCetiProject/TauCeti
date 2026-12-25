@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.SmoothOpen
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 public import TauCeti.AlgebraicGeometry.NashModification.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Components
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
@@ -34,7 +33,9 @@ The Nash blowup and its projection are abbreviations for a Nash modification and
 So the results on Nash modifications apply directly. In particular
 `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase` says that `ν` is proper, and
 `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso` is the isomorphism
-`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`.
+`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`. Over a reduced ring the Nash blowup is reduced, even if `X` is not,
+by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
+`AlgebraicGeometry.Scheme.Hom.isReduced_image`.
 
 ## Main definitions
 
@@ -46,6 +47,8 @@ So the results on Nash modifications apply directly. In particular
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isLocallyNoetherian_nashBlowup`: over a Noetherian ring the Nash blowup
+  is locally Noetherian.
 * `TauCeti.AlgebraicGeometry.isIso_pullback_map_nashCotangentπ`: over `X_sm^{(d)}` the Nash
   cotangent bundle is the identity quotient of `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom` and
@@ -93,6 +96,13 @@ abbrev nashBlowupHom : nashBlowup R X d ⟶ X :=
   Scheme.Modules.nashModificationToBase (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
     (isFiniteLocallyFree_pullback_relativeDifferentials R _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
+
+/-- The Nash blowup of a scheme locally of finite type over a Noetherian ring is locally
+Noetherian. -/
+instance isLocallyNoetherian_nashBlowup [IsNoetherianRing R] :
+    IsLocallyNoetherian (nashBlowup R X d) :=
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  LocallyOfFiniteType.isLocallyNoetherian (nashBlowupHom R X d)
 
 /-- The closed immersion of the Nash blowup into the relative Grassmannian of rank-`d` quotients of
 `Ω_{X/R}`. -/
@@ -211,8 +221,6 @@ a field with dense smooth locus `X_sm`, the projection `ν` is an isomorphism ov
 `ν⁻¹(X_sm)` is dense in the Nash blowup. -/
 theorem witness_nashBlowupHom :
     IsModification.Witness (nashBlowupHom k X d) (X ↘ Spec (.of k)).smoothLocus := by
-  have : IsReduced (smoothLocusOfDim k X d) :=
-    ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
   rw [← smoothLocusOfDim_eq_smoothLocus hd] at hX ⊢
   exact Scheme.Modules.witness_nashModificationToBase _ _ _ _ _ hX
 

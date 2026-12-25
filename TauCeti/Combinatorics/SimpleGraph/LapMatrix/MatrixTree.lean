@@ -85,16 +85,8 @@ private theorem det_submatrix_mul_det_submatrix_transpose (O : DoubledQuiver.Ori
     simp [mul_diagonal]
   -- The darts `c a` enumerate `T`.
   have himage : (univ.image fun i => (c i).val.edge) = T.val.image fun d => d.val.edge := by
-    ext x
-    simp only [mem_image, mem_univ, true_and]
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨c i, Set.powersetCard.mem_coe_iff.2
-        ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem T _).1 ⟨i, rfl⟩), rfl⟩
-    · rintro ⟨d, hd, rfl⟩
-      obtain ⟨i, rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem T d).2
-        (Set.powersetCard.mem_coe_iff.1 hd)
-      exact ⟨i, rfl⟩
+    rw [← Set.powersetCard.image_ofFinEmbEquiv_symm_univ T, image_image]
+    rfl
   have hprod : ∏ i, w (c i).val.edge = ∏ d ∈ T.val, w d.val.edge :=
     Set.powersetCard.prod_comp_ofFinEmbEquiv_symm T fun d => w d.val.edge
   -- The term is the squared minor of `B` times the weight of `T`.

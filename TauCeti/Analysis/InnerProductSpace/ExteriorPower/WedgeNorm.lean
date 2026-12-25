@@ -145,13 +145,9 @@ theorem wedgeNorm_one (B : E →L[ℝ] F) : wedgeNorm 1 B = ‖B‖ := by
 
 /-- The `k`-volume growth is at most the `k`-th power of the operator norm: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`. -/
 theorem wedgeNorm_le_norm_pow (k : ℕ) (B : E →L[ℝ] F) : wedgeNorm k B ≤ ‖B‖ ^ k := by
-  set A : E →ₗ[ℝ] F := (B : E →ₗ[ℝ] F)
   rw [wedgeNorm_eq_prod_singularValues, ← wedgeNorm_one, wedgeNorm_eq_prod_singularValues,
     prod_range_one]
-  calc ∏ i ∈ range k, A.singularValues i ≤ ∏ _i ∈ range k, A.singularValues 0 :=
-        prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
-          fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)
-    _ = A.singularValues 0 ^ k := by rw [prod_const, card_range]
+  exact (B : E →ₗ[ℝ] F).prod_range_singularValues_le_pow k
 
 /-- **Top degree.** The `dim E`-th exterior power of `B : E →L[ℝ] F` multiplies volumes by the
 Jacobian `LinearMap.normDet B`. -/

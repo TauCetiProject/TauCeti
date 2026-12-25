@@ -45,7 +45,7 @@ example : ghpEDist ((volume : Measure I).map id)
   simpa using AEMeasurable.ghpEDist_map_le_of_denseRange (m := (volume : Measure I)) (η := 0)
     aemeasurable_id measurable_up.aemeasurable denseRange_id
     ULift.up_surjective.denseRange fun s t ↦ by
-      simp [ULift.dist_eq]
+      simp [ULift.edist_eq]
 
 /-- The density hypothesis is needed: the constant maps of a point to a point and to `0 : I` have
 the same induced distances, but the two images are at positive distance. -/
@@ -152,6 +152,17 @@ theorem natCard_vertices {n : ℕ} : Nat.card (Vertices n) = n := by
   rw [Nat.card_range_of_injective fun i j h ↦ (Pi.single_left_injective one_ne_zero h : i = j)]
   simp
 
+/-- The space of `n` points at mutual distances `1` is at distance at least `1 / 2` from the space
+of `m` such points when `m < n`, whatever their measures. -/
+theorem half_le_ghpEDist_vertices {m n : ℕ} (hmn : m < n) (μ : Measure (Vertices n))
+    (ν : Measure (Vertices m)) : 1 / 2 ≤ ghpEDist μ ν := by
+  by_contra! hlt
+  have hX : Pairwise fun x y : Vertices n ↦ 1 ≤ edist x y := fun x y hne ↦ by
+    simp [edist_dist, pairwise_dist_vertices hne]
+  have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
+  rw [natCard_vertices, natCard_vertices] at hle
+  exact hle.not_gt hmn
+
 /-- The covering hypothesis is needed: the spaces of `n` points at mutual distances `1` have
 bounded distances, but no finite number of them approximates all others within `1 / 2`, whatever
 their measures. -/
@@ -160,11 +171,7 @@ example (μ : ∀ n, Measure (Vertices n)) :
   rintro ⟨t, ht, h⟩
   obtain ⟨N, hN⟩ := ht.bddAbove
   obtain ⟨m, hm, hlt⟩ := h (N + 1)
-  have hX : Pairwise fun x y : Vertices (N + 1) ↦ 1 ≤ edist x y := fun x y hne ↦ by
-    simp [edist_dist, pairwise_dist_vertices hne]
-  have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
-  rw [natCard_vertices, natCard_vertices] at hle
-  exact absurd (hN hm) (by omega)
+  exact (half_le_ghpEDist_vertices (Nat.lt_succ_of_le (hN hm)) _ _).not_gt hlt
 
 end TotallyBounded
 

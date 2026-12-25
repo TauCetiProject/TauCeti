@@ -34,6 +34,8 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
   label `ω ↦ (X ω, Y ω)`, for a finite measure and a measurable `X`.
 * `TauCeti.condLabelEntropy_pair_le_left`: `H(X | (Y, Z)) ≤ H(X | Y)` for a finite measure and
   measurable fibres of `Z`, with no measurability assumptions on `X` or `Y`.
+* `TauCeti.condLabelEntropy_le_labelEntropy`: conditioning reduces entropy, `H(X | Y) ≤ H(X)`
+  under a probability (or zero) measure when `Y` has measurable fibres.
 * `TauCeti.labelEntropy_nonneg_le_log_card`: for a probability measure and a measurable `X`,
   `0 ≤ H(X) ≤ log |A|`.
 * `TauCeti.labelEntropy_pair_of_indepFun`: independent labels have additive entropy.
@@ -225,6 +227,17 @@ theorem condLabelEntropy_pair_le_left [Fintype C] [IsFiniteMeasure μ]
   have hflip (x y : ℝ) : -(x * log (x / y)) = x * log (y / x) := by
     rw [← mul_neg, ← log_inv, inv_div]
   simpa only [← Finset.sum_neg_distrib, hflip, hp, hq] using h
+
+/-- **Conditioning reduces entropy.** Under a probability measure (or the zero measure),
+`H(X | Y) ≤ H(X)` if `Y` has measurable fibres, with no measurability assumption on `X`. -/
+theorem condLabelEntropy_le_labelEntropy [IsZeroOrProbabilityMeasure μ] (X : Ω → A) {Y : Ω → B}
+    (hY : ∀ b, MeasurableSet (Y ⁻¹' {b})) : condLabelEntropy μ X Y ≤ labelEntropy μ X := by
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ)
+  · simp
+  -- Conditioning on `Y` is conditioning on a constant label joined with `Y`.
+  have h := condLabelEntropy_pair_le_left (μ := μ) X (fun _ ↦ ()) hY
+  simpa [condLabelEntropy_def, labelEntropy_def, negMulLog, ← Set.singleton_prod_singleton,
+    Set.mk_preimage_prod, Fintype.sum_prod_type] using h
 
 end Basic
 

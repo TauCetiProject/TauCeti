@@ -25,8 +25,13 @@ laws without any density assumption.
 For real-valued functions the two tails can be supplied separately; their constants add.
 One constant may vanish, as happens for fully skewed stable laws.
 
+The moments below the exponent `a` are finite even when the limit is `0`.
+
 ## Main results
 
+* `AEMeasurable.integrable_rpow_of_tendsto_weighted_tail` gives the finite moments of order
+  `0 ≤ p < a`, for any finite limit, and `AEMeasurable.integrable_of_tendsto_weighted_tail` the
+  integrability of a real-valued function when `a > 1`.
 * `integrable_rpow_iff_of_tendsto_weighted_tail` gives the nonnegative-function criterion.
 * `integrable_abs_rpow_iff_of_tendsto_tails` gives the two-sided absolute-moment criterion.
 -/
@@ -43,6 +48,44 @@ namespace TauCeti
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
   {f : Ω → ℝ} {p a c : ℝ}
 
+omit [IsFiniteMeasure μ] in
+/-- Under a power-law tail, the weighted tail divided by the power `t ^ (p - a - 1)` has the same
+limit. -/
+private theorem tendsto_weighted_tail_div_rpow
+    (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 c)) :
+    Tendsto (fun t : ℝ ↦ (μ.real {x | t < f x} * t ^ (p - 1)) / t ^ (p - a - 1)) atTop (𝓝 c) := by
+  apply htail.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  have hexp : p - 1 - (p - a - 1) = a := by ring
+  rw [mul_div_assoc, ← rpow_sub ht, hexp, mul_comm]
+
+/-- **Moments below the exponent of a power-law tail.** If `t ^ a * μ {f > t}` has a finite limit,
+which may be `0`, then `f` has finite moments of every order `0 ≤ p < a`. -/
+theorem _root_.AEMeasurable.integrable_rpow_of_tendsto_weighted_tail
+    (hf : AEMeasurable f μ) (hfn : 0 ≤ᵐ[μ] f) (hp : 0 ≤ p) (hpa : p < a)
+    (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 c)) :
+    Integrable (fun x ↦ f x ^ p) μ := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  have hO := isBigO_of_div_tendsto_nhds ((eventually_gt_atTop 0).mono fun t ht h0 ↦
+    absurd h0 (rpow_pos_of_pos ht _).ne') c (tendsto_weighted_tail_div_rpow (p := p) htail)
+  exact (integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).2
+    (hO.integrableAtFilter
+      (measurable_weighted_tail f p).aestronglyMeasurable.stronglyMeasurableAtFilter
+      (integrableAtFilter_rpow_atTop_iff.2 (by linarith)))
+
+/-- **The mean under a power-law tail.** If `t ^ a * μ {|f| > t}` has a finite limit, which may be
+`0`, for some `a > 1`, then `f` is integrable. -/
+theorem _root_.AEMeasurable.integrable_of_tendsto_weighted_tail
+    (hf : AEMeasurable f μ) (ha : 1 < a)
+    (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < |f x|}) atTop (𝓝 c)) :
+    Integrable f μ := by
+  have habs : AEMeasurable (fun x ↦ |f x|) μ := by
+    simpa only [Real.norm_eq_abs] using hf.norm
+  refine (integrable_norm_iff hf.aestronglyMeasurable).1 ?_
+  simpa using habs.integrable_rpow_of_tendsto_weighted_tail (ae_of_all _ fun x ↦ abs_nonneg (f x))
+    zero_le_one ha htail
+
 /-- A nonzero finite power-law tail constant determines the exact positive moment threshold,
 including non-integrability at the critical exponent. No density or probability normalization
 is required. -/
@@ -50,26 +93,15 @@ theorem integrable_rpow_iff_of_tendsto_weighted_tail
     (hf : AEMeasurable f μ) (hfn : 0 ≤ᵐ[μ] f) (hp : 0 < p) (hc : c ≠ 0)
     (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 c)) :
     Integrable (fun x ↦ f x ^ p) μ ↔ p < a := by
-  have hratio : Tendsto
-      (fun t : ℝ ↦ (μ.real {x | t < f x} * t ^ (p - 1)) / t ^ (p - a - 1))
-      atTop (𝓝 c) := by
-    apply htail.congr'
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    have hexp : p - 1 - (p - a - 1) = a := by ring
-    rw [mul_div_assoc, ← rpow_sub ht, hexp, mul_comm]
-  have htheta := isTheta_of_div_tendsto_nhds_ne_zero hratio hc
-  have hm : AEStronglyMeasurable
-      (fun t : ℝ ↦ μ.real {x | t < f x} * t ^ (p - 1)) volume :=
-    (measurable_weighted_tail f p).aestronglyMeasurable
+  refine ⟨fun h ↦ ?_, fun hpa ↦
+    hf.integrable_rpow_of_tendsto_weighted_tail hfn hp.le hpa htail⟩
+  have hO := (isTheta_of_div_tendsto_nhds_ne_zero (tendsto_weighted_tail_div_rpow (p := p) htail)
+    hc).isBigO
   have hrm : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (p - a - 1)) volume := by fun_prop
-  rw [integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp]
-  have hequiv : IntegrableAtFilter
-      (fun t : ℝ ↦ μ.real {x | t < f x} * t ^ (p - 1)) atTop ↔
-        IntegrableAtFilter (fun t : ℝ ↦ t ^ (p - a - 1)) atTop :=
-    ⟨fun h ↦ htheta.isBigO.integrableAtFilter hrm.stronglyMeasurableAtFilter h,
-      fun h ↦ htheta.isBigO_symm.integrableAtFilter hm.stronglyMeasurableAtFilter h⟩
-  rw [hequiv, integrableAtFilter_rpow_atTop_iff]
-  constructor <;> intro h <;> linarith
+  have := integrableAtFilter_rpow_atTop_iff.1 (hO.integrableAtFilter
+    hrm.stronglyMeasurableAtFilter
+    ((integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).1 h))
+  linarith
 
 /-- Finite power-law constants for the right and left tails determine the sharp positive
 absolute-moment threshold whenever their sum is nonzero. Either individual constant may be

@@ -71,6 +71,12 @@ theorem lossProduct_pos (b k : ℝ) (l : ℕ) : 0 < lossProduct b k l := by
   rw [lossProduct_def]
   exact Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)
 
+/-- The loss product at `l` is at most `(l + n) ^ n`, with `n` the number of its factors. -/
+theorem lossProduct_le_pow (b k : ℝ) (l : ℕ) :
+    lossProduct b k l ≤ (l + lossFactorCount b k) ^ lossFactorCount b k := by
+  rw [lossProduct_def]
+  exact (Nat.ascFactorial_le_pow_add _ _).trans (Nat.pow_le_pow_left (by omega) _)
+
 /-- The multiplicity of `p` in the loss product is at least that in the factorial of its length. -/
 theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) (b k : ℝ) (l : ℕ) :
     multiplicity p (lossFactorCount b k).factorial ≤ multiplicity p (lossProduct b k l) := by

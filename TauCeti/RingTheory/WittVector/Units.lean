@@ -58,12 +58,16 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
+* `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
+  ideal iff its image in `R` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
 * `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
   `a - b` is a unit of `R`.
 * `RingHom.injective_comp_teichmuller`: for a field `k` of characteristic `p`, `x ↦ φ [x]` is
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
+* `WittVector.ker_constantCoeff_le_jacobson`: in characteristic `p`, the Witt vectors with `x₀ = 0`
+  lie in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
@@ -220,6 +224,17 @@ theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff
   ⟨fun h ↦ by simpa using h.map (constantCoeff (p := p) (R := R)),
     fun ⟨_, ha⟩ ↦ (mkUnit ha.symm).isUnit⟩
 
+/-- Over a ring `R` of characteristic `p`, an ideal of `𝕎 R` is the unit ideal exactly when the
+zeroth Witt coordinates of its elements form the unit ideal of `R`. -/
+theorem map_constantCoeff_eq_top_iff {I : Ideal (𝕎 R)} :
+    I.map (constantCoeff : 𝕎 R →+* R) = ⊤ ↔ I = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Ideal.map_top]⟩
+  obtain ⟨x, hx, hx1⟩ := (Ideal.mem_map_iff_of_surjective _ (constantCoeff_surjective p)).1
+    (h ▸ Submodule.mem_top (x := (1 : R)))
+  refine Ideal.eq_top_of_isUnit_mem _ hx (isUnit_iff_isUnit_coeff_zero.2 ?_)
+  rw [← constantCoeff_apply, hx1]
+  exact isUnit_one
+
 /-- In characteristic `p`, a natural number is a unit of `𝕎 R` exactly when `p` does not divide
 it. -/
 theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : 𝕎 R) ↔ ¬p ∣ n := by
@@ -243,14 +258,17 @@ theorem _root_.RingHom.injective_comp_teichmuller {k K : Type*} [Field k] [CharP
   have h' : φ (teichmuller p x) = φ (teichmuller p y) := h
   simpa [sub_eq_zero.mpr h'] using hu.map φ
 
-/-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`: every `p y + 1` has zeroth
-Witt coordinate `1`. -/
-theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
+/-- In characteristic `p`, the Witt vectors with vanishing zeroth Witt coordinate lie in the
+Jacobson radical of `𝕎 R`. -/
+theorem ker_constantCoeff_le_jacobson :
+    RingHom.ker (constantCoeff (p := p) (R := R)) ≤ Ring.jacobson (𝕎 R) := fun x hx ↦
   Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_iff_isUnit_coeff_zero.mpr <| by
-    have h : constantCoeff (p := p) ((p : 𝕎 R) * y + 1) = 1 := by
-      simp only [map_add, map_mul, map_natCast, map_one, CharP.cast_eq_zero, zero_mul, zero_add]
-    rw [constantCoeff_apply] at h
-    exact h ▸ isUnit_one
+    simp [← constantCoeff_apply, RingHom.mem_ker.mp hx]
+
+/-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`. -/
+theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
+  ker_constantCoeff_le_jacobson <| RingHom.mem_ker.mpr <| by
+    rw [map_natCast, CharP.cast_eq_zero]
 
 /-- In characteristic `p`, `p` is a nonzerodivisor of `𝕎 R` exactly when `R` is reduced: `x * p`
 is `V (F x)`, whose Witt coordinates are `0, x₀ ^ p, x₁ ^ p, …`, so `x * p = 0` exactly when every
@@ -301,6 +319,14 @@ theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field
     Function.Injective φ :=
   TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map φ
     (WittVector.irreducible p) (by simpa [map_natCast] using hp)
+
+/-- If `p ≠ 0` in a reduced algebra `A` over `𝕎 k`, for a perfect field `k` of characteristic `p`,
+then `𝕎 k → A` is injective. -/
+theorem faithfulSMul_of_natCast_ne_zero {k A : Type*} [Field k] [CharP k p] [PerfectRing k p]
+    [CommSemiring A] [IsReduced A] [Algebra (𝕎 k) A] (hp : (p : A) ≠ 0) :
+    FaithfulSMul (𝕎 k) A :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (RingHom.injective_of_not_isNilpotent_natCast _ (isNilpotent_iff_eq_zero.not.mpr hp))
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/

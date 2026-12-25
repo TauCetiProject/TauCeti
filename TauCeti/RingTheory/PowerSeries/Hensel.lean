@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
@@ -16,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Depressed
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.Henselian.Factorization
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
@@ -69,6 +71,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   exactly one root of `P`, for any polynomial `P` over `R⟦t⟧`, monic or not.
 * `Polynomial.IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc`: Newton's recursion for
   the coefficients of a root.
+* `Polynomial.Splits.of_splits_map_constantCoeff_of_separable_map`: a polynomial over `R⟦t⟧`
+  splits into linear factors if its reduction modulo `t` is separable and splits, and its leading
+  coefficient has unit constant term.
 * `Polynomial.Monic.exists_monic_mul_eq_of_nextCoeff_map_eq_zero`: over a field `K`, a monic
   polynomial over `K⟦t⟧` whose reduction is depressed, splits, has invertible degree and is not a
   power of `X` factors into two monic factors of positive degree. This is the degree-lowering
@@ -416,6 +421,25 @@ theorem IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc {P : R⟦X⟧[X
   linear_combination hcoeff
 
 end SimpleRoot
+
+section SplitSeparable
+
+variable {R : Type*} [CommRing R]
+
+/-- **Split separable reductions lift over `R⟦t⟧`.** If the reduction modulo `t` of a polynomial
+`P` over `R⟦t⟧` is separable and splits into linear factors over `R`, and the leading coefficient
+of `P` has unit constant term, then `P` splits into linear factors over `R⟦t⟧`. -/
+theorem Splits.of_splits_map_constantCoeff_of_separable_map {P : R⟦X⟧[X]}
+    (hs : (P.map PowerSeries.constantCoeff).Splits)
+    (hsep : (P.map PowerSeries.constantCoeff).Separable)
+    (hlead : IsUnit (PowerSeries.constantCoeff P.leadingCoeff)) : P.Splits := by
+  have : HenselianRing R⟦X⟧ (RingHom.ker (PowerSeries.constantCoeff (R := R))) := by
+    rw [PowerSeries.ker_constantCoeff]
+    infer_instance
+  exact hs.of_splits_map_of_separable_map PowerSeries.constantCoeff_surj hsep
+    (PowerSeries.isUnit_iff_constantCoeff.mpr hlead)
+
+end SplitSeparable
 
 section Splitting
 

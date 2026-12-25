@@ -10,7 +10,9 @@ public import TauCeti.Topology.VectorBundle.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 import TauCeti.Topology.FiberBundle.Pullback
+import TauCeti.Topology.VectorBundle.FiberCast
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Pullback
+import TauCeti.Topology.VectorBundle.PointwiseContinuity
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -73,6 +75,9 @@ needed.
   source, for instance the model fibre.
 * `TauCeti.continuousOn_trans_symm_of_continuousOn_frame`: the same for frames continuous over a
   subset of the domain of the map.
+* `TauCeti.exists_continuous_frame_apply_eq_of_comp_eq_const`: a continuous frame, read through a
+  self-map along which the map is constant, differs from a fixed frame at that point by a
+  continuous family of automorphisms.
 * `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
   vectors in a continuous frame of a finite-rank bundle are continuous.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
@@ -231,13 +236,9 @@ theorem continuousOn_continuousLinearMapAt_comp [CompleteSpace 𝕜] [FiniteDime
     (hφ : Continuous fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2))
     (e : Trivialization F (π F E)) [e.IsLinear 𝕜] :
     ContinuousOn (fun y ↦ (e.continuousLinearMapAt 𝕜 (f y)).comp (φ y : F →L[𝕜] E (f y)))
-      (f ⁻¹' e.baseSet) := by
-  refine continuousOn_clm_apply.2 fun v ↦ ?_
-  have hc : ContinuousOn (fun y ↦ (e (TotalSpace.mk' F (f y) (φ y v))).2) (f ⁻¹' e.baseSet) :=
-    continuous_snd.comp_continuousOn (e.continuousOn.comp
-      (hφ.comp (Continuous.prodMk_left v)).continuousOn fun y hy ↦ e.mem_source.2 hy)
-  refine hc.congr fun y (hy : f y ∈ e.baseSet) ↦ ?_
-  simp [e.coe_linearMapAt_of_mem hy]
+      (f ⁻¹' e.baseSet) :=
+  continuousOn_continuousLinearMapAt_comp_of_forall
+    (φ := fun y ↦ (φ y : F →L[𝕜] E (f y))) (fun v ↦ hφ.comp (Continuous.prodMk_left v)) e
 
 /-- **Coordinates in a continuous frame.** If `φ` is a continuous frame of a finite-rank vector
 bundle along `f` and `s y ∈ E (f y)` is a family of vectors, continuous as a map to the total
@@ -312,6 +313,28 @@ theorem continuous_trans_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
       (continuous_const (y := (ι : W →L[𝕜] F)))).congr fun y ↦ ?_
   ext v
   simp
+
+/-- **Comparing a frame with a fixed one.** Let `φ` be a continuous frame of a finite-rank vector
+bundle along `f`, with source a normed space `W`, and `ρ` a continuous self-map of the domain of
+`f` along which `f` is constant at `x`. For every linear isomorphism `p : W ≃ E x`, the changes of
+frame `A y = φ (ρ y)⁻¹ ∘ p` form a continuous family of automorphisms of `W`, with
+`φ (ρ y) (A y v) = p v` in the total space. -/
+theorem exists_continuous_frame_apply_eq_of_comp_eq_const [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 F] [VectorBundle 𝕜 F E] {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] {φ : ∀ y, W ≃L[𝕜] E (f y)}
+    (hφ : Continuous fun q : B × W ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) {ρ : B → B}
+    (hρ : Continuous ρ) {x : X} (hx : ∀ y, f (ρ y) = x) (p : W ≃L[𝕜] E x) :
+    ∃ A : B → W ≃L[𝕜] W, Continuous (fun y ↦ (A y : W →L[𝕜] W)) ∧
+      ∀ y v, TotalSpace.mk' F (f (ρ y)) (φ (ρ y) (A y v)) = TotalSpace.mk' F x (p v) := by
+  -- `p`, read as a frame along `f ∘ ρ`.
+  let p' (y : B) : W ≃L[𝕜] E (f (ρ y)) := p.trans (fiberCast (hx y).symm)
+  have hp' : Continuous fun q : B × W ↦ TotalSpace.mk' F (f (ρ q.1)) (p' q.1 q.2) := by
+    simp only [p', ContinuousLinearEquiv.trans_apply, mk_fiberCast]
+    exact (FiberBundle.continuous_totalSpaceMk F E x).comp (p.continuous.comp continuous_snd)
+  refine ⟨fun y ↦ (p' y).trans (φ (ρ y)).symm,
+    continuous_trans_symm_of_continuous_frame (f := f ∘ ρ) hp'
+      (hφ.comp ((hρ.comp continuous_fst).prodMk continuous_snd)), fun y v ↦ ?_⟩
+  simp [p']
 
 /-- **Two frames continuous over a set differ there by a continuous family of automorphisms.**
 The relative form of `TauCeti.continuous_trans_symm_of_continuous_frame`: if `φ` and `ψ` are

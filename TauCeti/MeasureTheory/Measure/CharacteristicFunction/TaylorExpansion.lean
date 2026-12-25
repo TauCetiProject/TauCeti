@@ -11,6 +11,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Taylor bounds for characteristic functions
@@ -40,6 +41,8 @@ third absolute central moments makes this expansion uniform over the rows of a t
   `P[X ^ 2] = 1`, eventually near `0`, `‖φ(t)‖ ≤ exp (-(t² / 4))`.
 * `MeasureTheory.exists_norm_charFun_mul_le_exp`: the same bound for the rescaled function
   `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
+* `MeasureTheory.exists_norm_charFun_le_exp_neg_variance`: for `X` not necessarily centred,
+  `‖φ(t)‖ ≤ exp (-(Var[X] / 4) t²)` near `0`.
 * `MeasureTheory.MemLp.charFun_sub_one_sub_eq_integral`: the characteristic function of a
   centred law with finite second moment minus its quadratic approximation is the integral of the
   quadratic Taylor remainder.
@@ -118,6 +121,33 @@ theorem exists_norm_charFun_mul_le_exp (hX : AEMeasurable X P) (h0 : P[X] = 0)
         gcongr
         linarith
     _ < ε := by field_simp; linarith
+
+/-- For a real random variable `X`, the characteristic function `φ` of its law satisfies
+`‖φ(t)‖ ≤ exp (-(Var[X] / 4) t²)` on a window `|t| ≤ δ` around the origin. No centring is needed,
+since the modulus does not depend on the mean. If `X` is not square integrable, then `Var[X] = 0`
+by Mathlib's convention and the bound is trivial. -/
+theorem exists_norm_charFun_le_exp_neg_variance (hX : AEMeasurable X P) :
+    ∃ δ > 0, ∀ t, |t| ≤ δ →
+      ‖charFun (P.map X) t‖ ≤ Real.exp (-(Var[X; P] / 4) * t ^ 2) := by
+  set V := Var[X; P]
+  rcases (ProbabilityTheory.variance_nonneg X P).eq_or_lt with hV | hV
+  · exact ⟨1, one_pos, fun t _ ↦ by simpa [V, ← hV] using norm_charFun_le_one t⟩
+  have hX₂ := ProbabilityTheory.memLp_two_of_variance_ne_zero hX.aestronglyMeasurable hV.ne'
+  have hsq : √V ^ 2 = V := Real.sq_sqrt hV.le
+  -- `Z = (X - m) / √V` is standardized, and `‖φ(t)‖ = ‖ψ(√V t)‖` for its characteristic
+  -- function `ψ`.
+  set Z := fun ω ↦ (X ω - P[X]) / √V
+  obtain ⟨δ, hδ, h⟩ := exists_norm_charFun_mul_le_exp (X := Z) (by fun_prop)
+    (TauCeti.integral_sub_integral_div_sqrt_variance (hX₂.integrable one_le_two))
+    (TauCeti.integral_sub_integral_div_sqrt_variance_sq hX hV.ne') √V
+  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
+  have hZ : (fun ω ↦ √V * Z ω) = fun ω ↦ X ω - P[X] := by
+    ext ω
+    have : √V ≠ 0 := (Real.sqrt_pos.2 hV).ne'
+    simp only [Z]
+    field_simp
+  rw [← Measure.norm_charFun_map_sub_const P X P[X], ← hZ, charFun_map_mul_comp (by fun_prop)]
+  simpa only [hsq] using h t ht
 
 /-- For a centred law with finite second moment, the error in the quadratic approximation of
 its characteristic function is the integral of the quadratic Taylor remainder. -/
