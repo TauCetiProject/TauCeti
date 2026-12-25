@@ -16,7 +16,9 @@ expression is a member `k` with an index `b : Fin #(D.rootIndices k)`, denoting 
 distinct real root `y ↦ (P k y).roots.toFinset.orderEmbOfFin _ b` of the member, in increasing
 order. By `TauCeti.Delineation.orderEmbOfFin_roots_toFinset` it is the stack root at the fixed
 position `D.rootOrderEmb k b`, so everything about indexed roots that only involves their order
-is decided by the stack positions, uniformly over the base:
+is decided by the stack positions, uniformly over the base. The statements below are the
+indexed-root forms of the general facts about stacks in
+`TauCeti.Geometry.RealAlgebraic.Stack.Compare`:
 
 * two indexed root expressions compare in the same way at every point of the base, as their
   positions do;
@@ -129,11 +131,8 @@ theorem setOf_mem_Ioo_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
       (⋃ l ∈ Set.Ioo (D.rootOrderEmb k b) (D.rootOrderEmb k' b'), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
-    fun c ↦ c k b = .gt ∧ c k' b' = .lt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Ioo,
-    Set.mem_Ioc] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Ioo_eq D.strictMono_root _ _
 
 /-- The points between two indexed root expressions, inclusive, form the sections between their
 positions, inclusive, and the sectors above the lower position and below the upper one. -/
@@ -144,11 +143,8 @@ theorem setOf_mem_Icc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
       (⋃ l ∈ Set.Icc (D.rootOrderEmb k b) (D.rootOrderEmb k' b'), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
-    fun c ↦ c k b ≠ .lt ∧ c k' b' ≠ .gt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Icc,
-    Set.mem_Ioc] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Icc_eq D.strictMono_root _ _
 
 /-- The points at or above one indexed root expression and strictly below another form the sections
 from the lower position up to but excluding the upper one, and the sectors in between. -/
@@ -159,11 +155,8 @@ theorem setOf_mem_Ico_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
       (⋃ l ∈ Set.Ico (D.rootOrderEmb k b) (D.rootOrderEmb k' b'), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
-    fun c ↦ c k b ≠ .lt ∧ c k' b' = .lt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Ico,
-    Set.mem_Ioc] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Ico_eq D.strictMono_root _ _
 
 /-- The points strictly above one indexed root expression and at or below another form the sections
 above the lower position up to and including the upper one, and the sectors in between. -/
@@ -174,11 +167,8 @@ theorem setOf_mem_Ioc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
       (⋃ l ∈ Set.Ioc (D.rootOrderEmb k b) (D.rootOrderEmb k' b'), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
-    fun c ↦ c k b = .gt ∧ c k' b' ≠ .gt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Ioc,
-    Set.mem_Ioc] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Ioc_eq D.strictMono_root _ _
 
 /-- The points strictly below an indexed root expression form the sections and the sectors below
 its position. -/
@@ -187,9 +177,8 @@ theorem setOf_mem_Iio_eq {k : ι} (b : Fin #(D.rootIndices k)) :
         Set.Iio ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Iio (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Iic (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet fun c ↦ c k b = .lt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Iio, Set.mem_Iic] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Iio_eq D.strictMono_root _
 
 /-- The points at or below an indexed root expression form the sections up to and including its
 position and the sectors below it. -/
@@ -198,9 +187,8 @@ theorem setOf_mem_Iic_eq {k : ι} (b : Fin #(D.rootIndices k)) :
         Set.Iic ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Iic (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Iic (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet fun c ↦ c k b ≠ .gt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Iic, Set.mem_Iic] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Iic_eq D.strictMono_root _
 
 /-- The points strictly above an indexed root expression form the sections and the sectors above
 its position. -/
@@ -209,9 +197,8 @@ theorem setOf_mem_Ioi_eq {k : ι} (b : Fin #(D.rootIndices k)) :
         Set.Ioi ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Ioi (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioi (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet fun c ↦ c k b = .gt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Ioi, Set.mem_Ioi] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Ioi_eq D.strictMono_root _
 
 /-- The points at or above an indexed root expression form the sections from its position upwards
 and the sectors above it. -/
@@ -220,9 +207,8 @@ theorem setOf_mem_Ici_eq {k : ι} (b : Fin #(D.rootIndices k)) :
         Set.Ici ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Ici (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioi (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
-  have := D.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet fun c ↦ c k b ≠ .lt
-  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
-    reduceCtorEq, imp_false, not_lt, not_le, Set.mem_ofPred_eq, Set.mem_Ici, Set.mem_Ioi] using this
+  simp only [D.orderEmbOfFin_roots_toFinset]
+  exact TauCeti.setOf_mem_Ici_eq D.strictMono_root _
 
 /-! ### Lifting fiber coverings -/
 
@@ -235,11 +221,9 @@ theorem iUnion_eq_univ_of_forall_mk_mem_iUnion {κ : Type*} {A : κ → Set (X �
       compare z.2 ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b) =
         compare w.2 ((P k w.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k w.1) b)) →
       z ∈ A c → w ∈ A c)
-    {x : X} (hx : ∀ t, (x, t) ∈ ⋃ c, A c) : ⋃ c, A c = Set.univ := by
-  refine Set.eq_univ_of_forall fun z ↦ ?_
-  obtain ⟨t, ht⟩ := D.exists_forall_compare_eq x z.1 z.2
-  obtain ⟨c, hc⟩ := Set.mem_iUnion.1 (hx t)
-  exact Set.mem_iUnion.2 ⟨c, hA c (x, t) z ht hc⟩
+    {x : X} (hx : ∀ t, (x, t) ∈ ⋃ c, A c) : ⋃ c, A c = Set.univ :=
+  TauCeti.iUnion_eq_univ_of_forall_mk_mem_iUnion D.strictMono_root
+    (fun c z w h ↦ hA c z w fun k b ↦ by simp only [D.orderEmbOfFin_roots_toFinset, h]) hx
 
 /-- **Lifting fiber disjointness.** Let `A c` be sets of points each cut out by comparisons of the
 height with the indexed root expressions, in the sense that membership only depends on how the
@@ -251,10 +235,8 @@ theorem pairwise_disjoint_of_pairwise_disjoint_preimage_mk {κ : Type*} {A : κ 
         compare w.2 ((P k w.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k w.1) b)) →
       z ∈ A c → w ∈ A c)
     {x : X} (hx : Pairwise (Disjoint on fun c ↦ Prod.mk x ⁻¹' A c)) :
-    Pairwise (Disjoint on A) := by
-  refine fun c c' hcc' ↦ Set.disjoint_left.2 fun z hz hz' ↦ ?_
-  obtain ⟨t, ht⟩ := D.exists_forall_compare_eq x z.1 z.2
-  have ht' := fun k b ↦ (ht k b).symm
-  exact Set.disjoint_left.1 (hx hcc') (hA c z (x, t) ht' hz) (hA c' z (x, t) ht' hz')
+    Pairwise (Disjoint on A) :=
+  TauCeti.pairwise_disjoint_of_pairwise_disjoint_preimage_mk D.strictMono_root
+    (fun c z w h ↦ hA c z w fun k b ↦ by simp only [D.orderEmbOfFin_roots_toFinset, h]) hx
 
 end TauCeti.Delineation

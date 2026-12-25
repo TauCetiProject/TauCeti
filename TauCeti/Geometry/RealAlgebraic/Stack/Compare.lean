@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 
+import Mathlib.Order.CountableDenseLinearOrder
+
 /-!
 # Comparison patterns of a stack
 
@@ -21,7 +23,9 @@ base, so every pattern that occurs over one point of the base occurs over every 
 (`TauCeti.exists_forall_compare_eq`). A set of points cut out by a condition on comparison
 patterns is the union of the sections and sectors whose patterns satisfy the condition
 (`TauCeti.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet`). This decomposes regions bounded
-by sections of the stack, such as the points strictly between two sections, into cells.
+by sections of the stack, such as the points strictly between two sections, into cells. Sets whose
+membership only depends on the comparison pattern therefore cover the cylinder, or are pairwise
+disjoint, as soon as they do so on a single fiber.
 
 ## Main declarations
 
@@ -31,11 +35,16 @@ by sections of the stack, such as the points strictly between two sections, into
   every point.
 * `TauCeti.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet`: the set of points whose
   comparison pattern satisfies a condition is a union of sections and sectors.
+* `TauCeti.setOf_mem_Ioo_eq` and its variants for the other intervals: the explicit sections and
+  sectors making up a region between sections.
+* `TauCeti.iUnion_eq_univ_of_forall_mk_mem_iUnion`,
+  `TauCeti.pairwise_disjoint_of_pairwise_disjoint_preimage_mk`: lifting fiber coverings and
+  disjointness.
 -/
 
 public section
 
-open Set
+open Function Set
 
 namespace TauCeti
 
@@ -69,21 +78,14 @@ theorem exists_forall_compare_eq [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder
     (hx : StrictMono fun i ↦ θ i x) (hy : StrictMono fun i ↦ θ i y) (s : α) :
     ∃ t, ∀ i, compare t (θ i x) = compare s (θ i y) := by
   have : Nonempty α := ⟨s⟩
-  -- Restrict the stack to the base `Bool`, with `true` over `x` and `false` over `y`.
-  let θ' : Fin k → Bool → α := fun i b ↦ θ i (bif b then x else y)
-  have hθ' (b : Bool) : StrictMono fun i ↦ θ' i b := by cases b <;> assumption
-  obtain ⟨l, hl⟩ | ⟨j, hj⟩ : (∃ l, (false, s) ∈ sectionSet θ' l) ∨
-      ∃ j, (false, s) ∈ sectorSet θ' j := by
-    simpa only [mem_union, mem_iUnion] using (iUnion_sectionSet_union_iUnion_sectorSet
-      fun b ↦ (hθ' b).monotone).ge (mem_univ (false, s))
-  -- `θ' i true` and `θ' i false` reduce to `θ i x` and `θ i y`.
-  · refine ⟨θ l x, fun i ↦ ?_⟩
-    exact ((mem_sectionSet_iff_forall_compare (z := (true, θ l x)) (hθ' true)).1
-      (mem_sectionSet.2 rfl) i).trans ((mem_sectionSet_iff_forall_compare hy).1 hl i).symm
-  · obtain ⟨⟨b, t⟩, ht, hb⟩ := (fst_image_sectorSet hθ' j).ge (mem_univ true)
-    obtain rfl : b = true := hb
-    exact ⟨t, fun i ↦ (mem_sectorSet_iff_forall_compare.1 ht i).trans
-      (mem_sectorSet_iff_forall_compare.1 hj i).symm⟩
+  -- The sections over `y` and over `x` are in the same order, so `θ i y ↦ θ i x` is a finite
+  -- partial isomorphism, which extends to `s`.
+  let f : Order.PartialIso α α := ⟨Finset.univ.image fun i ↦ (θ i y, θ i x), by
+    simp [hx.cmp_map_eq, hy.cmp_map_eq]⟩
+  obtain ⟨t, ht⟩ := f.exists_across s
+  refine ⟨t, fun i ↦ ?_⟩
+  rw [← cmp_eq_compare, ← cmp_eq_compare, cmp_eq_cmp_symm,
+    ← ht _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))]
 
 /-- For a pointwise strictly increasing stack, the set of points whose comparison pattern with
 the sections satisfies `Φ` is the union of the sections `l` with `Φ (compare l ·)` and the
@@ -111,5 +113,116 @@ theorem setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet (hθ : ∀ x, Strict
   · rintro (⟨l, h, hl⟩ | ⟨j, h, hj⟩)
     · exact (hsec hl).symm ▸ h
     · exact (hsec' hj).symm ▸ h
+
+/-! ### Regions between sections -/
+
+/-- For a pointwise strictly increasing stack, the points strictly between sections `i` and `i'`
+form the sections strictly between them and the sectors above `i` and below `i'`. -/
+theorem setOf_mem_Ioo_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+    {z : X × α | z.2 ∈ Ioo (θ i z.1) (θ i' z.1)} =
+      (⋃ l ∈ Ioo i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq, mem_Ioo,
+    mem_Ioc] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ
+      fun c ↦ c i = .gt ∧ c i' = .lt
+
+/-- For a pointwise strictly increasing stack, the points between sections `i` and `i'`, inclusive,
+form the sections between them, inclusive, and the sectors above `i` and below `i'`. -/
+theorem setOf_mem_Icc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+    {z : X × α | z.2 ∈ Icc (θ i z.1) (θ i' z.1)} =
+      (⋃ l ∈ Icc i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq, mem_Icc,
+    mem_Ioc] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ
+      fun c ↦ c i ≠ .lt ∧ c i' ≠ .gt
+
+/-- For a pointwise strictly increasing stack, the points at or above section `i` and strictly below
+section `i'` form the sections from `i` up to but excluding `i'`, and the sectors in between. -/
+theorem setOf_mem_Ico_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+    {z : X × α | z.2 ∈ Ico (θ i z.1) (θ i' z.1)} =
+      (⋃ l ∈ Ico i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq, mem_Ico,
+    mem_Ioc] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ
+      fun c ↦ c i ≠ .lt ∧ c i' = .lt
+
+/-- For a pointwise strictly increasing stack, the points strictly above section `i` and at or below
+section `i'` form the sections above `i` up to and including `i'`, and the sectors in between. -/
+theorem setOf_mem_Ioc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+    {z : X × α | z.2 ∈ Ioc (θ i z.1) (θ i' z.1)} =
+      (⋃ l ∈ Ioc i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq,
+    mem_Ioc] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ
+      fun c ↦ c i = .gt ∧ c i' ≠ .gt
+
+/-- For a pointwise strictly increasing stack, the points strictly below section `i` form the
+sections and the sectors below it. -/
+theorem setOf_mem_Iio_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    {z : X × α | z.2 ∈ Iio (θ i z.1)} =
+      (⋃ l ∈ Iio i, sectionSet θ l) ∪ ⋃ j ∈ Iic i.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq, mem_Iio,
+    mem_Iic] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ fun c ↦ c i = .lt
+
+/-- For a pointwise strictly increasing stack, the points at or below section `i` form the sections
+up to and including `i` and the sectors below it. -/
+theorem setOf_mem_Iic_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    {z : X × α | z.2 ∈ Iic (θ i z.1)} =
+      (⋃ l ∈ Iic i, sectionSet θ l) ∪ ⋃ j ∈ Iic i.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq,
+    mem_Iic] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ fun c ↦ c i ≠ .gt
+
+/-- For a pointwise strictly increasing stack, the points strictly above section `i` form the
+sections and the sectors above it. -/
+theorem setOf_mem_Ioi_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    {z : X × α | z.2 ∈ Ioi (θ i z.1)} =
+      (⋃ l ∈ Ioi i, sectionSet θ l) ∪ ⋃ j ∈ Ioi i.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq,
+    mem_Ioi] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ fun c ↦ c i = .gt
+
+/-- For a pointwise strictly increasing stack, the points at or above section `i` form the sections
+from `i` upwards and the sectors above it. -/
+theorem setOf_mem_Ici_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+    {z : X × α | z.2 ∈ Ici (θ i z.1)} =
+      (⋃ l ∈ Ici i, sectionSet θ l) ∪ ⋃ j ∈ Ioi i.castSucc, sectorSet θ j := by
+  simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
+    reduceCtorEq, imp_false, not_lt, not_le, mem_ofPred_eq, mem_Ici,
+    mem_Ioi] using setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet hθ fun c ↦ c i ≠ .lt
+
+/-! ### Lifting fiber coverings -/
+
+section Lift
+
+variable [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {κ : Type*} {A : κ → Set (X × α)}
+
+/-- **Lifting fiber coverings.** Let the stack be pointwise strictly increasing, with values in a
+dense linear order without endpoints, and let `A c` be sets of points whose membership only depends
+on how the height compares with every section. If they cover the fiber over one point `x` of the
+base, then they cover the cylinder. -/
+theorem iUnion_eq_univ_of_forall_mk_mem_iUnion (hθ : ∀ x, StrictMono fun i ↦ θ i x)
+    (hA : ∀ c z w, (∀ i, compare z.2 (θ i z.1) = compare w.2 (θ i w.1)) → z ∈ A c → w ∈ A c)
+    {x : X} (hx : ∀ t, (x, t) ∈ ⋃ c, A c) : ⋃ c, A c = univ := by
+  refine eq_univ_of_forall fun z ↦ ?_
+  obtain ⟨t, ht⟩ := exists_forall_compare_eq (hθ x) (hθ z.1) z.2
+  obtain ⟨c, hc⟩ := mem_iUnion.1 (hx t)
+  exact mem_iUnion.2 ⟨c, hA c (x, t) z ht hc⟩
+
+/-- **Lifting fiber disjointness.** Let the stack be pointwise strictly increasing, with values in
+a dense linear order without endpoints, and let `A c` be sets of points whose membership only
+depends on how the height compares with every section. If they are pairwise disjoint on the fiber
+over one point `x` of the base, then they are pairwise disjoint. -/
+theorem pairwise_disjoint_of_pairwise_disjoint_preimage_mk (hθ : ∀ x, StrictMono fun i ↦ θ i x)
+    (hA : ∀ c z w, (∀ i, compare z.2 (θ i z.1) = compare w.2 (θ i w.1)) → z ∈ A c → w ∈ A c)
+    {x : X} (hx : Pairwise (Disjoint on fun c ↦ Prod.mk x ⁻¹' A c)) :
+    Pairwise (Disjoint on A) := by
+  refine fun c c' hcc' ↦ disjoint_left.2 fun z hz hz' ↦ ?_
+  obtain ⟨t, ht⟩ := exists_forall_compare_eq (hθ x) (hθ z.1) z.2
+  have ht' := fun i ↦ (ht i).symm
+  exact disjoint_left.1 (hx hcc') (hA c z (x, t) ht' hz) (hA c' z (x, t) ht' hz')
+
+end Lift
 
 end TauCeti
