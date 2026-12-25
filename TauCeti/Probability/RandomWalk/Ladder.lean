@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.WithTop.Untop0
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.CenteredFiniteVariance
 public import TauCeti.Probability.RandomWalk.Killed
-import Mathlib.Algebra.Order.WithTop.Untop0
+import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
@@ -80,37 +81,6 @@ namespace TauCeti.Probability.RandomWalk
 
 variable {weak : Bool} {k m n : ℕ} {w : ℕ → ℝ}
 
-/-! ### Finite times as natural-number casts
-
-Finite epochs are written with `Nat.cast`, while the general lemmas on `WithTop`, stopped values and
-hitting times use `WithTop.some`. The private lemmas below restate those needed here with
-`Nat.cast`. -/
-
-@[simp]
-private theorem untopD_natCast (m d : ℕ) : (m : WithTop ℕ).untopD d = m := by
-  rw [Nat.cast_withTop, WithTop.untopD_coe]
-
-@[simp]
-private theorem recTopCoe_natCast {α : Type*} (a : α) (f : ℕ → α) (m : ℕ) :
-    (m : WithTop ℕ).recTopCoe a f = f m := by
-  rw [Nat.cast_withTop, WithTop.recTopCoe_coe]
-
-private theorem exists_eq_natCast {t : WithTop ℕ} (h : t ≠ ⊤) : ∃ m : ℕ, t = m := by
-  obtain ⟨m, rfl⟩ := WithTop.ne_top_iff_exists.1 h
-  exact ⟨m, (Nat.cast_withTop m).symm⟩
-
-private theorem stoppedValue_of_eq_natCast {Ω β : Type*} {u : ℕ → Ω → β} {τ : Ω → WithTop ℕ}
-    {ω : Ω} (h : τ ω = m) : stoppedValue u τ ω = u m ω :=
-  stoppedValue_of_eq (h.trans (Nat.cast_withTop m))
-
-private theorem hittingAfter_le_natCast_iff {u : ℕ → ℝ} {s : Set ℝ} :
-    hittingAfter u s m ≤ n ↔ ∃ j ∈ Icc m n, u j ∈ s := by
-  rw [Nat.cast_withTop, Function.hittingAfter_le_iff]
-
-private theorem hittingAfter_eq_natCast_iff {u : ℕ → ℝ} {s : Set ℝ} :
-    hittingAfter u s m = n ↔ m ≤ n ∧ u n ∈ s ∧ ∀ j ∈ Ico m n, u j ∉ s := by
-  rw [Nat.cast_withTop, Function.hittingAfter_eq_iff]
-
 /-! ### Ladder epochs -/
 
 /-- The successive descending ladder epochs of the walk started at zero: the zeroth epoch is `0`,
@@ -135,7 +105,7 @@ since time `m` is outside the allowed half-line. -/
 theorem ladderTime_succ_of_eq_natCast (h : ladderTime weak k w = m) :
     ladderTime weak (k + 1) w =
       hittingAfter (fun j ↦ position 0 j w - position 0 m w) (allowed weak)ᶜ (m + 1) := by
-  rw [ladderTime, h, recTopCoe_natCast]
+  rw [ladderTime, h, WithTop.recTopCoe_natCast]
 
 /-- The first epoch is the first positive time at which the walk is outside the allowed
 half-line. -/
@@ -150,7 +120,7 @@ theorem ladderTime_succ_le_natCast_iff :
       ∃ j ∈ Ioc m n, position 0 j w - position 0 m w ∉ allowed weak := by
   by_cases h : ladderTime weak k w = ⊤
   · simp [ladderTime_succ_of_eq_top h, h]
-  · obtain ⟨m, hm⟩ := exists_eq_natCast h
+  · obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast h
     simp [ladderTime_succ_of_eq_natCast hm, hm, hittingAfter_le_natCast_iff]
 
 /-- The next epoch is `n` exactly when the current epoch `m` is finite and `n` is the first time
@@ -161,7 +131,7 @@ theorem ladderTime_succ_eq_natCast_iff :
       ∀ j ∈ Ioo m n, position 0 j w - position 0 m w ∈ allowed weak := by
   by_cases h : ladderTime weak k w = ⊤
   · simp [ladderTime_succ_of_eq_top h, h]
-  · obtain ⟨m, hm⟩ := exists_eq_natCast h
+  · obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast h
     simp [ladderTime_succ_of_eq_natCast hm, hm, hittingAfter_eq_natCast_iff]
 
 /-- **Survival and the first ladder epoch.** The walk survives `n` steps from zero exactly when
@@ -174,7 +144,7 @@ theorem natCast_lt_ladderTime_one_iff :
 /-- A finite epoch is followed by a later one, possibly infinite. -/
 theorem ladderTime_lt_ladderTime_succ (h : ladderTime weak k w ≠ ⊤) :
     ladderTime weak k w < ladderTime weak (k + 1) w := by
-  obtain ⟨m, hm⟩ := exists_eq_natCast h
+  obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast h
   rw [hm, ← not_le, ladderTime_succ_le_natCast_iff]
   simp [hm]
 
@@ -202,10 +172,10 @@ theorem ladderTime_succ_eq_ladderTime_one_shift_iterate_add (h : ladderTime weak
 /-- The depth below the origin of the walk at its `k`-th descending ladder epoch, set to zero at an
 infinite epoch. -/
 def ladderDepth (weak : Bool) (k : ℕ) (w : ℕ → ℝ) : ℝ≥0 :=
-  (-position 0 ((ladderTime weak k w).untopD 0) w).toNNReal
+  (-position 0 (ladderTime weak k w).untop₀ w).toNNReal
 
 theorem ladderDepth_def (weak : Bool) (k : ℕ) (w : ℕ → ℝ) :
-    ladderDepth weak k w = (-position 0 ((ladderTime weak k w).untopD 0) w).toNNReal :=
+    ladderDepth weak k w = (-position 0 (ladderTime weak k w).untop₀ w).toNNReal :=
   (rfl)
 
 @[simp]
@@ -231,7 +201,7 @@ theorem position_nonpos_of_ladderTime_eq (h : ladderTime weak k w = m) :
 /-- At a finite epoch `m` the depth is minus the position of the walk. -/
 theorem coe_ladderDepth_of_eq_natCast (h : ladderTime weak k w = m) :
     (ladderDepth weak k w : ℝ) = -position 0 m w := by
-  rw [ladderDepth, h, untopD_natCast,
+  rw [ladderDepth, h, WithTop.untop₀_natCast, Nat.cast_id,
     Real.coe_toNNReal _ (neg_nonneg.2 (position_nonpos_of_ladderTime_eq h))]
 
 /-- Between the finite epoch `m` and the next one, also finite, the depth increases by the first
@@ -241,7 +211,7 @@ theorem ladderDepth_succ_eq_add (h : ladderTime weak k w = m)
     ladderDepth weak (k + 1) w =
       ladderDepth weak k w + ladderDepth weak 1 ((shift ℝ)^[m] w) := by
   have hadd := ladderTime_succ_eq_ladderTime_one_shift_iterate_add h
-  obtain ⟨j, hj⟩ := exists_eq_natCast (WithTop.add_ne_top.1 (hadd ▸ h')).1
+  obtain ⟨j, hj⟩ := WithTop.exists_eq_natCast (WithTop.add_ne_top.1 (hadd ▸ h')).1
   rw [hj, ← Nat.cast_add] at hadd
   rw [← NNReal.coe_inj, NNReal.coe_add, coe_ladderDepth_of_eq_natCast hadd,
     coe_ladderDepth_of_eq_natCast h, coe_ladderDepth_of_eq_natCast hj, add_comm j,
@@ -251,12 +221,12 @@ theorem ladderDepth_succ_eq_add (h : ladderTime weak k w = m)
 /-- The pair of the time and depth increments between the epochs `k` and `k + 1`. It is meaningful
 where both epochs are finite. -/
 def ladderIncrement (weak : Bool) (k : ℕ) (w : ℕ → ℝ) : ℕ × ℝ≥0 :=
-  ((ladderTime weak (k + 1) w).untopD 0 - (ladderTime weak k w).untopD 0,
+  ((ladderTime weak (k + 1) w).untop₀ - (ladderTime weak k w).untop₀,
     ladderDepth weak (k + 1) w - ladderDepth weak k w)
 
 theorem ladderIncrement_def (weak : Bool) (k : ℕ) (w : ℕ → ℝ) :
     ladderIncrement weak k w =
-      ((ladderTime weak (k + 1) w).untopD 0 - (ladderTime weak k w).untopD 0,
+      ((ladderTime weak (k + 1) w).untop₀ - (ladderTime weak k w).untop₀,
         ladderDepth weak (k + 1) w - ladderDepth weak k w) :=
   (rfl)
 
@@ -264,7 +234,7 @@ theorem ladderIncrement_def (weak : Bool) (k : ℕ) (w : ℕ → ℝ) :
 @[simp]
 theorem ladderIncrement_zero (weak : Bool) (w : ℕ → ℝ) :
     ladderIncrement weak 0 w =
-      ((ladderTime weak 1 w).untopD 0, ladderDepth weak 1 w) := by
+      ((ladderTime weak 1 w).untop₀, ladderDepth weak 1 w) := by
   simp [ladderIncrement]
 
 /-- **Each increment pair is a first one.** From the finite epoch `m` on, the increment pair is the
@@ -280,24 +250,25 @@ theorem ladderIncrement_eq_ladderIncrement_zero_shift_iterate (h : ladderTime we
   · have h' : ladderTime weak (k + 1) w ≠ ⊤ :=
       hadd ▸ WithTop.add_ne_top.2 ⟨hT, WithTop.natCast_ne_top m⟩
     rw [ladderDepth_succ_eq_add h h', add_tsub_cancel_left, hadd, h,
-      WithTop.untopD_add hT (WithTop.natCast_ne_top m), Nat.add_sub_cancel]
+      WithTop.untop₀_add hT (WithTop.natCast_ne_top m), WithTop.untop₀_natCast, Nat.cast_id,
+      Nat.add_sub_cancel]
 
 /-- A finite epoch is the preceding epoch plus the time increment between them. -/
 theorem ladderTime_add_fst_ladderIncrement (h : ladderTime weak (k + 1) w ≠ ⊤) :
     ladderTime weak k w + (ladderIncrement weak k w).1 = ladderTime weak (k + 1) w := by
   have hle : ladderTime weak k w ≤ ladderTime weak (k + 1) w :=
     monotone_ladderTime weak w k.le_succ
-  obtain ⟨n, hn⟩ := exists_eq_natCast h
-  obtain ⟨m, hm⟩ := exists_eq_natCast (ne_top_of_le_ne_top h hle)
+  obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast h
+  obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast (ne_top_of_le_ne_top h hle)
   rw [hn, hm, Nat.cast_le] at hle
-  simp only [ladderIncrement_def, hn, hm, untopD_natCast]
+  simp only [ladderIncrement_def, hn, hm, WithTop.untop₀_natCast, Nat.cast_id]
   exact_mod_cast Nat.add_sub_cancel' hle
 
 /-- The depth at a finite epoch is the depth at the preceding epoch plus the depth increment
 between them. -/
 theorem ladderDepth_add_snd_ladderIncrement (h : ladderTime weak (k + 1) w ≠ ⊤) :
     ladderDepth weak k w + (ladderIncrement weak k w).2 = ladderDepth weak (k + 1) w := by
-  obtain ⟨m, hm⟩ := exists_eq_natCast
+  obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast
     (ne_top_of_le_ne_top h (monotone_ladderTime weak w k.le_succ))
   rw [ladderIncrement_def, ladderDepth_succ_eq_add hm h, add_tsub_cancel_left]
 
@@ -340,8 +311,8 @@ theorem measurable_measurableSpace_ladderDepth (weak : Bool) (k : ℕ) :
     ext w
     split_ifs with h
     · rw [ladderDepth_of_eq_top h]
-    · obtain ⟨m, hm⟩ := exists_eq_natCast h
-      rw [ladderDepth, stoppedValue_of_eq_natCast hm, hm, untopD_natCast]
+    · obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast h
+      rw [ladderDepth, stoppedValue_of_eq_natCast hm, hm, WithTop.untop₀_natCast, Nat.cast_id]
   rw [heq]
   exact Measurable.ite (hτ.measurable (measurableSet_singleton ⊤)) measurable_const
     ((adapted_position 0).measurable_stoppedValue hτ).neg.real_toNNReal
@@ -357,7 +328,7 @@ theorem measurable_measurableSpace_ladderIncrement (weak : Bool) (k : ℕ) :
       (ladderIncrement weak k) := by
   have hle := (isStoppingTime_ladderTime weak k).measurableSpace_mono
     (isStoppingTime_ladderTime weak (k + 1)) fun w ↦ monotone_ladderTime weak w k.le_succ
-  have huntop : Measurable fun t : WithTop ℕ ↦ t.untopD 0 := by fun_prop
+  have huntop : Measurable fun t : WithTop ℕ ↦ t.untop₀ := by fun_prop
   exact ((huntop.comp (isStoppingTime_ladderTime weak (k + 1)).measurable).sub
     (huntop.comp ((isStoppingTime_ladderTime weak k).measurable.mono hle le_rfl))).prodMk
     ((measurable_measurableSpace_ladderDepth weak (k + 1)).sub
@@ -383,7 +354,7 @@ theorem ae_forall_ladderTime_ne_top
   | succ k ih =>
     have hlaw := (isStoppingTime_ladderTime weak k).hasLaw_stoppedValue_shift_iterate ih
     filter_upwards [ih, hlaw.ae hfin] with w hw hw'
-    obtain ⟨m, hm⟩ := exists_eq_natCast hw
+    obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast hw
     rw [stoppedValue_of_eq_natCast hm] at hw'
     rw [ladderTime_succ_eq_ladderTime_one_shift_iterate_add hm]
     exact WithTop.add_ne_top.2 ⟨hw', WithTop.natCast_ne_top m⟩
@@ -395,7 +366,7 @@ private theorem ladderIncrement_ae_eq_comp_stoppedValue_shift_iterate
     ladderIncrement weak k =ᵐ[Measure.infinitePi fun _ : ℕ ↦ μ] ladderIncrement weak 0 ∘
       stoppedValue (fun n w ↦ (shift ℝ)^[n] w) (ladderTime weak k) := by
   filter_upwards [ae_forall_ladderTime_ne_top hfin] with w hw
-  obtain ⟨m, hm⟩ := exists_eq_natCast (hw k)
+  obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast (hw k)
   rw [comp_apply, stoppedValue_of_eq_natCast hm]
   exact ladderIncrement_eq_ladderIncrement_zero_shift_iterate hm
 
