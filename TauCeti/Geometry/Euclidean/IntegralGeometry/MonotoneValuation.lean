@@ -276,13 +276,15 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
   have hR0 : 0 ≤ R := by positivity
   -- `C` is the local Lipschitz constant of `φ` on the convex bodies inside `closedBall 0 R`.
   set C := (finrank ℝ E : ℝ) * (φ (closedBall 0 R + ∑ i, segment ℝ (-w i) (w i)) - φ {0})
+    with hC
   have hC0 : 0 ≤ C := mul_nonneg (Nat.cast_nonneg _) <| sub_nonneg.2 <|
     hmono _ _ isCompact_singleton (convex_singleton 0) (singleton_nonempty 0)
       ((isCompact_closedBall 0 R).add hQc) ((convex_closedBall 0 R).add hQv)
       (singleton_subset_iff.2 ⟨0, mem_closedBall_self hR0, 0, hQ0, add_zero 0⟩)
   refine ⟨min 1 (ε / (C + 1)), by positivity, fun L hL hLc hLne hLK ↦ ?_⟩
-  have hδ₀ : 0 ≤ min 1 (ε / (C + 1)) := by positivity
-  have hδ₁ : min 1 (ε / (C + 1)) ≤ 1 := min_le_left _ _
+  set δ := min 1 (ε / (C + 1))
+  have hδ₀ : 0 ≤ δ := by positivity
+  have hδ₁ : δ ≤ 1 := min_le_left _ _
   have hKR : K ⊆ closedBall 0 R :=
     hR₀.trans (closedBall_subset_closedBall (by linarith [le_max_left R₀ 0]))
   have hLR : L ⊆ closedBall 0 R := by
@@ -296,14 +298,18 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
     (convex_closedBall 0 R) hL hLc hLne hK hKc hKne hKR hδ₀ hδ₁ hLK
   have h₂ := apply_le_apply_add_of_hausdorffDist_lt hval htr hmono hw (isCompact_closedBall 0 R)
     (convex_closedBall 0 R) hK hKc hKne hL hLc hLne hLR hδ₀ hδ₁ (by rwa [hausdorffDist_comm])
-  have h₃ : C * min 1 (ε / (C + 1)) < ε :=
-    calc C * min 1 (ε / (C + 1)) ≤ C * (ε / (C + 1)) :=
+  have hCδ : (finrank ℝ E : ℝ) * δ *
+      (φ (closedBall 0 R + ∑ i, segment ℝ (-w i) (w i)) - φ {0}) = C * δ := by
+    rw [hC]; ring
+  have h₃ : C * δ < ε :=
+    calc C * δ ≤ C * (ε / (C + 1)) :=
           mul_le_mul_of_nonneg_left (min_le_right _ _) hC0
       _ < ε := by
           rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
           nlinarith
+  rw [hCδ] at h₁ h₂
   rw [Real.dist_eq, abs_sub_lt_iff]
-  constructor <;> nlinarith
+  constructor <;> linarith
 
 end Continuity
 

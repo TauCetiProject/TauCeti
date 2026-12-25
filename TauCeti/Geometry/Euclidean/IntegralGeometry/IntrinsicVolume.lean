@@ -316,8 +316,8 @@ theorem IsMotionInvariant.apply_vadd [SeminormedAddCommGroup E] [NormedSpace ℝ
   have := isMotionInvariant_def.1 hφ (AffineIsometryEquiv.constVAdd ℝ E x)
     (by
       rw [AffineIsometryEquiv.linear_eq_linear_isometry,
-        AffineIsometryEquiv.linearIsometryEquiv_constVAdd]
-      exact LinearMap.det_id) K hK hKc
+        AffineIsometryEquiv.linearIsometryEquiv_constVAdd, LinearIsometryEquiv.toLinearEquiv_refl,
+        LinearEquiv.refl_toLinearMap, LinearMap.det_id]) K hK hKc
   rwa [AffineIsometryEquiv.coe_constVAdd, image_vadd] at this
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
