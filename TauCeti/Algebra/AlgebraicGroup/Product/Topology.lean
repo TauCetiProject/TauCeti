@@ -19,8 +19,9 @@ isomorphism of topological monoids for the point topology, so that for Hopf alge
 isomorphism of topological groups `(G₁ × G₂)(A) ≃ G₁(A) × G₂(A)`.
 
 The forward map is the pair of precompositions with the two tensor inclusions, which are
-continuous. The inverse sends a pair `(x, y)` to the point `a ⊗ₜ b ↦ x a * y b`, whose values on
-pure tensors depend continuously on `(x, y)`; this determines continuity on all of `H₁ ⊗[R] H₂`.
+continuous. The inverse is continuous because it is the inverse of the homeomorphism
+`TauCeti.PointTopology.tensorProductHomeomorph` between the points of `H₁ ⊗[R] H₂` and pairs of
+points of `H₁` and `H₂`, transported to the convolution types along `WithConv.ofConv`.
 
 ## Main declarations
 
@@ -49,22 +50,18 @@ variable (R H₁ H₂ A) in
 /-- The points of `Spec (H₁ ⊗[R] H₂)` with values in a topological algebra `A` are the pairs of
 points of `Spec H₁` and `Spec H₂`, as topological monoids for the convolution product and the point
 topology. This is `TauCeti.AffineGroup.Product.pointsMulEquiv` with its continuity in both
-directions; for Hopf algebras it is the isomorphism of topological groups
-`(G₁ × G₂)(A) ≃ G₁(A) × G₂(A)`. -/
+directions, the inverse being continuous by `TauCeti.PointTopology.tensorProductHomeomorph`; for
+Hopf algebras it is the isomorphism of topological groups `(G₁ × G₂)(A) ≃ G₁(A) × G₂(A)`. -/
 noncomputable def pointsContinuousMulEquiv :
     WithConv ((H₁ ⊗[R] H₂) →ₐ[R] A) ≃ₜ* WithConv (H₁ →ₐ[R] A) × WithConv (H₂ →ₐ[R] A) where
   toMulEquiv := pointsMulEquiv
   continuous_toFun :=
     ((BialgHom.continuous_mapDomain includeLeft).prodMk
       (BialgHom.continuous_mapDomain includeRight)).congr fun f ↦ (pointsMulEquiv_apply f).symm
-  continuous_invFun := by
-    refine (continuous_induced_rng.2 (continuous_of_continuous_tmul
-      (fun p : WithConv (H₁ →ₐ[R] A) × WithConv (H₂ →ₐ[R] A) ↦
-        Algebra.TensorProduct.productMap p.1.ofConv p.2.ofConv) fun a b ↦ ?_)).congr
-      fun p ↦ (pointsMulEquiv_symm_apply p).symm
-    simp only [Algebra.TensorProduct.productMap_apply_tmul]
-    exact ((continuous_eval_ofConv (k := R) (R := A) a).comp continuous_fst).fun_mul
-      ((continuous_eval_ofConv (k := R) (R := A) b).comp continuous_snd)
+  continuous_invFun := isHomeomorph_ofConv.isEmbedding.isInducing.continuous_iff.2 <|
+    ((tensorProductHomeomorph R H₁ H₂ A).symm.continuous.comp
+      (isHomeomorph_ofConv.continuous.prodMap isHomeomorph_ofConv.continuous)).congr
+      fun p ↦ Algebra.TensorProduct.ext' fun a b ↦ by simp [pointsMulEquiv_symm_apply]
 
 /-- As a function, `pointsContinuousMulEquiv` is `pointsMulEquiv`. -/
 theorem coe_pointsContinuousMulEquiv :

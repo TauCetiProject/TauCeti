@@ -20,7 +20,9 @@ respect to `S` when its rational points `G(K)` are dense in `G(K_S)`. Since poin
 values in a product of rings are families of points, `G(K_S)` is the product
 `∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)` of the local groups, as a topological group, and weak
 approximation says that rational points approximate prescribed local points at finitely many places
-simultaneously. The group `G` has weak approximation when this holds for every finite `S`.
+simultaneously. When `K` is a number field and `R = 𝓞 K`, these `S` are all the finite sets of
+places of `K`, and `G` has weak approximation when this holds for every such `S`; for other `R`
+the places of `K` not coming from `R` are missing.
 
 Weak approximation for `S` implies it for every smaller set of places. It is invariant under
 isomorphisms of affine groups and passes to `G` from a group mapping to it with dense image on the
@@ -29,9 +31,10 @@ with respect to `S` exactly when both factors do. For the empty set of places `K
 ring, so every affine group has weak approximation with respect to it.
 
 Weak approximation concerns finitely many places at once, unlike strong approximation
-(`TauCeti.AdelicPoints.HasStrongApproximation`), which asks for density in the adelic points. It
-can fail already for finite groups: for `μ₂` the rational points `±1` cannot have different signs
-at two places.
+(`TauCeti.AdelicPoints.HasStrongApproximation`), which asks, for `S` containing all infinite
+places, for `G(K) G(K_S)` to be dense in the adelic points `G(𝔸_K)`. Weak approximation can fail
+already for finite groups: for `μ₂` the rational points `±1` cannot have different signs at two
+places.
 
 ## Main definitions
 
@@ -113,6 +116,30 @@ theorem semilocalDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
       algebraMap K (SemilocalRing R K Sinf Sf) (g.ofConv h) := by
   simp [semilocalDiagonal_def]
 
+/-- The diagonal `G(K) → G(K_S)` is natural in `G`: it commutes with the maps on points induced by
+a homomorphism of affine groups with coordinate map `φ`. -/
+theorem mapDomain_semilocalDiagonal {H' : Type*} [Semiring H'] [Bialgebra K H'] (φ : H →ₐc[K] H')
+    (g : WithConv (H' →ₐ[K] K)) :
+    BialgHom.mapDomain φ (semilocalDiagonal R K H' Sinf Sf g) =
+      semilocalDiagonal R K H Sinf Sf (BialgHom.mapDomain φ g) :=
+  BialgHom.mapDomain_mapValue_apply φ _ g
+
+/-- Density transfers along a homeomorphism `e`: `e ∘ f` has dense range exactly when `f` has. -/
+private theorem denseRange_comp_iff {X Y Z F : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    [EquivLike F Y Z] [HomeomorphClass F Y Z] (e : F) {f : X → Y} :
+    DenseRange (e ∘ f) ↔ DenseRange f := by
+  rw [DenseRange, DenseRange, Set.range_comp, ← Homeomorph.coe_ofClass,
+    (Homeomorph.ofClass e).isDenseEmbedding.dense_image]
+
+/-- A product map into a product of nonempty spaces has dense range exactly when both factors
+have. -/
+private theorem denseRange_prodMap_iff {X Y X' Y' : Type*} [TopologicalSpace X']
+    [TopologicalSpace Y'] [Nonempty X'] [Nonempty Y'] {f : X → X'} {g : Y → Y'} :
+    DenseRange (Prod.map f g) ↔ DenseRange f ∧ DenseRange g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.1.prodMap h.2⟩
+  rw [DenseRange, Set.range_prodMap, dense_iff_closure_eq, closure_prod_eq, Set.prod_eq_univ] at h
+  exact ⟨dense_iff_closure_eq.2 h.1, dense_iff_closure_eq.2 h.2⟩
+
 /-- Weak approximation is the density of `G(K)` in `G(K_S)`. -/
 theorem hasWeakApproximation_def :
     HasWeakApproximation R K H Sinf Sf ↔ DenseRange (semilocalDiagonal R K H Sinf Sf) :=
@@ -168,11 +195,9 @@ theorem hasWeakApproximation_iff_denseRange_pi :
       DenseRange fun g : WithConv (H →ₐ[K] K) ↦
         ((fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g),
           fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
-  let e := semilocalPointsContinuousMulEquiv R K H Sinf Sf
-  rw [hasWeakApproximation_def, DenseRange, DenseRange,
-    ← (Homeomorph.ofClass e).isDenseEmbedding.dense_image, ← Set.range_comp, Homeomorph.coe_ofClass]
-  exact iff_of_eq (congrArg (Dense <| Set.range ·)
-    (funext semilocalPointsContinuousMulEquiv_semilocalDiagonal))
+  rw [hasWeakApproximation_def,
+    ← denseRange_comp_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
+  exact iff_of_eq (congrArg DenseRange (funext semilocalPointsContinuousMulEquiv_semilocalDiagonal))
 
 /-! ### Changing the set of places -/
 
@@ -183,17 +208,14 @@ theorem HasWeakApproximation.mono {Sinf' : Finset (InfinitePlace K)}
     (hinf : Sinf' ⊆ Sinf) (hf : Sf' ⊆ Sf) : HasWeakApproximation R K H Sinf' Sf' := by
   rw [hasWeakApproximation_iff_denseRange_pi] at h ⊢
   -- Forgetting the components at the places outside `S'` is continuous and surjective.
-  let r : (∀ w : Sinf, WithConv (H →ₐ[K] w.val.Completion)) × (∀ v : Sf, LocalPoints R K H v.val) →
-      (∀ w : Sinf', WithConv (H →ₐ[K] w.val.Completion)) × (∀ v : Sf', LocalPoints R K H v.val) :=
-    fun x ↦ (fun w ↦ x.1 ⟨w, hinf w.property⟩, fun v ↦ x.2 ⟨v, hf v.property⟩)
-  have hr : Continuous r := by fun_prop
-  have hrs : Function.Surjective r := by
-    classical
-    intro y
-    refine ⟨(fun w ↦ if hw : w.val ∈ Sinf' then y.1 ⟨w, hw⟩ else 1,
-      fun v ↦ if hv : v.val ∈ Sf' then y.2 ⟨v, hv⟩ else 1), ?_⟩
-    ext w <;> simp [r]
-  exact hrs.denseRange.comp h hr
+  let π (w : InfinitePlace K) := WithConv (H →ₐ[K] w.Completion)
+  have hrinf : Function.Surjective (Finset.restrict₂ (π := π) hinf) :=
+    .of_comp (g := Finset.restrict (π := π) Sinf) (Subtype.surjective_restrict (· ∈ Sinf'))
+  have hrf : Function.Surjective (Finset.restrict₂ (π := LocalPoints R K H) hf) :=
+    .of_comp (g := Finset.restrict (π := LocalPoints R K H) Sf)
+      (Subtype.surjective_restrict (· ∈ Sf'))
+  exact (hrinf.prodMap hrf).denseRange.comp h
+    ((Finset.continuous_restrict₂ hinf).prodMap (Finset.continuous_restrict₂ hf))
 
 variable (R K H) in
 /-- **Weak approximation for the empty set of places.** Here `K_S` is the zero ring, so `G(K_S)` is
@@ -219,8 +241,7 @@ theorem of_denseRange_mapDomain (φ : H →ₐc[K] H')
   rw [hasWeakApproximation_def] at h ⊢
   refine (hφ.comp h (BialgHom.continuous_mapDomain φ)).mono ?_
   rintro _ ⟨g, rfl⟩
-  exact ⟨BialgHom.mapDomain φ g, by
-    simp only [Function.comp_apply, semilocalDiagonal_def, BialgHom.mapDomain_mapValue_apply]⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_semilocalDiagonal φ g).symm⟩
 
 end HasWeakApproximation
 
@@ -249,13 +270,13 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
       Prod.map (semilocalDiagonal R K H₁ Sinf Sf) (semilocalDiagonal R K H₂ Sinf Sf) ∘
         AffineGroup.Product.pointsMulEquiv := by
     funext g
-    simp only [Function.comp_apply, e, AffineGroup.Product.coe_pointsContinuousMulEquiv,
-      semilocalDiagonal_def, AffineGroup.Product.pointsMulEquiv_mapValue, Prod.map_apply']
-  rw [hasWeakApproximation_def, hasWeakApproximation_def, hasWeakApproximation_def, DenseRange,
-    ← (Homeomorph.ofClass e).isDenseEmbedding.dense_image, ← Set.range_comp,
-    Homeomorph.coe_ofClass, he, AffineGroup.Product.pointsMulEquiv.surjective.range_comp,
-    Set.range_prodMap, DenseRange,
-    DenseRange, dense_iff_closure_eq, closure_prod_eq,
-    Set.prod_eq_univ, dense_iff_closure_eq, dense_iff_closure_eq]
+    simp only [Function.comp_apply, e, AffineGroup.Product.pointsContinuousMulEquiv_apply,
+      mapDomain_semilocalDiagonal, AffineGroup.Product.pointsMulEquiv_apply,
+      Prod.map_apply]
+  -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
+  -- product.
+  rw [hasWeakApproximation_def, ← denseRange_comp_iff e, he, DenseRange,
+    AffineGroup.Product.pointsMulEquiv.surjective.range_comp, ← DenseRange, denseRange_prodMap_iff,
+    hasWeakApproximation_def, hasWeakApproximation_def]
 
 end TauCeti.AdelicPoints

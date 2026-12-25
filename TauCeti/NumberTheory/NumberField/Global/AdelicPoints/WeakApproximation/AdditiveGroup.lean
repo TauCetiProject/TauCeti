@@ -40,9 +40,17 @@ theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
     (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum (𝓞 K))) :
     HasWeakApproximation (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf := by
   let e := AdditiveGroup.gaPointsContinuousMulEquiv K (SemilocalRing (𝓞 K) K Sinf Sf)
-  -- The density of `K` in `K_S`, with the infinite factors first.
-  have hK : DenseRange (algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf)) :=
-    (Homeomorph.prodComm _ _).surjective.denseRange.comp
+  -- The diagonal `K → K_S` is the diagonal of `weakApproximation_denseRange`, with the infinite
+  -- factors first.
+  have hd : ⇑(algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
+      fun x : K ↦ ((fun v : Sf ↦ algebraMap K (v.val.adicCompletion K) x),
+        fun w : Sinf ↦ algebraMap K w.val.Completion x) := by
+    funext x
+    simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
+      Homeomorph.coe_prodComm, Prod.swap_prod_mk]
+  have hK : DenseRange (algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf)) := by
+    rw [hd]
+    exact (Homeomorph.prodComm _ _).surjective.denseRange.comp
       (GlobalNumberFields.weakApproximation_denseRange Sf Sinf) (Homeomorph.prodComm _ _).continuous
   -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point `a` is the diagonal image of `a`.
   rw [hasWeakApproximation_def]
