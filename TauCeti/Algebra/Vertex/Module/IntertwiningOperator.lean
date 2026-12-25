@@ -360,7 +360,8 @@ theorem vacuumModeHom_apply (y : N) : Y.vacuumModeHom y = Y.mode (-1) A.vacuum y
 
 /-- An adjoint-input intertwining operator is determined by its vacuum-mode morphism. -/
 theorem vacuumModeHom_injective :
-    Function.Injective (vacuumModeHom : IntertwiningOperator A.adjointWeakModule C D → Hom C D) := by
+    Function.Injective
+      (vacuumModeHom : IntertwiningOperator A.adjointWeakModule C D → Hom C D) := by
   intro Y Z h
   apply sub_eq_zero.mp
   have hv (r : K) (y : N) : (Y - Z).mode r A.vacuum y = 0 := by
