@@ -68,13 +68,12 @@ private lemma exists_homotopy_app_eq_eqToHom_comp_homMk {A B : QCat.{u}} {f f' :
               P.obj (HomotopyCategory.mk a) = HomotopyCategory.mk (f.hom.app _ a)) ≫
             HomotopyCategory.homMk e ≫ eqToHom (Functor.congr_obj h₂ (HomotopyCategory.mk a) :
               HomotopyCategory.mk (f'.hom.app _ a) = Q.obj (HomotopyCategory.mk a)) := by
-  obtain ⟨H, hH⟩ := exists_homotopy_app_eq_homMk α
-  refine ⟨H, fun a ↦ ?_⟩
-  obtain ⟨e, he, he'⟩ := hH a
-  refine ⟨e, he, ?_⟩
+  obtain ⟨H, rfl⟩ := Homotopy.homotopyClass₂_surjective α
+  refine ⟨H, fun a ↦ ⟨H.component a, H.component_edge a, ?_⟩⟩
   rw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
-  -- `he'` is stated with the quiver instance of `Cat`, so it is applied up to unfolding.
-  exact congrArg (fun t ↦ _ ≫ t ≫ _) he'
+  -- The component formula is stated with the quiver instance of `Cat`, so it is applied up to
+  -- unfolding.
+  exact congrArg (fun t ↦ _ ≫ t ≫ _) (H.homotopyCategoryMap₂_homotopyClass₂_app a)
 
 /-- There is a homotopy from the identity to `F ≫ G` whose edge at each vertex represents the
 component at that vertex of the unit of the induced adjunction of homotopy categories. -/

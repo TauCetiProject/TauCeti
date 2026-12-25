@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.CategoryTheory.Monoidal.Epi
 
 /-!
 # Tensor powers of an object of a monoidal category
@@ -40,7 +42,11 @@ identity.
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
   `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
 * `TauCeti.tensorPowAddCommIso`: the re-bracketing
-  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors.
+  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors;
+* `Quiver.Hom.tensorPowQuotient`: the iterated product `tensorPow X n ⟶ Q n` of morphisms
+  `X ⊗ Q n ⟶ Q (n + 1)`, starting from a morphism `𝟙_ C ⟶ Q 0`. It is an epimorphism if these
+  morphisms are and tensoring with `X` preserves epimorphisms
+  (`Quiver.Hom.epi_tensorPowQuotient`).
 -/
 
 public section
@@ -550,5 +556,37 @@ theorem tensorPowSuccIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
     Category.assoc, Category.assoc]
 
 end Map
+
+section Quotient
+
+variable {X : C} {Q : ℕ → C} (r₀ : 𝟙_ C ⟶ Q 0) (m : ∀ n, X ⊗ Q n ⟶ Q (n + 1))
+
+/-- The iterated product `tensorPow X n ⟶ Q n` of morphisms `m n : X ⊗ Q n ⟶ Q (n + 1)`, starting
+from `r₀ : 𝟙_ C ⟶ Q 0`. -/
+def _root_.Quiver.Hom.tensorPowQuotient : (n : ℕ) → (tensorPow X n ⟶ Q n)
+  | 0 => r₀
+  | n + 1 => X ◁ tensorPowQuotient n ≫ m n
+
+/-- The iterated product with no factors is the first morphism. -/
+@[simp]
+theorem _root_.Quiver.Hom.tensorPowQuotient_zero : r₀.tensorPowQuotient m 0 = r₀ :=
+  (rfl)
+
+/-- The recursive step of the iterated product. -/
+theorem _root_.Quiver.Hom.tensorPowQuotient_succ (n : ℕ) :
+    r₀.tensorPowQuotient m (n + 1) = X ◁ r₀.tensorPowQuotient m n ≫ m n :=
+  (rfl)
+
+/-- The iterated product is an epimorphism if `r₀` and all `m n` are epimorphisms and tensoring with
+`X` on the left preserves epimorphisms. -/
+theorem _root_.Quiver.Hom.epi_tensorPowQuotient [(tensorLeft X).PreservesEpimorphisms] [Epi r₀]
+    [∀ n, Epi (m n)] (n : ℕ) : Epi (r₀.tensorPowQuotient m n) := by
+  induction n with
+  | zero => rwa [Quiver.Hom.tensorPowQuotient_zero]
+  | succ n ih =>
+    rw [Quiver.Hom.tensorPowQuotient_succ]
+    exact epi_comp _ _
+
+end Quotient
 
 end TauCeti
