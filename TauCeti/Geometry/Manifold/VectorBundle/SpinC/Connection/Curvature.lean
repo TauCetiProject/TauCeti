@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Connection.Curvature
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Geometry.Lie.Tangent.Bracket
@@ -22,10 +23,11 @@ on the determinant circle bundle, `∇` gives the `Spinᶜ` connection form `ω`
 
 **The rotation part.** The `o(n)`-part of `F_ω` is the pullback of the curvature form of the frame
 connection along the frame map `P → Fr(E)`
-(`TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_gaugeCurvature`).
+(`TauCeti.SpinCStructure.mapCoeff_fst_comp_gaugeCurvature_connectionForm`).
 
 **Flat directions.** Hence, at tangent vectors `a` and `b` with `R^∇(a, b) = 0`, only the
-`u(1)`-part of `F_ω` remains, which is tangent to the central circle `[1, z]` of `Spinᶜ(n)`. The
+`u(1)`-part of `F_ω` remains, which is tangent to the central circle `[1, z]` of `Spinᶜ(n)`
+(`CliffordAlgebra.spinCGroup.exists_groupLieAlgebraMap_ofCircle_eq`). The
 central circle acts on a complex representation `W` of weight `k` by `z ↦ zᵏ`, and with weight `2`
 on the determinant line `L`. So, if the curvature of `L` on `(a, b)` is multiplication by `z`, then
 on sections of `P ×_{Spinᶜ(n)} W`
@@ -38,12 +40,8 @@ of a `Spinᶜ` connection. On a Riemannian product `ℝ × Y` every pair `(∂_t
 
 ## Main results
 
-* `TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_gaugeCurvature`: the rotation part of
-  the curvature of the `Spinᶜ` connection form is the curvature of the frame connection.
 * `TauCeti.SpinCStructure.curvatureTensor_connectionForm_eq_smul_of_curvatureTensor_eq_zero`: the
   curvature of the `Spinᶜ` connection on a representation of weight `k`, in a flat direction.
-* `TauCeti.SpinCStructure.contMDiffVectorBundle_determinantLine`: the determinant line of a smooth
-  `Spinᶜ` structure is a smooth vector bundle.
 
 ## References
 
@@ -75,25 +73,6 @@ local notation "𝔬(" V ")" => LieSubalgebra.toSubmodule
   (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, V →L[ℝ] V)) (unitarySubgroup (V →L[ℝ] V)ˣ))
 
 local notation "IC(" n ")" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)
-
-/-- If the pullback of a form `θ` along `f` is the image of a form `φ` under a coefficient map `L`,
-then the values of the pullback of `θ` along `f ∘ u` are the images under `L` of those of the
-pullback of `φ` along `u`. -/
-private theorem TauCeti.mpullback_comp_apply_of_mpullback_eq_mapCoeff
-    {E₁ E₂ E₃ V W : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂]
-    [NormedSpace ℝ E₂] [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {H₁ H₂ H₃ : Type*} [TopologicalSpace H₁] [TopologicalSpace H₂] [TopologicalSpace H₃]
-    {I₁ : ModelWithCorners ℝ E₁ H₁} {I₂ : ModelWithCorners ℝ E₂ H₂} {I₃ : ModelWithCorners ℝ E₃ H₃}
-    {M₁ M₂ M₃ : Type*} [TopologicalSpace M₁] [ChartedSpace H₁ M₁]
-    [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ 1 M₂]
-    [TopologicalSpace M₃] [ChartedSpace H₃ M₃] [IsManifold I₃ 1 M₃] {k : ℕ}
-    {f : M₂ → M₃} {hf : ContMDiff I₂ I₃ ∞ f} {θ : SmoothForm I₃ M₃ W k} {φ : SmoothForm I₂ M₂ V k}
-    {L : V →L[ℝ] W} (h : SmoothForm.mpullback f hf θ = SmoothForm.mapCoeff L φ)
-    {u : M₁ → M₂} {x : M₁} (hu : MDifferentiableAt I₁ I₂ u x) (v : Fin k → TangentSpace I₁ x) :
-    mpullback (F := W) I₁ I₃ (f ∘ u) θ.val x v = L (mpullback (F := V) I₁ I₂ u φ.val x v) := by
-  rw [mpullback_comp_at hu (hf.mdifferentiable (by simp) _), ← SmoothForm.coe_mpullback f hf, h,
-    SmoothForm.coe_mapCoeff, mpullback_mapCoeff, RoughForm.mapCoeff_apply]
 
 namespace TauCeti.SpinCStructure
 
@@ -157,53 +136,6 @@ private theorem exists_bracket_orthogonal {V : Type*} [NormedAddCommGroup V]
     (unitary (V →L[ℝ] V)), hβ, fun t x a b ht h ↦
       cov.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero hcov _ hβ ht h⟩
 
-omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] in
-/-- **The rotation part of the curvature of the `Spinᶜ` connection form is the curvature of the
-frame connection.** Let `ω` be the `Spinᶜ` connection form of a connection form `A` on `Fr(E)` and
-a connection form `A'` on the determinant circle bundle. The `o(n)`-component, under
-`e : spinᶜ(n) ≃ o(n) × u(1)`, of the curvature of `ω` is the pullback of the curvature of `A` along
-the frame map `f : P → Fr(E)`:
-
-`f^* F_A = pr₁ ∘ e ∘ F_ω`.
-
-Here `βK` and `β` are the brackets of `spinᶜ(n)` and `o(n)`, read on the model spaces. -/
-theorem mpullback_fiberwiseMap_frameFiber_gaugeCurvature
-    {A : SmoothForm (IB.prod IO(n))
-      (ManifoldTotalSpace EuclideanOrthogonal(n) (Fiber ℝ F E (EuclideanSpace ℝ (Fin n))))
-      (OrthogonalLieAlgebra(n)) 1}
-    {βK : realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
-      realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
-        realSpinLieModel n × EuclideanSpace ℝ (Fin 1)}
-    {β : OrthogonalLieAlgebra(n) →L[ℝ] OrthogonalLieAlgebra(n) →L[ℝ] OrthogonalLieAlgebra(n)}
-    (hβK : ∀ a b : GroupLieAlgebra IC(n) (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
-    (hβ : ∀ a b : OrthogonalLieAlgebra(n), β a b = ⁅a, b⁆) :
-    SmoothForm.mpullback _ hs (gaugeCurvature β A) =
-      SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
-        ((ContinuousLinearMap.fst ℝ _ _).comp
-          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
-        (gaugeCurvature βK (s.connectionForm hs A A')) := by
-  rw [s.mapCoeff_fst_comp_gaugeCurvature_connectionForm hs A A' hβK hβ,
-    SmoothForm.mpullback_mpullback]
-  refine SmoothForm.mpullback_congr _ _ ?_ _
-  rw [← ManifoldTotalSpace.fiberwiseMap_comp]
-  exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
-    (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
-
-/-- An element of `spinᶜ(n) ≃ o(n) × u(1)` without rotation part is tangent to the central circle
-`[1, z]`. -/
-private theorem exists_groupLieAlgebraMap_ofCircle_eq
-    {ξ : GroupLieAlgebra IC(n) (spinCGroup (realCliffordForm n 0) hQ)}
-    (h : (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).1 = 0) :
-    ∃ γ : GroupLieAlgebra (𝓡 1) Circle,
-      ξ = (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC(n) γ := by
-  refine ⟨(2 : ℝ)⁻¹ • (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2, ?_⟩
-  refine Eq.trans ?_ (groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod n hQ
-    (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
-    (realToOrthogonalProdDetSmooth_ofCircle n hQ) _)
-  refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
-  rw [← realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
-  exact Prod.ext h rfl
-
 /-- **In a flat direction the curvature of a `Spinᶜ` connection has no rotation part.** If the
 curvature of the metric connection `∇` vanishes on `(a, b)` at `x`, then so does the
 `o(n)`-component of the curvature of the `Spinᶜ` connection form of `∇` and `A'`, pulled back along
@@ -234,16 +166,25 @@ private theorem fst_mpullback_gaugeCurvature_connectionForm_eq_zero (hcov : cov.
   have hzero := hflat (fun y ↦ s.frameFiber y (t y)) x a b
     (hfun ▸ ((hs _).of_le ENat.LEInfty.out).comp x ht) h
   rw [hfun] at hzero
-  exact (mpullback_comp_apply_of_mpullback_eq_mapCoeff
-    (s.mpullback_fiberwiseMap_frameFiber_gaugeCurvature hs A' hβK hβ)
+  -- The `o(n)`-part of the curvature of `ω` is the pullback of the curvature of the frame
+  -- connection along the frame map.
+  have hrot := s.mapCoeff_fst_comp_gaugeCurvature_connectionForm hs
+    (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A' hβK hβ
+  rw [SmoothForm.mpullback_mpullback] at hrot
+  have hframe : SmoothForm.mpullback _ hs (gaugeCurvature β
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov)) =
+      SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        ((ContinuousLinearMap.fst ℝ _ _).comp
+          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
+        (gaugeCurvature βK (s.connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A')) := by
+    rw [hrot]
+    refine SmoothForm.mpullback_congr _ _ ?_ _
+    rw [← ManifoldTotalSpace.fiberwiseMap_comp]
+    exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
+      (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
+  exact (SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff hframe
     (ht.mdifferentiableAt (by simp)) _).symm.trans hzero
-
-/-- **The determinant line of a smooth `Spinᶜ` structure is a smooth real vector bundle**, since
-`Spinᶜ(n)` acts smoothly on its model fibre. -/
-instance contMDiffVectorBundle_determinantLine :
-    ContMDiffVectorBundle ∞ (DeterminantModel n) s.determinantLine IB :=
-  AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ)
-    (G := spinCGroup (realCliffordForm n 0) hQ) IC(n) (P := s.P) (F := DeterminantModel n)
 
 section Representation
 
@@ -337,7 +278,7 @@ theorem curvatureTensor_connectionForm_eq_smul_of_curvatureTensor_eq_zero
   have hA := cov.isConnectionForm_orthonormalFrameConnectionForm
     (V := EuclideanSpace ℝ (Fin n)) hcov
   -- Along the preferred section, the curvature form takes a value `ι_* γ` in the central circle.
-  obtain ⟨γ, hγ⟩ := exists_groupLieAlgebraMap_ofCircle_eq
+  obtain ⟨γ, hγ⟩ := exists_groupLieAlgebraMap_ofCircle_eq n hQ
     (s.fst_mpullback_gaugeCurvature_connectionForm_eq_zero hs A' cov hcov hβK
       (((PrincipalBundle.preferredSection_def (G := spinCGroup (realCliffordForm n 0) hQ)
         (P := s.P) x ▸ PrincipalBundle.contMDiffAt_preferredSection (n := ∞) (IB := IB)

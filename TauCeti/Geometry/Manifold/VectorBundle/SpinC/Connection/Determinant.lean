@@ -58,6 +58,8 @@ connection is compatible with the unitary connection on the determinant line.
   of `U(1)`.
 * `TauCeti.SpinCStructure.covariantDerivative_determinantLine_connectionForm`: the `Spinᶜ`
   connection induces the circle connection on the determinant line.
+* `TauCeti.SpinCStructure.contMDiffVectorBundle_determinantLine`: the determinant line of a smooth
+  `Spinᶜ` structure is a smooth vector bundle.
 
 ## References
 
@@ -181,6 +183,13 @@ theorem pushforwardForm_connectionForm [FiniteDimensional ℝ EB] [T2Space B] [S
   ((s.isConnectionForm_connectionForm hs A A' hA hA').eq_pushforwardForm (contMDiff_realDet n hQ)
     (fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _) hA'
     (s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A')).symm
+
+/-- **The determinant line of a smooth `Spinᶜ` structure is a smooth real vector bundle**, since
+`Spinᶜ(n)` acts smoothly on its model fibre. -/
+instance contMDiffVectorBundle_determinantLine :
+    ContMDiffVectorBundle ∞ (DeterminantModel n) s.determinantLine IB :=
+  AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ)
+    (G := spinCGroup (realCliffordForm n 0) hQ) IC(n) (P := s.P) (F := DeterminantModel n)
 
 section Representation
 

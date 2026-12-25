@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Parallel
 
 /-!
-# The curvature and the quadratic form of half-spinors along a parallel vector field
+# The curvature of half-spinors along a parallel vector field
 
 Let `X` be a Riemannian four-manifold with a `Spinᶜ` structure, half-spinor bundles `W⁺`, `W⁻` and
 determinant line `L`. A connection form `A'` on the determinant circle bundle gives, with the
@@ -21,33 +20,25 @@ with `F` a real two-form. Let `T` be a parallel vector field, such as `T = ∂�
 Riemannian product `S¹ × Y`. The energy argument for the unperturbed Seiberg–Witten equations
 `D ψ = 0`, `F⁺ = q(ψ)` on `X` (`TauCeti.SeibergWitten.`
 `integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge`) splits the Dirac operator along `T`
-and needs two facts about half-spinors `ψ`, proved here for the bundles of a `Spinᶜ` structure.
+and needs the curvature of the half-spinors along `T`, proved here for the bundles of a `Spinᶜ`
+structure.
 
-**The curvature along `T`.** The curvature of the spin connection is
-`¼ ∑ᵢⱼ ⟪R eᵢ, eⱼ⟫ c(eᵢ) c(eⱼ) + ½ i F`. The Riemann curvature `R(T, v)` vanishes
-(`CovariantDerivative.IsMetricCompatible.curvatureTensor_apply_eq_zero_of_cov_eq_zero`), so only
+The curvature of the spin connection is `¼ ∑ᵢⱼ ⟪R eᵢ, eⱼ⟫ c(eᵢ) c(eⱼ) + ½ i F`. The Riemann
+curvature `R(T, v)` vanishes
+(`CovariantDerivative.IsMetricCompatible.curvatureTensor_eq_zero_of_cov_eq_zero_left`), so only
 half the curvature of the determinant line remains:
 
 `R(T, v) ψ = (F(T, v) / 2) i ψ`
 
 (`TauCeti.SpinCStructure.curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero`), for every
-connection form `A'`.
-
-**The quadratic form tested on `u ∧ v`.** For orthogonal vectors `u` and `v`,
-
-`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q(ψ)⟩`
-
-(`TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`), as the Clifford map is
-`C(u ∧ v) = i c(u) c(v)` and `⟪q(ψ), α⟫ = Re⟪ψ, C(α) ψ⟫ / 4`. For a solution of the curvature
-equation `F⁺ = q(ψ)`, and `u = T`, this turns the curvature term `⟪ψ, c(T) c(v) (i ψ)⟫` of the split
-energy identity into `4 ⟨ds ∧ v♭, F⁺⟩`, where `ds = ⟪T, ·⟫`.
+connection form `A'`. The other fact the energy argument needs, the pairing
+`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q(ψ)⟩` of the quadratic two-form with a wedge of orthogonal
+vectors, is `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero`: the curvature
   `R(T, v) ψ = (F(T, v) / 2) i ψ` of half-spinors along a parallel field.
-* `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`: the quadratic two-form tested
-  on a wedge of orthogonal vectors.
 
 ## References
 
@@ -80,41 +71,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
-
-/-! ### The quadratic two-form on a wedge of orthogonal vectors -/
-
-section QuadraticTwoForm
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
-  [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-
-/-- **The quadratic two-form tested on `u ∧ v`.** For orthogonal vectors `u` and `v` of the fibre at
-`x` of a bundle of rank four with a `Spinᶜ` structure, and a positive half-spinor `ψ`,
-
-`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
-
-where `u♭ = ⟪u, ·⟫`. -/
-theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : X}
-    [FiniteDimensional ℝ (E x)] {u v : E x} (h : ⟪u, v⟫_ℝ = 0)
-    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    (⟪ψ, s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
-        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x v (Complex.I • ψ))⟫_ℂ).re =
-      4 * alternatingFormInner (E x) 2
-        ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
-          (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
-        (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
-  have hv : alternatingFormEquiv (E x) 1 (exteriorPower.ιMulti ℝ 1 ![v]) =
-      ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v) := by
-    ext w
-    rw [alternatingFormEquiv_ιMulti_apply]
-    simp
-  rw [← hv, ← alternatingFormEquiv_ιMulti_pair, alternatingFormInner_alternatingFormEquiv,
-    real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
-    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, _root_.map_smul, _root_.map_smul]
-  ring
-
-end QuadraticTwoForm
 
 /-! ### The curvature of half-spinors along a parallel field -/
 
@@ -186,7 +142,7 @@ theorem curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero (hA' : IsConnect
   have := IsContMDiffRiemannianBundle.of_le (IB := IB) (F := EB)
     (E := fun x : B ↦ TangentSpace IB x) (show (2 : ℕ∞ω) ≤ ∞ from ENat.LEInfty.out)
   have hflat := (isMetricCompatible_leviCivitaConnection IB
-    (M := B)).curvatureTensor_apply_eq_zero_of_cov_eq_zero
+    (M := B)).curvatureTensor_eq_zero_of_cov_eq_zero_left
       (torsion_leviCivitaConnection_eq_zero IB) hU hx hT hpar v
   rw [s.curvatureTensor_connectionForm_eq_smul_of_curvatureTensor_eq_zero hs A'
     (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB) hA' hflat

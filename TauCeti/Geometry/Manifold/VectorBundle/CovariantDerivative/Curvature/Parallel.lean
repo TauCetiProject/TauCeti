@@ -20,13 +20,13 @@ is, the Levi-Civita connection. If a vector field `T` is parallel near `x`, then
 
 `R(T, v) = 0` for every tangent vector `v` at `x`
 
-(`CovariantDerivative.IsMetricCompatible.curvatureTensor_apply_eq_zero_of_cov_eq_zero`). So the
+(`CovariantDerivative.IsMetricCompatible.curvatureTensor_eq_zero_of_cov_eq_zero_left`). So the
 pairs `(T, v)` are flat directions of the connection, as the pairs `(∂ₛ, v)` on a Riemannian product
 `S¹ × Y`.
 
 ## Main results
 
-* `CovariantDerivative.IsMetricCompatible.curvatureTensor_apply_eq_zero_of_cov_eq_zero`: the
+* `CovariantDerivative.IsMetricCompatible.curvatureTensor_eq_zero_of_cov_eq_zero_left`: the
   Riemann curvature `R(T, v)` vanishes for a parallel vector field `T`.
 
 ## References
@@ -54,7 +54,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 without torsion on the tangent bundle of a Riemannian manifold. If the vector field `T` is smooth
 and parallel on an open neighbourhood of `x`, then `R(T, v) = 0` for every tangent vector `v` at
 `x`. -/
-theorem IsMetricCompatible.curvatureTensor_apply_eq_zero_of_cov_eq_zero
+theorem IsMetricCompatible.curvatureTensor_eq_zero_of_cov_eq_zero_left
     (hcov : IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
     {U : Set M} (hU : IsOpen U) {x : M} (hx : x ∈ U) {T : Π y : M, TangentSpace I y}
     (hT : CMDiff[U] ∞ (T% T)) (hpar : ∀ y ∈ U, cov T y = 0) (v : TangentSpace I x) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -47,7 +48,9 @@ The pointwise algebra of `C` and `q` then holds on every fibre: `C_x(q_x(ψ)) = 
 phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u : X → U(1)`;
 `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`; each `C_x(α)` is self-adjoint and trace free; and on the wedge of
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
-(`TauCeti.SpinCStructure.cliffordMul`).
+(`TauCeti.SpinCStructure.cliffordMul`). Together with `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`, this
+tests `q_x(ψ)` on the wedge of orthogonal vectors: `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
+where `u♭ = ⟪u, ·⟫`.
 
 Both maps are natural for equivalences `φ : s ≃ t` of `Spinᶜ` structures on `E`, which keep the
 frames of `E`: the isomorphism `[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles satisfies
@@ -81,6 +84,8 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+* `TauCeti.SpinCStructure.re_inner_cliffordMul_cliffordMul_I_smul`:
+  `Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩` for `⟪u, v⟫ = 0`.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
   `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
   equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
@@ -480,6 +485,31 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
     LinearIsometryEquiv.coe_toLinearEquiv,
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]
+
+/-- **The quadratic two-form tested on `u ∧ v`.** For orthogonal vectors `u` and `v` of the fibre at
+`x` of a bundle of rank four with a `Spinᶜ` structure, and a positive half-spinor `ψ`,
+
+`Re⟪ψ, c(u) c(v) (i ψ)⟫ = 4 ⟨u♭ ∧ v♭, q_x(ψ)⟩`,
+
+where `u♭ = ⟪u, ·⟫`. -/
+theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] {u v : E x} (h : ⟪u, v⟫_ℝ = 0)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (⟪ψ, s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x v (Complex.I • ψ))⟫_ℂ).re =
+      4 * alternatingFormInner (E x) 2
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
+          (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
+        (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
+  have hv : alternatingFormEquiv (E x) 1 (exteriorPower.ιMulti ℝ 1 ![v]) =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v) := by
+    ext w
+    rw [alternatingFormEquiv_ιMulti_apply]
+    simp
+  rw [← hv, ← alternatingFormEquiv_ιMulti_pair, alternatingFormInner_alternatingFormEquiv,
+    real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
+    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, _root_.map_smul, _root_.map_smul]
+  ring
 
 end TauCeti.SpinCStructure
 
