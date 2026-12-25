@@ -64,10 +64,12 @@ any `ℚ`-algebra the orbit zeta function
 (`TauCeti.SmoothMappingTorus.orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus`),
 whose signs are the local Lefschetz indices of the periodic points.
 
-That the weights of the actual orbit tori, defined from the determinant signs of their twisted
-normal operators, are the weights of these labels is a separate comparison, and so is the
-statement that the configurations in a class with zero `ω_v`-period consist of orbit tori. The
-weights here are an input on the candidates and are arbitrary elsewhere.
+The weights here are an input on the candidates and are arbitrary elsewhere. The weights defined
+from the determinant signs of the twisted normal operators of the orbit tori take these values when
+the vertical restriction of `J` does not depend on `s` along the tori
+(`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`, in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`). That the configurations in a
+class with zero `ω_v`-period consist of orbit tori is a separate statement.
 
 ## Main results
 

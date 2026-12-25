@@ -57,10 +57,12 @@ indices of the orbits, rather than the determinant signs of their return maps, e
 of the curve count of `S¹ × Y_φ` with the zeta function of `φ`.
 
 As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the statements here are about
-the label that the signs of `det (1 ∓ B)` prescribe. Two comparisons are not proved here: that
-the determinant signs of the twisted normal operators of the orbit torus are those of
-`det (1 ∓ B)`, and that the index `CZ` used here agrees with the convention `CZ = -μ_RS` in the
-trivialization of the suspension.
+the label that the signs of `det (1 ∓ B)` prescribe. For the return map of a closed orbit, this is
+the label defined by the determinant signs of the twisted normal operators of the orbit torus when
+the vertical restriction of the block almost complex structure does not depend on `s` along the
+torus (`TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`); for other block
+structures this comparison is not done. That the index `CZ` used here agrees with the convention
+`CZ = -μ_RS` in the trivialization of the suspension is not proved here.
 
 ## Main results
 
