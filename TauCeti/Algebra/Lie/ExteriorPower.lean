@@ -41,13 +41,13 @@ module it is degree zero and the trace is zero.
 * `exteriorPower.lieMap_wedge`: the Leibniz rule `f (x ∧ y) = f x ∧ y + x ∧ f y`.
 * `exteriorPower.lieMap_finrank_apply`: in degree `Module.finrank K V` (the top exterior power
   when `V` is finite), `f` acts by `trace f`.
-* `exteriorPower.wedge_lieMap_eq_trace_smul_sub_comp`: for complementary degrees,
-  `f x ∧ y + x ∧ f y = trace f • (x ∧ y)`, stated as an equality of linear maps
-  `wedge (f x) = trace f • wedge x - wedge x ∘ f`.
 * `LinearMap.alternatingDerivation_eq_trace_smul`: consequently, `A` acts as a derivation on
   alternating maps of degree `Module.finrank K V` by its trace,
   `∑ᵢ f(v₁, …, A vᵢ, …, vₙ) = trace A • f(v₁, …, vₙ)`.
-* `exteriorPower.wedgePairing_lieMap_add_wedgePairing_lieMap`: similarly, for a pairing of
+* `exteriorPower.wedge_lieMap_eq_trace_smul_sub_comp`: for complementary degrees,
+  `f x ∧ y + x ∧ f y = trace f • (x ∧ y)`, stated as an equality of linear maps
+  `wedge (f x) = trace f • wedge x - wedge x ∘ f`.
+* `exteriorPower.wedgePairing_lieMap_add_wedgePairing_lieMap`: consequently, for a pairing of
   complementary exterior powers, `⟨f x, y⟩ + ⟨x, f y⟩ = trace f * ⟨x, y⟩`.
 -/
 
