@@ -8,8 +8,8 @@ module
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.FullSupport
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.UnitIntervalGrid
+import TauCeti.Probability.Distributions.Poisson.Support
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Examples: limits of full support
@@ -55,9 +55,7 @@ example (μ : ℕ → ProbabilityMeasure I)
 /-- The Poisson law of parameter `1` is a probability measure on `ℕ` of full support, to which the
 next example applies. -/
 example : (poissonMeasure 1).support = univ := by
-  refine eq_univ_of_forall fun k ↦ ?_
-  rw [Measure.mem_support_iff_measure_singleton_pos (isOpen_discrete _), poissonMeasure_singleton]
-  positivity
+  simp
 
 /-- Total boundedness of the limit space is needed. Let `ν` be a probability measure on `ℕ` that
 charges every integer, and let `μ n` be the law of `min n k` for `k` of law `ν`. Then `μ n`
@@ -83,12 +81,12 @@ example (ν : ProbabilityMeasure ℕ) (hν : (ν : Measure ℕ).support = univ) 
     rw [hν, diam_univ_of_noncompact] at hdiam
     obtain ⟨n, hn, hn1⟩ :=
       ((hdiam.eventually (gt_mem_nhds zero_lt_one)).and (eventually_ge_atTop 1)).exists
-    have hmem (k : ℕ) (hk : k ≤ n) : k ∈ (ν.map (min n) : Measure ℕ).support := by
-      have h := Measure.mem_support_map_of_continuousAt (μ := (ν : Measure ℕ)) (hm n).aemeasurable
-        continuous_of_discreteTopology.continuousAt (hν ▸ mem_univ k)
-      rwa [min_eq_right hk] at h
-    have hbdd : Bornology.IsBounded (ν.map (min n) : Measure ℕ).support :=
-      (finite_Iic n).isBounded.subset <| Measure.support_subset_of_isClosed (isClosed_discrete _) <|
-        (ae_map_iff (hm n).aemeasurable (measurableSet_Iic)).2 (.of_forall fun k ↦ min_le_left n k)
+    have hsupp : (ν.map (min n) : Measure ℕ).support = range (min n) := by
+      rw [ProbabilityMeasure.toMeasure_map, Measure.support_map_eq_closure_range _ hν
+        continuous_of_discreteTopology, closure_discrete]
+    have hbdd : Bornology.IsBounded (range (min n)) :=
+      (finite_Iic n).isBounded.subset (range_subset_iff.2 (min_le_left n))
     have h01 : dist (0 : ℕ) 1 = 1 := by norm_num [Nat.dist_eq]
-    exact (h01 ▸ dist_le_diam_of_mem hbdd (hmem 0 n.zero_le) (hmem 1 hn1)).not_gt hn
+    rw [hsupp] at hn
+    exact (h01 ▸ dist_le_diam_of_mem hbdd ⟨0, min_eq_right n.zero_le⟩
+      ⟨1, min_eq_right hn1⟩).not_gt hn

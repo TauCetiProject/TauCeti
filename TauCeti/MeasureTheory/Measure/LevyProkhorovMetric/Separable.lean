@@ -74,18 +74,8 @@ theorem _root_.MeasureTheory.Measure.levyProkhorovEDist_le_two_mul_of_forall_biU
       _ ≤ ν (thickening ε.toReal B) + ε := by
           rw [add_assoc]
           gcongr
-  refine levyProkhorovEDist_le_of_forall μ ν _ fun ε B hε hεtop hB ↦ ⟨key hε hεtop B, ?_⟩
-  -- The other inequality is the first one for the complement of the thickening of `B`.
-  refine (ENNReal.add_le_add_iff_right (measure_ne_top ν Bᶜ)).1 ?_
-  calc ν B + ν Bᶜ = μ univ := by rw [measure_add_measure_compl hB, measure_univ, measure_univ]
-    _ ≤ μ (thickening ε.toReal B) + μ (thickening ε.toReal B)ᶜ := by
-        rw [← union_compl_self (thickening ε.toReal B)]
-        exact measure_union_le _ _
-    _ ≤ μ (thickening ε.toReal B) + (ν Bᶜ + ε) := by
-        gcongr
-        exact (key hε hεtop _).trans
-          (by gcongr; exact thickening_compl_thickening_self_subset_compl _ _)
-    _ = μ (thickening ε.toReal B) + ε + ν Bᶜ := by rw [add_comm (ν Bᶜ), add_assoc]
+  exact Measure.levyProkhorovEDist_le_of_forall_le_of_measure_univ_le μ ν (by simp) _
+    fun ε B hε hεtop _ ↦ key hε hεtop B
 
 /-- **Weak convergence to a measure carried by a separable set is Lévy–Prokhorov convergence.** On
 any pseudometric space whose open sets are measurable, separable or not, if the probability measure
