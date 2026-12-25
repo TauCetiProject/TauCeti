@@ -131,6 +131,9 @@ theorem inducedRepresentation_translation_pow_isSemisimple
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) :
     Module.End.IsSemisimple ((inducedRepresentation M ρ ModularGroup.T) ^ M) := by
   let e := Representation.indVEquivPi (scaledRepresentation M ρ)
+  let : Finite (RightCosetIndex M) :=
+    Finite.of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel
+      (CongruenceSubgroup.Gamma0 M)).symm
   have hd : (fullWidthCuspDiagonal M ρ).IsSemisimple :=
     Module.End.IsSemisimple.pi
       (fun q ↦ scaledRepresentation M ρ (fullWidthCuspBlock M (Quotient.out q)))

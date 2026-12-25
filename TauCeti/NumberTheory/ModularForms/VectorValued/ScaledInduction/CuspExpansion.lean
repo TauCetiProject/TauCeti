@@ -43,6 +43,7 @@ open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti.ScaledRepresentationInduction
 
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 

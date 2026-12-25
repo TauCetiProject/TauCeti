@@ -50,6 +50,9 @@ cosets takes only finitely many values at points coming from a compact set
   compact they form a coinitial family in `OpenSubgroup G`.
 * `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
   can be tested on any open subgroup.
+* `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
+  a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
+  source.
 * `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
   homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
   source containing the kernel.
@@ -221,6 +224,21 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- Let `f : H → G` be a continuous open homomorphism, for example the inclusion of an open
+subgroup. A property holds on an open subgroup of `G` if and only if its pullback along `f` holds on
+an open subgroup of `H`. -/
+@[to_additive /-- Let `f : H → G` be a continuous open homomorphism of additive groups, for example
+the inclusion of an open additive subgroup. A property holds on an open additive subgroup of `G` if
+and only if its pullback along `f` holds on an open additive subgroup of `H`. -/]
+theorem MonoidHom.exists_openSubgroup_forall_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] (f : H →* G) (hf : Continuous f) (hfo : IsOpenMap f)
+    {p : G → Prop} :
+    (∃ U : OpenSubgroup G, ∀ g ∈ U, p g) ↔ ∃ V : OpenSubgroup H, ∀ h ∈ V, p (f h) := by
+  refine ⟨fun ⟨U, hU⟩ ↦ ⟨U.comap f hf, fun h hh ↦ hU _ hh⟩,
+    fun ⟨V, hV⟩ ↦ ⟨⟨V.toSubgroup.map f, hfo _ V.isOpen⟩, ?_⟩⟩
+  rintro _ ⟨h, hh, rfl⟩
+  exact hV h hh
 
 section Correspondence
 
