@@ -46,6 +46,8 @@ Additivity of `M_r` in the set holds almost surely, with a null set that depends
 * `TauCeti.IsSpaceTimeWhiteNoise.martingale_cylindricalWiener` and
   `TauCeti.IsSpaceTimeWhiteNoise.martingale_martingaleMeasure`: `r ↦ W_r(φ)` and `r ↦ M_r(A)` are
   martingales.
+* `TauCeti.IsSpaceTimeWhiteNoise.integral_mul_cylindricalWiener_sub_mul`: the isometry for
+  increments of `W_r(φ)` weighted by random variables known at their starting times.
 * `TauCeti.IsIsonormal.integral_martingaleMeasure_mul`:
   `E[M_r(A) M_r'(B)] = min r r' ν(A ∩ B)`, and `TauCeti.IsIsonormal.hasLaw_martingaleMeasure`:
   `M_r(A)` has law `N(0, r ν(A))`.
@@ -248,6 +250,102 @@ theorem indep_pi_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
       x ⟨v i, Submodule.mem_top⟩ := .of_eval fun _ ↦ measurable_pi_apply _
   refine indep_of_indep_of_le_left hind.symm (Measurable.comap_le ?_)
   exact hv.comp (comap_measurable _)
+
+/-- A square-integrable random variable known at the time `r` times the increment of `W_r(φ)` over
+`(r, r']` is square integrable. -/
+theorem memLp_two_mul_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r r' : ℝ≥0}
+    (h : r ≤ r') {X : Ω → ℝ} (hX : Measurable[ℱ r] X) (hX₂ : MemLp X 2 P) (φ : Lp ℝ 2 ν) :
+    MemLp (fun ω ↦ X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω)) 2 P :=
+  (hW.memLp_two_mul hX hX₂
+    (timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ φ))).ae_eq
+    ((hW.cylindricalWiener_sub_ae_eq t₀ h φ).symm.mono fun ω hω ↦ by
+      rw [Pi.mul_apply, hω, Pi.sub_apply])
+
+/-- A random variable known at the time `r` times the increment of `W_r(φ)` over `(r, r']` has mean
+zero. -/
+theorem integral_mul_cylindricalWiener_sub_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    {r r' : ℝ≥0} (h : r ≤ r') {X : Ω → ℝ} (hX : Measurable[ℱ r] X) (φ : Lp ℝ 2 ν) :
+    ∫ ω, X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω) ∂P = 0 := by
+  rw [← hW.integral_mul_eq_zero hX
+    (timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab (t₀ + r) (t₀ + r') φ))]
+  refine integral_congr_ae ((hW.cylindricalWiener_sub_ae_eq t₀ h φ).mono fun ω hω ↦ ?_)
+  simp only [← hω, Pi.sub_apply]
+
+/-- The case `r ≤ s` of `integral_mul_cylindricalWiener_sub_mul`. -/
+private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    {r r' s s' : ℝ≥0} (hr : r ≤ r') (hrs : r ≤ s) {X Y : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) (hY : Measurable[ℱ s] Y) (hX₂ : MemLp X 2 P) (hY₂ : MemLp Y 2 P)
+    (φ ψ : Lp ℝ 2 ν) :
+    ∫ ω, X ω * W (timeTensor ν (t₀ + r) (t₀ + r') φ) ω *
+        (Y ω * W (timeTensor ν (t₀ + s) (t₀ + s') ψ) ω) ∂P =
+      (∫ ω, X ω * Y ω ∂P) *
+        ⟪timeTensor ν (t₀ + r) (t₀ + r') φ, timeTensor ν (t₀ + s) (t₀ + s') ψ⟫ := by
+  -- Split the earlier increment at `s`: the part before `s` is known at `s`.
+  set φ₁ := timeTensor ν (t₀ + r) (t₀ + (min r' s : ℝ≥0)) φ
+  set φ₂ := timeTensor ν (t₀ + (min r' s : ℝ≥0)) (t₀ + r') φ
+  set ψ' := timeTensor ν (t₀ + s) (t₀ + s') ψ
+  have hrm : r ≤ min r' s := le_min hr hrs
+  have hsplit : timeTensor ν (t₀ + r) (t₀ + r') φ = φ₁ + φ₂ :=
+    (timeTensor_add_timeTensor (by gcongr) (by gcongr; exact min_le_left _ _) φ).symm
+  have hφ₁ : φ₁ ∈ timeSlab ν (Ioc (t₀ + r) (t₀ + (min r' s : ℝ≥0))) := timeTensor_mem_timeSlab _ _ φ
+  have hφ₂ : φ₂ ∈ timeSlab ν (Ioi (t₀ + s)) := by
+    rcases le_total r' s with h | h
+    · have : φ₂ = 0 := by
+        simpa [φ₂, min_eq_left h] using
+          timeTensor_add_timeTensor (a := t₀ + r') (le_refl _) (le_refl _) φ
+      exact this ▸ Submodule.zero_mem _
+    · simpa only [φ₂, min_eq_right h] using
+        timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ φ)
+  have hψ' : ψ' ∈ timeSlab ν (Ioi (t₀ + s)) :=
+    timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ ψ)
+  have hWφ₁ : Measurable[ℱ s] (W φ₁) :=
+    (hW.measurable_of_mem hrm φ₁ hφ₁).mono (ℱ.mono (min_le_right _ _)) le_rfl
+  have hXs : Measurable[ℱ s] X := hX.mono (ℱ.mono hrs) le_rfl
+  have hY' := hW.memLp_two_mul hY hY₂ hψ'
+  have h₁ := (hW.memLp_two_mul hX hX₂ (timeSlab_mono Ioc_subset_Ioi_self hφ₁)).integrable_mul hY'
+  have h₂ := (hW.memLp_two_mul hXs hX₂ hφ₂).integrable_mul hY'
+  have horth : ⟪φ₁, ψ'⟫ = 0 := inner_eq_zero_of_mem_timeSlab
+    (Ioc_disjoint_Ioc_of_le (by gcongr; exact min_le_right _ _)) hφ₁ (timeTensor_mem_timeSlab _ _ ψ)
+  calc
+    _ = ∫ ω, (X * W φ₁ * (Y * W ψ')) ω + (X * W φ₂ * (Y * W ψ')) ω ∂P := by
+      refine integral_congr_ae ((hW.isLinearRandomField.apply_add φ₁ φ₂).mono fun ω hω ↦ ?_)
+      simp only [hsplit, hω, Pi.add_apply, Pi.mul_apply]
+      ring
+    _ = ∫ ω, X ω * W φ₁ ω * Y ω * W ψ' ω ∂P + ∫ ω, X ω * Y ω * (W φ₂ ω * W ψ' ω) ∂P := by
+      rw [integral_add h₁ h₂]
+      congr 1 <;> exact integral_congr_ae (.of_forall fun ω ↦ by simp only [Pi.mul_apply]; ring)
+    _ = _ := by
+      have h₃ : ∫ ω, X ω * W φ₁ ω * Y ω * W ψ' ω ∂P = 0 :=
+        hW.integral_mul_eq_zero (X := fun ω ↦ X ω * W φ₁ ω * Y ω) ((hXs.mul hWφ₁).mul hY) hψ'
+      rw [h₃, hW.integral_mul_mul (X := fun ω ↦ X ω * Y ω) (hXs.mul hY) hφ₂ hψ', hsplit,
+        inner_add_left, horth, zero_add, zero_add]
+
+/-- **The isometry for weighted increments.** For `X` known at the time `r` and `Y` known at the
+time `s`, the products of `X` with the increment of `W_r(φ)` over `(r, r']` and of `Y` with the
+increment of `W_s(ψ)` over `(s, s']` have the scalar product
+`E[X Y] ⟪1_{(r, r']} ⊗ φ, 1_{(s, s']} ⊗ ψ⟫`. The two intervals may overlap. -/
+theorem integral_mul_cylindricalWiener_sub_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    {r r' s s' : ℝ≥0} (hr : r ≤ r') (hs : s ≤ s') {X Y : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) (hY : Measurable[ℱ s] Y) (hX₂ : MemLp X 2 P) (hY₂ : MemLp Y 2 P)
+    (φ ψ : Lp ℝ 2 ν) :
+    ∫ ω, X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω) *
+        (Y ω * (cylindricalWiener W t₀ s' ψ ω - cylindricalWiener W t₀ s ψ ω)) ∂P =
+      (∫ ω, X ω * Y ω ∂P) *
+        ⟪timeTensor ν (t₀ + r) (t₀ + r') φ, timeTensor ν (t₀ + s) (t₀ + s') ψ⟫ := by
+  have hae : ∀ᵐ ω ∂P,
+      X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω) *
+        (Y ω * (cylindricalWiener W t₀ s' ψ ω - cylindricalWiener W t₀ s ψ ω)) =
+      X ω * W (timeTensor ν (t₀ + r) (t₀ + r') φ) ω *
+        (Y ω * W (timeTensor ν (t₀ + s) (t₀ + s') ψ) ω) := by
+    filter_upwards [hW.cylindricalWiener_sub_ae_eq t₀ hr φ,
+      hW.cylindricalWiener_sub_ae_eq t₀ hs ψ] with ω h₁ h₂
+    simp only [← h₁, ← h₂, Pi.sub_apply]
+  rw [integral_congr_ae hae]
+  rcases le_total r s with hrs | hsr
+  · exact hW.integral_mul_cylindricalWiener_sub_mul_of_le hr hrs hX hY hX₂ hY₂ φ ψ
+  · rw [real_inner_comm]
+    simpa only [mul_comm] using
+      hW.integral_mul_cylindricalWiener_sub_mul_of_le hs hsr hY hX hY₂ hX₂ ψ φ
 
 /-- **`r ↦ W_r(φ)` is a martingale** for the filtration of the noise. -/
 theorem martingale_cylindricalWiener (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ : Lp ℝ 2 ν) :

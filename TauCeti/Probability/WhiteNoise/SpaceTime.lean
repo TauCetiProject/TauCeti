@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Malliavin.Isonormal
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.WhiteNoise.TimeSlab
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Space-time white noise relative to a filtration
@@ -38,6 +39,8 @@ on `ℝ × [0, L]` is the case `ν = volume.restrict (Icc 0 L)`. The definition 
 * `TauCeti.IsSpaceTimeWhiteNoise.indep_blockSigma_Ioi`: the whole noise after the time `t₀ + r` is
   independent of `ℱ r`. In particular an initial datum measurable for `ℱ 0` is independent of the
   noise after `t₀` (`TauCeti.IsSpaceTimeWhiteNoise.indepFun_of_measurable`).
+* `TauCeti.IsSpaceTimeWhiteNoise.integral_mul_mul`: `E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫` for `X` known at
+  the time `t₀ + r` and `φ`, `ψ` supported in later times.
 * `TauCeti.IsSpaceTimeWhiteNoise.restrict`: the restriction of a space-time white noise to
   `ℝ × s`, `s ⊆ E` measurable, is a space-time white noise for the same filtration.
 * `TauCeti.IsSpaceTimeWhiteNoise.translate`: translating the noise in time by `c` gives a
@@ -160,6 +163,48 @@ theorem indepFun_of_measurable (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : �
   have h := hW.indep_blockSigma_Ioi r
   rw [Probability.blockSigma_eq_comap_restrict] at h
   exact (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left h.symm hX.comap_le)
+
+/-- A random variable known at the time `t₀ + r` is independent of every variable that is measurable
+for the noise after `t₀ + r`. -/
+private theorem indepFun_of_measurable_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    {r : ℝ≥0} {X Y : Ω → ℝ} (hX : Measurable[ℱ r] X)
+    (hY : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))] Y) : IndepFun X Y P :=
+  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le_right
+    (indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi r).symm hX.comap_le) hY.comap_le
+
+/-- A square-integrable random variable known at the time `t₀ + r` times the noise tested against a
+function supported in the times after `t₀ + r` is square integrable. -/
+theorem memLp_two_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) (hX₂ : MemLp X 2 P) {φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) : MemLp (X * W φ) 2 P :=
+  (hW.indepFun_of_measurable_blockSigma_Ioi hX
+    (Probability.measurable_blockSigma_of_mem hφ)).memLp_two_mul hX₂ (hW.memLp_two φ)
+
+/-- A random variable known at the time `t₀ + r` times the noise tested against a function supported
+in the times after `t₀ + r` has mean zero. If the product is not integrable, its Bochner integral is
+zero by convention. -/
+theorem integral_mul_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) {φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) : ∫ ω, X ω * W φ ω ∂P = 0 := by
+  rw [(hW.indepFun_of_measurable_blockSigma_Ioi hX
+    (Probability.measurable_blockSigma_of_mem hφ)).integral_fun_mul_eq_mul_integral
+    (hX.mono (ℱ.le r) le_rfl).aestronglyMeasurable (hW.measurable φ).aestronglyMeasurable,
+    hW.integral_eq_zero, mul_zero]
+
+/-- **The isometry conditionally on the past.** For a random variable `X` known at the time
+`t₀ + r`, and `φ` and `ψ` supported in the times after `t₀ + r`,
+`E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫`. -/
+theorem integral_mul_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) {φ ψ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) (hψ : ψ ∈ timeSlab ν (Ioi (t₀ + r))) :
+    ∫ ω, X ω * (W φ ω * W ψ ω) ∂P = (∫ ω, X ω ∂P) * inner ℝ φ ψ := by
+  have hφψ : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))]
+      fun ω ↦ W φ ω * W ψ ω :=
+    (Probability.measurable_blockSigma_of_mem (Z := W) hφ).mul
+      (Probability.measurable_blockSigma_of_mem (Z := W) hψ)
+  rw [(hW.indepFun_of_measurable_blockSigma_Ioi hX hφψ).integral_fun_mul_eq_mul_integral
+    (hX.mono (ℱ.le r) le_rfl).aestronglyMeasurable
+    ((hW.measurable φ).mul (hW.measurable ψ)).aestronglyMeasurable, hW.integral_mul]
 
 /-- **Pullback along an isometry.** If a linear isometry `U` carries the functions supported in the
 times `(t₁ + r, t₁ + r']` to functions supported in the times `(t₀ + r, t₀ + r']`, then `W ∘ U` is a
