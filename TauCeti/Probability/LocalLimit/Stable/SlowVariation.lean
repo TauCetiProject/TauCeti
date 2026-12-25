@@ -111,9 +111,9 @@ private theorem tendsto_atTop_of_tendsto_mul_truncSecondMoment_div_sq {ν : Meas
 /-- **The lattice local limit theorem under slow variation.** Let `X 0, X 1, …` be independent
 identically distributed integer random variables whose law has maximal span `d` on `c + dℤ`, and
 such that the truncated second moment `L₀` of the law of `X 0 - E[X 0]` is slowly varying. If
-`n L₀(a n) / a n² → v > 0`, then `a n → ∞` and, uniformly over the integers `k` in `n c + dℤ`,
+`n L₀(a n) / a n² → v > 0`, then, uniformly over the integers `k` in `n c + dℤ`,
 `a n / d · P(X 0 + ⋯ + X (n - 1) = k) - g((k - n E[X 0]) / a n) → 0`, where `g` is the density of
-`N(0, v)`. -/
+`N(0, v)`. The hypotheses force `a n → ∞`, so this is not assumed. -/
 theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_truncSecondMoment
     {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {c : ℤ} {d : ℕ} (hspan : (P.map (X 0)).HasMaximalSpan c d)
