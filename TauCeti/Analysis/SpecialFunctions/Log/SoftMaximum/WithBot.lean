@@ -23,16 +23,20 @@ law of local prices of tensors over a valued field, written with logarithms to b
 
 ## Main results
 
+* `TauCeti.softMax_of_nonpos`, `TauCeti.softMax_of_pos`: the two cases of the definition;
+  `TauCeti.softMax_coe_of_nonpos`, `TauCeti.softMax_coe_of_pos` are their forms for nonempty
+  families of reals.
 * `TauCeti.softMax_eq_bot_iff`: the soft maximum is `⊥` exactly when every entry is.
 * `TauCeti.softMax_subtype`: entries `⊥` may be dropped.
 * `TauCeti.sup_le_softMax`, `TauCeti.softMax_le_sup_add_mul_logb_card`: the maximum is at most the
-  soft maximum, which is at most the maximum plus `w * logb 2 (Fintype.card ι)`; the second bound
-  is attained by constant families (`TauCeti.softMax_const`). For families of reals these are
+  soft maximum, which for `w ≥ 0` is at most the maximum plus `w * logb 2 (Fintype.card ι)`. For
+  `w ≥ 0` the second bound is attained by constant nonempty families of reals
+  (`TauCeti.softMax_const`). For `w > 0` and nonempty families of reals the two bounds are
   `TauCeti.sup'_le_softMaximum` and `TauCeti.softMaximum_le_sup'_add_log_card_div`.
 * `TauCeti.softMax_add_coe`: adding a real `t` to every entry adds `t`.
 * `TauCeti.softMax_mono_right`, `TauCeti.softMax_mono_left`: the soft maximum is monotone in the
   family and in `w`.
-* `TauCeti.softMax_mul_map`: homogeneity, `soft_(l w)(l c) = l soft_w(c)` for `l > 0`.
+* `TauCeti.softMax_mul_map`: homogeneity, `soft_(l w)(l c) = l soft_w(c)` for `l ≥ 0`.
 * `TauCeti.softMax_sigma`, `TauCeti.softMax_sum_elim`: associativity.
 * `TauCeti.mul_logb_card_add_sum_div_card_le_softMax`: the soft maximum of `r` reals is at least
   their mean plus `w * logb 2 r`.
@@ -119,12 +123,19 @@ private lemma twoPow_map_mul {l w : ℝ} (hl : 0 < l) (a : WithBot ℝ) :
 
 variable {w : ℝ}
 
+/-- For `w > 0` the soft maximum is `w * logb 2 (∑ i, 2 ^ (c i / w))`, an entry `⊥` contributing
+`0` to the sum, and `⊥` when the sum is `0`. -/
+theorem softMax_of_pos (hw : 0 < w) (c : ι → WithBot ℝ) :
+    softMax w c = if ∑ i, ((c i).map fun a => (2 : ℝ) ^ (a / w)).unbotD 0 = 0 then ⊥
+      else ((w * Real.logb 2 (∑ i, ((c i).map fun a => (2 : ℝ) ^ (a / w)).unbotD 0) : ℝ) :
+        WithBot ℝ) := by
+  rw [softMax, ite_eq_left hw]
+
 private lemma softMax_of_pos' (hw : 0 < w) (c : ι → WithBot ℝ) :
     softMax w c = if ∑ i, twoPow w (c i) = 0 then ⊥
       else ((w * Real.logb 2 (∑ i, twoPow w (c i)) : ℝ) : WithBot ℝ) := by
-  rw [softMax, ite_eq_left hw]
-  -- `twoPow w (c i)` is, by its definition, the summand in the definition of `softMax`.
-  rfl
+  unfold twoPow
+  exact softMax_of_pos hw c
 
 private lemma sum_twoPow_nonneg (w : ℝ) (c : ι → WithBot ℝ) : 0 ≤ ∑ i, twoPow w (c i) :=
   sum_nonneg fun i _ => twoPow_nonneg w (c i)
@@ -145,6 +156,11 @@ private lemma twoPow_softMax (hw : 0 < w) (c : ι → WithBot ℝ) :
 /-- For `w ≤ 0` the soft maximum is the maximum. -/
 theorem softMax_of_nonpos (hw : w ≤ 0) (c : ι → WithBot ℝ) : softMax w c = univ.sup c := by
   rw [softMax, ite_eq_right hw.not_gt]
+
+/-- For `w ≤ 0` the soft maximum of a nonempty family of reals is its maximum. -/
+theorem softMax_coe_of_nonpos [Nonempty ι] (hw : w ≤ 0) (c : ι → ℝ) :
+    softMax w (fun i => (c i : WithBot ℝ)) = ((univ.sup' univ_nonempty c : ℝ) : WithBot ℝ) := by
+  rw [softMax_of_nonpos hw, coe_sup', Function.comp_def]
 
 /-- For `w > 0` the soft maximum of a nonempty family of reals is
 `w * logb 2 (∑ i, 2 ^ (c i / w))`. -/
@@ -205,28 +221,11 @@ theorem softMax_subtype (p : ι → Prop) [DecidablePred p] {c : ι → WithBot 
         Finset.sum_filter_of_ne fun i _ hi => by_contra fun h => hi (by simp [hc i h])]
     rw [this]
 
-/-- At `w > 0` the soft maximum is the log-sum-exp of the finite entries. -/
-private lemma softMax_eq_softMaximum_unbot (hw : 0 < w) (c : ι → WithBot ℝ)
-    [Nonempty {i // c i ≠ ⊥}] :
-    softMax w c = ((softMaximum (Real.log 2 / w)
-      (WithLp.toLp 2 fun i : {i // c i ≠ ⊥} => (c i).unbot i.property) : ℝ) : WithBot ℝ) := by
-  rw [← softMax_subtype (fun i => c i ≠ ⊥) (fun i h => not_not.1 h),
-    ← softMax_coe_eq_softMaximum hw]
-  simp only [WithBot.coe_unbot]
-
-/-- The maximum of a family with a finite entry is the maximum of its finite entries. -/
-private lemma sup_eq_coe_sup'_unbot (c : ι → WithBot ℝ) [Nonempty {i // c i ≠ ⊥}] :
-    univ.sup c =
-      ((univ.sup' univ_nonempty fun i : {i // c i ≠ ⊥} => (c i).unbot i.property : ℝ) :
-        WithBot ℝ) := by
-  rw [coe_sup']
-  refine le_antisymm (Finset.sup_le fun i _ => ?_)
-    (Finset.sup_le fun i _ => by simpa using le_sup (f := c) (mem_univ (i : ι)))
-  by_cases hi : c i = ⊥
-  · simp [hi]
-  · have := le_sup (f := (WithBot.some ∘ fun i : {i // c i ≠ ⊥} => (c i).unbot i.property))
-      (mem_univ ⟨i, hi⟩)
-    simpa using this
+/-- The soft maximum is that of the family of the finite entries, viewed as reals. -/
+private lemma softMax_unbot (w : ℝ) (c : ι → WithBot ℝ) :
+    softMax w (fun i : {i // c i ≠ ⊥} => (((c i).unbot i.property : ℝ) : WithBot ℝ)) =
+      softMax w c := by
+  simpa only [WithBot.coe_unbot] using softMax_subtype (fun i => c i ≠ ⊥) fun i h => not_not.1 h
 
 /-- The maximum is at most the soft maximum. -/
 theorem sup_le_softMax (w : ℝ) (c : ι → WithBot ℝ) : univ.sup c ≤ softMax w c := by
@@ -237,7 +236,8 @@ theorem sup_le_softMax (w : ℝ) (c : ι → WithBot ℝ) : univ.sup c ≤ softM
   push Not at hc
   obtain ⟨j, hj⟩ := hc
   have : Nonempty {i // c i ≠ ⊥} := ⟨⟨j, hj⟩⟩
-  rw [softMax_eq_softMaximum_unbot hw, sup_eq_coe_sup'_unbot, WithBot.coe_le_coe]
+  rw [← softMax_of_nonpos le_rfl c, ← softMax_unbot 0 c, ← softMax_unbot w c,
+    softMax_coe_of_nonpos le_rfl, softMax_coe_eq_softMaximum hw, WithBot.coe_le_coe]
   simpa using sup'_le_softMaximum (div_pos (Real.log_pos one_lt_two) hw)
     (WithLp.toLp 2 fun i : {i // c i ≠ ⊥} => (c i).unbot i.property)
 
@@ -257,7 +257,8 @@ theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ)
   push Not at hc
   obtain ⟨j, hj⟩ := hc
   have : Nonempty {i // c i ≠ ⊥} := ⟨⟨j, hj⟩⟩
-  rw [softMax_eq_softMaximum_unbot hw, sup_eq_coe_sup'_unbot, ← WithBot.coe_add,
+  rw [← softMax_of_nonpos le_rfl c, ← softMax_unbot 0 c, ← softMax_unbot w c,
+    softMax_coe_of_nonpos le_rfl, softMax_coe_eq_softMaximum hw, ← WithBot.coe_add,
     WithBot.coe_le_coe]
   refine (softMaximum_le_sup'_add_log_card_div (div_pos (Real.log_pos one_lt_two) hw).ne'
     (WithLp.toLp 2 fun i : {i // c i ≠ ⊥} => (c i).unbot i.property)).trans ?_
@@ -402,8 +403,7 @@ theorem mul_logb_card_add_sum_div_card_le_softMax [Nonempty ι] (w : ℝ) (c : �
   have hlog : 0 ≤ Real.logb 2 (Fintype.card ι) :=
     Real.logb_nonneg one_lt_two (by exact_mod_cast Fintype.card_pos)
   rcases le_or_gt w 0 with hw | hw
-  · rw [softMax_of_nonpos hw, show (univ.sup fun i => (c i : WithBot ℝ)) = _ from
-      (coe_sup' univ_nonempty c).symm, WithBot.coe_le_coe]
+  · rw [softMax_coe_of_nonpos hw, WithBot.coe_le_coe]
     have hmean : (∑ i, c i) / Fintype.card ι ≤ univ.sup' univ_nonempty c := by
       rw [div_le_iff₀ hcard, mul_comm, ← nsmul_eq_mul, ← card_univ]
       exact sum_le_card_nsmul _ _ _ fun i hi => le_sup' c hi
