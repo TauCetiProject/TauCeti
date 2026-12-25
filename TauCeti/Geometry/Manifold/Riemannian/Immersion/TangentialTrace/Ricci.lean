@@ -45,6 +45,7 @@ theorem continuous_metricTracePullback_ricciTensor
     let : IsContMDiffRiemannianBundle J ∞ F (TangentSpace J : N → Type _) :=
       ⟨g.inner, g.contMDiff, g.inner_eq⟩
     simpa only [g.ricciTensor_def] using
-      (leviCivitaConnection J N).continuous_ricciTensor_apply_self_tangentBundle)
+      (CovariantDerivative.leviCivitaConnection
+        J N).continuous_ricciTensor_apply_self_tangentBundle)
 
 end Bundle.ContMDiffRiemannianMetric
