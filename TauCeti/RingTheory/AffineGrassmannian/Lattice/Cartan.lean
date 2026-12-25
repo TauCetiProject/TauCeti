@@ -52,6 +52,8 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
 * `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
   multiplies the standard lattice into `Λ`.
+* `TauCeti.ProjectiveLattice.isBoundedBy_pow_iff_diagonal`: `Λ` is bounded by `ξ ^ m` exactly when
+  `ξ^m Bⁿ ⊆ Λ ⊆ ξ^{-m} Bⁿ`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
   maps preserves the lattices `diag(m^k) Bⁿ`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
@@ -187,6 +189,22 @@ theorem diagonal_const_natCast_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ
   refine ⟨fun h v hv ↦ h ((hmem v).mpr hv), fun h w hw ↦ ?_⟩
   obtain ⟨v, rfl⟩ := hsurj w
   exact h v ((hmem v).mp hw)
+
+/-- For a natural number `m`, a lattice `Λ` lies in the diagonal lattice `ξ^{-m} Bⁿ` exactly when
+`ξ ^ m` multiplies `Λ` into the standard lattice. -/
+theorem le_diagonal_const_neg_natCast_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ : ProjectiveLattice B K (n → K)} :
+    Λ ≤ diagonal (fun _ ↦ -(m : ℤ)) hξ ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ standard B K n := by
+  refine forall₂_congr fun v _ ↦ ?_
+  simp_rw [← diagonal_zero hξ, ← mem_toSubmodule, toSubmodule_diagonal,
+    pow_smul_mem_diagonalLattice_iff, Pi.zero_apply, zero_sub]
+
+/-- A lattice is bounded by `ξ ^ m` exactly when it lies between `ξ^m Bⁿ` and `ξ^{-m} Bⁿ`. -/
+theorem isBoundedBy_pow_iff_diagonal (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ : ProjectiveLattice B K (n → K)} :
+    Λ.IsBoundedBy (ξ ^ m) ↔
+      diagonal (fun _ ↦ (m : ℤ)) hξ ≤ Λ ∧ Λ ≤ diagonal (fun _ ↦ -(m : ℤ)) hξ := by
+  rw [isBoundedBy_iff, diagonal_const_natCast_le_iff, le_diagonal_const_neg_natCast_iff]
 
 /-- For natural exponents `k`, the integral vector `x` lies in the diagonal lattice `diag(ξ^k) Bⁿ`
 exactly when `ξ ^ k i` divides its `i`-th coordinate for every `i`. -/
