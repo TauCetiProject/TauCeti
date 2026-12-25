@@ -37,8 +37,6 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
   `e.functor` as a half-braiding;
 * `CategoryTheory.Functor.RelativeCenter.toCenterOfEquivalence`: the monoidal functor
   `Z(e.functor) ⥤ Center D`;
-* `CategoryTheory.HalfBraiding.ofIso` and `CategoryTheory.HalfBraiding.comap`: transport of
-  half-braidings along an isomorphism and pullback along a fully faithful monoidal functor;
 * `CategoryTheory.Equivalence.mapCenterFunctor`: the braided monoidal functor `Center C ⥤ Center D`,
   with `CategoryTheory.Equivalence.mapCenterFunctor_obj_snd_β_hom` computing its half-braidings;
 * `CategoryTheory.Equivalence.mapCenter`: the equivalence `Center C ≌ Center D`;
@@ -235,9 +233,11 @@ instance : (toCenterOfEquivalence e).Monoidal :=
           (RelativeHalfBraiding.toHalfBraiding_tensor_β_hom e Y.halfBraiding X.halfBraiding V)
       μIso_hom_natural_left _ _ := by
         ext
+        -- The CoreMonoidal mkIso tensorator reduces to an identity after projection.
         exact (Category.comp_id _).trans (Category.id_comp _).symm
       μIso_hom_natural_right _ _ := by
         ext
+        -- The CoreMonoidal mkIso tensorator reduces to an identity after projection.
         exact (Category.comp_id _).trans (Category.id_comp _).symm
       associativity X Y Z := by ext; exact Center.id_associativity X.obj Y.obj Z.obj
       left_unitality X := by ext; exact Center.id_left_unitality X.obj
@@ -336,22 +336,28 @@ theorem mapCenterFunctor_obj_snd_β_hom_functor_obj (X : Center C) (U : C) :
 lemma mapCenterFunctor_μ_f {e : C ≌ D} [e.functor.Monoidal]
     (X Y : Center C) :
     (μ (mapCenterFunctor e) X Y).f = μ e.functor X.1 Y.1 :=
+  -- The composite monoidal structure reduces its toCenter tensorator to an identity.
   Category.id_comp _
 
 /-- The unit comparison of centre transport projects to that of the forward functor. -/
 @[simp]
-lemma mapCenterFunctor_ε_f : (ε (mapCenterFunctor e)).f = ε e.functor := Category.id_comp _
+lemma mapCenterFunctor_ε_f : (ε (mapCenterFunctor e)).f = ε e.functor :=
+  -- The composite monoidal structure reduces its toCenter unit component to an identity.
+  Category.id_comp _
 
 /-- The inverse unit of `mapCenterFunctor e` has underlying morphism that of `e.functor`. -/
 @[simp]
 lemma mapCenterFunctor_η_f {e : C ≌ D} [e.functor.Monoidal] :
     (η (mapCenterFunctor e)).f = η e.functor :=
+  -- The composite oplax structure reduces its toCenter inverse unit to an identity.
   Category.comp_id _
 
 /-- The inverse tensor comparison projects to that of the forward functor. -/
 @[simp]
 lemma mapCenterFunctor_δ_f (X Y : Center C) :
-    (δ (mapCenterFunctor e) X Y).f = δ e.functor X.1 Y.1 := Category.comp_id _
+    (δ (mapCenterFunctor e) X Y).f = δ e.functor X.1 Y.1 :=
+  -- The composite oplax structure reduces its toCenter inverse tensorator to an identity.
+  Category.comp_id _
 
 instance : (mapCenterFunctor e).Braided where
   braided X Y := by
@@ -401,6 +407,7 @@ instance : (mapCenterFunctor e).EssSurj where
     simp only [c', HalfBraiding.ofIso_β_hom]
     let a := ε.hom ▷ V
     let b := (Z.2.β V).hom
+    -- After ofIso_β_hom, the only definitional changes are the local names a and b.
     change a ≫ b = (a ≫ b ≫ V ◁ ε.inv) ≫ V ◁ ε.hom
     rw [Category.assoc, Category.assoc, ← MonoidalCategory.whiskerLeft_comp, Iso.inv_hom_id,
       MonoidalCategory.whiskerLeft_id, Category.comp_id]
@@ -413,13 +420,43 @@ def mapCenterFunctorCompForgetIso : mapCenterFunctor e ⋙ forget D ≅ forget C
   Iso.refl _
 
 /-- The equivalence of Drinfeld centres induced by a monoidal equivalence. -/
+-- Its forward objects must reduce in the public tensorator component statements below.
+@[expose]
 def mapCenter : Center C ≌ Center D := (mapCenterFunctor e).asEquivalence
 
 /-- The forward functor of the centre equivalence is centre transport. -/
 @[simp]
 lemma mapCenter_functor : (mapCenter e).functor = mapCenterFunctor e := (rfl)
 
-/-- Forgetting the transported centre object gives the same object of the target category. -/
+instance : (mapCenter e).functor.Monoidal :=
+  inferInstanceAs (mapCenterFunctor e).Monoidal
+
+instance : (mapCenter e).functor.Braided :=
+  inferInstanceAs (mapCenterFunctor e).Braided
+
+/-- The tensorator of the bundled centre equivalence projects to that of the forward functor. -/
+@[simp]
+lemma mapCenter_μ_f (X Y : Center C) :
+    (μ (mapCenter e).functor X Y).f = μ e.functor X.1 Y.1 :=
+  mapCenterFunctor_μ_f (e := e) X Y
+
+/-- The unit of the bundled centre equivalence projects to that of the forward functor. -/
+@[simp]
+lemma mapCenter_ε_f : (ε (mapCenter e).functor).f = ε e.functor :=
+  mapCenterFunctor_ε_f e
+
+/-- The inverse tensorator of the bundled centre equivalence projects to the forward one. -/
+@[simp]
+lemma mapCenter_δ_f (X Y : Center C) :
+    (δ (mapCenter e).functor X Y).f = δ e.functor X.1 Y.1 :=
+  mapCenterFunctor_δ_f e X Y
+
+/-- The inverse unit of the bundled centre equivalence projects to that of the forward functor. -/
+@[simp]
+lemma mapCenter_η_f : (η (mapCenter e).functor).f = η e.functor :=
+  mapCenterFunctor_η_f (e := e)
+
+/-- The forward component of the forgetful comparison is an identity. -/
 @[simp]
 lemma mapCenterFunctorCompForgetIso_hom_app (X : Center C) :
     (mapCenterFunctorCompForgetIso e).hom.app X = 𝟙 (e.functor.obj X.1) := (rfl)
@@ -445,7 +482,10 @@ def mapCenterFunctorReflIso : mapCenterFunctor (Equivalence.refl : C ≌ C) ≅ 
       (Equivalence.refl : C ≌ C).functor (fun U ↦ by
         rw [mapCenterFunctor_obj_snd_β_hom_functor_obj]
         simp) V))
-    (fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun f ↦ by
+      ext
+      -- Projecting mkIso (Iso.refl _) reduces both comparison components to identities.
+      exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- The underlying forward component of the identity comparison. -/
 @[simp]
@@ -468,6 +508,7 @@ def mapCenterFunctorTransIso :
       ((mapCenterFunctor f).obj ((mapCenterFunctor e).obj X)).2
       ((mapCenterFunctor (e.trans f)).obj X).2 (e.trans f).functor (fun U ↦ by
         rw [mapCenterFunctor_obj_snd_β_hom_functor_obj]
+        -- The composite forward functor evaluates to f.functor.obj (e.functor.obj U).
         change (((mapCenterFunctor f).obj ((mapCenterFunctor e).obj X)).2.β
           (f.functor.obj (e.functor.obj U))).hom = _
         rw [mapCenterFunctor_obj_snd_β_hom_functor_obj, mapCenterFunctor_obj_snd_β_hom_functor_obj]
@@ -477,7 +518,10 @@ def mapCenterFunctorTransIso :
         change μ f.functor (e.functor.obj X.1) (e.functor.obj U) ≫ f.functor.map _ ≫
           δ f.functor (e.functor.obj U) (e.functor.obj X.1) = _
         simp only [Functor.map_comp, Category.assoc]) V))
-    (fun g ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun g ↦ by
+      ext
+      -- Projecting mkIso (Iso.refl _) reduces both comparison components to identities.
+      exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- The underlying forward component of the composition comparison. -/
 @[simp]
@@ -495,6 +539,7 @@ instance : NatTrans.IsMonoidal (mapCenterFunctorReflIso C).hom where
     ext
     simp only [comp_f, mapCenterFunctor_ε_f, mapCenterFunctorReflIso_hom_app_f, refl_functor,
       Functor.LaxMonoidal.id_ε, id_f]
+    -- The centre tensor unit and the identity forward functor identify the unit objects.
     exact Category.id_comp _
   tensor X Y := by
     ext
@@ -502,6 +547,7 @@ instance : NatTrans.IsMonoidal (mapCenterFunctorReflIso C).hom where
       Functor.LaxMonoidal.id_μ, Functor.id_obj, tensor_f, id_f, tensor_fst]
     let A := X.1
     let B := Y.1
+    -- The centre tensor projects to X.1 ⊗ Y.1; A and B name those underlying objects.
     change 𝟙 (A ⊗ B) ≫ 𝟙 (A ⊗ B) = (𝟙 A ⊗ₘ 𝟙 B) ≫ 𝟙 (A ⊗ B)
     simp
 
@@ -511,6 +557,7 @@ instance : NatTrans.IsMonoidal (mapCenterFunctorTransIso e f).hom where
     ext
     simp only [comp_f, mapCenterFunctor_ε_f, mapCenterFunctorTransIso_hom_app_f, trans_functor,
       Functor.LaxMonoidal.comp_ε, mapCenterFunctor_map_f]
+    -- The projected composite unit uses the definitionally identical transport unit object.
     exact Category.comp_id _
   tensor X Y := by
     ext
@@ -520,6 +567,7 @@ instance : NatTrans.IsMonoidal (mapCenterFunctorTransIso e f).hom where
     let B := Y.1
     let t := f.functor.map (μ e.functor A B)
     let m := μ f.functor (e.functor.obj A) (e.functor.obj B)
+    -- Centre tensors project to A ⊗ B; m and t name the composite tensorator factors.
     change (m ≫ t) ≫ 𝟙 _ = (𝟙 _ ⊗ₘ 𝟙 _) ≫ m ≫ t
     simp
 
@@ -587,6 +635,7 @@ theorem mapCenterFunctorTransIso_assoc :
     mapCenterFunctorTransIso_hom_app_f, mapCenterFunctorIsoOfIso_hom_app_f,
     mapCenterFunctor_map_f, trans_functor]
   let A := f.functor.obj (e.functor.obj X.1)
+  -- Nested transport objects project to f.functor.obj (e.functor.obj X.1), named A.
   change 𝟙 (g.functor.obj A) ≫ g.functor.map (𝟙 A) = 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _
   simp
 
@@ -604,6 +653,7 @@ theorem mapCenterFunctorTransIso_refl_left :
     mapCenterFunctorTransIso_hom_app_f, mapCenterFunctorIsoOfIso_hom_app_f,
     mapCenterFunctorReflIso_hom_app_f, mapCenterFunctor_map_f, refl_functor, trans_functor]
   let A := X.1
+  -- The identity transport projects to X.1, named A, in the functor unitor components.
   change 𝟙 (e.functor.obj A) ≫ e.functor.map (𝟙 A) = 𝟙 _
   simp
 
@@ -620,6 +670,7 @@ theorem mapCenterFunctorTransIso_refl_right :
     Functor.rightUnitor_hom_app, Category.comp_id, comp_f, mapCenterFunctorTransIso_hom_app_f,
     refl_functor, mapCenterFunctorReflIso_hom_app_f, mapCenterFunctorIsoOfIso_hom_app_f,
     trans_functor]
+  -- The identity transport and functor unitor project to identities on e.functor.obj X.1.
   exact Category.id_comp _
 
 end Coherence
@@ -638,12 +689,23 @@ def ofBraidedCompMapCenterFunctorIso :
     HalfBraiding.comm_of_essSurj _ _ _ e.functor (fun U ↦ by
       apply Center.id_whiskerRight_comp_eq
       dsimp only [Functor.comp_obj]
-      rw [mapCenterFunctor_obj_snd_β_hom_functor_obj]
+      -- The object reduction agrees with ofBraided_obj; rewriting that dependent object
+      -- changes the hom types, so use its component projection at the definitionally same lift.
+      have hC : (((ofBraided C).obj X).2.β U).hom = (β_ X U).hom :=
+        congrArg Iso.hom (ofBraidedObj_snd_β X U)
+      have hD : (((ofBraided D).obj (e.functor.obj X)).2.β (e.functor.obj U)).hom =
+          (β_ (e.functor.obj X) (e.functor.obj U)).hom :=
+        congrArg Iso.hom (ofBraidedObj_snd_β (e.functor.obj X) (e.functor.obj U))
+      rw [mapCenterFunctor_obj_snd_β_hom_functor_obj, hC, hD]
+      -- The remaining object indices are the lift's underlying object and the forward image.
       change (β_ (e.functor.obj X) (e.functor.obj U)).hom =
         μ e.functor X U ≫ e.functor.map (β_ X U).hom ≫ δ e.functor U X
       rw [← Category.assoc, Functor.Braided.braided, Category.assoc,
         Functor.Monoidal.μ_δ, Category.comp_id]) V)
-    (fun g ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun g ↦ by
+      ext
+      -- Projecting mkIso (Iso.refl _) reduces both comparison components to identities.
+      exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- The underlying forward component of `ofBraidedCompMapCenterFunctorIso`. -/
 @[simp]
@@ -661,6 +723,7 @@ instance : NatTrans.IsMonoidal (ofBraidedCompMapCenterFunctorIso e).hom where
     ext
     simp only [comp_f, ofBraidedCompMapCenterFunctorIso_hom_app_f, Functor.LaxMonoidal.comp_ε,
       mapCenterFunctor_ε_f, mapCenterFunctor_map_f, ofBraided_ε_f]
+    -- The centre tensor unit projects to 𝟙_; the composite maps the lift unit identity.
     change (ε e.functor ≫ e.functor.map (𝟙 (𝟙_ C))) ≫ 𝟙 _ = 𝟙 (𝟙_ D) ≫ ε e.functor
     simp
   tensor X Y := by
@@ -669,6 +732,7 @@ instance : NatTrans.IsMonoidal (ofBraidedCompMapCenterFunctorIso e).hom where
       ofBraidedCompMapCenterFunctorIso_hom_app_f, mapCenterFunctor_μ_f,
       mapCenterFunctor_map_f, ofBraided_μ_f]
     let m := μ e.functor X Y
+    -- The lift tensor projects to X ⊗ Y; m names the underlying forward tensorator.
     change (m ≫ e.functor.map (𝟙 (X ⊗ Y))) ≫ 𝟙 _ = (𝟙 _ ⊗ₘ 𝟙 _) ≫ 𝟙 _ ≫ m
     simp
 

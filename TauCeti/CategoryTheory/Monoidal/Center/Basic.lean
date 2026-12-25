@@ -151,7 +151,6 @@ namespace HalfBraiding
 section
 variable {D : Type*} [Category D] [MonoidalCategory D]
 /-- The half-braiding on `Y` transported from a half-braiding on `Y'` along `i : Y ≅ Y'`. -/
-@[expose]
 def ofIso {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') : HalfBraiding Y where
   β V := whiskerRightIso i V ≪≫ c.β V ≪≫ whiskerLeftIso V i.symm
   monoidal V W := by
@@ -171,7 +170,7 @@ def ofIso {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') : HalfBraiding Y where
 /-- The forward component of a half-braiding transported along an isomorphism. -/
 @[simp]
 lemma ofIso_β_hom {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') (V : D) :
-    ((ofIso i c).β V).hom = i.hom ▷ V ≫ (c.β V).hom ≫ V ◁ i.inv := rfl
+    ((ofIso i c).β V).hom = i.hom ▷ V ≫ (c.β V).hom ≫ V ◁ i.inv := (rfl)
 
 /-- The inverse component of a half-braiding transported along an isomorphism. -/
 @[simp]
@@ -186,7 +185,6 @@ variable {C D : Type*} [Category C] [MonoidalCategory C] [Category D] [MonoidalC
 variable (F : C ⥤ D) [F.Monoidal] [F.Full] [F.Faithful]
 /-- The half-braiding on `A` whose image under a fully faithful monoidal functor `F` is a given
 half-braiding on `F.obj A`, conjugated by the tensorators of `F`. -/
-@[expose]
 noncomputable def comap {A : C} (c : HalfBraiding (F.obj A)) : HalfBraiding A where
   β U := F.preimageIso ((Functor.Monoidal.μIso F A U).symm ≪≫ c.β (F.obj U) ≪≫
     Functor.Monoidal.μIso F U A)
