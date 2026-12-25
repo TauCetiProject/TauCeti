@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 
 /-!
@@ -16,6 +17,8 @@ scales the evaluation point by `f q` when the evaluation point commutes with `f 
 * `Polynomial.monomial_comp_C_mul_X`: `(monomial n a).comp (C q * X) = monomial n (a * q ^ n)`.
   This is the monomial case of Mathlib's `Polynomial.comp_C_mul_X_coeff`, stated as an equality of
   polynomials so that it can be used to rewrite monomials directly.
+* `Polynomial.coeff_aeval_C_mul_X_mapAlgHom`: applying an algebra homomorphism `f` coefficientwise
+  and then substituting `X ↦ a X` acts on the `n`-th coefficient by `c ↦ aⁿ f(c)`.
 * `Polynomial.eval₂_comp_C_mul_X_of_pow_eq`: `(Q.comp (C c * X)).eval₂ f β = Q.eval₂ f β'`
   whenever `β' ^ n = f (c ^ n) * β ^ n` for all `n`.
 * `Polynomial.eval₂_comp_C_mul_X`: `(Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β)` whenever
@@ -47,6 +50,14 @@ theorem monomial_comp_C_mul_X (q a : R) (n : ℕ) :
   split_ifs with h
   · rw [h]
   · rw [zero_mul]
+
+/-- Applying an algebra homomorphism `f` coefficientwise and then substituting `X ↦ a X` acts on
+the `n`-th coefficient by `c ↦ aⁿ f(c)`. -/
+theorem coeff_aeval_C_mul_X_mapAlgHom {R A B : Type*} [CommSemiring R] [Semiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (a : B) (p : A[X]) (n : ℕ) :
+    (aeval (C a * X) (mapAlgHom f p)).coeff n = a ^ n * f (p.coeff n) := by
+  rw [← comp_eq_aeval, comp_C_mul_X_coeff, coe_mapAlgHom, coeff_map, mul_comm,
+    AlgHom.coe_toRingHom]
 
 /-- Evaluating `Q.comp (C c * X)` at `β` equals evaluating `Q` at `β'` whenever the powers of `β'`
 satisfy `β' ^ n = f (c ^ n) * β ^ n` for all `n`. -/
