@@ -50,22 +50,12 @@ open Descent Pseudofunctor.LocallyDiscreteOpToCat
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) (s : S ⟶ X) (hs : s ≫ f = 𝟙 S)
 
-private abbrev baseChangeMap {T U : Over S} (a : T ⟶ U) : pullback T.hom f ⟶ pullback U.hom f :=
-  (Over.pullback f ⋙ Over.forget X).map a
-
-private theorem baseChangeMap_id (T : Over S) : baseChangeMap f (𝟙 T) = 𝟙 _ := by
-  exact congrArg Over.Hom.left ((Over.pullback f).map_id T)
-
-private theorem baseChangeMap_comp {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V) :
-    baseChangeMap f (a ≫ b) = baseChangeMap f a ≫ baseChangeMap f b := by
-  exact (Over.pullback f ⋙ Over.forget X).map_comp a b
-
 private abbrev bundle (T : Over S) :=
   RigidifiedLineBundle (baseChangeSection f s hs T)
 
 private abbrev restrict {T U : Over S} (a : T ⟶ U) (P : bundle f s hs U) :
     bundle f s hs T :=
-  P.pullback (baseChangeSection_comp_pullback_map f s hs a)
+  P.pullback (baseChangeSection_comp_baseChangeMap f s hs a)
 
 private def restrictComp {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
     (P : bundle f s hs V) :
@@ -73,11 +63,11 @@ private def restrictComp {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
   have h : baseChangeSection f s hs T ≫ (baseChangeMap f a ≫ baseChangeMap f b) =
       (a.left ≫ b.left) ≫ baseChangeSection f s hs V := by
     rw [← baseChangeMap_comp]
-    exact baseChangeSection_comp_pullback_map f s hs (a ≫ b)
-  let e := RigidifiedIso.pullbackComp (baseChangeSection_comp_pullback_map f s hs b)
-    (baseChangeSection_comp_pullback_map f s hs a) h P
+    exact baseChangeSection_comp_baseChangeMap f s hs (a ≫ b)
+  let e := RigidifiedIso.pullbackComp (baseChangeSection_comp_baseChangeMap f s hs b)
+    (baseChangeSection_comp_baseChangeMap f s hs a) h P
   exact e.trans (RigidifiedIso.pullbackCongr (baseChangeMap_comp f a b).symm h
-    (baseChangeSection_comp_pullback_map f s hs (a ≫ b)) P)
+    (baseChangeSection_comp_baseChangeMap f s hs (a ≫ b)) P)
 
 private theorem restrictComp_hom {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
     (L : bundle f s hs V) :
@@ -126,7 +116,7 @@ private def pullTransition {V W A B : Over S} (r : W ⟶ V) (a : V ⟶ A) (b : V
     (e : RigidifiedIso (restrict f s hs a L) (restrict f s hs b M)) :
     RigidifiedIso (restrict f s hs (r ≫ a) L) (restrict f s hs (r ≫ b) M) :=
   (restrictComp f s hs r a L).symm.trans
-    ((e.pullback (baseChangeSection_comp_pullback_map f s hs r)).trans (restrictComp f s hs r b M))
+    ((e.pullback (baseChangeSection_comp_baseChangeMap f s hs r)).trans (restrictComp f s hs r b M))
 
 private abbrev qcoh {T : Over S} (L : bundle f s hs T) :
     qcohPseudofunctor.obj (.mk (op (pullback T.hom f))) :=
@@ -214,7 +204,7 @@ private theorem pullOverlapHom (h : Compatible f s hs g P)
     (Pseudofunctor.DescentData'.pullHom' (sq := fun i j ↦ Over.chosenPullback f (g i) (g j))
       (overlapHom f s hs g P h) (baseChangeMap f (a ≫ g i)) (baseChangeMap f a) (baseChangeMap f b)
       (baseChangeMap_comp f a (g i)).symm
-      (by rw [← baseChangeMap_comp, hab])).hom =
+      ((baseChangeMap_comp f b (g j)).symm.trans (congrArg (baseChangeMap f) hab.symm))).hom =
         (transition f s hs g P h i j a b hab).iso.hom := by
   let r := pullback.lift a b hab
   have ha : r ≫ pullback.fst (g i) (g j) = a := pullback.lift_fst _ _ _
@@ -232,7 +222,8 @@ private theorem pullOverlapHom (h : Compatible f s hs g P)
   have e₁ := Pseudofunctor.DescentData'.pullHom'_eq_pullHom
     (sq := fun i j ↦ Over.chosenPullback f (g i) (g j)) (overlapHom f s hs g P h)
     (baseChangeMap f (a ≫ g i)) (baseChangeMap f a) (baseChangeMap f b) (baseChangeMap f r)
-    ((baseChangeMap_comp f a (g i)).symm) (by rw [← baseChangeMap_comp, hab])
+    (baseChangeMap_comp f a (g i)).symm
+    ((baseChangeMap_comp f b (g j)).symm.trans (congrArg (baseChangeMap f) hab.symm))
     (hp₁ ha) (hp₂ hb)
   have hp {a' : V ⟶ U i} {b' : V ⟶ U j}
       (h₁ : r ≫ pullback.fst (g i) (g j) = a') (h₂ : r ≫ pullback.snd (g i) (g j) = b')
@@ -255,8 +246,9 @@ private theorem pullOverlapHomAt (h : Compatible f s hs g P)
     (q : pullback V.hom f ⟶ pullback T.hom f) (hq : baseChangeMap f (a ≫ g i) = q) :
     (Pseudofunctor.DescentData'.pullHom' (sq := fun i j ↦ Over.chosenPullback f (g i) (g j))
       (overlapHom f s hs g P h) q (baseChangeMap f a) (baseChangeMap f b)
-      (by rw [← baseChangeMap_comp, hq])
-      (by rw [← baseChangeMap_comp, ← hab, hq])).hom =
+      ((baseChangeMap_comp f a (g i)).symm.trans hq)
+      ((baseChangeMap_comp f b (g j)).symm.trans
+        ((congrArg (baseChangeMap f) hab.symm).trans hq))).hom =
         (transition f s hs g P h i j a b hab).iso.hom := by
   subst q
   exact pullOverlapHom f s hs g P h hRigid i j a b hab
@@ -397,9 +389,9 @@ private lemma rigidifiedDescentData_trivializations
     (Scheme.Modules.pullback r).map
         (D.hom (baseChangeMap f q) (baseChangeMap f a) (baseChangeMap f b) ha' hb').hom ≫
       (RigidifiedLineBundle.pullbackRigidification
-        (baseChangeSection_comp_pullback_map f s hs b) (D.obj j).obj (α j)).hom =
+        (baseChangeSection_comp_baseChangeMap f s hs b) (D.obj j).obj (α j)).hom =
       (RigidifiedLineBundle.pullbackRigidification
-        (baseChangeSection_comp_pullback_map f s hs a) (D.obj i).obj (α i)).hom := by
+        (baseChangeSection_comp_baseChangeMap f s hs a) (D.obj i).obj (α i)).hom := by
   dsimp only
   rw [rigidifiedDescentData_hom f s hs g P h hRigid a b q ha hb]
   simp only [descentTrivialization_eq, rigidifiedDescentData_obj]
@@ -415,7 +407,7 @@ private lemma sectionTransitions_respect_rigidifications
     (hRigid : HasTrivialRigidifiedAutomorphisms f s hs) :
     CompatibleTrivializations (fun i ↦ baseChangeMap f (g i)) (fun i ↦ (g i).left)
       (baseChangeSection f s hs T) (fun i ↦ baseChangeSection f s hs (U i))
-      (fun i ↦ baseChangeSection_comp_pullback_map f s hs (g i))
+      (fun i ↦ baseChangeSection_comp_baseChangeMap f s hs (g i))
       (rigidifiedDescentData f s hs g P h hRigid) (descentTrivialization f s hs g P h hRigid) := by
   apply (compatibleTrivializations_iff _ _ _ _ _ _ _).mpr
   intro W q i j a b ha hb
@@ -426,15 +418,15 @@ private lemma sectionTransitions_respect_rigidifications
   have hqa : ai ≫ g i = qV := Over.OverMorphism.ext ha
   have hqb : bj ≫ g j = qV := Over.OverMorphism.ext hb
   let D := rigidifiedDescentData f s hs g P h hRigid
-  let w := fun i ↦ baseChangeSection_comp_pullback_map f s hs (g i)
+  let w := fun i ↦ baseChangeSection_comp_baseChangeMap f s hs (g i)
   let α := descentTrivialization f s hs g P h hRigid
   let r := baseChangeSection f s hs V
   have ha' : baseChangeMap f ai ≫ baseChangeMap f (g i) = baseChangeMap f qV :=
     (baseChangeMap_comp f _ _).symm.trans (congrArg (baseChangeMap f) hqa)
   have hb' : baseChangeMap f bj ≫ baseChangeMap f (g j) = baseChangeMap f qV :=
     (baseChangeMap_comp f _ _).symm.trans (congrArg (baseChangeMap f) hqb)
-  have wa := baseChangeSection_comp_pullback_map f s hs ai
-  have wb := baseChangeSection_comp_pullback_map f s hs bj
+  have wa := baseChangeSection_comp_baseChangeMap f s hs ai
+  have wb := baseChangeSection_comp_baseChangeMap f s hs bj
   exact trivializationsCompatibleAt_of_lift (fun i ↦ baseChangeMap f (g i))
     (fun i ↦ (g i).left) (baseChangeSection f s hs T) (fun i ↦ baseChangeSection f s hs (U i))
     w D α r (baseChangeMap f qV) q
@@ -461,7 +453,7 @@ private lemma amalgamation_exists
   let d' := fun i ↦ (g i).left
   let σ := baseChangeSection f s hs T
   let σ' := fun i ↦ baseChangeSection f s hs (U i)
-  let w := fun i ↦ baseChangeSection_comp_pullback_map f s hs (g i)
+  let w := fun i ↦ baseChangeSection_comp_baseChangeMap f s hs (g i)
   let α := descentTrivialization f s hs g P h hRigid
   have hα := sectionTransitions_respect_rigidifications f s hs g P h hRigid
   let γ := glueTrivialization d' hcover _ (sectionTrivializationData d d' σ σ' w D α hα M e)
@@ -490,8 +482,8 @@ private def sectionOnChosenOverlap
   first := (pullback.fst (g i) (g j)).left
   second := (pullback.snd (g i) (g j)).left
   condition := congrArg Over.Hom.left (pullback.condition (f := g i) (g := g j))
-  first_comm := baseChangeSection_comp_pullback_map f s hs (pullback.fst (g i) (g j))
-  second_comm := baseChangeSection_comp_pullback_map f s hs (pullback.snd (g i) (g j))
+  first_comm := baseChangeSection_comp_baseChangeMap f s hs (pullback.fst (g i) (g j))
+  second_comm := baseChangeSection_comp_baseChangeMap f s hs (pullback.snd (g i) (g j))
 
 private theorem amalgamation_unique
     (hcover : Sieve.ofArrows (fun i ↦ (U i).left) (fun i ↦ (g i).left) ∈
@@ -505,7 +497,7 @@ private theorem amalgamation_unique
   let sq : ∀ i j, ChosenPullback (d i) (d j) := fun i j ↦ Over.chosenPullback f (g i) (g j)
   let sq₃ : ∀ i j k, ChosenPullback₃ (sq i j) (sq j k) (sq i k) :=
     fun i j k ↦ Over.chosenPullback₃ f (g i) (g j) (g k)
-  let w := fun i ↦ baseChangeSection_comp_pullback_map f s hs (g i)
+  let w := fun i ↦ baseChangeSection_comp_baseChangeMap f s hs (g i)
   have e (i : ι) : Nonempty (RigidifiedIso (L.pullback (w i)) (M.pullback (w i))) := by
     exact RigidifiedLineBundleClass.mk_eq_mk_iff.mp (h i)
   exact RigidifiedLineBundleClass.mk_eq_mk_of_cover
@@ -524,9 +516,9 @@ theorem existsUnique_rigidifiedLineBundleClass_amalgamation
     (hcompat : ∀ (V : Over S) (i j : ι) (a : V ⟶ U i) (b : V ⟶ U j),
       a ≫ g i = b ≫ g j →
         RigidifiedLineBundleClass.mk
-          ((P i).pullback (baseChangeSection_comp_pullback_map f s hs a)) =
+          ((P i).pullback (baseChangeSection_comp_baseChangeMap f s hs a)) =
           RigidifiedLineBundleClass.mk
-            ((P j).pullback (baseChangeSection_comp_pullback_map f s hs b))) :
+            ((P j).pullback (baseChangeSection_comp_baseChangeMap f s hs b))) :
     ∃! x : RigidifiedLineBundleClass (baseChangeSection f s hs T),
       ∀ i, (rigidifiedPicardFunctor f s hs).map (g i).op x =
         RigidifiedLineBundleClass.mk (P i) := by

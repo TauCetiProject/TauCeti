@@ -116,7 +116,9 @@ theorem IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z} [Is
       V.property).2
     inferInstance
   have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS
-    (flat_sections_pushforward_of_isAffineHom hL')
+    (flat_sections_pushforward_of_isAffineHom fun W V e ↦
+      have := hL' V
+      flat_sections_over_base (γ ≫ π) L W.property V.property e)
   -- As `γ` is affine, `g'^* γ_* L ≅ γ'_* h^* L`.
   have := isIso_pushforwardBaseChange_app_of_isAffineHom Hγ L
   let e : (Scheme.Modules.pullback g').obj ((pushforward γ).obj L) ≅
@@ -153,9 +155,7 @@ theorem IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : 
     rw [graphSection_fst]
     infer_instance
   refine (isElementaryModification_pullback_map_hom_iff _ j).mpr
-    (hj.pullback (isPullback_baseChangeMap f φ) (h := φ.left) ?_)
-  rw [baseChangeMap_def]
-  exact (isPullback_graphSection φ x).flip
+    (hj.pullback (isPullback_baseChangeMap f φ) (isPullback_graphSection φ x).flip)
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/

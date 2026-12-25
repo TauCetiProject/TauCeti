@@ -38,9 +38,9 @@ We write the product as `S × X`, following `TauCeti.AlgebraicGeometry.graphSect
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.isoMk`: isomorphisms of shtukas from compatible
   isomorphisms of the three bundles.
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.π₀`, `π₁`, `π₂`: the bundles of a shtuka.
-* `TauCeti.AlgebraicGeometry.TwoLegShtuka.ofModification`: a vector bundle `V` on `X` and an
-  elementary modification of its pullback to `S × X` along the graph of `x` give a shtuka whose two
-  legs are both `x`.
+* `TauCeti.AlgebraicGeometry.TwoLegShtuka.ofModifications`: a vector bundle `V` on `X` and two
+  elementary modifications, with the same target, of its pullback to `S × X` along the graphs of
+  `x` and `y` give a shtuka with pole `x` and zero `y`.
 
 ## References
 
@@ -236,28 +236,29 @@ theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
   exact (isoMk (asIso φ.hom₀) (asIso φ.hom₁) (asIso φ.hom₂) φ.map₀₁_comm φ.map₂₁_comm
     φ.frobeniusIso_comm).isIso_hom
 
-/-- **Shtukas with coinciding legs.** Let `V` be a vector bundle of rank `r` on `X`, and let
-`j : V_S ⟶ E₁` be an elementary modification, along the graph of `x : S ⟶ X`, of its pullback `V_S`
-to `S × X`. As `V_S` is its own Frobenius twist, `V_S ⟶ E₁ ⟵ V_S` is a two-leg shtuka
-whose pole and zero are both `x`. -/
+/-- **Shtukas from a bundle on `X`.** Let `V` be a vector bundle of rank `r` on `X` with pullback
+`V_S` to `S × X`, and let `j t : V_S ⟶ E₁` be elementary modifications along the graphs of
+`x : S ⟶ X` and `y : S ⟶ X`. As `V_S` is its own Frobenius twist, `j` and `t` form a two-leg shtuka
+`V_S ⟶ E₁ ⟵ V_S` with pole `x` and zero `y`. Taking `t = j` gives a shtuka whose legs coincide. -/
 @[expose, simps]
-def ofModification (ha : Nat.card k = p ^ a) (x : S ⟶ Over.mk f) (V : FiniteLocallyFreeSheaf X)
+def ofModifications (ha : Nat.card k = p ^ a) (x y : S ⟶ Over.mk f) (V : FiniteLocallyFreeSheaf X)
     (hV : ∀ z, V.rank z = r) (E₁ : FiniteLocallyFreeSheaf (pullback S.hom f))
     (hE₁ : ∀ z, E₁.rank z = r)
-    (j : (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V ⟶ E₁)
-    (hj : Scheme.Modules.IsElementaryModification (graphSection x) j.hom) :
-    TwoLegShtuka ha x x r where
+    (j t : (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V ⟶ E₁)
+    (hj : Scheme.Modules.IsElementaryModification (graphSection x) j.hom)
+    (ht : Scheme.Modules.IsElementaryModification (graphSection y) t.hom) :
+    TwoLegShtuka ha x y r where
   E₀ := (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V
   E₁ := E₁
   E₂ := (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V
   rank₀ z := (FiniteLocallyFreeSheaf.rank_pullback_apply _ V z).trans (hV _)
   rank₁ := hE₁
   map₀₁ := j
-  map₂₁ := j
+  map₂₁ := t
   frobeniusIso := (FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso f
     (qPowerFrobeniusOver k a ha S)).app V
   isElementaryModification_map₀₁ := hj
-  isElementaryModification_map₂₁ := hj
+  isElementaryModification_map₂₁ := ht
 
 end TwoLegShtuka
 

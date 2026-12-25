@@ -58,7 +58,7 @@ include hL
 
 private theorem mk_pullback_eq_classHom {T : Over S} (a : T ⟶ P) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L) = classHom hP incl T a := by
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) L) = classHom hP incl T a := by
   let inclSet := Functor.whiskerRight incl (forget CommGrpCat)
   have hLSet : RigidifiedLineBundleClass.mk L = inclSet.app (op P) (hP.homEquiv (𝟙 P)) := by
     -- The component of `inclSet` is the underlying function of `incl.app (op P)`.
@@ -68,7 +68,7 @@ private theorem mk_pullback_eq_classHom {T : Over S} (a : T ⟶ P) :
     hLSet.trans (hP.mk_universalRigidifiedLineBundle inclSet).symm
   rw [← RigidifiedLineBundleClass.pullback_mk]
   exact (congrArg (RigidifiedLineBundleClass.pullback
-    (baseChangeSection_comp_pullback_map f x₀ hx₀ a)) h).trans
+    (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a)) h).trans
     ((hP.pullback_mk_universalRigidifiedLineBundle inclSet a).trans (classHom_apply hP incl a).symm)
 
 /-- The universal rigidified family is trivial at the neutral parameter, with its canonical
@@ -76,7 +76,7 @@ rigidification. -/
 theorem nonempty_rigidifiedIso_pullback_one_of_mk_eq (T : Over S) :
     letI := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
     Nonempty (RigidifiedIso
-      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ (1 : T ⟶ P)) L)
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (1 : T ⟶ P)) L)
       (RigidifiedLineBundle.trivial (baseChangeSection f x₀ hx₀ T))) := by
   let := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
   apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp
@@ -87,10 +87,10 @@ with the tensor product of their trivializations. -/
 theorem nonempty_rigidifiedIso_pullback_mul_of_mk_eq {T : Over S} :
     letI := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
     ∀ a b : T ⟶ P, Nonempty (RigidifiedIso
-      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ (a * b)) L)
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (a * b)) L)
       (RigidifiedLineBundle.tensorProduct
-        (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L)
-        (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ b) L))) := by
+        (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) L)
+        (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ b) L))) := by
   let := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
   intro a b
   apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp
@@ -101,9 +101,9 @@ theorem nonempty_rigidifiedIso_pullback_mul_of_mk_eq {T : Over S} :
 theorem nonempty_rigidifiedIso_pullback_inv_of_mk_eq {T : Over S} :
     letI := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
     ∀ a : T ⟶ P, Nonempty (RigidifiedIso
-      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ a⁻¹) L)
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a⁻¹) L)
       (RigidifiedLineBundle.dual
-        (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L))) := by
+        (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) L))) := by
   let := GrpObj.ofRepresentableBy P (F ⋙ forget₂ CommGrpCat GrpCat) hP
   intro a
   apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp

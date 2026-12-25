@@ -65,9 +65,10 @@ theorem isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphism
   choose P hP using hx_mk
   have hcompat (V : Over S) (i j : E.I₀) (a : V ⟶ E.X i) (b : V ⟶ E.X j)
       (hab : a ≫ E.f i = b ≫ E.f j) :
-      RigidifiedLineBundleClass.mk ((P i).pullback (baseChangeSection_comp_pullback_map f s hs a)) =
+      RigidifiedLineBundleClass.mk ((P i).pullback
+        (baseChangeSection_comp_baseChangeMap f s hs a)) =
         RigidifiedLineBundleClass.mk ((P j).pullback
-          (baseChangeSection_comp_pullback_map f s hs b)) := by
+          (baseChangeSection_comp_baseChangeMap f s hs b)) := by
     rw [← rigidifiedPicardFunctor_map_mk, ← rigidifiedPicardFunctor_map_mk, hP, hP]
     exact hx i j V a b hab
   -- The underlying type of the presheaf at T is the quotient of rigidified bundles.
@@ -126,7 +127,7 @@ theorem LineBundleClass.eq_of_pullback_map_eq (hRigid : HasTrivialRigidifiedAuto
     refine RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
       (baseChangeSection_fst f s hs T') ?_
     rw [rigidifiedPicardFunctor_map_apply, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-      ha, Quiver.Hom.unop_op, LineBundleClass.pullback_div, hcover, div_self']
+      ha, Quiver.Hom.unop_op, baseChangeMap_def, LineBundleClass.pullback_div, hcover, div_self']
     exact RigidifiedLineBundleClass.toLineBundleClass_one.symm
   have ha₁ : a = 1 :=
     hinj (hmap.trans (map_one ((rigidifiedPicardFunctor f s hs).map φ.op).hom).symm)

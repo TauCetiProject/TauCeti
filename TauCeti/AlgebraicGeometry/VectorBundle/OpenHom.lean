@@ -44,8 +44,7 @@ variable {V : X.Opens}
 /-- The comparison identifying restriction in two stages with direct restriction. -/
 abbrev restrictOpenIso (h : V ≤ U) :
     pullback (ι V) ≅ pullback (ι U) ⋙ pullback (X.homOfLE h) :=
-  (eqToIso (congrArg (fun k ↦ pullback k) (X.homOfLE_ι h))).symm ≪≫
-    (pullbackComp (X.homOfLE h) (ι U)).symm
+  (pullbackCompIsoOfEq (X.homOfLE_ι h)).symm
 
 /-- Restrict a morphism of finite locally free sheaves from an open `U` to a smaller open `V`. -/
 def restrictOpenHom (h : V ≤ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :

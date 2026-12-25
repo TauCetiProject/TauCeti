@@ -163,7 +163,7 @@ theorem AlgebraicFamilyStep.pullback_of_comp_eq_comp {a b : LineBundleClass X}
           ((Over.pullback p).map φ).left := by
         simpa only [j, Over.mk_hom, Iso.inv_hom_id_assoc] using
           (baseChangeSection_comp_pullbackRightPullbackFstIso_inv_assoc p r hr q (Over.mk g) j).symm
-      _ = _ := baseChangeSection_comp_pullback_map p r hr φ
+      _ = _ := baseChangeSection_comp_baseChangeMap p r hr φ
   refine ⟨T', p', hT', inferInstance, inferInstance, point s hs, point t ht, hpoint s hs,
     hpoint t ht, pullback j M, ?_, ?_⟩
   · rw [pullback_comp, hj s hs, ← pullback_comp, ha]

@@ -119,7 +119,6 @@ def baseChange (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = ze
 
 variable (pole zero) in
 /-- Base change along the identity of `S` is isomorphic to the identity. -/
-@[expose, simps!]
 def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp zero) ≅
     𝟭 (TwoLegShtuka ha pole zero r) :=
   NatIso.ofComponents (fun E ↦ isoMk ((pullbackBaseChangeMapId f S).app E.E₀)
@@ -131,8 +130,39 @@ def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp
       ((pullbackBaseChangeMapId f S).hom.naturality φ.hom₁)
       ((pullbackBaseChangeMapId f S).hom.naturality φ.hom₂)
 
+/-! The components of `baseChangeId` are those of `pullbackBaseChangeMapId`. -/
+
+@[simp]
+theorem baseChangeId_hom_app_hom₀ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).hom.app E).hom₀ = (pullbackBaseChangeMapId f S).hom.app E.E₀ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeId_hom_app_hom₁ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).hom.app E).hom₁ = (pullbackBaseChangeMapId f S).hom.app E.E₁ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeId_hom_app_hom₂ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).hom.app E).hom₂ = (pullbackBaseChangeMapId f S).hom.app E.E₂ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeId_inv_app_hom₀ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).inv.app E).hom₀ = (pullbackBaseChangeMapId f S).inv.app E.E₀ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeId_inv_app_hom₁ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).inv.app E).hom₁ = (pullbackBaseChangeMapId f S).inv.app E.E₁ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeId_inv_app_hom₂ (E : TwoLegShtuka ha pole zero r) :
+    ((baseChangeId pole zero).inv.app E).hom₂ = (pullbackBaseChangeMapId f S).inv.app E.E₂ :=
+  (rfl)
+
 /-- Base change along `φ` and then along `ψ` is isomorphic to base change along `ψ ≫ φ`. -/
-@[expose, simps!]
 def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = zero')
     (hp' : ψ ≫ pole' = pole'') (hz' : ψ ≫ zero' = zero'') :
     baseChange (ha := ha) (r := r) φ hp hz ⋙ baseChange ψ hp' hz' ≅
@@ -145,6 +175,51 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') 
     fun η ↦ hom_ext ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₀)
       ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₁)
       ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₂)
+
+section
+
+/-! The components of `baseChangeComp` are those of `pullbackBaseChangeMapComp`. -/
+
+variable (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = zero')
+  (hp' : ψ ≫ pole' = pole'') (hz' : ψ ≫ zero' = zero'') (E : TwoLegShtuka ha pole zero r)
+
+@[simp]
+theorem baseChangeComp_hom_app_hom₀ :
+    ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₀ =
+      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₀ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeComp_hom_app_hom₁ :
+    ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₁ =
+      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₁ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeComp_hom_app_hom₂ :
+    ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₂ =
+      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₂ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeComp_inv_app_hom₀ :
+    ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₀ =
+      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₀ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeComp_inv_app_hom₁ :
+    ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₁ =
+      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₁ :=
+  (rfl)
+
+@[simp]
+theorem baseChangeComp_inv_app_hom₂ :
+    ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₂ =
+      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₂ :=
+  (rfl)
+
+end
 
 end
 
