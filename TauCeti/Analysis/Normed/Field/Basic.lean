@@ -61,11 +61,6 @@ theorem TauCeti.norm_inv_lt_one_of_one_lt_norm {K : Type*} [NormedDivisionRing K
     {j : K} (hj : 1 < ‖j‖) : ‖j⁻¹‖ < 1 := by
   simpa only [norm_inv] using inv_lt_one_of_one_lt₀ hj
 
-/-- The inverse of an element of norm greater than one lies in the open unit ball. -/
-theorem TauCeti.inv_mem_ball_of_one_lt_norm {K : Type*} [NormedDivisionRing K] {j : K}
-    (hj : 1 < ‖j‖) : j⁻¹ ∈ Metric.ball (0 : K) 1 :=
-  mem_ball_zero_iff.mpr (TauCeti.norm_inv_lt_one_of_one_lt_norm hj)
-
 /-- A positive power maps the open ball of radius `R'` into the open ball of radius `R` when
 `R' ^ n ≤ R`. -/
 theorem TauCeti.mapsTo_pow_ball_zero {K : Type*} [NormedDivisionRing K] {n : ℕ} {R R' : ℝ}

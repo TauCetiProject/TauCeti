@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.Conformal.Area.Exterior
+import TauCeti.Analysis.Complex.Inversion
 import TauCeti.Analysis.Contour.Residue.Exterior
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Complex.BranchLogRoot
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompSq
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Bieberbach's second coefficient bound
@@ -130,30 +132,13 @@ private lemma injOn_mul_of_sq_eq {f s : ℂ → ℂ}
     have hz1zero : z1 = 0 := (mul_eq_zero.mp hzero).resolve_right (hsz z1 hz1)
     rw [hz2eq, hz1zero, neg_zero]
 
-/-- The exterior map `ζ ↦ (ζ⁻¹ * s (ζ⁻¹))⁻¹` is holomorphic outside the closed unit disc.
-Totalized inversion makes the formula meaningful at `0` without a case split. -/
-private lemma exteriorMap_differentiableOn {s : ℂ → ℂ}
-    (hs : DifferentiableOn ℂ s (Metric.ball 0 1))
-    (hsz : ∀ z ∈ Metric.ball 0 1, s z ≠ 0) :
-    DifferentiableOn ℂ (fun ζ : ℂ => (ζ⁻¹ * s ζ⁻¹)⁻¹) {z : ℂ | 1 < ‖z‖} := by
-  intro ζ hζ
-  have hζ' : 1 < ‖ζ‖ := by simpa using hζ
-  have hζne : ζ ≠ 0 := ne_zero_of_norm_ne_zero (by linarith)
-  have hwball : ζ⁻¹ ∈ Metric.ball (0 : ℂ) 1 := inv_mem_ball_of_one_lt_norm hζ'
-  have hFne : ζ⁻¹ * s ζ⁻¹ ≠ 0 := mul_ne_zero (inv_ne_zero hζne) (hsz ζ⁻¹ hwball)
-  have hFd : DifferentiableAt ℂ (fun z : ℂ => z * s z) ζ⁻¹ :=
-    (differentiableAt_id.mul (hs.differentiableAt (isOpen_ball.mem_nhds hwball)))
-  have hinv : DifferentiableAt ℂ (fun z : ℂ => z⁻¹) ζ := differentiableAt_inv hζne
-  have hcomp : DifferentiableAt ℂ (fun z : ℂ => z⁻¹ * s z⁻¹) ζ := hFd.comp ζ hinv
-  exact (hcomp.inv hFne).differentiableWithinAt
-
 /-- The exterior map `ζ ↦ (ζ⁻¹ * s (ζ⁻¹))⁻¹` is injective outside the closed unit disc. -/
 private lemma exteriorMap_injOn {s : ℂ → ℂ}
     (hinj : Set.InjOn (fun z => z * s z) (Metric.ball 0 1)) :
     Set.InjOn (fun ζ : ℂ => (ζ⁻¹ * s ζ⁻¹)⁻¹) {z : ℂ | 1 < ‖z‖} := by
   have hmaps : MapsTo (fun ζ : ℂ => ζ⁻¹) {z : ℂ | 1 < ‖z‖} (Metric.ball 0 1) := by
     intro ζ hζ
-    exact inv_mem_ball_of_one_lt_norm (by simpa using hζ)
+    exact mem_ball_zero_iff.mpr (norm_inv_lt_one_of_one_lt_norm (by simpa using hζ))
   exact inv_injective.comp_injOn (hinj.comp inv_injective.injOn hmaps)
 
 /-- The exterior map tends to `0` at infinity after subtracting the identity. -/
@@ -186,7 +171,8 @@ private lemma exteriorMap_tendsto_sub {s : ℂ → ℂ}
     rw [Set.mem_compl_iff, mem_closedBall, dist_zero_right, not_le] at hζ
     exact hζ
   have hζne : ζ ≠ 0 := ne_zero_of_norm_ne_zero (by linarith)
-  have hwball : ζ⁻¹ ∈ Metric.ball (0 : ℂ) 1 := inv_mem_ball_of_one_lt_norm hζ1
+  have hwball : ζ⁻¹ ∈ Metric.ball (0 : ℂ) 1 :=
+    mem_ball_zero_iff.mpr (norm_inv_lt_one_of_one_lt_norm hζ1)
   have hszw : s ζ⁻¹ ≠ 0 := hsz ζ⁻¹ hwball
   have hwne : ζ⁻¹ ≠ 0 := inv_ne_zero hζne
   have hAval : A ζ⁻¹ = ζ * (s ζ⁻¹ - 1) := by
@@ -344,8 +330,12 @@ private lemma exists_odd_transform {f : ℂ → ℂ}
     injOn_mul_of_sq_eq hinj hF_sq hF_odd hsne
   -- The exterior map `g ζ = (ζ⁻¹ * s (ζ⁻¹))⁻¹` is univalent at infinity.
   let g : ℂ → ℂ := fun ζ => (ζ⁻¹ * s ζ⁻¹)⁻¹
-  have hg_diff : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖} :=
-    exteriorMap_differentiableOn hs.differentiableOn hsne
+  have hg_diff : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖} := by
+    have h := differentiableOn_add_inv_comp_inv 0
+      ((differentiableOn_id.mul hs.differentiableOn).mono sdiff_subset)
+      (fun x hx hx0 => mul_ne_zero hx0 (hsne x hx))
+    rw [TauCeti.compl_closedBall] at h
+    simpa [g, zero_add, dist_zero_right] using h
   have hg_inj : Set.InjOn g {z : ℂ | 1 < ‖z‖} := exteriorMap_injOn hF_inj
   have hg_tendsto : Tendsto (fun ζ : ℂ => g ζ - ζ) (cocompact ℂ) (𝓝 0) :=
     exteriorMap_tendsto_sub hs hs0 hsne hs_deriv0

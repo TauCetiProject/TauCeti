@@ -175,12 +175,13 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
 
 /-- **Second derivative of a reciprocal.** If `s` is `C²` at `x` and `s x ≠ 0`, then
 `(1 / s)'' x = 2 * s' x ^ 2 / s x ^ 3 - s'' x / s x ^ 2`. -/
-theorem iteratedDeriv_two_fun_inv {s : 𝕜 → 𝕜} {x : 𝕜}
+theorem iteratedDeriv_two_fun_inv {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    {s : 𝕜 → 𝕜'} {x : 𝕜}
     (hs : ContDiffAt 𝕜 2 s x) (hsx : s x ≠ 0) :
     iteratedDeriv 2 (fun w => (s w)⁻¹) x =
       2 * deriv s x ^ 2 / (s x) ^ 3 - iteratedDeriv 2 s x / (s x) ^ 2 := by
   have hh : ContDiffAt 𝕜 2 (fun w => (s w)⁻¹) x := hs.inv hsx
-  have hconst : (fun w => (s w)⁻¹ * s w) =ᶠ[𝓝 x] fun _ => (1 : 𝕜) := by
+  have hconst : (fun w => (s w)⁻¹ * s w) =ᶠ[𝓝 x] fun _ => (1 : 𝕜') := by
     filter_upwards [hs.continuousAt.eventually_ne hsx] with w hw
     exact inv_mul_cancel₀ hw
   have h1 : iteratedDeriv 2 (fun w => (s w)⁻¹ * s w) x = 0 := by
@@ -197,9 +198,9 @@ theorem iteratedDeriv_two_fun_inv {s : 𝕜 → 𝕜} {x : 𝕜}
       2 * deriv s x ^ 2 - iteratedDeriv 2 s x * s x := by
     have h := h1
     rw [h2, hh_deriv] at h
+    -- Abstract the iterated derivative so that `field_simp` only clears the denominators.
+    set A := iteratedDeriv 2 (fun w => (s w)⁻¹) x
     field_simp [hsx] at h
-    simp only [one_div, mul_zero] at h
-    ring_nf at h ⊢
     linear_combination h
   have hcalc : 2 * deriv s x ^ 2 / (s x) ^ 3 - iteratedDeriv 2 s x / (s x) ^ 2 =
       (2 * deriv s x ^ 2 - iteratedDeriv 2 s x * s x) / (s x) ^ 3 := by

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 
 /-!
 # Affine rescalings of discs
@@ -26,15 +27,6 @@ namespace TauCeti
 
 open Metric Set
 
-/-- The affine rescaling `w ↦ c + R * w` maps the unit disc into `ball c R` when `R > 0`. -/
-theorem mapsTo_ball_add_mul {c : ℂ} {R : ℝ} (hR : 0 < R) :
-    MapsTo (fun w : ℂ => c + (R : ℂ) * w) (Metric.ball (0 : ℂ) 1) (Metric.ball c R) := by
-  intro w hw
-  have hw' : ‖w‖ < 1 := by simpa [mem_ball_zero_iff] using hw
-  rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_pos hR]
-  nlinarith
-
 /-- The affine pullback `w ↦ f (c + R * w)` of a holomorphic map on `ball c R` into a complex
 normed space is holomorphic on the unit disc, for `R > 0`. -/
 theorem _root_.DifferentiableOn.comp_affine_ball {E : Type*} [NormedAddCommGroup E]
@@ -42,7 +34,7 @@ theorem _root_.DifferentiableOn.comp_affine_ball {E : Type*} [NormedAddCommGroup
     (hR : 0 < R) :
     DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
   have hmaps : MapsTo (fun w : ℂ => c + (R : ℂ) * w) (Metric.ball 0 1) (Metric.ball c R) :=
-    mapsTo_ball_add_mul hR
+    fun w hw => by simpa [Complex.real_smul] using add_smul_mem_ball (c := c) (r := 1) hR hw
   have haff : ∀ w : ℂ, DifferentiableAt ℂ (fun w : ℂ => c + (R : ℂ) * w) w := fun w =>
     (differentiableAt_const c).add ((differentiableAt_const (R : ℂ)).mul differentiableAt_id)
   intro w hw
@@ -57,7 +49,7 @@ theorem _root_.Set.InjOn.comp_affine_ball {α : Type*} {f : ℂ → α} {c : ℂ
     (hinj : Set.InjOn f (Metric.ball c R)) (hR : 0 < R) :
     Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
   have hmaps : MapsTo (fun w : ℂ => c + (R : ℂ) * w) (Metric.ball 0 1) (Metric.ball c R) :=
-    mapsTo_ball_add_mul hR
+    fun w hw => by simpa [Complex.real_smul] using add_smul_mem_ball (c := c) (r := 1) hR hw
   intro w1 hw1 w2 hw2 hEq
   have h1 : c + (R : ℂ) * w1 = c + (R : ℂ) * w2 := hinj (hmaps hw1) (hmaps hw2) hEq
   exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hR.ne') (add_left_cancel h1)

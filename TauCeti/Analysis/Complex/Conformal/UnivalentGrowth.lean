@@ -313,13 +313,10 @@ theorem _root_.DifferentiableOn.norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ}
   have hbound := (_root_.convex_closedBall c ρ).norm_le_mul_exp_of_eqOn_exp_comp
     (Metric.mem_closedBall_self hρ0) hz hL_diff
     (hL_exp.mono (Metric.closedBall_subset_ball hρR)) hL_deriv_bound
-  have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
-  have hden : R ^ 2 - ρ ^ 2 ≠ 0 := by
-    have hpos : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR, hρR]
-    exact hpos.ne'
-  have hM_nonneg : 0 ≤ (4 * R + 2 * ρ) / (R ^ 2 - ρ ^ 2) := by
-    have hpos : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR, hρR]
-    exact div_nonneg (by nlinarith [hρ0, hR]) hpos.le
+  have hden_pos : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR, hρR]
+  have hden : R ^ 2 - ρ ^ 2 ≠ 0 := hden_pos.ne'
+  have hM_nonneg : 0 ≤ (4 * R + 2 * ρ) / (R ^ 2 - ρ ^ 2) :=
+    div_nonneg (by nlinarith [hρ0, hR]) hden_pos.le
   have hdist : ((4 * R + 2 * ρ) / (R ^ 2 - ρ ^ 2)) * ‖z - c‖ ≤
       ((4 * R + 2 * ρ) / (R ^ 2 - ρ ^ 2)) * ρ :=
     mul_le_mul_of_nonneg_left hz_le hM_nonneg

@@ -249,8 +249,8 @@ private lemma curve_facts {g : ℂ → ℂ} {c : ℂ} {R : ℝ}
   exact ⟨hcont, hac, hclosed⟩
 
 /-- The Fourier series of the signed area of `g (c + R e^{iθ})`, written in terms of circle Laurent
-coefficients: `π ∑ n ‖R ^ n • a n‖²` sums to the signed area, for `g` analytic on the circle of
-radius `|R|` about `c` with `R ≠ 0`. -/
+coefficients: `∑ n : ℤ, π * n * ‖R ^ n • circleLaurentCoeff g c R n‖ ^ 2` sums to the signed area,
+for `g` analytic on the circle of radius `|R|` about `c` with `R ≠ 0`. -/
 theorem hasSum_mul_sq_circleLaurentCoeff_signedArea {g : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : R ≠ 0)
     (hg : AnalyticOnNhd ℂ g (sphere c |R|)) :
     HasSum (fun n : ℤ => Real.pi * (n : ℝ) *
