@@ -43,6 +43,9 @@ endpoints, and the `F.base`-coordinate of a fixed vector at a simple-orbit sum `
 the regrouping of fixed natural and integral combinations of simple roots in
 `TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone`.
 
+A family of simple roots of `b` numbers the simple roots of `F.base` by its orbit sums exactly when
+it meets every simple orbit once (`OrbitSumRealization.bijective_orbitSum_iff_existsUnique`).
+
 ## References
 
 * J. R. Stembridge, *Folding by automorphisms*, note of 20 August 2008, pp. 1–3.
@@ -314,6 +317,21 @@ theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
   obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
   obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
   exact h j hj
+
+/-- **Numbering the simple roots of a realization by orbit representatives.** When `σ` permutes the
+simple roots of `b`, a family `r` of simple roots of `b` numbers the simple roots of `F.base` by
+its orbit sums, without repetition or omission, exactly when every simple root of `b` lies in the
+orbit of exactly one member of `r`. -/
+theorem bijective_orbitSum_iff_existsUnique (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
+    {κ : Type*} (r : κ → b.support) :
+    Bijective (fun k ↦ (⟨_, F.orbitSum_mem_support_base (r k).property⟩ : F.base.support)) ↔
+      ∀ j ∈ b.support, ∃! k, j ∈ P.orbitIndices σ (r k) := by
+  simp only [bijective_iff_existsUnique, Subtype.forall (p := (· ∈ F.base.support)),
+    Subtype.mk.injEq]
+  rw [F.forall_mem_support_base_iff]
+  refine forall₂_congr fun j hj ↦ existsUnique_congr fun k ↦ ?_
+  rw [Subtype.mk.injEq]
+  exact b.orbitSum_eq_orbitSum_iff_of_mem_support hσ (r k).property hj
 
 include F in
 /-- If `2 ≠ 0` in `R` and `σ` has an orbit-sum realization, zero is not an orbit sum. Without a
