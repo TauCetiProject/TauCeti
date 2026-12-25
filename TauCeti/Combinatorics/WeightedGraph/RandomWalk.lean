@@ -79,18 +79,18 @@ theorem stationary_def (W : Matrix V V ℝ) (i : V) :
 /-- With nonnegative degrees, the stationary law is nonnegative. -/
 theorem stationary_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i) (i : V) :
     0 ≤ stationary W i :=
-  div_nonneg (hdeg i) (graphVolume_def W univ ▸ sum_nonneg fun j _ ↦ hdeg j)
+  div_nonneg (hdeg i) (graphVolume_univ W ▸ sum_nonneg fun j _ ↦ hdeg j)
 
 /-- With positive degrees, the stationary law charges every vertex. -/
 theorem stationary_pos {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i) (i : V) :
     0 < stationary W i :=
-  div_pos (hdeg i) (graphVolume_def W univ ▸ sum_pos (fun j _ ↦ hdeg j) ⟨i, mem_univ i⟩)
+  div_pos (hdeg i) (graphVolume_univ W ▸ sum_pos (fun j _ ↦ hdeg j) ⟨i, mem_univ i⟩)
 
 /-- The masses of the stationary law add to `1` when the total volume is not `0`. -/
 theorem sum_stationary {W : Matrix V V ℝ} (h : graphVolume W univ ≠ 0) :
     ∑ i, stationary W i = 1 := by
   simp only [stationary_def, ← sum_div]
-  rw [← graphVolume_def, div_self h]
+  rw [← graphVolume_univ, div_self h]
 
 end Stationary
 
@@ -182,10 +182,10 @@ theorem exists_eigenbasis_transitionMatrix {W : Matrix V V ℝ} (hW : IsWeighted
   let N : ElectricalNetwork V := ⟨W, hW.apply_comm, hW.nonneg⟩
   have hw (x : V) : N.weight x = degree W x := (N.weight_eq_sum x).trans (degree_def W x).symm
   have ht : N.totalWeight = graphVolume W univ := by
-    rw [N.totalWeight_def, graphVolume_def]
+    rw [N.totalWeight_def, graphVolume_univ]
     exact sum_congr rfl fun x _ ↦ hw x
   have hpos : 0 < graphVolume W univ :=
-    graphVolume_def W univ ▸ sum_pos (fun j _ ↦ hdeg j) univ_nonempty
+    graphVolume_univ W ▸ sum_pos (fun j _ ↦ hdeg j) univ_nonempty
   have := N.isProbabilityMeasure_stationaryMeasure (ht ▸ hpos)
   have hπ (x : V) : N.stationaryMeasure.real {x} = stationary W x := by
     rw [MeasureTheory.measureReal_def, N.stationaryMeasure_singleton, hw, ht, ← stationary_def,

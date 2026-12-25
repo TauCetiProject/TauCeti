@@ -17,10 +17,10 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Charpoly.Roots
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.Biorthogonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 
@@ -290,22 +290,18 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
     exact abs_le.1 (Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic
       κ.transitionMatrix_mem_rowStochastic hfj (heig j))
   · -- Expand the indicator of `y` in the eigenbasis: `Σ_j f j z f j y = [z = y] / π {y}`.
-    have hfcompl (z : S) : ∑ j, f j z * f j y = if z = y then (π.real {y})⁻¹ else 0 := by
+    have hfcompl (z y : S) : ∑ j, f j z * f j y = if z = y then (π.real {y})⁻¹ else 0 := by
       simp only [hf, div_mul_div_comm, ← Finset.sum_div, hcompl]
       split_ifs with h
       · rw [h, haa, one_div]
       · exact zero_div _
-    have hpow (j : S) := Matrix.pow_mulVec_eq_pow_smul (heig j) t
-    calc ((κ ^ t) x).real {y} = (κ.transitionMatrix ^ t) x y := by
-          rw [← transitionMatrix_pow, transitionMatrix_apply]
-      _ = π.real {y} * ∑ z, (κ.transitionMatrix ^ t) x z * ∑ j, f j z * f j y := by
-          simp only [hfcompl, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-          field_simp [(hp y).ne']
-      _ = π.real {y} * ∑ j, ((κ.transitionMatrix ^ t) *ᵥ f j) x * f j y := by
-          simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-          rw [Finset.sum_comm]
-      _ = π.real {y} * ∑ j, l j ^ t * f j x * f j y := by
-          simp only [hpow, Pi.smul_apply, smul_eq_mul]
+    have hexp := TauCeti.pow_apply_eq_sum_of_mulVec_eq_smul
+      (φ := fun j z => π.real {z} * f j z) heig
+      (fun w z => by
+        simp only [mul_left_comm _ (π.real {z}), ← Finset.mul_sum, hfcompl, mul_ite, mul_zero]
+        exact if_congr Iff.rfl (mul_inv_cancel₀ (hp z).ne') rfl) t x y
+    rw [← transitionMatrix_apply, transitionMatrix_pow, hexp, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
   · funext x
     simp [hf, hφj₀, ha x]
 

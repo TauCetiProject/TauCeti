@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Combinatorics.WeightedGraph.RandomWalk
 import TauCeti.LinearAlgebra.Matrix.Biorthogonal
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Diffusion distances and diffusion maps
@@ -16,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 Let `P` be the transition matrix of the random walk on a weighted graph and `π = d / vol V` its
 stationary law. The squared diffusion distance at time `t` compares the laws of the walk started
 at two vertices, `D_t(x, y)² = ∑_z (Pᵗ x z - Pᵗ y z)² / π(z)`. For eigenfunctions `ψⱼ` of `P`,
-indexed by the vertices and orthonormal for the weights `π`, with eigenvalues `λⱼ`, it is
+as many as there are vertices and orthonormal for the weights `π`, with eigenvalues `λⱼ`, it is
 `∑ⱼ λⱼ^{2t} (ψⱼ(x) - ψⱼ(y))²`. So the diffusion map `x ↦ (λⱼᵗ ψⱼ(x))ⱼ` carries the diffusion
 distance to the Euclidean distance.
 
@@ -106,48 +105,43 @@ theorem diffusionDistSq_time_zero (W : Matrix V V ℝ) {x y : V} (hxy : x ≠ y)
 
 /-! ### Expansion in eigenfunctions -/
 
-variable {lam : V → ℝ} {ψ : V → V → ℝ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {lam : ι → ℝ} {ψ : ι → V → ℝ}
 
-/-- A family of functions indexed by `V` and orthonormal for the stationary law is complete. -/
-private theorem sum_mul_stationary_mul_eq_ite
+/-- A family of functions with as many members as there are vertices that is orthonormal for the
+stationary law is complete. -/
+private theorem sum_mul_stationary_mul_eq_ite (hι : Fintype.card ι = Fintype.card V)
     (horth : ∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0) (w z : V) :
     ∑ j, ψ j w * (stationary W z * ψ j z) = if w = z then 1 else 0 :=
-  (sum_mul_eq_ite_iff_of_card_eq rfl (φ := ψ) (ψ := fun j z ↦ stationary W z * ψ j z)).1
+  (sum_mul_eq_ite_iff_of_card_eq hι (φ := ψ) (ψ := fun j z ↦ stationary W z * ψ j z)).1
     (fun j l ↦ by
       rw [← horth j l]
       exact sum_congr rfl fun z _ ↦ by ring) w z
 
 /-- **Expansion of the walk at time `t`.** Let `ψⱼ` be eigenfunctions of the transition matrix `P`,
-indexed by the vertices and orthonormal for the weights `π`, with eigenvalues `λⱼ`. Then
+as many as there are vertices and orthonormal for the weights `π`, with eigenvalues `λⱼ`. Then
 `Pᵗ x z = ∑ⱼ λⱼᵗ ψⱼ(x) π(z) ψⱼ(z)`. -/
-theorem transitionMatrix_pow_apply_eq_sum
+theorem transitionMatrix_pow_apply_eq_sum (hι : Fintype.card ι = Fintype.card V)
     (heig : ∀ j, transitionMatrix W *ᵥ ψ j = lam j • ψ j)
     (horth : ∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0)
     (t : ℕ) (x z : V) :
-    (transitionMatrix W ^ t) x z = ∑ j, lam j ^ t * ψ j x * (stationary W z * ψ j z) := by
-  calc (transitionMatrix W ^ t) x z
-      = ∑ w, (transitionMatrix W ^ t) x w * ∑ j, ψ j w * (stationary W z * ψ j z) := by
-        simp [sum_mul_stationary_mul_eq_ite horth]
-    _ = ∑ j, ((transitionMatrix W ^ t) *ᵥ ψ j) x * (stationary W z * ψ j z) := by
-        simp only [mulVec, dotProduct, mul_sum, sum_mul, mul_assoc]
-        exact sum_comm
-    _ = _ := by simp only [pow_mulVec_eq_pow_smul (heig _) t, Pi.smul_apply, smul_eq_mul]
+    (transitionMatrix W ^ t) x z = ∑ j, lam j ^ t * ψ j x * (stationary W z * ψ j z) :=
+  pow_apply_eq_sum_of_mulVec_eq_smul heig (sum_mul_stationary_mul_eq_ite hι horth) t x z
 
 /-- **The diffusion distance in eigenfunctions.** For every family `ψⱼ` of eigenfunctions of the
-transition matrix, indexed by the vertices and orthonormal for the weights `π`, with eigenvalues
-`λⱼ`, the squared diffusion distance is `∑ⱼ λⱼ^{2t} (ψⱼ(x) - ψⱼ(y))²`. -/
-theorem diffusionDistSq_eq_sum
+transition matrix, as many as there are vertices and orthonormal for the weights `π`, with
+eigenvalues `λⱼ`, the squared diffusion distance is `∑ⱼ λⱼ^{2t} (ψⱼ(x) - ψⱼ(y))²`. -/
+theorem diffusionDistSq_eq_sum (hι : Fintype.card ι = Fintype.card V)
     (heig : ∀ j, transitionMatrix W *ᵥ ψ j = lam j • ψ j)
     (horth : ∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0)
     (t : ℕ) (x y : V) :
     diffusionDistSq W t x y = ∑ j, lam j ^ (2 * t) * (ψ j x - ψ j y) ^ 2 := by
-  set c : V → ℝ := fun j ↦ lam j ^ t * (ψ j x - ψ j y) with hc
+  set c : ι → ℝ := fun j ↦ lam j ^ t * (ψ j x - ψ j y) with hc
   have hπ (z : V) : stationary W z ≠ 0 := fun h ↦ by
-    simpa [h] using sum_mul_stationary_mul_eq_ite horth z z
+    simpa [h] using sum_mul_stationary_mul_eq_ite hι horth z z
   have hdiff (z : V) : (transitionMatrix W ^ t) x z - (transitionMatrix W ^ t) y z =
       stationary W z * ∑ j, c j * ψ j z := by
-    rw [transitionMatrix_pow_apply_eq_sum heig horth, transitionMatrix_pow_apply_eq_sum heig horth,
-      ← sum_sub_distrib, mul_sum]
+    rw [transitionMatrix_pow_apply_eq_sum hι heig horth,
+      transitionMatrix_pow_apply_eq_sum hι heig horth, ← sum_sub_distrib, mul_sum]
     exact sum_congr rfl fun j _ ↦ by rw [hc]; ring
   calc diffusionDistSq W t x y
       = ∑ z, stationary W z * ((∑ j, c j * ψ j z) * ∑ l, c l * ψ l z) := by
@@ -168,25 +162,27 @@ theorem diffusionDistSq_eq_sum
 
 /-! ### The diffusion map -/
 
-/-- The diffusion map `x ↦ (λⱼᵗ ψⱼ(x))ⱼ` at time `t` of the functions `ψⱼ` with weights `λⱼ`. -/
-noncomputable def diffusionMap (lam : V → ℝ) (ψ : V → V → ℝ) (t : ℕ) (x : V) :
-    EuclideanSpace ℝ V :=
+/-- The diffusion map `x ↦ (λⱼᵗ ψⱼ(x))ⱼ` at time `t` of the functions `ψⱼ` with weights `λⱼ`. The
+family may be any part of the eigenfunctions, which gives a truncated diffusion map. -/
+noncomputable def diffusionMap (lam : ι → ℝ) (ψ : ι → V → ℝ) (t : ℕ) (x : V) :
+    EuclideanSpace ℝ ι :=
   WithLp.toLp 2 fun j ↦ lam j ^ t * ψ j x
 
-omit [Fintype V] [DecidableEq V] in
+omit [Fintype V] [DecidableEq V] [Fintype ι] [DecidableEq ι] in
 /-- The coordinates of the diffusion map are `λⱼᵗ ψⱼ(x)`. -/
-@[simp] theorem diffusionMap_apply (lam : V → ℝ) (ψ : V → V → ℝ) (t : ℕ) (x j : V) :
+@[simp] theorem diffusionMap_apply (lam : ι → ℝ) (ψ : ι → V → ℝ) (t : ℕ) (x : V) (j : ι) :
     diffusionMap lam ψ t x j = lam j ^ t * ψ j x := (rfl)
 
 /-- **The diffusion map carries the diffusion distance to the Euclidean distance**, for every
-orthonormal family of eigenfunctions of the transition matrix indexed by the vertices. -/
-theorem dist_diffusionMap_sq
+orthonormal family of eigenfunctions of the transition matrix with as many members as there are
+vertices. -/
+theorem dist_diffusionMap_sq (hι : Fintype.card ι = Fintype.card V)
     (heig : ∀ j, transitionMatrix W *ᵥ ψ j = lam j • ψ j)
     (horth : ∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0)
     (t : ℕ) (x y : V) :
     dist (diffusionMap lam ψ t x) (diffusionMap lam ψ t y) ^ 2 = diffusionDistSq W t x y := by
   rw [EuclideanSpace.dist_eq, Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _),
-    diffusionDistSq_eq_sum heig horth]
+    diffusionDistSq_eq_sum hι heig horth]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [Real.dist_eq, sq_abs, diffusionMap_apply, diffusionMap_apply]
   ring
@@ -206,6 +202,6 @@ theorem diffusionDistSq_eq (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 < degree W 
       (∀ j l, ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0) →
       ∀ (t : ℕ) (x y : V),
         diffusionDistSq W t x y = ∑ j, lam j ^ (2 * t) * (ψ j x - ψ j y) ^ 2) :=
-  ⟨exists_eigenbasis_transitionMatrix hW hdeg, fun _ _ ↦ diffusionDistSq_eq_sum⟩
+  ⟨exists_eigenbasis_transitionMatrix hW hdeg, fun _ _ ↦ diffusionDistSq_eq_sum rfl⟩
 
 end TauCeti.WeightedGraph
