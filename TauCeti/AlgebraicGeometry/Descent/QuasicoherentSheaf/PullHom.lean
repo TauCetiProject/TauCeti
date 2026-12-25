@@ -30,6 +30,8 @@ of restrictions act on sections.
   restriction of `φ` followed by the pullback of `ψ`.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_eq_iff`: the restriction of `φ` along `g` is the
   morphism `ψ` when `g^* φ` and `ψ` form a commutative square with the comparisons of pullback.
+* `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullHom_of_comp_eq`: a cocycle condition on
+  restrictions, checked as an equation between morphisms of sheaves of modules.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_of_eq_id`: a cocycle or unit condition on
   restrictions, read on sections.
@@ -116,6 +118,26 @@ lemma modulesPullHom_eq_iff {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} 
         (pullbackComp g f₁).hom.app M₁ ≫ (pullbackCongr hgf₁).hom.app M₁ ≫ ψ := by
   rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, ← Iso.app_inv, ← Iso.app_inv,
     Iso.inv_comp_eq, Iso.inv_comp_eq, Iso.app_hom, Iso.app_hom]
+
+/-- If three restrictions `φ₁`, `φ₂`, `φ₀` of `φ : f₁^* M ⟶ f₂^* M` satisfy `φ₁ ≫ φ₂ = φ₀` as
+morphisms of sheaves of modules on `T`, then the restrictions satisfy the cocycle condition in the
+fibre of `modulesPseudofunctor`. -/
+lemma pullHom_comp_pullHom_of_comp_eq {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
+    (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj M) {g g' g'' : T ⟶ Y} {gf₁ gf gf₂ : T ⟶ Z}
+    {h₁ : g ≫ f₁ = gf₁} {h₂ : g ≫ f₂ = gf} {h₃ : g' ≫ f₁ = gf} {h₄ : g' ≫ f₂ = gf₂}
+    {h₅ : g'' ≫ f₁ = gf₁} {h₆ : g'' ≫ f₂ = gf₂}
+    {φ₁ : (pullback gf₁).obj M ⟶ (pullback gf).obj M}
+    {φ₂ : (pullback gf).obj M ⟶ (pullback gf₂).obj M}
+    {φ₀ : (pullback gf₁).obj M ⟶ (pullback gf₂).obj M}
+    (e₁ : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf₁ gf h₁ h₂ = φ₁)
+    (e₂ : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g' gf gf₂ h₃ h₄ = φ₂)
+    (e₀ : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g'' gf₁ gf₂ h₅ h₆ = φ₀)
+    (h : φ₁ ≫ φ₂ = φ₀) :
+    pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf₁ gf h₁ h₂ ≫
+        pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g' gf gf₂ h₃ h₄ =
+      pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g'' gf₁ gf₂ h₅ h₆ := by
+  rw [e₁, e₂, e₀]
+  exact h
 
 /-- If the restrictions of `φ : f₁^* M ⟶ f₂^* M` along `g` and then along `g'` compose to its
 restriction along `g''`, as in a cocycle condition, then on sections applying the first two
