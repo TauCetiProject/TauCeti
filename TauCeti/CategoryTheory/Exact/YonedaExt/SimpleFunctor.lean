@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Resolution.ProjectiveResolution
-public import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SimpleFunctor
+import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
 
 /-!
 # The minimal projective resolution of the simple functor of an almost-split conflation
@@ -57,37 +58,14 @@ theorem isAlmostSplit_iff_exists_isRepresentableProjectiveCover_radicalFunctorLi
   constructor
   · intro h
     let hg := h.isRightAlmostSplit_g
-    refine ⟨hg.mem_jacobsonRadical,
+    have hk := e.isKernelCokernelPair.fIsKernel
+    exact ⟨hg.mem_jacobsonRadical,
       (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2
-        ⟨hg, IsRightMinimal.mk fun b hb ↦ ?_⟩⟩
-    have hK := e.isKernelCokernelPair
-    have hz : (𝟙 e.obj - b) ≫ e.g = 0 := by simp [sub_comp, hb]
-    let t := hK.lift _ hz
-    have ht : t ≫ e.f = 𝟙 e.obj - b := hK.lift_f _ hz
-    have hrad := h.isLeftAlmostSplit_f.mem_jacobsonRadical
-    simpa [ht] using (mem_jacobsonRadical_iff_isIso_id_sub_comp_left.1 hrad t)
+        ⟨hg, IsRightMinimal.mk (hk.right_minimal_iff_mem_jacobsonRadical.mpr
+          h.isLeftAlmostSplit_f.mem_jacobsonRadical)⟩⟩
   · rintro ⟨hrad, hp⟩
     obtain ⟨hg, hmin⟩ := (isRepresentableProjectiveCover_radicalFunctorLift_iff hrad).1 hp
-    refine ⟨e.shortExact, isLeftAlmostSplit_iff.2 ⟨?_, ?_⟩, hg⟩
-    · exact fun h ↦ hg.not_isSplitEpi
-        ((Ext1.mk_eq_zero_iff_isSplitEpi e).1 ((Ext1.mk_eq_zero_iff_isSplitMono e).2 h))
-    · intro W f hf
-      rw [← Ext1.mk_pushout_eq_zero_iff, Ext1.pushout_mk, Ext1.mk_eq_zero_iff_isSplitEpi]
-      by_contra hp
-      obtain ⟨t, ht⟩ := hg.factors _ (e.pushout f).g hp
-      have hb : (e.pushoutInl f ≫ t) ≫ e.g = e.g := by simp [Category.assoc, ht]
-      have := hmin.isIso _ hb
-      have hinv := (IsIso.inv_comp_eq (e.pushoutInl f ≫ t)).2 hb.symm
-      have hzero : ((e.pushout f).f ≫ t ≫ inv (e.pushoutInl f ≫ t)) ≫ e.g = 0 := by
-        simp [Category.assoc, hinv, ht]
-      let r := e.isKernelCokernelPair.lift _ hzero
-      have hr : r ≫ e.f = (e.pushout f).f ≫ t ≫ inv (e.pushoutInl f ≫ t) :=
-        e.isKernelCokernelPair.lift_f _ hzero
-      have := e.isKernelCokernelPair.mono_f
-      apply hf
-      refine IsSplitMono.mk' ⟨r, (cancel_mono e.f).1 ?_⟩
-      rw [Category.assoc, hr, ← e.f_pushoutInl_assoc, Category.id_comp]
-      simp only [← Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+    exact E.isAlmostSplit_of_isRightAlmostSplit e.conflation hg hmin
 
 /-- The short exact sequence `0 ⟶ Hom(-, X) ⟶ Hom(-, Y) ⟶ rad(-, Z) ⟶ 0` of a conflation
 with right almost split deflation. -/

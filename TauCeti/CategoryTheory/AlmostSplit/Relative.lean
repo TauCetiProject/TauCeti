@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.ObjectProperty.AlmostSplit
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
+import TauCeti.CategoryTheory.Exact.ExtensionClosed
+import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
+public import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+
+/-!
+# Relative almost split sequences
+
+For an extension-closed, retract-closed full subcategory of an abelian category, a
+minimal right almost split map ending at a non-Ext-projective object completes to
+an almost split conflation. Dually, a minimal left almost split map starting at a
+non-Ext-injective object completes to an almost split conflation.
+
+The sequence is short exact in the ambient category. The two factorization properties
+and minimality are internal to the full subcategory, which need not be abelian.
+
+## References
+
+* M. Auslander and S. O. Smalø, *Almost split sequences in subcategories*, Journal of
+  Algebra 69 (1981), 426–454, Theorem 2.4 and its dual.
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Limits TauCeti
+
+universe w v u
+
+namespace CategoryTheory.ShortComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {P : ObjectProperty C}
+
+/-- An ambient short exact sequence whose maps are almost split in the full subcategory. -/
+structure IsRelativeAlmostSplit (S : ShortComplex P.FullSubcategory) : Prop where
+  /-- Exactness is tested after inclusion. -/
+  shortExact : (S.map P.ι).ShortExact
+  /-- All non-sections from the initial object in the subcategory factor through the first map. -/
+  isLeftAlmostSplit_f : IsLeftAlmostSplit S.f
+  /-- All non-retractions into the final object in the subcategory factor through the last map. -/
+  isRightAlmostSplit_g : IsRightAlmostSplit S.g
+
+variable {S : ShortComplex P.FullSubcategory}
+
+/-- The two maps of a relative almost split sequence are minimal in the subcategory. -/
+theorem IsRelativeAlmostSplit.minimal [Balanced C] (h : S.IsRelativeAlmostSplit) :
+    IsLeftMinimal S.f ∧ IsRightMinimal S.g := by
+  have hp := IsKernelCokernelPair.of_map P.ι (IsKernelCokernelPair.of_shortExact h.shortExact)
+  exact ⟨IsLeftMinimal.mk (hp.gIsCokernel.left_minimal_iff_mem_jacobsonRadical.mpr
+    h.isRightAlmostSplit_g.mem_jacobsonRadical),
+    IsRightMinimal.mk (hp.fIsKernel.right_minimal_iff_mem_jacobsonRadical.mpr
+      h.isLeftAlmostSplit_f.mem_jacobsonRadical)⟩
+
+end CategoryTheory.ShortComplex
+
+namespace TauCeti
+
+open CategoryTheory.Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
+  [P.IsClosedUnderExtensions] [P.IsStableUnderRetracts] {X Y : P.FullSubcategory}
+  {f : X ⟶ Y}
+
+private theorem relative_of_minimal {T : ShortComplex P.FullSubcategory}
+    (hT : (T.map P.ι).ShortExact)
+    (hm : (IsRightAlmostSplit T.g ∧ IsRightMinimal T.g) ∨
+      (IsLeftAlmostSplit T.f ∧ IsLeftMinimal T.f)) : T.IsRelativeAlmostSplit := by
+  have hP := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
+  have := ObjectProperty.nonempty_of_prop T.X₂.property
+  have := hP.isClosedUnderBinaryProducts
+  let E := (ExactStructure.abelian C).fullSubcategory P hP
+  have hc : E.Conflation T := by
+    simpa only [E, ExactStructure.fullSubcategory_conflation_iff,
+      ExactStructure.abelian_conflation] using hT
+  have h : T.IsAlmostSplit := hm.elim
+    (fun h ↦ E.isAlmostSplit_of_isRightAlmostSplit hc h.1 h.2)
+    (fun h ↦ E.isAlmostSplit_of_isLeftAlmostSplit hc h.1 h.2)
+  exact ⟨hT, h.isLeftAlmostSplit_f, h.isRightAlmostSplit_g⟩
+
+variable [HasExt.{w} C]
+
+/-- A minimal right almost split map to a non-Ext-projective object ends a relative
+almost split sequence, with the given map as its deflation. -/
+theorem IsRightAlmostSplit.exists_relativeAlmostSplit (hf : IsRightAlmostSplit f)
+    (hm : IsRightMinimal f) {L : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} Y.obj L.obj 1)) :
+    ∃ (K : P.FullSubcategory) (i : K ⟶ X) (hi : i ≫ f = 0),
+      (ShortComplex.mk i f hi).IsRelativeAlmostSplit := by
+  have := not_subsingleton_iff_nontrivial.mp he
+  obtain ⟨e, he⟩ := exists_ne (0 : Ext.{w} Y.obj L.obj 1)
+  obtain ⟨M, j, p, w, hS, rfl⟩ := e.exists_extClass_eq
+  have hn : ¬ IsSplitEpi p := fun hp ↦
+    he (hS.extClass_eq_zero_iff_exists_section.mpr ⟨section_ p, IsSplitEpi.id p⟩)
+  obtain ⟨hep, hk⟩ := hf.epi_and_prop_kernel hS L.property (Iso.refl _) hn
+  let K : P.FullSubcategory := ⟨kernel f.hom, hk⟩
+  let i : K ⟶ X := ObjectProperty.homMk (kernel.ι f.hom)
+  have hi : i ≫ f = 0 := P.hom_ext (kernel.condition f.hom)
+  refine ⟨K, i, hi, relative_of_minimal ?_ (.inl ⟨hf, hm⟩)⟩
+  exact (ExactStructure.abelian_conflation _).mp
+    (ExactStructure.abelian_conflation_of_epi f.hom)
+
+/-- A minimal left almost split map from a non-Ext-injective object starts a relative
+almost split sequence, with the given map as its inflation. -/
+theorem IsLeftAlmostSplit.exists_relativeAlmostSplit (hf : IsLeftAlmostSplit f)
+    (hm : IsLeftMinimal f) {N : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} N.obj X.obj 1)) :
+    ∃ (K : P.FullSubcategory) (p : Y ⟶ K) (hp : f ≫ p = 0),
+      (ShortComplex.mk f p hp).IsRelativeAlmostSplit := by
+  have := not_subsingleton_iff_nontrivial.mp he
+  obtain ⟨e, he⟩ := exists_ne (0 : Ext.{w} N.obj X.obj 1)
+  obtain ⟨M, j, q, w, hS, rfl⟩ := e.exists_extClass_eq
+  have hn : ¬ IsSplitMono j := fun hj ↦ by
+    have := hS.isSplitMono_f_iff_isSplitEpi_g.mp hj
+    exact he (hS.extClass_eq_zero_iff_exists_section.mpr ⟨section_ q, IsSplitEpi.id q⟩)
+  obtain ⟨hmo, hk⟩ := hf.mono_and_prop_cokernel hS N.property (Iso.refl _) hn
+  let K : P.FullSubcategory := ⟨cokernel f.hom, hk⟩
+  let p : Y ⟶ K := ObjectProperty.homMk (cokernel.π f.hom)
+  have hp : f ≫ p = 0 := P.hom_ext (cokernel.condition f.hom)
+  refine ⟨K, p, hp, relative_of_minimal ?_ (.inr ⟨hf, hm⟩)⟩
+  exact (ExactStructure.abelian_conflation _).mp
+    (ExactStructure.abelian_conflation_of_mono f.hom)
+
+end TauCeti
