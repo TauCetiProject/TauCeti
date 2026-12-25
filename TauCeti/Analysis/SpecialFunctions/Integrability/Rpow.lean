@@ -25,7 +25,9 @@ On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite expon
 `-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
 `intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
 (`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
-`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. More generally, the `i`-th derivative of
+`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. With `p = 2` and `c = 1`, the criterion
+shows that `t ↦ t ^ r` is in `L²(0, 1)` when `-1/2 < r` (`TauCeti.memLp_two_rpow_restrict_Ioo`).
+More generally, the `i`-th derivative of
 `t ↦ t ^ s` is `s (s - 1) ⋯ (s - i + 1) t ^ (s - i)`, so it is in `Lᵖ(0, c)` exactly when this
 coefficient vanishes or `-1 < (s - i) p`
 (`TauCeti.memLp_iteratedFDeriv_rpow_const_restrict_Ioo_iff`). Translating `(0, b - a)` to
@@ -103,6 +105,12 @@ theorem memLp_iteratedFDeriv_rpow_const_restrict_Ioo_iff {s b : ℝ} {p : ENNRea
 theorem memLp_rpow_neg_restrict_Ioo {a c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤)
     (hap : a * p.toReal < 1) : MemLp (fun t : ℝ => t ^ (-a)) p (volume.restrict (Ioo 0 c)) :=
   (memLp_rpow_restrict_Ioo_iff hc hp).2 (by linarith [neg_mul a p.toReal])
+
+/-- For `r > -1/2` the power `x ↦ x ^ r` is in `L²(0, 1)`. -/
+theorem memLp_two_rpow_restrict_Ioo {r : ℝ} (hr : -1 / 2 < r) :
+    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
+  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
+    (by rw [ENNReal.toReal_ofNat]; linarith)
 
 /-- On `(a, b)` with `a < b`, the shifted power `t ↦ (t - a) ^ s` is integrable if and only if
 `-1 < s`. -/

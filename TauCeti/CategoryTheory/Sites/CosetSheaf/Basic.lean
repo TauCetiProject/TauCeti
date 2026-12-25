@@ -33,7 +33,8 @@ the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`). It differs from
 * `TauCeti.CategoryTheory.cosetSheaf J i`: the sheaf `G/N`, with the projection `cosetSheaf.π`.
 * `TauCeti.CategoryTheory.cosetSheaf.homEquiv`: the universal property.
 * `TauCeti.CategoryTheory.cosetSheaf.map`: the map induced by a morphism `G ⟶ G'` that carries
-  the image of `N` into the image of `N'`.
+  the image of `N` into the image of `N'`, an isomorphism when `G ⟶ G'` is one that identifies
+  the two images (`cosetSheaf.mapIso`).
 
 ## Main results
 
@@ -176,6 +177,13 @@ def map (β : G ⟶ G')
     cosetSheaf.{w'} J i ⟶ cosetSheaf.{w'} J i' :=
   (presheafToSheaf J (Type (max w w'))).map (cosetPresheaf.map β h)
 
+/-- The induced map of coset sheaves is the sheafification of the induced map of coset
+presheaves. -/
+theorem map_def (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) :
+    map.{w'} J β h = (presheafToSheaf J (Type (max w w'))).map (cosetPresheaf.map β h) :=
+  (rfl)
+
 /-- The unit of sheafification intertwines the induced maps of coset presheaves and sheaves. -/
 @[reassoc]
 theorem toSheafify_map (β : G ⟶ G')
@@ -216,6 +224,31 @@ theorem map_comp_map (β : G ⟶ G') (β' : G' ⟶ G'')
     map.{w'} J β h ≫ map J β' h' =
       map J (β ≫ β') fun X n hn ↦ by simpa using h' X _ (h X n hn) := by
   rw [map, map, map, ← Functor.map_comp, cosetPresheaf.map_comp_map]
+
+/-- An isomorphism `e : G ≅ G'` under which the image of `N` corresponds to the image of `N'`
+induces an isomorphism of coset sheaves `G/N ≅ G'/N'`. -/
+def mapIso (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    cosetSheaf.{w'} J i ≅ cosetSheaf.{w'} J i' where
+  hom := map J e.hom fun X n hn ↦ (h X n).mpr hn
+  inv := map J e.inv fun X n hn ↦ (h X _).mp (by simpa using hn)
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+/-- The isomorphism of coset sheaves induced by `e` is the map induced by `e.hom`. -/
+@[simp]
+theorem mapIso_hom (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    (mapIso.{w'} J e h).hom = map J e.hom fun X n hn ↦ (h X n).mpr hn :=
+  (rfl)
+
+/-- The inverse of the isomorphism of coset sheaves induced by `e` is the map induced by
+`e.inv`. -/
+@[simp]
+theorem mapIso_inv (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    (mapIso.{w'} J e h).inv = map J e.inv fun X n hn ↦ (h X _).mp (by simpa using hn) :=
+  (rfl)
 
 end map
 
