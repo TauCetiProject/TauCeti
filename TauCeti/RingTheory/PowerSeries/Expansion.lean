@@ -12,7 +12,6 @@ import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Expansion along a split principal ideal
@@ -54,7 +53,7 @@ private theorem exists_expansion :
 
 /-- The unique `R`-algebra map to `R⟦X⟧` sending the regular generator `t` to `X`
 (`expansionOfKer_parameter`, `expansionOfKer_unique`). Its order-`n` jet is given by the
-inverse of `AdjoinRoot.jetEquivOfKer` on residue classes (`jet_expansionOfKer`). -/
+inverse of `AlgHom.jetEquivOfKer` on residue classes (`jet_expansionOfKer`). -/
 noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : A →ₐ[R] R⟦X⟧ :=
   (exists_expansion ε h ht).choose
@@ -90,20 +89,21 @@ theorem expansionOfKer_parameter : expansionOfKer ε h ht t = X := by
   simp
 
 include h in
-/-- Maps into a power series ring agreeing on constants and the generator coincide
-if the common image of the generator has zero constant term. -/
-theorem hom_ext_of_ker_eq_span {S : Type*} [CommRing S] {f g : A →+* S⟦X⟧}
+/-- Two maps to a separated adic ring coincide if they agree on constants and the
+generator and the common generator image belongs to the defining ideal. -/
+theorem hom_ext_of_ker_eq_span {T : Type*} [CommRing T] {J : Ideal T}
+    [IsHausdorff J T] {f g : A →+* T}
     (hc : f.comp (algebraMap R A) = g.comp (algebraMap R A))
-    (he : f t = g t) (hd : X ∣ g t) : f = g := by
+    (he : f t = g t) (hd : g t ∈ J) : f = g := by
   refine IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
     (ι := (Polynomial.aeval (R := R) t : R[X] →+* A)) (I := Ideal.span {t})
-    (J := Ideal.span {(X : S⟦X⟧)}) ?_ ?_ ?_ ?_
+    (J := J) ?_ ?_ ?_ ?_
   · intro n x
     rw [Ideal.span_singleton_pow]
     simpa only [Ideal.mem_span_singleton, AlgHom.coe_toRingHom] using
       exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x n
-  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, he, Ideal.mem_span_singleton]
-  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, Ideal.mem_span_singleton]
+  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, he]
+  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
   · apply Polynomial.ringHom_ext
     · intro r
       simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, Polynomial.aeval_C] using
@@ -114,16 +114,17 @@ theorem hom_ext_of_ker_eq_span {S : Type*} [CommRing S] {f g : A →+* S⟦X⟧}
 theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
     f = expansionOfKer ε h ht := by
   apply AlgHom.toRingHom_injective
-  apply hom_ext_of_ker_eq_span ε h
+  apply hom_ext_of_ker_eq_span ε h (J := Ideal.span {(X : R⟦X⟧)})
   · exact f.comp_algebraMap.trans (ε.expansionOfKer h ht).comp_algebraMap.symm
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
-  · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
+  · exact Ideal.mem_span_singleton.mpr (dvd_of_eq (expansionOfKer_parameter ε h ht).symm)
 
 private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
-    ((ε.expansionOfKer h ht).comp_algebraMap.trans (RingHom.ext fun _ ↦ PowerSeries.C_apply))
+    ((ε.expansionOfKer h ht).comp_algebraMap.trans
+      (RingHom.ext fun _ ↦ by rw [PowerSeries.algebraMap_eq, PowerSeries.C_apply]))
     (fun _ ↦ (ε.expansionOfKer_parameter h ht).trans PowerSeries.X_apply)
     (by rw [Set.range_const]) (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective)
 
@@ -147,17 +148,6 @@ theorem completionEquivOfKer_of (x : A) :
       expansionOfKer ε h ht x := by
   rw [completionEquivOfKer, AlgEquiv.ofCommutes_apply, completionRingEquiv_of]
 
-private theorem dvd_sub_of_toQuotient_eq (n : ℕ) (x : AdicCompletion (Ideal.span {t}) A)
-    {hn : ∃ m : ℕ, Ideal.span {t} ^ m ≤ Ideal.span {t ^ n}} {a : A}
-    (ha : Ideal.Quotient.mk _ a = AdicCompletion.toQuotient (Ideal.span {t}) hn x) :
-    AdicCompletion.of (Ideal.span {t}) A t ^ n ∣ x - AdicCompletion.of (Ideal.span {t}) A a := by
-  let I := Ideal.span ({t} : Set A)
-  have hd := (AdicCompletion.toQuotient_eq_mk_iff I hn
-    (Submodule.fg_span_singleton _) x a).mp ha.symm
-  rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton, map_pow,
-    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply] at hd
-  exact hd
-
 /-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
 expressed in the polynomial basis. -/
 @[simp]
@@ -167,7 +157,7 @@ theorem jet_completionEquivOfKer (n : ℕ) (x : AdicCompletion (Ideal.span {t}) 
         (K := Ideal.span {t ^ n}) ⟨n, by rw [Ideal.span_singleton_pow]⟩ x) := by
   generalize hz : AdicCompletion.toQuotient _ _ x = z
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective z
-  have hd := dvd_sub_of_toQuotient_eq n x hz.symm
+  have hd := (AdicCompletion.toQuotient_span_singleton_eq_mk_iff t n x a).mp hz
   rw [← jet_expansionOfKer, ← completionEquivOfKer_of, ← sub_eq_zero]
   rw [← map_sub, ← map_sub, jet_eq_zero_iff]
   simpa only [map_pow, completionEquivOfKer_of, expansionOfKer_parameter] using
@@ -200,13 +190,13 @@ theorem expansionOfKer_apply_eq_rescale_map {S B : Type*} [CommRing S] [CommRing
     expansionOfKer δ h' hu (f x) = rescale q (PowerSeries.map φ (expansionOfKer ε h ht x)) := by
   have he : (expansionOfKer δ h' hu).toRingHom.comp f =
       (rescale q).comp ((PowerSeries.map φ).comp (expansionOfKer ε h ht).toRingHom) := by
-    apply hom_ext_of_ker_eq_span ε h
+    apply hom_ext_of_ker_eq_span ε h (J := Ideal.span {(X : S⟦X⟧)})
     · ext r : 1
       have hr := DFunLike.congr_fun hc r
       simp only [RingHom.comp_apply] at hr
       simp [hr]
     · simp [hf, rescale_X]
-    · simp [rescale_X]
+    · simp [Ideal.mem_span_singleton, rescale_X]
   exact DFunLike.congr_fun he x
 
 end AlgHom

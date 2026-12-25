@@ -19,11 +19,13 @@ import TauCeti.Algebra.Divisibility.Hom
 
 Evaluation identifies truncated polynomials with the finite quotients when the parameter
 is regular. Surjectivity alone holds without regularity. When `t` generates the kernel
-of `ε`, these compatible jets build the power series expansion and, for regular `t`, identify
-the completion with `R⟦X⟧`.
+of `ε`, the compatible jets for regular `t` give the expansion and completion equivalence
+in `TauCeti.RingTheory.PowerSeries.Expansion`.
 
 ## Main declarations
 
+* `AdjoinRoot.evalJet` evaluates truncated polynomials at the chosen parameter.
+* `AlgHom.jetEquivOfKer` identifies jets with residues modulo a power of a regular parameter.
 * `AlgHom.exists_pow_dvd_sub_aeval_of_ker_eq_span` approximates any element by a polynomial
   in `t` to arbitrary order.
 * `AlgHom.pow_dvd_aeval_iff` shows that evaluation at a regular parameter in the kernel

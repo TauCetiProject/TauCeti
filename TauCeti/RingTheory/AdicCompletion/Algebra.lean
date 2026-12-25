@@ -125,6 +125,17 @@ theorem toQuotient_eq_mk_iff (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ 
       x - of I R a ∈ K.map (algebraMap R (AdicCompletion I R)) := by
   rw [← ker_toQuotient I hK hfg, RingHom.mem_ker, map_sub, toQuotient_of, sub_eq_zero]
 
+/-- The order-`n` residue of a completed element agrees with that of `a` precisely when
+their difference is divisible by the nth power of the completed parameter. -/
+theorem toQuotient_span_singleton_eq_mk_iff (t : R) (n : ℕ)
+    (x : AdicCompletion (Ideal.span {t}) R) (a : R) :
+    toQuotient (Ideal.span {t}) (K := Ideal.span {t ^ n})
+        ⟨n, by rw [Ideal.span_singleton_pow]⟩ x = Ideal.Quotient.mk _ a ↔
+      of (Ideal.span {t}) R t ^ n ∣ x - of (Ideal.span {t}) R a := by
+  rw [toQuotient_eq_mk_iff _ _ (Submodule.fg_span_singleton _), Ideal.map_span,
+    Set.image_singleton, Ideal.mem_span_singleton, map_pow, algebraMap_apply,
+    Algebra.algebraMap_self_apply]
+
 /-- The projection `R̂ → R ⧸ K` sends the image of `r ∈ R` to the class of `r`. -/
 @[simp]
 theorem toQuotient_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :
