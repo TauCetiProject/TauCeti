@@ -165,7 +165,7 @@ protected theorem mul (hg : IsPredictableField ℱ g) (hh : IsPredictableField �
 theorem measurable (hg : IsPredictableField ℱ g) :
     Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2 :=
   (isPredictableField_iff.1 hg).mono
-    (sup_le_sup_right (MeasurableSpace.comap_mono ℱ.predictable_le_prod) _) le_rfl
+    (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl) le_rfl
 
 /-- The sections of a predictable field at a sample point are measurable in time and space. -/
 theorem measurable_section (hg : IsPredictableField ℱ g) (ω : Ω) :

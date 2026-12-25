@@ -35,8 +35,8 @@ off when its energy exceeds `n`.
   `TauCeti.exists_isWalshIntegral_iff`: the exact domain of the integral.
 * `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub_of_mem`: convergence of approximants in `L²`.
 * `TauCeti.IsWalshIntegral.integral_eq_zero`: the mean is zero.
-* `TauCeti.IsWalshIntegral.lintegral_enorm_sq` and `TauCeti.IsWalshIntegral.integral_mul`: the
-  isometry, also in polarized form.
+* `TauCeti.IsWalshIntegral.lintegral_enorm_sq`, `TauCeti.IsWalshIntegral.integral_sq` and
+  `TauCeti.IsWalshIntegral.integral_mul`: the isometry, also in polarized form.
 
 ## References
 
@@ -95,7 +95,7 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
   set μ := ((Probability.timeMeasure T).prod P).prod ν
   let m : MeasurableSpace ((ℝ≥0 × Ω) × E) := ℱ.predictable.prod inferInstance
   have hm : m ≤ Prod.instMeasurableSpace :=
-    sup_le_sup_right (MeasurableSpace.comap_mono ℱ.predictable_le_prod) _
+    MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl
   -- the elementary fields, as functions of `((s, ω), y)`
   let L : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ) :=
     { toFun := fun p z ↦ p.1 z.1.1 z.2 z.1.2
@@ -322,8 +322,9 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
       fun n ↦ eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
   exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_eq_zero hW (hp _) T])
 
-/-- The second moments of a Walsh integral and of its integrand agree. -/
-private theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+/-- **The Walsh isometry**, for Bochner integrals: the second moment of the Walsh integral of a
+field of finite mean energy is the integral of the squared field over `(0, T] × Ω × E`. -/
+theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
     ∫ ω, I ω ^ 2 ∂P = ∫ z, g z.1.1 z.2 z.1.2 ^ 2
       ∂((Probability.timeMeasure T).prod P).prod ν := by
