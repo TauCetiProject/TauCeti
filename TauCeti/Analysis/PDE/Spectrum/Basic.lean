@@ -41,11 +41,13 @@ No regularity of `∂Ω` is used anywhere: the boundary condition is membership 
 closure of `C_c^∞(Ω)`.  The hypotheses are carried separately and named at each statement.
 
 * **Coercivity** of the energy form on `H¹₀(Ω)` is what makes the solution operator exist at
-  all.  It also forces every Dirichlet eigenvalue to be *positive*, and quantitatively to be at
-  least the coercivity constant, because the `L²` norm of a Sobolev jet is dominated by its
-  graph norm.  For a domain inside a ball this is the explicit Poincaré constant of
-  `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_subset_ball`, so the
-  first Dirichlet eigenvalue is bounded below by the constant in the Poincaré inequality.
+  all.  It also forces every Dirichlet eigenvalue to be *positive*.
+* **A lower bound** `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)` bounds every Dirichlet eigenvalue below by
+  `C`; coercivity is not needed for this.  A coercivity constant for the `H¹` graph norm supplies
+  such a `C`, because the `L²` norm of a Sobolev jet is dominated by its graph norm.  For a domain
+  inside a ball this is the explicit Poincaré constant of
+  `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_subset_ball`, so every
+  Dirichlet eigenvalue there is bounded below by the constant in the Poincaré inequality.
 * **Boundedness** of `Ω` is what makes the solution operator compact, hence what gives
   finite-dimensional eigenspaces and the spectral theorem.  It is not needed for the eigenvalue
   bounds.
