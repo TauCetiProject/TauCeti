@@ -60,7 +60,8 @@ theorem isCenterFinite_iff_fg_range :
   rw [isCenterFinite_iff, Submodule.range_fg_iff_ker_cofg]
   constructor
   · rintro ⟨I, hI, hm⟩
-    refine Submodule.CoFG.of_le (fun z hz ↦ ?_) ((Submodule.cofg_restrictScalars_iff R I).mpr hI)
+    refine Submodule.CoFG.of_le (fun z hz ↦ ?_)
+      ((Submodule.cofg_restrictScalars_iff_finite_quotient R I).mpr hI)
     rw [LinearMap.mem_ker, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
     exact hm z hz
   · intro h
@@ -69,7 +70,8 @@ theorem isCenterFinite_iff_fg_range :
     have mem (z : Z) : z ∈ I ↔ centralAction R L M z m = 0 := by
       simp only [I, Ideal.mem_comap, Ideal.mem_torsionOf_iff, Module.End.smul_def,
         AlgHom.coe_toRingHom]
-    refine ⟨I, (Submodule.cofg_restrictScalars_iff R I).mp ?_, fun z ↦ (mem z).mp⟩
+    refine ⟨I, (Submodule.cofg_restrictScalars_iff_finite_quotient R I).mp ?_,
+      fun z ↦ (mem z).mp⟩
     have hker : I.restrictScalars R = LinearMap.ker ((centralAction R L M).toLinearMap.flip m) := by
       ext z
       rw [Submodule.restrictScalars_mem, mem, LinearMap.mem_ker, LinearMap.flip_apply,

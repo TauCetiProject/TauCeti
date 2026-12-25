@@ -20,8 +20,9 @@ namespace Submodule
 
 /-- Restriction of scalars gives a co-finitely generated submodule over `R` precisely
 when the original quotient is finite over `R`. -/
-theorem cofg_restrictScalars_iff (R : Type*) {A M : Type*} [Ring R] [Ring A] [SMul R A]
-    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] (S : Submodule A M) :
+theorem cofg_restrictScalars_iff_finite_quotient (R : Type*) {A M : Type*}
+    [Ring R] [Ring A] [SMul R A] [AddCommGroup M] [Module R M] [Module A M]
+    [IsScalarTower R A M] (S : Submodule A M) :
     (S.restrictScalars R).CoFG ↔ Module.Finite R (M ⧸ S) :=
   Module.Finite.equiv_iff (Quotient.restrictScalarsEquiv R S)
 
