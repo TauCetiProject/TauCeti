@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 
@@ -88,15 +89,14 @@ theorem partitionGenFun_modular (z : ℂ) :
         partitionGenFun (cexp (-(4 * π ^ 2 / z))) := by
   rcases le_or_gt z.re 0 with hz | hz
   · rw [partitionGenFun_exp_neg_of_re_nonpos hz, partitionGenFun_exp_neg_of_re_nonpos, mul_zero]
-    rw [re_four_mul_pi_sq_div, inv_re]
+    rw [re_four_mul_pi_sq_div]
     exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
-      (div_nonpos_of_nonpos_of_nonneg hz (normSq_nonneg z))
+      (not_lt.mp (mt Complex.inv_re_pos.mp (not_lt.mpr hz)))
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
   have hw : 0 < (4 * (π : ℂ) ^ 2 / z).re := by
-    rw [re_four_mul_pi_sq_div, inv_re]
-    have := normSq_pos.2 hz0
-    positivity
+    rw [re_four_mul_pi_sq_div]
+    exact mul_pos (by positivity) (Complex.inv_re_pos.mpr hz)
   have hτ : 0 < (I * z / (2 * π)).im := by
     have h : I * z / (2 * π) = ((2 * π)⁻¹ : ℝ) * (I * z) := by
       push_cast
@@ -114,7 +114,7 @@ theorem partitionGenFun_modular (z : ℂ) :
   have h1 := eta_mul_partitionGenFun hz
   have h2 := eta_mul_partitionGenFun hw
   have hne : ModularForm.eta (I * z / (2 * π)) ≠ 0 :=
-    left_ne_zero_of_mul (h1.trans_ne (exp_ne_zero _))
+    _root_.ModularForm.eta_ne_zero hτ
   have hexp : cexp (π ^ 2 / (6 * z) - z / 24) * cexp (-(4 * π ^ 2 / z) / 24) =
       cexp (-z / 24) := by
     rw [← Complex.exp_add]
@@ -143,14 +143,11 @@ theorem tendsto_partitionGenFun_exp_neg_div {l : Filter ℂ}
     have hc : Continuous fun z : ℂ ↦ cexp (-(z / 24)) := by fun_prop
     simpa [Function.comp_def] using (hc.tendsto 0).comp hz0
   have h2 : Tendsto (fun z ↦ partitionGenFun (cexp (-(4 * π ^ 2 / z)))) l (𝓝 1) := by
-    have hP : ContinuousAt partitionGenFun 0 :=
-      (differentiableOn_partitionGenFun.differentiableAt
-        (Metric.ball_mem_nhds 0 one_pos)).continuousAt
     have hq : Tendsto (fun z ↦ cexp (-(4 * π ^ 2 / z))) l (𝓝 0) := by
       refine tendsto_exp_comap_re_atBot.comp (tendsto_comap_iff.2 ?_)
       simp only [Function.comp_def, neg_re, re_four_mul_pi_sq_div]
       exact tendsto_neg_atTop_atBot.comp (hl.const_mul_atTop (by positivity))
-    simpa only [Function.comp_def, partitionGenFun_zero] using hP.tendsto.comp hq
+    exact tendsto_partitionGenFun_zero.comp hq
   have h3 := h1.mul h2
   rw [one_mul] at h3
   refine h3.congr' ?_
