@@ -76,16 +76,6 @@ theorem signClassifier_eq_true_iff : signClassifier h x = true ↔ 0 < h x := by
 theorem signClassifier_eq_false_iff : signClassifier h x = false ↔ h x ≤ 0 := by
   rw [← Bool.eq_false_eq_not_eq_true, signClassifier_eq_true_iff, not_lt]
 
-/-- Where the classifier of a score `h` predicts the wrong label `b`, the margin
-`labelSign b * h x` is at most `0`. -/
-theorem labelSign_mul_nonpos_of_signClassifier_ne {b : Bool} (hne : signClassifier h x ≠ b) :
-    labelSign b * h x ≤ 0 := by
-  cases b
-  · rw [labelSign_false, neg_one_mul, neg_nonpos]
-    exact (signClassifier_eq_true_iff.1 (by simpa using hne)).le
-  · rw [labelSign_true, one_mul]
-    exact signClassifier_eq_false_iff.1 (by simpa using hne)
-
 variable [MeasurableSpace X]
 
 /-- The classifier of a measurable score is measurable. -/
@@ -126,7 +116,7 @@ theorem ofReal_classificationError_signClassifier_le_surrogateRisk (P : Measure 
     _ ≤ surrogateRisk P Φ h := by
         rw [surrogateRisk_def, ← setLIntegral_one]
         exact (setLIntegral_mono' hs fun z hz ↦ ENNReal.one_le_ofReal.2
-          (hΦ1 _ (neg_nonneg.2 (labelSign_mul_nonpos_of_signClassifier_ne hz)))).trans
+          (hΦ1 _ (neg_nonneg.2 (labelSign_mul_nonpos_of_decide_ne hz)))).trans
           (setLIntegral_le_lintegral _ _)
 
 /-- **The conditional form of the surrogate risk.** For a finite law `P` with regression
