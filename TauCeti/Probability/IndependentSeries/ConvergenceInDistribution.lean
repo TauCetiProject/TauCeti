@@ -11,6 +11,7 @@ import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
 import TauCeti.Analysis.PositiveDefinite.LocalConvergence
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Concentration
 import TauCeti.MeasureTheory.Measure.Prokhorov

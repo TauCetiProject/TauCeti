@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Substitution
+public import TauCeti.CategoryTheory.Monoidal.EqToHom
+public import TauCeti.CategoryTheory.Monoidal.ListTensor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 public import TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor
@@ -19,7 +21,8 @@ formal tensor, unit and duals as those of `C`, with the duals chosen by its rigi
 A winding word evaluates letterwise: the letter `(a, n)` becomes `TauCeti.iteratedDual n (f a)`
 (from `TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual`), the `n`-fold right dual of `f a`
 when `n ≥ 0` and the `-n`-fold left dual when `n < 0`, and a word is the right-associated
-tensor product of its letters, closed by the unit (`WindingWord.eval`). The canonical
+tensor product of its letters, closed by the unit (`WindingWord.eval`): the ordered tensor
+product `TauCeti.listTensor` of the family of letters. The canonical
 expression `RigidObject.ofWord L` of a word evaluates to `WindingWord.eval f L`
 (`RigidObject.eval_ofWord`).
 
@@ -46,10 +49,19 @@ between them is produced. No pivotal structure is used.
 Isomorphisms `e a : f a ≅ g a` between the images of the generators extend to isomorphisms
 `RigidObject.evalIso e X : RigidObject.eval f X ≅ RigidObject.eval g X`, through the adjoint
 mate of the inverse at a dual; this extension respects identities, composites and inverses.
+On winding words they extend letterwise, to `WindingWord.evalIso e L`, which sends the letter
+`(a, n)` to `TauCeti.iteratedDualMapIso n (e a)`; this extension also respects identities,
+composites and inverses, and the splitting `WindingWord.evalAppendIso` is natural for it
+(`WindingWord.evalAppendIso_hom_naturality`).
 
 Evaluation is compatible with substitution: `RigidObject.eval_subst` for formal objects, and
 `WindingWord.evalSubstIso` for words, which transports each replacing word through the
-integer dual level of its occurrence using `WindingWord.evalDualPowIso`.
+integer dual level of its occurrence using `WindingWord.evalDualPowIso`. On a concatenation it
+is the tensor product of the comparisons of the factors, after splitting
+(`WindingWord.evalSubstIso_hom_evalAppendIso_hom`), and on a single letter it is the comparison
+of the dual power of the replacing word (`WindingWord.evalSubstIso_singleton_hom`). The
+splitting `WindingWord.evalAppendIso` is associative (`WindingWord.evalAppendIso_hom_assoc`)
+and unital (`WindingWord.evalAppendIso_nil_hom`, `WindingWord.evalAppendIso_nil_right_hom`).
 
 The integer-level convention is that of Joyal and Street, *Planar diagrams and tensor
 algebra*, §2: the right dual of a letter at level `n` is at level `n + 1`.
@@ -71,28 +83,124 @@ variable {α : Type w} {β : Type w'}
 
 /-- Evaluate a winding word in a rigid monoidal category: the letter `(a, n)` becomes the
 iterated dual `iteratedDual n (f a)`, and the word is the right-associated tensor product of its
-letters, closed by the unit. In particular the empty word evaluates to `𝟙_ C`. -/
+letters, closed by the unit. In particular the empty word evaluates to `𝟙_ C`. This is the
+ordered tensor product `TauCeti.listTensor` of the family of letters. -/
 @[expose]
-def eval (f : α → C) : WindingWord α → C
-  | [] => 𝟙_ C
-  | p :: L => iteratedDual p.2 (f p.1) ⊗ eval f L
+def eval (f : α → C) : WindingWord α → C :=
+  listTensor fun p ↦ iteratedDual p.2 (f p.1)
 
 @[simp] theorem eval_nil (f : α → C) : eval f [] = 𝟙_ C := rfl
 
 @[simp] theorem eval_cons (f : α → C) (p : α × ℤ) (L : WindingWord α) :
     eval f (p :: L) = iteratedDual p.2 (f p.1) ⊗ eval f L := rfl
 
-/-- The evaluation of a concatenation is the tensor product of the evaluations. -/
-def evalAppendIso (f : α → C) : (L M : WindingWord α) → eval f (L ++ M) ≅ eval f L ⊗ eval f M
-  | [], M => (λ_ (eval f M)).symm
-  | p :: L, M => whiskerLeftIso (iteratedDual p.2 (f p.1)) (evalAppendIso f L M) ≪≫ (α_ _ _ _).symm
+/-- The evaluation of a concatenation is the tensor product of the evaluations: the splitting
+`TauCeti.listTensorAppendIso` of the ordered tensor product of the letters. -/
+def evalAppendIso (f : α → C) (L M : WindingWord α) : eval f (L ++ M) ≅ eval f L ⊗ eval f M :=
+  listTensorAppendIso _ L M
+
+/-- The splitting of the evaluation of a concatenation is the splitting of the ordered tensor
+product of the letters, so the `TauCeti.listTensorAppendIso` API applies to it. -/
+theorem evalAppendIso_eq_listTensorAppendIso (f : α → C) (L M : WindingWord α) :
+    evalAppendIso f L M = listTensorAppendIso (fun p : α × ℤ ↦ iteratedDual p.2 (f p.1)) L M :=
+  (rfl)
 
 @[simp] theorem evalAppendIso_nil (f : α → C) (M : WindingWord α) :
-    evalAppendIso f [] M = (λ_ (eval f M)).symm := (rfl)
+    evalAppendIso f [] M = (λ_ (eval f M)).symm :=
+  listTensorAppendIso_nil _ M
 
 @[simp] theorem evalAppendIso_cons (f : α → C) (p : α × ℤ) (L M : WindingWord α) :
     evalAppendIso f (p :: L) M =
-      whiskerLeftIso (iteratedDual p.2 (f p.1)) (evalAppendIso f L M) ≪≫ (α_ _ _ _).symm := (rfl)
+      whiskerLeftIso (iteratedDual p.2 (f p.1)) (evalAppendIso f L M) ≪≫ (α_ _ _ _).symm :=
+  listTensorAppendIso_cons _ p L M
+
+section EvalIso
+
+variable {f g h : α → C}
+
+/-- Isomorphisms `e a : f a ≅ g a` between the images of the generators extend letterwise to
+isomorphisms between the evaluations of every winding word: the letter `(a, n)` is sent to the
+iterated dual isomorphism `iteratedDualMapIso n (e a)`, and the extension is their ordered tensor
+product `TauCeti.listTensorMapIso`. -/
+def evalIso (e : ∀ a, f a ≅ g a) (L : WindingWord α) : eval f L ≅ eval g L :=
+  listTensorMapIso (fun p : α × ℤ ↦ iteratedDualMapIso p.2 (e p.1)) L
+
+/-- The component of the extension is the ordered tensor product of the components on the
+letters. -/
+theorem evalIso_hom (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
+    (evalIso e L).hom = listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).hom) L :=
+  listTensorMapIso_hom _ L
+
+/-- The inverse of the extension is the ordered tensor product of the inverses on the letters. -/
+theorem evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
+    (evalIso e L).inv = listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).inv) L :=
+  listTensorMapIso_inv _ L
+
+@[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (eval f []) :=
+  listTensorMapIso_nil _
+
+@[simp] theorem evalIso_cons (e : ∀ a, f a ≅ g a) (p : α × ℤ) (L : WindingWord α) :
+    evalIso e (p :: L) = iteratedDualMapIso p.2 (e p.1) ⊗ᵢ evalIso e L :=
+  listTensorMapIso_cons _ p L
+
+/-- The extension of the identity isomorphisms is the identity. -/
+@[simp] theorem evalIso_refl (L : WindingWord α) :
+    evalIso (fun a ↦ Iso.refl (f a)) L = Iso.refl (eval f L) := by
+  simp only [evalIso, iteratedDualMapIso_refl]
+  exact listTensorMapIso_refl _ L
+
+/-- The extension of composite isomorphisms is the composite of the extensions. -/
+@[simp] theorem evalIso_trans (e : ∀ a, f a ≅ g a) (e' : ∀ a, g a ≅ h a) (L : WindingWord α) :
+    evalIso (fun a ↦ e a ≪≫ e' a) L = evalIso e L ≪≫ evalIso e' L := by
+  simp only [evalIso, iteratedDualMapIso_trans]
+  exact listTensorMapIso_trans _ _ L
+
+/-- The extension of inverse isomorphisms is the inverse of the extension. -/
+@[simp] theorem evalIso_symm (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
+    evalIso (fun a ↦ (e a).symm) L = (evalIso e L).symm := by
+  simp only [evalIso, iteratedDualMapIso_symm]
+  exact listTensorMapIso_symm _ L
+
+/-- Equal words give the same extension, up to the identifications of their evaluations. -/
+theorem evalIso_hom_congr (e : ∀ a, f a ≅ g a) {L M : WindingWord α} (h : L = M) :
+    (evalIso e L).hom = eqToHom (by rw [h]) ≫ (evalIso e M).hom ≫ eqToHom (by rw [h]) := by
+  subst h
+  simp
+
+/-- The splitting of the evaluation of a concatenation is natural in the generators. -/
+@[reassoc]
+theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : WindingWord α) :
+    (evalAppendIso f L M).hom ≫ ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) =
+      (evalIso e (L ++ M)).hom ≫ (evalAppendIso g L M).hom := by
+  rw [evalIso_hom, evalIso_hom, evalIso_hom]
+  exact (listTensorAppendIso_hom_naturality _ L M).symm
+
+/-- The splitting of the evaluation of a concatenation is natural in the generators, in its
+inverse form. -/
+@[reassoc]
+theorem evalAppendIso_inv_naturality (e : ∀ a, f a ≅ g a) (L M : WindingWord α) :
+    ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) ≫ (evalAppendIso g L M).inv =
+      (evalAppendIso f L M).inv ≫ (evalIso e (L ++ M)).hom := by
+  rw [Iso.comp_inv_eq, Category.assoc, ← evalAppendIso_hom_naturality, Iso.inv_hom_id_assoc]
+
+/-- Appending one letter, split off through the right unitor, is natural in the generators. -/
+@[reassoc]
+theorem evalAppendIso_singleton_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWord α)
+    (q : α × ℤ) :
+    (evalAppendIso f L [q] ≪≫ whiskerLeftIso (Y := eval f [q]) (eval f L) (ρ_ _)).hom ≫
+        ((evalIso e L).hom ⊗ₘ (iteratedDualMapIso q.2 (e q.1)).hom) =
+      (evalIso e (L ++ [q])).hom ≫
+        (evalAppendIso g L [q] ≪≫ whiskerLeftIso (Y := eval g [q]) (eval g L) (ρ_ _)).hom := by
+  have h := evalAppendIso_hom_naturality_assoc e L [q]
+    (eval g L ◁ (ρ_ (iteratedDual q.2 (g q.1))).hom)
+  rw [evalIso_cons, evalIso_nil] at h
+  dsimp only [eval_cons, eval_nil] at h
+  rw [tensorIso_hom, Iso.refl_hom, tensorHom_id, tensorHom_comp_whiskerLeft,
+    rightUnitor_naturality, ← whiskerLeft_comp_tensorHom] at h
+  rw [Iso.trans_hom, Iso.trans_hom, Category.assoc]
+  exact h
+
+end EvalIso
 
 /-- The chosen right dual of an evaluated word is the evaluation of its right dual word: the
 tensor order is reversed, the dual of the unit is the unit, and each level rises by one. -/
@@ -213,6 +321,181 @@ noncomputable def evalSubstIso (g : β → C) (F : α → WindingWord β) :
       eqToIso (congrArg (eval g) (subst_cons F p L)) ≪≫
         evalAppendIso g (dualPow p.2 (F p.1)) (subst F L) ≪≫
         (evalDualPowIso g p.2 (F p.1) ⊗ᵢ evalSubstIso g F L) := (rfl)
+
+/-- Splitting the evaluation of a triple concatenation is associative up to the associator. -/
+@[reassoc]
+theorem evalAppendIso_hom_assoc (f : α → C) (L M N : WindingWord α) :
+    (evalAppendIso f (L ++ M) N).hom ≫ (evalAppendIso f L M).hom ▷ eval f N ≫
+        (α_ (eval f L) (eval f M) (eval f N)).hom =
+      eqToHom (by rw [List.append_assoc]) ≫ (evalAppendIso f L (M ++ N)).hom ≫
+        eval f L ◁ (evalAppendIso f M N).hom := by
+  simp only [evalAppendIso_eq_listTensorAppendIso]
+  exact listTensorAppendIso_hom_assoc _ L M N
+
+/-- Splitting off `L` and then splitting `M ++ N` is splitting off `N` and then splitting
+`L ++ M`, followed by the associator. -/
+@[reassoc]
+theorem evalAppendIso_hom_whiskerLeft_evalAppendIso_hom (f : α → C) (L M N : WindingWord α) :
+    (evalAppendIso f L (M ++ N)).hom ≫ eval f L ◁ (evalAppendIso f M N).hom =
+      eqToHom (by rw [List.append_assoc]) ≫ (evalAppendIso f (L ++ M) N).hom ≫
+        (evalAppendIso f L M).hom ▷ eval f N ≫ (α_ (eval f L) (eval f M) (eval f N)).hom := by
+  rw [evalAppendIso_hom_assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+/-- Splitting off `N` and then splitting `L ++ M` is splitting off `L` and then splitting
+`M ++ N`, followed by the inverse associator. -/
+@[reassoc]
+theorem evalAppendIso_hom_whiskerRight_evalAppendIso_hom (f : α → C) (L M N : WindingWord α) :
+    (evalAppendIso f (L ++ M) N).hom ≫ (evalAppendIso f L M).hom ▷ eval f N =
+      eqToHom (by rw [List.append_assoc]) ≫ (evalAppendIso f L (M ++ N)).hom ≫
+        eval f L ◁ (evalAppendIso f M N).hom ≫ (α_ (eval f L) (eval f M) (eval f N)).inv := by
+  rw [← evalAppendIso_hom_assoc_assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- Splitting off the empty word on the left is the inverse left unitor. -/
+theorem evalAppendIso_nil_hom (f : α → C) (M : WindingWord α) :
+    (evalAppendIso f [] M).hom = (λ_ (eval f M)).inv ≫ eqToHom (by rw [eval_nil]) := by
+  rw [evalAppendIso_nil, Iso.symm_hom]
+  -- The transport is from `𝟙_ C ⊗ eval f M` to `eval f [] ⊗ eval f M`, an identity only after
+  -- unfolding `eval f []` to `𝟙_ C`, so `eqToHom_refl` is rewritten with `erw`.
+  erw [eqToHom_refl, Category.comp_id]
+
+/-- Splitting off the empty word on the right is the inverse right unitor. -/
+theorem evalAppendIso_nil_right_hom (f : α → C) (L : WindingWord α) :
+    (evalAppendIso f L []).hom =
+      eqToHom (by rw [List.append_nil]) ≫ (ρ_ (eval f L)).inv ≫
+        eqToHom (by rw [eval_nil]) := by
+  have h := listTensorAppendIso_nil_right_hom (fun p : α × ℤ ↦ iteratedDual p.2 (f p.1)) L
+  rw [← Iso.eq_comp_inv] at h
+  rw [evalAppendIso_eq_listTensorAppendIso, h]
+  -- `eval f []` is `𝟙_ C` by definition, so the trailing transport of `h` is an identity after
+  -- unfolding `eval`, and both sides then agree up to unfolding `eval` to `listTensor` and the
+  -- remaining casts by proof irrelevance.
+  erw [eqToHom_refl, Category.comp_id]
+  rfl
+
+/-- The splitting of a concatenation commutes with transports of its two factors. -/
+@[reassoc]
+theorem evalAppendIso_hom_comp_eqToHom_comp_tensorHom_eqToHom_comp (f : α → C)
+    {A A' B B' : WindingWord α} (hA : A = A') (hB : B = B') {X Y : C} (φ : eval f A' ⟶ X)
+    (ψ : eval f B' ⟶ Y) :
+    (evalAppendIso f A B).hom ≫
+        ((eqToHom (congrArg (eval f) hA) ≫ φ) ⊗ₘ (eqToHom (congrArg (eval f) hB) ≫ ψ)) =
+      eqToHom (by rw [hA, hB]) ≫ (evalAppendIso f A' B').hom ≫ (φ ⊗ₘ ψ) := by
+  subst hA hB
+  simp
+
+/-- The splitting of a concatenation commutes with a transport of its right factor. -/
+@[reassoc]
+theorem evalAppendIso_hom_comp_tensorHom_eqToHom_comp (f : α → C) (A : WindingWord α)
+    {B B' : WindingWord α} (hB : B = B') {X Y : C} (φ : eval f A ⟶ X) (ψ : eval f B' ⟶ Y) :
+    (evalAppendIso f A B).hom ≫ (φ ⊗ₘ (eqToHom (congrArg (eval f) hB) ≫ ψ)) =
+      eqToHom (by rw [hB]) ≫ (evalAppendIso f A B').hom ≫ (φ ⊗ₘ ψ) := by
+  subst hB
+  simp
+
+/-- Joining two words and splitting the transported concatenation is the tensor product of the
+transports of the factors. -/
+@[reassoc]
+theorem evalAppendIso_inv_comp_eqToHom_comp_hom (f : α → C) {A A' B B' : WindingWord α}
+    (hA : A = A') (hB : B = B') :
+    (evalAppendIso f A B).inv ≫ eqToHom (by rw [hA, hB]) ≫ (evalAppendIso f A' B').hom =
+      eqToHom (congrArg (eval f) hA) ⊗ₘ eqToHom (congrArg (eval f) hB) := by
+  subst hA hB
+  simp
+
+/-- At level zero the evaluation of a dual power is the transport along `dualPow_zero`. -/
+@[simp] theorem evalDualPowIso_zero (f : α → C) (L : WindingWord α) :
+    evalDualPowIso f 0 L = eqToIso (by simp) :=
+  (evalDualPowIso_natCast f 0 L).trans (evalRightDualPowIso_zero f L)
+
+/-- At level `-(m + 1) + 1 = -m` the evaluation of a dual power is the `m`-fold left dual
+comparison, up to transport. -/
+theorem evalDualPowIso_negSucc_add_one_hom (g : β → C) (m : ℕ) (W : WindingWord β) :
+    (evalDualPowIso g (.negSucc m + 1) W).hom =
+      eqToHom (congrArg (fun k ↦ eval g (dualPow k W)) (by omega)) ≫
+        (evalLeftDualPowIso g m W).hom ≫
+        eqToHom (by cases m <;> rfl) := by
+  cases m with
+  | zero =>
+    rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
+        (show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) by omega), evalDualPowIso_natCast]
+    simp only [evalLeftDualPowIso_zero, evalRightDualPowIso_zero, eqToIso.hom, eqToHom_trans]
+    -- The middle factor ends in `iteratedRightDual 0 _`, which is `iteratedDual ↑0 _` only after
+    -- unfolding `iteratedDual` at a natural level, so the goal is not type-correct at `simp`'s
+    -- transparency and `simp only [eqToHom_trans_assoc, eqToHom_trans]` makes no progress.
+    exact (eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)
+  | succ j =>
+    rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
+        (show Int.negSucc (j + 1) + 1 = .negSucc j by omega), evalDualPowIso_negSucc,
+      Iso.trans_hom, eqToIso.hom]
+    -- `evalLeftDualPowIso` ends in `iteratedLeftDual (j + 1) _`, which is
+    -- `iteratedDual (.negSucc j) _` only after unfolding `iteratedDual` at a negative level, so
+    -- `simp only [Category.assoc, eqToHom_trans_assoc]` makes no progress here.
+    exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans (eqToHom_trans_assoc _ _ _)
+
+/-- On a single letter at level `n`, the substitution comparison is the comparison of the `n`-th
+dual power of the replacing word followed by the inverse right unitor. -/
+theorem evalSubstIso_singleton_hom (g : β → C) (F : α → WindingWord β) (a : α) (n : ℤ) :
+    (evalSubstIso g F [(a, n)]).hom =
+      eqToHom (congrArg (eval g) (by simp : subst F [(a, n)] = dualPow n (F a))) ≫
+        (evalDualPowIso g n (F a)).hom ≫ (ρ_ _).inv ≫ eqToHom (by rw [eval_cons, eval_nil]) := by
+  rw [evalSubstIso_cons]
+  simp only [Iso.trans_hom, eqToIso.hom, tensorIso_hom, evalSubstIso_nil]
+  rw [dcongr_arg (fun M ↦ (evalAppendIso g (dualPow n (F a)) M).hom) (subst_nil F),
+    evalAppendIso_nil_right_hom]
+  simp only [Category.assoc, eqToHom_trans_assoc, tensorHom_def, whiskerLeft_eqToHom]
+  rw [eqToHom_comp_whiskerRight_assoc
+    (h := (eval_nil g).symm.trans (congrArg (eval g) (subst_nil F).symm))]
+  rw [← rightUnitor_inv_naturality_assoc]
+  simp only [eqToHom_trans]
+  -- The two sides differ only in the proofs of the transports and in spelling `eval g [(a, n)]`
+  -- as the definitionally equal `iteratedDual n (eval g (F a)) ⊗ 𝟙_ C`.
+  rfl
+
+/-- On a single letter at level `n`, the substitution comparison followed by the right unitor is
+the comparison of the `n`-th dual power of the replacing word. -/
+theorem evalSubstIso_singleton_hom_comp_rightUnitor_hom (g : β → C) (F : α → WindingWord β)
+    (a : α) (n : ℤ) :
+    (evalSubstIso g F [(a, n)]).hom ≫ (ρ_ (iteratedDual n (eval g (F a)))).hom =
+      eqToHom (congrArg (eval g) (by simp : subst F [(a, n)] = dualPow n (F a))) ≫
+        (evalDualPowIso g n (F a)).hom := by
+  rw [evalSubstIso_singleton_hom]
+  dsimp only [eval_cons, eval_nil]
+  simp
+
+/-- The substitution comparison of a concatenation is the tensor product of the substitution
+comparisons of its factors, through the splittings of both evaluations. -/
+@[reassoc]
+theorem evalSubstIso_hom_evalAppendIso_hom (g : β → C) (F : α → WindingWord β)
+    (L M : WindingWord α) :
+    (evalSubstIso g F (L ++ M)).hom ≫ (evalAppendIso (fun a ↦ eval g (F a)) L M).hom =
+      eqToHom (congrArg (eval g) (subst_append F L M)) ≫
+        (evalAppendIso g (subst F L) (subst F M)).hom ≫
+        ((evalSubstIso g F L).hom ⊗ₘ (evalSubstIso g F M).hom) := by
+  induction L with
+  | nil =>
+    dsimp only [List.nil_append]
+    rw [dcongr_arg (fun L ↦ (evalAppendIso g L (subst F M)).hom) (subst_nil F),
+      evalAppendIso_nil_hom, evalAppendIso_nil_hom, evalSubstIso_nil]
+    simp only [eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc, tensorHom_def,
+      eqToHom_whiskerRight]
+    rw [eqToHom_comp_whiskerLeft (h := (eval_nil _).symm)]
+    -- The remaining transport is between `eval _ []` and `𝟙_ C`, an identity after unfolding
+    -- `eval`; the unitor naturality then matches only at that unfolding as well.
+    erw [eqToHom_refl, Category.id_comp, ← leftUnitor_inv_naturality_assoc]
+  | cons p L ih =>
+    dsimp only [List.cons_append]
+    simp only [evalSubstIso_cons, evalAppendIso_cons, Iso.trans_hom, eqToIso.hom, tensorIso_hom,
+      whiskerLeftIso_hom, Iso.symm_hom]
+    rw [dcongr_arg (fun L ↦ (evalAppendIso g L (subst F M)).hom) (subst_cons F p L),
+      dcongr_arg (fun M ↦ (evalAppendIso g (dualPow p.2 (F p.1)) M).hom) (subst_append F L M)]
+    dsimp only [eval_cons]
+    simp only [Category.assoc, tensorHom_comp_whiskerLeft_assoc, ih]
+    simp only [tensorHom_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+      Category.assoc, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc,
+      eqToHom_refl, Category.id_comp, evalAppendIso_hom_whiskerRight_evalAppendIso_hom_assoc]
+    rw [eqToHom_comp_whiskerRight_assoc (h := congrArg (eval g) (subst_append F L M).symm),
+      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← whisker_exchange_assoc]
+    monoidal
 
 end WindingWord
 

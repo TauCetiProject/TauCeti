@@ -395,7 +395,7 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
       Set (Lp V 2 (volume.restrict
         {z | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
-  obtain ⟨ha, hsep, -⟩ :=
+  obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   have hU := isOpen_forall_ne (ι := Fin 3) Complex.equivRealProdCLM.symm.continuous
@@ -408,19 +408,12 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
     (by linarith) τ hux hδ hR
   have hw := contDiffOn_preglueEnd_inf (R := R) hx hxp hv hvp (by linarith) hU hu
   -- The end structures are compatible with `ω`, as values of `J` off the centers.
-  have hJex (i : Fin 3) (t : ℝ) : ω.Compatible (Je i t (xin i t)) := by
-    rw [← hJeq i (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
-      (by norm_num)) _
-  have hJouty (t : ℝ) : ω.Compatible (Jout t (y t)) := by
-    rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _
-      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
-        (by norm_num)) _
+  obtain ⟨hJex, hJouty⟩ := ω.compatible_of_movingEnds_eq ha hsep hout hJc hJeq hJoutq
   -- Beyond the height `R + 2` of every end, `w_R` solves the Floer equation; its end orbits are
   -- those of `u` on the input ends and `y` on the output end.
   exact ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
-    hHouts hG hGs hG' hG's hL τ hX hxin hnd hJe hJex hXout hy hndy hJout hJouty (R₁ := R + 2)
+    hHouts hG hGs hG' hG's hL τ hX hxin hnd hJe (fun i t ↦ hJex i t _) hXout hy hndy hJout
+    (fun t ↦ hJouty t _) (R₁ := R + 2)
     (fun i ζ hζ ↦ hJeq i ζ (by linarith)) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz ↦ hJ z hz _) (fun z hz ↦ hw.contDiffAt (hU.mem_nhds hz)) (fun z hz ↦ hJc z hz _)
     (fun i ζ hζ ↦ hFw i ζ (by linarith)) (fun ζ hζ ↦ hFwout ζ (by linarith)) huxw hδw
@@ -905,7 +898,7 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
       Set (Lp V 2 (volume.restrict
         {z | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
-  obtain ⟨ha, hsep, -⟩ :=
+  obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   have hU := isOpen_forall_ne (ι := Fin 3) Complex.equivRealProdCLM.symm.continuous
@@ -930,17 +923,10 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
     (forall_update_iff xin fun j xj ↦ IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (H j) (hX j) 0 1) (xj 0)).2 ⟨hndy, hnd⟩
   -- The end structures are compatible with `ω`, as values of `J` off the centers.
-  have hJex (j : Fin 3) (t : ℝ) : ω.Compatible (Je j t (update xin i y j t)) := by
-    rw [← hJeq j (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha j)
-      (by norm_num)) _
-  have hJoutx (t : ℝ) : ω.Compatible (Jout t (xout t)) := by
-    rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _
-      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
-        (by norm_num)) _
+  obtain ⟨hJex, hJoutx⟩ := ω.compatible_of_movingEnds_eq ha hsep hout hJc hJeq hJoutq
   refine ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
-    hHouts hG hGs hG' hG's hL τ hX hxin' hnd' hJe hJex hXout hxout hndout hJout hJoutx
+    hHouts hG hGs hG' hG's hL τ hX hxin' hnd' hJe (fun j t ↦ hJex j t _) hXout hxout hndout hJout
+    (fun t ↦ hJoutx t _)
     (R₁ := R + 2) (fun j ζ hζ ↦ hJeq j ζ (by linarith)) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz ↦ hJ z hz _) (fun z hz ↦ hw.contDiffAt (hU.mem_nhds hz)) (fun z hz ↦ hJc z hz _)
     (fun j ζ hζ ↦ ?_) (fun ζ hζ ↦ hFwout ζ (by linarith)) huxw hδw huxoutw hδoutw

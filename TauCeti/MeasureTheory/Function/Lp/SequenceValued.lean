@@ -14,7 +14,9 @@ import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
-# Finite families of operators into sequence-valued `Lᵖ`
+# Coordinate evaluation and finite families of operators in sequence-valued `Lᵖ`
+
+Evaluation at any coordinate preserves membership in `Lᵖ` (`MeasureTheory.MemLp.eval_lp`).
 
 For a finite set `s` of indices and continuous linear maps `Tⱼ : E → Lᵖ(μ, Fⱼ)`,
 `MeasureTheory.Lp.lpPi q s T` is the operator `f ↦ (Tⱼ f)_{j ∈ s}` into `Lᵖ(μ, ℓ^q(F))`, placing
@@ -32,6 +34,12 @@ A typical use is a vector-valued square function: with `q = 2` and blocks `Tⱼ`
 public section
 
 open scoped ENNReal
+
+/-- Evaluation at a coordinate preserves `MemLp` for sequence-valued functions. -/
+theorem MeasureTheory.MemLp.eval_lp {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
+    {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    {F : α → lp E p} (hF : MemLp F q μ) (i : ι) : MemLp (fun t ↦ F t i) q μ :=
+  (lp.lipschitzWith_one_eval (E := E) p i).comp_memLp (by simp) hF
 
 namespace MeasureTheory.Lp
 

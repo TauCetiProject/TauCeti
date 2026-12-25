@@ -50,6 +50,10 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
 
 * `TauCeti.IsSignedFrame.mul`, `TauCeti.IsSignedFrame.map_mul`: signed frames are preserved by
   unitary similitudes on the right and, conjugating `J` by `φ₀(z)`, by `z ∈ GL_n(E)` on the left.
+* `TauCeti.isSignedFrame_mul_iff`: for `g ∈ GU` and `z ∈ GL_n(E)`, `(x g, J)` is a signed frame
+  if and only if `(z x, φ₀(z) J φ₀(z)⁻¹)` is.
+* `TauCeti.isSignedFrame_one_map_mul_mul_iff`: definite frames, those `x` with `(x, 1)` a signed
+  frame, are stable under `GL_n(E)` on the left and `GU` on the right.
 * `TauCeti.ModuliPoint.exists_isPeriodMap`: the reflection of a moduli point has a period map.
 * `TauCeti.ModuliPoint.act_one`, `TauCeti.ModuliPoint.act_act`: the action is a right action.
 * `TauCeti.ModuliPoint.isLevelIso_equivalence`: for `K ⊆ GL_n(Ô)`, being isomorphic at level `K`
@@ -65,7 +69,9 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
   `New.Variety.ModuliPoint.act`, `New.Variety.ModuliPoint.IsLevelIso`); Apache 2.0, Copyright
   2026 Anthropic, PBC. The definitions follow those declarations, with the marked vectors indexed
   by any type, the coordinates `Φ → n → ℂ` in place of the infinite places, and the signed-frame
-  lemma split into its left and right halves.
+  lemma split into its left and right halves. The same commit, file
+  `Lib/Shimura/Transfer/MarkedPairs` (`New.Variety.isSignedFrame_mul_iff`), is the source of
+  `TauCeti.isSignedFrame_mul_iff`.
 -/
 
 public section
@@ -144,6 +150,30 @@ theorem IsSignedFrame.map_mul {x : GL n 𝔸ᶠ[E]} {J : Matrix n n ℂ} (h : Is
     exact (GeneralLinearGroup.map _ z)⁻¹.isUnit.posDef_star_left_conjugate_iff.2 h₀
   · rw [hmap]
     exact (GeneralLinearGroup.map _ z)⁻¹.isUnit.posDef_star_left_conjugate_iff.2 (hφ φ hne)
+
+/-- **Signed frames under similitudes and rational changes of basis**: for `g ∈ GU` and
+`z ∈ GL_n(E)`, `(x g, J)` is a signed frame if and only if `(z x, φ₀(z) J φ₀(z)⁻¹)` is. -/
+theorem isSignedFrame_mul_iff {x g : GL n 𝔸ᶠ[E]} {J : Matrix n n ℂ} (z : GL n E)
+    (hg : g ∈ unitarySimilitudes E n) :
+    IsSignedFrame Φ φ₀ (x * g) J ↔
+      IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x)
+        (ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) z) • J) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- undo `g`, then move by `z`
+    simpa [mul_assoc] using (h.mul (inv_mem hg)).map_mul z
+  · -- move back by `z⁻¹`, then apply `g`
+    simpa [mul_assoc, map_inv, smul_smul] using (h.map_mul z⁻¹).mul hg
+
+/-- Being a definite frame is unchanged by `GL_n(E)` on the left and `GU` on the right. -/
+theorem isSignedFrame_one_map_mul_mul_iff (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudes E n) :
+    IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x * g) 1 ↔
+      IsSignedFrame Φ φ₀ x 1 := by
+  rw [mul_assoc]
+  have h₁ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x * g) (J := 1) z (one_mem _)
+  have h₂ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x) (J := 1) 1 hg
+  simp only [mul_one, map_one, one_mul, smul_one] at h₁ h₂
+  rw [← h₁, h₂]
 
 variable (Φ φ₀ n) in
 /-- A **moduli point** with marked vectors indexed by `ι`: a signed frame `(x, J)` whose matrix

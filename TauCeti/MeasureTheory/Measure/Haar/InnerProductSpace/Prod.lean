@@ -23,7 +23,9 @@ product measure on `U × V` (`MeasureTheory.integrable_comp_toLp_prod_iff`). It 
 theorem on `WithLp 2 (U × V)`: the integral of an integrable function is the iterated integral
 over the two factors, in either order
 (`MeasureTheory.Integrable.integral_eq_integral_integral_toLp` and
-`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). A tensor product
+`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). Through a linear isometry
+`e : Z ≃ WithLp 2 (U × V)`, an integral over `Z` is an integral over `U × V` for the product of
+the volumes (`LinearIsometryEquiv.integral_eq_integral_prod`). A tensor product
 `(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is almost everywhere
 strongly measurable on `WithLp 2 (U × V)` (`MeasureTheory.AEStronglyMeasurable.withLp_prod_smul`).
 
@@ -103,6 +105,26 @@ theorem integral_eq_integral_integral_toLp_symm (hf : Integrable f) :
 end Integrable
 
 end MeasureTheory
+
+namespace LinearIsometryEquiv
+
+open MeasureTheory WithLp
+
+variable {U V Z W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [MeasurableSpace U] [BorelSpace U] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup Z]
+  [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z] [MeasurableSpace Z] [BorelSpace Z]
+  [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- An integral over `Z` is an integral over `U × V` for the product of the volumes, through a
+linear isometry `e : Z ≃ WithLp 2 (U × V)`. -/
+theorem integral_eq_integral_prod (e : Z ≃ₗᵢ[ℝ] WithLp 2 (U × V)) (h : Z → W) :
+    ∫ ζ, h ζ = ∫ p : U × V, h (e.symm (toLp 2 p)) ∂(volume.prod volume) := by
+  rw [← e.symm.measurePreserving.integral_comp e.symm.toHomeomorph.measurableEmbedding,
+    ← (volume_preserving_toLp U V).integral_comp
+      (MeasurableEquiv.toLp 2 (U × V)).measurableEmbedding, Measure.volume_eq_prod]
+
+end LinearIsometryEquiv
 
 section Tensor
 

@@ -8,7 +8,10 @@ module
 public import TauCeti.NumberTheory.LocalField.IwasawaLog.Decomposition
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.PadicModule
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
+import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicRingHom
+import TauCeti.NumberTheory.Padics.Complex.IwasawaLog
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -29,6 +32,15 @@ on `unitFiltration K i` and has image `𝓂[K] ^ i` in `K`.
 
 ## Main results
 
+* `TauCeti.existsUnique_isIwasawaLog_of_finiteDimensional` gives existence and uniqueness on
+  finite normed extensions of `ℚ_[p]`.
+* `TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional` identifies the restriction along
+  an embedding of a finite extension with its intrinsic logarithm.
+* `TauCeti.localIwasawaLog_norm_eq_trace` carries relative norms to traces, including at zero, and
+  `TauCeti.IsIwasawaLog.map_norm_eq_trace` does so for any two normalized logarithms.
+* `TauCeti.finiteExtensionIwasawaLog_exp` inverts the exponential for `e < (p - 1) * i`.
+* `TauCeti.IsIwasawaLog.map_mem_adjoin_simple` and `TauCeti.IsIwasawaLog.map_mem_intermediateField`
+  give preservation of simple algebraic extensions and all algebraic intermediate fields.
 * `TauCeti.finiteExtensionIwasawaLog` and `TauCeti.finiteExtensionIwasawaLogHom` are the normalized
   logarithm and its bundled restriction to the multiplicative group.
 * `TauCeti.finiteExtensionIwasawaLog_map_of_continuous` compares it across field embeddings.
@@ -49,6 +61,95 @@ public section
 open ValuativeRel NormedSpace Multiplicative
 
 namespace TauCeti
+
+/-- A finite normed extension of the p-adics has a unique normalized Iwasawa logarithm. -/
+theorem existsUnique_isIwasawaLog_of_finiteDimensional (p : ℕ) [Fact p.Prime] (K : Type*)
+    [NormedField K] [NormedAlgebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
+    ∃! L : K → K, IsIwasawaLog p L := by
+  have := FiniteDimensional.completeSpace ℚ_[p] K
+  exact existsUnique_isIwasawaLog (hasIwasawaDecomposition_finiteDimensional p K)
+
+/-- An Iwasawa logarithm restricts along any p-adic embedding of a finite extension to
+the intrinsic logarithm of that extension. In particular it preserves the embedded field. -/
+theorem IsIwasawaLog.map_algHom_of_finiteDimensional {p : ℕ} [Fact p.Prime]
+    {K E : Type*} [NormedField K] [NormedField E] [NormedAlgebra ℚ_[p] K]
+    [NormedAlgebra ℚ_[p] E] [FiniteDimensional ℚ_[p] K] {L : E → E}
+    (hL : IsIwasawaLog p L) (f : K →ₐ[ℚ_[p]] E) (x : K) :
+    f (localIwasawaLog p K x) = L (f x) := by
+  have := FiniteDimensional.completeSpace ℚ_[p] K
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have hK := hasIwasawaDecomposition_finiteDimensional p K
+  exact (isIwasawaLog_localIwasawaLog hK).map_of_continuous hL hK f
+    f.toLinearMap.continuous_of_finiteDimensional x
+
+/-- The normalized logarithm carries the relative norm to the trace of the logarithm
+in a tower of finite extensions of the p-adics. This includes the value at zero. -/
+theorem localIwasawaLog_norm_eq_trace (p : ℕ) [Fact p.Prime] (F : Type*) {E : Type*}
+    [NormedField F] [NormedField E] [NormedAlgebra ℚ_[p] F] [NormedAlgebra ℚ_[p] E]
+    [Algebra F E] [FiniteDimensional ℚ_[p] E] (x : E) :
+    localIwasawaLog p F (Algebra.norm F x) = Algebra.trace F E (localIwasawaLog p E x) := by
+  -- Uniqueness of the map from the p-adics makes the scalar actions compatible.
+  have := subsingleton_ringHom_padic_of_finiteDimensional p E
+  have : IsScalarTower ℚ_[p] F E := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+  have := FiniteDimensional.right ℚ_[p] F E
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have := FiniteDimensional.left ℚ_[p] F E
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℚ_[p] F).injective
+  -- Inferring torsion-freeness through the completion exhausts instance search.
+  have : Module.IsTorsionFree ℚ_[p] ℂ_[p] := DivisionSemiring.to_moduleIsTorsionFree
+  let ι : F →ₐ[ℚ_[p]] ℂ_[p] := IsAlgClosed.lift
+  let _ := ι.toRingHom.toAlgebra
+  have hL := isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padicComplex p)
+  -- After embedding F in the completed algebraic closure, both sides are sums over
+  -- the F-embeddings of E.
+  have hmap := hL.map_algHom_of_finiteDimensional (IsScalarTower.toAlgHom ℚ_[p] F ℂ_[p])
+  simp only [IsScalarTower.toAlgHom_apply] at hmap
+  apply (algebraMap F ℂ_[p]).injective
+  rw [hmap, Algebra.norm_eq_prod_embeddings, trace_eq_sum_embeddings,
+    hL.map_prod _ (fun σ _ ↦ (map_ne_zero σ).mpr hx)]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  simpa only [AlgHom.restrictScalars_apply] using
+    (hL.map_algHom_of_finiteDimensional (σ.restrictScalars ℚ_[p]) x).symm
+
+/-- Any normalized Iwasawa logarithms of the two fields in a tower of finite extensions of the
+p-adics carry the relative norm to the trace. Neither normalization can be dropped: for
+`F = E = ℚ_[p]`, a nonzero constant function in place of one of the logarithms fails at `x = 1`. -/
+theorem IsIwasawaLog.map_norm_eq_trace {p : ℕ} [Fact p.Prime] {F E : Type*}
+    [NormedField F] [NormedField E] [NormedAlgebra ℚ_[p] F] [NormedAlgebra ℚ_[p] E]
+    [Algebra F E] [FiniteDimensional ℚ_[p] E] {L_F : F → F} {L_E : E → E}
+    (hF : IsIwasawaLog p L_F) (hE : IsIwasawaLog p L_E) (x : E) :
+    L_F (Algebra.norm F x) = Algebra.trace F E (L_E x) := by
+  have := subsingleton_ringHom_padic_of_finiteDimensional p E
+  have : IsScalarTower ℚ_[p] F E := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+  have := FiniteDimensional.left ℚ_[p] F E
+  -- Restriction along the identity compares each logarithm with the canonical one.
+  exact (hF.map_algHom_of_finiteDimensional (.id ℚ_[p] F) _).symm.trans <|
+    (localIwasawaLog_norm_eq_trace p F x).trans <|
+      congrArg _ (hE.map_algHom_of_finiteDimensional (.id ℚ_[p] E) x)
+
+open IntermediateField in
+/-- The logarithm of an algebraic element belongs to the field it generates. -/
+theorem IsIwasawaLog.map_mem_adjoin_simple {p : ℕ} [Fact p.Prime]
+    {E : Type*} [NormedField E] [NormedAlgebra ℚ_[p] E] {L : E → E}
+    (hL : IsIwasawaLog p L) {x : E} (hx : IsAlgebraic ℚ_[p] x) : L x ∈ ℚ_[p]⟮x⟯ := by
+  let F := ℚ_[p]⟮x⟯
+  have : FiniteDimensional ℚ_[p] F := adjoin.finiteDimensional hx.isIntegral
+  let y : F := ⟨x, mem_adjoin_simple_self _ _⟩
+  have hy : F.val y = x := rfl
+  have he := hL.map_algHom_of_finiteDimensional F.val y
+  rw [hy] at he
+  rw [← he]
+  exact (localIwasawaLog p F y).property
+
+/-- An Iwasawa logarithm preserves every algebraic intermediate field over `ℚ_[p]`. -/
+theorem IsIwasawaLog.map_mem_intermediateField {p : ℕ} [Fact p.Prime]
+    {E : Type*} [NormedField E] [NormedAlgebra ℚ_[p] E] {L : E → E}
+    (hL : IsIwasawaLog p L) {F : IntermediateField ℚ_[p] E} [Algebra.IsAlgebraic ℚ_[p] F]
+    {x : E} (hx : x ∈ F) : L x ∈ F := by
+  have ha : IsAlgebraic ℚ_[p] x :=
+    IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : F))
+  exact IntermediateField.adjoin_simple_le_iff.mpr hx (hL.map_mem_adjoin_simple ha)
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
@@ -112,6 +213,16 @@ theorem finiteExtensionIwasawaLog_eq_log {u : Kˣ} (hu : u ∈ unitFiltration K 
   let _ := padicNormedField K p
   exact (isIwasawaLog_finiteExtensionIwasawaLog K p).map_of_norm_sub_one_lt_one
     ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p u).mp hu)
+
+/-- The Iwasawa logarithm inverts the exponential on each power of the maximal ideal
+whose depth exceeds the absolute ramification index divided by `p - 1`. -/
+theorem finiteExtensionIwasawaLog_exp {i : ℕ}
+    (hi : absoluteRamificationIndex K p < (p - 1) * i)
+    (x : (𝓂[K] ^ i : Ideal 𝒪[K])) :
+    finiteExtensionIwasawaLog K p (exp (x : K)) = x := by
+  obtain ⟨u, hu, he⟩ := exists_mem_unitFiltration_eq_exp hi x
+  have hu₁ := unitFiltration_antitone (one_le_of_absoluteRamificationIndex_lt_sub_one_mul hi) hu
+  simpa only [he, log_exp_of_mem_maximalIdeal_pow hi x] using finiteExtensionIwasawaLog_eq_log p hu₁
 
 variable (K) in
 /-- The Iwasawa logarithm on the multiplicative group of a finite extension of `ℚ_[p]`, as a

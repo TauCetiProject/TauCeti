@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.SIdeles
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.SemilocalUnits
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DirectedUnion
-public import TauCeti.RepresentationTheory.Homological.TateCohomology.Pi
 import TauCeti.Data.DFinsupp.Basic
 
 /-!
@@ -76,6 +74,10 @@ of a class of the `S`-ideles, built factor by factor.
   `H^n(G, I_L)`, `n > 0`, has nonzero semi-local components at only finitely many finite places.
 * `TauCeti.ClassFieldTheory.idelesCohomologyLocalization_surjective`: for `n > 0`, every finitely
   supported family of semi-local classes is the family of semi-local components of a class.
+* `TauCeti.ClassFieldTheory.eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero` and
+  `TauCeti.ClassFieldTheory.exists_groupCohomology_map_semilocal_eq`: in ordinary group
+  cohomology, detection of zero by the semi-local components, and prescription of finitely
+  supported families of semi-local components.
 * `TauCeti.ClassFieldTheory.isZero_tateCohomology_one_idelesRep`: Hilbert 90 for ideles,
   on the Tate carrier.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_idelesRep`: Hilbert 90 on ordinary
@@ -462,6 +464,54 @@ theorem coe_idelesCohomologyLocalizationEquiv :
   (rfl)
 
 end Prescribe
+
+/-! ### Ordinary group cohomology -/
+
+section GroupCohomology
+
+variable [IsGalois K L] (n : ℕ) [NeZero n]
+
+/-- For a finite Galois extension `L/K` of number fields and `n > 0`, a class of
+`H^n(Gal(L/K), I_L)` in ordinary group cohomology is zero if all its semi-local components are
+zero. -/
+theorem eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero
+    {x : groupCohomology (idelesRep K L) n}
+    (h1 : ∀ v, groupCohomology.map (MonoidHom.id _) (idelesToSemilocalUnits (K := K) L v) n x = 0)
+    (h2 : ∀ w,
+      groupCohomology.map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := K) L w) n x = 0) :
+    x = 0 := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) n
+  have h0 : e.inv.app _ x = 0 := eq_zero_of_forall_map_semilocal_eq_zero L n
+    (fun v ↦ ((TateCohomology.map_isoGroupCohomology_inv_app_eq_iff _ n x 0).2 (h1 v)).trans
+      (map_zero _))
+    (fun w ↦ ((TateCohomology.map_isoGroupCohomology_inv_app_eq_iff _ n x 0).2 (h2 w)).trans
+      (map_zero _))
+  have hinj : Function.Injective (e.inv.app (idelesRep K L)) :=
+    (e.app (idelesRep K L)).symm.toLinearEquiv.injective
+  exact hinj (h0.trans (map_zero _).symm)
+
+/-- For a finite Galois extension `L/K` of number fields and `n > 0`, every family of semi-local
+classes in ordinary group cohomology, finitely supported at the finite places, is the family of
+semi-local components of a class of `H^n(Gal(L/K), I_L)`. -/
+theorem exists_groupCohomology_map_semilocal_eq
+    (y : Π₀ v : HeightOneSpectrum (𝓞 K), groupCohomology (semilocalUnitsRep L v) n)
+    (z : (w : InfinitePlace K) → groupCohomology (infiniteSemilocalUnitsRep L w) n) :
+    ∃ x : groupCohomology (idelesRep K L) n,
+      (∀ v, groupCohomology.map (MonoidHom.id _) (idelesToSemilocalUnits (K := K) L v) n x = y v) ∧
+        ∀ w, groupCohomology.map (MonoidHom.id _)
+          (idelesToInfiniteSemilocalUnits (K := K) L w) n x = z w := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) n
+  obtain ⟨t, ht⟩ := idelesCohomologyLocalization_surjective K L n
+    (y.mapRange (fun v ↦ e.inv.app _) (fun v ↦ map_zero _), fun w ↦ e.inv.app _ (z w))
+  obtain ⟨x, rfl⟩ := (e.app (idelesRep K L)).symm.toLinearEquiv.surjective t
+  refine ⟨x, fun v ↦ (TateCohomology.map_isoGroupCohomology_inv_app_eq_iff _ n x _).1 ?_,
+    fun w ↦ (TateCohomology.map_isoGroupCohomology_inv_app_eq_iff _ n x _).1 ?_⟩
+  · have := congrArg (fun y ↦ y.1 v) ht
+    rwa [idelesCohomologyLocalization_fst_apply, DFinsupp.mapRange_apply] at this
+  · have := congrArg (fun y ↦ y.2 w) ht
+    rwa [idelesCohomologyLocalization_snd_apply] at this
+
+end GroupCohomology
 
 section Hilbert90
 

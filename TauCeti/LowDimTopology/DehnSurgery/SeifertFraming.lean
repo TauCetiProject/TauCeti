@@ -92,6 +92,8 @@ public section
 
 noncomputable section
 
+open scoped OnePoint
+
 open ContinuousMap (singularHomologyMap singularHomologyMap_comp singularHomologyMap_eq_of_homotopic
   singularHomologyMap_torusClass)
 

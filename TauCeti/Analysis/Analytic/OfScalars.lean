@@ -9,12 +9,16 @@ public import Mathlib.Analysis.Analytic.Composition
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Analytic.ConvergenceRadius
+import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.Finset.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Scalar formal multilinear series
@@ -23,14 +27,15 @@ This file computes the formal composition of two scalar series in an arbitrary a
 algebra need not be commutative: variables retain their original order inside every composition
 block. It also evaluates the change-of-origin series of a scalar series on constant vectors, and
 uses this to express the iterated derivatives of a scalar power series over a complete nontrivially
-normed field, at any point of its ball of convergence, as the termwise differentiated series; at
-zero they recover the coefficients. Termwise differentiation of a scalar series represents the
-derivative on the same ball, and, besides `f y = ∑ c n * y ^ n`, gives the Euler operator
+normed field, at any point of its ball of convergence, as the sum of the termwise differentiated
+series (`TauCeti.hasSum_iteratedDeriv_tsum_mul_pow`); at zero they recover the coefficients.
+Termwise differentiation of a scalar series represents the derivative on the same ball, and,
+besides `f y = ∑ c n * y ^ n`, gives the Euler operator
 `y * f' y` as `∑ n * c n * y ^ n` and `y ^ 2 * f'' y` as `∑ n * (n - 1) * c n * y ^ n`; with real
 coefficients and a real argument the Euler operator is the real series
 (`TauCeti.ofReal_mul_deriv_eq_tsum`). Inside
 the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely, and so
-do the moments `∑ n ^ k * c n * y ^ n` of every natural order
+do the absolute moments `∑ n ^ k * ‖c n‖ * r ^ n` of every natural order for `r < radius`
 (`FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius`). The
 real majorant series `∑ (n + 1) ‖c (n + 1)‖ r ^ n` also converges for every radius `r ≥ 0` below
 the convergence radius. In a possibly noncommutative normed algebra,
@@ -38,19 +43,20 @@ the convergence radius. In a possibly noncommutative normed algebra,
 with the derivative of the corresponding power. A real series summable on `[0, R)` remains
 summable inside `R` when multiplied by the index `n`
 (`TauCeti.summable_nat_mul_of_forall_lt`). It also computes the scalar series
-of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of `f`, in any normed algebra with
-`‖1‖ = 1`. Over a densely normed field, a scalar series that
+of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of `f`, in any normed algebra.
+Over a densely normed field, a scalar series that
 converges at every nonzero point of a disk about the origin has radius at least that of the disk;
 in particular a scalar series whose sum has no zero in such a disk converges on it, because the
 sum is `0` wherever the series diverges. Correspondingly, a series in powers of `z - z₀` that
 converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
 (`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
-positive radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series
-of positive radius whose sums agree near `0` have the same coefficients
+radius at least `1` (`FormalMultilinearSeries.one_le_ofScalars_radius_of_bound`), and two scalar
+series of positive radius whose sums agree near `0` have the same coefficients
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`); over any nontrivially normed
-field, complete or not, two scalar series that converge on a disc `‖z‖ < r` with `r > 0` to the
-same function have the same coefficients (`TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow`; for
-convergence at every point, `TauCeti.eq_of_forall_hasSum_mul_pow`).
+field, complete or not, two scalar series that converge on a punctured neighbourhood of `0`
+(`FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE`), on a disc `‖z‖ < r` with `r > 0`
+(`TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow`), or at every point
+(`TauCeti.eq_of_forall_hasSum_mul_pow`) to the same function have the same coefficients.
 
 Over a complete nontrivially normed field, the Taylor expansion at each `y` with `‖y‖ < R`
 has coefficients `∑ₙ (n choose k) cₙ y^(n-k)`
@@ -71,24 +77,31 @@ in a complete normed algebra yields a `HasFPowerSeriesOnBall` expansion around `
 convergence radius is positive (`TauCeti.hasFPowerSeriesOnBall_ofScalarsSum_sub`); in
 particular the scalar sum `∑ cₙ zⁿ` has its series as power series on every disc about the origin
 of positive radius at most the radius of convergence
-(`TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow`). Over `ℝ` or `ℂ`, dividing the coefficients by
-their index does not decrease the radius (`TauCeti.radius_le_radius_ofScalars_div_natCast`), so the
-termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
+(`TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow`). In any normed algebra over a nontrivially normed
+field, dividing the coefficients by their index does not decrease the radius
+(`TauCeti.radius_le_radius_ofScalars_div_natCast`), so over a complete nontrivially normed field
+the termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
 (`TauCeti.hasFPowerSeriesOnBall_tsum_div_mul_pow_succ`), with derivative `(∑ cₙ zⁿ - c₀) / z` at
-every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
+every nonzero point of the disc of convergence in characteristic zero
+(`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`). The sum `∑' n, cₙ zⁿ` itself can
+be differentiated termwise inside the disc of convergence (`TauCeti.hasDerivAt_tsum_mul_pow`).
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
-that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any normed field, a scalar
-series summable on a punctured disc is continuous at zero
-(`TauCeti.continuousAt_tsum_mul_pow_zero`).
+that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any nontrivially normed field,
+a scalar series summable on a punctured neighbourhood of `0` has its scalar series as power series
+at `0` (`TauCeti.hasFPowerSeriesAt_tsum_mul_pow`); over any normed field, a scalar series summable
+on a punctured disc is continuous at zero (`TauCeti.continuousAt_tsum_mul_pow_zero`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
 
-Over any nontrivially normed field, if `∑ aₛ zˢ` converges for all `z` near `0`, the tail
-`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0` (`TauCeti.tsum_tail_isBigO_pow`, DLMF 2.1.8). It is the
-scalar-series form of Mathlib's `HasFPowerSeriesAt.isBigO_sub_partialSum_pow`. It follows the
+Over any nontrivially normed field, with no convergence hypothesis, the sum `∑ cₙ wⁿ` of a scalar
+series is bounded near `0` (`TauCeti.tsum_mul_pow_isBigO_one`), so `∑ cₙ z^{m n + k}` is `O(zᵏ)`
+(`TauCeti.tsum_mul_pow_mul_add_isBigO_pow`), and so is any function that the latter series
+represents near `0` (`TauCeti.isBigO_pow_of_hasSum_mul_pow_mul_add`). In particular the tail
+`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0` (`TauCeti.tsum_tail_isBigO_pow`, DLMF 2.1.8), a
+scalar-series form of Mathlib's `HasFPowerSeriesAt.isBigO_sub_partialSum_pow`. This follows the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
 -/
@@ -96,6 +109,19 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 open scoped BigOperators ENNReal NNReal
+
+namespace TauCeti
+
+/-- Over any topological field `𝕜`, the one-variable series `TauCeti.mkPiRingSeries 𝕜 c` coincides
+with `FormalMultilinearSeries.ofScalars 𝕜 c`. -/
+theorem mkPiRingSeries_eq_ofScalars {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
+    [IsTopologicalRing 𝕜] (c : ℕ → 𝕜) :
+    mkPiRingSeries 𝕜 c = FormalMultilinearSeries.ofScalars 𝕜 c := by
+  ext1 n
+  rw [mkPiRingSeries_def, ← (FormalMultilinearSeries.ofScalars 𝕜 c n).mkPiRing_apply_one_eq_self]
+  simp [FormalMultilinearSeries.ofScalars]
+
+end TauCeti
 
 namespace FormalMultilinearSeries
 
@@ -107,25 +133,47 @@ theorem ofScalars_coeff {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   ext n
   simp [ofScalars, mul_comm]
 
-open scoped NNReal in
-/-- Taking the coefficients of a scalar series at indices `d * n + r` gives a series with
-radius at least `ρ ^ d` whenever `ρ` is positive and below the original radius. -/
-theorem le_radius_ofScalars_comp_mul_add {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (d r : ℕ) {ρ : ℝ≥0} (hρpos : 0 < ρ)
-    (hρ : (ρ : ℝ≥0∞) < p.radius) :
-    ((ρ ^ d : ℝ≥0) : ℝ≥0∞) ≤ (ofScalars 𝕜 fun n ↦ p.coeff (d * n + r)).radius := by
-  obtain ⟨C, -, hC⟩ := (ofScalars 𝕜 p.coeff).norm_mul_pow_le_of_lt_radius
-    (by simpa only [ofScalars_coeff] using hρ)
-  have hρ' : 0 < (ρ : ℝ) := by exact_mod_cast hρpos
-  refine le_radius_of_bound _ (C / (ρ : ℝ) ^ r) fun n ↦ (le_div_iff₀ (pow_pos hρ' _)).2 ?_
-  simpa only [ofScalars_norm, NNReal.coe_pow, mul_assoc, ← pow_mul, ← pow_add] using
-    hC (d * n + r)
-
-variable {𝕜 E : Type*} [Field 𝕜] [Ring E] [Algebra 𝕜 E] [TopologicalSpace E] [IsTopologicalRing E]
+open scoped Topology in
+/-- Taking the coefficients of a scalar series at indices `d * n + r` gives a series whose
+radius of convergence is at least the `d`-th power of the original radius. -/
+theorem radius_pow_le_radius_ofScalars_comp_mul_add {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormOneClass E] [NormedAlgebra 𝕜 E] (c : ℕ → 𝕜) (d r : ℕ) :
+    (ofScalars E c).radius ^ d ≤ (ofScalars E fun n ↦ c (d * n + r)).radius := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · rw [pow_zero, ← ENNReal.coe_one]
+    refine le_radius_of_bound (ofScalars E fun n ↦ c (0 * n + r)) ‖c r‖ (r := 1) fun _ ↦ ?_
+    simp
+  have hstep {ρ : ℝ≥0} (hρpos : 0 < ρ) (hρ : (ρ : ℝ≥0∞) < (ofScalars E c).radius) :
+      ((ρ ^ d : ℝ≥0) : ℝ≥0∞) ≤ (ofScalars E fun n ↦ c (d * n + r)).radius := by
+    obtain ⟨C, -, hC⟩ := (ofScalars E c).norm_mul_pow_le_of_lt_radius hρ
+    have hρ' : 0 < (ρ : ℝ) := by exact_mod_cast hρpos
+    refine le_radius_of_bound _ (C / (ρ : ℝ) ^ r) fun n ↦ (le_div_iff₀ (pow_pos hρ' _)).2 ?_
+    simpa only [ofScalars_norm, NNReal.coe_pow, mul_assoc, ← pow_mul, ← pow_add] using
+      hC (d * n + r)
+  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
+  by_cases htop : (ofScalars E c).radius = ⊤
+  · let ρ : ℝ≥0 := max t 1
+    have hρ1 : 1 ≤ ρ := le_max_right t 1
+    have hle : t ≤ ρ ^ d := (le_max_left t 1).trans (le_self_pow₀ hρ1 hd)
+    exact (ENNReal.coe_le_coe.mpr hle).trans
+      (hstep (zero_lt_one.trans_le hρ1) (htop ▸ ENNReal.coe_lt_top))
+  · set R₀ : ℝ≥0 := (ofScalars E c).radius.toNNReal
+    have hR₀eq : (R₀ : ℝ≥0∞) = (ofScalars E c).radius := ENNReal.coe_toNNReal htop
+    rw [← hR₀eq, ← ENNReal.coe_pow, ENNReal.coe_lt_coe] at ht
+    have hR₀ : 0 < R₀ := pos_iff_ne_zero.mpr fun h ↦ by simp [h, zero_pow hd] at ht
+    have : (𝓝[<] R₀).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hR₀⟩
+    have htend : Filter.Tendsto (fun ρ : ℝ≥0 ↦ ρ ^ d) (𝓝[<] R₀) (𝓝 (R₀ ^ d)) :=
+      ((continuous_pow d).tendsto R₀).mono_left nhdsWithin_le_nhds
+    obtain ⟨ρ, hρt, hρlt⟩ :=
+      ((htend.eventually (Ioi_mem_nhds ht)).and self_mem_nhdsWithin).exists
+    have hρpos : 0 < ρ := pos_iff_ne_zero.mpr fun h ↦ by simp [h, zero_pow hd] at hρt
+    exact (ENNReal.coe_le_coe.mpr (le_of_lt hρt)).trans
+      (hstep hρpos (by rwa [← hR₀eq, ENNReal.coe_lt_coe]))
 
 /-- Composing two scalar formal multilinear series gives the scalar series whose coefficients are
 obtained by summing over compositions. This remains valid for noncommutative target algebras. -/
-theorem ofScalars_comp_ofScalars (c d : ℕ → 𝕜) :
+theorem ofScalars_comp_ofScalars {𝕜 E : Type*} [Field 𝕜] [Ring E] [Algebra 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalRing E] (c d : ℕ → 𝕜) :
     (ofScalars E c).comp (ofScalars E d) =
       ofScalars E fun n ↦ ∑ p : Composition n, c p.length * ∏ i, d (p.blocksFun i) := by
   have prod_ofFn_smul {m : ℕ} (a : Fin m → 𝕜) (b : Fin m → E) :
@@ -230,13 +278,13 @@ theorem _root_.TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
     rw [add_comm l k, Nat.choose_symm_add]
     ring
 
-/-- Inside its ball of convergence, the iterated derivatives of a scalar power series are
-given by the termwise differentiated series. -/
-theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
+/-- Inside its ball of convergence, the termwise differentiated series of a scalar power series
+converges to its iterated derivative. -/
+theorem _root_.HasFPowerSeriesOnBall.hasSum_iteratedDeriv_descFactorial_mul_pow
     {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CompleteSpace 𝕂]
     {f : 𝕂 → 𝕂} {c : ℕ → 𝕂} {r : ℝ≥0∞}
     (hf : HasFPowerSeriesOnBall f (ofScalars 𝕂 c) 0 r) {y : 𝕂} (hy : ‖y‖ₑ < r) (n : ℕ) :
-    iteratedDeriv n f y = ∑' k : ℕ, (k.descFactorial n : 𝕂) * c k * y ^ (k - n) := by
+    HasSum (fun k : ℕ ↦ (k.descFactorial n : 𝕂) * c k * y ^ (k - n)) (iteratedDeriv n f y) := by
   set p := ofScalars 𝕂 c
   -- the `n`-th derivative at `y` is `n!` times the `n`-th coefficient of the series recentred
   -- at `y`, and that coefficient is the sum of the change-of-origin series
@@ -246,9 +294,18 @@ theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
   have hsum := TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
     (hy.trans_le hf.r_le) n
   rw [hderiv]
-  refine ((hsum.mul_left (n.factorial : 𝕂)).congr_fun fun k ↦ ?_).tsum_eq.symm
+  refine (hsum.mul_left (n.factorial : 𝕂)).congr_fun fun k ↦ ?_
   simp only [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
   ring
+
+/-- Inside its ball of convergence, the iterated derivatives of a scalar power series are
+given by the termwise differentiated series. -/
+theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
+    {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CompleteSpace 𝕂]
+    {f : 𝕂 → 𝕂} {c : ℕ → 𝕂} {r : ℝ≥0∞}
+    (hf : HasFPowerSeriesOnBall f (ofScalars 𝕂 c) 0 r) {y : 𝕂} (hy : ‖y‖ₑ < r) (n : ℕ) :
+    iteratedDeriv n f y = ∑' k : ℕ, (k.descFactorial n : 𝕂) * c k * y ^ (k - n) :=
+  (hf.hasSum_iteratedDeriv_descFactorial_mul_pow hy n).tsum_eq.symm
 
 /-- The iterated derivatives at zero of the sum of a scalar formal multilinear series over a
 complete nontrivially normed field recover its coefficients, up to the factorial normalization. -/
@@ -332,19 +389,19 @@ theorem summable_norm_mul_pow_of_lt_radius {𝕂 : Type*} [NontriviallyNormedFie
   refine ((ofScalars 𝕂 c).summable_norm_mul_pow hy).congr fun n ↦ ?_
   rw [ofScalars_norm, coe_nnNorm, norm_mul, norm_pow]
 
-/-- Inside the disc of convergence of a scalar series `∑ c n * z ^ n`, its absolute moments
-`∑ n ^ k * ‖c n‖ * ‖y‖ ^ n` of every natural order `k` converge. -/
+/-- Below the radius of convergence of a scalar series `∑ c n * z ^ n`, its absolute moments
+`∑ n ^ k * ‖c n‖ * r ^ n` of every natural order `k` converge. -/
 theorem summable_pow_mul_norm_mul_pow_of_lt_radius {𝕂 : Type*} [NontriviallyNormedField 𝕂]
-    (c : ℕ → 𝕂) (k : ℕ) {y : 𝕂} (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) :
-    Summable fun n : ℕ ↦ (n : ℝ) ^ k * ‖c n‖ * ‖y‖ ^ n := by
-  obtain ⟨a, ha, C, -, hC⟩ := (ofScalars 𝕂 c).norm_mul_pow_le_mul_pow_of_lt_radius hy
+    (c : ℕ → 𝕂) (k : ℕ) {r : ℝ≥0} (hr : (r : ℝ≥0∞) < (ofScalars 𝕂 c).radius) :
+    Summable fun n : ℕ ↦ (n : ℝ) ^ k * ‖c n‖ * (r : ℝ) ^ n := by
+  obtain ⟨a, ha, C, -, hC⟩ := (ofScalars 𝕂 c).norm_mul_pow_le_mul_pow_of_lt_radius hr
   -- compare with `C ∑ n ^ k * aⁿ` for the geometric ratio `a < 1` given by the radius
   refine .of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
     ((summable_pow_mul_geometric_of_norm_lt_one k (r := a)
       (by rw [Real.norm_of_nonneg ha.1.le]; exact ha.2)).mul_left C)
   have hn := hC n
-  rw [ofScalars_norm, coe_nnNorm] at hn
-  calc (n : ℝ) ^ k * ‖c n‖ * ‖y‖ ^ n = n ^ k * (‖c n‖ * ‖y‖ ^ n) := mul_assoc _ _ _
+  rw [ofScalars_norm] at hn
+  calc (n : ℝ) ^ k * ‖c n‖ * (r : ℝ) ^ n = n ^ k * (‖c n‖ * (r : ℝ) ^ n) := mul_assoc _ _ _
     _ ≤ n ^ k * (C * a ^ n) := by gcongr
     _ = C * (n ^ k * a ^ n) := by ring
 
@@ -354,59 +411,87 @@ theorem summable_norm_natCast_mul_ofScalars {𝕂 : Type*} [NontriviallyNormedFi
     {y : 𝕂} (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) :
     Summable fun n : ℕ ↦ ‖(n : 𝕂) * c n * y ^ n‖ := by
   refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (summable_pow_mul_norm_mul_pow_of_lt_radius c 1 hy)
-  rw [norm_mul, norm_mul, norm_pow, pow_one]
+    (summable_pow_mul_norm_mul_pow_of_lt_radius c 1 (r := ‖y‖₊) hy)
+  rw [norm_mul, norm_mul, norm_pow, pow_one, coe_nnNorm]
   gcongr
   exact (Nat.norm_cast_le n).trans_eq (by rw [norm_one, mul_one])
 
-/-- **Substituting `z ^ m` into a scalar power series.** Let `A` be a normed algebra over `𝕂`
-with `‖1‖ = 1`, for instance `𝕂` itself. If `f` is the sum of the scalar power series
-`∑ c k • z ^ k` on the ball of radius `r ≤ 1` about `0` in `A`, then for `0 < m` the function
-`z ↦ f (z ^ m)` is the sum on the same ball of the scalar power series with coefficient `c k` at
-the exponent `m * k`, and coefficient `0` at the exponents not divisible by `m`. -/
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the series
+`∑ₖ (k + 1) ‖aₖ₊₁‖ rᵏ` of the termwise derivative converges. -/
+theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
+  have hr' : (r : ℝ≥0∞) < (ofScalars 𝕜 fun k ↦ a (k + 1)).radius :=
+    hr.trans_le (by simpa using radius_pow_le_radius_ofScalars_comp_mul_add (E := 𝕜) a 1 1)
+  refine ((summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hr').add
+    (summable_pow_mul_norm_mul_pow_of_lt_radius _ 0 hr')).congr fun k ↦ ?_
+  push_cast
+  ring
+
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the majorant series
+`∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, indexed from `n = 0`, converges. -/
+theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun n : ℕ ↦ (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) := by
+  refine (summable_nat_add_iff 1).mp ?_
+  simpa only [add_tsub_cancel_right] using summable_succ_mul_norm_mul_pow_of_lt_radius a hr
+
+/-- **Substituting `z ^ m` into a scalar power series.** Let `A` be a normed algebra over `𝕂`.
+If `f` is the sum of the scalar power series `∑ c k • z ^ k` on the ball of radius `r ≤ 1` about
+`0` in `A`, then for `0 < m` the function `z ↦ f (z ^ m)` is the sum on the same ball of the
+scalar power series with coefficient `c k` at the exponent `m * k`, and coefficient `0` at the
+exponents not divisible by `m`. -/
 theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [NontriviallyNormedField 𝕂]
-    [NormedRing A] [NormOneClass A] [NormedAlgebra 𝕂 A] {f : A → A} {c : ℕ → 𝕂} {r : ℝ≥0∞}
+    [NormedRing A] [NormedAlgebra 𝕂 A] {f : A → A} {c : ℕ → 𝕂} {r : ℝ≥0∞}
     (hf : HasFPowerSeriesOnBall f (ofScalars A c) 0 r) (hr : r ≤ 1) {m : ℕ} (hm : 0 < m) :
     HasFPowerSeriesOnBall (fun z ↦ f (z ^ m))
       (ofScalars A fun n ↦ if m ∣ n then c (n / m) else 0) 0 r := by
-  have hinj : Function.Injective fun k : ℕ ↦ m * k := fun _ _ e ↦ Nat.eq_of_mul_eq_mul_left hm e
   refine ⟨ENNReal.le_of_forall_nnreal_lt fun ρ hρ ↦ ?_, hf.r_pos, fun {y} hy ↦ ?_⟩
   · -- the expanded series is dominated termwise by the original one, as `ρ < r ≤ 1`
     obtain ⟨C, -, hC⟩ := (ofScalars A c).norm_mul_pow_le_of_lt_radius (hρ.trans_le hf.r_le)
     have hρ1 : (ρ : ℝ) ≤ 1 := by exact_mod_cast (hρ.trans_le hr).le
     refine le_radius_of_bound _ C fun n ↦ ?_
-    rw [ofScalars_norm]
+    rw [ofScalars_norm_eq_mul]
     split_ifs with hn
     · obtain ⟨k, rfl⟩ := hn
-      have hk := hC k
-      rw [ofScalars_norm] at hk
       rw [Nat.mul_div_cancel_left _ hm]
-      exact (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ.val_nonneg hρ1
-          (Nat.le_mul_of_pos_left k hm))
-        (norm_nonneg _)).trans hk
+      have hmk := ContinuousMultilinearMap.norm_mkPiAlgebraFin_antitone 𝕂 A
+        (Nat.le_mul_of_pos_left k hm)
+      calc ‖c k‖ * ‖ContinuousMultilinearMap.mkPiAlgebraFin 𝕂 (m * k) A‖ * (ρ : ℝ) ^ (m * k)
+          ≤ ‖c k‖ * ‖ContinuousMultilinearMap.mkPiAlgebraFin 𝕂 k A‖ * (ρ : ℝ) ^ k :=
+            mul_le_mul (mul_le_mul_of_nonneg_left hmk (norm_nonneg _))
+              (pow_le_pow_of_le_one ρ.val_nonneg hρ1 (Nat.le_mul_of_pos_left k hm))
+              (by positivity)
+              (mul_nonneg (norm_nonneg _) (ContinuousMultilinearMap.opNorm_nonneg _))
+        _ = ‖ofScalars A c k‖ * (ρ : ℝ) ^ k := by rw [ofScalars_norm_eq_mul]
+        _ ≤ C := hC k
     · simpa using (mul_nonneg (norm_nonneg _) (pow_nonneg ρ.val_nonneg 0)).trans (hC 0)
   · -- the series of `f` at `y ^ m`, reindexed along the multiples of `m`
     have hy1 : ‖y‖ₑ ≤ 1 := (mem_eball_zero_iff.mp hy).le.trans hr
     have hym : y ^ m ∈ Metric.eball (0 : A) r := by
       rw [mem_eball_zero_iff]
-      calc ‖y ^ m‖ₑ ≤ ‖y‖ₑ ^ m := by simpa [eNorm_eq_nnNorm] using mod_cast nnNorm_pow_le y m
+      calc ‖y ^ m‖ₑ ≤ ‖y‖ₑ ^ m := by
+            rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg y)]
+            exact ENNReal.ofReal_le_ofReal (norm_pow_le' y hm)
         _ ≤ ‖y‖ₑ := pow_le_of_le_one zero_le hy1 hm.ne'
         _ < r := mem_eball_zero_iff.mp hy
     have hs := hf.hasSum hym
     simp only [ofScalars_apply_eq, zero_add] at hs ⊢
-    refine (hinj.hasSum_iff fun n hn ↦ ?_).mp (hs.congr_fun fun k ↦ ?_)
-    · split_ifs with h
-      · exact absurd ⟨n / m, Nat.mul_div_cancel' h⟩ hn
-      · exact zero_smul _ _
+    refine ((TauCeti.hasSum_ite_dvd_iff hm.ne' (fun n ↦ c (n / m) • y ^ n) _).mp
+      (hs.congr_fun fun k ↦ ?_)).congr_fun fun n ↦ ?_
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
+    · simp only [ite_smul, zero_smul]
 
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
-  (ofScalars 𝕜 c).le_radius_of_tendsto (r := ‖z‖₊) (l := 0)
-    (by simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm)
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius := by
+  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
+  exact TauCeti.le_radius_mkPiRingSeries_of_summable_at
+    (by simpa only [smul_eq_mul, mul_comm] using h)
 
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence
@@ -414,14 +499,9 @@ at least the radius of that disk. -/
 theorem le_radius_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜] (a : ℕ → 𝕜)
     {r : ℝ≥0∞} (h : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n : ℕ ↦ a n * z ^ n) :
     r ≤ (ofScalars 𝕜 a).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
-  obtain ⟨u, htu, hur⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp ht
-  obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp htu)
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at htz
-  exact (ENNReal.coe_le_coe.mpr htz.le).trans
-    (le_radius_ofScalars_of_summable_at (h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)))
+  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
+  exact TauCeti.le_radius_mkPiRingSeries_of_summable a fun z hz0 hz ↦ by
+    simpa only [smul_eq_mul, mul_comm] using h z hz0 hz
 
 /-- **Zero-freeness of the analytic sum forces the disk into the disk of convergence.** Over a
 densely normed field, if the sum of a scalar series, which is `0` where the series does not
@@ -434,11 +514,14 @@ theorem le_radius_ofScalars_of_ofScalarsSum_ne_zero {𝕜 : Type*} [DenselyNorme
   refine hne z hz ?_
   simpa only [ofScalarsSum_eq_tsum, smul_eq_mul] using tsum_eq_zero_of_not_summable h
 
-/-- A scalar power series with bounded coefficients has positive radius of convergence. -/
-theorem ofScalars_radius_pos_of_bound {𝕜 : Type*} [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜}
-    (C : ℝ) (h : ∀ n, ‖c n‖ ≤ C) : 0 < (ofScalars 𝕜 c).radius :=
-  lt_of_lt_of_le (by simp) ((ofScalars 𝕜 c).le_radius_of_bound C (r := 1) fun n ↦ by
-    simpa [ofScalars_norm] using h n)
+/-- A scalar power series with bounded coefficients has radius of convergence at least `1`. -/
+theorem one_le_ofScalars_radius_of_bound {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] {c : ℕ → 𝕜} (C : ℝ) (h : ∀ n, ‖c n‖ ≤ C) :
+    1 ≤ (ofScalars E c).radius :=
+  (ofScalars E c).le_radius_of_bound (C * max 1 ‖(1 : E)‖) (r := 1) fun n ↦ by
+    simpa only [ofScalars_norm_eq_mul, NNReal.coe_one, one_pow, mul_one] using
+      mul_le_mul (h n) ContinuousMultilinearMap.norm_mkPiAlgebraFin_le
+        (ContinuousMultilinearMap.opNorm_nonneg _) ((norm_nonneg (c 0)).trans (h 0))
 
 open scoped Topology in
 /-- **Uniqueness of scalar power series coefficients.** Two scalar power series with positive
@@ -453,28 +536,35 @@ theorem ofScalars_coeff_eq_of_sum_eventuallyEq {𝕜 : Type*} [NontriviallyNorme
       ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt h
 
 open scoped Topology in
-/-- **Coefficient uniqueness from a common punctured sum.** Over a complete nontrivially normed
-field, two scalar power series that both sum to the same function on a punctured neighbourhood of
-`0` have the same coefficients. -/
+/-- Over any nontrivially normed field, a scalar power series that is summable on a punctured
+neighbourhood of `0` has `ofScalars 𝕜 c` as its formal power series at `0`. -/
+theorem _root_.TauCeti.hasFPowerSeriesAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (hc : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), Summable fun n ↦ c n * z ^ n) :
+    HasFPowerSeriesAt (fun z ↦ ∑' n, c n * z ^ n) (ofScalars 𝕜 c) 0 := by
+  refine hasFPowerSeriesAt_iff.mpr ?_
+  rw [← nhdsNE_sup_pure, Filter.eventually_sup]
+  refine ⟨hc.mono fun z hz ↦ ?_, ?_⟩
+  · simpa only [coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using hz.hasSum
+  · simpa only [Filter.eventually_pure, coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using
+      (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
+        fun n hn ↦ by simp [hn]).summable.hasSum
+
+open scoped Topology in
+/-- **Coefficient uniqueness from a common punctured sum.** Over any nontrivially normed field,
+two scalar power series that both sum to the same function on a punctured neighbourhood of `0`
+have the same coefficients. -/
 theorem ofScalars_coeff_eq_of_hasSum_nhdsNE {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] {a b : ℕ → 𝕜} {f : 𝕜 → 𝕜}
+    {a b : ℕ → 𝕜} {f : 𝕜 → 𝕜}
     (ha : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ a n * z ^ n) (f z))
     (hb : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ b n * z ^ n) (f z)) :
     a = b := by
-  obtain ⟨z, ⟨hza, hzb⟩, hz0⟩ := ((ha.and hb).and eventually_mem_nhdsWithin).exists
-  have hpos : (0 : ℝ≥0∞) < ‖z‖₊ := ENNReal.coe_pos.mpr (nnNorm_pos.mpr hz0)
-  have hp := hpos.trans_le (le_radius_ofScalars_of_summable_at hza.summable)
-  have hq := hpos.trans_le (le_radius_ofScalars_of_summable_at hzb.summable)
-  have heq_ne : (ofScalars 𝕜 a).sum =ᶠ[𝓝[≠] 0] (ofScalars 𝕜 b).sum := by
+  have hp := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (ha.mono fun _ h ↦ h.summable)
+  have hq := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (hb.mono fun _ h ↦ h.summable)
+  have heq_ne : (fun z ↦ ∑' n, a n * z ^ n) =ᶠ[𝓝[≠] 0] fun z ↦ ∑' n, b n * z ^ n := by
     filter_upwards [ha, hb] with y hya hyb
-    -- `ofScalarsSum c` is by definition `(ofScalars 𝕜 c).sum`.
-    change ofScalarsSum a y = ofScalarsSum b y
-    simpa only [ofScalars_sum_eq, smul_eq_mul, mul_comm] using
-      hya.tsum_eq.trans hyb.tsum_eq.symm
-  have hpcont := ((ofScalars 𝕜 a).hasFPowerSeriesOnBall hp).analyticAt.continuousAt
-  have hqcont := ((ofScalars 𝕜 b).hasFPowerSeriesOnBall hq).analyticAt.continuousAt
-  exact ofScalars_coeff_eq_of_sum_eventuallyEq hp hq
-    ((hpcont.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hqcont).mp heq_ne)
+    exact hya.tsum_eq.trans hyb.tsum_eq.symm
+  exact ofScalars_series_injective 𝕜 𝕜 <| hp.eq_formalMultilinearSeries_of_eventually hq <|
+    (hp.continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hq.continuousAt).mp heq_ne
 
 end FormalMultilinearSeries
 
@@ -512,9 +602,9 @@ theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedFie
     {c : ℕ → 𝕜} {G : 𝕜 → 𝕜} {ρ : ℝ≥0∞} (hρ : 0 < ρ)
     (hG : ∀ z ∈ Metric.eball (0 : 𝕜) ρ, HasSum (fun n ↦ c n * z ^ n) (G z)) :
     HasFPowerSeriesOnBall G (ofScalars 𝕜 c) 0 ρ := by
-  refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
-    (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
-  simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
+  rw [← mkPiRingSeries_eq_ofScalars]
+  exact hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hρ fun z hz ↦ by
+    simpa only [smul_eq_mul, mul_comm, zero_add] using hG z hz
 
 open scoped Topology in
 open Filter in
@@ -526,29 +616,10 @@ theorem continuousAt_tsum_mul_pow_zero {𝕜 : Type*} [NormedField 𝕜]
     ContinuousAt (fun q : 𝕜 ↦ ∑' n, c n * q ^ n) 0 := by
   by_cases hn : ∃ q : 𝕜, 1 < ‖q‖
   · let : NontriviallyNormedField 𝕜 := { ‹NormedField 𝕜› with non_trivial := hn }
-    obtain ⟨q, hq0, hqr⟩ := NormedField.exists_norm_lt 𝕜 hr
-    have hb : ∀ᶠ n in atTop, ‖c n * q ^ n‖ ≤ 1 := by
-      have h := (hc q hq0 hqr).tendsto_cofinite_zero.norm.eventually
-        (gt_mem_nhds (by simp : ‖(0 : 𝕜)‖ < (1 : ℝ)))
-      simpa only [Nat.cofinite_eq_atTop] using h.mono (fun n hn ↦ hn.le)
-    have hrad : (‖q‖₊ : ℝ≥0∞) ≤ (FormalMultilinearSeries.ofScalars 𝕜 c).radius :=
-      (FormalMultilinearSeries.ofScalars 𝕜 c).le_radius_of_eventually_le 1 (by
-        simpa only [FormalMultilinearSeries.ofScalars_norm, coe_nnNorm, norm_mul, norm_pow]
-          using hb)
-    have hs (z : 𝕜) (hz : ‖z‖ < ‖q‖) : Summable (fun n ↦ c n * z ^ n) := by
-      by_cases hz0 : z = 0
-      · subst z
-        exact (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
-          (fun n hn ↦ by simp [hn])).summable
-      · exact hc z (norm_pos_iff.mpr hz0) (hz.trans hqr)
-    have hseries : HasFPowerSeriesOnBall (fun z : 𝕜 ↦ ∑' n, c n * z ^ n)
-        (FormalMultilinearSeries.ofScalars 𝕜 c) 0 (‖q‖₊ : ℝ≥0∞) := by
-      refine ⟨hrad, by exact_mod_cast hq0, fun {z} hz ↦ ?_⟩
-      have hz' : ‖z‖₊ < ‖q‖₊ := by
-        simpa only [Metric.mem_eball, edist_lt_coe, nnDist_zero_right] using hz
-      simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] using
-        (hs z (by exact_mod_cast hz')).hasSum
-    exact hseries.hasFPowerSeriesAt.continuousAt
+    refine (hasFPowerSeriesAt_tsum_mul_pow (c := c) ?_).continuousAt
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : 𝕜) hr),
+      self_mem_nhdsWithin] with z hz hz0
+    exact hc z (norm_pos_iff.mpr hz0) (mem_ball_zero_iff.mp hz)
   · have hzero : ∀ z : 𝕜, ‖z‖ < 1 → z = 0 := by
       intro z hz
       by_contra hz0
@@ -636,22 +707,18 @@ theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose
   exact (hasSum_choose_mul_mul_pow_changeOrigin_ofScalars hy k).tsum_eq
 
 open FormalMultilinearSeries in
+open scoped Topology in
 /-- **Uniqueness of coefficients on a disc.** Two scalar power series that converge on the disc
 `‖z‖ < r`, for some `r > 0`, to the same function have the same coefficients. -/
 theorem eq_of_forall_norm_lt_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {a b : ℕ → 𝕜} {f : 𝕜 → 𝕜} {r : ℝ} (hr : 0 < r)
     (ha : ∀ z, ‖z‖ < r → HasSum (fun n ↦ a n * z ^ n) (f z))
-    (hb : ∀ z, ‖z‖ < r → HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
-  obtain ⟨z₀, hz₀, hz₀r⟩ := NormedField.exists_norm_lt 𝕜 hr
-  have series {c : ℕ → 𝕜} (hc : ∀ z, ‖z‖ < r → HasSum (fun n ↦ c n * z ^ n) (f z)) :
-      HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
-    refine ⟨‖z₀‖₊, ?_, by simpa using hz₀, fun {z} hz ↦ ?_⟩
-    · exact FormalMultilinearSeries.le_radius_ofScalars_of_summable_at (hc z₀ hz₀r).summable
-    · have hz' : ‖z‖ < r := by
-        rw [Metric.mem_eball, edist_zero_right, eNorm_lt_coe] at hz
-        exact (NNReal.coe_lt_coe.2 hz).trans hz₀r
-      simpa only [zero_add, ofScalars_apply_eq, smul_eq_mul] using hc z hz'
-  exact ofScalars_series_injective 𝕜 𝕜 ((series ha).eq_formalMultilinearSeries (series hb))
+    (hb : ∀ z, ‖z‖ < r → HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b :=
+  ofScalars_coeff_eq_of_hasSum_nhdsNE
+    (Filter.eventually_of_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hr)) fun z hz ↦
+      ha z (mem_ball_zero_iff.mp hz))
+    (Filter.eventually_of_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hr)) fun z hz ↦
+      hb z (mem_ball_zero_iff.mp hz))
 
 /-- **Uniqueness of coefficients.** Two scalar power series that converge at every point of the
 field to the same function have the same coefficients. Unlike
@@ -694,15 +761,6 @@ theorem hasFPowerSeriesOnBall_inverse_one_sub_pow (𝕜 A : Type*) [Nontrivially
     ext n
     rw [FormalMultilinearSeries.ofScalars_apply_eq, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
 
-/-- Over any topological field `𝕜`, the one-variable series `TauCeti.mkPiRingSeries 𝕜 c` coincides
-with `FormalMultilinearSeries.ofScalars 𝕜 c`. -/
-theorem mkPiRingSeries_eq_ofScalars {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
-    [IsTopologicalRing 𝕜] (c : ℕ → 𝕜) :
-    mkPiRingSeries 𝕜 c = FormalMultilinearSeries.ofScalars 𝕜 c := by
-  ext1 n
-  rw [mkPiRingSeries_def, ← (FormalMultilinearSeries.ofScalars 𝕜 c n).mkPiRing_apply_one_eq_self]
-  simp [FormalMultilinearSeries.ofScalars]
-
 /-- Multiplying a real sequence by the index `s` preserves weighted summability strictly inside
 the radius `R`. -/
 theorem summable_nat_mul_of_forall_lt {f : ℕ → ℝ} {R : ℝ}
@@ -719,48 +777,6 @@ theorem summable_nat_mul_of_forall_lt {f : ℕ → ℝ} {R : ℝ}
     refine lt_of_lt_of_le ?_ hrad
     rwa [← ofReal_norm, Real.norm_of_nonneg hr0, ENNReal.ofReal_lt_ofReal_iff hR_pos]
   exact (FormalMultilinearSeries.summable_norm_natCast_mul_ofScalars f hnorm).of_norm
-
-end TauCeti
-
-namespace FormalMultilinearSeries
-
-/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the series
-`∑ₖ (k + 1) ‖aₖ₊₁‖ rᵏ` of the termwise derivative converges. -/
-theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0}
-    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
-    Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
-  by_cases hr0 : r = 0
-  · subst r
-    simp only [NNReal.coe_zero]
-    exact summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by
-      simp only [Finset.mem_singleton] at hk
-      simp [zero_pow hk]
-  obtain ⟨R, hrR, hR⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hr
-  have hs := TauCeti.summable_nat_mul_of_forall_lt (R := (R : ℝ))
-    (f := fun n ↦ ‖a n‖) (fun t ht htR ↦ by
-      have htR' : (NNReal.mk t ht) < R := by exact_mod_cast htR
-      have hsum := (ofScalars 𝕜 a).summable_norm_mul_pow
-        ((ENNReal.coe_lt_coe.mpr htR').trans hR)
-      simpa only [ofScalars_norm, NNReal.coe_mk] using hsum)
-    r.coe_nonneg (by exact_mod_cast hrR)
-  have hs' := (summable_nat_add_iff 1).mpr (hs.div_const (r : ℝ))
-  refine hs'.congr fun k ↦ ?_
-  simp only [pow_succ]
-  rw [mul_div_assoc, mul_div_cancel_right₀ _ (by exact_mod_cast hr0)]
-
-/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the majorant series
-`∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, indexed from `n = 0`, converges. -/
-theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0}
-    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
-    Summable fun n : ℕ ↦ (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) := by
-  refine (summable_nat_add_iff 1).mp ?_
-  simpa only [add_tsub_cancel_right] using summable_succ_mul_norm_mul_pow_of_lt_radius a hr
-
-end FormalMultilinearSeries
-
-namespace TauCeti
 
 /-- Shifting a scalar power series `FormalMultilinearSeries.ofScalarsSum c` by `z₀` gives a
 `HasFPowerSeriesOnBall` expansion around `z₀`, provided its convergence radius is positive. -/
@@ -784,23 +800,31 @@ theorem hasFPowerSeriesOnBall_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedFie
   simpa [FormalMultilinearSeries.ofScalars_sum_eq] using
     (hasFPowerSeriesOnBall_ofScalarsSum_sub c (0 : 𝕜) (hr.trans_le hc)).mono hr hc
 
-/-- Over `ℝ` or `ℂ`, dividing the coefficients of a scalar series by their index does not decrease
-the radius of convergence. -/
-theorem radius_le_radius_ofScalars_div_natCast {𝕜 : Type*} [RCLike 𝕜] (c : ℕ → 𝕜) :
-    (FormalMultilinearSeries.ofScalars 𝕜 c).radius ≤
-      (FormalMultilinearSeries.ofScalars 𝕜 fun n ↦ c n / n).radius := by
-  refine FormalMultilinearSeries.le_radius_ofScalars_of_summable _ fun y _ hy ↦ ?_
-  refine .of_norm_bounded (FormalMultilinearSeries.summable_norm_mul_pow_of_lt_radius c hy)
-    fun n ↦ ?_
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  rw [div_mul_eq_mul_div, norm_div, RCLike.norm_natCast]
-  exact div_le_self (norm_nonneg _) (Nat.one_le_cast.2 hn)
+/-- In any normed algebra over a nontrivially normed field, dividing the coefficients of a scalar
+series by their index does not decrease the radius of convergence. -/
+theorem radius_le_radius_ofScalars_div_natCast {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] (c : ℕ → 𝕜) :
+    (FormalMultilinearSeries.ofScalars E c).radius ≤
+      (FormalMultilinearSeries.ofScalars E fun n ↦ c n / n).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+  obtain ⟨a, ha, C, -, hC⟩ :=
+    (FormalMultilinearSeries.ofScalars E c).norm_mul_pow_le_mul_pow_of_lt_radius hr
+  refine (FormalMultilinearSeries.ofScalars E fun n ↦ c n / n).le_radius_of_tendsto (l := 0) ?_
+  refine squeeze_zero (fun _ ↦ by positivity) (fun n ↦ ?_)
+    (by simpa only [mul_zero] using
+      (NormedField.tendsto_norm_inv_natCast_mul_pow 𝕜 ha.1.le ha.2).const_mul C)
+  calc ‖FormalMultilinearSeries.ofScalars E (fun n ↦ c n / n) n‖ * (r : ℝ) ^ n
+      = ‖(n : 𝕜)⁻¹‖ * (‖FormalMultilinearSeries.ofScalars E c n‖ * (r : ℝ) ^ n) := by
+        simp only [FormalMultilinearSeries.ofScalars_norm_eq_mul, div_eq_mul_inv, norm_mul]
+        ring
+    _ ≤ ‖(n : 𝕜)⁻¹‖ * (C * a ^ n) := mul_le_mul_of_nonneg_left (hC n) (norm_nonneg _)
+    _ = C * (‖(n : 𝕜)⁻¹‖ * a ^ n) := by ring
 
-/-- **The termwise antiderivative of a scalar power series.** Over `ℝ` or `ℂ`, the sum
-`∑_{n ≥ 1} cₙ zⁿ / n` has the series `∑ (cₙ / n) zⁿ` as power series on every disc about the origin
-of positive radius at most the radius of convergence of `∑ cₙ zⁿ`. -/
-theorem hasFPowerSeriesOnBall_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜] (c : ℕ → 𝕜)
+/-- **The termwise antiderivative of a scalar power series.** Over a complete nontrivially normed
+field, the sum `∑_{n ≥ 1} cₙ zⁿ / n` has the series `∑ (cₙ / n) zⁿ` as power series on every disc
+about the origin of positive radius at most the radius of convergence of `∑ cₙ zⁿ`. -/
+theorem hasFPowerSeriesOnBall_tsum_div_mul_pow_succ {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] (c : ℕ → 𝕜)
     {r : ℝ≥0∞} (hr : 0 < r) (hc : r ≤ (FormalMultilinearSeries.ofScalars 𝕜 c).radius) :
     HasFPowerSeriesOnBall (fun z ↦ ∑' n : ℕ, c (n + 1) / (n + 1) * z ^ (n + 1))
       (FormalMultilinearSeries.ofScalars 𝕜 fun n ↦ c n / n) 0 r := by
@@ -818,10 +842,11 @@ theorem hasFPowerSeriesOnBall_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜]
   exact hasFPowerSeriesOnBall_tsum_mul_pow _ hr
     (hc.trans (radius_le_radius_ofScalars_div_natCast c))
 
-/-- **The derivative of the termwise antiderivative of a scalar power series.** Over `ℝ` or `ℂ`, at
-a point `z ≠ 0` of the disc of convergence of `∑ cₙ zⁿ = F`, the sum `∑_{n ≥ 1} cₙ zⁿ / n` has
-derivative `(F - c₀) / z`. -/
-theorem hasDerivAt_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜] {c : ℕ → 𝕜} {z F : 𝕜}
+/-- **The derivative of the termwise antiderivative of a scalar power series.** Over a complete
+nontrivially normed field of characteristic zero, at a point `z ≠ 0` of the disc of convergence of
+`∑ cₙ zⁿ = F`, the sum `∑_{n ≥ 1} cₙ zⁿ / n` has derivative `(F - c₀) / z`. -/
+theorem hasDerivAt_tsum_div_mul_pow_succ {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [CharZero 𝕜] {c : ℕ → 𝕜} {z F : 𝕜}
     (hz0 : z ≠ 0) (hz : ‖z‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 c).radius)
     (hF : HasSum (fun n ↦ c n * z ^ n) F) :
     HasDerivAt (fun z ↦ ∑' n : ℕ, c (n + 1) / (n + 1) * z ^ (n + 1)) ((F - c 0) / z) z := by
@@ -842,6 +867,33 @@ theorem hasDerivAt_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜] {c : ℕ �
   rw [h2.unique h1]
   field_simp
 
+/-- **The derivative of the sum of a scalar power series.** Over a complete nontrivially normed
+field, inside the disc of convergence of `∑ cₙ zⁿ`, the sum `z ↦ ∑' n, cₙ zⁿ` has derivative
+`∑' n, cₙ (n zⁿ⁻¹)`. -/
+theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    (c : ℕ → 𝕜) {t : 𝕜} (ht : ‖t‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 c).radius) :
+    HasDerivAt (fun z ↦ ∑' n, c n * z ^ n) (∑' n, c n * (n * t ^ (n - 1))) t := by
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow c (zero_le.trans_lt ht) le_rfl
+  convert (hp.differentiableOn.differentiableAt
+    (Metric.isOpen_eball.mem_nhds (mem_eball_zero_iff.mpr ht))).hasDerivAt using 1
+  rw [← iteratedDeriv_one, hp.iteratedDeriv_eq_tsum_descFactorial_mul_pow ht 1]
+  refine tsum_congr fun n ↦ ?_
+  rw [Nat.descFactorial_one]
+  ring
+
+/-- **The iterated derivatives of the sum of a scalar power series.** Over a complete nontrivially
+normed field, inside the disc of convergence of `∑ cₙ zⁿ`, the `j`-th termwise derivative series
+`∑ cₙ (n (n - 1) ⋯ (n - j + 1) zⁿ⁻ʲ)` converges to the `j`-th derivative of
+`z ↦ ∑' n, cₙ zⁿ`. -/
+theorem hasSum_iteratedDeriv_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] (c : ℕ → 𝕜) {t : 𝕜}
+    (ht : ‖t‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 c).radius) (j : ℕ) :
+    HasSum (fun n ↦ c n * (n.descFactorial j * t ^ (n - j)))
+      (iteratedDeriv j (fun z ↦ ∑' n, c n * z ^ n) t) :=
+  (HasFPowerSeriesOnBall.hasSum_iteratedDeriv_descFactorial_mul_pow
+    (hasFPowerSeriesOnBall_tsum_mul_pow c (zero_le.trans_lt ht) le_rfl) ht j).congr_fun
+      fun n ↦ by ring
+
 /-- A shifted scalar power series `z ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀)` is analytic
 on its open ball of convergence around `z₀`. -/
 theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
@@ -857,26 +909,62 @@ section Tail
 open Filter Asymptotics
 open scoped Topology
 
-/-- DLMF 2.1.8: if `∑ aₛ zˢ` converges for all `z` near `0`, then for each `n` the tail
-`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0`. -/
-theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : ℕ → 𝕜}
-    (ha : ∀ᶠ z in 𝓝 0, Summable fun s ↦ a s * z ^ s) (n : ℕ) :
+/-- The sum `∑ cₙ wⁿ` of any scalar series is bounded near `0`: inside a positive radius of
+convergence the series converges absolutely, and wherever it does not converge its sum is `0`. -/
+theorem tsum_mul_pow_isBigO_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] (c : ℕ → 𝕜) :
+    (fun w : 𝕜 ↦ ∑' n, c n * w ^ n) =O[𝓝 0] fun _ ↦ (1 : 𝕜) := by
+  rcases eq_or_ne (FormalMultilinearSeries.ofScalars 𝕜 c).radius 0 with h0 | h0
+  · -- the series diverges at every `w ≠ 0`, so its sum is `c 0` at `0` and `0` elsewhere
+    refine IsBigO.of_bound ‖c 0‖ (Eventually.of_forall fun w ↦ ?_)
+    rcases eq_or_ne w 0 with rfl | hw
+    · rw [tsum_eq_single 0 fun n hn ↦ by rw [zero_pow hn, mul_zero]]
+      simp
+    · have hs : ¬Summable fun n ↦ c n * w ^ n := fun hs ↦ by
+        have h := FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hs
+        rw [h0, nonpos_iff_eq_zero, ENNReal.coe_eq_zero, nnNorm_eq_zero] at h
+        exact hw h
+      simp [tsum_eq_zero_of_not_summable hs]
+  · -- inside a radius `0 < r < radius`, the sum is bounded by `∑ ‖cₙ‖ rⁿ`
+    obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 h0)
+    have hs : Summable fun n ↦ ‖c n‖ * (r : ℝ) ^ n := by
+      simpa only [FormalMultilinearSeries.ofScalars_norm] using
+        (FormalMultilinearSeries.ofScalars 𝕜 c).summable_norm_mul_pow hr
+    refine IsBigO.of_bound (∑' n, ‖c n‖ * (r : ℝ) ^ n) ?_
+    filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) (NNReal.coe_pos.2 (ENNReal.coe_pos.1 hr0))]
+      with w hw
+    rw [mem_ball_zero_iff] at hw
+    rw [norm_one, mul_one]
+    refine tsum_of_norm_bounded hs.hasSum fun n ↦ ?_
+    rw [norm_mul, norm_pow]
+    gcongr
+
+/-- For all `m` and `k`, the sum `∑ cₙ z^{m n + k}` of any scalar series is `O(zᵏ)` as
+`z → 0`. -/
+theorem tsum_mul_pow_mul_add_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] (c : ℕ → 𝕜)
+    (m k : ℕ) : (fun z : 𝕜 ↦ ∑' n, c n * z ^ (m * n + k)) =O[𝓝 0] fun z ↦ z ^ k := by
+  -- `∑ cₙ (z ^ m)ⁿ` is bounded near `0`
+  have hGm : (fun z : 𝕜 ↦ ∑' n, c n * (z ^ m) ^ n) =O[𝓝 0] fun _ ↦ (1 : 𝕜) := by
+    rcases m.eq_zero_or_pos with rfl | hm
+    · simpa using isBigO_const_const (∑' n, c n) (one_ne_zero (α := 𝕜)) (𝓝 (0 : 𝕜))
+    · refine (tsum_mul_pow_isBigO_one c).comp_tendsto ?_
+      simpa [zero_pow hm.ne'] using (continuous_pow m).tendsto (0 : 𝕜)
+  refine (hGm.mul (isBigO_refl (fun z : 𝕜 ↦ z ^ k) _)).congr (fun z ↦ ?_) fun z ↦ one_mul _
+  rw [← tsum_mul_right]
+  simp_rw [pow_add, pow_mul, mul_assoc]
+
+/-- DLMF 2.1.8: for each `n`, the tail `∑_{s ≥ n} aₛ zˢ` of any scalar series is `O(zⁿ)` as
+`z → 0`; wherever the tail does not converge its sum is `0`. -/
+theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] (a : ℕ → 𝕜) (n : ℕ) :
     (fun z : 𝕜 ↦ ∑' s, a (s + n) * z ^ (s + n)) =O[𝓝 0] fun z ↦ z ^ n := by
-  set p := FormalMultilinearSeries.ofScalars 𝕜 a with hp
-  -- The scalar series is the power series of its sum at `0`.
-  have hfps : HasFPowerSeriesAt (fun z : 𝕜 ↦ ∑' s, a s * z ^ s) p 0 :=
-    hasFPowerSeriesAt_iff.mpr <| ha.mono fun z hz ↦ by
-      simpa [hp, FormalMultilinearSeries.coeff_ofScalars, zero_add, smul_eq_mul, mul_comm]
-        using hz.hasSum
-  have h := hfps.isBigO_sub_partialSum_pow n
-  -- Near `0` the remainder after `n` terms is the tail of the scalar series.
-  have heq : (fun z : 𝕜 ↦ (∑' s, a s * (0 + z) ^ s) - p.partialSum n z) =ᶠ[𝓝 0]
-      fun z ↦ ∑' s, a (s + n) * z ^ (s + n) := by
-    filter_upwards [ha] with z hz
-    rw [zero_add, ← hz.sum_add_tsum_nat_add n]
-    simp [FormalMultilinearSeries.partialSum, hp, mul_comm (_ ^ _)]
-  refine (h.congr' heq EventuallyEq.rfl).trans ?_
-  simpa [norm_pow] using (isBigO_refl (fun z : 𝕜 ↦ z ^ n) (𝓝 0)).norm_left
+  simpa using tsum_mul_pow_mul_add_isBigO_pow (fun s ↦ a (s + n)) 1 n
+
+/-- If `∑ cₙ z^{m n + k}` converges to `F z` for all `z` near `0`, then `F z = O(zᵏ)` as
+`z → 0`. -/
+theorem isBigO_pow_of_hasSum_mul_pow_mul_add {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} {m k : ℕ} {F : 𝕜 → 𝕜}
+    (hF : ∀ᶠ z in 𝓝 0, HasSum (fun n ↦ c n * z ^ (m * n + k)) (F z)) :
+    F =O[𝓝 0] fun z ↦ z ^ k :=
+  (tsum_mul_pow_mul_add_isBigO_pow c m k).congr' (hF.mono fun _ hz ↦ hz.tsum_eq) .rfl
 
 end Tail
 

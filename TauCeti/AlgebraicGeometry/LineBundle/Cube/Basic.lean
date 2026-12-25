@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The cube class of a line bundle
@@ -71,7 +72,7 @@ lemma cubeClass_eq (c : LineBundleClass G.left) :
       pullback z.left c / (pullback (x * y).left c * pullback (x * z).left c *
         pullback (y * z).left c * pullback (1 : (G ⊗ G) ⊗ G ⟶ G).left c) := by
   apply Additive.ofMul.injective
-  simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply,
+  simp only [cubeClass, div_apply, mul_apply, pairingClassHom_apply,
     pairing_def, ofMul_mul, ofMul_inv, ofMul_div]
   abel
 
@@ -83,7 +84,7 @@ lemma pullback_cubeClass (c : LineBundleClass G.left) {T : Over S} (x y z : T �
     pullback (CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift x y) z).left
       (cubeClass c) =
       pairing c (x * y) z / (pairing c x z * pairing c y z) := by
-  simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply]
+  simp only [cubeClass, div_apply, mul_apply, pairingClassHom_apply]
   simp only [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_pairing,
     MonObj.comp_mul, lift_fst_assoc, lift_fst, lift_snd]
 
@@ -96,7 +97,7 @@ lemma cubeClass_eq_one_iff (c : LineBundleClass G.left) :
   · intro h T x y z
     exact div_eq_one.mp (by simpa only [h, pullback_one] using (pullback_cubeClass c x y z).symm)
   · intro h
-    simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply,
+    simp only [cubeClass, div_apply, mul_apply, pairingClassHom_apply,
       div_eq_one]
     exact h _ _ _ _
 
@@ -165,7 +166,7 @@ lemma pairingHom_apply {c : LineBundleClass G.left} (hc : cubeClass c = 1) {T : 
 @[simp↓]
 lemma cubeClass_pullback_hom (d : LineBundleClass S) :
     cubeClass (pullback G.hom d) = 1 := by
-  simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply,
+  simp only [cubeClass, div_apply, mul_apply, pairingClassHom_apply,
     pairing_pullback_hom, mul_one, div_one]
 
 /-- Tensoring with a line bundle pulled back from the base does not change the cube class.
@@ -180,7 +181,7 @@ of `c` along `f : H ⟶ G` is the pullback of the cube of `c` along `f × f × f
 lemma cubeClass_pullback {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     (c : LineBundleClass G.left) :
     cubeClass (pullback f.left c) = pullback ((f ⊗ₘ f) ⊗ₘ f).left (cubeClass c) := by
-  simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply]
+  simp only [cubeClass, div_apply, mul_apply, pairingClassHom_apply]
   simp only [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_pairing,
     pairing_pullback, MonObj.comp_mul, MonObj.mul_comp, Category.assoc, tensorHom_fst,
     tensorHom_snd, tensorHom_fst_assoc]
@@ -206,7 +207,7 @@ lemma pairing_inv_right_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBun
 lemma pairing_zpow_zpow_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
     (hc : cubeClass c = 1) {T : Over S} (x y : T ⟶ G) (m n : ℤ) :
     pairing c (x ^ m) (y ^ n) = pairing c x y ^ (m * n) := by
-  simp only [← pairingHom_apply hc, map_zpow, MonoidHom.zpow_apply, ← zpow_mul]
+  simp only [← pairingHom_apply hc, map_zpow, pow_apply, ← zpow_mul]
 
 /-- For a class with trivial cube, the pairing of a point with itself is the product of the
 pullbacks along the point and along its inverse, both normalized at the unit point. -/
@@ -268,7 +269,7 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
   dsimp only
   rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, pullback_cubeClass,
-    ← Over.mapPullbackAdj_homEquiv_symm_mul]
+    ← (Over.mapPullbackAdj s).homEquiv_symm_mul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
   rw [hl, Over.id_left, pullback_id] at hbase
   simpa only [pairing_pullback_fst] using hbase

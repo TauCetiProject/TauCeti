@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Bounds and blocks for infinite sums
@@ -20,6 +23,10 @@ is either the whole sum or zero, so it differs from `∑' i, u i` by at most `�
 dominated convergence needs to pass from pointwise to `Lᵖ` convergence of a sum of functions with
 pairwise disjoint supports.
 
+If at most `N` terms of a family are nonzero, then the squared norm of its sum is at most `N` times
+the sum of the squared norms of the terms (`HasSum.eNorm_sq_le_of_encard_le`). This is the
+Cauchy-Schwarz inequality, in the form that is used for sums of functions with bounded overlap.
+
 For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖` summable, the extended sum
 `∑' i, ‖f i‖ₑ * ‖y i‖ₑ` is the extended real `ENNReal.ofReal (∑' i, ‖f i‖ * ‖y i‖)`
 (`TauCeti.tsum_enorm_mul_enorm_eq_ofReal`).
@@ -27,6 +34,10 @@ For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖
 For an absolutely summable sequence `r`, the sum of any injective subfamily `l ↦ r (φ l)` indexed
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
+
+If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
+series, then the series of suprema over `K` of these norms is summable
+(`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
 
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
@@ -36,6 +47,12 @@ from the union of the previous ones, through Mathlib's `exists_seq_of_forall_fin
 When each finite subsum of an interval is bounded in norm by a fixed multiple of the interval
 sum, ordered convergence to a specified limit is equivalent to unconditional convergence
 (`TauCeti.hasSum_iff_tendsto_nat_of_norm_sum_Ico_le`), even in an incomplete group.
+
+If every finite subsum of a family `g` in a complete group is bounded in norm by a fixed multiple
+of the corresponding subsum of a summable family `f`, then `g` is summable
+(`Summable.of_norm_sum_le`) and the same bound holds for the sums
+(`Summable.norm_tsum_le_of_norm_sum_le`). This transfers unconditional convergence through
+estimates proved only for finite sums.
 -/
 
 public section
@@ -65,6 +82,59 @@ theorem Set.Subsingleton.enorm_sum_sub_tsum_le {κ E : Type*} [SeminormedAddComm
   have hi : ∀ j ≠ i, u j = 0 := Function.support_subset_iff'.1 h.subset
   rw [tsum_eq_single i hi, Finset.sum_eq_ite i fun j _ => hi j]
   split_ifs <;> simp
+
+/-- If at most `N` terms of a family are nonzero, the squared norm of its sum is at most `N` times
+the sum of the squared norms of the terms. -/
+theorem HasSum.eNorm_sq_le_of_encard_le {ι E : Type*} [NormedAddCommGroup E] {f : ι → E} {s : E}
+    (h : HasSum f s) {S : Set ι} (hf : ∀ i ∉ S, f i = 0) {N : ℕ} (hS : S.encard ≤ N) :
+    ‖s‖ₑ ^ 2 ≤ N * ∑' i, ‖f i‖ₑ ^ 2 := by
+  have hfin : S.Finite := Set.finite_of_encard_le_coe hS
+  have hN : hfin.toFinset.card ≤ N := by
+    rw [hfin.encard_eq_coe_toFinset_card] at hS
+    exact_mod_cast hS
+  have hs : s = ∑ i ∈ hfin.toFinset, f i :=
+    h.unique (hasSum_sum_of_ne_finset_zero fun i hi ↦ hf i fun hiS ↦ hi (hfin.mem_toFinset.2 hiS))
+  have hreal : ‖s‖ ^ 2 ≤ N * ∑ i ∈ hfin.toFinset, ‖f i‖ ^ 2 := by
+    calc ‖s‖ ^ 2 ≤ (∑ i ∈ hfin.toFinset, ‖f i‖) ^ 2 := by
+          rw [hs]
+          gcongr
+          exact norm_sum_le _ _
+      _ ≤ _ := sq_sum_le_card_mul_sum_sq.trans (by gcongr)
+  have hsq (x : E) : ‖x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2) := by
+    rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg x)]
+  calc ‖s‖ₑ ^ 2 ≤ ENNReal.ofReal (N * ∑ i ∈ hfin.toFinset, ‖f i‖ ^ 2) :=
+        (hsq s).trans_le (ENNReal.ofReal_le_ofReal hreal)
+    _ = N * ∑ i ∈ hfin.toFinset, ‖f i‖ₑ ^ 2 := by
+        rw [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast,
+          ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
+        simp only [hsq]
+    _ ≤ N * ∑' i, ‖f i‖ₑ ^ 2 := by
+        gcongr
+        exact sum_le_tsum _
+
+/-- If every finite subsum of `g` is bounded in norm by a fixed multiple of the corresponding
+subsum of a summable family `f`, and the target of `g` is complete, then `g` is summable. -/
+theorem Summable.of_norm_sum_le {ι E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] [CompleteSpace F] {f : ι → E} {g : ι → F} {C : ℝ}
+    (hf : Summable f) (h : ∀ s : Finset ι, ‖∑ i ∈ s, g i‖ ≤ C * ‖∑ i ∈ s, f i‖) :
+    Summable g := by
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := hf.vanishing (Metric.ball_mem_nhds 0 (by positivity : 0 < ε / (|C| + 1)))
+  refine ⟨s, fun t ht ↦ ?_⟩
+  calc
+    ‖∑ i ∈ t, g i‖ ≤ C * ‖∑ i ∈ t, f i‖ := h t
+    _ ≤ |C| * ‖∑ i ∈ t, f i‖ := mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)
+    _ ≤ |C| * (ε / (|C| + 1)) :=
+      mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 (hs t ht)).le (abs_nonneg C)
+    _ < ε := by rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]; nlinarith [abs_nonneg C]
+
+/-- If every finite subsum of a summable family `g` is bounded in norm by a fixed multiple of the
+corresponding subsum of a summable family `f`, the same bound holds for their sums. -/
+theorem Summable.norm_tsum_le_of_norm_sum_le {ι E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {f : ι → E} {g : ι → F} {C : ℝ} (hf : Summable f)
+    (hg : Summable g) (h : ∀ s : Finset ι, ‖∑ i ∈ s, g i‖ ≤ C * ‖∑ i ∈ s, f i‖) :
+    ‖∑' i, g i‖ ≤ C * ‖∑' i, f i‖ :=
+  le_of_tendsto_of_tendsto' hg.hasSum.norm (hf.hasSum.norm.const_mul C) h
 
 namespace TauCeti
 
@@ -123,6 +193,16 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
+corresponding term of a summable real series. -/
+theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : ι → α → E}
+    {g : ι → ℝ} {K : Set α} (hg : Summable g) (hu : ∀ i, ∀ x ∈ K, ‖u i x‖ ≤ g i) :
+    Summable fun i ↦ ⨆ x : K, ‖u i x‖ := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
+  · simp
+  exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
+    fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

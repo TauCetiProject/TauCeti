@@ -48,6 +48,8 @@ over the open lift along the same inclusion.
   `coprod.desc f g` when it holds for `f` and for `g`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
+* `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
+  open immersion of an open `W` in its range maps onto `W`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
@@ -114,6 +116,14 @@ theorem Scheme.Hom.opensRange_preimage_ι_comp (U : Y.Opens)
   apply SetLike.coe_injective
   rw [Scheme.Hom.coe_opensRange, ← morphismRestrict_ι, ← Scheme.Hom.coe_opensRange,
     Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
+
+/-- For an open immersion `j` and an open `W` inside its range, the inclusion of the inverse image
+of `W` followed by `j` has image `W`. -/
+theorem Scheme.Hom.opensRange_preimage_ι_comp_of_le {T : Scheme.{u}} (j : T ⟶ Y)
+    [IsOpenImmersion j] {W : Y.Opens} (h : W ≤ j.opensRange) :
+    ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W := by
+  rw [Scheme.Hom.opensRange_comp, Scheme.Opens.opensRange_ι,
+    j.image_preimage_eq_opensRange_inf, inf_eq_right.mpr h]
 
 /-- Over an open `U` where `f` is an isomorphism, the part of a source open `D`
 lying over `U` is the full preimage of some open contained in `U`. -/
@@ -383,6 +393,41 @@ theorem Scheme.Hom.morphismRestrictArrowIso_hom_right_comp {U V : Scheme.{u}}
     (h : i ≫ f = g ≫ j) (he : f ⁻¹ᵁ j.opensRange = i.opensRange) :
     (f.morphismRestrictArrowIso g h he).hom.right ≫ j = j.opensRange.ι := by
   simp [morphismRestrictArrowIso, Arrow.isoMk']
+
+/-- The inverse image of an affine open is a scheme over the spectrum of its base ring. -/
+@[instance_reducible]
+noncomputable def Scheme.Hom.preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) :=
+  ⟨(f ∣_ U) ≫ hU.isoSpec.hom⟩
+
+/-- The affine-coordinate structure map expressed through `resLE` on the full inverse image. -/
+lemma Scheme.Hom.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom {X S : Scheme.{u}}
+    (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom := by
+  rw [f.resLE_eq_morphismRestrict]
+  rfl
+
+/-- The structure map of the inverse image of an affine open in affine coordinates. -/
+@[simp]
+lemma Scheme.Hom.preimageOverAffineOpen_over {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      (f ∣_ U) ≫ hU.isoSpec.hom := (rfl)
+
+/-- The affine-coordinate structure morphism inherits every isomorphism-invariant morphism
+property of the restriction to the affine open. -/
+theorem Scheme.Hom.property_preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (h : P (f ∣_ U)) :
+    letI := f.preimageOverAffineOpen hU
+    P ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) := by
+  rw [f.preimageOverAffineOpen_over hU, P.cancel_right_of_respectsIso]
+  exact h
+
 
 end AlgebraicGeometry
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Subcomodule.DirectedUnion
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Recovering a map from natural tensor coactions
@@ -170,8 +171,8 @@ private theorem regularMap_inclusion (S S' : FiniteRegular (k := k) B)
     (Subcomodule.inclusion hT)
     ((Coalgebra.counit (R := k) (A := B)).comp (SMulMemClass.subtype S'.val))
     ((Coalgebra.counit (R := k) (A := C)).comp (SMulMemClass.subtype T'.val)) s t
-  rw [LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion,
-    LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion] at hc
+  rw [LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion_toLinearMap,
+    LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion_toLinearMap] at hc
   rw [Subcomodule.inclusion_apply hS s, Subcomodule.inclusion_apply hT t] at hc
   exact hc
 
@@ -280,13 +281,9 @@ theorem coact_tmul_eq_sum_basis (M : FGComoduleCat.{u, v, v} k B)
           Comodule.matrixCoefficient (C := C) (c.coord j) n) := by
   classical
   let := ρ.comodule M N
-  have hcoord (i : ι) (j : κ) : (b.tensorProduct c).coord (i, j) =
-      dualDistrib k M N (b.coord i ⊗ₜ[k] c.coord j) := by
-    ext x y
-    simp [Module.Basis.coord_apply, mul_comm]
   rw [Comodule.coact_eq_sum_basis_matrixCoefficient (C := D) (b.tensorProduct c)]
-  simp only [Fintype.sum_prod_type, Module.Basis.tensorProduct_apply, hcoord,
-    linearMap_matrixCoefficient, coefficient]
+  simp only [Fintype.sum_prod_type, Module.Basis.tensorProduct_apply,
+    Module.Basis.coord_tensorProduct, linearMap_matrixCoefficient, coefficient]
 
 /-- The supplied coaction is the tensor shuffle of the two original coactions,
 followed by the reconstructed map on the coefficient factors. -/

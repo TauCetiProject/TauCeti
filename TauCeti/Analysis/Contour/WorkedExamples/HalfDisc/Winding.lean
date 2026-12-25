@@ -82,7 +82,7 @@ private theorem integral_halfDiscBoundary_index_diameter {s : ℂ} (hR : 0 ≤ R
   have hnR_le_R : -R ≤ R := by linarith
   rw [integral_index_eq_log_sub_log (h := fun u : ℝ => (u : ℂ)) hnR_le_R
     (by fun_prop) (fun t _ => (hofReal t).differentiableAt)
-    (by rw [hderivR]; exact continuousOn_const)
+    (by rw [hderivR]; exact intervalIntegrable_const)
     (fun t _ => sub_mem_slitPlane_of_im_le_zero him (by simp))
     (fun t ht => halfDiscBoundary_of_le ht.2.le)
     (halfDiscBoundary_of_le hnR_le_R) (halfDiscBoundary_of_le le_rfl),

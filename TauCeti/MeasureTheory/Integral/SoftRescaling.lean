@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.MeasureTheory.Integral.BallRadius
@@ -41,6 +42,10 @@ continuity of the energy `∫_{B_r(x) ∩ s} g` of a ball in its radius and cent
   which some ball centred in `K` carries energy `a`: below `ε` every ball centred in `K` carries
   less, at `ε` every ball centred in `K` carries at most `a`, and one of them, centred at `c`,
   carries exactly `a`.
+* **A ball of given energy, maximal among balls of its radius**
+  (`TauCeti.exists_setIntegral_ball_eq_and_forall_le`). For an integrable density of energy more
+  than `a` on a proper space, there is a ball of energy exactly `a` such that every ball of the same
+  radius carries energy at most `a`.
 * **Soft rescaling**
   (`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball`). Let
   `0 < a < m` and suppose that the energy of the limit on the punctured ball `B_δ(z) \ {z}` is
@@ -126,6 +131,40 @@ theorem exists_setIntegral_ball_inter_eq_and_forall_lt (hμ : ∀ x r, μ (spher
   obtain ⟨c, hcK, hc⟩ := hmem (sInf S)
   exact ⟨sInf S, ⟨hε0, hεη⟩, c, hcK, hc.trans hGε, fun x hx ↦ (hle _ hx).trans hGε.le,
     fun r hr x hx ↦ (hle r hx).trans_lt (hlt r hr)⟩
+
+/-- **A ball of given energy that is maximal among balls of its radius.** Let the spheres of the
+proper space `X` be `μ`-null, `g` be integrable and nonnegative almost everywhere, and
+`0 < a < ∫ g`. Then there are a radius `ε > 0` and a centre `c` such that `B_ε(c)` carries energy
+exactly `a` and every ball of radius `ε` carries energy at most `a`. For the energy density of a
+finite-energy pseudoholomorphic plane, the plane rescaled by `w ↦ c + ε • w` carries energy `a` on
+the unit disc about the origin and at most `a` on every unit disc. -/
+theorem exists_setIntegral_ball_eq_and_forall_le [ProperSpace X]
+    (hμ : ∀ x r, μ (sphere x r) = 0) {g : X → ℝ} (hg : Integrable g μ) (hg0 : 0 ≤ᵐ[μ] g) {a : ℝ}
+    (ha : 0 < a) (hag : a < ∫ y, g y ∂μ) :
+    ∃ ε > 0, ∃ c, ∫ y in ball c ε, g y ∂μ = a ∧ ∀ x, ∫ y in ball x ε, g y ∂μ ≤ a := by
+  have : Nonempty X := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    exact ha.not_gt (hag.trans_eq integral_of_isEmpty)
+  let x₀ : X := Classical.arbitrary X
+  -- All but less than `a` of the energy, and more than `a` of it, lies in a ball `B_R(x₀)`.
+  have hlim : Tendsto (fun n : ℕ ↦ ∫ y in ball x₀ n, g y ∂μ) atTop (𝓝 (∫ y, g y ∂μ)) :=
+    (aecover_ball tendsto_natCast_atTop_atTop).integral_tendsto_of_countably_generated hg
+  obtain ⟨n, hna, hnE⟩ := ((hlim.eventually (lt_mem_nhds hag)).and
+    (hlim.eventually (lt_mem_nhds (sub_lt_self (∫ y, g y ∂μ) ha)))).exists
+  set R : ℝ := (n : ℝ)
+  obtain ⟨ε, hε, c, -, hca, hle, -⟩ := exists_setIntegral_ball_inter_eq_and_forall_lt hμ
+    (s := univ) hg.integrableOn (isCompact_closedBall x₀ (2 * R)) ha
+    (mem_closedBall_self (by positivity)) (η := R) (by simpa only [inter_univ] using hna.le)
+  simp only [inter_univ] at hca hle
+  refine ⟨ε, hε.1, c, hca, fun x ↦ ?_⟩
+  by_cases hx : x ∈ closedBall x₀ (2 * R)
+  · exact hle x hx
+  -- A ball of radius `ε ≤ R` centred outside `closedBall x₀ (2 R)` misses `B_R(x₀)`.
+  have hsub : ball x ε ⊆ (ball x₀ R)ᶜ := fun y hy hyR ↦ hx <| mem_closedBall.2 <| by
+    linarith [dist_triangle_left x x₀ y, mem_ball.1 hy, mem_ball.1 hyR, hε.2]
+  have hcompl := integral_add_compl (μ := μ) (measurableSet_ball (x := x₀) (ε := R)) hg
+  linarith [setIntegral_mono_set hg.integrableOn (ae_restrict_of_ae hg0) hsub.eventuallySubset]
 
 end MovingBalls
 

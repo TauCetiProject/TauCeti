@@ -102,7 +102,8 @@ theorem isFullyRamified (h : IsExtraspecial p G) {θ : center G →* kˣ} (hθ :
     have hmem : g * x * g⁻¹ * x⁻¹ ∈ center G := by
       rw [← commutatorElement_def]
       exact h.commutatorElement_mem_center g x
-    exact ⟨x, fun h1 ↦ hθ (h.monoidHom_center_ext hmem hx (h1.trans (MonoidHom.one_apply _).symm))⟩
+    exact ⟨x, fun h1 ↦ hθ (h.monoidHom_center_ext hmem hx
+      (h1.trans (one_apply (F := center G →* kˣ) _).symm))⟩
 
 /-- If the central element `z ≠ 1` of an extraspecial group acts on a representation by the value
 at `z` of a character `θ` of the centre, then the whole centre acts through `θ`. -/
@@ -132,7 +133,7 @@ private theorem exists_isFullyRamified (h : IsExtraspecial p G) {z : G} (hz : z 
   have hθz : (((ρ.eigenCharacter hinj).comp (inclusion hle)) ⟨z, hz⟩ : k) = ζ :=
     ρ.coe_eigenCharacter_eq_of_apply_eq_smul hinj (hρ ξ₀)
   refine ⟨_, h.isFullyRamified fun h1 ↦ hζ ?_, hz1, hθz⟩
-  rw [← hθz, h1, MonoidHom.one_apply, Units.val_one]
+  rw [← hθz, h1, one_apply, Units.val_one]
 
 /-- **Characters with a nontrivial central scalar vanish outside the centre.** In a representation
 of an extraspecial group on which a central element `z` acts by a scalar `ζ ≠ 1`, the character

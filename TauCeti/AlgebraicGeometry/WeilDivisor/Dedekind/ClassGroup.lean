@@ -154,8 +154,9 @@ height-one prime `v` to the ideal class `v.classGroupMk` of `v`. -/
 lemma classGroupAddEquiv_divisorClass_ofPoint (v : HeightOneSpectrum R) :
     classGroupAddEquiv R K ((OrderSystem.ofDedekindDomain R K).divisorClass (ofPoint v)) =
       Additive.ofMul v.classGroupMk := by
-  rw [← fractionalIdealDivisor_asIdeal (K := K) v,
+  rw [← fractionalIdealDivisor_unitOfPrime (K := K) v,
     classGroupAddEquiv_divisorClass_fractionalIdealDivisor, v.classGroupMk_eq_mk K]
+  exact congrArg _ (congrArg _ (Units.ext (by simp)))
 
 end WeilDivisor
 

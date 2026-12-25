@@ -17,6 +17,8 @@ For an isometric action of `G` on `X`, the stabilizer of `x` preserves the actua
 If the orbit of `x` is discrete, this map is an isometric equivalence for every sufficiently
 small radius. In particular this holds for every finite group acting on a metric space, without
 any freeness, faithfulness, local compactness, or topology on the group.
+If the stabilizer of the center is trivial, the orbit projection itself is isometric on a
+small ball (`exists_isometry_domRestrict_ball_quotientMk_of_isDiscrete`).
 
 The two-point estimate uses a ball of radius `4 * r` isolating `x` in its orbit. For points
 `u, v` in the radius-`r` ball, an element with `dist u (g • v) < 2 * r` fixes `x`, by the
@@ -181,6 +183,25 @@ theorem exists_stabilizerBallQuotientIsometryEquiv_of_isDiscrete (x : X)
     exact ⟨mem_ball.mpr (by rw [dist_comm]; linarith), mem_orbit x g⟩
   exact ⟨stabilizerBallQuotientIsometryEquiv hsep,
     stabilizerBallQuotientIsometryEquiv_apply hsep⟩
+
+/-- At a point with discrete orbit and trivial stabilizer, the orbit projection is an
+isometry on some open ball of positive radius about the point. -/
+theorem exists_isometry_domRestrict_ball_quotientMk_of_isDiscrete (x : X)
+    (hx : IsDiscrete (orbit G x)) (hfree : stabilizer G x = ⊥) :
+    ∃ r > 0, Isometry ((ball x r).domRestrict (Quotient.mk (orbitRel G X))) := by
+  obtain ⟨ε, hε, hsmall⟩ := exists_stabilizerBallQuotientIsometryEquiv_of_isDiscrete G x hx
+  let r := ε / 2
+  obtain ⟨e, he⟩ := hsmall r (half_lt_self hε)
+  have hstab (a : stabilizer G x) : a = 1 := by
+    apply Subtype.ext
+    exact (Subgroup.eq_bot_iff_forall _).mp hfree _ a.property
+  let mk (y : ball x r) : orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) :=
+    ⟦⟨y, (mem_stabilizerBall G x r).mpr (mem_ball.mp y.property)⟩⟧
+  have hmk : Isometry mk := Isometry.of_dist_eq fun y z ↦ by
+    simp only [mk, orbitRel.Quotient.dist_mk_mk, hstab, one_smul, ciInf_const, Subtype.dist_eq]
+  refine ⟨r, half_pos hε, Isometry.of_dist_eq fun y z ↦ ?_⟩
+  simpa only [Function.comp_apply, he, mk, stabilizerBallQuotientMap_mk, domRestrict_apply]
+    using (isometry_subtypeVal.comp (e.isometry.comp hmk)).dist_eq y z
 
 end MulAction
 

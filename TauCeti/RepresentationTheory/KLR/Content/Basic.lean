@@ -84,6 +84,25 @@ theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
     (ofContent i h : Fin ν.degree → I) = i :=
   funext fun r => ofCounts_apply _ _ r
 
+/-- Fixed-content sequences are exactly the colour sequences of length `ν.degree` whose
+content is `ν`. -/
+def equivSubtypeContent : Seq ν ≃ {i : Fin ν.degree → I // content i = ν} where
+  toFun i := ⟨i, i.content_coe⟩
+  invFun i := ofContent i.val i.property
+  left_inv i := ext fun r => by rw [coe_ofContent]
+  right_inv i := Subtype.ext (coe_ofContent i.val i.property)
+
+/-- The equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_apply (i : Seq ν) :
+    (equivSubtypeContent i : Fin ν.degree → I) = i := (rfl)
+
+/-- The inverse equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_symm_apply (i : {i : Fin ν.degree → I // content i = ν}) :
+    (equivSubtypeContent.symm i : Fin ν.degree → I) = i.val :=
+  coe_ofContent i.val i.property
+
 end Seq
 
 /-- The constant sequence has content `nα_c`. -/
@@ -219,6 +238,60 @@ theorem content_comp (g : I → J) (i : Fin n → I) :
   apply Multiset.toFinsupp.symm.injective
   simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
     Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+namespace Seq
+
+/-- Fixed-content sequences are equivalently sequences in their finite support with the
+restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
+def supportSeqEquiv (ν : I →₀ ℕ) :
+    Seq ν ≃ {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)} where
+  toFun i := ⟨i.toSupport, by
+    ext c
+    simpa only [content_apply, Seq.coe_toSupport_apply, Finsupp.subtypeDomain_apply,
+      Subtype.ext_iff] using
+      i.card_filter_apply_eq c.val⟩
+  invFun j := Seq.ofContent (Subtype.val ∘ j.val) (by
+    have h := content_comp (Subtype.val : ν.support → I) j.val
+    rw [j.property] at h
+    exact h.trans (ν.mapDomain_subtypeDomain_of_support_subset _ (fun _ h => h)))
+  left_inv i := by
+    apply Seq.ext
+    intro r
+    simp only [Seq.coe_ofContent, Seq.coe_toSupport_apply, Function.comp_apply]
+  right_inv j := by
+    apply Subtype.ext
+    funext r
+    apply Subtype.ext
+    simp only [Seq.coe_toSupport_apply, Seq.coe_ofContent, Function.comp_apply]
+
+/-- Restricting a sequence to its support preserves its colours at each strand. -/
+@[simp]
+theorem val_supportSeqEquiv_apply (ν : I →₀ ℕ) (i : Seq ν) :
+    ((supportSeqEquiv ν i).val : Fin ν.degree → ν.support) = i.toSupport := (rfl)
+
+/-- Returning a support-valued sequence to the original colour type preserves each colour. -/
+@[simp]
+theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
+    (j : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (r : Fin ν.degree) :
+    (supportSeqEquiv ν).symm j r = (j.val r : I) := by
+  simp only [supportSeqEquiv, Equiv.symm_mk, Equiv.coe_fn_mk, Seq.coe_ofContent,
+    Function.comp_apply]
+
+/-- A sequence of content `ν`, read in the support of `ν`, has the restricted content. -/
+@[simp]
+theorem content_toSupport {ν : I →₀ ℕ} (i : Seq ν) :
+    content i.toSupport = ν.subtypeDomain (· ∈ ν.support) :=
+  (supportSeqEquiv ν i).property
+
+/-- The support-valued sequences of the restricted content are those of content `ν`. -/
+theorem exists_toSupport_eq_iff {ν : I →₀ ℕ} (j : Fin ν.degree → ν.support) :
+    (∃ i : Seq ν, i.toSupport = j) ↔ content j = ν.subtypeDomain (· ∈ ν.support) :=
+  ⟨fun ⟨i, hi⟩ => hi ▸ content_toSupport i, fun hj =>
+    ⟨(supportSeqEquiv ν).symm ⟨j, hj⟩,
+      congrArg Subtype.val ((supportSeqEquiv ν).apply_symm_apply ⟨j, hj⟩)⟩⟩
+
+end Seq
 
 /-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
 theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
@@ -370,14 +443,21 @@ theorem contentCorner_mul_e_eq_zero (ν : I →₀ ℕ)
 
 /-- Elements of the fixed-content corner are determined by their sequence projections. -/
 theorem contentCorner_ext {ν : I →₀ ℕ}
-    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
-    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b := by
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner}
+    (h : ∀ i : Fin n → I, content i = ν → a.val * e i = b.val * e i) : a = b := by
   apply Subtype.ext
   apply eq_of_forall_mul_e_eq
   intro i
   by_cases hi : content i = ν
-  · simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
+  · exact h i hi
   · rw [contentCorner_mul_e_eq_zero ν a i hi, contentCorner_mul_e_eq_zero ν b i hi]
+
+/-- Elements of the fixed-content corner are determined by projections indexed by `Seq ν`. -/
+theorem contentCorner_ext_seq {ν : I →₀ ℕ}
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
+    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b :=
+  contentCorner_ext fun i hi => by
+    simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :

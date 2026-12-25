@@ -30,8 +30,12 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
   `σ`, as an `R`-linear map.
 * `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
   module on which `R` acts through `σ` as a `σ`-semilinear map.
+* `LinearMap.changeRingHom`: changes a map semilinear along `τ` to one semilinear along
+  `σ` when the two homomorphisms induce the same action of the source scalars on the target.
 * `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
   `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
+* `LinearMap.toLinearMapOfMapAlgebraMap`: a `σ`-semilinear map, for `σ` compatible with the
+  `F`-algebra structures, as an `F`-linear map.
 
 ## Main results
 
@@ -46,6 +50,34 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
+
+/-- View a map semilinear along `τ` as a map semilinear along `σ` when both homomorphisms
+induce the same action of the source scalars on the target. -/
+def changeRingHom {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) : M →ₛₗ[σ] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r x := by rw [map_smulₛₗ, h]
+
+/-- Changing the semilinearity ring homomorphism preserves the value at each input. -/
+@[simp]
+theorem changeRingHom_apply {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N)
+    (x : M) : changeRingHom σ h f x = f x :=
+  (rfl)
+
+/-- Changing the semilinearity ring homomorphism preserves the underlying function. -/
+@[simp]
+theorem coe_changeRingHom {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) :
+    ⇑(changeRingHom σ h f) = f := (rfl)
+
+end LinearMap
 
 namespace LinearMap
 
@@ -64,10 +96,8 @@ variable [Module R M] [Module R N]
 /-- A map semilinear along `σ` into a module on which `R` acts through `σ`, as an `R`-linear
 map. -/
 def toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
-    P →ₗ[R] M where
-  toFun := g
-  map_add' := g.map_add
-  map_smul' a x := by rw [g.map_smulₛₗ, hM, RingHom.id_apply]
+    P →ₗ[R] M :=
+  changeRingHom (RingHom.id R) (fun a m ↦ (hM a m).symm) g
 
 @[simp]
 theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
@@ -76,10 +106,8 @@ theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : 
 
 /-- An `R`-linear map into a module on which `R` acts through `σ`, as a `σ`-semilinear map. -/
 def toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
-    P →ₛₗ[σ] M where
-  toFun := g
-  map_add' := g.map_add
-  map_smul' a x := by rw [g.map_smul, hM]
+    P →ₛₗ[σ] M :=
+  changeRingHom (τ := RingHom.id R) σ hM g
 
 @[simp]
 theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
@@ -146,6 +174,21 @@ theorem map_smul_of_tower_of_map_algebraMap (f : M →ₛₗ[σ] N)
     (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) (a : F) (x : M) :
     f (a • x) = a • f x := by
   rw [← algebraMap_smul E a x, f.map_smulₛₗ, hσ, algebraMap_smul]
+
+/-- A `σ`-semilinear map, for `σ` compatible with the `F`-algebra structures, as an `F`-linear
+map (`LinearMap.map_smul_of_tower_of_map_algebraMap`). -/
+def toLinearMapOfMapAlgebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) : M →ₗ[F] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' := f.map_smul_of_tower_of_map_algebraMap hσ
+
+/-- `f.toLinearMapOfMapAlgebraMap hσ` has the same underlying function as `f`. -/
+@[simp]
+theorem coe_toLinearMapOfMapAlgebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) :
+    ⇑(f.toLinearMapOfMapAlgebraMap hσ) = f :=
+  (rfl)
 
 end LinearMap
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
@@ -100,6 +101,8 @@ first variation of action functionals are in
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_mvfderiv_hamiltonianVectorField_le`),
   and for a family of Hamiltonians over a compact set of parameters
   (`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact` in the same namespace).
+* `TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField`: an integral
+  curve of `X_f` along which `f` is `C²` is determined by its value at one time.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_smul`: `X^{cσ}_f = c⁻¹ X^σ_f`.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.apply_eq_of_isMIntegralCurveOn`: conservation
   of energy along integral curves on preconnected sets of times, with the global case
@@ -493,6 +496,25 @@ theorem contMDiffAt_hamiltonianVectorField_uncurry_of_isInvertible [CompleteSpac
   (((contMDiffAt_inverse_flat hq).of_le hn).comp q contMDiffAt_snd).clm_bundle_apply
     hH.contMDiffAt_totalSpaceMk_mvfderiv_uncurry
 
+/-- **Regularity of Hamiltonian vector fields at a point.** On a Banach manifold, if the flat map
+of `σ` at `x` is invertible and `f` is `C^(n+1)` at `x`, the Hamiltonian vector field of `f` is
+`C^n` at `x`, for `n ≤ ∞`. This applies to functions which are only regular on part of the
+manifold, such as the radial coordinate of a Liouville completion. -/
+theorem contMDiffAt_hamiltonianVectorField_of_isInvertible [CompleteSpace E] {n : WithTop ℕ∞}
+    (hn : n ≤ ∞) (hx : (σ.flat x).IsInvertible) (hf : ContMDiffAt I 𝓘(ℝ) (n + 1) f x) :
+    ContMDiffAt I I.tangent n (T% (σ.hamiltonianVectorField f)) x :=
+  (((contMDiffAt_inverse_flat hx).of_le hn).clm_bundle_apply
+    hf.contMDiffAt_totalSpaceMk_mvfderiv).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by simp only [hamiltonianVectorField_def])
+
+/-- On a Banach manifold, if the flat map of `σ` at `x` is invertible, the Hamiltonian vector field
+of a function `C²` at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_hamiltonianVectorField_of_isInvertible [CompleteSpace E]
+    (hx : (σ.flat x).IsInvertible) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    MDifferentiableAt I I.tangent (fun y ↦ (σ.hamiltonianVectorField f y : TangentBundle I M)) x :=
+  (contMDiffAt_hamiltonianVectorField_of_isInvertible (n := 1) (by simp) hx
+    (by norm_num [hf])).mdifferentiableAt one_ne_zero
+
 variable (hσ : ∀ x, (σ.flat x).IsInvertible)
 include hσ
 
@@ -537,8 +559,7 @@ theorem contMDiff_hamiltonianVectorField_uncurry_of_isInvertible [CompleteSpace 
 theorem mdifferentiable_hamiltonianVectorField_of_isInvertible [CompleteSpace E]
     (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     MDifferentiable I I.tangent (fun y ↦ (σ.hamiltonianVectorField f y : TangentBundle I M)) :=
-  (contMDiff_hamiltonianVectorField_of_isInvertible hσ (n := 1) (by simp)
-    (by norm_num [hf])).mdifferentiable one_ne_zero
+  fun x ↦ mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hσ x) hf.contMDiffAt
 
 end IsInvertible
 
@@ -671,6 +692,20 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_le [CompactSpace M] {
 theorem mdifferentiable_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     MDifferentiable I I.tangent (fun y ↦ (σ.hamiltonianVectorField f y : TangentBundle I M)) :=
   mdifferentiable_hamiltonianVectorField_of_isInvertible h.isInvertible_flat hf
+
+/-- **Uniqueness of Hamiltonian orbits.** Two integral curves of the Hamiltonian vector field `X_f`
+which agree at one time agree everywhere, as soon as `f` is `C²` at every point of the first. The
+function `f` need not be regular elsewhere: `X_f` is `C¹` along that curve, which is all that
+uniqueness of integral curves uses. This applies to functions which are only regular on part of the
+manifold, such as the radial coordinate of a Liouville completion. -/
+theorem eq_of_isMIntegralCurve_hamiltonianVectorField [T2Space M] {γ δ : ℝ → M} {t₀ : ℝ}
+    (hf : ∀ t, ContMDiffAt I 𝓘(ℝ) 2 f (γ t))
+    (hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField f))
+    (hδ : IsMIntegralCurve δ (σ.hamiltonianVectorField f)) (h₀ : γ t₀ = δ t₀) : γ = δ :=
+  funext fun t ↦ ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ).eqOn_of_isPreconnected
+    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hδ) isPreconnected_univ (Set.mem_univ t₀)
+    (fun s _ ↦ contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
+      (h.isInvertible_flat _) (by simpa [one_add_one_eq_two] using hf s)) h₀) (Set.mem_univ t)
 
 /-- **Hamiltonian vector fields of a rescaled form.** For a nondegenerate form `σ` and `c ≠ 0`,
 `X^{cσ}_f = c⁻¹ X^σ_f`. -/
