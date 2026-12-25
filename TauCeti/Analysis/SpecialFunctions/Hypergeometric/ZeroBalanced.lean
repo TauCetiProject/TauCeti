@@ -425,13 +425,9 @@ theorem analyticOnNhd_zeroBalancedSeries_left {x : ℂ} (hx : ‖x‖ < 1) :
     AnalyticOnNhd ℂ (fun a ↦ zeroBalancedSeries a x) {a | ∀ n : ℕ, 2 * a ≠ -n} := by
   intro a₀ ha₀
   have ha₀' : ∀ m : ℕ, a₀ ≠ -m := fun m h ↦ ha₀ (2 * m) (by rw [h]; push_cast; ring)
-  have hF : AnalyticAt ℂ (fun a ↦ ordinaryHypergeometric a a 1 x) a₀ := by
-    have h1 : ∀ k : ℕ, (1 : ℂ) ≠ -k := fun k h ↦ by
-      have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-    have h := (analyticAt_uncurry_regularizedGaussHGFun (p := (a₀, a₀, 1, x)) hx).comp
-      (f := fun a : ℂ ↦ (a, a, (1 : ℂ), x)) (by fun_prop)
-    refine h.congr (Eventually.of_forall fun a ↦ ?_)
-    simp [← ordinaryHypergeometric_div_Gamma_eq h1]
+  have hF : AnalyticAt ℂ (fun a ↦ ordinaryHypergeometric a a 1 x) a₀ :=
+    analyticAt_id.ordinaryHypergeometric analyticAt_id analyticAt_const analyticAt_const
+      (ne_neg_natCast_of_re_pos (by simp)) hx
   have hK : AnalyticAt ℂ (fun a : ℂ ↦ Gamma (2 * a) / Gamma a ^ 2) a₀ :=
     ((analyticAt_Gamma ha₀).comp (analyticAt_const.mul analyticAt_id)).div
       ((analyticAt_Gamma ha₀').pow 2) (pow_ne_zero _ (Gamma_ne_zero ha₀'))

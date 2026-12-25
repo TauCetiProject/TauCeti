@@ -11,11 +11,11 @@ import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -29,8 +29,8 @@ zero-balanced logarithmic series `TauCeti.zeroBalancedSeries a x`,
 
 on the lens `‖x‖ < 1`, `‖1 - x‖ < 1` where both series converge (DLMF 15.8.10 at `m = 0`,
 `b = a`). Since the zero-balanced series is analytic on the unit disc slit along the closed
-negative real axis, this continues `₂F₁(a, a; 2a; ·)` to a neighbourhood of `z = 1` with a
-logarithmic singularity there.
+negative real axis, this continues `₂F₁(a, a; 2a; ·)` to the disc `‖z - 1‖ < 1` slit along
+`[1, 2)`, with a logarithmic singularity at `z = 1`.
 
 The proof has three steps.
 
@@ -41,7 +41,7 @@ The proof has three steps.
   dominated convergence for the remainder show that the integral plus `log (1 - z)` tends to
   `2 (ψ(1) - ψ(a))` as `z → 1⁻`.
 * The zero-balanced series is `-Γ(2a) / Γ(a)²` times the logarithmic solution
-  `TauCeti.hypergeometricLogSolution a a 1` at `0`, and `₂F₁(a, a; 2a; 1 - x)` is a solution of
+  `Complex.hypergeometricLogSolution a a 1` at `0`, and `₂F₁(a, a; 2a; 1 - x)` is a solution of
   the same hypergeometric equation, so on the lens it is a combination
   `A ₂F₁(a, a; 1; x) + B L(x)` of the two solutions at `0`. Comparing the behaviour as `x → 0⁺`
   with the limit of the zero-balanced series after its logarithmic singularity is removed
@@ -172,82 +172,6 @@ private theorem tendsto_integral_zbRemainder {a : ℝ} (ha0 : 0 < a) (ha1 : a < 
     rw [uIoc_of_le zero_le_one] at ht
     exact tendsto_zbRemainder ht.1 ht.2
 
-/-- For real parameters and `z ∈ [0, 1]`, the complex Euler integrand integrates to the coercion
-of the real integral. -/
-private theorem integral_eulerIntegrand_ofReal (a b c : ℝ) {z : ℝ} (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
-    ∫ t : ℝ in 0..1, (t : ℂ) ^ ((b : ℂ) - 1) * (1 - (t : ℂ)) ^ ((c : ℂ) - b - 1) *
-      (1 - (z : ℂ) * t) ^ (-(a : ℂ)) =
-    ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
-  rw [← intervalIntegral.integral_ofReal]
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le zero_le_one] at ht
-  have h1 : 0 ≤ 1 - t := by linarith [ht.2]
-  have h2 : 0 ≤ 1 - z * t := by nlinarith [ht.1, ht.2]
-  simp only [ofReal_mul, ofReal_cpow ht.1, ofReal_cpow h1, ofReal_cpow h2]
-  push_cast
-  ring
-
-/-- Euler's integral for real parameters `0 < b < c` and `z ∈ [0, 1)`, as a real integral. -/
-private theorem Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal {a b c z : ℝ} (hb : 0 < b)
-    (hbc : b < c) (hz0 : 0 ≤ z) (hz1 : z < 1) :
-    Gamma b * Gamma ((c : ℂ) - b) * regularizedGaussHGFun a b c z =
-      ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
-  have hb' : 0 < (b : ℂ).re := by simpa using hb
-  have hcb : 0 < ((c : ℂ) - b).re := by simpa using hbc
-  rw [regularizedGaussHGFun_eq_eulerIntegral _ hb' (by simpa using hbc)
-    (by simpa [abs_of_nonneg hz0] using hz1), eulerIntegral_def,
-    integral_eulerIntegrand_ofReal a b c hz0 hz1.le, ← mul_assoc, mul_inv_cancel₀, one_mul]
-  exact mul_ne_zero (Gamma_ne_zero_of_re_pos hb') (Gamma_ne_zero_of_re_pos hcb)
-
-/-- `Γ(a) 𝐅(a, 1; a + 1; z) = ∑ₙ zⁿ / (a + n)` inside the unit disc. -/
-private theorem hasSum_Gamma_mul_regularizedGaussHGFun_one {a : ℂ} (ha : ∀ k : ℕ, a ≠ -k) {z : ℂ}
-    (hz : ‖z‖ < 1) :
-    HasSum (fun n : ℕ ↦ z ^ n / (a + n)) (Gamma a * regularizedGaussHGFun a 1 (a + 1) z) := by
-  have ha0 : a ≠ 0 := by simpa using ha 0
-  have hc : ∀ k : ℕ, a + 1 ≠ -k := fun k h ↦ ha (k + 1) (by push_cast; linear_combination h)
-  rw [← ordinaryHypergeometric_div_Gamma_eq hc, Gamma_add_one a ha0]
-  have hΓ : Gamma a ≠ 0 := Gamma_ne_zero ha
-  convert (hasSum_ordinaryHypergeometric_self_one_self_add_one (𝕂 := ℂ) ha hz).div_const a
-    using 1
-  · ext n
-    have hn : a + n ≠ 0 := fun h ↦ ha n (by linear_combination h)
-    rw [smul_eq_mul]
-    field_simp
-  · field_simp
-
-/-- `∫₀¹ t ^ (a - 1) / (1 - z t) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and `z ∈ [0, 1)`. -/
-private theorem hasSum_integral_rpow_mul_inv {a z : ℝ} (ha : 0 < a) (hz0 : 0 ≤ z) (hz1 : z < 1) :
-    HasSum (fun n : ℕ ↦ z ^ n / (a + n)) (∫ t : ℝ in 0..1, t ^ (a - 1) * (1 - z * t)⁻¹) := by
-  have ha' : ∀ k : ℕ, (a : ℂ) ≠ -k := fun k h ↦ by
-    have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal (a := 1) (b := a) (c := a + 1)
-    ha (by linarith) hz0 hz1
-  simp only [show a + 1 - a - 1 = 0 by ring, Real.rpow_zero, mul_one, Real.rpow_neg_one] at h
-  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_one ha'
-    (z := (z : ℂ)) (by simpa [abs_of_nonneg hz0] using hz1)
-  push_cast at h
-  rw [show (a : ℂ) + 1 - a = 1 by ring, Gamma_one, mul_one, regularizedGaussHGFun_symm] at h
-  rw [h] at hs
-  exact Complex.hasSum_ofReal.mp (by simpa using hs)
-
-/-- `∫₀¹ (1 - t) ^ (a - 1) (1 - z t) ^ (-a) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and
-`z ∈ [0, 1)`. -/
-private theorem hasSum_integral_one_sub_rpow_mul_rpow {a z : ℝ} (ha : 0 < a) (hz0 : 0 ≤ z)
-    (hz1 : z < 1) :
-    HasSum (fun n : ℕ ↦ z ^ n / (a + n))
-      (∫ t : ℝ in 0..1, (1 - t) ^ (a - 1) * (1 - z * t) ^ (-a)) := by
-  have ha' : ∀ k : ℕ, (a : ℂ) ≠ -k := fun k h ↦ by
-    have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal (a := a) (b := 1) (c := a + 1)
-    one_pos (by linarith) hz0 hz1
-  simp only [sub_self, Real.rpow_zero, one_mul, show a + 1 - 1 - 1 = a - 1 by ring] at h
-  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_one ha'
-    (z := (z : ℂ)) (by simpa [abs_of_nonneg hz0] using hz1)
-  push_cast at h
-  rw [show (a : ℂ) + 1 - 1 = a by ring, Gamma_one, one_mul] at h
-  rw [h] at hs
-  exact Complex.hasSum_ofReal.mp (by simpa using hs)
-
 /-- The zero-balanced Euler integrand `t ^ (a - 1) (1 - t) ^ (a - 1) (1 - z t) ^ (-a)` splits as
 `t ^ (a - 1) / (1 - z t) + (1 - t) ^ (a - 1) (1 - z t) ^ (-a) - 1 / (1 - z t)` plus the
 remainder. -/
@@ -290,12 +214,6 @@ private theorem integral_eulerIntegrand_eq {a z : ℝ} (ha0 : 0 < a) (ha1 : a < 
   field_simp
   ring
 
-/-- `∑ₙ n⁻¹ zⁿ = -log (1 - z)` for `|z| < 1`, with the term `n = 0` equal to `0`. -/
-private theorem hasSum_inv_mul_pow_neg_log {z : ℝ} (hz : |z| < 1) :
-    HasSum (fun n : ℕ ↦ (n : ℝ)⁻¹ * z ^ n) (-Real.log (1 - z)) := by
-  refine (hasSum_nat_add_iff' 1).mp ?_
-  simpa [div_eq_inv_mul] using Real.hasSum_pow_div_log_of_abs_lt_one hz
-
 /-- The partial sums of `2 / (a + n) - 1 / (1 + n) - n⁻¹` tend to `2 (ψ(1) - ψ(a))`. -/
 private theorem tendsto_sum_range_zbCoeff {a : ℝ} (ha0 : 0 < a) :
     Tendsto (fun N ↦ ∑ n ∈ Finset.range N, (2 / (a + n) - 1 / (1 + n) - (n : ℝ)⁻¹)) atTop
@@ -331,11 +249,11 @@ private theorem tendsto_integral_eulerIntegrand_add_log {a : ℝ} (ha0 : 0 < a) 
   filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with z hz
   have hz0 := hz.1.le
   have habs : |z| < 1 := by rw [abs_of_nonneg hz0]; exact hz.2
-  have hC := hasSum_integral_rpow_mul_inv one_pos hz0 hz.2
+  have hC := Real.hasSum_integral_rpow_mul_inv one_pos habs
   simp only [sub_self, Real.rpow_zero, one_mul] at hC
-  have hsum := (((hasSum_integral_rpow_mul_inv ha0 hz0 hz.2).add
-    (hasSum_integral_one_sub_rpow_mul_rpow ha0 hz0 hz.2)).sub hC).sub
-      (hasSum_inv_mul_pow_neg_log habs)
+  have hsum := (((Real.hasSum_integral_rpow_mul_inv ha0 habs).add
+    (Real.hasSum_integral_one_sub_rpow_mul_rpow ha0 habs)).sub hC).sub
+      (Real.hasSum_pow_div_natCast habs)
   have hsum' : HasSum (fun n : ℕ ↦ (2 / (a + n) - 1 / (1 + n) - (n : ℝ)⁻¹) * z ^ n) _ :=
     hsum.congr_fun fun n ↦ by ring
   rw [integral_eulerIntegrand_eq ha0 ha1 hz0 hz.2, hsum'.tsum_eq]
@@ -365,12 +283,11 @@ private theorem tendsto_ordinaryHypergeometric_one_sub_add_log_ofReal {a : ℝ} 
     rw [Real.digamma_one, digamma_ofReal]; push_cast; ring] at hlim
   refine hlim.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with x hx
-  have hc : ∀ k : ℕ, (2 * a : ℂ) ≠ -k := fun k h ↦ by
-    have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  have hc : ∀ k : ℕ, (2 * a : ℂ) ≠ -k := ne_neg_natCast_of_re_pos (by simpa using ha0)
   have hΓ : Gamma (a : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using ha0)
   have hΓ₂ : Gamma (2 * a : ℂ) ≠ 0 := Gamma_ne_zero hc
-  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal (a := a) (b := a) (c := 2 * a)
-    ha0 (by linarith) (z := 1 - x) (by linarith [hx.2]) (by linarith [hx.1])
+  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal a (b := a) (c := 2 * a)
+    ha0 (by linarith) (z := 1 - x) (abs_lt.mpr ⟨by linarith [hx.2], by linarith [hx.1]⟩)
   simp only [show 2 * a - a - 1 = a - 1 by ring] at h
   push_cast at h
   rw [show 2 * (a : ℂ) - a = a by ring, ← ordinaryHypergeometric_div_Gamma_eq hc] at h
@@ -379,7 +296,7 @@ private theorem tendsto_ordinaryHypergeometric_one_sub_add_log_ofReal {a : ℝ} 
   field_simp
 
 /-- Inside the unit disc the zero-balanced series is `-Γ(2a) / Γ(a)²` times the logarithmic
-solution `TauCeti.hypergeometricLogSolution a a 1` of the hypergeometric equation at `0`. -/
+solution `Complex.hypergeometricLogSolution a a 1` of the hypergeometric equation at `0`. -/
 theorem zeroBalancedSeries_eq_neg_mul_hypergeometricLogSolution (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
     zeroBalancedSeries a x =
       -(Gamma (2 * a) / Gamma a ^ 2) * hypergeometricLogSolution a a 1 x := by
@@ -406,8 +323,7 @@ private theorem ordinaryHypergeometric_one_sub_hypergeometricEquation {a : ℂ}
   have hw : (fun x ↦ ordinaryHypergeometric a a (2 * a) (1 - x)) =
       fun x ↦ Gamma (2 * a) * regularizedGaussHGFun a a (a + a - 1 + 1) (1 - x) := by
     funext x
-    rw [show a + a - 1 + 1 = 2 * a by ring, ← ordinaryHypergeometric_div_Gamma_eq ha,
-      mul_div_cancel₀ _ (Gamma_ne_zero ha)]
+    rw [show a + a - 1 + 1 = 2 * a by ring, Gamma_mul_regularizedGaussHGFun ha]
   have h := regularizedGaussHGFun_one_sub_ode a a 1 hz
   rw [Function.iterate_succ_apply, Function.iterate_one] at h
   have hv := congrFun hw z
@@ -416,7 +332,7 @@ private theorem ordinaryHypergeometric_one_sub_hypergeometricEquation {a : ℂ}
 
 /-- On the lens `‖x‖ < 1`, `‖1 - x‖ < 1`, the solution `₂F₁(a, a; 2a; 1 - x)` at `1` is a
 linear combination of the two solutions `₂F₁(a, a; 1; x)` and
-`TauCeti.hypergeometricLogSolution a a 1 x` at `0`. -/
+`Complex.hypergeometricLogSolution a a 1 x` at `0`. -/
 private theorem exists_ordinaryHypergeometric_one_sub_eq {a : ℂ} (ha : ∀ n : ℕ, 2 * a ≠ -n) :
     ∃ A B : ℂ, ∀ x ∈ ball (0 : ℂ) 1 ∩ ball 1 1, ordinaryHypergeometric a a (2 * a) (1 - x) =
       A * ordinaryHypergeometric a a 1 x + B * hypergeometricLogSolution a a 1 x := by
@@ -445,11 +361,8 @@ private theorem exists_ordinaryHypergeometric_one_sub_eq {a : ℂ} (ha : ∀ n :
   refine hUo.exists_eq_mul_add_mul_of_hypergeometricEquation (a := a) (b := a) (c := 1) hUc hF₁ hF₂
     hW (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_) (z₀ := 1 / 2)
     ⟨by rw [mem_ball, dist_eq_norm]; norm_num, by rw [mem_ball, dist_eq_norm]; norm_num⟩ ?_
-  · have h := ordinaryHypergeometric_gaussEquation (𝕂 := ℂ) a a 1 (fun k h ↦ by
-      have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]) (x := z)
-      (lt_of_lt_of_le (by
-          rw [eNorm_eq_nnNorm]; exact_mod_cast (show ‖z‖₊ < 1 by exact_mod_cast hU₁ hz))
-        (one_le_radius_ordinaryHypergeometricSeries ℂ a a 1))
+  · have h := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a a 1
+      (fun k h ↦ ne_neg_natCast_of_re_pos (by simp) k (neg_eq_iff_eq_neg.mpr h).symm) (hU₁ hz)
     simpa using h
   · have h := hypergeometricLogSolution_ode one_ne_zero ha' ha' (hUs hz) (hU₁ hz)
     rw [Function.iterate_succ_apply, Function.iterate_one] at h
@@ -481,8 +394,7 @@ fixes the coefficients of the linear combination. -/
 private theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal {a : ℝ} (ha0 : 0 < a)
     (ha1 : a < 1) {x : ℂ} (hx : x ∈ ball (0 : ℂ) 1 ∩ ball 1 1) :
     ordinaryHypergeometric (a : ℂ) a (2 * a) (1 - x) = zeroBalancedSeries a x := by
-  have ha : ∀ n : ℕ, 2 * (a : ℂ) ≠ -n := fun n h ↦ by
-    have := congrArg re h; simp at this; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+  have ha : ∀ n : ℕ, 2 * (a : ℂ) ≠ -n := ne_neg_natCast_of_re_pos (by simpa using ha0)
   obtain ⟨A, B, hAB⟩ := exists_ordinaryHypergeometric_one_sub_eq ha
   set K : ℂ := Gamma (2 * a) / Gamma a ^ 2 with hKdef
   have hK : K ≠ 0 := div_ne_zero (Gamma_ne_zero ha)
@@ -531,11 +443,6 @@ private theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal {a :
     (mem_ball_zero_iff.mp hx.1)]
   ring
 
-/-- The parameters `a` with `2a ∉ -ℕ` form an open set. -/
-private theorem isOpen_setOf_two_mul_ne_neg_natCast : IsOpen {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} :=
-  isOpen_iff_mem_nhds.2 fun a ha ↦
-    ((continuous_const.mul continuous_id).tendsto a).eventually (eventually_ne_neg_natCast ha)
-
 /-- The parameters `a` with `2a ∉ -ℕ` form a preconnected set, the complement of a countable
 set. -/
 private theorem isPreconnected_setOf_two_mul_ne_neg_natCast :
@@ -548,19 +455,6 @@ private theorem isPreconnected_setOf_two_mul_ne_neg_natCast :
   rw [h]
   exact ((countable_range _).isConnected_compl_of_one_lt_rank
     (rank_real_complex ▸ Nat.one_lt_ofNat)).isPreconnected
-
-/-- Inside the unit disc, `₂F₁(a, a; 2a; z)` is analytic in `a` where `2a ∉ -ℕ`. -/
-private theorem analyticOnNhd_ordinaryHypergeometric_self_self_two_mul {z : ℂ} (hz : ‖z‖ < 1) :
-    AnalyticOnNhd ℂ (fun a ↦ ordinaryHypergeometric a a (2 * a) z)
-      {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} := by
-  intro a₀ ha₀
-  have h := ((analyticAt_Gamma ha₀).comp (analyticAt_const.mul analyticAt_id)).fun_mul
-    ((analyticAt_uncurry_regularizedGaussHGFun (p := (a₀, a₀, 2 * a₀, z)) hz).comp
-      (f := fun a : ℂ ↦ (a, a, 2 * a, z)) (by fun_prop))
-  refine h.congr ?_
-  filter_upwards [isOpen_setOf_two_mul_ne_neg_natCast.mem_nhds ha₀] with a ha
-  simp only [Function.comp_apply]
-  rw [← ordinaryHypergeometric_div_Gamma_eq ha, mul_div_cancel₀ _ (Gamma_ne_zero ha)]
 
 /-- **The zero-balanced connection formula** (DLMF 15.8.10 at `m = 0`, `b = a`). When `2a` is not
 a nonpositive integer, the Gauss series `₂F₁(a, a; 2a; 1 - x)` equals the zero-balanced logarithmic
@@ -588,10 +482,11 @@ theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a : ℂ} (ha : ∀
       rwa [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by norm_num] at h'
     · rw [mem_compl_iff, mem_singleton_iff, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
       exact_mod_cast (show u n ≠ 1 / 2 by simp only [hu_def]; linarith [hpos n])
-  have hhalf : (1 / 2 : ℂ) ∈ {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} := fun n h ↦ by
-    have := congrArg re h; norm_num at this; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+  have hhalf : (1 / 2 : ℂ) ∈ {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} :=
+    ne_neg_natCast_of_re_pos (by norm_num)
   refine AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
-    (analyticOnNhd_ordinaryHypergeometric_self_self_two_mul hx')
+    (fun b hb ↦ analyticAt_id.ordinaryHypergeometric analyticAt_id
+      (analyticAt_const.mul analyticAt_id) analyticAt_const hb hx')
     (analyticOnNhd_zeroBalancedSeries_left hx) isPreconnected_setOf_two_mul_ne_neg_natCast hhalf
     (hu.frequently (Frequently.of_forall fun n ↦ ?_)) ha
   exact ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal (hu0 n) (hu1 n) hlens
