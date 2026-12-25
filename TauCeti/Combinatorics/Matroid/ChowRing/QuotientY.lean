@@ -83,6 +83,11 @@ private theorem finsum_mem_notMem_eq_add {N : Type*} [AddCommMonoid N] [Finite M
     (singleton_subset_iff.2 (show e ∉ (⊥ : M.Flat) from fun h ↦ he.not_isLoop h)) (toFinite _),
     finsum_mem_singleton]
 
+/-- For a nonloop `e`, `β` is the sum of the classes `x_F` over the flats `F ≠ ⊥` avoiding `e`. -/
+private theorem beta_eq_finsum_sdiff_bot [Finite M.Flat] {e : α} (he : M.IsNonloop e) :
+    (ChowRing.beta : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∉ F} \ {⊥}, ChowRing.x F := by
+  rw [ChowRing.beta_eq_finsum he, finsum_mem_notMem_eq_add he, ChowRing.x_bot, zero_add]
+
 open scoped Classical in
 /-- The images of the classes `x_F` under `Matroid.AugmentedChowRing.toChowRing`: `-β` for the
 flat of loops and `x_F` otherwise. -/
@@ -102,11 +107,9 @@ private noncomputable def toChowRingAlgHom [Finite M.Flat] :
   lift toChowRingFun 0
     (fun e he ↦ by
       by_cases hnl : M.IsNonloop e
-      · rw [finsum_mem_notMem_eq_add hnl, toChowRingFun_bot, ChowRing.beta_eq_finsum hnl,
-          finsum_mem_notMem_eq_add hnl, ChowRing.x_bot, zero_add,
+      · rw [finsum_mem_notMem_eq_add hnl, toChowRingFun_bot, beta_eq_finsum_sdiff_bot hnl,
           finsum_mem_congr rfl fun F (hF : F ∈ {F : M.Flat | e ∉ F} \ {⊥}) ↦
-            toChowRingFun_of_ne_bot hF.2, neg_add_cancel,
-          Pi.zero_apply]
+            toChowRingFun_of_ne_bot hF.2, neg_add_cancel, Pi.zero_apply]
       · have hloop : M.IsLoop e := (not_isNonloop_iff he).1 hnl
         have : {F : M.Flat | e ∉ F} = ∅ :=
           eq_empty_of_forall_notMem fun F hF ↦ hF (F.isFlat.loops_subset hloop)
@@ -149,7 +152,8 @@ noncomputable def toChowRing [Finite M.Flat] : M.augmentedChowGrading R →ₐ�
   toAlgHom := toChowRingAlgHom
   map_mem {k c} hc := by
     obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 hc
-    have hw : p.IsWeightedHomogeneous 1 k := hp
+    -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
+    have hw : p.IsWeightedHomogeneous 1 k := (mem_homogeneousSubmodule _ _).1 hp
     have h := DFunLike.congr_fun
       (aeval_unique (toChowRingAlgHom.comp (Ideal.Quotient.mkₐ R (M.augmentedChowIdeal R).toIdeal)))
       p
@@ -175,7 +179,8 @@ theorem toChowRing_x_bot : toChowRing M R (x ⊥) = -ChowRing.beta := by
   by_cases hT : (⊥ : M.Flat) = ⊤
   · rw [show (x ⊥ : M.AugmentedChowRing R) = 0 by rw [hT, x_top], map_zero,
       ChowRing.beta_eq_zero fun i hi ↦
-        hi.not_isLoop (show i ∈ (⊥ : M.Flat) from hT ▸ hi.mem_ground), neg_zero]
+        hi.not_isLoop (isLoop_iff.2 (Flat.mem_bot.1 (hT ▸ Flat.mem_top.2 hi.mem_ground))),
+      neg_zero]
   · exact (toChowRingAlgHom_x hT).trans toChowRingFun_bot
 
 /-- The map `toChowRing` sends every class `y_e` to `0`. -/
@@ -247,10 +252,9 @@ private theorem ofChowRing_comp_toChowRingQuot :
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (mem_range_self e))
   rw [y_eq_finsum he, TauCeti.map_finsum_mem _ _ (toFinite _), finsum_mem_notMem_eq_add hnl,
     add_eq_zero_iff_eq_neg'] at hy
-  rw [toChowRing_x_bot, map_neg, ChowRing.beta_eq_finsum hnl,
-    TauCeti.map_finsum_mem _ _ (toFinite _), finsum_mem_notMem_eq_add hnl, ChowRing.x_bot,
-    map_zero, zero_add, finsum_mem_congr rfl fun F (hF : F ∈ {F : M.Flat | e ∉ F} \ {⊥}) ↦
-      ofChowRing_x hF.2, hy, neg_neg]
+  rw [toChowRing_x_bot, map_neg, beta_eq_finsum_sdiff_bot hnl,
+    TauCeti.map_finsum_mem _ _ (toFinite _), finsum_mem_congr rfl
+      fun F (hF : F ∈ {F : M.Flat | e ∉ F} \ {⊥}) ↦ ofChowRing_x hF.2, hy, neg_neg]
 
 variable (M R) in
 /-- The quotient of the augmented Chow ring of a matroid with finitely many flats by the ideal
@@ -304,7 +308,8 @@ theorem map_augmentedChowGrading_toChowRing (k : ℕ) :
     MvPolynomial.algHom_ext fun F ↦ by
       simp [ι, toChowRing_x_of_ne_bot F.property.1]
   refine ⟨Ideal.Quotient.mk _ (rename ι p),
-    TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ (IsHomogeneous.rename_isHomogeneous hp), ?_⟩
+    TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _
+      (((mem_homogeneousSubmodule _ _).1 hp).rename_isHomogeneous), ?_⟩
   exact DFunLike.congr_fun h p
 
 end toChowRing
