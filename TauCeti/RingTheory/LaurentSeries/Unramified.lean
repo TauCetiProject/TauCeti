@@ -22,15 +22,16 @@ import TauCeti.RingTheory.Unramified.Epi
 
 Let `R` be a commutative ring, not necessarily reduced, and let `T` be a finite, formally unramified
 `S`-algebra, for instance a finite étale one or a quotient of `S`. A ring homomorphism
-`f : T → R⸨X⸩` that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`. Instead of finiteness it is
-enough that `T` is integral and of finite type.
+`f : T → R⸨X⸩` that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`. The theorem states finiteness
+in the equivalent form that `T` is integral and of finite type.
 
 If `R` is a domain this only needs integrality, because the power series over a field are integrally
-closed. In general an integral element of `R⸨X⸩` is a power series up to a nilpotent, and the
-nilpotent correction vanishes because homomorphisms out of an unramified algebra have no
-infinitesimal deformations. Finiteness of `T` alone does not suffice: if `R` has characteristic two
-and `ε ≠ 0` satisfies `ε ^ 2 = 0`, then `1 + ε X⁻¹` is a root of `Y ^ 2 - 1`, but it is not a power
-series.
+closed. In general an integral element of `R⸨X⸩` is a power series up to a nilpotent. So the values
+of `f` are power series up to nilpotents, and hence power series, because an unramified algebra of
+finite type whose elements are scalars up to nilpotents is a quotient of its base ring
+(`RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub`). Finiteness of `T` alone
+does not suffice: if `R` has characteristic two and `ε ≠ 0` satisfies `ε ^ 2 = 0`, then `1 + ε X⁻¹`
+is a root of `Y ^ 2 - 1`, but it is not a power series.
 
 Similarly, if `T` is a formally unramified `S`-algebra and `f : T → R⸨X⸩` takes constant values on
 `S`, then it takes constant values on `T`. No finiteness is needed here. After adjoining a variable

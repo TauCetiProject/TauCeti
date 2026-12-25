@@ -96,6 +96,9 @@ theorem loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff
   refine RingHom.map_mem_range_ofPowerSeries_of_formallyUnramified (S := H)
     (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom
     (fun s ↦ TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.2 fun n hn ↦ ?_) h
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. Also `algebraMap H K s` is `φ.hom s` by
+  -- definition of the algebra structure of `K` over `H`.
   exact (congrArg (HahnSeries.coeff · n) (φ.ofConv_loopGroupFunctor_map_app_apply R g s)).symm.trans
     (mem_range_positiveLoopToLoop_app_iff.1 hg s n hn)
 
@@ -119,11 +122,12 @@ theorem loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq
   · intro hg
     let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
     have : Algebra.FormallyUnramified H K := hφ
-    have hc : Function.Injective (IsScalarTower.toAlgHom k R R⸨X⸩) :=
-      fun _ _ h ↦ HahnSeries.C_injective h
-    obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦
-      RingHom.map_mem_range_C_of_formallyUnramified (S := H) (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom
-        (fun s ↦ ⟨_, (hg s).symm⟩) h
+    have hc := CommAlgCat.toAlgHom_laurentSeries_injective k R
+    obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦ by
+      -- Here `algebraMap H K s` is `φ.hom s` by definition of the algebra structure.
+      obtain ⟨r, hr⟩ := RingHom.map_mem_range_C_of_formallyUnramified (S := H)
+        (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom (fun s ↦ ⟨_, (hg s).symm⟩) h
+      exact (AlgHom.mem_range _).2 ⟨r, by simpa [HahnSeries.algebraMap_apply] using hr⟩
     refine ⟨z, WithConv.ofConv_injective (AlgHom.ext fun h ↦ hc ?_), rfl⟩
     simpa [HahnSeries.algebraMap_apply] using hg h
   · rintro ⟨z, hz, rfl⟩ h

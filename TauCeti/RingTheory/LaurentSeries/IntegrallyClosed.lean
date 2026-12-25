@@ -117,10 +117,11 @@ theorem isIntegral_iff_exists_isNilpotent_sub {f : R⸨X⸩} :
     IsIntegral R⟦X⟧ f ↔ ∃ g : R⟦X⟧, IsNilpotent (f - g) := by
   refine ⟨fun hf ↦ exists_isNilpotent_sub_of_forall_isNilpotent_coeff fun n hn ↦
     isNilpotent_coeff_of_isIntegral hf hn, fun ⟨g, hg⟩ ↦ ?_⟩
+  -- If `(f - g) ^ m = 0`, then `f` is a root of the monic polynomial `(Y - g) ^ m`.
   obtain ⟨m, hm⟩ := hg
-  have h : IsIntegral R⟦X⟧ (f - g) :=
-    .of_pow m.succ_pos (by rw [pow_succ, hm, zero_mul]; exact isIntegral_zero)
-  simpa using h.add (isIntegral_algebraMap (R := R⟦X⟧) (A := R⸨X⸩) (x := g))
+  refine ⟨(.X - .C g) ^ m, (Polynomial.monic_X_sub_C g).pow m, ?_⟩
+  rw [Polynomial.eval₂_pow, Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C,
+    _root_.LaurentSeries.coe_algebraMap, hm]
 
 /-- A Laurent series is integral over the power series exactly when its coefficients in negative
 degrees are nilpotent. -/
