@@ -43,8 +43,8 @@ theorem for the fields `h q_n`; Hurwitz's theorem allows some of the weights to 
   measure as a quotient of partition functions. It is entire, by
   `isAdmissible_isingBlockMeasure` and `IsAdmissible.differentiable_complexMGF`, and
   `norm_complexMGF_isingBlockMeasure_le` bounds it by `exp (‖z‖ ∑_n |q_n|)`.
-* `TauCeti.LatticeFieldTheory.isingBlock_laplace_ne_zero`: this Laplace transform has no zero off
-  the imaginary axis; `IsIsingBlock.complexMGF_ne_zero` is the statement for the class.
+* `TauCeti.LatticeFieldTheory.complexMGF_isingBlockMeasure_ne_zero`: this Laplace transform has no
+  zero off the imaginary axis; `IsIsingBlock.complexMGF_ne_zero` is the statement for the class.
 
 ## References
 
@@ -202,8 +202,9 @@ theorem norm_complexMGF_isingBlockMeasure_le (K : Sym2 ι → ℝ) (q : ι → �
 /-- **The Lee–Yang property of Ising-block measures.** For a coupling that is nonnegative between
 distinct sites and nonnegative weights, the Laplace transform of the Ising-block measure has no zero
 off the imaginary axis. -/
-theorem isingBlock_laplace_ne_zero {K : Sym2 ι → ℝ} (hK : ∀ m n, m ≠ n → 0 ≤ K s(m, n)) {q : ι → ℝ}
-    (hq : 0 ≤ q) {z : ℂ} (hz : z.re ≠ 0) : complexMGF id (isingBlockMeasure K q) z ≠ 0 := by
+theorem complexMGF_isingBlockMeasure_ne_zero {K : Sym2 ι → ℝ}
+    (hK : ∀ m n, m ≠ n → 0 ≤ K s(m, n)) {q : ι → ℝ} (hq : 0 ≤ q) {z : ℂ} (hz : z.re ≠ 0) :
+    complexMGF id (isingBlockMeasure K q) z ≠ 0 := by
   wlog hpos : 0 < z.re generalizing z
   · rw [← complexMGF_id_neg]
     exact this (by simpa using hz) (by simpa using lt_of_le_of_ne (not_lt.mp hpos) hz)
@@ -244,6 +245,6 @@ measures has no zero off the imaginary axis. -/
 theorem IsIsingBlock.complexMGF_ne_zero {η : Measure ℝ} (h : IsIsingBlock η) {z : ℂ}
     (hz : z.re ≠ 0) : complexMGF id η z ≠ 0 := by
   obtain ⟨N, K, q, hK, hq, rfl⟩ := isIsingBlock_iff.mp h
-  exact isingBlock_laplace_ne_zero (fun _ _ _ ↦ hK _) hq hz
+  exact complexMGF_isingBlockMeasure_ne_zero (fun _ _ _ ↦ hK _) hq hz
 
 end TauCeti.LatticeFieldTheory

@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.ComplexMGF
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Partition functions of lattice fields in a complex external field
@@ -28,8 +29,6 @@ the Lee–Yang theorem (`TauCeti.LatticeFieldTheory.leeYang`, for the Ising sing
 * `TauCeti.LatticeFieldTheory.integral_cexp_sum_gibbsMeasure`: the joint Laplace transform of the
   Gibbs measure is `Z(h) / Z(0)`; `complexMGF_sum_gibbsMeasure` is the case of a linear combination
   of the field.
-* `TauCeti.LatticeFieldTheory.IsAdmissible.differentiable_complexMGF`: the Laplace transform of an
-  admissible single-site measure is entire.
 -/
 
 public section
@@ -84,39 +83,23 @@ theorem complexPartitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (
   exact Equiv.sum_comp e fun x ↦ h x * φ x
 
 omit [DecidableEq V] in
-/-- If the product of copies of `ρ` integrates a continuous function without zeros, then `ρ` is
-finite on bounded intervals, and so σ-finite. -/
-private theorem sigmaFinite_of_integrable_pi [Nonempty V] {F : (V → ℝ) → ℂ} (hF : Continuous F)
-    (h0 : ∀ φ, F φ ≠ 0) (hi : Integrable F (Measure.pi fun _ : V ↦ ρ)) : SigmaFinite ρ := by
-  have hfin (n : ℕ) : ρ (Set.Icc (-n : ℝ) n) < ⊤ := by
-    obtain ⟨φ₀, -, hmin⟩ := (isCompact_univ_pi fun _ : V ↦
-      isCompact_Icc (a := (-n : ℝ)) (b := n)).exists_isMinOn
-        ⟨0, fun _ _ ↦ by simp⟩ hF.norm.continuousOn
-    have hbox : Measure.pi (fun _ : V ↦ ρ) (Set.univ.pi fun _ ↦ Set.Icc (-n : ℝ) n) < ⊤ :=
-      (measure_mono fun φ hφ ↦ hmin hφ).trans_lt
-        (hi.measure_norm_ge_lt_top (norm_pos_iff.mpr (h0 φ₀)))
-    have : IsFiniteMeasure (Measure.pi fun _ : V ↦ ρ.restrict (Set.Icc (-n : ℝ) n)) := by
-      rw [← Measure.restrict_pi_pi_of_measurableSet _ fun _ ↦ measurableSet_Icc]
-      exact ⟨by simpa using hbox⟩
-    rcases eq_zero_or_neZero (ρ.restrict (Set.Icc (-n : ℝ) n)) with h | h
-    · simp [Measure.restrict_eq_zero.mp h]
-    · have := Measure.isFiniteMeasure_of_pi
-        (μ := fun _ : V ↦ ρ.restrict (Set.Icc (-n : ℝ) n)) (Classical.arbitrary V)
-      simpa using measure_lt_top (ρ.restrict (Set.Icc (-n : ℝ) n)) Set.univ
-  exact ⟨⟨{
-    set := fun n ↦ Set.Icc (-n : ℝ) n
-    set_mem := fun _ ↦ trivial
-    finite := hfin
-    spanning := Set.eq_univ_of_forall fun x ↦
-      Set.mem_iUnion.mpr ((exists_nat_ge |x|).imp fun _ h ↦ abs_le.mp h) }⟩⟩
+/-- If a product of copies of `ρ` integrates the exponential of a complex function, then `ρ` is
+σ-finite. -/
+private theorem sigmaFinite_of_integrable_cexp_pi [Nonempty V] {f : (V → ℝ) → ℂ}
+    (hf : Integrable (fun φ ↦ Complex.exp (f φ)) (Measure.pi fun _ : V ↦ ρ)) : SigmaFinite ρ := by
+  rcases eq_zero_or_neZero ρ with rfl | _
+  · infer_instance
+  have : SigmaFinite (Measure.pi fun _ : V ↦ ρ) :=
+    Measure.sigmaFinite_of_integrable_exp (f := fun φ ↦ (f φ).re)
+      (by simpa only [Complex.norm_exp] using hf.norm)
+  exact Measure.sigmaFinite_of_pi (μ := fun _ : V ↦ ρ) (Classical.arbitrary V)
 
 /-- For a single-site measure that is not σ-finite the integral diverges, and the partition function
 in a complex field has the value zero. -/
 theorem complexPartitionFunction_of_not_sigmaFinite [Nonempty V] (hρ : ¬ SigmaFinite ρ)
     (J : Sym2 V → ℝ) (h : V → ℂ) : complexPartitionFunction J ρ h = 0 := by
   rw [complexPartitionFunction_def]
-  exact integral_undef fun hi ↦
-    hρ (sigmaFinite_of_integrable_pi (by fun_prop) (fun _ ↦ Complex.exp_ne_zero _) hi)
+  exact integral_undef fun hi ↦ hρ (sigmaFinite_of_integrable_cexp_pi hi)
 
 /-- For an even single-site measure, the partition function is an even function of the field. -/
 @[simp]
@@ -141,9 +124,8 @@ theorem complexPartitionFunction_zero_left (h : V → ℂ) :
   swap
   · -- Both sides are integrals of functions that are not integrable.
     have hz (z : ℂ) : complexMGF id ρ z = 0 := integral_undef fun hi ↦
-      hρ (sigmaFinite_of_integrable_pi (V := Unit) (F := fun φ ↦ Complex.exp (z * φ ()))
-        (by fun_prop) (fun _ ↦ Complex.exp_ne_zero _)
-        (((measurePreserving_funUnique ρ Unit).integrable_comp hi.aestronglyMeasurable).mpr hi))
+      hρ (Measure.sigmaFinite_of_integrable_exp (f := fun φ ↦ (z * φ).re)
+        (by simpa only [Complex.norm_exp, id_eq] using hi.norm))
     rw [complexPartitionFunction_of_not_sigmaFinite hρ,
       Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary V)) (hz _)]
   simp_rw [complexPartitionFunction_def, hamiltonian_zero_left, neg_zero, Complex.ofReal_zero,
@@ -175,11 +157,5 @@ theorem complexMGF_sum_gibbsMeasure (J : Sym2 V → ℝ) (ρ : Measure ℝ) (q :
       complexPartitionFunction J ρ (fun x ↦ z * q x) / (partitionFunction J ρ).toReal := by
   rw [← integral_cexp_sum_gibbsMeasure, complexMGF]
   simp [Finset.mul_sum, mul_assoc]
-
-/-- The Laplace transform of an admissible measure is entire. -/
-theorem IsAdmissible.differentiable_complexMGF (hρ : IsAdmissible ρ) :
-    Differentiable ℂ (complexMGF id ρ) := by
-  have h : integrableExpSet id ρ = Set.univ := Set.eq_univ_of_forall hρ.integrable_exp_mul
-  simpa [h, differentiableOn_univ] using differentiableOn_complexMGF (X := id) (μ := ρ)
 
 end TauCeti.LatticeFieldTheory

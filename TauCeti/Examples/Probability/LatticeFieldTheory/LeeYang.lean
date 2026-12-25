@@ -63,7 +63,8 @@ theorem complexPartitionFunction_fin_two (J : Sym2 (Fin 2) → ℝ) (h : ℂ) :
   field_simp [Complex.exp_ne_zero]
   ring
 
-/-- If `x ≥ 1`, then `cosh (2h) = -x` at `h = ½ log (x + √(x² - 1)) + iπ/2`. -/
+/-- If `0 < x + y` and `(x + y) (x - y) = 1`, then `cosh (2h) = -x` at
+`h = ½ log (x + y) + iπ/2`; for instance `y = √(x² - 1)` with `x ≥ 1`. -/
 theorem cosh_two_mul_half_log_add {x y : ℝ} (hx : 0 < x + y) (hxy : (x + y) * (x - y) = 1) :
     Complex.cosh (2 * ((Real.log (x + y) / 2 : ℝ) + Real.pi / 2 * Complex.I)) = -x := by
   have h : (2 * ((Real.log (x + y) / 2 : ℝ) + Real.pi / 2 * Complex.I) : ℂ) =
@@ -102,14 +103,7 @@ Laplace transform `(3 + cosh (2h)) / 4`. -/
 theorem complexMGF_mixed_sign (h : ℂ) :
     complexMGF id (isingBlockMeasure (fun _ : Sym2 (Fin 2) ↦ Real.log 3 / 2) ![1, -1]) h =
       (3 + Complex.cosh (2 * h)) / 4 := by
-  have hint (a : ℝ) : Integrable (fun φ : ℝ ↦ Complex.exp (h * (id φ : ℝ))) (Measure.dirac a) :=
-    integrable_dirac (by simp)
-  rw [IsingBlock.isingBlockMeasure_mixed_sign, complexMGF, integral_add_measure
-    ((hint 0).smul_measure ENNReal.ofReal_ne_top)
-    (((hint 2).add_measure (hint (-2))).smul_measure ENNReal.ofReal_ne_top),
-    integral_smul_measure, integral_smul_measure, integral_add_measure (hint 2) (hint (-2)),
-    integral_dirac, integral_dirac, integral_dirac, ENNReal.toReal_ofReal (by norm_num),
-    ENNReal.toReal_ofReal (by norm_num), Complex.cosh]
+  rw [complexMGF, IsingBlock.integral_isingBlockMeasure_mixed_sign, Complex.cosh]
   simp only [id_eq, Complex.real_smul, Complex.ofReal_zero, mul_zero, Complex.exp_zero]
   push_cast
   ring_nf
