@@ -34,7 +34,7 @@ instead has half these derivatives.
   `s₀` of `L` with `Γ_ℂ(s₀) ≠ 0`.
 * `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero` and
   `TauCeti.deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero`: at a zero of `L` at `s = 1`, the
-  completion has derivative `√N L'(1) / π`.
+  completion has derivative `√N L'(1) / π` (the `deriv` form needs no differentiability of `L`).
 * `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_of_eq_zero`: the same constant for the
   completion of the motivic shift `s ↦ L(s - 1/2)` of a function vanishing at `1/2`.
 
@@ -82,12 +82,34 @@ theorem hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤
   ring
 
 /-- **The completed L-function at a central zero `s = 1`**, as a value of `deriv`: for a real
-`N ≥ 0` and `L` differentiable at a zero `s = 1`, `λ'(1) = √N L'(1) / π`. -/
-theorem deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
-    (hL : DifferentiableAt ℂ L 1) (hL1 : L 1 = 0) :
+`N ≥ 0` and a zero `s = 1` of `L`, `λ'(1) = √N L'(1) / π`. No differentiability of `L` is
+needed: if `L` is not differentiable at `1`, neither is `λ` (for `N > 0`), and both sides
+are `0`. -/
+theorem deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N) (hL1 : L 1 = 0) :
     deriv (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s * L s) 1 =
-      Real.sqrt N * deriv L 1 / Real.pi :=
-  (hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero hN hL.hasDerivAt hL1).deriv
+      Real.sqrt N * deriv L 1 / Real.pi := by
+  by_cases hL : DifferentiableAt ℂ L 1
+  · exact (hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero hN hL.hasDerivAt hL1).deriv
+  rw [deriv_zero_of_not_differentiableAt hL, mul_zero, zero_div]
+  rcases hN.eq_or_lt with rfl | hN
+  · -- For `N = 0` the completion vanishes near `1`.
+    have h0 : (fun s : ℂ ↦ ((0 : ℝ) : ℂ) ^ (s / 2) * Gammaℂ s * L s) =ᶠ[𝓝 1] fun _ ↦ 0 := by
+      filter_upwards [eventually_ne_nhds one_ne_zero] with s hs
+      simp [zero_cpow (div_ne_zero hs two_ne_zero)]
+    rw [h0.deriv_eq, deriv_const]
+  -- For `N > 0` the completion factor is differentiable and nonzero at `1`, so dividing it out
+  -- would make `L` differentiable at `1`.
+  refine deriv_zero_of_not_differentiableAt fun h ↦ hL ?_
+  have hΓ : Gammaℂ 1 ≠ 0 := by simp [Gammaℂ_one, Real.pi_ne_zero]
+  have hN0 : (N : ℂ) ≠ 0 := ofReal_ne_zero.mpr hN.ne'
+  have hg : DifferentiableAt ℂ (fun s : ℂ ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s) 1 :=
+    ((differentiableAt_id.div_const 2).const_cpow (.inl hN0)).mul
+      (Complex.differentiableAt_Gammaℂ hΓ)
+  refine (h.div hg (by simp [hN0])).congr_of_eventuallyEq ?_
+  filter_upwards [(Complex.continuousAt_Gammaℂ hΓ).eventually_ne hΓ] with s hs
+  have hc : (N : ℂ) ^ (s / 2) ≠ 0 := by simp [cpow_eq_zero_iff, hN0]
+  simp only [Pi.div_apply]
+  field_simp
 
 /-- **From the unitary centre to the motivic centre.** If `L` has derivative `L'` at a zero
 `s = 1/2`, then the completion of its motivic shift, `N^(s/2) Γ_ℂ(s) L(s - 1/2)`, has derivative
