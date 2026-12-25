@@ -33,8 +33,9 @@ In the same way, a product `X × E` with a real vector space `E` deforms onto it
 
 It also records that inverting a homotopy equivalence twice gives it back, and that a left and
 a right homotopy inverse of the same map are homotopic, so that a one-sided homotopy inverse of a
-homotopy equivalence is automatically two-sided, and that a map homotopic to a homotopy
-equivalence is one too, with the same homotopy inverse.
+homotopy equivalence is automatically two-sided, that composing with a homotopy equivalence
+reflects homotopy, and that a map homotopic to a homotopy equivalence is one too, with the same
+homotopy inverse.
 
 ## Main declarations
 
@@ -75,6 +76,8 @@ equivalence is one too, with the same homotopy inverse.
   has a left homotopy inverse itself is a right homotopy inverse.
 * `ContinuousMap.HomotopyEquiv.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id`: a map is a
   left homotopy inverse of a homotopy equivalence if and only if it is a right homotopy inverse.
+* `ContinuousMap.HomotopyEquiv.comp_homotopic_comp_iff`: composing with a homotopy equivalence
+  preserves and reflects homotopy of maps.
 * `ContinuousMap.HomotopyEquiv.ofHomotopic`: a map homotopic to a homotopy equivalence is a
   homotopy equivalence.
 -/
@@ -353,6 +356,15 @@ theorem HomotopyEquiv.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id
   ⟨fun hg ↦ ((Homotopic.refl e.toFun).comp
       (hg.homotopic_of_comp_homotopic_id e.right_inv)).trans e.right_inv,
     fun hg ↦ hg.comp_homotopic_id_of_comp_homotopic_id e.left_inv⟩
+
+/-- **Composing with a homotopy equivalence preserves and reflects homotopy**: for `e : X ≃ₕ Y`, two
+maps `g` and `g'` into `X` are homotopic if and only if `e ∘ g` and `e ∘ g'` are. -/
+theorem HomotopyEquiv.comp_homotopic_comp_iff (e : X ≃ₕ Y) {g g' : C(Z, X)} :
+    (e.toFun.comp g).Homotopic (e.toFun.comp g') ↔ g.Homotopic g' := by
+  refine ⟨fun h ↦ ?_, (Homotopic.refl _).comp⟩
+  have key (g : C(Z, X)) : (e.invFun.comp (e.toFun.comp g)).Homotopic g := by
+    simpa only [comp_assoc, id_comp] using e.left_inv.comp (.refl g)
+  exact (key g).symm.trans (((Homotopic.refl _).comp h).trans (key g'))
 
 /-- **A map homotopic to a homotopy equivalence is a homotopy equivalence**, with the same
 homotopy inverse: `e.ofHomotopic f hf` has forward map `f`. -/
