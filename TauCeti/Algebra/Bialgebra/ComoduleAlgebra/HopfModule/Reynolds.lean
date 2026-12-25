@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Reynolds
-import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 
 /-!
 # Coinvariants of relative Hopf modules over a linearly reductive bialgebra
@@ -28,8 +27,6 @@ shows that taking the coinvariants of a relative Hopf module commutes with every
   coinvariants of `M ⊗[B] N`.
 * `TauCeti.Coalgebra.IsLinearlyReductive.smul_top_inf_coinvariants`: `J N ∩ N^{co H} = J N^{co H}`
   for an ideal `J` of `B`.
-* `TauCeti.Coalgebra.IsLinearlyReductive.exists_isHopfModuleHom_comp_eq`: equivariant maps out of
-  `A ⊗[k] V` lift along equivariant surjections.
 
 ## References
 
@@ -39,14 +36,13 @@ shows that taking the coinvariants of a relative Hopf module commutes with every
 
 public section
 
-open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.Coalgebra.IsLinearlyReductive
 
 open Comodule IsRelativeHopfModule
 
-universe u v w
+universe u v
 
 section Coinvariants
 
@@ -145,6 +141,7 @@ theorem range_lTensor_coinvariants_subtype :
           (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
     have hδ : (coinvariants B N hB).subtype ∘ₗ hH.reynoldsHopfModule B N hB =
         c ∘ₗ coactLinearMap B N hB :=
+      -- `reynoldsHopfModule` is by definition the codomain restriction of `c ∘ₗ coactLinearMap`.
       LinearMap.ext fun _ ↦ rfl
     have hι : c ∘ₗ (TensorProduct.AlgebraTensorModule.mk k B N H).flip 1 = LinearMap.id :=
       LinearMap.ext fun n ↦ by simp [c, sweedlerIntegral_one]
@@ -170,39 +167,5 @@ theorem smul_top_inf_coinvariants (J : Ideal B) :
   exact ⟨n, hn.left, congrArg Subtype.val (hH.reynoldsHopfModule_apply_coe hB ⟨n, hn.right⟩)⟩
 
 end Coinvariants
-
-section Lift
-
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
-  (hH : IsLinearlyReductive.{u, v, u} k H)
-  {A V : Type*} [CommSemiring A] [Algebra k A] [ComoduleAlgebra k H A]
-  [AddCommMonoid V] [Module k V] [Comodule k H V]
-  {N P : Type w} [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N]
-  [Comodule k H N] [IsRelativeHopfModule k H A N]
-  [AddCommMonoid P] [Module k P] [Module A P] [IsScalarTower k A P] [Comodule k H P]
-
-include hH in
-/-- **Equivariant maps lift along equivariant surjections.** Let `p : N → P` be a surjective
-`A`-linear map that is also a morphism of comodules `q`, where `N` is a relative Hopf module. Then
-each equivariant `A`-linear map `A ⊗[k] V → P` is the composite of `p` with an equivariant
-`A`-linear map `A ⊗[k] V → N`. -/
-theorem exists_isHopfModuleHom_comp_eq {p : N →ₗ[A] P} (q : Comodule.Hom k H N P)
-    (hqp : ∀ n, q n = p n) (hp : Function.Surjective p) {f : A ⊗[k] V →ₗ[A] P}
-    (hf : IsHopfModuleHom k H f) :
-    ∃ g : A ⊗[k] V →ₗ[A] N, IsHopfModuleHom k H g ∧ p ∘ₗ g = f := by
-  have : Epi (ComoduleCat.ofHom (f := q)) :=
-    ConcreteCategory.epi_of_surjective _ fun x ↦ (hp x).imp fun n hn ↦ (hqp n).trans hn
-  have := ComoduleCat.isSplitEpi_of_isLinearlyReductive hH (ComoduleCat.ofHom (f := q))
-  let s : Comodule.Hom k H P N := section_ (ComoduleCat.ofHom (f := q))
-  have hs (x : P) : q (s x) = x :=
-    ConcreteCategory.congr_hom (IsSplitEpi.id (ComoduleCat.ofHom (f := q))) x
-  refine ⟨(s.comp hf.restrict).toLinearMap.liftBaseChange A,
-    isHopfModuleHom_liftBaseChange _, ?_⟩
-  refine TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, map_smul, Comodule.Hom.coe_toLinearMap,
-    Comodule.Hom.comp_apply, ← hqp, hs, IsHopfModuleHom.restrict_apply, ← map_smul,
-    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
-end Lift
 
 end TauCeti.Coalgebra.IsLinearlyReductive
