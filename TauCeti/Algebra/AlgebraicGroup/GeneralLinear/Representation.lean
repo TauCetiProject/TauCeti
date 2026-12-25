@@ -83,6 +83,7 @@ def matrixAction : Matrix.GeneralLinearGroup (Fin n) R →* Module.End R M :=
     (pointsMulEquiv (R := R) (A := R) n).symm.toMonoidHom
 
 /-- An invertible matrix acts as the point of `GLₙ` that it names. -/
+@[simp ←]
 theorem matrixAction_apply (g : Matrix.GeneralLinearGroup (Fin n) R) :
     matrixAction M g =
       basePointsRepresentation (H := coordinateHopfAlgebra R n) M (generalLinearToPoint n g) := by
@@ -95,6 +96,7 @@ def matrixDifferential : Matrix (Fin n) (Fin n) R →ₗ⁅R⁆ Module.End R M :
     (tangentLieEquivMatrix (R := R) (B := R) n).symm.toLieHom
 
 /-- A matrix acts as the tangent vector to `GLₙ` at the identity that it names. -/
+@[simp ←]
 theorem matrixDifferential_apply (X : Matrix (Fin n) (Fin n) R) :
     matrixDifferential M X = differential (R := R) (H := coordinateHopfAlgebra R n) (M := M)
       ((tangentLieEquivMatrix (R := R) (B := R) n).symm X) :=
