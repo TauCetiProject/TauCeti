@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Immersion
-public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import TauCeti.Geometry.Symplectic.Lagrangian.FigureEight
-import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Examples.Geometry.Manifold.NormalForm.Immersion
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
-import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Euclidean
+import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
 
 /-!
 # Examples: the hypotheses of the extrinsic characterization of Sobolev maps
@@ -29,7 +28,7 @@ concern the two hypotheses, that `ι` is a split immersion and that `f` is conti
   linear, continuous and injective (`TauCeti.Examples.HarmonicDiagonal.injective_j`), but it has no
   continuous linear left inverse (`TauCeti.Examples.HarmonicDiagonal.not_hasLeftInverse_j`), so it
   is not a split immersion at any point
-  (`TauCeti.SobolevImmersionCheck.not_isImmersionAt_harmonicDiagonal`).
+  (`TauCeti.Examples.HarmonicDiagonal.not_isImmersionAt_j`).
 * The curve `ι t = (sin t, sin t cos t)`, `0 < t < 2π`, is the figure eight `TauCeti.figureEight`
   without the parameter `0` of its double point. It is an injective immersion
   (`TauCeti.SobolevImmersionCheck.injective_slitFigureEight`,
@@ -45,11 +44,9 @@ public section
 noncomputable section
 
 open Function MeasureTheory Set TopologicalSpace
-open scoped ContDiff ENNReal Manifold lp
+open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti.SobolevImmersionCheck
-
-open TauCeti.Examples
 
 variable {p : ℝ≥0∞}
 
@@ -63,7 +60,7 @@ variable {B C : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddComm
 /-- The inclusion `v ↦ (v, 0)` of a factor is a split immersion. -/
 theorem isImmersion_inl {n : ℕ∞ω} :
     Manifold.IsImmersion 𝓘(ℝ, B) 𝓘(ℝ, B × C) n (ContinuousLinearMap.inl ℝ B C) :=
-  ContinuousLinearMap.HasLeftInverse.isImmersion ⟨ContinuousLinearMap.fst ℝ B C, fun _ ↦ rfl⟩
+  ContinuousLinearMap.HasLeftInverse.inl.isImmersion
 
 /-- Composing with the inclusion `v ↦ (v, 0)` of a factor does not change the Sobolev class. The
 other factor must be complete, because weak derivatives take values in complete spaces. -/
@@ -73,28 +70,10 @@ theorem isSobolevMap_inl_comp_iff [CompleteSpace C] {E H M : Type*}
     {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 1 M] {f : M → B} :
     IsSobolevMap I 𝓘(ℝ, B × C) p (fun x ↦ (f x, (0 : C))) ↔ IsSobolevMap I 𝓘(ℝ, B) p f := by
-  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
-  · exact iff_of_true (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-      (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : CompleteSpace (B × C) := (h.memW1pLoc x₀).completeSpace
-    have : CompleteSpace B := .fst_of_prod (X := C)
-    exact h.contMDiff_comp (contDiff_fst (n := 1)).contMDiff le_rfl
-  · have : CompleteSpace B := (h.memW1pLoc x₀).completeSpace
-    exact h.contMDiff_comp (g := ContinuousLinearMap.inl ℝ B C)
-      (ContinuousLinearMap.contDiff (n := 1) _).contMDiff le_rfl
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  exact isSobolevMap_prodMk_iff.trans (and_iff_left (isSobolevMap_const 0))
 
 end Inclusion
-
-/-! ### An injective linear map that is not a split immersion -/
-
-/-- The map `(x_n) ↦ (x_n / (n + 1))` of `ℓ²` is not a split immersion at any point, since it is
-linear and has no continuous linear left inverse. -/
-theorem not_isImmersionAt_harmonicDiagonal (x : ℓ²(ℕ, ℝ)) :
-    ¬ Manifold.IsImmersionAt 𝓘(ℝ, ℓ²(ℕ, ℝ)) 𝓘(ℝ, ℓ²(ℕ, ℝ)) 1 (HarmonicDiagonal.j ℝ) x := fun h ↦ by
-  rw [((HarmonicDiagonal.j ℝ).contDiff (n := 1)).contDiffOn.isImmersionAt_iff_hasLeftInverse
-    isOpen_univ (mem_univ x) le_rfl, (HarmonicDiagonal.j ℝ).fderiv] at h
-  exact HarmonicDiagonal.not_hasLeftInverse_j h
 
 /-! ### A figure eight and a discontinuous map -/
 
