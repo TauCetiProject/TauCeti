@@ -43,7 +43,8 @@ theorem smul_cocharacterClass_shimuraDatum_eq_self_iff (σ : ℂ ≃ₐ[ℚ] ℂ
       σ ∈ Φ.reflexField.fixingSubgroup := by
   refine (PureDatum.smul_cocharacterClass_ofTorus_eq_self_iff _ _ σ).trans ?_
   rw [Φ.cocharacter_shimuraDatum, mem_fixingSubgroup_reflexField_iff,
-    ← scalarConjCocharacter_cocharacter_eq_self_iff]
+    ← scalarConjCocharacter_cocharacter_eq_cocharacter_iff]
+  -- `rw` does not apply here: the coordinate algebra of the datum only reduces to that of the torus
   exact CommHopfAlgCat.hom_ext_iff.trans
     (Eq.congr_left (CocharacterClass.scalarConjCocharacter_hom σ _))
 

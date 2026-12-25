@@ -177,16 +177,13 @@ private theorem restrictionPoints_mapValue {R R' : Type*} [CommRing R] [Algebra 
       AlgHom.mapValue g (Φ.restrictionPoints R f) := by
   apply AlgHom.baseChangePointsMulEquiv.symm.injective
   apply (multiplicativeGroupPoints ℚ E R').injective
-  have h := multiplicativeGroupPoints_naturality (g.restrictScalars ℚ)
-    (AlgHom.baseChangePointsMulEquiv.symm (Φ.restrictionPoints R f))
-  have hg : AlgHom.baseChangePointsMulEquiv.symm (AlgHom.mapValue g (Φ.restrictionPoints R f)) =
-      toConv ((g.restrictScalars ℚ).comp
-        (AlgHom.baseChangePointsMulEquiv.symm (Φ.restrictionPoints R f)).ofConv) :=
-    WithConv.ofConv_injective <| AlgHom.ext fun x ↦ by simp
-  rw [multiplicativeGroupPoints_restrictionPoints, delignePoints_mapValue, hg, h,
-    multiplicativeGroupPoints_restrictionPoints]
-  exact Units.ext <| Algebra.TensorProduct.comm_comp_map_apply (g.restrictScalars ℚ)
-    (AlgHom.id ℚ E) (Φ.delignePoints R f : R ⊗[ℚ] E)
+  rw [multiplicativeGroupPoints_restrictionPoints, delignePoints_mapValue,
+    AlgHom.baseChangePointsMulEquiv_symm_mapValue, AlgHom.mapValue_apply,
+    multiplicativeGroupPoints_naturality, multiplicativeGroupPoints_restrictionPoints]
+  ext
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  -- the base changes of `g` over `ℝ`, `E` and `ℚ` have the same underlying function
+  exact Algebra.TensorProduct.comm_comp_map_apply (g.restrictScalars ℚ) (AlgHom.id ℚ E) _
 
 /-- The homomorphisms `restrictionPoints` as a map of group functors on real algebras. -/
 private noncomputable def restrictionPointsMap :
@@ -201,6 +198,12 @@ private noncomputable def restrictionPointsMap :
     intro (x : HopfAlgebra.points (R := ℝ) (H := DeligneTorus.S) A)
     exact Φ.restrictionPoints_mapValue g.hom x
 
+private theorem restrictionPointsMap_app_apply (A : CommAlgCat ℝ) [Algebra ℚ A]
+    (f : WithConv (DeligneTorus.S →ₐ[ℝ] A)) :
+    Φ.restrictionPointsMap.app A f = Φ.restrictionPoints A f := by
+  obtain rfl : ‹Algebra ℚ A› = Algebra.compHom A (algebraMap ℚ ℝ) := Subsingleton.elim _ _
+  rfl
+
 /-- **The Deligne homomorphism `h_Φ : S → (Res_{E/ℚ} 𝔾ₘ)_ℝ` of a CM type `Φ` on `E`**, as a map of
 coordinate Hopf algebras. On points it is `TauCeti.CMType.delignePoints`, by
 `TauCeti.CMType.multiplicativeGroupPoints_mapDomain_deligneHom`. -/
@@ -213,11 +216,13 @@ private theorem mapDomain_deligneHom {R : Type*} [CommRing R] [Algebra ℝ R] [A
     (f : WithConv (DeligneTorus.S →ₐ[ℝ] R)) :
     BialgHom.mapDomain Φ.deligneHom.hom f = Φ.restrictionPoints R f := by
   let := Algebra.compHom DeligneTorus.S (algebraMap ℚ ℝ)
-  -- a map of points functors is determined by its value at the generic point
-  refine (CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app Φ.restrictionPointsMap
-    (CommAlgCat.of ℝ R) f).trans <|
-      (Φ.restrictionPoints_mapValue f.ofConv (toConv (AlgHom.id ℝ _))).symm.trans ?_
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [BialgHom.mapDomain_apply, deligneHom]
+  -- the values of the points functor at `CommAlgCat.of ℝ R` reduce to the points over `R`
+  refine (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply
+    (CommHopfAlgCat.homOfPointsMap Φ.restrictionPointsMap) (CommAlgCat.of ℝ R) f).symm.trans ?_
+  rw [CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app, restrictionPointsMap_app_apply,
+    ← restrictionPoints_mapValue, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
+    toConv_ofConv]
 
 /-- **The Deligne homomorphism `h_Φ` on points.** For a real algebra `R`, the point `h_Φ(f)` of
 `Res_{E/ℚ} 𝔾ₘ` over `R` has the unit `delignePoints Φ R f` of `R ⊗[ℚ] E`. -/

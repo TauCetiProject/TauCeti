@@ -28,8 +28,10 @@ preserves `Φ`.
 * `TauCeti.CMType.cocharacter`: the cocharacter `μ_Φ`.
 * `TauCeti.CMType.cocharacter_multiplicativeGroupCharacter`: its values on the characters `χ_φ`.
 * `TauCeti.CMType.cocharacter_injective`: `Φ` is determined by `μ_Φ`.
-* `TauCeti.CMType.scalarConjCocharacter_cocharacter_eq_self_iff`: an automorphism of `ℂ` fixes
-  `μ_Φ` if and only if it preserves `Φ`.
+* `TauCeti.CMType.scalarConjCocharacter_cocharacter_eq_cocharacter_iff`: an automorphism `σ` of `ℂ`
+  carries `μ_Φ` to `μ_Ψ` if and only if `σΦ = Ψ`; for `Ψ = Φ` it fixes `μ_Φ` if and only if it
+  preserves `Φ`.
+* `TauCeti.CMType.cocharacter_smul_ringAut`: `μ_{σΦ}` is the transport of `μ_Φ` by `σ`.
 
 ## References
 
@@ -125,33 +127,36 @@ theorem scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter (σ : ℂ
     Φ.cocharacter.scalarConjCocharacter σ
         (multiplicativeGroupCharacter (K := ℚ) ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom).val =
       Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val := by
-  classical
   have hσ : ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom = σ • φ.toRatAlgHom := AlgHom.ext fun _ ↦ by simp
   rw [hσ, ← smul_multiplicativeGroupCharacter, ScalarAut.val_smul,
-    BialgHom.scalarConjCocharacter_smul, cocharacter_multiplicativeGroupCharacter]
-  split_ifs
-  · rw [LaurentPolynomial.T, AddMonoidAlgebra.mapRingEquiv_single, map_one]
-  · exact map_one _
+    BialgHom.scalarConjCocharacter_smul_of_isGroupLikeElem _ _ (GroupLike.isGroupLikeElem_val _)]
 
-/-- **An automorphism `σ` of `ℂ` fixes the cocharacter `μ_Φ` if and only if `σΦ = Φ`.** -/
-theorem scalarConjCocharacter_cocharacter_eq_self_iff (σ : ℂ ≃ₐ[ℚ] ℂ) :
-    Φ.cocharacter.scalarConjCocharacter σ = Φ.cocharacter ↔
-      ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ ∈ Φ ↔ φ ∈ Φ := by
+variable {Φ} in
+/-- **An automorphism `σ` of `ℂ` carries `μ_Φ` to `μ_Ψ` if and only if `σΦ = Ψ`.** In particular
+`σ` fixes `μ_Φ` if and only if it preserves `Φ`. -/
+theorem scalarConjCocharacter_cocharacter_eq_cocharacter_iff {Ψ : CMType E} {σ : ℂ ≃ₐ[ℚ] ℂ} :
+    Φ.cocharacter.scalarConjCocharacter σ = Ψ.cocharacter ↔
+      ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ ∈ Ψ ↔ φ ∈ Φ := by
   classical
   have : Algebra.Etale ℚ E :=
     algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
   have key := Φ.scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter σ
   constructor
-  · intro hσ φ
-    have hφ := key φ
-    rw [hσ] at hφ
-    rw [← cocharacter_multiplicativeGroupCharacter_eq_T_one_iff, hφ,
+  · intro h φ
+    rw [← cocharacter_multiplicativeGroupCharacter_eq_T_one_iff, ← h, key,
       cocharacter_multiplicativeGroupCharacter_eq_T_one_iff]
-  · intro hσ
+  · intro h
     refine BialgHom.coe_toAlgHom_injective <| algHom_ext_multiplicativeGroupCharacter fun τ ↦ ?_
     obtain ⟨φ, rfl⟩ : ∃ φ : E →+* ℂ, ((σ : ℂ →+* ℂ).comp φ).toRatAlgHom = τ :=
       ⟨(σ.symm : ℂ →+* ℂ).comp τ, by ext; simp⟩
     rw [BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, key]
-    simp only [cocharacter_multiplicativeGroupCharacter, hσ]
+    simp only [cocharacter_multiplicativeGroupCharacter, h]
+
+/-- **Galois transport of the cocharacter.** The cocharacter of `σΦ` is the transport of `μ_Φ` by
+the automorphism `σ` of `ℂ`. -/
+@[simp]
+theorem cocharacter_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CMType E) :
+    (σ • Φ).cocharacter = Φ.cocharacter.scalarConjCocharacter (RingEquiv.toRatAlgEquiv σ) :=
+  (scalarConjCocharacter_cocharacter_eq_cocharacter_iff.2 fun _ ↦ comp_mem_smul_iff).symm
 
 end TauCeti.CMType
