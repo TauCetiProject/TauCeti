@@ -171,11 +171,12 @@ letters of `w`, counted with multiplicity. -/
 theorem cons_map_swapDrop (w : Fin (n + 1) → α) :
     w (firstMax w) ::ₘ Finset.univ.val.map (swapDrop w : Fin n → α) =
       Finset.univ.val.map w := by
+  -- The letters of `Fin.snoc u d` are `d` together with the letters of `u`.
+  have hsnoc (u : Fin n → α) (d : α) :
+      Finset.univ.val.map (Fin.snoc (α := fun _ ↦ α) u d) = d ::ₘ Finset.univ.val.map u := by
+    simp [Fin.univ_castSuccEmb]
   conv_rhs => rw [← snoc_swapDrop_comp_swap w, ← Multiset.map_map,
-    Multiset.map_univ_val_equiv]
-  rw [Fin.univ_val_map, Fin.univ_val_map, List.ofFn_succ', List.concat_eq_append,
-    ← Multiset.coe_add, Multiset.add_comm]
-  simp
+    Multiset.map_univ_val_equiv, hsnoc]
 
 /-- The sum of the letters of `swapDrop w` and the removed letter is the sum of the letters
 of `w`. -/
@@ -345,20 +346,6 @@ private theorem sumCond_firstMax_swapDrop_unique [SigmaFinite μ] (k : ℕ) (j :
     simp [mul_comm]
   · rw [measure_empty, mul_zero]
 
-/-- Converting the conditioned mass of `sumCond_firstMax_swapDrop_unique` to `ℝ`: summed over the
-`r + 1` positions of the maximum, it is `residualWeight μ k u * (wordLaw μ r).real {u}`. -/
-private theorem mul_toReal_sumCond_firstMax_swapDrop_unique (k : ℕ) (u : Fin r → ℕ) :
-    ((r : ℝ) + 1) * (if ∑ i, u i ≤ k ∧ ∀ i, u i < k - ∑ l, u l then
-        (wordLaw μ (r + 1) {w | ∑ i, w i = k})⁻¹ *
-          (μ {k - ∑ i, u i} * wordLaw μ r {u})
-      else 0).toReal = residualWeight μ k u * (wordLaw μ r).real {u} := by
-  rw [residualWeight_def]
-  split_ifs
-  · simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def,
-      ← sumMass_eq_wordLaw_real]
-    ring
-  · simp
-
 /-- The joint law of the position of the maximum and the residual word on the event of a unique
 maximum: for a word of `r + 1` letters of law `μ` conditioned on the sum `k`, the probability that
 the first largest letter is at `j`, that the residual word is `u` and that the maximum is unique is
@@ -369,8 +356,12 @@ theorem sumCond_real_firstMax_swapDrop_unique [SigmaFinite μ] (k : ℕ) (j : Fi
     (sumCond μ (r + 1) k).real
         {w | firstMax w = j ∧ swapDrop w = u ∧ ∃! i, ∀ l, w l ≤ w i} =
       residualWeight μ k u * (wordLaw μ r).real {u} / (r + 1) := by
-  rw [← mul_toReal_sumCond_firstMax_swapDrop_unique, measureReal_def,
-    sumCond_firstMax_swapDrop_unique, mul_div_cancel_left₀ _ (by positivity)]
+  rw [measureReal_def, sumCond_firstMax_swapDrop_unique, residualWeight_def]
+  split_ifs
+  · simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def,
+      ← sumMass_eq_wordLaw_real]
+    field_simp
+  · simp
 
 /-- The exact law of the residual word on the event of a unique maximum, for words of length
 `r + 1`. -/
@@ -385,10 +376,12 @@ private theorem sumCond_succ_real_swapDrop_unique [SigmaFinite μ] (k : ℕ) (u 
   have hdisj : Pairwise (Function.onFun Disjoint fun j : Fin (r + 1) ↦
       {w : Fin (r + 1) → ℕ | firstMax w = j ∧ swapDrop w = u ∧ ∃! i, ∀ l, w l ≤ w i}) :=
     fun j l hjl ↦ Set.disjoint_left.2 fun w hj hl ↦ hjl (hj.1.symm.trans hl.1)
-  rw [measureReal_def, hU, measure_iUnion hdisj fun _ ↦ .of_discrete, tsum_fintype]
-  simp only [sumCond_firstMax_swapDrop_unique, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, ENNReal.toReal_mul, Nat.cast_add, Nat.cast_one]
-  exact mul_toReal_sumCond_firstMax_swapDrop_unique k u
+  rw [hU, measureReal_iUnion_fintype hdisj (fun _ ↦ .of_discrete)
+    fun _ ↦ by rw [sumCond_def]; exact measure_ne_top _ _]
+  simp only [sumCond_real_firstMax_swapDrop_unique, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  field_simp
 
 /-- The exact law of the residual word on the event of a unique maximum: for `0 < n`, the
 probability under `sumCond μ n k` that the residual word `swapDrop w` is `u` and that the maximum
