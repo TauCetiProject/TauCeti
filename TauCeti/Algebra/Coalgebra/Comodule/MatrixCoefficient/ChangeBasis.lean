@@ -47,8 +47,9 @@ variable {R C M ι κ : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [
 theorem coefficientMatrix_reindex (b : Basis ι R M) (e : ι ≃ κ) :
     coefficientMatrix (C := C) (b.reindex e) = (coefficientMatrix (C := C) b).reindex e e := by
   ext i j
+  have h : (b.reindex e).coord i = b.coord (e.symm i) :=
+    LinearMap.ext fun m ↦ by rw [Basis.coord_apply, Basis.coord_apply, Basis.repr_reindex_apply]
   rw [Matrix.reindex_apply, Matrix.submatrix_apply, coefficientMatrix_apply,
-    coefficientMatrix_apply, Basis.reindex_apply]
-  congr 1
+    coefficientMatrix_apply, Basis.reindex_apply, h]
 
 end TauCeti.Comodule

@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
-import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
 # The Frobenius twist of a tensor power of the standard representation of `SL₂`
@@ -84,46 +84,7 @@ theorem semiInvariants_frobeniusTwist (p : ℕ) [Fact p.Prime] [CharP R p] (n : 
       (g.comp (frobeniusBialgHom R p n).toAlgHom).toLinearMap.semiInvariants 1 M :=
   LinearMap.semiInvariants_corestrict_eq_comp (frobeniusBialgHom R p n).toCoalgHom g.toLinearMap 1 M
 
-/-- A morphism of finitely generated comodules has a linear retraction. -/
-private def HasRetraction {C : Type u} [Ring C] [Bialgebra R C] {M N : FGComoduleCat.{u, u, u} R C}
-    (f : M ⟶ N) : Prop :=
-  ∃ r : N →ₗ[R] M, r ∘ₗ f.hom.toLinearMap = LinearMap.id
-
 variable {R}
-
-namespace HasRetraction
-
-variable {C : Type u} [Ring C] [Bialgebra R C] {M N P : FGComoduleCat.{u, u, u} R C}
-
-private theorem comp {f : M ⟶ N} {g : N ⟶ P} (hf : HasRetraction R f) (hg : HasRetraction R g) :
-    HasRetraction R (f ≫ g) := by
-  obtain ⟨r, hr⟩ := hf
-  obtain ⟨s, hs⟩ := hg
-  refine ⟨r ∘ₗ s, ?_⟩
-  rw [FGComoduleCat.toLinearMap_comp, LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ s, hs,
-    LinearMap.id_comp, hr]
-
-private theorem of_isIso (f : M ⟶ N) [IsIso f] : HasRetraction R f :=
-  ⟨(inv f).hom.toLinearMap, by
-    rw [← FGComoduleCat.toLinearMap_comp, IsIso.hom_inv_id, FGComoduleCat.toLinearMap_id]⟩
-
-private theorem whiskerLeft (P : FGComoduleCat.{u, u, u} R C) {f : M ⟶ N}
-    (hf : HasRetraction R f) : HasRetraction R (P ◁ f) := by
-  obtain ⟨r, hr⟩ := hf
-  refine ⟨r.lTensor P, ?_⟩
-  rw [← id_tensorHom, FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id,
-    ← LinearMap.lTensor_def]
-  exact (LinearMap.lTensor_comp _ _ _).symm.trans (hr ▸ LinearMap.lTensor_id _ _)
-
-private theorem whiskerRight {f : M ⟶ N} (hf : HasRetraction R f)
-    (P : FGComoduleCat.{u, u, u} R C) : HasRetraction R (f ▷ P) := by
-  obtain ⟨r, hr⟩ := hf
-  refine ⟨r.rTensor P, ?_⟩
-  rw [← tensorHom_id, FGComoduleCat.tensorHom_toLinearMap, FGComoduleCat.toLinearMap_id,
-    ← LinearMap.rTensor_def]
-  exact (LinearMap.rTensor_comp _ _ _).symm.trans (hr ▸ LinearMap.rTensor_id _ _)
-
-end HasRetraction
 
 section CharTwo
 
@@ -187,7 +148,7 @@ twist embeds in the tensor cube of the standard representation. -/
 private theorem exists_twist_to_cube :
     ∃ f : standardRep R 2 ⊗ (frobeniusTwist R 2 2).obj (standardRep R 2) ⟶
         standardRep R 2 ⊗ (standardRep R 2 ⊗ standardRep R 2),
-      HasRetraction R f := by
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
   let b := stdBasis R
   let f : Comodule.Hom R (coordinateHopfAlgebra R 2)
       (standardRep R 2 ⊗[R] (frobeniusTwist R 2 2).obj (standardRep R 2))
@@ -201,7 +162,7 @@ private theorem exists_twist_to_cube :
       (cubeRetractionMatrix R) ∘ₗ f.toLinearMap = LinearMap.id := by
     rw [Comodule.Hom.toLinearMap_ofMatrix, ← Matrix.toLin_mul, cubeRetractionMatrix_mul_cubeMatrix,
       Matrix.toLin_one]
-  exact ⟨⟨f⟩, _, h⟩
+  exact ⟨⟨f⟩, (FGComoduleCat.isSplitMono_forget₂_map_iff _).mpr ⟨_, h⟩⟩
 
 variable (R) in
 /-- In characteristic two, the tensor product of the standard representation with the Frobenius
@@ -209,42 +170,42 @@ twist of its `m`-th tensor power embeds in the tensor power of order `2 * m + 1`
 private theorem exists_twist_tensorPow_succ (m : ℕ) :
     ∃ f : standardRep R 2 ⊗ (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ⟶
         standardTensorPow R 2 (2 * m + 1),
-      HasRetraction R f := by
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
   induction m with
   | zero =>
-    exact ⟨standardRep R 2 ◁ (Functor.Monoidal.εIso (frobeniusTwist R 2 2)).inv, .of_isIso _⟩
+    exact ⟨standardRep R 2 ◁ (Functor.Monoidal.εIso (frobeniusTwist R 2 2)).inv, inferInstance⟩
   | succ m ih =>
     obtain ⟨f, hf⟩ := ih
     obtain ⟨g, hg⟩ := exists_twist_to_cube R
-    exact ⟨standardRep R 2 ◁ (Functor.Monoidal.μIso (frobeniusTwist R 2 2) (standardRep R 2)
+    refine ⟨standardRep R 2 ◁ (Functor.Monoidal.μIso (frobeniusTwist R 2 2) (standardRep R 2)
         (standardTensorPow R 2 m)).inv ≫
       (α_ _ _ _).inv ≫ g ▷ (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ≫ (α_ _ _ _).hom ≫
-      standardRep R 2 ◁ (α_ _ _ _).hom ≫ standardRep R 2 ◁ standardRep R 2 ◁ f,
-      (HasRetraction.of_isIso _).comp <| (HasRetraction.of_isIso _).comp <|
-      (hg.whiskerRight _).comp <| (HasRetraction.of_isIso _).comp <|
-      (HasRetraction.of_isIso _).comp <| (hf.whiskerLeft _).whiskerLeft _⟩
+      standardRep R 2 ◁ (α_ _ _ _).hom ≫ standardRep R 2 ◁ standardRep R 2 ◁ f, ?_⟩
+    simp only [Functor.map_comp]
+    infer_instance
 
 variable (R) in
 /-- **The Frobenius twist of a tensor power of the standard representation of `SL₂`, in
 characteristic two.** The Frobenius twist of `V^{⊗ m}` embeds in `V^{⊗ (2 * m + 2)}`, by a morphism
-of representations with a linear retraction. -/
+of representations with a linear retraction. The retraction is stated as a splitting of the
+underlying linear map; see `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`. -/
 theorem exists_frobeniusTwist_standardTensorPow_hom (m : ℕ) :
-    ∃ (f : (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ⟶
-        standardTensorPow R 2 (2 * m + 2))
-      (r : standardTensorPow R 2 (2 * m + 2) →ₗ[R]
-        (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m)),
-      r ∘ₗ f.hom.toLinearMap = LinearMap.id := by
+    ∃ f : (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ⟶
+        standardTensorPow R 2 (2 * m + 2),
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
   obtain ⟨f, hf⟩ := exists_twist_tensorPow_succ R m
   let _ := standardPairing R
-  have hη : HasRetraction R (η_ (standardRep R 2) (standardRep R 2)) := by
+  have hη : IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map
+      (η_ (standardRep R 2) (standardRep R 2))) := by
     let r : (Fin 2 → R) ⊗[R] (Fin 2 → R) →ₗ[R] R :=
       LinearMap.mul' R R ∘ₗ TensorProduct.map (LinearMap.proj 1) (LinearMap.proj 0)
-    refine ⟨r, LinearMap.ext_ring ((congrArg r (standardPairing_coevaluation_apply R 1)).trans ?_)⟩
+    refine (FGComoduleCat.isSplitMono_forget₂_map_iff _).mpr
+      ⟨r, LinearMap.ext_ring ((congrArg r (standardPairing_coevaluation_apply R 1)).trans ?_)⟩
     simp [r]
-  exact ⟨(λ_ _).inv ≫ η_ (standardRep R 2) (standardRep R 2) ▷ _ ≫ (α_ _ _ _).hom ≫
-      standardRep R 2 ◁ f,
-    (HasRetraction.of_isIso _).comp <| (hη.whiskerRight _).comp <|
-      (HasRetraction.of_isIso _).comp <| hf.whiskerLeft _⟩
+  refine ⟨(λ_ _).inv ≫ η_ (standardRep R 2) (standardRep R 2) ▷ _ ≫ (α_ _ _ _).hom ≫
+    standardRep R 2 ◁ f, ?_⟩
+  simp only [Functor.map_comp]
+  infer_instance
 
 variable (R) in
 /-- **Stabilizers and the Frobenius endomorphism, in characteristic two.** For every vector `t` of
@@ -257,12 +218,10 @@ theorem exists_mem_semiInvariants_iff_comp_frobeniusBialgHom {m : ℕ} (t : stan
         t' ∈ g.toLinearMap.semiInvariants 1 (standardTensorPow R 2 (2 * m + 2)) ↔
           t ∈ (g.comp (frobeniusBialgHom R 2 2).toAlgHom).toLinearMap.semiInvariants 1
             (standardTensorPow R 2 m) := by
-  obtain ⟨f, r, hr⟩ := exists_frobeniusTwist_standardTensorPow_hom R m
-  refine ⟨f t, fun {A} _ _ g ↦ (f.hom.map_mem_semiInvariants_iff ?_).trans <|
-    Iff.of_eq <| congrArg (t ∈ ·) (semiInvariants_frobeniusTwist R 2 2 g _)⟩
-  have h : r.rTensor A ∘ₗ f.hom.toLinearMap.rTensor A = LinearMap.id := by
-    rw [← LinearMap.rTensor_comp, hr, LinearMap.rTensor_id]
-  exact Function.LeftInverse.injective (LinearMap.congr_fun h)
+  obtain ⟨f, hf⟩ := exists_frobeniusTwist_standardTensorPow_hom R m
+  exact ⟨f t, fun {A} _ _ g ↦ (f.hom.map_mem_semiInvariants_iff
+    (FGComoduleCat.rTensor_injective_of_isSplitMono_forget₂_map f A)).trans <|
+      Iff.of_eq <| congrArg (t ∈ ·) (semiInvariants_frobeniusTwist R 2 2 g _)⟩
 
 end CharTwo
 

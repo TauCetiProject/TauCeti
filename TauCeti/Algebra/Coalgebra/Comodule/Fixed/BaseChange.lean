@@ -99,11 +99,8 @@ over a field which is flat over the domain, for example over its field of fracti
 theorem finrank_fixedSubcomodule_baseChange [IsDomain R] [Module.Flat R K] :
     Module.finrank K (fixedSubcomodule K (K ⊗[R] C) (K ⊗[R] M)).toSubmodule =
       Module.finrank R (fixedSubcomodule R C M).toSubmodule := by
-  have h : Function.Injective ((fixedSubcomodule R C M).toSubmodule.toBaseChange K) := fun x y hxy ↦
-    Module.Flat.lTensor_preserves_injective_linearMap (M := K) _
-      (fixedSubcomodule R C M).toSubmodule.injective_subtype congr($hxy)
-  rw [← baseChange_fixedSubcomodule, ← (LinearEquiv.ofBijective _
-    ⟨h, (fixedSubcomodule R C M).toSubmodule.toBaseChange_surjective K⟩).finrank_eq]
+  rw [← baseChange_fixedSubcomodule,
+    ← (Submodule.toBaseChange.toLinearEquiv K (fixedSubcomodule R C M).toSubmodule).finrank_eq]
   exact (TensorProduct.isBaseChange R _ K).finrank_eq
 
 /-- **The dimension of the fixed vectors can only go up under specialization.** Let `M` be a finite

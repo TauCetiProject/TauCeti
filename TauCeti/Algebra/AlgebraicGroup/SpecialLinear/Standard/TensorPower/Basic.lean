@@ -28,6 +28,10 @@ matrix coefficients are the products of `m` entries of the generic matrix.
 
 ## Main results
 
+* `TauCeti.SpecialLinear.standardTensorPowBasis_zero_apply` and
+  `TauCeti.SpecialLinear.standardTensorPowBasis_succ_cons`: the basis vectors, and
+  `TauCeti.SpecialLinear.standardTensorPowBasis_zero_repr` and
+  `TauCeti.SpecialLinear.standardTensorPowBasis_succ_repr_tmul_cons`: the coordinates.
 * `TauCeti.SpecialLinear.coefficientMatrix_standardTensorPowBasis`: the matrix coefficients of
   `V^{⊗ m}` in this basis.
 
@@ -67,6 +71,39 @@ noncomputable def standardTensorPowBasis (n : ℕ) :
   | m + 1 =>
     let b : Module.Basis (Fin n) R (standardRep R n) := Pi.basisFun R (Fin n)
     (b.tensorProduct (standardTensorPowBasis n m)).reindex (Fin.consEquiv fun _ ↦ Fin n)
+
+/-- The basis vector of the zeroth tensor power is `1`. -/
+@[simp]
+theorem standardTensorPowBasis_zero_apply (n : ℕ) (i : Fin 0 → Fin n) :
+    standardTensorPowBasis R n 0 i = (1 : R) :=
+  Module.Basis.singleton_apply _ R i
+
+/-- The basis vectors of a tensor power are the tensors of a standard basis vector with the basis
+vectors of the preceding tensor power. -/
+@[simp]
+theorem standardTensorPowBasis_succ_cons (n m : ℕ) (i₀ : Fin n) (i : Fin m → Fin n) :
+    standardTensorPowBasis R n (m + 1) (Fin.cons i₀ i : Fin (m + 1) → Fin n) =
+      (Pi.single i₀ 1 : Fin n → R) ⊗ₜ[R] standardTensorPowBasis R n m i := by
+  rw [standardTensorPowBasis, Module.Basis.reindex_apply, Fin.consEquiv_symm_apply, Fin.cons_zero,
+    Fin.tail_cons]
+  exact (Module.Basis.tensorProduct_apply _ _ _ _).trans (by rw [Pi.basisFun_apply])
+
+/-- The coordinate of an element of the zeroth tensor power is the element. -/
+@[simp]
+theorem standardTensorPowBasis_zero_repr (n : ℕ) (r : R) (i : Fin 0 → Fin n) :
+    (standardTensorPowBasis R n 0).repr r i = r :=
+  Module.Basis.singleton_repr _ R r i
+
+/-- The coordinates of a pure tensor are the products of the coordinates. -/
+@[simp]
+theorem standardTensorPowBasis_succ_repr_tmul_cons (n m : ℕ) (v : Fin n → R)
+    (w : standardTensorPow R n m) (i₀ : Fin n) (i : Fin m → Fin n) :
+    (standardTensorPowBasis R n (m + 1)).repr (v ⊗ₜ[R] w) (Fin.cons i₀ i : Fin (m + 1) → Fin n) =
+      v i₀ * (standardTensorPowBasis R n m).repr w i := by
+  rw [standardTensorPowBasis, Module.Basis.repr_reindex_apply, Fin.consEquiv_symm_apply,
+    Fin.cons_zero, Fin.tail_cons]
+  exact (Module.Basis.tensorProduct_repr_tmul_apply _ _ _ _ _ _).trans <| by
+    rw [Pi.basisFun_repr, smul_eq_mul, mul_comm]
 
 /-- In the basis of tensors of standard basis vectors, the matrix coefficients of a tensor power of
 the standard representation of `SLₙ` are the products of the entries of the generic matrix. -/
