@@ -120,8 +120,7 @@ theorem isParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) {p : Y} :
     IsParabolicPoint H (e p) ↔ IsParabolicPoint G p := by
   let f : Y →ₑ[φ] Z := ⟨e, he⟩
-  let f' : Z →ₑ[φ.symm] Y :=
-    ⟨e.symm, fun k z ↦ e.symm_apply_eq.2 (by rw [he, φ.apply_symm_apply, e.apply_symm_apply])⟩
+  let f' : Z →ₑ[φ.symm] Y := f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv
   have hstab : φ ⁻¹' (stabilizer H (e p)) = (stabilizer G p : Set G) := by
     ext g
     simp [← he]
@@ -183,7 +182,8 @@ theorem isBoundedParabolicPoint_iff_isCocompactAction [ContinuousConstSMul G Y] 
       IsParabolicPoint G p ∧
         IsCocompactAction (stabilizer G p) (SubMulAction.ofStabilizer G p) := by
   have : WeaklyLocallyCompactSpace (SubMulAction.ofStabilizer G p) :=
-    inferInstanceAs (WeaklyLocallyCompactSpace {y : Y // y ≠ p})
+    ((Homeomorph.refl Y).subtype (q := (· ≠ p)) fun _ ↦ by
+      simp [SubMulAction.mem_ofStabilizer_iff]).isClosedEmbedding.weaklyLocallyCompactSpace
   rw [isBoundedParabolicPoint_def, isCocompactAction_iff_compactSpace_orbitRelQuotient]
 
 section Transfer
@@ -199,23 +199,21 @@ theorem IsBoundedParabolicPoint.map {p : Y} (hp : IsBoundedParabolicPoint G p) (
   have := hp.compactSpace_orbitRelQuotient
   let σ (g : stabilizer G p) : stabilizer H (e p) :=
     ⟨φ g, by rw [mem_stabilizer_iff, ← he, mem_stabilizer_iff.1 g.property]⟩
+  let E : SubMulAction.ofStabilizer G p ≃ₜ SubMulAction.ofStabilizer H (e p) :=
+    e.subtype fun y ↦ by simp [SubMulAction.mem_ofStabilizer_iff]
   let F : SubMulAction.ofStabilizer G p →ₑ[σ] SubMulAction.ofStabilizer H (e p) :=
-    { toFun := fun y ↦ ⟨e y, e.injective.ne y.property⟩
-      map_smul' := fun g y ↦ Subtype.ext (he g y) }
-  have hF : Function.Surjective F := fun z ↦
-    ⟨⟨e.symm z, fun h ↦ z.property (e.symm_apply_eq.1 h)⟩, Subtype.ext (e.apply_symm_apply z)⟩
-  have hF' : Function.Surjective F.orbitRelQuotientMap :=
-    .of_comp (F.orbitRelQuotientMap_comp_mk ▸ Quotient.mk_surjective.comp hF)
-  exact hF'.compactSpace
-    (F.continuous_orbitRelQuotientMap ((e.continuous.comp continuous_subtypeVal).subtype_mk _))
+    ⟨E, fun g y ↦ Subtype.ext (by simp [E, σ, Subgroup.smul_def, he])⟩
+  exact F.compactSpace_orbitRelQuotient E.continuous E.surjective
 
 /-- Being a bounded parabolic point is invariant under homeomorphisms that are equivariant along an
 isomorphism of the acting groups. -/
 theorem isBoundedParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) {p : Y} :
     IsBoundedParabolicPoint H (e p) ↔ IsBoundedParabolicPoint G p := by
-  refine ⟨fun h ↦ e.symm_apply_apply p ▸ h.map φ.symm e.symm fun k z ↦ ?_, fun h ↦ h.map φ e he⟩
-  rw [e.symm_apply_eq, he, φ.apply_symm_apply, e.apply_symm_apply]
+  let f : Y →ₑ[φ] Z := ⟨e, he⟩
+  exact ⟨fun h ↦ e.symm_apply_apply p ▸ h.map φ.symm e.symm
+    (map_smulₛₗ (f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv)),
+    fun h ↦ h.map φ e he⟩
 
 end Transfer
 

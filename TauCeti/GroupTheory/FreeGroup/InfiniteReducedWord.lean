@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.GroupTheory.FreeGroup.Reduce
+import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -23,19 +24,21 @@ if `b` is true and for its inverse if `b` is false. So the inverse of the letter
 
 ## Main declarations
 
-* `FreeGroup.InfiniteReducedWord`: infinite reduced words, with the action of the free group.
-* `FreeGroup.InfiniteReducedWord.initial`: the element of the free group spelled by the first `n`
-  letters. Its inverse deletes these letters (`FreeGroup.InfiniteReducedWord.initial_inv_smul`).
-* `FreeGroup.InfiniteReducedWord.mk_smul_apply_of_ne`: in the product of a finite reduced word `w`
-  and an infinite one, the letters of `w` that precede the place where the cancellation stops
-  survive.
+* `TauCeti.FreeGroup.InfiniteReducedWord`: infinite reduced words, with the action of the free
+  group.
+* `TauCeti.FreeGroup.InfiniteReducedWord.initial`: the element of the free group spelled by the
+  first `n` letters. Its inverse deletes these letters
+  (`TauCeti.FreeGroup.InfiniteReducedWord.initial_inv_smul`).
+* `TauCeti.FreeGroup.InfiniteReducedWord.mk_smul_apply_of_ne`: in the product of a finite reduced
+  word `w` and an infinite one, the letters of `w` that precede the place where the cancellation
+  stops survive.
 -/
 
 public section
 
-open Function
+open Function FreeGroup
 
-namespace FreeGroup
+namespace TauCeti.FreeGroup
 
 variable {α : Type*}
 
@@ -71,16 +74,9 @@ theorem snd_eq_of_fst_eq (ξ : InfiniteReducedWord α) (n : ℕ) :
     (ξ n).1 = (ξ (n + 1)).1 → (ξ n).2 = (ξ (n + 1)).2 :=
   ξ.isReduced_letter n
 
-/-- Two letters are not inverse to each other exactly when they satisfy the condition used in
-Mathlib's `FreeGroup.IsReduced`. -/
-private theorem ne_inv_iff {x y : α × Bool} : y ≠ (x.1, !x.2) ↔ (x.1 = y.1 → x.2 = y.2) := by
-  rw [Ne, Prod.ext_iff, not_and, eq_comm]
-  refine imp_congr_right fun _ ↦ ?_
-  cases x.2 <;> cases y.2 <;> simp
-
 /-- No letter of an infinite reduced word is followed by its inverse. -/
 theorem apply_succ_ne (ξ : InfiniteReducedWord α) (n : ℕ) : ξ (n + 1) ≠ ((ξ n).1, !(ξ n).2) :=
-  ne_inv_iff.2 (ξ.snd_eq_of_fst_eq n)
+  ne_inv_letter_iff.2 (ξ.snd_eq_of_fst_eq n)
 
 /-- The constant word `x x x ⋯`. -/
 def const (x : α × Bool) : InfiniteReducedWord α := ⟨fun _ ↦ x, fun _ _ ↦ rfl⟩
@@ -108,7 +104,7 @@ private noncomputable def letterMul (x : α × Bool) (ξ : InfiniteReducedWord �
     InfiniteReducedWord α :=
   if h : ξ 0 = (x.1, !x.2) then ξ.drop 1 else
     ⟨fun | 0 => x | n + 1 => ξ n, fun
-      | 0 => ne_inv_iff.1 h
+      | 0 => ne_inv_letter_iff.1 h
       | n + 1 => ξ.snd_eq_of_fst_eq n⟩
 
 private theorem letterMul_of_eq {x : α × Bool} {ξ : InfiniteReducedWord α}
@@ -173,12 +169,13 @@ theorem mk_singleton_smul_apply_succ {x : α × Bool} {ξ : InfiniteReducedWord 
 /-- The element of the free group spelled by the first `n` letters of an infinite reduced word. -/
 def initial (ξ : InfiniteReducedWord α) (n : ℕ) : FreeGroup α := mk ((List.range n).map ξ)
 
-/-- The defining formula of `FreeGroup.InfiniteReducedWord.initial`. -/
+/-- The defining formula of `TauCeti.FreeGroup.InfiniteReducedWord.initial`. -/
 theorem initial_def (ξ : InfiniteReducedWord α) (n : ℕ) :
     ξ.initial n = mk ((List.range n).map ξ) := (rfl)
 
 @[simp]
-theorem initial_zero (ξ : InfiniteReducedWord α) : ξ.initial 0 = 1 := (rfl)
+theorem initial_zero (ξ : InfiniteReducedWord α) : ξ.initial 0 = 1 := by
+  simp [initial_def, one_eq_mk]
 
 /-- The element spelled by one more letter. -/
 theorem initial_succ (ξ : InfiniteReducedWord α) (n : ℕ) :
@@ -232,27 +229,18 @@ theorem mk_smul_apply_of_ne {w : List (α × Bool)} (hw : IsReduced w) {η : Inf
       rw [← mul_smul, mul_mk, List.singleton_append]
     -- The letter `x` does not cancel against the product of the remaining word with `η`.
     have hx : (mk w • η) 0 ≠ (x.1, !x.2) := by
-      by_cases hc : (List.range w.length).map η = invRev w
+      by_cases hc : ∀ (k : ℕ) (hk : k < w.length), η (w.length - 1 - k) = (w[k].1, !w[k].2)
       · -- If all of `w` cancels, then `j = 0` and `x` meets the letter of `η` in the hypothesis.
-        rw [mk_smul_eq_drop hc, drop_apply, zero_add]
+        rw [mk_smul_eq_drop (map_range_eq_invRev_iff.2 hc), drop_apply, zero_add]
         rcases j with _ | j
         · simpa using hη
         · refine absurd ?_ hη
-          have hj : j < w.length := by simpa using hj
-          have := List.getElem_of_eq hc (i := w.length - 1 - j) (by simp; lia)
-          simpa [invRev, Nat.sub_sub, Nat.add_comm 1,
-            show w.length - 1 - (w.length - (j + 1)) = j by lia] using this
+          simpa [Nat.sub_sub, Nat.add_comm 1] using hc j (by simpa using hj)
       · -- Otherwise the first letter of `w` survives.
-        obtain ⟨k, hk, hηk⟩ : ∃ k, ∃ hk : k < w.length,
-            η (w.length - 1 - k) ≠ (w[k].1, !w[k].2) := by
-          by_contra! hall
-          refine hc (List.ext_getElem (by simp) fun n hn _ ↦ ?_)
-          have hn : n < w.length := by simpa using hn
-          have := hall (w.length - 1 - n) (by lia)
-          simpa [invRev, show w.length - 1 - (w.length - 1 - n) = n by lia] using this
+        obtain ⟨k, hk, hηk⟩ := by simpa only [not_forall] using hc
         rw [ih hw' hk hηk (Nat.zero_le k)]
         have h := List.isChain_iff_getElem.1 hw 0 (by simpa using Nat.zero_lt_of_lt hk)
-        exact ne_inv_iff.2 (by simpa using h)
+        exact ne_inv_letter_iff.2 (by simpa using h)
     rw [hcons]
     cases i with
     | zero => simpa using mk_singleton_smul_apply_zero hx
@@ -269,9 +257,9 @@ theorem initial_inv_smul_apply_of_ne {ξ η : InfiniteReducedWord α} {k n i : �
     ((ξ.initial n)⁻¹ • η) i = ((ξ (n - 1 - i)).1, !(ξ (n - 1 - i)).2) := by
   have hred : IsReduced (invRev ((List.range n).map ξ)) := (ξ.isReduced_map_range n).invRev
   rw [initial_def, inv_mk, mk_smul_apply_of_ne hred (j := n - 1 - k) (by simp; lia) ?_ (by lia)]
-  · simp [invRev]
-  · simpa [invRev, show n - 1 - (n - 1 - k) = k by lia] using hk
+  · simp
+  · simpa [show n - 1 - (n - 1 - k) = k by lia] using hk
 
 end InfiniteReducedWord
 
-end FreeGroup
+end TauCeti.FreeGroup

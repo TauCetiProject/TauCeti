@@ -157,9 +157,10 @@ theorem IsGeometricallyFiniteAction.map (h : IsGeometricallyFiniteAction G Y) (�
     refine (e.continuous.comp ((continuous_const_smul g).comp e.symm.continuous)).congr fun z ↦ ?_
     simp [he]
   isConvergenceAction :=
-    let f : Z →ₑ[φ.symm] Y :=
-      ⟨e.symm, fun k z ↦ e.symm_apply_eq.2 (by rw [he, φ.apply_symm_apply, e.apply_symm_apply])⟩
-    h.isConvergenceAction.of_mulActionHom φ.symm.injective f e.symm.continuous e.symm.injective
+    let f : Y →ₑ[φ] Z := ⟨e, he⟩
+    h.isConvergenceAction.of_mulActionHom φ.symm.injective
+      (f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv) e.symm.continuous
+      e.symm.injective
   isConicalPoint_or_isBoundedParabolicPoint := e.surjective.forall.2 fun y ↦ by
     rw [isConicalPoint_congr φ.surjective e he, isBoundedParabolicPoint_congr φ e he]
     exact h.isConicalPoint_or_isBoundedParabolicPoint y
@@ -169,8 +170,9 @@ isomorphism of the acting groups. -/
 theorem isGeometricallyFiniteAction_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) :
     IsGeometricallyFiniteAction G Y ↔ IsGeometricallyFiniteAction H Z :=
-  ⟨fun h ↦ h.map φ e he, fun h ↦ h.map φ.symm e.symm fun k z ↦ by
-    rw [e.symm_apply_eq, he, φ.apply_symm_apply, e.apply_symm_apply]⟩
+  let f : Y →ₑ[φ] Z := ⟨e, he⟩
+  ⟨fun h ↦ h.map φ e he, fun h ↦ h.map φ.symm e.symm
+    (map_smulₛₗ (f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv))⟩
 
 end Transfer
 

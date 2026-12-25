@@ -338,9 +338,8 @@ private theorem coe_stableSymmetricProj_cycleIndex_range_eq_sum_orbits (β : S �
   rw [coe_stableSymmetricProj_cycleIndex_eq_sum_orbits]
   have hinj : Function.Injective φ.orbitRelQuotientMap := φ.orbitRelQuotientMap_injective hφ.1
     (DomMulAct.mk.surjective.comp (ρ.rangeRestrict_surjective.comp DomMulAct.mk.symm.surjective))
-  have hsurj : Function.Surjective φ.orbitRelQuotientMap := Set.range_eq_univ.1 <| by
-    rw [φ.range_orbitRelQuotientMap, hφ.2.range_eq, Set.image_univ, Quotient.mk_surjective.range_eq]
-  refine (Fintype.sum_bijective _ ⟨hinj, hsurj⟩ _ _ fun ω => ?_).symm
+  refine (Fintype.sum_bijective _ ⟨hinj, φ.orbitRelQuotientMap_surjective hφ.2⟩ _ _
+    fun ω => ?_).symm
   rw [DomMulAct.prod_quotient_out_eq (f := φ ω.out)
     (by rw [← φ.orbitRelQuotientMap_mk, Quotient.out_eq])]
   -- `φ f i` is `f (β.symm i)` by definition.

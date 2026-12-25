@@ -33,13 +33,16 @@ theorem isBoundedParabolicPoint_infty :
   isBoundedParabolicPoint_infty_iff.2
     ⟨inferInstance, inferInstance, (quotientHomeomorph p).symm.compactSpace⟩
 
-/-- All peripheral subgroups of this action are finitely generated, and there is at least one, the
-stabilizer of the point at infinity. -/
+/-- This action has a peripheral subgroup, the stabilizer of the point at infinity. -/
+theorem peripheralSubgroups_onePoint_nonempty :
+    (peripheralSubgroups (Multiplicative ℤ) (OnePoint (PeriodLine p))).Nonempty :=
+  ⟨_, (isBoundedParabolicPoint_infty p).stabilizer_mem_peripheralSubgroups⟩
+
+omit [Fact (0 < p)] in
+/-- All peripheral subgroups of this action are finitely generated. -/
 theorem hasFinitelyGeneratedPeripherals_onePoint :
-    HasFinitelyGeneratedPeripherals (Multiplicative ℤ) (OnePoint (PeriodLine p)) ∧
-      (peripheralSubgroups (Multiplicative ℤ) (OnePoint (PeriodLine p))).Nonempty := by
-  refine ⟨hasFinitelyGeneratedPeripherals_iff.2 fun q _ ↦ ?_,
-    _, (isBoundedParabolicPoint_infty p).stabilizer_mem_peripheralSubgroups⟩
+    HasFinitelyGeneratedPeripherals (Multiplicative ℤ) (OnePoint (PeriodLine p)) := by
+  refine hasFinitelyGeneratedPeripherals_iff.2 fun q _ ↦ ?_
   -- Every subgroup of an infinite cyclic group is cyclic.
   obtain ⟨g, hg⟩ := (Subgroup.isCyclic_iff_exists_zpowers_eq _).1
     (inferInstance : IsCyclic (MulAction.stabilizer (Multiplicative ℤ) q))

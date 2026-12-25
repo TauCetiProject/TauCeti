@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import TauCeti.Topology.Compactification.OnePoint.ComplSingleton
 import TauCeti.Topology.Compactification.OnePoint.Map
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.Topology.Compactification.OnePoint.Map
 
 An action of a monoid on a space `X` extends to the one-point compactification of `X`, with the
 point at infinity fixed. A group acting on `X` by homeomorphisms acts on the compactification by
-homeomorphisms.
+homeomorphisms. The homeomorphism of `X` with the complement of `∞` is equivariant.
 -/
 
 public section
@@ -43,5 +43,10 @@ instance instMulAction [Monoid G] [MulAction G X] : MulAction G (OnePoint X) whe
 instance instContinuousConstSMul [Group G] [MulAction G X] [TopologicalSpace X]
     [ContinuousConstSMul G X] : ContinuousConstSMul G (OnePoint X) :=
   ⟨fun g ↦ TauCeti.continuous_onePointMap_of_isProperMap (Homeomorph.smul g).isProperMap⟩
+
+/-- The homeomorphism of `X` with the complement of `∞` in `OnePoint X` is equivariant. -/
+theorem coe_homeomorphNeInfty_smul [SMul G X] [TopologicalSpace X] (g : G) (x : X) :
+    (homeomorphNeInfty X (g • x) : OnePoint X) = g • (homeomorphNeInfty X x : OnePoint X) := by
+  simp
 
 end OnePoint

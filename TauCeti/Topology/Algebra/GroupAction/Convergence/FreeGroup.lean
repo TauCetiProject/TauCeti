@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FreeGroup.InfiniteReducedWord
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
+public import TauCeti.Topology.FreeGroup.InfiniteReducedWord
 import Mathlib.Data.Set.Finite.List
 import TauCeti.GroupTheory.FreeGroup.Reduce
-import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Sequences
 
 /-!
 # The free group acting on its boundary
 
 The boundary of a free group is the space of infinite reduced words, with the topology of pointwise
-convergence of letters. For finitely many generators it is compact and metrizable. This file shows
-that a free group with finitely many, but at least two, generators acts on it by a geometrically
-finite convergence action, all of whose points are conical.
+convergence of letters (`TauCeti.Topology.FreeGroup.InfiniteReducedWord`). This file shows that a
+free group with finitely many, but at least two, generators acts on it by a geometrically finite
+convergence action, all of whose points are conical.
 
 If an infinite reduced word starts with the letters `x₀, x₁, …`, then multiplication by the inverse
 of `x₀ ⋯ xₙ₋₁` deletes the first `n` letters, and turns every other infinite reduced word into one
@@ -27,10 +26,11 @@ different first letters, because `xₙ` is not the inverse of `xₙ₋₁`.
 
 ## Main declarations
 
-* `FreeGroup.InfiniteReducedWord.tendsto_nhds_iff`: the topology on infinite reduced words.
-* `FreeGroup.InfiniteReducedWord.isConvergenceAction`: the action is a convergence action.
-* `FreeGroup.InfiniteReducedWord.isConicalPoint`: every infinite reduced word is a conical point.
-* `FreeGroup.InfiniteReducedWord.isGeometricallyFiniteAction`: the action is geometrically finite.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isConvergenceAction`: the action is a convergence action.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isConicalPoint`: every infinite reduced word is a conical
+  point.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isGeometricallyFiniteAction`: the action is geometrically
+  finite.
 
 ## References
 
@@ -41,78 +41,11 @@ different first letters, because `xₙ` is not the inverse of `xₙ₋₁`.
 
 public section
 
-open Filter Function Set TauCeti TopologicalSpace Topology
+open Filter FreeGroup Function Set Topology
 
-namespace FreeGroup.InfiniteReducedWord
+namespace TauCeti.FreeGroup.InfiniteReducedWord
 
 variable {α : Type*}
-
-/-- The topology of pointwise convergence on infinite reduced words: the topology induced by the
-product topology on sequences of letters, where the set of letters is discrete. -/
-instance : TopologicalSpace (InfiniteReducedWord α) :=
-  .induced (⇑) (@Pi.topologicalSpace ℕ (fun _ ↦ α × Bool) fun _ ↦ ⊥)
-
-/-- A family of infinite reduced words converges exactly when each letter is eventually constant,
-with the value given by the limit. -/
-theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → InfiniteReducedWord α}
-    {ξ : InfiniteReducedWord α} : Tendsto f l (𝓝 ξ) ↔ ∀ n, ∀ᶠ i in l, f i n = ξ n := by
-  let : TopologicalSpace (α × Bool) := ⊥
-  have : DiscreteTopology (α × Bool) := ⟨rfl⟩
-  rw [nhds_induced, tendsto_comap_iff, tendsto_pi_nhds]
-  simp only [nhds_discrete, tendsto_pure, comp_apply]
-
-/-- For each `n`, points close to `ξ` have the same `n`-th letter as `ξ`. -/
-theorem eventually_apply_eq (ξ : InfiniteReducedWord α) (n : ℕ) : ∀ᶠ η in 𝓝 ξ, η n = ξ n :=
-  tendsto_nhds_iff.1 tendsto_id n
-
-instance : MetrizableSpace (InfiniteReducedWord α) := by
-  -- Countable products of countably generated uniformities are countably generated.
-  let : UniformSpace (α × Bool) := ⊥
-  have : DiscreteTopology (α × Bool) := ⟨rfl⟩
-  have : (uniformity (α × Bool)).IsCountablyGenerated := isCountablyGenerated_principal _
-  have : MetrizableSpace (ℕ → α × Bool) := UniformSpace.metrizableSpace
-  have h : IsEmbedding ((⇑) : InfiniteReducedWord α → ℕ → α × Bool) :=
-    ⟨⟨rfl⟩, DFunLike.coe_injective⟩
-  exact h.metrizableSpace
-
-instance [Finite α] : CompactSpace (InfiniteReducedWord α) := by
-  let : TopologicalSpace (α × Bool) := ⊥
-  have : DiscreteTopology (α × Bool) := ⟨rfl⟩
-  have h : IsClosedEmbedding ((⇑) : InfiniteReducedWord α → ℕ → α × Bool) := by
-    refine ⟨⟨⟨rfl⟩, DFunLike.coe_injective⟩, ?_⟩
-    have : range ((⇑) : InfiniteReducedWord α → ℕ → α × Bool) =
-        ⋂ n, {f | (f n).1 = (f (n + 1)).1 → (f n).2 = (f (n + 1)).2} := by
-      ext f
-      exact ⟨by rintro ⟨ξ, rfl⟩; exact mem_iInter.2 ξ.snd_eq_of_fst_eq,
-        fun hf ↦ ⟨ofSeq f (mem_iInter.1 hf), coe_ofSeq f _⟩⟩
-    rw [this]
-    refine isClosed_iInter fun n ↦ ?_
-    exact (isClosed_discrete {x : (α × Bool) × (α × Bool) | x.1.1 = x.2.1 → x.1.2 = x.2.2}).preimage
-      (f := fun f : ℕ → α × Bool ↦ (f n, f (n + 1))) (by fun_prop)
-  exact h.compactSpace
-
-/-- The free group acts on infinite reduced words by homeomorphisms. -/
-instance : ContinuousConstSMul (FreeGroup α) (InfiniteReducedWord α) := by
-  have key (x : α × Bool) : Continuous fun ξ : InfiniteReducedWord α ↦ mk [x] • ξ := by
-    refine continuous_iff_continuousAt.2 fun ξ ↦ tendsto_nhds_iff.2 fun n ↦ ?_
-    by_cases h : ξ 0 = (x.1, !x.2)
-    · filter_upwards [ξ.eventually_apply_eq 0, ξ.eventually_apply_eq (n + 1)] with η h0 hn
-      rw [mk_singleton_smul_of_eq h, mk_singleton_smul_of_eq (h0.trans h), drop_apply, drop_apply,
-        hn]
-    · cases n with
-      | zero =>
-        filter_upwards [ξ.eventually_apply_eq 0] with η h0
-        rw [mk_singleton_smul_apply_zero h, mk_singleton_smul_apply_zero (h0 ▸ h)]
-      | succ n =>
-        filter_upwards [ξ.eventually_apply_eq 0, ξ.eventually_apply_eq n] with η h0 hn
-        rw [mk_singleton_smul_apply_succ h, mk_singleton_smul_apply_succ (h0 ▸ h), hn]
-  refine ⟨fun g ↦ ?_⟩
-  obtain ⟨w, rfl⟩ := Quot.exists_rep g
-  induction w with
-  | nil => simpa [← one_eq_mk] using continuous_id'
-  | cons x w ih =>
-    refine ((key x).comp ih).congr fun ξ ↦ ?_
-    simp [← mul_smul]
 
 /-- The members of the triples in a compact set of distinct triples are told apart by a bounded
 number of letters. -/
@@ -124,13 +57,13 @@ private theorem exists_forall_exists_apply_ne {K : Set (Fin 3 → InfiniteReduce
   have hU : Monotone U := fun m m' hm t ht i j hij ↦
     (ht i j hij).imp fun n hn ↦ ⟨hn.1.trans_le hm, hn.2⟩
   have hUo (m : ℕ) : IsOpen (U m) := by
-    refine isOpen_iff_mem_nhds.2 fun t ht ↦ ?_
-    refine eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ eventually_imp_distrib_left.2
-      fun hij ↦ ?_
-    obtain ⟨n, hn, hne⟩ := ht i j hij
-    filter_upwards [((continuous_apply i).tendsto t).eventually ((t i).eventually_apply_eq n),
-      ((continuous_apply j).tendsto t).eventually ((t j).eventually_apply_eq n)] with s hi hj
-    exact ⟨n, hn, by rwa [hi, hj]⟩
+    let : TopologicalSpace α := ⊥
+    have : DiscreteTopology α := ⟨rfl⟩
+    simp only [U, ofPred_forall, ofPred_exists, ofPred_and]
+    refine isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
+      isOpen_iInter_of_finite fun _ ↦ isOpen_iUnion fun n ↦ isOpen_const.inter ?_
+    exact isOpen_ne_fun ((InfiniteReducedWord.continuous_apply n).comp (continuous_apply i))
+      ((InfiniteReducedWord.continuous_apply n).comp (continuous_apply j))
   refine hK.elim_directed_cover U hUo (fun t ht ↦ mem_iUnion.2 ?_) hU.directed_le
   have hex (i j : Fin 3) : ∃ m, i ≠ j → t i m ≠ t j m := by
     by_cases hij : i = j
@@ -145,14 +78,11 @@ private theorem exists_forall_exists_apply_ne {K : Set (Fin 3 → InfiniteReduce
 compact set. -/
 private theorem finite_setOf_exists_apply_eq {K : Set (Fin 3 → InfiniteReducedWord α)}
     (hK : IsCompact K) (m : ℕ) : {x | ∃ t ∈ K, ∃ i, ∃ n < m, t i n = x}.Finite := by
-  let : TopologicalSpace (α × Bool) := ⊥
-  have : DiscreteTopology (α × Bool) := ⟨rfl⟩
-  have hc (i : Fin 3) (n : ℕ) : Continuous fun t : Fin 3 → InfiniteReducedWord α ↦ t i n :=
-    continuous_iff_continuousAt.2 fun t ↦ by
-      rw [ContinuousAt, nhds_discrete (α × Bool), tendsto_pure]
-      exact ((continuous_apply i).tendsto t).eventually ((t i).eventually_apply_eq n)
+  let : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
   refine (finite_iUnion fun i : Fin 3 ↦ (finite_Iio m).biUnion fun n _ ↦
-    (hK.image (hc i n)).finite_of_discrete).subset ?_
+    (hK.image ((InfiniteReducedWord.continuous_apply n).comp
+      (continuous_apply i))).finite_of_discrete).subset ?_
   rintro _ ⟨t, ht, i, n, hn, rfl⟩
   exact mem_iUnion.2 ⟨i, mem_biUnion (mem_Iio.2 hn) ⟨t, ht, rfl⟩⟩
 
@@ -263,4 +193,4 @@ theorem isGeometricallyFiniteAction [Finite α] [Nontrivial α] :
     IsGeometricallyFiniteAction (FreeGroup α) (InfiniteReducedWord α) :=
   .of_forall_isConicalPoint three_le_card isConvergenceAction isConicalPoint
 
-end FreeGroup.InfiniteReducedWord
+end TauCeti.FreeGroup.InfiniteReducedWord

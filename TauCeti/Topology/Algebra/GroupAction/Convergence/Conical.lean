@@ -76,10 +76,10 @@ map of the acting types. -/
 theorem isConicalPoint_congr [SMul G Y] [SMul H Z] {φ : G → H} (hφ : Surjective φ) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) {p : Y} :
     IsConicalPoint H (e p) ↔ IsConicalPoint G p := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map (⟨e, he⟩ : Y →ₑ[φ] Z) e.continuous e.bijective⟩
-  let f : Z →ₑ[surjInv hφ] Y :=
-    ⟨e.symm, fun k z ↦ e.symm_apply_eq.2 (by rw [he, surjInv_eq hφ, e.apply_symm_apply])⟩
-  exact e.symm_apply_apply p ▸ h.map f e.symm.continuous e.symm.bijective
+  let f : Y →ₑ[φ] Z := ⟨e, he⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map f e.continuous e.bijective⟩
+  exact e.symm_apply_apply p ▸ h.map (f.inverse' e.symm (rightInverse_surjInv hφ) e.left_inv
+    e.right_inv) e.symm.continuous e.symm.bijective
 
 /-- On a space with exactly two points, every point is conical, for every action of a monoid. -/
 theorem isConicalPoint_of_card_eq_two [Monoid G] [MulAction G Y] (hY : Nat.card Y = 2) (p : Y) :
@@ -126,14 +126,6 @@ theorem tendsto_cofinite_of_forall_ne_tendsto_smul [T1Space Y] (hY : 3 ≤ ENat.
   obtain ⟨j, hj, hji⟩ := ht.exists_ne_and_ne ht (by decide) p (t i)
   exact hji (MulAction.injective g ((hgb _ hj).trans (hgb _ hi).symm))
 
-/-- A finite group acting on a T1 space with at least three points has no conical points. -/
-theorem not_isConicalPoint_of_finite [Finite G] [T1Space Y] (hY : 3 ≤ ENat.card Y) :
-    ¬ IsConicalPoint G p := by
-  rintro ⟨γ, a, b, -, -, hb⟩
-  have h := tendsto_cofinite_of_forall_ne_tendsto_smul hY hb
-  rw [cofinite_eq_bot] at h
-  exact (map_neBot (m := γ) (f := atTop)).ne (le_bot_iff.1 h)
-
 /-- If the whole group is collapsing for a pair `(q, q)`, there are no conical points, on a T1 space
 with at least three points. -/
 theorem IsCollapsing.not_isConicalPoint [T1Space Y] {q : Y}
@@ -156,5 +148,10 @@ theorem IsCollapsing.not_isConicalPoint [T1Space Y] {q : Y}
   have : Nontrivial Y := ⟨a, b, hab⟩
   obtain ⟨y, hy⟩ := exists_ne p
   exact hab ((key ha).trans (key (hb y hy)).symm)
+
+/-- A finite group acting on a T1 space with at least three points has no conical points. -/
+theorem not_isConicalPoint_of_finite [Finite G] [T1Space Y] (hY : 3 ≤ ENat.card Y) :
+    ¬ IsConicalPoint G p :=
+  ((toFinite univ).isCollapsing p p).not_isConicalPoint hY
 
 end TauCeti
