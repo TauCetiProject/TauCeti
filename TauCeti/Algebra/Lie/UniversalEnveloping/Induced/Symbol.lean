@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 
@@ -111,17 +113,6 @@ private theorem mem_sup_of_map_pbwSymbol_eq_zero {d : ℕ} (u : pbwFiltration K 
       · rw [pbwSymbol_mul_ι, hv, smul_eq_mul, DirectSum.coe_decompose_mul_of_right_mem_of_le _
           (ι_mem_homogeneousSubmodule K L b) (by simp), Nat.add_sub_cancel]
 
-/-- The product of the variables in the ordered word with exponents `α` is the monomial with
-exponents `α`. -/
-private theorem prod_map_X_sort_toMultiset {ι : Type*} [LinearOrder ι] (α : ι →₀ ℕ) :
-    ((α.toMultiset.sort (· ≤ ·)).map (MvPolynomial.X (R := K))).prod =
-      MvPolynomial.monomial α 1 := by
-  rw [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
-  induction α using Finsupp.induction_linear with
-  | zero => simp
-  | add α β hα hβ => simp [hα, hβ, MvPolynomial.monomial_mul_monomial]
-  | single i n => simp [Multiset.map_nsmul, Multiset.prod_nsmul, MvPolynomial.X_pow_eq_monomial]
-
 /-- For a family `v` in `L` lifting a basis of `L / B`, the ordered word in `v` with exponents `α`
 of degree `d` has as symbol in `Sym (L / B)` the monomial with exponents `α`. -/
 private theorem exists_pbwSymbol_eq_monomial {ι : Type*} [LinearOrder ι]
@@ -139,8 +130,9 @@ private theorem exists_pbwSymbol_eq_monomial {ι : Type*} [LinearOrder ι]
     rw [List.length_map, Multiset.length_sort, Finsupp.card_toMultiset_eq_degree, hα]
   refine ⟨⟨_, prod_map_ι_mem_pbwFiltration K L hlen.le⟩, fun _ ↦ ⟨(pbwMonomial_def ..).symm, ?_⟩⟩
   rw [pbwSymbol_prod_map_ι _ hlen, map_list_prod, map_list_prod]
-  simpa only [List.map_map, Function.comp_def, SymmetricAlgebra.map_apply_ι, hv,
-    SymmetricAlgebra.equivMvPolynomial_ι_apply] using prod_map_X_sort_toMultiset α
+  simp only [List.map_map, Function.comp_def, SymmetricAlgebra.map_apply_ι, hv,
+    SymmetricAlgebra.equivMvPolynomial_ι_apply]
+  rw [Multiset.prod_map_sort, TauCeti.prod_map_X_eq_monomial, Finsupp.toMultiset_toFinsupp]
 
 /-- **The symbol in an induced module.** The symbol of an element `u` of filtration degree `d`
 vanishes in `Sym (L / B)` exactly when `u` lies, up to lower filtration degree, in the left ideal
@@ -219,9 +211,7 @@ private theorem HasSymbol.add {n : ℕ} {a b : A} {s t} (ha : HasSymbol f B I n 
 private theorem HasSymbol.smul {n : ℕ} {a : A} {s} (c : K) (ha : HasSymbol f B I n a s) :
     HasSymbol f B I n (c • a) (c • s) := by
   obtain ⟨v, hv, rfl⟩ := ha
-  refine ⟨c • v, ?_, by simp⟩
-  have := I.smul_mem (algebraMap K A c) hv
-  rwa [smul_eq_mul, mul_sub, ← Algebra.smul_def, ← Algebra.smul_def, ← map_smul] at this
+  exact ⟨c • v, by simpa [smul_sub] using I.smul_of_tower_mem c hv, by simp⟩
 
 /-- Raising the filtration degree kills the symbol. -/
 private theorem HasSymbol.of_lt {m n : ℕ} (hmn : m < n) {a : A} {s} (ha : HasSymbol f B I m a s) :

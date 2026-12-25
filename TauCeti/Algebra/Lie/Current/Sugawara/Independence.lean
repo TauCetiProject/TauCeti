@@ -418,10 +418,9 @@ in the center vanishes in `U / I_N` exactly when the projection of `x` to the po
 theorem sugawaraCenterHom_mem_centerOrderIdeal_iff {N : ℕ} {x : LaurentCoordinateAlgebra Unit K} :
     sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h x ∈ centerOrderIdeal Φ hΦ hΦs a N ↔
       LaurentCoordinateAlgebra.proj (2 * N) x = 0 := by
-  have hclosed : IsClosed (centerOrderIdeal Φ hΦ hΦs a N : Set Z) :=
-    AddSubgroup.isClosed_of_isOpen _
-      ((centerOrderIdeal Φ hΦ hΦs a N).toAddSubgroup.isOpen_of_mem_nhds
-        ((hasBasis_nhds_zero_center Φ hΦ hΦs a).mem_of_mem trivial))
+  have hclosed : IsClosed (centerOrderIdeal Φ hΦ hΦs a N : Set Z) := by
+    convert (isClosed_completedOrderLeftIdeal Φ hΦ hΦs a N).preimage continuous_subtypeVal using 1
+    exact Set.ext fun z ↦ mem_centerOrderIdeal_iff_coe_mem
   -- modulo the closed ideal, the homomorphism is a substitution in the stage `2 N`
   have hsub := LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem
     (exists_sugawaraMode_mem_of_mem_nhds (hΦ := hΦ) (hΦs := hΦs) h) hclosed (N := 2 * N)

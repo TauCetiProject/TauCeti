@@ -525,6 +525,12 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
+/-- The topology of the coordinate algebra is linear: the kernels of the projections are ideals. -/
+instance : IsLinearTopology (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra ι k) :=
+  .mk_of_hasBasis (S := Ideal (LaurentCoordinateAlgebra ι k)) _
+    (s := fun N ↦ RingHom.ker (proj (ι := ι) (k := k) N).toRingHom) <|
+    hasBasis_nhds_zero.congr (fun _ ↦ Iff.rfl) fun N _ ↦ by ext x; simp [RingHom.mem_ker]
+
 /-- An additive map from the coordinate algebra to a discrete group, for instance a character with
 values in a discrete algebra, is continuous exactly when it kills the kernel of the projection to
 some stage. -/
@@ -547,6 +553,10 @@ to that stage. -/
 private def partialLift (s : ι → ℤ → S) (N : ℕ) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
   (aeval fun p : StageIndex ι N ↦ s p.val.1 p.val.2).comp (proj N)
 
+private theorem partialLift_apply (s : ι → ℤ → S) (N : ℕ) (x : LaurentCoordinateAlgebra ι k) :
+    partialLift s N x = aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x) :=
+  rfl
+
 /-- Modulo an ideal containing all `s i j` with `j < -N`, the substitutions in the later stages
 agree with the one in the stage `N`. -/
 private theorem partialLift_sub_partialLift_mem {s : ι → ℤ → S} {U : Ideal S} {N M : ℕ}
@@ -561,7 +571,7 @@ private theorem partialLift_sub_partialLift_mem {s : ι → ℤ → S} {U : Idea
     · simpa [stageRestrict_X_of_lt _ _ (not_le.1 hp), Ideal.Quotient.eq_zero_iff_mem] using
         hU p.val.1 p.val.2 (not_le.1 hp)
   rw [← Ideal.Quotient.eq]
-  simpa [partialLift] using AlgHom.congr_fun key (proj M x)
+  simpa [partialLift_apply] using AlgHom.congr_fun key (proj M x)
 
 variable [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S] [CompleteSpace S]
 
@@ -599,21 +609,26 @@ def lift (s : ι → ℤ → S) (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i
 
 variable {s : ι → ℤ → S} (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), s i j ∈ U)
 
+/-- The lift is the limit of the substitutions in the stages. -/
+private theorem tendsto_partialLift_lift (x : LaurentCoordinateAlgebra ι k) :
+    Tendsto (fun N ↦ partialLift s N x) atTop (𝓝 (lift s hs x)) :=
+  (exists_tendsto_partialLift hs x).choose_spec
+
 /-- Modulo a closed ideal containing all `s i j` with `j < -N`, the lift is the substitution
 `q_(i,j) ↦ s i j` in the stage `N`. -/
 theorem lift_sub_aeval_proj_mem {U : Ideal S} (hUc : IsClosed (U : Set S)) {N : ℕ}
     (hU : ∀ i, ∀ j < -(N : ℤ), s i j ∈ U) (x : LaurentCoordinateAlgebra ι k) :
-    lift s hs x - aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x) ∈ U :=
-  hUc.mem_of_tendsto
-    ((exists_tendsto_partialLift hs x).choose_spec.sub_const (partialLift s N x))
+    lift s hs x - aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x) ∈ U := by
+  rw [← partialLift_apply]
+  exact hUc.mem_of_tendsto ((tendsto_partialLift_lift hs x).sub_const (partialLift s N x))
     (eventually_atTop.2 ⟨N, fun _ hM ↦ partialLift_sub_partialLift_mem hU hM x⟩)
 
 /-- The lift sends the coordinate `q_(i,j)` to `s i j`. -/
 @[simp]
 theorem lift_coord (i : ι) (j : ℤ) : lift (k := k) s hs (coord i j) = s i j := by
-  refine tendsto_nhds_unique (exists_tendsto_partialLift hs _).choose_spec
+  refine tendsto_nhds_unique (tendsto_partialLift_lift hs _)
     (tendsto_const_nhds.congr' (eventually_atTop.2 ⟨(-j).toNat, fun N hN ↦ ?_⟩))
-  simp [partialLift, proj_coord_of_le i (show -(N : ℤ) ≤ j by omega)]
+  simp [partialLift_apply, proj_coord_of_le i (show -(N : ℤ) ≤ j by omega)]
 
 /-- The lift is continuous. -/
 theorem continuous_lift : Continuous (lift (k := k) s hs) := by
