@@ -7,7 +7,7 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.Perm
-import Mathlib.SetTheory.Cardinal.NatCard
+import Mathlib.Data.Set.Card
 
 /-!
 # Counting equivalences between finite types
@@ -17,7 +17,8 @@ types of different cardinalities have none (`Nat.card_equiv`).
 
 If `k` of the values of an equivalence are prescribed, at distinct points and with distinct values,
 then the remaining points can be matched arbitrarily, so there are `(n - k)!` equivalences with
-these values (`Nat.card_subtype_equiv_forall_apply_eq`).
+these values (`Nat.card_subtype_equiv_forall_apply_eq`). In particular there are `(n - 1)!`
+equivalences sending a given point to a given point (`Nat.card_subtype_equiv_apply_eq`).
 -/
 
 public section
@@ -54,5 +55,16 @@ theorem card_subtype_equiv_forall_apply_eq {ι α β : Type*} [Finite α] [Finit
   rw [Set.ncard_range_of_injective hb] at hcb
   rw [Nat.card_congr E, card_equiv]
   simp [Nat.card_coe_set_eq, hca, hcb, hαβ]
+
+/-- Between two finite types of the same cardinality, the equivalences sending `a` to `b` are
+counted by the factorial of the number of remaining points. -/
+theorem card_subtype_equiv_apply_eq {α β : Type*} [Finite α]
+    (hαβ : Nat.card α = Nat.card β) (a : α) (b : β) :
+    Nat.card {e : α ≃ β // e a = b} = (Nat.card α - 1).factorial := by
+  have : Nonempty α := ⟨a⟩
+  have : Finite β := Nat.finite_of_card_ne_zero (hαβ ▸ Nat.card_pos.ne')
+  simpa using card_subtype_equiv_forall_apply_eq hαβ
+    (Function.injective_of_subsingleton fun _ : Unit ↦ a)
+    (Function.injective_of_subsingleton fun _ : Unit ↦ b)
 
 end Nat
