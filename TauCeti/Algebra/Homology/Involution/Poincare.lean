@@ -163,8 +163,8 @@ theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb 
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)
     (c : (J.pairingComplex K L).homology n) : IsNonsingularPairing c := by
   have h {N : ChainComplex (ModuleCat.{v} R) ℤ} (hN : IsZero N) :
-      IsZero (N.restriction embeddingUpIntDownInt) :=
-    (embeddingUpIntDownInt.restrictionFunctor (ModuleCat.{v} R)).map_isZero hN
+      IsZero (N.restriction embeddingUpIntDownInt) := by
+    simpa using (embeddingUpIntDownInt.restrictionFunctor (ModuleCat.{v} R)).map_isZero hN
   exact ((HomotopyCategory.quotient _ _).map_isZero (h hK)).isIso
     ((HomotopyCategory.quotient _ _).map_isZero
       ((shiftFunctor _ (-n)).map_isZero (h (isZero_formDualComplex hL)))) _
@@ -180,8 +180,8 @@ theorem isNonsingularPairing_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0
     (fun i j ↦ by simp [hK]) (fun i j ↦ by simp [CochainComplex.shiftFunctor_obj_d', hL])]
   have hf (p : ℤ) : IsIso ((J.dualityMap K L n z).f p) ↔ Function.Bijective
       (((J.pairingComplex K L).iCycles n).hom z (-p) (-(-(p + -n))) ⟨by omega⟩) := by
-    rw [dualityMap_f]
-    exact ConcreteCategory.isIso_iff_bijective _
+    rw [dualityMap_f, ConcreteCategory.isIso_iff_bijective]
+    simp
   simp only [hf]
   refine ⟨fun h p q hpq ↦ ?_, fun h p ↦ h _ _ _⟩
   have key' {a b : ℤ} (ha : a = p) (hb : b = q) (hab : a + b + n = 0)
@@ -205,14 +205,17 @@ theorem isNonsingularPairing_homologyπ_iff_quasiIso {a b : ℤ} (hK : ∀ i < a
   have key (N : ChainComplex (ModuleCat.{v} R) ℤ) (c : ℤ) (hN : ∀ i < c, IsZero (N.X i))
       [∀ i, Module.Projective R (N.X i)] :
       CochainComplex.IsKProjective (N.restriction embeddingUpIntDownInt) := by
+    -- `embeddingUpIntDownInt.f i` is `-i` by definition.
+    have hX (i : ℤ) : (N.restriction embeddingUpIntDownInt).X i = N.X (-i) := rfl
     have : CochainComplex.IsStrictlyLE (N.restriction embeddingUpIntDownInt) (-c) := by
       rw [CochainComplex.isStrictlyLE_iff]
-      exact fun i hi ↦ hN (-i) (by omega)
-    have (i : ℤ) : Projective ((N.restriction embeddingUpIntDownInt).X i) :=
-      ModuleCat.projective_of_categoryTheory_projective (N.X (-i))
+      intro i hi
+      rw [hX]
+      exact hN (-i) (by omega)
+    have (i : ℤ) : Projective ((N.restriction embeddingUpIntDownInt).X i) := by
+      rw [hX]
+      infer_instance
     exact CochainComplex.isKProjective_of_projective _ (-c)
-  have (i : ℤ) : Module.Projective R ((J.formDualComplex L).X i) :=
-    inferInstanceAs (Module.Projective R (J.FormDual (L.X (-i))))
   have := key K a hK
   have := key (J.formDualComplex L) (-b)
     fun i hi ↦ isZero_formDualComplex_X L (hL (-i) (by omega))
@@ -353,16 +356,18 @@ variable {n : ℕ} (X Y : J.SymmetricPoincareComplex n)
 
 variable (J n) in
 /-- The **zero** symmetric Poincaré complex. -/
-@[expose] def zero : J.SymmetricPoincareComplex n where
-  complex := HomologicalComplex.zero
-  isZero_X _ _ := isZero_zero _
-  finite _ := by exact ModuleCat.finite_of_isZero (isZero_zero _)
-  projective _ := by
-    have := ModuleCat.subsingleton_of_isZero (isZero_zero (ModuleCat.{v} R))
-    exact inferInstanceAs (Module.Projective R (0 : ModuleCat.{v} R))
-  form := 0
-  isPoincare := by
-    exact isPoincare_of_isZero (isZero_formDualComplex HomologicalComplex.isZero_zero) _
+@[expose] def zero : J.SymmetricPoincareComplex n :=
+  have hz (i : ℤ) : IsZero ((HomologicalComplex.zero : ChainComplex (ModuleCat.{v} R) ℤ).X i) :=
+    (eval _ (down ℤ) i).map_isZero HomologicalComplex.isZero_zero
+  { complex := HomologicalComplex.zero
+    isZero_X i _ := hz i
+    finite i := by exact ModuleCat.finite_of_isZero (hz i)
+    projective i := by
+      have := ModuleCat.subsingleton_of_isZero (hz i)
+      infer_instance
+    form := 0
+    isPoincare := by
+      exact isPoincare_of_isZero (isZero_formDualComplex HomologicalComplex.isZero_zero) _ }
 
 /-- The underlying complex of the zero Poincaré complex is the zero complex. -/
 @[simp]
