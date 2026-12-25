@@ -366,15 +366,17 @@ theorem AdaptedBasis.sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B :
         analyticOrderAt (fun z ↦
           (z - B.center) ^ (∑ j : Fin s, (j : ℕ)) *
             derivWronskian B.basis z) B.center := by
-      simpa [smul_eq_mul] using
-        (TauCeti.analyticOrderAt_sub_pow_smul _ B.analyticAt_derivWronskian).symm
+      simpa [Pi.pow_def, Pi.mul_def, smul_eq_mul] using
+        (TauCeti.analyticOrderAt_sub_pow_smul (∑ j : Fin s, (j : ℕ))
+          B.analyticAt_derivWronskian).symm
     _ = analyticOrderAt (fun z ↦
           (z - B.center) ^ (∑ i, B.order i) *
             (regularizedWronskianMatrix B z).det) B.center :=
       analyticOrderAt_congr (eventually_derivWronskian_factorization B)
     _ = (∑ i, B.order i : ℕ) := by
-      simpa [smul_eq_mul, hreg0] using
-        TauCeti.analyticOrderAt_sub_pow_smul _ (analyticAt_det_regularizedWronskianMatrix B)
+      simpa [Pi.pow_def, Pi.mul_def, smul_eq_mul, hreg0] using
+        TauCeti.analyticOrderAt_sub_pow_smul (∑ i, B.order i)
+          (analyticAt_det_regularizedWronskianMatrix B)
 
 theorem analyticAt_cramerNumerator_of_mem_ball {s : ℕ} (B : AdaptedBasis s) (j : Fin s)
     {z : ℂ} (hz : z ∈ Metric.ball B.center B.radius) :
