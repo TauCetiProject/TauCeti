@@ -72,6 +72,8 @@ reversible chain and Cheeger's inequality.
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_conductance_le`: a bound `Q'(x, y) ≤ β Q(x, y)`
+  between the conductances of distinct states gives `E' ≤ β E`.
 * `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
   states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
@@ -92,6 +94,9 @@ reversible chain and Cheeger's inequality.
   whose rows are `π` is the variance under `π`.
 * `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
+* `ProbabilityTheory.Kernel.spectralGap_eq_of_dirichletForm_eq_mul_variance`: a Dirichlet form
+  equal to `c` times the variance gives the spectral gap `c`.
+* `ProbabilityTheory.Kernel.spectralGap_bool`: the spectral gap of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
 * `ProbabilityTheory.Kernel.Invariant.variance_eq_zero_of_dirichletForm_eq_zero` and
   `ProbabilityTheory.Kernel.Invariant.spectralGap_pos`: for a stationary probability `π` with
@@ -225,18 +230,36 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
 
+/-- **Comparison of conductances.** If `Q'(x, y) ≤ β Q(x, y)` for all distinct `x` and `y`, where
+`Q(x, y) = π {x} κ(x, y)` and `Q'(x, y) = π' {x} κ'(x, y)`, then `E'(f) ≤ β E(f)` for every `f`.
+For one measure and `β = 1` this generalizes `dirichletForm_le_of_offDiag_le`, whose hypothesis
+bounds the kernels themselves rather than the conductances. -/
+theorem dirichletForm_le_of_conductance_le {κ κ' : Kernel S S} {π π' : Measure S} {β : ℝ}
+    (h : ∀ x y, x ≠ y → π'.real {x} * (κ' x).real {y} ≤ β * (π.real {x} * (κ x).real {y}))
+    (f : S → ℝ) : κ'.dirichletForm π' f ≤ β * κ.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def, mul_div_assoc', Finset.mul_sum]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => ?_) zero_le_two
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun y _ => ?_
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · calc (f x - f y) ^ 2 * π'.real {x} * (κ' x).real {y}
+        = (f x - f y) ^ 2 * (π'.real {x} * (κ' x).real {y}) := by ring
+      _ ≤ (f x - f y) ^ 2 * (β * (π.real {x} * (κ x).real {y})) :=
+        mul_le_mul_of_nonneg_left (h x y hxy) (sq_nonneg _)
+      _ = β * ((f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) := by ring
+
 /-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
 at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
 are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
 theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
     (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
     κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
-  rw [dirichletForm_def, dirichletForm_def]
-  refine div_le_div_of_nonneg_right
-    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
+  refine (dirichletForm_le_of_conductance_le (β := 1) (fun x y hxy => ?_) f).trans_eq
+    (one_mul _)
+  rw [one_mul]
+  exact mul_le_mul_of_nonneg_left (h x y hxy) measureReal_nonneg
 
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
@@ -279,11 +302,8 @@ theorem dirichletForm_lazyKernel [MeasurableSingletonClass S] :
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   by_cases hxy : x = y
   · simp [hxy]
-  · have h : (lazyKernel κ x).real {y} = 2⁻¹ * (κ x).real {y} := by
-      rw [measureReal_def, lazyKernel_apply_of_notMem κ (measurableSet_singleton y)
-        (Set.notMem_singleton_iff.2 hxy), ENNReal.toReal_mul, measureReal_def]
-      simp
-    rw [h]
+  · rw [lazyKernel_real_apply_of_notMem κ (measurableSet_singleton y)
+      (Set.notMem_singleton_iff.2 hxy)]
     ring
 
 end DirichletForm
@@ -743,6 +763,33 @@ theorem spectralGap_lazyKernel [MeasurableSingletonClass S] :
     ring
   rw [spectralGap_def, himage, Real.sInf_smul_of_nonneg (by norm_num), smul_eq_mul,
     ← spectralGap_def, inv_mul_eq_div]
+
+/-- If the Dirichlet form is `c` times the variance for every function, and some function has
+nonzero variance, then the spectral gap is `c`. -/
+theorem spectralGap_eq_of_dirichletForm_eq_mul_variance {c : ℝ}
+    (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) (hE : ∀ f, κ.dirichletForm π f = c * Var[f; π]) :
+    κ.spectralGap π = c := by
+  obtain ⟨f, hf⟩ := h
+  refine le_antisymm ?_ (le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
+  · simpa [hE f, hf] using spectralGap_le_dirichletForm_div_variance (κ := κ) hf
+  · rw [hE, mul_div_cancel_right₀ _ hg]
+
+/-- The spectral gap of a kernel on `Bool` under a probability measure `π` is
+`(π₀ κ(false, true) + π₁ κ(true, false)) / (2 π₀ π₁)`, where `π₀ = π {false}` and
+`π₁ = π {true}`. When `π` is a point mass, both sides are the junk value `0`. -/
+theorem spectralGap_bool (κ : Kernel Bool Bool) (π : Measure Bool) [IsProbabilityMeasure π] :
+    κ.spectralGap π =
+      (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) /
+        (2 * (π.real {false} * π.real {true})) := by
+  rcases eq_or_ne (π.real {false} * π.real {true}) 0 with hp | hp
+  · rw [hp, mul_zero, div_zero]
+    exact spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by
+      rw [Measure.variance_bool, hp, zero_mul]
+  · refine spectralGap_eq_of_dirichletForm_eq_mul_variance
+      ⟨fun b => if b then 1 else 0, by simpa [Measure.variance_bool] using hp⟩ fun f => ?_
+    rw [dirichletForm_bool, Measure.variance_bool, div_mul_eq_mul_div,
+      div_eq_div_iff two_ne_zero (mul_ne_zero two_ne_zero hp)]
+    ring
 
 /-- **Comparison of spectral gaps.** Let `π` be invariant for the Markov kernel `κ`, and let `π'`
 be a probability measure with `π` absolutely continuous with respect to `π'`.
