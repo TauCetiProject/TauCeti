@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Splitting
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.RationalRadical
 
 /-!
 # The rational parabolic subgroup of a splitting in the adelic group
@@ -128,16 +129,9 @@ theorem rationalPoints_inf_adelicUnipotentRadical_le_rationalParabolic :
   obtain ⟨γ, rfl⟩ := hg
   rw [rationalEmbedding_mem_rationalParabolic_iff, mem_parabolic_iff]
   refine ⟨1, ?_⟩
-  -- The archimedean component `x⁻¹ γ x` fixes `x⁻¹ k`, so `γ k = k` over `E_∞`, hence over `E`.
-  have h_fix := (mem_unipotentRadical_iff.1 (mem_adelicUnipotentRadical_iff.1 hgN).1).2.1
-  rw [map_fst_adelicK, infiniteSplitting_k, FramedHermitianSpace.coe_rationalEmbedding] at h_fix
-  have h_mul := congrArg (fun A ↦ (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) * A) h_fix
-  have h_det : IsUnit (V.frame.1 : Matrix n n (InfiniteAdeleRing E)).det :=
-    (isUnit_iff_isUnit_det _).1 V.frame.1.isUnit
-  simp only [Units.val_mul, GeneralLinearGroup.coe_inv, Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ h_det] at h_mul
-  refine Matrix.map_injective (algebraMap E (InfiniteAdeleRing E)).injective ?_
-  simpa [Matrix.map_mul] using h_mul
+  rw [D.adelicK_eq] at hgN
+  rw [Units.val_one, Matrix.mul_one]
+  exact V.mul_eq_of_rationalEmbedding_mem_adelicUnipotentRadical hgN
 
 variable {j : Eˣ} (hj : star (j : E) = -j)
 

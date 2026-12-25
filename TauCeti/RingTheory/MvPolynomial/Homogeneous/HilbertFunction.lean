@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -73,6 +74,10 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 * `Ideal.hilbertFunction_eq_zero_iff`: in finitely many variables, `H(I; s) = 0` exactly when
   every form of degree `s` lies in `I`; `Ideal.hilbertFunction_eq_zero_of_le`: it then vanishes in
   every larger degree.
+* `Ideal.hilbertFunction_eq_zero_iff_pow_idealOfVars_le`: equivalently, the ideal contains
+  the `s`th power of the ideal of the variables.
+* `Ideal.hilbertPolynomial_eq_zero_iff`: in finitely many variables the Hilbert polynomial
+  vanishes exactly when the ideal contains some power of the ideal of the variables.
 * `Ideal.IsHomogeneous.hilbertFunction_sup_span_singleton_add`: for `I` homogeneous and `f` a form
   of degree `d`, `H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
@@ -85,7 +90,8 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 ## References
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, 4th ed., Springer UTM, 2015,
-  §9.3, Definition 1, Proposition 9 and the text after its proof, pp. 487–493.
+  §9.3, Definition 1, Proposition 9 and the text after its proof, pp. 487–493, and
+  Exercise 15(a), p. 497.
 * The Stacks Project, Proposition 10.58.7 (Tag 00K1) and Example 10.58.9 (Tag 00K2).
 -/
 
@@ -157,16 +163,27 @@ theorem hilbertFunction_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)} 
   rw [hilbertFunction_def, Submodule.finrank_eq_zero,
     TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff]
 
+/-- Vanishing in degree `s` means the ideal contains the `s`th power of the ideal of the
+variables. This holds even if the ideal is not homogeneous. -/
+theorem hilbertFunction_eq_zero_iff_pow_idealOfVars_le [Finite σ] {I : Ideal (MvPolynomial σ k)}
+    {s : ℕ} :
+    I.hilbertFunction s = 0 ↔ idealOfVars σ k ^ s ≤ I := by
+  rw [hilbertFunction_eq_zero_iff]
+  constructor
+  · rw [pow_idealOfVars_eq_span, span_le]
+    rintro h _ ⟨d, hd, rfl⟩
+    exact h _ ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_monomial 1 hd))
+  · intro h p hp
+    apply h
+    rw [mem_pow_idealOfVars_iff']
+    exact fun _ hd ↦ ((mem_homogeneousSubmodule _ _).mp hp).coeff_eq_zero hd.ne
+
 /-- In finitely many variables, once the Hilbert function vanishes in some degree it vanishes in
 every larger degree. -/
 theorem hilbertFunction_eq_zero_of_le [Finite σ] {I : Ideal (MvPolynomial σ k)} {s t : ℕ}
     (hs : I.hilbertFunction s = 0) (hst : s ≤ t) : I.hilbertFunction t = 0 := by
-  rw [hilbertFunction_eq_zero_iff] at hs ⊢
-  have hle : homogeneousSubmodule σ k t ≤ I.restrictScalars k := by
-    rw [← homogeneousSubmodule_one_pow, ← Nat.add_sub_of_le hst, pow_add,
-      homogeneousSubmodule_one_pow]
-    exact Submodule.mul_le.2 fun p hp q _ ↦ I.mul_mem_right q (hs p hp)
-  exact fun p hp ↦ hle hp
+  rw [hilbertFunction_eq_zero_iff_pow_idealOfVars_le] at hs ⊢
+  exact (pow_le_pow_right hst).trans hs
 
 /-- **Adding one form to a homogeneous ideal.** For a homogeneous ideal `I` in finitely many
 variables and a form `f` of degree `d`, multiplication by `f` embeds `k[X] ⧸ (I : f)` in
@@ -176,16 +193,20 @@ theorem IsHomogeneous.hilbertFunction_sup_span_singleton_add [Finite σ]
     {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
     {f : MvPolynomial σ k} {d : ℕ} (hf : f.IsHomogeneous d) (s : ℕ) :
     (I ⊔ span {f}).hilbertFunction (d + s) + (I.colon {f}).hilbertFunction s =
-      I.hilbertFunction (d + s) :=
-  TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_add _ hI hf s
+      I.hilbertFunction (d + s) := by
+  simp only [hilbertFunction_def]
+  exact TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_add _ hI
+    ((mem_homogeneousSubmodule _ _).2 hf) s
 
 /-- Adding a form of degree `d` to a homogeneous ideal does not change the Hilbert function in
 degrees less than `d`. -/
 theorem IsHomogeneous.hilbertFunction_sup_span_singleton_of_lt {I : Ideal (MvPolynomial σ k)}
     (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) {f : MvPolynomial σ k} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hs : s < d) :
-    (I ⊔ span {f}).hilbertFunction s = I.hilbertFunction s :=
-  TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_of_lt _ hI hf hs
+    (I ⊔ span {f}).hilbertFunction s = I.hilbertFunction s := by
+  simp only [hilbertFunction_def]
+  exact TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_of_lt _ hI
+    ((mem_homogeneousSubmodule _ _).2 hf) hs
 
 /-- **Uniqueness of the Hilbert polynomial**: two polynomials whose values agree with the Hilbert
 function of `I` in all large degrees are equal. This holds for every ideal. -/
@@ -194,6 +215,21 @@ theorem hilbertPolynomial_eq_of_eventually_eq {I : Ideal (MvPolynomial σ k)}
     (hQ : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = Q.eval (s : ℚ)) :
     P = Q :=
   Polynomial.eq_of_eventually_eval_natCast_eq ((hP.and hQ).mono fun _ hs ↦ hs.1.symm.trans hs.2)
+
+/-- A polynomial agreeing eventually with the Hilbert function vanishes identically
+exactly when some power of the ideal of the variables lies in `I`. -/
+theorem hilbertPolynomial_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)}
+    {P : Polynomial ℚ} (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
+    P = 0 ↔ ∃ r : ℕ, idealOfVars σ k ^ r ≤ I := by
+  constructor
+  · rintro rfl
+    obtain ⟨s, hs⟩ := hP.exists
+    exact ⟨s, hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mp (by simpa using hs)⟩
+  · rintro ⟨r, hr⟩
+    apply hilbertPolynomial_eq_of_eventually_eq hP
+    filter_upwards [eventually_ge_atTop r] with s hs
+    rw [hilbertFunction_eq_zero_iff_pow_idealOfVars_le.mpr ((pow_le_pow_right hs).trans hr),
+      Nat.cast_zero, Polynomial.eval_zero]
 
 /-- **The Hilbert polynomial of the polynomial ring**: in `n = card σ` variables the values of
 Mathlib's `Polynomial.hilbertPoly 1 n`, the Hilbert polynomial of `1 / (1 - X) ^ n`, are those of

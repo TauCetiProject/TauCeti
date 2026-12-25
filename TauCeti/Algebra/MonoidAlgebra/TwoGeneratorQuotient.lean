@@ -40,8 +40,8 @@ what makes it no larger than the roots of unity themselves.
   by `c ^ orderOf g - 1`.
 * `MonoidAlgebra.toSpanSingleton_mk_one_surjective`: when `σ, τ` generate the monoid `G`,
   the quotient is generated over `R` by the class of `1`.
-* `TauCeti.MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two`: for a finite nontrivial
-  monoid and odd `a, b`, the corresponding `ℤ₂`-monoid-algebra quotient cannot have order two.
+* `TauCeti.MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two`: for a nontrivial monoid
+  and natural numbers `a, b`, the quotient of `ℤ₂[G]` by `(1 - a, 1 - b)` cannot have order two.
 
 ## References
 
@@ -163,20 +163,36 @@ private theorem span_one_sub_natCast_le_ker {G : Type*} [Monoid G] {a b : ℕ}
     simp only [map_sub, _root_.MonoidAlgebra.mapRingHom_single, map_one, natCast_def, hb2,
       map_natCast, sub_self]
 
-/-- If `G` is finite and nontrivial and `a, b` are odd, then the quotient of `ℤ₂[G]` by
-`(1 - a, 1 - b)` cannot have order two. Indeed, reduction modulo two makes both relations
-vanish, so the quotient surjects onto `𝔽₂[G]`, which has at least four elements. -/
-theorem natCard_quotient_span_one_sub_natCast_ne_two {G : Type*} [Monoid G] [Finite G]
-    [Nontrivial G] {a b : ℕ} (ha : Odd a) (hb : Odd b) :
+/-- If `G` is nontrivial, then the quotient of `ℤ₂[G]` by `(1 - a, 1 - b)` cannot have order two.
+Indeed, in a ring with two elements `2 = 0 ≠ 1`, so the relations `a = 1` and `b = 1` force `a` and
+`b` to be odd. Then reduction modulo two makes both relations vanish, so the quotient surjects onto
+`𝔽₂[G]`, which is infinite or has at least four elements. -/
+theorem natCard_quotient_span_one_sub_natCast_ne_two {G : Type*} [Monoid G] [Nontrivial G]
+    {a b : ℕ} :
     Nat.card (MonoidAlgebra ℤ_[2] G ⧸ Ideal.span
       {single (1 : G) (1 : ℤ_[2]) - a, single (1 : G) (1 : ℤ_[2]) - b}) ≠ 2 := by
   classical
   let J : Ideal (MonoidAlgebra ℤ_[2] G) := Ideal.span
     {single (1 : G) (1 : ℤ_[2]) - a, single (1 : G) (1 : ℤ_[2]) - b}
+  let _ : J.IsTwoSided := isTwoSided_span_one_sub_natCast a b
+  intro hcard
+  have hcardJ : Nat.card (MonoidAlgebra ℤ_[2] G ⧸ J) = 2 := hcard
+  have : Finite (MonoidAlgebra ℤ_[2] G ⧸ J) :=
+    Nat.finite_of_card_ne_zero (hcardJ.trans_ne (by norm_num))
+  have : Nontrivial (MonoidAlgebra ℤ_[2] G ⧸ J) :=
+    Finite.one_lt_card_iff_nontrivial.mp (by rw [hcardJ]; norm_num)
+  have h2 : (2 : MonoidAlgebra ℤ_[2] G ⧸ J) = 0 := by
+    simpa [hcardJ] using card_nsmul_eq_zero' (x := (1 : MonoidAlgebra ℤ_[2] G ⧸ J))
+  have hodd {n : ℕ} (hn : single (1 : G) (1 : ℤ_[2]) - n ∈ J) : Odd n := by
+    by_contra h
+    have h1 := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hn
+    rw [← one_def, map_one, map_natCast,
+      natCast_eq_zero_of_even_of_two_eq_zero (Nat.not_odd_iff_even.mp h) h2] at h1
+    exact one_ne_zero h1
   let f : MonoidAlgebra ℤ_[2] G →+* MonoidAlgebra (ZMod 2) G :=
     _root_.MonoidAlgebra.mapRingHom G PadicInt.toZMod
-  have hJ : J ≤ RingHom.ker f := span_one_sub_natCast_le_ker ha hb
-  let _ : J.IsTwoSided := isTwoSided_span_one_sub_natCast a b
+  have hJ : J ≤ RingHom.ker f := span_one_sub_natCast_le_ker
+    (hodd (Ideal.subset_span (by simp))) (hodd (Ideal.subset_span (by simp)))
   let φ : (MonoidAlgebra ℤ_[2] G ⧸ J) →+* MonoidAlgebra (ZMod 2) G :=
     Ideal.Quotient.lift J f fun x hx ↦ RingHom.mem_ker.mp (hJ hx)
   have hf : Function.Surjective f :=
@@ -184,12 +200,8 @@ theorem natCard_quotient_span_one_sub_natCast_ne_two {G : Type*} [Monoid G] [Fin
       (ZMod.ringHom_surjective (PadicInt.toZMod (p := 2)))
   have hφ : Function.Surjective φ :=
     Ideal.Quotient.lift_surjective_of_surjective J _ hf
-  intro hcard
-  have hcardJ : Nat.card (MonoidAlgebra ℤ_[2] G ⧸ J) = 2 := by
-    dsimp only [J]
-    exact hcard
-  let _ : Finite (MonoidAlgebra ℤ_[2] G ⧸ J) :=
-    Nat.finite_of_card_ne_zero (hcardJ.trans_ne (by norm_num))
+  have : Finite (MonoidAlgebra (ZMod 2) G) := Finite.of_surjective φ hφ
+  have : Finite G := Finite.of_injective _ (of_injective (R := ZMod 2) (M := G))
   let _ : Fintype G := Fintype.ofFinite G
   have hle : Nat.card (MonoidAlgebra (ZMod 2) G) ≤ 2 := by
     calc

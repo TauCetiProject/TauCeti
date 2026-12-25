@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Macaulay.Expansion
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Basic
 import TauCeti.Combinatorics.Enumerative.Macaulay.Operators
-import TauCeti.LinearAlgebra.End.GenericRank
+import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.MvPolynomial.Finrank
@@ -89,7 +89,7 @@ private theorem isHomogeneous_linForm (c : σ → k) : (linForm c).IsHomogeneous
 private theorem IsHomogeneous.sup_linForm {I : Ideal (MvPolynomial σ k)}
     (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (c : σ → k) :
     (I ⊔ span {linForm c}).IsHomogeneous (homogeneousSubmodule σ k) :=
-  hI.sup (homogeneous_span _ _ fun _ hx ↦ ⟨1, hx ▸ isHomogeneous_linForm c⟩)
+  hI.sup (isHomogeneous_span_singleton _ ⟨1, isHomogeneous_linForm c⟩)
 
 /-- For fixed `I` and `s`, the values `H((I : ℓ); s)` are the ranks of a linear family of linear
 maps, namely of the multiplications by `ℓ` from the forms of degree `s` to `k[X] ⧸ I` in degree

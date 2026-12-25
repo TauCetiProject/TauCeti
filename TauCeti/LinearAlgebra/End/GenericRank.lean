@@ -21,10 +21,6 @@ Taking the subspaces to be graded pieces gives the simultaneous maximization of 
 table of graded path ranks. Powers reuse the same parameters, so this assertion does not
 require independent coefficients in different powers.
 
-For a single linear family `φ : V →ₗ[K] M →ₗ[K] N` of maps between two finite-dimensional spaces,
-over any field, the locus where the rank is at least a given number is polynomial Zariski open
-(`LinearMap.isOpen_modulePolynomialTopology_le_finrank_range`).
-
 ## References
 
 * A. Zelevinsky, *Multisegment duality, canonical bases and total positivity*, Doc. Math.
@@ -38,24 +34,6 @@ public section
 open Module MvPolynomial TauCeti Topology
 
 namespace LinearMap
-
-/-- **Lower semicontinuity of the rank.** In a linear family `φ` of linear maps between
-finite-dimensional spaces over any field, the locus where the rank is at least `r` is polynomial
-Zariski open. -/
-theorem isOpen_modulePolynomialTopology_le_finrank_range {K V M N : Type*} [Field K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    [AddCommGroup M] [Module K M] [FiniteDimensional K M]
-    [AddCommGroup N] [Module K N] [FiniteDimensional K N] (φ : V →ₗ[K] M →ₗ[K] N) (r : ℕ) :
-    IsOpen[modulePolynomialTopology K V] {x | r ≤ finrank K (range (φ x))} := by
-  classical
-  let := modulePolynomialTopology K V
-  let := polynomialTopology (Fin (finrank K V)) K
-  let bM := Module.finBasis K M
-  let bN := Module.finBasis K N
-  obtain ⟨P, hP⟩ := φ.exists_map_eval_eq_toMatrix (Module.finBasis K V) bM bN
-  simp_rw [← fun x ↦ (φ x).rank_toMatrix bM bN, ← hP]
-  exact (P.isOpen_polynomialTopology_le_rank_map_eval r).preimage
-    (Module.finBasis K V).isHomeomorph_equivFun_polynomialTopology.continuous
 
 variable {K V M ι : Type*} [Field K]
   [AddCommGroup V] [Module K V] [FiniteDimensional K V]

@@ -68,12 +68,34 @@ theorem map_mulColon_quotientPiece (hI : I.IsHomogeneous 𝒜) (hf : f ∈ 𝒜 
     refine ⟨_, mk_mem_quotientPiece 𝒜 _ (SetLike.coe_mem (DirectSum.decompose 𝒜 b n)), ?_⟩
     rw [mulColon_mk] at hab
     rw [mulColon_mk, mulColon_mk, ← hab, eq_comm, Ideal.Quotient.eq]
-    have h := hI (d + n) (Ideal.Quotient.eq.1 hab)
-    rwa [← GradedAlgebra.proj_apply, map_sub, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
-      DirectSum.decompose_of_mem_same 𝒜 ha,
-      DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 hf] at h
+    have h : GradedAlgebra.proj 𝒜 (d + n) (a - f * b) ∈ I := by
+      simpa only [GradedAlgebra.proj_apply] using hI (d + n) (Ideal.Quotient.eq.1 hab)
+    simpa only [map_sub, GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 ha,
+      DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 hf] using h
 
 end Exact
+
+section CommSemiring
+
+variable {k A : Type*} [CommSemiring k] [CommRing A] [Algebra k A]
+
+/-- Adding to a homogeneous ideal a homogeneous element of degree `d` does not change the
+dimensions of the graded pieces of the quotient in degrees less than `d`. -/
+theorem finrank_quotientPiece_sup_span_singleton_of_lt (𝒜 : ℕ → Submodule k A) [GradedAlgebra 𝒜]
+    {I : Ideal A} {f : A} {d n : ℕ} (hI : I.IsHomogeneous 𝒜) (hf : f ∈ 𝒜 d) (hn : n < d) :
+    Module.finrank k (quotientPiece 𝒜 (I ⊔ Ideal.span {f}) n) =
+      Module.finrank k (quotientPiece 𝒜 I n) := by
+  let := gradedAlgebraQuotientPiece 𝒜 I hI
+  have hspan : (Ideal.span {f}).map (Ideal.Quotient.mk I) = Ideal.span {Ideal.Quotient.mk I f} := by
+    rw [Ideal.map_span, Set.image_singleton]
+  have h := finrank_quotientPiece_span_singleton_of_lt (quotientPiece 𝒜 I)
+    (mk_mem_quotientPiece 𝒜 I hf) hn
+  rw [← hspan] at h
+  rw [← h, ← map_quotientPiece_quotientPiece 𝒜 I (Ideal.span {f}) n]
+  exact LinearEquiv.finrank_map_eq
+    (DoubleQuot.quotQuotEquivQuotSupₐ k I (Ideal.span {f})).toLinearEquiv _
+
+end CommSemiring
 
 section Field
 
@@ -97,22 +119,6 @@ theorem finrank_quotientPiece_sup_span_singleton_add {ι : Type*} [DecidableEq �
   rw [← (Ideal.Quotient.factorₐ k hle).toLinearMap.finrank_map_add_finrank_inf_ker, hmap,
     ← map_mulColon_quotientPiece 𝒜 hI hf,
     ← (Submodule.equivMapOfInjective _ (mulColon_injective k I f) _).finrank_eq]
-
-/-- Adding to a homogeneous ideal a homogeneous element of degree `d` does not change the
-dimensions of the graded pieces of the quotient in degrees less than `d`. -/
-theorem finrank_quotientPiece_sup_span_singleton_of_lt (𝒜 : ℕ → Submodule k A) [GradedAlgebra 𝒜]
-    {I : Ideal A} {f : A} {d n : ℕ} (hI : I.IsHomogeneous 𝒜) (hf : f ∈ 𝒜 d) (hn : n < d) :
-    Module.finrank k (quotientPiece 𝒜 (I ⊔ Ideal.span {f}) n) =
-      Module.finrank k (quotientPiece 𝒜 I n) := by
-  let := gradedAlgebraQuotientPiece 𝒜 I hI
-  have hspan : (Ideal.span {f}).map (Ideal.Quotient.mk I) = Ideal.span {Ideal.Quotient.mk I f} := by
-    rw [Ideal.map_span, Set.image_singleton]
-  have h := finrank_quotientPiece_span_singleton_of_lt (quotientPiece 𝒜 I)
-    (mk_mem_quotientPiece 𝒜 I hf) hn
-  rw [← hspan] at h
-  rw [← h, ← map_quotientPiece_quotientPiece 𝒜 I (Ideal.span {f}) n]
-  exact LinearEquiv.finrank_map_eq
-    (DoubleQuot.quotQuotEquivQuotSupₐ k I (Ideal.span {f})).toLinearEquiv _
 
 end Field
 
