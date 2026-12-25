@@ -103,6 +103,7 @@ theorem areaFunctional_congr_ae {E' : Type*} [ENorm E'] {F : X × ℝ → E} {G 
 /-- **Measurability of the area functional.** Let `μ` be s-finite and let the distance be a
 measurable function on `X × X`, as it is when `X` is second countable and its open sets are
 measurable. Then the area functional of every `F : X × ℝ → E`, measurable or not, is measurable. -/
+@[fun_prop]
 theorem measurable_areaFunctional [SFinite μ] (hd : Measurable fun q : X × X => dist q.1 q.2)
     (α : ℝ) (F : X × ℝ → E) : Measurable (μ.areaFunctional α F) := by
   -- `g` is measurable and has the same integral over every set as the integrand.
