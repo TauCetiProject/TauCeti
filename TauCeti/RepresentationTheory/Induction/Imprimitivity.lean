@@ -10,6 +10,8 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.Basic
 -- Proof-only: the two cosets of a subgroup of index two.
 import TauCeti.GroupTheory.Index.Two
+-- Proof-only: inversion matches the right cosets of a subgroup with its left cosets.
+import TauCeti.GroupTheory.Coset.Basic
 -- Proof-only: the inclusion of a subrepresentation is an intertwining map, and the translates of a
 -- stable submodule depend only on the coset.
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -106,11 +108,15 @@ theorem indLift_injective (W : Subrepresentation (ρ.comp H.subtype))
       rw [LinearMap.comp_apply, IndV.ofCosetFinsupp_single, Finsupp.lsum_single]
       exact indLift_mk W q.out w
   have hsum : ∑ q ∈ v.support, ρ q.out⁻¹ (v q : V) = 0 := by
-    simpa [Finsupp.sum, hx] using (LinearMap.congr_fun hlift v).symm
+    have h := LinearMap.congr_fun hlift v
+    rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, hx, Finsupp.lsum_apply,
+      Finsupp.sum] at h
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using h.symm
   have hinj : Function.Injective fun q : Quotient (QuotientGroup.rightRel H.subtype.range) ↦
-      ((q.out⁻¹ : G) : G ⧸ H) := fun q q' h ↦
-    (Quotient.out_equiv_out.mp (QuotientGroup.rightRel_apply.mpr (by
-      simpa [QuotientGroup.eq] using QuotientGroup.eq.mp h.symm)))
+      ((q.out⁻¹ : G) : G ⧸ H) := by
+    rw [H.range_subtype]
+    simpa only [← QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply] using
+      (QuotientGroup.quotientRightRelEquivQuotientLeftRel H).injective
   have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (hW.comp hinj) v.support
     (fun q ↦ ρ q.out⁻¹ (v q)) (fun q _ ↦ ?_) hsum
   · have hv : v = 0 := Finsupp.support_eq_empty.mp <| Finset.eq_empty_of_forall_notMem fun q hq ↦
@@ -142,7 +148,7 @@ theorem nonempty_equiv_ind_of_isCompl_map (hH : H.index = 2)
     · -- then `ρ g W = W`, so `W` vanishes
       have hbot : W.toSubmodule = ⊥ := by
         have h := hW.disjoint
-        rwa [W.map_eq_map_of_mk_eq (g' := 1) (by simpa [QuotientGroup.eq] using hg), hone,
+        rwa [W.map_eq_map_of_mk_eq (g' := 1) (QuotientGroup.eq.mpr (by simpa using hg)), hone,
           disjoint_self] at h
       simp [hbot, iSupIndep_def]
     · -- the two cosets are those of `1` and `g`
