@@ -89,7 +89,7 @@ theorem RepresentsLaplaceOnIoi.massFunction_eq_rpow_div_Gamma {ν : Measure ℝ�
   have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
     (by fun_prop) (fun p : ℝ≥0 ↦ exp_pos (-(1 * (p : ℝ)))) (hν.integrable one_pos)
   have hρ : 0 ≤ ρ := by
-    have h := laplaceTransform_le_of_le (hν.integrable one_pos) one_le_two
+    have h := laplaceTransform_anti (hν.integrable one_pos) one_le_two
     rw [← hν.eq_laplaceTransform one_pos, ← hν.eq_laplaceTransform two_pos, one_rpow] at h
     by_contra! hneg
     exact (one_lt_rpow one_lt_two (neg_pos.mpr hneg)).not_ge h
@@ -275,7 +275,7 @@ theorem IsRegularlyVarying.tendsto_massFunction_div (hG : IsRegularlyVarying ρ 
         (massFunction_le_exp_one_mul_laplaceTransform_inv (hμ _ (inv_pos.mpr hx0))) hx.le
   -- If `c > 0`, the transform is regularly varying and monotone, so `ρ ≥ 0`.
   have hρ : 0 ≤ ρ := (hG.of_tendsto_div h hc).nonneg_of_monotoneOn (x₀ := 1)
-    fun x hx y _ hxy ↦ laplaceTransform_le_of_le
+    fun x hx y _ hxy ↦ laplaceTransform_anti
       (hμ _ (inv_pos.mpr (one_pos.trans_le (hx.trans hxy))))
       (inv_anti₀ (one_pos.trans_le hx) hxy)
   obtain ⟨ν, hν⟩ := exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi
@@ -296,11 +296,12 @@ theorem IsRegularlyVarying.tendsto_laplaceTransform_inv_div_iff (hG : IsRegularl
   simpa only [div_mul_cancel₀ c (Gamma_pos_of_pos (by linarith : 0 < 1 + ρ)).ne'] using
     hG.tendsto_laplaceTransform_inv_div h
 
-/-- **Karamata's Tauberian theorem** at the origin of the Laplace transform. Let `μ` be a measure
-on `ℝ≥0` whose exponential kernel is integrable at every positive parameter, with mass function
-`U`, let `ρ > -1`, and let `L` be slowly varying, that is, regularly varying with index `0`. Then,
-for every real `c`, `∫ e^{-sp} dμ / (s ^ (-ρ) L (1/s)) → c` as `s ↓ 0` if and only if
-`U x / (x ^ ρ L x) → c / Γ(1 + ρ)` as `x → ∞`. Measurability of `L` is not needed. -/
+/-- **Karamata's Tauberian theorem**, as `s ↓ 0` in the Laplace transform and `x → ∞` in the mass
+function. Let `μ` be a measure on `ℝ≥0` whose exponential kernel is integrable at every positive
+parameter, with mass function `U`, let `ρ > -1`, and let `L` be slowly varying, that is, regularly
+varying with index `0`. Then, for every real `c`, `∫ e^{-sp} dμ / (s ^ (-ρ) L (1/s)) → c` as
+`s ↓ 0` if and only if `U x / (x ^ ρ L x) → c / Γ(1 + ρ)` as `x → ∞`. Measurability of `L` is not
+needed. -/
 theorem tendsto_laplaceTransform_div_iff
     (hμ : ∀ t > (0 : ℝ), Integrable (fun p : ℝ≥0 ↦ exp (-(t * p))) μ) (hρ : -1 < ρ)
     {L : ℝ → ℝ} (hL : IsRegularlyVarying 0 L) :
