@@ -33,6 +33,9 @@ whereas it is often taken to be the two-point space `S⁰`. The two agree whenev
 * `TauCeti.UnreducedSuspension.lift`: the universal property, for maps out of `X × I` that are
   constant on each of the two ends, with `TauCeti.UnreducedSuspension.hom_ext`.
 * `TauCeti.UnreducedSuspension.map`: functoriality.
+* `TauCeti.UnreducedSuspension.height`: the suspension coordinate `[x, t] ↦ t`.
+* `TauCeti.UnreducedSuspension.reverse`: the homeomorphism `[x, t] ↦ [x, 1 - t]`, an involution
+  commuting with suspended maps.
 * The unreduced suspension of a compact space is compact.
 
 ## References
@@ -193,6 +196,68 @@ theorem map_comp (g : C(Y, Z)) (f : C(X, Y)) : map (g.comp f) = (map g).comp (ma
   hom_ext fun _ => rfl
 
 end Map
+
+variable (X) in
+/-- The **height** of a point of the unreduced suspension, its suspension coordinate:
+`[x, t] ↦ t`. -/
+def height : C(UnreducedSuspension X, I) :=
+  lift ContinuousMap.snd (fun _ _ => rfl) fun _ _ => rfl
+
+@[simp]
+theorem height_mk (p : X × I) : height X (mk X p) = p.2 := (rfl)
+
+/-- The unreduced suspension of a map preserves the height. -/
+@[simp]
+theorem height_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (z : UnreducedSuspension X) :
+    height Y (map f z) = height X z :=
+  UnreducedSuspension.induction (fun _ => rfl) z
+
+section Reverse
+
+/-- The map underlying `TauCeti.UnreducedSuspension.reverse`. -/
+private def reverseMap : C(UnreducedSuspension X, UnreducedSuspension X) :=
+  lift ((mk X).comp ((ContinuousMap.id X).prodMap ⟨σ, continuous_symm⟩)) (fun x x' => by simp)
+    fun x x' => by simp
+
+private theorem reverseMap_mk (p : X × I) : reverseMap (mk X p) = mk X (p.1, σ p.2) := rfl
+
+private theorem reverseMap_reverseMap (z : UnreducedSuspension X) :
+    reverseMap (reverseMap z) = z := by
+  induction z using UnreducedSuspension.induction with
+  | h p => rw [reverseMap_mk, reverseMap_mk, symm_symm]
+
+variable (X) in
+/-- The **reversal** `[x, t] ↦ [x, 1 - t]` of the unreduced suspension, exchanging its two
+ends. -/
+def reverse : UnreducedSuspension X ≃ₜ UnreducedSuspension X where
+  toFun := reverseMap
+  invFun := reverseMap
+  left_inv := reverseMap_reverseMap
+  right_inv := reverseMap_reverseMap
+
+@[simp]
+theorem reverse_mk (p : X × I) : reverse X (mk X p) = mk X (p.1, σ p.2) := (rfl)
+
+@[simp]
+theorem reverse_symm : (reverse X).symm = reverse X := (rfl)
+
+@[simp]
+theorem reverse_reverse (z : UnreducedSuspension X) : reverse X (reverse X z) = z :=
+  (reverse X).symm_apply_apply z
+
+/-- Suspended maps commute with the reversal. -/
+@[simp]
+theorem map_reverse {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (z : UnreducedSuspension X) :
+    map f (reverse X z) = reverse Y (map f z) := by
+  induction z using UnreducedSuspension.induction with
+  | h p => rw [reverse_mk, map_mk, map_mk, reverse_mk]
+
+@[simp]
+theorem height_reverse (z : UnreducedSuspension X) : height X (reverse X z) = σ (height X z) := by
+  induction z using UnreducedSuspension.induction with
+  | h p => rw [reverse_mk, height_mk, height_mk]
+
+end Reverse
 
 end UnreducedSuspension
 
