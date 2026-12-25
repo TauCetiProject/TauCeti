@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import TauCeti.RepresentationTheory.WeilDeligne.AlgebraicComposition
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Pure
@@ -90,47 +91,47 @@ variable {E : Type u} {W : Type*} {H : Type v} [Field E] [Algebra ℚ E] [Group 
 /-- A Weil–Deligne parameter with values in an affine group is **pure** if its composite with every
 finite-dimensional algebraic representation of the group is pure of weight `0`. It is enough to
 quantify over representations on spaces in the universe of the field, see
-`TauCeti.GroupWeilDeligneParameter.IsPure.isPure_comp`. -/
+`TauCeti.GroupWeilDeligneParameter.IsPure.isPure_algebraicComp`. -/
 def IsPure (D : GroupWeilDeligneParameter E W H deg q) : Prop :=
   ∀ (M : Type u) [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M],
-    (D.comp M).IsPure 0
+    (D.algebraicComp M).IsPure 0
 
 variable {D : GroupWeilDeligneParameter E W H deg q}
 
 /-- Unfolded form of the definition of purity. -/
 theorem isPure_iff_forall_comodule :
     D.IsPure ↔ ∀ (M : Type u) [AddCommGroup M] [Module E M] [Comodule E H M]
-      [FiniteDimensional E M], (D.comp M).IsPure 0 :=
+      [FiniteDimensional E M], (D.algebraicComp M).IsPure 0 :=
   Iff.rfl
 
 /-- The composites with two isomorphic representations are pure of the same weights. The
 isomorphism is given by a bijective morphism of comodules. -/
-theorem isPure_comp_iff_of_bijective {M M' : Type*} [AddCommGroup M] [Module E M] [Comodule E H M]
-    [FiniteDimensional E M] [AddCommGroup M'] [Module E M'] [Comodule E H M']
+theorem isPure_algebraicComp_iff_of_bijective {M M' : Type*} [AddCommGroup M] [Module E M]
+    [Comodule E H M] [FiniteDimensional E M] [AddCommGroup M'] [Module E M'] [Comodule E H M']
     [FiniteDimensional E M'] (f : Comodule.Hom E H M M') (hf : Function.Bijective f) {w : ℤ} :
-    (D.comp M).IsPure w ↔ (D.comp M').IsPure w :=
-  (WeilDeligneParameter.Iso.ofBijective (D.compMap f)
-    (by rwa [funext (D.compMap_apply f)])).isPure_iff
+    (D.algebraicComp M).IsPure w ↔ (D.algebraicComp M').IsPure w :=
+  (WeilDeligneParameter.Iso.ofBijective (D.algebraicCompMap f)
+    (by rwa [funext (D.algebraicCompMap_apply f)])).isPure_iff
 
 /-- The composite of a pure parameter with a finite-dimensional algebraic representation, on a space
 in any universe, is pure of weight `0`. -/
-theorem IsPure.isPure_comp (h : D.IsPure) (M : Type*) [AddCommGroup M] [Module E M]
-    [Comodule E H M] [FiniteDimensional E M] : (D.comp M).IsPure 0 := by
+theorem IsPure.isPure_algebraicComp (h : D.IsPure) (M : Type*) [AddCommGroup M] [Module E M]
+    [Comodule E H M] [FiniteDimensional E M] : (D.algebraicComp M).IsPure 0 := by
   let e := (Module.finBasis E M).equivFun
   let _ : Comodule E H (Fin (Module.finrank E M) → E) := Transport e
-  exact (isPure_comp_iff_of_bijective (transportToHom e)
+  exact (isPure_algebraicComp_iff_of_bijective (transportToHom e)
     (by simpa only [funext (transportToHom_apply e)] using e.bijective)).2 (h _)
 
 /-- **Purity is invariant under conjugation.** -/
 @[simp]
 theorem isPure_conj_iff (g : WithConv (H →ₐ[E] E)) : (D.conj g).IsPure ↔ D.IsPure :=
-  forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ (D.compConjIso g M).isPure_iff.symm
+  forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ (D.algebraicCompConjIso g M).isPure_iff.symm
 
 /-- **Morphisms of affine groups preserve purity.** -/
 theorem IsPure.map {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (h : D.IsPure)
     (f : H' →ₐc[E] H) : (D.map f).IsPure := fun M _ _ _ _ ↦ by
   let _ : Comodule E H M := Corestrict f.toCoalgHom
-  rw [D.map_comp_eq_comp_corestrict f M]
+  rw [D.map_algebraicComp_eq_algebraicComp_corestrict f M]
   exact h M
 
 /-- **A pure parameter is geometric.** If the elements of degree `0` have finite image and there is
@@ -145,9 +146,10 @@ theorem IsPure.isGeometricHom (h : D.IsPure) (hfin : (D.φ '' (deg.ker : Set W))
   rw [TauCeti.HopfAlgebra.isGeometricHom_iff_isMixedPoint_apply hfin hrange,
     TauCeti.HopfAlgebra.isMixedPoint_def]
   intro M _ _ _ _
-  rw [← isMixed_basePointsRepresentation_iff, ← D.comp_r M]
+  rw [← isMixed_basePointsRepresentation_iff, ← D.algebraicComp_r M]
   exact ((h M).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
-    (by simpa using Module.End.isMonodromyFiltration_monodromyFiltration (D.comp M).isNilpotent_N 0)
+    (by simpa using
+      Module.End.isMonodromyFiltration_monodromyFiltration (D.algebraicComp M).isNilpotent_N 0)
 
 end Basic
 
@@ -158,15 +160,6 @@ section LinearlyReductive
 variable {E : Type u} {W : Type*} {H : Type v} [Field E] [Algebra ℚ E] [Group W]
   [TopologicalSpace W] [SeparatelyContinuousMul W] [CommRing H] [HopfAlgebra E H]
   {deg : W →* Multiplicative ℤ} {q : ℕ} {D : GroupWeilDeligneParameter E W H deg q}
-
-/-- The case of `isPure_comp_iff_of_bijective` in which one representation is an object of
-`FGComoduleCat E H`. Such an object carries an additive group structure built from its additive
-monoid, which need not be the given one. -/
-private theorem isPure_comp_fgComoduleCat_iff {Y : FGComoduleCat.{u, v, u} E H} {M : Type u}
-    [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M]
-    (f : Comodule.Hom E H Y M) (hf : Function.Bijective f) :
-    (D.comp Y).IsPure 0 ↔ (D.comp M).IsPure 0 :=
-  isPure_comp_iff_of_bijective f hf
 
 omit [Algebra ℚ E] in
 /-- Every finite-dimensional comodule is isomorphic to an object of `FGComoduleCat E H`, which has
@@ -179,20 +172,23 @@ private theorem exists_fgComoduleCat_hom_bijective (M : Type u) [AddCommGroup M]
   ⟨.of (R := E) (C := H) M, Comodule.Hom.id (R := E) (C := H) (M := M), Function.bijective_id, rfl⟩
 
 /-- The composite with a finite direct sum is pure of weight `0` if those with the summands are. -/
-private theorem isPure_comp_biproduct {ι : Type} [Finite ι] {F : ι → FGComoduleCat.{u, v, u} E H}
-    (hF : ∀ j, (D.comp (F j)).IsPure 0) : (D.comp (⨁ F :)).IsPure 0 := by
+private theorem isPure_algebraicComp_biproduct {ι : Type} [Finite ι]
+    {F : ι → FGComoduleCat.{u, v, u} E H} (hF : ∀ j, (D.algebraicComp (F j)).IsPure 0) :
+    (D.algebraicComp (⨁ F :)).IsPure 0 := by
   have := Fintype.ofFinite ι
-  refine WeilDeligneParameter.isPure_of_sum_comp_eq_id hF (fun j ↦ D.compMap (biproduct.ι F j).hom)
-    (fun j ↦ D.compMap (biproduct.π F j).hom) fun x ↦ ?_
-  simp only [compMap_apply]
+  refine WeilDeligneParameter.isPure_of_sum_comp_eq_id hF
+    (fun j ↦ D.algebraicCompMap (biproduct.ι F j).hom)
+    (fun j ↦ D.algebraicCompMap (biproduct.π F j).hom) fun x ↦ ?_
+  simp only [algebraicCompMap_apply]
   exact (FGComoduleCat.sum_apply _ _ _).symm.trans
     (ConcreteCategory.congr_hom (biproduct.total (f := F)) x)
 
 /-- For a linearly reductive group, purity of weight `0` passes to subquotients of representations,
 because these are direct summands. -/
-private theorem isPure_comp_of_mono_of_epi (hH : Coalgebra.IsLinearlyReductive.{u, v, u} E H)
-    {X Z Y : FGComoduleCat.{u, v, u} E H} (i : Z ⟶ X) (p : Z ⟶ Y) [Mono i] [Epi p]
-    (hX : (D.comp X).IsPure 0) : (D.comp Y).IsPure 0 := by
+private theorem isPure_algebraicComp_of_mono_of_epi
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} E H) {X Z Y : FGComoduleCat.{u, v, u} E H}
+    (i : Z ⟶ X) (p : Z ⟶ Y) [Mono i] [Epi p]
+    (hX : (D.algebraicComp X).IsPure 0) : (D.algebraicComp Y).IsPure 0 := by
   obtain ⟨⟨s, hs⟩⟩ := (FGComoduleCat.isSplitMono_of_isCompletelyReducible
     hH.isCompletelyReducible i).exists_splitMono
   obtain ⟨σ⟩ := (ShortComplex.kernelSequence p).nonempty_splitting_of_isCompletelyReducible
@@ -201,8 +197,8 @@ private theorem isPure_comp_of_mono_of_epi (hH : Coalgebra.IsLinearlyReductive.{
   have ht : t ≫ p = 𝟙 Y := σ.s_g
   have hid : (t ≫ i) ≫ s ≫ p = 𝟙 Y := by rw [Category.assoc, reassoc_of% hs, ht]
   refine WeilDeligneParameter.isPure_of_sum_comp_eq_id (ι := Unit) (fun _ ↦ hX)
-    (fun _ ↦ D.compMap (s ≫ p).hom) (fun _ ↦ D.compMap (t ≫ i).hom) fun x ↦ ?_
-  rw [Fintype.sum_unique, compMap_apply, compMap_apply]
+    (fun _ ↦ D.algebraicCompMap (s ≫ p).hom) (fun _ ↦ D.algebraicCompMap (t ≫ i).hom) fun x ↦ ?_
+  rw [Fintype.sum_unique, algebraicCompMap_apply, algebraicCompMap_apply]
   exact ConcreteCategory.congr_hom hid x
 
 /-- **Closed immersions of linearly reductive groups reflect purity.** Let `G → G'` be a closed
@@ -215,9 +211,10 @@ theorem isPure_map_iff_of_surjective {H' : Type*} [CommRing H'] [HopfAlgebra E H
   obtain ⟨Y, g, hg, -⟩ := exists_fgComoduleCat_hom_bijective (E := E) (H := H) M
   -- Every representation of `G` is a subquotient of a restricted representation `X` of `G'`.
   obtain ⟨X, Z, i, p, hi, hp⟩ := f.toCoalgHom.exists_mono_epi_of_surjective hf Y
-  refine (isPure_comp_fgComoduleCat_iff g hg).1 (isPure_comp_of_mono_of_epi hH i p ?_)
+  refine (isPure_algebraicComp_iff_of_bijective g hg).1
+    (isPure_algebraicComp_of_mono_of_epi hH i p ?_)
   have hX := h X
-  rw [D.map_comp_eq_comp_corestrict f X] at hX
+  rw [D.map_algebraicComp_eq_algebraicComp_corestrict f X] at hX
   exact hX
 
 end LinearlyReductive
@@ -231,53 +228,55 @@ variable {E H : Type u} {W : Type*} [Field E] [Algebra ℚ E] [Group W] [Topolog
   {D : GroupWeilDeligneParameter E W H deg q}
 
 /-- For `q ≥ 2`, the composite with the trivial representation is pure of weight `0`. -/
-private theorem isPure_comp_tensorUnit (hq : 1 < q) :
-    (D.comp (𝟙_ (FGComoduleCat.{u, u, u} E H) :)).IsPure 0 := by
+private theorem isPure_algebraicComp_tensorUnit (hq : 1 < q) :
+    (D.algebraicComp (𝟙_ (FGComoduleCat.{u, u, u} E H) :)).IsPure 0 := by
   -- The coaction of the unit object is the trivial one, by definition.
   let _ : Comodule E H E := Comodule.trivial (R := E) (C := H) (M := E)
   have htriv (x : E) := Comodule.trivial_coact_apply (R := E) (C := H) x
-  refine (isPure_comp_fgComoduleCat_iff (Comodule.Hom.id (R := E) (C := H) (M := E))
-    Function.bijective_id).2 ?_
-  have hN : (D.comp E).N = 0 := LinearMap.ext fun x ↦ by
-    rw [comp_N, differential_eq_zero_of_coact_eq_tmul_one (htriv x), LinearMap.zero_apply]
+  refine (isPure_algebraicComp_iff_of_bijective (M := (𝟙_ (FGComoduleCat.{u, u, u} E H) :))
+    (Comodule.Hom.id (R := E) (C := H) (M := E)) Function.bijective_id).2 ?_
+  have hN : (D.algebraicComp E).N = 0 := LinearMap.ext fun x ↦ by
+    rw [algebraicComp_N, differential_eq_zero_of_coact_eq_tmul_one (htriv x), LinearMap.zero_apply]
   refine (WeilDeligneParameter.isPure_iff_of_N_eq_zero hN).2 fun Φ _ ↦ ?_
-  have hr : (D.comp E).r Φ = (1 : E) • 1 := LinearMap.ext fun x ↦ by
-    rw [comp_r, basePointsRepresentation_eq_of_coact_eq_tmul_one x (htriv x), one_smul,
+  have hr : (D.algebraicComp E).r Φ = (1 : E) • 1 := LinearMap.ext fun x ↦ by
+    rw [algebraicComp_r, basePointsRepresentation_eq_of_coact_eq_tmul_one x (htriv x), one_smul,
       one_apply_eq_self]
   rw [hr]
   exact isPure_smul_one (isWeilNumber_one (by exact_mod_cast hq))
 
 /-- If the composites with `X` and `Y` are pure of weight `0`, so is the composite with
 `X ⊗ Y`. -/
-private theorem isPure_comp_tensorObj {X Y : FGComoduleCat.{u, u, u} E H}
-    (hX : (D.comp X).IsPure 0) (hY : (D.comp Y).IsPure 0) : (D.comp (X ⊗ Y :)).IsPure 0 := by
+private theorem isPure_algebraicComp_tensorObj {X Y : FGComoduleCat.{u, u, u} E H}
+    (hX : (D.algebraicComp X).IsPure 0) (hY : (D.algebraicComp Y).IsPure 0) :
+    (D.algebraicComp (X ⊗ Y :)).IsPure 0 := by
   -- The coaction of `X ⊗ Y` is the one of `Comodule.tensor`, by definition.
   let _ : Comodule E H (TensorProduct E X Y) := Comodule.tensor _ _ _ _
-  refine (isPure_comp_fgComoduleCat_iff
+  refine (isPure_algebraicComp_iff_of_bijective
     (Comodule.Hom.id (R := E) (C := H) (M := TensorProduct E X Y)) Function.bijective_id).2 ?_
-  rw [comp_tensor]
+  rw [algebraicComp_tensor]
   simpa using hX.tensor hY
 
 /-- If the composite with `X` is pure of weight `0`, so are the composites with its tensor
 powers. -/
-private theorem isPure_comp_tensorPow (hq : 1 < q) {X : FGComoduleCat.{u, u, u} E H}
-    (hX : (D.comp X).IsPure 0) (n : ℕ) : (D.comp (tensorPow X n :)).IsPure 0 := by
+private theorem isPure_algebraicComp_tensorPow (hq : 1 < q) {X : FGComoduleCat.{u, u, u} E H}
+    (hX : (D.algebraicComp X).IsPure 0) (n : ℕ) : (D.algebraicComp (tensorPow X n :)).IsPure 0 := by
   induction n with
-  | zero => exact isPure_comp_tensorUnit hq
-  | succ n ih => exact isPure_comp_tensorObj hX ih
+  | zero => exact isPure_algebraicComp_tensorUnit hq
+  | succ n ih => exact isPure_algebraicComp_tensorObj hX ih
 
 /-- Let `G` be linearly reductive and let `X` be a representation whose matrix coefficients generate
 the coordinate algebra. If the composite with `X` is pure of weight `0`, then so is the composite
 with every representation. -/
-private theorem isPure_comp_of_matrixCoefficientSubalgebra_eq_top
+private theorem isPure_algebraicComp_of_matrixCoefficientSubalgebra_eq_top
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E H) (hq : 1 < q)
     {X : FGComoduleCat.{u, u, u} E H}
     (htop : matrixCoefficientSubalgebra (R := E) (C := H) (M := X) = ⊤)
-    (hX : (D.comp X).IsPure 0) (Y : FGComoduleCat.{u, u, u} E H) : (D.comp Y).IsPure 0 := by
+    (hX : (D.algebraicComp X).IsPure 0) (Y : FGComoduleCat.{u, u, u} E H) :
+    (D.algebraicComp Y).IsPure 0 := by
   obtain ⟨ι, _, r, Z, i, p, hi, hp⟩ :=
     FGComoduleCat.exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top htop Y
-  exact isPure_comp_of_mono_of_epi hH i p
-    (isPure_comp_biproduct fun j ↦ isPure_comp_tensorPow hq hX (r j))
+  exact isPure_algebraicComp_of_mono_of_epi hH i p
+    (isPure_algebraicComp_biproduct fun j ↦ isPure_algebraicComp_tensorPow hq hX (r j))
 
 /-- **Purity is tested on one faithful representation.** Let `G` be linearly reductive, let
 `q ≥ 2`, and let `V` be a faithful finite-dimensional algebraic representation of `G`. A parameter
@@ -285,22 +284,22 @@ with values in `G` is pure exactly when its composite with `V` is pure of weight
 theorem isPure_iff_of_isFaithful (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E H) (hq : 1 < q)
     {V : Type u} [AddCommGroup V] [Module E V] [Comodule E H V] [FiniteDimensional E V]
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) :
-    D.IsPure ↔ (D.comp V).IsPure 0 := by
+    D.IsPure ↔ (D.algebraicComp V).IsPure 0 := by
   refine ⟨fun h ↦ h V, fun h M _ _ _ _ ↦ ?_⟩
   let _ : Comodule E H (Module.Dual E V) := Comodule.dual _ _ _
   let _ : Comodule E H (V × Module.Dual E V) := Comodule.Prod
   -- The matrix coefficients of `V ⊕ Vᵛ` generate `H`, and the composite with it is pure.
-  have hprod : (D.comp (V × Module.Dual E V)).IsPure 0 := by
-    rw [comp_prod, comp_dual]
+  have hprod : (D.algebraicComp (V × Module.Dual E V)).IsPure 0 := by
+    rw [algebraicComp_prod, algebraicComp_dual]
     exact WeilDeligneParameter.isPure_prod_iff.2 ⟨h, by simpa using h⟩
   obtain ⟨X, f, hf, hfX⟩ := exists_fgComoduleCat_hom_bijective (E := E) (H := H)
     (V × Module.Dual E V)
   obtain ⟨Y, g, hg, -⟩ := exists_fgComoduleCat_hom_bijective (E := E) (H := H) M
   have htop := (isFaithful_iff_matrixCoefficientSubalgebra_prod_dual_eq_top (H := H)
     (Module.finBasis E V)).1 hV
-  exact (isPure_comp_fgComoduleCat_iff g hg).1
-    (isPure_comp_of_matrixCoefficientSubalgebra_eq_top hH hq (hfX.trans htop)
-      ((isPure_comp_fgComoduleCat_iff f hf).2 hprod) Y)
+  exact (isPure_algebraicComp_iff_of_bijective g hg).1
+    (isPure_algebraicComp_of_matrixCoefficientSubalgebra_eq_top hH hq (hfX.trans htop)
+      ((isPure_algebraicComp_iff_of_bijective f hf).2 hprod) Y)
 
 /-- **For `GLₙ` purity is purity of weight `0`** of the linear parameter, for `q ≥ 2`. -/
 theorem isPure_ofLinear_iff (hq : 1 < q) {V : Type*} [AddCommGroup V] [Module E V]
@@ -309,7 +308,7 @@ theorem isPure_ofLinear_iff (hq : 1 < q) {V : Type*} [AddCommGroup V] [Module E 
   have : CharZero E := algebraRat.charZero E
   let _ := GeneralLinear.standardComodule (R := E) (n := n)
   rw [isPure_iff_of_isFaithful (GeneralLinear.isLinearlyReductive_coordinateHopfAlgebra E n) hq
-    (GeneralLinear.isFaithful_standardComodule E n), ofLinear_comp]
+    (GeneralLinear.isFaithful_standardComodule E n)]
   exact (D.algebraicCompStandardIso b).isPure_iff.symm
 
 end Faithful

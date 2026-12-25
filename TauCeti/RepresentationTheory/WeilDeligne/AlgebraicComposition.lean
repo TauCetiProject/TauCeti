@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
-public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MixedPoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -22,20 +24,23 @@ is the parameter
 
 `ρ ∘ (r, N) = (M, ρ ∘ r, dρ(N))`,
 
-where `r(w)` and `N` are read as matrices in the basis. The relation `r(w) N r(w)⁻¹ = q ^ deg w • N`
-passes to the composite because `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`, and `dρ(N)` is nilpotent because
-the invariant vector field of a nilpotent matrix is locally nilpotent. Over a field of
-characteristic zero the monodromy is determined by `ρ(exp(tN)) = exp(t dρ(N))`.
+where `r(w)` and `N` are read as matrices in the basis. These matrices form a Weil–Deligne parameter
+with values in `GLₙ` (`TauCeti.GroupWeilDeligneParameter.ofLinear`), because the invariant vector
+field of a nilpotent matrix is locally nilpotent, and `ρ ∘ (r, N)` is the composite of this
+parameter with `ρ`. Its functoriality in `ρ` and its compatibility with direct sums, tensor products
+and duals are therefore the statements for a general affine group in
+`TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic`. Over a field of characteristic zero
+the monodromy is determined by `ρ(exp(tN)) = exp(t dρ(N))`.
 
-The composite is functorial in `ρ`, and functorial for isomorphisms of parameters: an isomorphism
-given by an invertible matrix `g` induces the isomorphism `ρ(g)`. In particular, the choice of the
-basis matters only up to isomorphism.
+The composite is also functorial for isomorphisms of parameters: an isomorphism given by an
+invertible matrix `g` induces the isomorphism `ρ(g)`. In particular, the choice of the basis matters
+only up to isomorphism.
 
 ## Main definitions
 
+* `TauCeti.GroupWeilDeligneParameter.ofLinear`: the parameter with values in `GLₙ` of a linear
+  parameter with a basis.
 * `TauCeti.WeilDeligneParameter.algebraicComp`: the parameter `ρ ∘ (r, N)`.
-* `TauCeti.WeilDeligneParameter.algebraicCompMap`: the morphism given by a morphism of algebraic
-  representations.
 * `TauCeti.WeilDeligneParameter.Iso.algebraicComp`: the isomorphism `ρ(g)` given by an isomorphism
   `g` of parameters.
 * `TauCeti.WeilDeligneParameter.algebraicCompStandardIso`: composition with the standard
@@ -48,8 +53,6 @@ basis matters only up to isomorphism.
 * `TauCeti.WeilDeligneParameter.IsFrobeniusSemisimple.algebraicComp`: composition preserves
   Frobenius semisimplicity.
 * `TauCeti.WeilDeligneParameter.isGeometric_algebraicComp_r`: composition preserves geometricity.
-* `TauCeti.WeilDeligneParameter.algebraicComp_prod`, `.algebraicComp_tensor`, `.algebraicComp_dual`:
-  composition with a direct sum, a tensor product or a dual of representations.
 
 ## References
 
@@ -61,14 +64,15 @@ public section
 
 noncomputable section
 
-namespace TauCeti.WeilDeligneParameter
+namespace TauCeti
 
 open GeneralLinear Comodule
-open scoped TensorProduct
 
 variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
   [AddCommGroup V] [Module E V] [AddCommGroup V'] [Module E V']
   {deg : W →* Multiplicative ℤ} {q n : ℕ}
+
+namespace WeilDeligneParameter
 
 omit [SeparatelyContinuousMul W] in
 /-- The matrices of the Weil action in a basis, as a homomorphism to the invertible matrices. -/
@@ -91,6 +95,47 @@ theorem ker_r_le_ker_matrixHom (D : WeilDeligneParameter E W V deg q)
   ext i j
   simp [MonoidHom.mem_ker.1 hw]
 
+end WeilDeligneParameter
+
+namespace GroupWeilDeligneParameter
+
+section OfLinear
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **The parameter with values in `GLₙ` of a linear parameter** with a basis of its space. -/
+def ofLinear (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
+    GroupWeilDeligneParameter E W (coordinateHopfAlgebra E n) deg q where
+  φ := (GeneralLinear.pointsMulEquiv (R := E) (A := E) n).symm.toMonoidHom.comp (D.matrixHom b)
+  isOpen_ker := Subgroup.isOpen_mono
+    ((D.ker_r_le_ker_matrixHom b).trans
+      (((D.matrixHom b).ker_le_comap _).trans (MonoidHom.comap_ker _ _).le)) D.isOpen_ker
+  N := (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N)
+  exists_iterate_N := by
+    refine exists_iterate_leftInvariantDerivation_eq_zero n _ ?_
+    rw [tangentMatrix_tangentLieEquivMatrix_symm]
+    exact D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
+  adDerivation_N w := by
+    apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
+    simp [← map_inv, ← LinearMap.toMatrix_mul, D.conj_N]
+
+@[simp]
+theorem ofLinear_φ (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) (w : W) :
+    (ofLinear D b).φ w = generalLinearToPoint n (D.matrixHom b w) :=
+  pointsMulEquiv_symm_apply n _
+
+@[simp]
+theorem ofLinear_N (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
+    (ofLinear D b).N =
+      (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N) :=
+  (rfl)
+
+end OfLinear
+
+end GroupWeilDeligneParameter
+
+namespace WeilDeligneParameter
+
 section Composition
 
 variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
@@ -99,32 +144,27 @@ variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
 
 /-- **The composite `ρ ∘ (r, N) = (M, ρ ∘ r, dρ(N))`** of a parameter with an algebraic
 representation `ρ : GLₙ → GL(M)`, given by a comodule `M` over the coordinate Hopf algebra. The Weil
-action and the monodromy are read as matrices in the basis `b`. -/
-def algebraicComp : WeilDeligneParameter E W M deg q where
-  r := (matrixAction M).comp (D.matrixHom b)
-  isOpen_ker := by
-    refine Subgroup.isOpen_mono (fun w hw ↦ ?_) D.isOpen_ker
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply,
-      MonoidHom.mem_ker.1 (D.ker_r_le_ker_matrixHom b hw), map_one]
-  N := matrixDifferential M (LinearMap.toMatrix b b D.N)
-  isNilpotent_N := isNilpotent_matrixDifferential M
-    (D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b))
-  conj_N w := by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inv,
-      matrixAction_mul_matrixDifferential_mul, ← map_inv, coe_matrixHom, coe_matrixHom,
-      ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul, D.conj_N, map_smul, map_smul]
+action and the monodromy are read as matrices in the basis `b`. This is an abbreviation for the
+composite of the parameter with values in `GLₙ`, to which the general lemmas on
+`TauCeti.GroupWeilDeligneParameter.algebraicComp` apply. -/
+abbrev algebraicComp : WeilDeligneParameter E W M deg q :=
+  (GroupWeilDeligneParameter.ofLinear D b).algebraicComp M
 
 /-- An element `w` acts on the composite by `ρ(r(w))`. -/
-@[simp]
+-- The priority puts this lemma before the one for a general group, which would unfold `ofLinear`.
+@[simp high]
 theorem algebraicComp_r (w : W) :
-    (D.algebraicComp b M).r w = matrixAction M (D.matrixHom b w) :=
-  (rfl)
+    (D.algebraicComp b M).r w = matrixAction M (D.matrixHom b w) := by
+  rw [GroupWeilDeligneParameter.algebraicComp_r, GroupWeilDeligneParameter.ofLinear_φ,
+    matrixAction_apply]
 
 /-- The monodromy of the composite is `dρ(N)`. -/
-@[simp]
+-- The priority puts this lemma before the one for a general group, which would unfold `ofLinear`.
+@[simp high]
 theorem algebraicComp_N :
-    (D.algebraicComp b M).N = matrixDifferential M (LinearMap.toMatrix b b D.N) :=
-  (rfl)
+    (D.algebraicComp b M).N = matrixDifferential M (LinearMap.toMatrix b b D.N) := by
+  rw [GroupWeilDeligneParameter.algebraicComp_N, GroupWeilDeligneParameter.ofLinear_N,
+    matrixDifferential_apply]
 
 /-- The kernel of the Weil action of the composite contains that of the parameter. -/
 theorem ker_r_le_ker_algebraicComp_r : D.r.ker ≤ (D.algebraicComp b M).r.ker := fun w hw ↦ by
@@ -180,39 +220,6 @@ variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
   [Comodule E (coordinateHopfAlgebra E n) M'] [FiniteDimensional E M']
   [AddCommGroup M''] [Module E M''] [Comodule E (coordinateHopfAlgebra E n) M'']
   [FiniteDimensional E M'']
-
-/-- **Composition is functorial in the algebraic representation**: a morphism of representations is
-a morphism between the composites. -/
-def algebraicCompMap (f : Comodule.Hom E (coordinateHopfAlgebra E n) M M') :
-    Hom (D.algebraicComp b M) (D.algebraicComp b M') where
-  toLinearMap := f.toLinearMap
-  isIntertwining' w := LinearMap.ext fun m ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_r, algebraicComp_r]
-    exact f.map_matrixAction (D.matrixHom b w) m
-  comp_N := LinearMap.ext fun m ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_N, algebraicComp_N]
-    exact f.map_matrixDifferential _ m
-
-@[simp]
-theorem algebraicCompMap_apply (f : Comodule.Hom E (coordinateHopfAlgebra E n) M M') (m : M) :
-    D.algebraicCompMap b f m = f m :=
-  (rfl)
-
-/-- The identity of a representation gives the identity of the composite. -/
--- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
-@[simp↓]
-theorem algebraicCompMap_id :
-    D.algebraicCompMap b (Comodule.Hom.id (R := E) (C := coordinateHopfAlgebra E n) (M := M)) =
-      Hom.id _ :=
-  Hom.ext (LinearMap.ext fun m ↦
-    (Comodule.Hom.id_apply E (coordinateHopfAlgebra E n) M m).trans (Hom.id_apply m).symm)
-
-/-- A composite of morphisms of representations gives the composite of the morphisms. -/
-@[simp]
-theorem algebraicCompMap_comp (g : Comodule.Hom E (coordinateHopfAlgebra E n) M' M'')
-    (f : Comodule.Hom E (coordinateHopfAlgebra E n) M M') :
-    D.algebraicCompMap b (g.comp f) = (D.algebraicCompMap b g).comp (D.algebraicCompMap b f) :=
-  Hom.ext (LinearMap.ext fun m ↦ by simp)
 
 variable {D} {D' : WeilDeligneParameter E W V' deg q} {b} (b' : Module.Basis (Fin n) E V')
 
@@ -325,43 +332,6 @@ theorem algebraicComp_algebraicComp :
 
 end Associativity
 
-section Operations
+end WeilDeligneParameter
 
-variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
-  (M M' : Type*) [AddCommGroup M] [Module E M] [Comodule E (coordinateHopfAlgebra E n) M]
-  [FiniteDimensional E M] [AddCommGroup M'] [Module E M']
-  [Comodule E (coordinateHopfAlgebra E n) M'] [FiniteDimensional E M']
-
-/-- Composition with a direct sum of representations is the direct sum of the composites. -/
-theorem algebraicComp_prod :
-    letI : Comodule E (coordinateHopfAlgebra E n) (M × M') := Comodule.Prod
-    D.algebraicComp b (M × M') = (D.algebraicComp b M).prod (D.algebraicComp b M') :=
-  WeilDeligneParameter.ext
-    (MonoidHom.ext fun w ↦ by
-      rw [prod_r, algebraicComp_r, matrixAction_prod, ← algebraicComp_r, ← algebraicComp_r,
-        Representation.prod_apply])
-    (by rw [prod_N, algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_prod])
-
-/-- Composition with a tensor product of representations is the tensor product of the composites. -/
-theorem algebraicComp_tensor :
-    letI : Comodule E (coordinateHopfAlgebra E n) (M ⊗[E] M') := Comodule.tensor _ _ _ _
-    D.algebraicComp b (M ⊗[E] M') = (D.algebraicComp b M).tensor (D.algebraicComp b M') :=
-  WeilDeligneParameter.ext
-    (MonoidHom.ext fun w ↦ by
-      rw [tensor_r, algebraicComp_r, matrixAction_tensor, ← algebraicComp_r, ← algebraicComp_r,
-        Representation.tprod_apply])
-    (by rw [tensor_N, algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_tensor])
-
-/-- Composition with the dual of a representation is the dual of the composite. -/
-theorem algebraicComp_dual :
-    letI : Comodule E (coordinateHopfAlgebra E n) (Module.Dual E M) := Comodule.dual _ _ _
-    D.algebraicComp b (Module.Dual E M) = (D.algebraicComp b M).dual :=
-  WeilDeligneParameter.ext
-    (MonoidHom.ext fun w ↦ by
-      rw [dual_r, algebraicComp_r, matrixAction_dual, ← map_inv, ← algebraicComp_r,
-        Representation.dual_apply, LinearMap.dualMap_def])
-    (by rw [dual_N, algebraicComp_N, algebraicComp_N, matrixDifferential_dual])
-
-end Operations
-
-end TauCeti.WeilDeligneParameter
+end TauCeti

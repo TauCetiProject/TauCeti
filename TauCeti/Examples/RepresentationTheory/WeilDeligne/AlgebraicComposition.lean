@@ -39,7 +39,7 @@ example :
     Nonempty (Iso (D.algebraicComp b (Module.Dual E (Fin n → E))) D.dual) := by
   let _ : Comodule E (coordinateHopfAlgebra E n) (Module.Dual E (Fin n → E)) :=
     Comodule.dual _ _ _
-  rw [algebraicComp_dual]
+  rw [algebraicComp, GroupWeilDeligneParameter.algebraicComp_dual]
   exact ⟨(D.algebraicCompStandardIso b).dual⟩
 
 /-- Zero monodromy is kept by every composition. -/
