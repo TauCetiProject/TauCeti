@@ -37,40 +37,19 @@ namespace TauCeti
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
 
-/-- The homeomorphism `OnePoint.homeomorphNeInfty`, with values in the invariant subset on which the
-stabilizer of the point at infinity acts. -/
-private noncomputable def homeomorphOfStabilizerInfty :
-    X ≃ₜ SubMulAction.ofStabilizer G (∞ : OnePoint X) :=
-  (OnePoint.homeomorphNeInfty X).trans <|
-    (Homeomorph.refl _).subtype fun _ ↦ by simp [SubMulAction.mem_ofStabilizer_iff]
-
-/-- The homeomorphism of `X` with the complement of the point at infinity, as an equivariant map. -/
-private noncomputable def toOfStabilizerInfty :
-    MulActionHom (fun g : G ↦ (⟨g, OnePoint.smul_infty g⟩ : stabilizer G (∞ : OnePoint X))) X
-      (SubMulAction.ofStabilizer G (∞ : OnePoint X)) where
-  toFun := homeomorphOfStabilizerInfty
-  map_smul' g x := Subtype.ext <| by
-    simp [homeomorphOfStabilizerInfty, Subgroup.smul_def]
-
-/-- The inverse of `toOfStabilizerInfty`. -/
-private noncomputable def ofOfStabilizerInfty :
-    MulActionHom (Subtype.val : stabilizer G (∞ : OnePoint X) → G)
-      (SubMulAction.ofStabilizer G (∞ : OnePoint X)) X :=
-  toOfStabilizerInfty.inverse' homeomorphOfStabilizerInfty.symm (fun _ ↦ rfl)
-    homeomorphOfStabilizerInfty.left_inv homeomorphOfStabilizerInfty.right_inv
-
 /-- The point at infinity is parabolic exactly when the group is infinite and acts properly
 discontinuously on `X`. -/
 theorem isParabolicPoint_infty_iff :
     IsParabolicPoint G (∞ : OnePoint X) ↔ Infinite G ∧ ProperlyDiscontinuousSMul G X := by
-  have hstab : (stabilizer G (∞ : OnePoint X) : Set G) = univ :=
-    eq_univ_of_forall OnePoint.smul_infty
+  have hstab : (stabilizer G (∞ : OnePoint X) : Set G) = univ := by
+    rw [OnePoint.stabilizer_infty, Subgroup.coe_top]
   rw [isParabolicPoint_def, hstab, infinite_univ_iff]
+  let e := OnePoint.homeomorphOfStabilizerInfty G X
   refine and_congr_right fun _ ↦ ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-  · exact (toOfStabilizerInfty (G := G) (X := X)).properlyDiscontinuousSMul
-      (fun g h hgh ↦ congrArg Subtype.val hgh) homeomorphOfStabilizerInfty.continuous
-  · exact (ofOfStabilizerInfty (G := G) (X := X)).properlyDiscontinuousSMul Subtype.val_injective
-      homeomorphOfStabilizerInfty.symm.continuous
+  · exact (OnePoint.toOfStabilizerInfty G X).properlyDiscontinuousSMul
+      (fun g h hgh ↦ congrArg Subtype.val hgh) (by simpa using e.continuous)
+  · exact (OnePoint.ofOfStabilizerInfty G X).properlyDiscontinuousSMul Subtype.val_injective
+      (by simpa using e.symm.continuous)
 
 /-- The point at infinity is bounded parabolic exactly when the group is infinite and acts properly
 discontinuously on `X`, with compact orbit space. -/
@@ -78,9 +57,11 @@ theorem isBoundedParabolicPoint_infty_iff :
     IsBoundedParabolicPoint G (∞ : OnePoint X) ↔
       Infinite G ∧ ProperlyDiscontinuousSMul G X ∧ CompactSpace (orbitRel.Quotient G X) := by
   rw [isBoundedParabolicPoint_def, isParabolicPoint_infty_iff, and_assoc]
-  let e : X ≃ₜ SubMulAction.ofStabilizer G (∞ : OnePoint X) := homeomorphOfStabilizerInfty
-  exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    ⟨fun _ ↦ ofOfStabilizerInfty.compactSpace_orbitRelQuotient e.symm.continuous e.symm.surjective,
-      fun _ ↦ toOfStabilizerInfty.compactSpace_orbitRelQuotient e.continuous e.surjective⟩
+  let e := OnePoint.homeomorphOfStabilizerInfty G X
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · exact (OnePoint.ofOfStabilizerInfty G X).compactSpace_orbitRelQuotient
+      (by simpa using e.symm.continuous) (by simpa using e.symm.surjective)
+  · exact (OnePoint.toOfStabilizerInfty G X).compactSpace_orbitRelQuotient
+      (by simpa using e.continuous) (by simpa using e.surjective)
 
 end TauCeti

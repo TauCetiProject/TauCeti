@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
-import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset

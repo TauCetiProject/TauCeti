@@ -93,6 +93,7 @@ protected theorem continuous_apply [TopologicalSpace α] (n : ℕ) :
 instance : MetrizableSpace (InfiniteReducedWord α) :=
   let : TopologicalSpace α := ⊥
   have : DiscreteTopology α := ⟨rfl⟩
+  -- Mathlib has metrizability of countable products only through complete metrizability.
   isEmbedding_coe.metrizableSpace
 
 instance [Finite α] : CompactSpace (InfiniteReducedWord α) :=
@@ -118,8 +119,8 @@ instance : ContinuousConstSMul (FreeGroup α) (InfiniteReducedWord α) := by
   refine ⟨fun g ↦ ?_⟩
   induction g using FreeGroup.induction_on with
   | one => simpa using continuous_id'
-  | of a => exact key (a, true)
-  | inv_of a _ => simpa [of, invRev] using key (a, false)
+  | of a => simpa only [mk_eq_of] using key (a, true)
+  | inv_of a _ => simpa only [mk_eq_inv_of] using key (a, false)
   | mul g h hg hh => simpa [mul_smul, comp_def] using hg.comp hh
 
 end TauCeti.FreeGroup.InfiniteReducedWord

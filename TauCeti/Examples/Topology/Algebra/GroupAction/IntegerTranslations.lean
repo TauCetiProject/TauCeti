@@ -53,9 +53,8 @@ one-point compactification. -/
 theorem not_isGeometricallyFiniteAction_onePoint :
     ¬ IsGeometricallyFiniteAction (Multiplicative ℤ) (OnePoint (PeriodLine p)) := fun h ↦ by
   -- The whole group fixes the point at infinity, so it would be a peripheral subgroup.
-  have htop : MulAction.stabilizer (Multiplicative ℤ) (∞ : OnePoint (PeriodLine p)) = ⊤ :=
-    eq_top_iff.2 fun n _ ↦ OnePoint.smul_infty n
-  exact h.top_notMem_peripheralSubgroups
-    (htop ▸ (isBoundedParabolicPoint_infty p).stabilizer_mem_peripheralSubgroups)
+  refine h.top_notMem_peripheralSubgroups ?_
+  rw [← OnePoint.stabilizer_infty (Multiplicative ℤ) (PeriodLine p)]
+  exact (isBoundedParabolicPoint_infty p).stabilizer_mem_peripheralSubgroups
 
 end TauCeti.PeriodLine

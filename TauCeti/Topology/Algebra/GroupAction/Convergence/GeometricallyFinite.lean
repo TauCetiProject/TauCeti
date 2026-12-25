@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.GroupAction.Parabolic
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Metrizable.Basic
-import Mathlib.Topology.Metrizable.Uniformity
 
 /-!
 # Geometrically finite convergence actions
@@ -151,11 +150,11 @@ theorem IsGeometricallyFiniteAction.map (h : IsGeometricallyFiniteAction G Y) (�
   compactSpace := have := h.compactSpace; e.compactSpace
   metrizableSpace := have := h.metrizableSpace; e.symm.isEmbedding.metrizableSpace
   three_le_card := ENat.card_congr e.toEquiv ▸ h.three_le_card
-  continuousConstSMul := by
+  continuousConstSMul :=
     have := h.continuousConstSMul
-    refine ⟨φ.surjective.forall.2 fun g ↦ ?_⟩
-    refine (e.continuous.comp ((continuous_const_smul g).comp e.symm.continuous)).congr fun z ↦ ?_
-    simp [he]
+    let f : Y →ₑ[φ] Z := ⟨e, he⟩
+    e.symm.isInducing.continuousConstSMul φ.symm fun {c z} ↦
+      map_smulₛₗ (f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv) c z
   isConvergenceAction :=
     let f : Y →ₑ[φ] Z := ⟨e, he⟩
     h.isConvergenceAction.of_mulActionHom φ.symm.injective
@@ -179,8 +178,12 @@ end Transfer
 /-- The set of peripheral subgroups of an action by homeomorphisms is closed under conjugation. -/
 @[simp]
 theorem conj_smul_mem_peripheralSubgroups_iff [ContinuousConstSMul G Y] (g : G) {P : Subgroup G} :
-    MulAut.conj g • P ∈ peripheralSubgroups G Y ↔ P ∈ peripheralSubgroups G Y :=
-  map_mem_peripheralSubgroups_iff (MulAut.conj g) (Homeomorph.smul g) fun k y ↦ by
+    MulAut.conj g • P ∈ peripheralSubgroups G Y ↔ P ∈ peripheralSubgroups G Y := by
+  have hP : MulAut.conj g • P = P.map (MulAut.conj g).toMonoidHom := by
+    ext
+    simp [Subgroup.mem_smul_pointwise_iff_exists]
+  rw [hP]
+  exact map_mem_peripheralSubgroups_iff (MulAut.conj g) (Homeomorph.smul g) fun k y ↦ by
     simp [mul_smul]
 
 /-- An action is not geometrically finite if the whole group is collapsing for a pair `(p, p)`. -/
@@ -190,13 +193,15 @@ theorem IsCollapsing.not_isGeometricallyFiniteAction {p : Y}
   have := h.compactSpace
   have := h.metrizableSpace
   have : Nontrivial Y := (ENat.one_lt_card_iff_nontrivial Y).1
-    (lt_of_lt_of_le (by norm_num) h.three_le_card)
+    (Nat.one_lt_ofNat.trans_le h.three_le_card)
   obtain ⟨y, hy⟩ := exists_ne p
   -- A point `y ≠ p` is not conical, and its stabilizer is finite.
   refine (h.isConicalPoint_or_isBoundedParabolicPoint y).elim
     (hp.not_isConicalPoint h.three_le_card) fun hb ↦ ?_
-  exact hb.isParabolicPoint.infinite_stabilizer
-    ((hp.finite_setOf_smul_mem isCompact_singleton (notMem_singleton_iff.2 hy.symm) y))
+  have hfin := hp.finite_setOf_smul_mem isCompact_singleton (notMem_singleton_iff.2 hy.symm) y
+  have hstab : (stabilizer G y : Set G) = {g | g • y ∈ ({y} : Set Y)} :=
+    Set.ext fun g ↦ by simp [mem_stabilizer_iff]
+  exact hb.isParabolicPoint.infinite_stabilizer (hstab ▸ hfin)
 
 /-- A group with a geometrically finite action is infinite. -/
 theorem IsGeometricallyFiniteAction.infinite (h : IsGeometricallyFiniteAction G Y) :

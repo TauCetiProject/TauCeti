@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 public import TauCeti.Topology.FreeGroup.InfiniteReducedWord
 import Mathlib.Data.Set.Finite.List
-import TauCeti.GroupTheory.FreeGroup.Reduce
 import Mathlib.Topology.Sequences
 
 /-!

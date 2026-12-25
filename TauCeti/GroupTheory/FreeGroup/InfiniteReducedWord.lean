@@ -166,6 +166,41 @@ theorem mk_singleton_smul_apply_succ {x : α × Bool} {ξ : InfiniteReducedWord 
     (h : ξ 0 ≠ (x.1, !x.2)) (n : ℕ) : (mk [x] • ξ) (n + 1) = ξ n := by
   rw [mk_singleton_smul, letterMul_apply_succ h]
 
+/-- The generator `a` cancels against its inverse at the start of an infinite reduced word. -/
+theorem of_smul_of_eq {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, false)) :
+    of a • ξ = ξ.drop 1 := by
+  rw [← mk_eq_of, mk_singleton_smul_of_eq h]
+
+/-- If the infinite reduced word `ξ` does not start with the inverse of the generator `a`, then
+`of a • ξ` starts with `a`. -/
+theorem of_smul_apply_zero {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 ≠ (a, false)) :
+    (of a • ξ) 0 = (a, true) := by
+  rw [← mk_eq_of, mk_singleton_smul_apply_zero h]
+
+/-- If the infinite reduced word `ξ` does not start with the inverse of the generator `a`, then
+`of a • ξ` continues with `ξ` after its first letter. -/
+theorem of_smul_apply_succ {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 ≠ (a, false))
+    (n : ℕ) : (of a • ξ) (n + 1) = ξ n := by
+  rw [← mk_eq_of, mk_singleton_smul_apply_succ h]
+
+/-- The inverse of the generator `a` cancels against `a` at the start of an infinite reduced
+word. -/
+theorem inv_of_smul_of_eq {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, true)) :
+    (of a)⁻¹ • ξ = ξ.drop 1 := by
+  rw [← mk_eq_inv_of, mk_singleton_smul_of_eq h]
+
+/-- If the infinite reduced word `ξ` does not start with the generator `a`, then `(of a)⁻¹ • ξ`
+starts with the inverse of `a`. -/
+theorem inv_of_smul_apply_zero {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 ≠ (a, true)) :
+    ((of a)⁻¹ • ξ) 0 = (a, false) := by
+  rw [← mk_eq_inv_of, mk_singleton_smul_apply_zero h]
+
+/-- If the infinite reduced word `ξ` does not start with the generator `a`, then `(of a)⁻¹ • ξ`
+continues with `ξ` after its first letter. -/
+theorem inv_of_smul_apply_succ {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 ≠ (a, true))
+    (n : ℕ) : ((of a)⁻¹ • ξ) (n + 1) = ξ n := by
+  rw [← mk_eq_inv_of, mk_singleton_smul_apply_succ h]
+
 /-- The element of the free group spelled by the first `n` letters of an infinite reduced word. -/
 def initial (ξ : InfiniteReducedWord α) (n : ℕ) : FreeGroup α := mk ((List.range n).map ξ)
 
