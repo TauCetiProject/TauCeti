@@ -73,6 +73,7 @@ def gaussCylinder (w : List ℕ) : Set ℝ :=
   {x | x ∈ Ioo 0 1 ∧ Irrational x ∧ ∀ i (hi : i < w.length), gaussDigit x i = w[i]}
 
 /-- Membership in a Gauss cylinder. -/
+@[simp]
 theorem mem_gaussCylinder {w : List ℕ} {x : ℝ} :
     x ∈ gaussCylinder w ↔
       x ∈ Ioo 0 1 ∧ Irrational x ∧ ∀ i (hi : i < w.length), gaussDigit x i = w[i] := by
@@ -81,7 +82,7 @@ theorem mem_gaussCylinder {w : List ℕ} {x : ℝ} :
 /-- The cylinder of the empty word is the set of irrational points of `(0, 1)`. -/
 theorem gaussCylinder_nil : gaussCylinder [] = Ioo 0 1 ∩ {x | Irrational x} := by
   ext x
-  simp [mem_gaussCylinder]
+  simp
 
 /-- Every cylinder is contained in the cylinder of the empty word. -/
 theorem gaussCylinder_subset_nil (w : List ℕ) : gaussCylinder w ⊆ gaussCylinder [] :=
