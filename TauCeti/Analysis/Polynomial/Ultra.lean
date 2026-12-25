@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -80,9 +81,9 @@ Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j
 (`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
 this covers every root of `p`.
 
-For a polynomial `q` that splits over an ultrametric normed field, all roots have distance at least
-`r` from `t` if and only if the Taylor coefficients `q_j` of `q` at `t` satisfy
-`‖q_j‖ * r ^ j ≤ ‖q(t)‖` (`Polynomial.norm_coeff_taylor_mul_pow_le_norm_eval` and
+For a nonzero polynomial `q` that splits over an ultrametric normed field and `r ≥ 0`, all roots
+have distance at least `r` from `t` if and only if the Taylor coefficients `q_j` of `q` at `t`
+satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖` (`Polynomial.Splits.norm_coeff_taylor_mul_pow_le_norm_eval` and
 `Polynomial.le_norm_sub_of_norm_coeff_taylor_mul_pow_le`).
 
 ## References
@@ -459,14 +460,15 @@ private theorem norm_coeff_taylor_multiset_prod_mul_pow_le {t : M} {r : ℝ} (hr
     · simpa [coeff_X, coeff_C, coeff_one] using hc
     · simp [coeff_X]
 
-/-- If a polynomial `q` over an ultrametric normed field splits and every root `c` satisfies
-`r ≤ ‖t - c‖`, then the Taylor coefficients `q_j` of `q` at `t` satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖`. -/
-theorem norm_coeff_taylor_mul_pow_le_norm_eval {q : M[X]} (hs : q.Splits) {t : M} {r : ℝ}
+/-- If a polynomial `q` over an ultrametric normed field splits, `0 ≤ r`, and every root `c`
+satisfies `r ≤ ‖t - c‖`, then the Taylor coefficients `q_j` of `q` at `t` satisfy
+`‖q_j‖ * r ^ j ≤ ‖q(t)‖`. -/
+theorem Splits.norm_coeff_taylor_mul_pow_le_norm_eval {q : M[X]} (hs : q.Splits) {t : M} {r : ℝ}
     (hr : 0 ≤ r) (hq : ∀ c ∈ q.roots, r ≤ ‖t - c‖) (j : ℕ) :
-    ‖(taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖ := by
+    ‖(Polynomial.taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖ := by
   have hsplit := hs.eq_prod_roots
-  have hcoeff : (taylor t q).coeff j =
-      q.leadingCoeff * (taylor t (q.roots.map (X - C ·)).prod).coeff j := by
+  have hcoeff : (Polynomial.taylor t q).coeff j =
+      q.leadingCoeff * (Polynomial.taylor t (q.roots.map (X - C ·)).prod).coeff j := by
     conv_lhs => rw [hsplit, taylor_mul, taylor_C, coeff_C_mul]
   have heval : q.eval t = q.leadingCoeff * (q.roots.map (X - C ·)).prod.eval t := by
     conv_lhs => rw [hsplit, eval_mul, eval_C]
@@ -491,19 +493,17 @@ theorem le_norm_sub_of_norm_coeff_taylor_mul_pow_le {q : M[X]} (hq0 : q ≠ 0) {
     rw [h0, norm_zero] at this
     exact norm_le_zero_iff.mp (nonpos_of_mul_nonpos_left this (pow_pos hr j))
   have hQ : Q.eval (c - t) = 0 := by rw [taylor_eval, sub_add_cancel, hc]
-  rw [eval_eq_sum_range, Finset.sum_range_succ', pow_zero, mul_one] at hQ
-  have hsum : ‖∑ k ∈ Finset.range Q.natDegree, Q.coeff (k + 1) * (c - t) ^ (k + 1)‖ <
-      ‖Q.coeff 0‖ := by
-    refine Finset.sum_induction _ (‖·‖ < ‖Q.coeff 0‖)
-      (fun a b ha hb ↦ (IsUltrametricDist.norm_add_le_max a b).trans_lt (max_lt ha hb))
-      (by simpa using h0) fun k _ ↦ ?_
-    rcases eq_or_ne (Q.coeff (k + 1)) 0 with hk | hk
-    · simpa [hk] using h0
+  have key : ‖Q.eval (c - t)‖ = ‖Q.coeff 0 * (c - t) ^ 0‖ := by
+    refine (IsUltrametricDist.isNonarchimedean_norm (R := M)).apply_eval_eq_coeff_mul_pow
+      norm_neg fun i _ hi ↦ ?_
+    rw [pow_zero, mul_one]
+    rcases eq_or_ne (Q.coeff i) 0 with hi0 | hi0
+    · simpa [hi0] using h0
     · rw [norm_mul, norm_pow]
-      exact (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hlt (norm_nonneg _) k.succ_ne_zero)
-        (norm_pos_iff.mpr hk)).trans_le (hq (k + 1))
-  rw [eq_neg_of_add_eq_zero_left hQ, norm_neg] at hsum
-  exact hsum.false
+      exact (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hlt (norm_nonneg _) hi)
+        (norm_pos_iff.mpr hi0)).trans_le (hq i)
+  rw [hQ, norm_zero, pow_zero, mul_one] at key
+  exact h0 (norm_eq_zero.mp key.symm)
 
 end Taylor
 
