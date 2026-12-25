@@ -54,7 +54,8 @@ estimates proved only for finite sums.
 
 `TauCeti.eNorm_le_add_tsum_eNorm_sub` is adapted from
 `BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
-<https://github.com/RemyDegenne/brownian-motion> (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
 -/
 
 public section
@@ -171,16 +172,16 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
 norms of the increments. -/
 theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddGroup E] (u : ℕ → E) (n : ℕ) :
     ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
-  have hsum (n : ℕ) : ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑ j ∈ Finset.range n, ‖u (j + 1) - u j‖ₑ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      calc ‖u (n + 1)‖ₑ = ‖u (n + 1) - u n + u n‖ₑ := by rw [sub_add_cancel]
-        _ ≤ ‖u (n + 1) - u n‖ₑ + ‖u n‖ₑ := eNorm_add_le _ _
-        _ ≤ ‖u 0‖ₑ + ∑ j ∈ Finset.range (n + 1), ‖u (j + 1) - u j‖ₑ := by
-          rw [Finset.sum_range_succ, ← add_assoc, add_comm]
-          gcongr
-  exact (hsum n).trans (add_le_add le_rfl (sum_le_tsum _))
+  -- Without commutativity, `‖a - b‖ₑ` is the distance from `-a` to `-b`, not from `a` to `b`.
+  have hsum := edist_le_range_sum_edist (fun j ↦ -u j) n
+  simp only [eDist_eq_eNorm_neg_add, neg_neg, ← sub_eq_add_neg, eNorm_sub_rev (u _) (u (_ + 1)),
+    eNorm_sub_rev (u 0)] at hsum
+  calc ‖u n‖ₑ = ‖u n - u 0 + u 0‖ₑ := by rw [sub_add_cancel]
+    _ ≤ ‖u n - u 0‖ₑ + ‖u 0‖ₑ := eNorm_add_le _ _
+    _ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+      rw [add_comm]
+      gcongr
+      exact hsum.trans (sum_le_tsum _)
 
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/

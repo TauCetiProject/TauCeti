@@ -77,7 +77,7 @@ with families converging in measure
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
   complements of null-measurable events containing almost every point eventually along a countably
   generated filter have measure tending to zero.
-* `MeasureTheory.tendsto_measure_le_of_ae_tendsto_zero`: on a finite measure space, almost
+* `MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero`: on a finite measure space, almost
   everywhere measurable `ℝ≥0∞`-valued functions tending to `0` almost everywhere along a countably
   generated filter tend to `0` in measure.
 * `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
@@ -158,11 +158,18 @@ with families converging in measure
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
 
-## Source
+## Provenance
 
 The high-probability rate lemmas in `namespace TauCeti` are adapted from the Davis--Kahan/DKPS
 formalization, `ForMathlib/MeasureTheory/Function/ConvergenceInMeasure.lean` at `fc38eb4`,
 by Claude Fable 5 (Kitware, Inc., Apache-2.0).
+
+`MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0), where it
+is proved for double sequences of measurable functions. The generalization and its proof are not
+from there.
 -/
 
 public section
@@ -977,13 +984,8 @@ theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : Measur
 
 /-- **Almost everywhere convergence implies convergence in measure**, for `ℝ≥0∞`-valued
 functions on a finite measure space tending to `0` along any countably generated filter, such as
-`atTop` on `ℕ × ℕ`. They need only be almost everywhere measurable eventually along the filter.
-
-The statement is adapted from `BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
-<https://github.com/RemyDegenne/brownian-motion> (Copyright (c) 2026 Rémy Degenne, Apache 2.0),
-where it is proved for double sequences of measurable functions. The generalization and its proof
-are not from there. -/
-theorem tendsto_measure_le_of_ae_tendsto_zero {α ι : Type*} {mα : MeasurableSpace α}
+`atTop` on `ℕ × ℕ`. They need only be almost everywhere measurable eventually along the filter. -/
+theorem tendsto_measure_ge_of_ae_tendsto_zero {α ι : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
     {f : ι → α → ℝ≥0∞} (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
     (h : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 0)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :

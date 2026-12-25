@@ -44,7 +44,8 @@ weights whose reciprocals are summable.
 
 The three almost everywhere finiteness statements are adapted from
 `BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
-<https://github.com/RemyDegenne/brownian-motion> (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
 The version with general weights is a generalization of the one with weights `2 ^ j` proved there.
 
 ## References

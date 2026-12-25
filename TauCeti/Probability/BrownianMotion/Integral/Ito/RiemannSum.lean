@@ -84,7 +84,7 @@ theorem tendstoInMeasure_sum_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P)
       (hHm.comp (measurable_id.prodMk measurable_const)) hc fun s hs ↦ hC ⟨s, hs, rfl⟩
   -- Hence they vanish in probability along every sequence in the index filter.
   have hE (ε : ℝ≥0∞) (hε : 0 < ε) : Tendsto (fun k ↦ P {ω | ε ≤ E k ω}) l (𝓝 0) :=
-    tendsto_measure_le_of_ae_tendsto_zero (.of_forall fun k ↦ (hEm k).aemeasurable) hEae hε.ne'
+    tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun k ↦ (hEm k).aemeasurable) hEae hε.ne'
   intro ε hε
   refine tendsto_of_seq_tendsto fun u hu ↦ ?_
   have hgains := hI.tendstoInMeasure_simpleGains hW (σ := fun m ↦ grid (u m))
