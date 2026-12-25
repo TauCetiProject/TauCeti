@@ -21,6 +21,7 @@ import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.RingTheory.WittVector.ArtinSchreier.TensorModPow
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Padic
 
 /-!
@@ -293,7 +294,8 @@ theorem exists_sub_one_tmul_mem_smallPart {x : WittTateTwist p m}
     ∃ t, x - (1 : WittVector p (CFlat p)) ⊗ₜ t ∈ smallPart p m := by
   rw [mem_smallPart_iff_quotEquiv_mem, map_sub, quotEquiv_frob] at h
   obtain ⟨c, hc⟩ := TauCeti.WittVector.exists_sub_one_tmul_intCast_mem_tensorIdealModPow
-    (fun z hz ↦ Valuation.mem_integer_of_pow_sub_mem _ (Fact.out : p.Prime).one_lt hz) _ h
+    (fun _ hz ↦ Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn (Fact.out : p.Prime).one_lt hz)
+    _ h
   exact ⟨c, by rwa [mem_smallPart_iff_quotEquiv_mem, map_sub, quotEquiv_tmul, map_intCast]⟩
 
 /-- A constant `1 ⊗ t` lies in the small part only for `t = 0`. -/

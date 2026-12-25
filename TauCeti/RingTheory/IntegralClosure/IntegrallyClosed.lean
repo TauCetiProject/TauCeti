@@ -82,6 +82,8 @@ of `u`.
   integral over `T` lies in `R₀` and is sent into `S`.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
   every element some positive power of which it contains.
+* `Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn`: it also contains every `a` with
+  `a ^ n - a` in it for some `n > 1`.
 * `IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero`: in an integrally closed domain, if `a / b`
   is a root of a monic polynomial `p`, in the form `(p.scaleRoots b)(a) = 0`, then `b ∣ a`.
 * `TauCeti.exists_eq_mul_of_pow_eq_mul_pow`: in an integrally closed domain, an `e`-th root `b`
@@ -294,6 +296,23 @@ theorem mem_of_pow_mem_of_isIntegrallyClosedIn {S : Subring A} [IsIntegrallyClos
   have hpow : IsIntegral S (a ^ n) := isIntegral_algebraMap (R := S) (x := (⟨a ^ n, ha⟩ : S))
   obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow hn hpow
   exact hy ▸ y.property
+
+/-- A subring `S` integrally closed in `A` contains every element `a` with `a ^ n - a ∈ S` for
+some `n > 1`, as `a` is then a root of the monic polynomial `X ^ n - X - (a ^ n - a)`. For
+instance the integers of a valuation contain the roots of the Artin–Schreier equations
+`z ^ p - z = c` with `c` an integer. -/
+theorem mem_of_pow_sub_mem_of_isIntegrallyClosedIn {S : Subring A} [IsIntegrallyClosedIn S A]
+    {a : A} {n : ℕ} (hn : 1 < n) (ha : a ^ n - a ∈ S) : a ∈ S := by
+  nontriviality A
+  have hint : IsIntegral S a := by
+    refine ⟨Polynomial.X ^ n - (Polynomial.X + Polynomial.C ⟨a ^ n - a, ha⟩),
+      Polynomial.monic_X_pow_sub ?_, ?_⟩
+    · rw [Polynomial.degree_X_add_C]
+      exact_mod_cast hn
+    · simp [Algebra.algebraMap_ofSubsemiring_apply]
+  obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hint
+  rw [← hy]
+  exact y.property
 
 /-- **A subring integrally closed in a perfect ring is perfect**: the `p`-th root in `A` of an
 element of `S` has a power in `S`, so it lies in `S`. -/

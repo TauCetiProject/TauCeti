@@ -30,8 +30,6 @@ subring of `R` becomes a bound on the whole integral closure of that subring in 
 * `Valuation.Integers.isIntegrallyClosedIn`: a ring of integers `O` of `v` is integrally closed
   in `R`.
 * `Valuation.integer.isIntegrallyClosedIn`: the instance for `v.integer`.
-* `Valuation.mem_integer_of_pow_sub_mem`: if `z ^ n - z` is an integer of `v` for some `n > 1`,
-  so is `z`.
 * `Valuation.isIntegral_algebraMap_iff_le_one`: for a valuation `v` of a field `F` and an
   `F`-algebra `E`, the image of `a ∈ F` in `E` is integral over the valuation ring of `v` exactly
   when `v a ≤ 1`.
@@ -60,20 +58,6 @@ in `R`. -/
 instance integer.isIntegrallyClosedIn (v : Valuation R Γ₀) :
     IsIntegrallyClosedIn v.integer R :=
   (integer.integers v).isIntegrallyClosedIn
-
-/-- If `z ^ n - z` is an integer of `v` for some `n > 1`, then so is `z`. In particular the
-integers of `v` contain the roots of the Artin–Schreier equations `z ^ p - z = a` with `a` an
-integer. -/
-theorem mem_integer_of_pow_sub_mem (v : Valuation R Γ₀) {n : ℕ} (hn : 1 < n) {z : R}
-    (hz : z ^ n - z ∈ v.integer) : z ∈ v.integer := by
-  -- if `v z > 1`, then `v (z ^ n) = v z ^ n > v z`, so `v (z ^ n - z) = v z ^ n > 1`
-  by_contra h
-  rw [mem_integer_iff, not_le] at h
-  have hlt : v z < v (z ^ n) := by
-    rw [map_pow]
-    exact lt_self_pow₀ h hn
-  rw [mem_integer_iff, v.map_sub_eq_of_lt_left hlt] at hz
-  exact hz.not_gt (h.trans hlt)
 
 /-- For a valuation `v` of a field `F` and a nontrivial `F`-algebra `E`, the image in `E` of an
 element `a` of `F` is integral over the valuation ring of `v` exactly when `v a ≤ 1`. -/

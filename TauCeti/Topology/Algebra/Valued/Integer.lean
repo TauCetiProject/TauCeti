@@ -352,10 +352,10 @@ theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
 theorem setOf_maximalIdeal_integer_mem_nhds_zero {K : Type*} [Field K] {Γ₀ : Type*}
     [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
     {x : K | ∃ c ∈ IsLocalRing.maximalIdeal (Valued.v : Valuation K Γ₀).integer, (c : K) = x} ∈
-      nhds (0 : K) := by
-  refine Valued.mem_nhds_zero.mpr ⟨1, fun x hx ↦ ?_⟩
-  rw [Set.mem_ofPred_eq, Units.val_one, Valuation.restrict_lt_one_iff] at hx
-  exact ⟨⟨x, hx.le⟩, Valuation.Integer.not_isUnit_iff_valuation_lt_one.mpr hx, rfl⟩
+      nhds (0 : K) :=
+  -- the set is the image of the open set `𝓂[K]` under the open embedding `𝒪[K] → K`
+  ((Valued.isOpen_integer K).isOpenMap_subtypeVal _ isOpen_maximalIdeal_integer).mem_nhds
+    ⟨0, zero_mem _, rfl⟩
 
 /-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
 theorem isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}
