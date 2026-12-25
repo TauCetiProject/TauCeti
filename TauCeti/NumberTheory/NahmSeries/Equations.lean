@@ -52,7 +52,8 @@ solution of the unsigned equations of a positive definite integral matrix is non
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
 * `TauCeti.nahmDiscriminant_fromBlocks_zero₂₁`: the discriminant of a block triangular matrix is the
   product of the discriminants of the diagonal blocks.
-* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form, and
+  `TauCeti.nahmEq_exp_neg_iff`: the same for `x = exp (-s)`.
 * `TauCeti.NahmEq.one_sub_pow_eq`: if `M = d A` is integral, a solution satisfies
   `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers.
 * `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
@@ -147,6 +148,16 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
   rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **The unsigned Nahm equations in the exponential coordinate.** The point `x = exp (-s)` solves
+the unsigned Nahm equations of `A` exactly when `s` lies in the open positive orthant and
+`A s + log (1 - exp (-s)) = 0`. -/
+theorem nahmEq_exp_neg_iff {A : Matrix ι ι ℝ} {s : ι → ℝ} :
+    NahmEq A (fun i ↦ Real.exp (-s i)) ↔
+      (∀ i, 0 < s i) ∧ ∀ i, (A *ᵥ s) i + Real.log (1 - Real.exp (-s i)) = 0 := by
+  have hs : (fun i ↦ -s i) = -s := (Pi.neg_def s).symm
+  simp only [nahmEq_iff_log_one_sub_eq, Real.exp_pos, Real.exp_lt_one_iff, Left.neg_neg_iff,
+    true_and, Real.log_exp, hs, mulVec_neg, Pi.neg_apply, eq_neg_iff_add_eq_zero, add_comm]
 
 /-- **The positive root lift of a solution solves the coherent equations.** If `x` solves the
 unsigned Nahm equations of `A` and `M = d A` is integral for some `d ≠ 0`, then

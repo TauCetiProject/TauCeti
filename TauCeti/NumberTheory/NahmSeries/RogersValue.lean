@@ -115,12 +115,14 @@ theorem card_mul_add_le_nahmRogersValue_add_nahmPotential {A : Matrix ι ι ℝ}
 /-! ### Examples -/
 
 /-- For an identity matrix with `N` rows, `Λ = N π² / 12`. -/
+@[simp]
 theorem nahmRogersValue_one [DecidableEq ι] :
     nahmRogersValue (1 : Matrix ι ι ℝ) = Fintype.card ι * (π ^ 2 / 12) := by
   rw [nahmRogersValue_def, nahmSolution_one]
   norm_num [rogers_half]
 
 /-- For the scalar matrix `2` with `N` rows, `Λ = N π² / 15`. -/
+@[simp]
 theorem nahmRogersValue_two [DecidableEq ι] :
     nahmRogersValue (2 : Matrix ι ι ℝ) = Fintype.card ι * (π ^ 2 / 15) := by
   have h : rogers (1 - φ⁻¹) = π ^ 2 / 15 := by

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ExpNeg
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Rogers
 public import TauCeti.NumberTheory.NahmSeries.Equations
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # The Nahm potential
@@ -16,9 +18,9 @@ The *Nahm potential* of a real matrix `A` indexed by a finite type `ι` is the f
 
 `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))` for `s ∈ ℝ^ι`.
 
-Its critical points in the open positive orthant are the points `s = -log x` for the solutions `x`
-of the unsigned Nahm equations `1 - x i = ∏ j, x j ^ A i j`. If `ε` tends to `0`, then the term of
-index `n` of the Nahm sum of `A` at `q = exp (-ε)` has size about
+For symmetric `A` its critical points in the open positive orthant are the points `s = -log x` for
+the solutions `x` of the unsigned Nahm equations `1 - x i = ∏ j, x j ^ A i j`. If `ε` tends to `0`,
+then the term of index `n` of the Nahm sum of `A` at `q = exp (-ε)` has size about
 `exp ((N π² / 6 - V(ε n)) / ε)`, where `N` is the number of variables.
 
 The dilogarithm term of `V` is convex. So for symmetric `A` the potential exceeds its value at a
@@ -32,6 +34,10 @@ are negligible. The critical value is the sum of the Rogers dilogarithms `R(x i)
 
 ## Main results
 
+* `TauCeti.hasLineDerivAt_nahmPotential_single`: the partial derivatives
+  `(A s) i + log (1 - exp (-s i))` for symmetric `A`.
+* `TauCeti.nahmEq_exp_neg_iff_lineDeriv_eq_zero`: the critical points in the open positive orthant
+  are the solutions of the Nahm equations.
 * `TauCeti.NahmEq.nahmPotential_neg_log`: the critical value `V(-log x) = ∑ i, R(x i)`.
 * `TauCeti.NahmEq.sum_rogers_add_le_nahmPotential`: the quadratic lower bound.
 
@@ -51,11 +57,11 @@ namespace TauCeti
 
 open Polylog
 
-variable {ι : Type*} [Fintype ι] {A : Matrix ι ι ℝ} {x : ι → ℝ}
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {A : Matrix ι ι ℝ} {x : ι → ℝ}
 
-/-- The Nahm potential `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`. Its critical points in the open
-positive orthant are the points `s = -log x` for the solutions `x` of the unsigned Nahm
-equations. -/
+/-- The Nahm potential `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`. For symmetric `A` its critical
+points in the open positive orthant are the points `s = -log x` for the solutions `x` of the
+unsigned Nahm equations (`TauCeti.nahmEq_exp_neg_iff_lineDeriv_eq_zero`). -/
 noncomputable def nahmPotential (A : Matrix ι ι ℝ) (s : ι → ℝ) : ℝ :=
   s ⬝ᵥ A *ᵥ s / 2 + ∑ i, dilogExpNeg (s i)
 
@@ -67,6 +73,69 @@ theorem nahmPotential_def (A : Matrix ι ι ℝ) (s : ι → ℝ) :
 theorem continuous_nahmPotential (A : Matrix ι ι ℝ) : Continuous (nahmPotential A) := by
   unfold nahmPotential
   fun_prop
+
+/-- The Nahm potential is invariant under a simultaneous permutation of the rows and columns of `A`
+and of the coordinates of `s`. -/
+@[simp]
+theorem nahmPotential_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) (s : ι → ℝ) :
+    nahmPotential (A.submatrix e.symm e.symm) (s ∘ e.symm) = nahmPotential A s := by
+  rw [nahmPotential_def, nahmPotential_def, submatrix_mulVec_equiv, Equiv.symm_symm,
+    Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id, comp_equiv_dotProduct_comp_equiv]
+  exact congrArg _ (e.symm.sum_comp fun i ↦ dilogExpNeg (s i))
+
+/-! ### Critical points -/
+
+/-- The Nahm potential of a symmetric matrix along the line through `s` in the direction of the
+`i`-th coordinate. -/
+theorem nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) (s : ι → ℝ) (i : ι)
+    (t : ℝ) :
+    nahmPotential A (s + t • Pi.single i 1) = nahmPotential A s +
+      (t * (A *ᵥ s) i + t ^ 2 * A i i / 2 + (dilogExpNeg (s i + t) - dilogExpNeg (s i))) := by
+  have h₁ : Pi.single i 1 ⬝ᵥ A *ᵥ s = (A *ᵥ s) i := single_one_dotProduct _ _
+  have h₂ : s ⬝ᵥ A *ᵥ Pi.single i 1 = (A *ᵥ s) i := hA.dotProduct_mulVec_comm.trans h₁
+  have h₃ : Pi.single i 1 ⬝ᵥ A *ᵥ Pi.single i (1 : ℝ) = A i i := by
+    simp
+  have hsum : ∑ j, dilogExpNeg ((s + t • Pi.single i 1 : ι → ℝ) j) =
+      ∑ j, dilogExpNeg (s j) + (dilogExpNeg (s i + t) - dilogExpNeg (s i)) := by
+    rw [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib,
+      Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+  simp only [nahmPotential_def, hsum, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
+    dotProduct_smul, smul_dotProduct, smul_eq_mul, h₁, h₂, h₃]
+  ring
+
+/-- The derivative of the Nahm potential of a symmetric matrix along the line through `s` in the
+direction of the `i`-th coordinate, where that coordinate is positive. -/
+theorem hasDerivAt_nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) {s : ι → ℝ}
+    {i : ι} {t : ℝ} (ht : 0 < s i + t) :
+    HasDerivAt (fun t ↦ nahmPotential A (s + t • Pi.single i 1))
+      ((A *ᵥ s) i + t * A i i + Real.log (1 - Real.exp (-(s i + t)))) t := by
+  simp only [nahmPotential_add_smul_single hA]
+  convert ((((hasDerivAt_id' t).mul_const ((A *ᵥ s) i)).add
+    (((hasDerivAt_pow 2 t).mul_const (A i i)).div_const 2)).add
+    (((hasDerivAt_dilogExpNeg ht).comp_const_add (s i) t).sub_const
+      (dilogExpNeg (s i)))).const_add (nahmPotential A s) using 1
+  push_cast
+  ring
+
+/-- **The partial derivatives of the Nahm potential.** For symmetric `A` and `s i > 0` the `i`-th
+partial derivative of the Nahm potential at `s` is `(A s) i + log (1 - exp (-s i))`. -/
+theorem hasLineDerivAt_nahmPotential_single [DecidableEq ι] (hA : A.IsSymm) {s : ι → ℝ} {i : ι}
+    (hs : 0 < s i) :
+    HasLineDerivAt ℝ (nahmPotential A) ((A *ᵥ s) i + Real.log (1 - Real.exp (-s i))) s
+      (Pi.single i 1) := by
+  simpa [HasLineDerivAt] using
+    hasDerivAt_nahmPotential_add_smul_single hA (t := 0) (by simpa using hs)
+
+/-- **The critical points of the Nahm potential.** For symmetric `A` and `s` in the open positive
+orthant, all partial derivatives of the Nahm potential vanish at `s` exactly when `x = exp (-s)`
+solves the unsigned Nahm equations. -/
+theorem nahmEq_exp_neg_iff_lineDeriv_eq_zero [DecidableEq ι] (hA : A.IsSymm) {s : ι → ℝ}
+    (hs : ∀ i, 0 < s i) :
+    NahmEq A (fun i ↦ Real.exp (-s i)) ↔
+      ∀ i, lineDeriv ℝ (nahmPotential A) s (Pi.single i 1) = 0 := by
+  simp only [nahmEq_exp_neg_iff, hs, implies_true, true_and,
+    (hasLineDerivAt_nahmPotential_single hA (hs _)).lineDeriv]
 
 /-- **The critical value of the Nahm potential.** At `s = -log x`, for a solution `x` of the
 unsigned Nahm equations, the Nahm potential is the sum of the Rogers dilogarithms of the
