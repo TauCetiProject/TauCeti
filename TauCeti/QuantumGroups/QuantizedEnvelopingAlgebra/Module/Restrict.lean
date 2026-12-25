@@ -82,6 +82,7 @@ theorem InOint.restrict (hM : InOint D q M)
     have := hl (w.map f) (by simpa using hw)
     simpa only [h, map_list_prod, List.map_map, Function.comp_def, ofRestrict_e] using this
 
+omit [IsScalarTower K (QuantizedEnvelopingAlgebra (D.restrict f) q) M] in
 /-- Let `m` be a vector of weight `λ` of a `U`-module, killed by the `E_(f j)` and by the powers
 `F_(f j) ^ (max(⟨λ, h_(f j)⟩, 0) + 1)`. No condition is imposed on `m` at the indices outside the
 image of `f`. Then there is a unique map of `U_J`-modules `V_J(λ) → M` that sends `u_λ` to `m`. For
@@ -94,8 +95,10 @@ theorem existsUnique_restrict_irreducibleIntegrable_hom {lam : X}
       ((D.coweight lam (f j)).toNat + 1) • m = 0) :
     ∃! g : IrreducibleIntegrable (D.restrict f) q lam
         →ₗ[QuantizedEnvelopingAlgebra (D.restrict f) q] M,
-      g (highestVector (D.restrict f) q lam) = m :=
-  ⟨IrreducibleIntegrable.lift m (fun y => by simpa [h] using mem_weightSpace.1 hm y)
+      g (highestVector (D.restrict f) q lam) = m := by
+  have : IsScalarTower K (QuantizedEnvelopingAlgebra (D.restrict f) q) M :=
+    ⟨fun c u m => by rw [h, h, map_smul, smul_assoc]⟩
+  exact ⟨IrreducibleIntegrable.lift m (fun y => by simpa [h] using mem_weightSpace.1 hm y)
     (fun j => by simpa [h] using he j) (fun j => by simpa [h] using hf j),
     IrreducibleIntegrable.lift_highestVector _ _ _ _,
     fun _ hg => IrreducibleIntegrable.hom_ext
