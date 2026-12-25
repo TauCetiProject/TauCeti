@@ -313,13 +313,14 @@ noncomputable instance (f : ι → κ) : (repPullbackProjective R H f).Monoidal 
     (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Monoidal
 
 /-- The pullback of representations on finite projective modules is additive. -/
-instance repPullbackProjective_additive (f : ι → κ) : (repPullbackProjective R H f).Additive where
-  map_add := ObjectProperty.hom_ext _ (repPullback R H f).map_add
+instance repPullbackProjective_additive (f : ι → κ) : (repPullbackProjective R H f).Additive :=
+  inferInstanceAs (corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Additive
 
 /-- The pullback of representations on finite projective modules is `R`-linear. -/
-instance repPullbackProjective_linear (f : ι → κ) :
-    (repPullbackProjective R H f).Linear R where
-  map_smul a r := ObjectProperty.hom_ext _ ((repPullback R H f).map_smul r a.hom)
+instance repPullbackProjective_linear (f : ι → κ) : (repPullbackProjective R H f).Linear R :=
+  inferInstanceAs ((corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Linear R)
 
 /-- The underlying representation of the pullback is the pullback `repPullback`. -/
 @[simp]
