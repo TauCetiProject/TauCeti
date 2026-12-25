@@ -413,8 +413,8 @@ theorem isGreatest_integral_stoppedValue_postdocReward (hR : ∀ j, Measurable (
   have hτn' (ω : Ω) : τ ω ≤ (n - 1 : ℕ) := by
     obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (hτn ω).ne_top
     have := hτn ω
-    rw [← hk] at this ⊢
-    exact WithTop.coe_le_coe.2 (Nat.le_sub_one_of_lt (WithTop.coe_lt_coe.1 this))
+    rw [← hk, ← Nat.cast_withTop] at this ⊢
+    exact Nat.cast_le.2 (Nat.le_sub_one_of_lt (Nat.cast_lt.1 this))
   obtain ⟨hZ, hint, hind, hw, hwN, hval⟩ := postdocProb_independentReward hR h hn
   rw [integral_stoppedValue_postdocReward hR h hn hτ hτn', ← postdocValue_half, ← hval]
   exact (isGreatest_integral_stoppedValue_of_indep

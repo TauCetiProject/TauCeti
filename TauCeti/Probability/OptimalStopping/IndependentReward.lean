@@ -108,7 +108,7 @@ theorem integral_stoppedValue_eq_of_indep
     obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) (hτN ω))
     have hkN : k ≤ N := by simpa [← hk, ← Nat.cast_withTop] using hτN ω
     rw [stoppedValue_of_eq hk.symm, stoppedValue_of_eq hk.symm, hUω k hkN,
-      max_eq_left (hstopω k hkN hk.symm)]
+      max_eq_left (hstopω k hkN (hk.symm.trans (Nat.cast_withTop k).symm))]
   · filter_upwards [hU k hk.le, hcont k hk,
       condExp_ae_eq_of_ae_eq_max hZ hind hw hk (hU (k + 1) hk)] with ω hω hcω hE hωτ
     rw [hω, hE, max_eq_right (hcω hωτ)]
