@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
 public import Mathlib.CategoryTheory.SmallObject.Basic
-public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # The small object argument in locally presentable categories
@@ -26,10 +25,11 @@ construction. This file shows that the condition is automatic once the sources a
 * `MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`: in a locally presentable
   category, every small class of morphisms permits the small object argument.
 
-Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp_rlp`, every
-small class `I` in a locally presentable category generates a weak factorization system
-`(I.rlp.llp, I.rlp)`, whose left class consists of the retracts of transfinite compositions of
-pushouts of coproducts of morphisms of `I` (`MorphismProperty.llp_rlp_of_hasSmallObjectArgument`).
+Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp_rlp` (in
+`TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem`), every small class `I` in a
+locally presentable category generates a weak factorization system `(I.rlp.llp, I.rlp)`, whose
+left class consists of the retracts of transfinite compositions of pushouts of coproducts of
+morphisms of `I` (`MorphismProperty.llp_rlp_of_hasSmallObjectArgument`).
 Likewise, for an adjunction `F ⊣ G` whose left adjoint `F` lands in a locally presentable category,
 `CategoryTheory.Adjunction.isWeakFactorizationSystem_llp_rlp_inverseImage` applies to every small
 class `I`: the pair right-transferred along `G` is a weak factorization system.
