@@ -30,6 +30,7 @@ functions with compact support is given by the usual integral.
 * `TauCeti.HaarMeasureWithValues.integral_ofMeasureRCLike`: its integral is the Bochner integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
+* `LocallyConstant.compactlySupported.integrable_mul_inv_mul`: this integrand is integrable.
 * `TauCeti.HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply`: for a Haar measure `m` the volume
   of a compact open subgroup is a unit.
 -/
@@ -37,6 +38,16 @@ functions with compact support is given by the usual integral.
 public section
 
 open LocallyConstant MeasureTheory TopologicalSpace
+
+/-- The convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two locally constant functions with
+compact support is integrable for every measure that is finite on compact sets. -/
+theorem LocallyConstant.compactlySupported.integrable_mul_inv_mul {𝕜 G : Type*} [RCLike 𝕜]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G]
+    (m : Measure G) [IsFiniteMeasureOnCompacts m] (f₁ f₂ : compactlySupported 𝕜 G 𝕜) (x : G) :
+    Integrable (fun y ↦ (f₁ : LocallyConstant G 𝕜) y * (f₂ : LocallyConstant G 𝕜) (y⁻¹ * x)) m :=
+  ((f₁ : LocallyConstant G 𝕜).continuous.mul ((f₂ : LocallyConstant G 𝕜).continuous.comp
+    (continuous_inv.mul continuous_const))).integrable_of_hasCompactSupport
+      (mem_compactlySupported.1 f₁.property).mul_right
 
 namespace TauCeti.HaarMeasureWithValues
 

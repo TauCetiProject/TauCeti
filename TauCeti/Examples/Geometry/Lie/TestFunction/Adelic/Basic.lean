@@ -75,6 +75,17 @@ example (h2 : ν (J.toCompactOpens hJ) = 2) (hν : IsUnit (ν (J.toCompactOpens 
   rw [HeckeAlgebra.normalizedIndicator_apply, Set.indicator_of_mem (by exact hh),
     eq_div_iff two_ne_zero, mul_comm, ← h2, h1]
 
+/-- With `ν(J) = 2`, the normalized indicator gives `(a ⊗ e_J) * (b ⊗ e_J) = (a * b) ⊗ e_J`, without
+the factor `2`. -/
+example (h2 : ν (J.toCompactOpens hJ) = 2) (a b : LieTestFunction I G) :
+    have hν : IsUnit (ν (J.toCompactOpens hJ)) := h2 ▸ isUnit_iff_ne_zero.2 two_ne_zero
+    convolution μ ν
+        (a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported)
+        (b ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported) =
+      LieTestFunction.convolution μ a b ⊗ₜ[ℂ]
+        (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported :=
+  convolution_tmul_normalizedIndicator _ μ a b
+
 /-- If `ν` is given by a Haar measure on `Gf`, the involution reverses convolution. -/
 example [MeasurableMul G] [μ.IsMulLeftInvariant] [MeasurableSpace Gf] [BorelSpace Gf]
     (m : Measure Gf) [m.IsHaarMeasure] (F F' : AdelicTestFunction I G Gf) :

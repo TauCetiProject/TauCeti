@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
+public import TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution
+public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 
 /-!
@@ -16,7 +17,9 @@ normalized indicator. Convolution with `e_J` in the finite variable, on the left
 is a projection of `C_c^∞(G) ⊗ C_c^∞(Gf)` onto the test functions that are left, respectively
 right, `J`-invariant in the finite variable. These operators are defined on the tensor product and
 not as convolutions by an element of it: when `G` has positive dimension there is no function on
-`G` that is a unit for convolution, so `1 ⊗ e_J` is not an adelic test function.
+`G` that is a unit for convolution, so `1 ⊗ e_J` is not an adelic test function. They are the case
+`k = e_J` of convolution by a test function `k` on `Gf`, whose compatibility with the convolution
+of adelic test functions is proved in `TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution`.
 
 ## Main definitions
 
@@ -30,8 +33,9 @@ not as convolutions by an element of it: when `G` has positive dimension there i
   `J`-invariant functions.
 * `TauCeti.AdelicTestFunction.finiteIdempotentLeft_finiteIdempotentLeft`,
   `TauCeti.AdelicTestFunction.finiteIdempotentRight_finiteIdempotentRight`: idempotence.
-* `TauCeti.AdelicTestFunction.convolution_finiteIdempotentRight_left`:
-  `(F * e_J) * F' = F * (e_J * F')`.
+* `TauCeti.AdelicTestFunction.involution_finiteIdempotentLeft`,
+  `TauCeti.AdelicTestFunction.involution_finiteIdempotentRight`: `(e_J * F)^* = F^* * e_J` and
+  `(F * e_J)^* = e_J * F^*`, if the volumes of the Haar measure on `Gf` are real.
 * `TauCeti.AdelicTestFunction.exists_finiteIdempotent_eq_self`: every adelic test function is fixed
   by the two projections of some `J`.
 -/
@@ -56,44 +60,15 @@ variable [IsTopologicalGroup Gf] [T2Space Gf] {ν : HaarMeasureWithValues ℂ Gf
   {J : OpenSubgroup Gf} {hJ : IsCompact (J : Set Gf)}
   (hν : IsUnit (ν (J.toCompactOpens hJ)))
 
-/-- Left convolution `F ↦ e_J * F` by the normalized indicator of `J` in the finite variable. -/
-def finiteIdempotentLeft : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf :=
-  (ν.convolution (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported).lTensor _
+/-- Left convolution `F ↦ e_J * F` by the normalized indicator of `J` in the finite variable, the
+case `k = e_J` of `TauCeti.AdelicTestFunction.finiteConvolutionLeft`. -/
+abbrev finiteIdempotentLeft : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf :=
+  finiteConvolutionLeft ν (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported
 
-/-- Right convolution `F ↦ F * e_J` by the normalized indicator of `J` in the finite variable. -/
-def finiteIdempotentRight : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf :=
-  (ν.convolution.flip (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported).lTensor _
-
-@[simp]
-theorem finiteIdempotentLeft_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
-    finiteIdempotentLeft hν (a ⊗ₜ[ℂ] f) = a ⊗ₜ[ℂ]
-      ν.convolution (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported f :=
-  (rfl)
-
-@[simp]
-theorem finiteIdempotentRight_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
-    finiteIdempotentRight hν (a ⊗ₜ[ℂ] f) = a ⊗ₜ[ℂ]
-      ν.convolution f (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported :=
-  (rfl)
-
-/-- The slices of `e_J * F` are the products of `e_J` with the slices of `F`. -/
-@[simp]
-theorem finiteSlice_finiteIdempotentLeft (g : G) (F : AdelicTestFunction I G Gf) :
-    finiteSlice I Gf g (finiteIdempotentLeft hν F) = ν.convolution
-      (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported (finiteSlice I Gf g F) := by
-  induction F using TensorProduct.inductionOn with
-  | tmul a f => simp only [finiteIdempotentLeft_tmul, finiteSlice_tmul, map_smul]
-  | add F F' h h' => simp only [map_add, h, h']
-
-/-- The slices of `F * e_J` are the products of the slices of `F` with `e_J`. -/
-@[simp]
-theorem finiteSlice_finiteIdempotentRight (g : G) (F : AdelicTestFunction I G Gf) :
-    finiteSlice I Gf g (finiteIdempotentRight hν F) = ν.convolution (finiteSlice I Gf g F)
-      (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported := by
-  induction F using TensorProduct.inductionOn with
-  | tmul a f =>
-    simp only [finiteIdempotentRight_tmul, finiteSlice_tmul, map_smul, LinearMap.smul_apply]
-  | add F F' h h' => simp only [map_add, LinearMap.add_apply, h, h']
+/-- Right convolution `F ↦ F * e_J` by the normalized indicator of `J` in the finite variable, the
+case `k = e_J` of `TauCeti.AdelicTestFunction.finiteConvolutionRight`. -/
+abbrev finiteIdempotentRight : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf :=
+  finiteConvolutionRight ν (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported
 
 /-- `e_J * F = F` exactly when `F` is left `J`-invariant in the finite variable. -/
 theorem finiteIdempotentLeft_eq_self_iff (F : AdelicTestFunction I G Gf) :
@@ -105,10 +80,10 @@ theorem finiteIdempotentLeft_eq_self_iff (F : AdelicTestFunction I G Gf) :
   constructor
   · intro hF u hu g h
     simpa only [finiteSlice_apply] using
-      (key g).1 (by rw [← finiteSlice_finiteIdempotentLeft, hF]) u hu h
+      (key g).1 (by rw [← finiteSlice_finiteConvolutionLeft, hF]) u hu h
   · intro hF
     refine ext_finiteSlice fun g ↦ ?_
-    rw [finiteSlice_finiteIdempotentLeft]
+    rw [finiteSlice_finiteConvolutionLeft]
     exact (key g).2 fun u hu h ↦ by simpa only [finiteSlice_apply] using hF u hu g h
 
 /-- `F * e_J = F` exactly when `F` is right `J`-invariant in the finite variable. -/
@@ -121,101 +96,58 @@ theorem finiteIdempotentRight_eq_self_iff (F : AdelicTestFunction I G Gf) :
   constructor
   · intro hF u hu g h
     simpa only [finiteSlice_apply] using
-      (key g).1 (by rw [← finiteSlice_finiteIdempotentRight, hF]) u hu h
+      (key g).1 (by rw [← finiteSlice_finiteConvolutionRight, hF]) u hu h
   · intro hF
     refine ext_finiteSlice fun g ↦ ?_
-    rw [finiteSlice_finiteIdempotentRight]
+    rw [finiteSlice_finiteConvolutionRight]
     exact (key g).2 fun u hu h ↦ by simpa only [finiteSlice_apply] using hF u hu g h
-
-/-- `e_J * e_J = e_J` for the underlying functions. -/
-private theorem convolution_normalizedIndicator_self :
-    ν.convolution (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported
-        (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported =
-      (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported := by
-  rw [← HeckeAlgebra.toCompactlySupported_mul,
-    (HeckeAlgebra.isIdempotentElem_normalizedIndicator hν).eq]
 
 /-- Left convolution by `e_J` is a projection. -/
 @[simp]
 theorem finiteIdempotentLeft_finiteIdempotentLeft (F : AdelicTestFunction I G Gf) :
-    finiteIdempotentLeft hν (finiteIdempotentLeft hν F) = finiteIdempotentLeft hν F :=
-  ext_finiteSlice fun g ↦ by
-    simp only [finiteSlice_finiteIdempotentLeft]
-    rw [← ν.convolution_assoc, convolution_normalizedIndicator_self]
+    finiteIdempotentLeft hν (finiteIdempotentLeft hν F) = finiteIdempotentLeft hν F := by
+  rw [finiteConvolutionLeft_finiteConvolutionLeft,
+    HeckeAlgebra.convolution_normalizedIndicator_self]
 
 /-- Right convolution by `e_J` is a projection. -/
 @[simp]
 theorem finiteIdempotentRight_finiteIdempotentRight (F : AdelicTestFunction I G Gf) :
-    finiteIdempotentRight hν (finiteIdempotentRight hν F) = finiteIdempotentRight hν F :=
-  ext_finiteSlice fun g ↦ by
-    simp only [finiteSlice_finiteIdempotentRight]
-    rw [ν.convolution_assoc, convolution_normalizedIndicator_self]
+    finiteIdempotentRight hν (finiteIdempotentRight hν F) = finiteIdempotentRight hν F := by
+  rw [finiteConvolutionRight_finiteConvolutionRight,
+    HeckeAlgebra.convolution_normalizedIndicator_self]
 
-/-- Left and right convolution by finite idempotents commute: `e_J * (F * e_J') = (e_J * F) * e_J'`
-for compact open subgroups `J` and `J'`. -/
-theorem finiteIdempotentLeft_finiteIdempotentRight {J' : OpenSubgroup Gf}
-    {hJ' : IsCompact (J' : Set Gf)} (hν' : IsUnit (ν (J'.toCompactOpens hJ')))
-    (F : AdelicTestFunction I G Gf) :
-    finiteIdempotentLeft hν (finiteIdempotentRight hν' F) =
-      finiteIdempotentRight hν' (finiteIdempotentLeft hν F) :=
-  ext_finiteSlice fun g ↦ by
-    simp only [finiteSlice_finiteIdempotentLeft, finiteSlice_finiteIdempotentRight,
-      ν.convolution_assoc]
+section Involution
 
-/-! ### Finite idempotents and convolution -/
+variable [Group G] [LieGroup I ∞ G] (hν' : ν.map (starRingEnd ℂ : ℂ →+ ℂ) = ν)
 
-section Convolution
+include hν'
 
-variable [Group G] [LieGroup I ∞ G] [MeasurableSpace G] [OpensMeasurableSpace G] (μ : Measure G)
-  [IsFiniteMeasureOnCompacts μ]
+/-- `(e_J * F)^* = F^* * e_J` for a Haar measure on `Gf` with real volumes. -/
+theorem involution_finiteIdempotentLeft (F : AdelicTestFunction I G Gf) :
+    involution I G Gf (finiteIdempotentLeft hν F) =
+      finiteIdempotentRight hν (involution I G Gf F) := by
+  rw [involution_finiteConvolutionLeft hν', HeckeAlgebra.involution_normalizedIndicator hν
+    (by simpa [isSelfAdjoint_iff] using congrArg (· (J.toCompactOpens hJ)) hν')]
 
-/-- `e_J * (F * F') = (e_J * F) * F'`. -/
-theorem finiteIdempotentLeft_convolution (F F' : AdelicTestFunction I G Gf) :
-    finiteIdempotentLeft hν (convolution μ ν F F') =
-      convolution μ ν (finiteIdempotentLeft hν F) F' := by
-  induction F using TensorProduct.inductionOn with
-  | add F₁ F₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul a f =>
-    induction F' using TensorProduct.inductionOn with
-    | add F₁ F₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b k =>
-      simp only [convolution_tmul, finiteIdempotentLeft_tmul, ν.convolution_assoc]
+/-- `(F * e_J)^* = e_J * F^*` for a Haar measure on `Gf` with real volumes. -/
+theorem involution_finiteIdempotentRight (F : AdelicTestFunction I G Gf) :
+    involution I G Gf (finiteIdempotentRight hν F) =
+      finiteIdempotentLeft hν (involution I G Gf F) := by
+  rw [involution_finiteConvolutionRight hν', HeckeAlgebra.involution_normalizedIndicator hν
+    (by simpa [isSelfAdjoint_iff] using congrArg (· (J.toCompactOpens hJ)) hν')]
 
-/-- `(F * F') * e_J = F * (F' * e_J)`. -/
-theorem finiteIdempotentRight_convolution (F F' : AdelicTestFunction I G Gf) :
-    finiteIdempotentRight hν (convolution μ ν F F') =
-      convolution μ ν F (finiteIdempotentRight hν F') := by
-  induction F using TensorProduct.inductionOn with
-  | add F₁ F₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul a f =>
-    induction F' using TensorProduct.inductionOn with
-    | add F₁ F₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b k =>
-      simp only [convolution_tmul, finiteIdempotentRight_tmul, ν.convolution_assoc]
-
-/-- `(F * e_J) * F' = F * (e_J * F')`. -/
-theorem convolution_finiteIdempotentRight_left (F F' : AdelicTestFunction I G Gf) :
-    convolution μ ν (finiteIdempotentRight hν F) F' =
-      convolution μ ν F (finiteIdempotentLeft hν F') := by
-  induction F using TensorProduct.inductionOn with
-  | add F₁ F₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul a f =>
-    induction F' using TensorProduct.inductionOn with
-    | add F₁ F₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b k =>
-      simp only [convolution_tmul, finiteIdempotentLeft_tmul, finiteIdempotentRight_tmul,
-        ν.convolution_assoc]
+end Involution
 
 /-- `(a ⊗ e_J) * (b ⊗ e_J) = (a * b) ⊗ e_J`. -/
-theorem convolution_tmul_normalizedIndicator (a b : LieTestFunction I G) :
+theorem convolution_tmul_normalizedIndicator [Group G] [LieGroup I ∞ G] [MeasurableSpace G]
+    [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
+    (a b : LieTestFunction I G) :
     convolution μ ν
         (a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported)
         (b ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported) =
       LieTestFunction.convolution μ a b ⊗ₜ[ℂ]
         (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported := by
-  rw [convolution_tmul, convolution_normalizedIndicator_self]
-
-end Convolution
+  rw [convolution_tmul, HeckeAlgebra.convolution_normalizedIndicator_self]
 
 end Idempotent
 

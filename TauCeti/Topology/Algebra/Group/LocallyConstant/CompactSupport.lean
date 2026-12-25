@@ -32,6 +32,8 @@ the test functions invariant under right translation by `U` are the finitely sup
 
 ## Main results
 
+* `LocallyConstant.exists_openSubgroup_forall_mul_eq`: every test function is left and right
+  invariant under some open subgroup.
 * `LocallyConstant.exists_isCompact_openSubgroup_forall_mul_eq`: on a weakly locally compact
   nonarchimedean group, every test function is left and right invariant under some compact open
   subgroup.
@@ -57,22 +59,29 @@ namespace LocallyConstant
 variable {R G M : Type*} [Group G] [TopologicalSpace G]
 
 /-- **Two-sided uniform local constancy.** A locally constant function with compact support on a
+topological group is invariant under left and right translation by some open subgroup. -/
+theorem exists_openSubgroup_forall_mul_eq [IsTopologicalGroup G] [Zero M]
+    {f : LocallyConstant G M} (hf : HasCompactSupport f) :
+    ∃ U : OpenSubgroup G, ∀ u ∈ U, ∀ x, f (u * x) = f x ∧ f (x * u) = f x := by
+  -- Left translation invariance of `f` is right translation invariance of `x ↦ f x⁻¹`.
+  have hl := TauCeti.isOpen_rightTranslationStabilizer_of_hasCompactSupport
+    (f.isLocallyConstant.comp_continuous continuous_inv) (hf.comp_homeomorph (Homeomorph.inv G))
+  have hr := TauCeti.isOpen_rightTranslationStabilizer_of_hasCompactSupport f.isLocallyConstant hf
+  refine ⟨⟨TauCeti.rightTranslationStabilizer (fun x => f x⁻¹) ⊓
+    TauCeti.rightTranslationStabilizer f, hl.inter hr⟩, fun u hu x => ⟨?_,
+    TauCeti.mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hu).2 x⟩⟩
+  simpa using TauCeti.mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 (inv_mem hu)).1 x⁻¹
+
+/-- **Two-sided uniform local constancy.** A locally constant function with compact support on a
 weakly locally compact nonarchimedean group (in particular, on a locally profinite group) is
 invariant under left and right translation by some compact open subgroup. -/
 theorem exists_isCompact_openSubgroup_forall_mul_eq [NonarchimedeanGroup G]
     [WeaklyLocallyCompactSpace G] [Zero M] {f : LocallyConstant G M} (hf : HasCompactSupport f) :
     ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧
       ∀ u ∈ U, ∀ x, f (u * x) = f x ∧ f (x * u) = f x := by
-  -- Left translation invariance of `f` is right translation invariance of `x ↦ f x⁻¹`.
-  have hl := TauCeti.isOpen_rightTranslationStabilizer_of_hasCompactSupport
-    (f.isLocallyConstant.comp_continuous continuous_inv) (hf.comp_homeomorph (Homeomorph.inv G))
-  have hr := TauCeti.isOpen_rightTranslationStabilizer_of_hasCompactSupport f.isLocallyConstant hf
-  obtain ⟨U, hUc, hUS⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup
-    (⟨TauCeti.rightTranslationStabilizer (fun x => f x⁻¹) ⊓
-      TauCeti.rightTranslationStabilizer f, hl.inter hr⟩ : OpenSubgroup G)
-  refine ⟨U, hUc, fun u hu x => ⟨?_,
-    TauCeti.mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 (hUS hu)).2 x⟩⟩
-  simpa using TauCeti.mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 (hUS (inv_mem hu))).1 x⁻¹
+  obtain ⟨V, hV⟩ := exists_openSubgroup_forall_mul_eq hf
+  obtain ⟨U, hUc, hUV⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup V
+  exact ⟨U, hUc, fun u hu => hV u (hUV hu)⟩
 
 /-- **Uniform local constancy in the first factor.** A locally constant function with compact
 support on a product `G × Y` of a topological group and a topological space is invariant under

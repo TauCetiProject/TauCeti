@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CoefficientChange
+public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport.Involution
 
 /-!
 # Inversion, the star involution and convolution
@@ -14,12 +14,9 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CoefficientChang
 Let `G` be a Hausdorff topological group and `μ` a (left) Haar measure on `G` with values in a
 commutative semiring `A`. Inversion `f ↦ (x ↦ f x⁻¹)` of locally constant functions with compact
 support reverses convolution products. If `A` is a star ring and the volumes of `μ` are fixed by
-the star operation, so does the involution `f ↦ f^*`, `f^*(x) = star (f x⁻¹)`. Both statements use
-only left invariance, so they hold without a unimodularity hypothesis.
-
-## Main definitions
-
-* `LocallyConstant.compactlySupported.involution A G`: the conjugate-linear map `f ↦ f^*`.
+the star operation, so does the involution `f ↦ f^*`, `f^*(x) = star (f x⁻¹)`
+(`LocallyConstant.compactlySupported.involution`). Both statements use only left invariance, so they
+hold without a unimodularity hypothesis.
 
 ## Main results
 
@@ -30,38 +27,6 @@ only left invariance, so they hold without a unimodularity hypothesis.
 public section
 
 open LocallyConstant
-
-namespace LocallyConstant.compactlySupported
-
-variable (A G : Type*) [CommSemiring A] [StarRing A] [Group G] [TopologicalSpace G]
-  [ContinuousInv G]
-
-/-- The **involution** `f ↦ f^*`, `f^*(x) = star (f x⁻¹)`, of the locally constant functions with
-compact support on a topological group, a conjugate-linear map. -/
-noncomputable def involution : compactlySupported A G A →ₗ⋆[A] compactlySupported A G A :=
-  (compactlySupported.map (starRingEnd A).toSemilinearMap).comp
-    (compactlySupported.congrLeftₗ A A (Homeomorph.inv G)).toLinearMap
-
-variable {A G}
-
-/-- The involution is inversion followed by the star operation on the values. -/
-theorem involution_eq_map_congrLeftₗ (f : compactlySupported A G A) :
-    involution A G f = compactlySupported.map (starRingEnd A).toSemilinearMap
-      (compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f) :=
-  (rfl)
-
-@[simp]
-theorem involution_apply (f : compactlySupported A G A) (x : G) :
-    (involution A G f : LocallyConstant G A) x =
-      starRingEnd A ((f : LocallyConstant G A) x⁻¹) := by
-  simp [involution_eq_map_congrLeftₗ]
-
-@[simp]
-theorem involution_involution (f : compactlySupported A G A) :
-    involution A G (involution A G f) = f :=
-  compactlySupported.ext fun x ↦ by simp
-
-end LocallyConstant.compactlySupported
 
 namespace TauCeti.HaarMeasureWithValues
 

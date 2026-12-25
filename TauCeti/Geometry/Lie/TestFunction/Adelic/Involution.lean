@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
+public import TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.Involution
 
 /-!
@@ -26,6 +26,9 @@ function that acts by the adjoint of `F` in unitary representations.
 * `TauCeti.AdelicTestFunction.toFunction_involution`: `F^* p = conj (F p⁻¹)`.
 * `TauCeti.AdelicTestFunction.involution_involution`: `F^** = F`.
 * `TauCeti.AdelicTestFunction.involution_convolution`: `(F * F')^* = F'^* * F^*`.
+* `TauCeti.AdelicTestFunction.involution_finiteConvolutionLeft`,
+  `TauCeti.AdelicTestFunction.involution_finiteConvolutionRight`: `(k * F)^* = F^* * k^*` and
+  `(F * k)^* = k^* * F^*` for a test function `k` on `Gf`.
 -/
 
 public section
@@ -58,6 +61,7 @@ theorem involution_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf
       LieTestFunction.involution a ⊗ₜ[ℂ] compactlySupported.involution ℂ Gf f :=
   (rfl)
 
+/-- The function underlying `F^*`: `F^* p = conj (F p⁻¹)`. -/
 @[simp]
 theorem toFunction_involution (F : AdelicTestFunction I G Gf) (p : G × Gf) :
     toFunction I G Gf (involution I G Gf F) p = starRingEnd ℂ (toFunction I G Gf F p⁻¹) := by
@@ -65,10 +69,13 @@ theorem toFunction_involution (F : AdelicTestFunction I G Gf) (p : G × Gf) :
   | tmul a f => simp
   | add F F' h h' => simp only [map_add, Pi.add_apply, h, h']
 
+/-- The involution is its own inverse: `F^** = F`. -/
 @[simp]
 theorem involution_involution (F : AdelicTestFunction I G Gf) :
-    involution I G Gf (involution I G Gf F) = F :=
-  ext fun p ↦ by simp
+    involution I G Gf (involution I G Gf F) = F := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f => simp
+  | add F F' h h' => simp only [map_add, h, h']
 
 @[simp]
 theorem support_involution (F : AdelicTestFunction I G Gf) :
@@ -77,6 +84,13 @@ theorem support_involution (F : AdelicTestFunction I G Gf) :
   simp
 
 end Inv
+
+/-- The support closure of `F^*` is the inverse of the support closure of `F`. -/
+@[simp]
+theorem tsupport_involution [IsTopologicalGroup Gf] (F : AdelicTestFunction I G Gf) :
+    tsupport (toFunction I G Gf (involution I G Gf F)) = (tsupport (toFunction I G Gf F))⁻¹ := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  rw [tsupport, support_involution, ← inv_closure, tsupport]
 
 /-- **The involution reverses convolution products**, `(F * F')^* = F'^* * F^*`, for a
 left-invariant measure on `G` and a Haar measure on `Gf` with real volumes. -/
@@ -94,5 +108,35 @@ theorem involution_convolution [IsTopologicalGroup Gf] [T2Space Gf] [MeasurableS
     | tmul b k =>
       simp only [convolution_tmul, involution_tmul, LieTestFunction.involution_convolution,
         ν.involution_convolution hν]
+
+section FiniteConvolution
+
+variable [IsTopologicalGroup Gf] [T2Space Gf] {ν : HaarMeasureWithValues ℂ Gf}
+  (hν : ν.map (starRingEnd ℂ : ℂ →+ ℂ) = ν) (k : compactlySupported ℂ Gf ℂ)
+  (F : AdelicTestFunction I G Gf)
+
+include hν
+
+/-- `(k * F)^* = F^* * k^*` for a test function `k` on `Gf` and a Haar measure on `Gf` with real
+volumes. -/
+theorem involution_finiteConvolutionLeft :
+    involution I G Gf (finiteConvolutionLeft ν k F) =
+      finiteConvolutionRight ν (compactlySupported.involution ℂ Gf k) (involution I G Gf F) := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f => simp only [finiteConvolutionLeft_tmul, finiteConvolutionRight_tmul,
+      involution_tmul, ν.involution_convolution hν]
+  | add F F' h h' => simp only [map_add, h, h']
+
+/-- `(F * k)^* = k^* * F^*` for a test function `k` on `Gf` and a Haar measure on `Gf` with real
+volumes. -/
+theorem involution_finiteConvolutionRight :
+    involution I G Gf (finiteConvolutionRight ν k F) =
+      finiteConvolutionLeft ν (compactlySupported.involution ℂ Gf k) (involution I G Gf F) := by
+  induction F using TensorProduct.inductionOn with
+  | tmul a f => simp only [finiteConvolutionLeft_tmul, finiteConvolutionRight_tmul,
+      involution_tmul, ν.involution_convolution hν]
+  | add F F' h h' => simp only [map_add, h, h']
+
+end FiniteConvolution
 
 end TauCeti.AdelicTestFunction

@@ -185,15 +185,6 @@ private theorem toFunction_tmul_mul_toFunction_tmul (a b : LieTestFunction I G)
   ring
 
 omit [T2Space Gf] in
-/-- The finite part of the convolution integrand is integrable. -/
-private theorem integrable_finite (f k : compactlySupported ℂ Gf ℂ) (h : Gf) :
-    Integrable (fun y ↦ (f : LocallyConstant Gf ℂ) y *
-      (k : LocallyConstant Gf ℂ) (y⁻¹ * h)) m :=
-  ((f : LocallyConstant Gf ℂ).continuous.mul ((k : LocallyConstant Gf ℂ).continuous.comp
-    (continuous_inv.mul continuous_const))).integrable_of_hasCompactSupport
-      (mem_compactlySupported.1 f.property).mul_right
-
-omit [T2Space Gf] in
 /-- The convolution integrand `q ↦ F q * F' (q⁻¹ * p)` is integrable on `G × Gf`. -/
 theorem integrable_toFunction_mul_toFunction (F F' : AdelicTestFunction I G Gf) (p : G × Gf) :
     Integrable (fun q ↦ toFunction I G Gf F q * toFunction I G Gf F' (q⁻¹ * p)) (μ.prod m) := by
@@ -209,7 +200,7 @@ theorem integrable_toFunction_mul_toFunction (F F' : AdelicTestFunction I G Gf) 
     | tmul b k =>
       simp only [toFunction_tmul_mul_toFunction_tmul]
       exact (LieTestFunction.integrable_mul_inv_mul μ a b p.1).mul_prod
-        (integrable_finite m f k p.2)
+        (compactlySupported.integrable_mul_inv_mul m f k p.2)
 
 /-- **Convolution is convolution on the product group**: for the Haar measure on compact open sets
 defined by a measure `m` on `Gf`, `(F * F') p = ∫ q, F q * F' (q⁻¹ * p) ∂(μ.prod m)`. -/
