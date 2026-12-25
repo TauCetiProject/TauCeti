@@ -108,14 +108,8 @@ theorem kFunctional_le_rpow_mul (u : C.KMethodSpace θ p) (ht : 0 < t) :
 theorem kMethodENorm_toSum_le (hpq : p ≤ q) (u : C.KMethodSpace θ p) :
     C.kMethodENorm θ q (toSumₗ u) ≤
       ENNReal.ofReal (max 1 (kMethodConst θ p).toReal⁻¹ * ‖u‖) := by
-  by_cases hu : u = 0
-  · simp [hu]
-  have hM : 0 < max 1 (kMethodConst θ p).toReal⁻¹ * ‖u‖ :=
-    mul_pos (lt_of_lt_of_le zero_lt_one (le_max_left _ _)) (norm_pos_iff.2 hu)
   rw [kMethodENorm_def]
-  apply MeasureTheory.eLpNorm_le_of_exponent_le
-    (aestronglyMeasurable_rpow_neg_mul_kFunctional θ _) (by
-      exact zero_lt_one.trans_le (Fact.out : 1 ≤ p)) hpq hM
+  apply MeasureTheory.eLpNorm_le_of_exponent_le (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) hpq
   · rw [← kMethodENorm_def, ← ofReal_norm]
     apply ENNReal.ofReal_le_ofReal
     exact le_mul_of_one_le_left (norm_nonneg u) (le_max_left _ _)

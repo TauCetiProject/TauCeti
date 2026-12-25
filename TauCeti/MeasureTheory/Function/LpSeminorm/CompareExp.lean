@@ -264,9 +264,9 @@ variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
 
 /-- If both the `Lᵖ` seminorm and the essential supremum are at most one, every larger-exponent
 `Lᵠ` seminorm is at most one, even on an infinite measure space. -/
-theorem eLpNorm_le_one_of_exponent_le (hf : AEStronglyMeasurable f μ) (hp : 0 < p)
-    (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ 1) (hf1 : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ 1) :
-    eLpNorm f q μ ≤ 1 := by
+theorem eLpNorm_le_one_of_exponent_le (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ 1)
+    (hf1 : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ 1) : eLpNorm f q μ ≤ 1 := by
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hfp)
   by_cases hq : q = ∞
   · subst q
     rw [eLpNorm_exponent_top hf]
@@ -283,12 +283,19 @@ theorem eLpNorm_le_one_of_exponent_le (hf : AEStronglyMeasurable f μ) (hp : 0 <
   filter_upwards [hf1] with x hx
   exact ENNReal.rpow_le_rpow_of_exponent_ge hx (ENNReal.toReal_mono hq hpq)
 
-/-- A common positive bound for the `Lᵖ` seminorm and the essential supremum bounds every
-`Lᵠ` seminorm with `p ≤ q`. No finiteness assumption on the measure is needed. -/
-theorem eLpNorm_le_of_exponent_le
-    (hf : AEStronglyMeasurable f μ) (hp : 0 < p) (hpq : p ≤ q) {M : ℝ} (hM : 0 < M)
+/-- A common bound for the `Lᵖ` seminorm and the essential supremum bounds every `Lᵠ` seminorm
+with `p ≤ q`. No finiteness assumption on the measure is needed. -/
+theorem eLpNorm_le_of_exponent_le (hp : 0 < p) (hpq : p ≤ q) {M : ℝ}
     (hfp : eLpNorm f p μ ≤ ENNReal.ofReal M) (hfM : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) :
     eLpNorm f q μ ≤ ENNReal.ofReal M := by
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hfp)
+  rcases le_or_gt M 0 with hM | hM
+  · have h0 : ∀ᵐ x ∂μ, ‖f x‖ₑ = ‖(0 : α → E) x‖ₑ := hfM.mono fun x hx => by
+      rw [← ofReal_norm, le_antisymm (hx.trans hM) (norm_nonneg _), Pi.zero_apply, eNorm_zero,
+        ENNReal.ofReal_zero]
+    rw [eLpNorm_congr_eNorm_ae hf aestronglyMeasurable_zero h0, eLpNorm_zero]
+    exact zero_le
   have hnorm : ∀ r, eLpNorm (M⁻¹ • fun x => ‖f x‖) r μ =
       (ENNReal.ofReal M)⁻¹ * eLpNorm f r μ := by
     intro r
@@ -304,7 +311,7 @@ theorem eLpNorm_le_of_exponent_le
     rw [Pi.smul_apply, ← ofReal_norm, norm_smul, norm_norm,
       Real.norm_of_nonneg (by positivity), ENNReal.ofReal_le_one]
     exact (inv_mul_le_iff₀ hM).2 (by simpa using hx)
-  have h := eLpNorm_le_one_of_exponent_le (hf.norm.const_smul _) hp hpq hscaled hbound
+  have h := eLpNorm_le_one_of_exponent_le hp hpq hscaled hbound
   rw [hnorm, ENNReal.inv_mul_le_iff (ENNReal.ofReal_ne_zero_iff.2 hM)
     ENNReal.ofReal_ne_top, mul_one] at h
   exact h
