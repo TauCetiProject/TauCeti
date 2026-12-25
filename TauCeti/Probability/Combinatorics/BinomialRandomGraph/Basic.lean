@@ -39,6 +39,8 @@ disjoint prescribed set are not.
 
 * `SimpleGraph.map_comap_map_fromEdgeSet_setBernoulli` — pulling back a graph with independently
   sampled edges along an embedding samples the edges of the pulled-back graph;
+* `SimpleGraph.ae_le_map_fromEdgeSet_setBernoulli` — sampling the edges of `G` almost surely gives a
+  subgraph of `G`;
 * `SimpleGraph.binomialRandom_map_edgeSet` — the edge set of `G(V, p)` is
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
@@ -79,6 +81,14 @@ theorem map_comap_map_fromEdgeSet_setBernoulli (G : SimpleGraph W)
     measurable_set_iff.2 fun i => measurable_set_mem (e.sym2Map i)
   rw [Measure.map_map (measurable_comap e) measurable_fromEdgeSet, hcomp,
     ← Measure.map_map measurable_fromEdgeSet hpre, map_preimage_setBernoulli, hedge]
+
+/-- On a countable vertex type, almost every graph obtained by Bernoulli sampling of the edges of
+`G` is a subgraph of `G`. -/
+theorem ae_le_map_fromEdgeSet_setBernoulli [Countable W] (G : SimpleGraph W) (p : I) :
+    ∀ᵐ H ∂(setBer(G.edgeSet, p).map fromEdgeSet), H ≤ G := by
+  rw [ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
+  filter_upwards [setBernoulli_ae_subset] with s hs
+  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
 
 section Countable
 

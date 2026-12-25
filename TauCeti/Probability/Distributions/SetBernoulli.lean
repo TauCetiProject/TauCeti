@@ -229,13 +229,24 @@ theorem map_ncard_setBernoulli [Countable ι] (hu : u.Finite) (p : I) :
 
 /-- The number of elements in a finite set `F` of a Bernoulli random set of `setBer(u, p)` has the
 binomial law `Bin(#(u ∩ F), p)`. -/
-theorem setBernoulli_setOf_ncard_inter [Countable ι] {F : Set ι} (hF : F.Finite) (p : I) (k : ℕ) :
+theorem setBernoulli_setOf_ncard_inter {F : Set ι} (hF : F.Finite) (p : I) (k : ℕ) :
     setBer(u, p) {s | (s ∩ F).ncard = k} = Bin((u ∩ F).ncard, p) {k} := by
-  rw [← map_ncard_setBernoulli (hF.subset Set.inter_subset_right), ← map_inter_setBernoulli,
-    map_map measurable_ncard (measurable_id'.inter measurable_const),
-    map_apply (measurable_ncard.comp (measurable_id'.inter measurable_const))
-      (measurableSet_singleton k)]
-  rfl
+  have : Finite F := hF
+  -- Both sides only see the trace on `F`, which we read on the finite type `F`.
+  let e := Function.Embedding.subtype (· ∈ F)
+  have hncard : ∀ s : Set ι, (e ⁻¹' s).ncard = (s ∩ F).ncard := fun s ↦ by
+    rw [← Set.ncard_preimage_of_injective_subset_range e.injective (by simp [e])]
+    congr 1
+    ext x
+    simp [e]
+  have hpre : Measurable fun s : Set ι => e ⁻¹' s :=
+    measurable_set_iff.2 fun i => measurable_set_mem (e i)
+  have hset : {s : Set ι | (s ∩ F).ncard = k} = (fun s => e ⁻¹' s) ⁻¹' (Set.ncard ⁻¹' {k}) := by
+    ext s
+    simp [hncard]
+  rw [hset, ← map_apply hpre (measurable_ncard (measurableSet_singleton k)),
+    map_preimage_setBernoulli, ← map_apply measurable_ncard (measurableSet_singleton k),
+    map_ncard_setBernoulli (Set.toFinite _), hncard]
 
 /-! ### The monotone coupling -/
 

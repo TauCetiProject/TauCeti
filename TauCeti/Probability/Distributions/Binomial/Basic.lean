@@ -166,6 +166,7 @@ theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
 
 /-- The binomial law `Bin(n, p)` is the point mass at `1` exactly when `n = 1` and `p = 1`. -/
+@[simp]
 theorem binomial_singleton_one_eq_one_iff {n : ℕ} {p : unitInterval} :
     Bin(n, p) {1} = 1 ↔ n = 1 ∧ p = 1 := by
   constructor
