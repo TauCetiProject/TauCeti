@@ -99,7 +99,7 @@ theorem nonempty_iff_forall_nonempty_of_pi {ι A M : Type*} {R : η → Type*} [
     Nonempty (Basis ι A M) ↔ ∀ o, Nonempty (Basis ι (R o) (N o)) := by
   -- A finitely supported family in `A` is a tuple of finitely supported families in the `R o`.
   let E : (ι →₀ A) ≃+ ∀ o, ι →₀ R o :=
-    (Finsupp.mapRange.addEquiv e.toAddEquiv).trans Finsupp.addEquivPiFinsupp
+    (Finsupp.mapRange.addEquiv e.toAddEquiv).trans Finsupp.finsuppPiAddEquivPiFinsupp
   have hE (f : ι →₀ A) (o : η) : E f o = f.mapRange (fun a ↦ e a o) (by simp) := by ext; simp [E]
   constructor
   · rintro ⟨b⟩

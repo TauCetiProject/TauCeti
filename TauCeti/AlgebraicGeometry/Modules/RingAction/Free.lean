@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.RingAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-import TauCeti.LinearAlgebra.Basis.BaseChangeAlgebra
+import TauCeti.LinearAlgebra.Basis.BaseChange.Algebra
 
 /-!
 # Sheaves that are locally free over `𝒪_S ⊗ R`

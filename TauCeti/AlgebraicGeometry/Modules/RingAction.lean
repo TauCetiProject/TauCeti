@@ -118,7 +118,8 @@ theorem tensorToEnd_app_apply [Ring R] (act : R →+* End M) (U : S.Opens) (t : 
   induction t using TensorProduct.inductionOn with
   | tmul s r =>
     rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app,
-      Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply]
+      Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply, RingHom.toIntAlgHom_apply,
+      AlgHom.id_apply]
     exact M.smul_apply _ _
   | add s t hs ht =>
     rw [map_add, map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,
@@ -193,8 +194,8 @@ theorem pullbackSectionsLE_sectionsTensorAction [Ring R] (act : R →+* End M) (
   induction t using TensorProduct.inductionOn with
   | tmul s r =>
     rw [sectionsTensorAction_tmul_apply, map_smulₛₗ, Algebra.TensorProduct.map_tmul,
-      sectionsTensorAction_tmul_apply, pullbackAction_asHom, f.pullbackSectionsLE_naturality]
-    rfl
+      sectionsTensorAction_tmul_apply, pullbackAction_asHom, f.pullbackSectionsLE_naturality,
+      RingHom.toIntAlgHom_apply, AlgHom.id_apply]
   | add s t hs ht =>
     rw [map_add, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hs, ht]
 

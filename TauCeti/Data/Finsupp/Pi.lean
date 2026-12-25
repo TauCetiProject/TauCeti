@@ -18,7 +18,7 @@ supported functions `ι →₀ M o`, by exchanging the two arguments. This is th
 
 ## Main definitions
 
-* `Finsupp.addEquivPiFinsupp`: the additive equivalence `(ι →₀ ∀ o, M o) ≃+ ∀ o, ι →₀ M o`.
+* `Finsupp.finsuppPiAddEquivPiFinsupp`: the additive equivalence `(ι →₀ ∀ o, M o) ≃+ ∀ o, ι →₀ M o`.
 -/
 
 public section
@@ -29,7 +29,7 @@ variable {ι η : Type*} [Finite η] {M : η → Type*} [∀ o, AddZeroClass (M 
 
 /-- For a finite index type `η`, finitely supported functions into a product over `η` are families
 over `η` of finitely supported functions. -/
-noncomputable def addEquivPiFinsupp : (ι →₀ ∀ o, M o) ≃+ ∀ o, ι →₀ M o where
+noncomputable def finsuppPiAddEquivPiFinsupp : (ι →₀ ∀ o, M o) ≃+ ∀ o, ι →₀ M o where
   toFun f o := f.mapRange (fun m ↦ m o) rfl
   invFun g := .ofSupportFinite (fun i o ↦ g o i) <|
     (Set.finite_iUnion fun o ↦ (g o).support.finite_toSet).subset fun i hi ↦ by
@@ -40,13 +40,13 @@ noncomputable def addEquivPiFinsupp : (ι →₀ ∀ o, M o) ≃+ ∀ o, ι →�
   map_add' f g := by ext o i; simp
 
 @[simp]
-theorem addEquivPiFinsupp_apply (f : ι →₀ ∀ o, M o) (o : η) (i : ι) :
-    addEquivPiFinsupp f o i = f i o :=
+theorem finsuppPiAddEquivPiFinsupp_apply (f : ι →₀ ∀ o, M o) (o : η) (i : ι) :
+    finsuppPiAddEquivPiFinsupp f o i = f i o :=
   (rfl)
 
 @[simp]
-theorem addEquivPiFinsupp_symm_apply (g : ∀ o, ι →₀ M o) (i : ι) (o : η) :
-    addEquivPiFinsupp.symm g i o = g o i :=
+theorem finsuppPiAddEquivPiFinsupp_symm_apply (g : ∀ o, ι →₀ M o) (i : ι) (o : η) :
+    finsuppPiAddEquivPiFinsupp.symm g i o = g o i :=
   (rfl)
 
 end Finsupp

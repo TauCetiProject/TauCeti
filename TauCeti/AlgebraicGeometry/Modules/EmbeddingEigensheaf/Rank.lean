@@ -62,7 +62,9 @@ no `M(σ)` has rank greater than one.
 
 * G. Kings and J. Sprang, *Eisenstein-Kronecker classes, integrality of critical values of Hecke
   L-functions and p-adic interpolation*, Ann. of Math. 202 (2025); arXiv:1912.03657v4, §1.1,
-  the splitting of `O_L ⊗ R`, p. 6.
+  the splitting of `O_L ⊗ R`, p. 6; Definition 1.8, p. 9, abelian schemes with complex
+  multiplication by `O_L`; Proposition 1.11, p. 10, their CM type, through the summands
+  `Lie(A/R)(σ)`.
 -/
 
 public section
@@ -227,7 +229,9 @@ section EmbeddingType
 variable (Φ : Set (L →+* K))
 
 /-- The sheaf `M`, with its action of `𝓞 L`, has **embedding type** `Φ`, a set of embeddings of `L`:
-the eigensheaf `M(σ)` is invertible for `σ ∈ Φ` and zero for `σ ∉ Φ`. -/
+the eigensheaf `M(σ)` is invertible for `σ ∈ Φ` and zero for `σ ∉ Φ`. For `M = Lie(A/S)` and `Φ` a
+CM type, this is the condition that the abelian scheme `A` has CM type `Φ`; compare Kings–Sprang,
+Definition 1.8 and Proposition 1.11. -/
 def HasEmbeddingType : Prop :=
   ∀ σ, (σ ∈ Φ → TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible S
       (embeddingEigensheaf hK hd act σ)) ∧
