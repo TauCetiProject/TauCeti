@@ -12,8 +12,10 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Basi
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 import Mathlib.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Singular values and two-sided unitary matrix orbits
@@ -26,6 +28,8 @@ operator-norm distance of the source Gram matrix from a scalar matrix.
 
 For a square matrix, the norm of the determinant is the product of the singular values,
 so the determinant is nonzero exactly when all singular values in the finite list are nonzero.
+For a rectangular matrix, every `k × k` minor is bounded by the product of the `k` largest
+singular values (`Matrix.norm_det_submatrix_le_prod_singularValues`).
 
 `Matrix.exists_unitary_mul_diagonal_mul_unitary` reads the operator singular value decomposition
 in the standard orthonormal basis. The orbit characterization then identifies the diagonal
@@ -44,8 +48,10 @@ The singular values of an `m × n` matrix vanish from index `min (card m) (card 
 (`Matrix.singularValues_toEuclideanLin_eq_zero_of_min_le`), and they agree with those of its
 conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). They depend only on
 the Gram matrix `Aᴴ * A` (`Matrix.singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`),
-so deleting zero rows does not change them. The rank is the
-number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
+so deleting zero rows does not change them, and neither does relabelling the rows and the columns
+(`Matrix.singularValues_toEuclideanLin_submatrix_equiv`). Those of a block diagonal matrix depend
+only on those of its blocks (`Matrix.singularValues_toEuclideanLin_fromBlocks_congr`). The rank is
+the number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
 Frobenius norm is the sum of the squared singular values
 (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
 matrix are the absolute values of its eigenvalues
@@ -79,6 +85,19 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
     A.det ≠ 0 ↔ ∀ i : Fin (Fintype.card ι), (toEuclideanLin A).singularValues i ≠ 0 := by
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
+
+/-- A `k × k` minor of a matrix is at most the product of its `k` largest singular values. -/
+theorem norm_det_submatrix_le_prod_singularValues {m : Type*} [Fintype m] (A : Matrix m κ 𝕜)
+    {k : ℕ} {f : Fin k → m} {g : Fin k → κ} (hf : Function.Injective f)
+    (hg : Function.Injective g) :
+    ‖(A.submatrix f g).det‖ ≤ ∏ i ∈ Finset.range k, (toEuclideanLin A).singularValues i := by
+  classical
+  have h := (toEuclideanLin A).norm_det_compression_le
+    ((EuclideanSpace.basisFun m 𝕜).orthonormal.comp f hf)
+    ((EuclideanSpace.basisFun κ 𝕜).orthonormal.comp g hg)
+  convert h using 3
+  ext i j
+  simp [EuclideanSpace.inner_single_left]
 
 omit [DecidableEq ι] in
 /-- A matrix of rank at most `k` has zero singular values from index `k` on. -/
@@ -173,6 +192,13 @@ theorem singularValues_toEuclideanLin_of_unitary_mul_diagonal_mul_unitary
       (fun j ↦ (d j : 𝕜)) (Equiv.refl _)
       (by simpa only [Equiv.refl_apply, hnorm] using hanti) i
 
+/-- The singular values of a diagonal matrix with decreasing nonnegative real entries are its
+diagonal entries. -/
+theorem singularValues_toEuclideanLin_diagonal_ofReal {d : Fin n → ℝ} (hd : 0 ≤ d)
+    (hanti : Antitone d) (i : Fin n) :
+    (toEuclideanLin (diagonal fun i ↦ (d i : 𝕜))).singularValues i = d i :=
+  singularValues_toEuclideanLin_of_unitary_mul_diagonal_mul_unitary _ d hd hanti 1 1 (by simp) i
+
 /-- Singular values classify two-sided unitary orbits of rectangular matrices. This is the matrix
 form of `LinearMap.mem_twoSidedUnitaryOrbit_iff_singularValues_eq`. -/
 theorem exists_unitary_mul_mul_unitary_iff_singularValues_eq
@@ -207,6 +233,23 @@ theorem exists_unitary_mul_mul_unitary_iff_singularValues_eq
       LinearMap.toMatrix_comp eκ.toBasis eι.toBasis eι.toBasis, LinearMap.toMatrix_toLin,
       Matrix.mul_assoc] using
       congrArg (LinearMap.toMatrix eκ.toBasis eι.toBasis) hUV.symm
+
+omit [DecidableEq ι] in
+/-- The singular values of a block diagonal matrix depend only on the singular values of its
+diagonal blocks. -/
+theorem singularValues_toEuclideanLin_fromBlocks_congr {ι' κ' : Type*} [Fintype ι']
+    [Fintype κ'] [DecidableEq κ'] {A B : Matrix ι κ 𝕜} {C D : Matrix ι' κ' 𝕜}
+    (hAB : (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues)
+    (hCD : (toEuclideanLin C).singularValues = (toEuclideanLin D).singularValues) :
+    (toEuclideanLin (fromBlocks A 0 0 C)).singularValues =
+      (toEuclideanLin (fromBlocks B 0 0 D)).singularValues := by
+  classical
+  obtain ⟨U, V, rfl⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq A B).2 hAB
+  obtain ⟨U', V', rfl⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq C D).2 hCD
+  refine (exists_unitary_mul_mul_unitary_iff_singularValues_eq _ _).1
+    ⟨⟨fromBlocks U 0 0 U', fromBlocks_zero_zero_mem_unitary_iff.2 ⟨U.property, U'.property⟩⟩,
+      ⟨fromBlocks V 0 0 V', fromBlocks_zero_zero_mem_unitary_iff.2 ⟨V.property, V'.property⟩⟩, ?_⟩
+  simp [fromBlocks_multiply]
 
 /-- The case `ι = Fin n` of `Matrix.exists_unitary_mul_mul_unitary_eq_self`, where the singular
 value decomposition is available. -/
@@ -392,6 +435,26 @@ theorem singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq {p : Type*
     inner_self_eq_norm_sq_to_K] at hA hB
   rw [h, ← hB] at hA
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by exact_mod_cast hA)
+
+/-- Relabelling the rows of a matrix preserves its Gram matrix, hence its singular values. -/
+private theorem singularValues_toEuclideanLin_submatrix_equiv_id {p : Type*} [Fintype p]
+    (A : Matrix m n 𝕜) (e : p ≃ m) :
+    (toEuclideanLin (A.submatrix e id)).singularValues = (toEuclideanLin A).singularValues :=
+  singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq (by
+    rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id])
+
+/-- Relabelling the rows and the columns of a matrix does not change its singular values. -/
+@[simp]
+theorem singularValues_toEuclideanLin_submatrix_equiv {p q : Type*} [Fintype p] [Fintype q]
+    [DecidableEq q] (A : Matrix m n 𝕜) (e : p ≃ m) (f : q ≃ n) :
+    (toEuclideanLin (A.submatrix e f)).singularValues = (toEuclideanLin A).singularValues := by
+  classical
+  have hcols : (toEuclideanLin (A.submatrix id f)).singularValues =
+      (toEuclideanLin A).singularValues := by
+    rw [← singularValues_toEuclideanLin_conjTranspose, conjTranspose_submatrix,
+      singularValues_toEuclideanLin_submatrix_equiv_id, singularValues_toEuclideanLin_conjTranspose]
+  rw [← hcols, ← singularValues_toEuclideanLin_submatrix_equiv_id _ e, submatrix_submatrix,
+    Function.id_comp, Function.comp_id]
 
 /-- The rank of `A` is the number of its nonzero singular values. -/
 theorem rank_eq_card_support_singularValues (A : Matrix m n 𝕜) :

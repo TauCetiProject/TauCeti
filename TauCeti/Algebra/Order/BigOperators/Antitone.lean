@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Order.Fin.Basic
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Basic.NNReal.Basic
@@ -24,7 +26,9 @@ has `n + 1` elements and is not the initial segment `range (n + 1)`, then it con
 least `n + 1`, and its product is at most `(∏ i ∈ range n, f i) * f (n + 1)`
 (`Finset.prod_le_prod_range_mul_of_not_subset`). For a strictly decreasing positive sequence the
 right-hand side is strictly smaller than the product over `range (n + 1)`, which gives an explicit
-gap between the initial segment and every other set of the same size. This is how a dominant term
+gap between the initial segment and every other set of the same size. For a finite sequence
+`f : Fin n → R` the product over `s` is at most the product over the indices below `#s`
+(`Finset.prod_le_prod_filter_val_lt_card`). This is how a dominant term
 is singled out among the products of `n` entries of a decreasing sequence of norms.
 
 The additive counterpart holds in any ordered additive commutative monoid, with no sign condition:
@@ -114,6 +118,31 @@ theorem prod_le_prod_range_card (hf₀ : ∀ i, 0 ≤ f i) (hf : Antitone f) (s 
   rw [hk, card_range]
   exact le_min (card_filter_le _ _)
     ((card_le_card fun i hi ↦ mem_range.2 (mem_filter.1 hi).2).trans_eq (card_range k))
+
+/-- For a finite nonnegative antitone sequence `f`, the product of `f` over a set `s` of indices is
+at most its product over the initial segment of the same size. -/
+theorem prod_le_prod_filter_val_lt_card {n : ℕ} {f : Fin n → R} (hf₀ : ∀ i, 0 ≤ f i)
+    (hf : Antitone f) (s : Finset (Fin n)) :
+    ∏ i ∈ s, f i ≤ ∏ i with i.val < #s, f i := by
+  -- Extend `f` by zero to `ℕ`.
+  let g : ℕ → R := fun i ↦ if h : i < n then f ⟨i, h⟩ else 0
+  have hg (i : Fin n) : g i = f i := by simp [g]
+  have h := prod_le_prod_range_card (f := g) (fun i ↦ by dsimp only [g]; split_ifs <;> simp [hf₀])
+    (fun i j hij ↦ by
+      dsimp only [g]
+      split_ifs with hj hi hi
+      · exact hf hij
+      · omega
+      · exact hf₀ _
+      · exact le_rfl) (s.map Fin.valEmbedding)
+  have hrange : ({i | i.val < #s} : Finset (Fin n)).map Fin.valEmbedding = range #s := by
+    ext i
+    have := card_le_univ s
+    rw [Fintype.card_fin] at this
+    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_range]
+    exact ⟨fun ⟨_, ha, hai⟩ ↦ hai ▸ ha, fun hi ↦ ⟨⟨i, by omega⟩, hi, rfl⟩⟩
+  rw [card_map, ← hrange, prod_map, prod_map] at h
+  simpa [hg] using h
 
 /-- For a nonnegative antitone sequence `f`, a set `s` of `n + 1` indices that is not contained in
 the initial segment `range (n + 1)` has product at most `(∏ i ∈ range n, f i) * f (n + 1)`. -/
