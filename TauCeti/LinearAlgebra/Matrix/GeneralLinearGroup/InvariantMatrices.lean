@@ -20,7 +20,7 @@ public section
 
 open scoped MatrixGroups
 
-namespace Matrix.GeneralLinearGroup
+namespace MonoidHom
 
 variable {G ι R : Type*} [Group G] [Fintype ι] [DecidableEq ι] [CommSemiring R] [Star R]
   (f : G →* GL ι R)
@@ -34,13 +34,13 @@ def invariantMatrices (K : Subgroup G) : Submodule R (Matrix ι ι R) where
 
 @[simp]
 theorem mem_invariantMatrices_iff {K : Subgroup G} {A : Matrix ι ι R} :
-    A ∈ invariantMatrices f K ↔ ∀ g ∈ K, star (f g).val * A * (f g).val = A :=
+    A ∈ f.invariantMatrices K ↔ ∀ g ∈ K, star (f g).val * A * (f g).val = A :=
   Iff.rfl
 
 /-- Enlarging the subgroup imposes more equations on the matrix. -/
-theorem antitone_invariantMatrices : Antitone (invariantMatrices f) := by
+theorem antitone_invariantMatrices : Antitone f.invariantMatrices := by
   intro K L h A hA
   simp only [mem_invariantMatrices_iff] at hA ⊢
   exact fun g hg ↦ hA g (h hg)
 
-end Matrix.GeneralLinearGroup
+end MonoidHom

@@ -314,7 +314,7 @@ theorem _root_.MonoidHom.exists_le_maximal_isCompact (hf : IsProperMap f)
     ∃ L : Subgroup G, K ≤ L ∧ Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) L := by
   let P (U : Subgroup G) := IsCompact (U : Set G) ∧ K ≤ U
   obtain ⟨U, hU, hmin⟩ :=
-    exists_minimalFor_of_wellFoundedLT P (invariantMatrices f) ⟨K, hK, le_rfl⟩
+    exists_minimalFor_of_wellFoundedLT P f.invariantMatrices ⟨K, hK, le_rfl⟩
   have hc : IsCompact ((U.map f : Subgroup (GL ι 𝕜)) : Set (GL ι 𝕜)) :=
     Subgroup.isCompact_map hU.1 f hf.continuous
   obtain ⟨c, hc⟩ := exists_conj_smul_le_unitarySubgroup hc
@@ -328,13 +328,13 @@ theorem _root_.MonoidHom.exists_le_maximal_isCompact (hf : IsProperMap f)
   refine ⟨L, hU.2.trans hUL, hL, ?_⟩
   intro V hV hLV
   have hUV := hUL.trans hLV
-  have hsub := antitone_invariantMatrices f hUV
-  have hinv : star c.val * c.val ∈ invariantMatrices f U :=
-    (mem_invariantMatrices_iff f).mpr fun g hg ↦
+  have hsub := f.antitone_invariantMatrices hUV
+  have hinv : star c.val * c.val ∈ f.invariantMatrices U :=
+    f.mem_invariantMatrices_iff.mpr fun g hg ↦
       (Units.conj_mem_unitarySubgroup_iff c (f g)).mp (hUL hg)
   have hfix := hmin ⟨hV, hU.2.trans hUV⟩ hsub hinv
   exact fun g hg ↦ (Units.conj_mem_unitarySubgroup_iff c (f g)).mpr
-    ((mem_invariantMatrices_iff f).mp hfix g hg)
+    (f.mem_invariantMatrices_iff.mp hfix g hg)
 
 end Proper
 

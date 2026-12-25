@@ -54,10 +54,9 @@ of the solution. This is the linear step of the regularity bootstrap for quasili
   (`UniformlyEllipticOn.exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_sub_of_contDiffOn`).
   Since `∂ₑa` is only Hölder, the term `div((∂ₑa) ∇u)` is kept as a divergence datum rather than
   expanded.
-* **The datum is Hölder.** Since `f` is bounded near a compact set, the Schauder estimate for a
-  bounded scalar datum
-  (`exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp`)
-  makes the precise representative of `∇u` `α`-Hölder there. Products of bounded Hölder functions
+* **The datum is Hölder.** Since `f` is continuous, the Schauder estimate for `C¹` coefficients
+  (`exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn`) makes the precise
+  representative of `∇u` `α`-Hölder on compact sets. Products of bounded Hölder functions
   are Hölder (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`), so `G`, written with
   this representative, is `α`-Hölder near the compact set.
 * **Schauder for `d`.** The Schauder estimate for a divergence datum
@@ -136,45 +135,6 @@ theorem exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm {Omega :
       (hLf.mono (self_subset_thickening hδf _))
     rwa [ContinuousLinearMap.nnNorm_toSpanSingleton, nnNorm_neg] at h
   exact ⟨_, (hF.sub ((toDual ℝ E).symm.isometry.comp_holderOnWith hT)).congr fun _ _ => rfl⟩
-
-/-- **The gradient is Hölder.** For a weak solution `u` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω` with uniformly
-elliptic `a` whose entries are `C¹`, and `f ∈ L²(Ω)` which is `α`-Hölder near each point, the
-precise representative of `∇u` is `α`-Hölder on every compact subset of `Ω`. -/
-private theorem exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn {α : ℝ≥0}
-    (hα : 0 < α) (hα1 : α < 1) {Omega : Opens E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Omega) {f : E → ℝ}
-    (hf : MemLp f 2 (volume.restrict Omega))
-    (hfH : ∀ x ∈ Omega, ∃ r > 0, ∃ L : ℝ≥0, HolderOnWith L α f (ball x r))
-    {u : W1p volume Omega 2}
-    (hu : ∀ v : W1p0 volume Omega 2, energyFormH1 a 0 0 u (v : W1p volume Omega 2) =
-      ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x)
-    {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Omega) :
-    ∃ C : ℝ≥0, HolderOnWith C α (preciseRepresentative volume (W1p.gradient u : E → E)) S := by
-  obtain ⟨δ, hδ, hSδ⟩ := hS.exists_cthickening_subset_open Omega.isOpen hSΩ
-  have hth : thickening δ S ⊆ cthickening δ S := thickening_subset_cthickening δ S
-  obtain ⟨Ka, hKa⟩ :=
-    exists_holderOnWith_matrixBilinearForm_of_contDiffOn Omega.isOpen ha hS.cthickening hSδ hα1.le
-  -- The datum `f` is bounded near `S`.
-  obtain ⟨δ', hδ', -, M, -, hM⟩ :=
-    hS.cthickening.exists_holderOnWith_thickening_and_norm_le fun x hx => hfH x (hSδ hx)
-  have hf' : MemLp f ⊤ (volume.restrict (thickening δ S)) :=
-    memLp_top_of_bound (hf.aestronglyMeasurable.mono_measure
-        (Measure.restrict_mono (hth.trans hSδ) le_rfl)) M
-      (ae_restrict_of_forall_mem isOpen_thickening.measurableSet fun x hx =>
-        hM x (self_subset_thickening hδ' _ (hth hx)))
-  obtain ⟨C, -, h⟩ :=
-    exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp
-      (n := n) hα hα1 le_rfl (q := ⊤) le_top (by simpa using hα1.le) (lam := lam) (Lam := Lam)
-      (M := Ka * δ ^ (α : ℝ))
-  refine ⟨_, h (hell.mono_set hSΩ) (hKa.mono hth) ((HolderWith.zero (C := 0)).holderOnWith _)
-    le_rfl hf' (fun φ => (hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).trans ?_) hδ
-    (hth.trans hSδ)⟩
-  simp only [Pi.zero_apply, inner_zero_left, integral_zero, zero_add]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ] with x hx
-  rw [hx]
 
 /-- **The differentiated equation in divergence form.** Let `V ≤ Ω` have compact closure,
 contained in an open set `W` on which the entries of `a` are `C¹`, and let `d ∈ H¹(V)` satisfy
@@ -279,9 +239,14 @@ theorem exists_hasWeakLineDerivOn_and_holderOnWith_preciseRepresentative_gradien
   have hC : IsCompact (cthickening δ K) := hK.cthickening
   have hCΩ : cthickening δ K ⊆ Omega := hKδ.trans (subset_closure.trans hVΩ)
   have hth : thickening δ K ⊆ cthickening δ K := thickening_subset_cthickening δ K
+  have hfc : ContinuousOn f Omega := fun x hx => by
+    obtain ⟨r, hr, L, hL⟩ := hfH x hx
+    exact ((hL.continuousOn hα).continuousAt (ball_mem_nhds x hr)).continuousWithinAt
   -- The gradient of `u`, the coefficients and their derivatives are Hölder near `K`.
-  obtain ⟨CP, hP⟩ :=
-    exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn hα hα1 hell ha hf hfH hu hC hCΩ
+  obtain ⟨CP, hP⟩ := exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn hα hα1 hell ha
+    hfc (fun φ => by
+      simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := 0)
+        (fun v => by simpa using hu v) φ) hC hCΩ
   obtain ⟨Ka, hKa⟩ :=
     exists_holderOnWith_matrixBilinearForm_of_contDiffOn Omega.isOpen ha hC hCΩ hα1.le
   -- Hence so is the divergence datum `G = -f e - (∂ₑa) ∇u` of the equation for `∂ₑu`.
@@ -411,15 +376,13 @@ theorem exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_contD
     ∃ g : E → ℝ, ContDiffOn ℝ 2 g Omega ∧ W1p.value u =ᵐ[volume.restrict Omega] g ∧
       ∀ K ⊆ (Omega : Set E), IsCompact K →
         ∃ C : ℝ≥0, HolderOnWith C α (iteratedFDeriv ℝ 2 g) K := by
-  -- The gradient of `u` has a continuous representative, so `u` has a `C¹` representative `g`.
-  have hP : ContinuousOn (preciseRepresentative volume (W1p.gradient u : E → E)) Omega :=
-    fun x hx => by
-      obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)
-      obtain ⟨C, hC⟩ := exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn hα hα1
-        hell ha hf hfH hu (isCompact_closedBall x r) hrΩ
-      exact ((hC.continuousOn hα).continuousAt (closedBall_mem_nhds x hr)).continuousWithinAt
-  obtain ⟨g, hg, hug, -⟩ :=
-    W1p.exists_contDiffOn_one_ae_eq_of_continuousOn_preciseRepresentative u le_rfl hP
+  have hfc : ContinuousOn f Omega := fun x hx => by
+    obtain ⟨r, hr, L, hL⟩ := hfH x hx
+    exact ((hL.continuousOn hα).continuousAt (ball_mem_nhds x hr)).continuousWithinAt
+  -- `u` has a `C¹` representative `g`.
+  obtain ⟨g, hg, hug⟩ := hell.exists_contDiffOn_one_ae_eq ha hfc fun φ => by
+    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := 0)
+      (fun v => by simpa using hu v) φ
   have hloc := fun x (hx : x ∈ Omega) =>
     exists_ball_contDiffOn_two_and_holderOnWith_iteratedFDeriv_two hα hα1 hell ha hda hf hfH hu
       hg.continuousOn hug hx
