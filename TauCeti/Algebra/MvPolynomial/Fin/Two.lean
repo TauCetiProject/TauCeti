@@ -17,7 +17,10 @@ public import Mathlib.SetTheory.Cardinal.ENat
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Polynomials in two variables
@@ -60,6 +63,10 @@ largest `s 0 + s 1` over its support.  These are the forms in which a plane curv
   `Polynomial.Bivariate.natDegree_equivMvPolynomial_symm`: if `φ` has total degree at most `n` and
   the coefficient of `X₁ ^ n` is `1`, then `φ`, read as a polynomial in `X₁` over `R[X₀]`, is monic
   of degree `n`.
+* `Polynomial.Bivariate.natDegree_equivMvPolynomial_symm_eq_degreeOf`: the degree of `φ`, read as
+  a polynomial in `X₁` over `R[X₀]`, is its degree in `X₁`.
+* `MvPolynomial.exists_sum_toMvPolynomial_mul_eq_zero`: more than `M + 1` polynomials of degree at
+  most `M` in `X₁` are linearly dependent over the polynomials in `X₀`.
 * `Polynomial.Bivariate.isAlgebraic_of_aeval_algebraMap_eq_zero`: if `φ(a, T) ≠ 0` and
   `φ(a, y) = 0` for a constant `a ∈ k`, then `y` is algebraic over `k`.
 * `Polynomial.Bivariate.isAlgebraic_of_isAlgebraic_of_aeval_eq_zero`: if `φ` has coefficient `1`
@@ -483,15 +490,50 @@ theorem equivMvPolynomial_symm_monomial (s : Fin 2 →₀ ℕ) (c : R) :
   rw [MvPolynomial.monomial_eq]
   simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc]
 
+/-- The constant `C p` of `R[X][Y]`, for `p ∈ R[X]`, is the polynomial `p(X₀)` in two
+variables. -/
+@[simp]
+theorem equivMvPolynomial_C (p : R[X]) : equivMvPolynomial R (C p) = p.toMvPolynomial 0 := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial n a => simp [← C_mul_X_pow_eq_monomial]
+
+/-- The polynomial `p(X₀)` in two variables, read as a polynomial in `X₁` over `R[X₀]`, is the
+constant `C p`. -/
+@[simp]
+theorem equivMvPolynomial_symm_toMvPolynomial (p : R[X]) :
+    (equivMvPolynomial R).symm (p.toMvPolynomial 0) = C p := by
+  rw [← equivMvPolynomial_C, AlgEquiv.symm_apply_apply]
+
+/-- The degree of a polynomial in two variables, read as a polynomial in `X₁` over `R[X₀]`, is its
+degree in `X₁`. -/
+theorem natDegree_equivMvPolynomial_symm_eq_degreeOf (φ : MvPolynomial (Fin 2) R) :
+    ((equivMvPolynomial R).symm φ).natDegree = φ.degreeOf 1 := by
+  refine le_antisymm ?_ ?_
+  · conv_lhs => rw [φ.as_sum]
+    rw [map_sum]
+    refine natDegree_sum_le_of_forall_le _ _ fun s hs ↦ ?_
+    rw [equivMvPolynomial_symm_monomial]
+    exact (natDegree_C_mul_X_pow_le _ _).trans (MvPolynomial.monomial_le_degreeOf 1 hs)
+  · obtain ⟨p, rfl⟩ := (equivMvPolynomial R).surjective φ
+    have h₀ (a : R[X]) : (a.toMvPolynomial (0 : Fin 2)).degreeOf 1 ≤ 0 :=
+      MvPolynomial.degreeOf_le_iff.2 fun m hm ↦ by
+        obtain ⟨e, -, rfl⟩ := mem_support_toMvPolynomial.1 hm
+        simp
+    rw [AlgEquiv.symm_apply_apply]
+    conv_lhs => rw [p.as_sum_range_C_mul_X_pow, map_sum]
+    refine (MvPolynomial.degreeOf_sum_le 1 _ _).trans (Finset.sup_le fun n hn ↦ ?_)
+    rw [map_mul, map_pow, equivMvPolynomial_C, equivMvPolynomial_X]
+    calc _ ≤ 0 + n * 1 := (MvPolynomial.degreeOf_mul_le 1 _ _).trans (add_le_add (h₀ _)
+          ((MvPolynomial.degreeOf_pow_le 1 _ n).trans (Nat.mul_le_mul_left n
+            ((MvPolynomial.degreeOf_le_totalDegree _ 1).trans (TauCeti.totalDegree_X_le 1)))))
+      _ ≤ p.natDegree := by have := Finset.mem_range.1 hn; omega
+
 /-- A polynomial in two variables of total degree at most `n` has degree at most `n` in `X₁`. -/
 theorem natDegree_equivMvPolynomial_symm_le {φ : MvPolynomial (Fin 2) R} {n : ℕ}
-    (hφ : φ.totalDegree ≤ n) : ((equivMvPolynomial R).symm φ).natDegree ≤ n := by
-  conv_lhs => rw [φ.as_sum]
-  rw [map_sum]
-  refine natDegree_sum_le_of_forall_le _ _ fun s hs ↦ ?_
-  rw [equivMvPolynomial_symm_monomial]
-  exact (natDegree_C_mul_X_pow_le _ _).trans
-    (by have := (MvPolynomial.add_le_totalDegree_of_mem_support hs).trans hφ; omega)
+    (hφ : φ.totalDegree ≤ n) : ((equivMvPolynomial R).symm φ).natDegree ≤ n :=
+  (natDegree_equivMvPolynomial_symm_eq_degreeOf φ).trans_le
+    ((MvPolynomial.degreeOf_le_totalDegree φ 1).trans hφ)
 
 /-- For a polynomial in two variables of total degree at most `n`, the coefficient of `X₁ ^ n`
 over `R[X₀]` is the constant polynomial given by the coefficient of `X₁ ^ n`. -/
@@ -525,6 +567,20 @@ theorem natDegree_equivMvPolynomial_symm [Nontrivial R] {φ : MvPolynomial (Fin 
     ((equivMvPolynomial R).symm φ).natDegree = n :=
   natDegree_eq_of_le_of_coeff_ne_zero (natDegree_equivMvPolynomial_symm_le hφ)
     (by rw [coeff_equivMvPolynomial_symm_of_totalDegree_le hφ, hc, map_one]; exact one_ne_zero)
+
+/-- Over a nontrivial commutative ring, more than `M + 1` polynomials `Qᵢ` in two variables of
+degree at most `M` in `X₁` are linearly dependent over the polynomials in `X₀`: there are
+`cᵢ ∈ R[X]`, not all zero, with `∑ᵢ cᵢ(X₀) Qᵢ = 0`. -/
+theorem _root_.MvPolynomial.exists_sum_toMvPolynomial_mul_eq_zero {R ι : Type*} [CommRing R]
+    [Nontrivial R] [Fintype ι] {M : ℕ} (Q : ι → MvPolynomial (Fin 2) R)
+    (hQ : ∀ x, (Q x).degreeOf 1 ≤ M) (hcard : M + 1 < Fintype.card ι) :
+    ∃ c : ι → R[X], (∃ x, c x ≠ 0) ∧ ∑ x, (c x).toMvPolynomial 0 * Q x = 0 := by
+  obtain ⟨c, hc, x, hx⟩ := Fintype.not_linearIndependent_iff.1 <|
+    not_linearIndependent_of_natDegree_le
+      (fun x ↦ (natDegree_equivMvPolynomial_symm_eq_degreeOf (Q x)).trans_le (hQ x)) hcard
+  refine ⟨c, ⟨x, hx⟩, (equivMvPolynomial R).symm.injective ?_⟩
+  simpa only [map_sum, map_mul, map_zero, equivMvPolynomial_symm_toMvPolynomial,
+    smul_eq_C_mul] using hc
 
 end MvPolynomial
 
