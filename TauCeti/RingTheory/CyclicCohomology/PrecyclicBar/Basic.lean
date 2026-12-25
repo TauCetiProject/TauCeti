@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
 public import TauCeti.Logic.Equiv.Fin.Rotate
-public import TauCeti.RingTheory.CyclicCohomology.Cochain
+public import TauCeti.RingTheory.CyclicCohomology.ConnesOperator
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!
@@ -31,6 +32,19 @@ and a homomorphism of algebras need not preserve units to induce a morphism.
 
 * `TauCeti.precyclicBar`: the precyclic `R`-module of `A`.
 * `TauCeti.precyclicBarMap`: the morphism induced by a homomorphism of nonunital algebras.
+* `TauCeti.precyclicBar.desc`: the morphism out of a term given by a multilinear cochain. Faces,
+  rotations and boundaries of the precyclic module are read on cochains as the cofaces, rotations
+  and coboundaries of the cohomological theory.
+* `TauCeti.precyclicBar.barContraction`: the contraction of the bar complex of a unital algebra.
+
+## Main results
+
+* `TauCeti.precyclicBar.quasiIso_barComplexMap`: every morphism between the precyclic bar
+  constructions of unital algebras induces a quasi-isomorphism of bar complexes.
+
+## References
+
+* J.-L. Loday, *Cyclic Homology*, §§1.1, 2.1.
 -/
 
 public section
@@ -96,7 +110,78 @@ lemma t_tprod (a : Fin (n + 1) → A) :
     ((precyclicBar R A).t n).asHom.hom (tprod R a) = tprod R (a ∘ (finRotate (n + 1)).symm) :=
   reindex_tprod _ _
 
+/-! ### Morphisms out of the terms and multilinear cochains -/
+
+/-- The morphism out of a term of the precyclic bar construction given by a multilinear cochain. -/
+def desc {M : ModuleCat.{max u v} R}
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
+    (precyclicBar R A).obj n ⟶ M :=
+  ModuleCat.ofHom (lift φ)
+
+variable {M : ModuleCat.{max u v} R}
+  (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M)
+
+/-- `desc φ` is `φ` on pure tensors. -/
+@[simp]
+lemma desc_tprod (a : Fin (n + 1) → A) : (desc φ).hom (tprod R a) = φ a :=
+  lift.tprod _
+
+/-- `desc` is additive in the cochain. -/
+lemma desc_add (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
+    desc (φ + ψ) = desc φ + desc ψ :=
+  hom_ext fun a ↦ by simp
+
+/-- Composing `desc φ` with a morphism applies that morphism to the values of `φ`. -/
+@[reassoc]
+lemma desc_comp {N : ModuleCat.{max u v} R} (f : M ⟶ N) :
+    desc φ ≫ f = desc (f.hom.compMultilinearMap φ) :=
+  hom_ext fun a ↦ by simp
+
+/-- Precomposition with a face is the corresponding Hochschild coface of multilinear cochains. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_desc (i : Fin (n + 2)) :
+    (precyclicBar R A).δ i ≫ desc φ = desc (hochschildCoface R A M i φ) :=
+  hom_ext fun a ↦ by simp
+
+/-- Precomposition with the rotation rotates the arguments of a multilinear cochain. -/
+@[reassoc (attr := simp)]
+lemma t_comp_desc :
+    ((precyclicBar R A).t n).asHom ≫ desc φ = desc (φ.domDomCongr (finRotate (n + 1)).symm) :=
+  hom_ext fun a ↦ by simp [Function.comp_def]
+
+/-- The Hochschild boundary of the precyclic bar construction is dual to the Hochschild coboundary
+of multilinear cochains. -/
+@[reassoc (attr := simp)]
+lemma hochschildBoundary_comp_desc :
+    (precyclicBar R A).hochschildBoundary n ≫ desc φ =
+      desc (hochschildCoboundary R A M n φ) :=
+  hom_ext fun a ↦ by simp [PrecyclicObject.hochschildBoundary_def]
+
+/-- The bar boundary of the precyclic bar construction is dual to the bar coboundary of multilinear
+cochains. -/
+@[reassoc (attr := simp)]
+lemma barBoundary_comp_desc :
+    (precyclicBar R A).barBoundary n ≫ desc φ = desc (barCoboundary R A M n φ) :=
+  hom_ext fun a ↦ by
+    simp [PrecyclicObject.barBoundary_def, barCoboundary_apply, hochschildFace_castSucc]
+
+/-- The Hochschild boundary of a pure tensor is the value of the Hochschild coboundary of the
+universal cochain `PiTensorProduct.tprod`. -/
+lemma hochschildBoundary_tprod (a : Fin (n + 2) → A) :
+    ((precyclicBar R A).hochschildBoundary n).hom (tprod R a) =
+      hochschildCoboundary R A ((precyclicBar R A).obj n) n (tprod R) a := by
+  simp [PrecyclicObject.hochschildBoundary_def]
+
+/-- The bar boundary of a pure tensor is the value of the bar coboundary of the universal cochain
+`PiTensorProduct.tprod`. -/
+lemma barBoundary_tprod (a : Fin (n + 2) → A) :
+    ((precyclicBar R A).barBoundary n).hom (tprod R a) =
+      barCoboundary R A ((precyclicBar R A).obj n) n (tprod R) a := by
+  simp [PrecyclicObject.barBoundary_def, barCoboundary_apply, hochschildFace_castSucc]
+
 end precyclicBar
+
+section Map
 
 variable {R A} {B : Type v} [NonUnitalRing B] [Module R B] [IsScalarTower R B B]
   [SMulCommClass R B B] {D : Type v} [NonUnitalRing D] [Module R D] [IsScalarTower R D D]
@@ -139,5 +224,51 @@ lemma precyclicBarMap_comp (f : A →ₙₐ[R] B) (g : B →ₙₐ[R] D) :
     rw [PrecyclicObject.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
       precyclicBarMap_app_tprod, precyclicBarMap_app_tprod, precyclicBarMap_app_tprod,
       NonUnitalAlgHom.coe_comp, Function.comp_assoc]
+
+end Map
+
+/-! ### The bar complex of a unital algebra -/
+
+namespace precyclicBar
+
+variable (R : Type u) [CommRing R] (A : Type v) [Ring A] [Algebra R A]
+
+/-- For a unital algebra, the bar complex `(A^{⊗(n+1)}, b')` is contractible, through the operator
+`a₀ ⊗ ⋯ ⊗ aₙ ↦ 1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ`. -/
+def barContraction : Homotopy (𝟙 (precyclicBar R A).barComplex) 0 :=
+  .mkChainComplex _
+    (fun n ↦ desc (TauCeti.barContraction R A ((precyclicBar R A).obj (n + 1)) n (tprod R)))
+    (hom_ext fun a ↦ by
+      have h := congr($(barContraction_barCoboundary_zero (R := R) (A := A)
+        (M := (precyclicBar R A).obj 0) (tprod R)) a)
+      rw [barContraction_apply, ← barBoundary_tprod] at h
+      simp [h])
+    (fun n ↦ hom_ext fun a ↦ by
+      have h := congr($(barCoboundary_barContraction_add_barContraction_barCoboundary
+        (R := R) (A := A) (M := (precyclicBar R A).obj (n + 1)) (tprod R)) a)
+      rw [_root_.add_apply, barContraction_apply, ← barBoundary_tprod] at h
+      rw [PrecyclicObject.barComplex_d, PrecyclicObject.barComplex_d, barBoundary_comp_desc]
+      simpa using h.symm)
+
+variable {R A}
+
+/-- The contraction of the bar complex inserts the unit in front of a pure tensor. -/
+lemma barContraction_hom_tprod (n : ℕ) (a : Fin (n + 1) → A) :
+    ((barContraction R A).hom n (n + 1)).hom (tprod R a) = tprod R (Fin.cons (1 : A) a) := by
+  rw [barContraction, Homotopy.mkChainComplex_hom_succ]
+  exact (desc_tprod _ a).trans (barContraction_apply ..)
+
+variable {B : Type v} [Ring B] [Algebra R B]
+
+/-- Every morphism between the precyclic bar constructions of unital algebras induces a
+quasi-isomorphism of bar complexes, since both complexes are contractible. The morphism need not
+come from a unital homomorphism of algebras. -/
+lemma quasiIso_barComplexMap (f : precyclicBar R A ⟶ precyclicBar R B) :
+    QuasiIso (PrecyclicObject.barComplexMap f) :=
+  (quasiIso_iff _).2 fun i ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2 <|
+    ((barContraction R A).acyclic i).isZero_homology.isIso
+      ((barContraction R B).acyclic i).isZero_homology _
+
+end precyclicBar
 
 end TauCeti

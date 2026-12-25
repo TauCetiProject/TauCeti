@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Algebra.PPowerCommutator.Basic
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Matrix traces and the commutator submodule
@@ -26,12 +27,25 @@ trace: the matrix units `E_ij` with `i ≠ j` and the differences `E_ii - E_jj` 
 characteristic `p` this gives `tr (a ^ (p ^ m)) = (tr a) ^ (p ^ m)` (Webb, Lemma 9.3.1(iii)), as
 the `p ^ m`-th power map is additive modulo commutators.
 
+Over an arbitrary ring `A` the trace still carries commutators of matrices to sums of commutators.
+If `A` is unital and the index type is nonempty, then the induced map
+`M_n(A) / [M_n(A), M_n(A)] → A / [A, A]` is an isomorphism, with inverse induced by the embedding of
+`A` at any diagonal position. This is matrix Morita invariance of Hochschild homology in degree
+zero.
+
+## Main definitions
+
+* `TauCeti.cyclicQuotientMatrixTrace`: the map of cyclic quotients induced by the trace.
+* `TauCeti.cyclicQuotientMatrixEquiv`: the isomorphism `M_n(A) / [M_n(A), M_n(A)] ≃ A / [A, A]`.
+
 ## Main results
 
 * `TauCeti.trace_map_eq_zero_of_mem_commutatorSubmodule`: for a multiplicative `k`-linear map `f`
   from `A` to square matrices with finitely many indices and entries in a commutative magma `R`
   which is an additive `k`-module, the trace of `f x` vanishes for every `x` in the commutator
   submodule over `k`.
+* `TauCeti.sub_single_trace_mem_commutatorSubmodule`: a matrix over a unital ring is congruent,
+  modulo commutators, to the matrix with its trace as only entry.
 * `TauCeti.commutatorSubmodule_matrix_eq_ker_trace`: `[M_n(R), M_n(R)] = ker tr`.
 * `TauCeti.mem_commutatorSubmodule_matrix_iff`: `a ∈ [M_n(R), M_n(R)] ↔ tr a = 0`.
 * `TauCeti.trace_pow_char_pow`: `tr (a ^ (p ^ m)) = (tr a) ^ (p ^ m)` in characteristic `p`.
@@ -40,6 +54,7 @@ the `p ^ m`-th power map is additive modulo commutators.
 
 * P. Webb, *A Course in Finite Group Representation Theory*, Cambridge Studies in Advanced
   Mathematics 161, Cambridge University Press, 2016, Lemma 9.3.1.
+* J.-L. Loday, *Cyclic Homology*, §1.2.
 -/
 
 public section
@@ -63,6 +78,100 @@ theorem trace_map_eq_zero_of_mem_commutatorSubmodule {k A n R F : Type*} [Semiri
   simpa only [LinearMap.comp_apply, LinearMap.coe_ofClass, Matrix.traceLinearMap_apply] using
     LinearMap.mem_ker.1 (hle hx)
 
+section Matrix
+
+open Matrix
+
+variable (k : Type*) {A n : Type*} [Fintype n]
+
+/-- The trace carries the commutator submodule of a matrix algebra into that of the algebra of
+entries, which need not be commutative, unital or associative. -/
+theorem commutatorSubmodule_matrix_le_comap_traceLinearMap [Semiring k] [NonUnitalNonAssocRing A]
+    [Module k A] :
+    commutatorSubmodule k (Matrix n n A) ≤
+      (commutatorSubmodule k A).comap (traceLinearMap n k A) :=
+  commutatorSubmodule_le_iff.2 fun x y ↦ by
+    have h : (x * y - y * x).trace = ∑ i, ∑ j, (x i j * y j i - y j i * x i j) := by
+      rw [trace_sub]
+      simp only [trace, diag_apply, Finset.sum_sub_distrib]
+      exact congrArg _ Finset.sum_comm
+    rw [Submodule.mem_comap, traceLinearMap_apply, h]
+    exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ mul_sub_mul_mem_commutatorSubmodule k A _ _
+
+variable (A n) in
+/-- The map `M_n(A) / [M_n(A), M_n(A)] → A / [A, A]` of cyclic quotients induced by the trace. -/
+def cyclicQuotientMatrixTrace [Ring k] [NonUnitalNonAssocRing A] [Module k A] :
+    cyclicQuotient k (Matrix n n A) →ₗ[k] cyclicQuotient k A :=
+  Submodule.mapQ _ _ (traceLinearMap n k A) (commutatorSubmodule_matrix_le_comap_traceLinearMap k)
+
+/-- `cyclicQuotientMatrixTrace` sends the class of a matrix to the class of its trace. -/
+@[simp]
+theorem cyclicQuotientMatrixTrace_mk [Ring k] [NonUnitalNonAssocRing A] [Module k A]
+    (a : Matrix n n A) :
+    cyclicQuotientMatrixTrace k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
+  rfl
+
+section Unital
+
+variable [NonAssocRing A]
+
+/-- A matrix over a unital ring differs from the matrix with its trace as only entry, at any
+diagonal position `(r, r)`, by a sum of commutators. -/
+theorem sub_single_trace_mem_commutatorSubmodule [Semiring k] [Module k A]
+    [DecidableEq n] (r : n) (a : Matrix n n A) :
+    a - single r r a.trace ∈ commutatorSubmodule k (Matrix n n A) := by
+  have h : a - single r r a.trace = ∑ i, ∑ j,
+      (single i j (a i j) - if i = j then single r r (a i j) else 0) := by
+    have hr : single r r a.trace = ∑ i, single r r (a i i) :=
+      map_sum (singleAddMonoidHom (α := A) r r) (fun i ↦ a i i) Finset.univ
+    simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, hr]
+    rw [← matrix_eq_sum_single a]
+  rw [h]
+  refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
+  -- Off-diagonal matrix units and differences of diagonal ones are commutators.
+  by_cases hij : i = j
+  · subst hij
+    simpa using mul_sub_mul_mem_commutatorSubmodule k _ (single i r (a i i)) (single r i (1 : A))
+  · simpa [hij, Ne.symm hij] using
+      mul_sub_mul_mem_commutatorSubmodule k _ (single i j (a i j)) (single j j (1 : A))
+
+variable (A n) in
+/-- **Matrix Morita invariance of the cyclic quotient.** For a unital, not necessarily
+associative, ring `A` and a nonempty finite index type, the trace induces an isomorphism
+`M_n(A) / [M_n(A), M_n(A)] ≃ A / [A, A]`. -/
+noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
+    cyclicQuotient k (Matrix n n A) ≃ₗ[k] cyclicQuotient k A :=
+  .ofBijective (cyclicQuotientMatrixTrace k A n) (by
+    classical
+    let r := Classical.arbitrary n
+    refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
+    · obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+      rw [cyclicQuotientMatrixTrace_mk, Submodule.Quotient.mk_eq_zero] at hc
+      rw [Submodule.Quotient.mk_eq_zero]
+      simpa using add_mem (sub_single_trace_mem_commutatorSubmodule k r a)
+        (map_mem_commutatorSubmodule (singleNonUnitalAlgHom k r) hc)
+    · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+      exact ⟨Submodule.Quotient.mk (single r r x), by simp⟩)
+
+/-- `cyclicQuotientMatrixEquiv` is the map `cyclicQuotientMatrixTrace` induced by the trace. -/
+@[simp]
+theorem cyclicQuotientMatrixEquiv_apply [Ring k] [Module k A] [Nonempty n]
+    (c : cyclicQuotient k (Matrix n n A)) :
+    cyclicQuotientMatrixEquiv k A n c = cyclicQuotientMatrixTrace k A n c := by
+  rfl
+
+/-- The inverse of `cyclicQuotientMatrixEquiv` sends the class of `x` to the class of the matrix
+with `x` as only entry, at any diagonal position. -/
+theorem cyclicQuotientMatrixEquiv_symm_mk [Ring k] [Module k A] [Nonempty n]
+    [DecidableEq n] (r : n) (x : A) :
+    (cyclicQuotientMatrixEquiv k A n).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (single r r x) :=
+  (LinearEquiv.symm_apply_eq _).2 (by simp)
+
+end Unital
+
+end Matrix
+
 section CommRing
 
 open Matrix
@@ -75,34 +184,10 @@ theorem commutatorSubmodule_matrix_eq_ker_trace :
   classical
   refine le_antisymm ((commutatorSubmodule_le_ker_iff _).2 fun x y ↦ trace_mul_comm x y)
     fun a ha ↦ ?_
-  set C := commutatorSubmodule R (Matrix n n R)
   rw [LinearMap.mem_ker, traceLinearMap_apply] at ha
-  simp only [trace, diag_apply] at ha
-  -- Off-diagonal matrix units and differences of diagonal ones are commutators.
-  have hoff : ∀ i j, i ≠ j → ∀ r : R, single i j r ∈ C := fun i j hij r ↦ by
-    simpa [hij.symm] using
-      mul_sub_mul_mem_commutatorSubmodule R _ (single i j r) (single j j (1 : R))
-  have hdiag : ∀ i j (r : R), single i i r - single j j r ∈ C := fun i j r ↦ by
-    simpa using mul_sub_mul_mem_commutatorSubmodule R _ (single i j r) (single j i (1 : R))
   cases isEmpty_or_nonempty n with
   | inl _ => simp [Subsingleton.elim a 0]
-  | inr h =>
-    obtain ⟨i₀⟩ := h
-    have ha' : a = ∑ i, ∑ j,
-        (single i j (a i j) - if i = j then single i₀ i₀ (a i j) else 0) := by
-      have hsum : ∑ i : n, single i₀ i₀ (a i i) = 0 := by
-        have h : ∑ i : n, single i₀ i₀ (a i i) = single i₀ i₀ (∑ i, a i i) :=
-          (map_sum (singleAddMonoidHom (α := R) i₀ i₀) (fun i ↦ a i i) Finset.univ).symm
-        rw [h, ha, single_zero]
-      simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, hsum,
-        sub_zero]
-      exact matrix_eq_sum_single a
-    rw [ha']
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ ?_
-    by_cases hij : i = j
-    · subst hij
-      simpa using hdiag i i₀ (a i i)
-    · simpa [hij] using hoff i j hij (a i j)
+  | inr h => simpa [ha] using sub_single_trace_mem_commutatorSubmodule R h.some a
 
 /-- A matrix over a commutative ring is a sum of commutators exactly when its trace vanishes. -/
 theorem mem_commutatorSubmodule_matrix_iff {a : Matrix n n R} :
