@@ -66,6 +66,8 @@ Conversely, an edge is `p`-Cartesian once these horns lift
   of a groupoid, is Cartesian over a point; an edge of the nerve of a category is Cartesian over
   a point exactly when its morphism is an isomorphism; and an edge of `Δ[n]` between distinct
   vertices, such as the edge from `0` to `1` of `Δ[1]`, is not.
+* `SSet.exists_edge_isEquivalence_of_rlp_monomorphisms`: vertices with the same image under a
+  trivial fibration are connected by an equivalence over a degenerate edge.
 
 ## References
 
@@ -283,10 +285,12 @@ lemma not_isCartesian_of_lt {n : ℕ} {a b : Fin (n + 1)} (hab : a < b)
 
 end stdSimplex
 
-/-- Two vertices with the same image under a trivial fibration are connected by an equivalence. -/
+/-- **Two vertices with the same image under a trivial fibration `p` are connected by an equivalence
+over a degenerate edge**: the image of the equivalence under `p` is degenerate. -/
 lemma exists_edge_isEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X ⟶ Y}
     (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) {x x' : X _⦋0⦌}
-    (h : p.app _ x = p.app _ x') : ∃ e : Edge x x', e.IsEquivalence := by
+    (h : p.app _ x = p.app _ x') :
+    ∃ e : Edge x x', (e.map p).edge = (Edge.id (p.app _ x)).edge ∧ e.IsEquivalence := by
   have hK := (MorphismProperty.monomorphisms SSet.{u}).rlp.of_isPullback
     (fiber.isPullback p (p.app _ x')) hp
   have := ((rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal
@@ -296,7 +300,9 @@ lemma exists_edge_isEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X ⟶
   have hz' : IsTerminalVertex z' := (isTerminalVertex_iff_of_rlp_monomorphisms hK z').1
     (isTerminalVertex_of_isTerminal stdSimplex.isTerminalObj₀ _)
   obtain ⟨e⟩ := hz'.nonempty_edge z
-  exact ⟨e.map (fiber p (p.app _ x')).ι, (Edge.isEquivalence_of_kanComplex e).map _⟩
+  refine ⟨e.map (fiber p (p.app _ x')).ι, ?_, (Edge.isEquivalence_of_kanComplex e).map _⟩
+  refine (e.map_map_edge_of_comp_eq (fiber.ι_comp p _)).trans ?_
+  rw [Edge.map_edge, const_app_one, h, Edge.id_edge]
 
 end SSet
 

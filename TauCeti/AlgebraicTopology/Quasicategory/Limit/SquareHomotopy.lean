@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Limit.CompatibleHomotopy
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Rectangle
-import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
+import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyRestriction
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.HomotopyRestriction
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.NaturalTransformation
@@ -349,10 +349,10 @@ private lemma exists_edge_toSlice {y o : C _⦋0⦌} (ho : C.IsTerminalVertex o)
       (e.map (slice.π _)).edge = (Edge.id (vertex τ 0 0)).edge ∧ IsIso (homMk e) := by
   have w : boundary.ι 1 ≫ boundary.descOne y o ≫ 𝟙 C = yonedaEquiv.symm y := by
     rw [Category.comp_id, boundary.ι_one_comp_descOne]
-  obtain ⟨e, he, hi⟩ := exists_edge_isIso_homMk_of_rlp_monomorphisms
+  obtain ⟨e, he, hi⟩ := exists_edge_isEquivalence_of_rlp_monomorphisms
     (slice.rlp_map_ι_one_descOne y ho) (slice.map_ι_one_app_eq_of_leg_edge_eq
       ((leg_toSlice_ι_one h).trans (he.trans (leg_toSlice_ι_one h').symm)) w)
-  refine ⟨e, ?_, hi⟩
+  refine ⟨e, ?_, hi.isIso_homotopyCategoryHomMk⟩
   have hπ {n} (t : (slice (boundary.descOne y o)).obj n) : (slice.π (yonedaEquiv.symm y)).app _
       ((slice.map _ _ w).app _ t) = (slice.π (boundary.descOne y o)).app _ t := by
     rw [← NatTrans.comp_app_apply, slice.map_π, Category.comp_id]

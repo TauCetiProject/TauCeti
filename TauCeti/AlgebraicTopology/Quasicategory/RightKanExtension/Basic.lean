@@ -152,7 +152,7 @@ theorem isRightKanExtension_iff_forall [Quasicategory C] (α : Homotopy (i ≫ G
       (comma.restrictStart i α b).app _ c = comma.pointwiseCone i b G rfl →
         slice.IsLimit (comma.π i b ≫ F) ((comma.restrictEnd i α b).app _ c) := by
   refine forall_congr' fun b ↦ ⟨fun ⟨c', hc', hlim⟩ c hc ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨e, he⟩ := exists_edge_isEquivalence_of_rlp_monomorphisms
+  · obtain ⟨e, -, he⟩ := exists_edge_isEquivalence_of_rlp_monomorphisms
       (comma.rlp_restrictStart α b) (hc'.trans hc.symm)
     rw [slice.isLimit_iff] at hlim ⊢
     exact (isTerminalVertex_iff_of_isEquivalence _ (he.map (comma.restrictEnd i α b))).1 hlim
