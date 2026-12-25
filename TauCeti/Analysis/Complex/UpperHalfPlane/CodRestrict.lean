@@ -25,7 +25,8 @@ open scoped Manifold Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- A map into a closed complex submodule is holomorphic iff its ambient map is holomorphic. -/
-theorem mdifferentiable_upperHalfPlane_codRestrict_iff (p : Submodule ℂ E) (hp : IsClosed (p : Set E))
+theorem mdifferentiable_upperHalfPlane_codRestrict_iff (p : Submodule ℂ E)
+    (hp : IsClosed (p : Set E))
     {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, p) (Set.codRestrict F p hF) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F := by
   constructor

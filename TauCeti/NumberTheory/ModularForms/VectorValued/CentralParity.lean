@@ -61,7 +61,8 @@ theorem mem_eigenspace_neg_one (k : ℤ) (hΓ : -1 ∈ Γ)
     simp only [Subgroup.mk_smul, ModularGroup.SL_neg_smul, one_smul]
   have hsign :
       UpperHalfPlane.denom ((⟨-1, hΓ⟩ : Γ) : SL(2, ℤ)) τ ^ k = weightSign k := by
-    simpa only [Subgroup.coe_mk, Matrix.SpecialLinearGroup.coe_int_neg, map_one] using denom_neg_one_zpow k τ
+    simpa only [Subgroup.coe_mk, Matrix.SpecialLinearGroup.coe_int_neg, map_one] using
+      denom_neg_one_zpow k τ
   exact hF.mem_eigenspace hfix (by simp only [hsign, weightSign_mul_self])
 
 /-- The span of the values of a weight-`k` covariant function lies in the

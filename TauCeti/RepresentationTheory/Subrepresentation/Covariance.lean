@@ -37,7 +37,8 @@ theorem isCovariant_iff {ρ : Representation R G V} {factor : G → X → R} {F 
 
 /-- Codomain restriction to a subrepresentation preserves and reflects covariance. -/
 @[simp↓]
-theorem _root_.Subrepresentation.isCovariant_codRestrict_iff {ρ : Representation R G V} (S : Subrepresentation ρ)
+theorem _root_.Subrepresentation.isCovariant_codRestrict_iff {ρ : Representation R G V}
+    (S : Subrepresentation ρ)
     {factor : G → X → R} {F : X → V} (hF : ∀ x, F x ∈ S.toSubmodule) :
     S.toRepresentation.IsCovariant factor (Set.codRestrict F S.toSubmodule hF) ↔
       ρ.IsCovariant factor F := by
