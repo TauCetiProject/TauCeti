@@ -1165,30 +1165,35 @@ theorem prod_parts_comap {M : Type*} [CommMonoid M] (P : Finpartition (s.image f
     ∏ X ∈ (P.comap f).parts, g X = ∏ C ∈ P.parts, g {x ∈ s | f x ∈ C} := by
   rw [parts_comap, prod_image fun _ hC _ hD hCD => P.filter_mem_injOn_parts hC hD hCD]
 
-/-- Pulling back a finite partition `P` of `univ` along an equivalence `g`, after identifying
-`univ` with its image under `g`, moves each part of `P` along `g.symm`. -/
-theorem parts_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ : Finset β))
-    (g : α ≃ β) :
-    ((P.copy (image_univ_equiv g).symm).comap g).parts =
-      P.parts.image fun B => B.map g.symm.toEmbedding := by
+/-- Pulling back a finite partition `P` of `t` along an equivalence `g`, where `t` is the image of
+`s` under `g`, moves each part of `P` along `g.symm`. For `s = univ` and `t = univ` the equality `h`
+is `(image_univ_equiv g).symm`. -/
+theorem parts_comap_copy_equiv {t : Finset β} (P : Finpartition t) (g : α ≃ β)
+    {h : t = s.image g} :
+    ((P.copy h).comap g).parts = P.parts.image fun B => B.map g.symm.toEmbedding := by
   rw [parts_comap, copy_parts]
-  refine image_congr fun B _ => ?_
+  refine image_congr fun B hB => ?_
   ext x
-  simp [mem_map_equiv]
+  rw [mem_filter, mem_map_equiv, Equiv.symm_symm, and_iff_right_of_imp]
+  intro hx
+  rw [← g.injective.mem_finset_image, ← h]
+  exact P.le hB hx
 
-/-- Pulling back a finite partition `P` of `univ` along an equivalence `g`, after identifying
-`univ` with its image under `g`, sends the part through `x` to the image under `g.symm` of the
-part of `P` through `g x`. -/
+/-- Pulling back a finite partition `P` of `t` along an equivalence `g`, where `t` is the image of
+`s` under `g`, sends the part through `x` to the image under `g.symm` of the part of `P` through
+`g x`. -/
 @[simp]
-theorem part_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ : Finset β))
-    (g : α ≃ β) (x : α) :
-    ((P.copy (image_univ_equiv g).symm).comap g).part x =
-      (P.part (g x)).map g.symm.toEmbedding := by
-  have hcopy : (P.copy (image_univ_equiv g).symm).part (g x) = P.part (g x) :=
-    part_eq_of_mem _ (by simp) (P.mem_part (mem_univ (g x)))
-  ext y
-  rw [part_comap (mem_univ _), mem_filter, hcopy, mem_map_equiv]
-  simp
+theorem part_comap_copy_equiv {t : Finset β} (P : Finpartition t) (g : α ≃ β)
+    {h : t = s.image g} (x : α) :
+    ((P.copy h).comap g).part x = (P.part (g x)).map g.symm.toEmbedding := by
+  have hx : x ∈ s ↔ g x ∈ t := by rw [h, g.injective.mem_finset_image]
+  by_cases hxs : x ∈ s
+  · refine part_eq_of_mem _ ?_ ?_
+    · rw [parts_comap_copy_equiv]
+      exact mem_image_of_mem _ (P.part_mem.2 (hx.1 hxs))
+    · rw [mem_map_equiv, Equiv.symm_symm]
+      exact P.mem_part (hx.1 hxs)
+  · rw [(part_eq_empty _).2 hxs, (part_eq_empty _).2 (mt hx.2 hxs), map_empty]
 
 /-- Pulling back along `f` reflects and preserves refinement. -/
 @[simp]

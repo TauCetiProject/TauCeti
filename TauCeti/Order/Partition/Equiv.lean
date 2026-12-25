@@ -36,22 +36,21 @@ a set of parts, or of `Fin n` to be compared with one another.
 * `Finpartition.parts_congr_of_forall_eq`, `Finpartition.part_congr_of_forall_eq`: when `e` is
   given by a map of the ambient types, the parts of the relabeled partition are the images of the
   original parts; `Finpartition.parts_congr_subtypeEquiv` and `Finpartition.part_congr_subtypeEquiv`
-  are the case of an equivalence of the ambient types.
-* `Finpartition.exists_orderIso_of_card_eq`: finsets with equally many elements have isomorphic
-  partition lattices, so a sum or product over the partitions of a finset of a function of the
-  sizes of the parts depends only on the size of the finset
-  (`Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`).
+  are the case of an equivalence of the ambient types, for which relabeling is the pullback along
+  the inverse equivalence (`Finpartition.congr_subtypeEquiv_apply`).
+* `Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`: a sum or
+  product over the partitions of a finset of a function of the sizes of the parts depends only on
+  the size of the finset. For finsets with equally many elements, `Finpartition.congr` applied to
+  `Finset.equivOfCardEq` is an isomorphism of their partition lattices.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd edition, Cambridge University Press,
   2012, Example 3.10.4, and Volume 2, Cambridge University Press, 1999, Section 5.1, for the
   partition lattices `Πₙ`.
-* The relabeling isomorphism, the description of its parts by a map of the ambient types, and the
-  resulting isomorphism of partition lattices follow
-  `EnumerativeCombinatorics.Finpartition.relabelOrderIso`,
-  `EnumerativeCombinatorics.Finpartition.relabelFinset_eq_image` and
-  `EnumerativeCombinatorics.Finpartition.nonempty_orderIso_of_equiv` of
+* The relabeling isomorphism and the description of its parts by a map of the ambient types follow
+  `EnumerativeCombinatorics.Finpartition.relabelOrderIso` and
+  `EnumerativeCombinatorics.Finpartition.relabelFinset_eq_image` of
   `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean`, by Colin Defant, in the
   formalization of Stanley's book by Axiom Math (Apache-2.0),
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
@@ -217,15 +216,11 @@ theorem congr_eq_comapOrderIso_symm {e : s ≃ t} {f : α → β} (hf : Set.InjO
 relabeled along `e` are the images under `f` of the parts. -/
 theorem parts_congr_of_forall_eq {e : s ≃ t} {f : α → β} (h : ∀ x : s, (e x : β) = f x)
     (P : Finpartition s) : (Finpartition.congr e P).parts = P.parts.image (image f) := by
-  have hf : Set.InjOn f s := fun x hx y hy hxy =>
-    Subtype.mk.inj <| e.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) <| Subtype.ext <| by
-      rw [h, h, hxy]
-  have ht : s.image f = t := by
-    ext y
-    simp only [mem_image]
-    exact ⟨fun ⟨x, hx, hxy⟩ => hxy ▸ h ⟨x, hx⟩ ▸ (e ⟨x, hx⟩).property,
-      fun hy => ⟨e.symm ⟨y, hy⟩, (e.symm ⟨y, hy⟩).property, by rw [← h, Equiv.apply_symm_apply]⟩⟩
-  rw [congr_eq_comapOrderIso_symm hf ht h, parts_comapOrderIso_symm]
+  rw [parts_congr]
+  refine image_congr fun B hB => ?_
+  ext y
+  simp only [h, mem_image, mem_filter_univ, Subtype.exists, exists_and_left, exists_prop]
+  exact exists_congr fun x => and_congr_right fun hx => and_iff_right (P.le hB hx)
 
 /-- If `e` is given on `s` by a map `f` of the ambient types, then the part of the partition
 relabeled along `e` through the image of a point of `s` is the image of the part through the
@@ -237,13 +232,25 @@ theorem part_congr_of_forall_eq {e : s ≃ t} {f : α → β} (h : ∀ x : s, (e
   rw [parts_congr_of_forall_eq h]
   exact mem_image_of_mem _ (P.part_mem.2 hx)
 
+/-- Relabeling along the restriction of an equivalence `e` of the ambient types is pulling back
+along `e.symm`. For `s = univ` and `t = univ` this is the pullback of
+`Finpartition.parts_comap_copy_equiv` and `Finpartition.part_comap_copy_equiv`. -/
+theorem congr_subtypeEquiv_apply (e : α ≃ β) (h : ∀ x, x ∈ s ↔ e x ∈ t) (P : Finpartition s) :
+    Finpartition.congr (e.subtypeEquiv h) P =
+      (P.copy (by
+        ext x
+        rw [h, ← e.symm.injective.mem_finset_image, e.symm_apply_apply] :
+          s = t.image e.symm)).comap e.symm :=
+  congr_apply_eq_iff.2 fun x y => by
+    simp only [Equiv.subtypeEquiv_apply, part_comap_copy_equiv, mem_map_equiv, Equiv.symm_symm,
+      Equiv.symm_apply_apply]
+
 /-- Relabeling along the restriction of an equivalence `e` of the ambient types transports each
 part along `e`. This applies to `t = s.map e.toEmbedding`, and to `s = univ` and `t = univ`. -/
 theorem parts_congr_subtypeEquiv (e : α ≃ β) (h : ∀ x, x ∈ s ↔ e x ∈ t) (P : Finpartition s) :
     (Finpartition.congr (e.subtypeEquiv h) P).parts =
       P.parts.image fun B => B.map e.toEmbedding := by
-  simp only [map_eq_image, Equiv.coe_toEmbedding]
-  exact parts_congr_of_forall_eq (fun x => by rw [Equiv.subtypeEquiv_apply]) P
+  rw [congr_subtypeEquiv_apply, parts_comap_copy_equiv, Equiv.symm_symm]
 
 /-- Relabeling along the restriction of an equivalence `e` of the ambient types transports the part
 through each point along `e`. -/
@@ -251,18 +258,7 @@ through each point along `e`. -/
 theorem part_congr_subtypeEquiv (e : α ≃ β) (h : ∀ x, x ∈ s ↔ e x ∈ t) (P : Finpartition s)
     (x : α) :
     (Finpartition.congr (e.subtypeEquiv h) P).part (e x) = (P.part x).map e.toEmbedding := by
-  by_cases hx : x ∈ s
-  · rw [map_eq_image, Equiv.coe_toEmbedding]
-    exact part_congr_of_forall_eq (fun x => by rw [Equiv.subtypeEquiv_apply]) P hx
-  · rw [part_eq_empty _ |>.2 hx, part_eq_empty _ |>.2 (mt (h x).2 hx), map_empty]
-
-/-- Finsets with equally many elements have isomorphic partition lattices, by an isomorphism that
-preserves the sizes of the parts. In particular, the partitions of `s` correspond to those of
-`(univ : Finset (Fin #s))`. -/
-theorem exists_orderIso_of_card_eq (h : #s = #t) :
-    ∃ e : Finpartition s ≃o Finpartition t,
-      ∀ P, (e P).parts.val.map card = P.parts.val.map card :=
-  ⟨Finpartition.congr (equivOfCardEq h), map_card_parts_congr _⟩
+  rw [congr_subtypeEquiv_apply, part_comap_copy_equiv, Equiv.symm_apply_apply, Equiv.symm_symm]
 
 /-- A product over the finite partitions of `s` of a function of the multiset of part sizes depends
 only on `#s`. -/
