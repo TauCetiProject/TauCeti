@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxError
 public import TauCeti.Analysis.MeanInequalities.DyadicCondensation
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -53,6 +55,11 @@ measure; for `q = ∞` the weight of Pietsch's quasi-norm is `(n + 1)^s`, since 
 * `TauCeti.ApproximationScheme.approxNorm_zero_top`: at `s = 0`, `q = ∞` Pietsch's quasi-norm is
   `N f`, and `TauCeti.ApproximationScheme.approxNormDyadic_zero_top_le` bounds the dyadic one by
   `2 N f`.
+* `TauCeti.ApproximationScheme.approxNorm_smul` and
+  `TauCeti.ApproximationScheme.approxNormDyadic_smul`: homogeneity of both quasi-norms.
+* `TauCeti.ApproximationScheme.approxNormDyadic_add_le` and
+  `TauCeti.ApproximationScheme.exists_approxNorm_add_le`: the quasi-triangle inequalities, with a
+  constant depending only on `s`, `q` and the quasi-triangle constant of `N`.
 
 ## References
 
@@ -181,6 +188,115 @@ theorem approxNorm_lt_top_iff_approxNormDyadic_lt_top (s : ℝ) {q : ℝ≥0∞}
   obtain ⟨C₂, hC₂⟩ := exists_approxNormDyadic_le_mul_approxNorm s hq
   exact ⟨fun h ↦ (hC₂ A f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h),
     fun h ↦ (hC₁ A f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h)⟩
+
+/-- At the exponent `q = 0`, Pietsch's approximation quasi-norm is identically `0`. -/
+@[simp]
+theorem approxNorm_exponent_zero (s : ℝ) (f : X) : A.approxNorm s 0 f = 0 := by
+  rw [approxNorm_def, eLpNorm_exponent_zero .of_discrete]
+
+/-- Homogeneity of Pietsch's approximation quasi-norm. -/
+@[simp]
+theorem approxNorm_smul (s : ℝ) (q : ℝ≥0∞) (c : 𝕜) (f : X) :
+    A.approxNorm s q (c • f) = ‖c‖ₑ * A.approxNorm s q f := by
+  simp only [approxNorm_def, approxError_smul, mul_left_comm _ ‖c‖ₑ]
+  exact eLpNorm_const_mul_ennreal .of_discrete
+
+/-- Homogeneity of the dyadic approximation quasi-norm. -/
+@[simp]
+theorem approxNormDyadic_smul (s : ℝ) (q : ℝ≥0∞) (c : 𝕜) (f : X) :
+    A.approxNormDyadic s q (c • f) = ‖c‖ₑ * A.approxNormDyadic s q f := by
+  simp only [approxNormDyadic_def, approxError_smul, mul_left_comm _ ‖c‖ₑ, N.map_smul_eq_mul,
+    mul_add]
+  rw [eLpNorm_const_mul_ennreal .of_discrete]
+
+/-- The dyadically weighted errors at the levels `2^{k+1}`, `k ≥ 0`, of `f + g` are controlled by
+those of `f` and `g` at the levels `2^k`, since the sum of two approximants of level `2^k` has level
+`2^{k+1}`. -/
+private theorem eLpNorm_two_rpow_mul_approxError_succ_add_le (s : ℝ) (q : ℝ≥0∞) (f g : X) :
+    eLpNorm (fun k : ℕ ↦
+        (2 : ℝ≥0∞) ^ (s * (k + 1 : ℕ)) * A.approxError (2 ^ (k + 1)) (f + g)) q count ≤
+      2 ^ s * N.K * (ENNReal.LpAddConst q *
+        (eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f) q count +
+          eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) g) q count)) := by
+  set u : X → ℕ → ℝ≥0∞ := fun h k ↦ 2 ^ (s * k) * A.approxError (2 ^ k) h with hu
+  have hstep (k : ℕ) : u (f + g) (k + 1) ≤ (2 ^ s * N.K) * (u f + u g) k := by
+    have hpow : (2 : ℝ≥0∞) ^ (s * (k + 1 : ℕ)) = 2 ^ s * 2 ^ (s * k) := by
+      rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
+      congr 1
+      push_cast
+      ring
+    calc u (f + g) (k + 1)
+        = 2 ^ s * 2 ^ (s * k) * A.approxError (2 ^ k + 2 ^ k) (f + g) := by
+          simp only [hu, hpow, pow_succ, mul_two]
+      _ ≤ 2 ^ s * 2 ^ (s * k) * (N.K * (A.approxError (2 ^ k) f + A.approxError (2 ^ k) g)) := by
+          gcongr
+          exact A.approxError_add_le _ _ f g
+      _ = (2 ^ s * N.K) * (u f + u g) k := by
+          simp only [hu, Pi.add_apply]
+          ring
+  calc eLpNorm (fun k ↦ u (f + g) (k + 1)) q count
+      ≤ eLpNorm (fun k ↦ (2 ^ s * N.K) * (u f + u g) k) q count :=
+        eLpNorm_mono_eNorm .of_discrete hstep
+    _ = 2 ^ s * N.K * eLpNorm (u f + u g) q count := eLpNorm_const_mul_ennreal .of_discrete
+    _ ≤ _ := by
+        gcongr
+        exact eLpNorm_add_le' q
+
+/-- **The quasi-triangle inequality for the dyadic approximation quasi-norm**, with the constant
+`(1 + L + L² 2^s) K`, where `K` is the quasi-triangle constant of `N` and
+`L = ENNReal.LpAddConst q` is that of `ℓ_q`. -/
+theorem approxNormDyadic_add_le (s : ℝ) (q : ℝ≥0∞) (f g : X) :
+    A.approxNormDyadic s q (f + g) ≤
+      (1 + ENNReal.LpAddConst q + ENNReal.LpAddConst q ^ 2 * 2 ^ s) * N.K *
+        (A.approxNormDyadic s q f + A.approxNormDyadic s q g) := by
+  set L := ENNReal.LpAddConst q
+  set u : X → ℕ → ℝ≥0∞ := fun h k ↦ 2 ^ (s * k) * A.approxError (2 ^ k) h with hu
+  -- the term `k = 0` is controlled by the quasi-norm
+  have hhead : u (f + g) 0 ≤ N.K * (N f + N g) := by
+    simpa [hu] using (A.approxError_le_self 1 (f + g)).trans (N.add_le f g)
+  have htail := A.eLpNorm_two_rpow_mul_approxError_succ_add_le s q f g
+  simp only [approxNormDyadic_def]
+  calc N (f + g) + eLpNorm (u (f + g)) q count
+      ≤ N.K * (N f + N g) + L * (N.K * (N f + N g) +
+          2 ^ s * N.K * (L * (eLpNorm (u f) q count + eLpNorm (u g) q count))) := by
+        gcongr
+        · exact N.add_le f g
+        · exact (eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ _ q).trans
+            (mul_le_mul_right (add_le_add hhead htail) _)
+    _ = (1 + L) * N.K * (N f + N g) +
+          L ^ 2 * 2 ^ s * N.K * (eLpNorm (u f) q count + eLpNorm (u g) q count) := by ring
+    _ ≤ (1 + L + L ^ 2 * 2 ^ s) * N.K * (N f + N g) +
+          (1 + L + L ^ 2 * 2 ^ s) * N.K * (eLpNorm (u f) q count + eLpNorm (u g) q count) := by
+        gcongr ?_ * _ * _ + ?_ * _ * _
+        exacts [le_self_add, le_add_self]
+    _ = _ := by ring
+
+/-- **The quasi-triangle inequality for Pietsch's approximation quasi-norm.** For every real `s`
+and every exponent `q` there is a constant `C`, depending only on `s` and `q`, such that
+`A.approxNorm s q (f + g) ≤ C K (A.approxNorm s q f + A.approxNorm s q g)` for every quasi-norm `N`
+on every space `X`, with quasi-triangle constant `K`, every approximation scheme `A` for `N` and
+all `f` and `g`. -/
+theorem exists_approxNorm_add_le (s : ℝ) (q : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X] [Module 𝕜 X]
+      {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N) (f g : X),
+      A.approxNorm s q (f + g) ≤ C * N.K * (A.approxNorm s q f + A.approxNorm s q g) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact ⟨0, fun A f g ↦ by simp⟩
+  obtain ⟨C₁, hC₁⟩ := exists_approxNorm_le_mul_approxNormDyadic s q
+  obtain ⟨C₂, hC₂⟩ := exists_approxNormDyadic_le_mul_approxNorm s hq
+  have hL : ENNReal.LpAddConst q ≠ ∞ := (ENNReal.LpAddConst_lt_top q).ne
+  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0,
+      (D : ℝ≥0∞) = 1 + ENNReal.LpAddConst q + ENNReal.LpAddConst q ^ 2 * 2 ^ s :=
+    ⟨_, ENNReal.coe_toNNReal (by finiteness)⟩
+  refine ⟨C₁ * D * C₂, fun {_ _} _ _ _ {N} A f g ↦ ?_⟩
+  calc A.approxNorm s q (f + g)
+      ≤ C₁ * (D * N.K * (A.approxNormDyadic s q f + A.approxNormDyadic s q g)) := by
+        grw [hC₁ A, A.approxNormDyadic_add_le s q f g, hD]
+    _ ≤ C₁ * (D * N.K * (C₂ * A.approxNorm s q f + C₂ * A.approxNorm s q g)) := by
+        gcongr <;> exact hC₂ A _
+    _ = (C₁ * D * C₂ : ℝ≥0) * N.K * (A.approxNorm s q f + A.approxNorm s q g) := by
+        push_cast
+        ring
 
 end ApproximationScheme
 
