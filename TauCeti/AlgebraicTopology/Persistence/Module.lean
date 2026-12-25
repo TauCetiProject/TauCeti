@@ -196,9 +196,9 @@ theorem rankInv_le_rankInv_of_factorization (h : s ≤ t) (h' : s' ≤ t')
   exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
     (LinearMap.rank_comp_le_right _ _))
 
-/-- Let `K` be a diagram of modules over a preorder `P` and `F, G : ℝ → P` monotone. If
-`F s ≤ G s' ≤ G t' ≤ F t`, the structure map of `F` from `s` to `t` factors through that of `G`
-from `s'` to `t'`. -/
+/-- If `F s ≤ G s'`, `s' ≤ t'` and `G t' ≤ F t`, the rank invariant of `hF.functor ⋙ K` at
+`(s, t)` is at most that of `hG.functor ⋙ K` at `(s', t')`, since the first structure map
+factors through the second. -/
 theorem rankInv_functor_comp_le {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
     {F G : ℝ → P} (hF : Monotone F) (hG : Monotone G) (hs : F s ≤ G s')
     (hst : s' ≤ t') (ht : G t' ≤ F t) :

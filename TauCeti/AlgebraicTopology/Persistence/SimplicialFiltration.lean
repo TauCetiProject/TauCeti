@@ -118,43 +118,46 @@ end Family
 
 section Sublevel
 
+variable {α : Type*} [Preorder α]
+
 /-- A function on the faces of `K` is monotone if its value on a face is at most its value on every
 coface in `K` (Dey–Wang, Def 3.1, p. 64, simplex-wise monotone functions). -/
-def IsMonotoneOn {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → ℝ) : Prop :=
+def IsMonotoneOn {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α) : Prop :=
   ∀ σ ∈ K, ∀ τ : Finset ι, τ.Nonempty → τ ⊆ σ → f τ ≤ f σ
 
-theorem isMonotoneOn_iff {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → ℝ} :
+theorem isMonotoneOn_iff {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α} :
     IsMonotoneOn K f ↔ ∀ σ ∈ K, ∀ τ : Finset ι, τ.Nonempty → τ ⊆ σ → f τ ≤ f σ :=
   Iff.rfl
 
 /-- The sublevel complex `{σ ∈ K | f σ ≤ t}` of a monotone function `f` on the faces of `K`. -/
-def sublevelComplex {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → ℝ)
-    (hf : IsMonotoneOn K f) (t : ℝ) : PreAbstractSimplicialComplex ι where
+def sublevelComplex {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α)
+    (hf : IsMonotoneOn K f) (t : α) : PreAbstractSimplicialComplex ι where
   faces := {σ | σ ∈ K ∧ f σ ≤ t}
   isRelLowerSet_faces := fun σ hσ ↦
     ⟨K.isRelLowerSet_faces.prop_of_mem hσ.1, fun τ hτσ hτ ↦
       ⟨K.isRelLowerSet_faces.mem_of_le hσ.1 hτσ hτ, (hf σ hσ.1 τ hτ hτσ).trans hσ.2⟩⟩
 
 @[simp]
-theorem mem_sublevelComplex {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → ℝ}
-    {hf : IsMonotoneOn K f} {t : ℝ} {σ : Finset ι} :
+theorem mem_sublevelComplex {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α}
+    {hf : IsMonotoneOn K f} {t : α} {σ : Finset ι} :
     σ ∈ sublevelComplex K f hf t ↔ σ ∈ K ∧ f σ ≤ t :=
   Iff.rfl
 
 /-- A sublevel complex of `K` is a subcomplex of `K`. -/
-theorem sublevelComplex_le {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → ℝ)
-    (hf : IsMonotoneOn K f) (t : ℝ) : sublevelComplex K f hf t ≤ K :=
+theorem sublevelComplex_le {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α)
+    (hf : IsMonotoneOn K f) (t : α) : sublevelComplex K f hf t ≤ K :=
   fun _ h ↦ h.1
 
-theorem sublevelComplex_mono {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → ℝ}
+theorem sublevelComplex_mono {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α}
     (hf : IsMonotoneOn K f) : Monotone (sublevelComplex K f hf) :=
   fun _ _ h _ hσ ↦ ⟨hσ.1, hσ.2.trans h⟩
 
 /-- If `g σ ≤ f σ + δ` on the faces of `K`, the sublevel complex of `f` at `t` is contained in
 that of `g` at `t + δ`. -/
-theorem sublevelComplex_le_sublevelComplex_add {ι : Type*} {K : PreAbstractSimplicialComplex ι}
-    {f g : Finset ι → ℝ} (hf : IsMonotoneOn K f) (hg : IsMonotoneOn K g) {δ : ℝ}
-    (h : ∀ σ ∈ K, g σ ≤ f σ + δ) (t : ℝ) :
+theorem sublevelComplex_le_sublevelComplex_add {ι : Type*} [Add α] [AddRightMono α]
+    {K : PreAbstractSimplicialComplex ι} {f g : Finset ι → α}
+    (hf : IsMonotoneOn K f) (hg : IsMonotoneOn K g) {δ : α}
+    (h : ∀ σ ∈ K, g σ ≤ f σ + δ) (t : α) :
     sublevelComplex K f hf t ≤ sublevelComplex K g hg (t + δ) := fun σ ⟨hσ, ht⟩ ↦
   ⟨hσ, (h σ hσ).trans (add_le_add_left ht δ)⟩
 
