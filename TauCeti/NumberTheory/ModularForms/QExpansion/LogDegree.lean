@@ -25,8 +25,8 @@ the principal parts.
 
 For `x ≠ 0`, the coefficients in the expansion are unique. The twisted difference
 `F (x + τ) - μ F (τ)` lowers the degree by one, and its `k`th iterate annihilates exactly the
-functions admitting an expansion of degree less than `k`. Bernoulli polynomial antidifferences
-supply particular solutions in the converse direction.
+functions admitting an expansion of degree less than `k`. Polynomial antidifferences supply
+particular solutions in the converse direction.
 
 ## Main results
 
@@ -178,7 +178,7 @@ theorem exists_vadd_sub_mul_sum_pow_mul_eq {c : ℕ → ℍ → ℂ}
         ring
 
 /-- The case `x ≠ 0`, `μ ≠ 0` of `exists_eq_sum_pow_mul_of_iterate_vadd_sub_mul_eq_zero`: a
-particular solution of each twisted difference equation is built from Bernoulli antidifferences. -/
+particular solution of each twisted difference equation is built from polynomial antidifferences. -/
 private theorem exists_eq_sum_pow_mul_of_iterate_vadd_sub_mul_eq_zero_of_ne (hx : x ≠ 0)
     (hμ : μ ≠ 0)
     {F : ℍ → ℂ} (hF : (fun G : ℍ → ℂ ↦ fun τ ↦ G (x +ᵥ τ) - μ * G τ)^[k] F = 0) :
