@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # Constructions of colourings
@@ -24,6 +25,8 @@ neighbours are all neighbours of another vertex `v` can take the colour of `v`
 (`SimpleGraph.Colorable.of_induce_compl_singleton_of_neighborSet_subset`).
 A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and the two colours
 agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
+A graph with no edge between a set of vertices and its complement can be coloured on the two sets
+separately (`SimpleGraph.colorable_iff_induce_and_induce_compl`).
 
 If the finite colour type of a colouring also indexes a clique, the colouring is optimal
 and the graph can be coloured with as many colours as its clique number
@@ -129,5 +132,13 @@ theorem Coloring.colorable_cliqueNum_of_hom {α : Type*} [Finite α] (c : G.Colo
   rw [cliqueNum_eq_of_hom_of_hom c f, completeGraph_eq_top, cliqueNum_top,
     Nat.card_eq_fintype_card]
   exact c.colorable
+
+/-- A graph with no edge between `s` and its complement is `k`-colourable exactly when the graphs
+induced on `s` and on the complement are. -/
+theorem colorable_iff_induce_and_induce_compl {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.Colorable k ↔ (G.induce s).Colorable k ∧ (G.induce sᶜ).Colorable k := by
+  classical
+  exact (colorable_congr (Iso.sumInduceCompl G s h)).symm.trans colorable_sum
 
 end SimpleGraph
