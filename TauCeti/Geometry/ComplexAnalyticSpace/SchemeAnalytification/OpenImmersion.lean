@@ -157,8 +157,10 @@ theorem isAnalytificationOn_comparison_comp {U : Y.obj.left.Opens}
     (hU : j.hom.left.opensRange = U) :
     IsAnalytificationOn (comparison X ≫ forgetToLocallyRingedSpace.map j) U := by
   have hj : LocallyRingedSpace.IsOpenImmersion.opensRange (forgetToLocallyRingedSpace.map j).left =
-      U := Opens.ext <| (LocallyRingedSpace.IsOpenImmersion.coe_opensRange _).trans
-    (congrArg (fun V : Y.obj.left.Opens ↦ (V : Set Y.obj.left)) hU)
+      U := Opens.ext <| by
+    rw [LocallyRingedSpace.IsOpenImmersion.coe_opensRange,
+      LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left, ← hU]
+    exact (Scheme.Hom.coe_opensRange _).symm
   exact hj ▸ isAnalytificationOn_comparison.comp_isOpenImmersion (forgetToLocallyRingedSpace.map j)
 
 /-- **The analytification of an open immersion is an open immersion.** -/
@@ -172,8 +174,9 @@ under the comparison. -/
 theorem range_map_base :
     Set.range (complexSchemeAnalytification.map j).hom.left.base =
       (comparison Y).left.base ⁻¹' Set.range j.hom.left :=
-  isAnalytificationOn_comparison.range_eq_preimage_of_comp_eq
-    (isAnalytificationOn_comparison_comp j rfl) _ (map_comp_comparison j)
+  (isAnalytificationOn_comparison.range_eq_preimage_of_comp_eq
+    (isAnalytificationOn_comparison_comp j rfl) _ (map_comp_comparison j)).trans
+      (congrArg ((comparison Y).left.base ⁻¹' ·) (Scheme.Hom.coe_opensRange j.hom.left))
 
 /-- The image of the analytification of the inclusion of an open subscheme `U` of `Y` is the open
 subset of `Y^an` over `U`. -/
@@ -192,7 +195,9 @@ theorem isPullback_comparison :
     IsPullback (comparison X).left (complexSchemeAnalytification.map j).hom.left
       (forgetToLocallyRingedSpace.map j).left (comparison Y).left :=
   LocallyRingedSpace.IsOpenImmersion.isPullback _ _ _ _
-    (congrArg (fun k ↦ k.left) (map_comp_comparison j)) (range_map_base j).ge
+    (congrArg (fun k ↦ k.left) (map_comp_comparison j)) <| by
+      rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
+      exact (range_map_base j).ge
 
 /-- **The analytification of an open subscheme is an open subspace.** For an open immersion
 `j : X ⟶ Y` with image `U`, the space `X^an` is isomorphic to the open subspace of `Y^an` over `U`.

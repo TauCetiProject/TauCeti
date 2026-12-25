@@ -189,10 +189,12 @@ theorem range_eq_preimage_of_comp_eq (h : IsAnalytificationOn φ W)
     Set.ext fun x ↦ and_iff_right (h.range_subset ⟨x, rfl⟩)
   rw [← h.uniqueUpToIso_restrict_hom_comp_ofRestrict h'' inf_le_left l hl,
     ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, ← hW]
-  let e := h''.uniqueUpToIso (h.restrict inf_le_left)
-  exact (LocallyRingedSpace.range_iso_inv_comp
-    ((IsComplexAnalyticSpace.ι ⋙ Over.forget _).mapIso e.symm) _).trans
-      (range_ofRestrict_hom_left_base B _)
+  -- The isomorphism of underlying locally ringed spaces, with inverse the left factor.
+  let e := (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mapIso
+    (h''.uniqueUpToIso (h.restrict inf_le_left)).symm
+  have he : (h''.uniqueUpToIso (h.restrict inf_le_left)).hom.hom.left = e.inv := by
+    rw [Functor.mapIso_inv, Iso.symm_inv, Functor.comp_map, ObjectProperty.ι_map, Over.forget_map]
+  rw [he, LocallyRingedSpace.range_iso_inv_comp, range_ofRestrict_hom_left_base, Opens.map_coe]
 
 /-- A morphism of locally ringed spaces which factors through the analytification of `W` has image
 in `W`. -/
