@@ -247,6 +247,7 @@ def extendAdTensorialForms
       (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec]
 
 /-- The extension of tensorial forms pulls back along `f` to `N ∘ b`. -/
+@[simp]
 theorem mpullback_extendAdTensorialForms
     (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
     (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
@@ -271,6 +272,7 @@ def restrictAdTensorialForms
     mem_adTensorialForms.2 ((mem_adTensorialForms.1 hη).mapCoeff_mpullback_fiberwiseMap hf hfφ hr)
 
 /-- The restriction of a tensorial form `η` is `r ∘ f^* η`. -/
+@[simp]
 theorem coe_restrictAdTensorialForms
     (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
     (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)

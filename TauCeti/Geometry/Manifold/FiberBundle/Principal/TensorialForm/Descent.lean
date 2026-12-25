@@ -221,7 +221,8 @@ private theorem exists_proj_eq_surjective_mfderiv (hs : ContMDiff IX (IB.prod IG
   refine (mfderiv_comp_apply b ((ManifoldTotalSpace.mdifferentiableAt_proj _).comp _
     (hs.mdifferentiableAt (by simp))) (h₁.1.mdifferentiableAt (by simp)) v).symm.trans ?_
   rw [hid.mfderiv_eq, mfderiv_id]
-  rfl
+  -- The tangent spaces at `(π ∘ s) (ψ b)` and at `b` are both the model space `EB`.
+  exact ContinuousLinearMap.id_apply v
 
 /-- **Forms along `s` descend to tensorial forms.** Let `s : X → P` be a smooth map such that
 `π ∘ s` has smooth local sections. Every `𝔤`-valued
