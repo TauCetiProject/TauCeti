@@ -195,11 +195,15 @@ theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integral
     ((FiniteAdeleRing.integralAdeles _ E).natCast_mem _) w
 
 include S in
+/-- `1000 ≤ k`. -/
+theorem thousand_le_card : 1000 ≤ Fintype.card κ :=
+  (Nat.le_mul_of_pos_right _ (by positivity)).trans S.pow_le_card
+
+include S in
 /-- The factors of `200 f k rd_E`: `1 ≤ f`, `1000 ≤ k` and `1 ≤ rd_E`. -/
 private theorem factors : (1 : ℝ) ≤ Fintype.card (InfinitePlace E) ∧
     (1000 : ℝ) ≤ Fintype.card κ ∧ 1 ≤ rootDiscr E :=
-  ⟨by exact_mod_cast Fintype.card_pos, by exact_mod_cast
-    (Nat.le_mul_of_pos_right _ (by positivity)).trans S.pow_le_card,
+  ⟨by exact_mod_cast Fintype.card_pos, by exact_mod_cast S.thousand_le_card,
     TauCeti.NumberField.one_le_rootDiscr E⟩
 
 /-- The sizes bounded by `b`, proved together. -/
