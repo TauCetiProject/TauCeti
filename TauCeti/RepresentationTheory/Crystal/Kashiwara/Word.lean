@@ -37,6 +37,8 @@ largest `m` for which `y = fᵢᵐ z` for some `z`
 * `TauCeti.KashiwaraCrystal.fWord_eq_some_iff`: a lowering word and the reversed raising word are
   partial inverses.
 * `TauCeti.KashiwaraCrystal.wt_of_fWord_eq_some`: the weight along a lowering word.
+* `TauCeti.KashiwaraCrystal.wt_ne_add_root_of_fWord_eq_some`: no lowering word raises the weight by
+  a simple root.
 * `TauCeti.KashiwaraCrystal.perm_of_fWord_eq_some`,
   `TauCeti.KashiwaraCrystal.length_eq_of_fWord_eq_some`: the number of occurrences of each letter,
   and the depth below an element, are well defined.
@@ -150,6 +152,14 @@ theorem wt_of_eWord_eq_some {w : List ι} {x y : B} (h : c.eWord w x = some y) :
   rw [List.map_reverse, List.sum_reverse] at hwt
   rw [hwt, sub_add_cancel]
 
+/-- An element obtained from `x` by a lowering word does not have weight `wt x + αᵢ`, as the simple
+roots are linearly independent. -/
+theorem wt_ne_add_root_of_fWord_eq_some {w : List ι} {x y : B} (h : c.fWord w x = some y) (i : ι) :
+    c.wt y ≠ c.wt x + D.root i := fun hy => by
+  refine D.list_sum_map_root_ne_zero (List.cons_ne_nil i w) ?_
+  rw [wt_of_fWord_eq_some h, sub_eq_iff_eq_add, add_assoc, left_eq_add] at hy
+  simpa using hy
+
 /-- Two lowering words carrying `x` to the same element are permutations of each other, as the
 simple roots are linearly independent. -/
 theorem perm_of_fWord_eq_some {v w : List ι} {x y : B} (hv : c.fWord v x = some y)
@@ -173,12 +183,9 @@ theorem eWord_eq_some_iff_of_forall_e_eq_none {x y : B} (hx : ∀ i, c.e i x = n
 /-- An element from which every element is reached by lowering words is killed by the raising
 operators. -/
 theorem e_eq_none_of_forall_exists_fWord_eq_some {x : B} (hx : ∀ y, ∃ w, c.fWord w x = some y)
-    (i : ι) : c.e i x = none := by
-  refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
-  obtain ⟨w, hw⟩ := hx y
-  have h : c.fWord (w ++ [i]) x = some x := by
-    rw [fWord_append, hw, Option.bind_some, fWord_singleton, c.f_eq_some_iff, hy]
-  simpa using length_eq_of_fWord_eq_some h (c.fWord_nil x)
+    (i : ι) : c.e i x = none :=
+  Option.eq_none_iff_forall_ne_some.2 fun y hy =>
+    (hx y).elim fun _ hw => wt_ne_add_root_of_fWord_eq_some hw i (c.wt_of_e_eq_some hy)
 
 /-! ### Words and the string function `εᵢ` of a seminormal crystal -/
 
