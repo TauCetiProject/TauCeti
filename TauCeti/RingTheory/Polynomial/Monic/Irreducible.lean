@@ -33,6 +33,8 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.mem_monicIrreduciblesOfDegree_iff`: the defining membership condition.
 * `Polynomial.finite_monicIrreduciblesOfDegree`: over a finite coefficient ring there are
   finitely many.
+* `TauCeti.Polynomial.isCoprime_of_monicIrreducible_ne`: distinct monic irreducible polynomials over
+  a field are coprime.
 * `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
   monic irreducibles of bounded degree.
 * `TauCeti.ncard_setOf_monicIrreducible_natDegree_eq`: counting the monic irreducibles of degree
@@ -235,6 +237,13 @@ open _root_.Polynomial
 
 /-- Monic irreducible polynomials over a semiring. -/
 abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
+
+/-- Distinct monic irreducible polynomials over a field are coprime. -/
+theorem isCoprime_of_monicIrreducible_ne {K : Type*} [Field K] {p q : MonicIrreducible K}
+    (h : p ≠ q) : IsCoprime p.val q.val :=
+  p.property.2.coprime_iff_not_dvd.2 fun hd ↦ h <| Subtype.ext <|
+    eq_of_monic_of_associated p.property.1 q.property.1
+      (p.property.2.associated_of_dvd q.property.2 hd)
 
 variable (R : Type*) [Semiring R]
 

@@ -187,7 +187,7 @@ theorem _root_.LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff {M : Type*}
 
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/
-private theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)
+theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)
     (p : K[X]) :
     aeval (f.prodMap g) p = (aeval f p).prodMap (aeval g p) := by
   have h : aeval (f.prodMap g) =
