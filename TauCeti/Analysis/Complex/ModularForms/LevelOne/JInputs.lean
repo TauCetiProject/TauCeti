@@ -192,6 +192,24 @@ theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=
 theorem E₄_I_ne_zero : E₄ I ≠ 0 :=
   E₄_ne_zero_of_E₆_eq_zero E₆_I
 
+/-- The complex-coordinate derivative of `E₄` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    deriv (E₄ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₆_ne_zero_of_E₄_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
+/-- The complex-coordinate derivative of `E₆` is nonzero at every upper-half-plane zero. -/
+theorem deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero {z : ℍ} (hz : E₆ z = 0) :
+    deriv (E₆ ∘ ofComplex) (z : ℂ) ≠ 0 := by
+  intro h
+  apply E₄_ne_zero_of_E₆_eq_zero hz
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
 /-- The value `j ρ = 0`. -/
 @[simp]
 theorem j_ρ : j ρ = 0 := by
@@ -208,10 +226,7 @@ theorem analyticOrderAt_E₄_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₄ z = 
   refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) z.im_pos)
     |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
       (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
-      fun h ↦ E₆_ne_zero_of_E₄_eq_zero hz ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa [hz] using hD
+      (deriv_E₄_comp_ofComplex_ne_zero_of_eq_zero hz)
 
 /-- `E₄` has a simple zero at `ρ`. -/
 @[simp]
@@ -225,10 +240,7 @@ theorem analyticOrderAt_E₆_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₆ z = 
   refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆) z.im_pos)
     |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
       (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
-      fun h ↦ E₄_ne_zero_of_E₆_eq_zero hz ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₆ z
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa [hz] using hD
+      (deriv_E₆_comp_ofComplex_ne_zero_of_eq_zero hz)
 
 /-- `E₆` has a simple zero at `i`. -/
 @[simp]
