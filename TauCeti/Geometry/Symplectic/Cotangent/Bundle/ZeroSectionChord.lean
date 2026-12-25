@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.FirstVariation
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -130,17 +131,6 @@ theorem isMIntegralCurve_const_zeroSection_of_mem_criticalPoints
       (fun _ : ℝ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
       ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) :=
   isMIntegralCurve_const (hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hx)
-
-/-- `-λ` pulls back to `0 = d0` along the zero section. -/
-private theorem mpullback_zeroSection_neg_liouvilleForm :
-    mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
-  -- Write the zero section as `x ↦ (x, 0)` to identify it with the graph of the zero one-form.
-  unfold zeroSection
-  simpa [SmoothForm.coe_mpullback] using
-    congrArg Subtype.val (mpullback_liouvilleForm (0 : SmoothForm I M ℝ 1))
 
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
 space. -/

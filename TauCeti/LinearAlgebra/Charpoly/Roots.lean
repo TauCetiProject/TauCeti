@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -40,6 +41,8 @@ the weights of a Frobenius module are defined.
   splits over `L`, the image of `f.det` in `L` is the product of its characteristic roots in `L`.
 * `Module.End.hasEigenvalue_iff_mem_aroots_charpoly`: over a domain, the eigenvalues of `f` are its
   characteristic roots in that domain.
+* `LinearMap.algebraMap_trace_eq_sum_aroots_charpoly`: in the same situation, the image of the
+  trace of `f` in `L` is the sum of its characteristic roots in `L`.
 * `Module.End.hasEigenvalue_baseChange_iff`: the eigenvalues of `f ⊗ L` are the characteristic
   roots of `f` in `L`.
 * `Module.Basis.charpoly_of_apply`, `Module.Basis.roots_charpoly_of_apply`: an endomorphism
@@ -98,6 +101,15 @@ theorem algebraMap_det_eq_prod_aroots_charpoly (hs : (f.charpoly.map (algebraMap
     algebraMap R L (LinearMap.det f) = (f.charpoly.aroots L).prod := by
   rw [← LinearMap.det_baseChange (A := L),
     Module.End.det_eq_prod_roots_charpoly_of_splits
+      (by simpa [LinearMap.charpoly_baseChange] using hs),
+    LinearMap.charpoly_baseChange, ← aroots_def]
+
+/-- If the characteristic polynomial of an endomorphism `f` splits over a field `L` over `R`,
+then the image of the trace of `f` in `L` equals the sum of its characteristic roots in `L`. -/
+theorem algebraMap_trace_eq_sum_aroots_charpoly (hs : (f.charpoly.map (algebraMap R L)).Splits) :
+    algebraMap R L (LinearMap.trace R M f) = (f.charpoly.aroots L).sum := by
+  rw [← LinearMap.trace_baseChange f L,
+    Module.End.trace_eq_sum_roots_charpoly_of_splits
       (by simpa [LinearMap.charpoly_baseChange] using hs),
     LinearMap.charpoly_baseChange, ← aroots_def]
 

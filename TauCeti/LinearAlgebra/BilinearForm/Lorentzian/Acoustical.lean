@@ -47,6 +47,8 @@ changes the velocity `v` to `v - w`.
 
 * `LinearMap.BilinForm.acousticalForm`: the acoustical form `-c² dt² + h (dx - v dt, dx - v dt)`.
 * `TauCeti.acousticalFrame`: the acoustical frame map `(a, X) ↦ (c a, X - a v)`.
+* `TauCeti.acousticalToMinkowski`: for `c ≠ 0`, the acoustical frame map as a continuous linear
+  equivalence.
 
 ## Main results
 
@@ -215,6 +217,41 @@ theorem det_acousticalFrame [Module.Free R V] [Module.Finite R V] (c : R) (v : V
   simp
 
 end Frame
+
+section FrameEquiv
+
+variable {K V : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [AddCommGroup V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [Module K V] [ContinuousSMul K V]
+
+/-- The acoustical frame map `(a, X) ↦ (c a, X - a v)` as a continuous linear equivalence, for
+`c ≠ 0`. For an inner product space it turns the acoustical form of speed `c` and velocity `v` into
+the Minkowski form, by `LinearMap.BilinForm.acousticalForm_innerₗ`. -/
+def acousticalToMinkowski (c : K) (hc : c ≠ 0) (v : V) : (K × V) ≃L[K] K × V :=
+  (ContinuousLinearEquiv.unitsEquivAut K (Units.mk0 c hc)).skewProd (.refl K V)
+    (-(ContinuousLinearMap.id K K).smulRight v)
+
+/-- The value of the isomorphism `acousticalToMinkowski`. -/
+@[simp]
+theorem acousticalToMinkowski_apply (c : K) (hc : c ≠ 0) (v : V) (p : K × V) :
+    acousticalToMinkowski c hc v p = (c * p.1, p.2 - p.1 • v) := by
+  simp [acousticalToMinkowski, ContinuousLinearEquiv.skewProd_apply,
+    ContinuousLinearEquiv.unitsEquivAut_apply, mul_comm, sub_eq_add_neg]
+
+/-- The linear map underlying `acousticalToMinkowski` is the acoustical frame map. -/
+@[simp]
+theorem coe_acousticalToMinkowski (c : K) (hc : c ≠ 0) (v : V) :
+    ((acousticalToMinkowski c hc v).toLinearEquiv : K × V →ₗ[K] K × V) = acousticalFrame c v :=
+  LinearMap.ext fun p ↦
+    (acousticalToMinkowski_apply c hc v p).trans (acousticalFrame_apply c v p).symm
+
+/-- The value of the inverse of the isomorphism `acousticalToMinkowski`. -/
+@[simp]
+theorem acousticalToMinkowski_symm_apply (c : K) (hc : c ≠ 0) (v : V) (q : K × V) :
+    (acousticalToMinkowski c hc v).symm q = (c⁻¹ * q.1, q.2 + (c⁻¹ * q.1) • v) := by
+  simp [acousticalToMinkowski, ContinuousLinearEquiv.skewProd_symm_apply,
+    ContinuousLinearEquiv.unitsEquivAut_apply_symm, mul_comm]
+
+end FrameEquiv
 
 end TauCeti
 

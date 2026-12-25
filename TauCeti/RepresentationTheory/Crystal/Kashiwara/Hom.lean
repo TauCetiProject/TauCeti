@@ -367,6 +367,18 @@ theorem f_apply : c₂.f i (ψ x) = (c₁.f i x).map ψ := by
   simp only [transport_f, ← coe_toEquiv, Equiv.symm_apply_apply] at h
   exact h
 
+/-- A strict isomorphism commutes with the powers of the raising operators. -/
+@[simp]
+theorem iterate_e_apply (n : ℕ) :
+    Option.iterate (c₂.e i) n (ψ x) = (Option.iterate (c₁.e i) n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.e_apply i) n x
+
+/-- A strict isomorphism commutes with the powers of the lowering operators. -/
+@[simp]
+theorem iterate_f_apply (n : ℕ) :
+    Option.iterate (c₂.f i) n (ψ x) = (Option.iterate (c₁.f i) n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.f_apply i) n x
+
 /-- The composition of strict isomorphisms. -/
 def trans (χ : StrictIso c₂ c₃) : StrictIso c₁ c₃ where
   toEquiv := ψ.toEquiv.trans χ.toEquiv

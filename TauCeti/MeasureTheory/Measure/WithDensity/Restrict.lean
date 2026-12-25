@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Weighted measures on sets of finite measure
+# Weighted measures and restrictions
 
 The formula for a weighted measure on an arbitrary set holds when the set has finite
 reference measure, even if the reference measure is not s-finite.
+An almost everywhere measurable density gives the same null sets as restricting the
+reference measure to the set where the density is nonzero.
 -/
 
 public section
@@ -19,6 +21,14 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- Weighting by an almost everywhere measurable density gives the same almost-everywhere
+filter as restricting to the set where the density is nonzero. -/
+theorem ae_withDensity_eq_ae_restrict {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    ae (μ.withDensity f) = ae (μ.restrict {x | f x ≠ 0}) := by
+  ext s
+  exact ae_withDensity_iff_ae_restrict' hf
 
 /-- On a set of finite reference measure, the weighted measure equals the lower integral
 of the density, without a measurability assumption on the set. -/

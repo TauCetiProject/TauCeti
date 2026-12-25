@@ -181,10 +181,11 @@ variable {w} (σ : w.EmbeddingAt)
 
 /-- Each extension is obtained by a continuous real algebra automorphism of the target. -/
 theorem extensionEmbeddingOf_apply (x : w.Completion) :
-    extensionEmbeddingOf w σ.val x = σ.change (extensionEmbedding w x) := by
+    extensionEmbeddingOf w σ.val x = σ.continuousAlgEquiv (extensionEmbedding w x) := by
   by_cases h : σ.val = w.embedding
-  · rw [σ.change_of_eq h, ContinuousAlgEquiv.refl_apply, h, extensionEmbeddingOf_embedding]
-  · rw [σ.change_of_ne h, extensionEmbeddingOf_of_ne w h, RingHom.comp_apply,
+  · rw [σ.continuousAlgEquiv_of_eq h, ContinuousAlgEquiv.refl_apply, h,
+      extensionEmbeddingOf_embedding]
+  · rw [σ.continuousAlgEquiv_of_ne h, extensionEmbeddingOf_of_ne w h, RingHom.comp_apply,
       Complex.conjCAE_apply]
 
 variable (w) in

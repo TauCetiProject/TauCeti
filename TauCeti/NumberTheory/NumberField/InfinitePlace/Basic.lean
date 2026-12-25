@@ -119,7 +119,7 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
 * `NumberField.InfinitePlace.EmbeddingAt` is the type of embeddings inducing a given place.
-  `EmbeddingAt.change` gives the real algebra automorphism taking the chosen embedding to it.
+  `EmbeddingAt.continuousAlgEquiv` takes the chosen embedding to the given one.
 * `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
   part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
@@ -569,55 +569,59 @@ noncomputable def conjugate : w.EmbeddingAt :=
   rw [σ.property, ComplexEmbedding.isReal_iff] at h
   rw [Subtype.ext_iff, conjugate_val, h]
 
-/-- Whether to conjugate the chosen embedding to obtain the given one.
-At a real place take the identity. -/
-noncomputable def change : ℂ ≃A[ℝ] ℂ := open Classical in
+/-- The continuous ℝ-algebra automorphism of ℂ taking `w.embedding` to `σ`.
+It is the identity when `σ.val = w.embedding`, in particular at a real place,
+and complex conjugation otherwise. -/
+noncomputable def continuousAlgEquiv : ℂ ≃A[ℝ] ℂ := open Classical in
   if σ.val = w.embedding then ContinuousAlgEquiv.refl ℝ ℂ else Complex.conjCAE
 
 /-- The distinguished embedding uses the identity automorphism. -/
-theorem change_of_eq (h : σ.val = w.embedding) :
-    σ.change = ContinuousAlgEquiv.refl ℝ ℂ := by
-  rw [change, ite_eq_left h]
+theorem continuousAlgEquiv_of_eq (h : σ.val = w.embedding) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ := by
+  rw [continuousAlgEquiv, ite_eq_left h]
 
 /-- The other embedding uses complex conjugation. -/
-theorem change_of_ne (h : σ.val ≠ w.embedding) : σ.change = Complex.conjCAE := by
-  rw [change, ite_eq_right h]
+theorem continuousAlgEquiv_of_ne (h : σ.val ≠ w.embedding) :
+    σ.continuousAlgEquiv = Complex.conjCAE := by
+  rw [continuousAlgEquiv, ite_eq_right h]
 
 @[simp]
-theorem change_embedding :
-    change (w := w) ⟨w.embedding, mk_embedding w⟩ = ContinuousAlgEquiv.refl ℝ ℂ :=
-  change_of_eq (w := w) ⟨w.embedding, mk_embedding w⟩ rfl
+theorem continuousAlgEquiv_embedding :
+    continuousAlgEquiv (w := w) ⟨w.embedding, mk_embedding w⟩ = ContinuousAlgEquiv.refl ℝ ℂ :=
+  continuousAlgEquiv_of_eq (w := w) ⟨w.embedding, mk_embedding w⟩ rfl
 
 /-- There is only one label at a real place, so its change of embedding is the identity. -/
-theorem change_of_isReal (hw : w.IsReal) : σ.change = ContinuousAlgEquiv.refl ℝ ℂ :=
-  σ.change_of_eq (hw.eq_embedding σ.property)
+theorem continuousAlgEquiv_of_isReal (hw : w.IsReal) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ :=
+  σ.continuousAlgEquiv_of_eq (hw.eq_embedding σ.property)
 
 /-- Applying the real algebra automorphism associated to a label gives its embedding. -/
 @[simp]
-theorem change_apply_embedding (x : K) : σ.change (w.embedding x) = σ.val x := by
+theorem continuousAlgEquiv_apply_embedding (x : K) :
+    σ.continuousAlgEquiv (w.embedding x) = σ.val x := by
   by_cases h : σ.val = w.embedding
-  · rw [σ.change_of_eq h, ContinuousAlgEquiv.refl_apply, h]
+  · rw [σ.continuousAlgEquiv_of_eq h, ContinuousAlgEquiv.refl_apply, h]
   · have hσ : σ.val ∈ {τ : K →+* ℂ | mk τ = w} := σ.property
     rw [setOf_mk_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
-    rw [σ.change_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
+    rw [σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
       ComplexEmbedding.conjugate_coe_eq]
 
-/-- At a complex place the change of label to the conjugate embedding
-amounts to applying complex conjugation after the original change. -/
-theorem change_conjugate (hw : w.IsComplex) :
-    σ.conjugate.change = σ.change.trans Complex.conjCAE := by
+/-- At a complex place the automorphism for the conjugate label is
+complex conjugation composed with the automorphism for the original label. -/
+theorem continuousAlgEquiv_conjugate (hw : w.IsComplex) :
+    σ.conjugate.continuousAlgEquiv = σ.continuousAlgEquiv.trans Complex.conjCAE := by
   by_cases h : σ.val = w.embedding
   · have hn : σ.conjugate.val ≠ w.embedding := by
       intro he
       exact not_isReal_iff_isComplex.mpr hw
         (σ.conjugate_eq_self_iff.mp (Subtype.ext (he.trans h.symm)))
-    rw [σ.conjugate.change_of_ne hn, σ.change_of_eq h]
+    rw [σ.conjugate.continuousAlgEquiv_of_ne hn, σ.continuousAlgEquiv_of_eq h]
     rfl
   · have he : σ.conjugate.val = w.embedding := by
       ext x
-      rw [conjugate_val, ComplexEmbedding.conjugate_coe_eq, ← σ.change_apply_embedding,
-        σ.change_of_ne h, Complex.conjCAE_apply, starRingEnd_self_apply]
-    rw [σ.conjugate.change_of_eq he, σ.change_of_ne h]
+      rw [conjugate_val, ComplexEmbedding.conjugate_coe_eq, ← σ.continuousAlgEquiv_apply_embedding,
+        σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, starRingEnd_self_apply]
+    rw [σ.conjugate.continuousAlgEquiv_of_eq he, σ.continuousAlgEquiv_of_ne h]
     ext z
     simp
 

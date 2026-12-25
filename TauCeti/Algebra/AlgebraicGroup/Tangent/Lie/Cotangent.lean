@@ -25,6 +25,8 @@ packages the comparison as a Lie equivalence.
 
 * `Derivation.cotangentDualLieEquiv`: the cotangent dual is canonically the tangent Lie
   algebra of counit-valued derivations.
+* `LinearMap.toConvLieHom_cotangentLinearEquiv`: in the convolution algebra, the tangent vector
+  of a linear map `f` on the cotangent space is `a ↦ f (da)`.
 * `Derivation.tangentScalarExtensionLieEquiv`: scalar extension of the cotangent-dual
   Lie algebra agrees with coefficient-valued tangent derivations.
 * `Derivation.isNilpotent_ad_tangentScalarExtensionEquiv_iff`: this comparison preserves and
@@ -102,6 +104,22 @@ theorem cotangentLinearEquiv_bracket
   (cotangentDualLieEquiv (R := R) (H := H)).map_lie f g
 
 end Base
+
+section ConvLieHom
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+/-- The element of the convolution algebra attached to the tangent vector of a linear map `f` on
+the cotangent space is `a ↦ f (da)`, where `da` is the first-order displacement of `a` from the
+identity. -/
+theorem _root_.LinearMap.toConvLieHom_cotangentLinearEquiv
+    (f : Bialgebra.CotangentSpace R H →ₗ[R] B) :
+    toConvLieHom (cotangentLinearEquiv f) = toConv (f ∘ₗ Bialgebra.cotangentMap R H) :=
+  WithConv.ext <| LinearMap.ext fun a ↦ by simp
+
+end ConvLieHom
 
 section ScalarExtension
 
