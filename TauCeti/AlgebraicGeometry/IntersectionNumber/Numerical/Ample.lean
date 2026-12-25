@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
@@ -32,7 +33,9 @@ affine of dimension `d`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_le_ringKrullDim_nonvanishingLocus`).
 There are `d` algebraically independent functions on `X_s`, and the extensions of their monomials
 to global sections of the powers of `L` are linearly independent
-(`AlgebraicGeometry.Scheme.Modules.exists_linearIndependent_tensorPow_of_algebraicIndependent`).
+(`AlgebraicGeometry.Scheme.Modules.exists_linearIndependent_tensorPow_of_algebraicIndependent`),
+which gives `dim_k Γ(X, Lⁿ) ≥ c nᵈ` with `c > 0` for all large `n`
+(`AlgebraicGeometry.Scheme.Modules.exists_pos_eventually_le_finrank_tensorPow`).
 This replaces the induction on the dimension by cutting with effective divisors, and needs no
 sections avoiding the associated points of `X`.
 
@@ -45,6 +48,9 @@ for a closed subscheme `Z` of dimension `d`, apply it on `Z` to the pullback of 
 * `AlgebraicGeometry.Scheme.Modules.eventually_twistedEulerChar_eq_finrank`: for a coherent sheaf
   `M` and an ample line bundle `L` on a proper scheme over `k`, `χ(X, M ⊗ Lⁿ) = dim_k Γ(X, M ⊗ Lⁿ)`
   for all large `n`.
+* `AlgebraicGeometry.Scheme.Modules.exists_pos_eventually_le_finrank_tensorPow`: if a global section
+  `s` of an invertible sheaf `L` on a proper scheme over `k` has nonvanishing locus `X_s` of
+  dimension at least `d`, then `dim_k Γ(X, Lⁿ) ≥ c nᵈ` for some `c > 0` and all large `n`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_le_ringKrullDim_nonvanishingLocus`: an
   ample class has a positive power with an affine nonvanishing locus of a global section of full
   dimension.
@@ -93,6 +99,43 @@ theorem eventually_twistedEulerChar_eq_finrank (M : X.Modules) [M.IsFinitePresen
     eulerCharBelow_zero, zero_add, pow_zero, one_mul]
   exact congrArg Nat.cast e.finrank_eq
 
+attribute [local instance] Scheme.algebraOfOver in
+/-- **Sections of powers of a line bundle grow like `nᵈ`.** Let `L` be an invertible sheaf on a
+proper scheme `X` over a field `k`, with a global section `s` whose nonvanishing locus `X_s` has
+ring of functions of Krull dimension at least `d`. Then `dim_k Γ(X, Lⁿ) ≥ c nᵈ` for some `c > 0`
+and all large `n`. -/
+theorem exists_pos_eventually_le_finrank_tensorPow {L : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] (s : Γ(L, ⊤)) {d : ℕ}
+    (hd : (d : WithBot ℕ∞) ≤ ringKrullDim Γ(X, L.nonvanishingLocus s)) :
+    ∃ c : ℚ, 0 < c ∧
+      ∀ᶠ n : ℕ in atTop, c * n ^ d ≤ Module.finrank k Γ(TauCeti.tensorPow L n, ⊤) := by
+  have := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
+  -- `d` algebraically independent functions on `X_s` give `(D + 1)ᵈ` independent sections of `Lⁿ`
+  -- for `n ≥ e d D`; take `D = n / (e d)` and `c = ((e d)ᵈ)⁻¹`.
+  obtain ⟨x, -, hx⟩ := exists_algebraicIndependent_of_le_ringKrullDim k (s := Set.univ)
+    (Algebra.adjoin_univ _ _) hd
+  obtain ⟨e, he, H⟩ := exists_linearIndependent_tensorPow_of_algebraicIndependent k s hx
+  simp only [Fintype.card_fin] at H
+  refine ⟨((e * d : ℚ) ^ d)⁻¹, ?_, Eventually.of_forall fun n ↦ ?_⟩
+  · rcases Nat.eq_zero_or_pos d with h | h
+    · simp [h]
+    · positivity
+  have := finite_cohomology_of_isProper k (TauCeti.tensorPow L n) 0
+  have := Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k X (TauCeti.tensorPow L n))
+  obtain ⟨σ, hσ⟩ := H (n / (e * d)) n (by simpa only [mul_assoc] using Nat.mul_div_le n (e * d))
+  have hcard := Nat.cast_le (α := ℚ) |>.mpr hσ.fintype_card_le_finrank
+  simp only [Fintype.card_fun, Fintype.card_fin] at hcard
+  refine le_trans ?_ (by push_cast at hcard ⊢; exact hcard)
+  rcases Nat.eq_zero_or_pos d with h | h
+  · simp [h]
+  rw [← div_eq_inv_mul, ← div_pow]
+  refine pow_le_pow_left₀ (by positivity) ?_ d
+  have := Nat.lt_floor_add_one ((n : ℚ) / (e * d : ℕ))
+  rw [Nat.floor_div_eq_div] at this
+  push_cast at this
+  exact this.le
+
 end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
@@ -130,14 +173,8 @@ theorem IsAmple.exists_le_ringKrullDim_nonvanishingLocus {a : LineBundleClass X}
       (by exact_mod_cast Nat.lt_succ_self d)
     exact_mod_cast h x
 
-end TauCeti.AlgebraicGeometry.LineBundleClass
+variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
 
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [IsProper (X ↘ Spec (.of k))]
-
-attribute [local instance] Scheme.algebraOfOver in
 /-- **Ample classes have positive top self-intersection.** On a proper scheme `X` of dimension
 `d = |ι|` over a field `k`, an ample class `a` has positive numerical intersection number
 `(aᵈ) > 0`. -/
@@ -152,65 +189,33 @@ theorem IsAmple.eulerIntersectionNumber_pos {ι : Type*} [Fintype ι] {a : LineB
     simp only [zpow_natCast, ← hL, Finset.prod_const, Finset.card_univ] at this
     rw [this] at h
     exact pos_of_mul_pos_right h (by positivity)
-  set d := Fintype.card ι
-  have hb : (LineBundleClass.mk L).IsAmple := hL ▸ ha.pow hm
-  have := ha.compactSpace
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
-  -- `d` algebraically independent functions on `X_s` give `(D + 1)ᵈ` independent sections of `Lⁿ`
-  -- for `n ≥ e d D`.
-  obtain ⟨x, -, hx⟩ := exists_algebraicIndependent_of_le_ringKrullDim k (s := Set.univ)
-    (Algebra.adjoin_univ _ _) hdim
-  obtain ⟨e, he, H⟩ :=
-    Scheme.Modules.exists_linearIndependent_tensorPow_of_algebraicIndependent k s hx
-  simp only [Fintype.card_fin] at H
-  -- Snapper's polynomial `q(n) = χ(X, bⁿ)` has `(bᵈ) = d! qᵈ`.
+  -- Snapper's polynomial `q(n) = χ(X, bⁿ)` has `(bᵈ) = d! qᵈ`, and `qᵈ ≥ c > 0` since
+  -- `q(n) ≥ c nᵈ` for all large `n`.
   obtain ⟨q, hq, hqv⟩ := Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar k
     (InvertibleSheaf.trivial X).obj (LineBundleClass.mk L)
     ((topologicalKrullDim_subspace_le X _).trans hX.le)
   have hqv' (n : ℕ) : q.eval (n : ℚ) = Scheme.Modules.twistedEulerChar k
       (InvertibleSheaf.trivial X).obj (LineBundleClass.mk L ^ n) := by
     simpa only [Int.cast_natCast, zpow_natCast] using hqv n
-  have hcoeff := coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff k (ι := ι) hq hqv'
-  -- `qᵈ ≥ ((e d)ᵈ)⁻¹`, since `q(n) = h⁰(bⁿ) ≥ (n / (e d) + 1)ᵈ` for all large `n`.
-  set c : ℚ := ((e * d : ℚ) ^ d)⁻¹ with hc_def
-  have hc : 0 < c := by
-    rcases Nat.eq_zero_or_pos d with h | h
-    · simp [hc_def, h]
-    · positivity
-  have hle := coeff_le_coeff_of_eventually_eval_natCast_le (P := C c * Polynomial.X ^ d)
-    (natDegree_C_mul_X_pow_le c d) hq ?_
-  · simp only [coeff_C_mul_X_pow, ↓reduceIte] at hle
-    have hpos : (0 : ℚ) < eulerIntersectionNumber k fun _ : ι ↦ LineBundleClass.mk L := by
-      rw [hcoeff]
-      exact mul_pos (by exact_mod_cast d.factorial_pos) (hc.trans_le hle)
-    exact_mod_cast hpos
-  filter_upwards [Scheme.Modules.eventually_twistedEulerChar_eq_finrank k
-    (InvertibleSheaf.trivial X).obj L hb] with n ⟨hfin, hχ⟩
-  -- Sections of `𝒪_X ⊗ Lⁿ` are sections of `Lⁿ`.
-  let eT : Γ((InvertibleSheaf.trivial X).obj ⊗ TauCeti.tensorPow L.obj n, ⊤) ≃ₗ[k]
-      Γ(TauCeti.tensorPow L.obj n, ⊤) :=
-    (Scheme.Modules.cohomologyZeroBaseLinearEquiv k X _).symm.trans <|
-      (Scheme.Modules.cohomologyBaseLinearEquivOfIso k
-        (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) _ ≪≫ λ_ _) 0).trans
-        (Scheme.Modules.cohomologyZeroBaseLinearEquiv k X _)
-  have := Module.Finite.equiv eT
-  obtain ⟨σ, hσ⟩ := H (n / (e * d)) n (by simpa only [mul_assoc] using Nat.mul_div_le n (e * d))
-  have hcard := hσ.fintype_card_le_finrank
-  simp only [Fintype.card_fun, Fintype.card_fin] at hcard
-  rw [eval_mul, eval_C, eval_pow, eval_X, hqv' n, hχ, eT.finrank_eq]
-  calc c * (n : ℚ) ^ d ≤ ((n / (e * d) : ℕ) + 1 : ℚ) ^ d := by
-        rcases Nat.eq_zero_or_pos d with h | h
-        · simp [hc_def, h]
-        have hed : (0 : ℚ) < e * d := by positivity
-        rw [hc_def, ← div_eq_inv_mul, ← div_pow]
-        refine pow_le_pow_left₀ (by positivity) ?_ d
-        rw [div_le_iff₀ hed]
-        have : (n : ℚ) < (n / (e * d) : ℕ) * (e * d) + e * d := by
-          exact_mod_cast Nat.lt_div_mul_add (a := n) (Nat.mul_pos he h)
-        linarith
-    _ ≤ _ := by
-      have h2 := Nat.cast_le (α := ℚ) |>.mpr hcard
-      push_cast at h2 ⊢
-      exact h2
+  have hb : (LineBundleClass.mk L).IsAmple := hL ▸ ha.pow hm
+  obtain ⟨c, hc, hcq⟩ := Scheme.Modules.exists_pos_eventually_le_finrank_tensorPow k s hdim
+  have hle := coeff_le_coeff_of_eventually_eval_natCast_le (P := C c * Polynomial.X ^ _)
+    (natDegree_C_mul_X_pow_le c _) hq ?_
+  swap
+  -- For large `n`, `q(n) = χ(X, bⁿ) = dim_k Γ(X, 𝒪_X ⊗ Lⁿ) = dim_k Γ(X, Lⁿ)` by Serre vanishing.
+  · filter_upwards [hcq, Scheme.Modules.eventually_twistedEulerChar_eq_finrank k
+      (InvertibleSheaf.trivial X).obj L hb] with n hn hχ
+    let eT : Γ((InvertibleSheaf.trivial X).obj ⊗ TauCeti.tensorPow L.obj n, ⊤) ≃ₗ[k]
+        Γ(TauCeti.tensorPow L.obj n, ⊤) :=
+      (Scheme.Modules.cohomologyZeroBaseLinearEquiv k X _).symm.trans <|
+        (Scheme.Modules.cohomologyBaseLinearEquivOfIso k
+          (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) _ ≪≫ λ_ _) 0).trans
+          (Scheme.Modules.cohomologyZeroBaseLinearEquiv k X _)
+    rwa [eval_mul, eval_C, eval_pow, eval_X, hqv' n, hχ.2, eT.finrank_eq]
+  simp only [coeff_C_mul_X_pow, ↓reduceIte] at hle
+  have hpos : (0 : ℚ) < eulerIntersectionNumber k fun _ : ι ↦ LineBundleClass.mk L := by
+    rw [coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff k hq hqv']
+    exact mul_pos (by exact_mod_cast (Fintype.card ι).factorial_pos) (hc.trans_le hle)
+  exact_mod_cast hpos
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
