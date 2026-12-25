@@ -190,6 +190,19 @@ theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
   quantumFactorial_ne_zero hi n
     (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero _ (cartanBraiding_self D q i) h)
 
+/-- The divided powers of a simple generator are linearly independent when its parameter is
+generic. -/
+theorem linearIndependent_quantumDividedPower_halfGenerator {i : I}
+    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) :
+    LinearIndependent K fun n : ℕ => quantumDividedPower (q ^ D.symmetrizer i)
+      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) n := by
+  have h := (linearIndependent_halfGenerator_pow (cartanBraiding D q) (cartanBraiding_symm D q) i
+    fun n => (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D hi n)).left).units_smul
+    fun n => (Units.mk0 _ (quantumFactorial_ne_zero hi n))⁻¹
+  convert h using 2 with n
+  rw [quantumDividedPower_def, Pi.smul_apply', Units.smul_def, Units.val_inv_eq_inv_val,
+    Units.val_mk0]
+
 /-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
 In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/
 theorem halfIdeal_cartanBraiding_eq_bot [Subsingleton I] (hq : IsGenericQuantumParameter q) :
