@@ -71,8 +71,8 @@ private theorem multilinearWedgePow_one_apply_vecCons (f : V [×(0 + 1)]→L[ℝ
   rw [curryLeftTopological_apply_apply]
   refine congrArg _ (congrArg φ (funext fun i ↦ ?_))
   induction i using Fin.cases with
-  | zero => rfl
-  | succ i => rfl
+  | zero => simp
+  | succ i => simp
 
 /-- For symmetric `f`, the form `f(φ, …, φ, ·, ·)` is symmetric in its two open arguments. -/
 private theorem multilinearWedgePow_curryRight_curryRight_comm {f : V [×(k + 2)]→L[ℝ] W}
@@ -84,7 +84,8 @@ private theorem multilinearWedgePow_curryRight_curryRight_comm {f : V [×(k + 2)
     (ContinuousLinearMap.flipₗᵢ ℝ V V W).toContinuousLinearEquiv.toContinuousLinearMap
   have hL : L.compContinuousMultilinearMap f.curryRight.curryRight = f.curryRight.curryRight :=
     ContinuousMultilinearMap.ext fun w ↦ ContinuousLinearMap.ext fun a ↦
-      ContinuousLinearMap.ext fun b ↦ curryRight_curryRight_apply_comm hf w b a
+      ContinuousLinearMap.ext fun b ↦ by
+        simpa [L] using curryRight_curryRight_apply_comm hf w b a
   have h := multilinearWedgePow_compContinuousMultilinearMap (W := V →L[ℝ] V →L[ℝ] W)
     (W' := V →L[ℝ] V →L[ℝ] W) L f.curryRight.curryRight φ
   rw [hL] at h
@@ -120,7 +121,7 @@ private theorem pairedWedge_wedgeLast_curryRight {l : ℕ} {f : V [×(k + 2)]→
   have h := pairedWedge_pairedWedge_right_comm_of_even (n := m * k) (a := l) (b := m)
     (hm.mul_left l) (ContinuousLinearMap.id ℝ (V →L[ℝ] V →L[ℝ] W))
     (ContinuousLinearMap.id ℝ (V →L[ℝ] W)) L (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
-    (fun _ _ _ ↦ rfl) (multilinearWedgePow (k := k) f.curryRight.curryRight φ) ψ φ v
+    (fun _ _ _ ↦ by simp [L]) (multilinearWedgePow (k := k) f.curryRight.curryRight φ) ψ φ v
   refine h.trans (congrArg (fun η : E [⋀^Fin (m * k + m)]→L[ℝ] (V →L[ℝ] W) ↦
     pairedWedge (k := m * k + m) (l := l) (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
       (ContinuousLinearMap.id ℝ (V →L[ℝ] W)).continuous₂ η ψ
@@ -187,16 +188,19 @@ theorem multilinearWedgePow_succ_apply_vecCons {f : V [×(k + 1)]→L[ℝ] W}
   let L : (V →L[ℝ] W) →L[ℝ] V →L[ℝ] ULift.{u} W := ContinuousLinearMap.compL ℝ V W (ULift.{u} W) e
   have hL : (e.compContinuousMultilinearMap f).curryRight =
       L.compContinuousMultilinearMap f.curryRight :=
-    ContinuousMultilinearMap.ext fun w ↦ ContinuousLinearMap.ext fun a ↦ rfl
+    ContinuousMultilinearMap.ext fun w ↦ ContinuousLinearMap.ext fun a ↦ by
+      simp [L]
   have h := multilinearWedgePow_succ_apply_vecCons_aux.{u, w} hm φ x k
     (f := e.compContinuousMultilinearMap f)
     (mem_symmetric.2 fun w σ ↦ congrArg e (mem_symmetric.1 hf w σ)) v
   have hw := compContinuousAlternatingMap_pairedWedge (.id ℝ (V →L[ℝ] W))
     (ContinuousLinearMap.id ℝ (V →L[ℝ] W)).continuous₂ (.id ℝ (V →L[ℝ] ULift.{u} W))
-    (ContinuousLinearMap.id ℝ (V →L[ℝ] ULift.{u} W)).continuous₂ L (.id ℝ V) e (fun _ _ ↦ rfl)
+    (ContinuousLinearMap.id ℝ (V →L[ℝ] ULift.{u} W)).continuous₂ L (.id ℝ V) e
+    (fun _ _ ↦ by simp [L])
     (multilinearWedgePow (k := k) f.curryRight φ) (curryLeftTopological (n := m) φ x)
   rw [wedgeLast, hL, multilinearWedgePow_compContinuousMultilinearMap,
     multilinearWedgePow_compContinuousMultilinearMap] at h
+  -- `e` is `ULift.up`, so applying `ULift.down` to both sides gives the statement by definition.
   exact congrArg ULift.down
     (h.trans (congrArg (((k : ℝ) + 1) • ·) (DFunLike.congr_fun hw v).symm))
 
