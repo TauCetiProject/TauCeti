@@ -98,7 +98,7 @@ theorem measurable_rankAfter (hR : ∀ i, Measurable (R i)) (i l : ℕ) :
 at most `i + l`. -/
 theorem rankAfter_le (h : R i ω ≤ i) (l : ℕ) : rankAfter R i l ω ≤ i + l := by
   induction l with
-  | zero => simpa only [rankAfter_zero] using h
+  | zero => rw [rankAfter_zero, add_zero]; exact h
   | succ l ih => rw [rankAfter_add_one]; split_ifs <;> omega
 
 section LinearOrder
