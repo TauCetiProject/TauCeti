@@ -49,6 +49,9 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
   function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
   `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
   some `M`.
+* `TauCeti.iteratedDerivWithin_succ_of_not_accPt`: at a point that is not an accumulation point of
+  the set, all derivatives within it of positive order vanish; `TauCeti.derivWithin_singleton` and
+  `TauCeti.iteratedDerivWithin_succ_singleton` are the case of a set with one point.
 * `TauCeti.contDiffOnSubmodule 𝕜 F n s`: the functions `E → F` of class `C^n` on `s`, as a
   submodule, with `TauCeti.mem_contDiffOnSubmodule`.
 * `TauCeti.iteratedDerivWithinₗ`: on a set `s` with unique derivatives, the `k`-th derivative within
@@ -65,7 +68,7 @@ For the plain fundamental-theorem identity on a compact interval use Mathlib's
 public section
 
 open Set
-open scoped ContDiff Topology
+open scoped ContDiff Filter Topology
 
 section Interior
 
@@ -246,6 +249,27 @@ right of `M`. -/
 theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
     derivWithin g s w = 0 := by
   simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+/-- At a point that is not an accumulation point of `s`, all derivatives within `s` of positive
+order vanish. This extends Mathlib's `derivWithin_zero_of_not_accPt` to higher orders. -/
+theorem iteratedDerivWithin_succ_of_not_accPt {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (f : 𝕜 → F) {s : Set 𝕜} {x : 𝕜}
+    (h : ¬AccPt x (𝓟 s)) : iteratedDerivWithin (n + 1) f s x = 0 := by
+  rw [iteratedDerivWithin_succ, derivWithin_zero_of_not_accPt h]
+
+/-- Within a point the derivative vanishes. -/
+@[simp]
+theorem derivWithin_singleton {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : 𝕜 → F) (x : 𝕜) : derivWithin f {x} x = 0 :=
+  derivWithin_zero_of_not_accPt (by
+    simp [accPt_principal_iff_nhdsWithin, -Filter.principal_singleton])
+
+/-- Within a point all derivatives of positive order vanish. -/
+@[simp]
+theorem iteratedDerivWithin_succ_singleton {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (f : 𝕜 → F) (x : 𝕜) :
+    iteratedDerivWithin (n + 1) f {x} x = 0 := by
+  rw [iteratedDerivWithin_succ, derivWithin_singleton]
 
 end TauCeti
 

@@ -166,10 +166,7 @@ theorem abs_secondDifference_sub_le {f : ℝ → ℝ} {x h M : ℝ} (hh : 0 ≤ 
     |(f (x + h) - 2 * f x + f (x - h)) / h ^ 2 -
         iteratedDerivWithin 2 f (Icc (x - h) (x + h)) x| ≤ h ^ 2 * M / 12 := by
   rcases hh.eq_or_lt with rfl | hh
-  · -- A single point has no accumulation point, so derivatives within it vanish.
-    have hx : ¬AccPt x (Filter.principal {x}) := fun h ↦
-      (accPt_iff_frequently.1 h).exists.elim fun y hy ↦ hy.1 hy.2
-    simp [iteratedDerivWithin_succ, derivWithin_zero_of_not_accPt hx]
+  · simp
   · exact abs_secondDifference_sub_iteratedDerivWithin_le hh (convex_Icc _ _)
       (left_mem_Icc.2 (by linarith)) (right_mem_Icc.2 (by linarith)) hf hM
 
