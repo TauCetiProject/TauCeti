@@ -57,6 +57,8 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   `TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL`, with entrywise membership
   criteria `mem_principalLevel_iff`, `mem_level1_iff` and `mem_level0_iff`, all instances of
   `mem_map_integralGL_iff`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_apply_sub_one_eq_mul_of_mem_principalLevel`: for
+  `N ⊆ c R`, the entries of `g - 1`, `g ∈ K(N)`, are multiples of `c` in `𝒪_v` at every place `v`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_principalLevel_iff_forall_places` and
   `mem_principalLevel_iff_at_places`: local membership tests for the principal level, with the
   congruence test needed only at places where the inverse of the generating idele is not integral.
@@ -186,6 +188,26 @@ theorem mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
     (P := fun M ↦ ∀ i j, M i j - (1 : Matrix ι ι _) i j ∈ completedIdeal K N)
     fun _ ↦ Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff _]
   simp only [Matrix.of_apply]
+
+/-- **The congruence of an element of `K(N)` at one place.** If `N ⊆ c R`, then at every finite
+place `v` each entry of `g - 1`, for `g ∈ K(N)`, is `c` times an element of `𝒪_v`. -/
+theorem exists_apply_sub_one_eq_mul_of_mem_principalLevel {N : Ideal R} {c : R}
+    (hN : N ≤ Ideal.span {c}) {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ principalLevel K ι N)
+    (v : HeightOneSpectrum R) (i j : ι) :
+    ∃ a : v.adicCompletionIntegers K, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j v -
+      (1 : Matrix ι ι (v.adicCompletion K)) i j = algebraMap R (v.adicCompletion K) c * a := by
+  obtain ⟨hint, -, h⟩ := mem_principalLevel_iff.mp hg
+  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp
+    ((completedIdeal_mono K hN).trans_eq (completedIdeal_span_singleton (K := K) c) (h i j))
+  refine ⟨⟨(a : 𝔸ᶠ[R, K]) v, mem_integralAdeles.mp a.property v⟩, ?_⟩
+  have hv := congrArg (fun z : integralAdeles R K ↦ (z : 𝔸ᶠ[R, K]) v) ha
+  have hc : algebraMap R 𝔸ᶠ[R, K] c v = algebraMap R (v.adicCompletion K) c := by
+    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], algebraMap_apply,
+      IsScalarTower.algebraMap_apply R K (v.adicCompletion K)]
+    rfl
+  rcases eq_or_ne i j with rfl | hij
+  · simpa [mul_comm, hc] using hv.symm
+  · simpa [hij, mul_comm, hc] using hv.symm
 
 /-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
 @[simp]
