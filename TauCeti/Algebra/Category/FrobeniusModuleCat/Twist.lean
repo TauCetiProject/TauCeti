@@ -107,10 +107,7 @@ theorem twist_frobenius_iterate (M : FrobeniusModuleCat σ) (b : Rˣ) (d : ℕ) 
 theorem twist_frobenius_iterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (hb : σ (b : R) = b) (d : ℕ) (x : M.carrier) :
     (M.twist b).frobenius^[d] x = (b : R) ^ d • M.frobenius^[d] x := by
-  rw [twist_frobenius_iterate]
-  have h := (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
-    (by simpa using hb) d
-  simpa using congrArg (· • M.frobenius^[d] x) h
+  rw [twist_frobenius_iterate, (σ : R →* R).twistedNorm_eq_pow_of_apply_eq_self hb]
 
 /-- When the coefficient Frobenius has period dividing `d`, twisting scales the linear
 Frobenius after `d` steps by the twisted norm of the scalar. -/
@@ -127,10 +124,7 @@ theorem twist_linearIterate (M : FrobeniusModuleCat σ) (b : Rˣ)
 theorem twist_linearIterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (hb : σ (b : R) = b) {d : ℕ} (hd : (σ : R → R)^[d] = id) :
     (M.twist b).frobenius.linearIterate hd = (b : R) ^ d • M.frobenius.linearIterate hd := by
-  have h : (σ : R →* R).twistedNorm d (b : R) = (b : R) ^ d := by
-    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
-      (by simpa using hb) d
-  rw [twist_linearIterate, h]
+  rw [twist_linearIterate, (σ : R →* R).twistedNorm_eq_pow_of_apply_eq_self hb]
 
 private theorem tensorProduct_map_twist_frobenius (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
     TensorProduct.map (M.twist b).frobenius (N.twist c).frobenius =
@@ -226,10 +220,8 @@ theorem twist_frobenius_iterate_mul_of_fixed (M : FrobeniusModuleCat σ) (b : R�
     (hb : σ (b : R) = b) {d : ℕ} (hd : (σ : R → R)^[d] = id) (e : ℕ) (x : M.carrier) :
     (M.twist b).frobenius^[d * e] x =
       (b : R) ^ (d * e) • ((M.frobenius.linearIterate hd) ^ e) x := by
-  have h : (σ : R →* R).twistedNorm (d * e) (b : R) = (b : R) ^ (d * e) := by
-    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
-      (by simpa using hb) (d * e)
-  rw [twist_frobenius_iterate_mul M b hd, h]
+  rw [twist_frobenius_iterate_mul M b hd,
+    (σ : R →* R).twistedNorm_eq_pow_of_apply_eq_self hb]
 
 /-! ### Half Tate normalization -/
 
@@ -253,10 +245,8 @@ when the twist scalar is fixed. With `b = c_q⁻¹` this is the half Tate scalar
 theorem twist_tensorUnit_frobenius_iterate_one_of_fixed
     (b : Rˣ) (hb : σ (b : R) = b) (d : ℕ) :
     ((𝟙_ (FrobeniusModuleCat σ)).twist b).frobenius^[d] (1 : R) = (b : R) ^ d := by
-  have h : (σ : R →* R).twistedNorm d (b : R) = (b : R) ^ d := by
-    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
-      (by simpa using hb) d
-  exact (twist_tensorUnit_frobenius_iterate_one (σ := σ) b d).trans h
+  rw [twist_tensorUnit_frobenius_iterate_one,
+    (σ : R →* R).twistedNorm_eq_pow_of_apply_eq_self hb]
 
 /-- The rank-one twist of the tensor unit acts by tensor product. -/
 def twistTensorUnitIso (M : FrobeniusModuleCat σ) (b : Rˣ) :
