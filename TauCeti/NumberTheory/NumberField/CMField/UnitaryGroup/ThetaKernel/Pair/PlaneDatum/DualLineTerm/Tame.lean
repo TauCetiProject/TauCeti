@@ -119,7 +119,8 @@ theorem exists_dualLineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (In
   let R := ∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
     IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
   let : Fintype R := Fintype.ofFinite R
-  obtain ⟨hϖ, hker, hη, hχη⟩ := hν.tameReduction hψ hS hϖP
+  obtain ⟨hϖ, hker, hη, hχη⟩ :=
+    hν.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive hψ hS hϖP
   obtain ⟨γ, hγ, h_term⟩ := exists_dualLineTerm_planeDatum_eq hD hX
     (readsAt_restrictAt P.finite_toSet) σ _ (hν.isLocallyConstant_semilocalIntegerCharacter hS) W
     h₄ h₇ (indicatorOne_mul_star_eq_zero_iff.2 hS) hϖ (R := R) piIntegersResidue_surjective hker

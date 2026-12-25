@@ -21,8 +21,9 @@ term and the standard row datum, for the line factor `λ_fin` of `ν` at `P` and
 `‖γ‖² = 1 / #(𝒪_P / ϖ_P)`. If `P` is nonempty, the term at the adeles `(α, 0)` vanishes.
 
 The tame Gauss sum of `TauCeti.IsotropicSplitting.exists_lineTerm_planeDatum_eq` is computed with
-the tame reduction of `ν` (`TauCeti.CMType.HasWeightTamePart.tameReduction`): the primitivity of
-the integral character of `ν` on `𝒪_P`
+the tame reduction of `ν`
+(`CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`):
+the primitivity of the integral character of `ν` on `𝒪_P`
 (`MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one`), and the shift by `conj(ϖ_P)` turns
 its character value into the line factor
 (`TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_mul_star_extendByOneUnits`).
@@ -168,7 +169,8 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
   let R := ∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
     IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
   let : Fintype R := Fintype.ofFinite R
-  obtain ⟨hϖ, hker, hη, hχη⟩ := hν.tameReduction hψ hS hϖP
+  obtain ⟨hϖ, hker, hη, hχη⟩ :=
+    hν.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive hψ hS hϖP
   obtain ⟨γ, hγ, h_term⟩ := exists_lineTerm_planeDatum_eq hD hX (readsAt_restrictAt P.finite_toSet)
     σ _ (hν.isLocallyConstant_semilocalIntegerCharacter hS) W h₄ h₇
     (indicatorOne_mul_star_eq_zero_iff.2 hS) hϖ (R := R) piIntegersResidue_surjective hker hη hχη

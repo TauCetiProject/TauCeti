@@ -38,9 +38,9 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
   character is the inverse of `∏_{v ∈ S} ψ_v` at the reduction.
 * `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: the integral
   character is locally constant.
-* `TauCeti.CMType.HasWeightTamePart.tameReduction`: for a tame part nontrivial at every place of
-  `S`, uniformizers at `S` generate the kernel of the reduction and the inverse of `∏_{v ∈ S} ψ_v`
-  is primitive.
+* `CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`:
+  for a tame part nontrivial at every place of `S`, uniformizers at `S` generate the kernel of
+  the reduction and the inverse of `∏_{v ∈ S} ψ_v` is primitive.
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
   integral finite part, `ν(x)` is the value of the weight character times the semilocal character
   at the components of `x` at `S`.
@@ -62,7 +62,8 @@ part on `S`, provided `S` contains no place together with its conjugate.
 `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of the same repository and commit, where the
 character is split tame and the idele is the determinant of an integral unitary matrix.
 
-`TauCeti.CMType.HasWeightTamePart.tameReduction` collects the tame data used in the proof of
+`TauCeti.CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`
+collects the tame data used in the proof of
 `New.Exchange.exists_lineValue_eq` in `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the
 same repository and commit.
 -/
@@ -184,7 +185,8 @@ have components of valuation `exp (-1)`. Then `ϖ` is integral and generates the
 reduction `𝒪_S → ∏_{v ∈ S} k_v`, the inverse `η` of `∏_{v ∈ S} ψ_v` is primitive on the reduction,
 and `η` at the reduction of a unit is the inverse of the integral character of `ν`. These are the
 hypotheses under which the Gauss sums of the integral character of `ν` are evaluated. -/
-theorem tameReduction (h : Φ.HasWeightTamePart e ψ ν)
+theorem exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive
+    (h : Φ.HasWeightTamePart e ψ ν)
     (hψ : ∀ v, ψ v ≠ 1) (hS : ∀ v ∈ S, v.conjPlace ∉ S)
     {ϖ : (∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ.val v) = WithZero.exp (-1)) :
@@ -199,7 +201,7 @@ theorem tameReduction (h : Φ.HasWeightTamePart e ψ ν)
         (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹
             (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) =
           (semilocalIntegerCharacter S.finite_toSet ν)⁻¹ x :=
-  ⟨mem_piIntegers_of_valued_eq hϖ, ker_piIntegersResidue hϖ,
+  ⟨mem_piIntegers_of_valued_eq_exp_neg_one hϖ, ker_piIntegersResidue hϖ,
     fun _ ↦ MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one fun v ↦
       Circle.toUnits_comp_ne_one (hψ v),
     fun x _ ↦ h.inv_piCoprod_piIntegersResidue hS x⟩

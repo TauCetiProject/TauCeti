@@ -27,9 +27,9 @@ cone integral does not depend on the families
 
 ## Main definitions
 
-* `TauCeti.IsotropicSplitting.coneCompactCharacter`, `TauCeti.IsotropicSplitting.coneCompactHom`:
-  the character and the unitary action of the standard compact subgroup of `G(t′)` in the cone
-  integral.
+* `TauCeti.IsotropicSplitting.coneCompactCharacter`,
+  `TauCeti.IsotropicSplitting.coneCompactUnitary`: the character and the unitary action of the
+  standard compact subgroup of `G(t′)` in the cone integral.
 * `TauCeti.IsotropicSplitting.pairConeIntegralWith`: the cone integral of side `β` for given
   families with the mixed laws.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.pairConeIntegral`: the cone integral for chosen
@@ -101,16 +101,16 @@ theorem coneCompactCharacter_def (μ : InfinitePlace E → ℤ)
 
 /-- The unitary operator by which the standard compact subgroup of `G(t′)` acts in the cone
 integral: the components at the infinite places act on the Fock space of `Hom(S′, T′)`. -/
-def coneCompactHom (k : adelicUnitaryGroup.maxCompact E t') :
+def coneCompactUnitary (k : adelicUnitaryGroup.maxCompact E t') :
     Fock.unitaryGroup (Fock.blockSign (InfinitePlace E) (pairSigns t' s')) :=
   Fock.piPairHom t' s' (InfinitePlace E)
     (fun w ↦ fockUnitaryAt Φ w t' (adelicUnitaryGroup.infinitePart E t' k), 1)
 
 
 omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
-/-- The defining formula of `coneCompactHom`. -/
-theorem coneCompactHom_def (k : adelicUnitaryGroup.maxCompact E t') :
-    coneCompactHom (Φ := Φ) (s' := s') k = Fock.piPairHom t' s' (InfinitePlace E)
+/-- The defining formula of `coneCompactUnitary`. -/
+theorem coneCompactUnitary_def (k : adelicUnitaryGroup.maxCompact E t') :
+    coneCompactUnitary (Φ := Φ) (s' := s') k = Fock.piPairHom t' s' (InfinitePlace E)
       (fun w ↦ fockUnitaryAt Φ w t' (adelicUnitaryGroup.infinitePart E t' k), 1) :=
   (rfl)
 
@@ -124,8 +124,8 @@ theorem continuous_coneCompactCharacter (μ : InfinitePlace E → ℤ) :
 
 omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
 /-- The unitary action of the cone integral is continuous on the standard compact subgroup. -/
-theorem continuous_coneCompactHom :
-    Continuous (coneCompactHom (Φ := Φ) (s' := s') (t' := t')) :=
+theorem continuous_coneCompactUnitary :
+    Continuous (coneCompactUnitary (Φ := Φ) (s' := s') (t' := t')) :=
   (Fock.continuous_piPairHom _ _ _).comp ((continuous_pi fun w ↦
     (continuous_fockUnitaryAt Φ w t').comp ((adelicUnitaryGroup.continuous_infinitePart t').comp
       continuous_subtypeVal)).prodMk continuous_const)
@@ -155,10 +155,10 @@ def pairConeIntegralWith
   cond β
     ((A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegral (X.realLineEmbedding W)
       Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-      (coneCompactHom (Φ := Φ) (s' := s')) μ z v)
+      (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v)
     ((A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegral
       (A.realDualLineEmbedding W) Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-      (coneCompactHom (Φ := Φ) (s' := s')) μ z v)
+      (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v)
 
 /-- The cone integral of side `true` is that of the real line model. -/
 theorem pairConeIntegralWith_true
@@ -179,7 +179,7 @@ theorem pairConeIntegralWith_true
     A.pairConeIntegralWith X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 hT₃ hT₃0 hT₄ hT₄0 μ true z v =
       (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegral (X.realLineEmbedding W)
         Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-        (coneCompactHom (Φ := Φ) (s' := s')) μ z v :=
+        (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v :=
   (rfl)
 
 /-- The cone integral of side `false` is that of the real dual line model. -/
@@ -201,7 +201,7 @@ theorem pairConeIntegralWith_false
     A.pairConeIntegralWith X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 hT₃ hT₃0 hT₄ hT₄0 μ false z v =
       (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegral
         (A.realDualLineEmbedding W) Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-        (coneCompactHom (Φ := Φ) (s' := s')) μ z v :=
+        (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v :=
   (rfl)
 
 end Cone
@@ -276,7 +276,7 @@ theorem _root_.TauCeti.IsotropicSplitting.IsBaseAdapted.pairConeIntegral_true
     hA.pairConeIntegral hX W h₄ h₇ μ true z v =
       (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegral (X.realLineEmbedding W)
         Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-        (coneCompactHom (Φ := Φ) (s' := s')) μ z v := by
+        (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v := by
   rw [IsBaseAdapted.pairConeIntegral, pairConeIntegralWith_true,
     realLineModel_congr A X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0]
 
@@ -296,7 +296,7 @@ theorem _root_.TauCeti.IsotropicSplitting.IsBaseAdapted.pairConeIntegral_false
     hA.pairConeIntegral hX W h₄ h₇ μ false z v =
       (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegral
         (A.realDualLineEmbedding W) Measure.haar (coneCompactCharacter (Φ := Φ) (s' := s') μ)
-        (coneCompactHom (Φ := Φ) (s' := s')) μ z v := by
+        (coneCompactUnitary (Φ := Φ) (s' := s')) μ z v := by
   rw [IsBaseAdapted.pairConeIntegral, pairConeIntegralWith_false,
     realDualLineModel_congr A X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0]
 
@@ -315,17 +315,17 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' m m' : Type*} 
 
 omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
 /-- The real Weil action of `(1, k_∞)` for `k` in the standard compact subgroup is the action of the
-cone integral: the character `coneCompactCharacter` times the unitary `coneCompactHom`. -/
+cone integral: the character `coneCompactCharacter` times the unitary `coneCompactUnitary`. -/
 theorem realPairWeil_one_infinitePart_eq (μ γ' : InfinitePlace E → ℤ)
     (k : adelicUnitaryGroup.maxCompact E t')
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
     realPairWeil Φ s' t' (fun w ↦ (Fintype.card n' : ℤ) / 2 - μ w) γ'
         (1, adelicUnitaryGroup.infinitePart E t' k) v =
       coneCompactCharacter (Φ := Φ) (s' := s') μ k •
-        Fock.weilRep _ (coneCompactHom (Φ := Φ) (s' := s') k) v := by
+        Fock.weilRep _ (coneCompactUnitary (Φ := Φ) (s' := s') k) v := by
   have h1 : (fun w ↦ fockUnitaryAt Φ w s' (1 : infiniteAdelicUnitaryGroup E s')) = 1 :=
     funext fun w ↦ map_one _
-  rw [realPairWeil_apply, Fock.piPairWeil_def, h1, coneCompactCharacter, coneCompactHom,
+  rw [realPairWeil_apply, Fock.piPairWeil_def, h1, coneCompactCharacter, coneCompactUnitary,
     _root_.smul_apply]
   congr 2
   simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply]
@@ -506,7 +506,7 @@ theorem integral_pairTheta_realLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < r)
           (A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
             (scalar Unit (y.2.2 : InfiniteAdeleRing E))
             (coneCompactCharacter (Φ := Φ) (s' := s') μ y.2.1 •
-              Fock.weilRep _ (coneCompactHom (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
+              Fock.weilRep _ (coneCompactUnitary (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ (r : ℂ))
@@ -515,14 +515,14 @@ theorem integral_pairTheta_realLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < r)
       ∫ p, W.localThetaIntegral a₀ h₄ h₇ hθ m₁ hc h Ψ
         ((A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegrand
           (X.realLineEmbedding W)
-          (coneCompactCharacter (Φ := Φ) (s' := s') μ) (coneCompactHom (Φ := Φ) (s' := s'))
+          (coneCompactCharacter (Φ := Φ) (s' := s') μ) (coneCompactUnitary (Φ := Φ) (s' := s'))
           μ r v p) g
         ∂Measure.haar.prod (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar) :=
   integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand W a₀ h₄ h₇ hθ m₁ hc h
     hΨ (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0)
     (continuous_realLineEmbedding X W).measurable
     (enorm_le_sqrt_card_mul_enorm_realLineEmbedding W hX) Measure.haar
-    (continuous_coneCompactCharacter μ) continuous_coneCompactHom μ hv
+    (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
       (scalar Unit (y : InfiniteAdeleRing E)))
     (fun a ↦ realLineModel_slice_realLineEmbedding hT₁ hT₁0 hT₂ hT₂0 a) hr g
@@ -538,7 +538,7 @@ theorem integrable_pairTheta_realLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.re)
           (A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
             (scalar Unit (y.2.2 : InfiniteAdeleRing E))
             (coneCompactCharacter (Φ := Φ) (s' := s') μ y.2.1 •
-              Fock.weilRep _ (coneCompactHom (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
+              Fock.weilRep _ (coneCompactUnitary (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ σ))
@@ -547,7 +547,7 @@ theorem integrable_pairTheta_realLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.re)
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0)
     (continuous_realLineEmbedding X W).measurable
     (enorm_le_sqrt_card_mul_enorm_realLineEmbedding W hX) Measure.haar
-    (continuous_coneCompactCharacter μ) continuous_coneCompactHom μ hv
+    (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
       (scalar Unit (y : InfiniteAdeleRing E)))
     (fun a ↦ realLineModel_slice_realLineEmbedding hT₁ hT₁0 hT₂ hT₂0 a) hσ g
@@ -564,7 +564,7 @@ theorem integral_pairTheta_realDualLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < 
           (A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
             (scalar Unit (y.2.2 : InfiniteAdeleRing E))
             (coneCompactCharacter (Φ := Φ) (s' := s') μ y.2.1 •
-              Fock.weilRep _ (coneCompactHom (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
+              Fock.weilRep _ (coneCompactUnitary (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ (r : ℂ))
@@ -573,14 +573,14 @@ theorem integral_pairTheta_realDualLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < 
       ∫ p, W.localThetaIntegral a₀ h₄ h₇ hθ m₁ hc h Ψ
         ((A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegrand
           (A.realDualLineEmbedding W)
-          (coneCompactCharacter (Φ := Φ) (s' := s') μ) (coneCompactHom (Φ := Φ) (s' := s'))
+          (coneCompactCharacter (Φ := Φ) (s' := s') μ) (coneCompactUnitary (Φ := Φ) (s' := s'))
           μ r v p) g
         ∂Measure.haar.prod (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar) :=
   integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand W a₀ h₄ h₇ hθ m₁ hc h
     hΨ (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0)
     (continuous_realDualLineEmbedding A W).measurable
     (enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding W hA) Measure.haar
-    (continuous_coneCompactCharacter μ) continuous_coneCompactHom μ hv
+    (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
       (scalar Unit (y : InfiniteAdeleRing E)))
     (fun a ↦ realDualLineModel_slice_realDualLineEmbedding hT₃ hT₃0 hT₄ hT₄0 a) hr g
@@ -596,7 +596,7 @@ theorem integrable_pairTheta_realDualLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.
           (A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
             (scalar Unit (y.2.2 : InfiniteAdeleRing E))
             (coneCompactCharacter (Φ := Φ) (s' := s') μ y.2.1 •
-              Fock.weilRep _ (coneCompactHom (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
+              Fock.weilRep _ (coneCompactUnitary (Φ := Φ) (s' := s') y.2.1) v))) (g, y.1) *
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ σ))
@@ -605,7 +605,7 @@ theorem integrable_pairTheta_realDualLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0)
     (continuous_realDualLineEmbedding A W).measurable
     (enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding W hA) Measure.haar
-    (continuous_coneCompactCharacter μ) continuous_coneCompactHom μ hv
+    (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
       (scalar Unit (y : InfiniteAdeleRing E)))
     (fun a ↦ realDualLineModel_slice_realDualLineEmbedding hT₃ hT₃0 hT₄ hT₄0 a) hσ g
