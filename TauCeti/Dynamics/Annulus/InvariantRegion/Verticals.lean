@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.Hom.Basic
 public import TauCeti.Topology.Instances.AddCircle.Annulus
-import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!

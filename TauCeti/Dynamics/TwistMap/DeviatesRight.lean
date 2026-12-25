@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Topology.Order.Hom.Basic
 public import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Order.OrderEmbedding

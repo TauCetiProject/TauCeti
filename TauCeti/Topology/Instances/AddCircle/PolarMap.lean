@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.Order.OrderEmbedding
 
