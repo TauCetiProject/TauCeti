@@ -11,7 +11,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.Algebra.Homology.DieudonneComplex.Colimits
 public import TauCeti.Algebra.Homology.DieudonneComplex.Decalage
 public import TauCeti.Algebra.Homology.DieudonneComplex.TorsionFreeQuotient
-import Mathlib.Algebra.Category.Grp.FilteredColimits
+import TauCeti.Algebra.Category.Grp.FilteredColimits
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
 # The saturation of a Dieudonné complex
@@ -111,9 +112,12 @@ section Cocone
 variable {hM} (c : Cocone (M.decalageSequence hM))
 
 /-- The morphism from `M` to the apex of a cocone on its sequence of iterated décalages. -/
-@[expose]
 def decalageSequenceι : M ⟶ c.pt :=
   c.ι.app 0
+
+/-- The morphism from `M` to the apex of a cocone is the leg at `0`. -/
+lemma decalageSequenceι_eq : decalageSequenceι c = c.ι.app 0 :=
+  (rfl)
 
 /-- The leg at `k` of a cocone on the sequence of iterated décalages. -/
 private noncomputable def stageι (k : ℕ) : (M.iteratedDecalage hM k).val ⟶ c.pt :=
@@ -145,15 +149,17 @@ private lemma decalageSequence_map_f_apply_eq_zero_iff (k m : ℕ) {n : ℤ}
   | zero =>
     have : (M.decalageSequence hM).map (homOfLE (Nat.le_add_right k 0)) = 𝟙 _ :=
       (M.decalageSequence hM).map_id k
-    rw [this]
-    rfl
+    rw [this, id_hom, HomologicalComplex.id_f, Function.iterate_zero_apply]
+    -- `x` lives in the `k`-th iterated décalage, which is `(M.decalageSequence hM).obj k` by
+    -- unfolding `decalageSequence`. `rw` does not unfold it, so `id_apply` is given as a term.
+    exact Eq.congr_left (AddCommGrpCat.id_apply _ x)
   | succ m ih =>
     rw [Function.iterate_succ_apply, ← ih]
     have h : (M.decalageSequence hM).map (homOfLE (Nat.le_add_right k (m + 1))) =
         (M.decalageSequence hM).map (homOfLE (Nat.le_add_right k m)) ≫
           (M.decalageSequence hM).map (homOfLE (Nat.le_add_right (k + m) 1)) := by
-      rw [← Functor.map_comp]
-      rfl
+      -- The endpoints `k + (m + 1)` and `(k + m) + 1` agree by definition of addition.
+      rw [← Functor.map_comp, homOfLE_comp]
     rw [h, decalageSequence_map_succ]
     -- The element underlying `α_F y` is `F y`, and the transition maps commute with `F`.
     refine Subtype.ext_iff.trans (Eq.congr_left ?_)
@@ -164,12 +170,6 @@ variable {c}
 section IsColimit
 
 variable (hc : IsColimit c)
-
-/-- The forgetful functor of abelian groups preserves sequential colimits: the shape `ℕ` is
-filtered and lives in `Type`, below the universe of the groups. -/
-private instance :
-    PreservesFilteredColimitsOfSize.{0, 0} (CategoryTheory.forget AddCommGrpCat.{u}) :=
-  preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} _
 
 include hc
 
@@ -218,9 +218,10 @@ lemma exists_decalageSequenceι_eq_F_iterate {n : ℤ} (z : c.pt.X n) :
     rw [Function.iterate_succ_apply]
     exact congrArg _ (F_stageι_succ_apply c k x).symm
 
-/-- Morphisms from the colimit of the iterated normalized décalages of `M` to a saturated
-Dieudonné complex are determined by their restrictions to `M`. -/
-lemma decalageSequence_hom_ext (hK : K.IsSaturated) {g g' : c.pt ⟶ K}
+/-- Morphisms from the colimit of the iterated normalized décalages of `M` to a Dieudonné complex
+with injective Frobenius, for instance a saturated one, are determined by their restrictions to
+`M`. -/
+lemma decalageSequence_hom_ext (hK : ∀ n, Function.Injective (K.F n).hom) {g g' : c.pt ⟶ K}
     (h : decalageSequenceι c ≫ g = decalageSequenceι c ≫ g') : g = g' := by
   -- The leg at `k` is `stageι c k`, whose source is stated as an iterated décalage.
   suffices h : ∀ k, stageι c k ≫ g = stageι c k ≫ g' from hc.hom_ext h
@@ -232,7 +233,7 @@ lemma decalageSequence_hom_ext (hK : K.IsSaturated) {g g' : c.pt ⟶ K}
         (M.iteratedDecalage hM k).val.toDecalage (M.iteratedDecalage hM k).property ≫
           stageι c (k + 1) ≫ g = stageι c k ≫ g :=
       (Category.assoc _ _ _).symm.trans (congrArg (· ≫ g) (toDecalage_comp_stageι c k))
-    exact decalage_hom_ext (M.iteratedDecalage hM k).property hK.injective_F
+    exact decalage_hom_ext (M.iteratedDecalage hM k).property hK
       ((hk g).trans (ih.trans (hk g').symm))
 
 end IsColimit
@@ -317,9 +318,9 @@ lemma exists_toSaturation_eq_F_iterate {n : ℤ} (z : M.saturation.X n) :
   obtain ⟨x, rfl⟩ := M.toTorsionFreeQuotient_f_surjective n y
   exact ⟨k, x, hy⟩
 
-/-- Morphisms from `Sat(M)` to a saturated Dieudonné complex are determined by their composites
-with `M ⟶ Sat(M)`. -/
-lemma saturation_hom_ext (hK : K.IsSaturated) {g g' : M.saturation ⟶ K}
+/-- Morphisms from `Sat(M)` to a Dieudonné complex with injective Frobenius, for instance a
+saturated one, are determined by their composites with `M ⟶ Sat(M)`. -/
+lemma saturation_hom_ext (hK : ∀ n, Function.Injective (K.F n).hom) {g g' : M.saturation ⟶ K}
     (h : M.toSaturation ≫ g = M.toSaturation ≫ g') : g = g' :=
   decalageSequence_hom_ext M.isColimitSaturationCocone hK <| torsionFreeQuotient_hom_ext <| by
     rw [← toSaturation_comp, ← toSaturation_comp, h]
@@ -339,7 +340,7 @@ lemma toSaturation_comp_saturationDesc (hK : K.IsSaturated) (f : M ⟶ K) :
 noncomputable def saturationHomEquiv (hK : K.IsSaturated) : (M.saturation ⟶ K) ≃ (M ⟶ K) where
   toFun g := M.toSaturation ≫ g
   invFun f := saturationDesc hK f
-  left_inv _ := saturation_hom_ext hK (toSaturation_comp_saturationDesc hK _)
+  left_inv _ := saturation_hom_ext hK.injective_F (toSaturation_comp_saturationDesc hK _)
   right_inv f := toSaturation_comp_saturationDesc hK f
 
 @[simp]
@@ -356,7 +357,7 @@ lemma saturationHomEquiv_symm_apply (hK : K.IsSaturated) (f : M ⟶ K) :
 lemma isIso_toSaturation_iff : IsIso M.toSaturation ↔ M.IsSaturated := by
   refine ⟨fun _ ↦ M.isSaturated_saturation.of_iso (asIso M.toSaturation).symm, fun hM ↦
     ⟨saturationDesc hM (𝟙 M), toSaturation_comp_saturationDesc hM _,
-      saturation_hom_ext M.isSaturated_saturation ?_⟩⟩
+      saturation_hom_ext M.isSaturated_saturation.injective_F ?_⟩⟩
   rw [toSaturation_comp_saturationDesc_assoc, Category.id_comp, Category.comp_id]
 
 variable (M) in
@@ -367,9 +368,9 @@ noncomputable def saturationIsoColimit (hM : ∀ n, IsSMulRegular (M.X n) p) :
   have hc := colimit.isColimit (M.decalageSequence hM)
   { hom := saturationDesc (isSaturated_of_isColimit_decalageSequence hc) (decalageSequenceι _)
     inv := decalageSequenceDesc hc M.isSaturated_saturation M.toSaturation
-    hom_inv_id := saturation_hom_ext M.isSaturated_saturation (by simp)
-    inv_hom_id := decalageSequence_hom_ext hc (isSaturated_of_isColimit_decalageSequence hc)
-      (by simp) }
+    hom_inv_id := saturation_hom_ext M.isSaturated_saturation.injective_F (by simp)
+    inv_hom_id := decalageSequence_hom_ext hc
+      (isSaturated_of_isColimit_decalageSequence hc).injective_F (by simp) }
 
 variable (M) in
 /-- For a `p`-torsion-free Dieudonné complex `M`, the cochain complex underlying `Sat(M)` is the
@@ -389,10 +390,16 @@ lemma toSaturation_hom_comp_saturationForgetIsoColimit_hom
     (hM : ∀ n, IsSMulRegular (M.X n) p) :
     M.toSaturation.hom ≫ (M.saturationForgetIsoColimit hM).hom =
       colimit.ι (M.decalageSequence hM ⋙ forget p) 0 := by
-  refine (Category.assoc _ _ _).symm.trans ?_
-  refine (congrArg (· ≫ (preservesColimitIso (forget p) _).hom)
-    (congrArg Hom.hom (M.toSaturation_comp_saturationIsoColimit_hom hM))).trans ?_
-  exact ι_preservesColimitIso_hom (forget p) _ 0
+  have h : (forget p).map M.toSaturation ≫ (forget p).map (M.saturationIsoColimit hM).hom ≫
+      (preservesColimitIso (forget p) (M.decalageSequence hM)).hom =
+        colimit.ι (M.decalageSequence hM ⋙ forget p) 0 := by
+    rw [← Functor.map_comp_assoc, toSaturation_comp_saturationIsoColimit_hom]
+    -- `M` is the term at `0` of the sequence by unfolding `decalageSequence`, which `rw` does
+    -- not do.
+    exact ι_preservesColimitIso_hom (forget p) _ 0
+  -- This is the claim, by the definitions of `saturationForgetIsoColimit` and of `forget`: the
+  -- functor `forget p` sends `f` to `f.hom`.
+  exact h
 
 end Saturation
 
@@ -410,74 +417,63 @@ lemma toSaturation_comp_saturationMap (f : M ⟶ N) :
 
 @[simp]
 lemma saturationMap_id : saturationMap (𝟙 M) = 𝟙 M.saturation :=
-  saturation_hom_ext M.isSaturated_saturation (by simp)
+  saturation_hom_ext M.isSaturated_saturation.injective_F (by simp)
 
 @[simp]
 lemma saturationMap_comp (f : M ⟶ N) (g : N ⟶ K) :
     saturationMap (f ≫ g) = saturationMap f ≫ saturationMap g :=
-  saturation_hom_ext K.isSaturated_saturation (by simp)
+  saturation_hom_ext K.isSaturated_saturation.injective_F (by simp)
 
 @[reassoc (attr := simp)]
 lemma saturationMap_comp_saturationDesc (hK : K.IsSaturated) (f : M ⟶ N) (g : N ⟶ K) :
     saturationMap f ≫ saturationDesc hK g = saturationDesc hK (f ≫ g) :=
-  saturation_hom_ext hK (by simp)
+  saturation_hom_ext hK.injective_F (by simp)
 
 /-- The factorization of `f ≫ g` through `Sat(M)` is the factorization of `f` followed by `g`. -/
 @[reassoc]
 lemma saturationDesc_comp (hN : N.IsSaturated) (hK : K.IsSaturated) (f : M ⟶ N) (g : N ⟶ K) :
     saturationDesc hN f ≫ g = saturationDesc hK (f ≫ g) :=
-  saturation_hom_ext hK (by simp)
+  saturation_hom_ext hK.injective_F (by simp)
 
 @[simp]
 lemma saturationDesc_toSaturation :
     saturationDesc M.isSaturated_saturation M.toSaturation = 𝟙 M.saturation :=
-  saturation_hom_ext M.isSaturated_saturation (by simp)
+  saturation_hom_ext M.isSaturated_saturation.injective_F (by simp)
 
 variable (p) in
 /-- The saturation functor from Dieudonné complexes to saturated Dieudonné complexes. -/
 @[expose, simps! obj_obj map_hom]
-noncomputable def saturationFunctor : DieudonneComplex.{u} p ⥤ Saturated.{u} p where
-  obj M := ⟨M.saturation, M.isSaturated_saturation⟩
-  map f := ObjectProperty.homMk (saturationMap f)
-  map_id M := by
-    ext1
-    exact saturationMap_id
-  map_comp f g := by
-    ext1
-    exact saturationMap_comp f g
+noncomputable def saturationFunctor : DieudonneComplex.{u} p ⥤ Saturated.{u} p :=
+  ObjectProperty.lift _
+    { obj M := M.saturation
+      map f := saturationMap f } isSaturated_saturation
+
+variable (p) in
+/-- The canonical morphisms `M ⟶ Sat(M)` as a natural transformation. -/
+private noncomputable def toSaturationNatTrans :
+    𝟭 (DieudonneComplex.{u} p) ⟶ saturationFunctor.{u} p ⋙ saturatedInclusion.{u} p where
+  app M := M.toSaturation
+  naturality _ _ f := (toSaturation_comp_saturationMap f).symm
 
 variable (p) in
 /-- Saturation is left adjoint to the inclusion of saturated Dieudonné complexes into all
 Dieudonné complexes (Bhatt–Lurie–Mathew, Corollary 2.3.2). -/
 noncomputable def saturationAdjunction :
     saturationFunctor.{u} p ⊣ saturatedInclusion.{u} p :=
-  Adjunction.mkOfUnitCounit
-    { unit := { app M := M.toSaturation
-                naturality _ _ f := (toSaturation_comp_saturationMap f).symm }
-      counit :=
-        { app K := ObjectProperty.homMk (saturationDesc K.property (𝟙 K.obj))
-          naturality K L f := by
-            ext1
-            refine (saturationMap_comp_saturationDesc L.property f.hom (𝟙 _)).trans ?_
-            refine .trans ?_ (saturationDesc_comp K.property L.property (𝟙 _) f.hom).symm
-            rw [Category.comp_id, Category.id_comp] }
-      left_triangle := by
-        ext M : 3
-        refine (saturationMap_comp_saturationDesc M.isSaturated_saturation _ (𝟙 _)).trans ?_
-        exact (congrArg _ (Category.comp_id _)).trans saturationDesc_toSaturation
-      right_triangle := by
-        ext K : 2
-        exact toSaturation_comp_saturationDesc K.property (𝟙 _) }
+  ObjectProperty.adjunctionOfBijectiveComp (toSaturationNatTrans p) isSaturated_saturation
+    fun _ _ hK ↦ (saturationHomEquiv hK).bijective
 
 @[simp]
 lemma saturationAdjunction_unit_app (M : DieudonneComplex.{u} p) :
     (saturationAdjunction p).unit.app M = M.toSaturation :=
-  (rfl)
+  ObjectProperty.adjunctionOfBijectiveComp_unit_app (toSaturationNatTrans p) _ _ M
 
 @[simp]
 lemma saturationAdjunction_counit_app_hom (K : Saturated.{u} p) :
-    ((saturationAdjunction p).counit.app K).hom = saturationDesc K.property (𝟙 K.obj) :=
-  (rfl)
+    ((saturationAdjunction p).counit.app K).hom = saturationDesc K.property (𝟙 K.obj) := by
+  refine saturation_hom_ext K.property.injective_F ?_
+  rw [toSaturation_comp_saturationDesc, ← saturationAdjunction_unit_app]
+  exact (saturationAdjunction p).right_triangle_components K
 
 /-- Saturated Dieudonné complexes form a reflective subcategory of Dieudonné complexes. -/
 noncomputable instance : Reflective (saturatedInclusion.{u} p) where

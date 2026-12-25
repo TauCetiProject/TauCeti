@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Saturated Dieudonné complexes and the Verschiebung
@@ -163,9 +164,8 @@ lemma IsSaturated.of_iso {N : DieudonneComplex.{u} p} (hM : M.IsSaturated) (e : 
     obtain ⟨y, hy⟩ := (mem_decalageAddSubgroup_iff _ _).1 hx
     obtain ⟨b, rfl⟩ := (hb (n + 1)).2 y
     -- `e` commutes with `d`, so `d a = p • b` and `a` lies in the image of the Frobenius of `M`.
-    have hd := ConcreteCategory.congr_hom (e.hom.hom.comm n (n + 1)) a
-    simp only [ConcreteCategory.comp_apply] at hd
-    obtain ⟨c, rfl⟩ := hM.mem_range_F_iff.2 ⟨b, (hb (n + 1)).1 (by rw [map_nsmul, hy, hd])⟩
+    obtain ⟨c, rfl⟩ := hM.mem_range_F_iff.2 ⟨b, (hb (n + 1)).1 (by
+      rw [map_nsmul, hy, HomologicalComplex.Hom.comm_apply])⟩
     exact ⟨(e.hom.hom.f n).hom c, (Hom.comm_F_apply e.hom n c).symm⟩
 
 /-- A `p`-torsion-free Dieudonné complex is saturated iff `α_F : M ⟶ E_p(M)` is an

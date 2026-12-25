@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Colimits of Dieudonné complexes
@@ -148,7 +149,9 @@ variable [IsFiltered J] [HasColimitsOfShape J AddCommGrpCat.{u}]
 include hc
 
 omit [IsFiltered J] in
-/-- Every element of a colimit of Dieudonné complexes comes from a term of the diagram. -/
+/-- If the forgetful functor from abelian groups to types preserves colimits of shape `J`, for
+instance for small filtered `J`, then every element of a colimit of Dieudonné complexes of shape `J`
+comes from a term of the diagram. -/
 lemma isColimit_exists_rep {n : ℤ} (x : c.pt.X n) :
     ∃ (j : J) (y : (G.obj j).X n), ((c.ι.app j).hom.f n).hom y = x :=
   Concrete.isColimit_exists_rep _
@@ -181,18 +184,14 @@ lemma isColimit_exists_rep_mem_decalageAddSubgroup {n : ℤ} {x : c.pt.X n}
   have hw {i j : J} (f : i ⟶ j) (m : ℤ) (y : (G.obj i).X m) :
       ((c.ι.app j).hom.f m).hom (((G.map f).hom.f m).hom y) = ((c.ι.app i).hom.f m).hom y :=
     ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (congrArg Hom.hom (c.w f)) m) y
-  have hd {M N : DieudonneComplex.{u} p} (g : M ⟶ N) (y : M.X n) :
-      (g.hom.f (n + 1)).hom ((M.d n (n + 1)).hom y) =
-        (N.d n (n + 1)).hom ((g.hom.f n).hom y) :=
-    (ConcreteCategory.congr_hom (g.hom.comm n (n + 1)) y).symm
   obtain ⟨z, hz⟩ := (mem_decalageAddSubgroup_iff _ _).1 hx
   obtain ⟨i, x, rfl⟩ := isColimit_exists_rep hc x
   obtain ⟨j, z, rfl⟩ := isColimit_exists_rep hc z
   -- The relation `p • z = d x` holds after moving `x` and `z` to a common later term `k`.
-  rw [← hw (IsFiltered.leftToMax i j) n x, ← hw (IsFiltered.rightToMax i j) (n + 1) z, ← hd,
-    ← map_nsmul, isColimit_ι_eq_iff hc] at hz
+  rw [← hw (IsFiltered.leftToMax i j) n x, ← hw (IsFiltered.rightToMax i j) (n + 1) z,
+    HomologicalComplex.Hom.comm_apply, ← map_nsmul, isColimit_ι_eq_iff hc] at hz
   obtain ⟨k, f, hf⟩ := hz
-  rw [map_nsmul, hd] at hf
+  rw [map_nsmul, ← HomologicalComplex.Hom.comm_apply] at hf
   exact ⟨k, _, (mem_decalageAddSubgroup_iff _ _).2 ⟨_, hf⟩, (hw f n _).trans (hw _ n x)⟩
 
 end Elements

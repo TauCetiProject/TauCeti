@@ -67,8 +67,15 @@ noncomputable def decalage : DieudonneComplex.{u} p :=
 @[simp]
 lemma decalage_F_apply {n : ℤ} (x : (M.decalage hM).X n) :
     Subtype.val (((M.decalage hM).F n).hom x) = (M.F n).hom x.val :=
-  (congrArg Subtype.val (normalizedDecalageMap_f_apply hM _ _ n x)).trans
-    (toNormalizedDecalage_f_apply M hM n x.val)
+  -- The terms of `M.decalage hM` are those of `normalizedDecalage M.toCochainComplex p hM` by
+  -- unfolding `decalage`. `rw` does not unfold it, so the steps are given as terms.
+  calc
+    _ = Subtype.val (Subtype.val (((normalizedDecalageMap hM (isSMulRegular_normalizedDecalage hM)
+          (M.toNormalizedDecalage hM)).f n).hom x)) :=
+      congrArg Subtype.val (ofNormalizedDecalage_F_apply _ _ _ n x)
+    _ = Subtype.val (((M.toNormalizedDecalage hM).f n).hom x.val) :=
+      congrArg Subtype.val (normalizedDecalageMap_f_apply hM _ _ n x)
+    _ = (M.F n).hom x.val := toNormalizedDecalage_f_apply M hM n x.val
 
 /-- The normalized décalage of a `p`-torsion-free Dieudonné complex is `p`-torsion-free. -/
 lemma isSMulRegular_decalage (n : ℤ) : IsSMulRegular ((M.decalage hM).X n) p :=
@@ -79,11 +86,16 @@ variable (M) in
 `α_F : M ⟶ E_p(M)`. -/
 noncomputable def toDecalage : M ⟶ M.decalage hM where
   hom := M.toNormalizedDecalage hM
-  comm_F _ := by
+  comm_F n := by
     ext x
-    refine Subtype.ext ((toNormalizedDecalage_f_apply M hM _ _).trans ?_)
-    refine Eq.trans ?_ (decalage_F_apply hM _).symm
-    exact congrArg (M.F _).hom (toNormalizedDecalage_f_apply M hM _ x).symm
+    apply Subtype.ext
+    -- Both sides are `F (F x)`. As in `decalage_F_apply`, the terms of `M.decalage hM` are those of
+    -- the normalized décalage by unfolding `decalage`, which `rw` does not do.
+    calc
+      _ = (M.F n).hom ((M.F n).hom x) := toNormalizedDecalage_f_apply M hM n _
+      _ = (M.F n).hom (Subtype.val (((M.toNormalizedDecalage hM).f n).hom x)) := by
+        rw [toNormalizedDecalage_f_apply]
+      _ = _ := (decalage_F_apply hM _).symm
 
 @[simp]
 lemma toDecalage_hom : (M.toDecalage hM).hom = M.toNormalizedDecalage hM :=
@@ -105,12 +117,16 @@ noncomputable def decalageMap (f : M ⟶ N) : M.decalage hM ⟶ N.decalage hN wh
   hom := normalizedDecalageMap hM hN f.hom
   comm_F n := by
     ext x
-    refine Subtype.ext ?_
-    refine (normalizedDecalageMap_f_apply hM hN f.hom n _).trans ?_
-    refine Eq.trans ?_ (decalage_F_apply hN _).symm
-    refine (congrArg (f.hom.f n).hom (decalage_F_apply hM x)).trans ?_
-    refine (f.comm_F_apply n x.val).trans (congrArg (N.F n).hom ?_)
-    exact (normalizedDecalageMap_f_apply hM hN f.hom n x).symm
+    apply Subtype.ext
+    -- Both sides are `f (F x) = F (f x)`. As in `decalage_F_apply`, the terms of the décalages are
+    -- those of the normalized décalages by unfolding `decalage`, which `rw` does not do.
+    calc
+      _ = (f.hom.f n).hom (Subtype.val (((M.decalage hM).F n).hom x)) :=
+        normalizedDecalageMap_f_apply hM hN f.hom n _
+      _ = (N.F n).hom ((f.hom.f n).hom x.val) := by rw [decalage_F_apply, f.comm_F_apply]
+      _ = (N.F n).hom (Subtype.val (((normalizedDecalageMap hM hN f.hom).f n).hom x)) :=
+        congrArg (N.F n).hom (normalizedDecalageMap_f_apply hM hN f.hom n x).symm
+      _ = _ := (decalage_F_apply hN _).symm
 
 @[simp]
 lemma decalageMap_hom (f : M ⟶ N) :

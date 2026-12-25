@@ -7,6 +7,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import TauCeti.Algebra.Group.Primary.Basic
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The `p`-torsion-free quotient of a Dieudonné complex
@@ -136,7 +137,7 @@ noncomputable def torsionFreeQuotientDesc : M.torsionFreeQuotient ⟶ N where
       comm' i j _ := by
         ext y
         obtain ⟨x, rfl⟩ := M.toTorsionFreeQuotient_f_surjective i y
-        exact ConcreteCategory.congr_hom (f.hom.comm i j) x }
+        exact f.hom.comm_apply i j x }
   comm_F n := by
     ext y
     obtain ⟨x, rfl⟩ := M.toTorsionFreeQuotient_f_surjective n y
