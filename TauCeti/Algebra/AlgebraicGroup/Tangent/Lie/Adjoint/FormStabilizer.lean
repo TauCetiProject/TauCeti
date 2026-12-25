@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 
 /-!
 # Points preserving a bilinear form on the Lie algebra
@@ -15,8 +16,9 @@ Let `G` be an affine group over a commutative ring `R` with coordinate Hopf alge
 projective cotangent space, let `𝔤` be its Lie algebra and let `Φ` be a bilinear form on `𝔤`. For
 a commutative `R`-algebra `B`, the points `g ∈ G(B)` whose adjoint action on `B ⊗[R] 𝔤` preserves
 the `B`-bilinear extension of `Φ` form a subgroup of `G(B)`
-(`Derivation.adjointFormStabilizer`), which is functorial in `B`
-(`Derivation.mapValue_mem_adjointFormStabilizer`).
+(`Derivation.adjointFormStabilizer`), the preimage of the isometry group
+`LinearMap.isometryGroup` of that form. It is functorial in `B`
+(`Derivation.adjointFormStabilizerMap`).
 
 The condition is not implied by invariance of `Φ` under the Lie algebra: that says nothing about
 a disconnected group.
@@ -39,34 +41,27 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable (B Φ) in
 /-- The points `g ∈ G(B)` whose adjoint action preserves the `B`-bilinear extension of a bilinear
 form `Φ` on the Lie algebra of `G`. -/
-def adjointFormStabilizer : Subgroup (WithConv (H →ₐ[R] B)) where
-  carrier := {g | (Φ.baseChange B).IsOrthogonal (adjointLieAut R H B g)}
-  one_mem' u v := by simp only [map_one, one_apply_eq_self]
-  mul_mem' {g h} hg hh u v := by
-    simp only [map_mul, mul_apply_eq_comp]
-    exact (hg _ _).trans (hh u v)
-  inv_mem' {g} hg u v := by
-    simpa using (hg ((adjointLieAut R H B g)⁻¹ u) ((adjointLieAut R H B g)⁻¹ v)).symm
+noncomputable def adjointFormStabilizer : Subgroup (WithConv (H →ₐ[R] B)) :=
+  (LinearMap.isometryGroup (Φ.baseChange B)).comap
+    (LieEquiv.toLinearEquivMonoidHom.comp (adjointLieAut R H B))
 
 /-- Membership in `Derivation.adjointFormStabilizer`. -/
 @[simp]
 theorem mem_adjointFormStabilizer_iff {g : WithConv (H →ₐ[R] B)} :
-    g ∈ adjointFormStabilizer B Φ ↔ (Φ.baseChange B).IsOrthogonal (adjointLieAut R H B g) :=
-  Iff.rfl
+    g ∈ adjointFormStabilizer B Φ ↔ (Φ.baseChange B).IsOrthogonal (adjointLieAut R H B g) := by
+  simp [adjointFormStabilizer, LinearMap.IsOrthogonal]
 
 /-- A point preserving `Φ` preserves every multiple of `Φ`. -/
 theorem adjointFormStabilizer_le_of_eq_smul {k : R} (h : Ψ = k • Φ) :
     adjointFormStabilizer B Φ ≤ adjointFormStabilizer B Ψ := by
-  intro g hg
-  rw [mem_adjointFormStabilizer_iff] at hg ⊢
-  intro u v
-  simp only [h, LinearMap.BilinForm.baseChange_smul, LinearMap.smul_apply, hg u v]
+  rw [h, adjointFormStabilizer, adjointFormStabilizer, LinearMap.BilinForm.baseChange_smul]
+  exact Subgroup.comap_mono (LinearMap.isometryGroup_le_isometryGroup_smul _ _)
 
 /-- For a commutative group every point preserves every form. -/
 @[simp]
 theorem adjointFormStabilizer_eq_top_of_isCocomm [Coalgebra.IsCocomm R H] :
     adjointFormStabilizer B Φ = ⊤ :=
-  (Subgroup.eq_top_iff' _).2 fun g u v ↦ by
+  (Subgroup.eq_top_iff' _).2 fun g ↦ mem_adjointFormStabilizer_iff.2 fun u v ↦ by
     rw [adjointLieAut_eq_one_of_isCocomm, one_apply_eq_self, one_apply_eq_self]
 
 /-- **Change of coefficients** carries points preserving `Φ` to points preserving `Φ`. -/
@@ -103,5 +98,20 @@ theorem coe_adjointFormStabilizerMap {C : Type*} [CommRing C] [Algebra R C] (φ 
     (g : adjointFormStabilizer B Φ) :
     (adjointFormStabilizerMap Φ φ g : WithConv (H →ₐ[R] C)) = AlgHom.mapValue φ g :=
   (rfl)
+
+/-- The identity of the coefficients induces the identity on the points preserving `Φ`. -/
+@[simp]
+theorem adjointFormStabilizerMap_id :
+    adjointFormStabilizerMap Φ (AlgHom.id R B) = MonoidHom.id (adjointFormStabilizer B Φ) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    rw [coe_adjointFormStabilizerMap, AlgHom.mapValue_id, MonoidHom.id_apply, MonoidHom.id_apply]
+
+/-- Change of coefficients along a composite is the composite of the changes of coefficients. -/
+theorem adjointFormStabilizerMap_comp {C D : Type*} [CommRing C] [Algebra R C] [CommRing D]
+    [Algebra R D] (ψ : C →ₐ[R] D) (φ : B →ₐ[R] C) :
+    adjointFormStabilizerMap Φ (ψ.comp φ) =
+      (adjointFormStabilizerMap Φ ψ).comp (adjointFormStabilizerMap Φ φ) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simp only [coe_adjointFormStabilizerMap, AlgHom.mapValue_comp, MonoidHom.comp_apply]
 
 end Derivation

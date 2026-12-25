@@ -31,7 +31,8 @@ The example is a loop group, with `φ = Ad` and `θ = dlog`. Such an action indu
   (`TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut`);
 * an action on `Û` by continuous algebra automorphisms
   (`TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut`), because for every `g` and
-  `n` there is `m` with `g · I_m ⊆ I_n`.
+  `n` there is `m` with `g · I_m ⊆ I_n`
+  (`TauCeti.CurrentAlgebra.MaurerCartanAction.exists_forall_envelopingAut_mem_orderLeftIdeal`).
 
 ## References
 
@@ -61,6 +62,7 @@ variable (Γ) in
 /-- A **Maurer–Cartan action** of a group `Γ` on the formal currents, for a bilinear form `Φ`: an
 action by Lie automorphisms, each shifting orders by a bounded amount, and a crossed homomorphism
 `θ` into the currents which forms a Maurer–Cartan pair with it at every element of `Γ`. -/
+@[ext]
 structure MaurerCartanAction (Φ : LinearMap.BilinForm R L) where
   /-- The action on the formal currents. -/
   toMonoidHom : Γ →* (C ≃ₗ⁅R⁆ C)
@@ -82,6 +84,11 @@ variable {Φ : LinearMap.BilinForm R L}
 @[simp]
 theorem logDeriv_one (ρ : MaurerCartanAction Γ Φ) : ρ.logDeriv 1 = 0 := by
   simpa using ρ.logDeriv_mul 1 1
+
+/-- The crossed homomorphism at an inverse: `θ g⁻¹ = -φ g⁻¹ (θ g)`. -/
+theorem logDeriv_inv (ρ : MaurerCartanAction Γ Φ) (g : Γ) :
+    ρ.logDeriv g⁻¹ = -ρ.toMonoidHom g⁻¹ (ρ.logDeriv g) :=
+  eq_neg_of_add_eq_zero_left <| by rw [← ρ.logDeriv_mul, inv_mul_cancel, logDeriv_one]
 
 /-- Each element of the group acts continuously on the formal currents. -/
 theorem continuous_toMonoidHom (ρ : MaurerCartanAction Γ Φ) (g : Γ) :
@@ -184,6 +191,15 @@ theorem exists_nat_forall_envelopingAut_envelopingι_mem (g : Γ) (n : ℕ) :
   obtain ⟨M, hM⟩ := ρ.exists_forall_envelopingAut_envelopingι_mem hΦ hΦs a g n
   exact ⟨M.toNat, fun u hu ↦ hM u (orderSubmodule_antitone R L (Int.self_le_toNat M) hu)⟩
 
+/-- **The action is continuous for the left ideals `I_N`.** For every `g` and every `N` there is `M`
+with `g · I_M ⊆ I_N`. Applied to `g⁻¹` this is the estimate for the inverse. -/
+theorem exists_forall_envelopingAut_mem_orderLeftIdeal (g : Γ) (N : ℤ) :
+    ∃ M : ℤ, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a M,
+      ρ.envelopingAut hΦ hΦs a g x ∈ orderLeftIdeal Φ hΦ hΦs a N := by
+  obtain ⟨M, hM⟩ := ρ.exists_forall_envelopingAut_envelopingι_mem hΦ hΦs a g N
+  exact ⟨M, fun x hx ↦
+    orderLeftIdeal_le_comap (g := (ρ.envelopingAut hΦ hΦs a g).toAlgHom) hM hx⟩
+
 /-- **The induced action on the completed enveloping algebra** `Û = lim_n U / I_n`, by the
 continuous extensions of the automorphisms of `U`. -/
 def completedEnvelopingAut :
@@ -220,6 +236,11 @@ theorem completedEnvelopingAut_toCompletedEnveloping (g : Γ) (x : UK) :
 theorem continuous_completedEnvelopingAut (g : Γ) :
     Continuous (ρ.completedEnvelopingAut hΦ hΦs a g) :=
   continuous_completedEnvelopingAutHom _ _ g
+
+/-- The inverse of the action of `g` on the completion is the action of `g⁻¹`. -/
+theorem completedEnvelopingAut_symm (g : Γ) :
+    (ρ.completedEnvelopingAut hΦ hΦs a g).symm = ρ.completedEnvelopingAut hΦ hΦs a g⁻¹ := by
+  rw [map_inv, AlgEquiv.aut_inv]
 
 /-- The inverse of the action of each element of the group on the completion is continuous. -/
 theorem continuous_completedEnvelopingAut_symm (g : Γ) :

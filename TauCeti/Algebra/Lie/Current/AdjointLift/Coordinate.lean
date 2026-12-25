@@ -18,8 +18,9 @@ Let `G` be an affine group over a field `K`, with finite-dimensional cotangent s
 `𝔤`, let `Φ` be an invariant symmetric form on `𝔤`, and let `ĝ = 𝔤⸨t⸩ ⊕ K K` be the residue central
 extension of `Φ`. Two groups act on `ĝ` and on its enveloping algebra `U = U(ĝ) / (ι K - a)`:
 
-* the loops `g ∈ G(K⸨t⸩)` preserving `Φ`, through `TauCeti.CurrentAlgebra.loopLift` and
-  `TauCeti.CurrentAlgebra.loopEnvelopingAut`;
+* the loops `g ∈ G(K⸨t⸩)` preserving `Φ`, through `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`
+  and `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut` for their Maurer–Cartan action
+  `TauCeti.CurrentAlgebra.loopMaurerCartanAction`;
 * the coordinate changes of `K⟦t⟧`, which substitute in the currents and fix the central element,
   through `TauCeti.CurrentAlgebra.coordinateExtensionLieEquiv` and
   `TauCeti.CurrentAlgebra.coordinateEnvelopingAut`.
@@ -30,10 +31,10 @@ this file proves the semidirect conjugacy
 
 `a_(φ • g) = a_σ a_g a_σ⁻¹`
 
-on `ĝ` (`TauCeti.CurrentAlgebra.loopLift_smul_coordinateExtensionLieEquiv`) and on `U`
-(`TauCeti.CurrentAlgebra.loopEnvelopingAut_smul`). The adjoint action is natural in the coefficients
-(`TauCeti.CurrentAlgebra.loopAdjoint_smul_substLieEquiv`), while the logarithmic derivative
-transforms as a differential form, `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`
+on `ĝ` (`TauCeti.CurrentAlgebra.lift_loopMaurerCartanAction_smul_coordinateExtensionLieEquiv`) and
+on `U` (`TauCeti.CurrentAlgebra.envelopingAut_loopMaurerCartanAction_smul`). The adjoint action is
+natural in the coefficients (`TauCeti.CurrentAlgebra.loopAdjoint_smul_substLieEquiv`), while the
+logarithmic derivative transforms as a differential form, `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`
 (`TauCeti.CurrentAlgebra.loopLogDeriv_smul`), so the central term `Res Φ(dlog g, Ad g u)` is
 unchanged by invariance of the residue.
 
@@ -163,27 +164,31 @@ variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K 
 
 /-- **The affine action of loops commutes with coordinate changes**: on `ĝ`, acting by `φ • g` after
 substituting `φ⁻¹` is substituting `φ⁻¹` after acting by `g`. -/
-theorem loopLift_smul_coordinateExtensionLieEquiv (φ : FormalCoordinate K)
+theorem lift_loopMaurerCartanAction_smul_coordinateExtensionLieEquiv (φ : FormalCoordinate K)
     (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ)
     (v : LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs)) :
-    loopLift hΦ hΦs (φ • g) (coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv v) =
-      coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv (loopLift hΦ hΦs g v) := by
+    (loopMaurerCartanAction K H Φ).lift hΦ hΦs (φ • g)
+        (coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv v) =
+      coordinateExtensionLieEquiv Φ hΦ hΦs φ⁻¹.substAlgEquiv
+        ((loopMaurerCartanAction K H Φ).lift hΦ hΦs g v) := by
   obtain ⟨⟨u, z⟩, rfl⟩ := (LieAlgebra.ofProd _).surjective v
-  simp only [coordinateExtensionLieEquiv_ofProd, loopLift_ofProd,
+  simp only [coordinateExtensionLieEquiv_ofProd, MaurerCartanAction.lift_ofProd,
+    loopMaurerCartanAction_toMonoidHom_apply, loopMaurerCartanAction_logDeriv,
     FormalCoordinate.ofAlgEquiv_substAlgEquiv, coe_smul_adjointFormStabilizer,
     loopAdjoint_smul_substLieEquiv, loopLogDeriv_smul,
     residueProductPairing_derivative_smul_substLieEquiv]
 
 /-- **The semidirect conjugacy on the enveloping algebra**: `a_(φ • g) = a_σ a_g a_σ⁻¹` on
 `U(ĝ) / (ι K - a)`, where `σ` substitutes the inverse coordinate `φ⁻¹`. -/
-theorem loopEnvelopingAut_smul (φ : FormalCoordinate K)
+theorem envelopingAut_loopMaurerCartanAction_smul (φ : FormalCoordinate K)
     (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
-    loopEnvelopingAut hΦ hΦs a (φ • g) =
-      coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv * loopEnvelopingAut hΦ hΦs a g *
+    (loopMaurerCartanAction K H Φ).envelopingAut hΦ hΦs a (φ • g) =
+      coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv *
+        (loopMaurerCartanAction K H Φ).envelopingAut hΦ hΦs a g *
         (coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv)⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
   exact AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
-    simp [loopLift_smul_coordinateExtensionLieEquiv]
+    simp [lift_loopMaurerCartanAction_smul_coordinateExtensionLieEquiv]
 
 end Field
 

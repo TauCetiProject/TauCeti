@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Basic
-public import TauCeti.Algebra.Lie.Current.AdjointLift.Completion
 public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
 
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
@@ -18,7 +17,8 @@ Let `G` be an affine group over a commutative ring `R` with finite projective co
 Lie algebra `𝔤`, let `Φ` be an invariant symmetric bilinear form on `𝔤`, and let `Û` be the
 completed enveloping algebra of the residue central extension of `𝔤((t))` at the central value `a`,
 on which the loops `G(R((t)))` preserving `Φ` act
-(`TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut`). Let `S` be a commutative `R`-algebra which is
+(`TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut` for the Maurer–Cartan action
+`TauCeti.CurrentAlgebra.loopMaurerCartanAction`). Let `S` be a commutative `R`-algebra which is
 a finite projective `R`-module, for instance a finite-dimensional algebra over a field. This file
 extends the action coefficientwise: the group of loops `g ∈ G(S((t)))` preserving `Φ` acts on
 `S ⊗[R] Û` by automorphisms of `S`-algebras
@@ -42,7 +42,7 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
   for the action on the generators.
 * `TauCeti.CurrentAlgebra.exists_forall_baseChangeLoopCompletedEnvelopingAut_mem`: each loop is
   continuous for the coefficient extensions of the left ideals `ker (Û → U / I_n)`.
-* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_tmul_loopCompletedEnvelopingAut`: the
+* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_tmul_loopMaurerCartanAction`: the
   comparison `S ⊗[R] Û → Û_S` commutes with loops over `R`, for every `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul`:
   a loop `g` over `R` acts on `S ⊗[R] Û` by `s ⊗ x ↦ s ⊗ g · x`.
@@ -91,22 +91,26 @@ local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 -- The loops over `R` preserving `Φ`, as loops with coefficients in `S`.
 local notation "bS" =>
   Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S))
--- The action of the loops with coefficients in `S` on `Û_S`.
+-- The action of the loops over `R` on `Û`, and of the loops with coefficients in `S` on `Û_S`.
+local notation "ρR" => MaurerCartanAction.completedEnvelopingAut
+  (loopMaurerCartanAction R H Φ) hΦ hΦs a
 local notation "ρS" => MaurerCartanAction.completedEnvelopingAut
   (baseChangeLoopMaurerCartanAction S Φ) hΦS hΦsS aS
 
 /-! ### Loops over the base ring -/
 
 /-- **The comparison of enveloping algebras commutes with loops over `R`.** -/
-theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut
+theorem envelopingBaseChangeHom_tmul_loopMaurerCartanAction
     (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (b : UR) :
-    envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ loopEnvelopingAut hΦ hΦs a g b) =
+    envelopingBaseChangeHom S Φ hΦ hΦs a
+        (s ⊗ₜ (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a g b) =
       (baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g)
         (envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ b)) := by
   let : Algebra R US := Algebra.compHom _ (algebraMap R S)
   have : IsScalarTower R S US := .of_algebraMap_eq fun _ ↦ rfl
   have h : (envelopingBaseChangeHom S Φ hΦ hΦs a).comp
-        (Algebra.TensorProduct.map (.id S S) (loopEnvelopingAut hΦ hΦs a g : UR →ₐ[R] UR)) =
+        (Algebra.TensorProduct.map (.id S S)
+          ((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a g : UR →ₐ[R] UR)) =
       ((baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g) : US →ₐ[S] US).comp
         (envelopingBaseChangeHom S Φ hΦ hΦs a) := by
     refine Algebra.TensorProduct.ext_ring <| algHom_ext_envelopingι _ _ fun u ↦ ?_
@@ -116,9 +120,10 @@ theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut
         (IsScalarTower.algebraMap_apply R S (S ⊗[R] UR) r)
     simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
       Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      AlgEquiv.coe_toAlgHom, loopEnvelopingAut_envelopingι, TensorProduct.tmul_sub, map_sub, hr,
-      AlgHom.commutes, envelopingBaseChangeHom_tmul_envelopingι,
-      MaurerCartanAction.envelopingAut_envelopingι,
+      AlgEquiv.coe_toAlgHom, TensorProduct.tmul_sub, map_sub, hr, AlgHom.commutes,
+      envelopingBaseChangeHom_tmul_envelopingι,
+      MaurerCartanAction.envelopingAut_envelopingι, loopMaurerCartanAction_toMonoidHom_apply,
+      loopMaurerCartanAction_logDeriv,
       baseChangeLoopMaurerCartanAction_toMonoidHom_apply, baseChangeLoopMaurerCartanAction_logDeriv,
       Derivation.coe_adjointFormStabilizerMap, baseChangeLoopAdjoint_mapValue_baseChangeHom_tmul,
       baseChangeLoopLogDeriv_mapValue, residueProductPairing_baseChangeHom_one_tmul]
@@ -127,18 +132,18 @@ theorem envelopingBaseChangeHom_tmul_loopEnvelopingAut
 
 /-- **The comparison of completed enveloping algebras commutes with loops over `R`**, for every
 `R`-algebra `S`. -/
-theorem completedEnvelopingBaseChangeHom_tmul_loopCompletedEnvelopingAut
+theorem completedEnvelopingBaseChangeHom_tmul_loopMaurerCartanAction
     (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (x : Û) :
-    completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ loopCompletedEnvelopingAut hΦ hΦs a g x) =
+    completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ ρR g x) =
       ρS (bS g) (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ x)) := by
   refine congr_fun ((ModuleTower.denseRange_toLimQuotients _
     (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
       ((continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s).comp
-        (continuous_loopCompletedEnvelopingAut g))
+        (MaurerCartanAction.continuous_completedEnvelopingAut _ _ _ _ g))
       ((MaurerCartanAction.continuous_completedEnvelopingAut _ _ _ _ _).comp
         (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s))
       (funext fun b ↦ ?_)) x
-  simp [envelopingBaseChangeHom_tmul_loopEnvelopingAut]
+  simp [envelopingBaseChangeHom_tmul_loopMaurerCartanAction]
 
 /-! ### The action on finite projective coefficient extensions -/
 
@@ -179,11 +184,11 @@ theorem baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul
     (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (x : Û) :
     baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (bS g)
         (s ⊗ₜ x) =
-      s ⊗ₜ loopCompletedEnvelopingAut hΦ hΦs a g x := by
+      s ⊗ₜ ρR g x := by
   apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
   simp only [completedEnvelopingBaseChangeEquiv_apply,
     completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
-    completedEnvelopingBaseChangeHom_tmul_loopCompletedEnvelopingAut]
+    completedEnvelopingBaseChangeHom_tmul_loopMaurerCartanAction]
 
 variable {S hΦ hΦs a}
 
