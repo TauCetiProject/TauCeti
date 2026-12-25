@@ -130,9 +130,7 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq
     (((continuousOn_chartWeighted q d.mapsTo_target hV.continuousOn).aestronglyMeasurable
       Ω.isOpen.measurableSet).mono_measure hBm)
     (fun _ _ ↦ by simp) (fun y hy ↦ hC y (hBΩ hy)) hBc
-    (fun v hv ↦ by
-      rw [PDE.energyFormH1_restrictL]
-      exact hsuper _ (W1p0.ae_nonneg_value_extendByZeroL hB hv))
+    (PDE.energyFormH1_restrictL_nonneg hB hsuper)
     (hval.mono fun y hy ↦ hy ▸ hg0 _) (.of_forall fun _ ↦ by simp) hy₀ hfreq
   exact hval.symm.trans hzero
 
@@ -189,10 +187,8 @@ theorem eq_zero_or_forall_pos_of_dirichletForm_add_eq [PreconnectedSpace M] {V f
   -- The zero set of `u` is closed, and open by the local step.
   have hopen : IsOpen {x | u x = 0} := by
     rcases Nat.eq_zero_or_pos (finrank ℝ E) with hdim | hdim
-    · -- In dimension zero every chart source is a singleton, so `M` is discrete.
-      have : Subsingleton E := finrank_zero_iff.1 hdim
-      have : Subsingleton H := I.injective.subsingleton
-      have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+    · have : Subsingleton E := finrank_zero_iff.1 hdim
+      have : DiscreteTopology M := I.discreteTopology M
       exact isOpen_discrete _
     · have : Nonempty (Fin (finrank ℝ E)) := Fin.pos_iff_nonempty.1 hdim
       exact isOpen_iff_mem_nhds.2 fun q hq ↦
