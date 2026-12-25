@@ -87,42 +87,6 @@ def adCenterDescend : adTensorialForms G P IB IG k →ₗ[ℝ]
     SmoothForm IB B (Lie.centerSubmodule IG G) k :=
   descendedPairing (Lie.toCenterSubmodule_adjointContinuousLinearMap hZ)
 
-/-- The form on the base of a tensorial form `η` takes the projections of `(v₁, …, v_k)` to the
-central part of `η(v₁, …, v_k)`. -/
-@[simp]
-theorem adCenterDescend_apply_mfderiv (η : adTensorialForms G P IB IG k)
-    (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
-    (adCenterDescend P IB hZ k η).val (proj G P x)
-        (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
-      Lie.toCenterSubmodule IG G ((η : SmoothForm (IB.prod IG) _ EG k).val x v) :=
-  descendedPairing_apply_mfderiv (hL := Lie.toCenterSubmodule_adjointContinuousLinearMap hZ) x v
-
-/-- The form on the base of a tensorial form `η` is the unique form with pullback `p_𝔷 ∘ η` to the
-total space. -/
-theorem eq_adCenterDescend_iff {a : SmoothForm IB B (Lie.centerSubmodule IG G) k}
-    {η : adTensorialForms G P IB IG k} :
-    a = adCenterDescend P IB hZ k η ↔
-      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a =
-        SmoothForm.mapCoeff (Lie.toCenterSubmodule IG G) (η : SmoothForm (IB.prod IG) _ EG k) :=
-  eq_descendedPairing_iff
-
-/-- The form on the base of a tensorial form `η` pulls back to `p_𝔷 ∘ η` on the total space. -/
-@[simp]
-theorem mpullback_proj_adCenterDescend (η : adTensorialForms G P IB IG k) :
-    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
-        (adCenterDescend P IB hZ k η) =
-      SmoothForm.mapCoeff (Lie.toCenterSubmodule IG G) (η : SmoothForm (IB.prod IG) _ EG k) :=
-  (eq_adCenterDescend_iff hZ).1 rfl
-
-/-- If a tensorial form `η` is the exterior derivative `db` of a tensorial form `b` on the total
-space, then its form on the base is the exterior derivative of that of `b`. -/
-theorem adCenterDescend_eq_mextDerivₗ {b : adTensorialForms G P IB IG k}
-    {η : adTensorialForms G P IB IG (k + 1)}
-    (h : (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + 1)) =
-      mextDerivₗ (IB.prod IG) k (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)) :
-    adCenterDescend P IB hZ (k + 1) η = mextDerivₗ IB k (adCenterDescend P IB hZ k b) :=
-  descendedPairing_eq_mextDerivₗ h
-
 variable (P IB k) in
 /-- The **tensorial form with central values** of a `k`-form on the base with values in the centre
 `𝔷`, when the adjoint action fixes `𝔷`: the pullback along the bundle projection. -/
@@ -152,7 +116,7 @@ theorem coe_adCenterPullback
 theorem adCenterDescend_adCenterPullback
     (a : SmoothForm IB B (Lie.centerSubmodule IG G) k) :
     adCenterDescend P IB hZ k (adCenterPullback P IB hZ k a) = a := by
-  refine ((eq_adCenterDescend_iff hZ).2 ?_).symm
+  refine (eq_descendedPairing_iff.2 ?_).symm
   rw [coe_adCenterPullback, ← SmoothForm.mpullback_mapCoeff,
     SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (L'' := ContinuousLinearMap.id ℝ _)
       Lie.toCenterSubmodule_coe, SmoothForm.mapCoeff_id, LinearMap.id_apply]
@@ -163,8 +127,8 @@ theorem adCenterPullback_adCenterDescend (η : adTensorialForms G P IB IG k) :
     adCenterPullback P IB hZ k (adCenterDescend P IB hZ k η) =
       adCenterProjection G P IB IG k η := by
   refine Subtype.ext ?_
-  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, mpullback_proj_adCenterDescend,
-    coe_adCenterProjection]
+  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, adCenterDescend,
+    mpullback_proj_descendedPairing, coe_adCenterProjection]
   exact SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := EG) (G' := EG)
     Lie.coe_toCenterSubmodule _
 
@@ -223,7 +187,8 @@ theorem descendedPairing_centerCoord (i : ι) (η : adTensorialForms G P IB IG k
       SmoothForm.componentsEquiv z (adCenterDescend P IB hZ k η) i := by
   refine (eq_descendedPairing_iff.2 ?_).symm
   rw [SmoothForm.componentsEquiv_apply, SmoothForm.mpullback_mapCoeff,
-    mpullback_proj_adCenterDescend, SmoothForm.mapCoeff_mapCoeff, Lie.centerCoord_def]
+    adCenterDescend, mpullback_proj_descendedPairing, SmoothForm.mapCoeff_mapCoeff,
+    Lie.centerCoord_def]
 
 variable [Fintype ι] in
 /-- The real classes of the coordinates of a closed central form are the classes of the components
