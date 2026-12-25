@@ -72,6 +72,8 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
   and almost everywhere, by a constant multiple of a real family tending to `0` in measure tends
   to `0` in measure, without measurability or finiteness.
+* `MeasureTheory.tendsto_measure_ge_of_tendsto_lintegral`: extended nonnegative functions whose
+  integrals tend to `0` have tails of measure tending to `0`, even on varying measure spaces.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
@@ -476,6 +478,23 @@ theorem TendstoInMeasure.mutuallySingular {α ι E : Type*} {_ : MeasurableSpace
   simp only [Set.mem_union, Set.mem_ofPred_eq]
   exact not_and_or.1 fun ⟨⟨hne, hxg⟩, hxh⟩ ↦ hne (tendsto_nhds_unique (hxg.comp hms) hxh)
 
+/-- **Markov's inequality in the limit.** If the integrals of extended nonnegative functions tend to
+zero, every positive tail has vanishing measure, even on varying measure spaces. Measurability of
+the functions is only needed eventually. -/
+theorem tendsto_measure_ge_of_tendsto_lintegral {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {l : Filter ι} {X : ∀ i, Ω i → ℝ≥0∞}
+    (hX : ∀ᶠ i in l, AEMeasurable (X i) (μ i))
+    (hlim : Tendsto (fun i ↦ ∫⁻ ω, X i ω ∂μ i) l (𝓝 0)) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun i ↦ μ i {ω | ε ≤ X i ω}) l (𝓝 0) := by
+  -- Markov's inequality at the finite level `min ε 1`
+  have hδ : min ε 1 ≠ 0 := (lt_min hε one_pos).ne'
+  have hδ' : min ε 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.div_const hlim (.inr hδ)) (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hX] with i hi
+  exact (measure_mono fun ω hω ↦ (min_le_left ε 1).trans hω).trans
+    (meas_ge_le_lintegral_div hi hδ hδ')
+
 /-- If the mean norms tend to zero, every positive norm tail has vanishing measure, even
 on varying measure spaces. Integrability of the norms is only needed eventually. -/
 theorem tendsto_measure_norm_ge_of_tendsto_integral_norm {ι E : Type*}
@@ -485,16 +504,14 @@ theorem tendsto_measure_norm_ge_of_tendsto_integral_norm {ι E : Type*}
     (hint : ∀ᶠ i in l, Integrable (fun ω ↦ ‖f i ω‖) (μ i))
     (hlim : Tendsto (fun i ↦ ∫ ω, ‖f i ω‖ ∂μ i) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun i ↦ μ i {ω | ε ≤ ‖f i ω‖}) l (𝓝 0) := by
-  have hupper := ENNReal.tendsto_ofReal (hlim.div_const ε)
-  simp only [zero_div, ENNReal.ofReal_zero] at hupper
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hint] with i hi
-  have hMarkov := meas_ge_le_lintegral_div hi.aemeasurable.ennreal_ofReal
-    (ENNReal.ofReal_pos.mpr hε).ne' ENNReal.ofReal_ne_top
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun ω ↦ norm_nonneg (f i ω)),
-    ← ENNReal.ofReal_div_of_pos hε] at hMarkov
-  simpa only [ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] using hMarkov
+  have hlim' := ENNReal.tendsto_ofReal hlim
+  rw [ENNReal.ofReal_zero] at hlim'
+  have h := tendsto_measure_ge_of_tendsto_lintegral (X := fun i ω ↦ ENNReal.ofReal ‖f i ω‖)
+    (hint.mono fun i hi ↦ hi.aemeasurable.ennreal_ofReal)
+    (hlim'.congr' (hint.mono fun i hi ↦
+      ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun ω ↦ norm_nonneg (f i ω))))
+    (ENNReal.ofReal_pos.2 hε)
+  simpa only [ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] using h
 
 /-- Convergence in mean square implies convergence in measure, for any measure and filter.
 Integrability of the squared deviations is needed only eventually. -/

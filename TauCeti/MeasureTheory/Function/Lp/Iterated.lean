@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -252,20 +253,10 @@ theorem tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm [SFinite μ] [S
     (hf : ∀ k, AEStronglyMeasurable (f k) (μ.prod ν))
     (h : Tendsto (fun k ↦ eLpNorm (f k) 2 (μ.prod ν)) l (𝓝 0)) {δ : ℝ≥0∞} (hδ : 0 < δ) :
     Tendsto (fun k ↦ ν {y | δ ≤ ∫⁻ x, ‖f k (x, y)‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
-  -- Markov's inequality at the finite level `min δ 1`.
-  set c := min δ 1
-  have hc : c ≠ 0 := (lt_min hδ one_pos).ne'
-  have hc' : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  have hbound (k : ι) : ν {y | δ ≤ ∫⁻ x, ‖f k (x, y)‖ₑ ^ 2 ∂μ} ≤
-      eLpNorm (f k) 2 (μ.prod ν) ^ 2 / c := by
-    rw [← lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq (hf k)]
-    exact (measure_mono fun y hy ↦ (min_le_left δ 1).trans hy).trans
-      (meas_ge_le_lintegral_div ((hf k).eNorm.pow_const 2).lintegral_prod_left' hc hc')
-  have hlim : Tendsto (fun k ↦ eLpNorm (f k) 2 (μ.prod ν) ^ 2 / c) l (𝓝 0) := by
-    simpa using ENNReal.Tendsto.div_const (((ENNReal.continuous_pow 2).tendsto 0).comp h)
-      (Or.inr hc)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
-    hbound
+  refine tendsto_measure_ge_of_tendsto_lintegral
+    (.of_forall fun k ↦ ((hf k).eNorm.pow_const 2).lintegral_prod_left') ?_ hδ
+  simp only [lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq (hf _)]
+  simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto 0).comp h
 
 /-- **Fubini's `L¹` estimate for a difference of section integrals.** When almost every
 `μ`-section of `f` and `g` is integrable, the `L¹(ν)` seminorm of

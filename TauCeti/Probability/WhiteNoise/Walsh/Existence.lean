@@ -31,6 +31,8 @@ off when its energy exceeds `n`.
 ## Main results
 
 * `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
+* `TauCeti.IsWalshIntegral.exists_of_tendsto`: the limit in energy of fields that have Walsh
+  integrals has one.
 * `TauCeti.exists_isWalshIntegral`: existence of the integral, and
   `TauCeti.exists_isWalshIntegral_iff`: the exact domain of the integral.
 * `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub`: if the integrands converge in mean energy, the
@@ -164,6 +166,33 @@ theorem exists_seq_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] [SigmaF
   exact ⟨p, hp, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hpg n).le⟩
 
+/-- **Completeness.** If fields that have Walsh integrals converge to a predictable field `g` in
+energy, in probability, then `g` has a Walsh integral, and it is known at the time `T`. -/
+theorem IsWalshIntegral.exists_of_tendsto [SFinite ν] {ι : Type*} {l : Filter ι} [l.NeBot]
+    [l.IsCountablyGenerated] {G : ι → ℝ≥0 → E → Ω → ℝ} {K : ι → Ω → ℝ}
+    (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i)) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    (hg : IsPredictableField ℱ g) (hG : TendstoInFieldEnergy P ν T G l g) :
+    ∃ I : Ω → ℝ, StronglyMeasurable[ℱ T] I ∧ IsWalshIntegral ℱ t₀ W P T g I := by
+  have := hW.isProbabilityMeasure
+  obtain ⟨x, hx⟩ := l.exists_seq_tendsto
+  have hGx := hG.comp hx
+  -- the integrals are Cauchy in probability
+  obtain ⟨I, -, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
+    (u := fun n ↦ K (x n)) (fun n ↦ (hK (x n)).aestronglyMeasurable hW.toIsIsonormal)
+    fun A _ _ ε hε ↦ by
+      have hdiff := (hGx.comp tendsto_fst).sub
+        (fun n ↦ ((hK (x n.1)).isPredictableField.sub hg).measurable) (hGx.comp tendsto_snd)
+      have h := tendstoInMeasure_iff_dist.1 (IsWalshIntegral.zero.tendstoInMeasure hW
+        (fun n : ℕ × ℕ ↦ (hK (x n.1)).sub (hK (x n.2)))
+        (by simpa [prod_atTop_atTop_eq] using hdiff)) ε hε
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
+        (fun _ ↦ zero_le) fun n ↦ ?_
+      simpa [dist_eq_norm] using Measure.restrict_apply_le A _
+  have hI : IsWalshIntegral ℱ t₀ W P T g I := .of_tendsto (fun n ↦ hK (x n)) hg hGx (by
+    simpa using hlim univ .univ (measure_lt_top P _))
+  obtain ⟨J, hJ, hIJ⟩ := hI.aestronglyMeasurable_filtration hW
+  exact ⟨J, hJ, hI.congr hg (.of_forall fun _ ↦ .of_forall fun _ ↦ rfl) hIJ⟩
+
 /-- **Existence.** A predictable field whose energy up to `T` is almost surely finite has a Walsh
 integral up to `T` that is known at the time `T`. -/
 theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
@@ -188,23 +217,7 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
     simpa using h₁.add (fun n ↦ (((hpm n).sub
       (hg.fieldEnergyCutoff n)).sub .zero).measurable)
       (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
-  -- the integrals are Cauchy in probability
-  obtain ⟨I, -, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
-    (u := fun n ↦ (p n).2 T)
-    (fun n ↦ (elementaryWalsh.measurable hW.toIsIsonormal (hp n) T).aestronglyMeasurable)
-    fun A _ _ ε hε ↦ by
-      have hdiff := (hpg'.comp tendsto_fst).sub (fun n ↦ ((hpm n.1).sub hg).measurable)
-        (hpg'.comp tendsto_snd)
-      have h := tendstoInMeasure_iff_dist.1 (IsWalshIntegral.zero.tendstoInMeasure hW
-        (fun n : ℕ × ℕ ↦ isWalshIntegral_of_mem (sub_mem (hp n.1) (hp n.2)) T)
-        (by simpa [prod_atTop_atTop_eq] using hdiff)) ε hε
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
-        (fun _ ↦ zero_le) fun n ↦ ?_
-      simpa [dist_eq_norm] using Measure.restrict_apply_le A _
-  have hI : IsWalshIntegral ℱ t₀ W P T g I := isWalshIntegral_iff.2 ⟨hg, p, hp, hpg', by
-    simpa using hlim univ .univ (measure_lt_top P _)⟩
-  obtain ⟨J, hJ, hIJ⟩ := hI.aestronglyMeasurable_filtration hW
-  exact ⟨J, hJ, hI.congr hg (.of_forall fun _ ↦ .of_forall fun _ ↦ rfl) hIJ⟩
+  exact IsWalshIntegral.exists_of_tendsto (fun n ↦ isWalshIntegral_of_mem (hp n) T) hW hg hpg'
 
 /-- A field has a Walsh integral up to `T` exactly when it is predictable and its energy up to `T`
 is almost surely finite. -/
@@ -218,11 +231,11 @@ namespace IsWalshIntegral
 
 /-- A field with a Walsh integral up to `T` has one up to every earlier time `S`, which is known at
 the time `S`. -/
-theorem exists_of_le [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+theorem exists_of_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {S : ℝ≥0} (hS : S ≤ T) :
-    ∃ J : Ω → ℝ, StronglyMeasurable[ℱ S] J ∧ IsWalshIntegral ℱ t₀ W P S g J :=
-  exists_isWalshIntegral hW hI.isPredictableField
-    (hI.ae_fieldEnergy_lt_top.mono fun ω hω ↦ (monotone_fieldEnergy ν g ω hS).trans_lt hω)
+    ∃ J : Ω → ℝ, StronglyMeasurable[ℱ S] J ∧ IsWalshIntegral ℱ t₀ W P S g J := by
+  obtain ⟨hg, p, hp, hpg, -⟩ := isWalshIntegral_iff.1 hI
+  exact exists_of_tendsto (fun n ↦ isWalshIntegral_of_mem (hp n) S) hW hg (hpg.mono_horizon hS)
 
 /-- The elementary case of `tendsto_eLpNorm_sub`, from which the isometry is deduced. -/
 private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)

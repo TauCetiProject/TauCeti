@@ -238,17 +238,18 @@ theorem fieldEnergy_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T :
   simp [fieldEnergy_def]
 
 /-- The square root of the energy is subadditive: if the energies of `g` and `h` are at most `a²`
-and `b²`, then the energy of `g + h` is at most `(a + b)²`. -/
+and `b²`, then the energy of `g + h` is at most `(a + b)²`. Only `g` needs to be
+measurable. -/
 theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
-    (hh : Measurable fun z : ℝ≥0 × E ↦ h z.1 z.2 ω) {a b : ℝ≥0∞}
-    (hga : fieldEnergy ν g T ω ≤ a ^ 2) (hhb : fieldEnergy ν h T ω ≤ b ^ 2) :
+    {a b : ℝ≥0∞} (hga : fieldEnergy ν g T ω ≤ a ^ 2) (hhb : fieldEnergy ν h T ω ≤ b ^ 2) :
     fieldEnergy ν (g + h) T ω ≤ (a + b) ^ 2 := by
-  rw [fieldEnergy_def, ← eLpNorm_two_sq_eq_lintegral (Measurable.aestronglyMeasurable ‹_›),
-    ENNReal.pow_le_pow_left_iff two_ne_zero] at hga hhb
-  have hgh : Measurable fun z : ℝ≥0 × E ↦ (g + h) z.1 z.2 ω := hg.add hh
-  rw [fieldEnergy_def, ← eLpNorm_two_sq_eq_lintegral hgh.aestronglyMeasurable]
+  rw [fieldEnergy_def] at hga hhb ⊢
+  rw [add_comm a]
+  refine (lintegral_mono fun z ↦ ?_).trans
+    (lintegral_add_sq_le_of_le hg.eNorm.aemeasurable hhb hga)
   gcongr
-  exact (eLpNorm_add_le one_le_two).trans (add_le_add hga hhb)
+  rw [add_comm]
+  exact eNorm_add_le _ _
 
 /-- The energy does not grow beyond a time after which the field vanishes. -/
 theorem fieldEnergy_eq_of_forall_eq_zero [SFinite ν] {S T : ℝ≥0} (hST : S ≤ T) {ω : Ω}
@@ -434,13 +435,8 @@ probability. -/
 theorem tendstoInFieldEnergy_of_tendsto_lintegral
     (hfg : ∀ i, AEMeasurable (fieldEnergy ν (f i - g) T) P)
     (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (f i - g) T ω ∂P) l (𝓝 0)) :
-    TendstoInFieldEnergy P ν T f l g := fun ε hε ↦ by
-  have hδ : min ε 1 ≠ 0 := (lt_min hε one_pos).ne'
-  have hδ' : min ε 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.div_const h (.inr hδ)) (fun _ ↦ zero_le) fun i ↦ ?_
-  exact (measure_mono fun ω hω ↦ (min_le_left ε 1).trans hω).trans
-    (meas_ge_le_lintegral_div (hfg i) hδ hδ')
+    TendstoInFieldEnergy P ν T f l g := fun _ hε ↦
+  tendsto_measure_ge_of_tendsto_lintegral (.of_forall hfg) h hε
 
 /-- Convergence of the mean energies of the differences to zero is convergence in `L²`, in time,
 sample point and space. -/

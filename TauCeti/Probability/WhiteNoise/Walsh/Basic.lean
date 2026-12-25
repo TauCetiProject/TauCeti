@@ -218,9 +218,8 @@ private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral 
         {ω | ENNReal.ofReal (s ^ 2) ≤ fieldEnergy ν ((p n).1 - g) T ω} := fun ω hω ↦ by
     by_contra hn
     simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le] at hω hn
-    have h := fieldEnergy_add_le_sq (hg.measurable_section ω)
-      (((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable_section ω)
-      (hn.1.trans_eq hδ) (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
+    have h := fieldEnergy_add_le_sq (hg.measurable_section ω) (hn.1.trans_eq hδ)
+      (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
     rw [add_sub_cancel, ← ENNReal.ofReal_add (Real.sqrt_nonneg δ) hs.1.le,
       ← ENNReal.ofReal_pow (add_nonneg (Real.sqrt_nonneg δ) hs.1.le)] at h
     exact h.not_gt hω
