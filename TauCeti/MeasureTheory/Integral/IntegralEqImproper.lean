@@ -21,10 +21,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # Derivatives of improper tail integrals
 
 For an integrable function `f` on `(a, ∞)`, its tail integral `t ↦ ∫ s in Ioi t, f s`
-has strict derivative `-f t` at each `t > a` where `f` is continuous. If `f` is continuous on
-the whole ray, the derivative identity also gives a formula for every higher iterated
-derivative. These results apply to Banach-space-valued integrands and support differential
-closure arguments for improper integrals.
+has strict derivative `-f t` at each `t > a` where `f` is continuous. Likewise, for `f` integrable
+on `(-∞, a]`, the integral `t ↦ ∫ s in Iic t, f s` has strict derivative `f t` at each `t < a` where
+`f` is continuous (`MeasureTheory.IntegrableOn.hasStrictDerivAt_integral_Iic`). If `f` is continuous
+on the whole ray `(a, ∞)`, the derivative identity also gives a formula for every higher iterated
+derivative. These results apply to Banach-space-valued integrands and support differential closure
+arguments for improper integrals.
 
 For a real function `g` integrable on `(x, ∞)`, with tail integral
 `Ψ v = ∫ u in Ioi v, g u`, and `F` differentiable with continuous derivative `f`, the product
@@ -193,6 +195,27 @@ point strictly inside the integrable ray. -/
 theorem deriv_integral_Ioi (hint : IntegrableOn f (Ioi a)) (hcont : ContinuousAt f t)
     (ht : a < t) : deriv (fun u ↦ ∫ s in Ioi u, f s) t = -f t :=
   (hint.hasDerivAt_integral_Ioi hcont ht).deriv
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` is strictly differentiable in `u` with derivative equal to the integrand. -/
+theorem hasStrictDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasStrictDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t := by
+  have hfinite : HasStrictDerivAt (fun u ↦ ∫ s in t..u, f s) (f t) t :=
+    integral_hasStrictDerivAt_right IntervalIntegrable.refl
+      (AEStronglyMeasurable.stronglyMeasurableAtFilter_of_mem
+        hint.aestronglyMeasurable (Iic_mem_nhds ht)) hcont
+  have heq : (fun u ↦ (∫ s in Iic t, f s) + ∫ s in t..u, f s) =ᶠ[𝓝 t]
+      (fun u ↦ ∫ s in Iic u, f s) := by
+    filter_upwards [Iic_mem_nhds ht] with u hu
+    rw [← integral_Iic_sub_Iic (hint.mono_set (Iic_subset_Iic.2 ht.le))
+      (hint.mono_set (Iic_subset_Iic.2 hu)), add_sub_cancel]
+  exact (hfinite.const_add (∫ s in Iic t, f s)).congr_of_eventuallyEq heq
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` has derivative in `u` equal to the integrand. -/
+theorem hasDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t :=
+  (hint.hasStrictDerivAt_integral_Iic hcont ht).hasDerivAt
 
 /-- For a continuous integrand on an integrable ray, the derivative of order `n + 1` of its
 tail integral is the negated derivative of order `n` of the integrand at each interior point.
