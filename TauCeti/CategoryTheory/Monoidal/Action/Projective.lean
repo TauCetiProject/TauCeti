@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
+import TauCeti.CategoryTheory.Adjunction.Injective
 
 /-!
 # Exact module categories
@@ -21,27 +22,29 @@ action, unrelated to exactness of the action functors.
 This file introduces the class `TauCeti.IsExactModule` and proves the basic facts about projective
 and injective objects of an exact module category over a rigid monoidal category.
 
-* The regular action of a rigid monoidal category on itself is exact
-  (`TauCeti.IsExactModule.self`), because projective objects form a tensor ideal.
-* For an exact action of a rigid monoidal category on an abelian category, the action of a
-  projective object sends monomorphisms and epimorphisms to split ones
+* The regular action of a right rigid monoidal category on itself is exact
+  (`TauCeti.IsExactModule.self`), because tensoring on the right with a dualizable object
+  preserves projective objects.
+* For an exact action on an abelian category, the action of a projective object having both duals
+  sends monomorphisms and epimorphisms to split ones
   (`TauCeti.IsExactModule.isSplitMono_actionHomRight`,
   `TauCeti.IsExactModule.isSplitEpi_actionHomRight`).
 * Consequently `I ⊙ₗ m` is injective whenever `I` is injective
   (`TauCeti.IsExactModule.injective_actionObj`): the functor `I ⊙ₗ -` is right adjoint to
   `Iᘁ ⊙ₗ -`, and `Iᘁ` is projective, so `Iᘁ ⊙ₗ -` sends each monomorphism to a split
   monomorphism.
-* If `C` has enough projectives and the action is right exact in the `C` variable, every object
-  `m` is a quotient of the projective object `P ⊙ₗ m`, where `P` is a projective object mapping
-  onto the unit; so `M` has enough projectives (`TauCeti.IsExactModule.enoughProjectives`).
-  Dually, if `C` is moreover rigid, `M` is abelian and the action is left exact in the `C`
-  variable, `M` has enough injectives (`TauCeti.IsExactModule.enoughInjectives`).
+* If `C` has enough projectives and the functors `actionRight C m` preserve epimorphisms, every
+  object `m` is a quotient of the projective object `P ⊙ₗ m`, where `P` is a projective object
+  mapping onto the unit; so `M` has enough projectives
+  (`TauCeti.IsExactModule.enoughProjectives`). Dually, if `C` is moreover rigid, `M` is abelian
+  and the functors `actionRight C m` preserve monomorphisms, `M` has enough injectives
+  (`TauCeti.IsExactModule.enoughInjectives`).
 * Consequently, over a rigid monoidal category with enough projectives, an object of an exact
   module category is projective if and only if it is injective
   (`TauCeti.IsExactModule.projective_iff_injective`), extending the quasi-Frobenius property
   `TauCeti.RigidCategory.projective_iff_injective` of the regular action.
 
-The exactness assumptions in the `C` variable are stated for the single object `m` concerned, as
+For a single object `m`, the assumptions on the `C` variable are only made for that object, as
 `(actionRight C m).PreservesEpimorphisms` and `(actionRight C m).PreservesMonomorphisms`. They
 cannot be dropped: in characteristic two, let the representations of the cyclic group of order
 two act on modules over the path algebra of the quiver `1 → 2` through the semisimplification
@@ -54,10 +57,10 @@ regular representation onto the trivial one, nor the monomorphism in the other d
 
 * `TauCeti.IsExactModule`: the action of `C` on `M` sends projective objects of `C` to projective
   objects of `M`;
-* `TauCeti.IsExactModule.self`: the regular action of a rigid monoidal category is exact;
+* `TauCeti.IsExactModule.self`: the regular action of a right rigid monoidal category is exact;
 * `TauCeti.IsExactModule.isSplitMono_actionHomRight` and
-  `TauCeti.IsExactModule.isSplitEpi_actionHomRight`: projective objects act by split-exact
-  functors;
+  `TauCeti.IsExactModule.isSplitEpi_actionHomRight`: projective objects with duals act by
+  functors sending monomorphisms and epimorphisms to split ones;
 * `TauCeti.IsExactModule.injective_actionObj`: over a rigid monoidal category, `I ⊙ₗ m` is
   injective for every injective object `I`;
 * `TauCeti.IsExactModule.exists_epi_actionObj` and `TauCeti.IsExactModule.exists_mono_actionObj`:
@@ -101,52 +104,43 @@ class IsExactModule : Prop where
 
 namespace IsExactModule
 
-/-- The regular left action of a rigid monoidal category on itself is exact: `P ⊗ X` is
+/-- The regular left action of a right rigid monoidal category on itself is exact: `P ⊗ X` is
 projective whenever `P` is. -/
-instance self [RigidCategory C] : IsExactModule C C where
+instance self [RightRigidCategory C] : IsExactModule C C where
   projective_actionObj P _ X := projective_tensorObj_left P X
 
 variable {C M}
 
 section Injective
 
-variable [RigidCategory C] [Abelian M] [IsExactModule C M]
+variable [IsExactModule C M]
 
-/-- In an exact module category over a rigid monoidal category, the action of a projective object
+/-- In an exact module category, the action of a projective object having a left and a right dual
 sends every monomorphism to a split monomorphism: its cokernel is the action of the projective
 object on the cokernel of the original monomorphism, which is projective. -/
-theorem isSplitMono_actionHomRight (P : C) [Projective P] {a b : M} (f : a ⟶ b) [Mono f] :
-    IsSplitMono (P ⊴ₗ f) := by
+theorem isSplitMono_actionHomRight [Abelian M] (P : C) [Projective P] [HasLeftDual P]
+    [HasRightDual P] {a b : M} (f : a ⟶ b) [Mono f] : IsSplitMono (P ⊴ₗ f) := by
   have hS : (ShortComplex.cokernelSequence f).ShortExact :=
     { exact := ShortComplex.cokernelSequence_exact f, mono_f := ‹_› }
   have : Projective ((ShortComplex.cokernelSequence f).map
       (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P (cokernel f)
   exact (hS.map_of_exact (MonoidalLeftAction.actionLeft M P)).splittingOfProjective.isSplitMono_f
 
-omit [Abelian M] in
-/-- In an exact module category over a rigid monoidal category, the action of a projective object
-sends every epimorphism to a split epimorphism, since its target is projective. -/
-theorem isSplitEpi_actionHomRight (P : C) [Projective P] {b c : M} (g : b ⟶ c) [Epi g] :
-    IsSplitEpi (P ⊴ₗ g) := by
+/-- In an exact module category, the action of a projective object having a left dual sends every
+epimorphism to a split epimorphism, since the target is projective. -/
+theorem isSplitEpi_actionHomRight (P : C) [Projective P] [HasLeftDual P] {b c : M} (g : b ⟶ c)
+    [Epi g] : IsSplitEpi (P ⊴ₗ g) := by
   have : Projective (P ⊙ₗ c) := projective_actionObj P c
   have : Epi (P ⊴ₗ g) := (MonoidalLeftAction.actionLeft M P).map_epi g
   exact ⟨⟨Projective.factorThru (𝟙 _) (P ⊴ₗ g), Projective.factorThru_comp _ _⟩⟩
 
 /-- In an exact module category over a rigid monoidal category, `I ⊙ₗ m` is injective for every
 injective object `I` of `C` and every object `m`. -/
-theorem injective_actionObj (I : C) [Injective I] (m : M) : Injective (I ⊙ₗ m) := by
-  let F := MonoidalLeftAction.actionLeft M Iᘁ
-  let adj : F ⊣ MonoidalLeftAction.actionLeft M I := MonoidalLeftAction.actionLeftAdjunction I Iᘁ
-  -- The goal is restated with `I ⊙ₗ m` written as an object of the right adjoint of `adj`.
-  suffices Injective ((MonoidalLeftAction.actionLeft M I).obj m) from this
-  refine ⟨fun {a b} g f _ ↦ ?_⟩
+theorem injective_actionObj [RigidCategory C] [Abelian M] (I : C) [Injective I] (m : M) :
+    Injective (I ⊙ₗ m) :=
   have : Projective Iᘁ := (projective_rightDual_iff I).2 ‹_›
-  obtain ⟨⟨r, hr⟩⟩ := isSplitMono_actionHomRight (M := M) Iᘁ f
-  -- `r` is retyped so that its source and target are objects of `F`.
-  let r' : F.obj b ⟶ F.obj a := r
-  have hr' : F.map f ≫ r' = 𝟙 _ := hr
-  refine ⟨adj.homEquiv _ _ (r' ≫ (adj.homEquiv _ _).symm g), (adj.homEquiv _ _).symm.injective ?_⟩
-  rw [adj.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, reassoc_of% hr']
+  (MonoidalLeftAction.actionLeftAdjunction I Iᘁ).injective_obj_of_isSplitMono_map
+    (fun _ _ f _ ↦ isSplitMono_actionHomRight Iᘁ f) m
 
 end Injective
 
@@ -182,7 +176,7 @@ theorem exists_mono_actionObj [RigidCategory C] [EnoughProjectives C] [Abelian M
 variable (C M)
 
 /-- An exact module category over a monoidal category with enough projectives has enough
-projectives, provided that the action is right exact in the `C` variable. -/
+projectives, provided that the functors `actionRight C m` preserve epimorphisms. -/
 theorem enoughProjectives [EnoughProjectives C]
     [∀ m : M, (MonoidalLeftAction.actionRight C m).PreservesEpimorphisms] :
     EnoughProjectives M where
@@ -191,7 +185,7 @@ theorem enoughProjectives [EnoughProjectives C]
     exact ⟨{ p := _, projective := hP, f := f }⟩
 
 /-- An exact module category over a rigid monoidal category with enough projectives has enough
-injectives, provided that the action is left exact in the `C` variable. -/
+injectives, provided that the functors `actionRight C m` preserve monomorphisms. -/
 theorem enoughInjectives [RigidCategory C] [EnoughProjectives C] [Abelian M]
     [∀ m : M, (MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     EnoughInjectives M where
