@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
@@ -58,6 +59,12 @@ indexed by square classes and ordered by the square-class height.
   for `y² = x³ + Ax` with `A ≠ 0` two classes have isomorphic twists exactly when they are equal
   or differ by the class of `-1`; `WeierstrassCurve.twistClass_add_squareClass_neg_one` is the
   identity behind the second case.
+* `WeierstrassCurve.quadraticTwistOf_zero_jacobianCurve`: the twist of the Jacobian curve
+  `E⟨c₄, c₆⟩ : Y² = X³ - 27c₄X - 54c₆` by the parameters `(0, n)` is `E⟨(-4n)²c₄, (-4n)³c₆⟩`.
+* `WeierstrassCurve.exists_smul_quadraticTwistOf_zero_neg_eq_jacobianCurve` and
+  `WeierstrassCurve.exists_smul_quadraticTwist_eq_jacobianCurve`: the twist of `E⟨c₄, c₆⟩` by
+  `(0, -l)` when `2` is a unit, and the twist by a separable quadratic extension `K(√l)`, are
+  isomorphic to `E⟨l²c₄, l³c₆⟩`.
 
 ## References
 
@@ -298,5 +305,53 @@ theorem twistClass_eq_twistClass_iff_of_a₆_eq_zero (h2 : (2 : K) ≠ 0) (hA : 
     · exact twistClass_add_squareClass_neg_one A t
 
 end Field
+
+/-! ### Twists of the curve `E⟨c₄, c₆⟩`
+
+The curve is short, so its twist by `l` is read off from the short model
+`y² = x³ + l²Ax + l³B`: it scales `(c₄, c₆)` by `(l², l³)`. -/
+
+section JacobianCurve
+
+section CommRing
+
+variable {R : Type*} [CommRing R] (c₄ c₆ : R)
+
+/-- The twist of `E⟨c₄, c₆⟩` by the parameters `(0, n)` of a square root of `-n` is
+`E⟨(-4n)²c₄, (-4n)³c₆⟩`. -/
+theorem quadraticTwistOf_zero_jacobianCurve (n : R) :
+    (jacobianCurve c₄ c₆).quadraticTwistOf 0 n =
+      jacobianCurve ((-4 * n) ^ 2 * c₄) ((-4 * n) ^ 3 * c₆) := by
+  rw [jacobianCurve_eq_shortCurve, quadraticTwistOf_zero_shortCurve, jacobianCurve_eq_shortCurve]
+  congr 1 <;> ring
+
+/-- **The twist of `E⟨c₄, c₆⟩` by `l`.** When `2` is a unit, the twist of `E⟨c₄, c₆⟩` by the
+parameters `(0, -l)` of a square root of `l` is isomorphic to `E⟨l²c₄, l³c₆⟩`. -/
+theorem exists_smul_quadraticTwistOf_zero_neg_eq_jacobianCurve (h2 : IsUnit (2 : R)) (l : R) :
+    ∃ C : VariableChange R,
+      C • (jacobianCurve c₄ c₆).quadraticTwistOf 0 (-l) =
+        jacobianCurve (l ^ 2 * c₄) (l ^ 3 * c₆) := by
+  obtain ⟨C, hC⟩ :=
+    exists_smul_quadraticTwistOf_zero_neg_eq_shortCurve (-27 * c₄) (-54 * c₆) h2 l
+  refine ⟨C, ?_⟩
+  rw [jacobianCurve_eq_shortCurve, hC, jacobianCurve_eq_shortCurve]
+  congr 1 <;> ring
+
+end CommRing
+
+/-- **The twist of `E⟨c₄, c₆⟩` by a quadratic extension `K(√l)`.** If `θ ∉ K` is a square root of
+`l` in a separable quadratic extension `L/K`, the quadratic twist of `E⟨c₄, c₆⟩` by `L` is
+isomorphic over `K` to `E⟨l²c₄, l³c₆⟩`. -/
+theorem exists_smul_quadraticTwist_eq_jacobianCurve {K L : Type*} [Field K] [Field L]
+    [Algebra K L] [Algebra.IsQuadraticExtension K L] [Algebra.IsSeparable K L] (c₄ c₆ : K)
+    {l : K} {θ : L} (hθ : θ ∉ Set.range (algebraMap K L)) (hθl : θ ^ 2 = algebraMap K L l) :
+    ∃ C : VariableChange K,
+      C • (jacobianCurve c₄ c₆).quadraticTwist L = jacobianCurve (l ^ 2 * c₄) (l ^ 3 * c₆) := by
+  obtain ⟨C, hC⟩ := exists_smul_quadraticTwist_eq_shortCurve (-27 * c₄) (-54 * c₆) hθ hθl
+  refine ⟨C, ?_⟩
+  rw [jacobianCurve_eq_shortCurve, hC, jacobianCurve_eq_shortCurve]
+  congr 1 <;> ring
+
+end JacobianCurve
 
 end WeierstrassCurve
