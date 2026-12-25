@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
@@ -85,14 +86,6 @@ private theorem aeval_sum_divisors_Y_mul_div_pow {q u : K} (hu₀ : u ≠ 0) (N 
   field_simp
   ring
 
-/-- On the annulus `‖q‖ < ‖u‖ < ‖q‖⁻¹` one has `‖q‖ < 1`. -/
-private theorem norm_lt_one_of_annulus {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1)
-    (hqu' : ‖(q : K) / u‖ < 1) : ‖(q : K)‖ < 1 := by
-  have e : (q : K) ^ 2 = q * u * (q / u) := by field_simp
-  refine (pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp ?_
-  rw [← norm_pow, e, norm_mul]
-  nlinarith [norm_nonneg ((q : K) * u), norm_nonneg ((q : K) / u)]
-
 variable [CompleteSpace K]
 
 /-- **The cleared Tate coordinate `x` on an annulus.** For `u ≠ 1` with `‖q u‖ < 1` and
@@ -102,11 +95,14 @@ theorem hasSum_aeval_coeff_tateClearedX {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1
     (hqu' : ‖(q : K) / u‖ < 1) (hu : u ≠ 1) :
     HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedX) * ((q : K) / u) ^ N)
       ((1 - u) ^ 2 * tateUniformizationX q u) := by
-  have hq := norm_lt_one_of_annulus hqu hqu'
-  have ha (d : ℕ) : ‖(d : K)‖ ≤ 1 * d ^ 1 := by simpa using Nat.norm_cast_le (α := K) d
-  have hA := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq hqu
-  have hB := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq
-    (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
+  have hq := norm_lt_one_of_norm_mul_lt_one_of_norm_div_lt_one u.ne_zero hqu hqu'
+  have hqu₁ : ‖(q : K) * (u : K)⁻¹‖ < 1 := by rwa [← div_eq_mul_inv]
+  have ha {r : ℝ} (hr₀ : 0 ≤ r) (hr : r < 1) :=
+    summable_norm_natCast_mul_pow (K := K) (a := fun k ↦ k + 1) 1 (fun k ↦ by simp) hr₀ hr
+  have hA := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d : K))
+    (ha (norm_nonneg _) hqu) tsum_natCast_succ_mul_pow_succ hq hqu
+  have hB := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d : K))
+    (ha (norm_nonneg _) hqu₁) tsum_natCast_succ_mul_pow_succ hq hqu₁
   have hS := (summable_divisorSumSeries 1 hq).hasSum
   convert (((hA.add hB).sub (hS.mul_left 2)).mul_left ((1 - (u : K)) ^ 2)).add
     (hasSum_ite_eq 0 (u : K)) using 1
@@ -128,19 +124,15 @@ theorem hasSum_aeval_coeff_tateClearedY {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1
     (hqu' : ‖(q : K) / u‖ < 1) (hu : u ≠ 1) :
     HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedY) * ((q : K) / u) ^ N)
       ((1 - u) ^ 3 * tateUniformizationY q u) := by
-  have hq := norm_lt_one_of_annulus hqu hqu'
-  have hnorm {m d : ℕ} (h : m ≤ d ^ 2) : ‖(m : K)‖ ≤ 1 * d ^ 2 := by
-    refine (Nat.norm_cast_le (α := K) m).trans ?_
-    rw [norm_one, mul_one, one_mul]
-    exact_mod_cast h
-  have hchoose (d : ℕ) : (d + 1).choose 2 ≤ d ^ 2 := by
-    rw [Nat.choose_two_right, Nat.add_sub_cancel]
-    exact Nat.div_le_of_le_mul (by nlinarith [Nat.le_mul_self d])
-  have hA := hasSum_sum_divisors_mul_pow_mul_pow (fun d ↦ hnorm (Nat.choose_le_pow d 2))
-    tsum_choose_two_mul_pow_succ hq hqu
-  have hB := hasSum_sum_divisors_mul_pow_mul_pow
-    (a := fun d ↦ -((d + 1).choose 2 : K)) (fun d ↦ (norm_neg _).trans_le (hnorm (hchoose d)))
-    tsum_neg_choose_two_mul_pow_succ hq (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
+  have hq := norm_lt_one_of_norm_mul_lt_one_of_norm_div_lt_one u.ne_zero hqu hqu'
+  have hqu₁ : ‖(q : K) * (u : K)⁻¹‖ < 1 := by rwa [← div_eq_mul_inv]
+  have hA := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d.choose 2 : K))
+    (summable_norm_natCast_mul_pow 2 (fun k ↦ Nat.choose_le_choose 2 (by omega))
+      (norm_nonneg _) hqu) tsum_choose_two_mul_pow_succ hq hqu
+  have hb := summable_norm_natCast_mul_pow (K := K) (a := fun k ↦ (k + 2).choose 2) 2
+    (fun _ ↦ le_rfl) (norm_nonneg _) hqu₁
+  have hB := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ -((d + 1).choose 2 : K))
+    (by simpa only [norm_neg] using hb) tsum_neg_choose_two_mul_pow_succ hq hqu₁
   have hS := (summable_divisorSumSeries 1 hq).hasSum
   convert (((hA.add hB).add hS).mul_left ((1 - (u : K)) ^ 3)).add
     (hasSum_ite_eq 0 ((u : K) ^ 2)) using 1

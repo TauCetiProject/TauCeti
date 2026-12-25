@@ -79,9 +79,9 @@ theorem divisorSumAt_eq_tsum_pnat (k : ℕ) (q : K) :
 /-- **The Lambert series of `s₁`**: `s₁(q) = ∑_{c ≥ 1} q^c / (1 - q^c)²` for `‖q‖ < 1`. -/
 theorem divisorSumAt_one_eq_tsum {K : Type*} [NormedField K] [CompleteSpace K] {q : K}
     (hq : ‖q‖ < 1) : divisorSumAt 1 q = ∑' c : ℕ, q ^ (c + 1) / (1 - q ^ (c + 1)) ^ 2 := by
-  have h := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d : K)) (C := 1) (k := 1)
-    (fun d ↦ by simpa using Nat.norm_cast_le (α := K) d) tsum_natCast_succ_mul_pow_succ hq (s := 1)
-    (by simpa using hq)
+  have h := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d : K)) (s := 1)
+    (summable_norm_natCast_mul_pow 1 (fun k ↦ by simp) (norm_nonneg _) (by simpa using hq))
+    tsum_natCast_succ_mul_pow_succ hq (by simpa using hq)
   simpa [divisorSumAt_def, sigma_one_apply] using h.tsum_eq
 
 /-- Continuous ring homomorphisms commute with convergent divisor-sum series. -/

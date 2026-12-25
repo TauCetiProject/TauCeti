@@ -332,11 +332,19 @@ theorem tateCurveLaurent_a₆ :
   rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_a₆, RingHom.comp_apply]
 
 /-- The invariant `c₄` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
 theorem tateCurveLaurent_c₄ :
     (tateCurveLaurent R).c₄ = (map (Int.castRingHom R) tateCurve.c₄ : R⟦X⟧) := by
   rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₄, RingHom.comp_apply]
 
+/-- The invariant `c₆` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
+theorem tateCurveLaurent_c₆ :
+    (tateCurveLaurent R).c₆ = (map (Int.castRingHom R) tateCurve.c₆ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₆, RingHom.comp_apply]
+
 /-- The discriminant over `R⸨q⸩` is the image of the formal discriminant. -/
+@[simp]
 theorem tateCurveLaurent_Δ :
     (tateCurveLaurent R).Δ = (map (Int.castRingHom R) tateCurve.Δ : R⟦X⟧) := by
   rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_Δ, RingHom.comp_apply]
