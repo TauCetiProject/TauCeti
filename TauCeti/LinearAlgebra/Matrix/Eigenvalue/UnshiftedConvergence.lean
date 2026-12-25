@@ -10,8 +10,11 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
 public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Analysis.Matrix.QR
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular.Factor
 
@@ -44,7 +47,8 @@ the QR factorization is continuous up to phases (`TauCeti.exists_phase_tendsto_o
 * `Matrix.IsLowerTriangular.diagonal_pow_mul`, `Matrix.IsLowerTriangular.tendsto_diagonalPowConj`:
   for `L` lower triangular, `D ^ k * L = M k * D ^ k`, and `M k` tends to the diagonal part of `L`.
 * `TauCeti.IsQRIteration.isUpperTriangular_conjTranspose_accumulatedQ_mul`: `(P k)ᴴ * (X * M k)` is
-  upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`.
+  upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`. This step is
+  algebraic and holds over any commutative star domain, with no ordering of the entries of `d`.
 * `TauCeti.IsQRIteration.exists_tendsto_accumulatedQ_mul_diagonal`: the accumulated unitary
   factors converge to `U` up to phases.
 * `TauCeti.IsQRIteration.exists_tendsto_conjTranspose_mul`: up to phases, `Q k → 1` and both `R k`
@@ -160,46 +164,57 @@ namespace TauCeti
 
 namespace IsQRIteration
 
-variable {𝕜 : Type*} [RCLike 𝕜]
+section Algebraic
 
-section LinearOrder
-
-variable {n : Type*} [Fintype n] [LinearOrder n] {A : Matrix n n 𝕜} {B Q R : ℕ → Matrix n n 𝕜}
+variable {n α : Type*} [Fintype n] [LinearOrder n] [CommRing α] [IsDomain α] [StarRing α]
+  {A : Matrix n n α} {B Q R : ℕ → Matrix n n α}
 
 /-- **The accumulated unitary factor `P k` is a unitary QR factor of `X * M`.** Let
-`A = X * D * X⁻¹` with `D = diagonal d` and entries of `d` of strictly decreasing modulus, and let
-`X⁻¹ = L * Y` be an LU factorization. If `D ^ k * L = M * D ^ k`, then `V = (P k)ᴴ * (X * M)`, the
-matrix with `P k * V = X * M`, is upper triangular, since `V * (D ^ k * Y)` is the accumulated
-triangular factor. One such `M` is `Matrix.diagonalPowConj d L k`. -/
+`A = X * D * X⁻¹` with `X` nonsingular and `D = diagonal d`, where the entries of `d`, except
+possibly the one at the largest index, are nonzero, and let `X⁻¹ = L * Y` with `Y` upper
+triangular. If `D ^ k * L = M * D ^ k`, then `V = (P k)ᴴ * (X * M)`, the matrix with
+`P k * V = X * M`, is upper triangular, since `V * (D ^ k * Y)` is the accumulated triangular
+factor. Over a field, one such `M` for lower triangular `L` is `Matrix.diagonalPowConj d L k`; see
+`Matrix.IsLowerTriangular.diagonal_pow_mul`. -/
 theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIteration A B Q R)
-    {d : n → 𝕜} (hd : StrictAnti fun i ↦ ‖d i‖) {X : Matrix n n 𝕜} (hX : IsUnit X.det)
-    (hA : A = X * diagonal d * X⁻¹) {L Y : Matrix n n 𝕜} (hLU : IsLU X⁻¹ L Y) {k : ℕ}
-    {M : Matrix n n 𝕜} (hM : diagonal d ^ k * L = M * diagonal d ^ k) :
+    {d : n → α} (hd : ∀ j, ¬ IsMax j → d j ≠ 0) {X : Matrix n n α} (hX : IsUnit X.det)
+    (hA : A = X * diagonal d * X⁻¹) {L Y : Matrix n n α} (hY : Y.IsUpperTriangular)
+    (hLY : X⁻¹ = L * Y) {k : ℕ} {M : Matrix n n α}
+    (hM : diagonal d ^ k * L = M * diagonal d ^ k) :
     ((accumulatedQ Q k)ᴴ * (X * M)).IsUpperTriangular := by
   have hPP : (accumulatedQ Q k)ᴴ * accumulatedQ Q k = 1 :=
     Unitary.star_mul_self_of_mem (h.accumulatedQ_mem_unitary k)
   have hApow : A ^ k = X * diagonal d ^ k * X⁻¹ := by rw [hA, Matrix.conj_pow hX]
-  have hY (i : n) : Y i i ≠ 0 := by
-    refine hLU.isUpperTriangular.det_ne_zero_iff.mp (right_ne_zero_of_mul (a := L.det) ?_) i
-    rw [← det_mul, hLU.mul_eq]
+  have hY0 (i : n) : Y i i ≠ 0 := by
+    refine hY.det_ne_zero_iff.mp (right_ne_zero_of_mul (a := L.det) ?_) i
+    rw [← det_mul, ← hLY]
     exact (isUnit_nonsing_inv_det X hX).ne_zero
   have hDY : (diagonal d ^ k * Y).IsUpperTriangular := by
     rw [diagonal_pow]
-    exact (blockTriangular_diagonal _).mul hLU.isUpperTriangular
+    exact (blockTriangular_diagonal _).mul hY
   refine IsUpperTriangular.of_mul_left ?_ hDY fun j hj ↦ ?_
   · have hacc : (accumulatedQ Q k)ᴴ * (X * M) * (diagonal d ^ k * Y) = accumulatedR R k :=
       calc (accumulatedQ Q k)ᴴ * (X * M) * (diagonal d ^ k * Y)
           = (accumulatedQ Q k)ᴴ * (X * (M * diagonal d ^ k) * Y) := by
             simp only [Matrix.mul_assoc]
         _ = (accumulatedQ Q k)ᴴ * A ^ k := by
-            rw [← hM, hApow, ← hLU.mul_eq]
+            rw [← hM, hApow, hLY]
             simp only [Matrix.mul_assoc]
         _ = accumulatedR R k := by
-            rw [h.pow_eq_accumulatedQ_mul_accumulatedR, ← Matrix.mul_assoc, hPP, Matrix.one_mul]
+            rw [h.pow_eq_accumulatedQ_mul_accumulatedR, Matrix.mul_mul_of_mul_eq hPP,
+              Matrix.one_mul]
     rw [hacc]
     exact h.isUpperTriangular_accumulatedR k
   · rw [diagonal_pow, diagonal_mul]
-    exact mul_ne_zero (pow_ne_zero k (ne_zero_of_strictAnti_norm_of_not_isMax hd hj)) (hY j)
+    exact mul_ne_zero (pow_ne_zero k (hd j hj)) (hY0 j)
+
+end Algebraic
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+section LinearOrder
+
+variable {n : Type*} [Fintype n] [LinearOrder n] {A : Matrix n n 𝕜} {B Q R : ℕ → Matrix n n 𝕜}
 
 /-- **The accumulated unitary factors of the QR algorithm converge up to phases.** Let
 `A = X * diagonal d * X⁻¹` with entries of `d` of strictly decreasing modulus, let `X⁻¹` have an LU
@@ -219,19 +234,19 @@ theorem exists_tendsto_accumulatedQ_mul_diagonal (h : IsQRIteration A B Q R) {d 
   have hTd : T.det ≠ 0 := by
     rw [hUT, det_mul] at hX
     exact right_ne_zero_of_mul hX
-  have hM (k : ℕ) := hLU.isLowerTriangular.diagonal_pow_mul
-    (fun _ hj ↦ ne_zero_of_strictAnti_norm_of_not_isMax hd hj) k
+  have hd0 (j : n) (hj : ¬ IsMax j) : d j ≠ 0 := ne_zero_of_strictAnti_norm_of_not_isMax hd hj
   have hlim : Tendsto (fun k ↦ accumulatedQ Q k *
       ((accumulatedQ Q k)ᴴ * (X * diagonalPowConj d L k))) atTop (𝓝 (U * T)) := by
     rw [← hUT]
     have hXM := hM1.const_mul X
     rw [Matrix.mul_one] at hXM
     refine hXM.congr fun k ↦ ?_
-    rw [← Matrix.mul_assoc (accumulatedQ Q k), ← star_eq_conjTranspose,
-      Unitary.mul_star_self_of_mem (h.accumulatedQ_mem_unitary k), Matrix.one_mul]
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq
+      (Unitary.mul_star_self_of_mem (h.accumulatedQ_mem_unitary k)), Matrix.one_mul]
   obtain ⟨s, hs, hsU, -⟩ := exists_phase_tendsto_of_tendsto_mul h.accumulatedQ_mem_unitary
-    (fun k ↦ h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd (isUnit_iff_ne_zero.mpr hX) hA
-      hLU (hM k)) hU hT hTd hlim
+    (fun k ↦ h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd0 (isUnit_iff_ne_zero.mpr hX) hA
+      hLU.isUpperTriangular hLU.mul_eq.symm (hLU.isLowerTriangular.diagonal_pow_mul hd0 k))
+    hU hT hTd hlim
   exact ⟨s, hs, hsU⟩
 
 /-- If the accumulated unitary factors of a QR iteration converge to `U` up to phases,
@@ -247,15 +262,16 @@ theorem tendsto_of_tendsto_accumulatedQ_mul_diagonal (h : IsQRIteration A B Q R)
         (𝓝 (Uᴴ * A * U)) := by
   have hSu (k : ℕ) : diagonal (s k) ∈ unitary (Matrix n n 𝕜) :=
     diagonal_mem_unitary.mpr (Pi.mem_unitary_iff.mpr fun i ↦
-      Unitary.mem_iff_self_mul_star.mpr (by simp [RCLike.mul_conj, hs]))
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hs k i))
+  have hPS (k : ℕ) : accumulatedQ Q k * diagonal (s k) ∈ unitary (Matrix n n 𝕜) :=
+    mul_mem (h.accumulatedQ_mem_unitary k) (hSu k)
   have hP (k : ℕ) (N : Matrix n n 𝕜) : (accumulatedQ Q k)ᴴ * (accumulatedQ Q k * N) = N := by
-    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose,
-      Unitary.star_mul_self_of_mem (h.accumulatedQ_mem_unitary k), Matrix.one_mul]
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq
+      (Unitary.star_mul_self_of_mem (h.accumulatedQ_mem_unitary k)), Matrix.one_mul]
   have hstar := hU.star
   simp only [star_eq_conjTranspose] at hstar
   have hUU : Uᴴ * U = 1 :=
-    tendsto_nhds_unique (hstar.mul hU) <| tendsto_const_nhds.congr fun k ↦
-      (Unitary.star_mul_self_of_mem (mul_mem (h.accumulatedQ_mem_unitary k) (hSu k))).symm
+    Unitary.star_mul_self_of_mem (isClosed_unitary.mem_of_tendsto hU (.of_forall hPS))
   have hQ : Tendsto (fun k ↦ (diagonal (s k))ᴴ * Q k * diagonal (s (k + 1))) atTop (𝓝 1) := by
     refine hUU ▸ (hstar.mul (hU.comp (tendsto_add_atTop_nat 1))).congr fun k ↦ ?_
     simp only [Function.comp_apply, accumulatedQ_succ, conjTranspose_mul, Matrix.mul_assoc, hP]
@@ -269,11 +285,11 @@ theorem tendsto_of_tendsto_accumulatedQ_mul_diagonal (h : IsQRIteration A B Q R)
   simp only [star_eq_conjTranspose, conjTranspose_one, Matrix.one_mul] at hR
   refine hR.congr fun k ↦ ?_
   have hS (N : Matrix n n 𝕜) : diagonal (s k) * ((diagonal (s k))ᴴ * N) = N := by
-    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem (hSu k),
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq (Unitary.mul_star_self_of_mem (hSu k)),
       Matrix.one_mul]
   have hQQ (N : Matrix n n 𝕜) : (Q k)ᴴ * (Q k * N) = N := by
-    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose,
-      Unitary.star_mul_self_of_mem (h.mem_unitary k), Matrix.one_mul]
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq
+      (Unitary.star_mul_self_of_mem (h.mem_unitary k)), Matrix.one_mul]
   simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hS, h.eq_mul k,
     hQQ]
 
@@ -306,9 +322,8 @@ theorem exists_tendsto_conjTranspose_mul (h : IsQRIteration A B Q R) {d : Fin n 
   have hUU : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   have hlim : Uᴴ * A * U = T * diagonal d * T⁻¹ := by
     rw [hA, hUT, Matrix.mul_inv_rev, inv_eq_left_inv hUU]
-    calc Uᴴ * (U * T * diagonal d * (T⁻¹ * Uᴴ)) * U
-        = (Uᴴ * U) * T * diagonal d * T⁻¹ * (Uᴴ * U) := by simp only [Matrix.mul_assoc]
-      _ = T * diagonal d * T⁻¹ := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
+    simpa only [Matrix.mul_assoc] using
+      Matrix.mul_mul_mul_mul_of_mul_eq_one hUU (T * diagonal d * T⁻¹)
   exact ⟨s, hs, hlim ▸ h.tendsto_of_tendsto_accumulatedQ_mul_diagonal hs hsU⟩
 
 /-- **The QR algorithm finds the eigenvalues in order of decreasing modulus.** Let

@@ -377,11 +377,10 @@ private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
     simp only [star_eq_conjTranspose] at hstar
     rw [← Matrix.mul_one W₀ᴴ]
     refine (hstar.mul (h.mono_left hg)).congr fun k ↦ ?_
-    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem (hW k),
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq (Unitary.star_mul_self_of_mem (hW k)),
       Matrix.one_mul]
-  have hW₀t : W₀ᴴ.IsUpperTriangular := fun i j hij ↦
-    tendsto_nhds_unique (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hNlim i) j)
-      (tendsto_const_nhds.congr fun k ↦ (hN k hij).symm)
+  have hW₀t : W₀ᴴ.IsUpperTriangular :=
+    (isClosed_setOfPred_blockTriangular (b := id)).mem_of_tendsto hNlim (.of_forall hN)
   -- So `W₀` is a phase matrix, and in the limit its phases are undone.
   obtain ⟨hd, hn⟩ := diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular
     (Unitary.star_mem hW₀) hW₀t
@@ -416,7 +415,7 @@ theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T 
     (fun k ↦ mul_mem (Unitary.star_mem hU) (hP k))
     (fun k ↦ (hV k).mul (blockTriangular_inv_of_blockTriangular hT)) (by
       have hlim := (h.const_mul Uᴴ).mul_const T⁻¹
-      rw [← Matrix.mul_assoc, hUU, Matrix.one_mul, mul_inv_of_invertible] at hlim
+      rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul, mul_inv_of_invertible] at hlim
       simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using hlim)
   have hPs := hW.const_mul U
   simp only [star_eq_conjTranspose, ← Matrix.mul_assoc, hUU', Matrix.one_mul,
@@ -424,10 +423,10 @@ theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T 
   refine ⟨_, fun k i ↦ norm_conjPhase _, hPs, ?_⟩
   have hlim := hPs.star.mul h
   simp only [star_eq_conjTranspose] at hlim
-  rw [← Matrix.mul_assoc, hUU, Matrix.one_mul] at hlim
+  rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul] at hlim
   refine hlim.congr fun k ↦ ?_
   have hPP : (P k)ᴴ * P k = 1 := Unitary.star_mul_self_of_mem (hP k)
-  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (P k)ᴴ, hPP, Matrix.one_mul]
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_mul_of_mul_eq hPP, Matrix.one_mul]
 
 end Continuity
 

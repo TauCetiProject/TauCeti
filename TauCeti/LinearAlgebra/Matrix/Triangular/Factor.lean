@@ -74,12 +74,10 @@ triangular matrix. -/
 theorem IsUpperTriangular.diag_mul_mul_inv (hT : T.IsUpperTriangular) (hM : M.IsUpperTriangular)
     (hdet : IsUnit T.det) : (T * M * T⁻¹).diag = M.diag := by
   let _ := invertibleOfIsUnitDet T hdet
-  funext i
-  have h1 := inv_apply_diag_mul_of_isUpperTriangular hT i
   have hTM : (T * M).IsUpperTriangular := hT.mul hM
-  rw [hTM.diag_mul (blockTriangular_inv_of_blockTriangular hT), hT.diag_mul hM]
-  simp only [Pi.mul_apply, diag_apply]
-  rw [mul_comm (T i i), mul_assoc, mul_comm (T i i), h1, mul_one]
+  rw [hTM.diag_mul (blockTriangular_inv_of_blockTriangular hT), hT.diag_mul hM, mul_right_comm,
+    mul_comm T.diag T⁻¹.diag, BlockTriangular.diag_inv_mul_diag Function.injective_id hT hdet,
+    one_mul]
 
 end CommRing
 
